@@ -74,7 +74,10 @@ function bestuecke(gameState: GameState, jeTeam = 8): GameState {
 
 function fixture(): { ohne: GameState; mit: GameState } {
   const basis = stempleFinanzenJeSpieltagBeimAnlegen(bestuecke(createFreshSeasonOneGameState()));
-  return { ohne: basis, mit: stempleMarketingBeimAnlegen(basis) };
+  // Diese Datei misst die Marketing-Rechnung beim Standard-Satz (60 %): der Stempel ohne die KI-Wahl des Satzes (26.11., `marketing-satz.test.ts`).
+  const gestempelt = stempleMarketingBeimAnlegen(basis);
+  const { satz: _satz, ...regelOhneSatz } = gestempelt.seasonState.marketingRegel!;
+  return { ohne: basis, mit: { ...gestempelt, seasonState: { ...gestempelt.seasonState, marketingRegel: regelOhneSatz } } };
 }
 
 function buchAlle(gameState: GameState, bis?: number): GameState {

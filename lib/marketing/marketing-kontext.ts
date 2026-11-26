@@ -8,13 +8,18 @@
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { FANPROFILE, type Fanfarbe } from "@/lib/marketing/marketing-daten";
 import {
+  MARKETING_SATZ,
   berechneMarketing,
+  klemmeSpielerSatz,
   tonDerFans,
   type FanProfil,
   type MarketingSpielerErgebnis,
   type MarketingTeamEingabe,
 } from "@/lib/marketing/marketing-modell";
-import { gueltigerMarketingStempel, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
+import { gueltigerMarketingStempel, marketingSatzSchalter, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
+import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
+import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
+import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { LEAGUE_SIZE, getLeagueOf } from "@/lib/season/league-split";
 
@@ -193,7 +198,50 @@ function teamEingabe(gameState: GameState, teamId: string): MarketingTeamEingabe
     erfolg = teamErfolgVorsaison(gameState, teamId);
     jeTeam.set(teamId, erfolg);
   }
-  return { profil: fanProfilFuer(gameState, teamId), liga: ligaStufeFuer(gameState, teamId), erfolgPunkte: erfolg.punkte, erfolgGrund: erfolg.grund };
+  return {
+    profil: fanProfilFuer(gameState, teamId),
+    liga: ligaStufeFuer(gameState, teamId),
+    erfolgPunkte: erfolg.punkte,
+    erfolgGrund: erfolg.grund,
+    spielerSatz: marketingSatzFuer(gameState, teamId).spielerProzent,
+  };
+}
+
+export type MarketingSatzQuelle = "standard" | "mensch" | "ki";
+
+/**
+ * KI-WAHL DES MARKETING-SATZES (Chris, 26.11.: „nach Charakter“). Team-Anteil in Prozent = 40 + 3 x (Geldorientierung − 5) − 1,5 x (Finanzwert − 5)
+ * + 10 x (Kassenlage), Kassenlage = Budget-Rang im Ligakreis von −0,5 (reichstes Team) bis +0,5 (aermstes). Geldorientierte, finanzschwache und
+ * knappe Teams nehmen mehr, reiche und finanzstarke geben mehr; gerundet auf 5, Team 30..60 % (die KI geht nie an die harte Grenze von 70).
+ * Nur statische Eingaben (Strategieprofil, Team-Matrix, Basis-Budget): Server, Browser und Neustart waehlen gleich.
+ */
+export function kiMarketingSatz(gameState: GameState, teamId: string): number {
+  const bias = getTeamStrategyProfile(gameState, teamId)?.bias;
+  const identity = gameState.teamIdentities?.find((entry) => entry.teamId === teamId) ?? null;
+  const roh = Number.isFinite(identity?.finances) ? Number(identity?.finances) : 5;
+  const finanz10 = roh > 10 ? roh / 10 : roh;
+  const { rang, anzahl } = budgetRangFuer(gameState, teamId);
+  const lage = anzahl > 1 ? (rang - 1) / (anzahl - 1) - 0.5 : 0;
+  const team = 40 + 3 * ((bias?.cashPriority ?? 5) - 5) - 1.5 * (finanz10 - 5) + 10 * lage;
+  const gestuft = Math.round(team / MARKETING_SATZ.schritt) * MARKETING_SATZ.schritt;
+  return klemmeSpielerSatz(100 - Math.max(30, Math.min(60, gestuft)));
+}
+
+/**
+ * Der gueltige Marketing-Satz eines Teams (Spieler-Anteil in Prozent). Reihenfolge: Notbremse (Standard) > Einstellung des Menschen (wirkt sofort,
+ * auch an die KI delegiert: „Mensch ueberschreibt, KI respektiert das“) > KI-Wahl, wenn das Team von der KI gefuehrt wird oder den Bereich Sponsor
+ * delegiert hat UND der Stempel `satz: "v1"` traegt > Standard 60 %.
+ */
+export function marketingSatzFuer(gameState: GameState, teamId: string): { spielerProzent: number; quelle: MarketingSatzQuelle } {
+  const standard = { spielerProzent: MARKETING_SATZ.standardSpieler, quelle: "standard" as const };
+  if (marketingSatzSchalter() === "aus-sofort") return standard;
+  const mensch = gameState.seasonState?.marketingSatz?.[teamId];
+  if (mensch && Number.isFinite(mensch.spielerProzent)) return { spielerProzent: klemmeSpielerSatz(mensch.spielerProzent), quelle: "mensch" };
+  if (gueltigerMarketingStempel(gameState)?.satz !== "v1") return standard;
+  const c = getTeamControlSettings(gameState, teamId);
+  const kiGefuehrt = !c || c.controlMode !== "manual" || isBereichDelegiert(c, "sponsor");
+  if (!kiGefuehrt) return standard;
+  return { spielerProzent: kiMarketingSatz(gameState, teamId), quelle: "ki" };
 }
 
 const gesichtCache = new WeakMap<object, Map<string, string | null>>();

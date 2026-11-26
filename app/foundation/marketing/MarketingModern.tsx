@@ -16,12 +16,13 @@ import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { FARB_NAMEN, FANPROFILE, KLASSEN_FARBE, type Fanfarbe } from "@/lib/marketing/marketing-daten";
 import { gueltigerMarketingStempel, marketingAktiv } from "@/lib/marketing/marketing-regel";
-import { MARKETING_KONFIG } from "@/lib/marketing/marketing-modell";
+import { MARKETING_KONFIG, MARKETING_SATZ, satzTeamBasis } from "@/lib/marketing/marketing-modell";
 import { marketingTeamUebersicht, type MarketingKaderZeile } from "@/lib/marketing/marketing-team";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import type { MarketingAktionFn } from "@/lib/marketing/marketing-aktion-typen";
 import { werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
 import AushaengeschildAnsicht from "./AushaengeschildAnsicht";
+import MarketingSatzRegler from "./MarketingSatzRegler";
 
 import "@/app/foundation/finances/finanzen-modern.css";
 import "./marketing-modern.css";
@@ -230,7 +231,7 @@ function KaderTabelle({
             </span>
             <span className="fin-re mk-gs">
               <b className="bc-t">{z.ergebnis.anIhn < 0.05 ? "0" : C1(z.ergebnis.anIhn)}</b>
-              {z.ergebnis.moralZuschlag > 0 ? <small className="bc-plus">Moral +{z.ergebnis.moralZuschlag}</small> : null}
+              {z.ergebnis.moralZuschlag !== 0 ? <small className={z.ergebnis.moralZuschlag > 0 ? "bc-plus" : "bc-minus"}>Moral {z.ergebnis.moralZuschlag > 0 ? "+" : MINUS}{Math.abs(z.ergebnis.moralZuschlag)}</small> : null}
             </span>
           </button>
         );
@@ -283,12 +284,12 @@ function Karten({ u, gesicht, klauselRegel }: { u: ReturnType<typeof marketingTe
       <section className="mk-karte" aria-label="Team-Anteil dynamisch">
         <h3>Team-Anteil: dynamisch</h3>
         <dl>
-          <div><dt>Ausgangswert</dt><dd className="bc-t">{MARKETING_KONFIG.teamAnteilBasis} %</dd></div>
+          <div><dt>Ausgangswert (Marketing-Satz)</dt><dd className="bc-t">{satzTeamBasis(u.satz.spielerProzent)} %</dd></div>
           <div><dt>Persönlichkeit</dt><dd className="bc-t">±20</dd></div>
           <div><dt>Klausel · Laufzeit</dt><dd className="bc-t">±10 · ±5</dd></div>
           <div><dt>Moral · Gesicht</dt><dd className="bc-t">±5 · +8</dd></div>
           <div><dt>Teamerfolg</dt><dd className="bc-t">{vz(u.erfolg.punkte)} <small>{u.erfolg.grund}</small></dd></div>
-          <div className="is-su"><dt>Grenzen · Netz · Deckel</dt><dd className="bc-t">15 bis 65 % · 22 / 25 / 28 % vom Gehalt (je Klausel) · 12 C je Team</dd></div>
+          <div className="is-su"><dt>Grenzen · Netz · Deckel</dt><dd className="bc-t">Team höchstens {MARKETING_SATZ.teamMax} % · 22 / 25 / 28 % vom Gehalt (je Klausel) · Deckel {Math.round(MARKETING_KONFIG.teamAnteileDeckel * (satzTeamBasis(u.satz.spielerProzent) / MARKETING_KONFIG.teamAnteilBasis))} C je Team</dd></div>
         </dl>
       </section>
     </div>
@@ -386,18 +387,18 @@ function KontextSpieler({ z, u }: { z: MarketingKaderZeile | null; u: ReturnType
       </div>
       <div className="mk-frage">
         <h4>3 · Wie viel davon bekommt das Team?</h4>
-        <div className="mk-zl"><span>Ausgangswert</span><b className="bc-t">{MARKETING_KONFIG.teamAnteilBasis} %</b></div>
+        <div className="mk-zl"><span>Ausgangswert (Marketing-Satz: Spieler {u.satz.spielerProzent} %)</span><b className="bc-t">{satzTeamBasis(u.satz.spielerProzent)} %</b></div>
         {e.bausteine.map((b) => (
           <div className="mk-zl" key={b.id}>
             <span>{b.label}: {b.text}</span>
             <b className={`bc-t ${tonKlasse(b.punkte)}`}>{b.punkte === 0 ? "±0" : `${b.punkte > 0 ? "+" : MINUS}${Math.abs(b.punkte)}`}</b>
           </div>
         ))}
-        <div className="mk-zl is-su"><span>Team-Anteil{e.teamAnteilRoh !== e.teamAnteilProzent ? ` (rechnerisch ${e.teamAnteilRoh} %, begrenzt auf 15 bis 65 %)` : ""}</span><b className="bc-t">{e.teamAnteilProzent} %</b></div>
+        <div className="mk-zl is-su"><span>Team-Anteil{e.teamAnteilRoh !== e.teamAnteilProzent ? ` (rechnerisch ${e.teamAnteilRoh} %, begrenzt)` : ""}</span><b className="bc-t">{e.teamAnteilProzent} %</b></div>
         <div className="mk-zl"><span>Werbegeld je Saison</span><b className="bc-t">{C1(e.werbegeld)}</b></div>
         <div className="mk-zl"><span>ans Team{e.netzGreift ? ` (Sicherheitsnetz: höchstens ${Math.round(MARKETING_KONFIG.klauselNetz[String(z.klausel) as "-1" | "0" | "1"] * 100)} % des Gehalts)` : ""}</span><b className="bc-t">{C1(e.ansTeam)}</b></div>
         <div className="mk-zl"><span>an ihn: seine Werbeverträge</span><b className="bc-t">{C1(e.anIhn)}</b></div>
-        <div className="mk-zl"><span>Moral aus den Werbeverträgen</span><b className="bc-t">{e.moralZuschlag > 0 ? <><BcMoralGesicht wert={Math.min(100, (z.moralOhne ?? 50) + e.moralZuschlag)} groesse={16} /> +{e.moralZuschlag}</> : "±0"}</b></div>
+        <div className="mk-zl"><span>Moral aus den Werbeverträgen</span><b className="bc-t">{e.moralZuschlag !== 0 ? <><BcMoralGesicht wert={Math.max(0, Math.min(100, (z.moralOhne ?? 50) + e.moralZuschlag))} groesse={16} /> {e.moralZuschlag > 0 ? "+" : MINUS}{Math.abs(e.moralZuschlag)}</> : "±0"}</b></div>
         <p className="mk-klein">Verletzte zählen zur Hälfte. Team-Anteile gelten je Saison und Kaderstand (Moral im Anteil eingefroren{u.vorschau ? "; Vorschau: noch nicht gebucht, die Zahlen rechnen mit dem heutigen Stand" : ""}); je Spieltag wird ein Zwanzigstel gebucht. Der Teamerfolg der Vorsaison gilt für alle Spieler des Teams ({u.erfolg.grund}).</p>
       </div>
     </div>
@@ -514,6 +515,7 @@ export default function MarketingModern({ gameState, teamId, startKontext = "fan
             ) : null}
             {u.zeilen.length === 0 ? <div className="fin-leer">Dein Kader ist leer. Ohne Spieler gibt es kein Werbegeld, nur die Teammarke.</div> : (
               <>
+                <MarketingSatzRegler gameState={gameState} teamId={teamId} onAktion={onAktion} kannSchreiben={kannSchreiben} />
                 <Karten u={u} gesicht={gesicht} klauselRegel={werbeklauselAktiv(gameState)} />
                 <KaderTabelle zeilen={u.zeilen} gewaehlt={gewaehlt?.playerId ?? null} onWahl={waehle} />
               </>

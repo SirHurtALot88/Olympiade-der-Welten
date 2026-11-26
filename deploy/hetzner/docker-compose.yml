@@ -137,6 +137,10 @@ services:
       # Moral-Zuschlag), "aus" = Rueckweg (neue Saisons ohne), "aus-sofort" = Notbremse (keine Buchung, kein Zuschlag, auch mitten in der
       # Saison). Nur Server (kein NEXT_PUBLIC): die Regel steht im Spielstand (seasonState.marketingRegel). Siehe deploy/hetzner/.env.example.
       OLY_MARKETING: ${OLY_MARKETING:-}
+      # Marketing-Satz (26.11., docs/design/marketing-bau-22-11.md): leer = KI-Teams waehlen ihren Spieler-Anteil nach Charakter (Stempel satz "v1", neues Spiel
+      # ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel); "aus" = Rueckweg (neue Saisons ohne KI-Wahl, Standard 60 %); "aus-sofort" = Notbremse
+      # (ueberall Standard 60 %, auch die Einstellung des Menschen ruht). Nur Server.
+      OLY_MARKETING_SATZ: ${OLY_MARKETING_SATZ:-}
       # Kreditraten je Spieltag (22.11., lib/finance/kredit-raten.ts): leer = je Spieltag (neues Spiel ab Saison 1, bestehender Spielstand ab dem
       # naechsten Saisonwechsel), "aus" = Rueckweg (neue Saisons zahlen wieder am Saisonende). Nur Server: die Regel steht im Spielstand (seasonState.kreditRegel).
       OLY_KREDIT_RATEN: ${OLY_KREDIT_RATEN:-}

@@ -507,3 +507,100 @@
 .ag-hat { margin-left: auto; color: var(--bc-gold); font-weight: 600; }
 .ag-fuss { align-items: center; gap: 12px; }
 .ag-knopf { white-space: nowrap; }
+
+/* MARKETING-SATZ (26.11.): Regler Spieler/Team mit Vorschau von Kasse und Moral. */
+.mk-satz {
+  flex: none;
+  display: grid;
+  gap: 5px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--bc-linie);
+  background: var(--bc-flaeche-2);
+}
+.mk-satz-kopf,
+.mk-satz-fuss {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.mk-satz-kopf h3 {
+  margin: 0;
+  font: 600 var(--fin-klein) var(--bc-zahl);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--bc-leise);
+}
+.mk-satz-reg {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.mk-satz-reg input[type="range"] {
+  width: 100%;
+  accent-color: var(--bc-gold);
+}
+.mk-satz-pol {
+  font-size: var(--fin-text);
+  color: var(--bc-leise);
+  white-space: nowrap;
+}
+.mk-satz-pol b {
+  color: var(--bc-tinte);
+  margin-left: 4px;
+}
+.mk-satz-skala {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--fin-klein);
+  color: var(--bc-stumm);
+}
+.mk-satz-wirkung {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.mk-satz-wirkung > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.mk-satz-wirkung dt {
+  font-size: var(--fin-klein);
+  color: var(--bc-leise);
+}
+.mk-satz-wirkung dd {
+  margin: 0;
+  font-size: var(--fin-text);
+  font-weight: 700;
+  color: var(--bc-tinte);
+}
+.mk-satz-wirkung dd small {
+  font-weight: 500;
+  color: var(--bc-stumm);
+}
+.mk-satz-ok,
+.mk-satz-std {
+  font: 600 var(--fin-klein) var(--bc-zahl);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: var(--bc-r-s);
+  border: 1px solid var(--bc-linie);
+  background: transparent;
+  color: var(--bc-tinte);
+  cursor: pointer;
+}
+.mk-satz-ok {
+  background: var(--bc-gold);
+  color: var(--bc-grund, #111);
+  border-color: var(--bc-gold);
+}
+.mk-satz-ok:disabled,
+.mk-satz-std:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

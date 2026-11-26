@@ -351,6 +351,7 @@ schon auf dem Server vergröbert). Doku: `docs/design/sponsoren-rework-22-11.md`
 Werbegeld je Spieler, dynamischer Team-Anteil und Teammarke in der Kasse (Posten "Marketing"), Spieler-Anteil hebt die Moral; wirkt nie auf Wertung,
 Marktwert oder Sponsor. Regel im Spielstand (`seasonState.marketingRegel`, Abfrage nur `marketingAktiv(gameState)`), Rückweg `OLY_MARKETING=aus` / `aus-sofort`, nur
 Server. Eine Rechenstelle: `lib/marketing/marketing-team.ts`. Bau, Messung, Folgeaufträge: `docs/design/marketing-bau-22-11.md`.
+**Marketing-Satz (Chris, 26.11.):** der Manager stellt den Spieler-Anteil am Werbegeld selbst ein (Standard 60 %, Spieler 30 bis 90 %, das Team nimmt hart höchstens 70 %, auch per API); mehr für die Spieler hebt die Moral, mehr fürs Team kostet Moral (Messung dort). Einstellung `seasonState.marketingSatz` (sofort), KI-Wahl nach Charakter über den Stempel `marketingRegel.satz`, Rückweg `OLY_MARKETING_SATZ=aus` / `aus-sofort`; Rechenstellen `lib/marketing/marketing-satz.ts`, `marketingSatzFuer` in `marketing-kontext.ts`.
 
 ## Trainingsvorlieben (Chris, 23.11.)
 

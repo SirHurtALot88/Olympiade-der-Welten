@@ -4429,7 +4429,18 @@ export type SeasonState = {
     gesichtVorsaison?: Record<string, string>;
     /** Gewachsene Fan-Vorliebe je Team: eine Klasse, die zu den „Fans moegen“ zaehlt (ein Zugang je Team, ein neuer ersetzt den frueheren). */
     klassenVorliebe?: Record<string, { klasse: string; seitSaisonId: string }>;
+    /**
+     * MARKETING-SATZ (26.11., docs/design/marketing-bau-22-11.md): "v1" = KI-Teams (und an die KI delegierte Teams, die selbst nichts eingestellt
+     * haben) waehlen ihren Spieler-Anteil nach Charakter. Fehlt = KI bleibt auf dem Standard 60 %. Gesetzt wie die Regel nur beim Anlegen und beim
+     * Saisonwechsel; die Einstellung des Menschen (`marketingSatz`) wirkt dagegen sofort.
+     */
+    satz?: "v1";
   } | null;
+  /**
+   * MARKETING-SATZ JE TEAM (26.11., lib/marketing/marketing-satz.ts): die Einstellung des MENSCHEN, wie viel vom Werbegeld an die Spieler geht
+   * (30..90 Prozent in 5er-Schritten, Standard 60). Bleibt ueber Saisonwechsel bestehen. Ohne Eintrag gilt der Standard, bei KI-Teams die KI-Wahl.
+   */
+  marketingSatz?: Record<string, { spielerProzent: number; von: "mensch"; geaendertAm?: string }> | null;
   /**
    * KREDIT-REGEL DIESER SAISON (22.11., lib/finance/kredit-raten.ts): "raten" = Zins und Tilgung der Kredite werden je Spieltag
    * gebucht (Ledger `spieltagFinanzen`); "saisonende" = wie bisher eine Jahresrate am Saisonende. Gesetzt beim Anlegen eines Spiels

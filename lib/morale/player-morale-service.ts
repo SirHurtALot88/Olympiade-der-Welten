@@ -1109,7 +1109,7 @@ function computePlayerMorale(input: {
     const zuschlag = marketingMoralZuschlag(gameState, team.teamId, player.id);
     if (zuschlag !== 0) {
       morale = roundValue(clamp(morale + zuschlag, 0, 100));
-      addReason(reasons, "marketing_werbevertraege", "Werbeverträge", zuschlag, "marketing");
+      addReason(reasons, "marketing_werbevertraege", zuschlag > 0 ? "Werbeverträge" : "Werbeverträge: das Team nimmt mehr", zuschlag, "marketing");
     }
   }
   // MEDAILLEN (22.11., docs/design/finanzen-posten-22-11.md g.1): wer Medaillen mit Ehrgeiz-/Ruhm-Trait geholt hat, geht gestaerkt in die naechste

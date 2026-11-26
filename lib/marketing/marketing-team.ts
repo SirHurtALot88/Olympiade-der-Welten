@@ -15,13 +15,14 @@ import {
   kaderEinesTeams,
   leistungsPerzentile,
   ligaStufeFuer,
+  marketingSatzFuer,
   marketingSpielerFuer,
   teamErfolgAusSnapshot,
   teamErfolgVorsaison,
   type TeamErfolg,
 } from "@/lib/marketing/marketing-kontext";
 import { FANPROFILE, KLASSEN_FARBE, type Fanfarbe } from "@/lib/marketing/marketing-daten";
-import { MARKETING_KONFIG, anteile4, moralZuschlagAus, teammarkeAusRang, driftFanfarbe, driftSchritt, type FanProfil, type MarketingSpielerErgebnis } from "@/lib/marketing/marketing-modell";
+import { MARKETING_KONFIG, MARKETING_SATZ, satzTeamBasis, anteile4, moralZuschlagAus, teammarkeAusRang, driftFanfarbe, driftSchritt, type FanProfil, type MarketingSpielerErgebnis } from "@/lib/marketing/marketing-modell";
 import { gueltigerMarketingStempel, marketingAktiv, marketingRegelFuerNeueSaison, marketingSchalter } from "@/lib/marketing/marketing-regel";
 import { summeSpieltagBuchungen, ungebuchterAnteil } from "@/lib/finance/finanzen-je-spieltag";
 import { buildMoraleLookupIndex, moralOhneWerbung, type MoraleLookupIndex } from "@/lib/morale/player-morale-service";
@@ -64,6 +65,8 @@ export type MarketingTeamUebersicht = {
   ansKasse: number;
   /** Mittlerer Team-Anteil in Prozent des Werbegelds. */
   mittlererAnteilProzent: number;
+  /** Marketing-Satz des Teams: Spieler-Anteil in Prozent und woher er kommt. */
+  satz: { spielerProzent: number; quelle: "standard" | "mensch" | "ki" };
   /** true: kein gueltiger Marketing-Stand (Saisonbeginn oder Kader seit dem letzten Buchen geaendert); heutige Werte, die Buchung rechnet neu. */
   vorschau: boolean;
 };
@@ -81,7 +84,10 @@ export function marketingKaderHash(gameState: GameState, teamId: string): string
     .map(({ entry, player }) => `${player.id}:${entry.contractLength}:${entry.marketingKlausel ?? 0}:${player.rating}:${Math.round((entry.salary ?? 0) * 10)}:${istVerletzt(gameState, player.id, teamId) ? 1 : 0}`)
     .sort()
     .join(",");
-  return [teamId, gameState.seasonState?.marketingAushaengeschild?.[teamId]?.playerId ?? "", kader].join("|");
+  // Der Satz steht NUR im Hash, wenn er vom Standard abweicht: Staende von vor dem Satz bleiben gueltig, eine Aenderung rechnet den Stand neu.
+  const satz = marketingSatzFuer(gameState, teamId).spielerProzent;
+  const satzTeil = satz === MARKETING_SATZ.standardSpieler ? "" : `|s${satz}`;
+  return [teamId, gameState.seasonState?.marketingAushaengeschild?.[teamId]?.playerId ?? "", kader].join("|") + satzTeil;
 }
 
 /** Der Marketing-Stand des Teams in der laufenden Saison (egal ob der Kader-Hash noch passt), sonst `null`. */
@@ -122,7 +128,7 @@ export function marketingMoralZuschlag(gameState: GameState, teamId: string, pla
  * Kader-Hash eines Teams geaendert hat. Moral und Leistungsperzentil werden dabei mit dem Stand dieses Spieltags eingefroren.
  * Spiegelt ausserdem die Notbremse in den Stempel. Gibt den Spielstand unveraendert zurueck, wenn nichts zu tun ist.
  */
-export function aktualisiereMarketingStand(gameState: GameState, spieltagIndex: number): GameState {
+export function aktualisiereMarketingStand(gameState: GameState, spieltagIndex: number, nurTeamId?: string): GameState {
   const stempel = gueltigerMarketingStempel(gameState);
   if (!stempel || stempel.regel !== "an") return gameState;
   let naechster = gameState;
@@ -138,6 +144,7 @@ export function aktualisiereMarketingStand(gameState: GameState, spieltagIndex: 
   const neuerStand: NonNullable<GameState["seasonState"]["marketingStand"]> = { ...(gameState.seasonState.marketingStand ?? {}) };
   let geaendert = false;
   for (const team of gameState.teams) {
+    if (nurTeamId && team.teamId !== nurTeamId) continue;
     const hash = marketingKaderHash(gameState, team.teamId);
     const alt = marketingStandFuer(gameState, team.teamId);
     if (alt && alt.kaderHash === hash) continue;
@@ -171,14 +178,17 @@ function berechneUebersicht(gameState: GameState, teamId: string, stand: Marketi
     return zeileAus(player, entry, moralOhne, ergebnis, gesichtId === player.id);
   });
   const teamAnteileVorDeckel = zeilen.reduce((s, z) => s + z.ergebnis.ansTeam, 0);
-  const deckelGreift = teamAnteileVorDeckel > MARKETING_KONFIG.teamAnteileDeckel + 1e-9;
+  const satz = marketingSatzFuer(gameState, teamId);
+  // Der Deckel waechst und schrumpft mit dem Satz (Team-Basis / 40): beim Standard 12 C wie bisher, bei 30 % Spieler 21 C, bei 90 % Spieler 3 C.
+  const deckel = MARKETING_KONFIG.teamAnteileDeckel * (satzTeamBasis(satz.spielerProzent) / MARKETING_KONFIG.teamAnteilBasis);
+  const deckelGreift = teamAnteileVorDeckel > deckel + 1e-9;
   if (deckelGreift) {
     // Deckel (Schere reich/arm): die Team-Anteile werden gleichmaessig gekuerzt, der Rest geht als Spieler-Anteil an die Moral.
-    const faktor = MARKETING_KONFIG.teamAnteileDeckel / teamAnteileVorDeckel;
+    const faktor = deckel / teamAnteileVorDeckel;
     zeilen = zeilen.map((z) => {
       const ansTeam = z.ergebnis.ansTeam * faktor;
       const anIhn = z.ergebnis.werbegeld - ansTeam;
-      return { ...z, ergebnis: { ...z.ergebnis, ansTeam, anIhn, moralZuschlag: moralZuschlagAus(anIhn, z.traits) } };
+      return { ...z, ergebnis: { ...z.ergebnis, ansTeam, anIhn, moralZuschlag: moralZuschlagAus(anIhn, z.traits, satz.spielerProzent) } };
     });
   }
   let werbegeld = 0;
@@ -205,6 +215,7 @@ function berechneUebersicht(gameState: GameState, teamId: string, stand: Marketi
     teamAnteileVorDeckel,
     deckelGreift,
     ansKasse: teammarke + teamAnteile,
+    satz,
     mittlererAnteilProzent: werbegeld > 0 ? Math.round((teamAnteile / werbegeld) * 100) : 0,
     vorschau: false,
   };

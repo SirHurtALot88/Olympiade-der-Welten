@@ -156,3 +156,42 @@ Nebenbefund: die Transfermarkt-Seite meldet 36 px Seitenscroll (y) bei 1920x1080
 5. Vorlieben wachsen, Stimmung/Fan-Shop-Faktoren der Teammarke, Fan-Boykott/Star-Debüt (Tickets, Stadion-Auftrag).
 6. Marketability auch im Draft-Brett und im Spielerprofil.
 7. Messung mit mehreren Saaten und Saison 2 (Drift, Teamerfolg); Einnahmenverhältnis 1,27 gegen Ziel 1,20 prüfen.
+
+## Marketing-Satz (Chris, 26.11.)
+
+Wörtlich: „man kann den marketing satz selber einstellen, je mehr die spieler erhalten desto besser deren motivation wenn der eigenanteil höher wird, wenn man mehr einsacken will kostet das moral. standard 60% spieler. Maximum ist 70% was das team nehmen kann und spieler auf 30% reduzieren“.
+
+**Gebaut:**
+
+| Baustein | Fundstelle |
+|---|---|
+| Konstanten `MARKETING_SATZ`, Team-Basis `satzTeamBasis`, Moral `moralSatzRoh` / `moralSatzPunkte`, `moralZuschlagAus(…, spielerSatz)` | `lib/marketing/marketing-modell.ts` |
+| Auflösung `marketingSatzFuer` (Notbremse > Mensch > KI-Wahl > Standard), KI-Wahl `kiMarketingSatz` | `lib/marketing/marketing-kontext.ts` |
+| Prüfen, Setzen (sofort neu eingefroren), Vorschau je Stufe `satzVorschau` | `lib/marketing/marketing-satz.ts` |
+| Stempel `marketingRegel.satz = "v1"`, Schalter `OLY_MARKETING_SATZ` (`aus`, `aus-sofort`; compose + `.env.example`) | `lib/marketing/marketing-regel.ts` |
+| Einstellung des Menschen `seasonState.marketingSatz[teamId]` (bleibt über Saisonwechsel) | `lib/data/olyDataTypes.ts` |
+| Schreibweg `POST /api/marketing` mit `aktion: "satz"`, `authorizeServerRoomWrite` + `resolveAuthoritativeWriteOwnerId` | `app/api/marketing/route.ts`, `lib/foundation/tabs/use-foundation-shell-router-body-scope.tsx` (unverändert, dieselbe Funktion) |
+| Regler mit Vorschau (Team-Einnahme, Moral) auf der Marketing-Seite | `app/foundation/marketing/MarketingSatzRegler.tsx`, `marketing-modern.css` |
+| Tests, Messung | `tests/marketing-satz.test.ts`, `scripts/miss-marketing-satz.ts` |
+
+**Regeln.** Spieler-Anteil 30 bis 90 % in 5er-Schritten, Standard 60 % (= Team 40 %, der bisherige Basiswert: ohne Eingriff ändert sich nichts, auch der Kader-Hash bleibt gleich). Das Team nimmt hart höchstens 70 %: ein Satz unter 30 % wird auch per API mit 400 abgelehnt (`team_ueber_70`). Nach oben bis 90 %, weil das Team mindestens 10 % für Agentur und Verwaltung behält und die Moral darüber ohnehin sättigt; 100 % hätte keinen Spielzug mehr (Team-Anteil immer 0). Die Trait-Bausteine (Persönlichkeit, Klausel, Laufzeit, Moral, Gesicht, Teamerfolg) bleiben als Abweichung um den eingestellten Satz; die Spanne bleibt −25/+25 Punkte um den Ausgangswert, nach oben hart bei 70 %, nach unten bei 0. Mitgezogen werden das Sicherheitsnetz (wächst im Verhältnis Team-Basis / 40, wenn das Team mehr als 40 % nimmt, sonst bliebe die Mehr-Einnahme am Netz hängen) und der Deckel für die Summe der Team-Anteile (12 C × Team-Basis / 40). Das Werbegeld je Spieler bleibt gleich: der Satz verteilt nur um.
+
+**Moral.** Hängt am bestehenden Weg (Marketing-Stand, `marketingMoralZuschlag`, Grund „Werbeverträge“ im Moral-Dienst), keine zweite Moral-Logik: der Zuschlag je Spieler ist jetzt Stufe aus dem Spieler-Anteil in C (wie bisher, steigt mit dem Satz von selbst) plus ein Satz-Teil, **−0,30 je Punkt unter 60 %, +0,25 je Punkt über 60 %**, gleichmäßig auf den ganzen Kader, mit Trait-Gewicht (Diva, Egomaniac, Mercenary, Ambitious ×1,5; Altruistic, Timid ×0,5; für den Satz-Teil auf 0,5 bis 1,5 begrenzt). Er wirkt als Pegel (wie die Werbeverträge heute), nicht aufsummiert je Spieltag; der Marketing-Stand friert ihn ein und wird bei einer Änderung sofort neu berechnet. Negativ gezeigt als „Werbeverträge: das Team nimmt mehr“.
+
+**Messung** (`npx tsx scripts/miss-marketing-satz.ts 8`, acht Teams, frisches Spiel, acht Spieler je Team; Werte je Team und Saison):
+
+| Spieler-Anteil | Team-Einnahme (C) | gegen 60 % | Moral Mittel | gegen 60 % | davon Satz |
+|---:|---:|---:|---:|---:|---:|
+| 30 % | 8,9 | +2,1 | −8,4 (−13..14) | −10,0 | −9,4 |
+| 40 % | 8,3 | +1,6 | −5,3 | −6,8 | −6,4 |
+| 50 % | 7,6 | +0,8 | −1,5 | −3,1 | −3,0 |
+| **60 %** | **6,8** | **0** | **+1,6** | **0** | **0** |
+| 70 % | 6,3 | −0,5 | +4,7 | +3,1 | +3,0 |
+| 80 % | 5,6 | −1,2 | +7,4 | +5,8 | +5,5 |
+| 90 % | 4,7 | −2,1 | +10,4 | +8,8 | +8,2 |
+
+Die Zahlen: 30 % Spieler holt rund 30 % mehr Marketing-Einnahme (+2,1 C) und kostet im Kadermittel etwa 10 Moral (Chris-Vorgabe „spürbar weh“, −8 bis −10). 80 % kostet 1,2 C und bringt rund +6 Moral; die Kurve ist absichtlich unsymmetrisch (Einsacken kostet 0,30, Abgeben bringt 0,25 je Punkt, Abgeben kostet zusätzlich Geld). Die Wahl ist eine echte Abwägung: 2 C je Saison gegen 10 Moral am ganzen Kader.
+
+**KI-Wahl** (Stempel `satz: "v1"`, neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel, Rückweg `OLY_MARKETING_SATZ=aus`, Notbremse `aus-sofort`): Team-Anteil = 40 + 3 × (Geldorientierung − 5) − 1,5 × (Finanzwert − 5) + 10 × Kassenlage (Budget-Rang −0,5 reich bis +0,5 arm), auf 5 gerundet, Team 30 bis 60 %. Geldorientierte, finanzschwache und knappe Teams nehmen mehr, reiche und finanzstarke geben mehr („moralbewusst“ hat keine eigene Kennzahl, es folgt aus dem Finanzwert). Verteilung über die 32 Teams: 50 % Spieler: 3, 55 %: 4, 60 %: 8, 65 %: 13, 70 %: 4; Mittel 61,7 % Spieler, also im Liga-Schnitt rund 0,2 C je Team weniger Marketing, daher der Stempel. Nur statische Eingaben, kein Zufall. Menschliche Teams bleiben auf 60 %, solange sie nichts einstellen; ist der Bereich Sponsor an die KI delegiert, wählt die KI, und eine eigene Einstellung des Menschen geht vor („Mensch überschreibt, KI respektiert das“).
+
+**Anzeige.** Auf der Marketing-Seite über den Karten: Regler „Team ↔ Spieler“ mit Stufen 30 bis 90, darunter Team-Einnahme je Saison, Moral im Kader (Mittel, Spanne) und der Satz-Teil allein, jeweils mit Abstand zur geltenden Stufe; „Übernehmen“ schreibt über `/api/marketing`, „Standard 60 %“ stellt zurück. Die Vorschau rechnet jede Stufe mit `marketingTeamUebersicht` auf derselben Rechenstelle wie die Buchung.

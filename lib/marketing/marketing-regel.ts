@@ -18,6 +18,10 @@
  *   "aus-sofort"           Notbremse: schaltet die WIRKUNG ab (keine Buchung, kein Moral-Zuschlag), auch mitten in der Saison
  *
  * Jeder Rechenweg fragt `marketingAktiv(gameState)`, nie die Variable.
+ *
+ * MARKETING-SATZ (Chris, 26.11.): zweiter Schalter `OLY_MARKETING_SATZ` (nur Server): nicht gesetzt | "an" = neue Saisons bekommen den Stempel
+ * `satz: "v1"` (KI waehlt ihren Satz nach Charakter); "aus" = neue Saisons ohne; "aus-sofort" = Notbremse, ueberall Standard 60 % (auch die
+ * Einstellung des Menschen ruht).
  */
 import { istJeSpieltagSaison } from "@/lib/finance/finanzen-je-spieltag";
 import { FANPROFILE, type Fanfarbe } from "@/lib/marketing/marketing-daten";
@@ -47,6 +51,11 @@ export type MarketingQuelle =
     }
   | null
   | undefined;
+
+/** Schalter des Marketing-Satzes (nur Server). */
+export function marketingSatzSchalter(): Schalter {
+  return leseSchalter(process.env.OLY_MARKETING_SATZ) ?? "an";
+}
 
 /** Start-Fanfarben je Team aus den Stammdaten. */
 export function startFanfarben(teamIds: readonly string[]): Record<string, Fanfarbe> {
@@ -78,6 +87,7 @@ export function marketingRegelFuerNeueSaison(
     seasonId,
     regel: s === "an" ? "an" : "aus",
     ...(s === "an" ? { version: "klausel-v2" as const } : {}),
+    ...(s === "an" && marketingSatzSchalter() === "an" ? { satz: "v1" as const } : {}),
     ...(optionen?.gesichtVorsaison ? { gesichtVorsaison: optionen.gesichtVorsaison } : {}),
     ...(optionen?.klassenVorliebe && Object.keys(optionen.klassenVorliebe).length ? { klassenVorliebe: optionen.klassenVorliebe } : {}),
     fanfarbe: optionen?.fanfarbe ?? startFanfarben(teamIds),

@@ -7,7 +7,7 @@
  *   Reichweite   = Leistung (0..30) + Ausstrahlung (0..46) + Typ (0..14) + Schub (0..20), höchstens 100
  *   Marketability = Reichweite x Passung (0,6..1,4), höchstens 100
  *   Werbegeld/Saison = Höchstwert x ((Marketability - 30) / 70)^2        (Liga 1: 10 C, Liga 2: 7,5 C)
- *   Team-Anteil  = 40 % + Persönlichkeit + Klausel + Laufzeit + Moral + Aushängeschild + Teamerfolg, begrenzt auf 15..65 %
+ *   Team-Anteil  = 40 % (Marketing-Satz: 100 − Spieler-Anteil, Standard 60 %) + Persönlichkeit + Klausel + Laufzeit + Moral + Aushängeschild + Teamerfolg, begrenzt auf 15..65 %
  *   ans Team     = min(Team-Anteil x Werbegeld, 25 % des Saisongehalts)         (Sicherheitsnetz)
  *   an ihn       = Rest, hebt die MORAL (+2/+4/+6/+8 ab 0,5/1,5/3/5 C), geht nie in die Kasse
  *
@@ -59,6 +59,45 @@ export const MARKETING_KONFIG = {
     [0.5, 2],
   ] as Array<[number, number]>,
 } as const;
+
+/**
+ * MARKETING-SATZ (Chris, 26.11.): der Manager stellt ein, wie viel vom Werbegeld an die SPIELER geht. Standard 60 % Spieler (= Team 40 %, der
+ * bisherige Basiswert: ohne Eingriff aendert sich nichts). Das Team darf hoechstens 70 % nehmen (Spieler mindestens 30 %); nach oben darf der
+ * Spieler-Anteil bis 90 % steigen (das Team behaelt mindestens 10 %: ein Sockel fuer Agentur und Verwaltung, und ueber 80 % saettigt die Moral
+ * ohnehin). Einstellbar in 5er-Schritten. Wer mehr einsackt, zahlt mit Moral; wer mehr abgibt, bekommt Motivation.
+ *
+ * Moral-Kalibrierung (Messung `docs/design/marketing-bau-22-11.md`, Abschnitt Marketing-Satz): je Punkt UNTER 60 % kostet −0,30 Moral (30 % = −9),
+ * je Punkt UEBER 60 % gibt +0,25 (80 % = +5, 90 % = +7,5). Dazu kommt wie bisher die Stufe aus dem Spieler-Anteil in C (die bei hohem Satz
+ * von selbst mitsteigt), so dass 30 % im Kadermittel etwa −10 kostet (Spanne −13 bis 0) und 80 % etwa +5 bis +6 bringt. Das Gewicht je Trait gilt auch hier.
+ */
+export const MARKETING_SATZ = {
+  standardSpieler: 60,
+  spielerMin: 30,
+  spielerMax: 90,
+  teamMax: 70,
+  schritt: 5,
+  moralJeProzentUnter: 0.3,
+  moralJeProzentUeber: 0.25,
+} as const;
+
+/** Klemmt einen Spieler-Anteil in Prozent auf 30..90 und die 5er-Schritte; unbrauchbare Eingaben fallen auf den Standard. */
+export function klemmeSpielerSatz(wert: unknown): number {
+  const n = typeof wert === "number" ? wert : Number(wert);
+  if (!Number.isFinite(n)) return MARKETING_SATZ.standardSpieler;
+  const gestuft = Math.round(n / MARKETING_SATZ.schritt) * MARKETING_SATZ.schritt;
+  return Math.max(MARKETING_SATZ.spielerMin, Math.min(MARKETING_SATZ.spielerMax, gestuft));
+}
+
+/** Team-Anteil am Werbegeld in Prozent (Ausgangswert vor den Bausteinen) bei diesem Spieler-Satz: 100 − Spieler, nie ueber 70. */
+export function satzTeamBasis(spielerProzent: number): number {
+  return Math.min(MARKETING_SATZ.teamMax, 100 - klemmeSpielerSatz(spielerProzent));
+}
+
+/** Moral-Punkte (vor Trait-Gewicht, ungerundet) allein aus dem Satz: unter 60 % negativ, ueber 60 % positiv, bei 60 % genau 0. */
+export function moralSatzRoh(spielerProzent: number): number {
+  const d = klemmeSpielerSatz(spielerProzent) - MARKETING_SATZ.standardSpieler;
+  return d < 0 ? d * MARKETING_SATZ.moralJeProzentUnter : d * MARKETING_SATZ.moralJeProzentUeber;
+}
 
 /**
  * Teammarke je Saison in C. `rang` = Budget-Rang im eigenen Ligakreis (1 = reichstes Team), `anzahl` = Teams dieses Kreises. Der Abstand von der
@@ -160,6 +199,8 @@ export type MarketingTeamEingabe = {
   /** Teamerfolg der Vorsaison in Punkten (-3, 0, +3, +6) samt Begründung. */
   erfolgPunkte: number;
   erfolgGrund: string;
+  /** Marketing-Satz: Spieler-Anteil in Prozent (Standard 60). Fehlt = Standard. */
+  spielerSatz?: number;
 };
 
 export type TeamAnteilBaustein = { id: string; label: string; punkte: number; text: string };
@@ -192,6 +233,8 @@ export type MarketingSpielerErgebnis = {
   ansTeam: number;
   anIhn: number;
   moralZuschlag: number;
+  /** Der Teil des Moral-Zuschlags, der vom Marketing-Satz kommt (negativ unter 60 % Spieler). */
+  moralSatz: number;
   verletztHalb: boolean;
 };
 
@@ -226,7 +269,7 @@ export function berechneThema(
 /** Der Team-Anteil in seinen sechs Bausteinen (Konzept 4.2). */
 export function berechneTeamAnteil(
   e: Pick<MarketingSpielerEingabe, "traits" | "moralOhne" | "restlaufzeit" | "klausel" | "istGesicht">,
-  t: Pick<MarketingTeamEingabe, "erfolgPunkte" | "erfolgGrund">,
+  t: Pick<MarketingTeamEingabe, "erfolgPunkte" | "erfolgGrund" | "spielerSatz">,
 ): { prozent: number; roh: number; bausteine: TeamAnteilBaustein[] } {
   const gesehen = new Set<string>();
   let pers = 0;
@@ -275,20 +318,16 @@ export function berechneTeamAnteil(
     { id: "gesicht", label: "Aushängeschild", punkte: gesicht, text: e.istGesicht ? "der Verein führt die Kampagne" : "nicht das Gesicht der Saison" },
     { id: "erfolg", label: "Teamerfolg", punkte: t.erfolgPunkte, text: t.erfolgGrund },
   ];
-  const roh = MARKETING_KONFIG.teamAnteilBasis + bausteine.reduce((s, b) => s + b.punkte, 0);
-  return { prozent: klemme(roh, MARKETING_KONFIG.teamAnteilMin, MARKETING_KONFIG.teamAnteilMax), roh, bausteine };
+  // Der Satz setzt den Ausgangswert (Standard 40 %); die Bausteine weichen davon ab, die Spanne bleibt 25 Punkte je Seite, nach oben hart bei 70 %.
+  const basis = satzTeamBasis(t.spielerSatz ?? MARKETING_SATZ.standardSpieler);
+  const roh = basis + bausteine.reduce((s, b) => s + b.punkte, 0);
+  const unten = Math.max(0, basis - (MARKETING_KONFIG.teamAnteilBasis - MARKETING_KONFIG.teamAnteilMin));
+  const oben = Math.min(MARKETING_SATZ.teamMax, basis + (MARKETING_KONFIG.teamAnteilMax - MARKETING_KONFIG.teamAnteilBasis));
+  return { prozent: klemme(roh, unten, oben), roh, bausteine };
 }
 
-/** Moral-Zuschlag aus dem Spieler-Anteil in C je Saison, mit Trait-Gewicht (Diva, Egomaniac, Mercenary, Ambitious ×1,5; Altruistic, Timid ×0,5). */
-export function moralZuschlagAus(anIhn: number, traits: string[]): number {
-  let stufe = 0;
-  for (const [ab, punkte] of MARKETING_KONFIG.moralStufen) {
-    if (anIhn >= ab) {
-      stufe = punkte;
-      break;
-    }
-  }
-  if (stufe === 0) return 0;
+/** Trait-Gewicht der Moral-Wirkung (Diva, Egomaniac, Mercenary, Ambitious ×1,5; Altruistic, Timid ×0,5). */
+function moralTraitGewicht(traits: string[]): number {
   const gesehen = new Set<string>();
   let gewicht = 1;
   for (const roh of traits) {
@@ -297,7 +336,38 @@ export function moralZuschlagAus(anIhn: number, traits: string[]): number {
     gesehen.add(k);
     gewicht *= TRAIT_MORAL_GEWICHT[k] ?? 1;
   }
-  return Math.round(stufe * gewicht);
+  return gewicht;
+}
+
+/** Der Satz-Teil der Moral nimmt das Trait-Gewicht nur in engen Grenzen (0,5 bis 1,5): mehrere Traits sollen die Wirkung nicht vervielfachen. */
+function satzGewicht(traitGewicht: number): number {
+  return klemme(traitGewicht, 0.5, 1.5);
+}
+
+/**
+ * Moral-Zuschlag aus dem Spieler-Anteil in C je Saison, mit Trait-Gewicht (Diva, Egomaniac, Mercenary, Ambitious ×1,5; Altruistic, Timid ×0,5).
+ * Dazu der Marketing-Satz (26.11.): unter 60 % Spieler kostet Moral, ueber 60 % gibt Moral (`moralSatzRoh`); bei 60 % bleibt alles wie vorher
+ * (der Zuschlag ist dann nie negativ).
+ */
+export function moralZuschlagAus(anIhn: number, traits: string[], spielerSatz: number = MARKETING_SATZ.standardSpieler): number {
+  let stufe = 0;
+  for (const [ab, punkte] of MARKETING_KONFIG.moralStufen) {
+    if (anIhn >= ab) {
+      stufe = punkte;
+      break;
+    }
+  }
+  const satz = moralSatzRoh(spielerSatz);
+  if (stufe === 0 && satz === 0) return 0;
+  const gewicht = moralTraitGewicht(traits);
+  const summe = Math.round(stufe * gewicht + satz * satzGewicht(gewicht));
+  return summe === 0 ? 0 : summe;
+}
+
+/** Der Anteil des Zuschlags, der allein vom Satz kommt (fuer die Anzeige), mit Trait-Gewicht gerundet. */
+export function moralSatzPunkte(spielerSatz: number, traits: string[]): number {
+  const p = Math.round(moralSatzRoh(spielerSatz) * satzGewicht(moralTraitGewicht(traits)));
+  return p === 0 ? 0 : p;
 }
 
 /** Die ganze Rechnung für einen Spieler bei einem Team. */
@@ -342,7 +412,9 @@ export function berechneMarketing(e: MarketingSpielerEingabe, t: MarketingTeamEi
   if (verletztHalb) werbegeld *= 0.5;
   const klauselWirksam = wirksameKlausel(e.klausel, e.traits);
   const anteil = berechneTeamAnteil({ ...e, klausel: klauselWirksam }, t);
-  const netz = MARKETING_KONFIG.klauselNetz[String(klauselWirksam) as "-1" | "0" | "1"] * Math.max(0, e.gehalt);
+  // Nimmt das Team mehr als 40 % (Marketing-Satz unter 60 % Spieler), waechst das Sicherheitsnetz im selben Verhaeltnis mit; sonst bliebe die Mehr-Einnahme am Netz haengen.
+  const netzSatz = Math.max(1, satzTeamBasis(t.spielerSatz ?? MARKETING_SATZ.standardSpieler) / MARKETING_KONFIG.teamAnteilBasis);
+  const netz = MARKETING_KONFIG.klauselNetz[String(klauselWirksam) as "-1" | "0" | "1"] * Math.max(0, e.gehalt) * netzSatz;
   const nachAnteil = (anteil.prozent / 100) * werbegeld;
   const netzGreift = nachAnteil > netz + 0.005;
   const ansTeam = Math.min(nachAnteil, netz);
@@ -370,7 +442,8 @@ export function berechneMarketing(e: MarketingSpielerEingabe, t: MarketingTeamEi
     netzGreift,
     ansTeam,
     anIhn,
-    moralZuschlag: moralZuschlagAus(anIhn, e.traits),
+    moralZuschlag: moralZuschlagAus(anIhn, e.traits, t.spielerSatz),
+    moralSatz: moralSatzPunkte(t.spielerSatz ?? MARKETING_SATZ.standardSpieler, e.traits),
     verletztHalb,
   };
 }
