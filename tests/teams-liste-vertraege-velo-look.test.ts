@@ -56,8 +56,8 @@ describe("Portraits bleiben Standard, die Tabelle wird Liste-und-Verträge", () 
   it("der alte Verträge-Reiter bleibt bestehen (fällt erst, wenn die neue Ansicht alles trägt)", () => {
     const body = quelle("app/foundation/FoundationShellRouterBody.tsx");
     expect(body).toContain('{ id: "contracts", label: "Verträge" }');
-    // Das Verlängern-Modal bleibt auf Body-Ebene gemountet und aus beiden Wegen erreichbar.
-    expect(body).toContain("<ContractRenewalNegotiationModal");
+    // Das Verlängern-Fenster (Verhandlungstisch, 28.11.) bleibt auf Body-Ebene gemountet und aus beiden Wegen erreichbar.
+    expect(body).toContain("<VerlaengerungsTischHost");
   });
 });
 

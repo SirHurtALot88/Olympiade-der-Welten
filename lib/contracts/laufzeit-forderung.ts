@@ -1,0 +1,176 @@
+/**
+ * LAUFZEIT ALS FORDERUNG (Chris 28.11., docs/design/verhandlungsfenster-laufzeit-28-11.md).
+ *
+ * Chris: „bei verlängerungen ist es zu einfach wenn der spieler 2 seasons unbedingt will … ne ich will mindestens 2 seasons oder raus …
+ * dann muss man schon einiges mehr bieten oder ihn zum aktuellen VK gehen lassen“.
+ *
+ * Bis hierhin war die Wunschlaufzeit nur ein Rabatt-Signal: wer daneben lag, zahlte hoechstens 6-7,5 % mehr (`buildPlayerContractPreference`)
+ * und bekam ein Konditionen-Gegenangebot, das man mit dem Geldregler ueberbieten konnte. Jetzt hat jeder Spieler eine echte Forderung:
+ *
+ *   Wunschlaufzeit   seine Ideallaufzeit (`idealLength`, unveraendert)
+ *   Mindestlaufzeit  darunter wird es teuer; MEHR ALS EINE Saison darunter lehnt er ab („mindestens X Saisons oder ich gehe“)
+ *   Hoechstlaufzeit  darueber kostet jede Saison einen kleineren Aufschlag (Bindung gegen seinen Willen)
+ *
+ * Das Fenster kommt aus dem bestehenden Wunschprofil (kurz 1-2, mittel 2-4, lang 3-5) und wird nach der FESTIGKEIT des Spielers enger oder
+ * weiter: Spieler mit hohem Wert und guter Leistung bestehen eher auf ihrer Laenge, schwache sind flexibel.
+ *
+ *   Festigkeit < 0,35  flexibel: Fenster eine Saison weiter (Mindest − 1, Hoechst + 1)
+ *   0,35 bis < 0,70    normal:   Fenster aus dem Wunschprofil
+ *   ab 0,70            fest:     hoechstens eine Saison um die Wunschlaufzeit (Mindest >= Wunsch − 1, Hoechst <= Wunsch + 1)
+ *
+ * Aufschlag auf die Gehaltsforderung (ergaenzt den bestehenden Rabatt nach Wunschlaufzeit, ersetzt ihn nicht):
+ *
+ *   eine Saison unter der Mindestlaufzeit   +15 % bis +25 % (15 % + 10 % x Festigkeit)
+ *   je Saison ueber der Hoechstlaufzeit      +4 % bis +8 %  (4 % + 4 % x Festigkeit)
+ *   zwei und mehr Saisons darunter           Ablehnung, kein Geldbetrag rettet das
+ *
+ * Kalibrierung (Abschnitt 3 der Doku): 15-25 % liegt deutlich ueber dem alten Mismatch-Aufschlag (6-7,5 %) und ueber dem Spielraum des
+ * Geldreglers (Absage-Schwelle ~0,85, Zusage ~1,0 der Forderung) — „einiges mehr bieten“. Der bestehende Laufzeit-Rabatt macht kurze
+ * Vertraege je Saison ohnehin teurer; der Aufschlag kommt obendrauf (am Live-Abbild: eine Saison statt zwei kostet so 30-40 % mehr je
+ * Saison statt 10-15 %). Ueberlaenge kostet weniger, weil mehr Sicherheit dem Spieler auch etwas bringt.
+ *
+ * REIN: keine Spielstand-Lesung (die steht in `laufzeit-forderung-spielstand.ts`). Mensch und KI rufen dieselbe Funktion.
+ */
+
+export const LAUFZEIT_FORDERUNG = {
+  /** Unter dieser Festigkeit ist der Spieler flexibel (Fenster eine Saison weiter). */
+  FLEXIBEL_UNTER: 0.35,
+  /** Ab dieser Festigkeit besteht er auf seiner Laenge (hoechstens eine Saison Abweichung). */
+  FEST_AB: 0.7,
+  /** Aufschlag fuer eine Saison unter der Mindestlaufzeit: Grundwert plus Festigkeit x Zusatz (15..25 %). */
+  UNTER_GRUND: 0.15,
+  UNTER_FEST: 0.1,
+  /** Aufschlag je Saison ueber der Hoechstlaufzeit: Grundwert plus Festigkeit x Zusatz (4..8 %). */
+  UEBER_GRUND: 0.04,
+  UEBER_FEST: 0.04,
+  /** Ab so vielen Saisons unter der Mindestlaufzeit lehnt er ab. */
+  ABLEHNUNG_AB: 2,
+  LAUFZEIT_MIN: 1,
+  LAUFZEIT_MAX: 5,
+} as const;
+
+/** Das Wunschprofil, aus dem das Fenster abgeleitet wird (Teilmenge von `PlayerContractPreference`). */
+export type LaufzeitWunschprofil = {
+  idealLength: number;
+  preferredMinLength: number;
+  preferredMaxLength: number;
+};
+
+export type LaufzeitHaltung = "flexibel" | "normal" | "fest";
+
+export type LaufzeitFenster = {
+  wunsch: number;
+  mindest: number;
+  hoechst: number;
+  festigkeit: number;
+  haltung: LaufzeitHaltung;
+};
+
+export type LaufzeitBewertung = LaufzeitFenster & {
+  laufzeit: number;
+  /** Saisons unter der Mindestlaufzeit (0 = im Fenster oder darueber). */
+  unter: number;
+  /** Saisons ueber der Hoechstlaufzeit. */
+  ueber: number;
+  /** Aufschlag auf die Gehaltsforderung als Anteil (0,2 = +20 %). Bei Ablehnung der Aufschlag einer Saison darunter (nur Anzeige). */
+  aufschlagPct: number;
+  /** Mehr als eine Saison unter der Mindestlaufzeit: er lehnt ab. */
+  abgelehnt: boolean;
+};
+
+function begrenze(x: number, lo: number, hi: number): number {
+  return Math.min(hi, Math.max(lo, x));
+}
+
+function ganz(x: number, ersatz: number): number {
+  return typeof x === "number" && Number.isFinite(x) ? Math.round(x) : ersatz;
+}
+
+/**
+ * Festigkeit 0..1 aus Marktwert-Perzentil in der Liga (0 = billigster, 1 = teuerster Spieler mit Vertrag) und Leistung im Marktwert-Bracket
+ * (1 = wie fuer seinen Marktwert erwartet, 0,65..1,65 wie `bracketLeistungsFaktor`). Wert zaehlt 60 %, Leistung 40 %.
+ */
+export function laufzeitFestigkeit(input: { mwPerzentil?: number | null; leistungsFaktor?: number | null }): number {
+  const p = begrenze(typeof input.mwPerzentil === "number" && Number.isFinite(input.mwPerzentil) ? input.mwPerzentil : 0.5, 0, 1);
+  const f = typeof input.leistungsFaktor === "number" && Number.isFinite(input.leistungsFaktor) ? input.leistungsFaktor : 1;
+  // 0,8 x erwartet = 0, 1,4 x erwartet = 1; „wie erwartet“ = 0,33.
+  const l = begrenze((f - 0.8) / 0.6, 0, 1);
+  return Math.round(begrenze(0.6 * p + 0.4 * l, 0, 1) * 1000) / 1000;
+}
+
+/** Mindest-, Wunsch- und Hoechstlaufzeit eines Spielers aus Wunschprofil und Festigkeit. */
+export function laufzeitFenster(profil: LaufzeitWunschprofil, festigkeit: number): LaufzeitFenster {
+  const { LAUFZEIT_MIN: MIN, LAUFZEIT_MAX: MAX } = LAUFZEIT_FORDERUNG;
+  const fest = begrenze(typeof festigkeit === "number" && Number.isFinite(festigkeit) ? festigkeit : 0.5, 0, 1);
+  const wunsch = begrenze(ganz(profil.idealLength, 2), MIN, MAX);
+  let mindest = begrenze(ganz(profil.preferredMinLength, 1), MIN, MAX);
+  let hoechst = begrenze(ganz(profil.preferredMaxLength, MAX), MIN, MAX);
+  let haltung: LaufzeitHaltung = "normal";
+  if (fest < LAUFZEIT_FORDERUNG.FLEXIBEL_UNTER) {
+    haltung = "flexibel";
+    mindest = Math.max(MIN, mindest - 1);
+    hoechst = Math.min(MAX, hoechst + 1);
+  } else if (fest >= LAUFZEIT_FORDERUNG.FEST_AB) {
+    haltung = "fest";
+    mindest = Math.max(mindest, wunsch - 1);
+    hoechst = Math.min(hoechst, wunsch + 1);
+  }
+  // Die Wunschlaufzeit liegt immer im Fenster.
+  mindest = Math.min(mindest, wunsch);
+  hoechst = Math.max(hoechst, wunsch);
+  return { wunsch, mindest, hoechst, festigkeit: fest, haltung };
+}
+
+/** Aufschlag und Ablehnung fuer eine angebotene Laufzeit. */
+export function bewerteLaufzeit(fenster: LaufzeitFenster, laufzeit: number): LaufzeitBewertung {
+  const l = begrenze(ganz(laufzeit, fenster.wunsch), LAUFZEIT_FORDERUNG.LAUFZEIT_MIN, LAUFZEIT_FORDERUNG.LAUFZEIT_MAX);
+  const unter = Math.max(0, fenster.mindest - l);
+  const ueber = Math.max(0, l - fenster.hoechst);
+  const proUnter = LAUFZEIT_FORDERUNG.UNTER_GRUND + LAUFZEIT_FORDERUNG.UNTER_FEST * fenster.festigkeit;
+  const proUeber = LAUFZEIT_FORDERUNG.UEBER_GRUND + LAUFZEIT_FORDERUNG.UEBER_FEST * fenster.festigkeit;
+  const abgelehnt = unter >= LAUFZEIT_FORDERUNG.ABLEHNUNG_AB;
+  const aufschlagPct = unter > 0 ? proUnter : ueber * proUeber;
+  return { ...fenster, laufzeit: l, unter, ueber, aufschlagPct: Math.round(aufschlagPct * 10000) / 10000, abgelehnt };
+}
+
+/** Gehaltsfaktor der Forderung (1 + Aufschlag). Bei Ablehnung ebenfalls der Faktor einer Saison darunter (die Zahl steht nur zur Anzeige). */
+export function laufzeitForderungsFaktor(fenster: LaufzeitFenster | null | undefined, laufzeit: number): number {
+  if (!fenster) return 1;
+  return 1 + bewerteLaufzeit(fenster, laufzeit).aufschlagPct;
+}
+
+/** Laufzeiten 1..5, die der Spieler unterschreibt (nicht abgelehnt). Ohne Fenster: alle. */
+export function annehmbareLaufzeiten(fenster: LaufzeitFenster | null | undefined, laufzeiten: readonly number[] = [1, 2, 3, 4, 5]): number[] {
+  if (!fenster) return [...laufzeiten];
+  return laufzeiten.filter((l) => !bewerteLaufzeit(fenster, l).abgelehnt);
+}
+
+/**
+ * Die naechste Laufzeit, die er unterschreibt, ausgehend von `laufzeit` (fuer KI-Pfade, die eine Laufzeit von aussen bekommen, z. B. die
+ * Moral-Grenze oder die alte Empfehlung): zuerst laenger bis zur Mindestlaufzeit − 1, dann bleibt es. `erlaubt` filtert (Moral, Kasse).
+ * Gibt `null` zurueck, wenn keine erlaubte Laufzeit annehmbar ist.
+ */
+export function naechsteAnnehmbareLaufzeit(
+  fenster: LaufzeitFenster | null | undefined,
+  laufzeit: number,
+  erlaubt: (l: number) => boolean = () => true,
+): number | null {
+  if (!fenster) return erlaubt(laufzeit) ? laufzeit : null;
+  if (!bewerteLaufzeit(fenster, laufzeit).abgelehnt && erlaubt(laufzeit)) return laufzeit;
+  for (let l = laufzeit + 1; l <= LAUFZEIT_FORDERUNG.LAUFZEIT_MAX; l += 1) {
+    if (!bewerteLaufzeit(fenster, l).abgelehnt && erlaubt(l)) return l;
+  }
+  for (let l = laufzeit - 1; l >= LAUFZEIT_FORDERUNG.LAUFZEIT_MIN; l -= 1) {
+    if (!bewerteLaufzeit(fenster, l).abgelehnt && erlaubt(l)) return l;
+  }
+  return null;
+}
+
+/** Satz fuer die Anzeige („will mindestens 3 Saisons oder geht“). */
+export function laufzeitForderungSatz(b: Pick<LaufzeitBewertung, "mindest" | "wunsch" | "hoechst" | "abgelehnt" | "unter" | "ueber" | "aufschlagPct">): string {
+  const s = (n: number) => `${n} ${n === 1 ? "Saison" : "Saisons"}`;
+  if (b.abgelehnt) return `Will mindestens ${s(b.mindest)} oder geht.`;
+  if (b.unter > 0) return `Unter seiner Mindestlaufzeit (${s(b.mindest)}): +${Math.round(b.aufschlagPct * 100)} % auf die Forderung.`;
+  if (b.ueber > 0) return `Länger als er will (höchstens ${s(b.hoechst)}): +${Math.round(b.aufschlagPct * 100)} % auf die Forderung.`;
+  return `Im Fenster ${b.mindest}–${b.hoechst} Saisons (Wunsch ${b.wunsch}).`;
+}

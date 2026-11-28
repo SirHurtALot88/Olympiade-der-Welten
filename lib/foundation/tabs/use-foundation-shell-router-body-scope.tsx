@@ -5904,43 +5904,12 @@ export function useFoundationShellRouterBodyScope({
   }
 
   /**
-   * Dry-run-Preview für die Gehaltsverhandlung (Verlängern-Fenster). Reine
-   * Lese-Operation gegen /api/contracts/renewal — liefert die vollständige
-   * `negotiationPreview` (Forderung, Accept/Counter/Reject, Gehaltstreppe,
-   * Moral) für die aktuell eingestellten Konditionen. Kein State-Write.
+   * EIN VERHANDLUNGSFENSTER UEBERALL (Chris 28.11.): jeder Einstieg, der verlaengert (Kader, Teams-Detail inkl. Auslauf-Center,
+   * Spieler-Drawer, Spielerseite, Saisonfinale, Nachhol-Karte), oeffnet hier den Verhandlungstisch des Transfermarkts
+   * (`VerlaengerungsTischHost`, auf Body-Ebene gemountet). Das Fenster holt Vorschau und Abschluss selbst ueber
+   * `/api/contracts/renewal` (Phasen- und Raum-Sperren kommen als Blocker im Fenster zurueck); hier wird nur geprueft, ob das Team
+   * steuerbar ist. Der alte Verlaengerungsdialog ist entfernt (Waechter `tests/verhandlungsfenster-ueberall.test.ts`).
    */
-  async function requestContractRenewalPreview(input: {
-    teamId: string;
-    playerId: string;
-    contractLength: number;
-    offeredSalary: number | null;
-    contractShape?: ContractShape;
-  }): Promise<ContractRenewalApiResponse | null> {
-    if (readMeta.source === "prisma") {
-      return null;
-    }
-    try {
-      const response = await fetch("/api/contracts/renewal", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(withRoomBody({
-          saveId: activeSaveId,
-          teamId: input.teamId,
-          playerId: input.playerId,
-          action: "renew",
-          contractLength: input.contractLength,
-          offeredSalary: input.offeredSalary,
-          contractShape: input.contractShape ?? "balanced",
-          dryRun: true,
-          source: readMeta.source,
-        })),
-      });
-      return (await response.json()) as ContractRenewalApiResponse;
-    } catch {
-      return null;
-    }
-  }
-
   async function openContractRenewalNegotiation(input: {
     teamId: string;
     playerId: string;
@@ -5956,110 +5925,8 @@ export function useFoundationShellRouterBodyScope({
       showTeamManagementLockedNotice(getTeamLockedName(input.teamId));
       return;
     }
-
-    const rosterEntry = gameState.rosters.find(
-      (entry) => entry.teamId === input.teamId && entry.playerId === input.playerId,
-    ) ?? null;
-    // Ein ausgelaufener Vertrag steht auf Laufzeit 0 — das ist kein Angebot („0 Saisons unterschreiben“, Klick-Lauf 19.11.).
-    // Dann wie ohne Angabe mit der Vorgabe 2 starten.
-    const startLength = input.contractLength != null && input.contractLength > 0 ? input.contractLength : 2;
-    setContractRenewalBusy(`preview:${input.teamId}:${input.playerId}`);
     setContractRenewalError(null);
-    try {
-      const previewResponse = await fetch("/api/contracts/renewal", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(withRoomBody({
-          saveId: activeSaveId,
-          teamId: input.teamId,
-          playerId: input.playerId,
-          action: "renew",
-          contractLength: startLength,
-          contractShape: "balanced",
-          dryRun: true,
-          source: readMeta.source,
-        })),
-      });
-      const previewPayload = (await previewResponse.json()) as ContractRenewalApiResponse;
-      /**
-       * ZWEITE RUNDE BEIM OEFFNEN — sie bleibt, und das ist richtig so.
-       *
-       * Diese Vorschau geht ohne `offeredSalary` raus; sie liefert erst die Forderung. Das Fenster
-       * setzt daraus sein Start-Angebot und holt dann eine zweite Vorschau — die rechnet die
-       * Annahme-Chancen FUER DIESES Angebot, was die erste gar nicht konnte. Sie ist also keine
-       * Dopplung, sondern der zweite Halbsatz derselben Frage.
-       *
-       * Teuer war nicht die Runde, sondern was eine Runde kostete: rund 1,7 s, davon 980 ms fuer
-       * `ensurePlayerPotentialForGameState` — eine Ableitung, die die Verlaengerung nie liest.
-       * Dort liegt der Hebel, nicht hier.
-       */
-      if (!previewResponse.ok || previewPayload.error || !previewPayload.summary?.confirmToken) {
-        setContractRenewalError(
-          formatRoomWriteErrorCode(previewPayload.error) ??
-            previewPayload.summary?.blockingReasons?.[0] ??
-            `${input.playerName}: Verhandlungsvorschau blockiert.`,
-        );
-        return;
-      }
-      // Start-Angebot: moral-adjustierte Erwartung (falls vorhanden), sonst
-      // die rohe Forderung — derselbe Default, den auch der Season-End-Tick
-      // beim Auto-Renewal ansetzt.
-      const expectedSalary = previewPayload.summary.negotiationPreview?.expectedSalary ?? null;
-      const startOffer = previewPayload.summary.moraleAdjustedExpectedSalary ?? expectedSalary;
-      setContractRenewalNegotiation({
-        teamId: input.teamId,
-        playerId: input.playerId,
-        playerName: input.playerName,
-        contractLength: startLength,
-        offeredSalary: startOffer,
-        expectedSalary,
-        confirmToken: previewPayload.summary.confirmToken,
-        contractShape: "balanced",
-        currentSalary: rosterEntry?.salary ?? null,
-        currentLength: rosterEntry?.contractLength ?? null,
-        currentShape: rosterEntry?.contractShape ?? null,
-        initialPreview: previewPayload.summary,
-      });
-    } catch {
-      setContractRenewalError(`${input.playerName}: Verhandlungsvorschau konnte nicht geladen werden.`);
-    } finally {
-      setContractRenewalBusy(null);
-    }
-  }
-
-  /**
-   * Bestätigt die Gehaltsverhandlung. `draft` trägt die im Fenster zuletzt
-   * eingestellten Konditionen (Gehalt/Laufzeit/Form); ohne draft gelten die
-   * beim Öffnen gespeicherten Werte. Der Apply-Pfad holt sich server-seitig
-   * einen frischen confirmToken (Preview + Apply in `runContractRenewalAction`),
-   * daher ist der Token aus dem Öffnen-Preview hier nicht stale-gefährdet.
-   */
-  async function confirmContractRenewalNegotiation(draft?: {
-    contractLength?: number;
-    offeredSalary?: number | null;
-    contractShape?: ContractShape;
-    confirmToken?: string | null;
-  }) {
-    if (!contractRenewalNegotiation) {
-      return;
-    }
-    const applied = await runContractRenewalAction({
-      teamId: contractRenewalNegotiation.teamId,
-      playerId: contractRenewalNegotiation.playerId,
-      playerName: contractRenewalNegotiation.playerName,
-      action: "renew",
-      contractLength: draft?.contractLength ?? contractRenewalNegotiation.contractLength,
-      offeredSalary:
-        draft && "offeredSalary" in draft ? draft.offeredSalary ?? null : contractRenewalNegotiation.offeredSalary,
-      contractShape: draft?.contractShape ?? contractRenewalNegotiation.contractShape ?? "balanced",
-      // Der Token der Vorschau, die im Fenster stand — spart die eigene Dry-Run-Runde.
-      confirmToken: draft?.confirmToken ?? null,
-    });
-    // Fenster bleibt bei Fehlschlag offen, damit der Gate-Grund (z. B.
-    // Phase-Sperre bis Season-End) direkt im Verhandlungsfenster sichtbar ist.
-    if (applied) {
-      setContractRenewalNegotiation(null);
-    }
+    setContractRenewalNegotiation({ teamId: input.teamId, playerId: input.playerId, playerName: input.playerName });
   }
 
   async function chooseTeamSponsor(
@@ -6526,11 +6393,15 @@ export function useFoundationShellRouterBodyScope({
     }
   }
 
+  /**
+   * FREIGEBEN (Saisonfinale, Nachhol-Karte): Verkauf zum Verkaufswert ueber den Vertragsweg. Verlaengert wird seit 28.11. nur noch im
+   * Verhandlungstisch (`VerlaengerungsTischHost`), deshalb kennt dieser Weg nur noch `release`.
+   */
   async function runContractRenewalAction(input: {
     teamId: string;
     playerId: string;
     playerName: string;
-    action: "renew" | "release";
+    action: "release";
     contractLength?: number | null;
     offeredSalary?: number | null;
     contractShape?: ContractShape;
@@ -6622,49 +6493,11 @@ export function useFoundationShellRouterBodyScope({
         return false;
       }
 
-      /**
-       * DIE QUITTUNG SAGT, WAS UNTERSCHRIEBEN WURDE — nicht nur, DASS unterschrieben wurde.
-       *
-       * GEMELDET VON CHRIS: „verhandeln ging sie hat angenommen aber die verlängerung hat nicht
-       * funktioniert - oder man sieht es nicht."
-       *
-       * Sie hatte funktioniert, nur auf eine Saison. Und eine Saison heisst „auslaufend" — der
-       * Spieler stand danach genauso da wie davor. Die Meldung sagte „wurde verlaengert" und
-       * bestaetigte damit etwas, das man nirgends nachvollziehen konnte; er verlaengerte ein
-       * zweites Mal.
-       *
-       * Die Ursachen dafuer sind behoben (der Fallback schrieb die kuerzestmoegliche Bruecke),
-       * aber eine Ein-Saison-Verlaengerung bleibt ein legitimes Verhandlungsergebnis — etwa wenn
-       * man ein entsprechendes Gegenangebot einschlaegt. Damit sie sich nie wieder wie ein
-       * Nichts-Passiert anfuehlt, steht jetzt die unterschriebene Laufzeit in der Meldung. Die
-       * Zahlen kommen aus dem geschriebenen Vertragsereignis, nicht aus dem, was der Client
-       * geschickt hat — sie sagen also, was WIRKLICH im Spielstand steht.
-       */
-      const ereignis = applyPayload.summary.contractEvent ?? null;
-      const laufzeit = ereignis?.newLength ?? null;
-      const gehalt = ereignis?.newSalary ?? null;
-      const laufzeitText =
-        laufzeit == null ? null : `${laufzeit} Saison${laufzeit === 1 ? "" : "en"}`;
-      setContractRenewalMessage(
-        input.action === "renew"
-          ? laufzeitText
-            ? `${input.playerName} verlängert: ${laufzeitText}${gehalt != null ? `, ${formatTransfermarktCurrency(gehalt)} pro Saison` : ""}.`
-            : `${input.playerName} wurde verlängert.`
-          : `${input.playerName} wurde freigegeben.`,
-      );
+      setContractRenewalMessage(`${input.playerName} wurde freigegeben.`);
       setFoundationActionFeedback({
         tone: "success",
-        title: input.action === "renew" ? "Vertrag verlängert" : "Spieler freigegeben",
-        detail:
-          input.action === "renew"
-            ? laufzeitText
-              ? `${input.playerName}: ${laufzeitText}${gehalt != null ? ` zu ${formatTransfermarktCurrency(gehalt)} pro Saison` : ""} unterschrieben.${
-                  laufzeit === 1
-                    ? " Eine Saison heißt: der Vertrag läuft danach aus — der Spieler bleibt deshalb als auslaufend geführt."
-                    : ""
-                }`
-              : `${input.playerName}: neuer Vertrag ist gespeichert. Gehalt und Laufzeit sind im Team-Dossier aktualisiert.`
-            : `${input.playerName}: Kaderplatz und Gehaltsdruck wurden aktualisiert.`,
+        title: "Spieler freigegeben",
+        detail: `${input.playerName}: Kaderplatz und Gehaltsdruck wurden aktualisiert.`,
       });
       /**
        * NUR DER SPIELSTAND BLOCKIERT — der Rest laeuft nach.
@@ -12884,7 +12717,6 @@ export function useFoundationShellRouterBodyScope({
     formatTeamControlModeLabel,
     openTeamDrawerById,
     playerSeasonPerformanceMap,
-    confirmContractRenewalNegotiation,
     formatObjectiveStatusLabel,
     formatCockpitReason,
     getPoolHeatClass,
@@ -13421,7 +13253,6 @@ export function useFoundationShellRouterBodyScope({
     commandSearch,
     commandSearchInputRef,
     completeSeasonBriefingAndContinue,
-    confirmContractRenewalNegotiation,
     confirmFacilityMaintenance,
     confirmFacilityUpgrade,
     confirmTransfermarktSell,
@@ -13575,7 +13406,6 @@ export function useFoundationShellRouterBodyScope({
     newGameSaveName,
     newGameSuccess,
     openContractRenewalNegotiation,
-    requestContractRenewalPreview,
     runContractRenewalAction,
     openFacilityPanel,
     openFoundationViewCommand,
