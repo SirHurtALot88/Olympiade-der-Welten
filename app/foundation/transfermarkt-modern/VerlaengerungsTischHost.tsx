@@ -5,6 +5,7 @@ import { figurPoseUrl, getFigurSpriteForPlayer } from "@/lib/data/figurenSprites
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
+import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
 
 import VerhandlungsTisch from "./VerhandlungsTisch";
 import "./transfermarkt-modern.css";
@@ -70,7 +71,7 @@ export default function VerlaengerungsTischHost(props: {
         kaderMin={8}
         aktuellesGehalt={eintrag?.salary ?? null}
         gesperrtGrund={null}
-        freigabeFrei={null}
+        geld={baueGeldFreigabe(gameState, subjekt.teamId)}
         onSchliessen={props.onSchliessen}
         onAbgeschlossen={async ({ vertrag }) => {
           await props.onAbgeschlossen("verlaengert", vertrag ?? null);

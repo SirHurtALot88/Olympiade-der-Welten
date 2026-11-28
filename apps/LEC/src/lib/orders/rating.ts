@@ -23,8 +23,10 @@ export interface RatingItem {
   qty: number;
   /** Verkaufspreis je Stueck, brutto. */
   unitPrice: number;
-  /** Einkaufspreis je Stueck; null/0 = unbekannt (dann ist die Bestellung nicht berechenbar). */
+  /** Einkaufspreis je Stueck; null/0 = unbekannt. */
   ek: number | null;
+  /** Ersatz, wenn der EK fehlt: Marktwert je Artikel (Nachkauf zum Marktwert). Dann gilt der Gewinn als Naeherung. */
+  ekEstimate?: number | null;
 }
 
 export interface OrderRatingInput {
@@ -34,17 +36,23 @@ export interface OrderRatingInput {
   /** Zeitpunkt der Bestellung: nach dem Ende der Aktion gelten die normalen Gebuehren. */
   placedAt: Date;
   promo?: EbayPromo | null;
+  /** Anzeigengebuehr (Basis-Anzeigen) als Satz auf den Verkaufspreis, netto, im Schnitt aller Bestellungen (zum Beispiel 0.10). 0/leer = keine Anzeigen. */
+  adRate?: number | null;
 }
 
 export type StarCount = 1 | 2 | 3 | 4 | 5;
 
 export interface OrderRating {
-  /** Alle Positionen haben einen Einkaufspreis. Sonst gibt es keine Sterne und keinen Gewinn. */
+  /** Jede Position hat einen Einkaufspreis (echt oder nach Marktwert geschaetzt). Sonst gibt es keine Sterne und keinen Gewinn. */
   complete: boolean;
+  /** Mindestens ein EK ist nach dem Marktwert geschaetzt: Gewinn und Sterne sind eine Naeherung. */
+  ekEstimated: boolean;
   units: number;
   revenue: number;
   ek: number;
   fee: number;
+  /** Anzeigengebuehr (brutto, mit Umsatzsteuer-Aufschlag), geschaetzt aus dem Durchschnittssatz. */
+  adFee: number;
   /** Porto + Verpackung zusammen. */
   shippingPackaging: number;
   postage: number;
@@ -94,30 +102,37 @@ export function orderShipping(revenue: number, units: number, settings: CostSett
 
 export function rateOrder(input: OrderRatingInput): OrderRating {
   const { items, settings, shop, placedAt, promo } = input;
+  const adRate = input.adRate && input.adRate > 0 ? input.adRate : 0;
   const units = items.reduce((s, i) => s + i.qty, 0);
   const revenue = items.reduce((s, i) => s + i.qty * i.unitPrice, 0);
-  const knownEk = items.every((i) => i.ek !== null && i.ek > 0);
-  const ek = items.reduce((s, i) => s + i.qty * (i.ek ?? 0), 0);
+  const real = (i: RatingItem) => (i.ek !== null && i.ek > 0 ? i.ek : null);
+  const est = (i: RatingItem) => (i.ekEstimate != null && i.ekEstimate > 0 ? i.ekEstimate : null);
+  const knownEk = items.every((i) => real(i) !== null || est(i) !== null);
+  const ekEstimated = items.some((i) => real(i) === null && est(i) !== null);
+  const ek = items.reduce((s, i) => s + i.qty * (real(i) ?? est(i) ?? 0), 0);
   const { fee, kind } = orderFee(revenue, settings, placedAt, promo);
+  // Basis-Anzeigen: Satz auf den Artikelpreis, die Umsatzsteuer kommt obendrauf (Beleg 25-15458-91573: 10 % x 1,19 = 11,9 % je Artikel).
+  const adFee = revenue * adRate * (1 + settings.ebayCommissionVat);
   const { postage, packaging } = orderShipping(revenue, units, settings, shop);
   const shippingPackaging = postage + packaging;
 
   if (!knownEk || items.length === 0) {
     return {
-      complete: false, units, revenue: r2(revenue), ek: r2(ek), fee: r2(fee), shippingPackaging: r2(shippingPackaging), postage: r2(postage), packaging: r2(packaging),
-      profit: null, marginPct: null, stars: null, loss: false, feeKind: kind, hint: "Einkaufspreis fehlt bei mindestens einem Artikel, darum noch keine Sterne.",
+      complete: false, ekEstimated: false, units, revenue: r2(revenue), ek: r2(ek), fee: r2(fee), adFee: r2(adFee), shippingPackaging: r2(shippingPackaging), postage: r2(postage), packaging: r2(packaging),
+      profit: null, marginPct: null, stars: null, loss: false, feeKind: kind, hint: "Einkaufspreis fehlt bei mindestens einem Artikel und es gibt keinen Marktwert zum Schätzen, darum noch keine Sterne.",
     };
   }
 
-  const profit = revenue - ek - fee - shippingPackaging;
+  const profit = revenue - ek - fee - adFee - shippingPackaging;
   const stars = starsForProfit(profit);
   const loss = profit < 0;
   const marginPct = revenue > 0 ? profit / revenue : null;
   let hint: string | null = null;
-  if (loss) hint = "Verlust: Einkauf, Gebühr, Porto und Verpackung kosten mehr, als die Bestellung bringt.";
-  else if (revenue > 0 && shippingPackaging / revenue > 0.2 && units === 1) hint = `Porto und Verpackung (${shippingPackaging.toFixed(2).replace(".", ",")} €) kosten mehr als ein Fünftel des Verkaufspreises. Ein zweiter Artikel in der Bestellung würde den Gewinn deutlich heben.`;
+  if (ekEstimated) hint = "Einkaufspreis fehlt bei mindestens einem Artikel und ist nach dem Marktwert geschätzt (Nachkauf zum Marktwert). Gewinn und Sterne sind eine Näherung.";
+  if (loss) hint = "Verlust: Einkauf, Gebühren, Porto und Verpackung kosten mehr, als die Bestellung bringt.";
+  else if (!ekEstimated && revenue > 0 && shippingPackaging / revenue > 0.2 && units === 1) hint = `Porto und Verpackung (${shippingPackaging.toFixed(2).replace(".", ",")} €) kosten mehr als ein Fünftel des Verkaufspreises. Ein zweiter Artikel in der Bestellung würde den Gewinn deutlich heben.`;
   return {
-    complete: true, units, revenue: r2(revenue), ek: r2(ek), fee: r2(fee), shippingPackaging: r2(shippingPackaging), postage: r2(postage), packaging: r2(packaging),
+    complete: true, ekEstimated, units, revenue: r2(revenue), ek: r2(ek), fee: r2(fee), adFee: r2(adFee), shippingPackaging: r2(shippingPackaging), postage: r2(postage), packaging: r2(packaging),
     profit: r2(profit), marginPct, stars, loss, feeKind: kind, hint,
   };
 }

@@ -23,3 +23,25 @@ export async function saveEbayPromo(prisma: PrismaClient, promo: (EbayPromo & { 
   const value = JSON.stringify(promo === null ? { enabled: false } : promo);
   await prisma.appSetting.upsert({ where: { key: KEY }, create: { key: KEY, value }, update: { value } });
 }
+
+const ADS_KEY = "ebayAds";
+
+/** Standard: 10 % (Satz der Basis-Anzeigen, netto), wie der Werbesatz "gut" im Kostenmodell. Chris kann ihn auf den Schnitt seiner Bestellungen senken. */
+export const DEFAULT_AD_RATE = 0.1;
+
+/** Anzeigengebuehr (netto) als Satz auf den Verkaufspreis, im Schnitt aller Bestellungen. */
+export async function loadAdRate(prisma: PrismaClient): Promise<number> {
+  const row = await prisma.appSetting.findUnique({ where: { key: ADS_KEY } });
+  if (!row) return DEFAULT_AD_RATE;
+  try {
+    const v = JSON.parse(row.value) as { rate?: unknown };
+    return typeof v.rate === "number" && v.rate >= 0 && v.rate < 0.5 ? v.rate : DEFAULT_AD_RATE;
+  } catch {
+    return DEFAULT_AD_RATE;
+  }
+}
+
+export async function saveAdRate(prisma: PrismaClient, rate: number): Promise<void> {
+  const value = JSON.stringify({ rate });
+  await prisma.appSetting.upsert({ where: { key: ADS_KEY }, create: { key: ADS_KEY, value }, update: { value } });
+}

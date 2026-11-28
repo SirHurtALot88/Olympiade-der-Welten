@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -269,5 +272,22 @@ describe("Transparenz: Moral, Potenzial, Maximum", () => {
     expect(b.text).toContain("am Maximum");
     expect(bremsGrundText(b.attribute[0]!)).toContain("Maximum 99");
     expect(bremsGrundText(b.attribute[1]!)).toContain("× 0,55");
+  });
+});
+
+describe("Training kompakt und Tooltips (26./28.11.)", () => {
+  const quelle = readFileSync(path.join(process.cwd(), "app/foundation/training-modern/TrainingModern.tsx"), "utf8");
+  const css = readFileSync(path.join(process.cwd(), "app/foundation/training-modern/training-modern.css"), "utf8");
+  it("Im Blick: Plan-ändern-Knopf im Kopf, Saison und Belastung nebeneinander", () => {
+    expect(quelle).toContain('data-testid="training-plan-aendern"');
+    expect(quelle).toContain("te-blick__paar");
+    expect(quelle).not.toContain("te-blick__fuss");
+  });
+  it("Tooltips sind fest am Fenster und klappen an Rändern um (kein Abschneiden durch Tabelle/Nachbarzeile)", () => {
+    expect(quelle).toContain("useFesteTipps(wurzelRef)");
+    expect(quelle).toContain("--tip-rechts");
+    expect(quelle).toContain("--tip-unten");
+    expect(css).toMatch(/\.te \[data-bc-tip\]:hover::after[\s\S]*position: fixed/);
+    expect(css).toContain(".te [data-bc-tip].bc-tip-oben:hover::after");
   });
 });

@@ -148,12 +148,13 @@ export function baueTaktPlan(input: {
   return { schritte, kritisch };
 }
 
-export type LeertasteEntscheidung = "ignorieren" | "weiter" | "ablauf-zeigen" | "springen";
+export type LeertasteEntscheidung = "ignorieren" | "weiter" | "springen";
 
 /**
  * Was ein Druck auf die Leertaste tut. Nicht auslösen: Eingabefelder, Dialoge, Ansichten mit eigener Leertaste
- * (Arena: Pause) und laufende Aktionen. Sonst: ohne kritische Punkte weiter; mit kritischen Punkten erst den
- * Ablauf zeigen, beim zweiten Druck zum ersten kritischen Punkt springen.
+ * (Arena: Pause) und laufende Aktionen. Sonst: ohne kritische Punkte weiter; mit kritischen Punkten (Pflicht-Ereignis
+ * offen) SOFORT zum ersten kritischen Punkt springen (Chris, 28.11.: „bei events und generellen ereignissen muss man die
+ * zwangsweise erst abhandeln, dann bitte direkt zum ereignis springen“) statt erst den Ablauf zu zeigen.
  */
 export function entscheideLeertaste(input: {
   textZiel: boolean;
@@ -161,9 +162,18 @@ export function entscheideLeertaste(input: {
   eigeneLeertaste: boolean;
   deaktiviert: boolean;
   anzahlKritisch: number;
-  ablaufOffen: boolean;
+  /** Nicht mehr nötig (Sprung ist direkt); bleibt als optionales Feld für alte Aufrufer. */
+  ablaufOffen?: boolean;
 }): LeertasteEntscheidung {
   if (input.textZiel || input.dialogOffen || input.eigeneLeertaste || input.deaktiviert) return "ignorieren";
   if (input.anzahlKritisch === 0) return "weiter";
-  return input.ablaufOffen ? "springen" : "ablauf-zeigen";
+  return "springen";
+}
+
+/**
+ * Das Ziel des Sprungs bei offenem Pflicht-Ereignis: der erste kritische Punkt MIT Sprungziel (Schritt des Spieltagsablaufs
+ * oder Inbox-Eintrag des aktiven Teams). Eine Quelle für Klick UND Leertaste.
+ */
+export function ersterKritischerSprung(plan: Pick<TaktPlan, "kritisch">): (() => void) | null {
+  return plan.kritisch.find((punkt) => typeof punkt.sprung === "function")?.sprung ?? null;
 }

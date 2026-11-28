@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../pipeline/testDb";
-import { loadEbayPromo, saveEbayPromo } from "./ebayPromo";
+import { DEFAULT_AD_RATE, loadAdRate, loadEbayPromo, saveAdRate, saveEbayPromo } from "./ebayPromo";
 import { DEFAULT_EBAY_PROMO } from "./rating";
 
 describe("eBay-Gebuehrenaktion", () => {
@@ -17,5 +17,10 @@ describe("eBay-Gebuehrenaktion", () => {
     expect(await loadEbayPromo(db.prisma)).toEqual({ rate: 0.05, fixedPerOrder: 0.12, until: "2027-03-31" });
     await saveEbayPromo(db.prisma, null);
     expect(await loadEbayPromo(db.prisma)).toBeNull();
+  });
+  it("Anzeigen-Satz: Standard 10 %, speicherbar", async () => {
+    expect(await loadAdRate(db.prisma)).toBe(DEFAULT_AD_RATE);
+    await saveAdRate(db.prisma, 0.06);
+    expect(await loadAdRate(db.prisma)).toBe(0.06);
   });
 });

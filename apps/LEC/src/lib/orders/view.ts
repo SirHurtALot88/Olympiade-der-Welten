@@ -1,19 +1,33 @@
 import type { PrismaClient } from "@prisma/client";
-import { loadActiveCostSettings } from "../dashboard/queries";
+import { loadActiveCostSettings, loadArticleAggregates } from "../dashboard/queries";
+import { reorderVerdict, type VerdictAnswer } from "../dashboard/reorderVerdict";
+import { buildFullSortiment, classifyArticles, type SortimentRow } from "../dashboard/viewModel";
 import { computeShopVolume, type ShopVolume } from "../pricing/costEngine";
-import { loadEbayPromo } from "./ebayPromo";
+import { loadAdRate, loadEbayPromo } from "./ebayPromo";
 import { rateOrder, type EbayPromo, type OrderRating } from "./rating";
 
 export interface OrderItemView {
   articleId: string | null;
   title: string;
+  /** Kurzname fuer Zeilen und Meldungen (ohne Yu-Gi-Oh!, Code und Seltenheit). */
+  shortTitle: string;
   qty: number;
   unitPrice: number;
   ek: number | null;
+  /** Der EK ist nach dem Marktwert geschaetzt (in Billbee fehlt er). */
+  ekEstimated: boolean;
   marginPct: number | null;
   stock: number | null;
   /** Der Artikel hat ein Bild (Adresse: /api/article-image/<id>). */
   hasImage: boolean;
+  /** Was ist mit diesem Artikel zu tun? Nachbestellen, abwarten, nicht nachbestellen oder unklar. */
+  verdict: { answer: VerdictAnswer; label: string; reason: string } | null;
+}
+
+/** Was der Haendler bei dieser Bestellung tun muss, auf einen Blick. */
+export interface OrderTodo {
+  kind: "nachbestellen" | "pruefen" | "nichts";
+  text: string;
 }
 
 export interface OrderView {
@@ -22,19 +36,26 @@ export interface OrderView {
   placedAt: string;
   items: OrderItemView[];
   rating: OrderRating;
+  todo: OrderTodo;
 }
 
 export interface OrdersContext {
   shop: ShopVolume | null;
   promo: EbayPromo | null;
+  /** Anzeigengebuehr (netto) als Satz auf den Verkaufspreis. */
+  adRate: number;
   settings: Awaited<ReturnType<typeof loadActiveCostSettings>>;
+  /** Die Zeilen des Sortiments (dieselbe Rechnung wie die Sortiment-Seite), je Artikel: Marktwert, Reichweite, Nachbestell-Urteil. */
+  rows: Map<string, SortimentRow>;
 }
 
 export async function loadOrdersContext(prisma: PrismaClient): Promise<OrdersContext> {
   const settings = await loadActiveCostSettings(prisma);
   const windows = await prisma.saleWindow.findMany({ where: { window: "365" }, select: { qty: true, avgPrice: true } });
   const volume = computeShopVolume(windows, settings);
-  return { shop: volume.units365d > 0 ? volume : null, promo: await loadEbayPromo(prisma), settings };
+  const { aggregates, costSettings } = await loadArticleAggregates(prisma, { includeHidden: true });
+  const rows = new Map(buildFullSortiment(aggregates, classifyArticles(aggregates), costSettings).map((r) => [r.articleId, r]));
+  return { shop: volume.units365d > 0 ? volume : null, promo: await loadEbayPromo(prisma), adRate: await loadAdRate(prisma), settings, rows };
 }
 
 type OrderRow = {
@@ -44,13 +65,96 @@ type OrderRow = {
   items: { articleId: string | null; title: string; qty: number; unitPrice: number; article: { currentEk: number | null; stock: number; imageFile: string | null } | null }[];
 };
 
+/** Kurzname: ohne "Yu-Gi-Oh!", Mengenvorsatz, Set-Code und alles ab Seltenheit/Zustand. */
+export function shortTitle(title: string): string {
+  let t = title.replace(/^\s*\d+\s*x\s+/i, "").replace(/^\s*yu-?gi-?oh!?\s*/i, "");
+  t = t.replace(/^[A-Z0-9]{2,5}-(?:DE|EN)[A-Z]?\d{2,3}\s+/i, "");
+  t = t.replace(/\s+(?:Ultra Rare|Super Rare|Secret Rare|Ultimate Rare|Quarter Century Secret Rare|Collector'?s Rare|Starlight Rare|Rare|Common|UR|SR|ScR|StR|QCSR|PScR|NM|LP|GD|EX|PL)\b.*$/i, "");
+  return t.trim() || title;
+}
+
+const LABEL: Record<VerdictAnswer, string> = { ja: "Nachbestellen", abwarten: "Bestand reicht", nein: "Nicht nachbestellen", unklar: "EK fehlt" };
+
 export function viewOrder(o: OrderRow, ctx: OrdersContext): OrderView {
+  const placed = o.placedAt.getTime();
   const items: OrderItemView[] = o.items.map((i) => {
-    const ek = i.article?.currentEk != null && i.article.currentEk > 0 ? i.article.currentEk : null;
-    return { articleId: i.articleId, title: i.title, qty: i.qty, unitPrice: i.unitPrice, ek, marginPct: ek !== null && i.unitPrice > 0 ? (i.unitPrice - ek) / i.unitPrice : null, stock: i.article?.stock ?? null, hasImage: !!i.article?.imageFile };
+    const row = i.articleId ? ctx.rows.get(i.articleId) : undefined;
+    const realEk = i.article?.currentEk != null && i.article.currentEk > 0 ? i.article.currentEk : null;
+    // Fehlt der EK (neuer Artikel, erster Verkauf): Nachkauf zum Marktwert als Naeherung.
+    const marketValue = row?.market?.value != null && row.market.value > 0 ? row.market.value : null;
+    const ek = realEk ?? marketValue;
+    let verdict: OrderItemView["verdict"] = null;
+    if (row) {
+      // Der Verkauf dieser Bestellung zaehlt mit, auch wenn die Fenster erst beim naechsten vollen Abruf nachziehen.
+      const ageDays = (Date.now() - placed) / 86_400_000;
+      const u90 = Math.max(row.windows["90"]?.qty ?? 0, ageDays <= 90 ? i.qty : 0);
+      const u365 = Math.max(row.windows["365"]?.qty ?? 0, ageDays <= 365 ? i.qty : 0);
+      const v = reorderVerdict({
+        active: row.active,
+        ekMissing: row.ekMissing,
+        stock: row.stock,
+        units90: u90,
+        units365: u365,
+        coverMonths: row.stockMonthsCover,
+        profitPerUnit: row.today?.profitPerUnit ?? null,
+        marginPct: row.today?.marginPct ?? null,
+        reorderDue: !!row.reorderDue,
+        reorderedAt: row.reorderedAt ?? null,
+        reorderedQty: row.reorderedQty ?? null,
+        listedDays: row.listedDays ?? null,
+      });
+      verdict = { answer: v.answer, label: LABEL[v.answer], reason: v.reason };
+      // Neuer Artikel ohne EK (erster Verkauf): mit dem Marktwert als Naeherung eine brauchbare Aussage statt nur "EK fehlt".
+      if (v.answer === "unklar" && row.active && marketValue !== null && row.reorderedAt == null) {
+        const marge = i.unitPrice > 0 ? (i.unitPrice - marketValue) / i.unitPrice : null;
+        const margeText = marge !== null ? ` Marge nach Marktwert (${eur(marketValue)}) ca. ${pct(marge)}.` : "";
+        verdict =
+          row.stock <= 0
+            ? { answer: "ja", label: LABEL.ja, reason: `Neuer Artikel, nach dem ersten Verkauf ausverkauft.${margeText} EK in Billbee eintragen.` }
+            : { answer: "abwarten", label: LABEL.abwarten, reason: `Neuer Artikel (erster Verkauf), Bestand ${row.stock}.${margeText} EK in Billbee eintragen, dann rechnet LEC genau.` };
+      }
+    }
+    return {
+      articleId: i.articleId,
+      title: i.title,
+      shortTitle: shortTitle(i.title),
+      qty: i.qty,
+      unitPrice: i.unitPrice,
+      ek,
+      ekEstimated: realEk === null && marketValue !== null,
+      marginPct: ek !== null && i.unitPrice > 0 ? (i.unitPrice - ek) / i.unitPrice : null,
+      stock: i.article?.stock ?? null,
+      hasImage: !!i.article?.imageFile,
+      verdict,
+    };
   });
-  const rating = rateOrder({ items: items.map((i) => ({ qty: i.qty, unitPrice: i.unitPrice, ek: i.ek })), settings: ctx.settings, shop: ctx.shop, placedAt: o.placedAt, promo: ctx.promo });
-  return { id: o.id, ref: o.ref, placedAt: o.placedAt.toISOString(), items, rating };
+  const rating = rateOrder({
+    items: items.map((i) => ({ qty: i.qty, unitPrice: i.unitPrice, ek: i.ekEstimated ? null : i.ek, ekEstimate: i.ekEstimated ? i.ek : null })),
+    settings: ctx.settings,
+    shop: ctx.shop,
+    placedAt: o.placedAt,
+    promo: ctx.promo,
+    adRate: ctx.adRate,
+  });
+  return { id: o.id, ref: o.ref, placedAt: o.placedAt.toISOString(), items, rating, todo: todoFor(items) };
+}
+
+function names(list: OrderItemView[]): string {
+  const n = list.map((i) => i.shortTitle);
+  return n.length <= 2 ? n.join(" und ") : `${n.slice(0, 2).join(", ")} und ${n.length - 2} weitere`;
+}
+
+/** Auf einen Blick: nachbestellen, pruefen oder nichts zu tun. */
+export function todoFor(items: OrderItemView[]): OrderTodo {
+  const ja = items.filter((i) => i.verdict?.answer === "ja");
+  if (ja.length > 0) return { kind: "nachbestellen", text: `Nachbestellen: ${names(ja)}` };
+  const unklar = items.filter((i) => i.verdict?.answer === "unklar");
+  if (unklar.length > 0) return { kind: "pruefen", text: `EK eintragen: ${names(unklar)}` };
+  const nein = items.filter((i) => i.verdict?.answer === "nein");
+  const lager = items.filter((i) => i.verdict?.reason.startsWith("Ladenhüter"));
+  if (lager.length > 0) return { kind: "nichts", text: `Ladenhüter verkauft (${names(lager)}), nicht nachbestellen` };
+  if (nein.length > 0 && nein.length === items.length) return { kind: "nichts", text: "Nichts zu tun, kein Nachbestellen nötig" };
+  return { kind: "nichts", text: "Nichts zu tun, Bestand reicht" };
 }
 
 const INCLUDE = { items: { include: { article: { select: { currentEk: true, stock: true, imageFile: true } } } } } as const;

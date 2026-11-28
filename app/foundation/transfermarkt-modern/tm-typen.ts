@@ -9,7 +9,8 @@ import type {
 import type { ProfilHost } from "@/app/foundation/shared/GrossesProfil";
 import type { TransfermarktFreeAgentItem } from "@/lib/market/transfermarkt-read-service";
 import type { DisziplinBedarf } from "@/lib/market/transfermarkt-disziplin-bedarf";
-import type { TransferFreigabe } from "@/lib/market/transfermarkt-freigabe";
+import type { GeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
+import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 
 /** Eine Kaderzeile (alle Teams der Liga) mit den echten Eignungswerten — für Kaderstärke, Verkauf und Verträge. */
@@ -71,8 +72,13 @@ export type TransfermarktModernProps = {
   nebelAus?: boolean;
   /** Verletzte Spieler (nicht einsetzbar, zählen in der Kaderstärke nicht). */
   injuredPlayerIds?: string[];
-  /** Vorstand-Freigabe (Datenvertrag `TransferFreigabe`); `null` = nicht vorhanden, dann zeigt die Seite nur den Kontostand. */
-  freigabe?: TransferFreigabe | null;
+  /**
+   * Geld & Freigabe (28.11.): Transfer- und Gehaltstopf des aktiven Teams samt Kaufprüfung und Angleich-Plan, gebaut aus dem
+   * Spielstand (`baueGeldFreigabe`, dieselbe Rechnung wie der Kaufweg); `null` = nicht vorhanden, dann zeigt die Seite nur den Kontostand.
+   */
+  geld?: GeldFreigabe | null;
+  /** Schreibweg der Vorstand-Aktionen (Umschichten): derselbe wie auf der Finanzseite, `POST /api/finance/vorstand`. */
+  onVorstandAktion?: VorstandAktionFn | null;
   /** Wichtigkeit je Disziplin aus dem Spielplan (Vorkommen, Slots), siehe `baueDisziplinBedarf`. */
   disziplinBedarf?: DisziplinBedarf;
   rosterRows?: TransfermarktV2RosterRow[];

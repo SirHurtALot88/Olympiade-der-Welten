@@ -1,0 +1,15 @@
+{
+  "_hinweis": "Captain-Zuschlag der Arena = Faktor x Disziplin-Eignung (lib/resolve/kapitaen-regel.ts). Kalibriert mit scripts/miss-kapitaen-arena.mjs, Messung und Begruendung in docs/design/kapitaen-arena-28-11.md.",
+  "standard": 0.3,
+  "jeDisziplin": {
+    "spurt": 0.19,
+    "climbing": 0.16,
+    "football": 0.16,
+    "basketball": 0.28,
+    "breaking": 0.3,
+    "i-spy": 0.35,
+    "fechten": 0.35,
+    "takeshis-castle": 0.35,
+    "tdm": 0.35
+  }
+}

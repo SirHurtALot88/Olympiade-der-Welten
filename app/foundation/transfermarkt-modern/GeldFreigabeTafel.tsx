@@ -1,0 +1,193 @@
+"use client";
+
+/**
+ * Die Tafel „Geld & Freigabe“ des Transfermarkts (Chris, 28.11., Auftrag 0g): Kasse, Transfertopf, Gehaltstopf, Vorstandsquote,
+ * Regler „Transfer ↔ Gehalt“ und „Budget angleichen“ (wie im FM). Rechnet nichts selbst: alle Zahlen kommen aus `GeldFreigabe`
+ * (`lib/market/transfermarkt-geld-freigabe.ts`, gebaut auf der Rechnung des Kaufwegs); geschrieben wird nur über den Finanz-Schreibweg
+ * `POST /api/finance/vorstand` (Aktion `umschichten`), den die Shell als `onAktion` reicht.
+ */
+
+import { useEffect, useMemo, useState } from "react";
+
+import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
+import type { GeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
+import { betragC, begrenze, de, jeSpieltag } from "./tm-format";
+
+export type GeldZiel = {
+  name: string;
+  fee: number | null;
+  salary: number | null;
+  /** Woher das Ziel kommt: der gewählte Spieler oder der teuerste Wunsch auf der Merkliste. */
+  herkunft: "ausgewaehlt" | "merkliste";
+};
+
+type Props = {
+  geld: GeldFreigabe | null;
+  /** Kasse aus dem Markt-Feed (frischer als der Spielstand direkt nach einem Kauf). */
+  kasse: number | null;
+  teamGehalt: number | null;
+  kader: number | null;
+  kaderMin: number;
+  freiePlaetze: number | null;
+  ziel: GeldZiel | null;
+  darfVerwalten: boolean;
+  onAktion?: VorstandAktionFn | null;
+};
+
+function prozent(q: number): string {
+  return `${Math.round(q * 100)} %`;
+}
+
+export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kaderMin, freiePlaetze, ziel, darfVerwalten, onAktion }: Props) {
+  const [bitte, setBitte] = useState(false);
+  const [meldung, setMeldung] = useState<{ ton: "gut" | "acht"; text: string } | null>(null);
+  const [entwurf, setEntwurf] = useState<number | null>(null);
+
+  const d = geld?.daten ?? null;
+  const pruefung = useMemo(() => (geld && ziel ? geld.pruefe({ fee: ziel.fee, salary: ziel.salary }) : null), [geld, ziel]);
+  const plan = useMemo(() => (geld && ziel ? geld.plane({ fee: ziel.fee, salary: ziel.salary }) : null), [geld, ziel]);
+  const ausgleich = useMemo(() => (geld ? geld.ausgleich() : null), [geld]);
+
+  // Eine Meldung gilt nur für den Stand, in dem sie entstand.
+  useEffect(() => {
+    setMeldung(null);
+  }, [d?.umschichtung.aktuell]);
+
+  const kannSchreiben = Boolean(darfVerwalten && onAktion && d?.gedeckelt);
+  const angleichPlan = plan?.moeglich ? plan : !ziel || pruefung?.passt ? (ausgleich?.moeglich ? ausgleich : null) : null;
+  const kasseAnzeige = kasse ?? d?.kasse ?? null;
+
+  async function schreibe(betrag: number) {
+    if (!onAktion) return;
+    setBitte(true);
+    try {
+      const r = await onAktion({ aktion: "umschichten", betrag });
+      setMeldung({ ton: r.ok ? "gut" : "acht", text: r.meldung || (r.ok ? "Budget verschoben." : "Das hat nicht geklappt.") });
+    } finally {
+      setBitte(false);
+      setEntwurf(null);
+    }
+  }
+
+  if (!d) {
+    return (
+      <div className="gf" data-testid="tm-geld">
+        <div className="gross">
+          <strong className={`t ${(kasseAnzeige ?? 0) <= 0 ? "minus" : ""}`} data-testid="tm-frei">{de(Math.max(0, kasseAnzeige ?? 0), 1)} C</strong>
+          <small>Kontostand</small>
+        </div>
+        <div>
+          <div className="gz"><span>Gehalt je Saison</span><b className="t">{betragC(teamGehalt)}<small>{betragC(jeSpieltag(teamGehalt), 2)} je Spieltag</small></b></div>
+          <div className="gz"><span>Kader</span><b className="t">{kader ?? "—"}<small>Minimum {kaderMin}{freiePlaetze != null ? ` · ${freiePlaetze} Plätze frei` : ""}</small></b></div>
+        </div>
+      </div>
+    );
+  }
+
+  const tGes = Math.max(d.transfer.gesamt, d.transfer.ausgegeben, 0.01);
+  const gGes = Math.max(d.gehalt.gesamt, d.gehalt.ausgegeben, 0.01);
+  const um = d.umschichtung;
+  const rmax = Math.max(0.5, Math.floor(um.bis * 2) / 2);
+  const rmin = Math.min(-0.5, Math.ceil(um.von * 2) / 2);
+  const kannRegeln = kannSchreiben && !bitte && um.bis - um.von > 0.01;
+  const wert = entwurf ?? um.aktuell;
+  const verschiebText =
+    Math.abs(um.aktuell) < 0.04 ? "Aufteilung wie vom Vorstand vorgegeben" : `${de(Math.abs(um.aktuell), 1)} C ${um.aktuell > 0 ? "vom Transfer ins Gehalt" : "vom Gehalt in den Transfer"} verschoben`;
+  const stufe = d.transferQuote >= 1 ? "ok" : d.transferQuote < 0.6 ? "rot" : "";
+
+  return (
+    <div className="gf" data-testid="tm-geld">
+      <div className="gross">
+        <strong className={`t ${d.transfer.frei <= 0 ? "minus" : ""}`} data-testid="tm-frei">{de(d.transfer.frei, 1)} C</strong>
+        <small>Transfertopf frei<br />Kasse <b className="t">{betragC(kasseAnzeige)}</b></small>
+      </div>
+
+      <div className="topf" data-testid="tm-topf-transfer">
+        <div className="gz"><span>Transfertopf (Ablöse)</span><b className="t">{de(d.transfer.frei, 1)}<small>von {de(d.transfer.gesamt, 1)} C</small></b></div>
+        <div className="stapel" aria-hidden="true">
+          <i className="aus" style={{ width: `${begrenze((d.transfer.ausgegeben / tGes) * 100, 0, 100)}%` }} />
+          <i className="frei" style={{ width: `${begrenze((d.transfer.frei / tGes) * 100, 0, 100)}%` }} />
+          {pruefung && ziel?.fee ? <span className="vsh" style={{ left: `${begrenze((d.transfer.ausgegeben / tGes) * 100, 0, 100)}%`, width: `${begrenze((Math.min(ziel.fee, d.transfer.frei) / tGes) * 100, 0, 100)}%` }} /> : null}
+        </div>
+      </div>
+
+      <div className="topf" data-testid="tm-topf-gehalt">
+        <div className="gz"><span>Gehaltstopf (je Saison)</span><b className="t">{de(d.gehalt.frei, 1)}<small>von {de(d.gehalt.gesamt, 1)} C · {de(jeSpieltag(d.gehalt.frei) ?? 0, 2)} je Spieltag</small></b></div>
+        <div className="stapel" aria-hidden="true">
+          <i className="aus" style={{ width: `${begrenze((d.gehalt.ausgegeben / gGes) * 100, 0, 100)}%` }} />
+          <i className="frei" style={{ width: `${begrenze((d.gehalt.frei / gGes) * 100, 0, 100)}%` }} />
+          {pruefung && ziel?.salary ? <span className="vsh" style={{ left: `${begrenze((d.gehalt.ausgegeben / gGes) * 100, 0, 100)}%`, width: `${begrenze((Math.min(ziel.salary, d.gehalt.frei) / gGes) * 100, 0, 100)}%` }} /> : null}
+        </div>
+      </div>
+
+      <div className={`vorst${stufe ? ` ${stufe}` : ""}`} data-testid="tm-freigabe" title={`${d.grund} ${d.gehaltGrund}`}>
+        <b>{d.gedeckelt ? `Vorstand gibt ${prozent(d.transferQuote)} frei` : "Alles freigegeben"}</b>
+        <small>
+          {d.gedeckelt
+            ? `Transfer ${prozent(d.transferQuote)}, Gehalt ${prozent(d.gehaltQuote)}. Das Geld bleibt auf dem Konto, die Sperre ist hart.`
+            : "Saison 1: der Vorstand sperrt nichts, Ablöse und Gehalt zahlt die Kasse."}
+        </small>
+      </div>
+      {d.kaderpflicht ? <div className="vorst ok" data-testid="tm-kaderpflicht"><b>{d.kaderpflicht}</b></div> : null}
+
+      {d.gedeckelt && (
+        <div className="regl" data-testid="tm-umschichten">
+          <div className="gz"><span>Transfer ↔ Gehalt</span><b className="t">{um.aktuell > 0 ? "+" : ""}{de(wert, 1)} C</b></div>
+          <input
+            type="range"
+            className="gf-regler"
+            min={rmin}
+            max={rmax}
+            step={0.5}
+            value={wert}
+            disabled={!kannRegeln}
+            aria-label="Budget zwischen Transfertopf und Gehaltstopf verschieben"
+            data-testid="tm-regler"
+            onChange={(e) => setEntwurf(Number(e.target.value))}
+            onPointerUp={() => entwurf != null && void schreibe(begrenze(entwurf, um.von, um.bis))}
+            onKeyUp={() => entwurf != null && void schreibe(begrenze(entwurf, um.von, um.bis))}
+          />
+          <div className="skl"><span>← mehr Transfer</span><span>mehr Gehalt →</span></div>
+          <small className="hin">{verschiebText}.{!darfVerwalten ? " Dieses Team ist nur zum Ansehen freigegeben." : um.bis - um.von <= 0.01 ? " Der Vorstand erlaubt gerade kein Verschieben." : ""}</small>
+        </div>
+      )}
+
+      {ziel && pruefung && (
+        <div className={`vorst ${pruefung.passt ? "ok" : "rot"}`} data-testid="tm-geld-vorschau">
+          <b>{ziel.herkunft === "merkliste" ? `Wunsch ${ziel.name}` : ziel.name}: {pruefung.passt ? "passt" : "passt nicht"}</b>
+          <small>{pruefung.text}</small>
+        </div>
+      )}
+
+      {d.gedeckelt && (
+        <div className="angl">
+          <button
+            type="button"
+            className={`knopf${angleichPlan && kannSchreiben && !bitte ? " haupt" : " zu"}`}
+            disabled={!(angleichPlan && kannSchreiben && !bitte)}
+            onClick={() => angleichPlan && void schreibe(angleichPlan.betrag)}
+            title="Verschiebt Geld zwischen Transfer- und Gehaltstopf, damit der gewählte Kauf passt (ohne Ziel: nimmt die Verschiebung zurück)"
+            data-testid="tm-budget-angleichen"
+          >
+            Budget angleichen
+          </button>
+          <small className="hin">
+            {angleichPlan
+              ? angleichPlan.text
+              : plan && !plan.moeglich
+                ? plan.text
+                : ziel && pruefung?.passt
+                  ? "Der gewählte Kauf passt schon, es gibt nichts anzugleichen."
+                  : "Wähle einen Spieler, dann schiebt „Budget angleichen“ das Geld passend."}
+          </small>
+        </div>
+      )}
+      {meldung && <div className={`hin ${meldung.ton === "gut" ? "g" : "a"}`} role="status" data-testid="tm-geld-meldung">{meldung.text}</div>}
+
+      <div>
+        <div className="gz"><span>Gehalt des Teams je Saison</span><b className="t">{betragC(teamGehalt)}<small>{betragC(jeSpieltag(teamGehalt), 2)} je Spieltag</small></b></div>
+        <div className="gz"><span>Kader</span><b className="t">{kader ?? "—"}<small>Minimum {kaderMin}{freiePlaetze != null ? ` · ${freiePlaetze} Plätze frei` : ""}</small></b></div>
+      </div>
+    </div>
+  );
+}

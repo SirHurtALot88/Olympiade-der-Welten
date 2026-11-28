@@ -20,6 +20,8 @@ export interface VerdictInput {
   /** "Gerade nachbestellt" seit (ISO). */
   reorderedAt: string | null;
   reorderedQty: number | null;
+  /** Mindestens so viele Tage bei eBay eingestellt (Schaetzung), null = unbekannt. */
+  listedDays?: number | null;
 }
 
 export type VerdictAnswer = "ja" | "nein" | "abwarten" | "unklar";
@@ -38,6 +40,10 @@ export function reorderVerdict(i: VerdictInput): Verdict {
   if (!i.active) return { answer: "nein", reason: "Der Artikel ist ausgelaufen, er steht nicht mehr im Billbee-Stamm." };
   if (i.reorderedAt) {
     return { answer: "abwarten", reason: `Schon nachbestellt am ${day(i.reorderedAt)}${i.reorderedQty ? ` (${i.reorderedQty} Stück)` : ""}. Der Hinweis kommt wieder, wenn die Ware da ist und wieder knapp wird.` };
+  }
+  // Ladenhueter: lange eingestellt und kaum verkauft. Das gilt auch ohne EK; ein Verkauf ist dann gut, nachbestellt wird nicht.
+  if (i.listedDays != null && i.listedDays >= 300 && i.units365 <= 1) {
+    return { answer: "nein", reason: `Ladenhüter: seit über ${Math.round(i.listedDays / 30)} Monaten eingestellt und kaum verkauft. Gut, dass er weg ist, nicht nachbestellen.` };
   }
   if (i.ekMissing) return { answer: "unklar", reason: "Der Einkaufspreis fehlt, darum lässt sich die Marge nicht rechnen. Erst EK in Billbee eintragen." };
   if (i.units365 <= 0) return { answer: "nein", reason: "In den letzten 365 Tagen nicht verkauft." };

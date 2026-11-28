@@ -65,4 +65,25 @@ describe("rateOrder", () => {
     expect(r.loss).toBe(true);
     expect(r.stars).toBeNull();
   });
+  it("rechnet die Anzeigen ein: Beleg 25-15458-91573 (32,93 €, Aktion, 10 % Anzeigen netto = 3,91 € brutto)", () => {
+    const r = rateOrder({ items: [{ qty: 1, unitPrice: 5.94, ek: 1 }, { qty: 1, unitPrice: 26.99, ek: 8.4 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO, adRate: 0.1 });
+    expect(r.fee).toBeCloseTo(2.04, 2);
+    expect(r.adFee).toBeCloseTo(3.92, 2);
+    expect(r.profit).toBeCloseTo(r.revenue - r.ek - r.fee - r.adFee - r.shippingPackaging, 1);
+    const ohne = rateOrder({ items: [{ qty: 1, unitPrice: 5.94, ek: 1 }, { qty: 1, unitPrice: 26.99, ek: 8.4 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
+    expect(ohne.adFee).toBe(0);
+    expect(ohne.profit! - r.profit!).toBeCloseTo(3.92, 1);
+  });
+  it("schaetzt einen fehlenden EK nach dem Marktwert und gibt trotzdem Sterne, mit Hinweis", () => {
+    const r = rateOrder({ items: [{ qty: 1, unitPrice: 6.99, ek: null, ekEstimate: 3 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
+    expect(r.complete).toBe(true);
+    expect(r.ekEstimated).toBe(true);
+    expect(r.ek).toBeCloseTo(3, 2);
+    expect(r.stars).not.toBeNull();
+    expect(r.hint).toMatch(/Marktwert/);
+    // echter EK hat Vorrang vor der Schaetzung
+    const echt = rateOrder({ items: [{ qty: 1, unitPrice: 6.99, ek: 2, ekEstimate: 3 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
+    expect(echt.ekEstimated).toBe(false);
+    expect(echt.ek).toBeCloseTo(2, 2);
+  });
 });
