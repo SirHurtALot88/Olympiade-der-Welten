@@ -1,0 +1,85 @@
+"use client";
+
+import type { GameState } from "@/lib/data/olyDataTypes";
+import { figurPoseUrl, getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
+import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
+import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
+import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
+import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
+
+import VerhandlungsTisch from "./VerhandlungsTisch";
+import "./transfermarkt-modern.css";
+
+/**
+ * EIN VERHANDLUNGSFENSTER UEBERALL (Chris 28.11.: „bitte darauf achten dass ÜBERALL dann auch die gleichen vertragsverlängerung +
+ * vertragsangebot fenster genutzt werden -> das verlängern ist noch alt“).
+ *
+ * Jeder Einstieg, der eine Verlaengerung oeffnet (Kader- und Teams-Ansicht, Spieler-Drawer, Spielerseite, Saisonfinale „Verträge“,
+ * Nachhol-Karte), ruft `openContractRenewalNegotiation`; die Shell legt dieses Fenster auf Body-Ebene. Es ist DERSELBE Verhandlungstisch
+ * wie im Transfermarkt (Kauf und Reiter „Verträge“) — kein zweiter Dialog. Der alte Verlaengerungsdialog ist entfernt.
+ *
+ * Mehrspieler: `teamId` ist das Team des Einstiegs (aktives Team bzw. steuerbares Team des Menschen), Schreibwege laufen ueber
+ * `/api/contracts/renewal` hinter `authorizeServerRoomWrite`.
+ */
+export type VerlaengerungsSubjekt = { teamId: string; playerId: string; playerName: string };
+
+export default function VerlaengerungsTischHost(props: {
+  subjekt: VerlaengerungsSubjekt;
+  gameState: GameState;
+  saveId: string;
+  source: "sqlite" | "prisma";
+  controlMode: string | null;
+  roomContext: FoundationRoomContext | null | undefined;
+  onSchliessen: () => void;
+  onAbgeschlossen: (art: "verlaengert" | "freigegeben", vertrag?: { laufzeit: number | null; gehalt: number | null } | null) => Promise<void> | void;
+}) {
+  const { subjekt, gameState } = props;
+  const player = gameState.players.find((p) => p.id === subjekt.playerId) ?? null;
+  const eintrag = gameState.rosters.find((r) => r.teamId === subjekt.teamId && r.playerId === subjekt.playerId) ?? null;
+  const team = gameState.teams.find((t) => t.teamId === subjekt.teamId) ?? null;
+  const kader = gameState.rosters.filter((r) => r.teamId === subjekt.teamId);
+  const teamGehalt = kader.reduce((summe, r) => summe + Math.max(0, r.salary ?? 0), 0);
+  const besteDisziplin =
+    Object.entries(player?.disciplineRatings ?? {}).sort((a, b) => Number(b[1] ?? 0) - Number(a[1] ?? 0))[0]?.[0] ?? "hockey";
+  const sprite = getFigurSpriteForPlayer(subjekt.playerId);
+  const disziplinNamen = Object.fromEntries((gameState.disciplines ?? []).map((d) => [d.id, d.name] as const));
+  return (
+    <div className="tmk tmk-tisch-host" data-testid="verlaengerungs-tisch-host">
+      <VerhandlungsTisch
+        modus="verl"
+        saveId={props.saveId}
+        seasonId={gameState.season.id}
+        teamId={subjekt.teamId}
+        teamKuerzel={team?.shortCode ?? ""}
+        source={props.source}
+        controlMode={props.controlMode}
+        roomContext={props.roomContext}
+        playerId={subjekt.playerId}
+        name={player?.name ?? subjekt.playerName}
+        klasse={player?.className ?? ""}
+        rasse={player?.race ?? ""}
+        bildUrl={player ? getPlayerPortraitBrowserUrl(player.id, player.portraitUrl ?? null, player.portraitPath ?? null) ?? null : null}
+        figurUrl={sprite ? figurPoseUrl(sprite, "south") : null}
+        kulisseUrl={einsatzlisteKulisseBild(besteDisziplin)}
+        disziplinName={disziplinNamen[besteDisziplin] ?? besteDisziplin}
+        eignungText={null}
+        wirkungen={[]}
+        disziplinNamen={disziplinNamen}
+        cash={team?.cash ?? null}
+        teamGehalt={teamGehalt}
+        kader={kader.length}
+        kaderMin={8}
+        aktuellesGehalt={eintrag?.salary ?? null}
+        gesperrtGrund={null}
+        geld={baueGeldFreigabe(gameState, subjekt.teamId)}
+        onSchliessen={props.onSchliessen}
+        onAbgeschlossen={async ({ vertrag }) => {
+          await props.onAbgeschlossen("verlaengert", vertrag ?? null);
+        }}
+        onFreigegeben={async () => {
+          await props.onAbgeschlossen("freigegeben");
+        }}
+      />
+    </div>
+  );
+}

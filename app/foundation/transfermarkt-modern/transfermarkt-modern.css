@@ -527,3 +527,42 @@
 .tmk .hin.g { color: var(--gut); }
 .tmk .hin .knopf.klein { vertical-align: middle; margin-left: calc(0.3 * var(--u)); }
 .tmk .dlg .vorst.rot .knopf { margin-top: calc(0.3 * var(--u)); margin-right: calc(0.4 * var(--u)); }
+/* ---- Verhandlungsfenster ueberall (28.11., docs/design/verhandlungsfenster-laufzeit-28-11.md) ----
+ * Vier Spalten: Spieler | Leistung | Angebot | Geld. Das Fenster nutzt die volle Breite des Bereichs (118 Einheiten), keine Spalte
+ * schneidet ab: jede Spalte scrollt im Notfall selbst (Befund 28.11.: die Liste im Geld-Block war unten abgeschnitten).
+ */
+.tmk .dlg{width:calc(116 * var(--u))}
+.tmk .dg{grid-template-columns:calc(24 * var(--u)) calc(27 * var(--u)) minmax(0,1fr) calc(28 * var(--u))}
+.tmk .dg>div>.dsp{overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--linie-2) transparent}
+.tmk .tisch-leistung{background:rgba(12,16,23,.6)}
+/* Abschnitts-Labels des Tischs wie im Mockup: Barlow, aufrecht, gesperrt (Schriftregel: Labels in --zahl). */
+.tmk .dsp h4{font-family:var(--zahl);font-style:normal}
+/* Vier Spalten: Laufzeit und Form untereinander, damit „sein Wunsch“ und die Forderungs-Marken nicht gequetscht werden. */
+.tmk .dg .zwei{grid-template-columns:minmax(0,1fr);gap:calc(.5 * var(--u))}
+.tmk .lt{width:100%;border-collapse:collapse;font-size:calc(.84 * var(--u))}
+.tmk .lt th{font-weight:600;color:var(--leise);text-align:right;padding:0 calc(.2 * var(--u)) calc(.2 * var(--u));border-bottom:1px solid var(--linie);white-space:nowrap;font-size:calc(.72 * var(--u));letter-spacing:.06em;text-transform:uppercase}
+.tmk .lt th:first-child{text-align:left}
+.tmk .lt th button{font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit}
+.tmk .lt th button:hover{color:var(--creme)}
+.tmk .lt th i{font-style:normal;color:var(--gold);margin-left:calc(.15 * var(--u))}
+.tmk .lt td{text-align:right;padding:calc(.22 * var(--u)) calc(.2 * var(--u));border-bottom:1px solid rgba(244,230,196,.06);white-space:nowrap;color:var(--tinte)}
+.tmk .lt td:first-child{text-align:left;color:var(--creme);font-weight:600}
+.tmk .lt td small{color:var(--stumm);font-size:calc(.72 * var(--u));margin-left:calc(.2 * var(--u));font-weight:400}
+.tmk .lt tr.jetzt td{background:rgba(240,195,90,.07)}
+.tmk .lt tr.jetzt td:first-child{color:var(--gold)}
+.tmk .lt-chips{display:flex;flex-wrap:wrap;gap:calc(.3 * var(--u))}
+.tmk .lt-chips span{display:inline-flex;gap:calc(.35 * var(--u));align-items:baseline;padding:calc(.15 * var(--u)) calc(.45 * var(--u));border:1px solid var(--linie);border-radius:calc(.3 * var(--u));font-size:calc(.82 * var(--u));color:var(--leise)}
+.tmk .lt-chips b{color:var(--creme)}
+.tmk .gz .bc-moral{vertical-align:-.2em}
+.tmk .seg :is(a,button).lz-nein{border-color:rgba(255,96,88,.45);color:var(--warn)}
+.tmk .seg :is(a,button).lz-nein small{color:var(--warn)}
+.tmk .seg :is(a,button).lz-nein.an{background:rgba(255,96,88,.14);border-color:var(--warn)}
+.tmk .seg :is(a,button).lz-auf small{color:var(--acht)}
+.tmk .lz-satz{font-size:calc(.8 * var(--u));line-height:1.2;color:var(--leise);margin-top:calc(.3 * var(--u))}
+.tmk .lz-satz.w{color:var(--warn)}
+.tmk .lz-satz.a{color:var(--acht)}
+.tmk .lz-satz small{color:var(--stumm);font-size:inherit}
+.tmk .antw .antw-wahl{display:flex;flex-direction:column;gap:calc(.3 * var(--u))}
+.tmk .fw .z b small{display:block;text-align:right;font-size:calc(.72 * var(--u));color:var(--leise);font-weight:400}
+/* Fenster auf Body-Ebene (Kader, Drawer, Spielerseite, Saisonfinale): nur die Tokens von `.tmk`, keine eigene Flaeche. */
+.tmk.tmk-tisch-host{position:fixed;inset:0;height:0;border:0;background:transparent;overflow:visible;z-index:1200;--tmk-breite:calc(100vw - 96px);--tmk-hoehe:calc(100vh - 110px)}

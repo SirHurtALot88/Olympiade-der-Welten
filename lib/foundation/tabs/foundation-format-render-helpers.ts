@@ -479,6 +479,38 @@ const NEGOTIATION_SIGNAL_LABELS: Record<string, string> = {
   team_would_fall_under_player_min: "Team fiele unter die Mindest-Kadergröße.",
   team_would_fall_under_player_opt: "Team fiele unter die empfohlene Kadergröße.",
   trait_salary_factor_source_missing: "Ein Teil der Trait-Effekte ist noch unscharf.",
+  // VERLÄNGERUNG IM EINEN VERHANDLUNGSFENSTER (28.11.): die Codes des Verlängerungswegs, vorher nur im alten Dialog übersetzt.
+  confirm_required_before_contract_write: "Erst nach Bestätigung wird der Vertrag wirklich geschrieben.",
+  contract_action_preview_stale: "Die Vorschau ist veraltet — bitte noch einmal verhandeln.",
+  confirm_token_required: "Erst verhandeln, dann abschließen.",
+  renewal_only_allowed_at_contract_end: "Verlängert wird in der letzten Vertragssaison — dieser Vertrag läuft noch länger.",
+  renewal_only_allowed_at_lz_0: "Verlängert wird in der letzten Vertragssaison — dieser Vertrag läuft noch länger.",
+  release_only_allowed_at_expired_contract: "Freigeben geht erst, wenn der Vertrag ausgelaufen ist — bis dahin läuft er zum Saisonende aus.",
+  player_not_on_team_roster: "Spieler steht nicht mehr in diesem Kader.",
+  player_returns_to_free_agent_pool: "Ohne Verlängerung geht der Spieler auf den Markt.",
+  vertragsentscheidung_nachgeholt: "Vertragsentscheidung aus einer früheren Saison wird nachgeholt.",
+  in_season_renewal_min_length_2: "Mitten in der Saison zählt die laufende Saison mit — eine Verlängerung braucht mindestens 2 Saisons.",
+  in_season_renewal_already_done: "Dieser Spieler wurde in dieser Saison schon verlängert — einmal je Spieler und Saison.",
+  in_season_renewal_draft_s1: "Draft-Picks haben in Saison 1 feste Konditionen — verhandelt wird erst am Ende von Saison 1.",
+  in_season_renewal_season_over: "Alle Spieltage sind gespielt — die Entscheidung fällt im Saisonende-Fenster.",
+  in_season_renewal_disabled: "Verlängern mitten in der Saison ist abgeschaltet — es geht im Saisonende-Fenster.",
+  in_season_renewal_window: "Verlängerung mitten in der Saison: gilt ab dem nächsten Spieltag.",
+  morale_contract_length_limited: "Die Moral begrenzt die Laufzeit — wähle eine kürzere.",
+  morale_refuses_extension: "Der Spieler lehnt eine Verlängerung aktuell ab (Moral).",
+  morale_refuses_former_team: "Der Spieler will nicht zu seinem früheren Team zurück.",
+  salary_expectation_high: "Die Forderung liegt deutlich über dem heutigen Gehalt.",
+  contract_expiring: "Vertrag läuft aus.",
+  free_agent_return_if_not_renewed: "Ohne Verlängerung geht der Spieler auf den Markt.",
+  manual_confirm_required: "Die Entscheidung liegt bei dir.",
+  contracts_expiring_this_season_end: "Verträge laufen zum Saisonende aus.",
+  ai_release_candidates_detected: "Die KI würde einzelne Verträge auslaufen lassen.",
+  manual_renewal_decisions_required: "Offene Vertragsentscheidungen warten auf dich.",
+  negotiation_verdict_rejected: "Der Spieler lehnt dieses Angebot ab.",
+  werbeklausel_vom_spieler_abgelehnt: "Diese Werbeklausel lehnt der Spieler ab.",
+  // LAUFZEIT-FORDERUNG (28.11., lib/contracts/laufzeit-forderung.ts)
+  laufzeit_unter_mindestlaufzeit: "Zu kurz: mehr als eine Saison unter seiner Mindestlaufzeit — er geht lieber.",
+  laufzeit_unter_mindest_aufschlag: "Kürzer als seine Mindestlaufzeit — das kostet Aufschlag.",
+  laufzeit_ueber_hoechst_aufschlag: "Länger als er sich binden will — das kostet Aufschlag.",
 };
 
 export function formatNegotiationSignalLabel(value: string) {
@@ -492,6 +524,17 @@ export function formatNegotiationSignalLabel(value: string) {
   const label = NEGOTIATION_SIGNAL_LABELS[value];
   if (label) {
     return label;
+  }
+  // Phasen-Sperre des Schreibwegs (`phase_blocked:<aktion>…`): verständlicher Satz statt Code.
+  if (value.startsWith("phase_blocked:renew_contract")) {
+    return "Verlängern ist gerade nicht freigegeben — es geht zwischen den Spieltagen und im Saisonende-Fenster.";
+  }
+  if (value.startsWith("phase_blocked:")) {
+    return "Das geht in dieser Spielphase nicht.";
+  }
+  // Schon ein deutscher Satz (z. B. die Hinweise des Wunschprofils aus `buildPlayerContractPreference`): unverändert zeigen.
+  if (/\s/.test(value) && !value.includes("_")) {
+    return value;
   }
   // NIE rohen Code anzeigen — der frühere replaceAll("_", " ")-Fallback
   // stellte Enum-Namen als kaputten Fließtext ins Spiel.

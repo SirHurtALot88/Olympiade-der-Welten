@@ -887,6 +887,12 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
               await props.onRenewCompleted?.({ teamId });
               setNeuLaden((n) => n + 1);
             }}
+            onFreigegeben={async () => {
+              setDialog(null);
+              setHinweis(`${reihe.name}: zum Verkaufswert freigegeben.`);
+              await props.onRenewCompleted?.({ teamId });
+              setNeuLaden((n) => n + 1);
+            }}
           />
         );
       })()}
