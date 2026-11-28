@@ -1,5 +1,6 @@
 import { arenaRegelFuerNeueSaison } from "@/lib/arena/arena-regel";
 import { arenaStaendeFuerSaisonwechsel } from "@/lib/arena/arena-stand";
+import { kapitaenRegelFuerNeueSaison } from "@/lib/resolve/kapitaen-regel";
 import { medaillenRegelFuerNeueSaison } from "@/lib/medaillen/medaillen-regel";
 import { moralFuerSaisonwechsel } from "@/lib/medaillen/medaillen-modell";
 import { baueLeistungsErwartung } from "@/lib/training/entwicklung-tag";
@@ -723,6 +724,8 @@ function buildNextSeasonGameState(
     // MEDAILLEN-REGEL (22.11., lib/medaillen/medaillen-regel.ts): Medaillen und Farb-Meister am Saisonende, aus dem Rangpraemien-Topf; der
     // Moral-Zuschlag der abgelaufenen Vergabe wirkt in der neuen Saison weiter. Rueckweg OLY_MEDAILLEN=aus.
     medaillenRegel: medaillenRegelFuerNeueSaison(nextSeasonId, moralFuerSaisonwechsel(save.gameState)),
+    // KAPITAEN-REGEL (28.11., lib/resolve/kapitaen-regel.ts): der Captain wirkt in der Arena ab der FOLGENDEN Saison. Rueckweg OLY_KAPITAEN_ARENA=aus.
+    kapitaenRegel: kapitaenRegelFuerNeueSaison(nextSeasonId),
     // KREDIT-REGEL (22.11., lib/finance/kredit-raten.ts): gilt ab der FOLGENDEN Saison; ein Kredit, der bisher am Saisonende zahlte,
     // wird beim ersten Spieltag auf Spieltagsraten umgerechnet. Rueckweg OLY_KREDIT_RATEN=aus.
     kreditRegel: kreditRegelFuerNeueSaison(nextSeasonId),

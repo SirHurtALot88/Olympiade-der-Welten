@@ -1,3 +1,4 @@
+import { kapitaenArenaAktiv, kapitaenZuschlag } from "@/lib/resolve/kapitaen-regel";
 import type { GameState, LineupDraft, Player, PlayerAttributeSheetStats } from "@/lib/data/olyDataTypes";
 import { baueVorraumTeams, type VorraumTeam } from "@/lib/foundation/battle-arena/arena-vorraum";
 import { getManualControlTeamIds, getTeamControlSettings, resolveOwnerDisplayLabel } from "@/lib/foundation/team-control-settings";
@@ -97,6 +98,8 @@ export type VorstellungZelle = {
   eignung: number | null;
   /** Nur eigenes Team: */
   captain: boolean;
+  /** Captain-Zuschlag in Eignungspunkten, wie ihn die Arena bucht (`kapitaenZuschlag`, nur mit Saison-Regel `kapitaenRegel` "an"); sonst `null`. Gezeigt = gebucht. */
+  captainZuschlag: number | null;
   form: VorstellungFormMarke | null;
   moral: number | null;
   /** Gebuchter Kartenwert dieses Spielers (flach, ohne Tagesform), `null` = keine Karte / nicht gebucht. */
@@ -401,6 +404,7 @@ export function baueVorstellungsTafel(input: {
         slotBonus: wert.slotBonus,
         eignung: wert.eignung,
         captain: eigen && Boolean(eintrag.isCaptain),
+        captainZuschlag: eigen && eintrag.isCaptain && kapitaenArenaAktiv(gameState) ? kapitaenZuschlag(spieler.disciplineRatings?.[disciplineId], disciplineId) || null : null,
         form,
         moral,
         karte,

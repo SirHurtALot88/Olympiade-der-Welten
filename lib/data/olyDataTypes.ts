@@ -4473,6 +4473,8 @@ export type SeasonState = {
    * dem Rangpraemien-Topf. Gesetzt beim Anlegen eines Spiels und beim Saisonwechsel.
    */
   medaillenRegel?: MedaillenRegelStempel | null;
+  /** KAPITAEN-REGEL DER ARENA (28.11., lib/resolve/kapitaen-regel.ts): "an" = der Captain wirkt in arena-gebuchten Disziplinen. Gesetzt beim Anlegen und beim Saisonwechsel. */
+  kapitaenRegel?: { seasonId: string; regel: "an" | "aus" } | null;
   /** DIE VERGABE der abgelaufenen Saison (Medaillen, Farb-Meister, Geld, Moral): wird am Saisonende gebucht und beim Wechsel ins Archiv-Stempel der neuen Saison uebernommen. */
   medaillenVergabe?: MedaillenVergabe | null;
   /**

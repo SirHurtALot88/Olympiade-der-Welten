@@ -3,6 +3,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { hasSlotCountSpecificRoles, resolveSlotRoleShortId } from "@/lib/lineups/matchday-slot-roles";
 import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
 import { ermittleVerletzungsgesperrteAmSpieltag } from "@/lib/fatigue/fatigue-injury-service";
+import { KAPITAEN_ARENA_FAKTOR, kapitaenArenaAktiv, kapitaenZuschlag } from "@/lib/resolve/kapitaen-regel";
 import { nutztEchteFormkarten } from "@/lib/battle/formkarten-echt-disziplinen";
 import {
   buildFormkartenPlayers,
@@ -70,6 +71,8 @@ import {
  * reicht) und ob das Paar "eingespielt" ist (engere Streuung). Fehlen die Felder (jeder Spielstand
  * ohne Paar-Geschichte, jede andere Disziplin), ist der Eintrag exakt das alte `{d, slot}`.
  */
+export { KAPITAEN_ARENA_FAKTOR, kapitaenZuschlag };
+
 export type ArenaAufstellungEintrag = {
   d: string;
   slot: string;
@@ -131,6 +134,7 @@ export function buildArenaAufstellung(
   // deshalb kein Zusatz, sondern die einzige richtige Aufloesung.
   const spielerZuKaderzeile = new Map(gameState.rosters.map((zeile) => [zeile.id, zeile.playerId]));
   const aufstellung: ArenaAufstellung = {};
+  const spielerVonId = new Map(gameState.players.map((player) => [player.id, player] as const));
 
   // KADERGROESSE JE DISZIPLIN (Battlefield, 27.10.): eine Disziplin mit eigener Rollen-
   // zusammensetzung je k (`hasSlotCountSpecificRoles`) kennt keine k-unabhaengige
@@ -252,7 +256,10 @@ export function buildArenaAufstellung(
       // Farbregel AN: Kartenwert je Spieler aus calculateFormModifierForSide (dieselbe Zahl wie Wertung
       // und Einsatzliste); AUS: der alte Seitenwert `echt.form`.
       const form = echt.jeSpieler ? (echt.jeSpieler[spielerId]?.summe ?? 0) : echt.form;
-      aufstellung[name] = { ...aufstellung[name], form, intensitaet: echt.intensitaet };
+      // KAPITAEN (28.11., lib/resolve/kapitaen-regel.ts): nur mit Saison-Stempel "an". Der Zuschlag ist so kalibriert, dass der Beitrag des
+      // Captains im Motor etwa das 1,5-fache betraegt wie ohne (Legacy: captainMultiplier 1,5), docs/design/kapitaen-arena-28-11.md.
+      const kapitaen = eintrag.isCaptain && kapitaenArenaAktiv(gameState) ? kapitaenZuschlag(spielerVonId.get(spielerId)?.disciplineRatings?.[eintrag.disciplineId], eintrag.disciplineId) : 0;
+      aufstellung[name] = { ...aufstellung[name], form: form + kapitaen, intensitaet: echt.intensitaet };
     }
   }
 
