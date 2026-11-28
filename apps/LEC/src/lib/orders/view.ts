@@ -3,8 +3,8 @@ import { loadActiveCostSettings, loadArticleAggregates } from "../dashboard/quer
 import { reorderVerdict, type VerdictAnswer } from "../dashboard/reorderVerdict";
 import { buildFullSortiment, classifyArticles, type SortimentRow } from "../dashboard/viewModel";
 import { computeShopVolume, type ShopVolume } from "../pricing/costEngine";
-import { loadAdRate, loadEbayPromo } from "./ebayPromo";
-import { rateOrder, type EbayPromo, type OrderRating } from "./rating";
+import { loadAdRate, loadEbayPromo, loadOrderShipping } from "./ebayPromo";
+import { rateOrder, type EbayPromo, type OrderRating, type OrderShippingSettings } from "./rating";
 
 export interface OrderItemView {
   articleId: string | null;
@@ -37,6 +37,8 @@ export interface OrderView {
   items: OrderItemView[];
   rating: OrderRating;
   todo: OrderTodo;
+  /** Lieferland (ISO2) oder null. */
+  country: string | null;
 }
 
 export interface OrdersContext {
@@ -44,6 +46,8 @@ export interface OrdersContext {
   promo: EbayPromo | null;
   /** Anzeigengebuehr (netto) als Satz auf den Verkaufspreis. */
   adRate: number;
+  /** Porto je Bestellung (Inland/Ausland). */
+  shipping: OrderShippingSettings;
   settings: Awaited<ReturnType<typeof loadActiveCostSettings>>;
   /** Die Zeilen des Sortiments (dieselbe Rechnung wie die Sortiment-Seite), je Artikel: Marktwert, Reichweite, Nachbestell-Urteil. */
   rows: Map<string, SortimentRow>;
@@ -55,13 +59,15 @@ export async function loadOrdersContext(prisma: PrismaClient): Promise<OrdersCon
   const volume = computeShopVolume(windows, settings);
   const { aggregates, costSettings } = await loadArticleAggregates(prisma, { includeHidden: true });
   const rows = new Map(buildFullSortiment(aggregates, classifyArticles(aggregates), costSettings).map((r) => [r.articleId, r]));
-  return { shop: volume.units365d > 0 ? volume : null, promo: await loadEbayPromo(prisma), adRate: await loadAdRate(prisma), settings, rows };
+  return { shop: volume.units365d > 0 ? volume : null, promo: await loadEbayPromo(prisma), adRate: await loadAdRate(prisma), shipping: await loadOrderShipping(prisma), settings, rows };
 }
 
 type OrderRow = {
   id: string;
   ref: string;
   placedAt: Date;
+  country?: string | null;
+  shippingPaid?: number | null;
   items: { articleId: string | null; title: string; qty: number; unitPrice: number; article: { currentEk: number | null; stock: number; imageFile: string | null } | null }[];
 };
 
@@ -135,8 +141,11 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext): OrderView {
     placedAt: o.placedAt,
     promo: ctx.promo,
     adRate: ctx.adRate,
+    shipping: ctx.shipping,
+    country: o.country ?? null,
+    shippingPaid: o.shippingPaid ?? null,
   });
-  return { id: o.id, ref: o.ref, placedAt: o.placedAt.toISOString(), items, rating, todo: todoFor(items) };
+  return { id: o.id, ref: o.ref, placedAt: o.placedAt.toISOString(), items, rating, todo: todoFor(items), country: o.country ?? null };
 }
 
 function names(list: OrderItemView[]): string {

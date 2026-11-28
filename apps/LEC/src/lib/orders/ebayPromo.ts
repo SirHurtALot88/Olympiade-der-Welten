@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
-import { DEFAULT_EBAY_PROMO, type EbayPromo } from "./rating";
+import { DEFAULT_EBAY_PROMO, DEFAULT_ORDER_SHIPPING, type EbayPromo, type OrderShippingSettings } from "./rating";
 
 const KEY = "ebayPromo";
 
@@ -26,8 +26,8 @@ export async function saveEbayPromo(prisma: PrismaClient, promo: (EbayPromo & { 
 
 const ADS_KEY = "ebayAds";
 
-/** Standard: 10 % (Satz der Basis-Anzeigen, netto), wie der Werbesatz "gut" im Kostenmodell. Chris kann ihn auf den Schnitt seiner Bestellungen senken. */
-export const DEFAULT_AD_RATE = 0.1;
+/** Standard: 8,5 % im Schnitt (Chris, 28.11.: Anzeigen sind auf 10 % gedeckelt, "rechne mit 8 bis 9"). */
+export const DEFAULT_AD_RATE = 0.085;
 
 /** Anzeigengebuehr (netto) als Satz auf den Verkaufspreis, im Schnitt aller Bestellungen. */
 export async function loadAdRate(prisma: PrismaClient): Promise<number> {
@@ -44,4 +44,31 @@ export async function loadAdRate(prisma: PrismaClient): Promise<number> {
 export async function saveAdRate(prisma: PrismaClient, rate: number): Promise<void> {
   const value = JSON.stringify({ rate });
   await prisma.appSetting.upsert({ where: { key: ADS_KEY }, create: { key: ADS_KEY, value }, update: { value } });
+}
+
+const SHIP_KEY = "orderShipping";
+
+/** Porto je Bestellung (Inland: Einschreiben Einwurf + Briefmarke, Ausland: Brief kompakt international + Tracking). */
+export async function loadOrderShipping(prisma: PrismaClient): Promise<OrderShippingSettings> {
+  const row = await prisma.appSetting.findUnique({ where: { key: SHIP_KEY } });
+  if (!row) return DEFAULT_ORDER_SHIPPING;
+  try {
+    const v = JSON.parse(row.value) as Partial<OrderShippingSettings>;
+    const num = (x: unknown, d: number, max: number) => (typeof x === "number" && x >= 0 && x <= max ? x : d);
+    return {
+      domesticStamp: num(v.domesticStamp, DEFAULT_ORDER_SHIPPING.domesticStamp, 20),
+      domesticRegistered: num(v.domesticRegistered, DEFAULT_ORDER_SHIPPING.domesticRegistered, 20),
+      domesticRegisteredShare: num(v.domesticRegisteredShare, DEFAULT_ORDER_SHIPPING.domesticRegisteredShare, 1),
+      foreignLetter: num(v.foreignLetter, DEFAULT_ORDER_SHIPPING.foreignLetter, 30),
+      foreignTracking: num(v.foreignTracking, DEFAULT_ORDER_SHIPPING.foreignTracking, 30),
+      foreignBuyerPays: num(v.foreignBuyerPays, DEFAULT_ORDER_SHIPPING.foreignBuyerPays, 50),
+    };
+  } catch {
+    return DEFAULT_ORDER_SHIPPING;
+  }
+}
+
+export async function saveOrderShipping(prisma: PrismaClient, v: OrderShippingSettings): Promise<void> {
+  const value = JSON.stringify(v);
+  await prisma.appSetting.upsert({ where: { key: SHIP_KEY }, create: { key: SHIP_KEY, value }, update: { value } });
 }

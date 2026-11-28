@@ -18,6 +18,7 @@ import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { WERTUNG_EIN_MASS_DISZIPLINEN, wertungEinMassFuer } from "@/lib/resolve/wertung-ein-mass";
+import { wertungsModusAnders, wertungsModusFuer } from "@/lib/resolve/wertungs-modus";
 
 /**
  * PP-SKALA IM EINGABE-HASH (18.11.): der Vorlauf rechnet die Spieler-PP mit (Boxscore -> PP). Wechselt
@@ -131,7 +132,10 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "breaking" ? { breakingFormat: breakingFormatFuer(input.gameState, input.matchdayId) } : {}),
       // WERTUNG EIN MASS (0b/0h, 28.11., lib/resolve/wertung-ein-mass.ts): nur fuer die betroffenen Disziplinen; jede andere
       // behaelt ihren Hash.
-      ...(WERTUNG_EIN_MASS_DISZIPLINEN.has(input.disciplineId) ? { wertungEinMass: wertungEinMassFuer(input.gameState, input.matchdayId) } : {}) }))
+      ...(WERTUNG_EIN_MASS_DISZIPLINEN.has(input.disciplineId) ? { wertungEinMass: wertungEinMassFuer(input.gameState, input.matchdayId) } : {}),
+      // WERTUNGSMODUS (28.11., lib/resolve/wertungs-modus.ts): nur ein von der heutigen Zuordnung ABWEICHENDER Modus steht im Hash
+      // (wie im Umschlag) -- die heutige Zuordnung behaelt ihren Hash, ein Moduswechsel verwirft die Vorberechnung.
+      ...(wertungsModusAnders(input.gameState, input.disciplineId) ? { wertungsModus: wertungsModusFuer(input.gameState, input.disciplineId) } : {}) }))
     .digest("hex");
 }
 

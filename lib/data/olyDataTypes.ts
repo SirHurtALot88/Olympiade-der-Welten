@@ -3187,6 +3187,8 @@ export type DisciplineResultRecord = {
   momente?: ArenaMomentEintrag[] | null;
   /** ANZEIGE-ZAHL (21.11., Spieltagswertung): Zeitsumme bzw. besiegte Gegner, s. `ErgebnisAnzeigeZahl`. */
   ergebnisAnzeige?: ErgebnisAnzeigeZahl | null;
+  /** WERTUNGSMODUS (28.11., lib/resolve/wertungs-modus.ts): nach welchem Modus diese Duell-Zeile gebucht ist. Fehlt = heutige Zuordnung. */
+  wertungsModus?: "team" | "solo" | null;
   /**
    * SICHTBARE ARENA-AUSFÄLLE (Plan docs/design/battle-arena-auto-run-anbindung-plan-16-10.md
    * Abschnitt 3.2 Punkt 3, PR 1): additiv und optional wie `momente` -- aeltere Zeilen (vor dieser
@@ -4492,6 +4494,8 @@ export type SeasonState = {
    * gesetzt beim Laden und Buchen. Gebuchte Spieltage behalten ihre Regel.
    */
   wertungEinMass?: { seasonId: string; wechsel: Array<{ ab: string | null; regel: "alt" | "neu" }> } | null;
+  /** WERTUNGSMODUS TEAM / SOLO (28.11., lib/resolve/wertungs-modus.ts): Zuordnung je Disziplin fuer die Saison. */
+  wertungsModi?: { seasonId: string; quelle: "saison" | "heute"; modi: Record<string, "team" | "solo"> } | null;
   /**
    * AUSRUESTUNGS-REGEL DIESER SAISON (22.11., lib/ausruestung/ausruestung-regel.ts): Wechselliste (Besitz, Wirkung, Schmiede, Effekte)
    * je Spieltag, gesetzt beim Laden. Gebuchte Spieltage behalten ihre Stufe. Phase 1a: nur Besitz, Wirkung "keine".

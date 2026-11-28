@@ -236,6 +236,8 @@ export type DisciplineTeamResolvePreview = {
   momente?: ArenaMomentEintrag[] | null;
   /** ANZEIGE-ZAHL (21.11., Spieltagswertung): Zeitsumme bzw. besiegte Gegner, s. `ErgebnisAnzeigeZahl`. */
   ergebnisAnzeige?: ErgebnisAnzeigeZahl | null;
+  /** WERTUNGSMODUS (28.11., lib/resolve/wertungs-modus.ts): Team-Score oder Solo-Duelle, nach dem diese Arena-Zeile gebucht ist. */
+  wertungsModus?: "team" | "solo" | null;
   /**
    * Tasks #116/#118/#119/#126/#127 (Fechten/Showcase/Eiskunstlauf/Tennis/Schach
    * sequenziell+Reveal, Chris 13.10.): wie `arenaMatchSeed` nur gesetzt, wenn

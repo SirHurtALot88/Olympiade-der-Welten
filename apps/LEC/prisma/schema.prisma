@@ -380,6 +380,10 @@ model ShopOrder {
   excluded   Boolean         @default(false)
   /// Fuer die Meldung aufs Handy: wann wurde sie schon gemeldet (null = noch nicht).
   notifiedAt DateTime?
+  /// Lieferland (ISO2) laut Billbee, null = unbekannt (gilt als Inland).
+  country    String?
+  /// Versandkosten, die der Kaeufer zahlt (Billbee ShippingCost), null = unbekannt.
+  shippingPaid Float?
   createdAt  DateTime        @default(now())
   items      ShopOrderItem[]
 

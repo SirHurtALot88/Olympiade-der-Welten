@@ -17,7 +17,8 @@ function fake(orders: unknown[], stock: number, calls: string[]): typeof fetch {
   }) as unknown as typeof fetch;
 }
 
-const order = (nr: string, state = 4) => ({
+const order = (nr: string, state = 4, extra: Record<string, unknown> = {}) => ({
+  ...extra,
   OrderNumber: nr,
   CreatedAt: "2026-11-28T19:30:00Z",
   State: state,
@@ -69,5 +70,11 @@ describe("syncBillbeeOrdersCompact", () => {
     await syncBillbeeOrdersCompact(db.prisma, { config: CONFIG, now: NOW, minGapMs: 0, sleep: async () => {}, fetchFn: fake([order("1003")], 3, []) });
     const a = await db.prisma.article.findFirst({ where: { nameRaw: A } });
     expect(a).toMatchObject({ stock: 3, reorderedAt: null, reorderedQty: null });
+  });
+
+  it("speichert Lieferland und den Versand, den der Kaeufer zahlt", async () => {
+    await syncBillbeeOrdersCompact(db.prisma, { config: CONFIG, now: NOW, minGapMs: 0, sleep: async () => {}, fetchFn: fake([order("2001", 4, { ShippingCost: 6.99, ShippingAddress: { CountryISO2: "ch", Country: "Switzerland" } }), order("2002", 4, { ShippingCost: 0, ShippingAddress: { Country: "Deutschland" } })], 0, []) });
+    expect(await db.prisma.shopOrder.findUnique({ where: { ref: "2001" } })).toMatchObject({ country: "CH", shippingPaid: 6.99 });
+    expect(await db.prisma.shopOrder.findUnique({ where: { ref: "2002" } })).toMatchObject({ country: "DE", shippingPaid: 0 });
   });
 });

@@ -76,14 +76,16 @@ export type ErgebnisSkalaFormat = "duell" | "pod";
  * Spannen dort (Median Platz 1-4 bei k=4: 104) passen nicht zur Fuenf-Punkte-Domination (158); `pod` gilt fuer das
  * Standardformat. Gezeigt = gebucht: ein im alten Format gebuchter Spieltag rechnet mit den alten Knoten weiter.
  */
-type AnkerSchluessel = ErgebnisSkalaFormat | "podOrte3" | "duellTorwartAlt" | "duellPusteAlt" | "duellGauntletAlt" | "duellEinMassAlt";
+type AnkerSchluessel = ErgebnisSkalaFormat | "podOrte3" | "duellTorwartAlt" | "duellPusteAlt" | "duellGauntletAlt" | "duellEinMassAlt" | "duellModusAnders";
 /** Das Battlefield-Format eines Spieltags, soweit es die Pod-Anker betrifft. Andere Disziplinen kennen nur eine Variante. */
-export type PodAnkerVariante = "standard" | "orte3" | "torwartAlt" | "pusteAlt" | "gauntletAlt" | "einMassAlt";
+export type PodAnkerVariante = "standard" | "orte3" | "torwartAlt" | "pusteAlt" | "gauntletAlt" | "einMassAlt" | "modusAnders";
 /* `torwartAlt` (Hockey, 22.11.): Duell-Anker eines Spieltags, der mit der alten Torwart-Regel gebucht wurde (`duellTorwartAlt`).
    `pusteAlt` (Basketball, 22.11.): dasselbe fuer die alte Puste-Regel (`duellPusteAlt`).
    `gauntletAlt` (Breaking, 22.11.): dasselbe fuer das alte Gauntlet-Format (`duellGauntletAlt`).
    `einMassAlt` (Fechten, 28.11., lib/resolve/wertung-ein-mass.ts): ein Spieltag, der noch nach Treffern gebucht wurde, rechnet mit
-   den Treffer-Ankern (`duellEinMassAlt`); `duell` sind seitdem Bahnen-Margen. */
+   den Treffer-Ankern (`duellEinMassAlt`); `duell` sind seitdem Bahnen-Margen.
+   `modusAnders` (Wertungsmodus Team/Solo, 28.11., lib/resolve/wertungs-modus.ts): die Disziplin laeuft diese Saison im jeweils
+   ANDEREN Modus als heute (Team-Score statt Solo-Duelle oder umgekehrt) -> Margen dieses Modus (`duellModusAnders`). */
 export type MargeQuelle = "marge" | "relativ" | "leistung";
 
 type AnkerRoh = { knoten?: number[]; margeQuelle?: MargeQuelle; lP5?: number; lP50?: number; lP95?: number; n?: number };
@@ -126,7 +128,7 @@ export function ergebnisSkalaAnker(
 ): ErgebnisSkalaAnker | null {
   const eintraege = KALIBRIERUNG.disziplinen?.[disciplineId];
   const alt =
-    format === "pod" && podVariante === "orte3" ? eintraege?.podOrte3 : format === "duell" && podVariante === "torwartAlt" ? eintraege?.duellTorwartAlt : format === "duell" && podVariante === "pusteAlt" ? eintraege?.duellPusteAlt : format === "duell" && podVariante === "gauntletAlt" ? eintraege?.duellGauntletAlt : format === "duell" && podVariante === "einMassAlt" ? eintraege?.duellEinMassAlt : undefined;
+    format === "pod" && podVariante === "orte3" ? eintraege?.podOrte3 : format === "duell" && podVariante === "torwartAlt" ? eintraege?.duellTorwartAlt : format === "duell" && podVariante === "pusteAlt" ? eintraege?.duellPusteAlt : format === "duell" && podVariante === "gauntletAlt" ? eintraege?.duellGauntletAlt : format === "duell" && podVariante === "einMassAlt" ? eintraege?.duellEinMassAlt : format === "duell" && podVariante === "modusAnders" ? eintraege?.duellModusAnders : undefined;
   const eintrag = alt ?? eintraege?.[format];
   if (!eintrag) return null;
   if (typeof playerCount === "number" && Number.isFinite(playerCount)) {

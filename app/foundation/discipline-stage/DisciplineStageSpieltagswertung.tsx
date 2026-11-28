@@ -12,6 +12,7 @@
 //
 // Rein lesend: Zeilen, Filter und Sortierung stehen in `spieltagswertung-zeilen.ts`; hier wird nur gezeichnet.
 
+import { WERTUNGS_MODUS_MARKE } from "@/lib/resolve/wertungs-modus";
 import { useMemo, useState } from "react";
 
 import "./spieltagswertung-modern.css";
@@ -398,11 +399,17 @@ function BegegnungenAnsicht({
       // Vierergruppen brauchen vier Teams nebeneinander und damit mehr Breite als ein Duell.
       style={{ gridTemplateColumns: spalten.map((sp) => (sp.art === "Vierergruppen" ? "minmax(0, 1.35fr)" : "minmax(0, 1fr)")).join(" ") }}
     >
-      {spalten.map((sp) => (
+      {spalten.map((sp) => {
+        // WERTUNGSMODUS (28.11., lib/resolve/wertungs-modus.ts): alle Duelle einer Disziplin teilen den gebuchten Modus.
+        let modus: "team" | "solo" | null = null;
+        for (const b of sp.begegnungen) if (b.art === "duell" && b.anzeige.wertungsModus) { modus = b.anzeige.wertungsModus; break; }
+        return (
         <section key={sp.titel} className="pan beg" aria-label={`Begegnungen ${sp.titel}`}>
           <div className="lk">
             <h3>{sp.titel}</h3>
-            <span className="n t">{sp.aufgedeckt ? `${sp.begegnungen.length} ${sp.art}` : "noch nicht gespielt"}</span>
+            <span className="n t" data-testid={modus ? "spieltagswertung-wertungsmodus" : undefined}>
+              {sp.aufgedeckt ? `${sp.begegnungen.length} ${sp.art}${modus ? ` · ${WERTUNGS_MODUS_MARKE[modus]}` : ""}` : "noch nicht gespielt"}
+            </span>
           </div>
           <div className="body">
             {!sp.aufgedeckt ? (
@@ -450,7 +457,8 @@ function BegegnungenAnsicht({
             )}
           </div>
         </section>
-      ))}
+        );
+      })}
     </div>
   );
 }
