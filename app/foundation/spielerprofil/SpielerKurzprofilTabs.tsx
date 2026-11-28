@@ -10,7 +10,7 @@ import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import type { PlayerProfileTabId } from "@/lib/foundation/player-profile-service";
 import type { KurzEntwicklung } from "@/lib/foundation/spielerprofil-kurz-entwicklung";
-import { ACHSEN, ATTRIBUT_LABEL, PP_ZIELLINIE, gehaltJeSpieltag, grobBereich, grobeRangStufe } from "@/lib/foundation/spielerprofil-modell";
+import { ACHSEN, ATTRIBUT_LABEL, PP_ZIELLINIE, bestimmeEinsatzHinweis, gehaltJeSpieltag, grobBereich, grobeRangStufe } from "@/lib/foundation/spielerprofil-modell";
 import { moralStufe } from "@/lib/morale/moral-anzeige";
 import { formatLeagueTierShortLabel } from "@/lib/season/league-history";
 import { bremsGrundText } from "@/lib/training/training-modern-modell";
@@ -461,10 +461,6 @@ export function ReiterLeistung({ data, modell, onOpenFull }: Gemeinsam & { onOpe
   const proEinsatz = gesamt != null && einsaetze > 0 ? gesamt / einsaetze : null;
   const achseVon = (id: string) => kategorieAchse(data.disciplineValues.find((zeile) => zeile.id === id)?.category);
   const aktuell = modell.gameState ? Number(modell.gameState.matchdayState.matchdayId.match(/(\d+)/)?.[1] ?? NaN) || null : null;
-  const halbVon = new Set<string>();
-  for (const zeile of data.injuryHistoryRows ?? []) {
-    for (const disziplin of zeile.disciplines) halbVon.add(`${zeile.matchdayId}::${disziplin.disciplineId}`);
-  }
   const zeilen = [...modell.ppReihe].reverse().flatMap((spieltag) => spieltag.eintraege.map((eintrag) => ({ spieltag, eintrag })));
   return (
     <>
@@ -489,14 +485,22 @@ export function ReiterLeistung({ data, modell, onOpenFull }: Gemeinsam & { onOpe
       <Abschnitt titel="Alle Spieltage" klein={`${zeilen.length} Einsätze, neuester oben`} testId="spielerkurzprofil-einsaetze">
         <div className="spr-dr-pl">
           {zeilen.map(({ spieltag, eintrag }) => {
-            const halb = halbVon.has(`${spieltag.matchdayId}::${eintrag.disziplinId}`);
+            const hinweis = bestimmeEinsatzHinweis({
+              matchdayId: spieltag.matchdayId,
+              disziplinId: eintrag.disziplinId,
+              seasonId: modell.gameState?.season.id ?? null,
+              injuryHistoryRows: data.injuryHistoryRows ?? [],
+            });
+            const halb = hinweis?.art === "verletzt-hier";
             return (
               <div key={`${spieltag.matchdayId}-${eintrag.disziplinId}-${eintrag.seite}`} className={`spr-dr-pz ${achseKlasse(achseVon(eintrag.disziplinId))}${halb ? " is-verletzt" : ""}`}>
                 <span className="spr-t">Tag {spieltag.nummer ?? "—"}</span>
                 <span>
                   <i aria-hidden="true" />
                   {modell.disziplinLabel(eintrag.disziplinId)}
-                  {halb ? <small className="spr-halb">verletzt · × 50 %</small> : null}
+                  {hinweis && hinweis.art !== "form-nachwirkung" ? (
+                    <small className={hinweis.art === "genesen" ? "is-stumm" : "spr-halb"}>{hinweis.text}</small>
+                  ) : null}
                 </span>
                 <small className="spr-t">{eintrag.rangAmSpieltag != null ? `#${eintrag.rangAmSpieltag}` : ""}</small>
                 <strong className="spr-t">{zahl(eintrag.pp, 1)}</strong>

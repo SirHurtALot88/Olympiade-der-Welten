@@ -1,7 +1,7 @@
 "use client";
 
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
-import { ACHSEN, PP_ZIELLINIE, type AchseId } from "@/lib/foundation/spielerprofil-modell";
+import { ACHSEN, PP_ZIELLINIE, bestimmeEinsatzHinweis, type AchseId } from "@/lib/foundation/spielerprofil-modell";
 import { PpBalken, Tafel, achseKlasse, kategorieAchse, zahl } from "./bausteine";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 
@@ -14,11 +14,6 @@ export function TabLeistung({ data, modell }: { data: PlayerDetailDrawerData; mo
   const proEinsatz = gesamt != null && einsaetze > 0 ? gesamt / einsaetze : null;
   const maxAchse = Math.max(1, ...ACHSEN.map((achse) => data.seasonPerformance?.pointsByArea[achse.id] ?? 0));
   const formVon = new Map((modell.form?.verlauf ?? []).map((eintrag) => [eintrag.matchdayId, eintrag] as const));
-  // Spieltag, an dem sich der Spieler verletzt hat: dort zählte in der Verletzungs-Disziplin nur die Hälfte (Chris 18.11., Punkt 1).
-  const halbVon = new Set<string>();
-  for (const zeile of data.injuryHistoryRows ?? []) {
-    for (const disziplin of zeile.disciplines) halbVon.add(`${zeile.matchdayId}::${disziplin.disciplineId}`);
-  }
   const zeilen = modell.ppReihe.flatMap((spieltag) =>
     spieltag.eintraege.map((eintrag) => ({ spieltag, eintrag, form: formVon.get(spieltag.matchdayId) })),
   );
@@ -86,7 +81,14 @@ export function TabLeistung({ data, modell }: { data: PlayerDetailDrawerData; mo
             <span>Hinweis</span>
           </div>
           {zeilen.map(({ spieltag, eintrag, form }) => {
-            const halb = halbVon.has(`${spieltag.matchdayId}::${eintrag.disziplinId}`);
+            const hinweis = bestimmeEinsatzHinweis({
+              matchdayId: spieltag.matchdayId,
+              disziplinId: eintrag.disziplinId,
+              seasonId: modell.gameState?.season.id ?? null,
+              injuryHistoryRows: data.injuryHistoryRows ?? [],
+              formBremseVerletzung: form?.bremse?.art === "verletzung",
+            });
+            const halb = hinweis?.art === "verletzt-hier";
             const achse = achseVon(eintrag.disziplinId);
             return (
               <div key={`${spieltag.matchdayId}-${eintrag.disziplinId}-${eintrag.seite}`} className={`spr-ez ${achseKlasse(achse)}${halb ? " is-verletzt" : ""}`}>
@@ -98,7 +100,12 @@ export function TabLeistung({ data, modell }: { data: PlayerDetailDrawerData; mo
                 <strong className="spr-t">{zahl(eintrag.pp, 1)}</strong>
                 <span className="spr-t">{eintrag.rangAmSpieltag != null ? `#${eintrag.rangAmSpieltag}` : "—"}</span>
                 <span className="spr-t">{form ? `${zahl(form.vorher, 0)} → ${zahl(form.form, 0)}` : "—"}</span>
-                <span className={halb ? "spr-halb" : "is-stumm"}>{halb ? "verletzt · × 50 %" : form?.bremse ? (form.bremse.art === "verletzung" ? "verletzt" : "erschöpft") : ""}</span>
+                <span
+                  className={hinweis?.art === "verletzt-hier" || hinweis?.art === "gesperrt" ? "spr-halb" : "is-stumm"}
+                  data-testid={hinweis ? `spielerprofil-einsatz-hinweis-${hinweis.art}` : undefined}
+                >
+                  {hinweis ? hinweis.text : form?.bremse ? "erschöpft" : ""}
+                </span>
               </div>
             );
           })}
