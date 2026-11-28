@@ -26,7 +26,7 @@ Abgleich-Aufnahmen aus der echten App (412 px breit, Beispieldaten): `docs/enter
 | 3 unvollständige Bestellung mit EK-Link | angepasst: Knopf „Artikel öffnen und EK eintragen“ führt in den Artikel, dort steht der Billbee-Link |
 | 4 Artikel am Handy mit „Lohnt sich Nachbestellen?“ | fehlt, Etappe 3 |
 | 5 „Gerade nachbestellt“ im Lager | drin |
-| 6 getrennte Aktualisierungen | fehlt, Etappe 3 (nur der kompakte Bestellabruf hat schon einen Knopf) |
+| 6 getrennte Aktualisierungen | drin (Etappe 3a) |
 | 1 Meldung aufs Handy | drin (Etappe 2) |
 | Bestellliste | zusätzlich zum Mockup, damit man Bestellungen findet |
 
@@ -45,6 +45,16 @@ Abgleich-Aufnahmen aus der echten App (412 px breit, Beispieldaten): `docs/enter
 
 Abgleich: Mockup 1 (Meldung) ist **drin**; die Karte in den Einstellungen (Webhook einrichten, Handy anmelden, Testmeldung) ist **zusätzlich** zum Mockup.
 
+## Etappe 3a: getrennte Aktualisierungen und Gebührenaktion
+
+- **Karte „Aktualisieren“** in den Einstellungen: fünf Quellen mit eigenem Zeitplan, Stand und Knopf. Bestellungen (kompakt, Webhook + alle 10 Min), **Artikelstamm** (neu: `syncBillbeeProducts`, nur `/products`, keine Bestellungen,
+  bricht bei leerer Antwort ab, statt alles auszulaufen), eBay-Shop (alle 6 h, neu: Knopf `POST /api/images/sync`), Cardmarket (neu: Knopf `POST /api/market-sync`) und der volle Billbee-Abruf (alle 3 h). Stand aller Quellen: `GET /api/sync-overview`.
+- **Cardmarket täglich um 0 Uhr** Berliner Zeit (`src/lib/dailyRun.ts`, 5-Minuten-Takt prüft Stunde 0 und „heute noch kein Lauf“; übersteht Sommer-/Winterzeit und Neustarts). Zusätzlich der Lauf beim Serverstart.
+- `src/lib/syncStatus.ts` merkt Beginn, Ende, Fehler und Kurzsatz je Quelle im Speicher des Servers; `src/lib/billbee/masters.ts` ist die gemeinsame Stelle für den Artikelstamm (voller Abruf und „nur Artikelstamm“).
+- **Gebührenaktion mit Enddatum:** Karte „eBay-Gebührenaktion“ (`POST /api/ebay-promo`): aktiv ja/nein, Satz, Fixbetrag, letzter Tag. Nach dem Enddatum rechnet die Bestellbewertung mit den normalen Gebühren.
+
+Abgleich: Mockup 6 (vier getrennte Aktualisierungen) ist **drin**, erweitert um den vollen Abruf als fünfte Zeile; statt der Zeitplan-Pillen steht der Zeitplan rechts neben dem Namen.
+
 ## Folgeetappen
 
-3. Handy-Ansicht des Artikels mit „Lohnt sich Nachbestellen?“, getrennte Aktualisierungen mit eigenem Knopf (Cardmarket täglich um 0 Uhr), Gebührenaktion mit Enddatum in den Einstellungen.
+3b. Handy-Ansicht des Artikels mit „Lohnt sich Nachbestellen?“.

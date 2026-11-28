@@ -1,0 +1,27 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/db/client";
+import { getBillbeeSyncState } from "@/lib/billbee/runner";
+import { getImageSyncState } from "@/lib/images/runner";
+import { getMarketSyncState } from "@/lib/market/runner";
+import { getSyncStatus } from "@/lib/syncStatus";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+/** Stand aller Aktualisierungen auf einen Blick, fuer die Karte "Aktualisieren" in den Einstellungen. */
+export async function GET() {
+  const billbee = await getBillbeeSyncState(prisma);
+  const images = getImageSyncState();
+  const market = getMarketSyncState();
+  const orders = getSyncStatus("orders");
+  const products = getSyncStatus("products");
+  const latestOrder = await prisma.shopOrder.findFirst({ orderBy: { placedAt: "desc" }, select: { placedAt: true } });
+  return NextResponse.json({
+    configured: billbee.configured,
+    orders: { ...orders, latestOrderAt: latestOrder?.placedAt.toISOString() ?? null },
+    products,
+    full: { running: billbee.running, lastFinishedAt: billbee.lastReport?.finishedAt ?? null, lastError: billbee.lastError, progress: billbee.progress ?? null },
+    ebay: { running: images.running, lastFinishedAt: images.lastReport?.finishedAt ?? null, lastError: images.lastError },
+    market: { running: market.running, lastFinishedAt: market.lastReport?.finishedAt || null, lastError: market.lastError },
+  });
+}
