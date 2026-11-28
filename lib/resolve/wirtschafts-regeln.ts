@@ -26,6 +26,11 @@
  *              Angebot), Verlaengern, Halten und Verkaufen: W nach echtem Jahresplan plus Fortsetzung, gewichtet nach der Erwartung; er ersetzt
  *              die feste Sperre „Restgehalt netto >= 0,9 x MW“ in Verkaufsabwaegung, Umbau, Tausch und Vertragsaufloesung. Bestehende
  *              Vertraege bleiben unveraendert. Setzt `verkaufSchwellen: neu` voraus. Fehlt im Altstempel = "alt".
+ *   laufzeitForderung "neu" (28.11., docs/design/verhandlungsfenster-laufzeit-28-11.md) = die Wunschlaufzeit des Spielers ist eine echte
+ *              Forderung mit Mindest- und Hoechstlaufzeit (`lib/contracts/laufzeit-forderung.ts`): eine Saison unter der Mindestlaufzeit kostet
+ *              15-25 % Gehaltsaufschlag, jede Saison ueber der Hoechstlaufzeit 4-8 %, mehr als eine Saison darunter lehnt er ab. Gilt fuer
+ *              Kauf und Verlaengerung, Mensch und KI gleich (Vertragswert W rechnet mit dem Aufschlag). Der Rabatt nach Wunschlaufzeit bleibt
+ *              unveraendert. Fehlt im Altstempel = "alt".
  *   (Die Verkaufs-Sperre fuer alle Teams ist KEIN Stempel: bestehende Spielregel, gilt sofort — lib/market/transfer-sold-cooldown.ts.)
  *
  * `vorjahr` (Anker): je Team die Platzierung der abgelaufenen Saison als Anteil 0..1 (0 = Erster, 1 = Letzter) IN DER LIGA, in der
@@ -33,7 +38,7 @@
  * als 0 (Erster der neuen Liga: wer absteigt, soll oben erwartet werden und nicht belohnt werden). Liga-Rang 1 aus Liga 2 ist
  * KEIN Rang 1 in Liga 1.
  *
- * SCHALTER (Server, im Browser `NEXT_PUBLIC_…`): `OLY_QUOTE_UEBER_PFLICHTKADER`, `OLY_BOARD_ERWARTUNG_ANKER`, `OLY_KI_KERNSCHUTZ`, `OLY_KI_RESTGEHALT`, `OLY_KI_VERKAUF_SCHWELLEN`, `OLY_KI_VERTRAGSPLAN`. Leer = neu. "0" / "aus" / "alt" = neue Saisons bekommen "alt"; gestempelte Saisons rechnen wie gestempelt.
+ * SCHALTER (Server, im Browser `NEXT_PUBLIC_…`): `OLY_QUOTE_UEBER_PFLICHTKADER`, `OLY_BOARD_ERWARTUNG_ANKER`, `OLY_KI_KERNSCHUTZ`, `OLY_KI_RESTGEHALT`, `OLY_KI_VERKAUF_SCHWELLEN`, `OLY_KI_VERTRAGSPLAN`, `OLY_LAUFZEIT_FORDERUNG`. Leer = neu. "0" / "aus" / "alt" = neue Saisons bekommen "alt"; gestempelte Saisons rechnen wie gestempelt.
  */
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import { findLeagueMovementLog } from "@/lib/season/league-movement-service";
@@ -54,10 +59,20 @@ export type WirtschaftsRegelnStempel = {
   verkaufSchwellen?: WirtschaftsRegel;
   /** 25.11.: Vertragswert entscheidet Laufzeit, Verlaengerung, Halten und Verkauf (statt 0,9-Sperre). Fehlt = "alt". */
   vertragsPlan?: WirtschaftsRegel;
+  /** 28.11.: Wunschlaufzeit als Forderung (Mindest-/Hoechstlaufzeit, Aufschlag, Ablehnung). Fehlt = "alt". */
+  laufzeitForderung?: WirtschaftsRegel;
   vorjahr?: Record<string, number>;
 };
 
-export type WirtschaftsRegelName = "quote" | "anker" | "kernschutz" | "toepfeS1" | "restgehalt" | "verkaufSchwellen" | "vertragsPlan";
+export type WirtschaftsRegelName =
+  | "quote"
+  | "anker"
+  | "kernschutz"
+  | "toepfeS1"
+  | "restgehalt"
+  | "verkaufSchwellen"
+  | "vertragsPlan"
+  | "laufzeitForderung";
 
 function leseSchalter(wert: string | undefined): WirtschaftsRegel | null {
   const w = (wert ?? "").trim().toLowerCase();
@@ -82,6 +97,8 @@ function schalter(name: WirtschaftsRegelName): WirtschaftsRegel {
       return leseSchalter(process.env.NEXT_PUBLIC_OLY_KI_VERKAUF_SCHWELLEN) ?? leseSchalter(process.env.OLY_KI_VERKAUF_SCHWELLEN) ?? "neu";
     case "vertragsPlan":
       return leseSchalter(process.env.NEXT_PUBLIC_OLY_KI_VERTRAGSPLAN) ?? leseSchalter(process.env.OLY_KI_VERTRAGSPLAN) ?? "neu";
+    case "laufzeitForderung":
+      return leseSchalter(process.env.NEXT_PUBLIC_OLY_LAUFZEIT_FORDERUNG) ?? leseSchalter(process.env.OLY_LAUFZEIT_FORDERUNG) ?? "neu";
   }
 }
 
@@ -96,6 +113,7 @@ export function wirtschaftsRegelnFuerNeueSaison(seasonId: string, vorjahr?: Reco
     verkaufSchwellen: schalter("verkaufSchwellen"),
     // Der Vertragsplan setzt die Kosten-Nutzen-Abwaegung voraus (`verkaufSchwellen: neu`).
     vertragsPlan: schalter("verkaufSchwellen") === "neu" ? schalter("vertragsPlan") : "alt",
+    laufzeitForderung: schalter("laufzeitForderung"),
     ...(vorjahr && Object.keys(vorjahr).length > 0 ? { vorjahr } : {}),
   };
 }
@@ -114,15 +132,22 @@ export function gueltigeWirtschaftsRegeln(gameState: Quelle): WirtschaftsRegelnS
 
 /**
  * Gilt die Regel in der laufenden Saison dieses Spielstands? Ohne gueltigen Stempel: "alt".
- * Notbremse `vertragsPlan`: `OLY_KI_VERTRAGSPLAN=aus-sofort` (nur Server) schaltet ihn auch fuer gestempelte Saisons ab.
+ * Notbremse `vertragsPlan`: `OLY_KI_VERTRAGSPLAN=aus-sofort` (nur Server) schaltet ihn auch fuer gestempelte Saisons ab; ebenso
+ * `OLY_LAUFZEIT_FORDERUNG=aus-sofort` die Laufzeit-Forderung.
  */
 export function wirtschaftsRegel(gameState: Quelle, name: WirtschaftsRegelName): WirtschaftsRegel {
   if (name === "vertragsPlan" && istVertragsPlanNotbremse()) return "alt";
+  if (name === "laufzeitForderung" && istLaufzeitForderungNotbremse()) return "alt";
   return gueltigeWirtschaftsRegeln(gameState)?.[name] ?? "alt";
 }
 
 function istVertragsPlanNotbremse(): boolean {
   const roh = (typeof process !== "undefined" ? (process.env.NEXT_PUBLIC_OLY_KI_VERTRAGSPLAN ?? process.env.OLY_KI_VERTRAGSPLAN) : undefined) ?? "";
+  return roh.trim().toLowerCase() === "aus-sofort";
+}
+
+function istLaufzeitForderungNotbremse(): boolean {
+  const roh = (typeof process !== "undefined" ? (process.env.NEXT_PUBLIC_OLY_LAUFZEIT_FORDERUNG ?? process.env.OLY_LAUFZEIT_FORDERUNG) : undefined) ?? "";
   return roh.trim().toLowerCase() === "aus-sofort";
 }
 

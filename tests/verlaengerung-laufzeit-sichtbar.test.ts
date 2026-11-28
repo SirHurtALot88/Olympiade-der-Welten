@@ -20,33 +20,29 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-const MODAL = readFileSync(
-  join(process.cwd(), "app/foundation/teams-v2/ContractRenewalNegotiationModal.tsx"),
-  "utf8",
-);
+/** Seit 28.11. verhandelt die Verlängerung im Verhandlungstisch (derselbe Dialog wie der Kauf); die Zusagen gelten dort. */
+const MODAL = readFileSync(join(process.cwd(), "app/foundation/transfermarkt-modern/VerhandlungsTisch.tsx"), "utf8");
 
 describe("Was nicht unterschreibbar ist, ist nicht anklickbar", () => {
   it("sperrt Laufzeiten über dem Moral-Limit", () => {
-    expect(MODAL).toContain("disabled={overLimit}");
+    expect(MODAL).toContain("disabled={beschaeftigt || ueberMoral}");
   });
 
   it("sagt im Tooltip, dass die Laufzeit nicht unterschreibbar ist", () => {
     expect(MODAL).toContain("ist nicht unterschreibbar.");
   });
 
-  it("setzt den Stern nur auf eine Laufzeit, die wirklich geht", () => {
-    // Der Stern auf einer gesperrten Laufzeit schickt den Nutzer in eine Sackgasse.
-    expect(MODAL).toContain("const istWunsch = negotiation?.contractPreference?.idealLength === length && !overLimit;");
-    expect(MODAL).not.toContain("{negotiation?.contractPreference?.idealLength === length ? <small>★</small> : null}");
+  it("setzt „sein Wunsch“ nur auf eine Laufzeit, die wirklich geht", () => {
+    expect(MODAL).toContain('wunschLaenge === n && !ueberMoral ? "wunsch" : ""');
   });
 });
 
 describe("Der Knopf sagt, was er unterschreibt", () => {
   it("trägt die gewählte Laufzeit", () => {
-    expect(MODAL).toContain('`Schritt 2: ${formatNlNumber(draftLength, 0)} ${draftLength === 1 ? "Saison" : "Saisons"} unterschreiben`');
+    expect(MODAL).toContain('`${laenge ?? wunschLaenge ?? 2} ${(laenge ?? wunschLaenge ?? 2) === 1 ? "Saison" : "Saisons"} unterschreiben`');
   });
 
-  it("sagt beim Verlängern nicht mehr nur „Vertrag unterschreiben“", () => {
-    expect(MODAL).not.toContain('"Schritt 2: Vertrag unterschreiben"');
+  it("sagt beim Verlängern nicht mehr nur „Verlängerung abschließen“", () => {
+    expect(MODAL).not.toContain('"Verlängerung abschließen"');
   });
 });

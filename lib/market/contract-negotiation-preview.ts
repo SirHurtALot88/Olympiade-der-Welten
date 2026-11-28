@@ -7,6 +7,15 @@ import {
   type LaufzeitAngebot,
   type VertragswertSpieler,
 } from "@/lib/contracts/vertragswert";
+import {
+  annehmbareLaufzeiten,
+  bewerteLaufzeit,
+  laufzeitForderungsFaktor,
+  laufzeitForderungSatz,
+  naechsteAnnehmbareLaufzeit,
+  type LaufzeitBewertung,
+  type LaufzeitFenster,
+} from "@/lib/contracts/laufzeit-forderung";
 import type {
   ContractNegotiationDraft,
   ContractShape,
@@ -54,6 +63,12 @@ type NegotiationPreviewInput = {
   offeredSalary: number | null;
   scoutingLevel?: number | null;
   priorBadExperience?: boolean;
+  /**
+   * LAUFZEIT-FORDERUNG (Chris 28.11., `lib/contracts/laufzeit-forderung.ts`): das Fenster (Wunsch, Mindest, Hoechst) des Spielers, solange
+   * der Stempel `wirtschaftsRegeln.laufzeitForderung` gilt (`laufzeitFensterFuer`), sonst `null`. Mit Fenster traegt die Forderung den
+   * Aufschlag fuer die Abweichung, und mehr als eine Saison unter der Mindestlaufzeit ist eine Absage.
+   */
+  laufzeitFenster?: LaufzeitFenster | null;
   /**
    * Affront-Regel (verhandlung-rework.md Abschnitt 4.3): der Draft dieser Season/Team/Spieler-
    * Kombi steht auf "countered" und das JETZT eingehende Angebot ist niedriger als das zuletzt
@@ -353,6 +368,8 @@ export type ContractNegotiationPreview = {
   pendingDefianceSurchargePct?: number;
   /** Erwiderung (Abschnitt 9.3): hat sein Gegenangebot diese Runde nachgegeben, weil ihr erhöht habt? */
   concededFromLastCounter?: boolean;
+  /** Laufzeit-Forderung (28.11.): Fenster, Aufschlag und Absage fuer die angebotene Laufzeit; `null` ohne Regel. */
+  laufzeitForderung?: LaufzeitBewertung | null;
   contractPreference?: PlayerContractPreference | null;
   demandBreakdown: NegotiationDemandBreakdownEntry[];
   scoreBreakdown: NegotiationScoreBreakdownEntry[];
@@ -635,7 +652,7 @@ export function buildPlayerContractPreference(
   }
   if (hasToken(tokens, ["diva", "egomaniac", "scandalous", "relaxed", "coldblooded"])) {
     shortScore += 2;
-    warnings.push("Volatile Persoenlichkeit verlangt bei langer Bindung eher Premium.");
+    warnings.push("Launische Persönlichkeit: lange Bindung kostet eher Aufschlag.");
   }
 
   if ((profile?.bias.longContractPreference ?? 0) >= 8) {
@@ -709,8 +726,8 @@ export function buildPlayerContractPreference(
     scoreAdjustment -= lengthPreference === "long" ? 8 : 6;
     warnings.push(
       lengthPreference === "long"
-        ? "Spieler bevorzugt lange Sicherheit; kurzer Deal kostet Vertrauen und Gehalt."
-        : "Spieler bevorzugt Flexibilitaet; langer Deal braucht Premium.",
+        ? "Er will lange Sicherheit — ein kurzer Vertrag kostet Vertrauen und Gehalt."
+        : "Er will flexibel bleiben — ein langer Vertrag kostet Aufschlag.",
     );
   }
   if (!shapeMatches) {
@@ -769,6 +786,11 @@ export function recommendContractOfferForPlayer(input: {
    * oder Rang). Kommt aus `vertragswertKaufKontext` (lib/contracts/vertragswert-spielstand.ts); ohne ihn die bisherige Empfehlung.
    */
   vertragswert?: VertragswertKaufKontext | null;
+  /**
+   * LAUFZEIT-FORDERUNG (28.11., `laufzeitFensterFuer`): die KI bietet nur Laufzeiten an, die der Spieler unterschreibt (hoechstens eine
+   * Saison unter seiner Mindestlaufzeit), und rechnet den Aufschlag ins Gehalt. `null` ohne Stempel.
+   */
+  laufzeitFenster?: LaufzeitFenster | null;
 }): {
   contractLength: number;
   contractShape: ContractShape;
@@ -849,7 +871,12 @@ export function recommendContractOfferForPlayer(input: {
     const player = input.player;
     const isPremium = /\b(superstar|star|impact|leader|premium)\b/.test((input.dealRole ?? "").toLowerCase());
     const maxLaufzeit = cashTight ? (isPremium ? 3 : 2) : 5;
-    const erlaubt = (l: number) => l >= 1 && l <= maxLaufzeit;
+    const fenster = input.laufzeitFenster ?? null;
+    const annehmbarMitKasse = annehmbareLaufzeiten(fenster, [1, 2, 3, 4, 5].filter((l) => l <= maxLaufzeit));
+    // Lehnt er jede Laufzeit ab, die die Kasse erlaubt, darf die KI die Kassengrenze bis zu seiner Mindestlaufzeit − 1 ueberschreiten
+    // (sonst bekaeme sie ihn gar nicht; ob er das Geld wert ist, entscheidet W ueber den Aufschlag).
+    const erlaubt = (l: number) =>
+      l >= 1 && (l <= maxLaufzeit || annehmbarMitKasse.length === 0) && (fenster == null || annehmbareLaufzeiten(fenster, [l]).length === 1);
     const basis = salaryReference ?? 0;
     const gehaltFuer = (laufzeit: number, form: ContractShape) =>
       basis *
@@ -861,7 +888,8 @@ export function recommendContractOfferForPlayer(input: {
         salaryPreferenceAdjustmentPct:
           buildPlayerContractPreference(player, input.teamStrategyProfile ?? null, { contractLength: laufzeit, contractShape: form })
             ?.salaryAdjustmentPct ?? 0,
-      });
+      }) *
+      laufzeitForderungsFaktor(fenster, laufzeit);
     const wahl = waehleLaufzeit({
       spieler: vw.spieler,
       gehaltFuer,
@@ -1116,6 +1144,15 @@ export function recommendContractOfferForPlayer(input: {
   });
   contractShape = lageUndMix.form;
   if (lageUndMix.grund) reasons.push(lageUndMix.grund);
+  // LAUFZEIT-FORDERUNG (28.11.): keine Laufzeit, die er ablehnt — die naechstlaengere, die er unterschreibt (auch in Saison 1).
+  if (input.laufzeitFenster) {
+    const vorher = clamp(Math.round(contractLength), 1, 5);
+    const annehmbar = naechsteAnnehmbareLaufzeit(input.laufzeitFenster, vorher);
+    if (annehmbar != null && annehmbar !== vorher) {
+      contractLength = annehmbar;
+      reasons.push(`Laufzeit-Forderung: er will mindestens ${input.laufzeitFenster.mindest} Saisons, Angebot ${annehmbar}.`);
+    }
+  }
 
   return {
     contractLength: clamp(Math.round(contractLength), 1, 5),
@@ -1917,6 +1954,8 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     contractLength,
     contractShape,
   });
+  // LAUFZEIT-FORDERUNG (28.11.): Aufschlag fuer die Abweichung von seinem Fenster, Absage bei mehr als einer Saison darunter.
+  const laufzeitBewertung = input.laufzeitFenster && input.player ? bewerteLaufzeit(input.laufzeitFenster, contractLength) : null;
 
   if (input.player && baseExpectedSalary != null && baseExpectedSalary > 0) {
     const cultureSignals = deriveTraitCultureSignals(input.player, input.teamIdentity);
@@ -1988,6 +2027,19 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       1.45,
     );
     expectedSalary = roundMoney(baseExpectedSalary * demandMultiplier, 2);
+    // Der Aufschlag der Laufzeit-Forderung steht AUSSERHALB der Klammer 0,5..1,45: er ist eine eigene Forderung des Spielers, kein
+    // Kontextfaktor, und soll auch bei einer ohnehin hohen Forderung voll greifen (sonst waere „kurz binden“ fuer Stars gratis).
+    if (laufzeitBewertung && laufzeitBewertung.aufschlagPct > 0 && expectedSalary != null) {
+      pushDemandBreakdown(demandBreakdown, {
+        key: "laufzeit_forderung",
+        label: "Laufzeit-Forderung",
+        category: "contract",
+        multiplier: roundMoney(1 + laufzeitBewertung.aufschlagPct, 4) ?? 1,
+        reason: laufzeitForderungSatz(laufzeitBewertung),
+      });
+      demandMultiplier = demandMultiplier * (1 + laufzeitBewertung.aufschlagPct);
+      expectedSalary = roundMoney(baseExpectedSalary * demandMultiplier, 2);
+    }
 
     if (demandMultiplier > 1.06) {
       reasons.push(`Forderung steigt auf ${roundMoney(demandMultiplier * 100, 0)}% des Basisgehalts.`);
@@ -2265,7 +2317,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
           points: -3,
           reason: "Ambitionierter Spieler sieht wenig sportliche Perspektive im Projekt.",
         });
-        warnings.push("Ambitious reagiert bei schwachem Projekt kritischer.");
+        warnings.push("Ehrgeiziger Spieler: ein schwaches Projekt macht ihn kritischer.");
       }
     }
 
@@ -2413,6 +2465,16 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       verdict = "reject_affront";
       warnings.push("retreat_after_counter_affront");
       reasons.push("Ihr seid nach seinem Entgegenkommen mit einem niedrigeren Angebot zurueckgerudert — er bricht ab.");
+    } else if (laufzeitBewertung?.abgelehnt) {
+      // LAUFZEIT-FORDERUNG (28.11.): mehr als eine Saison unter seiner Mindestlaufzeit — am Geld liegt es nicht, kein Betrag rettet das.
+      // Er nennt seine Bedingung (Mindestlaufzeit, Wunschform) statt einer Zahl.
+      verdict = "reject_not_about_money";
+      warnings.push("laufzeit_unter_mindestlaufzeit");
+      counterConditions = {
+        contractLength: clamp(laufzeitBewertung.wunsch, laufzeitBewertung.mindest, laufzeitBewertung.hoechst),
+        contractShape: contractPreference?.shapePreference ?? contractShape,
+      };
+      reasons.push(laufzeitForderungSatz(laufzeitBewertung));
     } else if (baseRatio < rReject) {
       // Der Abbruch misst gegen D0, nicht gegen die trotzig erhoehte Forderung: „Trotz ist
       // Aerger, kein Bruch" (Abschnitt 9.1). Sonst koennte ein Aufschlag, den der Spieler
@@ -2540,6 +2602,15 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     acceptChance = normalized.acceptChance;
     counterChance = normalized.counterChance;
     rejectChance = normalized.rejectChance;
+    if (laufzeitBewertung?.abgelehnt) {
+      acceptChance = 0;
+      counterChance = 0;
+      rejectChance = 100;
+    }
+  }
+  if (laufzeitBewertung && !laufzeitBewertung.abgelehnt) {
+    if (laufzeitBewertung.unter > 0) warnings.push("laufzeit_unter_mindest_aufschlag");
+    else if (laufzeitBewertung.ueber > 0) warnings.push("laufzeit_ueber_hoechst_aufschlag");
   }
 
   if (contractShape === "front_loaded") {
@@ -2582,6 +2653,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     defianceSurchargePct: effectiveDefianceSurchargePct,
     pendingDefianceSurchargePct,
     concededFromLastCounter,
+    laufzeitForderung: laufzeitBewertung,
     contractPreference,
     demandBreakdown,
     scoreBreakdown,

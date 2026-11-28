@@ -13,72 +13,51 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-const MODAL = readFileSync(
-  join(process.cwd(), "app/foundation/teams-v2/ContractRenewalNegotiationModal.tsx"),
-  "utf8",
-);
+/**
+ * Seit 28.11. (Chris: „ÜBERALL … die gleichen vertragsverlängerung + vertragsangebot fenster“) verhandelt die Verlängerung im
+ * Verhandlungstisch des Transfermarkts — derselbe Dialog wie der Kauf. Die Zusagen dieses Tests gelten jetzt dort.
+ */
+const TISCH = readFileSync(join(process.cwd(), "app/foundation/transfermarkt-modern/VerhandlungsTisch.tsx"), "utf8");
 const TYPEN = readFileSync(join(process.cwd(), "lib/foundation/tabs/foundation-page-types.ts"), "utf8");
 const RENEWAL = readFileSync(join(process.cwd(), "lib/contracts/contract-renewal-service.ts"), "utf8");
 
 describe("Verlängern verhandelt wie der Kauf", () => {
   it("hat einen Knopf zum Senden des Angebots", () => {
-    expect(MODAL).toContain('data-testid="negotiation-send-offer-button"');
-    expect(MODAL).toContain("Schritt 1: Angebot senden");
+    expect(TISCH).toContain('data-testid="tm-verhandeln"');
   });
 
   it("unterschreibt erst nach einer Zusage", () => {
-    // Ohne diese Sperre bliebe das Verdikt folgenlos und jedes Angebot ginge durch.
-    expect(MODAL).toContain('const zusageLiegtVor = aktivesErgebnis?.status === "accepted";');
-    expect(MODAL).toContain("confirmBlocked || !zusageLiegtVor");
+    expect(TISCH).toContain('const kannAbschliessen = antwort?.art === "ja"');
   });
 
   it("entscheidet am Verdikt und nicht an den Prozentbalken", () => {
-    // Die Prozente sind aus dem Verdikt ABGELEITET. Wer sie zur Entscheidung macht, baut eine
-    // zweite Wahrheit neben die serverseitige.
-    expect(MODAL).toContain("const verdict = negotiation.verdict;");
-    expect(MODAL).not.toContain("acceptChance > counterChance");
+    expect(TISCH).toContain('const verdikt = (neg.verdict ?? "accept") as Verdikt;');
+    expect(TISCH).not.toContain("acceptChance > counterChance");
   });
 
   it("kennt alle sechs Verdikte", () => {
-    for (const verdict of [
-      "reject_lowball",
-      "reject_not_about_money",
-      "reject_affront",
-      "counter_money",
-      "counter_conditions",
-    ]) {
-      expect(MODAL, `Verdikt ${verdict} nicht behandelt`).toContain(verdict);
+    for (const verdict of ["reject_lowball", "reject_not_about_money", "reject_affront", "counter_money", "counter_conditions"]) {
+      expect(TISCH, `Verdikt ${verdict} nicht behandelt`).toContain(verdict);
     }
   });
 
   it("lässt ein Gegenangebot einschlagen, statt es nur anzuzeigen", () => {
-    expect(MODAL).toContain('data-testid="negotiation-accept-counter-button"');
-    expect(MODAL).toContain("function gegenangebotEinschlagen()");
+    expect(TISCH).toContain("function gegenangebotAnnehmen()");
+    expect(TISCH).toContain(">Einschlagen</button>");
   });
 
-  /**
-   * Ein angenommenes Gegenangebot ist bindend (`verhandlung-rework.md`, Abschnitt 3.4): die vom
-   * Spieler selbst genannte Zahl erneut durch die Bänder zu schicken wäre Wortbruch durch Formel —
-   * sie kann unter der vollen Forderung liegen und käme als Gegenangebot zurück.
-   */
   it("behandelt das eingeschlagene Gegenangebot als Zusage", () => {
-    const rumpf = MODAL.slice(
-      MODAL.indexOf("function gegenangebotEinschlagen()"),
-      MODAL.indexOf("const negotiation ="),
-    );
-    const block = rumpf.length > 0 ? rumpf : MODAL.slice(MODAL.indexOf("function gegenangebotEinschlagen()"));
-    expect(block).toContain('status: "accepted"');
+    const block = TISCH.slice(TISCH.indexOf("function gegenangebotAnnehmen()"), TISCH.indexOf("async function ziehenLassen()"));
+    expect(block).toContain('art: "ja"');
   });
 
-  it("verwirft das Ergebnis, sobald das Angebot sich ändert", () => {
-    // Sonst unterschriebe man einen anderen Vertrag als den, dem der Spieler zugestimmt hat.
-    expect(MODAL).toContain("ergebnis.fuerAngebot.salary === draftSalary");
-    expect(MODAL).toContain("ergebnis.fuerAngebot.length === draftLength");
-    expect(MODAL).toContain("ergebnis.fuerAngebot.shape === draftShape");
+  it("verwirft das Ergebnis, sobald Laufzeit oder Form sich ändern", () => {
+    expect(TISCH).toContain("onClick={() => { setLaenge(n); setAntwort(null); }}");
+    expect(TISCH).toContain("onClick={() => { setForm(f); setAntwort(null); }}");
   });
 
   it("zeigt die Antwort des Spielers an", () => {
-    expect(MODAL).toContain('data-testid="negotiation-outcome"');
+    expect(TISCH).toContain('data-testid="tm-antwort"');
   });
 });
 
