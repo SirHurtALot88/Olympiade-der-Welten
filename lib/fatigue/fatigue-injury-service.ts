@@ -886,9 +886,18 @@ export function getPlayerAvailabilityView(
       blocker: null,
     };
   }
-  const stored = gameState.seasonState.playerAvailabilityState?.find(
+  const storedImTeam = gameState.seasonState.playerAvailabilityState?.find(
     (entry) => entry.playerId === playerId && entry.teamId === teamId,
   );
+  // Eine Verletzung gehört dem SPIELER, nicht dem Team: Wechselt ein Verletzter mitten in der Saison das
+  // Team (Verkauf, Kauf), steht sein Verfügbarkeits-Eintrag weiter unter dem alten Team. Ohne diesen
+  // Rückgriff wäre er beim neuen Team sofort „gesund“ und aufstellbar (Chris 28.11.: Verletzte NIE).
+  const stored =
+    storedImTeam && storedImTeam.injuryStatus !== "healthy"
+      ? storedImTeam
+      : (gameState.seasonState.playerAvailabilityState?.find(
+          (entry) => entry.playerId === playerId && entry.teamId !== teamId && entry.injuryStatus !== "healthy",
+        ) ?? storedImTeam);
   const currentIndex = getMatchdayIndex(gameState, matchdayId);
   const injuredAtIndex = stored?.injuredAtMatchdayId ? getMatchdayIndex(gameState, stored.injuredAtMatchdayId) : -1;
   const explicitUntilIndex = stored?.injuryUntilMatchday ? getMatchdayIndex(gameState, stored.injuryUntilMatchday) : -1;
@@ -982,6 +991,16 @@ export function getPlayerAvailabilityView(
     isUnavailable,
     blocker: isUnavailable ? "player_injured_unavailable" : null,
   };
+}
+
+/**
+ * DIE zentrale Frage „darf dieser Spieler an diesem Spieltag aufgestellt und gewertet werden?“ (Chris 28.11.:
+ * „Verletzte Spieler können nicht eingesetzt werden!! NIE!“). Einsatzfähig sind Gesunde und Genesende; gesperrt ist,
+ * wer laut Verfügbarkeit `isUnavailable` ist (Folgespieltag der Verletzung, auch nach Teamwechsel, und die noch offene
+ * Seite desselben Spieltags). Aufstellungswege, Validator, Bereitschaft und Wertung lesen dieselbe Sicht.
+ */
+export function istEinsetzbar(gameState: GameState, playerId: string, teamId: string, matchdayId: string): boolean {
+  return !getPlayerAvailabilityView(gameState, playerId, teamId, matchdayId).isUnavailable;
 }
 
 export function buildPlayerAvailabilityMap(gameState: GameState, matchdayId: string) {
@@ -1355,8 +1374,10 @@ export function ermittleVerletzungsgesperrteAmSpieltag(
     },
   };
   for (const entry of kandidaten) {
-    const view = getPlayerAvailabilityView(hergestellt, entry.playerId, entry.teamId, matchdayId, { matchdayBookkeeping: true });
-    if (view.isUnavailable) gesperrt.add(buildMatchdayUseKey(entry.teamId, entry.playerId));
+    // Gesperrt wird unter dem Team, bei dem der Spieler JETZT im Kader steht (Teamwechsel eines Verletzten).
+    const aktuellesTeam = getRosterTeamForPlayer(hergestellt, entry.playerId) ?? entry.teamId;
+    const view = getPlayerAvailabilityView(hergestellt, entry.playerId, aktuellesTeam, matchdayId, { matchdayBookkeeping: true });
+    if (view.isUnavailable) gesperrt.add(buildMatchdayUseKey(aktuellesTeam, entry.playerId));
   }
   return gesperrt;
 }
