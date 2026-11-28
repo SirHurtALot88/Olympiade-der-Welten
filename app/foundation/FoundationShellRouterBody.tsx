@@ -622,7 +622,6 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   assignTeamCaptainForSelectedTeam,
   captainEffectsTooltip,
   selectedTeamControl,
-  selectedTeamDetailTab,
   selectedTeamGeneralManager,
   selectedTeamId,
   selectedTeamPlayerDemands,
@@ -654,7 +653,6 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   setScoutingCenterTab,
   setSeasonOverviewSeasonId,
   setSelectedEncyclopediaEntryId,
-  setSelectedTeamDetailTab,
   setShowCommandPalette,
   setSpecialistWingVariantDraft,
   setTableColumnVisible,
@@ -864,10 +862,6 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
       body.style.removeProperty(TEAM_VOID_VAR_SECONDARY);
     };
   }, [teamThemeCode]);
-
-  // #82 — echte Zähler-Badges (nur Neuer Look, nur reale Zahlen).
-  const teamsRosterBadgeCount =
-    Array.isArray(selectedRoster) && selectedRoster.length > 0 ? selectedRoster.length : null;
 
   // ===== W1 · Ranks-Matrix: Achsen-Gruppen, Gruppenband, gepinnte eigene Zeile =====
   // Chris' Entscheidung: Spalten werden nach POW/SPE/MEN/SOC gruppiert und je
@@ -1257,16 +1251,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             // Sponsoren-Seite über den Default `prizeFinanceTab === "sponsors"`).
             null
           ) : activeView === "teams" && selectedTeam ? (
-            <FoundationSubNav
-              className="foundation-shell-subnav"
-              items={[
-                { id: "roster", label: "Kader", count: teamsRosterBadgeCount },
-                { id: "contracts", label: "Verträge" },
-                { id: "transfer", label: "Transfers" },
-              ]}
-              activeId={selectedTeamDetailTab}
-              onSelect={(id) => setSelectedTeamDetailTab(id as "roster" | "contracts" | "portraits" | "transfer")}
-            />
+            // Team-Seite (28.11.): die Reiter Kader · Depth Chart · Verträge · Transfers · Profil stehen im Kopf der Seite selbst (TeamModern).
+            null
           ) : activeView === "trainingV2" || activeView === "facilitiesOverviewV2" ? (
             foundationPanel === "facility" && foundationFacilityTarget ? (
               <FoundationSubNav
