@@ -63,6 +63,22 @@ Abgleich: Mockup 6 (vier getrennte Aktualisierungen) ist **drin**, erweitert um 
 - Abgleich Mockup 4: drin; die Aufnahme zeigt Testdaten mit nur 30 Stück Jahresabsatz im Shop, darum sind Porto und Verpackung je Stück dort unrealistisch hoch (der Wert rechnet mit dem echten Absatz, im Shop rund 3.000 Stück).
   Die Kacheln „Dein VK“ und „Marktwert“ stehen weiter unten noch einmal im bestehenden Raster; sie bleiben, damit die Desktop-Ansicht unverändert ist.
 
+## Abgleich mit einem echten eBay-Beleg (28.11., Bestellung 25-15458-91573)
+
+Zwei Artikel (5,94 € und 26,99 €, zusammen 32,93 €), Gebührendetails und „Alle Aktivitäten“ von eBay:
+
+| Posten | eBay (echt) | LEC vorher | LEC jetzt |
+|---|---:|---:|---:|
+| Provision mit Aktion (netto) | 0,29 + 1,32 + 0,10 = 1,71 € | | |
+| + 19 % Umsatzsteuer | 2,04 € | 2,04 € | 2,04 € |
+| Basis-Anzeigen | 0,70 + 3,21 = 3,91 € (10 % netto, 11,9 % mit USt je Artikel) | fehlte | 3,92 € |
+| Gebühren gesamt | 5,95 € | 2,04 € | 5,96 € |
+| Gewinn (mit Einkauf 9,40 € und geschätzten 3,49 € für Porto und Verpackung) | rund 14,10 € | 18,00 € | rund 14,1 € |
+
+Die Aktionsformel stimmte auf den Cent. Es fehlten die **Anzeigen**: eBay berechnet sie je Artikel auf den Artikelpreis (10 % netto, mit Umsatzsteuer 11,9 %). LEC rechnet sie jetzt als eigene Zeile
+„Anzeigen (geschätzt)“ mit einem einstellbaren Durchschnittssatz (Einstellungen, Karte „eBay-Gebühren: Aktion und Anzeigen“, Standard 10 %).
+Offen: nicht jede Bestellung wird über Anzeigen verkauft (diese beiden schon); der Schnitt gehört aus den eBay-Verkaufsberichten kalibriert. Porto und Verpackung (3,49 € bei Warenkorb ab 30 € wegen Einschreiben) sind noch nicht gegen die echten Kosten geprüft.
+
 ## Folgeetappen
 
 Keine offen. Spätere Ideen: Gewicht und Land fürs Porto je Bestellung, Mindestwert für die Meldung.

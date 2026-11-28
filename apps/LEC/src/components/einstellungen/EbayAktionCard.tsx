@@ -12,13 +12,15 @@ export function EbayAktionCard() {
   const [ratePercent, setRatePercent] = useState("4,9");
   const [fixed, setFixed] = useState("0,10");
   const [until, setUntil] = useState("");
+  const [adPercent, setAdPercent] = useState("10");
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     fetch("/api/ebay-promo")
       .then((r) => r.json())
-      .then((d: { promo: { rate: number; fixedPerOrder: number; until: string | null } | null }) => {
+      .then((d: { promo: { rate: number; fixedPerOrder: number; until: string | null } | null; adPercent?: number }) => {
+        if (typeof d.adPercent === "number") setAdPercent(String(d.adPercent).replace(".", ","));
         if (d.promo === null) setEnabled(false);
         else {
           setEnabled(true);
@@ -38,7 +40,7 @@ export function EbayAktionCard() {
       const r = await fetch("/api/ebay-promo", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ enabled, ratePercent: Number(ratePercent.replace(",", ".")), fixedPerOrder: Number(fixed.replace(",", ".")), until: until || null }),
+        body: JSON.stringify({ enabled, ratePercent: Number(ratePercent.replace(",", ".")), fixedPerOrder: Number(fixed.replace(",", ".")), until: until || null, adPercent: Number(adPercent.replace(",", ".")) }),
       });
       const d = (await r.json().catch(() => null)) as { error?: string } | null;
       setMsg(r.ok ? "Gespeichert." : (d?.error ?? "Nicht gespeichert."));
@@ -51,7 +53,7 @@ export function EbayAktionCard() {
 
   return (
     <div className="card" style={{ padding: "15px 16px 16px" }}>
-      <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 8 }}>eBay-Gebührenaktion</div>
+      <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 8 }}>eBay-Gebühren: Aktion und Anzeigen</div>
       <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 10, lineHeight: 1.5 }}>
         Die ermäßigte Verkaufsprovision (zuletzt 4,9 % und 0,10 € je Bestellung, netto). Sie gilt in der Gewinn-Rechnung der Bestellungen bis zum Enddatum, danach rechnet LEC mit den normalen Gebühren.
         Das Enddatum steht in der Mail von eBay.
@@ -77,6 +79,11 @@ export function EbayAktionCard() {
             </label>
           </>
         )}
+        <label>
+          Anzeigen (Basis-Anzeigen), % vom Verkaufspreis, netto, im Schnitt aller Bestellungen
+          <input style={inputStyle} inputMode="decimal" value={adPercent} onChange={(e) => setAdPercent(e.target.value)} />
+          <span style={{ color: "var(--muted)" }}>Beleg vom 27.11.: 10 % netto, mit Umsatzsteuer 11,9 %. Wird nicht jede Bestellung über Anzeigen verkauft, hier den Durchschnitt eintragen.</span>
+        </label>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <button type="button" style={btn} disabled={busy || !loaded} onClick={() => void save()}>
             Speichern

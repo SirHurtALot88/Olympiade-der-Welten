@@ -1,7 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { loadActiveCostSettings } from "../dashboard/queries";
 import { computeShopVolume, type ShopVolume } from "../pricing/costEngine";
-import { loadEbayPromo } from "./ebayPromo";
+import { loadAdRate, loadEbayPromo } from "./ebayPromo";
 import { rateOrder, type EbayPromo, type OrderRating } from "./rating";
 
 export interface OrderItemView {
@@ -27,6 +27,8 @@ export interface OrderView {
 export interface OrdersContext {
   shop: ShopVolume | null;
   promo: EbayPromo | null;
+  /** Anzeigengebuehr (netto) als Satz auf den Verkaufspreis. */
+  adRate: number;
   settings: Awaited<ReturnType<typeof loadActiveCostSettings>>;
 }
 
@@ -34,7 +36,7 @@ export async function loadOrdersContext(prisma: PrismaClient): Promise<OrdersCon
   const settings = await loadActiveCostSettings(prisma);
   const windows = await prisma.saleWindow.findMany({ where: { window: "365" }, select: { qty: true, avgPrice: true } });
   const volume = computeShopVolume(windows, settings);
-  return { shop: volume.units365d > 0 ? volume : null, promo: await loadEbayPromo(prisma), settings };
+  return { shop: volume.units365d > 0 ? volume : null, promo: await loadEbayPromo(prisma), adRate: await loadAdRate(prisma), settings };
 }
 
 type OrderRow = {
@@ -49,7 +51,7 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext): OrderView {
     const ek = i.article?.currentEk != null && i.article.currentEk > 0 ? i.article.currentEk : null;
     return { articleId: i.articleId, title: i.title, qty: i.qty, unitPrice: i.unitPrice, ek, marginPct: ek !== null && i.unitPrice > 0 ? (i.unitPrice - ek) / i.unitPrice : null, stock: i.article?.stock ?? null, hasImage: !!i.article?.imageFile };
   });
-  const rating = rateOrder({ items: items.map((i) => ({ qty: i.qty, unitPrice: i.unitPrice, ek: i.ek })), settings: ctx.settings, shop: ctx.shop, placedAt: o.placedAt, promo: ctx.promo });
+  const rating = rateOrder({ items: items.map((i) => ({ qty: i.qty, unitPrice: i.unitPrice, ek: i.ek })), settings: ctx.settings, shop: ctx.shop, placedAt: o.placedAt, promo: ctx.promo, adRate: ctx.adRate });
   return { id: o.id, ref: o.ref, placedAt: o.placedAt.toISOString(), items, rating };
 }
 
