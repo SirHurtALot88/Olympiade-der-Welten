@@ -258,3 +258,11 @@ Fingerabdruck nach den Änderungen: GESAMT **`e829a3e4995b`** unverändert, alle
 - **Dichte bei vier Teams an einem Ort (k=6):** Spielernamen überlappen teilweise (`nachher/k6-t28.png`, `nachher/k4-t62.png`). Mehr Platz gibt der Kreis nicht her; Abhilfe wäre, Namen nur bei Fokus oder Bewegung zu zeigen (Designentscheidung).
 - **Süd unter der Bedienleiste:** In der Motor-Seite deckt die Steuerleiste (Weiter, Tempo, Ton) das untere Ende der Süd-Zone. Das gehört zur Motor-Seite; in der App (Stufe 4, 1920×1080 und 2560×1440) zu prüfen.
 - **Verhalten:** Richtungsumkehr auf Taktgrenzen (Planwechsel). Im Beispiel k=2, Saat 4242 gehen alle 196 Punkte an Cold Steel (`nachher/k2-t70.png`), drei Teams bleiben bei 0; eine Einzelprobe, nicht gegen Team-rho (Abschnitt 9) bewertet.
+
+**Runde 2 (28.11., nach Sichtung durch die Projektleitung).** Bilder: `docs/design/battlefield-bau-28-11/sicht/nachher2/` (k = 2, 4, 6).
+
+1. **Bedienleiste (liegt auch in der App unten rechts über der Leinwand, unterste 14 %):** Das Feld ist senkrecht enger gelegt, sodass Zonen, Figuren und Ortsnamen darüber enden. Orte: Nord fy 0,205, West/Mitte/Ost 0,43, Süd 0,655 (vorher 0,235 / 0,54 / 0,815); Zonenhöhe 0,52 statt 0,62 (`BF_D5_RYF`, Zone und Figurenbogen); die unteren Ecken (Start, Respawn) liegen bei H−122, Figuren werden bei H−96 begrenzt. Süd samt Ortsname endet bei etwa 83 % der Höhe, die Leiste beginnt bei 86 %.
+2. **Ansage:** Im Pod erscheint die Kontrollpunkt-Ansage als schmale, halbtransparente Einblendung links oben unter der Tafel (Klasse `bfpod` in `battle-mode.css`, Position in `positioniereCallout`), in der freien Ecke zwischen Tafel, Nord- und West-Zone. Sie liegt über keiner Zone mehr.
+3. **Namen:** Im Pod werden Beschriftungen nach dem Zeichnen der Figuren entzerrt: jeder Name nimmt die erste freie Lage (an Ort, 10/20/30 px tiefer, seitlich versetzt). Mitte, West und Nord sind damit lesbar; im dichtesten Fall (k=6, vier Teams am Nord-Ort) bleiben einzelne Namen leicht versetzt und der Ortsname-Grund deckt einen Namen teilweise.
+
+Fingerabdruck GESAMT `e829a3e4995b` unverändert, `battlefield-domination5frei` und `battlefield-format` grün.

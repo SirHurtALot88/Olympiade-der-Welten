@@ -60449,6 +60449,25 @@
     if(spaeteLabels.length){
       ctx.save();
       ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineWidth=3;ctx.lineJoin="round";
+      // ENTZERREN (Sichtpruefung 28.11., nur Fuenf-Punkte-Pod): Namen von Figuren, die dicht beieinander stehen, lagen
+      // uebereinander ("Cherubino/Ravager/Elyon"). Jeder Name sucht der Reihe nach die erste Lage ohne Ueberdeckung mit einem
+      // schon gesetzten Namen: erst an Ort und Stelle, dann 10/20/30 px tiefer, dann seitlich versetzt. Reine Zeichnung.
+      if(KP&&KP.pod&&bfIstD5(KP.pod.format)){
+        const belegt=[];
+        const sortiert=spaeteLabels.map((l,i)=>i).sort((a,b)=>spaeteLabels[a].y-spaeteLabels[b].y||spaeteLabels[a].x-spaeteLabels[b].x);
+        for(const i of sortiert){
+          const l=spaeteLabels[i]; ctx.font=l.fontStr;
+          const hb=ctx.measureText(l.txt).width/2+2;
+          const kand=[[0,0],[0,10],[0,20],[hb+14,0],[-hb-14,0],[0,30],[hb+14,10],[-hb-14,10]];
+          let wahl=kand[0];
+          for(const k of kand){
+            const r={x0:l.x+k[0]-hb,x1:l.x+k[0]+hb,y0:l.y+k[1]-6,y1:l.y+k[1]+6};
+            if(!belegt.some(q=>r.x0<q.x1&&r.x1>q.x0&&r.y0<q.y1&&r.y1>q.y0)){ wahl=k; break; }
+          }
+          l.x+=wahl[0]; l.y+=wahl[1];
+          belegt.push({x0:l.x-hb,x1:l.x+hb,y0:l.y-6,y1:l.y+6});
+        }
+      }
       for(const l of spaeteLabels){
         ctx.globalAlpha=l.alpha;ctx.font=l.fontStr;
         ctx.strokeStyle="rgba(8,10,14,.85)";ctx.strokeText(l.txt,l.x,l.y);
@@ -60698,6 +60717,12 @@
     const bug=document.getElementById("bbug");
     const bezug=banner.offsetParent;
     if(!bezug){ banner.style.top=""; return; }
+    // BATTLEFIELD-POD (Sichtpruefung 28.11.): schmale Einblendung links oben, unter der Vier-Team-Tafel, in der Ecke zwischen
+    // Tafel, Nord- und West-Zone -- nie ueber einer Zone (die Ansage "uebernimmt Punkt ..." deckte sonst Nord samt Figuren ab).
+    // Die Leinwand ist 470 hoch, die Tafel endet bei 48; 0,112 * Hoehe = 52.
+    const podKlein=!!(KP&&KP.pod&&bfPodAktiv());
+    banner.classList.toggle("bfpod",podKlein);
+    if(podKlein){ banner.style.maxWidth=""; banner.style.top=(bezug.clientHeight*0.112)+"px"; return; }
     let unten=(bug&&!bug.hidden)?bug.getBoundingClientRect().bottom:null;
     // ISPY-ZUG-UHR (I2, Broadcast-Optik-Recherche 27.09.): sitzt zentriert in derselben
     // Kopfzone wie dieser Callout (top:15%, #bbug top:8px) -- ohne diese Erweiterung
@@ -67698,8 +67723,8 @@
     // haelt die Spiele offen, ohne den Staerksten zu bestrafen (er gewinnt weiter, s. Abnahme).
     schaden:2.2,
     radius:95, replayTempo:170,
-    orte:[{name:"Nord",fx:0.5,fy:0.235},{name:"West",fx:0.2,fy:0.54},{name:"Mitte",fx:0.5,fy:0.54},
-          {name:"Ost",fx:0.8,fy:0.54},{name:"Süd",fx:0.5,fy:0.815}],
+    orte:[{name:"Nord",fx:0.5,fy:0.205},{name:"West",fx:0.2,fy:0.43},{name:"Mitte",fx:0.5,fy:0.43},
+          {name:"Ost",fx:0.8,fy:0.43},{name:"Süd",fx:0.5,fy:0.655}],
     // Wege in Takten zwischen den Orten (Ring Nord-West-Sued-Ost um die Mitte) und von der Ecke jeder Seite.
     weg:[[0,1,1,1,2],[1,0,1,2,1],[1,1,0,1,1],[1,2,1,0,1],[2,1,1,1,0]],
     basisWeg:[[1,1,2,2,3],[1,2,2,1,3],[2,1,2,3,1],[2,3,2,1,1]],
@@ -68064,9 +68089,11 @@
     KP.punkteZumSieg=KP.pod&&KP.pod.format==="domination5frei"?BF_D5F.punkteZumSieg:BF_D5.punkteZumSieg;
     KP.punkteJeSekunde=BF_D5.punkteJeSekunde;
   }
+  // Hoehenfaktor der Zone (Anzeige): 0,52 statt 0,62, damit Nord/Mitte/Sued samt Ortsname ueber der Bedienleiste (unterste 14 %) liegen.
+  const BF_D5_RYF=0.52;
   function bfd5Basis(side){
     const links=side%2===0, oben=side<2;
-    return {x:links?70:W-70, y:oben?118:H-46};
+    return {x:links?70:W-70, y:oben?118:H-122};
   }
   // Sichtpruefung 28.11.: jeder Kamerad bekommt an der Ecke seinen eigenen Platz (drei je Reihe, weitere Reihen zur Feldmitte).
   // Vorher liefen alle Kameraden einer Seite beim Start und nach dem Respawn auf denselben Punkt und standen deckungsgleich.
@@ -68088,7 +68115,7 @@
     const schritt=Math.min(0.5,1.2/Math.max(1,m-1));
     const w=grund+(j-(m-1)/2)*schritt;
     const rr=BF_D5.radius*0.62*(m>=4&&j%2===1?1.3:1);
-    return {x:o.x+Math.cos(w)*rr*1.35, y:Math.max(60,Math.min(H-24,o.y+Math.sin(w)*rr*0.62))};
+    return {x:o.x+Math.cos(w)*rr*1.35, y:Math.max(60,Math.min(H-96,o.y+Math.sin(w)*rr*BF_D5_RYF))};
   }
   // Wer gerade sichtbar in der Zone eines Ortes steht (Seiten), aus den Figuren -- reine Zeichnung.
   function bfd5SeitenAmOrt(o,rx,ry){
@@ -68103,7 +68130,7 @@
       const besitz=o.besitz!=null?kampfSeitenFarbe(o.besitz):null;
       // Mitte breiter, kaum hoeher: nach unten liegt die Zone von Sued nah (keine Ueberdeckung der Beschriftung).
       const mitteX2=frei&&oi===BF_D5F.mitte;
-      const rx=KP.radius*1.35*(mitteX2?1.16:1), ry=KP.radius*0.62*(mitteX2?1.04:1);
+      const rx=KP.radius*1.35*(mitteX2?1.16:1), ry=KP.radius*BF_D5_RYF*(mitteX2?1.04:1);
       const seitenDa=bfd5SeitenAmOrt(o,rx,ry);
       ctx.save();
       // Zone: gefuellt in der Besitzfarbe (neutral: hell), kraeftiger Rand.
@@ -68153,7 +68180,7 @@
     KP.orte.forEach((o,oi)=>{
       const besitz=o.besitz!=null?kampfSeitenFarbe(o.besitz):null;
       const mitteX2=frei&&oi===BF_D5F.mitte;
-      const rx=KP.radius*1.35*(mitteX2?1.16:1), ry=KP.radius*0.62*(mitteX2?1.04:1);
+      const rx=KP.radius*1.35*(mitteX2?1.16:1), ry=KP.radius*BF_D5_RYF*(mitteX2?1.04:1);
       ctx.save();
       ctx.font="bold 12px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.textBaseline="middle";
       const txt=o.name+(mitteX2?" ×2":"")+(o.besitz!=null?" · "+kampfTeamName(o.besitz):" · frei");
