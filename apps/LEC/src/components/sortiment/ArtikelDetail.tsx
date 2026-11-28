@@ -66,6 +66,24 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
     }
   }
 
+  const [reorderQty, setReorderQty] = useState(3);
+  async function setReordered(reordered: boolean) {
+    setBusy(true);
+    try {
+      const r = await fetch(`/api/article-reordered/${encodeURIComponent(row.articleId)}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ reordered, qty: reordered ? reorderQty : null }),
+      });
+      if (r.ok) {
+        router.refresh();
+        onClose();
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function setDelist(marked: boolean) {
     setBusy(true);
     try {
@@ -268,6 +286,30 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
                     <option value={90}>90 T</option>
                     <option value={180}>180 T</option>
                   </select>
+                </div>
+                <div className="bd-dec-act">
+                  <button type="button" className="chip" disabled={busy} onClick={() => void setReordered(true)} title="Du hast gerade nachbestellt: der Hinweis „Nachbestellen“ verschwindet, bis der Bestand steigt.">
+                    Gerade nachbestellt
+                  </button>
+                  <select value={reorderQty} onChange={(e) => setReorderQty(Number(e.target.value))} aria-label="Menge nachbestellt">
+                    {[1, 2, 3, 4, 5, 6, 8, 10, 15, 20].map((n) => (
+                      <option key={n} value={n}>
+                        {n} Stk
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </>
+            ) : row.reorderedAt ? (
+              <>
+                <b>
+                  nachbestellt am {day(row.reorderedAt)}
+                  {row.reorderedQty ? ` · ${row.reorderedQty} Stk` : ""}
+                </b>
+                <div className="bd-dec-act">
+                  <button type="button" className="chip" disabled={busy} onClick={() => void setReordered(false)} title="Zurücknehmen: der Hinweis „Nachbestellen“ kommt wieder, wenn der Artikel knapp ist. Sonst setzt es sich von selbst zurück, sobald der Bestand steigt.">
+                    Zurücksetzen
+                  </button>
                 </div>
               </>
             ) : row.reorderSnoozedUntil ? (

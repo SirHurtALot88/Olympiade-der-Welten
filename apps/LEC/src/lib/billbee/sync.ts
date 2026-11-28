@@ -4,11 +4,12 @@ import { buildImportPlan } from "../pipeline/importPlan";
 import { persistBillbeeArtikel, persistImportPlan } from "../pipeline/persist";
 import { recordPurchases } from "./purchases";
 import { loadActiveCostSettings } from "../dashboard/queries";
+import { persistShopOrders, resolveSalesToArticles } from "../orders/persist";
 import { BillbeeClient, type BillbeeConfig } from "./client";
 import { loadBillbeeConfig } from "./credentials";
 import { rarityFromTitle } from "../market/rarity";
 import { isPokemonArticleName } from "../parsing/cardFilter";
-import { LOOKBACK_DAYS, makeCanonicalizer, matchSaleBySetCode, summarizeRecentOrders, type OrderCheck, dedupeOrders, diagnoseOrders, recentOrderDays, extractSales, mapOrders, mapProduct, type MasterProduct, type OrderDiagnostics } from "./map";
+import { LOOKBACK_DAYS, makeCanonicalizer, summarizeRecentOrders, type OrderCheck, dedupeOrders, diagnoseOrders, recentOrderDays, extractSales, mapOrders, mapProduct, type MasterProduct, type OrderDiagnostics } from "./map";
 
 /**
  * Zieht Artikelstamm (Bestand, VK, EK) und Bestellungen der gesamten Historie aus der Billbee-API
@@ -148,27 +149,15 @@ export async function syncBillbee(prisma: PrismaClient, opts: BillbeeSyncOptions
   progress(93, "Einzelverkäufe speichern …");
   // Einzelverkaeufe (Datum, Menge, Preis): ersetzt bei jedem Abruf alle.
   const excludeStates = opts.excludeStates ?? excludeStatesFromEnv();
-  const articleRows = await prisma.article.findMany({ select: { id: true, nameNormalized: true, nameRaw: true, setCode: true, active: true } });
+  const articleRows = await prisma.article.findMany({ select: { id: true, nameNormalized: true, nameRaw: true } });
   const idByName = new Map(articleRows.map((a) => [a.nameNormalized, a.id]));
-  const activeById = new Map(articleRows.map((a) => [a.id, a.active]));
-  const activeRows = articleRows.filter((a) => a.active);
-  let matchedBySetCode = 0;
-  const saleRows = extractSales(orders, { excludeStates, canonical }).flatMap((r) => {
-    let articleId = idByName.get(r.nameNormalized);
-    // Der Name der Bestellposition ergibt einen eigenen (ausgelaufenen) Artikel, obwohl es zur selben Karte einen aktiven Artikel gibt
-    // (Titel nachtraeglich geaendert, anderer Zustand im Namen): der Verkauf gehoert zum aktiven Artikel. Eindeutigkeit ueber Set-Code
-    // und Seltenheit, sonst bleibt es beim Namen. Hat gar kein Artikel den Namen, gilt derselbe Weg.
-    if (!articleId || activeById.get(articleId) === false) {
-      const viaCode = matchSaleBySetCode(r.nameRaw, activeRows, rarityFromTitle);
-      if (viaCode && viaCode !== articleId) {
-        articleId = viaCode;
-        matchedBySetCode++;
-      }
-    }
-    return articleId ? [{ articleId, soldAt: r.soldAt, qty: r.qty, unitPrice: r.unitPrice, orderRef: r.orderRef, source: "billbee-api" }] : [];
-  });
+  const rawSales = extractSales(orders, { excludeStates, canonical });
+  const { rows: resolved, matchedBySetCode } = await resolveSalesToArticles(prisma, rawSales);
+  const saleRows = resolved.flatMap((r) => (r.articleId ? [{ articleId: r.articleId, soldAt: r.soldAt, qty: r.qty, unitPrice: r.unitPrice, orderRef: r.orderRef, source: "billbee-api" }] : []));
   await prisma.sale.deleteMany({ where: { source: "billbee-api" } });
   for (let i = 0; i < saleRows.length; i += 500) await prisma.sale.createMany({ data: saleRows.slice(i, i + 500) });
+  // Bestellungen fuer die Bestellseiten (letzte 400 Tage). Beim vollen Abruf gilt alles als schon gemeldet.
+  await persistShopOrders(prisma, resolved, { markNotified: true, now });
   // Einkaeufe aus Bestandszuwaechsen erkennen (nach dem Neuaufbau der Verkaeufe, damit zwischenzeitlich verkaufte Stueck mitzaehlen).
   const purchasesDetected = await recordPurchases(prisma, artikelPersist.stockIncreases, artikelPersist.previousApiRunAt, now);
 

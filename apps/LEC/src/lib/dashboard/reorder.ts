@@ -37,6 +37,8 @@ export interface ReorderInput {
   /** Deckungsbeitrag (DB II) je Stueck, null wenn unbekannt */
   unitProfit: number | null;
   snoozeUntil: Date | null;
+  /** "Gerade nachbestellt": solange gesetzt, kein Nachbestell-Hinweis (setzt sich zurueck, wenn der Bestand steigt). */
+  reordered?: { at: Date; qty: number | null } | null;
   now: Date;
 }
 
@@ -45,12 +47,15 @@ export interface ReorderResult {
   reason: ReorderReason | null;
   qty: number | null;
   snoozedUntil: string | null;
+  /** "Gerade nachbestellt" seit (ISO) und Menge. */
+  reorderedAt: string | null;
+  reorderedQty: number | null;
   /** Warum der Artikel NICHT vorgeschlagen wird, obwohl er rechnerisch knapp ist (fuer den Drawer). */
   skipReason: string | null;
 }
 
 export function assessReorder(i: ReorderInput): ReorderResult {
-  const none: ReorderResult = { due: false, reason: null, qty: null, snoozedUntil: null, skipReason: null };
+  const none: ReorderResult = { due: false, reason: null, qty: null, snoozedUntil: null, reorderedAt: i.reordered ? i.reordered.at.toISOString() : null, reorderedQty: i.reordered?.qty ?? null, skipReason: null };
   if (!i.active) return none;
   const snoozed = i.snoozeUntil !== null && i.snoozeUntil.getTime() > i.now.getTime();
   const snoozedUntil = snoozed ? i.snoozeUntil!.toISOString() : null;
@@ -66,8 +71,10 @@ export function assessReorder(i: ReorderInput): ReorderResult {
 
   if (!belowMin && !computedBasis) return { ...none, snoozedUntil };
   if (snoozed) return { ...none, snoozedUntil };
+  // Gerade nachbestellt: nichts mehr vorschlagen, bis der Bestand steigt.
+  if (i.reordered) return none;
 
-  if (belowMin) return { due: true, reason: "mindestbestand", qty: qtyFor(i.stock), snoozedUntil: null, skipReason: null };
+  if (belowMin) return { due: true, reason: "mindestbestand", qty: qtyFor(i.stock), snoozedUntil: null, reorderedAt: none.reorderedAt, reorderedQty: none.reorderedQty, skipReason: null };
 
   const worth = i.units365 >= REORDER_RULES.minUnitsPerYear || (i.units365 >= 1 && (i.unitProfit ?? 0) >= REORDER_RULES.minUnitProfitSingleSale);
   if (!worth) {
@@ -76,5 +83,5 @@ export function assessReorder(i: ReorderInput): ReorderResult {
       skipReason: `Nicht zum Nachbestellen vorgeschlagen: ${i.units365} Verkauf im Jahr mit ${i.unitProfit !== null ? `${i.unitProfit.toFixed(2).replace(".", ",")} €` : "unbekanntem"} Gewinn je Stück (Grenze: ${REORDER_RULES.minUnitsPerYear} Verkäufe im Jahr oder ${REORDER_RULES.minUnitProfitSingleSale} € je Stück).`,
     };
   }
-  return { due: true, reason: i.stock <= 0 ? "ausverkauft" : "reichweite", qty: qtyFor(i.stock), snoozedUntil: null, skipReason: null };
+  return { due: true, reason: i.stock <= 0 ? "ausverkauft" : "reichweite", qty: qtyFor(i.stock), snoozedUntil: null, reorderedAt: none.reorderedAt, reorderedQty: none.reorderedQty, skipReason: null };
 }
