@@ -76,6 +76,9 @@ export interface ArticleAggregate {
   desiredStock?: number | null;
   /** "Erstmal nicht nachbestellen": bis dahin nicht faellig. */
   reorderSnoozeUntil?: Date | null;
+  /** "Gerade nachbestellt" (Datum und Menge). */
+  reorderedAt?: Date | null;
+  reorderedQty?: number | null;
   /** Aktueller Listen-VK/EK aus dem Artikelstamm-Export (Price gross / CostPrice gross). Getrennt vom
    * REALISIERTEN Ø-VK/EK der Verkaufsfenster (`WindowAggregate.avgPrice`/`ek`) zu halten ist wichtig:
    * die historische Marge (DB I/II) rechnet IMMER mit dem realisierten Fenster-Wert, waehrend der
@@ -220,6 +223,9 @@ export interface SortimentRow {
   reorderReason?: "mindestbestand" | "ausverkauft" | "reichweite" | null;
   /** Zurueckgestellt bis (ISO), solange in der Zukunft. */
   reorderSnoozedUntil?: string | null;
+  /** "Gerade nachbestellt" seit (ISO) und Menge: der Hinweis "Nachbestellen" ist dann aus. */
+  reorderedAt?: string | null;
+  reorderedQty?: number | null;
   /** Warum ein knapper Artikel nicht zum Nachbestellen vorgeschlagen wird (zu wenig Verkaeufe/Gewinn). */
   reorderSkipReason?: string | null;
   /** Lange nicht verkauft: Preis senken, Auslaufen lassen oder Auslisten (null = unauffaellig). */
@@ -236,7 +242,7 @@ export interface SortimentRow {
     marge: number | null;
     gewinnMonat: number | null;
   };
-  today?: { profitPerUnit: number; marginPct: number; perMonth: number | null; inStock: number | null; maxEk25: number | null; capitalBound: number | null };
+  today?: { profitPerUnit: number; marginPct: number; perMonth: number | null; inStock: number | null; maxEk25: number | null; capitalBound: number | null; breakEvenVk: number | null };
   /** Verkaeufe je Monat (aus 90 Tagen) -- Basis fuer Gewinn je Monat. */
   perMonth?: number;
   /** Lagerbestand -- 0 solange kein Bestandsimport lief (PAGES_CONCEPT §B). */
@@ -677,6 +683,11 @@ export function buildSortimentRow(
       inStock: a.stock > 0 ? profit * a.stock : null,
       maxEk25: Math.max(0, vkForCorridor * (1 - DB_MARGIN_MIN) - fees - varNonEk),
       capitalBound: a.active && a.stock > 0 ? a.stock * ekNow : null,
+      // Niedrigster Preis ohne Verlust (nach Gebuehr, Porto, Verpackung und EK, ohne Fixkosten): vk - fix - vk*(rate+ad)*(1+ust) - var - ek = 0.
+      breakEvenVk: (() => {
+        const share = (costSettings.ebayCommissionRate + costSettings.adFeeRateMin) * (1 + costSettings.ebayCommissionVat);
+        return share < 1 ? (costSettings.ebayCommissionFixed + varNonEk + ekNow) / (1 - share) : null;
+      })(),
     };
   }
 
@@ -837,9 +848,10 @@ function reorderFields(a: ArticleAggregate, coverMonths: number | null, unitProf
     paceMonth,
     unitProfit,
     snoozeUntil: a.reorderSnoozeUntil ?? null,
+    reordered: a.reorderedAt ? { at: a.reorderedAt, qty: a.reorderedQty ?? null } : null,
     now: new Date(),
   });
-  return { reorderDue: r.due, reorderQty: r.qty, reorderReason: r.reason, reorderSnoozedUntil: r.snoozedUntil, reorderSkipReason: r.skipReason };
+  return { reorderDue: r.due, reorderQty: r.qty, reorderReason: r.reason, reorderSnoozedUntil: r.snoozedUntil, reorderedAt: r.reorderedAt, reorderedQty: r.reorderedQty, reorderSkipReason: r.skipReason };
 }
 
 /** Setzt auf jede Zeile den Platz unter den AKTIVEN Artikeln (Chris, 11.11.: ausgelaufene zaehlen nicht mit). */

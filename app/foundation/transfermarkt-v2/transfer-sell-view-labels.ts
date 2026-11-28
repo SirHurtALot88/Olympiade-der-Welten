@@ -134,7 +134,9 @@ export function translateSellBlockingReason(reason: string): string {
     case "sell_only_at_season_end":
       return "Verkauft wird erst im Verkaufsfenster am Season-End (nach MD10) — bis dahin nur Vorschau.";
     case "sell_only_in_transfer_window":
-      return "Verkauft wird im Transferfenster vor Spieltag 1 der neuen Saison — bis dahin nur Vorschau.";
+      return "Verkauft wird nach dem letzten Spieltag (Saisonende bis Saisonstart) und im Transferfenster vor Spieltag 1 — mitten in der Saison nur Vorschau.";
+    case "sell_blocked_season_transition_running":
+      return "Der Saisonwechsel wird gerade gebucht — Verkaufen geht wieder, sobald die Buchung durch ist (wenige Sekunden).";
     case "team_not_found":
       return "Teamdaten nicht gefunden — Verkauf aktuell nicht möglich.";
     case "player_not_found":
@@ -294,31 +296,13 @@ export type SellPreviewIssue = {
  */
 function buildSellWindowClosedByPhase(totalMatchdays: number): Record<string, { message: string; hint: string }> {
   if (istTransferfensterGemeinsam()) {
-    // EIN GEMEINSAMES FENSTER (Chris 18.11.): verkauft und gekauft wird zusammen, in der neuen Saison vor
-    // Spieltag 1. Das Saisonende ist fuer Abrechnung, Vertragsenden und Verlaengerungen da.
-    const saisonende = {
-      message: "Am Saisonende wird abgerechnet und verlängert — verkauft wird im Transferfenster der neuen Saison, vor Spieltag 1.",
-      hint: "Verlängere jetzt, wen du halten willst. Kaufen und Verkaufen gehen danach im selben Fenster.",
-    };
+    // Seit 28.11. (Auftrag 0c, „Verkaufen ist immer erlaubt“): nach dem letzten Spieltag ist Verkaufen in jeder
+    // Station des Saisonendes offen, die Sperre gilt nur noch mitten in der Saison. Die Stationen stehen deshalb nicht
+    // mehr hier; sollte die Phasenregel eine davon doch schliessen, greift der allgemeine Text unten.
     return {
       season_active: {
-        message: `Die Saison läuft noch — nach dem Saisonende (Spieltag ${totalMatchdays}) öffnet das Transferfenster der neuen Saison, dort wird gekauft und verkauft.`,
+        message: `Die Saison läuft noch — nach dem Saisonende (Spieltag ${totalMatchdays}) kannst du verkaufen, bis die neue Saison startet; Kaufen kommt vor Spieltag 1 der neuen Saison dazu.`,
         hint: "Bis dahin kannst du hier alles prüfen: Marktwert und Verkaufspreis siehst du im Kader und auf dem Transfermarkt.",
-      },
-      season_completed: saisonende,
-      season_review: saisonende,
-      season_rewards: saisonende,
-      player_development: saisonende,
-      season_end_management: saisonende,
-      transfer_sell_phase: saisonende,
-      transfer_buy_phase: saisonende,
-      lineup_setup: {
-        message: "Die neue Saison wird vorbereitet — direkt danach öffnet das Transferfenster (Kaufen und Verkaufen).",
-        hint: "Starte die neue Saison, dann kannst du hier verkaufen.",
-      },
-      next_season_ready: {
-        message: "Die neue Saison steht bereit — mit ihrem Start öffnet das Transferfenster (Kaufen und Verkaufen).",
-        hint: "Starte die neue Saison, dann kannst du hier verkaufen.",
       },
     };
   }
@@ -364,13 +348,21 @@ function buildSellWindowClosedByPhase(totalMatchdays: number): Record<string, { 
  * hier `gameState.season.matchdayIds.length` durch. Ohne das Argument bit-identisch zu vorher.
  */
 export function describeSellPreviewIssue(error: string, totalMatchdays = 10): SellPreviewIssue {
+  if (error === "sell_blocked:season_transition_running") {
+    return {
+      kind: "window_closed",
+      title: "Saisonwechsel läuft",
+      message: "Der Saisonwechsel wird gerade gebucht — Verkaufen ist so lange kurz gesperrt.",
+      hint: "Sobald die Buchung durch ist, geht der Verkauf wieder; öffne die Vorschau dann erneut.",
+    };
+  }
   if (error.startsWith("phase_blocked:sell_players:")) {
     const phase = error.slice("phase_blocked:sell_players:".length);
     const copy = buildSellWindowClosedByPhase(totalMatchdays)[phase] ??
       (istTransferfensterGemeinsam()
         ? {
-            message: "Das Transferfenster ist gerade geschlossen — verkauft wird vor Spieltag 1 der neuen Saison.",
-            hint: "Du kannst die Vorschau später im Transferfenster erneut öffnen.",
+            message: "Mitten in der Saison ist Verkaufen gesperrt — verkauft wird nach dem letzten Spieltag und vor Spieltag 1 der neuen Saison.",
+            hint: "Du kannst die Vorschau später erneut öffnen, sobald die Saison durch ist.",
           }
         : {
             message: "Das Verkaufsfenster ist gerade geschlossen — verkauft wird am Saisonende.",

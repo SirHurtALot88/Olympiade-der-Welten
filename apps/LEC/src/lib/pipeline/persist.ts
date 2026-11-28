@@ -231,6 +231,8 @@ export async function persistBillbeeArtikel(
         active: true,
         currentVk: row.currentVk,
         currentEk: row.currentEk,
+        // "Gerade nachbestellt" ist erledigt, sobald der Bestand steigt.
+        ...(prev && row.stock > prev.stock ? { reorderedAt: null, reorderedQty: null } : {}),
       },
     });
     upserted++;

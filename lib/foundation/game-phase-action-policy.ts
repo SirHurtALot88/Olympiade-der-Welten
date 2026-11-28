@@ -6,6 +6,8 @@ import {
   isTransferBuyPhaseOpen,
   isTransferMarketPhaseOpen,
   isTransferSellPhaseOpen,
+  isSeasonTransitionBookingRunning,
+  SELL_BLOCKED_TRANSITION_RUNNING,
 } from "@/lib/market/transfer-window-policy";
 
 export type GamePhaseAction =
@@ -71,7 +73,12 @@ export function evaluateGamePhaseAction(gameState: GameState, action: GamePhaseA
     reason = allowed ? null : `phase_blocked:${action}:${phase}`;
   } else if (action === "sell_players") {
     allowed = isTransferSellPhaseOpen(gameState);
-    reason = allowed ? null : `phase_blocked:${action}:${phase}`;
+    // Technisch zu, solange die Saisonwechsel-Buchung laeuft: eigener Grund-Code, damit die Oberflaeche ihn nennt.
+    reason = allowed
+      ? null
+      : isSeasonTransitionBookingRunning(gameState)
+        ? SELL_BLOCKED_TRANSITION_RUNNING
+        : `phase_blocked:${action}:${phase}`;
   } else if (action === "sponsor_choice") {
     // Sponsor ist Pflicht vor der Saison-Abrechnung (P1-5). Damit der Season-Completion-Gate
     // (manual_sponsor_choice_pending) KEIN Soft-Lock erzeugt, ist die Wahl zusätzlich in den

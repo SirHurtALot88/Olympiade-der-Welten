@@ -92,7 +92,14 @@ function SK({ k, re, children }: { k: { aktiv: boolean; pfeil: string; ariaSort:
 }
 
 export default function KaderAnsichten(props: Props) {
-  const { modus, rosterRows, teamId } = props;
+  const { modus, teamId } = props;
+  // Sofortige Anzeige (Auftrag 0c): ein verkaufter Spieler verschwindet aus der Liste, sobald der Server bestaetigt hat —
+  // das Nachladen des ganzen Spielstands laeuft danach im Hintergrund und ersetzt diese Zeilen ohnehin.
+  const [verkaufteIds, setVerkaufteIds] = useState<ReadonlySet<string>>(() => new Set());
+  const rosterRows = useMemo(
+    () => (verkaufteIds.size === 0 ? props.rosterRows : props.rosterRows.filter((r) => !verkaufteIds.has(r.activePlayerId))),
+    [props.rosterRows, verkaufteIds],
+  );
   const [wahl, setWahl] = useState<string | null>(null);
   const [vorschau, setVorschau] = useState<TransfermarktSellPreview | null>(null);
   const [vorschauFehler, setVorschauFehler] = useState<string | null>(null);
@@ -179,14 +186,17 @@ export default function KaderAnsichten(props: Props) {
         ),
       );
       if (!ok || daten.error || !daten.summary?.canSell) {
-        setVorschauFehler(marktGrundText(daten.error) ?? (daten.summary?.blockingReasons?.[0] ? translateSellBlockingReason(daten.summary.blockingReasons[0]) : "Verkauf konnte nicht bestätigt werden."));
+        setVorschauFehler(marktGrundText(daten.error) ?? (daten.summary?.blockingReasons?.[0] ? translateSellBlockingReason(daten.summary.blockingReasons[0]) : null) ?? "Verkauf konnte nicht bestätigt werden.");
         setBestaetigen(false);
         return;
       }
       schluessel.current = "";
+      const verkaufteId = gewaehlt.activePlayerId;
+      setVerkaufteIds((alt) => new Set([...alt, verkaufteId]));
       setWahl(null);
       setBestaetigen(false);
-      await props.onFertig("verkauf", `${gewaehlt.name} verkauft: Kasse ${betragC(daten.summary.cashBefore)} → ${betragC(daten.summary.cashAfter)}.`);
+      // Nicht abwarten: der Knopf wird sofort wieder frei, der Nachlauf (Spielstand, Markt, Historie) laeuft im Hintergrund.
+      void Promise.resolve(props.onFertig("verkauf", `${gewaehlt.name} verkauft: Kasse ${betragC(daten.summary.cashBefore)} → ${betragC(daten.summary.cashAfter)}.`)).catch(() => {});
     } catch {
       setVorschauFehler("Verkauf konnte nicht bestätigt werden.");
     } finally {

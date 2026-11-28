@@ -33,7 +33,10 @@
  * als 0 (Erster der neuen Liga: wer absteigt, soll oben erwartet werden und nicht belohnt werden). Liga-Rang 1 aus Liga 2 ist
  * KEIN Rang 1 in Liga 1.
  *
- * SCHALTER (Server, im Browser `NEXT_PUBLIC_…`): `OLY_QUOTE_UEBER_PFLICHTKADER`, `OLY_BOARD_ERWARTUNG_ANKER`, `OLY_KI_KERNSCHUTZ`, `OLY_KI_RESTGEHALT`, `OLY_KI_VERKAUF_SCHWELLEN`, `OLY_KI_VERTRAGSPLAN`. Leer = neu. "0" / "aus" / "alt" = neue Saisons bekommen "alt"; gestempelte Saisons rechnen wie gestempelt.
+ * `aufAbsteiger` (28.11., docs/design/erwartungsrang-aufsteiger-28-11.md): "neu" = Aufsteiger erwartet die Liga ganz unten, Absteiger ganz oben
+ * (feste Plaetze im Stempel `aufAbsteigerPlaetze`, die Staerke ordnet nur die Gebliebenen); "alt" / fehlt = Mischung aus Staerke und Vorjahr wie bisher.
+ *
+ * SCHALTER (Server, im Browser `NEXT_PUBLIC_…`): `OLY_ERWARTUNGSRANG_AUFSTEIGER`, `OLY_QUOTE_UEBER_PFLICHTKADER`, `OLY_BOARD_ERWARTUNG_ANKER`, `OLY_KI_KERNSCHUTZ`, `OLY_KI_RESTGEHALT`, `OLY_KI_VERKAUF_SCHWELLEN`, `OLY_KI_VERTRAGSPLAN`. Leer = neu. "0" / "aus" / "alt" = neue Saisons bekommen "alt"; gestempelte Saisons rechnen wie gestempelt.
  */
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import { findLeagueMovementLog } from "@/lib/season/league-movement-service";
@@ -54,10 +57,14 @@ export type WirtschaftsRegelnStempel = {
   verkaufSchwellen?: WirtschaftsRegel;
   /** 25.11.: Vertragswert entscheidet Laufzeit, Verlaengerung, Halten und Verkauf (statt 0,9-Sperre). Fehlt = "alt". */
   vertragsPlan?: WirtschaftsRegel;
+  /** 28.11.: Aufsteiger starten in der hoeheren Liga unten, Absteiger in der unteren oben (lib/resolve/erwartungsrang-aufsteiger.ts). Fehlt = "alt". */
+  aufAbsteiger?: WirtschaftsRegel;
+  /** 28.11.: die festen Erwartungsplaetze der Auf-/Absteiger dieser Saison (Team -> Platz in der neuen Liga). Nur mit `aufAbsteiger: "neu"`. */
+  aufAbsteigerPlaetze?: Record<string, number>;
   vorjahr?: Record<string, number>;
 };
 
-export type WirtschaftsRegelName = "quote" | "anker" | "kernschutz" | "toepfeS1" | "restgehalt" | "verkaufSchwellen" | "vertragsPlan";
+export type WirtschaftsRegelName = "quote" | "anker" | "kernschutz" | "toepfeS1" | "restgehalt" | "verkaufSchwellen" | "vertragsPlan" | "aufAbsteiger";
 
 function leseSchalter(wert: string | undefined): WirtschaftsRegel | null {
   const w = (wert ?? "").trim().toLowerCase();
@@ -82,10 +89,17 @@ function schalter(name: WirtschaftsRegelName): WirtschaftsRegel {
       return leseSchalter(process.env.NEXT_PUBLIC_OLY_KI_VERKAUF_SCHWELLEN) ?? leseSchalter(process.env.OLY_KI_VERKAUF_SCHWELLEN) ?? "neu";
     case "vertragsPlan":
       return leseSchalter(process.env.NEXT_PUBLIC_OLY_KI_VERTRAGSPLAN) ?? leseSchalter(process.env.OLY_KI_VERTRAGSPLAN) ?? "neu";
+    case "aufAbsteiger":
+      return leseSchalter(process.env.NEXT_PUBLIC_OLY_ERWARTUNGSRANG_AUFSTEIGER) ?? leseSchalter(process.env.OLY_ERWARTUNGSRANG_AUFSTEIGER) ?? "neu";
   }
 }
 
-export function wirtschaftsRegelnFuerNeueSaison(seasonId: string, vorjahr?: Record<string, number>): WirtschaftsRegelnStempel {
+export function wirtschaftsRegelnFuerNeueSaison(
+  seasonId: string,
+  vorjahr?: Record<string, number>,
+  aufAbsteigerPlaetze?: Record<string, number>,
+): WirtschaftsRegelnStempel {
+  const aufAbsteiger = schalter("aufAbsteiger");
   return {
     seasonId,
     quote: schalter("quote"),
@@ -96,6 +110,8 @@ export function wirtschaftsRegelnFuerNeueSaison(seasonId: string, vorjahr?: Reco
     verkaufSchwellen: schalter("verkaufSchwellen"),
     // Der Vertragsplan setzt die Kosten-Nutzen-Abwaegung voraus (`verkaufSchwellen: neu`).
     vertragsPlan: schalter("verkaufSchwellen") === "neu" ? schalter("vertragsPlan") : "alt",
+    aufAbsteiger,
+    ...(aufAbsteiger === "neu" && aufAbsteigerPlaetze && Object.keys(aufAbsteigerPlaetze).length > 0 ? { aufAbsteigerPlaetze } : {}),
     ...(vorjahr && Object.keys(vorjahr).length > 0 ? { vorjahr } : {}),
   };
 }
@@ -145,6 +161,51 @@ export function stempleWirtschaftsRegelnBeimAnlegen(gameState: GameState): GameS
  * Der Vorjahres-Anteil je Team fuer den Stempel der NEUEN Saison, berechnet beim Saisonwechsel aus dem Archiv der abgelaufenen
  * Saison. `gameState` ist der Stand NACH der Liga-Bewegung (Auf- und Abstieg stehen im Log).
  */
+/**
+ * Die festen Plaetze fuer den Stempel der NEUEN Saison. `gameState` ist der Stand NACH der Liga-Bewegung, `abgelaufeneSaisonId` die
+ * Saison, deren Auf-/Abstieg im Log steht. Reihenfolge im Log = Platzierung in der alten Liga (Bester zuerst).
+ */
+function aufAbsteigerPlaetzeFuerSaisonwechsel(
+  logPromoted: string[] | undefined,
+  logRelegated: string[] | undefined,
+  ligaGroesseVon: (teamId: string) => number,
+  platzVon: (teamId: string) => number,
+): Record<string, number> {
+  const aus: Record<string, number> = {};
+  // Reihenfolge nach Platzierung der abgelaufenen Saison, sonst nach Log-Reihenfolge (stabil).
+  const nachPlatz = (ids: string[]) => ids.map((id, i) => ({ id, i, p: platzVon(id) })).sort((a, b) => a.p - b.p || a.i - b.i).map((x) => x.id);
+  const auf = nachPlatz(logPromoted ?? []);
+  const ab = nachPlatz(logRelegated ?? []);
+  auf.forEach((id, i) => {
+    const n = ligaGroesseVon(id);
+    if (n > 0) aus[id] = Math.max(1, n - auf.length + 1 + i);
+  });
+  ab.forEach((id, j) => {
+    aus[id] = 1 + j;
+  });
+  return aus;
+}
+
+export function aufAbsteigerPlaetzeAusSaisonwechsel(gameState: GameState, abgelaufeneSaisonId: string): Record<string, number> {
+  if (!isLeagueSplitActive(gameState)) return {};
+  const log = findLeagueMovementLog(gameState, abgelaufeneSaisonId);
+  if (!log) return {};
+  const snap = (gameState.seasonState.seasonSnapshots ?? []).find((s) => s.seasonId === abgelaufeneSaisonId);
+  const rang = new Map<string, number>();
+  for (const z of snap?.finalStandings ?? []) if (z.teamId && Number.isFinite(z.rank)) rang.set(z.teamId, z.rank as number);
+  const groesse = new Map<string, number>();
+  for (const t of gameState.teams) {
+    const liga = getLeagueOf(gameState, t.teamId);
+    if (liga) groesse.set(liga, (groesse.get(liga) ?? 0) + 1);
+  }
+  return aufAbsteigerPlaetzeFuerSaisonwechsel(
+    log.promotedTeamIds,
+    log.relegatedTeamIds,
+    (teamId) => groesse.get(getLeagueOf(gameState, teamId) ?? "") ?? 0,
+    (teamId) => rang.get(teamId) ?? Number.POSITIVE_INFINITY,
+  );
+}
+
 export function vorjahrAnteileFuerSaisonwechsel(gameState: GameState, abgelaufeneSaisonId: string): Record<string, number> {
   const snap = (gameState.seasonState.seasonSnapshots ?? []).find((s) => s.seasonId === abgelaufeneSaisonId);
   const standings = snap?.finalStandings ?? [];

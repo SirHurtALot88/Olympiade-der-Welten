@@ -303,8 +303,8 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
        */
       detail: gemeinsamesFenster
         ? sellWindowOpen
-          ? "Freigeschaltet — du kannst jetzt Verträge verlängern. Kaufen und Verkaufen gehen zusammen im Transferfenster der neuen Saison, vor dem 1. Spieltag."
-          : "Verlängern ist bis dahin gesperrt. Ein Klick schaltet den Saisonwechsel bis dorthin durch. Kaufen und Verkaufen kommen danach gemeinsam, im Transferfenster der neuen Saison."
+          ? "Freigeschaltet — du kannst jetzt Verträge verlängern und Spieler verkaufen (Kader und Spielerprofil). Gekauft wird in der neuen Saison, vor dem 1. Spieltag."
+          : "Verlängern ist bis dahin gesperrt, Verkaufen geht schon jetzt (Kader und Spielerprofil). Ein Klick schaltet den Saisonwechsel bis zum Verlängern durch. Gekauft wird in der neuen Saison, vor dem 1. Spieltag."
         : sellWindowOpen
           ? "Freigeschaltet — du kannst jetzt Verträge verlängern und Spieler verkaufen. Gekauft wird noch nicht: die Kaufphase kommt in der neuen Saison, vor dem 1. Spieltag."
           : "Verlängern und verkaufen sind bis dahin gesperrt. Ein Klick schaltet den Saisonwechsel bis dorthin durch. Kaufen bleibt zu — das ist ein eigener Schritt in der neuen Saison.",
