@@ -20,6 +20,7 @@ import { appendRoomContextToParams, type FoundationRoomContext } from "@/lib/roo
 import type { FoundationSeasonFeedReloaders } from "@/lib/foundation/tabs/use-foundation-live-sync";
 import type { SeasonOverviewOption } from "@/lib/foundation/tabs/use-season-v2-panel-derivations";
 import { seedSeasonStandingsOverviewCache } from "@/lib/foundation/use-season-standings-overview";
+import { standingsFeedFuerSaison } from "@/lib/foundation/tabs/saisonstand-zeilen-quelle";
 
 export type UseFoundationSeasonFeedActionsInput = {
   activeSaveId: string;
@@ -142,7 +143,18 @@ export function useFoundationSeasonFeedActions(input: UseFoundationSeasonFeedAct
     return payload;
   }
 
+  /**
+   * NUR DIE JUENGSTE ANFRAGE DARF DEN FEED SETZEN (Chris, 28.11.: Saisonstand nach dem Saisonwechsel mit den
+   * Endpunkten der Vorsaison). Mehrere Aufrufer laden den Feed parallel, teils mit einer veralteten
+   * `seasonOverviewSeasonId` aus ihrer Closure. Kam die Antwort fuer `season-1` — die der Server nach dem
+   * Wechsel als ARCHIV liefert — nach der fuer `season-2` an, blieb sie stehen. Ab hier gewinnt die zuletzt
+   * GESTELLTE Anfrage, nicht die zuletzt EINGETROFFENE.
+   */
+  const seasonStandingsRequestRef = useRef(0);
+
   async function reloadSeasonStandingsOverview(seasonIdOverride?: string) {
+    const requestId = ++seasonStandingsRequestRef.current;
+    const istAktuell = () => requestId === seasonStandingsRequestRef.current;
     try {
       const targetSeasonId = seasonIdOverride || seasonOverviewSeasonId || gameStateSeasonId;
       if (targetSeasonId === "loading") {
@@ -157,8 +169,10 @@ export function useFoundationSeasonFeedActions(input: UseFoundationSeasonFeedAct
         seasonContentSignature,
       );
       if (cached) {
-        setSeasonStandingsFeed(cached);
-        setSeasonStandingsLoading(false);
+        if (istAktuell()) {
+          setSeasonStandingsFeed(cached);
+          setSeasonStandingsLoading(false);
+        }
         return cached;
       }
       setSeasonStandingsLoading(true);
@@ -182,13 +196,19 @@ export function useFoundationSeasonFeedActions(input: UseFoundationSeasonFeedAct
         },
         result.payload,
       );
-      setSeasonStandingsFeed(result.payload);
+      if (istAktuell()) {
+        setSeasonStandingsFeed(result.payload);
+      }
       return result.payload;
     } catch {
-      setSeasonStandingsFeed(null);
+      if (istAktuell()) {
+        setSeasonStandingsFeed(null);
+      }
       return null;
     } finally {
-      setSeasonStandingsLoading(false);
+      if (istAktuell()) {
+        setSeasonStandingsLoading(false);
+      }
     }
   }
 
@@ -471,6 +491,24 @@ export function useFoundationSeasonOverviewFeedEffect(input: UseFoundationSeason
     seasonOverviewScopeRef,
   } = input;
 
+  /**
+   * SAISONWECHSEL = ZURUECK AUF DIE LAUFENDE SAISON, auch wenn der Saisonstand gerade nicht offen ist
+   * (Chris, 28.11.). Bisher folgte `seasonOverviewSeasonId` der neuen Saison nur, solange eine Saison-
+   * Ansicht aktiv war; lief der Wechsel im Cockpit, blieb sie auf `season-1` stehen, und jeder
+   * Nachlade-Aufruf ohne Saison (`reloadSeasonStandingsOverview()`) holte das Archiv der Vorsaison.
+   */
+  const letzteSpielSaisonRef = useRef(gameStateSeasonId);
+  useEffect(() => {
+    if (isFoundationBootstrapState || gameStateSeasonId === "loading") {
+      return;
+    }
+    if (letzteSpielSaisonRef.current === gameStateSeasonId) {
+      return;
+    }
+    letzteSpielSaisonRef.current = gameStateSeasonId;
+    setSeasonOverviewSeasonId(gameStateSeasonId);
+  }, [gameStateSeasonId, isFoundationBootstrapState, setSeasonOverviewSeasonId]);
+
   useEffect(() => {
     if (isFoundationBootstrapState || !shouldLoadSeasonOverviewFeedActive) {
       return;
@@ -484,8 +522,10 @@ export function useFoundationSeasonOverviewFeedEffect(input: UseFoundationSeason
       return;
     }
 
-    if (shouldLoadSeasonOverviewFeed && !seasonStandingsFeed) {
-      void reloadSeasonStandingsOverview(seasonOverviewSeasonId || gameStateSeasonId);
+    // Auch ein Feed einer ANDEREN Saison zaehlt als „fehlt": er wird in der Tabelle ohnehin verworfen.
+    const gezeigteSaisonId = seasonOverviewSeasonId || gameStateSeasonId;
+    if (shouldLoadSeasonOverviewFeed && !standingsFeedFuerSaison(seasonStandingsFeed, gezeigteSaisonId, gameStateSeasonId)) {
+      void reloadSeasonStandingsOverview(gezeigteSaisonId);
       return;
     }
 
