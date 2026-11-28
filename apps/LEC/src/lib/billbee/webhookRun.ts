@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { syncBillbeeOrdersCompact } from "./ordersSync";
 import { notifyNewOrders } from "../orders/notify";
+import { runTracked } from "../syncStatus";
 
 /**
  * Loest den kompakten Bestellabruf samt Meldung aus. Hoechstens ein Lauf gleichzeitig je Prozess; kommt waehrend eines Laufs eine
@@ -16,8 +17,15 @@ export const FOLLOW_UP_MS = 90_000;
 
 async function once(prisma: PrismaClient): Promise<void> {
   try {
-    await syncBillbeeOrdersCompact(prisma);
-    await notifyNewOrders(prisma);
+    await runTracked(
+      "orders",
+      async () => {
+        const r = await syncBillbeeOrdersCompact(prisma);
+        await notifyNewOrders(prisma);
+        return r;
+      },
+      (r) => (r.newRefs.length > 0 ? `${r.newRefs.length} neue Bestellung${r.newRefs.length === 1 ? "" : "en"}` : "keine neue Bestellung")
+    );
   } catch (e) {
     console.error("[orders-sync] Abruf fehlgeschlagen:", e);
   }

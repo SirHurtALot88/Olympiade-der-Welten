@@ -9,6 +9,7 @@ import { startImageSync } from "./lib/images/runner";
 import { startMarketSync } from "./lib/market/runner";
 import { startBillbeeSync } from "./lib/billbee/runner";
 import { triggerOrderSync } from "./lib/billbee/webhookRun";
+import { dailyRunDue } from "./lib/dailyRun";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -31,5 +32,13 @@ if (process.env.NODE_ENV === "production") {
   setInterval(() => void startBillbeeSync(prisma), 3 * HOUR_MS);
   // Sicherheitsnetz fuer den Billbee-Webhook: alle 10 Minuten nur die neuesten Bestellungen (ein einziger Abruf), samt Meldung aufs Handy.
   setInterval(() => triggerOrderSync(prisma, { followUpMs: null }), 10 * 60_000);
-  setInterval(() => startMarketSync(prisma), 24 * HOUR_MS);
+  // Cardmarket-Marktwerte einmal am Tag um 0 Uhr Berliner Zeit (Chris, 28.11.): ein kurzer Takt prueft, ob die Stunde 0 laeuft und heute noch kein Lauf war.
+  let marketDay: string | null = dailyRunDue(new Date(), null, -1).day;
+  setInterval(() => {
+    const d = dailyRunDue(new Date(), marketDay);
+    if (d.due) {
+      marketDay = d.day;
+      startMarketSync(prisma);
+    }
+  }, 5 * 60_000);
 }

@@ -1,7 +1,8 @@
 import type { PrismaClient } from "@prisma/client";
 import { loadAliasMap } from "../pipeline/aliases";
 import { buildImportPlan } from "../pipeline/importPlan";
-import { persistBillbeeArtikel, persistImportPlan } from "../pipeline/persist";
+import { persistImportPlan } from "../pipeline/persist";
+import { deactivateMissing, persistMasters } from "./masters";
 import { recordPurchases } from "./purchases";
 import { loadActiveCostSettings } from "../dashboard/queries";
 import { persistShopOrders, resolveSalesToArticles } from "../orders/persist";
@@ -122,29 +123,7 @@ export async function syncBillbee(prisma: PrismaClient, opts: BillbeeSyncOptions
   progress(78, "Verkaufszahlen speichern …");
   await persistImportPlan(prisma, plan);
   progress(86, "Artikel und Bestand speichern …");
-  const artikelPersist = await persistBillbeeArtikel(
-    prisma,
-    stockMasters.map((m) => m.row)
-  );
-
-  // eBay-Artikelnummern aus Billbee. Eine vom Shop-Abruf bestaetigte Nummer (ebayPrice gesetzt) bleibt: der Shop zeigt, was gerade gelistet ist.
-  let ebayIds = 0;
-  let minStockCount = 0;
-  const seenMasters = new Set<string>();
-  let duplicateMasters = 0;
-  for (const m of stockMasters) {
-    if (seenMasters.has(m.row.nameNormalized)) {
-      duplicateMasters++;
-      continue;
-    }
-    seenMasters.add(m.row.nameNormalized);
-    // Mindest-/Soll-Bestand aus Billbee (auch zuruecksetzen, wenn dort nicht mehr gepflegt)
-    await prisma.article.updateMany({ where: { nameNormalized: m.row.nameNormalized }, data: { minStock: m.minStock, desiredStock: m.desiredStock, ...(m.id ? { billbeeId: m.id } : {}) } });
-    if (m.minStock !== null) minStockCount++;
-    if (!m.ebayItemId) continue;
-    const res = await prisma.article.updateMany({ where: { nameNormalized: m.row.nameNormalized, ebayPrice: null }, data: { ebayItemId: m.ebayItemId } });
-    ebayIds += res.count;
-  }
+  const { artikelPersist, ebayIds, minStockCount, duplicateMasters } = await persistMasters(prisma, stockMasters);
 
   progress(93, "Einzelverkäufe speichern …");
   // Einzelverkaeufe (Datum, Menge, Preis): ersetzt bei jedem Abruf alle.
@@ -173,14 +152,7 @@ export async function syncBillbee(prisma: PrismaClient, opts: BillbeeSyncOptions
 
   progress(98, "Abschließen …");
   // Alles, was der Stamm nicht (mehr) aktiv fuehrt, ist ausgelaufen.
-  let deactivated = 0;
-  if (stockMasters.length > 0) {
-    const res = await prisma.article.updateMany({
-      where: { active: true, nameNormalized: { notIn: stockMasters.map((m) => m.row.nameNormalized) } },
-      data: { active: false },
-    });
-    deactivated = res.count;
-  }
+  const deactivated = await deactivateMissing(prisma, stockMasters);
 
   for (const r of results) {
     await prisma.importBatch.create({

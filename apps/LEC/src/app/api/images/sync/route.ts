@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/client";
-import { getImageSyncState } from "@/lib/images/runner";
+import { resolveImageDir } from "@/lib/db/client";
+import { getImageSyncState, startImageSync } from "@/lib/images/runner";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,4 +18,10 @@ async function counts() {
 
 export async function GET() {
   return NextResponse.json({ ...getImageSyncState(), counts: await counts() });
+}
+
+/** eBay-Abruf (Bilder und aktuelle Angebotspreise) jetzt starten; laeuft im Hintergrund. */
+export async function POST() {
+  const started = startImageSync(prisma, resolveImageDir());
+  return NextResponse.json({ started }, { status: 202 });
 }
