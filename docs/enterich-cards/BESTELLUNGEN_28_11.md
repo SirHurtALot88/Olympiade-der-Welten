@@ -24,7 +24,7 @@ Abgleich-Aufnahmen aus der echten App (412 px breit, Beispieldaten): `docs/enter
 | 2 Bestellung mit Positionen, Rechnung, 5 Sterne | drin |
 | 3 schwache Bestellung mit Porto-Hinweis | drin, Hinweis ab einem Fünftel des Verkaufspreises (im Kostenmodell sind Porto und Verpackung rund 1,03 €, nicht 1,27 €) |
 | 3 unvollständige Bestellung mit EK-Link | angepasst: Knopf „Artikel öffnen und EK eintragen“ führt in den Artikel, dort steht der Billbee-Link |
-| 4 Artikel am Handy mit „Lohnt sich Nachbestellen?“ | fehlt, Etappe 3 |
+| 4 Artikel am Handy mit „Lohnt sich Nachbestellen?“ | drin (Etappe 3b), zusätzlich bleibt das bestehende Raster darunter |
 | 5 „Gerade nachbestellt“ im Lager | drin |
 | 6 getrennte Aktualisierungen | drin (Etappe 3a) |
 | 1 Meldung aufs Handy | drin (Etappe 2) |
@@ -55,6 +55,14 @@ Abgleich: Mockup 1 (Meldung) ist **drin**; die Karte in den Einstellungen (Webho
 
 Abgleich: Mockup 6 (vier getrennte Aktualisierungen) ist **drin**, erweitert um den vollen Abruf als fünfte Zeile; statt der Zeitplan-Pillen steht der Zeitplan rechts neben dem Namen.
 
+## Etappe 3b: Artikel am Handy
+
+- Im Artikel-Detail (`ArtikelDetail`) steht unter der Entscheidungszeile der Block **„Für Preisvorschläge“** (Dein VK, Marktwert, Dein EK, **niedrigster Preis ohne Verlust**) und **„Lohnt sich Nachbestellen?“** als Ja/Nein/Abwarten/Unklar mit einem Satz Grund.
+- Der Grund kommt aus `src/lib/dashboard/reorderVerdict.ts` (reine Auswertung der schon berechneten Zeile, dieselben Regeln wie „Nachbestellen fällig“ aus `reorder.ts`; schon nachbestellt zählt als „Abwarten“).
+- Der niedrigste Preis ohne Verlust (`today.breakEvenVk`) löst `vk − Fix − vk·(Satz + Werbung)·(1 + USt) − Porto/Verpackung − EK = 0` mit demselben Werbesatz wie die 25-%-Linie des Korridors (ohne Fixkosten).
+- Abgleich Mockup 4: drin; die Aufnahme zeigt Testdaten mit nur 30 Stück Jahresabsatz im Shop, darum sind Porto und Verpackung je Stück dort unrealistisch hoch (der Wert rechnet mit dem echten Absatz, im Shop rund 3.000 Stück).
+  Die Kacheln „Dein VK“ und „Marktwert“ stehen weiter unten noch einmal im bestehenden Raster; sie bleiben, damit die Desktop-Ansicht unverändert ist.
+
 ## Folgeetappen
 
-3b. Handy-Ansicht des Artikels mit „Lohnt sich Nachbestellen?“.
+Keine offen. Spätere Ideen: Gewicht und Land fürs Porto je Bestellung, Mindestwert für die Meldung.

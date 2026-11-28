@@ -1,5 +1,6 @@
 "use client";
 
+import { reorderVerdict } from "@/lib/dashboard/reorderVerdict";
 import { SchwundBlock, type KennzahlenData, type LossRow } from "./ArtikelKennzahlen";
 import { SORTIMENT_LABEL } from "@/lib/dashboard/lifecycle";
 import { useEffect, useState } from "react";
@@ -329,6 +330,43 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
             <span>Sortiment</span>
             <b>{row.sortiment ? SORTIMENT_LABEL[row.sortiment.status] : "—"}</b>
           </div>
+        </section>
+
+        <section className="bd-kurz" aria-label="Für Preisvorschläge und Nachbestellen">
+          <div className="bd-kurz-card">
+            <h4>Für Preisvorschläge</h4>
+            <div className="bd-kurz-kv"><span>Dein VK</span><b>{eur(row.listingVk)}</b></div>
+            <div className="bd-kurz-kv"><span>Marktwert</span><b>{eur(m?.value)}</b></div>
+            <div className="bd-kurz-kv"><span>Dein EK</span><b>{row.ekMissing ? "fehlt" : eur(row.currentEk)}</b></div>
+            <div className="bd-kurz-kv" title="Darunter bleibt nach eBay-Gebühr, Porto, Verpackung und Einkauf nichts übrig (ohne Fixkosten).">
+              <span>Niedrigster Preis ohne Verlust</span>
+              <b>{row.today?.breakEvenVk != null ? eur(Math.ceil(row.today.breakEvenVk * 100) / 100) : "—"}</b>
+            </div>
+          </div>
+          {(() => {
+            const v = reorderVerdict({
+              active: row.active,
+              ekMissing: row.ekMissing,
+              stock: row.stock,
+              units90: row.windows["90"]?.qty ?? 0,
+              units365: row.windows["365"]?.qty ?? 0,
+              coverMonths: row.stockMonthsCover,
+              profitPerUnit: row.today?.profitPerUnit ?? null,
+              marginPct: row.today?.marginPct ?? null,
+              reorderDue: !!row.reorderDue,
+              reorderedAt: row.reorderedAt ?? null,
+              reorderedQty: row.reorderedQty ?? null,
+            });
+            const word = { ja: "Ja", nein: "Nein", abwarten: "Abwarten", unklar: "Unklar" }[v.answer];
+            const tone = v.answer === "ja" ? "good" : v.answer === "nein" ? "crit" : "warn";
+            return (
+              <div className="bd-kurz-card">
+                <h4>Lohnt sich Nachbestellen?</h4>
+                <p className={`bd-kurz-ans ${tone}`}>{word}</p>
+                <div className="bd-kurz-why">{v.reason}</div>
+              </div>
+            );
+          })()}
         </section>
 
         <section className="bd-dt-grid">

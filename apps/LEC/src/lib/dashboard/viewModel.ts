@@ -242,7 +242,7 @@ export interface SortimentRow {
     marge: number | null;
     gewinnMonat: number | null;
   };
-  today?: { profitPerUnit: number; marginPct: number; perMonth: number | null; inStock: number | null; maxEk25: number | null; capitalBound: number | null };
+  today?: { profitPerUnit: number; marginPct: number; perMonth: number | null; inStock: number | null; maxEk25: number | null; capitalBound: number | null; breakEvenVk: number | null };
   /** Verkaeufe je Monat (aus 90 Tagen) -- Basis fuer Gewinn je Monat. */
   perMonth?: number;
   /** Lagerbestand -- 0 solange kein Bestandsimport lief (PAGES_CONCEPT §B). */
@@ -683,6 +683,11 @@ export function buildSortimentRow(
       inStock: a.stock > 0 ? profit * a.stock : null,
       maxEk25: Math.max(0, vkForCorridor * (1 - DB_MARGIN_MIN) - fees - varNonEk),
       capitalBound: a.active && a.stock > 0 ? a.stock * ekNow : null,
+      // Niedrigster Preis ohne Verlust (nach Gebuehr, Porto, Verpackung und EK, ohne Fixkosten): vk - fix - vk*(rate+ad)*(1+ust) - var - ek = 0.
+      breakEvenVk: (() => {
+        const share = (costSettings.ebayCommissionRate + costSettings.adFeeRateMin) * (1 + costSettings.ebayCommissionVat);
+        return share < 1 ? (costSettings.ebayCommissionFixed + varNonEk + ekNow) / (1 - share) : null;
+      })(),
     };
   }
 
