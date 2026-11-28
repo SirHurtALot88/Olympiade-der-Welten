@@ -1,0 +1,14 @@
+{
+  "name": "LEC Cockpit",
+  "short_name": "LEC",
+  "description": "Lord Enterich Cards: Bestellungen, Gewinn und Bestand",
+  "start_url": "/bestellungen",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#131019",
+  "theme_color": "#1d1726",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

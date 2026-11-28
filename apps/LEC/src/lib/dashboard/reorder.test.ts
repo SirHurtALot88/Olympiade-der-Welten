@@ -43,4 +43,11 @@ describe("Bestellmenge", () => {
   it("mindestens eine Stueck ueber Mindestbestand", () => {
     expect(assessReorder({ ...base, paceMonth: 0 }).qty).toBe(1);
   });
+  it("gerade nachbestellt: nicht faellig, Datum und Menge bleiben sichtbar, auch bei Mindestbestand", () => {
+    const at = new Date("2026-11-12T08:00:00Z");
+    expect(assessReorder({ ...base, reordered: { at, qty: 3 } })).toMatchObject({ due: false, reorderedAt: at.toISOString(), reorderedQty: 3 });
+    expect(assessReorder({ ...base, stock: 1, minStock: 2, desiredStock: 6, reordered: { at, qty: null } })).toMatchObject({ due: false, reorderedQty: null });
+    // ohne Markierung wieder faellig
+    expect(assessReorder({ ...base, reordered: null }).due).toBe(true);
+  });
 });

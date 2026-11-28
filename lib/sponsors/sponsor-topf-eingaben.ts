@@ -15,6 +15,7 @@ import { ticketsSaisonbetrag } from "@/lib/arena/arena-guv";
 import { marketingAktiv } from "@/lib/marketing/marketing-regel";
 import { marketingJahresbetrag, marketingTeamUebersicht } from "@/lib/marketing/marketing-team";
 import { medaillenAktiv } from "@/lib/medaillen/medaillen-regel";
+import { aufAbsteigerPlaetze, wendeAufAbsteigerRahmenAn } from "@/lib/resolve/erwartungsrang-aufsteiger";
 import { gueltigeWirtschaftsRegeln, wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
 import { gueltigerSponsorStempel } from "@/lib/resolve/sponsor-regel";
 import { getCurrentSponsorSalaryFactor } from "@/lib/sponsor/sponsor-economy-calibration";
@@ -22,6 +23,7 @@ import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { getLeagueOf } from "@/lib/season/league-split";
 import {
   SPONSOR_TOPF,
+  SPONSOR_TOPF_LIGEN,
   berechneTopf,
   passungRoh,
   schiebeErwartungsraenge,
@@ -89,7 +91,7 @@ export function berechneErwartungsraenge(gameState: GameState): Record<string, n
   // Reiner Staerkerang: die Rundung/Mischung des Vorstands wird hier selbst, ungerundet, nachgerechnet.
   const stempel = gueltigeWirtschaftsRegeln(gameState);
   const ohneAnker = stempel
-    ? { ...gameState, seasonState: { ...gameState.seasonState, wirtschaftsRegeln: { ...stempel, anker: "alt" as const } } }
+    ? { ...gameState, seasonState: { ...gameState.seasonState, wirtschaftsRegeln: { ...stempel, anker: "alt" as const, aufAbsteiger: "alt" as const } } }
     : gameState;
   const mischen = wirtschaftsRegel(gameState, "anker") === "neu" ? stempel?.vorjahr ?? null : null;
   const ligen = ligaVonAlle(gameState);
@@ -106,7 +108,18 @@ export function berechneErwartungsraenge(gameState: GameState): Record<string, n
     }
     roh[team.teamId] = e;
   }
-  return schiebeErwartungsraenge(roh, ligen);
+  const geschoben = schiebeErwartungsraenge(roh, ligen);
+  // Auf-/Absteiger-Rahmen (28.11.): feste Plaetze fuer Auf- und Absteiger, die Gebliebenen fuellen den Rest (Summe je Liga bleibt n(n+1)/2).
+  const plaetze = aufAbsteigerPlaetze(gameState);
+  if (plaetze) {
+    for (const liga of SPONSOR_TOPF_LIGEN) {
+      const rohLiga: Record<string, number> = {};
+      for (const id of Object.keys(roh)) if (ligen[id] === liga) rohLiga[id] = roh[id]!;
+      const rahmen = wendeAufAbsteigerRahmenAn(plaetze, rohLiga);
+      if (rahmen) Object.assign(geschoben, rahmen);
+    }
+  }
+  return geschoben;
 }
 
 export function teamKaderwert(gameState: GameState, teamId: string): number {

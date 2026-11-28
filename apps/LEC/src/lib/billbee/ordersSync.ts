@@ -1,0 +1,111 @@
+import type { PrismaClient } from "@prisma/client";
+import { BillbeeClient, type BillbeeConfig } from "./client";
+import { loadBillbeeConfig } from "./credentials";
+import { dedupeOrders, extractSales, makeCanonicalizer, type MasterProduct } from "./map";
+import { BillbeeNotConfigured } from "./sync";
+import { rarityFromTitle } from "../market/rarity";
+import { applyStockChange, persistShopOrders, resolveSalesToArticles } from "../orders/persist";
+
+type Json = Record<string, unknown>;
+
+export interface OrdersSyncReport {
+  /** Von Billbee gelieferte Bestellungen des Zeitraums. */
+  fetched: number;
+  /** Bestellungen, die es in LEC noch nicht gab (Bestellnummer): Grundlage der Meldung aufs Handy. */
+  newRefs: string[];
+  updated: number;
+  /** Nachtraeglich stornierte Bestellungen, die entfernt wurden. */
+  removed: number;
+  /** Artikel, deren Bestand neu gelesen wurde. */
+  stockChecked: number;
+  stockChanged: number;
+  since: string;
+  startedAt: string;
+  finishedAt: string;
+}
+
+export interface OrdersSyncOptions {
+  config?: BillbeeConfig | null;
+  fetchFn?: typeof fetch;
+  minGapMs?: number;
+  sleep?: (ms: number) => Promise<void>;
+  now?: Date;
+  excludeStates?: number[];
+}
+
+function excludeStatesFromEnv(): number[] {
+  const raw = process.env.BILLBEE_EXCLUDE_STATES;
+  if (raw === undefined) return [8];
+  return raw.split(",").map((s) => Number(s.trim())).filter((n) => Number.isFinite(n));
+}
+
+const refOf = (o: Json): string | null => {
+  const k = o.OrderNumber ?? o.BillBeeOrderId;
+  return k !== undefined && k !== null ? String(k) : null;
+};
+
+/**
+ * Kompakter Bestellabruf: laedt NUR die juengsten Bestellungen (ab drei Tage vor der letzten bekannten), schreibt deren Einzelverkaeufe und
+ * Bestellseiten neu und liest den Bestand der betroffenen Artikel einzeln nach. Kein Artikelstamm, keine gesamte Historie, keine
+ * Fenster-Neuberechnung (die macht der volle Abruf alle drei Stunden). Billbee-Webhook und Notbehelf-Intervall rufen genau das auf.
+ */
+export async function syncBillbeeOrdersCompact(prisma: PrismaClient, opts: OrdersSyncOptions = {}): Promise<OrdersSyncReport> {
+  const config = opts.config === undefined ? (await loadBillbeeConfig(prisma)).config : opts.config;
+  if (!config) throw new BillbeeNotConfigured();
+  const startedAt = new Date().toISOString();
+  const now = opts.now ?? new Date();
+  const client = new BillbeeClient(config, { fetchFn: opts.fetchFn, minGapMs: opts.minGapMs, sleep: opts.sleep });
+  const excludeStates = opts.excludeStates ?? excludeStatesFromEnv();
+
+  const latest = await prisma.shopOrder.findFirst({ orderBy: { placedAt: "desc" }, select: { placedAt: true } });
+  // Ohne bekannte Bestellung (oder bei langer Pause) 14 Tage zurueck, sonst drei Tage vor der juengsten.
+  const sinceDate = latest ? new Date(Math.max(latest.placedAt.getTime() - 3 * 86_400_000, now.getTime() - 30 * 86_400_000)) : new Date(now.getTime() - 14 * 86_400_000);
+  const since = sinceDate.toISOString().slice(0, 10);
+
+  const fetched = await client.getAll<Json>("/orders", {
+    minOrderDate: since,
+    // Billbee liest ein reines Datum als 00:00 Uhr: bis einschliesslich morgen, sonst fehlen die Bestellungen von heute.
+    maxOrderDate: new Date(now.getTime() + 86_400_000).toISOString().slice(0, 10),
+  }, 250, 40);
+  const { orders } = dedupeOrders(fetched);
+
+  // Namen aus dem Artikelbestand (kein Artikelstamm-Abruf): reicht fuer die Zuordnung ueber den Set-Code.
+  const articles = await prisma.article.findMany({ where: { active: true }, select: { nameNormalized: true, nameRaw: true, setCode: true } });
+  const masters = articles.map((a) => ({ row: { nameNormalized: a.nameNormalized, nameRaw: a.nameRaw, setCode: a.setCode } })) as unknown as MasterProduct[];
+  const canonical = makeCanonicalizer(masters, rarityFromTitle);
+
+  const sales = extractSales(orders, { excludeStates, canonical });
+  const { rows: resolved } = await resolveSalesToArticles(prisma, sales);
+  const counted = new Set(sales.map((s) => s.orderRef).filter((r): r is string => !!r));
+  const allRefs = orders.map(refOf).filter((r): r is string => !!r);
+  const cancelledRefs = allRefs.filter((r) => !counted.has(r));
+
+  // Einzelverkaeufe dieser Bestellungen ersetzen (die uebrigen bleiben unangetastet).
+  await prisma.sale.deleteMany({ where: { source: "billbee-api", orderRef: { in: allRefs } } });
+  const saleRows = resolved.flatMap((r) => (r.articleId ? [{ articleId: r.articleId, soldAt: r.soldAt, qty: r.qty, unitPrice: r.unitPrice, orderRef: r.orderRef, source: "billbee-api" }] : []));
+  for (let i = 0; i < saleRows.length; i += 500) await prisma.sale.createMany({ data: saleRows.slice(i, i + 500) });
+
+  const persisted = await persistShopOrders(prisma, resolved, { markNotified: false, cancelledRefs, now });
+
+  // Bestand der betroffenen Artikel einzeln nachlesen (Billbee bucht ihn beim Eingang der Bestellung ab).
+  const touchedIds = [...new Set(resolved.map((r) => r.articleId).filter((id): id is string => !!id))];
+  const touched = touchedIds.length > 0 ? await prisma.article.findMany({ where: { id: { in: touchedIds }, billbeeId: { not: null } }, select: { id: true, billbeeId: true, stock: true } }) : [];
+  let stockChanged = 0;
+  for (const a of touched) {
+    try {
+      const body = await client.get<{ Data?: Json }>(`/products/${encodeURIComponent(a.billbeeId!)}`);
+      const raw = body.Data?.StockCurrent ?? body.Data?.Stock;
+      const stock = typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw.replace(",", ".")) : NaN;
+      if (!Number.isFinite(stock)) continue;
+      const after = Math.round(stock);
+      if (after !== a.stock) {
+        await applyStockChange(prisma, a.id, a.stock, after);
+        stockChanged++;
+      }
+    } catch {
+      // Ein einzelner Artikel darf den Lauf nicht kippen: der volle Abruf holt den Bestand spaetestens nach drei Stunden.
+    }
+  }
+
+  return { fetched: orders.length, newRefs: persisted.newRefs, updated: persisted.updated, removed: persisted.removed, stockChecked: touched.length, stockChanged, since, startedAt, finishedAt: new Date().toISOString() };
+}

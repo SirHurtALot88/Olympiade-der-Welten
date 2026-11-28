@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { loadBillbeeConfig } from "./credentials";
 import { syncBillbee, type BillbeeSyncReport } from "./sync";
+import { notifyNewOrders } from "../orders/notify";
 
 /** Hoechstens ein Billbee-Lauf gleichzeitig je Server-Prozess (Muster wie market/runner.ts). */
 
@@ -40,6 +41,8 @@ export async function startBillbeeSync(prisma: PrismaClient): Promise<boolean> {
   syncBillbee(prisma, { onProgress: (percent, label) => (s.progress = { percent, label }) })
     .then((r) => {
       s.lastReport = r;
+      // Eine beim vollen Abruf entdeckte neue Bestellung kommt trotzdem aufs Handy.
+      void notifyNewOrders(prisma).catch((e: unknown) => console.error("[billbee-sync] Meldung fehlgeschlagen:", e));
     })
     .catch((e: unknown) => {
       s.lastError = e instanceof Error ? e.message : String(e);

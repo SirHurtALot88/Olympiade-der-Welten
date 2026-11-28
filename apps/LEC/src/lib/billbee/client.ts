@@ -107,6 +107,30 @@ export class BillbeeClient {
     }
   }
 
+  /** Schreibende Aufrufe (POST/DELETE) ohne Wiederholung: ein doppeltes Anlegen waere schlimmer als ein Fehler. Antwort als JSON, bei leerem Body null. */
+  async send<T>(method: "POST" | "PUT" | "DELETE", path: string, body?: unknown): Promise<T | null> {
+    const url = new URL(this.config.baseUrl.replace(/\/$/, "") + path);
+    const wait = this.last + this.minGapMs - Date.now();
+    if (wait > 0) await this.sleep(wait);
+    this.last = Date.now();
+    const res = await this.fetchFn(url, {
+      method,
+      headers: { Authorization: this.authHeader(), "X-Billbee-Api-Key": this.config.apiKey, Accept: "application/json", ...(body !== undefined ? { "Content-Type": "application/json" } : {}) },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+    if (!res.ok) {
+      const detail = (await res.text().catch(() => "")).slice(0, 300);
+      throw new BillbeeError(`Billbee antwortet mit HTTP ${res.status} auf ${method} ${path}${detail ? `: ${detail}` : ""}`, res.status);
+    }
+    const text = await res.text();
+    if (!text.trim()) return null;
+    try {
+      return JSON.parse(text) as T;
+    } catch {
+      return null;
+    }
+  }
+
   /** Alle Seiten einer Listen-Abfrage; folgt Paging.TotalPages. */
   async getAll<T>(
     path: string,

@@ -1,0 +1,68 @@
+# Bestellungen, Sterne und „gerade nachbestellt“ (Etappe 1, 28.11.2026)
+
+Mockup (von Chris am 28.11. freigegeben, „Schwellen passen“): `docs/enterich-cards/mockups/bestellungen-mobil-28-11.html`.
+Abgleich-Aufnahmen aus der echten App (412 px breit, Beispieldaten): `docs/enterich-cards/abgleich-28-11/`.
+
+## Was gebaut ist
+
+- **Bestellungen speichern:** `ShopOrder` und `ShopOrderItem` (letzte 400 Tage). Der volle Billbee-Abruf schreibt sie mit (Altbestand gilt als gemeldet),
+  der **kompakte Abruf** `syncBillbeeOrdersCompact` (`src/lib/billbee/ordersSync.ts`) lädt nur die jüngsten Bestellungen (ab drei Tage vor der letzten bekannten),
+  ersetzt deren Einzelverkäufe, entfernt nachträglich stornierte Bestellungen und liest den **Bestand der betroffenen Artikel einzeln** nach. Knopf: `POST /api/orders-sync`.
+- **Bestellseiten** `/bestellungen` (Liste) und `/bestellungen/<id>` (Positionen anklickbar zum Artikel, Rechnung bis zum Gewinn).
+- **Bewertung** `src/lib/orders/rating.ts`: Gewinn der ganzen Bestellung nach EK, eBay-Gebühr, Porto und Verpackung. Schwellen: ab 6 € fünf Sterne, ab 4 vier, ab 2 drei,
+  ab 0,50 zwei, darunter ein Stern, unter 0 Verlust. Fehlt bei einer Position der EK, gibt es keine Sterne („unvollständig“).
+- **eBay-Gebührenaktion** (4,9 % + 0,10 € je Bestellung, jeweils netto, mit 19 % Aufschlag) steht als Einstellung `ebayPromo` in `AppSetting`; Standard ist die Aktion ohne bekanntes Ende.
+  Ein Enddatum und eine Bedienung in den Einstellungen folgen in Etappe 3.
+- **„Gerade nachbestellt“:** Felder `reorderedAt` und `reorderedQty` am Artikel, Knopf im Lager-Feld des Artikels (`POST /api/article-reordered/<id>`). Solange gesetzt, kommt kein
+  Nachbestell-Hinweis (auch nicht in den Empfehlungen). Setzt sich zurück, sobald der Bestand beim Abruf steigt.
+- **Bestands-Fehler behoben (#1749):** der Artikelstamm wird nach den Bestellungen noch einmal gelesen.
+
+## Abgleich Mockup und App
+
+| Mockup | Stand |
+|---|---|
+| 2 Bestellung mit Positionen, Rechnung, 5 Sterne | drin |
+| 3 schwache Bestellung mit Porto-Hinweis | drin, Hinweis ab einem Fünftel des Verkaufspreises (im Kostenmodell sind Porto und Verpackung rund 1,03 €, nicht 1,27 €) |
+| 3 unvollständige Bestellung mit EK-Link | angepasst: Knopf „Artikel öffnen und EK eintragen“ führt in den Artikel, dort steht der Billbee-Link |
+| 4 Artikel am Handy mit „Lohnt sich Nachbestellen?“ | drin (Etappe 3b), zusätzlich bleibt das bestehende Raster darunter |
+| 5 „Gerade nachbestellt“ im Lager | drin |
+| 6 getrennte Aktualisierungen | drin (Etappe 3a) |
+| 1 Meldung aufs Handy | drin (Etappe 2) |
+| Bestellliste | zusätzlich zum Mockup, damit man Bestellungen findet |
+
+## Etappe 2: Webhook und Meldung aufs Handy
+
+- **Billbee-Webhook** (`POST /api/v1/webhooks`, laut Billbee-Swagger; Filter über `GET /api/v1/webhooks/filters`, gewählt wird der erste mit „order“ und „creat“, sonst `order.created`).
+  Anmelden per Knopf „Webhook bei Billbee einrichten“ in den Einstellungen (`POST /api/billbee/webhook-setup`). Die Adresse ist `/api/billbee/webhook/<Token>` (64 Hex-Zeichen, zufällig,
+  in `AppSetting` gespeichert). **Die Signatur von Billbee ist nicht öffentlich beschrieben**, darum steht die Sicherheit auf dem Token (nur https); der Inhalt der Meldung wird nicht ausgewertet.
+  GET beantwortet die Echo-Prüfung (`?echo=`), POST löst den kompakten Bestellabruf aus und antwortet sofort. Ein Anschlusslauf nach 90 Sekunden holt den Bestand, den Billbee erst kurz nach Eingang abbucht.
+- **Sicherheitsnetz:** alle 10 Minuten ein kompakter Abruf (ein einziger Billbee-Aufruf), zusätzlich der volle Abruf alle 3 Stunden.
+- **Web-Push (Android):** `web-push` 3.6.7, VAPID-Schlüssel entstehen beim ersten Gebrauch und liegen in `AppSetting` (nichts in der Server-Konfiguration nötig, Absender ist die Adresse der Seite).
+  `public/sw.js` zeigt die Meldung und öffnet beim Tippen die Bestellung; `public/manifest.webmanifest` und Symbole für „Zum Startbildschirm hinzufügen“. Die Karte „Meldungen“ in den Einstellungen meldet ein Handy an/ab und schickt eine Testmeldung.
+- **Meldungstext:** „Neue Bestellung · 15,47 € ★★★★★“ / „3 Artikel · Gewinn 8,42 €“; fehlt der EK: „Gewinn offen (EK fehlt)“. Mehr als vier neue Bestellungen auf einmal werden eine Sammelmeldung; Bestellungen, die älter als 36 Stunden sind, werden nur als gemeldet markiert.
+  Jede Bestellung wird höchstens einmal gemeldet (`notifiedAt`). Der allererste volle Abruf legt den Altbestand als „gemeldet“ an.
+- Webhook-Pfad, `sw.js`, Manifest und Symbole sind ohne Login erreichbar (Middleware), alles andere bleibt geschützt.
+
+Abgleich: Mockup 1 (Meldung) ist **drin**; die Karte in den Einstellungen (Webhook einrichten, Handy anmelden, Testmeldung) ist **zusätzlich** zum Mockup.
+
+## Etappe 3a: getrennte Aktualisierungen und Gebührenaktion
+
+- **Karte „Aktualisieren“** in den Einstellungen: fünf Quellen mit eigenem Zeitplan, Stand und Knopf. Bestellungen (kompakt, Webhook + alle 10 Min), **Artikelstamm** (neu: `syncBillbeeProducts`, nur `/products`, keine Bestellungen,
+  bricht bei leerer Antwort ab, statt alles auszulaufen), eBay-Shop (alle 6 h, neu: Knopf `POST /api/images/sync`), Cardmarket (neu: Knopf `POST /api/market-sync`) und der volle Billbee-Abruf (alle 3 h). Stand aller Quellen: `GET /api/sync-overview`.
+- **Cardmarket täglich um 0 Uhr** Berliner Zeit (`src/lib/dailyRun.ts`, 5-Minuten-Takt prüft Stunde 0 und „heute noch kein Lauf“; übersteht Sommer-/Winterzeit und Neustarts). Zusätzlich der Lauf beim Serverstart.
+- `src/lib/syncStatus.ts` merkt Beginn, Ende, Fehler und Kurzsatz je Quelle im Speicher des Servers; `src/lib/billbee/masters.ts` ist die gemeinsame Stelle für den Artikelstamm (voller Abruf und „nur Artikelstamm“).
+- **Gebührenaktion mit Enddatum:** Karte „eBay-Gebührenaktion“ (`POST /api/ebay-promo`): aktiv ja/nein, Satz, Fixbetrag, letzter Tag. Nach dem Enddatum rechnet die Bestellbewertung mit den normalen Gebühren.
+
+Abgleich: Mockup 6 (vier getrennte Aktualisierungen) ist **drin**, erweitert um den vollen Abruf als fünfte Zeile; statt der Zeitplan-Pillen steht der Zeitplan rechts neben dem Namen.
+
+## Etappe 3b: Artikel am Handy
+
+- Im Artikel-Detail (`ArtikelDetail`) steht unter der Entscheidungszeile der Block **„Für Preisvorschläge“** (Dein VK, Marktwert, Dein EK, **niedrigster Preis ohne Verlust**) und **„Lohnt sich Nachbestellen?“** als Ja/Nein/Abwarten/Unklar mit einem Satz Grund.
+- Der Grund kommt aus `src/lib/dashboard/reorderVerdict.ts` (reine Auswertung der schon berechneten Zeile, dieselben Regeln wie „Nachbestellen fällig“ aus `reorder.ts`; schon nachbestellt zählt als „Abwarten“).
+- Der niedrigste Preis ohne Verlust (`today.breakEvenVk`) löst `vk − Fix − vk·(Satz + Werbung)·(1 + USt) − Porto/Verpackung − EK = 0` mit demselben Werbesatz wie die 25-%-Linie des Korridors (ohne Fixkosten).
+- Abgleich Mockup 4: drin; die Aufnahme zeigt Testdaten mit nur 30 Stück Jahresabsatz im Shop, darum sind Porto und Verpackung je Stück dort unrealistisch hoch (der Wert rechnet mit dem echten Absatz, im Shop rund 3.000 Stück).
+  Die Kacheln „Dein VK“ und „Marktwert“ stehen weiter unten noch einmal im bestehenden Raster; sie bleiben, damit die Desktop-Ansicht unverändert ist.
+
+## Folgeetappen
+
+Keine offen. Spätere Ideen: Gewicht und Land fürs Porto je Bestellung, Mindestwert für die Meldung.

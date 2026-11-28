@@ -237,6 +237,62 @@ export function bestimmeVerletzung(
   };
 }
 
+/**
+ * Einsatz-Hinweis je Zeile der Einsätze-Tabelle (Chris 28.11.: „verletzt an ST12 aber wurde dennoch eingesetzt?").
+ *
+ * Drei verschiedene Dinge trugen bisher dasselbe Wort „verletzt":
+ *  - `verletzt-hier`: er hat sich in DIESER Disziplin verletzt, dort zählen 50 % (Regel 2).
+ *  - `genesen`: der Ausfall (ein Spieltag) war vorbei, er stand im Erholungsfenster und ist einsatzfähig.
+ *    Der Formabzug der Verletzung wirkt dort noch nach, das ist keine Sperre.
+ *  - `gesperrt`: er stand an einem Spieltag auf der Aufstellung, an dem er laut Verletzung nicht einsetzbar war.
+ *    Das darf nie vorkommen; die Anzeige zeigt es rot, statt es zu verstecken.
+ */
+export type EinsatzHinweis = {
+  art: "verletzt-hier" | "genesen" | "gesperrt" | "form-nachwirkung";
+  text: string;
+};
+
+function spieltagNummer(matchdayId: string | null | undefined): number | null {
+  const treffer = matchdayId?.match(/(\d+)$/);
+  return treffer ? Number(treffer[1]) : null;
+}
+
+export function bestimmeEinsatzHinweis(input: {
+  matchdayId: string;
+  disziplinId: string;
+  seasonId?: string | null;
+  injuryHistoryRows: Array<{
+    seasonId?: string;
+    matchdayId: string;
+    unavailableUntil?: string | null;
+    disciplines: Array<{ disciplineId: string }>;
+  }>;
+  /** Hat die Form an diesem Spieltag eine Verletzungs-Bremse getragen (`bremse.art === "verletzung"`)? */
+  formBremseVerletzung?: boolean;
+}): EinsatzHinweis | null {
+  const nummer = spieltagNummer(input.matchdayId);
+  for (const zeile of input.injuryHistoryRows) {
+    if (input.seasonId && zeile.seasonId && zeile.seasonId !== input.seasonId) continue;
+    if (zeile.matchdayId === input.matchdayId && zeile.disciplines.some((d) => d.disciplineId === input.disziplinId)) {
+      return { art: "verletzt-hier", text: "verletzt sich hier · × 50 %" };
+    }
+  }
+  if (nummer != null) {
+    for (const zeile of input.injuryHistoryRows) {
+      if (input.seasonId && zeile.seasonId && zeile.seasonId !== input.seasonId) continue;
+      const verletztAm = spieltagNummer(zeile.matchdayId);
+      if (verletztAm == null) continue;
+      const bis = spieltagNummer(zeile.unavailableUntil) ?? verletztAm + 1;
+      if (nummer > verletztAm && nummer <= bis) {
+        return { art: "gesperrt", text: "war verletzt · nicht einsetzbar" };
+      }
+      if (nummer === bis + 1) return { art: "genesen", text: "genesen · wieder einsatzfähig" };
+    }
+  }
+  if (input.formBremseVerletzung) return { art: "form-nachwirkung", text: "Form leidet noch unter der Verletzung" };
+  return null;
+}
+
 /* ------------------------------------------------------------------ Gehalt je Spieltag */
 
 /** Eine Saison hat 20 Spieltage; das Jahresgehalt wird in 20 Raten gebucht (Finanzkonzept V2). */
