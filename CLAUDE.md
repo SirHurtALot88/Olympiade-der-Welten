@@ -370,7 +370,13 @@ fertig, wenn (1) Aufnahmen aus der **echten App** bei 1920×1080 und 2560×1440 
 **selbst angesehen** und jede Abweichung behoben oder begründet hat (Liste drin / angepasst / fehlt), (3) kein
 Seitenscroll, keine Überlappung, kein abgeschnittener Text, keine doppelten Knöpfe, kein Platzhaltertext bleibt, und
 (4) bei Seiten je Disziplin **Stichproben über mehrere Disziplinen** (mindestens ein Feldspiel, eine Bahn, eine Bühne,
-Mini-DM/Spurt) gemacht sind. Code mit grünen Tests ohne Abgleich-Bilder ist kein fertiger Bau. Aufnahmen laufen unter
+Mini-DM/Spurt) gemacht sind. Code mit grünen Tests ohne Abgleich-Bilder ist kein fertiger Bau.
+
+**Auch für HUD und Spielerbewegung (Chris, 28.11.):** „Denk dran auch immer Sichtprüfung und Korrektur zu machen bei Mockups oder
+so Dingen die das HUD betreffen oder Player Movement.“ Jede Änderung an HUD, Arena-Anzeige oder am Bewegungsverhalten von Figuren
+(Laufwege, Rollen, Positionen, Animationswahl) braucht Bildfolgen aus der echten App oder – wenn kein Dev-Server möglich ist – aus der
+Motor-Seite `public/mockups/battle-mode.html`, selbst angesehen, mit Korrekturschleife (keine Sprünge/Teleports, kein Zittern, kein
+Stapeln, Rolle sichtbar, HUD verdeckt nichts). Befund und Korrekturen gehören in die Bau-Doku; ohne Sichtprüfung kein Merge. Aufnahmen laufen unter
 `flock /tmp/oly-aufnahme.lock` (Rechner hat 15 GB RAM, ein Browser zugleich).
 
 ## Training und Entwicklung: je Spieltag (Chris, 18.11.)
