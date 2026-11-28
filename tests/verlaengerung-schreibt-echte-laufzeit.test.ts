@@ -84,11 +84,8 @@ describe("Verlängern wartet nur auf das, was das Ergebnis verändert", () => {
   });
 
   it("das Verhandlungsfenster gibt den Token seiner aktuellen Vorschau mit", () => {
-    const MODAL = readFileSync(
-      join(process.cwd(), "app/foundation/teams-v2/ContractRenewalNegotiationModal.tsx"),
-      "utf8",
-    );
-    // Der Token vom ÖFFNEN wäre stale, sobald jemand am Gehalt dreht.
-    expect(MODAL).toContain("confirmToken: summary?.confirmToken ?? subject.confirmToken ?? null,");
+    const TISCH = readFileSync(join(process.cwd(), "app/foundation/transfermarkt-modern/VerhandlungsTisch.tsx"), "utf8");
+    // Der Token vom ÖFFNEN wäre stale, sobald jemand am Gehalt dreht — der Tisch nimmt den der zuletzt gezeigten Vorschau.
+    expect(TISCH).toContain("confirmToken: stand.confirmToken,");
   });
 });

@@ -13,6 +13,8 @@ import { computePlayerQuality } from "@/lib/ai/organic-squad/quality";
 import type { CoreAxis, OrganicPlayerView } from "@/lib/ai/organic-squad/types";
 import { teamBedeutung, VERKAUFS_ABWAEGUNG } from "@/lib/ai/organic-squad/utility";
 import { endSaisonFuerNeuenVertrag, endSaisonNummer } from "@/lib/contracts/vertragslaufzeit";
+import { annehmbareLaufzeiten, laufzeitForderungsFaktor, type LaufzeitFenster } from "@/lib/contracts/laufzeit-forderung";
+import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
 import {
   erwartungsVerlauf,
   halteWert,
@@ -309,6 +311,8 @@ export function angebotsGehaltFuer(input: {
   profil?: TeamStrategyProfile | null;
   /** Zusaetzlicher Faktor (z. B. Moral oder Nachverhandlung bei der Verlaengerung). */
   faktor?: (laufzeit: number) => number;
+  /** Laufzeit-Forderung (28.11., `laufzeitFensterFuer`): Aufschlag fuer die Abweichung von seinem Fenster; `null` ohne Stempel. */
+  laufzeitFenster?: LaufzeitFenster | null;
 }): (laufzeit: number, form: ContractShape) => number {
   return (laufzeit, form) => {
     // Wunschpreis fuer Laufzeit UND Form, wie die Verhandlung ihn bucht (`buildPlayerContractPreference`).
@@ -320,7 +324,7 @@ export function angebotsGehaltFuer(input: {
       teamFit: input.teamFit ?? null,
       salaryPreferenceAdjustmentPct: aufschlag,
     });
-    return Math.max(0, input.basisGehalt) * f * (input.faktor ? input.faktor(laufzeit) : 1);
+    return Math.max(0, input.basisGehalt) * f * (input.faktor ? input.faktor(laufzeit) : 1) * laufzeitForderungsFaktor(input.laufzeitFenster, laufzeit);
   };
 }
 
@@ -348,6 +352,9 @@ export function laufenderVertragswert(input: {
   }
   const basis = Math.max(0, input.player.salaryDemand ?? input.player.displaySalary ?? 0) || VERTRAGSWERT.MARKTGEHALT_ANTEIL * kontext.spieler.marktwert;
   const profil = getTeamStrategyProfile(input.gameState, input.teamId);
+  const laufzeitFenster = laufzeitFensterFuer(input.gameState, input.player, { profil, rosterEntry: input.rosterEntry, leistungsFaktor: input.leistungsFaktor });
+  const erlaubt = [1, 2, 3, 4, 5].filter((l) => l <= maxLaufzeit);
+  const annehmbar = annehmbareLaufzeiten(laufzeitFenster, erlaubt);
   const verlaengerung = waehleLaufzeit({
     spieler: kontext.spieler,
     wunschFenster: wunschFensterVon(buildPlayerContractPreference(input.player, profil)),
@@ -355,9 +362,10 @@ export function laufenderVertragswert(input: {
       player: input.player,
       basisGehalt: basis,
       profil,
+      laufzeitFenster,
     }),
     handel: kontext.charakter.handel,
-    laufzeiten: [1, 2, 3, 4, 5].filter((l) => l <= maxLaufzeit),
+    laufzeiten: annehmbar.length > 0 ? annehmbar : erlaubt,
   });
   // Halten am Vertragsende = verlaengern: W der besten Verlaengerung (Erwartungswert). Die Kosten eines Ersatzes stehen in der
   // Verkaufsabwaegung (Wechselkosten, Ersatzrisiko), nicht hier — sonst zaehlten sie doppelt.

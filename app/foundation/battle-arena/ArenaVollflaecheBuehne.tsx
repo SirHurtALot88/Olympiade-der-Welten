@@ -17,6 +17,10 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
  *   --arena-rechts-frei  Platz rechts oben für Anmelde-Badge und Fehler-Flagge des Hosts
  *   --arena-leiste-breite Breite der Leiste, damit die Reiterzeile des Motors nicht darunter läuft
  *   --arena-cv-breite    Breite der Leinwand: volle Bühnenbreite, außer die Höhe reicht nicht
+ *   --arena-dock-max     Obergrenze für die Höhe des HUD-Docks unter dem Bild (was darüber wächst, scrollt
+ *                        innen) — damit die Leinwand nicht mit dem Inhalt des Docks schrumpft (Chris
+ *                        28.11.: „bildausschnitt wird immer kleiner“; Climbing: Dock 328 → 443 px im
+ *                        Spiel, Leinwand 976 → 778 px)
  *
  * Reine Darstellung: Motor-Koordinaten, IDs und DOM-Reihenfolge des Motors bleiben unverändert; die
  * Leinwand zeichnet der Motor selbst scharf nach (leinwandScharf() in battle-mode.engine.js).
@@ -26,6 +30,10 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 const LEINWAND_VERHAELTNIS = 1240 / 470;
 /** Mindesthöhe für Ticker + Wertung unter dem Feld, bevor die Leinwand schmaler wird. */
 const UNTEN_MIN_PX = 130;
+/** Anteil der Rahmenhöhe, bis zu dem das HUD-Dock unter dem Bild wachsen darf (Obergrenze, nicht inhaltsabhängig). */
+const DOCK_ANTEIL = 0.24;
+const DOCK_MIN_PX = 150;
+const DOCK_MAX_PX = 340;
 /** Unter dieser Fenstergröße (Handy, sehr kleines Fenster) bleibt die Arena im Seitenfluss. */
 const VOLLFLAECHE_MEDIA = "(min-width: 900px) and (min-height: 560px)";
 
@@ -66,6 +74,15 @@ export function berechneLeinwandBreite(args: {
   const verfuegbar = args.rahmenHoehe - args.andereZeilenHoehe - untenMin;
   const ausHoehe = verfuegbar * LEINWAND_VERHAELTNIS;
   return Math.floor(Math.max(320, Math.min(args.hauptBreite, ausHoehe)));
+}
+
+/**
+ * Obergrenze für die Höhe des HUD-Docks in der Vollfläche: ein Anteil der Rahmenhöhe, begrenzt. Sie hängt nur
+ * vom Fenster ab, nie vom Inhalt des Docks — ein Dock, das im Spiel über sie hinaus wüchse (Climbing), scrollt
+ * innen, und die Leinwand behält ihre Größe (berechneLeinwandBreite rechnet mit dem gemessenen Rest).
+ */
+export function berechneDockMax(rahmenHoehe: number): number {
+  return Math.round(Math.min(DOCK_MAX_PX, Math.max(DOCK_MIN_PX, rahmenHoehe * DOCK_ANTEIL)));
 }
 
 export default function ArenaVollflaecheBuehne({
@@ -123,6 +140,7 @@ export default function ArenaVollflaecheBuehne({
     const wurzel = buehne.querySelector<HTMLElement>(".oly-battle-arena");
     if (!voll) {
       wurzel?.style.removeProperty("--arena-cv-breite");
+      wurzel?.style.removeProperty("--arena-dock-max");
       return;
     }
     const kante = messeNavigationsKante();
@@ -134,6 +152,10 @@ export default function ArenaVollflaecheBuehne({
     const rahmen = wurzel?.querySelector<HTMLElement>("#p2 .frame");
     const haupt = rahmen?.querySelector<HTMLElement>(":scope > .arenaHaupt");
     const raum = haupt?.querySelector<HTMLElement>(":scope > .arenaraum");
+    if (wurzel && rahmen && rahmen.clientHeight > 0) {
+      const dock = `${berechneDockMax(rahmen.clientHeight)}px`;
+      if (wurzel.style.getPropertyValue("--arena-dock-max") !== dock) wurzel.style.setProperty("--arena-dock-max", dock);
+    }
     if (!wurzel || !rahmen || !haupt || !raum || raum.offsetHeight === 0) return;
     const unten = rahmen.querySelector<HTMLElement>(":scope > .untenraum");
     const breite = berechneLeinwandBreite({

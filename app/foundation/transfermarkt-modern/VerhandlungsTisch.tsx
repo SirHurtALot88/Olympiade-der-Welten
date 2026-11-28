@@ -8,7 +8,7 @@ import { CONTRACT_SHAPE_LABELS } from "@/lib/foundation/contract-shape-label";
 import type { ContractNegotiationPreview } from "@/lib/market/contract-negotiation-preview";
 import type { TransfermarktBuyPreview } from "@/lib/market/transfermarkt-buy-service";
 import type { RangWirkung } from "@/lib/market/transfermarkt-kaderstaerke";
-import { formatMarketPreviewError } from "@/lib/room/parse-room-write-context";
+import { formatMarketPreviewError, lookupRoomWriteErrorMessage } from "@/lib/room/parse-room-write-context";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 
 import { betragC, begrenze, de, jeSpieltag, rangText } from "./tm-format";
@@ -18,7 +18,10 @@ import { useEscSchliesst } from "@/app/foundation/shared/klickregel";
 import type { KlauselZeile } from "@/lib/marketing/marketing-klausel";
 import type { Werbeklausel } from "@/lib/marketing/marketing-modell";
 import WerbeklauselBlock from "./WerbeklauselBlock";
+import LeistungsSpalte from "./LeistungsSpalte";
 import type { VertragswertAnzeige } from "@/lib/contracts/vertragswert-spielstand";
+import type { VerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
+import { bewerteLaufzeit, laufzeitForderungSatz, type LaufzeitBewertung } from "@/lib/contracts/laufzeit-forderung";
 
 /**
  * VERHANDLUNGSTISCH (Mockup 18.11.): EIN Dialog für Kauf und Verlängerung. Drei Spalten — der Spieler und warum er so
@@ -66,8 +69,14 @@ export type TischProps = {
   /** Freier Betrag laut Vorstand-Freigabe (`null` = keine Daten, keine Sperre). Gilt für Ablöse UND Gehalt. */
   freigabeFrei?: number | null;
   onErstVerkaufen?: () => void;
+  /** Verlaengerung: „zum Verkaufswert ziehen lassen“ hat ihn freigegeben (ausgelaufener Vertrag, sofortiger Verkauf). */
+  onFreigegeben?: () => Promise<void> | void;
   onSchliessen: () => void;
-  onAbgeschlossen: (nachher: { gameStateAfter: GameState | null }) => Promise<void> | void;
+  onAbgeschlossen: (nachher: {
+    gameStateAfter: GameState | null;
+    /** Verlaengerung: was WIRKLICH unterschrieben wurde (Vertragsereignis des Servers), fuer die Quittung. */
+    vertrag?: { laufzeit: number | null; gehalt: number | null } | null;
+  }) => Promise<void> | void;
 };
 
 type Verdikt = "accept" | "counter_money" | "counter_conditions" | "reject_lowball" | "reject_not_about_money" | "reject_affront";
@@ -90,28 +99,53 @@ type Stand = {
   gehaltK: number | null;
   /** Vertragswert (Stempel `vertragsPlan`): Erwartung im Nebel gestuft, Formkarten-Beitrag — vom Server vergroebert. */
   anzeige: VertragswertAnzeige | null;
+  /** Verhandlungsfenster (28.11.): Leistung, Entwicklung, Form/Moral, Verletzungen, Kaderrang — im Nebel vom Server vergroebert. */
+  info: VerhandlungsInfo | null;
+  /** Laufzeit-Forderung (28.11.): Fenster und Bewertung der angebotenen Laufzeit; `null` ohne Regel. */
+  laufzeit: LaufzeitBewertung | null;
+  /** Nur Verlaengerung: Abgang zum Verkaufswert, falls nicht verlaengert wird. */
+  abgang: { verkaufswert: number | null; marktwert: number | null; freigabeMoeglich: boolean } | null;
+  /** Nur Verlaengerung: W des Angebots gegen Abgang minus Ersatz (dieselbe Rechnung wie die KI). */
+  vwUrteil: { wert: number; abgang: number; lohnt: boolean } | null;
+  /** Nur Verlaengerung: hoechste Laufzeit, die die Moral zulaesst (`null` = keine Grenze). */
+  moralLimit: number | null;
+  /** Nur Verlaengerung mitten in der Saison: ab wann und mit welchem Gehalt je Spieltag. */
+  inSaison: { abSpieltag: number; endSaisonLabel?: string | null; altesGehaltSaison: number; neuesGehaltSaison: number; altesGehaltProSpieltag: number; neuesGehaltProSpieltag: number } | null;
 };
 
 type Antwort = {
   art: "ja" | "gegen" | "nein";
   titel: string;
   text: string;
+  /** Absage wegen der Laufzeit (28.11.): seine Mindestlaufzeit, die man stattdessen anbieten kann. */
+  mindestLaufzeit?: number | null;
   gegenGehalt?: number | null;
   gegenBedingungen?: { contractLength: number; contractShape: ContractShape } | null;
 };
 
-/** Hinweise über den Stand unserer eigenen Rechnung — kein Deal-Risiko, also nie im Verhandlungsfenster. */
+/** Hinweise über den Stand unserer eigenen Rechnung oder den Ablauf — kein Deal-Risiko, also nie im Verhandlungsfenster. */
 const SUPPRESSED_NEGOTIATION_WARNING_CODES = new Set([
   "market_bracket_factor_preview_pending",
   "preview_only_contract_negotiation",
   "trait_salary_factor_source_missing",
+  "confirm_required_before_contract_write",
+  "player_returns_to_free_agent_pool",
+  "vertragsentscheidung_nachgeholt",
 ]);
 
+/** EIN Weg vom Server-Code zum Satz: Schreibweg-Fehler (Raum, Phase) zuerst, dann die Verhandlungs-Signale (nie roher Code). */
+export function hinweisText(code: string): string {
+  return lookupRoomWriteErrorMessage(code) ?? BLOCK_TEXT[code] ?? formatNegotiationSignalLabel(code);
+}
+
 function sichtbareHinweise(codes: readonly string[] | null | undefined, max: number): string[] {
-  return (codes ?? [])
-    .filter((code) => !SUPPRESSED_NEGOTIATION_WARNING_CODES.has(code))
-    .map((code) => formatNegotiationSignalLabel(code))
-    .slice(0, max);
+  return Array.from(
+    new Set(
+      (codes ?? [])
+        .filter((code) => !SUPPRESSED_NEGOTIATION_WARNING_CODES.has(code))
+        .map((code) => hinweisText(code)),
+    ),
+  ).slice(0, max);
 }
 
 const BLOCK_TEXT: Record<string, string> = {
@@ -141,6 +175,12 @@ function normalisiere(modus: TischModus, antwort: any): Stand | null {
       klausel: s.klausel ?? null,
       gehaltK: s.gehaltMitKlausel ?? null,
       anzeige: s.vertragswertAnzeige ?? null,
+      info: s.verhandlungsInfo ?? null,
+      laufzeit: s.laufzeitForderung ?? null,
+      abgang: null,
+      vwUrteil: null,
+      moralLimit: null,
+      inSaison: null,
     };
   }
   const neg = summary.negotiationPreview ?? null;
@@ -160,6 +200,12 @@ function normalisiere(modus: TischModus, antwort: any): Stand | null {
     klausel: summary.klausel ?? null,
     gehaltK: summary.klausel?.gehalt ?? null,
     anzeige: summary.vertragswertAnzeige ?? null,
+    info: summary.verhandlungsInfo ?? null,
+    laufzeit: neg.laufzeitForderung ?? null,
+    abgang: summary.abgang ?? null,
+    vwUrteil: summary.vertragswertUrteil ?? null,
+    moralLimit: typeof summary.morale?.contractLengthLimit === "number" ? summary.morale.contractLengthLimit : null,
+    inSaison: summary.inSaison ?? null,
   };
 }
 
@@ -290,6 +336,18 @@ export default function VerhandlungsTisch(props: TischProps) {
   function verhandeln() {
     if (!stand || beschaeftigt) return;
     const verdikt = (neg.verdict ?? "accept") as Verdikt;
+    const lz = stand.laufzeit;
+    if (lz?.abgelehnt) {
+      // LAUFZEIT-FORDERUNG (28.11.): mehr als eine Saison unter seiner Mindestlaufzeit — kein Betrag rettet das. Kein Vertrauensbruch:
+      // er hat eine Bedingung genannt, keine Zahl abgelehnt.
+      setAntwort({
+        art: "nein",
+        titel: "Absage: zu kurz",
+        text: `${name} will mindestens ${lz.mindest} Saison${lz.mindest === 1 ? "" : "s"} oder geht.${modus === "verl" ? " Biete die Laufzeit an oder lass ihn zum Verkaufswert ziehen." : ""}`,
+        mindestLaufzeit: lz.mindest,
+      });
+      return;
+    }
     if (verdikt === "reject_lowball" || verdikt === "reject_not_about_money" || verdikt === "reject_affront") {
       void schreibeErgebnis("rejected_bad_experience", [
         verdikt === "reject_affront" ? "negotiation_rejected_affront" : verdikt === "reject_not_about_money" ? "negotiation_rejected_not_about_money" : "negotiation_rejected_bad_experience",
@@ -347,6 +405,40 @@ export default function VerhandlungsTisch(props: TischProps) {
     setAntwort({ art: "ja", titel: "Gegenangebot eingeschlagen", text: `${name} ist einverstanden. Du kannst jetzt abschließen.` });
   }
 
+  /**
+   * „ZUM VERKAUFSWERT ZIEHEN LASSEN“ (Chris 28.11.): ist der Vertrag schon ausgelaufen (Saisonende-Fenster), geht er jetzt ueber den
+   * bestehenden Freigabe-Weg (`action: "release"`, Verkauf zum Verkaufswert). Laeuft er noch, endet der Vertrag zum Saisonende von selbst
+   * (Verkauf am Vertragsende zum Verkaufswert) — dann schliesst das Fenster nur.
+   */
+  async function ziehenLassen() {
+    if (beschaeftigt || modus !== "verl") return;
+    if (!stand?.abgang?.freigabeMoeglich) {
+      props.onSchliessen();
+      return;
+    }
+    setBeschaeftigt(true);
+    setFehler(null);
+    try {
+      const basis = { saveId, teamId, playerId, action: "release", source };
+      const vorschau = await postJson<any>("/api/contracts/renewal", schreibKontext({ ...basis, dryRun: true }, kontext));
+      const token = vorschau.daten?.summary?.confirmToken ?? null;
+      if (!vorschau.ok || !token || vorschau.daten?.summary?.ok === false) {
+        setFehler(hinweisText(vorschau.daten?.summary?.blockingReasons?.[0] ?? vorschau.daten?.error ?? "Freigabe nicht möglich."));
+        return;
+      }
+      const { ok, daten } = await postJson<any>("/api/contracts/renewal", schreibKontext({ ...basis, dryRun: false, confirmToken: token }, kontext));
+      if (!ok || !daten?.success) {
+        setFehler(hinweisText(daten?.summary?.blockingReasons?.[0] ?? daten?.error ?? "Freigabe nicht möglich."));
+        return;
+      }
+      await (props.onFreigegeben ?? props.onSchliessen)();
+    } catch {
+      setFehler("Freigabe fehlgeschlagen.");
+    } finally {
+      setBeschaeftigt(false);
+    }
+  }
+
   async function abschliessen() {
     if (!stand || beschaeftigt || antwort?.art !== "ja") return;
     setBeschaeftigt(true);
@@ -396,7 +488,11 @@ export default function VerhandlungsTisch(props: TischProps) {
         );
         return;
       }
-      await props.onAbgeschlossen({ gameStateAfter: (daten?.gameStateAfter as GameState | undefined) ?? null });
+      const ereignis = daten?.summary?.contractEvent ?? null;
+      await props.onAbgeschlossen({
+        gameStateAfter: (daten?.gameStateAfter as GameState | undefined) ?? null,
+        vertrag: ereignis ? { laufzeit: ereignis.newLength ?? null, gehalt: ereignis.newSalary ?? null } : null,
+      });
     } catch {
       setFehler("Abschluss fehlgeschlagen.");
     } finally {
@@ -514,6 +610,8 @@ export default function VerhandlungsTisch(props: TischProps) {
               </div>
             </div>
           </div>
+          {/* Leistung (28.11.): was der Spieler gebracht hat und wie er drauf ist — gezeigt = gebucht, im Nebel vom Server vergroebert. */}
+          <LeistungsSpalte info={stand?.info ?? null} modus={modus} laedt={!stand} />
           {/* Angebot */}
           <div>
             <div className="dsp">
@@ -543,12 +641,33 @@ export default function VerhandlungsTisch(props: TischProps) {
                 <div>
                   <h4>Laufzeit</h4>
                   <div className="seg">
-                    {Array.from({ length: maxLaenge }, (_, i) => i + 1).map((n) => (
-                      <button key={n} type="button" className={`${(laenge ?? wunschLaenge) === n ? "an" : ""} ${wunschLaenge === n ? "wunsch" : ""}`} onClick={() => { setLaenge(n); setAntwort(null); }} disabled={beschaeftigt}>
-                        {n}<small>{n === 1 ? "Saison" : "Saisons"}</small>
-                      </button>
-                    ))}
+                    {Array.from({ length: maxLaenge }, (_, i) => i + 1).map((n) => {
+                      // Laufzeit-Forderung (28.11.): seine Grenzen stehen am Knopf — „nein“ lehnt er ab, „+x %“ kostet Aufschlag.
+                      const b = stand?.laufzeit ? bewerteLaufzeit(stand.laufzeit, n) : null;
+                      // Ueber dem Moral-Limit ist eine Laufzeit nicht unterschreibbar: gesperrt, und dort steht auch kein „sein Wunsch“.
+                      const ueberMoral = stand?.moralLimit != null && n > stand.moralLimit;
+                      const marke = ueberMoral ? "Moral" : b?.abgelehnt ? "nein" : b && b.aufschlagPct > 0 ? `+${Math.round(b.aufschlagPct * 100)} %` : null;
+                      return (
+                        <button
+                          key={n}
+                          type="button"
+                          className={`${(laenge ?? wunschLaenge) === n ? "an" : ""} ${wunschLaenge === n && !ueberMoral ? "wunsch" : ""} ${ueberMoral ? "gesp" : b?.abgelehnt ? "lz-nein" : marke ? "lz-auf" : ""}`}
+                          onClick={() => { setLaenge(n); setAntwort(null); }}
+                          disabled={beschaeftigt || ueberMoral}
+                          title={ueberMoral ? `Die Moral begrenzt die Laufzeit auf ${stand?.moralLimit} — ${n} Saisons ist nicht unterschreibbar.` : b ? laufzeitForderungSatz(b) : undefined}
+                          data-testid={`tisch-laufzeit-${n}`}
+                        >
+                          {n}<small>{marke ?? (n === 1 ? "Saison" : "Saisons")}</small>
+                        </button>
+                      );
+                    })}
                   </div>
+                  {stand?.laufzeit ? (
+                    <div className={`lz-satz ${stand.laufzeit.abgelehnt ? "w" : stand.laufzeit.aufschlagPct > 0 ? "a" : ""}`} data-testid="tisch-laufzeit-forderung">
+                      {laufzeitForderungSatz(stand.laufzeit)}
+                      <small> {stand.laufzeit.haltung === "fest" ? "Besteht auf seiner Länge." : stand.laufzeit.haltung === "flexibel" ? "Bei der Länge flexibel." : ""}</small>
+                    </div>
+                  ) : null}
                 </div>
                 <div>
                   <h4>Vertragsform</h4>
@@ -594,6 +713,18 @@ export default function VerhandlungsTisch(props: TischProps) {
                   {props.bildUrl ? <img className="por" src={props.bildUrl} alt="" /> : <span />}
                   <span><b>{antwort.titel}</b><small>{antwort.text}</small></span>
                   {antwort.art === "gegen" && <button type="button" className="knopf klein" onClick={gegenangebotAnnehmen}>Einschlagen</button>}
+                  {antwort.mindestLaufzeit != null && (
+                    <span className="antw-wahl">
+                      <button type="button" className="knopf klein" onClick={() => { setLaenge(antwort.mindestLaufzeit ?? null); setAntwort(null); }} data-testid="tisch-mindest-anbieten">
+                        {antwort.mindestLaufzeit} {antwort.mindestLaufzeit === 1 ? "Saison" : "Saisons"} anbieten
+                      </button>
+                      {modus === "verl" && (
+                        <button type="button" className="knopf klein rot" onClick={() => void ziehenLassen()} disabled={beschaeftigt} data-testid="tisch-ziehen-lassen">
+                          Zum VK ziehen lassen{stand?.abgang?.verkaufswert != null ? ` · ${betragC(stand.abgang.verkaufswert)}` : ""}
+                        </button>
+                      )}
+                    </span>
+                  )}
                 </div>
               )}
               {fehler && <div className="hin w">{fehler}</div>}
@@ -602,7 +733,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                 <span className="sp" />
                 <button type="button" className={`knopf ${antwort?.art === "ja" ? "" : "haupt"} ${kannVerhandeln ? "" : "zu"}`} disabled={!kannVerhandeln} onClick={verhandeln} data-testid="tm-verhandeln">Verhandeln</button>
                 <button type="button" className={`knopf ${kannAbschliessen ? "haupt" : "zu"}`} disabled={!kannAbschliessen} onClick={() => void abschliessen()} data-testid="tm-abschliessen">
-                  {modus === "kauf" ? "Kauf abschließen" : "Verlängerung abschließen"}
+                  {modus === "kauf" ? "Kauf abschließen" : `${laenge ?? wunschLaenge ?? 2} ${(laenge ?? wunschLaenge ?? 2) === 1 ? "Saison" : "Saisons"} unterschreiben`}
                 </button>
               </div>
             </div>
@@ -618,7 +749,25 @@ export default function VerhandlungsTisch(props: TischProps) {
                   <div className={`z sum ${(stand?.cashAfter ?? 0) < 0 ? "neg" : ""}`}><span>Kasse danach</span><b className="t">{betragC(stand?.cashAfter ?? null)}</b></div>
                 </div>
               ) : (
-                <div className="hin">Ohne Verlängerung läuft der Vertrag nach dieser Saison aus; {name} verlässt dann den Kader. Niedrige Moral begrenzt die Laufzeit und hebt die Forderung.</div>
+                <>
+                  <div className="fw" data-testid="tisch-abgang">
+                    <div className="z"><span>Marktwert</span><b className="t">{betragC(stand?.abgang?.marktwert ?? stand?.info?.marktwert ?? null)}</b></div>
+                    <div className="z"><span>Ohne Verlängerung: Abgang zum VK</span><b className="t">{betragC(stand?.abgang?.verkaufswert ?? null)}</b></div>
+                    {stand?.vwUrteil ? (
+                      <div className={`z sum ${stand.vwUrteil.lohnt ? "" : "neg"}`} data-testid="tisch-vertragswert" title="Vertragswert W dieses Angebots (Nutzen minus Gehalt nach Jahresplan, gewichtet nach der Erwartung) gegen den Abgang zum Verkaufswert minus die Kosten eines gleichwertigen Ersatzes. Dieselbe Rechnung wie die KI.">
+                        <span>Vertragswert dieses Angebots</span>
+                        <b className="t">{de(stand.vwUrteil.wert, 1)} C<small>{stand.vwUrteil.lohnt ? "lohnt" : "lohnt nicht"} · Abgang {de(stand.vwUrteil.abgang, 1)}</small></b>
+                      </div>
+                    ) : null}
+                  </div>
+                  {stand?.inSaison ? (
+                    <div className="hin a" data-testid="tisch-in-saison">
+                      Mitten in der Saison: gilt ab Spieltag {stand.inSaison.abSpieltag}{stand.inSaison.endSaisonLabel ? `, läuft bis Ende ${stand.inSaison.endSaisonLabel}` : ""}. Bisher {betragC(stand.inSaison.altesGehaltSaison)} je Saison ({betragC(stand.inSaison.altesGehaltProSpieltag, 2)} je Spieltag), neu {betragC(stand.inSaison.neuesGehaltSaison)} ({betragC(stand.inSaison.neuesGehaltProSpieltag, 2)} je Spieltag).
+                    </div>
+                  ) : (
+                    <div className="hin">Ohne Verlängerung endet der Vertrag nach dieser Saison; {name} geht dann ablösefrei zum Verkaufswert (Verkauf am Vertragsende).</div>
+                  )}
+                </>
               )}
               {gesperrt && (
                 <div className="vorst rot">
@@ -659,7 +808,8 @@ export default function VerhandlungsTisch(props: TischProps) {
                   laufzeit={laenge ?? wunschLaenge ?? 2}
                 />
               ) : null}
-              <h4>Kaderränge, wenn er {modus === "kauf" ? "kommt" : "bleibt"}</h4>
+              {modus === "kauf" && (<>
+              <h4>Kaderränge, wenn er kommt</h4>
               <div className="rw">
                 {props.wirkungen
                   .filter((w) => w.nachherBest !== w.vorher || w.nachherSchlecht !== w.vorher)
@@ -674,8 +824,9 @@ export default function VerhandlungsTisch(props: TischProps) {
                   <div style={{ gridColumn: "1 / -1" }}><span>Kein Rang ändert sich.</span></div>
                 )}
               </div>
+              </>)}
               {stand && stand.blocking.length > 0 && (
-                <div className="hin w">{stand.blocking.map((b) => formatMarketPreviewError(b) ?? BLOCK_TEXT[b] ?? "Nicht möglich.").join(" · ")}</div>
+                <div className="hin w" data-testid="tisch-blocker">{Array.from(new Set(stand.blocking.filter((b) => b !== "negotiation_verdict_rejected").map((b) => hinweisText(b)))).join(" · ")}</div>
               )}
               <div className="hin">Bis zur Zusage (und innerhalb der Freigabe) bleibt „Abschließen“ gesperrt. Die Vorschau rechnet bei jeder Änderung neu.</div>
             </div>

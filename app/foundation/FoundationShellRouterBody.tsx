@@ -8,7 +8,6 @@ import { getSeasonEndPayoutStatus } from "@/lib/season/season-end-sponsor-payout
 import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
 import { FoundationShellRouterCockpit, FoundationShellRouterHistoryV2, FoundationShellRouterMarketSell, FoundationShellRouterMarketV2, FoundationShellRouterMatchdayResult, FoundationShellRouterPrize, FoundationShellRouterSeasonPreview, FoundationShellRouterTeams, FoundationShellRouterTraining } from "@/app/foundation/FoundationShellRouter";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
-import ContractRenewalNegotiationModal from "@/app/foundation/teams-v2/ContractRenewalNegotiationModal";
 import { formatNlMoney, formatNlCoins } from "@/components/foundation/new-look/nl-format";
 import { VeloPendingRanking } from "@/components/foundation/velo-ui";
 import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from "react";
@@ -199,6 +198,8 @@ const FoundationSeasonFinalePanel = dynamic(
   () => import("@/app/foundation/season-v2/FoundationSeasonFinalePanel"),
   { ssr: false },
 );
+/** Das eine Verhandlungsfenster fuer Verlaengerungen (Chris 28.11.), erst beim Oeffnen geladen. */
+const VerlaengerungsTischHost = dynamic(() => import("@/app/foundation/transfermarkt-modern/VerlaengerungsTischHost"), { ssr: false });
 const VertragsentscheidungNachholen = dynamic(
   () => import("@/app/foundation/season-v2/VertragsentscheidungNachholen"),
   { ssr: false },
@@ -385,7 +386,6 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   commandSearchInputRef,
   commitPlayerGeneratorDraft,
   completeSeasonBriefingAndContinue,
-  confirmContractRenewalNegotiation,
   confirmFacilityMaintenance,
   confirmFacilityUpgrade,
   confirmTransfermarktSell,
@@ -537,7 +537,6 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   readSourceLabel,
   reloadSeasonStandingsOverview,
   removeTransferWishlistEntry,
-  requestContractRenewalPreview,
   resetTableColumnWidth,
   resetTableLayout,
   resolvedTeamControlSettings,
@@ -2027,20 +2026,36 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             hostProps={foundationTeamsViewHostProps}
           />
 
-          {/* Gehaltsverhandlung („Verlängern") — Overlay-Modal, bewusst auf
-              Body-Ebene gemountet, damit es sowohl aus dem Kader-Tab
-              (FoundationTeamsNewLook) als auch aus dem Verträge-Tab
-              (FoundationTeamsDetailPanel, inkl. Auslauf-Center) funktioniert.
-              Alle Zahlen kommen aus der Server-Preview (dryRun), Bestätigen
-              läuft über den bestehenden Renewal-Apply-Pfad. */}
+          {/* EIN VERHANDLUNGSFENSTER UEBERALL (Chris 28.11.): „Verlängern“ aus Kader, Teams-Detail (inkl. Auslauf-Center), Drawer,
+              Spielerseite, Saisonfinale und Nachhol-Karte oeffnet denselben Verhandlungstisch wie der Transfermarkt — auf Body-Ebene,
+              damit er ueber jeder Ansicht liegt. Vorschau und Abschluss holt das Fenster selbst (`/api/contracts/renewal`). */}
           {contractRenewalNegotiation ? (
-            <ContractRenewalNegotiationModal
-              subject={contractRenewalNegotiation}
-              busy={contractRenewalBusy != null && !String(contractRenewalBusy).startsWith("preview:")}
-              error={contractRenewalError}
-              requestPreview={requestContractRenewalPreview}
-              onConfirm={(draft) => void confirmContractRenewalNegotiation(draft)}
-              onClose={() => setContractRenewalNegotiation(null)}
+            <VerlaengerungsTischHost
+              subjekt={contractRenewalNegotiation}
+              gameState={gameState}
+              saveId={activeSaveId}
+              source={readMeta.source === "prisma" ? "prisma" : "sqlite"}
+              controlMode={
+                buildTeamControlSettingsMap(gameState.teams, gameState.seasonState.teamControlSettings)[contractRenewalNegotiation.teamId]?.controlMode ?? null
+              }
+              roomContext={roomContext}
+              onSchliessen={() => setContractRenewalNegotiation(null)}
+              onAbgeschlossen={async (art, vertrag) => {
+                const name = contractRenewalNegotiation.playerName;
+                setContractRenewalNegotiation(null);
+                /* DIE QUITTUNG SAGT, WAS UNTERSCHRIEBEN WURDE (Zahlen aus dem Vertragsereignis des Servers): eine Saison heisst „läuft danach aus“. */
+                const laufzeit = vertrag?.laufzeit ?? null;
+                setFoundationActionFeedback({
+                  tone: "success",
+                  title: art === "verlaengert" ? "Vertrag verlängert" : "Spieler freigegeben",
+                  detail:
+                    art === "verlaengert"
+                      ? `${name}: ${laufzeit != null ? `${laufzeit} Saison${laufzeit === 1 ? "" : "s"}` : "neuer Vertrag"}${vertrag?.gehalt != null ? ` zu ${vertrag.gehalt.toFixed(2).replace(".", ",")} C je Saison` : ""} unterschrieben.${laufzeit === 1 ? " Eine Saison heißt: der Vertrag läuft danach aus." : ""}`
+                      : `${name}: zum Verkaufswert freigegeben.`,
+                });
+                await foundationMarketV2ShellHostProps.loadSave(activeSaveId);
+                if (isSeasonEndPhase(gameState.gamePhase)) void runPreSeasonWorkflowPreview();
+              }}
             />
           ) : null}
 
