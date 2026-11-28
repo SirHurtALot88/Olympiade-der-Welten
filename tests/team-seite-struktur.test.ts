@@ -45,6 +45,12 @@ describe("Team-Seite: Karten", () => {
     expect(modern).toMatch(/vkSichtbar: eigenesTeam/);
   });
 
+  it("MVS, PP und Achsenwerte laufen über die gemeinsamen Formatierer, MVS nur mit Wertung (mvsAlsGuete)", () => {
+    expect(modern).toContain("formatMvsKarte(s.mvs)");
+    expect(modern).toContain("mvsAlsGuete(s.mvs)");
+    expect(modern).toContain("formatAchsenWert(werte[a])");
+  });
+
   it("Verkaufen und Verlängern öffnen das eine Verhandlungsfenster, kein eigener Dialog", () => {
     expect(modern).toContain("props.openMarketSellModal(");
     expect(modern).toContain("props.openContractRenewalNegotiation(");

@@ -22,9 +22,10 @@ import {
   resolveLeagueRankFromPool,
   type PlayerStarTier,
 } from "@/lib/foundation/player-star-tier";
+import { mvsAlsGuete } from "@/lib/foundation/player-rating-contract";
 import { deriveRosterTargets } from "@/lib/foundation/roster-limits";
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
-import { kartenRaster, verkaufenStatus, verlaengernStatus } from "@/lib/foundation/team-seite-karten";
+import { formatAchsenWert, formatMvsKarte, formatPpKarte, kartenRaster, verkaufenStatus, verlaengernStatus } from "@/lib/foundation/team-seite-karten";
 import { verletzteIdsVon, MUEDE_AB, type NebelStufe } from "@/lib/foundation/team-seite-modell";
 import { baueFormMoralAnzeige, type FormMoralAnzeige } from "@/lib/lineups/form-moral-anzeige";
 import { formatLeagueTierLabel } from "@/lib/season/league-history";
@@ -135,11 +136,11 @@ type KartenSpieler = {
   stufe: NebelStufe;
 };
 
-function RangChip({ label, wert, rang, tier, nk }: { label: string; wert: number | null; rang: number | null; tier: PlayerStarTier | null; nk: number }) {
+function RangChip({ label, text, rang, tier }: { label: string; text: string; rang: number | null; tier: PlayerStarTier | null }) {
   return (
     <span className={tier ? `r-${TIER_KLASSE[tier].slice(2)}` : undefined} title={`${label}${rang != null ? ` · Liga-Rang ${rang}` : ""}${tier ? ` · ${getPlayerStarTierShortLabel(tier)}` : ""}`}>
       <small>{label}</small>
-      <b className="bc-t">{wert != null ? de(wert, nk) : "—"}</b>
+      <b className="bc-t">{text}</b>
       {rang != null ? <em className="bc-t">#{rang}</em> : null}
     </span>
   );
@@ -383,9 +384,9 @@ export default function TeamModern(props: TeamModernProps) {
             <KlasseTag klasse={player.className} race={player.race} />
             <h3>{player.name}</h3>
             <div className="tsm-k3">
-              <RangChip label="OVR" wert={s.ovr} rang={s.ovrRang} tier={getPlayerStarTier(s.ovrRang)} nk={0} />
-              <RangChip label="PP" wert={s.pps} rang={s.ppsRang} tier={getPlayerStarTier(s.ppsRang)} nk={1} />
-              <RangChip label="MVS" wert={s.mvs} rang={s.mvsRang} tier={getPlayerStarTier(s.mvsRang)} nk={0} />
+              <RangChip label="OVR" text={s.ovr != null ? de(s.ovr, 0) : "—"} rang={s.ovrRang} tier={getPlayerStarTier(s.ovrRang)} />
+              <RangChip label="PP" text={formatPpKarte(s.pps)} rang={s.pps != null ? s.ppsRang : null} tier={getPlayerStarTier(s.ppsRang)} />
+              <RangChip label="MVS" text={formatMvsKarte(s.mvs)} rang={mvsAlsGuete(s.mvs) != null ? s.mvsRang : null} tier={mvsAlsGuete(s.mvs) != null ? getPlayerStarTier(s.mvsRang) : null} />
             </div>
             <div className="tsm-ax4">
               {(["POW", "SPE", "MEN", "SOC"] as const).map((k, a) => (
@@ -393,10 +394,10 @@ export default function TeamModern(props: TeamModernProps) {
                   key={k}
                   className={a === hoch ? "hoch" : undefined}
                   style={{ "--c": `var(--tsm-a${a})` } as CSSProperties}
-                  title={`${k} ${werte[a] ?? "—"}${achsPpWerte[a] != null ? ` · Saison-PP dieser Achse ${de(achsPpWerte[a] as number)}` : ""}`}
+                  title={`${k} ${formatAchsenWert(werte[a])}${achsPpWerte[a] != null ? ` · Saison-PP dieser Achse ${de(achsPpWerte[a] as number)}` : ""}`}
                 >
                   <small>{k}</small>
-                  <b className="bc-t">{werte[a] ?? "—"}</b>
+                  <b className="bc-t">{formatAchsenWert(werte[a])}</b>
                   <em className="bc-t">{achsPpWerte[a] != null ? `${de(achsPpWerte[a] as number)} PP` : "—"}</em>
                 </span>
               ))}
@@ -802,8 +803,8 @@ function ListenAnsicht({
                 <b>{s.name}</b> <small>{s.row.player.className}</small>
               </td>
               <td className="bc-t">{s.ovr != null ? de(s.ovr, 0) : "—"}</td>
-              <td className="bc-t">{s.pps != null ? de(s.pps) : "—"}</td>
-              <td className="bc-t">{s.mvs != null ? de(s.mvs, 0) : "—"}</td>
+              <td className="bc-t">{formatPpKarte(s.pps)}</td>
+              <td className="bc-t">{formatMvsKarte(s.mvs)}</td>
               <td className="bc-t">
                 {s.mwVkZahl != null ? de(s.mwVkZahl) : "—"}
                 {s.diff != null && Math.abs(s.diff) >= 0.05 ? <em className={s.diff > 0 ? "bc-plus" : "bc-minus"}> ({VZ(s.diff)})</em> : null}

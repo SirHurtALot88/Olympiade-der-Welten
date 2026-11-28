@@ -12,7 +12,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { kartenRaster, verkaufenStatus, verlaengernStatus } from "@/lib/foundation/team-seite-karten";
+import { formatAchsenWert, formatMvsKarte, formatPpKarte, kartenRaster, verkaufenStatus, verlaengernStatus } from "@/lib/foundation/team-seite-karten";
 import {
   FAEHIG_ANTEIL,
   SCHWELLE_MAX,
@@ -184,5 +184,27 @@ describe("Kader-Karten: Raster und Knoepfe", () => {
     expect(verkaufenStatus({ ...basis, beschaeftigt: true }).aktiv).toBe(false);
     expect(verkaufenStatus({ ...basis, darfVerwalten: false }).aktiv).toBe(false);
     expect(verkaufenStatus({ ...basis, aktionenFrei: false, phasenHinweis: "Fenster zu" }).titel).toBe("Fenster zu");
+  });
+});
+
+describe("Kartenzahlen: MVS, PP und Achsenwerte (Fund 28.11.)", () => {
+  it("MVS wird mit einer Nachkommastelle gezeigt und ist über den Kader nicht konstant (0,5 bis 2,5 darf nicht zu „1“ werden)", () => {
+    const werte = [0.5, 0.5, 1, 2.5, 0.7];
+    const gezeigt = werte.map(formatMvsKarte);
+    expect(gezeigt).toEqual(["0,5", "0,5", "1,0", "2,5", "0,7"]);
+    expect(new Set(gezeigt).size).toBeGreaterThan(1);
+  });
+
+  it("ohne Wertung steht ein Strich statt einer Zahl (wie mvsAlsGuete der alten Karte)", () => {
+    expect(formatMvsKarte(0)).toBe("—");
+    expect(formatMvsKarte(null)).toBe("—");
+    expect(formatPpKarte(null)).toBe("—");
+    expect(formatPpKarte(4.4)).toBe("4,4");
+  });
+
+  it("Achsenwerte sind ganze Zahlen, keine Rohzahlen mit Punkt", () => {
+    expect(formatAchsenWert(34.04)).toBe("34");
+    expect(formatAchsenWert(53.24)).toBe("53");
+    expect(formatAchsenWert(null)).toBe("—");
   });
 });
