@@ -789,6 +789,135 @@
         "knoten": [
           1,
           1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          3,
+          3,
+          4,
+          4
+        ],
+        "lP5": 0.473,
+        "lP50": 1.497,
+        "lP95": 3.375,
+        "n": 1568,
+        "feldgroessen": {
+          "2": {
+            "knoten": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "lP5": 0.145,
+            "lP50": 1.433,
+            "lP95": 3.542,
+            "n": 247
+          },
+          "3": {
+            "knoten": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              2,
+              3,
+              3,
+              3
+            ],
+            "lP5": 0.539,
+            "lP50": 1.518,
+            "lP95": 3.019,
+            "n": 329
+          },
+          "4": {
+            "knoten": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              2,
+              2,
+              2,
+              2,
+              2,
+              3.4,
+              4,
+              4
+            ],
+            "lP5": 0.733,
+            "lP50": 1.423,
+            "lP95": 3.107,
+            "n": 307
+          },
+          "5": {
+            "knoten": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              2,
+              2,
+              3,
+              3,
+              4,
+              5
+            ],
+            "lP5": 0.561,
+            "lP50": 1.56,
+            "lP95": 2.784,
+            "n": 359
+          },
+          "6": {
+            "knoten": [
+              1,
+              1,
+              1,
+              1,
+              2,
+              2,
+              2,
+              2,
+              3,
+              3,
+              4,
+              4.75,
+              5
+            ],
+            "lP5": 0.643,
+            "lP50": 1.413,
+            "lP95": 2.72,
+            "n": 326
+          }
+        }
+      },
+      "duellEinMassAlt": {
+        "margeQuelle": "marge",
+        "knoten": [
+          1,
+          1,
           2,
           3,
           4,
@@ -2612,5 +2741,9 @@
         }
       ]
     }
+  },
+  "wertungEinMassQuellen": {
+    "gemessenAm": "2026-11-28",
+    "hinweis": "fechten.duell = Bahnen-Margen (Regel 'Ein Mass', Node-Motor, Kaderfamilie live-save, Feld 2..6, 40 Spiele je Paarung, beide Seiten); fechten.duellEinMassAlt = bisherige Treffer-Anker fuer schon 'alt' gebuchte Spieltage. Gezogen mit scripts/leite-wertung-ein-mass-anker-ab.mjs --schreibe."
   }
 }

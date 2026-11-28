@@ -425,15 +425,22 @@ export function beschreibeWertungsErgebnis(
   return `Platz ${ergebnis.platz} von ${ergebnis.teamIds.length}${wert}${skala}`;
 }
 
-/** Marke in der Tabellenzelle: S/N/U für Duelle, „1." bis „4." für Gruppen. */
+/**
+ * Marke in der Tabellenzelle: S/U/N für Duelle (U = Unentschieden/Remis), „1." bis „4." für Gruppen.
+ *
+ * GEZEIGT = GEBUCHT (0b, 28.11.): der Ausgang kommt aus dem GEBUCHTEN Verhaeltnis (Vorzeichen von `verhaeltnis`, das aus
+ * dem gebuchten 2/1/0 stammt), nicht aus einem erneuten Vergleich des Seitenstands -- sonst stand bei einem alten
+ * Gewichtheben-3:3, das der kg-Tiebreak als Sieg gebucht hatte, ein „U" neben 2,0 Punkten. Ohne Verhaeltnis (aeltere
+ * Zeilen) wie bisher der Seitenstand.
+ */
 export function wertungsMarke(ergebnis: MatchdayPanelSideResult | null): { text: string; ton: "s" | "z" | "n" } | null {
   if (!ergebnis) return null;
   if (ergebnis.art === "duell") {
-    return ergebnis.eigen > ergebnis.gegner
-      ? { text: "S", ton: "s" }
-      : ergebnis.eigen < ergebnis.gegner
-        ? { text: "N", ton: "n" }
-        : { text: "U", ton: "z" };
+    const d =
+      typeof ergebnis.verhaeltnis === "number" && Number.isFinite(ergebnis.verhaeltnis)
+        ? ergebnis.verhaeltnis
+        : ergebnis.eigen - ergebnis.gegner;
+    return d > 0 ? { text: "S", ton: "s" } : d < 0 ? { text: "N", ton: "n" } : { text: "U", ton: "z" };
   }
   return { text: `${ergebnis.platz}.`, ton: ergebnis.platz === 1 ? "s" : ergebnis.platz === 2 ? "z" : "n" };
 }

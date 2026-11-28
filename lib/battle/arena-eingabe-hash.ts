@@ -17,6 +17,7 @@ import { climbingFormatFuer } from "@/lib/resolve/climbing-format";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
+import { WERTUNG_EIN_MASS_DISZIPLINEN, wertungEinMassFuer } from "@/lib/resolve/wertung-ein-mass";
 
 /**
  * PP-SKALA IM EINGABE-HASH (18.11.): der Vorlauf rechnet die Spieler-PP mit (Boxscore -> PP). Wechselt
@@ -127,7 +128,10 @@ export function berechneArenaEingabeHash(input: {
       // BASKETBALL-PUSTE (22.11., lib/resolve/basketball-puste.ts): nur fuer Basketball, aus demselben Grund.
       ...(input.disciplineId === "basketball" ? { basketballPuste: basketballPusteFuer(input.gameState, input.matchdayId) } : {}),
       // BREAKING-FORMAT (22.11., lib/resolve/breaking-format.ts): nur fuer Breaking, aus demselben Grund.
-      ...(input.disciplineId === "breaking" ? { breakingFormat: breakingFormatFuer(input.gameState, input.matchdayId) } : {}) }))
+      ...(input.disciplineId === "breaking" ? { breakingFormat: breakingFormatFuer(input.gameState, input.matchdayId) } : {}),
+      // WERTUNG EIN MASS (0b/0h, 28.11., lib/resolve/wertung-ein-mass.ts): nur fuer die betroffenen Disziplinen; jede andere
+      // behaelt ihren Hash.
+      ...(WERTUNG_EIN_MASS_DISZIPLINEN.has(input.disciplineId) ? { wertungEinMass: wertungEinMassFuer(input.gameState, input.matchdayId) } : {}) }))
     .digest("hex");
 }
 

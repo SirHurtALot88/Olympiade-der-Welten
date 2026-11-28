@@ -21387,9 +21387,9 @@
       // wertungTabelle-Kommentar).
       wertungTabelle:(basis,art)=>({...basis,
         spalten:basis.spalten.map(s=>s.id!=="stand"?s:{...s,
-          titel:"Gefecht entschieden nach Trefferstand (+ Sieg, − Niederlage; bei "
-               +"Treffergleichstand entscheidet die Priorität aus der Degen-Zusatzminute)",
-          wert:z=>!z.fertig?"…":(z.u.gefechtSieg?"+":"−"),
+          // EIN MASS (0b): Treffergleichstand = Remis "=" (½ : ½), keine verdeckte Prioritaet mehr. Rueckweg "alt" wie bisher.
+          titel:"Gefecht entschieden nach Trefferstand (+ Sieg, = Remis bei Treffergleichstand, − Niederlage)",
+          wert:z=>!z.fertig?"…":(z.u.gefechtRemis?"=":z.u.gefechtSieg?"+":"−"),
           farbe:v=>v==="+"?"var(--ok)":v==="−"?"var(--crit)":null})})
     }
   };
@@ -21427,13 +21427,13 @@
       brett:"Platz", zug:"Ballwechsel", vort:"Punkt",
       zugTitel:"gespielte Ballwechsel",
       vortTitel:"Punktabstand aus dem Nullsummen-Vergleich (pro Ballwechsel gewinnt genau eine Seite den Punkt) auf diesem Platz",
-      fuss:"„Pkt\" sind die eigenen Punkte aus den Ballwechseln (das Maß der Rangtreue), „Punkt\" ist der ECHTE Punktabstand aus dem Nullsummen-Vergleich (T-F1a) — pro Ballwechsel gewinnt genau eine Seite den Punkt, nicht mehr der kumulierte Vorsprung. „Stand\" wird weiterhin aus dem Vorsprung entschieden (unveraendert): + Sieg, = Remis, − Niederlage. „Leist\" vergleicht die Punkte mit dem, was der Einsatzwert erwarten lässt."
+      fuss:"„Pkt\" sind die eigenen Punkte aus den Ballwechseln (das Maß der Rangtreue), „Punkt\" ist der ECHTE Punktabstand aus dem Nullsummen-Vergleich (T-F1a) — pro Ballwechsel gewinnt genau eine Seite den Punkt, nicht mehr der kumulierte Vorsprung. „Stand\" "+(einMassNeu()?"entscheidet der Punktestand des Platzes (Doppel: beide Plätze zusammen)":"wird weiterhin aus dem Vorsprung entschieden (unveraendert)")+": + Sieg, = Remis, − Niederlage. „Leist\" vergleicht die Punkte mit dem, was der Einsatzwert erwarten lässt."
     };
     if(art.fechten)return {
       brett:"Bahn", zug:"Gang", vort:"Treffer",
       zugTitel:"gefochtene Gänge",
       vortTitel:"Trefferstand gegen den Gegner auf dieser Bahn (eigene Treffer minus Treffer des Gegners)",
-      fuss:"„Pkt\" sind die eigenen Punkte aus den Gängen (das Maß der Rangtreue), „Treffer\" ist der Trefferstand auf dieser Bahn gegen den Gegner in derselben Zeile. „Stand\" wird erst nach dem letzten Gang entschieden: + Sieg, − Niederlage (kein Remis — die Degen-Priorität löst jeden Treffergleichstand auf). „Leist\" vergleicht die Punkte mit dem, was der Einsatzwert erwarten lässt."
+      fuss:"„Pkt\" sind die eigenen Punkte aus den Gängen (das Maß der Rangtreue), „Treffer\" ist der Trefferstand auf dieser Bahn gegen den Gegner in derselben Zeile. „Stand\" wird erst nach dem letzten Gang entschieden: "+(einMassNeu()?"+ Sieg, = Remis bei Treffergleichstand (½ : ½), − Niederlage. Die Mannschaft gewinnt nach Bahnen.":"+ Sieg, − Niederlage (kein Remis — die Degen-Priorität löst jeden Treffergleichstand auf).")+" „Leist\" vergleicht die Punkte mit dem, was der Einsatzwert erwarten lässt."
     };
     return {
       brett:"Brett", zug:"Zug", vort:"Vorteil",
@@ -22089,8 +22089,51 @@
   // Brett, das auf Zeit entschieden wurde (`u.zeitSieg` true/false, NUR gesetzt bei
   // BUEHNE_FLAGS.speedSchachUhr>=1 und genau einem gefallenen Blaettchen). Ohne Flag existiert
   // das Feld nie, und die Funktion ist exakt die alte Weiche.
+  // ===== WERTUNG EIN MASS (0b/0h, 28.11., docs/design/wertung-ein-mass-28-11.md) =====
+  // Chris, woertlich: "unentschieden ist unentschieden da gibt es dann keinen sieg nach punkten, gibt ja entweder nach
+  // punkten oder nach matchups". JE DISZIPLIN GENAU EIN WERTUNGSMASS, das die Arena zeigt UND die Buchung liest; ein
+  // Gleichstand in diesem Mass ist ein Remis, kein verdeckter Tiebreak ueber ein zweites Mass:
+  //   - Fechten: Bahnen (1 / ½ / 0 je Bahn), nicht mehr die kumulierten Treffer; Treffergleichstand auf einer Bahn = ½ : ½,
+  //     die verdeckte Degen-Prioritaet (Los) entfaellt.
+  //   - Tennis: Plaetze nach dem sichtbaren Punktestand (Nullsummen-Punkte je Ballwechsel, `r.punktGewinner`), nicht
+  //     nach dem unsichtbaren Vorsprung `vorteil`; Punktgleichstand = ½ : ½. Doppel = EIN Rubber.
+  //   - Zeitfahren: Summe der Punkte (Rang- und Zeitpunkte je Fahrer, `bahnRangliste().punkte`), Zeiten nur noch Info; ein
+  //     fehlender Fahrer bringt 0 Punkte statt seiner Seite eine kleinere Zeitsumme zu schenken.
+  //   - Gewichtheben: gewonnene Duelle; 3 : 3 bleibt Remis (kein Gesamt-kg-Tiebreak mehr, `gesamtKg` entfaellt).
+  //   - Breaking (Tag-Team): Verbliebene; Gleichstand bei der Notbremse bleibt Remis (kein Rest-HP-Zuschlag).
+  // `wert()`/`u.summe`/rr() bleiben in JEDEM Fall unberuehrt (Rangtreue/Pp bit-identisch) -- nur, WELCHE Groesse als
+  // Mannschaftsergebnis zaehlt. Schalter: Kader-Umschlag `formatByDisciplineId.einMass` ("alt" | "neu", aus dem
+  // Saison-Stempel `seasonState.wertungEinMass`, lib/resolve/wertung-ein-mass.ts); ohne Umschlag "neu". Messhebel
+  // `window.__arena.wertungEinMass("alt"|"neu"|null)`.
+  let EIN_MASS_EXPLIZIT=null;
+  function einMassNeu(){
+    if(EIN_MASS_EXPLIZIT!=null)return EIN_MASS_EXPLIZIT!=="alt";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.einMass;
+    return f!=="alt";
+  }
+  // Mitglieder des Rubbers von `u` auf SEINER Seite (Tennis-Doppel: zwei Spieler, ein Rubber; sonst nur `u`).
+  function rubberMitglieder(u){
+    const key=u.rubberIdx??u.brett;
+    if(key==null)return [u];
+    const arr=TEILNEHMER.filter(x=>x.side===u.side&&(x.rubberIdx??x.brett)===key);
+    return arr.length?arr:[u];
+  }
+  // TENNIS: der SICHTBARE Punktestand eines Rubbers aus Sicht von `u` -- gezaehlt aus `r.punktGewinner` (je Ballwechsel
+  // gewinnt genau eine Seite). `nurEnthuellt`: nur bereits enthuellte Ballwechsel (`x.aktuell`), sonst alle.
+  function tennisRubberPunkte(u,nurEnthuellt){
+    let eigen=0,gegn=0;
+    for(const x of rubberMitglieder(u)){
+      const bis=nurEnthuellt?Math.max(-1,x.aktuell??-1):(x.runden?x.runden.length-1:-1);
+      for(let ri=0;ri<=bis;ri++){
+        const r=x.runden[ri]; if(!r||r.punktGewinner==null)continue;
+        if(r.punktGewinner===x.side)eigen++; else gegn++;
+      }
+    }
+    return {eigen,gegn};
+  }
   function duellBrettSieg(art,u){
     if(art.fechten)return !!u.gefechtSieg;
+    if(art.tennis&&einMassNeu()){ const p=tennisRubberPunkte(u,false); return p.eigen>p.gegn; }
     if(u.zeitSieg!=null)return u.zeitSieg;
     return u.vorteil>0;
   }
@@ -22115,8 +22158,37 @@
       if(u.schachRemis)return 0.5;
       return u.vorteil>0?1:u.vorteil<0?0:0.5;
     }
+    // EIN MASS: Gleichstand im Mass der Disziplin = ½ fuer beide (Fechten: Treffer, Tennis: Punkte).
+    if(einMassNeu()){
+      if(art.fechten&&u.gefechtRemis)return 0.5;
+      if(art.tennis){ const p=tennisRubberPunkte(u,false); return p.eigen>p.gegn?1:p.eigen<p.gegn?0:0.5; }
+    }
     return duellBrettSieg(art,u)?1:0;
   }
+  // LAUFENDER EINZELSTAND EINES BRETTS (Zwischenstand im Kopf, 0b): dasselbe Mass wie der Endentscheid, nur auf dem
+  // bereits enthuellten Stand -- vorn 1, gleich ½, hinten 0; `null`, solange das Brett noch nicht begonnen hat.
+  // Fertige Bretter liefern exakt duellBrettPunkte(). Schach bleibt beim laufenden Vorteil.
+  function duellBrettPunkteLaufend(art,u){
+    const gegner=TEILNEHMER.find(x=>x.side!==u.side&&x.brett===u.brett);
+    const mitglieder=rubberMitglieder(u);
+    const fertigX=(x)=>x.aktuell+1>=x.runden.length;
+    const gegnerMitglieder=gegner?rubberMitglieder(gegner):[];
+    if(mitglieder.every(fertigX)&&gegnerMitglieder.every(fertigX))return duellBrettPunkte(art,u);
+    const begonnen=mitglieder.some(x=>(x.aktuell??-1)>=0);
+    if(!begonnen)return null;
+    let d;
+    if(art.fechten){
+      const eig=mitglieder.reduce((a,x)=>a+(x.treffer||0),0), geg=gegnerMitglieder.reduce((a,x)=>a+(x.treffer||0),0);
+      d=eig-geg;
+    } else if(art.tennis){
+      const p=tennisRubberPunkte(u,true); d=p.eigen-p.gegn;
+    } else {
+      d=(u.aktuell>=0&&u.verlauf)?u.verlauf[u.aktuell]:0;
+    }
+    return d>0?1:d<0?0:0.5;
+  }
+  // Brettpunkte mit halben Punkten lesbar: "3", "2,5".
+  const fmtBrettpunkte=(v)=>Number.isInteger(v)?String(v):String(Math.round(v*10)/10).replace(".",",");
   // EINE ZAEHLUNG FUER ALLE FUeNF STELLEN (T-F2, Fable-Ideen Buehne-Duell 30.09., Abschnitt
   // T-F2, Paket 5 "Davis Cup"): bisher zaehlte jede der fuenf oben genannten Stellen
   // `TEILNEHMER.filter(u=>u.side===s&&...&&duellBrettSieg(art,u)).length` -- ein Teilnehmer,
@@ -22849,15 +22921,19 @@
           // seit F-F2 Teil des echten Trefferstands, der Gleichstand/die Prioritaet muessen
           // denselben Stand lesen wie `gefechtSieg` gleich darunter.
           const gleichstand=taM===tbM;
+          // EIN MASS (0b, 28.11.): das Los wird WEITER gezogen (rr()-Reihenfolge und damit jede folgende Ziehung bleiben
+          // bit-identisch), entscheidet aber nichts mehr -- Treffergleichstand ist ein Remis dieser Bahn (½ : ½).
           const prioA=gleichstand?rr()<0.5:null;
-          a.gefechtSieg=taM>tbM||(prioA===true);
-          b.gefechtSieg=tbM>taM||(prioA===false);
+          const prioZaehlt=!einMassNeu();
+          a.gefechtSieg=taM>tbM||(prioZaehlt&&prioA===true);
+          b.gefechtSieg=tbM>taM||(prioZaehlt&&prioA===false);
+          a.gefechtRemis=b.gefechtRemis=gleichstand&&!prioZaehlt;
           // NUR BEI TATSAECHLICHEM TREFFERGLEICHSTAND gesetzt (sonst bliebe `prioA` `null` und
           // beide Seiten straeflich auf `false` stehen) -- die Ticker-/Tabellen-Texte lesen
           // dieses Feld, um "Sieg nach Prioritaet" nur zu zeigen, wenn es auch einen Losentscheid
           // gab, nicht bei jedem gewoehnlichen Sieg nach mehr Treffern.
           a.gefechtGleichstand=gleichstand; b.gefechtGleichstand=gleichstand;
-          a.prioritaet=prioA===true; b.prioritaet=prioA===false;
+          a.prioritaet=prioZaehlt&&prioA===true; b.prioritaet=prioZaehlt&&prioA===false;
         }
         // T-F1a -- NULLSUMMEN-PUNKT DURCH VERGLEICH (Fable-Ideen Buehne-Duell 30.09.,
         // Abschnitt T-F1, Paket 2 "Tennis-Punkt"). Derselbe Geist wie F1 fuer Fechten direkt
@@ -30152,12 +30228,23 @@
             +" überschreitet die Zeit ("+worte.zug+" "+(u.aktuell+1)+"/"+BB().rundenN+", "+statText+").",
             buehneBahnGrossDrosseln(true,true),undefined,"entschieden");
         }
-        if(u.aktuell+1>=BB().rundenN){
+        // EIN MASS (0b, 28.11.): Tennis-Doppel ist EIN Rubber -- die Zeile kommt einmal, wenn alle vier Doppelspieler
+        // fertig sind, aus Sicht des ersten Doppelspielers der Seite (vorher zwei Zeilen "Platz 5 gewonnen", "Platz 6
+        // gewonnen", der Ticker zaehlte 3 Plaetze, die Wertung 2 Rubber). Platz-Ausgang und Zahl aus duellBrettPunkte()
+        // und dem sichtbaren Punktestand; Fechten-Remis bei Treffergleichstand statt "Prioritaet".
+        const einMassTennis=BB().tennis&&einMassNeu();
+        const rubberAlle=einMassTennis?[...rubberMitglieder(u),...(gegner?rubberMitglieder(gegner):[])]:null;
+        const rubberFertig=!rubberAlle||rubberAlle.every(x=>x.aktuell+1>=BB().rundenN);
+        const rubberSprecher=!einMassTennis||!u.doppel||rubberMitglieder(u).every(x=>x===u||(x.aktuell+1>=BB().rundenN));
+        if(u.aktuell+1>=BB().rundenN&&rubberFertig&&rubberSprecher){
           const brettGegnerFertig=!gegner||(gegner.aktuell+1)>=BB().rundenN;
           if(brettGegnerFertig){
+            const tennisPkt=einMassTennis?duellBrettPunkte(BB(),u):null;
             const brettText=BB().fechten
-              ?(u.gefechtSieg?"gewonnen"+(u.gefechtGleichstand?" (Priorität nach Treffergleichstand)":"")
+              ?(u.gefechtRemis?"unentschieden (Treffergleichstand)"
+                :u.gefechtSieg?"gewonnen"+(u.gefechtGleichstand?" (Priorität nach Treffergleichstand)":"")
                              :"verloren"+(u.gefechtGleichstand?" (Priorität gegen ihn nach Treffergleichstand)":""))
+              :einMassTennis?(tennisPkt>0.5?"gewonnen":tennisPkt<0.5?"verloren":"unentschieden")
               // AUF ZEIT (Speed-Schach Stufe 1): `u.zeitSieg` entscheidet vor `v` — derselbe
               // Brettentscheid wie duellBrettSieg(), damit Ticker und Stand-Spalte uebereinstimmen.
               :u.zeitSieg!=null?(u.zeitSieg?"auf Zeit gewonnen":"auf Zeit verloren")
@@ -30172,11 +30259,18 @@
             // Bypass wie First Blood/entscheidend im Kampf, setzt den gemeinsamen Cooldown
             // trotzdem neu (s. buehneBahnGrossDrosseln), damit nicht sofort danach ein
             // Routine-Vorteilskipper hinterherrutscht.
+            const tennisStand=einMassTennis?tennisRubberPunkte(u,false):null;
             const statEnde=BB().fechten
               ?worte.vort+" "+u.treffer+":"+(fechtGegner?fechtGegner.treffer||0:0)
+              :tennisStand?"Punkte "+tennisStand.eigen+":"+tennisStand.gegn
               :worte.vort+" "+(v>0?"+":"")+v;
-            feed(u.side,u.n+": "+worte.brett+" "+((u.brett??0)+1)+" "+brettText+" ("+statEnde+").",
-              buehneBahnGrossDrosseln(true,true),undefined,brettText==="unentschieden"?"remis":"entschieden");
+            const doppelPartner=einMassTennis&&u.doppel?rubberMitglieder(u).filter(x=>x!==u):[];
+            const brettLabel=doppelPartner.length
+              ?"Doppel (Platz "+[u,...doppelPartner].map(x=>(x.brett??0)+1).sort((a,b)=>a-b).join("/")+")"
+              :worte.brett+" "+((u.brett??0)+1);
+            const wer=doppelPartner.length?[u,...doppelPartner].map(x=>x.n).join(" & "):u.n;
+            feed(u.side,wer+": "+brettLabel+" "+brettText+" ("+statEnde+").",
+              buehneBahnGrossDrosseln(true,true),undefined,brettText.startsWith("unentschieden")?"remis":"entschieden");
           }
         }
         // T-N1 DRUCKMESSER -- MELDUNGEN (s. tennisDruckRunde()). Banner nach Wichtigkeit statt
@@ -32633,7 +32727,25 @@
     // auch nur ein Zug gezeigt wurde"), also derselbe kein-Spoiler-Wert. Ihre Summe je Seite
     // bewegt sich mit jedem enthuellten Zug, statt bis kurz vor Schluss auf 0 zu stehen. Der
     // ECHTE Endstand (sobald `done`) bleibt unveraendert bei den Brettsiegen.
-    if(done)return bretter(0)+" : "+bretter(1);
+    if(done)return fmtBrettpunkte(bretter(0))+" : "+fmtBrettpunkte(bretter(1));
+    // EIN MASS (0b, 28.11.): Fechten und Tennis zaehlen den Zwischenstand im SELBEN Mass wie den Endstand -- je
+    // begonnenem Brett der laufende Einzelstand (Fechten: Treffer, Tennis: Punkte; vorn 1, gleich ½, hinten 0), fertige
+    // Bretter mit ihrem Ergebnis. Vorher stand hier der unsichtbare Vorteil (Fechten 0:55 "3:1", obwohl die Bahnen 1:2
+    // standen). Summe der Einzelstaende = Kopf = am Ende der gebuchte Endstand.
+    if((BB().fechten||BB().tennis)&&einMassNeu()){
+      const laufend=(s)=>{
+        const gesehen=new Set(); let n=0;
+        for(const u of TEILNEHMER){
+          if(u.side!==s||u.brett==null)continue;
+          const key=u.rubberIdx??u.brett;
+          if(gesehen.has(key))continue; gesehen.add(key);
+          const p=duellBrettPunkteLaufend(BB(),u);
+          if(p!=null)n+=p;
+        }
+        return n;
+      };
+      return fmtBrettpunkte(laufend(0))+" : "+fmtBrettpunkte(laufend(1));
+    }
     const laufendVorteil=(u)=>(u.aktuell>=0&&u.verlauf)?u.verlauf[u.aktuell]:0;
     // QA 16.11. (Fix-Paket A): die Vorteilssumme je Seite ist bei einem Duell zwangslaeufig
     // gegenlaeufig ("115 : -115" Fechten, "-342 : 340" Tennis, "-149 : 133" Schach) -- eine
@@ -35121,13 +35233,21 @@
       const [pa,pb]=paar(i);
       if(!pa||!pb)return {fertig:false,text:"–",farbVar:null,fokus:i===tennisFokus};
       const brettFertig=fertig(pa)&&fertig(pb);
+      // EIN MASS (0b): fertig = Ausgang des Platzes nach Punkten (½ bei Gleichstand), laufend der sichtbare Punktestand
+      // "6:4" statt des unsichtbaren Vorsprungs "+12". Rueckweg "alt" wie bisher.
+      const einMassT=einMassNeu();
       if(brettFertig){
+        if(einMassT){
+          const pkt=duellBrettPunkte(art,pa);
+          return {fertig:true,text:pkt===0.5?"½":"✓",farbVar:pkt>0.5?"--home":pkt<0.5?"--away":null,fokus:i===tennisFokus,spannung:0};
+        }
         const wert=pa.vorteil||0;
         return {fertig:true,text:"✓",farbVar:wert>0?"--home":wert<0?"--away":null,fokus:i===tennisFokus,spannung:0};
       }
       const vLauf=(pa.aktuell>=0&&pa.verlauf)?pa.verlauf[pa.aktuell]:0;
+      const pLauf=einMassT?tennisRubberPunkte(pa,true):null;
       const dr=tennisDruck[i];
-      return {fertig:false,text:(vLauf>0?"+":"")+vLauf,farbVar:null,fokus:i===tennisFokus,
+      return {fertig:false,text:pLauf?pLauf.eigen+":"+pLauf.gegn:(vLauf>0?"+":"")+vLauf,farbVar:null,fokus:i===tennisFokus,
         spannung:dr?dr.imp:startSpannung};
     });
     // Verschoben von H*0.145 auf H*0.185, zusammen mit der Info-Zeile direkt darueber (s.
@@ -35421,7 +35541,9 @@
       const [pa,pb]=paar(i);
       if(!pa||!pb)return {fertig:false,text:"–",farbVar:null,fokus:i===fechtenFokus};
       const brettFertig=fertig(pa)&&fertig(pb);
-      if(brettFertig)return {fertig:true,text:"✓",farbVar:pa.gefechtSieg?"--home":"--away",fokus:i===fechtenFokus};
+      // EIN MASS (0b): Treffergleichstand = "½" ohne Teamfarbe statt eines verdeckten Prioritaets-Siegers.
+      if(brettFertig)return pa.gefechtRemis?{fertig:true,text:"½",farbVar:null,fokus:i===fechtenFokus}
+        :{fertig:true,text:"✓",farbVar:pa.gefechtSieg?"--home":"--away",fokus:i===fechtenFokus};
       return {fertig:false,text:(pa.treffer||0)+":"+(pb.treffer||0),farbVar:null,fokus:i===fechtenFokus};
     });
     zeichneMannschaftsLeiste(W/2,H*0.145,Math.min(W-40,bretter*50),leisteBoxen);
@@ -38180,7 +38302,9 @@
           // auch dann, wenn `verlauf[rundenN-1]` selbst nicht exakt 0 ist (Vorteil/Verlauf
           // bleiben unangetastet, s. stepBuehne()-Kommentar). Reihenfolge wie bisher sonst
           // unveraendert: zuerst Zeit, dann Remis, zuletzt der rohe Vorzeichenfall.
-          wert:z=>!z.fertig?"…":(z.u.zeitSieg!=null?(z.u.zeitSieg?"+⌛":"−⌛")
+          // EIN MASS (0b): Tennis liest den Platz-Ausgang aus dem sichtbaren Punktestand (duellBrettPunkte), nicht `verlauf`.
+          wert:z=>!z.fertig?"…":(art.tennis&&einMassNeu())?(()=>{const p=duellBrettPunkte(art,z.u);return p>0.5?"+":p<0.5?"−":"=";})()
+            :(z.u.zeitSieg!=null?(z.u.zeitSieg?"+⌛":"−⌛")
             :(art.schach&&z.u.schachRemis)?"="
             :(z.u.verlauf[art.rundenN-1]>0?"+":z.u.verlauf[art.rundenN-1]<0?"−":"=")),
           farbe:v=>v[0]==="+"?"var(--ok)":v[0]==="−"?"var(--crit)":null},
@@ -45454,6 +45578,19 @@
       // ANZEIGE-ZAHL (21.11., Spieltagswertung): die beiden Zeitsummen in ANGEZEIGTEN Sekunden (wie `zusatz`),
       // nur am echten Ende; reine Nachlese, `seiten`/Wertung unberuehrt.
       const zeiten=(alleFertig&&beideVollstaendig)?[bahnRealSek(summe[0]),bahnRealSek(summe[1])]:null;
+      // EIN MASS (0h, 28.11., Chris: zeitgewertete Team-Disziplinen nach der SUMME DER PUNKTE, Zeiten nur Info, fehlender
+      // Fahrer = 0): `seiten` ist die Punktesumme je Seite (`w.seiten`, dieselben Punkte, die Tafel/Kaderleiste/Endstand
+      // je Fahrer zeigen), auf eine Nachkommastelle wie angezeigt -- ein angezeigter Gleichstand ist ein Remis. Die
+      // Zeitsummen bleiben als `zusatz` (Info), `zeiten` (Anzeige-Zahl der Buchung) entfaellt, weil sie nicht mehr das
+      // Ergebnis ist. Vorher gewann WW mit 5 Fahrern gegen 6 ueber die kleinere Zeitsumme (29,8 gegen 39,5 Punkte).
+      if(einMassNeu()){
+        const r1=(v)=>Math.round(v*10)/10;
+        const pS=[r1(w.seiten[0]),r1(w.seiten[1])];
+        const pDiff=r1(Math.abs(pS[0]-pS[1]));
+        return {seiten:pS, suffix:alleFertig?"Punkte":"Punkte (Zwischenstand)", punkte:w.punkte, gewertet:alleFertig,
+          vorStart:!!w.vorStart, zusatz, bannerZusatz:alleFertig&&pDiff>0?"mit "+fmt(pDiff)+" Punkten Vorsprung":null,
+          delta:null, deltaSeite:null, fmt, zeiten:null, einMass:true};
+      }
       return {seiten, suffix:alleFertig?"nach Zeitsumme":"Zeitsumme (Hochrechnung)",
         punkte:w.punkte, gewertet:alleFertig, zusatz, bannerZusatz, delta, deltaSeite, fmt, zeiten};
     }
@@ -45936,7 +46073,7 @@
     } else if(!done&&BA().wertung==="zeit"&&stand.delta!=null){
       scoreEl0.textContent="+"+fmtDauer(stand.delta);
       scoreEl0.style.color=stand.deltaSeite===0?"var(--home)":stand.deltaSeite===1?"var(--away)":"";
-    } else if(!done&&BA().wertung==="zeit"){
+    } else if(!done&&BA().wertung==="zeit"&&!stand.einMass){
       scoreEl0.textContent="Kopf an Kopf"; scoreEl0.style.color="";
     } else {
       scoreEl0.textContent=fmtSeite(stand.seiten[0])+(rangSpiel?" · ":" : ")+fmtSeite(stand.seiten[1]);
@@ -61584,7 +61721,13 @@
       for(const u of LAEUFER){ const x=ivVon.get(u.id); if(!isFinite(x.lo)||!isFinite(x.hi)){offen=true;break;} if(u.seite===0){lo+=x.lo;hi+=x.hi;} else {lo-=x.hi;hi-=x.lo;} }
       const wartend=LAEUFER.filter(u=>u.fertig==null&&((u.startT||0)>rennT||!(u.pos>0))).length;
       let mitte;
-      if(alleFest) mitte=ts.deltaSeite!=null?lsVerein(ts.deltaSeite)+" gewinnt":"Gleichstand";
+      // EIN MASS (0h): Sieger und Zwischenstand nach Punkten (dieselbe Zahl wie der Score-Bug), die Zeit-Prognose nur
+      // noch als Info, solange kein Punktestand feststeht.
+      const punkteSieger=ts.einMass?(ts.seiten[0]>ts.seiten[1]?0:ts.seiten[1]>ts.seiten[0]?1:null):ts.deltaSeite;
+      if(alleFest) mitte=punkteSieger!=null?lsVerein(punkteSieger)+" gewinnt":"Gleichstand";
+      else if(ts.einMass&&!offen) mitte=punkteSieger!=null
+        ?lsVerein(punkteSieger)+" vorn "+fmtSeite(Math.abs(ts.seiten[0]-ts.seiten[1]))+" Pkt (Zwischenstand)"
+        :"gleichauf (Zwischenstand)";
       else if(offen) mitte="offen · "+wartend+" am Start";
       else if(hi<0) mitte=lsVerein(0)+" klar vorn";
       else if(lo>0) mitte=lsVerein(1)+" klar vorn";
@@ -65248,7 +65391,7 @@
       // nur Siege zu zaehlen, s. dortiger Kommentar. Fuer Tennis/Fechten bit-identisch zu
       // vorher (immer ganzzahlig).
       const bretter=(s)=>duellBretterGewonnen(art,s,u=>u.aktuell+1>=u.runden.length);
-      const a=bretter(0),b=bretter(1); return {a,b,text:a+" : "+b};
+      const a=bretter(0),b=bretter(1); return {a,b,text:fmtBrettpunkte(a)+" : "+fmtBrettpunkte(b)};
     }
     if(art.gauntlet){
       const alive=(s)=>TEILNEHMER.filter(u=>u.side===s&&!gauntletRausJetzt(u)).length;
@@ -72499,7 +72642,9 @@
       const seiten=[duelle(0),duelle(1)];
       const gesamtKg=[0,1].map(s=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.summe||0),0));
       M.zurueck(g);
-      return {disziplin:bd, seiten, boxscore, gesamtKg};
+      // EIN MASS (0b, 28.11.): ein 3 : 3 der Duelle ist ein Remis -- die Arena zeigt es als UNENTSCHIEDEN, also bucht die
+      // Wertung auch eins. Ohne `gesamtKg` faellt arenaTeamPointsForFixtureMitTiebreak() auf 2/1/0 zurueck. Rueckweg "alt".
+      return einMassNeu()?{disziplin:bd, seiten, boxscore}:{disziplin:bd, seiten, boxscore, gesamtKg};
     },
     // SANDSACK-FINALE-SONDE (Paket 1, 03.10.): eigener Einstiegspunkt NEBEN
     // spieleBuehneHeben(), aus demselben Grund, den spieleBuehneHeben() selbst fuer
@@ -72739,9 +72884,37 @@
       // (scripts/miss-arena-buehne-spiegel.mjs, derselbe Code-Pfad) und die Verteilung der
       // Teamsiege selbst -- s. PR-Beschreibung.
       const treffer=(s)=>TEILNEHMER.filter(u=>u.side===s).reduce((acc,u)=>acc+(u.treffer||0),0);
-      const seiten=BUEHNE_ART[bd].fechten?[treffer(0),treffer(1)]:[bretter(0),bretter(1)];
+      // EIN MASS (0b, 28.11.): Fechten bucht die Bahnen (1/½/0), die die Arena zeigt ("3 : 3 · BAHNEN"), nicht mehr die
+      // kumulierten Treffer. Rueckweg "alt": Treffer wie bisher.
+      const seiten=BUEHNE_ART[bd].fechten&&!einMassNeu()?[treffer(0),treffer(1)]:[bretter(0),bretter(1)];
       M.zurueck(g);
       return {disziplin:bd, seiten, boxscore};
+    },
+    // EIN-MASS-SONDE (0b, 28.11., tests/wertung-ein-mass.test.ts): spielt ein Duell GENAU wie spieleBuehneDuell() (gleicher
+    // bau(), gleiche Schrittweite, kein stumm-Wechsel -- also dieselben rr()-Ziehungen) und liest dabei rein lesend alle 30
+    // Schritte den Kopf-Zwischenstand (buehneDuellStandText) und die Summe der laufenden Einzelstaende je Rubber
+    // (duellBrettPunkteLaufend), am Ende Kopf, Sieger-Banner-Text, Sieger und die Einzelergebnisse (duellBrettPunkte).
+    // Waechter: Summe der Einzelergebnisse = Kopf = Banner = gebuchter Seitenstand.
+    duellStandSonde:(bd,saat)=>{
+      if(typeof BUEHNE_ART==="undefined"||!BUEHNE_ART[bd]||!BUEHNE_ART[bd].duell)return null;
+      const M=MOTOREN[bd]; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      try{
+        M.bau(saat);
+        const art=BUEHNE_ART[bd];
+        const rubberErste=()=>{const seen=new Set(), out=[];
+          for(const u of TEILNEHMER){ if(u.side!==0||u.brett==null)continue; const k=u.rubberIdx??u.brett; if(seen.has(k))continue; seen.add(k); out.push(u);}
+          return out;};
+        const gegnerVon=(u)=>TEILNEHMER.find(x=>x.side===1&&x.brett===u.brett);
+        const laufendSumme=()=>{let a=0,b=0; for(const u of rubberErste()){const pa=duellBrettPunkteLaufend(art,u), gg=gegnerVon(u), pb=gg?duellBrettPunkteLaufend(art,gg):null; if(pa!=null)a+=pa; if(pb!=null)b+=pb;} return [a,b];};
+        const verlauf=[];
+        let t=0, n=0;
+        while(!done&&t<120){ stepBuehne(1/60); t+=1/60; n+=1; if(n%30===0)verlauf.push({kopf:buehneDuellStandText(), einzel:laufendSumme()}); }
+        const einzel=rubberErste().map(u=>{const gg=gegnerVon(u); return [duellBrettPunkte(art,u), gg?duellBrettPunkte(art,gg):0];});
+        const st=buehneStand();
+        return {disziplin:bd, einMass:einMassNeu(), verlauf, kopfEnde:buehneDuellStandText(), banner:st.text, sieger:buehneSieger(), einzel,
+          seiten:[duellBretterGewonnen(art,0),duellBretterGewonnen(art,1)]};
+      } finally { M.zurueck(g); }
     },
     // BUeHNEN-AUFTRITT-CHASSIS FUER WERTUNG_AUFTRITT-Disziplinen (Showcase, Eiskunstlauf,
     // Breaking, Wettessen, Tennis, Fechten -- jede BUEHNE_ART-Disziplin ohne `.heben`/`.duell`).
@@ -72801,7 +72974,9 @@
       const namen=M.namen();
       const boxscore=namen.map(n=>({name:n,wert:wert[n]??0}));
       const alive=(s)=>TEILNEHMER.filter(u=>u.side===s&&!u.raus).length;
-      const seiten=ttBauteAktiv?[alive(0)+ttSeitenZusatz[0],alive(1)+ttSeitenZusatz[1]]:[alive(0),alive(1)];
+      // EIN MASS (0b, 28.11.): der Rest-HP-Zuschlag bei der Notbremse (+0,5) war ein verdeckter Tiebreak -- die Arena zeigt
+      // nur die Verbliebenen. Gleichstand bleibt Remis; Rueckweg "alt" mit Zuschlag.
+      const seiten=ttBauteAktiv&&!einMassNeu()?[alive(0)+ttSeitenZusatz[0],alive(1)+ttSeitenZusatz[1]]:[alive(0),alive(1)];
       // ANZEIGE-ZAHL (21.11., Spieltagswertung): besiegte Gegner je Seite (Chris: Breaking zaehlt besiegte Gegner, nicht
       // 1 : 0). Seite A besiegt die ausgeschiedenen Spieler von B und umgekehrt. Nur Nachlese.
       const gesamt=(s)=>TEILNEHMER.filter(u=>u.side===s).length;
@@ -73905,6 +74080,10 @@
       else if(r==null){ TT={...TT_KONSTANTE,waffen:{...TT_WAFFEN_KONSTANTE}}; }
       return vorher;
     },
+    // WERTUNG EIN MASS (0b/0h, 28.11.) -- MESSHEBEL: `wertungEinMass("alt"|"neu"|null)` stellt die Regel fuer Messung/
+    // Fingerabdruck/Rueckweg um und liefert den vorherigen Hebel zurueck; null = Kader-Umschlag bzw. Vorgabe "neu".
+    wertungEinMass:(r)=>{ const vorher=EIN_MASS_EXPLIZIT; EIN_MASS_EXPLIZIT=r==null?null:(r==="alt"?"alt":"neu"); return vorher; },
+    wertungEinMassAktiv:()=>einMassNeu(),
     breakingEnde:()=>ttEnde&&{...ttEnde},
     breakingProtokoll:()=>ttProtokoll.map(e=>({...e})),
     hockeyTwGsaxK:(k)=>{

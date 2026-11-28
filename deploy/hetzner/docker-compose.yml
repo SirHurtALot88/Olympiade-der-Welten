@@ -34,6 +34,10 @@ services:
         # Breaking-Format (22.11., lib/resolve/breaking-format.ts): derselbe Weg, ohne eigenen Wert gilt der
         # Server-Schalter OLY_BREAKING_FORMAT. Leer = Tag-Team.
         NEXT_PUBLIC_OLY_BREAKING_FORMAT: ${NEXT_PUBLIC_OLY_BREAKING_FORMAT:-${OLY_BREAKING_FORMAT:-}}
+        # Wertung "Ein Mass" (28.11., lib/resolve/wertung-ein-mass.ts): derselbe Weg, ohne eigenen Wert gilt der
+        # Server-Schalter OLY_WERTUNG_EIN_MASS bzw. OLY_WERTUNG_EIN_MASS_AB. Leer = neue Regel ab dem naechsten Spieltag.
+        NEXT_PUBLIC_OLY_WERTUNG_EIN_MASS: ${NEXT_PUBLIC_OLY_WERTUNG_EIN_MASS:-${OLY_WERTUNG_EIN_MASS:-}}
+        NEXT_PUBLIC_OLY_WERTUNG_EIN_MASS_AB: ${NEXT_PUBLIC_OLY_WERTUNG_EIN_MASS_AB:-${OLY_WERTUNG_EIN_MASS_AB:-}}
     restart: unless-stopped
     # E1 (docs/design/battle-arena-auto-run-anbindung-plan-16-10.md Abschnitt 4.1, Fund F11):
     # Chromium braucht beides, nicht nur eins von beiden.
@@ -148,6 +152,12 @@ services:
       # Gang mit zwei Phasen, verdeckter Wechsel, Waffe frei waehlbar), "alt" = Abschalt-Schalter (ab dem naechsten gewerteten
       # Spieltag wieder der Gauntlet; gebuchte Spieltage bleiben). Siehe deploy/hetzner/.env.example.
       OLY_BREAKING_FORMAT: ${OLY_BREAKING_FORMAT:-}
+      # Wertung "Ein Mass" (28.11., docs/design/wertung-ein-mass-28-11.md): leer = neue Regel (je Disziplin genau ein
+      # Wertungsmass, Gleichstand = Remis: Fechten nach Bahnen, Tennis nach Punkten, Zeitfahren nach Punktesumme, kein
+      # kg-/HP-Tiebreak). "alt" = Rueckweg. OLY_WERTUNG_EIN_MASS_AB: leer/"spieltag" = ab dem naechsten gewerteten
+      # Spieltag, "saison" = erst ab der naechsten Saison. Gebuchte Spieltage bleiben. Siehe deploy/hetzner/.env.example.
+      OLY_WERTUNG_EIN_MASS: ${OLY_WERTUNG_EIN_MASS:-}
+      OLY_WERTUNG_EIN_MASS_AB: ${OLY_WERTUNG_EIN_MASS_AB:-}
       # Ausruestung (22.11., docs/design/ausruestung-phase1a-22-11.md): leer = Besitz (Lager, Truhen, Ruhm; Phase 1a beruehrt die Wertung
       # nicht), "aus" = ab dem naechsten gewerteten Spieltag aus (der Besitz bleibt im Spielstand liegen), "aus-sofort" = Notbremse.
       # Nur Server (kein NEXT_PUBLIC): die Regel steht im Spielstand, seasonState.ausruestungRegel. Siehe deploy/hetzner/.env.example.

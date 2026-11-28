@@ -119,10 +119,10 @@ describe("Hockey-Torwart: Stempel beim Laden", () => {
   it("Umschlag-Teil: Hockey traegt die Torwart-Regel, 'alle' beide, andere nichts", () => {
     delete process.env.OLY_HOCKEY_TORWART;
     delete process.env.OLY_CLIMBING_FORMAT;
-    expect(arenaFormatByDisciplineId(spielstand([]), "md-1", "tennis")).toBeUndefined();
+    expect(arenaFormatByDisciplineId(spielstand([]), "md-1", "speed-schach")).toBeUndefined();
     expect(arenaFormatByDisciplineId(spielstand(["md-1"]), "md-1", "hockey")).toEqual({ hockey: "alt" });
     expect(arenaFormatByDisciplineId(spielstand(["md-1"]), "md-2", "hockey")).toEqual({ hockey: "neu" });
-    expect(arenaFormatByDisciplineId(spielstand(["md-1"]), "md-2", "alle")).toEqual({ climbing: "canyon", hockey: "neu", basketball: "neu", breaking: "tagteam" });
+    expect(arenaFormatByDisciplineId(spielstand(["md-1"]), "md-2", "alle")).toEqual({ climbing: "canyon", hockey: "neu", basketball: "neu", breaking: "tagteam", einMass: "neu" });
   });
 });
 

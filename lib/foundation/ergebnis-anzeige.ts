@@ -90,6 +90,17 @@ const EINHEIT: Record<ErgebnisArt, (disciplineId: string | null | undefined) => 
   besiegt: () => "besiegte Gegner",
 };
 
+/** Zeitfahren nach Punktesumme gebucht: Seitenstand ist kein reiner 0/1-Siegmarker und es gibt keine Zeit-Anzeigezahl. */
+export function istPunkteZeitfahren(
+  disciplineId: string | null | undefined,
+  seiten: readonly [number, number] | null | undefined,
+  anzeige: ErgebnisAnzeigeZahl | null | undefined,
+): boolean {
+  if (disciplineId !== "time-trial" || !seiten || (anzeige && anzeige.art === "zeit")) return false;
+  const marker = (x: number) => x === 0 || x === 1;
+  return !(marker(seiten[0]) && marker(seiten[1]) && seiten[0] + seiten[1] <= 1);
+}
+
 function ausgangVon(eigen: number, gegner: number, kleinerIstBesser: boolean): "sieg" | "remis" | "niederlage" {
   if (eigen === gegner) return "remis";
   return (eigen < gegner) === kleinerIstBesser ? "sieg" : "niederlage";
@@ -108,10 +119,13 @@ export function duellErgebnisAnzeige(input: {
   anzeige?: ErgebnisAnzeigeZahl | null;
   skala?: readonly [number, number] | null;
 }): DuellErgebnisAnzeige {
-  const art = ergebnisArtVon(input.disciplineId);
+  const seiten = input.seiten ?? null;
+  // WERTUNG EIN MASS (0h, 28.11., lib/resolve/wertung-ein-mass.ts): ein Zeitfahren, das nach der PUNKTESUMME gebucht ist,
+  // traegt in `seiten` die beiden Punktsummen (nicht den Siegmarker 1 : 0) und keine Zeit-Anzeigezahl -- es wird wie jede
+  // Punktedisziplin gezeigt. Aeltere Zeilen (Siegmarker, ggf. mit Zeitsummen) bleiben bei der Zeitanzeige.
+  const art = istPunkteZeitfahren(input.disciplineId, seiten, input.anzeige) ? "punkte" : ergebnisArtVon(input.disciplineId);
   const einheit = EINHEIT[art](input.disciplineId);
   const skala = input.skala ? `${input.skala[0]} : ${input.skala[1]}` : null;
-  const seiten = input.seiten ?? null;
   const zahl = input.anzeige && input.anzeige.art === (art === "zeit" ? "zeit" : "besiegt") ? input.anzeige : null;
 
   if (art === "punkte") {

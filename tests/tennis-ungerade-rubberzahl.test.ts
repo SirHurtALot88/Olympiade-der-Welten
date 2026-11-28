@@ -18,11 +18,16 @@ import { baueMotorKontext, ladeMotorSkripte } from "@/lib/battle/arena-node-moto
  * Geprüft über `disziplinProbe(..., { jeSeite, buehneDiag: true })`: `buehne.seiten` ist der Teamstand
  * in gewonnenen Rubbern (dieselbe Zählung wie `spieleBuehneDuell()`), `buehne.bretter` je Brett der
  * Brettentscheid beider Seiten.
+ *
+ * WERTUNG "EIN MASS" (28.11., docs/design/wertung-ein-mass-28-11.md): seitdem entscheidet der sichtbare Punktestand je Platz, und
+ * ein Punktgleichstand (5 : 5 bei 10 Ballwechseln) ist ein halber Platz fuer jede Seite. Die Rubber-Zahl bleibt ungerade (die
+ * Summe beider Seiten ist immer die Rubber-Zahl); ein Mannschafts-Remis entsteht nur noch ueber einen solchen halben Platz.
+ * Der gemeldete Fall (4 Rubber bei 5 Einzeln) bleibt in beiden Regeln ausgeschlossen; "kein Remis bei 5" gilt nur fuer "alt".
  */
 
 type BrettDiag = { sa: boolean; sb: boolean };
 type Probe = { spiele?: Array<{ buehne?: { seiten: number[]; bretter: BrettDiag[] } }> };
-type Arena = { disziplinProbe: (d: string, o: Record<string, unknown>) => Probe };
+type Arena = { disziplinProbe: (d: string, o: Record<string, unknown>) => Probe; wertungEinMass: (r: "alt" | "neu" | null) => unknown };
 
 const MOCKUPS = path.resolve(process.cwd(), "public", "mockups");
 const familie = JSON.parse(
@@ -73,8 +78,18 @@ describe("Tennis: Rubber-Zahl ist immer ungerade", () => {
 
   it("5 Einzel: kein Doppel, fünf Rubber (der gemeldete Fall)", () => {
     const spiele = probe(5);
-    expect(spiele.every((spiel) => spiel.seiten[0]! + spiel.seiten[1]! <= 5)).toBe(true);
-    expect(spiele.some((spiel) => spiel.seiten[0]! + spiel.seiten[1]! === 5)).toBe(true);
-    expect(spiele.some((spiel) => spiel.seiten[0] === spiel.seiten[1])).toBe(false);
+    // Neue Regel: jeder Platz vergibt genau einen Punkt (1/½/0), die Summe ist immer 5; ein Remis nur ueber einen halben Platz.
+    for (const spiel of spiele) {
+      expect(spiel.seiten[0]! + spiel.seiten[1]!).toBe(5);
+      if (spiel.seiten[0] === spiel.seiten[1]) expect(spiel.bretter.some((b) => !b.sa && !b.sb)).toBe(true);
+    }
+    // Alte Regel (Rueckweg): wie gemeldet und behoben -- kein 2 : 2 mehr.
+    A.wertungEinMass("alt");
+    try {
+      const alt = probe(5);
+      expect(alt.every((spiel) => spiel.seiten[0]! + spiel.seiten[1]! <= 5)).toBe(true);
+      expect(alt.some((spiel) => spiel.seiten[0]! + spiel.seiten[1]! === 5)).toBe(true);
+      expect(alt.some((spiel) => spiel.seiten[0] === spiel.seiten[1])).toBe(false);
+    } finally { A.wertungEinMass(null); }
   }, 120_000);
 });

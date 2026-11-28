@@ -35,6 +35,7 @@ import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import { hockeyTorwartFuer, type HockeyTorwart } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer, type BasketballPuste } from "@/lib/resolve/basketball-puste";
 import { breakingFormatFuer, type BreakingFormat } from "@/lib/resolve/breaking-format";
+import { WERTUNG_EIN_MASS_DISZIPLINEN, wertungEinMassFuer, type WertungEinMass } from "@/lib/resolve/wertung-ein-mass";
 
 export type ClimbingFormat = "standard" | "canyon";
 
@@ -156,23 +157,36 @@ export function climbingFormatFuer(gameState: FormatQuelle, matchdayId?: string 
  * Torwart-Regel (22.11., lib/resolve/hockey-torwart.ts), fuer Basketball die Puste-Regel (22.11., lib/resolve/basketball-puste.ts); "alle" (Host, der die Disziplin je Spieltag wechselt)
  * traegt alle drei. Jede andere Disziplin: kein Umschlag.
  */
-export type ArenaFormatByDisciplineId = { climbing?: ClimbingFormat; hockey?: HockeyTorwart; basketball?: BasketballPuste; breaking?: BreakingFormat };
+export type ArenaFormatByDisciplineId = {
+  climbing?: ClimbingFormat;
+  hockey?: HockeyTorwart;
+  basketball?: BasketballPuste;
+  breaking?: BreakingFormat;
+  /** WERTUNG EIN MASS (0b/0h, 28.11., lib/resolve/wertung-ein-mass.ts): nur fuer Fechten, Tennis, Zeitfahren, Gewichtheben, Breaking. */
+  einMass?: WertungEinMass;
+};
 
 export function arenaFormatByDisciplineId(
-  gameState: FormatQuelle & Parameters<typeof hockeyTorwartFuer>[0] & Parameters<typeof basketballPusteFuer>[0] & Parameters<typeof breakingFormatFuer>[0],
+  gameState: FormatQuelle &
+    Parameters<typeof hockeyTorwartFuer>[0] &
+    Parameters<typeof basketballPusteFuer>[0] &
+    Parameters<typeof breakingFormatFuer>[0] &
+    Parameters<typeof wertungEinMassFuer>[0],
   matchdayId: string | null | undefined,
   disziplin: string | null | undefined,
 ): ArenaFormatByDisciplineId | undefined {
   if (disziplin === "climbing") return { climbing: climbingFormatFuer(gameState, matchdayId) };
   if (disziplin === "hockey") return { hockey: hockeyTorwartFuer(gameState, matchdayId) };
   if (disziplin === "basketball") return { basketball: basketballPusteFuer(gameState, matchdayId) };
-  if (disziplin === "breaking") return { breaking: breakingFormatFuer(gameState, matchdayId) };
+  if (disziplin === "breaking") return { breaking: breakingFormatFuer(gameState, matchdayId), einMass: wertungEinMassFuer(gameState, matchdayId) };
+  if (disziplin && WERTUNG_EIN_MASS_DISZIPLINEN.has(disziplin)) return { einMass: wertungEinMassFuer(gameState, matchdayId) };
   if (disziplin === "alle") {
     return {
       climbing: climbingFormatFuer(gameState, matchdayId),
       hockey: hockeyTorwartFuer(gameState, matchdayId),
       basketball: basketballPusteFuer(gameState, matchdayId),
       breaking: breakingFormatFuer(gameState, matchdayId),
+      einMass: wertungEinMassFuer(gameState, matchdayId),
     };
   }
   return undefined;

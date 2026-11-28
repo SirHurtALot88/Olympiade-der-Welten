@@ -17,6 +17,10 @@
 //     OLY_CLIMBING_FORMAT=standard) geschuetzt: drei Zeilen `spiele climbing/standard 1|7|42` mit eigener Summe
 //     `CLIMBING-STANDARD ...` AUSSERHALB von GESAMT, mit window.__arena.bahnFlags({climbingFormat:"standard"})
 //     ausdruecklich gesetzt und danach auf die Vorgabe zurueck. `--node` rechnet alles ueber den Node-Motor.
+// GESAMT-STAND (28.11., Wertung "Ein Mass", docs/design/wertung-ein-mass-28-11.md): `GESAMT bcabd8088b9d (93 Eintraege)`; die
+// ersten 75 Zeilen sind byte-gleich zu `fe1dc086d68d`, dazu 18 Zeilen am Ende von GESAMT, die den GEBUCHTEN Seitenstand schuetzen
+// (spieleBuehneDuell/Heben/Gauntlet, spieleBahn time-trial). Auf dem alten Motor ergaben dieselben 93 Zeilen `ac7d0eb8e26c`; die alte
+// Regel steht als `EIN-MASS-ALT 452d4b4e64e0` (18 Zeilen `.../alt <saat>`, bit-gleich zum alten Motor) AUSSERHALB von GESAMT.
 // GESAMT-STAND (22.11., Basketball-Puste, docs/design/basketball-puste-22-11.md): `GESAMT ea36f666cc71 (75 Eintraege)`;
 // gegenueber `0310ec4a4e3d` aendern sich NUR die drei Zeilen `spiele basketball 1|7|42` (91a13edbaa37/9cae043e306d/8a75782eceaa ->
 // 1dcbd995722b/4aa24b3936d0/0478707f7e77). Die alte Regel steht als `BASKETBALL-PUSTE-ALT 77aa7158ff0d` (drei Zeilen
@@ -152,6 +156,26 @@ try {
       A.bahnFlags({ spurtFormat: fmt });
       try { return A.spiele("spurt", s); } finally { A.bahnFlags({ spurtFormat: "klassisch" }); }
     });
+    // WERTUNGS-SEITEN (0b/0h, 28.11., docs/design/wertung-ein-mass-28-11.md): `spiele <d>` hasht nur das Protokoll und die
+    // Spielerwerte, NICHT den Mannschaftsstand `seiten`, den die Buchung liest. Genau dort sassen die beiden Fehler (Fechten
+    // buchte Treffer statt der gezeigten Bahnen, Zeitfahren die Zeitsumme statt der Punkte). Diese Zeilen schuetzen deshalb
+    // die gebuchten Seitenstaende der betroffenen Einstiege; sie stehen ans ENDE von GESAMT (die ersten 75 Zeilen bleiben gleich).
+    const seitenEintraege = [
+      ...["fechten", "tennis", "speed-schach"].map((d) => [`spieleBuehneDuell ${d}`, (s) => A.spieleBuehneDuell(d, s)]),
+      ["spieleBuehneHeben gewichtheben", (s) => A.spieleBuehneHeben("gewichtheben", s)],
+      ["spieleBuehneGauntlet breaking", (s) => A.spieleBuehneGauntlet("breaking", s)],
+      ["spieleBahn time-trial", (s) => A.spieleBahn("time-trial", s)],
+    ];
+    for (const [name, f] of seitenEintraege) for (const s of SAATEN) probe(`${name} ${s}`, () => f(s));
+    // EIN MASS ALT (Rueckweg OLY_WERTUNG_EIN_MASS=alt): dieselben Zeilen mit der alten Regel (Fechten-Treffer + Prioritaet,
+    // Tennis nach Vorsprung, Zeitfahren nach Zeitsumme, kg-Tiebreak, Breaking-HP-Zusatz) -- AUSSERHALB von GESAMT. Sie muessen
+    // die Werte treffen, die dieselben Zeilen VOR der Aenderung hatten.
+    const einMassAlt = [];
+    if (A.wertungEinMass) for (const [name, f] of seitenEintraege) for (const s of SAATEN) {
+      try { A.wertungEinMass("alt"); einMassAlt.push([`${name}/alt ${s}`, f(s)]); }
+      catch (e) { einMassAlt.push([`${name}/alt ${s}`, "FEHLER " + String(e)]); }
+      finally { A.wertungEinMass(null); }
+    }
     const kontakt = (KONTAKT_FLAG || KONTAKT_ZWANG) ? {
       flags: Object.keys(A.kontaktFlags()).length,
       zwang: A.kontaktPersZwang(),
@@ -210,7 +234,7 @@ try {
       catch (e) { gauntletAlt.push([`spiele breaking/gauntlet ${s}`, "FEHLER " + String(e)]); }
       finally { A.breakingFormat(null); }
     }
-    return { aus, kontakt, standard, orte3, tdmGefecht, torwartAlt, pusteAlt, gauntletAlt };
+    return { aus, kontakt, standard, orte3, tdmGefecht, torwartAlt, pusteAlt, gauntletAlt, einMassAlt };
   }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG });
   for (const [name, wert] of ergebnis.aus) console.log(`${h(wert)}  ${name}`);
   console.log(`GESAMT ${h(ergebnis.aus)} (${ergebnis.aus.length} Eintraege)`);
@@ -224,6 +248,8 @@ try {
   if (ergebnis.pusteAlt?.length) console.log(`BASKETBALL-PUSTE-ALT ${h(ergebnis.pusteAlt)} (${ergebnis.pusteAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.gauntletAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.gauntletAlt?.length) console.log(`BREAKING-GAUNTLET ${h(ergebnis.gauntletAlt)} (${ergebnis.gauntletAlt.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.einMassAlt || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.einMassAlt?.length) console.log(`EIN-MASS-ALT ${h(ergebnis.einMassAlt)} (${ergebnis.einMassAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.tdmGefecht || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.tdmGefecht?.length) console.log(`TDM-GEFECHT ${h(ergebnis.tdmGefecht)} (${ergebnis.tdmGefecht.length} Eintraege, nicht in GESAMT)`);
   // Nach GESAMT, damit ein diff der ersten 76 Zeilen gegen einen Lauf ohne Schalter direkt geht.
