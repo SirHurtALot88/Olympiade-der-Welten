@@ -54,7 +54,7 @@ Gehalt groß je Saison, klein je Spieltag. Verkaufen und Verlängern öffnen die
 
 Bildpaare: `docs/design/team-seite-bau-28-11/paar-*.png` (oben Mockup, unten App), Einzelbilder `app-*-1920.png` / `app-*-2560.png`.
 Ansichten: Kader, Depth Chart, Depth Chart mit Fokus-Spieler, Verlängern-Fenster, Verkaufen (nur 1920), Liste, Kapitänswahl. Beides bei 1920×1080 und 2560×1440, ohne Seitenscroll (außer Verkaufen, s. u.), 0 JS-Fehler.
-Stichproben über Disziplinen entfallen: die Seite zeigt alle zwanzig Disziplinen in einem Bild. **Nicht aufgenommen:** fremdes Team (Lesemodus mit Nebel) und die MacBook-Probe 1710×1112; der Nebel ist durch Tests (`team-seite-modell.test.ts`) belegt, aber nicht im Browser gesehen. Der Wechsel auf ein fremdes Team läuft über den eingeklappten Picker der Schiene; mein Aufnahme-Skript hing dort (Teamwechsel per Script).
+Stichproben über Disziplinen entfallen: die Seite zeigt alle zwanzig Disziplinen in einem Bild. **Fremdes Team** (Zero Heroes, Lesemodus) aufgenommen: `app-fremd-kader-*.png`, `app-fremd-depth-*.png` – Kopf „Nur Ansicht“, keine Knöpfe, Gehälter „nur eigenes Team“, Marktwert exakt. Im Live-Abbild ist der Scouting-Nebel aus, die Eignungen stehen deshalb exakt; die Nebelstufen sind durch Tests (`team-seite-modell.test.ts`) belegt, nicht im Browser gesehen. **Nicht aufgenommen:** MacBook-Probe 1710×1112.
 
 **Drin:** Holo-Porträtkarten mit Glanzrahmen Bronze/Silber/Gold/Diamant und Holo ab Top 10; OVR·PP·MVS mit Liga-Rang und Stufenrahmen; vier Achsen mit
 Saison-PP der Achse; CA/PO-Sterne; Klassen- und Rassen-Icon; MW mit VK-Klammer; Gehalt groß/klein; Vertrag mit Form; Form/Moral; Verkaufen/Verlängern;
