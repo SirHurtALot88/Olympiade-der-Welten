@@ -8,7 +8,7 @@ import { kreditRegelFuerNeueSaison, kreditSaisonwechsel } from "@/lib/finance/kr
 import { createHash, randomUUID } from "node:crypto";
 
 import { vertragsentscheidungSperrgruende } from "@/lib/contracts/vertragsentscheidung";
-import { vorjahrAnteileFuerSaisonwechsel, wirtschaftsRegelnFuerNeueSaison } from "@/lib/resolve/wirtschafts-regeln";
+import { aufAbsteigerPlaetzeAusSaisonwechsel, vorjahrAnteileFuerSaisonwechsel, wirtschaftsRegelnFuerNeueSaison } from "@/lib/resolve/wirtschafts-regeln";
 import { wertungsSkalenFuerSpielmodus } from "@/lib/resolve/wertungs-skalen";
 import { formkartenRegelFuerSpielmodus } from "@/lib/resolve/formkarten-regel";
 import { entwicklungsRegelFuerSpielmodus } from "@/lib/resolve/entwicklung-regel";
@@ -693,7 +693,7 @@ function buildNextSeasonGameState(
     wertungsSkalen: wertungsSkalenFuerSpielmodus(save.gameState, nextSeasonId),
     // WIRTSCHAFTS-REGELN (22.11., lib/resolve/wirtschafts-regeln.ts): gelten ab der FOLGENDEN Saison; mit dem Vorjahres-Anteil je Team
     // (ligagerecht, Auf-/Absteiger abgebildet) fuer den Erwartungsanker des Vorstands.
-    wirtschaftsRegeln: wirtschaftsRegelnFuerNeueSaison(nextSeasonId, vorjahrAnteileFuerSaisonwechsel(save.gameState, save.gameState.season.id)),
+    wirtschaftsRegeln: wirtschaftsRegelnFuerNeueSaison(nextSeasonId, vorjahrAnteileFuerSaisonwechsel(save.gameState, save.gameState.season.id), aufAbsteigerPlaetzeAusSaisonwechsel(save.gameState, save.gameState.season.id)),
     // FORMKARTEN-REGEL (22.11., lib/resolve/formkarten-regel.ts): Plus/Minus-Karten gelten ab der FOLGENDEN Saison;
     // die Kartenwerte werden zum Saisonstart gezogen, die Regel darf deshalb nie mitten in der Saison wechseln.
     formkartenRegel: nextFormkartenRegel,
