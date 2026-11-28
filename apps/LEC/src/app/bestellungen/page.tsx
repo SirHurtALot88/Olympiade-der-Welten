@@ -26,6 +26,7 @@ export default async function Page() {
                 <span className="r">
                   <Stars count={o.rating.stars} />
                   {o.rating.loss && <span className="bst-pill crit">Verlust</span>}
+                  {o.rating.foreign && <span className="bst-pill mkt">Ausland</span>}
                   {!o.rating.complete && <span className="bst-pill mkt">unvollständig</span>}
                   {o.rating.complete && o.rating.ekEstimated && <span className="bst-pill mkt" title="EK nach Marktwert geschätzt">geschätzt</span>}
                 </span>

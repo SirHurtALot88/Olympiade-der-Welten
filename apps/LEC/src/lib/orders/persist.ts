@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
-import { matchSaleBySetCode, type SaleRow } from "../billbee/map";
+import { matchSaleBySetCode, type OrderMeta, type SaleRow } from "../billbee/map";
 import { rarityFromTitle } from "../market/rarity";
 
 /** Ein Verkauf, dem ein Artikel zugeordnet ist (oder nicht: articleId null). */
@@ -55,7 +55,7 @@ export interface PersistOrdersResult {
 export async function persistShopOrders(
   prisma: PrismaClient,
   sales: ResolvedSale[],
-  opts: { markNotified: boolean; cancelledRefs?: string[]; now?: Date } = { markNotified: false }
+  opts: { markNotified: boolean; cancelledRefs?: string[]; now?: Date; meta?: Map<string, OrderMeta> } = { markNotified: false }
 ): Promise<PersistOrdersResult> {
   const now = opts.now ?? new Date();
   const cutoff = new Date(now.getTime() - ORDER_KEEP_DAYS * 86_400_000);
@@ -72,13 +72,15 @@ export async function persistShopOrders(
   for (const [ref, lines] of byRef) {
     const placedAt = new Date(Math.min(...lines.map((l) => l.soldAt.getTime())));
     const items = lines.map((l) => ({ articleId: l.articleId, title: l.nameRaw, qty: l.qty, unitPrice: l.unitPrice }));
+    const m = opts.meta?.get(ref);
+    const extra = m ? { country: m.country, shippingPaid: m.shippingPaid } : {};
     if (existing.has(ref)) {
-      const o = await prisma.shopOrder.update({ where: { ref }, data: { placedAt }, select: { id: true } });
+      const o = await prisma.shopOrder.update({ where: { ref }, data: { placedAt, ...extra }, select: { id: true } });
       await prisma.shopOrderItem.deleteMany({ where: { orderId: o.id } });
       await prisma.shopOrderItem.createMany({ data: items.map((i) => ({ ...i, orderId: o.id })) });
       updated++;
     } else {
-      await prisma.shopOrder.create({ data: { ref, placedAt, notifiedAt: opts.markNotified ? now : null, items: { create: items } } });
+      await prisma.shopOrder.create({ data: { ref, placedAt, ...extra, notifiedAt: opts.markNotified ? now : null, items: { create: items } } });
       newRefs.push(ref);
     }
   }

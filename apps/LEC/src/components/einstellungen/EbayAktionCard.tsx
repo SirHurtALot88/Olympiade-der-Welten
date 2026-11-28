@@ -12,7 +12,7 @@ export function EbayAktionCard() {
   const [ratePercent, setRatePercent] = useState("4,9");
   const [fixed, setFixed] = useState("0,10");
   const [until, setUntil] = useState("");
-  const [adPercent, setAdPercent] = useState("10");
+  const [adPercent, setAdPercent] = useState("8,5");
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -82,7 +82,7 @@ export function EbayAktionCard() {
         <label>
           Anzeigen (Basis-Anzeigen), % vom Verkaufspreis, netto, im Schnitt aller Bestellungen
           <input style={inputStyle} inputMode="decimal" value={adPercent} onChange={(e) => setAdPercent(e.target.value)} />
-          <span style={{ color: "var(--muted)" }}>Beleg vom 27.11.: 10 % netto, mit Umsatzsteuer 11,9 %. Wird nicht jede Bestellung über Anzeigen verkauft, hier den Durchschnitt eintragen.</span>
+          <span style={{ color: "var(--muted)" }}>Anzeigen sind auf 10 % netto gedeckelt (mit Umsatzsteuer 11,9 %, Beleg vom 27.11.). Nicht jede Bestellung läuft über Anzeigen, darum gilt der Durchschnitt, Standard 8,5 %.</span>
         </label>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <button type="button" style={btn} disabled={busy || !loaded} onClick={() => void save()}>
