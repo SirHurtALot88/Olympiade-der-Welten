@@ -721,6 +721,10 @@
   font-size: 13px;
   color: var(--bc-creme);
 }
+.elm-rang__geg small {
+  font-size: 11px;
+  color: var(--bc-stumm);
+}
 
 /* ---------- Toast: in der Fussleiste statt ueber den Formkarten (18.11.) ---------- */
 @media (min-width: 1025px) {

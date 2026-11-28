@@ -27,6 +27,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState, Player, RosterEntry, Team } from "@/lib/data/olyDataTypes";
 import { buildExpectedSellValueByPlayerId } from "@/lib/market/transfermarkt-expected-sell-value";
 import {
+  buildTeamsPortraitMwDelta,
   buildTeamsPortraitMwValueText,
   resolveTeamsPortraitSellValueDisplay,
 } from "@/lib/foundation/teams-portrait-sell-value";
@@ -203,5 +204,16 @@ describe("Kaderkarte und Spielerliste zeigen dieselbe VK-Zahl (Definitions-Gleic
     expect(kartenVkWert).toBeCloseTo(spielerlisteVkWert, 1);
     // Die (falsche) Netto-Zahl, die die Karte VORHER zeigte, darf NICHT mehr auftauchen.
     expect(kartenVkWert).not.toBeCloseTo(entry.expectedSellValue, 1);
+  });
+
+  it("MW und VK, darunter die farbige Differenz VK − MW (keine Trainings-Aenderung des MW mehr)", () => {
+    const display = resolveTeamsPortraitSellValueDisplay({ entry, marketValue: player.displayMarketValue });
+    const text = buildTeamsPortraitMwValueText({ marketValue: player.displayMarketValue, sellValueDisplay: display });
+    expect(text).toMatch(/\(VK\s+[\d.,]+\)$/);
+    const diff = buildTeamsPortraitMwDelta(display);
+    const erwartet = entry.grossSalePrice - player.displayMarketValue!;
+    expect(diff.deltaClass).toBe(erwartet > 0 ? "text-positive" : "text-negative");
+    expect(diff.delta).toContain(String(Math.abs(Math.round(erwartet))).slice(0, 1));
+    expect(buildTeamsPortraitMwDelta(null)).toEqual({ delta: null, deltaClass: "" });
   });
 });

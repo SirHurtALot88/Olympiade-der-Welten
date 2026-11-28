@@ -14,7 +14,7 @@ import {
   type MarketingSpielerErgebnis,
   type MarketingTeamEingabe,
 } from "@/lib/marketing/marketing-modell";
-import { gueltigerMarketingStempel, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
+import { gueltigerMarketingStempel, teamAnteilMaxFuer, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { LEAGUE_SIZE, getLeagueOf } from "@/lib/season/league-split";
 
@@ -193,7 +193,7 @@ function teamEingabe(gameState: GameState, teamId: string): MarketingTeamEingabe
     erfolg = teamErfolgVorsaison(gameState, teamId);
     jeTeam.set(teamId, erfolg);
   }
-  return { profil: fanProfilFuer(gameState, teamId), liga: ligaStufeFuer(gameState, teamId), erfolgPunkte: erfolg.punkte, erfolgGrund: erfolg.grund };
+  return { profil: fanProfilFuer(gameState, teamId), liga: ligaStufeFuer(gameState, teamId), erfolgPunkte: erfolg.punkte, erfolgGrund: erfolg.grund, teamAnteilMax: teamAnteilMaxFuer(gameState) };
 }
 
 const gesichtCache = new WeakMap<object, Map<string, string | null>>();
@@ -212,7 +212,7 @@ export type GesichtKandidat = {
 };
 
 /**
- * Die sechs Kandidaten mit ihrer Rechnung ohne und mit Gesicht (Werbegeld +25 %, Team-Anteil +8 Punkte, Netz und 65 % gelten weiter).
+ * Die sechs Kandidaten mit ihrer Rechnung ohne und mit Gesicht (Werbegeld +25 %, Team-Anteil +8 Punkte, Netz und die Grenze von 70 % gelten weiter).
  * Dieselbe Funktion waehlt die KI und fuellt die Tabelle der Seite. `moralOhneFn` = Moral ohne Werbe-Zuschlag; ohne sie rechnet die Wahl der
  * KI mit neutraler Moral -- bewusst: eine Wahl, die vom eingefrorenen Stand abhinge, kippte nach dem ersten Buchen (gezeigt = gebucht).
  */

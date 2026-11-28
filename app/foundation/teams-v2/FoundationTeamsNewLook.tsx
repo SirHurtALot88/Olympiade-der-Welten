@@ -7,6 +7,7 @@ import {
   type ExpectedSellValueEntry,
 } from "@/lib/market/transfermarkt-expected-sell-value";
 import {
+  buildTeamsPortraitMwDelta,
   buildTeamsPortraitMwValueText,
   resolveTeamsPortraitSellValueDisplay,
 } from "@/lib/foundation/teams-portrait-sell-value";
@@ -1222,7 +1223,6 @@ export default function FoundationTeamsNewLook({
           const { entry, player } = row;
           const portrait = getPlayerPortraitModel(player);
           const marketValue = getRosterEntryDisplayMarketValue(entry, player);
-          const marketValueDelta = getPlayerDisplayMarketValueDelta(player, entry, gameState);
           // GEMELDET VON CHRIS: „neben MW fehlt noch gehalt! bitte die breite nutzen und darunter
           // die aenderung von MW zum aktuellen VK bzw VK wird angezeigt und diff zum MW".
           //
@@ -1289,18 +1289,9 @@ export default function FoundationTeamsNewLook({
                   label: "MW",
                   value: buildTeamsPortraitMwValueText({ marketValue, sellValueDisplay }),
                   title: sellValueDisplay
-                    ? `MW — Marktwert (mit Delta zur Vorwoche). ${sellValueDisplay.tooltip}`
-                    : "MW — Marktwert (mit Delta zur Vorwoche)",
-                  delta:
-                    marketValueDelta != null && Math.abs(marketValueDelta) >= 0.01
-                      ? `${marketValueDelta > 0 ? "+" : ""}${formatNlNumber(marketValueDelta, 2)}`
-                      : null,
-                  deltaClass:
-                    marketValueDelta != null && marketValueDelta > 0
-                      ? "text-positive"
-                      : marketValueDelta != null && marketValueDelta < 0
-                        ? "text-negative"
-                        : "",
+                    ? `MW — Marktwert, dahinter der VK-Preis; darunter VK − MW (gruen = VK liegt ueber dem MW). ${sellValueDisplay.tooltip}`
+                    : "MW — Marktwert",
+                  ...buildTeamsPortraitMwDelta(sellValueDisplay),
                 },
                 {
                   label: "Gehalt",
@@ -1434,7 +1425,8 @@ export default function FoundationTeamsNewLook({
             {filteredSelectedRosterTableRows.map((row) => {
               const { entry, player } = row;
               const marketValue = getRosterEntryDisplayMarketValue(entry, player);
-              const marketValueDelta = getPlayerDisplayMarketValueDelta(player, entry, gameState);
+              const listSell = sellValueByPlayerId.get(player.id) ?? null;
+              const mwDiff = buildTeamsPortraitMwDelta(listSell ? resolveTeamsPortraitSellValueDisplay({ entry: listSell, marketValue }) : null);
               const annualSalary = getRosterEntryDisplaySalary(entry, player);
               const salaryDelta = getRosterEntrySalaryDelta(entry, player, gameState);
               const shapeShort = formatContractShapeShortLabel(entry.contractShape);
@@ -1494,9 +1486,9 @@ export default function FoundationTeamsNewLook({
                   <td>
                     <span className="nl-teams-money-stack">
                       <span>{formatNlMoney(marketValue)}</span>
-                      {marketValueDelta != null && Math.abs(marketValueDelta) >= 0.01 ? (
-                        <small className={marketValueDelta >= 0 ? "text-positive" : "text-negative"}>
-                          {`${marketValueDelta > 0 ? "+" : ""}${formatNlNumber(marketValueDelta, 2)}`}
+                      {mwDiff.delta != null ? (
+                        <small className={mwDiff.deltaClass} title="VK − MW: Verkaufspreis (Brutto) minus Marktwert">
+                          {`VK ${mwDiff.delta}`}
                         </small>
                       ) : null}
                     </span>
