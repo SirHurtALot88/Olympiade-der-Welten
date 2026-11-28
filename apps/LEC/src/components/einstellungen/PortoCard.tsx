@@ -5,11 +5,13 @@ import { useEffect, useState } from "react";
 const inputStyle = { width: "100%", padding: "8px 10px", marginTop: 4, borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit" } as const;
 const btn = { padding: "7px 12px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit", fontWeight: 600, cursor: "pointer" } as const;
 
-type Vals = Record<"domesticStamp" | "domesticRegistered" | "domesticRegisteredShare" | "foreignLetter" | "foreignTracking" | "foreignBuyerPays", string>;
+type Vals = Record<"domesticLetter" | "domesticRegisteredFrom" | "domesticStamp" | "domesticRegistered" | "domesticRegisteredShare" | "foreignLetter" | "foreignTracking" | "foreignBuyerPays", string>;
 const LABELS: { key: keyof Vals; label: string; hint?: string }[] = [
-  { key: "domesticStamp", label: "Inland: Briefmarke (€)" },
-  { key: "domesticRegistered", label: "Inland: Einschreiben Einwurf (€)" },
-  { key: "domesticRegisteredShare", label: "Inland: Anteil der Sendungen mit Einschreiben (0 bis 1)", hint: "0,99 = 99 %" },
+  { key: "domesticLetter", label: "Inland, kleine Bestellung: Standardbrief (€)" },
+  { key: "domesticRegisteredFrom", label: "Inland: Einschreiben ab einem Warenkorb von (€)" },
+  { key: "domesticStamp", label: "Inland, Einschreiben: Briefmarke (€)" },
+  { key: "domesticRegistered", label: "Inland, Einschreiben: Einschreiben Einwurf (€)" },
+  { key: "domesticRegisteredShare", label: "Einschreiben-Sendungen mit Einwurf und 110er Marke (0 bis 1)", hint: "0,99 = 99 %" },
   { key: "foreignLetter", label: "Ausland: Brief kompakt international (€)" },
   { key: "foreignTracking", label: "Ausland: Tracking (€)" },
   { key: "foreignBuyerPays", label: "Ausland: Versand, den der Käufer zahlt (€)", hint: "nur, wenn Billbee keinen Wert liefert (sonst gilt der echte Betrag)" },
@@ -55,7 +57,7 @@ export function PortoCard() {
     <div className="card" style={{ padding: "15px 16px 16px" }}>
       <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 8 }}>Porto je Bestellung</div>
       <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 10, lineHeight: 1.5 }}>
-        Wird in der Gewinn-Rechnung der Bestellungen abgezogen. Inland: Einschreiben Einwurf plus Briefmarke. Ausland: Brief kompakt international plus Tracking; den Versand, den der Käufer zahlt, liest LEC aus Billbee und rechnet ihn als Einnahme dazu.
+        Wird in der Gewinn-Rechnung der Bestellungen abgezogen. Inland: kleine Bestellungen als Standardbrief, ab dem Warenkorb-Wert Einschreiben Einwurf plus Briefmarke. Ausland: Brief kompakt international plus Tracking; den Versand, den der Käufer zahlt, liest LEC aus Billbee und rechnet ihn als Einnahme dazu.
       </div>
       {vals && (
         <div style={{ display: "grid", gap: 10, fontSize: 12 }}>
