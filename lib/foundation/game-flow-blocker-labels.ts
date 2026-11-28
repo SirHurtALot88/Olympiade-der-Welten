@@ -105,8 +105,12 @@ export function formatGameFlowBlocker(reason: string) {
     return "Kaufen ist gerade gesperrt — gekauft wird in der neuen Saison vor dem 1. Spieltag, nicht am Saisonende.";
   }
 
+  if (reason === "sell_blocked:season_transition_running") {
+    return "Verkaufen ist kurz gesperrt, weil der Saisonwechsel gerade gebucht wird — gleich wieder möglich.";
+  }
+
   if (reason.startsWith("phase_blocked:sell_players:")) {
-    return "Verkaufen ist gerade gesperrt — verkauft wird am Saisonende, nachdem der letzte Spieltag gerechnet ist.";
+    return "Verkaufen ist mitten in der Saison gesperrt — verkauft wird nach dem letzten Spieltag und vor Spieltag 1 der neuen Saison.";
   }
 
   if (reason.startsWith("phase_blocked:sponsor_choice:")) {

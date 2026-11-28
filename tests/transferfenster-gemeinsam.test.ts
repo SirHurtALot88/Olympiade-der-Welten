@@ -75,16 +75,18 @@ describe("Phasenpolitik — ein gemeinsames Transferfenster", () => {
     expect(status.label).toBe("Transferfenster offen");
   });
 
-  it("verkauft am Saisonende nicht mehr, verlaengert aber weiter", () => {
+  it("verkauft am Saisonende (seit 28.11. wieder), kauft dort aber nicht und verlaengert weiter", () => {
     delete process.env[SCHALTER];
     for (const gamePhase of ["season_end_management", "transfer_sell_phase"] as const) {
       const saisonende = phasenStand({ gamePhase, currentMatchday: 10 });
-      expect(evaluateGamePhaseAction(saisonende, "sell_players").allowed).toBe(false);
+      // Chris 28.11.: „Verkaufen ist immer erlaubt“ — nach dem Abschluss darf verkauft werden (Wächter:
+      // `tests/verkauf-offseason-phasen.test.ts`). Gekauft wird weiter erst in der neuen Saison.
+      expect(evaluateGamePhaseAction(saisonende, "sell_players").allowed).toBe(true);
       expect(evaluateGamePhaseAction(saisonende, "buy_players").allowed).toBe(false);
       expect(evaluateGamePhaseAction(saisonende, "renew_contract").allowed).toBe(true);
       // Die Saisonende-Kette haelt hier weiter an (Verlaengern ist offen).
       expect(isTransferMarketPhaseOpen(saisonende)).toBe(true);
-      expect(getTransferWindowStatus(saisonende).label).toBe("Vertragsphase");
+      expect(getTransferWindowStatus(saisonende).label).toBe("Verkaufsfenster");
     }
   });
 
