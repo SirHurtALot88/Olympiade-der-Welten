@@ -1,5 +1,6 @@
 "use client";
 
+import { reorderVerdict } from "@/lib/dashboard/reorderVerdict";
 import { SchwundBlock, type KennzahlenData, type LossRow } from "./ArtikelKennzahlen";
 import { SORTIMENT_LABEL } from "@/lib/dashboard/lifecycle";
 import { useEffect, useState } from "react";
@@ -56,6 +57,24 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ days }),
+      });
+      if (r.ok) {
+        router.refresh();
+        onClose();
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const [reorderQty, setReorderQty] = useState(3);
+  async function setReordered(reordered: boolean) {
+    setBusy(true);
+    try {
+      const r = await fetch(`/api/article-reordered/${encodeURIComponent(row.articleId)}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ reordered, qty: reordered ? reorderQty : null }),
       });
       if (r.ok) {
         router.refresh();
@@ -269,6 +288,30 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
                     <option value={180}>180 T</option>
                   </select>
                 </div>
+                <div className="bd-dec-act">
+                  <button type="button" className="chip" disabled={busy} onClick={() => void setReordered(true)} title="Du hast gerade nachbestellt: der Hinweis „Nachbestellen“ verschwindet, bis der Bestand steigt.">
+                    Gerade nachbestellt
+                  </button>
+                  <select value={reorderQty} onChange={(e) => setReorderQty(Number(e.target.value))} aria-label="Menge nachbestellt">
+                    {[1, 2, 3, 4, 5, 6, 8, 10, 15, 20].map((n) => (
+                      <option key={n} value={n}>
+                        {n} Stk
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </>
+            ) : row.reorderedAt ? (
+              <>
+                <b>
+                  nachbestellt am {day(row.reorderedAt)}
+                  {row.reorderedQty ? ` · ${row.reorderedQty} Stk` : ""}
+                </b>
+                <div className="bd-dec-act">
+                  <button type="button" className="chip" disabled={busy} onClick={() => void setReordered(false)} title="Zurücknehmen: der Hinweis „Nachbestellen“ kommt wieder, wenn der Artikel knapp ist. Sonst setzt es sich von selbst zurück, sobald der Bestand steigt.">
+                    Zurücksetzen
+                  </button>
+                </div>
               </>
             ) : row.reorderSnoozedUntil ? (
               <>
@@ -287,6 +330,43 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
             <span>Sortiment</span>
             <b>{row.sortiment ? SORTIMENT_LABEL[row.sortiment.status] : "—"}</b>
           </div>
+        </section>
+
+        <section className="bd-kurz" aria-label="Für Preisvorschläge und Nachbestellen">
+          <div className="bd-kurz-card">
+            <h4>Für Preisvorschläge</h4>
+            <div className="bd-kurz-kv"><span>Dein VK</span><b>{eur(row.listingVk)}</b></div>
+            <div className="bd-kurz-kv"><span>Marktwert</span><b>{eur(m?.value)}</b></div>
+            <div className="bd-kurz-kv"><span>Dein EK</span><b>{row.ekMissing ? "fehlt" : eur(row.currentEk)}</b></div>
+            <div className="bd-kurz-kv" title="Darunter bleibt nach eBay-Gebühr, Porto, Verpackung und Einkauf nichts übrig (ohne Fixkosten).">
+              <span>Niedrigster Preis ohne Verlust</span>
+              <b>{row.today?.breakEvenVk != null ? eur(Math.ceil(row.today.breakEvenVk * 100) / 100) : "—"}</b>
+            </div>
+          </div>
+          {(() => {
+            const v = reorderVerdict({
+              active: row.active,
+              ekMissing: row.ekMissing,
+              stock: row.stock,
+              units90: row.windows["90"]?.qty ?? 0,
+              units365: row.windows["365"]?.qty ?? 0,
+              coverMonths: row.stockMonthsCover,
+              profitPerUnit: row.today?.profitPerUnit ?? null,
+              marginPct: row.today?.marginPct ?? null,
+              reorderDue: !!row.reorderDue,
+              reorderedAt: row.reorderedAt ?? null,
+              reorderedQty: row.reorderedQty ?? null,
+            });
+            const word = { ja: "Ja", nein: "Nein", abwarten: "Abwarten", unklar: "Unklar" }[v.answer];
+            const tone = v.answer === "ja" ? "good" : v.answer === "nein" ? "crit" : "warn";
+            return (
+              <div className="bd-kurz-card">
+                <h4>Lohnt sich Nachbestellen?</h4>
+                <p className={`bd-kurz-ans ${tone}`}>{word}</p>
+                <div className="bd-kurz-why">{v.reason}</div>
+              </div>
+            );
+          })()}
         </section>
 
         <section className="bd-dt-grid">

@@ -738,3 +738,15 @@ a.mover .meta, a.mover .meta span { color: var(--muted); }
 
 /* Cardmarket-Link mit mehreren Versionen: auffaellig, damit die Seltenheit nicht uebersehen wird */
 .bd-cm-multi { border-color: var(--warn); color: var(--warn); font-weight: 700; }
+
+/* Artikel am Handy: Zahlen fuer Preisvorschlaege und "Lohnt sich Nachbestellen?" (Chris, 28.11.) */
+.bd-kurz { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 10px 0 12px; }
+.bd-kurz-card { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.bd-kurz-card h4 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
+.bd-kurz-kv { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.bd-kurz-kv:last-child { border-bottom: 0; }
+.bd-kurz-kv span { color: var(--muted); }
+.bd-kurz-kv b { font-variant-numeric: tabular-nums; }
+.bd-kurz-ans { margin: 0 0 4px; font-size: 20px; font-weight: 700; }
+.bd-kurz-ans.good { color: var(--good); } .bd-kurz-ans.crit { color: var(--crit); } .bd-kurz-ans.warn { color: var(--warn); }
+.bd-kurz-why { font-size: 12.5px; color: var(--muted); line-height: 1.45; }

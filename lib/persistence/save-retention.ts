@@ -88,19 +88,74 @@ export function isProtectedSaveRetentionCategory(category: SaveRetentionCategory
   return PROTECTED_CATEGORIES.has(category);
 }
 
+/**
+ * Liest je Spielstand nur die fuenf Felder, die die Aufbewahrung braucht (Kategorie, Raum-Kennung, Teilnehmerzahl,
+ * Szenario-Typ), direkt per SQLite-JSON statt die komplette `game_metadata` jedes Spielstands (Megabytes) nach JS zu
+ * holen und dort zu parsen — das kostete bei jedem Speichern ~100 ms (Auftrag 0c, 28.11.). Bei kaputtem JSON wirft
+ * SQLite; dann greift der alte Weg.
+ */
+function ladeAufbewahrungsZeilen(database: Database.Database): Array<{ row: SaveRetentionRow; metadata: MetadataPayload }> {
+  try {
+    const schlank = database
+      .prepare(
+        `SELECT saves.save_id AS save_id, saves.status AS status,
+                json_extract(m.payload_json, '$.scenarioMeta.saveCategory') AS kategorie_szenario,
+                json_extract(m.payload_json, '$.saveCategory') AS kategorie_roh,
+                json_extract(m.payload_json, '$.scenarioMeta.roomId') AS raum_id,
+                json_extract(m.payload_json, '$.scenarioMeta.roomCode') AS raum_code,
+                json_array_length(m.payload_json, '$.scenarioMeta.roomParticipants') AS teilnehmer,
+                json_extract(m.payload_json, '$.scenarioMeta.scenarioType') AS szenario_typ,
+                m.payload_json IS NOT NULL AS hat_metadaten
+         FROM saves
+         LEFT JOIN game_metadata m ON m.save_id = saves.save_id
+         WHERE saves.status != 'template'
+         ORDER BY saves.updated_at DESC, saves.created_at DESC, saves.save_id DESC`,
+      )
+      .all() as Array<{
+      save_id: string;
+      status: SaveStatus;
+      kategorie_szenario: unknown;
+      kategorie_roh: unknown;
+      raum_id: unknown;
+      raum_code: unknown;
+      teilnehmer: number | null;
+      szenario_typ: unknown;
+      hat_metadaten: number;
+    }>;
+    return schlank.map((zeile) => ({
+      row: { save_id: zeile.save_id, status: zeile.status, metadata_json: null },
+      metadata: zeile.hat_metadaten
+        ? {
+            saveCategory: zeile.kategorie_roh ?? undefined,
+            scenarioMeta: {
+              saveCategory: zeile.kategorie_szenario ?? undefined,
+              roomId: zeile.raum_id ?? undefined,
+              roomCode: zeile.raum_code ?? undefined,
+              roomParticipants: new Array(Math.max(0, zeile.teilnehmer ?? 0)).fill(null),
+              scenarioType: zeile.szenario_typ ?? undefined,
+            },
+          }
+        : null,
+    }));
+  } catch {
+    const rows = database
+      .prepare(
+        `SELECT saves.save_id, saves.status, game_metadata.payload_json AS metadata_json
+         FROM saves
+         LEFT JOIN game_metadata ON game_metadata.save_id = saves.save_id
+         WHERE saves.status != 'template'
+         ORDER BY saves.updated_at DESC, saves.created_at DESC, saves.save_id DESC`,
+      )
+      .all() as SaveRetentionRow[];
+    return rows.map((row) => ({ row, metadata: parseSaveRetentionMetadata(row.metadata_json) }));
+  }
+}
+
 export function enforceRollingSaveRetention(
   database: Database.Database,
   protectedSaveIds: string[] = [],
 ) {
-  const rows = database
-    .prepare(
-      `SELECT saves.save_id, saves.status, game_metadata.payload_json AS metadata_json
-       FROM saves
-       LEFT JOIN game_metadata ON game_metadata.save_id = saves.save_id
-       WHERE saves.status != 'template'
-       ORDER BY saves.updated_at DESC, saves.created_at DESC, saves.save_id DESC`,
-    )
-    .all() as SaveRetentionRow[];
+  const rows = ladeAufbewahrungsZeilen(database);
 
   // A save may be "live" (in active use) without status='active' visible in this call's own
   // protectedSaveIds argument: another owner's per-user active_saves pointer (see
@@ -119,8 +174,7 @@ export function enforceRollingSaveRetention(
   ]);
   const rowsByRetentionKey = new Map<string, SaveRetentionRow[]>();
 
-  for (const row of rows) {
-    const metadata = parseSaveRetentionMetadata(row.metadata_json);
+  for (const { row, metadata } of rows) {
     const category = resolveSaveRetentionCategory(metadata);
     if (isProtectedSaveRetentionCategory(category)) {
       continue;

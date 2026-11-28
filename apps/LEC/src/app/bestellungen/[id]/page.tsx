@@ -1,0 +1,91 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { AppShell } from "@/components/shell/AppShell";
+import { Stars } from "@/components/orders/Stars";
+import "@/components/orders/bestellungen.css";
+import { prisma } from "@/lib/db/client";
+import { eur, loadOrder, pct } from "@/lib/orders/view";
+
+export const dynamic = "force-dynamic";
+
+const whenFmt = new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" });
+
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const found = await loadOrder(prisma, id);
+  if (!found) notFound();
+  const { order: o } = found;
+  const r = o.rating;
+  const tone = r.profit === null ? "" : r.loss ? "crit" : r.stars !== null && r.stars >= 4 ? "good" : "warn";
+  return (
+    <AppShell title="Bestellung" subtitle={<Link href="/bestellungen">← alle Bestellungen</Link>}>
+      <div className="bst">
+        <div className="bst-card">
+          <p className="bst-title">{whenFmt.format(new Date(o.placedAt))}</p>
+          <div className="bst-sub">
+            Nr. {o.ref} · {r.units} {r.units === 1 ? "Artikel" : "Artikel"}
+          </div>
+          <div className="bst-row" style={{ marginTop: 8 }}>
+            <Stars count={r.stars} />
+            {r.profit !== null && <span className={`bst-pill ${tone}`}>Gewinn {eur(r.profit)}</span>}
+            {r.loss && <span className="bst-pill crit">Verlust</span>}
+            {!r.complete && <span className="bst-pill mkt">unvollständig</span>}
+          </div>
+          {r.hint && <div className="bst-note">{r.hint}</div>}
+          {!r.complete && o.items.some((i) => i.ek === null && i.articleId) && (
+            <div style={{ marginTop: 10 }}>
+              <Link className="bst-btn" href={`/sortiment?artikel=${encodeURIComponent(o.items.find((i) => i.ek === null && i.articleId)!.articleId!)}`}>
+                Artikel öffnen und EK eintragen
+              </Link>
+            </div>
+          )}
+        </div>
+
+        <div className="bst-card">
+          <h3>Positionen</h3>
+          {o.items.map((i, n) => {
+            const inner = (
+              <>
+                {i.hasImage && i.articleId ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className="bst-thumb" src={`/api/article-image/${encodeURIComponent(i.articleId)}`} alt="" loading="lazy" />
+                ) : (
+                  <span className="bst-thumb" aria-hidden="true" />
+                )}
+                <span>
+                  <span className="n">
+                    {i.qty > 1 ? `${i.qty}× ` : ""}
+                    {i.title}
+                  </span>
+                  <br />
+                  <span className="s">
+                    {i.ek !== null ? `EK ${eur(i.ek)}${i.marginPct !== null ? ` · Marge ${pct(i.marginPct)}` : ""}` : "EK fehlt"}
+                    {i.stock !== null ? ` · Bestand ${i.stock}` : ""}
+                  </span>
+                </span>
+                <span className="bst-num">{eur(i.qty * i.unitPrice)}</span>
+              </>
+            );
+            return i.articleId ? (
+              <Link key={n} href={`/sortiment?artikel=${encodeURIComponent(i.articleId)}`} className="bst-pos">
+                {inner}
+              </Link>
+            ) : (
+              <div key={n} className="bst-pos">{inner}</div>
+            );
+          })}
+        </div>
+
+        <div className="bst-card">
+          <h3>Rechnung</h3>
+          <div className="bst-kv"><span>Verkauf</span><span className="bst-num">{eur(r.revenue)}</span></div>
+          <div className="bst-kv"><span>Einkauf</span><span className="bst-num">{r.complete ? `− ${eur(r.ek)}` : "offen"}</span></div>
+          <div className="bst-kv"><span>eBay-Gebühr{r.feeKind === "aktion" ? " (Aktion)" : ""}</span><span className="bst-num">− {eur(r.fee)}</span></div>
+          <div className="bst-kv"><span>Porto + Verpackung</span><span className="bst-num">− {eur(r.shippingPackaging)}</span></div>
+          <div className="bst-kv total"><span>Gewinn</span><span className="bst-num">{r.profit !== null ? eur(r.profit) : "offen"}</span></div>
+          <p className="bst-foot" style={{ marginTop: 8 }}>Gebühr, Porto und Verpackung sind nach dem Kostenmodell geschätzt, nicht die echten Beträge dieser Bestellung.</p>
+        </div>
+      </div>
+    </AppShell>
+  );
+}
