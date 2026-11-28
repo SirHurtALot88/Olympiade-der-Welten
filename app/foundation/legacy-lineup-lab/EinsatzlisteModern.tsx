@@ -164,6 +164,8 @@ function GegnerRangKopf({ gegner }: { gegner: GegnerRangZeile[] }) {
         return (
           <span key={g.teamId}>
             {pod ? g.kuerzel : g.name} <b className="bc-t">{r != null ? `${r}.` : "–"}</b>
+            {g.liga != null && g.ligaName && !pod ? <span>{g.ligaName}</span> : null}
+            {g.gesamt != null && g.gesamtVon != null && g.liga != null ? <small className="bc-t">· {g.gesamt}. von {g.gesamtVon}</small> : null}
           </span>
         );
       })}
