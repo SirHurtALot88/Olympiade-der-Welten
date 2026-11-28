@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+import { LIVE_COST_SETTINGS } from "../pricing/costSettings";
+import { DEFAULT_EBAY_PROMO, orderFee, promoApplies, rateOrder, starsForProfit } from "./rating";
+
+const S = LIVE_COST_SETTINGS;
+const SHOP = { units365d: 2850, unitsAtOrAboveThreshold: 20 };
+const AT = new Date("2026-11-28T20:00:00Z");
+
+describe("starsForProfit", () => {
+  it("setzt die Schwellen vom 28.11.", () => {
+    expect(starsForProfit(6)).toBe(5);
+    expect(starsForProfit(5.99)).toBe(4);
+    expect(starsForProfit(4)).toBe(4);
+    expect(starsForProfit(3.99)).toBe(3);
+    expect(starsForProfit(2)).toBe(3);
+    expect(starsForProfit(1.99)).toBe(2);
+    expect(starsForProfit(0.5)).toBe(2);
+    expect(starsForProfit(0.49)).toBe(1);
+    expect(starsForProfit(0)).toBe(1);
+    expect(starsForProfit(-0.01)).toBeNull();
+  });
+});
+
+describe("orderFee", () => {
+  it("rechnet die Aktion: (0,10 + 4,9 % vom Umsatz) mit 19 % Aufschlag", () => {
+    const { fee, kind } = orderFee(4.99, S, AT, DEFAULT_EBAY_PROMO);
+    expect(kind).toBe("aktion");
+    expect(fee).toBeCloseTo((0.1 + 4.99 * 0.049) * 1.19, 6);
+    expect(fee).toBeCloseTo(0.41, 2);
+  });
+  it("faellt nach dem Ende der Aktion auf die normale Gebuehr zurueck", () => {
+    const promo = { ...DEFAULT_EBAY_PROMO, until: "2026-11-27" };
+    expect(promoApplies(promo, new Date("2026-11-27T12:00:00Z"))).toBe(true);
+    expect(promoApplies(promo, new Date("2026-11-28T12:00:00Z"))).toBe(false);
+    const n = orderFee(4.99, S, new Date("2026-11-28T12:00:00Z"), promo);
+    expect(n.kind).toBe("normal");
+    expect(n.fee).toBeCloseTo(0.45 + 4.99 * 0.11 * 1.19, 6);
+  });
+});
+
+describe("rateOrder", () => {
+  it("gibt fuenf Sterne bei gutem Gewinn", () => {
+    const r = rateOrder({ items: [{ qty: 1, unitPrice: 6.99, ek: 2.1 }, { qty: 1, unitPrice: 4.49, ek: 1.6 }, { qty: 1, unitPrice: 3.99, ek: 1.2 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
+    expect(r.complete).toBe(true);
+    expect(r.revenue).toBeCloseTo(15.47, 2);
+    expect(r.ek).toBeCloseTo(4.9, 2);
+    expect(r.profit).toBeGreaterThan(6);
+    expect(r.stars).toBe(5);
+    expect(r.hint).toBeNull();
+  });
+  it("warnt, wenn Porto bei einem Einzelartikel mehr als ein Fünftel frisst", () => {
+    const r = rateOrder({ items: [{ qty: 1, unitPrice: 4.99, ek: 2.4 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
+    expect(r.stars).toBe(2);
+    expect(r.hint).toMatch(/Fünftel/);
+  });
+  it("gibt ohne Einkaufspreis keine Sterne", () => {
+    const r = rateOrder({ items: [{ qty: 1, unitPrice: 3.82, ek: null }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
+    expect(r.complete).toBe(false);
+    expect(r.stars).toBeNull();
+    expect(r.profit).toBeNull();
+    expect(r.hint).toMatch(/Einkaufspreis fehlt/);
+  });
+  it("markiert einen Verlust", () => {
+    const r = rateOrder({ items: [{ qty: 1, unitPrice: 2.5, ek: 2.4 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
+    expect(r.loss).toBe(true);
+    expect(r.stars).toBeNull();
+  });
+});

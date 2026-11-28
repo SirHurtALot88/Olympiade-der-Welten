@@ -76,6 +76,9 @@ export interface ArticleAggregate {
   desiredStock?: number | null;
   /** "Erstmal nicht nachbestellen": bis dahin nicht faellig. */
   reorderSnoozeUntil?: Date | null;
+  /** "Gerade nachbestellt" (Datum und Menge). */
+  reorderedAt?: Date | null;
+  reorderedQty?: number | null;
   /** Aktueller Listen-VK/EK aus dem Artikelstamm-Export (Price gross / CostPrice gross). Getrennt vom
    * REALISIERTEN Ø-VK/EK der Verkaufsfenster (`WindowAggregate.avgPrice`/`ek`) zu halten ist wichtig:
    * die historische Marge (DB I/II) rechnet IMMER mit dem realisierten Fenster-Wert, waehrend der
@@ -220,6 +223,9 @@ export interface SortimentRow {
   reorderReason?: "mindestbestand" | "ausverkauft" | "reichweite" | null;
   /** Zurueckgestellt bis (ISO), solange in der Zukunft. */
   reorderSnoozedUntil?: string | null;
+  /** "Gerade nachbestellt" seit (ISO) und Menge: der Hinweis "Nachbestellen" ist dann aus. */
+  reorderedAt?: string | null;
+  reorderedQty?: number | null;
   /** Warum ein knapper Artikel nicht zum Nachbestellen vorgeschlagen wird (zu wenig Verkaeufe/Gewinn). */
   reorderSkipReason?: string | null;
   /** Lange nicht verkauft: Preis senken, Auslaufen lassen oder Auslisten (null = unauffaellig). */
@@ -837,9 +843,10 @@ function reorderFields(a: ArticleAggregate, coverMonths: number | null, unitProf
     paceMonth,
     unitProfit,
     snoozeUntil: a.reorderSnoozeUntil ?? null,
+    reordered: a.reorderedAt ? { at: a.reorderedAt, qty: a.reorderedQty ?? null } : null,
     now: new Date(),
   });
-  return { reorderDue: r.due, reorderQty: r.qty, reorderReason: r.reason, reorderSnoozedUntil: r.snoozedUntil, reorderSkipReason: r.skipReason };
+  return { reorderDue: r.due, reorderQty: r.qty, reorderReason: r.reason, reorderSnoozedUntil: r.snoozedUntil, reorderedAt: r.reorderedAt, reorderedQty: r.reorderedQty, reorderSkipReason: r.skipReason };
 }
 
 /** Setzt auf jede Zeile den Platz unter den AKTIVEN Artikeln (Chris, 11.11.: ausgelaufene zaehlen nicht mit). */

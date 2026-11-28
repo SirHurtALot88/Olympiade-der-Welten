@@ -1,0 +1,263 @@
+<title>LEC Handy-Bestellungen</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Konzept: fuenf Handy-Ansichten nebeneinander im vorhandenen LEC-Stil (Tokens aus apps/LEC/src/app/globals.css), unten die Regeln fuer die Sterne. */
+  :root {
+    --bg: #f4f2f8; --panel: #ffffff; --panel2: #faf8fc; --ink: #211c2b; --muted: #665f79; --faint: #9990a6;
+    --border: #e6e1ee; --line: #efeaf5; --accent: #a8791f; --accent-ink: #7d5a12; --accent-soft: #f4e8cf;
+    --good: #1c9860; --good-bg: #e2f3ea; --warn: #96610d; --warn-bg: #f7e6cc; --crit: #c84040; --crit-bg: #fbe3e3;
+    --market: #356bb0; --market-bg: #e6eef9; --star: #c58a14; --star-off: #d9d2e4;
+    --shadow: 0 1px 2px rgba(30,20,50,.04), 0 8px 24px -12px rgba(40,25,70,.12);
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #131019; --panel: #1d1726; --panel2: #241d30; --ink: #ece7f3; --muted: #a79eb7; --faint: #8f86a3;
+      --border: #2f2540; --line: #271e35; --accent: #d8ab45; --accent-ink: #e7c877; --accent-soft: #372c18;
+      --good: #43c188; --good-bg: #152820; --warn: #e2a13f; --warn-bg: #2b2312; --crit: #e46a6a; --crit-bg: #2c1a1d;
+      --market: #63a0e6; --market-bg: #152234; --star: #e2a93a; --star-off: #3b3050;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 30px -14px rgba(0,0,0,.6); color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #131019; --panel: #1d1726; --panel2: #241d30; --ink: #ece7f3; --muted: #a79eb7; --faint: #8f86a3;
+    --border: #2f2540; --line: #271e35; --accent: #d8ab45; --accent-ink: #e7c877; --accent-soft: #372c18;
+    --good: #43c188; --good-bg: #152820; --warn: #e2a13f; --warn-bg: #2b2312; --crit: #e46a6a; --crit-bg: #2c1a1d;
+    --market: #63a0e6; --market-bg: #152234; --star: #e2a93a; --star-off: #3b3050;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 30px -14px rgba(0,0,0,.6); color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.45;
+    padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 56px; }
+  .wrap { max-width: 1480px; margin: 0 auto; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; letter-spacing: -.01em; text-wrap: balance; }
+  .lead { color: var(--muted); margin: 0 0 6px; max-width: 70ch; }
+  .tag { display: inline-block; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-ink); background: var(--accent-soft); padding: 3px 8px; border-radius: 99px; margin-bottom: 10px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px 24px; margin-top: 26px; align-items: start; }
+  figure { margin: 0; min-width: 0; }
+  figcaption { font-size: .8rem; color: var(--muted); margin-top: 10px; max-width: 42ch; }
+  figcaption b { color: var(--ink); }
+  .phone { width: 100%; max-width: 340px; margin-inline: auto; border: 1px solid var(--border); border-radius: 26px; background: var(--bg); padding: 14px 12px 16px; box-shadow: var(--shadow); }
+  .bar { display: flex; justify-content: space-between; font-size: .72rem; color: var(--faint); padding: 0 6px 10px; font-family: var(--mono); }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 12px 13px; margin-bottom: 10px; }
+  .card h3 { margin: 0 0 8px; font-size: .74rem; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .title { font-weight: 650; font-size: 1.02rem; margin: 0; }
+  .sub { color: var(--muted); font-size: .8rem; }
+  .num { font-variant-numeric: tabular-nums; font-family: var(--sans); }
+  .kv { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+  .kv:last-child { border-bottom: 0; }
+  .kv span:first-child { color: var(--muted); }
+  .kv.total { font-weight: 700; font-size: 1rem; border-top: 2px solid var(--border); border-bottom: 0; margin-top: 3px; padding-top: 8px; }
+  .good { color: var(--good); } .crit { color: var(--crit); } .warn { color: var(--warn); }
+  .stars { display: inline-flex; gap: 1px; color: var(--star); font-size: 1.15rem; letter-spacing: 1px; line-height: 1; }
+  .stars .off { color: var(--star-off); }
+  .pill { display: inline-block; font-size: .72rem; padding: 2px 8px; border-radius: 99px; font-weight: 600; }
+  .p-good { background: var(--good-bg); color: var(--good); } .p-warn { background: var(--warn-bg); color: var(--warn); }
+  .p-crit { background: var(--crit-bg); color: var(--crit); } .p-mkt { background: var(--market-bg); color: var(--market); }
+  .pos { display: grid; grid-template-columns: 38px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: inherit; }
+  .pos:last-child { border-bottom: 0; }
+  .thumb { width: 38px; height: 52px; border-radius: 5px; background: linear-gradient(160deg, var(--accent-soft), var(--market-bg)); border: 1px solid var(--border); }
+  .pos .n { font-size: .9rem; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+  .pos .s { font-size: .76rem; color: var(--muted); }
+  .chev { color: var(--faint); font-size: 1.1rem; }
+  .btn { display: block; width: 100%; text-align: center; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel2); color: var(--ink); font: inherit; font-weight: 600; font-size: .9rem; cursor: pointer; }
+  .btn.pri { background: var(--accent); color: #fff; border-color: var(--accent); }
+  :root[data-theme="dark"] .btn.pri { color: #1a1306; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.pri { color: #1a1306; } }
+  .btn:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .note { font-size: .8rem; background: var(--warn-bg); color: var(--warn); border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
+  .note.ok { background: var(--good-bg); color: var(--good); }
+  /* Android-Meldung */
+  .notif { background: var(--panel); border: 1px solid var(--border); border-radius: 18px; padding: 12px 14px; box-shadow: var(--shadow); }
+  .notif .top { display: flex; align-items: center; gap: 8px; font-size: .72rem; color: var(--muted); margin-bottom: 6px; }
+  .dot { width: 16px; height: 16px; border-radius: 5px; background: var(--accent); display: inline-block; }
+  .notif b { display: block; font-size: .98rem; }
+  .notif .act { display: flex; gap: 16px; margin-top: 10px; font-size: .82rem; font-weight: 700; color: var(--accent-ink); }
+  .lock { background: linear-gradient(180deg, var(--panel2), var(--bg)); min-height: 120px; }
+  /* Lager */
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+  .chip { border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-size: .84rem; text-align: center; background: var(--panel2); color: var(--ink); }
+  .chip.on { border-color: var(--good); background: var(--good-bg); color: var(--good); font-weight: 700; }
+  .lab { display: block; font-size: .74rem; color: var(--muted); margin: 8px 0 3px; }
+  select, input { width: 100%; font: inherit; font-size: .9rem; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--panel2); color: var(--ink); }
+  .u { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .u:last-child { border-bottom: 0; }
+  .u .h { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .u .h b { font-size: .92rem; }
+  .u small { color: var(--muted); display: block; font-size: .76rem; margin: 2px 0 8px; }
+  .u .btn { padding: 6px; font-size: .8rem; width: auto; display: inline-block; padding-inline: 14px; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; font-size: .74rem; text-transform: uppercase; letter-spacing: .06em; }
+  .tbl { overflow-x: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; margin-top: 12px; max-width: 640px; }
+  .sec { margin-top: 44px; }
+  .sec h2 { font-size: 1.1rem; margin: 0 0 4px; }
+  ol.q { margin: 8px 0 0; padding-left: 1.2rem; color: var(--muted); max-width: 70ch; }
+  ol.q li { margin-bottom: 4px; }
+</style>
+
+<div class="wrap">
+  <span class="tag">Mockup, Beispieldaten</span>
+  <h1>LEC auf dem Handy: Bestellung, Bewertung, Nachbestellt</h1>
+  <p class="lead">Alle Zahlen sind Beispiele. Gerechnet wird mit dem Kostenmodell und der neuen eBay-Gebühr (4,9 % + 0,10 € je Bestellung, mit 19 % Aufschlag), Porto und Verpackung zusammen mit 1,27 €.</p>
+
+  <div class="row">
+    <!-- 1 Meldung -->
+    <figure>
+      <div class="phone lock">
+        <div class="bar"><span>20:41</span><span>Android</span></div>
+        <div class="notif">
+          <div class="top"><span class="dot"></span> LEC · Neue Bestellung · jetzt</div>
+          <b>3 Artikel · 15,47 € · <span class="stars" aria-label="5 Sterne"><span>★★★★★</span></span></b>
+          <div class="sub">Gewinn ca. 8,28 € · Marge 54 %</div>
+          <div class="act"><span>Bestellung öffnen</span><span>Später</span></div>
+        </div>
+      </div>
+      <figcaption><b>1 · Meldung.</b> Kommt ein paar Sekunden nach der Bestellung. Der Tipp öffnet direkt diese Bestellung in LEC, nicht die Startseite.</figcaption>
+    </figure>
+
+    <!-- 2 Bestellung gut -->
+    <figure>
+      <div class="phone">
+        <div class="bar"><span>leccards.duckdns.org</span><span>Bestellungen</span></div>
+        <div class="card">
+          <p class="title">Bestellung 28.11. · 20:38</p>
+          <div class="sub">3 Artikel · Versand Deutschland</div>
+          <div style="margin-top:8px;display:flex;align-items:center;gap:10px"><span class="stars" aria-label="5 von 5 Sternen">★★★★★</span><span class="pill p-good">Gewinn 8,28 €</span></div>
+        </div>
+        <div class="card">
+          <h3>Positionen</h3>
+          <a class="pos" href="#a1"><span class="thumb"></span><span><span class="n">ABCD-DE012 Beispielkarte Ultra Rare</span><br><span class="s">EK 2,10 € · Marge 70 %</span></span><span class="num">6,99 €</span></a>
+          <a class="pos" href="#a1"><span class="thumb"></span><span><span class="n">ABCD-DE044 Beispielkarte Super Rare</span><br><span class="s">EK 1,60 € · Marge 64 %</span></span><span class="num">4,49 €</span></a>
+          <a class="pos" href="#a1"><span class="thumb"></span><span><span class="n">ABCD-DE101 Beispielkarte Rare</span><br><span class="s">EK 1,20 € · Marge 70 %</span></span><span class="num">3,99 €</span></a>
+        </div>
+        <div class="card">
+          <h3>Rechnung</h3>
+          <div class="kv"><span>Verkauf</span><span class="num">15,47 €</span></div>
+          <div class="kv"><span>Einkauf</span><span class="num">− 4,90 €</span></div>
+          <div class="kv"><span>eBay-Gebühr (Aktion)</span><span class="num">− 1,02 €</span></div>
+          <div class="kv"><span>Porto + Verpackung</span><span class="num">− 1,27 €</span></div>
+          <div class="kv total"><span>Gewinn</span><span class="num good">8,28 €</span></div>
+        </div>
+      </div>
+      <figcaption><b>2 · Bestellung.</b> Positionen zum Antippen, darunter die Rechnung bis zum Gewinn. Fünf Sterne, weil mehr als 6 € bleiben.</figcaption>
+    </figure>
+
+    <!-- 3 Bestellung schwach und unvollstaendig -->
+    <figure>
+      <div class="phone">
+        <div class="bar"><span>leccards.duckdns.org</span><span>Bestellungen</span></div>
+        <div class="card">
+          <p class="title">Bestellung 27.11. · 16:02</p>
+          <div class="sub">1 Artikel · Versand Deutschland</div>
+          <div style="margin-top:8px;display:flex;align-items:center;gap:10px"><span class="stars" aria-label="2 von 5 Sternen">★★<span class="off">★★★</span></span><span class="pill p-warn">Gewinn 0,91 €</span></div>
+          <div class="note">Porto und Verpackung (1,27 €) kosten mehr als ein Viertel des Verkaufspreises. Ein zweiter Artikel in der Bestellung würde den Gewinn deutlich heben.</div>
+        </div>
+        <div class="card">
+          <h3>Rechnung</h3>
+          <div class="kv"><span>Verkauf</span><span class="num">4,99 €</span></div>
+          <div class="kv"><span>Einkauf</span><span class="num">− 2,40 €</span></div>
+          <div class="kv"><span>eBay-Gebühr (Aktion)</span><span class="num">− 0,41 €</span></div>
+          <div class="kv"><span>Porto + Verpackung</span><span class="num">− 1,27 €</span></div>
+          <div class="kv total"><span>Gewinn</span><span class="num warn">0,91 €</span></div>
+        </div>
+        <div class="card">
+          <p class="title" style="font-size:.95rem">Bestellung 26.11. · 21:12</p>
+          <div style="margin-top:6px"><span class="pill p-mkt">unvollständig</span> <span class="sub">Einkaufspreis fehlt bei 1 Artikel, darum noch keine Sterne.</span></div>
+          <div style="margin-top:10px"><span class="btn">EK in Billbee eintragen ↗</span></div>
+        </div>
+      </div>
+      <figcaption><b>3 · Schwache und unvollständige Bestellung.</b> Rechnet LEC nicht sicher (EK fehlt), gibt es keine Sterne, nur den Hinweis mit Link.</figcaption>
+    </figure>
+
+    <!-- 4 Artikel -->
+    <figure>
+      <div class="phone">
+        <div class="bar"><span>leccards.duckdns.org</span><span id="a1">Artikel</span></div>
+        <div class="card" style="display:grid;grid-template-columns:70px 1fr;gap:12px">
+          <div class="thumb" style="width:70px;height:98px"></div>
+          <div><p class="title">Beispielkarte</p><div class="sub">ABCD-DE012 · Ultra Rare · NM</div>
+          <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px"><span class="pill p-good">Preis passt</span><span class="pill p-warn">Nachbestellen</span></div></div>
+        </div>
+        <div class="card">
+          <h3>Für Preisvorschläge</h3>
+          <div class="kv"><span>Dein VK</span><span class="num">6,99 €</span></div>
+          <div class="kv"><span>Marktwert</span><span class="num">6,40 €</span></div>
+          <div class="kv"><span>Dein EK</span><span class="num">2,10 €</span></div>
+          <div class="kv"><span>Niedrigster Preis mit Gewinn</span><span class="num">4,99 €</span></div>
+        </div>
+        <div class="card">
+          <h3>Lohnt sich Nachbestellen?</h3>
+          <p style="margin:0 0 6px;font-weight:700" class="good">Ja</p>
+          <div class="sub">9 Stück in 90 Tagen verkauft, Bestand 1, reicht etwa 10 Tage. Marge 70 %, Marktwert stabil.</div>
+        </div>
+        <div class="card">
+          <h3>Verkäufe</h3>
+          <div class="kv"><span>30 Tage</span><span class="num">4 Stk · 27,40 €</span></div>
+          <div class="kv"><span>90 Tage</span><span class="num">9 Stk · 61,20 €</span></div>
+        </div>
+      </div>
+      <figcaption><b>4 · Artikel am Handy.</b> Oben die Zahlen, die man bei einem Preisvorschlag braucht, darunter die Antwort auf „Nachbestellen?" in einem Satz mit Grund.</figcaption>
+    </figure>
+
+    <!-- 5 Lager nachbestellt -->
+    <figure>
+      <div class="phone">
+        <div class="bar"><span>Lager</span><span>vorher → nachher</span></div>
+        <div class="card">
+          <h3>Lager · vorher</h3>
+          <div class="kv"><span>Bestand</span><span class="num">1 Stk</span></div>
+          <div class="kv"><span>Reicht</span><span class="num">10 Tage</span></div>
+          <div class="note">Nachbestellen empfohlen</div>
+          <label class="lab" for="st">Status</label>
+          <div class="seg" id="st"><span class="chip">Nichts</span><span class="chip on">Gerade nachbestellt</span></div>
+          <label class="lab" for="m">Menge (optional)</label>
+          <select id="m"><option>3 Stück</option><option>5 Stück</option><option>10 Stück</option></select>
+        </div>
+        <div class="card">
+          <h3>Lager · nachher</h3>
+          <div class="kv"><span>Bestand</span><span class="num">1 Stk</span></div>
+          <div class="kv"><span>Nachbestellt</span><span class="num">28.11. · 3 Stück</span></div>
+          <div class="note ok">Nachbestellt, Hinweis ausgeblendet. Setzt sich zurück, sobald der Bestand steigt.</div>
+        </div>
+      </div>
+      <figcaption><b>5 · Nachbestellt.</b> Ein Tipp setzt „Gerade nachbestellt" mit Datum und Menge. Der Hinweis „Nachbestellen" verschwindet dann auch aus den Empfehlungen, bis der Bestand steigt.</figcaption>
+    </figure>
+
+    <!-- 6 Aktualisierungen -->
+    <figure>
+      <div class="phone">
+        <div class="bar"><span>Einstellungen</span><span>Aktualisieren</span></div>
+        <div class="card">
+          <h3>Vier getrennte Aktualisierungen</h3>
+          <div class="u"><div class="h"><b>Bestellungen</b><span class="pill p-good">sofort</span></div><small>Neue Bestellungen von Billbee, nur die neuesten. Läuft per Webhook, zusätzlich alle 3 Stunden. Zuletzt 20:38.</small><span class="btn">Jetzt</span></div>
+          <div class="u"><div class="h"><b>Artikelstamm</b><span class="pill p-mkt">auf Knopfdruck</span></div><small>Artikel, Bestand und Einkaufspreise aus Billbee neu laden. Zuletzt 14:05.</small><span class="btn">Jetzt</span></div>
+          <div class="u"><div class="h"><b>eBay-Shop</b><span class="pill p-mkt">alle 6 Stunden</span></div><small>Bilder und aktuelle Angebotspreise. Zuletzt 18:12.</small><span class="btn">Jetzt</span></div>
+          <div class="u"><div class="h"><b>Cardmarket</b><span class="pill p-mkt">täglich 0 Uhr</span></div><small>Marktwerte aus der Preisliste. Zuletzt 00:00.</small><span class="btn">Jetzt</span></div>
+        </div>
+      </div>
+      <figcaption><b>6 · Aktualisieren.</b> Jede Quelle hat ihren eigenen Knopf, Zeitplan und Stand. Der Bestellabruf lädt nur das Neue und schreibt nicht mehr alles um.</figcaption>
+    </figure>
+  </div>
+
+  <div class="sec">
+    <h2>Sterne für eine Bestellung (Vorschlag)</h2>
+    <p class="lead">Nach dem Gewinn der ganzen Bestellung in Euro, nach Gebühr, Porto und Verpackung. Marge steht daneben, entscheidet aber nicht.</p>
+    <div class="tbl"><table>
+      <tr><th>Gewinn</th><th>Sterne</th><th>Heißt</th></tr>
+      <tr><td class="num">ab 6,00 €</td><td><span class="stars">★★★★★</span></td><td>sehr gut</td></tr>
+      <tr><td class="num">4,00 bis 5,99 €</td><td><span class="stars">★★★★<span class="off">★</span></span></td><td>gut</td></tr>
+      <tr><td class="num">2,00 bis 3,99 €</td><td><span class="stars">★★★<span class="off">★★</span></span></td><td>in Ordnung</td></tr>
+      <tr><td class="num">0,50 bis 1,99 €</td><td><span class="stars">★★<span class="off">★★★</span></span></td><td>dünn, Porto beachten</td></tr>
+      <tr><td class="num">unter 0,50 €</td><td><span class="stars">★<span class="off">★★★★</span></span></td><td>kaum Gewinn</td></tr>
+      <tr><td class="num crit">unter 0 €</td><td><span class="pill p-crit">Verlust</span></td><td>rot markiert</td></tr>
+    </table></div>
+    <h2 style="margin-top:26px;font-size:1rem">Offen für dich</h2>
+    <ol class="q">
+      <li>Passen die Schwellen (ab 6 € fünf Sterne), oder soll die Latte höher oder niedriger liegen?</li>
+      <li>Soll die Meldung bei jeder Bestellung kommen, oder nur ab einem Mindestwert?</li>
+      <li>Reicht „Porto + Verpackung 1,27 €" als feste Annahme je Bestellung, oder soll LEC nach Gewicht und Land unterscheiden?</li>
+    </ol>
+  </div>
+</div>

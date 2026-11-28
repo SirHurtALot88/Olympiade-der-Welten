@@ -1,0 +1,123 @@
+import type { CostSettingsValues } from "../pricing/costSettings";
+import { packagingPerUnit, type ShopVolume } from "../pricing/costEngine";
+
+/**
+ * Bewertung einer Bestellung (Chris, 28.11.): Gewinn der GANZEN Bestellung nach eBay-Gebuehr, Porto und Verpackung, in Sternen.
+ * Schwellen vom 28.11. bestaetigt: ab 6 EUR fuenf Sterne, ab 4 vier, ab 2 drei, ab 0,50 zwei, darunter ein Stern, unter 0 Verlust.
+ * Reine Rechnung ohne Datenbank, damit sie getestet und ueberall gleich benutzt werden kann.
+ */
+
+/** Gebuehrenaktion von eBay (Chris, 24.11.): Provision und Fixbetrag je Bestellung, jeweils netto; die Umsatzsteuer kommt obendrauf. */
+export interface EbayPromo {
+  /** Variabler Satz auf den Verkaufspreis, zum Beispiel 0.049. */
+  rate: number;
+  /** Fixbetrag je Bestellung (netto), zum Beispiel 0.10. */
+  fixedPerOrder: number;
+  /** Letzter Tag der Aktion (YYYY-MM-DD) oder null, solange das Ende nicht bekannt ist. */
+  until: string | null;
+}
+
+export const DEFAULT_EBAY_PROMO: EbayPromo = { rate: 0.049, fixedPerOrder: 0.1, until: null };
+
+export interface RatingItem {
+  qty: number;
+  /** Verkaufspreis je Stueck, brutto. */
+  unitPrice: number;
+  /** Einkaufspreis je Stueck; null/0 = unbekannt (dann ist die Bestellung nicht berechenbar). */
+  ek: number | null;
+}
+
+export interface OrderRatingInput {
+  items: RatingItem[];
+  settings: CostSettingsValues;
+  shop: ShopVolume | null;
+  /** Zeitpunkt der Bestellung: nach dem Ende der Aktion gelten die normalen Gebuehren. */
+  placedAt: Date;
+  promo?: EbayPromo | null;
+}
+
+export type StarCount = 1 | 2 | 3 | 4 | 5;
+
+export interface OrderRating {
+  /** Alle Positionen haben einen Einkaufspreis. Sonst gibt es keine Sterne und keinen Gewinn. */
+  complete: boolean;
+  units: number;
+  revenue: number;
+  ek: number;
+  fee: number;
+  /** Porto + Verpackung zusammen. */
+  shippingPackaging: number;
+  postage: number;
+  packaging: number;
+  /** Gewinn nach allen Posten, null bei unvollstaendiger Bestellung. */
+  profit: number | null;
+  marginPct: number | null;
+  stars: StarCount | null;
+  loss: boolean;
+  feeKind: "aktion" | "normal";
+  /** Kurzer Hinweis, wenn etwas auffaellt (Porto frisst den Gewinn, EK fehlt). */
+  hint: string | null;
+}
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+/** Gilt die Aktion fuer diese Bestellung? Bis einschliesslich "until" (Ende des Tages, Berliner Zeit grob ueber UTC-Tag). */
+export function promoApplies(promo: EbayPromo | null | undefined, placedAt: Date): promo is EbayPromo {
+  if (!promo) return false;
+  if (!promo.until) return true;
+  const end = Date.parse(`${promo.until}T23:59:59+01:00`);
+  return Number.isFinite(end) ? placedAt.getTime() <= end : true;
+}
+
+export function starsForProfit(profit: number): StarCount | null {
+  if (profit < 0) return null;
+  if (profit >= 6) return 5;
+  if (profit >= 4) return 4;
+  if (profit >= 2) return 3;
+  if (profit >= 0.5) return 2;
+  return 1;
+}
+
+/** eBay-Gebuehr der ganzen Bestellung, brutto (mit Umsatzsteuer-Aufschlag, wie das Kostenmodell sie fuer Kleinunternehmer rechnet). */
+export function orderFee(revenue: number, settings: CostSettingsValues, placedAt: Date, promo?: EbayPromo | null): { fee: number; kind: "aktion" | "normal" } {
+  const vat = 1 + settings.ebayCommissionVat;
+  if (promoApplies(promo, placedAt)) return { fee: (promo.fixedPerOrder + revenue * promo.rate) * vat, kind: "aktion" };
+  return { fee: settings.ebayCommissionFixed + revenue * settings.ebayCommissionRate * vat, kind: "normal" };
+}
+
+/** Porto je Sendung (Mischung aus Standard und Aufschlag) plus Einschreiben ab der Warenkorb-Schwelle, dazu Verpackung je Stueck. */
+export function orderShipping(revenue: number, units: number, settings: CostSettingsValues, shop: ShopVolume | null): { postage: number; packaging: number } {
+  const avgPostage = settings.shippingDomesticLow * (1 - settings.shippingHighShare) + settings.shippingDomesticHigh * settings.shippingHighShare;
+  const registered = revenue >= settings.registeredThreshold ? settings.registeredCostPerShipment : 0;
+  return { postage: avgPostage + registered, packaging: packagingPerUnit("single", shop, settings) * units };
+}
+
+export function rateOrder(input: OrderRatingInput): OrderRating {
+  const { items, settings, shop, placedAt, promo } = input;
+  const units = items.reduce((s, i) => s + i.qty, 0);
+  const revenue = items.reduce((s, i) => s + i.qty * i.unitPrice, 0);
+  const knownEk = items.every((i) => i.ek !== null && i.ek > 0);
+  const ek = items.reduce((s, i) => s + i.qty * (i.ek ?? 0), 0);
+  const { fee, kind } = orderFee(revenue, settings, placedAt, promo);
+  const { postage, packaging } = orderShipping(revenue, units, settings, shop);
+  const shippingPackaging = postage + packaging;
+
+  if (!knownEk || items.length === 0) {
+    return {
+      complete: false, units, revenue: r2(revenue), ek: r2(ek), fee: r2(fee), shippingPackaging: r2(shippingPackaging), postage: r2(postage), packaging: r2(packaging),
+      profit: null, marginPct: null, stars: null, loss: false, feeKind: kind, hint: "Einkaufspreis fehlt bei mindestens einem Artikel, darum noch keine Sterne.",
+    };
+  }
+
+  const profit = revenue - ek - fee - shippingPackaging;
+  const stars = starsForProfit(profit);
+  const loss = profit < 0;
+  const marginPct = revenue > 0 ? profit / revenue : null;
+  let hint: string | null = null;
+  if (loss) hint = "Verlust: Einkauf, Gebühr, Porto und Verpackung kosten mehr, als die Bestellung bringt.";
+  else if (revenue > 0 && shippingPackaging / revenue > 0.2 && units === 1) hint = `Porto und Verpackung (${shippingPackaging.toFixed(2).replace(".", ",")} €) kosten mehr als ein Fünftel des Verkaufspreises. Ein zweiter Artikel in der Bestellung würde den Gewinn deutlich heben.`;
+  return {
+    complete: true, units, revenue: r2(revenue), ek: r2(ek), fee: r2(fee), shippingPackaging: r2(shippingPackaging), postage: r2(postage), packaging: r2(packaging),
+    profit: r2(profit), marginPct, stars, loss, feeKind: kind, hint,
+  };
+}
