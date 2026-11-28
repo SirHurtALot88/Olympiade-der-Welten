@@ -61,18 +61,18 @@ describe("Kaderkarte zeigt den Verkaufswert statt des Marktwerts", () => {
     expect(view).toMatch(/if \(!isFiniteNumber\(player\.saleValue\)\)/);
   });
 
-  it("der Posten heißt VK, wenn er den Verkaufspreis zeigt — und MW nur noch im Fallback", () => {
+  it("der Posten heißt immer MW (Chris 28.11.): Hauptzahl VK, Klammer VK − MW; fremde Spieler zeigen den Marktwert", () => {
     const view = readFileSync(join(root, "app/foundation/team-profile/TeamProfileNewLook.tsx"), "utf8");
     const funktion = view.slice(
       view.indexOf("function buildRosterSaleValueStat"),
       view.indexOf("function getContractShapeTag"),
     );
     expect(funktion).not.toBe("");
-    // Der Fallback-Zweig steht vor dem Verkaufswert-Zweig: erst MW, dann VK. Genau in dieser
-    // Reihenfolge — wären beide "MW", stünde über zwei verschiedenen Größen derselbe Name.
-    const mwIndex = funktion.indexOf('label: "MW"');
-    const vkIndex = funktion.indexOf('label: "VK"');
-    expect(mwIndex).toBeGreaterThan(-1);
-    expect(vkIndex).toBeGreaterThan(mwIndex);
+    expect(funktion).not.toContain('label: "VK"');
+    expect(funktion.match(/label: "MW"/g)?.length).toBe(2);
+    expect(funktion).toContain("formatMwVkDifferenz");
+    // VK nur fuer eigene Spieler: der Builder setzt saleValue fremder Teams auf null.
+    const builder = readFileSync(join(root, "lib/foundation/tabs/use-foundation-cross-tab-teams-roster.ts"), "utf8");
+    expect(builder).toContain("vkSichtbar");
   });
 });

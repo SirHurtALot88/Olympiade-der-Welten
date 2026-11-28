@@ -29,7 +29,7 @@ const quelle = readFileSync(join(process.cwd(), "app/foundation/players-table/Fo
 
 /** Der Zellen-Block der VK-Wert-Spalte — sonst prueft man die Nachbarspalten mit. */
 const zelle = (() => {
-  const start = quelle.indexOf('{isColumnVisible("sellValue") ? (');
+  const start = quelle.indexOf('{isColumnVisible("mw") ? (');
   expect(start).toBeGreaterThanOrEqual(0);
   const ende = quelle.indexOf('{isColumnVisible("salary") ? (', start);
   expect(ende).toBeGreaterThan(start);
@@ -38,7 +38,9 @@ const zelle = (() => {
 
 describe("Der Chip neben dem VK-Wert ist nachrechenbar", () => {
   it("zeigt VK-Wert minus Marktwert", () => {
-    expect(zelle).toContain("row.sellPreview.grossSalePrice - marketValue");
+    // Die Differenz kommt aus der einen Rechenstelle: VK − MW (`resolveMwVkAnzeige`), Klammer-Format `formatMwVkDifferenz`.
+    expect(zelle).toContain("mwDifferenz.delta");
+    expect(quelle).toContain("vkBrutto: row.sellPreview?.grossSalePrice");
   });
 
   it("rechnet NICHT mehr mit dem Rest-Buyout, der in der Zeile nirgends steht", () => {
@@ -47,7 +49,7 @@ describe("Der Chip neben dem VK-Wert ist nachrechenbar", () => {
   });
 
   it("nennt im Chip-Tooltip beide Summanden, damit die Rechnung nachvollziehbar ist", () => {
-    expect(zelle).toContain("Aufschlag des Verkaufsfaktors");
+    expect(zelle).toContain("Differenz zum normalen Marktwert");
     expect(zelle).toContain("Verkaufspreis − ");
     expect(zelle).toContain("Marktwert`");
   });
@@ -65,21 +67,23 @@ describe("Der Chip neben dem VK-Wert ist nachrechenbar", () => {
   });
 
   it("laesst den Chip weg, wenn kein Marktwert vorliegt, statt gegen 0 zu rechnen", () => {
-    expect(zelle).toContain("marketValue == null || !Number.isFinite(marketValue)");
+    const rechnung = readFileSync(join(process.cwd(), "lib/foundation/teams-portrait-sell-value.ts"), "utf8");
+    expect(rechnung).toContain("mw != null ? vk - mw : null");
   });
 
   it("zeigt keinen Chip, wenn der Verkaufsfaktor nichts aendert", () => {
     // Wie die MW-Spalte nebenan. Im Browser gegengeprueft: in einem Spielstand mit Faktor 1,0
     // stand vorher in jeder Zeile ein Chip (−28,32 beim ersten Spieler), jetzt keiner.
-    expect(zelle).toContain("Math.abs(aufschlag) < 0.005");
+    const rechnung = readFileSync(join(process.cwd(), "lib/foundation/teams-portrait-sell-value.ts"), "utf8");
+    expect(rechnung).toContain("Math.abs(differenz) < 0.05");
   });
 
   it("erklaert die Spalte im Kopf-Tooltip so, wie sie jetzt rechnet", () => {
-    const kopf = quelle.slice(quelle.indexOf('id: "sellValue"'), quelle.indexOf('id: "salary"'));
+    const kopf = quelle.slice(quelle.indexOf('id: "mw"'), quelle.indexOf('id: "salary"'));
     // „Saison-MW" statt „Marktwert" seit Report zuxbr3: gerechnet wird gegen den zum Saisonende
     // eingefrorenen Wert, nicht gegen den laufenden im Spielerprofil. Die Rechnung ist dieselbe
     // geblieben — nur hiessen beide Groessen vorher gleich.
-    expect(kopf).toContain("VK-Wert minus Saison-MW");
+    expect(kopf).toContain("VK minus Marktwert");
     // Die alte Beschreibung versprach den Kaufpreis-Vergleich als Chip — genau die Zahl, die
     // nicht zum danebenstehenden Betrag passte.
     expect(kopf).not.toContain("Darunter Gewinn/Verlust gegenüber dem gezahlten Kaufpreis.");

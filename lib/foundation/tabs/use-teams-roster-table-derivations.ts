@@ -57,6 +57,11 @@ export type UseTeamsRosterTableDerivationsInput = {
     entry: SelectedRosterTableRow["entry"],
     player: SelectedRosterTableRow["player"],
   ) => number | null;
+  /**
+   * Sortwert der MW-Spalte = die GEZEIGTE Zahl (VK bei eigenen Spielern, sonst Marktwert),
+   * siehe `resolveMwVkAnzeige`. Fehlt die Funktion, sortiert die Spalte nach dem Marktwert.
+   */
+  getMwSortValue?: (row: SelectedRosterTableRow) => number | null;
   getRosterEntrySalaryDelta: (
     entry: SelectedRosterTableRow["entry"],
     player: SelectedRosterTableRow["player"],
@@ -72,7 +77,9 @@ export function useTeamsRosterTableDerivations(input: UseTeamsRosterTableDerivat
         class: (row) => row.player.className,
         fit: (row) => row.player.form,
         mw: (row) =>
-          input.getRosterEntryDisplayMarketValue(row.entry, row.player) ?? Number.NEGATIVE_INFINITY,
+          (input.getMwSortValue
+            ? input.getMwSortValue(row)
+            : input.getRosterEntryDisplayMarketValue(row.entry, row.player)) ?? Number.NEGATIVE_INFINITY,
         salePrice: (row) => row.saleBreakdown.salePrice ?? Number.NEGATIVE_INFINITY,
         saleFactor: (row) => row.saleBreakdown.saleFactor ?? Number.NEGATIVE_INFINITY,
         salary: (row) => input.getRosterEntrySalarySortValue(row.entry, row.player) ?? Number.NEGATIVE_INFINITY,
@@ -106,6 +113,7 @@ export function useTeamsRosterTableDerivations(input: UseTeamsRosterTableDerivat
       input.getRosterEntryDisplayMarketValue,
       input.getRosterEntryDisplaySalary,
       input.getRosterEntrySalarySortValue,
+      input.getMwSortValue,
       input.selectedRosterSort,
       input.selectedRosterTableRows,
     ],

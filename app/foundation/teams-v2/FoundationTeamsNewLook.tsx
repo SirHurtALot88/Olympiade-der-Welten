@@ -1237,7 +1237,8 @@ export default function FoundationTeamsNewLook({
           // zu — zwei Felder DESSELBEN Eintrags, zwei Zahlen für denselben Spieler. Siehe
           // `resolveTeamsPortraitSellValueDisplay` (lib/foundation/teams-portrait-sell-value.ts).
           const sellEntry = sellValueByPlayerId.get(player.id) ?? null;
-          const sellValueDisplay = sellEntry
+          // VK nur fuer eigene Spieler; fremde zeigen den (exakt sichtbaren) Marktwert.
+          const sellValueDisplay = sellEntry && heroIsOwnTeam
             ? resolveTeamsPortraitSellValueDisplay({ entry: sellEntry, marketValue })
             : null;
           const subMeta = formatPlayerIdentitySubMeta(player);
@@ -1289,7 +1290,7 @@ export default function FoundationTeamsNewLook({
                   label: "MW",
                   value: buildTeamsPortraitMwValueText({ marketValue, sellValueDisplay }),
                   title: sellValueDisplay
-                    ? `MW — Marktwert, dahinter der VK-Preis; darunter VK − MW (gruen = VK liegt ueber dem MW). ${sellValueDisplay.tooltip}`
+                    ? `MW — aktueller Verkaufspreis (VK), in Klammern VK − Marktwert (gruen = VK liegt ueber dem MW). ${sellValueDisplay.tooltip}`
                     : "MW — Marktwert",
                   ...buildTeamsPortraitMwDelta(sellValueDisplay),
                 },
@@ -1426,7 +1427,8 @@ export default function FoundationTeamsNewLook({
               const { entry, player } = row;
               const marketValue = getRosterEntryDisplayMarketValue(entry, player);
               const listSell = sellValueByPlayerId.get(player.id) ?? null;
-              const mwDiff = buildTeamsPortraitMwDelta(listSell ? resolveTeamsPortraitSellValueDisplay({ entry: listSell, marketValue }) : null);
+              const mwDisplay = listSell && heroIsOwnTeam ? resolveTeamsPortraitSellValueDisplay({ entry: listSell, marketValue }) : null;
+              const mwDiff = buildTeamsPortraitMwDelta(mwDisplay);
               const annualSalary = getRosterEntryDisplaySalary(entry, player);
               const salaryDelta = getRosterEntrySalaryDelta(entry, player, gameState);
               const shapeShort = formatContractShapeShortLabel(entry.contractShape);
@@ -1485,10 +1487,12 @@ export default function FoundationTeamsNewLook({
                   <td>{formatNlNumber(row.playerPps, 1)}</td>
                   <td>
                     <span className="nl-teams-money-stack">
-                      <span>{formatNlMoney(marketValue)}</span>
+                      <span title={mwDisplay ? "MW = aktueller Verkaufspreis (VK, Brutto); in Klammern VK − Marktwert" : "Marktwert"}>
+                        {buildTeamsPortraitMwValueText({ marketValue, sellValueDisplay: mwDisplay })}
+                      </span>
                       {mwDiff.delta != null ? (
                         <small className={mwDiff.deltaClass} title="VK − MW: Verkaufspreis (Brutto) minus Marktwert">
-                          {`VK ${mwDiff.delta}`}
+                          {mwDiff.delta}
                         </small>
                       ) : null}
                     </span>

@@ -38,7 +38,7 @@ export function resolveTeamsPortraitSellValueDisplay(input: {
   const vkDeltaVsMarketValue = marketValue != null && Number.isFinite(marketValue) ? vkValue - marketValue : null;
 
   const tooltip =
-    `VK — erwarteter Verkaufspreis = Marktwert × Verkaufsfaktor (Brutto), in Klammern hinter dem Marktwert.` +
+    `VK — erwarteter Verkaufspreis = Marktwert × Verkaufsfaktor (Brutto), Hauptzahl der MW-Anzeige, in Klammern VK − MW.` +
     (entry.buyoutCost > 0
       ? ` Rest-Buyout ${entry.buyoutCost.toFixed(2)} C noch offen → Netto bei Verkauf jetzt ${entry.expectedSellValue.toFixed(2)} Mio.`
       : ` Kein offener Buyout mehr — Netto bei Verkauf jetzt entspricht dem Brutto.`);
@@ -47,34 +47,65 @@ export function resolveTeamsPortraitSellValueDisplay(input: {
 }
 
 /**
- * Der zusammengesetzte MW-Zellentext der Kader-Portraitkarte: MW als Leitzahl, dahinter in
- * Klammern der VK-Preis (Brutto). Der Abstand VK − MW steht als farbige Differenz darunter (`buildTeamsPortraitMwDelta`); die
- * Marktwert-Aenderung durch Training gehoert nicht mehr hierher (Chris 28.11.) — EINE Funktion, die
- * `FoundationTeamsNewLook.tsx` UND der Definitions-Gleichheit-Test (`kaderkarte-vk-definitions-
- * gleichheit.test.ts`) aufrufen, damit der Test die tatsächlich gerenderte Zahl prüft und nicht
- * eine zweite, im Test nachgebaute Formatierung.
+ * EINE Rechenstelle der MW-Anzeige (Chris, 28.11.: „MW = aktueller VK und in Klammern die Diff zum normalen MW“).
+ *
+ * Wo bei einem Spieler „MW“ steht, ist die Hauptzahl der aktuelle Verkaufspreis (VK, Brutto, aus
+ * `ExpectedSellValueEntry.grossSalePrice`) und dahinter in Klammern VK − Marktwert, gruen bei positiv, rot bei negativ,
+ * z. B. „45,1 C (+10,5)“. Die Trainings-Aenderung des MW steht nicht mehr dabei.
+ *
+ * REGEL FUER FREMDE SPIELER: Marktwert ist immer exakt sichtbar (Scouting-Nebel), der VK gilt nur fuer die eigenen
+ * Spieler (Team `humanControlled`). Bei fremden Spielern (und ohne VK-Eintrag, z. B. Free Agents) bleibt die Hauptzahl
+ * der Marktwert, ohne Klammer. Alle Anzeigen (Kader-Karte, Liste & Vertraege, Spielerliste, Teamprofil) UND die
+ * Sortierung der MW-Spalte lesen diese Funktion — die Sortierung folgt damit der gezeigten Zahl.
  */
+export type MwVkAnzeige = {
+  /** Die gezeigte Hauptzahl: VK (eigene Spieler mit VK-Eintrag), sonst der Marktwert. */
+  zahl: number | null;
+  /** VK − MW; `null`, wenn kein VK gezeigt wird oder der Marktwert fehlt. */
+  differenz: number | null;
+  /** `true`, wenn die Hauptzahl der VK ist. */
+  istVk: boolean;
+};
+
+export function resolveMwVkAnzeige(input: {
+  marketValue: number | null | undefined;
+  vkBrutto: number | null | undefined;
+  /** Eigener Spieler (VK sichtbar)? Fremde Spieler zeigen den Marktwert. */
+  vkSichtbar: boolean;
+}): MwVkAnzeige {
+  const mw = input.marketValue != null && Number.isFinite(input.marketValue) ? input.marketValue : null;
+  const vk = input.vkBrutto != null && Number.isFinite(input.vkBrutto) ? input.vkBrutto : null;
+  if (!input.vkSichtbar || vk == null) {
+    return { zahl: mw, differenz: null, istVk: false };
+  }
+  return { zahl: vk, differenz: mw != null ? vk - mw : null, istVk: true };
+}
+
+/** Klammertext und Farbklasse der Differenz, z. B. „(+10,5)“; bei |Differenz| < 0,05 nichts (Rauschen). */
+export function formatMwVkDifferenz(differenz: number | null | undefined): { delta: string | null; deltaClass: string } {
+  if (differenz == null || !Number.isFinite(differenz) || Math.abs(differenz) < 0.05) {
+    return { delta: null, deltaClass: "" };
+  }
+  return {
+    delta: `(${differenz > 0 ? "+" : ""}${formatNlNumber(differenz, 1)})`,
+    deltaClass: differenz > 0 ? "text-positive" : "text-negative",
+  };
+}
+
+/** Hauptzahl der Kader-Portraitkarte und der Tabelle „Liste & Vertraege“: VK bzw. (fremd) Marktwert. */
 export function buildTeamsPortraitMwValueText(input: {
   marketValue: number | null;
   sellValueDisplay: TeamsPortraitSellValueDisplay | null;
 }): string {
-  const { marketValue, sellValueDisplay } = input;
-  if (marketValue == null) {
-    return "—";
-  }
-  if (!sellValueDisplay) {
-    return formatNlMoney(marketValue);
-  }
-  return `${formatNlMoney(marketValue)} (VK ${formatNlNumber(sellValueDisplay.vkValue, 1)})`;
+  const anzeige = resolveMwVkAnzeige({
+    marketValue: input.marketValue,
+    vkBrutto: input.sellValueDisplay?.vkValue,
+    vkSichtbar: input.sellValueDisplay != null,
+  });
+  return anzeige.zahl == null ? "—" : formatNlMoney(anzeige.zahl);
 }
 
-/**
- * Die farbige Differenz unter MW und VK der Kader-Portraitkarte (Chris, 28.11.: „nur der MW soll quasi als MW und VK gezeigt werden mit
- * gruen oder roter diff von akt VK − MW, die aenderung durch training im MW muss nicht mit rein“): VK minus Marktwert, gruen ab positiv,
- * rot bei negativ. Eine Rechenstelle, dieselbe Zahl wie `TeamsPortraitSellValueDisplay.vkDeltaVsMarketValue`.
- */
+/** Die farbige Klammer-Differenz VK − MW hinter der Hauptzahl (dieselbe Zahl wie `vkDeltaVsMarketValue`). */
 export function buildTeamsPortraitMwDelta(sellValueDisplay: TeamsPortraitSellValueDisplay | null): { delta: string | null; deltaClass: string } {
-  const d = sellValueDisplay?.vkDeltaVsMarketValue;
-  if (d == null || !Number.isFinite(d) || Math.abs(d) < 0.005) return { delta: null, deltaClass: "" };
-  return { delta: `${d > 0 ? "+" : ""}${formatNlNumber(d, 2)}`, deltaClass: d > 0 ? "text-positive" : "text-negative" };
+  return formatMwVkDifferenz(sellValueDisplay?.vkDeltaVsMarketValue);
 }

@@ -9,6 +9,8 @@ import FoundationTeamsDetailPanel, {
 import FoundationTeamsNewLook, {
   type FoundationTeamsNewLookProps,
 } from "@/app/foundation/teams-v2/FoundationTeamsNewLook";
+import { buildExpectedSellValueByPlayerId } from "@/lib/market/transfermarkt-expected-sell-value";
+import { resolveMwVkAnzeige } from "@/lib/foundation/teams-portrait-sell-value";
 import type { GameState, Player, RosterEntry, Team, TeamControlSettings } from "@/lib/data/olyDataTypes";
 import {
   leseGemerkteIds,
@@ -196,7 +198,30 @@ export default function FoundationTeamsViewHost({
     teamsViewSort,
   });
 
+  // MW-Spalte sortiert nach der gezeigten Zahl: VK bei eigenem Team, sonst Marktwert (`resolveMwVkAnzeige`).
+  const sliceSellForSort = (panelProps as { sliceSellValueByPlayerId?: FoundationTeamsNewLookProps["sliceSellValueByPlayerId"] }).sliceSellValueByPlayerId ?? null;
+  const sellForSort = useMemo(
+    () =>
+      sliceSellForSort && Object.keys(sliceSellForSort).length > 0
+        ? new Map(Object.entries(sliceSellForSort))
+        : selectedTeam.humanControlled
+          ? buildExpectedSellValueByPlayerId(gameState)
+          : null,
+    [sliceSellForSort, gameState, selectedTeam.humanControlled],
+  );
+  const marktwertFuerSort = getRosterEntryDisplayMarketValue as UseTeamsRosterTableDerivationsInput["getRosterEntryDisplayMarketValue"];
+  const getMwSortValue = useCallback(
+    (row: SelectedRosterTableRow) =>
+      resolveMwVkAnzeige({
+        marketValue: marktwertFuerSort(row.entry, row.player),
+        vkBrutto: sellForSort?.get((row.player as unknown as { id: string }).id)?.grossSalePrice,
+        vkSichtbar: selectedTeam.humanControlled,
+      }).zahl,
+    [marktwertFuerSort, sellForSort, selectedTeam.humanControlled],
+  );
+
   const rosterDerivations = useTeamsRosterTableDerivations({
+    getMwSortValue,
     selectedRosterTableRows: selectedRosterTableRows as SelectedRosterTableRow[],
     selectedRosterSort: tableSorts?.selectedRoster,
     disciplines: gameState.disciplines,
