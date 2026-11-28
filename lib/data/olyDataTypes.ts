@@ -4488,6 +4488,11 @@ export type SeasonState = {
    */
   breakingFormat?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "gauntlet" | "tagteam" }> } | null;
   /**
+   * WERTUNG "EIN MASS" DIESER SAISON (0b/0h, 28.11., lib/resolve/wertung-ein-mass.ts): Wechselliste "alt"/"neu" je Spieltag,
+   * gesetzt beim Laden und Buchen. Gebuchte Spieltage behalten ihre Regel.
+   */
+  wertungEinMass?: { seasonId: string; wechsel: Array<{ ab: string | null; regel: "alt" | "neu" }> } | null;
+  /**
    * AUSRUESTUNGS-REGEL DIESER SAISON (22.11., lib/ausruestung/ausruestung-regel.ts): Wechselliste (Besitz, Wirkung, Schmiede, Effekte)
    * je Spieltag, gesetzt beim Laden. Gebuchte Spieltage behalten ihre Stufe. Phase 1a: nur Besitz, Wirkung "keine".
    */
