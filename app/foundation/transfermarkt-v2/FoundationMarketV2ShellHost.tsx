@@ -23,6 +23,8 @@ import {
   isTeamSetupDraftWishlistPhase,
 } from "@/lib/scouting/scouting-wishlist-slots";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
+import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
+import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { baueDisziplinBedarf } from "@/lib/market/transfermarkt-disziplin-bedarf";
 import { isPlayerAvailabilityInjured } from "@/lib/fatigue/fatigue-injury-service";
@@ -113,6 +115,8 @@ export type FoundationMarketV2ShellHostProps = {
    * eigenen Zaehler — ohne diesen Anstoss bleibt er nach einem Kauf auf dem alten Stand.
    */
   bumpMarketReloadToken: () => void;
+  /** Schreibweg Vorstand (Umschichten): derselbe Shell-Callback wie auf der Finanzseite. */
+  onVorstandAktion?: VorstandAktionFn;
 };
 
 /**
@@ -160,6 +164,7 @@ export default function FoundationMarketV2ShellHost({
   loadSave,
   applyGameStateFromGameplayResponse,
   bumpMarketReloadToken,
+  onVorstandAktion,
 }: FoundationMarketV2ShellHostProps) {
   const {
     transferWindowStatus,
@@ -182,6 +187,9 @@ export default function FoundationMarketV2ShellHost({
     getRosterEntryDisplayMarketValue,
     getRosterEntryDisplaySalary,
   });
+
+  // Das aktive Team des Managers, nie das erste menschliche (Mehrspieler). Nur lesen und rechnen, kein Schreiben.
+  const geld = useMemo(() => (activeManagerTeamId ? baueGeldFreigabe(gameState, activeManagerTeamId) : null), [gameState, activeManagerTeamId]);
 
   const leagueTeamIds = useMemo(() => {
     const tier = activeManagerTeamId ? getLeagueOf(gameState, activeManagerTeamId) : null;
@@ -241,9 +249,10 @@ export default function FoundationMarketV2ShellHost({
         ligaDraftLaeuft: ligaDraftDieserSaison(gameState)?.status === "laeuft",
         injuredPlayerIds,
         disziplinBedarf,
-        // Vorstand-Freigabe: Datenvertrag `TransferFreigabe` (lib/market/transfermarkt-freigabe.ts). Die Zahlen liefert die
-        // Finanzen-Stufe 3; bis sie auf main ist, gibt es keine, und die Seite zeigt nur den Kontostand.
-        freigabe: null,
+        // Geld & Freigabe (28.11.): die zwei Töpfe des Vorstands für das AKTIVE Team (aus `activeManagerTeamId`), gebaut aus dem
+        // Spielstand mit derselben Rechnung wie der Kaufweg; geschrieben wird nur über den Finanz-Schreibweg (`onVorstandAktion`).
+        geld,
+        onVorstandAktion,
         onSellCompleted: async () => {
           await loadSave(activeSaveId);
           bumpMarketReloadToken();

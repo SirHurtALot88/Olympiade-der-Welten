@@ -82,7 +82,8 @@ describe("Transfermarkt neu: Verhandlungstisch", () => {
 
   it("Abschluss ist bis zur Zusage gesperrt und hängt an der harten Freigabe-Sperre", () => {
     expect(tisch).toMatch(/kannAbschliessen = antwort\?\.art === "ja"[^;]*!gesperrt/);
-    expect(tisch).toContain("freigabeSperreFuerBetrag(");
+    // Eine Rechenstelle (28.11.): Tisch, Tafel und Kaufweg prüfen über dieselbe Topf-Prüfung.
+    expect(tisch).toContain("props.geld.pruefe(");
   });
 
   it("schreibt das Verhandlungsgedächtnis wie die alte Seite", () => {

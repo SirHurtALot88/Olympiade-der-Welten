@@ -1,7 +1,11 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import {
+  GESCHLECHTER,
   MINDEST_NOTEN,
+  type GeschlechtKey,
   type WeitereFilter,
 } from "@/lib/market/transfermarkt-weitere-filter";
 import { TRANSFERMARKT_ATTRIBUTE_KEYS, TRANSFERMARKT_ATTRIBUTE_META } from "@/lib/market/transfermarkt-attribute-filter";
@@ -14,16 +18,92 @@ const FARBEN: { achse: MarktAchse; label: string; farbe: string }[] = [
   { achse: "soc", label: "SOC gelb", farbe: "#f3cf5a" },
 ];
 
-function zahl(wert: string): number | null {
-  if (wert.trim() === "") return null;
-  const n = Number(wert.replace(",", "."));
+/** Zahl aus Eingabetext: Komma oder Punkt, auch halb getippt („1,“ → 1); leer oder ungültig → `null`. */
+export function parseZahlEingabe(wert: string): number | null {
+  const t = wert.trim().replace(",", ".");
+  if (t === "" || t === ".") return null;
+  const n = Number(t);
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
+function zahlText(wert: number | null): string {
+  return wert == null ? "" : String(Math.round(wert * 100) / 100).replace(".", ",");
+}
+
+const SCHRITT = 0.5;
+
 const feld = { width: "calc(5 * var(--u))", height: "calc(1.8 * var(--u))", padding: "0 calc(.4 * var(--u))", borderRadius: "calc(.3 * var(--u))", border: "1px solid var(--linie-2)", background: "var(--flaeche-2)", color: "var(--tinte)" } as const;
 
+/**
+ * Zahlenfeld mit Nachkommastelle (Chris 28.11.: „value muss man mit nachkommastelle eintragen können bzw nen slider mit 0,5er schritten“).
+ * Der Rohtext bleibt im Feld stehen („2,“ wird nicht zu „2“ verschluckt); Pfeil hoch/runter und die Knöpfe ± gehen in 0,5er-Schritten.
+ */
+export function ZahlFeld({ wert, onChange, label, platz, titel }: { wert: number | null; onChange: (w: number | null) => void; label: string; platz: string; titel?: string }) {
+  const [text, setText] = useState(zahlText(wert));
+  // Von außen geänderter Wert (Zurücksetzen, Schritt-Knopf) überschreibt den Text; was der Nutzer gerade tippt, nicht.
+  useEffect(() => {
+    if (parseZahlEingabe(text) !== wert) setText(zahlText(wert));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wert]);
+  const schritt = (richtung: 1 | -1) => {
+    const aktuell = parseZahlEingabe(text) ?? 0;
+    const neu = Math.max(0, Math.round((aktuell + richtung * SCHRITT) * 2) / 2);
+    setText(zahlText(neu));
+    onChange(neu);
+  };
+  return (
+    <span className="zf" style={{ display: "inline-flex", alignItems: "center", gap: "calc(.15 * var(--u))" }} title={titel ?? `${label}: Komma erlaubt, Pfeil hoch/runter in 0,5er-Schritten`}>
+      <button type="button" className="fc" style={{ padding: "0 calc(.4 * var(--u))" }} aria-label={`${label} um 0,5 senken`} onClick={() => schritt(-1)}>−</button>
+      <input
+        style={feld}
+        type="text"
+        inputMode="decimal"
+        placeholder={platz}
+        aria-label={label}
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          onChange(parseZahlEingabe(e.target.value));
+        }}
+        onBlur={() => setText(zahlText(parseZahlEingabe(text)))}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowUp") { e.preventDefault(); schritt(1); }
+          if (e.key === "ArrowDown") { e.preventDefault(); schritt(-1); }
+        }}
+      />
+      <button type="button" className="fc" style={{ padding: "0 calc(.4 * var(--u))" }} aria-label={`${label} um 0,5 erhöhen`} onClick={() => schritt(1)}>+</button>
+    </span>
+  );
+}
+
+/** Geschlechter-Chips (Mehrfachauswahl, leer = alle). */
+export function GeschlechtChips({ filter, onChange }: { filter: WeitereFilter; onChange: (f: WeitereFilter) => void }) {
+  const aktiv = filter.geschlecht ?? [];
+  return (
+    <>
+      <span className="gk">Geschlecht</span>
+      {GESCHLECHTER.map((g) => {
+        const an = aktiv.includes(g.key);
+        return (
+          <button
+            type="button"
+            key={g.key}
+            className={`fc${an ? " an" : ""}`}
+            aria-pressed={an}
+            title={`Nur ${g.label}e Spieler zeigen (mehrere wählbar, keine Auswahl = alle)`}
+            onClick={() => onChange({ ...filter, geschlecht: an ? aktiv.filter((x): x is GeschlechtKey => x !== g.key) : [...aktiv, g.key] })}
+            data-testid={`tm-geschlecht-${g.key}`}
+          >
+            {g.label}
+          </button>
+        );
+      })}
+    </>
+  );
+}
+
 /** Die aufklappbaren Standardfilter des Transfermarkts: Marktwert, Gehalt, Value, Kartenfarbe, Mindestnote je Attribut. */
-export default function WeitereFilterPanel({ filter, onChange }: { filter: WeitereFilter; onChange: (f: WeitereFilter) => void }) {
+export default function WeitereFilterPanel({ filter, onChange, ohneGeschlecht = false }: { filter: WeitereFilter; onChange: (f: WeitereFilter) => void; ohneGeschlecht?: boolean }) {
   return (
     <div className="fl" style={{ flexWrap: "wrap", whiteSpace: "normal", overflow: "visible", rowGap: "calc(.4 * var(--u))" }} data-testid="tm-weitere-panel">
       <span className="gk">Kartenfarbe</span>
@@ -42,13 +122,14 @@ export default function WeitereFilterPanel({ filter, onChange }: { filter: Weite
           </button>
         );
       })}
+      {ohneGeschlecht ? null : <GeschlechtChips filter={filter} onChange={onChange} />}
       <span className="gk">Marktwert</span>
-      <input style={feld} inputMode="decimal" placeholder="von" aria-label="Marktwert mindestens" value={filter.mwMin ?? ""} onChange={(e) => onChange({ ...filter, mwMin: zahl(e.target.value) })} />
-      <input style={feld} inputMode="decimal" placeholder="bis" aria-label="Marktwert höchstens" value={filter.mwMax ?? ""} onChange={(e) => onChange({ ...filter, mwMax: zahl(e.target.value) })} />
+      <ZahlFeld wert={filter.mwMin} onChange={(w) => onChange({ ...filter, mwMin: w })} label="Marktwert mindestens" platz="von" />
+      <ZahlFeld wert={filter.mwMax} onChange={(w) => onChange({ ...filter, mwMax: w })} label="Marktwert höchstens" platz="bis" />
       <span className="gk">Gehalt/Saison bis</span>
-      <input style={feld} inputMode="decimal" placeholder="max" aria-label="Gehalt höchstens" value={filter.gehaltMax ?? ""} onChange={(e) => onChange({ ...filter, gehaltMax: zahl(e.target.value) })} />
+      <ZahlFeld wert={filter.gehaltMax} onChange={(w) => onChange({ ...filter, gehaltMax: w })} label="Gehalt höchstens" platz="max" />
       <span className="gk" title="Value = Marktwert ÷ Gehalt">Value ab</span>
-      <input style={feld} inputMode="decimal" placeholder="min" aria-label="Value mindestens" value={filter.valueMin ?? ""} onChange={(e) => onChange({ ...filter, valueMin: zahl(e.target.value) })} />
+      <ZahlFeld wert={filter.valueMin} onChange={(w) => onChange({ ...filter, valueMin: w })} label="Value mindestens" platz="min" titel="Value = Marktwert ÷ Gehalt. Komma erlaubt (z. B. 1,5), Pfeil hoch/runter oder ± in 0,5er-Schritten." />
       <span className="sp" />
       <span className="gk" style={{ flexBasis: "100%" }}>Mindestnote je Attribut (nur sichtbare Werte)</span>
       {TRANSFERMARKT_ATTRIBUTE_KEYS.map((key) => {

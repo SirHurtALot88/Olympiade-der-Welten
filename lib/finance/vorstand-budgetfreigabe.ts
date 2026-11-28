@@ -769,7 +769,18 @@ export function pruefeKaufGegenVorstandFreigabe(
   teamId: string,
   input: { fee: number; salary: number; rosterBefore: number; playerMin: number | null },
 ): { ok: boolean; reason: string | null; stand: VorstandBudgetStand } {
-  const rahmen = kaufRahmen(gameState, teamId);
+  return pruefeKaufGegenRahmen(kaufRahmen(gameState, teamId), teamId, input);
+}
+
+/**
+ * Dieselbe Pruefung gegen einen schon gebauten Rahmen. Die Transfermarkt-Anzeige prueft damit jede Zeile (bezahlbar-Filter)
+ * mit EINER Rechnung, ohne den Budgetstand je Zeile neu zu bauen: Anzeige und Sperre im Kaufweg bleiben dieselbe Funktion.
+ */
+export function pruefeKaufGegenRahmen(
+  rahmen: KaufRahmen,
+  teamId: string,
+  input: { fee: number; salary: number; rosterBefore: number; playerMin?: number | null },
+): { ok: boolean; reason: string | null; stand: VorstandBudgetStand } {
   const stand = rahmen.stand;
   if (!rahmen.gedeckelt) return { ok: true, reason: null, stand };
   if (input.rosterBefore < VORSTAND_PFLICHT_KADER) return { ok: true, reason: null, stand };

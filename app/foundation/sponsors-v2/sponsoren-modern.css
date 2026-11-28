@@ -4,7 +4,7 @@
  * die Schriftgroesse der Wurzel waechst mit dem Fenster (2560x1440 fuellt die Flaeche, 1710x1112 quetscht nichts). Schriften nur ueber die Tokens
  * `--bc-haus` und `--bc-zahl`.
  */
-.so {
+.so-seite {
   --so-pow: #e0637a;
   --so-spe: #4fc7b2;
   --so-men: #62a0f4;
@@ -19,21 +19,21 @@
   background: var(--bc-grund);
   font-size: clamp(12px, min(0.8vw, 1.42vh), 24px);
 }
-.so .bc-hero {
+.so-seite .bc-hero {
   grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
   --bc-kul-deckkraft: 0.55;
 }
-.so .bc-hero__mitte {
+.so-seite .bc-hero__mitte {
   justify-content: flex-start;
 }
-.so .bc-hero__titel {
+.so-seite .bc-hero__titel {
   font-size: clamp(30px, 1.1vw + 18px, 46px);
 }
-.so .bc-hero__sub {
+.so-seite .bc-hero__sub {
   white-space: normal;
   font-size: 1em;
 }
-.so .bc-hero__crest {
+.so-seite .bc-hero__crest {
   width: clamp(62px, 2.4vw + 12px, 84px);
   height: clamp(62px, 2.4vw + 12px, 84px);
 }
@@ -174,16 +174,16 @@
   border: 1px solid var(--bc-linie);
   color: var(--bc-stumm);
 }
-.so .plus {
+.so-seite .plus {
   color: var(--bc-gut);
 }
-.so .minus {
+.so-seite .minus {
   color: var(--bc-warn);
 }
-.so .leise {
+.so-seite .leise {
   color: var(--bc-leise);
 }
-.so .gold {
+.so-seite .gold {
   color: var(--bc-gold);
 }
 
@@ -810,7 +810,7 @@
   color: var(--bc-gold);
   font-weight: 700;
 }
-.so input[type="range"] {
+.so-seite input[type="range"] {
   width: 100%;
   accent-color: var(--bc-gold);
 }
@@ -847,8 +847,8 @@
 .so-tab.fuellt td { height: auto; }
 .so-tab.fuellt { height: 100%; }
 .so-tab.fuellt td { height: auto; }
-.so .so-kurz { display: none; }
+.so-seite .so-kurz { display: none; }
 @media (max-width: 1800px) {
-  .so .so-lang { display: none; }
-  .so .so-kurz { display: inline; }
+  .so-seite .so-lang { display: none; }
+  .so-seite .so-kurz { display: inline; }
 }
