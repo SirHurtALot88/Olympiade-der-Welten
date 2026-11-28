@@ -42340,15 +42340,19 @@
   // `optionen.format`, `pod.format` (Host) oder window.__arena.battlefieldFormat("orte3"). Gebucht wird das
   // Format je Spieltag aus dem Spielstand-Stempel (lib/resolve/battlefield-format.ts), nie aus dieser Vorgabe.
   // Hier oben deklariert, weil reset() beim Laden laeuft; die Leser sind Funktionsdeklarationen.
-  let BF_POD_FORMAT="domination5";
+  // SEIT 28.11. "domination5frei" (Fuenf Punkte frei, docs/design/battlefield-bau-28-11.md); "domination5" bleibt Rueckweg.
+  let BF_POD_FORMAT="domination5frei";
   function bfPodFormatPruefen(f){
-    if(f!=="orte3"&&f!=="domination5")throw new Error("Battlefield-Format unbekannt: "+f+" (erwartet orte3|domination5)");
+    if(f!=="orte3"&&f!=="domination5"&&f!=="domination5frei")throw new Error("Battlefield-Format unbekannt: "+f+" (erwartet orte3|domination5|domination5frei)");
     return f;
   }
   // Das Format des gerade gebauten Pods (Anzeige/Lauf), sonst das eingestellte.
   function bfPodFormat(){ return (KP&&KP.pod&&KP.pod.format)||BF_POD_FORMAT; }
-  function bfPodTaktSek(){ return bfPodFormat()==="domination5"?BF_D5.taktSek:BFFFA.taktSek; }
-  function bfPodOrtName(i){ return bfPodFormat()==="domination5"?(BF_D5.orte[i]||{}).name:BF_ORT_NAMEN[i]; }
+  // FUENF-PUNKTE-FAMILIE (28.11.): "domination5" (Stand 22.11.) und "domination5frei" (docs/design/battlefield-bau-28-11.md)
+  // teilen Geometrie, Takt, Respawn und Anzeige; nur Planung, Mitte-Ertrag und Wertung unterscheiden sich (bfd5Gefecht).
+  function bfIstD5(f){ return f==="domination5"||f==="domination5frei"; }
+  function bfPodTaktSek(){ return bfIstD5(bfPodFormat())?BF_D5.taktSek:BFFFA.taktSek; }
+  function bfPodOrtName(i){ return bfIstD5(bfPodFormat())?(BF_D5.orte[i]||{}).name:BF_ORT_NAMEN[i]; }
   let bfPodAnzeigeVorgabe=null, bfPodAnzeigeVereinSnap=null; // Anzeige, s. bfPodAnzeigeKontext()
   const bfPodAktiv=()=>!!(KP&&KP.pod);
   const kampfSeitenN=()=>(KP&&KP.pod)?KP.pod.N:2;
@@ -43654,7 +43658,7 @@
     const lebend=Array.from({length:N},(_,s)=>live(s).length);
     // Die Regel selbst steht in bfPodPlatzierungAus() (beim Gefecht je Ort), damit Gefecht,
     // Replay und Echtzeit-Kontrolle denselben Massstab haben.
-    return bfPodPlatzierungAus(N,KP.punkte,lebend,KP.pod.rausT,KP.pod.zusatz||null,KP.pod.format==="domination5");
+    return bfPodPlatzierungAus(N,KP.punkte,lebend,KP.pod.rausT,KP.pod.zusatz||null,bfIstD5(KP.pod.format));
   }
   // KAMPFSIEGER — EIN Massstab fuer finish(), renderEndstand() und den Serien-Export
   // (TDM-HUD-Fix, 27.09.). Vorher benutzte renderEndstand() `live(0).length` vs
@@ -47619,7 +47623,7 @@
   // Fortschrittsring in der Farbe des Angreifers.
   // DREI ORTE (27.10.): dasselbe Bild je Ort, kleiner (Radius 65 statt 230), mit dem Ortsnamen.
   function zeichneKontrollpunkt(){
-    if(KP.pod&&KP.pod.format==="domination5"){ bfd5ZeichneOrte(); return; }
+    if(KP.pod&&bfIstD5(KP.pod.format)){ bfd5ZeichneOrte(); return; }
     for(const o of KP.orte){
       // POD (02.11.): Besitz- und Angreiferfarbe je Seite ueber kampfSeitenFarbe (0/1 wie vorher).
       const besitzFarbe=o.besitz!=null?kampfSeitenFarbe(o.besitz):"rgba(255,255,255,.6)";
@@ -60250,7 +60254,7 @@
       ctx.imageSmoothingEnabled=false;
       // TEAMFARBEN-KONTUR (17.11., Chris: "spieler pixelgenau mit Teamfarbe umrahmen"): nur im
       // Fuenf-Punkte-Pod, reine Zeichnung (s. bfd5Kontur).
-      if(!u.down&&KP&&KP.pod&&KP.pod.format==="domination5")bfd5Kontur(u,x,y,c);
+      if(!u.down&&KP&&KP.pod&&bfIstD5(KP.pod.format))bfd5Kontur(u,x,y,c);
       zeichneSprite(ctx,u,x,y);
       ctx.textAlign="center";ctx.textBaseline="middle";
       if(!u.down){
@@ -60261,7 +60265,7 @@
         ctx.fillStyle=p<.34?css("--crit"):css("--ok");ctx.fillRect(x-w/2,y+26,w*p,3);
         // HP-STUFE NACH DEM RESPAWN (22.11., Fuenf-Punkte-Pod): das Stueck des Balkens, das nach dem Respawn
         // nicht mehr gefuellt werden kann, ist dunkel schraffiert, dazu die Stufe als kleine Zahl.
-        if(u.bfHp!=null&&u.bfHp<1&&KP&&KP.pod&&KP.pod.format==="domination5"){
+        if(u.bfHp!=null&&u.bfHp<1&&KP&&KP.pod&&bfIstD5(KP.pod.format)){
           ctx.fillStyle="rgba(10,10,14,.85)";ctx.fillRect(x-w/2+w*u.bfHp,y+26,w*(1-u.bfHp),3);
           // Die Zahl wird erst nach den Namen gesetzt (`hpStufenTags`, s. Beschriftungen zuletzt): dort kennt man alle
           // Namensrechtecke und waehlt eine Lage, die keinen Namen und keine andere Zahl ueberdeckt.
@@ -60527,16 +60531,24 @@
       });
       // FUENF PUNKTE (22.11.): zweite Zeile -- wie viele der fuenf Orte das Team haelt (gefuellte Kaestchen)
       // und wer gerade auf den Respawn wartet (Sekunden bis zur Rueckkehr, danach mit weniger HP).
-      if(KP.pod.format==="domination5"){
+      if(bfIstD5(KP.pod.format)){
         const y1=y0+hoehe+2, h1=16, orteN=KP.orte.length;
+        // "domination5frei" (28.11.): das Kaestchen der Mitte ist doppelt so breit (sie zaehlt doppelt), ein eigener Ort
+        // unter Angriff (fremder Balken laeuft) blinkt rot -- "Punkt in Gefahr".
+        const frei=KP.pod.format==="domination5frei";
         ctx.globalAlpha=.88; ctx.fillStyle="rgba(8,10,14,.78)"; ctx.fillRect(x,y1,breite,h1);
+        let px=x+8;
         for(let i=0;i<orteN;i++){
-          const o=KP.orte[i], px=x+8+i*13;
-          ctx.globalAlpha=1; ctx.strokeStyle=farbe; ctx.lineWidth=1.2; ctx.strokeRect(px+.5,y1+3.5,9,9);
-          if(o.besitz===s){ ctx.fillStyle=farbe; ctx.fillRect(px+1.5,y1+4.5,7,7); }
+          const o=KP.orte[i], bw=frei&&i===BF_D5F.mitte?22:9;
+          const gefahr=o.besitz===s&&o.erobertVon!=null&&o.erobertVon!==s&&o.fortschritt>0;
+          ctx.globalAlpha=1; ctx.strokeStyle=gefahr&&Math.sin(t*9)>0?"#ff5a4e":farbe; ctx.lineWidth=gefahr?2:1.2; ctx.strokeRect(px+.5,y1+3.5,bw,9);
+          if(o.besitz===s){ ctx.fillStyle=farbe; ctx.fillRect(px+1.5,y1+4.5,bw-2,7); }
+          if(bw>9){ ctx.fillStyle=o.besitz===s?"#10131a":"rgba(255,255,255,.7)"; ctx.font="700 9px 'Barlow Condensed',sans-serif";
+            ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText("×2",px+.5+bw/2,y1+8.5); }
+          px+=bw+4;
         }
         const wartend=U.filter(u=>u.side===s&&u.down&&u.bfRespawnT!=null&&u.bfRespawnT>t);
-        const tx=x+8+orteN*13+4;
+        const tx=px+0;
         ctx.textAlign="left"; ctx.textBaseline="middle"; ctx.font="700 11px 'Barlow Condensed',sans-serif";
         if(wartend.length){
           ctx.fillStyle="#ffd37a";
@@ -60545,7 +60557,10 @@
         } else {
           ctx.fillStyle="rgba(255,255,255,.62)";
           const haelt=KP.orte.filter(o=>o.besitz===s).length;
-          ctx.fillText(haelt+" von "+orteN+" Orten",tx,y1+h1/2+.5);
+          if(frei){
+            const jeSek=KP.orte.reduce((a,o,i)=>a+(o.besitz===s?(i===BF_D5F.mitte?BF_D5F.mitteFaktor:1):0),0);
+            ctx.fillText(haelt+" von "+orteN+" · +"+jeSek+" P/s",tx,y1+h1/2+.5);
+          }else ctx.fillText(haelt+" von "+orteN+" Orten",tx,y1+h1/2+.5);
         }
       }
     }
@@ -67047,7 +67062,7 @@
     if(opt.format!=null)BF_POD_FORMAT=bfPodFormatPruefen(opt.format);
     // ECHTZEIT + FUENF PUNKTE (Review N5 17.11., nach der Vorgabe-Umstellung 22.11. wieder ausdruecklich): der Echtzeit-Pod
     // kennt nur den alten freien Kampf um drei Orte; wer "domination5" verlangt, bekommt einen Fehler statt stillem orte3.
-    if(opt.echtzeit&&opt.format==="domination5"){
+    if(opt.echtzeit&&bfIstD5(opt.format)){
       BF_POD_FORMAT=formatVorher;
       throw new Error("spieleBattlefieldPod: 'echtzeit' gibt es nur im Format orte3, nicht mit 'domination5'.");
     }
@@ -67186,7 +67201,7 @@
         // `pod.echtzeit` (Vergleichsansicht) ist der alte Kampf um drei Orte: dort immer "orte3"
         // (Review N5), sonst saehe man fuenf Zonen ueber einem Drei-Orte-Kampf.
         KP.pod.format=pod.echtzeit?"orte3":(pod.format!=null?bfPodFormatPruefen(pod.format):BF_POD_FORMAT);
-        if(KP.pod.format==="domination5")bfd5AnzeigeOrte();
+        if(bfIstD5(KP.pod.format))bfd5AnzeigeOrte();
       }
       // GEFECHT JE ORT (02.11. abends): dieselbe Rechnung wie die Buchung (bfPodLauf ohne
       // `echtzeit`), mit denselben Formkarten/Aufstellungen — die Arena spielt sie danach ab.
@@ -67566,20 +67581,58 @@
     plan:{feind:4, neutral:3.2, bedroht:3.6, weg:1.1, schonDa:1.7, uebermacht:0.6, verstaerken:1.2, fuehrung:2}
   });
   let BF_D5=JSON.parse(JSON.stringify(BF_D5_GRUND));
+  // ===================================================================================
+  // "DOMINATION5FREI" -- PUNKTE FREI LASSEN, MITTE UMKAEMPFEN (28.11., docs/design/battlefield-konzept-28-11.md,
+  // Bau und Messung docs/design/battlefield-bau-28-11.md). Chris am 27.11.: „beim battlefield wird gar nicht gekaempft,
+  // spieler sollen sich aufteilen und um die punkte kaempfen auch mehrere teams an einem etc“ und „mitte wurde zb gar
+  // nicht besetzt und teilweise standen spieler auf eroberten puntken was gar nicht sein muss man kann sie frei lassen“.
+  // Gleiche Geometrie, gleicher Takt, gleicher Respawn (6 s, 100/75/50 % HP) und dieselben neun Matrix-Kanaele wie
+  // "domination5"; anders sind NUR (jede Zeile hinter `frei` in bfd5Gefecht, "domination5" bleibt bitgleich):
+  //  B1 BESITZ OHNE BESATZUNG: keine Halter-Bindung mehr; ein ruhiger eigener Ort hat den Planwert 0. Gedreht wird er
+  //     weiter nur, wenn ein Gegner ALLEIN dort den Eroberungsbalken fuellt (kpTick-Regel wie bisher).
+  //  B2 ROLLEN AUS DEN SLOTS (`rollen`): Stosstrupp (Disruptor, Spotter) laeuft fremde, zuerst unbewachte Orte an;
+  //     Mitte (Siege Core, Field Control) geht in der Eroeffnung sofort zur Mitte und zieht dorthin zurueck;
+  //     Rueckraum (Morale Anchor, Commander) antwortet zuerst auf ALARM (eigener Ort angegriffen; mit lebendem Spotter
+  //     schon, wenn ein Gegner dorthin loslaeuft). Die Rolle setzt den Fokus, kein Verbot.
+  //  B3 MITTE ZAEHLT DOPPELT (`mitteFaktor`), Punktelimit `punkteZumSieg`.
+  //  B4 MEHRTEAM-KAEMPFE: ein Ort mit zwei fremden Teams ist eine Gelegenheit (`plan.gelegenheit`), die Uebermacht
+  //     zaehlt je Team, nicht als Summe; wer einen umkaempften Ort freikaempft, bekommt `vorsprung` auf dem Balken.
+  //  B5 BESITZ-RENTE: die Halte-Gutschrift geht nicht mehr an den, der am Ort STEHT, sondern an die, die ihn erobert
+  //     haben (nach Eroberungsanteil x Befehl/Charisma), solange er dem Team gehoert -- auch wenn sie woanders sind.
+  //     `verteidigen`: Faktor auf Schaden- und K.o.-Gutschrift an einem eigenen angegriffenen Ort.
+  // GEWAEHLT AUS DER MESSUNG (docs/design/battlefield-bau-28-11.md Abschnitt 3): Wucht 1,8 statt 2,2 (laengere Kaempfe, weniger
+  // Zeit ausgeschaltet; das Konzept schlug genau diesen Hebel statt laengerer Wartezeit vor), Mitte-Zug nur ueber die Mitte-Rolle
+  // (`mitte` 0, `mitteRolle` 1,5 -- mit einem Mitte-Bonus fuer alle wurde die Mitte zur Dauerschlacht, die in 10 bis 24 von 30
+  // Pods NIE jemand besass), Uebermacht je fremdem Team 1,2 und `gelegenheit` 0 (0,5 kostete bei 2 je Team 0,03 rho und Mitte-
+  // Besitz). `pendeln` 2: ein Rueckraum ohne Ziel wechselt den eigenen Ort, statt zu stehen.
+  const BF_D5F_GRUND=Object.freeze({
+    punkteZumSieg:190, mitte:2, mitteFaktor:2, schaden:1.8, vorsprung:0.25, rente:1, verteidigen:1.25,
+    rollen:{disruptor:"stoss", spotter:"stoss", siegecore:"mitte", fieldcontrol:"mitte", moraleanchor:"rueck", commander:"rueck"},
+    plan:{feind:4, neutral:3.2, bedroht:3.6, weg:1.1, schonDa:1.7, uebermacht:1.2, verstaerken:1.2, fuehrung:2,
+          mitte:0, mitteRolle:1.5, alarm:3, stossUnbewacht:1, rueckAngriff:-0.8, gelegenheit:0, pendeln:2}
+  });
+  let BF_D5F=JSON.parse(JSON.stringify(BF_D5F_GRUND));
   // (BF_POD_FORMAT und die Format-Leser stehen oben bei bfPodKader -- reset() laeuft beim Laden.)
 
   // Anteil der vollen HP, mit dem der n-te Respawn zurueckkommt (n >= 1).
   function bfd5RespawnHp(n){ return Math.max(BF_D5.respawnHpMin,1-n*BF_D5.respawnHpSchritt); }
-  function bfd5Gefecht(kaempfer,saat,N){
+  function bfd5Gefecht(kaempfer,saat,N,frei){
     const P=BFFFA, D=BF_D5, Z=BFFFA_ZWECK, r=D.taktSek/P.taktSek;
+    // "domination5frei" (s. BF_D5F_GRUND): eigene Wucht, eigenes Limit, Mitte-Faktor; sonst exakt die alten Zahlen.
+    const F=BF_D5F, schaden=frei?F.schaden:D.schaden, limit=frei?F.punkteZumSieg:D.punkteZumSieg;
+    const ortFaktor=(oi)=>frei&&oi===F.mitte?F.mitteFaktor:1;
     const wurf=(wer,takt,zweck)=>mdffaZufall(saat,wer,takt,zweck);
     const M=D.orte.length;
     const orte=D.orte.map(o=>({name:o.name, besitz:null, fortschritt:0, erobertVon:null}));
+    // Nur "frei" (Laufzustand neben den Orten, nicht im Protokoll): Eroberungsanteile des laufenden Balkens,
+    // Rente des Besitzers, umkaempft im letzten Takt.
+    const ortF=frei?orte.map(()=>({anteil:new Map(), rente:[], umkaempft:false})):null;
     const punkte=new Array(N).fill(0), rausTakt=new Array(N).fill(null);
     const takte=[];
     let gespielt=0, ende="zeit";
     for(const k of kaempfer){ k.ort=null; k.nach=null; k.ankunft=null; k.basis=true; k.respawnTakt=null; k.hpStufe=1;
       k.st.takteAmOrt=new Array(M).fill(0); k.st.respawns=0; }
+    const rolleVon=(k)=>(F.rollen&&F.rollen[k.slot])||"stoss";
     const schnapp=()=>({
       k:kaempfer.map(k=>({stand:Math.round(k.stand*10)/10, raus:k.raus, ort:k.ort, nach:k.nach, basis:!!k.basis, hp:Math.round(k.hpStufe*100)/100, respawnTakt:k.raus?k.respawnTakt:null})),
       orte:orte.map(o=>({besitz:o.besitz, fortschritt:Math.round(o.fortschritt*1000)/1000, erobertVon:o.erobertVon})),
@@ -67635,7 +67688,77 @@
         }
       }
     };
-    planen(0,[]);
+    // PLANUNG "frei" (B1/B2/B4): wie `planen`, gleichzeitig auf dem eingefrorenen Stand, deterministisch -- aber ohne
+    // Halter, mit Rollen-Fokus, Alarm, Mitte-Bonus und Eroeffnung (Takt 0: die Mitte-Rolle geht direkt zur Mitte).
+    const planenFrei=(t,ereignisse)=>{
+      const ortVorher=new Map(kaempfer.map(k=>[k,k.ort]));
+      const nachVorher=new Map(kaempfer.map(k=>[k,k.nach]));
+      const Q=F.plan;
+      for(let s=0;s<N;s++){
+        const team=kaempfer.filter(k=>k.side===s&&!k.raus);
+        const kommt=new Array(M).fill(0);
+        for(const k of team){ if(k.ort!=null)kommt[k.ort]++; else if(k.nach!=null)kommt[k.nach]++; }
+        const feindeAm=(o)=>kaempfer.filter(k=>!k.raus&&k.side!==s&&ortVorher.get(k)===o);
+        const feindMax=(fs)=>{ const z=new Map(); for(const k of fs)z.set(k.side,(z.get(k.side)||0)+1); let m=0; for(const v of z.values())m=Math.max(m,v); return [m,z.size]; };
+        const spotter=team.some(k=>k.slot==="spotter");
+        const alarm=(o)=>{ const zo=orte[o]; if(zo.besitz!==s)return false;
+          if(feindeAm(o).length>0)return true;
+          if(zo.erobertVon!=null&&zo.erobertVon!==s&&zo.fortschritt>0)return true;
+          return spotter&&kaempfer.some(k=>!k.raus&&k.side!==s&&nachVorher.get(k)===o); };
+        const frei_=[];
+        for(const k of team){
+          if(k.nach!=null)continue;
+          if(k.basis){ frei_.push(k); continue; }
+          const o=orte[k.ort];
+          if(feindeAm(k.ort).length>0)continue;                // gebunden: Kampf
+          if(o.besitz!==s)continue;                             // gebunden: Erobern
+          if(o.erobertVon!=null&&o.fortschritt>0)continue;      // gebunden: Abwehr
+          frei_.push(k);                                        // B1: niemand haelt
+        }
+        const geh=(k,ziel,von)=>{
+          const weg=von==null?D.basisWeg[s%4][ziel]:D.weg[von][ziel];
+          if(von!=null)kommt[von]--;
+          kommt[ziel]++;
+          k.basis=false; k.ort=null; k.nach=ziel; k.ankunft=t+weg; k.st.rotationen++;
+          ereignisse.push({typ:"rotation", wer:k.idx, von, nach:ziel});
+        };
+        const liste=frei_.sort((a,b)=>a.idx-b.idx);
+        // EROEFFNUNG: die Mitte-Rolle (bei jeder Kopfzahl mindestens der Siege Core) geht sofort zur Mitte.
+        const rest=[];
+        for(const k of liste){
+          if(t===0&&k.basis&&rolleVon(k)==="mitte")geh(k,F.mitte,null);
+          else rest.push(k);
+        }
+        for(const k of rest){
+          const von=k.basis?null:k.ort, rolle=rolleVon(k);
+          let best=null, bw=-Infinity;
+          for(let o=0;o<M;o++){
+            const zo=orte[o], fs=feindeAm(o), fe=fs.length, [fm,ft]=feindMax(fs);
+            let w, ruhig=false;
+            if(zo.besitz==null)w=Q.neutral;
+            else if(zo.besitz!==s){
+              w=Q.feind+(Q.fuehrung&&punkte[zo.besitz]>=Math.max(...punkte)&&punkte[zo.besitz]>punkte[s]?Q.fuehrung:0);
+              if(rolle==="stoss"&&fe===0)w+=Q.stossUnbewacht;
+            }
+            else if(alarm(o))w=Q.bedroht+(rolle==="rueck"?Q.alarm:0);
+            else { if(rolle!=="rueck"||o===von)continue; w=Q.pendeln; ruhig=true; }
+            if(!ruhig){
+              if(rolle==="rueck"&&zo.besitz!==s)w+=Q.rueckAngriff;
+              if(o===F.mitte)w+=Q.mitte+(rolle==="mitte"?Q.mitteRolle:0);
+              if(ft>=2)w+=Q.gelegenheit;
+            }
+            const weg=von==null?D.basisWeg[s%4][o]:D.weg[von][o];
+            const eigene=kommt[o]-(o===von?1:0);
+            w+=Q.verstaerken*Math.min(eigene,fe);
+            w-=Q.weg*weg+Q.schonDa*Math.max(0,eigene-fe)+Q.uebermacht*Math.max(0,fm-eigene-1);
+            if(w>bw){bw=w;best=o;}
+          }
+          if(best==null||best===von)continue;
+          geh(k,best,von);
+        }
+      }
+    };
+    if(frei)planenFrei(0,[]); else planen(0,[]);
     const start=schnapp();
     for(let t=1;t<=D.takte;t++){
       gespielt=t;
@@ -67693,10 +67816,12 @@
         A.st.schlaege++;
         if(!x.aktiv){ ereignisse.push({typ:"leer", wer:A.idx, ziel:ziel.idx, ort:A.ort}); continue; }
         if(wurf(A.idx,t,Z.treffer)>=A.treffer){ ereignisse.push({typ:"daneben", wer:A.idx, ziel:ziel.idx, ort:A.ort}); continue; }
-        const dmg=A.wucht*D.schaden*muede(A)*(x.schwach?1+P.schwachstelle.bonus:1)*(1-ziel.deckung);
+        const dmg=A.wucht*schaden*muede(A)*(x.schwach?1+P.schwachstelle.bonus:1)*(1-ziel.deckung);
         // Kampfrichterwertung je Schaden auf die Wucht je Sekunde des Gefechts je Ort umgerechnet
         // (r/schaden), damit hoehere Toedlichkeit die Gewichte der Wertung nicht verschiebt.
-        ziel.stand-=dmg; A.wert+=dmg*r/D.schaden; A.st.wucht+=dmg; A.st.treffer++;
+        // "frei" (B5): an einem EIGENEN angegriffenen Ort zaehlt der Schaden `verteidigen`-fach.
+        const vt=frei&&orte[A.ort].besitz===A.side?F.verteidigen:1;
+        ziel.stand-=dmg; A.wert+=dmg*r/schaden*vt; A.st.wucht+=dmg; A.st.treffer++;
         const m=schadenJe.get(ziel)||new Map(); m.set(A,(m.get(A)||0)+dmg); schadenJe.set(ziel,m);
         ereignisse.push({typ:x.schwach?"schwachstelle":"treffer", wer:A.idx, ziel:ziel.idx, ort:A.ort, wucht:Math.round(dmg*10)/10});
       }
@@ -67712,7 +67837,7 @@
         const m=schadenJe.get(k);
         let bester=null,bw=-1;
         if(m)for(const [A,w] of m)if(w>bw||(w===bw&&A.idx<bester.idx)){bester=A;bw=w;}
-        if(bester){ bester.wert+=P.wertung.ko; bester.st.kos++; }
+        if(bester){ bester.wert+=P.wertung.ko*(frei&&bester.ort!=null&&orte[bester.ort].besitz===bester.side?F.verteidigen:1); bester.st.kos++; }
         ereignisse.push({typ:"ko", wer:bester?bester.idx:null, ziel:k.idx, ort:null});
       }
       // 6) ORTE -- dieselbe kpTick-Regel, Fortschritt je Takt mal r; Besitz zahlt 1 Punkt je Sekunde.
@@ -67722,18 +67847,24 @@
         if(seiten.length===1){
           const s=seiten[0], eigene=da;
           if(o.besitz!==s){
-            if(o.erobertVon!==s){o.erobertVon=s;o.fortschritt=0;}
+            if(o.erobertVon!==s){o.erobertVon=s;o.fortschritt=0; if(frei)ortF[oi].anteil=new Map();}
+            // "frei" (B4): wer den umkaempften Ort gerade freigekaempft hat, startet mit Vorsprung auf dem Balken.
+            if(frei&&ortF[oi].umkaempft)o.fortschritt=Math.min(1,o.fortschritt+F.vorsprung);
             const neutral=o.besitz==null;
             const kraft=eigene.reduce((a,k)=>a+(neutral?k.neutral:k.erob),0);
             const vorher=o.fortschritt;
             o.fortschritt=Math.min(1,o.fortschritt+kraft*r/P.erobern.bedarf);
             const gewonnen=o.fortschritt-vorher;
-            for(const k of eigene){const a=gewonnen*(neutral?k.neutral:k.erob)/Math.max(1e-9,kraft); k.st.erob+=a; k.wert+=a*P.wertung.erob;}
+            for(const k of eigene){const a=gewonnen*(neutral?k.neutral:k.erob)/Math.max(1e-9,kraft); k.st.erob+=a; k.wert+=a*P.wertung.erob;
+              if(frei)ortF[oi].anteil.set(k,(ortF[oi].anteil.get(k)||0)+a);}
             if(o.fortschritt>=1){
               o.besitz=s;o.fortschritt=0;o.erobertVon=null;
+              if(frei){ const an=[...ortF[oi].anteil].filter(([k,a])=>k.side===s&&a>0), su=an.reduce((x,[,a])=>x+a,0);
+                ortF[oi].rente=su>0?an.map(([k,a])=>[k,a/su]):[]; ortF[oi].anteil=new Map(); }
               ereignisse.push({typ:"erobert", side:s, ort:oi});
             }
           }else if(o.erobertVon!=null&&o.erobertVon!==s&&o.fortschritt>0){
+            if(frei&&ortF[oi].umkaempft)o.fortschritt=Math.max(0,o.fortschritt-F.vorsprung);
             const kraft=eigene.reduce((a,k)=>a+k.halten,0);
             const vorher=o.fortschritt;
             o.fortschritt=Math.max(0,o.fortschritt-kraft*r/P.erobern.bedarf);
@@ -67752,28 +67883,34 @@
           }
         }
         if(o.besitz!=null){
-          punkte[o.besitz]+=D.punkteJeSekunde*D.taktSek;
-          const halter=da.filter(k=>k.side===o.besitz);
-          for(const k of halter){ k.wert+=P.wertung.halten*r*k.befehl/halter.length; k.st.halte++; }
+          punkte[o.besitz]+=D.punkteJeSekunde*D.taktSek*ortFaktor(oi);
+          if(frei){
+            // B5 BESITZ-RENTE: an die Eroberer, nach Anteil x Befehl, wo immer sie gerade sind.
+            for(const [k,a] of ortF[oi].rente){ k.wert+=P.wertung.halten*r*k.befehl*a*F.rente; k.st.halte++; }
+          }else{
+            const halter=da.filter(k=>k.side===o.besitz);
+            for(const k of halter){ k.wert+=P.wertung.halten*r*k.befehl/halter.length; k.st.halte++; }
+          }
         }
+        if(frei)ortF[oi].umkaempft=seiten.length>=2;
       });
       for(const k of kaempfer)if(!k.raus)k.wert+=P.wertung.takt*r;
       // 7) PLANUNG fuer den naechsten Takt.
-      planen(t,ereignisse);
+      if(frei)planenFrei(t,ereignisse); else planen(t,ereignisse);
       takte.push({t, ereignisse, ...schnapp()});
-      if(punkte.some(x=>x>=D.punkteZumSieg)){ ende="limit"; break; }
+      if(punkte.some(x=>x>=limit)){ ende="limit"; break; }
     }
     // Mit Respawn scheidet niemand dauerhaft aus: rausTakt bleibt null (Platzierung nach Punkten,
     // dann Stehende am Ende, dann Kampfrichterwertung).
     for(const k of kaempfer){ if(k.raus)k.rausTakt=null; }
-    return {kaempfer, orte, punkte, rausTakt, gespielt, ende, start, takte, format:"domination5"};
+    return {kaempfer, orte, punkte, rausTakt, gespielt, ende, start, takte, format:frei?"domination5frei":"domination5"};
   }
 
   // ANZEIGE: Leinwand-Orte, Ecken, Platz am Ort, Zone und Kontur. Reine Zeichnung.
   function bfd5AnzeigeOrte(){
     KP.orte=BF_D5.orte.map(o=>({name:o.name, x:Math.round(W*o.fx), y:Math.round(H*o.fy), besitz:null, fortschritt:0, erobertVon:null}));
     KP.radius=BF_D5.radius;
-    KP.punkteZumSieg=BF_D5.punkteZumSieg;
+    KP.punkteZumSieg=KP.pod&&KP.pod.format==="domination5frei"?BF_D5F.punkteZumSieg:BF_D5.punkteZumSieg;
     KP.punkteJeSekunde=BF_D5.punkteJeSekunde;
   }
   function bfd5Basis(side){
@@ -67791,10 +67928,21 @@
     const rr=BF_D5.radius*0.62;
     return {x:o.x+Math.cos(w)*rr*1.35, y:Math.max(60,Math.min(H-24,o.y+Math.sin(w)*rr*0.62))};
   }
+  // Wer gerade sichtbar in der Zone eines Ortes steht (Seiten), aus den Figuren -- reine Zeichnung.
+  function bfd5SeitenAmOrt(o,rx,ry){
+    const s=new Set();
+    for(const u of U){ if(u.bfIdx==null||u.down)continue; const dx=(u.x-o.x)/rx, dy=(u.y-o.y)/ry; if(dx*dx+dy*dy<=1.35)s.add(u.side); }
+    return [...s].sort((a,b)=>a-b);
+  }
   function bfd5ZeichneOrte(){
-    for(const o of KP.orte){
+    // "domination5frei" (28.11.): die Mitte zaehlt doppelt -- groesser gezeichnet und mit "×2" beschriftet.
+    const frei=KP.pod&&KP.pod.format==="domination5frei";
+    KP.orte.forEach((o,oi)=>{
       const besitz=o.besitz!=null?kampfSeitenFarbe(o.besitz):null;
-      const rx=KP.radius*1.35, ry=KP.radius*0.62;
+      // Mitte breiter, kaum hoeher: nach unten liegt die Zone von Sued nah (keine Ueberdeckung der Beschriftung).
+      const mitteX2=frei&&oi===BF_D5F.mitte;
+      const rx=KP.radius*1.35*(mitteX2?1.16:1), ry=KP.radius*0.62*(mitteX2?1.04:1);
+      const seitenDa=bfd5SeitenAmOrt(o,rx,ry);
       ctx.save();
       // Zone: gefuellt in der Besitzfarbe (neutral: hell), kraeftiger Rand.
       ctx.globalAlpha=besitz?.26:.12; ctx.fillStyle=besitz||"#ffffff";
@@ -67802,6 +67950,16 @@
       ctx.globalAlpha=besitz?.95:.55; ctx.strokeStyle=besitz||"rgba(255,255,255,.8)"; ctx.lineWidth=besitz?4:2.5;
       if(!besitz)ctx.setLineDash([8,8]);
       ctx.beginPath(); ctx.ellipse(o.x,o.y,rx,ry,0,0,6.283); ctx.stroke(); ctx.setLineDash([]);
+      // UMKAEMPFT (zwei oder mehr Teams in der Zone): zweifarbiger, pulsierender Ring in den Farben der Anwesenden.
+      if(seitenDa.length>=2){
+        const n=seitenDa.length, segs=12, puls=0.55+0.45*Math.sin(t*6.5);
+        ctx.globalAlpha=0.55+0.4*puls; ctx.lineWidth=3; ctx.lineCap="butt";
+        for(let i=0;i<segs;i++){
+          ctx.strokeStyle=kampfSeitenFarbe(seitenDa[i%n]);
+          const a0=-Math.PI/2+i*6.283/segs+t*0.6, a1=a0+6.283/segs*0.8;
+          ctx.beginPath(); ctx.ellipse(o.x,o.y,rx+13+puls*2,ry+11+puls*2,0,a0,a1); ctx.stroke();
+        }
+      }
       // Eroberung laeuft: Fortschrittsbogen in der Angreiferfarbe aussen um die Zone.
       if(o.erobertVon!=null&&o.fortschritt>0){
         ctx.globalAlpha=1; ctx.strokeStyle=kampfSeitenFarbe(o.erobertVon); ctx.lineWidth=6; ctx.lineCap="round";
@@ -67816,9 +67974,14 @@
       ctx.restore();
       ctx.font="bold 12px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
       ctx.lineWidth=3; ctx.strokeStyle="rgba(0,0,0,.75)"; ctx.fillStyle=besitz||"#fff";
-      const txt=o.name+(o.besitz!=null?" · "+kampfTeamName(o.besitz):" · frei");
+      const txt=o.name+(mitteX2?" ×2":"")+(o.besitz!=null?" · "+kampfTeamName(o.besitz):" · frei");
       ctx.strokeText(txt,o.x,o.y+ry+12); ctx.fillText(txt,o.x,o.y+ry+12);
-    }
+      if(seitenDa.length>=3){
+        ctx.font="700 11px 'Barlow Condensed',sans-serif"; ctx.fillStyle="#ffd37a";
+        const k=seitenDa.length===3?"Dreikampf":"Vierkampf";
+        ctx.strokeText(k,o.x,o.y-ry-10); ctx.fillText(k,o.x,o.y-ry-10);
+      }
+    });
   }
   // PIXELGENAUE KONTUR: die Figur einmal auf eine kleine Nebenleinwand, dort in der Teamfarbe
   // eingefaerbt (source-in) und achtmal um 2 px versetzt UNTER die echte Figur gelegt. Nur Zeichnung.
@@ -67886,12 +68049,12 @@
     const kaempfer=bfffaKaempferAusU(kader);
     // FORMAT-WEICHE (17.11., s. BF_D5): "domination5" rechnet das Fuenf-Punkte-Gefecht, sonst
     // (Standard "orte3") Zeichen fuer Zeichen das bisherige Gefecht je Ort.
-    const g=bfPodFormat()==="domination5"?bfd5Gefecht(kaempfer,normalisiereSaat(saat),N)
+    const g=bfIstD5(bfPodFormat())?bfd5Gefecht(kaempfer,normalisiereSaat(saat),N,bfPodFormat()==="domination5frei")
       :bfffaGefecht(kaempfer,normalisiereSaat(saat),N);
     const lebend=Array.from({length:N},(_,s)=>kaempfer.filter(k=>k.side===s&&!k.raus).length);
     const teamWert=Array.from({length:N},(_,s)=>kaempfer.filter(k=>k.side===s).reduce((a,k)=>a+k.wert,0));
     const pl=bfPodPlatzierungAus(N,g.punkte,lebend,g.rausTakt.map(x=>x==null?null:x*bfPodTaktSek()),teamWert,
-      g.format==="domination5");
+      bfIstD5(g.format));
     const summe=kaempfer.reduce((a,k)=>a+Math.max(0,k.wert),0)||1;
     const anteil={};
     for(const k of kaempfer)anteil[k.n]=Math.max(0,k.wert)/summe*100;
@@ -68380,7 +68543,7 @@
   // seiner Ecke versetzt, wenn ein zweites Team von derselben Seite dort steht; die Kameraden in
   // einem Raster nach aussen (zwei Reihen), damit sich Figuren und Namen nicht decken.
   function bfPodReplayPlatz(u,ort,stand){
-    if(bfPodFormat()==="domination5")return bfd5ReplayPlatz(u,ort,stand);
+    if(bfIstD5(bfPodFormat()))return bfd5ReplayPlatz(u,ort,stand);
     const o=KP.orte[ort];
     const amOrt=(x)=>x.bfIdx!=null&&!x.down&&stand.k[x.bfIdx]&&stand.k[x.bfIdx].ort===ort;
     const am=U.filter(x=>x.side===u.side&&amOrt(x));
@@ -68406,13 +68569,22 @@
       const k=standVor.k[u.bfIdx];
       const ort=k.ort!=null?k.ort:k.nach;
       // FUENF PUNKTE (17.11.): wer an der Basis steht (Start, nach dem Respawn), laeuft zu seiner Ecke.
-      const d5=bfPodFormat()==="domination5";
+      const d5=bfIstD5(bfPodFormat());
       if(ort==null&&!(d5&&k.basis))continue;
       const ziel=ort==null?bfd5Basis(u.side):bfPodReplayPlatz(u,ort,{k:standVor.k.map(x=>({ort:x.ort!=null?x.ort:x.nach}))});
       const tempo=d5?BF_D5.replayTempo:BF_REPLAY_TEMPO;
       const ddx=ziel.x-u.x, ddy=ziel.y-u.y, weg=Math.hypot(ddx,ddy), schritt=tempo*dt;
       if(weg>0.5){ const f=Math.min(1,schritt/weg); u.x+=ddx*f; u.y+=ddy*f; u.vx=ddx/weg*tempo; u.vy=ddy/weg*tempo; }
       else { u.vx=0; u.vy=0; }
+    }
+    // 1b) TICKER (28.11., "domination5frei"): beginnt an einem Ort ein Kampf mit drei oder vier Teams, meldet ihn der Ticker
+    // einmal ("Dreikampf an der Mitte"). Reine Anzeige aus dem Protokoll des Taktes.
+    if(imTakt&&KP.pod.format==="domination5frei"&&R.kampfGemeldet!==takt){
+      R.kampfGemeldet=takt;
+      const seitenAm=(st)=>KP.orte.map((_,oi)=>[...new Set(st.k.map((x,i)=>!x.raus&&x.ort===oi?g.kaempfer[i].side:null).filter(x=>x!=null))]);
+      const jetzt=seitenAm(imTakt), vorher=seitenAm(standVor);
+      jetzt.forEach((sd,oi)=>{ if(sd.length>=3&&vorher[oi].length<3)
+        feedEreignis(KP.orte[oi].besitz!=null?KP.orte[oi].besitz:sd[0],(sd.length===3?"Dreikampf":"Vierkampf")+" an "+(bfPodOrtName(oi)==="Mitte"?"der Mitte":"Punkt "+bfPodOrtName(oi))+": "+sd.map(kampfTeamName).join(", ")+"."); });
     }
     // 2) DIE SCHLAEGE DIESES TAKTES, jeder zu seinem festen Zeitpunkt im Takt.
     if(imTakt){
@@ -68478,10 +68650,10 @@
       case "ko": {
         const Z=U_(e.ziel), A=e.wer!=null?U_(e.wer):null; if(!Z||Z.down)break;
         Z.hp=0;
-        if(bfPodFormat()==="domination5"&&!still)Z.bfRespawnT=t+BF_D5.respawnTakte*BF_D5.taktSek;
+        if(bfIstD5(bfPodFormat())&&!still)Z.bfRespawnT=t+BF_D5.respawnTakte*BF_D5.taktSek;
         // FUENF PUNKTE (17.11.): mit Respawn ist ein K.o. kein Ausscheiden -- eigene, leise Buchung
         // statt schalteAus() (dessen Texte "ist ausgeschieden"/"kann nicht mehr weiter" waeren falsch).
-        if(A&&!still&&bfPodFormat()==="domination5"){
+        if(A&&!still&&bfIstD5(bfPodFormat())){
           Z.down=true; Z.st.tode++; A.st.ko++; A.st.koAnteil+=1; 
           feedRoutine(Z.side,Z.n+" fällt gegen "+A.n+" — in "+Math.round(BF_D5.respawnTakte*BF_D5.taktSek)+" s zurück an der Ecke, mit weniger HP.");
           schwebe({x:Z.x,y:Z.y-40,txt:"K.o.",life:.9,crit:true});
@@ -68491,7 +68663,7 @@
         break;
       }
       case "team-raus": if(!still)feed(e.side,name(e.side)+" ist ausgeschieden — seine Orte fallen auf neutral.",true,undefined,"kontrollpunkt"); break;
-      case "erobert": if(!still)feed(e.side,name(e.side)+" übernimmt Punkt "+bfPodOrtName(e.ort)+".",true,undefined,"kontrollpunkt"); break;
+      case "erobert": if(!still)feed(e.side,name(e.side)+" übernimmt Punkt "+bfPodOrtName(e.ort)+(KP.pod.format==="domination5frei"&&e.ort===BF_D5F.mitte?" — die Mitte zählt doppelt.":"."),true,undefined,"kontrollpunkt"); break;
       // FUENF PUNKTE (17.11.): Respawn -- er steht an seiner Ecke wieder auf (still: nur Zustand).
       case "respawn": { const Z=U_(e.wer); if(Z){ const f=e.hp!=null?e.hp:1; Z.down=false; Z.hp=Math.max(1,Z.max*f); Z.bfHp=f; Z.bfRespawnT=null; const b=bfd5Basis(Z.side); Z.x=b.x; Z.y=b.y;
         if(!still){ schwebe({x:Z.x,y:Z.y-40,txt:"zurück · "+Math.round(f*100)+" % HP",life:1.1});
@@ -72803,6 +72975,16 @@
         else if(k in BF_D5&&typeof BF_D5[k]==="number")BF_D5[k]=Number(w);
       }
       return JSON.parse(JSON.stringify(BF_D5));
+    },
+    // Kalibrierung von "domination5frei" (nur Messskripte): flache Zahlen, `plan` und `rollen` ueberschreiben,
+    // `null` setzt auf BF_D5F_GRUND zurueck.
+    battlefieldD5frei:(neu)=>{
+      if(neu===null)BF_D5F=JSON.parse(JSON.stringify(BF_D5F_GRUND));
+      else if(neu&&typeof neu==="object")for(const [k,w] of Object.entries(neu)){
+        if((k==="plan"||k==="rollen")&&w&&typeof w==="object")Object.assign(BF_D5F[k],w);
+        else if(k in BF_D5F&&typeof BF_D5F[k]==="number")BF_D5F[k]=Number(w);
+      }
+      return JSON.parse(JSON.stringify(BF_D5F));
     },
     battlefieldPodAnzeigen:(pod)=>{ bfPodAnzeigeVorgabe=pod||null; if(disc==="battlefield")reset(); return !!bfPodAnzeigeKontext(); },
     // Welche zwei Seiten die Vorstellung gerade zeigt (einlaufSeiten(), 18.11.) -- nur gelesen.

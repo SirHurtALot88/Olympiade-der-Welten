@@ -23,7 +23,8 @@ services:
         # eigenen Wert gilt der Server-Schalter OLY_CLIMBING_FORMAT. Leer = Canyon.
         NEXT_PUBLIC_OLY_CLIMBING_FORMAT: ${NEXT_PUBLIC_OLY_CLIMBING_FORMAT:-${OLY_CLIMBING_FORMAT:-}}
         # Battlefield-Format (Fuenf Punkte live, 22.11., lib/resolve/battlefield-format.ts): derselbe Weg, ohne
-        # eigenen Wert gilt der Server-Schalter OLY_BATTLEFIELD_FORMAT. Leer = fuenf Punkte.
+        # eigenen Wert gilt der Server-Schalter OLY_BATTLEFIELD_FORMAT. Leer = fuenf Punkte frei (seit 28.11.),
+        # "domination5" = fuenf Punkte vom 22.11., "alt" = Gefecht je Ort.
         NEXT_PUBLIC_OLY_BATTLEFIELD_FORMAT: ${NEXT_PUBLIC_OLY_BATTLEFIELD_FORMAT:-${OLY_BATTLEFIELD_FORMAT:-}}
         # Hockey-Torwart-Regel (22.11., lib/resolve/hockey-torwart.ts): derselbe Weg, ohne eigenen Wert gilt der
         # Server-Schalter OLY_HOCKEY_TORWART. Leer = neue Regel.

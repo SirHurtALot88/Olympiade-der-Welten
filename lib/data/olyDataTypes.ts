@@ -4379,7 +4379,7 @@ export type SeasonState = {
    * BATTLEFIELD-FORMAT DIESER SAISON (Fuenf-Punkte-Domination live, 22.11., lib/resolve/battlefield-format.ts):
    * Wechselliste "orte3"/"domination5" je Spieltag, gesetzt beim Laden. Gebuchte Spieltage behalten ihr Format.
    */
-  battlefieldFormat?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "orte3" | "domination5" }> } | null;
+  battlefieldFormat?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "orte3" | "domination5" | "domination5frei" }> } | null;
   /**
    * HOCKEY-TORWART-REGEL DIESER SAISON (22.11., lib/resolve/hockey-torwart.ts): Wechselliste "alt"/"neu" je Spieltag,
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.

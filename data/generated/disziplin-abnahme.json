@@ -986,59 +986,59 @@
    }
   },
   "battlefield": {
-   "format": "4-Team-Pod, Fuenf-Punkte-Domination mit Respawn bei sinkenden HP (gewertet; bfd5Gefecht, BATTLEFIELD_POD_VORLAUF_AKTIV, Standard seit 22.11.)",
-   "rhoJeSpiel": 0.819,
+   "format": "4-Team-Pod, Fuenf Punkte frei (domination5frei: Besitz ohne Besatzung, Rollen, Mitte doppelt, Besitz-Rente; gewertet, bfd5Gefecht, Standard seit 28.11.)",
+   "rhoJeSpiel": 0.875,
    "rhoJeKampfMedianJeK": {
     "2": [
-     0.819,
-     0.851
+     0.887,
+     0.876
     ],
     "3": [
-     0.865,
-     0.885
+     0.877,
+     0.875
     ],
     "4": [
-     0.901,
-     0.895
+     0.885,
+     0.899
     ],
     "5": [
-     0.929,
-     0.92
+     0.912,
+     0.918
     ],
     "6": [
-     0.939,
-     0.929
+     0.932,
+     0.934
     ]
    },
-   "rhoSaison": 0.949,
+   "rhoSaison": 0.897,
    "pp": [
-    10.2,
-    13.4
+    11.1,
+    12.7
    ],
    "ppJeK": {
     "2": [
-     10.2,
-     13.4
+     11.1,
+     12.7
     ],
     "3": [
-     6.1,
-     6.6
+     8.6,
+     7.4
     ],
     "4": [
-     6.8,
-     11
+     9.0,
+     9.6
     ],
     "5": [
-     8.1,
-     10.5
+     4.7,
+     8.8
     ],
     "6": [
-     8.2,
-     7.9
+     5.8,
+     8.3
     ]
    },
    "rhoMessung": {
-    "befehl": "node scripts/miss-battlefield-pod-ffa-abnahme.mjs 4 --je-seite=2..6 --gruppen=30 --format=domination5 --pp=48 --pp-je-seite=2..6 (OLY_FORM_MODUS=echt)",
+    "befehl": "node scripts/miss-battlefield-pod-ffa-abnahme.mjs 4 --je-seite=2..6 --gruppen=30 --format=domination5frei --pp=48 --pp-je-seite=2..6 --node (OLY_FORM_MODUS=echt)",
     "spiele": 4,
     "vierergruppen": 30,
     "kaderVarianten": 10,
@@ -1070,12 +1070,12 @@
     ],
     "befehl": "node scripts/miss-alle-disziplinen.mjs 24 battlefield (Task #136, 15.11.; Pp aus aelterer Messung, nie fuer die Wertung relevant)"
    },
-   "datum": "2026-11-22",
-   "commit": "e6adc74fc",
-   "quelle": "docs/design/battlefield-5punkte-22-11.md; docs/design/vier-teams-staffel-battlefield-17-11.md Abschnitt 3",
+   "datum": "2026-11-28",
+   "commit": "cd346996",
+   "quelle": "docs/design/battlefield-bau-28-11.md; docs/design/battlefield-konzept-28-11.md",
    "rhoFrisch": true,
    "ppFrisch": true,
-   "anmerkung": "FUENF PUNKTE LIVE 22.11. (Arbeitsliste 21.11., Welle 4): Battlefield bucht und zeigt im Pod das Format domination5 (fuenf Orte, 1 Punkt je Sekunde und gehaltenem Ort, Respawn mit sinkenden HP 100 -> 75 -> 50 %, Untergrenze 50 %). Frisch nachgemessen (30 Vierergruppen x 4 Kaempfe, zwei Saatstroeme, OLY_FORM_MODUS=echt): rho je Kampf 0,819-0,939 bei JEDEM k=2..6, Pp 6,1-13,4 -- beide Pflichtkriterien regulaer bestanden; rho je Spiel (kleinster Median, k=2 Strom 0) liegt knapp ueber dem Ziel 0,80. Der Wert des Gefechts je Ort (Rueckweg) steht in formatOrte3Alt.",
+   "anmerkung": "FUENF PUNKTE FREI 28.11. (Chris 27.11.: 'beim battlefield wird gar nicht gekaempft'): Besitz ohne Besatzung, Rollen aus den Slots, Mitte doppelt, Besitz-Rente. 30 Vierergruppen x 4 Kaempfe, zwei Saatstroeme, OLY_FORM_MODUS=echt, Node-Motor: rho je Kampf 0,875-0,934 bei jedem k (k=2 von 0,819/0,851 auf 0,887/0,876), Pp 4,7-12,7. Team-rho (Teameignung gegen Pod-Platz) faellt dagegen von rund 0,8 auf rund 0,45 (s. Bau-Dokument Abschnitt 4). Der Stand vom 22.11. steht in formatD5Alt, das Gefecht je Ort in formatOrte3Alt.",
    "formatOrte3Alt": {
     "format": "4-Team-Pod, Gefecht je Ort (gewertet; bfffaGefecht, BATTLEFIELD_POD_VORLAUF_AKTIV)",
     "rhoJeSpiel": 0.874,
@@ -1131,6 +1131,75 @@
     "datum": "2026-11-15",
     "commit": "2d4153b4b",
     "hinweis": "Rueckweg (OLY_BATTLEFIELD_FORMAT=alt): das Gefecht je Ort, Stand 15.11."
+   },
+   "formatD5Alt": {
+    "format": "4-Team-Pod, Fuenf-Punkte-Domination mit Respawn bei sinkenden HP (gewertet; bfd5Gefecht, BATTLEFIELD_POD_VORLAUF_AKTIV, Standard seit 22.11.)",
+    "rhoJeSpiel": 0.819,
+    "rhoJeKampfMedianJeK": {
+     "2": [
+      0.819,
+      0.851
+     ],
+     "3": [
+      0.865,
+      0.885
+     ],
+     "4": [
+      0.901,
+      0.895
+     ],
+     "5": [
+      0.929,
+      0.92
+     ],
+     "6": [
+      0.939,
+      0.929
+     ]
+    },
+    "rhoSaison": 0.949,
+    "pp": [
+     10.2,
+     13.4
+    ],
+    "ppJeK": {
+     "2": [
+      10.2,
+      13.4
+     ],
+     "3": [
+      6.1,
+      6.6
+     ],
+     "4": [
+      6.8,
+      11
+     ],
+     "5": [
+      8.1,
+      10.5
+     ],
+     "6": [
+      8.2,
+      7.9
+     ]
+    },
+    "rhoMessung": {
+     "befehl": "node scripts/miss-battlefield-pod-ffa-abnahme.mjs 4 --je-seite=2..6 --gruppen=30 --format=domination5 --pp=48 --pp-je-seite=2..6 (OLY_FORM_MODUS=echt)",
+     "spiele": 4,
+     "vierergruppen": 30,
+     "kaderVarianten": 10,
+     "kaderQuelle": "data/generated/kaderfamilie-live-save.json",
+     "saatStroeme": [
+      0,
+      10000000
+     ],
+     "statistik": "rhoJeSpiel = KLEINSTER Median (rho je Kampf, Gruppenmittel) ueber k=2..6 und beide Saatstroeme (konservativ); rhoSaison ebenso der kleinste Wert; pp = groesste Abweichung ueber k=2..6 je Strom"
+    },
+    "datum": "2026-11-22",
+    "commit": "e6adc74fc",
+    "quelle": "docs/design/battlefield-5punkte-22-11.md; docs/design/vier-teams-staffel-battlefield-17-11.md Abschnitt 3",
+    "anmerkung": "FUENF PUNKTE LIVE 22.11. (Arbeitsliste 21.11., Welle 4): Battlefield bucht und zeigt im Pod das Format domination5 (fuenf Orte, 1 Punkt je Sekunde und gehaltenem Ort, Respawn mit sinkenden HP 100 -> 75 -> 50 %, Untergrenze 50 %). Frisch nachgemessen (30 Vierergruppen x 4 Kaempfe, zwei Saatstroeme, OLY_FORM_MODUS=echt): rho je Kampf 0,819-0,939 bei JEDEM k=2..6, Pp 6,1-13,4 -- beide Pflichtkriterien regulaer bestanden; rho je Spiel (kleinster Median, k=2 Strom 0) liegt knapp ueber dem Ziel 0,80. Der Wert des Gefechts je Ort (Rueckweg) steht in formatOrte3Alt."
    }
   },
   "tdm": {

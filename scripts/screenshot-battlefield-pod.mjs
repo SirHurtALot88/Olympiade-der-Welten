@@ -13,7 +13,7 @@ import { sendungsrahmenAus, warteAufAnpfiff } from "./lib/arena-anpfiff.mjs";
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PUBLIC = path.join(WURZEL, "public");
-const fest = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
+const fest = process.env.OLY_CHROMIUM_PFAD || "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
   ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".webp": "image/webp" };
 const argumente = process.argv.slice(2).filter((a) => !a.startsWith("--"));
@@ -25,8 +25,8 @@ const VORSPULEN = Number((process.argv.find((a) => a.startsWith("--vorspulen="))
 const [VIEW_B, VIEW_H] = (process.argv.find((a) => a.startsWith("--viewport=")) || "--viewport=1300x900").split("=")[1].split("x").map(Number);
 const DUELL = process.argv.includes("--duell");
 const [format, out, wartenText] = argumente;
-if (!["orte3", "domination5"].includes(format) || !out) {
-  console.error("Nutzung: node scripts/screenshot-battlefield-pod.mjs <orte3|domination5> <ausgabe.png> [wartenMs] [--ganze-seite]");
+if (!["orte3", "domination5", "domination5frei"].includes(format) || !out) {
+  console.error("Nutzung: node scripts/screenshot-battlefield-pod.mjs <orte3|domination5|domination5frei> <ausgabe.png> [wartenMs] [--ganze-seite]");
   process.exit(1);
 }
 const wartenMs = Number(wartenText || 12000);

@@ -178,7 +178,7 @@ export async function runBattlefieldPodMatchday(input: RunBattlefieldPodMatchday
               referenz,
               modus: ppSkala,
               playerCount: k,
-              variante: format === "orte3" ? "orte3" : undefined,
+              variante: format === "orte3" ? "orte3" : format === "domination5" ? "d5" : undefined,
               ...(tagesanker ? { deckel: false } : {}),
             })
           : ppAusBattlefieldPodWertung(eintrag.wertung, referenz),

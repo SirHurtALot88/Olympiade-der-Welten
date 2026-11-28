@@ -49,15 +49,33 @@ describe("E1-Anker je Battlefield-Format", () => {
 });
 
 describe("PP-Anker je Battlefield-Format", () => {
-  it("orte3 hat eigene (alte) Anker, das Standardformat die neu gemessenen", () => {
+  it("orte3 hat eigene (alte) Anker, domination5 die am 22.11. gemessenen, das Standardformat (frei) eigene", () => {
     expect(ppSkalaAnker("battlefield", 4, "orte3")!.rTop).toBe(5.17);
-    expect(ppSkalaAnker("battlefield", 4)!.rTop).toBe(5.9);
+    expect(ppSkalaAnker("battlefield", 4, "d5")!.rTop).toBe(5.9);
+    // 28.11.: "domination5frei" ist Standard; Anker aus dem Motor-Proxy (scripts/miss-battlefield-anker-proxy.ts).
+    expect(ppSkalaAnker("battlefield", 4)!.rTop).toBe(5.53);
     expect(ppSkalaAnker("climbing", 4, "orte3")).toEqual(ppSkalaAnker("climbing", 4));
+    expect(ppSkalaAnker("climbing", 4, "d5")).toEqual(ppSkalaAnker("climbing", 4));
   });
 
   it("der Tagesbeste bleibt je Format bei 5 PP, der Median-Einsatz bei etwa 1,25", () => {
     expect(skaliereUngedeckelt("battlefield", 5.17, 0, { playerCount: 4, variante: "orte3" })).toBe(5);
-    expect(skaliereUngedeckelt("battlefield", 5.9, 0, { playerCount: 4 })).toBe(5);
-    expect(skaliereUngedeckelt("battlefield", 1.33, 0, { playerCount: 4 })).toBeCloseTo(1.25, 1);
+    expect(skaliereUngedeckelt("battlefield", 5.9, 0, { playerCount: 4, variante: "d5" })).toBe(5);
+    expect(skaliereUngedeckelt("battlefield", 1.33, 0, { playerCount: 4, variante: "d5" })).toBeCloseTo(1.25, 1);
+    expect(skaliereUngedeckelt("battlefield", 5.53, 0, { playerCount: 4 })).toBe(5);
+    expect(skaliereUngedeckelt("battlefield", 1.362, 0, { playerCount: 4 })).toBeCloseTo(1.25, 1);
+  });
+});
+
+describe("Anker fuer domination5 (Rueckweg seit 28.11.)", () => {
+  it("podD5 traegt die am 22.11. gezogenen Knoten unveraendert, pod (frei) eigene, groessere Spannen", () => {
+    const d5 = ergebnisSkalaAnker("battlefield", "pod", 4, "d5")!;
+    const frei = ergebnisSkalaAnker("battlefield", "pod", 4)!;
+    expect(d5.knoten[6]).toBe(148);
+    expect(frei.knoten[6]).toBeGreaterThan(d5.knoten[6]!);
+    // Das obere Ende waechst mit dem Limit 190 statt 160.
+    expect(frei.knoten[12]).toBeGreaterThan(190);
+    expect(d5.knoten[12]).toBeLessThan(170);
+    expect(frei.leistung).toEqual(d5.leistung);
   });
 });

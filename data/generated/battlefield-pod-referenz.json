@@ -1,6 +1,73 @@
 {
- "hinweis": "Referenz fuer die Buchung des Battlefield-Pods (scripts/ziehe-battlefield-pod-referenz.mjs): `feldgroessen` = Fuenf-Punkte-Domination (Standard seit 22.11., Format domination5), `feldgroessenOrte3` = Gefecht je Ort (02.11., Rueckweg). m90 = 90. Perzentil der positiven Kontrollpunkt-Punkte-Luecken zwischen aufeinanderfolgenden Pod-Plaetzen (resolveBattlefieldPodMargeReferenz), spieler.p50/p995 = Perzentile der rohen Kampfrichterwertung je Kaempfer (resolveBattlefieldPodSpielerPpReferenz/ppAusBattlefieldPodWertung), beides in lib/resolve/mini-dm-pod-resolve.ts. Neu ziehen, wenn BF_FFA_GRUND in battle-mode.engine.js geaendert wird.",
+ "hinweis": "Referenz fuer die Buchung des Battlefield-Pods (scripts/ziehe-battlefield-pod-referenz.mjs): `feldgroessen` = Fuenf Punkte frei (Standard seit 28.11., Format domination5frei), `feldgroessenD5` = Fuenf-Punkte-Domination vom 22.11. (Format domination5, Rueckweg), `feldgroessenOrte3` = Gefecht je Ort (02.11., Rueckweg). m90 = 90. Perzentil der positiven Kontrollpunkt-Punkte-Luecken zwischen aufeinanderfolgenden Pod-Plaetzen (resolveBattlefieldPodMargeReferenz), spieler.p50/p995 = Perzentile der rohen Kampfrichterwertung je Kaempfer (resolveBattlefieldPodSpielerPpReferenz/ppAusBattlefieldPodWertung), beides in lib/resolve/mini-dm-pod-resolve.ts. Neu ziehen, wenn BF_FFA_GRUND in battle-mode.engine.js geaendert wird.",
  "feldgroessen": {
+  "2": {
+   "k": 2,
+   "pods": 2520,
+   "luecken": 7423,
+   "m90": 116,
+   "median": 42,
+   "max": 188,
+   "spieler": {
+    "p50": 187,
+    "p995": 902.69,
+    "stichprobe": 20160
+   }
+  },
+  "3": {
+   "k": 3,
+   "pods": 2520,
+   "luecken": 7442,
+   "m90": 110,
+   "median": 40,
+   "max": 186,
+   "spieler": {
+    "p50": 160.85,
+    "p995": 874.5,
+    "stichprobe": 30240
+   }
+  },
+  "4": {
+   "k": 4,
+   "pods": 2520,
+   "luecken": 7410,
+   "m90": 120,
+   "median": 42,
+   "max": 194,
+   "spieler": {
+    "p50": 138.82,
+    "p995": 882.9,
+    "stichprobe": 40320
+   }
+  },
+  "5": {
+   "k": 5,
+   "pods": 2520,
+   "luecken": 7283,
+   "m90": 126,
+   "median": 42,
+   "max": 198,
+   "spieler": {
+    "p50": 119,
+    "p995": 965.48,
+    "stichprobe": 50400
+   }
+  },
+  "6": {
+   "k": 6,
+   "pods": 2520,
+   "luecken": 7341,
+   "m90": 134,
+   "median": 42,
+   "max": 198,
+   "spieler": {
+    "p50": 101.17,
+    "p995": 1006.66,
+    "stichprobe": 60480
+   }
+  }
+ },
+ "feldgroessenD5": {
   "2": {
    "k": 2,
    "pods": 2520,

@@ -748,6 +748,9 @@ export type BattlefieldPodTeamRohdaten = {
   wertung: number;
 };
 
+/** Formate des Battlefield-Pods (lib/resolve/battlefield-format.ts): "domination5frei" seit 28.11. Standard. */
+export type BattlefieldPodRohFormat = "orte3" | "domination5" | "domination5frei";
+
 /** Das volle gebuchte Gefecht EINES Battlefield-Pods. */
 export type BattlefieldPodRohdaten = {
   podId: string;
@@ -758,28 +761,32 @@ export type BattlefieldPodRohdaten = {
    * Das Format, in dem dieser Pod gespielt wurde (22.11.). FEHLT in Snapshots von vor dem 22.11.: das ist dann das
    * Gefecht je Ort ("orte3"), das einzige Format, das es damals gab -- seine Referenz liegt in `feldgroessenOrte3`.
    */
-  format?: "orte3" | "domination5";
+  format?: "orte3" | "domination5" | "domination5frei";
   teams: readonly BattlefieldPodTeamRohdaten[];
 };
 
 const BATTLEFIELD_POD_REFERENZ_JSON = battlefieldPodReferenzJson as unknown as MiniDmFfaReferenzJson & {
   feldgroessenOrte3?: Record<string, MiniDmFfaReferenzFeldgroesse>;
+  feldgroessenD5?: Record<string, MiniDmFfaReferenzFeldgroesse>;
 };
 
 /**
- * Die Referenz je Format (22.11.): `feldgroessen` = Fuenf-Punkte-Domination (Standard), `feldgroessenOrte3` = das alte
- * Gefecht je Ort. Ohne Angabe gilt das Standardformat.
+ * Die Referenz je Format (22.11., ergaenzt 28.11.): `feldgroessen` = Standardformat "domination5frei" (Fuenf Punkte frei),
+ * `feldgroessenD5` = "domination5" (Stand 22.11.), `feldgroessenOrte3` = das alte Gefecht je Ort. Ohne Angabe gilt das
+ * Standardformat.
  */
-function battlefieldPodReferenz(format: "orte3" | "domination5" = "domination5"): MiniDmFfaReferenzJson {
+function battlefieldPodReferenz(format: BattlefieldPodRohFormat = "domination5frei"): MiniDmFfaReferenzJson {
   return format === "orte3"
     ? { feldgroessen: BATTLEFIELD_POD_REFERENZ_JSON.feldgroessenOrte3 ?? BATTLEFIELD_POD_REFERENZ_JSON.feldgroessen }
-    : BATTLEFIELD_POD_REFERENZ_JSON;
+    : format === "domination5"
+      ? { feldgroessen: BATTLEFIELD_POD_REFERENZ_JSON.feldgroessenD5 ?? BATTLEFIELD_POD_REFERENZ_JSON.feldgroessen }
+      : BATTLEFIELD_POD_REFERENZ_JSON;
 }
 
 /** M90 der Punkte-Luecken zwischen aufeinanderfolgenden Plaetzen je k (`data/generated/battlefield-pod-referenz.json`). */
 export function resolveBattlefieldPodMargeReferenz(
   playerCount: number | null | undefined,
-  format: "orte3" | "domination5" = "domination5",
+  format: BattlefieldPodRohFormat = "domination5frei",
 ): { m90: number } | null {
   const eintrag = resolveNaechsteMiniDmFfaFeldgroesse(
     playerCount,
@@ -792,7 +799,7 @@ export function resolveBattlefieldPodMargeReferenz(
 /** p50/p99,5 der rohen Kampfrichterwertung je Kaempfer und k -- fuer die Spieler-PP. */
 export function resolveBattlefieldPodSpielerPpReferenz(
   playerCount: number | null | undefined,
-  format: "orte3" | "domination5" = "domination5",
+  format: BattlefieldPodRohFormat = "domination5frei",
 ): { p50: number; p995: number } | null {
   const eintrag = resolveNaechsteMiniDmFfaFeldgroesse(
     playerCount,

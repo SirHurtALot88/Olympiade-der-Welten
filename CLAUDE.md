@@ -800,6 +800,16 @@ gelaufen.
 
 `node scripts/pruefe-wertung-fingerabdruck.mjs` laesst die Wertung (alle Disziplinen, Spurt-Formate
 Hatz/HYROX mit Saaten 1/7/42) ueber den Node-Motor laufen und gibt eine Pruefsumme aus.
+**Stand 28.11. (Battlefield „Fünf Punkte frei“, `docs/design/battlefield-bau-28-11.md`): GESAMT 552108f6a7d9 (93 Eintraege)**; gegenueber main
+`bcabd8088b9d` (93 Eintraege seit den Wertungs-Seiten-Zeilen „ein Maß“) bewegt sich NUR `spieleBattlefieldPod` (2271b1fad9a4 -> ec14913a74e3).
+Das Format vom 22.11. steht als `BATTLEFIELD-D5 67f50700444b` (3 Zeilen `spieleBattlefieldPod/domination5 <saat>`, die erste = der alte Wert
+2271b1fad9a4) AUSSERHALB von GESAMT, neben `BATTLEFIELD-ORTE3`. Stempel `seasonState.battlefieldFormat` hat den dritten Wert `domination5frei`
+(neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten gewerteten Spieltag), Rueckweg `OLY_BATTLEFIELD_FORMAT=domination5` (bzw. `alt` =
+Gefecht je Ort), Messhebel `window.__arena.battlefieldD5frei({...})`. Inhalt: Besitz ohne Besatzung (keine Halter-Bindung), Rollen aus den Slots
+(Stosstrupp/Mitte/Rueckraum, Eroeffnung zur Mitte, Alarm), Mitte zaehlt doppelt (Limit 190), Vorsprung fuer den Freikaempfer, Besitz-Rente an die
+Eroberer, Wucht 1,8. rho je Kampf 0,85-0,93 (k=2 0,884/0,882 statt 0,819/0,851), Pp 5,9-13,0; Verhaltens-Sonde `scripts/miss-battlefield-verhalten.mjs`.
+C2-/E1-Anker je Format (`battlefieldD5`, `podD5` = Stand 22.11.; Standard aus dem Motor-Proxy `scripts/miss-battlefield-anker-proxy.ts`),
+Referenz `feldgroessenD5`. Die anderen Schutzsummen sind unveraendert.
 **Stand 28.11. (Wertung „Ein Mass“, 0b/0h, `docs/design/wertung-ein-mass-28-11.md`): GESAMT bcabd8088b9d (93 Eintraege)**; neu am Ende
 von GESAMT 18 Zeilen, die den GEBUCHTEN Seitenstand schuetzen (`spieleBuehneDuell fechten|tennis|speed-schach`, `spieleBuehneHeben
 gewichtheben`, `spieleBuehneGauntlet breaking`, `spieleBahn time-trial` je 1/7/42 -- `spiele <d>` hasht `seiten` nicht); die ersten 75

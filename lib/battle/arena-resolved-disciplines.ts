@@ -526,14 +526,15 @@ export const BATTLEFIELD_POD_VORLAUF_AKTIV = true;
  * Standard wird das Feld gar nicht erst gesetzt (Eingabe-Hash und Ergebnis Zeichen fuer Zeichen wie
  * vorher). Umschalten ist Chris' Entscheidung nach Sichtung; die Abnahmezahlen stehen im Dokument.
  */
-export type BattlefieldPodFormat = "orte3" | "domination5";
+export type BattlefieldPodFormat = "orte3" | "domination5" | "domination5frei";
 /**
  * SEIT 22.11. STEHT DER STANDARD AUF "domination5" (Welle 4 der Arbeitsliste 21.11., docs/design/
  * battlefield-5punkte-22-11.md). Das ist nur die VORGABE fuer Aufrufer ohne Spielstand; gebucht und gezeigt wird
  * das Format je Spieltag aus dem Spielstand-Stempel (`battlefieldFormatFuer()`, lib/resolve/battlefield-format.ts,
  * Rueckweg-Schalter `OLY_BATTLEFIELD_FORMAT=alt`): ein im alten Format gebuchter Spieltag bleibt "orte3".
+ * SEIT 28.11. "domination5frei" (docs/design/battlefield-bau-28-11.md); Rueckweg `OLY_BATTLEFIELD_FORMAT=domination5`.
  */
-export const BATTLEFIELD_POD_FORMAT: BattlefieldPodFormat = "domination5";
+export const BATTLEFIELD_POD_FORMAT: BattlefieldPodFormat = "domination5frei";
 
 /**
  * `optionen`-Zusatz fuer `spieleBattlefieldPod()`: IMMER ausdruecklich `{ format }` (seit 22.11.; vorher fehlte das
