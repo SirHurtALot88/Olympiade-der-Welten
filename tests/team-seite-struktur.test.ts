@@ -1,0 +1,108 @@
+/**
+ * TEAM-SEITE (28.11.): Struktur-Waechter. Die Seite heisst „Team“, die Kader- und Depth-Chart-Ansicht kommt aus der neuen
+ * Komponente (nicht mehr aus dem alten Neuen Look), und die Rechenstellen sind die gemeinsamen (gezeigt = gebucht).
+ */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+const lies = (pfad: string) => readFileSync(join(process.cwd(), pfad), "utf8");
+
+const host = lies("app/foundation/teams-v2/FoundationTeamsViewHost.tsx");
+const modern = lies("app/foundation/team-modern/TeamModern.tsx");
+const depth = lies("app/foundation/team-modern/TeamDepthChart.tsx");
+const css = lies("app/foundation/team-modern/team-modern.css");
+
+describe("Team-Seite: Verdrahtung", () => {
+  it("Schiene und Primaernavigation heissen „Team“, nicht „Teams“", () => {
+    expect(lies("lib/foundation/foundation-nav-config.ts")).toMatch(/\{ id: "teams", label: "Team",/);
+    expect(lies("lib/foundation/tabs/foundation-page-module-helpers.tsx")).toMatch(/\{ id: "teams", label: "Team",/);
+  });
+
+  it("der Host rendert TeamModern, der alte Neue Look haengt nicht mehr im Pfad", () => {
+    expect(host).toContain("<TeamModern");
+    expect(host).not.toContain("<FoundationTeamsNewLook");
+    // Verträge und Transfers bleiben die vorhandenen Ansichten unter demselben Kopf.
+    expect(host).toContain("<FoundationTeamsDetailPanel");
+  });
+
+  it("Betrachter-Team kommt aus activeManagerTeamId, nie aus einem festen Namen", () => {
+    expect(lies("lib/foundation/tabs/use-foundation-shell-router-body-scope.tsx")).toContain("viewerTeamId: activeManagerTeamId ?? null");
+    expect(modern).not.toMatch(/user_local|ramona_local|teams\[0\]/);
+  });
+
+  it("die Reiter der Seite stehen im Kopf: Kader, Depth Chart, Verträge, Transfers, Profil", () => {
+    for (const id of ["roster", "depth", "contracts", "transfer"]) expect(modern).toContain(`id: "${id}"`);
+    expect(modern).toContain("team-reiter-profil");
+    expect(modern).toContain("alle 32 Teams");
+  });
+});
+
+describe("Team-Seite: Karten", () => {
+  it("MW-Anzeige läuft über die eine Rechenstelle resolveMwVkAnzeige (VK Hauptzahl, Klammer VK − MW)", () => {
+    expect(modern).toContain("resolveMwVkAnzeige");
+    expect(modern).toMatch(/vkSichtbar: eigenesTeam/);
+  });
+
+  it("Verkaufen und Verlängern öffnen das eine Verhandlungsfenster, kein eigener Dialog", () => {
+    expect(modern).toContain("props.openMarketSellModal(");
+    expect(modern).toContain("props.openContractRenewalNegotiation(");
+    expect(modern).toContain("verlaengernStatus(");
+    expect(modern).toContain("verkaufenStatus(");
+  });
+
+  it("Moral als Gesicht (BcMoralGesicht), Form als Pfeil, Verletzte gekennzeichnet", () => {
+    expect(modern).toContain("BcMoralGesicht");
+    expect(modern).toContain("BcFormPfeil");
+    expect(modern).toContain("verletzt");
+  });
+
+  it("Gehalt: groß je Saison, klein je Spieltag; nur beim eigenen Team", () => {
+    expect(modern).toContain("je ST");
+    expect(modern).toMatch(/gehalt: eigenesTeam &&/);
+  });
+
+  it("Kapitänswahl bleibt erreichbar (Ankerpunkt der Checkliste)", () => {
+    expect(modern).toContain('id="foundation-teams-captain-picker"');
+    expect(modern).toContain("assignTeamCaptainForSelectedTeam");
+  });
+
+  it("Merkliste: Stern am Team und am Spieler", () => {
+    expect(modern).toContain("onToggleSpielerMerken");
+    expect(modern).toContain("onToggleTeamMerken");
+  });
+});
+
+describe("Team-Seite: Depth Chart", () => {
+  it("nutzt die gemeinsame Rechenstelle und die Spielplan-Plätze, keine feste 60", () => {
+    expect(depth).toContain("baueDepthChart");
+    expect(depth).toContain("buildSeasonDisciplinePlayerCountMap");
+    expect(depth).not.toMatch(/>=\s*60\b/);
+  });
+});
+
+describe("Team-Seite: Schrift, Einheit, keine Node-Importe im Client", () => {
+  it("Schrift hängt an den Tokens des Broadcast-Fundaments, keine eigene Schrift", () => {
+    expect(css).not.toMatch(/font-family\s*:/);
+    expect(css).not.toMatch(/Georgia|system-ui/);
+    expect(css).toContain("var(--bc-haus)");
+    expect(css).toContain("var(--bc-zahl)");
+  });
+
+  it("alle Maße hängen an --tsu (Mockup-rem), keine festen Pixelbreiten für Hauptinhalte", () => {
+    expect(css).toContain("--tsu: clamp(");
+    expect(css).not.toMatch(/\bwidth:\s*\d+px/);
+  });
+
+  it("kein node:-Import in den Client-Dateien der Seite und ihrer Rechenstellen", () => {
+    for (const pfad of [
+      "app/foundation/team-modern/TeamModern.tsx",
+      "app/foundation/team-modern/TeamDepthChart.tsx",
+      "lib/foundation/team-seite-modell.ts",
+      "lib/foundation/team-seite-karten.ts",
+    ]) {
+      expect(lies(pfad)).not.toMatch(/from\s+["']node:|require\(["']node:/);
+    }
+  });
+});

@@ -1,0 +1,188 @@
+/**
+ * TEAM-SEITE (28.11., docs/design/team-seite-bau-28-11.md): Rechenstelle des Depth Charts und der Kader-Karten.
+ *
+ * Festgehalten wird, was beim Bau leicht kippt:
+ *  - die Engstelle misst gegen den LIGA-SCHNITT der Disziplin (nicht gegen eine feste 60), mit Klemmen;
+ *  - Verletzte stehen nie in der Reihe und sind in „fehlt“ benannt (Chris 18.11.: nicht einsetzbar);
+ *  - die Linie Einsatz/Bank folgt den Plaetzen der Disziplin, die Zellen sind nach Eignung geordnet;
+ *  - „tragende Spieler“ zaehlen Einsatzplaetze und Top-6-Plaetze aus DERSELBEN Rangfolge wie die Reihen;
+ *  - im Nebel (fremde Teams) wird nach dem unteren Rand der Stufe sortiert und gezaehlt, nie nach dem wahren Wert;
+ *  - Verlaengern ist ausserhalb des letzten Vertragsjahres grau mit Hinweis, Verkaufen immer erlaubt (nur Phase/Rechte).
+ */
+import { describe, expect, it } from "vitest";
+
+import type { GameState } from "@/lib/data/olyDataTypes";
+import { kartenRaster, verkaufenStatus, verlaengernStatus } from "@/lib/foundation/team-seite-karten";
+import {
+  FAEHIG_ANTEIL,
+  SCHWELLE_MAX,
+  SCHWELLE_MIN,
+  baueDepthChart,
+  berechneEngstellenSchwellen,
+  eignungsFarbe,
+  sichtbarerWert,
+  sortiereReihen,
+  type TeamRangZeile,
+} from "@/lib/foundation/team-seite-modell";
+
+type Spieler = { id: string; name: string; fatigue: number; disciplineRatings: Record<string, number> };
+
+function zustand(spieler: Array<{ team: string } & Spieler>, verletzt: string[] = []): Pick<GameState, "players" | "rosters" | "disciplines" | "seasonState"> {
+  return {
+    players: spieler.map(({ team: _t, ...p }) => p) as unknown as GameState["players"],
+    rosters: spieler.map((p) => ({ teamId: p.team, playerId: p.id })) as unknown as GameState["rosters"],
+    disciplines: [
+      { id: "hockey", name: "Hockey", category: "power", weight: 1, displayOrder: 1, playerCount: 2 },
+      { id: "schach", name: "Schach", category: "mental", weight: 1, displayOrder: 2, playerCount: 1 },
+    ] as unknown as GameState["disciplines"],
+    seasonState: {
+      playerAvailabilityState: verletzt.map((id) => ({ playerId: id, teamId: "A", fatigue: 0, injuryStatus: "injured" })),
+    } as unknown as GameState["seasonState"],
+  };
+}
+
+const p = (team: string, id: string, hockey: number, schach: number, fatigue = 10) => ({ team, id, name: id.toUpperCase(), fatigue, disciplineRatings: { hockey, schach } });
+const PLAETZE = new Map<string, number | null>([["hockey", 2], ["schach", 1]]);
+
+const RANG = (teamId: string): TeamRangZeile => ({
+  teamId,
+  totalRank: 1,
+  powRank: 2,
+  speRank: 1,
+  menRank: 3,
+  socRank: 1,
+  disciplineRanks: { hockey: 4, schach: 7 },
+  scorePack: { total: 0, pow: 0, spe: 0, men: 0, soc: 0, disciplines: {} },
+});
+
+describe("Engstellen-Schwelle relativ zum Liga-Schnitt", () => {
+  it("rechnet FAEHIG_ANTEIL x Liga-Einsatzschnitt, nicht eine feste 60", () => {
+    // Liga: Team A (Hockey 80, 60), Team B (Hockey 50, 40) -> Einsatzschnitt = (80+60+50+40)/4 = 57,5
+    const gs = zustand([p("A", "a1", 80, 50), p("A", "a2", 60, 50), p("B", "b1", 50, 30), p("B", "b2", 40, 30)]);
+    const s = berechneEngstellenSchwellen({ gameState: gs, plaetze: PLAETZE });
+    expect(s.get("hockey")!.ligaSchnitt).toBe(57.5);
+    expect(s.get("hockey")!.schwelle).toBeCloseTo(FAEHIG_ANTEIL * 57.5, 1);
+    expect(s.get("hockey")!.schwelle).not.toBe(60);
+  });
+
+  it("klemmt nach unten und oben und faellt ohne Daten auf 60 zurueck", () => {
+    const schwach = zustand([p("A", "a1", 5, 5), p("B", "b1", 5, 5)]);
+    expect(berechneEngstellenSchwellen({ gameState: schwach, plaetze: PLAETZE }).get("hockey")!.schwelle).toBe(SCHWELLE_MIN);
+    const stark = zustand([p("A", "a1", 99, 99), p("A", "a2", 99, 99), p("B", "b1", 99, 99), p("B", "b2", 99, 99)]);
+    expect(berechneEngstellenSchwellen({ gameState: stark, plaetze: PLAETZE }).get("hockey")!.schwelle).toBe(SCHWELLE_MAX);
+    const leer = { ...zustand([]), disciplines: schwach.disciplines };
+    expect(berechneEngstellenSchwellen({ gameState: leer, plaetze: PLAETZE }).get("hockey")).toEqual({ ligaSchnitt: null, schwelle: 60 });
+  });
+
+  it("ignoriert Verletzte beim Liga-Schnitt", () => {
+    const gs = zustand([p("A", "a1", 80, 50), p("A", "a2", 20, 50)], ["a2"]);
+    expect(berechneEngstellenSchwellen({ gameState: gs, plaetze: PLAETZE }).get("hockey")!.ligaSchnitt).toBe(80);
+  });
+});
+
+describe("Depth Chart", () => {
+  const gs = zustand([p("A", "a1", 90, 40, 70), p("A", "a2", 70, 60), p("A", "a3", 30, 80), p("A", "a4", 95, 20), p("B", "b1", 60, 60), p("B", "b2", 55, 50)], ["a4"]);
+  const schwellen = berechneEngstellenSchwellen({ gameState: gs, plaetze: PLAETZE });
+  const eingabe = (stufe: 0 | 1 | 2 = 2) => ({
+    gameState: gs,
+    teamId: "A",
+    plaetze: PLAETZE,
+    schwellen,
+    rangLiga: new Map([["A", RANG("A")]]),
+    rangAlle: new Map([["A", RANG("A")]]),
+    stufeVon: () => stufe,
+  });
+
+  it("ordnet nach Eignung, setzt die Linie nach den Plaetzen und laesst Verletzte aus der Reihe", () => {
+    const m = baueDepthChart(eingabe());
+    const hockey = m.tafeln.flatMap((t) => t.reihen).find((r) => r.disziplinId === "hockey")!;
+    expect(hockey.zellen.slice(0, 3).map((z) => z?.playerId)).toEqual(["a1", "a2", "a3"]);
+    expect(hockey.zellen.map((z) => z?.einsatzplatz)).toEqual([true, true, false, undefined, undefined, undefined]);
+    expect(hockey.zellen.some((z) => z?.playerId === "a4")).toBe(false);
+    // a4 (95) waere der beste: er fehlt auf einem Einsatzplatz.
+    expect(hockey.fehlt.map((f) => f.playerId)).toEqual(["a4"]);
+  });
+
+  it("zaehlt faehige Spieler gegen die relative Schwelle und markiert Engstellen", () => {
+    const m = baueDepthChart(eingabe());
+    const schach = m.tafeln.flatMap((t) => t.reihen).find((r) => r.disziplinId === "schach")!;
+    expect(schach.plaetze).toBe(1);
+    expect(schach.faehig).toBe(schach.zellen.filter((z) => z && z.wert >= schach.schwelle).length);
+    const schwach = zustand([p("A", "x1", 10, 10), p("A", "x2", 12, 12), p("B", "y1", 80, 80), p("B", "y2", 80, 80)]);
+    const sch = berechneEngstellenSchwellen({ gameState: schwach, plaetze: PLAETZE });
+    const mm = baueDepthChart({ ...eingabe(), gameState: schwach, schwellen: sch });
+    expect(mm.engstellen.length).toBeGreaterThan(0);
+    expect(mm.engstellen.every((r) => r.duenn && r.faehig < r.plaetze)).toBe(true);
+  });
+
+  it("tragende Spieler: Einsatzplaetze und Top-6 aus derselben Rangfolge wie die Reihen", () => {
+    const m = baueDepthChart(eingabe());
+    const alleReihen = m.tafeln.flatMap((t) => t.reihen);
+    for (const t of m.tragende) {
+      const start = alleReihen.filter((r) => r.zellen.some((z) => z?.playerId === t.playerId && z.einsatzplatz)).length;
+      const top6 = alleReihen.filter((r) => r.zellen.some((z) => z?.playerId === t.playerId)).length;
+      expect(t.start).toBe(start);
+      expect(t.top6).toBe(top6);
+    }
+    expect(m.tragende.find((t) => t.playerId === "a4")).toMatchObject({ verletzt: true, start: 0, top6: 0 });
+    // a1 ist in Hockey Platz 1: haelt dort einen Einsatzplatz.
+    expect(m.tragende.find((t) => t.playerId === "a1")!.startIn).toContain("hockey");
+  });
+
+  it("markiert muede Spieler ab der Belastungsgrenze", () => {
+    const m = baueDepthChart(eingabe());
+    const z = m.tafeln.flatMap((t) => t.reihen).find((r) => r.disziplinId === "hockey")!.zellen[0]!;
+    expect(z.playerId).toBe("a1");
+    expect(z.muede).toBe(true);
+  });
+
+  it("Nebel: sortiert und zaehlt nach dem unteren Rand der Stufe, zeigt nie die exakte Zahl", () => {
+    const m = baueDepthChart(eingabe(0));
+    const hockey = m.tafeln.flatMap((t) => t.reihen).find((r) => r.disziplinId === "hockey")!;
+    expect(hockey.zellen[0]).toMatchObject({ wert: 90, text: "90–99" });
+    expect(hockey.zellen[1]).toMatchObject({ wert: 70, text: "70–79" });
+    const beobachtet = baueDepthChart(eingabe(1));
+    expect(beobachtet.tafeln.flatMap((t) => t.reihen).find((r) => r.disziplinId === "hockey")!.zellen[1]).toMatchObject({ wert: 70, text: "70–74" });
+    expect(sichtbarerWert(73, 2)).toEqual({ sortWert: 73, text: "73" });
+  });
+
+  it("Reihenfolge: Spielplan bleibt, Liga-Rang sortiert Rang 1 zuerst, Engstellen zuerst", () => {
+    const m = baueDepthChart(eingabe());
+    const reihen = m.tafeln.flatMap((t) => t.reihen);
+    const nachRang = sortiereReihen(reihen, "staerke").map((r) => r.rangLiga);
+    expect(nachRang).toEqual([...nachRang].sort((a, b) => (a ?? 999) - (b ?? 999)));
+    expect(sortiereReihen(reihen, "achse").map((r) => r.disziplinId)).toEqual(reihen.map((r) => r.disziplinId));
+  });
+
+  it("Zahlenfarben bleiben absolut: ab 80 elite, ab 60 gut, ab 45 mittel, darunter schwach", () => {
+    expect([80, 79.9, 60, 59, 45, 44].map(eignungsFarbe)).toEqual(["elite", "gut", "gut", "mittel", "mittel", "schwach"]);
+  });
+});
+
+describe("Kader-Karten: Raster und Knoepfe", () => {
+  it("zwei Reihen, mindestens sechs Spalten, freie Plaetze bis zum Soll", () => {
+    expect(kartenRaster(10, 10)).toEqual({ spalten: 6, frei: 2 });
+    expect(kartenRaster(13, 10)).toEqual({ spalten: 7, frei: 1 });
+    expect(kartenRaster(8, 10)).toEqual({ spalten: 6, frei: 4 });
+  });
+
+  it("Verlaengern ist ausserhalb des letzten Vertragsjahres grau mit Hinweis", () => {
+    const basis = { darfVerwalten: true, aktionenFrei: true, inSaisonOffen: false, beschaeftigt: false, phasenHinweis: null };
+    const lang = verlaengernStatus({ ...basis, restSaisons: 3 });
+    expect(lang.aktiv).toBe(false);
+    expect(lang.titel).toMatch(/letzten Vertragsjahr/);
+    expect(verlaengernStatus({ ...basis, restSaisons: 1 }).aktiv).toBe(true);
+    expect(verlaengernStatus({ ...basis, restSaisons: 1, aktionenFrei: false, inSaisonOffen: true }).aktiv).toBe(true);
+    const gesperrt = verlaengernStatus({ ...basis, restSaisons: 1, aktionenFrei: false, phasenHinweis: "Phase zu" });
+    expect(gesperrt).toEqual({ aktiv: false, titel: "Phase zu" });
+    expect(verlaengernStatus({ ...basis, restSaisons: 1, darfVerwalten: false }).aktiv).toBe(false);
+  });
+
+  it("Verkaufen kennt keine Kadergroessen-Bremse, nur Rechte, Phase und laufende Vorgaenge", () => {
+    const basis = { darfVerwalten: true, aktionenFrei: true, beschaeftigt: false, phasenHinweis: null };
+    expect(verkaufenStatus(basis).aktiv).toBe(true);
+    expect(verkaufenStatus({ ...basis, beschaeftigt: true }).aktiv).toBe(false);
+    expect(verkaufenStatus({ ...basis, darfVerwalten: false }).aktiv).toBe(false);
+    expect(verkaufenStatus({ ...basis, aktionenFrei: false, phasenHinweis: "Fenster zu" }).titel).toBe("Fenster zu");
+  });
+});
