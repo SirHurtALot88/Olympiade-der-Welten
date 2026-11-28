@@ -226,3 +226,35 @@ mehr als doppelt so vielen Punkten wie Platz 2): 40–80 %. Das stärkere Team g
 **Tests:** `battlefield-domination5frei.test.ts` hat einen neuen Wächter: Das eignungsstärkste Team landet bei 4 je Team in ≥ 75 % der Pods
 unter den ersten zwei. Die Anker-Erwartung ist angepasst.
 
+
+## 10. Sichtprüfung (28.11.)
+
+Auftrag: Bildfolgen des Vierer-Pods im Format `domination5frei` bei 1920×1080 (Motor-Seite `battle-mode.html`, Chromium, Sonden-Ticks, Pixeldichte 2) für 2, 4 und 6 je Team prüfen. Werkzeuge: `scripts/screenshot-battlefield-sicht.mjs <ordner> <je-seite> [zeiten]` (Bildfolge) und `scripts/analysiere-battlefield-bewegung.mjs <je-seite>` (Bewegungsauswertung je 0,1 s: Sprünge, Zittern, Stapeln, Stillstand; liest die neue Lese-Funktion `window.__arena.battlefieldFiguren()`). Bilder: `docs/design/battlefield-bau-28-11/sicht/vorher/` und `.../nachher/` (je k = 2, 4, 6, Zeiten 2, 6, 12, 20, 28, 38, 50, 62, Ende).
+
+**Befund vorher**
+
+| Punkt | Befund |
+|---|---|
+| Sprünge/Teleports | Keine. Kein Schritt über dem Dreifachen des Lauftempos (170 px/s), 0 Fälle bei k=2/4/6. Der Respawn setzt die Figur absichtlich an die Ecke. |
+| Stapeln | **Fehler.** Beim Start und nach jedem Respawn liefen alle Kameraden einer Seite auf denselben Eckpunkt und standen deckungsgleich (k=4: 19 Paar-Frames unter 7 px, k=6: 47). Bei vier und mehr Kameraden überschnitten sich außerdem die Bögen zweier Nachbarteams am Ort; zwei Figuren standen mehrere Sekunden auf demselben Pixel (Nord, t = 66 s). |
+| Zittern | 13 / 56 / 61 Richtungsumkehr-Ereignisse in 70 s (k=2/4/6), fast alle genau auf Taktgrenzen (2 s): ein Planwechsel dreht eine laufende Figur um. Das ist Verhalten (Planung), die Bewegung selbst ist glatt. Nicht angefasst. |
+| Rückraum pendelt | Anteil Stillstand 76–94 % je Seite: die Figuren stehen in der Zone und kämpfen. Pendeln des Rückraums zwischen Orten ist sichtbar, kein Zeichenfehler. |
+| Ortsnamen | **Fehler.** Der Ortsname wurde vor den Figuren gezeichnet und von Spielernamen überdeckt („Ost · fr“ unter „Hargorin“). „Dreikampf/Vierkampf“ stand über der Zone und lag auf dem Namen des Ortes darüber (Mitte gegen „Nord · frei“, unlesbar). |
+| Süd | **Fehler.** Der Ort lag so tief (fy 0,85), dass Zone, Figurennamen und Ortsname am unteren Rand der Leinwand abgeschnitten waren. |
+| Besitzfarben, Drei-/Vierkampf-Ring, Balken, Tafel | Lesbar. Ring in den Farben der Anwesenden, Fortschrittsbogen in der Angreiferfarbe, Tafel („N von 5 · +X P/s“, Respawn-Zeiten) überlagert keine Figur; nur die kurze Eroberungs-Ansage deckt Figuren zu (gewollt). |
+
+**Korrekturen (nur Anzeige, `public/mockups/battle-mode.engine.js`)**
+
+1. `bfd5BasisFuer(u)`: eigener Platz an der Ecke je Kamerad (drei je Reihe, weitere Reihen zur Feldmitte) für Start und Respawn.
+2. `bfd5ReplayPlatz`: bei vier und mehr Kameraden Bogen höchstens 1,2 rad (Nachbarviertel liegen 1,57 rad auseinander), jeder zweite Kamerad 30 % weiter außen. Zusammen mit 1: Stapel-Paare k=4 19 → 3, k=6 47 → 13 (Rest sind kreuzende Läufer).
+3. Neuer Durchgang `bfd5ZeichneOrtNamen()` nach den Figuren, mit dunklem Grund: der Ortsname bleibt lesbar; die Marke „Dreikampf/Vierkampf“ steht rechts neben der Zone und lässt den Ortsnamen frei.
+4. Süd fy 0,85 → 0,815 (nur Zeichenort in `KP.orte`).
+5. Neu: `window.__arena.battlefieldFiguren()`, nur lesend, für die Bewegungsauswertung.
+
+Fingerabdruck nach den Änderungen: GESAMT **`e829a3e4995b`** unverändert, alle Schutzsummen gleich. `battlefield-domination5frei.test.ts` und `battlefield-format.test.ts` grün.
+
+**Offen, nicht geändert**
+
+- **Dichte bei vier Teams an einem Ort (k=6):** Spielernamen überlappen teilweise (`nachher/k6-t28.png`, `nachher/k4-t62.png`). Mehr Platz gibt der Kreis nicht her; Abhilfe wäre, Namen nur bei Fokus oder Bewegung zu zeigen (Designentscheidung).
+- **Süd unter der Bedienleiste:** In der Motor-Seite deckt die Steuerleiste (Weiter, Tempo, Ton) das untere Ende der Süd-Zone. Das gehört zur Motor-Seite; in der App (Stufe 4, 1920×1080 und 2560×1440) zu prüfen.
+- **Verhalten:** Richtungsumkehr auf Taktgrenzen (Planwechsel). Im Beispiel k=2, Saat 4242 gehen alle 196 Punkte an Cold Steel (`nachher/k2-t70.png`), drei Teams bleiben bei 0; eine Einzelprobe, nicht gegen Team-rho (Abschnitt 9) bewertet.

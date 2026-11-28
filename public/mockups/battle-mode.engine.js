@@ -60591,7 +60591,7 @@
       ctx.fillStyle=f.skill?css("--home"):f.heil?css("--ok"):f.crit?css("--crit"):css("--ink");
       ctx.fillText(f.txt,f.x,fy);ctx.globalAlpha=1;
     }
-    if(bfPodAktiv()){ if(bfPodReplayAktiv())zeichneBfPodSpuren(); zeichneBfPodTafel(); }
+    if(bfPodAktiv()){ if(bfPodReplayAktiv())zeichneBfPodSpuren(); if(KP&&KP.pod&&bfIstD5(KP.pod.format))bfd5ZeichneOrtNamen(); zeichneBfPodTafel(); }
   }
 
   // DIE VIER-TEAM-TAFEL (Battlefield-Pod, 02.11.): oben ueber dem Feld je Team ein Kaestchen in
@@ -67699,7 +67699,7 @@
     schaden:2.2,
     radius:95, replayTempo:170,
     orte:[{name:"Nord",fx:0.5,fy:0.235},{name:"West",fx:0.2,fy:0.54},{name:"Mitte",fx:0.5,fy:0.54},
-          {name:"Ost",fx:0.8,fy:0.54},{name:"Süd",fx:0.5,fy:0.85}],
+          {name:"Ost",fx:0.8,fy:0.54},{name:"Süd",fx:0.5,fy:0.815}],
     // Wege in Takten zwischen den Orten (Ring Nord-West-Sued-Ost um die Mitte) und von der Ecke jeder Seite.
     weg:[[0,1,1,1,2],[1,0,1,2,1],[1,1,0,1,1],[1,2,1,0,1],[2,1,1,1,0]],
     basisWeg:[[1,1,2,2,3],[1,2,2,1,3],[2,1,2,3,1],[2,3,2,1,1]],
@@ -68068,6 +68068,13 @@
     const links=side%2===0, oben=side<2;
     return {x:links?70:W-70, y:oben?118:H-46};
   }
+  // Sichtpruefung 28.11.: jeder Kamerad bekommt an der Ecke seinen eigenen Platz (drei je Reihe, weitere Reihen zur Feldmitte).
+  // Vorher liefen alle Kameraden einer Seite beim Start und nach dem Respawn auf denselben Punkt und standen deckungsgleich.
+  function bfd5BasisFuer(u){
+    const b=bfd5Basis(u.side), links=u.side%2===0, oben=u.side<2;
+    const j=Math.max(0,U.filter(x=>x.side===u.side&&x.bfIdx!=null).indexOf(u));
+    return {x:b.x+(j%3)*26*(links?1:-1), y:b.y+Math.floor(j/3)*26*(oben?1:-1)};
+  }
   // Am Ort steht jedes Team in seinem Viertel des Kreises (Richtung seiner Ecke), die Kameraden
   // auf einem Bogen -- vier Teams an einem Ort stehen so sichtbar getrennt, Figuren decken sich nicht.
   function bfd5ReplayPlatz(u,ort,stand){
@@ -68075,8 +68082,12 @@
     const am=U.filter(x=>x.side===u.side&&x.bfIdx!=null&&!x.down&&stand.k[x.bfIdx]&&stand.k[x.bfIdx].ort===ort);
     const j=Math.max(0,am.indexOf(u)), m=Math.max(1,am.length);
     const grund=[-2.36,-0.79,2.36,0.79][u.side%4];      // links oben, rechts oben, links unten, rechts unten
-    const w=grund+(j-(m-1)/2)*0.5;
-    const rr=BF_D5.radius*0.62;
+    // Sichtpruefung 28.11.: bei vier und mehr Kameraden wuerde der Bogen (3 x 0,5 rad) in den Bogen der Nachbarseite
+    // reichen (Viertel liegen 1,57 rad auseinander) -- Figuren zweier Teams standen deckungsgleich. Deshalb Bogen auf
+    // hoechstens 1,2 rad und jeder zweite Kamerad etwas weiter aussen (gestaffelt), damit Figuren und Namen nebeneinander liegen.
+    const schritt=Math.min(0.5,1.2/Math.max(1,m-1));
+    const w=grund+(j-(m-1)/2)*schritt;
+    const rr=BF_D5.radius*0.62*(m>=4&&j%2===1?1.3:1);
     return {x:o.x+Math.cos(w)*rr*1.35, y:Math.max(60,Math.min(H-24,o.y+Math.sin(w)*rr*0.62))};
   }
   // Wer gerade sichtbar in der Zone eines Ortes steht (Seiten), aus den Figuren -- reine Zeichnung.
@@ -68123,15 +68134,36 @@
       ctx.beginPath(); ctx.moveTo(o.x,o.y-30); ctx.lineTo(o.x+22,o.y-24); ctx.lineTo(o.x,o.y-18); ctx.closePath(); ctx.fill();
       ctx.strokeStyle="rgba(0,0,0,.5)"; ctx.lineWidth=1.5; ctx.stroke();
       ctx.restore();
-      ctx.font="bold 12px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
-      ctx.lineWidth=3; ctx.strokeStyle="rgba(0,0,0,.75)"; ctx.fillStyle=besitz||"#fff";
+    });
+  }
+  // ORTSNAMEN UND KAMPF-MARKE (Sichtpruefung 28.11.): eigener Durchgang NACH den Figuren, mit dunklem Grund. Vorher lag die
+  // Beschriftung unter den Spielernamen und war bei Gedraenge nicht lesbar ("Ost · fr" von "Hargorin" ueberdeckt); die
+  // Marke "Dreikampf/Vierkampf" stand ueber der Zone und kollidierte mit dem Namen des Ortes darueber (Mitte/Nord).
+  // Sie steht jetzt rechts neben der Zone, dort liegt in allen fuenf Faellen freier Platz. Reine Zeichnung.
+  function bfd5ZeichneOrtNamen(){
+    const frei=KP.pod&&KP.pod.format==="domination5frei";
+    const pille=(txt,x,y,farbe,ausrichtung)=>{
+      const b=ctx.measureText(txt).width+10, h=15, x0=ausrichtung==="links"?x-3:x-b/2;
+      ctx.save(); ctx.globalAlpha=.72; ctx.fillStyle="rgba(10,12,16,1)";
+      ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(x0,y-h/2,b,h,5); else ctx.rect(x0,y-h/2,b,h); ctx.fill(); ctx.restore();
+      ctx.lineWidth=3; ctx.strokeStyle="rgba(0,0,0,.75)"; ctx.fillStyle=farbe;
+      ctx.textAlign=ausrichtung==="links"?"left":"center";
+      const tx=ausrichtung==="links"?x+2:x; ctx.strokeText(txt,tx,y); ctx.fillText(txt,tx,y);
+    };
+    KP.orte.forEach((o,oi)=>{
+      const besitz=o.besitz!=null?kampfSeitenFarbe(o.besitz):null;
+      const mitteX2=frei&&oi===BF_D5F.mitte;
+      const rx=KP.radius*1.35*(mitteX2?1.16:1), ry=KP.radius*0.62*(mitteX2?1.04:1);
+      ctx.save();
+      ctx.font="bold 12px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.textBaseline="middle";
       const txt=o.name+(mitteX2?" ×2":"")+(o.besitz!=null?" · "+kampfTeamName(o.besitz):" · frei");
-      ctx.strokeText(txt,o.x,o.y+ry+12); ctx.fillText(txt,o.x,o.y+ry+12);
+      pille(txt,o.x,o.y+ry+12,besitz||"#fff","mitte");
+      const seitenDa=bfd5SeitenAmOrt(o,rx,ry);
       if(seitenDa.length>=3){
-        ctx.font="700 11px 'Barlow Condensed',sans-serif"; ctx.fillStyle="#ffd37a";
-        const k=seitenDa.length===3?"Dreikampf":"Vierkampf";
-        ctx.strokeText(k,o.x,o.y-ry-10); ctx.fillText(k,o.x,o.y-ry-10);
+        ctx.font="700 12px 'Barlow Condensed',sans-serif";
+        pille(seitenDa.length===3?"Dreikampf":"Vierkampf",o.x+rx+10,o.y,"#ffd37a","links");
       }
+      ctx.restore();
     });
   }
   // PIXELGENAUE KONTUR: die Figur einmal auf eine kleine Nebenleinwand, dort in der Teamfarbe
@@ -68722,7 +68754,7 @@
       // FUENF PUNKTE (17.11.): wer an der Basis steht (Start, nach dem Respawn), laeuft zu seiner Ecke.
       const d5=bfIstD5(bfPodFormat());
       if(ort==null&&!(d5&&k.basis))continue;
-      const ziel=ort==null?bfd5Basis(u.side):bfPodReplayPlatz(u,ort,{k:standVor.k.map(x=>({ort:x.ort!=null?x.ort:x.nach}))});
+      const ziel=ort==null?bfd5BasisFuer(u):bfPodReplayPlatz(u,ort,{k:standVor.k.map(x=>({ort:x.ort!=null?x.ort:x.nach}))});
       const tempo=d5?BF_D5.replayTempo:BF_REPLAY_TEMPO;
       const ddx=ziel.x-u.x, ddy=ziel.y-u.y, weg=Math.hypot(ddx,ddy), schritt=tempo*dt;
       if(weg>0.5){ const f=Math.min(1,schritt/weg); u.x+=ddx*f; u.y+=ddy*f; u.vx=ddx/weg*tempo; u.vy=ddy/weg*tempo; }
@@ -68816,7 +68848,7 @@
       case "team-raus": if(!still)feed(e.side,name(e.side)+" ist ausgeschieden — seine Orte fallen auf neutral.",true,undefined,"kontrollpunkt"); break;
       case "erobert": if(!still)feed(e.side,name(e.side)+" übernimmt Punkt "+bfPodOrtName(e.ort)+(KP.pod.format==="domination5frei"&&e.ort===BF_D5F.mitte?" — die Mitte zählt doppelt.":"."),true,undefined,"kontrollpunkt"); break;
       // FUENF PUNKTE (17.11.): Respawn -- er steht an seiner Ecke wieder auf (still: nur Zustand).
-      case "respawn": { const Z=U_(e.wer); if(Z){ const f=e.hp!=null?e.hp:1; Z.down=false; Z.hp=Math.max(1,Z.max*f); Z.bfHp=f; Z.bfRespawnT=null; const b=bfd5Basis(Z.side); Z.x=b.x; Z.y=b.y;
+      case "respawn": { const Z=U_(e.wer); if(Z){ const f=e.hp!=null?e.hp:1; Z.down=false; Z.hp=Math.max(1,Z.max*f); Z.bfHp=f; Z.bfRespawnT=null; const b=bfd5BasisFuer(Z); Z.x=b.x; Z.y=b.y;
         if(!still){ schwebe({x:Z.x,y:Z.y-40,txt:"zurück · "+Math.round(f*100)+" % HP",life:1.1});
           if(f<1)feedRoutine(Z.side,Z.n+" ist zurück im Spiel, mit nur noch "+Math.round(f*100)+" % der HP."); } } break; }
       default: break;
@@ -73141,6 +73173,8 @@
     battlefieldPodAnzeigen:(pod)=>{ bfPodAnzeigeVorgabe=pod||null; if(disc==="battlefield")reset(); return !!bfPodAnzeigeKontext(); },
     // Welche zwei Seiten die Vorstellung gerade zeigt (einlaufSeiten(), 18.11.) -- nur gelesen.
     einlaufSeitenProbe:()=>einlaufSeiten(),
+    // Sichtpruefung 28.11.: Figurenpositionen des Pods (nur lesen, keine Rueckwirkung auf die Wertung).
+    battlefieldFiguren:()=>U.map(u=>({n:u.n,side:u.side,x:+u.x.toFixed(1),y:+u.y.toFixed(1),down:!!u.down})),
     battlefieldPodStand:()=>bfPodAktiv()?{...bfPodPlatzierung(), namen:Array.from({length:KP.pod.N},(_,s)=>kampfTeamName(s)), t:+t.toFixed(2), done}:null,
     // TDM-GEFECHT (seit 11.11. der echte Wertungspfad, s. Kopfkommentar bei
     // TDM_GEFECHT_GRUND/tdmDuellRoster() oben) -- `tdmGefecht` selbst bleibt die reine
