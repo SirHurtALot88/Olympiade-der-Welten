@@ -27,10 +27,24 @@ Abgleich-Aufnahmen aus der echten App (412 px breit, Beispieldaten): `docs/enter
 | 4 Artikel am Handy mit „Lohnt sich Nachbestellen?“ | fehlt, Etappe 3 |
 | 5 „Gerade nachbestellt“ im Lager | drin |
 | 6 getrennte Aktualisierungen | fehlt, Etappe 3 (nur der kompakte Bestellabruf hat schon einen Knopf) |
-| 1 Meldung aufs Handy | fehlt, Etappe 2 (Webhook und Web-Push) |
+| 1 Meldung aufs Handy | drin (Etappe 2) |
 | Bestellliste | zusätzlich zum Mockup, damit man Bestellungen findet |
+
+## Etappe 2: Webhook und Meldung aufs Handy
+
+- **Billbee-Webhook** (`POST /api/v1/webhooks`, laut Billbee-Swagger; Filter über `GET /api/v1/webhooks/filters`, gewählt wird der erste mit „order“ und „creat“, sonst `order.created`).
+  Anmelden per Knopf „Webhook bei Billbee einrichten“ in den Einstellungen (`POST /api/billbee/webhook-setup`). Die Adresse ist `/api/billbee/webhook/<Token>` (64 Hex-Zeichen, zufällig,
+  in `AppSetting` gespeichert). **Die Signatur von Billbee ist nicht öffentlich beschrieben**, darum steht die Sicherheit auf dem Token (nur https); der Inhalt der Meldung wird nicht ausgewertet.
+  GET beantwortet die Echo-Prüfung (`?echo=`), POST löst den kompakten Bestellabruf aus und antwortet sofort. Ein Anschlusslauf nach 90 Sekunden holt den Bestand, den Billbee erst kurz nach Eingang abbucht.
+- **Sicherheitsnetz:** alle 10 Minuten ein kompakter Abruf (ein einziger Billbee-Aufruf), zusätzlich der volle Abruf alle 3 Stunden.
+- **Web-Push (Android):** `web-push` 3.6.7, VAPID-Schlüssel entstehen beim ersten Gebrauch und liegen in `AppSetting` (nichts in der Server-Konfiguration nötig, Absender ist die Adresse der Seite).
+  `public/sw.js` zeigt die Meldung und öffnet beim Tippen die Bestellung; `public/manifest.webmanifest` und Symbole für „Zum Startbildschirm hinzufügen“. Die Karte „Meldungen“ in den Einstellungen meldet ein Handy an/ab und schickt eine Testmeldung.
+- **Meldungstext:** „Neue Bestellung · 15,47 € ★★★★★“ / „3 Artikel · Gewinn 8,42 €“; fehlt der EK: „Gewinn offen (EK fehlt)“. Mehr als vier neue Bestellungen auf einmal werden eine Sammelmeldung; Bestellungen, die älter als 36 Stunden sind, werden nur als gemeldet markiert.
+  Jede Bestellung wird höchstens einmal gemeldet (`notifiedAt`). Der allererste volle Abruf legt den Altbestand als „gemeldet“ an.
+- Webhook-Pfad, `sw.js`, Manifest und Symbole sind ohne Login erreichbar (Middleware), alles andere bleibt geschützt.
+
+Abgleich: Mockup 1 (Meldung) ist **drin**; die Karte in den Einstellungen (Webhook einrichten, Handy anmelden, Testmeldung) ist **zusätzlich** zum Mockup.
 
 ## Folgeetappen
 
-2. Billbee-Webhook (`POST /api/v1/webhooks`, Echo-Test beim Anlegen) und Web-Push für Android, Meldung öffnet die Bestellung.
 3. Handy-Ansicht des Artikels mit „Lohnt sich Nachbestellen?“, getrennte Aktualisierungen mit eigenem Knopf (Cardmarket täglich um 0 Uhr), Gebührenaktion mit Enddatum in den Einstellungen.
