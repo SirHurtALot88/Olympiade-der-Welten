@@ -1,3 +1,4 @@
+import { aufAbsteigerPlaetze, rahmenErwartung } from "@/lib/resolve/erwartungsrang-aufsteiger";
 import { gueltigeWirtschaftsRegeln, toepfeAbSaison1, wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
 import type {
   GamePhase,
@@ -521,13 +522,30 @@ function resolveLeagueScopedRows(input: {
  * Rueckenwind. Symmetrisch, damit der Liga-Schnitt der Vertrauensaenderungen nicht kippt. Ohne Vorjahr (Saison 1) oder ohne
  * gameState bleibt der Rang unveraendert. Abschalten: OLY_BOARD_ERWARTUNG_ANKER=0.
  */
-function vorjahresRangMischung(gameState: GameState | null | undefined, teamId: string, aktuellerRang: number, teamCount: number): number {
+function vorjahresRangMischungRoh(gameState: GameState | null | undefined, teamId: string, aktuellerRang: number, teamCount: number): number {
   if (!gameState || wirtschaftsRegel(gameState, "anker") !== "neu") return aktuellerRang;
   // Der Vorjahres-Anteil steht klein im Stempel (Browser und Server lesen dieselbe Zahl; das Archiv `seasonSnapshots` fehlt im Browser).
   const anteil = gueltigeWirtschaftsRegeln(gameState)?.vorjahr?.[teamId];
   if (anteil == null || !Number.isFinite(anteil)) return aktuellerRang;
   const vorjahr = 1 + Math.min(1, Math.max(0, anteil)) * Math.max(0, teamCount - 1);
-  return clamp(Math.round((aktuellerRang + vorjahr) / 2), 1, Math.max(1, teamCount));
+  return (aktuellerRang + vorjahr) / 2;
+}
+
+function vorjahresRangMischung(gameState: GameState | null | undefined, teamId: string, aktuellerRang: number, teamCount: number): number {
+  if (!gameState || wirtschaftsRegel(gameState, "anker") !== "neu") return aktuellerRang;
+  const anteil = gueltigeWirtschaftsRegeln(gameState)?.vorjahr?.[teamId];
+  if (anteil == null || !Number.isFinite(anteil)) return aktuellerRang;
+  return clamp(Math.round(vorjahresRangMischungRoh(gameState, teamId, aktuellerRang, teamCount)), 1, Math.max(1, teamCount));
+}
+
+/**
+ * Auf-/Absteiger-Rahmen (28.11., lib/resolve/erwartungsrang-aufsteiger.ts): Aufsteiger stehen ganz unten, Absteiger ganz oben, die
+ * Gebliebenen fuellen die freien Plaetze nach `rohJeTeam`. `null`, wenn der Rahmen in dieser Liga nicht greift.
+ */
+function rahmenRang(gameState: GameState | null | undefined, teamId: string, rohJeTeam: Record<string, number>, teamCount: number): number | null {
+  if (!gameState) return null;
+  const r = rahmenErwartung(gameState, teamId, rohJeTeam);
+  return r == null ? null : clamp(Math.round(r), 1, Math.max(1, teamCount));
 }
 
 /**
@@ -560,8 +578,18 @@ export function computeTeamExpectation(input: {
   const expectedRankRoh = index >= 0 ? index + 1 : Math.max(1, teamCount);
   // SPONSOR-TOPF (24.11.): nach dem Stichtag gilt der eingefrorene Anker, derselbe, den der Sponsor fuer den Leistungsteil nutzt (ein Anker fuer beide).
   const sponsorAnker = input.gameState ? sponsorAnkerFuer(input.gameState, input.row.teamId) : null;
+  let rahmen: number | null = null;
+  if (sponsorAnker == null && input.gameState && aufAbsteigerPlaetze(input.gameState)) {
+    const roh: Record<string, number> = {};
+    ranked.forEach((r, idx) => {
+      roh[r.teamId] = vorjahresRangMischungRoh(input.gameState, r.teamId, idx + 1, teamCount);
+    });
+    rahmen = rahmenRang(input.gameState, input.row.teamId, roh, teamCount);
+  }
   const expectedRank =
-    sponsorAnker != null ? clamp(Math.round(sponsorAnker), 1, Math.max(1, teamCount)) : vorjahresRangMischung(input.gameState, input.row.teamId, expectedRankRoh, teamCount);
+    sponsorAnker != null
+      ? clamp(Math.round(sponsorAnker), 1, Math.max(1, teamCount))
+      : rahmen ?? vorjahresRangMischung(input.gameState, input.row.teamId, expectedRankRoh, teamCount);
   const strengthPct = clamp(teamCount > 1 ? (teamCount - expectedRank) / (teamCount - 1) : 1, 0, 1);
   // Normalize identity ambition (1..10, default 5) onto roughly -1..1.
   const ambitionMod = clamp(((input.identity?.ambition ?? 5) - 5) / 5, -1, 1);
@@ -966,6 +994,16 @@ function resolveExpectedLeagueRank(input: {
     metric: "marketValueTotal",
   }).rank;
   const rangRoh = Math.round((ppsRank * 2 + marketValueRank) / 3);
+  if (input.gameState && aufAbsteigerPlaetze(input.gameState)) {
+    const roh: Record<string, number> = {};
+    for (const id of scopedRowsByTeamId.keys()) {
+      const pr = getRelativeMetricRank({ teamId: id, rowsByTeamId: scopedRowsByTeamId, metric: "ppsTotal" }).rank;
+      const mr = getRelativeMetricRank({ teamId: id, rowsByTeamId: scopedRowsByTeamId, metric: "marketValueTotal" }).rank;
+      roh[id] = vorjahresRangMischungRoh(input.gameState, id, Math.round((pr * 2 + mr) / 3), scopedRowsByTeamId.size);
+    }
+    const rahmen = rahmenRang(input.gameState, input.teamId, roh, scopedRowsByTeamId.size);
+    if (rahmen != null) return rahmen;
+  }
   return vorjahresRangMischung(input.gameState, input.teamId, rangRoh, scopedRowsByTeamId.size);
 }
 

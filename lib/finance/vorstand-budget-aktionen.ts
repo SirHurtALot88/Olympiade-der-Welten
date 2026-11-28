@@ -9,6 +9,7 @@
  * Konzept offen blieb, stehen in `docs/design/finanzen-v2-seite-18-11.md`.
  */
 
+import { aufAbsteigerPlaetze, rahmenErwartung } from "@/lib/resolve/erwartungsrang-aufsteiger";
 import type { AlleAufEineKarteRecord, GameState, VorstandBudgetProtokollEintrag, VorstandBudgetZustand } from "@/lib/data/olyDataTypes";
 import {
   ANZAPFEN_VERTRAUEN_JE_VIERTEL,
@@ -138,6 +139,13 @@ export function schaetzeErwartungsRang(gameState: GameState, teamId: string): { 
   const gleiche = gameState.teams.filter((t) => !tier || getLeagueOf(gameState, t.teamId) === tier);
   const meins = wert.get(teamId) ?? 0;
   const besser = gleiche.filter((t) => t.teamId !== teamId && (wert.get(t.teamId) ?? 0) > meins).length;
+  // Auf-/Absteiger-Rahmen (28.11., lib/resolve/erwartungsrang-aufsteiger.ts): Aufsteiger erwartet die Liga unten, Absteiger oben.
+  if (aufAbsteigerPlaetze(gameState)) {
+    const roh: Record<string, number> = {};
+    for (const t of gleiche) roh[t.teamId] = gleiche.filter((u) => u.teamId !== t.teamId && (wert.get(u.teamId) ?? 0) > (wert.get(t.teamId) ?? 0)).length + 1;
+    const rahmen = rahmenErwartung(gameState, teamId, roh);
+    if (rahmen != null) return { rang: Math.min(gleiche.length, Math.max(1, Math.round(rahmen))), teams: Math.max(1, gleiche.length) };
+  }
   return { rang: besser + 1, teams: Math.max(1, gleiche.length) };
 }
 
