@@ -61,7 +61,7 @@ export const FOUNDATION_NAV_GROUPS: FoundationNavGroup[] = [
     id: "team",
     label: "Team",
     items: [
-      { id: "teams", label: "Teams", tooltip: "Kader, Verträge und Teamdetails.", icon: "◈" },
+      { id: "teams", label: "Team", tooltip: "Kader, Depth Chart, Verträge und Teamdetails.", icon: "◈" },
       { id: "players", label: "Spieler", tooltip: "Spieler suchen und Profil öffnen.", icon: "◎" },
       { id: "trainingCompact", label: "Training", tooltip: "Trainingssteuerung pro Spieler.", icon: "↑" },
       { id: "trainingV2", label: "Gebäude", tooltip: "Facilities, Upgrade und Wirkung.", icon: "▦" },

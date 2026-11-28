@@ -88,7 +88,7 @@ Offen: nicht jede Bestellung wird über Anzeigen verkauft (diese beiden schon); 
 
 ## Porto, Versand vom Käufer, Anzeigen und Aktionsende (Chris, 28.11., abends)
 
-- **Porto Inland:** zu 99 % Einschreiben Einwurf (2,35 €) plus 110er Briefmarke (1,10 €), also rund 3,43 € je Bestellung, unabhängig vom Warenwert (vorher nur ab 30 € mit Einschreiben und sonst 0,97 €).
+- **Porto Inland:** kleine Bestellungen als Standardbrief (0,95 €); ab einem Warenkorb von 30 € Einschreiben Einwurf (2,35 €) plus 110er Briefmarke (1,10 €) zu 99 %, also rund 3,43 €. *(Korrektur am Abend desselben Tages: zuerst war versehentlich jede Inlandsbestellung mit Einschreiben gerechnet, weil „zu 99 %“ falsch gelesen wurde.)*
 - **Porto Ausland:** Brief kompakt international 1,80 € plus Tracking 3,50 €. **Dafür zahlt der Käufer 6,99 € oder 9,99 € Versand**: LEC liest `ShippingCost` und das Lieferland (`ShippingAddress.CountryISO2`) aus Billbee (`ShopOrder.country`, `shippingPaid`, Migration `20261128190000_order_versand`)
   und rechnet den Versand als Einnahme dazu. Fehlt der Wert, gilt bei Ausland 6,99 €, im Inland 0. Alle Werte stehen in den Einstellungen („Porto je Bestellung“).
 - **Anzeigen:** Standard jetzt 8,5 % netto im Schnitt (Anzeigen sind auf 10 % gedeckelt, Chris: „rechne mit 8 bis 9“).

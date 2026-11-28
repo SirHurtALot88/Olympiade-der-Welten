@@ -49,11 +49,10 @@ describe("rateOrder", () => {
     expect(r.hint).toBeNull();
   });
   it("warnt, wenn Porto bei einem Einzelartikel mehr als ein Fünftel frisst", () => {
-    const r = rateOrder({ items: [{ qty: 1, unitPrice: 12.99, ek: 3 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
-    expect(r.stars).toBe(4);
+    const r = rateOrder({ items: [{ qty: 1, unitPrice: 3.9, ek: 1.2 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
     expect(r.hint).toMatch(/Fünftel/);
-    // Inland: Einschreiben Einwurf (99 %) plus Briefmarke
-    expect(r.postage).toBeCloseTo(1.1 + 2.35 * 0.99, 2);
+    // Warenkorb unter 30 €: Standardbrief
+    expect(r.postage).toBeCloseTo(0.95, 2);
   });
   it("gibt ohne Einkaufspreis keine Sterne", () => {
     const r = rateOrder({ items: [{ qty: 1, unitPrice: 3.82, ek: null }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
@@ -99,5 +98,11 @@ describe("rateOrder", () => {
     expect(rateOrder({ ...base, country: "AT", shippingPaid: null }).shippingIncome).toBeCloseTo(6.99, 2);
     expect(rateOrder({ ...base, country: "DE", shippingPaid: null }).shippingIncome).toBe(0);
     expect(rateOrder({ ...base, country: "DE" }).foreign).toBe(false);
+  });
+  it("Inland: Standardbrief unter 30 € Warenkorb, ab 30 € Einschreiben Einwurf plus 110er Marke (99 %)", () => {
+    const klein = rateOrder({ items: [{ qty: 1, unitPrice: 4.24, ek: 0.5 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO, country: "DE" });
+    expect(klein.postage).toBeCloseTo(0.95, 2);
+    const gross = rateOrder({ items: [{ qty: 1, unitPrice: 32.93, ek: 9.4 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO, country: "DE" });
+    expect(gross.postage).toBeCloseTo(1.1 + 2.35 * 0.99, 2);
   });
 });
