@@ -30314,8 +30314,12 @@
         // nicht nur Fechten. Kein Prioritaets-Bypass: ein gekippter Vorteil ist ein
         // Routine-Ereignis, kein Wendepunkt wie ein entschiedenes Brett (s. dort).
         const worte=duellWorte(BB());
+        // TENNIS: der sichtbare Ballwechsel-Stand (dieselbe Zaehlung wie die Duell-Kacheln im Stand oben,
+        // tennisRubberPunkte(u,true)) statt des Vorsprungs "Punkt -32", den kein Zuschauer lesen kann (28.11.).
+        const tennisStandJetzt=BB().tennis?tennisRubberPunkte(u,true):null;
         const statText=BB().fechten
           ?worte.vort+" "+u.treffer+":"+(fechtGegner?fechtGegner.treffer||0:0)
+          :tennisStandJetzt?"Stand "+tennisStandJetzt.eigen+":"+tennisStandJetzt.gegn
           :worte.vort+" "+(v>0?"+":"")+v;
         // TICKER-STUFE (Punkt 8, s. feed()): jeder einzelne Zug/Ballwechsel/Gang ist Routine
         // und steht nur im Protokoll -- im Ticker bleiben die entschiedenen Bretter/Plaetze/
@@ -30497,10 +30501,16 @@
             // Bypass wie First Blood/entscheidend im Kampf, setzt den gemeinsamen Cooldown
             // trotzdem neu (s. buehneBahnGrossDrosseln), damit nicht sofort danach ein
             // Routine-Vorteilskipper hinterherrutscht.
-            const tennisStand=einMassTennis?tennisRubberPunkte(u,false):null;
+            // TENNIS (28.11.): immer der Ballwechsel-Stand des Platzes (dieselbe Zaehlung wie die Duell-Kachel im Stand),
+            // nie mehr "Punkt -32". Nach der alten Regel (EIN MASS "alt") entscheidet der Gesamtvorsprung -- widerspricht
+            // er dem Ballwechsel-Stand, sagt die Meldung das ausdruecklich.
+            const tennisStand=BB().tennis?tennisRubberPunkte(u,false):null;
+            const tennisNachVorsprung=!!tennisStand&&!einMassTennis&&(
+              brettText==="gewonnen"?tennisStand.eigen<=tennisStand.gegn
+              :brettText==="verloren"?tennisStand.eigen>=tennisStand.gegn:tennisStand.eigen!==tennisStand.gegn);
             const statEnde=BB().fechten
               ?worte.vort+" "+u.treffer+":"+(fechtGegner?fechtGegner.treffer||0:0)
-              :tennisStand?"Punkte "+tennisStand.eigen+":"+tennisStand.gegn
+              :tennisStand?"Ballwechsel "+tennisStand.eigen+":"+tennisStand.gegn+(tennisNachVorsprung?", nach Gesamtvorsprung entschieden":"")
               :worte.vort+" "+(v>0?"+":"")+v;
             const doppelPartner=einMassTennis&&u.doppel?rubberMitglieder(u).filter(x=>x!==u):[];
             const brettLabel=doppelPartner.length
@@ -35642,10 +35652,10 @@
       };
       schrift(u.n.length>15?u.n.slice(0,14)+"…":u.n,44,c,voll?12:8.5);
       if(voll){
-        const v=(u.aktuell>=0&&u.verlauf)?u.verlauf[u.aktuell]:0;
-        // TENNIS SPRICHT KEIN SCHACH MEHR (30.09.): "Vorteil" -> "Punkt" (s.
-        // duellWorte()-Kommentar, ":14669") -- dieselbe Zahl `v`, nur das Wort wechselt.
-        schrift((v>0?"+":"")+v+" Punkt",58,v>0?css("--ok"):(v<0?css("--crit"):"#8a93a3"),10.5);
+        // GEWONNENE BALLWECHSEL statt "+38 Punkt" (28.11.): der Vorsprung `verlauf` war fuer Zuschauer nicht lesbar; jetzt
+        // die eigenen Punkte des Platzes, dieselbe Zaehlung wie die Duell-Kachel im Stand (tennisRubberPunkte, nur enthuellt).
+        const pz=tennisRubberPunkte(u,true);
+        schrift(pz.eigen+(pz.eigen===1?" Punkt":" Punkte"),58,pz.eigen>pz.gegn?css("--ok"):(pz.eigen<pz.gegn?css("--crit"):"#8a93a3"),10.5);
         // Q3 -- SPIELERKACHEL/"SPIELER-KAMERA" (Broadcast-Optik-Dokument 27-09, Abschnitt 3):
         // "Neben ... Namen (Tennis)" -- seitlich auf Sprite-Hoehe, weit genug ausserhalb der
         // Schattenellipse (rx=16*scale<=22.4), damit sie nie den Schlaeger/Ball ueberdeckt.

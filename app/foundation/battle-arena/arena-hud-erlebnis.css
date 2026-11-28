@@ -232,7 +232,7 @@
 .oly-hud-erlebnis .sk.flach .im em{font-size:calc(.72*var(--r))}
 .oly-hud-erlebnis .sk.flach .pw .rnr{transform:scale(.85);transform-origin:top left}
 .oly-hud-erlebnis .kol.dl:has(.sk.flach){gap:calc(.55*var(--r))}
-/* Karten liegen auf dem Rand der Leinwand: etwas durchscheinend, damit Figuren darunter sichtbar bleiben (H blendet sie ganz aus). */
+/* Karten leicht durchscheinend (die Leinwand steht seit 28.11. zwischen den Spalten, s. "KEINE VERDECKUNG" unten). */
 .oly-hud-erlebnis .sk{background:rgba(8,11,17,.74);backdrop-filter:none}
 .oly-hud-erlebnis .sk.flach .ib{display:none}
 .oly-hud-erlebnis .sk.flach .na span:not(.zu){display:none}
@@ -291,7 +291,7 @@
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .ctrl>#reset{display:none!important}
 /* EINE Bedienleiste: die des Motors, unten rechts auf Hoehe der Top-3-Leiste (unter der Leinwand), im Stil des Mockups. */
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.ctrl{
-  top:auto;left:auto;right:0;bottom:calc(-1*var(--hud-unten-px,0px) + .8*var(--r));z-index:40;
+  top:auto;left:auto;right:calc(-1*var(--hud-rechts-px,0px));bottom:calc(-1*var(--hud-unten-px,0px) + .8*var(--r));z-index:40;
   display:flex;align-items:center;flex-wrap:nowrap;gap:calc(.15*var(--r));height:calc(3.9*var(--r));padding:0 calc(.4*var(--r));
   background:var(--glas);border:1px solid var(--linie);border-radius:calc(.5*var(--r));backdrop-filter:blur(6px);box-shadow:none;margin:0;max-width:none}
 .oly-battle-arena[data-hud-erlebnis="1"] #p2 .ctrl>.btn,.oly-battle-arena[data-hud-erlebnis="1"] .mdffa-ctrl>.btn,
@@ -320,3 +320,27 @@
 .oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.endstand>.esieger{pointer-events:auto}
 /* Mini-DM (eigene Vier-Ecken-Buehne): Platz fuer den Stand oben, wie bei den anderen Disziplinen. */
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 .minidmffa{padding-top:calc(11*var(--r))}
+
+/* KEINE VERDECKUNG (Chris 28.11.: das HUD darf keine Spieler/Bewegung verdecken). Mit Spielerkarten rueckt die Leinwand in den
+   Raum ZWISCHEN den Kartenspalten (Spalte 19,5 + Rand 0,8 + Luft 0,5); sie wird dafuer schmaler und bleibt mittig. HUD klein
+   (Taste H) blendet die Karten aus und gibt die volle Breite zurueck. Pods und Kampf-Disziplinen ohne Karten: volle Breite. */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-karten]:not([data-hud-klein]) #p2 .arenaHaupt{
+  padding-left:calc(20.8*var(--r));padding-right:calc(20.8*var(--r))}
+/* EINE MELDUNG ZUR ZEIT: das Banner des Motors ("ENTSCHIEDEN", "BREAK!" ...) steht im HUD-Modus UEBER der Leinwand, unter dem
+   Stand-Band -- nicht mehr auf dem Bild, wo es mit der Kopfzeile der Leinwand ("Platz 5 von 6 · Ballwechsel ...") kollidierte.
+   Einzeilig breit wie das Band; solange der eigene Einblender (On Fire / Laeuft nicht) steht, schweigt es. */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.bbugcallout{
+  top:auto!important;bottom:calc(100% + .45*var(--r));max-width:calc(64*var(--r))!important;width:max-content;z-index:41;
+  padding:calc(.3*var(--r)) calc(1.2*var(--r));font-size:calc(.95*var(--r));background:rgba(8,11,17,.92)}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.bbugcallout .cotitel{font-size:calc(1.5*var(--r))}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.bbugcallout .cosatz{font-size:calc(.9*var(--r))}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-einb] #p2 .arenaraum>.bbugcallout{visibility:hidden}
+/* Mini-DM: die Bedienleiste liegt nicht mehr AUF der Vier-Ecken-Buehne (dort laufen die Kaempfer), sondern direkt darunter im
+   Fluss, rechtsbuendig. */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 .mdffa-leinwand>.mdffa-ctrl{
+  position:relative;right:auto;bottom:auto;width:max-content;max-width:100%;margin:calc(.5*var(--r)) 0 0 auto}
+/* Endstand: das Sieger-Band steht UEBER der Leinwand (wie das Banner), nicht auf dem Bild mit den Figuren im Ziel. */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.endstand{
+  inset:auto 0 calc(100% + .45*var(--r)) 0;padding:0!important;overflow:visible;justify-content:flex-end;align-items:center}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.endstand>.esieger{
+  margin:0;padding:calc(.35*var(--r)) calc(1.4*var(--r));font-size:calc(1.45*var(--r));max-width:calc(64*var(--r))}

@@ -214,3 +214,29 @@ describe("Eine Bedienleiste", () => {
     expect(css).toContain(".untenraum{display:none}");
   });
 });
+
+describe("Keine Verdeckung, eine Meldung zur Zeit (PM-Sichtpruefung 28.11.)", () => {
+  const quelle = readFileSync(join(process.cwd(), "app/foundation/battle-arena/ArenaHudErlebnis.tsx"), "utf8");
+  const css = readFileSync(join(process.cwd(), "app/foundation/battle-arena/arena-hud-erlebnis.css"), "utf8");
+  const motor = readFileSync(join(process.cwd(), "public/mockups/battle-mode.engine.js"), "utf8");
+  it("mit Spielerkarten steht die Leinwand zwischen den Kartenspalten (Rand >= Spaltenbreite + Aussenrand), HUD klein gibt die Breite zurueck", () => {
+    expect(quelle).toContain('wurzel.toggleAttribute("data-hud-karten", !s.pod && s.spieler.length > 0)');
+    const m = css.match(/\[data-hud-karten\]:not\(\[data-hud-klein\]\) #p2 \.arenaHaupt\{\s*padding-left:calc\(([\d.]+)\*var\(--r\)\);padding-right:calc\(([\d.]+)\*var\(--r\)\)/);
+    expect(m).not.toBeNull();
+    const spalte = Number(css.match(/\.oly-hud-erlebnis \.kol\{top:[^;]+;width:calc\(([\d.]+)\*var\(--r\)\)/)![1]);
+    const aussen = Number(css.match(/\.oly-hud-erlebnis \.kol\.l\{left:calc\(([\d.]+)\*var\(--r\)\)/)![1]);
+    expect(Number(m![1])).toBeGreaterThanOrEqual(spalte + aussen);
+    expect(Number(m![2])).toBeGreaterThanOrEqual(spalte + aussen);
+  });
+  it("das Banner des Motors steht ueber der Leinwand und schweigt, solange der eigene Einblender laeuft", () => {
+    expect(css).toMatch(/\.arenaraum>\.bbugcallout\{\s*top:auto!important;bottom:calc\(100% \+/);
+    expect(css).toMatch(/\[data-hud-einb\] #p2 \.arenaraum>\.bbugcallout\{visibility:hidden\}/);
+    expect(quelle).toContain('toggleAttribute("data-hud-einb", !!einblender)');
+  });
+  it("Tennis nennt den Ballwechsel-Stand (dieselbe Zaehlung wie die Duell-Kachel), nie mehr den Vorsprung als \"Punkt -32\"", () => {
+    expect(motor).toContain('"Ballwechsel "+tennisStand.eigen+":"+tennisStand.gegn');
+    expect(motor).toContain('const tennisStand=BB().tennis?tennisRubberPunkte(u,false):null;');
+    expect(motor).toContain('schrift(pz.eigen+(pz.eigen===1?" Punkt":" Punkte")');
+    expect(motor).not.toContain('schrift((v>0?"+":"")+v+" Punkt"');
+  });
+});

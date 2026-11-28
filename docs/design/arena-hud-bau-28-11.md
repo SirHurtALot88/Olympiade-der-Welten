@@ -82,7 +82,23 @@ Einblender aufblitzen und gleich wieder verschwinden.
   in Echtzeit“ bleibt, zweizeilig.
 - **Pods (Mini-DM, Battlefield-Pod, Bahn-Pod): schlicht** – Stand der Vierergruppe (Platz/Anzeige je Team, wo der Motor ihn live hat),
   Band „Vierergruppe“, Blatt und Knöpfe; keine Spielerkarten.
-- **Endstand:** nur das Sieger-Band des Motors bleibt über dem Bild; Tafeln/Höhepunkte stehen im Blatt (Leistung, Verlauf).
+- **Endstand:** nur das Sieger-Band des Motors bleibt, und zwar **über** der Leinwand (unter dem Stand-Band), nicht auf dem Bild mit den
+  Figuren im Ziel; Tafeln/Höhepunkte stehen im Blatt (Leistung, Verlauf).
+- **Leinwand zwischen den Kartenspalten (Korrektur 28.11., PM nach Sichtprüfung):** mit Spielerkarten bekommt `.arenaHaupt` links und rechts
+  je 20,8 rem Rand (Spalte 19,5 + Rand 0,8 + Luft 0,5); die Leinwand (festes Seitenverhältnis 1240:470) wird dafür schmaler und steht mittig
+  zwischen Stand und Top-3-Leiste. Gemessen: 1920×1080 Leinwand 1182×448 ab x 405 (Kartenspalten enden bei x 397 bzw. beginnen bei 1595),
+  2560×1440 1601×607 ab x 516, MacBook 1710×1112 1045×396 ab x 368. **Keine Karte liegt mehr auf dem Bild.** HUD klein (H) blendet die
+  Karten aus und gibt die volle Breite zurück (1920: 1848×700); Pods und Disziplinen ohne Karten bleiben breitenfüllend. Preis: die
+  Leinwand ist mit Karten rund 36 % schmaler; oben und unten bleibt Rand (das Bild ist breit, nicht hoch).
+- **Eine Meldung zur Zeit (Korrektur 28.11.):** das Banner des Motors („ENTSCHIEDEN“, „MATCHBALL“, „BREAK!“ …) stand auf der Leinwand und
+  kollidierte bei Tennis mit deren Kopfzeile („Platz 5 von 6 · Ballwechsel 4/10 · …“). Im HUD-Modus steht es jetzt **über** der Leinwand,
+  einzeilig breit wie das Band; solange der eigene Einblender (On Fire / Läuft nicht) läuft, schweigt es (`data-hud-einb`).
+- **Tennis-Texte (Korrektur 28.11.):** „Brightpaw: Platz 4 verloren (Punkt -32)“ nannte den unsichtbaren Vorsprung `verlauf`. Jetzt aus
+  derselben Quelle wie die Duell-Kachel im Stand (`tennisRubberPunkte`): Ende eines Platzes „Platz 4 verloren (Ballwechsel 4:6)“,
+  laufende Ballwechsel „Stand 5:4“, unter den Figuren „6 Punkte“ statt „+38 Punkt“. Nach der alten Regel (EIN MASS „alt“, dort entscheidet
+  der Gesamtvorsprung) sagt die Meldung „…, nach Gesamtvorsprung entschieden“, wenn Vorsprung und Ballwechsel-Stand auseinanderlaufen.
+  Reine Anzeige: Fingerabdruck unverändert.
+- **Mini-DM:** die Bedienleiste liegt nicht mehr auf der Vier-Ecken-Bühne, sondern direkt darunter im Fluss (rechtsbündig).
 
 ## 4. Prüfweg: Nachbau statt echter App (ehrlich)
 
@@ -126,7 +142,8 @@ App ist der gezeigte Lauf der gebuchte; die Gleichheit von Rohwert und Boxscore 
 | EINE Bedienleiste unten rechts mit Start, Tempo, Kamera, Ton · Spieltag, Tabelle, Leistung · HUD, Vollbild | drin als die Leiste des Motors; Knöpfe des Motors behalten ihre Beschriftung („Pause“, „Tempo 4×“), „Kamera“ nur wo der Motor eine hat |
 | Tasten Leertaste, T, 1/2/3, H, F, Esc | drin (+ 4 für Verlauf) |
 | HUD klein (nur Stand, Band mit Satz, Leiste) | drin (Korrektur: Satz blieb zuerst nicht stehen) |
-| Arena füllt das Fenster | angepasst: die Leinwand hat ein festes Seitenverhältnis (1240:470); sie steht breitenfüllend zwischen Stand und Leiste, Karten liegen auf ihren Rändern |
+| Arena füllt das Fenster | angepasst: die Leinwand hat ein festes Seitenverhältnis (1240:470). Korrektur nach PM-Sichtprüfung: sie steht ZWISCHEN den Kartenspalten (keine Karte auf dem Bild), dadurch schmaler; HUD klein (H) gibt die volle Breite zurück |
+| Meldungen auf dem Bild (Mockup: ein Einblender zur Zeit) | angepasst: Banner des Motors über der Leinwand statt darauf, schweigt während des eigenen Einblenders; Tennis-Texte mit Ballwechsel-Stand statt „Punkt -32“ |
 | Vierer-Pods | schlicht (Mockup hatte keine) |
 | Figuren-Beschriftung „Name · Impact“ auf dem Feld | fehlt: das zeichnet der Motor; neue Beschriftungen auf der Leinwand wären ein Eingriff in die Zeichenschleife |
 | Kampf-Disziplinen (TDM, Battlefield-Duell) | fehlt: Stand, Band und Blatt sind da, aber keine Karten – der gebuchte Wert entsteht dort im Gefecht (`tdmGefecht`), nicht laufend |
@@ -135,7 +152,9 @@ App ist der gezeigte Lauf der gebuchte; die Gleichheit von Rohwert und Boxscore 
 
 `docs/design/arena-hud-bau-28-11/paar-<nr>-<name>-<breite>.jpg` (links Mockup, rechts App-Nachbau), je 1920 und 2560:
 01 Zeitfahren Team-Score, 02 Tennis Duell für Duell, 03 Fechten, 04 Blatt Leistung, 05 Blatt Tabelle, 06 Blatt Spieltag, 07 HUD klein.
-Dazu `app-<nr>-<name>-<breite>.jpg` (volle Größe) und ohne Mockup-Gegenstück: 08 Hockey (Feldspiel), 09 Mini-DM (Pod), 10 Zeitfahren Ende.
+Dazu `app-<nr>-<name>-<breite>.jpg` (volle Größe) und ohne Mockup-Gegenstück: 08 Hockey (Feldspiel, 6 je Seite), 09 Mini-DM (Pod),
+10 Zeitfahren Ende, 12 Basketball (Feldspiel, 5 je Seite), 13 Hockey mit HUD klein (volle Breite), 14 Tennis mit Banner über dem Bild
+(„MATCHBALL“/„ENTSCHIEDEN“), 15 Tennis spät im Spiel; 11 MacBook 1710×1112 (Hockey).
 
 Korrekturschleife (an den Aufnahmen gefunden und behoben): Stand ohne Zahlen bei Zeitfahren (jetzt Zeitsummen aus dem Motor);
 Bedienleiste überlappte die Top-3-Leiste (versteckte Knöpfe wurden sichtbar, Spieler/Filter/Lautstärke raus, Finale zweizeilig, Top-3 schmaler);
@@ -148,13 +167,20 @@ Spalte „Zeit“ im Leistungsblatt hieß falsch, zeigt jetzt „Punkte“ (Bahn
 Geprüft je Aufnahme: kein Seitenscroll (Seite = Fenster), kein HUD-Teil außerhalb des Fensters, genau eine sichtbare Bedienleiste,
 Top-3-Leiste und Bedienleiste überlappen nicht (Hockey 1920: Top 3 bis x 1011, Leiste ab x 1072; 2560: bis 1323 / ab 1551).
 
-**Verdeckung (selbst angesehen):** Stand und Band liegen über der Leinwand (oberes Band der Bühne), Top-3- und Bedienleiste darunter –
-beide verdecken nichts vom Spielfeld. Die Kartenspalten liegen auf dem linken und rechten Rand der Leinwand, jeweils 17 % der Breite und im
-oberen Drittel: Zeitfahren (Fahrer auf der Strecke darunter), Tennis (Aufstellung unten, Spiel in der Mitte), Fechten (Bahn in der Mitte)
-bleiben frei; in Hockey (und Basketball) können Spieler in den oberen Ecken des Felds unter einer Karte stehen – die Karten sind deshalb
-durchscheinend, und H blendet sie aus. Das offene Blatt deckt die untere Mitte (gewollt, wie im Mockup; Esc/Taste schließt). Einblender
-und Sieger-Band liegen oben in der Mitte über der Kulisse (Himmel, Bande, Publikum).
-MacBook-Probe 1710×1112 (16:10, Tennis): passt ohne Scroll, Leinwand breitenfüllend, oben und unten mehr Rand (`app-11-macbook-tennis-1710.jpg`).
+Dritte Runde (PM-Sichtprüfung von `app-08-hockey` und `app-02-tennis`, drei Befunde, alle behoben und neu aufgenommen):
+(1) in Hockey lagen die Kartenspalten über dem Feld (rechts die große Camille-Karte über Spielern und Namen in der oberen rechten Zone,
+links die Kartenliste über der oberen Bande) – jetzt steht die Leinwand zwischen den Spalten; (2) Tennis: die Kopfzeile der Leinwand lief
+quer durch das „ENTSCHIEDEN“-Banner – das Banner steht jetzt über dem Bild, eine Meldung zur Zeit; (3) „Platz 4 verloren (Punkt -32)“ –
+jetzt „(Ballwechsel 4:6)“ aus derselben Zählung wie der Stand, ebenso die Beschriftung unter den Figuren. Dabei mitgezogen: Sieger-Band
+am Ende über dem Bild statt auf den Figuren im Ziel; Mini-DM-Leiste unter statt auf der Bühne; die Bedienleiste sitzt wieder bündig am
+rechten Rand (sonst berührte sie auf dem MacBook die Top-3-Leiste).
+
+**Verdeckung (selbst angesehen, nach der dritten Runde):** Stand, Band, Banner und Einblender liegen über der Leinwand, Top-3- und
+Bedienleiste darunter, die Kartenspalten links und rechts daneben – **kein HUD-Teil liegt auf dem Bild**, in keiner Aufnahme (Hockey,
+Basketball, Zeitfahren laufend und Ende, Tennis, Fechten, Mini-DM, je 1920 und 2560, MacBook 1710). Ausnahme mit Absicht: das offene Blatt
+deckt die untere Mitte (wie im Mockup; Esc/Taste schließt). Was auf dem Bild steht (Kopfzeile, Namen, Zwischenstand der Bahn, Mini-DM-
+Rundenbanner), zeichnet der Motor selbst.
+MacBook-Probe 1710×1112 (16:10, Hockey): passt ohne Scroll; Top 3 bis x 908, Bedienleiste ab x 914 (`app-11-macbook-hockey-1710.jpg`).
 
 ## 7. Tests und Prüfungen
 
@@ -174,5 +200,5 @@ MacBook-Probe 1710×1112 (16:10, Tennis): passt ohne Scroll, Leinwand breitenfü
 
 - Aufnahme aus der echten App, sobald ein startklarer Spieltag auf einem Server mit genug Speicher läuft (`scripts/screenshot-arena-hud-app.ts`).
 - Kampf-Disziplinen mit Live-Impact (TDM): braucht eine Zwischenwertung aus dem Gefecht.
-- Spieler in den oberen Feldecken (Hockey/Basketball) können unter einer Karte stehen; falls das stört: Karten bei laufendem Spiel
-  automatisch schmaler oder nur die drei auffälligsten groß (Chris' Frage 5, zweite Variante).
+- Die Leinwand ist mit Karten rund 36 % schmaler als ohne. Wenn das Bild zu klein wirkt: Kartenspalten schmaler (z. B. 16 rem) oder bei
+  5–6 je Seite nur die drei auffälligsten als Karten (Chris' Frage 5, zweite Variante); H gibt schon jetzt die volle Breite.

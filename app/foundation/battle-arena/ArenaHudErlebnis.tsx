@@ -208,6 +208,9 @@ export default function ArenaHudErlebnis({
       }
       wurzel.setAttribute("data-hud-erlebnis", "1");
       wurzel.setAttribute("data-hud-pod", s.pod ? s.pod.art : "");
+      // Spielerkarten links und rechts: die Leinwand rueckt zwischen die Kartenspalten (CSS), damit keine Karte eine Figur
+      // verdeckt (Chris 28.11.: das HUD darf keine Spieler/Bewegung verdecken).
+      wurzel.toggleAttribute("data-hud-karten", !s.pod && s.spieler.length > 0);
       if (!overlay || !overlay.isConnected || overlay.parentElement !== frame) {
         overlay?.remove();
         overlay = document.createElement("div");
@@ -226,6 +229,8 @@ export default function ArenaHudErlebnis({
       if (cv) {
         const unten = Math.max(0, Math.round(frame.getBoundingClientRect().bottom - cv.getBoundingClientRect().bottom));
         if (wurzel.style.getPropertyValue("--hud-unten-px") !== `${unten}px`) wurzel.style.setProperty("--hud-unten-px", `${unten}px`);
+        const rechts = Math.max(0, Math.round(frame.getBoundingClientRect().right - cv.getBoundingClientRect().right));
+        if (wurzel.style.getPropertyValue("--hud-rechts-px") !== `${rechts}px`) wurzel.style.setProperty("--hud-rechts-px", `${rechts}px`);
       }
       setZiele((alt) => (alt && alt.overlay === overlay && alt.leiste === leisteHost && alt.wurzel === wurzel ? alt : { overlay: overlay!, leiste: leisteHost, wurzel }));
       const sig = JSON.stringify(s);
@@ -240,13 +245,20 @@ export default function ArenaHudErlebnis({
       window.clearInterval(uhr);
       overlay?.remove();
       leisteHost?.remove();
-      container.querySelector<HTMLElement>(".oly-battle-arena")?.removeAttribute("data-hud-erlebnis");
+      const w = container.querySelector<HTMLElement>(".oly-battle-arena");
+      w?.removeAttribute("data-hud-erlebnis");
+      w?.removeAttribute("data-hud-karten");
+      w?.removeAttribute("data-hud-einb");
     };
   }, [container]);
 
   useEffect(() => {
     ziele?.wurzel.toggleAttribute("data-hud-klein", klein);
   }, [ziele, klein]);
+  // Eine Meldung zur Zeit: solange der eigene Einblender (On Fire / Laeuft nicht) steht, schweigt das Banner des Motors.
+  useEffect(() => {
+    ziele?.wurzel.toggleAttribute("data-hud-einb", !!einblender);
+  }, [ziele, einblender]);
 
   // ---------- feste Daten je Spiel: Spieler, Eignung, Nebel, Erwartung ----------
   const disc = stand?.disc ?? disciplineId;
