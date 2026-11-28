@@ -36,6 +36,7 @@ import { hockeyTorwartFuer, type HockeyTorwart } from "@/lib/resolve/hockey-torw
 import { basketballPusteFuer, type BasketballPuste } from "@/lib/resolve/basketball-puste";
 import { breakingFormatFuer, type BreakingFormat } from "@/lib/resolve/breaking-format";
 import { WERTUNG_EIN_MASS_DISZIPLINEN, wertungEinMassFuer, type WertungEinMass } from "@/lib/resolve/wertung-ein-mass";
+import { WERTUNGS_MODUS_BEIDE, wertungsModusUmschlag, type WertungsModus } from "@/lib/resolve/wertungs-modus";
 
 export type ClimbingFormat = "standard" | "canyon";
 
@@ -164,6 +165,11 @@ export type ArenaFormatByDisciplineId = {
   breaking?: BreakingFormat;
   /** WERTUNG EIN MASS (0b/0h, 28.11., lib/resolve/wertung-ein-mass.ts): nur fuer Fechten, Tennis, Zeitfahren, Gewichtheben, Breaking. */
   einMass?: WertungEinMass;
+  /**
+   * WERTUNGSMODUS (28.11., lib/resolve/wertungs-modus.ts): nur Disziplinen, deren Modus diese Saison von der heutigen Zuordnung
+   * abweicht ({fechten: "team"}); ohne Abweichung fehlt der Schluessel (Umschlag byte-gleich zur heutigen Zuordnung).
+   */
+  wertungsModus?: Record<string, WertungsModus>;
 };
 
 export function arenaFormatByDisciplineId(
@@ -171,7 +177,19 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof hockeyTorwartFuer>[0] &
     Parameters<typeof basketballPusteFuer>[0] &
     Parameters<typeof breakingFormatFuer>[0] &
-    Parameters<typeof wertungEinMassFuer>[0],
+    Parameters<typeof wertungEinMassFuer>[0] &
+    Parameters<typeof wertungsModusUmschlag>[0],
+  matchdayId: string | null | undefined,
+  disziplin: string | null | undefined,
+): ArenaFormatByDisciplineId | undefined {
+  const basis = arenaFormatOhneModus(gameState, matchdayId, disziplin);
+  // WERTUNGSMODUS: nur ein abweichender Modus reist mit (s. Typ); sonst bleibt der Umschlag wie vorher.
+  const modus = disziplin ? wertungsModusUmschlag(gameState, disziplin === "alle" ? WERTUNGS_MODUS_BEIDE : [disziplin]) : undefined;
+  return modus ? { ...(basis ?? {}), wertungsModus: modus } : basis;
+}
+
+function arenaFormatOhneModus(
+  gameState: Parameters<typeof arenaFormatByDisciplineId>[0],
   matchdayId: string | null | undefined,
   disziplin: string | null | undefined,
 ): ArenaFormatByDisciplineId | undefined {

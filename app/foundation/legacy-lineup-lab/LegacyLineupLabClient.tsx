@@ -1,6 +1,7 @@
 "use client";
 
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
+import { wertungsModusAnzeige, wertungsModusFuer } from "@/lib/resolve/wertungs-modus";
 import { geltendeFarbregel, kartenEffekt, kartenEffektText } from "@/lib/lineups/formkarten-wirkung";
 import type { FormMoralRegeln } from "@/lib/morale/form-moral-regeln";
 import dynamic from "next/dynamic";
@@ -2241,6 +2242,18 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     params.saveId,
     params.matchdayId,
   ]);
+
+  // WERTUNGSMODUS (28.11., lib/resolve/wertungs-modus.ts): je Disziplin-Seite Team-Score oder Solo-Duelle -- dieselbe Abfrage,
+  // die den Motor-Umschlag fuellt (gezeigt = gebucht). Vierer-Pods haben keinen Modus (`null`).
+  const wertungsModusBySide = useMemo(() => {
+    const gs = props.embeddedGameState ?? context?.gameState ?? null;
+    if (!gs) return null;
+    const fuer = (d: { disciplineId?: string | null; requiredPlayers?: number | null } | null | undefined) =>
+      d?.disciplineId ? wertungsModusAnzeige(d.disciplineId, wertungsModusFuer(gs, d.disciplineId), d.requiredPlayers ?? null) : null;
+    const d1 = fuer(context?.matchdayContract?.discipline1);
+    const d2 = fuer(context?.matchdayContract?.discipline2);
+    return d1 || d2 ? { d1, d2 } : null;
+  }, [props.embeddedGameState, context?.gameState, context?.matchdayContract?.discipline1, context?.matchdayContract?.discipline2]);
 
   const rivalryPressureByDiscipline = useMemo(() => {
     const rivalryPressureReductionPct = activeTeamCaptain?.effects.rivalryPressureReductionPct ?? 0;
@@ -6533,6 +6546,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         onAssignDisciplineFormCard={assignDisciplineFormCardFromLineup}
         staffelPairGamesByKey={staffelPairGamesByKey}
         kulisseBySide={kulisseBySide}
+        wertungsModusBySide={wertungsModusBySide}
         formCardSavePendingSide={{
           d1: formCardPlanPendingKey === `${params.matchdayId}:d1`,
           d2: formCardPlanPendingKey === `${params.matchdayId}:d2`,
