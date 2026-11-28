@@ -15,6 +15,7 @@
  * Ansetzungen, Pods), D Disziplin-Matrix, E Saisonverlauf, F „Was auf dem Spiel steht" und Matchwinner.
  * NICHT gebaut (keine Datenquelle oder offen): G Zeitregler, Papierform-Prozent, Rekorde, Spieler-Form.
  */
+import { WERTUNGS_MODUS_MARKE, wertungsModusAnzeige } from "@/lib/resolve/wertungs-modus";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 
 import { BcHero, BcIcon, BcMarke, BcPanel, BcReiter, BcSeg, BcSheet, BcTable, type BcTableColumn } from "@/components/foundation/broadcast";
@@ -900,7 +901,16 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
           const staerkeG = teamStrengthRankByTeamId?.get(p.awayTeamId)?.[d.disciplineId];
           return (
             <div key={d.disciplineId} className="ssm-paarung__disz">
-              <span className="ssm-paarung__dn">{d.disciplineName}{d.occurrenceInSeason ? <em> · {d.occurrenceInSeason}. Durchgang</em> : null}</span>
+              <span className="ssm-paarung__dn">
+                {d.disciplineName}
+                {d.occurrenceInSeason ? <em> · {d.occurrenceInSeason}. Durchgang</em> : null}
+                {/* WERTUNGSMODUS (28.11., lib/resolve/wertungs-modus.ts): dieselbe Marke wie Einsatzliste und Arena. */}
+                {d.wertungsModus ? (
+                  <em className={`ssm-modus is-${d.wertungsModus}`} data-testid="ssm-wertungsmodus" data-bc-tip={wertungsModusAnzeige(d.disciplineId, d.wertungsModus)?.erklaerung ?? undefined}>
+                    {" · "}{WERTUNGS_MODUS_MARKE[d.wertungsModus]}
+                  </em>
+                ) : null}
+              </span>
               {!d.gespielt && staerkeH && staerkeG ? (
                 (() => {
                   const pod = d.resolutionSource === "mini_dm_pod" || d.miniDmPodIdHeim != null || d.miniDmPodIdGast != null;

@@ -22256,6 +22256,89 @@
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.einMass;
     return f!=="alt";
   }
+  // ===== WERTUNGSMODUS TEAM-SCORE / SOLO-DUELLE (28.11., docs/design/wertungsmodus-team-solo-28-11.md) =====
+  // Chris, woertlich: „das muss auch in der einsatzliste klar sein ob eine diszi team score hat oder solo score 1v1 quasi
+  // [...] pro season 8 als solo und 8 als team diszis oder so". Je Disziplin (ausser den Vierer-Pods) EIN Wertungsmodus je
+  // Saison, und die Wertung bleibt „ein Mass": entweder die Summe aller Spieler (Team-Score) ODER die gewonnenen Paarungen
+  // (Solo-Duelle, Platz 1 gegen Platz 1 usw., Gleichstand einer Paarung = ½, kein verdeckter Tiebreak).
+  //   WM_HEUTE   der Modus vor dem 28.11. (= Motor-Vorgabe ohne Umschlag; der Fingerabdruck GESAMT rechnet ihn).
+  //   WM_BEIDE   Disziplinen, die BEIDE Modi zulassen; nur fuer sie wirkt der Umschlag.
+  //   WM_TEXT    die Marken. MUSS gleich `WERTUNGS_MODUS_MARKE` in lib/resolve/wertungs-modus.ts sein (Waechter-Test
+  //              tests/wertungsmodus-team-solo.test.ts) -- eine Quelle fuer den Text, hier nur gespiegelt, weil der Motor
+  //              ein reines Browser-Skript ohne Importe ist.
+  // `wert()`/`u.summe`/rr() bleiben in JEDEM Modus unberuehrt (Rangtreue/Pp bit-identisch) -- nur WELCHE Groesse als
+  // Mannschaftsergebnis zaehlt. Schalter: Kader-Umschlag `formatByDisciplineId.wertungsModus` ({<disziplin>: "team"|"solo"},
+  // aus dem Saison-Stempel `seasonState.wertungsModi`); Messhebel `window.__arena.wertungsModus(...)`.
+  const WM_HEUTE={tdm:"team",basketball:"team",football:"team",hockey:"team",breaking:"team","speed-schach":"solo",
+    gewichtheben:"solo",tennis:"solo",fechten:"solo",showcase:"team",eiskunstlauf:"team",wettessen:"team","i-spy":"team",
+    spurt:"team",climbing:"team","time-trial":"team"};
+  const WM_BEIDE=new Set(["gewichtheben","tennis","fechten","showcase","eiskunstlauf","wettessen","i-spy","spurt","climbing","time-trial"]);
+  const WM_TEXT={team:"Team-Score",solo:"Solo-Duelle"};
+  let WM_EXPLIZIT=null;
+  function wertungsModusVon(d){
+    const heute=WM_HEUTE[d];
+    if(!heute)return null;
+    if(!WM_BEIDE.has(d))return heute;
+    let m=null;
+    if(WM_EXPLIZIT!=null)m=WM_EXPLIZIT==="anders"?(heute==="team"?"solo":"team"):(typeof WM_EXPLIZIT==="object"?WM_EXPLIZIT[d]:null);
+    else {
+      const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.wertungsModus;
+      if(f&&typeof f==="object")m=f[d];
+    }
+    return m==="team"||m==="solo"?m:heute;
+  }
+  function wmAnders(d){ const m=wertungsModusVon(d); return m!=null&&m!==WM_HEUTE[d]; }
+  // SOLO-PAARUNG: je Seite die Werte absteigend, Platz 1 gegen Platz 1 usw.; ueberzaehlige Spieler einer Seite haben keinen
+  // Gegner und zaehlen nicht (wie ein Brett ohne Gegner im Duell). Gleichstand einer Paarung = ½ : ½. `live`: eine Paarung,
+  // in der beide noch bei 0 stehen, zaehlt noch nicht (sonst stuende vor dem ersten Auftritt "3 : 3").
+  function wmSoloPaarung(wa,wb,live){
+    const a=[...wa].sort((x,y)=>y-x), b=[...wb].sort((x,y)=>y-x), n=Math.min(a.length,b.length);
+    let pa=0,pb=0; const paare=[];
+    for(let i=0;i<n;i++){
+      if(live&&a[i]===0&&b[i]===0)continue;
+      const r=a[i]>b[i]?1:a[i]<b[i]?0:0.5;
+      pa+=r; pb+=1-r; paare.push([a[i],b[i],r]);
+    }
+    return {seiten:[pa,pb],paare};
+  }
+  // TEAM-SCORE DER DUELL-BUEHNEN: Tennis = Summe der gewonnenen Ballwechsel ueber alle Plaetze (Doppel = ein Rubber, einmal
+  // gezaehlt), Fechten = Summe der Treffer (die Mannschaftsstaffel). `nurEnthuellt` fuer den laufenden Stand.
+  function wmDuellTeamScore(art,s,nurEnthuellt){
+    if(art.tennis){
+      const gesehen=new Set(); let n=0;
+      for(const u of TEILNEHMER){
+        if(u.side!==s||u.brett==null)continue;
+        const key=u.rubberIdx??u.brett; if(gesehen.has(key))continue; gesehen.add(key);
+        n+=tennisRubberPunkte(u,nurEnthuellt).eigen;
+      }
+      return n;
+    }
+    return TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.treffer||0),0);
+  }
+  // STAND IM ABWEICHENDEN MODUS (Buehne): EINE Funktion fuer Kopf (#score, #kmitte), Banner/Endstand UND Buchung
+  // (spieleBuehneHeben/-Duell/-Auftritt) -- gezeigt = gebucht. Gewichtheben Team = Gesamt-kg, Tennis/Fechten Team =
+  // Punkte/Treffer, Auftritt-Buehnen Solo = gewonnene Paarungen nach Punkten.
+  function wmBuehneStand(){
+    const art=BB();
+    if(art.heben){
+      const kg=(s)=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(done?(u.summe||0):hebenSichtbareSumme(u)),0);
+      const a=kg(0),b=kg(1); return {a,b,text:a+" : "+b,einheit:"kg"};
+    }
+    if(art.duell){
+      const a=wmDuellTeamScore(art,0,!done),b=wmDuellTeamScore(art,1,!done);
+      return {a,b,text:a+" : "+b,einheit:art.tennis?"Punkte":"Treffer"};
+    }
+    const w=(s)=>TEILNEHMER.filter(u=>u.side===s).map(u=>Math.round(u.summe||0));
+    const p=wmSoloPaarung(w(0),w(1),!done);
+    return {a:p.seiten[0],b:p.seiten[1],text:fmtBrettpunkte(p.seiten[0])+" : "+fmtBrettpunkte(p.seiten[1]),einheit:null,paare:p.paare};
+  }
+  // MARKE FUER KOPF UND BANNER: Solo -> "Solo-Duelle"; Team -> "<Einheit> · Team-Score". `basis` = die bisherige Einheit.
+  function wmMarke(d,basis){
+    const m=wertungsModusVon(d);
+    if(!m)return basis;
+    if(m==="solo")return WM_TEXT.solo;
+    return (basis?basis+" · ":"")+WM_TEXT.team;
+  }
   // Mitglieder des Rubbers von `u` auf SEINER Seite (Tennis-Doppel: zwei Spieler, ein Rubber; sonst nur `u`).
   function rubberMitglieder(u){
     const key=u.rubberIdx??u.brett;
@@ -32971,6 +33054,8 @@
     // S-F1 (nur Schach): `duellBretterGewonnen()` summiert jetzt `duellBrettPunkte()` (echte
     // Brettpunkte 1/½/0) statt nur `duellBrettSieg()` zu pruefen, s. dortiger Kommentar. Fuer
     // Tennis/Fechten bit-identisch zu vorher (`duellBrettSieg()?1:0`, immer ganzzahlig).
+    // WERTUNGSMODUS (28.11.): Team-Score (Punkte/Treffer) statt Bretter, laufend wie am Ende.
+    if(wmAnders(buehneDisc))return wmBuehneStand().text;
     const bretter=(s)=>duellBretterGewonnen(BB(),s,u=>u.aktuell+1>=u.runden.length);
     // PUNKT 18 (Broadcast-Audit Runde 2, 30.09.): "Tennis/Fechten/Schach zeigen 0:0 fast
     // das ganze Match" -- `bretter()` zaehlt nur ENTHUELLTE, ABGESCHLOSSENE Bretter, und
@@ -33125,7 +33210,9 @@
     // WETTESSEN (Uebersichts-Paket 03.11., PR 1): EINE Waehrung -- die Scoreline sagt wie Tafel,
     // Bauchbinde, Bug und Endstand die Einheit des Tages, nicht "Punkte" (die stehen nur noch in
     // der Wertungstabelle, Spalte Pkt).
-    document.getElementById("klsuffix").textContent=parHud?"Silo-kg":BB().gauntlet?"Verbliebene":BB().wettessen?wettessenMenuWahl.n:"Punkte";
+    // WERTUNGSMODUS (28.11.): die Kopfzeile nennt den Modus wie der Banner (buehneEinheitLabel()).
+    document.getElementById("klsuffix").textContent=parHud?"Silo-kg":wmAnders(buehneDisc)?buehneEinheitLabel(BB())
+      :wmMarke(buehneDisc,BB().gauntlet?"Verbliebene":BB().wettessen?wettessenMenuWahl.n:BB().duell?buehneEinheitBasis(BB()):"Punkte");
     // GENERALISIERT (22.09.): `u.runden.length` statt der festen `BB().rundenN` -- fuer jede
     // Nicht-Gauntlet-Disziplin ist das bit-identisch (`baueHebenDuelle()`/der generische
     // Auftritt-/Duell-Block bauen IMMER exakt `art.rundenN` Runden je Teilnehmer, s. dortige
@@ -33181,7 +33268,10 @@
     document.getElementById("aliveR").textContent=String(fertig(1));
     // DUELL: der Punktestand zaehlt gewonnene BRETTER (Vorteil > 0 am Ende), nicht die
     // rohe Punktesumme — genau wie beim Schach-Mannschaftskampf, den es nachbildet.
-    if(parHud){
+    if(!parHud&&wmAnders(buehneDisc)){
+      // WERTUNGSMODUS (28.11.): abweichender Modus -> derselbe Stand wie Banner und Buchung (wmBuehneStand()).
+      document.getElementById("score").textContent=wmBuehneStand().text;
+    } else if(parHud){
       // WEG C PARALLEL: SILO-KG im Bild (abgelieferte Kilogramm bis zur gezeigten Zeit) —
       // Chris' Entscheidung (Task #74): Silo-kg, nicht Arbeitswert.
       const st=sspStand();
@@ -45634,6 +45724,17 @@
     });
     return {reihe,punkte,seiten,vorStart};
   }
+  function wmBahnStand(){
+    const w=bahnRangliste();
+    const alleFertig=LAEUFER.length>0&&LAEUFER.every(u=>u.fertig!=null);
+    const r1=(v)=>Math.round(v*10)/10;
+    const werte=(s)=>LAEUFER.filter(u=>u.seite===s).map(u=>r1(w.punkte.get(u.id)??0));
+    const p=w.vorStart?{seiten:[0,0],paare:[]}:wmSoloPaarung(werte(0),werte(1),false);
+    const gewertet=BA().wertung==="zeit"?alleFertig:true;
+    return {seiten:p.seiten, suffix:WM_TEXT.solo+(gewertet||done?"":" (Zwischenstand)"), punkte:w.punkte, gewertet,
+      vorStart:!!w.vorStart, bannerZusatz:null, delta:null, deltaSeite:null, fmt:(v)=>typeof v==="number"?fmtBrettpunkte(v):v,
+      zeiten:null, paare:p.paare, wertungsModus:"solo"};
+  }
   let bahnEndeGemeldet=false;
   // FUEHRUNGSWECHSEL (Broadcast-Praesentation Runde 2, Vorschlag 1, 22.09./26.09.): das
   // Ereignis, das laut Konzept "jede Rennuebertragung als erstes zeigt" und das der Ticker
@@ -45741,6 +45842,9 @@
   // darum IMMER 6:6. Solange `gewertet` false ist, meldet das Rennen nur, DASS es zu Ende
   // ist — seit dem Prototyp betrifft das keine der fuenf Bahnen mehr.
   function bahnTeamstand(){
+    // WERTUNGSMODUS (28.11.): Spurt/Climbing/Zeitfahren als Solo-Duelle -- je Seite die Laeuferpunkte (bahnRangliste(),
+    // auf eine Nachkommastelle wie angezeigt), Platz 1 gegen Platz 1 usw.; Kopf, Banner und Buchung (spieleBahn) lesen das.
+    if((BA().wertung==="rang"||BA().wertung==="zeit")&&wmAnders(bahnDisc))return wmBahnStand();
     if(BA().wertung==="rang"){
       const w=bahnRangliste();
       // BANNERZUSATZ (Punkt 17, 30.09.): NUR fuer den Sieger-Banner-Text unten in
@@ -45748,7 +45852,7 @@
       // unangetastet fuer die laufende HUD-Unterzeile, s. deren eigener Aufruf), damit der
       // Banner GENAU EINEN sprechenden Zusatz bekommt, ohne die Live-Anzeige zu beruehren.
       const diff=Math.round(Math.abs(w.seiten[0]-w.seiten[1])*10)/10;
-      return {seiten:w.seiten, suffix:"Punkte nach Rang", punkte:w.punkte, gewertet:true,
+      return {seiten:w.seiten, suffix:wmMarke(bahnDisc,"Punkte nach Rang"), punkte:w.punkte, gewertet:true,
         vorStart:!!w.vorStart,
         bannerZusatz:diff>0?"mit "+diff+" Punkten Vorsprung":null};
     }
@@ -45848,7 +45952,7 @@
         const r1=(v)=>Math.round(v*10)/10;
         const pS=[r1(w.seiten[0]),r1(w.seiten[1])];
         const pDiff=r1(Math.abs(pS[0]-pS[1]));
-        return {seiten:pS, suffix:alleFertig?"Punkte":"Punkte (Zwischenstand)", punkte:w.punkte, gewertet:alleFertig,
+        return {seiten:pS, suffix:wmMarke(bahnDisc,alleFertig?"Punkte":"Punkte (Zwischenstand)"), punkte:w.punkte, gewertet:alleFertig,
           vorStart:!!w.vorStart, zusatz, bannerZusatz:alleFertig&&pDiff>0?"mit "+fmt(pDiff)+" Punkten Vorsprung":null,
           delta:null, deltaSeite:null, fmt, zeiten:null, einMass:true};
       }
@@ -64839,6 +64943,9 @@
       // Funktion, die #score/den Bug schon fuettert (updateHudBuehne()) -- statt der rohen
       // Summe, also dieselbe Zahl an beiden Stellen statt eines dritten Labels. Reine
       // Ableitung aus bereits vorhandenem Zustand, kein rr(), kein neuer Simulationswert.
+      // WERTUNGSMODUS (28.11.): abweichender Modus -> derselbe Stand wie #score und Banner.
+      : (istBuehne(disc)&&!(BB().heben&&SANDSACK_PAR_SZENE)&&wmAnders(buehneDisc))
+      ? wmBuehneStand().text
       : istBuehne(disc)
       ? (BB().wettessen
         // UEBERSICHTS-PAKET 03.11. (PR 1): dieselbe Einheit des Tages wie #score (updateHudBuehne()).
@@ -65513,8 +65620,9 @@
       setzeEsiegerKlasse(vorn&&vorn.side<2?vorn.side:null);
     } else if(stand.gewertet){
       const sieger=pL===pR?null:(pL>pR?0:1);
-      document.getElementById("esieger").textContent=
-        siegerBannerText(sieger,fmtSeite(pL)+" : "+fmtSeite(pR)+" "+stand.suffix,stand.bannerZusatz);
+      document.getElementById("esieger").textContent=stand.wertungsModus==="solo"
+        ? siegerBannerText(sieger,fmtSeite(pL)+" : "+fmtSeite(pR),WM_TEXT.solo)
+        : siegerBannerText(sieger,fmtSeite(pL)+" : "+fmtSeite(pR)+" "+stand.suffix,stand.bannerZusatz);
       setzeEsiegerKlasse(sieger);
     } else {
       document.getElementById("esieger").textContent=
@@ -65632,6 +65740,8 @@
     // dazu, muesste sie an BEIDEN Stellen ergaenzt werden; bis dahin sind es exakt die vier
     // Zweige, die BUEHNE_ART kennt (heben/duell/gauntlet/generisch).
     const art=BB();
+    // WERTUNGSMODUS (28.11.): abweichender Modus -> derselbe Stand, den die Buchung liest.
+    if(!(art.heben&&SANDSACK_PAR_SZENE)&&wmAnders(buehneDisc))return wmBuehneStand();
     if(art.heben&&SANDSACK_PAR_SZENE){
       // WEG C PARALLEL (Stufe 3): SILO-KG im Bild (Chris' Entscheidung, Task #74 — nicht mehr
       // Arbeitswert). Nach `done` der Sieger der Mechanik (Silo-kg, dann Saecke, dann Los) —
@@ -65671,6 +65781,20 @@
   // Funktionen oberhalb schon kennt. Reiner Textbaustein fuer den Sieger-Banner.
   function buehneEinheitLabel(art){
     if(art.heben&&SANDSACK_PAR_SZENE)return "Silo-kg";
+    // WERTUNGSMODUS (28.11.): der Banner nennt den Modus ("3 : 3 · Solo-Duelle", "287 : 271 · kg · Team-Score").
+    if(wmAnders(buehneDisc))return wmMarke(buehneDisc,wmBuehneStand().einheit);
+    return wmMarke(buehneDisc,buehneEinheitBasis(art));
+  }
+  // BANNER MIT MODUS (28.11.): "UNENTSCHIEDEN — 3 : 3 · Solo-Duelle" bzw. "… SIEGER — 2432 : 1803 kg · Team-Score". Ohne Modus
+  // (Disziplin ausserhalb der Tabelle) wie bisher "Stand · Einheit".
+  function wmBuehneBanner(sieger,stand){
+    const art=BB(), m=(art.heben&&SANDSACK_PAR_SZENE)?null:wertungsModusVon(buehneDisc);
+    if(!m)return siegerBannerText(sieger,stand.text,buehneEinheitLabel(art));
+    if(m==="solo")return siegerBannerText(sieger,stand.text,WM_TEXT.solo);
+    const basis=wmAnders(buehneDisc)?wmBuehneStand().einheit:buehneEinheitBasis(art);
+    return siegerBannerText(sieger,stand.text+(basis?" "+basis:""),WM_TEXT.team);
+  }
+  function buehneEinheitBasis(art){
     if(art.heben)return "Duelle";
     if(art.duell)return art.tennis?"Plätze":art.fechten?"Bahnen":"Bretter";
     if(art.gauntlet)return "Verbliebene";
@@ -65680,8 +65804,7 @@
   function renderEndstandBuehne(){
     endstandPodAus();
     const sieger=buehneSieger(), stand=buehneStand();
-    document.getElementById("esieger").textContent=
-      siegerBannerText(sieger,stand.text,buehneEinheitLabel(BB()));
+    document.getElementById("esieger").textContent=wmBuehneBanner(sieger,stand);
     setzeEsiegerKlasse(sieger);
     const w=wertungVon(disc);
     const alleZeilen=w.zeilen();
@@ -65769,7 +65892,9 @@
     endstandPodAus();
     const sieger=fsSieger(), stand=fsStand();
     document.getElementById("esieger").textContent=
-      siegerBannerText(sieger,stand.text,fsEinheitLabel());
+      // WERTUNGSMODUS (28.11.): Feldspiele sind fest Team-Score -- der Banner nennt es wie Buehne und Bahn ("87 : 79 Punkte · Team-Score").
+      (wertungsModusVon(feldspielDisc)?siegerBannerText(sieger,stand.text+" "+fsEinheitLabel(),WM_TEXT.team)
+        :siegerBannerText(sieger,stand.text,fsEinheitLabel()));
     setzeEsiegerKlasse(sieger);
     const w=wertungVon(disc);
     const alleZeilen=w.zeilen();
@@ -72900,6 +73025,8 @@
         M.zurueck(g);
         return {disziplin:bd, seiten:wegc.seiten.slice(), boxscore, gesamtKg:wegc.abgeliefertKg.slice(), sandsackWegC:wegc};
       }
+      // WERTUNGSMODUS (28.11.): im Team-Score zaehlt die Gesamt-kg-Summe (wmBuehneStand(), dieselbe Zahl wie Kopf/Banner).
+      if(wmAnders(bd)){ const st=wmBuehneStand(); M.zurueck(g); return {disziplin:bd, seiten:[st.a,st.b], boxscore}; }
       const seiten=[duelle(0),duelle(1)];
       const gesamtKg=[0,1].map(s=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.summe||0),0));
       M.zurueck(g);
@@ -73148,6 +73275,8 @@
       // EIN MASS (0b, 28.11.): Fechten bucht die Bahnen (1/½/0), die die Arena zeigt ("3 : 3 · BAHNEN"), nicht mehr die
       // kumulierten Treffer. Rueckweg "alt": Treffer wie bisher.
       const seiten=BUEHNE_ART[bd].fechten&&!einMassNeu()?[treffer(0),treffer(1)]:[bretter(0),bretter(1)];
+      // WERTUNGSMODUS (28.11.): im Team-Score zaehlen Punkte (Tennis) bzw. Treffer (Fechten) aller Plaetze/Bahnen.
+      if(wmAnders(bd)){ const st=wmBuehneStand(); seiten[0]=st.a; seiten[1]=st.b; }
       M.zurueck(g);
       return {disziplin:bd, seiten, boxscore};
     },
@@ -73205,6 +73334,8 @@
       const boxscore=namen.map(n=>({name:n,wert:wert[n]??0}));
       const summe=(s)=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.summe||0),0);
       const seiten=[summe(0),summe(1)];
+      // WERTUNGSMODUS (28.11.): Solo-Duelle -- gewonnene Paarungen Platz 1 gegen Platz 1 usw. (wmBuehneStand()).
+      if(wmAnders(bd)){ const st=wmBuehneStand(); seiten[0]=st.a; seiten[1]=st.b; }
       M.zurueck(g);
       return {disziplin:bd, seiten, boxscore};
     },
@@ -74410,6 +74541,39 @@
     // Fingerabdruck/Rueckweg um und liefert den vorherigen Hebel zurueck; null = Kader-Umschlag bzw. Vorgabe "neu".
     wertungEinMass:(r)=>{ const vorher=EIN_MASS_EXPLIZIT; EIN_MASS_EXPLIZIT=r==null?null:(r==="alt"?"alt":"neu"); return vorher; },
     wertungEinMassAktiv:()=>einMassNeu(),
+    // WERTUNGSMODUS (28.11.) -- MESSHEBEL: `wertungsModus(null | "anders" | {<disziplin>:"team"|"solo"})` stellt den Modus fuer
+    // Messung/Fingerabdruck um und liefert den vorherigen Hebel zurueck; null = Kader-Umschlag bzw. heutige Zuordnung,
+    // "anders" = jede Disziplin mit beiden Modi im jeweils anderen Modus. `wertungsModusVon(d)` liest den wirksamen Modus.
+    wertungsModus:(r)=>{ const vorher=WM_EXPLIZIT; WM_EXPLIZIT=r==null?null:(r==="anders"?"anders":(typeof r==="object"?{...r}:null)); return vorher; },
+    wertungsModusVon:(d)=>wertungsModusVon(d),
+    wertungsModusTabelle:()=>({heute:{...WM_HEUTE}, beide:[...WM_BEIDE], text:{...WM_TEXT}}),
+    // WERTUNGSMODUS-SONDE (tests/wertungsmodus-team-solo.test.ts): spielt die Disziplin ueber ihren produktiven Einstieg
+    // (Buchung) und noch einmal still (gleiche Saat, gleiche rr()-Folge) und liest dann rein lesend Kopf, Banner-Stand,
+    // Marke und die Einzelpaarungen. Waechter: Summe der Paarungen = Kopf = Banner = gebuchter Seitenstand.
+    wertungsModusSonde:(d,saat)=>{
+      const A=window.__arena;
+      const art=typeof BAHN_ART!=="undefined"&&BAHN_ART[d]?"bahn"
+        :typeof BUEHNE_ART!=="undefined"&&BUEHNE_ART[d]?(BUEHNE_ART[d].heben?"heben":BUEHNE_ART[d].duell?"duell":BUEHNE_ART[d].gauntlet?"gauntlet":"auftritt"):null;
+      if(!art)return null;
+      const einstieg=art==="bahn"?A.spieleBahn:art==="heben"?A.spieleBuehneHeben:art==="duell"?A.spieleBuehneDuell:art==="gauntlet"?A.spieleBuehneGauntlet:A.spieleBuehneAuftritt;
+      const gebucht=einstieg(d,saat);
+      const M=MOTOREN[d]; if(!M||!gebucht)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      try{
+        if(art==="bahn"){
+          stumm=true; try{ M.bau(saat); M.lauf(); } finally { stumm=false; }
+          const st=bahnTeamstand();
+          return {disziplin:d, modus:wertungsModusVon(d), gebucht:gebucht.seiten, banner:[st.seiten[0],st.seiten[1]],
+            kopf:st.seiten.map(v=>st.fmt?st.fmt(v):v).join(" : "), marke:st.suffix, paare:st.paare||null};
+        }
+        M.bau(saat); M.lauf();
+        const st=buehneStand();
+        const kopf=BB().duell?buehneDuellStandText():(wmAnders(d)?wmBuehneStand().text:st.text);
+        return {disziplin:d, modus:wertungsModusVon(d), gebucht:gebucht.seiten, banner:[st.a,st.b], kopf,
+          bannerText:wmBuehneBanner(buehneSieger(),st), marke:buehneEinheitLabel(BB()),
+          paare:st.paare||null};
+      } finally { M.zurueck(g); }
+    },
     breakingEnde:()=>ttEnde&&{...ttEnde},
     breakingProtokoll:()=>ttProtokoll.map(e=>({...e})),
     hockeyTwGsaxK:(k)=>{

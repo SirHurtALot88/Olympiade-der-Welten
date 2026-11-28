@@ -49,6 +49,7 @@
  * vier Einträge mit `rolle: "pod"` und einem zusätzlichen Platz-Feld einsetzen, ohne den Typ
  * selbst oder die Builder-Funktion umzubauen — nur ein neuer Zweig bei der Erzeugung.
  */
+import { wertungsModusFuer, type WertungsModus } from "@/lib/resolve/wertungs-modus";
 import type {
   DisciplineResultRecord,
   Fixture,
@@ -129,6 +130,11 @@ export type SpieltagsDuellDisziplin = {
    * ohne illustrierte Kulissen und fuer Vierer-Pod-Disziplinen.
    */
   kulisse: { id: string; label: string } | null;
+  /**
+   * WERTUNGSMODUS (28.11., lib/resolve/wertungs-modus.ts): Team-Score oder Solo-Duelle dieser Disziplin in der Saison -- die
+   * gebuchte Zeile, sonst der Saison-Stempel. `null` bei Vierer-Pods.
+   */
+  wertungsModus: WertungsModus | null;
 };
 
 /** EIN Mitglied eines Mini-DM-Pods, mit seinem Ergebnis (falls schon gewertet). */
@@ -567,6 +573,9 @@ export function buildSpieltagsUebersicht(
         // KULISSEN-FUNDAMENT (Baustein 1, 15.11.): nur mit Save-Kontext (derselbe Grund wie
         // `buildMiniDmPodsForSlot()` oben) -- ohne `saveId` kein Hinweis, statt einen Hash mit
         // leerer saveId zu zeigen, der spaeter (mit saveId) wieder eine andere Kulisse waehlte.
+        wertungsModus: isViererPodDiscipline(slot.disciplineId)
+          ? null
+          : (gespielt ? homeRow?.wertungsModus ?? awayRow?.wertungsModus ?? null : null) ?? wertungsModusFuer(gameState, slot.disciplineId),
         kulisse: options?.saveId
           ? waehleKulisseAnzeige({
               disciplineId: slot.disciplineId,

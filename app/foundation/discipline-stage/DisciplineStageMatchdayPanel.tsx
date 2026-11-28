@@ -85,6 +85,8 @@ export type MatchdayPanelSideResult =
       verhaeltnis?: number | null;
       /** Zeitsumme bzw. besiegte Gegner (Zeitfahren/Staffel/Breaking), s. `ErgebnisAnzeigeZahl`; fehlt bei aelteren Zeilen. */
       zahl?: ErgebnisAnzeigeZahl | null;
+      /** WERTUNGSMODUS (28.11., lib/resolve/wertungs-modus.ts): Team-Score oder Solo-Duelle der gebuchten Zeile; fehlt bei aelteren Zeilen. */
+      wertungsModus?: "team" | "solo" | null;
     }
   | {
       art: "gruppe";
