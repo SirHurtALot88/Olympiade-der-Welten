@@ -29,6 +29,7 @@ import {
   buildExpectedSellValueByPlayerId,
   type ExpectedSellValueEntry,
 } from "@/lib/market/transfermarkt-expected-sell-value";
+import { resolveMwVkAnzeige } from "@/lib/foundation/teams-portrait-sell-value";
 import { getTransfermarktBracket } from "@/lib/market/transfermarkt-fit";
 import { resolvePlayerPotentialRecordFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 
@@ -520,8 +521,12 @@ export function useFoundationCrossTabPlayerDirectory(input: {
         pps: (row) => row.playerPps ?? Number.NEGATIVE_INFINITY,
         ovr: (row) => row.playerOvr ?? Number.NEGATIVE_INFINITY,
         mvs: (row) => row.playerMvs ?? Number.NEGATIVE_INFINITY,
-        mw: (row) => getPlayerDisplayMarketValue(row.player) ?? Number.NEGATIVE_INFINITY,
-        sellValue: (row) => row.sellPreview?.grossSalePrice ?? Number.NEGATIVE_INFINITY,
+        mw: (row) =>
+          resolveMwVkAnzeige({
+            marketValue: getPlayerDisplayMarketValue(row.player),
+            vkBrutto: row.sellPreview?.grossSalePrice,
+            vkSichtbar: row.team?.humanControlled === true,
+          }).zahl ?? Number.NEGATIVE_INFINITY,
         salary: (row) => (row.roster ? getRosterEntrySalarySortValue(row.roster, row.player) : Number.NEGATIVE_INFINITY),
         contract: (row) => row.roster?.contractLength ?? 0,
         appearances: (row) => row.appearances ?? Number.NEGATIVE_INFINITY,
@@ -559,8 +564,12 @@ export function useFoundationCrossTabPlayerDirectory(input: {
       pps: (row) => row.playerPps ?? Number.NEGATIVE_INFINITY,
       ovr: (row) => row.playerOvr ?? Number.NEGATIVE_INFINITY,
       mvs: (row) => row.playerMvs ?? Number.NEGATIVE_INFINITY,
-      mw: (row) => getPlayerDisplayMarketValue(row.player) ?? Number.NEGATIVE_INFINITY,
-      sellValue: (row) => row.sellPreview?.grossSalePrice ?? Number.NEGATIVE_INFINITY,
+      mw: (row) =>
+        resolveMwVkAnzeige({
+          marketValue: getPlayerDisplayMarketValue(row.player),
+          vkBrutto: row.sellPreview?.grossSalePrice,
+          vkSichtbar: row.team?.humanControlled === true,
+        }).zahl ?? Number.NEGATIVE_INFINITY,
       salary: (row) => (row.roster ? getRosterEntrySalarySortValue(row.roster, row.player) : Number.NEGATIVE_INFINITY),
       contract: (row) => row.roster?.contractLength ?? 0,
       appearances: (row) => row.appearances ?? Number.NEGATIVE_INFINITY,

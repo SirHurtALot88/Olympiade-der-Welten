@@ -1,5 +1,6 @@
 "use client";
 
+import { formatMwVkDifferenz } from "@/lib/foundation/teams-portrait-sell-value";
 import { Fragment, useMemo, useRef, useState, type ReactNode } from "react";
 
 import FoundationPlayerPortraitCard, {
@@ -454,29 +455,26 @@ function getMoneyDeltaClass(value: number | null | undefined, positiveDirection:
  */
 function buildRosterSaleValueStat(player: TeamDetailDrawerPlayerCard): FoundationPlayerPortraitEconomyStat {
   if (!isFiniteNumber(player.saleValue)) {
+    // Fremde Spieler: Marktwert (exakt sichtbar), ohne Klammer.
     return {
       label: "MW",
       value: formatNlNumber(player.marketValue, 2),
-      delta:
-        isFiniteNumber(player.marketValueDelta) && Math.abs(player.marketValueDelta) >= 0.01
-          ? formatSignedNlNumber(player.marketValueDelta, 2)
-          : null,
-      deltaClass: getMoneyDeltaClass(player.marketValueDelta, "higher"),
       title: getGameTermTooltip("MW") ?? undefined,
     };
   }
 
-  const aufschlag = player.saleValueVsMarketValue ?? null;
+  // Eigene Spieler: MW = aktueller VK, in Klammern VK − MW (gruen/rot) — `formatMwVkDifferenz`.
+  const aufschlag = formatMwVkDifferenz(player.saleValueVsMarketValue ?? null);
   return {
-    label: "VK",
+    label: "MW",
     value: formatNlNumber(player.saleValue, 2),
-    delta: isFiniteNumber(aufschlag) && Math.abs(aufschlag) >= 0.01 ? formatSignedNlNumber(aufschlag, 2) : null,
-    deltaClass: getMoneyDeltaClass(aufschlag, "higher"),
+    delta: aufschlag.delta,
+    deltaClass: aufschlag.deltaClass,
     title: [
-      `Verkaufswert diese Saison: ${formatNlNumber(player.saleValue, 2)}`,
+      `Aktueller Verkaufspreis (VK): ${formatNlNumber(player.saleValue, 2)}`,
       `Marktwert: ${formatNlNumber(player.marketValue, 2)}`,
-      isFiniteNumber(aufschlag)
-        ? `Verkaufsfaktor: ${formatSignedNlNumber(aufschlag, 2)} (Alter, Restlaufzeit, Form)`
+      isFiniteNumber(player.saleValueVsMarketValue)
+        ? `Differenz VK − MW: ${formatSignedNlNumber(player.saleValueVsMarketValue, 2)} (Alter, Restlaufzeit, Form)`
         : null,
     ]
       .filter(Boolean)

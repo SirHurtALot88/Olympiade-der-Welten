@@ -36,14 +36,16 @@ describe("sell value / spielplan mutators / standings top-3 ui wiring", () => {
     // Zeilen tragen den vorgerechneten Netto-Verkaufswert aus der Batch-Rechnung.
     expect(hookText).toContain("buildExpectedSellValueByPlayerId");
     expect(hookText).toContain("sellPreview");
-    // Sortierbar über beide Accessor-Karten (Memo + Effekt).
-    expect(hookText.match(/sellValue: \(row\)/g)?.length).toBe(2);
+    // Seit 28.11. ist der VK in der MW-Spalte aufgegangen (MW = aktueller VK, Differenz in Klammern):
+    // sortierbar über beide Accessor-Karten (Memo + Effekt) nach der gezeigten Zahl.
+    expect(hookText.match(/resolveMwVkAnzeige\(/g)?.length).toBe(2);
 
-    // Spalte im Katalog + Sichtbarkeit + Zelle + Export.
-    expect(tableText).toContain('id: "sellValue"');
-    expect(tableText).toContain('isColumnVisible("sellValue")');
-    expect(tableText).toContain('case "sellValue"');
-    expect(presetsText).toContain('"sellValue"');
+    // Spalte im Katalog + Sichtbarkeit + Zelle + Export; keine eigene VK-Wert-Spalte mehr.
+    expect(tableText).toContain('id: "mw"');
+    expect(tableText).toContain('isColumnVisible("mw")');
+    expect(tableText).toContain('case "mw"');
+    expect(tableText).not.toContain('id: "sellValue"');
+    expect(presetsText).not.toContain('"sellValue",');
   });
 
   it("spielplan shows rolled matchday mutators with hit counts and hover players", async () => {

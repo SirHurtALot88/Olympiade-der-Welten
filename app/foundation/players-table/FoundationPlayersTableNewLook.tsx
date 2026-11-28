@@ -91,6 +91,7 @@ import {
   getTeamTransferWishlistEntries,
   type PlayerTableScope,
 } from "@/app/foundation/foundation-page-client-exports";
+import { formatMwVkDifferenz, resolveMwVkAnzeige } from "@/lib/foundation/teams-portrait-sell-value";
 import BudgetedMediaImage from "@/components/foundation/BudgetedMediaImage";
 import {
   NlBarChart,
@@ -425,23 +426,15 @@ const NL_PLAYERS_COLUMNS: ReadonlyArray<{
     tooltip: "Marktwert-Score. Bronzene Spaltenfarbe; der Rang-Chip zeigt den ligaweiten Platz.",
     highlight: "mvs",
   },
-  { id: "mw", label: "MW", sortKey: "mw", align: "right", tooltip: "Marktwert" },
   {
-    id: "sellValue",
-    label: "VK-Wert",
-    sortKey: "sellValue",
+    id: "mw",
+    label: "MW",
+    sortKey: "mw",
     align: "right",
-    // Bewusst NICHT nochmal der Marktwert (dafür gibt es die MW-Spalte), sondern
-    // der PREIS, den der Spieler erzielt: Marktwert × Verkaufsfaktor. Der Faktor
-    // kommt aus der Leistung plus dem Rang innerhalb der eigenen Preisklasse.
-    //
-    // Hier stand vorher der NETTO-Erlös (abzüglich Rest-Buyout). Das mischte zwei
-    // Dinge: der Buyout haengt am Vertrag, nicht am Spieler, und bei Mehrjahres-
-    // vertraegen konnte die Zahl negativ werden — der eigentliche Wert des Spielers
-    // war dann nicht mehr ablesbar. Buyout und Netto stehen jetzt im Zellen-Tooltip,
-    // Gewinn/Verlust im Chip daneben.
+    // Chris, 28.11.: „MW = aktueller VK und in Klammern die Diff zum normalen MW“. Die frühere Spalte
+    // „VK-Wert“ ist hier aufgegangen. Eine Rechenstelle: `resolveMwVkAnzeige`.
     tooltip:
-      "Verkaufspreis = Saison-MW × Verkaufsfaktor (aus Leistung und Rang in der eigenen Preisklasse). Brutto — ein noch offener Rest-Buyout ist NICHT abgezogen; er steht im Tooltip der Zelle, zusammen mit dem Netto-Erlös und dem Gewinn gegenüber dem Kaufpreis. Der Chip daneben ist der Aufschlag des Verkaufsfaktors: VK-Wert minus Saison-MW, beides in dieser Zeile ablesbar. \"—\" bei Free Agents (kein Kader, kein Verkauf). " +
+      "MW = aktueller Verkaufspreis (VK) = Saison-MW × Verkaufsfaktor (aus Leistung und Rang in der eigenen Preisklasse), in Klammern die Differenz zum normalen Marktwert (VK minus Marktwert; grün = VK liegt darüber). Brutto — ein noch offener Rest-Buyout ist NICHT abgezogen; er steht im Tooltip der Zelle. Fremde Spieler und Free Agents zeigen den Marktwert (exakt sichtbar), ohne Klammer; sortiert wird nach der gezeigten Zahl. " +
       SAISON_MW_ERKLAERUNG,
   },
   { id: "salary", label: "Gehalt", sortKey: "salary", align: "right" },
@@ -1669,7 +1662,12 @@ export default function FoundationPlayersTableNewLook({
     const portrait = getPlayerPortraitModel(row.player);
     const teamLogo = row.team ? getTeamLogoModel(row.team, { variant: "thumb" }) : null;
     const marketValue = getPlayerDisplayMarketValue(row.player);
-    const marketValueDelta = getPlayerDisplayMarketValueDelta(row.player, row.roster, gameState);
+    const mwAnzeige = resolveMwVkAnzeige({
+      marketValue,
+      vkBrutto: row.sellPreview?.grossSalePrice,
+      vkSichtbar: row.team?.humanControlled === true,
+    });
+    const mwDifferenz = formatMwVkDifferenz(mwAnzeige.differenz);
     const annualSalary = row.roster
       ? getRosterEntryDisplaySalary(row.roster, row.player)
       : getPlayerDisplaySalary(row.player);
@@ -2011,39 +2009,11 @@ export default function FoundationPlayersTableNewLook({
         </td>
         ) : null}
         {isColumnVisible("mw") ? (
-        <td className={`nl-players-td-money${sortCellClass("mw")}`}>
-          <span className="nl-players-money">
-            <PlayersSellHover
-              panelId={`nl-players-mw-${row.player.id}`}
-              ariaLabel={`Marktwert ${row.player.name}`}
-              panel={renderMarketValuePanel({
-                name: row.player.name,
-                herleitung: row.marketValueBreakdown,
-                disciplines: gameState.disciplines,
-              })}
-            >
-              <span className="nl-tnum">{formatNlMoney(marketValue)}</span>
-            </PlayersSellHover>
-            {/* Formatfix (Durchklick): Geld-Deltas liefen mit 2 Nachkommastellen („+54,27")
-                neben 1-Nachkommastellen-Geldwerten (formatNlMoney) — jetzt überall das
-                Haus-Format mit einer Nachkommastelle (gilt für alle Geld-Delta-Chips
-                dieser Datei). */}
-            {marketValueDelta != null && marketValueDelta !== 0 ? (
-              <NlDeltaChip
-                value={marketValueDelta}
-                format={(n) => `${n > 0 ? "+" : ""}${formatNlNumber(n, 1)}`}
-                title="Marktwert-Entwicklung gegenüber der Baseline"
-              />
-            ) : null}
-          </span>
-        </td>
-        ) : null}
-        {isColumnVisible("sellValue") ? (
         <td
-          className={`nl-players-td-money${sortCellClass("sellValue")}`}
+          className={`nl-players-td-money${sortCellClass("mw")}`}
           title={
-            row.sellPreview
-              ? `Verkaufspreis = Saison-MW × Verkaufsfaktor = ${formatNlMoney(row.sellPreview.grossSalePrice)}. ${SAISON_MW_ERKLAERUNG}` +
+            mwAnzeige.istVk && row.sellPreview
+              ? `MW = aktueller VK. Verkaufspreis = Saison-MW × Verkaufsfaktor = ${formatNlMoney(row.sellPreview.grossSalePrice)}. ${SAISON_MW_ERKLAERUNG}` +
                 (row.sellPreview.buyoutCost != null && row.sellPreview.buyoutCost > 0
                   ? ` · Bei einem Verkauf JETZT geht davon noch der Rest-Buyout von ${formatNlMoney(row.sellPreview.buyoutCost)} ab → ${formatNlMoney(row.sellPreview.expectedSellValue)} netto.`
                   : " · Kein Rest-Buyout (Vertrag läuft aus) — der Preis geht voll ins Team-Cash.") +
@@ -2052,58 +2022,43 @@ export default function FoundationPlayersTableNewLook({
                       row.sellPreview.profitVsPurchase > 0 ? "+" : ""
                     }${formatNlMoney(row.sellPreview.profitVsPurchase)}.`
                   : "")
-              : "Kein Verkaufswert — Free Agent (kein Kader) oder kein belastbarer Marktwert."
+              : "Marktwert — den Verkaufspreis (VK) zeigt die Liste nur bei eigenen Spielern."
           }
         >
           <span className="nl-players-money">
-            {/* Die Spalte zeigt den PREIS, den der Spieler erzielt (Marktwert × Verkaufsfaktor) —
-                nicht den Netto-Erlös. Vorher stand hier Netto, also abzüglich Rest-Buyout: bei
-                Mehrjahresverträgen konnte das negativ werden und verdeckte den eigentlichen Wert
-                des Spielers. Der Buyout haengt am Vertrag, nicht am Spieler; er steht jetzt im
-                Tooltip und im G/V-Chip daneben. */}
-            <PlayersSellHover
-              panelId={`nl-players-sell-${row.player.id}`}
-              ariaLabel={`Verkaufspreis ${row.player.name}`}
-              panel={renderSellFactorPanel({
-                name: row.player.name,
-                breakdown: row.sellPreview?.saleFactorBreakdown ?? null,
-                grossSalePrice: row.sellPreview?.grossSalePrice ?? null,
-              })}
-            >
-              <span className="nl-tnum">{row.sellPreview ? formatNlMoney(row.sellPreview.grossSalePrice) : "—"}</span>
-            </PlayersSellHover>
-            {/* GEMELDET: „VK wert + wird hier falsch angezeigt, angeblich nur geringes plus obwohl
-                der Wert change eigentlich >12 mio oder so sein sollte."
-
-                Der Chip stand neben dem BRUTTO-Preis, rechnete aber Netto minus Kaufpreis — also
-                mit dem Rest-Buyout drin, der nirgends in der Zeile steht. Am Spielstand gemessen:
-                Brutto 92,8 / Chip −28,32, und die 28,32 waren exakt der Buyout. Zwei Spieler mit
-                demselben Wertzuwachs bekamen damit voellig verschiedene Chips, nur weil der eine
-                laenger unter Vertrag stand. Herleiten liess sich die Zahl aus der Zeile nie.
-
-                Jetzt steht dort, was die Spalte ueberhaupt aussagt: der Aufschlag des
-                Verkaufsfaktors, also VK-Wert minus Marktwert — beide Zahlen stehen nebeneinander
-                in der Tabelle, die Rechnung geht auf dem Bildschirm auf. Buyout, Netto und der
-                Gewinn gegenueber dem Kaufpreis stehen weiter im Tooltip der Zelle. */}
-            {(() => {
-              if (!row.sellPreview || marketValue == null || !Number.isFinite(marketValue)) {
-                return null;
-              }
-              const aufschlag = row.sellPreview.grossSalePrice - marketValue;
-              // Wie die MW-Spalte nebenan: kein Chip bei 0. Ein Faktor von 1,0 ist daran zu
-              // erkennen, dass beide Betraege gleich sind — ein „±0,00" in jeder Zeile waere
-              // nur Rauschen.
-              if (Math.abs(aufschlag) < 0.005) {
-                return null;
-              }
-              return (
-                <NlDeltaChip
-                  value={aufschlag}
-                  format={(n) => `${n > 0 ? "+" : ""}${formatNlNumber(n, 1)}`}
-                  title={`Aufschlag des Verkaufsfaktors: ${formatNlMoney(row.sellPreview.grossSalePrice)} Verkaufspreis − ${formatNlMoney(marketValue)} Marktwert`}
-                />
-              );
-            })()}
+            {mwAnzeige.istVk ? (
+              <PlayersSellHover
+                panelId={`nl-players-mw-${row.player.id}`}
+                ariaLabel={`Verkaufspreis ${row.player.name}`}
+                panel={renderSellFactorPanel({
+                  name: row.player.name,
+                  breakdown: row.sellPreview?.saleFactorBreakdown ?? null,
+                  grossSalePrice: row.sellPreview?.grossSalePrice ?? null,
+                })}
+              >
+                <span className="nl-tnum">{formatNlMoney(mwAnzeige.zahl)}</span>
+              </PlayersSellHover>
+            ) : (
+              <PlayersSellHover
+                panelId={`nl-players-mw-${row.player.id}`}
+                ariaLabel={`Marktwert ${row.player.name}`}
+                panel={renderMarketValuePanel({
+                  name: row.player.name,
+                  herleitung: row.marketValueBreakdown,
+                  disciplines: gameState.disciplines,
+                })}
+              >
+                <span className="nl-tnum">{formatNlMoney(mwAnzeige.zahl)}</span>
+              </PlayersSellHover>
+            )}
+            {mwDifferenz.delta != null ? (
+              <small
+                className={`nl-tnum ${mwDifferenz.deltaClass}`}
+                title={`Differenz zum normalen Marktwert: ${formatNlMoney(mwAnzeige.zahl)} Verkaufspreis − ${formatNlMoney(marketValue)} Marktwert`}
+              >
+                {mwDifferenz.delta}
+              </small>
+            ) : null}
           </span>
         </td>
         ) : null}
@@ -2289,11 +2244,16 @@ export default function FoundationPlayersTableNewLook({
         return formatWholeNumber(row.playerOvr);
       case "mvs":
         return row.playerMvs != null ? formatPpsValue(row.playerMvs) : "—";
-      case "mw":
-        return formatNlMoney(getPlayerDisplayMarketValue(row.player));
-      case "sellValue":
-        // Derselbe Wert wie in der Zelle: Marktwert × Verkaufsfaktor (brutto, ohne Buyout).
-        return row.sellPreview ? formatNlMoney(row.sellPreview.grossSalePrice) : "—";
+      case "mw": {
+        // Wie die Zelle: VK (eigene Spieler) bzw. Marktwert, dahinter die Differenz in Klammern.
+        const anzeige = resolveMwVkAnzeige({
+          marketValue: getPlayerDisplayMarketValue(row.player),
+          vkBrutto: row.sellPreview?.grossSalePrice,
+          vkSichtbar: row.team?.humanControlled === true,
+        });
+        const diff = formatMwVkDifferenz(anzeige.differenz);
+        return `${formatNlMoney(anzeige.zahl)}${diff.delta ? ` ${diff.delta}` : ""}`;
+      }
       case "salary": {
         const annualSalary = row.roster
           ? getRosterEntryDisplaySalary(row.roster, row.player)

@@ -29,6 +29,8 @@ import { buildExpectedSellValueByPlayerId } from "@/lib/market/transfermarkt-exp
 import {
   buildTeamsPortraitMwDelta,
   buildTeamsPortraitMwValueText,
+  formatMwVkDifferenz,
+  resolveMwVkAnzeige,
   resolveTeamsPortraitSellValueDisplay,
 } from "@/lib/foundation/teams-portrait-sell-value";
 import FoundationPlayerPortraitCard from "@/components/foundation/player-portrait-card/FoundationPlayerPortraitCard";
@@ -194,11 +196,10 @@ describe("Kaderkarte und Spielerliste zeigen dieselbe VK-Zahl (Definitions-Gleic
       />,
     );
 
-    // Die Karte muss den VK-Preis in Klammern hinter dem Marktwert zeigen (Chris' Entscheidung:
-    // MW ist die Leitzahl, VK steht dahinter in Klammern) — als Text extrahiert und als ZAHL
-    // verglichen, nicht als String-Fundstelle.
-    const match = html.match(/\(VK\s+([\d.,−-]+)/);
-    expect(match, `VK-Klammer nicht im gerenderten HTML gefunden:\n${html}`).toBeTruthy();
+    // Die Karte muss den VK als Hauptzahl zeigen (Chris 28.11.: „MW = aktueller VK“) — als Text
+    // extrahiert und als ZAHL verglichen, nicht als String-Fundstelle.
+    const match = html.match(/<strong[^>]*>([\d.,−-]+) C</);
+    expect(match, `VK-Hauptzahl nicht im gerenderten HTML gefunden:\n${html}`).toBeTruthy();
     const kartenVkWert = parseNlNumber(match![1]);
 
     expect(kartenVkWert).toBeCloseTo(spielerlisteVkWert, 1);
@@ -206,14 +207,27 @@ describe("Kaderkarte und Spielerliste zeigen dieselbe VK-Zahl (Definitions-Gleic
     expect(kartenVkWert).not.toBeCloseTo(entry.expectedSellValue, 1);
   });
 
-  it("MW und VK, darunter die farbige Differenz VK − MW (keine Trainings-Aenderung des MW mehr)", () => {
+  it("Hauptzahl = VK, in Klammern VK − MW (gruen/rot); keine Trainings-Aenderung des MW mehr", () => {
     const display = resolveTeamsPortraitSellValueDisplay({ entry, marketValue: player.displayMarketValue });
     const text = buildTeamsPortraitMwValueText({ marketValue: player.displayMarketValue, sellValueDisplay: display });
-    expect(text).toMatch(/\(VK\s+[\d.,]+\)$/);
+    expect(parseNlNumber(text.replace(" C", ""))).toBeCloseTo(entry.grossSalePrice, 1);
+    expect(text).not.toContain("VK");
     const diff = buildTeamsPortraitMwDelta(display);
     const erwartet = entry.grossSalePrice - player.displayMarketValue!;
     expect(diff.deltaClass).toBe(erwartet > 0 ? "text-positive" : "text-negative");
-    expect(diff.delta).toContain(String(Math.abs(Math.round(erwartet))).slice(0, 1));
+    expect(diff.delta).toMatch(/^\([+−-]?[\d.,]+\)$/);
     expect(buildTeamsPortraitMwDelta(null)).toEqual({ delta: null, deltaClass: "" });
+  });
+
+  it("fremde Spieler (kein VK sichtbar): Hauptzahl bleibt der Marktwert, keine Klammer", () => {
+    const fremd = resolveMwVkAnzeige({ marketValue: 33.3, vkBrutto: 45.1, vkSichtbar: false });
+    expect(fremd).toEqual({ zahl: 33.3, differenz: null, istVk: false });
+    expect(buildTeamsPortraitMwValueText({ marketValue: 33.3, sellValueDisplay: null })).toBe("33,3 C");
+    const eigen = resolveMwVkAnzeige({ marketValue: 34.6, vkBrutto: 45.1, vkSichtbar: true });
+    expect(eigen.zahl).toBe(45.1);
+    expect(eigen.differenz).toBeCloseTo(10.5, 5);
+    expect(formatMwVkDifferenz(eigen.differenz)).toEqual({ delta: "(+10,5)", deltaClass: "text-positive" });
+    expect(formatMwVkDifferenz(-2.34).deltaClass).toBe("text-negative");
+    expect(formatMwVkDifferenz(-2.34).delta).toMatch(/^\([−-]2,3\)$/);
   });
 });
