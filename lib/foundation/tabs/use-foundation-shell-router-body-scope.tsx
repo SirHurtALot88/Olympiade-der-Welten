@@ -402,6 +402,7 @@ import {
   shouldBuildSortedSeasonStandRows,
   shouldBuildLeagueTrainingLeaderRows,
 } from "@/lib/foundation/tabs/season-v2-derivations";
+import { standingsFeedFuerSaison } from "@/lib/foundation/tabs/saisonstand-zeilen-quelle";
 import { useSeasonStandRows } from "@/lib/foundation/tabs/use-season-stand-rows";
 import { baueStartseiteModern } from "@/lib/foundation/startseite-modern";
 import {
@@ -11496,7 +11497,10 @@ export function useFoundationShellRouterBodyScope({
   // Feed für "allTimeTable" mit-lädt). Ohne geladenen Feed bleibt die Ewige
   // Tabelle ehrlich auf Archiv-Saisons beschränkt (kein erfundener Live-Wert).
   const allTimeTableLiveStandingsByTeamId = useMemo(() => {
-    if (!shouldBuildAllTimeTable || !seasonStandingsFeed) {
+    // Nur ein Feed DER LAUFENDEN Saison ist ein Live-Stand: ein Archiv-Feed der Vorsaison (nach dem
+    // Saisonwechsel) truege deren Endpunkte als „live" in die Ewige Tabelle (Chris, 28.11.).
+    const liveFeed = standingsFeedFuerSaison(seasonStandingsFeed, gameState.season.id, gameState.season.id);
+    if (!shouldBuildAllTimeTable || !liveFeed) {
       return undefined;
     }
     // Der Standings-Feed liefert den Team-Marktwert nicht immer (z. B. an MD1) —
@@ -11518,7 +11522,7 @@ export function useFoundationShellRouterBodyScope({
       );
     }
     return Object.fromEntries(
-      seasonStandingsFeed.items.map((item) => [
+      liveFeed.items.map((item) => [
         item.teamId,
         {
           rank: item.rank ?? null,

@@ -134,6 +134,8 @@ export function useTeamOverviewSlice(input: {
     enabled: input.enabled,
     payload,
     rows: payload?.rows ?? [],
+    /** Saison, fuer die die geladene Slice gebaut wurde — der Saisonstand prueft sie gegen die gezeigte Saison. */
+    seasonId: payload?.scope?.seasonId ?? null,
     loading,
     error,
   };
