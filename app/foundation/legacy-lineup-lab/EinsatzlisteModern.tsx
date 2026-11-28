@@ -114,7 +114,7 @@ function LastZahl({ b, gross }: { b: SlotBelastungsVorschau | null; gross?: bool
   const titel =
     b.regel === "v2" && b.teile
       ? `Last ${ZAHL.format(b.last)}: Grundlast ${ZAHL.format(b.teile.grundlast)} (Belastung ${BELASTUNGS_STUFEN_TEXT[b.teile.stufe]}, Schwelle ${b.teile.schwelle})${b.zusatzText ? `, ${b.zusatzText}` : ""}. Erschöpfung ${Math.round(b.fatigueVorher)} → ${Math.round(b.fatigueNachher)}, Verletzungsrisiko ${ZAHL.format(b.risikoProzent)} %.`
-      : `Last ${ZAHL.format(b.last)} (für jeden Platz gleich). Erschöpfung ${Math.round(b.fatigueVorher)} → ${Math.round(b.fatigueNachher)}, Verletzungsrisiko ${ZAHL.format(b.risikoProzent)} %.`;
+      : `Last ${ZAHL.format(b.last)} (alte Belastungsregel dieser Saison: 16 × Trait × Einsatz, für jeden Platz gleich; die Staffelung nach Platz und Resistenz gilt ab der nächsten Saison). Erschöpfung ${Math.round(b.fatigueVorher)} → ${Math.round(b.fatigueNachher)}, Verletzungsrisiko ${ZAHL.format(b.risikoProzent)} %.`;
   return (
     <span className={`elm-lz is-${b.ton}${gross ? " is-gross" : ""} bc-t`} data-bc-tip={titel} data-testid="elm-last-zahl">
       {ZAHL.format(b.last)}
@@ -164,6 +164,8 @@ function GegnerRangKopf({ gegner }: { gegner: GegnerRangZeile[] }) {
         return (
           <span key={g.teamId}>
             {pod ? g.kuerzel : g.name} <b className="bc-t">{r != null ? `${r}.` : "–"}</b>
+            {g.liga != null && g.ligaName && !pod ? <span>{g.ligaName}</span> : null}
+            {g.gesamt != null && g.gesamtVon != null && g.liga != null ? <small className="bc-t">· {g.gesamt}. von {g.gesamtVon}</small> : null}
           </span>
         );
       })}

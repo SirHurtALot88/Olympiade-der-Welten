@@ -20,6 +20,7 @@
  * Jeder Rechenweg fragt `marketingAktiv(gameState)`, nie die Variable.
  */
 import { istJeSpieltagSaison } from "@/lib/finance/finanzen-je-spieltag";
+import { MARKETING_KONFIG } from "@/lib/marketing/marketing-modell";
 import { FANPROFILE, type Fanfarbe } from "@/lib/marketing/marketing-daten";
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 
@@ -77,7 +78,7 @@ export function marketingRegelFuerNeueSaison(
   return {
     seasonId,
     regel: s === "an" ? "an" : "aus",
-    ...(s === "an" ? { version: "klausel-v2" as const } : {}),
+    ...(s === "an" ? { version: "klausel-v2" as const, teamAnteilMax: MARKETING_KONFIG.teamAnteilMax } : {}),
     ...(optionen?.gesichtVorsaison ? { gesichtVorsaison: optionen.gesichtVorsaison } : {}),
     ...(optionen?.klassenVorliebe && Object.keys(optionen.klassenVorliebe).length ? { klassenVorliebe: optionen.klassenVorliebe } : {}),
     fanfarbe: optionen?.fanfarbe ?? startFanfarben(teamIds),
@@ -138,4 +139,12 @@ export function marketingAktiv(gameState: MarketingQuelle): boolean {
 export function werbeklauselAktiv(gameState: MarketingQuelle): boolean {
   if (!marketingAktiv(gameState)) return false;
   return gueltigerMarketingStempel(gameState)?.version === "klausel-v2";
+}
+
+/**
+ * Obergrenze des Team-Anteils in Prozent (Chris, 28.11.: Spieler-Standard 60 %, Team hoechstens 70 %). Steht im Stempel
+ * (`teamAnteilMax`): neues Spiel sofort, laufender Spielstand ab dem naechsten Saisonwechsel; ein Stempel ohne das Feld rechnet weiter mit 65.
+ */
+export function teamAnteilMaxFuer(gameState: MarketingQuelle): number {
+  return gueltigerMarketingStempel(gameState)?.teamAnteilMax ?? MARKETING_KONFIG.teamAnteilMaxAlt;
 }

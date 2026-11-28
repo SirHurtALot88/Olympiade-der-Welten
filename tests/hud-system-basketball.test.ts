@@ -214,7 +214,10 @@ describe.skipIf(!chromiumVerfuegbar())("HUD-System Basketball (Arena-Motor, Chro
 
   it("laufendes Spiel: gezeigt = gebucht; Klicks und Tasten", async () => {
     await seite.click("#play");
-    await seite.click("#hudBedien [data-hud-aktion=tempo]");
+    // Seit 28.11. gibt es EINE Bedienleiste (.ctrl, Overlay auf der Leinwand): Start, Tempo und Stand nur einmal
+    // (#play, #spd, #lsKnopf); #hudBedien traegt darin nur noch Spieler, Filter und Kamera, seine Doubletten sind
+    // ausgeblendet (docs/design/arena-bildausschnitt-28-11.md). Die Aktion selbst bleibt dieselbe.
+    await seite.click("#spd");
     expect((await seite.textContent("#spd"))?.trim()).not.toBe("Tempo 1×");
     await seite.waitForFunction(() => {
       const s = document.getElementById("score")?.textContent || "";
