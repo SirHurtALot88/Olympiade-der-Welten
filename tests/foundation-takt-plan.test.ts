@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
-import { baueTaktPlan, entscheideLeertaste } from "@/lib/foundation/foundation-takt-plan";
+import { baueTaktPlan, entscheideLeertaste, ersterKritischerSprung } from "@/lib/foundation/foundation-takt-plan";
 import type { GameFlowStep } from "@/lib/foundation/game-flow-controller";
 import { abonniereTaktAblauf, getTaktAblaufOffen, setTaktAblaufOffen } from "@/lib/foundation/takt-ablauf-store";
 
@@ -24,8 +24,8 @@ describe("Leertaste = weiter (Taktgeber, 18.11.)", () => {
     expect(entscheideLeertaste(basis)).toBe("weiter");
   });
 
-  it("bei kritischen Punkten geht sie NICHT weiter: erst Ablauf zeigen, beim zweiten Druck springen", () => {
-    expect(entscheideLeertaste({ ...basis, anzahlKritisch: 1 })).toBe("ablauf-zeigen");
+  it("bei kritischen Punkten geht sie NICHT weiter, sondern springt sofort zum Ereignis (28.11.)", () => {
+    expect(entscheideLeertaste({ ...basis, anzahlKritisch: 1 })).toBe("springen");
     expect(entscheideLeertaste({ ...basis, anzahlKritisch: 2, ablaufOffen: true })).toBe("springen");
   });
 
@@ -132,5 +132,61 @@ describe("Sponsorwahl offen vor Spieltag 1 (23.11.)", () => {
     const eintrag = plan.schritte.find((s) => s.id === "schritt:choose_sponsor");
     expect(eintrag?.status).toBe("gelb");
     expect(plan.kritisch).toHaveLength(0);
+  });
+});
+
+describe("Pflicht-Ereignis: Klick und Leertaste springen direkt hin (28.11.)", () => {
+  const arten: Array<{ art: string; titel: string }> = [
+    { art: "Einsatzliste/Taktik", titel: "Lineup fehlt" },
+    { art: "Entscheidung", titel: "Verhandlung offen" },
+    { art: "Vertrag", titel: "Vertrag läuft aus" },
+    { art: "Sponsor-Termin", titel: "Sponsorentermin wartet" },
+    { art: "Kasse", titel: "Kasse unter null" },
+  ];
+  for (const { art, titel } of arten) {
+    it(`${art}: kritischer Inbox-Eintrag ruft genau sein eigenes Ziel`, () => {
+      const ziel = vi.fn();
+      const anderes = vi.fn();
+      const plan = baueTaktPlan({
+        steps: [],
+        currentStepId: "",
+        formatGrund: (g) => g,
+        sprungZuSchritt: () => () => undefined,
+        inbox: [
+          { id: "i1", title: titel, detail: "d", severity: "critical", sprung: ziel },
+          { id: "i2", title: "Hinweis", detail: "d", severity: "warning", sprung: anderes },
+        ],
+      });
+      expect(plan.kritisch).toHaveLength(1);
+      expect(entscheideLeertaste({ ...basis, anzahlKritisch: plan.kritisch.length })).toBe("springen");
+      ersterKritischerSprung(plan)?.();
+      expect(ziel).toHaveBeenCalledTimes(1);
+      expect(anderes).not.toHaveBeenCalled();
+    });
+  }
+
+  it("ohne kritische Punkte gibt es kein Sprungziel (Weiter läuft normal)", () => {
+    expect(ersterKritischerSprung({ kritisch: [] })).toBeNull();
+  });
+
+  it("rote Schritte des Ablaufs springen zu ihrem Schritt", () => {
+    const ziel = vi.fn();
+    const plan = baueTaktPlan({
+      steps: [schritt("set_lineup", "blocked", { blockers: ["missing_lineup"] })],
+      currentStepId: "set_lineup",
+      formatGrund: (g) => g,
+      sprungZuSchritt: () => ziel,
+      inbox: [],
+    });
+    ersterKritischerSprung(plan)?.();
+    expect(ziel).toHaveBeenCalledTimes(1);
+  });
+
+  it("Taktgeber und Scope-Hook nutzen dieselbe Sprungquelle; Inbox ist auf das aktive Team begrenzt", () => {
+    const takt = readFileSync(path.join(process.cwd(), "app/foundation/shell/FoundationTaktgeber.tsx"), "utf8");
+    expect(takt).toContain("ersterKritischerSprung(planRef.current)");
+    const hook = readFileSync(path.join(process.cwd(), "lib/foundation/tabs/use-foundation-shell-router-body-scope.tsx"), "utf8");
+    expect(hook).toContain("ersterKritischerSprung(taktPlan)");
+    expect(hook).toContain("activeTeamOpenInboxItems.map");
   });
 });

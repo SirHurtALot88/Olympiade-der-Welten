@@ -4,7 +4,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 
 import FoundationActivityStrip from "@/app/foundation/shell/FoundationActivityStrip";
 import type { FoundationActivityItem } from "@/lib/foundation/foundation-activity-types";
-import { LEERER_TAKT_PLAN, type TaktPlan, type TaktSchritt } from "@/lib/foundation/foundation-takt-plan";
+import { ersterKritischerSprung, LEERER_TAKT_PLAN, type TaktPlan, type TaktSchritt } from "@/lib/foundation/foundation-takt-plan";
 import { setzeTaktRegistrierung } from "@/lib/foundation/takt-klick-store";
 import { abonniereTaktAblauf, getTaktAblaufOffen, setTaktAblaufOffen } from "@/lib/foundation/takt-ablauf-store";
 
@@ -77,6 +77,13 @@ export default function FoundationTaktgeber({ label, title, statusClass, onClick
    */
   const ausloesenRef = useRef(() => {});
   ausloesenRef.current = () => {
+    // Offenes Pflicht-Ereignis: Klick springt direkt dorthin (wie die Leertaste), statt nur zu melden, dass etwas offen ist.
+    const kritischerSprung = ersterKritischerSprung(planRef.current);
+    if (kritischerSprung) {
+      setTaktAblaufOffen(false);
+      kritischerSprung();
+      return;
+    }
     const vorher = typeof window !== "undefined" ? window.location.href : "";
     klickRef.current();
     if (zustandRef.current === "zu" && planRef.current.kritisch.length === 0) {
@@ -93,7 +100,7 @@ export default function FoundationTaktgeber({ label, title, statusClass, onClick
     setzeTaktRegistrierung({
       ausloesen: () => ausloesenRef.current(),
       kritisch: plan.kritisch.length,
-      springeZumKritischen: plan.kritisch[0]?.sprung ?? null,
+      springeZumKritischen: ersterKritischerSprung(plan),
       gesperrt: zustand === "laeuft",
     });
   });
@@ -120,7 +127,7 @@ export default function FoundationTaktgeber({ label, title, statusClass, onClick
     zustand === "laeuft"
       ? `Aktion läuft · ${busy ? label : laufend?.currentLabel ?? laufend?.label ?? ""}`.replace(/ · $/, "")
       : zustand === "zu"
-        ? `Hält auf · ${kritisch > 0 ? `${kritisch} kritisch` : "offener Schritt"} · Leertaste zeigt es`
+        ? `Hält auf · ${kritisch > 0 ? `${kritisch} kritisch · Leertaste springt hin` : "offener Schritt · Leertaste zeigt es"}`
         : zustand === "weiter"
           ? "Bereit zum Weiter · Leertaste"
           : "Bereit · Leertaste";
@@ -206,7 +213,7 @@ export default function FoundationTaktgeber({ label, title, statusClass, onClick
           <p className="foundation-takt-ablauf-leer">{title ?? "Keine laufenden Aktionen."}</p>
         )}
         <p className="foundation-takt-ablauf-hinweis">
-          {kritisch > 0 ? "Rot hält den Spieltag auf: Leertaste noch einmal springt zum ersten roten Punkt." : "Gelb hält nicht auf. Leertaste geht zum nächsten Schritt."}
+          {kritisch > 0 ? "Rot hält den Spieltag auf: Leertaste oder Weiter springt direkt zum ersten roten Punkt." : "Gelb hält nicht auf. Leertaste geht zum nächsten Schritt."}
         </p>
         {activities.some((a) => a.tone !== "success" && a.tone !== "info") ? <FoundationActivityStrip activities={activities} /> : null}
       </div>

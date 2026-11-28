@@ -9,7 +9,7 @@
  * `?training=klassisch` erreichbar (`lib/training/training-look.ts`).
  */
 
-import { createContext, useContext, useMemo, useState, type CSSProperties } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import PlayerPixelSprite from "@/app/foundation/PlayerPixelSprite";
 import type { TrainingCompactClientProps } from "@/app/foundation/training-compact/TrainingCompactClient";
@@ -790,6 +790,9 @@ function ImBlick({
         <span>
           {index + 1} von {anzahl}
         </span>
+        <button type="button" className="te-btn is-gold te-btn--klein te-blick__planknopf" data-testid="training-plan-aendern" onClick={onPlan}>
+          <BcIcon name="zahnrad" /> Plan ändern
+        </button>
         {onDetails ? (
           <button
             type="button"
@@ -842,47 +845,58 @@ function ImBlick({
             {zeile.row.trainingDemand ? ` · ${zeile.row.trainingDemand.label}` : ""}
           </p>
         </div>
-        <div className="te-blick__saison">
-          <span className="te-gk">
-            Diese Saison bisher
-            {so ? ` · Spieltag ${so.matchdaysPlayed} von ${so.totalMatchdays}` : ""}
-          </span>
-          {so ? (
-            <div className="te-vier">
-              <div>
-                <small>Training</small>
-                <b className={`bc-t ${ton(so.trainingTotal)}`}>{vz(so.trainingTotal, 1)}</b>
+        <div className="te-blick__paar">
+          <div className="te-blick__saison">
+            <span className="te-gk">
+              Diese Saison{so ? ` · Spieltag ${so.matchdaysPlayed}/${so.totalMatchdays}` : ""}
+            </span>
+            {so ? (
+              <div className="te-vier">
+                <div>
+                  <small>Training</small>
+                  <b className={`bc-t ${ton(so.trainingTotal)}`}>{vz(so.trainingTotal, 1)}</b>
+                </div>
+                <div>
+                  <small>Leistung</small>
+                  <b className={`bc-t ${ton(so.performanceTotal)}`}>{vz(so.performanceTotal, 1)}</b>
+                </div>
+                <div>
+                  <small>Nebeneffekt</small>
+                  <b className={`bc-t ${ton(so.spilloverTotal)}`}>{vz(so.spilloverTotal, 1)}</b>
+                </div>
+                <div>
+                  <small>Abbau</small>
+                  <b className={`bc-t ${ton(-Math.abs(so.regressionTotal))}`}>{vz(-Math.abs(so.regressionTotal), 1)}</b>
+                </div>
               </div>
-              <div>
-                <small>Leistung</small>
-                <b className={`bc-t ${ton(so.performanceTotal)}`}>{vz(so.performanceTotal, 1)}</b>
-              </div>
-              <div>
-                <small>Nebeneffekt</small>
-                <b className={`bc-t ${ton(so.spilloverTotal)}`}>{vz(so.spilloverTotal, 1)}</b>
-              </div>
-              <div>
-                <small>Abbau</small>
-                <b className={`bc-t ${ton(-Math.abs(so.regressionTotal))}`}>{vz(-Math.abs(so.regressionTotal), 1)}</b>
-              </div>
-            </div>
-          ) : (
-            <p className="te-hinweis">Noch kein Spieltag im Budget.</p>
-          )}
-        </div>
-        <div className="te-blick__bel">
-          <span className="te-gk">
-            Belastung <b className="bc-t">{zahl(zeile.fatigue)}</b> · {zonenText(zeile.fatigue)}
-          </span>
-          <Belastung fatigue={zeile.fatigue} naechste={zeile.verletzt ? undefined : belastungNachTraining(zeile.fatigue, zeile.modus)} />
-          <p className="te-hinweis">
-            Ab 25 beginnt das Verletzungsrisiko (3 % bei 50, 25 % bei 80, 33 % bei 100). Der Pfeil zeigt die Belastung nach dem nächsten
-            Training in dieser Intensität, ohne Einsatz.
-          </p>
+            ) : (
+              <p className="te-hinweis">Noch kein Spieltag im Budget.</p>
+            )}
+          </div>
+          <div className="te-blick__bel">
+            <span className="te-gk">
+              <Tipp
+                text="Ab 25 beginnt das Verletzungsrisiko (3 % bei 50, 25 % bei 80, 33 % bei 100). Der Pfeil zeigt die Belastung nach dem nächsten Training in dieser Intensität, ohne Einsatz."
+                rechts
+              >
+                Belastung
+              </Tipp>{" "}
+              <b className="bc-t">{zahl(zeile.fatigue)}</b> · {zonenText(zeile.fatigue)}
+            </span>
+            <Belastung fatigue={zeile.fatigue} naechste={zeile.verletzt ? undefined : belastungNachTraining(zeile.fatigue, zeile.modus)} />
+          </div>
         </div>
         {wirkung && wirkung.zeilen.length > 0 ? (
           <div className="te-blick__saison te-blick__ankommt" data-testid="training-wo-es-ankommt">
-            <span className="te-gk">Wo das ankommt · Eignung bis Saisonende</span>
+            <span className="te-gk">
+              Wo das ankommt · Eignung bis Saisonende
+              {wirkung.eignungsModus === "schaetzung" ? (
+                <small className="te-ankommt__hinweis" data-bc-tip="Alle 20 Disziplinen über die Matrix, die sechs größten. Geschätzt, fremde Kader sind verdeckt.">
+                  {" "}
+                  · geschätzt
+                </small>
+              ) : null}
+            </span>
             {wirkung.verletztJetzt ? (
               <p className="te-hinweis is-warn">
                 {wirkung.ersterTrainingsSpieltag
@@ -908,16 +922,8 @@ function ImBlick({
                 </b>
               </div>
             ))}
-            {wirkung.eignungsModus === "schaetzung" ? (
-              <p className="te-hinweis">Alle 20 Disziplinen über die Matrix, die sechs größten. Geschätzt, fremde Kader sind verdeckt.</p>
-            ) : null}
           </div>
         ) : null}
-        <div className="te-blick__fuss">
-          <button type="button" className="te-btn is-gold" onClick={onPlan}>
-            <BcIcon name="zahnrad" /> Plan ändern
-          </button>
-        </div>
       </div>
     </aside>
   );
@@ -1207,6 +1213,39 @@ function SpielerAnsicht({
 
 /* ================================================================ Seite */
 
+/**
+ * Tooltips der Seite (`data-bc-tip`) immer ganz sichtbar (Chris, 26.11.: der Hover der gelben Warn-Plaketten wurde von Tabelle und Nachbarzeile
+ * abgeschnitten). Das Feld ist `position: fixed` (siehe `.te [data-bc-tip]::after` in training-modern.css) und wird beim Hover an den Rand des
+ * Fensters geklemmt: nach links oder rechts je nach Lage des Ziels, nach oben, wenn unten kein Platz ist. Reine Anzeige, ohne Wirkung auf Daten.
+ */
+function useFesteTipps(wurzel: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = wurzel.current;
+    if (!el) return;
+    const setze = (ziel: Element | null) => {
+      const t = ziel?.closest?.("[data-bc-tip]") as HTMLElement | null | undefined;
+      if (!t || !el.contains(t)) return;
+      const r = t.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const rechts = r.left + r.width / 2 > vw / 2;
+      t.style.setProperty("--tip-links", rechts ? "auto" : `${Math.max(8, r.left)}px`);
+      t.style.setProperty("--tip-rechts", rechts ? `${Math.max(8, vw - r.right)}px` : "auto");
+      const platzUnten = vh - r.bottom;
+      const oben = platzUnten < 150 && r.top > platzUnten;
+      t.style.setProperty("--tip-oben", oben ? "auto" : `${Math.round(r.bottom + 7)}px`);
+      t.style.setProperty("--tip-unten", oben ? `${Math.round(vh - r.top + 7)}px` : "auto");
+    };
+    const ein = (e: Event) => setze(e.target as Element | null);
+    el.addEventListener("pointerover", ein);
+    el.addEventListener("focusin", ein);
+    return () => {
+      el.removeEventListener("pointerover", ein);
+      el.removeEventListener("focusin", ein);
+    };
+  }, [wurzel]);
+}
+
 export default function TrainingModern(props: TrainingModernProps) {
   const {
     gameState,
@@ -1226,6 +1265,8 @@ export default function TrainingModern(props: TrainingModernProps) {
   const [diszFilter, setDiszFilter] = useState<string | null>(null);
   const [entwurf, setEntwurf] = useState<Entwurf>({});
   const [legendeOffen, setLegendeOffen] = useState(false);
+  const wurzelRef = useRef<HTMLDivElement | null>(null);
+  useFesteTipps(wurzelRef);
 
   const matchdayId = gameState.matchdayState?.matchdayId ?? null;
   const ausfall = useMemo(
@@ -1290,7 +1331,7 @@ export default function TrainingModern(props: TrainingModernProps) {
         umschalten: () => setLegendeOffen((o) => !o),
       }}
     >
-      <div className="bc te" data-testid="training-modern">
+      <div className="bc te" data-testid="training-modern" ref={wurzelRef}>
         <FoundationBandSlot>
           <div className="bc te-slot" data-testid="training-kopf">
             <div className="te-reiter" role="tablist">
