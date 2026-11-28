@@ -410,7 +410,9 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const geldZiel = useMemo<GeldZiel | null>(() => {
     const gewaehlt = fokusId ? zeilen.find((z) => z.item.playerId === fokusId) : null;
     if (gewaehlt) return { name: gewaehlt.item.name, fee: gewaehlt.item.marketValue, salary: gewaehlt.item.salary, herkunft: "ausgewaehlt" };
-    const wunsch = zeilen.filter((z) => merkliste.has(z.item.playerId)).sort((a, b) => (b.item.marketValue ?? 0) - (a.item.marketValue ?? 0))[0];
+    const wunsch = zeilen
+      .filter((z) => merkliste.has(z.item.playerId))
+      .reduce<(typeof zeilen)[number] | undefined>((best, z) => (!best || (z.item.marketValue ?? 0) > (best.item.marketValue ?? 0) ? z : best), undefined);
     if (wunsch) return { name: wunsch.item.name, fee: wunsch.item.marketValue, salary: wunsch.item.salary, herkunft: "merkliste" };
     return fokus ? { name: fokus.item.name, fee: fokus.item.marketValue, salary: fokus.item.salary, herkunft: "ausgewaehlt" } : null;
   }, [zeilen, fokusId, fokus, merkliste]);
