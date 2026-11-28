@@ -12229,7 +12229,7 @@
     // buehneEndeGemeldet/bahnEndeGemeldet: bauFeldspiel() laeuft garantiert bei jedem
     // neuen Feldspiel-Match.
     fsEndeGemeldet=false;
-    fsBall={sichtbar:false,x:0,y:0}; fsPunkte=[0,0]; floats.length=0; fsLive=null; fsSchiri=null;
+    fsBall={sichtbar:false,x:0,y:0}; fsPunkte=[0,0]; floats.length=0; fsLive=null; fsSchiri=null; hkPuckGleit=null;
     // LINESCORE-RESET (Broadcast-Paket A, Punkt 4): gehoert zum ABGELAUFENEN Spiel, s.
     // HIGHLIGHTS-Reset in reset() fuer dasselbe Muster.
     fsPeriodenStand=[]; fsPeriodenVorPunkte=[0,0];
@@ -13063,6 +13063,37 @@
   //
   // Fuer Hockey ersetzt diese Liste den Radius ganz (s. HK_AUF_PUCK darunter), statt ihn
   // nur zu ergaenzen: der Radius ist auf dem Eis kein sinnvolles Kriterium mehr.
+  // ================== HOCKEY: DEFENSIVE WALL BLEIBT HINTEN (Auftrag x Teil 2, PROTOTYP 28.11.) ==================
+  // Chris (27.11.): "wenn man eine defensive wall als slot hat sollte der spieler dann nicht eher hinten bleiben decken
+  // und versuchen zu tacklen und an den ball zu kommen?" Heute gibt der Slot nur Attribut-Aufschlaege; gelaufen wird wie
+  // jeder andere Feldspieler (Angriff: Formationsplatz vor dem GEGNERISCHEN Tor; Abwehr: Manndeckung). PROTOTYP hinter dem
+  // Messhebel window.__arena.hockeyWall(true): im Standard AUS, Fingerabdruck unveraendert. Konzept und Messung:
+  // docs/design/duelle-nacheinander-hockey2v2-28-11.md Abschnitt 3.
+  //   - eigene Scheibe: haelt die eigene Haelfte (Absicherung), seitlich leicht zum Puck versetzt;
+  //   - gegnerische Scheibe in der eigenen Haelfte: geht auf den Traeger (Check/Stockcheck ueber die vorhandene
+  //     Steal-Logik), sonst steht er im Slot vor dem eigenen Tor zwischen Traeger und Tor;
+  //   - freie Scheibe: jagt sie nur in der eigenen Haelfte.
+  let HK_WALL_AN=false;
+  const HK_WALL={halteTiefe:0.40, slotTiefe:62, angriffZone:0.50, seitZumPuck:0.35, tempoAttacke:1.15};
+  function hkWallZiel(u,ballSeite,eigenerKorbX,konter){
+    const k=RINK(), laenge=k.r-k.l, rein=eigenerKorbX>MID?-1:1;
+    const tiefeVomTor=(p)=>(p.x-eigenerKorbX)*rein; // 0 am eigenen Tor, waechst ins Feld
+    const frei=fsLive.ball.frei, traeger=fsLive.ball.traeger;
+    const puck=traeger||frei||(fsLive.ball.flug&&fsLive.ball.flug.nach)||{x:MID,y:H/2};
+    if(frei){
+      if(tiefeVomTor(frei)<laenge*HK_WALL.angriffZone&&naechsteZumFreienPuck(u.side,HK_AUF_PUCK).includes(u))return null;
+    } else if(konter){
+      return null; // Konter: zurueck wie jeder Verteidiger (der bisherige Zweig laeuft ohnehin zum eigenen Tor)
+    }
+    if(ballSeite===u.side&&!frei){
+      return {x:eigenerKorbX+rein*laenge*HK_WALL.halteTiefe,y:H/2+(puck.y-H/2)*HK_WALL.seitZumPuck};
+    }
+    if(traeger&&traeger.side!==u.side&&tiefeVomTor(traeger)<laenge*HK_WALL.angriffZone){
+      return {x:traeger.x,y:traeger.y,tempo:HK_WALL.tempoAttacke};
+    }
+    const gefahr=traeger&&traeger.side!==u.side?traeger:puck;
+    return {x:eigenerKorbX+rein*HK_WALL.slotTiefe,y:H/2+(gefahr.y-H/2)*HK_WALL.seitZumPuck};
+  }
   function naechsteZumFreienPuck(seite,wieviele){
     const f=fsLive&&fsLive.ball?fsLive.ball.frei:null;
     if(!f)return [];
@@ -17002,6 +17033,81 @@
     if(!tw)return {ausgang:"vorbei",torwart:null,pTor};
     return {ausgang:(rr()<HK_ABPRALLER)?"abpraller":"fest",torwart:tw,pTor};
   }
+  // ================== HOCKEY: GEZEIGT = GEBUCHT AM TOR (Auftrag x, 28.11.) ==================
+  // Chris (27.11.): "im 2v2 ist der puck gerade 2x quasi ins tor geflogen optisch aber es hat nicht gezaehlt und er ist
+  // daneben teleportiert". Ursache: jeder Schuss, der nicht an einem Feldspieler haengen bleibt, flog in der Anzeige
+  // GERADEWEGS auf die Tormitte auf der Torlinie (`flug.nach` = {korbXVon(), H/2}) -- egal ob der Motor "tor",
+  // "fest"/"abpraller" (Parade) oder "vorbei" entschieden hatte. Erst beim Aufloesen sprang der Puck dann an seinen
+  // Ruheort (hinter das Tor, an die Bande, vor den Torraum). Im 2 gegen 2 gibt es keinen Torwart (bestimmeTorwaerter():
+  // erst ab drei Spielern), jeder nicht verwandelte Schuss ist dort "vorbei" -- also flog JEDER Fehlschuss sichtbar ins
+  // leere Tor und erschien danach daneben.
+  //
+  // Jetzt zielt die ANZEIGE je Ausgang: "tor" ueber die Linie zwischen den Pfosten ins Netz, "fest"/"abpraller" in den
+  // Torwart (vor der Linie), "vorbei" an den Pfosten vorbei (der Weg kreuzt die Torlinie nie zwischen den Pfosten),
+  // "geblockt" wie bisher zum Blocker. Danach gleitet ein neu freier Puck an seinen Ruheort statt zu springen.
+  // REINE ANZEIGE: `flug.nach`, `flug.dauer`, Ruheort und rr()-Folge bleiben unveraendert; der Ziel-Ort steht in einer
+  // WeakMap am Flug-Objekt (keine neuen Felder an Spieler-/Flugobjekten), der Gleitweg in Modulzustand.
+  const HK_SCHUSS_BILD=new WeakMap();
+  let hkPuckGleit=null;
+  // Messhebel window.__arena.hockeyPuckBild("alt"|"neu"): "alt" zeigt den Schuss wie bisher (immer Tormitte, Sprung an
+  // den Ruheort) -- nur fuer den Vorher-Nachweis in tests/hockey-puck-gezeigt-gebucht.test.ts.
+  let hkSchussBildAn=true;
+  const HK_PFOSTEN_ABSTAND=12; // so weit neben dem Pfosten kreuzt ein Fehlschuss die Torlinie (px)
+  function hockeySchussAnzeigeZiel(flug){
+    const hk=flug.hockey;
+    const torX=korbXVon(flug.schuetze.side), rein=torX>MID?-1:1;
+    let fest=HK_SCHUSS_BILD.get(flug);
+    if(!fest){
+      const sy=flug.von.y;
+      if(hk.ausgang==="tor"){
+        // Ueber die Linie, sicher zwischen den Pfosten, ein Stueck ins Netz.
+        const yOff=Math.max(-(TOR_HALBHOEHE-8),Math.min(TOR_HALBHOEHE-8,(sy-H/2)*0.12));
+        fest={x:torX-rein*TOR_TIEFE*0.6,y:H/2+yOff};
+      } else if(hk.ausgang==="vorbei"){
+        // Neben den Pfosten auf die Torlinie (Seite des Schuetzen), nie zwischen die Pfosten.
+        const sSeite=Math.sign(sy-H/2)||1;
+        fest={x:torX+rein*2,y:H/2+sSeite*(TOR_HALBHOEHE+HK_PFOSTEN_ABSTAND)};
+      } else if(hk.ausgang==="geblockt"){
+        fest={x:flug.nach.x,y:flug.nach.y};
+      } else fest={dyn:true};
+      HK_SCHUSS_BILD.set(flug,fest);
+    }
+    if(!fest.dyn)return fest;
+    // Parade ("fest"/"abpraller"): in den Torwart, aber nie hinter die Torlinie.
+    const tw=hk.torwart;
+    const vorLinie=(x)=>rein>0?Math.max(torX+4,x):Math.min(torX-4,x);
+    if(tw)return {x:vorLinie(tw.x),y:Math.max(H/2-TOR_HALBHOEHE-HK_TW_SPANNE,Math.min(H/2+TOR_HALBHOEHE+HK_TW_SPANNE,tw.y))};
+    return {x:torX+rein*8,y:H/2};
+  }
+  // Ein Puck, der in der Anzeige IM Netz stuende (zwischen den Pfosten, hinter der Torlinie, vor der Netzrueckwand),
+  // ohne dass ein Tor faellt, waere wieder "gezeigt != gebucht" -- Feldspieler koennen im Motor bis an und ueber die
+  // Torlinie laufen (im 2 gegen 2 ohne Torwart bis in den Torraum). Die Anzeige schiebt ihn an den naechsten Rand des
+  // Netzes: vor die Linie oder hinter die Rueckwand. Gibt eine neue Position zurueck, `pos` bleibt unberuehrt.
+  function hkAusDemNetz(pos){
+    for(const seite of [0,1]){
+      const torX=korbXVon(seite), rein=torX>MID?-1:1;
+      if(Math.abs(pos.y-H/2)>TOR_HALBHOEHE+1)continue;
+      const tiefe=(torX-pos.x)*rein; // >0: hinter der Torlinie
+      if(tiefe>-2&&tiefe<=TOR_TIEFE+3){
+        return {x:tiefe<(TOR_TIEFE+3)/2?torX+rein*2:torX-rein*(TOR_TIEFE+4),y:pos.y};
+      }
+    }
+    return {x:pos.x,y:pos.y};
+  }
+  // Gleitweg eines neu freien Pucks vom zuletzt gezeigten Ort (`vorher`) zu seinem Ruheort `f`. Dauer nach Strecke,
+  // 0,12-0,35 s Spielzeit. Gibt das fsBall-Objekt zurueck.
+  function hockeyPuckGleiten(f,vorher){
+    if(!hkPuckGleit||hkPuckGleit.frei!==f){
+      const d=vorher?Math.hypot(f.x-vorher.x,f.y-vorher.y):0;
+      hkPuckGleit=(vorher&&d>3)?{frei:f,von:vorher,t0:fsT,dauer:Math.max(0.12,Math.min(0.35,d/500))}:{frei:f,von:null};
+    }
+    const g=hkPuckGleit;
+    if(!g.von)return {sichtbar:true,x:f.x,y:f.y};
+    const p=Math.max(0,Math.min(1,(fsT-g.t0)/g.dauer));
+    if(p>=1){ g.von=null; return {sichtbar:true,x:f.x,y:f.y}; }
+    const e=1-(1-p)*(1-p);
+    return {sichtbar:true,x:g.von.x+(f.x-g.von.x)*e,y:g.von.y+(f.y-g.von.y)*e};
+  }
   function loeseHockeySchuss(flug,art){
     const schuetze=flug.schuetze, hk=flug.hockey, tw=hk.torwart;
     // K3 (Fable-Recherche 3.3): jeder Schuss bucht seine Torwahrscheinlichkeit auf xg,
@@ -17705,6 +17811,11 @@
         const p=fsIdlePos(u.side,team.indexOf(u),team.length);
         zx=p.x; zy=p.y;
       }
+      // HOCKEY: DEFENSIVE WALL BLEIBT HINTEN (Prototyp 28.11., s. hkWallZiel(); im Standard AUS).
+      if(HK_WALL_AN&&istHockey()&&!stehtStill&&!u.hatBall&&u.slotId==="defensivewall"&&!stehtImTor(u)&&aufDemEis(u)){
+        const w=hkWallZiel(u,ballSeite,eigenerKorbX,imFastbreak&&fastbreak.seite!==u.side);
+        if(w){ zx=w.x; zy=w.y; if(w.tempo)tempoMul=w.tempo; }
+      }
       u._zielHomeX=zx; u._zielHomeY=zy; // Debug-Anzeige (window.__arena.debugZiele), s.u.
       // SEPARATION anwenden (Definition/Begruendung s. Funktionskopf). In der Standphase
       // mit dem kleineren Paar SEP_RADIUS_STAND/SEP_STAERKE_STAND (Begruendung dort) —
@@ -17976,6 +18087,9 @@
       if(u.screent&&fsT>=u.screent.bis){ u.screent=null; u.rollBis=fsT+1.5; } // PLATZHALTER
     }
 
+    // HOCKEY: GEZEIGT = GEBUCHT AM TOR (28.11., s. hockeySchussAnzeigeZiel()) -- der zuletzt gezeigte Puck, VOR dieser
+    // Fortschreibung, fuer den Gleitweg eines neu freien Pucks. Reine Anzeige.
+    const hkPuckVorher=(istHockey()&&fsBall&&fsBall.sichtbar)?{x:fsBall.x,y:fsBall.y}:null;
     const flug=fsLive.ball.flug;
     if(flug){
       flug.t+=dt;
@@ -17995,6 +18109,17 @@
         x:flug.von.x+(flug.nach.x-flug.von.x)*phase,
         y:flug.von.y+(flug.nach.y-flug.von.y)*phase
           -Math.sin(phase*Math.PI)*(istHockey()?0:flug.art==="alley"?90:flug.art==="wurf"?36:0)};
+      // HOCKEY-SCHUSS: die Anzeige fliegt dorthin, wo der Motor den Schuss enden laesst (Tor: ueber die Linie ins
+      // Netz; Parade: in den Torwart; vorbei: am Pfosten vorbei), nicht immer in die Tormitte. `flug.nach` selbst
+      // bleibt unberuehrt -- der Motor liest es (Torwart-Stellung, Abpraller-Ort).
+      if(flug.hockey&&flug.art!=="pass"&&hkSchussBildAn){
+        const z=hockeySchussAnzeigeZiel(flug), v0=hkAusDemNetz(flug.von);
+        fsBall={sichtbar:true,x:v0.x+(z.x-v0.x)*phase,y:v0.y+(z.y-v0.y)*phase};
+      }
+      // Nur ein Tor-Schuss darf in der Anzeige im Netz liegen; jeder andere Flug (Pass, Fehlschuss) bleibt draussen.
+      if(istHockey()&&hkSchussBildAn&&!(flug.hockey&&flug.hockey.ausgang==="tor")){
+        const p=hkAusDemNetz(fsBall); fsBall.x=p.x; fsBall.y=p.y;
+      }
       if(flug.art==="pass"&&LW_PASS.has(flug))fsBall.z=lwPassZ(LW_PASS.get(flug),phase); // Pass-Art, nur Anzeige
       if(flug.art==="alley"&&phase>0.66)flug.ziel.hop=Math.sin(((phase-0.66)/0.34)*Math.PI)*28;
       if(phase>=1){
@@ -18008,6 +18133,9 @@
     } else if(fsLive.ball.frei){
       const f=fsLive.ball.frei;
       fsBall={sichtbar:true,x:f.x,y:f.y};
+      // HOCKEY: ein neu freier Puck (Abpraller, Block, vorbei) springt nicht an seinen Ruheort, sondern gleitet vom
+      // zuletzt gezeigten Ort dorthin (kein Teleport). Der Motor rechnet unveraendert mit `f`.
+      if(istHockey()&&hkSchussBildAn){ fsBall=hockeyPuckGleiten(f,hkPuckVorher); const p=hkAusDemNetz(fsBall); fsBall.x=p.x; fsBall.y=p.y; }
       const nah=[...FSTEAM[0],...FSTEAM[1]].filter(u=>dist(u,f)<GREIF_REICHWEITE);
       // REBOUND-KAMPF: bei echtem Gedraenge (>=2 Spieler zugleich in Reichweite) wird
       // nicht sofort aufgeloest — erst nach einer kurzen Ringphase, in der noch weitere
@@ -18187,6 +18315,8 @@
         // phi=0,5 — Boden und Hand tauschen die Rollen gegenueber dem alten sin-Bogen.
         const dribbelDip=istHockey()?0:(1-Math.abs(Math.cos(dribbelPhase*Math.PI)))*BK_DRIBBEL_AMPLITUDE;
         fsBall={sichtbar:true,x:traeger.x,y:traeger.y+(istHockey()?26:18)+dribbelDip,traegerId:traeger.id};
+        // HOCKEY (28.11.): ein gefuehrter Puck steht in der Anzeige nie im Netz (s. hkAusDemNetz()).
+        if(istHockey()&&hkSchussBildAn){ const p=hkAusDemNetz(fsBall); fsBall.x=p.x; fsBall.y=p.y; }
         // ALLE Decker des Ballfuehrers duerfen es versuchen, nicht nur der erste.
         //
         // Hier stand `find(v=>v.deckt===traeger)` — genau EIN Verteidiger, egal wie viele
@@ -21867,6 +21997,21 @@
   // (s. dort, direkt vor zeichneTennis()). KEIN Pin: anders als Schach gibt es hier
   // keinen Klick-Handler dafuer, das war nicht Teil des Auftrags.
   let tennisFokus=0, fechtenFokus=0;
+  // DUELLE NACHEINANDER (Auftrag s, 28.11., docs/design/duelle-nacheinander-hockey2v2-28-11.md). Chris (27.11.): "du musst
+  // aufhoeren wenn spieler nacheinander dran sind immer hin und her zu springen wie bei tennis [...] es soll duell fuer duell
+  // gespielt werden! sonst verliert man den ueberblick". Tennis und Speed-Schach enthuellten ihre vorab fertig gerechneten
+  // Ballwechsel/Zuege bisher Runde fuer Runde ueber ALLE Plaetze/Bretter (Platz 1, 2, ... 6, dann wieder Platz 1) -- die
+  // Kamera und der Ticker sprangen bei jedem Schritt auf einen anderen Platz. Jetzt laeuft ein Duell (ein Platz, ein Brett,
+  // das Doppel als ein Rubber) vollstaendig durch, dann das naechste -- dasselbe Muster wie die Fechtstaffel (F-F1) und die
+  // Heber-Duelle. REINE ANZEIGE: `buehneQueue` traegt dieselben Eintraege in anderer Reihenfolge, kein rr(), dieselbe
+  // Gesamtdauer. Die einzige reihenfolgeabhaengige Buchung (Speed-Schach S-F1, Remis als Mannschaftstaktik: liest den Stand
+  // der UEBRIGEN Bretter) wird vorab auf der parallelen Zeitachse entschieden (schachRemisVorab()), damit die Wertung
+  // bit-gleich bleibt. Messhebel: window.__arena.duellReihenfolge("parallel"|"nacheinander").
+  let duellNacheinander=true;
+  // Pro Spiel: laeuft die Warteschlange gerade Duell fuer Duell (Fechten immer, Tennis/Schach mit duellNacheinander)?
+  let duellQueueNacheinander=false;
+  // Speed-Schach: Brett -> Zugindex, an dem das Remis (S-F1) auf der parallelen Zeitachse fiel; null = live rechnen.
+  let schachRemisPlan=null;
   // T-N1 DRUCKMESSER (s. tennisDruckStand() oben): reiner Anzeige-Zustand je Platz, von
   // tennisDruckRunde() in stepBuehne() fortgeschrieben, von zeichneTennis() (Spannungsleiste,
   // Siegchance im Kopf) gelesen. Modulzustand wie tennisFokus, NICHT auf TEILNEHMER --
@@ -22524,6 +22669,7 @@
     hebenKreideKnallBisT=-Infinity;
     LASTEN_FINALE=null; SANDSACK_WEGC=null; SANDSACK_PAR_FILM=null; SANDSACK_PAR_SZENE=null;
     tennisFokus=0; fechtenFokus=0; tennisDruck=[];
+    duellQueueNacheinander=false; schachRemisPlan=null;
     wettessenMauerBannerSeite={0:false,1:false};
     schachMattGehoert=false;
     buehneEndeGemeldet=false;
@@ -23080,6 +23226,7 @@
           if(b)buehneQueue.push(b);
         }
       }
+      duellQueueNacheinander=true;
       return;
     }
 
@@ -23307,6 +23454,15 @@
         if(i<mine.length)buehneQueue.push(TEILNEHMER.find(x=>x.side===0&&x.n===mine[i].n));
         if(i<gegner.length)buehneQueue.push(TEILNEHMER.find(x=>x.side===1&&x.n===gegner[i].n));
       }
+    }
+    // DUELLE NACHEINANDER (s. `duellNacheinander` oben): Tennis/Speed-Schach -- dieselbe Warteschlange, nach Duell
+    // (Rubber bzw. Brett) stabil umsortiert. Innerhalb eines Duells bleibt die Folge a-Runde-r, b-Runde-r, a-Runde-r+1, ...
+    // exakt wie oben, die Gegen-Gates in stepBuehne() (gegner.aktuell>=u.aktuell) sehen also dieselben Zustaende. Speed-
+    // Schachs Remis-Entscheidung haengt am Stand der anderen Bretter und wird deshalb VORHER auf der parallelen Folge gerechnet.
+    if(art.duell&&duellNacheinander){
+      if(art.schach)schachRemisPlan=schachRemisVorab(art,buehneQueue);
+      buehneQueue=duellQueueSortieren(buehneQueue);
+      duellQueueNacheinander=true;
     }
     // WETTESSEN: ALLE GLEICHZEITIG (Coney-Island-Tafel, S3, 23.09., docs/design/wettessen-
     // format-opus-gegencheck-23-09.md Abschnitt 5, S3). Die Schleife oben legt Runde ri
@@ -29914,6 +30070,19 @@
         // Duell-Disziplinen (Schach/Fechten/Tennis), nicht nur Fechten. `u.brett` gruppiert
         // die Paare unveraendert seit bauBuehne() (s. dortiger Kommentar), reines Lesen.
         const gegner=TEILNEHMER.find(x=>x.brett===u.brett&&x.side!==u.side);
+        // DUELLE NACHEINANDER (28.11.): die erste Enthuellung eines Duells kuendigt es an ("Duell 2 von 6: A gegen B").
+        // Reine Ticker-Zeile, liest nur `aktuell`.
+        if(duellQueueNacheinander&&u.aktuell===0){
+          const eigeneSeite=rubberMitglieder(u), andere=gegner?rubberMitglieder(gegner):[];
+          if(eigeneSeite.concat(andere).every(x=>x===u||(x.aktuell??-1)<0)){
+            const {nr,von}=duellNummer(u);
+            const seite0=u.side===0?eigeneSeite:andere, seite1=u.side===0?andere:eigeneSeite;
+            const namen=(arr)=>arr.map(x=>x.n).join(" & ")||"—";
+            const worteS=duellWorte(BB());
+            feed(0,"Duell "+nr+" von "+von+": "+namen(seite0)+" gegen "+namen(seite1)
+              +" ("+worteS.brett+" "+((u.brett??0)+1)+").",false,undefined,undefined,undefined,undefined);
+          }
+        }
         // FUEHRUNGSWECHSEL AM BRETT (Broadcast Runde 2, Vorschlag 1.2, 26.09.): ersetzt
         // `r.punkte>=60` (Speed-Schach 61 von 134 Zeilen, fast jeder zweite Zug -- gemessen,
         // Konzept Abschnitt 4.2) durch den Moment, den ein Zuschauer am Brett tatsaechlich
@@ -29974,20 +30143,13 @@
         // wuerde jede Seite unabhaengig voneinander pruefen und zweimal feuern. Vor Zug 6 und
         // nach dem letzten Zug (dort gilt "BRETT ENTSCHIEDEN" weiter unten) greift der Zweig
         // nicht.
-        if(BB().schach&&gegner&&!u.vizSchachAufgegeben&&u.aktuell+1>=6&&u.aktuell+1<BB().rundenN
-           &&gegner.aktuell>=u.aktuell){
-          const imRueckstand=v<0?u:(v>0?gegner:null);
-          // MIT ECHTER UHR (Speed-Schach Stufe 1) ist ein Punktvorsprung nur dann
-          // "uneinholbar", wenn der Fuehrende auch nicht mehr auf Zeit verlieren kann — sonst
-          // meldete der Ticker ein Brett als entschieden, das danach auf Zeit kippt.
-          // schachKannNochFallen() liest nur bereits enthuellte Zuege; ohne Flag immer false.
-          const fuehrendKandidat=imRueckstand?(imRueckstand===u?gegner:u):null;
-          if(imRueckstand&&buehneMaxRestPunkte(imRueckstand,BB())<Math.abs(v)
-             &&!schachKannNochFallen(fuehrendKandidat,BB())){
-            const fuehrend=fuehrendKandidat;
+        // Pruefung in schachVorzeitigFuehrend() (s. dort), geteilt mit schachRemisVorab() -- DUELLE NACHEINANDER, 28.11.
+        if(BB().schach&&gegner){
+          const fuehrend=schachVorzeitigFuehrend(u,gegner,v,BB());
+          if(fuehrend){
             u.vizSchachAufgegeben=true; gegner.vizSchachAufgegeben=true;
             feed(0,"Brett "+((u.brett??0)+1)+" vorzeitig entschieden — "+fuehrend.n
-              +" liegt uneinholbar vorn, die Kamera bleibt bei den offenen Brettern.",
+              +(duellQueueNacheinander?" liegt uneinholbar vorn.":" liegt uneinholbar vorn, die Kamera bleibt bei den offenen Brettern."),
               buehneBahnGrossDrosseln(true,true),undefined,"entschieden");
           }
         }
@@ -30023,25 +30185,18 @@
         // gefallenes Blaettchen ist keine Mannschaftstaktik-Entscheidung); `!u.vizSchachAufgegeben`
         // ist ein reines Sicherheitsnetz (die beiden Schwellen -- "nahe ausgeglichen" hier,
         // "uneinholbar vorn" bei S-F2 -- schliessen sich der Groessenordnung nach ohnehin aus).
-        if(BB().schach&&gegner&&u.zeitSieg==null&&!u.schachRemis&&!u.vizSchachAufgegeben
-           &&u.aktuell+1>=SCHACH_REMIS_AB_ZUG&&gegner.aktuell>=u.aktuell
-           &&Math.abs(v)<SCHACH_REMIS_SCHWELLE){
-          let team0=0,team1=0;
-          for(const x of TEILNEHMER){
-            if(x.side!==0||x.brett==null||x.brett===u.brett)continue;
-            const y=TEILNEHMER.find(z=>z.side===1&&z.brett===x.brett);
-            if(!y)continue;
-            const entschieden=(x.aktuell+1>=BB().rundenN&&y.aktuell+1>=BB().rundenN)
-              ||x.vizSchachAufgegeben||x.schachRemis;
-            if(!entschieden)continue;
-            const px=duellBrettPunkte(BB(),x);
-            team0+=px; team1+=(1-px);
-          }
-          if(Math.abs(team0-team1)<=SCHACH_REMIS_TEAM_TOLERANZ){
+        // DUELLE NACHEINANDER (28.11.): die brettlokalen Bedingungen stehen in schachRemisLokal(), der Mannschaftsblick in
+        // schachRemisTeamGleichauf(). Laeuft die Warteschlange Brett fuer Brett, sieht der Mannschaftsblick hier einen
+        // ANDEREN Stand der uebrigen Bretter als auf der parallelen Zeitachse -- die Entscheidung kommt dann aus
+        // `schachRemisPlan` (vorab auf der parallelen Folge gerechnet, schachRemisVorab()), damit die Wertung gleich bleibt.
+        if(BB().schach&&gegner&&schachRemisLokal(u,gegner,v,BB())){
+          const remis=schachRemisPlan?schachRemisPlan.get(u.brett)===u.aktuell:schachRemisTeamGleichauf(u,BB());
+          if(remis){
             u.schachRemis=true; gegner.schachRemis=true;
-            feed(0,"Brett "+((u.brett??0)+1)+" endet Remis — ausgeglichenes Endspiel, und die "
-              +"Mannschaftswertung steht nach den bereits entschiedenen Brettern gleichauf: beide "
-              +"Seiten sichern den halben Punkt.",
+            feed(0,"Brett "+((u.brett??0)+1)+" endet Remis — ausgeglichenes Endspiel"
+              +(schachRemisPlan?": beide Seiten sichern den halben Punkt."
+                :", und die Mannschaftswertung steht nach den bereits entschiedenen Brettern gleichauf: beide "
+                +"Seiten sichern den halben Punkt."),
               buehneBahnGrossDrosseln(true,true),undefined,"remis");
           }
         }
@@ -30269,7 +30424,14 @@
               ?"Doppel (Platz "+[u,...doppelPartner].map(x=>(x.brett??0)+1).sort((a,b)=>a-b).join("/")+")"
               :worte.brett+" "+((u.brett??0)+1);
             const wer=doppelPartner.length?[u,...doppelPartner].map(x=>x.n).join(" & "):u.n;
-            feed(u.side,wer+": "+brettLabel+" "+brettText+" ("+statEnde+").",
+            // DUELLE NACHEINANDER (28.11.): nach jedem abgeschlossenen Duell der Mannschaftsstand (buehneStand(), dieselbe
+            // Zaehlung wie die Kopfzeile und der Endstand).
+            let zwischen="";
+            if(duellQueueNacheinander){
+              const {nr,von}=duellNummer(u), st=buehneStand();
+              zwischen=" Zwischenstand nach Duell "+nr+" von "+von+": "+st.text+" "+buehneEinheitLabel(BB())+".";
+            }
+            feed(u.side,wer+": "+brettLabel+" "+brettText+" ("+statEnde+")."+zwischen,
               buehneBahnGrossDrosseln(true,true),undefined,brettText.startsWith("unentschieden")?"remis":"entschieden");
           }
         }
@@ -31886,6 +32048,99 @@
   // enthuellten Restzeit und dem schlechtesten Fall fuer die verbleibenden Zuege (alle
   // schwach). Liest nur u.runden[0..u.aktuell], u.TEMPO und u.ansage. Ohne Flag (kein `uhr`
   // auf den Runden) immer false — S-F2 verhaelt sich dann exakt wie vorher.
+  // ================== DUELLE NACHEINANDER (Auftrag s, 28.11.) ==================
+  // S-F2 ("das letzte Brett entscheidet"): Ab Zug 6 ist ein Brett vorzeitig entschieden, wenn der Rueckstand groesser ist
+  // als das, was der Zurueckliegende in seinen restlichen Zuegen noch holen kann, und der Fuehrende nicht mehr auf Zeit
+  // fallen kann. Liefert den Fuehrenden oder null. Rein brettlokal (liest nur u/gegner), unveraendert aus stepBuehne()
+  // herausgezogen, damit schachRemisVorab() dieselbe Pruefung faehrt.
+  function schachVorzeitigFuehrend(u,gegner,v,art){
+    if(u.vizSchachAufgegeben||!(u.aktuell+1>=6&&u.aktuell+1<art.rundenN)||!(gegner.aktuell>=u.aktuell))return null;
+    const imRueckstand=v<0?u:(v>0?gegner:null);
+    // MIT ECHTER UHR (Speed-Schach Stufe 1) ist ein Punktvorsprung nur dann "uneinholbar", wenn der Fuehrende auch nicht
+    // mehr auf Zeit verlieren kann. schachKannNochFallen() liest nur bereits enthuellte Zuege; ohne Flag immer false.
+    const fuehrendKandidat=imRueckstand?(imRueckstand===u?gegner:u):null;
+    if(imRueckstand&&buehneMaxRestPunkte(imRueckstand,art)<Math.abs(v)&&!schachKannNochFallen(fuehrendKandidat,art))
+      return fuehrendKandidat;
+    return null;
+  }
+  // S-F1, brettlokaler Teil: Zug >= SCHACH_REMIS_AB_ZUG, Vorteil nahe null, Brett weder auf Zeit noch vorzeitig entschieden,
+  // Gegen-Gate (nur die zweite Seite eines Zugpaars prueft).
+  function schachRemisLokal(u,gegner,v,art){
+    return u.zeitSieg==null&&!u.schachRemis&&!u.vizSchachAufgegeben
+      &&u.aktuell+1>=SCHACH_REMIS_AB_ZUG&&gegner.aktuell>=u.aktuell
+      &&Math.abs(v)<SCHACH_REMIS_SCHWELLE;
+  }
+  // S-F1, Mannschaftsblick: die Brettpunkte der UEBRIGEN, bereits entschiedenen Bretter liegen innerhalb der Toleranz.
+  // Der einzige Teil der Schach-Buchung, der von der Enthuellungsreihenfolge abhaengt.
+  function schachRemisTeamGleichauf(u,art){
+    let team0=0,team1=0;
+    for(const x of TEILNEHMER){
+      if(x.side!==0||x.brett==null||x.brett===u.brett)continue;
+      const y=TEILNEHMER.find(z=>z.side===1&&z.brett===x.brett);
+      if(!y)continue;
+      const entschieden=(x.aktuell+1>=art.rundenN&&y.aktuell+1>=art.rundenN)
+        ||x.vizSchachAufgegeben||x.schachRemis;
+      if(!entschieden)continue;
+      const px=duellBrettPunkte(art,x);
+      team0+=px; team1+=(1-px);
+    }
+    return Math.abs(team0-team1)<=SCHACH_REMIS_TEAM_TOLERANZ;
+  }
+  // SCHATTENLAUF AUF DER PARALLELEN ZEITACHSE: faehrt die parallele Warteschlange (Zug 1 aller Bretter, dann Zug 2, ...)
+  // trocken durch -- nur `aktuell`, `vizSchachAufgegeben` und `schachRemis`, mit denselben drei Pruefungen wie
+  // stepBuehne(), ohne feed(), ohne rr() -- und merkt sich je Brett den Zugindex, an dem das Remis fiel. Danach steht
+  // jeder Teilnehmer wieder exakt wie vorher (Felder, die vorher fehlten, werden wieder entfernt).
+  function schachRemisVorab(art,queue){
+    const plan=new Map();
+    const eigen=(u,k)=>Object.prototype.hasOwnProperty.call(u,k);
+    const sicher=TEILNEHMER.map(u=>({u,akt:u.aktuell,
+      auf:eigen(u,"vizSchachAufgegeben")?{w:u.vizSchachAufgegeben}:null,
+      rem:eigen(u,"schachRemis")?{w:u.schachRemis}:null}));
+    try{
+      for(const u of queue){
+        if(!u)continue;
+        u.aktuell++;
+        if(!u.verlauf)continue;
+        const v=u.verlauf[u.aktuell];
+        const gegner=TEILNEHMER.find(x=>x.brett===u.brett&&x.side!==u.side);
+        if(!gegner)continue;
+        if(schachVorzeitigFuehrend(u,gegner,v,art)){ u.vizSchachAufgegeben=true; gegner.vizSchachAufgegeben=true; }
+        if(schachRemisLokal(u,gegner,v,art)&&schachRemisTeamGleichauf(u,art)){
+          u.schachRemis=true; gegner.schachRemis=true; plan.set(u.brett,u.aktuell);
+        }
+      }
+    } finally {
+      for(const s0 of sicher){
+        s0.u.aktuell=s0.akt;
+        if(s0.auf)s0.u.vizSchachAufgegeben=s0.auf.w; else delete s0.u.vizSchachAufgegeben;
+        if(s0.rem)s0.u.schachRemis=s0.rem.w; else delete s0.u.schachRemis;
+      }
+    }
+    return plan;
+  }
+  // Warteschlange Duell fuer Duell: stabil nach Duell-Schluessel (Rubber, sonst Brett) sortiert; Teilnehmer ohne Brett
+  // (Unterzahl-Sicherheitsnetz) ans Ende. Dieselbe Menge, dieselbe Laenge, nur andere Reihenfolge.
+  function duellQueueSortieren(queue){
+    const key=(u)=>{ const k=u?(u.rubberIdx??u.brett):null; return k==null?Infinity:k; };
+    return queue.map((u,i)=>({u,i,k:key(u)})).sort((a,b)=>a.k-b.k||a.i-b.i).map(x=>x.u);
+  }
+  // Das Duell, das gerade laeuft (Schluessel = Rubber bzw. Brett des zuletzt enthuellten Eintrags, vor dem ersten der
+  // erste), oder null, wenn die Warteschlange nicht Duell fuer Duell laeuft. Fokus/Kamera von Tennis, Fechten und
+  // Schach haengen daran, statt alle drei Sekunden auf das knappste Brett zu springen.
+  function duellLaufendesBrett(){
+    if(!duellQueueNacheinander||!buehneQueue.length)return null;
+    const u=buehneQueue[Math.min(Math.max(buehneZeiger-1,0),buehneQueue.length-1)];
+    if(!u)return null;
+    const k=u.rubberIdx??u.brett;
+    return k==null?null:k;
+  }
+  // Duell-Nummer (1-basiert) und Anzahl der Duelle, in der Reihenfolge der Warteschlange.
+  function duellNummer(u){
+    const keys=[];
+    for(const x of buehneQueue){ const k=x?(x.rubberIdx??x.brett):null; if(k!=null&&!keys.includes(k))keys.push(k); }
+    const k=u.rubberIdx??u.brett;
+    return {nr:keys.indexOf(k)+1,von:keys.length};
+  }
   function schachKannNochFallen(u,art){
     if(!u||!u.runden[0]||u.runden[0].uhr==null)return false;
     const jetzt=u.aktuell>=0&&u.runden[u.aktuell]?u.runden[u.aktuell].uhr:SCHACH_UHR_START;
@@ -34939,6 +35194,9 @@
       for(let b=0;b<bretter;b++){const [x]=paar(b); if(!x)continue; if(x.summe>bs){bs=x.summe;best=b;}}
       return best;
     }
+    // DUELLE NACHEINANDER (28.11.): die Kamera bleibt beim laufenden Duell, bis das naechste beginnt.
+    const lauf=duellLaufendesBrett();
+    if(lauf!=null&&lauf<bretter&&gueltig(lauf))return lauf;
     if(aktivFn){
       for(let b=0;b<bretter;b++){
         const [a,c]=paar(b); if(!a||!c)continue;
@@ -39158,6 +39416,9 @@
       let best=schachFokus,bs=-Infinity;
       for(let b=0;b<bretter;b++){const [x]=paar(b); if(!x)continue; if(x.summe>bs){bs=x.summe;best=b;}}
       schachFokus=best;
+    } else if(duellLaufendesBrett()!=null&&gueltigesBrett(duellLaufendesBrett())){
+      // DUELLE NACHEINANDER (28.11.): das laufende Brett, nicht alle drei Sekunden das knappste.
+      schachFokus=duellLaufendesBrett();
     } else if(Math.floor(buehneT/3)!==Math.floor((buehneT-1/60)/3)||buehneT<1/30){
       // S-B2 -- REGIE SPRINGT ZUR ZEITNOT (Broadcast-Optik-Dokument 27-09, Abschnitt 4,
       // Prioritaet 2): "Jede Blitz-Regie schneidet auf das Brett mit der knappsten Uhr."
@@ -74069,6 +74330,71 @@
     },
     // BASKETBALL-PUSTE (22.11.) -- MESSHEBEL, dasselbe Muster wie `hockeyTorwart`: `basketballPuste(obj|"alt"|null)` stellt das Rezept fuer
     // Messung/Rueckweg um und liefert das vorherige zurueck; "alt" = an:false, null = Spielkonstante.
+    // DUELLE NACHEINANDER (28.11.): Messhebel fuer die Anzeige-Reihenfolge von Tennis/Speed-Schach. "parallel" = alte
+    // Runde-fuer-Runde-Folge ueber alle Plaetze. Ohne Argument: aktueller Stand. Die Wertung ist in beiden gleich.
+    duellReihenfolge:(f)=>{
+      if(f==="parallel")duellNacheinander=false;
+      else if(f==="nacheinander")duellNacheinander=true;
+      return duellNacheinander?"nacheinander":"parallel";
+    },
+    // Reihenfolge der Enthuellung eines Duell-Spiels als Brett/Rubber-Schluessel, dazu die Folge des laufenden Duells
+    // (Kamera-Anker) ueber einen vollen Durchlauf (fuer tests/duelle-nacheinander.test.ts). Baut und spielt wie spieleBuehneDuell(), stellt danach zurueck.
+    duellEnthuellungsFolge:(bd,saat)=>{
+      if(typeof BUEHNE_ART==="undefined"||!BUEHNE_ART[bd]||!BUEHNE_ART[bd].duell)return null;
+      const M=MOTOREN[bd]; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      try{
+        M.bau(saat);
+        const folge=buehneQueue.map(u=>u?(u.rubberIdx??u.brett??null):null);
+        const fokus=[];
+        let t=0;
+        while(!done&&t<120){ stepBuehne(1/60); t+=1/60; const k=duellLaufendesBrett(); if(fokus[fokus.length-1]!==k)fokus.push(k); }
+        return {folge,fokus,nacheinander:duellQueueNacheinander};
+      } finally { M.zurueck(g); }
+    },
+    // HOCKEY: GEZEIGT = GEBUCHT AM TOR (28.11.). hockeyPuckBild("alt") schaltet die alte Schuss-Anzeige (Tormitte, Sprung)
+    // fuer Vorher-Messungen ein, "neu"/null die neue. hockeyTorSonde(saat) spielt ein Hockeyspiel wie spiele() und zaehlt
+    // je Seite, wie oft der GEZEIGTE Puck die gegnerische Torlinie zwischen den Pfosten von vorn ueberquert hat, neben
+    // den gebuchten Toren; dazu, wie oft ein neu freier Puck mehr als 40 px auf einmal sprang. Ohne Argument: nur lesen.
+    hockeyPuckBild:(f)=>{ if(f!==undefined)hkSchussBildAn=f!=="alt"; return hkSchussBildAn?"neu":"alt"; },
+    hockeyTorSonde:(saat)=>{
+      const M=MOTOREN.hockey; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      try{
+        M.bau(saat);
+        // `imNetz[s]`: wie oft der GEZEIGTE Puck im Tor liegt, das Seite s angreift (zwischen den Pfosten, hinter der
+        // Linie, vor der Rueckwand) -- zusammenhaengende Ticks zaehlen einmal. Soll: genau die gebuchten Tore.
+        const imNetz=[0,0], spruenge={anzahl:0,max:0};
+        const drin=[false,false], gemessen=new WeakSet();
+        let vorher=null, freiVorher=null, t=0;
+        const budget=(spieldauerVon("hockey")||240)+60;
+        while(!done&&t<budget){
+          stepFeldspiel(1/60); t+=1/60;
+          const b=fsBall&&fsBall.sichtbar?{x:fsBall.x,y:fsBall.y}:null;
+          for(const seite of [0,1]){
+            const tx=korbXVon(seite), rein=tx>MID?-1:1;
+            const tiefe=b?(tx-b.x)*rein:-1;
+            const jetzt=!!b&&Math.abs(b.y-H/2)<TOR_HALBHOEHE&&tiefe>0.5&&tiefe<TOR_TIEFE;
+            if(jetzt&&!drin[seite])imNetz[seite]++;
+            drin[seite]=jetzt;
+          }
+          // Sprung: der erste Tick, in dem ein neu freier Puck GEZEICHNET wird (einen Tick nach dem Aufloesen), gegen
+          // den Tick davor. Nur fuer Pucks ohne Bully (ein Bully setzt Spieler und Puck bewusst neu).
+          const fr=fsLive&&fsLive.ball.frei;
+          if(fr&&fr===freiVorher&&!gemessen.has(fr)&&vorher&&b){
+            gemessen.add(fr);
+            const d=Math.hypot(b.x-vorher.x,b.y-vorher.y);
+            if(d>40)spruenge.anzahl++;
+            spruenge.max=Math.max(spruenge.max,Math.round(d));
+          }
+          freiVorher=fr||null;
+          vorher=b;
+        }
+        return {imNetz,gebucht:[fsPunkte[0],fsPunkte[1]],spruenge,feld:[FSTEAM[0].length,FSTEAM[1].length]};
+      } finally { M.zurueck(g); }
+    },
+    // HOCKEY DEFENSIVE WALL (Prototyp 28.11.): hockeyWall(true) schaltet das Hinten-Bleiben ein, false/null aus (Standard).
+    hockeyWall:(an)=>{ if(an!==undefined)HK_WALL_AN=!!an; return HK_WALL_AN; },
     basketballPuste:(r)=>{
       const vorher={...BB_PUSTE};
       BB_PUSTE_EXPLIZIT=r!=null;
