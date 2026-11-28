@@ -67605,11 +67605,22 @@
   // (`mitte` 0, `mitteRolle` 1,5 -- mit einem Mitte-Bonus fuer alle wurde die Mitte zur Dauerschlacht, die in 10 bis 24 von 30
   // Pods NIE jemand besass), Uebermacht je fremdem Team 1,2 und `gelegenheit` 0 (0,5 kostete bei 2 je Team 0,03 rho und Mitte-
   // Besitz). `pendeln` 2: ein Rueckraum ohne Ziel wechselt den eigenen Ort, statt zu stehen.
+  // TEAM-RANGTREUE (28.11., zweite Runde, Bau-Dokument Abschnitt 9): ohne Bewacher lief die Platzierung der Teameignung
+  // davon (Team-rho 0,34-0,57 gegen ~0,8 im Format vom 22.11.). Gewaehlt aus 30+ Varianten:
+  //  - `drehBedarf` 6: einen FREMDEN Ort drehen dauert sechsmal so lang wie einen neutralen nehmen -- der Besitzer hat Zeit
+  //    zurueckzukommen, und dann entscheidet der Kampf (Overwatch: der Balken ist langsam, der Kampf entscheidet).
+  //  - `alarmFrueh` 1: jedes Team sieht, wenn ein Gegner zu einem eigenen Ort losläuft (vorher nur mit Spotter).
+  //  - `erobernEig` 3: Balken-Tempo nach der Eignung des Erobernden relativ zum Pod-Mittel (Matrix-Eignung, kein neuer Kanal).
+  //  - Rollen: Siege Core spielt Stosstrupp, Field Control Rueckraum; kein dauernder Mitte-Zug (`mitteRolle` 0), die Mitte wird
+  //    nur in der ERoeFFNUNG angelaufen (`eroeffnung` je Kopfzahl: Siege Core, bei 4 und 6 je Team zusaetzlich Field Control).
+  //  - `fuehrung` 0 (die Schneeball-Bremse "alle gegen den Ersten" traf ohne Bewacher genau das staerkste Team), `schonDa` 0,8.
+  //  - Wucht 1,3 (die langsameren Balken kosteten Kampfzeit; so bleibt sie bei 2 je Team ueber 50 %).
   const BF_D5F_GRUND=Object.freeze({
-    punkteZumSieg:190, mitte:2, mitteFaktor:2, schaden:1.8, vorsprung:0.25, rente:1, verteidigen:1.25,
-    rollen:{disruptor:"stoss", spotter:"stoss", siegecore:"mitte", fieldcontrol:"mitte", moraleanchor:"rueck", commander:"rueck"},
-    plan:{feind:4, neutral:3.2, bedroht:3.6, weg:1.1, schonDa:1.7, uebermacht:1.2, verstaerken:1.2, fuehrung:2,
-          mitte:0, mitteRolle:1.5, alarm:3, stossUnbewacht:1, rueckAngriff:-0.8, gelegenheit:0, pendeln:2}
+    punkteZumSieg:190, mitte:2, mitteFaktor:2, schaden:1.3, vorsprung:0.25, rente:1, verteidigen:1.25, drehBedarf:6, alarmFrueh:1, erobernEig:3,
+    eroeffnung:{"2":["siegecore"],"3":["siegecore"],"4":["siegecore","fieldcontrol"],"5":["siegecore"],"6":["siegecore","fieldcontrol"]},
+    rollen:{disruptor:"stoss", spotter:"stoss", siegecore:"stoss", fieldcontrol:"rueck", moraleanchor:"rueck", commander:"rueck"},
+    plan:{feind:4, neutral:3.2, bedroht:3.6, weg:1.1, schonDa:0.8, uebermacht:1.2, verstaerken:1.2, fuehrung:0,
+          mitte:0, mitteRolle:0, alarm:3, alarmAlle:0, stossUnbewacht:1, rueckAngriff:-0.8, gelegenheit:0, pendeln:2, naheFeinde:0}
   });
   let BF_D5F=JSON.parse(JSON.stringify(BF_D5F_GRUND));
   // (BF_POD_FORMAT und die Format-Leser stehen oben bei bfPodKader -- reset() laeuft beim Laden.)
@@ -67621,6 +67632,11 @@
     // "domination5frei" (s. BF_D5F_GRUND): eigene Wucht, eigenes Limit, Mitte-Faktor; sonst exakt die alten Zahlen.
     const F=BF_D5F, schaden=frei?F.schaden:D.schaden, limit=frei?F.punkteZumSieg:D.punkteZumSieg;
     const ortFaktor=(oi)=>frei&&oi===F.mitte?F.mitteFaktor:1;
+    // "frei": Balken-Tempo nach der Eignung der Anwesenden (`erobernEig`; die Eignung ist die Matrix-gewichtete Summe, also
+    // kein Kanal neben der Matrix). 0 = aus, dann exakt der Faktor 1.
+    // Bezug ist die mittlere Eignung aller Kaempfer DIESES Pods (ein Mittelfeldspieler erobert im Tempo 1).
+    const eigMittel=kaempfer.reduce((a,k)=>a+k.eig,0)/Math.max(1,kaempfer.length);
+    const balkenEig=(k)=>frei&&F.erobernEig?Math.max(0.3,Math.min(3,1+F.erobernEig*(k.eig-eigMittel)/Math.max(1,Math.abs(eigMittel)))):1;
     const wurf=(wer,takt,zweck)=>mdffaZufall(saat,wer,takt,zweck);
     const M=D.orte.length;
     const orte=D.orte.map(o=>({name:o.name, besitz:null, fortschritt:0, erobertVon:null}));
@@ -67633,6 +67649,10 @@
     for(const k of kaempfer){ k.ort=null; k.nach=null; k.ankunft=null; k.basis=true; k.respawnTakt=null; k.hpStufe=1;
       k.st.takteAmOrt=new Array(M).fill(0); k.st.respawns=0; }
     const rolleVon=(k)=>(F.rollen&&F.rollen[k.slot])||"stoss";
+    // EROEFFNUNG (Takt 0, direkt zur Mitte): `eroeffnung` je Kopfzahl {k: [Slots]} oder eine Liste fuer alle; ohne: die Mitte-Rolle.
+    const kopfzahl=new Array(N).fill(0); for(const k of kaempfer)kopfzahl[k.side]++;
+    const eroeffnet=(k)=>{ const e=F.eroeffnung; const l=Array.isArray(e)?e:e&&typeof e==="object"?(e[kopfzahl[k.side]]||e[String(kopfzahl[k.side])]):null;
+      return l?l.includes(k.slot):rolleVon(k)==="mitte"; };
     const schnapp=()=>({
       k:kaempfer.map(k=>({stand:Math.round(k.stand*10)/10, raus:k.raus, ort:k.ort, nach:k.nach, basis:!!k.basis, hp:Math.round(k.hpStufe*100)/100, respawnTakt:k.raus?k.respawnTakt:null})),
       orte:orte.map(o=>({besitz:o.besitz, fortschritt:Math.round(o.fortschritt*1000)/1000, erobertVon:o.erobertVon})),
@@ -67704,7 +67724,9 @@
         const alarm=(o)=>{ const zo=orte[o]; if(zo.besitz!==s)return false;
           if(feindeAm(o).length>0)return true;
           if(zo.erobertVon!=null&&zo.erobertVon!==s&&zo.fortschritt>0)return true;
-          return spotter&&kaempfer.some(k=>!k.raus&&k.side!==s&&nachVorher.get(k)===o); };
+          return (spotter||F.alarmFrueh)&&kaempfer.some(k=>!k.raus&&k.side!==s&&nachVorher.get(k)===o); };
+        // Bedrohung eines eigenen Ortes: Gegner an den Nachbarorten (ein Takt Weg) -- dorthin pendelt der Rueckraum.
+        const bedrohung=(o)=>{ let n=0; for(let x=0;x<M;x++)if(x!==o&&D.weg[o][x]===1)n+=feindeAm(x).length; return n; };
         const frei_=[];
         for(const k of team){
           if(k.nach!=null)continue;
@@ -67726,7 +67748,7 @@
         // EROEFFNUNG: die Mitte-Rolle (bei jeder Kopfzahl mindestens der Siege Core) geht sofort zur Mitte.
         const rest=[];
         for(const k of liste){
-          if(t===0&&k.basis&&rolleVon(k)==="mitte")geh(k,F.mitte,null);
+          if(t===0&&k.basis&&eroeffnet(k))geh(k,F.mitte,null);
           else rest.push(k);
         }
         for(const k of rest){
@@ -67740,8 +67762,8 @@
               w=Q.feind+(Q.fuehrung&&punkte[zo.besitz]>=Math.max(...punkte)&&punkte[zo.besitz]>punkte[s]?Q.fuehrung:0);
               if(rolle==="stoss"&&fe===0)w+=Q.stossUnbewacht;
             }
-            else if(alarm(o))w=Q.bedroht+(rolle==="rueck"?Q.alarm:0);
-            else { if(rolle!=="rueck"||o===von)continue; w=Q.pendeln; ruhig=true; }
+            else if(alarm(o))w=Q.bedroht+(rolle==="rueck"?Q.alarm:(Q.alarmAlle||0));
+            else { if(rolle!=="rueck"||o===von)continue; w=Q.pendeln+(Q.naheFeinde||0)*bedrohung(o); ruhig=true; }
             if(!ruhig){
               if(rolle==="rueck"&&zo.besitz!==s)w+=Q.rueckAngriff;
               if(o===F.mitte)w+=Q.mitte+(rolle==="mitte"?Q.mitteRolle:0);
@@ -67851,11 +67873,14 @@
             // "frei" (B4): wer den umkaempften Ort gerade freigekaempft hat, startet mit Vorsprung auf dem Balken.
             if(frei&&ortF[oi].umkaempft)o.fortschritt=Math.min(1,o.fortschritt+F.vorsprung);
             const neutral=o.besitz==null;
-            const kraft=eigene.reduce((a,k)=>a+(neutral?k.neutral:k.erob),0);
+            const rate=(k)=>(neutral?k.neutral:k.erob)*balkenEig(k);
+            const kraft=eigene.reduce((a,k)=>a+rate(k),0);
             const vorher=o.fortschritt;
-            o.fortschritt=Math.min(1,o.fortschritt+kraft*r/P.erobern.bedarf);
+            // "frei": einen FREMDEN Ort drehen dauert `drehBedarf`-mal so lang wie einen neutralen zu nehmen (der Besitzer hat Zeit,
+            // zurueckzukommen -- und dann entscheidet der Kampf, also die Staerke).
+            o.fortschritt=Math.min(1,o.fortschritt+kraft*r/(P.erobern.bedarf*(frei&&!neutral?F.drehBedarf:1)));
             const gewonnen=o.fortschritt-vorher;
-            for(const k of eigene){const a=gewonnen*(neutral?k.neutral:k.erob)/Math.max(1e-9,kraft); k.st.erob+=a; k.wert+=a*P.wertung.erob;
+            for(const k of eigene){const a=gewonnen*rate(k)/Math.max(1e-9,kraft); k.st.erob+=a; k.wert+=a*P.wertung.erob;
               if(frei)ortF[oi].anteil.set(k,(ortF[oi].anteil.get(k)||0)+a);}
             if(o.fortschritt>=1){
               o.besitz=s;o.fortschritt=0;o.erobertVon=null;
@@ -67865,11 +67890,12 @@
             }
           }else if(o.erobertVon!=null&&o.erobertVon!==s&&o.fortschritt>0){
             if(frei&&ortF[oi].umkaempft)o.fortschritt=Math.max(0,o.fortschritt-F.vorsprung);
-            const kraft=eigene.reduce((a,k)=>a+k.halten,0);
+            const rate=(k)=>k.halten*balkenEig(k);
+            const kraft=eigene.reduce((a,k)=>a+rate(k),0);
             const vorher=o.fortschritt;
             o.fortschritt=Math.max(0,o.fortschritt-kraft*r/P.erobern.bedarf);
             const abgewehrt=vorher-o.fortschritt;
-            for(const k of eigene){const a=abgewehrt*k.halten/Math.max(1e-9,kraft); k.st.erob+=a; k.wert+=a*P.wertung.erob;}
+            for(const k of eigene){const a=abgewehrt*rate(k)/Math.max(1e-9,kraft); k.st.erob+=a; k.wert+=a*P.wertung.erob;}
             if(o.fortschritt<=0){o.fortschritt=0;o.erobertVon=null;}
           }
         }else if(seiten.length>=2&&o.erobertVon!=null){
@@ -72982,6 +73008,7 @@
       if(neu===null)BF_D5F=JSON.parse(JSON.stringify(BF_D5F_GRUND));
       else if(neu&&typeof neu==="object")for(const [k,w] of Object.entries(neu)){
         if((k==="plan"||k==="rollen")&&w&&typeof w==="object")Object.assign(BF_D5F[k],w);
+        else if(k==="eroeffnung")BF_D5F.eroeffnung=w&&typeof w==="object"?JSON.parse(JSON.stringify(w)):null;
         else if(k in BF_D5F&&typeof BF_D5F[k]==="number")BF_D5F[k]=Number(w);
       }
       return JSON.parse(JSON.stringify(BF_D5F));

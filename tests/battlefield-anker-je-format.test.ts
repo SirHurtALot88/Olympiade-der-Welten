@@ -53,7 +53,7 @@ describe("PP-Anker je Battlefield-Format", () => {
     expect(ppSkalaAnker("battlefield", 4, "orte3")!.rTop).toBe(5.17);
     expect(ppSkalaAnker("battlefield", 4, "d5")!.rTop).toBe(5.9);
     // 28.11.: "domination5frei" ist Standard; Anker aus dem Motor-Proxy (scripts/miss-battlefield-anker-proxy.ts).
-    expect(ppSkalaAnker("battlefield", 4)!.rTop).toBe(5.53);
+    expect(ppSkalaAnker("battlefield", 4)!.rTop).toBe(5.78);
     expect(ppSkalaAnker("climbing", 4, "orte3")).toEqual(ppSkalaAnker("climbing", 4));
     expect(ppSkalaAnker("climbing", 4, "d5")).toEqual(ppSkalaAnker("climbing", 4));
   });
@@ -62,7 +62,7 @@ describe("PP-Anker je Battlefield-Format", () => {
     expect(skaliereUngedeckelt("battlefield", 5.17, 0, { playerCount: 4, variante: "orte3" })).toBe(5);
     expect(skaliereUngedeckelt("battlefield", 5.9, 0, { playerCount: 4, variante: "d5" })).toBe(5);
     expect(skaliereUngedeckelt("battlefield", 1.33, 0, { playerCount: 4, variante: "d5" })).toBeCloseTo(1.25, 1);
-    expect(skaliereUngedeckelt("battlefield", 5.53, 0, { playerCount: 4 })).toBe(5);
+    expect(skaliereUngedeckelt("battlefield", 5.78, 0, { playerCount: 4 })).toBe(5);
     expect(skaliereUngedeckelt("battlefield", 1.362, 0, { playerCount: 4 })).toBeCloseTo(1.25, 1);
   });
 });

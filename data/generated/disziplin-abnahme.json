@@ -987,54 +987,54 @@
   },
   "battlefield": {
    "format": "4-Team-Pod, Fuenf Punkte frei (domination5frei: Besitz ohne Besatzung, Rollen, Mitte doppelt, Besitz-Rente; gewertet, bfd5Gefecht, Standard seit 28.11.)",
-   "rhoJeSpiel": 0.875,
+   "rhoJeSpiel": 0.882,
    "rhoJeKampfMedianJeK": {
     "2": [
      0.887,
-     0.876
+     0.902
     ],
     "3": [
-     0.877,
-     0.875
+     0.882,
+     0.889
     ],
     "4": [
-     0.885,
-     0.899
+     0.91,
+     0.912
     ],
     "5": [
-     0.912,
-     0.918
+     0.929,
+     0.922
     ],
     "6": [
-     0.932,
-     0.934
+     0.934,
+     0.936
     ]
    },
-   "rhoSaison": 0.897,
+   "rhoSaison": 0.895,
    "pp": [
-    11.1,
-    12.7
+    9.9,
+    11.8
    ],
    "ppJeK": {
     "2": [
-     11.1,
-     12.7
+     9.9,
+     11.8
     ],
     "3": [
-     8.6,
-     7.4
+     7.3,
+     9.0
     ],
     "4": [
-     9.0,
-     9.6
+     7.8,
+     10.4
     ],
     "5": [
-     4.7,
-     8.8
+     7.7,
+     6.0
     ],
     "6": [
-     5.8,
-     8.3
+     6.0,
+     8.4
     ]
    },
    "rhoMessung": {
@@ -1071,11 +1071,11 @@
     "befehl": "node scripts/miss-alle-disziplinen.mjs 24 battlefield (Task #136, 15.11.; Pp aus aelterer Messung, nie fuer die Wertung relevant)"
    },
    "datum": "2026-11-28",
-   "commit": "cd346996",
+   "commit": "7dd95c77",
    "quelle": "docs/design/battlefield-bau-28-11.md; docs/design/battlefield-konzept-28-11.md",
    "rhoFrisch": true,
    "ppFrisch": true,
-   "anmerkung": "FUENF PUNKTE FREI 28.11. (Chris 27.11.: 'beim battlefield wird gar nicht gekaempft'): Besitz ohne Besatzung, Rollen aus den Slots, Mitte doppelt, Besitz-Rente. 30 Vierergruppen x 4 Kaempfe, zwei Saatstroeme, OLY_FORM_MODUS=echt, Node-Motor: rho je Kampf 0,875-0,934 bei jedem k (k=2 von 0,819/0,851 auf 0,887/0,876), Pp 4,7-12,7. Team-rho (Teameignung gegen Pod-Platz) faellt dagegen von rund 0,8 auf rund 0,45 (s. Bau-Dokument Abschnitt 4). Der Stand vom 22.11. steht in formatD5Alt, das Gefecht je Ort in formatOrte3Alt.",
+   "anmerkung": "FUENF PUNKTE FREI 28.11. (Chris 27.11.: 'beim battlefield wird gar nicht gekaempft'): Besitz ohne Besatzung, Rollen aus den Slots, Mitte doppelt, Besitz-Rente; zweite Runde fuer die Team-Rangtreue (langsamer Balken an fremden Orten, Fruehwarnung, Balken-Tempo nach Eignung, keine Fuehrungs-Bremse). 30 Vierergruppen x 4 Kaempfe, zwei Saatstroeme, OLY_FORM_MODUS=echt, Node-Motor: rho je Kampf 0,882-0,936 bei jedem k, Pp 6,0-11,8; Team-rho 0,67-0,85 (90 Gruppen; k=2 0,671/0,717). Der Stand vom 22.11. steht in formatD5Alt, das Gefecht je Ort in formatOrte3Alt.",
    "formatOrte3Alt": {
     "format": "4-Team-Pod, Gefecht je Ort (gewertet; bfffaGefecht, BATTLEFIELD_POD_VORLAUF_AKTIV)",
     "rhoJeSpiel": 0.874,
@@ -1200,6 +1200,29 @@
     "commit": "e6adc74fc",
     "quelle": "docs/design/battlefield-5punkte-22-11.md; docs/design/vier-teams-staffel-battlefield-17-11.md Abschnitt 3",
     "anmerkung": "FUENF PUNKTE LIVE 22.11. (Arbeitsliste 21.11., Welle 4): Battlefield bucht und zeigt im Pod das Format domination5 (fuenf Orte, 1 Punkt je Sekunde und gehaltenem Ort, Respawn mit sinkenden HP 100 -> 75 -> 50 %, Untergrenze 50 %). Frisch nachgemessen (30 Vierergruppen x 4 Kaempfe, zwei Saatstroeme, OLY_FORM_MODUS=echt): rho je Kampf 0,819-0,939 bei JEDEM k=2..6, Pp 6,1-13,4 -- beide Pflichtkriterien regulaer bestanden; rho je Spiel (kleinster Median, k=2 Strom 0) liegt knapp ueber dem Ziel 0,80. Der Wert des Gefechts je Ort (Rueckweg) steht in formatOrte3Alt."
+   },
+   "teamRhoJeK": {
+    "2": [
+     0.671,
+     0.717
+    ],
+    "3": [
+     0.816,
+     0.806
+    ],
+    "4": [
+     0.851,
+     0.837
+    ],
+    "5": [
+     0.784,
+     0.764
+    ],
+    "6": [
+     0.783,
+     0.798
+    ],
+    "messung": "90 Vierergruppen x 4 Kaempfe je Strom, Team-rho = rho(Teameignung, -Pod-Platz)"
    }
   },
   "tdm": {

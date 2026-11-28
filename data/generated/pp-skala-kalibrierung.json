@@ -87,25 +87,25 @@
     "battlefield": {
       "feldgroessen": {
         "2": {
-          "rTop": 4.16,
-          "rMed": 0.942,
+          "rTop": 4.05,
+          "rMed": 0.913,
           "zellen": 4
         },
         "3": {
-          "rTop": 6.47,
-          "rMed": 1.304,
+          "rTop": 6.12,
+          "rMed": 1.244,
           "zellen": 4
         },
         "4": {
-          "rTop": 5.53,
+          "rTop": 5.78,
           "rMed": 1.362,
           "zellen": 4
         }
       },
-      "rTop": 5.68,
-      "rMed": 1.236,
-      "faktor": 0.8803,
-      "medianTagesbester": 5.68,
+      "rTop": 5.59,
+      "rMed": 1.22,
+      "faktor": 0.8945,
+      "medianTagesbester": 5.59,
       "zellen": 12,
       "zellenRoh": 12,
       "zensiert": 0,

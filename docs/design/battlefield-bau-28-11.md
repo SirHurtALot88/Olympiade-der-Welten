@@ -1,5 +1,8 @@
 # Battlefield „Fünf Punkte frei“: Bau und Messung (28.11.)
 
+> **Stand nach Runde 2 (Team-Rangtreue): Abschnitt 9.** Die Abschnitte 1 bis 8 beschreiben Runde 1. Zahlen, Konstanten, Fingerabdruck und
+> Anker gelten in der Fassung aus Abschnitt 9.
+
 Auftrag: Chris zum Konzept `battlefield-konzept-28-11.md`: „bau das, alles mit deinen Empfehlungen“. Gebaut sind B1 bis B5. Die
 Manager-Vorgabe offensiv/defensiv ist ausdrücklich **nicht** dabei. Vorgeschichte: `battlefield-5punkte-22-11.md`.
 
@@ -144,3 +147,82 @@ keine Besserung. Das ist das Signal der Eignung (das stärkste Team holt die Pun
    Slot, der wie vorher streut (Field Control 0,4–0,9, Disruptor 0,4–0,45, Morale Anchor bis 1,75).
 5. `tests/arena-node-runner-paritaet.test.ts` und die Chromium-Teile von `battlefield-domination5.test.ts` laufen in diesem Container nicht. Die
    erwartete Chromium-Version (1223 bzw. 1194) ist nicht installiert, nur 1243. Das liegt an der Umgebung, nicht an dieser Änderung.
+
+## 9. Runde 2: Team-Rangtreue (28.11.)
+
+Auftrag (Projektleitung nach Runde 1): Team-rho (Teameignung gegen Pod-Platz, also das, was die Liga als 2-1-0-0 bucht) lag bei 0,34–0,57. Ziel
+war ≥ 0,70 bei 2 bis 6 je Team, ohne die Verhaltens-Schranken (Mitte bis T5 ≥ 90 %, Stehen ≤ 5 %, Kampfzeit ≥ 50 %), Spieler-rho ≥ 0,75 und
+Pp ≤ 25 zu verletzen.
+
+**Ursache:** Ohne Bewacher dreht ein schwacher Einzelner einen unbewachten Punkt genauso schnell, wie ein starker Trupp ihn genommen hat.
+Die Punkte laufen dann im Rücken weg, und Kämpfe entscheiden kaum, wem ein Ort gehört. Dazu kam die Schneeball-Bremse „alle gegen den
+Führenden“ (`fuehrung`): Ohne Bewacher traf sie genau das stärkste Team.
+
+**Neue Hebel im Motor** (alle nur in `domination5frei`, `domination5` bleibt bitgleich):
+
+| Hebel | Konstante | Wirkung |
+|---|---|---|
+| Fremde Orte drehen langsamer | `drehBedarf` | Ein fremder Ort braucht n-mal so lang wie ein neutraler. Der Besitzer hat Zeit zurückzukommen, und dann entscheidet der Kampf |
+| Frühwarnung für alle | `alarmFrueh` | Der Alarm „Gegner läuft zu einem eigenen Ort los“ gilt für jedes Team, nicht nur mit Spotter |
+| Balken-Tempo nach Eignung | `erobernEig` | Eroberungs- und Abwehrtempo × (1 + x · (Eignung − Pod-Mittel)/Pod-Mittel), geklemmt 0,3–3. Die Eignung ist die Matrix-gewichtete Summe, also kein Kanal neben der Matrix |
+| Rückraum verteidigt nach Bedrohung | `plan.naheFeinde`, `plan.alarmAlle` | Pendeln zum am stärksten bedrohten eigenen Ort; Alarm-Bonus auch für Nicht-Rückraum |
+| Eröffnung je Kopfzahl | `eroeffnung` | Die Mitte wird in Takt 0 von festen Slots angelaufen, unabhängig von der Rolle danach |
+
+**Varianten** (Spieler-rho und Team-rho jeweils der schwächere Strom; 30 Gruppen, die letzten drei mit 90 Gruppen; Kampf/Mitte aus der Verhaltens-Sonde):
+
+| Variante | k=2 Team | k=3 | k=4 | k=5 | k=6 | Spieler-rho min | Kampf k=2 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Runde 1 | 0,44 | 0,34 | 0,49 | 0,50 | 0,51 | 0,875 | 50 % |
+| `drehBedarf` 2 | 0,50 | 0,43 | 0,69 | 0,61 | 0,61 | 0,875 | 49 % |
+| `drehBedarf` 3 + `alarmFrueh` | 0,58 | 0,49 | 0,73 | 0,69 | 0,65 | 0,869 | 48 % |
+| … + `fuehrung` 0 | 0,59 | 0,47 | 0,72 | 0,66 | 0,70 | 0,865 | 47 % |
+| `drehBedarf` 4, `fuehrung` 0 | 0,62 | 0,53 | 0,78 | 0,67 | 0,71 | 0,863 | 46 % |
+| `drehBedarf` 3, `fuehrung` 0, `erobernEig` (absolut) 1 | 0,63 | 0,47 | 0,73 | 0,70 | 0,70 | 0,876 | 47 % |
+| `drehBedarf` 3, `fuehrung` 0, Field Control als Rückraum | 0,59 | **0,78** | 0,74 | 0,64 | 0,68 | 0,866 | 47 % |
+| … + `mitteRolle` 0, Wucht 1,5, `erobernEig` 2, `drehBedarf` 4 | 0,64 | 0,81 | 0,76 | 0,66 | 0,74 | 0,872 | 51 % |
+| … + `schonDa` 0,8, `erobernEig` 3 | 0,64 | 0,79 | 0,73 | 0,79 | 0,68 | 0,875 | – |
+| … + Siege Core als Stoßtrupp, Eröffnung nur Siege Core | 0,70 | 0,75 | 0,74 | 0,79 | 0,70 | 0,874 | 49 % |
+| … Wucht 1,3 | 0,68 | 0,77 | 0,73 | 0,78 | 0,69 | 0,881 | 53 % |
+| verworfen: Limit 260, Mitte ×1,5, `fuehrung` −1, `alarmAlle`, `naheFeinde`, `stossUnbewacht` 0, `verstaerken` 2, Wucht 2,6 | ≤ 0,70 | | | | | | |
+| 90 Gruppen: Eröffnung Siege Core + Field Control bei allen k | 0,67 | 0,64 | 0,81 | 0,71 | 0,77 | 0,887 | |
+| 90 Gruppen: Eröffnung nur Siege Core | 0,67 | 0,78 | 0,75 | 0,76 | 0,70 | 0,885 | |
+| **90 Gruppen, gewählt:** Eröffnung je Kopfzahl, `erobernEig` 3 relativ zum Pod-Mittel, `drehBedarf` 6 | **0,67 / 0,72** | **0,81** | **0,84** | **0,76** | **0,78** | 0,885 | 52 % |
+
+**Gewählt** (`BF_D5F_GRUND`): `drehBedarf` 6, `alarmFrueh` 1, `erobernEig` 3 (relativ zur mittleren Eignung des Pods), Wucht 1,3,
+`fuehrung` 0, `mitteRolle` 0, `schonDa` 0,8. Rollen: Siege Core wird Stoßtrupp, Field Control Rückraum. Eröffnung zur Mitte: Siege Core,
+bei 4 und 6 je Team zusätzlich Field Control.
+
+**Abnahme der gewählten Fassung** (30 Gruppen, zwei Ströme, Pp 48 Läufe; Team-rho zusätzlich mit 90 Gruppen):
+
+| k | Spieler-rho | Team-rho (30 Gr.) | Team-rho (90 Gr.) | bestes Team 1./≤2./Letzter | Pp |
+|---|---|---|---|---|---|
+| 2 | 0,887 / 0,902 | 0,702 / 0,687 | 0,671 / 0,717 | 80 / 93 / 2 % | 9,9 / 11,8 |
+| 3 | 0,882 / 0,889 | 0,813 / 0,828 | 0,816 / 0,806 | 83 / 97 / 0 % | 7,3 / 9,0 |
+| 4 | 0,910 / 0,912 | 0,847 / 0,817 | 0,851 / 0,837 | 87 / 97 / 0 % | 7,8 / 10,4 |
+| 5 | 0,929 / 0,922 | 0,793 / 0,812 | 0,784 / 0,764 | 81 / 95 / 1 % | 7,7 / 6,0 |
+| 6 | 0,934 / 0,936 | 0,792 / 0,795 | 0,783 / 0,798 | 80 / 95 / 0 % | 6,0 / 8,4 |
+
+Zum Vergleich `domination5` (90 Gruppen): Team-rho 0,78–0,85. Das stärkste Team gewinnt jetzt wieder 79–87 % der Pods (Runde 1: 48–73 %,
+`domination5`: 78–85 %). **k=2 liegt im Mittel bei 0,69, im schwächeren Strom bei 0,67 und damit knapp unter dem Ziel 0,70.** Mehr als 0,72
+war bei 2 je Team in keiner Variante zu holen (Plateau 0,65–0,72 über zwölf Varianten). Der verbleibende Abstand zu `domination5` (0,81)
+kommt aus der Eröffnung: Die Mitte als Vierkampf einzelner Kämpfer ist bei 2 je Team weitgehend Glück, und auf die Mitte-Eröffnung darf nicht
+verzichtet werden (Schranke „Mitte bis Takt 5 auch bei 2 je Team“).
+
+**Verhalten** (Sonde, beide Ströme): Kampfzeit 52–65 % (k=2: 53 / 52 %), ruhig stehen 0 %, Mitte bis Takt 5 besetzt 100 %, ausgeschaltet
+16–18 %, Dauer 67–82 s. **Schranken erfüllt.** Von den Konzeptzielen (keine Pflicht) **verfehlt**: Orte mit drei und mehr Teams 7–11 %
+(Ziel ≥ 15 %, Runde 1: 16–25 %) und Besitzwechsel 5,8–7,5 je Spiel (Ziel ≥ 12, Runde 1: 12–13). Das ist die direkte Folge des langsamen
+Balkens: Punkte wechseln seltener, und wer angreift, trifft öfter auf einen Verteidiger statt auf ein Dreiergewühl. Schneeball (Platz 1 mit
+mehr als doppelt so vielen Punkten wie Platz 2): 40–80 %. Das stärkere Team gewinnt jetzt eben auch deutlicher.
+
+**Pp:** 6,0–11,8, Charisma 19,7–21,8 gegen Matrix 20. Die Eignungs-Kopplung des Balkens verschiebt kein Attribut über die Matrix hinaus.
+
+**Fingerabdruck:** GESAMT **`e829a3e4995b`** (93); bewegt hat sich nur `spieleBattlefieldPod` (Runde 1 ec14913a74e3 → **56bdad42b41a**).
+`BATTLEFIELD-D5 67f50700444b`, `BATTLEFIELD-ORTE3 6413fbdc4641` und die übrigen Schutzsummen sind unverändert.
+
+**Anker neu gezogen:** Pod-Referenz `feldgroessen` (m90 k=2..6: 128/152/146/168/150) und der Motor-Proxy gegen `domination5`
+(Median-Spanne ×1,19–1,37, rTop ×0,90–0,98, rMed ×0,98–1,05). Übertragen auf die unveränderten `podD5`/`battlefieldD5`, z. B. rTop k=4 5,78.
+`disziplin-abnahme.json`: Kopfwerte neu, dazu `teamRhoJeK`.
+
+**Tests:** `battlefield-domination5frei.test.ts` hat einen neuen Wächter: Das eignungsstärkste Team landet bei 4 je Team in ≥ 75 % der Pods
+unter den ersten zwei. Die Anker-Erwartung ist angepasst.
+

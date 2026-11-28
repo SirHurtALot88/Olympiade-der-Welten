@@ -152,3 +152,22 @@ describe("Battlefield Fuenf Punkte frei: Verhalten", () => {
     });
   }
 });
+
+describe("Battlefield Fuenf Punkte frei: Team-Rangtreue (zweite Runde 28.11.)", () => {
+  it("das eignungsstaerkste Team landet bei 4 je Team fast immer unter den ersten zwei", () => {
+    const v4 = v.slice(0, 5);
+    let oben = 0, n = 0;
+    for (let i = 0; i < 16; i += 1) {
+      const a = v4[i % v4.length]!, b = v4[(i + 1) % v4.length]!;
+      const teams = kopie([{ name: a.heimName, kader: a.heim }, { name: a.gastName, kader: a.gast }, { name: b.heimName, kader: b.heim }, { name: b.gastName, kader: b.gast }]);
+      const e = kopie(A.spieleBattlefieldPod(teams, 500 + i * 104729, null, { format: "domination5frei", jeSeite: 4, formSaat: 500 + i })) as unknown as {
+        teams: Array<{ eventPlatz: number }>; boxscore: Array<{ side: number; eig: number }>;
+      };
+      const eig = [0, 1, 2, 3].map((s) => { const l = e.boxscore.filter((x) => x.side === s); return l.reduce((x, y) => x + y.eig, 0) / l.length; });
+      const bester = eig.indexOf(Math.max(...eig));
+      n += 1;
+      if (e.teams[bester]!.eventPlatz <= 2) oben += 1;
+    }
+    expect(oben / n).toBeGreaterThanOrEqual(0.75);
+  });
+});
