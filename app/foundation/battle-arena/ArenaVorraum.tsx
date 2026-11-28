@@ -669,8 +669,8 @@ function SpielerZelle({ zelle, team, seite }: { zelle: VorstellungZelle | null; 
         {eigen && (zelle.captain || zelle.form || zelle.moral != null || zelle.karte) ? (
           <div className="chips">
             {zelle.captain ? (
-              <span className="cap" title="Captain">
-                C
+              <span className="cap" title={zelle.captainZuschlag != null ? `Captain: +${zelle.captainZuschlag.toLocaleString("de-DE")} Eignung in dieser Disziplin (Beitrag etwa 1,5-fach)` : "Captain"}>
+                C{zelle.captainZuschlag != null ? ` +${zelle.captainZuschlag.toLocaleString("de-DE")}` : ""}
               </span>
             ) : null}
             {zelle.form ? (

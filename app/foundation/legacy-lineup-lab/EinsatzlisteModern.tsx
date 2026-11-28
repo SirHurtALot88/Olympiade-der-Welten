@@ -47,6 +47,7 @@ import { uebersetzeLineupFehlerListe } from "@/lib/lineups/lineup-fehlertexte";
 import type { MatchdayIntensityStage } from "@/lib/lineups/matchday-slot-roles";
 import { normalisiereStrategie, strategieVorlagenFuer } from "@/lib/lineups/strategie-vorlagen";
 import { BREAKING_DISCIPLINE_ID, BREAKING_WAFFEN } from "@/lib/lineups/breaking-waffen";
+import { kapitaenArenaAktiv, kapitaenZuschlag } from "@/lib/resolve/kapitaen-regel";
 import { baueSlotBelastungsVorschau, slotEinsatzProjektion, type SlotBelastungsVorschau } from "@/lib/lineups/einsatzliste-belastung";
 import { BELASTUNGS_STUFEN_TEXT } from "@/lib/fatigue/belastung-regel";
 
@@ -1024,6 +1025,11 @@ export default function EinsatzlisteModern(props: Props) {
     const ist = fokusSlot?.key === slot.key;
     const paar = staffelPaar.get(slot.key);
     const eigeneLast = id ? belastungFuer(id, slot.key) : null;
+    // Captain-Zuschlag der Arena (Stempel `kapitaenRegel`): dieselbe Zahl, die der Aufstellungs-Adapter bucht.
+    const captainArena =
+      id && gs && captains[slot.disciplineSide] === id && kapitaenArenaAktiv(gs)
+        ? kapitaenZuschlag(gs.players.find((p) => p.id === rosterRefJeAktiv.get(id)?.id)?.disciplineRatings?.[slot.disciplineId], slot.disciplineId) || null
+        : null;
     // Unter v2 hängt das Risiko am Platz (gezeigt = gebucht), sonst die platzunabhängige Projektion.
     const risiko =
       belastungsRegel === "v2" && eigeneLast
@@ -1076,7 +1082,11 @@ export default function EinsatzlisteModern(props: Props) {
         {istGold ? <i className="elm-slot__raute" data-bc-tip="Bestbesetzung: Hier steht, wo die beste Verteilung des ganzen Kaders ihn hinstellt." /> : null}
         {verschenkt ? <i className="elm-slot__raute is-leer" data-bc-tip={`Bestbesetzung verschenkt: Diese Besetzung kostet die Gesamtverteilung ${f1(kosten)}.`} /> : null}
         {karte ? <FeldFigur spielerId={karte.id} blick="east" klasse="elm-slot__fig" /> : null}
-        {id && captains[slot.disciplineSide] === id ? <span className="elm-slot__cap" data-bc-tip="Captain">C</span> : null}
+        {id && captains[slot.disciplineSide] === id ? (
+          <span className="elm-slot__cap" data-bc-tip={captainArena != null ? `Captain: +${f1(captainArena)} Eignung in der Arena (gebucht, Beitrag etwa 1,5-fach)` : "Captain"}>
+            C{captainArena != null ? ` +${f1(captainArena)}` : ""}
+          </span>
+        ) : null}
         {paar ? <span className="elm-slot__lf" data-bc-tip={`Übernimmt den Stab von ${paar.geber}`}>{paar.spiele}× eingespielt</span> : null}
         <span className="elm-slot__ro">
           <BcMarke farbe={farbe}>{kuerzelJeSlot.get(slot.key) ?? "–"}</BcMarke>

@@ -3,6 +3,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { hasSlotCountSpecificRoles, resolveSlotRoleShortId } from "@/lib/lineups/matchday-slot-roles";
 import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
 import { ermittleVerletzungsgesperrteAmSpieltag } from "@/lib/fatigue/fatigue-injury-service";
+import { KAPITAEN_ARENA_FAKTOR, kapitaenArenaAktiv, kapitaenZuschlag } from "@/lib/resolve/kapitaen-regel";
 import { nutztEchteFormkarten } from "@/lib/battle/formkarten-echt-disziplinen";
 import {
   buildFormkartenPlayers,
@@ -70,11 +71,7 @@ import {
  * reicht) und ob das Paar "eingespielt" ist (engere Streuung). Fehlen die Felder (jeder Spielstand
  * ohne Paar-Geschichte, jede andere Disziplin), ist der Eintrag exakt das alte `{d, slot}`.
  */
-/** Captain-Zuschlag der Arena: dieselbe Regel wie `captainMultiplier` 1,5 der Legacy-Wertung, bezogen auf die Disziplin-Eignung. */
-export const KAPITAEN_ARENA_FAKTOR = 0.5;
-export function kapitaenZuschlag(eignung: number | null | undefined): number {
-  return typeof eignung === "number" && Number.isFinite(eignung) && eignung > 0 ? Math.round(eignung * KAPITAEN_ARENA_FAKTOR * 10) / 10 : 0;
-}
+export { KAPITAEN_ARENA_FAKTOR, kapitaenZuschlag };
 
 export type ArenaAufstellungEintrag = {
   d: string;
@@ -259,10 +256,9 @@ export function buildArenaAufstellung(
       // Farbregel AN: Kartenwert je Spieler aus calculateFormModifierForSide (dieselbe Zahl wie Wertung
       // und Einsatzliste); AUS: der alte Seitenwert `echt.form`.
       const form = echt.jeSpieler ? (echt.jeSpieler[spielerId]?.summe ?? 0) : echt.form;
-      // KAPITAEN (28.11., Chris: „conan hatte captain, der captain wurde nicht eingerechnet“): der Motor kannte den Captain bisher
-      // nicht, die Arena-Wertung ignorierte das C der Einsatzliste. Jetzt wirkt er wie in der Legacy-Wertung (Beitrag x 1,5):
-      // +50 % der Disziplin-Eignung des Captains als Zuschlag im Formkanal (der Motor klemmt die Attribute bei 99).
-      const kapitaen = eintrag.isCaptain ? kapitaenZuschlag(spielerVonId.get(spielerId)?.disciplineRatings?.[eintrag.disciplineId]) : 0;
+      // KAPITAEN (28.11., lib/resolve/kapitaen-regel.ts): nur mit Saison-Stempel "an". Der Zuschlag ist so kalibriert, dass der Beitrag des
+      // Captains im Motor etwa das 1,5-fache betraegt wie ohne (Legacy: captainMultiplier 1,5), docs/design/kapitaen-arena-28-11.md.
+      const kapitaen = eintrag.isCaptain && kapitaenArenaAktiv(gameState) ? kapitaenZuschlag(spielerVonId.get(spielerId)?.disciplineRatings?.[eintrag.disciplineId], eintrag.disciplineId) : 0;
       aufstellung[name] = { ...aufstellung[name], form: form + kapitaen, intensitaet: echt.intensitaet };
     }
   }

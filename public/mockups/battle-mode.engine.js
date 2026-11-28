@@ -74030,6 +74030,22 @@
           zieheFormkarten(20260823+i*104729);
           if(mutatorModus==="je-spiel")MUTATOREN=zieheMutatorenWieSpiel(20260823+mutatorSaat+i*15485863);
           else if(mutatorModus==="aus")MUTATOREN=[];
+          // KAPITAEN-MESSUNG (28.11., docs/design/kapitaen-arena-28-11.md): nur mit `o.kapitaenFaktor` (Zahl, auch 0). Der erste Spieler von
+          // SQUAD bekommt `faktor x Eignung` als Zuschlag im Formkanal (FORM_MESS), genau wie `kapitaenZuschlag()` im Aufstellungs-Adapter.
+          // Mit 0 laeuft derselbe Pfad ohne Zuschlag (Vergleichslauf). Ohne die Option unveraendert (bit-identisch); FORM_MESS wird danach
+          // auf den Stand vorher zurueckgestellt.
+          let kapitaenName=null; const formMessVorher=FORM_MESS;
+          if(typeof o.kapitaenFaktor==="number"&&SQUAD[0]){
+            const egVon=(q)=>(q.d&&q.d[dId]!=null)?q.d[dId]:gewichtet(q.a,BASIS_JE_DISC[dId]||{});
+            // Der Captain ist der eignungsbeste Spieler von SQUAD in dieser Disziplin (steht fast immer auf dem Platz; ein Captain auf der Bank
+            // waere keine Messung). `o.kapitaenRang` (0 = bester, 1 = zweitbester ...) waehlt einen anderen.
+            const cp=[...SQUAD].sort((x,y)=>egVon(y)-egVon(x))[o.kapitaenRang||0]||SQUAD[0]; kapitaenName=cp.n;
+            const eg=egVon(cp);
+            const m=FORM_MESS?new Map(FORM_MESS):new Map();
+            const basis=m.get(cp.n)||{form:formVon(cp.n),int:"normal"};
+            m.set(cp.n,{form:basis.form+o.kapitaenFaktor*eg,int:basis.int});
+            FORM_MESS=m;
+          }
           // Je Spiel neu geleert — "Zugang" ist eine EINZELSPIEL-Groesse (s. teilnehmer
           // unten), kein Lauf-Gesamtwert.
           if(zielDiagAktiv)ZIEL_DIAG={};
@@ -74086,7 +74102,9 @@
               ...(zielDiagAktiv?{zugang:(ZIEL_DIAG&&ZIEL_DIAG[u.n])||0,
                 persTyp:persOf[u.n]||null,
                 heilerSub:u.heiler?(((spielerVonName(u.n)||{}).sub||[]).find(s=>HEILER.has(s))||null):null}:{})}));
+          if(kapitaenName!=null)FORM_MESS=formMessVorher;
           spiele.push({saat:saat0+i*schritt,
+            ...(kapitaenName!=null?{kapitaen:kapitaenName}:{}),
             // BUEHNEN-DIAGNOSE (04.10., additiv wie `zielDiag`): nur mit `o.buehneDiag` — die
             // Brett-/Haltungskennzahlen der Nachtkonzept-Mechaniken (s. buehneDiagVon()). Ohne
             // die Option fehlt das Feld, die Rueckgabe bleibt byte-identisch.
