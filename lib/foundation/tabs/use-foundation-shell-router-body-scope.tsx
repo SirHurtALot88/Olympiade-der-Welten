@@ -13332,6 +13332,8 @@ export function useFoundationShellRouterBodyScope({
     // Der Markt-Feed haengt an diesem Zaehler, nicht am Spielstand — siehe Begruendung
     // beim Kauf-Abschluss im Host.
     bumpMarketReloadToken: () => setMarketReloadToken((current) => current + 1),
+    // Geld & Freigabe im Transfermarkt (28.11.): derselbe Schreibweg wie auf der Finanzseite (POST /api/finance/vorstand).
+    onVorstandAktion: vorstandBudgetAktion,
   };
 
   const foundationShellRouterBodyProps = {

@@ -135,6 +135,21 @@ const MARKET_PREVIEW_ERROR_OVERRIDES: Record<string, string> = {
   room_save_mismatch: "Dieser Spielstand gehört zu einem anderen Raum — Kauf nicht möglich.",
   team_id_required_for_team_write: "Kein Team gewählt — Kauf aktuell nicht möglich.",
   prisma_writes_forbidden_in_local_multiplayer: "In diesem Modus sind Käufe nicht möglich.",
+  // Vorstands-Freigabe (28.11.): nie als roher Schlüssel, immer mit Weg raus (Budget angleichen oder erst verkaufen).
+  vorstand_transferbudget_nicht_freigegeben:
+    "Der Vorstand hat dafür nicht genug Transferbudget freigegeben. Mit „Budget angleichen“ Geld aus dem Gehaltstopf in den Transfertopf schieben, oder erst einen Spieler verkaufen.",
+  vorstand_gehaltsbudget_nicht_freigegeben:
+    "Das Gehalt passt nicht ins freigegebene Gehaltsbudget. Mit „Budget angleichen“ Geld aus dem Transfertopf in den Gehaltstopf schieben, oder ein niedrigeres Gehalt bieten.",
+  vorstand_gebaeude_sparauflage: "In der Sparauflage gibt der Vorstand keine Gebäude frei.",
+  insufficient_cash: "Die Kasse reicht für diese Ablöse nicht. Erst verkaufen, dann verhandeln.",
+  roster_limit_reached: "Der Kader ist voll.",
+  market_value_missing: "Der Marktwert des Spielers fehlt.",
+  salary_demand_missing: "Die Gehaltsforderung des Spielers fehlt.",
+  player_not_found: "Der Spieler wurde nicht gefunden.",
+  player_not_free_agent_in_scope: "Der Spieler ist gerade kein freier Zugang.",
+  team_not_found: "Das Team wurde nicht gefunden.",
+  season_not_found: "Die Saison wurde nicht gefunden.",
+  transfer_window_closed: "Das Transferfenster ist geschlossen.",
 };
 
 function trimOrNull(code: string | null | undefined): string | null {

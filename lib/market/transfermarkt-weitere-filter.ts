@@ -43,11 +43,28 @@ export function klassenAchse(className: string | null | undefined): MarktAchse |
   return token ? FARBE_ZU_ACHSE[token] ?? null : null;
 }
 
+/** Geschlecht am Spieler (`player.gender`): m, f, n (neutral); „x“ (unbekannt/Platzhalter) zählt zu n. */
+export type GeschlechtKey = "m" | "f" | "n";
+export const GESCHLECHTER: ReadonlyArray<{ key: GeschlechtKey; label: string }> = [
+  { key: "m", label: "männlich" },
+  { key: "f", label: "weiblich" },
+  { key: "n", label: "neutral" },
+];
+
+export function geschlechtSchluessel(gender: string | null | undefined): GeschlechtKey {
+  const g = (gender ?? "").trim().toLowerCase();
+  if (g === "m" || g === "male" || g === "männlich") return "m";
+  if (g === "f" || g === "w" || g === "female" || g === "weiblich") return "f";
+  return "n";
+}
+
 export type WeitereFilter = {
   /** Mindestnote je Achse (Index in F..S+); fehlt = egal. */
   achsenMin: Partial<Record<MarktAchse, number>>;
   /** Kartenfarben, von denen mindestens eine zur Klasse passen muss; leer = egal. */
   farben: MarktAchse[];
+  /** Geschlechter, von denen eines passen muss; leer = egal (Chris 28.11.: „Ich brauche noch einen Gender-Filter!“). Fehlt in älteren gemerkten Filtern. */
+  geschlecht?: GeschlechtKey[];
   mwMin: number | null;
   mwMax: number | null;
   gehaltMax: number | null;
@@ -55,12 +72,13 @@ export type WeitereFilter = {
   attributMin: Partial<Record<TransfermarktAttributeKey, number>>;
 };
 
-export const LEERE_FILTER: WeitereFilter = { achsenMin: {}, farben: [], mwMin: null, mwMax: null, gehaltMax: null, valueMin: null, attributMin: {} };
+export const LEERE_FILTER: WeitereFilter = { achsenMin: {}, farben: [], geschlecht: [], mwMin: null, mwMax: null, gehaltMax: null, valueMin: null, attributMin: {} };
 
 export function zaehleAktiveFilter(f: WeitereFilter): number {
   return (
     Object.keys(f.achsenMin).length +
     (f.farben.length ? 1 : 0) +
+    (f.geschlecht?.length ? 1 : 0) +
     [f.mwMin, f.mwMax, f.gehaltMax, f.valueMin].filter((x) => x != null).length +
     Object.keys(f.attributMin).length
   );
@@ -74,6 +92,7 @@ export function erfuelltFilter(item: TransfermarktFreeAgentItem, sicht: SpielerS
     const a = klassenAchse(item.className);
     if (!a || !f.farben.includes(a)) return false;
   }
+  if (f.geschlecht?.length && !f.geschlecht.includes(geschlechtSchluessel(item.gender))) return false;
   const mw = item.marketValue;
   if (f.mwMin != null && (mw == null || mw < f.mwMin)) return false;
   if (f.mwMax != null && (mw == null || mw > f.mwMax)) return false;

@@ -8,11 +8,12 @@ import { CONTRACT_SHAPE_LABELS } from "@/lib/foundation/contract-shape-label";
 import type { ContractNegotiationPreview } from "@/lib/market/contract-negotiation-preview";
 import type { TransfermarktBuyPreview } from "@/lib/market/transfermarkt-buy-service";
 import type { RangWirkung } from "@/lib/market/transfermarkt-kaderstaerke";
-import { formatMarketPreviewError } from "@/lib/room/parse-room-write-context";
+import { istVorstandFreigabeGrund, marktGrundText } from "@/lib/market/transfermarkt-gruende";
+import type { GeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
+import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 
 import { betragC, begrenze, de, jeSpieltag, rangText } from "./tm-format";
-import { freigabeKosten, freigabeSperreFuerBetrag } from "@/lib/market/transfermarkt-freigabe";
 import { postJson, schreibKontext } from "./tm-daten";
 import { useEscSchliesst } from "@/app/foundation/shared/klickregel";
 import type { KlauselZeile } from "@/lib/marketing/marketing-klausel";
@@ -63,8 +64,11 @@ export type TischProps = {
   aktuellesGehalt?: number | null;
   /** Freigabe-Text, solange die Vorstand-Freigabe nicht gebaut ist. */
   gesperrtGrund: string | null;
-  /** Freier Betrag laut Vorstand-Freigabe (`null` = keine Daten, keine Sperre). Gilt für Ablöse UND Gehalt. */
-  freigabeFrei?: number | null;
+  /** Geld & Freigabe (28.11.): Transfer- und Gehaltstopf mit Kaufprüfung und Angleich-Plan; `null` = keine Daten, keine Sperre. */
+  geld?: GeldFreigabe | null;
+  /** Schreibweg Vorstand (Umschichten) für „Budget angleichen“; derselbe wie auf der Finanzseite. */
+  onVorstandAktion?: VorstandAktionFn | null;
+  darfVerwalten?: boolean;
   onErstVerkaufen?: () => void;
   onSchliessen: () => void;
   onAbgeschlossen: (nachher: { gameStateAfter: GameState | null }) => Promise<void> | void;
@@ -245,7 +249,7 @@ export default function VerhandlungsTisch(props: TischProps) {
           if (laenge == null && typeof wunsch.idealLength === "number") setLaenge(wunsch.idealLength);
           if (form == null && wunsch.shapePreference) setForm(wunsch.shapePreference);
         }
-        setFehler(!neu && (!ok || daten?.error) ? formatMarketPreviewError(daten?.error) ?? "Vorschau konnte nicht geladen werden." : null);
+        setFehler(!neu && (!ok || daten?.error) ? marktGrundText(daten?.error) ?? "Vorschau konnte nicht geladen werden." : null);
       } catch (e) {
         if (abbruch.signal.aborted) return;
         setFehler("Vorschau konnte nicht geladen werden.");
@@ -390,8 +394,8 @@ export default function VerhandlungsTisch(props: TischProps) {
       const gelungen = modus === "kauf" ? Boolean(ergebnis?.canDo) : Boolean(daten?.success);
       if (!ok || daten?.error || !gelungen) {
         setFehler(
-          formatMarketPreviewError(daten?.error) ??
-            ergebnis?.blocking?.[0] ??
+          marktGrundText(daten?.error) ??
+            marktGrundText(ergebnis?.blocking?.[0]) ??
             (modus === "kauf" ? "Kauf konnte nicht bestätigt werden." : "Verlängerung konnte nicht bestätigt werden."),
         );
         return;
@@ -412,13 +416,33 @@ export default function VerhandlungsTisch(props: TischProps) {
   const planMax = Math.max(1, ...plan.map((j) => j.salary ?? 0));
   const ausstieg = ausstiegJeJahr(plan);
   const anzeige = stand?.anzeige ?? null;
-  const freigabeKostenBetrag =
+  // Freigabe des Vorstands, nach Töpfen: Ablöse aus dem Transfertopf, Gehalt aus dem Gehaltstopf (dieselbe Rechnung wie der Kaufweg).
+  // Bei der Verlängerung zählt nur die Gehaltserhöhung gegen den freien Gehaltstopf.
+  const kaufGehalt = stand?.gehaltK ?? angebot ?? null;
+  const geldEingabe =
     modus === "kauf"
-      ? freigabeKosten(stand?.purchasePrice, stand?.gehaltK ?? angebot)
-      : Math.max(0, (stand?.gehaltK ?? angebot ?? 0) - (props.aktuellesGehalt ?? 0));
-  const freigabeGrund = freigabeSperreFuerBetrag(props.freigabeFrei ?? null, freigabeKostenBetrag);
+      ? { fee: stand?.purchasePrice ?? null, salary: kaufGehalt }
+      : { fee: 0, salary: Math.max(0, (kaufGehalt ?? 0) - (props.aktuellesGehalt ?? 0)) };
+  const geldPruefung = props.geld && stand && (modus === "verl" || stand.purchasePrice != null) ? props.geld.pruefe(geldEingabe) : null;
+  const verlGrund =
+    modus === "verl" && geldPruefung && !geldPruefung.passt && geldPruefung.art === "gehalt"
+      ? `Die Gehaltserhöhung von ${betragC(geldEingabe.salary)} passt nicht in den Gehaltstopf: frei sind ${betragC(Math.max(0, props.geld?.daten.gehalt.frei ?? 0))}.`
+      : null;
+  const freigabeGrund = modus === "kauf" && geldPruefung && !geldPruefung.passt && geldPruefung.art !== "kasse" ? geldPruefung.text : verlGrund;
+  const angleichPlan = props.geld && freigabeGrund && geldPruefung && !geldPruefung.passt ? props.geld.plane(geldEingabe) : null;
   const sperrGrund = (modus === "kauf" ? props.gesperrtGrund : null) ?? freigabeGrund;
   const gesperrt = sperrGrund != null;
+  async function budgetAngleichen() {
+    if (!angleichPlan?.moeglich || !props.onVorstandAktion || beschaeftigt) return;
+    setBeschaeftigt(true);
+    try {
+      const r = await props.onVorstandAktion({ aktion: "umschichten", betrag: angleichPlan.betrag });
+      setFehler(r.ok ? null : r.meldung || "Das Verschieben hat nicht geklappt.");
+      setNachlauf((n) => n + 1);
+    } finally {
+      setBeschaeftigt(false);
+    }
+  }
   // Verhandeln bleibt möglich; GESPERRT ist nur der Abschluss (Chris, 18.11.).
   useEscSchliesst(!beschaeftigt, props.onSchliessen);
   const kannVerhandeln = Boolean(stand) && !laedt && !beschaeftigt;
@@ -624,6 +648,10 @@ export default function VerhandlungsTisch(props: TischProps) {
                 <div className="vorst rot">
                   <b>Abschluss gesperrt.</b>
                   <small>{sperrGrund}</small>
+                  {angleichPlan ? <small data-testid="tisch-angleich-text">{angleichPlan.text}</small> : null}
+                  {angleichPlan?.moeglich && props.onVorstandAktion ? (
+                    <button type="button" className="knopf klein haupt" disabled={beschaeftigt || props.darfVerwalten === false} onClick={() => void budgetAngleichen()} data-testid="tisch-budget-angleichen">Budget angleichen</button>
+                  ) : null}
                   {props.onErstVerkaufen && <button type="button" className="knopf klein" onClick={props.onErstVerkaufen}>Erst verkaufen</button>}
                 </div>
               )}
@@ -674,8 +702,8 @@ export default function VerhandlungsTisch(props: TischProps) {
                   <div style={{ gridColumn: "1 / -1" }}><span>Kein Rang ändert sich.</span></div>
                 )}
               </div>
-              {stand && stand.blocking.length > 0 && (
-                <div className="hin w">{stand.blocking.map((b) => formatMarketPreviewError(b) ?? BLOCK_TEXT[b] ?? "Nicht möglich.").join(" · ")}</div>
+              {stand && stand.blocking.filter((b) => !(gesperrt && istVorstandFreigabeGrund(b))).length > 0 && (
+                <div className="hin w" data-testid="tisch-blocker">{stand.blocking.filter((b) => !(gesperrt && istVorstandFreigabeGrund(b))).map((b) => BLOCK_TEXT[b] ?? marktGrundText(b) ?? "Nicht möglich.").join(" · ")}</div>
               )}
               <div className="hin">Bis zur Zusage (und innerhalb der Freigabe) bleibt „Abschließen“ gesperrt. Die Vorschau rechnet bei jeder Änderung neu.</div>
             </div>

@@ -9,7 +9,7 @@ import {
   type StaerkeSpieler,
 } from "@/lib/market/transfermarkt-kaderstaerke";
 import type { TransfermarktSellPreview } from "@/lib/market/transfermarkt-sell-service";
-import { formatMarketPreviewError } from "@/lib/room/parse-room-write-context";
+import { marktGrundText } from "@/lib/market/transfermarkt-gruende";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 
 import { erloesFreigabe } from "@/lib/market/transfermarkt-freigabe";
@@ -144,7 +144,7 @@ export default function KaderAnsichten(props: Props) {
         );
         if (abbruch.signal.aborted) return;
         setVorschau(daten.summary ?? null);
-        if (!daten.summary) setVorschauFehler(formatMarketPreviewError(daten.error) ?? "Vorschau konnte nicht geladen werden.");
+        if (!daten.summary) setVorschauFehler(marktGrundText(daten.error) ?? "Vorschau konnte nicht geladen werden.");
       } catch {
         if (!abbruch.signal.aborted) setVorschauFehler("Vorschau konnte nicht geladen werden.");
       } finally {
@@ -179,7 +179,7 @@ export default function KaderAnsichten(props: Props) {
         ),
       );
       if (!ok || daten.error || !daten.summary?.canSell) {
-        setVorschauFehler(formatMarketPreviewError(daten.error) ?? daten.summary?.blockingReasons?.[0] ?? "Verkauf konnte nicht bestätigt werden.");
+        setVorschauFehler(marktGrundText(daten.error) ?? (daten.summary?.blockingReasons?.[0] ? translateSellBlockingReason(daten.summary.blockingReasons[0]) : "Verkauf konnte nicht bestätigt werden."));
         setBestaetigen(false);
         return;
       }
