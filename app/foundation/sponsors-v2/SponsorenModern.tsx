@@ -103,7 +103,7 @@ export default function SponsorenModern({
   const faktorText = u.faktor >= 1.005 ? "Konjunktur gut" : u.faktor <= 0.995 ? "Konjunktur schwach" : "Liga im Gleichgewicht";
 
   return (
-    <div className="bc so" data-testid="sponsoren-modern">
+    <div className="bc so-seite" data-testid="sponsoren-modern">
       <BcHero
         wappen={wappen}
         wappenAlt={teamName}

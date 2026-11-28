@@ -135,7 +135,12 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFrei
     const basis = { transferNach, gehaltNach, fehltKasse, fehltTransfer, fehltGehalt };
 
     if (fehltKasse > 1e-9) {
-      return { ...basis, passt: false, art: "kasse", text: `Die Kasse reicht nicht: es fehlen ${c(fehltKasse)} für die Ablöse. Erst verkaufen, dann verhandeln.`, grundSchluessel: "insufficient_cash" };
+      // Gezeigt = gebucht: bindend ist der Topf-Fehlbetrag (derselbe wie im Kassenblock rechts); die Kasse kommt klein dazu.
+      const topf = fehltTransfer > 1e-9 ? `Der Transfertopf reicht nicht: Ablöse ${c(fee)}, frei sind ${c(Math.max(0, feeFrei))}, es fehlen ${c(fehltTransfer)}. ` : "";
+      const kasseText = topf
+        ? `Auch mit Umschichten fehlen ${c(fehltKasse)}: die Kasse (${c(kasseJetzt)}) reicht nicht. Erst verkaufen.`
+        : `Die Kasse reicht nicht: es fehlen ${c(fehltKasse)} für die Ablöse. Erst verkaufen, dann verhandeln.`;
+      return { ...basis, passt: false, art: "kasse", text: topf + kasseText, grundSchluessel: "insufficient_cash" };
     }
     if (fehltTransfer > 1e-9 || server.reason === "vorstand_transferbudget_nicht_freigegeben") {
       const beide = fehltGehalt > 1e-9 ? ` Auch der Gehaltstopf reicht nicht (Gehalt ${c(salary)}, frei ${c(Math.max(0, salFrei))}).` : "";
