@@ -70,6 +70,12 @@ import {
  * reicht) und ob das Paar "eingespielt" ist (engere Streuung). Fehlen die Felder (jeder Spielstand
  * ohne Paar-Geschichte, jede andere Disziplin), ist der Eintrag exakt das alte `{d, slot}`.
  */
+/** Captain-Zuschlag der Arena: dieselbe Regel wie `captainMultiplier` 1,5 der Legacy-Wertung, bezogen auf die Disziplin-Eignung. */
+export const KAPITAEN_ARENA_FAKTOR = 0.5;
+export function kapitaenZuschlag(eignung: number | null | undefined): number {
+  return typeof eignung === "number" && Number.isFinite(eignung) && eignung > 0 ? Math.round(eignung * KAPITAEN_ARENA_FAKTOR * 10) / 10 : 0;
+}
+
 export type ArenaAufstellungEintrag = {
   d: string;
   slot: string;
@@ -131,6 +137,7 @@ export function buildArenaAufstellung(
   // deshalb kein Zusatz, sondern die einzige richtige Aufloesung.
   const spielerZuKaderzeile = new Map(gameState.rosters.map((zeile) => [zeile.id, zeile.playerId]));
   const aufstellung: ArenaAufstellung = {};
+  const spielerVonId = new Map(gameState.players.map((player) => [player.id, player] as const));
 
   // KADERGROESSE JE DISZIPLIN (Battlefield, 27.10.): eine Disziplin mit eigener Rollen-
   // zusammensetzung je k (`hasSlotCountSpecificRoles`) kennt keine k-unabhaengige
@@ -252,7 +259,11 @@ export function buildArenaAufstellung(
       // Farbregel AN: Kartenwert je Spieler aus calculateFormModifierForSide (dieselbe Zahl wie Wertung
       // und Einsatzliste); AUS: der alte Seitenwert `echt.form`.
       const form = echt.jeSpieler ? (echt.jeSpieler[spielerId]?.summe ?? 0) : echt.form;
-      aufstellung[name] = { ...aufstellung[name], form, intensitaet: echt.intensitaet };
+      // KAPITAEN (28.11., Chris: „conan hatte captain, der captain wurde nicht eingerechnet“): der Motor kannte den Captain bisher
+      // nicht, die Arena-Wertung ignorierte das C der Einsatzliste. Jetzt wirkt er wie in der Legacy-Wertung (Beitrag x 1,5):
+      // +50 % der Disziplin-Eignung des Captains als Zuschlag im Formkanal (der Motor klemmt die Attribute bei 99).
+      const kapitaen = eintrag.isCaptain ? kapitaenZuschlag(spielerVonId.get(spielerId)?.disciplineRatings?.[eintrag.disciplineId]) : 0;
+      aufstellung[name] = { ...aufstellung[name], form: form + kapitaen, intensitaet: echt.intensitaet };
     }
   }
 
