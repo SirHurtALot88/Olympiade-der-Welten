@@ -27,4 +27,10 @@ describe("reorderVerdict", () => {
     expect(v.reason).toContain("3 Stück");
     expect(reorderVerdict({ ...base, stock: 12, coverMonths: 8, reorderDue: false }).answer).toBe("abwarten");
   });
+  it("Ladenhueter, der jetzt weg ist: nein mit Hinweis, auch ohne EK", () => {
+    const v = reorderVerdict({ ...base, listedDays: 1100, units365: 1, units90: 1, ekMissing: true });
+    expect(v.answer).toBe("nein");
+    expect(v.reason).toContain("Ladenhüter");
+    expect(v.reason).toContain("Gut, dass er weg ist");
+  });
 });

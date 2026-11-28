@@ -74,4 +74,16 @@ describe("rateOrder", () => {
     expect(ohne.adFee).toBe(0);
     expect(ohne.profit! - r.profit!).toBeCloseTo(3.92, 1);
   });
+  it("schaetzt einen fehlenden EK nach dem Marktwert und gibt trotzdem Sterne, mit Hinweis", () => {
+    const r = rateOrder({ items: [{ qty: 1, unitPrice: 6.99, ek: null, ekEstimate: 3 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
+    expect(r.complete).toBe(true);
+    expect(r.ekEstimated).toBe(true);
+    expect(r.ek).toBeCloseTo(3, 2);
+    expect(r.stars).not.toBeNull();
+    expect(r.hint).toMatch(/Marktwert/);
+    // echter EK hat Vorrang vor der Schaetzung
+    const echt = rateOrder({ items: [{ qty: 1, unitPrice: 6.99, ek: 2, ekEstimate: 3 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
+    expect(echt.ekEstimated).toBe(false);
+    expect(echt.ek).toBeCloseTo(2, 2);
+  });
 });

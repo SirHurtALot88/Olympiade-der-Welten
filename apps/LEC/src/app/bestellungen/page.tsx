@@ -27,11 +27,13 @@ export default async function Page() {
                   <Stars count={o.rating.stars} />
                   {o.rating.loss && <span className="bst-pill crit">Verlust</span>}
                   {!o.rating.complete && <span className="bst-pill mkt">unvollständig</span>}
+                  {o.rating.complete && o.rating.ekEstimated && <span className="bst-pill mkt" title="EK nach Marktwert geschätzt">geschätzt</span>}
                 </span>
                 <span className="bst-sub">
                   {o.rating.units} {o.rating.units === 1 ? "Artikel" : "Artikel"} · {eur(o.rating.revenue)}
                 </span>
-                <span className="r bst-sub bst-num">{o.rating.profit !== null ? `Gewinn ${eur(o.rating.profit)}` : "Gewinn offen"}</span>
+                <span className="r bst-sub bst-num">{o.rating.profit !== null ? `${o.rating.ekEstimated ? "ca. " : ""}Gewinn ${eur(o.rating.profit)}` : "Gewinn offen"}</span>
+                <span className={`bst-todo ${o.todo.kind}`}>{o.todo.text}</span>
               </Link>
             ))}
           </div>
