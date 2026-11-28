@@ -19,13 +19,20 @@ export interface EbayPromo {
 
 export const DEFAULT_EBAY_PROMO: EbayPromo = { rate: 0.049, fixedPerOrder: 0.1, until: "2027-03-31" };
 
-/** Porto je Bestellung (Chris, 28.11.): Inland fast immer Einschreiben Einwurf plus Briefmarke, Ausland Brief kompakt international plus Tracking. */
+/**
+ * Porto je Bestellung (Chris, 28.11.): Inland kleine Bestellungen als Standardbrief (95 Cent), ab einem Warenkorb von 30 € Einschreiben Einwurf
+ * plus 110er Briefmarke (zu 99 %); Ausland Brief kompakt international plus Tracking.
+ */
 export interface OrderShippingSettings {
-  /** Briefmarke Inland (110er), EUR. */
+  /** Inland unter der Schwelle: Standardbrief, EUR. */
+  domesticLetter: number;
+  /** Ab diesem Warenkorb (EUR) geht Inland mit Einschreiben raus. */
+  domesticRegisteredFrom: number;
+  /** Briefmarke Inland (110er) bei Einschreiben, EUR. */
   domesticStamp: number;
   /** Einschreiben Einwurf, EUR. */
   domesticRegistered: number;
-  /** Anteil der Inlandssendungen mit Einschreiben (0..1), Chris: 99 %. */
+  /** Anteil der Einschreiben-Sendungen mit Einschreiben Einwurf plus 110er Marke (0..1), Chris: 99 %. */
   domesticRegisteredShare: number;
   /** Brief kompakt international, EUR. */
   foreignLetter: number;
@@ -36,6 +43,8 @@ export interface OrderShippingSettings {
 }
 
 export const DEFAULT_ORDER_SHIPPING: OrderShippingSettings = {
+  domesticLetter: 0.95,
+  domesticRegisteredFrom: 30,
   domesticStamp: 1.1,
   domesticRegistered: 2.35,
   domesticRegisteredShare: 0.99,
@@ -131,8 +140,13 @@ export function orderFee(revenue: number, settings: CostSettingsValues, placedAt
 export const isForeign = (country: string | null | undefined): boolean => !!country && country.trim().toUpperCase() !== "DE" && !/^(deutschland|germany)$/i.test(country.trim());
 
 /** Porto je Bestellung nach Inland/Ausland plus Verpackung je Stueck. */
-export function orderShipping(units: number, foreign: boolean, shipping: OrderShippingSettings, settings: CostSettingsValues, shop: ShopVolume | null): { postage: number; packaging: number } {
-  const postage = foreign ? shipping.foreignLetter + shipping.foreignTracking : shipping.domesticStamp + shipping.domesticRegistered * shipping.domesticRegisteredShare;
+export function orderShipping(units: number, foreign: boolean, shipping: OrderShippingSettings, settings: CostSettingsValues, shop: ShopVolume | null, revenue = 0): { postage: number; packaging: number } {
+  const registered = !foreign && revenue >= shipping.domesticRegisteredFrom;
+  const postage = foreign
+    ? shipping.foreignLetter + shipping.foreignTracking
+    : registered
+      ? shipping.domesticStamp + shipping.domesticRegistered * shipping.domesticRegisteredShare
+      : shipping.domesticLetter;
   return { postage, packaging: packagingPerUnit("single", shop, settings) * units };
 }
 
@@ -151,7 +165,7 @@ export function rateOrder(input: OrderRatingInput): OrderRating {
   const adFee = revenue * adRate * (1 + settings.ebayCommissionVat);
   const foreign = isForeign(input.country);
   const shipSettings = input.shipping ?? DEFAULT_ORDER_SHIPPING;
-  const { postage, packaging } = orderShipping(units, foreign, shipSettings, settings, shop);
+  const { postage, packaging } = orderShipping(units, foreign, shipSettings, settings, shop, revenue);
   // Versand, den der Kaeufer zahlt: Wert aus Billbee, sonst bei Ausland der uebliche Satz, im Inland nichts.
   const shippingIncome = input.shippingPaid != null && input.shippingPaid >= 0 ? input.shippingPaid : foreign ? shipSettings.foreignBuyerPays : 0;
   const shippingPackaging = postage + packaging;

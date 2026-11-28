@@ -56,6 +56,8 @@ export async function loadOrderShipping(prisma: PrismaClient): Promise<OrderShip
     const v = JSON.parse(row.value) as Partial<OrderShippingSettings>;
     const num = (x: unknown, d: number, max: number) => (typeof x === "number" && x >= 0 && x <= max ? x : d);
     return {
+      domesticLetter: num(v.domesticLetter, DEFAULT_ORDER_SHIPPING.domesticLetter, 20),
+      domesticRegisteredFrom: num(v.domesticRegisteredFrom, DEFAULT_ORDER_SHIPPING.domesticRegisteredFrom, 1000),
       domesticStamp: num(v.domesticStamp, DEFAULT_ORDER_SHIPPING.domesticStamp, 20),
       domesticRegistered: num(v.domesticRegistered, DEFAULT_ORDER_SHIPPING.domesticRegistered, 20),
       domesticRegisteredShare: num(v.domesticRegisteredShare, DEFAULT_ORDER_SHIPPING.domesticRegisteredShare, 1),
