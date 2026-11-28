@@ -747,8 +747,8 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: 7px;
+  padding: 8px 12px;
 }
 .te-blick__kopf {
   display: flex;
@@ -769,7 +769,7 @@
 .te-blick__plan,
 .te-blick__saison,
 .te-blick__bel {
-  padding: 8px 10px 9px;
+  padding: 6px 10px 7px;
   background: var(--bc-flaeche-2);
   border: 1px solid var(--bc-linie);
   border-radius: 8px;
@@ -799,14 +799,63 @@
   font-size: var(--te-klein);
 }
 .te-vier b {
-  font-size: 1.5em;
+  font-size: 1.3em;
 }
-.te-blick__fuss {
-  flex: none;
+/* Kompakt (26.11.): Saison-Bilanz und Belastung nebeneinander, "Plan aendern" sitzt im Kopf und ist immer sichtbar. */
+.te-blick__paar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 7px;
+}
+.te-blick__paar .te-vier {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 8px;
+  margin-top: 3px;
+}
+.te-blick__paar .te-vier > div {
   display: flex;
-  gap: 10px;
-  margin-top: auto;
-  padding-top: 6px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.te-blick__paar .te-vier b {
+  font-size: 1.15em;
+}
+.te-blick__paar .te-bel {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  margin-top: 6px;
+}
+.te-blick__ankommt .te-kv {
+  padding: 2px 0;
+}
+.te-ankommt__hinweis {
+  font-weight: 500;
+  color: var(--bc-stumm);
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: help;
+}
+.te-tafel__kopf .te-blick__planknopf {
+  margin-left: auto;
+  overflow: visible;
+}
+.te-tafel__kopf .te-blick__planknopf + .te-link {
+  margin-left: 0;
+}
+
+/* Tooltips der Seite immer ganz sichtbar (26.11.): fest am Fenster, Lage setzt `useFesteTipps` (TrainingModern.tsx) beim Hover. */
+.te [data-bc-tip]:hover::after,
+.te [data-bc-tip]:focus-visible::after {
+  position: fixed;
+  left: var(--tip-links, auto);
+  right: var(--tip-rechts, auto);
+  top: var(--tip-oben, auto);
+  bottom: var(--tip-unten, auto);
+  transform: none;
+  z-index: 400;
+  max-width: min(340px, calc(100vw - 16px));
 }
 
 /* ---------- Spieler-Ansicht ---------- */

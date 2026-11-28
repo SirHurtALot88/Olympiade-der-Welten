@@ -1,0 +1,32 @@
+{
+  "1920x1080": {
+    "koerperScrollHoehe": 890,
+    "koerperSichtHoehe": 819,
+    "scrollt": true,
+    "knopfUnten": 1046,
+    "koerperUnten": 985,
+    "knopfSichtbar": false,
+    "planSichtbar": true,
+    "fenster": 1080
+  },
+  "2560x1440": {
+    "koerperScrollHoehe": 1140,
+    "koerperSichtHoehe": 1140,
+    "scrollt": false,
+    "knopfUnten": 1336,
+    "koerperUnten": 1346,
+    "knopfSichtbar": true,
+    "planSichtbar": true,
+    "fenster": 1440
+  },
+  "1710x1112": {
+    "koerperScrollHoehe": 868,
+    "koerperSichtHoehe": 863,
+    "scrollt": true,
+    "knopfUnten": 1013,
+    "koerperUnten": 1018,
+    "knopfSichtbar": true,
+    "planSichtbar": true,
+    "fenster": 1112
+  }
+}
