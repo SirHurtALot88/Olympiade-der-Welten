@@ -157,7 +157,9 @@ export async function syncBillbee(prisma: PrismaClient, opts: BillbeeSyncOptions
   await prisma.sale.deleteMany({ where: { source: "billbee-api" } });
   for (let i = 0; i < saleRows.length; i += 500) await prisma.sale.createMany({ data: saleRows.slice(i, i + 500) });
   // Bestellungen fuer die Bestellseiten (letzte 400 Tage). Beim vollen Abruf gilt alles als schon gemeldet.
-  await persistShopOrders(prisma, resolved, { markNotified: true, now });
+  // Der allererste Lauf legt den Altbestand an: der gilt als gemeldet. Danach bleibt eine neu entdeckte Bestellung ungemeldet, damit sie aufs Handy kommt.
+  const firstOrderImport = (await prisma.shopOrder.count()) === 0;
+  await persistShopOrders(prisma, resolved, { markNotified: firstOrderImport, now });
   // Einkaeufe aus Bestandszuwaechsen erkennen (nach dem Neuaufbau der Verkaeufe, damit zwischenzeitlich verkaufte Stueck mitzaehlen).
   const purchasesDetected = await recordPurchases(prisma, artikelPersist.stockIncreases, artikelPersist.previousApiRunAt, now);
 

@@ -8,6 +8,7 @@ import { prisma, resolveImageDir } from "./lib/db/client";
 import { startImageSync } from "./lib/images/runner";
 import { startMarketSync } from "./lib/market/runner";
 import { startBillbeeSync } from "./lib/billbee/runner";
+import { triggerOrderSync } from "./lib/billbee/webhookRun";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -28,5 +29,7 @@ if (process.env.NODE_ENV === "production") {
   }, 60_000);
   setInterval(runShop, 6 * HOUR_MS);
   setInterval(() => void startBillbeeSync(prisma), 3 * HOUR_MS);
+  // Sicherheitsnetz fuer den Billbee-Webhook: alle 10 Minuten nur die neuesten Bestellungen (ein einziger Abruf), samt Meldung aufs Handy.
+  setInterval(() => triggerOrderSync(prisma, { followUpMs: null }), 10 * 60_000);
   setInterval(() => startMarketSync(prisma), 24 * HOUR_MS);
 }

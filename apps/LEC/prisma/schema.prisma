@@ -405,3 +405,13 @@ model AppSetting {
   key   String @id
   value String
 }
+
+/// Ein Handy (Browser), das Meldungen zu neuen Bestellungen bekommt (Web-Push, Android).
+model PushSubscription {
+  id        String   @id @default(cuid())
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime @default(now())
+}
