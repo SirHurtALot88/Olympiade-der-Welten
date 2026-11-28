@@ -17,6 +17,10 @@
 //     OLY_CLIMBING_FORMAT=standard) geschuetzt: drei Zeilen `spiele climbing/standard 1|7|42` mit eigener Summe
 //     `CLIMBING-STANDARD ...` AUSSERHALB von GESAMT, mit window.__arena.bahnFlags({climbingFormat:"standard"})
 //     ausdruecklich gesetzt und danach auf die Vorgabe zurueck. `--node` rechnet alles ueber den Node-Motor.
+// WERTUNGSMODUS TEAM / SOLO (28.11., docs/design/wertungsmodus-team-solo-28-11.md): GESAMT bleibt `bcabd8088b9d` (93), weil der
+// Motor ohne Umschlag die heutige Zuordnung rechnet. Der jeweils andere Modus der zehn Disziplinen mit beiden Modi steht als
+// `WERTUNGSMODUS-ANDERS` (30 Zeilen `<d>/modus-anders <saat>`), der heute ungeschuetzte gebuchte Seitenstand der Auftritt-Buehnen,
+// von Spurt und Climbing als `WERTUNGSMODUS-HEUTE` (18 Zeilen) -- beide AUSSERHALB von GESAMT.
 // GESAMT-STAND (28.11., Wertung "Ein Mass", docs/design/wertung-ein-mass-28-11.md): `GESAMT bcabd8088b9d (93 Eintraege)`; die
 // ersten 75 Zeilen sind byte-gleich zu `fe1dc086d68d`, dazu 18 Zeilen am Ende von GESAMT, die den GEBUCHTEN Seitenstand schuetzen
 // (spieleBuehneDuell/Heben/Gauntlet, spieleBahn time-trial). Auf dem alten Motor ergaben dieselben 93 Zeilen `ac7d0eb8e26c`; die alte
@@ -242,7 +246,27 @@ try {
       catch (e) { gauntletAlt.push([`spiele breaking/gauntlet ${s}`, "FEHLER " + String(e)]); }
       finally { A.breakingFormat(null); }
     }
-    return { aus, kontakt, standard, orte3, d5, tdmGefecht, torwartAlt, pusteAlt, gauntletAlt, einMassAlt };
+    // WERTUNGSMODUS TEAM / SOLO (28.11., docs/design/wertungsmodus-team-solo-28-11.md): GESAMT rechnet die HEUTIGE Zuordnung
+    // (Motor-Vorgabe ohne Umschlag). Fuer jede Disziplin mit beiden Modi der GEBUCHTE Seitenstand im jeweils ANDEREN Modus
+    // (Hebel `wertungsModus("anders")`) als eigene Summe `WERTUNGSMODUS-ANDERS` AUSSERHALB von GESAMT; dazu `WERTUNGSMODUS-HEUTE`
+    // fuer die Einstiege, deren gebuchter Seitenstand GESAMT bisher nicht schuetzt (Auftritt-Buehnen, Spurt, Climbing), ebenfalls
+    // ausserhalb. Ueber den produktiven Einstieg je Chassis, genau wie die Buchung.
+    const wmEinstieg = (d) => (["spurt", "climbing", "time-trial"].includes(d) ? A.spieleBahn
+      : d === "gewichtheben" ? A.spieleBuehneHeben : ["tennis", "fechten"].includes(d) ? A.spieleBuehneDuell : A.spieleBuehneAuftritt);
+    const WM_BEIDE = ["gewichtheben", "tennis", "fechten", "showcase", "eiskunstlauf", "wettessen", "i-spy", "spurt", "climbing", "time-trial"];
+    const wmAnders = [], wmHeute = [];
+    if (A.wertungsModus) {
+      for (const d of WM_BEIDE) for (const s of SAATEN) {
+        try { A.wertungsModus("anders"); wmAnders.push([`${d}/modus-anders ${s}`, wmEinstieg(d)(d, s)]); }
+        catch (e) { wmAnders.push([`${d}/modus-anders ${s}`, "FEHLER " + String(e)]); }
+        finally { A.wertungsModus(null); }
+      }
+      for (const d of ["showcase", "eiskunstlauf", "wettessen", "i-spy", "spurt", "climbing"]) for (const s of SAATEN) {
+        try { wmHeute.push([`${d}/modus-heute ${s}`, wmEinstieg(d)(d, s)]); }
+        catch (e) { wmHeute.push([`${d}/modus-heute ${s}`, "FEHLER " + String(e)]); }
+      }
+    }
+    return { aus, kontakt, standard, orte3, d5, tdmGefecht, torwartAlt, pusteAlt, gauntletAlt, einMassAlt, wmAnders, wmHeute };
   }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG });
   for (const [name, wert] of ergebnis.aus) console.log(`${h(wert)}  ${name}`);
   console.log(`GESAMT ${h(ergebnis.aus)} (${ergebnis.aus.length} Eintraege)`);
@@ -260,6 +284,10 @@ try {
   if (ergebnis.gauntletAlt?.length) console.log(`BREAKING-GAUNTLET ${h(ergebnis.gauntletAlt)} (${ergebnis.gauntletAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.einMassAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.einMassAlt?.length) console.log(`EIN-MASS-ALT ${h(ergebnis.einMassAlt)} (${ergebnis.einMassAlt.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.wmAnders || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.wmAnders?.length) console.log(`WERTUNGSMODUS-ANDERS ${h(ergebnis.wmAnders)} (${ergebnis.wmAnders.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.wmHeute || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.wmHeute?.length) console.log(`WERTUNGSMODUS-HEUTE ${h(ergebnis.wmHeute)} (${ergebnis.wmHeute.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.tdmGefecht || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.tdmGefecht?.length) console.log(`TDM-GEFECHT ${h(ergebnis.tdmGefecht)} (${ergebnis.tdmGefecht.length} Eintraege, nicht in GESAMT)`);
   // Nach GESAMT, damit ein diff der ersten 76 Zeilen gegen einen Lauf ohne Schalter direkt geht.

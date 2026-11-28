@@ -12615,6 +12615,11 @@ export function useFoundationShellRouterBodyScope({
     // die Ansicht auf den Standardbesitzer zurueck — im Koop schriebe Franky dann in Chris'
     // Liste. Siehe lib/merkliste/merkliste-service.ts.
     activeOwnerId,
+    // Team-Seite (28.11.): Betrachter-Team fuer den Scouting-Nebel (`activeManagerTeamId`, nie „das erste menschliche Team“),
+    // Reiterwechsel im Kopf der Seite und der Sprung in die Ranks (alle 32 Teams).
+    viewerTeamId: activeManagerTeamId ?? null,
+    setSelectedTeamDetailTab,
+    onOpenRanks: () => setFoundationView("ranks", setActiveView),
     // VK je Spieler aus dem SERVER-Slice — der Slice wird oben ohnehin fuer die Teams-Ansicht
     // geladen (`enabled: … || shouldBuildTeamsView`). Die Kaderkarte hatte bis hierhin nur die
     // lokale Rueckfallebene, und die faellt im kompakten Client-Payload auf VK == MW zusammen.

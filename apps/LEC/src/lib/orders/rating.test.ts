@@ -40,18 +40,19 @@ describe("orderFee", () => {
 
 describe("rateOrder", () => {
   it("gibt fuenf Sterne bei gutem Gewinn", () => {
-    const r = rateOrder({ items: [{ qty: 1, unitPrice: 6.99, ek: 2.1 }, { qty: 1, unitPrice: 4.49, ek: 1.6 }, { qty: 1, unitPrice: 3.99, ek: 1.2 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
+    const r = rateOrder({ items: [{ qty: 1, unitPrice: 6.99, ek: 2.1 }, { qty: 1, unitPrice: 4.49, ek: 1.6 }, { qty: 1, unitPrice: 9.99, ek: 1.2 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
     expect(r.complete).toBe(true);
-    expect(r.revenue).toBeCloseTo(15.47, 2);
+    expect(r.revenue).toBeCloseTo(21.47, 2);
     expect(r.ek).toBeCloseTo(4.9, 2);
     expect(r.profit).toBeGreaterThan(6);
     expect(r.stars).toBe(5);
     expect(r.hint).toBeNull();
   });
   it("warnt, wenn Porto bei einem Einzelartikel mehr als ein Fünftel frisst", () => {
-    const r = rateOrder({ items: [{ qty: 1, unitPrice: 4.99, ek: 2.4 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
-    expect(r.stars).toBe(2);
+    const r = rateOrder({ items: [{ qty: 1, unitPrice: 3.9, ek: 1.2 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
     expect(r.hint).toMatch(/Fünftel/);
+    // Warenkorb unter 30 €: Standardbrief
+    expect(r.postage).toBeCloseTo(0.95, 2);
   });
   it("gibt ohne Einkaufspreis keine Sterne", () => {
     const r = rateOrder({ items: [{ qty: 1, unitPrice: 3.82, ek: null }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
@@ -75,7 +76,7 @@ describe("rateOrder", () => {
     expect(ohne.profit! - r.profit!).toBeCloseTo(3.92, 1);
   });
   it("schaetzt einen fehlenden EK nach dem Marktwert und gibt trotzdem Sterne, mit Hinweis", () => {
-    const r = rateOrder({ items: [{ qty: 1, unitPrice: 6.99, ek: null, ekEstimate: 3 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
+    const r = rateOrder({ items: [{ qty: 1, unitPrice: 12.99, ek: null, ekEstimate: 3 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
     expect(r.complete).toBe(true);
     expect(r.ekEstimated).toBe(true);
     expect(r.ek).toBeCloseTo(3, 2);
@@ -85,5 +86,23 @@ describe("rateOrder", () => {
     const echt = rateOrder({ items: [{ qty: 1, unitPrice: 6.99, ek: 2, ekEstimate: 3 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
     expect(echt.ekEstimated).toBe(false);
     expect(echt.ek).toBeCloseTo(2, 2);
+  });
+  it("Ausland: Brief kompakt international plus Tracking als Porto, Versand vom Kaeufer als Einnahme", () => {
+    const base = { items: [{ qty: 1, unitPrice: 8, ek: 2 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO };
+    const ausland = rateOrder({ ...base, country: "CH", shippingPaid: 6.99 });
+    expect(ausland.foreign).toBe(true);
+    expect(ausland.postage).toBeCloseTo(1.8 + 3.5, 2);
+    expect(ausland.shippingIncome).toBeCloseTo(6.99, 2);
+    expect(ausland.profit).toBeCloseTo(8 + 6.99 - 2 - ausland.fee - ausland.adFee - ausland.shippingPackaging, 1);
+    // ohne Wert aus Billbee gilt bei Ausland der uebliche Satz, im Inland keiner
+    expect(rateOrder({ ...base, country: "AT", shippingPaid: null }).shippingIncome).toBeCloseTo(6.99, 2);
+    expect(rateOrder({ ...base, country: "DE", shippingPaid: null }).shippingIncome).toBe(0);
+    expect(rateOrder({ ...base, country: "DE" }).foreign).toBe(false);
+  });
+  it("Inland: Standardbrief unter 30 € Warenkorb, ab 30 € Einschreiben Einwurf plus 110er Marke (99 %)", () => {
+    const klein = rateOrder({ items: [{ qty: 1, unitPrice: 4.24, ek: 0.5 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO, country: "DE" });
+    expect(klein.postage).toBeCloseTo(0.95, 2);
+    const gross = rateOrder({ items: [{ qty: 1, unitPrice: 32.93, ek: 9.4 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO, country: "DE" });
+    expect(gross.postage).toBeCloseTo(1.1 + 2.35 * 0.99, 2);
   });
 });

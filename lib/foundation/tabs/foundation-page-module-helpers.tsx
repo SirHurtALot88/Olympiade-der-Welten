@@ -158,7 +158,7 @@ export const foundationPrimaryViews: Array<{ id: FoundationView; label: string; 
   { id: "season", label: "Saisonstand", tooltip: "Tabelle, Manager, Teamstärken und Punkteentwicklung." },
   { id: "lineup", label: "Taktik", tooltip: "Spieler in Slots setzen, Team-Boost wählen und Spieltag vorbereiten." },
   { id: "matchdayArena", label: "Arena", tooltip: "Spieltag als Reveal/Event ansehen und Ergebnis verstehen." },
-  { id: "teams", label: "Teams", tooltip: "Kader, Verträge, Value, Achsenprofil und Teamdetails prüfen." },
+  { id: "teams", label: "Team", tooltip: "Kader, Depth Chart, Verträge, Value, Achsenprofil und Teamdetails prüfen." },
   { id: "trainingCompact", label: "Training", tooltip: "Kompakte Trainingssteuerung: Modus, Klasse, Forecast und Risiko pro Spieler." },
   { id: "trainingV2", label: "Gebäude", tooltip: "Facilities V2: Upgrade, Wartung, Unterhalt und Wirkung am aktiven Spielstand." },
   { id: "players", label: "Spieler", tooltip: "Spieler suchen, vergleichen und Profil/Training/Markt öffnen." },

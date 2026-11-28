@@ -1363,6 +1363,7 @@ export default function DisciplineStageArena({
             skala: tr.ergebnisSkala === "e1" && Array.isArray(tr.ergebnisNormiert) ? [tr.ergebnisNormiert[0], tr.ergebnisNormiert[1]] : null,
             verhaeltnis: typeof tr.verhaeltnis === "number" ? tr.verhaeltnis : null,
             zahl: tr.ergebnisAnzeige ?? null,
+            wertungsModus: tr.wertungsModus ?? null,
           });
         }
       }

@@ -800,6 +800,14 @@ gelaufen.
 
 `node scripts/pruefe-wertung-fingerabdruck.mjs` laesst die Wertung (alle Disziplinen, Spurt-Formate
 Hatz/HYROX mit Saaten 1/7/42) ueber den Node-Motor laufen und gibt eine Pruefsumme aus.
+**Stand 28.11. (Wertungsmodus Team-Score / Solo-Duelle, `docs/design/wertungsmodus-team-solo-28-11.md`): GESAMT bcabd8088b9d (93) bleibt**,
+weil der Motor ohne Umschlag die heutige Zuordnung rechnet. Der jeweils andere Modus der zehn Disziplinen mit beiden Modi steht als
+`WERTUNGSMODUS-ANDERS ad9614a0d5fd` (30 Zeilen `<d>/modus-anders <saat>`), der bisher ungeschuetzte gebuchte Seitenstand von
+Auftritt-Buehnen, Spurt und Climbing als `WERTUNGSMODUS-HEUTE 0d7c32589c92` (18 Zeilen, bit-gleich zum Motor davor) -- beide AUSSERHALB
+von GESAMT. Je Saison 8 Solo / 8 Team (Vierer-Pods ausgenommen), Stempel `seasonState.wertungsModi` (`lib/resolve/wertungs-modus.ts`,
+Abfrage nur `wertungsModusFuer`), neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel, Rueckweg
+`OLY_WERTUNGSMODUS=aus`; Umschlag `formatByDisciplineId.wertungsModus` und Eingabe-Hash nur bei abweichendem Modus; E1-Anker
+`duellModusAnders`. Marken ueberall gleich: „Team-Score" / „Solo-Duelle" (Motor `WM_TEXT` = TS-Quelle, Waechter-Test).
 **Stand 28.11. (Battlefield „Fünf Punkte frei“, `docs/design/battlefield-bau-28-11.md`, Runde 2 Team-Rangtreue Abschnitt 9): GESAMT e829a3e4995b
 (93 Eintraege)** (Runde 1: 552108f6a7d9); gegenueber main `bcabd8088b9d` (93 Eintraege seit den Wertungs-Seiten-Zeilen „ein Maß“) bewegt sich NUR
 `spieleBattlefieldPod` (2271b1fad9a4 -> 56bdad42b41a).

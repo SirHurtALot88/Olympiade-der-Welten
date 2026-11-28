@@ -17,6 +17,7 @@
 // Seitenstand, sondern nur Sieg/Niederlage und die Skala.
 
 import type { ErgebnisAnzeigeZahl } from "@/lib/resolve/ergebnis-anzeige-typen";
+import { WERTUNGS_MODUS_MARKE, WERTUNGS_MODUS_TABELLE, type WertungsModus } from "@/lib/resolve/wertungs-modus";
 
 /** Disziplinen, deren Duell-Seitenstand nur ein Siegmarker "1 : 0" ist und die eine Zeit buchen. */
 export const ZEIT_DISZIPLINEN: ReadonlySet<string> = new Set(["time-trial", "staffel"]);
@@ -82,6 +83,12 @@ export type DuellErgebnisAnzeige = {
   ausgang: "sieg" | "remis" | "niederlage" | null;
   /** Hinweis fuer aeltere Zeilen: warum keine Zahl dasteht. */
   hinweis: string | null;
+  /**
+   * WERTUNGSMODUS (28.11., lib/resolve/wertungs-modus.ts): "team" bzw. "solo", wenn die Zeile ihn traegt; sonst `null`.
+   * `modusZusatz` haengt `duellErgebnisText()` an die native Zahl: "· Solo-Duelle" bzw. "kg · Team-Score".
+   */
+  wertungsModus: WertungsModus | null;
+  modusZusatz: string | null;
 };
 
 const EINHEIT: Record<ErgebnisArt, (disciplineId: string | null | undefined) => string> = {
@@ -118,7 +125,26 @@ export function duellErgebnisAnzeige(input: {
   seiten: readonly [number, number] | null | undefined;
   anzeige?: ErgebnisAnzeigeZahl | null;
   skala?: readonly [number, number] | null;
+  /** Der gebuchte Wertungsmodus der Zeile (`wertungsModus`), falls vorhanden. */
+  wertungsModus?: WertungsModus | null;
 }): DuellErgebnisAnzeige {
+  const roh = duellErgebnisAnzeigeOhneModus(input);
+  const modus = input.wertungsModus === "team" || input.wertungsModus === "solo" ? input.wertungsModus : null;
+  if (!modus) return { ...roh, wertungsModus: null, modusZusatz: null };
+  const teamEinheit = (input.disciplineId && WERTUNGS_MODUS_TABELLE[input.disciplineId]?.teamEinheit) || roh.einheit;
+  // Zeit-/Besiegt-Zeilen behalten ihre eigene Einheit (die Zahl ist eine Zeit bzw. besiegte Gegner).
+  const basis = roh.art === "punkte" ? teamEinheit : roh.einheit;
+  return modus === "solo"
+    ? { ...roh, einheit: WERTUNGS_MODUS_MARKE.solo, wertungsModus: modus, modusZusatz: `· ${WERTUNGS_MODUS_MARKE.solo}` }
+    : { ...roh, einheit: `${basis} · ${WERTUNGS_MODUS_MARKE.team}`, wertungsModus: modus, modusZusatz: `${basis} · ${WERTUNGS_MODUS_MARKE.team}` };
+}
+
+function duellErgebnisAnzeigeOhneModus(input: {
+  disciplineId: string | null | undefined;
+  seiten: readonly [number, number] | null | undefined;
+  anzeige?: ErgebnisAnzeigeZahl | null;
+  skala?: readonly [number, number] | null;
+}): Omit<DuellErgebnisAnzeige, "wertungsModus" | "modusZusatz"> {
   const seiten = input.seiten ?? null;
   // WERTUNG EIN MASS (0h, 28.11., lib/resolve/wertung-ein-mass.ts): ein Zeitfahren, das nach der PUNKTESUMME gebucht ist,
   // traegt in `seiten` die beiden Punktsummen (nicht den Siegmarker 1 : 0) und keine Zeit-Anzeigezahl -- es wird wie jede
@@ -200,7 +226,14 @@ function vorzeichen(wert: number, format: (x: number) => string): string {
 
 /** "78 : 71 → 7 : 4", "5:25,4 : 6:55,1 min → 8 : 5", bzw. nur die Skala, wenn kein Seitenstand gespeichert ist. */
 export function duellErgebnisText(a: DuellErgebnisAnzeige): string {
-  const nativ = a.nativ ? (a.art === "punkte" ? a.nativ : `${a.nativ} ${a.einheit}`) : "";
+  // WERTUNGSMODUS: mit Modus steht er hinter der Zahl ("3 : 3 · Solo-Duelle", "287 : 271 kg · Team-Score").
+  const nativ = a.nativ
+    ? a.modusZusatz
+      ? `${a.nativ} ${a.modusZusatz}`
+      : a.art === "punkte"
+        ? a.nativ
+        : `${a.nativ} ${a.einheit}`
+    : "";
   if (nativ && a.skala) return `${nativ} → ${a.skala}`;
   return nativ || a.skala || "";
 }

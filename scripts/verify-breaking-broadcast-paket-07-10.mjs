@@ -178,7 +178,7 @@ try {
   if (!aOk) alleOk = false;
 
   // (b) Beschriftung
-  const bOk = endzustand.klsuffix === "Verbliebene" && endzustand.esieger.includes("Verbliebene");
+  const bOk = endzustand.klsuffix.startsWith("Verbliebene") && endzustand.esieger.includes("Verbliebene");
   console.log(`(b) klsuffix="${endzustand.klsuffix}", esieger="${endzustand.esieger}" -> ${bOk ? "OK" : "FEHLER"}`);
   if (!bOk) alleOk = false;
 
