@@ -1071,7 +1071,7 @@
     "befehl": "node scripts/miss-alle-disziplinen.mjs 24 battlefield (Task #136, 15.11.; Pp aus aelterer Messung, nie fuer die Wertung relevant)"
    },
    "datum": "2026-11-28",
-   "commit": "7dd95c77",
+   "commit": "ea679ad0",
    "quelle": "docs/design/battlefield-bau-28-11.md; docs/design/battlefield-konzept-28-11.md",
    "rhoFrisch": true,
    "ppFrisch": true,
