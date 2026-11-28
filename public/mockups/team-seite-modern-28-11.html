@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Team – modern (Mockup 28.11.)</title>
+<!--
+  TEAM-SEITE IM NEUEN STIL (28.11.): Holo-Portraetkarten mit den heutigen Kader-Stats, Squad Depth Chart neu, MW + VK mit Differenz,
+  Verkaufen/Verlaengern oeffnen das eine Verhandlungsfenster (#1760).
+  Erklaerung: docs/design/team-seite-modern-28-11.md
+  Loest den Kader-Reiter von app/foundation/teams-v2/FoundationTeamsDetailPanel.tsx und die Depth-Chart aus
+  app/foundation/team-profile/TeamProfileNewLook.tsx ab. Die Seite heisst "Team" (nicht "Teams").
+  Baut auf dem Rahmen der Mockups vom 24.11. auf (modern-24-11/), Reiter Vertraege/Transfers/Profil bleiben dort gueltig.
+  ECHT (Live-Abbild 24.11.): Kader, OVR, Potenzial, Achsen, Disziplin-Eignung, PP, Einsaetze, Form, Moral, Verletzung, Belastung,
+        Marktwert, Gehalt, Restlaufzeit, Vertragsform, Plaetze je Disziplin (lib/data/dataAdapter.ts playerCount).
+  BEISPIEL: VK (aktueller Verkaufspreis), MVS, PP je Achse, Angebote, Laufzeit-Wunsch.
+  URL: ?ansicht=kader|depth  ?sort=ovr|pp|mvs|mw|diff|geh|lz  ?ich=<Kuerzel>  ?fenster=verkauf|verl&spieler=<slug>  ?fokus=<slug>  ?still=1
+-->
+<link rel="stylesheet" href="modern-24-11/rahmen.css">
+<link rel="stylesheet" href="modern-24-11/bausteine.css">
+<style>
+:root{--bronze:#c98a5a;--silber:#cfd8e6;--diamant:#8fe3ff;--elite:#7fd8ff}
+.seite.kd{grid-template-columns:minmax(0,1fr)}
+.seite.dc{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 23rem;grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+.seite.dc .rechtsp{grid-column:3;grid-row:1 / span 2;display:flex;flex-direction:column;gap:.72rem;min-height:0}
+.chips{display:flex;gap:.3rem;align-items:center}
+.chips a{height:1.6rem;padding:0 .6rem;display:inline-flex;align-items:center;border:1px solid var(--linie);border-radius:1rem;font-size:.74rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--leise);white-space:nowrap}
+.chips a:hover{color:var(--tinte);border-color:var(--linie-2)} .chips a.an{background:var(--gold);border-color:var(--gold);color:#17120a}
+.band .ort h1 img.wap{display:inline-block;width:2.6rem;height:2.6rem;vertical-align:-.55rem;margin-right:.6rem;border-color:var(--heim)}
+
+/* ============ HOLO-PORTRAETKARTEN (Portrait und Holo-Effekt wie heute: FoundationPlayerPortraitCard, is-star-tier-*, is-star-holo) ============ */
+.kg{display:grid;grid-template-columns:repeat(var(--sp),minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:.7rem;flex:1;min-height:0}
+.hk{--ton:var(--linie-2);--kf:var(--stumm);position:relative;border-radius:.7rem;overflow:hidden;background:#0a0d13;border:1px solid var(--linie);container-type:inline-size;min-width:0;min-height:0;cursor:pointer;isolation:isolate;transition:transform .14s ease,box-shadow .14s ease}
+.hk:hover{transform:translateY(-.15rem);box-shadow:0 .9rem 2rem rgba(0,0,0,.6)}
+.hk.k0{--kf:var(--pow)} .hk.k1{--kf:var(--spe)} .hk.k2{--kf:var(--men)} .hk.k3{--kf:var(--soc)}
+.hk.t-bronze{--ton:var(--bronze)} .hk.t-silber{--ton:var(--silber)} .hk.t-gold{--ton:var(--gold)} .hk.t-diamant{--ton:var(--diamant)}
+.hk .ini{position:absolute;left:0;right:0;top:12%;text-align:center;font:400 9rem/1 var(--haus);color:rgba(244,230,196,.14);z-index:0}
+.hk img.art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 12%;z-index:0}
+/* Klassenrahmen: Linie unten in Klassenfarbe (heute player-card-class-frame) */
+.hk .kfr{position:absolute;left:0;right:0;bottom:0;height:.22rem;background:var(--kf);z-index:5}
+/* Star-Tier: wandernder Glanzrahmen (Bronze/Silber/Gold/Diamant = Liga-Top 50/25/10/3 nach OVR) */
+.hk[class*="t-"]::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:.17rem;z-index:4;pointer-events:none;
+  background:linear-gradient(115deg,var(--ton) 0%,#fff 28%,var(--ton) 45%,color-mix(in srgb,var(--ton) 60%,transparent) 75%,var(--ton) 100%);background-size:280% 280%;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;animation:rand 3.8s linear infinite}
+@keyframes rand{from{background-position:0% 50%}to{background-position:280% 50%}}
+/* Holo-Schimmer: nur Gold und Diamant (Top 10) */
+.hk.holo::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:1;mix-blend-mode:screen;opacity:.8;
+  background:linear-gradient(115deg,transparent 0%,transparent 38%,color-mix(in srgb,var(--ton) 55%,transparent) 47%,rgba(255,255,255,.7) 50%,color-mix(in srgb,var(--ton) 55%,transparent) 53%,transparent 62%,transparent 100%),
+             linear-gradient(210deg,color-mix(in srgb,var(--ton) 26%,transparent) 0%,transparent 45%,color-mix(in srgb,var(--diamant) 18%,transparent) 100%);
+  background-size:260% 260%,180% 180%;animation:holo 4.6s ease infinite}
+@keyframes holo{0%{background-position:130% 0%,0% 0%}55%,100%{background-position:-30% 100%,100% 100%}}
+body.ruhe .hk::before,body.ruhe .hk::after{animation:none} body.ruhe .hk.holo::after{background-position:42% 50%,50% 50%}
+.hk .in{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:space-between;font-size:clamp(.62rem,5.45cqw,1.12rem);
+  background:linear-gradient(180deg,rgba(6,8,12,.55) 0%,rgba(6,8,12,0) 16%,rgba(6,8,12,0) 34%,rgba(6,8,12,.86) 56%,rgba(6,8,12,.97) 100%)}
+.hk .ob{display:flex;align-items:flex-start;gap:.4em;padding:.6em .65em 0}
+.hk .rk{font-weight:700;font-size:1.05em;color:var(--creme);background:rgba(6,8,12,.72);border:1px solid var(--linie-2);border-radius:.3em;padding:0 .4em;line-height:1.45}
+.hk .tr{font-size:.62em;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:#10131a;background:var(--ton);border-radius:.25em;padding:.12em .45em;line-height:1.5;white-space:nowrap}
+.hk .ob .sp{flex:1}
+.hk .zs{display:flex;flex-direction:column;align-items:flex-end;gap:.25em}
+.hk .zs>span{display:inline-flex;align-items:center;gap:.3em;background:rgba(6,8,12,.72);border-radius:.3em;padding:.05em .4em;font-weight:700;font-size:.95em}
+.hk .zs .tag{font-size:.6em;background:rgba(6,8,12,.8)}
+.hk .zs svg.ges{width:1.15em;height:1.15em}
+.hk .un{padding:0 .65em .75em;display:flex;flex-direction:column;gap:.38em;min-width:0}
+.hk .sm{display:flex;align-items:center;gap:.5em;font-size:.74em;min-width:0}
+.hk .sm .kt{font-size:1em} .hk .sm .rs{font-size:.96em} .hk .sm img{width:1.25em;height:1.25em}
+.hk h3{margin:0;font:400 1.5em/1.02 var(--haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 .1em .4em #000}
+/* OVR / PP / MVS in EINER Zeile, je mit Liga-Rang */
+.hk .k3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3em}
+.hk .k3>span{--c:var(--linie);display:flex;align-items:baseline;gap:.3em;padding:.16em .4em .12em;border-radius:.3em;background:rgba(18,24,36,.88);border:1px solid var(--c);white-space:nowrap;min-width:0}
+.hk .k3 small{font-size:.58em;letter-spacing:.1em;font-weight:700;color:var(--leise)} .hk .k3 b{font-size:1.22em;color:var(--creme);line-height:1.1} .hk .k3 em{font-style:normal;font-size:.66em;color:var(--stumm);margin-left:auto;font-weight:600}
+.hk .k3>span.r-bronze{--c:var(--bronze)} .hk .k3>span.r-silber{--c:var(--silber)} .hk .k3>span.r-gold{--c:var(--gold)} .hk .k3>span.r-diamant{--c:var(--diamant)}
+.hk .k3>span[class*="r-"] small,.hk .k3>span[class*="r-"] em{color:var(--c)}
+/* Achsen: Wert gross, Saison-PP der Achse klein darunter */
+.hk .ax4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3em}
+.hk .ax4>span{display:flex;flex-direction:column;align-items:center;padding:.14em 0 .1em;border-radius:.3em;background:rgba(255,255,255,.05);border-bottom:.14em solid var(--c);line-height:1.05}
+.hk .ax4>span.hoch{background:color-mix(in srgb,var(--c) 22%,transparent)}
+.hk .ax4 small{font-size:.54em;letter-spacing:.12em;font-weight:700;color:var(--c)} .hk .ax4 b{font-size:1.1em;color:var(--tinte)} .hk .ax4 em{font-style:normal;font-size:.6em;color:var(--leise);font-weight:600}
+.hk .stz{display:flex;justify-content:space-between;font-size:.68em;color:var(--leise);font-weight:700;letter-spacing:.08em}
+.str{position:relative;display:inline-block;letter-spacing:.06em;color:rgba(255,255,255,.16);margin-left:.35em;font-size:1.15em;line-height:1}
+.str i{position:absolute;left:0;top:0;overflow:hidden;white-space:nowrap;color:var(--gold);font-style:normal;width:var(--w)}
+/* Geld: MW | VK mit Differenz (VK − MW) gruen/rot | Gehalt gross je Saison, klein je Spieltag | Laufzeit */
+.hk .eco{display:grid;grid-template-columns:1.25fr 1fr .9fr;gap:.3em;border-top:1px solid var(--linie);padding-top:.35em}
+.hk .eco>span{display:flex;flex-direction:column;min-width:0;line-height:1.08;white-space:nowrap}
+.hk .eco small{font-size:.54em;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--stumm)}
+.hk .eco b{font-size:1.02em;color:var(--tinte)} .hk .eco em{font-style:normal;font-size:.62em;color:var(--stumm);font-weight:600}
+.hk .eco .mwvk b i{font-style:normal;color:var(--stumm);font-weight:500;padding:0 .12em}
+.hk .eco .dif{font-size:.72em;font-weight:700}
+.hk .akt{display:grid;grid-template-columns:1fr 1fr;gap:.3em}
+.hk .akt button{height:1.75em;border-radius:.3em;border:1px solid var(--linie-2);background:rgba(18,24,36,.92);font-size:.72em;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--creme);text-align:center}
+.hk .akt button:hover{border-color:var(--gold);color:#fff} .hk .akt button.vl{border-color:rgba(240,195,90,.6);color:var(--gold)}
+.hk .akt button.aus{color:var(--stumm);border-color:var(--linie);cursor:default}
+.hk.frei{border:1px dashed var(--linie-2);background:transparent;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.5rem;color:var(--stumm);cursor:default}
+.hk.frei:hover{transform:none;box-shadow:none} .hk.frei b{font:400 1.2rem/1 var(--haus);color:var(--leise)} .hk.frei small{font-size:.8rem;text-align:center;padding:0 1rem}
+.fussz{display:flex;align-items:center;gap:1rem;font-size:.8rem;color:var(--stumm);padding-top:.5rem;flex:none;white-space:nowrap}
+.fussz i.p{display:inline-block;width:.7rem;height:.7rem;border-radius:.15rem;margin-right:.3rem;vertical-align:-.05rem}
+.fussz .sp{flex:1} .fussz a{color:var(--gold);font-weight:600}
+
+/* ============ SQUAD DEPTH CHART ============ */
+.dq .pk h2{color:var(--c)} .dq{--c:var(--creme)} .dq.a0{--c:var(--pow)} .dq.a1{--c:var(--spe)} .dq.a2{--c:var(--men)} .dq.a3{--c:var(--soc)}
+.dq .pk{border-bottom-color:color-mix(in srgb,var(--c) 45%,transparent);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 13%,transparent),transparent 60%)}
+.dq .pk .kz{display:flex;align-items:baseline;gap:.35rem;font-size:.78rem;color:var(--leise);white-space:nowrap} .dq .pk .kz b{font-size:1.15rem;color:var(--tinte)}
+.dq .pb{padding:.3rem .6rem .5rem;display:grid;grid-template-rows:1.25rem repeat(5,minmax(0,1fr));gap:.3rem}
+.dr{display:grid;grid-template-columns:9.8rem repeat(6,minmax(0,1fr));gap:.3rem;min-height:0;align-items:stretch}
+.dr.kopf{align-items:end;font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--stumm)}
+.dr.kopf span{text-align:center} .dr.kopf span:first-child{text-align:left}
+.dl{display:flex;flex-direction:column;justify-content:center;gap:.16rem;padding:0 .4rem 0 .5rem;border-left:.2rem solid transparent;border-radius:.3rem;min-width:0;cursor:pointer}
+.dl:hover{background:var(--flaeche-2)}
+.dl b{display:flex;align-items:center;gap:.35rem;font:400 1.05rem/1.05 var(--haus);color:var(--creme);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dl small{display:flex;align-items:center;gap:.35rem;font-size:.74rem;color:var(--leise);white-space:nowrap}
+.dl small b{font:700 .86rem/1 var(--zahl);color:var(--tinte);display:inline}
+.dl .pl{display:inline-flex;gap:.12rem} .dl .pl i{width:.42rem;height:.62rem;transform:skewX(-14deg);background:rgba(255,255,255,.14);border-radius:1px} .dl .pl i.f{background:var(--gut)} .dl .pl i.e{background:var(--elite)}
+.dr.duenn .dl{border-left-color:var(--warn);background:rgba(255,96,88,.07)} .dr.duenn .dl small em{color:var(--warn);font-style:normal;font-weight:700}
+.dz{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-content:center;align-items:center;gap:.12rem .45rem;padding:0 .4rem;border-radius:.35rem;border:1px solid var(--linie);background:var(--flaeche-2);min-width:0;min-height:0;cursor:pointer;transition:opacity .12s,border-color .12s,background .12s}
+.dz img.por,.dz .por{height:2.5rem;width:2.5rem;border-radius:.3rem}
+.dz .w{display:contents}
+.dz .w b{font-size:1.5rem;line-height:1;color:var(--creme)} .dz .w span{grid-column:1 / span 2;font-size:.78rem;line-height:1.05;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dz.e .w b{color:var(--elite)} .dz.g .w b{color:var(--gut)} .dz.s .w b{color:#e08a7c}
+.dz.e{border-color:rgba(127,216,255,.45)}
+.dz.bank{background:transparent;border-style:dashed} .dz.bank .w b{font-size:1.25rem;opacity:.85} .dz.bank img.por{opacity:.75}
+.dz.leer{cursor:default;border-style:dashed;justify-content:center;display:flex;color:var(--stumm);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+.dz.leer.start{border-color:rgba(255,96,88,.6);color:var(--warn);background:rgba(255,96,88,.06)}
+.dz.grenze{margin-right:.4rem} .dz.grenze::after{content:"";position:absolute;right:-.5rem;top:6%;bottom:6%;width:.14rem;background:var(--gold);border-radius:1px}
+.dz u{position:absolute;right:.25rem;top:.2rem;width:.5rem;height:.5rem;border-radius:50%;background:var(--acht);text-decoration:none}
+.dz:hover{border-color:var(--gold)}
+body.fok .dz{opacity:.28} body.fok .dz.fokus{opacity:1;border-color:var(--gold);border-style:solid;background:rgba(240,195,90,.14);box-shadow:0 0 0 1px var(--gold)}
+/* rechte Spalte */
+.eng{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.5rem;align-items:center;padding:.3rem 0;border-top:1px solid rgba(244,230,196,.07);font-size:.9rem;white-space:nowrap}
+.eng:first-child{border-top:0} .eng b{color:var(--warn)} .eng span{color:var(--leise);overflow:hidden;text-overflow:ellipsis}
+.trg{display:grid;grid-template-columns:2rem minmax(0,1fr) 2.1rem 2.1rem 3.4rem;gap:.45rem;align-items:center;flex:1;min-height:0;border-top:1px solid rgba(244,230,196,.07);padding:0 .3rem;font-size:.92rem;cursor:pointer;border-radius:.25rem;white-space:nowrap}
+.trg:hover{background:var(--flaeche-2)} .trg.an{background:rgba(240,195,90,.14);box-shadow:inset .2rem 0 0 var(--gold)}
+.trg .por{width:2rem;height:2rem} .trg span{overflow:hidden;text-overflow:ellipsis} .trg b{text-align:right;color:var(--tinte)} .trg b.st{color:var(--creme);font-size:1.08rem}
+.trg.kopf{flex:none;height:1.5rem;font-size:.6rem;letter-spacing:.11em;text-transform:uppercase;color:var(--stumm);font-weight:700;border-top:0;cursor:default} .trg.kopf:hover{background:none} .trg.kopf span.r{text-align:right}
+.trg .bel{display:flex;align-items:center;gap:.25rem;justify-content:flex-end;font-weight:700} .trg .bel.h{color:var(--acht)}
+.leg{display:flex;flex-wrap:wrap;gap:.3rem .9rem;font-size:.76rem;color:var(--leise)} .leg i{display:inline-block;width:.7rem;height:.7rem;border-radius:.15rem;margin-right:.3rem;vertical-align:-.05rem}
+
+/* ============ VERHANDLUNGSFENSTER (dasselbe Fenster wie #1760, VerhandlungsTisch) ============ */
+.vfh{position:fixed;inset:0;z-index:200;background:rgba(2,3,5,.78);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center}
+.vfh.auf{display:flex}
+.vf{width:111rem;height:45rem;background:var(--flaeche-1);border:1px solid var(--linie-2);border-radius:.6rem;display:grid;grid-template-rows:3.4rem minmax(0,1fr);overflow:hidden;box-shadow:0 2rem 5rem rgba(0,0,0,.7)}
+.vf header{display:flex;align-items:center;gap:1rem;padding:0 .9rem 0 1.1rem;border-bottom:1px solid var(--linie)}
+.vf header .gk{color:var(--gold)} .vf header h2{margin:0;font:400 1.7rem/1 var(--haus);color:#fff} .vf header .sp{flex:1}
+.vf header .sch{display:flex;gap:.2rem} .vf header .sch span{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;padding:.3rem .8rem;color:var(--leise);background:var(--flaeche-2);clip-path:polygon(.4rem 0,100% 0,calc(100% - .4rem) 100%,0 100%)} .vf header .sch span.an{background:var(--gold);color:#17120a}
+.vf header button.x{width:2.1rem;height:2.1rem;border:1px solid var(--linie-2);border-radius:.3rem;text-align:center;font-size:1.1rem;color:var(--leise)}
+.vfk{display:grid;grid-template-columns:23rem 26rem minmax(0,1fr) 27rem;min-height:0}
+.vfk>section{padding:1.1rem;border-left:1px solid var(--linie);display:flex;flex-direction:column;gap:.55rem;min-width:0;min-height:0}
+.vfk>section:first-child{border-left:0;padding:0}
+.vfb{position:relative;height:14.4rem;flex:none;background-size:cover;background-position:center;border-bottom:1px solid var(--linie)}
+.vfb::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,8,12,.2),rgba(6,8,12,.9))}
+.vfb>img{position:absolute;right:.6rem;top:.4rem;height:13.6rem;width:10.2rem;object-fit:cover;object-position:center 12%;border-radius:.5rem;z-index:1;border:1px solid var(--linie-2)}
+.vfb div{position:absolute;left:1rem;bottom:.8rem;z-index:2} .vfb div b{display:block;font:400 1.9rem/1 var(--haus);color:#fff;text-shadow:0 .1rem .5rem #000}
+.vfi{padding:1rem 1.1rem;display:flex;flex-direction:column;gap:.5rem;flex:1;min-height:0}
+.vfz{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem;padding:.42rem 0;border-top:1px solid rgba(244,230,196,.08);font-size:.98rem;white-space:nowrap}
+.vfz span{color:var(--tinte)} .vfz b{color:#fff;font-size:1.1rem} .vfz small{color:var(--leise);font-size:.78rem;font-weight:600;margin-left:.3rem}
+.gross{display:flex;align-items:flex-end;gap:.7rem} .gross strong{font-size:3rem;line-height:.9;color:var(--creme)} .gross span{font-size:.92rem;color:var(--leise);line-height:1.15} .gross span b{display:block;color:var(--tinte);font-weight:600}
+.vf .hin{font-size:.84rem;color:var(--leise);line-height:1.3} .vf .hin.a{color:var(--acht)} .vf .hin.w{color:var(--warn)} .vf .hin.g{color:var(--gut)}
+.lz5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.4rem}
+.lz5 button,.vf3 button{display:flex;flex-direction:column;align-items:center;justify-content:center;height:3rem;border:1px solid var(--linie);border-radius:.3rem;background:var(--flaeche-2);color:var(--leise);line-height:1.05}
+.lz5 button b{font-size:1.15rem} .lz5 button small,.vf3 button small{font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+.lz5 button.an,.vf3 button.an{border-color:var(--gold);background:rgba(240,195,90,.14);color:var(--creme)} .lz5 button.nein{border-color:rgba(255,96,88,.6);color:var(--warn)} .lz5 button.auf small{color:var(--acht)}
+.vf3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem} .vf3 button b{font-size:1rem;color:inherit}
+.stp{display:flex;align-items:center;gap:.4rem} .stp button{width:2.2rem;height:2.2rem;border:1px solid var(--linie-2);border-radius:.3rem;text-align:center;font-size:1.3rem;color:var(--creme);background:var(--flaeche-2)}
+.jb{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.5rem;align-items:end;height:5.6rem}
+.jb div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-weight:700;font-size:.95rem;color:var(--tinte)} .jb i{display:block;width:100%;background:linear-gradient(180deg,var(--heim),#a8641c);transform:skewX(-8deg);border-radius:1px;margin-top:.15rem}
+.ang{display:grid;grid-template-columns:2rem minmax(0,1fr) auto auto;gap:.6rem;align-items:center;padding:.5rem .6rem;border:1px solid var(--linie);border-radius:.35rem;background:var(--flaeche-2);cursor:pointer;white-space:nowrap}
+.ang.an{border-color:var(--gold);background:rgba(240,195,90,.12)} .ang .wap{width:2rem;height:2rem} .ang span b{display:block;color:#fff;font:400 1.02rem/1.1 var(--haus)} .ang span small{font-size:.76rem;color:var(--leise)} .ang strong{font-size:1.35rem;color:var(--creme)}
+.vfu{margin-top:auto;display:flex;gap:.6rem;align-items:center} .vfu .sp{flex:1}
+.vf table{width:100%;border-collapse:collapse;font-size:.92rem} .vf th{font-size:.6rem;letter-spacing:.11em;text-transform:uppercase;color:var(--stumm);font-weight:700;text-align:right;padding:.2rem .3rem} .vf th:first-child,.vf td:first-child{text-align:left}
+.vf td{text-align:right;padding:.34rem .3rem;border-top:1px solid rgba(244,230,196,.08);color:var(--tinte)} .vf td small{color:var(--stumm)}
+</style>
+</head>
+<body>
+<script src="modern-24-11/daten.js"></script>
+<script src="modern-24-11/rahmen.js"></script>
+<script>
+"use strict";
+/* Plaetze je Disziplin (lib/data/dataAdapter.ts, playerCount) in der Reihenfolge von ECHT.D */
+var PLATZ=[3,2,2,6,6,3,4,2,3,5,5,2,4,4,5,6,4,3,5,6],FAEHIG=60;
+var Z={ans:q.get("ansicht")==="depth"?"depth":"kader",sort:q.get("sort")||"ovr",fokus:q.get("fokus")||null,dsort:q.get("reihe")||"achse"};
+if(q.get("ruhe")==="1")document.body.classList.add("ruhe");
+var T=ICH;
+/* Liga-Raenge fuer Star-Tier und Kennzahl-Chips (ueber alle Spieler mit Vertrag, wie getPlayerStarTier) */
+var MIT=SP.filter(function(p){return p.team});
+function vk(p){return Math.round(p.mw*(.98+(p.form-50)/300+(p.rest<=1?-.06:.01)+(p.ppe-1.4)*.04)*10)/10} /* BEISPIEL: aktueller Verkaufspreis */
+MIT.forEach(function(p){p.mvs=Math.round(kl(p.mw*1.55+p.ppe*9+p.pot*.18,5,99)*10)/10;p.vk=vk(p);p.dif=Math.round((p.vk-p.mw)*10)/10});
+function raenge(feld,ziel){MIT.slice().sort(function(a,b){return b[feld]-a[feld]}).forEach(function(p,i){p[ziel]=i+1})}
+raenge("ov","rOv");raenge("pps","rPp");raenge("mvs","rMv");
+function tier(r){return r<=3?"diamant":r<=10?"gold":r<=25?"silber":r<=50?"bronze":""}
+var TIERWORT={diamant:"Top 3",gold:"Top 10",silber:"Top 25",bronze:"Top 50"};
+function sterne(v){var w=Math.round(kl(v/20,0,5)*2)/2;return '<span class="str" title="'+de(w)+' von 5">★★★★★<i style="--w:'+(w*20)+'%">★★★★★</i></span>'}
+function axPP(p){var g=p.ax.reduce(function(a,b){return a+b},0)||1;return p.ax.map(function(v,i){return p.pps*(v/g)*(i===p.hax?1.25:.92)})} /* BEISPIEL */
+function difH(p,cls){return '<span class="dif t '+(p.dif>0?"plus":p.dif<0?"minus":"null")+' '+(cls||"")+'" title="VK − MW">'+vz(p.dif)+'</span>'}
+var FORMWORT={front_loaded:"vorne schwer",back_loaded:"hinten schwer",balanced:"ausgeglichen",flat:"ausgeglichen"};
+function eigen(){return T===ICH}
+
+RAHMEN.bau({seite:"teams",demoTitel:"Mockup 28.11. · Team",demo:'<span>Ansicht</span><span id="d-ans"></span><i class="tr"></i><span>Kader</span><span id="d-team"></span><i class="tr"></i><span>Fenster</span><span id="d-fen"></span>',demoHinweis:"Portraits, Holo und Kader-Stats wie heute."});
+/* Die Seite heisst "Team" */
+(function(){var a=document.querySelector("#rail a.an .n");if(a)a.textContent="Team"})();
+$("buehne").innerHTML='<div class="seite kd" id="s-kader"></div><div class="seite dc" id="s-depth"></div>';
+document.body.insertAdjacentHTML("beforeend",'<div class="vfh" id="vfh"><div class="vf" id="vf"></div></div>');
+
+function kopf(){
+  var reiter=[["kader","Kader"],["depth","Depth Chart"]].map(function(r){return '<a class="'+(Z.ans===r[0]?"an":"")+'" data-ans="'+r[0]+'">'+r[1]+'</a>'}).join("")+
+    [["vertrag","Verträge"],["transfers","Transfers"],["profil","Profil"]].map(function(r){return '<a href="teams-modern-24-11.html?ansicht='+r[0]+'&team='+T.c+'">'+r[1]+'</a>'}).join("");
+  var mw=T.K.reduce(function(a,p){return a+p.mw},0),v=T.K.reduce(function(a,p){return a+p.vk},0),d=v-mw;
+  RAHMEN.kopf('Team <span>›</span> Liga '+T.liga+' <span>›</span> '+T.st.rank+'. Platz <span>›</span> <a href="teams-modern-24-11.html?ansicht=liga">alle 32 Teams</a>',logo(T.c)+T.n,reiter,
+    RAHMEN.kpi("Kaderstärke",rangGes(T)+".","Liga "+T.liga+" · "+rang32(T)+"./32","zone")+    RAHMEN.kpi("Kaderwert MW",de(mw),'VK '+de(v)+' <span class="'+(d>=0?"plus":"minus")+'">'+vz(d)+'</span>')+RAHMEN.kpi("Gehälter / Saison",de(T.gehalt),de(T.gehalt/ST_SAISON,2)+" je ST"));
+}
+
+/* ---------------- KADER: Holo-Portraetkarten ---------------- */
+var SORT={ovr:["OVR",function(p){return p.ov}],pp:["PP Saison",function(p){return p.pps}],mvs:["MVS",function(p){return p.mvs}],mw:["Marktwert",function(p){return p.mw}],diff:["VK − MW",function(p){return p.dif}],geh:["Gehalt",function(p){return -p.geh}],lz:["Laufzeit",function(p){return -p.rest}]};
+function karte(p,i){
+  var t=tier(p.rOv),pp=axPP(p),kap=T.kap&&T.kap[0]===p.s;
+  function chip(lab,w,r,nk){var tt=tier(r);return '<span class="'+(tt?"r-"+tt:"")+'" title="'+lab+' · Rang '+r+' von '+MIT.length+(tt?" · "+TIERWORT[tt]:"")+'"><small>'+lab+'</small><b class="t">'+de(w,nk)+'</b><em class="t">#'+r+'</em></span>'}
+  return '<article class="hk k'+p.kf+(t?" t-"+t:"")+(t==="gold"||t==="diamant"?" holo":"")+'" data-profil="'+p.s+'" title="'+esc(p.n)+' · Spielerprofil öffnen'+(t?" · "+TIERWORT[t]+" der Liga nach OVR":"")+'">'+
+    '<span class="ini">'+esc(p.n.charAt(0))+'</span><img class="art" src="../portraits/'+p.s+'.jpg" alt="" onerror="this.style.visibility=\'hidden\'"><i class="kfr"></i><div class="in">'+
+    '<div class="ob"><span class="rk t">#'+(i+1)+'</span>'+(t?'<span class="tr">'+TIERWORT[t]+'</span>':"")+(kap?'<span class="tr" style="background:var(--heim)">Kapitän</span>':"")+'<span class="sp"></span>'+
+      '<span class="zs"><span title="Form '+p.form+' (Mitte 50)">'+pfeil(p.fs)+'<b class="t">'+p.form+'</b></span><span style="color:'+moralFarbe(p.moral)+'" title="Moral: '+moralWort(p.moral)+'">'+gesicht(p.moral)+'<b class="t">'+p.moral+'</b></span>'+(p.verl||p.bel>=60?status(p):"")+'</span></div>'+
+    '<div class="un"><div class="sm">'+klasse(p)+rasse(p,true)+'</div><h3>'+esc(p.n)+'</h3>'+
+      '<div class="k3">'+chip("OVR",p.ov,p.rOv,0)+chip("PP",p.pps,p.rPp,1)+chip("MVS",p.mvs,p.rMv,0)+'</div>'+
+      '<div class="ax4">'+p.ax.map(function(v,a){return '<span class="'+(a===p.hax?"hoch":"")+'" style="--c:'+AXF[a]+'" title="'+AXN[a]+' '+v+' · Saison-PP dieser Achse '+de(pp[a])+'"><small>'+AX[a]+'</small><b class="t">'+v+'</b><em class="t">'+de(pp[a])+' PP</em></span>'}).join("")+'</div>'+
+      '<div class="stz"><span>CA'+sterne(p.ov)+'</span><span>PO'+sterne(p.pot)+'</span></div>'+
+      '<div class="eco"><span class="mwvk" title="Marktwert | aktueller Verkaufspreis, Differenz = VK − MW"><small>MW · VK</small><b class="t">'+de(p.mw)+'<i>|</i>'+de(p.vk)+' '+difH(p)+'</b></span>'+
+        '<span title="Gehalt je Saison, klein je Spieltag"><small>Gehalt</small><b class="t">'+de(p.geh)+' <em>'+de(p.geh/ST_SAISON,2)+' je ST</em></b></span>'+
+        '<span title="Restlaufzeit · Vertragsform"><small>Vertrag</small><b class="t '+(p.rest<=1?"acht":"")+'">'+p.rest+' S <em>'+(FORMWORT[p.vform]||"").replace(" schwer","")+'</em></b></span></div>'+
+      (eigen()?'<div class="akt"><button data-fen="verkauf" data-sp="'+p.s+'">Verkaufen</button><button class="vl" data-fen="verl" data-sp="'+p.s+'">Verlängern</button></div>':'')+
+    '</div></div></article>';
+}
+function kader(){
+  var s=SORT[Z.sort]||SORT.ovr,l=T.K.slice().sort(function(a,b){return s[1](b)-s[1](a)||(a.n<b.n?-1:1)});
+  var sp=Math.max(6,Math.ceil(Math.max(l.length,T.opt<=12?T.opt:l.length)/2)),frei=sp*2-l.length;
+  var karten=l.map(karte).join("");
+  for(var i=0;i<frei;i++)karten+='<div class="hk frei"><b>Freier Platz</b><small>'+(l.length+i<T.opt?"Soll-Kader "+T.opt+" · zum Transfermarkt":"über Soll · optional")+'</small></div>';
+  $("s-kader").innerHTML='<section class="pan"><header class="pk"><h2>Kader</h2><span class="tag">'+l.length+' Spieler</span><span class="tag">Soll '+T.opt+' · Pflicht '+T.min+'</span>'+
+    '<span class="sp"></span><small class="u">Sortieren</small><span class="chips">'+Object.keys(SORT).map(function(k){return '<a class="'+(Z.sort===k?"an":"")+'" data-sort="'+k+'">'+SORT[k][0]+'</a>'}).join("")+'</span>'+
+    '<span class="chips" style="margin-left:.6rem"><a class="an">Karten</a><a href="teams-modern-24-11.html?ansicht=kader&team='+T.c+'">Liste</a></span></header>'+
+    '<div class="pb"><div class="kg" style="--sp:'+sp+'">'+karten+'</div>'+
+    '<div class="fussz"><span>Rahmen = Liga-Rang nach OVR:</span><span><i class="p" style="background:var(--bronze)"></i>Top 50</span><span><i class="p" style="background:var(--silber)"></i>Top 25</span><span><i class="p" style="background:var(--gold)"></i>Top 10 · Holo</span><span><i class="p" style="background:var(--diamant)"></i>Top 3 · Holo</span>'+
+    '<span>MW · VK: Differenz = VK − MW, <b class="plus">grün</b> über, <b class="minus">rot</b> unter Marktwert</span><span class="sp"></span><a data-ans="depth">Depth Chart ›</a><a href="einsatzliste-modern-17-11.html">Einsatzliste ›</a></div></div></section>';
+}
+
+/* ---------------- SQUAD DEPTH CHART ---------------- */
+function reihe(d){var l=T.K.filter(function(p){return !p.verl}).sort(function(a,b){return b.d[d]-a.d[d]});return l}
+function dInfo(d){var l=reihe(d),n=PLATZ[d],st=l.slice(0,n),f=st.filter(function(p){return p.d[d]>=FAEHIG}).length;
+  var fehlt=T.K.filter(function(p){return p.verl}).filter(function(p){return l.length<n||p.d[d]>l[Math.min(n,l.length)-1].d[d]});
+  return {d:d,l:l,n:n,f:f,duenn:f<n,fehlt:fehlt,stk:T.stk[d],rang:rang(T,d)}}
+function tragend(p){var s=0,t6=0;for(var d=0;d<20;d++){if(p.verl)continue;var r=kaderRang(p,d);if(r<=PLATZ[d])s++;if(r<=6)t6++}return [s,t6]}
+function depth(){
+  var I=DN.map(function(_,d){return dInfo(d)});
+  var quad=[0,1,2,3].map(function(a){
+    var ds=I.filter(function(x){return DA[x.d]===a});
+    if(Z.dsort==="staerke")ds.sort(function(x,y){return x.rang-y.rang});else if(Z.dsort==="eng")ds.sort(function(x,y){return (x.f-x.n)-(y.f-y.n)||y.rang-x.rang});
+    var mit=ds.reduce(function(s,x){return s+x.stk},0)/ds.length,rg=1+liga(T).filter(function(X){return ds.reduce(function(s,x){return s+X.stk[x.d]},0)/ds.length>mit}).length,eng=ds.filter(function(x){return x.duenn}).length;
+    var rows=ds.map(function(x){
+      var zel="";for(var i=0;i<6;i++){var p=x.l[i],start=i<x.n,gr=i===x.n-1&&x.n<6?" grenze":"";
+        if(!p){zel+='<span class="dz leer'+(start?" start":"")+gr+'">'+(start?"unbesetzt":"–")+'</span>';continue}
+        var v=p.d[x.d],k=v>=80?"e":v>=FAEHIG?"g":v<45?"s":"";
+        zel+='<a class="dz '+k+(start?"":" bank")+gr+(Z.fokus===p.s?" fokus":"")+'" data-fokus="'+p.s+'" title="'+esc(p.n)+' · '+DN[x.d][0]+' '+v+' · '+(start?"Einsatzplatz "+(i+1):"Bank")+(p.bel>=60?" · müde (Belastung "+p.bel+")":"")+'">'+por(p)+'<span class="w"><b class="t">'+v+'</b><span>'+esc(p.n)+'</span></span>'+(p.bel>=60?"<u></u>":"")+'</a>'}
+      var pl="";for(i=0;i<x.n;i++){var pp=x.l[i];pl+='<i class="'+(pp&&pp.d[x.d]>=80?"e":pp&&pp.d[x.d]>=FAEHIG?"f":"")+'"></i>'}
+      return '<div class="dr'+(x.duenn?" duenn":"")+'"><a class="dl" data-diszi="'+x.d+'" title="'+DN[x.d][0]+': '+x.n+' Einsatzplätze, '+x.f+' mit Eignung ab '+FAEHIG+' besetzbar. Kaderstärke (beste 6) '+de(x.stk)+', Rang '+x.rang+' in Liga '+T.liga+'.">'+
+        '<b>'+dIcon(x.d)+DN[x.d][0]+'</b><small><span class="pl">'+pl+'</span>'+(x.duenn?'<em>'+x.f+' / '+x.n+' fähig</em>':x.f+' / '+x.n)+' · <b class="t">'+x.rang+'.</b> Liga</small>'+
+        (x.fehlt.length?'<small class="minus">ohne '+esc(x.fehlt[0].n)+' (verl.)</small>':'')+'</a>'+zel+'</div>'}).join("");
+    return '<section class="pan dq a'+a+'"><header class="pk"><h2>'+AXN[a]+'</h2><span class="tag">'+AX[a]+' · 5 Disziplinen</span>'+(eng?'<span class="tag w">'+eng+' dünn</span>':'<span class="tag g">tief genug</span>')+'<span class="sp"></span>'+
+      '<span class="kz">Ø beste 6 <b class="t">'+de(mit)+'</b></span><span class="kz">Rang <b class="t">'+rg+'.</b> von 16</span></header>'+
+      '<div class="pb"><div class="dr kopf"><span>Disziplin · Plätze · Liga-Rang</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>'+rows+'</div></section>'}).join("");
+  var eng=I.filter(function(x){return x.duenn}).sort(function(x,y){return (x.f-x.n)-(y.f-y.n)});
+  var tr=T.K.map(function(p){var t=tragend(p);return [p,t[0],t[1]]}).sort(function(a,b){return b[1]-a[1]||b[2]-a[2]});
+  var fp=Z.fokus&&ALLE[Z.fokus],ft=fp?tragend(fp):null;
+  $("s-depth").innerHTML=quad+'<div class="rechtsp">'+
+    '<section class="pan" style="flex:none"><header class="pk"><h2>Engstellen</h2><span class="sp"></span><span class="tag '+(eng.length?"w":"g")+'">'+eng.length+' von 20</span></header><div class="pb" style="padding-top:.35rem;padding-bottom:.45rem">'+
+      (eng.length?eng.slice(0,6).map(function(x){return '<div class="eng">'+dTag(x.d)+'<span>'+DN[x.d][0]+'</span><span><b class="t">'+x.f+'</b> / '+x.n+' fähig</span></div>'}).join("")+(eng.length>6?'<div class="eng"><span></span><span>und '+(eng.length-6)+' weitere, rot markiert</span><span></span></div>':""):'<span class="hin">Jeder Einsatzplatz ist mit Eignung ab '+FAEHIG+' besetzbar.</span>')+'</div></section>'+
+    '<section class="pan" style="flex:1"><header class="pk"><h2>'+(fp?esc(fp.n):"Tragende Spieler")+'</h2><span class="sp"></span>'+(fp?'<a data-fokus="">Auswahl lösen</a>':'<small class="u">Klick markiert</small>')+'</header><div class="pb" style="padding-top:.2rem;padding-bottom:.4rem">'+
+      (fp?'<div style="font-size:.86rem;color:var(--leise);padding:.25rem .3rem .35rem">Steht auf <b class="t" style="color:var(--creme)">'+ft[0]+'</b> Einsatzplätzen und in <b class="t" style="color:var(--creme)">'+ft[1]+'</b> von 20 Disziplinen unter den besten 6. Fällt er aus, rückt überall die Bank nach.</div>':"")+
+      '<div class="trg kopf"><span></span><span>Spieler</span><span class="r" title="Disziplinen, in denen er einen Einsatzplatz hält">Start</span><span class="r" title="Disziplinen unter den besten 6">Top 6</span><span class="r" title="Belastung (ab 60 müde)">Belast.</span></div>'+
+      tr.map(function(x){var p=x[0];return '<a class="trg'+(Z.fokus===p.s?" an":"")+'" data-fokus="'+p.s+'">'+por(p)+'<span>'+esc(p.n)+(p.verl?' <small class="minus">verl.</small>':"")+'</span><b class="t st">'+x[1]+'</b><b class="t">'+x[2]+'</b><span class="bel t '+(p.bel>=60?"h":"")+'">'+p.bel+'</span></a>'}).join("")+'</div></section>'+
+    '<section class="pan" style="flex:none"><div class="pb" style="padding:.55rem .8rem"><div class="chips" style="margin-bottom:.45rem"><small class="gk" style="margin-right:.2rem">Reihen</small>'+[["achse","Spielplan"],["staerke","Liga-Rang"],["eng","Engstellen"]].map(function(r){return '<a class="'+(Z.dsort===r[0]?"an":"")+'" data-dsort="'+r[0]+'">'+r[1]+'</a>'}).join("")+'</div>'+
+      '<div class="leg"><span><i style="background:var(--elite)"></i>ab 80 Elite</span><span><i style="background:var(--gut)"></i>ab '+FAEHIG+' fähig</span><span><i style="background:var(--creme)"></i>45–59</span><span><i style="background:#e08a7c"></i>unter 45</span><span><i style="background:var(--gold);width:.15rem"></i>links davon Einsatzplätze, rechts Bank</span><span><i style="background:var(--acht);border-radius:50%"></i>müde</span></div></div></section></div>';
+  document.body.classList.toggle("fok",!!fp);
+}
+
+/* ---------------- VERHANDLUNGSFENSTER (ein Fenster fuer Verkaufen und Verlaengern) ---------------- */
+var F=null;
+function oeffne(art,p){
+  var z=zufall(hash(p.s+"vf")),wunsch=3+Math.floor(z()*3),mind=Math.max(2,wunsch-1-Math.floor(z()*2));
+  var an=TEAMS.filter(function(X){return X!==T}).map(function(X){return [X,bez(T,X),z()]}).sort(function(a,b){return b[2]-a[2]}).slice(0,3).map(function(a,i){return {T:a[0],bez:a[1],preis:Math.round(p.vk*(1.04-i*.045+(a[1]>=4?.02:0))*10)/10}}).sort(function(a,b){return b.preis-a.preis});
+  F={art:art,p:p,wunsch:wunsch,mind:mind,lz:wunsch,geh:Math.round(p.dem*10)/10,form:p.vform||"balanced",an:an,wahl:0};fenster();$("vfh").classList.add("auf")}
+function schliesse(){$("vfh").classList.remove("auf");F=null}
+function forderung(){var f=F.p.dem;if(F.lz<F.mind)return null;if(F.lz<F.wunsch)f*=1.2;return Math.round(f*10)/10}
+function fenster(){
+  var p=F.p,t=tragend(p),kr=1+T.K.filter(function(x){return x.ov>p.ov}).length,verl=F.art==="verl";
+  var links='<section><div class="vfb" style="background-image:url('+kul(p.best)+')"><img src="../portraits/'+p.s+'.jpg" alt=""><div>'+klasse(p)+' '+rasse(p,true)+'<b>'+esc(p.n)+'</b></div></div><div class="vfi">'+
+    '<span class="gk">Vertrag heute</span><div class="vfz"><span>Gehalt je Saison</span><b class="t">'+de(p.geh)+' C<small>'+de(p.geh/ST_SAISON,2)+' C je Spieltag</small></b></div>'+
+    '<div class="vfz"><span>Restlaufzeit</span><b class="t">'+p.rest+' '+(p.rest===1?"Saison":"Saisons")+'<small>'+(FORMWORT[p.vform]||"")+'</small></b></div>'+
+    '<div class="vfz"><span>Marktwert</span><b class="t">'+de(p.mw)+' C</b></div><div class="vfz"><span>Aktueller VK</span><b class="t">'+de(p.vk)+' C <small class="'+(p.dif>=0?"plus":"minus")+'">'+vz(p.dif)+'</small></b></div>'+
+    (verl?'<span class="gk" style="margin-top:.6rem">Seine Forderung</span><div class="gross"><strong class="t">'+de(p.dem)+'</strong><span><b>C je Saison</b>'+de(p.dem/ST_SAISON,2)+' C je Spieltag</span></div>'+
+      '<div class="hin a">„Ich will mindestens '+F.mind+' '+(F.mind===1?"Saison":"Saisons")+', am liebsten '+F.wunsch+'.“ Kürzer als sein Wunsch kostet 20 % Aufschlag, unter '+F.mind+' sagt er ab.</div>'
+     :'<span class="gk" style="margin-top:.6rem">Was er dem Kader bedeutet</span><div class="vfz"><span>Einsatzplätze</span><b class="t">'+t[0]+'<small>von 20 Disziplinen</small></b></div><div class="vfz"><span>Unter den besten 6</span><b class="t">'+t[1]+'<small>von 20</small></b></div><a class="hin" style="color:var(--gold)" href="'+RAHMEN.link({ansicht:"depth",fokus:p.s,fenster:null,spieler:null})+'">Im Depth Chart ansehen ›</a>')+
+    '</div></section>';
+  var mitte='<section><span class="gk">Leistung je Saison</span><table><tr><th>Saison</th><th>PP</th><th>Eins.</th><th>Ø</th><th>Liga</th><th>Kader</th><th>OVR</th></tr>'+
+    '<tr><td><b style="color:var(--gold)">S1</b> <small>'+T.c+'</small></td><td class="t">'+de(p.pps)+'</td><td class="t">'+p.eins+'</td><td class="t">'+de(p.ppe,2)+'</td><td class="t">'+p.rPp+'. <small>/'+MIT.length+'</small></td><td class="t">'+(1+T.K.filter(function(x){return x.pps>p.pps}).length)+'. <small>/'+T.K.length+'</small></td><td class="t">'+de(p.ov,0)+'</td></tr></table>'+
+    '<span class="gk" style="margin-top:.5rem">Beste Disziplinen</span><div style="display:flex;gap:.35rem">'+p.top3.map(function(d){return dTag(d," <b>"+p.d[d]+"</b>")}).join("")+'</div>'+
+    '<span class="gk" style="margin-top:.5rem">Zustand</span><div class="vfz"><span>Form</span><b>'+formZ(p)+'</b></div><div class="vfz"><span>Moral</span><b>'+moralZ(p)+' <small>'+moralWort(p.moral)+'</small></b></div><div class="vfz"><span>Verletzung</span><b>'+status(p)+'</b></div>'+
+    '<span class="gk" style="margin-top:.5rem">Im Kader</span><div class="vfz"><span>OVR-Rang im Kader</span><b class="t">'+kr+'.<small>von '+T.K.length+'</small></b></div><div class="vfz"><span>Potenzial</span><b class="t">'+de(p.pot,0)+'</b></div><div class="vfz"><span>Liga-Rang OVR</span><b class="t">'+p.rOv+'.<small>von '+MIT.length+'</small></b></div></section>';
+  var kern,rechts;
+  if(verl){
+    var f=forderung(),ok=f!=null&&F.geh>=f-.001,jahr=[];for(var i=0;i<F.lz;i++){var k=F.form==="front_loaded"?1.25-i*.5/Math.max(1,F.lz-1):F.form==="back_loaded"?.75+i*.5/Math.max(1,F.lz-1):1;if(F.lz===1)k=1;jahr.push(Math.round(F.geh*k*10)/10)}
+    var mx=Math.max.apply(null,jahr),neu=T.gehalt-p.geh+F.geh;
+    kern='<section><span class="gk">Mein Angebot</span><div style="display:flex;align-items:flex-end;gap:1.2rem"><div class="gross"><strong class="t">'+de(F.geh)+'</strong><span><b>C je Saison</b>'+de(F.geh/ST_SAISON,2)+' C je Spieltag</span></div><span class="stp"><button data-geh="-0.2">−</button><button data-geh="0.2">+</button></span>'+
+      '<span class="hin '+(f==null?"w":ok?"g":"a")+'" style="margin-left:auto;text-align:right">'+(f==null?"Unter seiner Mindestlaufzeit: Absage":ok?"Liegt auf oder über seiner Forderung ("+de(f)+" C)":"Seine Forderung für "+F.lz+" "+(F.lz===1?"Saison":"Saisons")+": "+de(f)+" C")+'</span></div>'+
+      '<span class="gk" style="margin-top:.4rem">Laufzeit</span><div class="lz5">'+[1,2,3,4,5].map(function(n){var nein=n<F.mind,auf=!nein&&n<F.wunsch;return '<button class="'+(F.lz===n?"an ":"")+(nein?"nein":auf?"auf":"")+'" data-lz="'+n+'"><b class="t">'+n+'</b><small>'+(nein?"nein":auf?"+20 %":n===F.wunsch?"sein Wunsch":n===1?"Saison":"Saisons")+'</small></button>'}).join("")+'</div>'+
+      '<span class="gk" style="margin-top:.4rem">Vertragsform</span><div class="vf3">'+[["balanced","Ausgeglichen"],["front_loaded","Vorne schwer"],["back_loaded","Hinten schwer"]].map(function(v){return '<button class="'+(F.form===v[0]?"an":"")+'" data-form="'+v[0]+'"><b>'+v[1]+'</b>'+(p.vform===v[0]?"<small>wie bisher</small>":"")+'</button>'}).join("")+'</div>'+
+      '<span class="gk" style="margin-top:.4rem">Gehalt je Saison der Laufzeit</span><div class="jb">'+jahr.map(function(g){return '<div><span class="t">'+de(g)+'</span><i style="height:'+Math.round(g/mx*70)+'%"></i></div>'}).join("")+'</div>'+
+      '<div class="vfu"><button class="knopf" data-zu>Abbrechen</button><span class="sp"></span><button class="knopf" data-verh>Verhandeln</button><button class="knopf haupt '+(ok?"":"zu")+'" data-ab="'+(ok?1:0)+'">'+F.lz+' '+(F.lz===1?"Saison":"Saisons")+' unterschreiben</button></div></section>';
+    rechts='<section><span class="gk">Was die Verlängerung bedeutet</span><div class="vfz"><span>Marktwert</span><b class="t">'+de(p.mw)+' C</b></div><div class="vfz"><span>Ohne Verlängerung: Abgang zum VK</span><b class="t">'+de(p.vk)+' C</b></div>'+
+      '<div class="vfz"><span>Gehälter des Teams je Saison</span><b class="t">'+de(neu)+' C<small>'+de(neu/ST_SAISON,2)+' C je Spieltag</small></b></div><div class="vfz"><span>Veränderung</span><b class="t '+(F.geh>p.geh?"minus":"plus")+'">'+vz(F.geh-p.geh)+' C</b></div>'+
+      '<div class="hin">Die Erhöhung zahlt der Gehaltstopf; über dem freigegebenen Betrag des Vorstands bleibt „Unterschreiben“ gesperrt. Kein vorzeitiges Verlängern: das Fenster öffnet nur im letzten Vertragsjahr.</div></section>';
+  }else{
+    var a=F.an[F.wahl],restg=Math.round(p.geh*(ST_SAISON-GEWERTET)/ST_SAISON*10)/10,netto=Math.round((a.preis-restg)*10)/10,frei=Math.round(a.preis*.9*10)/10;
+    kern='<section><span class="gk">Verkauf jetzt</span><div style="display:flex;align-items:flex-end;gap:1.6rem"><div class="gross"><strong class="t">'+de(a.preis)+'</strong><span><b>C Ablöse</b>'+esc(a.T.n)+'</span></div>'+
+      '<div class="gross"><strong class="t '+(a.preis-p.mw>=0?"plus":"minus")+'" style="font-size:2rem">'+vz(a.preis-p.mw)+'</strong><span><b>zum Marktwert</b>MW '+de(p.mw)+' C · VK '+de(p.vk)+' C</span></div></div>'+
+      '<span class="gk" style="margin-top:.5rem">Angebote</span>'+F.an.map(function(x,i){return '<a class="ang '+(i===F.wahl?"an":"")+'" data-wahl="'+i+'">'+logo(x.T.c)+'<span><b>'+esc(x.T.n)+'</b><small>Liga '+x.T.liga+' · '+x.T.st.rank+'. Platz · '+(x.bez>=4?"verbündet":x.bez<=-4?"Rivale":"neutral")+'</small></span><span class="t '+(x.preis-p.mw>=0?"plus":"minus")+'">'+vz(x.preis-p.mw)+'</span><strong class="t">'+de(x.preis)+' C</strong></a>'}).join("")+
+      '<div class="hin">Verkäufe unter Marktwert sind erlaubt. Ob es sich lohnt, zeigt die Spalte rechts: Erlös, frei werdendes Gehalt und die Lücke im Kader.</div>'+
+      '<div class="vfu"><button class="knopf" data-zu>Abbrechen</button><span class="sp"></span><button class="knopf" data-verh>Nachverhandeln</button><button class="knopf haupt" data-ab="1">Für '+de(a.preis)+' C verkaufen</button></div></section>';
+    rechts='<section><span class="gk">Was der Verkauf bedeutet</span><div class="vfz"><span>Ablöse</span><b class="t plus">+'+de(a.preis)+' C</b></div><div class="vfz"><span>Restgehalt zahlt der Verkäufer</span><b class="t minus">−'+de(restg)+' C</b></div><div class="vfz"><span>Netto</span><b class="t">'+de(netto)+' C</b></div>'+
+      '<div class="vfz"><span>Davon ausgebbar (Vorstand 90 %)</span><b class="t">'+de(frei)+' C</b></div><div class="vfz"><span>Gehalt frei, zu 100 % in den Gehaltstopf</span><b class="t plus">+'+de(p.geh)+' C<small>je Saison</small></b></div>'+
+      '<div class="vfz"><span>Kader danach</span><b class="t">'+(T.K.length-1)+'<small>Soll '+T.opt+' · Pflicht '+T.min+'</small></b></div><div class="vfz"><span>Offene Einsatzplätze</span><b class="t '+(t[0]?"acht":"")+'">'+t[0]+'<small>rückt die Bank nach</small></b></div>'+
+      '<div class="hin">Verkaufen ist immer erlaubt. Fällt der Kader unter die Pflichtgröße, wird im selben Fenster nachgekauft.</div></section>';
+  }
+  $("vf").innerHTML='<header><span class="gk">'+(verl?"Verlängerung":"Verkauf")+'</span><h2>'+esc(p.n)+'</h2><span class="sp"></span><span class="sch"><span class="an">1 Verhandeln</span><span>2 Abschließen</span></span><button class="x" data-zu title="Schließen (Esc)">×</button></header><div class="vfk">'+links+mitte+kern+rechts+'</div>';
+}
+
+function alles(){
+  kopf();$("s-kader").classList.toggle("an",Z.ans==="kader");$("s-depth").classList.toggle("an",Z.ans==="depth");
+  document.body.classList.remove("fok");
+  if(Z.ans==="kader")kader();else depth();
+  $("d-ans").innerHTML=[["kader","Kader (Holo-Karten)"],["depth","Squad Depth Chart"]].map(function(a){return '<a class="'+(Z.ans===a[0]?"an":"")+'" href="'+RAHMEN.link({ansicht:a[0],fenster:null,spieler:null})+'">'+a[1]+'</a>'}).join(" ");
+  var stars={};MIT.filter(function(p){return p.rOv<=10}).forEach(function(p){stars[p.tc]=(stars[p.tc]||0)+1});var best=Object.keys(stars).sort(function(a,b){return stars[b]-stars[a]})[0];
+  $("d-team").innerHTML='<a class="'+(ICH.c==="D-P"?"an":"")+'" href="'+RAHMEN.link({ich:null})+'">Death Peaches</a> <a class="'+(ICH.c===best?"an":"")+'" href="'+RAHMEN.link({ich:best})+'">Star-Kader ('+TC[best].n+', '+stars[best]+'× Top 10)</a>';
+  var e=T.K.slice().sort(function(a,b){return b.ov-a.ov})[0];
+  $("d-fen").innerHTML='<a href="'+RAHMEN.link({fenster:"verkauf",spieler:e.s})+'">Verkaufen</a> <a href="'+RAHMEN.link({fenster:"verl",spieler:e.s})+'">Verlängern</a>';
+}
+document.addEventListener("click",function(ev){var t=ev.target,e;
+  if(e=t.closest("[data-zu]")){schliesse();return}
+  if(t.id==="vfh"){schliesse();return}
+  if(e=t.closest("[data-fen]")){ev.stopPropagation();oeffne(e.getAttribute("data-fen"),ALLE[e.getAttribute("data-sp")]);return}
+  if(F){
+    if(e=t.closest("[data-lz]")){F.lz=+e.getAttribute("data-lz");var f=forderung();if(f!=null&&F.geh<f)F.geh=f;return fenster()}
+    if(e=t.closest("[data-form]")){F.form=e.getAttribute("data-form");return fenster()}
+    if(e=t.closest("[data-geh]")){F.geh=Math.max(.2,Math.round((F.geh+ +e.getAttribute("data-geh"))*10)/10);return fenster()}
+    if(e=t.closest("[data-wahl]")){F.wahl=+e.getAttribute("data-wahl");return fenster()}
+    if(e=t.closest("[data-verh]")){RAHMEN.melde("Verhandlung · "+F.p.n,F.art==="verl"?"Er hört sich das Angebot an und nennt seine Gegenforderung.":"Das Angebot geht an "+F.an[F.wahl].T.n+" zurück.","");return}
+    if(e=t.closest("[data-ab]")){if(e.getAttribute("data-ab")!=="1")return;var p=F.p,art=F.art,txt=art==="verl"?F.lz+" Saisons für "+de(F.geh)+" C je Saison.":"Wechselt für "+de(F.an[F.wahl].preis)+" C zu "+F.an[F.wahl].T.n+".";schliesse();RAHMEN.melde((art==="verl"?"Verlängert · ":"Verkauft · ")+p.n,txt+" (Mockup: nichts wird gebucht)","g");return}
+    return}
+  if(e=t.closest("[data-ans]")){Z.ans=e.getAttribute("data-ans");history.replaceState(null,"",RAHMEN.link({ansicht:Z.ans}));return alles()}
+  if(e=t.closest("[data-sort]")){Z.sort=e.getAttribute("data-sort");return kader()}
+  if(e=t.closest("[data-dsort]")){Z.dsort=e.getAttribute("data-dsort");return depth()}
+  if(e=t.closest("[data-fokus]")){var s=e.getAttribute("data-fokus");Z.fokus=!s||Z.fokus===s?null:s;return depth()}
+  if(e=t.closest("[data-diszi]")){RAHMEN.melde(DN[+e.getAttribute("data-diszi")][0],"Öffnet die Einsatzliste dieser Disziplin.","");return}
+  if(e=t.closest("[data-profil]")){location.href=profilUrl(ALLE[e.getAttribute("data-profil")]);return}
+});
+document.addEventListener("keydown",function(ev){if(ev.key==="Escape"){if(F)schliesse();else if(Z.fokus){Z.fokus=null;depth()}}});
+alles();
+if(q.get("fenster")&&ALLE[q.get("spieler")])oeffne(q.get("fenster")==="verl"?"verl":"verkauf",ALLE[q.get("spieler")]);
+</script>
+</body>
+</html>
