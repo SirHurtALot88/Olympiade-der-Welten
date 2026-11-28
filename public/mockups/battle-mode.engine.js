@@ -63261,6 +63261,98 @@
         einblender:hudEinblenderOffen?{titel:hudEinblenderOffen.titel,seite:hudEinblenderOffen.seite}:null}};
   }
 
+  // ARENA-HUD "SPIELERLEBNIS" (28.11., docs/design/arena-hud-bau-28-11.md): EINE Lesesonde fuer das HUD des Hosts
+  // (app/foundation/battle-arena/ArenaHudErlebnis.tsx). Sie liefert je Spieler den Rohwert, den die Buchung am Ende
+  // liest (dieselbe Groesse wie der Boxscore von spieleFeldspiel()/spieleBuehne*()/spieleBahn(): feldspielWert, u.summe,
+  // die Laeuferpunkte aus bahnTeamstand()), auf dem bisher ENTHUELLTEN Stand, dazu seinen Fortschritt 0..1 -- daraus
+  // rechnet der Host mit derselben PP-Kurve wie die Buchung den Live-Impact (gezeigt = gebucht). Reine Anzeige: liest nur,
+  // ruft kein rr(), schreibt nichts, haengt keine Felder an Spieler- oder Laeuferobjekte (Fingerabdruck).
+  function hudErlebnisStand(){
+    const txt=(id)=>{ const e=document.getElementById(id); return e?(e.textContent||"").trim():""; };
+    const kl01=(x)=>Math.max(0,Math.min(1,Number.isFinite(x)?x:0));
+    const chassis=istFeldspiel(disc)?"feldspiel":istBuehne(disc)?"buehne":istBahn(disc)?"bahn":"kampf";
+    const basis={disc, chassis, laeuft:!!running, done:!!done, tempo:speed,
+      stand:txt("score"), uhr:txt("clock"), phase:txt("phase"), suffix:txt("klsuffix"),
+      wertungsModus:wertungsModusVon(disc), pod:null, spieler:[], duelle:null, fortschritt:0, seiten:null, zusatz:null};
+    // VIER-TEAM-PODS (Mini-DM, Battlefield, Bahn-Pod): schlicht -- nur der Stand der Gruppe, keine Spielerkarten.
+    if(disc==="mini-dm"){ basis.pod={art:"mini-dm",teams:null}; return basis; }
+    if(istBahn(disc)&&bahnPodAnzeigeAktiv()){
+      const st=bahnPodLiveStand();
+      basis.pod={art:"bahn",teams:st.reihe.map(t=>({seite:t.side,name:t.name,platz:t.platz,anzeige:t.anzeige}))};
+      basis.fortschritt=done?1:kl01(LAEUFER.length?LAEUFER.reduce((a,u)=>a+(u.fertig!=null?1:kl01(u.pos)),0)/LAEUFER.length:0);
+      return basis;
+    }
+    if(disc==="battlefield"&&bfPodAktiv()){
+      const pl=bfPodPlatzierung();
+      basis.pod={art:"battlefield",teams:Array.from({length:KP.pod.N},(_,s)=>({seite:s,name:kampfTeamName(s),
+        platz:pl&&pl.platz?pl.platz[s]:null,anzeige:pl&&pl.punkte?String(Math.round(pl.punkte[s]||0)):""}))};
+      basis.fortschritt=done?1:0;
+      return basis;
+    }
+    if(chassis==="feldspiel"){
+      const dauer=spieldauerVon(disc)||0;
+      const p=done?1:(dauer>0?kl01(fsT/dauer):0);
+      basis.fortschritt=p;
+      basis.seiten=[fsPunkte[0],fsPunkte[1]];
+      for(const s of [0,1])for(const u of (FSTEAM[s]||[]))
+        // `basis`: der feste Sockel des Werts, der nicht mit dem Spiel waechst (Hockey-Torwart, s. feldspielWert) -- die
+        // Hochrechnung rechnet ihn nicht ein zweites Mal hoch.
+        basis.spieler.push({n:u.n, seite:s, wert:feldspielWert(u,disc), fortschritt:p, art:"summe", torwart:!!u.torwart,
+          basis:(disc==="hockey"&&u.torwart)?(hkTwAn()?HK_TW_REGEL.basis:HK_TW_BASIS):0, live:null});
+      return basis;
+    }
+    if(chassis==="buehne"){
+      const art=BB();
+      const p=done?1:(buehneQueue.length?kl01(buehneZeiger/buehneQueue.length):0);
+      basis.fortschritt=p;
+      { const bs=buehneStand(); basis.seiten=bs&&Number.isFinite(bs.a)&&Number.isFinite(bs.b)?[bs.a,bs.b]:null; }
+      for(const u of TEILNEHMER){
+        const n=u.runden?u.runden.length:0, eigen=n>0?kl01(((u.aktuell??-1)+1)/n):p;
+        // Gewichtheben: `u.summe` ist der fertige Zweikampf (in bauBuehne gerechnet) -- live zaehlt nur das Gezeigte.
+        const wert=art.heben?(eigen>=1||done?(u.summe||0):hebenSichtbareSumme(u)):(u.summe||0);
+        // Breaking (Tag-Team): der Peiniger punktet in den Runden des Gegners -- der Fortschritt ist der der Kette.
+        basis.spieler.push({n:u.n, seite:u.side, wert, fortschritt:done?1:(art.gauntlet?p:eigen), art:art.heben?"stand":"summe",
+          brett:u.brett==null?null:(u.rubberIdx??u.brett), live:null});
+      }
+      if(art.duell){
+        const keys=[]; for(const u of TEILNEHMER){ const k=u.brett==null?null:(u.rubberIdx??u.brett); if(k!=null&&!keys.includes(k))keys.push(k); }
+        const laufend=duellLaufendesBrett();
+        basis.duelle=keys.sort((a,b)=>a-b).map(k=>{
+          const a=TEILNEHMER.filter(u=>u.side===0&&(u.rubberIdx??u.brett)===k), b=TEILNEHMER.filter(u=>u.side===1&&(u.rubberIdx??u.brett)===k);
+          const fertig=(x)=>(x.aktuell??-1)+1>=(x.runden?x.runden.length:0);
+          const begonnen=[...a,...b].some(x=>(x.aktuell??-1)>=0);
+          const zu=a.length&&b.length&&[...a,...b].every(fertig);
+          let st=null;
+          if(begonnen&&a[0]&&b[0]){
+            if(art.tennis){ const q=tennisRubberPunkte(a[0],true); st=[q.eigen,q.gegn]; }
+            else if(art.fechten){ st=[a.reduce((x,u)=>x+(u.treffer||0),0),b.reduce((x,u)=>x+(u.treffer||0),0)]; }
+          }
+          const pa=a[0]?duellBrettPunkteLaufend(art,a[0]):null;
+          return {brett:k, a:a.map(u=>u.n), b:b.map(u=>u.n), status:zu?"fertig":begonnen?"live":"offen",
+            dran:laufend!=null?laufend===k:(begonnen&&!zu), stand:st, punkte:pa};
+        });
+      }
+      return basis;
+    }
+    if(chassis==="bahn"){
+      const st=bahnTeamstand();
+      const punkte=st&&st.punkte?st.punkte:null;
+      const p=done?1:kl01(LAEUFER.length?LAEUFER.reduce((a,u)=>a+(u.fertig!=null?1:kl01(u.pos)),0)/LAEUFER.length:0);
+      basis.fortschritt=p;
+      basis.seiten=st&&st.seiten?[st.seiten[0],st.seiten[1]]:null;
+      basis.zusatz=st&&st.zusatz?String(st.zusatz):null;
+      for(const u of LAEUFER){
+        const z=bahnZeit(u);
+        basis.spieler.push({n:u.n, seite:u.seite, wert:punkte?(punkte.get(u.id)??0):0, fortschritt:done?1:(u.fertig!=null?1:kl01(u.pos)),
+          art:"stand", live:z!=null&&!u.raus?{zeit:bahnRealSek(z)}:null});
+      }
+      return basis;
+    }
+    // Kampf (TDM, Battlefield-Duell): der gebuchte Wert entsteht im Gefecht (tdmGefecht) -- schlicht, ohne Live-Impact.
+    basis.fortschritt=done?1:0;
+    return basis;
+  }
+
   let schnelldurchLetztesBild=0;
   function loop(ts){
     // Instanz abgeloest (Canvas aus dem Dokument entfernt) oder ausdruecklich gestoppt: kein
@@ -72298,6 +72390,8 @@
     // HUD-SYSTEM (17.11.): Lesesonde (gezeigt gegen gebucht) und Schalter altes/neues HUD fuer
     // Vergleichsbilder. Reine Anzeige, kein Einfluss auf rr()/Wertung.
     hudProbe,
+    // ARENA-HUD "SPIELERLEBNIS" (28.11.): Lesesonde fuer das HUD des Hosts, s. hudErlebnisStand(). Reine Anzeige.
+    hudErlebnis:hudErlebnisStand,
     hudSystem:(an)=>{ if(an!==undefined){ hudSysAn=!!an; hudSysTick(true); } return {an:hudSysAn,aktiv:!!hudProfil()}; },
     hudKarte:(id)=>{ hudKarteOeffnen(id==null?null:Number(id)); return hudKarteId; },
     // TAKTIK-KARTE, MESS-/QA-SCHNITTSTELLE (s. berechneTaktikAuto/effektiverTaktik/

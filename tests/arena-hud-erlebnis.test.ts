@@ -1,0 +1,216 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+import {
+  andereSpieleFertigBei,
+  eignungImNebel,
+  eignungsLage,
+  erwartungAusEignung,
+  erwartungImNebel,
+  hochrechnung,
+  HUD_RANGTREUE_JE_SPIEL,
+  hudWertungsMass,
+  hudZustand,
+  parseStand,
+} from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
+import { arenaPpsQuantile, ppFuerArenaBoxscoreEintrag } from "@/lib/resolve/arena-pp-referenz";
+import { computeIndividualBoxscorePpsFromFixtureResults } from "@/lib/resolve/battle-mode-arena-team-points";
+import { wertungsModusAnzeige } from "@/lib/resolve/wertungs-modus";
+import type { ArenaFixtureResult } from "@/lib/battle/arena-headless-runner";
+
+/**
+ * ARENA-HUD „SPIELERLEBNIS“ (28.11., docs/design/arena-hud-bau-28-11.md): die Rechnung hinter dem HUD.
+ *  1. Impact-Endwert = gebuchte PP (dieselbe Rechenstelle wie die Buchung, fuer C2 und eine alte Saison).
+ *  2. On-Fire-Regel (gegen die EIGENE Erwartung, nicht fallend, obere Haelfte).
+ *  3. Scouting-Nebel der Gegner-Erwartung (nur grob, keine exakte Eignung sickert durch).
+ *  4. Eine Bedienleiste (das HUD haengt sich in die vorhandene, baut keine zweite).
+ */
+
+type Eintrag = { playerId: string; wert: number; torwart?: boolean; duelle?: number };
+
+function fixture(eintraege: Eintrag[]): ArenaFixtureResult {
+  return {
+    homeTeamId: "A",
+    awayTeamId: "B",
+    seiten: [1, 0],
+    boxscore: eintraege.map((e, i) => ({
+      name: `S${i}`,
+      side: i % 2 === 0 ? 0 : 1,
+      playerId: e.playerId,
+      wert: e.wert,
+      ...(e.torwart ? { torwart: true } : {}),
+      ...(e.duelle != null ? { duelle: e.duelle } : {}),
+    })),
+  } as unknown as ArenaFixtureResult;
+}
+
+describe("Impact-Endwert = gebuchte PP", () => {
+  const faelle: Array<{ disc: string; n: number; eintraege: Eintrag[] }> = [
+    { disc: "hockey", n: 5, eintraege: [{ playerId: "h1", wert: 41.3 }, { playerId: "h2", wert: 12.2 }, { playerId: "h3", wert: 9.4, torwart: true }, { playerId: "h4", wert: 88 }] },
+    { disc: "tennis", n: 3, eintraege: [{ playerId: "t1", wert: 1012 }, { playerId: "t2", wert: 640 }, { playerId: "t3", wert: 1210 }] },
+    { disc: "time-trial", n: 4, eintraege: [{ playerId: "z1", wert: 7.6 }, { playerId: "z2", wert: 1 }, { playerId: "z3", wert: 4.25 }] },
+    { disc: "spurt", n: 6, eintraege: [{ playerId: "s1", wert: 9, duelle: 3 }, { playerId: "s2", wert: 2, duelle: 0 }] },
+    { disc: "fechten", n: 5, eintraege: [{ playerId: "f1", wert: 930 }, { playerId: "f2", wert: 455 }] },
+  ];
+  for (const modus of ["an", "aus"] as const) {
+    for (const f of faelle) {
+      it(`${f.disc} (Skala ${modus}): am Spielende ist die Hochrechnung der Rohwert, und dessen PP sind die gebuchten`, () => {
+        const gebucht = computeIndividualBoxscorePpsFromFixtureResults([fixture(f.eintraege)], f.n, f.disc, modus, "neu", false);
+        for (const e of f.eintraege) {
+          // Hochrechnung bei Fortschritt 1: unabhaengig von der Erwartung genau der Rohwert.
+          for (const art of ["summe", "stand"] as const) expect(hochrechnung({ wert: e.wert, fortschritt: 1, erwartet: 999, art })).toBe(e.wert);
+          const hud = ppFuerArenaBoxscoreEintrag({ disciplineId: f.disc, wert: e.wert, torwart: e.torwart, duelle: e.duelle, playerCount: f.n, ppSkala: modus });
+          expect(hud).toBe(gebucht.get(e.playerId));
+        }
+      });
+    }
+  }
+
+  it("C2: die Hochrechnung bleibt auf der Skala Top um 5 (nie ueber 5)", () => {
+    for (const wert of [0, 10, 50, 100, 500, 5000]) {
+      const pp = ppFuerArenaBoxscoreEintrag({ disciplineId: "hockey", wert, playerCount: 5, ppSkala: "an" });
+      expect(pp).toBeGreaterThanOrEqual(0);
+      expect(pp).toBeLessThanOrEqual(5);
+    }
+  });
+
+  it("vor dem Ende: Summen bekommen den erwarteten Rest, Zwischenstaende werden mit der Erwartung gemischt", () => {
+    expect(hochrechnung({ wert: 10, fortschritt: 0.25, erwartet: 40, art: "summe" })).toBeCloseTo(40);
+    expect(hochrechnung({ wert: 6, fortschritt: 0.5, erwartet: 2, art: "stand" })).toBeCloseTo(4);
+    expect(hochrechnung({ wert: 0, fortschritt: 0, erwartet: 3, art: "summe" })).toBe(3);
+  });
+
+  it("das HUD zeigt am Ende die gebuchte Zahl, sobald sie vorliegt (auch mit PP-Tagesanker) -- Quelltext-Vertrag", () => {
+    const quelle = readFileSync(join(process.cwd(), "app/foundation/battle-arena/ArenaHudErlebnis.tsx"), "utf8");
+    expect(quelle).toContain("stand.done && playerId && kontext ? kontext.gebuchtePp[playerId]");
+    expect(quelle).toContain("ppFuerArenaBoxscoreEintrag({ disciplineId: disc, wert, torwart, playerCount, ppSkala, regel");
+  });
+});
+
+describe("Erwartung aus der reinen Eignung", () => {
+  const quantile = arenaPpsQuantile("hockey", 5)!;
+  const pp = (w: number) => ppFuerArenaBoxscoreEintrag({ disciplineId: "hockey", wert: w, playerCount: 5, ppSkala: "an" });
+  it("liest die Quantile der gezogenen Referenz derselben Feldgroesse", () => {
+    expect(quantile.length).toBeGreaterThanOrEqual(10);
+    expect(quantile.map((q) => q[0])).toEqual([...quantile.map((q) => q[0])].sort((a, b) => a - b));
+  });
+  it("steigt mit der Lage der Eignung und bleibt auf der PP-Skala", () => {
+    const werte = [0.05, 0.25, 0.5, 0.75, 0.95].map((lage) => erwartungAusEignung({ lage, rho: 0.8, quantile, ppAusWert: pp }).pp);
+    for (let i = 1; i < werte.length; i += 1) expect(werte[i]!).toBeGreaterThan(werte[i - 1]!);
+    expect(werte[0]!).toBeGreaterThanOrEqual(0);
+    expect(werte[4]!).toBeLessThanOrEqual(5);
+  });
+  it("Lage einer Eignung: Mittelrang in der Gruppe der Eingesetzten", () => {
+    expect(eignungsLage(50, [10, 20, 30, 40, 60, 70, 80, 90])).toBeCloseTo(0.5, 5);
+    expect(eignungsLage(99, [10, 20, 30])).toBeGreaterThan(0.8);
+  });
+  it("die Rangtreue-Tabelle ist die gemessene (data/generated/disziplin-abnahme.json)", () => {
+    const abnahme = JSON.parse(readFileSync(join(process.cwd(), "data/generated/disziplin-abnahme.json"), "utf8")) as {
+      disziplinen: Record<string, { rhoJeSpiel?: number }>;
+    };
+    for (const [d, rho] of Object.entries(HUD_RANGTREUE_JE_SPIEL)) expect(rho, d).toBe(abnahme.disziplinen[d]?.rhoJeSpiel);
+  });
+});
+
+describe("On-Fire-Regel", () => {
+  const z = (impact: number, erwartung: number, trend = 0.1, obereHaelfte = true) => hudZustand({ impact, erwartung, trend, obereHaelfte });
+  it("On Fire ab +0,8 ueber der EIGENEN Erwartung, nicht fallend, in der oberen Haelfte des Spiels", () => {
+    expect(z(2.0, 1.2)).toBe("fire");
+    expect(z(1.6, 0.8)).toBe("fire");
+    // Absolut hoch, aber nur wie erwartet: kein On Fire.
+    expect(z(4.6, 4.5)).toBe("norm");
+  });
+  it("fallend oder untere Haelfte: nur „stark“", () => {
+    expect(z(2.0, 1.2, -0.2)).toBe("gut");
+    expect(z(2.0, 1.2, 0.1, false)).toBe("gut");
+  });
+  it("laeuft nicht ab -0,8; stark ab +0,35; unter Wert ab -0,35", () => {
+    expect(z(0.4, 1.2)).toBe("kalt");
+    expect(z(1.6, 1.2)).toBe("gut");
+    expect(z(0.8, 1.2)).toBe("schw");
+    expect(z(1.3, 1.2)).toBe("norm");
+  });
+});
+
+describe("Scouting-Nebel der Gegner-Erwartung", () => {
+  it("Stufen: unbekannt 10er, beobachtet 5er, gescoutet exakt", () => {
+    expect(eignungImNebel(67.3, 0)).toEqual({ von: 60, bis: 70, mitte: 65, exakt: false });
+    expect(eignungImNebel(67.3, 1)).toEqual({ von: 65, bis: 70, mitte: 67.5, exakt: false });
+    expect(eignungImNebel(67.3, 2)).toEqual({ von: 67.3, bis: 67.3, mitte: 67.3, exakt: true });
+  });
+  it("zwei Gegner in derselben Stufe haben dieselbe Erwartung und dieselbe Spanne -- die exakte Eignung sickert nicht durch", () => {
+    const quantile = arenaPpsQuantile("tennis", 3)!;
+    const gruppe = Array.from({ length: 60 }, (_, i) => 30 + i);
+    const erw = (e: number | null) =>
+      erwartungAusEignung({
+        lage: e == null ? 0.5 : eignungsLage(e, gruppe),
+        rho: 0.86,
+        quantile,
+        ppAusWert: (w) => ppFuerArenaBoxscoreEintrag({ disciplineId: "tennis", wert: w, playerCount: 3, ppSkala: "an" }),
+      });
+    const a = erwartungImNebel(61.2, 0, erw);
+    const b = erwartungImNebel(68.9, 0, erw);
+    expect(a.erwartung).toEqual(b.erwartung);
+    expect(a.spanne).toEqual(b.spanne);
+    expect(a.spanne![0]).toBeLessThan(a.spanne![1]);
+    // gescoutet: exakt, ohne Spanne, und verschieden
+    const c = erwartungImNebel(61.2, 2, erw);
+    const d = erwartungImNebel(68.9, 2, erw);
+    expect(c.spanne).toBeNull();
+    expect(c.erwartung.pp).not.toBe(d.erwartung.pp);
+  });
+  it("das HUD rechnet Erwartung und Zustand eines Gegners mit der groben Erwartung (Quelltext-Vertrag)", () => {
+    const quelle = readFileSync(join(process.cwd(), "app/foundation/battle-arena/ArenaHudErlebnis.tsx"), "utf8");
+    expect(quelle).toContain("erwartungImNebel(eignung, stufe,");
+    expect(quelle).toContain("nebelStufeFuer(gameState, ownTeamId, playerId)");
+    // eigenes Team immer exakt
+    expect(quelle).toMatch(/teamId === ownTeamId \|\| !playerId \? 2 :/);
+  });
+});
+
+describe("Wertungsmass und Stand", () => {
+  it("Marke und Satz kommen aus derselben Quelle wie Einsatzliste und Spielplan", () => {
+    for (const [d, m] of [["tennis", "team"], ["tennis", "solo"], ["time-trial", "team"], ["hockey", "team"], ["spurt", "solo"]] as const) {
+      const a = wertungsModusAnzeige(d, m, 4)!;
+      const h = hudWertungsMass(d, m, 4, false);
+      expect(h.marke).toBe(a.marke);
+      expect(h.satz).toContain(a.erklaerung);
+      expect(h.art).toBe(m === "solo" ? "duell" : "summe");
+    }
+    expect(hudWertungsMass("battlefield", null, 4, true).art).toBe("pod");
+  });
+  it("liest den Stand des Motors", () => {
+    expect(parseStand("3 : 1")).toEqual([3, 1]);
+    expect(parseStand("29,8 : 39,5")).toEqual([29.8, 39.5]);
+    expect(parseStand("bereit")).toBeNull();
+  });
+  it("andere Spiele zeigen ihr Ergebnis fest zwischen 55 % und 95 % des eigenen Spiels", () => {
+    for (const [a, b] of [["A-A", "B-B"], ["D-P", "S-C"], ["X", "Y"]] as const) {
+      const p = andereSpieleFertigBei(a, b);
+      expect(p).toBeGreaterThanOrEqual(0.55);
+      expect(p).toBeLessThanOrEqual(0.95);
+      expect(andereSpieleFertigBei(a, b)).toBe(p);
+    }
+  });
+});
+
+describe("Eine Bedienleiste", () => {
+  const html = readFileSync(join(process.cwd(), "public/mockups/battle-mode.html"), "utf8");
+  const quelle = readFileSync(join(process.cwd(), "app/foundation/battle-arena/ArenaHudErlebnis.tsx"), "utf8");
+  const css = readFileSync(join(process.cwd(), "app/foundation/battle-arena/arena-hud-erlebnis.css"), "utf8");
+  it("das HUD haengt seine Knoepfe in die vorhandene Leiste des Motors (.ctrl bzw. .mdffa-ctrl), keine eigene", () => {
+    expect(html.match(/class="ctrl"/g)?.length).toBe(1);
+    expect(quelle).toContain('wurzel.querySelector<HTMLElement>(".mdffa-ctrl") : wurzel.querySelector<HTMLElement>(".arenaraum>.ctrl")');
+    expect(quelle).toContain("createPortal(bedien, ziele.leiste)");
+    // Im HUD selbst gibt es keine Leiste mit Start/Tempo und kein #play.
+    expect(quelle).not.toMatch(/className="[^"]*\b(bed|ctrl)\b/);
+    expect(quelle).not.toContain('id="play"');
+  });
+  it("im HUD-Modus liegt die Leiste unten rechts auf Hoehe der Top-3-Leiste; die alte Stand-Leiste und das Dock sind aus", () => {
+    expect(css).toMatch(/\[data-hud-erlebnis="1"\] #p2 \.arenaraum>\.ctrl\{[^}]*bottom:calc\(-1\*var\(--hud-unten-px/);
+    for (const alt of [".scoreline", ".hpbars", ".hud-kopf", ".hud-dock", ".kaderleiste", ".bbug", ".livestand", "#lsKnopf"]) expect(css).toContain(alt);
+    expect(css).toContain(".untenraum{display:none}");
+  });
+});
