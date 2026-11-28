@@ -79,6 +79,13 @@ Die Aktionsformel stimmte auf den Cent. Es fehlten die **Anzeigen**: eBay berech
 „Anzeigen (geschätzt)“ mit einem einstellbaren Durchschnittssatz (Einstellungen, Karte „eBay-Gebühren: Aktion und Anzeigen“, Standard 10 %).
 Offen: nicht jede Bestellung wird über Anzeigen verkauft (diese beiden schon); der Schnitt gehört aus den eBay-Verkaufsberichten kalibriert. Porto und Verpackung (3,49 € bei Warenkorb ab 30 € wegen Einschreiben) sind noch nicht gegen die echten Kosten geprüft.
 
+## Rating auch ohne EK und „Was ist zu tun?“ (Chris, 28.11.)
+
+- **Fehlt der EK** (neuer Artikel, erster Verkauf): LEC schätzt ihn nach dem **Marktwert** (Nachkauf zum Marktwert) und gibt trotzdem Sterne, gekennzeichnet als „geschätzt“, „ca. Gewinn“ und „EK ca. … (Marktwert)“. Nur ohne EK **und** ohne Marktwert bleibt „unvollständig“.
+- **Zu tun auf einen Blick:** je Bestellung eine Zeile („Nachbestellen: …“, „EK eintragen: …“, „Nichts zu tun, Bestand reicht“, „Ladenhüter verkauft (…), nicht nachbestellen“) und je Position ein Urteil mit Grund (`reorderVerdict`, dieselbe Rechnung wie das Sortiment). Auch in der Meldung aufs Handy.
+- **Ladenhüter** (mindestens 300 Tage eingestellt, höchstens ein Verkauf im Jahr) werden als „gut, dass er weg ist, nicht nachbestellen“ gemeldet. Ein neuer Artikel ohne EK mit Bestand 0 gilt als „Nachbestellen“.
+- Der gerade verkaufte Artikel zählt im Urteil mit, auch wenn die Verkaufsfenster erst beim nächsten vollen Abruf nachziehen.
+
 ## Folgeetappen
 
 Keine offen. Spätere Ideen: Gewicht und Land fürs Porto je Bestellung, Mindestwert für die Meldung.

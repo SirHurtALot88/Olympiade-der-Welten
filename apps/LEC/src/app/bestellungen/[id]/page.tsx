@@ -27,10 +27,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           </div>
           <div className="bst-row" style={{ marginTop: 8 }}>
             <Stars count={r.stars} />
-            {r.profit !== null && <span className={`bst-pill ${tone}`}>Gewinn {eur(r.profit)}</span>}
+            {r.profit !== null && <span className={`bst-pill ${tone}`}>{r.ekEstimated ? "ca. " : ""}Gewinn {eur(r.profit)}</span>}
+            {r.complete && r.ekEstimated && <span className="bst-pill mkt">EK geschätzt</span>}
             {r.loss && <span className="bst-pill crit">Verlust</span>}
             {!r.complete && <span className="bst-pill mkt">unvollständig</span>}
           </div>
+          <div className={`bst-todo big ${o.todo.kind}`}>{o.todo.text}</div>
           {r.hint && <div className="bst-note">{r.hint}</div>}
           {!r.complete && o.items.some((i) => i.ek === null && i.articleId) && (
             <div style={{ marginTop: 10 }}>
@@ -59,9 +61,16 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                   </span>
                   <br />
                   <span className="s">
-                    {i.ek !== null ? `EK ${eur(i.ek)}${i.marginPct !== null ? ` · Marge ${pct(i.marginPct)}` : ""}` : "EK fehlt"}
+                    {i.ek !== null ? `EK ${i.ekEstimated ? "ca. " : ""}${eur(i.ek)}${i.ekEstimated ? " (Marktwert)" : ""}${i.marginPct !== null ? ` · Marge ${pct(i.marginPct)}` : ""}` : "EK fehlt"}
                     {i.stock !== null ? ` · Bestand ${i.stock}` : ""}
                   </span>
+                  {i.verdict && (
+                    <>
+                      <br />
+                      <span className={`bst-pill ${i.verdict.answer === "ja" ? "warn" : i.verdict.answer === "unklar" ? "mkt" : ""}`}>{i.verdict.label}</span>
+                      <span className="s"> {i.verdict.reason}</span>
+                    </>
+                  )}
                 </span>
                 <span className="bst-num">{eur(i.qty * i.unitPrice)}</span>
               </>
