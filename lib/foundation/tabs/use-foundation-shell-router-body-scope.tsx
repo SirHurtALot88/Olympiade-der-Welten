@@ -220,8 +220,8 @@ import { shouldAutoOpenSeasonBriefing, type GameFlowView } from "@/lib/foundatio
 import { formatGameFlowBlocker, formatGameFlowBlockerList } from "@/lib/foundation/game-flow-blocker-labels";
 import { holeTaktRegistrierung } from "@/lib/foundation/takt-klick-store";
 import { ligaAufbauAktivitaetStatus } from "@/lib/foundation/takt-auswahl";
-import { baueTaktPlan, entscheideLeertaste } from "@/lib/foundation/foundation-takt-plan";
-import { getTaktAblaufOffen, setTaktAblaufOffen } from "@/lib/foundation/takt-ablauf-store";
+import { baueTaktPlan, entscheideLeertaste, ersterKritischerSprung } from "@/lib/foundation/foundation-takt-plan";
+import { setTaktAblaufOffen } from "@/lib/foundation/takt-ablauf-store";
 import { buildGameInboxItems, filterGameInboxItems, getPrimaryInboxTask } from "@/lib/foundation/game-inbox-service";
 import { buildMatchdaySummary, getMatchdaySummaryOptions } from "@/lib/foundation/matchday-summary";
 import { buildSeasonReadinessChecklist } from "@/lib/foundation/season-readiness-checklist";
@@ -7894,17 +7894,18 @@ export function useFoundationShellRouterBodyScope({
         eigeneLeertaste: activeViewHandlesOwnSpace,
         deaktiviert: takt ? takt.gesperrt : globalNextDisabled,
         anzahlKritisch,
-        ablaufOffen: getTaktAblaufOffen(),
       });
       if (entscheidung === "ignorieren") return;
       event.preventDefault();
-      if (entscheidung === "ablauf-zeigen") {
-        setTaktAblaufOffen(true);
-        return;
-      }
       if (entscheidung === "springen") {
         setTaktAblaufOffen(false);
-        (takt?.springeZumKritischen ?? taktPlan.kritisch[0]?.sprung)?.();
+        const sprung = takt?.springeZumKritischen ?? ersterKritischerSprung(taktPlan);
+        if (sprung) {
+          sprung();
+          return;
+        }
+        // Kein Sprungziel bekannt: wenigstens den Ablauf zeigen, nie stillschweigend nichts tun.
+        setTaktAblaufOffen(true);
         return;
       }
       if (takt) {

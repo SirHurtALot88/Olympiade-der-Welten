@@ -124,8 +124,8 @@ describe("Leertaste = Knopf", () => {
     expect(entscheideLeertaste({ ...basis, textZiel: true })).toBe("ignorieren");
     expect(entscheideLeertaste({ ...basis, dialogOffen: true })).toBe("ignorieren");
   });
-  it("kritische Punkte: erst Ablauf, dann springen", () => {
-    expect(entscheideLeertaste({ ...basis, anzahlKritisch: 2 })).toBe("ablauf-zeigen");
+  it("kritische Punkte: direkt springen", () => {
+    expect(entscheideLeertaste({ ...basis, anzahlKritisch: 2 })).toBe("springen");
     expect(entscheideLeertaste({ ...basis, anzahlKritisch: 2, ablaufOffen: true })).toBe("springen");
   });
 });
