@@ -52,6 +52,7 @@ import {
   SOLD_PLAYER_SEASON_COOLDOWN_OVERRIDE_WARNING,
 } from "@/lib/market/transfer-sold-cooldown";
 import {
+  isSeasonTransitionBookingRunning,
   isTransferBuyPhaseOpen,
   isTransferSellPhaseOpen,
   LOCAL_TRANSFER_WINDOW_PHASE,
@@ -3511,7 +3512,13 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
   if (activePlayer && activePlayer.teamId !== params.teamId) blockingReasons.push("active_player_not_in_team");
   if (!player) blockingReasons.push("player_not_found");
   if (!isLocalTransferSellWindowOpen(gameState) && !isSystemTransferSellSource(params.transferSource)) {
-    blockingReasons.push(istTransferfensterGemeinsam() ? "sell_only_in_transfer_window" : "sell_only_at_season_end");
+    blockingReasons.push(
+      isSeasonTransitionBookingRunning(gameState)
+        ? "sell_blocked_season_transition_running"
+        : istTransferfensterGemeinsam()
+          ? "sell_only_in_transfer_window"
+          : "sell_only_at_season_end",
+    );
   }
 
   const canSell = blockingReasons.length === 0;
@@ -3564,7 +3571,7 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
 
   // Bug #11: Echte Readiness-Projektion nach dem Verkauf statt hartcodiertem "unknown".
   const readinessPreview =
-    activePlayer && team && activePlayer.teamId === params.teamId
+    activePlayer && team && activePlayer.teamId === params.teamId && !params.ohneAufstellungsProjektion
       ? buildLocalProjectedReadinessAfterSell(gameState, params, activePlayer.id)
       : { projectedReadinessAfterSell: "unknown" as LegacyMatchdayReadinessStatus | "unknown" | null, warnings: [] as string[] };
   warnings.push(...readinessPreview.warnings);
@@ -3620,7 +3627,7 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
 export function executeLocalTransfermarktSell(params: TransfermarktSellParams): TransfermarktSellExecuteResult {
   const runContext = getLocalRunContext(params);
   const { persistence, save } = runContext ?? resolveLocalSave(params.saveId);
-  const preview = previewLocalTransfermarktSell(params);
+  const preview = previewLocalTransfermarktSell({ ...params, ohneAufstellungsProjektion: true });
   if (!preview.canSell || !preview.activePlayer || !preview.player || !preview.team) {
     return {
       ...preview,

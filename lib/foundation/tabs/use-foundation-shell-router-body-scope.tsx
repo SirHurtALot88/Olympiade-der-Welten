@@ -1555,6 +1555,8 @@ export function useFoundationShellRouterBodyScope({
   const marketSellPreviewRequestVersion = useRef(0);
   /** Wo der Bildschirm stand, als „Verkaufen" gedrueckt wurde — der Rueckweg nach dem Verkauf. */
   const marketSellRuecksprungRef = useRef<number | null>(null);
+  const marketSellInFlightRef = useRef(false);
+  const marketSellIdempotencyRef = useRef<{ activePlayerId: string; key: string } | null>(null);
   /** Eigener Zaehler fuer den Kader-Drawer — er darf den laufenden Verkaufs-Flow nicht abbrechen. */
   const marketSellPeekRequestVersion = useRef(0);
   const marketFeedReloadersRef = useRef<FoundationMarketFeedReloaders>({
@@ -4070,6 +4072,20 @@ export function useFoundationShellRouterBodyScope({
       return;
     }
 
+    // Doppelklick-Schutz (Auftrag 0c): der State `marketSellBusy` kommt erst im naechsten Render an, ein zweiter Klick im
+    // selben Frame liefe sonst doppelt los. Der Schluessel bleibt je Spieler gleich, bis der Verkauf durch ist — auch ein
+    // Retry nach Netzwerkfehler bucht den Erloes nicht zweimal (`executeLocalTransfermarktSell`).
+    if (marketSellInFlightRef.current) {
+      return;
+    }
+    marketSellInFlightRef.current = true;
+    const verkaufsSchluessel = (marketSellIdempotencyRef.current?.activePlayerId === marketSellPreview.activePlayer.id
+      ? marketSellIdempotencyRef.current
+      : (marketSellIdempotencyRef.current = {
+          activePlayerId: marketSellPreview.activePlayer.id,
+          key: `verkauf-${marketSellPreview.activePlayer.id}-${Date.now().toString(36)}`,
+        })).key;
+
     setMarketSellBusy(true);
     setMarketSellError(null);
     setMarketSellSuccess(null);
@@ -4085,6 +4101,7 @@ export function useFoundationShellRouterBodyScope({
           seasonId: gameState.season.id,
           teamId: marketSellPreview.team.id,
           activePlayerId: marketSellPreview.activePlayer.id,
+          idempotencyKey: verkaufsSchluessel,
           dryRun: false,
           source: readMeta.source,
         })),
@@ -4134,18 +4151,26 @@ export function useFoundationShellRouterBodyScope({
       // Wie beim Kauf: Der neue Kontostand steht bereits in der Antwort und wird oben schon im
       // Erfolgstext angezeigt. Ihn sofort zu übernehmen macht die Zahl richtig, bevor der Nachlauf
       // überhaupt anläuft — siehe `applyTeamCashPatch`.
+      // Der Spieler verschwindet ausserdem sofort aus dem Kader, den die Teams-Ansicht und der Drawer lesen — nicht erst,
+      // wenn der ganze Spielstand neu geladen ist (Auftrag 0c, „Verkäufe sind recht langsam“).
+      const verkaufterEintragId = payload.summary.activePlayer?.id ?? null;
+      marketSellIdempotencyRef.current = null;
       setGameState((current) => {
         const teams = applyTeamCashPatch(current.teams, {
           teamId: payload.summary?.team?.id ?? marketTeamId,
           cash: payload.summary?.cashAfter,
         });
-        return teams === current.teams ? current : { ...current, teams };
+        const rosters = verkaufterEintragId ? current.rosters.filter((entry) => entry.id !== verkaufterEintragId) : current.rosters;
+        return teams === current.teams && rosters === current.rosters ? current : { ...current, teams, rosters };
       });
 
-      // Dieselbe Aufteilung wie beim Kauf: vorn nur das Sichtbare, der Rest läuft nach.
-      await Promise.all([loadSave(activeSaveId), reloadMarketFeed(marketTeamId)]);
-      setMarketReloadToken((current) => current + 1);
-
+      // Der Knopf wird jetzt frei; der Nachlauf (Spielstand, Markt, Historie) laeuft im Hintergrund und ersetzt die
+      // lokale Vorab-Anzeige durch den Serverstand.
+      marketSellInFlightRef.current = false;
+      setMarketSellBusy(false);
+      void Promise.all([loadSave(activeSaveId), reloadMarketFeed(marketTeamId)])
+        .then(() => setMarketReloadToken((current) => current + 1))
+        .catch(() => {});
       void Promise.all([
         reloadHistoryFeed(),
         reloadTransferRecapFeed(),
@@ -4155,6 +4180,7 @@ export function useFoundationShellRouterBodyScope({
     } catch {
       setMarketSellError("Verkauf konnte nicht bestätigt werden.");
     } finally {
+      marketSellInFlightRef.current = false;
       setMarketSellBusy(false);
     }
   }

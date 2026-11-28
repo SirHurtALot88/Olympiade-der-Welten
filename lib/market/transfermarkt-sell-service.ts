@@ -42,6 +42,11 @@ export type TransfermarktSellParams = {
    * ausgeführten Transfer zurück. Ohne Schlüssel bleibt das Verhalten unverändert.
    */
   idempotencyKey?: string;
+  /**
+   * Nur fuer den Ausfuehren-Pfad: die Aufstellungs-Projektion nach dem Verkauf (nur Anzeige/Warnung der Vorschau) wird
+   * ausgelassen — die Vorschau davor hat sie schon gezeigt, und sie kostet mehrere Dutzend ms je Aufruf.
+   */
+  ohneAufstellungsProjektion?: boolean;
 };
 
 export type TransfermarktSellPreview = {

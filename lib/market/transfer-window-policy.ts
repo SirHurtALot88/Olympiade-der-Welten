@@ -1,5 +1,6 @@
 import type { GamePhase, GameState } from "@/lib/data/olyDataTypes";
 import { istTransferfensterGemeinsam } from "@/lib/market/transferfenster-gemeinsam";
+import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
 
 export const LOCAL_TRANSFER_WINDOW_PHASE = "manual_transfer_window";
 
@@ -73,12 +74,35 @@ export function isTransferMarketPhaseOpen(gameState: GameState) {
   return TRANSFER_SELL_PHASES.has(phase) || TRANSFER_BUY_PHASES.has(phase) || isEarlySeasonTransferSetup(gameState);
 }
 
+/**
+ * Laeuft gerade die Buchung des Saisonwechsels? Nur dann ist Verkaufen technisch zu — der Schritt schreibt Kasse,
+ * Kader und Vertraege in einem Zug, ein Verkauf mittendrin wuerde gegen ihn laufen. Ist der Schritt durch
+ * (`applied`/`failed`/`idle`), geht es sofort wieder.
+ */
+export function isSeasonTransitionBookingRunning(gameState: GameState) {
+  return gameState.seasonTransition?.status === "applying";
+}
+
+/** Grund-Code, wenn Verkaufen NUR wegen der laufenden Saisonwechsel-Buchung zu ist (sonst `null`). */
+export const SELL_BLOCKED_TRANSITION_RUNNING = "sell_blocked:season_transition_running";
+
+/**
+ * OFF-SEASON-VERKAUF (Chris 28.11.: „nach der season kann ich nach dem abschluss in der teams ansicht oder ueber den
+ * drawer keine spieler verkaufen“; Regel „Verkaufen ist immer erlaubt“, 24.11.): nach dem letzten Spieltag, in JEDER
+ * Station der Saisonende-Kette (`isSeasonEndPhase`) und im Altstand-Aufbau (`preseason_management`), ist Verkaufen
+ * offen. Gesperrt bleibt nur, solange die Saisonwechsel-Buchung selbst laeuft (`isSeasonTransitionBookingRunning`) —
+ * die Oberflaeche nennt dann den Grund. Waehrend der Saison (nach Spieltag 1) bleibt es wie bisher zu.
+ */
+function isOffSeasonSellPhase(phase: GamePhase) {
+  return isSeasonEndPhase(phase) || phase === "preseason_management";
+}
+
 export function isTransferSellPhaseOpen(gameState: GameState) {
   const phase = gameState.gamePhase ?? "season_active";
   if (istTransferfensterGemeinsam()) {
-    // EIN Fenster: verkauft wird dort, wo auch gekauft wird — in der neuen Saison vor Spieltag 1.
-    // Am Saisonende NICHT mehr (dort laufen nur noch Vertragsenden und Verlaengerungen).
-    return isEarlySeasonTransferSetup(gameState);
+    if (isSeasonTransitionBookingRunning(gameState)) return false;
+    // EIN Fenster fuer das Kaufen — verkauft wird dort UND in der Off-Season (Saisonende-Kette bis zum Saisonstart).
+    return isEarlySeasonTransferSetup(gameState) || isOffSeasonSellPhase(phase);
   }
   // ALTER ABLAUF (Schalter aus): KEIN `isEarlySeasonTransferSetup`, der Saisonstart ist die
   // Kaufphase. Wer verkaufen will, tut das am Ende der Saison.

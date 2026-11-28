@@ -7,6 +7,7 @@ import TransferSellBoardBalance from "@/app/foundation/transfermarkt-v2/Transfer
 import {
   formatGmArchetypeLabel,
   formatGmPressureLabel,
+  translateSellBlockingReason,
 } from "@/app/foundation/transfermarkt-v2/transfer-sell-view-labels";
 import { StatChip, StatChipRow } from "@/components/foundation/new-look";
 import { useFocusTrap } from "@/lib/foundation/use-focus-trap";
@@ -99,6 +100,10 @@ export default function FoundationRosterSellPeekDrawer({
   }
 
   const coaching = preview?.coaching ?? null;
+  const sperrGrund =
+    preview && !preview.canSell && preview.blockingReasons?.length
+      ? translateSellBlockingReason(preview.blockingReasons[0])
+      : null;
   const marktwert = preview?.marketValueReference ?? null;
   const brutto = preview?.salePrice ?? null;
   const buyout = preview?.buyoutCost ?? null;
@@ -145,6 +150,12 @@ export default function FoundationRosterSellPeekDrawer({
 
           {!busy && !error && preview ? (
             <>
+              {/* Kein stummer Ausfall: ist der Verkauf gesperrt, steht der Grund hier (Auftrag 0c, 28.11.). */}
+              {!preview.canSell && sperrGrund ? (
+                <p className="roster-sell-peek-error" data-testid="roster-sell-peek-sperre">
+                  {sperrGrund}
+                </p>
+              ) : null}
               <StatChipRow aria-label="Zahlen zum Verkauf">
                 <StatChip
                   label="VK brutto"
@@ -203,7 +214,7 @@ export default function FoundationRosterSellPeekDrawer({
             title={
               preview?.canSell === true
                 ? "Öffnet die Verkaufsseite mit Bestätigung."
-                : "Verkauf ist gerade nicht möglich — Grund steht in der Verkaufsseite."
+                : sperrGrund ?? "Verkauf ist gerade nicht möglich — Grund steht in der Verkaufsseite."
             }
             onClick={() => onOpenSell(subject)}
             data-testid="roster-sell-peek-open-sell"
