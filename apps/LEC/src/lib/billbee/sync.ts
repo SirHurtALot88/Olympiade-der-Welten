@@ -10,7 +10,7 @@ import { BillbeeClient, type BillbeeConfig } from "./client";
 import { loadBillbeeConfig } from "./credentials";
 import { rarityFromTitle } from "../market/rarity";
 import { isPokemonArticleName } from "../parsing/cardFilter";
-import { LOOKBACK_DAYS, makeCanonicalizer, summarizeRecentOrders, type OrderCheck, dedupeOrders, diagnoseOrders, recentOrderDays, extractSales, mapOrders, mapProduct, type MasterProduct, type OrderDiagnostics } from "./map";
+import { LOOKBACK_DAYS, extractOrderMeta, makeCanonicalizer, summarizeRecentOrders, type OrderCheck, dedupeOrders, diagnoseOrders, recentOrderDays, extractSales, mapOrders, mapProduct, type MasterProduct, type OrderDiagnostics } from "./map";
 
 /**
  * Zieht Artikelstamm (Bestand, VK, EK) und Bestellungen der gesamten Historie aus der Billbee-API
@@ -138,7 +138,7 @@ export async function syncBillbee(prisma: PrismaClient, opts: BillbeeSyncOptions
   // Bestellungen fuer die Bestellseiten (letzte 400 Tage). Beim vollen Abruf gilt alles als schon gemeldet.
   // Der allererste Lauf legt den Altbestand an: der gilt als gemeldet. Danach bleibt eine neu entdeckte Bestellung ungemeldet, damit sie aufs Handy kommt.
   const firstOrderImport = (await prisma.shopOrder.count()) === 0;
-  await persistShopOrders(prisma, resolved, { markNotified: firstOrderImport, now });
+  await persistShopOrders(prisma, resolved, { markNotified: firstOrderImport, now, meta: extractOrderMeta(orders) });
   // Einkaeufe aus Bestandszuwaechsen erkennen (nach dem Neuaufbau der Verkaeufe, damit zwischenzeitlich verkaufte Stueck mitzaehlen).
   const purchasesDetected = await recordPurchases(prisma, artikelPersist.stockIncreases, artikelPersist.previousApiRunAt, now);
 

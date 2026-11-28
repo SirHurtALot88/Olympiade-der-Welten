@@ -344,6 +344,28 @@ export function extractSales(orders: Json[], opts: { excludeStates?: number[]; c
   return out;
 }
 
+export interface OrderMeta {
+  /** Lieferland als ISO2-Code (zum Beispiel "DE"), null = unbekannt. */
+  country: string | null;
+  /** Versandkosten, die der Kaeufer gezahlt hat (Billbee ShippingCost), null = nicht geliefert. */
+  shippingPaid: number | null;
+}
+
+/** Lieferland und Kaeufer-Versand je Bestellung (Schluessel wie `SaleRow.orderRef`: Bestellnummer, sonst Billbee-Id). */
+export function extractOrderMeta(orders: Json[]): Map<string, OrderMeta> {
+  const out = new Map<string, OrderMeta>();
+  for (const order of orders) {
+    const ref = order.OrderNumber ?? order.BillBeeOrderId;
+    if (ref === undefined || ref === null) continue;
+    const addr = (order.ShippingAddress && typeof order.ShippingAddress === "object" ? order.ShippingAddress : order.InvoiceAddress && typeof order.InvoiceAddress === "object" ? order.InvoiceAddress : {}) as Json;
+    const iso = typeof addr.CountryISO2 === "string" && addr.CountryISO2.trim() ? addr.CountryISO2.trim().toUpperCase() : null;
+    const name = typeof addr.Country === "string" && addr.Country.trim() ? addr.Country.trim() : null;
+    const country = iso ?? (name && /^(deutschland|germany)$/i.test(name) ? "DE" : name);
+    out.set(String(ref), { country, shippingPaid: num(order.ShippingCost) });
+  }
+  return out;
+}
+
 export interface OrderCheckLine {
   name: string;
   qty: number;

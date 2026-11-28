@@ -17,7 +17,32 @@ export interface EbayPromo {
   until: string | null;
 }
 
-export const DEFAULT_EBAY_PROMO: EbayPromo = { rate: 0.049, fixedPerOrder: 0.1, until: null };
+export const DEFAULT_EBAY_PROMO: EbayPromo = { rate: 0.049, fixedPerOrder: 0.1, until: "2027-03-31" };
+
+/** Porto je Bestellung (Chris, 28.11.): Inland fast immer Einschreiben Einwurf plus Briefmarke, Ausland Brief kompakt international plus Tracking. */
+export interface OrderShippingSettings {
+  /** Briefmarke Inland (110er), EUR. */
+  domesticStamp: number;
+  /** Einschreiben Einwurf, EUR. */
+  domesticRegistered: number;
+  /** Anteil der Inlandssendungen mit Einschreiben (0..1), Chris: 99 %. */
+  domesticRegisteredShare: number;
+  /** Brief kompakt international, EUR. */
+  foreignLetter: number;
+  /** Tracking fuer Auslandssendungen, EUR. */
+  foreignTracking: number;
+  /** Versand, den Auslandskaeufer zahlen, falls Billbee keinen Wert liefert (6,99 oder 9,99), EUR. */
+  foreignBuyerPays: number;
+}
+
+export const DEFAULT_ORDER_SHIPPING: OrderShippingSettings = {
+  domesticStamp: 1.1,
+  domesticRegistered: 2.35,
+  domesticRegisteredShare: 0.99,
+  foreignLetter: 1.8,
+  foreignTracking: 3.5,
+  foreignBuyerPays: 6.99,
+};
 
 export interface RatingItem {
   qty: number;
@@ -38,6 +63,12 @@ export interface OrderRatingInput {
   promo?: EbayPromo | null;
   /** Anzeigengebuehr (Basis-Anzeigen) als Satz auf den Verkaufspreis, netto, im Schnitt aller Bestellungen (zum Beispiel 0.10). 0/leer = keine Anzeigen. */
   adRate?: number | null;
+  /** Porto-Einstellungen, Standard siehe DEFAULT_ORDER_SHIPPING. */
+  shipping?: OrderShippingSettings | null;
+  /** Lieferland (ISO2); null/leer = Inland. */
+  country?: string | null;
+  /** Versand, den der Kaeufer gezahlt hat (brutto); null = unbekannt. */
+  shippingPaid?: number | null;
 }
 
 export type StarCount = 1 | 2 | 3 | 4 | 5;
@@ -55,6 +86,10 @@ export interface OrderRating {
   adFee: number;
   /** Porto + Verpackung zusammen. */
   shippingPackaging: number;
+  /** Versand, den der Kaeufer zahlt (Einnahme), 0 wenn keiner. */
+  shippingIncome: number;
+  /** Auslandsbestellung. */
+  foreign: boolean;
   postage: number;
   packaging: number;
   /** Gewinn nach allen Posten, null bei unvollstaendiger Bestellung. */
@@ -93,11 +128,12 @@ export function orderFee(revenue: number, settings: CostSettingsValues, placedAt
   return { fee: settings.ebayCommissionFixed + revenue * settings.ebayCommissionRate * vat, kind: "normal" };
 }
 
-/** Porto je Sendung (Mischung aus Standard und Aufschlag) plus Einschreiben ab der Warenkorb-Schwelle, dazu Verpackung je Stueck. */
-export function orderShipping(revenue: number, units: number, settings: CostSettingsValues, shop: ShopVolume | null): { postage: number; packaging: number } {
-  const avgPostage = settings.shippingDomesticLow * (1 - settings.shippingHighShare) + settings.shippingDomesticHigh * settings.shippingHighShare;
-  const registered = revenue >= settings.registeredThreshold ? settings.registeredCostPerShipment : 0;
-  return { postage: avgPostage + registered, packaging: packagingPerUnit("single", shop, settings) * units };
+export const isForeign = (country: string | null | undefined): boolean => !!country && country.trim().toUpperCase() !== "DE" && !/^(deutschland|germany)$/i.test(country.trim());
+
+/** Porto je Bestellung nach Inland/Ausland plus Verpackung je Stueck. */
+export function orderShipping(units: number, foreign: boolean, shipping: OrderShippingSettings, settings: CostSettingsValues, shop: ShopVolume | null): { postage: number; packaging: number } {
+  const postage = foreign ? shipping.foreignLetter + shipping.foreignTracking : shipping.domesticStamp + shipping.domesticRegistered * shipping.domesticRegisteredShare;
+  return { postage, packaging: packagingPerUnit("single", shop, settings) * units };
 }
 
 export function rateOrder(input: OrderRatingInput): OrderRating {
@@ -113,26 +149,30 @@ export function rateOrder(input: OrderRatingInput): OrderRating {
   const { fee, kind } = orderFee(revenue, settings, placedAt, promo);
   // Basis-Anzeigen: Satz auf den Artikelpreis, die Umsatzsteuer kommt obendrauf (Beleg 25-15458-91573: 10 % x 1,19 = 11,9 % je Artikel).
   const adFee = revenue * adRate * (1 + settings.ebayCommissionVat);
-  const { postage, packaging } = orderShipping(revenue, units, settings, shop);
+  const foreign = isForeign(input.country);
+  const shipSettings = input.shipping ?? DEFAULT_ORDER_SHIPPING;
+  const { postage, packaging } = orderShipping(units, foreign, shipSettings, settings, shop);
+  // Versand, den der Kaeufer zahlt: Wert aus Billbee, sonst bei Ausland der uebliche Satz, im Inland nichts.
+  const shippingIncome = input.shippingPaid != null && input.shippingPaid >= 0 ? input.shippingPaid : foreign ? shipSettings.foreignBuyerPays : 0;
   const shippingPackaging = postage + packaging;
 
   if (!knownEk || items.length === 0) {
     return {
-      complete: false, ekEstimated: false, units, revenue: r2(revenue), ek: r2(ek), fee: r2(fee), adFee: r2(adFee), shippingPackaging: r2(shippingPackaging), postage: r2(postage), packaging: r2(packaging),
+      complete: false, ekEstimated: false, units, revenue: r2(revenue), ek: r2(ek), fee: r2(fee), adFee: r2(adFee), shippingPackaging: r2(shippingPackaging), shippingIncome: r2(shippingIncome), foreign, postage: r2(postage), packaging: r2(packaging),
       profit: null, marginPct: null, stars: null, loss: false, feeKind: kind, hint: "Einkaufspreis fehlt bei mindestens einem Artikel und es gibt keinen Marktwert zum Schätzen, darum noch keine Sterne.",
     };
   }
 
-  const profit = revenue - ek - fee - adFee - shippingPackaging;
+  const profit = revenue + shippingIncome - ek - fee - adFee - shippingPackaging;
   const stars = starsForProfit(profit);
   const loss = profit < 0;
   const marginPct = revenue > 0 ? profit / revenue : null;
   let hint: string | null = null;
   if (ekEstimated) hint = "Einkaufspreis fehlt bei mindestens einem Artikel und ist nach dem Marktwert geschätzt (Nachkauf zum Marktwert). Gewinn und Sterne sind eine Näherung.";
   if (loss) hint = "Verlust: Einkauf, Gebühren, Porto und Verpackung kosten mehr, als die Bestellung bringt.";
-  else if (!ekEstimated && revenue > 0 && shippingPackaging / revenue > 0.2 && units === 1) hint = `Porto und Verpackung (${shippingPackaging.toFixed(2).replace(".", ",")} €) kosten mehr als ein Fünftel des Verkaufspreises. Ein zweiter Artikel in der Bestellung würde den Gewinn deutlich heben.`;
+  else if (!ekEstimated && revenue > 0 && (shippingPackaging - shippingIncome) / revenue > 0.2 && units === 1) hint = `Porto und Verpackung (${shippingPackaging.toFixed(2).replace(".", ",")} €) kosten mehr als ein Fünftel des Verkaufspreises. Ein zweiter Artikel in der Bestellung würde den Gewinn deutlich heben.`;
   return {
-    complete: true, ekEstimated, units, revenue: r2(revenue), ek: r2(ek), fee: r2(fee), adFee: r2(adFee), shippingPackaging: r2(shippingPackaging), postage: r2(postage), packaging: r2(packaging),
+    complete: true, ekEstimated, units, revenue: r2(revenue), ek: r2(ek), fee: r2(fee), adFee: r2(adFee), shippingPackaging: r2(shippingPackaging), shippingIncome: r2(shippingIncome), foreign, postage: r2(postage), packaging: r2(packaging),
     profit: r2(profit), marginPct, stars, loss, feeKind: kind, hint,
   };
 }
