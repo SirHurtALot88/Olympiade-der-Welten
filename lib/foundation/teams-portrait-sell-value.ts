@@ -48,7 +48,8 @@ export function resolveTeamsPortraitSellValueDisplay(input: {
 
 /**
  * Der zusammengesetzte MW-Zellentext der Kader-Portraitkarte: MW als Leitzahl, dahinter in
- * Klammern der VK-Preis (Brutto) samt seinem Abstand zum Marktwert — EINE Funktion, die
+ * Klammern der VK-Preis (Brutto). Der Abstand VK − MW steht als farbige Differenz darunter (`buildTeamsPortraitMwDelta`); die
+ * Marktwert-Aenderung durch Training gehoert nicht mehr hierher (Chris 28.11.) — EINE Funktion, die
  * `FoundationTeamsNewLook.tsx` UND der Definitions-Gleichheit-Test (`kaderkarte-vk-definitions-
  * gleichheit.test.ts`) aufrufen, damit der Test die tatsächlich gerenderte Zahl prüft und nicht
  * eine zweite, im Test nachgebaute Formatierung.
@@ -64,9 +65,16 @@ export function buildTeamsPortraitMwValueText(input: {
   if (!sellValueDisplay) {
     return formatNlMoney(marketValue);
   }
-  const deltaText =
-    sellValueDisplay.vkDeltaVsMarketValue != null
-      ? ` ${sellValueDisplay.vkDeltaVsMarketValue > 0 ? "+" : ""}${formatNlNumber(sellValueDisplay.vkDeltaVsMarketValue, 2)}`
-      : "";
-  return `${formatNlMoney(marketValue)} (VK ${formatNlNumber(sellValueDisplay.vkValue, 1)}${deltaText})`;
+  return `${formatNlMoney(marketValue)} (VK ${formatNlNumber(sellValueDisplay.vkValue, 1)})`;
+}
+
+/**
+ * Die farbige Differenz unter MW und VK der Kader-Portraitkarte (Chris, 28.11.: „nur der MW soll quasi als MW und VK gezeigt werden mit
+ * gruen oder roter diff von akt VK − MW, die aenderung durch training im MW muss nicht mit rein“): VK minus Marktwert, gruen ab positiv,
+ * rot bei negativ. Eine Rechenstelle, dieselbe Zahl wie `TeamsPortraitSellValueDisplay.vkDeltaVsMarketValue`.
+ */
+export function buildTeamsPortraitMwDelta(sellValueDisplay: TeamsPortraitSellValueDisplay | null): { delta: string | null; deltaClass: string } {
+  const d = sellValueDisplay?.vkDeltaVsMarketValue;
+  if (d == null || !Number.isFinite(d) || Math.abs(d) < 0.005) return { delta: null, deltaClass: "" };
+  return { delta: `${d > 0 ? "+" : ""}${formatNlNumber(d, 2)}`, deltaClass: d > 0 ? "text-positive" : "text-negative" };
 }

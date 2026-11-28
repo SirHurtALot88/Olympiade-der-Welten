@@ -15,7 +15,7 @@ import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { gesichtKandidaten, gewaehltesAushaengeschild, kaderEinesTeams, kiAushaengeschild } from "@/lib/marketing/marketing-kontext";
 import { pruefeAushaengeschildWahl } from "@/lib/marketing/marketing-aushaengeschild";
 import { KLASSEN_FARBE } from "@/lib/marketing/marketing-daten";
-import { gueltigerMarketingStempel, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
+import { gueltigerMarketingStempel, teamAnteilMaxFuer, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
 import { MARKETING_KONFIG } from "@/lib/marketing/marketing-modell";
 import { marketingTeamUebersicht } from "@/lib/marketing/marketing-team";
 import { moralOhneWerbung } from "@/lib/morale/player-morale-service";
@@ -189,8 +189,8 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
                   <Gr
                     gross={`${k.alsGesicht.teamAnteilProzent} %`}
                     klein={
-                      k.alsGesicht.teamAnteilRoh > 65 && k.jetzt.teamAnteilRoh >= 65 ? (
-                        <span className="ag-netz">Grenze 65 %: +8 ohne Wirkung</span>
+                      k.alsGesicht.teamAnteilRoh > k.alsGesicht.teamAnteilGrenze && k.jetzt.teamAnteilRoh >= k.jetzt.teamAnteilGrenze ? (
+                        <span className="ag-netz">Grenze {k.alsGesicht.teamAnteilGrenze} %: +8 ohne Wirkung</span>
                       ) : (
                         `${k.alsGesicht.teamAnteilProzent - k.jetzt.teamAnteilProzent >= 0 ? "+" : MINUS}${Math.abs(k.alsGesicht.teamAnteilProzent - k.jetzt.teamAnteilProzent)} Pkt`
                       )
@@ -214,7 +214,7 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
         <div className="fin-kf">
           <span>„jetzt“ = ohne Gesicht, „als Gesicht“ = Werbegeld +25 % und Team-Anteil +8 Punkte. Spieltagswerte klein darunter.</span>
           <span className="fin-sp" />
-          <span>Sicherheitsnetz (22 / 25 / 28 % des Gehalts je Klausel) und Grenze {MARKETING_KONFIG.teamAnteilMax} % gelten weiter.</span>
+          <span>Sicherheitsnetz (22 / 25 / 28 % des Gehalts je Klausel) und Grenze {teamAnteilMaxFuer(gameState)} % gelten weiter.</span>
         </div>
       </section>
       <aside className="fin-pan" aria-label="Vorschau und Bestätigen">
@@ -241,7 +241,7 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
                   <b className={`bc-t ${ton(b.punkte)}`}>{b.punkte === 0 ? "±0" : `${b.punkte > 0 ? "+" : MINUS}${Math.abs(b.punkte)}`}</b>
                 </div>
               ))}
-              <div className="mk-zl is-su"><span>Team-Anteil (begrenzt auf 15 bis 65 %)</span><b className="bc-t">{aktuell.alsGesicht.teamAnteilProzent} %</b></div>
+              <div className="mk-zl is-su"><span>Team-Anteil (begrenzt auf 15 bis {aktuell.alsGesicht.teamAnteilGrenze} %)</span><b className="bc-t">{aktuell.alsGesicht.teamAnteilProzent} %</b></div>
             </div>
             <div className="mk-frage ag-kachel" data-testid="ag-vorlieben">
               <h4>Vorlieben wachsen</h4>

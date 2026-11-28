@@ -17,10 +17,8 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-const MODAL = readFileSync(
-  join(process.cwd(), "app/foundation/teams-v2/ContractRenewalNegotiationModal.tsx"),
-  "utf8",
-);
+/** Seit 28.11. verhandelt die Verlängerung im Verhandlungstisch (derselbe Dialog wie der Kauf); die Zusagen gelten dort. */
+const TISCH = readFileSync(join(process.cwd(), "app/foundation/transfermarkt-modern/VerhandlungsTisch.tsx"), "utf8");
 const SCOPE = readFileSync(
   join(process.cwd(), "lib/foundation/tabs/use-foundation-shell-router-body-scope.tsx"),
   "utf8",
@@ -28,20 +26,16 @@ const SCOPE = readFileSync(
 
 describe("Das Verhandlungsfenster bleibt nicht auf „lädt“ stehen", () => {
   it("löst den Ladezustand in einem finally, nicht im Erfolgspfad", () => {
-    expect(MODAL).toContain(".finally(() => {");
-    expect(MODAL).toContain("setPreviewBusy(false);");
-    // Der alte Weg: setPreviewBusy(false) stand IM then, direkt nach setSummary.
-    expect(MODAL).not.toContain("        setSummary(payload.summary);\n        }\n        setPreviewBusy(false);");
+    expect(TISCH).toContain("} finally {\n        if (version === versionRef.current) setLaedt(false);");
   });
 
   it("fängt auch einen abgestürzten Aufruf ab, damit finally garantiert greift", () => {
-    expect(MODAL).toContain(".catch(() => {");
+    expect(TISCH).toContain('setFehler("Vorschau konnte nicht geladen werden.");');
   });
 
   it("lässt nur die jüngste Anfrage entsperren", () => {
     // Sonst gäbe eine überholte Antwort frei, während die neuere noch läuft.
-    const block = MODAL.slice(MODAL.indexOf(".finally(() => {"));
-    expect(block).toContain("if (requestSeqRef.current === seq) {");
+    expect(TISCH).toContain("if (version !== versionRef.current) return;");
   });
 });
 
@@ -52,7 +46,7 @@ describe("Verlängern blockiert den Server nicht mehr mit Nebendaten", () => {
     return SCOPE.slice(start, SCOPE.indexOf("function applyNewGamePreset(", start));
   }
 
-  it("lädt nach dem Verlängern nur noch den Spielstand", () => {
+  it("lädt nach dem Freigeben nur noch den Spielstand", () => {
     const weg = schreibweg();
     expect(weg).toContain("await loadSave(activeSaveId);");
     // Marktfeed, Historie und Saison-Übersicht materialisieren JEDE für sich den ganzen

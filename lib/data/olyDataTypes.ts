@@ -4425,6 +4425,8 @@ export type SeasonState = {
      * Gesetzt wie die Regel selbst nur beim Anlegen und beim Saisonwechsel.
      */
     version?: "klausel-v2";
+    /** Obergrenze des Team-Anteils in % (28.11.: 70). Fehlt = Stempel aus der Zeit davor, Grenze 65 bis zum naechsten Saisonwechsel. */
+    teamAnteilMax?: number;
     /** Aushaengeschild der VORSAISON je Team (Spieler-Id), beim Saisonwechsel geschrieben: zweimal derselbe in Folge laesst die Klasse in die Vorlieben der Fans wachsen. */
     gesichtVorsaison?: Record<string, string>;
     /** Gewachsene Fan-Vorliebe je Team: eine Klasse, die zu den „Fans moegen“ zaehlt (ein Zugang je Team, ein neuer ersetzt den frueheren). */

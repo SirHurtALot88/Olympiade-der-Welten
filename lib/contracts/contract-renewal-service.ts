@@ -101,6 +101,9 @@ import {
   type VertragswertAnzeige,
   type VertragswertSpielerKontext,
 } from "@/lib/contracts/vertragswert-spielstand";
+import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
+import { baueVerhandlungsInfo, type VerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
+import { annehmbareLaufzeiten, naechsteAnnehmbareLaufzeit } from "@/lib/contracts/laufzeit-forderung";
 
 // Weiterexport: die Abwaegung „Verlust realisieren oder ueberbruecken" ist in eine eigene Datei
 // gewandert (siehe dort), damit die KI-Aufloesung sie nutzen kann, ohne einen Import-Zyklus mit
@@ -143,7 +146,7 @@ export type ContractRenewalPreviewRow = {
   recommendedLength: number;
   recommendedContractShape: ContractShape;
   recommendedAction: "renew" | "sell_or_replace" | "release" | "manual_decision" | "no_action";
-  renewalBlockReason: "none" | "cash_gate" | "heuristic" | "morale" | "bad_value" | "manual" | null;
+  renewalBlockReason: "none" | "cash_gate" | "heuristic" | "morale" | "bad_value" | "manual" | "laufzeit" | null;
   canRenewEffective: boolean;
   decisionReason: string | null;
   marketValue: number | null;
@@ -195,6 +198,14 @@ export type ContractActionPreview = {
   vertragswertAnzeige?: VertragswertAnzeige | null;
   /** Nur bei einer Verlaengerung mitten in der Saison: ab wann, bis wann, alt gegen neu. */
   inSaison?: ContractInSaisonVorschau | null;
+  /**
+   * VERHANDLUNGSFENSTER (28.11.): Leistung, Entwicklung, Form/Moral, Verletzungen, Kaderrang und Marktwert (`baueVerhandlungsInfo`), dazu
+   * der Abgang zum Verkaufswert, falls nicht verlaengert wird, und die Vertragswert-Einschaetzung des Angebots (dieselbe Rechnung wie die
+   * KI). Nur bei `renew`.
+   */
+  verhandlungsInfo?: VerhandlungsInfo | null;
+  abgang?: { verkaufswert: number | null; marktwert: number | null; freigabeMoeglich: boolean } | null;
+  vertragswertUrteil?: { wert: number; abgang: number; lohnt: boolean } | null;
   warnings: string[];
   blockingReasons: string[];
   /** Werbeklausel (23.11.): die drei Zeilen der Verhandlung samt gewaehlter Stufe und dem Gehalt, das unterschrieben wuerde; `null` ohne Regel. */
@@ -995,7 +1006,7 @@ function getTeamRosterPlayers(gameState: GameState, teamId: string) {
  * der Vergleichsmassstab. Verschoebe er sich mit, waere die ausgewiesene Differenz wieder eine
  * andere Zahl als die, die der Spieler sieht.
  */
-function buildContractExitValue(gameState: GameState, player: Player | null, entry: RosterEntry | null): ContractExitValue {
+export function buildContractExitValue(gameState: GameState, player: Player | null, entry: RosterEntry | null): ContractExitValue {
   const economy = resolvePlayerEconomyContract({ player, rosterEntry: entry });
   const rohBreakdown = buildTransfermarktSaleFactorBreakdown(gameState, player, entry);
   const rosterCount = entry
@@ -1075,6 +1086,8 @@ function buildNegotiationPreviewForRoster(input: {
   const teamIdentity = gameState.teamIdentities.find((identity) => identity.teamId === input.rosterEntry.teamId) ?? null;
   const teamStrategyProfile = getTeamStrategyProfile(gameState, input.rosterEntry.teamId);
   return buildContractNegotiationPreview({
+    // LAUFZEIT-FORDERUNG (28.11.): dasselbe Fenster fuer Mensch und KI (`laufzeitFensterFuer`), `null` ohne Stempel.
+    laufzeitFenster: laufzeitFensterFuer(gameState, input.player, { profil: teamStrategyProfile, rosterEntry: input.rosterEntry }),
     saveId: input.save.saveId,
     seasonId: gameState.season.id,
     teamId: input.rosterEntry.teamId,
@@ -1162,6 +1175,12 @@ function buildPreviewRow(input: {
    */
   let vertragswertKontext: VertragswertSpielerKontext | null = null;
   let vertragswertWahl: LaufzeitWahl | null = null;
+  // LAUFZEIT-FORDERUNG (28.11.): die KI bietet nur Laufzeiten an, die der Spieler unterschreibt, und zahlt den Aufschlag fuer eine
+  // Abweichung (dieselbe Rechnung wie die Verhandlung des Menschen). `null` ohne Stempel.
+  const laufzeitFenster = player ? laufzeitFensterFuer(save.gameState, player, { profil: teamStrategyProfile, rosterEntry: entry }) : null;
+  if (!vertragsPlanAktiv(save.gameState)) {
+    recommendedLength = naechsteAnnehmbareLaufzeit(laufzeitFenster, recommendedLength) ?? recommendedLength;
+  }
   if (player && vertragsPlanAktiv(save.gameState)) {
     // Gelaender „Kasse eng“ (Konzept Abschnitt 7): hoechstens 2 Jahre.
     const maxVerlaengerung = kasseEngFuerVerlaengerung(save.gameState, entry.teamId, team?.cash ?? null) ? 2 : 5;
@@ -1175,15 +1194,21 @@ function buildPreviewRow(input: {
         player,
         basisGehalt: Math.max(0, player.salaryDemand ?? player.displaySalary ?? entry.salary ?? 0),
         profil: teamStrategyProfile,
+        laufzeitFenster,
       }),
       handel: vertragswertKontext.charakter.handel,
-      laufzeiten: [1, 2, 3, 4, 5].filter((l) => l <= maxVerlaengerung),
+      laufzeiten: (() => {
+        const erlaubt = [1, 2, 3, 4, 5].filter((l) => l <= maxVerlaengerung);
+        const annehmbar = annehmbareLaufzeiten(laufzeitFenster, erlaubt);
+        // Keine erlaubte Laufzeit unterschreibt er (z. B. Kasse eng, er will mindestens 4): W rechnet trotzdem, die Absage folgt unten.
+        return annehmbar.length > 0 ? annehmbar : erlaubt;
+      })(),
       wunschFenster: wunschFensterVon(buildPlayerContractPreference(player, teamStrategyProfile)),
     });
     recommendedLength = staffleVertragsende({
       laufzeit: vertragswertWahl.beste.laufzeit,
       ...staffelKontext(save.gameState, entry.teamId, entry.playerId),
-      erlaubt: (l) => l <= maxVerlaengerung,
+      erlaubt: (l) => l <= maxVerlaengerung && annehmbareLaufzeiten(laufzeitFenster, [l]).length === 1,
     });
   }
   let negotiationPreview = buildNegotiationPreviewForRoster({
@@ -1348,7 +1373,9 @@ function buildPreviewRow(input: {
         // Auslaufen lassen = Abgangswert jetzt, abzueglich der Kosten, einen gleichwertigen Spieler nachzukaufen (`ersatzKosten`).
         vertragswertVerlaengerung > (exit.exitValue ?? 0) - ersatzKosten(vertragswertKontext.spieler)
       : null;
-  const wouldRenew = vertragswertUrteil ?? wouldRenewHeuristic;
+  // LAUFZEIT-FORDERUNG: lehnt er die (nach Moral und Kasse) moegliche Laufzeit ab, geht er — wie beim Menschen „zum VK ziehen lassen“.
+  const laufzeitAbgelehnt = negotiationPreview.laufzeitForderung?.abgelehnt === true;
+  const wouldRenew = !laufzeitAbgelehnt && (vertragswertUrteil ?? wouldRenewHeuristic);
   const recommendedAction =
     tick.nextStatus !== "out_of_contract"
       ? "no_action"
@@ -1365,6 +1392,8 @@ function buildPreviewRow(input: {
         ? "manual"
         : recommendedAction === "renew"
           ? "none"
+          : laufzeitAbgelehnt
+            ? "laufzeit"
           : !canRenewEffective
             ? "cash_gate"
             : badValueContract
@@ -1376,6 +1405,8 @@ function buildPreviewRow(input: {
   const decisionReason =
     tick.nextStatus !== "out_of_contract" || controlMode !== "ai"
       ? null
+      : laufzeitAbgelehnt
+        ? "laufzeit_forderung_release"
       : vertragswertUrteil != null
         ? recommendedAction === "renew"
           ? "vertragswert_renew"
@@ -2366,6 +2397,7 @@ export function previewContractRenewalAction(input: {
       player && rosterEntry && vertragsPlanAktiv(input.save.gameState)
         ? vertragswertAnzeige(input.save.gameState, input.teamId, player, rosterEntry)
         : null,
+    ...verhandlungsZusatz({ save: input.save, teamId: input.teamId, action: input.action, player, rosterEntry, neuesGehalt, contractLength, contractShape: input.contractShape ?? "balanced" }),
     inSaison:
       input.action === "renew" && rosterEntry && istInSaisonModus(input.save.gameState)
         ? baueInSaisonVorschau({ gameState: input.save.gameState, entry: rosterEntry, player, newSalary: neuesGehalt, nextLength: contractLength, shape: input.contractShape ?? "balanced" })
@@ -2392,6 +2424,49 @@ export function previewContractRenewalAction(input: {
             ...klauselTraitInfo(player),
           }
         : null,
+  };
+}
+
+/**
+ * VERHANDLUNGSFENSTER (28.11.): was das eine Fenster bei der Verlaengerung zusaetzlich zeigt — Leistung und Entwicklung
+ * (`baueVerhandlungsInfo`), den Abgang zum Verkaufswert (dieselbe Zahl, die am Vertragsende gebucht wird, `buildContractExitValue`) und die
+ * Vertragswert-Einschaetzung des Angebots (W nach Jahresplan gegen Abgang minus Ersatzkosten, wie die KI-Verlaengerung).
+ */
+function verhandlungsZusatz(input: {
+  save: PersistedSaveGame;
+  teamId: string;
+  action: ContractRenewalAction;
+  player: Player | null;
+  rosterEntry: RosterEntry | null;
+  neuesGehalt: number;
+  contractLength: number;
+  contractShape: ContractShape;
+}): Pick<ContractActionPreview, "verhandlungsInfo" | "abgang" | "vertragswertUrteil"> {
+  if (input.action !== "renew" || !input.player || !input.rosterEntry) return {};
+  const gameState = input.save.gameState;
+  const exit = buildContractExitValue(gameState, input.player, input.rosterEntry);
+  let vertragswertUrteil: ContractActionPreview["vertragswertUrteil"] = null;
+  if (vertragsPlanAktiv(gameState) && input.neuesGehalt > 0) {
+    const kontext = vertragswertSpieler(gameState, input.teamId, input.player, {
+      leistungsFaktor: bracketLeistungsFaktor(gameState, input.player, input.rosterEntry),
+      bekannt: true,
+    });
+    const wert = vertragswert(kontext.spieler, jahresplan(input.neuesGehalt, input.contractLength, input.contractShape)).erwartet;
+    const abgang = (exit.exitValue ?? 0) - ersatzKosten(kontext.spieler);
+    vertragswertUrteil = { wert: roundMoney(wert) ?? 0, abgang: roundMoney(abgang) ?? 0, lohnt: wert > abgang };
+  }
+  return {
+    verhandlungsInfo: baueVerhandlungsInfo({ gameState, viewerTeamId: input.teamId, player: input.player, rosterEntry: input.rosterEntry }),
+    abgang: {
+      verkaufswert: exit.exitValue ?? null,
+      marktwert: exit.marketValueAtExit ?? null,
+      // Freigeben (sofort zum Verkaufswert) geht nur bei einem ausgelaufenen Vertrag; sonst laeuft er zum Saisonende aus (Verkauf am Vertragsende).
+      freigabeMoeglich:
+        (input.rosterEntry.contractLength ?? 1) <= 0 ||
+        input.rosterEntry.contractStatus === "renewal_pending" ||
+        input.rosterEntry.contractStatus === "out_of_contract",
+    },
+    vertragswertUrteil,
   };
 }
 

@@ -97,6 +97,21 @@ describe("Gegner-Rang: Rang 1 ist der beste, je Liga", () => {
   });
 });
 
+describe("Gegner-Rang: Gleichstand nach Teampunkten wird mit der Kaderstaerke gebrochen (28.11.)", () => {
+  it("vier Teams mit gleichen Punkten stehen nicht alle auf 1., sondern in Reihenfolge ihrer Staerke", () => {
+    const basis = bauSpielstand({ a: 2, b: 2, c: 2, d: 2 }, { a: "liga1", b: "liga1", c: "liga1", d: "liga1" });
+    const gs = {
+      ...basis,
+      disciplines: [{ id: "basketball", category: "power" }],
+      players: ["a", "b", "c", "d"].map((t, i) => ({ id: `p-${t}`, disciplineRatings: { basketball: 40 + i * 10 } })),
+      rosters: ["a", "b", "c", "d"].map((t) => ({ teamId: t, playerId: `p-${t}` })),
+    } as unknown as GameState;
+    const raenge = berechneGegnerRaenge(gs, ["a", "b", "c", "d"], "basketball").map((z) => z.liga);
+    expect(raenge).toEqual([4, 3, 2, 1]);
+    expect(new Set(raenge).size).toBe(4);
+  });
+});
+
 describe("Arena-Vorstellung: Disziplin-Rang je Team (Liga zuerst)", () => {
   const gs = bauSpielstand({ a: 10, b: 8, c: 6, d: 2, e: 9, f: 1 }, { a: "liga1", b: "liga1", c: "liga1", d: "liga1", e: "liga2", f: "liga2" });
   it("tragen alle vier Teams der Gruppe einen Rang, das eigene Team steht zuerst", () => {

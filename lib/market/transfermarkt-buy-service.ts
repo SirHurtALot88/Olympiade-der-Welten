@@ -1,4 +1,6 @@
 import type { VertragswertAnzeige } from "@/lib/contracts/vertragswert-spielstand";
+import type { VerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
+import type { LaufzeitBewertung } from "@/lib/contracts/laufzeit-forderung";
 import { ActivePlayerStatus, TransferType, type PrismaClient } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 
@@ -113,6 +115,10 @@ export type TransfermarktBuyPreview = {
    * Formkarten-Beitrag, aus derselben Rechenstelle wie die KI. Nur fuer Kaeufe, die ein Mensch anstoesst.
    */
   vertragswertAnzeige?: VertragswertAnzeige | null;
+  /** Verhandlungsfenster (28.11.): Leistung, Entwicklung, Kaderrang im Nebel (`baueVerhandlungsInfo`); nur fuer Kaeufe eines Menschen. */
+  verhandlungsInfo?: VerhandlungsInfo | null;
+  /** Laufzeit-Forderung (28.11.): Fenster, Aufschlag und Absage fuer die angebotene Laufzeit; `null` ohne Regel. */
+  laufzeitForderung?: LaufzeitBewertung | null;
   /** Werbeklausel (23.11.): gewaehlte Stufe und die drei Zeilen der Verhandlung (Gehalt, Team-Anteil, Werbegeld, Saldo); `null` ohne Regel. */
   klausel?: { gewaehlt: Werbeklausel; zeilen: KlauselZeile[]; ablehnung: string | null; loyal: boolean } | null;
   offerRatio?: number | null;

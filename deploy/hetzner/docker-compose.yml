@@ -126,6 +126,7 @@ services:
       OLY_BASKETBALL_PUSTE: ${OLY_BASKETBALL_PUSTE:-}
       OLY_QUOTE_UEBER_PFLICHTKADER: ${OLY_QUOTE_UEBER_PFLICHTKADER:-}
       OLY_BOARD_ERWARTUNG_ANKER: ${OLY_BOARD_ERWARTUNG_ANKER:-}
+      OLY_ERWARTUNGSRANG_AUFSTEIGER: ${OLY_ERWARTUNGSRANG_AUFSTEIGER:-}
       OLY_KI_KERNSCHUTZ: ${OLY_KI_KERNSCHUTZ:-}
       # Startbudget-Staffel (22.11., docs/design/startbudget-staffel-22-11.md): leer = neue Spiele bekommen den Aufschlag auf die Startkasse, "aus" = Rueckweg (neue Spiele ohne). Nur Server; die Regel steht im Spielstand (seasonState.startbudgetStaffel).
       OLY_STARTBUDGET_STAFFEL: ${OLY_STARTBUDGET_STAFFEL:-}

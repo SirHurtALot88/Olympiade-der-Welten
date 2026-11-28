@@ -1,14 +1,16 @@
 import type { PrismaClient } from "@prisma/client";
 import { loadAliasMap } from "../pipeline/aliases";
 import { buildImportPlan } from "../pipeline/importPlan";
-import { persistBillbeeArtikel, persistImportPlan } from "../pipeline/persist";
+import { persistImportPlan } from "../pipeline/persist";
+import { deactivateMissing, persistMasters } from "./masters";
 import { recordPurchases } from "./purchases";
 import { loadActiveCostSettings } from "../dashboard/queries";
+import { persistShopOrders, resolveSalesToArticles } from "../orders/persist";
 import { BillbeeClient, type BillbeeConfig } from "./client";
 import { loadBillbeeConfig } from "./credentials";
 import { rarityFromTitle } from "../market/rarity";
 import { isPokemonArticleName } from "../parsing/cardFilter";
-import { LOOKBACK_DAYS, makeCanonicalizer, matchSaleBySetCode, summarizeRecentOrders, type OrderCheck, dedupeOrders, diagnoseOrders, recentOrderDays, extractSales, mapOrders, mapProduct, type MasterProduct, type OrderDiagnostics } from "./map";
+import { LOOKBACK_DAYS, makeCanonicalizer, summarizeRecentOrders, type OrderCheck, dedupeOrders, diagnoseOrders, recentOrderDays, extractSales, mapOrders, mapProduct, type MasterProduct, type OrderDiagnostics } from "./map";
 
 /**
  * Zieht Artikelstamm (Bestand, VK, EK) und Bestellungen der gesamten Historie aus der Billbee-API
@@ -121,54 +123,22 @@ export async function syncBillbee(prisma: PrismaClient, opts: BillbeeSyncOptions
   progress(78, "Verkaufszahlen speichern …");
   await persistImportPlan(prisma, plan);
   progress(86, "Artikel und Bestand speichern …");
-  const artikelPersist = await persistBillbeeArtikel(
-    prisma,
-    stockMasters.map((m) => m.row)
-  );
-
-  // eBay-Artikelnummern aus Billbee. Eine vom Shop-Abruf bestaetigte Nummer (ebayPrice gesetzt) bleibt: der Shop zeigt, was gerade gelistet ist.
-  let ebayIds = 0;
-  let minStockCount = 0;
-  const seenMasters = new Set<string>();
-  let duplicateMasters = 0;
-  for (const m of stockMasters) {
-    if (seenMasters.has(m.row.nameNormalized)) {
-      duplicateMasters++;
-      continue;
-    }
-    seenMasters.add(m.row.nameNormalized);
-    // Mindest-/Soll-Bestand aus Billbee (auch zuruecksetzen, wenn dort nicht mehr gepflegt)
-    await prisma.article.updateMany({ where: { nameNormalized: m.row.nameNormalized }, data: { minStock: m.minStock, desiredStock: m.desiredStock, ...(m.id ? { billbeeId: m.id } : {}) } });
-    if (m.minStock !== null) minStockCount++;
-    if (!m.ebayItemId) continue;
-    const res = await prisma.article.updateMany({ where: { nameNormalized: m.row.nameNormalized, ebayPrice: null }, data: { ebayItemId: m.ebayItemId } });
-    ebayIds += res.count;
-  }
+  const { artikelPersist, ebayIds, minStockCount, duplicateMasters } = await persistMasters(prisma, stockMasters);
 
   progress(93, "Einzelverkäufe speichern …");
   // Einzelverkaeufe (Datum, Menge, Preis): ersetzt bei jedem Abruf alle.
   const excludeStates = opts.excludeStates ?? excludeStatesFromEnv();
-  const articleRows = await prisma.article.findMany({ select: { id: true, nameNormalized: true, nameRaw: true, setCode: true, active: true } });
+  const articleRows = await prisma.article.findMany({ select: { id: true, nameNormalized: true, nameRaw: true } });
   const idByName = new Map(articleRows.map((a) => [a.nameNormalized, a.id]));
-  const activeById = new Map(articleRows.map((a) => [a.id, a.active]));
-  const activeRows = articleRows.filter((a) => a.active);
-  let matchedBySetCode = 0;
-  const saleRows = extractSales(orders, { excludeStates, canonical }).flatMap((r) => {
-    let articleId = idByName.get(r.nameNormalized);
-    // Der Name der Bestellposition ergibt einen eigenen (ausgelaufenen) Artikel, obwohl es zur selben Karte einen aktiven Artikel gibt
-    // (Titel nachtraeglich geaendert, anderer Zustand im Namen): der Verkauf gehoert zum aktiven Artikel. Eindeutigkeit ueber Set-Code
-    // und Seltenheit, sonst bleibt es beim Namen. Hat gar kein Artikel den Namen, gilt derselbe Weg.
-    if (!articleId || activeById.get(articleId) === false) {
-      const viaCode = matchSaleBySetCode(r.nameRaw, activeRows, rarityFromTitle);
-      if (viaCode && viaCode !== articleId) {
-        articleId = viaCode;
-        matchedBySetCode++;
-      }
-    }
-    return articleId ? [{ articleId, soldAt: r.soldAt, qty: r.qty, unitPrice: r.unitPrice, orderRef: r.orderRef, source: "billbee-api" }] : [];
-  });
+  const rawSales = extractSales(orders, { excludeStates, canonical });
+  const { rows: resolved, matchedBySetCode } = await resolveSalesToArticles(prisma, rawSales);
+  const saleRows = resolved.flatMap((r) => (r.articleId ? [{ articleId: r.articleId, soldAt: r.soldAt, qty: r.qty, unitPrice: r.unitPrice, orderRef: r.orderRef, source: "billbee-api" }] : []));
   await prisma.sale.deleteMany({ where: { source: "billbee-api" } });
   for (let i = 0; i < saleRows.length; i += 500) await prisma.sale.createMany({ data: saleRows.slice(i, i + 500) });
+  // Bestellungen fuer die Bestellseiten (letzte 400 Tage). Beim vollen Abruf gilt alles als schon gemeldet.
+  // Der allererste Lauf legt den Altbestand an: der gilt als gemeldet. Danach bleibt eine neu entdeckte Bestellung ungemeldet, damit sie aufs Handy kommt.
+  const firstOrderImport = (await prisma.shopOrder.count()) === 0;
+  await persistShopOrders(prisma, resolved, { markNotified: firstOrderImport, now });
   // Einkaeufe aus Bestandszuwaechsen erkennen (nach dem Neuaufbau der Verkaeufe, damit zwischenzeitlich verkaufte Stueck mitzaehlen).
   const purchasesDetected = await recordPurchases(prisma, artikelPersist.stockIncreases, artikelPersist.previousApiRunAt, now);
 
@@ -182,14 +152,7 @@ export async function syncBillbee(prisma: PrismaClient, opts: BillbeeSyncOptions
 
   progress(98, "Abschließen …");
   // Alles, was der Stamm nicht (mehr) aktiv fuehrt, ist ausgelaufen.
-  let deactivated = 0;
-  if (stockMasters.length > 0) {
-    const res = await prisma.article.updateMany({
-      where: { active: true, nameNormalized: { notIn: stockMasters.map((m) => m.row.nameNormalized) } },
-      data: { active: false },
-    });
-    deactivated = res.count;
-  }
+  const deactivated = await deactivateMissing(prisma, stockMasters);
 
   for (const r of results) {
     await prisma.importBatch.create({

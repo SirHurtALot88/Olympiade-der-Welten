@@ -7,7 +7,7 @@
  *   Reichweite   = Leistung (0..30) + Ausstrahlung (0..46) + Typ (0..14) + Schub (0..20), höchstens 100
  *   Marketability = Reichweite x Passung (0,6..1,4), höchstens 100
  *   Werbegeld/Saison = Höchstwert x ((Marketability - 30) / 70)^2        (Liga 1: 10 C, Liga 2: 7,5 C)
- *   Team-Anteil  = 40 % + Persönlichkeit + Klausel + Laufzeit + Moral + Aushängeschild + Teamerfolg, begrenzt auf 15..65 %
+ *   Team-Anteil  = 40 % + Persönlichkeit + Klausel + Laufzeit + Moral + Aushängeschild + Teamerfolg, begrenzt auf 15..70 % (Stempel `teamAnteilMax`; Spielstand-Stempel vor dem 28.11.: 65 %)
  *   ans Team     = min(Team-Anteil x Werbegeld, 25 % des Saisongehalts)         (Sicherheitsnetz)
  *   an ihn       = Rest, hebt die MORAL (+2/+4/+6/+8 ab 0,5/1,5/3/5 C), geht nie in die Kasse
  *
@@ -43,7 +43,9 @@ export const MARKETING_KONFIG = {
   teamAnteileDeckel: 12,
   teamAnteilBasis: 40,
   teamAnteilMin: 15,
-  teamAnteilMax: 65,
+  /** Obergrenze des Team-Anteils: 70 % seit 28.11. (Chris; Spieler-Standard bleibt 60 %). Ein Stempel ohne `teamAnteilMax` rechnet weiter mit der alten Grenze. */
+  teamAnteilMax: 70,
+  teamAnteilMaxAlt: 65,
   netzAnteilGehalt: 0.25,
   /** Werbeklausel (23.11., Mockup Runde 4): Netz in Prozent des Gehalts je Stufe (-1 / 0 / +1) und Gehaltsverschiebung. */
   klauselNetz: { "-1": 0.22, "0": 0.25, "1": 0.28 } as Record<"-1" | "0" | "1", number>,
@@ -160,6 +162,8 @@ export type MarketingTeamEingabe = {
   /** Teamerfolg der Vorsaison in Punkten (-3, 0, +3, +6) samt Begründung. */
   erfolgPunkte: number;
   erfolgGrund: string;
+  /** Obergrenze des Team-Anteils (Stempel `marketingRegel.teamAnteilMax`); fehlt = alte Grenze 65 %. */
+  teamAnteilMax?: number;
 };
 
 export type TeamAnteilBaustein = { id: string; label: string; punkte: number; text: string };
@@ -187,6 +191,8 @@ export type MarketingSpielerErgebnis = {
   werbegeld: number;
   teamAnteilProzent: number;
   teamAnteilRoh: number;
+  /** Die Grenze, gegen die der Team-Anteil in dieser Rechnung geklemmt wurde (70 mit neuem Stempel, sonst 65). */
+  teamAnteilGrenze: number;
   bausteine: TeamAnteilBaustein[];
   netzGreift: boolean;
   ansTeam: number;
@@ -226,8 +232,8 @@ export function berechneThema(
 /** Der Team-Anteil in seinen sechs Bausteinen (Konzept 4.2). */
 export function berechneTeamAnteil(
   e: Pick<MarketingSpielerEingabe, "traits" | "moralOhne" | "restlaufzeit" | "klausel" | "istGesicht">,
-  t: Pick<MarketingTeamEingabe, "erfolgPunkte" | "erfolgGrund">,
-): { prozent: number; roh: number; bausteine: TeamAnteilBaustein[] } {
+  t: Pick<MarketingTeamEingabe, "erfolgPunkte" | "erfolgGrund" | "teamAnteilMax">,
+): { prozent: number; roh: number; grenze: number; bausteine: TeamAnteilBaustein[] } {
   const gesehen = new Set<string>();
   let pers = 0;
   const persTexte: string[] = [];
@@ -276,7 +282,8 @@ export function berechneTeamAnteil(
     { id: "erfolg", label: "Teamerfolg", punkte: t.erfolgPunkte, text: t.erfolgGrund },
   ];
   const roh = MARKETING_KONFIG.teamAnteilBasis + bausteine.reduce((s, b) => s + b.punkte, 0);
-  return { prozent: klemme(roh, MARKETING_KONFIG.teamAnteilMin, MARKETING_KONFIG.teamAnteilMax), roh, bausteine };
+  const grenze = t.teamAnteilMax ?? MARKETING_KONFIG.teamAnteilMaxAlt;
+  return { prozent: klemme(roh, MARKETING_KONFIG.teamAnteilMin, grenze), roh, grenze, bausteine };
 }
 
 /** Moral-Zuschlag aus dem Spieler-Anteil in C je Saison, mit Trait-Gewicht (Diva, Egomaniac, Mercenary, Ambitious ×1,5; Altruistic, Timid ×0,5). */
@@ -366,6 +373,7 @@ export function berechneMarketing(e: MarketingSpielerEingabe, t: MarketingTeamEi
     werbegeld,
     teamAnteilProzent: Math.round(anteil.prozent),
     teamAnteilRoh: Math.round(anteil.roh),
+    teamAnteilGrenze: anteil.grenze,
     bausteine: anteil.bausteine,
     netzGreift,
     ansTeam,

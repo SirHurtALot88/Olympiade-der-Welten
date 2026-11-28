@@ -81,6 +81,10 @@ model Article {
   ebayFacts    EbayListingFact[]
 
   @@index([setCode])
+  /// "Gerade nachbestellt" (Chris, 26.11.): solange gesetzt, kein Nachbestell-Hinweis; setzt sich zurueck, wenn der Bestand steigt.
+  reorderedAt  DateTime?
+  reorderedQty Int?
+  orderItems   ShopOrderItem[]
 }
 
 /// Gelernte Namensvarianten → Artikel (persistente Zuordnung aus der Review-Liste).
@@ -362,4 +366,52 @@ model ReviewItem {
   status            String   @default("open") // open | resolved | ignored
   resolvedArticleId String?
   createdAt         DateTime @default(now())
+}
+
+/// Eine Verkaufsbestellung aus Billbee (Positionen in ShopOrderItem). Grundlage der Bestellseiten und der Bewertung.
+model ShopOrder {
+  id         String          @id @default(cuid())
+  /// Billbee-Bestellnummer, sonst Billbee-ID; eindeutig.
+  ref        String          @unique
+  billbeeId  String?
+  placedAt   DateTime
+  state      Int?
+  /// Status zaehlt nicht als Verkauf (zum Beispiel storniert).
+  excluded   Boolean         @default(false)
+  /// Fuer die Meldung aufs Handy: wann wurde sie schon gemeldet (null = noch nicht).
+  notifiedAt DateTime?
+  createdAt  DateTime        @default(now())
+  items      ShopOrderItem[]
+
+  @@index([placedAt])
+}
+
+model ShopOrderItem {
+  id        String    @id @default(cuid())
+  orderId   String
+  order     ShopOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  articleId String?
+  article   Article?  @relation(fields: [articleId], references: [id], onDelete: SetNull)
+  title     String
+  qty       Float
+  unitPrice Float
+
+  @@index([orderId])
+  @@index([articleId])
+}
+
+/// Kleine Einstellungen als Schluessel/Wert (JSON), zum Beispiel die eBay-Gebuehrenaktion.
+model AppSetting {
+  key   String @id
+  value String
+}
+
+/// Ein Handy (Browser), das Meldungen zu neuen Bestellungen bekommt (Web-Push, Android).
+model PushSubscription {
+  id        String   @id @default(cuid())
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime @default(now())
 }

@@ -66148,6 +66148,13 @@
     // seitMs aus der alten Sonden-Uhr in der Liste), und die cypherHash-Saat teamFeierNr waere
     // nicht je Spiel deterministisch. Reiner Praesentationszustand, kein Einfluss auf rr().
     teamFeiern=[]; teamFeierNr=0;
+    // ANZEIGE-ZUSTAND JE SPIEL ZURUECK (Chris 28.11.: "in der 2. diszi steht noch was von kontroll punkten von
+    // der diszi davor"): die Kamerawahl des Climbing-Canyon (Totale/Folgen auf einen Kletterer) und die kleine
+    // Kontrollpunkt-Zeile gehoeren zu GENAU einem Spiel. Ohne diesen Reset begann das naechste Climbing in der
+    // Totale bzw. folgte einem Kletterer des vorigen Spiels, und #kpzeile zeigte bis zum ersten updateHud() des
+    // neuen Kampfes noch den Battlefield-Stand. Reine Anzeige, kein rr(), keine Wertung.
+    canyonKam.modus="regie"; canyonKam.id=null;
+    { const kpz=document.getElementById("kpzeile"); if(kpz)kpz.style.display="none"; }
     mutatorenFuerAktuelleDisziplin();
     // BATTLEFIELD-POD (02.11., s. bfPodAnzeigeKontext): hat das Heimteam an diesem Spieltag einen
     // echten Vierer-Pod, zeigt die Arena alle vier Teams gleichzeitig im selben Kampf. Sonst — und

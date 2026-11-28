@@ -2155,8 +2155,7 @@
   .oly-battle-arena.oly-battle-arena .arenaraum:has(.hud-karte:not([hidden]):not(.rechts)) .hud-einblender{left:auto;right:2.5%;width:min(520px,calc(100% - 410px))}
 
   /* --- Bauteil 16: Bedienleiste mit Tastenkuerzeln ------------------------------------------ */
-  .oly-battle-arena.oly-battle-arena .hud-bedien{position:absolute;z-index:6;right:10px;bottom:10px;display:flex;align-items:center;gap:2px;padding:3px;
-    background:var(--hud-flaeche);border:1px solid var(--hud-linie);border-radius:var(--hud-r-gross);backdrop-filter:blur(6px)}
+  .oly-battle-arena.oly-battle-arena .hud-bedien{display:flex;align-items:center;gap:2px}
   .oly-battle-arena.oly-battle-arena .hud-tb{height:32px;padding:0 9px!important;border-radius:7px!important;display:inline-flex;align-items:center;gap:6px;
     font-size:13.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase!important;color:var(--hud-tinte);white-space:nowrap}
   .oly-battle-arena.oly-battle-arena .hud-tb:hover{background:rgba(255,255,255,.08)!important}
@@ -2164,7 +2163,7 @@
   .oly-battle-arena.oly-battle-arena .hud-tb.prim{background:var(--hud-gold)!important;color:#17120a}
   .oly-battle-arena.oly-battle-arena .hud-tb kbd{font:inherit;font-size:10.5px;opacity:.6;border:1px solid currentColor;border-radius:3px;padding:0 4px;letter-spacing:0}
   /* Karte offen und rechts angedockt: die Bedienleiste weicht nach links aus. */
-  .oly-battle-arena.oly-battle-arena .hud-karte.rechts:not([hidden])~.hud-bedien{right:auto;left:10px}
+  .oly-battle-arena.oly-battle-arena .hud-karte.rechts:not([hidden])~.ctrl{right:auto;left:10px}
 
   /* --- Phone (< 760 px) ---------------------------------------------------------------------- */
   @media (max-width:760px){
@@ -2238,10 +2237,9 @@
   .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena #p2 .arenaHaupt{display:grid;
     grid-template-columns:auto minmax(0,1fr) auto;align-content:start;min-width:0;background:var(--surface)}
   .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena #p2 .arenaHaupt>*{grid-column:1/-1;min-width:0}
-  .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena #p2 .arenaHaupt>.fbar{grid-column:1;grid-row:1;border-bottom:0;white-space:nowrap}
-  .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena #p2 .arenaHaupt>.ctrl{grid-column:3;grid-row:1;justify-content:flex-end;flex-wrap:nowrap;
-    border-top:0;padding:5px 12px;gap:6px}
-  .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena #p2 .arenaHaupt>.ctrl .btn{font-size:13px;padding:5px 13px}
+  /* Die Kopfzeile traegt nur noch die Disziplinzeile (Plan der KI): die Bedienleiste liegt als Overlay auf der
+     Leinwand (s. "EINE BEDIENLEISTE"), die Leiste der Buehne nennt Titel und Paarung schon. */
+  .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena #p2 .arenaHaupt>.fbar{display:none}
   /* Die Leinwand: volle Breite, ausser die Hoehe reicht nicht (Host rechnet --arena-cv-breite). Der
      Raum ringsum ist die Kulisse der Buehne (Hintergrund oben), nicht Schwarz. */
   .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena #p2 .arenaHaupt>.arenaraum{width:var(--arena-cv-breite,100%);
@@ -2307,7 +2305,7 @@
   .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena #p2 .kseite>.kk{flex:0 1 150px;min-width:0;overflow:hidden}
   /* "Plan der KI" / Rennplaene in dieselbe Kopfzeile (Mitte, einzeilig gekuerzt; voller Text im Tooltip
      des Motors bzw. im Ticker) -- noch eine Zeile weniger ueber dem Feld. Scorezeile etwas flacher. */
-  .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena #p2 .arenaHaupt>.planzeile{grid-column:2;grid-row:1;align-self:center;
+  .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena #p2 .arenaHaupt>.planzeile{grid-column:1/-1;grid-row:1;align-self:center;
     min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0;background:transparent}
   .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena #p2 .arenaHaupt>.scoreline{padding-top:6px;padding-bottom:6px}
   .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena #p2 .arenaHaupt>.planzeile>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2330,3 +2328,49 @@
 .oly-battle-arena .epodrang:not([hidden]) ~ .etafeln{grid-template-columns:1fr}
 .oly-battle-arena .epodrang:not([hidden]) ~ .etafeln #etafelL{grid-column:1/-1}
 @media (max-width:900px){.oly-battle-arena .epodrang{grid-template-columns:repeat(2,1fr)}}
+
+  /* ============================================================================================
+     EINE BEDIENLEISTE, EIN STABILES BILD (Chris 28.11.: "bildausschnitt wird immer kleiner!" und "der
+     start button bzw auch tempo usw sind manchmal UEBER und manchmal UNTER dem screen").
+     Befund (Messung 28.11., docs/design/arena-bildausschnitt-28-11.md): die Leinwand bekam ihre Breite aus
+     der Resthoehe des Rahmens -- und alles unter dem Bild (HUD-Dock mit Seilschaften/Spielerleisten und
+     Verlauf, Kaderleiste, Ansagezeilen) zaehlte als "Rest". Das Dock waechst im Spiel (Climbing 328 -> 443 px),
+     also schrumpfte die Leinwand von 976 auf 778 px Breite. Dazu gab es bis zu drei Bedienleisten: .ctrl (in
+     der Vollflaeche oben, sonst unter dem Bild), der HUD-Block #hudBedien (Overlay unten auf der Leinwand) und
+     bei Mini-DM .mdffa-ctrl im Fluss.
+       - .ctrl ist die EINE Leiste: Overlay unten rechts auf der Leinwand, in jeder Disziplin und jedem Modus
+         (ab 900 px Breite; darunter im Fluss unter dem Bild, wie auf dem Handy bisher). #hudBedien (Spieler,
+         Filter, Kamera) sitzt als Teil darin; seine Doubletten (Start, Tempo, Stand) entfallen.
+       - Mini-DM: .mdffa-ctrl liegt im selben Stil unten rechts auf der Mini-DM-Leinwand (.mdffa-leinwand).
+       - Vollflaeche: das Dock hat eine Obergrenze (--arena-dock-max, Host: Anteil der Rahmenhoehe) und
+         scrollt darueber innen -- die Leinwand haengt nicht mehr am wachsenden Inhalt darunter.
+     Reine Darstellung: IDs, Motor-Koordinaten und Wertung bleiben unveraendert.
+     ============================================================================================ */
+  .oly-battle-arena.oly-battle-arena .arenaraum>.ctrl,
+  .oly-battle-arena.oly-battle-arena .mdffa-leinwand>.mdffa-ctrl{position:absolute;z-index:8;right:10px;bottom:10px;max-width:calc(100% - 20px);
+    display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px;margin:0;padding:4px;
+    border:1px solid var(--hud-linie,rgba(244,230,196,.16));border-radius:10px;background:rgba(9,12,18,.88);backdrop-filter:blur(6px)}
+  .oly-battle-arena.oly-battle-arena .mdffa-leinwand>.mdffa-ctrl[hidden]{display:none}
+  .oly-battle-arena.oly-battle-arena .arenaraum>.ctrl .btn,
+  .oly-battle-arena.oly-battle-arena .mdffa-leinwand>.mdffa-ctrl .btn{font-size:13px;line-height:1;padding:0 12px;height:30px;border-radius:7px}
+  .oly-battle-arena.oly-battle-arena .arenaraum>.ctrl .hud-bedien{gap:4px}
+  .oly-battle-arena.oly-battle-arena .arenaraum>.ctrl .hud-bedien[hidden]{display:none}
+  .oly-battle-arena.oly-battle-arena .arenaraum>.ctrl .hud-bedien :is([data-hud-aktion="play"],[data-hud-aktion="tempo"],[data-hud-aktion="stand"]){display:none}
+  .oly-battle-arena.oly-battle-arena .arenaraum>.ctrl .hud-tb{height:30px;border:1px solid var(--hud-linie)!important;background:var(--hud-flaeche-2)!important}
+  .oly-battle-arena.oly-battle-arena .mdffa-leinwand{position:relative;margin:0 0 12px}
+  .oly-battle-arena.oly-battle-arena .mdffa-leinwand>.mdffa-buehne{margin:0}
+  /* Der Endstand scrollt in der Leinwand: unten bleibt Platz fuer die Leiste, sie deckt keine Zeile zu. */
+  .oly-battle-arena.oly-battle-arena .arenaraum>.endstand{padding-bottom:max(clamp(8px,1.8vw,20px),56px)}
+  /* Vollflaeche: die Mini-DM-Leinwand sitzt in ihrer Huelle (Breite aus der Fensterhoehe) */
+  .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena #p2 .mdffa-leinwand{width:min(100%,calc((100vh - 150px) * 1240 / 470));margin-inline:auto}
+  .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena #p2 .mdffa-leinwand>.mdffa-buehne{width:100%}
+  /* Dock: Obergrenze in der Vollflaeche, was darueber waechst, scrollt innen. Basketball/Hockey/Football
+     bleiben bei ihrer natuerlichen Hoehe (kein Platz verschenkt), Climbing (Seilschaften, 328 -> 443 px im Spiel)
+     wird auf die Obergrenze gedeckelt und aendert sich im Spiel nicht mehr. */
+  .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena #p2 .arenaHaupt>.hud-dock{max-height:var(--arena-dock-max,250px);min-height:0;
+    overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(244,230,196,.3) transparent}
+  .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena #p2 .arenaHaupt>.hud-dock.hud-dock-canyon{height:var(--arena-dock-max,250px)}
+  @media (max-width:899px){
+    .oly-battle-arena.oly-battle-arena .arenaraum>.ctrl,
+    .oly-battle-arena.oly-battle-arena .mdffa-leinwand>.mdffa-ctrl{position:relative;right:auto;bottom:auto;max-width:none;justify-content:flex-start;border-radius:0;border-width:1px 0 0}
+  }

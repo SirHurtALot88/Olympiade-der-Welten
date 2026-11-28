@@ -20,7 +20,7 @@ import { MARKETING_KONFIG } from "@/lib/marketing/marketing-modell";
 import { marketingTeamUebersicht, type MarketingKaderZeile } from "@/lib/marketing/marketing-team";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import type { MarketingAktionFn } from "@/lib/marketing/marketing-aktion-typen";
-import { werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
+import { teamAnteilMaxFuer, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
 import AushaengeschildAnsicht from "./AushaengeschildAnsicht";
 
 import "@/app/foundation/finances/finanzen-modern.css";
@@ -252,7 +252,7 @@ function KaderTabelle({
   );
 }
 
-function Karten({ u, gesicht, klauselRegel }: { u: ReturnType<typeof marketingTeamUebersicht>; gesicht: MarketingKaderZeile | null; klauselRegel: boolean }) {
+function Karten({ u, gesicht, klauselRegel, grenze }: { u: ReturnType<typeof marketingTeamUebersicht>; gesicht: MarketingKaderZeile | null; klauselRegel: boolean; grenze: number }) {
   return (
     <div className="mk-karten">
       <section className="mk-karte" aria-label="Wohin das Werbegeld geht">
@@ -288,7 +288,7 @@ function Karten({ u, gesicht, klauselRegel }: { u: ReturnType<typeof marketingTe
           <div><dt>Klausel · Laufzeit</dt><dd className="bc-t">±10 · ±5</dd></div>
           <div><dt>Moral · Gesicht</dt><dd className="bc-t">±5 · +8</dd></div>
           <div><dt>Teamerfolg</dt><dd className="bc-t">{vz(u.erfolg.punkte)} <small>{u.erfolg.grund}</small></dd></div>
-          <div className="is-su"><dt>Grenzen · Netz · Deckel</dt><dd className="bc-t">15 bis 65 % · 22 / 25 / 28 % vom Gehalt (je Klausel) · 12 C je Team</dd></div>
+          <div className="is-su"><dt>Grenzen · Netz · Deckel</dt><dd className="bc-t">15 bis {grenze} % · 22 / 25 / 28 % vom Gehalt (je Klausel) · 12 C je Team</dd></div>
         </dl>
       </section>
     </div>
@@ -393,7 +393,7 @@ function KontextSpieler({ z, u }: { z: MarketingKaderZeile | null; u: ReturnType
             <b className={`bc-t ${tonKlasse(b.punkte)}`}>{b.punkte === 0 ? "±0" : `${b.punkte > 0 ? "+" : MINUS}${Math.abs(b.punkte)}`}</b>
           </div>
         ))}
-        <div className="mk-zl is-su"><span>Team-Anteil{e.teamAnteilRoh !== e.teamAnteilProzent ? ` (rechnerisch ${e.teamAnteilRoh} %, begrenzt auf 15 bis 65 %)` : ""}</span><b className="bc-t">{e.teamAnteilProzent} %</b></div>
+        <div className="mk-zl is-su"><span>Team-Anteil{e.teamAnteilRoh !== e.teamAnteilProzent ? ` (rechnerisch ${e.teamAnteilRoh} %, begrenzt auf 15 bis ${e.teamAnteilGrenze} %)` : ""}</span><b className="bc-t">{e.teamAnteilProzent} %</b></div>
         <div className="mk-zl"><span>Werbegeld je Saison</span><b className="bc-t">{C1(e.werbegeld)}</b></div>
         <div className="mk-zl"><span>ans Team{e.netzGreift ? ` (Sicherheitsnetz: höchstens ${Math.round(MARKETING_KONFIG.klauselNetz[String(z.klausel) as "-1" | "0" | "1"] * 100)} % des Gehalts)` : ""}</span><b className="bc-t">{C1(e.ansTeam)}</b></div>
         <div className="mk-zl"><span>an ihn: seine Werbeverträge</span><b className="bc-t">{C1(e.anIhn)}</b></div>
@@ -514,7 +514,7 @@ export default function MarketingModern({ gameState, teamId, startKontext = "fan
             ) : null}
             {u.zeilen.length === 0 ? <div className="fin-leer">Dein Kader ist leer. Ohne Spieler gibt es kein Werbegeld, nur die Teammarke.</div> : (
               <>
-                <Karten u={u} gesicht={gesicht} klauselRegel={werbeklauselAktiv(gameState)} />
+                <Karten u={u} gesicht={gesicht} klauselRegel={werbeklauselAktiv(gameState)} grenze={teamAnteilMaxFuer(gameState)} />
                 <KaderTabelle zeilen={u.zeilen} gewaehlt={gewaehlt?.playerId ?? null} onWahl={waehle} />
               </>
             )}

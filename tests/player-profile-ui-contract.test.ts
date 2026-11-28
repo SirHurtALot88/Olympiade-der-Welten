@@ -82,7 +82,8 @@ describe("Spielerprofil-Seite (neu)", () => {
     expect(SEITE).toContain("modell.verletzung.text");
     expect(KURZ).toContain("modell.verletzung.text");
     expect(T_UEBERBLICK).toContain("spielerprofil-einsatz-verletzt");
-    expect(T_LEISTUNG).toContain("× 50 %");
+    expect(T_LEISTUNG).toContain("bestimmeEinsatzHinweis");
+    expect(MODELL).toContain("verletzt sich hier · × 50 %");
   });
 
   it("Disziplinen: Eignung, Rang in der Liga UND Rang unter allen aktiven Spielern, Kaderstärke über die besten 6", () => {

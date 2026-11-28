@@ -31,6 +31,20 @@ function rangIn(werte: Array<{ teamId: string; value: number }>, teamId: string)
   return buildSharedRankMap(werte).get(teamId) ?? null;
 }
 
+/** Rang nach Kaderstaerke (alle Teams, 1 = bester) in einer Disziplin; leer, wenn die Engine nichts liefert. */
+function kaderStaerkeRang(gs: GameState, disciplineId: string): Map<string, number> {
+  const aus = new Map<string, number>();
+  try {
+    for (const z of buildTeamDisciplineRankRowsFromGameState(gs, gs.disciplines, "combined")) {
+      const r = z.disciplineRanks[disciplineId];
+      if (typeof r === "number" && r > 0) aus.set(z.teamId, r);
+    }
+  } catch {
+    /* ohne Staerke bleibt der Gleichstand geteilt */
+  }
+  return aus;
+}
+
 export function berechneDisziRang(gs: GameState, teamId: string, disciplineId: string): DisziRang | null {
   const teams = gs.teams.map((t) => t.teamId);
   if (!teams.includes(teamId)) return null;
@@ -56,11 +70,15 @@ export function berechneDisziRang(gs: GameState, teamId: string, disciplineId: s
   }
   if (gefunden) {
     const werte = teams.map((id) => ({ teamId: id, value: punkte.get(id) ?? 0 }));
-    const gesamt = rangIn(werte, teamId);
+    // Gleichstand nach Teampunkten (frueh in der Saison die Regel, nicht die Ausnahme) wird mit der Kaderstaerke gebrochen:
+    // sonst stehen mehrere Teams auf „1.“ und der Gegner-Rang weicht vom Saisonstand ab (Chris 28.11.: Dire Legion „1.“ statt 5.).
+    const staerke = kaderStaerkeRang(gs, disciplineId);
+    const gebrochen = werte.map((w) => ({ teamId: w.teamId, value: w.value + (staerke.has(w.teamId) ? (teams.length + 1 - staerke.get(w.teamId)!) * 1e-3 : 0) }));
+    const gesamt = rangIn(gebrochen, teamId);
     if (gesamt != null) {
-      const inLiga = ligaTeams ? werte.filter((w) => ligaTeams.includes(w.teamId)) : null;
+      const inLiga = ligaTeams ? gebrochen.filter((w) => ligaTeams.includes(w.teamId)) : null;
       const liga = inLiga ? rangIn(inLiga, teamId) : null;
-      const feld = inLiga ?? werte;
+      const feld = ligaTeams ? werte.filter((w) => ligaTeams.includes(w.teamId)) : werte;
       const eigenPunkte = punkte.get(teamId) ?? 0;
       const ueber = feld.map((w) => w.value).filter((v) => v > eigenPunkte + 0.0001);
       return {

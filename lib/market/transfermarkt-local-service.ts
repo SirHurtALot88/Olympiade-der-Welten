@@ -1,4 +1,7 @@
 import { vertragsPlanAktiv, vertragswertAnzeige, vertragswertKaufKontext } from "@/lib/contracts/vertragswert-spielstand";
+import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
+import { laufzeitForderungsFaktor } from "@/lib/contracts/laufzeit-forderung";
+import { baueVerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
 import { baueMarktMarketability } from "@/lib/marketing/marketing-markt";
 import { marketingAktiv } from "@/lib/marketing/marketing-regel";
 import { pruefeKaufGegenVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -52,6 +55,7 @@ import {
   SOLD_PLAYER_SEASON_COOLDOWN_OVERRIDE_WARNING,
 } from "@/lib/market/transfer-sold-cooldown";
 import {
+  isSeasonTransitionBookingRunning,
   isTransferBuyPhaseOpen,
   isTransferSellPhaseOpen,
   LOCAL_TRANSFER_WINDOW_PHASE,
@@ -1149,6 +1153,9 @@ function buildLocalTransfermarktBuyPreviewFromContext(
     lastNegotiatedSalary,
   } = context;
   const scoutingLevel = team ? getFacilityLevel(getTeamFacilityState(gameState, team.teamId), "scouting_office") : 0;
+  // LAUFZEIT-FORDERUNG (28.11.): Fenster des Spielers (Stempel `laufzeitForderung`); Draft-Festkonditionen sind ausgenommen (1 Jahr fest).
+  const laufzeitFensterKauf =
+    params.draftFestkonditionen === true ? null : laufzeitFensterFuer(gameState, player, { profil: teamStrategyProfile });
   const negotiationCacheKey = [
     marketContext.cacheKey,
     params.teamId,
@@ -1170,6 +1177,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
     priorDefianceSurchargePct,
     lastCounterSalary ?? "-",
     lastNegotiatedSalary ?? "-",
+    laufzeitFensterKauf ? `lzf${laufzeitFensterKauf.mindest}-${laufzeitFensterKauf.hoechst}-${laufzeitFensterKauf.festigkeit}` : "-",
     params.saveId ?? marketContext.save.saveId,
   ].join(":");
   let negotiationPreview = localNegotiationPreviewCache.get(negotiationCacheKey)?.value;
@@ -1192,6 +1200,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
       priorDefianceSurchargePct,
       lastCounterSalary,
       lastNegotiatedSalary,
+      laufzeitFenster: laufzeitFensterKauf,
       seasonIdBase: gameState.season.id,
       seasonLabelBase: gameState.season.name,
     });
@@ -1278,6 +1287,10 @@ function buildLocalTransfermarktBuyPreviewFromContext(
       player && team && isHumanInitiatedTransferSource(params.transferSource) && vertragsPlanAktiv(gameState)
         ? vertragswertAnzeige(gameState, params.teamId, player, null)
         : null,
+    // VERHANDLUNGSFENSTER (28.11.): Leistung, Entwicklung und Kaderrang im Scouting-Nebel (auf dem Server vergroebert), nur fuer Menschen.
+    verhandlungsInfo:
+      player && team && isHumanInitiatedTransferSource(params.transferSource) ? baueVerhandlungsInfo({ gameState, viewerTeamId: params.teamId, player }) : null,
+    laufzeitForderung: negotiationPreview.laufzeitForderung ?? null,
     klausel: klauselVorschau,
     offerRatio: negotiationPreview.offerRatio,
     yearlySalarySchedule: festSchedule ?? klauselSchedule ?? negotiationPreview.yearlySalarySchedule,
@@ -1470,6 +1483,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
     // keine und faellt genau auf diese Empfehlung zurueck.
     ...getContractShapeTeamContext(gameState, params.teamId),
     vertragswert: vertragswertKaufKontext(gameState, params.teamId, player),
+    laufzeitFenster: laufzeitFensterFuer(gameState, player, { profil: getTeamStrategyProfile(gameState, params.teamId) }),
   });
   const contractLength =
     typeof params.contractLength === "number" && Number.isFinite(params.contractLength)
@@ -2774,6 +2788,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
           // der gesamte Erst-Draft apron- und mixblind.
           ...getContractShapeTeamContext(gameState, params.teamId),
           vertragswert: vertragswertKaufKontext(gameState, params.teamId, player),
+          laufzeitFenster: laufzeitFensterFuer(gameState, player, { profil: getTeamStrategyProfile(gameState, params.teamId) }),
         })
       : null;
   const contractLength = hasExplicitContractLength
@@ -2796,13 +2811,15 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
   const contractShapeSalarySurcharge = player
     ? resolveContractShapeSalarySurcharge({ player, teamStrategyProfile, contractLength, contractShape })
     : 0;
+  // LAUFZEIT-FORDERUNG (28.11.): derselbe Aufschlag wie in der Verhandlung (Draft-Festkonditionen ausgenommen).
+  const laufzeitFensterFast = player && params.draftFestkonditionen !== true ? laufzeitFensterFuer(gameState, player, { profil: teamStrategyProfile }) : null;
   const contractLengthSalaryFactor = player
     ? resolveContractLengthSalaryFactor({
         player,
         contractLength,
         teamFit: recommendedTeamFit,
         salaryPreferenceAdjustmentPct: contractShapeSalarySurcharge,
-      })
+      }) * laufzeitForderungsFaktor(laufzeitFensterFast, contractLength)
     : 1;
   const salaryOhneKlausel = baseSalary != null ? roundValue(baseSalary * contractLengthSalaryFactor, 2) : null;
   // WERBEKLAUSEL (23.11.): auch der KI-Massenkauf folgt der Regel (KI-Wahl nach Finanzwert); Draft-Festkonditionen bleiben Standard.
@@ -3511,7 +3528,13 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
   if (activePlayer && activePlayer.teamId !== params.teamId) blockingReasons.push("active_player_not_in_team");
   if (!player) blockingReasons.push("player_not_found");
   if (!isLocalTransferSellWindowOpen(gameState) && !isSystemTransferSellSource(params.transferSource)) {
-    blockingReasons.push(istTransferfensterGemeinsam() ? "sell_only_in_transfer_window" : "sell_only_at_season_end");
+    blockingReasons.push(
+      isSeasonTransitionBookingRunning(gameState)
+        ? "sell_blocked_season_transition_running"
+        : istTransferfensterGemeinsam()
+          ? "sell_only_in_transfer_window"
+          : "sell_only_at_season_end",
+    );
   }
 
   const canSell = blockingReasons.length === 0;
@@ -3564,7 +3587,7 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
 
   // Bug #11: Echte Readiness-Projektion nach dem Verkauf statt hartcodiertem "unknown".
   const readinessPreview =
-    activePlayer && team && activePlayer.teamId === params.teamId
+    activePlayer && team && activePlayer.teamId === params.teamId && !params.ohneAufstellungsProjektion
       ? buildLocalProjectedReadinessAfterSell(gameState, params, activePlayer.id)
       : { projectedReadinessAfterSell: "unknown" as LegacyMatchdayReadinessStatus | "unknown" | null, warnings: [] as string[] };
   warnings.push(...readinessPreview.warnings);
@@ -3620,7 +3643,7 @@ export function previewLocalTransfermarktSell(params: TransfermarktSellParams): 
 export function executeLocalTransfermarktSell(params: TransfermarktSellParams): TransfermarktSellExecuteResult {
   const runContext = getLocalRunContext(params);
   const { persistence, save } = runContext ?? resolveLocalSave(params.saveId);
-  const preview = previewLocalTransfermarktSell(params);
+  const preview = previewLocalTransfermarktSell({ ...params, ohneAufstellungsProjektion: true });
   if (!preview.canSell || !preview.activePlayer || !preview.player || !preview.team) {
     return {
       ...preview,

@@ -412,7 +412,6 @@ export type FoundationTeamsDetailPanelProps = {
   shouldBuildTeamContracts: unknown;
   playerSeasonPerformanceMap: unknown;
   chooseTeamSponsor: unknown;
-  confirmContractRenewalNegotiation: unknown;
   formatObjectiveStatusLabel: unknown;
   formatCockpitReason: unknown;
   getPoolHeatClass: unknown;
@@ -546,7 +545,6 @@ function FoundationTeamsDetailPanel({
   shouldBuildTeamContracts,
   playerSeasonPerformanceMap,
   chooseTeamSponsor,
-  confirmContractRenewalNegotiation,
   formatObjectiveStatusLabel,
   formatCockpitReason,
   getPoolHeatClass,
@@ -1474,10 +1472,8 @@ function FoundationTeamsDetailPanel({
                     {contractRenewalError ? (
                       <div className="status-banner is-warning">{contractRenewalError}</div>
                     ) : null}
-                    {/* Die Gehaltsverhandlung („Verlängern") öffnet als eigenes
-                        Overlay-Fenster (ContractRenewalNegotiationModal, gemountet
-                        in FoundationShellRouterBody) — der frühere Inline-Banner
-                        mit nacktem Zahlenfeld ist dadurch ersetzt. */}
+                    {/* „Verlängern" öffnet den Verhandlungstisch (VerlaengerungsTischHost, gemountet in
+                        FoundationShellRouterBody) — dasselbe Fenster wie im Transfermarkt. */}
                     {selectedTeamRosterActionHint ? (
                       <div className={`team-roster-action-status${selectedTeamRosterActionsAvailable ? " is-ready" : " is-locked"}`}>
                         <strong>{selectedTeamRosterActionsAvailable ? "Aktionen aktiv" : "Nur Ansicht"}</strong>
