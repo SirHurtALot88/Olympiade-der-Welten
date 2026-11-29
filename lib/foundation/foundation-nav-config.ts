@@ -39,7 +39,7 @@ export const FOUNDATION_NAV_GROUPS: FoundationNavGroup[] = [
         tooltip: "Saison-Spielplan: welche Disziplinen an welchem Spieltag laufen — farbcodiert nach Achse.",
         icon: "≣",
       },
-      { id: "lineup", label: "Taktik", tooltip: "Spieler setzen, Formplan und Team-Taktik — Focus Mode.", icon: "▣" },
+      { id: "lineup", label: "Taktik", tooltip: "Spieler setzen, Formplan, Form-Bilanz und Team-Taktik — Focus Mode.", icon: "▣" },
       { id: "matchdayArena", label: "Arena", tooltip: "Spieltag live: Disziplinen mit echten Save-Werten (Wert/Fatigue/Form) durchspielen.", icon: "◉" },
       // Entwurf des Battle Mode. Steht bewusst NEBEN der Arena statt unter "Info":
       // beurteilen laesst er sich nur da, wo man ihn mit der echten Arena vergleicht.
@@ -103,7 +103,7 @@ export const FOUNDATION_NAV_GROUPS: FoundationNavGroup[] = [
     label: "Verwaltung",
     items: [
       { id: "generator", label: "Generator", tooltip: "Spieler generieren.", icon: "+" },
-      { id: "teamSettings", label: "Settings", tooltip: "Team-Konfiguration und Speicherstände.", icon: "⚙" },
+      { id: "teamSettings", label: "Einstellungen", tooltip: "Team-Konfiguration und Speicherstände.", icon: "⚙" },
     ],
   },
   // Bewusst die letzte Gruppe: das Konzept (docs/BUGFIXING_AGENT.md, "Der Changelog") verlangt den

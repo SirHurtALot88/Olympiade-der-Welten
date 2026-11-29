@@ -14,7 +14,7 @@ const homeV2Path = path.join(root, "app/foundation/home-v2/HomeV2Client.tsx");
 const navConfigPath = path.join(root, "lib/foundation/foundation-nav-config.ts");
 const viewRoutingPath = path.join(root, "lib/foundation/foundation-view-routing.ts");
 const facilitiesOverviewV2Path = path.join(root, "app/foundation/facilities-overview-v2/FacilitiesOverviewV2Client.tsx");
-const scoutingHubV2Path = path.join(root, "app/foundation/scouting-center-v2/ScoutingCenterV2Client.tsx");
+const scoutingModernPath = path.join(root, "app/foundation/scouting-modern/ScoutingModern.tsx");
 const inboxV2Path = path.join(root, "app/foundation/inbox-v2/PostfachModern.tsx");
 const globalsPath = path.join(root, "app/globals.css");
 
@@ -26,7 +26,6 @@ const facilitiesOverviewV2NewLookPath = path.join(
   root,
   "app/foundation/facilities-overview-v2/FacilitiesOverviewV2NewLook.tsx",
 );
-const scoutingHubV2NewLookPath = path.join(root, "app/foundation/scouting-center-v2/ScoutingCenterV2NewLook.tsx");
 
 async function readConcat(...paths: string[]) {
   const parts = await Promise.all(paths.map((p) => fs.readFile(p, "utf8")));
@@ -156,7 +155,7 @@ describe("foundation ui v2 roadmap contract", () => {
     expect(pageTypesText).toContain('| "facilitiesOverviewV2"');
     expect(pageTypesText).toContain('| "scoutingCenterV2"');
     expect(pageTypesText).toContain('| "inboxV2"');
-    expect(shellText).toContain("<ScoutingCenterV2Client");
+    expect(shellText).toContain("<ScoutingModern");
     expect(shellText).toContain("<PostfachModern");
     expect(navText).toContain('{ id: "inboxV2", label: "Inbox"');
     expect(moduleHelpersText).toContain('label: "Scouting Hub"');
@@ -173,12 +172,11 @@ describe("foundation ui v2 roadmap contract", () => {
   });
 
   it("keeps scouting hub v2 as transfermarkt summary, not standalone center", async () => {
-    const fileText = await readConcat(scoutingHubV2Path, scoutingHubV2NewLookPath);
+    const fileText = await readConcat(scoutingModernPath);
 
     expect(fileText).toContain("Scouting");
     expect(fileText).toContain("Transfermarkt öffnen");
-    expect(fileText).toContain("Scouting-Warteschlange");
-    expect(fileText).toContain("ScoutingPriorityQueue");
+    expect(fileText).toContain('data-testid="scouting-wunschliste"');
     expect(fileText).toContain("scoutPipeline");
   });
 

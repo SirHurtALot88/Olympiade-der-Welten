@@ -31,6 +31,7 @@ type Arena = {
   duellReihenfolge: (f?: "parallel" | "nacheinander") => string;
   duellEnthuellungsFolge: (d: string, saat: number) => Folge;
   hockeyPuckBild: (f?: "alt" | "neu" | null) => string;
+  hockeyRollen?: (r: unknown) => unknown;
   hockeyTorSonde: (saat: number) => TorSonde;
   hockeyWall: (an?: boolean | null) => boolean;
 };
@@ -134,6 +135,9 @@ describe("(x) Hockey: gezeigt = gebucht am Tor, kein Teleport", () => {
 
   it("Befund: mit der alten Anzeige liegt der Puck im 2v2 oefter im Netz, als Tore fallen, und springt", () => {
     A.hockeyPuckBild("alt");
+    // Der Befund stammt von der Torwart-Regel vom 22.11. (vor den Hockey-Rollen, 28.11.): mit Rollen steht die Defensive im 2v2
+    // hinter der Scheibe, die Schuesse kommen aus anderen Winkeln, und die Zaehlung der alten Anzeige ist nicht mehr dieselbe.
+    if (A.hockeyRollen) A.hockeyRollen("alt");
     try {
       setzeKader(0, 2);
       let zuviel = 0, spruenge = 0;
@@ -146,6 +150,7 @@ describe("(x) Hockey: gezeigt = gebucht am Tor, kein Teleport", () => {
       expect(spruenge).toBeGreaterThan(10);
     } finally {
       A.hockeyPuckBild("neu");
+      if (A.hockeyRollen) A.hockeyRollen(null);
     }
   }, 120_000);
 

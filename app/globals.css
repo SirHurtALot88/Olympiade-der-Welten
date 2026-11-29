@@ -15063,13 +15063,6 @@ button.selected-roster-pps-axis-sortable:focus-visible {
   font-weight: 600;
 }
 
-@media (min-width: 960px) {
-  
-}
-
-@media (max-width: 560px) {
-  
-}
 
 .player-attribute-progress-sparkline-grid {
   display: grid;
@@ -35144,7 +35137,6 @@ button.market-v2-bucket-card.is-selected {
 
 .home-v2-shell,
 .facilities-overview-v2-shell,
-.scouting-center-v2-shell,
 .inbox-v2-shell {
   display: grid;
   gap: 18px;
@@ -35161,7 +35153,6 @@ button.market-v2-bucket-card.is-selected {
 
 .home-v2-header,
 .facilities-overview-v2-header,
-.scouting-center-v2-header,
 .inbox-v2-header {
   display: flex;
   justify-content: space-between;
@@ -35192,7 +35183,6 @@ button.market-v2-bucket-card.is-selected {
 .home-v2-header-actions,
 .home-v2-action-row,
 .facilities-overview-v2-actions,
-.scouting-center-v2-actions,
 .inbox-v2-actions {
   display: flex;
   flex-wrap: wrap;
@@ -37408,8 +37398,7 @@ button.foundation-team-portrait-card {
 }
 
 .facilities-overview-v2-top,
-.facilities-overview-v2-grid,
-.scouting-center-v2-summary {
+.facilities-overview-v2-grid {
   display: grid;
   gap: 16px;
 }
@@ -37428,27 +37417,6 @@ button.foundation-team-portrait-card {
   padding: 16px;
 }
 
-.scouting-center-v2-summary {
-  grid-template-columns: 1fr 2fr;
-}
-
-.scouting-center-v2-regions {
-  display: grid;
-  gap: 10px;
-}
-
-.scouting-center-v2-bar {
-  height: 8px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-}
-
-.scouting-center-v2-bar span {
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, #ffd054, #76d7ff);
-}
 
 .inbox-v2-layout {
   display: grid;
@@ -37834,308 +37802,12 @@ button.foundation-team-portrait-card {
 
 /* Scouting Tab Rework — priority queue + scouting report (Velo-Victory/FM26 inspired dark-glass cards) */
 
-.scouting-queue-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.scouting-queue-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 22px;
-  border-radius: 18px;
-  border: 1px dashed rgba(112, 138, 187, 0.28);
-  background: linear-gradient(180deg, rgba(11, 18, 32, 0.7), rgba(9, 15, 27, 0.6));
-}
-
-.scouting-queue-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.scouting-queue-row-wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.scouting-queue-slot-divider {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 4px 0;
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: rgba(226, 232, 240, 0.55);
-}
-
-.scouting-queue-slot-divider::before,
-.scouting-queue-slot-divider::after {
-  content: "";
-  flex: 1 1 auto;
-  height: 1px;
-  background: rgba(148, 163, 184, 0.22);
-}
-
-.scouting-queue-row {
-  display: grid;
-  grid-template-columns: auto auto auto 1fr auto auto;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border-radius: 16px;
-  border: 1px solid rgba(112, 138, 187, 0.2);
-  background: linear-gradient(180deg, rgba(11, 18, 32, 0.92), rgba(9, 15, 27, 0.85));
-  cursor: grab;
-  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
-}
-
-.scouting-queue-row:active {
-  cursor: grabbing;
-}
-
-.scouting-queue-row.is-dragging {
-  opacity: 0.5;
-}
-
-.scouting-queue-row.is-drop-target {
-  border-color: rgba(94, 156, 255, 0.6);
-  box-shadow: 0 0 0 2px rgba(94, 156, 255, 0.22);
-  transform: translateY(-1px);
-}
-
-.scouting-queue-row.is-selected {
-  border-color: rgba(94, 156, 255, 0.5);
-}
-
-.scouting-queue-row.is-focus {
-  border-color: rgba(240, 190, 90, 0.55);
-  background: linear-gradient(180deg, rgba(45, 34, 12, 0.55), rgba(9, 15, 27, 0.9));
-  box-shadow: inset 0 0 0 1px rgba(240, 190, 90, 0.14);
-}
-
-.scouting-queue-row.is-bookmarked {
-  opacity: 0.78;
-}
-
-.scouting-queue-row.is-fully-scouted:not(.is-focus) {
-  border-color: rgba(86, 196, 142, 0.4);
-}
-
-.scouting-queue-rank {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
-  background: rgba(148, 163, 184, 0.16);
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: rgba(226, 232, 240, 0.85);
-}
-
-.scouting-queue-row.is-focus .scouting-queue-rank {
-  background: rgba(240, 190, 90, 0.35);
-  color: #1f1706;
-}
-
-.scouting-queue-drag-handle {
-  color: rgba(148, 163, 184, 0.5);
-  font-size: 1rem;
-  line-height: 1;
-}
-
-.scouting-queue-portrait {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 1px solid rgba(112, 138, 187, 0.28);
-  background: rgba(15, 23, 42, 0.6);
-  padding: 0;
-  cursor: pointer;
-  flex: 0 0 auto;
-}
-
-.scouting-queue-portrait img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.scouting-queue-portrait-fallback {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: rgba(226, 232, 240, 0.8);
-}
-
-.scouting-queue-info {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  min-width: 0;
-  background: none;
-  border: none;
-  padding: 0;
-  text-align: left;
-  cursor: pointer;
-  color: inherit;
-}
-
-.scouting-queue-info strong {
-  font-size: 0.92rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 100%;
-}
-
-.scouting-queue-info small {
-  color: rgba(226, 232, 240, 0.55);
-  font-size: 0.72rem;
-}
-
-.scouting-queue-status {
-  font-size: 0.72rem;
-}
 
 /* T-059: ersetzt die vormals handgerollte scouting-queue-progress-*-Bar
    durch die geteilte `NlProgressBar` (siehe ScoutingPriorityQueue.tsx) —
    nur noch die kompakte Track-Höhe für den dichten Listen-Kontext bleibt
    als lokaler Override. */
-.is-new-look .scouting-queue-progress-bar {
-  width: 100%;
-  margin-top: 2px;
-}
-.is-new-look .scouting-queue-progress-bar .nl-progress-track {
-  max-width: 140px;
-  height: 6px;
-}
 
-.scouting-queue-badge.is-focus {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 0.68rem;
-  font-weight: 700;
-  background: rgba(240, 190, 90, 0.24);
-  color: #ffe8b0;
-  white-space: nowrap;
-}
-
-.scouting-queue-remove {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 999px;
-  border: 1px solid rgba(219, 68, 68, 0.28);
-  background: rgba(219, 68, 68, 0.12);
-  color: #f3b7b0;
-  cursor: pointer;
-  flex: 0 0 auto;
-}
-
-.scouting-queue-remove:hover {
-  background: rgba(219, 68, 68, 0.24);
-}
-
-.scouting-report-section {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.scouting-report-empty {
-  padding: 22px;
-  border-radius: 18px;
-  border: 1px dashed rgba(112, 138, 187, 0.28);
-  background: linear-gradient(180deg, rgba(11, 18, 32, 0.7), rgba(9, 15, 27, 0.6));
-}
-
-.scouting-report-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.scouting-report-header {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  padding: 16px;
-  border-radius: 20px;
-  border: 1px solid rgba(112, 138, 187, 0.22);
-  background: linear-gradient(135deg, rgba(20, 28, 46, 0.92), rgba(9, 15, 27, 0.92));
-}
-
-.scouting-report-portrait {
-  width: 72px;
-  height: 72px;
-  border-radius: 16px;
-  overflow: hidden;
-  border: 1px solid rgba(112, 138, 187, 0.3);
-  background: rgba(15, 23, 42, 0.6);
-  padding: 0;
-  cursor: pointer;
-  flex: 0 0 auto;
-}
-
-.scouting-report-portrait img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.scouting-report-portrait-fallback {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  font-size: 1.1rem;
-  font-weight: 700;
-}
-
-.scouting-report-header-info {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-.scouting-report-header-info h3 {
-  margin: 0;
-  font-size: 1.3rem;
-}
-
-.scouting-report-meta-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  font-size: 0.82rem;
-}
 
 .scouting-status-pill {
   display: inline-flex;
@@ -38156,172 +37828,6 @@ button.foundation-team-portrait-card {
   color: #ffe8b0;
 }
 
-.scouting-report-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-  flex: 0 0 auto;
-}
-
-.scouting-report-actions .is-danger {
-  color: #f3b7b0;
-}
-
-.scouting-report-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.scouting-report-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 16px;
-  border-radius: 18px;
-  border: 1px solid rgba(112, 138, 187, 0.2);
-  background: linear-gradient(180deg, rgba(11, 18, 32, 0.9), rgba(9, 15, 27, 0.85));
-}
-
-.scouting-report-stars {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.scouting-report-po {
-  font-size: 0.82rem;
-  color: rgba(226, 232, 240, 0.75);
-}
-
-.scouting-report-potential-band {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(94, 156, 255, 0.18);
-  font-size: 0.7rem;
-}
-
-.scouting-report-impact-summary {
-  margin: 0;
-  font-size: 0.85rem;
-  color: rgba(226, 232, 240, 0.8);
-}
-
-.scouting-report-impact-summary .is-positive {
-  color: #abc994;
-}
-
-.scouting-report-impact-summary .is-negative {
-  color: #c9827a;
-}
-
-.scouting-report-axis-impact-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.scouting-report-axis-pill {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 6px 10px;
-  border-radius: 12px;
-  background: rgba(148, 163, 184, 0.12);
-  font-size: 0.72rem;
-}
-
-.scouting-report-axis-pill.is-positive {
-  background: rgba(72, 136, 79, 0.22);
-}
-
-.scouting-report-axis-pill.is-negative {
-  background: rgba(142, 71, 71, 0.22);
-}
-
-.scouting-report-discipline-impact {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.78rem;
-}
-
-.scouting-report-discipline-impact li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 4px 0;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
-}
-
-.scouting-report-discipline-impact li .is-positive {
-  color: #abc994;
-}
-
-.scouting-report-discipline-impact li .is-negative {
-  color: #c9827a;
-}
-
-.scouting-report-traits {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.scouting-report-market-row {
-  display: flex;
-  gap: 20px;
-}
-
-.scouting-report-market-row > div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 0.8rem;
-}
-
-.scouting-report-specialties {
-  margin: 4px 0 0;
-  font-size: 0.82rem;
-}
-
-.scouting-report-axis-stars {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.scouting-report-axis-placeholder {
-  margin: 8px 0 0;
-  font-size: 0.85rem;
-}
-
-.scouting-report-impact-note {
-  display: block;
-  margin: 4px 0 8px;
-  font-size: 0.72rem;
-}
-
-.scouting-report-discipline-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 10px;
-}
-
-.scouting-report-discipline-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 16px;
-  background: rgba(148, 163, 184, 0.08);
-}
 
 .scouting-recommendations-section {
   display: flex;
@@ -38350,59 +37856,6 @@ button.foundation-team-portrait-card {
   margin: 0;
 }
 
-.scouting-report-market-row strong {
-  font-size: 1rem;
-}
-
-.scouting-report-queue-picker {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.scouting-report-queue-picker-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.scouting-report-queue-chip {
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(112, 138, 187, 0.25);
-  background: rgba(15, 23, 42, 0.5);
-  color: inherit;
-  cursor: pointer;
-  font-size: 0.78rem;
-}
-
-.scouting-report-queue-chip:hover {
-  border-color: rgba(94, 156, 255, 0.5);
-}
-
-@media (max-width: 900px) {
-  .scouting-queue-row {
-    grid-template-columns: auto auto 1fr auto;
-  }
-
-  .scouting-queue-badge.is-focus {
-    display: none;
-  }
-
-  .scouting-report-header {
-    flex-wrap: wrap;
-  }
-
-  .scouting-report-actions {
-    align-items: flex-start;
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
-
-  .scouting-report-grid {
-    grid-template-columns: 1fr;
-  }
-}
 
 @media (max-width: 1200px) {
   .home-v2-kpi-grid {
@@ -38436,12 +37889,11 @@ button.foundation-team-portrait-card {
   }
 
   .facilities-overview-v2-top,
-  .scouting-center-v2-summary,
-  .scouting-hub-v2-recruitment,
-  .scouting-hub-v2-disclosure-grid,
-  .scouting-hub-v2-target-grid,
-  .scouting-overview-stats,
-  .inbox-v2-layout {
+.scouting-hub-v2-recruitment,
+.scouting-hub-v2-disclosure-grid,
+.scouting-hub-v2-target-grid,
+.scouting-overview-stats,
+.inbox-v2-layout {
     grid-template-columns: 1fr;
   }
 
@@ -43797,8 +43249,6 @@ button.foundation-team-portrait-card {
    Content-Spalte passt statt die Seite seitlich zu schieben. Summaryrow teilt
    dasselbe Raster; die Scroll-Container werden auf die Elternbreite geklemmt,
    damit ihr overflow-x tatsächlich greift (Flex-Column-Cross-Axis). */
-@media (max-width: 1080px) {
-}
 
 
 .is-new-look .nl-ranks-metric-chart-scroll {
@@ -43806,8 +43256,6 @@ button.foundation-team-portrait-card {
   max-width: 100%;
 }
 
-@media (max-width: 900px) {
-}
 
 /* ============================================================
    NEUER LOOK — Liga-Leaders (nl-leaders-*)
@@ -46908,7 +46356,6 @@ button.foundation-team-portrait-card {
 }
 
 .is-new-look .nl-market-eyebrow,
-.is-new-look .nl-scout-eyebrow,
 .is-new-look .nl-thist-eyebrow {
   font-size: 11px;
   font-weight: 600;
@@ -46918,7 +46365,6 @@ button.foundation-team-portrait-card {
 }
 
 .is-new-look .nl-market-muted,
-.is-new-look .nl-scout-muted,
 .is-new-look .nl-thist-muted {
   margin: 0;
   font-size: 13px;
@@ -47041,8 +46487,7 @@ button.foundation-team-portrait-card {
    (gemessen 4,09:1 unter S-C-Theme). Deshalb das F1-Primärknopf-Muster:
    Akzent-FLÄCHE + --nl-accent-ink — die Tinte ist per accentTextFor für alle
    32 Teams gegen die Akzentfläche gerechnet. */
-.is-new-look .nl-market-primary-action,
-.is-new-look .nl-scout-primary-action {
+.is-new-look .nl-market-primary-action {
   padding: 8px 16px;
   border-radius: var(--nl-r-pill);
   border: 1px solid var(--nl-accent);
@@ -47054,8 +46499,7 @@ button.foundation-team-portrait-card {
   transition: background var(--nl-t-fast) var(--nl-ease), color var(--nl-t-fast) var(--nl-ease);
 }
 
-.is-new-look .nl-market-primary-action:hover:not(:disabled),
-.is-new-look .nl-scout-primary-action:hover {
+.is-new-look .nl-market-primary-action:hover:not(:disabled) {
   background: var(--nl-accent);
   color: var(--nl-accent-ink);
 }
@@ -47067,7 +46511,6 @@ button.foundation-team-portrait-card {
 
 .is-new-look .nl-market-secondary-action,
 .is-new-look .nl-market-inline-action,
-.is-new-look .nl-scout-inline-action,
 .is-new-look .nl-thist-inline-action {
   padding: 5px 12px;
   border-radius: var(--nl-r-pill);
@@ -47082,7 +46525,6 @@ button.foundation-team-portrait-card {
 
 .is-new-look .nl-market-secondary-action:hover:not(:disabled),
 .is-new-look .nl-market-inline-action:hover,
-.is-new-look .nl-scout-inline-action:hover,
 .is-new-look .nl-thist-inline-action:hover:not(:disabled) {
   border-color: var(--nl-accent);
 }
@@ -49212,284 +48654,13 @@ button.foundation-team-portrait-card {
    "Neuer Look" — Seite: Scouting-Center V2 (.nl-scout)
    Nur aktiv unterhalb von `.is-new-look` (Flag-gated, additiv).
    ============================================================ */
-.is-new-look .nl-scout {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s4);
-  color: var(--nl-ink);
-  font-family: var(--nl-sans);
-}
 
-.is-new-look .nl-scout-header-meta {
-  margin: 0;
-  font-size: 13px;
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-scout-header-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--nl-s2);
-}
-
-.is-new-look .nl-scout-stats {
-  flex-wrap: wrap;
-}
-
-.is-new-look .nl-scout-rate-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--nl-s2);
-  margin-top: var(--nl-s3);
-}
-
-.is-new-look .nl-scout-status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 10px;
-  border-radius: var(--nl-r-pill);
-  border: 1px solid var(--nl-line-2);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.is-new-look .nl-scout-status-pill.is-ready {
-  border-color: color-mix(in srgb, var(--nl-good) 50%, var(--nl-line-2));
-  color: var(--nl-good);
-}
-
-.is-new-look .nl-scout-status-pill.is-focus {
-  border-color: color-mix(in srgb, var(--nl-accent) 50%, var(--nl-line-2));
-  color: var(--nl-accent);
-}
 
 /* Reveal-Ladder mit Stufen-Highlight */
-.is-new-look .nl-scout-reveal-ladder {
-  display: flex;
-  gap: var(--nl-s2);
-  flex-wrap: wrap;
-  margin-bottom: var(--nl-s3);
-}
 
-.is-new-look .nl-scout-reveal-step {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  min-width: 58px;
-  padding: var(--nl-s2);
-  border-radius: var(--nl-r-md);
-  border: 1px solid var(--nl-line);
-  background: var(--nl-panel-2);
-  /* G4: Stufen-Labels der Scouting-Leiter tragen Information (gemessen 3,76:1). */
-  color: var(--nl-mut);
-  transition: border-color var(--nl-t-fast) var(--nl-ease), background var(--nl-t-fast) var(--nl-ease);
-}
-
-.is-new-look .nl-scout-reveal-step small {
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.is-new-look .nl-scout-reveal-dot {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 1px solid var(--nl-line-2);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.is-new-look .nl-scout-reveal-step.is-reached {
-  color: var(--nl-ink);
-  border-color: color-mix(in srgb, var(--nl-accent) 35%, var(--nl-line));
-  background: color-mix(in srgb, var(--nl-accent) 8%, var(--nl-panel-2));
-}
-
-.is-new-look .nl-scout-reveal-step.is-reached .nl-scout-reveal-dot {
-  border-color: var(--nl-accent);
-  color: var(--nl-accent);
-}
-
-.is-new-look .nl-scout-reveal-step.is-current {
-  border-color: var(--nl-accent);
-  background: var(--nl-accent-soft);
-  box-shadow: 0 0 0 1px var(--nl-accent), var(--nl-e1);
-}
-
-.is-new-look .nl-scout-reveal-step.is-current .nl-scout-reveal-dot {
-  background: var(--nl-accent);
-  color: var(--nl-accent-ink);
-}
-
-.is-new-look .nl-scout-reveal-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.is-new-look .nl-scout-reveal-pill {
-  padding: 2px 9px;
-  border-radius: var(--nl-r-pill);
-  border: 1px solid var(--nl-line);
-  font-size: 11px;
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-scout-reveal-pill.is-base {
-  border-color: color-mix(in srgb, var(--nl-good) 40%, var(--nl-line));
-  color: var(--nl-good);
-}
-
-.is-new-look .nl-scout-reveal-pill.is-visible {
-  border-color: color-mix(in srgb, var(--nl-accent) 40%, var(--nl-line));
-  color: var(--nl-ink);
-}
-
-.is-new-look .nl-scout-reveal-pill.is-hidden {
-  opacity: 0.6;
-}
 
 /* Empfehlungs-/Portrait-Karten mit Intel-Ring */
-.is-new-look .nl-scout-focus-strip {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s2);
-  margin: var(--nl-s3) 0;
-}
 
-.is-new-look .nl-scout-ready-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: var(--nl-s3);
-  margin-top: var(--nl-s2);
-}
-
-.is-new-look .nl-scout-player-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s3);
-  padding: var(--nl-s3);
-  border-radius: var(--nl-r-md);
-  border: 1px solid var(--nl-line);
-  background: linear-gradient(180deg, var(--nl-panel), var(--nl-panel-2));
-  box-shadow: var(--nl-e1);
-}
-
-.is-new-look .nl-scout-player-card.is-ready {
-  border-color: color-mix(in srgb, var(--nl-good) 40%, var(--nl-line));
-}
-
-.is-new-look .nl-scout-player-card-top {
-  display: flex;
-  gap: var(--nl-s3);
-  align-items: center;
-}
-
-.is-new-look .nl-scout-player-portrait {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  border: 1px solid var(--nl-line-2);
-  background: var(--nl-panel-2);
-  overflow: visible;
-  padding: 0;
-  cursor: pointer;
-  flex: none;
-}
-
-.is-new-look .nl-scout-player-portrait img {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.is-new-look .nl-scout-player-portrait-fallback {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-scout-intel-ring {
-  position: absolute;
-  inset: -14px;
-  pointer-events: none;
-}
-
-.is-new-look .nl-scout-intel-gauge {
-  width: 100%;
-}
-
-.is-new-look .nl-scout-intel-gauge .nl-gauge-copy {
-  display: none;
-}
-
-.is-new-look .nl-scout-player-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.is-new-look .nl-scout-player-copy strong {
-  font-size: 14px;
-}
-
-.is-new-look .nl-scout-player-copy small {
-  font-size: 11px;
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-scout-player-card-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--nl-s2);
-}
-
-.is-new-look .nl-scout-report-picker {
-  margin-top: var(--nl-s3);
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s2);
-}
-
-.is-new-look .nl-scout-report-picker-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--nl-s1);
-}
-
-.is-new-look .nl-scout-picker-chip {
-  padding: 4px 11px;
-  border-radius: var(--nl-r-pill);
-  border: 1px solid var(--nl-line-2);
-  background: transparent;
-  color: var(--nl-ink);
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.is-new-look .nl-scout-picker-chip:hover {
-  border-color: var(--nl-accent);
-}
-
-.is-new-look .nl-scout-footer-actions {
-  display: flex;
-  justify-content: flex-start;
-}
-
-.is-new-look .nl-scout-recommend-empty {
-  margin-top: var(--nl-s2);
-}
 
 /* ============================================================
    "Neuer Look" — Seite: Transfer-Historie V2 (.nl-thist)
@@ -55459,8 +54630,6 @@ button.foundation-team-portrait-card {
   }
 }
 
-@media (max-width: 900px) {
-}
 
 /* --- #56 Preisgeld-Verteilung: anklickbare Balken ----------------- */
 .is-new-look .nl-prize-dist-bars {
@@ -60984,19 +60153,10 @@ span.nl-facility-ampel-chip {
 }
 
 /* --- Scouting #70: Live-Fortschritts-Strip Fokus --- */
-.is-new-look .nl-scout-focus-progress {
-  margin: 0 0 var(--nl-s1);
-}
+
 
 /* --- Scouting #71: Achsen-Mini-Radar auf Kaufbereit-Karten --- */
-.is-new-look .nl-scout-player-radar {
-  display: flex;
-  justify-content: center;
-  padding: var(--nl-s1) 0;
-}
-.is-new-look .nl-scout-player-radar .nl-radar {
-  width: 168px;
-}
+
 
 /* ============================================================
    NEUER LOOK — Batch b9: Historie (nl-thist-*) & Sponsoren
@@ -61701,70 +60861,14 @@ span.nl-facility-ampel-chip {
    ============================================================ */
 
 
-
-
-
-
-
-
-
-
 /* --- Angebotsliste: eine Karte je Verleiher, günstigster Zins oben --- */
-
-
-
-
 
 
 /* K2 (Audit „markt"): Wappen + Name als eigene, nie zerreißbare Gruppe — die Badges (rechts)
    brechen als Ganzes in die naechste Zeile um, statt sich in den Namen zu schieben. */
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* --- Kredit-Aufnahme: Slider + exakter Betrag + Laufzeit + Live-Quote --- */
-
-
-
-
 
 
 .is-new-look .nl-credits-slider {
@@ -61780,102 +60884,17 @@ span.nl-facility-ampel-chip {
 }
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* --- Aktive Kredite: "Vorzeitig ablösen" Inline-Aktion ------------- */
-
-
-
-
-
-
 
 
 /* --- Grafik-Welle 2: Kreditrahmen-Gauge ---------------------------- */
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* --- Grafik-Welle 2: Tilgung-vs-Cashflow --------------------------- */
-
-
-
-
-
-
-
-
-
-
 
 
 /* K3 (Audit „markt"): Einnahmen-Referenz als Legendenpunkt statt abgeschnittenem SVG-Text —
    kurzer gestrichelter Strich, derselbe Look wie die Linie im Balken (siehe Marker oben). */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 /* --- Grafik-Welle 2: Slider-Farbfeedback ---------------------------- */
@@ -61885,26 +60904,7 @@ span.nl-facility-ampel-chip {
 }
 
 
-
-
-
-
-
 /* --- Grafik-Welle 2: Season-1 Vault-Empty-State --------------------- */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 /* --- #182: Liga-Kreditübersicht --- */
@@ -61919,52 +60919,10 @@ span.nl-facility-ampel-chip {
 */
 
 
-
-
-
-
-
-
-
-
 /* Eigene Beteiligung hervorheben — als Schuldner ODER als Geldgeber. */
 
 
 /* Beendetes bleibt lesbar, tritt aber zurueck. */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 /* --- Reduced Motion (Batch b9) ------------------------------------ */
@@ -64342,553 +63300,41 @@ span.nl-facility-ampel-chip {
    Formular-lastige Seite: Feld-Raster, Kennzahl-Kacheln,
    Team-Karten und Tabellen in eigenen Scroll-Rahmen.
    ============================================================ */
-.is-new-look .nl-teamsettings {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s4);
-  color: var(--nl-ink);
-  font-family: var(--nl-sans);
-}
+
 
 /* --- Header-Karte ---------------------------------------------------- */
-.is-new-look .nl-teamsettings-header {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--nl-s4);
-  justify-content: space-between;
-  align-items: flex-start;
-}
 
-.is-new-look .nl-teamsettings-header-copy {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s2);
-  min-width: 0;
-  flex: 1 1 480px;
-}
-
-.is-new-look .nl-teamsettings-eyebrow {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-teamsettings-title {
-  margin: 0;
-  font-family: var(--nl-display);
-  font-size: clamp(24px, 3vw, 32px);
-  line-height: 1.1;
-  color: var(--nl-ink);
-}
-
-.is-new-look .nl-teamsettings-header-chips {
-  flex-wrap: wrap;
-}
-
-.is-new-look .nl-teamsettings-header-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--nl-s2);
-  align-items: flex-start;
-}
 
 /* --- Karten & Unterbereiche ------------------------------------------ */
-.is-new-look .nl-teamsettings-card .nl-card-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s4);
-}
 
-.is-new-look .nl-teamsettings-subpanel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s3);
-  padding: var(--nl-s4);
-  border: 1px solid var(--nl-line);
-  border-radius: var(--nl-r-md);
-  background: var(--nl-panel-2);
-}
-
-.is-new-look .nl-teamsettings-subpanel.is-nested {
-  background: var(--nl-panel);
-}
-
-.is-new-look .nl-teamsettings-subhead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--nl-s2);
-  justify-content: space-between;
-}
-
-.is-new-look .nl-teamsettings-subhead h4 {
-  margin: 0;
-  font-family: var(--nl-display);
-  font-size: 16px;
-  color: var(--nl-ink);
-}
 
 /* --- Text-Bausteine --------------------------------------------------- */
-.is-new-look .nl-teamsettings-note {
-  margin: 0;
-  font-size: 12px;
-  color: var(--nl-mut);
-}
 
-.is-new-look .nl-teamsettings-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--nl-s1);
-  padding: 2px 10px;
-  border: 1px solid var(--nl-line);
-  border-radius: var(--nl-r-pill);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-teamsettings-hint.is-warn {
-  border-color: color-mix(in srgb, var(--nl-warn) 55%, var(--nl-line));
-  color: var(--nl-warn);
-}
-
-.is-new-look .nl-teamsettings-pill-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--nl-s2);
-}
-
-.is-new-look .nl-teamsettings-status {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 10px;
-  border-radius: var(--nl-r-pill);
-  border: 1px solid var(--nl-line-2);
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-teamsettings-status.is-good {
-  border-color: color-mix(in srgb, var(--nl-good) 55%, var(--nl-line-2));
-  color: var(--nl-good);
-}
-
-.is-new-look .nl-teamsettings-status.is-warn {
-  border-color: color-mix(in srgb, var(--nl-warn) 55%, var(--nl-line-2));
-  color: var(--nl-warn);
-}
-
-.is-new-look .nl-teamsettings-status.is-risk {
-  border-color: color-mix(in srgb, var(--nl-risk) 55%, var(--nl-line-2));
-  color: var(--nl-risk);
-}
-
-.is-new-look .nl-teamsettings-status.is-info {
-  border-color: color-mix(in srgb, var(--nl-accent) 55%, var(--nl-line-2));
-  color: var(--nl-accent);
-}
-
-.is-new-look .nl-teamsettings-messages {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s1);
-}
-
-.is-new-look .nl-teamsettings-msg {
-  margin: 0;
-  padding: var(--nl-s2) var(--nl-s3);
-  border: 1px solid var(--nl-line);
-  border-radius: var(--nl-r-sm);
-  background: var(--nl-panel-2);
-  font-size: 13px;
-  color: var(--nl-ink);
-}
-
-.is-new-look .nl-teamsettings-msg strong {
-  margin-right: var(--nl-s2);
-}
-
-.is-new-look .nl-teamsettings-msg.is-good {
-  border-color: color-mix(in srgb, var(--nl-good) 45%, var(--nl-line));
-  color: var(--nl-good);
-}
-
-.is-new-look .nl-teamsettings-msg.is-warn {
-  border-color: color-mix(in srgb, var(--nl-warn) 45%, var(--nl-line));
-  color: var(--nl-warn);
-}
-
-.is-new-look .nl-teamsettings-msg.is-risk {
-  border-color: color-mix(in srgb, var(--nl-risk) 45%, var(--nl-line));
-  color: var(--nl-risk);
-}
-
-.is-new-look .nl-teamsettings-empty {
-  margin: 0;
-  padding: var(--nl-s3);
-  font-size: 13px;
-  color: var(--nl-mut);
-}
 
 /* --- Buttons ---------------------------------------------------------- */
-.is-new-look .nl-teamsettings-btn {
-  padding: 7px 14px;
-  border-radius: var(--nl-r-pill);
-  border: 1px solid var(--nl-line-2);
-  background: var(--nl-panel-2);
-  color: var(--nl-ink);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: border-color var(--nl-t-fast) var(--nl-ease), background var(--nl-t-fast) var(--nl-ease);
-}
 
-.is-new-look .nl-teamsettings-btn:hover:not(:disabled) {
-  border-color: var(--nl-accent);
-}
-
-.is-new-look .nl-teamsettings-btn:focus-visible {
-  outline: var(--nl-focus-ring);
-  outline-offset: 2px;
-}
-
-.is-new-look .nl-teamsettings-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.is-new-look .nl-teamsettings-btn.is-primary {
-  border-color: color-mix(in srgb, var(--nl-accent) 60%, var(--nl-line-2));
-  background: var(--nl-accent-soft);
-  color: var(--nl-accent);
-}
-
-.is-new-look .nl-teamsettings-btn.is-danger {
-  border-color: color-mix(in srgb, var(--nl-risk) 60%, var(--nl-line-2));
-  color: var(--nl-risk);
-}
 
 /* W5 (Befund 2): "Löschen" stand in jeder Save-Karte direkt neben den harmlosen Aktionen —
    ein Zwischenraum genügt hier als räumliches Zwei-Stufen-Signal, ohne die Zeile umzubauen. */
-.is-new-look .nl-teamsettings-actions.is-compact .nl-teamsettings-btn.is-danger {
-  margin-left: auto;
-}
 
-.is-new-look .nl-teamsettings-btn.is-small {
-  padding: 4px 10px;
-  font-size: 12px;
-}
-
-.is-new-look .nl-teamsettings-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--nl-s2);
-}
-
-.is-new-look .nl-teamsettings-actions.is-compact {
-  gap: var(--nl-s1);
-}
 
 /* W5 (Befund 2): eigene, klar abgesetzte Gefahrenzone statt destruktiver Aktionen im normalen
    Button-Fluss. */
-.is-new-look .nl-teamsettings-dangerzone {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--nl-s3);
-  padding: var(--nl-s3) var(--nl-s4);
-  border: 1px dashed color-mix(in srgb, var(--nl-risk) 45%, var(--nl-line-2));
-  border-radius: var(--nl-r-md);
-  background: color-mix(in srgb, var(--nl-risk) 6%, transparent);
-}
 
-.is-new-look .nl-teamsettings-dangerzone-head {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  max-width: 62ch;
-}
-
-.is-new-look .nl-teamsettings-dangerzone-head strong {
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--nl-risk);
-}
 
 /* --- Formularfelder ----------------------------------------------------
    Ein Muster für alle Controls: Label oben, Control darunter. */
-.is-new-look .nl-teamsettings-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
 
-.is-new-look .nl-teamsettings-field > span {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-teamsettings-field input,
-.is-new-look .nl-teamsettings-field select,
-.is-new-look .nl-teamsettings-field textarea {
-  padding: 7px 10px;
-  border-radius: var(--nl-r-sm);
-  border: 1px solid var(--nl-line-2);
-  background: var(--nl-panel-2);
-  color: var(--nl-ink);
-  font-size: 13px;
-  font-family: inherit;
-  max-width: 100%;
-}
-
-.is-new-look .nl-teamsettings-field textarea {
-  resize: vertical;
-}
-
-.is-new-look .nl-teamsettings-field input:focus-visible,
-.is-new-look .nl-teamsettings-field select:focus-visible,
-.is-new-look .nl-teamsettings-field textarea:focus-visible {
-  outline: var(--nl-focus-ring);
-  outline-offset: 1px;
-}
-
-.is-new-look .nl-teamsettings-field input:disabled,
-.is-new-look .nl-teamsettings-field select:disabled,
-.is-new-look .nl-teamsettings-field textarea:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.is-new-look .nl-teamsettings-check {
-  display: flex;
-  align-items: center;
-  gap: var(--nl-s2);
-  font-size: 13px;
-  color: var(--nl-ink);
-  align-self: end;
-  padding-bottom: 7px;
-}
-
-.is-new-look .nl-teamsettings-check input:focus-visible {
-  outline: var(--nl-focus-ring);
-  outline-offset: 2px;
-}
-
-.is-new-look .nl-teamsettings-field-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: var(--nl-s3);
-  align-items: start;
-}
-
-.is-new-look .nl-teamsettings-field-grid.is-wide {
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-}
-
-.is-new-look .nl-teamsettings-field-grid.is-selector {
-  grid-template-columns: minmax(220px, 1.3fr) minmax(200px, 1fr) auto auto;
-  align-items: end;
-}
 
 /* --- Kennzahl-Kacheln --------------------------------------------------- */
-.is-new-look .nl-teamsettings-metric-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: var(--nl-s3);
-}
 
-.is-new-look .nl-teamsettings-metric {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--nl-s3);
-  border: 1px solid var(--nl-line);
-  border-radius: var(--nl-r-md);
-  background: var(--nl-panel-2);
-  min-width: 0;
-}
-
-.is-new-look .nl-teamsettings-metric.is-wide {
-  grid-column: 1 / -1;
-}
-
-.is-new-look .nl-teamsettings-metric-label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-teamsettings-metric-value {
-  font-size: 15px;
-  overflow-wrap: anywhere;
-}
-
-.is-new-look .nl-teamsettings-metric-sub {
-  font-size: 12px;
-  color: var(--nl-mut);
-  overflow-wrap: anywhere;
-}
-
-.is-new-look .nl-teamsettings-metric-sub.is-warn {
-  color: var(--nl-warn);
-}
-
-.is-new-look .nl-teamsettings-savecontext {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s2);
-}
 
 /* W5 (Befund 4): "Warnungen 200" ohne Weg zu den Warnungen — jetzt aufklappbar mit den echten
    Meldungen statt nur der nackten Zahl. */
-.is-new-look .nl-teamsettings-import-warnings {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s2);
-  margin-top: var(--nl-s2);
-}
 
-.is-new-look .nl-teamsettings-import-warnings-toggle {
-  align-self: flex-start;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  padding: 6px 12px;
-  border-radius: var(--nl-r-pill, 999px);
-  border: 1px solid var(--nl-line-2, var(--nl-line));
-  background: var(--nl-panel-2);
-  color: var(--nl-mut);
-  cursor: pointer;
-}
-
-.is-new-look .nl-teamsettings-import-warnings-toggle:hover {
-  color: var(--nl-ink);
-  border: 1px solid var(--nl-accent);
-}
-
-.is-new-look .nl-teamsettings-import-warnings-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-height: 360px;
-  overflow-y: auto;
-}
-
-.is-new-look .nl-teamsettings-import-warning-item {
-  padding: 6px var(--nl-s3);
-  border: 1px solid var(--nl-line);
-  border-radius: var(--nl-r-sm);
-  background: var(--nl-panel-2);
-  font-size: 12px;
-  color: var(--nl-mut);
-}
 
 /* --- Team-Karten (Auswahl & Ownership) ---------------------------------- */
-.is-new-look .nl-teamsettings-team-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: var(--nl-s3);
-}
 
-.is-new-look .nl-teamsettings-team-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s2);
-  padding: var(--nl-s3);
-  border: 1px solid var(--nl-line);
-  border-radius: var(--nl-r-md);
-  background: var(--nl-panel-2);
-  color: var(--nl-ink);
-  text-align: left;
-  min-width: 0;
-}
-
-.is-new-look button.nl-teamsettings-team-card.is-selectable {
-  cursor: pointer;
-  font: inherit;
-  transition: border-color var(--nl-t-fast) var(--nl-ease), transform var(--nl-t-fast) var(--nl-ease);
-}
-
-.is-new-look button.nl-teamsettings-team-card.is-selectable:hover {
-  border-color: var(--nl-accent);
-  transform: translateY(-1px);
-}
-
-.is-new-look button.nl-teamsettings-team-card.is-selectable:focus-visible {
-  outline: var(--nl-focus-ring);
-  outline-offset: 2px;
-}
-
-.is-new-look .nl-teamsettings-team-card.is-active {
-  border-color: var(--nl-accent);
-  background: var(--nl-accent-soft);
-}
-
-.is-new-look .nl-teamsettings-team-card.is-owned-chris {
-  border-color: color-mix(in srgb, var(--nl-good) 55%, var(--nl-line));
-}
-
-.is-new-look .nl-teamsettings-team-card.is-owned-franky {
-  border-color: color-mix(in srgb, var(--nl-warn) 55%, var(--nl-line));
-}
-
-.is-new-look .nl-teamsettings-team-card strong {
-  font-size: 14px;
-}
-
-.is-new-look .nl-teamsettings-team-card span {
-  font-size: 12px;
-  color: var(--nl-mut);
-  overflow-wrap: anywhere;
-}
-
-.is-new-look .nl-teamsettings-team-card small {
-  font-size: 11px;
-  color: var(--nl-mut-2);
-}
-
-.is-new-look .nl-teamsettings-team-card-main {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  min-width: 0;
-}
-
-.is-new-look button.nl-teamsettings-team-card-main {
-  cursor: pointer;
-}
-
-.is-new-look button.nl-teamsettings-team-card-main:focus-visible {
-  outline: var(--nl-focus-ring);
-  outline-offset: 2px;
-  border-radius: var(--nl-r-sm);
-}
-
-.is-new-look .nl-teamsettings-team-card-actions {
-  display: flex;
-  gap: var(--nl-s1);
-}
 
 /* =========================================================================
    nl-newgame — komfortabler "Neues Spiel starten" Club-Picker
@@ -64896,150 +63342,17 @@ span.nl-facility-ampel-chip {
    Nur --nl-*-Tokens, responsiv (Karten fließen um, kein H-Overflow),
    Motion respektiert prefers-reduced-motion.
    ========================================================================= */
-.is-new-look .nl-newgame {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s4);
-}
+
 
 /* W5 (Befund 1): standardmaessig eingeklappt — weniger vertikaler Rhythmus, solange nur
    Kopf + Hinweiszeile stehen. */
-.is-new-look .nl-newgame.is-eingeklappt {
-  gap: var(--nl-s2);
-}
 
-.is-new-look .nl-newgame-subhead-lead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--nl-s2);
-}
-
-.is-new-look .nl-newgame-wizard-toggle {
-  font: inherit;
-  font-size: var(--nl-fs-xs, 11px);
-  font-weight: 700;
-  padding: 6px 12px;
-  border-radius: var(--nl-r-pill, 999px);
-  border: 1px solid var(--nl-line-2, var(--nl-line));
-  background: var(--nl-panel-2);
-  color: var(--nl-mut);
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.is-new-look .nl-newgame-wizard-toggle:hover {
-  color: var(--nl-ink);
-  border: 1px solid var(--nl-accent);
-}
-
-.is-new-look .nl-newgame-collapsed-hint {
-  margin: 0;
-  font-size: 12px;
-  color: var(--nl-mut);
-  max-width: 72ch;
-}
 
 /* --- Summary-Hero -------------------------------------------------------- */
-.is-new-look .nl-newgame-hero {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--nl-s4);
-  padding: var(--nl-s4) var(--nl-s5);
-  border: 1px solid var(--nl-line);
-  border-radius: var(--nl-r-lg);
-  background:
-    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--nl-accent) 16%, transparent), transparent 60%),
-    var(--nl-panel);
-  box-shadow: var(--nl-e2);
-}
 
-.is-new-look .nl-newgame-hero-lead {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s1);
-  min-width: 0;
-}
-
-.is-new-look .nl-newgame-hero-eyebrow {
-  font-size: var(--nl-fs-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--nl-mut-2);
-}
-
-.is-new-look .nl-newgame-hero-headline {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 600;
-  line-height: 1.15;
-  color: var(--nl-ink);
-}
-
-.is-new-look .nl-newgame-hero-count {
-  font-size: 34px;
-  font-weight: 800;
-  color: var(--nl-accent);
-  padding: 0 2px;
-}
-
-.is-new-look .nl-newgame-hero-of {
-  color: var(--nl-mut);
-  font-weight: 500;
-}
-
-.is-new-look .nl-newgame-hero-hint {
-  font-size: var(--nl-fs-md);
-  color: var(--nl-mut);
-  overflow-wrap: anywhere;
-}
-
-.is-new-look .nl-newgame-hero-chips {
-  flex: 0 1 auto;
-}
 
 /* --- Moduswahl: Manager Mode vs. Battle Mode ----------------------------- */
-.is-new-look .nl-newgame-modegrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: var(--nl-s3);
-}
 
-.is-new-look .nl-newgame-mode {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s2);
-  min-width: 0;
-  padding: var(--nl-s4);
-  border: 1px solid var(--nl-line);
-  border-radius: var(--nl-r-md);
-  background: var(--nl-panel-2);
-  color: var(--nl-ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    border-color var(--nl-t-fast) var(--nl-ease),
-    box-shadow var(--nl-t-fast) var(--nl-ease),
-    transform var(--nl-t-fast) var(--nl-ease);
-}
-
-.is-new-look .nl-newgame-mode:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--nl-accent) 60%, var(--nl-line));
-  transform: translateY(-1px);
-}
-
-.is-new-look .nl-newgame-mode:focus-visible {
-  outline: var(--nl-focus-ring);
-  outline-offset: 2px;
-}
-
-.is-new-look .nl-newgame-mode:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
 
 /*
   Gewählt: derselbe Accent-Ring wie beim Klub-Raster darunter.
@@ -65050,321 +63363,37 @@ span.nl-facility-ampel-chip {
   Fall, fuer den `--nl-accent` gedacht ist (Linien/Flaechen). Gleiche Darstellung, kein
   Falschtreffer — die Obergrenze bleibt unangetastet.
 */
-.is-new-look .nl-newgame-mode.is-picked {
-  border: 1px solid var(--nl-accent);
-  background: color-mix(in srgb, var(--nl-accent) 12%, var(--nl-panel-2));
-  box-shadow:
-    0 0 0 1px var(--nl-accent),
-    0 0 22px -6px color-mix(in srgb, var(--nl-accent) 70%, transparent);
-}
 
-.is-new-look .nl-newgame-mode-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--nl-s2);
-}
-
-.is-new-look .nl-newgame-mode-title {
-  font-size: var(--nl-fs-lg);
-  font-weight: 600;
-}
-
-.is-new-look .nl-newgame-mode-badge {
-  padding: 1px 8px;
-  border-radius: 999px;
-  border: 1px solid var(--nl-line);
-  background: var(--nl-panel);
-  font-size: var(--nl-fs-xs);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  /* "Standard"/"Neu" traegt Information, keine Deko -> --nl-mut (6,8:1), nicht --nl-mut-2. */
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-newgame-mode.is-picked .nl-newgame-mode-badge {
-  border-color: color-mix(in srgb, var(--nl-accent) 55%, var(--nl-line));
-  /* Teamfarbe als SCHRIFT laeuft ueber --nl-accent-text (auf >= 4,5:1 angehoben). */
-  color: var(--nl-accent-text);
-}
-
-.is-new-look .nl-newgame-mode-text {
-  font-size: var(--nl-fs-md);
-  line-height: 1.45;
-  color: var(--nl-mut);
-  overflow-wrap: anywhere;
-}
 
 /* --- Kompakte Optionen (Save-Name + Sandbox) ----------------------------- */
-.is-new-look .nl-newgame-options {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--nl-s3) var(--nl-s4);
-}
 
-.is-new-look .nl-newgame-options > .nl-teamsettings-field {
-  flex: 1 1 240px;
-  min-width: 0;
-}
-
-.is-new-look .nl-newgame-sandbox {
-  flex: 0 1 auto;
-  padding-bottom: 6px;
-}
 
 /* --- Club-Picker Kopf ---------------------------------------------------- */
-.is-new-look .nl-newgame-pickerhead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--nl-s2) var(--nl-s3);
-}
 
-.is-new-look .nl-newgame-pickerhead strong {
-  font-size: var(--nl-fs-lg);
-  color: var(--nl-ink);
-}
 
 /* --- Liga-1/2-Picker (ERWEITERUNG 31.10.) -------------------------------- */
-.is-new-look .nl-newgame-leaguepicker {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s3);
-}
 
-.is-new-look .nl-newgame-leaguegrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: var(--nl-s3);
-}
-
-.is-new-look .nl-newgame-leaguecol {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s2);
-  border: 1px solid var(--nl-line);
-  border-radius: var(--nl-r-md);
-  padding: var(--nl-s3);
-}
-
-.is-new-look .nl-newgame-leaguecol-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-}
-
-.is-new-look .nl-newgame-leaguecol-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s1);
-  max-height: 360px;
-  overflow-y: auto;
-}
-
-.is-new-look .nl-newgame-leaguecol-item {
-  display: flex;
-  align-items: center;
-  gap: var(--nl-s2);
-  width: 100%;
-  text-align: left;
-  border-radius: var(--nl-r-sm);
-  padding: var(--nl-s1) var(--nl-s2);
-}
-
-.is-new-look .nl-newgame-leaguecol-item .nl-newgame-club-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 /* --- Club-Grid ----------------------------------------------------------- */
-.is-new-look .nl-newgame-clubgrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: var(--nl-s3);
-}
 
-.is-new-look .nl-newgame-club {
-  position: relative;
-  min-width: 0;
-  border-radius: var(--nl-r-md);
-}
 
 /* Ganze Karte = Auswahl-Toggle. */
-.is-new-look .nl-newgame-club-select {
-  display: flex;
-  align-items: center;
-  gap: var(--nl-s3);
-  width: 100%;
-  padding: var(--nl-s3);
-  padding-right: 40px; /* Platz für den Profil-Button oben rechts */
-  border: 1px solid var(--nl-line);
-  border-radius: var(--nl-r-md);
-  background: var(--nl-panel-2);
-  color: var(--nl-ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    border-color var(--nl-t-fast) var(--nl-ease),
-    box-shadow var(--nl-t-fast) var(--nl-ease),
-    transform var(--nl-t-fast) var(--nl-ease);
-}
 
-.is-new-look .nl-newgame-club-select:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--nl-accent) 60%, var(--nl-line));
-  transform: translateY(-1px);
-}
-
-.is-new-look .nl-newgame-club-select:focus-visible {
-  outline: var(--nl-focus-ring);
-  outline-offset: 2px;
-}
-
-.is-new-look .nl-newgame-club-select:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
 
 /* Ausgewählt: kräftiger Accent-Ring + Glow. */
-.is-new-look .nl-newgame-club.is-picked .nl-newgame-club-select {
-  border-color: var(--nl-accent);
-  background: color-mix(in srgb, var(--nl-accent) 12%, var(--nl-panel-2));
-  box-shadow:
-    0 0 0 1px var(--nl-accent),
-    0 0 22px -6px color-mix(in srgb, var(--nl-accent) 70%, transparent);
-}
 
-.is-new-look .nl-newgame-club.is-franky .nl-newgame-club-select {
-  border-color: color-mix(in srgb, var(--nl-warn) 55%, var(--nl-line));
-}
 
 /* Crest / Logo mit Initialen-Fallback. */
-.is-new-look .nl-newgame-club-crest {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  border-radius: var(--nl-r-sm);
-  overflow: hidden;
-  background: var(--nl-panel);
-  border: 1px solid var(--nl-line);
-}
 
-.is-new-look .nl-newgame-club-crest-img,
-.is-new-look .nl-newgame-club-crest .budgeted-media-image-anchor,
-.is-new-look .nl-newgame-club-crest .optimized-media-image {
-  width: 48px;
-  height: 48px;
-  object-fit: contain;
-  display: block;
-}
-
-.is-new-look .nl-newgame-club-crest-fallback {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  font-size: var(--nl-fs-lg);
-  font-weight: 700;
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-newgame-club-body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.is-new-look .nl-newgame-club-code {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--nl-ink);
-}
-
-.is-new-look .nl-newgame-club-name {
-  font-size: var(--nl-fs-md);
-  color: var(--nl-mut);
-  overflow-wrap: anywhere;
-}
-
-.is-new-look .nl-newgame-club-budget {
-  font-size: var(--nl-fs-sm);
-  color: var(--nl-mut-2);
-}
 
 /* Ausgewählt-Badge. */
-.is-new-look .nl-newgame-club-badge {
-  position: absolute;
-  bottom: var(--nl-s2);
-  right: var(--nl-s3);
-  padding: 2px 8px;
-  border-radius: var(--nl-r-pill);
-  font-size: var(--nl-fs-xs);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--nl-accent-ink);
-  background: var(--nl-accent);
-  pointer-events: none;
-}
 
-.is-new-look .nl-newgame-club-badge.is-franky {
-  color: var(--nl-ink);
-  background: color-mix(in srgb, var(--nl-warn) 30%, var(--nl-panel));
-  border: 1px solid color-mix(in srgb, var(--nl-warn) 55%, transparent);
-}
 
 /* Sekundäre Affordanz: Teamprofil öffnen (nicht = Auswahl). */
-.is-new-look .nl-newgame-club-profile {
-  position: absolute;
-  top: var(--nl-s2);
-  right: var(--nl-s2);
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: 1px solid var(--nl-line);
-  border-radius: var(--nl-r-pill);
-  background: var(--nl-panel);
-  color: var(--nl-mut);
-  font-size: 14px;
-  line-height: 1;
-  cursor: pointer;
-  transition: color var(--nl-t-fast) var(--nl-ease), border-color var(--nl-t-fast) var(--nl-ease);
-}
 
-.is-new-look .nl-newgame-club-profile:hover {
-  color: var(--nl-accent);
-  border-color: var(--nl-accent);
-}
-
-.is-new-look .nl-newgame-club-profile:focus-visible {
-  outline: var(--nl-focus-ring);
-  outline-offset: 2px;
-}
 
 /* --- CTA-Zeile ----------------------------------------------------------- */
-.is-new-look .nl-newgame-actions {
-  align-items: center;
-}
 
-.is-new-look .nl-newgame-cta {
-  font-weight: 600;
-}
-
-.is-new-look .nl-newgame-cta:not(:disabled) {
-  animation: nl-newgame-cta-pulse 2.4s var(--nl-ease) infinite;
-}
 
 @keyframes nl-newgame-cta-pulse {
   0%,
@@ -65376,181 +63405,18 @@ span.nl-facility-ampel-chip {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .is-new-look .nl-newgame-club-select,
-  .is-new-look .nl-newgame-club-profile {
-    transition: none;
-  }
-  .is-new-look .nl-newgame-club-select:hover:not(:disabled) {
-    transform: none;
-  }
-  .is-new-look .nl-newgame-cta:not(:disabled) {
-    animation: none;
-  }
-}
 
 /* --- Save-Liste ---------------------------------------------------------- */
-.is-new-look .nl-teamsettings-savelist {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: var(--nl-s3);
-}
 
-.is-new-look .nl-teamsettings-save-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s1);
-  padding: var(--nl-s3);
-  border: 1px solid var(--nl-line);
-  border-radius: var(--nl-r-md);
-  background: var(--nl-panel-2);
-  min-width: 0;
-}
-
-.is-new-look .nl-teamsettings-save-card.is-active {
-  border-color: var(--nl-accent);
-  background: var(--nl-accent-soft);
-}
-
-.is-new-look .nl-teamsettings-save-card-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--nl-s2);
-}
-
-.is-new-look .nl-teamsettings-flag-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--nl-s1);
-  margin: var(--nl-s1) 0;
-}
 
 /* --- Tabellen: eigener Scroll-Rahmen, Seite scrollt nie horizontal. ------ */
-.is-new-look .nl-teamsettings-table-shell {
-  overflow-x: auto;
-  border: 1px solid var(--nl-line);
-  border-radius: var(--nl-r-md);
-  max-width: 100%;
-}
 
-.is-new-look .nl-teamsettings-table {
-  width: 100%;
-  min-width: 560px;
-  border-collapse: collapse;
-  font-size: 13px;
-}
-
-.is-new-look .nl-teamsettings-table th {
-  padding: var(--nl-s2) var(--nl-s3);
-  text-align: left;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--nl-mut);
-  background: var(--nl-panel-2);
-  border-bottom: 1px solid var(--nl-line-2);
-  white-space: nowrap;
-}
-
-.is-new-look .nl-teamsettings-table td {
-  padding: var(--nl-s2) var(--nl-s3);
-  border-bottom: 1px solid var(--nl-line);
-  white-space: nowrap;
-}
-
-.is-new-look .nl-teamsettings-table tr.is-clickable {
-  cursor: pointer;
-  transition: background var(--nl-t-fast) var(--nl-ease);
-}
-
-.is-new-look .nl-teamsettings-table tr.is-clickable:hover {
-  background: var(--nl-panel-2);
-}
 
 /* --- GM-Panel im Team-Fokus ---------------------------------------------- */
-.is-new-look .nl-teamsettings-gm-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: var(--nl-s3);
-}
 
-.is-new-look .nl-teamsettings-gm-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s2);
-  padding: var(--nl-s3);
-  border: 1px solid var(--nl-line);
-  border-radius: var(--nl-r-md);
-  background: var(--nl-panel-2);
-  min-width: 0;
-}
-
-.is-new-look .nl-teamsettings-gm-axes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--nl-s2);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.is-new-look .nl-teamsettings-gm-axes span {
-  color: var(--nl-tone, var(--nl-mut));
-}
-
-.is-new-look .nl-teamsettings-gm-bias-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s1);
-}
-
-.is-new-look .nl-teamsettings-gm-bias-row {
-  display: flex;
-  align-items: baseline;
-  gap: var(--nl-s2);
-  font-size: 12px;
-}
-
-.is-new-look .nl-teamsettings-gm-bias-row span {
-  flex: 1 1 auto;
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-teamsettings-gm-bias-row small {
-  color: var(--nl-mut-2);
-}
 
 /* --- Legacy/Debug-Details -------------------------------------------------- */
-.is-new-look .nl-teamsettings-details {
-  border: 1px solid var(--nl-line);
-  border-radius: var(--nl-r-md);
-  background: var(--nl-panel-2);
-  padding: var(--nl-s3);
-}
 
-.is-new-look .nl-teamsettings-details summary {
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-teamsettings-details summary:focus-visible {
-  outline: var(--nl-focus-ring);
-  outline-offset: 2px;
-}
-
-.is-new-look .nl-teamsettings-details > .nl-teamsettings-note {
-  margin: var(--nl-s2) 0;
-}
-
-.is-new-look .nl-teamsettings-details > .nl-teamsettings-field-grid {
-  margin-top: var(--nl-s3);
-}
 
 /* --- AI-Preseason Diagnose ------------------------------------------------- */
 .is-new-look .nl-ai-audit-runs {
@@ -65573,15 +63439,6 @@ span.nl-facility-ampel-chip {
   color: var(--nl-fg);
 }
 
-.is-new-look .nl-ai-audit-run > .nl-teamsettings-metric-grid,
-.is-new-look .nl-ai-audit-run > .nl-teamsettings-table-shell {
-  margin-top: var(--nl-s3);
-}
-
-.is-new-look .nl-teamsettings-details.is-nested {
-  margin-top: var(--nl-s3);
-  background: var(--nl-panel);
-}
 
 .is-new-look .nl-ai-audit-list {
   margin: var(--nl-s2) 0 0;
@@ -65593,26 +63450,10 @@ span.nl-facility-ampel-chip {
 }
 
 /* --- Responsive ------------------------------------------------------------ */
-@media (max-width: 900px) {
-  .is-new-look .nl-teamsettings-header {
-    flex-direction: column;
-  }
 
-  .is-new-look .nl-teamsettings-field-grid.is-selector {
-    grid-template-columns: 1fr;
-    align-items: stretch;
-  }
-}
 
 /* --- Reduced Motion (nl-teamsettings) --------------------------------------- */
-@media (prefers-reduced-motion: reduce) {
-  .is-new-look .nl-teamsettings-btn,
-  .is-new-look button.nl-teamsettings-team-card.is-selectable,
-  .is-new-look .nl-teamsettings-table tr.is-clickable {
-    transition: none;
-    transform: none;
-  }
-}
+
 
 /* ============================================================
    NEUER LOOK — Liga-Leaders: Rekorde & Hall of Fame (nl-records-*)
@@ -66077,355 +63918,12 @@ span.nl-facility-ampel-chip {
 
 /* --- Erkenntnis-Ladder (ScoutingKnowledgeLadder) ------------------- */
 
-.is-new-look .nl-scout-ladder {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s2);
-  margin-bottom: var(--nl-s3);
-  padding-bottom: var(--nl-s3);
-  border-bottom: 1px solid var(--nl-line);
-}
-
-.is-new-look .nl-scout-ladder-rail {
-  display: flex;
-  gap: var(--nl-s2);
-  flex-wrap: wrap;
-}
-
-.is-new-look .nl-scout-ladder-step {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  min-width: 58px;
-  flex: 1 1 0;
-  padding: var(--nl-s2);
-  border-radius: var(--nl-r-md);
-  border: 1px solid var(--nl-line);
-  background: var(--nl-panel-2);
-  /* G4: Stufen-Labels der Scouting-Leiter tragen Information (gemessen 3,76:1). */
-  color: var(--nl-mut);
-  transition: border-color var(--nl-t-fast) var(--nl-ease), background var(--nl-t-fast) var(--nl-ease);
-}
-
-.is-new-look .nl-scout-ladder-step small {
-  font-size: 9.5px;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  text-align: center;
-  line-height: 1.2;
-}
-
-.is-new-look .nl-scout-ladder-dot {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 1px solid var(--nl-line-2);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.is-new-look .nl-scout-ladder-step.is-reached {
-  color: var(--nl-ink);
-  border-color: color-mix(in srgb, var(--nl-accent) 35%, var(--nl-line));
-  background: color-mix(in srgb, var(--nl-accent) 8%, var(--nl-panel-2));
-}
-
-.is-new-look .nl-scout-ladder-step.is-reached .nl-scout-ladder-dot {
-  border-color: var(--nl-accent);
-  color: var(--nl-accent);
-}
-
-.is-new-look .nl-scout-ladder-step.is-current {
-  border-color: var(--nl-accent);
-  background: var(--nl-accent-soft);
-  box-shadow: 0 0 0 1px var(--nl-accent), var(--nl-e1);
-}
-
-.is-new-look .nl-scout-ladder-step.is-current .nl-scout-ladder-dot {
-  background: var(--nl-accent);
-  color: var(--nl-accent-ink);
-}
-
-.is-new-look .nl-scout-ladder-meta {
-  margin: 0;
-  font-size: 12px;
-  color: var(--nl-mut);
-}
 
 /* "Vorher → Nachher"-Reveal-Moment */
-.is-new-look .nl-scout-ladder-reveal {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 2px;
-  padding: var(--nl-s2) var(--nl-s3);
-  border-radius: var(--nl-r-md);
-  border: 1px solid color-mix(in srgb, var(--nl-good) 40%, var(--nl-line));
-  background: color-mix(in srgb, var(--nl-good) 8%, var(--nl-panel-2));
-}
 
-.is-new-look .nl-scout-ladder-reveal-eyebrow {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--nl-good);
-}
-
-.is-new-look .nl-scout-ladder-reveal-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--nl-s2);
-  font-size: 12.5px;
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-scout-ladder-reveal-row strong {
-  color: var(--nl-ink);
-  font-weight: 700;
-}
-
-.is-new-look .nl-scout-ladder-reveal-traits {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  justify-content: flex-end;
-}
-
-.is-new-look .nl-scout-ladder-trait-pill {
-  display: inline-flex;
-  padding: 2px 8px;
-  border-radius: var(--nl-r-pill);
-  font-size: 11px;
-  font-weight: 600;
-  border: 1px solid var(--nl-line-2);
-}
-
-.is-new-look .nl-scout-ladder-trait-pill.is-positive {
-  border-color: color-mix(in srgb, var(--nl-good) 50%, var(--nl-line-2));
-  color: var(--nl-good);
-}
-
-.is-new-look .nl-scout-ladder-trait-pill.is-negative {
-  border-color: color-mix(in srgb, var(--nl-risk) 50%, var(--nl-line-2));
-  color: var(--nl-risk);
-}
 
 /* --- Shortlist-Analytics-Board (ScoutingShortlistBoard) ------------ */
 
-.is-new-look .nl-scout-shortlist-card .nl-card-body {
-  gap: var(--nl-s3);
-}
-
-.is-new-look .nl-scout-shortlist-shell {
-  overflow-x: auto;
-}
-
-.is-new-look .nl-scout-shortlist-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12.5px;
-}
-
-.is-new-look .nl-scout-shortlist-table th,
-.is-new-look .nl-scout-shortlist-table td {
-  padding: 6px 9px;
-  border-bottom: 1px solid var(--nl-line);
-  text-align: left;
-  white-space: nowrap;
-}
-
-.is-new-look .nl-scout-shortlist-table th {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-scout-shortlist-sort-th {
-  appearance: none;
-  border: none;
-  background: none;
-  padding: 0;
-  margin: 0;
-  font: inherit;
-  color: inherit;
-  letter-spacing: inherit;
-  text-transform: inherit;
-  cursor: pointer;
-}
-
-.is-new-look .nl-scout-shortlist-sort-th:hover,
-.is-new-look .nl-scout-shortlist-sort-th:focus-visible {
-  color: var(--nl-accent);
-}
-
-.is-new-look .nl-scout-shortlist-sort-th:focus-visible {
-  outline: var(--nl-focus-ring);
-  outline-offset: 2px;
-}
-
-.is-new-look .nl-scout-shortlist-row {
-  transition: background-color var(--nl-t-fast) var(--nl-ease);
-}
-
-.is-new-look .nl-scout-shortlist-row:hover {
-  background: var(--nl-panel-2);
-}
-
-.is-new-look .nl-scout-shortlist-row.is-loaded {
-  background: color-mix(in srgb, var(--nl-accent) 8%, transparent);
-}
-
-.is-new-look .nl-scout-shortlist-row.is-selected {
-  outline: 1px solid var(--nl-accent);
-  outline-offset: -1px;
-}
-
-.is-new-look .nl-scout-shortlist-name {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  align-items: flex-start;
-  appearance: none;
-  border: none;
-  background: none;
-  padding: 0;
-  margin: 0;
-  cursor: pointer;
-  color: var(--nl-ink);
-  text-align: left;
-}
-
-.is-new-look .nl-scout-shortlist-name strong {
-  font-weight: 700;
-}
-
-.is-new-look .nl-scout-shortlist-name small {
-  color: var(--nl-mut);
-  font-size: 11px;
-}
-
-.is-new-look .nl-scout-shortlist-name:hover strong,
-.is-new-look .nl-scout-shortlist-name:focus-visible strong {
-  color: var(--nl-accent);
-}
-
-.is-new-look .nl-scout-shortlist-name:focus-visible {
-  outline: var(--nl-focus-ring);
-  outline-offset: 2px;
-}
-
-.is-new-look .nl-scout-shortlist-nowrap {
-  white-space: nowrap;
-}
-
-.is-new-look .nl-scout-shortlist-status-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 9px;
-  border-radius: var(--nl-r-pill);
-  border: 1px solid var(--nl-line-2);
-  font-size: 10.5px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.is-new-look .nl-scout-shortlist-status-pill.is-focus {
-  border-color: color-mix(in srgb, var(--nl-accent) 50%, var(--nl-line-2));
-  color: var(--nl-accent-text, var(--nl-accent));
-}
-
-.is-new-look .nl-scout-shortlist-status-pill.is-ready {
-  border-color: color-mix(in srgb, var(--nl-good) 50%, var(--nl-line-2));
-  color: var(--nl-good);
-}
-
-.is-new-look .nl-scout-shortlist-status-pill.is-active {
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-scout-shortlist-status-pill.is-waiting {
-  color: var(--nl-mut-2);
-  opacity: 0.75;
-}
-
-.is-new-look .nl-scout-shortlist-potential-pill {
-  display: inline-flex;
-  padding: 2px 8px;
-  border-radius: var(--nl-r-pill);
-  font-size: 10.5px;
-  font-weight: 700;
-  border: 1px solid var(--nl-line-2);
-  color: var(--nl-mut);
-  white-space: nowrap;
-}
-
-.is-new-look .nl-scout-shortlist-potential-pill.is-elite {
-  border-color: color-mix(in srgb, var(--nl-good) 55%, var(--nl-line-2));
-  color: var(--nl-good);
-}
-
-.is-new-look .nl-scout-shortlist-potential-pill.is-high {
-  border-color: color-mix(in srgb, var(--nl-accent) 45%, var(--nl-line-2));
-  color: var(--nl-accent);
-}
-
-.is-new-look .nl-scout-shortlist-potential-pill.is-medium {
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-scout-shortlist-potential-pill.is-low {
-  /* „Niedrig" ist eine Bewertung, keine Deko — lesbarer Sekundärtext (G4). */
-  color: var(--nl-mut);
-  opacity: 0.8;
-}
-
-.is-new-look .nl-scout-shortlist-potential-pill.is-unknown {
-  color: var(--nl-mut);
-  opacity: 0.6;
-}
-
-.is-new-look .nl-scout-shortlist-compare {
-  appearance: none;
-  padding: 3px 10px;
-  border-radius: var(--nl-r-pill);
-  border: 1px solid var(--nl-line-2);
-  background: var(--nl-panel-2);
-  color: var(--nl-mut);
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: border-color var(--nl-t-fast) var(--nl-ease), color var(--nl-t-fast) var(--nl-ease);
-}
-
-.is-new-look .nl-scout-shortlist-compare:hover:not(:disabled),
-.is-new-look .nl-scout-shortlist-compare:focus-visible:not(:disabled) {
-  border-color: var(--nl-accent);
-  color: var(--nl-accent);
-}
-
-.is-new-look .nl-scout-shortlist-compare:focus-visible {
-  outline: var(--nl-focus-ring);
-  outline-offset: 2px;
-}
-
-.is-new-look .nl-scout-shortlist-compare:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .is-new-look .nl-scout-shortlist-row,
-  .is-new-look .nl-scout-shortlist-compare {
-    transition: none;
-  }
-}
 
 /* ==========================================================================
    Wave 2 — Narrative additions ("Neuer Look")
@@ -75876,8 +73374,6 @@ span.nl-facility-ampel-chip {
   scrollbar-color: rgba(255, 255, 255, 0.35) rgba(255, 255, 255, 0.06);
 }
 
-@media (max-width: 900px) {
-}
 
 /* Geteilt mit dem Leaders-Saisonstart (W2, `.nl-leaders-prev-podium`) — eine
    Rezeptur für beide Vorsaison-Podien, keine Kopie. */
@@ -76051,203 +73547,7 @@ span.nl-facility-ampel-chip {
 
 /* ── Scouting-Ausbau 11.11.: Bewertungskreis (FM27-Ring) + Scout-Bericht ──────────────────────
    Konzept: docs/design/scouting-ausbau-konzept-11-11.md. Ring = Scouting-%, Mitte = Note. */
-.scout-grade-ring {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-}
 
-.scout-grade-ring.is-clickable {
-  cursor: pointer;
-  border-radius: 999px;
-}
-
-.scout-grade-ring.is-clickable:focus-visible {
-  outline: 2px solid var(--nl-accent, #5b9bff);
-  outline-offset: 2px;
-}
-
-.scout-grade-ring-disc {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  background: rgba(9, 15, 27, 0.65);
-}
-
-.scout-grade-ring-disc svg {
-  position: absolute;
-  inset: 0;
-}
-
-.scout-grade-ring-track {
-  stroke: rgba(148, 163, 184, 0.22);
-}
-
-.scout-grade-ring-fill {
-  transition: stroke-dasharray 320ms ease;
-}
-
-.scout-grade-ring-copy {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  line-height: 1;
-}
-
-.scout-grade-ring-grade {
-  font-weight: 800;
-  font-size: 0.82rem;
-  letter-spacing: -0.02em;
-}
-
-.scout-grade-ring.is-md .scout-grade-ring-grade {
-  font-size: 1.35rem;
-}
-
-.scout-grade-ring-percent {
-  font-size: 0.55rem;
-  opacity: 0.7;
-  margin-top: 1px;
-}
-
-.scout-grade-ring.is-md .scout-grade-ring-percent {
-  font-size: 0.68rem;
-  margin-top: 3px;
-}
-
-.scout-grade-ring-label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-align: center;
-  white-space: nowrap;
-}
-
-.scouting-queue-row {
-  grid-template-columns: auto auto auto 1fr auto auto auto;
-}
-
-.scouting-queue-row.is-completed {
-  border-color: rgba(76, 197, 107, 0.35);
-}
-
-.scout-verdict-report {
-  display: grid;
-  gap: 12px;
-  padding: 14px 16px;
-  border-radius: 16px;
-  border: 1px solid rgba(112, 138, 187, 0.22);
-  background: rgba(11, 18, 32, 0.78);
-}
-
-.scout-verdict-report.is-compact {
-  margin: 6px 0 4px 44px;
-}
-
-.scout-verdict-head {
-  display: flex;
-  gap: 14px;
-  align-items: flex-start;
-}
-
-.scout-verdict-head-copy {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 4px;
-}
-
-.scout-verdict-summary {
-  margin: 0;
-  font-style: italic;
-  line-height: 1.4;
-}
-
-.scout-verdict-criteria {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 6px;
-}
-
-.scout-verdict-criterion {
-  display: grid;
-  grid-template-columns: 18px 84px 1fr;
-  gap: 8px;
-  align-items: baseline;
-  font-size: 0.86rem;
-  line-height: 1.35;
-}
-
-.scout-verdict-criterion-mark {
-  display: inline-flex;
-  justify-content: center;
-  font-weight: 800;
-}
-
-.scout-verdict-criterion.is-positive .scout-verdict-criterion-mark {
-  color: var(--nl-good, #4cc56b);
-}
-
-.scout-verdict-criterion.is-negative .scout-verdict-criterion-mark {
-  color: var(--nl-risk, #e5615a);
-}
-
-.scout-verdict-criterion.is-neutral .scout-verdict-criterion-mark {
-  color: var(--nl-mut, #93a3bd);
-}
-
-.scout-verdict-axes {
-  display: grid;
-  gap: 8px;
-}
-
-.scout-verdict-axis-ranks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.scout-verdict-axis-rank {
-  display: inline-flex;
-  gap: 6px;
-  align-items: baseline;
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(112, 138, 187, 0.25);
-  font-size: 0.78rem;
-}
-
-.scout-verdict-axis-rank b {
-  color: var(--nl-tone, inherit);
-}
-
-@media (max-width: 900px) {
-  .scouting-queue-row {
-    grid-template-columns: auto auto 1fr auto auto;
-  }
-
-  .scout-verdict-report.is-compact {
-    margin-left: 0;
-  }
-
-  .scout-verdict-criterion {
-    grid-template-columns: 18px 1fr;
-  }
-
-  .scout-verdict-criterion > span:last-child {
-    grid-column: 2;
-  }
-}
 
 /* --- Legende der Kartenraender (Fable-UI/UX 14.11., Vorschlag 9) ----------
    Eine Zeile unter den Portraitkarten-Ueberschriften (Home Top-Kader, Teams Kader). Farben kommen

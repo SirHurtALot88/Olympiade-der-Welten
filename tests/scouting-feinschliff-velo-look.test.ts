@@ -23,74 +23,51 @@ import { describe, expect, it } from "vitest";
 
 const quelle = (pfad: string) => readFileSync(join(process.cwd(), pfad), "utf8");
 
-const CENTER = quelle("app/foundation/scouting-center-v2/ScoutingCenterV2NewLook.tsx");
-const REPORT = quelle("app/foundation/scouting-center-v2/ScoutingReportPanel.tsx");
-const SHORTLIST = quelle("app/foundation/scouting-center-v2/ScoutingShortlistBoard.tsx");
+// Scouting im neuen Stil (29.11.): EINE Komponente (Übersicht + Report) statt ScoutingCenterV2NewLook / ScoutingReportPanel / ScoutingShortlistBoard.
+// Die Absichten (S1 Spielerkopf zuerst, S2 Glossar-Tooltips und deutsche Potenzial-Einstufung, S3 Empfehlungen in der Übersicht) bleiben als Zusicherung.
+const SCOUTING = quelle("app/foundation/scouting-modern/ScoutingModern.tsx");
 const SHELL = quelle("app/foundation/FoundationShellRouterBody.tsx");
 
 describe("S1 — Spielerkopf zuerst, keine doppelte Impact-Darstellung mehr", () => {
   it("das bildschirmfüllende Vorher/Nachher-Balkendiagramm ist komplett raus", () => {
-    expect(CENTER).not.toContain("nl-scout-impact-mirror");
-    expect(CENTER).not.toContain("nl-scout-impact-charts");
-    expect(CENTER).not.toContain("NlBarChart");
+    expect(SCOUTING).not.toContain("nl-scout-impact-mirror");
+    expect(SCOUTING).not.toContain("nl-scout-impact-charts");
+    expect(SCOUTING).not.toContain("NlBarChart");
   });
 
-  it("ScoutingReportPanel ist jetzt das einzige Element im 'reports'-Tab vor dem Wishlist-Picker", () => {
-    const reportsBlock = CENTER.slice(CENTER.indexOf('activeTab === "reports"'), CENTER.indexOf("nl-scout-report-picker"));
-    expect(reportsBlock).toContain("<ScoutingReportPanel");
-  });
-
-  it("der Spielerkopf (header) steht in ScoutingReportPanel vor der Top-6-Impact-Karte", () => {
-    const headerIdx = REPORT.indexOf('<header className="scouting-report-header">');
-    const impactIdx = REPORT.indexOf('data-testid="scouting-report-top6-impact"');
-    expect(headerIdx).toBeGreaterThan(-1);
-    expect(impactIdx).toBeGreaterThan(-1);
-    expect(headerIdx).toBeLessThan(impactIdx);
+  it("der Spielerkopf steht im Bericht vor der Top-6-Wirkung", () => {
+    const berichtStart = SCOUTING.indexOf('data-testid="scouting-report-panel"');
+    const kopfIdx = SCOUTING.indexOf("kopfProfil(", berichtStart);
+    const impactIdx = SCOUTING.indexOf('data-testid="scouting-report-top6-impact"');
+    expect(berichtStart).toBeGreaterThan(-1);
+    expect(kopfIdx).toBeGreaterThan(berichtStart);
+    expect(impactIdx).toBeGreaterThan(kopfIdx);
   });
 });
 
 describe("S2 — Glossar-Tooltips auf CA/PO-Decke/Intel/Fee, 'low' übersetzt", () => {
-  it("die Shortlist-Spaltenköpfe CA/PO-Decke/Intel/Fee tragen ein tooltip-Feld", () => {
-    expect(SHORTLIST).toMatch(/key:\s*"intel"[\s\S]{0,200}tooltip:/);
-    expect(SHORTLIST).toMatch(/key:\s*"ca"[\s\S]{0,200}tooltip:/);
-    expect(SHORTLIST).toMatch(/key:\s*"po"[\s\S]{0,200}tooltip:/);
-    expect(SHORTLIST).toMatch(/key:\s*"fee"[\s\S]{0,200}tooltip:/);
-  });
-
-  it("der Potenzial-Badge im Report übersetzt den rohen Enum-Wert (kein rohes 'low' mehr)", () => {
-    expect(REPORT).toContain("POTENTIAL_BAND_LABEL[report.potentialBand]");
-    expect(REPORT).not.toMatch(/\{report\.potentialBand\}\s*<\/span>/);
-  });
-
-  it("dieselbe Übersetzungstabelle wie ScoutingShortlistBoard (elite/high/medium/low/unknown)", () => {
-    for (const quelleDatei of [REPORT, SHORTLIST]) {
-      expect(quelleDatei).toContain('elite: "Elite"');
-      expect(quelleDatei).toContain('low: "Niedrig"');
+  it("die Spaltenköpfe CA/PO-Decke/Intel/Marktwert tragen einen Tooltip", () => {
+    for (const key of ["intel", "ca", "po", "fee"]) {
+      expect(SCOUTING).toMatch(new RegExp(`${key}:\\s*"`));
     }
+    expect(SCOUTING).toContain("title={KOPF_TIPP[k]}");
+  });
+
+  it("die Potenzial-Einstufung im Report ist übersetzt (kein rohes 'low')", () => {
+    expect(SCOUTING).toContain("POTENTIAL_BAND_LABEL[r.potentialBand]");
+    expect(SCOUTING).toContain('elite: "Elite"');
+    expect(SCOUTING).toContain('low: "Niedrig"');
   });
 });
 
-describe("S3 — Empfehlungen-Tab in die Übersicht gefaltet", () => {
+describe("S3 — Empfehlungen in die Übersicht gefaltet", () => {
   it("kein eigenes 'Empfehlungen'-Nav-Item mehr (weder innen noch im Shell-Subnav)", () => {
-    expect(CENTER).not.toContain('{ id: "recommended", label: "Empfehlungen"');
+    expect(SCOUTING).not.toContain('{ id: "recommended", label: "Empfehlungen"');
     expect(SHELL).not.toContain('{ id: "recommended", label: "Empfehlungen" }');
   });
 
-  it("die Empfehlungen-Karte rendert jetzt innerhalb des overview-Blocks", () => {
-    const overviewStart = CENTER.indexOf('activeTab === "overview" || activeTab === "recommended"');
-    const overviewBlockEnd = CENTER.indexOf('activeTab === "reports"');
-    expect(overviewStart).toBeGreaterThan(-1);
-    const overviewBlock = CENTER.slice(overviewStart, overviewBlockEnd);
-    expect(overviewBlock).toContain('data-testid="scouting-recommendations"');
-    expect(overviewBlock).toContain("Nächste Schritte");
-  });
-
   it("ein alter '?tab=recommended'-Deep-Link fällt auf denselben Übersicht-Inhalt zurück statt auf eine leere Seite", () => {
-    // Es darf keinen eigenständigen, nur an "recommended" gebundenen Render-Zweig mehr geben.
-    expect(CENTER).not.toMatch(/\{activeTab === "recommended" \? \(/);
-  });
-
-  it("scouting-recommendations bleibt im Markup (Contract-Test scouting-display-contract.test.ts erwartet es nicht direkt, aber andere Konsumenten könnten)", () => {
-    expect(CENTER).toContain('data-testid="scouting-recommendations"');
+    expect(SCOUTING).toContain('activeTab === "reports" ? "report" : "uebersicht"');
+    expect(SCOUTING).toContain('(id === "overview" && activeTab === "recommended")');
   });
 });

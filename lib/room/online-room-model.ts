@@ -254,6 +254,7 @@ export type TeamWriteAction =
    * einzelnes `teamId`, gegen das sich autorisieren ließe.
    */
   | "team_ownership_update"
+  | "spielregel_update"
   | "team_captain_assign"
   | "new_game_flow_step"
   | "contract_negotiation_outcome"

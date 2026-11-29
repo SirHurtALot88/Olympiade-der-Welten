@@ -358,6 +358,38 @@
     "hockey": {
       "feldgroessen": {
         "2": {
+          "rTop": 3.83,
+          "rMed": 1.12,
+          "zellen": 2
+        },
+        "3": {
+          "rTop": 5.17,
+          "rMed": 1.6,
+          "zellen": 4
+        },
+        "4": {
+          "rTop": 4.09,
+          "rMed": 1.67,
+          "zellen": 2
+        },
+        "6": {
+          "rTop": 5.72,
+          "rMed": 2.1,
+          "zellen": 2
+        }
+      },
+      "rTop": 5.7,
+      "rMed": 1.64,
+      "faktor": 0.8772,
+      "medianTagesbester": 5.7,
+      "zellen": 10,
+      "zellenRoh": 10,
+      "zensiert": 0,
+      "abgeleitet": "29.11. Regel rollen (Pp-Runde: Rezept der Regel, Defensive je Feldspielerzahl): aus hockeyRollenAlt mit den Motor-Verhaeltnissen (scripts/miss-hockey-rollen-anker.mjs, Torwart mit der Feldspieler-Referenz), docs/design/hockey-rollen-bau-28-11.md"
+    },
+    "hockeyRollenAlt": {
+      "feldgroessen": {
+        "2": {
           "rTop": 4.04,
           "rMed": 1.12,
           "zellen": 2

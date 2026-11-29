@@ -435,8 +435,8 @@ export function useFoundationPageState({
   const [inboxV2SelectedItemId, setInboxV2SelectedItemId] = useState<string | null>(null);
   const [selectedEncyclopediaEntryId, setSelectedEncyclopediaEntryId] = useState(() => getGameEncyclopediaEntry("OVR")?.id ?? "ovr");
   const [lineupFocusRequestKey, setLineupFocusRequestKey] = useState<string | null>(null);
-  const [lineupDraftBoardViewRequest, setLineupDraftBoardViewRequest] = useState<"lineup" | "formBoard" | null>(null);
-  const [lineupDraftBoardView, setLineupDraftBoardView] = useState<"lineup" | "formBoard">("lineup");
+  const [lineupDraftBoardViewRequest, setLineupDraftBoardViewRequest] = useState<"lineup" | "formBoard" | "formBilanz" | null>(null);
+  const [lineupDraftBoardView, setLineupDraftBoardView] = useState<"lineup" | "formBoard" | "formBilanz">("lineup");
   const [scoutingCenterTab, setScoutingCenterTab] = useState<"overview" | "reports" | "recommended" | "merkliste">(() => {
     if (typeof window === "undefined") return "overview";
     // Alter Link view=merkliste: bewusst NICHT hier, sondern im Effekt der Schale (`setScoutingCenterTab("merkliste")`). Ein

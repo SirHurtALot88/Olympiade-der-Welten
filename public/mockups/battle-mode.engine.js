@@ -12259,6 +12259,7 @@
     tfNeuesSpiel(); // TEAMFOUL-/BONUS-MODUL
     bkFxNeuesSpiel(); // EFFEKT-/TON-MODUL
     bbNeuesSpiel(); // BASKETBALL-REGEL "DEFENSE" (28.11.) und Defense-Zaehler (Stufe 0)
+    hkNeuesSpiel(); // HOCKEY-ROLLEN (28.11.): Regel dieses Spiels, Zaehler und Rollen (WeakMaps)
     // ENDSTAND-OVERLAY-WAECHTER (Broadcast-Audit Runde 2, Punkt 4, 30.09.): dasselbe
     // Einmal-Melden-Muster wie `buehneEndeGemeldet`/`bahnEndeGemeldet` (s. dort) -- ohne
     // diese Bremse wuerde updateHudFeldspiel() das #endstand-Overlay bei JEDEM Frame nach
@@ -12288,7 +12289,9 @@
       // `passerPgSum` oben. Ausserhalb der Messsonde ungelesen -- footballEpVon() liest
       // ausschliesslich die EINMAL gezogene Konstante FOOTBALL_EP_TABELLE, nicht diese Arrays.
       epaZustaende:[],epaScores:[]}:null;
-    const art=FB(), n=art.jeSeite, R=art.rezept;
+    // HOCKEY-ROLLEN (Pp-Runde 28.11.): die Regel "rollen" ersetzt einzelne Rezeptzeilen (`hkR.rezept`, je Sub-Skill eine ganze
+    // Zeile); die Matrix bleibt unberuehrt, ohne die Regel gilt das Rezept Zeichen fuer Zeichen.
+    const art=FB(), n=art.jeSeite, R=(hkR&&feldspielDisc==="hockey"&&hkR.rezept&&Object.keys(hkR.rezept).length)?{...art.rezept,...hkR.rezept}:art.rezept;
     const slotListe=slotsVon(feldspielDisc);
     const gesetzt=inDisc(feldspielDisc);
     // WER GESETZT IST, SPIELT — auch wenn es weniger als n sind.
@@ -12358,6 +12361,9 @@
       let attr=mitAufschlag(gehoben(p),engP,betroffeneAttribute(sl,feldspielDisc,true),feldspielDisc);
       attr=mitAufschlag(attr,breitP,betroffeneAttribute(sl,feldspielDisc,false),feldspielDisc);
       const R2={}; for(const k in R)R2[k]=Math.round(mische({a:attr},R[k]));
+      // SUB-SKILL-SONDE (Hockey-Rollen Pp-Runde 28.11., nur Messung): hebt EINEN Sub-Skill eines benannten Spielers direkt an
+      // (s. subskillEinflussVon). Ohne Sonde (null) kein Unterschied.
+      if(SKILL_HEBUNG&&SKILL_HEBUNG.wer===p.n&&R2[SKILL_HEBUNG.skill]!=null)R2[SKILL_HEBUNG.skill]=Math.min(99,R2[SKILL_HEBUNG.skill]+SKILL_HEBUNG.plus);
       // Positions-Modifier (Aufgabe 3, s. BASKETBALL_POS_MOD oben) — nur fuer Basketball
       // und nur, wenn ein Slot gesetzt ist (jede Seite bekommt einen, s. `sl` oben).
       if(feldspielDisc==="basketball"&&sl&&BASKETBALL_POS_MOD[sl]){
@@ -12447,6 +12453,8 @@
       // BASKETBALL-REGEL "DEFENSE" (28.11.): Antizipation der Help Defense -- zweites Rezept auf denselben Attributen
       // (inkl. Slot-/Form-Aufschlag), in der WeakMap statt am Spielerobjekt (Fingerabdruck).
       if(bbR)bbDef(spielerNeu).antiz=mische({a:attr},bbR.antiz);
+      // HOCKEY-ROLLEN (28.11.): KOERPER (Primaerweg der Defensive) -- zweites Rezept auf denselben Attributen, WeakMap.
+      if(hkR)hkDef(spielerNeu).koerper=mische({a:attr},hkR.koerper)+(SKILL_HEBUNG&&SKILL_HEBUNG.wer===p.n&&SKILL_HEBUNG.skill==="KOERPER"?SKILL_HEBUNG.plus:0);
       return spielerNeu;
     };
     FSTEAM=[mine.map((p,i)=>bauSpieler(p,0,i)), gegner.map((o,i)=>bauSpieler(o,1,i))];
@@ -12762,9 +12770,15 @@
   // undefined/false — die Basissortierung ist damit zeichenweise die von vorher. Nur die
   // drei Viertelpausen (s. starteViertelpause) rufen mit einem gesetzten Wert.
   function zuordneSlots(seite,offensivDruck){
-    const slotSchluessel=offensivDruck
+    const slotSchluesselBasis=offensivDruck
       ? (u)=>u.SCHUSS_NAH*0.7+u.SCHUSS_FERN*0.3
       : (u)=>u.SCHUSS_NAH;
+    // HOCKEY-ROLLEN (28.11.): die Rolle ordnet vor dem Wurfwert -- Scorer vorn (Netfront, Half-Wall), Playmaker dahinter, die
+    // Defensive hinten (Point). Ohne die Regel (hkR null) die alte Sortierung Zeichen fuer Zeichen.
+    const HK_SLOT_PRIO={abschluss:2000,aufbau:1000,abwehr:0};
+    const slotSchluessel=(hkR&&istHockey()&&hkR.rollen!==false&&hkR.slotRolle!==false)
+      ? (u)=>{ const r=hkRolle(u); return (r?(HK_SLOT_PRIO[r.fokus]||0):1000)+slotSchluesselBasis(u); }
+      : slotSchluesselBasis;
     // Der Torwart nimmt an der Angriffsformation nicht teil — er steht im Tor. Ohne diese
     // Zeile bekaeme er einen Feldslot und wuerde von bewegeSpielerLive dorthin gezogen.
     // `aufDemEis` neben `!u.torwart`: wer auf der Strafbank sitzt, bekommt keinen Slot.
@@ -13455,10 +13469,16 @@
       clutchshot:  {fokus:"abschluss",dreier:"frei",  sparen:true, primaer:"SCHUSS_FERN", neben:"ABSCHLUSS"},
       fastbreak:   {fokus:"abschluss",dreier:"offen", konter:true, primaer:"LAUFTEMPO", neben:"AUFBAU"}
     },
+    // HOCKEY-ROLLEN (28.11., docs/design/hockey-rollen-bau-28-11.md): gelesen ueber hkRolle() nur mit der Regel "rollen".
+    // `marke`: Rollen-Zeichen an der Figur und im Boxscore (O = Scorer, P = Playmaker, D = Defensive, T = Torwart).
+    // Der Slot "transition" heisst im Motor so (SLOTS_JE_DISC.hockey), nicht "transitionrunner".
     hockey:{
-      slotfinisher:{fokus:"abschluss"}, powerforward:{fokus:"abschluss"},
-      playmaker:{fokus:"aufbau"}, transitionrunner:{fokus:"aufbau"},
-      defensivewall:{fokus:"abwehr"}, goaltender:{fokus:"tor"}
+      slotfinisher:{fokus:"abschluss",marke:"O",primaer:"ABSCHLUSS+SCHUSS_NAH",neben:"SCHUSS_FERN"},
+      powerforward:{fokus:"abschluss",marke:"O",primaer:"SCHUSS_NAH+ZWEITCHANCE",neben:"ABSCHLUSS"},
+      playmaker:{fokus:"aufbau",marke:"P",primaer:"AUFBAU",neben:"TECHNIK"},
+      transition:{fokus:"aufbau",marke:"P",primaer:"LAUFTEMPO+AUFBAU",neben:"AUSDAUER"},
+      defensivewall:{fokus:"abwehr",marke:"D",primaer:"KOERPER",neben:"ABWEHR"},
+      goaltender:{fokus:"tor",marke:"T",primaer:"PARADE",neben:"EIGNUNG"}
     }
   };
   const bbRolle=(u)=>(bbR&&bbR.rollen!==false&&u&&u.slotId&&FELDSPIEL_ROLLEN.basketball[u.slotId])||null;
@@ -13660,6 +13680,234 @@
     else if(anteil>0.6)HK_TW_MUEDE.delete(tw);
   }
 
+  // ===================================================================================
+  // HOCKEY-ROLLEN (28.11., Konzept docs/design/rollen-wirkung-hockey-28-11.md, Bau und Messung
+  // docs/design/hockey-rollen-bau-28-11.md). Chris am 28.11.: „ab 3 spielern pro team soll es ja eh einen torwart geben ...
+  // aber bei 2 spielern müsste es ja einen offensiven und einen defensiven geben und spieler sollen sich immer ihrer rollen
+  // entsprechend verhalten wie beim basketball mit help defense etc ... wenn ich nen >80er spieler habe ob ich den als scorer
+  // playmaker oder defensive menace einsetze muss sich ja auswirken“; danach: „bau das, alles mit deinen Empfehlungen“.
+  //
+  // EIN STEMPEL FUER DAS PAKET (seasonState.hockeyRollen, lib/resolve/hockey-rollen.ts), alles hinter `hkR` (gesetzt je Spiel
+  // in bauFeldspiel; null = Regel vom 22.11. Zeichen fuer Zeichen, keine neuen rr()-Aufrufe, keine neuen Felder am Spieler):
+  //   Stufe 1 WERTUNG   xGV -- verhinderte erwartete Tore: bei JEDEM Schuss bekommt der Verteidiger gutgeschrieben, um wie
+  //                     viel er die Torchance gesenkt hat (Stoerung am Mann, Doppeln, Schusslinie, Block-Chance), egal ob der
+  //                     Schuss faellt (Gegenstueck zum xStop im Basketball, dieselbe leise Bauform wie K3). Vorlagen halb als
+  //                     ERWARTETE Vorlage (xG des Folgeschusses), Steals und Blocks halb als Erwartung, Check mit Puckgewinn.
+  //   Stufe 2 VERHALTEN Rollen ueber FELDSPIEL_ROLLEN.hockey: Defensive bleibt zwischen Puck und eigenem Tor (torseitig am
+  //                     Mann, in der Schusslinie), hilft am Puckfuehrer vor dem eigenen Tor (Help Defense), geht mit eigener
+  //                     Scheibe nur bis an die blaue Linie (2 gegen 2: haelt die eigene Haelfte), schiesst nur frei; Scorer
+  //                     steht vorn und schiesst frueh; Playmaker sucht den Pass, Anspiele gehen eher zum Scorer.
+  //   Stufe 3 FELDGROESSEN Torwart ab 3 je Seite (bestimmeTorwaerter, unveraendert); 2 gegen 2 genau ein Offensiver und ein
+  //                     Defensiver (gesetzter Slot, sonst die hoehere Abwehr-Guete).
+  // Primaer-/Nebenweg (CLAUDE.md „mehrere Wege zum Erfolg“): die Defensive liest KOERPER (Health/Power/Torment -- die zwei
+  // schwersten Matrix-Attribute) als Primaerweg fuer Block, Schusslinie und Check, ABWEHR (Speed/Health/Will) als Nebenweg.
+  // Kein neues Matrixgewicht: KOERPER ist ein zweites Rezept auf denselben Attributen (wie die Antizipation im Basketball).
+  // Rueckweg: OLY_HOCKEY_ROLLEN=alt (neue Saisons), Notbremse alt-sofort; der Motor liest das Format aus dem Kader-Umschlag
+  // (`formatByDisciplineId.hockey`: "alt" = alte Torwart-Regel, "neu" = Torwart-Regel ohne Rollen, "rollen" oder fehlend =
+  // diese Regel). Messhebel `hockeyRollen()`.
+  // ===================================================================================
+  const HK_ROLLEN_KONSTANTE={an:true,
+    // Stufe 1 -- Wertung (gemessen, docs/design/hockey-rollen-bau-28-11.md Abschnitt 2). `xgv`: Gewicht eines verhinderten
+    // erwarteten Tors im Spielerwert. Erwartungs-Buchung GANZ (Anteil 1): Vorlagen als erwartete Vorlage, Steals und Blocks als
+    // Chance je Versuch; Check (mit Puckgewinn) als Chance je Zweikampf, Gewicht `checkWert`. Jeder dieser Schritte senkt das
+    // Muenzwurf-Rauschen eines Spiels (dieselbe Bauform wie K3 bei den Toren) und hob die Rangtreue je Spiel messbar.
+    xgv:8, xgvLeer:2.5, xaAnteil:1, xStealAnteil:1, blockXAnteil:1, checkWert:1.0,
+    koerper:{health:50,power:35,torment:15}, koerperMix:0.5, koerperVersatz:0,
+    // Schusslinie: ein Verteidiger nahe der Linie Schuetze-Tor (und davor) senkt die Torchance und wird Block-Kandidat.
+    linieBreite:20, linieMalus:0.12, linieBlockMul:0.8, linieAbwehrK:0.01,
+    // Stufe 2 -- Verhalten (rollen:false = nur Stufe 1, dBewegung/slotRolle einzeln abschaltbar -- fuer die Messung).
+    rollen:true, dBewegung:true, slotRolle:true,
+    // Defensive: Point (mit Torwart) bzw. hoher Slot 130 px vor dem gegnerischen Tor (2 gegen 2, sie ist auch zweiter Angreifer),
+    // nie vor der Scheibe (mindestens `dNachlauf` dahinter), torseitig am Mann (30 % des Wegs zum eigenen Tor), Help Defense im
+    // Radius 200 px vor dem eigenen Tor; schiesst nur frei (Abstand zum Decker ueber `dOffenPx`), sonst Schwelle +`dSchwelle` und
+    // Pass-Neigung +`dPass`. 2 gegen 2 (`...2`): ohne Torwart-Rueckhalt ist sie zugleich zweiter Angreifer und schiesst eher.
+    // `xgvLeer`: ohne Torwart zaehlen verhinderte Tore 2,5-fach (letzter Mann vor dem leeren Tor) -- damit haelt die Defensive
+    // im 2 gegen 2 die Rollen-Paritaet (gemessen, Abschnitt 3 der Bau-Doku).
+    dPointRadius:300, dHalteTiefe:0.40, dSlotTiefe:70, dZone:0.45, dSeitZumPuck:0.35, dTempo:1.15,
+    dSagAnteil:0.30, dHilfeRadius:200, dPoint2:130, dNachlauf:30, dSchwelle:0.12, dPass:0.25, dSchwelle2:-0.08, dPass2:0, dOffenPx:60,
+    // Scorer schiesst frueher, Playmaker passt oefter. Anspiel-Gewicht je Rolle (passRolle) neutral: eine Bevorzugung des Scorers
+    // kostete Rangtreue (gemessen) -- die Rolle wirkt ueber das eigene Verhalten, nicht ueber das der Mitspieler.
+    sSchwelle:0.06, pPass:0.12, passRolle:{abschluss:1,aufbau:1,abwehr:1},
+    // Torwart: Basis je Feldspielerzahl (der Feldspieler-Wert waechst mit weniger Koepfen; s. HK_TW_REF-Kommentar), aus der
+    // Regression Feldspieler-Wert gegen Eignung an der mittleren Torwart-Eignung gemessen. Gegentore ganz als Erwartung.
+    // 3 je Seite (zwei Feldspieler) 21 -> 30 in der Pp-Runde 29.11.: die flachere Defensive hebt dort den Feldspieler-Mittelwert
+    // (20 -> 23); neu regressiert, rho 3 je Seite 0,702 (21) / 0,778 (27) / 0,804 (30), n=96.
+    twBasis:9.23, twBasisJe:{2:30,3:17.5,4:12.5,5:10}, twXgAnteil:1,
+    // Pp-Runde 29.11. (Bau-Doku Abschnitt 4): die Defensive je Feldspielerzahl (nur mit Torwart). Mit zwei oder drei
+    // Feldspielern (3 bzw. 4 gegen 4) steht sie flacher (Point 125 bzw. 150 px statt 300) und schiesst eher -- sie fehlte dort
+    // vorn (Rollen-Paritaet 3 je Seite -25,9 %, 4 je Seite -12,7 %); mit vier 200, mit fuenf (6 gegen 6) 240 px. Gemessen n=96:
+    // 3 je Seite rho 0,742 -> 0,767 (Paritaet -8,3 %; 100 px: -5,4 % aber rho 0,724), 4 je Seite 0,72 -> 0,81, 6 je Seite 0,77.
+    dJe:{2:{dSchwelle:-0.05,dPass:0,dPointRadius:125},3:{dSchwelle:-0.05,dPass:0,dPointRadius:150},4:{dPointRadius:200},5:{dPointRadius:240}},
+    // REZEPT DER REGEL (Pp-Runde 29.11.): vier Teilwerte anders gemischt als unter der Regel vom 22.11. (battle-mode.rezepte.js
+    // bleibt fuer "alt"/"neu" bit-gleich). Die Rollen-Regel bucht Abwehr (xGV, Check, Steal), Vorlagen und Torwart-Gegentore
+    // als Erwartung und verschob damit das Gewicht zu awareness/dexterity/will (ABWEHR will 24, TECHNIK awareness 39/dexterity
+    // 25, PARADE awareness 30) und weg von stamina/speed/power: Pp gepoolt 34,2/44,9. Gemischt wird nur innerhalb der Hockey-
+    // Matrix (kein neues Attribut, Matrix unangetastet): weniger will/awareness/dexterity, mehr stamina/speed; power aus
+    // TECHNIK/AUFBAU heraus (ein erster Kandidat mit mehr power schoss power auf +7). Sondiert mit
+    // scripts/sondiere-hockey-subskill-einfluss.mjs (Teilwert-Einfluss) und je zwei Stroemen n=24, abgenommen gepoolt n=3x48.
+    // Stufen (Bau-Doku Abschnitt 4): C2 (awareness/dexterity/determination ganz heraus) traf Pool 1 mit 15,9, ueberkorrigierte aber
+    // Pool 2 (26,5: health +5,6, awareness -4,6); C5 (halb zurueck) schoss ueber (health +13, awareness +7) -- die Messung reagiert
+    // rund dreimal so stark wie das lineare Teilwert-Modell. Dies ist C6, ein Drittel des Wegs von C2 zu C5.
+    rezept:{
+      TECHNIK:{awareness:33,determination:28,dexterity:17,speed:11,stamina:11},
+      PARADE:{health:45,awareness:28,dexterity:8,will:5,speed:5,stamina:9},
+      ABWEHR:{speed:28,health:20,will:10,determination:8,power:10,torment:10,stamina:14},
+      AUFBAU:{spirit:30,stamina:28,speed:24,health:12,awareness:6}
+    }
+  };
+  const hkRollenKopie=(r)=>({...r,koerper:{...r.koerper},passRolle:{...r.passRolle},twBasisJe:{...r.twBasisJe},rezept:JSON.parse(JSON.stringify(r.rezept||{})),dJe:JSON.parse(JSON.stringify(r.dJe||{}))});
+  let HK_ROLLEN=hkRollenKopie(HK_ROLLEN_KONSTANTE);
+  let HK_ROLLEN_EXPLIZIT=false;
+  // Die Regel DIESES Spiels (null = Regel vom 22.11.). Gesetzt in bauFeldspiel, bevor die Spieler gebaut werden.
+  let hkR=null;
+  function hkRollenAn(){
+    if(!hkTwAn())return false;  // ohne Torwart-Regel (Rueckweg "alt") gibt es auch keine Rollen-Regel
+    if(HK_ROLLEN_EXPLIZIT)return HK_ROLLEN.an;
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.hockey;
+    return (f==="alt"||f==="neu")?false:HK_ROLLEN.an;
+  }
+  // ZAEHLER OHNE SPIELERFELD (Fingerabdruck): Abwehr-/Aufbau-Summen je Spieler, Rolle je Spieler.
+  let HK_DEF=new WeakMap(), HK_ROLLE=new WeakMap();
+  const hkDef=(u)=>{ let d=HK_DEF.get(u); if(!d){ d={xgv:0,xa1:0,xa2:0,xsteal:0,xblock:0,xcheck:0,koerper:0,gest:0,linie:0}; HK_DEF.set(u,d); } return d; };
+  // Die ROLLE eines Spielers (Eintrag aus FELDSPIEL_ROLLEN.hockey) -- auch fuer die Anzeige; das Verhalten liest hkRolle().
+  const hkRolleRoh=(u)=>(hkR&&u&&!u.torwart&&HK_ROLLE.get(u))||null;
+  const hkRolle=(u)=>(hkR&&hkR.rollen!==false&&hkRolleRoh(u))||null;
+  const hkIstD=(u)=>{ const r=hkRolle(u); return !!(r&&r.fokus==="abwehr"); };
+  // Abwehr-Guete: ABWEHR (Nebenweg) und KOERPER (Primaerweg) gemischt -- entscheidet im 2 gegen 2, wer defensiv spielt, und
+  // ist die Abwehr-Staerke der Defensive bei Block, Schusslinie und Check.
+  const hkAbwehrGuete=(u)=>{ const k=(HK_DEF.get(u)||{}).koerper; if(!hkR||!k)return u.ABWEHR;
+    return (1-hkR.koerperMix)*u.ABWEHR+hkR.koerperMix*(k-hkR.koerperVersatz); };
+  const hkAbwehrWert=(v)=>hkIstD(v)?hkAbwehrGuete(v):v.ABWEHR;
+  // Eine Verhaltens-Konstante der Defensive je Feldspielerzahl (`dJe`, nur mit Torwart; ohne Eintrag die allgemeine).
+  const hkDJeWert=(u,name)=>{ const o=hkR.dJe&&torwartVon(u.side)?hkR.dJe[FSTEAM[u.side].filter(v=>!v.torwart).length]:null;
+    return o&&o[name]!=null?o[name]:hkR[name]; };
+  // Basis des Torwarts je Feldgroesse: der Feldspieler-Mittelwert waechst mit weniger Feldspielern (mehr Scheibenkontakte je
+  // Kopf), die Basis muss mitwachsen -- sonst steht der Torwart bei 3 oder 4 je Seite strukturell hinten.
+  const hkTwBasis=(tw)=>{ const f=(FSTEAM[tw.side]||[]).length-1; const b=hkR.twBasisJe[f]; return b!=null?b:hkR.twBasis; };
+  // Der Stoer-Kontext des naechsten Schusses (entscheideBallaktion -> wirf -> hockeySchussAusgang). Einmal gelesen, dann geleert.
+  let hkWurfKtx=null;
+  // Farben der Rollen-Marke (Anzeige): Scorer rot, Playmaker gold, Defensive blau, Torwart hellgrau.
+  const HK_ROLLEN_FARBE={abschluss:"#f08a5d",aufbau:"#f2c94c",abwehr:"#6fb8f0",tor:"#d5dbe4"};
+  let HK_DIAG_POS_Z=new WeakMap();
+  const HK_DIAG_POS={get:(u)=>{ const z=HK_DIAG_POS_Z.get(u); return z&&z.n>0?z.d/z.n:0; }};
+  function hkNeuesSpiel(){
+    hkR=(feldspielDisc==="hockey"&&hkRollenAn())?HK_ROLLEN:null;
+    HK_DEF=new WeakMap(); HK_ROLLE=new WeakMap(); hkWurfKtx=null; HK_DIAG_POS_Z=new WeakMap();
+  }
+  // ROLLEN VERGEBEN (nach bestimmeTorwaerter): je Feldspieler die Rolle seines Slots. Ein Feldspieler auf dem Torwart-Slot
+  // (Rundlauf ohne Aufstellung: der Torwart ist dann der beste PARADE-Wert, nicht der Slot) bekommt die Rolle, deren Slot der
+  // tatsaechliche Torwart traegt, sonst die des Scorers. 2 gegen 2 (kein Torwart): genau ein Offensiver und ein Defensiver --
+  // haben beide denselben Fokus, spielt der mit der hoeheren Abwehr-Guete defensiv (bei Gleichstand der erste der Aufstellung).
+  function hkRollenVergeben(){
+    const R=FELDSPIEL_ROLLEN.hockey;
+    for(const team of FSTEAM){
+      const tw=team.find(u=>u.torwart)||null;
+      const feld=team.filter(u=>!u.torwart);
+      for(const u of feld){
+        let slot=u.slotId;
+        if(slot&&TORWART_SLOTS.has(slot))slot=(tw&&tw.slotId&&!TORWART_SLOTS.has(tw.slotId))?tw.slotId:null;
+        let r=slot&&R[slot];
+        if(!r||r.fokus==="tor")r=R.slotfinisher;
+        HK_ROLLE.set(u,r);
+      }
+      if(!tw&&feld.length===2){
+        const [a,b]=feld, dA=HK_ROLLE.get(a).fokus==="abwehr", dB=HK_ROLLE.get(b).fokus==="abwehr";
+        if(dA===dB){
+          const d=hkAbwehrGuete(b)>hkAbwehrGuete(a)?b:a, o=d===a?b:a;
+          HK_ROLLE.set(d,R.defensivewall);
+          if(HK_ROLLE.get(o).fokus==="abwehr")HK_ROLLE.set(o,R.powerforward);
+        }
+      }
+    }
+  }
+  // SCHUSSLINIE: der Verteidiger, der der Linie Schuetze-Tor am naechsten steht (innerhalb `linieBreite`, vor dem Tor und
+  // nicht hinter dem Schuetzen), ausser dem Decker selbst. Liefert {v, malus} oder null. Rein rechnerisch, kein rr().
+  function hkSchusslinie(u,decker){
+    const tor={x:korbXVon(u.side),y:H/2}, dU=dist(u,tor);
+    let best=null, bestD=Infinity;
+    for(const v of FSTEAM[1-u.side]){
+      if(v===decker||stehtImTor(v)||!aufDemEis(v)||v.down)continue;
+      if(dist(v,tor)>=dU-8)continue;
+      const d=distZuLinie(v,u,tor);
+      if(d<hkR.linieBreite&&d<bestD){ best=v; bestD=d; }
+    }
+    if(!best)return null;
+    const malus=hkR.linieMalus*(1-0.5*bestD/hkR.linieBreite)
+      *Math.max(0.6,Math.min(1.4,1+(hkAbwehrWert(best)-ABWEHR_MITTEL)*hkR.linieAbwehrK));
+    return {v:best,malus};
+  }
+  // Der Helfer beim Doppeln (zweiter Verteidiger im BEDRAENGT_RADIUS): der mit der hoechsten Abwehr.
+  function hkHelfer(naheVerteidiger,decker){
+    let h=null; for(const v of naheVerteidiger)if(v!==decker&&(!h||hkAbwehrWert(v)>hkAbwehrWert(h)))h=v; return h;
+  }
+  // DIE xGV-GUTSCHRIFT eines Schusses (in hockeySchussAusgang, wenn die Lage des Tors feststeht): Chance-Abzug in Torchance
+  // umgerechnet (dieselbe Skala wie pTor, mit der Guete des Torwarts), nach Stoeranteil verteilt.
+  function hkXgvBuchen(ktx,schuetze){
+    if(!ktx||!(ktx.abzug>0)||!(ktx.make>0))return;
+    const tw=torwartVon(1-schuetze.side);
+    // Ohne Torwart (2 gegen 2) ist der Verteidiger der letzte Mann vor dem leeren Tor: seine verhinderten Tore zaehlen
+    // `xgvLeer`-fach (Konzept Abschnitt 3.1: „seine verhinderten Tore sind hier besonders viel wert“).
+    const skala=(tw?HK_TOR_SKALA*torSkalaMul()*torwartFaktor(tw):HK_TOR_SKALA_LEER*hkR.xgvLeer)*(1-HK_VORBEI);
+    for(const [wer,teil] of [[ktx.decker,ktx.teilDecker],[ktx.helfer,ktx.teilHelfer],[ktx.linie,ktx.teilLinie]]){
+      if(!wer||!(teil>0))continue;
+      const w=ktx.abzug*skala*teil/ktx.make;
+      hkDef(wer).xgv+=w;
+      if(wer===ktx.linie)hkDef(wer).linie++; else hkDef(wer).gest++;
+    }
+  }
+  // DIE DEFENSIVE: wohin sie laeuft (null = der gewoehnliche Weg). Ersetzt den Prototyp hkWallZiel (28.11.) mit Torwart-
+  // Unterscheidung und Help Defense.
+  //   eigene Scheibe   mit Torwart an der gegnerischen blauen Linie (Point), ohne Torwart (2 gegen 2) in der eigenen Haelfte;
+  //   gegnerische      torseitig an ihrem Mann (zwischen Mann und eigenem Tor, `dSagAnteil` des Wegs) -- damit steht sie in
+  //   Scheibe          der Schusslinie; kommt der Puckfuehrer naeher als `dHilfeRadius` ans eigene Tor und ist sein Decker
+  //                    geschlagen (weiter weg als BEDRAENGT_RADIUS*1,5 oder nicht torseitig), geht sie auf ihn (Help Defense);
+  //   freie Scheibe    jagt sie nur in der eigenen Zone (und nur als eine der zwei Naechsten), sonst haelt sie ihren Platz;
+  //   Konter           wie jeder Verteidiger zurueck (null).
+  function hkDZiel(u,ballSeite,eigenerKorbX,konter){
+    const R=hkR, k=RINK(), laenge=k.r-k.l, rein=eigenerKorbX>MID?-1:1;
+    const tor={x:eigenerKorbX,y:H/2};
+    const tiefe=(p)=>(p.x-eigenerKorbX)*rein;
+    const frei=fsLive.ball.frei, traeger=fsLive.ball.traeger;
+    const puck=traeger||frei||(fsLive.ball.flug&&fsLive.ball.flug.nach)||{x:MID,y:H/2};
+    if(frei&&tiefe(frei)<laenge*R.dZone&&naechsteZumFreienPuck(u.side,HK_AUF_PUCK).includes(u))return null;
+    if(!frei&&konter)return null;
+    if(ballSeite===u.side&&(!traeger||traeger.side===u.side)){
+      let radius=torwartVon(u.side)?hkDJeWert(u,"dPointRadius"):R.dPoint2;
+      if(!(radius>0))return null;  // dPoint2 0: im 2 gegen 2 greift die Defensive mit eigener Scheibe wie jeder Feldspieler an
+      const gTorX=korbXVon(u.side), rG=gTorX>MID?-1:1;
+      // NIE VOR DER SCHEIBE (2 gegen 2): die Defensive folgt dem Angriff mit `dNachlauf` Abstand hinter dem Puck (Sichtpruefung 28.11.: im 2
+      // gegen 2 stand sie sonst schon im hohen Slot, waehrend der Offensive die Scheibe noch durch die neutrale Zone trug).
+      // Nur ohne Torwart (2 gegen 2): mit Torwart steht der Point ohnehin hinter dem Angriff, und der Nachlauf kostete dort
+      // gemessen Rangtreue (6 je Seite 0,776 -> 0,746, n=96).
+      if(R.dNachlauf>0&&!torwartVon(u.side))radius=Math.max(radius,(puck.x-gTorX)*rG+R.dNachlauf);
+      return {x:gTorX+rG*radius,y:H/2+(puck.y-H/2)*R.dSeitZumPuck};
+    }
+    if(traeger&&traeger.side!==u.side){
+      const nah=dist(traeger,tor)<R.dHilfeRadius;
+      if(nah&&u.deckt===traeger)return {x:traeger.x,y:traeger.y,tempo:R.dTempo};
+      if(nah){
+        const pd=FSTEAM[u.side].find(v=>v!==u&&v.deckt===traeger);
+        const geschlagen=!pd||dist(pd,traeger)>BEDRAENGT_RADIUS*1.5||dist(pd,tor)>dist(traeger,tor);
+        if(geschlagen)return {x:traeger.x,y:traeger.y,tempo:R.dTempo};
+      }
+      const mann=u.deckt||traeger;
+      return {x:mann.x+(tor.x-mann.x)*R.dSagAnteil,y:mann.y+(tor.y-mann.y)*R.dSagAnteil};
+    }
+    return {x:eigenerKorbX+rein*R.dSlotTiefe,y:H/2+(puck.y-H/2)*R.dSeitZumPuck};
+  }
+  // DIE ABWEHR- UND AUFBAU-TEILE DES SPIELERWERTS (Boxscore O/D, gezeigt = gebucht): off + def - minus = feldspielWert.
+  function hkWertTeile(u){
+    if(!hkR||u.torwart)return null;
+    const d=HK_DEF.get(u)||hkDef(u);
+    const a=hkR.xaAnteil, s=hkR.xStealAnteil, b=hkR.blockXAnteil;
+    const off=u.punkte*HK_TOR_GEWICHT.punkte+u.xg*HK_TOR_GEWICHT.xg
+      +(1-a)*(u.assists1*2+u.assists2*1.5)+a*(d.xa1*2+d.xa2*1.5)+u.feldwuerfe*0.3+u.rebounds*0.2;
+    const def=(1-s)*u.steals*0.5+s*d.xsteal*0.5+(1-b)*u.bloecke*0.5+b*d.xblock*0.5
+      +d.xgv*hkR.xgv+((1-s)*u.checks+s*d.xcheck)*hkR.checkWert;
+    const minus=u.verluste*0.2+u.strafminuten*0.2;
+    return {off,def,minus,xgv:d.xgv,xa:d.xa1+d.xa2,gest:d.gest,linie:d.linie};
+  }
+
   // H5 (Hockey-Opus-Review Abschnitt 3.3/6, 02.10.): das Verhaeltnis in
   // `punkte*1.5+xg*1.5` wurde beim Einbau (K3) nie gegen Alternativen gesweept — nur
   // "ganz statt halb" wurde verglichen (0,649, schlechter). "Ein Sweep ueber das
@@ -13818,15 +14066,17 @@
         // Feldspielern: im Erwartungswert gleich, aber ohne den Muenzwurf, den ein einzelnes Tor bei rund 5 Gegentoren je Spiel
         // darstellt. Ein Gegentor bleibt der teuerste Posten; nur sein Zufallsanteil wird gedaempft.
         const gsaa=()=>{ const schuesse=u.saves+u.gegentore;
-          const gegen=hkTwAn()&&HK_TW_REGEL.xgAnteil>0
-            ?(1-HK_TW_REGEL.xgAnteil)*u.gegentore+HK_TW_REGEL.xgAnteil*(HK_XG_AKT.get(u)||0):u.gegentore;
+          // HOCKEY-ROLLEN (28.11.): eigener Erwartungs-Anteil der Gegentore (`twXgAnteil`), sonst der der Torwart-Regel.
+          const xgA=hkR&&hkR.twXgAnteil!=null?hkR.twXgAnteil:HK_TW_REGEL.xgAnteil;
+          const gegen=hkTwAn()&&xgA>0
+            ?(1-xgA)*u.gegentore+xgA*(HK_XG_AKT.get(u)||0):u.gegentore;
           return schuesse*(1-(hkTwAn()?HK_TW_REGEL.ref:HK_TW_REF))-gegen; };
         const impact=HK_TORWART_FORMEL==="gsax"
           ?((u.xgGegen||0)-u.gegentore)*HK_TW_GSAX_K
           :gsaa()*HK_TW_GSAA_K;
         // A1/A2 getrennt gewichtet wie beim Feldspieler unten (s. dort) — ein Torwart
         // bekommt in der Praxis fast nie eine Vorlage, die Formel bleibt trotzdem konsistent.
-        return (hkTwAn()?HK_TW_REGEL.basis:HK_TW_BASIS)+impact+u.punkte*3+u.assists1*2+u.assists2*1.5;
+        return (hkR?hkTwBasis(u):hkTwAn()?HK_TW_REGEL.basis:HK_TW_BASIS)+impact+u.punkte*3+u.assists1*2+u.assists2*1.5;
       }
       // DIE WERTFORMEL, NACHGEZOGEN — drei Befunde des Overseers, alle gemessen:
       //
@@ -13861,6 +14111,9 @@
       // 0,661 auf 0,710 (miss-alle-disziplinen.mjs, kaderfest, n=24, Kader-Familie).
       // `HK_TOR_GEWICHT` statt der frueheren Literale 1.5/1.5 (H5, s. Konstante oben) —
       // im Spielbetrieb bit-identisch, weil die Konstante mit denselben Werten startet.
+      // HOCKEY-ROLLEN (28.11.): Offensiv- und Abwehrteil getrennt (hkWertTeile, dieselbe Rechnung wie der Boxscore O/D):
+      // Vorlagen, Steals und Blocks halb als Erwartung, dazu xGV und Checks. Ohne die Regel (hkR null) die alte Formel.
+      if(hkR){ const t=hkWertTeile(u); return t.off+t.def-t.minus; }
       return u.punkte*HK_TOR_GEWICHT.punkte+u.xg*HK_TOR_GEWICHT.xg+u.assists1*2+u.assists2*1.5+u.steals*0.5+u.feldwuerfe*0.3
             // GEWICHT DER GEWONNENEN PUCKS: 0,5 -> 0,2, und zwar an der realen Formel
       // ausgerichtet statt geschaetzt. Der NHL Game Score (Luszczyszyn 2016) kennt einen
@@ -15320,6 +15573,8 @@
     // Erst der Torwart, dann die Slots: zuordneSlots ueberspringt ihn (er steht im Tor,
     // nicht in der Angriffsformation), und dafuer muss er schon feststehen.
     if(istHockey())bestimmeTorwaerter();
+    // HOCKEY-ROLLEN (28.11.): die Rolle je Feldspieler steht fest, bevor die Slots vergeben werden (zuordneSlots liest sie).
+    if(hkR)hkRollenVergeben();
     zuordneSlots(0); zuordneSlots(1);
     // `phase` ist der EINE Zustand, der entscheidet, ob die freie Simulation laeuft
     // ("laufend") oder eine Standsituation die Spieler in eine feste Formation stellt
@@ -15899,7 +16154,9 @@
       losGewicht(m.ABSCHLUSS,USAGE_KAPPA)*Math.pow(qualitaet(m),2)
       *offenheitFuerPass(von,m)*abwehrTeiler(m)*((m.rollBis>fsT||m.cutBis>fsT)?GIVE_AND_GO_PASS_MUL:1)
       *(m.pusteMax>0&&FB().puste.passMin!=null?pusteFaktor(m,FB().puste.passMin):1)
-      *(m===ausbrecher&&fsT<(m.ausbruchBis||0)?AUSBRUCH_PASS_MUL:1);
+      *(m===ausbrecher&&fsT<(m.ausbruchBis||0)?AUSBRUCH_PASS_MUL:1)
+      // HOCKEY-ROLLEN (28.11.): Anspiele gehen eher zum Scorer, seltener zur Defensive. Ohne die Regel Faktor 1.
+      *(hkR&&istHockey()?((r)=>r?(hkR.passRolle[r.fokus]||1):1)(hkRolle(m)):1);
     // BASKETBALL-PUSTE (22.11.): Beteiligungsboden `passBoden` -- jeder Mitspieler bekommt zusaetzlich ein Gewicht in Hoehe dieses
     // Anteils vom Mittel der Gewichte aller Anspielstationen (nur mit Puste-Rezept; sonst exakt der alte Aufruf).
     const boden=mitspieler.length>1&&FB().puste&&FB().puste.passBoden>0?FB().puste.passBoden:0;
@@ -16012,7 +16269,7 @@
     // Alt waeren es 1,126 bzw. 0,766 gewesen — unabhaengig davon, WER wirft.
     const kontestFaktor=decker
       ?Math.max(KONTEST_MIN,Math.min(KONTEST_MAX,
-        0.7+(KONTEST_PIVOT+(bbR?bbDeckAbwehr(decker):decker.ABWEHR)
+        0.7+(KONTEST_PIVOT+(bbR?bbDeckAbwehr(decker):hkR?hkAbwehrWert(decker):decker.ABWEHR)
              -schussSkillFuer(u,tier||klassifiziereWurfdistanz(zumKorb,true,querL)))*KONTEST_K))
       :1;
     // BUGFIX (Bedraengnis-Bugfix-Runde, 26.08., s. Bericht): gemessen ueber 400 Spiele/
@@ -16087,7 +16344,26 @@
       bbKtx={decker:teilDecker>0?decker:null,teilDecker,helfer,teilHelfer,ring,teilRing,make:bedraengnisMake,makeMittel};
     }
     // Der Block-/Foul-Kandidat: wie bisher der Decker, wenn er stoert; mit der Regel sonst der Ringschuetze.
-    const blockKandidatWurf=(bedraengnisGate>0||gedoppelt)?decker:(bbKtx&&bbKtx.ring?bbKtx.ring:null);
+    // HOCKEY-ROLLEN (28.11.): Schusslinie und Stoer-Kontext fuer die xGV-Gutschrift (rein rechnerisch, kein rr()). Ein
+    // Verteidiger in der Schusslinie senkt die Torchance (`linieMalus`) und ist Block-Kandidat, wenn kein Decker nah dran ist.
+    let hkKtx=null;
+    if(hkR&&istHockey()){
+      const linie=hkSchusslinie(u,decker);
+      if(linie)bedraengnisMake+=linie.malus;
+      hkKtx={decker:bedraengnisGate>0?decker:null,teilDecker:bedraengnisGate*kontestFaktor,
+        helfer:gedoppelt?hkHelfer(naheVerteidiger,decker):null,teilHelfer:doppelMalus,
+        linie:linie?linie.v:null,teilLinie:linie?linie.malus:0,make:bedraengnisMake,linieBlock:false};
+    }
+    let blockKandidatWurf=(bedraengnisGate>0||gedoppelt)?decker:(bbKtx&&bbKtx.ring?bbKtx.ring:null);
+    if(hkKtx&&!blockKandidatWurf&&hkKtx.linie){ blockKandidatWurf=hkKtx.linie; hkKtx.linieBlock=true; }
+    const hkRolleU=hkR&&istHockey()?hkRolle(u):null;
+    const hkOffen=deckerAbstand>(hkR?hkR.dOffenPx:0);
+    // 2 gegen 2 (kein eigener Torwart): die Defensive ist auch der zweite Angreifer -- sie sucht den Pass weniger und schiesst
+    // eher (`dSchwelle2`/`dPass2`), sonst holt sie ohne Torwart-Rueckhalt deutlich weniger Wert als der Offensive.
+    const hkZweier=!!(hkRolleU&&hkRolleU.fokus==="abwehr"&&!torwartVon(u.side));
+    // Mit Torwart je Feldspielerzahl (`dJe`): bei drei Feldspielern (4 gegen 4) fehlt die Defensive vorn deutlich mehr als bei
+    // fuenf, sie schiesst dort eher und sucht den Pass weniger (Pp-Runde 29.11., Rollen-Paritaet 4 je Seite).
+    const hkDSchwelle=hkR?(hkZweier?hkR.dSchwelle2:hkDJeWert(u,"dSchwelle")):0, hkDPass=hkR?(hkZweier?hkR.dPass2:hkDJeWert(u,"dPass")):0;
     //
     // AUFTRAG 3, FG%-UNTERDRUECKUNG-RUNDE (01.09., docs/design/battle-mode-nba2k-modell-
     // plan.md §10 "Was offen bleibt"): Punkt-Unterdrueckung gegen starke Decker erreicht ihr
@@ -16166,7 +16442,8 @@
     // Anzahl der Wuerfe (und damit die Zufallsfolge fuer alles Nachfolgende) aendert sich
     // durch diesen Zweig nicht. Dieselbe Vorsicht wie beim Fokus-Doppeln, s. dort.
     const imAusbruch=fsT<(u.ausbruchBis||0);
-    const suchtPass=!erzwingen&&team.length>1&&rr()<Math.min(0.35,Math.max(0,(u.AUFBAU-55)*0.0080))*(imAusbruch?AUSBRUCH_SUCHT_PASS_MUL:1);
+    const suchtPass=!erzwingen&&team.length>1&&rr()<(Math.min(0.35,Math.max(0,(u.AUFBAU-55)*0.0080))
+      +(hkRolleU?(hkRolleU.fokus==="aufbau"?hkR.pPass:hkRolleU.fokus==="abwehr"&&!hkOffen?hkDPass:0):0))*(imAusbruch?AUSBRUCH_SUCHT_PASS_MUL:1);
 
     // BASKETBALL-REGEL "DEFENSE" (B3 Wurfprofil): wer laut Rolle kein Schuetze ist, nimmt den Dreier nur offen
     // (Decker weiter als `dreierOffenPx`) oder gegen die Uhr; sonst faellt er in die Pass-/Spielzug-Logik durch.
@@ -16242,7 +16519,8 @@
       // 14 % der Teamschuesse, bei uns vor dieser Aenderung 56 % beim Netfront-Spieler.
       const schwelle=erzwingen?-1:Math.max(0.05,
         0.42-((fsT-u.rangeSeit)/SCHWELLE_ABBAU)*0.30-(u.ABSCHLUSS-50)*0.0010
-        -(istHockey()?(schussSkillFuer(u,tier)-50)*0.0016:0));
+        -(istHockey()?(schussSkillFuer(u,tier)-50)*0.0016:0)
+        +(hkRolleU?(hkRolleU.fokus==="abwehr"&&!hkOffen?hkDSchwelle:hkRolleU.fokus==="abschluss"?-hkR.sSchwelle:0):0));
       // KICK-OUT-WUERFEL: VOR dem Quality-Gate und bewusst UNABHAENGIG von TECHNIK/
       // TEAMGEIST des Schuetzen — ob ein bedraengter/gedoppelter Ballfuehrer abgibt,
       // haengt an der Bedraengnis selbst, nicht am eigenen Skill (genau das war vorher
@@ -16270,6 +16548,7 @@
         // BASKETBALL-REGEL "DEFENSE" (B4): am Zug zum Korb kann die Help Defense ein Offensivfoul ziehen.
         if(bbR&&(tier==="dunk"||tier==="nah")&&bbOffensivfoul(u,decker))return;
         if(bbKtx)bbWurfKtx={...bbKtx,abzug:bbAbzugMake};
+        if(hkKtx)hkWurfKtx={...hkKtx,abzug:Math.max(0,steilerMake(lage+hkKtx.make,skillTeil,tier)-technikMake)};
         wirf(u,u,art,tier,technikMake,moeglicherAssist,null,blockKandidatWurf);
         return;
       }
@@ -16297,7 +16576,8 @@
         +(istHockey()?hockeyPassQualBonus(u,moeglicherAssist):0)+bbLageZusatz(u,tierErz);
       const technik=steilerMake(lageErz,skillTeilFuer(u,tierErz),tierErz);
       if(bbKtx)bbWurfKtx={...bbKtx,abzug:bbAbzugNetto(bbKtx,lageErz,skillTeilFuer(u,tierErz),tierErz)};
-      wirf(u,u,art,tierErz,technik,moeglicherAssist,null,bbR?blockKandidatWurf:((bedraengnisMake>0||gedoppelt)?decker:null));
+      if(hkKtx)hkWurfKtx={...hkKtx,abzug:Math.max(0,steilerMake(lageErz+hkKtx.make,skillTeilFuer(u,tierErz),tierErz)-technik)};
+      wirf(u,u,art,tierErz,technik,moeglicherAssist,null,(bbR||hkKtx)?blockKandidatWurf:((bedraengnisMake>0||gedoppelt)?decker:null));
       return;
     }
     if(team.length>1){
@@ -17059,7 +17339,7 @@
     // und kam damit auf mehr Punkte als sie. Jeder Decker ueber den ersten hinaus senkt
     // die Ballsicherheit jetzt um STEAL_TRAUBE.
     const basis=Math.min(0.94,Math.max(0.20,
-      0.50+(traeger.AUFBAU-decker.ABWEHR)*0.0050+traeger.TEAMGEIST*0.0060
+      0.50+(traeger.AUFBAU-(hkR?hkAbwehrWert(decker):decker.ABWEHR))*0.0050+traeger.TEAMGEIST*0.0060
       -(traube-1)*STEAL_TRAUBE));
     // BASKETBALL-STEAL-KALIBRIERUNG (02.10., s. BK_STEAL_* oben): `BK_STEAL_SKALA` sitzt
     // NACH der 1-basis^(1/3)-Umrechnung und veraendert deshalb nur die absolute Hoehe von
@@ -17100,7 +17380,9 @@
       // aendern den Ausgang von jetzt. Ohne Puste-Rezept gibt pusteFaktor 1 und
       // `ausdauerWirk` ist bitgleich `traeger.AUSDAUER`.
       const ausdauerWirk=traeger.AUSDAUER*(traeger.pusteMax>0?pusteFaktor(traeger,FB().puste.wuchtMin):1);
-      const wucht=Math.max(0.04,Math.min(0.45,0.16+(decker.ABWEHR-ausdauerWirk)*0.0040));
+      const wucht=Math.max(0.04,Math.min(0.45,0.16+((hkR?hkAbwehrWert(decker):decker.ABWEHR)-ausdauerWirk)*0.0040));
+      // HOCKEY-ROLLEN (28.11.): Erwartungs-Buchung von Check und Stockcheck (kein rr()).
+      if(hkR){ const d=hkDef(decker); d.xcheck+=wucht; d.xsteal+=(1-wucht)*proVersuch; }
       if(rr()<wucht){
         // WAS DER KOERPEREINSATZ KOSTET — beide Seiten, gestaffelt nach dem Kraefte-
         // verhaeltnis. `kontrast` ist derselbe Vergleich, den `wucht` direkt darueber
@@ -17358,8 +17640,19 @@
     // TORWAHRSCHEINLICHKEIT im Sinne dieser Formel), sonst die unten berechnete Zahl.
     // KEIN neuer rr()-Aufruf und KEINE Verschiebung der bestehenden — die drei Wuerfe
     // (Block, Vorbei, Tor/Abpraller-vs-Fest) stehen exakt an derselben Stelle wie vorher.
+    // HOCKEY-ROLLEN (28.11.): der Stoer-Kontext dieses Schusses (gesetzt in entscheideBallaktion), einmal gelesen.
+    const hkK=(hkR&&hkWurfKtx)?hkWurfKtx:null; hkWurfKtx=null;
+    if(hkK)hkXgvBuchen(hkK,schuetze);
     if(blockKandidat){
-      const pBlock=Math.max(0.05,Math.min(0.35,HK_BLOCK_BASIS+(blockKandidat.ABWEHR-50)*HK_BLOCK_K));
+      const pBlock=hkK
+        ?Math.max(0.05,Math.min(0.35,HK_BLOCK_BASIS+(hkAbwehrWert(blockKandidat)-50)*HK_BLOCK_K))*(hkK.linieBlock?hkR.linieBlockMul:1)
+        :Math.max(0.05,Math.min(0.35,HK_BLOCK_BASIS+(blockKandidat.ABWEHR-50)*HK_BLOCK_K));
+      if(hkK){
+        // Erwartungs-Buchung des Blocks (kein rr()): Block-Chance und die Torchance, die er dabei verhindert.
+        const twB=torwartVon(1-schuetze.side);
+        const pTorB=Math.max(0.01,Math.min(0.60,technik*(twB?HK_TOR_SKALA*torSkalaMul()*torwartFaktor(twB):HK_TOR_SKALA_LEER)));
+        const d=hkDef(blockKandidat); d.xblock+=pBlock; d.xgv+=pBlock*(1-HK_VORBEI)*pTorB*(twB?1:hkR.xgvLeer);
+      }
       if(rr()<pBlock)return {ausgang:"geblockt",blocker:blockKandidat,torwart:null,pTor:0};
     }
     if(rr()<HK_VORBEI)return {ausgang:"vorbei",torwart:null,pTor:0};
@@ -17473,6 +17766,13 @@
     // egal ob er am Ende reingeht — 0 bei "geblockt"/"vorbei" (s. hockeySchussAusgang).
     // feldspielWert liest u.xg nur im Hockey-Zweig, ausserhalb von Hockey bleibt es 0.
     schuetze.xg=(schuetze.xg||0)+(hk.pTor||0);
+    // HOCKEY-ROLLEN (28.11.): ERWARTETE VORLAGE -- A1/A2 aus derselben Beruehrungskette wie beim Tor bekommen die
+    // Torwahrscheinlichkeit dieses Schusses gutgeschrieben, auch wenn er nicht reingeht (feldspielWert bucht Vorlagen halb so).
+    if(hkR&&hk.pTor>0){
+      const kette=fsLive.beruehrungKette, i=kette.lastIndexOf(schuetze);
+      if(i>0)hkDef(kette[i-1]).xa1+=hk.pTor;
+      if(i>1)hkDef(kette[i-2]).xa2+=hk.pTor;
+    }
     // DIE ABNAHME MUSS DIESE SCHUESSE SEHEN. Ein gehaltener, abgeprallter oder geblockter
     // Schuss war GENOMMEN und ist NICHT reingegangen — fuer jede Trefferquoten-Statistik
     // also ein Fehlwurf. Er wird aber als "block" protokolliert, und die Zaehlung in der
@@ -17907,7 +18207,10 @@
         // Wurfauswahl rechnen unveraendert weiter.
         const profil=u.SCHUSS_FERN-u.SCHUSS_NAH;
         const anteil=Math.max(0,Math.min(1,(profil+12)/26));
-        const wunsch=(istHockey()?HK_WUNSCH_MAX:DREIER_RADIUS+18)*anteil;
+        let wunsch=(istHockey()?HK_WUNSCH_MAX:DREIER_RADIUS+18)*anteil;
+        // HOCKEY-ROLLEN (28.11.): die Defensive traegt die Scheibe nur bis an die blaue Linie (mit Torwart) bzw. bis zur
+        // Mitte (2 gegen 2, das eigene Tor ist leer) und sucht dort den Pass oder den Schuss von aussen.
+        if(hkR&&hkR.dBewegung!==false&&istHockey()&&hkIstD(u))wunsch=Math.max(wunsch,(torwartVon(u.side)?hkDJeWert(u,"dPointRadius"):hkR.dPoint2)||0);
         const zumFeldB=u.side===0?-1:1;
         // X-Komponente so, dass der Abstand zum Korb genau `wunsch` betraegt (dieselbe
         // Rechnung wie bei den Slot-Zielen unten); passt sie nicht mehr in die Y-Ablage,
@@ -18198,6 +18501,12 @@
         const w=hkWallZiel(u,ballSeite,eigenerKorbX,imFastbreak&&fastbreak.seite!==u.side);
         if(w){ zx=w.x; zy=w.y; if(w.tempo)tempoMul=w.tempo; }
       }
+      // HOCKEY-ROLLEN (28.11.): die Defensive laeuft nach ihrer Rolle (hkDZiel: Point/eigene Haelfte, torseitig am Mann,
+      // Help Defense am Puckfuehrer vor dem eigenen Tor). Ohne die Regel (hkR null) nicht vorhanden.
+      if(hkR&&hkR.dBewegung!==false&&istHockey()&&!stehtStill&&!u.hatBall&&hkIstD(u)&&!stehtImTor(u)&&aufDemEis(u)){
+        const w=hkDZiel(u,ballSeite,eigenerKorbX,imFastbreak&&fastbreak.seite!==u.side);
+        if(w){ zx=w.x; zy=w.y; if(w.tempo)tempoMul=w.tempo; }
+      }
       u._zielHomeX=zx; u._zielHomeY=zy; // Debug-Anzeige (window.__arena.debugZiele), s.u.
       // SEPARATION anwenden (Definition/Begruendung s. Funktionskopf). In der Standphase
       // mit dem kleineren Paar SEP_RADIUS_STAND/SEP_STAERKE_STAND (Begruendung dort) —
@@ -18315,6 +18624,9 @@
         u.x+=nx; u.y+=ny; u.vx=nx; u.vy=ny;
       } else { u.vx=0; u.vy=0; }
       if(u.hop>0&&!(fsLive.ball.flug&&fsLive.ball.flug.ziel===u))u.hop=Math.max(0,u.hop-dt*2);
+      // HOCKEY-ROLLEN (28.11.), nur Messung: Anteil der Zeit im eigenen Drittel (Abnahme „die Defensive bleibt hinten“).
+      if(hkR&&istHockey()&&!stehtImTor(u)){ const k=RINK(), z=HK_DIAG_POS_Z.get(u)||{n:0,d:0};
+        z.n+=dt; if(Math.abs(u.x-eigenerKorbX)<(k.r-k.l)/3)z.d+=dt; HK_DIAG_POS_Z.set(u,z); }
     }
   }
 
@@ -20268,6 +20580,22 @@
             ctx.globalAlpha=0.85*(1-ph); ctx.strokeStyle="#e9eef5"; ctx.lineWidth=1.6;
             for(let k=0;k<3;k++){ ctx.beginPath(); ctx.arc(ax+ph*6+k*4,ay-ph*4,2+k*1.2,-0.9,0.9); ctx.stroke(); }
             ctx.globalAlpha=1;
+          }
+        }
+        // HOCKEY-ROLLEN (28.11., reine Anzeige): Rollen-Marke an der Figur -- ein kleines Schild links neben der
+        // Puste-Leiste, Buchstabe der Rolle (O Scorer, P Playmaker, D Defensive, T Torwart), Rand in Teamfarbe.
+        if(hkR&&istHockey()){
+          const r=u.torwart?{marke:"T",fokus:"tor"}:hkRolleRoh(u);
+          if(r){
+            const bx=x-21, by=y+21;
+            ctx.save();
+            ctx.fillStyle=HK_ROLLEN_FARBE[r.fokus]||"#c7d0dd";
+            ctx.strokeStyle=c; ctx.lineWidth=1.5;
+            ctx.beginPath(); ctx.arc(bx,by,5.6,0,6.3); ctx.fill(); ctx.stroke();
+            ctx.fillStyle="#0b0e13"; ctx.textAlign="center"; ctx.textBaseline="middle";
+            ctx.font="700 8.5px 'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif";
+            ctx.fillText(r.marke,bx,by+0.5);
+            ctx.restore();
           }
         }
         if(FS_DEBUG_ZIELE&&u._zielHomeX!=null){
@@ -43262,6 +43590,7 @@
   // anfasst, umgeht Slot-Aufschlag, Form und Stufe — und misst dann eine kuerzere Kette,
   // als das Spiel sie rechnet. Im Spielbetrieb ist der Hebel immer null.
   let ATTR_HEBUNG=null;
+  let SKILL_HEBUNG=null; // Sub-Skill-Sonde (subskillEinflussVon), nur Messung
   const hebungRoh=(p)=>{
     if(!ATTR_HEBUNG||ATTR_HEBUNG.wer!==p.n)return p.a;
     const a={...p.a};
@@ -53307,6 +53636,17 @@
         {id:"blk",  kopf:"Blk",  titel:"geblockte gegnerische Schüsse (nicht die Torwart-Paraden — die stehen unter Par)",
           wert:z=>z.torwart?null:z.u.bloecke||null},
         {id:"chk",  kopf:"Chk",  titel:"Bodychecks", wert:z=>z.torwart?null:z.u.checks||null},
+        // HOCKEY-ROLLEN (28.11.): die Rolle und der Spielerwert getrennt nach Offensive und Abwehr (hkWertTeile -- dieselbe
+        // Rechnung, die feldspielWert bucht: O + D - Abzuege = Imp). Nur mit der Regel "rollen".
+        ...(hkR?[
+          {id:"rol", kopf:"Rolle", titel:"Rolle: O = Scorer, P = Playmaker, D = Defensive, T = Torwart",
+            wert:z=>z.torwart?"T":((hkRolleRoh(z.u)||{}).marke||null)},
+          {id:"xgv", kopf:"xGV", top:true, titel:"verhinderte erwartete Tore: um wie viel er die Torchance gegnerischer Schüsse gesenkt hat (Störung, Schusslinie, Block), auch wenn der Schuss fiel",
+            wert:z=>{ const t=hkWertTeile(z.u); return t&&t.xgv>0.005?t.xgv:null; }, fmt:v=>v.toFixed(2)},
+          {id:"off", kopf:"O", titel:"Offensiv-Anteil am Imp (Tore, erwartete Tore, erwartete Vorlagen, Schüsse, Abpraller)",
+            wert:z=>{ const t=hkWertTeile(z.u); return t?t.off:null; }, fmt:v=>v.toFixed(1)},
+          {id:"def", kopf:"D", top:true, titel:"Abwehr-Anteil am Imp (xGV, Blocks, eroberte Pucks, Checks)",
+            wert:z=>{ const t=hkWertTeile(z.u); return t?t.def:null; }, fmt:v=>v.toFixed(1)}]:[]),
         // PUSTE. Zwei Spalten, weil eine nicht reicht: ohne den TIEFSTEN Stand sieht ein
         // Spieler, der einmal leer war und sich in der Drittelpause wieder gefangen hat,
         // am Ende aus wie einer, der nie an seine Grenze kam — und genau dieser Unterschied
@@ -53327,7 +53667,8 @@
         {id:"imp",  kopf:"Imp",  titel:"Kompositwert — exakt der Wert aus MOTOREN.hockey.wert() (feldspielWert), beim Torwart über GSAA",
           wert:z=>z.imp||null, fmt:v=>v.toFixed(1)},
         {id:"eig",  kopf:"Eig",  wert:z=>z.eig?Math.round(z.eig):null}],
-      fuss:"„Blk\" zählt nur echte Schussblocks von Feldspielern, nicht die Torwart-Paraden — die stehen unter „Par\". „Abpr\" ist ein gewonnener loser Puck nach einem Abpraller, „Puck\" ein direkt erobert. Der Torwart zeigt statt der Feldspieler-Spalten „Par\"/„GT\"/„Fg%\" — seine Fangquote gegen die eigene Liga. „Imp\" ist derselbe Wert, den auch die Rangtreue-Messung benutzt."};
+      fuss:"„Blk\" zählt nur echte Schussblocks von Feldspielern, nicht die Torwart-Paraden — die stehen unter „Par\". „Abpr\" ist ein gewonnener loser Puck nach einem Abpraller, „Puck\" ein direkt erobert. Der Torwart zeigt statt der Feldspieler-Spalten „Par\"/„GT\"/„Fg%\" — seine Fangquote gegen die eigene Liga. „Imp\" ist derselbe Wert, den auch die Rangtreue-Messung benutzt."
+        +(hkR?" „Rolle\": O Scorer, P Playmaker, D Defensive, T Torwart. „O\" und „D\" teilen den Imp in Offensive und Abwehr (Strafen und Puckverluste gehen ab); „xGV\" sind die verhinderten erwarteten Tore — jede Störung, jede Schusslinie und jede Block-Chance zählt leise mit, auch wenn der Schuss fällt.":"")};
   }
 
   // WELLE 2, Footballs zweiter Fund: nach 76 Spielsekunden war die Tabelle bis auf den
@@ -72856,6 +73197,40 @@
   // `kulisse` pinnt die Kulissen-Variante fuer die ganze Messung (Grund- UND Hebungslaeufe),
   // `ziel:"variante"` misst die Abweichung gegen W_variante = Matrix + K[d][kulisse] statt
   // gegen die Matrix. Ohne `opt` exakt wie vorher.
+  // SUB-SKILL-SONDE (Hockey-Rollen Pp-Runde 28.11.): dieselbe Bauform wie einflussVon, aber je SUB-SKILL statt je Attribut
+  // (Feldspiel-Rezept plus KOERPER der Hockey-Rollen). Der mittlere Wertgewinn je +plus auf einem Sub-Skill ist sein mechanisches
+  // Gewicht; zusammen mit dem Rezept ergibt das die Attributanteile, ohne fuer jede Rezeptfassung neu zu messen (lineare Naeherung).
+  function subskillEinflussVon(dId,n,plus,saatVersatz){
+    const M=MOTOREN[dId];
+    if(!M||!istFeldspiel(dId))return {disziplin:dId,fehler:"nur Feldspiel",reihen:[]};
+    const hoehe=plus||15, versatz=saatVersatz||0;
+    const gesichert=M.sichern(), mutatorenVorher=MUTATOREN;
+    if(M.vorher)M.vorher();
+    try{
+      const durchlauf=(wer,skill)=>{
+        SKILL_HEBUNG=skill?{wer,skill,plus:hoehe}:null;
+        const w={};
+        for(let i=0;i<n;i++){
+          zieheFormkarten(20260823+versatz+i*104729);
+          MUTATOREN=zieheMutatorenWieSpiel(20260823+versatz+i*15485863);
+          M.bau(1337+versatz+i*7919);
+          messLaufStumm(M);
+          const e=M.wert();
+          for(const k in e)w[k]=(w[k]||0)+e[k]/n;
+        }
+        return w;
+      };
+      M.bau(1337);
+      const namen=M.namen();
+      const grund=durchlauf(null,null);
+      const skills=[...Object.keys(FELDSPIEL_ART[dId].rezept||{}),...(dId==="hockey"?["KOERPER"]:[])];
+      const reihen=skills.map(sk=>{ let summe=0; for(const wer of namen)summe+=(durchlauf(wer,sk)[wer]-grund[wer]);
+        return {skill:sk,gewinn:+(summe/namen.length).toFixed(4)}; });
+      return {disziplin:dId,laeufe:n,anhebung:hoehe,saatVersatz:versatz,reihen,
+        rezept:JSON.parse(JSON.stringify({...(FELDSPIEL_ART[dId].rezept||{}),...(hkR&&hkR.rezept?hkR.rezept:{})})),koerper:hkR?{...hkR.koerper}:{...HK_ROLLEN.koerper},
+        matrix:{...(PP_MATRIX_JE_DISC[dId]||{})}};
+    } finally { SKILL_HEBUNG=null; MUTATOREN=mutatorenVorher; M.zurueck(gesichert); zieheFormkarten(20260823); }
+  }
   function einflussVon(dId,n,plus,saatVersatz,mutatorModus,jeSeite,opt){
     const M=MOTOREN[dId];
     if(!M)return {disziplin:dId,fehler:"kein Motor angemeldet",reihen:[]};
@@ -73756,7 +74131,7 @@
     return schnelldurchVersprechen;
   }
 
-  window.__arena={ stopp:stoppeInstanz, serie, serieVon, spurtSerie, bahnSerie, arenen:()=>Object.keys(ARENA_ART), spurtEinfluss, einflussVon, einflussVonSandsackFinale, einflussVonMitSlot, formEinflussVon, formAttrEigSonde, boxscoreSerie,
+  window.__arena={ stopp:stoppeInstanz, serie, serieVon, spurtSerie, bahnSerie, arenen:()=>Object.keys(ARENA_ART), spurtEinfluss, einflussVon, subskillEinflussVon, einflussVonSandsackFinale, einflussVonMitSlot, formEinflussVon, formAttrEigSonde, boxscoreSerie,
     // SPIELTAGS-ANSICHT (s. schnellDurch()/meldeSpielEnde() direkt darueber).
     schnellDurch,
     // KULISSE (03.11., s. kulisseWaehlen): welche illustrierte Arena gerade gezeichnet wird, und
@@ -75983,8 +76358,11 @@
     // Situationen: "aufbau" (Halbfeld-Angriff steht, Ballfuehrer seit >=2,5 s), "wurf" (Wurf
     // kurz vor dem Ring), "dreier" (dasselbe, nur Dreier), "treffer" (Ball gerade im Netz),
     // "rebound" (freier Ball nach Fehlwurf). `ab` = fruehester Spielzeitpunkt (s).
-    szeneFeldspiel:(saat,situation,ab,dId)=>{
-      feldspielDisc=dId||"basketball"; bauFeldspiel(saat||1337);
+    szeneFeldspiel:(saat,situation,ab,dId,jeSeite)=>{
+      feldspielDisc=dId||"basketball";
+      // HOCKEY-ROLLEN (28.11.): `jeSeite` baut die Szene mit dieser Feldgroesse (2 gegen 2, 3 gegen 3 ...); danach gleich zurueck.
+      { const art=FELDSPIEL_ART[feldspielDisc], alt=art&&art.jeSeite; if(jeSeite&&art)art.jeSeite=jeSeite;
+        try{ bauFeldspiel(saat||1337); } finally { if(jeSeite&&art)art.jeSeite=alt; } }
       const start=ab||0; let guard=0, nachTreffer=null;
       const passt=()=>{
         if(!fsLive||fsT<start)return false;
@@ -76008,6 +76386,16 @@
           const w={steal:"STEAL!",block:"BLOCK!",gestoert:"GESTÖRT!",offensivfoul:"OFFENSIVFOUL!"}[situation];
           const f=floats[floats.length-1]; return !!f&&f.txt===w&&!f._szeneGesehen&&(f._szeneGesehen=true);
         }
+        // HOCKEY-ROLLEN (28.11., Sichtpruefung docs/design/hockey-rollen-bau-28-11.md): eigener Angriff steht (die Defensive
+        // an der blauen Linie bzw. dahinter), Help Defense (die Defensive geht vor dem eigenen Tor auf den Puckfuehrer),
+        // Schuss mit einem Verteidiger in der Schusslinie, Block.
+        if(situation==="hk-angriff"){ const t=fsLive.ball.traeger; return fsLive.phase==="laufend"&&!!t&&!fl&&fsLive.angriffSeit>=2.2
+          &&Math.abs(t.x-korbXVon(t.side))<(RINK().r-RINK().l)*0.33; }
+        if(situation==="hk-hilfe"){ const t=fsLive.ball.traeger; if(!t||fl)return false;
+          return FSTEAM[1-t.side].some(v=>hkIstD(v)&&v.deckt!==t&&dist(v,t)<40&&dist(t,{x:korbXVon(t.side),y:H/2})<hkR.dHilfeRadius); }
+        if(situation==="hk-schusslinie"){ if(!fl||fl.art!=="wurf"||fl.t/fl.dauer<0.25||fl.t/fl.dauer>0.5)return false;
+          const tor={x:korbXVon(fl.schuetze.side),y:H/2};
+          return FSTEAM[1-fl.schuetze.side].some(v=>!stehtImTor(v)&&hkIstD(v)&&distZuLinie(v,fl.von,tor)<22); }
         if(situation==="muede")return !!fsLive.fastbreak&&fsLive.fastbreak.muede&&fsT<fsLive.fastbreak.bis&&!!fsLive.ball.traeger&&alle().some(u=>bbMuede(u));
         if(situation==="lob"||situation==="bodenpass")return !!fl&&fl.art==="pass"&&LW_PASS.get(fl)===situation&&fl.t/fl.dauer>=0.45&&fl.t/fl.dauer<=0.6;
         // Effekt-Momente (EFFEKT-/TON-MODUL): kurz nach dem Ereignis am Ring/Blockpunkt.
@@ -76474,6 +76862,62 @@
       return vorher;
     },
     basketballRegelKonstante:()=>JSON.parse(JSON.stringify(BB_REGEL_KONSTANTE)),
+    // HOCKEY-ROLLEN (28.11.) -- MESSHEBEL, Muster `basketballRegel`: `hockeyRollen("alt"|"rollen"|obj|null)`. "alt" = Rueckweg
+    // (Torwart-Regel vom 22.11. ohne Rollen), Objekt = Rezept-Ueberschreibung (flach, `koerper`/`passRolle` werden gemischt),
+    // null = Spielkonstante bzw. Kader-Umschlag. Liefert den vorherigen Stand zurueck.
+    hockeyRollen:(r)=>{
+      const vorher={...hkRollenKopie(HK_ROLLEN),explizit:HK_ROLLEN_EXPLIZIT};
+      HK_ROLLEN_EXPLIZIT=r!=null;
+      const basis=hkRollenKopie(HK_ROLLEN_KONSTANTE);
+      if(r==="alt"||r==="neu"||r==="aus")HK_ROLLEN={...basis,an:false};
+      else if(r&&typeof r==="object")HK_ROLLEN={...basis,...r,koerper:{...basis.koerper,...(r.koerper||{})},passRolle:{...basis.passRolle,...(r.passRolle||{})},twBasisJe:{...basis.twBasisJe,...(r.twBasisJe||{})},rezept:{...basis.rezept,...(r.rezept||{})},dJe:{...basis.dJe,...(r.dJe||{})}};
+      else HK_ROLLEN=basis;
+      return vorher;
+    },
+    hockeyRollenKonstante:()=>JSON.parse(JSON.stringify(HK_ROLLEN_KONSTANTE)),
+    // BEWEGUNGS-SONDE (28.11., Sichtpruefung Spielerbewegung, docs/design/hockey-rollen-bau-28-11.md Abschnitt 6): spielt ein
+    // Hockeyspiel mit `jeSeite` je Seite und zaehlt je Tick Spruenge (mehr als `sprungPx` auf einmal), Zittern (Richtungsumkehr
+    // von mehr als 150 Grad zwischen zwei Ticks mit mehr als 1 px Bewegung), Stapeln (zwei Mitspieler naeher als 10 px), wie weit
+    // der Torwart vom Tor wegkommt (99. Perzentil, solange er im Tor steht) und den Anteil der Zeit in der eigenen Haelfte je
+    // Rolle; die ersten 4 s (Einlauf auf die Startplaetze) zaehlen nicht. Read-only, stellt den Motor danach zurueck.
+    hockeyBewegungsSonde:(saat,jeSeite,sprungPx)=>{
+      const M=MOTOREN.hockey; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      const art=FELDSPIEL_ART.hockey, alt=art.jeSeite;
+      try{
+        feldspielDisc="hockey"; if(jeSeite)art.jeSeite=jeSeite; bauFeldspiel(saat||1337); art.jeSeite=alt;
+        const SP=sprungPx||12, alle=[...FSTEAM[0],...FSTEAM[1]];
+        const z=new Map(alle.map(u=>[u,{x:u.x,y:u.y,vx:0,vy:0,spruenge:0,maxSchritt:0,zittern:0,bewegt:0,haelfte:0,ticks:0,tw:[]}]));
+        let stapel=0, ticks=0, guard=0;
+        while(!done&&guard<40000){
+          stepFeldspiel(1/60); guard++; ticks++;
+          for(const u of alle){
+            const q=z.get(u), dx=u.x-q.x, dy=u.y-q.y, d=Math.hypot(dx,dy);
+            q.x=u.x; q.y=u.y;
+            if(fsT<4)continue;  // Einlauf auf die Startplaetze nicht mitzaehlen
+            if(d>SP)q.spruenge++; else if(d>q.maxSchritt)q.maxSchritt=d;
+            if(d>1&&Math.hypot(q.vx,q.vy)>1){ q.bewegt++; const c=(dx*q.vx+dy*q.vy)/(d*Math.hypot(q.vx,q.vy)); if(c<-0.866)q.zittern++; }
+            if(d>1){ q.vx=dx; q.vy=dy; }
+            q.ticks++;
+            const eigTor=korbXVon(1-u.side); if(Math.abs(u.x-eigTor)<Math.abs(u.x-korbXVon(u.side)))q.haelfte++;
+            if(u.torwart&&u.imTor===false)q.twRaus=fsT;  // Endphase: gezogen; nach der Rueckkehr 4 s Laufweg nicht messen
+            if(u.torwart&&u.imTor!==false&&aufDemEis(u)&&!(fsT<(q.twRaus||-99)+4))q.tw.push(Math.hypot(u.x-eigTor,u.y-H/2));
+          }
+          for(const team of FSTEAM){ const f=team.filter(u=>!stehtImTor(u)&&aufDemEis(u));
+            for(let i=0;i<f.length;i++)for(let j=i+1;j<f.length;j++)if(dist(f[i],f[j])<10)stapel++; }
+        }
+        return {jeSeite:jeSeite||alt,ticks,tore:[...fsPunkte],stapelTicks:stapel,
+          spieler:alle.map(u=>{ const q=z.get(u), r=hkRolleRoh(u);
+            return {n:u.n,seite:u.side,rolle:u.torwart?"tor":r?r.fokus:null,spruenge:q.spruenge,maxSchrittPx:+q.maxSchritt.toFixed(2),
+              zitternJeMin:+(q.zittern/Math.max(1,q.ticks)*3600).toFixed(2),eigeneHaelfte:+(q.haelfte/Math.max(1,q.ticks)).toFixed(3),
+              ...(u.torwart?{torwartMaxPx:+((q.tw.sort((a,b)=>a-b)[Math.floor(q.tw.length*0.99)]||0).toFixed(1))}:{})}; })};
+      } finally { art.jeSeite=alt; M.zurueck(g); }
+    },
+    // GEZEIGT = GEBUCHT (28.11.): Rolle, Offensiv-/Abwehrteil und gebuchter Wert je Spieler des zuletzt gespielten Hockeyspiels.
+    hockeyRollenStand:()=>({regel:hkR?"rollen":"neu",
+      spieler:[...FSTEAM[0],...FSTEAM[1]].map(u=>{ const r=hkRolleRoh(u), t=hkWertTeile(u);
+        return {n:u.n,seite:u.side,slotId:u.slotId,torwart:!!u.torwart,rolle:u.torwart?"tor":r?r.fokus:null,marke:u.torwart?"T":r?r.marke:null,
+          wert:feldspielWert(u,"hockey"),teile:t}; })}),
     // Die Rollentabelle der Feldspiele (gemeinsam fuer Basketball und Hockey, Lesezugriff fuer Tests/Sonden).
     feldspielRollen:()=>JSON.parse(JSON.stringify(FELDSPIEL_ROLLEN)),
     // STUFE 0 / GEZEIGT = GEBUCHT (28.11.): die Defense-Zahlen des Boxscores (aus den Ereignissen) neben den gebuchten
@@ -76684,13 +77128,17 @@
           // und Eignung bleiben (gemessen wird, ob dieselbe Person in jeder Rolle denselben Wert holt). Ohne Option unveraendert.
           if(o.rolleErzwingen&&istFeldspiel(dId)&&FSTEAM[o.rolleErzwingen.seite||0]){
             const team=FSTEAM[o.rolleErzwingen.seite||0];
-            const ziel=[...team].sort((a,b)=>(b.eigOhneMutator??b.eig)-(a.eigOhneMutator??a.eig))[o.rolleErzwingen.rang||0];
+            // Hockey (28.11.): nur unter den Feldspielern (der Torwart steht nach PARADE bzw. Slot fest, s. bestimmeTorwaerter).
+            const kandidaten=dId==="hockey"?team.filter(x=>!x.torwart):team;
+            const ziel=[...kandidaten].sort((a,b)=>(b.eigOhneMutator??b.eig)-(a.eigOhneMutator??a.eig))[o.rolleErzwingen.rang||0];
             if(ziel&&ziel.slotId!==o.rolleErzwingen.slot){
               const halter=team.find(x=>x.slotId===o.rolleErzwingen.slot);
               if(halter)halter.slotId=ziel.slotId;
               ziel.slotId=o.rolleErzwingen.slot;
             }
             if(ziel)ziel._rolleErzwungen=true;
+            // HOCKEY-ROLLEN (28.11.): die Rolle haengt am Slot -- neu vergeben und die Formation neu aufstellen.
+            if(dId==="hockey"&&hkR){ hkRollenVergeben(); zuordneSlots(0); zuordneSlots(1); }
           }
           // MESS-LECK (04.10.): stumm, s. messLaufStumm() bei einflussVon().
           messLaufStumm(M);
@@ -76735,6 +77183,11 @@
                   dfgV:e.dfgV||0,dfgT:e.dfgT||0,oreb:e.oreb||0,dreb:e.dreb||0,p3V:e.p3V||0,p3T:e.p3T||0,offFoulGez:e.offFoulGez||0,
                   xstop:+((d.xstop||0).toFixed(3)),xstopE:+((e.xstop||0).toFixed(3)),abgef:d.abgefaelscht||0,
                   pusteMin:u.pusteMax>0?+((u.pusteMin/u.pusteMax).toFixed(3)):null,erzwungen:!!u._rolleErzwungen}; })()}:{}),
+              // HOCKEY-ROLLEN-DIAGNOSE (28.11., nur mit `o.hockeyRollenDiag`): Rolle und Wertteile je Spieler.
+              ...(o.hockeyRollenDiag&&dId==="hockey"?{hk:(()=>{ const r=hkRolleRoh(u), t=hkWertTeile(u)||{};
+                return {rolle:u.torwart?"tor":r?r.fokus:null,off:t.off||0,def:t.def||0,minus:t.minus||0,xgv:t.xgv||0,xa:t.xa||0,
+                  gest:t.gest||0,linie:t.linie||0,tore:u.punkte,schuesse:u.feldwuerfe,vorlagen:u.assists,steals:u.steals,
+                  blocks:u.bloecke,checks:u.checks,erzwungen:!!u._rolleErzwungen,x:+(HK_DIAG_POS.get(u)||0).toFixed(3)}; })()}:{}),
               ...(o.beteiligungDiag?{bet:{fga:u.feldwuerfe||0,assists:u.assists||0,rebounds:u.rebounds||0,steals:u.steals||0,
                 bloecke:u.bloecke||0,verluste:u.verluste||0,punkte:u.punkte||0,pusteMin:+((u.pusteMin||0).toFixed(1)),pusteMax:u.pusteMax||0,weg:Math.round(u.weg||0),puste:+((u.puste||0).toFixed(1))}}:{}),
               ...(o.hockeyDiag&&u.torwart?{diag:{parade:u.PARADE,ausd:u.AUSDAUER,saves:u.saves,gegentore:u.gegentore,
@@ -76756,6 +77209,7 @@
           spiele.push({saat:saat0+i*schritt,
             ...(kapitaenName!=null?{kapitaen:kapitaenName}:{}),
             ...(bbDiagStand?{bbTeam:bbDiagStand.team,bbPunkte:[fsPunkte[0],fsPunkte[1]],bbRegel:bbR?"defense":"puste"}:{}),
+            ...(o.hockeyRollenDiag&&dId==="hockey"?{hkTore:[fsPunkte[0],fsPunkte[1]],hkRegel:hkR?"rollen":"neu"}:{}),
             // BUEHNEN-DIAGNOSE (04.10., additiv wie `zielDiag`): nur mit `o.buehneDiag` — die
             // Brett-/Haltungskennzahlen der Nachtkonzept-Mechaniken (s. buehneDiagVon()). Ohne
             // die Option fehlt das Feld, die Rueckgabe bleibt byte-identisch.
@@ -76783,6 +77237,7 @@
               ...(u.diag?{diag:u.diag}:{}),
               ...(u.bet?{bet:u.bet}:{}),
               ...(u.bb?{bb:u.bb}:{}),
+              ...(u.hk?{hk:u.hk}:{}),
               ...(u.kulisseOW!=null?{eigKulisse:Math.round(u.eigKulisse*100)/100,kulisse:u.kulisse,
                 kulisseOW:Math.round(u.kulisseOW*100)/100}:{}),
               // ZUGANGS-DIAGNOSE durchreichen (s. `feld` oben) — `zugang` ist immer eine

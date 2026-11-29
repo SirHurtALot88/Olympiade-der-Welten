@@ -11,9 +11,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import ScoutGradeRing from "@/app/foundation/scouting-center-v2/ScoutGradeRing";
-import ScoutVerdictReport from "@/app/foundation/scouting-center-v2/ScoutVerdictReport";
-import ScoutingPriorityQueue, { type ScoutingQueueRow } from "@/app/foundation/scouting-center-v2/ScoutingPriorityQueue";
+import ScoutingModern from "@/app/foundation/scouting-modern/ScoutingModern";
+import type { ScoutingHubV2ClientProps, ScoutingQueueRow } from "@/app/foundation/scouting-modern/scouting-modern-types";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import {
   buildScoutVerdict,
@@ -302,7 +301,7 @@ describe("Note-Fog ist unabhängig vom Bauphasen-Schalter DEBUG_FORCE_PLAYER_VIS
   });
 });
 
-describe("Bewertungskreis und Scout-Bericht (Render)", () => {
+describe("Bewertungskreis und Scout-Bericht (Render, Scouting im neuen Stil)", () => {
   const verdict = buildScoutVerdict({
     gameState: buildState([player("star", { pow: 52, spe: 50, men: 50, soc: 72 }, 6)], { star: 64 }),
     teamId: TEAM,
@@ -310,55 +309,74 @@ describe("Bewertungskreis und Scout-Bericht (Render)", () => {
     forceVisible: false,
   }) as ScoutVerdict;
 
+  const row = (playerId: string, queueState: ScoutingQueueRow["queueState"]): ScoutingQueueRow => ({
+    playerId,
+    playerName: playerId,
+    className: "Hero",
+    race: "Human",
+    certainty: 64,
+    effectiveScoutingLevel: 2,
+    isActiveSlot: queueState === "active",
+    isFocusTarget: false,
+    isFullyScouted: queueState === "completed",
+    queueState,
+    verdict: { ...verdict, playerId },
+  });
+  const props = (entries: ScoutingQueueRow[], activeTab: ScoutingHubV2ClientProps["activeTab"] = "overview"): ScoutingHubV2ClientProps => ({
+    teamName: "Test",
+    scoutingFacilityLevel: 2,
+    scoutingFacilityLabel: "Scouting Office",
+    recruitmentBudget: "10 C",
+    rosterCount: 8,
+    rosterMinimum: 8,
+    rosterOptimum: 10,
+    draftContextNote: "",
+    disclosureLevel: 2,
+    visibleAtTier: [],
+    hiddenAtTier: [],
+    baseInfoAlwaysVisible: [],
+    activeScoutTargets: [],
+    activeTab,
+    wishlistSlotLimit: 10,
+    onOpenMarket: () => {},
+    onOpenPlayer: () => {},
+    queueEntries: entries,
+  });
+
   it("zeigt Ring-Fortschritt = Scouting-%, Note in der Mitte und die Empfehlung", () => {
-    const html = renderToStaticMarkup(<ScoutGradeRing verdict={verdict} size="md" showLabel onClick={() => {}} />);
-    expect(html).toContain('data-percent="64"');
+    const html = renderToStaticMarkup(<ScoutingModern {...props([row("star", "active")])} />);
+    expect(html).toContain('data-testid="scout-grade-ring"');
     expect(html).toContain(`>${verdict.gradeDisplay}<`);
     expect(verdict.gradeDisplay).toMatch(/^≈\d$/);
-    expect(html).toContain("64%");
+    expect(html).toContain("64 %");
     expect(html).toContain(verdict.recommendation);
-    expect(html).toContain("Scout-Bericht öffnen");
-    expect(html).toContain("<button");
   });
 
-  it("der Bericht zeigt Fazit, alle Kriterien und die POW/SPE/MEN/SOC-Einordnung", () => {
-    const html = renderToStaticMarkup(<ScoutVerdictReport verdict={verdict} playerName="Star" />);
-    expect(html).toContain('data-testid="scout-verdict-summary"');
+  it("das Kurzprofil zeigt Fazit und alle Kriterien des Urteils", () => {
+    const html = renderToStaticMarkup(<ScoutingModern {...props([row("star", "active")])} />);
+    expect(html).toContain('data-testid="scout-verdict"');
     for (const id of ["skill", "gap", "complement", "fit", "price"]) {
-      expect(html).toContain(`data-testid="scout-verdict-criterion-${id}"`);
-    }
-    expect(html).toContain("Einordnung im Kader");
-    for (const axis of ["POW", "SPE", "MEN", "SOC"]) {
-      expect(html).toContain(`<b>${axis}</b>`);
+      const kriterium = verdict.criteria.find((c) => c.id === id);
+      expect(kriterium).toBeTruthy();
+      expect(html).toContain(`<b>${kriterium!.label}</b>`);
     }
   });
 
-  it("die Warteschlange trägt je Zeile einen Kreis und trennt die Wartenden ab", () => {
-    const row = (playerId: string, queueState: ScoutingQueueRow["queueState"]): ScoutingQueueRow => ({
-      playerId,
-      playerName: playerId,
-      className: "Hero",
-      race: "Human",
-      certainty: 40,
-      effectiveScoutingLevel: 2,
-      isActiveSlot: queueState === "active",
-      isFocusTarget: false,
-      isFullyScouted: queueState === "completed",
-      queueState,
-      verdict: { ...verdict, playerId },
-    });
+  it("der Report-Reiter fuehrt die Einordnung im Kader (POW/SPE/MEN/SOC) und wartet auf den Report", () => {
+    const html = renderToStaticMarkup(<ScoutingModern {...props([row("star", "active")], "reports")} />);
+    expect(html).toContain("Einordnung im Kader");
+    expect(html).toContain('data-testid="scouting-report-top6-impact"');
+  });
+
+  it("die Wunschliste traegt je Zeile einen Kreis und benennt die Wartenden", () => {
     const html = renderToStaticMarkup(
-      <ScoutingPriorityQueue
-        entries={[row("a", "active"), row("b", "completed"), row("c", "waiting"), row("d", "waiting")]}
-        slotLimit={10}
-        onReorder={() => {}}
-        onOpenPlayer={() => {}}
-        onRemove={() => {}}
-      />,
+      <ScoutingModern {...props([row("a", "active"), row("b", "completed"), row("c", "waiting"), row("d", "waiting")])} />,
     );
-    expect(html.match(/data-testid="scout-grade-ring"/g)).toHaveLength(4);
-    expect(html.match(/data-testid="scouting-queue-divider-waiting"/g)).toHaveLength(1);
-    expect(html).toContain("Wartet auf freien Scout-Slot — 10 werden gleichzeitig gescoutet");
-    expect(html).toContain("is-completed");
+    expect(html.match(/data-testid="scouting-queue-row"/g)).toHaveLength(4);
+    // vier Zeilen plus der grosse Ring im Kurzprofil des gewaehlten Spielers
+    expect(html.match(/data-testid="scout-grade-ring"/g)).toHaveLength(5);
+    expect(html).toContain("Wartet");
+    expect(html).toContain("Kaufbereit");
+    expect(html).toContain("von 10 Slots belegt");
   });
 });
