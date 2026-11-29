@@ -104,6 +104,32 @@ async function main() {
             // Spielerkarten ein-/ausblenden (Taste S, 29.11.).
             await page.keyboard.press("s");
             await page.waitForTimeout(400);
+          } else if (s.startsWith("klick=")) {
+            // Bedienleiste pruefen (29.11.): Klick auf ein Element der Leiste, per #id oder per Knopftext ("klick=t=Spieler").
+            const ziel = s.slice(6);
+            const treffer = await page.evaluate(`(() => { const z = ${JSON.stringify(ziel)}; let e = null;
+              if (z.startsWith("o=")) e = Array.from(document.querySelectorAll(".ohe-knopf")).find((b) => (b.textContent || "").trim().toLowerCase().startsWith(z.slice(2).toLowerCase()));
+              else if (z.startsWith("t=")) e = Array.from(document.querySelectorAll(".ctrl button,.ctrl [role=button],.hud-bedien button,.oly-hud-erlebnis button")).find((b) => (b.textContent || "").trim().toLowerCase().startsWith(z.slice(2).toLowerCase()));
+              else e = document.querySelector(z);
+              if (e) { e.click(); return e.outerHTML.slice(0, 120); } console.error("klick: nichts gefunden " + z); return null; })()`);
+            console.log(`[klick] ${ziel} -> ${treffer}`);
+            await page.waitForTimeout(600);
+          } else if (s.startsWith("disz=")) {
+            // Disziplinwechsel im selben Fenster (Motor-Hebel setDisc), danach Leiste messen.
+            await page.evaluate(`window.__arena.setDisc(${JSON.stringify(s.slice(5))})`);
+            await page.waitForTimeout(2500);
+          } else if (s.startsWith("taste=")) {
+            await page.keyboard.press(s.slice(6));
+            await page.waitForTimeout(500);
+          } else if (s === "leiste") {
+            const l = await page.evaluate(`(() => { const c = document.querySelector(".arenaraum>.ctrl"); const b = c ? c.getBoundingClientRect() : null;
+              return { play: (document.getElementById("play") || {}).textContent, spd: (document.getElementById("spd") || {}).textContent, ls: (document.getElementById("lsKnopf") || {}).textContent,
+                rect: b ? [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)] : null,
+                knoepfe: c ? Array.from(c.querySelectorAll("button")).filter((x) => x.getBoundingClientRect().width > 0).map((x) => (x.textContent || "").trim().replace(/\s+/g, " ")) : [],
+                aktiv: Array.from(document.querySelectorAll(".ctrl .on,.ctrl [aria-pressed=true],.ctrl .aktiv,.ctrl .act")).map((x) => (x.textContent || "").trim().slice(0, 20)),
+                kolL: !!(document.querySelector(".oly-hud-erlebnis .kol.l") && document.querySelector(".oly-hud-erlebnis .kol.l").offsetParent), hudAn: !!document.querySelector(".oly-hud-erlebnis .top") && !!document.querySelector(".oly-hud-erlebnis .top").offsetParent,
+                vollbild: !!document.fullscreenElement }; })()`);
+            console.log(`[leiste] ${name} ${w} ${JSON.stringify(l)}`);
           } else if (s === "pause") {
             await page.keyboard.press(" ");
             await page.waitForTimeout(400);
