@@ -177,7 +177,7 @@ import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
-import { hockeyFormatFuer } from "@/lib/resolve/hockey-rollen";
+import { hockeyRegelFuer } from "@/lib/resolve/hockey-modus";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { ppSkalaModus, type PpSkalaModus } from "@/lib/resolve/pp-skala";
 import { ppFuerArenaBoxscoreEintrag, resolveArenaPpsReferenz } from "@/lib/resolve/arena-pp-referenz";
@@ -437,7 +437,7 @@ export function computeIndividualBoxscorePpsFromFixtureResults(
   /** PP-Skala dieser Saison (`ppSkalaModus(gameState)`, lib/resolve/pp-skala.ts); "aus" = Kurve bis 5,5. */
   ppSkala: PpSkalaModus = "aus",
   /** Regel dieses Spieltags (Hockey-Torwart bzw. Basketball-Puste); "alt" -> alte Torwart-Referenz bzw. alte Anker (gezeigt = gebucht). */
-  regel: "alt" | "neu" | "defense" | "rollen" = "neu",
+  regel: "alt" | "neu" | "defense" | "rollen" | "shootout" = "neu",
   /** PP-Tagesanker dieses Spieltags (`ppTagesankerFuer(gameState, matchdayId)`, Saison-Stempel): ungedeckelt rechnen, dann ueber alle Spieler verteilen. */
   tagesanker: boolean = false,
   /** Nur mit Tagesanker: bekommt die C2-PP vor dem Anker (E1 liest sie, nicht die gebuchten PP). */
@@ -816,7 +816,7 @@ export async function runBattleModeArenaMatchday(
     disciplineId,
     ppSkalaModus(gameState, matchdayId),
     disciplineId === "hockey"
-      ? hockeyFormatFuer(gameState, matchdayId)
+      ? hockeyRegelFuer(gameState, matchdayId)
       : disciplineId === "basketball"
         ? basketballFormatFuer(gameState, matchdayId)
         : disciplineId === "breaking"

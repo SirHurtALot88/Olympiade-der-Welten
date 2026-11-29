@@ -38,7 +38,7 @@ import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
 import { berechneDuellErgebnisE1 } from "@/lib/resolve/ergebnis-skala";
-import { hockeyFormatFuer } from "@/lib/resolve/hockey-rollen";
+import { hockeyRegelFuer } from "@/lib/resolve/hockey-modus";
 import { ppSkalaModus } from "@/lib/resolve/pp-skala";
 import { wertungsModusFuer, WERTUNGS_MODUS_TABELLE } from "@/lib/resolve/wertungs-modus";
 import { nebelStufeFuer } from "@/lib/training/trainings-vorlieben-sicht";
@@ -363,8 +363,9 @@ export default function ArenaHudErlebnis({
     return typeof d?.playerCount === "number" ? d.playerCount : null;
   }, [gameState.seasonState?.disciplineSchedule, gameState.disciplines, matchdayId, disc]);
   const ppSkala = useMemo(() => ppSkalaModus(gameState, matchdayId), [gameState, matchdayId]);
-  const regel: "alt" | "neu" | "defense" | "rollen" = useMemo(() => {
-    if (disc === "hockey") return hockeyFormatFuer(gameState, matchdayId);
+  const regel: "alt" | "neu" | "defense" | "rollen" | "shootout" = useMemo(() => {
+    // HOCKEY-SHOOTOUT (29.11., lib/resolve/hockey-modus.ts): eigene Referenz, eigene Anker.
+    if (disc === "hockey") return hockeyRegelFuer(gameState, matchdayId);
     if (disc === "basketball") return basketballFormatFuer(gameState, matchdayId);
     if (disc === "breaking") return breakingFormatFuer(gameState, matchdayId) === "gauntlet" ? "alt" : "neu";
     // KAMPF-REGEL (28.11., lib/resolve/kampf-regel.ts): TDM-Gefecht mit der alten Zielwahl -> alte Referenz und Anker.
@@ -377,7 +378,7 @@ export default function ArenaHudErlebnis({
     if (istBuehneInhaltDisziplin(disc)) return buehneInhaltFuer(gameState, disc, matchdayId) === "alt" ? "alt" : "neu";
     return "neu";
   }, [gameState, matchdayId, disc]);
-  const modus = useMemo(() => wertungsModusFuer(gameState, disc), [gameState, disc]);
+  const modus = useMemo(() => wertungsModusFuer(gameState, disc, matchdayId), [gameState, disc, matchdayId]);
   /** Eignung der Eingesetzten der ganzen Liga (je Team die besten n): die Gruppe, in der die Lage einer Eignung gemessen wird. */
   const gruppe = useMemo(() => {
     const n = Math.max(1, playerCount ?? 4);
@@ -415,7 +416,7 @@ export default function ArenaHudErlebnis({
       const schluessel = `${eignung ?? "?"}|${torwart ? 1 : 0}`;
       const alt = erwartungCache.current.get(schluessel);
       if (alt) return alt;
-      const quantile = arenaPpsQuantile(disc, playerCount, arenaPpsRolle(disc, torwart, regel), regel === "alt" ? "alt" : "neu");
+      const quantile = arenaPpsQuantile(disc, playerCount, arenaPpsRolle(disc, torwart, regel), regel === "alt" ? "alt" : regel === "shootout" ? "shootout" : "neu");
       const lage = eignung == null ? 0.5 : eignungsLage(eignung, gruppe);
       const e = quantile
         ? erwartungAusEignung({ lage, rho: rangtreueFuer(disc), quantile, ppAusWert: (w) => ppAusWert(w, torwart) })
@@ -505,7 +506,17 @@ export default function ArenaHudErlebnis({
       const s = x._s;
       const anteil = `trägt ${Math.round((Math.max(0, x.impact) / seiteSumme[x.seite]!) * 100)} %`;
       const duell = sortierteDuelle?.find((d) => d.brett === x.brett) ?? null;
-      if (duell) {
+      if (s.hs) {
+        // HOCKEY-SHOOTOUT (29.11.): Tore · Schüsse · xG (Schütze) bzw. Paraden · Gegentore · Fangquote (Torwart).
+        const h = s.hs;
+        const aufs = h.paraden + h.gegentore;
+        x.zeile = s.torwart
+          ? <><b className="t">{h.paraden}</b> Paraden · {h.gegentore} Gegentore{aufs ? <> · {Math.round((h.paraden / aufs) * 100)} %</> : null}</>
+          : <><b className="t">{h.tore}</b> Tore · {h.schuesse} Schüsse · xG {de1(h.xg)}{h.twSchuesse ? <> · TW {h.gegentore} GT</> : null}</>;
+        x.duellLabel = duell?.label ?? null;
+        x.dran = h.dran;
+        x.wartet = !h.dran && h.schuesse + h.twSchuesse === 0 && !stand.done && stand.fortschritt > 0;
+      } else if (duell) {
         const gegner = (x.seite === 0 ? duell.b : duell.a).join(" & ");
         const eigen = duell.stand ? (x.seite === 0 ? duell.stand : [duell.stand[1], duell.stand[0]]) : null;
         const nr = sortierteDuelle!.indexOf(duell) + 1;
@@ -537,7 +548,7 @@ export default function ArenaHudErlebnis({
     }
     // Stand und Ergebnis
     const zahlen = stand.seiten ?? parseStand(stand.stand);
-    const mass = hudWertungsMass(disc, stand.wertungsModus ?? modus, playerCount, istPod);
+    const mass = hudWertungsMass(disc, stand.wertungsModus ?? modus, playerCount, istPod, stand.hockeyModus ?? (regel === "shootout" ? "shootout" : null));
     let e1: [number, number] | null = null;
     if (zahlen && !istPod) {
       const [a, b] = zahlen;
@@ -546,6 +557,8 @@ export default function ArenaHudErlebnis({
         return l.length ? l.reduce((s, x) => s + x.impact, 0) / l.length : null;
       };
       const anders = !!(stand.wertungsModus && WERTUNGS_MODUS_TABELLE[disc] && stand.wertungsModus !== WERTUNGS_MODUS_TABELLE[disc]!.heute);
+      // HOCKEY-SHOOTOUT (29.11.): Margen des Shootouts (Tore bzw. gewonnene Duelle), wie die Buchung (legacy-matchday-resolve-engine).
+      const shootout = disc === "hockey" && (stand.hockeyModus === "shootout" || regel === "shootout");
       e1 = berechneDuellErgebnisE1({
         disciplineId: disc,
         playerCount,
@@ -554,7 +567,7 @@ export default function ArenaHudErlebnis({
         seiten: [a, b],
         leistungEigen: mittel(0),
         leistungGegner: mittel(1),
-        variante: anders ? "modusAnders" : undefined,
+        variante: shootout ? ((stand.wertungsModus ?? modus) === "solo" ? "shootoutSolo" : "shootout") : anders ? "modusAnders" : undefined,
       }).ergebnis;
     }
     // Am Ende steht das gebuchte Ergebnis da (gezeigt = gebucht), sobald es vorliegt.
@@ -564,7 +577,7 @@ export default function ArenaHudErlebnis({
       e1 = eigen.heimTeamId === heimTeamId ? [gebuchtesE1[0], gebuchtesE1[1]] : [gebuchtesE1[1], gebuchtesE1[0]];
     }
     return { spieler, alle, zahlen, mass, e1, istPod };
-  }, [stand, namenJeSeite, playersById, disc, heimTeamId, gastTeamId, ownTeamId, gameState, erwartungFuer, kontext, ppAusWert, modus, playerCount]);
+  }, [stand, namenJeSeite, playersById, disc, heimTeamId, gastTeamId, ownTeamId, gameState, erwartungFuer, kontext, ppAusWert, modus, playerCount, regel]);
 
   // ---------- Einblender: On Fire / laeuft nicht im Moment des Wechsels ----------
   useEffect(() => {
@@ -737,7 +750,7 @@ export default function ArenaHudErlebnis({
           const kl = d.status === "offen" ? "offen" : d.status === "live" || d.dran ? "live" : sieg;
           return (
             <div key={d.brett} className={`pip ${kl}`}>
-              <small>{d.status === "live" ? "läuft" : d.status === "offen" ? `Duell ${i + 1}` : sieg === "h" ? `${heim?.shortCode ?? "Heim"} gewinnt` : sieg === "g" ? `${gast?.shortCode ?? "Gast"} gewinnt` : "remis"}</small>
+              <small>{d.status === "live" ? (d.label ? `${d.label} · läuft` : "läuft") : d.status === "offen" ? (d.label ?? `Duell ${i + 1}`) : sieg === "h" ? `${heim?.shortCode ?? "Heim"} gewinnt` : sieg === "g" ? `${gast?.shortCode ?? "Gast"} gewinnt` : "remis"}</small>
               <Por src={pa?.portrait ?? null} name={pa?.n ?? d.a[0]} />
               <span className="n">{d.a.join(" & ").split(" ")[0]}</span>
               <span className="st t">{d.status === "offen" ? "– : –" : d.stand ? `${d.stand[0]} : ${d.stand[1]}` : d.punkte != null ? (d.punkte > 0.5 ? "vorn" : d.punkte < 0.5 ? "hinten" : "gleich") : "–"}</span>

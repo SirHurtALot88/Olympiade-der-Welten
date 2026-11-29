@@ -36,6 +36,7 @@ import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
 import { basketballFormatFuer, type BasketballFormat } from "@/lib/resolve/basketball-regel";
 import { hockeyFormatFuer, type HockeyFormat } from "@/lib/resolve/hockey-rollen";
+import { hockeyModusUmschlag } from "@/lib/resolve/hockey-modus";
 import { breakingFormatFuer, type BreakingFormat } from "@/lib/resolve/breaking-format";
 import { WERTUNG_EIN_MASS_DISZIPLINEN, wertungEinMassFuer, type WertungEinMass } from "@/lib/resolve/wertung-ein-mass";
 import { WERTUNGS_MODUS_BEIDE, wertungsModusUmschlag, type WertungsModus } from "@/lib/resolve/wertungs-modus";
@@ -168,6 +169,8 @@ export type ArenaFormatByDisciplineId = {
   climbing?: ClimbingFormat;
   /** Torwart- und Rollen-Regel in einem Wert (28.11., lib/resolve/hockey-rollen.ts): "alt" | "neu" | "rollen". */
   hockey?: HockeyFormat;
+  /** HOCKEY-SHOOTOUT (29.11., lib/resolve/hockey-modus.ts): nur gesetzt, wenn der Spieltag als Shootout laeuft. */
+  hockeyModus?: "shootout";
   /** Puste- und Defense-Regel in einem Wert (28.11., lib/resolve/basketball-regel.ts): "alt" | "neu" | "defense". */
   basketball?: BasketballFormat;
   breaking?: BreakingFormat;
@@ -208,7 +211,8 @@ export function arenaFormatByDisciplineId(
 ): ArenaFormatByDisciplineId | undefined {
   const basis = arenaFormatOhneModus(gameState, matchdayId, disziplin);
   // WERTUNGSMODUS: nur ein abweichender Modus reist mit (s. Typ); sonst bleibt der Umschlag wie vorher.
-  const modus = disziplin ? wertungsModusUmschlag(gameState, disziplin === "alle" ? WERTUNGS_MODUS_BEIDE : [disziplin]) : undefined;
+  // HOCKEY-SHOOTOUT (29.11.): Hockey reist im Shootout mit "solo" mit, wenn die Saison Solo-Duelle spielt (wertungsModusFuer).
+  const modus = disziplin ? wertungsModusUmschlag(gameState, disziplin === "alle" ? [...WERTUNGS_MODUS_BEIDE, "hockey"] : [disziplin], matchdayId) : undefined;
   return modus ? { ...(basis ?? {}), wertungsModus: modus } : basis;
 }
 
@@ -219,7 +223,7 @@ function arenaFormatOhneModus(
 ): ArenaFormatByDisciplineId | undefined {
   if (disziplin === "climbing") return { climbing: climbingFormatFuer(gameState, matchdayId) };
   if (disziplin === "tdm" || disziplin === "mini-dm") return { kampf: kampfRegelFuer(gameState, matchdayId) };
-  if (disziplin === "hockey") return { hockey: hockeyFormatFuer(gameState, matchdayId) };
+  if (disziplin === "hockey") return { hockey: hockeyFormatFuer(gameState, matchdayId), ...hockeyModusUmschlag(gameState, matchdayId) };
   if (disziplin === "basketball") return { basketball: basketballFormatFuer(gameState, matchdayId) };
   if (disziplin === "breaking") return { breaking: breakingFormatFuer(gameState, matchdayId), einMass: wertungEinMassFuer(gameState, matchdayId) };
   if (disziplin === "time-trial")
@@ -234,6 +238,7 @@ function arenaFormatOhneModus(
     return {
       climbing: climbingFormatFuer(gameState, matchdayId),
       hockey: hockeyFormatFuer(gameState, matchdayId),
+      ...hockeyModusUmschlag(gameState, matchdayId),
       basketball: basketballFormatFuer(gameState, matchdayId),
       breaking: breakingFormatFuer(gameState, matchdayId),
       einMass: wertungEinMassFuer(gameState, matchdayId),

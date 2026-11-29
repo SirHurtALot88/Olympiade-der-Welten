@@ -49,6 +49,8 @@ export type HudMotorSpieler = {
     luecke?: { sek: number; bezug: string };
     zz?: { nr: number; zeit: number };
   } | null;
+  /** Hockey-Shootout (29.11.): Tore, Schuesse, Schussqualitaet (xG) und Torwart-Zahlen auf dem gezeigten Stand. */
+  hs?: { tore: number; schuesse: number; xg: number; paraden: number; gegentore: number; twSchuesse: number; dran: boolean } | null;
 };
 
 export type HudMotorDuell = {
@@ -60,6 +62,10 @@ export type HudMotorDuell = {
   stand: [number, number] | null;
   /** Laufender Einzelstand aus Sicht von a: 1 vorn, ½ gleich, 0 hinten, null = nicht begonnen. */
   punkte: number | null;
+  /** Hockey-Shootout (29.11.): weniger ist besser (Torwart gegen Torwart nach Gegentoren). */
+  weniger?: boolean;
+  /** Hockey-Shootout (29.11.): Beschriftung des Duells („Schütze 2“, „Torwart · Gegentore“). */
+  label?: string;
 };
 
 export type HudMotorStand = {
@@ -85,6 +91,8 @@ export type HudMotorStand = {
   einMass?: boolean;
   /** Bahn, alte Regel des Zeitfahrens: die Zeitsumme entscheidet, `seiten` ist nur 1/0. */
   zeitMass?: boolean;
+  /** Hockey (29.11.): "shootout", wenn der Spieltag als Shootout laeuft. */
+  hockeyModus?: "shootout";
 };
 
 /** Regel fuer den Zustand (Chris' Mockup 28.11., Empfehlung uebernommen). */
@@ -315,7 +323,21 @@ export type HudWertungsMass = {
 };
 
 /** Das Wertungsmass-Band aus DERSELBEN Quelle wie Einsatzliste und Banner (`wertungsModusAnzeige`). */
-export function hudWertungsMass(disciplineId: string, modus: WertungsModus | null, playerCount: number | null, istPod: boolean): HudWertungsMass {
+export function hudWertungsMass(
+  disciplineId: string,
+  modus: WertungsModus | null,
+  playerCount: number | null,
+  istPod: boolean,
+  /** Hockey (29.11.): "shootout" -> der Satz des Shootouts (Mockup public/mockups/hockey-shootout-29-11.html). */
+  hockeyModus?: "shootout" | null,
+): HudWertungsMass {
+  if (disciplineId === "hockey" && hockeyModus === "shootout") {
+    return modus === "solo"
+      ? { art: "duell", zeichen: "1v1", marke: "Solo-Duelle",
+          satz: "Shootout: Schütze gegen Schütze nach Toren im eigenen Fenster, Torwart gegen Torwart nach Gegentoren. Gleich viele gewonnene Duelle = Unentschieden." }
+      : { art: "summe", zeichen: "Σ", marke: "Team-Score",
+          satz: "Shootout: alle Tore zählen zusammen, jeder Puck ist ein Tor wert. Gleiche Summe = Unentschieden." };
+  }
   if (istPod) {
     return { art: "pod", zeichen: "4", marke: "Vierergruppe", satz: "Vier Teams im selben Wettkampf. Gewertet wird die Platzierung in der Gruppe." };
   }
@@ -354,8 +376,10 @@ export function teamPunkteAusStand(a: number, b: number): [number, number] {
  * Liegt Seite `seite` in diesem Duell vorn (gewonnen oder laufend in Führung)? Für die Zustandsmarke: wer sein Duell gewinnt,
  * „läuft“ nicht „nicht“ – höchstens „unter Wert“ (Abgleich 29.11.: Crumbsage 8:2 als „läuft nicht“).
  */
-export function duellVorn(d: Pick<HudMotorDuell, "status" | "stand" | "punkte">, seite: 0 | 1): boolean {
+export function duellVorn(d: Pick<HudMotorDuell, "status" | "stand" | "punkte" | "weniger">, seite: 0 | 1): boolean {
   if (d.status === "fertig" && d.punkte != null) return seite === 0 ? d.punkte > 0.5 : d.punkte < 0.5;
+  // Hockey-Shootout: Torwart gegen Torwart -- weniger Gegentore liegt vorn.
+  if (d.stand && d.weniger) return seite === 0 ? d.stand[0] < d.stand[1] : d.stand[1] < d.stand[0];
   if (d.stand) return seite === 0 ? d.stand[0] > d.stand[1] : d.stand[1] > d.stand[0];
   if (d.punkte != null) return seite === 0 ? d.punkte > 0.5 : d.punkte < 0.5;
   return false;

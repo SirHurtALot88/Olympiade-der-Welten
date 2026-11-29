@@ -43,6 +43,9 @@ services:
         # Hockey-Rollen (28.11., lib/resolve/hockey-rollen.ts): derselbe Weg, ohne eigenen Wert gilt der
         # Server-Schalter OLY_HOCKEY_ROLLEN. Leer = Rollen-Regel.
         NEXT_PUBLIC_OLY_HOCKEY_ROLLEN: ${NEXT_PUBLIC_OLY_HOCKEY_ROLLEN:-${OLY_HOCKEY_ROLLEN:-}}
+        # Hockey-Modus (29.11., lib/resolve/hockey-modus.ts): derselbe Weg, ohne eigenen Wert gilt der Server-Schalter
+        # OLY_HOCKEY_MODUS. Leer = Spielplan (Shootout ab Saison 2 etwa jede zweite bis dritte Saison).
+        NEXT_PUBLIC_OLY_HOCKEY_MODUS: ${NEXT_PUBLIC_OLY_HOCKEY_MODUS:-${OLY_HOCKEY_MODUS:-}}
         # Breaking-Format (22.11., lib/resolve/breaking-format.ts): derselbe Weg, ohne eigenen Wert gilt der
         # Server-Schalter OLY_BREAKING_FORMAT. Leer = Tag-Team.
         NEXT_PUBLIC_OLY_BREAKING_FORMAT: ${NEXT_PUBLIC_OLY_BREAKING_FORMAT:-${OLY_BREAKING_FORMAT:-}}
@@ -151,6 +154,10 @@ services:
       # Hockey-Rollen (28.11., docs/design/hockey-rollen-bau-28-11.md): leer = Rollen-Regel (neues Spiel ab Saison 1,
       # laufender Spielstand ab dem naechsten Saisonwechsel); "alt" = Rueckweg fuer neue Saisons; "alt-sofort" = Notbremse.
       OLY_HOCKEY_ROLLEN: ${OLY_HOCKEY_ROLLEN:-}
+      # Hockey-Modus (29.11., docs/design/hockey-shootout-bau-29-11.md): leer = Spielplan (Saison 1 Feldspiel, Shootout in den
+      # Saisons 2, 4, 7, 9, ...; neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel); "feld" = Rueckweg
+      # (neue Saisons nie Shootout); "aus-sofort" = Notbremse (ab dem naechsten gewerteten Spieltag Feldspiel).
+      OLY_HOCKEY_MODUS: ${OLY_HOCKEY_MODUS:-}
       OLY_QUOTE_UEBER_PFLICHTKADER: ${OLY_QUOTE_UEBER_PFLICHTKADER:-}
       OLY_BOARD_ERWARTUNG_ANKER: ${OLY_BOARD_ERWARTUNG_ANKER:-}
       OLY_ERWARTUNGSRANG_AUFSTEIGER: ${OLY_ERWARTUNGSRANG_AUFSTEIGER:-}
