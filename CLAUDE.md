@@ -806,6 +806,15 @@ gelaufen.
 
 `node scripts/pruefe-wertung-fingerabdruck.mjs` laesst die Wertung (alle Disziplinen, Spurt-Formate
 Hatz/HYROX mit Saaten 1/7/42) ueber den Node-Motor laufen und gibt eine Pruefsumme aus.
+**Stand 28.11. (Zeitfahren laenger, `docs/design/zeitfahren-laenger-28-11.md`): GESAMT e27ce647f22b (93)**; gegenueber main `aaad43ff834a`
+bewegen sich NUR `spiele time-trial 1|7|42` und `spieleBahn time-trial 1|7|42`. Die alte Strecke steht als `ZEITFAHREN-STRECKE-ALT
+0fd5c9948bfe` (6 Zeilen, je Zeile der alte Wert) AUSSERHALB von GESAMT; EIN-MASS-ALT bleibt `452d4b4e64e0` (Zeitfahren-Zeilen auf der alten
+Strecke), WERTUNGSMODUS-ANDERS -> `0682b9ff9172` (nur `time-trial/modus-anders`). Inhalt: Strecke x1,4 (Mechanik je Meter wie vorher: Antritt-
+Strecke, Puste je Meter), Startabstand 0,8 -> 2,6 Sim-s (meist ein, hoechstens zwei Fahrer im Bild), kein Anzeige-Raffer mehr fuers Zeitfahren
+(Faktor >= 1, Chris 27.11.). Stempel `seasonState.zeitfahrenStrecke` (`lib/resolve/zeitfahren-strecke.ts`, Abfrage nur `zeitfahrenStreckeFuer`),
+neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel, Rueckweg `OLY_ZEITFAHREN_STRECKE=alt`, Notbremse `=aus-sofort`;
+Umschlag `formatByDisciplineId.zeitfahrenStrecke`, Eingabe-Hash, Anker-Variante `streckeAlt` (Kopien, Verteilung gemessen gleich). rho je
+Spiel 0,930 -> 0,933, Pp 12,1/12,6, Anzeige ~186 s.
 **Stand 28.11. (Kampf-Zielwahl TDM / Mini-DM, `docs/design/kampf-tdm-minidm-28-11.md`): GESAMT aaad43ff834a (93)**; gegenueber main
 `d815059dd80e` (Basketball „defense“) bewegen sich NUR die vier TDM-Zeilen `spiele tdm 1|7|42` und `disziplinProbe tdm` (build() spielt dasselbe Gefecht ab).
 `TDM-GEFECHT ef62259074e6` (vorher `4f5a6af94a46`). Die alte Regel steht als `TDM-GEFECHT-ALT b24619940356` (7 Zeilen, je Zeile bit-gleich

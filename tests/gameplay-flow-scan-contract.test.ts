@@ -103,7 +103,7 @@ describe("gameplay flow scan contract", () => {
         "utf8",
       ),
       fs.readFile(
-        path.join(process.cwd(), "app/foundation/players-table/FoundationPlayersTableBody.tsx"),
+        path.join(process.cwd(), "app/foundation/spieler-modern/SpielerModern.tsx"),
         "utf8",
       ),
       fs.readFile(path.join(process.cwd(), "package.json"), "utf8"),
@@ -134,6 +134,9 @@ describe("gameplay flow scan contract", () => {
      * Spieler), und sie ist auch die einzige verbliebene Nutzerin von `@tanstack/react-virtual`.
      */
     expect(packageText).toContain("@tanstack/react-virtual");
-    expect(playersTableText).toContain("useVirtualizer");
+    // Die Spieler-Seite (29.11.) virtualisiert nicht mehr, sie blaettert: es wird immer nur EIN Blatt gerendert, so viele Zeilen,
+    // wie in die Hoehe passen (ResizeObserver) - der Seitenscroll entfaellt, und es stehen nie mehr als ein paar Dutzend Zeilen im DOM.
+    expect(playersTableText).toContain("sortiert.slice(blattNr * pro, blattNr * pro + pro)");
+    expect(playersTableText).toContain("ResizeObserver");
   });
 });

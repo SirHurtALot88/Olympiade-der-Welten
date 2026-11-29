@@ -17,40 +17,34 @@ import { describe, expect, it } from "vitest";
  * die UI die Ergebnisse auch wirklich konsumiert.
  */
 describe("sell value / spielplan mutators / standings top-3 ui wiring", () => {
-  it("players table wires the sell value column through directory rows, catalog and export", async () => {
-    const [tableText, hookText, presetsText] = await Promise.all([
-      fs.readFile(
-        path.join(process.cwd(), "app/foundation/players-table/FoundationPlayersTableNewLook.tsx"),
-        "utf8",
-      ),
+  it("players page wires the sell value column through directory rows and the MW cell", async () => {
+    const [tableText, modellText, hookText] = await Promise.all([
+      fs.readFile(path.join(process.cwd(), "app/foundation/spieler-modern/SpielerModern.tsx"), "utf8"),
+      fs.readFile(path.join(process.cwd(), "app/foundation/spieler-modern/spieler-modell.ts"), "utf8"),
       fs.readFile(
         path.join(process.cwd(), "lib/foundation/tabs/use-foundation-cross-tab-player-directory.ts"),
         "utf8",
       ),
-      fs.readFile(
-        path.join(process.cwd(), "app/foundation/players-table/foundation-players-column-presets.ts"),
-        "utf8",
-      ),
     ]);
 
-    // Zeilen tragen den vorgerechneten Netto-Verkaufswert aus der Batch-Rechnung.
     expect(hookText).toContain("buildExpectedSellValueByPlayerId");
     expect(hookText).toContain("sellPreview");
-    // Seit 28.11. ist der VK in der MW-Spalte aufgegangen (MW = aktueller VK, Differenz in Klammern):
-    // sortierbar über beide Accessor-Karten (Memo + Effekt) nach der gezeigten Zahl.
+    // Die Spielerseite rechnet die MW-Anzeige mit derselben Funktion wie der Zeilenbauer und die Sortierung folgt der gezeigten Zahl.
     expect(hookText.match(/resolveMwVkAnzeige\(/g)?.length).toBe(2);
+    expect(modellText).toContain("resolveMwVkAnzeige({ marketValue: mw, vkBrutto: row.sellPreview?.grossSalePrice, vkSichtbar: eigen })");
+    expect(tableText).toContain("return z.mwAnzeige.zahl;");
 
-    // Spalte im Katalog + Sichtbarkeit + Zelle + Export; keine eigene VK-Wert-Spalte mehr.
-    expect(tableText).toContain('id: "mw"');
-    expect(tableText).toContain('isColumnVisible("mw")');
-    expect(tableText).toContain('case "mw"');
+    expect(tableText).toContain('key: "mw"');
+    expect(tableText).not.toContain('key: "sellValue"');
     expect(tableText).not.toContain('id: "sellValue"');
-    expect(presetsText).not.toContain('"sellValue",');
   });
 
   it("spielplan shows rolled matchday mutators with hit counts and hover players", async () => {
-    const [diszisText, hookText] = await Promise.all([
-      fs.readFile(path.join(process.cwd(), "app/foundation/ranks-v2/FoundationDiszisNewLook.tsx"), "utf8"),
+    // STAND 29.11.: die Seite ist neu gebaut (`app/foundation/spielplan-modern`); die Rechenstelle liest weiter dieselbe Quelle
+    // (`buildSpielplanMutatorSummaries`, derselbe Seed wie die Wertung), die Ansicht "Disziplinen" zeigt Label, Trefferzahl und im Hover die Spieler.
+    const [modellText, disziplinenText, hookText] = await Promise.all([
+      fs.readFile(path.join(process.cwd(), "lib/foundation/spielplan-modell.ts"), "utf8"),
+      fs.readFile(path.join(process.cwd(), "app/foundation/spielplan-modern/SpielplanDisziplinen.tsx"), "utf8"),
       fs.readFile(
         path.join(process.cwd(), "lib/foundation/tabs/use-foundation-cross-tab-discipline-ranks.ts"),
         "utf8",
@@ -60,10 +54,13 @@ describe("sell value / spielplan mutators / standings top-3 ui wiring", () => {
     expect(hookText).toContain("buildSpielplanMutatorSummaries");
     expect(hookText).toContain("mutatorInfo1");
     expect(hookText).toContain("mutatorInfo2");
-    expect(diszisText).toContain("mutatorInfo");
+    expect(modellText).toContain("buildSpielplanMutatorSummaries");
+    expect(modellText).toContain("hitPlayers");
+    expect(modellText).toContain("mutatorTreffer");
+    expect(disziplinenText).toContain("mutatorTreffer");
     // Trefferzahl + Hover-Auflistung der getroffenen Spieler.
-    expect(diszisText).toContain("Treffer");
-    expect(diszisText).toContain("hitPlayers");
+    expect(disziplinenText).toContain("Treffer");
+    expect(disziplinenText).toContain("mutatorSpieler");
   });
 
   it("season standings hover panels expose top-3 players for all axis and discipline columns", async () => {

@@ -115,7 +115,12 @@ const BB_REGEL_SCHALTER = bbRegelArg ? bbRegelArg.slice("--basketball-regel=".le
 // `breakingFormat` des Motors; "gauntlet" = altes Format, JSON = Regel-Ueberschreibung der TT-Konstanten). Ohne den Schalter gilt der Motor-Standard.
 const brFormatArg = roheArgs.find((a) => a.startsWith("--breaking-format="));
 const BR_FORMAT_SCHALTER = brFormatArg ? brFormatArg.slice("--breaking-format=".length) : null;
-const rest = roheArgs.filter((a) => !a.startsWith("--basketball-puste=") && !a.startsWith("--basketball-regel=") &&!a.startsWith("--breaking-format=") && a !== "--einzelkader" && a !== "--node" && a !== "--bootstrap-unsicherheit" && !a.startsWith("--je-seite=") && !a.startsWith("--mutatoren=") && !a.startsWith("--kulisse=") && !IST_BUEHNE_SCHALTER(a) && !IST_STAFFEL_PAAR_SCHALTER(a) && !IST_KONTAKT_SCHALTER(a) && !IST_STRATEGIE_SCHALTER(a));
+// --zeitfahren-strecke=alt|lang|<json> (28.11., additiv): Messhebel `zeitfahrenStrecke` des Motors ("alt" = Strecke und Startabstand
+// bis zum 28.11., JSON = {faktor, startAbstand} der langen Strecke, docs/design/zeitfahren-laenger-28-11.md). Ohne den Schalter gilt die
+// Motor-Vorgabe "lang".
+const zfStreckeArg = roheArgs.find((a) => a.startsWith("--zeitfahren-strecke="));
+const ZF_STRECKE_SCHALTER = zfStreckeArg ? zfStreckeArg.slice("--zeitfahren-strecke=".length) : null;
+const rest = roheArgs.filter((a) => !a.startsWith("--zeitfahren-strecke=") && !a.startsWith("--basketball-puste=") && !a.startsWith("--basketball-regel=") &&!a.startsWith("--breaking-format=") && a !== "--einzelkader" && a !== "--node" && a !== "--bootstrap-unsicherheit" && !a.startsWith("--je-seite=") && !a.startsWith("--mutatoren=") && !a.startsWith("--kulisse=") && !IST_BUEHNE_SCHALTER(a) && !IST_STAFFEL_PAAR_SCHALTER(a) && !IST_KONTAKT_SCHALTER(a) && !IST_STRATEGIE_SCHALTER(a));
 const SPIELE = Number(rest[0] || 24);
 const NUR = rest.slice(1);
 
@@ -149,6 +154,7 @@ try {
   if (BB_PUSTE_SCHALTER) await seite.evaluate((w) => window.__arena.basketballPuste(w), BB_PUSTE_SCHALTER.startsWith("{") ? JSON.parse(BB_PUSTE_SCHALTER) : BB_PUSTE_SCHALTER);
   if (BB_REGEL_SCHALTER) await seite.evaluate((w) => window.__arena.basketballRegel(w), BB_REGEL_SCHALTER.startsWith("{") ? JSON.parse(BB_REGEL_SCHALTER) : BB_REGEL_SCHALTER);
   if (BR_FORMAT_SCHALTER) await seite.evaluate((w) => window.__arena.breakingFormat(w), BR_FORMAT_SCHALTER.startsWith("{") ? JSON.parse(BR_FORMAT_SCHALTER) : BR_FORMAT_SCHALTER);
+  if (ZF_STRECKE_SCHALTER) await seite.evaluate((w) => window.__arena.zeitfahrenStrecke(w), ZF_STRECKE_SCHALTER.startsWith("{") ? JSON.parse(ZF_STRECKE_SCHALTER) : ZF_STRECKE_SCHALTER);
   schalterGesetzt = await setzeBuehneSchalter(seite, BUEHNE_SCHALTER);
   staffelPaarGesetzt = await setzeStaffelPaarSonde(seite, STAFFEL_PAAR_SCHALTER);
   kontaktGesetzt = await setzeKontaktSchalter(seite, KONTAKT_SCHALTER);

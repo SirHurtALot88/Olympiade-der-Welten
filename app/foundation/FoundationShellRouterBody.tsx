@@ -208,8 +208,8 @@ const FoundationSeasonV2Panel = dynamic(() => import("@/app/foundation/season-v2
   ssr: false,
   loading: () => <FoundationPanelSkeleton variant="seasonV2" label="Saisonstand wird geladen…" />,
 });
-const FoundationPlayersTableNewLook = dynamic(
-  () => import("@/app/foundation/players-table/FoundationPlayersTableNewLook"),
+const SpielerModern = dynamic(
+  () => import("@/app/foundation/spieler-modern/SpielerModern"),
   {
     ssr: false,
     loading: () => <FoundationPanelSkeleton label="Spielerliste wird geladen…" />,
@@ -243,9 +243,9 @@ const FoundationMerklisteHost = dynamic(() => import("@/app/foundation/merkliste
   ssr: false,
   loading: () => <FoundationPanelSkeleton label="Merkliste wird geladen…" />,
 });
-const FoundationDiszisHost = dynamic(() => import("@/app/foundation/ranks-v2/FoundationDiszisHost"), {
+const SpielplanModern = dynamic(() => import("@/app/foundation/spielplan-modern/SpielplanModern"), {
   ssr: false,
-  loading: () => <FoundationPanelSkeleton label="Diszis werden geladen…" />,
+  loading: () => <FoundationPanelSkeleton label="Spielplan wird geladen…" />,
 });
 const FoundationDisciplineStageHost = dynamic(() => import("@/app/foundation/discipline-stage/FoundationDisciplineStageHost"), {
   ssr: false,
@@ -417,12 +417,13 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   foundationAllTimeTableHostProps,
   foundationSeasonArchiveHostProps,
   foundationMerklisteHostProps,
-  foundationDiszisHostProps,
+  spielplanModernProps,
   foundationMarketV2ShellHostProps,
   foundationMatchdayResultHostProps,
   foundationHistoryV2HostProps,
   foundationSeasonPreviewHostProps,
   foundationTeamsViewHostProps,
+  foundationSpielerModernProps,
   foundationTrainingCompactHostProps,
   foundationWarningInboxItems,
   gameFlowActionStep,
@@ -2828,26 +2829,16 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           />
 
           {activeView === "players" ? (
-            <FoundationPlayersTableNewLook
+            <SpielerModern
+              {...foundationSpielerModernProps}
               rows={sortedPlayersTableRows}
               gameState={gameState}
-              leaguePlayerHeatPools={leaguePlayerHeatPools}
-              sortState={tableSorts.playersTable}
-              onToggleSort={(columnKey: string) => toggleTableSort("playersTable", columnKey)}
               playerScope={playerScope}
-              onChangeScope={(scope: PlayerTableScope) => {
-                setPlayerScope(scope);
-                if (scope === "free_agents") {
-                  setPlayerTeamFilter("ALL");
-                }
-              }}
-              teams={gameState.teams}
+              onChangeScope={() => setPlayerScope("all")}
               playerTeamFilter={playerTeamFilter}
               onChangeTeamFilter={setPlayerTeamFilter}
               playerClassFilter={playerClassFilter}
-              playerClassOptions={playerClassOptions}
               onChangeClassFilter={setPlayerClassFilter}
-              playerBracketCounts={playerBracketCounts}
               openPlayerDrawerById={openPlayerDrawerById}
               openTeamProfileById={openTeamProfileById}
             />
@@ -2861,7 +2852,12 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           {activeView === "allTimeTable" ? <FoundationAllTimeTableHost {...foundationAllTimeTableHostProps} /> : null}
           {activeView === "seasonArchive" ? <FoundationSeasonArchiveHost {...foundationSeasonArchiveHostProps} /> : null}
 
-          {activeView === "diszis" ? <FoundationDiszisHost {...foundationDiszisHostProps} /> : null}
+          {activeView === "diszis" ? (
+            <SpielplanModern
+              {...spielplanModernProps}
+              onNavigate={(ziel) => setFoundationView(ziel, setActiveView, { push: true })}
+            />
+          ) : null}
           {/* S4/A4 (Audit Spieltag): Der frühere Standalone-View `disciplineStage` ist
               entfallen — die Bühne rendert jetzt im `matchdayArena`-View (siehe oben).
               Wer diese Ansicht trotzdem ansteuert (alter Link/Lesezeichen), bekam bis

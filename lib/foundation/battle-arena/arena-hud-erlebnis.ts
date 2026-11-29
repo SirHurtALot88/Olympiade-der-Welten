@@ -34,7 +34,21 @@ export type HudMotorSpieler = {
   /** Fester Sockel des Werts, der nicht mit dem Spiel waechst (Hockey-Torwart); fehlt = 0. */
   basis?: number;
   brett?: number | null;
-  live?: { zeit?: number } | null;
+  /**
+   * Bahn: `zeit` = gefahrene Zeit (im Ziel). Zeitfahren zusaetzlich (28.11., docs/design/zeitfahren-laenger-28-11.md): Live-Platz,
+   * Rampe/fahrend, Kamera-Fokus, Start in (s), Prognose der Zielzeit, Abstand zum Hot Seat bzw. zur Bestzeit, letzte Zwischenzeit.
+   */
+  live?: {
+    zeit?: number;
+    platz?: number;
+    rampe?: boolean;
+    faehrt?: boolean;
+    fokus?: boolean;
+    startIn?: number;
+    prognose?: number;
+    luecke?: { sek: number; bezug: string };
+    zz?: { nr: number; zeit: number };
+  } | null;
 };
 
 export type HudMotorDuell = {
@@ -112,7 +126,7 @@ export const HUD_RANGTREUE_JE_SPIEL: Readonly<Record<string, number>> = {
   fechten: 0.87,
   staffel: 0.958,
   "takeshis-castle": 0.844,
-  "time-trial": 0.93,
+  "time-trial": 0.933,
   spurt: 0.89,
   climbing: 0.815,
   football: 0.818,

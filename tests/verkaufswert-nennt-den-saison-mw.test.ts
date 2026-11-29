@@ -45,7 +45,7 @@ const PEEK = readFileSync(
   "utf8",
 );
 const TABELLE = readFileSync(
-  join(process.cwd(), "app/foundation/players-table/FoundationPlayersTableNewLook.tsx"),
+  join(process.cwd(), "app/foundation/spieler-modern/SpielerModern.tsx"),
   "utf8",
 );
 const OEKONOMIE = readFileSync(
