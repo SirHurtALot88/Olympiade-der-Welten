@@ -58,8 +58,20 @@ const perzentil = (werte, q) => {
 };
 const r2 = (v) => (v == null ? null : Math.round(v * 100) / 100);
 
-const fest = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
-const browser = await chromium.launch(existsSync(fest) ? { executablePath: fest } : {});
+// --node (29.11., additiv): derselbe Lauf ueber den Node-Motor (scripts/lib/node-arena-seite.mjs) statt Chromium. --takeshi-kurs=alt|lang
+// (29.11., docs/design/spieldauer-runde2-29-11.md): Messhebel `takeshiKurs` des Motors; ohne den Schalter die Motor-Vorgabe "lang".
+const NODE = args.includes("--node");
+const TK_KURS = wert("takeshi-kurs");
+const fest = ["/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"].find(existsSync);
+let nodeSeite = null;
+const browser = NODE ? {
+  async newPage() {
+    const { oeffneNodeSeite } = await import("./lib/node-arena-seite.mjs");
+    nodeSeite = await oeffneNodeSeite(path.join(WURZEL, "public/mockups"));
+    return { addInitScript: async () => {}, goto: async () => {}, waitForFunction: async () => {}, evaluate: (f, a) => nodeSeite.evaluate(f, a) };
+  },
+  async close() { if (nodeSeite) nodeSeite.schliessen(); },
+} : await chromium.launch(fest ? { executablePath: fest } : {});
 const bestehend = existsSync(ZIEL) ? JSON.parse(readFileSync(ZIEL, "utf8")) : {};
 const ausgabe = { ...bestehend, disziplinen: { ...(bestehend.disziplinen || {}) } };
 try {
@@ -73,6 +85,7 @@ try {
   }, KADER);
   await seite.goto(pathToFileURL(path.join(WURZEL, "public/mockups/battle-mode.html")).href);
   await seite.waitForFunction(() => window.__arena && window.__arena.spieleBahnPod, null, { timeout: 60000 });
+  if (TK_KURS) await seite.evaluate((w) => window.__arena.takeshiKurs(w), TK_KURS);
   for (const bd of DISZIPLINEN) {
     const feldgroessen = { ...((ausgabe.disziplinen[bd] || {}).feldgroessen || {}) };
     for (const k of K_LISTE) {

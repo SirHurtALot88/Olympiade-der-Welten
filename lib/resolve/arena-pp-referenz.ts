@@ -955,7 +955,10 @@ export function ppFuerArenaBoxscoreEintrag(input: {
               : // ZEITFAHREN-STRECKE (28.11., lib/resolve/zeitfahren-strecke.ts): Spieltag auf der alten Strecke -> alte Anker.
                 input.disciplineId === "time-trial" && regel === "alt"
                 ? "streckeAlt"
-                : undefined,
+                : // TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): Spieltag auf dem alten Kurs -> alte Anker.
+                  input.disciplineId === "takeshis-castle" && regel === "alt"
+                  ? "kursAlt"
+                  : undefined,
     ...(input.deckel === false ? { deckel: false } : {}),
   });
 }

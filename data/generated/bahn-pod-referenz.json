@@ -7,65 +7,90 @@
      "k": 2,
      "rennen": 1680,
      "luecken": 4996,
-     "m90": 11.2,
-     "median": 4.3,
-     "p95": 13.3,
+     "m90": 11.22,
+     "median": 4.14,
+     "p95": 12.81,
      "spieler": {
-      "p50": 12.67,
-      "p995": 25.78,
+      "p50": 12.37,
+      "p995": 25.29,
       "stichprobe": 13440
+     },
+     "takeshiKursVerhaeltnis": {
+      "m90": 1.002,
+      "p50": 0.976,
+      "p995": 0.981
      }
     },
     "3": {
      "k": 3,
      "rennen": 1680,
      "luecken": 5020,
-     "m90": 16.6,
-     "median": 6.4,
-     "p95": 19.81,
+     "m90": 15.89,
+     "median": 6.47,
+     "p95": 18.28,
      "spieler": {
-      "p50": 12.26,
-      "p995": 27.66,
+      "p50": 12.13,
+      "p995": 26.83,
       "stichprobe": 20160
+     },
+     "takeshiKursVerhaeltnis": {
+      "m90": 0.957,
+      "p50": 0.989,
+      "p995": 0.97
      }
     },
     "4": {
      "k": 4,
      "rennen": 1680,
      "luecken": 5022,
-     "m90": 21.4,
-     "median": 7.9,
-     "p95": 26,
+     "m90": 21.1,
+     "median": 7.72,
+     "p95": 25.09,
      "spieler": {
-      "p50": 12.47,
-      "p995": 29.59,
+      "p50": 12.23,
+      "p995": 28.47,
       "stichprobe": 26880
+     },
+     "takeshiKursVerhaeltnis": {
+      "m90": 0.986,
+      "p50": 0.981,
+      "p995": 0.962
      }
     },
     "5": {
      "k": 5,
      "rennen": 1680,
      "luecken": 5024,
-     "m90": 28.2,
-     "median": 10.7,
-     "p95": 34.9,
+     "m90": 27.72,
+     "median": 10.07,
+     "p95": 33.75,
      "spieler": {
-      "p50": 12.71,
-      "p995": 31.16,
+      "p50": 12.46,
+      "p995": 30.13,
       "stichprobe": 33600
+     },
+     "takeshiKursVerhaeltnis": {
+      "m90": 0.983,
+      "p50": 0.98,
+      "p995": 0.967
      }
     },
     "6": {
      "k": 6,
      "rennen": 1680,
      "luecken": 5029,
-     "m90": 35.82,
-     "median": 14.4,
-     "p95": 42.86,
+     "m90": 36.14,
+     "median": 13.68,
+     "p95": 41.96,
      "spieler": {
-      "p50": 13,
-      "p995": 33.06,
+      "p50": 12.73,
+      "p995": 32.2,
       "stichprobe": 40320
+     },
+     "takeshiKursVerhaeltnis": {
+      "m90": 1.009,
+      "p50": 0.979,
+      "p995": 0.974
      }
     }
    }
@@ -138,9 +163,79 @@
      }
     }
    }
+  },
+  "takeshis-castleKursAlt": {
+   "feldgroessen": {
+    "2": {
+     "k": 2,
+     "rennen": 1680,
+     "luecken": 4996,
+     "m90": 11.2,
+     "median": 4.3,
+     "p95": 13.3,
+     "spieler": {
+      "p50": 12.67,
+      "p995": 25.78,
+      "stichprobe": 13440
+     }
+    },
+    "3": {
+     "k": 3,
+     "rennen": 1680,
+     "luecken": 5020,
+     "m90": 16.6,
+     "median": 6.4,
+     "p95": 19.81,
+     "spieler": {
+      "p50": 12.26,
+      "p995": 27.66,
+      "stichprobe": 20160
+     }
+    },
+    "4": {
+     "k": 4,
+     "rennen": 1680,
+     "luecken": 5022,
+     "m90": 21.4,
+     "median": 7.9,
+     "p95": 26,
+     "spieler": {
+      "p50": 12.47,
+      "p995": 29.59,
+      "stichprobe": 26880
+     }
+    },
+    "5": {
+     "k": 5,
+     "rennen": 1680,
+     "luecken": 5024,
+     "m90": 28.2,
+     "median": 10.7,
+     "p95": 34.9,
+     "spieler": {
+      "p50": 12.71,
+      "p995": 31.16,
+      "stichprobe": 33600
+     }
+    },
+    "6": {
+     "k": 6,
+     "rennen": 1680,
+     "luecken": 5029,
+     "m90": 35.82,
+     "median": 14.4,
+     "p95": 42.86,
+     "spieler": {
+      "p50": 13,
+      "p995": 33.06,
+      "stichprobe": 40320
+     }
+    }
+   }
   }
  },
  "gezogenAm": "2026-11-02T11:22:21.244Z",
  "repoCommit": "ee887c9de951ae21c32884aba1ec3b60cc401ed0",
- "rennenJeGruppeUndStrom": 4
+ "rennenJeGruppeUndStrom": 4,
+ "takeshiKursQuelle": "TAKESHI-KURS (29.11., docs/design/spieldauer-runde2-29-11.md Abschnitt 4, lib/resolve/takeshi-kurs.ts): `takeshis-castleKursAlt` = die Werte vor dem langen Kurs, unveraendert (Spieltage auf dem alten Kurs, gezeigt = gebucht). `takeshis-castle` = langer Kurs: die bisherigen Werte x Verhaeltnis lang/alt aus dem Motor-Proxy scripts/miss-takeshi-anker-proxy.ts (Kader-Familie, 210 Vierergruppen x 2 Stroeme je k, OLY_FORM_MODUS=echt)."
 }

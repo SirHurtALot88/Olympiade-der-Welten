@@ -824,6 +824,15 @@ gelaufen.
 
 `node scripts/pruefe-wertung-fingerabdruck.mjs` laesst die Wertung (alle Disziplinen, Spurt-Formate
 Hatz/HYROX mit Saaten 1/7/42) ueber den Node-Motor laufen und gibt eine Pruefsumme aus.
+**Stand 29.11. (Spieldauer Runde 2, `docs/design/spieldauer-runde2-29-11.md`): GESAMT cb73ac02bd42 (93)**; gegenueber main `eef83f8b7a61` bewegen
+sich NUR `spiele takeshis-castle 1|7|42` und `spieleBahnPod takeshis-castle` (langer Kurs: Strecke x1,7, 24 Fallen, eigene Route, Nerven 0,75 je
+Sturz, Burgpunkte x14/24). Der alte Kurs steht als `TAKESHI-KURS-ALT 1a566bff70bd` (4 Zeilen, je Zeile der alte Wert) AUSSERHALB von GESAMT;
+alle anderen Schutzsummen gleich. Stempel `seasonState.takeshiKurs` (`lib/resolve/takeshi-kurs.ts`, Abfrage nur `takeshiKursFuer`), neues Spiel
+ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel, Rueckweg `OLY_TAKESHI_KURS=alt`, Notbremse `=aus-sofort` (compose, Build-Arg
+`NEXT_PUBLIC_OLY_TAKESHI_KURS`); Umschlag `formatByDisciplineId.takeshiKurs` (auch im Bahn-Pod-Runner der Liga), Eingabe-Hash, Anker-Variante
+`kursAlt` (Pod-Referenz, C2, E1). Anzeige-Bremse Takeshi 3,3 -> 2 (Duell 212 s, Pod 192 s), rho je Spiel 0,844 -> 0,869, Pod 0,886 -> 0,902.
+Reine Anzeige dazu (keine Zeile bewegt): `ZEIT_DEHNUNG.basketball` 1,5 -> 0,93 (574 -> 356 s), Battlefield-Pod eigene Dehnung `BF_POD_ZEIT_DEHNUNG`
+2,4 statt 5 (452 -> 218 s).
 **Stand 29.11. (Spieldauer angleichen, `docs/design/spieldauer-angleichen-29-11.md`): GESAMT eef83f8b7a61 (93)**; gegenueber main
 `e27ce647f22b` bewegen sich NUR `spiele time-trial 1|7|42` (4dcf77e1fa29/8ddc19a08378/e5f12eb84286) und `spieleBahn time-trial 1|7|42`
 (994f2adfd3a1/3ce15d3bd187/4d8f1fde9067): Startabstand der Regel „lang“ 2,6 -> 3,0 Sim-s (Chris 29.11.: „beim Zeitfahren kannst du auf

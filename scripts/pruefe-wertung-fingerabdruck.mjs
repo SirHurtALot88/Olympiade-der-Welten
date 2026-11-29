@@ -17,6 +17,9 @@
 //     OLY_CLIMBING_FORMAT=standard) geschuetzt: drei Zeilen `spiele climbing/standard 1|7|42` mit eigener Summe
 //     `CLIMBING-STANDARD ...` AUSSERHALB von GESAMT, mit window.__arena.bahnFlags({climbingFormat:"standard"})
 //     ausdruecklich gesetzt und danach auf die Vorgabe zurueck. `--node` rechnet alles ueber den Node-Motor.
+// TAKESHI-KURS (29.11., docs/design/spieldauer-runde2-29-11.md): GESAMT `cb73ac02bd42` (93); gegenueber main `eef83f8b7a61` bewegen sich
+// NUR `spiele takeshis-castle 1|7|42` und `spieleBahnPod takeshis-castle`. Der alte Kurs als `TAKESHI-KURS-ALT 1a566bff70bd` (4 Zeilen, je
+// Zeile der alte Wert) AUSSERHALB von GESAMT.
 // ZEITFAHREN-STRECKE (28.11., docs/design/zeitfahren-laenger-28-11.md): GESAMT `e27ce647f22b` (93, auf main mit Form-Regel v2 #1786);
 // gegenueber `aaad43ff834a` bewegen sich NUR `spiele time-trial 1|7|42` und `spieleBahn time-trial 1|7|42` (lange Strecke x1,4,
 // Startabstand 2,6). Die alte Strecke als `ZEITFAHREN-STRECKE-ALT 0fd5c9948bfe` (6 Zeilen, je Zeile der alte Wert) AUSSERHALB von GESAMT.
@@ -332,7 +335,21 @@ try {
         }
       }
     }
-    return { aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, defenseAlt, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt };
+    // TAKESHI-KURS (29.11., docs/design/spieldauer-runde2-29-11.md): GESAMT rechnet den langen Kurs (Motor-Vorgabe "lang"). Der
+    // Grundkurs (Rueckweg OLY_TAKESHI_KURS=alt) als `TAKESHI-KURS-ALT` AUSSERHALB von GESAMT -- die vier Zeilen muessen die frueheren
+    // GESAMT-Zeilen `spiele takeshis-castle 1|7|42` und `spieleBahnPod takeshis-castle` treffen.
+    const kursAlt = [];
+    if (A.takeshiKurs) {
+      for (const s of SAATEN) {
+        try { A.takeshiKurs("alt"); kursAlt.push([`spiele takeshis-castle/kurs-alt ${s}`, A.spiele("takeshis-castle", s)]); }
+        catch (e) { kursAlt.push([`spiele takeshis-castle/kurs-alt ${s}`, "FEHLER " + String(e)]); }
+        finally { A.takeshiKurs(null); }
+      }
+      try { A.takeshiKurs("alt"); kursAlt.push(["spieleBahnPod takeshis-castle/kurs-alt", A.spieleBahnPod("takeshis-castle", vierKader, "save:s1:md7:takeshis-castle", null, { formSaat: "save:s1:md7:takeshis-castle" })]); }
+      catch (e) { kursAlt.push(["spieleBahnPod takeshis-castle/kurs-alt", "FEHLER " + String(e)]); }
+      finally { A.takeshiKurs(null); }
+    }
+    return { aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, defenseAlt, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kursAlt };
   }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG });
   for (const [name, wert] of ergebnis.aus) console.log(`${h(wert)}  ${name}`);
   console.log(`GESAMT ${h(ergebnis.aus)} (${ergebnis.aus.length} Eintraege)`);
@@ -366,6 +383,8 @@ try {
   if (ergebnis.miniDmFfaAlt?.length) console.log(`MINI-DM-FFA-ALT ${h(ergebnis.miniDmFfaAlt)} (${ergebnis.miniDmFfaAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.streckeAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.streckeAlt?.length) console.log(`ZEITFAHREN-STRECKE-ALT ${h(ergebnis.streckeAlt)} (${ergebnis.streckeAlt.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.kursAlt || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.kursAlt?.length) console.log(`TAKESHI-KURS-ALT ${h(ergebnis.kursAlt)} (${ergebnis.kursAlt.length} Eintraege, nicht in GESAMT)`);
   // Nach GESAMT, damit ein diff der ersten 76 Zeilen gegen einen Lauf ohne Schalter direkt geht.
   if (ergebnis.kontakt) console.log("KONTAKT " + JSON.stringify(ergebnis.kontakt));
 } finally {

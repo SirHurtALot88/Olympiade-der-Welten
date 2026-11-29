@@ -63,6 +63,7 @@ import { WERTUNGS_MODUS_BEIDE, wertungsModusFuer } from "@/lib/resolve/wertungs-
 import { ergebnisSkalaVersionFuer } from "@/lib/resolve/wertungs-skalen";
 import { wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
+import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { findLeagueMovementLog } from "@/lib/season/league-movement-service";
 import { getLeagueOf } from "@/lib/season/league-split";
 import { MATCHDAY_AUTO_RUN_CONFIRM_TOKEN, runLocalMatchdayAutoRun } from "@/lib/season/matchday-auto-run-service";
@@ -146,6 +147,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kampfRegel", "kampfRegel", kampfRegelFuer(gs, md)),
     z("formRegel", "formRegel", formRegelFuer(gs)),
     z("zeitfahrenStrecke", "zeitfahrenStrecke", zeitfahrenStreckeFuer(gs, md)),
+    z("takeshiKurs", "takeshiKurs", takeshiKursFuer(gs, md)),
     {
       regel: "wirtschaftsRegeln.laufzeitForderung",
       roh: rohW ? `${kurz({ seasonId: rohW.seasonId })} ${String(rohW.laufzeitForderung ?? "–")}` : "–",
@@ -438,6 +440,7 @@ function hashProbe(saveId: string) {
   const w = (feld: string, wert: Record<string, string>) => ({ [feld]: { seasonId: sid, wechsel: [{ ab: null, ...wert }] } });
   const alt: Record<string, Record<string, unknown>> = {
     "time-trial": { zeitfahrenStrecke: { seasonId: sid, regel: "alt" } },
+    "takeshis-castle": { takeshiKurs: { seasonId: sid, regel: "alt" } },
     tdm: { kampfRegel: { seasonId: sid, regel: "alt" } },
     basketball: w("basketballRegel", { format: "puste" }),
     fechten: w("wertungEinMass", { regel: "alt" }),

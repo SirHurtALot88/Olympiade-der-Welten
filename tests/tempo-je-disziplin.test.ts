@@ -23,7 +23,7 @@ const ENGINE = readFileSync(path.join(WURZEL, "public/mockups/battle-mode.engine
 const MESSUNG = JSON.parse(readFileSync(path.join(WURZEL, "data/generated/tempo-je-disziplin.json"), "utf8")) as {
   band: { dauerS: [number, number]; laufMittel: [number, number] };
   fingerabdruckGesamt: string;
-  pods?: Record<string, { dauerS: number }>;
+  pods?: Record<string, { dauerS: number; dehnung?: number }>;
   disziplinen: Record<
     string,
     {
@@ -90,6 +90,27 @@ describe("Tempo je Disziplin", () => {
     for (const id of ["staffel", "takeshis-castle"]) {
       expect(MESSUNG.pods?.[id]?.dauerS, `${id}-Pod`).toBeGreaterThanOrEqual(180);
     }
+  });
+
+  it("Basketball (Benchmark) und der Battlefield-Pod liegen im Band 3-6 min, ohne Ausnahme (Chris 29.11.)", () => {
+    // SPIELDAUER RUNDE 2 (29.11., docs/design/spieldauer-runde2-29-11.md): Basketball nicht mehr 9:34, sondern ~6 min bei 1x; der
+    // Battlefield-Pod ~3:30 statt 7:32. Danach gilt das Band 180-360 s fuer alle Disziplinen.
+    const bb = MESSUNG.disziplinen.basketball!;
+    expect(bb.ausnahmeDauer, "basketball: keine Ausnahme mehr").toBeUndefined();
+    expect(bb.quelle).toBe("dehnung");
+    expect(bb.nachher.dauerS!).toBeGreaterThanOrEqual(180);
+    expect(bb.nachher.dauerS!).toBeLessThanOrEqual(360);
+    expect(MESSUNG.pods?.battlefield?.dauerS, "Battlefield-Pod").toBeGreaterThanOrEqual(180);
+    expect(MESSUNG.pods?.battlefield?.dauerS, "Battlefield-Pod").toBeLessThanOrEqual(360);
+    // Die Pod-Dehnung des Battlefields steht in der Engine (nur Anzeige, das Duell behaelt ZEIT_DEHNUNG.battlefield).
+    const m = ENGINE.match(/const BF_POD_ZEIT_DEHNUNG=([0-9.]+);/);
+    expect(m, "BF_POD_ZEIT_DEHNUNG fehlt").not.toBeNull();
+    expect(Number(m![1])).toBe((MESSUNG.pods?.battlefield as { dehnung?: number } | undefined)?.dehnung);
+  });
+
+  it("Takeshi ohne Zeitlupe: Bremse wieder 2, die Dauer kommt aus dem langen Kurs (Stempel takeshiKurs)", () => {
+    expect(bremse["takeshis-castle"]).toBe(2);
+    expect(ENGINE).toMatch(/lang:Object\.freeze\(\{regel:"lang", faktor:1\.7, fallen:24/);
   });
 
   it("Anzeige-Dauer bei 1x im Band, Ausnahmen sind begruendet", () => {
