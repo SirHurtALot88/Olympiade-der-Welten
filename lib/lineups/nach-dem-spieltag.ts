@@ -159,6 +159,7 @@ export function baueSpieltagsDisziplinen(
           seiten: z.duellSeiten ?? null,
           anzeige: z.ergebnisAnzeige ?? null,
           skala: z.ergebnisSkala === "e1" ? z.ergebnisNormiert ?? null : null,
+          wertungsModus: z.wertungsModus ?? null,
         }),
       );
       return { side: z.disciplineSide, disciplineId: z.disciplineId, name, art: "duell", ausgang, wort, detail: stand || `gegen ${teamName(z.opponentTeamId)}`, gegnerName: teamName(z.opponentTeamId), teamPunkte: punkte };

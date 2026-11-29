@@ -88,28 +88,29 @@
     "battlefield": {
       "feldgroessen": {
         "2": {
-          "rTop": 4.53,
-          "rMed": 0.935,
+          "rTop": 4.05,
+          "rMed": 0.913,
           "zellen": 4
         },
         "3": {
-          "rTop": 6.56,
-          "rMed": 1.215,
+          "rTop": 6.12,
+          "rMed": 1.244,
           "zellen": 4
         },
         "4": {
-          "rTop": 5.9,
-          "rMed": 1.33,
+          "rTop": 5.78,
+          "rMed": 1.362,
           "zellen": 4
         }
       },
-      "rTop": 5.9,
-      "rMed": 1.195,
-      "faktor": 0.8475,
-      "medianTagesbester": 5.9,
+      "rTop": 5.59,
+      "rMed": 1.22,
+      "faktor": 0.8945,
+      "medianTagesbester": 5.59,
       "zellen": 12,
       "zellenRoh": 12,
-      "zensiert": 0
+      "zensiert": 0,
+      "abgeleitet": "Motor-Proxy 28.11. (scripts/miss-battlefield-anker-proxy.ts): Anker von domination5 (podD5/battlefieldD5, aus drei Battle-Saves 22.11.) mit dem am Motor gemessenen Verhaeltnis domination5frei/domination5 je Feldgroesse uebertragen; bei Gelegenheit mit miss-pp-skala.ts neu ziehen."
     },
     "battlefieldOrte3": {
       "feldgroessen": {
@@ -792,6 +793,32 @@
       "zellen": 10,
       "zellenRoh": 10,
       "zensiert": 0
+    },
+    "battlefieldD5": {
+      "feldgroessen": {
+        "2": {
+          "rTop": 4.53,
+          "rMed": 0.935,
+          "zellen": 4
+        },
+        "3": {
+          "rTop": 6.56,
+          "rMed": 1.215,
+          "zellen": 4
+        },
+        "4": {
+          "rTop": 5.9,
+          "rMed": 1.33,
+          "zellen": 4
+        }
+      },
+      "rTop": 5.9,
+      "rMed": 1.195,
+      "faktor": 0.8475,
+      "medianTagesbester": 5.9,
+      "zellen": 12,
+      "zellenRoh": 12,
+      "zensiert": 0
     }
   },
   "battlefieldQuellen": {
@@ -802,6 +829,10 @@
         "new-game-1795314175433-bhzwvn",
         "new-game-1795314187653-097yfr"
       ]
+    },
+    "domination5frei": {
+      "gemessenAm": "2026-11-28",
+      "abgeleitet": "Motor-Proxy 28.11. (scripts/miss-battlefield-anker-proxy.ts): Anker von domination5 (podD5/battlefieldD5, aus drei Battle-Saves 22.11.) mit dem am Motor gemessenen Verhaeltnis domination5frei/domination5 je Feldgroesse uebertragen; bei Gelegenheit mit miss-pp-skala.ts neu ziehen."
     }
   },
   "hockeyQuellen": {

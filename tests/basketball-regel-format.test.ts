@@ -141,7 +141,10 @@ describe("Basketball-Regel: Umschlag, Hash, Buchung", () => {
     expect(laden).toMatch(/stempleBasketballRegel\(stempleBasketballPuste\(/);
     const engine = readFileSync("lib/resolve/legacy-matchday-resolve-engine.ts", "utf8");
     expect(engine).toMatch(/basketballFormatFuer\(base\.gameState, base\.matchdayId\) === "neu"\s*\?\s*"defenseAlt"/);
-    const punkte = readFileSync("lib/resolve/battle-mode-arena-team-points.ts", "utf8");
-    expect(punkte).toMatch(/disciplineId === "basketball" && regel === "neu"\s*\?\s*"defenseAlt"/);
+    // Seit 28.11. (#1779) liegt die eine PP-Rechenstelle in arena-pp-referenz.ts; Buchung und Arena-HUD lesen sie beide.
+    const punkte = readFileSync("lib/resolve/arena-pp-referenz.ts", "utf8");
+    expect(punkte).toMatch(/input\.disciplineId === "basketball" && regel === "neu"\s*\?\s*"defenseAlt"/);
+    const hud = readFileSync("app/foundation/battle-arena/ArenaHudErlebnis.tsx", "utf8");
+    expect(hud).toMatch(/basketballFormatFuer\(gameState, matchdayId\)/);
   });
 });

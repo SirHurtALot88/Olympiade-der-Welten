@@ -24,9 +24,15 @@
  * `optionen.format` an `spieleBattlefieldPod()`. Das Format steht ausserdem im Eingabe-Hash des Vorlaufs
  * (lib/battle/arena-eingabe-hash.ts): ein Wechsel nach dem Vorlauf verwirft ihn.
  *
+ * DRITTER WERT SEIT 28.11.: "domination5frei" (docs/design/battlefield-bau-28-11.md, Konzept battlefield-konzept-28-11.md):
+ * dieselben fuenf Punkte, aber Besitz ohne Besatzung (niemand muss auf einem eroberten Punkt stehen), Rollen aus den Slots
+ * (Stosstrupp, Mitte, Rueckraum), Eroeffnung zur Mitte, Mitte zaehlt doppelt (Limit 190), Vorsprung fuer den Freikaempfer,
+ * Besitz-Rente an die Eroberer. Seitdem ist "domination5frei" die Vorgabe; "domination5" (Stand 22.11.) bleibt Rueckweg.
+ *
  * SCHALTER `OLY_BATTLEFIELD_FORMAT` (Server; im Browser `NEXT_PUBLIC_OLY_BATTLEFIELD_FORMAT`, nur fuer Spielstaende
  * ohne Stempel, s. unten), Muster `OLY_CLIMBING_FORMAT`:
- *   nicht gesetzt | "domination5" | "an"   Fuenf Punkte (Standard seit 22.11.)
+ *   nicht gesetzt | "domination5frei" | "frei" | "an"   Fuenf Punkte frei (Standard seit 28.11.)
+ *   "domination5" | "d5"                     Rueckweg auf den Stand vom 22.11. (Fuenf Punkte mit Halter-Bindung)
  *   "alt" | "orte3" | "aus" | "0" | "false"  Abschalten: ab dem naechsten gewerteten Spieltag wieder "orte3";
  *                                       schon gebuchte Fuenf-Punkte-Spieltage bleiben so (gezeigt = gebucht).
  *                                       Wieder einschalten haengt den naechsten Wechsel an, ebenso sauber.
@@ -45,7 +51,7 @@
  */
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 
-export type BattlefieldFormat = "orte3" | "domination5";
+export type BattlefieldFormat = "orte3" | "domination5" | "domination5frei";
 
 export type BattlefieldFormatWechsel = { ab: string | null; format: BattlefieldFormat };
 
@@ -56,13 +62,19 @@ export type BattlefieldFormatStempel = {
   wechsel: BattlefieldFormatWechsel[];
 };
 
-export const BATTLEFIELD_FORMAT_VORGABE: BattlefieldFormat = "domination5";
+export const BATTLEFIELD_FORMAT_VORGABE: BattlefieldFormat = "domination5frei";
 
 function leseSchalter(wert: string | undefined): BattlefieldFormat | null {
   const w = (wert ?? "").trim().toLowerCase();
   if (w === "") return null;
   if (w === "orte3" || w === "aus" || w === "0" || w === "false" || w === "nein" || w === "off" || w === "alt") return "orte3";
-  return "domination5";
+  if (w === "domination5" || w === "d5") return "domination5";
+  return "domination5frei";
+}
+
+/** Fuenf-Punkte-Familie ("domination5" oder "domination5frei"): gleiche Geometrie, gleicher Takt, gleiche Anzeige. */
+export function istFuenfPunkteFormat(format: BattlefieldFormat): boolean {
+  return format === "domination5" || format === "domination5frei";
 }
 
 /** Das Format, das der Schalter fuer kuenftige Spieltage verlangt. Browser-Variante zuerst, dann Server. */

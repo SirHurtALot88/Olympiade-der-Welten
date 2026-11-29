@@ -1,0 +1,1207 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+
+import "./arena-hud-erlebnis.css";
+
+import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
+import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
+import {
+  andereSpieleFertigBei,
+  de1,
+  erwartungImNebel,
+  eignungsLage,
+  erwartungAusEignung,
+  hochrechnung,
+  HUD_ZUSTAND_REGEL,
+  HUD_ZUSTAND_TEXT,
+  hudWertungsMass,
+  hudZustand,
+  parseStand,
+  rangtreueFuer,
+  teamPunkteAusStand,
+  vorzeichen1,
+  type HudMotorStand,
+  type HudZustand,
+  type NebelStufeHud,
+} from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
+import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
+import { arenaPpsQuantile, ppFuerArenaBoxscoreEintrag } from "@/lib/resolve/arena-pp-referenz";
+import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
+import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
+import { berechneDuellErgebnisE1 } from "@/lib/resolve/ergebnis-skala";
+import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
+import { ppSkalaModus } from "@/lib/resolve/pp-skala";
+import { wertungsModusFuer, WERTUNGS_MODUS_TABELLE } from "@/lib/resolve/wertungs-modus";
+import { nebelStufeFuer } from "@/lib/training/trainings-vorlieben-sicht";
+
+/**
+ * ARENA-HUD „SPIELERLEBNIS“ (28.11., Chris: „bau das, alles mit deinen Empfehlungen“; Mockup
+ * public/mockups/arena-hud-spielerlebnis-28-11.html, Bau docs/design/arena-hud-bau-28-11.md).
+ *
+ * Liegt in der Vollflaeche der Spieltags-Arena als HUD UEBER dem Motor: Stand mit Wertungsmass-Band oben, Spielerkarten links
+ * und rechts (Live-Impact gegen die eigene Erwartung, On Fire / laeuft nicht), Top-3-Leiste unten links, einblendbares Blatt
+ * (Spieltag, Tabelle, Leistung, Verlauf). Die Bedienknoepfe haengen sich in die EINE vorhandene Bedienleiste des Motors
+ * (`.ctrl`, bei Mini-DM `.mdffa-ctrl`) -- keine zweite Leiste.
+ *
+ * Reine Anzeige: der Motor wird nur ueber `window.__arena.hudErlebnis()` gelesen (Lesesonde, kein rr()), der Impact kommt
+ * aus derselben Rechenstelle wie die PP-Buchung (`ppFuerArenaBoxscoreEintrag`). Wertungs-Fingerabdruck unberuehrt.
+ */
+
+export type ArenaHudKaderSpieler = { n: string; id: string };
+
+type Fenster = { __arena?: { hudErlebnis?: () => HudMotorStand } };
+
+type SpielerModell = {
+  key: string;
+  n: string;
+  seite: 0 | 1;
+  playerId: string | null;
+  portrait: string | null;
+  eignung: number | null;
+  nebel: { von: number; bis: number; mitte: number; exakt: boolean } | null;
+  impact: number;
+  /** Der Wert der Buchungskurve auf dem hochgerechneten Rohwert (am Ende: auf dem Rohwert selbst). */
+  kurve: number;
+  erwartung: number;
+  erwartungSpanne: [number, number] | null;
+  delta: number;
+  zustand: HudZustand;
+  rang: number;
+  verlauf: number[];
+  zeile: ReactNode;
+  wertText: string;
+  brett: number | null;
+  dran: boolean;
+  wartet: boolean;
+  duellLabel: string | null;
+  gebucht: boolean;
+};
+
+const BLAETTER = [
+  ["spieltag", "Spieltag", "1"],
+  ["tabelle", "Tabelle", "2"],
+  ["leistung", "Leistung", "3"],
+  ["verlauf", "Verlauf", "4"],
+] as const;
+type Blatt = (typeof BLAETTER)[number][0];
+
+function portraitVon(player: Player | undefined): string | null {
+  if (!player) return null;
+  const url = (player as { portraitUrl?: string | null }).portraitUrl;
+  if (typeof url === "string" && url.startsWith("/")) return url;
+  const slug = player.id.toLowerCase().match(/^player-\d+-(.+)$/)?.[1];
+  return slug ? `/portraits/${slug}.jpg` : null;
+}
+
+function zeitText(sek: number): string {
+  const m = Math.floor(sek / 60);
+  const r = sek - m * 60;
+  return `${m}:${r < 10 ? "0" : ""}${r.toFixed(1).replace(".", ",")}`;
+}
+
+function Por({ src, cls }: { src: string | null; cls?: string }) {
+  if (!src) return <span className={`por leerb ${cls ?? ""}`} />;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className={`por ${cls ?? ""}`} src={src} alt="" loading="lazy" onError={(e) => ((e.target as HTMLImageElement).style.visibility = "hidden")} />;
+}
+
+function Wappen({ teamId, kurz }: { teamId: string; kurz: string }) {
+  const url = getStaticTeamLogoUrl(teamId);
+  // eslint-disable-next-line @next/next/no-img-element
+  return url ? <img className="wap" src={url} alt="" /> : <span className="wap leerw">{kurz.slice(0, 3)}</span>;
+}
+
+function Symbole() {
+  return (
+    <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
+      <defs>
+        <symbol id="ohe-feuer" viewBox="0 0 24 24">
+          <path d="M12 2c1 4 5 5.5 5 10.5A5 5 0 0 1 12 18a5 5 0 0 1-5-5.5C7 10 9 9 9.5 6.5 11 8 12 5 12 2z" fill="#ff8a3c" stroke="#170c02" strokeWidth="1.2" />
+          <path d="M12 11c.6 1.6 2 2.2 2 4a2 2 0 0 1-4 0c0-1.5 1.3-2 2-4z" fill="#ffe08a" />
+        </symbol>
+        <symbol id="ohe-kalt" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" fill="#17283d" stroke="#7fb4e6" strokeWidth="1.6" />
+          <path d="M12 6v12M7 9l10 6M17 9L7 15" stroke="#7fb4e6" strokeWidth="1.8" strokeLinecap="round" />
+        </symbol>
+        <symbol id="ohe-tag" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></symbol>
+        <symbol id="ohe-tab" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10" /></symbol>
+        <symbol id="ohe-lei" viewBox="0 0 24 24"><path d="M4 20V11M10 20V4M16 20v-7M22 20H2" /></symbol>
+        <symbol id="ohe-hud" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M8 9v11" /></symbol>
+        <symbol id="ohe-voll" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></symbol>
+      </defs>
+    </svg>
+  );
+}
+
+function Spark({ werte, erwartung, farbe }: { werte: number[]; erwartung: number; farbe: string }) {
+  const y = (v: number) => (17 - (Math.max(0, Math.min(6, v)) / 6) * 15).toFixed(1);
+  const n = Math.max(1, werte.length - 1);
+  const pts = werte.map((v, i) => `${((i / n) * 100).toFixed(1)},${y(v)}`).join(" ");
+  return (
+    <svg className="spk" viewBox="0 0 100 18" preserveAspectRatio="none" aria-hidden>
+      <path d={`M0 ${y(erwartung)}H100`} stroke="rgba(255,255,255,.35)" strokeWidth="1" strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />
+      {werte.length > 1 ? <polyline points={pts} fill="none" stroke={farbe} strokeWidth="2" vectorEffect="non-scaling-stroke" /> : null}
+    </svg>
+  );
+}
+
+const FARBE: Record<HudZustand, string> = { fire: "#ff8a3c", kalt: "#7fb4e6", gut: "#62d394", schw: "#ff6058", norm: "#f4e6c4", wartet: "#66738a" };
+
+export default function ArenaHudErlebnis({
+  container,
+  gameState,
+  disciplineId,
+  matchdayId,
+  heimTeamId,
+  gastTeamId,
+  ownTeamId,
+  heimKader,
+  gastKader,
+  kontext,
+  disziplinName,
+}: {
+  /** Der Container, in den der Host den Motor einhaengt (`containerRef`). */
+  container: HTMLElement | null;
+  gameState: GameState;
+  disciplineId: string;
+  matchdayId: string | null;
+  heimTeamId: string;
+  gastTeamId: string;
+  ownTeamId: string | null;
+  heimKader: ArenaHudKaderSpieler[];
+  gastKader: ArenaHudKaderSpieler[];
+  kontext: ArenaHudKontext | null;
+  disziplinName: string;
+}) {
+  const [stand, setStand] = useState<HudMotorStand | null>(null);
+  const [ziele, setZiele] = useState<{ overlay: HTMLElement; leiste: HTMLElement | null; wurzel: HTMLElement } | null>(null);
+  const [aktiv, setAktiv] = useState(false);
+  const [blatt, setBlatt] = useState<Blatt | null>(null);
+  const [klein, setKlein] = useState(false);
+  const [sortierung, setSortierung] = useState<{ spalte: string; richtung: 1 | -1 }>({ spalte: "imp", richtung: -1 });
+  const [einblender, setEinblender] = useState<{ key: string; zustand: "fire" | "kalt"; bis: number; impact: number; delta: number } | null>(null);
+  const verlaufRef = useRef(new Map<string, Array<[number, number]>>());
+  const gemeldetRef = useRef(new Map<string, HudZustand>());
+  const letzteSignatur = useRef("");
+  const letzterFortschritt = useRef(0);
+
+  // ---------- Motor lesen (4x je Sekunde), Ziele im Motor-DOM pflegen ----------
+  useEffect(() => {
+    if (!container) return;
+    let overlay: HTMLElement | null = null;
+    let leisteHost: HTMLElement | null = null;
+    const tick = () => {
+      const wurzel = container.querySelector<HTMLElement>(".oly-battle-arena");
+      const buehne = container.closest<HTMLElement>(".oly-arena-buehne");
+      const voll = buehne?.getAttribute("data-voll") === "1";
+      const frame = wurzel?.querySelector<HTMLElement>("#p2 .frame") ?? null;
+      const a = (window as unknown as Fenster).__arena;
+      const s = a?.hudErlebnis ? a.hudErlebnis() : null;
+      const an = !!(voll && frame && s);
+      setAktiv(an);
+      if (!an || !wurzel || !frame || !s) {
+        if (wurzel) wurzel.removeAttribute("data-hud-erlebnis");
+        return;
+      }
+      wurzel.setAttribute("data-hud-erlebnis", "1");
+      wurzel.setAttribute("data-hud-pod", s.pod ? s.pod.art : "");
+      // Spielerkarten links und rechts: die Leinwand rueckt zwischen die Kartenspalten (CSS), damit keine Karte eine Figur
+      // verdeckt (Chris 28.11.: das HUD darf keine Spieler/Bewegung verdecken).
+      wurzel.toggleAttribute("data-hud-karten", !s.pod && s.spieler.length > 0);
+      if (!overlay || !overlay.isConnected || overlay.parentElement !== frame) {
+        overlay?.remove();
+        overlay = document.createElement("div");
+        overlay.className = "oly-hud-erlebnis-host";
+        frame.appendChild(overlay);
+      }
+      const leiste = s.pod?.art === "mini-dm" ? wurzel.querySelector<HTMLElement>(".mdffa-ctrl") : wurzel.querySelector<HTMLElement>(".arenaraum>.ctrl");
+      if (leiste && (!leisteHost || !leisteHost.isConnected || leisteHost.parentElement !== leiste)) {
+        leisteHost?.remove();
+        leisteHost = document.createElement("span");
+        leisteHost.className = "oly-hud-erlebnis-bedien";
+        leiste.appendChild(leisteHost);
+      }
+      // Abstand Leinwand-Unterkante -> Rahmen-Unterkante: dort liegt die Bedienleiste (auf Hoehe der Top-3-Leiste).
+      const cv = wurzel.querySelector<HTMLElement>("#cv");
+      if (cv) {
+        const unten = Math.max(0, Math.round(frame.getBoundingClientRect().bottom - cv.getBoundingClientRect().bottom));
+        if (wurzel.style.getPropertyValue("--hud-unten-px") !== `${unten}px`) wurzel.style.setProperty("--hud-unten-px", `${unten}px`);
+        const rechts = Math.max(0, Math.round(frame.getBoundingClientRect().right - cv.getBoundingClientRect().right));
+        if (wurzel.style.getPropertyValue("--hud-rechts-px") !== `${rechts}px`) wurzel.style.setProperty("--hud-rechts-px", `${rechts}px`);
+      }
+      setZiele((alt) => (alt && alt.overlay === overlay && alt.leiste === leisteHost && alt.wurzel === wurzel ? alt : { overlay: overlay!, leiste: leisteHost, wurzel }));
+      const sig = JSON.stringify(s);
+      if (sig !== letzteSignatur.current) {
+        letzteSignatur.current = sig;
+        setStand(s);
+      }
+    };
+    tick();
+    const uhr = window.setInterval(tick, 250);
+    return () => {
+      window.clearInterval(uhr);
+      overlay?.remove();
+      leisteHost?.remove();
+      const w = container.querySelector<HTMLElement>(".oly-battle-arena");
+      w?.removeAttribute("data-hud-erlebnis");
+      w?.removeAttribute("data-hud-karten");
+      w?.removeAttribute("data-hud-einb");
+    };
+  }, [container]);
+
+  useEffect(() => {
+    ziele?.wurzel.toggleAttribute("data-hud-klein", klein);
+  }, [ziele, klein]);
+  // Eine Meldung zur Zeit: solange der eigene Einblender (On Fire / Laeuft nicht) steht, schweigt das Banner des Motors.
+  useEffect(() => {
+    ziele?.wurzel.toggleAttribute("data-hud-einb", !!einblender);
+  }, [ziele, einblender]);
+
+  // ---------- feste Daten je Spiel: Spieler, Eignung, Nebel, Erwartung ----------
+  const disc = stand?.disc ?? disciplineId;
+  const playersById = useMemo(() => new Map(gameState.players.map((p) => [p.id, p] as const)), [gameState.players]);
+  const teamsById = useMemo(() => new Map(gameState.teams.map((t) => [t.teamId, t] as const)), [gameState.teams]);
+  const playerCount = useMemo(() => {
+    const row = (gameState.seasonState?.disciplineSchedule ?? []).find((e) => e.matchdayId === matchdayId);
+    const slot = [row?.discipline1, row?.discipline2].find((k) => k?.disciplineId === disc);
+    if (slot && typeof slot.playerCount === "number") return slot.playerCount;
+    const d = gameState.disciplines.find((x) => x.id === disc);
+    return typeof d?.playerCount === "number" ? d.playerCount : null;
+  }, [gameState.seasonState?.disciplineSchedule, gameState.disciplines, matchdayId, disc]);
+  const ppSkala = useMemo(() => ppSkalaModus(gameState, matchdayId), [gameState, matchdayId]);
+  const regel: "alt" | "neu" | "defense" = useMemo(() => {
+    if (disc === "hockey") return hockeyTorwartFuer(gameState, matchdayId);
+    if (disc === "basketball") return basketballFormatFuer(gameState, matchdayId);
+    if (disc === "breaking") return breakingFormatFuer(gameState, matchdayId) === "gauntlet" ? "alt" : "neu";
+    return "neu";
+  }, [gameState, matchdayId, disc]);
+  const modus = useMemo(() => wertungsModusFuer(gameState, disc), [gameState, disc]);
+  /** Eignung der Eingesetzten der ganzen Liga (je Team die besten n): die Gruppe, in der die Lage einer Eignung gemessen wird. */
+  const gruppe = useMemo(() => {
+    const n = Math.max(1, playerCount ?? 4);
+    const jeTeam = new Map<string, number[]>();
+    for (const r of gameState.rosters) {
+      const w = playersById.get(r.playerId)?.disciplineRatings?.[disc];
+      if (typeof w !== "number" || !Number.isFinite(w)) continue;
+      const arr = jeTeam.get(r.teamId) ?? [];
+      arr.push(w);
+      jeTeam.set(r.teamId, arr);
+    }
+    return [...jeTeam.values()].flatMap((arr) => arr.sort((a, b) => b - a).slice(0, n));
+  }, [gameState.rosters, playersById, disc, playerCount]);
+  const namenJeSeite = useMemo(() => {
+    const karte = (kader: ArenaHudKaderSpieler[]) => {
+      const zaehl = new Map<string, number>();
+      for (const k of kader) zaehl.set(k.n, (zaehl.get(k.n) ?? 0) + 1);
+      return new Map(kader.filter((k) => zaehl.get(k.n) === 1).map((k) => [k.n, k.id] as const));
+    };
+    return [karte(heimKader), karte(gastKader)] as const;
+  }, [heimKader, gastKader]);
+  const ppAusWert = useCallback(
+    (wert: number, torwart: boolean) =>
+      ppFuerArenaBoxscoreEintrag({ disciplineId: disc, wert, torwart, playerCount, ppSkala, regel, deckel: true }),
+    [disc, playerCount, ppSkala, regel],
+  );
+  const erwartungCache = useRef(new Map<string, { pp: number; wert: number }>());
+  useEffect(() => {
+    erwartungCache.current.clear();
+    verlaufRef.current.clear();
+    gemeldetRef.current.clear();
+  }, [disc, playerCount, ppSkala, regel]);
+  const erwartungFuer = useCallback(
+    (eignung: number | null, torwart: boolean) => {
+      const schluessel = `${eignung ?? "?"}|${torwart ? 1 : 0}`;
+      const alt = erwartungCache.current.get(schluessel);
+      if (alt) return alt;
+      const quantile = arenaPpsQuantile(disc, playerCount, torwart ? "torwart" : "feld", regel === "alt" ? "alt" : "neu");
+      const lage = eignung == null ? 0.5 : eignungsLage(eignung, gruppe);
+      const e = quantile
+        ? erwartungAusEignung({ lage, rho: rangtreueFuer(disc), quantile, ppAusWert: (w) => ppAusWert(w, torwart) })
+        : { pp: 0, wert: 0 };
+      erwartungCache.current.set(schluessel, e);
+      return e;
+    },
+    [disc, playerCount, regel, gruppe, ppAusWert],
+  );
+
+  // ---------- Modell je Lesung ----------
+  const modell = useMemo(() => {
+    if (!stand) return null;
+    const p = stand.fortschritt;
+    if (p + 0.02 < letzterFortschritt.current || (!stand.laeuft && p === 0 && letzterFortschritt.current > 0.05)) verlaufRef.current.clear();
+    letzterFortschritt.current = p;
+    const istPod = !!stand.pod;
+    const sortierteDuelle = stand.duelle ?? null;
+    const spieler: SpielerModell[] = stand.spieler.map((s) => {
+      const seite = (s.seite === 1 ? 1 : 0) as 0 | 1;
+      const playerId = namenJeSeite[seite].get(s.n) ?? null;
+      const player = playerId ? playersById.get(playerId) : undefined;
+      const eignungRoh = player?.disciplineRatings?.[disc];
+      const eignung = typeof eignungRoh === "number" && Number.isFinite(eignungRoh) ? eignungRoh : null;
+      const teamId = seite === 0 ? heimTeamId : gastTeamId;
+      const stufe: NebelStufeHud = !ownTeamId || teamId === ownTeamId || !playerId ? 2 : nebelStufeFuer(gameState, ownTeamId, playerId);
+      const torwart = !!s.torwart;
+      const { erwartung: erw, spanne, nebel } = erwartungImNebel(eignung, stufe, (e) => erwartungFuer(e, torwart));
+      const gebuchtPp = stand.done && playerId && kontext ? kontext.gebuchtePp[playerId] : undefined;
+      const impactRoh = ppAusWert(hochrechnung({ wert: s.wert, fortschritt: stand.done ? 1 : s.fortschritt, erwartet: erw.wert, art: s.art, basis: s.basis }), torwart);
+      const impact = typeof gebuchtPp === "number" ? gebuchtPp : impactRoh;
+      const key = `${seite}|${s.n}`;
+      const hist = verlaufRef.current.get(key) ?? [];
+      if (stand.laeuft || stand.done || p > 0) {
+        if (!hist.length || hist[hist.length - 1]![0] < p - 0.004 || stand.done) {
+          if (!(stand.done && hist.length && hist[hist.length - 1]![0] >= 1)) hist.push([p, impact]);
+        }
+      }
+      verlaufRef.current.set(key, hist.slice(-80));
+      const duell = sortierteDuelle?.find((d) => d.brett === s.brett) ?? null;
+      const wartet = !!duell && duell.status === "offen" && !stand.done;
+      return {
+        key,
+        n: s.n,
+        seite,
+        playerId,
+        portrait: portraitVon(player),
+        eignung,
+        nebel,
+        impact,
+        kurve: impactRoh,
+        erwartung: erw.pp,
+        erwartungSpanne: spanne,
+        delta: impact - erw.pp,
+        zustand: "norm" as HudZustand,
+        rang: 0,
+        verlauf: [erw.pp, ...hist.map((h) => h[1])],
+        zeile: null,
+        wertText: "",
+        brett: s.brett ?? null,
+        dran: !!duell?.dran && duell.status !== "fertig",
+        wartet,
+        duellLabel: null,
+        gebucht: typeof gebuchtPp === "number",
+        _s: s,
+      } as SpielerModell & { _s: typeof s };
+    });
+    const alle = [...spieler].sort((a, b) => b.impact - a.impact);
+    alle.forEach((x, i) => (x.rang = i + 1));
+    for (const x of spieler) {
+      const hist = verlaufRef.current.get(x.key) ?? [];
+      let vorher = hist.length ? hist[0]![1] : x.impact;
+      for (const [hp, hv] of hist) if (hp <= p - HUD_ZUSTAND_REGEL.trendFenster) vorher = hv;
+      const eigen = stand.done ? 1 : (x as SpielerModell & { _s: { fortschritt: number } })._s.fortschritt;
+      x.zustand = x.wartet ? "wartet" : hudZustand({ impact: x.impact, erwartung: x.erwartung, trend: x.impact - vorher, obereHaelfte: x.rang <= spieler.length / 2, fortschritt: eigen });
+    }
+    const seiteSumme = [0, 1].map((t) => spieler.filter((x) => x.seite === t).reduce((a, x) => a + Math.max(0, x.impact), 0) || 1);
+    // Zeile unter dem Namen: was der Spieler gerade tut, im Mass der Disziplin.
+    for (const x of spieler as Array<SpielerModell & { _s: HudMotorStand["spieler"][number] }>) {
+      const s = x._s;
+      const anteil = `trägt ${Math.round((Math.max(0, x.impact) / seiteSumme[x.seite]!) * 100)} %`;
+      const duell = sortierteDuelle?.find((d) => d.brett === x.brett) ?? null;
+      if (duell) {
+        const gegner = (x.seite === 0 ? duell.b : duell.a).join(" & ");
+        const eigen = duell.stand ? (x.seite === 0 ? duell.stand : [duell.stand[1], duell.stand[0]]) : null;
+        const nr = sortierteDuelle!.indexOf(duell) + 1;
+        const ergebnis = duell.status === "fertig" && duell.punkte != null ? ((duell.punkte > 0.5) === (x.seite === 0) ? " · gewonnen" : duell.punkte === 0.5 ? " · remis" : " · verloren") : duell.status === "live" ? " · läuft" : "";
+        x.duellLabel = `Duell ${nr}${ergebnis}`;
+        x.zeile = duell.status === "offen" ? <>wartet · gegen {gegner}</> : <><b className="t">{eigen ? `${eigen[0]} : ${eigen[1]}` : duell.status === "live" ? "läuft" : ""}</b> · gegen {gegner}</>;
+      } else if (stand.chassis === "bahn") {
+        x.zeile = s.live?.zeit != null ? <><b className="t">{zeitText(s.live.zeit)}</b> · {anteil}</> : <>{Math.round(s.fortschritt * 100)} % der Strecke · {anteil}</>;
+      } else {
+        x.zeile = <>{anteil}</>;
+      }
+      x.wertText = de1(s.wert);
+    }
+    // Stand und Ergebnis
+    const zahlen = stand.seiten ?? parseStand(stand.stand);
+    const mass = hudWertungsMass(disc, stand.wertungsModus ?? modus, playerCount, istPod);
+    let e1: [number, number] | null = null;
+    if (zahlen && !istPod) {
+      const [a, b] = zahlen;
+      const mittel = (t: number) => {
+        const l = spieler.filter((x) => x.seite === t);
+        return l.length ? l.reduce((s, x) => s + x.impact, 0) / l.length : null;
+      };
+      const anders = !!(stand.wertungsModus && WERTUNGS_MODUS_TABELLE[disc] && stand.wertungsModus !== WERTUNGS_MODUS_TABELLE[disc]!.heute);
+      e1 = berechneDuellErgebnisE1({
+        disciplineId: disc,
+        playerCount,
+        outcome: a > b ? "win" : a < b ? "loss" : "draw",
+        marge: Math.abs(a - b),
+        seiten: [a, b],
+        leistungEigen: mittel(0),
+        leistungGegner: mittel(1),
+        variante: anders ? "modusAnders" : undefined,
+      }).ergebnis;
+    }
+    // Am Ende steht das gebuchte Ergebnis da (gezeigt = gebucht), sobald es vorliegt.
+    const gebuchtesE1 = stand.done ? kontext?.paarungen.find((pa) => pa.eigenes)?.ergebnis ?? null : null;
+    if (gebuchtesE1 && !istPod) {
+      const eigen = kontext!.paarungen.find((pa) => pa.eigenes)!;
+      e1 = eigen.heimTeamId === heimTeamId ? [gebuchtesE1[0], gebuchtesE1[1]] : [gebuchtesE1[1], gebuchtesE1[0]];
+    }
+    return { spieler, alle, zahlen, mass, e1, istPod };
+  }, [stand, namenJeSeite, playersById, disc, heimTeamId, gastTeamId, ownTeamId, gameState, erwartungFuer, kontext, ppAusWert, modus, playerCount]);
+
+  // ---------- Einblender: On Fire / laeuft nicht im Moment des Wechsels ----------
+  useEffect(() => {
+    if (!modell || !stand) return;
+    for (const x of modell.spieler) {
+      const vorher = gemeldetRef.current.get(x.key);
+      if ((x.zustand === "fire" || x.zustand === "kalt") && vorher !== x.zustand) {
+        gemeldetRef.current.set(x.key, x.zustand);
+        // Ein Einblender je Zustandswechsel (Moment des Wechsels, nicht je Lesung) -- bewusst aus der Lesung abgeleitet.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        if (stand.laeuft) setEinblender({ key: x.key, zustand: x.zustand, bis: Date.now() + 2800, impact: x.impact, delta: x.delta });
+      } else if (x.zustand !== "fire" && x.zustand !== "kalt") gemeldetRef.current.delete(x.key);
+    }
+  }, [modell, stand]);
+  useEffect(() => {
+    if (!einblender) return;
+    const r = window.setTimeout(() => setEinblender(null), Math.max(0, einblender.bis - Date.now()));
+    return () => window.clearTimeout(r);
+  }, [einblender]);
+
+  // ---------- Tasten: 1-4 Blatt, H HUD klein, F Vollbild, Esc schliesst; Leertaste/T an die Motor-Knoepfe ----------
+  useEffect(() => {
+    if (!aktiv) return;
+    const imEingabefeld = (ev: KeyboardEvent) => {
+      const z = ev.target as HTMLElement | null;
+      return !!z && (z.tagName === "INPUT" || z.tagName === "TEXTAREA" || z.tagName === "SELECT" || z.isContentEditable);
+    };
+    const vorher = (ev: KeyboardEvent) => {
+      if (ev.ctrlKey || ev.metaKey || ev.altKey || imEingabefeld(ev)) return;
+      const k = ev.key.toLowerCase();
+      const nimm = () => {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+      };
+      if (k === "1" || k === "2" || k === "3" || k === "4") {
+        nimm();
+        const b = BLAETTER[Number(k) - 1]![0];
+        setBlatt((alt) => (alt === b ? null : b));
+      } else if (k === "h" && !ev.repeat) {
+        nimm();
+        setKlein((v) => !v);
+      } else if (k === "f" && !ev.repeat) {
+        nimm();
+        vollbild();
+      } else if (k === "escape" && blatt) {
+        nimm();
+        setBlatt(null);
+      }
+    };
+    const danach = (ev: KeyboardEvent) => {
+      if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey || imEingabefeld(ev) || ev.repeat) return;
+      const z = ev.target as HTMLElement | null;
+      if (ev.key === " " && z?.tagName !== "BUTTON") {
+        ev.preventDefault();
+        ziele?.wurzel.querySelector<HTMLElement>(stand?.pod?.art === "mini-dm" ? "#mdffaStart" : "#play")?.click();
+      } else if (ev.key === "t" || ev.key === "T") {
+        ev.preventDefault();
+        ziele?.wurzel.querySelector<HTMLElement>(stand?.pod?.art === "mini-dm" ? "#mdffaSpeedBtn" : "#spd")?.click();
+      }
+    };
+    window.addEventListener("keydown", vorher, true);
+    window.addEventListener("keydown", danach);
+    return () => {
+      window.removeEventListener("keydown", vorher, true);
+      window.removeEventListener("keydown", danach);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- vollbild liest nur `ziele`, das in den Abhaengigkeiten steht
+  }, [aktiv, blatt, ziele, stand?.pod?.art]);
+
+  function vollbild() {
+    const el = ziele?.wurzel.closest<HTMLElement>(".oly-arena-buehne") ?? ziele?.wurzel;
+    if (!el) return;
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    else void el.requestFullscreen?.().catch(() => undefined);
+  }
+
+  if (!aktiv || !ziele || !stand || !modell) return null;
+
+  // ---------- Darstellung ----------
+  const heim = teamsById.get(heimTeamId);
+  const gast = teamsById.get(gastTeamId);
+  const tabZeile = (teamId: string) => kontext?.tabelle.find((z) => z.teamId === teamId) ?? null;
+  const p = stand.fortschritt;
+  const { spieler, alle, zahlen, mass, e1, istPod } = modell;
+  const fuehrt = zahlen ? (zahlen[0] > zahlen[1] ? 0 : zahlen[1] > zahlen[0] ? 1 : null) : null;
+  // Die grossen Zahlen: Zeitsummen (Bahn, „a gegen b“), sonst der Seitenstand im Mass der Buchung.
+  const zeitSummen = stand.zusatz?.match(/^(.+?) gegen (.+?)$/) ?? null;
+  const zahlText = (v: number) => (Number.isInteger(v) ? String(v) : de1(v));
+  const zahlA = zeitSummen ? zeitSummen[1]!.trim() : zahlen ? zahlText(zahlen[0]) : "–";
+  const zahlB = zeitSummen ? zeitSummen[2]!.trim() : zahlen ? zahlText(zahlen[1]) : "–";
+  const fuehrtText =
+    !stand.done && fuehrt != null && !parseStand(stand.stand) && stand.stand
+      ? `${(fuehrt === 0 ? heim : gast)?.shortCode ?? ""} führt · ${stand.stand.replace(/^\+/, "")}`
+      : null;
+  const seite = (t: 0 | 1) => spieler.filter((x) => x.seite === t);
+  const team = (t: 0 | 1) => (t === 0 ? heim : gast);
+
+  // Live-Tabelle: vorher + Punkte dieser Disziplin (eigenes Spiel nach dem Stand jetzt, andere erst ab ihrem Endpunkt).
+  const liveTabelle = (() => {
+    if (!kontext) return [];
+    const plus = new Map<string, number>();
+    const status = new Map<string, "dieses" | "fertig" | "laeuft">();
+    for (const pa of kontext.paarungen) {
+      if (pa.eigenes) {
+        const tp = zahlen && !istPod ? teamPunkteAusStand(zahlen[0], zahlen[1]) : null;
+        const heimIstSeite0 = pa.heimTeamId === heimTeamId;
+        if (tp && !kontext.bereitsGewertet) {
+          plus.set(pa.heimTeamId, heimIstSeite0 ? tp[0] : tp[1]);
+          plus.set(pa.gastTeamId, heimIstSeite0 ? tp[1] : tp[0]);
+        }
+        status.set(pa.heimTeamId, "dieses");
+        status.set(pa.gastTeamId, "dieses");
+      } else {
+        const fertig = stand.done || p >= andereSpieleFertigBei(pa.heimTeamId, pa.gastTeamId);
+        if (fertig && pa.teamPunkte && !kontext.bereitsGewertet) {
+          plus.set(pa.heimTeamId, pa.teamPunkte[0]);
+          plus.set(pa.gastTeamId, pa.teamPunkte[1]);
+        }
+        status.set(pa.heimTeamId, fertig ? "fertig" : "laeuft");
+        status.set(pa.gastTeamId, fertig ? "fertig" : "laeuft");
+      }
+    }
+    return kontext.tabelle
+      .map((z) => ({ ...z, plus: plus.get(z.teamId) ?? 0, jetzt: z.punkte + (plus.get(z.teamId) ?? 0), status: status.get(z.teamId) ?? null }))
+      .sort((a, b) => b.jetzt - a.jetzt || a.rang - b.rang)
+      .map((z, i) => ({ ...z, platz: i + 1 }));
+  })();
+  const eigeneZeile = ownTeamId ? liveTabelle.find((z) => z.teamId === ownTeamId) ?? null : null;
+
+  const discName = disziplinName || disc;
+  const icon = getDisciplineIconSrc(disc);
+  const istDuellBild = !!stand.duelle || mass.art === "duell";
+
+  // Wertungsbild
+  let viz: ReactNode = null;
+  if (istPod) {
+    const teams = stand.pod?.teams ?? null;
+    viz = teams ? (
+      <div className="pods">
+        {[...teams].sort((a, b) => (a.platz ?? 9) - (b.platz ?? 9)).map((t) => (
+          <div key={t.seite} className={`podt ${t.platz === 1 ? "vorn" : ""}`}>
+            <i className="t">{t.platz ?? "–"}.</i>
+            <b>{t.name}</b>
+            <span className="t">{t.anzeige}</span>
+          </div>
+        ))}
+      </div>
+    ) : (
+      <div className="podleer">Vier-Ecken-Kampf · der Stand steht auf der Bühne darunter</div>
+    );
+  } else if (stand.duelle && stand.duelle.length) {
+    viz = (
+      <div className={`pips ${stand.duelle.length >= 5 ? "eng" : ""}`}>
+        {stand.duelle.map((d, i) => {
+          const pa = spieler.find((x) => x.seite === 0 && x.brett === d.brett);
+          const pb = spieler.find((x) => x.seite === 1 && x.brett === d.brett);
+          const sieg = d.status === "fertig" && d.punkte != null ? (d.punkte > 0.5 ? "h" : d.punkte < 0.5 ? "g" : "") : "";
+          const kl = d.status === "offen" ? "offen" : d.status === "live" || d.dran ? "live" : sieg;
+          return (
+            <div key={d.brett} className={`pip ${kl}`}>
+              <small>{d.status === "live" ? "läuft" : d.status === "offen" ? `Duell ${i + 1}` : sieg === "h" ? `${heim?.shortCode ?? "Heim"} gewinnt` : sieg === "g" ? `${gast?.shortCode ?? "Gast"} gewinnt` : "remis"}</small>
+              <Por src={pa?.portrait ?? null} />
+              <span className="n">{d.a.join(" & ").split(" ")[0]}</span>
+              <span className="st t">{d.status === "offen" ? "– : –" : d.stand ? `${d.stand[0]} : ${d.stand[1]}` : d.punkte != null ? (d.punkte > 0.5 ? "vorn" : d.punkte < 0.5 ? "hinten" : "gleich") : "–"}</span>
+              <span className="n r">{d.b.join(" & ").split(" ")[0]}</span>
+              <Por src={pb?.portrait ?? null} />
+            </div>
+          );
+        })}
+      </div>
+    );
+  } else if (mass.art === "duell") {
+    // Solo-Duelle ohne feste Bretter: Platz 1 gegen Platz 1 usw. nach der eigenen Leistung im Spiel (wie der Motor paart).
+    const a = [...seite(0)].sort((x, y) => y.impact - x.impact);
+    const b = [...seite(1)].sort((x, y) => y.impact - x.impact);
+    viz = (
+      <div className={`pips ${Math.min(a.length, b.length) >= 5 ? "eng" : ""}`}>
+        {a.slice(0, Math.min(a.length, b.length)).map((x, i) => {
+          const y = b[i]!;
+          const kl = x.impact > y.impact ? "h" : y.impact > x.impact ? "g" : "";
+          return (
+            <div key={i} className={`pip ${stand.done ? kl : "live"}`}>
+              <small>{stand.done ? (kl === "h" ? `${heim?.shortCode ?? ""} gewinnt` : kl === "g" ? `${gast?.shortCode ?? ""} gewinnt` : "remis") : `Platz ${i + 1}`}</small>
+              <Por src={x.portrait} />
+              <span className="n">{x.n.split(" ")[0]}</span>
+              <span className="st t">{x.wertText} : {y.wertText}</span>
+              <span className="n r">{y.n.split(" ")[0]}</span>
+              <Por src={y.portrait} />
+            </div>
+          );
+        })}
+      </div>
+    );
+  } else {
+    const mx = Math.max(0.01, ...[0, 1].map((t) => seite(t as 0 | 1).reduce((s, x) => s + Math.max(0, x.impact), 0)));
+    viz = [0, 1].map((t) => {
+      const l = [...seite(t as 0 | 1)].sort((x, y) => y.impact - x.impact);
+      const sum = l.reduce((s, x) => s + Math.max(0, x.impact), 0);
+      return (
+        <div key={t} className="btr">
+          <b>{team(t as 0 | 1)?.shortCode ?? (t ? "Gast" : "Heim")}</b>
+          <div className={`seg ${t ? "g" : ""}`} style={{ width: `${((sum / mx) * 100).toFixed(1)}%` }}>
+            {l.map((x) => (
+              <i key={x.key} className={x.zustand === "fire" || x.zustand === "kalt" ? x.zustand : ""} style={{ flexGrow: Math.max(0.05, x.impact), flexBasis: 0 }} title={`${x.n} trägt ${Math.round((Math.max(0, x.impact) / (sum || 1)) * 100)} % zum Impact des Teams bei`}>
+                <span>
+                  {x.n.split(" ")[0]} <em>{Math.round((Math.max(0, x.impact) / (sum || 1)) * 100)} %</em>
+                </span>
+              </i>
+            ))}
+          </div>
+          <span className="s t">Σ {de1(sum)}</span>
+        </div>
+      );
+    });
+  }
+
+  const mitte = (
+    <div className="mi">
+      <span className="dn">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {icon ? <img src={icon} alt="" /> : null}
+        {discName}
+      </span>
+      <b>{stand.pod?.art === "mini-dm" ? "Vier-Ecken-Kampf" : stand.done ? "Ende" : istDuellBild && stand.duelle ? (() => { const i = stand.duelle!.findIndex((d) => d.dran || d.status === "live"); return i >= 0 ? `Duell ${i + 1} von ${stand.duelle!.length}` : stand.laeuft ? "läuft" : "bereit"; })() : stand.uhr || (stand.laeuft ? "läuft" : "bereit")}</b>
+      <small>{stand.pod?.art === "mini-dm" ? "vier Runden · eine je Rolle" : stand.done ? "Endstand" : fuehrtText ?? [stand.phase, stand.suffix].filter(Boolean).join(" · ")}</small>
+    </div>
+  );
+
+
+  const karte = (x: SpielerModell) => {
+    const plusMinus = x.zustand === "fire" ? "fire" : x.zustand === "kalt" ? "kalt" : x.delta >= HUD_ZUSTAND_REGEL.stark ? "plus" : x.delta <= HUD_ZUSTAND_REGEL.schwach ? "minus" : "";
+    const flach = seite(x.seite).length >= 5;
+    const fokus = flach && fokusKey[x.seite] === x.key;
+    const nebelText = x.nebel && !x.nebel.exakt;
+    return (
+      <a
+        key={x.key}
+        className={`sk glas ${plusMinus} ${x.wartet ? "wartet" : ""} ${x.dran ? "dran" : ""} ${flach && !fokus ? "flach" : ""} ${fokus ? "fokus" : ""}`}
+        data-sp={x.key}
+        data-pp={x.impact}
+        data-pp-kurve={x.kurve}
+        onClick={() => {
+          setSortierung({ spalte: "imp", richtung: -1 });
+          setBlatt("leistung");
+        }}
+        title={`${x.n} · Eignung ${x.nebel ? (x.nebel.exakt ? de1(x.nebel.mitte) : `${x.nebel.von}–${x.nebel.bis}`) : "?"} · erwarteter Impact ${nebelText && x.erwartungSpanne ? `${de1(x.erwartungSpanne[0])}–${de1(x.erwartungSpanne[1])}` : de1(x.erwartung)} · jetzt ${de1(x.impact)}${x.gebucht ? " (gebucht)" : ""}`}
+      >
+        {x.duellLabel ? <span className="du">{x.duellLabel}</span> : null}
+        <span className="pw">
+          <Por src={x.portrait} />
+          <span className="rnr t">{x.rang}</span>
+          {x.zustand === "fire" ? <svg><use href="#ohe-feuer" /></svg> : x.zustand === "kalt" ? <svg><use href="#ohe-kalt" /></svg> : null}
+        </span>
+        <span className="na">
+          <b>{x.n}</b>
+          <span>{x.zeile}</span>
+          <span className={`zu ${x.zustand}`}>{HUD_ZUSTAND_TEXT[x.zustand]}</span>
+        </span>
+        <span className="im">
+          <small>{x.gebucht ? "PP" : "Impact"}</small>
+          <b className="t">{de1(x.impact)}</b>
+          <em className="t">{nebelText ? "≈" : ""}{vorzeichen1(x.delta)}</em>
+        </span>
+        <span className="ib">
+          <span className="imb" title={nebelText ? "Balken = Impact jetzt, Feld = grobe Erwartung (Scouting-Nebel)" : "Balken = Impact jetzt, weißer Strich = Erwartung aus der Eignung"}>
+            <i style={{ width: `${((Math.max(0, x.impact) / 6) * 100).toFixed(1)}%` }} />
+            {nebelText && x.erwartungSpanne ? (
+              <s style={{ left: `${((x.erwartungSpanne[0] / 6) * 100).toFixed(1)}%`, width: `${(((x.erwartungSpanne[1] - x.erwartungSpanne[0]) / 6) * 100).toFixed(1)}%` }} />
+            ) : (
+              <u style={{ left: `${((x.erwartung / 6) * 100).toFixed(1)}%` }} />
+            )}
+          </span>
+          <Spark werte={x.verlauf} erwartung={x.erwartung} farbe={FARBE[x.zustand]} />
+        </span>
+      </a>
+    );
+  };
+  // Bei 5-6 je Seite: flache Karten, die auffaelligste (groesster Abstand zur Erwartung, On Fire zuerst) bleibt gross.
+  const fokusKey = [0, 1].map((t) => {
+    const l = seite(t as 0 | 1);
+    if (l.length < 5) return null;
+    return [...l].sort((a, b) => Number(b.zustand === "fire") - Number(a.zustand === "fire") || Math.abs(b.delta) - Math.abs(a.delta))[0]?.key ?? null;
+  });
+  const kartenReihe = (t: 0 | 1) => {
+    const l = [...seite(t)];
+    if (istDuellBild && stand.duelle) l.sort((a, b) => (a.brett ?? 99) - (b.brett ?? 99));
+    else l.sort((a, b) => b.impact - a.impact);
+    return l;
+  };
+
+  const top3 = alle.slice(0, 3);
+  const flop = [...alle.slice(3)].sort((a, b) => a.delta - b.delta)[0] ?? null;
+  const einb = einblender && !blatt ? spieler.find((x) => x.key === einblender.key) ?? null : null;
+
+  const overlay = (
+    <div className={`oly-hud-erlebnis ${klein ? "hudklein" : ""} ${istPod ? "pod" : ""}`} data-testid="arena-hud-erlebnis">
+      <Symbole />
+      <div className="hud eck l">
+        <a className="glas" onClick={() => setBlatt("spieltag")}>
+          ‹ <b>Spieltag {kontext?.matchdayNummer ?? ""}</b>
+        </a>
+        {kontext ? (
+          <a className="glas" onClick={() => setBlatt("spieltag")}>
+            Disziplin <b>{kontext.disziplinNr} von {kontext.disziplinAnzahl}</b>
+            {kontext.danachName ? ` · danach ${kontext.danachName}` : ""}
+          </a>
+        ) : null}
+      </div>
+      {eigeneZeile ? (
+        <div className="hud eck r">
+          <a className="glas" onClick={() => setBlatt("tabelle")} title="Live-Tabelle einblenden (Taste 2)">
+            Live-Tabelle <b>{eigeneZeile.platz}.</b>
+            {eigeneZeile.platz < eigeneZeile.rang ? <span className="auf"> ▲{eigeneZeile.rang - eigeneZeile.platz}</span> : eigeneZeile.platz > eigeneZeile.rang ? <span className="minus"> ▼{eigeneZeile.platz - eigeneZeile.rang}</span> : null} · <b>{eigeneZeile.jetzt}</b> Pkt
+          </a>
+        </div>
+      ) : null}
+
+      <div className="hud sb glas" data-testid="arena-hud-stand">
+        {istPod ? (
+          <div className="sbz pod">
+            <div className="tm h">
+              <Wappen teamId={ownTeamId ?? heimTeamId} kurz={teamsById.get(ownTeamId ?? heimTeamId)?.shortCode ?? ""} />
+              <div>
+                <b>{teamsById.get(ownTeamId ?? heimTeamId)?.name}</b>
+                <small>Vierergruppe</small>
+              </div>
+            </div>
+            <div className="pt">{(() => { const t = stand.pod?.teams?.find((x) => x.seite === 0); return t?.platz ? `${t.platz}.` : ""; })()}</div>
+            {mitte}
+            <div className="pt g">{stand.done ? "Ende" : stand.laeuft ? "live" : ""}</div>
+            <div className="tm g">
+              <div>
+                <b>Platz in der Gruppe</b>
+                <small>2 · 1 · 0 · 0 Ligapunkte</small>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="sbz">
+            <div className="tm h">
+              <Wappen teamId={heimTeamId} kurz={heim?.shortCode ?? ""} />
+              <div>
+                <b>{heim?.name ?? "Heim"}</b>
+                <small>Heim{tabZeile(heimTeamId) ? ` · ${tabZeile(heimTeamId)!.rang}.` : ""}{kontext?.ligaName ? ` ${kontext.ligaName}` : ""}</small>
+              </div>
+            </div>
+            <div className={`pt h ${fuehrt === 0 ? "fuehrt" : ""} ${zahlA.length > 4 ? "zeit" : ""}`}>{zahlA}</div>
+            {mitte}
+            <div className={`pt g ${fuehrt === 1 ? "fuehrt" : ""} ${zahlB.length > 4 ? "zeit" : ""}`}>{zahlB}</div>
+            <div className="tm g">
+              <Wappen teamId={gastTeamId} kurz={gast?.shortCode ?? ""} />
+              <div>
+                <b>{gast?.name ?? "Gast"}</b>
+                <small>Gast{tabZeile(gastTeamId) ? ` · ${tabZeile(gastTeamId)!.rang}.` : ""}{kontext?.ligaName ? ` ${kontext.ligaName}` : ""}</small>
+              </div>
+            </div>
+          </div>
+        )}
+        <div className={`mass ${mass.art}`} title="Wertungsmaß dieser Disziplin (dieselbe Quelle wie Einsatzliste und Spielplan)" data-testid="arena-hud-mass">
+          <span className="mk">
+            <i>{mass.zeichen}</i>
+            {mass.marke}
+          </span>
+          <span className="satz">{mass.satz}</span>
+          <span className="sp" />
+          {e1 ? (
+            <span className="e1" title="Ergebnisskala E1: 0 bis 10 je Seite, aus dem Stand jetzt">
+              Stand als Ergebnis <b className="t">{e1[0]} : {e1[1]}</b>
+            </span>
+          ) : null}
+        </div>
+        <div className="viz">{viz}</div>
+      </div>
+
+      {!istPod
+        ? ([0, 1] as const).map((t) => (
+            <div key={t} className={`hud kol ${t ? "r" : "l"} ${istDuellBild ? "dl" : ""}`}>
+              <div className="sph">
+                <b>{team(t)?.name}</b>
+                <span className="x" />
+                <span>{istDuellBild ? "Gegner gegenüber" : "nach Impact"}</span>
+              </div>
+              {kartenReihe(t).map(karte)}
+            </div>
+          ))
+        : null}
+
+      {einb && einblender ? (
+        <div className={`hud einb auf ${einblender.zustand === "kalt" ? "kalt" : ""}`}>
+          <Por src={einb.portrait} />
+          <b>{einblender.zustand === "fire" ? "On Fire!" : "Läuft nicht"}</b>
+          <span>
+            <b>
+              {einb.n} · {team(einb.seite)?.shortCode}
+            </b>
+            Impact {de1(einblender.impact)} · {vorzeichen1(einblender.delta)} zur Erwartung
+          </span>
+        </div>
+      ) : null}
+
+      {!istPod && top3.length ? (
+        <div className="hud top glas">
+          <div className="ti">
+            <span>Top 3</span>
+            <b>Impact</b>
+          </div>
+          {top3.map((x, i) => (
+            <a key={x.key} className={`tc ${x.seite ? "g" : ""}`} onClick={() => setBlatt("leistung")}>
+              <i>{i + 1}</i>
+              <Por src={x.portrait} />
+              <span>
+                <b>{x.n}</b>
+                {x.nebel && !x.nebel.exakt ? "≈" : ""}{vorzeichen1(x.delta)} zur Erwartung
+              </span>
+              <strong className="t">{de1(x.impact)}</strong>
+            </a>
+          ))}
+          {flop ? (
+            <a className="tc flop" onClick={() => setBlatt("leistung")} title="Größter Rückstand auf die eigene Erwartung">
+              <i>{flop.zustand === "kalt" ? "läuft nicht" : "Rückstand"}</i>
+              <Por src={flop.portrait} />
+              <span>
+                <b>{flop.n}</b>
+                {flop.nebel && !flop.nebel.exakt ? "≈" : ""}{vorzeichen1(flop.delta)} zur Erwartung
+              </span>
+              <strong className="t">{de1(flop.impact)}</strong>
+            </a>
+          ) : null}
+        </div>
+      ) : null}
+
+      {blatt ? (
+        <div className="hud bogen glas auf" data-testid="arena-hud-blatt" data-blatt={blatt}>
+          <div className="bk">
+            {BLAETTER.map(([b, name, k]) => (
+              <a key={b} className={blatt === b ? "an" : ""} onClick={() => setBlatt(b)}>
+                {name} <kbd>{k}</kbd>
+              </a>
+            ))}
+            <span className="x" />
+            <small>
+              {blatt === "tabelle"
+                ? "Rang 1 ist der beste · Pfeil = Veränderung gegen die Tabelle vor dem Spieltag"
+                : blatt === "leistung"
+                  ? "Klick auf eine Spalte sortiert · Erwartung aus der reinen Eignung"
+                  : blatt === "spieltag"
+                    ? "Andere Spiele: gebuchtes Ergebnis, sobald es feststeht"
+                    : "Alles, was im Spiel passiert ist"}
+            </small>
+            <button type="button" onClick={() => setBlatt(null)} title="Schließen (Esc)">
+              ×
+            </button>
+          </div>
+          <div className="bb">
+            {blatt === "spieltag" ? (
+              <BlattSpieltag kontext={kontext} teamsById={teamsById} heimTeamId={heimTeamId} gastTeamId={gastTeamId} e1={e1} p={p} done={stand.done} discName={discName} massMarke={mass.marke} eigeneZeile={eigeneZeile} liveTabelle={liveTabelle} />
+            ) : blatt === "tabelle" ? (
+              <BlattTabelle liveTabelle={liveTabelle} ownTeamId={ownTeamId} ligaName={kontext?.ligaName ?? null} bereitsGewertet={!!kontext?.bereitsGewertet} />
+            ) : blatt === "leistung" ? (
+              <BlattLeistung spieler={spieler} alle={alle} teamName={(t) => team(t)?.name ?? ""} sortierung={sortierung} setSortierung={setSortierung} chassis={stand.chassis} istPod={istPod} />
+            ) : (
+              <BlattVerlauf wurzel={ziele.wurzel} />
+            )}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+
+  const knopf = (id: string, icon: string, txt: string, k: string, an: boolean, tip: string, onClick: () => void) => (
+    <button key={id} type="button" className={`btn g ohe-knopf ${an ? "an" : ""}`} title={tip} onClick={onClick} data-hud-erlebnis-knopf={id}>
+      <svg className="ohe-ic">
+        <use href={`#ohe-${icon}`} />
+      </svg>
+      <span>
+        {txt}
+        <kbd>{k}</kbd>
+      </span>
+    </button>
+  );
+  const bedien = ziele.leiste ? (
+    <>
+      <i className="ohe-tr" />
+      <span className="ohe-grp">Einblenden</span>
+      {knopf("spieltag", "tag", "Spieltag", "1", blatt === "spieltag", "Alle Spiele dieses Spieltags (Taste 1)", () => setBlatt((b) => (b === "spieltag" ? null : "spieltag")))}
+      {knopf("tabelle", "tab", "Tabelle", "2", blatt === "tabelle", "Live-Tabelle der Liga (Taste 2)", () => setBlatt((b) => (b === "tabelle" ? null : "tabelle")))}
+      {knopf("leistung", "lei", "Leistung", "3", blatt === "leistung", "Leistung aller Spieler dieses Spiels (Taste 3)", () => setBlatt((b) => (b === "leistung" ? null : "leistung")))}
+      <i className="ohe-tr" />
+      {knopf("hud", "hud", "HUD", "H", klein, "HUD klein: nur Stand und Bedienleiste (Taste H)", () => setKlein((v) => !v))}
+      {knopf("voll", "voll", "Vollbild", "F", false, "Vollbild (Taste F)", vollbild)}
+    </>
+  ) : null;
+
+  return (
+    <>
+      {createPortal(overlay, ziele.overlay)}
+      {ziele.leiste && bedien ? createPortal(bedien, ziele.leiste) : null}
+    </>
+  );
+}
+
+type LiveZeile = ArenaHudKontext["tabelle"][number] & { plus: number; jetzt: number; status: "dieses" | "fertig" | "laeuft" | null; platz: number };
+
+function BlattSpieltag({
+  kontext,
+  teamsById,
+  heimTeamId,
+  gastTeamId,
+  e1,
+  p,
+  done,
+  discName,
+  massMarke,
+  eigeneZeile,
+  liveTabelle,
+}: {
+  kontext: ArenaHudKontext | null;
+  teamsById: Map<string, GameState["teams"][number]>;
+  heimTeamId: string;
+  gastTeamId: string;
+  e1: [number, number] | null;
+  p: number;
+  done: boolean;
+  discName: string;
+  massMarke: string;
+  eigeneZeile: LiveZeile | null;
+  liveTabelle: LiveZeile[];
+}) {
+  if (!kontext) return <div className="leer">Für dieses Spiel liegt keine Spieltagsübersicht vor.</div>;
+  const name = (id: string) => teamsById.get(id)?.name ?? id;
+  const kurz = (id: string) => teamsById.get(id)?.shortCode ?? "";
+  const gegnerZeile = liveTabelle.find((z) => z.teamId === (eigeneZeile?.teamId === heimTeamId ? gastTeamId : heimTeamId));
+  return (
+    <div className="zwei" style={{ gridTemplateColumns: "minmax(0,1.5fr) minmax(0,1fr)" }}>
+      <div>
+        <h4>
+          {kontext.ligaName ?? "Liga"} · Spieltag {kontext.matchdayNummer ?? ""} <small>{discName} · {massMarke}</small>
+        </h4>
+        {kontext.paarungen.map((pa) => {
+          const fertig = done || p >= andereSpieleFertigBei(pa.heimTeamId, pa.gastTeamId);
+          const ergebnis = pa.eigenes ? (e1 ? (pa.heimTeamId === heimTeamId ? e1 : [e1[1], e1[0]]) : null) : fertig ? pa.ergebnis : null;
+          return (
+            <div key={`${pa.heimTeamId}-${pa.gastTeamId}`} className={`z ${pa.eigenes ? "ich" : ""}`} style={{ ["--sp" as string]: "auto minmax(0,1fr) 5.2em minmax(0,1fr) auto 5.5em" }}>
+              <span><Wappen teamId={pa.heimTeamId} kurz={kurz(pa.heimTeamId)} /></span>
+              <span><b>{name(pa.heimTeamId)}</b></span>
+              <span className="c"><b className="t gross">{ergebnis ? `${ergebnis[0]} : ${ergebnis[1]}` : "– : –"}</b></span>
+              <span className="r"><b>{name(pa.gastTeamId)}</b></span>
+              <span><Wappen teamId={pa.gastTeamId} kurz={kurz(pa.gastTeamId)} /></span>
+              <span className="r">{pa.eigenes ? <span className="live">dieses Spiel</span> : fertig ? <span className="null">beendet</span> : <span className="acht">läuft</span>}</span>
+            </div>
+          );
+        })}
+      </div>
+      <div>
+        <h4>
+          Dein Spieltag <small>{kontext.disziplinAnzahl} Disziplinen</small>
+        </h4>
+        {kontext.davor ? (
+          <div className="z" style={{ ["--sp" as string]: "minmax(0,1fr) auto", height: "2.9em" }}>
+            <span>
+              <b>{kontext.davor.name}</b>
+              <br />
+              <small className="leise">Disziplin 1 · beendet</small>
+            </span>
+            <span className="r"><b className="t gross">{kontext.davor.ergebnis ? (heimTeamId === kontext.paarungen.find((pa) => pa.eigenes)?.heimTeamId ? `${kontext.davor.ergebnis[0]} : ${kontext.davor.ergebnis[1]}` : `${kontext.davor.ergebnis[1]} : ${kontext.davor.ergebnis[0]}`) : "– : –"}</b></span>
+          </div>
+        ) : null}
+        <div className="z ich" style={{ ["--sp" as string]: "minmax(0,1fr) auto", height: "2.9em" }}>
+          <span>
+            <b>{discName}</b>
+            <br />
+            <small className="leise">{massMarke} · {done ? "beendet" : "läuft"}</small>
+          </span>
+          <span className="r"><b className="t gross">{e1 ? `${e1[0]} : ${e1[1]}` : "– : –"}</b></span>
+        </div>
+        {kontext.danachName ? (
+          <div className="z" style={{ ["--sp" as string]: "minmax(0,1fr) auto", height: "2.9em" }}>
+            <span>
+              <b>{kontext.danachName}</b>
+              <br />
+              <small className="leise">danach · Start nach dieser Disziplin</small>
+            </span>
+            <span className="r"><b className="t gross">– : –</b></span>
+          </div>
+        ) : null}
+        {eigeneZeile ? (
+          <>
+            <h4 style={{ marginTop: "1em" }}>Was auf dem Spiel steht</h4>
+            <div className="satz">
+              Mit dem Stand jetzt: <b>{eigeneZeile.platz}. Platz</b> in der Live-Tabelle.
+              {gegnerZeile ? ` ${name(gegnerZeile.teamId)} steht dann auf Platz ${gegnerZeile.platz}.` : ""}
+            </div>
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function BlattTabelle({ liveTabelle, ownTeamId, ligaName, bereitsGewertet }: { liveTabelle: LiveZeile[]; ownTeamId: string | null; ligaName: string | null; bereitsGewertet: boolean }) {
+  if (!liveTabelle.length) return <div className="leer">Keine Tabelle für diese Liga.</div>;
+  const h = Math.ceil(liveTabelle.length / 2);
+  const sp = "2em 2.6em minmax(0,1fr) 4.2em 3.4em 4.4em";
+  const kopf = (
+    <div className="z k" style={{ ["--sp" as string]: sp }}>
+      <span className="r">Pl.</span>
+      <span>live</span>
+      <span>Team</span>
+      <span className="r">vorher</span>
+      <span className="r">jetzt</span>
+      <span className="r">Punkte</span>
+    </div>
+  );
+  const zeile = (x: LiveZeile) => {
+    const dif = x.rang - x.platz;
+    return (
+      <div key={x.teamId} className={`z ${x.teamId === ownTeamId ? "ich" : ""}`} style={{ ["--sp" as string]: sp }}>
+        <span className="r"><b className="t">{x.platz}.</b></span>
+        <span className={`t ${dif > 0 ? "plus" : dif < 0 ? "minus" : "null"}`}>{dif > 0 ? `▲${dif}` : dif < 0 ? `▼${-dif}` : "–"}</span>
+        <span><Wappen teamId={x.teamId} kurz={x.kurz} />{x.name}</span>
+        <span className="r t">{x.punkte}</span>
+        <span className={`r t ${x.plus === 2 ? "plus" : x.plus === 1 ? "acht" : "null"}`}>{x.status === "laeuft" ? "…" : `+${x.plus}`}</span>
+        <span className="r"><b className="t gross">{x.jetzt}</b></span>
+      </div>
+    );
+  };
+  return (
+    <>
+      <h4>
+        Live-Tabelle {ligaName ?? ""} <small>{bereitsGewertet ? "diese Disziplin ist schon gewertet" : "Stand, wenn alle beendeten Spiele so bleiben und dieses so endet wie jetzt"}</small>
+      </h4>
+      <div className="zwei">
+        <div>
+          {kopf}
+          {liveTabelle.slice(0, h).map(zeile)}
+        </div>
+        <div>
+          {kopf}
+          {liveTabelle.slice(h).map(zeile)}
+        </div>
+      </div>
+    </>
+  );
+}
+
+function BlattLeistung({
+  spieler,
+  alle,
+  teamName,
+  sortierung,
+  setSortierung,
+  chassis,
+  istPod,
+}: {
+  spieler: SpielerModell[];
+  alle: SpielerModell[];
+  teamName: (t: 0 | 1) => string;
+  sortierung: { spalte: string; richtung: 1 | -1 };
+  setSortierung: (s: { spalte: string; richtung: 1 | -1 }) => void;
+  chassis: string;
+  istPod: boolean;
+}) {
+  if (istPod || !spieler.length) return <div className="leer">In der Vierergruppe steht die Leistung je Team auf der Bühne; Spielerkarten gibt es dort nicht.</div>;
+  const cols: Array<[string, string, string, boolean]> = [
+    ["rang", "#", "1.6em", true],
+    ["name", "Spieler", "minmax(0,1fr)", false],
+    ["eig", "Eign.", "3.4em", true],
+    ["erw", "Erwart.", "4.2em", true],
+    ["imp", "Impact", "4.2em", true],
+    ["dif", "± Erwartung", "6.6em", false],
+    ["wert", chassis === "bahn" ? "Punkte" : "Wert", "4.4em", true],
+  ];
+  const sp = cols.map((c) => c[2]).join(" ");
+  const wf = (x: SpielerModell, k: string): number | string =>
+    k === "name" ? x.n : k === "eig" ? (x.nebel ? x.nebel.mitte : -1) : k === "erw" ? x.erwartung : k === "dif" ? x.delta : k === "rang" ? -alle.indexOf(x) : k === "wert" ? Number(x.wertText.replace(",", ".").replace(/:/g, "")) || 0 : x.impact;
+  const sortiert = (l: SpielerModell[]) =>
+    [...l].sort((a, b) => {
+      const va = wf(a, sortierung.spalte);
+      const vb = wf(b, sortierung.spalte);
+      const c = typeof va === "string" ? va.localeCompare(String(vb), "de") : (va as number) - (vb as number);
+      return c * sortierung.richtung || a.n.localeCompare(b.n, "de");
+    });
+  return (
+    <div className="zwei">
+      {([0, 1] as const).map((t) => {
+        const l = spieler.filter((x) => x.seite === t);
+        const sum = l.reduce((s, x) => s + x.impact, 0);
+        const es = l.reduce((s, x) => s + x.erwartung, 0);
+        return (
+          <div key={t}>
+            <h4 style={{ color: t ? "var(--gast)" : "var(--heim)" }}>
+              {teamName(t)} <small>Impact {de1(sum)} · erwartet {de1(es)} · <span className={sum >= es ? "plus" : "minus"}>{vorzeichen1(sum - es)}</span></small>
+            </h4>
+            <div className="z k" style={{ ["--sp" as string]: sp }}>
+              {cols.map(([k, kopf, , rechts]) => (
+                <span
+                  key={k}
+                  className={`${rechts ? "r " : ""}${sortierung.spalte === k ? "so" : ""}`}
+                  data-so={k}
+                  onClick={() => setSortierung(sortierung.spalte === k ? { spalte: k, richtung: (sortierung.richtung * -1) as 1 | -1 } : { spalte: k, richtung: k === "name" ? 1 : -1 })}
+                >
+                  {kopf}
+                  {sortierung.spalte === k ? (sortierung.richtung < 0 ? " ▼" : " ▲") : ""}
+                </span>
+              ))}
+            </div>
+            {sortiert(l).map((x) => {
+              const b = Math.min(50, (Math.abs(x.delta) / 2.2) * 50);
+              const grob = x.nebel && !x.nebel.exakt;
+              return (
+                <div key={x.key} className={`z ${x.zustand === "fire" || x.zustand === "kalt" ? x.zustand : ""}`} style={{ ["--sp" as string]: sp }}>
+                  <span className="r t">{alle.indexOf(x) + 1}</span>
+                  <span>
+                    <Por src={x.portrait} />
+                    <b>{x.n}</b>
+                    {x.zustand === "fire" ? <span className="live feuer">On Fire</span> : x.zustand === "kalt" ? <span className="live kaltm">läuft nicht</span> : null}
+                  </span>
+                  <span className="r t">{x.nebel ? (grob ? `${x.nebel.von}–${x.nebel.bis}` : de1(x.nebel.mitte)) : "–"}</span>
+                  <span className="r t">{grob && x.erwartungSpanne ? `${de1(x.erwartungSpanne[0])}–${de1(x.erwartungSpanne[1])}` : de1(x.erwartung)}</span>
+                  <span className="r">
+                    <b className="t gross">{de1(x.impact)}</b>
+                  </span>
+                  <span className="dvz">
+                    <span className="dvb">
+                      <i style={{ [x.delta >= 0 ? "left" : "right"]: "50%", width: `${b.toFixed(1)}%`, background: x.delta >= 0 ? "var(--gut)" : "var(--warn)" }} />
+                    </span>
+                    <b className={`t ${x.delta >= 0 ? "plus" : "minus"}`}>{grob ? "≈" : ""}{vorzeichen1(x.delta)}</b>
+                  </span>
+                  <span className="r t">{x.wertText}</span>
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function BlattVerlauf({ wurzel }: { wurzel: HTMLElement }) {
+  const [zeilen, setZeilen] = useState<string[]>([]);
+  useEffect(() => {
+    const lies = () => {
+      const quelle = wurzel.querySelector("#protokoll") ?? wurzel.querySelector("#feed");
+      const z = quelle ? Array.from(quelle.children).map((e) => (e.textContent ?? "").replace(/\s+/g, " ").trim()).filter(Boolean) : [];
+      setZeilen(z.slice(-200).reverse());
+    };
+    lies();
+    const uhr = window.setInterval(lies, 1000);
+    return () => window.clearInterval(uhr);
+  }, [wurzel]);
+  if (!zeilen.length) return <div className="leer">Noch nichts passiert.</div>;
+  return (
+    <div className="verlauf">
+      {zeilen.map((z, i) => (
+        <div key={i} className="vz">
+          {z}
+        </div>
+      ))}
+    </div>
+  );
+}

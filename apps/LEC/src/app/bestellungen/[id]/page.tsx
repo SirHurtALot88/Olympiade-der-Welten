@@ -29,6 +29,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <Stars count={r.stars} />
             {r.profit !== null && <span className={`bst-pill ${tone}`}>{r.ekEstimated ? "ca. " : ""}Gewinn {eur(r.profit)}</span>}
             {r.complete && r.ekEstimated && <span className="bst-pill mkt">EK geschätzt</span>}
+            {r.foreign && <span className="bst-pill mkt">Ausland{o.country ? ` ${o.country}` : ""}</span>}
             {r.loss && <span className="bst-pill crit">Verlust</span>}
             {!r.complete && <span className="bst-pill mkt">unvollständig</span>}
           </div>
@@ -88,10 +89,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         <div className="bst-card">
           <h3>Rechnung</h3>
           <div className="bst-kv"><span>Verkauf</span><span className="bst-num">{eur(r.revenue)}</span></div>
+          {r.shippingIncome > 0 && <div className="bst-kv"><span>Versand vom Käufer</span><span className="bst-num">+ {eur(r.shippingIncome)}</span></div>}
           <div className="bst-kv"><span>Einkauf</span><span className="bst-num">{r.complete ? `− ${eur(r.ek)}` : "offen"}</span></div>
           <div className="bst-kv"><span>eBay-Gebühr{r.feeKind === "aktion" ? " (Aktion)" : ""}</span><span className="bst-num">− {eur(r.fee)}</span></div>
           {r.adFee > 0 && <div className="bst-kv"><span>Anzeigen (geschätzt)</span><span className="bst-num">− {eur(r.adFee)}</span></div>}
-          <div className="bst-kv"><span>Porto + Verpackung</span><span className="bst-num">− {eur(r.shippingPackaging)}</span></div>
+          <div className="bst-kv"><span>{r.foreign ? "Porto Ausland (Brief + Tracking) + Verpackung" : "Porto (Einschreiben + Marke) + Verpackung"}</span><span className="bst-num">− {eur(r.shippingPackaging)}</span></div>
           <div className="bst-kv total"><span>Gewinn</span><span className="bst-num">{r.profit !== null ? eur(r.profit) : "offen"}</span></div>
           <p className="bst-foot" style={{ marginTop: 8 }}>Gebühren, Porto und Verpackung sind nach dem Kostenmodell geschätzt, nicht die echten Beträge dieser Bestellung.</p>
         </div>

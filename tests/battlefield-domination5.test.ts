@@ -66,9 +66,10 @@ function vierTeams() {
 }
 
 describe("Battlefield-Format-Umschalter (Lib)", () => {
-  it("Standard ist seit 22.11. domination5, die Runner-Option nennt das Format immer ausdruecklich", () => {
-    expect(BATTLEFIELD_POD_FORMAT).toBe("domination5");
-    expect(battlefieldPodFormatOption()).toEqual({ format: "domination5" });
+  it("Standard ist seit 28.11. domination5frei (vorher domination5), die Runner-Option nennt das Format immer ausdruecklich", () => {
+    expect(BATTLEFIELD_POD_FORMAT).toBe("domination5frei");
+    expect(battlefieldPodFormatOption()).toEqual({ format: "domination5frei" });
+    expect(battlefieldPodFormatOption("domination5")).toEqual({ format: "domination5" });
     expect(battlefieldPodFormatOption("orte3")).toEqual({ format: "orte3" });
   });
 });
@@ -95,7 +96,7 @@ describe.skipIf(!chromiumVerfuegbar())("Battlefield Domination mit fuenf Punkten
     await browser?.close();
   });
 
-  it("Rueckweg orte3 unveraendert: kein podFormat im Ergebnis; ohne Angabe gilt die Motor-Vorgabe domination5", async () => {
+  it("Rueckweg orte3 unveraendert: kein podFormat im Ergebnis; ohne Angabe gilt die Motor-Vorgabe (seit 28.11. domination5frei)", async () => {
     const teams = vierTeams();
     const r = await seite.evaluate((teams) => {
       const A = (window as unknown as { __arena: Arena }).__arena;
@@ -106,8 +107,8 @@ describe.skipIf(!chromiumVerfuegbar())("Battlefield Domination mit fuenf Punkten
       };
     }, teams);
     expect(r.mit.podFormat).toBeUndefined();
-    expect(r.ohne.podFormat).toBe("domination5");
-    expect(r.global).toBe("domination5");
+    expect(r.ohne.podFormat).toBe("domination5frei");
+    expect(r.global).toBe("domination5frei");
   }, LAUF_TIMEOUT_MS);
 
   it("fuenf Punkte, 1 Punkt je Sekunde, Respawn, Aufteilen, Besitzwechsel -- deterministisch", async () => {
@@ -118,7 +119,7 @@ describe.skipIf(!chromiumVerfuegbar())("Battlefield Domination mit fuenf Punkten
       return { a: A.spieleBattlefieldPod(teams, 4242, null, o), b: A.spieleBattlefieldPod(teams, 4242, null, o), danach: A.battlefieldFormat() };
     }, teams);
     expect(JSON.stringify(r.a)).toBe(JSON.stringify(r.b));
-    expect(r.danach).toBe("domination5");              // die Option gilt nur fuer den Lauf
+    expect(r.danach).toBe("domination5frei");          // die Option gilt nur fuer den Lauf
     expect(r.a.podFormat).toBe("domination5");
     const g = r.a.gefecht!;
     expect(g.orte).toHaveLength(5);
@@ -168,21 +169,21 @@ describe.skipIf(!chromiumVerfuegbar())("Battlefield Domination mit fuenf Punkten
     }
     expect(r.echtzeit).toEqual({ format: "echtzeit", podFormat: "orte3" });
     expect(r.abgelehnt).toContain("nur im Format orte3");
-    expect(r.danach).toBe("domination5");
+    expect(r.danach).toBe("domination5frei");
   }, LAUF_TIMEOUT_MS);
 
-  it("gezeigt = gebucht: das Replay im Fuenf-Punkte-Format endet exakt im gebuchten Endstand", async () => {
+  for (const format of ["domination5", "domination5frei"]) it(`gezeigt = gebucht: das Replay im Format ${format} endet exakt im gebuchten Endstand`, async () => {
     const teams = vierTeams();
-    const r = await seite.evaluate((teams) => {
+    const r = await seite.evaluate(([teams, format]) => {
       const A = (window as unknown as { __arena: Arena }).__arena;
-      const gebucht = A.spieleBattlefieldPod(teams, "save:s1:md7:bf", null, { formSaat: "save:s1:md7:bf", jeSeite: 4, format: "domination5" });
+      const gebucht = A.spieleBattlefieldPod(teams as unknown[], "save:s1:md7:bf", null, { formSaat: "save:s1:md7:bf", jeSeite: 4, format });
       A.setDisc("battlefield");
-      A.battlefieldPodAnzeigen({ teams, k: 4, saat: "save:s1:md7:bf", format: "domination5" });
+      A.battlefieldPodAnzeigen({ teams, k: 4, saat: "save:s1:md7:bf", format });
       for (let i = 0; i < 80 && !A.battlefieldPodStand()!.done; i++) A.sondenLauf(6000);
       const ende = A.battlefieldPodStand()!;
       A.battlefieldPodAnzeigen(null);
       return { gebucht, ende };
-    }, teams);
+    }, [teams, format] as const);
     expect(r.ende.done).toBe(true);
     expect(r.ende.platz).toEqual(r.gebucht.teams.map((t) => t.eventPlatz));
     expect(r.ende.ligaPunkte).toEqual(r.gebucht.teams.map((t) => t.ligaPunkte));

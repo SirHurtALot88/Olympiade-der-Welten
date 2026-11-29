@@ -6,9 +6,8 @@ import type { TeamDetailDrawerData } from "@/lib/foundation/team-detail-drawer-t
 import FoundationTeamsDetailPanel, {
   type FoundationTeamsDetailPanelProps,
 } from "@/app/foundation/teams-v2/FoundationTeamsDetailPanel";
-import FoundationTeamsNewLook, {
-  type FoundationTeamsNewLookProps,
-} from "@/app/foundation/teams-v2/FoundationTeamsNewLook";
+import TeamModern, { type TeamModernProps, type TeamModernRow } from "@/app/foundation/team-modern/TeamModern";
+import type { FoundationTeamsNewLookProps } from "@/app/foundation/teams-v2/FoundationTeamsNewLook";
 import { buildExpectedSellValueByPlayerId } from "@/lib/market/transfermarkt-expected-sell-value";
 import { resolveMwVkAnzeige } from "@/lib/foundation/teams-portrait-sell-value";
 import type { GameState, Player, RosterEntry, Team, TeamControlSettings } from "@/lib/data/olyDataTypes";
@@ -66,8 +65,16 @@ type FoundationTeamsViewHostProps = Omit<
   | "aiMarketPreview"
   | "getTeamsViewColumnTitle"
   | "getTeamAxisRankTooltip"
+  | "selectedTeamDetailTab"
 > & {
   activeView: string;
+  /** Reiter der Team-Seite: Kader, Depth Chart (neu 28.11.), Verträge, Transfers; „portraits“ ist der alte Name von Kader. */
+  selectedTeamDetailTab: "roster" | "depth" | "contracts" | "portraits" | "transfer";
+  /** Team des Betrachters (`activeManagerTeamId`) — bestimmt den Scouting-Nebel der Team-Seite. */
+  viewerTeamId?: string | null;
+  setSelectedTeamDetailTab?: (tab: "roster" | "depth" | "contracts" | "portraits" | "transfer") => void;
+  /** Sprung in die Ranks (Übersicht aller 32 Teams, Brotkrume der Team-Seite). */
+  onOpenRanks?: () => void;
   /**
    * Erwarteter Verkaufserloes je Spieler aus dem Server-Slice — nur durchgereicht. Derselbe Typ
    * wie `FoundationTeamsNewLookProps["sliceSellValueByPlayerId"]` (nicht dupliziert, um nicht
@@ -159,6 +166,9 @@ export default function FoundationTeamsViewHost({
   showTeamDisciplines,
   onOpenSeason,
   activeOwnerId,
+  viewerTeamId,
+  setSelectedTeamDetailTab,
+  onOpenRanks,
   ...panelProps
 }: FoundationTeamsViewHostProps) {
   const {
@@ -167,7 +177,8 @@ export default function FoundationTeamsViewHost({
   } = useTeamsHydrationPhase({
     activeView,
     selectedTeamId,
-    selectedTeamDetailTab: selectedTeamDetailTab as "roster" | "contracts" | "portraits",
+    // Der Depth Chart braucht dieselben Ableitungen wie der Kader.
+    selectedTeamDetailTab: (selectedTeamDetailTab === "depth" ? "roster" : selectedTeamDetailTab) as "roster" | "contracts" | "portraits",
     shouldBuildTeamContracts: Boolean(shouldBuildTeamContracts),
     shouldBuildExtendedTeamPanels: Boolean(showExtendedTeamPanels),
   });
@@ -358,121 +369,85 @@ export default function FoundationTeamsViewHost({
     [merklisteSetGameState, merklisteOwnerId],
   );
 
-  // "Neuer Look" Gate: nur für die Sub-Tabs "roster"/"portraits" — Verträge
-  // und Transfer laufen weiterhin über das bestehende Panel. Flag aus =>
-  // exakt der bisherige Render-Pfad (Zeilen darunter unverändert).
-  if (selectedTeamDetailTab === "roster" || selectedTeamDetailTab === "portraits") {
-    return (
-      <FoundationTeamsNewLook
-        selectedTeam={selectedTeam}
+  // TEAM-SEITE (28.11., Mockup team-seite-modern-28-11.html): Kader (Holo-Karten, Liste) und Depth Chart sind NEU gebaut
+  // (`TeamModern`); Verträge und Transfers laufen als eingebettete vorhandene Ansichten unter demselben Kopf.
+  const teamTab = selectedTeamDetailTab;
+  const legacyAnsicht =
+    teamTab === "contracts" || teamTab === "transfer" ? (
+      <FoundationTeamsDetailPanel
+        {...panelProps}
+        {...contractDerivations}
+        {...extendedPanelDerivations}
+        active
         gameState={gameState}
-        sliceSellValueByPlayerId={(panelProps as { sliceSellValueByPlayerId?: FoundationTeamsNewLookProps["sliceSellValueByPlayerId"] }).sliceSellValueByPlayerId ?? null}
-        selectedTeamDetailTab={selectedTeamDetailTab === "portraits" ? "portraits" : "roster"}
-        onOpenSeason={onOpenSeason}
-        gemerkteTeamIds={gemerkteTeamIds}
-        onToggleTeamMerken={merklisteSetGameState ? onToggleTeamMerken : undefined}
-        gemerkteSpielerIds={gemerkteSpielerIds}
-        onToggleSpielerMerken={merklisteSetGameState ? onToggleSpielerMerken : undefined}
-        sortedTeamsViewRows={sortedTeamsViewRows}
-        selectedTeamsHistoryData={selectedTeamsHistoryData}
-        fieldRaceRecentForm={
-          panelProps.fieldRaceRecentForm as FoundationTeamsNewLookProps["fieldRaceRecentForm"]
-        }
-        fieldRacePlayedMatchdayCount={
-          panelProps.fieldRacePlayedMatchdayCount as FoundationTeamsNewLookProps["fieldRacePlayedMatchdayCount"]
-        }
-        filteredSelectedRosterTableRows={
-          rosterDerivations.filteredSelectedRosterTableRows as unknown as FoundationTeamsNewLookProps["filteredSelectedRosterTableRows"]
-        }
+        selectedTeam={selectedTeam}
+        shouldBuildTeamContracts={shouldBuildTeamContracts}
+        showExtendedTeamPanels={showExtendedTeamPanels}
+        selectedTeamDetailTab={teamTab}
+        tableSorts={tableSorts}
+        selectedRosterTableRows={selectedRosterTableRows}
         teamRosterFocusMode={teamRosterFocusMode}
-        setTeamRosterFocusMode={panelProps.setTeamRosterFocusMode as FoundationTeamsNewLookProps["setTeamRosterFocusMode"]}
-        teamRosterFocusOptions={
-          rosterDerivations.teamRosterFocusOptions as FoundationTeamsNewLookProps["teamRosterFocusOptions"]
-        }
-        playerRatingsById={playerRatingsById}
-        leaguePlayerHeatPools={panelProps.leaguePlayerHeatPools as FoundationTeamsNewLookProps["leaguePlayerHeatPools"]}
-        openTeamProfileById={panelProps.openTeamProfileById as FoundationTeamsNewLookProps["openTeamProfileById"]}
-        openPlayerDrawerById={panelProps.openPlayerDrawerById as FoundationTeamsNewLookProps["openPlayerDrawerById"]}
-        scheduleActiveManagerTeam={
-          panelProps.scheduleActiveManagerTeam as FoundationTeamsNewLookProps["scheduleActiveManagerTeam"]
-        }
-        getPlayerPortraitModel={panelProps.getPlayerPortraitModel as FoundationTeamsNewLookProps["getPlayerPortraitModel"]}
-        getRosterEntryDisplayMarketValue={
-          getRosterEntryDisplayMarketValue as FoundationTeamsNewLookProps["getRosterEntryDisplayMarketValue"]
-        }
-        getRosterEntryDisplaySalary={
-          getRosterEntryDisplaySalary as FoundationTeamsNewLookProps["getRosterEntryDisplaySalary"]
-        }
-        getRosterEntryCurrentSeasonSalary={
-          getRosterEntryCurrentSeasonSalary as FoundationTeamsNewLookProps["getRosterEntryCurrentSeasonSalary"]
-        }
-        getPlayerDisplayMarketValueDelta={
-          panelProps.getPlayerDisplayMarketValueDelta as FoundationTeamsNewLookProps["getPlayerDisplayMarketValueDelta"]
-        }
-        getRosterEntrySalaryDelta={getRosterEntrySalaryDelta as FoundationTeamsNewLookProps["getRosterEntrySalaryDelta"]}
+        getRosterEntryDisplayMarketValue={getRosterEntryDisplayMarketValue}
+        getRosterEntryDisplaySalary={getRosterEntryDisplaySalary}
+        getRosterEntryCurrentSeasonSalary={getRosterEntryCurrentSeasonSalary}
+        getRosterEntrySalaryDelta={getRosterEntrySalaryDelta}
         formatMoney={formatMoney}
-        formatDisplayMoney={panelProps.formatDisplayMoney as FoundationTeamsNewLookProps["formatDisplayMoney"]}
-        selectedTeamRosterActionsAvailable={Boolean(panelProps.selectedTeamRosterActionsAvailable)}
-        selectedTeamCanManage={Boolean(panelProps.selectedTeamCanManage)}
-        selectedTeamRosterActionHint={
-          panelProps.selectedTeamRosterActionHint as FoundationTeamsNewLookProps["selectedTeamRosterActionHint"]
-        }
-        marketSellBusy={panelProps.marketSellBusy ?? false}
-        contractRenewalBusy={panelProps.contractRenewalBusy as FoundationTeamsNewLookProps["contractRenewalBusy"]}
-        openMarketSellModal={panelProps.openMarketSellModal as FoundationTeamsNewLookProps["openMarketSellModal"]}
-        openContractRenewalNegotiation={
-          panelProps.openContractRenewalNegotiation as FoundationTeamsNewLookProps["openContractRenewalNegotiation"]
-        }
-        selectedTeamCaptainPlayerId={
-          panelProps.selectedTeamCaptainPlayerId as FoundationTeamsNewLookProps["selectedTeamCaptainPlayerId"]
-        }
-        assignTeamCaptainForSelectedTeam={
-          panelProps.assignTeamCaptainForSelectedTeam as FoundationTeamsNewLookProps["assignTeamCaptainForSelectedTeam"]
-        }
-        assignTeamCaptainBusy={
-          panelProps.assignTeamCaptainBusy as FoundationTeamsNewLookProps["assignTeamCaptainBusy"]
-        }
+        teamsHydrationPhase={teamsHydrationPhase}
+        sortedTeamsViewRows={sortedTeamsViewRows}
+        teamHistoryPointRankMaps={teamHistoryPointRankMaps}
+        sortedSelectedRosterTableRows={rosterDerivations.sortedSelectedRosterTableRows}
+        filteredSelectedRosterTableRows={rosterDerivations.filteredSelectedRosterTableRows}
+        teamRosterFocusOptions={rosterDerivations.teamRosterFocusOptions}
+        selectedTeamsHistoryData={selectedTeamsHistoryData}
+        teamEconomyTiles={teamEconomyTiles}
+        kaderPortraits={kaderPortraits}
+        visibleTeamsViewColumns={visibleTeamsViewColumns}
+        visibleSelectedRosterColumns={visibleSelectedRosterColumns}
+        getTeamsViewColumnTitle={getTeamsViewColumnTitle}
+        getTeamAxisRankTooltip={getTeamAxisRankTooltip}
+        playerRatingsById={playerRatingsById}
+        selectedTeamControl={selectedTeamControl}
+        showTeamDisciplines={showTeamDisciplines}
+        showSelectedRosterPpsBreakdown={showSelectedRosterPpsBreakdown}
+        showTeamContractPreviewRows={showTeamContractPreviewRows}
       />
-    );
-  }
+    ) : null;
 
   return (
-    <FoundationTeamsDetailPanel
-      {...panelProps}
-      {...contractDerivations}
-      {...extendedPanelDerivations}
-      active
-      gameState={gameState}
+    <TeamModern
       selectedTeam={selectedTeam}
-      shouldBuildTeamContracts={shouldBuildTeamContracts}
-      showExtendedTeamPanels={showExtendedTeamPanels}
-      selectedTeamDetailTab={selectedTeamDetailTab}
-      tableSorts={tableSorts}
-      selectedRosterTableRows={selectedRosterTableRows}
-      teamRosterFocusMode={teamRosterFocusMode}
-      getRosterEntryDisplayMarketValue={getRosterEntryDisplayMarketValue}
-      getRosterEntryDisplaySalary={getRosterEntryDisplaySalary}
-      getRosterEntryCurrentSeasonSalary={getRosterEntryCurrentSeasonSalary}
-      getRosterEntrySalaryDelta={getRosterEntrySalaryDelta}
-      formatMoney={formatMoney}
-      teamsHydrationPhase={teamsHydrationPhase}
-      sortedTeamsViewRows={sortedTeamsViewRows}
-      teamHistoryPointRankMaps={teamHistoryPointRankMaps}
-      sortedSelectedRosterTableRows={rosterDerivations.sortedSelectedRosterTableRows}
-      filteredSelectedRosterTableRows={rosterDerivations.filteredSelectedRosterTableRows}
-      teamRosterFocusOptions={rosterDerivations.teamRosterFocusOptions}
-      selectedTeamsHistoryData={selectedTeamsHistoryData}
-      teamEconomyTiles={teamEconomyTiles}
-      kaderPortraits={kaderPortraits}
-      visibleTeamsViewColumns={visibleTeamsViewColumns}
-      visibleSelectedRosterColumns={visibleSelectedRosterColumns}
-      getTeamsViewColumnTitle={getTeamsViewColumnTitle}
-      getTeamAxisRankTooltip={getTeamAxisRankTooltip}
+      gameState={gameState}
+      viewerTeamId={viewerTeamId ?? null}
+      tab={teamTab}
+      onTab={(next) => setSelectedTeamDetailTab?.(next)}
+      rows={rosterDerivations.sortedSelectedRosterTableRows as unknown as TeamModernRow[]}
+      sliceSellValueByPlayerId={
+        (panelProps as { sliceSellValueByPlayerId?: FoundationTeamsNewLookProps["sliceSellValueByPlayerId"] }).sliceSellValueByPlayerId ?? null
+      }
       playerRatingsById={playerRatingsById}
-      selectedTeamControl={selectedTeamControl}
-      showTeamDisciplines={showTeamDisciplines}
-      showSelectedRosterPpsBreakdown={showSelectedRosterPpsBreakdown}
-      showTeamContractPreviewRows={showTeamContractPreviewRows}
-    />
+      leaguePlayerHeatPools={panelProps.leaguePlayerHeatPools as TeamModernProps["leaguePlayerHeatPools"]}
+      getPlayerPortraitModel={panelProps.getPlayerPortraitModel as TeamModernProps["getPlayerPortraitModel"]}
+      getRosterEntryDisplayMarketValue={getRosterEntryDisplayMarketValue as TeamModernProps["getRosterEntryDisplayMarketValue"]}
+      getRosterEntryDisplaySalary={getRosterEntryDisplaySalary as TeamModernProps["getRosterEntryDisplaySalary"]}
+      selectedTeamRosterActionsAvailable={Boolean(panelProps.selectedTeamRosterActionsAvailable)}
+      selectedTeamCanManage={Boolean(panelProps.selectedTeamCanManage)}
+      selectedTeamRosterActionHint={(panelProps.selectedTeamRosterActionHint as string | null | undefined) ?? null}
+      marketSellBusy={panelProps.marketSellBusy ?? false}
+      contractRenewalBusy={(panelProps.contractRenewalBusy as string | null | undefined) ?? null}
+      openMarketSellModal={panelProps.openMarketSellModal as TeamModernProps["openMarketSellModal"]}
+      openContractRenewalNegotiation={panelProps.openContractRenewalNegotiation as TeamModernProps["openContractRenewalNegotiation"]}
+      openPlayerDrawerById={panelProps.openPlayerDrawerById as TeamModernProps["openPlayerDrawerById"]}
+      openTeamProfileById={panelProps.openTeamProfileById as TeamModernProps["openTeamProfileById"]}
+      onOpenRanks={onOpenRanks}
+      selectedTeamCaptainPlayerId={panelProps.selectedTeamCaptainPlayerId as TeamModernProps["selectedTeamCaptainPlayerId"]}
+      assignTeamCaptainForSelectedTeam={panelProps.assignTeamCaptainForSelectedTeam as TeamModernProps["assignTeamCaptainForSelectedTeam"]}
+      assignTeamCaptainBusy={panelProps.assignTeamCaptainBusy as TeamModernProps["assignTeamCaptainBusy"]}
+      gemerkteSpielerIds={gemerkteSpielerIds}
+      onToggleSpielerMerken={merklisteSetGameState ? onToggleSpielerMerken : undefined}
+      teamGemerkt={gemerkteTeamIds.has(selectedTeam.teamId)}
+      onToggleTeamMerken={merklisteSetGameState ? () => onToggleTeamMerken(selectedTeam.teamId) : undefined}
+    >
+      {legacyAnsicht}
+    </TeamModern>
   );
 }

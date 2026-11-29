@@ -37,6 +37,7 @@ import {
 } from "@/lib/battle/arena-node-runner";
 import { ARENA_RESOLVED_DISCIPLINE_IDS } from "@/lib/battle/arena-resolved-disciplines";
 import { climbingFormatFuer } from "@/lib/resolve/climbing-format";
+import { wertungsModusUmschlag } from "@/lib/resolve/wertungs-modus";
 import { buildArenaMatchSeed, seedZuZahl } from "@/lib/battle/arena-seed";
 import { applyAiLegacyLineupBatchLocally } from "@/lib/ai/ai-legacy-lineup-batch-apply-service";
 import { rollMatchdayMutatorTraitsForSide } from "@/lib/lineups/legacy-lineup-modifiers";
@@ -387,7 +388,12 @@ describe("arena-node-runner · ohne Chromium", () => {
     expect(climbingFormatFuer(gestempeltStandard, matchdayId)).toBe("standard");
 
     const vorbereitet = bereiteFixturesVor(gameState, fixtures, undefined, disziplin);
-    expect(vorbereitet.map((f) => f.formatByDisciplineId)).toEqual(fixtures.map(() => ({ climbing: "canyon" })));
+    // WERTUNGSMODUS (28.11., lib/resolve/wertungs-modus.ts): ein neues Spiel waehlt je Saison Team-Score/Solo-Duelle; weicht
+    // Climbing vom heutigen Modus ab, reist `wertungsModus` mit im Umschlag. Der Motorlauf unten traegt denselben Umschlag.
+    const modus = wertungsModusUmschlag(gameState, [disziplin]);
+    expect(vorbereitet.map((f) => f.formatByDisciplineId)).toEqual(
+      fixtures.map(() => ({ climbing: "canyon", ...(modus ? { wertungsModus: modus } : {}) })),
+    );
     const skripte = ladeMotorSkripte(path.resolve(process.cwd(), "public", "mockups"));
     const motorLauf = (format: "canyon" | "standard") =>
       simuliereDuelle(skripte, {
@@ -395,7 +401,7 @@ describe("arena-node-runner · ohne Chromium", () => {
         chassis: waehleArenaChassis(disziplin),
         mutatoren,
         fixtures: vorbereitet.map(({ heim, gast, aufstellung, seed, kulisseByDisciplineId }) => ({
-          heim, gast, aufstellung, seed, kulisseByDisciplineId, formatByDisciplineId: { climbing: format },
+          heim, gast, aufstellung, seed, kulisseByDisciplineId, formatByDisciplineId: { climbing: format, ...(modus ? { wertungsModus: modus } : {}) },
         })),
       }) as Promise<Array<{ seiten: [number, number]; boxscore: Array<{ wert: number }> } | null>>;
     const kern = (r: { seiten: [number, number]; boxscore: Array<{ wert: number }> } | null) =>

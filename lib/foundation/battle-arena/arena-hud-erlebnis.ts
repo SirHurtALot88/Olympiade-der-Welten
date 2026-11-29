@@ -1,0 +1,333 @@
+/**
+ * ARENA-HUD „SPIELERLEBNIS“ (28.11., Mockup public/mockups/arena-hud-spielerlebnis-28-11.html, Bau
+ * docs/design/arena-hud-bau-28-11.md) -- die Rechnung hinter dem HUD, ohne React und ohne DOM.
+ *
+ * Chris 28.11.: „bau das, alles mit deinen Empfehlungen“. Die Empfehlungen aus der Konzeptrunde:
+ *
+ *  IMPACT     = Live-Hochrechnung der PP dieses Spielers auf der Skala, mit der die Saison bucht (C2: Top um 5), ueber
+ *               DIESELBE Rechenstelle wie die Buchung (`ppFuerArenaBoxscoreEintrag`, lib/resolve/arena-pp-referenz.ts).
+ *               Eingang ist der Rohwert, den der Motor am Ende in den Boxscore schreibt, auf dem bisher gezeigten Stand
+ *               (`window.__arena.hudErlebnis()`). Am Ende ist die Hochrechnung der Rohwert selbst -> dieselbe Zahl wie
+ *               die Buchung; liegt die gebuchte Zahl vor (Spieltags-Vorschau), steht am Ende genau sie da (gezeigt =
+ *               gebucht, auch mit PP-Tagesanker).
+ *  ERWARTUNG  = der Impact, den die REINE Eignung (Kachelwert, ohne Form/Moral/Formkarte) im Mittel bringt: Rang der Eignung
+ *               unter den Eingesetzten der Liga -> mit der gemessenen Einzelspiel-Rangtreue der Disziplin auf die gemessene
+ *               Rohwert-Verteilung (Quantile der PP-Referenz) -> durch die Buchungskurve -> Mittelwert.
+ *  ZUSTAND    = Abstand zur EIGENEN Erwartung: On Fire ab +0,8 (nicht fallend, obere Haelfte des Spiels), stark ab +0,35,
+ *               unter Wert ab -0,35, laeuft nicht ab -0,8.
+ *  NEBEL      = die Erwartung eines Gegners folgt dem Scouting-Nebel: aus der Eignungsstufe (unbekannt 10er, beobachtet 5er,
+ *               gescoutet exakt) -- gezeigt wird nur eine Spanne, gerechnet wird mit ihrer Mitte.
+ */
+import { WERTUNGS_MODUS_TABELLE, wertungsModusAnzeige, type WertungsModus } from "@/lib/resolve/wertungs-modus";
+
+/** Ein Spieler, wie ihn `window.__arena.hudErlebnis()` liefert (s. hudErlebnisStand() in battle-mode.engine.js). */
+export type HudMotorSpieler = {
+  n: string;
+  seite: number;
+  /** Der Rohwert der Buchung auf dem bisher gezeigten Stand (Feldspiel-Boxscore, Buehnen-Summe, Laeuferpunkte). */
+  wert: number;
+  /** Eigener Fortschritt 0..1 (Feldspiel: Spieluhr; Buehne: eigene Durchgaenge; Bahn: Strecke). */
+  fortschritt: number;
+  /** "summe": waechst mit dem Spiel; "stand": ist schon ein Zwischenstand der Endgroesse (Platzpunkte, Zweikampf-kg). */
+  art: "summe" | "stand";
+  torwart?: boolean;
+  /** Fester Sockel des Werts, der nicht mit dem Spiel waechst (Hockey-Torwart); fehlt = 0. */
+  basis?: number;
+  brett?: number | null;
+  live?: { zeit?: number } | null;
+};
+
+export type HudMotorDuell = {
+  brett: number;
+  a: string[];
+  b: string[];
+  status: "offen" | "live" | "fertig";
+  dran: boolean;
+  stand: [number, number] | null;
+  /** Laufender Einzelstand aus Sicht von a: 1 vorn, ½ gleich, 0 hinten, null = nicht begonnen. */
+  punkte: number | null;
+};
+
+export type HudMotorStand = {
+  disc: string;
+  chassis: "feldspiel" | "buehne" | "bahn" | "kampf";
+  laeuft: boolean;
+  done: boolean;
+  tempo: number;
+  stand: string;
+  uhr: string;
+  phase: string;
+  suffix: string;
+  wertungsModus: WertungsModus | null;
+  pod: { art: "mini-dm" | "bahn" | "battlefield"; teams: Array<{ seite: number; name: string; platz: number | null; anzeige: string }> | null } | null;
+  spieler: HudMotorSpieler[];
+  duelle: HudMotorDuell[] | null;
+  fortschritt: number;
+  /** Seitenstand im Mass der Buchung (Feldspiel-Punkte, Buehnenstand, Bahn-Teamstand), `null` ohne. */
+  seiten: [number, number] | null;
+  /** Bahn: die Zeitsummen beider Seiten als Text („7:02,2 gegen 5:21,4“, Hochrechnung waehrend des Rennens). */
+  zusatz: string | null;
+};
+
+/** Regel fuer den Zustand (Chris' Mockup 28.11., Empfehlung uebernommen). */
+export const HUD_ZUSTAND_REGEL = {
+  feuer: 0.8,
+  stark: 0.35,
+  schwach: -0.35,
+  kalt: -0.8,
+  /** „nicht fallend“: der Impact darf ueber das letzte Stueck des Spiels um hoechstens so viel gesunken sein. */
+  trendMin: -0.06,
+  /** Fenster fuer den Trend, in Spielfortschritt (7 % des Spiels, wie im Mockup). */
+  trendFenster: 0.07,
+  /** On Fire / laeuft nicht erst ab so viel EIGENEM Fortschritt: am Anfang ist die Hochrechnung fast nur Erwartung. */
+  mindestFortschritt: 0.15,
+} as const;
+
+export type HudZustand = "fire" | "gut" | "norm" | "schw" | "kalt" | "wartet";
+
+export const HUD_ZUSTAND_TEXT: Readonly<Record<HudZustand, string>> = {
+  fire: "On Fire",
+  gut: "stark",
+  norm: "wie erwartet",
+  schw: "unter Wert",
+  kalt: "läuft nicht",
+  wartet: "wartet",
+};
+
+/**
+ * Gemessene Rangtreue je Spiel (rho, `data/generated/disziplin-abnahme.json` -> `rhoJeSpiel`, Stand 28.11.). Waechter
+ * tests/arena-hud-erlebnis.test.ts haelt sie gleich. Wie gut die Eignung ein einzelnes Spiel vorhersagt -- daraus die
+ * Streuung um die Erwartung.
+ */
+export const HUD_RANGTREUE_JE_SPIEL: Readonly<Record<string, number>> = {
+  basketball: 0.853,
+  hockey: 0.681,
+  gewichtheben: 0.887,
+  "speed-schach": 0.918,
+  showcase: 0.812,
+  eiskunstlauf: 0.926,
+  breaking: 0.915,
+  wettessen: 0.921,
+  tennis: 0.861,
+  fechten: 0.87,
+  staffel: 0.958,
+  "takeshis-castle": 0.844,
+  "time-trial": 0.93,
+  spurt: 0.89,
+  climbing: 0.815,
+  football: 0.818,
+  "i-spy": 0.831,
+  battlefield: 0.882,
+  tdm: 0.9,
+  "mini-dm": 0.8,
+};
+
+const RANGTREUE_RUECKFALL = 0.8;
+
+export function normalVerteilung(x: number): number {
+  // Abramowitz-Stegun 7.1.26 (wie lib/training/eignung-aus-attributen.ts)
+  const t = 1 / (1 + (0.3275911 * Math.abs(x)) / Math.SQRT2);
+  const y =
+    1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-(x * x) / 2);
+  return x >= 0 ? 0.5 * (1 + y) : 0.5 * (1 - y);
+}
+
+export function probit(p: number): number {
+  const q = Math.min(1 - 1e-6, Math.max(1e-6, p));
+  let lo = -8;
+  let hi = 8;
+  for (let i = 0; i < 60; i += 1) {
+    const mid = (lo + hi) / 2;
+    if (normalVerteilung(mid) < q) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+/** Rohwert an einer Stelle q (0..1) der gemessenen Verteilung: linear zwischen den Quantilen, aussen festgehalten. */
+export function wertAusQuantil(q: number, quantile: ReadonlyArray<readonly [number, number]>): number {
+  if (quantile.length === 0) return 0;
+  if (q <= quantile[0]![0]) return quantile[0]![1];
+  for (let i = 1; i < quantile.length; i += 1) {
+    const [p1, w1] = quantile[i]!;
+    if (q <= p1) {
+      const [p0, w0] = quantile[i - 1]!;
+      return p1 > p0 ? w0 + ((w1 - w0) * (q - p0)) / (p1 - p0) : w1;
+    }
+  }
+  return quantile[quantile.length - 1]![1];
+}
+
+/** Gauss-Hermite (Wahrscheinlichkeitsform), 9 Knoten: Erwartungswert ueber eine Standardnormale. */
+const GH_KNOTEN: ReadonlyArray<readonly [number, number]> = [
+  [-4.512745863399783, 2.234584400774658e-5],
+  [-3.20542900285647, 0.002789141321231769],
+  [-2.07684797867783, 0.04991640676521787],
+  [-1.0232556637891326, 0.24409750289493917],
+  [0, 0.4063492063492063],
+  [1.0232556637891326, 0.24409750289493917],
+  [2.07684797867783, 0.04991640676521787],
+  [3.20542900285647, 0.002789141321231769],
+  [4.512745863399783, 2.234584400774658e-5],
+];
+
+/**
+ * Lage einer Eignung in der Gruppe der Eingesetzten (Mittelrang, 0..1). Gleichstand zaehlt halb -- dieselbe Eignung hat
+ * dieselbe Erwartung.
+ */
+export function eignungsLage(eignung: number, gruppe: readonly number[]): number {
+  if (gruppe.length === 0 || !Number.isFinite(eignung)) return 0.5;
+  let unter = 0;
+  let gleich = 0;
+  for (const g of gruppe) {
+    if (g < eignung) unter += 1;
+    else if (g === eignung) gleich += 1;
+  }
+  return (unter + gleich / 2 + 0.5) / (gruppe.length + 1);
+}
+
+export type HudErwartung = { pp: number; wert: number };
+
+/**
+ * ERWARTUNG AUS DER REINEN EIGNUNG: Rohwert und PP, die ein Spieler an dieser Stelle der Eignungs-Verteilung im Mittel
+ * bringt. `ppAusWert` ist die Buchungskurve (ppFuerArenaBoxscoreEintrag), `quantile` die gemessene Rohwert-Verteilung der
+ * Referenz, `rho` die Einzelspiel-Rangtreue: z_wert = rho * z_eig + sqrt(1 - rho^2) * Rauschen.
+ */
+export function erwartungAusEignung(input: {
+  lage: number;
+  rho: number;
+  quantile: ReadonlyArray<readonly [number, number]>;
+  ppAusWert: (wert: number) => number;
+}): HudErwartung {
+  const rho = Math.min(0.99, Math.max(0, Number.isFinite(input.rho) ? input.rho : RANGTREUE_RUECKFALL));
+  const zEig = probit(input.lage);
+  const streu = Math.sqrt(1 - rho * rho);
+  let pp = 0;
+  let wert = 0;
+  for (const [x, gewicht] of GH_KNOTEN) {
+    const w = wertAusQuantil(normalVerteilung(rho * zEig + streu * x), input.quantile);
+    wert += gewicht * w;
+    pp += gewicht * input.ppAusWert(w);
+  }
+  return { pp, wert };
+}
+
+export function rangtreueFuer(disciplineId: string): number {
+  return HUD_RANGTREUE_JE_SPIEL[disciplineId] ?? RANGTREUE_RUECKFALL;
+}
+
+/**
+ * HOCHRECHNUNG DES ROHWERTS: was der Spieler am Ende haette, wenn er den Rest des Spiels so spielt, wie seine Eignung es
+ * erwarten laesst. Summen (Boxscore, Buehnenpunkte) bekommen den erwarteten Rest dazu, Zwischenstaende (Platzpunkte) werden
+ * mit der Erwartung gemischt. Bei Fortschritt 1 ist es genau der Rohwert -- also die gebuchte Groesse.
+ */
+export function hochrechnung(input: { wert: number; fortschritt: number; erwartet: number; art: "summe" | "stand"; basis?: number }): number {
+  const p = Math.min(1, Math.max(0, Number.isFinite(input.fortschritt) ? input.fortschritt : 0));
+  if (p >= 1) return input.wert;
+  // Ein fester Sockel (Hockey-Torwart) steckt im Wert schon ab Spielbeginn -- nur der Rest waechst mit dem Spiel.
+  if (input.art === "summe") return input.wert + (1 - p) * (input.erwartet - (input.basis ?? 0));
+  return p * input.wert + (1 - p) * input.erwartet;
+}
+
+/** Zustand aus dem Abstand zur eigenen Erwartung (s. HUD_ZUSTAND_REGEL). */
+export function hudZustand(input: { impact: number; erwartung: number; trend: number; obereHaelfte: boolean; fortschritt?: number }): HudZustand {
+  const frueh = (input.fortschritt ?? 1) < HUD_ZUSTAND_REGEL.mindestFortschritt;
+  // Auf eine Nachkommastelle wie angezeigt: wer „+0,8“ sieht, sieht auch „On Fire“ (gezeigt = geregelt).
+  const d = Math.round((input.impact - input.erwartung) * 10) / 10;
+  if (!frueh && d >= HUD_ZUSTAND_REGEL.feuer && input.trend > HUD_ZUSTAND_REGEL.trendMin && input.obereHaelfte) return "fire";
+  if (!frueh && d <= HUD_ZUSTAND_REGEL.kalt) return "kalt";
+  if (d >= HUD_ZUSTAND_REGEL.stark) return "gut";
+  if (d <= HUD_ZUSTAND_REGEL.schwach) return "schw";
+  return "norm";
+}
+
+export type NebelStufeHud = 0 | 1 | 2;
+
+/** Eignung unter Scouting-Nebel: unbekannt 10er-Stufe, beobachtet 5er-Stufe, gescoutet exakt (CLAUDE.md, 18.11.). */
+export function eignungImNebel(eignung: number, stufe: NebelStufeHud): { von: number; bis: number; mitte: number; exakt: boolean } {
+  if (stufe >= 2 || !Number.isFinite(eignung)) return { von: eignung, bis: eignung, mitte: eignung, exakt: true };
+  const breite = stufe === 1 ? 5 : 10;
+  const von = Math.floor(eignung / breite) * breite;
+  const bis = Math.min(100, von + breite);
+  return { von, bis, mitte: (von + bis) / 2, exakt: false };
+}
+
+/**
+ * DIE ERWARTUNG, WIE DER BETRACHTER SIE SEHEN DARF: eigenes Team und gescoutete Gegner exakt; sonst aus der Mitte der
+ * Eignungsstufe gerechnet und als Spanne (Unter- bis Obergrenze der Stufe) gezeigt. Zwei Gegner in derselben Stufe haben
+ * damit dieselbe Erwartung -- die exakte Eignung sickert nicht ueber den Strich, den Abstand oder den Zustand durch.
+ */
+export function erwartungImNebel(
+  eignung: number | null,
+  stufe: NebelStufeHud,
+  erwartungFuer: (eignung: number | null) => HudErwartung,
+): { erwartung: HudErwartung; spanne: [number, number] | null; nebel: ReturnType<typeof eignungImNebel> | null } {
+  if (eignung == null || !Number.isFinite(eignung)) return { erwartung: erwartungFuer(null), spanne: null, nebel: null };
+  const nebel = eignungImNebel(eignung, stufe);
+  if (nebel.exakt) return { erwartung: erwartungFuer(eignung), spanne: null, nebel };
+  return { erwartung: erwartungFuer(nebel.mitte), spanne: [erwartungFuer(nebel.von).pp, erwartungFuer(nebel.bis).pp], nebel };
+}
+
+/** Eine Zahl mit Komma und einer Nachkommastelle. */
+export function de1(x: number): string {
+  return (Math.round(x * 10) / 10).toFixed(1).replace(".", ",");
+}
+
+export function vorzeichen1(x: number): string {
+  const r = Math.round(x * 10) / 10;
+  if (r === 0) return "±0,0";
+  return (r > 0 ? "+" : "−") + de1(Math.abs(r));
+}
+
+/** Liest einen Stand wie "3 : 1", "29,8 : 39,5" oder "2,5 : 1,5" (Motor #score). `null`, wenn er keine zwei Zahlen hat. */
+export function parseStand(text: string): [number, number] | null {
+  const teile = text.split(":").map((t) => t.trim());
+  if (teile.length !== 2) return null;
+  const zahl = (t: string) => Number(t.replace(/\s/g, "").replace(",", "."));
+  const a = zahl(teile[0]!);
+  const b = zahl(teile[1]!);
+  return Number.isFinite(a) && Number.isFinite(b) ? [a, b] : null;
+}
+
+export type HudWertungsMass = {
+  art: "summe" | "duell" | "pod";
+  zeichen: string;
+  marke: string;
+  satz: string;
+};
+
+/** Das Wertungsmass-Band aus DERSELBEN Quelle wie Einsatzliste und Banner (`wertungsModusAnzeige`). */
+export function hudWertungsMass(disciplineId: string, modus: WertungsModus | null, playerCount: number | null, istPod: boolean): HudWertungsMass {
+  if (istPod) {
+    return { art: "pod", zeichen: "4", marke: "Vierergruppe", satz: "Vier Teams im selben Wettkampf. Gewertet wird die Platzierung in der Gruppe." };
+  }
+  const m = modus ?? WERTUNGS_MODUS_TABELLE[disciplineId]?.heute ?? null;
+  const anzeige = wertungsModusAnzeige(disciplineId, m, playerCount);
+  if (!anzeige) return { art: "summe", zeichen: "Σ", marke: "Team-Score", satz: "Es zählt die Summe des Teams." };
+  return {
+    art: anzeige.modus === "solo" ? "duell" : "summe",
+    zeichen: anzeige.modus === "solo" ? "1v1" : "Σ",
+    marke: anzeige.marke,
+    satz: `${anzeige.erklaerung} ${anzeige.remis}`,
+  };
+}
+
+/**
+ * WANN DIE ANDEREN SPIELE DES SPIELTAGS IHR ERGEBNIS ZEIGEN (Empfehlung zu Chris' Frage 3): jedes andere Spiel steht als
+ * „läuft“ und zeigt sein gebuchtes Ergebnis erst, wenn das eigene Spiel einen festen Punkt zwischen 55 % und 95 % erreicht
+ * hat (je Paarung fest aus ihren Team-Ids). So bewegt sich die Live-Tabelle im Spiel, ohne dass ein erfundener Zwischenstand
+ * entsteht; das eigene Ergebnis kommt nie aus der Vorschau.
+ */
+export function andereSpieleFertigBei(heimTeamId: string, gastTeamId: string): number {
+  let h = 2166136261;
+  for (const c of `${heimTeamId}|${gastTeamId}`) {
+    h ^= c.charCodeAt(0);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return 0.55 + 0.4 * ((h % 1000) / 1000);
+}
+
+/** Team-Punkte aus einem Stand (2/1/0, Chris 30.08.). */
+export function teamPunkteAusStand(a: number, b: number): [number, number] {
+  return a > b ? [2, 0] : a < b ? [0, 2] : [1, 1];
+}

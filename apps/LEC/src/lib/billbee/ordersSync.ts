@@ -1,7 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { BillbeeClient, type BillbeeConfig } from "./client";
 import { loadBillbeeConfig } from "./credentials";
-import { dedupeOrders, extractSales, makeCanonicalizer, type MasterProduct } from "./map";
+import { dedupeOrders, extractOrderMeta, extractSales, makeCanonicalizer, type MasterProduct } from "./map";
 import { BillbeeNotConfigured } from "./sync";
 import { rarityFromTitle } from "../market/rarity";
 import { applyStockChange, persistShopOrders, resolveSalesToArticles } from "../orders/persist";
@@ -85,7 +85,7 @@ export async function syncBillbeeOrdersCompact(prisma: PrismaClient, opts: Order
   const saleRows = resolved.flatMap((r) => (r.articleId ? [{ articleId: r.articleId, soldAt: r.soldAt, qty: r.qty, unitPrice: r.unitPrice, orderRef: r.orderRef, source: "billbee-api" }] : []));
   for (let i = 0; i < saleRows.length; i += 500) await prisma.sale.createMany({ data: saleRows.slice(i, i + 500) });
 
-  const persisted = await persistShopOrders(prisma, resolved, { markNotified: false, cancelledRefs, now });
+  const persisted = await persistShopOrders(prisma, resolved, { markNotified: false, cancelledRefs, now, meta: extractOrderMeta(orders) });
 
   // Bestand der betroffenen Artikel einzeln nachlesen (Billbee bucht ihn beim Eingang der Bestellung ab).
   const touchedIds = [...new Set(resolved.map((r) => r.articleId).filter((id): id is string => !!id))];

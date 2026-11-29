@@ -23,7 +23,8 @@ services:
         # eigenen Wert gilt der Server-Schalter OLY_CLIMBING_FORMAT. Leer = Canyon.
         NEXT_PUBLIC_OLY_CLIMBING_FORMAT: ${NEXT_PUBLIC_OLY_CLIMBING_FORMAT:-${OLY_CLIMBING_FORMAT:-}}
         # Battlefield-Format (Fuenf Punkte live, 22.11., lib/resolve/battlefield-format.ts): derselbe Weg, ohne
-        # eigenen Wert gilt der Server-Schalter OLY_BATTLEFIELD_FORMAT. Leer = fuenf Punkte.
+        # eigenen Wert gilt der Server-Schalter OLY_BATTLEFIELD_FORMAT. Leer = fuenf Punkte frei (seit 28.11.),
+        # "domination5" = fuenf Punkte vom 22.11., "alt" = Gefecht je Ort.
         NEXT_PUBLIC_OLY_BATTLEFIELD_FORMAT: ${NEXT_PUBLIC_OLY_BATTLEFIELD_FORMAT:-${OLY_BATTLEFIELD_FORMAT:-}}
         # Hockey-Torwart-Regel (22.11., lib/resolve/hockey-torwart.ts): derselbe Weg, ohne eigenen Wert gilt der
         # Server-Schalter OLY_HOCKEY_TORWART. Leer = neue Regel.
@@ -41,6 +42,8 @@ services:
         # Server-Schalter OLY_WERTUNG_EIN_MASS bzw. OLY_WERTUNG_EIN_MASS_AB. Leer = neue Regel ab dem naechsten Spieltag.
         NEXT_PUBLIC_OLY_WERTUNG_EIN_MASS: ${NEXT_PUBLIC_OLY_WERTUNG_EIN_MASS:-${OLY_WERTUNG_EIN_MASS:-}}
         NEXT_PUBLIC_OLY_WERTUNG_EIN_MASS_AB: ${NEXT_PUBLIC_OLY_WERTUNG_EIN_MASS_AB:-${OLY_WERTUNG_EIN_MASS_AB:-}}
+        # Wertungsmodus Team/Solo (28.11., lib/resolve/wertungs-modus.ts): derselbe Weg; leer = je Saison gewaehlt.
+        NEXT_PUBLIC_OLY_WERTUNGSMODUS: ${NEXT_PUBLIC_OLY_WERTUNGSMODUS:-${OLY_WERTUNGSMODUS:-}}
     restart: unless-stopped
     # E1 (docs/design/battle-arena-auto-run-anbindung-plan-16-10.md Abschnitt 4.1, Fund F11):
     # Chromium braucht beides, nicht nur eins von beiden.
@@ -167,6 +170,9 @@ services:
       # Spieltag, "saison" = erst ab der naechsten Saison. Gebuchte Spieltage bleiben. Siehe deploy/hetzner/.env.example.
       OLY_WERTUNG_EIN_MASS: ${OLY_WERTUNG_EIN_MASS:-}
       OLY_WERTUNG_EIN_MASS_AB: ${OLY_WERTUNG_EIN_MASS_AB:-}
+      # Wertungsmodus Team-Score / Solo-Duelle (28.11., docs/design/wertungsmodus-team-solo-28-11.md): leer = je Saison
+      # gewaehlt (ab dem naechsten Saisonwechsel), "aus" = heutige feste Zuordnung ab der naechsten Saison.
+      OLY_WERTUNGSMODUS: ${OLY_WERTUNGSMODUS:-}
       # Ausruestung (22.11., docs/design/ausruestung-phase1a-22-11.md): leer = Besitz (Lager, Truhen, Ruhm; Phase 1a beruehrt die Wertung
       # nicht), "aus" = ab dem naechsten gewerteten Spieltag aus (der Besitz bleibt im Spielstand liegen), "aus-sofort" = Notbremse.
       # Nur Server (kein NEXT_PUBLIC): die Regel steht im Spielstand, seasonState.ausruestungRegel. Siehe deploy/hetzner/.env.example.

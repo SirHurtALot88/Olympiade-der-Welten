@@ -1,0 +1,707 @@
+{
+  "gemessenAm": "2026-11-28",
+  "spieleJePaarung": 20,
+  "ergebnisse": {
+    "gewichtheben": {
+      "heute": "solo",
+      "anders": "team",
+      "modi": {
+        "solo": {
+          "spiele": 1000,
+          "remisProzent": 19.3,
+          "teamTreueProzent": 80.4,
+          "feld": {
+            "2": {
+              "spiele": 200,
+              "remisProzent": 53,
+              "teamTreueProzent": 80.9
+            },
+            "3": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 77
+            },
+            "4": {
+              "spiele": 200,
+              "remisProzent": 34,
+              "teamTreueProzent": 77.4
+            },
+            "5": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 80
+            },
+            "6": {
+              "spiele": 200,
+              "remisProzent": 9.5,
+              "teamTreueProzent": 86.2
+            }
+          }
+        },
+        "team": {
+          "spiele": 1000,
+          "remisProzent": 0,
+          "teamTreueProzent": 73.9,
+          "feld": {
+            "2": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 69.5
+            },
+            "3": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 73.5
+            },
+            "4": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 68.8
+            },
+            "5": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 78
+            },
+            "6": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 78.5
+            }
+          }
+        }
+      }
+    },
+    "tennis": {
+      "heute": "solo",
+      "anders": "team",
+      "modi": {
+        "solo": {
+          "spiele": 1000,
+          "remisProzent": 13.1,
+          "teamTreueProzent": 77,
+          "feld": {
+            "2": {
+              "spiele": 200,
+              "remisProzent": 15,
+              "teamTreueProzent": 82.1
+            },
+            "3": {
+              "spiele": 200,
+              "remisProzent": 14.5,
+              "teamTreueProzent": 80.1
+            },
+            "4": {
+              "spiele": 200,
+              "remisProzent": 16,
+              "teamTreueProzent": 81.5
+            },
+            "5": {
+              "spiele": 200,
+              "remisProzent": 7,
+              "teamTreueProzent": 75.3
+            },
+            "6": {
+              "spiele": 200,
+              "remisProzent": 13,
+              "teamTreueProzent": 67.8
+            }
+          }
+        },
+        "team": {
+          "spiele": 1000,
+          "remisProzent": 9.5,
+          "teamTreueProzent": 79.2,
+          "feld": {
+            "2": {
+              "spiele": 200,
+              "remisProzent": 15,
+              "teamTreueProzent": 82.1
+            },
+            "3": {
+              "spiele": 200,
+              "remisProzent": 7.5,
+              "teamTreueProzent": 83.3
+            },
+            "4": {
+              "spiele": 200,
+              "remisProzent": 10.5,
+              "teamTreueProzent": 79.9
+            },
+            "5": {
+              "spiele": 200,
+              "remisProzent": 7,
+              "teamTreueProzent": 81.2
+            },
+            "6": {
+              "spiele": 200,
+              "remisProzent": 7.5,
+              "teamTreueProzent": 70.8
+            }
+          }
+        }
+      }
+    },
+    "fechten": {
+      "heute": "solo",
+      "anders": "team",
+      "modi": {
+        "solo": {
+          "spiele": 1000,
+          "remisProzent": 21.5,
+          "teamTreueProzent": 80.1,
+          "feld": {
+            "2": {
+              "spiele": 200,
+              "remisProzent": 37,
+              "teamTreueProzent": 79.4
+            },
+            "3": {
+              "spiele": 200,
+              "remisProzent": 20.5,
+              "teamTreueProzent": 69.8
+            },
+            "4": {
+              "spiele": 200,
+              "remisProzent": 20.5,
+              "teamTreueProzent": 90.4
+            },
+            "5": {
+              "spiele": 200,
+              "remisProzent": 10.5,
+              "teamTreueProzent": 73.7
+            },
+            "6": {
+              "spiele": 200,
+              "remisProzent": 19,
+              "teamTreueProzent": 89.5
+            }
+          }
+        },
+        "team": {
+          "spiele": 1000,
+          "remisProzent": 5.2,
+          "teamTreueProzent": 82.9,
+          "feld": {
+            "2": {
+              "spiele": 200,
+              "remisProzent": 7,
+              "teamTreueProzent": 74.2
+            },
+            "3": {
+              "spiele": 200,
+              "remisProzent": 8,
+              "teamTreueProzent": 77
+            },
+            "4": {
+              "spiele": 200,
+              "remisProzent": 5.5,
+              "teamTreueProzent": 96.6
+            },
+            "5": {
+              "spiele": 200,
+              "remisProzent": 3.5,
+              "teamTreueProzent": 79.3
+            },
+            "6": {
+              "spiele": 200,
+              "remisProzent": 2,
+              "teamTreueProzent": 91.3
+            }
+          }
+        }
+      }
+    },
+    "showcase": {
+      "heute": "team",
+      "anders": "solo",
+      "modi": {
+        "team": {
+          "spiele": 1000,
+          "remisProzent": 0.2,
+          "teamTreueProzent": 89.5,
+          "feld": {
+            "2": {
+              "spiele": 200,
+              "remisProzent": 0.5,
+              "teamTreueProzent": 91.5
+            },
+            "3": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 92.5
+            },
+            "4": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 94.4
+            },
+            "5": {
+              "spiele": 200,
+              "remisProzent": 0.5,
+              "teamTreueProzent": 84.4
+            },
+            "6": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 85.5
+            }
+          }
+        },
+        "solo": {
+          "spiele": 1000,
+          "remisProzent": 13.7,
+          "teamTreueProzent": 89.2,
+          "feld": {
+            "2": {
+              "spiele": 200,
+              "remisProzent": 37.5,
+              "teamTreueProzent": 93.6
+            },
+            "3": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 92.5
+            },
+            "4": {
+              "spiele": 200,
+              "remisProzent": 20.5,
+              "teamTreueProzent": 96.9
+            },
+            "5": {
+              "spiele": 200,
+              "remisProzent": 0.5,
+              "teamTreueProzent": 81.4
+            },
+            "6": {
+              "spiele": 200,
+              "remisProzent": 10,
+              "teamTreueProzent": 85.6
+            }
+          }
+        }
+      }
+    },
+    "eiskunstlauf": {
+      "heute": "team",
+      "anders": "solo",
+      "modi": {
+        "team": {
+          "spiele": 1000,
+          "remisProzent": 0,
+          "teamTreueProzent": 92.1,
+          "feld": {
+            "2": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 92
+            },
+            "3": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 93.5
+            },
+            "4": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 96
+            },
+            "5": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 92
+            },
+            "6": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 85.6
+            }
+          }
+        },
+        "solo": {
+          "spiele": 1000,
+          "remisProzent": 17.2,
+          "teamTreueProzent": 91.7,
+          "feld": {
+            "2": {
+              "spiele": 200,
+              "remisProzent": 28.5,
+              "teamTreueProzent": 97.2
+            },
+            "3": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 92.5
+            },
+            "4": {
+              "spiele": 200,
+              "remisProzent": 39,
+              "teamTreueProzent": 94.3
+            },
+            "5": {
+              "spiele": 200,
+              "remisProzent": 0.5,
+              "teamTreueProzent": 91
+            },
+            "6": {
+              "spiele": 200,
+              "remisProzent": 18,
+              "teamTreueProzent": 83.8
+            }
+          }
+        }
+      }
+    },
+    "wettessen": {
+      "heute": "team",
+      "anders": "solo",
+      "modi": {
+        "team": {
+          "spiele": 1000,
+          "remisProzent": 0,
+          "teamTreueProzent": 91.1,
+          "feld": {
+            "2": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 94
+            },
+            "3": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 90
+            },
+            "4": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 87.5
+            },
+            "5": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 96
+            },
+            "6": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 87.5
+            }
+          }
+        },
+        "solo": {
+          "spiele": 1000,
+          "remisProzent": 11.2,
+          "teamTreueProzent": 91.8,
+          "feld": {
+            "2": {
+              "spiele": 200,
+              "remisProzent": 18,
+              "teamTreueProzent": 97.6
+            },
+            "3": {
+              "spiele": 200,
+              "remisProzent": 0.5,
+              "teamTreueProzent": 86.4
+            },
+            "4": {
+              "spiele": 200,
+              "remisProzent": 20,
+              "teamTreueProzent": 90
+            },
+            "5": {
+              "spiele": 200,
+              "remisProzent": 1,
+              "teamTreueProzent": 92.9
+            },
+            "6": {
+              "spiele": 200,
+              "remisProzent": 16.5,
+              "teamTreueProzent": 92.9
+            }
+          }
+        }
+      }
+    },
+    "i-spy": {
+      "heute": "team",
+      "anders": "solo",
+      "modi": {
+        "team": {
+          "spiele": 1000,
+          "remisProzent": 0,
+          "teamTreueProzent": 71.1,
+          "feld": {
+            "2": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 65.8
+            },
+            "3": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 68
+            },
+            "4": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 70.6
+            },
+            "5": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 67
+            },
+            "6": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 82
+            }
+          }
+        },
+        "solo": {
+          "spiele": 1000,
+          "remisProzent": 18,
+          "teamTreueProzent": 70.6,
+          "feld": {
+            "2": {
+              "spiele": 200,
+              "remisProzent": 42.5,
+              "teamTreueProzent": 74.1
+            },
+            "3": {
+              "spiele": 200,
+              "remisProzent": 1,
+              "teamTreueProzent": 68.7
+            },
+            "4": {
+              "spiele": 200,
+              "remisProzent": 28.5,
+              "teamTreueProzent": 71.1
+            },
+            "5": {
+              "spiele": 200,
+              "remisProzent": 1,
+              "teamTreueProzent": 65.7
+            },
+            "6": {
+              "spiele": 200,
+              "remisProzent": 17,
+              "teamTreueProzent": 76.5
+            }
+          }
+        }
+      }
+    },
+    "spurt": {
+      "heute": "team",
+      "anders": "solo",
+      "modi": {
+        "team": {
+          "spiele": 1000,
+          "remisProzent": 7,
+          "teamTreueProzent": 86.5,
+          "feld": {
+            "2": {
+              "spiele": 200,
+              "remisProzent": 22,
+              "teamTreueProzent": 99.4
+            },
+            "3": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 84
+            },
+            "4": {
+              "spiele": 200,
+              "remisProzent": 3.5,
+              "teamTreueProzent": 83.9
+            },
+            "5": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 80
+            },
+            "6": {
+              "spiele": 200,
+              "remisProzent": 9.5,
+              "teamTreueProzent": 88.5
+            }
+          }
+        },
+        "solo": {
+          "spiele": 1000,
+          "remisProzent": 9.5,
+          "teamTreueProzent": 88.9,
+          "feld": {
+            "2": {
+              "spiele": 200,
+              "remisProzent": 22,
+              "teamTreueProzent": 99.4
+            },
+            "3": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 84
+            },
+            "4": {
+              "spiele": 200,
+              "remisProzent": 6.5,
+              "teamTreueProzent": 86.6
+            },
+            "5": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 80.5
+            },
+            "6": {
+              "spiele": 200,
+              "remisProzent": 19,
+              "teamTreueProzent": 100
+            }
+          }
+        }
+      }
+    },
+    "climbing": {
+      "heute": "team",
+      "anders": "solo",
+      "modi": {
+        "team": {
+          "spiele": 1000,
+          "remisProzent": 4.3,
+          "teamTreueProzent": 95.8,
+          "feld": {
+            "2": {
+              "spiele": 200,
+              "remisProzent": 10,
+              "teamTreueProzent": 100
+            },
+            "3": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 99.5
+            },
+            "4": {
+              "spiele": 200,
+              "remisProzent": 10,
+              "teamTreueProzent": 99.4
+            },
+            "5": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 85
+            },
+            "6": {
+              "spiele": 200,
+              "remisProzent": 1.5,
+              "teamTreueProzent": 95.9
+            }
+          }
+        },
+        "solo": {
+          "spiele": 1000,
+          "remisProzent": 6,
+          "teamTreueProzent": 96.3,
+          "feld": {
+            "2": {
+              "spiele": 200,
+              "remisProzent": 10,
+              "teamTreueProzent": 100
+            },
+            "3": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 99.5
+            },
+            "4": {
+              "spiele": 200,
+              "remisProzent": 11.5,
+              "teamTreueProzent": 100
+            },
+            "5": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 86.5
+            },
+            "6": {
+              "spiele": 200,
+              "remisProzent": 8.5,
+              "teamTreueProzent": 96.2
+            }
+          }
+        }
+      }
+    },
+    "time-trial": {
+      "heute": "team",
+      "anders": "solo",
+      "modi": {
+        "team": {
+          "spiele": 1000,
+          "remisProzent": 1.5,
+          "teamTreueProzent": 88.4,
+          "feld": {
+            "2": {
+              "spiele": 200,
+              "remisProzent": 6,
+              "teamTreueProzent": 76.1
+            },
+            "3": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 81
+            },
+            "4": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 100
+            },
+            "5": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 90
+            },
+            "6": {
+              "spiele": 200,
+              "remisProzent": 1.5,
+              "teamTreueProzent": 94.4
+            }
+          }
+        },
+        "solo": {
+          "spiele": 1000,
+          "remisProzent": 8.1,
+          "teamTreueProzent": 90.2,
+          "feld": {
+            "2": {
+              "spiele": 200,
+              "remisProzent": 25,
+              "teamTreueProzent": 84
+            },
+            "3": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 81
+            },
+            "4": {
+              "spiele": 200,
+              "remisProzent": 0.5,
+              "teamTreueProzent": 100
+            },
+            "5": {
+              "spiele": 200,
+              "remisProzent": 0,
+              "teamTreueProzent": 91.5
+            },
+            "6": {
+              "spiele": 200,
+              "remisProzent": 15,
+              "teamTreueProzent": 93.5
+            }
+          }
+        }
+      }
+    }
+  },
+  "quelle": "scripts/miss-wertungsmodus-team-solo.mjs 20 (Node-Motor, Kaderfamilie live-save, Feld 2..6, beide Seiten)"
+}

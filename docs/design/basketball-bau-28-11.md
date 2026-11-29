@@ -150,7 +150,7 @@ Wirkung aus), Torment von +2,7 auf +2,0; Charisma und Intelligenz bleiben unter 
   Laden und beim Buchen (`stempleBasketballRegel(stempleBasketballPuste(...))`).
 - **Rückweg** `OLY_BASKETBALL_REGEL=puste` (neue Saisons), **Notbremse** `=puste-sofort` (ab dem nächsten gewerteten Spieltag); der
   Puste-Rückweg `OLY_BASKETBALL_PUSTE=alt` schaltet beides ab. Dockerfile, compose (Build-Arg und Container), `.env.example`: neu BAUEN.
-- **Fingerabdruck** (`node scripts/pruefe-wertung-fingerabdruck.mjs --node`): GESAMT `bcabd8088b9d` → **`ac21cc36ea4f`**; es bewegen
+- **Fingerabdruck** (`node scripts/pruefe-wertung-fingerabdruck.mjs --node`): GESAMT `bcabd8088b9d` → **`ac21cc36ea4f`** (auf main mit Battlefield: `e829a3e4995b` → **`d815059dd80e`**); es bewegen
   sich nur `spiele basketball 1|7|42` (1dcbd995722b/4aa24b3936d0/0478707f7e77 → a62d94a20e86/27d3c5a79b5f/051918eb90a5). Die Regel
   „puste“ ist geschützt: `BASKETBALL-DEFENSE-ALT b10903296381` (drei Zeilen `spiele basketball/defense-alt`, bitgleich zu den alten
   Zeilen), außerhalb von GESAMT. Alle anderen Schutzsummen unverändert.

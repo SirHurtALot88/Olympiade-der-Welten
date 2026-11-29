@@ -1,5 +1,6 @@
 "use client";
 
+import type { WertungsModusAnzeige } from "@/lib/resolve/wertungs-modus";
 import { uebersetzeLineupFehler, uebersetzeLineupFehlerListe } from "@/lib/lineups/lineup-fehlertexte";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent as ReactDragEvent, type ReactNode } from "react";
 
@@ -239,6 +240,12 @@ export type LineupNewLookProps = Pick<
    * Disziplin mit Kulissen-Profil). Fehlt die Prop, bleibt die Ansicht unveraendert.
    */
   kulisseBySide?: { d1: LineupKulisseAnzeige | null; d2: LineupKulisseAnzeige | null } | null;
+  /**
+   * WERTUNGSMODUS (28.11., lib/resolve/wertungs-modus.ts, Chris: „das muss auch in der einsatzliste klar sein ob eine diszi team
+   * score hat oder solo score 1v1"): je Disziplin-Seite Marke, Erklaerung und Remis-Hinweis. Fehlt die Prop oder ist die Seite
+   * `null` (Vierer-Pod), zeigt die Ansicht nichts Neues.
+   */
+  wertungsModusBySide?: { d1: WertungsModusAnzeige | null; d2: WertungsModusAnzeige | null } | null;
   /**
    * Team-Power-Auswahl je Diszi (optional, additiv). Fehlt die Prop, bleibt die
    * Ansicht unverändert — dieselbe Konvention wie bei den Formkarten.
@@ -1160,6 +1167,7 @@ export default function LineupNewLook({
   formCardSavePendingSide,
   staffelPairGamesByKey = null,
   kulisseBySide = null,
+  wertungsModusBySide = null,
   teamPowerControlsBySide,
   onAssignTeamPower,
 }: LineupNewLookProps) {
@@ -1863,6 +1871,38 @@ export default function LineupNewLook({
         </header>
 
         {(() => {
+          // WERTUNGSMODUS (28.11.): Team-Score oder Solo-Duelle, mit kurzer Erklaerung und dem Remis-Hinweis fuer diese
+          // Spielerzahl -- dieselben Woerter wie Arena-Banner, Spielplan und Spieltagswertung (lib/resolve/wertungs-modus.ts).
+          const modus = wertungsModusBySide?.[disciplineSide] ?? null;
+          if (!modus) return null;
+          return (
+            <div
+              className={`nl-lineup-wertungsmodus is-${modus.modus}`}
+              data-testid={`nl-lineup-wertungsmodus-${disciplineSide}`}
+              data-modus={modus.modus}
+              title={`${modus.erklaerung} ${modus.remis}`}
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                gap: "6px",
+                margin: "0 0 8px",
+                padding: "6px 10px",
+                borderRadius: "var(--nl-r-card, 10px)",
+                border: `1px solid color-mix(in srgb, ${modus.modus === "solo" ? "var(--nl-accent, #8ab4ff)" : "var(--nl-good, #7ad19b)"} 55%, transparent)`,
+                background: `color-mix(in srgb, ${modus.modus === "solo" ? "var(--nl-accent, #8ab4ff)" : "var(--nl-good, #7ad19b)"} 12%, transparent)`,
+                fontSize: "11px",
+              }}
+            >
+              <strong style={{ color: "var(--nl-ink)", fontWeight: 800 }}>{modus.titel}</strong>
+              {modus.wechselnd ? <span style={{ color: "var(--nl-mut)" }}>· diese Saison</span> : null}
+              <span style={{ color: "var(--nl-mut)", flex: "1 1 100%" }}>{modus.erklaerung}</span>
+              <span style={{ color: "var(--nl-mut)", flex: "1 1 100%" }}>{modus.remis}</span>
+            </div>
+          );
+        })()}
+
+        {(() => {
           // OBERFLAECHEN-EFFEKT (Konzept 4.2 a): auf welchem Platz gespielt wird und was er will,
           // BEVOR man einen Spieler anschaut. Glyphe + Farbe + Text immer zusammen.
           const kulisse = kulisseBySide?.[disciplineSide] ?? null;
@@ -2479,7 +2519,7 @@ export default function LineupNewLook({
                   <li key={slot.disciplineSide} data-art={slot.art}>
                     <span className="nl-lineup-gegner-diszi">
                       {slot.disciplineSide.toUpperCase()} {slot.displayName}
-                      {slot.art === "pod" ? " · Gruppe" : " · vs."}
+                      {slot.art === "pod" ? " · Gruppe" : wertungsModusBySide?.[slot.disciplineSide] ? ` · ${wertungsModusBySide[slot.disciplineSide]!.marke} · vs.` : " · vs."}
                     </span>{" "}
                     {slot.gegnerNamen.length > 0 ? slot.gegnerNamen.join(", ") : "—"}
                   </li>
