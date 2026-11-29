@@ -645,6 +645,16 @@ async function main() {
       phasen[`${praefix}_00_vor_kaufphase`] = { snap: snap(vorKauf) };
       const sumVor = r2(vorKauf.teams.reduce((s, t) => s + t.cash, 0));
       if (STOP_AFTER === "vorkauf") { schreibe(); log("stop-after vorkauf erreicht (SQLite mit --keep aufheben, dann je Variante --resume <saveId> --start-season 2)"); finish(); return; }
+      // Wiederaufnahme nach einem Abbruch MITTEN in der Kaufphase (OOM im geteilten Speicher, 29.11.): der Lauf-Datensatz steht noch auf
+      // "running" und wuerde die Kaufphase ueberspringen (`ai_preseason_already_running`). Nur im Messlauf: Datensatz loeschen, die
+      // Kaufphase setzt auf dem bisher gekauften Stand fort.
+      const offenerLauf = RESUME ? vorKauf.seasonState.aiPreseasonAutomationRuns?.[sid] : null;
+      if (offenerLauf?.status === "running") {
+        const rest = { ...(vorKauf.seasonState.aiPreseasonAutomationRuns ?? {}) };
+        delete rest[sid];
+        persistence.saveSingleplayerState(saveId, { ...vorKauf, seasonState: { ...vorKauf.seasonState, aiPreseasonAutomationRuns: rest } });
+        log(`${praefix} Kaufphase: abgebrochenen Lauf-Datensatz entfernt (Wiederaufnahme)`);
+      }
       const ergebnis = await fuehreKiPreseasonLaufAus({ saveId, seasonId: sid, scope: { room: null, participant: null, activeOwnerId: null }, persistence });
       log(`${praefix} Kaufphase: ${ergebnis.body.reason ?? ergebnis.body.run?.status} (skipped=${ergebnis.body.skipped}) Käufe=${ergebnis.body.run?.transferBuysApplied}`);
       const nach = get().gameState;

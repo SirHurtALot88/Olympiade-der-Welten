@@ -60,6 +60,12 @@ function kennzahlenSaison(l: Lauf, n: 1 | 2): Record<string, number> | null {
     imMinus: endeTeams.filter((t) => t.cash < 0).length,
     schuld: summe(endeTeams.map((t) => t.schuld ?? 0)),
     ligaWert: summe(endeTeams.map((t) => t.cash + t.marktwert)),
+    // Abnahme Sponsor-Topf (Chris): Liga-Wert je Saison innerhalb ±3 %. Anfang Saison 1 = Startkassen (noch kein Kader), Saison 2 = Ende Saison 1.
+    ligaWertDelta: (() => {
+      const anfang = Object.values((n === 1 ? p.s1_00_nach_anlage?.snap : p.s1_04_nach_abschluss?.snap) ?? {});
+      const a = summe(anfang.map((t) => t.cash + (n === 1 ? 0 : t.marktwert)));
+      return a > 0 ? summe(endeTeams.map((t) => t.cash + t.marktwert)) / a - 1 : NaN;
+    })(),
     staerke: mittel(endeTeams.map((t) => t.staerke)),
     sponsor: summe(Object.values(p[`s${n}_04_nach_abschluss`]?.sponsorCashJeTeam ?? {})),
     rho: sp.rho?.liga.rhoMittel ?? NaN,
@@ -71,7 +77,7 @@ function fmt(werte: number[], d: number, prozent = false): string {
   const ok = werte.filter((w) => Number.isFinite(w));
   if (!ok.length) return "–";
   const f = (v: number) =>
-    prozent ? `${Math.round(v * 100)} %` : v.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
+    prozent ? `${(v * 100).toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d })} %` : v.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
   const m = mittel(ok);
   const lo = Math.min(...ok);
   const hi = Math.max(...ok);
@@ -109,6 +115,7 @@ function main() {
     ["Teams im Minus", "imMinus", 0],
     ["Σ Schulden (C)", "schuld", 0],
     ["Liga-Wert Σ Kasse + Σ Kaderwert (C)", "ligaWert", 0],
+    ["Liga-Wert gegen Saisonbeginn", "ligaWertDelta", 1, true],
     ["Kaderstaerke Ø (beste 6)", "staerke", 1],
     ["Σ Sponsor gebucht (C)", "sponsor", 0],
     ["rho je Spiel (Erwartung ~ Leistung), Mittel der Disziplinen", "rho", 3],
