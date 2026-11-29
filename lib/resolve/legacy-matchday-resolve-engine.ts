@@ -55,6 +55,7 @@ import { wendeErgebnisSkalaE1An } from "@/lib/resolve/ergebnis-skala-anwenden";
 import { battlefieldFormatFuer } from "@/lib/resolve/battlefield-format";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
+import { kampfAnkerVariante, kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { wertungEinMassFuer } from "@/lib/resolve/wertung-ein-mass";
 import { wertungsModusAnders, wertungsModusFuer } from "@/lib/resolve/wertungs-modus";
@@ -959,6 +960,7 @@ export function buildLegacyMatchdayResolvePreview(
             playerCount: legacyScorePlayerCountForThisDiscipline,
             ffaRohdatenByPodId: miniDmFfaRohdatenForThisDiscipline,
             battlefieldRohdatenByPodId: battlefieldRohdatenForThisDiscipline,
+            kampfRegel: kampfRegelFuer(base.gameState, base.matchdayId),
           })
         : null;
     const miniDmPodOverridesForThisDiscipline =
@@ -1409,6 +1411,9 @@ export function buildLegacyMatchdayResolvePreview(
                 ? "pusteAlt"
                 : disciplineId === "breaking" && breakingFormatFuer(base.gameState, base.matchdayId) === "gauntlet"
                   ? "gauntletAlt"
+                  : // KAMPF-REGEL (28.11., lib/resolve/kampf-regel.ts): TDM-Duell bzw. Mini-DM-Pod mit der alten Zielwahl -> alte Anker.
+                    kampfAnkerVariante(base.gameState, disciplineId) === "kampfAlt"
+                    ? "kampfAlt"
                   : // WERTUNGSMODUS (28.11.): Disziplin diese Saison im anderen Modus -> Margen dieses Modus (vor "Ein Mass": der
                     // Modus legt das Mass fest, z. B. Fechten im Team-Score = Treffer).
                     wertungsModusAnders(base.gameState, disciplineId)

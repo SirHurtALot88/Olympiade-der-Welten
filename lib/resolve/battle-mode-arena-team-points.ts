@@ -174,6 +174,7 @@ import {
 // (g.kaempfer[].wert aus tdmGefecht()), nicht mehr ein Mass der alten PPS-Duell-Bruecke.
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
+import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { ppSkalaModus, type PpSkalaModus } from "@/lib/resolve/pp-skala";
 import { ppFuerArenaBoxscoreEintrag, resolveArenaPpsReferenz } from "@/lib/resolve/arena-pp-referenz";
@@ -818,7 +819,9 @@ export async function runBattleModeArenaMatchday(
           ? breakingFormatFuer(gameState, matchdayId) === "gauntlet"
             ? "alt"
             : "neu"
-          : "neu",
+          : disciplineId === "tdm"
+            ? kampfRegelFuer(gameState, matchdayId)
+            : "neu",
     ppTagesankerFuer(gameState, matchdayId),
     vorAnkerAus,
   );

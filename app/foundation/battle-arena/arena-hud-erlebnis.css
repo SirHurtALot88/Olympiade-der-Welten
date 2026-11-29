@@ -126,6 +126,8 @@
 .oly-hud-erlebnis .sk .zu.gut{color:var(--gut);border:1px solid rgba(98,211,148,.5)}
 .oly-hud-erlebnis .sk .zu.norm{color:var(--stumm);border:1px solid var(--linie)}
 .oly-hud-erlebnis .sk .zu.schw{color:var(--warn);border:1px solid rgba(255,96,88,.45)}
+.oly-hud-erlebnis .sk .na .zr{display:flex;align-items:center;gap:calc(.4*var(--r));overflow:visible}
+.oly-hud-erlebnis .sk .na .eg{font:700 calc(.7*var(--r))/1 var(--zahl);color:var(--creme);letter-spacing:.04em}
 .oly-hud-erlebnis .sk .im{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;line-height:1}
 .oly-hud-erlebnis .sk .im small{font-size:calc(.56*var(--r));letter-spacing:.14em;text-transform:uppercase;color:var(--stumm);font-weight:700}
 .oly-hud-erlebnis .sk .im b{font-size:calc(2.05*var(--r));color:var(--creme);font-variant-numeric:tabular-nums}
@@ -229,13 +231,14 @@
 .oly-hud-erlebnis .sk.flach .na{gap:calc(.06*var(--r))}
 .oly-hud-erlebnis .sk.flach .na b{font-size:calc(1*var(--r))}
 .oly-hud-erlebnis .sk.flach .zu{font-size:calc(.52*var(--r));padding:0 calc(.35*var(--r))}
+.oly-hud-erlebnis .sk.flach .na .eg{font-size:calc(.6*var(--r))}
 .oly-hud-erlebnis .sk.flach .im em{font-size:calc(.72*var(--r))}
 .oly-hud-erlebnis .sk.flach .pw .rnr{transform:scale(.85);transform-origin:top left}
 .oly-hud-erlebnis .kol.dl:has(.sk.flach){gap:calc(.55*var(--r))}
 /* Karten leicht durchscheinend (die Leinwand steht seit 28.11. zwischen den Spalten, s. "KEINE VERDECKUNG" unten). */
 .oly-hud-erlebnis .sk{background:rgba(8,11,17,.74);backdrop-filter:none}
 .oly-hud-erlebnis .sk.flach .ib{display:none}
-.oly-hud-erlebnis .sk.flach .na span:not(.zu){display:none}
+.oly-hud-erlebnis .sk.flach .na span:not(.zu):not(.zr):not(.eg){display:none}
 .oly-hud-erlebnis .sk.flach .im b{font-size:calc(1.35*var(--r))}
 .oly-hud-erlebnis .sk.flach .im small{display:none}
 .oly-hud-erlebnis .sk.flach .pw svg{width:calc(1.1*var(--r));height:calc(1.1*var(--r))}

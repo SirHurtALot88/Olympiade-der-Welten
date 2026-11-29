@@ -792,6 +792,73 @@
       "zellen": 12,
       "zellenRoh": 12,
       "zensiert": 0
+    },
+    "tdmKampfAlt": {
+      "feldgroessen": {
+        "2": {
+          "rTop": 6.74,
+          "rMed": 0.925,
+          "zellen": 2
+        },
+        "4": {
+          "rTop": 6.48,
+          "rMed": 1.42,
+          "zellen": 2
+        },
+        "5": {
+          "rTop": 6.17,
+          "rMed": 1.27,
+          "zellen": 4
+        },
+        "6": {
+          "rTop": 6.02,
+          "rMed": 1.46,
+          "zellen": 4
+        }
+      },
+      "rTop": 6.24,
+      "rMed": 1.32,
+      "faktor": 0.8013,
+      "medianTagesbester": 6.24,
+      "zellen": 12,
+      "zellenRoh": 12,
+      "zensiert": 0
+    },
+    "mini-dmKampfAlt": {
+      "feldgroessen": {
+        "2": {
+          "rTop": 3.8,
+          "rMed": 1.175,
+          "zellen": 2
+        },
+        "3": {
+          "rTop": 5.31,
+          "rMed": 1.68,
+          "zellen": 2
+        },
+        "4": {
+          "rTop": 5.48,
+          "rMed": 0.655,
+          "zellen": 4
+        },
+        "5": {
+          "rTop": 5.78,
+          "rMed": 1.38,
+          "zellen": 2
+        },
+        "6": {
+          "rTop": 5.51,
+          "rMed": 0.825,
+          "zellen": 2
+        }
+      },
+      "rTop": 5.51,
+      "rMed": 1.02,
+      "faktor": 0.9074,
+      "medianTagesbester": 5.51,
+      "zellen": 12,
+      "zellenRoh": 12,
+      "zensiert": 0
     }
   },
   "battlefieldQuellen": {
@@ -831,5 +898,6 @@
         "new-game-1795347739784-h1794w"
       ]
     }
-  }
+  },
+  "kampfRegelQuellen": "KAMPF-REGEL (28.11., docs/design/kampf-tdm-minidm-28-11.md): `tdmKampfAlt`/`mini-dmKampfAlt` = die Anker vor der neuen Zielwahl (alte Regel, gezeigt = gebucht). `tdm`/`mini-dm` bleiben: die C2-Kurve liest den Rohwert durch die je Regel gefuehrte Referenz (p50/p99,5, neu/alt nachgezogen), die normierte Verteilung ist dieselbe."
 }

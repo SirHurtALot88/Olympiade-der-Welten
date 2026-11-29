@@ -11,6 +11,97 @@
    "p95": 1.5,
    "max": 2,
    "spieler": {
+    "p50": 141.96,
+    "p995": 426.96,
+    "stichprobe": 80640
+   }
+  },
+  "3": {
+   "k": 3,
+   "fixtures": 10080,
+   "luecken": 30240,
+   "m90": 1.33,
+   "median": 0.67,
+   "p75": 1,
+   "p95": 1.67,
+   "max": 2,
+   "spieler": {
+    "p50": 114.19,
+    "p995": 412.82,
+    "stichprobe": 120960
+   }
+  },
+  "4": {
+   "k": 4,
+   "fixtures": 10080,
+   "luecken": 30240,
+   "m90": 1.5,
+   "median": 0.75,
+   "p75": 1,
+   "p95": 1.5,
+   "max": 2,
+   "spieler": {
+    "p50": 100.14,
+    "p995": 404.55,
+    "stichprobe": 161280
+   }
+  },
+  "5": {
+   "k": 5,
+   "fixtures": 10080,
+   "luecken": 30240,
+   "m90": 1.4,
+   "median": 0.6,
+   "p75": 1,
+   "p95": 1.6,
+   "max": 2,
+   "spieler": {
+    "p50": 79.13,
+    "p995": 400.96,
+    "stichprobe": 201600
+   }
+  },
+  "6": {
+   "k": 6,
+   "fixtures": 10080,
+   "luecken": 30240,
+   "m90": 1.33,
+   "median": 0.5,
+   "p75": 1,
+   "p95": 1.5,
+   "max": 2,
+   "spieler": {
+    "p50": 66.47,
+    "p995": 397.13,
+    "stichprobe": 241920
+   }
+  }
+ },
+ "provenienz": {
+  "2026-10-24T16:24:50.879Z": {
+   "repoCommit": "a3a88369666702b91d395b8af8a18087c433ee91",
+   "kWerte": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "mechanismus": "window.__arena.miniDmFfaSonde(kader,{k,...}) -- kaderfeste Simulation, 210 Vierergruppen aus data/generated/kaderfamilie-live-save.json, 24 Events je Gruppe und Saatstrom, 2 Saatstroeme",
+   "skript": "scripts/ziehe-mini-dm-ffa-referenz.mjs"
+  }
+ },
+ "feldgroessenKampfAlt": {
+  "2": {
+   "k": 2,
+   "fixtures": 10080,
+   "luecken": 30239,
+   "m90": 1.5,
+   "median": 1,
+   "p75": 1.5,
+   "p95": 1.5,
+   "max": 2,
+   "spieler": {
     "p50": 145.02,
     "p995": 435.76,
     "stichprobe": 80640
@@ -77,18 +168,29 @@
    }
   }
  },
- "provenienz": {
-  "2026-10-24T16:24:50.879Z": {
-   "repoCommit": "a3a88369666702b91d395b8af8a18087c433ee91",
-   "kWerte": [
-    2,
-    3,
-    4,
-    5,
-    6
-   ],
-   "mechanismus": "window.__arena.miniDmFfaSonde(kader,{k,...}) -- kaderfeste Simulation, 210 Vierergruppen aus data/generated/kaderfamilie-live-save.json, 24 Events je Gruppe und Saatstrom, 2 Saatstroeme",
-   "skript": "scripts/ziehe-mini-dm-ffa-referenz.mjs"
+ "kampfRegel": {
+  "hinweis": "KAMPF-REGEL (28.11., lib/resolve/kampf-regel.ts, docs/design/kampf-tdm-minidm-28-11.md): `feldgroessen` gilt fuer die neue Zielwahl, `feldgroessenKampfAlt` ist die bisherige Referenz (alte Regel). Spieler-p50/p99,5 der neuen sind die alten, mit dem gemessenen Verhaeltnis neu/alt des rohen Beitrags skaliert (Kader-Familie, alle 210 Vierergruppen je k, Node-Motor, OLY_FORM_MODUS=echt); m90 unveraendert, weil die Spanne der Rundenpunkte gleich geblieben ist.",
+  "verhaeltnisNeuZuAlt": {
+   "2": {
+    "p50": 0.9789,
+    "p995": 0.9798
+   },
+   "3": {
+    "p50": 0.9834,
+    "p995": 0.9729
+   },
+   "4": {
+    "p50": 0.9971,
+    "p995": 0.9754
+   },
+   "5": {
+    "p50": 1.0101,
+    "p995": 0.9758
+   },
+   "6": {
+    "p50": 0.9674,
+    "p995": 0.979
+   }
   }
  }
 }

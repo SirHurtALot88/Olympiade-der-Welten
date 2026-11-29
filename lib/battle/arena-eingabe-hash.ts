@@ -16,6 +16,7 @@ import { ppTagesankerFuer } from "@/lib/resolve/pp-tagesanker";
 import { climbingFormatFuer } from "@/lib/resolve/climbing-format";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
+import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { WERTUNG_EIN_MASS_DISZIPLINEN, wertungEinMassFuer } from "@/lib/resolve/wertung-ein-mass";
 import { wertungsModusAnders, wertungsModusFuer } from "@/lib/resolve/wertungs-modus";
@@ -135,7 +136,9 @@ export function berechneArenaEingabeHash(input: {
       ...(WERTUNG_EIN_MASS_DISZIPLINEN.has(input.disciplineId) ? { wertungEinMass: wertungEinMassFuer(input.gameState, input.matchdayId) } : {}),
       // WERTUNGSMODUS (28.11., lib/resolve/wertungs-modus.ts): nur ein von der heutigen Zuordnung ABWEICHENDER Modus steht im Hash
       // (wie im Umschlag) -- die heutige Zuordnung behaelt ihren Hash, ein Moduswechsel verwirft die Vorberechnung.
-      ...(wertungsModusAnders(input.gameState, input.disciplineId) ? { wertungsModus: wertungsModusFuer(input.gameState, input.disciplineId) } : {}) }))
+      ...(wertungsModusAnders(input.gameState, input.disciplineId) ? { wertungsModus: wertungsModusFuer(input.gameState, input.disciplineId) } : {}),
+      // KAMPF-REGEL (28.11., lib/resolve/kampf-regel.ts): nur fuer TDM; jede andere Disziplin behaelt ihren Hash.
+      ...(input.disciplineId === "tdm" ? { kampfRegel: kampfRegelFuer(input.gameState, input.matchdayId) } : {}) }))
     .digest("hex");
 }
 
@@ -196,6 +199,8 @@ export function berechneMiniDmFfaEingabeHash(input: {
         teile,
         mutatoren,
         motorHash: leseMotorDateiHash(),
+        // KAMPF-REGEL (28.11., lib/resolve/kampf-regel.ts): Zielwahl/Laufwege bestimmen den Pod mit.
+        kampfRegel: kampfRegelFuer(input.gameState, input.matchdayId),
       }),
     )
     .digest("hex");

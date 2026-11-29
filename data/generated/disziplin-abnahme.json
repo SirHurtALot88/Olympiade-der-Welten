@@ -1227,10 +1227,72 @@
   },
   "tdm": {
    "chassis": "kampf",
-   "rhoJeSpiel": 0.9,
+   "rhoJeSpiel": 0.91,
    "rhoSpannweite": 0.068,
-   "rhoSaison": 0.958,
+   "rhoSaison": 0.944,
    "rhoJeGefechtMedianJeK": {
+    "2": [
+     0.871,
+     0.852
+    ],
+    "3": [
+     0.86,
+     0.849
+    ],
+    "4": [
+     0.849,
+     0.852
+    ],
+    "5": [
+     0.83,
+     0.837
+    ],
+    "6": [
+     0.859,
+     0.845
+    ]
+   },
+   "rhoMessung": {
+    "befehl": "OLY_FORM_MODUS=echt node scripts/miss-tdm-gefecht-abnahme.mjs 4 --je-seite=2..6 --node --kampf=neu (Gefecht) und node scripts/miss-alle-disziplinen.mjs --node 24 tdm (Kopfwert disziplinProbe)",
+    "spiele": 24,
+    "kaderVarianten": 10,
+    "kaderQuelle": "data/generated/kaderfamilie-live-save.json"
+   },
+   "pp": [
+    13.0,
+    12.9
+   ],
+   "ppMessung": {
+    "befehl": "OLY_FORM_MODUS=echt node scripts/miss-tdm-gefecht-abnahme.mjs --nur-pp --pp=48 --pp-je-seite=3,6 --node --kampf=neu",
+    "laeufe": 48,
+    "anhebung": 15,
+    "mutatoren": "je-lauf",
+    "saatStroeme": [
+     0,
+     10000000
+    ]
+   },
+   "datum": "2026-11-29",
+   "commit": "76eb38f4d",
+   "rhoFrisch": true,
+   "ppFrisch": true,
+   "anmerkung": "KAMPF-ZIELWAHL (28.11., docs/design/kampf-tdm-minidm-28-11.md, Stempel seasonState.kampfRegel): Ort im Protokoll, Laufwege mit Flanke/Abstand, Schlag nur aus Reichweite, Zielwahl aus Naehe, Bindung, Klugheit (Intelligence+Awareness) und Persoenlichkeit. rho je Gefecht Median 0,830-0,871 bei k=2..6 (alte Regel 0,816-0,852), Pp 12,9-16,2; Kopfwert disziplinProbe 0,910/0,944. | VORHER: KAMPF BIS ZUM ENDE (21.11., Chris: keine Respawns, EIN Kampf bis ein Team ausgeschaltet ist, nicht nach Zeit abbrechen): TDM_GEFECHT takte 20->80 (Notbremse) mit Sudden-Death-Eskalation ab Takt 30 (+6 %/Takt Wucht), wertung.takt 2->0,5 (Ueberlebensbonus, hielt rho nach dem laengeren Kampf unten), taktSek 4->1,7 (Anzeige). rho je Gefecht Median 0,816-0,852 (vorher 0,801-0,839), Pp 13,1-16,5 bei k=2..6 (k=6: 13,4/13,6; vorher 12,6/13,2). Die zwei Kopfzahlen rhoJeSpiel/rhoSaison stammen aus disziplinProbe und bewegen sich nicht. | VORHER: FORMKARTEN ECHT (18.11.): seit diesem Stand liest tdm die gespielte Formkarte statt der Ersatzkarte; Kopfwerte mit OLY_FORM_MODUS=echt gemessen, die Ersatzkarten-Werte stehen unter formkarten.ersatzVorher.  | VORHER: BUDGET-KONSERVIERUNG 15.11. (Task #135, 'Budget-Konformitaet verifizieren'): frisch auf main 2d4153b4b nachgemessen, erstmals Pp mit dem Protokollstandard n=48 statt n=24. rho je Gefecht 0,801-0,839 bei jedem k=2..6 in beiden Saatstroemen (Saison 0,854-0,922) -- ueber der 0,80-Schranke, Kopfwert k=6/Strom 0 0,839 (vorher 0,813). Pp 14,6/14,7 (vorher 16,8/14,2 bei n=24) -- damit unter dem angestrebten Optimum <15 in beiden Stroemen, OHNE Code- oder Rezeptaenderung (die alte Zahl war das hoehere Rauschen von n=24). Budget-Konformitaet per Bauart: tdmGefecht() hat kein Sub-Skill-Rezept, es liest die Matrixgewichte BASIS_JE_DISC.tdm direkt als Kanalstaerken (TDM_GEFECHT, dieselbe Gefecht-Bauweise wie Battlefields BF_FFA_GRUND). Ist-Anteile k=6, Strom 0: power 25,7 (Matrix 28), health 16,2 (20), charisma 14,5 (10), spirit 12,9 (12), stamina 12,9 (14), intelligence 6,5 (6), determination 5,9 (6), awareness 3,4 (2), torment 2,0 (2). Groesste Einzelabweichung charisma +4,5 / health -3,8 -- keine Nachjustierung, weil sie nur ueber die TDM_GEFECHT-Hebel ginge und CLAUDE.md-Vorrang rho > Pp-Optimierung gilt. Vorherige Historie: TDM-Gefecht-Verdrahtung 11.11., tdmGefecht() ersetzt die alte PPS-Duell-Bruecke (rho 0,324).",
+   "formkarten": {
+    "modus": "echt",
+    "quelle": "docs/design/formkarten-alle-disziplinen-18-11.md",
+    "ersatzVorher": {
+     "rhoJeSpiel": 0.839,
+     "rhoSpannweite": 0.346,
+     "rhoSaison": 0.913,
+     "pp": [
+      14.6,
+      14.7
+     ],
+     "datum": "2026-11-15",
+     "commit": "2d4153b4b"
+    }
+   },
+   "rhoJeGefechtMedianJeKAlt": {
     "2": [
      0.816,
      0.837
@@ -1252,46 +1314,15 @@
      0.818
     ]
    },
-   "rhoMessung": {
-    "befehl": "OLY_FORM_MODUS=echt node scripts/miss-alle-disziplinen.mjs 24 tdm -- Formkarten in allen Disziplinen, 18.11.",
-    "spiele": 24,
-    "kaderVarianten": 10,
-    "kaderQuelle": "data/generated/kaderfamilie-live-save.json",
-    "statistik": "rho je Gefecht (kaderfest, 30 Paare, 4 Gefechte je Paar, OLY_FORM_MODUS=echt node scripts/miss-tdm-gefecht-abnahme.mjs 4 --je-seite=2..6): Median 0,816-0,852 bei jedem k=2..6 in beiden Saatstroemen; 100 % der Gefechte enden durch Ausscheiden einer Seite (vorher 60-68 %), mittlere Dauer 19,7-20,5 Takte. Kopfwert rhoJeSpiel/rhoSaison unveraendert aus miss-alle-disziplinen (disziplinProbe, 0,901/0,958)."
-   },
-   "pp": [
-    13.4,
-    13.6
-   ],
-   "ppMessung": {
-    "befehl": "OLY_FORM_MODUS=echt node scripts/miss-tdm-gefecht-abnahme.mjs --nur-pp --pp=48 --pp-je-seite=2..6",
-    "laeufe": 48,
-    "anhebung": 15,
-    "mutatoren": "je-lauf",
-    "saatStroeme": [
-     0,
-     10000000
+   "ppJeK": {
+    "3": [
+     13.3,
+     16.2
+    ],
+    "6": [
+     13.0,
+     12.9
     ]
-   },
-   "datum": "2026-11-21",
-   "commit": "c913f0ab7",
-   "rhoFrisch": true,
-   "ppFrisch": true,
-   "anmerkung": "KAMPF BIS ZUM ENDE (21.11., Chris: keine Respawns, EIN Kampf bis ein Team ausgeschaltet ist, nicht nach Zeit abbrechen): TDM_GEFECHT takte 20->80 (Notbremse) mit Sudden-Death-Eskalation ab Takt 30 (+6 %/Takt Wucht), wertung.takt 2->0,5 (Ueberlebensbonus, hielt rho nach dem laengeren Kampf unten), taktSek 4->1,7 (Anzeige). rho je Gefecht Median 0,816-0,852 (vorher 0,801-0,839), Pp 13,1-16,5 bei k=2..6 (k=6: 13,4/13,6; vorher 12,6/13,2). Die zwei Kopfzahlen rhoJeSpiel/rhoSaison stammen aus disziplinProbe und bewegen sich nicht. | VORHER: FORMKARTEN ECHT (18.11.): seit diesem Stand liest tdm die gespielte Formkarte statt der Ersatzkarte; Kopfwerte mit OLY_FORM_MODUS=echt gemessen, die Ersatzkarten-Werte stehen unter formkarten.ersatzVorher.  | VORHER: BUDGET-KONSERVIERUNG 15.11. (Task #135, 'Budget-Konformitaet verifizieren'): frisch auf main 2d4153b4b nachgemessen, erstmals Pp mit dem Protokollstandard n=48 statt n=24. rho je Gefecht 0,801-0,839 bei jedem k=2..6 in beiden Saatstroemen (Saison 0,854-0,922) -- ueber der 0,80-Schranke, Kopfwert k=6/Strom 0 0,839 (vorher 0,813). Pp 14,6/14,7 (vorher 16,8/14,2 bei n=24) -- damit unter dem angestrebten Optimum <15 in beiden Stroemen, OHNE Code- oder Rezeptaenderung (die alte Zahl war das hoehere Rauschen von n=24). Budget-Konformitaet per Bauart: tdmGefecht() hat kein Sub-Skill-Rezept, es liest die Matrixgewichte BASIS_JE_DISC.tdm direkt als Kanalstaerken (TDM_GEFECHT, dieselbe Gefecht-Bauweise wie Battlefields BF_FFA_GRUND). Ist-Anteile k=6, Strom 0: power 25,7 (Matrix 28), health 16,2 (20), charisma 14,5 (10), spirit 12,9 (12), stamina 12,9 (14), intelligence 6,5 (6), determination 5,9 (6), awareness 3,4 (2), torment 2,0 (2). Groesste Einzelabweichung charisma +4,5 / health -3,8 -- keine Nachjustierung, weil sie nur ueber die TDM_GEFECHT-Hebel ginge und CLAUDE.md-Vorrang rho > Pp-Optimierung gilt. Vorherige Historie: TDM-Gefecht-Verdrahtung 11.11., tdmGefecht() ersetzt die alte PPS-Duell-Bruecke (rho 0,324).",
-   "formkarten": {
-    "modus": "echt",
-    "quelle": "docs/design/formkarten-alle-disziplinen-18-11.md",
-    "ersatzVorher": {
-     "rhoJeSpiel": 0.839,
-     "rhoSpannweite": 0.346,
-     "rhoSaison": 0.913,
-     "pp": [
-      14.6,
-      14.7
-     ],
-     "datum": "2026-11-15",
-     "commit": "2d4153b4b"
-    }
    }
   },
   "mini-dm": {
@@ -1338,7 +1369,67 @@
    "commit": "ace43062",
    "rhoFrisch": true,
    "ppFrisch": true,
-   "anmerkung": "PP FRISCH 15.11.: 6,8/6,9 auf main fbcdc6fab (vorher 8,7/9,0 aus der Doku, nicht frisch). rho/datum/commit dieses Eintrags gehoeren weiter zur rho-Messung vom 16.10. Median je Runde genau 0,800 (nicht ueber 0,80); gebuchte Einheit waere der Event-Platz — s. docs/design/pps-duell-bruecke-punkteverhaeltnis-16-10.md Abschnitt 4."
+   "anmerkung": "KAMPF-ZIELWAHL (28.11., docs/design/kampf-tdm-minidm-28-11.md): neue Zielwahl/Laufwege im FFA, rho je Runde Mittel 0,810-0,834 bei k=2..6 (alt 0,800-0,834), Median je Runde weiter 0,800 (vier Kaempfer, diskret) -- rhoJeSpiel bleibt 0,8. | VORHER: PP FRISCH 15.11.: 6,8/6,9 auf main fbcdc6fab (vorher 8,7/9,0 aus der Doku, nicht frisch). rho/datum/commit dieses Eintrags gehoeren weiter zur rho-Messung vom 16.10. Median je Runde genau 0,800 (nicht ueber 0,80); gebuchte Einheit waere der Event-Platz — s. docs/design/pps-duell-bruecke-punkteverhaeltnis-16-10.md Abschnitt 4.",
+   "rhoJeRundeMittelJeK": {
+    "2": [
+     0.81,
+     0.817
+    ],
+    "3": [
+     0.826,
+     0.834
+    ],
+    "4": [
+     0.832,
+     0.83
+    ],
+    "5": [
+     0.832,
+     0.833
+    ],
+    "6": [
+     0.828,
+     0.826
+    ]
+   },
+   "rhoJeRundeMittelJeKAlt": {
+    "2": [
+     0.8,
+     0.814
+    ],
+    "3": [
+     0.821,
+     0.825
+    ],
+    "4": [
+     0.834,
+     0.83
+    ],
+    "5": [
+     0.825,
+     0.826
+    ],
+    "6": [
+     0.82,
+     0.82
+    ]
+   },
+   "rhoMessungKampf": {
+    "befehl": "OLY_FORM_MODUS=echt node scripts/miss-mini-dm-ffa-abnahme.mjs 6 --k=2..6 --nur-k --node --kampf=neu|alt",
+    "datum": "2026-11-29"
+   },
+   "ppKampfNeu": {
+    "k4": [
+     7.7,
+     7.6
+    ],
+    "k6": [
+     8.4,
+     8.2
+    ],
+    "befehl": "OLY_FORM_MODUS=echt node scripts/miss-mini-dm-ffa-abnahme.mjs 6 --nur-pp --pp=24 --k=4,6 --nur-k --node --kampf=neu",
+    "laeufe": 24
+   }
   },
   "mini-dm-ffa": {
    "format": "FFA (gespielt), VARIABLE Kadergroesse k=2..6 Rollenrunden je Event (MINI_DM_FFA_SLOTS_JE_K, PR 2 des 6-PR-Opus-Plans 21.10., Commit a3a88369) — ERGAENZT die bestehende 'mini-dm'-Zeile (fester 4er-Pfad), ueberschreibt sie nicht",
