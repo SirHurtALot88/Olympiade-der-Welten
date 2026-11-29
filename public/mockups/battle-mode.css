@@ -1146,6 +1146,12 @@
     opacity:0;transition:opacity .35s ease,transform .35s ease}
   .oly-battle-arena.oly-battle-arena .bbugcallout.zu{opacity:1;transform:translate(-50%,0)}
   .oly-battle-arena.oly-battle-arena .bbugcallout[hidden]{display:none}
+  /* BATTLEFIELD-POD (28.11.): schmale, halbtransparente Einblendung links oben unter der Tafel, nie ueber einer Zone. */
+  .oly-battle-arena.oly-battle-arena .bbugcallout.bfpod,
+  .oly-battle-arena.oly-battle-arena .bbugcallout.bfpod.zu{left:.8%;transform:none;max-width:24%;text-align:left;
+    padding:4px 9px;background:rgba(15,19,26,.7);font-size:11px}
+  .oly-battle-arena.oly-battle-arena .bbugcallout.bfpod .cotitel{font-size:12px}
+  .oly-battle-arena.oly-battle-arena .bbugcallout.bfpod .cosatz{font-size:11px;margin-top:1px}
   .oly-battle-arena.oly-battle-arena .bbugcallout em{display:block;font-style:normal;
     font-size:.78em;font-weight:500;color:#c3ccd8;letter-spacing:0;margin-top:2px;
     text-transform:none}

@@ -203,6 +203,14 @@ try {
       try { orte3.push([`spieleBattlefieldPod/orte3 ${saat}`, A.spieleBattlefieldPod(vierTeams, saat, null, { format: "orte3" })]); }
       catch (e) { orte3.push([`spieleBattlefieldPod/orte3 ${saat}`, "FEHLER " + String(e)]); }
     }
+    // BATTLEFIELD-POD IM FORMAT "DOMINATION5" (Rueckweg seit Fuenf Punkte frei, 28.11., docs/design/battlefield-bau-28-11.md):
+    // eigene Eintraege AUSSERHALB von GESAMT; GESAMT rechnet den Pod in der Motor-Vorgabe "domination5frei". Die erste Zeile
+    // hat dieselbe Saat wie die `spieleBattlefieldPod`-Zeile und muss deren Wert vom 22.11. (2271b1fad9a4) treffen.
+    const d5 = [];
+    for (const saat of ["save:s1:md7:bf", "save:s1:md8:bf", "save:s2:md3:bf"]) {
+      try { d5.push([`spieleBattlefieldPod/domination5 ${saat}`, A.spieleBattlefieldPod(vierTeams, saat, null, { format: "domination5" })]); }
+      catch (e) { d5.push([`spieleBattlefieldPod/domination5 ${saat}`, "FEHLER " + String(e)]); }
+    }
     // TDM-GEFECHT (21.11.): die Buchung rechnet TDM ueber spieleTdmGefecht() (tdmGefecht), NICHT ueber `spiele tdm`
     // (altes Echtzeit-Duell) -- ohne diese Zeilen war das produktive TDM vom Fingerabdruck ungeschuetzt. Eigene Summe
     // AUSSERHALB von GESAMT, damit GESAMT (75 Eintraege) vergleichbar bleibt.
@@ -258,7 +266,7 @@ try {
         catch (e) { wmHeute.push([`${d}/modus-heute ${s}`, "FEHLER " + String(e)]); }
       }
     }
-    return { aus, kontakt, standard, orte3, tdmGefecht, torwartAlt, pusteAlt, gauntletAlt, einMassAlt, wmAnders, wmHeute };
+    return { aus, kontakt, standard, orte3, d5, tdmGefecht, torwartAlt, pusteAlt, gauntletAlt, einMassAlt, wmAnders, wmHeute };
   }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG });
   for (const [name, wert] of ergebnis.aus) console.log(`${h(wert)}  ${name}`);
   console.log(`GESAMT ${h(ergebnis.aus)} (${ergebnis.aus.length} Eintraege)`);
@@ -266,6 +274,8 @@ try {
   if (ergebnis.standard?.length) console.log(`CLIMBING-STANDARD ${h(ergebnis.standard)} (${ergebnis.standard.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.orte3 || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.orte3?.length) console.log(`BATTLEFIELD-ORTE3 ${h(ergebnis.orte3)} (${ergebnis.orte3.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.d5 || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.d5?.length) console.log(`BATTLEFIELD-D5 ${h(ergebnis.d5)} (${ergebnis.d5.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.torwartAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.torwartAlt?.length) console.log(`HOCKEY-TORWART-ALT ${h(ergebnis.torwartAlt)} (${ergebnis.torwartAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.pusteAlt || []) console.log(`${h(wert)}  ${name}`);

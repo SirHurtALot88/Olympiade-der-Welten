@@ -1401,6 +1401,8 @@ export function buildLegacyMatchdayResolvePreview(
         podVariante:
           disciplineId === "battlefield" && battlefieldFormatFuer(base.gameState, base.matchdayId) === "orte3"
             ? "orte3"
+            : disciplineId === "battlefield" && battlefieldFormatFuer(base.gameState, base.matchdayId) === "domination5"
+            ? "d5"
             : disciplineId === "hockey" && hockeyTorwartFuer(base.gameState, base.matchdayId) === "alt"
               ? "torwartAlt"
               : disciplineId === "basketball" && basketballPusteFuer(base.gameState, base.matchdayId) === "alt"
