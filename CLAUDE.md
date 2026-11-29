@@ -824,6 +824,21 @@ gelaufen.
 
 `node scripts/pruefe-wertung-fingerabdruck.mjs` laesst die Wertung (alle Disziplinen, Spurt-Formate
 Hatz/HYROX mit Saaten 1/7/42) ueber den Node-Motor laufen und gibt eine Pruefsumme aus.
+**Stand 29.11. (Hockey-Rollen mit Pp-Runde, `docs/design/hockey-rollen-bau-28-11.md`): GESAMT 14f05085891d (93)**; gegenueber main
+`04d6b45ae3ee` (Buehne mehr Inhalt) bewegen sich NUR `spiele hockey 1|7|42` (1e83d67c8161/86de5c3617bf/d7bf5303d471 -> 61abc6949cc7/0a5906b97aeb/
+90f40ebd443e); die Torwart-Regel vom 22.11. ohne Rollen steht als `HOCKEY-ROLLEN-ALT 9d5f54e16910` (3 Zeilen `spiele hockey/rollen-alt`,
+bit-identisch zu den frueheren Hockey-Zeilen) AUSSERHALB von GESAMT. Inhalt: Abwehr-Kanal im Spielerwert (xGV = verhinderte erwartete Tore,
+Schusslinie, erwartete Vorlagen, Steals/Blocks/Checks als Erwartung), Rollen ueber `FELDSPIEL_ROLLEN.hockey` (Defensive mit Help Defense,
+Scorer, Playmaker; Marke O/P/D/T an der Figur, Boxscore Rolle/xGV/O/D), Torwart ab 3 je Seite, 2 gegen 2 ein Offensiver und ein Defensiver,
+Torwart-Basis je Feldgroesse (3 je Seite 30), Point der Defensiven je Feldspielerzahl (`dJe`: 125/150/200/240 px) und ein eigenes Rezept der
+Regel (`HK_ROLLEN_KONSTANTE.rezept`: TECHNIK/PARADE/ABWEHR/AUFBAU mit weniger will/awareness/dexterity, mehr stamina/speed;
+`battle-mode.rezepte.js` und Matrix unveraendert). Stempel `seasonState.hockeyRollen` (`lib/resolve/hockey-rollen.ts`, Abfrage
+`hockeyRollenFuer`/`hockeyFormatFuer`), Rueckweg `OLY_HOCKEY_ROLLEN=alt`, Notbremse `=alt-sofort`, Messhebel
+`window.__arena.hockeyRollen("alt")`; Umschlag `formatByDisciplineId.hockey` = "alt" | "neu" | "rollen" (Build-Arg auch im GHCR-Workflow).
+Anker je Regel: `hockeyRollenAlt` (PP) und `duellRollenAlt` (E1) tragen die alten Werte. rho je Spiel 0,681 -> 0,815 (miss-alle 24,
+Saison 0,853), je Feldgroesse 2/3/4/5/6 0,768/0,814/0,796/0,814/0,789 (n=96); Rollen-Paritaet jede Rolle +-10 %; Pp gepoolt 17,3 / 19,9
+(28.11. ohne Rezept 34,2/44,9). Teilwert-Sonde `window.__arena.subskillEinflussVon`, `scripts/sondiere-hockey-subskill-einfluss.mjs`.
+Alle anderen Schutzsummen unveraendert.
 **Stand 29.11. (Buehne mehr Inhalt, `docs/design/buehne-mehr-inhalt-29-11.md`): GESAMT 04d6b45ae3ee (93)**; gegenueber main `cb73ac02bd42` (Takeshi langer Kurs)
 bewegen sich NUR `spiele showcase|wettessen|speed-schach 1|7|42` und `spieleBuehneDuell speed-schach 1|7|42` (12 Zeilen). Der Einzelblock steht als
 `BUEHNE-INHALT-ALT 35fd8a95e19f` (18 Zeilen, je Zeile der alte Wert) AUSSERHALB von GESAMT; WERTUNGSMODUS-ANDERS -> `e61a20af68eb`, WERTUNGSMODUS-HEUTE

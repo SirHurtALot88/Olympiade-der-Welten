@@ -21,8 +21,9 @@ describe("Hockey-Anker je Torwart-Regel", () => {
   });
 
   it("PP: derselbe Rohwert ergibt je Regel verschiedene Skalenwerte, ohne Variante gilt die neue Regel", () => {
-    const alt = skaliereUngedeckelt("hockey", 3, 0, { modus: "an", playerCount: 5, variante: "torwartAlt" });
-    const neu = skaliereUngedeckelt("hockey", 3, 0, { modus: "an", playerCount: 5 });
+    const alt = skaliereUngedeckelt("hockey", 5, 0, { modus: "an", playerCount: 5, variante: "torwartAlt" });
+    const neu = skaliereUngedeckelt("hockey", 5, 0, { modus: "an", playerCount: 5 });
+    // Rohwert 5, nicht 3: seit der Rollen-Regel (29.11.) schneiden sich alte und neue Kurve genau bei 3 (beide 2,45).
     expect(alt).not.toBe(neu);
     // Richtung nicht festgeschrieben: sie folgt der Kalibrierung (alt R_top 6,84, neu seit 23.11. 7,35 -> derselbe Rohwert gibt weniger).
     expect(neu).toBeGreaterThan(0);

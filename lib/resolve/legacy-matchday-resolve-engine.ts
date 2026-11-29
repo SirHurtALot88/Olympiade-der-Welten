@@ -60,6 +60,7 @@ import { zeitfahrenStreckeAnkerVariante } from "@/lib/resolve/zeitfahren-strecke
 import { takeshiKursAnkerVariante } from "@/lib/resolve/takeshi-kurs";
 import { buehneInhaltAnkerVariante } from "@/lib/resolve/buehne-inhalt";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
+import { hockeyFormatFuer } from "@/lib/resolve/hockey-rollen";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { wertungEinMassFuer } from "@/lib/resolve/wertung-ein-mass";
 import { wertungsModusAnders, wertungsModusFuer } from "@/lib/resolve/wertungs-modus";
@@ -1413,6 +1414,9 @@ export function buildLegacyMatchdayResolvePreview(
             ? "d5"
             : disciplineId === "hockey" && hockeyTorwartFuer(base.gameState, base.matchdayId) === "alt"
               ? "torwartAlt"
+              : // HOCKEY-ROLLEN (28.11.): Torwart-Regel ohne Rollen -> die Anker von vor der Rollen-Regel (`duellRollenAlt`).
+                disciplineId === "hockey" && hockeyFormatFuer(base.gameState, base.matchdayId) === "neu"
+              ? "rollenAlt"
               : disciplineId === "basketball" && basketballPusteFuer(base.gameState, base.matchdayId) === "alt"
                 ? "pusteAlt"
                 : // BASKETBALL-REGEL (28.11.): Puste ohne Defense -> die Anker von vor der Defense-Regel (`duellDefenseAlt`).
