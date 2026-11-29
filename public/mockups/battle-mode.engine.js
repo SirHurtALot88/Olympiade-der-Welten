@@ -61877,7 +61877,7 @@
     // die Uhr im HUD zaehlt weiter Simulationssekunden ("1:30"). Wer es schneller will, nimmt
     // 2x. Reine Praesentation wie oben: Sonden laufen nie durch zeitFaktor(), der
     // Wertungs-Fingerabdruck ist unveraendert (nachgemessen).
-    basketball:1.5,
+    basketball:1.0,
     // Hockey bekommt denselben Faktor aus demselben Grund (Chris' Fund zur Hektik auf dem
     // Court): 240 s Simulationszeit werden damit zu rund 8 Minuten Zuschauzeit. Eishockey
     // ist im Original schneller als Basketball, aber die Lesbarkeit auf einem 1240x470
