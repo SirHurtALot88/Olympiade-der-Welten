@@ -243,9 +243,9 @@ const FoundationMerklisteHost = dynamic(() => import("@/app/foundation/merkliste
   ssr: false,
   loading: () => <FoundationPanelSkeleton label="Merkliste wird geladen…" />,
 });
-const FoundationDiszisHost = dynamic(() => import("@/app/foundation/ranks-v2/FoundationDiszisHost"), {
+const SpielplanModern = dynamic(() => import("@/app/foundation/spielplan-modern/SpielplanModern"), {
   ssr: false,
-  loading: () => <FoundationPanelSkeleton label="Diszis werden geladen…" />,
+  loading: () => <FoundationPanelSkeleton label="Spielplan wird geladen…" />,
 });
 const FoundationDisciplineStageHost = dynamic(() => import("@/app/foundation/discipline-stage/FoundationDisciplineStageHost"), {
   ssr: false,
@@ -417,7 +417,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   foundationAllTimeTableHostProps,
   foundationSeasonArchiveHostProps,
   foundationMerklisteHostProps,
-  foundationDiszisHostProps,
+  spielplanModernProps,
   foundationMarketV2ShellHostProps,
   foundationMatchdayResultHostProps,
   foundationHistoryV2HostProps,
@@ -2850,7 +2850,12 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           {activeView === "allTimeTable" ? <FoundationAllTimeTableHost {...foundationAllTimeTableHostProps} /> : null}
           {activeView === "seasonArchive" ? <FoundationSeasonArchiveHost {...foundationSeasonArchiveHostProps} /> : null}
 
-          {activeView === "diszis" ? <FoundationDiszisHost {...foundationDiszisHostProps} /> : null}
+          {activeView === "diszis" ? (
+            <SpielplanModern
+              {...spielplanModernProps}
+              onNavigate={(ziel) => setFoundationView(ziel, setActiveView, { push: true })}
+            />
+          ) : null}
           {/* S4/A4 (Audit Spieltag): Der frühere Standalone-View `disciplineStage` ist
               entfallen — die Bühne rendert jetzt im `matchdayArena`-View (siehe oben).
               Wer diese Ansicht trotzdem ansteuert (alter Link/Lesezeichen), bekam bis

@@ -1,0 +1,130 @@
+"use client";
+
+/**
+ * Gemeinsame Bausteine der Spielplan-Seite (29.11.): Kontext, Wappen, Disziplin-Kuerzel, Marken, Zahlenformat.
+ * Reine Darstellung; gerechnet wird in `lib/foundation/spielplan-modell.ts`.
+ */
+import type { CSSProperties } from "react";
+
+import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
+import type { SpAchse, SpielplanModell, SpSlot, SpTeam } from "@/lib/foundation/spielplan-modell";
+import { SP_ACHSE_KURZ } from "@/lib/foundation/spielplan-modell";
+
+export type SpAnsicht = "saison" | "kalender" | "disziplinen";
+
+export type SpKontext = {
+  modell: SpielplanModell;
+  /** Team des Betrachters (`activeManagerTeamId`), `null` ohne Manager. */
+  ownTeamId: string | null;
+  liga: 1 | 2;
+  /** Team, dessen Weg gezeigt wird (Standard das eigene). */
+  blickId: string;
+  /** Gewaehlter Spieltag (1-basiert). */
+  st: number;
+  /** Disziplin-Filter (Id) oder `null`. */
+  dFilter: string | null;
+  setSt: (nr: number) => void;
+  setBlick: (teamId: string) => void;
+  setD: (disziplinId: string | null) => void;
+  setAnsicht: (a: SpAnsicht) => void;
+  onOpenTeam?: (teamId: string) => void;
+  onNavigate?: (ziel: "lineup" | "matchdayArena" | "seasonV2") => void;
+};
+
+/** Dreibuchstaben-Kuerzel der Disziplinen (wie im Mockup). */
+export const DISZ_KUERZEL: Record<string, string> = {
+  tdm: "TDM",
+  "mini-dm": "MDM",
+  battlefield: "BF",
+  gewichtheben: "GEW",
+  climbing: "CLI",
+  staffel: "STA",
+  "time-trial": "TT",
+  spurt: "SPU",
+  tennis: "TEN",
+  hockey: "HOC",
+  showcase: "SHO",
+  "speed-schach": "SCH",
+  "takeshis-castle": "TAK",
+  breaking: "BRK",
+  wettessen: "WET",
+  basketball: "BAS",
+  football: "FOO",
+  eiskunstlauf: "EIS",
+  fechten: "FEC",
+  "i-spy": "SPY",
+};
+
+export function kuerzelVon(id: string, name?: string): string {
+  return DISZ_KUERZEL[id] ?? (name ?? id).replace(/[^A-Za-z]/g, "").slice(0, 3).toUpperCase();
+}
+
+/** Zahl mit deutschem Komma. */
+export function deZahl(n: number, nk = 1): string {
+  return (Math.round(n * 10 ** nk) / 10 ** nk).toFixed(nk).replace(".", ",");
+}
+
+export function Wappen({ team, klasse }: { team: Pick<SpTeam, "logoSrc" | "initials" | "name"> | undefined; klasse?: string }) {
+  if (!team) return <span className={`spm-wap ${klasse ?? ""}`} />;
+  return team.logoSrc ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img className={`spm-wap ${klasse ?? ""}`} src={team.logoSrc} alt="" loading="lazy" />
+  ) : (
+    <span className={`spm-wap ph ${klasse ?? ""}`}>{team.initials}</span>
+  );
+}
+
+/** Kleine Disziplin-Marke in Achsenfarbe (mit Kuerzel). */
+export function DiszMarke({ slot, extra, zusatz }: { slot: Pick<SpSlot, "disziplinId" | "name" | "achse" | "pod" | "modus" | "modusMarke">; extra?: string; zusatz?: string }) {
+  return (
+    <span className={`spm-dt a-${slot.achse}${slot.pod ? " pod" : ""}`} title={`${slot.name}${slot.pod ? " · Vierergruppe" : slot.modusMarke ? ` · ${slot.modusMarke}` : ""}`}>
+      {kuerzelVon(slot.disziplinId, slot.name)}
+      {zusatz ? <small>{zusatz}</small> : null}
+      {extra ? <small>{extra}</small> : null}
+    </span>
+  );
+}
+
+/** Wertungsmodus als Marke: genau "Team-Score" oder "Solo-Duelle"; Vierergruppen tragen "Vierergruppe". */
+export function ModusMarke({ slot, kurz }: { slot: Pick<SpSlot, "pod" | "modus" | "modusMarke" | "modusTipp">; kurz?: boolean }) {
+  if (slot.pod) {
+    return (
+      <span className="spm-tag go" data-bc-tip="Vierergruppe: vier Teams, Platz 1 bis 4 (2-1-0-0 Punkte)">
+        {kurz ? "4er" : "Vierergruppe"}
+      </span>
+    );
+  }
+  if (!slot.modusMarke) return <span className="spm-tag">Duell</span>;
+  return (
+    <span className={`spm-tag modus m-${slot.modus}`} data-bc-tip={slot.modusTipp ?? undefined}>
+      {kurz ? (slot.modus === "team" ? "T" : "S") : slot.modusMarke}
+    </span>
+  );
+}
+
+export function DiszIcon({ id, name }: { id: string; name: string }) {
+  const src = getDisciplineIconSrc(id, name);
+  // eslint-disable-next-line @next/next/no-img-element
+  return src ? <img className="spm-dic" src={src} alt="" /> : <span className="spm-dic" />;
+}
+
+export const achseStil = (achse: SpAchse): CSSProperties => ({ "--ac": `var(--spm-${achse})` }) as CSSProperties;
+
+export const ACHSE_TEXT = SP_ACHSE_KURZ;
+
+/** Platz-Text einer Vierergruppe, z. B. "2. Platz". */
+export const platzText = (platz: number | null | undefined) => (platz != null ? `${platz}. Platz` : "–");
+
+const ICO = {
+  haus: <path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" />,
+  ticket: <path d="M4 8a2 2 0 0 0 0 4v0a2 2 0 0 1 0 4v2h16v-2a2 2 0 0 1 0-4v0a2 2 0 0 0 0-4V6H4zM14 6v12" />,
+} as const;
+
+/** Zwei kleine Zeichen, die das Broadcast-Fundament nicht kennt: Haus (Heimrecht) und Ticket. */
+export function Ico({ name }: { name: keyof typeof ICO }) {
+  return (
+    <svg className="bc-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      {ICO[name]}
+    </svg>
+  );
+}
