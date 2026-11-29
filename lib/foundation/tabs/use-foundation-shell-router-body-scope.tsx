@@ -246,6 +246,8 @@ import { buildSponsorCommercialRating } from "@/lib/sponsor/sponsor-commercial-r
 import { getTeamSponsorContract, getTeamSponsorOffers } from "@/lib/sponsor/sponsor-offer-read";
 import { buildFoundationNavAttention } from "@/lib/foundation/foundation-nav-attention";
 import { inboxBesitzerFuerTeam, setzeInboxGelesen } from "@/lib/foundation/inbox-gelesen";
+import { feierBesitzerFuerTeam, setzeFeierGesehen } from "@/lib/feier/feier-gesehen";
+import { useFeierAutoOeffnen } from "@/lib/feier/use-feier-auto-oeffnen";
 import type {
   GameMode,
   SeasonSnapshotRecord,
@@ -2178,6 +2180,37 @@ export function useFoundationShellRouterBodyScope({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId, itemIds, gelesen })),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (await handleStaleRoomSaveWrite(payload)) {
+        return;
+      }
+      if (response.ok && payload.success && payload.saveVersion != null) {
+        setGameState((current) => ({ ...current, saveVersion: payload.saveVersion }));
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
+  /**
+   * Saisonende-Feier (29.11.): „gesehen“-Marke je Manager. Wie das Postfach: lokal sofort setzen, der Server (`/api/season/feier-gesehen`,
+   * hinter `authorizeServerRoomWrite`) bestaetigt und liefert die neue `saveVersion`. Zweimal melden ist einmal melden.
+   */
+  async function markiereFeierGesehen(teamId: string, seasonId: string) {
+    if (readMeta.readOnly || readMeta.source === "prisma") {
+      return;
+    }
+    const besitzer = feierBesitzerFuerTeam(gameState, teamId);
+    if (!besitzer) {
+      return;
+    }
+    setGameState((current) => setzeFeierGesehen(current, besitzer, seasonId));
+    try {
+      const response = await fetch("/api/season/feier-gesehen", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId, seasonId })),
       });
       const payload = await response.json().catch(() => ({}));
       if (await handleStaleRoomSaveWrite(payload)) {
@@ -12630,6 +12663,29 @@ export function useFoundationShellRouterBodyScope({
     setGameState,
   };
 
+  // SAISONENDE-FEIER (29.11.): Betrachter-Team (`activeManagerTeamId`, nie „das erste menschliche Team“), Spruenge zwischen Feier und Album
+  // (Historie, Reiter Erinnerungsfotos) und die gesehen-Marke je Manager. Die Feier oeffnet sich einmal von selbst (`useFeierAutoOeffnen`).
+  const [albumFotoWunsch, setAlbumFotoWunsch] = useState<string | null>(null);
+  useFeierAutoOeffnen({
+    gameState,
+    activeView,
+    activeManagerTeamId,
+    readOnly: Boolean(readMeta.readOnly) || readMeta.source === "prisma",
+    oeffne: () => setFoundationView("saisonFeier", setActiveView, { push: true }),
+  });
+  const saisonendeFeierProps = {
+    gameState,
+    viewerTeamId: activeManagerTeamId ?? null,
+    fotoWunsch: albumFotoWunsch,
+    onOpenAlbum: (fotoId?: string) => {
+      setAlbumFotoWunsch(fotoId ?? null);
+      setFoundationView("erinnerungsfotos", setActiveView, { push: true });
+    },
+    onOpenFeier: () => setFoundationView("saisonFeier", setActiveView, { push: true }),
+    onOpenTeam: openTeamProfileById,
+    onFeierGesehen: markiereFeierGesehen,
+  };
+
   const foundationTeamsViewHostProps: Omit<FoundationTeamsViewHostProps, "selectedTeam"> = {
     // Schluessel der Merkliste (Lesezeichen auf Teams und Spielern). Ohne dieses Feld faellt
     // die Ansicht auf den Standardbesitzer zurueck — im Koop schriebe Franky dann in Chris'
@@ -13732,6 +13788,7 @@ export function useFoundationShellRouterBodyScope({
     foundationSeasonPreviewHostProps,
     foundationTeamsViewHostProps,
     foundationSpielerModernProps,
+    saisonendeFeierProps,
     foundationCockpitHostProps,
     foundationPrizeFinanceShellHostProps,
     foundationRanksHostProps,

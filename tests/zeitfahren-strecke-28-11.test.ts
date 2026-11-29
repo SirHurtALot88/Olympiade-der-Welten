@@ -166,6 +166,10 @@ describe("Zeitfahren-Strecke im Motor", () => {
       expect(konstante[r]!.startAbstand).toBe(ZEITFAHREN_STRECKE_PARAMETER[r].startAbstand);
     }
     expect(A.zeitfahrenStreckeStand().waehlt.regel).toBe("lang");
+    // 29.11. (Chris: „beim Zeitfahren kannst du auf 3 Sekunden Abstand gehen“, docs/design/spieldauer-angleichen-29-11.md): innerhalb
+    // von „lang“ 2,6 -> 3,0 Sim-s, weil noch kein Spielstand den Stempel trug. Die alte Strecke bleibt unberuehrt.
+    expect(ZEITFAHREN_STRECKE_PARAMETER.lang).toEqual({ faktor: 1.4, startAbstand: 3.0 });
+    expect(ZEITFAHREN_STRECKE_PARAMETER.alt).toEqual({ faktor: 1, startAbstand: 0.8 });
   });
 
   it("Rueckweg ueber den Messhebel bit-identisch zur alten Strecke", () => {

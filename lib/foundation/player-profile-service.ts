@@ -9,7 +9,7 @@ export {
  * entfallen (Chris 18.11.): bei fremden, nicht voll gescouteten Spielern zeigt jede Tafel nur grobe Bereiche.
  * Die Ids bleiben die alten, wo es sie gab (`overview`, `contract`, `career`), damit URLs weiter tragen.
  */
-export type PlayerProfileTabId = "overview" | "disciplines" | "performance" | "development" | "contract" | "career";
+export type PlayerProfileTabId = "overview" | "disciplines" | "performance" | "development" | "contract" | "career" | "achievements";
 
 export const PLAYER_PROFILE_TABS: Array<{ id: PlayerProfileTabId; label: string }> = [
   { id: "overview", label: "Überblick" },
@@ -18,6 +18,7 @@ export const PLAYER_PROFILE_TABS: Array<{ id: PlayerProfileTabId; label: string 
   { id: "development", label: "Entwicklung" },
   { id: "contract", label: "Vertrag" },
   { id: "career", label: "Karriere" },
+  { id: "achievements", label: "Awards" },
 ];
 
 const ALTE_REITER: Record<string, PlayerProfileTabId> = {

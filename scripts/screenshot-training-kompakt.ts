@@ -103,7 +103,7 @@ async function aufnehmen() {
       const blick = page.getByTestId("training-im-blick");
       const m = await blick.evaluate((el) => {
         const koerper = el.querySelector<HTMLElement>(".te-blick__koerper")!;
-        const knopf = el.querySelector<HTMLElement>("[data-testid="training-plan-aendern"]")!;
+        const knopf = el.querySelector<HTMLElement>('[data-testid="training-plan-aendern"]')!;
         const plan = el.querySelector<HTMLElement>(".te-blick__plan .bc-seg")!;
         const kr = koerper.getBoundingClientRect();
         const kn = knopf.getBoundingClientRect();

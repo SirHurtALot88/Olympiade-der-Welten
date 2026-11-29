@@ -9,6 +9,8 @@ export const FOUNDATION_VIEW_IDS = [
   "seasonV2",
   "historyV2",
   "seasonArchive",
+  "saisonFeier",
+  "erinnerungsfotos",
   "cockpit",
   "inbox",
   "seasonPreview",
@@ -89,6 +91,12 @@ export function normalizeFoundationViewParam(view: string | null | undefined): F
   }
   if (view === "saison-archiv" || view === "archiv" || view === "historie" || view === "season-archive") {
     return "seasonArchive";
+  }
+  if (view === "saisonende" || view === "saisonende-feier" || view === "feier" || view === "saison-feier") {
+    return "saisonFeier";
+  }
+  if (view === "erinnerungsfotos" || view === "fotos" || view === "album") {
+    return "erinnerungsfotos";
   }
   if (view === "history-v2" || view === "transferhistorie-v2" || view === "history") {
     return "historyV2";

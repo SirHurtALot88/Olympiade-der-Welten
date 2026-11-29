@@ -161,4 +161,5 @@ def main():
     print(ZIEL, ZIEL.stat().st_size)
 
 
-main()
+if __name__ == "__main__":
+    main()

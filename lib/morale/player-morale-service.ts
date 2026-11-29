@@ -1,6 +1,7 @@
 // Zyklus mit marketing-team (das den Moral-Dienst fuer `moralOhneWerbung` liest) ist gewollt: beide nutzen die Funktionen erst zur Laufzeit.
 import { medaillenAktiv } from "@/lib/medaillen/medaillen-regel";
 import { medaillenMoralZuschlag } from "@/lib/medaillen/medaillen-modell";
+import { awardsMoralZuschlag } from "@/lib/awards/awards-wirkung";
 import { marketingMoralZuschlag } from "@/lib/marketing/marketing-team";
 import { marketingAktiv } from "@/lib/marketing/marketing-regel";
 import type {
@@ -1120,6 +1121,13 @@ function computePlayerMorale(input: {
       morale = roundValue(clamp(morale + medaille.punkte, 0, 100));
       addReason(reasons, "medaillen", medaille.text, medaille.punkte, "medaillen");
     }
+  }
+  // AWARDS (29.11., lib/awards/awards-wirkung.ts, Konzept 11.4): wer einen Spieler-Award geholt hat, geht gestaerkt in die naechste Zeit
+  // (hoechstens +12). Nur mit gueltigem Stempel; die Zeile traegt genau diese Punkte (gezeigt = gebucht).
+  const award = awardsMoralZuschlag(gameState, player.id);
+  if (award && award.punkte > 0) {
+    morale = roundValue(clamp(morale + award.punkte, 0, 100));
+    addReason(reasons, "awards", award.text, award.punkte, "awards");
   }
   const visibleMood = getVisibleMood(morale);
   const contractIntent = getContractIntent(morale, player);

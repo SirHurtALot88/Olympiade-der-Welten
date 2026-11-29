@@ -1084,3 +1084,10 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
+
+/* Zahlen gehoeren in die Zahlschrift (Chris 18.11.), auch die fett gesetzten in Verträge und Transfers (Nacharbeit 29.11.). */
+.tsm-liste td.bc-t b,
+.tsm-liste td .tsv-geh b {
+  font: 600 calc(1.12 * var(--tsu)) var(--bc-zahl);
+  font-style: normal;
+}

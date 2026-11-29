@@ -29,6 +29,9 @@
  * Browser ersatzlos. Genau daran fielen `archivedAt`, `startplatz`, `rankDiff` und `transferNet`
  * auf — siehe die Begruendungen an den Feldern.
  */
+import type { ErinnerungsFoto } from "@/lib/feier/feier-typen";
+import type { AwardsVergabe } from "@/lib/awards/awards-typen";
+import type { MedaillenZeile } from "@/lib/medaillen/medaillen-typen";
 import type {
   GameState,
   SeasonSnapshotPlayerPerformanceRecord,
@@ -194,6 +197,17 @@ export type FoundationSeasonHistoryEntry = {
   }>;
   /** Siehe FoundationSeasonHistoryPlayerEntry — ohne sie bleibt die Spielerhistorie im Browser leer. */
   players: FoundationSeasonHistoryPlayerEntry[];
+  /**
+   * ERINNERUNGSFOTOS der Saison (29.11., lib/feier/): kleine Datensaetze, keine Bilder (rund 5 kB je Saison). Sie reisen in der Kurzfassung mit,
+   * weil das Album in der Historie und die Feier sie im Browser brauchen; der volle Schnappschuss kommt nie dorthin. Fehlt das Feld: keine Feier.
+   */
+  erinnerungsfotos?: ErinnerungsFoto[];
+  /**
+   * AWARDS UND MEDAILLEN DER SAISON (29.11.), schlank: nur die Zeilen, die Profil, Teamansicht und Historie zeigen (ohne Moral, Geld, Wirkung).
+   * Optional: Saisons vor dem 29.11. und Saisons mit ausgeschalteter Regel tragen sie nicht (fehlt = keine Vergabe, nie „null Awards").
+   */
+  awards?: { spieler: AwardsVergabe["spieler"]; tage: AwardsVergabe["tage"] } | null;
+  medaillen?: MedaillenZeile[] | null;
   /** Nur Top-Zu- und -Abgang je Team; die Historienzeile zeigt nicht mehr. */
   transfers: Array<{
     type: string;
@@ -343,6 +357,9 @@ export function projiziereSaisonHistorie(
       socRank: record.socRank,
     })),
     players: getSnapshotPlayerPerformances(snapshot).map(projiziereSpieler),
+    ...(snapshot.erinnerungsfotos && snapshot.erinnerungsfotos.length > 0 ? { erinnerungsfotos: snapshot.erinnerungsfotos } : {}),
+    ...(snapshot.awardsVergabe ? { awards: { spieler: snapshot.awardsVergabe.spieler, tage: snapshot.awardsVergabe.tage } } : {}),
+    ...(snapshot.medaillenVergabe ? { medaillen: snapshot.medaillenVergabe.medaillen } : {}),
     transfers: (snapshot.transferSnapshots ?? []).map((entry) => ({
       type: String(entry.type),
       playerId: entry.playerId ?? null,
@@ -462,6 +479,7 @@ export function alsSchnappschussErsatz(
     archivedAt: eintrag.archivedAt ?? "",
     status: (eintrag.status as SeasonSnapshotRecord["status"]) ?? undefined,
     entryRosterPatchedAt: eintrag.entryRosterPatchedAt,
+    ...(eintrag.erinnerungsfotos && eintrag.erinnerungsfotos.length > 0 ? { erinnerungsfotos: eintrag.erinnerungsfotos } : {}),
     finalStandings: eintrag.teams.map((team) => {
       const liga = nachTeamId.get(team.teamId) ?? null;
       return {
@@ -503,6 +521,12 @@ export function alsSchnappschussErsatz(
         isTop10: team.rank != null ? team.rank <= 10 : false,
       } as unknown as SeasonSnapshotRecord["finalStandings"][number];
     }),
+    ...(eintrag.awards
+      ? { awardsVergabe: { seasonId: eintrag.seasonId, spieler: eintrag.awards.spieler, tage: eintrag.awards.tage, wirkung: {}, gebuchtAm: "" } }
+      : {}),
+    ...(eintrag.medaillen
+      ? { medaillenVergabe: { seasonId: eintrag.seasonId, medaillen: eintrag.medaillen, farbMeister: [], geldJeTeam: {}, moral: {}, gebuchtAm: "" } }
+      : {}),
     teamDisciplineRankSnapshots: (eintrag.teamDisciplineRanks ?? []).map(
       (record) => ({ ...record }) as unknown as NonNullable<SeasonSnapshotRecord["teamDisciplineRankSnapshots"]>[number],
     ),
