@@ -14223,9 +14223,10 @@
     if(fsT>=HS.dauer){ hsVerbucheBis(Infinity); done=true; }
   }
   // Bildschirm aus Welt (Meter): Puck-Reihe in der Mitte des Bildes, Tor rechts; die Spielerkarten des HUD liegen am Rand.
-  // Welt x -17,5 .. +9,5 m auf W*0,19 .. W*0,85: die Spielerkarten des Arena-HUD liegen links und rechts ueber dem Bild.
-  const HS_PX=30.3;
-  const hsX=(x)=>W*0.19+(x+17.5)*HS_PX;
+  // Welt x -18,2 .. +10,2 m auf W*0,05 .. W*0,977 (Sichtpruefung in der App 29.11., Chris: „ganze Breite ausnutzen“): die Szene liegt unter
+  // den Spielerkarten des Arena-HUD (die nur die obere Bildhaelfte decken), nicht daneben.
+  const HS_PX=40.5, HS_K=1.2; // HS_K: Figuren-Vergroesserung in der Anzeige (Zeichnung, nicht Welt)
+  const hsX=(x)=>W*0.05+(x+18.2)*HS_PX;
   const hsY=(y)=>H*0.68+y*25.5;
   // Figuren stellen: Position aus dem Weg, Blickrichtung und Animation (walk/angriff/treffer) aus dem Ablauf. Nur Anzeige.
   function hsFigurenSetzen(){
@@ -14317,9 +14318,9 @@
     // Baenke (Platzhalter: Brett + Teamname).
     for(const s of [0,1]){
       const team=FSTEAM[s]||[]; if(!team.length)continue;
-      const xs=team.map(u=>hsBankPlatz(u).x), x0=hsX(Math.min(...xs)-1.1), x1=hsX(Math.max(...xs)+1.1), y=hsY(HS_BANK_Y)+3;
+      const xs=team.map(u=>hsBankPlatz(u).x), x0=hsX(Math.min(...xs)-1.1), x1=hsX(Math.max(...xs)+1.1), y=hsY(HS_BANK_Y)+20*HS_K;
       ctx.save(); ctx.fillStyle="rgba(92,58,30,.85)"; ctx.fillRect(x0,y,x1-x0,6); ctx.restore();
-      hsText((VEREIN[s]&&VEREIN[s].name?VEREIN[s].name:(s===0?"Heim":"Gast")).toUpperCase()+" · BANK",x0,hsY(HS_BANK_Y)+50,
+      hsText((VEREIN[s]&&VEREIN[s].name?VEREIN[s].name:(s===0?"Heim":"Gast")).toUpperCase()+" · BANK",x0,hsY(HS_BANK_Y)+76,
         {ausrichtung:"left",px:9,farbe:s===0?css("--home"):css("--away"),gewicht:"800"});
     }
     // Schusslinie, Torraum, Tor.
@@ -14373,25 +14374,27 @@
     const alle=[...FSTEAM[0],...FSTEAM[1]].sort((a,b)=>a.y-b.y);
     for(const u of alle){
       const farbe=u.side===0?css("--home"):css("--away");
-      ctx.save(); ctx.globalAlpha=0.25; ctx.fillStyle="#000"; ctx.beginPath(); ctx.ellipse(u.x,u.y+20,13,4,0,0,Math.PI*2); ctx.fill(); ctx.restore();
-      ctx.save(); ctx.strokeStyle=farbe; ctx.lineWidth=2; ctx.globalAlpha=0.8; ctx.beginPath(); ctx.ellipse(u.x,u.y+20,15,5,0,0,Math.PI*2); ctx.stroke(); ctx.restore();
-      zeichneSprite(ctx,u,u.x,u.y,true);
+      const k=HS_K;
+      ctx.save(); ctx.globalAlpha=0.25; ctx.fillStyle="#000"; ctx.beginPath(); ctx.ellipse(u.x,u.y+20*k,13*k,4*k,0,0,Math.PI*2); ctx.fill(); ctx.restore();
+      ctx.save(); ctx.strokeStyle=farbe; ctx.lineWidth=2; ctx.globalAlpha=0.8; ctx.beginPath(); ctx.ellipse(u.x,u.y+20*k,15*k,5*k,0,0,Math.PI*2); ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.translate(u.x,u.y); ctx.scale(k,k); ctx.translate(-u.x,-u.y); zeichneSprite(ctx,u,u.x,u.y,true); ctx.restore();
       const imTor=f&&f.tw===u&&tt>=f.ansage+R.pause*0.6;
       const istSch=f&&f.schuetze===u;
-      hsText((u.torwart||imTor?"TW ":"")+u.n,u.x,u.y+34,{px:8.5,haus:true,gewicht:"400",farbe:"#fff",box:istSch||imTor?"rgba(17,24,35,.86)":"rgba(17,24,35,.62)",
+      const amBank=Math.abs(u.y-hsY(HS_BANK_Y))<4, versatz=amBank&&((FSTEAM[u.side]||[]).indexOf(u)%2===1)?15:0; // Namensschilder der Bank gestaffelt
+      hsText((u.torwart||imTor?"TW ":"")+u.n,u.x,u.y+34*k+versatz,{px:8.5,haus:true,gewicht:"400",farbe:"#fff",box:istSch||imTor?"rgba(17,24,35,.86)":"rgba(17,24,35,.62)",
         rand:istSch?farbe:null,pad:4});
     }
     // Uhr ueber dem Schuetzen (Restzeit, die letzten 5 s rot, danach „letzter Puck“).
     if(f&&tt>=f.start&&tt<f.ende){
       const s=f.schuetze, rest=f.start+R.fenster-tt;
       const txt=rest>0?hsKomma(Math.max(0,rest))+" s":"letzter Puck";
-      hsText(txt,s.x,s.y-54,{px:12,box:rest>5?"rgba(17,24,35,.86)":"#b3261e",farbe:"#fff",gewicht:"800",pad:5});
+      hsText(txt,s.x,s.y-54*HS_K,{px:12,box:rest>5?"rgba(17,24,35,.86)":"#b3261e",farbe:"#fff",gewicht:"800",pad:5});
     }
     // Ruf am Tor: Tor! / Parade / vorbei.
     const ruf=HS.schuesse.filter(e=>tt>=e.tAus&&tt<e.tAus+1.1).slice(-1)[0];
     if(ruf){
       const txt=ruf.tor?"TOR!":ruf.vorbei?"vorbei":"Parade";
-      hsText(txt,torX-28,torY-66,{px:ruf.tor?20:15,haus:true,gewicht:"400",farbe:ruf.tor?"#ffd76b":"#fff",box:ruf.tor?"rgba(160,22,22,.92)":"rgba(17,24,35,.85)",pad:8});
+      hsText(txt,torX-34,torY-96,{px:ruf.tor?20:15,haus:true,gewicht:"400",farbe:ruf.tor?"#ffd76b":"#fff",box:ruf.tor?"rgba(160,22,22,.92)":"rgba(17,24,35,.85)",pad:8});
     }
     hsZeichneHud(f,tt);
   }

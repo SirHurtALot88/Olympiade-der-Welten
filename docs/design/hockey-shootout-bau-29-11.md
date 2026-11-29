@@ -144,3 +144,18 @@ Tests), `npx tsc --noEmit -p tsconfig.next.json`, `scripts/fahre-quelltext-waech
 4. Requisiten (Huetchen, Torlicht, Puck-Eimer, Bank, Halbfeld-Kulisse; Konzept 9–11 Generationen) sobald wieder PixelLab-Guthaben da ist.
 5. KI-Aufstellung nach Shootout-Wert (Konzept 6.4: Torwart = bester Torhueter, dessen Schuetzenwert am wenigsten fehlt) ist **nicht**
    gebaut — die KI setzt den Torwart wie im Feldspiel.
+
+## Sichtprüfung in der App (29.11., echte Arena)
+
+Aufnahmen aus der laufenden App (Dev-Server auf einer Kopie des Live-Abbilds, Shootout per `OLY_HOCKEY_MODUS=shootout`, Hockey auf Spieltag 1 gelegt, Vorlauf per Node-Quick-Sim), 1920×1080, 2560×1440, 1710×1112; Bildpaare Mockup | App unter `docs/design/hockey-shootout-bau-29-11/app-paar-*.jpg` (Skript `scripts/hockey-shootout-bildpaare-app.mjs`). Der Hockey-Spieltag im Spielstand hat 2 Schützen je Seite (Schedule `playerCount` 2), also ein 2-gegen-2 mit zwei Durchgängen.
+
+**Befund vor der Korrektur:** Eis und Figuren nutzten nur etwa 70 % der Leinwandbreite (links und rechts leere Kulisse), Bank-Bretter liefen quer durch die Oberkörper, die Namensschilder der Bank überlappten sich im Endstand, „TOR!“ verdeckte die Torwart-Marke.
+
+**Korrekturen (nur Zeichnung in `zeichneHockeyShootout`, Welt und Ablauf unberührt):**
+- Weltachse auf 5 % bis 98 % der Leinwandbreite gespreizt (`HS_PX` 30,3 auf 40,5); die Spielerkarten decken nur die obere Bildhälfte, die Szene liegt darunter.
+- Figuren, Schatten, Ring und Namensschild um Faktor 1,2 (`HS_K`) vergrößert.
+- Bank-Brett unter die Füße, Namensschilder der Bank gestaffelt, Bank-Beschriftung tiefer, „TOR!/Parade“-Ruf höher.
+- Fingerabdruck unverändert: GESAMT `14f05085891d`, `HOCKEY-SHOOTOUT 11d1c2281f61`.
+
+**Liste:** drin: Ansage, laufendes Fenster, Tor, Parade, Endstand, Team-Score und Solo-Duelle, Spielerkarten per Taste S ein-/ausblendbar (geprüft bei 1710), kein Seitenscroll, keine doppelten Knöpfe, Rolle (Schütze/TW) am Schild, Duell-Leiste und Schussreihe. Angepasst: Szene als Halbfeld auf der PixelLab-Eiskulisse statt Vollbild-Eis des Mockups; Cones/Tor/Torlicht sind Canvas-Platzhalter. Fehlt: PixelLab-Requisiten (nicht bestellt), Ablauf-Leiste und Regeln-Knopf des Mockups.
+**Offen:** die rote Markierung zeigt den als Nächstes aufzunehmenden Puck, nicht den gerade geschossenen (Semantik, kein Fehler); der Toast „Spieltag wird gewertet“ überdeckt kurz die Bedienleiste (allgemeines Arena-Verhalten, nicht Hockey).
