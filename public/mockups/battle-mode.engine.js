@@ -59588,7 +59588,14 @@
   function zeichneCanyonHud(A,alle,sichten){
     const ob=Math.max(8,hudBandUnten()+6);
     ctx.save(); ctx.textBaseline="middle";
-    const lx=10, ly=ob;
+    // Spielerkarten-Spalte (DOM-HUD, Overlay seit #1800) liegt ueber der linken Bildkante: die Weg-Legende rueckt rechts daneben
+    // (29.11., sonst steht sie unter den Karten und ihr Text laeuft durch die Zeilen). Rein Anzeige, max. 4x je Sekunde gemessen.
+    const jetztL=(typeof performance!=="undefined"?performance.now():0);
+    if(!zeichneCanyonHud._t||jetztL-zeichneCanyonHud._t>250){ zeichneCanyonHud._t=jetztL; zeichneCanyonHud._x=10;
+      try{ const kl=document.querySelector(".oly-hud-erlebnis .kol.l");
+        if(kl&&kl.offsetParent){ const kb=kl.getBoundingClientRect(), cb=cv.getBoundingClientRect();
+          if(kb.width>0&&cb.width>0)zeichneCanyonHud._x=Math.max(10,Math.round((kb.right-cb.left)*(W/cb.width))+8); } }catch(e){} }
+    const lx=zeichneCanyonHud._x||10, ly=ob;
     ctx.fillStyle="rgba(9,12,18,.78)"; ctx.fillRect(lx,ly,150,74);
     setzeFont(ctx,"700 9px 'Barlow Condensed',sans-serif"); ctx.textAlign="left";
     [["kraft","Kraftweg · Dach + Lippe"],["technik","Technikweg · Spalt + Brücke"],["ausdauer","Ausdauerweg · Flanke + Leiter"]].forEach(([w,t],i)=>{
