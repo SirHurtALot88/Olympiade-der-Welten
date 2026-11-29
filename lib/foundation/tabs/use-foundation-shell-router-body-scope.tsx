@@ -436,7 +436,6 @@ import {
   shouldLoadTransferHistoryFeed as resolveShouldLoadTransferHistoryFeed,
   shouldRefreshSeasonOverviewOnReload,
 } from "@/lib/foundation/tabs/use-standings-preview-feed";
-import type { FoundationDiszisHostProps } from "@/app/foundation/ranks-v2/FoundationDiszisHost";
 import type { FoundationRanksHostProps } from "@/app/foundation/ranks-v2/FoundationRanksHost";
 import type { FoundationLeagueLeadersHostProps } from "@/app/foundation/league-leaders-v2/FoundationLeagueLeadersHost";
 import type { FoundationAllTimeTableHostProps } from "@/app/foundation/all-time-table-v2/FoundationAllTimeTableHost";
@@ -13115,28 +13114,17 @@ export function useFoundationShellRouterBodyScope({
     onOpenPlayer: openPlayerProfileById,
   };
 
-  const foundationDiszisHostProps: FoundationDiszisHostProps = {
-    disciplineConfigTableColumns,
-    visibleDisciplineConfigColumns,
-    disciplineCategoryFilter,
-    setDisciplineCategoryFilter,
-    visibleDisciplineConfigRows,
-    seasonDisciplineScheduleRows,
-    currentMatchdayId: gameState.matchdayState.matchdayId,
-    getTableActivePreset,
-    isTableColumnVisible,
-    setTableColumnVisible,
-    moveTableColumn,
-    getTableColumnWidth,
-    adjustTableColumnWidth,
-    resetTableColumnWidth,
-    resetTableLayout,
-    getTableHeaderDragProps,
-    startTableColumnResize,
-    tableSorts: { disciplineConfig: tableSorts.disciplineConfig },
-    toggleTableSort,
-    ColumnVisibilityManager: ColumnVisibilityManager as unknown as FoundationDiszisHostProps["ColumnVisibilityManager"],
-    SortableHeader: SortableHeader as unknown as FoundationDiszisHostProps["SortableHeader"],
+  /**
+   * SPIELPLAN MODERN (29.11.): reine Leseseite (View `diszis`). Alles aus dem GameState: Slots und Plaetze aus dem Saison-Seed, Paarungen,
+   * Ergebnisse und Vierergruppen aus den Duell-Uebersichten (`seasonV2Spieltage`, dieselbe Quelle wie der Saisonstand), das Betrachter-Team aus
+   * dem aktiven Manager. Loest `FoundationDiszisHost`/`FoundationDiszisNewLook` ab.
+   */
+  const spielplanModernProps = {
+    gameState,
+    ownTeamId: activeManagerTeamId ?? selectedTeamId ?? null,
+    saveId: activeSaveId || null,
+    getUebersicht: seasonV2Spieltage?.verfuegbar ? seasonV2Spieltage.getUebersicht : null,
+    onOpenTeam: openTeamProfileById,
   };
 
   const foundationTrainingCompactHostProps: Omit<FoundationTrainingCompactShellHostProps, "selectedTeam"> = {
@@ -13735,7 +13723,7 @@ export function useFoundationShellRouterBodyScope({
     foundationAllTimeTableHostProps,
     foundationSeasonArchiveHostProps,
     foundationMerklisteHostProps,
-    foundationDiszisHostProps,
+    spielplanModernProps,
     foundationMarketV2ShellHostProps,
     foundationTrainingCompactHostProps,
     startAdminSeasonSimulationRun,
