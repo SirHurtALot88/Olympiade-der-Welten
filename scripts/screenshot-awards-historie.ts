@@ -73,7 +73,7 @@ async function main() {
     }
     browser = await chromium.launch({ args: ["--disable-dev-shm-usage", "--disable-gpu"] });
     const GROESSEN: Array<[number, number]> = [[1920, 1080], [2560, 1440], [1710, 1112]];
-    const aufnahme = async (name: string, query: Record<string, string>, vorher: (p: Page) => Promise<void> = async () => undefined) => {
+    const aufnahme = async (name: string, query: Record<string, string>, warte: string | null, vorher: (p: Page) => Promise<void> = async () => undefined) => {
       if (process.env.OLY_SHOT_NUR && !new RegExp(process.env.OLY_SHOT_NUR).test(name)) return;
       for (const [b, h] of GROESSEN) {
         for (let versuch = 1; versuch <= 3; versuch += 1) {
@@ -90,6 +90,14 @@ async function main() {
             await page.waitForFunction(() => !/WIRD GELADEN/i.test(document.body.innerText), undefined, { timeout: 150_000 }).catch(() => undefined);
             await page.waitForTimeout(1500);
             await schliesseBriefing(page);
+            await page.waitForTimeout(5000);
+            // Die Spielfluss-Weiche springt beim ersten Laden auf die Taktik; ein zweiter Aufruf haelt die gewuenschte Ansicht.
+            if (!page.url().includes(`view=${query.view}`)) {
+              await page.goto(url.toString(), { waitUntil: "domcontentloaded", timeout: 120_000 });
+              await page.waitForTimeout(5000);
+            }
+            console.log(`[aufnahme] URL ${page.url().replace(BASE_URL, "")} h1=${(await page.locator("h1").first().textContent().catch(() => null)) ?? "-"}`);
+            if (warte) await page.getByTestId(warte).first().waitFor({ state: "visible", timeout: 150_000 });
             await vorher(page);
             await page.waitForTimeout(900);
             const messung = await page.evaluate(() => ({ scrollH: document.documentElement.scrollHeight - window.innerHeight, scrollB: document.documentElement.scrollWidth - window.innerWidth }));
@@ -104,28 +112,36 @@ async function main() {
         }
       }
     };
-    const klick = (testid: string) => async (p: Page) => {
-      await p.getByTestId(testid).first().click();
+    const profil = async (p: Page) => {
+      await p.getByTestId("team-reiter-profile").click();
+      await p.getByTestId("team-medaillen-oeffnen").waitFor({ state: "visible", timeout: 60_000 });
     };
-    await aufnahme("historie-teams-liga1", { view: "allTimeTable" });
-    await aufnahme("historie-teams-liga2", { view: "allTimeTable" }, async (p) => {
+    await aufnahme("historie-teams-liga1", { view: "allTimeTable" }, "historie-ewig");
+    await aufnahme("historie-teams-liga2", { view: "allTimeTable" }, "historie-ewig", async (p) => {
       await p.getByRole("button", { name: /^Liga 2/ }).first().click();
     });
-    await aufnahme("historie-spieler", { view: "allTimeTable" }, async (p) => {
+    await aufnahme("historie-spieler", { view: "allTimeTable" }, "historie-ewig", async (p) => {
       await p.getByRole("group", { name: "Sicht" }).getByRole("button", { name: "Spieler" }).click();
     });
-    await aufnahme("team-medaillen", { view: "teams", team: teamMitMedaille }, klick("team-reiter-medals"));
-    await aufnahme("team-disziplinen", { view: "teams", team: teamMitMedaille }, async (p) => {
-      await p.getByTestId("team-reiter-medals").click();
+    await aufnahme("team-profil", { view: "teams", team: teamMitMedaille }, "team-modern", profil);
+    await aufnahme("team-medaillen", { view: "teams", team: teamMitMedaille }, "team-modern", async (p) => {
+      await profil(p);
+      await p.getByTestId("team-medaillen-oeffnen").click();
+    });
+    await aufnahme("team-disziplinen", { view: "teams", team: teamMitMedaille }, "team-modern", async (p) => {
+      await profil(p);
+      await p.getByTestId("team-medaillen-oeffnen").click();
       await p.getByTestId("medaillen-sicht-disziplinen").click();
     });
-    await aufnahme("team-disziplin-detail", { view: "teams", team: teamMitMedaille }, async (p) => {
-      await p.getByTestId("team-reiter-medals").click();
+    await aufnahme("team-disziplin-detail", { view: "teams", team: teamMitMedaille }, "team-modern", async (p) => {
+      await profil(p);
+      await p.getByTestId("team-medaillen-oeffnen").click();
       await p.getByTestId("medaillen-sicht-disziplinen").click();
       await p.locator('[data-testid^="disziplin-uebersicht-"]').first().click();
     });
-    await aufnahme("achievements", { view: "playerProfile", tab: "achievements", playerId: spielerId });
-    await aufnahme("achievements-leer", { view: "playerProfile", tab: "achievements", playerId: gs.rosters.find((r) => r.playerId !== spielerId)!.playerId });
+    await aufnahme("achievements", { view: "playerProfile", tab: "achievements", playerId: spielerId }, "spielerprofil-tab-achievements");
+    await aufnahme("vergleich-karriere", { view: "playerProfile", tab: "career", playerId: spielerId }, "spielerprofil-tab-karriere");
+    await aufnahme("achievements-leer", { view: "playerProfile", tab: "achievements", playerId: gs.rosters.find((r) => r.playerId !== spielerId)!.playerId }, "spielerprofil-tab-achievements");
   } finally {
     await browser?.close().catch(() => undefined);
     try {

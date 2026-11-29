@@ -489,7 +489,6 @@ export function baueSpielerHistorie(gameState: GameState): SpielerHistorieZeile[
     }
     const p = spieler.get(z.playerId);
     if (p && th) {
-      z.ovr = p.ovr ?? p.rating ?? z.ovr;
       z.marktwert = p.displayMarketValue ?? p.marketValue ?? z.marktwert;
     }
     const o0 = ovrErste.get(z.playerId);

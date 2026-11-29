@@ -42,6 +42,8 @@ export type AwardsVergabe = {
   spieler: AwardsZeile[];
   /** Spieler des Spieltags: Tage als Tagesbester und als Teambester (Saison). */
   tage: Record<string, { tag: number; team: number }>;
+  /** Rohes OVR (`Player.ovr`) aller gewerteten Spieler bei der Vergabe: Basis fuer den Most Improved Player der Folgesaison. */
+  ovrRoh?: Record<string, number>;
   /** Moral/Werbewert je Spieler aus dieser Vergabe (mit Deckel). */
   wirkung: Record<string, AwardsWirkung>;
   gebuchtAm: string;

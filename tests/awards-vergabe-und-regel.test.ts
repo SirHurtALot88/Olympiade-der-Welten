@@ -178,11 +178,8 @@ describe("Awards-Vergabe", () => {
           seasonName: "S1",
           archivedAt: "x",
           finalStandings: [{ teamId: "T1", teamCode: "T1", teamName: "T1", rank: 1 }],
-          playerPerformances: [
-            { playerId: "a", playerName: "a", teamId: "T1", appearances: 5, totalPoints: 10, ovr: 60 },
-            { playerId: "b", playerName: "b", teamId: "T1", appearances: 5, totalPoints: 10, ovr: 60 },
-            { playerId: "c", playerName: "c", teamId: "T2", appearances: 5, totalPoints: 10, ovr: 72 },
-          ],
+          playerPerformances: [],
+          awardsVergabe: { seasonId: "season-1", spieler: [], tage: {}, wirkung: {}, gebuchtAm: "x", ovrRoh: { a: 60, b: 60, c: 72 } },
         },
       ] as never,
     });

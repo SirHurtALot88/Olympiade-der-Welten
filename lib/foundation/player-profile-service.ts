@@ -18,7 +18,7 @@ export const PLAYER_PROFILE_TABS: Array<{ id: PlayerProfileTabId; label: string 
   { id: "development", label: "Entwicklung" },
   { id: "contract", label: "Vertrag" },
   { id: "career", label: "Karriere" },
-  { id: "achievements", label: "Achievements" },
+  { id: "achievements", label: "Awards" },
 ];
 
 const ALTE_REITER: Record<string, PlayerProfileTabId> = {

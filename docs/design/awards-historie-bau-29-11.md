@@ -78,7 +78,46 @@ Alle PP-Awards rechnen auf den **gebuchten** PP (Skala C2, Tagesanker), nicht ne
 
 ## 4. Abgleich mit dem Mockup (drin / angepasst / fehlt)
 
-ABGLEICH_PLATZHALTER
+Bilder: `docs/design/awards-historie-bau-29-11/` — je Ansicht `app-<name>-1920|2560|1710.png` aus der echten App und das Paar `paar-<name>.png`
+(links Mockup, rechts App, 1920). Geprüft je Aufnahme per Skript: **kein Seitenscroll vertikal, keine JS-Fehler.** Horizontal meldet das Spielerprofil 66 bis
+80 px Überlauf; er ist **vorbestehend** (derselbe Wert beim Reiter Karriere, 72 px bei 1920) und kommt aus dem Band, nicht aus diesem Bau.
+
+| Ansicht | Bilder |
+|---|---|
+| Team-Historie Liga 1 / Liga 2 | `app-historie-teams-liga1-*`, `app-historie-teams-liga2-*`, `paar-historie-teams-liga1`, `paar-historie-teams-liga2` |
+| Spieler-Historie | `app-historie-spieler-*`, `paar-historie-spieler` |
+| Teamprofil (Platz mit Zählstreifen) | `app-team-profil-*` |
+| Medaillen und Medaillenspiegel | `app-team-medaillen-*`, `paar-team-medaillen` |
+| Disziplinen (Übersicht, Detail) | `app-team-disziplinen-*`, `app-team-disziplin-detail-*`, `paar-team-disziplinen`, `paar-team-disziplin-detail` |
+| Awards im Spielerprofil (mit und ohne Awards) | `app-achievements-*`, `app-achievements-leer-*`, `paar-achievements` |
+
+| Mockup-Feature | Stand | Anmerkung |
+|---|---|---|
+| Team-Historie: eine Tabelle je Liga, Umschalter Liga 1 / Liga 2, nur Saisons in dieser Liga | drin | `baueTeamHistorieJeLiga`; ein Auf-/Absteiger steht in beiden Tabellen, die andere Liga als gestrichelte Marke „L2×1“ |
+| Spalten 1., 2., 3., Top 5, Top 10, Punkte je Saison, All-Time, Ø Punkte, Marktwert, Kasse, Vermögen | drin | Marktwert mit Änderung seit der ersten Saison |
+| Standard-Sortierung Ø Punkte, alle Spalten sortierbar | drin | zweiter Klick dreht; kein Mindestwert an Saisons (Chris 24.11., Entscheidung 3) |
+| „Letzte 5 / Alle“ ab mehr als fünf Saisons | drin | |
+| Verlauf-Sparkline je Zeile | fehlt | ersetzt durch die Tafeln rechts; Platz je Saison steht in „Weg durch die Ligen“ |
+| Vermögen als Stapel Kader / Kasse / Gebäude | angepasst | ohne Gebäude: der Gebäudewert steht nicht im Archiv (Karte sagt es) |
+| Punkte nach Farbe als Stapel je Saison | drin | aus `disciplinePointsByArea` des Archivs |
+| Aufklappbare Zeile mit Farbpunkten je Saison | angepasst | Farbpunkte stehen im Tooltip jeder Saison-Zelle und als Stapel rechts für das gewählte Team (Klick auf die Zeile) |
+| Zeiger-Tafel mit Balken und Anteilen | angepasst | schlichter Tooltip mit den vier Zahlen statt Balkentafel |
+| Weg durch die Ligen | angepasst | Platz-Chips je Saison mit Liga statt Punktegrafik |
+| Kennzahlen im Band, kein zweiter Seitentitel | drin | wie die Spieler-Seite: Titel, Reiter und Kennzahlen in der Shell-Kopfzeile |
+| Spieler-Historie: Ø PP, All-Time, PP je Einsatz, Einsätze, Tag, Team, Awards G·S·B, OVR mit Änderung, Marktwert; „Mein Kader“ | drin | OVR ist das liga-relative OVR des Schnappschusses, Änderung seit der ersten archivierten Saison |
+| Spieler-Historie: Filter Klassenfarbe, Zeiger-Tafel PP nach Farbe | fehlt | Klassenfarben-Filter und PP-nach-Farbe-Tafel nicht gebaut; Suchfeld statt Farbfilter |
+| Reiter „Spieler“ als eigener Reiter der Historie | angepasst | Umschalter „Teams / Spieler“ in der Karte; ein neuer Shell-Reiter braucht ein neues View (zehn Stellen) und ist Folgeauftrag |
+| Achievements (alle Awards, Stufen-Zähler, Tagesbester, Teambester, Mit dem Team, Laufbahn) | drin | Reiter heißt **Awards** statt Achievements: der längere Name machte den vorbestehenden Band-Überlauf größer |
+| Achievements: Kurs der laufenden Saison | fehlt | Awards zählen erst nach der Vergabe; ein Kurs bräuchte das Leaders-Modell im Browser |
+| Medaillen je Disziplin: 20 feste Zeilen, Gold/Silber/Bronze, Summe, letzte fünf als Embleme, Streifen je Saison, sortierbar | drin | Kurs der laufenden Saison als Spalte fehlt (wie oben) |
+| Medaillenspiegel je Liga mit Schalen und Spieler-Awards | drin | Zeit-Umschalter „Saison · Kurs / Alle Saisons“ fehlt, es zählen nur gebuchte Saisons |
+| Medaillenspiegel je Disziplin: Übersicht, Rekordhalter (Gold L1, Gold L2, Gold-Serie, Punkte), Tabelle L1 und L2 getrennt, Siegerliste, Gewichte 10/6/2 und 5/3/1 | drin | Gold-Serie nur innerhalb einer Liga (Chris 24.11.), Liga-2-Marke „II“ als CSS auf dem Emblem |
+| Spieler-Awards-Katalog und Team-Awards-Katalog (Leaders › Auszeichnungen) | fehlt | nicht im Auftrag dieses Baus; der Katalog steht in `awards-katalog.ts` und abgeblendet im Reiter Awards |
+| Medaillen im Teamprofil | angepasst | Team-Seite reserviert nur einen Rasterplatz (`TeamProfilAwardsPlatz.tsx`): dort Zählstreifen und ein Knopf, der Medaillen und Spiegel in einem Blatt öffnet |
+
+Korrekturschleife: erste Aufnahmen zeigten (1) die Taktik statt der Zielansicht (die Spielfluss-Weiche springt beim ersten Laden; das Skript ruft die URL ein
+zweites Mal auf), (2) eine abgeschnittene Spalte Marktwert in der Spieler-Historie (Spalten verschmälert), (3) falsche OVR-Änderungen (siehe Abweichung 1 zu
+Most Improved: Schnappschuss-OVR ist liga-relativ, nicht mit `Player.ovr` vergleichbar; die Spieler-Historie nimmt jetzt nur Schnappschuss-Werte).
 
 ## 5. Wegwerf-Kopie für die Aufnahmen
 
@@ -89,8 +128,19 @@ Simulationslauf Saisons spielen (Spieltage, Saisonende, Medaillen, Awards, Saiso
 `scripts/screenshot-awards-historie.ts` nimmt die Ansichten aus der echten App auf (Dev-Server mit `OLY_AUTO_EXPORT_SAVES=0 OLY_AUTO_EXPORT_PUSH=0`,
 unter `flock /tmp/oly-aufnahme.lock`); `scripts/pruefe-awards-wegwerfkopie.ts` liest die Kopie und zählt Awards und Medaillen je Saison.
 
-KOPIE_PLATZHALTER
+Stand der Kopie für die Bilder: **2 Saisons gespielt** (Saison 3, Spieltag 1), 54 Awards in Saison 1, 60 in Saison 2, je 120 Medaillen; die Saisonwechsel
+(Medaillen, Awards, Archiv, Auf- und Abstieg, Stempel `wirkungVorsaison` für 39 Spieler) liefen durch. Die Kopie entstand **vor** der Umstellung des Most
+Improved Player; er fehlt deshalb in den Bildern. Mehr als zwei Saisons waren in der Zeit nicht drin (je Saison rund 12 Minuten mit Chromium-Vorlauf), die
+Bilder zeigen daher „Letzte 5“ nicht in Aktion. Gelaufen mit `PLAYWRIGHT_BROWSERS_PATH` auf eine Linkfarm, weil die vorinstallierte Chromium-Version
+(1243) nicht zu der von Playwright erwarteten (1223) passt.
 
 ## 6. Was fehlt und warum
 
-FEHLT_PLATZHALTER
+- **Kapitän der Saison, Sprung der Saison**: Datenquelle fehlt (siehe Abweichung 2). Im Katalog gelistet, nicht vergeben.
+- **Moral +1 je Tagesbester sofort** und **Team-Moral aus Meisterschale**: nicht gebaut (Abweichungen 3 und 4).
+- **Gebäudewert im Vermögen**: nicht im Archiv.
+- **Leaders › Auszeichnungen** (Spieler-Awards-, Team-Awards-Katalog mit Kurs), **Kurs der laufenden Saison** in Medaillen und Awards: nicht im Auftrag.
+- **Spieler-Historie**: Klassenfarben-Filter, PP-nach-Farbe-Tafel; eigener Shell-Reiter.
+- **Eine Mess-Saison zur Größe der Wirkung** (Konzept 11.8 Frage 2): die Werte stehen wie vorgeschlagen, nachgestellt wird nach einer Mess-Saison.
+- **Saisonwechsel am Live-Abbild** (`e2e-saisonende-am-save-abbild.ts`) wurde nicht gefahren; stattdessen liefen zwei volle Saisonwechsel auf der Wegwerf-Kopie durch.
+- **Tests:** neu `tests/awards-vergabe-und-regel.test.ts` (16) und `tests/awards-historie-modell.test.tsx` (11); umgestellt `historie-ewige-tabelle-verlauf` und `historie-transfers-kaderaufbau`. Quelltext-Wächter: 179 von 180 Dateien grün, rot nur `arena-kulisse-motor` (kein passendes Chromium lokal). Wertungs-Fingerabdruck `GESAMT aaad43ff834a (93)`, Engine nicht angefasst.

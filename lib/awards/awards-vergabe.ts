@@ -169,19 +169,25 @@ export function berechneAwards({ gameState, modell: m }: AwardsEingang): Omit<Aw
     for (const t of top3(liste)) neu("schnaeppchen", t.id, t.stufe, t.wert, `${r2(t.wert)} PP je C Gehalt`);
   }
 
-  // Most Improved Player: OVR jetzt minus OVR am Ende der Vorsaison (Schnappschuss). Warum nicht „seit Saisonbeginn“: das OVR bewegt sich in
-  // diesem Spiel nur in der Saisonende-Entwicklung (Schritt `player_development`, NACH der Ehrung); Training je Spieltag veraendert die
-  // Attribute, nicht das gebuchte OVR (Messung 29.11.: nach 10 Spieltagen 0 von 2984 Spielern veraendert). Der Zuwachs, den ein Spieler in die
-  // Saison mitbringt, ist der Zuwachs, den die Entwicklung gebucht hat. Oeffentlich (Chris 24.11., Entscheidung 8). Ab Saison 2.
-  if (letzte) {
-    const spielerVon = new Map(gameState.players.map((p) => [p.id, p] as const));
+  // Most Improved Player: rohes OVR jetzt minus rohes OVR bei der Vergabe der Vorsaison (`awardsVergabe.ovrRoh`). Warum nicht „seit Saisonbeginn“:
+  // das OVR bewegt sich in diesem Spiel nur in der Saisonende-Entwicklung (Schritt `player_development`, NACH der Ehrung); Training je Spieltag
+  // veraendert die Attribute, nicht das gebuchte OVR (Messung 29.11.: nach 10 Spieltagen 0 von 2984 Spielern veraendert). Der Zuwachs, den ein Spieler
+  // in die Saison mitbringt, ist der Zuwachs, den die Entwicklung gebucht hat. Das OVR im Schnappschuss ist liga-relativ normalisiert und taugt
+  // nicht zum Vergleich mit `Player.ovr`. Oeffentlich (Chris 24.11., Entscheidung 8). Ab Saison 2.
+  const basis = letzte?.awardsVergabe?.ovrRoh ?? null;
+  const spielerVon = new Map(gameState.players.map((p) => [p.id, p] as const));
+  const ovrRoh: Record<string, number> = {};
+  for (const id of spieler) {
+    const p = spielerVon.get(id);
+    const v = p ? (p.ovr ?? p.rating) : null;
+    if (v != null && Number.isFinite(v)) ovrRoh[id] = Math.round(v * 100) / 100;
+  }
+  if (basis) {
     const liste: Roh[] = [];
-    for (const z of getSnapshotPlayerPerformances(letzte)) {
-      const p = spielerVon.get(z.playerId);
-      const jetzt = p ? (p.ovr ?? p.rating) : null;
-      if (z.ovr != null && jetzt != null && Number.isFinite(jetzt)) liste.push({ id: z.playerId, wert: jetzt - z.ovr, zweit: pp.get(z.playerId) ?? 0 });
+    for (const [id, jetzt] of Object.entries(ovrRoh)) {
+      if (basis[id] != null) liste.push({ id, wert: jetzt - basis[id]!, zweit: pp.get(id) ?? 0 });
     }
-    for (const t of top3(liste.filter((x) => pp.has(x.id)))) neu("mip", t.id, t.stufe, t.wert, `OVR +${r1(t.wert)} gegenüber dem Ende der Vorsaison`);
+    for (const t of top3(liste)) neu("mip", t.id, t.stufe, t.wert, `OVR +${r1(t.wert)} gegenüber der Vorsaison`);
   }
 
   // Eisernes Herz und Comeback: aus der Verletzungshistorie der Spieler.
@@ -226,7 +232,7 @@ export function berechneAwards({ gameState, modell: m }: AwardsEingang): Omit<Aw
 
   // Nur Spieler, die es noch gibt (der Katalog kennt die Vergabe).
   const vergeben = new Set(SPIELER_AWARDS.filter((a) => a.vergeben).map((a) => a.id));
-  return { spieler: aus.filter((z) => vergeben.has(z.awardId)), tage: tageZaehler };
+  return { spieler: aus.filter((z) => vergeben.has(z.awardId)), tage: tageZaehler, ovrRoh };
 }
 
 /** Moral und Werbewert je Spieler aus den Zeilen, mit Deckel je Saison (Konzept 11.4). */

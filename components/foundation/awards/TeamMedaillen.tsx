@@ -222,7 +222,7 @@ function DisziplinenSicht({ gameState, teamId, dis, onDis }: { gameState: GameSt
             <div className="awd-rekorde" data-testid="disziplin-rekorde">
               <Kachel titel="Meiste Gold Liga 1" z={detail.rekord.gold1} text={(z) => `${z.l1.gold} Gold`} />
               <Kachel titel="Meiste Gold Liga 2" z={detail.rekord.gold2} text={(z) => `${z.l2.gold} Gold`} l2 />
-              <Kachel titel="Längste Gold-Serie" z={detail.rekord.serie} text={(z) => `${z.serie} Saisons am Stück`} />
+              <Kachel titel="Längste Gold-Serie" z={detail.rekord.serie} text={(z) => (z.serie === 1 ? "1 Saison" : `${z.serie} Saisons am Stück`)} />
               <Kachel titel="Meiste gewichtete Punkte" z={detail.rekord.punkte} text={(z) => `${z.punkte} Punkte`} />
             </div>
             <div className="awd-tab awd-dt" role="table">

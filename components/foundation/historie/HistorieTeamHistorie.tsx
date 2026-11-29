@@ -155,7 +155,7 @@ export default function HistorieTeamHistorie({ gameState, ownTeamId, model, onOp
 
   const zeigeLetzte = spann === "5" && anzahl > 5;
   const sichtbar = <T,>(liste: readonly T[]): T[] => (zeigeLetzte ? liste.slice(-5) : [...liste]);
-  const spalteSaison = zeigeLetzte ? "minmax(14rem,1.5fr)" : "minmax(14rem,2.4fr)";
+  const spalteSaison = zeigeLetzte ? "minmax(11rem,1.4fr)" : "minmax(11rem,2.2fr)";
   const kopfTeam = (key: TeamKey) => ({ onKlick: () => setTSort((s) => (s.key === key ? { key, ab: !s.ab } : { key, ab: false })), aktiv: tSort.key === key, auf: key === "team" ? !tSort.ab : tSort.ab });
   const kopfSpieler = (key: SpielerKey) => ({ onKlick: () => setSSort((s) => (s.key === key ? { key, ab: !s.ab } : { key, ab: false })), aktiv: sSort.key === key, auf: key === "name" ? !sSort.ab : sSort.ab });
 
@@ -175,7 +175,7 @@ export default function HistorieTeamHistorie({ gameState, ownTeamId, model, onOp
   const wegChips = fokusRow?.seasons ?? [];
 
   const teamCols = `2.2rem minmax(10rem,1.3fr) 3rem 2.6rem 2.6rem 2.6rem 3rem 3rem ${spalteSaison} 4.6rem 4.8rem 4.8rem 4.6rem 5rem`;
-  const spielerCols = `2.4rem minmax(10rem,1.5fr) ${spalteSaison} 4.8rem 4.8rem 4.8rem 4rem 4rem 4rem 7.4rem 5.4rem 4.8rem`;
+  const spielerCols = `2.2rem minmax(9rem,1.3fr) minmax(8rem,1fr) 4.4rem 4rem 4.2rem 3.6rem 3rem 3rem 6.4rem 4.4rem 4.4rem`;
 
   return (
     <HistorieSeite className="h-ewig" testId="historie-ewig">
@@ -351,7 +351,7 @@ export default function HistorieTeamHistorie({ gameState, ownTeamId, model, onOp
             <div className="pb">
               <div className="leer" style={{ margin: 0, textAlign: "left" }}>
                 <b>Alles öffentlich</b>
-                Punkte, PP und Awards sind offizielle Liga-Statistik und liegen nicht im Scouting-Nebel. Die Spieler-Historie zählt über beide Ligen. Das Profil eines Spielers zeigt unter Achievements seine Awards.
+                Punkte, PP und Awards sind offizielle Liga-Statistik und liegen nicht im Scouting-Nebel. Die Spieler-Historie zählt über beide Ligen. Das Profil eines Spielers zeigt im Reiter Awards seine Auszeichnungen.
               </div>
             </div>
           </section>
