@@ -55347,6 +55347,11 @@
     const echt=echterKader&&Array.isArray(echterKader.heim)&&echterKader.heim.length
       &&Array.isArray(echterKader.gast)&&echterKader.gast.length;
     if(!echt)return BAHN_FLAGS.spurtFormat;
+    // FORMAT-VARIANTEN JE SPIEL (29.11., lib/resolve/format-varianten.ts): in einer Saison mit Ziehung reicht der Host das
+    // zu Saisonbeginn gezogene Format im Kader-Umschlag herein (`formatByDisciplineId.spurtFormat`) -- dann gilt es statt des
+    // Hashes. Ohne das Feld (Saison ohne Ziehung, Messwerkzeuge) bleibt alles wie seit 16.11.
+    const fv=echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.spurtFormat;
+    if(fv&&SPURT_FORMATE.includes(fv))return fv;
     return SPURT_FORMATE[kulisseHash("spurt-format|"+(saat==null?"":String(saat)))%SPURT_FORMATE.length];
   }
   // CLIMBING-FORMAT DES GEBUCHTEN SPIELTAGS (live 18.11.): ausdruecklich gesetzt (bahnFlags/__olyBahnFlags)

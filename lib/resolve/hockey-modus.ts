@@ -29,10 +29,17 @@
  *   "shootout"                              Testhebel: JEDE neue Saison Shootout (auch Saison 1), Wertung Team-Score
  * Messhebel im Motor: `window.__arena.hockeyModus("shootout"|"feld"|obj|null)`.
  *
+ * FORMAT-VARIANTEN JE SPIEL (29.11., lib/resolve/format-varianten.ts, docs/design/format-varianten-bau-29-11.md): in einer Saison,
+ * die je Spiel zieht (`seasonState.formatVarianten.quelle === "spiel"`), ersetzt die Ziehung je Spiel den Saisonplan oben:
+ * `hockeyModusFuer` liest `formatVarianteFuer(gameState, "hockey", matchdayId)`, der Shootout-Modus (Team/Solo) kommt aus dem
+ * Saison-Modus des Format-Stempels. `seasonState.hockeyModus` wird in solchen Saisons nicht mehr gestempelt; in einer Saison
+ * ohne Ziehung (laufende Saison beim Einfuehren, Schalter `OLY_FORMAT_VARIANTEN=aus`) gilt alles hier unveraendert.
+ *
  * Rein, synchron, ohne node:-Importe (laeuft auch im Browser).
  */
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import { hockeyFormatFuer, type HockeyFormat } from "@/lib/resolve/hockey-rollen";
+import { formatSaisonWertung, formatVarianteFuer, formatVariantenSaison } from "@/lib/resolve/format-varianten";
 
 export type HockeyModus = "feld" | "shootout";
 export type HockeyShootoutWertung = "team" | "solo";
@@ -177,6 +184,8 @@ export function stempleHockeyModus<T extends Pick<GameState, "seasonState" | "se
 ): T {
   if (!gameState?.seasonState) return gameState;
   if (gameState.scenarioMeta?.gameMode !== "battle") return gameState;
+  // FORMAT-VARIANTEN (29.11.): eine Saison mit Ziehung je Spiel braucht keinen Hockey-Saisonplan.
+  if (formatVariantenSaison(gameState as Parameters<typeof formatVariantenSaison>[0])) return gameState;
   const neu = hockeyModusStempelNachLaden(gameState as ModusQuelle);
   if (!neu) return gameState;
   const alt = (gameState.seasonState as { hockeyModus?: HockeyModusStempel | null }).hockeyModus;
@@ -191,6 +200,10 @@ export function stempleHockeyModus<T extends Pick<GameState, "seasonState" | "se
  */
 export function hockeyModusFuer(gameState: ModusQuelle, matchdayId?: string | null): HockeyModus {
   if (gameState?.scenarioMeta?.gameMode !== "battle") return "feld";
+  // FORMAT-VARIANTEN (29.11.): in einer Saison mit Ziehung je Spiel entscheidet die Ziehung (inkl. Notbremse).
+  if (formatVariantenSaison(gameState as Parameters<typeof formatVariantenSaison>[0])) {
+    return formatVarianteFuer(gameState as Parameters<typeof formatVarianteFuer>[0], "hockey", matchdayId) === "shootout" ? "shootout" : "feld";
+  }
   const stempel = gueltigerStempel(gameState) ?? hockeyModusStempelNachLaden(gameState);
   if (!stempel) return "feld";
   const ids = gameState?.season?.matchdayIds ?? [];
@@ -206,6 +219,10 @@ export function hockeyModusFuer(gameState: ModusQuelle, matchdayId?: string | nu
 /** Der Wertungsmodus des Hockeys an diesem Spieltag: im Shootout laut Stempel, im Feldspiel immer Team-Score. */
 export function hockeyWertungFuer(gameState: ModusQuelle, matchdayId?: string | null): HockeyShootoutWertung {
   if (hockeyModusFuer(gameState, matchdayId) !== "shootout") return "team";
+  // FORMAT-VARIANTEN (29.11.): der Saison-Modus des Shootouts steht im Format-Stempel (einmal je Saison gezogen).
+  if (formatVariantenSaison(gameState as Parameters<typeof formatVariantenSaison>[0])) {
+    return formatSaisonWertung(gameState as Parameters<typeof formatSaisonWertung>[0], "hockey");
+  }
   const stempel = gueltigerStempel(gameState) ?? hockeyModusStempelNachLaden(gameState);
   return stempel?.wertung === "solo" ? "solo" : "team";
 }

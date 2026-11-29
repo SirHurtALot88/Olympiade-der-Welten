@@ -4,10 +4,25 @@
  * Gebuchte Spieltage behalten ihr Format (gezeigt = gebucht auch in der Wiedergabe), der Schalter
  * OLY_BREAKING_FORMAT wirkt ab dem naechsten gewerteten Spieltag, die Lade-Migration ist rein und idempotent.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { beforeAll, afterAll, afterEach, describe, expect, it } from "vitest";
 
 import { arenaFormatByDisciplineId } from "@/lib/resolve/climbing-format";
 import { breakingFormatFuer, breakingFormatSchalter, stempleBreakingFormat } from "@/lib/resolve/breaking-format";
+
+// FORMAT-VARIANTEN JE SPIEL (29.11., lib/resolve/format-varianten.ts): diese Datei prueft den Weg einer Saison OHNE Ziehung je
+// Spiel (laufende Saison beim Einfuehren bzw. Rueckweg OLY_FORMAT_VARIANTEN=aus) -- dort gilt alles hier unveraendert. Die Ziehung
+// je Spiel prueft tests/format-varianten-29-11.test.ts.
+const formatVariantenVorher = { s: process.env.OLY_FORMAT_VARIANTEN, b: process.env.NEXT_PUBLIC_OLY_FORMAT_VARIANTEN };
+beforeAll(() => {
+  process.env.OLY_FORMAT_VARIANTEN = "aus";
+  delete process.env.NEXT_PUBLIC_OLY_FORMAT_VARIANTEN;
+});
+afterAll(() => {
+  if (formatVariantenVorher.s === undefined) delete process.env.OLY_FORMAT_VARIANTEN;
+  else process.env.OLY_FORMAT_VARIANTEN = formatVariantenVorher.s;
+  if (formatVariantenVorher.b !== undefined) process.env.NEXT_PUBLIC_OLY_FORMAT_VARIANTEN = formatVariantenVorher.b;
+});
+
 
 const IDS = ["md-1", "md-2", "md-3", "md-4"];
 

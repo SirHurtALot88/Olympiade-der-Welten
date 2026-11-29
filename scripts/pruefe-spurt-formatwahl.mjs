@@ -22,15 +22,16 @@ const server = createServer((req, res) => {
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const v = JSON.parse(readFileSync(path.join(WURZEL, "data/generated/kaderfamilie-live-save.json"), "utf8")).varianten[0];
-const fest = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
-const browser = await chromium.launch(existsSync(fest) ? { executablePath: fest } : {});
+const fest = ["/opt/pw-browsers/chromium-1194/chrome-linux/chrome", "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome"].find(existsSync) ?? "";
+const browser = await chromium.launch(fest ? { executablePath: fest } : {});
 const SAATEN = Array.from({ length: 300 }, (_, i) => i + 1);
 
-async function lauf({ mitKader, explizit }) {
+async function lauf({ mitKader, explizit, umschlag }) {
   const seite = await browser.newPage();
   const fehler = [];
   seite.on("pageerror", (e) => fehler.push(String(e)));
-  if (mitKader) await seite.addInitScript((k) => { window.__olyArenaKader = { heim: k.heim, gast: k.gast, meta: {} }; }, { heim: v.heim, gast: v.gast });
+  // FORMAT-VARIANTEN (29.11.): `umschlag` = das zu Saisonbeginn gezogene Format im Kader-Umschlag (formatByDisciplineId.spurtFormat).
+  if (mitKader) await seite.addInitScript((k) => { window.__olyArenaKader = { heim: k.heim, gast: k.gast, meta: {}, ...(k.umschlag ? { formatByDisciplineId: { spurtFormat: k.umschlag } } : {}) }; }, { heim: v.heim, gast: v.gast, umschlag: umschlag ?? null });
   await seite.goto(`http://127.0.0.1:${server.address().port}/mockups/battle-mode.html`, { waitUntil: "networkidle" });
   await seite.waitForFunction(() => window.__arena && window.__arena.spiele && window.__arena.spurtFormatProbe, null, { timeout: 30000 });
   const r = await seite.evaluate(({ saaten, explizit }) => {
@@ -45,6 +46,9 @@ const a = await lauf({ mitKader: true });
 const b = await lauf({ mitKader: true });
 const c = await lauf({ mitKader: false });
 const d = await lauf({ mitKader: true, explizit: "klassisch" });
+const umschlaege = {};
+for (const f of ["klassisch", "hatz", "hyrox"]) umschlaege[f] = await lauf({ mitKader: true, umschlag: f });
+const e = await lauf({ mitKader: true, umschlag: "hatz", explizit: "hyrox" });
 await browser.close(); server.close();
 
 const zaehl = (x) => x.reduce((m, f) => ((m[f] = (m[f] || 0) + 1), m), {});
@@ -57,5 +61,10 @@ pruefe(JSON.stringify(a.r) === JSON.stringify(b.r), "gleiche Saat ergab nicht gl
 for (const f of ["klassisch", "hatz", "hyrox"]) pruefe(a.r.includes(f), "mit Kader kam " + f + " nie vor");
 pruefe(c.r.every((f) => f === "klassisch"), "ohne Kader nicht durchgehend klassisch (Messwerkzeuge muessten bit-identisch bleiben)");
 pruefe(d.r.every((f) => f === "klassisch"), "explizit klassisch wurde von der Wahl uebersteuert");
-for (const x of [a, b, c, d]) pruefe(x.fehler.length === 0, "Seitenfehler: " + x.fehler.join("; "));
+for (const [f, x] of Object.entries(umschlaege)) {
+  console.log(`Umschlag ${f}:`, zaehl(x.r));
+  pruefe(x.r.every((g) => g === f), `Umschlag spurtFormat=${f} wurde nicht durchgehend gespielt`);
+}
+pruefe(e.r.every((f) => f === "hyrox"), "ein ausdruecklich gesetztes Format (Messhebel) muss den Umschlag schlagen");
+for (const x of [a, b, c, d, e, ...Object.values(umschlaege)]) pruefe(x.fehler.length === 0, "Seitenfehler: " + x.fehler.join("; "));
 process.exit(schlecht ? 1 : 0);

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { baueMotorKontext, ladeMotorSkripte } from "@/lib/battle/arena-node-motor.mjs";
 import { arenaFormatByDisciplineId } from "@/lib/resolve/climbing-format";
@@ -21,6 +21,21 @@ import {
 } from "@/lib/resolve/hockey-modus";
 import { ppSkalaAnker } from "@/lib/resolve/pp-skala";
 import { wertungsModusFuer, wertungsModusUmschlag } from "@/lib/resolve/wertungs-modus";
+
+// FORMAT-VARIANTEN JE SPIEL (29.11., lib/resolve/format-varianten.ts): diese Datei prueft den Weg einer Saison OHNE Ziehung je
+// Spiel (laufende Saison beim Einfuehren bzw. Rueckweg OLY_FORMAT_VARIANTEN=aus) -- dort gilt alles hier unveraendert. Die Ziehung
+// je Spiel prueft tests/format-varianten-29-11.test.ts.
+const formatVariantenVorher = { s: process.env.OLY_FORMAT_VARIANTEN, b: process.env.NEXT_PUBLIC_OLY_FORMAT_VARIANTEN };
+beforeAll(() => {
+  process.env.OLY_FORMAT_VARIANTEN = "aus";
+  delete process.env.NEXT_PUBLIC_OLY_FORMAT_VARIANTEN;
+});
+afterAll(() => {
+  if (formatVariantenVorher.s === undefined) delete process.env.OLY_FORMAT_VARIANTEN;
+  else process.env.OLY_FORMAT_VARIANTEN = formatVariantenVorher.s;
+  if (formatVariantenVorher.b !== undefined) process.env.NEXT_PUBLIC_OLY_FORMAT_VARIANTEN = formatVariantenVorher.b;
+});
+
 
 /**
  * HOCKEY-SHOOTOUT (29.11., docs/design/hockey-shootout-bau-29-11.md).

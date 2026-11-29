@@ -48,6 +48,7 @@ import type { MatchdayIntensityStage } from "@/lib/lineups/matchday-slot-roles";
 import { normalisiereStrategie, strategieVorlagenFuer } from "@/lib/lineups/strategie-vorlagen";
 import { BREAKING_DISCIPLINE_ID, BREAKING_WAFFEN } from "@/lib/lineups/breaking-waffen";
 import { kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
+import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
 import {
   arenaMutatorTreffer,
   arenaWertKurztext,
@@ -305,6 +306,15 @@ export default function EinsatzlisteModern(props: Props) {
 
   /* ---------------- Grunddaten je Seite ---------------- */
   const disziplin = (s: Seite) => (s === "d1" ? context?.matchdayContract?.discipline1 : context?.matchdayContract?.discipline2) ?? null;
+  // FORMAT JE SPIEL (29.11., lib/resolve/format-varianten-anzeige.ts): „Hockey · Shootout“ -- dieselbe Abfrage wie Umschlag,
+  // Spielplan und Arena (gezeigt = gebucht). `null`, wenn die Disziplin kein Format zeigt.
+  const formatJeSeite = useMemo(() => {
+    const gsF = context?.gameState ?? null;
+    const md = context?.matchday?.id ?? context?.matchdayId ?? null;
+    const fuer = (d: { disciplineId?: string | null; displayName?: string | null } | null | undefined) =>
+      d?.disciplineId ? formatAnzeigeFuer(gsF, d.disciplineId, md, d.displayName ?? null) : null;
+    return { d1: fuer(context?.matchdayContract?.discipline1), d2: fuer(context?.matchdayContract?.discipline2) };
+  }, [context?.gameState, context?.matchday?.id, context?.matchdayId, context?.matchdayContract?.discipline1, context?.matchdayContract?.discipline2]);
   const slotsJeSeite = useMemo(
     () => ({
       d1: slots.filter((slot) => slot.disciplineSide === "d1").sort((a, b) => a.slotIndex - b.slotIndex),
@@ -1728,7 +1738,15 @@ export default function EinsatzlisteModern(props: Props) {
               aktiv={seite === s}
               onClick={() => waehleSeite(s)}
               eyebrow={<RangEyebrow seite={s} rang={s === "d1" ? diszRangD1 : diszRangD2} fallback={(s === "d1" ? d1Rank : d2Rank) ?? null} gegner={gegnerRaengeJeSeite[s]} />}
-              titel={d.displayName}
+              titel={
+                formatJeSeite[s] ? (
+                  <span data-testid={`elm-format-${s}`} className={formatJeSeite[s]!.variante ? "elm-fv is-v" : "elm-fv"}>
+                    {formatJeSeite[s]!.marke}
+                  </span>
+                ) : (
+                  d.displayName
+                )
+              }
               symbol={ikon ? <img src={ikon} alt="" /> : d.displayName.slice(0, 2)}
               strich={liste.map((slot) => {
                 const id = selections[slot.key];
@@ -1743,7 +1761,7 @@ export default function EinsatzlisteModern(props: Props) {
                 return w.buchung.gebucht ? `erwartet · Karten ${vz(w.teamSumme)}` : "erwartet · Karte zählt hier nicht";
               })()}
               farbe={diszFarbeVon((s === "d1" ? context?.matchdayContract?.discipline1 : context?.matchdayContract?.discipline2)?.category)}
-              titelAttr={`${d.displayName}: ${liste.filter((slot) => selections[slot.key]).length} von ${liste.length} Plätzen besetzt`}
+              titelAttr={`${formatJeSeite[s]?.tipp ? `${formatJeSeite[s]!.tipp} · ` : `${d.displayName}: `}${liste.filter((slot) => selections[slot.key]).length} von ${liste.length} Plätzen besetzt`}
             />
           );
         })}

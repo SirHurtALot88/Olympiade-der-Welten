@@ -39,6 +39,7 @@ import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
 import { berechneDuellErgebnisE1 } from "@/lib/resolve/ergebnis-skala";
 import { hockeyRegelFuer } from "@/lib/resolve/hockey-modus";
+import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
 import { ppSkalaModus } from "@/lib/resolve/pp-skala";
 import { wertungsModusFuer, WERTUNGS_MODUS_TABELLE } from "@/lib/resolve/wertungs-modus";
 import { nebelStufeFuer } from "@/lib/training/trainings-vorlieben-sicht";
@@ -803,7 +804,10 @@ export default function ArenaHudErlebnis({
   })();
   const eigeneZeile = ownTeamId ? liveTabelle.find((z) => z.teamId === ownTeamId) ?? null : null;
 
-  const discName = disziplinName || disc;
+  // FORMAT JE SPIEL (29.11., lib/resolve/format-varianten-anzeige.ts): Arena-Kopf und Endstand tragen die Marke
+  // („Hockey · Shootout“) -- dieselbe Abfrage wie Umschlag, Spielplan und Einsatzliste (gezeigt = gebucht).
+  const formatAnzeige = formatAnzeigeFuer(gameState, disc, matchdayId, disziplinName || null);
+  const discName = formatAnzeige?.marke ?? (disziplinName || disc);
   const icon = getDisciplineIconSrc(disc);
   const istDuellBild = !!stand.duelle || mass.art === "duell";
 

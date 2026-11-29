@@ -129,8 +129,22 @@ export default function SpielplanDisziplinen({ ctx, achse, setAchse }: { ctx: Sp
         );
       case "achse":
         return <b className={`ac a-${z.disziplin.achse}`}>{SP_ACHSE_KURZ[z.disziplin.achse]}</b>;
-      case "format":
-        return z.disziplin.pod ? <span className="spl-tag go">Vierergruppe</span> : <span className="spl-tag">Duell</span>;
+      case "format": {
+        if (z.disziplin.pod) return <span className="spl-tag go">Vierergruppe</span>;
+        // FORMAT JE SPIEL (29.11.): je Termin das gezogene Format („Shootout · Feldspiel“), Varianten in Gold.
+        if (z.termine.some((t) => t.formatName)) {
+          return (
+            <span className="fvl" data-testid={`spielplan-format-${z.disziplin.id}`}>
+              {z.termine.map((t, i) => (
+                <span key={t.nr} className={`spl-tag fv${t.formatVariante ? " v" : ""}`} data-bc-tip={t.formatTipp ?? undefined}>
+                  {i + 1}. {t.formatName ?? "–"}
+                </span>
+              ))}
+            </span>
+          );
+        }
+        return <span className="spl-tag">Duell</span>;
+      }
       case "wertung": {
         if (z.disziplin.pod) return <span className="zu">Platz 1 bis 4</span>;
         const m = wertungVon(z);

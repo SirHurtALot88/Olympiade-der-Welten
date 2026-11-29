@@ -8,6 +8,8 @@
  *  - Paarungen mit Heim/Auswaerts, Ergebnis (E1 0 bis 10 je Seite, Rohwert nur zum Hover), Vierergruppen mit Platz, Wert und Punkten:
  *    `buildSpieltagsUebersicht` (auch fuer kuenftige Spieltage: die Gruppen sind vorab bestimmt, Chris 24.11. Nr. 10);
  *  - Wertungsmodus Team-Score / Solo-Duelle: in der Uebersicht (`wertungsModusFuer`), Marken aus `WERTUNGS_MODUS_MARKE`;
+ *  - Format je Spiel (29.11., „Hockey · Shootout“, „Spurt · Hatz“): `formatAnzeigeFuer` (lib/resolve/format-varianten-anzeige.ts),
+ *    zu Saisonbeginn gezogen, also ab dem ersten Tag fuer alle Spieltage sichtbar;
  *  - Kaderstaerke-Rang je Disziplin: `baueRanksModell` + `teamRangTabelle` (Rang 1 ist der beste, in der eigenen Liga);
  *  - Medaillen-Kurs: `medaillenTabelle` des Leaders-Modells (dieselbe Reihenfolge wie die Buchung am Saisonende);
  *  - Tickets: `rechneHeimspiel` (eigenes Team: erwartete Einnahme je Heimspiel, gebuchte Spiele ihre gebuchte Kasse;
@@ -39,6 +41,7 @@ import {
   type SpieltagsUebersicht,
 } from "@/lib/foundation/season-matchday-fixtures-overview";
 import { medaillenAktiv } from "@/lib/medaillen/medaillen-regel";
+import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
 import { WERTUNGS_MODUS_MARKE, wertungsModusAnzeige, wertungsModusFuer, type WertungsModus } from "@/lib/resolve/wertungs-modus";
 import { getLeagueOf } from "@/lib/season/league-split";
 import { getSeasonDisciplineSchedule, isViererPodDiscipline } from "@/lib/season/season-discipline-schedule";
@@ -89,6 +92,13 @@ export type SpSlot = {
   modusTipp: string | null;
   kulisseId: string | null;
   kulisseLabel: string | null;
+  /** FORMAT JE SPIEL (29.11.): „Shootout“, „Hatz“ ...; `null`, wenn die Disziplin kein Format zeigt. */
+  formatName: string | null;
+  /** „Hockey · Shootout“ -- die Marke ueberall gleich (lib/resolve/format-varianten-anzeige.ts). */
+  formatMarke: string | null;
+  /** true, wenn nicht das Standardformat laeuft. */
+  formatVariante: boolean;
+  formatTipp: string | null;
   /** Die zwei gewuerfelten Mutatoren des Spieltags (Labels, leer = keiner). */
   mutatoren: [string, string];
   /** Treffer je Mutator; `null`, solange der Spieltag nicht gewertet ist. */
@@ -189,7 +199,7 @@ export type SpDiszZeile = {
   /** Erstes Vorkommen im Spielplan: (Spieltag - 1) * 2 + Slot + 1. */
   reihenfolge: number;
   /** Bis zu zwei Termine (Durchgaenge). */
-  termine: Array<{ nr: number; slot: 0 | 1; spieler: number | null; gewertet: boolean; aktuell: boolean; modus: WertungsModus | null; mutatoren: [string, string]; mutatorTreffer: [number | null, number | null]; mutatorSpieler: [string[], string[]] }>;
+  termine: Array<{ nr: number; slot: 0 | 1; spieler: number | null; gewertet: boolean; aktuell: boolean; modus: WertungsModus | null; formatName: string | null; formatVariante: boolean; formatTipp: string | null; mutatoren: [string, string]; mutatorTreffer: [number | null, number | null]; mutatorSpieler: [string[], string[]] }>;
   /** Kaderstaerke-Rang des Blick-Teams in seiner Liga (Rang 1 ist der beste). */
   rang: number | null;
   punkte: number | null;
@@ -305,13 +315,15 @@ export function baueSpielplanModell(input: {
       const disz = diszVon.get(id);
       const pod = isViererPodDiscipline(id);
       const aus = erstePaarung?.disziplinen[slot] ?? null;
-      const modus: WertungsModus | null = pod ? null : (aus?.wertungsModus ?? wertungsModusFuer(gameState, id));
+      const modus: WertungsModus | null = pod ? null : (aus?.wertungsModus ?? wertungsModusFuer(gameState, id, matchdayId));
       const anzeige = modus ? wertungsModusAnzeige(id, modus, roh?.playerCount ?? null) : null;
       const mut = mutatorKarte.get(id);
+      const name = roh?.displayName ?? disz?.name ?? id;
+      const format = pod ? null : formatAnzeigeFuer(gameState, id, matchdayId, name);
       return {
         slot,
         disziplinId: id,
-        name: roh?.displayName ?? disz?.name ?? id,
+        name,
         achse: disz?.achse ?? KATEGORIE_ACHSE[roh?.category ?? ""] ?? "soc",
         spieler: roh?.playerCount ?? null,
         durchgang: (roh?.occurrenceInSeason as 1 | 2 | undefined) ?? null,
@@ -319,6 +331,10 @@ export function baueSpielplanModell(input: {
         modus,
         modusMarke: modus ? WERTUNGS_MODUS_MARKE[modus] : null,
         modusTipp: anzeige ? `${anzeige.marke}: ${anzeige.erklaerung} ${anzeige.remis}` : null,
+        formatName: format?.formatName ?? null,
+        formatMarke: format?.marke ?? null,
+        formatVariante: format?.variante ?? false,
+        formatTipp: format?.tipp ?? null,
         kulisseId: aus?.kulisse?.id ?? null,
         kulisseLabel: aus?.kulisse?.label ?? null,
         mutatoren: [mut?.slots[0]?.label ?? "", mut?.slots[1]?.label ?? ""],
@@ -488,7 +504,7 @@ export function baueDiszZeilen(modell: SpielplanModell, teamId: string | null): 
     for (const tag of modell.tage) {
       for (const slot of tag.slots) {
         if (slot.disziplinId !== disziplin.id) continue;
-        termine.push({ nr: tag.nr, slot: slot.slot, spieler: slot.spieler, gewertet: tag.gewertet, aktuell: tag.aktuell, modus: slot.modus, mutatoren: slot.mutatoren, mutatorTreffer: slot.mutatorTreffer, mutatorSpieler: slot.mutatorSpieler });
+        termine.push({ nr: tag.nr, slot: slot.slot, spieler: slot.spieler, gewertet: tag.gewertet, aktuell: tag.aktuell, modus: slot.modus, formatName: slot.formatName, formatVariante: slot.formatVariante, formatTipp: slot.formatTipp, mutatoren: slot.mutatoren, mutatorTreffer: slot.mutatorTreffer, mutatorSpieler: slot.mutatorSpieler });
       }
     }
     const reihenfolge = termine.length ? (termine[0]!.nr - 1) * 2 + termine[0]!.slot + 1 : 0;

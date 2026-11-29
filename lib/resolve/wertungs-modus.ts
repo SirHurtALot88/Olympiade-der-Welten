@@ -31,6 +31,7 @@
  */
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import { hockeyWertungFuer } from "@/lib/resolve/hockey-modus";
+import { formatErlaubtModus, formatVarianteFuer, formatVariantenRegieren } from "@/lib/resolve/format-varianten";
 
 export type WertungsModus = "team" | "solo";
 
@@ -225,7 +226,7 @@ export function stempleWertungsModi<T extends Pick<GameState, "seasonState" | "s
 export function wertungsModusFuer(
   gameState: ModusQuelle,
   disciplineId: string | null | undefined,
-  /** Nur fuer Hockey (Shootout-Notbremse je Spieltag); ohne: der zuletzt gueltige Modus der Saison. */
+  /** Hockey (Shootout) und Format-Varianten je Spiel; ohne: der aktuelle Spieltag bzw. der zuletzt gueltige Modus der Saison. */
   matchdayId?: string | null,
 ): WertungsModus | null {
   const heute = wertungsModusHeute(disciplineId);
@@ -235,7 +236,12 @@ export function wertungsModusFuer(
   if (disciplineId === "hockey") return hockeyWertungFuer(gameState as Parameters<typeof hockeyWertungFuer>[0], matchdayId);
   const stempel = gueltigerStempel(gameState) ?? wertungsModiStempelNachLaden(gameState);
   const m = stempel?.modi?.[disciplineId];
-  return m === "team" || m === "solo" ? (WERTUNGS_MODUS_TABELLE[disciplineId]!.zulaessig.includes(m) ? m : heute) : heute;
+  const saison = m === "team" || m === "solo" ? (WERTUNGS_MODUS_TABELLE[disciplineId]!.zulaessig.includes(m) ? m : heute) : heute;
+  // FORMAT-VARIANTEN (29.11., lib/resolve/format-varianten.ts): der Modus bleibt je Saison; erlaubt das gezogene Format dieses
+  // Spiels ihn nicht, gilt Team-Score (eine Stelle: `formatErlaubtModus`).
+  const fq = gameState as Parameters<typeof formatVariantenRegieren>[0];
+  if (!formatVariantenRegieren(fq, disciplineId, matchdayId)) return saison;
+  return formatErlaubtModus(disciplineId, formatVarianteFuer(fq, disciplineId, matchdayId), saison);
 }
 
 /**
@@ -256,8 +262,8 @@ export function wertungsModusUmschlag(
 }
 
 /** Weicht der Modus einer Disziplin von der heutigen Zuordnung ab (E1-Variante `modusAnders`)? */
-export function wertungsModusAnders(gameState: ModusQuelle, disciplineId: string | null | undefined): boolean {
-  const m = wertungsModusFuer(gameState, disciplineId);
+export function wertungsModusAnders(gameState: ModusQuelle, disciplineId: string | null | undefined, matchdayId?: string | null): boolean {
+  const m = wertungsModusFuer(gameState, disciplineId, matchdayId);
   return m != null && m !== wertungsModusHeute(disciplineId);
 }
 
