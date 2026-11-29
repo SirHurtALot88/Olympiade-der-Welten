@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Form-Bilanz – warum die Form so ist (Mockup 28.11.)</title>
+<!--
+  FORM-BILANZ, klickbare Skizze (28.11.). Erklaerung: docs/design/form-last-kadergroesse-28-11.md Abschnitt 4.
+  Anlass: Chris am 27.11. „ich habe das gefühl dass in meinem team die form größtenteils einfach schlecht war, dass ich dagegen
+  nichts tun kann … da steige ich also noch nicht so durch wann gute oder wann schlechte form“.
+  - NOCH NICHT IN DER APP. Erst Chris zeigen.
+  - Stil, Tokens und Schriften wie public/mockups/form-moral-modern-17-11.html (Broadcast-System vom 17.11.).
+  - ECHT: alle Zahlen. Death Peaches, Saison 1, Stand nach Spieltag 20 aus dem Abbild live-save vom 27.11. (09:30), zerlegt mit
+    scripts/miss-form-ursachen-am-abbild.ts; Liga-Vergleich = Mittel der 31 KI-Teams; v2-Zahlen aus
+    scripts/miss-form-regel-v2-am-abbild.ts (derselbe Saisonverlauf, Regel v2 nachgerechnet). Portraits, Klassen, Wappen echt.
+  - Trainingsstufe = Stand am Saisonende (kann vorher anders gewesen sein).
+  - URL-Schalter: ?spieler=maru|zynara|…  &still=1
+-->
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#7a869c;
+  --heim:#F2A03D; --gut:#62d394; --warn:#ff6058; --acht:#f3b54a;
+  --k-POW:#ff8b86; --k-SPE:#a8e7aa; --k-MEN:#a9ccff; --k-SOC:#ffd987;
+  --haus:"RaniraSeason",Georgia,"Times New Roman",serif;
+  --zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --r:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#020305;color:var(--tinte);font-family:var(--zahl);font-size:clamp(15px,0.83vw,21px);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px}
+.t{font-variant-numeric:tabular-nums}
+.gk{font-size:.72em;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:600}
+.plus{color:var(--gut)} .minus{color:var(--warn)} .null{color:var(--stumm)}
+img{display:block}
+
+.demo{height:38px;display:flex;align-items:center;gap:8px;padding:0 14px;background:#0d1016;border-bottom:1px solid #222a38;font-size:14px;color:var(--leise);white-space:nowrap;overflow-x:auto}
+.demo b{color:var(--creme);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:12px}
+.demo em{font-style:normal;color:var(--acht);margin-left:auto;font-weight:600}
+body.still .demo{display:none}
+
+.app{display:grid;grid-template-columns:64px minmax(0,1fr);height:calc(100vh - 38px);min-height:720px;background:var(--grund)}
+body.still .app{height:100vh}
+.rail{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0;background:#080b11;border-right:1px solid var(--linie)}
+.rail .logo{width:40px;height:40px;border-radius:9px;overflow:hidden;border:1px solid var(--linie-2);margin-bottom:10px}
+.rail .logo img{width:100%;height:100%;object-fit:cover}
+.rail span{width:44px;height:44px;border-radius:9px;display:grid;place-items:center;color:var(--stumm);font-size:18px}
+.rail span.an{background:linear-gradient(180deg,rgba(240,195,90,.2),rgba(240,195,90,.06));color:var(--gold)}
+main{display:flex;flex-direction:column;min-width:0;min-height:0}
+
+.hero{flex:none;display:flex;align-items:center;gap:18px;padding:14px 20px;border-bottom:1px solid var(--linie);background:linear-gradient(90deg,rgba(242,160,61,.10),transparent 45%)}
+.hero .crest{width:58px;height:58px;border-radius:10px;overflow:hidden;border:2px solid var(--heim);flex:none}
+.hero .crest img{width:100%;height:100%;object-fit:cover}
+.hero h1{margin:0;font:400 2.1em/1 var(--haus);color:#fff;white-space:nowrap}
+.hero .sub{margin-top:5px;color:var(--leise);font-weight:500;white-space:nowrap}
+.hero .sub b{color:var(--creme);font-weight:600}
+.hero .sp{flex:1}
+.kpi{display:flex;gap:26px}
+.kpi div{text-align:right;white-space:nowrap}
+.kpi strong{display:block;font-size:2em;line-height:1;font-weight:700;color:var(--creme)}
+.kpi strong.minus{color:var(--warn)}
+.kpi span{font-size:.8em;color:var(--stumm)}
+
+.work{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr) minmax(0,1.05fr);gap:12px;padding:12px 14px}
+.pan{min-height:0;min-width:0;display:flex;flex-direction:column;background:var(--flaeche-1);border:1px solid var(--linie);border-radius:var(--r);overflow:hidden}
+.pk{flex:none;display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--linie);min-height:46px}
+.pk h2{margin:0;font:400 1.2em/1 var(--haus);color:var(--creme);white-space:nowrap}
+.pk .hin{margin-left:auto;font-size:.85em;color:var(--stumm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb{flex:1;min-height:0;overflow:auto;padding:12px}
+
+/* Ursachen-Balken (eine Zeile je Ursache, Mitte = 0) */
+.ur{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.2em;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid rgba(244,230,196,.06)}
+.ur .nm{font-weight:600;color:var(--tinte);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ur .nm small{display:block;font-weight:500;color:var(--stumm);font-size:.8em}
+.ur .bk{position:relative;height:20px}
+.ur .bk::before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--linie-2)}
+.ur .bk i{position:absolute;top:2px;height:16px;border-radius:2px;transform:skewX(-14deg)}
+.ur .bk i.p{left:50%;background:linear-gradient(90deg,rgba(98,211,148,.35),var(--gut))}
+.ur .bk i.n{right:50%;background:linear-gradient(270deg,rgba(255,96,88,.35),var(--warn))}
+.ur .bk u{position:absolute;top:-3px;width:2px;height:26px;background:var(--creme);opacity:.75}
+.ur .wz{text-align:right;font-size:1.25em;font-weight:700}
+.ur .wz small{display:block;font-size:.62em;font-weight:600;color:var(--stumm)}
+.satz{margin:12px 0 4px;padding:10px 12px;border-radius:8px;background:rgba(240,195,90,.07);border:1px solid rgba(240,195,90,.28);line-height:1.35}
+.satz b{color:var(--gold)}
+.regeln{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.regeln li{display:grid;grid-template-columns:1.6em minmax(0,1fr);gap:8px;line-height:1.3;color:var(--leise)}
+.regeln li b{color:var(--tinte);font-weight:600}
+.regeln li span.n{width:1.6em;height:1.6em;border-radius:5px;display:grid;place-items:center;background:var(--flaeche-3);color:var(--creme);font-weight:700;font-size:.85em}
+
+/* Spieler-Tabelle */
+.th,.tz{display:grid;grid-template-columns:44px minmax(0,1.2fr) 4.3em 3.6em 3.4em minmax(0,1.5fr) 4.2em minmax(0,1.1fr);gap:8px;align-items:center;padding:0 12px}
+.th{flex:none;height:28px;border-bottom:1px solid var(--linie);font-size:.7em;letter-spacing:.12em;text-transform:uppercase;color:var(--stumm);font-weight:600}
+.th button{text-align:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;font-weight:inherit}
+.th button:hover{color:var(--creme)}
+.th .r,.tz .r{text-align:right}
+.tl{flex:1;overflow:auto;min-height:0}
+.tz{width:100%;min-height:60px;border-bottom:1px solid rgba(244,230,196,.06)}
+.tz:hover{background:var(--flaeche-2)}
+.tz.gew{box-shadow:inset 0 0 0 2px var(--gold);background:rgba(240,195,90,.07)}
+.por{width:44px;height:44px;border-radius:7px;overflow:hidden;border:2px solid var(--pc);background:#111}
+.por img{width:100%;height:100%;object-fit:cover}
+.nmz{min-width:0}
+.nmz b{display:block;font:400 1.05em/1.15 var(--haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nmz span{display:flex;align-items:center;gap:5px;font-size:.82em;color:var(--pc);white-space:nowrap;overflow:hidden}
+.nmz span img{width:15px;height:15px}
+.chip{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:4px;font-size:.78em;font-weight:700;letter-spacing:.05em;white-space:nowrap;border:1px solid var(--linie-2);color:var(--leise)}
+.chip.hart{border-color:rgba(255,96,88,.6);color:var(--warn);background:rgba(255,96,88,.08)}
+.chip.v{border-color:rgba(255,96,88,.6);color:#fff;background:rgba(255,96,88,.55)}
+.chip.u{border-color:rgba(243,181,74,.6);color:var(--acht);background:rgba(243,181,74,.08)}
+.chip.l{border-color:rgba(98,211,148,.6);color:var(--gut);background:rgba(98,211,148,.08)}
+.spark{width:100%;height:40px;display:block}
+.fz{text-align:right;line-height:1}
+.fz strong{font-size:1.45em;font-weight:700}
+.fz small{display:block;font-size:.75em;color:var(--stumm);font-weight:600}
+
+/* Rechte Spalte */
+.det h3{margin:0 0 4px;font:400 1.35em/1.1 var(--haus);color:#fff}
+.det .unter{color:var(--leise);margin-bottom:8px}
+.kurve{width:100%;height:120px;display:block;margin:4px 0 6px}
+.hebel{margin-top:12px;display:grid;gap:9px}
+.hb{border:1px solid var(--linie);border-radius:8px;padding:10px 12px;background:var(--flaeche-2)}
+.hb .kopf{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.hb .kopf b{font:400 1.08em/1 var(--haus);color:var(--creme)}
+.hb .kopf .chip{margin-left:auto}
+.hb p{margin:0;color:var(--leise);line-height:1.35}
+.hb p b{color:var(--tinte);font-weight:600}
+.tab2{width:100%;border-collapse:collapse;margin-top:6px;font-size:.9em}
+.tab2 th,.tab2 td{padding:3px 4px;text-align:right;border-bottom:1px solid rgba(244,230,196,.07);white-space:nowrap}
+.tab2 th:first-child,.tab2 td:first-child{text-align:left}
+.tab2 th{font-size:.78em;letter-spacing:.1em;text-transform:uppercase;color:var(--stumm);font-weight:600}
+.tab2 tr.du td{color:var(--gold);font-weight:700}
+.vgl{display:grid;grid-template-columns:auto 1fr 1fr;gap:3px 10px;margin-top:6px}
+.vgl span{color:var(--stumm)} .vgl b{text-align:right;font-weight:700} .vgl b.neu{color:var(--gut)}
+.leg{display:flex;gap:12px;flex-wrap:wrap;padding:7px 12px;border-top:1px solid var(--linie);font-size:.8em;color:var(--stumm)}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<div class="demo"><b>Mockup 28.11.</b> Form-Bilanz · Spieler anklicken · Spaltenkopf sortiert <em>Skizze, noch nicht gebaut – alle Zahlen echt (Saison 1, Abbild 27.11.)</em></div>
+<div class="app">
+  <nav class="rail"><div class="logo"><img src="../team-logos/D-P.jpg" alt=""></div><span>◧</span><span>☰</span><span class="an">▲</span><span>⚑</span><span>€</span></nav>
+  <main>
+    <header class="hero">
+      <div class="crest"><img src="../team-logos/D-P.jpg" alt="Death Peaches"></div>
+      <div><h1>Form-Bilanz</h1><div class="sub"><b>Death Peaches</b> · Saison 1 · nach Spieltag 20 · Tabellenrang <b>5</b> von 32 · Kader <b>10</b></div></div>
+      <div class="sp"></div>
+      <div class="kpi">
+        <div><strong class="t">45</strong><span>Form Ø Saison · Liga 48</span></div>
+        <div><strong class="t minus">36</strong><span>Form am Ende · Liga 48</span></div>
+        <div><strong class="t minus">37 %</strong><span>Spieltage mit ▼ · Liga 30 %</span></div>
+        <div><strong class="t">15,4</strong><span>Einsätze je Spieler · Liga 13,6</span></div>
+      </div>
+    </header>
+    <div class="work">
+      <section class="pan">
+        <div class="pk"><h2>Woher die Form kommt</h2><span class="hin">Formpunkte je Spieler, ganze Saison</span></div>
+        <div class="pb">
+          <div id="ursachen"></div>
+          <div class="satz">Gespielt habt ihr <b>besser als erwartet</b> (+14, Liga +3). Die Form verloren habt ihr an <b>Verletzungen</b> (−35, Liga −16) und <b>zu hartem Training</b> (−7, Liga −1). Der Zug zur Mitte gleicht einen Teil wieder aus.</div>
+          <ul class="regeln">
+            <li><span class="n">1</span><span><b>Leistung gegen Erwartung.</b> Jeder Einsatz zieht die Form 30 % Richtung Ziel: besser als die Eignung erwarten lässt → hoch, schlechter → runter.</span></li>
+            <li><span class="n">2</span><span><b>Kein Einsatz</b> zieht 15 % zurück zur Mitte (50).</span></li>
+            <li><span class="n">3</span><span><b>Erschöpfung über 60</b> drückt das Ziel, bis −15 bei 100.</span></li>
+            <li><span class="n">4</span><span><b>Verletzung</b> −10 je Spieltag mit Status verletzt oder in Erholung (heute rund −30 je Verletzung).</span></li>
+            <li><span class="n">5</span><span><b>Training „mittel“ oder „hart“</b> ab Erschöpfung 50 kostet 1 bis 3 Punkte je Spieltag, „leicht“ nichts.</span></li>
+          </ul>
+        </div>
+        <div class="leg"><span><i style="background:var(--creme)"></i>Strich = Liga-Mittel (31 KI-Teams)</span></div>
+      </section>
+
+      <section class="pan">
+        <div class="pk"><h2>Spieler</h2><span class="hin">Kurve: 20 Spieltage · Punkt = Einsatz · rot = verletzt · gelb = Training zu hart</span></div>
+        <div class="th">
+          <span></span><button data-s="n">Spieler</button><span>Training</span><button class="r" data-s="e">Eins.</button><button class="r" data-s="vt">Verl.</button><span>Form-Verlauf</span><button class="r" data-s="fe">Ende</button><span>Hauptgrund</span>
+        </div>
+        <div class="tl" id="tabelle"></div>
+      </section>
+
+      <section class="pan">
+        <div class="pk"><h2>Was hilft</h2><span class="hin" id="dethin"></span></div>
+        <div class="pb det" id="detail"></div>
+      </section>
+    </div>
+  </main>
+</div>
+<script>
+const SPIELER=[{"id":"maru","n":"Maru","k":"Sprinter","f":"SPE","tm":"hart","fm":36.6,"fe":3.3,"e":15,"vt":6,"ub":9,"t":{"l":-16,"v":-60,"u":-19,"x":0,"m":48},"vl":[[53.6,1,0,0],[67.5,1,0,0],[70.3,1,0,0],[58.4,1,0,2],[40.9,1,0,0],[42.3,0,0,0],[46,1,0,0],[52.6,1,0,0],[52.2,0,0,0],[55.7,1,0,0],[47.4,1,0,2],[52.5,1,0,2],[23.8,1,1,3],[17.7,0,1,0],[7.5,1,1,2],[11.9,0,0,2],[23.5,1,0,2],[4.4,1,1,2],[1.2,0,1,0],[3.3,1,1,2]],"xp":53,"lp":49},{"id":"lilithara","n":"Lilithara","k":"Sprinter","f":"SPE","tm":"leicht","fm":42.9,"fe":9.3,"e":16,"vt":4,"ub":2,"t":{"l":-23,"v":-40,"u":-3,"x":-1,"m":27},"vl":[[52.3,1,0,0],[43,1,0,0],[44,0,0,0],[56.5,1,0,0],[56.7,1,0,0],[47.8,1,0,0],[44.8,1,0,2],[45.6,0,0,0],[46.3,0,0,0],[48.9,1,0,0],[50.3,1,0,0],[49.9,1,0,0],[54.2,1,0,1],[42.9,1,1,0],[34,0,1,0],[33.4,1,1,0],[33,1,0,0],[38.8,1,0,0],[27.2,1,0,0],[9.3,1,1,0]],"xp":56,"lp":53},{"id":"zynara","n":"Zynara","k":"Mage","f":"MEN","tm":"hart","fm":32.8,"fe":14.8,"e":14,"vt":8,"ub":6,"t":{"l":-13,"v":-80,"u":-12,"x":0,"m":67},"vl":[[60.8,1,0,0],[48.1,1,0,0],[40.1,1,0,0],[41.6,0,0,0],[59.1,1,0,0],[54.2,1,0,0],[49.9,1,0,2],[49.9,0,0,0],[64.9,1,0,0],[57.2,1,0,2],[28,1,1,2],[21.3,0,1,0],[2.9,1,1,2],[0,0,1,0],[0,0,1,0],[18.6,1,0,0],[30.2,1,0,0],[9.1,1,1,2],[5.2,0,1,0],[14.8,1,1,2]],"xp":69,"lp":63},{"id":"amarie","n":"Amarie","k":"Charger","f":"SPE","tm":"leicht","fm":43.6,"fe":19.2,"e":15,"vt":5,"ub":3,"t":{"l":13,"v":-50,"u":-6,"x":-1,"m":13},"vl":[[65,1,0,0],[73.6,1,0,0],[55.8,1,0,0],[37.1,1,0,2],[39,0,0,0],[40.6,0,0,0],[54.2,1,0,0],[67.9,1,0,0],[59.8,1,0,2],[52.2,1,0,2],[52.6,1,2,0],[26.8,1,1,0],[20.3,0,1,0],[17,1,1,0],[21.9,0,0,0],[37.3,1,0,0],[56.1,1,0,0],[50.7,1,0,0],[25.5,1,1,0],[19.2,0,1,0]],"xp":49,"lp":47},{"id":"aeon-flux","n":"Aeon Flux","k":"Sprinter","f":"SPE","tm":"leicht","fm":47.7,"fe":37,"e":15,"vt":0,"ub":3,"t":{"l":-11,"v":0,"u":-5,"x":0,"m":3},"vl":[[50,0,0,0],[65,1,0,0],[47.6,1,0,0],[33.5,1,0,0],[35.8,1,0,0],[23.1,1,0,2],[27.1,0,0,0],[30.5,0,0,0],[40.7,1,0,0],[52.7,1,0,2],[52.3,0,0,0],[57.5,1,0,0],[64.1,1,0,1],[65.3,1,0,0],[60.7,1,0,0],[53.5,1,2,0],[53,0,0,0],[51.4,1,0,0],[52.8,1,0,0],[37,1,0,0]],"xp":46,"lp":45},{"id":"brightpaw","n":"Brightpaw","k":"Badass","f":"SOC","tm":"leicht","fm":55.4,"fe":37.1,"e":17,"vt":3,"ub":0,"t":{"l":52,"v":-30,"u":0,"x":-2,"m":-33},"vl":[[58.9,1,0,0],[57.6,1,0,0],[54,1,0,0],[62.1,1,0,0],[60.3,0,0,0],[68.6,1,0,0],[66.8,1,0,0],[64.3,0,0,0],[75,1,0,0],[67.9,1,0,0],[58.7,1,0,0],[51.8,1,0,0],[66.3,1,0,0],[73.8,1,2,0],[41.7,1,1,0],[32.9,0,1,0],[27,1,1,0],[35.7,1,0,0],[47.2,1,2,0],[37.1,1,2,0]],"xp":67,"lp":68},{"id":"zyra","n":"Zyra","k":"Charger","f":"SPE","tm":"hart","fm":38.5,"fe":50,"e":15,"vt":3,"ub":7,"t":{"l":-4,"v":-30,"u":-15,"x":-1,"m":50},"vl":[[60.4,1,0,0],[72.3,1,0,0],[70.7,1,0,0],[53.7,1,0,2],[37.7,1,0,2],[39.5,0,0,0],[41.1,0,0,0],[47,1,0,0],[38.6,1,0,2],[32.1,1,0,2],[23.2,1,2,0],[3.2,1,1,3],[0.2,0,1,0],[6.7,1,1,0],[13.2,0,0,0],[37.5,1,0,0],[39.4,0,0,0],[43.9,1,0,0],[58.7,1,0,2],[50,1,0,2]],"xp":50,"lp":49},{"id":"conan","n":"Conan","k":"Mage","f":"MEN","tm":"leicht","fm":62.2,"fe":61.3,"e":15,"vt":0,"ub":4,"t":{"l":78,"v":0,"u":-6,"x":0,"m":-61},"vl":[[65,1,0,0],[75.5,1,0,0],[64.2,1,0,2],[62.1,0,0,0],[70.8,1,0,0],[64.7,1,0,2],[62.5,0,0,0],[60.6,0,0,0],[66.6,1,0,0],[62.8,1,0,0],[67.7,1,0,0],[65,0,0,0],[61.6,1,0,0],[51.3,1,0,0],[60.2,1,0,1],[51.1,1,0,1],[50.9,0,0,0],[57.5,1,0,0],[62.5,1,0,0],[61.3,1,0,0]],"xp":56,"lp":64},{"id":"queen-loriana","n":"Queen Loriana","k":"Bard","f":"SOC","tm":"leicht","fm":44.4,"fe":63.8,"e":17,"vt":3,"ub":0,"t":{"l":18,"v":-30,"u":0,"x":-5,"m":31},"vl":[[50,1,0,0],[52.7,1,0,0],[46,1,0,0],[50.8,1,0,0],[50.7,0,0,0],[49.6,1,0,0],[49.2,1,0,0],[55.9,1,0,0],[54.6,1,0,0],[54,1,2,0],[47.7,1,2,0],[23.4,1,1,0],[17.4,0,1,0],[17.2,1,1,0],[29.9,1,2,0],[32.9,0,0,0],[41.5,1,0,0],[50.9,1,0,0],[50.1,1,2,0],[63.8,1,2,0]],"xp":76,"lp":77},{"id":"emilia","n":"Emilia","k":"Rogue","f":"SPE","tm":"leicht","fm":49.0,"fe":66.9,"e":15,"vt":3,"ub":0,"t":{"l":41,"v":-30,"u":0,"x":0,"m":6},"vl":[[56.6,1,0,0],[56.4,1,0,0],[55.4,0,0,0],[52.3,1,0,0],[60.2,1,0,0],[50.5,1,0,0],[50.4,0,0,0],[50.3,0,0,0],[44.5,1,0,0],[21.1,1,1,0],[15.4,0,1,0],[21,1,1,0],[34.8,1,0,0],[40.1,1,0,0],[41.6,0,0,0],[54.9,1,0,0],[68.4,1,0,0],[70.6,1,0,0],[69.4,1,0,0],[66.9,1,0,0]],"xp":28,"lp":32}];
+/* Team-Zerlegung je Spieler (D-P) und KI-Liga-Mittel, Formpunkte ueber die Saison */
+const TEAM=[
+  {id:"l",nm:"Leistung gegen Erwartung",u:"Rang der Leistung minus Rang der Eignung",w:13.5,liga:2.9},
+  {id:"v",nm:"Verletzungen",u:"12 Fälle, 35 Spieltage verletzt",w:-35.0,liga:-15.5},
+  {id:"u",nm:"Training zu hart",u:"34 Spieltage mit Abzug",w:-6.6,liga:-1.2},
+  {id:"x",nm:"Erschöpfung über 60",u:"11 Einsätze gebremst",w:-1.0,liga:-1.5},
+  {id:"m",nm:"Zug zur Mitte",u:"mit und ohne Einsatz",w:15.2,liga:11.1},
+];
+const URSACHE={l:"Leistung",v:"Verletzung",u:"Training",x:"Erschöpfung",m:"Zug zur Mitte"};
+const KLASSE={SPE:"var(--k-SPE)",MEN:"var(--k-MEN)",SOC:"var(--k-SOC)",POW:"var(--k-POW)"};
+const z1=(v)=>(Math.round(v*10)/10).toLocaleString("de-DE");
+const vz=(v)=>(v>0?"+":v<0?"−":"±")+Math.abs(Math.round(v)).toLocaleString("de-DE");
+const stufe=(f)=>Math.round(Math.max(-2,Math.min(2,(f-50)/15)));
+const PFEIL={"-2":"▼▼","-1":"▼","0":"–","1":"▲","2":"▲▲"};
+const q=new URLSearchParams(location.search);
+if(q.get("still")==="1")document.body.classList.add("still");
+let gewaehlt=q.get("spieler")||"maru";
+let sortKey="fe",sortAuf=true;
+
+function balken(werte,max){ /* werte: [{nm,u,w,liga}] */
+  return werte.map(r=>{
+    const breite=Math.min(50,Math.abs(r.w)/max*50);
+    const liga=r.liga==null?"":`<u style="left:calc(50% + ${Math.max(-50,Math.min(50,r.liga/max*50))}% - 1px)" title="Liga ${vz(r.liga)}"></u>`;
+    return `<div class="ur"><div class="nm">${r.nm}<small>${r.u||""}</small></div><div class="bk"><i class="${r.w>=0?"p":"n"}" style="width:${breite}%"></i>${liga}</div><div class="wz t ${r.w>0?"plus":r.w<0?"minus":"null"}">${vz(r.w)}${r.liga==null?"":`<small>Liga ${vz(r.liga)}</small>`}</div></div>`;
+  }).join("");
+}
+document.getElementById("ursachen").innerHTML=balken(TEAM,40);
+
+function spark(vl,h=40,breit=220,gross=false){
+  const n=vl.length,dx=breit/(n-1),y=(f)=>h-4-(f/100)*(h-8);
+  let s=`<svg class="${gross?"kurve":"spark"}" viewBox="0 0 ${breit} ${h}" preserveAspectRatio="none">`;
+  s+=`<rect x="0" y="${y(57.5)}" width="${breit}" height="${y(42.5)-y(57.5)}" fill="rgba(255,255,255,.04)"/>`;
+  vl.forEach((p,i)=>{ if(p[2]===1)s+=`<rect x="${i*dx-dx/2}" y="0" width="${dx}" height="${h}" fill="rgba(255,96,88,.20)"/>`; });
+  s+=`<line x1="0" x2="${breit}" y1="${y(50)}" y2="${y(50)}" stroke="rgba(244,230,196,.25)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`;
+  s+=`<polyline fill="none" stroke="var(--creme)" stroke-width="${gross?2:1.6}" vector-effect="non-scaling-stroke" points="${vl.map((p,i)=>`${i*dx},${y(p[0])}`).join(" ")}"/>`;
+  vl.forEach((p,i)=>{ if(p[3]>0)s+=`<rect x="${i*dx-1.2}" y="${h-4}" width="2.4" height="4" fill="var(--acht)"/>`; });
+  s+=`</svg>`;
+  return s;
+}
+function hauptgrund(s){
+  const neg=Object.entries(s.t).filter(([k])=>k!=="m").sort((a,b)=>a[1]-b[1])[0];
+  const pos=Object.entries(s.t).filter(([k])=>k!=="m").sort((a,b)=>b[1]-a[1])[0];
+  const w=Math.abs(neg[1])>=Math.abs(pos[1])?neg:pos;
+  const klasse=w[0]==="v"?"v":w[0]==="u"?"u":w[1]>0?"l":"hart";
+  return `<span class="chip ${klasse}">${URSACHE[w[0]]} ${vz(w[1])}</span>`;
+}
+function tabelle(){
+  const liste=[...SPIELER].sort((a,b)=>{const x=a[sortKey],y=b[sortKey];return (typeof x==="string"?x.localeCompare(y):x-y)*(sortAuf?1:-1)||a.n.localeCompare(b.n);});
+  document.getElementById("tabelle").innerHTML=liste.map(s=>`
+    <button class="tz ${s.id===gewaehlt?"gew":""}" data-id="${s.id}" style="--pc:${KLASSE[s.f]}">
+      <div class="por"><img src="../portraits/${s.id}.jpg" alt=""></div>
+      <div class="nmz"><b>${s.n}</b><span><img src="../class-icons/${s.k}.png" alt="">${s.k}</span></div>
+      <span class="chip ${s.tm==="hart"?"hart":""}">${s.tm}</span>
+      <span class="r t">${s.e}/20</span>
+      <span class="r t ${s.vt?"minus":"null"}">${s.vt||"–"}</span>
+      ${spark(s.vl)}
+      <div class="fz"><strong class="t ${stufe(s.fe)<0?"minus":stufe(s.fe)>0?"plus":""}">${Math.round(s.fe)}</strong><small>${PFEIL[stufe(s.fe)]} · Ø ${Math.round(s.fm)}</small></div>
+      <span>${hauptgrund(s)}</span>
+    </button>`).join("");
+  document.querySelectorAll(".tz").forEach(b=>b.onclick=()=>{gewaehlt=b.dataset.id;tabelle();detail();});
+}
+document.querySelectorAll(".th [data-s]").forEach(b=>b.onclick=()=>{const k=b.dataset.s;sortAuf=sortKey===k?!sortAuf:k!=="fe"&&k!=="n"?false:true;sortKey=k;tabelle();});
+
+function tipps(s){
+  const t=[];
+  if(s.t.v<=-30)t.push(`<div class="hb"><div class="kopf"><b>Verletzungen</b><span class="chip v">${vz(s.t.v)}</span></div><p>${s.vt} Spieltage mit Status verletzt oder in Erholung, je −10. <b>Heute kostet eine Verletzung rund 30 Punkte</b> (Verletzungstag, Sperre, Erholungstag). Vorschlag v2: einmal −10.</p></div>`);
+  if(s.t.u<=-5)t.push(`<div class="hb"><div class="kopf"><b>Training</b><span class="chip u">${vz(s.t.u)}</span></div><p>Trainingsstufe <b>${s.tm}</b>: an ${s.ub} Spieltagen Formabzug wegen Überlastung. <b>Auf „leicht“</b>, solange die Erschöpfung über 50 liegt.</p></div>`);
+  if(s.e>=15)t.push(`<div class="hb"><div class="kopf"><b>Rotation</b><span class="chip">${s.e} von 20</span></div><p>Mehr Einsätze heißt mehr Erschöpfung und mehr Verletzungsrisiko. <b>Ein Spieltag Pause</b> zieht die Form nur 15 % zur Mitte, kostet also wenig.</p></div>`);
+  if(s.t.l>=20)t.push(`<div class="hb"><div class="kopf"><b>Läuft</b><span class="chip l">${vz(s.t.l)}</span></div><p>Spielt klar über seiner Eignung (Leistung ${s.lp} gegen Erwartung ${s.xp}). Einsetzen.</p></div>`);
+  return t.join("");
+}
+function detail(){
+  const s=SPIELER.find(x=>x.id===gewaehlt)||SPIELER[0];
+  document.getElementById("dethin").textContent=s.n;
+  const teile=[{nm:"Leistung",w:s.t.l},{nm:"Verletzung",w:s.t.v},{nm:"Training",w:s.t.u},{nm:"Erschöpfung",w:s.t.x},{nm:"Zug zur Mitte",w:s.t.m}];
+  document.getElementById("detail").innerHTML=`
+    <h3>${s.n}</h3><div class="unter">Form Ø <b class="t">${z1(s.fm)}</b> · Ende <b class="t">${z1(s.fe)}</b> ${PFEIL[stufe(s.fe)]} · Leistung ${s.lp} gegen Erwartung ${s.xp}</div>
+    ${spark(s.vl,120,400,true)}
+    ${balken(teile,90)}
+    <div class="hebel">${tipps(s)}
+      <div class="hb"><div class="kopf"><b>Kadertiefe</b><span class="chip">Team</span></div>
+        <p>Teams mit größerem Kader haben bessere Form und weniger Verletzungen (Saison 1, alle 32 Teams; große Tage = 10 bis 12 Plätze):</p>
+        <table class="tab2"><tr><th>Kader</th><th>Teams</th><th>Einsätze/Sp.</th><th>Form Ø</th><th>Verl.-Fälle</th><th>große Tage voll</th></tr>
+          <tr><td>9</td><td>4</td><td>16,4</td><td>31</td><td>14,5</td><td>0 / 4</td></tr>
+          <tr class="du"><td>10 (ihr)</td><td>4</td><td>15,4</td><td>44</td><td>7,8</td><td>0–1 / 4</td></tr>
+          <tr><td>11–12</td><td>13</td><td>14,0</td><td>49</td><td>4,6</td><td>2–4 / 4</td></tr>
+          <tr><td>13–14</td><td>11</td><td>11,6</td><td>53</td><td>2,6</td><td>4 / 4</td></tr></table>
+      </div>
+      <div class="hb"><div class="kopf"><b>Vorschlag Form-Regel v2</b><span class="chip l">nachgerechnet</span></div>
+        <p>Derselbe Saisonverlauf, nur mit der korrigierten Regel (Erwartung ohne Regression zur Mitte, Verletzung einmal −10):</p>
+        <div class="vgl"><span></span><span class="gk" style="text-align:right">heute</span><span class="gk" style="text-align:right">v2</span>
+          <span>Form Ø Death Peaches</span><b class="t">45,3</b><b class="t neu">48,6</b>
+          <span>Form am Ende</span><b class="t">36,4</b><b class="t neu">43,8</b>
+          <span>Spieltage mit ▼</span><b class="t">37 %</b><b class="t neu">30 %</b>
+          <span>Liga: Stars (oberstes Fünftel)</span><b class="t">32,9</b><b class="t neu">42,5</b></div>
+      </div>
+    </div>`;
+}
+tabelle();detail();
+</script>
+</body>
+</html>

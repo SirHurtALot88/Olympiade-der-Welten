@@ -28,6 +28,7 @@
  * Fingerabdruck verschiebt sich nicht, solange der Schalter aus ist.
  */
 import type { GameState, PlayerFormHistoryEntry, PlayerFormState, PlayerFormVerlaufEintrag, PlayerMoraleState } from "@/lib/data/olyDataTypes";
+import { formRegelFuer } from "@/lib/resolve/form-regel";
 
 /** Neutralpunkt beider Skalen (0..100): Form und Moral liegen im Mittel bei 50. */
 export const FORM_MORAL_NEUTRAL = 50;
@@ -245,8 +246,21 @@ export type MatchdayLeistungDetail = {
   disziplinId: string;
 };
 
+export type LeistungDetailOptionen = {
+  /**
+   * Form-Regel v2 (28.11., lib/resolve/form-regel.ts): Leistung nicht gegen das Erwartungs-Perzentil, sondern gegen die Leistung, die
+   * bei dieser Erwartung UEBLICH ist -- Regressionsgerade der Leistungs- auf die Erwartungs-Perzentile je Disziplin und Spieltag
+   * (Steigung = Kovarianz / Varianz, auf 0..1 begrenzt), danach unter Nachbarn gleicher Erwartung zentriert (`korrigierteAbstaende`).
+   * Ohne Korrektur liegt die Leistung eines Starken im Mittel unter seinem Erwartungs-Perzentil (Regression zur Mitte) und seine Form
+   * sinkt, obwohl er wie ueblich gespielt hat. `erwartungPerz` ist dann Leistung minus Abstand (die erwartete LEISTUNG, 0..100),
+   * damit Anzeige und Formbewegung genau zusammenpassen.
+   */
+  regressionsKorrektur?: boolean;
+};
+
 export function buildMatchdayLeistungDetails(
   performances: Array<{ playerId: string; disciplineId: string; baseValue: number; finalPlayerScore: number; formSystematisch?: number | null }>,
+  optionen: LeistungDetailOptionen = {},
 ): Map<string, MatchdayLeistungDetail> {
   const jeDisziplin = new Map<string, typeof performances>();
   for (const zeile of performances) {
@@ -264,16 +278,21 @@ export function buildMatchdayLeistungDetails(
     const leistung = perzentile(
       zeilen.map((z) => (istZahl(z.finalPlayerScore) ? z.finalPlayerScore - (istZahl(z.formSystematisch) ? z.formSystematisch : 0) : 0)),
     );
+    const abstaende = optionen.regressionsKorrektur
+      ? korrigierteAbstaende(erwartung, leistung)
+      : leistung.map((l, i) => l - erwartung[i]);
     zeilen.forEach((zeile, index) => {
       const eintrag = summen.get(zeile.playerId) ?? { summe: 0, anzahl: 0, best: null };
-      const abstand = leistung[index] - erwartung[index];
+      const abstand = abstaende[index];
       eintrag.summe += abstand;
       eintrag.anzahl += 1;
       if (!eintrag.best || Math.abs(abstand) > Math.abs(eintrag.best.residuum)) {
         eintrag.best = {
           residuum: abstand,
           leistungPerz: Math.round(leistung[index] * 100),
-          erwartungPerz: Math.round(erwartung[index] * 100),
+          // v2: Erwartung = Leistung minus Abstand, damit Anzeige („Leistung 62 gegen erwartete 58") und Formbewegung genau
+          // zusammenpassen. v1: das Erwartungs-Perzentil selbst (Zeichen fuer Zeichen wie vor dem 28.11.).
+          erwartungPerz: Math.round((optionen.regressionsKorrektur ? clamp(leistung[index] - abstand, 0, 1) : erwartung[index]) * 100),
           disziplinId,
         };
       }
@@ -286,6 +305,53 @@ export function buildMatchdayLeistungDetails(
       { ...(best as MatchdayLeistungDetail), residuum: summe / anzahl },
     ]),
   );
+}
+
+/**
+ * Erwartete Leistungs-Perzentile aus den Erwartungs-Perzentilen: Regressionsgerade `l = ml + b x (x - mx)` mit b = cov(x,l)/var(x),
+ * begrenzt auf 0..1 (b = 1: keine Korrektur, b = 0: alle erwarten die Mitte). Ohne Streuung in x: keine Korrektur.
+ */
+export function erwarteteLeistung(erwartung: number[], leistung: number[]): number[] {
+  const n = erwartung.length;
+  if (n < 2) return [...erwartung];
+  const mx = erwartung.reduce((a, b) => a + b, 0) / n;
+  const ml = leistung.reduce((a, b) => a + b, 0) / n;
+  let kov = 0;
+  let varianz = 0;
+  for (let i = 0; i < n; i++) {
+    kov += (erwartung[i] - mx) * (leistung[i] - ml);
+    varianz += (erwartung[i] - mx) ** 2;
+  }
+  if (varianz <= 0) return [...erwartung];
+  const b = clamp(kov / varianz, 0, 1);
+  return erwartung.map((x) => clamp(ml + b * (x - mx), 0, 1));
+}
+
+/**
+ * Form-Regel v2: Abstand je Teilnehmer einer Disziplin an einem Spieltag, frei von Regression zur Mitte.
+ *   1. Abstand zur ueblichen Leistung bei dieser Erwartung (`erwarteteLeistung`, Regressionsgerade).
+ *   2. Auf der Skala, auf der die Form ihn liest (geteilt durch die Saettigung, begrenzt auf +-1), wird er um das Mittel der Nachbarn
+ *      nach Erwartung (Fenster +-k, k = max(3, n/10)) zentriert. Grund: am Rand der Perzentile ist die Streuung schief (ein Starker
+ *      kann kaum noch ueber, aber weit unter seine Erwartung fallen; die Begrenzung schneidet nur eine Seite ab). Ohne Schritt 2 lag
+ *      das Form-Ziel am Abbild im untersten Erwartungs-Fuenftel bei 46, im obersten bei 56; mit Schritt 2 ueberall 49 bis 51.
+ * Ergebnis in Residuum-Einheiten (-Saettigung..+Saettigung).
+ */
+export function korrigierteAbstaende(erwartung: number[], leistung: number[]): number[] {
+  const n = erwartung.length;
+  const ueblich = erwarteteLeistung(erwartung, leistung);
+  const roh = leistung.map((l, i) => clamp((l - ueblich[i]) / FORM_RESIDUUM_SAETTIGUNG, -1, 1));
+  const k = Math.max(3, Math.round(n / 10));
+  const reihenfolge = erwartung.map((x, i) => ({ x, i })).sort((a, b) => a.x - b.x || a.i - b.i).map((o) => o.i);
+  const ergebnis = new Array<number>(n);
+  for (let pos = 0; pos < n; pos++) {
+    const von = Math.max(0, pos - k);
+    const bis = Math.min(n - 1, pos + k);
+    let summe = 0;
+    for (let q = von; q <= bis; q++) summe += roh[reihenfolge[q]];
+    const i = reihenfolge[pos];
+    ergebnis[i] = FORM_RESIDUUM_SAETTIGUNG * clamp(roh[i] - summe / (bis - von + 1), -1, 1);
+  }
+  return ergebnis;
 }
 
 export function buildMatchdayResiduals(
@@ -320,7 +386,9 @@ export function advancePlayerFormState(
   const leistungen = (gameState.seasonState.playerDisciplinePerformances ?? []).filter((p) =>
     ergebnisIds.has(p.matchdayResultId),
   );
-  const details = buildMatchdayLeistungDetails(leistungen);
+  // FORM-REGEL (28.11., lib/resolve/form-regel.ts): v2 = Regressions-Korrektur + Verletzungsabzug einmal je Verletzung.
+  const v2 = formRegelFuer(gameState) === "v2";
+  const details = buildMatchdayLeistungDetails(leistungen, { regressionsKorrektur: v2 });
 
   const eingesetzt = new Set(leistungen.map((p) => p.playerId));
   const verfuegbarkeit = new Map((gameState.seasonState.playerAvailabilityState ?? []).map((v) => [v.playerId, v]));
@@ -337,7 +405,13 @@ export function advancePlayerFormState(
       continue;
     }
     const verf = verfuegbarkeit.get(roster.playerId);
-    const verletzt = historisch ? historisch.verletzt.has(roster.playerId) : verf != null && verf.injuryStatus !== "healthy";
+    // v1: jeder Spieltag mit Status ungleich "healthy" (auch "recovering") kostet den Abzug. v2: nur "injured" zaehlt, und der Abzug
+    // faellt nur am ERSTEN Spieltag einer Verletzung an (Vortag ohne Marke `w`/Verletzungsbremse); Folgetage laufen wie Ruhetage.
+    const verletztV1 = historisch ? historisch.verletzt.has(roster.playerId) : verf != null && verf.injuryStatus !== "healthy";
+    const gesperrtV2 = historisch ? historisch.verletzt.has(roster.playerId) : verf != null && verf.injuryStatus === "injured";
+    const letzter = alt && alt.lastSeasonId === seasonId ? alt.verlauf?.[alt.verlauf.length - 1] : undefined;
+    const vortagVerletzt = letzter?.w === 1 || letzter?.b?.a === "v";
+    const verletzt = v2 ? gesperrtV2 && !vortagVerletzt : verletztV1;
     const detail = details.get(roster.playerId);
     const spielte = eingesetzt.has(roster.playerId);
     const { form: formOhneUeberlastung, bremse } = advancePlayerFormDetail({
@@ -362,6 +436,7 @@ export function advancePlayerFormState(
     }
     if ((spielte || verletzt) && bremse) eintrag.b = { a: bremse.art === "verletzung" ? "v" : "e", p: bremse.punkte };
     if (ueberlastungsAbzug > 0) eintrag.u = ueberlastungsAbzug;
+    if (v2 && gesperrtV2) eintrag.w = 1;
     if (bisher.length === 0) eintrag.v = round(clamp(istZahl(alt?.form) ? alt.form : FORM_MORAL_NEUTRAL, 0, 100), 1);
     ergebnis.push({
       playerId: roster.playerId,
@@ -461,5 +536,6 @@ export function entpackeFormVerlauf(zeile: Pick<PlayerFormState, "verlauf" | "la
     disziplinId: e.d ?? null,
     bremse: e.b ? { art: e.b.a === "v" ? ("verletzung" as const) : ("erschoepfung" as const), punkte: e.b.p } : null,
     ueberlastung: e.u ?? null,
+    gesperrt: e.w === 1,
   }));
 }

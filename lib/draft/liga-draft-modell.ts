@@ -21,10 +21,12 @@ import type {
 } from "@/lib/data/olyDataTypes";
 import { draftUnit } from "@/lib/ai/market-pick-engine/slot-sequence";
 import { berechneStaerke } from "@/lib/market/transfermarkt-kaderstaerke";
+import { KADER_MESS_VERSCHIEBUNG } from "@/lib/foundation/kader-mess-verschiebung";
 
-export const LIGA_DRAFT_MAX_RUNDEN = 16;
-export const LIGA_DRAFT_MAX_PICKS_JE_TEAM = 14;
-export const LIGA_DRAFT_MIN_KADER = 8;
+/** 16 / 14 / 8; nur im Messlauf (`OLY_MESS_KADER_PLUS`, docs/design/form-last-kadergroesse-28-11.md) um dieselbe Zahl verschoben. */
+export const LIGA_DRAFT_MAX_RUNDEN = 16 + KADER_MESS_VERSCHIEBUNG;
+export const LIGA_DRAFT_MAX_PICKS_JE_TEAM = 14 + KADER_MESS_VERSCHIEBUNG;
+export const LIGA_DRAFT_MIN_KADER = 8 + KADER_MESS_VERSCHIEBUNG;
 
 /** Kaderstaerke eines Teams: Ø ueber alle Disziplinen der besten-sechs-Staerke (fehlende Plaetze zaehlen mit 20). */
 export function kaderStaerkeFuerReihenfolge(gameState: Pick<GameState, "rosters" | "players" | "disciplines">, teamId: string): number {
