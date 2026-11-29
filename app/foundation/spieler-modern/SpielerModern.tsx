@@ -979,8 +979,8 @@ export default function SpielerModern(props: SpielerModernProps) {
       .filter((p): p is { z: SpielerZeile; h: NonNullable<ReturnType<typeof streuHoehe>> } => p.h != null && p.z.mw != null);
     const xMax = Math.max(40, Math.ceil(Math.max(1, ...punkte.map((p) => p.z.mw ?? 0)) / 20) * 20);
     const yMax = Math.max(1, ...punkte.map((p) => p.h.bis));
-    // Hochachse an die Daten angepasst (Mockup: PP Saison in 5er-Schritten, PP je Einsatz auf ganze Zahl), nicht fest bis 10.
-    const yTeiler = streuY === "pps" ? Math.max(1, Math.ceil(yMax / 5) * 5) : streuY === "ppe" ? Math.ceil(yMax) : 100;
+    // Hochachse an die Daten angepasst (PP Saison auf ein Vielfaches von 4, damit die vier Teilstriche ganze Zahlen tragen; PP je Einsatz auf ganze Zahl), nicht fest bis 10.
+    const yTeiler = streuY === "pps" ? Math.max(4, Math.ceil(yMax / 4) * 4) : streuY === "ppe" ? Math.ceil(yMax) : 100;
     const yObergrenze = streuY === "ov" || streuY === "eig" ? Math.max(60, Math.ceil(yMax / 10) * 10) : Math.max(1, yTeiler);
     const med = medianVon(punkte.map((p) => p.h.wert));
     const farbe = (z: SpielerZeile) => `var(--spm-a${({ POW: 0, SPE: 1, MEN: 2, SOC: 3 } as Record<string, number>)[klassenKartenfarbe(z.klasse)?.achse ?? ""] ?? 1})`;
