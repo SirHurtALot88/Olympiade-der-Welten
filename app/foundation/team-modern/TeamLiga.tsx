@@ -10,6 +10,7 @@
  * Nicht uebernommen aus dem Mockup: Trend der letzten fuenf Spieltage (keine gepruefte Quelle je Team), S-U-N-Breitansicht,
  * Moral/Vorstand je Team (fremd verdeckt). Stand siehe docs/design/teams-seite-bau-29-11.md.
  */
+import { gmTitelDeutsch } from "@/lib/foundation/anzeige-labels";
 import { useMemo, useState } from "react";
 
 import { BcPanel } from "@/components/foundation/broadcast";
@@ -68,7 +69,7 @@ export function baueLigaZeilen(input: {
       plaetze: arena ? gesamtPlaetze(arena.plaetze) : null,
       auslastung: ausl,
       sponsor: input.sponsorNamen.get(t.teamId) ?? null,
-      manager: t.humanControlled ? "Mensch" : (gm?.profile.title ?? "KI"),
+      manager: t.humanControlled ? "Mensch" : (gm ? gmTitelDeutsch(gm.profile) : "KI"),
       mensch: Boolean(t.humanControlled),
       eigen,
     };

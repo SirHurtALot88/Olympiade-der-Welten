@@ -137,6 +137,7 @@ import { zaehleUngelesenFuerTeams } from "@/lib/foundation/inbox-postfach";
 import { canAdvanceMatchdayFromStep } from "@/lib/foundation/resolve-game-flow-action-step";
 import { getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
 import { disziplinReihenfolgeAusSpielplan } from "@/lib/season/saisonstand-modern-logik";
+import { kopfzeilenKasse } from "@/lib/foundation/shell-kasse";
 
 // Perf/DX (#57): these view panels used to come in eagerly through the
 // `foundation-page-client-exports` barrel (or, for the last five, a direct
@@ -1114,7 +1115,10 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           return { label: globalNextLabel, title: globalNextTitle, statusClass: globalNextStatusClass, onClick: triggerGlobalNext, plan: taktPlan, gesperrt: globalNextDisabled, istGlobal: true };
         })()}
         onSearch={() => setShowCommandPalette(true)}
-        kasseLabel={selectedStandingRow?.cash != null ? formatNlCoins(selectedStandingRow.cash) : null}
+        kasseLabel={(() => {
+          const kasse = kopfzeilenKasse({ gameState, selectedTeamId: selectedTeam?.teamId, activeOwnerId: effectiveActiveOwnerId, ausStandRow: selectedStandingRow?.cash ?? null });
+          return kasse != null ? formatNlCoins(kasse) : null;
+        })()}
         onOpenSeason={() => setFoundationView("seasonV2", setActiveView, { push: true })}
         teamName={selectedTeam?.name ?? null}
         teamCrest={
@@ -1189,7 +1193,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               items={[
                 { id: "archiv", label: "Saison-Archiv" },
                 { id: "transfers", label: "Transfers" },
-                { id: "ewig", label: "Ewige Tabelle" },
+                { id: "ewig", label: "Team-Historie" },
                 { id: "rekorde", label: "Rekorde & Legenden" },
               ]}
               activeId={activeView === "seasonArchive" ? "archiv" : activeView === "allTimeTable" ? "ewig" : activeView === "recordsLegends" ? "rekorde" : "transfers"}

@@ -1,0 +1,17 @@
+# eBay-Traffic im Sortiment (29.11.2026)
+
+Der eBay-Bericht „Listings Traffic Report“ (CSV, 90 Tage) wird in **Einstellungen → eBay-Traffic (90 Tage)** eingelesen und über die eBay-Artikelnummer den Artikeln zugeordnet. Gespeichert werden nur Aufrufe, Impressions, verkaufte Stück und der Stand des Berichts (Felder `trafficViews`, `trafficImpressions`, `trafficSold`, `trafficAt` am Artikel).
+
+Er wirkt dort, wo ohnehin entschieden wird, nicht auf einer eigenen Seite:
+
+| Fall | Regel | Wo |
+|---|---|---|
+| Unsichtbar | in 90 Tagen kein Aufruf, seit mindestens 30 Tagen gelistet, Bestand > 0 | Sortiment-Reiter **Auslisten**, Marke „0 Aufrufe“; im Artikel: neu einstellen oder auslisten |
+| Angesehen, nicht gekauft | mindestens 30 Aufrufe, kein Verkauf, Bestand > 0 | Sortiment-Reiter **Preis ändern**, Marke „N Aufrufe, 0 Verkäufe“; im Artikel: liegt der Preis über dem Marktwert, steht die Prozentzahl und der Zielpreis dabei, sonst „Foto, Zustand, Titel prüfen“ |
+| Läuft | Verkäufe vorhanden | nur im Artikel: Verkäufe aus Aufrufen (Konversion) |
+
+Ein Bericht, der älter als 100 Tage ist, wird nicht mehr verwendet. Die Anzeigen-Rechnung bleibt bei den 8,5 %: der Bericht sagt nicht, welche Verkäufe über eine Anzeige kamen.
+
+Code: `src/lib/traffic/` (parse, assess, Tests), `/api/traffic-import`, `TrafficCard.tsx`, `tasks.ts`, `PreisBoard.tsx` (`TrafficPill`), `ArtikelDetail.tsx`. Bildabgleich: `abgleich-29-11/`.
+
+Erster echter Bericht (bis 29.11.2026): 1.670 Angebote, 22.393 Aufrufe, 555 verkaufte Stück, 247 Angebote ohne Aufruf, 73 mit mindestens 30 Aufrufen und ohne Verkauf.
