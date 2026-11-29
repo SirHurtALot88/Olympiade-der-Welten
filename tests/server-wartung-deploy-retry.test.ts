@@ -62,3 +62,19 @@ describe("Workflow server-wartung.yml", () => {
     expect(WORKFLOW).toContain("bash -s -- $AKTION\" < deploy/hetzner/server-wartung.sh");
   });
 });
+
+describe("Server-Build: Typpruefung nur in der CI (29.11., ERR_WORKER_OUT_OF_MEMORY)", () => {
+  const DOCKERFILE = readFileSync(join(ROOT, "Dockerfile"), "utf8");
+  const NEXT_CONFIG = readFileSync(join(ROOT, "next.config.ts"), "utf8");
+  const CI = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8");
+
+  it("schaltet die Typpruefung nur im Docker-Build ab und laesst sie in der CI an", () => {
+    const schalter = DOCKERFILE.indexOf("ENV OLY_BUILD_OHNE_TYPPRUEFUNG=1");
+    expect(schalter).toBeGreaterThan(DOCKERFILE.indexOf("FROM deps AS builder"));
+    expect(schalter).toBeLessThan(DOCKERFILE.indexOf("RUN npm run build"));
+    expect(schalter).toBeLessThan(DOCKERFILE.indexOf("AS runner"));
+    expect(NEXT_CONFIG).toContain('ignoreBuildErrors: process.env.OLY_BUILD_OHNE_TYPPRUEFUNG === "1"');
+    expect(CI).toContain("run: npx tsc --noEmit");
+    expect(CI).not.toContain("OLY_BUILD_OHNE_TYPPRUEFUNG");
+  });
+});
