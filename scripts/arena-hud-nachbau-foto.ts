@@ -1,7 +1,7 @@
 // AUFNAHMEN DES ARENA-HUD IM NACHBAU DER SPIELTAGS-ARENA (28.11., docs/design/arena-hud-bau-28-11.md).
 // Voraussetzung: scripts/arena-hud-nachbau-daten.ts hat <arbeitsordner>/daten.json geschrieben.
 // Aufruf (unter flock /tmp/oly-aufnahme.lock): npx tsx scripts/arena-hud-nachbau-foto.ts <arbeitsordner> <ausgabeOrdner> <szenen> [viewports]
-//   szene = <name>:<disziplin>:<schritte>, schritte durch "+" getrennt: start, warte<ms>, blatt<1-4>, hud, pause, ende, foto
+//   szene = <name>:<disziplin>:<schritte>, schritte durch "+" getrennt: start, warte<ms>, blatt<1-4>, hud, karten, pause, ende, foto
 // Bündelt scripts/arena-hud-nachbau-seite.tsx mit esbuild, startet einen kleinen Dateiserver (public/ + Arbeitsordner) und
 // fotografiert mit Chromium.
 import { build } from "esbuild";
@@ -100,6 +100,10 @@ async function main() {
           } else if (s === "hud") {
             await page.keyboard.press("h");
             await page.waitForTimeout(400);
+          } else if (s === "karten") {
+            // Spielerkarten ein-/ausblenden (Taste S, 29.11.).
+            await page.keyboard.press("s");
+            await page.waitForTimeout(400);
           } else if (s === "pause") {
             await page.keyboard.press(" ");
             await page.waitForTimeout(400);
@@ -120,7 +124,7 @@ async function main() {
               function sichtbar(e) { const b = e.getBoundingClientRect(); const st = getComputedStyle(e); return b.width > 0 && b.height > 0 && st.visibility !== "hidden" && st.display !== "none"; }
               const s = window.__arena && window.__arena.hudErlebnis ? window.__arena.hudErlebnis() : null;
               const ueberlauf = Array.from(document.querySelectorAll(".oly-hud-erlebnis .hud")).filter((e) => { const b = e.getBoundingClientRect(); return b.right > innerWidth + 1 || b.bottom > innerHeight + 1 || b.left < -1 || b.top < -1; }).map((e) => e.className);
-              return { seite: [document.scrollingElement.scrollWidth, document.scrollingElement.scrollHeight, innerWidth, innerHeight], cv: r("#cv"), stand: r('[data-testid="arena-hud-stand"]'), ctrl: r(".arenaraum>.ctrl"), top: r(".oly-hud-erlebnis .top"),
+              return { seite: [document.scrollingElement.scrollWidth, document.scrollingElement.scrollHeight, innerWidth, innerHeight], cv: r("#cv"), stand: r('[data-testid="arena-hud-stand"]'), ctrl: r(".arenaraum>.ctrl"), top: r(".oly-hud-erlebnis .top"), kolL: r(".oly-hud-erlebnis .kol.l"), kolR: r(".oly-hud-erlebnis .kol.r"), fortsetzung: r(".oly-arena-fortsetzung"), mdffa: r("#mdffaCv"),
                 leisten: Array.from(document.querySelectorAll(".ctrl,.mdffa-ctrl,.bed")).filter(sichtbar).length, karten: document.querySelectorAll(".oly-hud-erlebnis .sk").length, ueberlauf,
                 motor: s ? { disc: s.disc, stand: s.stand, p: Math.round(s.fortschritt * 100) / 100, done: s.done } : null };
             })()`);
