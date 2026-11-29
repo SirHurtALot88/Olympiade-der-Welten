@@ -1,7 +1,7 @@
 // SICHTPRUEFUNG BUEHNE MEHR INHALT (29.11., docs/design/buehne-mehr-inhalt-29-11.md): Bildfolgen der Motor-Seite
 // public/mockups/battle-mode.html (kein Dev-Server) fuer Showcase, Wettessen und Speed-Schach: Block 1 (nach `--start` Sim-s), der
-// Wechsel (Zwischenstand-Pause vor Block 2 bzw. Partie 2), der Beginn des naechsten Blocks und das Ende. Zwischen den Punkten laeuft
-// das Spiel auf 4x vor, aufgenommen wird bei 1x. Je Bild die Sonde window.__arena.buehneLaufStand() als JSON daneben.
+// Wechsel (Zwischenstand-Pause vor Block 2 bzw. Partie 2), der Beginn des naechsten Blocks und das Ende. Die Simulation laeuft ueber
+// window.__arena.sondenLauf() (Sechzigstel bei Tempo 1x, danach gezeichnet). Je Bild die Sonde window.__arena.buehneLaufStand() als JSON daneben.
 //
 // Aufruf (unter flock /tmp/oly-aufnahme.lock, ein Browser zugleich):
 //   node scripts/screenshot-buehne-mehr-inhalt.mjs <ordner> <praefix> <disziplin> [--viewport=1920x1080] [--start=12]
@@ -11,7 +11,6 @@ import { fileURLToPath } from "node:url";
 import { existsSync, mkdirSync, createReadStream, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import path from "node:path";
-import { sendungsrahmenAus, warteAufAnpfiff } from "./lib/arena-anpfiff.mjs";
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PUBLIC = path.join(WURZEL, "public");
@@ -51,53 +50,42 @@ try {
   await seite.goto(`http://127.0.0.1:${server.address().port}/mockups/battle-mode.html`, { waitUntil: "domcontentloaded" });
   await seite.waitForFunction(() => window.__arena && window.__arena.setDisc && window.__arena.buehneLaufStand, null, { timeout: 90000 });
   if (REGEL) await seite.evaluate((r) => window.__arena.buehneInhalt(r), REGEL);
-  await seite.evaluate((d) => window.__arena.setDisc(d), disziplin);
-  await seite.evaluate(() => document.getElementById("t2").click());
-  await sendungsrahmenAus(seite, { countdown: true, finale: true, nachlauf: false });
-  await seite.evaluate(() => document.getElementById("play").click());
-  await warteAufAnpfiff(seite);
-  const tempo = () => seite.evaluate(() => (document.getElementById("spd")?.textContent || "").trim());
-  const stelle = async (ziel) => { for (let i = 0; i < 6 && !(await tempo()).includes(ziel); i++) await seite.evaluate(() => document.getElementById("spd").click()); };
+  // Deterministisch statt Wanduhr: window.__arena.sondenLauf(n) fuehrt genau das aus, was loop() je Sechzigstel bei Tempo 1x tut,
+  // und zeichnet danach. So haengen die Bilder nicht an der Bildrate des (geteilten) Rechners.
+  await seite.evaluate((d) => { const A = window.__arena; A.endstandNachlauf && A.endstandNachlauf(false); A.anpfiffCountdown && A.anpfiffCountdown(false);
+    window.__olyArenaKader = window.__olyArenaKader || {}; A.setDisc(d); }, disziplin);
   const stand = () => seite.evaluate(() => window.__arena.buehneLaufStand());
+  const lauf = (n) => seite.evaluate((n) => window.__arena.sondenLauf(n), n);
   const bild = async (name) => {
+    await seite.waitForTimeout(150);
     await seite.screenshot({ path: path.join(aus, `${praefix}-${name}.jpg`), type: "jpeg", quality: 80 });
     const st = await stand();
     protokoll.bilder.push({ name: `${praefix}-${name}.jpg`, t: +st.t.toFixed(2), pause: st.pause, zwischenstand: st.zwischenstand, zeiger: st.zeiger, laenge: st.laenge });
   };
-  const bisT = async (t) => {
-    const jetzt = (await stand()).t;
-    if (t - jetzt > 2) {
-      await stelle("4×");
-      await seite.waitForFunction((z) => { const s = window.__arena.buehneLaufStand(); return s.t >= z || s.done; }, t - 1, { timeout: 600000, polling: 50 });
-      await stelle("1×");
-    }
-    await seite.waitForFunction((z) => { const s = window.__arena.buehneLaufStand(); return s.t >= z || s.done; }, t, { timeout: 600000, polling: 50 });
+  const bis = async (pred, arg, max = 60 * 900) => {
+    for (let i = 0; i < max; i += 6) { if (await seite.evaluate(pred, arg)) return true; await lauf(6); }
+    return false;
   };
   if (!NUR_WECHSEL) {
-    await bisT(START);
-    for (let i = 0; i < 3; i++) { await bild(`block1-${i}`); await seite.waitForTimeout(700); }
+    await bis((z) => { const s = window.__arena.buehneLaufStand(); return s.t >= z || s.done; }, START);
+    for (let i = 0; i < 3; i++) { await bild(`block1-${i}`); await lauf(42); }
   }
-  // Der erste Wechsel: bis kurz vor der Pause vorspulen, dann bei 1x auf die Pause warten.
   const g = await stand();
   if (g.grenzen.length) {
-    await stelle("4×");
-    await seite.waitForFunction((zi) => { const s = window.__arena.buehneLaufStand(); return s.zeiger >= zi - 2 || s.pause || s.done; }, g.grenzen[0], { timeout: 600000, polling: 30 });
-    await stelle("1×");
-    await seite.waitForFunction(() => { const s = window.__arena.buehneLaufStand(); return s.pause || s.done; }, null, { timeout: 600000, polling: 30 });
-    await seite.waitForTimeout(400);
+    await bis(() => { const s = window.__arena.buehneLaufStand(); return s.pause || s.done; });
+    await lauf(24);
     await bild("wechsel-0");
-    await seite.waitForTimeout(1200);
+    await lauf(72);
     await bild("wechsel-1");
-    await seite.waitForFunction(() => !window.__arena.buehneLaufStand().pause, null, { timeout: 60000, polling: 30 });
-    await seite.waitForTimeout(1500);
+    await bis(() => !window.__arena.buehneLaufStand().pause);
+    await lauf(90);
     await bild("block2-0");
   }
   if (!NUR_WECHSEL) {
-    await stelle("4×");
-    await seite.waitForFunction(() => window.__arena.buehneLaufStand().done, null, { timeout: 900000, polling: 100 });
-    await seite.waitForTimeout(4500);
-    await bild("ende");
+    await bis(() => window.__arena.buehneLaufStand().done);
     protokoll.dauerSim = +(await stand()).t.toFixed(1);
+    await lauf(60 * 4);
+    await bild("ende");
   }
 } finally {
   await browser.close(); server.close();

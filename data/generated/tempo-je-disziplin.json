@@ -140,11 +140,11 @@
     "laufMittel": 6.28
    },
    "nachher": {
-    "dauerS": 60,
+    "dauerS": 186,
     "laufMittel": 6.28,
     "p95": 13.06
    },
-   "ausnahmeDauer": "Inhalt zu kurz, Dehnung ergaebe Zeitlupe; Vorschlag in docs/design/spieldauer-angleichen-29-11.md Abschnitt 5"
+   "inhalt": "BUEHNE MEHR INHALT (29.11., docs/design/buehne-mehr-inhalt-29-11.md): drei Auftrittsrunden statt einer (Stempel, Wertungsaenderung), dazwischen 3 s Zwischenstand; gemessen mit scripts/miss-spieldauer.mjs (Saaten 1/7/42, alle gleich)."
   },
   "eiskunstlauf": {
    "faktor": 1.35,
@@ -185,11 +185,11 @@
     "laufMittel": 0
    },
    "nachher": {
-    "dauerS": 62,
+    "dauerS": 188,
     "laufMittel": 0,
     "p95": 0
    },
-   "ausnahmeDauer": "Inhalt zu kurz, Dehnung ergaebe Zeitlupe; Vorschlag in docs/design/spieldauer-angleichen-29-11.md Abschnitt 5"
+   "inhalt": "BUEHNE MEHR INHALT (29.11., docs/design/buehne-mehr-inhalt-29-11.md): drei Gaenge statt einer (Stempel, Wertungsaenderung), dazwischen 3 s Zwischenstand; gemessen mit scripts/miss-spieldauer.mjs (Saaten 1/7/42, alle gleich)."
   },
   "speed-schach": {
    "faktor": 1,
@@ -200,11 +200,11 @@
     "laufMittel": 0
    },
    "nachher": {
-    "dauerS": 62,
+    "dauerS": 222,
     "laufMittel": 0,
     "p95": 0
    },
-   "ausnahmeDauer": "Inhalt zu kurz, Dehnung ergaebe Zeitlupe; Vorschlag in docs/design/spieldauer-angleichen-29-11.md Abschnitt 5"
+   "inhalt": "BUEHNE MEHR INHALT (29.11., docs/design/buehne-mehr-inhalt-29-11.md): drei Partien je Brett statt einer (Stempel, Wertungsaenderung), dazwischen 3 s Zwischenstand; gemessen mit scripts/miss-spieldauer.mjs (Saaten 1/7/42, alle gleich)."
   },
   "i-spy": {
    "faktor": 3.0,
