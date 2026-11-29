@@ -12289,7 +12289,9 @@
       // `passerPgSum` oben. Ausserhalb der Messsonde ungelesen -- footballEpVon() liest
       // ausschliesslich die EINMAL gezogene Konstante FOOTBALL_EP_TABELLE, nicht diese Arrays.
       epaZustaende:[],epaScores:[]}:null;
-    const art=FB(), n=art.jeSeite, R=art.rezept;
+    // HOCKEY-ROLLEN (Pp-Runde 28.11.): die Regel "rollen" ersetzt einzelne Rezeptzeilen (`hkR.rezept`, je Sub-Skill eine ganze
+    // Zeile); die Matrix bleibt unberuehrt, ohne die Regel gilt das Rezept Zeichen fuer Zeichen.
+    const art=FB(), n=art.jeSeite, R=(hkR&&feldspielDisc==="hockey"&&hkR.rezept&&Object.keys(hkR.rezept).length)?{...art.rezept,...hkR.rezept}:art.rezept;
     const slotListe=slotsVon(feldspielDisc);
     const gesetzt=inDisc(feldspielDisc);
     // WER GESETZT IST, SPIELT — auch wenn es weniger als n sind.
@@ -12359,6 +12361,9 @@
       let attr=mitAufschlag(gehoben(p),engP,betroffeneAttribute(sl,feldspielDisc,true),feldspielDisc);
       attr=mitAufschlag(attr,breitP,betroffeneAttribute(sl,feldspielDisc,false),feldspielDisc);
       const R2={}; for(const k in R)R2[k]=Math.round(mische({a:attr},R[k]));
+      // SUB-SKILL-SONDE (Hockey-Rollen Pp-Runde 28.11., nur Messung): hebt EINEN Sub-Skill eines benannten Spielers direkt an
+      // (s. subskillEinflussVon). Ohne Sonde (null) kein Unterschied.
+      if(SKILL_HEBUNG&&SKILL_HEBUNG.wer===p.n&&R2[SKILL_HEBUNG.skill]!=null)R2[SKILL_HEBUNG.skill]=Math.min(99,R2[SKILL_HEBUNG.skill]+SKILL_HEBUNG.plus);
       // Positions-Modifier (Aufgabe 3, s. BASKETBALL_POS_MOD oben) — nur fuer Basketball
       // und nur, wenn ein Slot gesetzt ist (jede Seite bekommt einen, s. `sl` oben).
       if(feldspielDisc==="basketball"&&sl&&BASKETBALL_POS_MOD[sl]){
@@ -12449,7 +12454,7 @@
       // (inkl. Slot-/Form-Aufschlag), in der WeakMap statt am Spielerobjekt (Fingerabdruck).
       if(bbR)bbDef(spielerNeu).antiz=mische({a:attr},bbR.antiz);
       // HOCKEY-ROLLEN (28.11.): KOERPER (Primaerweg der Defensive) -- zweites Rezept auf denselben Attributen, WeakMap.
-      if(hkR)hkDef(spielerNeu).koerper=mische({a:attr},hkR.koerper);
+      if(hkR)hkDef(spielerNeu).koerper=mische({a:attr},hkR.koerper)+(SKILL_HEBUNG&&SKILL_HEBUNG.wer===p.n&&SKILL_HEBUNG.skill==="KOERPER"?SKILL_HEBUNG.plus:0);
       return spielerNeu;
     };
     FSTEAM=[mine.map((p,i)=>bauSpieler(p,0,i)), gegner.map((o,i)=>bauSpieler(o,1,i))];
@@ -13725,9 +13730,11 @@
     sSchwelle:0.06, pPass:0.12, passRolle:{abschluss:1,aufbau:1,abwehr:1},
     // Torwart: Basis je Feldspielerzahl (der Feldspieler-Wert waechst mit weniger Koepfen; s. HK_TW_REF-Kommentar), aus der
     // Regression Feldspieler-Wert gegen Eignung an der mittleren Torwart-Eignung gemessen. Gegentore ganz als Erwartung.
-    twBasis:9.23, twBasisJe:{2:21,3:17.5,4:12.5,5:10}, twXgAnteil:1
+    twBasis:9.23, twBasisJe:{2:21,3:17.5,4:12.5,5:10}, twXgAnteil:1,
+    dJe:{},
+    rezept:{}
   };
-  const hkRollenKopie=(r)=>({...r,koerper:{...r.koerper},passRolle:{...r.passRolle},twBasisJe:{...r.twBasisJe}});
+  const hkRollenKopie=(r)=>({...r,koerper:{...r.koerper},passRolle:{...r.passRolle},twBasisJe:{...r.twBasisJe},rezept:JSON.parse(JSON.stringify(r.rezept||{})),dJe:JSON.parse(JSON.stringify(r.dJe||{}))});
   let HK_ROLLEN=hkRollenKopie(HK_ROLLEN_KONSTANTE);
   let HK_ROLLEN_EXPLIZIT=false;
   // Die Regel DIESES Spiels (null = Regel vom 22.11.). Gesetzt in bauFeldspiel, bevor die Spieler gebaut werden.
@@ -16330,7 +16337,11 @@
     // 2 gegen 2 (kein eigener Torwart): die Defensive ist auch der zweite Angreifer -- sie sucht den Pass weniger und schiesst
     // eher (`dSchwelle2`/`dPass2`), sonst holt sie ohne Torwart-Rueckhalt deutlich weniger Wert als der Offensive.
     const hkZweier=!!(hkRolleU&&hkRolleU.fokus==="abwehr"&&!torwartVon(u.side));
-    const hkDSchwelle=hkR?(hkZweier?hkR.dSchwelle2:hkR.dSchwelle):0, hkDPass=hkR?(hkZweier?hkR.dPass2:hkR.dPass):0;
+    // Mit Torwart je Feldspielerzahl (`dJe`): bei drei Feldspielern (4 gegen 4) fehlt die Defensive vorn deutlich mehr als bei
+    // fuenf, sie schiesst dort eher und sucht den Pass weniger (Pp-Runde 29.11., Rollen-Paritaet 4 je Seite).
+    const hkDJe=hkR&&!hkZweier&&hkRolleU&&hkRolleU.fokus==="abwehr"&&hkR.dJe?hkR.dJe[FSTEAM[u.side].filter(v=>!v.torwart).length]:null;
+    const hkDSchwelle=hkR?(hkZweier?hkR.dSchwelle2:(hkDJe&&hkDJe.dSchwelle!=null?hkDJe.dSchwelle:hkR.dSchwelle)):0,
+      hkDPass=hkR?(hkZweier?hkR.dPass2:(hkDJe&&hkDJe.dPass!=null?hkDJe.dPass:hkR.dPass)):0;
     //
     // AUFTRAG 3, FG%-UNTERDRUECKUNG-RUNDE (01.09., docs/design/battle-mode-nba2k-modell-
     // plan.md §10 "Was offen bleibt"): Punkt-Unterdrueckung gegen starke Decker erreicht ihr
@@ -43213,6 +43224,7 @@
   // anfasst, umgeht Slot-Aufschlag, Form und Stufe — und misst dann eine kuerzere Kette,
   // als das Spiel sie rechnet. Im Spielbetrieb ist der Hebel immer null.
   let ATTR_HEBUNG=null;
+  let SKILL_HEBUNG=null; // Sub-Skill-Sonde (subskillEinflussVon), nur Messung
   const hebungRoh=(p)=>{
     if(!ATTR_HEBUNG||ATTR_HEBUNG.wer!==p.n)return p.a;
     const a={...p.a};
@@ -72586,6 +72598,40 @@
   // `kulisse` pinnt die Kulissen-Variante fuer die ganze Messung (Grund- UND Hebungslaeufe),
   // `ziel:"variante"` misst die Abweichung gegen W_variante = Matrix + K[d][kulisse] statt
   // gegen die Matrix. Ohne `opt` exakt wie vorher.
+  // SUB-SKILL-SONDE (Hockey-Rollen Pp-Runde 28.11.): dieselbe Bauform wie einflussVon, aber je SUB-SKILL statt je Attribut
+  // (Feldspiel-Rezept plus KOERPER der Hockey-Rollen). Der mittlere Wertgewinn je +plus auf einem Sub-Skill ist sein mechanisches
+  // Gewicht; zusammen mit dem Rezept ergibt das die Attributanteile, ohne fuer jede Rezeptfassung neu zu messen (lineare Naeherung).
+  function subskillEinflussVon(dId,n,plus,saatVersatz){
+    const M=MOTOREN[dId];
+    if(!M||!istFeldspiel(dId))return {disziplin:dId,fehler:"nur Feldspiel",reihen:[]};
+    const hoehe=plus||15, versatz=saatVersatz||0;
+    const gesichert=M.sichern(), mutatorenVorher=MUTATOREN;
+    if(M.vorher)M.vorher();
+    try{
+      const durchlauf=(wer,skill)=>{
+        SKILL_HEBUNG=skill?{wer,skill,plus:hoehe}:null;
+        const w={};
+        for(let i=0;i<n;i++){
+          zieheFormkarten(20260823+versatz+i*104729);
+          MUTATOREN=zieheMutatorenWieSpiel(20260823+versatz+i*15485863);
+          M.bau(1337+versatz+i*7919);
+          messLaufStumm(M);
+          const e=M.wert();
+          for(const k in e)w[k]=(w[k]||0)+e[k]/n;
+        }
+        return w;
+      };
+      M.bau(1337);
+      const namen=M.namen();
+      const grund=durchlauf(null,null);
+      const skills=[...Object.keys(FELDSPIEL_ART[dId].rezept||{}),...(dId==="hockey"?["KOERPER"]:[])];
+      const reihen=skills.map(sk=>{ let summe=0; for(const wer of namen)summe+=(durchlauf(wer,sk)[wer]-grund[wer]);
+        return {skill:sk,gewinn:+(summe/namen.length).toFixed(4)}; });
+      return {disziplin:dId,laeufe:n,anhebung:hoehe,saatVersatz:versatz,reihen,
+        rezept:JSON.parse(JSON.stringify({...(FELDSPIEL_ART[dId].rezept||{}),...(hkR&&hkR.rezept?hkR.rezept:{})})),koerper:hkR?{...hkR.koerper}:{...HK_ROLLEN.koerper},
+        matrix:{...(PP_MATRIX_JE_DISC[dId]||{})}};
+    } finally { SKILL_HEBUNG=null; MUTATOREN=mutatorenVorher; M.zurueck(gesichert); zieheFormkarten(20260823); }
+  }
   function einflussVon(dId,n,plus,saatVersatz,mutatorModus,jeSeite,opt){
     const M=MOTOREN[dId];
     if(!M)return {disziplin:dId,fehler:"kein Motor angemeldet",reihen:[]};
@@ -73486,7 +73532,7 @@
     return schnelldurchVersprechen;
   }
 
-  window.__arena={ stopp:stoppeInstanz, serie, serieVon, spurtSerie, bahnSerie, arenen:()=>Object.keys(ARENA_ART), spurtEinfluss, einflussVon, einflussVonSandsackFinale, einflussVonMitSlot, formEinflussVon, formAttrEigSonde, boxscoreSerie,
+  window.__arena={ stopp:stoppeInstanz, serie, serieVon, spurtSerie, bahnSerie, arenen:()=>Object.keys(ARENA_ART), spurtEinfluss, einflussVon, subskillEinflussVon, einflussVonSandsackFinale, einflussVonMitSlot, formEinflussVon, formAttrEigSonde, boxscoreSerie,
     // SPIELTAGS-ANSICHT (s. schnellDurch()/meldeSpielEnde() direkt darueber).
     schnellDurch,
     // KULISSE (03.11., s. kulisseWaehlen): welche illustrierte Arena gerade gezeichnet wird, und
@@ -76155,7 +76201,7 @@
       HK_ROLLEN_EXPLIZIT=r!=null;
       const basis=hkRollenKopie(HK_ROLLEN_KONSTANTE);
       if(r==="alt"||r==="neu"||r==="aus")HK_ROLLEN={...basis,an:false};
-      else if(r&&typeof r==="object")HK_ROLLEN={...basis,...r,koerper:{...basis.koerper,...(r.koerper||{})},passRolle:{...basis.passRolle,...(r.passRolle||{})},twBasisJe:{...basis.twBasisJe,...(r.twBasisJe||{})}};
+      else if(r&&typeof r==="object")HK_ROLLEN={...basis,...r,koerper:{...basis.koerper,...(r.koerper||{})},passRolle:{...basis.passRolle,...(r.passRolle||{})},twBasisJe:{...basis.twBasisJe,...(r.twBasisJe||{})},rezept:{...basis.rezept,...(r.rezept||{})},dJe:{...basis.dJe,...(r.dJe||{})}};
       else HK_ROLLEN=basis;
       return vorher;
     },
