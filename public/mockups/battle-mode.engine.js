@@ -24065,7 +24065,8 @@
       titel="Brett "+((info.brett??0)+1)+" · nach Partie "+k+" von "+P;
       stand=fmtBrettpunkte(st.pa)+" : "+fmtBrettpunkte(st.pb);
       namen=[a?a.n:VEREIN[0].name,b?b.n:VEREIN[1].name];
-      unter="Gleich: Partie "+(k+1)+" · Mannschaft "+buehneStand().text+" "+buehneEinheitLabel(art);
+      // Mannschaft: derselbe laufende Stand wie im Kopf (buehneDuellStandText()).
+      unter="Gleich: Partie "+(k+1)+" · Mannschaft "+buehneDuellStandText()+" "+buehneEinheitLabel(art);
     } else {
       const st=buehneStand();
       const wort=art.wettessen?("nach "+(k===1?"der ":"dem ")+WETTESSEN_GANG_NAMEN[k-1]+" (Gang "+k+" von "+P+")")
@@ -24075,8 +24076,10 @@
       namen=[VEREIN[0].name,VEREIN[1].name];
       unter=(art.wettessen?"Gleich: "+WETTESSEN_GANG_NAMEN[k]+" (Gang "+(k+1)+")"
         :"Gleich: Runde "+(k+1)+" · die Führenden treten zuletzt auf")+" · "+buehneEinheitLabel(art);
+      // Nur Ticker (kein Banner): die Karte auf der Leinwand (zeichneBuehneZwischenstand) ist die Einblendung, ein Banner laege
+      // genau darueber (Sichtpruefung 29.11.).
       feed(0,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+" ("+buehneEinheitLabel(art)+"). "+unter.split(" · ")[0]+".",
-        buehneBahnGrossDrosseln(true,true),undefined,"zwischenstand");
+        false,undefined,"zwischenstand");
     }
     buehneZwischenstand={titel,stand,unter,namen,seit:buehneT,bis:buehneBlockPauseBis+0.6};
   }
@@ -24084,7 +24087,10 @@
     const z=buehneZwischenstand;
     if(!z||!(buehneT<z.bis)||done)return;
     const ein=Math.min(1,(buehneT-z.seit)/0.25), aus=Math.min(1,(z.bis-buehneT)/0.35), al=Math.max(0,Math.min(ein,aus));
-    const bw=Math.min(W*0.46,560), bh=112, x=W/2-bw/2, y=H*0.30-bh/2;
+    // Unter der Bauchbinden-Zone (Banner oben in der Bildmitte), ueber der Buehnenmitte (Sichtpruefung 29.11.).
+    // Schach: ueber der Miniatur-Reihe (das grosse Brett bleibt frei), Wettessen: zwischen Uhr und Tafel (die Esser bleiben frei).
+    const art=BB(), mitte=art.schach?0.80:art.wettessen?0.35:0.56;
+    const bw=Math.min(W*0.46,560), bh=112, x=W/2-bw/2, y=Math.min(H-bh-4,Math.max(4,H*mitte-bh/2));
     ctx.save();
     ctx.globalAlpha=al;
     ctx.fillStyle="rgba(10,13,19,.88)";
@@ -24095,10 +24101,14 @@
     ctx.fillText(z.titel.toUpperCase(),W/2,y+20);
     ctx.font="700 36px 'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif"; ctx.fillStyle="#f3f5f8";
     ctx.fillText(z.stand,W/2,y+56);
+    const halbStand=ctx.measureText(z.stand).width/2+18;
     if(z.namen){
+      // Namen links/rechts neben dem Stand, mit Abstand zur Zahl und auf die Kartenbreite gekuerzt.
       ctx.font="700 14px 'RaniraSeason',Georgia,'Times New Roman',serif";
-      ctx.textAlign="right"; ctx.fillStyle=css("--home")||"#6fb3ff"; ctx.fillText(z.namen[0],W/2-70,y+56);
-      ctx.textAlign="left"; ctx.fillStyle=css("--away")||"#ff8a6f"; ctx.fillText(z.namen[1],W/2+70,y+56);
+      const platz=bw/2-halbStand-14;
+      const kuerze=(t)=>{ let x=t; while(x.length>3&&ctx.measureText(x).width>platz)x=x.slice(0,-2); return x===t?t:x+"…"; };
+      ctx.textAlign="right"; ctx.fillStyle=css("--home")||"#6fb3ff"; ctx.fillText(kuerze(z.namen[0]),W/2-halbStand,y+56);
+      ctx.textAlign="left"; ctx.fillStyle=css("--away")||"#ff8a6f"; ctx.fillText(kuerze(z.namen[1]),W/2+halbStand,y+56);
     }
     ctx.textAlign="center"; ctx.fillStyle="#aeb7c4"; ctx.font="600 13px 'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif";
     ctx.fillText(z.unter,W/2,y+92);
@@ -32866,7 +32876,8 @@
       const wie=pt.wie==="zeit"?" auf Zeit":pt.wie==="remis"?"":" nach Vorteil";
       const txt=brett+": "+(sieger?sieger.n+" gewinnt"+wie:"Remis")+" — Matchstand "+a.n+" "+stand(pt)+" "+b.n
         +(letzte?".":(Math.abs(pt.stand[0]-pt.stand[1])>bnBloecke(art)-1-k?" (Match entschieden, Partie "+(k+2)+" wird ausgespielt).":"."));
-      feed(0,txt,!letzte&&buehneBahnGrossDrosseln(true,true),undefined,letzte?undefined:"zwischenstand");
+      // Nur Ticker: die Zwischenstand-Karte der folgenden Pause zeigt den Matchstand gross (Sichtpruefung 29.11.).
+      feed(0,txt,false,undefined,letzte?undefined:"zwischenstand");
     }
   }
   // Warteschlange Duell fuer Duell: stabil nach Duell-Schluessel (Rubber, sonst Brett) sortiert; Teilnehmer ohne Brett
@@ -33940,6 +33951,10 @@
       // oben") exklusiv fuer Eiskunstlauf unter den acht Buehnen-Disziplinen gesetzt.
       : BB().duett
       ?(s)=>TEILNEHMER.filter(u=>u.side===s&&(u.aktuell??-1)>=0).length
+      // BUEHNE MEHR INHALT (29.11.): bei mehreren Bloecken zaehlt, wer die LAUFENDE Runde (bzw. den Gang) schon gezeigt hat.
+      : bnBloecke(BB())>1
+      ?(s)=>{ const N=bnBlockN(BB()), r=Math.max(0,...TEILNEHMER.map(u=>bnBlockVon(BB(),Math.max(0,u.aktuell??0))));
+          return TEILNEHMER.filter(u=>u.side===s&&(u.aktuell??-1)+1>=(r+1)*N).length; }
       :(s)=>TEILNEHMER.filter(u=>u.side===s&&u.aktuell+1>=u.runden.length).length;
     document.getElementById("aliveL").textContent=String(fertig(0));
     document.getElementById("aliveR").textContent=String(fertig(1));

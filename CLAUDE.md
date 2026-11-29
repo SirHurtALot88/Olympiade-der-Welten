@@ -834,7 +834,8 @@ dazwischen 3 Sim-s Zwischenstand-Pause. Drei Stempel `seasonState.showcaseFormat
 nur `buehneInhaltFuer`), neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel, Rueckweg `OLY_SHOWCASE_FORMAT=alt` /
 `OLY_WETTESSEN_FORMAT=alt` / `OLY_SPEED_SCHACH_FORMAT=alt`, Notbremse `=aus-sofort` (compose + NEXT_PUBLIC-Build-Args); Umschlag
 `formatByDisciplineId.showcase|wettessen|speedSchach`, Eingabe-Hash, Anker-Variante `inhaltAlt`. rho je Spiel (k=6) Showcase 0,812 -> 0,881, Wettessen
-0,921 -> 0,950, Speed-Schach 0,918 -> 0,949; Dauer bei 1x 60/62/62 s -> 186/188/222 s.
+0,921 -> 0,950, Speed-Schach 0,918 -> 0,949 (in jeder Feldgroesse >= vorher, >= 0,75); Pp 9,9/10,1, 10,7/10,7, 12,5/11,8; Dauer bei 1x
+60/62/62 s -> 186/188/222 s.
 **Stand 29.11. (Spieldauer angleichen, `docs/design/spieldauer-angleichen-29-11.md`): GESAMT eef83f8b7a61 (93)**; gegenueber main
 `e27ce647f22b` bewegen sich NUR `spiele time-trial 1|7|42` (4dcf77e1fa29/8ddc19a08378/e5f12eb84286) und `spieleBahn time-trial 1|7|42`
 (994f2adfd3a1/3ce15d3bd187/4d8f1fde9067): Startabstand der Regel „lang“ 2,6 -> 3,0 Sim-s (Chris 29.11.: „beim Zeitfahren kannst du auf

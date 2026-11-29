@@ -1,0 +1,52 @@
+{
+ "disziplin": "speed-schach",
+ "viewport": "2560x1440",
+ "regel": null,
+ "bilder": [
+  {
+   "name": "speed-schach-2560-wechsel-0.jpg",
+   "t": 10.75,
+   "pause": true,
+   "zwischenstand": {
+    "titel": "Brett 1 · nach Partie 1 von 3",
+    "stand": "1 : 0",
+    "unter": "Gleich: Partie 2 · Mannschaft 1 : 0 Solo-Duelle",
+    "namen": [
+     "Draco",
+     "Greenkraut"
+    ],
+    "seit": 10.350000000000094,
+    "bis": 13.950000000000093
+   },
+   "zeiger": 20,
+   "laenge": 360
+  },
+  {
+   "name": "speed-schach-2560-wechsel-1.jpg",
+   "t": 11.95,
+   "pause": true,
+   "zwischenstand": {
+    "titel": "Brett 1 · nach Partie 1 von 3",
+    "stand": "1 : 0",
+    "unter": "Gleich: Partie 2 · Mannschaft 1 : 0 Solo-Duelle",
+    "namen": [
+     "Draco",
+     "Greenkraut"
+    ],
+    "seit": 10.350000000000094,
+    "bis": 13.950000000000093
+   },
+   "zeiger": 20,
+   "laenge": 360
+  },
+  {
+   "name": "speed-schach-2560-block2-0.jpg",
+   "t": 14.85,
+   "pause": false,
+   "zwischenstand": null,
+   "zeiger": 23,
+   "laenge": 360
+  }
+ ],
+ "fehler": []
+}

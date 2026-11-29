@@ -133,8 +133,8 @@ und 10 Mio.):
 | | vorher (18.11.) | neu |
 |---|---|---|
 | Showcase | 10,2 / 9,7 | **9,9 / 10,1** |
-| Wettessen | 10,6 / 9,8 | **PP_WE** |
-| Speed-Schach | 11,3 / 11,4 | **PP_SS** |
+| Wettessen | 10,6 / 9,8 | **10,7 / 10,7** |
+| Speed-Schach | 11,3 / 11,4 | **12,5 / 11,8** |
 
 Alle unter der Pflichtschranke 25 und unter dem Optimum 15.
 
@@ -182,6 +182,12 @@ Alle anderen Zeilen und Schutzsummen sind byte-gleich (Vergleich gegen main mit 
   liegt vor dem 29.11.) und bleibt `452d4b4e64e0`.
 - **Tests:** `tests/wertungsmodus-team-solo.test.ts` („heutige Zuordnung bit-gleich zum Motor vor dem 28.11.“) rechnet
   entsprechend mit `buehneInhalt("alt")`.
+- **Wächter:**
+  - `tests/buehne-inhalt-29-11.test.ts` (neu): Stempel, Schalter, Umschlag, Anker, Rückweg bit-gleich, drei Blöcke vollständig
+    gezeigt, Uhr je Partie, Mauer je Gang, Brettentscheid nach Partiepunkten, Solo-Duelle, Deploy-Schalter.
+  - Angepasst:
+    - Format-Tests (Kanarienvogel ohne Umschlag ist jetzt Football, „alle“ trägt die drei neuen Schlüssel),
+    - `tests/disziplin-abnahme-guard.test.ts` (Showcase-Obergrenze 0,95, der Einzelblock bleibt über 0,75).
 
 ## 6. Sichtprüfung (Motor-Seite, kein Dev-Server)
 
@@ -189,7 +195,54 @@ Aufruf: `flock /tmp/oly-aufnahme.lock node scripts/screenshot-buehne-mehr-inhalt
 [--viewport=…] [--nur-wechsel]`. Bilder in `docs/design/buehne-mehr-inhalt-29-11/`, je Aufnahme die Sonde als JSON
 daneben.
 
-SICHT
+Die Simulation läuft dabei über `window.__arena.sondenLauf()` (Sechzigstel bei Tempo 1×, danach gezeichnet), damit die Bilder
+nicht an der Bildrate des geteilten Rechners hängen. Seitenfehler: keine. Sim-Dauer bis zum Ende: Showcase 185 s, Wettessen 187 s,
+Speed-Schach 222 s.
+
+**Bildfolgen bei 1920×1080** (je Disziplin):
+- `<d>-1920-block1-0..2.jpg`: Block 1 bei 12 s, 0,7 s Abstand.
+- `<d>-1920-wechsel-0/1.jpg`: die Zwischenstand-Pause.
+- `<d>-1920-block2-0.jpg`: 1,5 s nach Beginn des zweiten Blocks.
+- `<d>-1920-ende.jpg`: der Endstand.
+- Bei Speed-Schach liegt schon Block 1 bei 12 s in der ersten Partie-Pause (Brett 1 nach 10 s). Der „Wechsel“ zeigt dort
+  Brett 1 nach Partie 2.
+
+**Stichproben bei 2560×1440 und 1710×1112:** `<d>-2560-*.jpg`, `<d>-1710-*.jpg` (Wechsel und Beginn Block 2).
+
+**Was zu sehen ist:**
+- Showcase:
+  - Kopf „3 Runden zu je 5 Durchgängen — Summe zählt“, Bewertung „3 Runden à 5“, Sockel des Acts „Runde 2 · 2/5“.
+  - Tabelle rechts „DG 5/15“, Top 3 nach Zwischenstand.
+  - In Runde 2 tritt der Schwächste des Zwischenstands zuerst auf (Gram, 170 Punkte, `block2-0`).
+- Wettessen:
+  - Uhr „0:00 · VORSPEISE · MINUTE 10/10“ in der Pause, danach „9:45 · HAUPTGANG · MINUTE 1/10“.
+  - Ticker „Minute 1 (Hauptgang): …“, Kopf „3 Gänge zu je 10 Minuten — Summe zählt“.
+  - Die Tafeln zählen die Gesamtsumme in der Einheit des Tages weiter.
+- Speed-Schach:
+  - Kopfzeile unter dem Brett „Brett 1 von 6 · Partie 2 von 3 · Zug 10/10 · Match 2:0“, Mini-Bretter „P1 Zug 0/10“.
+  - Ticker „Brett 1, Partie 2 von 3: Draco gewinnt nach Vorteil — Matchstand Draco 2 : 0 Greenkraut (Match entschieden,
+    Partie 3 wird ausgespielt)“.
+  - Endtabelle mit „Stand +3:0 / −0:3 / +2:1“ je Brett, Banner „… SIEGER — 1 : 5 · SOLO-DUELLE“.
+
+**Korrekturschleife:**
+1. Die erste Aufnahme stand auf dem Reiter „Aufstellung“ bzw. hinter der Vorstellungstafel. Das Skript klickt jetzt den Reiter
+   Arena und pfeift einmal an, bevor `sondenLauf()` die Zeit führt.
+2. Zwischenstand doppelt: Die Ticker-Zeile war als Banner gesetzt und lag genau über der Karte auf der Leinwand
+   (`showcase-1920-wechsel-0` im ersten Lauf). Jetzt ist sie nur Ticker, die Karte ist die Einblendung. Dasselbe gilt für das
+   Partie-Ende im Schach.
+3. Ein verzögertes Banner des letzten Durchgangs („Führungswechsel“) kann noch in der Pause oben stehen. Die Karte sitzt deshalb
+   unter der Banner-Zone:
+   - Showcase: über der Bühnenmitte.
+   - Wettessen: zwischen Uhr und Tafel, die Esser bleiben frei.
+   - Speed-Schach: über der Miniatur-Reihe, das große Brett bleibt frei.
+4. Die Teamnamen auf der Karte stießen an die Zahl. Jetzt stehen sie mit Abstand zur gemessenen Zahlbreite und werden auf die
+   Kartenbreite gekürzt („Armageddon Afterma…“).
+5. „0 aufgetreten“ im Showcase-Kopf während Runde 2: Gezählt wird jetzt, wer die laufende Runde schon gezeigt hat (in der Pause
+   nach Runde 1 „6 aufgetreten“).
+6. Die Karte im Schach nannte als Mannschaftsstand die fertigen Bretter („0 : 0“), der Kopf den laufenden Stand („1 : 0“). Jetzt
+   steht auf beiden derselbe laufende Stand (`buehneDuellStandText()`).
+
+Keine Sprünge, kein Stapeln. Die Figuren bewegen sich wie bisher; es gibt keine neuen Animationen und keine neuen Figuren.
 
 ## 7. Offen
 

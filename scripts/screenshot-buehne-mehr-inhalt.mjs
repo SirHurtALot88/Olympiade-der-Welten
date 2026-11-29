@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { existsSync, mkdirSync, createReadStream, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import path from "node:path";
+import { sendungsrahmenAus, warteAufAnpfiff } from "./lib/arena-anpfiff.mjs";
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PUBLIC = path.join(WURZEL, "public");
@@ -53,7 +54,12 @@ try {
   // Deterministisch statt Wanduhr: window.__arena.sondenLauf(n) fuehrt genau das aus, was loop() je Sechzigstel bei Tempo 1x tut,
   // und zeichnet danach. So haengen die Bilder nicht an der Bildrate des (geteilten) Rechners.
   await seite.evaluate((d) => { const A = window.__arena; A.endstandNachlauf && A.endstandNachlauf(false); A.anpfiffCountdown && A.anpfiffCountdown(false);
-    window.__olyArenaKader = window.__olyArenaKader || {}; A.setDisc(d); }, disziplin);
+    window.__olyArenaKader = window.__olyArenaKader || {}; A.setDisc(d); document.getElementById("t2").click(); }, disziplin);
+  // Anpfiff wie in der App (die Vorstellungstafel verschwindet), dann sofort Pause: ab hier fuehrt sondenLauf() die Zeit.
+  await sendungsrahmenAus(seite, { countdown: true, finale: true, nachlauf: false });
+  await seite.evaluate(() => document.getElementById("play").click());
+  await warteAufAnpfiff(seite, { timeout: 120000 });
+  await seite.evaluate(() => document.getElementById("play").click());
   const stand = () => seite.evaluate(() => window.__arena.buehneLaufStand());
   const lauf = (n) => seite.evaluate((n) => window.__arena.sondenLauf(n), n);
   const bild = async (name) => {
