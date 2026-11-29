@@ -3831,7 +3831,7 @@ export default function DisciplineStageArena({
             ? "Wertung läuft — die Platzierungspunkte werden gebucht …"
             : commitState === "booked"
               ? matchdayPanel?.d2?.disciplineId === disciplineId
-                ? "Spieltag gewertet — beide Disziplinen stehen im Saisonstand."
+                ? "In den Saisonstand geschrieben — beide Disziplinen sind gebucht."
                 : "Gewertet — die Platzierungspunkte stehen im Saisonstand."
               : commitState === "unknown"
                 ? /**
@@ -4127,8 +4127,8 @@ export default function DisciplineStageArena({
               >
                 <span style={{ fontSize: 12, color: "var(--nl-mut)" }}>
                   {finishLocked
-                    ? "Beide Disziplinen sind gewertet — der Host schaltet auf den nächsten Spieltag weiter."
-                    : "Beide Disziplinen sind gewertet — schaltet auf den nächsten Spieltag weiter."}
+                    ? "Beide Disziplinen sind im Saisonstand — der Host schaltet auf den nächsten Spieltag weiter."
+                    : "Beide Disziplinen sind im Saisonstand — der Knopf schaltet weiter und öffnet den Saisonstand."}
                 </span>
                 <button
                   type="button"
