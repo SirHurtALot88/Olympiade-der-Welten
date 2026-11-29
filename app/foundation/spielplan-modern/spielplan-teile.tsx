@@ -26,6 +26,7 @@ export type SpKontext = {
   setSt: (nr: number) => void;
   setBlick: (teamId: string) => void;
   setD: (disziplinId: string | null) => void;
+  ansicht: SpAnsicht;
   setAnsicht: (a: SpAnsicht) => void;
   onOpenTeam?: (teamId: string) => void;
   onNavigate?: (ziel: "lineup" | "matchdayArena" | "seasonV2") => void;
@@ -65,19 +66,19 @@ export function deZahl(n: number, nk = 1): string {
 }
 
 export function Wappen({ team, klasse }: { team: Pick<SpTeam, "logoSrc" | "initials" | "name"> | undefined; klasse?: string }) {
-  if (!team) return <span className={`spm-wap ${klasse ?? ""}`} />;
+  if (!team) return <span className={`spl-wap ${klasse ?? ""}`} />;
   return team.logoSrc ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img className={`spm-wap ${klasse ?? ""}`} src={team.logoSrc} alt="" loading="lazy" />
+    <img className={`spl-wap ${klasse ?? ""}`} src={team.logoSrc} alt="" loading="lazy" />
   ) : (
-    <span className={`spm-wap ph ${klasse ?? ""}`}>{team.initials}</span>
+    <span className={`spl-wap ph ${klasse ?? ""}`}>{team.initials}</span>
   );
 }
 
 /** Kleine Disziplin-Marke in Achsenfarbe (mit Kuerzel). */
 export function DiszMarke({ slot, extra, zusatz }: { slot: Pick<SpSlot, "disziplinId" | "name" | "achse" | "pod" | "modus" | "modusMarke">; extra?: string; zusatz?: string }) {
   return (
-    <span className={`spm-dt a-${slot.achse}${slot.pod ? " pod" : ""}`} title={`${slot.name}${slot.pod ? " · Vierergruppe" : slot.modusMarke ? ` · ${slot.modusMarke}` : ""}`}>
+    <span className={`spl-dt a-${slot.achse}${slot.pod ? " pod" : ""}`} title={`${slot.name}${slot.pod ? " · Vierergruppe" : slot.modusMarke ? ` · ${slot.modusMarke}` : ""}`}>
       {kuerzelVon(slot.disziplinId, slot.name)}
       {zusatz ? <small>{zusatz}</small> : null}
       {extra ? <small>{extra}</small> : null}
@@ -89,14 +90,14 @@ export function DiszMarke({ slot, extra, zusatz }: { slot: Pick<SpSlot, "diszipl
 export function ModusMarke({ slot, kurz }: { slot: Pick<SpSlot, "pod" | "modus" | "modusMarke" | "modusTipp">; kurz?: boolean }) {
   if (slot.pod) {
     return (
-      <span className="spm-tag go" data-bc-tip="Vierergruppe: vier Teams, Platz 1 bis 4 (2-1-0-0 Punkte)">
+      <span className="spl-tag go" data-bc-tip="Vierergruppe: vier Teams, Platz 1 bis 4 (2-1-0-0 Punkte)">
         {kurz ? "4er" : "Vierergruppe"}
       </span>
     );
   }
-  if (!slot.modusMarke) return <span className="spm-tag">Duell</span>;
+  if (!slot.modusMarke) return <span className="spl-tag">Duell</span>;
   return (
-    <span className={`spm-tag modus m-${slot.modus}`} data-bc-tip={slot.modusTipp ?? undefined}>
+    <span className={`spl-tag modus m-${slot.modus}`} data-bc-tip={slot.modusTipp ?? undefined}>
       {kurz ? (slot.modus === "team" ? "T" : "S") : slot.modusMarke}
     </span>
   );
@@ -105,10 +106,10 @@ export function ModusMarke({ slot, kurz }: { slot: Pick<SpSlot, "pod" | "modus" 
 export function DiszIcon({ id, name }: { id: string; name: string }) {
   const src = getDisciplineIconSrc(id, name);
   // eslint-disable-next-line @next/next/no-img-element
-  return src ? <img className="spm-dic" src={src} alt="" /> : <span className="spm-dic" />;
+  return src ? <img className="spl-dic" src={src} alt="" /> : <span className="spl-dic" />;
 }
 
-export const achseStil = (achse: SpAchse): CSSProperties => ({ "--ac": `var(--spm-${achse})` }) as CSSProperties;
+export const achseStil = (achse: SpAchse): CSSProperties => ({ "--ac": `var(--spl-${achse})` }) as CSSProperties;
 
 export const ACHSE_TEXT = SP_ACHSE_KURZ;
 

@@ -12,15 +12,13 @@
  */
 import { useCallback, useMemo, useState } from "react";
 
-import { BcHero, BcReiter } from "@/components/foundation/broadcast";
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import { baueSpielplanModell, SP_ACHSEN, type SpAchse } from "@/lib/foundation/spielplan-modell";
 
 import SpielplanDisziplinen from "./SpielplanDisziplinen";
 import SpielplanKalender from "./SpielplanKalender";
 import SpielplanSaison from "./SpielplanSaison";
-import { Ico, Wappen, kuerzelVon, type SpAnsicht, type SpKontext } from "./spielplan-teile";
+import { Wappen, kuerzelVon, type SpAnsicht, type SpKontext } from "./spielplan-teile";
 import "./spielplan-modern.css";
 
 export type SpielplanModernProps = {
@@ -136,6 +134,7 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
     setSt,
     setBlick,
     setD,
+    ansicht,
     setAnsicht,
     onOpenTeam,
     onNavigate,
@@ -147,7 +146,6 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
   const wNext = blickWege[modell.aktuellerTag - 1];
   const gegnerNext = wNext?.gegnerId ? modell.teamVon.get(wNext.gegnerId) : undefined;
   const eigen = ctx.blickId === ownTeamId;
-  const kulisse = einsatzlisteKulisseBild((ansicht === "saison" ? modell.tage[ctx.st - 1] : naechster)?.slots[0]?.disziplinId ?? "i-spy", ansicht === "saison" ? modell.tage[ctx.st - 1]?.slots[0]?.kulisseId : null);
 
   const ligaTeams = useMemo(
     () => [...modell.teams].filter((t) => t.liga === liga).sort((a, b) => (a.tabellenRang ?? 99) - (b.tabellenRang ?? 99) || a.name.localeCompare(b.name, "de")),
@@ -156,66 +154,52 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
   const wichtigeDisz = modell.disziplinen;
 
   const hero = (
-    <BcHero
-      className="spm-hero"
-      wappen={eigenesTeam?.logoSrc ?? null}
-      wappenAlt={eigenesTeam?.name ?? ""}
-      dachzeile={
-        <>
-          Spielplan · {modell.saisonLabel} · {modell.anzahlTage} Spieltage · 2 × 16 Teams
-        </>
-      }
-      titel="Spielplan"
-      kulisseUrl={kulisse}
-      untertitel={
-        <>
-          {eigenesTeam ? (
-            <>
-              <b>{eigenesTeam.name}</b> · Liga {eigenesTeam.liga ?? "–"}
-            </>
-          ) : (
-            "alle Paarungen, Disziplinen und Ergebnisse"
-          )}
-        </>
-      }
-      mitte={
-        <>
-          <BcReiter aktiv={ansicht === "saison"} onClick={() => setAnsicht("saison")} eyebrow="Leiste und Spieltag" titel="Saison" symbol={<Ico name="ticket" />} wert={`ST ${modell.aktuellerTag}`} wertNote={`von ${modell.anzahlTage}`} />
-          <BcReiter aktiv={ansicht === "kalender"} onClick={() => setAnsicht("kalender")} eyebrow="16 Teams × 20 Spieltage" titel="Kalender" symbol={<Ico name="haus" />} wert={modell.gewertetAnzahl} wertNote="gewertet" />
-          <BcReiter aktiv={ansicht === "disziplinen"} onClick={() => setAnsicht("disziplinen")} eyebrow="Plätze, Wertung, Mutatoren" titel="Disziplinen" symbol={<Ico name="ticket" />} wert={modell.disziplinen.length} wertNote="Disziplinen" />
-        </>
-      }
-      rechts={
-        <div className="spm-kpis" data-testid="spielplan-kopf-kennzahlen">
-          <div>
-            <em>Als Nächstes</em>
-            <strong className="bc-t">ST {modell.aktuellerTag}</strong>
-            <small>{naechster ? naechster.slots.map((s) => kuerzelVon(s.disziplinId, s.name)).join(" + ") : "–"}</small>
-          </div>
-          <div>
-            <em>{eigen ? "Dein Gegner" : `Gegner ${blickTeam?.kuerzel ?? ""}`}</em>
-            <strong className="bc-t">{gegnerNext?.kuerzel ?? (wNext?.nurGruppen ? "Gruppen" : "–")}</strong>
-            <small>{wNext ? (wNext.heim ? "Heim" : "Auswärts") : ""}</small>
-          </div>
-          <div>
-            <em>Gewertet</em>
-            <strong className="bc-t">{modell.gewertetAnzahl}</strong>
-            <small>von {modell.anzahlTage}</small>
-          </div>
-          <div>
-            <em>Punkte</em>
-            <strong className="bc-t">{blickTeam?.tabellenPunkte ?? "–"}</strong>
-            <small>{blickTeam?.tabellenRang != null ? `${blickTeam.tabellenRang}. Liga ${blickTeam.liga}` : "noch keine Wertung"}</small>
-          </div>
+    <header className="spl-kopf" data-testid="spielplan-kopf-kennzahlen">
+      <span className="spl-dach">
+        Spielplan › {modell.saisonLabel} · {modell.anzahlTage} Spieltage · 2 × 16 Teams
+      </span>
+      <nav className="spl-reiter" role="tablist" aria-label="Ansicht">
+        {(
+          [
+            ["saison", "Saison"],
+            ["kalender", "Kalender"],
+            ["disziplinen", "Disziplinen"],
+          ] as Array<[SpAnsicht, string]>
+        ).map(([id, text]) => (
+          <button key={id} type="button" role="tab" aria-selected={ansicht === id} className={ansicht === id ? "is-an" : undefined} onClick={() => setAnsicht(id)} data-testid={`spielplan-ansicht-${id}`}>
+            {text}
+          </button>
+        ))}
+      </nav>
+      <div className="spl-kpis">
+        <div>
+          <small>Als Nächstes</small>
+          <strong className="bc-t">ST {modell.aktuellerTag}</strong>
+          <span>{naechster ? naechster.slots.map((s) => kuerzelVon(s.disziplinId, s.name)).join(" + ") : "–"}</span>
         </div>
-      }
-    />
+        <div>
+          <small>{eigen ? "Dein Gegner" : `Gegner ${blickTeam?.kuerzel ?? ""}`}</small>
+          <strong className="bc-t">{gegnerNext?.kuerzel ?? (wNext?.nurGruppen ? "Gruppen" : "–")}</strong>
+          <span>{wNext ? (wNext.heim ? "Heim" : "Auswärts") : ""}</span>
+        </div>
+        <div>
+          <small>Gewertet</small>
+          <strong className="bc-t">{modell.gewertetAnzahl}</strong>
+          <span>von {modell.anzahlTage}</span>
+        </div>
+        <div>
+          <small>Punkte</small>
+          <strong className="bc-t">{blickTeam?.tabellenPunkte ?? "–"}</strong>
+          <span>{blickTeam?.tabellenRang != null ? `${blickTeam.tabellenRang}. Liga ${blickTeam.liga}` : "noch keine Wertung"}</span>
+        </div>
+      </div>
+    </header>
   );
 
   /* ---- Filterleiste */
   const filter =
     ansicht === "disziplinen" ? null : (
-      <section className="spm-pan spm-fbar" aria-label="Filter" data-testid="spielplan-filter">
+      <section className="spl-pan spl-fbar" aria-label="Filter" data-testid="spielplan-filter">
         <span className="gk">Liga</span>
         <span className="seg" role="group" aria-label="Liga">
           {[1, 2].map((l) => (
@@ -258,18 +242,18 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
     );
 
   return (
-    <section className="bc spm" data-testid="foundation-diszis" id="foundation-diszis" data-ansicht={ansicht}>
+    <section className="bc spl" data-testid="foundation-diszis" id="foundation-diszis" data-ansicht={ansicht}>
       {hero}
       {!modell.hatPaarungen && ansicht !== "disziplinen" ? (
-        <div className="spm-leer" data-testid="spielplan-leer">
+        <div className="spl-leer" data-testid="spielplan-leer">
           <h3>Noch kein Saison-Spielplan der Paarungen</h3>
           <p>Dieser Spielstand hat keine Paarungen je Spieltag. Die Disziplinen der Saison stehen in der Ansicht „Disziplinen“.</p>
-          <button type="button" className="spm-knopf haupt" onClick={() => setAnsicht("disziplinen")}>
+          <button type="button" className="spl-knopf haupt" onClick={() => setAnsicht("disziplinen")}>
             Disziplinen ansehen
           </button>
         </div>
       ) : (
-        <div className="spm-arbeit">
+        <div className="spl-arbeit">
           {filter}
           {ansicht === "saison" ? <SpielplanSaison ctx={ctx} gameState={gameState} /> : null}
           {ansicht === "kalender" ? <SpielplanKalender ctx={ctx} /> : null}

@@ -83,10 +83,10 @@ async function oeffne(page: Page, saveId: string) {
 async function messe(page: Page, name: string) {
   // Als Zeichenkette ausgewertet: tsx setzt in Funktions-Literalen den Helfer `__name`, den der Browser nicht kennt.
   const m = (await page.evaluate(`(() => {
-    const wurzel = document.querySelector(".spm");
-    const raus = Array.from(document.querySelectorAll(".spm-pan, .spm-stk, .spm-du, .spm-dk")).filter((e) => e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflow === "visible").length;
-    const abgeschnitten = Array.from(document.querySelectorAll(".spm .spm-du b, .spm .spm-pd .n, .spm .spm-nk h3, .spm .spm-wz .nn, .spm .spm-kal .tn .nn, .spm .dname")).filter((e) => e.scrollWidth > e.clientWidth + 2).length;
-    const innen = Array.from(document.querySelectorAll(".spm-pan, .spm-pb, .spm-dliste, .spm-kal, .spm-tbl, .spm-wzl")).filter((e) => e.scrollHeight > e.clientHeight + 2 && getComputedStyle(e).overflowY !== "visible").length;
+    const wurzel = document.querySelector(".spl");
+    const raus = Array.from(document.querySelectorAll(".spl-pan, .spl-stk, .spl-du, .spl-dk")).filter((e) => e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflow === "visible").length;
+    const abgeschnitten = Array.from(document.querySelectorAll(".spl .spl-du b, .spl .spl-pd .n, .spl .spl-nk h3, .spl .spl-wz .nn, .spl .spl-kal .tn .nn, .spl .dname")).filter((e) => e.scrollWidth > e.clientWidth + 2).length;
+    const innen = Array.from(document.querySelectorAll(".spl-pan, .spl-pb, .spl-dliste, .spl-kal, .spl-tbl, .spl-wzl")).filter((e) => e.scrollHeight > e.clientHeight + 2 && getComputedStyle(e).overflowY !== "visible").length;
     return { h: document.documentElement.scrollHeight, ch: window.innerHeight, w: document.documentElement.scrollWidth, cw: window.innerWidth, wurzelScroll: wurzel ? wurzel.scrollHeight > wurzel.clientHeight + 2 : false, ueberlauf: raus, abgeschnitten, innen };
   })()`)) as { h: number; ch: number; w: number; cw: number; wurzelScroll: boolean; ueberlauf: number; abgeschnitten: number; innen: number };
   console.log(`[aufnahme] ${name} seitenscroll=${m.h > m.ch + 1 || m.w > m.cw + 1 ? "JA" : "nein"} (${m.w}x${m.h} in ${m.cw}x${m.ch}) wurzelScroll=${m.wurzelScroll} ueberlauf=${m.ueberlauf} abgeschnittenerText=${m.abgeschnitten} innenUeberlauf=${m.innen}`);

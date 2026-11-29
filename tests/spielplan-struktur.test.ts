@@ -37,11 +37,11 @@ describe("Die alte Diszis-Seite ist aus dem Pfad", () => {
   });
 });
 
-describe("Jede im Markup benutzte Klasse spm-* ist im eigenen Stil definiert", () => {
+describe("Jede im Markup benutzte Klasse spl-* ist im eigenen Stil definiert", () => {
   const tokens = new Set<string>();
-  for (const m of ALLE.matchAll(/spm-[a-z0-9-]+/g)) tokens.add(m[0]);
+  for (const m of ALLE.matchAll(/spl-[a-z0-9-]+/g)) tokens.add(m[0]);
   it("die Extraktion findet die Kernklassen (sonst prüft der Test nichts)", () => {
-    for (const kern of ["spm-pan", "spm-leiste", "spm-stk", "spm-du", "spm-pd", "spm-blick", "spm-kal", "spm-tbl", "spm-tag"]) expect([...tokens]).toContain(kern);
+    for (const kern of ["spl-pan", "spl-leiste", "spl-stk", "spl-du", "spl-pd", "spl-blick", "spl-kal", "spl-tbl", "spl-tag"]) expect([...tokens]).toContain(kern);
   });
   it.each([...tokens].sort())("%s ist in spielplan-modern.css definiert", (klasse) => {
     expect(CSS).toMatch(new RegExp(`\\.${klasse}[\\s.,:{[>)#]`));
@@ -58,13 +58,13 @@ describe("Stil: Schrift nur über die Tokens, alles unter der Wurzelklasse", () 
     // der Kurz-Font-Befehl `font: <gewicht> <größe>/<zeilenhöhe> var(...)` nennt ebenfalls nur Variablen
     for (const m of CSS.matchAll(/font:\s*[^;]*;/g)) expect(m[0]).toMatch(/var\(--|inherit/);
   });
-  it("die Wurzel trägt bc und spm, die Größen hängen an einer Einheit", () => {
-    expect(TSX["SpielplanModern.tsx"]).toContain('className="bc spm"');
+  it("die Wurzel trägt bc und spl, die Größen hängen an einer Einheit", () => {
+    expect(TSX["SpielplanModern.tsx"]).toContain('className="bc spl"');
     expect(CSS).toContain("--spu: clamp(");
   });
-  it("RaniraSeason für Namen und Überschriften, Barlow Condensed für Zahlen: Namen laufen über --spm-haus", () => {
-    expect(CSS).toMatch(/\.spm-du \.tm2 b \{[^}]*var\(--spm-haus\)/);
-    expect(CSS).toMatch(/\.spm-pk h2 \{[^}]*var\(--spm-haus\)/);
+  it("RaniraSeason für Namen und Überschriften, Barlow Condensed für Zahlen: Namen laufen über --spl-haus", () => {
+    expect(CSS).toMatch(/\.spl-du \.tm2 b \{[^}]*var\(--spl-haus\)/);
+    expect(CSS).toMatch(/\.spl-pk h2 \{[^}]*var\(--spl-haus\)/);
   });
 });
 
@@ -155,7 +155,7 @@ describe("Mockup-Funktionen sind da (Abgleich 29.11.)", () => {
   it("drei Ansichten, Leiste der Spieltage, Filter Liga, Blick, Disziplin, Achse", () => {
     const m = TSX["SpielplanModern.tsx"]!;
     for (const a of ['"saison"', '"kalender"', '"disziplinen"']) expect(m).toContain(a);
-    expect(TSX["SpielplanSaison.tsx"]).toContain("spm-leiste");
+    expect(TSX["SpielplanSaison.tsx"]).toContain("spl-leiste");
     expect(m).toContain("spielplan-liga-");
     expect(m).toContain("Blick auf");
     expect(TSX["SpielplanDisziplinen.tsx"]).toContain("spielplan-achse-");

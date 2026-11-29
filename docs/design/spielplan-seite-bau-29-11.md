@@ -7,7 +7,7 @@ Gebaut ist die View `diszis` („Spielplan“) als eigene Komponente mit eigenem
 
 | Teil | Datei |
 |---|---|
-| Seite, Kopf (Reiter Saison / Kalender / Disziplinen, Kennzahlen), Filterleiste, URL-Start | `app/foundation/spielplan-modern/SpielplanModern.tsx` |
+| Seite, Kopf (eine schmale Zeile `.spl-kopf`: Dachzeile, Reiter Saison / Kalender / Disziplinen, vier Kennzahlen), Filterleiste, URL-Start | `app/foundation/spielplan-modern/SpielplanModern.tsx` |
 | Ansicht Saison (Leiste, Spieltag, Blick-Tafel) | `SpielplanSaison.tsx` |
 | Ansicht Kalender | `SpielplanKalender.tsx` |
 | Ansicht Disziplinen | `SpielplanDisziplinen.tsx` |
@@ -40,7 +40,7 @@ Bildpaare `docs/design/spielplan-seite-bau-29-11/paar-*.jpg` (links Mockup, rech
 **Drin:** Filterleiste Liga 1/2, Blick auf 16 Wappen, 20 Disziplin-Kürzel (blenden Spieltage ab, springen zum nächsten Termin); Leiste mit 20 Spieltagen (zwei Disziplinen in Achsenfarbe, Vierergruppen heller, Gegner mit H/A, S/R/N je Disziplin, Punkte, Ergebnisse, goldene Kante für den nächsten); Spieltag-Kopf mit Status, Liga, Hinweis, Blättern; zwei Banner mit Kulisse, Achse, Plätzen, Durchgang, D1/D2; je Disziplin 8 Duelle (Heim links mit Haus, eigenes orange, Sieger hell) oder 4 Vierergruppen (Platz, Wert, Punkte); vor dem Spiel Kaderstärke-Rang beider Teams; Blick-Tafel (Gegner, Heim/Auswärts, Beziehung, Rang gegen Rang, beste Spieler, Ticket, Heimspiele, Hinspiel, Tabelle, „Was danach kommt“ mit fünf Spieltagen, Einsatzliste setzen / Spieltag ansehen, Gegner ansehen); Kalender 16 × 20 mit Heim-Strich, Punktefarbe, eigener Zeile, Gegnern des Blick-Teams, Disziplin-Filter, Klick auf Spieltag und Team; Disziplinen-Tabelle mit allen Spalten, Kennzahlen, Säulen „Plätze je Disziplin“, Technik; URL-Schalter beim Öffnen.
 
 **Angepasst:**
-- Umschalter Spieltag / Kalender / Disziplinen sitzt als Reiter im Kopf statt in der Filterleiste; die Mockup-Kennzahlen (Regieband) stehen rechts im Kopf. Der Kopf liegt unter dem Shell-Kopf der App.
+- Es gibt keinen zweiten Seitenkopf (kein zweiter Titel, kein zweites Wappen): unter der Shell-Kopfzeile steht eine einzige Zeile mit kleiner Dachzeile, den Reitern Saison / Kalender / Disziplinen und den vier Kennzahlen (Als Nächstes, Dein Gegner, Gewertet, Punkte), gleich wie die Spieler-Seite (`.spm-kopf` dort). Die gewonnene Höhe kommt dem Spieltag zugute. Der Klassenpräfix der Spielplan-Seite ist `spl-`, weil die Spieler-Seite `spm-` nutzt und beide CSS-Dateien global gelten.
 - Marke „Duell“ im Banner ersetzt durch die Wertungs-Marke „Team-Score“ / „Solo-Duelle“ (Chris 28.11.); Vierergruppen heißen „Vierergruppe“.
 - Ergebnis: groß nur E1 (Nr. 11); unter der Zahl stehen die Teampunkte („2 : 0 Punkte“), der Rohwert nur im Hover (mit Quelle).
 - „Beispiel-Auslosung“ der Gruppen entfällt: die Gruppen sind echt und vorab da.
@@ -62,4 +62,4 @@ Echt sind Spieltag 1 (gewertet, E1, Top-Spieler mit PP), alle Paarungen, Plätze
 
 ## 6. Prüfungen
 
-`tsc` sauber; neue und angepasste Tests grün (101, darunter ein Durchlauf über einen echten Battle-Save: 20 Spieltage, 8 + 8 Paarungen, 320 Heimspiele, Gruppen vorab, Marken); Quelltext-Wächter: lokal nur Chromium-Umgebung und Zeitüberschreitungen unter Last, einzeln nachgefahren grün; Wertungs-Fingerabdruck GESAMT unverändert (`aaad43ff834a`, Stand main; die Seite berührt keine Engine).
+`origin/main` eingemergt (#1785, #1786), `tsc` sauber; neue und angepasste Tests grün (101, darunter ein Durchlauf über einen echten Battle-Save: 20 Spieltage, 8 + 8 Paarungen, 320 Heimspiele, Gruppen vorab, Marken); Quelltext-Wächter: lokal nur Chromium-Umgebung und Zeitüberschreitungen unter Last, einzeln nachgefahren grün; Wertungs-Fingerabdruck GESAMT unverändert (`aaad43ff834a`, Stand main; die Seite berührt keine Engine).

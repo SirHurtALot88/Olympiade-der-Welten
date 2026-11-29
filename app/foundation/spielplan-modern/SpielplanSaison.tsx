@@ -47,7 +47,7 @@ function Kachel({ ctx, tag }: { ctx: SpKontext; tag: SpTag }) {
   const w = modell.wege.get(ctx.blickId)?.[tag.nr - 1];
   const gegner = w?.gegnerId ? modell.teamVon.get(w.gegnerId) : undefined;
   const matt = ctx.dFilter != null && !tag.slots.some((s) => s.disziplinId === ctx.dFilter);
-  const klassen = ["spm-stk", tag.nr === ctx.st ? "an" : "", tag.aktuell && !tag.gewertet ? "heute" : "", tag.gewertet ? "gew" : "", matt ? "matt" : ""].filter(Boolean).join(" ");
+  const klassen = ["spl-stk", tag.nr === ctx.st ? "an" : "", tag.aktuell && !tag.gewertet ? "heute" : "", tag.gewertet ? "gew" : "", matt ? "matt" : ""].filter(Boolean).join(" ");
   return (
     <button
       type="button"
@@ -124,7 +124,7 @@ function Duell({ ctx, tag, p, slot, i }: { ctx: SpKontext; tag: SpTag; p: SpPaar
   const roh = rohText(e?.roh);
   const tipp = gewertet ? [roh, e?.e1 ? "Ergebnis E1: 0 bis 10 je Seite" : null, e?.quelle ? `Quelle: ${e.quelle === "arena" ? "Arena" : e.quelle === "pps_duell" ? "PPS-Duell" : e.quelle}` : null].filter(Boolean).join(" · ") : undefined;
   return (
-    <div className={`spm-du${mein ? " ich" : ""}${blick && !mein ? " blick" : ""}`} data-testid="spielplan-duell">
+    <div className={`spl-du${mein ? " ich" : ""}${blick && !mein ? " blick" : ""}`} data-testid="spielplan-duell">
       <span className={`tm2${sieg < 0 ? " verl" : ""}`}>
         <Wappen team={heim} />
         <b>{heim?.name ?? p.heim}</b>
@@ -162,7 +162,7 @@ function Gruppe({ ctx, pod, index, slot }: { ctx: SpKontext; pod: SpPod; index: 
   const blick = pod.mitglieder.some((m) => m.teamId === ctx.blickId);
   const reihe = pod.gewertet ? [...pod.mitglieder].sort((a, b) => (a.platz ?? 99) - (b.platz ?? 99)) : pod.mitglieder;
   return (
-    <div className={`spm-pd${mein ? " ich" : ""}${blick && !mein ? " blick" : ""}`} data-testid="spielplan-gruppe">
+    <div className={`spl-pd${mein ? " ich" : ""}${blick && !mein ? " blick" : ""}`} data-testid="spielplan-gruppe">
       <div className="pko">
         <span>Gruppe {GRUPPE[index] ?? index + 1}</span>
         <span>{pod.gewertet ? "Platz · Wert · Punkte" : "Kaderstärke-Rang"}</span>
@@ -203,7 +203,7 @@ function SlotKopf({ slot, tag }: { slot: SpSlot; tag: SpTag }) {
   const bild = einsatzlisteKulisseBild(slot.disziplinId, slot.kulisseId);
   const hover = [slot.modusTipp, slot.kulisseLabel ? `Kulisse: ${slot.kulisseLabel}` : null].filter(Boolean).join(" · ");
   return (
-    <div className="spm-dk" style={{ "--ac": `var(--spm-${slot.achse})` } as CSSProperties} data-testid="spielplan-slot-kopf">
+    <div className="spl-dk" style={{ "--ac": `var(--spl-${slot.achse})` } as CSSProperties} data-testid="spielplan-slot-kopf">
       {bild ? <i className="bg" style={{ backgroundImage: `url(${bild})` }} /> : null}
       <DiszIcon id={slot.disziplinId} name={slot.name} />
       <span className="txt">
@@ -216,10 +216,10 @@ function SlotKopf({ slot, tag }: { slot: SpSlot; tag: SpTag }) {
       <span data-bc-tip={hover || undefined}>
         <ModusMarke slot={slot} />
       </span>
-      <span className="spm-tag">D{slot.slot + 1}</span>
+      <span className="spl-tag">D{slot.slot + 1}</span>
       {tag.slots[slot.slot].mutatoren.some(Boolean) ? (
         <span
-          className="spm-tag"
+          className="spl-tag"
           data-bc-tip={`Mutatoren des Spieltags: ${slot.mutatoren.filter(Boolean).join(" und ")}${slot.mutatorTreffer[0] != null ? ` · Treffer: ${slot.mutatorTreffer[0]} und ${slot.mutatorTreffer[1]}` : ""}`}
         >
           Mut.
@@ -232,11 +232,11 @@ function SlotKopf({ slot, tag }: { slot: SpSlot; tag: SpTag }) {
 function SpieltagTafel({ ctx, tag }: { ctx: SpKontext; tag: SpTag }) {
   const duellen = useMemo(() => tag.paarungen.filter((p) => p.liga === ctx.liga), [tag, ctx.liga]);
   return (
-    <section className="spm-pan spm-tag-pan" data-testid="spielplan-spieltag">
-      <div className="spm-pk">
+    <section className="spl-pan spl-tag-pan" data-testid="spielplan-spieltag">
+      <div className="spl-pk">
         <h2>Spieltag {tag.nr}</h2>
-        <span className={`spm-tag ${tag.gewertet ? "g" : tag.aktuell ? "go" : ""}`}>{tag.gewertet ? "gewertet" : tag.aktuell ? "als Nächstes · in Planung" : "offen"}</span>
-        <span className="spm-tag">Liga {ctx.liga}</span>
+        <span className={`spl-tag ${tag.gewertet ? "g" : tag.aktuell ? "go" : ""}`}>{tag.gewertet ? "gewertet" : tag.aktuell ? "als Nächstes · in Planung" : "offen"}</span>
+        <span className="spl-tag">Liga {ctx.liga}</span>
         <span className="sp" />
         <small className="u">
           {tag.gewertet ? (
@@ -254,15 +254,15 @@ function SpieltagTafel({ ctx, tag }: { ctx: SpKontext; tag: SpTag }) {
           <BcIcon name="rechts" />
         </button>
       </div>
-      <div className="spm-dkopf">
+      <div className="spl-dkopf">
         {tag.slots.map((s) => (
           <SlotKopf key={s.slot} slot={s} tag={tag} />
         ))}
       </div>
-      <div className="spm-dliste">
+      <div className="spl-dliste">
         {tag.slots.map((s) =>
           s.pod ? (
-            <div key={s.slot} className="spm-dsp pods">
+            <div key={s.slot} className="spl-dsp pods">
               {tag.pods
                 .filter((pd) => pd.liga === ctx.liga && pd.slot === s.slot)
                 .map((pd, k) => (
@@ -270,7 +270,7 @@ function SpieltagTafel({ ctx, tag }: { ctx: SpKontext; tag: SpTag }) {
                 ))}
             </div>
           ) : (
-            <div key={s.slot} className="spm-dsp">
+            <div key={s.slot} className="spl-dsp">
               {duellen.map((p) => (
                 <Duell key={p.id} ctx={ctx} tag={tag} p={p} slot={s} i={s.slot} />
               ))}
@@ -286,9 +286,9 @@ function SpieltagTafel({ ctx, tag }: { ctx: SpKontext; tag: SpTag }) {
 
 function beziehungsMarke(a: string, b: string) {
   const v = getTeamRelationship(a, b)?.value ?? 0;
-  if (v <= -4) return <span className="spm-tag w">Rivale {v}</span>;
-  if (v >= 4) return <span className="spm-tag g">verbündet +{v}</span>;
-  return <span className="spm-tag">neutral</span>;
+  if (v <= -4) return <span className="spl-tag w">Rivale {v}</span>;
+  if (v >= 4) return <span className="spl-tag g">verbündet +{v}</span>;
+  return <span className="spl-tag">neutral</span>;
 }
 
 function BlickTafel({ ctx, tag, gameState }: { ctx: SpKontext; tag: SpTag; gameState: GameState }) {
@@ -309,8 +309,8 @@ function BlickTafel({ ctx, tag, gameState }: { ctx: SpKontext; tag: SpTag; gameS
   const eigenLinie = eigen ? "dein Team" : (blick?.name ?? "");
 
   return (
-    <section className="spm-pan spm-blick" data-testid="spielplan-blick">
-      <div className="spm-nk">
+    <section className="spl-pan spl-blick" data-testid="spielplan-blick">
+      <div className="spl-nk">
         {bild ? <i className="bg" style={{ backgroundImage: `url(${bild})` }} /> : null}
         {gegner ? <Wappen team={gegner} klasse="gross" /> : <Wappen team={blick} klasse="gross" />}
         <span className="txt">
@@ -331,7 +331,7 @@ function BlickTafel({ ctx, tag, gameState }: { ctx: SpKontext; tag: SpTag; gameS
           </small>
         </span>
       </div>
-      <div className="spm-pb">
+      <div className="spl-pb">
         {tag.slots.map((s) => {
           const rb = modell.rangStaerke[s.disziplinId]?.[ctx.blickId];
           const rg = gegner ? modell.rangStaerke[s.disziplinId]?.[gegner.teamId] : undefined;
@@ -340,8 +340,8 @@ function BlickTafel({ ctx, tag, gameState }: { ctx: SpKontext; tag: SpTag; gameS
           const pod = s.pod ? tag.pods.find((pd) => pd.id === seite?.podId) : null;
           const andere = pod ? pod.mitglieder.filter((m) => m.teamId !== ctx.blickId) : [];
           return (
-            <div key={s.slot} className="spm-pform-wrap">
-              <div className="spm-pform">
+            <div key={s.slot} className="spl-pform-wrap">
+              <div className="spl-pform">
                 <span className="l">
                   <b className={`bc-t ${rb != null && rg != null ? (rb < rg ? "vorn" : rb > rg ? "hint" : "") : ""}`}>{rb ?? "–"}.</b>
                   <small>{eigen ? "du" : blick?.kuerzel} · Kaderstärke</small>
@@ -374,7 +374,7 @@ function BlickTafel({ ctx, tag, gameState }: { ctx: SpKontext; tag: SpTag; gameS
                 )}
               </div>
               {top.length > 0 ? (
-                <div className="spm-top">
+                <div className="spl-top">
                   <span className="gk">{tag.gewertet ? "Beste Spieler" : eigen || !modell.nebel ? `Beste ${top.length}` : `Beste ${top.length} (Stufen)`}</span>
                   <span className="koepfe">
                     {top.map((p) => (
@@ -394,7 +394,7 @@ function BlickTafel({ ctx, tag, gameState }: { ctx: SpKontext; tag: SpTag; gameS
             </div>
           );
         })}
-        <div className="spm-z2">
+        <div className="spl-z2">
           <span>
             <Ico name="ticket" /> {w?.heim ? "Heimspiel: Ticket-Einnahme" : "Auswärts: keine Ticket-Einnahme"}
           </span>
@@ -402,13 +402,13 @@ function BlickTafel({ ctx, tag, gameState }: { ctx: SpKontext; tag: SpTag; gameS
             {!w?.heim ? "–" : ticket?.art === "einnahme" ? `+${deZahl(ticket.wert, 2)} C` : ticket?.art === "auslastung" ? `${ticket.prozent} % voll` : "Arena-Regel aus"}
           </b>
         </div>
-        <div className="spm-z2">
+        <div className="spl-z2">
           <span>Heimspiele der Saison</span>
           <b className="bc-t">
             {heimN} von {modell.anzahlTage} · noch {heimRest}
           </b>
         </div>
-        <div className="spm-z2">
+        <div className="spl-z2">
           <span>{w?.istRueckspiel ? "Hinspiel" : "Erste Begegnung der Saison"}</span>
           <b className="bc-t">
             {w?.istRueckspiel && w.hinspielNr ? (
@@ -421,7 +421,7 @@ function BlickTafel({ ctx, tag, gameState }: { ctx: SpKontext; tag: SpTag; gameS
             )}
           </b>
         </div>
-        <div className="spm-z2">
+        <div className="spl-z2">
           <span>{tag.gewertet ? "Punkte nach dem Spieltag" : "Tabellenplatz heute"}</span>
           <b className="bc-t">
             {tag.gewertet
@@ -431,15 +431,15 @@ function BlickTafel({ ctx, tag, gameState }: { ctx: SpKontext; tag: SpTag; gameS
                 : "–"}
           </b>
         </div>
-        <h4 className="spm-wk">
+        <h4 className="spl-wk">
           Was danach kommt <small>{eigen ? "dein Weg" : `Weg von ${blick?.name ?? ""}`}</small>
         </h4>
-        <div className="spm-wzl">
+        <div className="spl-wzl">
         {danach.map((x) => {
           const t = modell.tage[x.nr - 1]!;
           const g = x.gegnerId ? modell.teamVon.get(x.gegnerId) : undefined;
           return (
-            <button key={x.nr} type="button" className="spm-wz" onClick={() => ctx.setSt(x.nr)}>
+            <button key={x.nr} type="button" className="spl-wz" onClick={() => ctx.setSt(x.nr)}>
               <b className="bc-t">ST {x.nr}</b>
               <span className={`ha ${x.heim ? "h" : "a"}`}>{x.heim ? "H" : "A"}</span>
               <Wappen team={g} klasse="s" />
@@ -453,18 +453,18 @@ function BlickTafel({ ctx, tag, gameState }: { ctx: SpKontext; tag: SpTag; gameS
           );
         })}
         </div>
-        <div className="spm-akt">
+        <div className="spl-akt">
           {aktTag && eigen ? (
-            <button type="button" className="spm-knopf haupt" onClick={() => ctx.onNavigate?.("lineup")} data-testid="spielplan-einsatzliste">
+            <button type="button" className="spl-knopf haupt" onClick={() => ctx.onNavigate?.("lineup")} data-testid="spielplan-einsatzliste">
               Einsatzliste setzen
             </button>
           ) : tag.gewertet ? (
-            <button type="button" className="spm-knopf haupt" onClick={() => ctx.onNavigate?.("seasonV2")} data-testid="spielplan-spieltag-ansehen">
+            <button type="button" className="spl-knopf haupt" onClick={() => ctx.onNavigate?.("seasonV2")} data-testid="spielplan-spieltag-ansehen">
               Spieltag ansehen
             </button>
           ) : null}
           {gegner ? (
-            <button type="button" className="spm-knopf" onClick={() => ctx.onOpenTeam?.(gegner.teamId)} data-testid="spielplan-gegner">
+            <button type="button" className="spl-knopf" onClick={() => ctx.onOpenTeam?.(gegner.teamId)} data-testid="spielplan-gegner">
               Gegner ansehen
             </button>
           ) : null}
@@ -480,8 +480,8 @@ export default function SpielplanSaison({ ctx, gameState }: { ctx: SpKontext; ga
   const tag = ctx.modell.tage[ctx.st - 1] ?? ctx.modell.tage[0];
   if (!tag) return null;
   return (
-    <div className="spm-saison" data-testid="spielplan-saison">
-      <section className="spm-pan spm-leiste" aria-label="Spieltage der Saison">
+    <div className="spl-saison" data-testid="spielplan-saison">
+      <section className="spl-pan spl-leiste" aria-label="Spieltage der Saison">
         {ctx.modell.tage.map((t) => (
           <Kachel key={t.nr} ctx={ctx} tag={t} />
         ))}

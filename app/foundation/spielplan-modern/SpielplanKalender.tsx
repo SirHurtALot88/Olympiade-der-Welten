@@ -30,14 +30,14 @@ export default function SpielplanKalender({ ctx }: { ctx: SpKontext }) {
   const pfeil = (k: KalSortKey) => kopf(k);
 
   return (
-    <section className="spm-pan spm-kal-pan" data-testid="spielplan-kalender">
-      <div className="spm-pk">
+    <section className="spl-pan spl-kal-pan" data-testid="spielplan-kalender">
+      <div className="spl-pk">
         <h2>Kalender Liga {ctx.liga}</h2>
-        <span className="spm-tag go">{teams.length} Teams · {modell.anzahlTage} Spieltage</span>
+        <span className="spl-tag go">{teams.length} Teams · {modell.anzahlTage} Spieltage</span>
         <span className="sp" />
         <small className="u">Zelle = Gegner · kleine Zahl = Punkte des Spieltags (0 bis 4) · Klick auf einen Spieltag öffnet ihn</small>
       </div>
-      <div className="spm-kal" style={{ gridTemplateRows: `4.4em repeat(${Math.max(1, sortiert.length)}, minmax(0, 1fr))` }}>
+      <div className="spl-kal" style={{ gridTemplateRows: `4.4em repeat(${Math.max(1, sortiert.length)}, minmax(0, 1fr))` }}>
         <span className="ek">
           {(["platz", "team", "punkte"] as const).map((k) => {
             const h = pfeil(k);
@@ -126,7 +126,7 @@ export default function SpielplanKalender({ ctx }: { ctx: SpKontext }) {
           );
         })}
       </div>
-      <div className="spm-tfuss">
+      <div className="spl-tfuss">
         <span className="leg">
           <span>
             <i style={{ background: "var(--bc-heim)" }} />

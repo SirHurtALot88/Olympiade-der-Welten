@@ -79,7 +79,7 @@ export default function SpielplanDisziplinen({ ctx, achse, setAchse }: { ctx: Sp
     const t = termin(z, i);
     if (!t) return <span className="zu">–</span>;
     return (
-      <button type="button" className="spm-termin" onClick={() => { ctx.setSt(t.nr); ctx.setAnsicht("saison"); }} title={`Spieltag ${t.nr} öffnen`}>
+      <button type="button" className="spl-termin" onClick={() => { ctx.setSt(t.nr); ctx.setAnsicht("saison"); }} title={`Spieltag ${t.nr} öffnen`}>
         <b className={`bc-t${t.aktuell && !t.gewertet ? " jetzt" : t.gewertet ? " alt" : ""}`}>ST {t.nr}</b>
         <small>{t.gewertet ? "gewertet" : t.aktuell ? "als Nächstes" : "offen"}</small>
       </button>
@@ -92,7 +92,7 @@ export default function SpielplanDisziplinen({ ctx, achse, setAchse }: { ctx: Sp
       <span className="pbal">
         <b className="bc-t">{t.spieler}</b>
         <span className="bal">
-          <i style={{ width: `${(t.spieler / 6) * 100}%`, background: `var(--spm-${z.disziplin.achse})` }} />
+          <i style={{ width: `${(t.spieler / 6) * 100}%`, background: `var(--spl-${z.disziplin.achse})` }} />
         </span>
       </span>
     );
@@ -130,11 +130,11 @@ export default function SpielplanDisziplinen({ ctx, achse, setAchse }: { ctx: Sp
       case "achse":
         return <b className={`ac a-${z.disziplin.achse}`}>{SP_ACHSE_KURZ[z.disziplin.achse]}</b>;
       case "format":
-        return z.disziplin.pod ? <span className="spm-tag go">Vierergruppe</span> : <span className="spm-tag">Duell</span>;
+        return z.disziplin.pod ? <span className="spl-tag go">Vierergruppe</span> : <span className="spl-tag">Duell</span>;
       case "wertung": {
         if (z.disziplin.pod) return <span className="zu">Platz 1 bis 4</span>;
         const m = wertungVon(z);
-        return m ? <span className={`spm-tag modus m-${m}`}>{WERTUNGS_MODUS_MARKE[m]}</span> : <span className="zu">–</span>;
+        return m ? <span className={`spl-tag modus m-${m}`}>{WERTUNGS_MODUS_MARKE[m]}</span> : <span className="zu">–</span>;
       }
       case "t1":
         return terminZelle(z, 0);
@@ -172,7 +172,7 @@ export default function SpielplanDisziplinen({ ctx, achse, setAchse }: { ctx: Sp
   const nr = zeilen.length || 1;
   return (
     <>
-    <section className="spm-pan spm-fbar" aria-label="Filter" data-testid="spielplan-filter-disz">
+    <section className="spl-pan spl-fbar" aria-label="Filter" data-testid="spielplan-filter-disz">
       <span className="gk">Achse</span>
       <span className="seg" role="group" aria-label="Achse">
         <button type="button" className={achse == null ? "an" : ""} aria-pressed={achse == null} onClick={() => setAchse(null)}>
@@ -186,15 +186,15 @@ export default function SpielplanDisziplinen({ ctx, achse, setAchse }: { ctx: Sp
       </span>
       <span className="hin">Jede Disziplin kommt genau zweimal je Saison vor, mit eigener Platzzahl je Durchgang.</span>
     </section>
-    <div className="spm-disz" data-testid="spielplan-disziplinen">
-      <section className="spm-pan spm-dz-pan">
-        <div className="spm-pk">
+    <div className="spl-disz" data-testid="spielplan-disziplinen">
+      <section className="spl-pan spl-dz-pan">
+        <div className="spl-pk">
           <h2>Disziplinen der Saison</h2>
-          <span className="spm-tag go">{zeilen.length} Disziplinen</span>
+          <span className="spl-tag go">{zeilen.length} Disziplinen</span>
           <span className="sp" />
           <small className="u">Klick auf eine Spalte sortiert · Klick auf einen Termin öffnet den Spieltag · Rang, Punkte und Kurs für {team?.name ?? "dein Team"}</small>
         </div>
-        <div className="spm-tbl" role="table" aria-label="Disziplinen der Saison">
+        <div className="spl-tbl" role="table" aria-label="Disziplinen der Saison">
           <div className="th" role="row" style={{ gridTemplateColumns: raster }}>
             {SPALTEN.map((s) => {
               const h = kopf(s.key);
@@ -218,19 +218,19 @@ export default function SpielplanDisziplinen({ ctx, achse, setAchse }: { ctx: Sp
             ))}
           </div>
         </div>
-        <div className="spm-tfuss">
+        <div className="spl-tfuss">
           <span>
             Reihenfolge und Plätze stammen aus dem Saison-Seed und stehen mit dem Saisonstart fest · Wertung je Disziplin: {WERTUNGS_MODUS_MARKE.team} oder {WERTUNGS_MODUS_MARKE.solo}
             {modell.medaillenAktiv ? "" : " · Medaillen-Regel in diesem Spielstand aus: der Kurs zeigt nur den Stand"}
           </span>
         </div>
       </section>
-      <section className="spm-pan spm-uebers">
-        <div className="spm-pk">
+      <section className="spl-pan spl-uebers">
+        <div className="spl-pk">
           <h2>Überblick</h2>
         </div>
-        <div className="spm-pb">
-          <div className="spm-wert3">
+        <div className="spl-pb">
+          <div className="spl-wert3">
             <div>
               <small>Disziplinen</small>
               <strong className="bc-t">{zeilen.length}</strong>
@@ -252,34 +252,34 @@ export default function SpielplanDisziplinen({ ctx, achse, setAchse }: { ctx: Sp
               <em>von {zeilen.length}</em>
             </div>
           </div>
-          <h4 className="spm-wk">Plätze je Disziplin · 1. und 2. Durchgang</h4>
-          <div className="spm-balk">
+          <h4 className="spl-wk">Plätze je Disziplin · 1. und 2. Durchgang</h4>
+          <div className="spl-balk">
             {zeilen.map((z) => (
               <div key={z.disziplin.id} data-bc-tip={`${z.disziplin.name}: ${z.termine.map((t) => t.spieler ?? "–").join(" und ")} Plätze`}>
-                <i style={{ height: `${((z.termine[1]?.spieler ?? 0) / maxPlaetze) * 100}%`, background: `var(--spm-${z.disziplin.achse})`, opacity: 0.5 }} />
-                <i style={{ height: `${((z.termine[0]?.spieler ?? 0) / maxPlaetze) * 100}%`, background: `var(--spm-${z.disziplin.achse})` }} />
+                <i style={{ height: `${((z.termine[1]?.spieler ?? 0) / maxPlaetze) * 100}%`, background: `var(--spl-${z.disziplin.achse})`, opacity: 0.5 }} />
+                <i style={{ height: `${((z.termine[0]?.spieler ?? 0) / maxPlaetze) * 100}%`, background: `var(--spl-${z.disziplin.achse})` }} />
               </div>
             ))}
           </div>
-          <div className="spm-balkx">
+          <div className="spl-balkx">
             {zeilen.map((z) => (
               <span key={z.disziplin.id}>{kuerzelVon(z.disziplin.id, z.disziplin.name)}</span>
             ))}
           </div>
-          <div className="spm-z2">
+          <div className="spl-z2">
             <span>Wer viele Plätze braucht</span>
             <b>breiter Kader zählt</b>
           </div>
-          <div className="spm-z2">
+          <div className="spl-z2">
             <span>Vierergruppen</span>
             <b>{modell.disziplinen.filter((d) => d.pod).map((d) => d.name).join(" · ")}</b>
           </div>
-          <div className="spm-z2">
+          <div className="spl-z2">
             <span>Paarung</span>
             <b>gilt für beide Disziplinen des Spieltags</b>
           </div>
-          <span className="spm-fuell" />
-          <div className="spm-technik">
+          <span className="spl-fuell" />
+          <div className="spl-technik">
             <b>Technik:</b> Quelle „{modell.technik.quelle}“{modell.technik.hinweis ? `, ${modell.technik.hinweis}` : ""}. {modell.hatPaarungen ? "Der Spielplan steht mit dem Saisonstart fest und ändert sich nicht mehr." : "Dieser Spielstand hat noch keine Paarungen: gezeigt werden nur die Disziplinen."}
           </div>
         </div>
