@@ -9931,6 +9931,8 @@
       // MATRIX: spirit 22, intelligence 16, awareness 14, charisma 11, speed 10,
       // dexterity 8, power 7, stamina 6, torment 6.
       label:"Basketball", jeSeite:6, zuegeJeSeite:12, zugDauer:60/(12*2*2),
+      // BASKETBALL-DREIER-SHOOTOUT (29.11.): im Dreier-Shootout die eigene Tabelle (Wuerfe, Treffer, Guete), sonst der Feldspiel-Default.
+      wertungTabelle:(basis,art)=>BD?WERTUNG_BASKETBALL_DREIER():basis,
       punkteNah:2, punkteFern:3, fernAnteil:0.32,
       wortAbwehr:"Steal", wortBlock:"Block", wortRebound:"Rebound",
       // PUSTE (22.11., docs/design/basketball-puste-22-11.md): Rezept und Begruendung stehen an BB_PUSTE_KONSTANTE
@@ -12264,6 +12266,9 @@
     // HOCKEY-SHOOTOUT (29.11.): gilt das zweite Format fuer dieses Spiel? Sonst bleibt alles Zeichen fuer Zeichen das Feldspiel.
     HS=null; HS_SKILL=new WeakMap();
     const hsBau=feldspielDisc==="hockey"&&hsModusAn();
+    // BASKETBALL-DREIER-SHOOTOUT (29.11.): gilt das zweite Basketball-Format fuer dieses Spiel? Sonst bleibt alles das Feldspiel.
+    BD=null; BD_SKILL=new WeakMap();
+    const bdBau=feldspielDisc==="basketball"&&bdAn();
     // ENDSTAND-OVERLAY-WAECHTER (Broadcast-Audit Runde 2, Punkt 4, 30.09.): dasselbe
     // Einmal-Melden-Muster wie `buehneEndeGemeldet`/`bahnEndeGemeldet` (s. dort) -- ohne
     // diese Bremse wuerde updateHudFeldspiel() das #endstand-Overlay bei JEDEM Frame nach
@@ -12461,6 +12466,8 @@
       if(hkR)hkDef(spielerNeu).koerper=mische({a:attr},hkR.koerper)+(SKILL_HEBUNG&&SKILL_HEBUNG.wer===p.n&&SKILL_HEBUNG.skill==="KOERPER"?SKILL_HEBUNG.plus:0);
       // HOCKEY-SHOOTOUT (29.11.): die vier Kanaele des Budget-Rezepts auf denselben Attributen (inkl. Aufschlag), WeakMap.
       if(hsBau)HS_SKILL.set(spielerNeu,hsSkillVon(attr));
+      // BASKETBALL-DREIER-SHOOTOUT (29.11.): die vier Kanaele des Budget-Rezepts auf denselben Attributen, WeakMap.
+      if(bdBau)BD_SKILL.set(spielerNeu,bdSkillVon(attr));
       return spielerNeu;
     };
     FSTEAM=[mine.map((p,i)=>bauSpieler(p,0,i)), gegner.map((o,i)=>bauSpieler(o,1,i))];
@@ -12469,6 +12476,7 @@
     }));
     // HOCKEY-SHOOTOUT (29.11.): eigener Baupfad -- der ganze Ablauf steht danach fest, stepFeldspiel spielt ihn ab.
     if(hsBau){ hsBauen(); return; }
+    if(bdBau){ bdBauen(); return; } // BASKETBALL-DREIER-SHOOTOUT (29.11.)
 
     // FELDSPIEL LAEUFT AB HIER LIVE, wenn die Disziplin einen `live`-Block traegt (Chris'
     // Entscheidung: Feldspiel soll sich wie Kampf/Bahn anfuehlen — Ereignisse entstehen
@@ -14488,6 +14496,516 @@
     }
     endstandNachlaufPruefen();
   }
+  // ===================================================================================
+  // BASKETBALL-DREIER-SHOOTOUT (29.11., Konzept docs/design/format-varianten-katalog-29-11.md Abschnitt 4, Bau und Messung
+  // docs/design/basketball-dreier-bau-29-11.md). Chris am 29.11.: „fuer Basketball z. B. ein 3-Point-Shootout als 1v1“; danach
+  // sollte der PM die besprochenen Varianten bauen. Baumuster: der Hockey-Shootout (Block „HOCKEY-SHOOTOUT“ oberhalb).
+  //
+  // ZWEITES BASKETBALL-FORMAT, EIGENER BAUPFAD. bauFeldspiel baut die Spieler wie immer (Slot, Form, Eignung, Rezept); gilt der
+  // Dreier-Shootout (Umschlag `formatByDisciplineId.basketballFormat = "dreier"`, Messhebel `basketballFormat("dreier")`),
+  // rechnet bdBauen() danach den ganzen Ablauf vorab durch (wie die Buehne, wie der Hockey-Shootout: der Stand steht fest, bevor
+  // die Enthuellung beginnt) und stepFeldspiel spielt ihn ab. Kein Live-Feldspiel (fsLive bleibt null). Ohne Umschlag-Feld ist das
+  // Basketball-Spiel Zeichen fuer Zeichen das Feldspiel (Wertungs-Fingerabdruck GESAMT unveraendert).
+  //
+  // ABLAUF: Slot gegen Slot (Spieler i der Heimseite gegen Spieler i der Gastseite). Beide werfen GLEICHZEITIG an ihrem eigenen
+  // Korb (Heim links, Gast rechts) ihre 30 Sekunden: fuenf Staender rund um die Dreierlinie (Ecke, Fluegel, Mitte, Fluegel, Ecke),
+  // je vier Baelle (drei zu 1 Punkt, der Moneyball zu 2), dazu zwei tiefe Baelle (3 Punkte) auf dem Weg zwischen Staender 2/3
+  // und 4/5. Hoechstwert 31. Durchgaenge je Feldgroesse (jeSeite 2: 3, 3 und 4: 2, 5 und 6: 1; der zweite Durchgang in umgekehrter
+  // Reihenfolge). Jeder Spieler wirft in jedem Durchgang -- kein Nicht-Teilnehmer.
+  // ZWEI WEGE (CLAUDE.md „mehrere Wege zum Erfolg“): SAUBER werfen (Primaerweg: Fuesse setzen, volle Trefferchance, kostet Zeit)
+  // oder SCHNELLFEUER (Nebenweg: kurze Ausloesezeit, schlechtere Chance). Die Figur waehlt je Staender den Weg, der mehr Punkte
+  // verspricht (reicht die Zeit im sauberen Takt fuer den Rest?). HEISSLAUFEN: nach zwei Treffern in Folge steigt die Chance, bei
+  // hohen Nerven staerker. KANAELE (Budget-Methode, Matrix nur gelesen): jede Attribut-Zeile verteilt genau ihr Matrixgewicht auf
+  // WURF / NERVEN / TEMPO / WEITE (health, will, determination wiegen im Basketball 0 und kommen nicht vor).
+  // EIN MASS: Team-Score = Summe der Treffer-Punkte (Ballwert 1 / 2 / 3, Konstanten `wertNormal|wertMoney|wertTief`; die Wurfguete
+  // zaehlt NIE gegen das Ergebnis); Solo-Duelle = Slot i gegen Slot i nach Punkten ueber alle Durchgaenge, Gleichstand = Remis.
+  // SPIELERWERT: ¼ Treffer-Punkte + ¾ Wurfguete (Summe der Trefferchance je Wurf x Ballwert) -- sonst traegt die Ereigniszahl
+  // die Rangtreue nicht (Katalog 4.4). Zufall: dieselbe Saat wie das Feldspiel (rr()); keine neuen Felder an Spielerobjekten
+  // (Kanaele, Zaehler und Wege in WeakMaps/BD, Fingerabdruck).
+  // ===================================================================================
+  const BD_KONSTANTE={
+    staender:5, baelle:4, tiefNach:[2,4], sek:30,
+    // Trefferchance (Logit-Mitte) normaler / tiefer Ball; Ballwerte (Punkte je Treffer).
+    pNormal:0.46, pTief:0.30, wertNormal:1, wertMoney:2, wertTief:3,
+    // Steilheiten je Kanalpunkt (wirken mit dem Kanalgewicht kanal/25), Moneyball-Druck, Heisslaufen, muede Beine.
+    // (Pp-Runde 29.11.: Tempo 0,024 -> 0,016, Weite 0,06 -> 0,085, Wurf 0,024 -> 0,026, Nerven 0,08 -> 0,09; Pp-Abweichung 19,5 -> 5,8)
+    wurfSteil:0.026, nervenSteil:0.09, weiteSteil:0.085, moneyDruck:-0.18,
+    heiss:0.16, heissSteil:0.025, beine:0.09, beineSteil:0.01,
+    // Zeit je Ball (Sekunden): sauber / Schnellfeuer, Weg zwischen zwei Staendern, Tempo-Steilheit, Malus des Schnellfeuers.
+    sauberZeit:1.22, schnellZeit:0.78, schnellMalus:-0.45, wegZeit:2.3, tempoSteil:0.016,
+    streuung:0.45,
+    // Spielerwert: Anteil der Treffer-Punkte (der Rest Wurfguete).
+    punkteAnteil:0.25,
+    kanal:{WURF:38,NERVEN:22,TEMPO:20,WEITE:20},
+    rezept:{
+      WURF:{intelligence:12,awareness:10,spirit:10,dexterity:6},
+      NERVEN:{charisma:11,spirit:8,torment:3},
+      TEMPO:{speed:10,stamina:4,awareness:4,dexterity:2},
+      WEITE:{power:7,intelligence:4,spirit:4,torment:3,stamina:2}
+    },
+    durchgaenge:{1:3,2:3,3:2,4:2,5:1,6:1},
+    // Ablauf (Sim-Sekunden): Vorlauf, Pause vor jedem weiteren Duell (Ansage, Wechsel), Nachlauf; Flugzeit des Balls.
+    vorlauf:3.0, pause:4.5, nachlauf:2.0, flug:0.8, nachWurf:1.4
+  };
+  const bdKopie=(r)=>JSON.parse(JSON.stringify(r));
+  let BD_REGEL=bdKopie(BD_KONSTANTE);
+  // Messhebel: null = Kader-Umschlag; "dreier"/"standard"; `BD_WM_EXPLIZIT` = Wertungsmodus fuer Messungen ("team"|"solo"|null).
+  let BD_EXPLIZIT=null, BD_WM_EXPLIZIT=null, BD_JE_SEITE_VORHER=null;
+  // Der Zustand des laufenden Dreier-Shootouts (null = Feldspiel). Mitgesichert in MOTOREN.basketball.sichern/zurueck.
+  let BD=null;
+  let BD_SKILL=new WeakMap();
+  function bdAn(){
+    if(BD_EXPLIZIT!=null)return BD_EXPLIZIT==="dreier";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.basketballFormat;
+    return f==="dreier";
+  }
+  // Wertungsmodus des Dreier-Shootouts: Team-Score (Standard) oder Solo-Duelle (Umschlag `formatByDisciplineId.wertungsModus.basketball`).
+  function bdWertungsModus(){
+    if(BD_WM_EXPLIZIT==="team"||BD_WM_EXPLIZIT==="solo")return BD_WM_EXPLIZIT;
+    if(WM_EXPLIZIT&&typeof WM_EXPLIZIT==="object"&&(WM_EXPLIZIT.basketball==="team"||WM_EXPLIZIT.basketball==="solo"))return WM_EXPLIZIT.basketball;
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.wertungsModus;
+    return f&&typeof f==="object"&&f.basketball==="solo"?"solo":"team";
+  }
+  // Kanaele eines Spielers aus seinen Attributen (inkl. Slot-/Form-Aufschlag), aufgerufen in bauSpieler.
+  function bdSkillVon(attr){
+    const R=BD_REGEL.rezept, o={};
+    for(const k of ["WURF","NERVEN","TEMPO","WEITE"])o[k]=mische({a:attr},R[k]);
+    return o;
+  }
+  // WELT (Meter, relativ zum EIGENEN Korb): wx = Abstand vom Ring in Richtung Spielfeldmitte, wy = quer (plus = unten).
+  // Heim wirft auf den linken Korb, Gast auf den rechten; bdPx() bildet auf die Leinwand ab (BK_FIBA-Massstab der Halle).
+  const BD_BOGEN=7.0, BD_TIEF=8.7;
+  // Winkel zur Ringachse: die Eckstaender liegen bei +-60 Grad (nicht in der Ecke selbst), damit die Figur dort nicht unter dem Mannschaftsschild
+  // der Leinwand verschwindet (Sichtpruefung 29.11.).
+  const BD_WINKEL=[-60,-30,0,30,60];
+  const bdStaender=(st)=>{ const a=BD_WINKEL[st]*Math.PI/180; return {wx:Math.cos(a)*BD_BOGEN,wy:Math.sin(a)*BD_BOGEN}; };
+  const bdTiefPunkt=(st)=>{ const a=(BD_WINKEL[st]+BD_WINKEL[st+1])/2*Math.PI/180; return {wx:Math.cos(a)*BD_TIEF,wy:Math.sin(a)*BD_TIEF}; };
+  const bdKorbX=(seite)=>seite===0?W*BK_KORB_X_ANTEIL:W*(1-BK_KORB_X_ANTEIL);
+  function bdPx(seite,wx,wy){ const F=BK_FIBA; return {x:bdKorbX(seite)+(seite===0?1:-1)*wx*F.mx, y:H/2+wy*F.my}; }
+  function bdBankPlatz(u){
+    const team=FSTEAM[u.side]||[], i=Math.max(0,team.indexOf(u));
+    // Bank an der oberen Seitenlinie, zwischen Mannschaftsschild (Ecke) und Spielstand-Band (Mitte) der Motor-Seite.
+    return {wx:4.6+i*0.85,wy:-8.1};
+  }
+  function bdWeg(u){ let w=BD.wege.get(u); if(!w){ const b=bdBankPlatz(u); w=[{t:0,wx:b.wx,wy:b.wy}]; BD.wege.set(u,w); } return w; }
+  function bdGehe(u,t0,t1,wx,wy){
+    const w=bdWeg(u), l=w[w.length-1];
+    const a=Math.max(t0,l.t);
+    if(Math.hypot(l.wx-wx,l.wy-wy)<1e-6)return;
+    if(a>l.t)w.push({t:a,wx:l.wx,wy:l.wy});
+    w.push({t:Math.max(t1,a+0.05),wx,wy});
+  }
+  function bdPos(u,t){
+    const w=BD.wege.get(u);
+    if(!w){ const b=bdBankPlatz(u); return {wx:b.wx,wy:b.wy,vx:0,vy:0}; }
+    if(t<=w[0].t)return {wx:w[0].wx,wy:w[0].wy,vx:0,vy:0};
+    for(let i=1;i<w.length;i++){
+      const a=w[i-1], b=w[i];
+      if(t<=b.t){ const dt=Math.max(1e-6,b.t-a.t), f=(t-a.t)/dt;
+        return {wx:a.wx+(b.wx-a.wx)*f, wy:a.wy+(b.wy-a.wy)*f, vx:(b.wx-a.wx)/dt, vy:(b.wy-a.wy)/dt}; }
+    }
+    const l=w[w.length-1]; return {wx:l.wx,wy:l.wy,vx:0,vy:0};
+  }
+  // EIN DURCHGANG eines Schuetzen im Fenster f, Start `start` (Sim-Zeit des Spiels). Schreibt Wuerfe (BD.wuerfe) und Wege.
+  // Ablauf und Konstanten wie das Zufallsmodell scripts/miss-basketball-dreier-modell.mjs, nur mit Zeitstempeln und Wegen.
+  function bdDurchgang(f,sch,start){
+    const R=BD_REGEL, sk=BD_SKILL.get(sch)||{WURF:50,NERVEN:50,TEMPO:50,WEITE:50};
+    const GW={WURF:R.kanal.WURF/25,NERVEN:R.kanal.NERVEN/25,TEMPO:R.kanal.TEMPO/25,WEITE:R.kanal.WEITE/25};
+    const tf=hsKl(1/Math.max(0.45,1+(sk.TEMPO-50)*R.tempoSteil*GW.TEMPO),0.5,2.2);
+    let zeit=0, serie=0, letzter=start;
+    const seite=sch.side;
+    const wurf=(art,st,idx,basisP,wert,extra,schnell,pos)=>{
+      const z=(schnell?R.schnellZeit:R.sauberZeit)*tf;
+      if(zeit+z>R.sek)return false;
+      const t0=start+zeit; zeit+=z;
+      const q=hsLogit(basisP)+(sk.WURF-50)*R.wurfSteil*GW.WURF+extra+(schnell?R.schnellMalus:0)
+        +(serie>=2?R.heiss+(sk.NERVEN-50)*R.heissSteil*GW.NERVEN:0)+hsNormal()*R.streuung;
+      const p=hsSigm(q), tor=rr()<p;
+      const tRel=t0+z*0.62, tAus=tRel+R.flug;
+      BD.wuerfe.push({fenster:f.nr,seite,schuetze:sch,art,stand:st,idx,wert,p,tor,schnell,heiss:serie>=2,t0,tRel,tAus,wx:pos.wx,wy:pos.wy});
+      serie=tor?serie+1:0;
+      letzter=Math.max(letzter,tAus);
+      return true;
+    };
+    // Position zum Zeitpunkt: wer wirft, steht am Staender (bzw. am tiefen Punkt).
+    const gehe=(t0,t1,p)=>bdGehe(sch,t0,t1,p.wx,p.wy);
+    const s0=bdStaender(0); gehe(start-R.pause*0.35,start,s0);
+    for(let st=0;st<R.staender;st++){
+      if(zeit>=R.sek)break;
+      const rest=(R.staender-st)*R.baelle+R.tiefNach.filter(x=>x>=st+1).length;
+      const restWege=(R.staender-st-1)*R.wegZeit*tf;
+      const schnell=zeit+rest*R.sauberZeit*tf+restWege>R.sek;
+      const beine=-st*hsKl(R.beine-(sk.WEITE-50)*R.beineSteil*GW.WEITE,0,0.3);
+      const sp=bdStaender(st);
+      for(let b=0;b<R.baelle;b++){
+        const money=b===R.baelle-1;
+        const t0=start+zeit;
+        const ok=wurf(money?"money":"normal",st,b,R.pNormal,money?R.wertMoney:R.wertNormal,
+          beine+(money?R.moneyDruck+(sk.NERVEN-50)*R.nervenSteil*GW.NERVEN:0),schnell,sp);
+        if(!ok)break;
+        gehe(Math.min(t0,start+zeit),start+zeit,sp);
+      }
+      if(st<R.staender-1){
+        const tiefHier=R.tiefNach.includes(st+1), tp=bdTiefPunkt(st), sn=bdStaender(st+1);
+        const wz=R.wegZeit*tf;
+        if(zeit+wz>R.sek)break;
+        if(tiefHier){
+          const ta=start+zeit; zeit+=wz/2; gehe(ta,start+zeit,tp);
+          const t0=start+zeit;
+          const ok=wurf("tief",st,R.baelle,R.pTief,R.wertTief,beine+(sk.WEITE-50)*R.weiteSteil*GW.WEITE,false,tp);
+          if(ok)gehe(t0,start+zeit,tp);
+          const tb=start+zeit; zeit+=wz/2; gehe(tb,start+zeit,sn);
+        } else { const ta=start+zeit; zeit+=wz; gehe(ta,start+zeit,sn); }
+      }
+    }
+    f.ende=Math.max(f.ende,Math.max(start+R.sek,letzter)+R.nachWurf);
+  }
+  function bdBauen(){
+    const R=BD_REGEL;
+    BD={wege:new Map(),wuerfe:[],fenster:[],zahl:new Map(),zeiger:0,dauer:0,
+      n:Math.max(FSTEAM[0].length,FSTEAM[1].length),wertung:bdWertungsModus(),punkte:[0,0]};
+    for(const team of FSTEAM)for(const u of team)BD.zahl.set(u,{wuerfe:0,treffer:0,punkte:0,xp:0,money:0,moneyT:0,tief:0,tiefT:0,schnell:0,serie:0});
+    const A=FSTEAM[0], B=FSTEAM[1];
+    const durch=R.durchgaenge[BD.n]!=null?R.durchgaenge[BD.n]:(BD.n<=2?3:BD.n<=4?2:1);
+    const maxS=Math.max(A.length,B.length);
+    let nr=0;
+    for(let d=0;d<durch;d++){
+      const reihe=[...Array(maxS).keys()]; if(d%2===1)reihe.reverse();
+      for(const i of reihe)BD.fenster.push({nr:nr++,durchgang:d,index:i,schuetzen:[A[i]||null,B[i]||null],start:0,ende:0,ansage:0});
+    }
+    // Zeitplan: vor jedem Duell eine Pause (Ansage, Wechsel); in ihr laufen die beiden Schuetzen an den ersten Staender, wer nicht
+    // dran ist, geht zur Bank -- jede Bewegung ist ein Weg, kein Sprung.
+    let cursor=0;
+    const alle=[...A,...B];
+    for(const u of alle)bdWeg(u);
+    const platziere=(t0,t1,f)=>{
+      for(const u of alle){
+        const dran=f&&f.schuetzen.includes(u);
+        const z=dran?bdStaender(0):bdBankPlatz(u);
+        bdGehe(u,t0,t1,z.wx,z.wy);
+      }
+    };
+    BD.fenster.forEach((f,j)=>{
+      const p=j===0?R.vorlauf:R.pause;
+      f.ansage=cursor; f.start=cursor+p; f.ende=f.start+R.sek;
+      platziere(cursor,cursor+p*0.9,f);
+      for(const s of f.schuetzen)if(s)bdDurchgang(f,s,f.start);
+      // zurueck zur Bank am Ende des Duells (die naechste Platzierung ueberschreibt das ohnehin; bdGehe haengt nur an)
+      cursor=f.ende;
+    });
+    platziere(cursor,cursor+R.nachlauf*0.9,null);
+    BD.dauer=cursor+R.nachlauf;
+    BD.wuerfe.sort((a,b)=>a.tAus-b.tAus||a.t0-b.t0);
+    fsPunkte=[0,0];
+    for(const u of alle){ const p=bdPos(u,0), px=bdPx(u.side,p.wx,p.wy); u.x=px.x; u.y=px.y; }
+  }
+  // Wuerfe bis zur Zeit t verbuchen (gezeigt = gebucht: Stand und Spielerwerte wachsen mit dem Abspielen).
+  function bdVerbucheBis(t){
+    while(BD.zeiger<BD.wuerfe.length&&BD.wuerfe[BD.zeiger].tAus<=t+1e-9){
+      const e=BD.wuerfe[BD.zeiger++];
+      const z=BD.zahl.get(e.schuetze);
+      if(z){
+        z.wuerfe++; z.xp+=e.p*e.wert; if(e.schnell)z.schnell++;
+        if(e.art==="money"){ z.money++; if(e.tor)z.moneyT++; }
+        if(e.art==="tief"){ z.tief++; if(e.tor)z.tiefT++; }
+        if(e.tor){ z.treffer++; z.punkte+=e.wert; }
+      }
+      if(e.tor){ fsPunkte[e.seite]+=e.wert; BD.punkte[e.seite]+=e.wert; }
+      if(!stumm&&e.tor&&e.art!=="normal"){
+        feed(e.seite,e.schuetze.n+(e.art==="money"?" trifft den Moneyball (+"+e.wert+")":" trifft den tiefen Ball (+"+e.wert+")")+(e.heiss?" — heiß gelaufen!":""),true,undefined,"tor");
+      }
+    }
+  }
+  // Der Spielerwert (Rohwert der Buchung; feldspielWert liest ihn): ¼ Treffer-Punkte + ¾ Wurfguete (Summe der Chancen x Ballwert).
+  function bdWertTeile(u){
+    const a=BD_REGEL.punkteAnteil, z=BD&&BD.zahl.get(u);
+    if(!z)return null;
+    return {punkte:z.punkte,guete:z.xp,wert:a*z.punkte+(1-a)*z.xp};
+  }
+  function bdWert(u){ const t=bdWertTeile(u); return t?t.wert:0; }
+  // Duelle: Slot i gegen Slot i, Summe der Punkte ueber alle Durchgaenge. Ueberzaehlige Schuetzen einer Seite haben keinen Gegner.
+  function bdDuelle(){
+    if(!BD)return [];
+    const A=FSTEAM[0], B=FSTEAM[1], aus=[], n=Math.min(A.length,B.length);
+    for(let i=0;i<n;i++){
+      const a=A[i], b=B[i], za=BD.zahl.get(a), zb=BD.zahl.get(b);
+      const fs=BD.fenster.filter(f=>f.index===i);
+      aus.push({art:"schuetze",i,a,b,stand:[za.punkte,zb.punkte],fertig:fs.length>0&&fs.every(f=>fsT>=f.ende),
+        begonnen:fs.some(f=>fsT>=f.start),dran:fs.some(f=>fsT>=f.ansage&&fsT<f.ende)});
+    }
+    return aus;
+  }
+  // Seitenstand des gewaehlten Masses (Kopf, Endstand UND Buchung: spieleFeldspiel `seiten`).
+  function bdSeiten(){
+    if(!BD)return [fsPunkte[0],fsPunkte[1]];
+    if(BD.wertung!=="solo")return [BD.punkte[0],BD.punkte[1]];
+    let pa=0,pb=0;
+    for(const d of bdDuelle()){
+      if(!done&&!d.fertig)continue;
+      const [x,y]=d.stand, r=x>y?1:x<y?0:0.5;
+      pa+=r; pb+=1-r;
+    }
+    return [pa,pb];
+  }
+  function stepDreier(dt){
+    if(done){ bdFigurenSetzen(); return; }
+    fsT+=dt;
+    bdVerbucheBis(fsT);
+    bdFigurenSetzen();
+    if(fsT>=BD.dauer){ bdVerbucheBis(Infinity); done=true; }
+  }
+  // Figuren stellen: Position aus dem Weg, Blickrichtung und Animation (walk/angriff) aus dem Ablauf. Nur Anzeige.
+  function bdFigurenSetzen(){
+    if(!BD)return;
+    const tt=fsT, F=BK_FIBA;
+    for(const team of FSTEAM)for(const u of team){
+      const p=bdPos(u,tt), px=bdPx(u.side,p.wx,p.wy), z=u.side===0?1:-1;
+      u.x=px.x; u.y=px.y;
+      const vx=p.vx*z*F.mx, vy=p.vy*F.my;
+      const geht=Math.abs(vx)+Math.abs(vy)>=3;
+      u.vx=geht?vx:-z*0.5; u.vy=geht?vy:0;
+      u.vizArt=null; u.vizArtProg=0;
+    }
+    for(const e of BD.wuerfe){
+      if(tt<e.tRel-0.3||tt>e.tRel+0.3)continue;
+      const s=e.schuetze, a0=e.tRel-0.3;
+      s.vizArt="angriff"; s.vizArtProg=hsKl((tt-a0)/0.6,0,1); s.vx=(s.side===0?-0.5:0.5); s.vy=0;
+    }
+  }
+
+  // ===================================================================================
+  // BASKETBALL-DREIER-SHOOTOUT -- ANZEIGE (29.11.). Reine Zeichnung aus BD (Wege, Wuerfe, Zaehler), kein rr(), kein Schreiben in
+  // die Wertung. Die Halle der Basketball-Arena (Parkett, Linien, Koerbe) mit zwei Halbfeldern: Heim wirft links, Gast rechts,
+  // beide gleichzeitig; die Baenke stehen an der oberen Seitenlinie. Ballstaender und Baelle sind Canvas-Zeichnung (keine
+  // PixelLab-Requisiten: Guthaben abgelaufen), Figuren nur mit den Basis-Animationen walk / angriff.
+  // ===================================================================================
+  function bdFensterJetzt(t){
+    if(!BD||!BD.fenster.length)return null;
+    for(const f of BD.fenster)if(t<f.ende)return f;
+    return BD.fenster[BD.fenster.length-1];
+  }
+  function bdWuerfeVon(f){ return f?BD.wuerfe.filter(e=>e.fenster===f.nr):[]; }
+  function bdBall(x,y,r,gold){
+    ctx.save();
+    ctx.fillStyle=gold?"#f2c24a":"#e0701f"; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle=gold?"#8a6410":"#6d2f08"; ctx.lineWidth=Math.max(0.8,r*0.16);
+    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x-r,y); ctx.lineTo(x+r,y); ctx.moveTo(x,y-r); ctx.lineTo(x,y+r); ctx.stroke();
+    ctx.restore();
+  }
+  // Ballstaender: kleine Saeule mit den noch liegenden Baellen (drei normale, oben der Moneyball in Gold).
+  function bdStaenderZeichnen(seite,st,uebrig){
+    const sp=bdStaender(st), z=seite===0?1:-1;
+    const p=bdPx(seite,sp.wx+z*0+0.9*Math.cos(BD_WINKEL[st]*Math.PI/180),sp.wy+0.9*Math.sin(BD_WINKEL[st]*Math.PI/180));
+    ctx.save();
+    ctx.fillStyle="rgba(20,24,32,.55)"; ctx.beginPath(); ctx.ellipse(p.x,p.y+2,10,4,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="#2b3442"; ctx.fillRect(p.x-3,p.y-14,6,16);
+    ctx.fillStyle="#59677d"; ctx.fillRect(p.x-12,p.y-16,24,4);
+    ctx.restore();
+    for(let b=0;b<4;b++){
+      if(b>=uebrig)continue;
+      const money=b===3;
+      bdBall(p.x+(b%2?5.5:-5.5),p.y-23-(b>>1)*10,5,money);
+    }
+    if(uebrig>0)bdText(String(st+1),p.x,p.y+11,{px:8,farbe:"rgba(255,255,255,.85)",gewicht:"800"});
+  }
+  function bdTiefBall(seite,st,da){
+    const tp=bdTiefPunkt(st), ein=0.9, a=(BD_WINKEL[st]+BD_WINKEL[st+1])/2*Math.PI/180;
+    const p=bdPx(seite,tp.wx+ein*Math.cos(a),tp.wy+ein*Math.sin(a));
+    ctx.save();
+    ctx.fillStyle="rgba(20,24,32,.5)"; ctx.beginPath(); ctx.ellipse(p.x,p.y+2,8,3.2,0,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle="#59677d"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(p.x,p.y+1); ctx.lineTo(p.x,p.y-9); ctx.stroke();
+    ctx.restore();
+    if(da)bdBall(p.x,p.y-13,4.6,true);
+    bdText("3",p.x,p.y+10,{px:8,farbe:"#9ec9ff",gewicht:"800"});
+  }
+  function bdText(txt,x,y,o){
+    const k=o||{};
+    ctx.save();
+    ctx.font=(k.gewicht||"700")+" "+(k.px||11)+"px "+(k.haus?HS_SCHRIFT_HAUS:HS_SCHRIFT_ZAHL);
+    ctx.textAlign=k.ausrichtung||"center"; ctx.textBaseline=k.basis||"middle";
+    if(k.box){
+      const w=ctx.measureText(txt).width+(k.pad||8)*2, h=(k.px||11)+8;
+      const bx=k.ausrichtung==="left"?x-(k.pad||8):k.ausrichtung==="right"?x-w+(k.pad||8):x-w/2;
+      ctx.fillStyle=k.box; ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(bx,y-h/2,w,h,4); else ctx.rect(bx,y-h/2,w,h);
+      ctx.fill();
+      if(k.rand){ ctx.strokeStyle=k.rand; ctx.lineWidth=1.2; ctx.stroke(); }
+    }
+    ctx.fillStyle=k.farbe||"#fff"; ctx.fillText(txt,x,y);
+    ctx.restore();
+  }
+  // Ball im Flug / im Netz / am Ring, gezeichnet ueber den Figuren (Netz und Ring „vorne“ danach).
+  function bdBallFlug(e,tt){
+    const F=BK_FIBA, seite=e.seite, z=seite===0?1:-1, kx=bdKorbX(seite), my=H/2, ringZ=F.ringZ;
+    const hand=bdPx(seite,e.wx,e.wy);
+    if(tt>=e.tRel&&tt<e.tAus){
+      const ph=(tt-e.tRel)/Math.max(0.01,e.tAus-e.tRel);
+      const gx=hand.x+(kx-hand.x)*ph, gy=hand.y+(my-hand.y)*ph, zz=bkBogenZ(ph,52+Math.hypot(hand.x-kx,hand.y-my)*0.12);
+      bdBall(gx,gy-zz,F.ballD/2+0.5,e.art==="money");
+      return;
+    }
+    const d=tt-e.tAus;
+    if(d<0||d>0.7)return;
+    if(e.tor){
+      const zz=d<0.2?ringZ-(d/0.2)*(F.netzTiefe+6):Math.max(6,ringZ-F.netzTiefe-6-(d-0.2)*220);
+      bdBall(kx+z*Math.max(0,d-0.2)*14,my+Math.max(0,d-0.2)*10-zz,F.ballD/2+0.5,false);
+    } else {
+      const p=d/0.7, ab=z*(14+p*52), zz=Math.max(6,ringZ+4-p*p*(ringZ-6)+Math.sin(p*Math.PI)*18);
+      bdBall(kx+ab,my+p*18-zz,F.ballD/2+0.5,false);
+    }
+  }
+  function zeichneDreier(){
+    if(!BD)return;
+    const tt=fsT, f=bdFensterJetzt(tt), R=BD_REGEL, F=BK_FIBA;
+    bodenFeldspiel();
+    for(const links of [true,false])zeichneKorbAnlage(links,"hinten");
+    const wuerfe=f?bdWuerfeVon(f):[];
+    const imFenster=f&&tt>=f.ansage-0.01;
+    // Ballstaender und tiefe Baelle des laufenden Duells (je Seite mit Schuetze).
+    if(imFenster)for(const s of f.schuetzen){
+      if(!s)continue;
+      const mine=wuerfe.filter(e=>e.schuetze===s&&tt>=e.t0);
+      for(let st=0;st<R.staender;st++){
+        const n=mine.filter(e=>e.stand===st&&e.art!=="tief").length;
+        bdStaenderZeichnen(s.side,st,Math.max(0,R.baelle-n));
+        if(st<R.staender-1&&R.tiefNach.includes(st+1))bdTiefBall(s.side,st,!mine.some(e=>e.stand===st&&e.art==="tief"));
+      }
+    }
+    // Figuren nach Tiefe.
+    const alle=[...FSTEAM[0],...FSTEAM[1]].sort((a,b)=>a.y-b.y);
+    for(const u of alle){
+      const farbe=u.side===0?css("--home"):css("--away");
+      const istSch=f&&f.schuetzen.includes(u)&&tt>=f.ansage;
+      const amBank=u.y<H/2-F.my*7.6, versatz=amBank&&((FSTEAM[u.side]||[]).indexOf(u)%2===1)?13:0;
+      ctx.save(); ctx.globalAlpha=0.25; ctx.fillStyle="#000"; ctx.beginPath(); ctx.ellipse(u.x,u.y+20,13,4,0,0,Math.PI*2); ctx.fill(); ctx.restore();
+      if(istSch){ ctx.save(); ctx.strokeStyle=farbe; ctx.lineWidth=2; ctx.globalAlpha=0.85; ctx.beginPath(); ctx.ellipse(u.x,u.y+20,16,5.5,0,0,Math.PI*2); ctx.stroke(); ctx.restore(); }
+      zeichneSprite(ctx,u,u.x,u.y,true);
+      bdText(u.n,u.x,u.y+34+versatz,{px:8.5,haus:true,gewicht:"400",farbe:"#fff",box:istSch?"rgba(17,24,35,.86)":"rgba(17,24,35,.62)",rand:istSch?farbe:null,pad:4});
+    }
+    // Baelle im Flug (alle Wuerfe im Zeitfenster).
+    for(const e of BD.wuerfe){ if(tt>=e.tRel-0.01&&tt<e.tAus+0.7)bdBallFlug(e,tt); }
+    for(const links of [true,false])zeichneKorbAnlage(links,"vorne");
+    // Uhr ueber dem Schuetzen (Restzeit, die letzten 5 s rot) und Punkte-Ruf am Korb.
+    if(f&&tt>=f.start&&tt<f.ende){
+      const rest=f.start+R.sek-tt;
+      for(const s of f.schuetzen){
+        if(!s)continue;
+        // Oben am Rand (Eckstaender am Mannschaftsschild, Bank dahinter) steht die Uhr unter der Figur statt darueber.
+        bdText(rest>0?hsKomma(Math.max(0,rest))+" s":"letzter Ball",s.x,s.y<H*0.4?s.y+58:s.y-54,{px:12,box:rest>5?"rgba(17,24,35,.86)":"#b3261e",farbe:"#fff",gewicht:"800",pad:5});
+      }
+    }
+    for(const seite of [0,1]){
+      const ruf=BD.wuerfe.filter(e=>e.seite===seite&&tt>=e.tAus&&tt<e.tAus+0.9).slice(-1)[0];
+      if(!ruf)continue;
+      const kx=bdKorbX(seite);
+      bdText(ruf.tor?("+"+ruf.wert):(ruf.p>=0.5?"Ring":"daneben"),kx+(seite===0?1:-1)*50,H/2-F.ringZ-34,
+        {px:ruf.tor?19:13,haus:true,gewicht:"400",farbe:ruf.tor?"#ffd76b":"#fff",box:ruf.tor?(ruf.art==="normal"?"rgba(160,22,22,.92)":"rgba(188,120,12,.95)"):"rgba(17,24,35,.85)",pad:7});
+    }
+    bdZeichneHud(f,tt);
+  }
+  // HUD IN DER LEINWAND (unten): je Halbfeld ein Streifen mit allen 22 Baellen des laufenden Duells (Treffer gruen, Moneyball
+  // gold umrandet, tiefer Ball blau, Schnellfeuer mit Blitz), in der Mitte Uhr-Ring und Duellstand. Stand (Team-Score / Solo-Duelle),
+  // Duell-Leiste und Spielerkarten zeigt das Arena-HUD des Hosts darueber (ArenaHudErlebnis, Lesesonde hudErlebnis).
+  function bdZeichneHud(f,tt){
+    if(!f)return;
+    const R=BD_REGEL, y0=H-52, h=46;
+    const reihe=[]; for(let st=0;st<R.staender;st++){ for(let b=0;b<R.baelle;b++)reihe.push({st,b,art:b===R.baelle-1?"money":"normal"}); if(st<R.staender-1&&R.tiefNach.includes(st+1))reihe.push({st,b:R.baelle,art:"tief"}); }
+    const bw=11.5, gap=2, gesamt=reihe.length*(bw+gap)-gap+(R.staender-1)*5;
+    const wuerfe=bdWuerfeVon(f);
+    const lauft=tt>=f.start, rest=lauft?Math.max(0,f.start+R.sek-tt):R.sek;
+    for(const seite of [0,1]){
+      const s=f.schuetzen[seite]; if(!s)continue;
+      const bx0=seite===0?W*0.065:W*0.935-gesamt-24, bx1=bx0+gesamt+24;
+      ctx.save(); ctx.fillStyle="rgba(13,17,24,.88)";
+      if(ctx.roundRect){ ctx.beginPath(); ctx.roundRect(bx0,y0,bx1-bx0,h,7); ctx.fill(); } else ctx.fillRect(bx0,y0,bx1-bx0,h);
+      ctx.strokeStyle="rgba(255,255,255,.12)"; ctx.lineWidth=1; ctx.stroke(); ctx.restore();
+      const imD=wuerfe.filter(e=>e.schuetze===s&&tt>=e.tAus);
+      const pDuell=imD.reduce((a,e)=>a+(e.tor?e.wert:0),0);
+      bdText(s.n+"  ·  "+pDuell+" P  ·  "+imD.filter(e=>e.tor).length+"/"+imD.length+" Treffer",bx0+12,y0+10,{ausrichtung:"left",px:10.5,farbe:"#fff",gewicht:"700"});
+      let x=bx0+12, lastSt=0;
+      for(const c of reihe){
+        if(c.st!==lastSt){ x+=5; lastSt=c.st; }
+        const e=wuerfe.find(w=>w.schuetze===s&&w.stand===c.st&&((c.art==="tief"&&w.art==="tief")||(c.art!=="tief"&&w.art!=="tief"&&w.idx===c.b)));
+        const fertig=e&&tt>=e.tAus, unterwegs=e&&tt>=e.tRel&&!fertig;
+        ctx.save();
+        ctx.fillStyle=fertig?(e.tor?"rgba(46,160,67,.55)":"rgba(255,255,255,.10)"):unterwegs?"rgba(255,255,255,.30)":"rgba(255,255,255,.05)";
+        ctx.fillRect(x,y0+19,bw,20);
+        if(c.art==="money"){ ctx.strokeStyle="#f2c24a"; ctx.lineWidth=1.3; ctx.strokeRect(x+0.5,y0+19.5,bw-1,19); }
+        else if(c.art==="tief"){ ctx.strokeStyle="#6fb4ff"; ctx.lineWidth=1.3; ctx.strokeRect(x+0.5,y0+19.5,bw-1,19); }
+        ctx.restore();
+        if(fertig){
+          bdText(e.tor?(c.art==="normal"?"1":String(e.wert)):"×",x+bw/2,y0+26,{px:9,gewicht:"800",farbe:e.tor?"#7ee08a":"#9aa6b5"});
+          ctx.save(); ctx.fillStyle="#5fb3ff"; ctx.fillRect(x+1.5,y0+34,(bw-3)*Math.min(1,e.p/0.7),2.6); ctx.restore();
+          if(e.schnell){ ctx.save(); ctx.fillStyle="#f2c94c"; ctx.fillRect(x+bw-4.5,y0+20.5,3,3); ctx.restore(); }
+        }
+        x+=bw+gap;
+      }
+    }
+    // Mitte: Uhr-Ring, Duellstand
+    const cx=W/2, cy=y0+h/2, farbeUhr=rest>5?"#e8c25a":"#e2685f";
+    ctx.save();
+    ctx.fillStyle="rgba(13,17,24,.88)"; ctx.beginPath(); ctx.arc(cx,cy,25,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,.14)"; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(cx,cy,21,0,Math.PI*2); ctx.stroke();
+    ctx.strokeStyle=farbeUhr; ctx.beginPath(); ctx.arc(cx,cy,21,-Math.PI/2,-Math.PI/2+Math.PI*2*(rest/R.sek)); ctx.stroke();
+    ctx.restore();
+    bdText(hsKomma(rest,0),cx,cy-1,{px:15,gewicht:"800",farbe:"#fff"});
+    bdText("SEK",cx,cy+11,{px:6.5,farbe:"#9aa6b5"});
+    const nDuell=BD.fenster.length;
+    bdText("DUELL "+(f.nr+1)+" VON "+nDuell+(f.durchgang?" · "+(f.durchgang+1)+". DURCHGANG":""),cx,y0-9,{px:9,farbe:"#fff",gewicht:"800",box:"rgba(13,17,24,.8)",pad:6});
+  }
+  // Kopfzeile der Motor-Seite (#score/#clock/#phase) und Endstand. Gezeigt = gebucht: der Stand ist bdSeiten().
+  function bdUpdateHud(){
+    const f=bdFensterJetzt(fsT), R=BD_REGEL;
+    const clock=document.getElementById("clock");
+    if(clock){
+      const lauf=f&&fsT>=f.start&&fsT<f.ende;
+      clock.textContent=done?"Dreier-Shootout · Ende":f?("Duell "+(f.nr+1)+" von "+BD.fenster.length+(lauf?" · "+hsKomma(Math.max(0,f.start+R.sek-fsT))+" s":" · Ansage")):"Dreier-Shootout";
+    }
+    const ph=document.getElementById("phase"); if(ph)ph.textContent=done?"beendet":(running?"läuft":"bereit");
+    if(done){ const pl=document.getElementById("play"); if(pl)pl.textContent="Vorbei"; }
+    const st=fsStand();
+    const sc=document.getElementById("score");
+    if(sc)sc.textContent=st.text+(BD.wertung==="solo"?" (Punkte "+BD.punkte[0]+" : "+BD.punkte[1]+")":"");
+    const m=Math.max(1,st.a,st.b);
+    const tl=document.getElementById("thpL"), tr=document.getElementById("thpR");
+    if(tl)tl.style.width=(st.a/m*100)+"%"; if(tr)tr.style.width=(st.b/m*100)+"%";
+    const sd=document.querySelector(".hpbars .sd");
+    if(sd)sd.textContent="Basketball · Dreier-Shootout · "+WM_TEXT[BD.wertung];
+    const kls=document.getElementById("klsuffix"); if(kls)kls.textContent=BD.wertung==="solo"?"Duelle":"Punkte";
+    document.querySelectorAll(".scoreline .tname em").forEach(e=>{
+      if(e.dataset.origHtml===undefined)e.dataset.origHtml=e.innerHTML;
+      e.innerHTML=e.dataset.origHtml
+        .replace(/\s*·\s*<span id="alive[LR]">\d+<\/span>\s*im Kampf/,"")
+        .replace(/<span id="alive[LR]">\d+<\/span>\s*im Kampf\s*·\s*/,"");});
+    try{ renderWertungTabelle(); }catch(e){}
+    try{ renderKader(); }catch(e){}
+    try{ aktualisiereBbug(); }catch(e){}
+    if(done&&!fsEndeGemeldet){
+      fsEndeGemeldet=true;
+      endstandVormerken(renderEndstandFeldspiel,fsSieger());
+    }
+    endstandNachlaufPruefen();
+  }
+  // Live-Tabelle und Endstand: jede Zahl aus BD.zahl (dieselben Zaehler wie der Spielerwert, gezeigt = gebucht).
+  function WERTUNG_BASKETBALL_DREIER(){
+    const zeilen=()=>[...FSTEAM[0],...FSTEAM[1]].map(u=>({n:u.n,side:u.side,raus:false,eig:u.eig,u,torwart:false,
+      z:BD.zahl.get(u)||{},imp:feldspielWert(u,"basketball")}));
+    return {namen:"Spieler", zeilen, sortierung:(a,b)=>b.imp-a.imp,
+      spalten:[
+        {id:"pkt", kopf:"Pkt", top:true, titel:"Treffer-Punkte (Ballwert 1, Moneyball 2, tiefer Ball 3) -- das zählt für das Ergebnis", wert:z=>z.z.punkte||0},
+        {id:"wue", kopf:"Wü", titel:"Würfe", wert:z=>z.z.wuerfe||null},
+        {id:"tr", kopf:"Tr", titel:"Treffer", wert:z=>z.z.treffer||null},
+        {id:"trp", kopf:"Tr%", titel:"Trefferquote", wert:z=>z.z.wuerfe?Math.round(z.z.treffer/z.z.wuerfe*100):null, fmt:v=>v+"%"},
+        {id:"gue", kopf:"Güte", top:true, titel:"Wurfgüte: erwartete Punkte aus der Trefferchance jedes Wurfs (glatt durch / Ring / daneben) -- fließt in den Spielerwert, nicht ins Ergebnis", wert:z=>z.z.xp||null, fmt:v=>v.toFixed(1)},
+        {id:"mb", kopf:"MB", titel:"Moneyball: Treffer / Versuche", wert:z=>z.z.money?(z.z.moneyT+"/"+z.z.money):null},
+        {id:"tf", kopf:"3er", titel:"tiefe Bälle (3 Punkte): Treffer / Versuche", wert:z=>z.z.tief?(z.z.tiefT+"/"+z.z.tief):null},
+        {id:"sf", kopf:"SF", titel:"Schnellfeuer (Nebenweg): Würfe mit kurzer Auslösezeit", wert:z=>z.z.schnell||null},
+        {id:"imp", kopf:"Imp", titel:"Spielerwert der Buchung: ¼ Treffer-Punkte + ¾ Wurfgüte", wert:z=>z.imp||null, fmt:v=>v.toFixed(1)},
+        {id:"eig", kopf:"Eig", wert:z=>z.eig?Math.round(z.eig):null}],
+      fuss:"Dreier-Shootout: fünf Ständer, je vier Bälle (der letzte, der Moneyball, zählt 2), dazu zwei tiefe Bälle zu 3 Punkten, 30 Sekunden je Duell. Das Ergebnis zählt nur die Treffer-Punkte; „Imp“ = ¼ Treffer-Punkte + ¾ Wurfgüte."};
+  }
+
   function hkWertTeile(u){
     if(!hkR||u.torwart)return null;
     const d=HK_DEF.get(u)||hkDef(u);
@@ -14573,6 +15091,8 @@
   // zwar VOR der naechsten Sondierung — sonst misst die Sondierung die Gewichte dieser
   // Formel statt die der Mechanik.
   function feldspielWert(u,dId){
+    // BASKETBALL-DREIER-SHOOTOUT (29.11.): eigener Spielerwert (¼ Treffer-Punkte + ¾ Wurfguete), s. bdWertTeile.
+    if(BD&&BD.zahl.has(u))return bdWert(u);
     if((dId||feldspielDisc)==="football"){
       // ANGELEHNT AN STANDARD-FANTASY-FOOTBALL-SCORING (reale, breit zitierte Konvention,
       // nicht erfunden): ~1 Punkt je 10 Yards Lauf/Fang, ~1 Punkt je 25 Yards Pass, 6 je
@@ -19737,6 +20257,7 @@
 
   function stepFeldspiel(dt){
     if(HS)return stepHockeyShootout(dt); // HOCKEY-SHOOTOUT (29.11.)
+    if(BD)return stepDreier(dt); // BASKETBALL-DREIER-SHOOTOUT (29.11.)
     if(LIVE())return stepFeldspielLive(dt);
     if(done){fsLerpPositionen(dt);return;}
     fsT+=dt;
@@ -20189,6 +20710,7 @@
 
   function updateHudFeldspiel(){
     if(HS&&feldspielDisc==="hockey"){ hsUpdateHud(); return; } // HOCKEY-SHOOTOUT (29.11.)
+    if(BD&&feldspielDisc==="basketball"){ bdUpdateHud(); return; } // BASKETBALL-DREIER-SHOOTOUT (29.11.)
     // UHR-ANGLEICHUNG + EIN-UHR-REDUKTION (Broadcast-Audit Runde 2, Punkt 10, 30.09.): hier
     // stand bisher eine rohe, hochzaehlende `fsT`-Uhr, WAEHREND der Score-Bug direkt darunter
     // (aktualisiereBbug(), `feldspielRestzeitAbwaerts()`) bereits eine zweite, periodenbasierte
@@ -62135,6 +62657,7 @@
     // TEAM-FEIER-WACKELN (Konzept team-publikum-feiermomente 2.5): mitTeamFeierWackeln() ruft
     // die Chassis-Zeichnung ohne laufende grosse Feier unveraendert direkt auf, s. dort.
     if(istFeldspiel(disc)&&HS&&feldspielDisc==="hockey"){mitTeamFeierWackeln(zeichneHockeyShootout);return;} // HOCKEY-SHOOTOUT (29.11.)
+    if(istFeldspiel(disc)&&BD&&feldspielDisc==="basketball"){mitTeamFeierWackeln(zeichneDreier);return;} // BASKETBALL-DREIER-SHOOTOUT (29.11.)
     if(istFeldspiel(disc)){mitTeamFeierWackeln(zeichneFeldspielMitKamera);return;} // KAMERA-MODUL (ohne kamera-Block: Totale)
     if(istBuehne(disc)){mitTeamFeierWackeln(zeichneBuehne); zeichneBuehneZwischenstand(); return;}
     if(istBahn(disc)){mitTeamFeierWackeln(bahnCanyonAktiv?zeichneCanyon:zeichneSpurt);return;}
@@ -63363,7 +63886,7 @@
   // bleiben im Takt, der Endstand ist der gebuchte. Reine Anzeige, das Duell behaelt ZEIT_DEHNUNG.battlefield.
   const BF_POD_ZEIT_DEHNUNG=2.4;
   // HOCKEY-SHOOTOUT (29.11.): 20 s je Schuetze werden 20 s Zuschauzeit (die Dehnung 2 des Feldspiels gilt nicht).
-  const zeitFaktor=()=>(disc==="hockey"&&HS)?1:(SANDSACK_PAR_SZENE&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:(ZEIT_DEHNUNG[disc]||1)));
+  const zeitFaktor=()=>((disc==="hockey"&&HS)||(disc==="basketball"&&BD))?1:(SANDSACK_PAR_SZENE&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:(ZEIT_DEHNUNG[disc]||1)));
 
   // SCHWEBETEXTE FORTSCHREIBEN — ausgelagert (A0.2), damit der Sonden-Modus (s.
   // window.__arena.sondenLauf() weiter unten) dieselbe Formel je TICK anwenden kann statt
@@ -64748,7 +65271,7 @@
 
   function hudProfil(){
     // HOCKEY-SHOOTOUT (29.11.): eigenes HUD in der Leinwand (hsZeichneHud), das Feldspiel-Profil liest fsLive.
-    if(disc==="hockey"&&HS)return null;
+    if((disc==="hockey"&&HS)||(disc==="basketball"&&BD))return null; // HOCKEY-SHOOTOUT / BASKETBALL-DREIER-SHOOTOUT: eigenes HUD in der Leinwand
     const p=HUD_PROFIL[disc];
     // `nurWenn` (Climbing, 18.11.): ein Profil, das nur fuer EIN Format einer Disziplin gilt (Canyon) -- im
     // anderen Format behaelt die Disziplin ihr altes HUD.
@@ -65337,6 +65860,32 @@
         const r=d.art==="torwart"?(d.stand[0]<d.stand[1]?1:d.stand[0]>d.stand[1]?0:0.5):(d.stand[0]>d.stand[1]?1:d.stand[0]<d.stand[1]?0:0.5);
         return {brett:i, a:[d.a.n], b:[d.b.n], status:d.fertig?"fertig":d.begonnen?"live":"offen", dran:!!d.dran, stand:[d.stand[0],d.stand[1]],
           punkte:d.begonnen||d.fertig?r:null, ...(d.art==="torwart"?{weniger:true,label:"Torwart · Gegentore"}:{label:"Schütze "+(i+1)})};
+      });
+      return basis;
+    }
+    // BASKETBALL-DREIER-SHOOTOUT (29.11.): Fortschritt je Spieler aus seinen Duellen, Duell-Leiste (Schuetze i gegen Schuetze i),
+    // Stand im Mass der Buchung (bdSeiten). Werte = bdWert auf dem gezeigten Stand (gezeigt = gebucht).
+    if(chassis==="feldspiel"&&disc==="basketball"&&BD){
+      const tt=fsT;
+      basis.fortschritt=done?1:kl01(tt/Math.max(1,BD.dauer));
+      basis.seiten=bdSeiten();
+      basis.wertungsModus=BD.wertung;
+      basis.basketballFormat="dreier";
+      const anteil=(fs)=>{ if(!fs.length)return 1; let a=0; for(const f of fs)a+=kl01((tt-f.start)/Math.max(0.1,f.ende-f.start)); return kl01(a/fs.length); };
+      const duelle=bdDuelle();
+      for(const s of [0,1])for(const u of (FSTEAM[s]||[])){
+        const z=BD.zahl.get(u)||{};
+        const eigene=BD.fenster.filter(f=>f.schuetzen.includes(u));
+        const brett=duelle.findIndex(d=>d.a===u||d.b===u);
+        basis.spieler.push({n:u.n, seite:s, wert:bdWert(u), fortschritt:done?1:anteil(eigene), art:"summe", torwart:false,
+          basis:0, brett:brett>=0?brett:null, live:null,
+          bd:{punkte:z.punkte||0,wuerfe:z.wuerfe||0,treffer:z.treffer||0,guete:+(z.xp||0).toFixed(2),
+            dran:BD.fenster.some(f=>f.schuetzen.includes(u)&&tt>=f.ansage&&tt<f.ende)}});
+      }
+      basis.duelle=duelle.map((d,i)=>{
+        const r=d.stand[0]>d.stand[1]?1:d.stand[0]<d.stand[1]?0:0.5;
+        return {brett:i, a:[d.a.n], b:[d.b.n], status:d.fertig?"fertig":d.begonnen?"live":"offen", dran:!!d.dran, stand:[d.stand[0],d.stand[1]],
+          punkte:d.begonnen||d.fertig?r:null, label:"Duell "+(i+1)};
       });
       return basis;
     }
@@ -66956,6 +67505,10 @@
         :(istFeldspiel(disc)&&HS&&disc==="hockey")?FSTEAM[seite].map(x=>{ const z=HS.zahl.get(x)||{}, kmax=Math.max(1,...FSTEAM[0].concat(FSTEAM[1]).map(hsWert));
           return {n:x.n,down:false,id:x.id,hp:Math.max(0,hsWert(x)),max:kmax,
             leiste:{wert:Math.max(0,hsWert(x)),max:kmax,wort:"Impact",zusatz:x.torwart?(z.saves||0)+" P · "+(z.gegentore||0)+" GT":(z.tore||0)+" T · "+(z.schuesse||0)+" S"}}; })
+        // BASKETBALL-DREIER-SHOOTOUT (29.11.): Kachel = Spielerwert der Buchung (bdWert), Zeile Punkte/Treffer.
+        :(istFeldspiel(disc)&&BD&&disc==="basketball")?FSTEAM[seite].map(x=>{ const z=BD.zahl.get(x)||{}, kmax=Math.max(1,...FSTEAM[0].concat(FSTEAM[1]).map(bdWert));
+          return {n:x.n,down:false,id:x.id,hp:Math.max(0,bdWert(x)),max:kmax,
+            leiste:{wert:Math.max(0,bdWert(x)),max:kmax,wort:"Impact",zusatz:(z.punkte||0)+" P · "+(z.treffer||0)+"/"+(z.wuerfe||0)}}; })
         :istFeldspiel(disc)?FSTEAM[seite].map(x=>({n:x.n,down:false,id:x.id,
           hp:(fsStand.spieler.get(x.id)||{punkte:0}).punkte,
           max:Math.max(1,...FSTEAM[0].concat(FSTEAM[1]).map(y=>(fsStand.spieler.get(y.id)||{punkte:0}).punkte)),
@@ -67180,7 +67733,7 @@
       // Football-Fix (Punkt 1, s. updateHudFeldspiel()-Kommentar): dieselbe Quelle wie die
       // Scoreline -- `fsPunkte` statt des um die Extra-Punkte hinterherhinkenden
       // `fsStand.team` (= fsBisher().team).
-      ? (HS&&disc==="hockey"?hsSeiten().map(hsZahl).join(" : "):(fsPunkte[0]+" : "+fsPunkte[1]))
+      ? (HS&&disc==="hockey"?hsSeiten().map(hsZahl).join(" : "):(BD&&disc==="basketball"?bdSeiten().map(hsZahl).join(" : "):(fsPunkte[0]+" : "+fsPunkte[1])))
       // S2 (TDM-Broadcast-Paket, 07.10., Plan Abschnitt 3/4): hier stand bisher "Lebende
       // nL:nR" -- dieselbe Reihenfolge wie die "Ueberzahl"-Zeile im Bug, aber eine ANDERE
       // Groesse als die Scoreline direkt darueber (#score zeigt Ausschaltungen). Unter Respawn
@@ -68086,18 +68639,19 @@
     // HOCKEY-SHOOTOUT (29.11.): der Stand im gewaehlten Mass (Team-Score = Tore, Solo-Duelle = gewonnene Duelle), dieselbe
     // Funktion wie die Buchung (hsSeiten -> spieleFeldspiel `seiten`).
     if(HS&&feldspielDisc==="hockey"){ const [a,b]=hsSeiten(); return {a,b,text:hsZahl(a)+" : "+hsZahl(b)}; }
+    if(BD&&feldspielDisc==="basketball"){ const [a,b]=bdSeiten(); return {a,b,text:hsZahl(a)+" : "+hsZahl(b)}; } // BASKETBALL-DREIER-SHOOTOUT (29.11.)
     return {a:fsPunkte[0], b:fsPunkte[1], text:fsPunkte[0]+" : "+fsPunkte[1]};
   }
   function fsSieger(){ const {a,b}=fsStand(); return a===b?null:(a>b?0:1); }
   // EINHEIT DES STANDS (Punkt 17): Hockey zaehlt Tore, Basketball/Football Punkte --
   // dieselben Disziplin-Flags, die der Rest der Feldspiel-Logik ohnehin schon liest.
-  function fsEinheitLabel(){ return istHockey()?(HS&&HS.wertung==="solo"?"Duelle":"Tore"):"Punkte"; }
+  function fsEinheitLabel(){ return istHockey()?(HS&&HS.wertung==="solo"?"Duelle":"Tore"):(BD&&feldspielDisc==="basketball"&&BD.wertung==="solo"?"Duelle":"Punkte"); }
   function renderEndstandFeldspiel(){
     endstandPodAus();
     const sieger=fsSieger(), stand=fsStand();
     document.getElementById("esieger").textContent=
       // WERTUNGSMODUS (28.11.): Feldspiele sind fest Team-Score -- der Banner nennt es wie Buehne und Bahn ("87 : 79 Punkte · Team-Score").
-      (wertungsModusVon(feldspielDisc)?siegerBannerText(sieger,stand.text+" "+fsEinheitLabel(),WM_TEXT[HS&&feldspielDisc==="hockey"?HS.wertung:"team"])
+      (wertungsModusVon(feldspielDisc)?siegerBannerText(sieger,stand.text+" "+fsEinheitLabel(),WM_TEXT[HS&&feldspielDisc==="hockey"?HS.wertung:(BD&&feldspielDisc==="basketball"?BD.wertung:"team")])
         :siegerBannerText(sieger,stand.text,fsEinheitLabel()));
     setzeEsiegerKlasse(sieger);
     const w=wertungVon(disc);
@@ -73336,11 +73890,11 @@
       // die drei Vorab-Disziplinen bleibt es null — kein Sonderfall im Motor, einfach
       // mitgesichert wie alles andere.
       // HS/HS_SKILL: der Zustand eines Hockey-Shootouts (29.11.), null im Feldspiel.
-      sichern:()=>({disc, feldspielDisc, FSTEAM, fsZuege, fsZeiger, fsAkt, fsT, fsPunkte, done, fsLive, fsSchiri, kontaktSeed, HS, HS_SKILL}),
+      sichern:()=>({disc, feldspielDisc, FSTEAM, fsZuege, fsZeiger, fsAkt, fsT, fsPunkte, done, fsLive, fsSchiri, kontaktSeed, HS, HS_SKILL, BD, BD_SKILL}),
       zurueck:(a)=>{disc=a.disc; feldspielDisc=a.feldspielDisc; FSTEAM=a.FSTEAM; if(a.kontaktSeed!=null)kontaktSeed=a.kontaktSeed;
                     fsZuege=a.fsZuege; fsZeiger=a.fsZeiger; fsAkt=a.fsAkt; fsT=a.fsT;
                     fsPunkte=a.fsPunkte; done=a.done; fsLive=a.fsLive; fsSchiri=a.fsSchiri;
-                    HS=a.HS||null; HS_SKILL=a.HS_SKILL||new WeakMap();},
+                    HS=a.HS||null; HS_SKILL=a.HS_SKILL||new WeakMap(); BD=a.BD||null; BD_SKILL=a.BD_SKILL||new WeakMap();},
       vorher:()=>{disc=fd; feldspielDisc=fd;},
       bau:(saat)=>{feldspielDisc=fd; bauFeldspiel(saat);},
       // Opus-Review-Fund (30.08.): das Budget stand bei 120 — exakt SPIELDAUER_BASKETBALL,
@@ -73360,7 +73914,7 @@
       // Je Disziplin abgeleitet, nicht mehr fest aus Basketballs Konstante: Hockey faehrt
       // 240 s, Basketball 360 s, die Vorab-Disziplinen so lange wie ihre Zuege dauern.
       // Die 60 s Reserve fuer Standphasen bleiben unveraendert.
-      lauf:()=>{const budget=(HS?HS.dauer:(spieldauerVon(fd)||SPIELDAUER_BASKETBALL))+60; // HOCKEY-SHOOTOUT: eigene Dauer
+      lauf:()=>{const budget=(HS?HS.dauer:(BD?BD.dauer:(spieldauerVon(fd)||SPIELDAUER_BASKETBALL)))+60; // HOCKEY-SHOOTOUT: eigene Dauer
                 let g=0; while(!done&&g<budget){ stepFeldspiel(1/60); g+=1/60; }},
       namen:()=>[...FSTEAM[0],...FSTEAM[1]].map(u=>u.n),
       wert:()=>{const o={}; for(const u of [...FSTEAM[0],...FSTEAM[1]])
@@ -75812,8 +76366,9 @@
       const torwartNamen=new Set([...FSTEAM[0],...FSTEAM[1]].filter(u=>u.torwart).map(u=>u.n));
       const boxscore=namen.map(n=>({name:n,wert:wert[n]??0,...(torwartNamen.has(n)?{torwart:true}:{})}));
       // HOCKEY-SHOOTOUT (29.11.): der Stand im gewaehlten Mass (Team-Score = Tore, Solo-Duelle = gewonnene Duelle).
-      const seiten=HS?hsSeiten():[fsPunkte[0],fsPunkte[1]];
-      const hsInfo=HS?{hockeyModus:"shootout",wertungsModus:HS.wertung,tore:[HS.tore[0],HS.tore[1]]}:null;
+      const seiten=HS?hsSeiten():(BD?bdSeiten():[fsPunkte[0],fsPunkte[1]]);
+      const hsInfo=HS?{hockeyModus:"shootout",wertungsModus:HS.wertung,tore:[HS.tore[0],HS.tore[1]]}
+        :BD?{basketballFormat:"dreier",wertungsModus:BD.wertung,punkte:[BD.punkte[0],BD.punkte[1]]}:null;
       // "SPIEL DES TAGES" (Task #31 Paket 1, Klasse A, s. Kommentar bei
       // berechneFeldspielMomente() oben): VOR M.zurueck(), das `fsZuege` auf den Stand vor
       // diesem Aufruf zuruecksetzt -- die Nachlese muss das Protokoll DIESES Laufs lesen.
@@ -77555,6 +78110,60 @@
       return vorher;
     },
     hockeyModusKonstante:()=>hsKopie(HS_KONSTANTE),
+    // BASKETBALL-DREIER-SHOOTOUT (29.11.) -- MESSHEBEL, Muster `hockeyModus`: `basketballFormat("dreier"|"standard"|obj|null)`.
+    // "dreier" = der Dreier-Shootout fuer jedes Basketballspiel, "standard" = das Feldspiel, Objekt = Dreier-Shootout mit
+    // Konstanten-Ueberschreibung (flach; `rezept`, `kanal`, `durchgaenge` werden gemischt; `wertung:"team"|"solo"` waehlt den
+    // Wertungsmodus; `jeSeite` die Kadergroesse der Anzeige), null = Kader-Umschlag (`formatByDisciplineId.basketballFormat`).
+    // Liefert den vorherigen Stand zurueck. Baut neu auf, wenn Basketball gerade gezeigt wird (Sichtpruefung).
+    basketballFormat:(m)=>{
+      const vorher={explizit:BD_EXPLIZIT,wertung:BD_WM_EXPLIZIT,regel:bdKopie(BD_REGEL)};
+      const basis=bdKopie(BD_KONSTANTE);
+      BD_WM_EXPLIZIT=null;
+      if(m==null){ BD_EXPLIZIT=null; BD_REGEL=basis; if(BD_JE_SEITE_VORHER!=null){ FELDSPIEL_ART.basketball.jeSeite=BD_JE_SEITE_VORHER; BD_JE_SEITE_VORHER=null; } }
+      else if(m==="standard"||m==="feld"||m==="aus"){ BD_EXPLIZIT="standard"; BD_REGEL=basis; }
+      else if(m==="dreier"){ BD_EXPLIZIT="dreier"; BD_REGEL=basis; }
+      else if(typeof m==="object"){
+        BD_EXPLIZIT="dreier";
+        const o=bdKopie(m); const w=o.wertung; delete o.wertung;
+        if(o.jeSeite){ if(BD_JE_SEITE_VORHER==null)BD_JE_SEITE_VORHER=FELDSPIEL_ART.basketball.jeSeite; FELDSPIEL_ART.basketball.jeSeite=o.jeSeite; } delete o.jeSeite;
+        BD_REGEL={...basis,...o,rezept:{...basis.rezept,...(o.rezept||{})},kanal:{...basis.kanal,...(o.kanal||{})},durchgaenge:{...basis.durchgaenge,...(o.durchgaenge||{})}};
+        if(w==="team"||w==="solo")BD_WM_EXPLIZIT=w;
+      }
+      if(disc==="basketball"&&!running&&!(typeof sondenAktiv!=="undefined"&&sondenAktiv)){ try{ reset(); }catch(e){} }
+      return vorher;
+    },
+    basketballFormatKonstante:()=>bdKopie(BD_KONSTANTE),
+    // Lesesonde fuer Tests und Sichtpruefung: Duelle, Wuerfe, Zaehler, Stand (gezeigt = gebucht). Read-only.
+    basketballDreierStand:()=>BD?{dauer:BD.dauer,n:BD.n,wertung:BD.wertung,t:fsT,done,seiten:bdSeiten(),punkte:[BD.punkte[0],BD.punkte[1]],
+      fenster:BD.fenster.map(f=>({nr:f.nr,durchgang:f.durchgang,index:f.index,schuetzen:f.schuetzen.map(u=>u?u.n:null),ansage:+f.ansage.toFixed(3),start:+f.start.toFixed(3),ende:+f.ende.toFixed(3)})),
+      wuerfe:BD.wuerfe.map(e=>({fenster:e.fenster,seite:e.seite,schuetze:e.schuetze.n,art:e.art,stand:e.stand,idx:e.idx,wert:e.wert,p:+e.p.toFixed(4),tor:e.tor,schnell:e.schnell,heiss:e.heiss,tRel:+e.tRel.toFixed(3),tAus:+e.tAus.toFixed(3)})),
+      spieler:[...FSTEAM[0],...FSTEAM[1]].map(u=>({n:u.n,seite:u.side,eig:u.eig,...(BD.zahl.get(u)||{}),wert:bdWert(u),teile:bdWertTeile(u)})),
+      duelle:bdDuelle().map(d=>({art:d.art,i:d.i,a:d.a.n,b:d.b.n,stand:d.stand,fertig:d.fertig}))}:null,
+    // Bewegungs-Sonde (Sichtpruefung, Muster hockeyShootoutBewegung): spielt einen Dreier-Shootout und zaehlt Spruenge je Tick
+    // ueber `sprungPx`, Zittern (Richtungsumkehr > 150 Grad) und Stapeln (zwei Figuren naeher als 10 px). Read-only.
+    basketballDreierBewegung:(saat,jeSeite,sprungPx)=>{
+      const M=MOTOREN.basketball; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      const art=FELDSPIEL_ART.basketball, alt=art.jeSeite, exAlt=BD_EXPLIZIT;
+      try{
+        BD_EXPLIZIT="dreier"; feldspielDisc="basketball"; if(jeSeite)art.jeSeite=jeSeite; bauFeldspiel(saat||1337); art.jeSeite=alt;
+        const SP=sprungPx||14, alle=[...FSTEAM[0],...FSTEAM[1]];
+        const z=new Map(alle.map(u=>[u,{x:u.x,y:u.y,vx:0,vy:0,spruenge:0,maxSchritt:0,zittern:0}]));
+        let stapel=0, ticks=0, guard=0;
+        while(!done&&guard<80000){
+          stepFeldspiel(1/60); guard++; ticks++;
+          for(const u of alle){
+            const q=z.get(u), dx=u.x-q.x, dy=u.y-q.y, d=Math.hypot(dx,dy);
+            q.x=u.x; q.y=u.y;
+            if(d>SP)q.spruenge++; else if(d>q.maxSchritt)q.maxSchritt=d;
+            if(d>0.5&&Math.hypot(q.vx,q.vy)>0.5){ const c=(dx*q.vx+dy*q.vy)/(d*Math.hypot(q.vx,q.vy)); if(c<-0.866)q.zittern++; }
+            if(d>0.5){ q.vx=dx; q.vy=dy; }
+          }
+          for(let i=0;i<alle.length;i++)for(let j=i+1;j<alle.length;j++)if(Math.hypot(alle[i].x-alle[j].x,alle[i].y-alle[j].y)<10)stapel++;
+        }
+        return {ticks,dauer:+fsT.toFixed(2),stapel,spieler:alle.map(u=>({n:u.n,seite:u.side,...z.get(u),x:undefined,y:undefined,vx:undefined,vy:undefined}))};
+      } finally { BD_EXPLIZIT=exAlt; art.jeSeite=alt; M.zurueck(g); }
+    },
     // Lesesonde fuer Tests und Sichtpruefung: Fenster, Schuesse, Zaehler, Stand (gezeigt = gebucht). Read-only.
     hockeyShootoutStand:()=>HS?{dauer:HS.dauer,n:HS.n,wertung:HS.wertung,t:fsT,done,seiten:hsSeiten(),tore:[HS.tore[0],HS.tore[1]],
       fenster:HS.fenster.map(f=>({nr:f.nr,seite:f.seite,schuetze:f.schuetze.n,tw:f.tw?f.tw.n:null,start:+f.start.toFixed(3),ende:+f.ende.toFixed(3),schuesse:f.schussZahl,durchgang:f.durchgang})),
@@ -77899,6 +78508,10 @@
               ...(o.hockeyShootoutDiag&&dId==="hockey"&&HS?{hs:(()=>{ const t=hsWertTeile(u)||{}; const z=HS.zahl.get(u)||{};
                 return {feld:t.feld||0,verh:t.verh||0,tw:!!t.tw,beides:!!(z.twSchuesse&&!u.torwart),tore:z.tore||0,schuesse:z.schuesse||0,xg:+(z.xg||0).toFixed(4),
                   direkt:z.direkt||0,twSchuesse:z.twSchuesse||0,gegentore:z.gegentore||0,saves:z.saves||0}; })()}:{}),
+              // BASKETBALL-DREIER-DIAGNOSE (29.11., nur mit `o.dreierDiag`): Wertteile und Zaehler je Spieler.
+              ...(o.dreierDiag&&dId==="basketball"&&BD?{bd:(()=>{ const t=bdWertTeile(u)||{}; const z=BD.zahl.get(u)||{};
+                return {punkte:z.punkte||0,guete:+(z.xp||0).toFixed(4),wuerfe:z.wuerfe||0,treffer:z.treffer||0,schnell:z.schnell||0,
+                  money:z.money||0,moneyT:z.moneyT||0,tief:z.tief||0,tiefT:z.tiefT||0}; })()}:{}),
               ...(o.hockeyRollenDiag&&dId==="hockey"?{hk:(()=>{ const r=hkRolleRoh(u), t=hkWertTeile(u)||{};
                 return {rolle:u.torwart?"tor":r?r.fokus:null,off:t.off||0,def:t.def||0,minus:t.minus||0,xgv:t.xgv||0,xa:t.xa||0,
                   gest:t.gest||0,linie:t.linie||0,tore:u.punkte,schuesse:u.feldwuerfe,vorlagen:u.assists,steals:u.steals,
@@ -77925,6 +78538,7 @@
             ...(kapitaenName!=null?{kapitaen:kapitaenName}:{}),
             ...(bbDiagStand?{bbTeam:bbDiagStand.team,bbPunkte:[fsPunkte[0],fsPunkte[1]],bbRegel:bbR?"defense":"puste"}:{}),
             ...(o.hockeyRollenDiag&&dId==="hockey"?{hkTore:[fsPunkte[0],fsPunkte[1]],hkRegel:hkR?"rollen":"neu"}:{}),
+            ...(o.dreierDiag&&dId==="basketball"&&BD?{bdPunkte:[BD.punkte[0],BD.punkte[1]],bdSeiten:bdSeiten(),bdN:BD.n,bdWertung:BD.wertung,bdDauer:BD.dauer}:{}),
             ...(o.hockeyShootoutDiag&&dId==="hockey"&&HS?{hsTore:[HS.tore[0],HS.tore[1]],hsSeiten:hsSeiten(),hsN:HS.n,hsWertung:HS.wertung,hsDauer:HS.dauer}:{}),
             // BUEHNEN-DIAGNOSE (04.10., additiv wie `zielDiag`): nur mit `o.buehneDiag` — die
             // Brett-/Haltungskennzahlen der Nachtkonzept-Mechaniken (s. buehneDiagVon()). Ohne
@@ -77955,6 +78569,7 @@
               ...(u.bb?{bb:u.bb}:{}),
               ...(u.hk?{hk:u.hk}:{}),
               ...(u.hs?{hs:u.hs}:{}),
+              ...(u.bd?{bd:u.bd}:{}),
               ...(u.kulisseOW!=null?{eigKulisse:Math.round(u.eigKulisse*100)/100,kulisse:u.kulisse,
                 kulisseOW:Math.round(u.kulisseOW*100)/100}:{}),
               // ZUGANGS-DIAGNOSE durchreichen (s. `feld` oben) — `zugang` ist immer eine

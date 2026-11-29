@@ -1,0 +1,8 @@
+team-6v6-1920-ansage.jpg  t=37.30  Stand 26 : 7  Uhr Duell 2 von 6 · Ansage  Seitenscroll true
+team-6v6-1920-start.jpg  t=41.90  Stand 27 : 8  Uhr Duell 2 von 6 · 27,0 s  Seitenscroll true
+team-6v6-1920-moneyball.jpg  t=43.44  Stand 30 : 8  Uhr Duell 2 von 6 · 25,5 s  Seitenscroll true
+team-6v6-1920-lauf.jpg  t=53.90  Stand 34 : 9  Uhr Duell 2 von 6 · 15,0 s  Seitenscroll true
+team-6v6-1920-tief.jpg  t=56.81  Stand 35 : 12  Uhr Duell 2 von 6 · 12,1 s  Seitenscroll true
+team-6v6-1920-spaet.jpg  t=65.90  Stand 37 : 13  Uhr Duell 2 von 6 · 3,0 s  Seitenscroll true
+team-6v6-1920-ende.jpg  t=216.80  Stand 99 : 65  Uhr Dreier-Shootout · Ende  Seitenscroll true
+Seitenfehler: []

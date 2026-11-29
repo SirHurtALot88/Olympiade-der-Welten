@@ -389,7 +389,7 @@ export default function ArenaHudErlebnis({
     return typeof d?.playerCount === "number" ? d.playerCount : null;
   }, [gameState.seasonState?.disciplineSchedule, gameState.disciplines, matchdayId, disc]);
   const ppSkala = useMemo(() => ppSkalaModus(gameState, matchdayId), [gameState, matchdayId]);
-  const regel: "alt" | "neu" | "defense" | "rollen" | "shootout" = useMemo(() => {
+  const regel = useMemo((): "alt" | "neu" | "defense" | "rollen" | "shootout" | "dreier" => {
     // HOCKEY-SHOOTOUT (29.11., lib/resolve/hockey-modus.ts): eigene Referenz, eigene Anker.
     if (disc === "hockey") return hockeyRegelFuer(gameState, matchdayId);
     if (disc === "basketball") return basketballFormatFuer(gameState, matchdayId);
@@ -442,7 +442,7 @@ export default function ArenaHudErlebnis({
       const schluessel = `${eignung ?? "?"}|${torwart ? 1 : 0}`;
       const alt = erwartungCache.current.get(schluessel);
       if (alt) return alt;
-      const quantile = arenaPpsQuantile(disc, playerCount, arenaPpsRolle(disc, torwart, regel), regel === "alt" ? "alt" : regel === "shootout" ? "shootout" : "neu");
+      const quantile = arenaPpsQuantile(disc, playerCount, arenaPpsRolle(disc, torwart, regel), regel === "alt" ? "alt" : regel === "shootout" ? "shootout" : regel === "dreier" ? "dreier" : "neu");
       const lage = eignung == null ? 0.5 : eignungsLage(eignung, gruppe);
       const e = quantile
         ? erwartungAusEignung({ lage, rho: rangtreueFuer(disc), quantile, ppAusWert: (w) => ppAusWert(w, torwart) })
@@ -532,7 +532,14 @@ export default function ArenaHudErlebnis({
       const s = x._s;
       const anteil = `trägt ${Math.round((Math.max(0, x.impact) / seiteSumme[x.seite]!) * 100)} %`;
       const duell = sortierteDuelle?.find((d) => d.brett === x.brett) ?? null;
-      if (s.hs) {
+      if (s.bd) {
+        // BASKETBALL-DREIER-SHOOTOUT (29.11.): Treffer-Punkte, Treffer/Würfe, Wurfgüte (erwartete Punkte).
+        const h = s.bd;
+        x.zeile = <><b className="t">{h.punkte}</b> Punkte · {h.treffer}/{h.wuerfe} Treffer · Güte {de1(h.guete)}</>;
+        x.duellLabel = duell?.label ?? null;
+        x.dran = h.dran;
+        x.wartet = !h.dran && h.wuerfe === 0 && !stand.done && stand.fortschritt > 0;
+      } else if (s.hs) {
         // HOCKEY-SHOOTOUT (29.11.): Tore · Schüsse · xG (Schütze) bzw. Paraden · Gegentore · Fangquote (Torwart).
         const h = s.hs;
         const aufs = h.paraden + h.gegentore;
@@ -574,7 +581,7 @@ export default function ArenaHudErlebnis({
     }
     // Stand und Ergebnis
     const zahlen = stand.seiten ?? parseStand(stand.stand);
-    const mass = hudWertungsMass(disc, stand.wertungsModus ?? modus, playerCount, istPod, stand.hockeyModus ?? (regel === "shootout" ? "shootout" : null));
+    const mass = hudWertungsMass(disc, stand.wertungsModus ?? modus, playerCount, istPod, stand.hockeyModus ?? (regel === "shootout" ? "shootout" : null), stand.basketballFormat ?? (regel === "dreier" ? "dreier" : null));
     let e1: [number, number] | null = null;
     if (zahlen && !istPod) {
       const [a, b] = zahlen;
@@ -585,6 +592,8 @@ export default function ArenaHudErlebnis({
       const anders = !!(stand.wertungsModus && WERTUNGS_MODUS_TABELLE[disc] && stand.wertungsModus !== WERTUNGS_MODUS_TABELLE[disc]!.heute);
       // HOCKEY-SHOOTOUT (29.11.): Margen des Shootouts (Tore bzw. gewonnene Duelle), wie die Buchung (legacy-matchday-resolve-engine).
       const shootout = disc === "hockey" && (stand.hockeyModus === "shootout" || regel === "shootout");
+      // BASKETBALL-DREIER-SHOOTOUT (29.11.): Margen des Dreier-Shootouts (Punkte bzw. gewonnene Duelle), wie die Buchung.
+      const dreier = disc === "basketball" && (stand.basketballFormat === "dreier" || regel === "dreier");
       e1 = berechneDuellErgebnisE1({
         disciplineId: disc,
         playerCount,
@@ -593,7 +602,7 @@ export default function ArenaHudErlebnis({
         seiten: [a, b],
         leistungEigen: mittel(0),
         leistungGegner: mittel(1),
-        variante: shootout ? ((stand.wertungsModus ?? modus) === "solo" ? "shootoutSolo" : "shootout") : anders ? "modusAnders" : undefined,
+        variante: dreier ? ((stand.wertungsModus ?? modus) === "solo" ? "dreierSolo" : "dreier") : shootout ? ((stand.wertungsModus ?? modus) === "solo" ? "shootoutSolo" : "shootout") : anders ? "modusAnders" : undefined,
       }).ergebnis;
     }
     // Am Ende steht das gebuchte Ergebnis da (gezeigt = gebucht), sobald es vorliegt.

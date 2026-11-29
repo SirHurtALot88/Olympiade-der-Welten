@@ -277,6 +277,266 @@
             "n": 31
           }
         }
+      },
+      "duellDreier": {
+        "margeQuelle": "marge",
+        "knoten": [
+          8,
+          16,
+          24,
+          39.6,
+          47,
+          58.2,
+          67,
+          76,
+          83,
+          93.4,
+          105.2,
+          120.1,
+          127
+        ],
+        "lP5": 0.496,
+        "lP50": 1.375,
+        "lP95": 2.626,
+        "n": 1198,
+        "feldgroessen": {
+          "2": {
+            "knoten": [
+              14,
+              20,
+              25.9,
+              39.8,
+              48,
+              59.6,
+              68,
+              78,
+              89,
+              98.2,
+              110.1,
+              122,
+              127
+            ],
+            "n": 240,
+            "lP5": 0.496,
+            "lP50": 1.375,
+            "lP95": 2.626
+          },
+          "3": {
+            "knoten": [
+              11.8,
+              16.9,
+              26,
+              39.6,
+              47,
+              58.2,
+              67,
+              76,
+              83,
+              93.4,
+              105.2,
+              120.1,
+              132
+            ],
+            "n": 239,
+            "lP5": 0.496,
+            "lP50": 1.375,
+            "lP95": 2.626
+          },
+          "4": {
+            "knoten": [
+              8,
+              16,
+              24,
+              41.8,
+              53.7,
+              62.6,
+              77,
+              93,
+              106.3,
+              117.2,
+              136.2,
+              149.1,
+              160.05
+            ],
+            "n": 240,
+            "lP5": 0.504,
+            "lP50": 1.406,
+            "lP95": 2.642
+          },
+          "5": {
+            "knoten": [
+              4.975,
+              9.95,
+              13,
+              21.8,
+              29,
+              37,
+              43,
+              52.4,
+              63,
+              74,
+              86,
+              96.05,
+              102.1
+            ],
+            "n": 240,
+            "lP5": 0.217,
+            "lP50": 1.339,
+            "lP95": 2.014
+          },
+          "6": {
+            "knoten": [
+              4.9,
+              6.9,
+              11,
+              20,
+              25,
+              33.2,
+              41,
+              50.8,
+              60,
+              72.4,
+              86,
+              101,
+              110.15
+            ],
+            "n": 239,
+            "lP5": 0.639,
+            "lP50": 1.319,
+            "lP95": 2.624
+          }
+        },
+        "abgeleitet": "29.11. Basketball-Dreier-Shootout (docs/design/basketball-dreier-bau-29-11.md): aus dem Motor gemessen, scripts/miss-basketball-dreier-anker.mjs 48 (Kader-Familie live-save, Saatstrom 500000, OLY_FORM_MODUS=echt): Punkte-Marge (Team-Score); Leistungs-Anker lP5/lP50/lP95 aus duell (Regel defense) uebernommen, die C2-Anker legen die PP beider Formate auf dieselbe Skala"
+      },
+      "duellDreierSolo": {
+        "margeQuelle": "marge",
+        "knoten": [
+          1,
+          2,
+          2,
+          2,
+          3,
+          3,
+          3,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "lP5": 0.496,
+        "lP50": 1.375,
+        "lP95": 2.626,
+        "n": 1144,
+        "feldgroessen": {
+          "2": {
+            "knoten": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "n": 230,
+            "lP5": 0.496,
+            "lP50": 1.375,
+            "lP95": 2.626
+          },
+          "3": {
+            "knoten": [
+              1,
+              1,
+              1.8,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3
+            ],
+            "n": 239,
+            "lP5": 0.496,
+            "lP50": 1.375,
+            "lP95": 2.626
+          },
+          "4": {
+            "knoten": [
+              1,
+              2,
+              2,
+              3,
+              4,
+              4,
+              4,
+              4,
+              4,
+              4,
+              4,
+              4,
+              4
+            ],
+            "n": 224,
+            "lP5": 0.504,
+            "lP50": 1.406,
+            "lP95": 2.642
+          },
+          "5": {
+            "knoten": [
+              1,
+              1,
+              1,
+              2,
+              3,
+              3,
+              3,
+              5,
+              5,
+              5,
+              5,
+              5,
+              5
+            ],
+            "n": 238,
+            "lP5": 0.217,
+            "lP50": 1.339,
+            "lP95": 2.014
+          },
+          "6": {
+            "knoten": [
+              1,
+              2,
+              2,
+              2,
+              2,
+              3,
+              4,
+              4,
+              4,
+              6,
+              6,
+              6,
+              6
+            ],
+            "n": 213,
+            "lP5": 0.639,
+            "lP50": 1.319,
+            "lP95": 2.624
+          }
+        },
+        "abgeleitet": "29.11. Basketball-Dreier-Shootout (docs/design/basketball-dreier-bau-29-11.md): aus dem Motor gemessen, scripts/miss-basketball-dreier-anker.mjs 48 (Kader-Familie live-save, Saatstrom 500000, OLY_FORM_MODUS=echt): Marge in gewonnenen Duellen (Solo-Duelle); Leistungs-Anker lP5/lP50/lP95 aus duell (Regel defense) uebernommen, die C2-Anker legen die PP beider Formate auf dieselbe Skala"
       }
     },
     "battlefield": {
@@ -5587,5 +5847,8 @@
   "kampfRegelQuellen": "KAMPF-REGEL (28.11., docs/design/kampf-tdm-minidm-28-11.md): `duellKampfAlt` (TDM) und `podKampfAlt` (Mini-DM) = die Anker vor der neuen Zielwahl. Die Anker der neuen Regel bleiben gleich: K.o.-Marge (TDM, p50/p90 je k=2..6) und Spanne der Rundenpunkte (Mini-DM, p50/p90 je k) sind neu wie alt gemessen gleich (Kader-Familie, Node-Motor).",
   "zeitfahrenStreckeQuellen": "ZEITFAHREN-STRECKE (28.11., docs/design/zeitfahren-laenger-28-11.md, lib/resolve/zeitfahren-strecke.ts): die lange Strecke (Faktor 1,4, Startabstand 2,2 Sim-s) rechnet je Meter wie die alte; gemessen auf der Kader-Familie (Node-Motor, OLY_FORM_MODUS=echt, 5 Paarungen x 40 Saaten, 2400 Spielerwerte je Regel): Rohwert (bahnTeamstand().punkte) p10..p99,5 neu/alt 1,000-1,001, Siegmarge p10..p99,5 0,997-1,000. Die Werte der langen Strecke sind deshalb die alten; `...StreckeAlt`/`feldgroessenAlt` sind Kopien fuer Spieltage auf der alten Strecke (gezeigt = gebucht).",
   "takeshiKursQuellen": "TAKESHI-KURS (29.11., docs/design/spieldauer-runde2-29-11.md Abschnitt 4, lib/resolve/takeshi-kurs.ts): `takeshis-castleKursAlt` = die Werte vor dem langen Kurs, unveraendert (Spieltage auf dem alten Kurs, gezeigt = gebucht). `takeshis-castle` = langer Kurs: die bisherigen Werte x Verhaeltnis lang/alt aus dem Motor-Proxy scripts/miss-takeshi-anker-proxy.ts (Kader-Familie, 210 Vierergruppen x 2 Stroeme je k, OLY_FORM_MODUS=echt). E1: Spanne Platz 1-4 je Lage, Faktor je k = Median der Lagen-Verhaeltnisse; lP5/50/95 bleiben (stehen auf C2-PP).",
-  "buehneInhaltQuellen": "BUEHNE MEHR INHALT (29.11., docs/design/buehne-mehr-inhalt-29-11.md, lib/resolve/buehne-inhalt.ts): `duell` gilt fuer drei Runden / Gaenge / Partien, `duellInhaltAlt` (und im anderen Wertungsmodus `duellModusAndersInhaltAlt`) sind die bisherigen Anker (ein Block). Showcase (Marge in Punkten) und Wettessen (relative Marge) je Lage mit dem gepoolten gemessenen Verhaeltnis neu/alt skaliert (Kader-Familie, Node-Motor, OLY_FORM_MODUS=echt, Feldgroessen 2-6 je 5 Paarungen x 40 Saaten, beide Regeln auf denselben Saaten); Speed-Schach (Brettpunkte) und die Solo-Duelle (gewonnene Paarungen) gemessen gleich -> unveraendert. Leistung lP5/lP50/lP95 unveraendert (C2-PP, ueber die je Regel gefuehrte Referenz normiert). Verhaeltnisse: {\"showcase\": {\"quelle\": \"marge\", \"verhaeltnisJeLage\": [4.3542, 3.2453, 3.3304, 2.8559, 2.8821, 3.0, 2.8293, 2.8906, 3.0585, 3.0546, 3.0924, 2.9737, 2.9478]}, \"wettessen\": {\"quelle\": \"relativ\", \"verhaeltnisJeLage\": [1.0857, 0.887, 0.9158, 0.8828, 0.9363, 0.9108, 0.9474, 0.9364, 0.9652, 0.9702, 0.9542, 0.9477, 0.9828]}, \"speed-schach\": \"unveraendert (Brettpunkte ganzzahlig/halb, Quantile neu = alt je Feldgroesse)\"}"
+  "buehneInhaltQuellen": "BUEHNE MEHR INHALT (29.11., docs/design/buehne-mehr-inhalt-29-11.md, lib/resolve/buehne-inhalt.ts): `duell` gilt fuer drei Runden / Gaenge / Partien, `duellInhaltAlt` (und im anderen Wertungsmodus `duellModusAndersInhaltAlt`) sind die bisherigen Anker (ein Block). Showcase (Marge in Punkten) und Wettessen (relative Marge) je Lage mit dem gepoolten gemessenen Verhaeltnis neu/alt skaliert (Kader-Familie, Node-Motor, OLY_FORM_MODUS=echt, Feldgroessen 2-6 je 5 Paarungen x 40 Saaten, beide Regeln auf denselben Saaten); Speed-Schach (Brettpunkte) und die Solo-Duelle (gewonnene Paarungen) gemessen gleich -> unveraendert. Leistung lP5/lP50/lP95 unveraendert (C2-PP, ueber die je Regel gefuehrte Referenz normiert). Verhaeltnisse: {\"showcase\": {\"quelle\": \"marge\", \"verhaeltnisJeLage\": [4.3542, 3.2453, 3.3304, 2.8559, 2.8821, 3.0, 2.8293, 2.8906, 3.0585, 3.0546, 3.0924, 2.9737, 2.9478]}, \"wettessen\": {\"quelle\": \"relativ\", \"verhaeltnisJeLage\": [1.0857, 0.887, 0.9158, 0.8828, 0.9363, 0.9108, 0.9474, 0.9364, 0.9652, 0.9702, 0.9542, 0.9477, 0.9828]}, \"speed-schach\": \"unveraendert (Brettpunkte ganzzahlig/halb, Quantile neu = alt je Feldgroesse)\"}",
+  "basketballQuellen": {
+    "dreier": "29.11. Basketball-Dreier-Shootout (docs/design/basketball-dreier-bau-29-11.md): aus dem Motor gemessen, scripts/miss-basketball-dreier-anker.mjs 48 (Kader-Familie live-save, Saatstrom 500000, OLY_FORM_MODUS=echt)"
+  }
 }
