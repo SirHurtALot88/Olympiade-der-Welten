@@ -59,4 +59,11 @@ describe("taskCounts und isTaskKey", () => {
     expect(isTaskKey("x")).toBe(false);
     expect(isTaskKey(null)).toBe(false);
   });
+  it("eBay-Traffic: angesehen ohne Verkauf kommt in Preis ändern, unsichtbar in Auslisten", () => {
+    const t = (kind: string, action = true) => ({ views: 1, impressions: 1, sold: 0, at: "2026-11-29", kind, action, text: "" }) as never;
+    expect(matchesTask("preis", { ...base, traffic: t("angesehen") }, none)).toBe(true);
+    expect(matchesTask("preis", { ...base, traffic: t("angesehen", false) }, none)).toBe(false);
+    expect(matchesTask("auslisten", { ...base, traffic: t("unsichtbar") }, none)).toBe(true);
+    expect(matchesTask("auslisten", { ...base, traffic: t("laeuft") }, none)).toBe(false);
+  });
 });
