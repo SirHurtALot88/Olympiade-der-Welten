@@ -56,6 +56,7 @@ import { battlefieldFormatFuer } from "@/lib/resolve/battlefield-format";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
 import { kampfAnkerVariante, kampfRegelFuer } from "@/lib/resolve/kampf-regel";
+import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { wertungEinMassFuer } from "@/lib/resolve/wertung-ein-mass";
 import { wertungsModusAnders, wertungsModusFuer } from "@/lib/resolve/wertungs-modus";
@@ -1409,6 +1410,9 @@ export function buildLegacyMatchdayResolvePreview(
               ? "torwartAlt"
               : disciplineId === "basketball" && basketballPusteFuer(base.gameState, base.matchdayId) === "alt"
                 ? "pusteAlt"
+                : // BASKETBALL-REGEL (28.11.): Puste ohne Defense -> die Anker von vor der Defense-Regel (`duellDefenseAlt`).
+                  disciplineId === "basketball" && basketballFormatFuer(base.gameState, base.matchdayId) === "neu"
+                  ? "defenseAlt"
                 : disciplineId === "breaking" && breakingFormatFuer(base.gameState, base.matchdayId) === "gauntlet"
                   ? "gauntletAlt"
                   : // KAMPF-REGEL (28.11., lib/resolve/kampf-regel.ts): TDM-Duell bzw. Mini-DM-Pod mit der alten Zielwahl -> alte Anker.

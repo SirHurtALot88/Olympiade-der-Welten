@@ -910,12 +910,14 @@ export function ppFuerArenaBoxscoreEintrag(input: {
   duelle?: number;
   playerCount: number | null;
   ppSkala: PpSkalaModus;
-  regel?: "alt" | "neu";
+  /** Basketball kennt zusaetzlich "defense" (28.11.): teilt die PPS-Referenz mit "neu", nur die C2-Anker unterscheiden sich. */
+  regel?: "alt" | "neu" | "defense";
   deckel?: boolean;
 }): number {
   const regel = input.regel ?? "neu";
+  const refRegel: "alt" | "neu" = regel === "alt" ? "alt" : "neu";
   const konfig = loeseArenaImpactKonfigAuf(input.disciplineId);
-  const referenz = resolveArenaPpsReferenz(input.disciplineId, input.playerCount, input.torwart ? "torwart" : "feld", regel).referenz;
+  const referenz = resolveArenaPpsReferenz(input.disciplineId, input.playerCount, input.torwart ? "torwart" : "feld", refRegel).referenz;
   if (input.ppSkala === "aus") {
     // Alte Saison (ohne C2-Stempel): die alte Kurve bis 5,5, Stationsduell-Bonus nur fuer Feldspieler (Spurt).
     const basisPps = ppsAusArenaImpact(input.wert, referenz, konfig.max, konfig.anteilMitte);
@@ -932,11 +934,14 @@ export function ppFuerArenaBoxscoreEintrag(input: {
     zuschlag: input.torwart ? 0 : ppsAusStationsduellen(input.disciplineId, input.duelle),
     modus: input.ppSkala,
     playerCount: input.playerCount,
-    // Spieltag mit alter Regel bzw. altem Format: die alten Anker (gezeigt = gebucht).
+    // Spieltag mit alter Regel bzw. altem Format: die alten Anker (gezeigt = gebucht). Basketball: "neu" (Puste ohne
+    // Defense, 22.11.) -> `basketballDefenseAlt`, "alt" -> `basketballPusteAlt`, "defense" -> `basketball`.
     variante:
       input.disciplineId === "hockey" && regel === "alt"
         ? "torwartAlt"
-        : input.disciplineId === "basketball" && regel === "alt"
+        : input.disciplineId === "basketball" && regel === "neu"
+          ? "defenseAlt"
+          : input.disciplineId === "basketball" && regel === "alt"
           ? "pusteAlt"
           : input.disciplineId === "breaking" && regel === "alt"
             ? "gauntletAlt"

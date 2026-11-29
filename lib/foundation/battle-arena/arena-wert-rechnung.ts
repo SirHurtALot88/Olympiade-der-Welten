@@ -1,0 +1,180 @@
+import { INJURY_PERFORMANCE_MULTIPLIER } from "@/lib/fatigue/fatigue-calibration";
+import { BATTLE_MUTATOR_ATTRIBUT_BONUS_JE_TREFFER } from "@/lib/battle/battle-mutator-organisch";
+import { scaleArenaPlayerByMultiplier } from "@/lib/morale/form-moral-modifikator";
+import {
+  kapitaenArenaAktiv,
+  kapitaenArenaFaktor,
+  kapitaenVerletzungHalbiert,
+  kapitaenZuschlag,
+  type KapitaenQuelle,
+} from "@/lib/resolve/kapitaen-regel";
+
+/**
+ * ARENA-WERT EINES SPIELERS IN EINER DISZIPLIN (29.11., docs/design/verletzung-transparenz-28-11.md).
+ *
+ * Chris: „verletzungen müssen sich ingame in der sim auch auswirken weil der spieler ja in der eignung 50% verliert und sichtbar sein
+ * mit hinweis etc.“ – und: welche Boni und Mali wirken wie stark auf einen Spieler in dieser Disziplin.
+ *
+ * Der Motor bekommt einen Spieler aus ZWEI Adaptern:
+ *   - Kader (`buildArenaTeam`, arena-kader-adapter.ts): Eignung `d` und Attribute `a`, skaliert mit Form + Moral
+ *     (`scaleArenaPlayerByMultiplier`, ein gemeinsamer Multiplikator) und danach, wer sich an diesem Spieltag verletzt, mit
+ *     INJURY_PERFORMANCE_MULTIPLIER (50 %).
+ *   - Aufstellung (`buildArenaAufstellung`, arena-aufstellung-adapter.ts): der Formkanal `form` = Formkarte (Kartenwert je Spieler aus
+ *     `calculateFormModifierForSide`) + Captain-Zuschlag (`kapitaenArenaZuschlagFuer`, unten).
+ *   - Dazu wirkt im Motor der Mutator: je Treffer des Spieltagswurfs +3,5 auf jedes Attribut (`mitMutator`/`eigMutator` in
+ *     battle-mode.engine.js), also +3,5 Eignung je Treffer.
+ *
+ * Diese Datei ist die EINE Rechnung dafuer. Der Aufstellungs-Adapter holt seinen Captain-Zuschlag hier, die Aufschluesselung der
+ * Anzeige (Einsatzliste, Vorstellungs-Tafel) rechnet alle Schritte hier. Der Arena-Wert ist der EINGANG in den Motor in
+ * Eignungspunkten (Eignung im Kader + Formkanal + Mutator), nicht das Ergebnis: was der Spieler daraus macht, entscheidet die
+ * Simulation. Den Slot-Aufschlag der Rolle rechnet der Motor selbst dazu; er steht in der Vorstellungs-Tafel als eigene Zahl.
+ *
+ * NUR LESEN: nichts hier schreibt in den Spielstand oder in den Motor.
+ */
+
+export type ArenaWertSchrittArt = "form" | "moral" | "formkarte" | "kapitaen" | "verletzung" | "mutator";
+
+export type ArenaWertSchritt = {
+  art: ArenaWertSchrittArt;
+  label: string;
+  /** Beitrag in Eignungspunkten (ungerundet). Summe aller `delta` + `basis` = `arenaWert`. */
+  delta: number;
+  /** Ein Satz, woher die Zahl kommt. */
+  text: string;
+};
+
+export type ArenaWertAufschluesselung = {
+  disciplineId: string;
+  /** Rohe Disziplin-Eignung (`player.disciplineRatings[disziplin]`), dieselbe Zahl, mit der der Kader-Adapter `d` fuettert. */
+  basis: number;
+  /** In der Reihenfolge der Anzeige: Form, Moral, Formkarte, Captain, Verletzung, Mutator. Alle sechs, auch mit 0. */
+  schritte: ArenaWertSchritt[];
+  /** Eingang in den Motor: `eignungImKader` + `formkanal` + `mutator`. */
+  arenaWert: number;
+  /** Eignung `d` im Kader-Adapter (nach Form, Moral und Verletzung, gerundet wie dort). */
+  eignungImKader: number;
+  /** Formkanal `form` im Aufstellungs-Adapter (Formkarte + Captain). */
+  formkanal: number;
+  mutator: number;
+  /** Verletzt sich an diesem Spieltag: tritt mit 50 % an. */
+  verletzt: boolean;
+};
+
+export type ArenaFormMoralEingang = { multiplier: number; formPct: number; moralePct: number };
+
+const istZahl = (wert: unknown): wert is number => typeof wert === "number" && Number.isFinite(wert);
+
+/** Genau die Skalierung des Kader-Adapters (Deckel 0..100, zwei Nachkommastellen; Faktor 1 laesst den Wert unberuehrt). */
+function skaliereWieKaderAdapter(wert: number, faktor: number): number {
+  return scaleArenaPlayerByMultiplier({ d: { x: wert }, a: {} }, faktor).d.x!;
+}
+
+/**
+ * Captain-Zuschlag, wie ihn der Aufstellungs-Adapter in den Formkanal legt. Nur mit Saison-Regel `kapitaenRegel` "an". Verletzt sich
+ * der Captain an diesem Spieltag und traegt der Stempel `verletzung: "halb"`, zaehlt seine halbe Eignung (die Eignung, mit der er
+ * antritt) – wie in der Legacy-Wertung, wo der Captain-Bonus auf den schon halbierten Beitrag kommt.
+ */
+export function kapitaenArenaZuschlagFuer(input: {
+  gameState: KapitaenQuelle;
+  isCaptain: boolean | null | undefined;
+  eignung: number | null | undefined;
+  disciplineId: string;
+  heuteVerletzt?: boolean;
+}): number {
+  if (!input.isCaptain || !kapitaenArenaAktiv(input.gameState)) return 0;
+  const halb = Boolean(input.heuteVerletzt) && kapitaenVerletzungHalbiert(input.gameState);
+  const eignung = halb && istZahl(input.eignung) ? input.eignung * INJURY_PERFORMANCE_MULTIPLIER : input.eignung;
+  return kapitaenZuschlag(eignung, input.disciplineId);
+}
+
+/**
+ * Trefferzahl eines Spielers gegen den Mutator-Wurf, Spiegel von `mutatorTreffer()` im Motor (und `countTraitHits` der Legacy-Wertung):
+ * alle positiven und negativen Traits, getrimmt, klein geschrieben, ohne Doppel.
+ */
+export function arenaMutatorTreffer(
+  player: { traitsPositive?: readonly string[] | null; traitsNegative?: readonly string[] | null } | null | undefined,
+  mutatoren: readonly (string | null | undefined)[] | null | undefined,
+): number {
+  if (!player || !mutatoren || mutatoren.length === 0) return 0;
+  const schluessel = (t: unknown) => String(t ?? "").trim().toLowerCase();
+  const gezogen = new Set(mutatoren.map(schluessel).filter(Boolean));
+  if (gezogen.size === 0) return 0;
+  const eigene = new Set([...(player.traitsPositive ?? []), ...(player.traitsNegative ?? [])].map(schluessel).filter(Boolean));
+  let treffer = 0;
+  for (const t of eigene) if (gezogen.has(t)) treffer += 1;
+  return treffer;
+}
+
+const prozent = (wert: number) => `${wert > 0 ? "+" : ""}${(Math.round(wert * 10) / 10).toLocaleString("de-DE")} %`;
+
+export function rechneArenaWert(input: {
+  disciplineId: string;
+  basis: number;
+  /** Signal aus `buildFormMoralMultipliers` (nur mit aktivem Form + Moral), sonst `null`. */
+  formMoral?: ArenaFormMoralEingang | null;
+  heuteVerletzt?: boolean;
+  /** Kartenwert dieses Spielers im Formkanal (ohne Captain). */
+  formkarte?: number | null;
+  /** Captain-Zuschlag aus `kapitaenArenaZuschlagFuer`. */
+  kapitaen?: number | null;
+  mutatorTreffer?: number | null;
+  /** Fuer den Text der Captain-Zeile: Faktor der Disziplin. */
+  kapitaenHalbiert?: boolean;
+}): ArenaWertAufschluesselung {
+  const basis = input.basis;
+  const fm = input.formMoral && istZahl(input.formMoral.multiplier) ? input.formMoral : null;
+  const nachFormMoral = fm ? skaliereWieKaderAdapter(basis, fm.multiplier) : basis;
+  const verletzt = Boolean(input.heuteVerletzt);
+  const eignungImKader = verletzt ? skaliereWieKaderAdapter(nachFormMoral, INJURY_PERFORMANCE_MULTIPLIER) : nachFormMoral;
+
+  // Form und Moral gehen als EIN Multiplikator in den Kader; die Anzeige teilt seinen Beitrag nach den Anteilen formPct : moralePct.
+  const formMoralDelta = nachFormMoral - basis;
+  const pctSumme = fm ? fm.formPct + fm.moralePct : 0;
+  const formDelta = fm && pctSumme !== 0 ? formMoralDelta * (fm.formPct / pctSumme) : 0;
+  const moralDelta = formMoralDelta - formDelta;
+  const formkarte = istZahl(input.formkarte) ? input.formkarte : 0;
+  const kapitaen = istZahl(input.kapitaen) ? input.kapitaen : 0;
+  const treffer = istZahl(input.mutatorTreffer) && input.mutatorTreffer > 0 ? input.mutatorTreffer : 0;
+  const mutator = treffer * BATTLE_MUTATOR_ATTRIBUT_BONUS_JE_TREFFER;
+  const formkanal = formkarte + kapitaen;
+  const faktor = kapitaenArenaFaktor(input.disciplineId);
+
+  const schritte: ArenaWertSchritt[] = [
+    { art: "form", label: "Form", delta: formDelta, text: fm ? `Form ${prozent(fm.formPct)} auf Eignung und Attribute` : "Form wirkt nicht (Form + Moral aus)" },
+    { art: "moral", label: "Moral", delta: moralDelta, text: fm ? `Moral ${prozent(fm.moralePct)} auf Eignung und Attribute` : "Moral wirkt nicht (Form + Moral aus)" },
+    { art: "formkarte", label: "Formkarte", delta: formkarte, text: formkarte !== 0 ? "Kartenwert dieses Spielers (Farbregel), im Formkanal" : "keine gebuchte Karte" },
+    {
+      art: "kapitaen",
+      label: "Captain",
+      delta: kapitaen,
+      text:
+        kapitaen !== 0
+          ? `Captain-Zuschlag ${faktor.toLocaleString("de-DE")} × ${input.kapitaenHalbiert ? "halbe " : ""}Eignung (Beitrag etwa ×1,5)`
+          : "kein Captain-Zuschlag",
+    },
+    {
+      art: "verletzung",
+      label: "Verletzung",
+      delta: eignungImKader - nachFormMoral,
+      text: verletzt ? "verletzt sich an diesem Spieltag: ×50 % auf Eignung und Attribute" : "nicht verletzt",
+    },
+    { art: "mutator", label: "Mutator", delta: mutator, text: treffer > 0 ? `${treffer} Treffer × ${BATTLE_MUTATOR_ATTRIBUT_BONUS_JE_TREFFER.toLocaleString("de-DE")} auf jedes Attribut` : "kein Mutator-Treffer" },
+  ];
+  return {
+    disciplineId: input.disciplineId,
+    basis,
+    schritte,
+    arenaWert: eignungImKader + formkanal + mutator,
+    eignungImKader,
+    formkanal,
+    mutator,
+    verletzt,
+  };
+}
+
+/** Kurzer Text fuer einen Tooltip: „Basis 72 · Form +1,4 · … = 63,0“. */
+export function arenaWertKurztext(a: ArenaWertAufschluesselung): string {
+  const z = (wert: number) => wert.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const teile = a.schritte.filter((s) => Math.abs(s.delta) >= 0.05).map((s) => `${s.label} ${s.delta > 0 ? "+" : "−"}${z(Math.abs(s.delta))}`);
+  return [`Basis ${z(a.basis)}`, ...teile].join(" · ") + ` = Arena ${z(a.arenaWert)}`;
+}

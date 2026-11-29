@@ -5527,7 +5527,43 @@
     // Auftrittsdauer sichtbar) traegt ein Detektiv die Lupe nur, WAEHREND er sucht.
     "i-spy":     { hand:LUPE_HAND,   phasen:LUPE_PHASEN,  zeichne:zeichneLupe },
   };
+  // VERLETZUNGS-MARKE (29.11., docs/design/verletzung-transparenz-28-11.md). Chris: „verletzungen müssen sich ingame in der sim
+  // auch auswirken … und sichtbar sein mit hinweis“. Wer sich an diesem Spieltag verletzt, tritt mit 50 % seiner Eignung an (das
+  // traegt schon der Kader, buildArenaTeam); hier bekommt seine Figur in JEDER Disziplin dieselbe Marke ueber dem Kopf: das
+  // vorhandene Verletzungs-Symbol (/sprites/icons/postfach/verletzung.png, keine neue Animation), ohne Bild ein rotes Kreuz. Die
+  // Namen kommen aus dem Umschlag (`__olyArenaKader.meta.verletzt`, nur wenn die Einsatzliste steht). REINE ANZEIGE: liest nur u.n,
+  // u.down und u.groesse, aendert kein Spielerobjekt; ohne Liste (Messlaeufe, Mockup) wird nichts gezeichnet.
+  let verletztNamenSet=null, verletztBild=null;
+  function verletztNamen(){
+    if(verletztNamenSet)return verletztNamenSet;
+    const k=(typeof window!=="undefined"&&window.__olyArenaKader)||null;
+    const liste=(k&&k.meta&&Array.isArray(k.meta.verletzt))?k.meta.verletzt:[];
+    verletztNamenSet=new Set(liste.map(String));
+    return verletztNamenSet;
+  }
+  function zeichneVerletztMarke(ctx,u,x,y){
+    const Z=groesseFaktor(u.groesse);
+    const r=Math.max(7,9*Z), mx=x+12*Z, my=y-52*Z;
+    if(!verletztBild&&typeof Image!=="undefined"){verletztBild=new Image();verletztBild.src="/sprites/icons/postfach/verletzung.png";}
+    ctx.save();
+    ctx.beginPath(); ctx.arc(mx,my,r+2,0,Math.PI*2); ctx.closePath();
+    ctx.fillStyle="rgba(40,6,6,.88)"; ctx.fill();
+    ctx.lineWidth=Math.max(1.5,1.6*Z); ctx.strokeStyle="#ff6058"; ctx.stroke();
+    if(verletztBild&&verletztBild.complete&&verletztBild.naturalWidth>0){
+      ctx.imageSmoothingEnabled=false;
+      ctx.drawImage(verletztBild,mx-r,my-r,2*r,2*r);
+    }else{
+      ctx.fillStyle="#ff6058";
+      const a=r*0.62, b=r*0.22;
+      ctx.fillRect(mx-a,my-b,2*a,2*b); ctx.fillRect(mx-b,my-a,2*b,2*a);
+    }
+    ctx.restore();
+  }
   function zeichneSprite(ctx,u,x,y,feldspiel){
+    zeichneSpriteKoerper(ctx,u,x,y,feldspiel);
+    if(u&&!u.down&&u.n&&verletztNamen().size>0&&verletztNamen().has(u.n))zeichneVerletztMarke(ctx,u,x,y);
+  }
+  function zeichneSpriteKoerper(ctx,u,x,y,feldspiel){
     // PIXEL-FIGUR VOR DEM BAUKASTEN (02.11., s. PIXEL_FIGUREN oben). Hat der Kaempfer einen
     // geladenen PixelLab-Satz, laeuft er durch den Vollbild-Zweig unten (dort, wo auch die
     // Requisiten fuer Fremdkoerper haengen: Hantel, Kufe, Mikrofon, Schlaeger, Degen ...),
@@ -12222,6 +12258,7 @@
     lwNeuesSpiel(); // LAUFWEG-MODUL: Zustand/Zaehler je Spiel neu (WeakMap-Generation)
     tfNeuesSpiel(); // TEAMFOUL-/BONUS-MODUL
     bkFxNeuesSpiel(); // EFFEKT-/TON-MODUL
+    bbNeuesSpiel(); // BASKETBALL-REGEL "DEFENSE" (28.11.) und Defense-Zaehler (Stufe 0)
     // ENDSTAND-OVERLAY-WAECHTER (Broadcast-Audit Runde 2, Punkt 4, 30.09.): dasselbe
     // Einmal-Melden-Muster wie `buehneEndeGemeldet`/`bahnEndeGemeldet` (s. dort) -- ohne
     // diese Bremse wuerde updateHudFeldspiel() das #endstand-Overlay bei JEDEM Frame nach
@@ -12341,7 +12378,7 @@
       // offizielle Matrix zurueck. `produktionsWert`/`p.d.football`/`BASIS_JE_DISC.football`
       // liefern damit alle dieselbe, matrixbasierte Rangfolge — eine Zeile, eine Quelle.
       const basisWert=p.d[feldspielDisc]!=null?p.d[feldspielDisc]:gewichtet(p.a,BASIS_JE_DISC[feldspielDisc]||{});
-      return {id:id++,n:p.n,side:seite,seite,vx:0,vy:0,down:false,lunge:0,
+      const spielerNeu={id:id++,n:p.n,side:seite,seite,vx:0,vy:0,down:false,lunge:0,
         // groesse (Skala 1-10, s. groesseFaktor): reine ZEICHEN-Angabe fuer zeichneSprite,
         // faehrt in KEINE hier oben schon berechnete Zahl ein (eig/R2 stehen VOR dieser
         // Zeile fest) — kann also nichts an TDM/Formkarte/Slot-Rechnung aendern.
@@ -12407,6 +12444,10 @@
         // Feldpositionswert. Ausserhalb von Football immer 0 und ungelesen.
         epa:0,
         x:0,y:0};
+      // BASKETBALL-REGEL "DEFENSE" (28.11.): Antizipation der Help Defense -- zweites Rezept auf denselben Attributen
+      // (inkl. Slot-/Form-Aufschlag), in der WeakMap statt am Spielerobjekt (Fingerabdruck).
+      if(bbR)bbDef(spielerNeu).antiz=mische({a:attr},bbR.antiz);
+      return spielerNeu;
     };
     FSTEAM=[mine.map((p,i)=>bauSpieler(p,0,i)), gegner.map((o,i)=>bauSpieler(o,1,i))];
     FSTEAM.forEach((team,side)=>team.forEach((u,i)=>{
@@ -12963,6 +13004,8 @@
   // 0, wo die Disziplin kein Puste-Rezept fuehrt — dann bleibt die ganze Mechanik still.
   function pusteMaxVon(R2){
     const P=FB().puste;
+    // BASKETBALL-REGEL "DEFENSE" (B5): Vorrat flacher (jeAusdauer 1,42 -> 1,1), Wirkung unter 30 % steiler (s. bbMuede).
+    if(P&&bbR)return Math.round(bbR.pusteBasis+(R2.AUSDAUER||50)*bbR.pusteJeAusdauer);
     return P?Math.round(P.basis+(R2.AUSDAUER||50)*P.jeAusdauer):0;
   }
   function pusteTick(u,dt){
@@ -12973,12 +13016,21 @@
     const regen=P.regen*(aufDemEis(u)?1:(P.strafbankRegen??1));
     // Ballfuehrung kostet (nur Basketball-Rezept: `ballJeSek` fehlt bei Hockey, dort ist die Zeile rechnerisch nicht da).
     const ball=(P.ballJeSek&&u.hatBall)?P.ballJeSek*dt:0;
-    u.puste=Math.max(0,Math.min(u.pusteMax,u.puste+regen*dt-weg*P.jePx-ball));
+    // BASKETBALL-REGEL "DEFENSE" (B5): Sprints im Konter und Druck-Deckung kosten zusaetzlich; wer ausser Puste im
+    // eigenen Angriff ohne Ball steht, parkt und erholt sich schneller (Verschnaufen, automatisch).
+    let extra=0, regenMul=1;
+    if(bbR&&fsLive){
+      if(fsLive.fastbreak&&fsT<fsLive.fastbreak.bis)extra+=bbR.konterJeSek*dt;
+      const t=fsLive.ball&&fsLive.ball.traeger;
+      if(t&&u.deckt===t&&dist(u,t)<BEDRAENGT_RADIUS)extra+=bbR.druckJeSek*dt;
+      if(fsLive.amBall===u.side&&!u.hatBall&&u.puste/u.pusteMax<bbR.schwelle)regenMul=bbR.parkRegenMul;
+    }
+    u.puste=Math.max(0,Math.min(u.pusteMax,u.puste+regen*regenMul*dt-weg*P.jePx-ball-extra));
     if(u.puste<u.pusteMin)u.pusteMin=u.puste;
-    // Ticker-Hinweis (nur Anzeige): einmal, wenn die Puste unter 25 % faellt; erst nach der Erholung ueber 55 % wieder.
+    // Ticker-Hinweis (nur Anzeige): einmal, wenn die Puste unter 25 % (Regel "defense": 30 %) faellt; erst nach der Erholung ueber 55 % wieder.
     if(P.ballJeSek!=null){
       const anteil=u.puste/u.pusteMax;
-      if(anteil<0.25&&!BB_PUSTE_MUEDE.has(u)){ BB_PUSTE_MUEDE.add(u); feedRoutine(u.side,u.n+" ist außer Puste."); }
+      if(anteil<(bbR?bbR.schwelle:0.25)&&!BB_PUSTE_MUEDE.has(u)){ BB_PUSTE_MUEDE.add(u); feedRoutine(u.side,u.n+" ist außer Puste."); }
       else if(anteil>0.55)BB_PUSTE_MUEDE.delete(u);
     }
   }
@@ -13338,6 +13390,216 @@
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.basketball;
     return f==="alt"?false:BB_PUSTE.an;
   }
+
+  // ===================================================================================
+  // BASKETBALL-REGEL "DEFENSE" (28.11., Konzept docs/design/basketball-konzept-28-11.md, Bau und Messung
+  // docs/design/basketball-bau-28-11.md). Chris am 27.11.: „defense passiert quasi nix bzw wird nicht getrackt?",
+  // „Lune ist n star mit >80 aber ist auch help defense ... defensiv ne menace ... offensiv nicht jeden 3er von
+  // sonstwo", „ausdauer soll sich noch bisschen mehr auswirken ... fast break ... anfälliger für TOs".
+  //
+  // EIN STEMPEL FUER DAS GANZE PAKET (Stufen 1 bis 3 des Konzepts), alles hinter `bbR` (gesetzt je Spiel in
+  // bauFeldspiel, null = heutige Regel "puste" Zeichen fuer Zeichen):
+  //   B2 xStop      der Decker bekommt bei JEDEM gestoerten Wurf gutgeschrieben, um wie viel er die Trefferchance
+  //                 gesenkt hat (Chance-Abzug x Punkte), egal ob der Wurf faellt -- viele leise Gutschriften wie die
+  //                 halbe Erwartungs-Buchung der Koerbe. Dazu Offensivfoul gezogen und abgefaelschter Pass.
+  //   B3 Rollen     FELDSPIEL_ROLLEN[disziplin][slot]: Fokus, Verhalten, Wurfprofil. Help Defense ist freier
+  //                 Verteidiger mit einem eigenen Antizipations-Rezept (gleiche Attribute, kein neues Matrixgewicht),
+  //                 Rim Pressure schuetzt den Ring, Perimeter stoert Dreier; Dreier ausserhalb der Rolle nur offen und
+  //                 mit Abschlag.
+  //   B4 Ballverl.  Steal am Mann staerker, Schrittfehler/Ball im Aus unter Druck, Offensivfoul (Help Defense).
+  //   B5 Puste      "ausser Puste" unter 30 %: Ballsicherheit, Deckung und Rueckweg leiden, Konter gegen muede Teams.
+  // Rueckweg: Stempel `seasonState.basketballRegel` (lib/resolve/basketball-regel.ts), Schalter OLY_BASKETBALL_REGEL=puste;
+  // der Motor liest das Format aus dem Kader-Umschlag (`formatByDisciplineId.basketball`: "alt" = alte Puste-Regel,
+  // "neu" = Puste-Regel vom 22.11. ohne Defense, "defense" oder fehlend = diese Regel). Messhebel `basketballRegel()`.
+  // ===================================================================================
+  const BB_REGEL_KONSTANTE={an:true,
+    // B2 -- leise Abwehr-Werte. `xStop` ist das Gewicht der erwarteten verhinderten Punkte im Spielerwert.
+    xStop:1.2, xStopRel:0, abgefaelscht:0.04, abfRadius:0.55, offFoulWert:1.5, xAnteil:0.5,
+    // B3 -- Rollen. Antizipation (Help Defense): Awareness 40, Spirit 30, Intelligenz 20, Speed 10.
+    antiz:{awareness:40,spirit:30,intelligence:20,speed:10},
+    hilfeRadiusMul:1.55, hilfeLoesenMul:1.7, hilfeFenster:1.3, hilfeCd:0.9, hilfeK:0.011, hilfeMin:0.10, hilfeMax:0.78,
+    hilfeAbwehrMix:0.5, helferK:0.008, hilfePasslinie:1.4, hilfeSteal:true, hilfeRing:true, rollen:true, kontestAntiz:0.3, antizVersatz:12.3,
+    ringRadius:46, ringMalus:0.10, ringBlockPlus:0.10,
+    perimeterFern:1.15, perimeterSteal:1.15, clutchKontest:0.92,
+    dreierOffenPx:44, dreierAbschlag:0.07,
+    // B6 -- Wurfquoten (Mittelweg NBA/FIBA), Aufschlag auf die Grundlage der Wurfart.
+    lage:{dunk:0, nah:0, mit:0.05, fern:0.02},
+    // B4 -- Ballverluste.
+    stealSkala:0.30, schrittBasis:0.0055, schrittAufbauK:0.018, schrittDruckPx:40,
+    offFoulBasis:0.16, offFoulK:0.006, offFoulRadius:36,
+    // B5 -- Puste.
+    pusteBasis:34, pusteJeAusdauer:1.1, schwelle:0.30, toMul:1.5, kontestMul:0.80, rueckwegMul:0.85,
+    konterJeSek:0.12, druckJeSek:0.15, parkRegenMul:1.7, konterDauer:4.5, konterAusbruchPlus:0.10,
+    fastbreakTempo:8
+  };
+  let BB_REGEL={...BB_REGEL_KONSTANTE,antiz:{...BB_REGEL_KONSTANTE.antiz},lage:{...BB_REGEL_KONSTANTE.lage}};
+  let BB_REGEL_EXPLIZIT=false;
+  // Die Regel DIESES Spiels (null = heutige Regel). Gesetzt in bauFeldspiel, bevor die Spieler gebaut werden.
+  let bbR=null;
+  function bbRegelAn(){
+    if(!bbPusteAn())return false;  // ohne Puste-Regel (Rueckweg "alt") gibt es auch keine Defense-Regel
+    if(BB_REGEL_EXPLIZIT)return BB_REGEL.an;
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.basketball;
+    return (f==="alt"||f==="neu"||f==="puste")?false:BB_REGEL.an;
+  }
+  // GEMEINSAME ROLLENTABELLE DER FELDSPIELE (docs/design/rollen-wirkung-hockey-28-11.md Abschnitt 4). Gelesen wird
+  // heute nur der Basketball-Teil; Hockey steht als Daten daneben (Fokus je Slot), damit der Hockey-Bau dieselbe
+  // Tabelle fuellt statt eine zweite zu bauen. `dreier`: "frei" (Schuetze) | "offen" (nur offen oder gegen die Uhr);
+  // `abschlag`: Dreier ausserhalb des Rollenprofils mit Quotenabschlag.
+  const FELDSPIEL_ROLLEN={
+    basketball:{
+      floorgeneral:{fokus:"aufbau",   dreier:"frei",  primaer:"AUFBAU",       neben:"TECHNIK"},
+      rimpressure: {fokus:"abwehr",   dreier:"offen", abschlag:true, ring:true, primaer:"ABWEHR+ZWEITCHANCE", neben:"SCHUSS_NAH"},
+      perimeter:   {fokus:"abschluss",dreier:"frei",  eng:true,  primaer:"ABWEHR", neben:"LAUFTEMPO"},
+      helpdefense: {fokus:"abwehr",   dreier:"offen", abschlag:true, hilfe:true, primaer:"ANTIZIPATION", neben:"ABWEHR"},
+      clutchshot:  {fokus:"abschluss",dreier:"frei",  sparen:true, primaer:"SCHUSS_FERN", neben:"ABSCHLUSS"},
+      fastbreak:   {fokus:"abschluss",dreier:"offen", konter:true, primaer:"LAUFTEMPO", neben:"AUFBAU"}
+    },
+    hockey:{
+      slotfinisher:{fokus:"abschluss"}, powerforward:{fokus:"abschluss"},
+      playmaker:{fokus:"aufbau"}, transitionrunner:{fokus:"aufbau"},
+      defensivewall:{fokus:"abwehr"}, goaltender:{fokus:"tor"}
+    }
+  };
+  const bbRolle=(u)=>(bbR&&bbR.rollen!==false&&u&&u.slotId&&FELDSPIEL_ROLLEN.basketball[u.slotId])||null;
+  // ZAEHLER OHNE SPIELERFELD (Fingerabdruck: ein neues Feld am Spielerobjekt landet im Protokoll). Je Spieler die
+  // Defense-Summen, je Ereignis (Objekt in fsZuege) die Zusatzangaben fuer den Boxscore -- die Anzeige liest die
+  // Ereignisse bis fsZeiger (gezeigt = gebucht, auch beim Vor- und Zurueckspulen).
+  let BB_DEF=new WeakMap(), BB_EVT=new WeakMap(), BB_TEAM=null;
+  const bbDef=(u)=>{ let d=BB_DEF.get(u); if(!d){ d={xstop:0,offFoulGez:0,abgefaelscht:0,antiz:0,xsteal:0,xblock:0,xto:0}; BB_DEF.set(u,d); } return d; };
+  const bbMuede=(u)=>!!(bbR&&u&&u.pusteMax>0&&u.puste/u.pusteMax<bbR.schwelle);
+  // Wirksame Abwehr einer Rolle: die Help Defense liest im Hilfe-Einsatz ihre Antizipation (Primaerweg) neben ABWEHR.
+  const bbAbwehrHilfe=(v)=>{ const r=bbRolle(v); if(!r||!r.hilfe)return v.ABWEHR; const a=bbDef(v).antiz||v.ABWEHR;
+    return (1-bbR.hilfeAbwehrMix)*v.ABWEHR+bbR.hilfeAbwehrMix*a; };
+  // Der Stoer-Kontext des naechsten Wurfs (entscheideBallaktion -> wirf -> Flug). Einmal gelesen, dann geleert.
+  let bbWurfKtx=null;
+  // Wurfquote nach Wurfart (B6) und Abschlag fuer den Dreier ausserhalb des Rollenprofils (B3). Ohne Regel 0.
+  function bbLageZusatz(u,tier){
+    if(!bbR||!tier)return 0;
+    let z=bbR.lage[tier]||0;
+    const r=bbRolle(u);
+    if(r&&r.abschlag&&tier==="fern")z-=bbR.dreierAbschlag;
+    return z;
+  }
+  // Ein Ballverlust, nach dem der Gegner per Einwurf angreift (kein Konter): Schrittfehler/Ball im Aus.
+  function bbEigenerFehler(u,decker){
+    u.verluste++;
+    u.hatBall=false; fsLive.ball.traeger=null; u.frischerPassVon=null;
+    const art=(decker&&dist(u,decker)<BEDRAENGT_RADIUS)?"schritt":"aus";
+    const evt=logZug(u.side,"turnover",{spieler:u});
+    BB_EVT.set(evt,{toArt:art});
+    feed(u.side,u.n+(art==="schritt"?" macht unter Druck einen Schrittfehler — Ballverlust.":" tritt ins Aus — Ballverlust.")
+      +(bbMuede(u)?" (außer Puste)":""));
+    if(!stumm)schwebe({x:0,y:0,txt:art==="schritt"?"SCHRITTE!":"AUS!",life:1.0,crit:true,_spieler:u.id});
+    naechsterAngriff(1-u.side);
+  }
+  // OFFENSIVFOUL (B4, Markenzeichen der Help Defense): ein Helfer steht am Zug zum Korb vor dem Ballfuehrer
+  // (naeher am Korb, innerhalb `offFoulRadius`). Chance aus Antizipation gegen TECHNIK des Angreifers.
+  function bbOffensivfoul(u,decker){
+    const korb={x:korbXVon(u.side),y:H/2}, dU=dist(u,korb);
+    let helfer=null;
+    for(const v of FSTEAM[1-u.side]){
+      const r=bbRolle(v);
+      if(!r||!r.hilfe||v===decker)continue;
+      if(dist(u,v)<bbR.offFoulRadius&&dist(v,korb)<dU&&(!helfer||bbDef(v).antiz>bbDef(helfer).antiz))helfer=v;
+    }
+    if(!helfer)return false;
+    const p=Math.max(0.03,Math.min(0.40,bbR.offFoulBasis+((bbDef(helfer).antiz||helfer.ABWEHR)-u.TECHNIK)*bbR.offFoulK))
+      *(bbMuede(u)?bbR.toMul:1);
+    bbDef(u).xto+=p;  // Erwartungs-Buchung (B2), kein rr()
+    if(rr()>=p)return false;
+    u.verluste++; u.fouls++; bbDef(helfer).offFoulGez++;
+    u.hatBall=false; fsLive.ball.traeger=null; u.frischerPassVon=null;
+    helfer.lunge=0.4;
+    const evt=logZug(helfer.side,"turnover",{spieler:u});
+    BB_EVT.set(evt,{toArt:"offensivfoul",gezogen:helfer});
+    feed(helfer.side,helfer.n+" steht und zieht das Offensivfoul von "+u.n+"!",true,undefined,"offensivfoul");
+    if(!stumm)schwebe({x:0,y:0,txt:"OFFENSIVFOUL!",life:1.3,crit:true,_def:true,_spieler:helfer.id});
+    schiriPfeift(u,helfer);
+    naechsterAngriff(helfer.side);
+    return true;
+  }
+  // Der Chance-Abzug eines Wurfs durch die Stoerer (ohne Stoerung minus mit), optional NETTO gegen einen Liga-Mittel-
+  // Verteidiger am selben Abstand (`xStopRel` = Anteil, der abgezogen wird): dann zaehlt vor allem, WIE GUT einer stoert,
+  // und weniger, wie oft sein Mann wirft. Rein rechnerisch, kein rr().
+  function bbAbzugNetto(k,lage,skillTeil,tier){
+    const ohne=steilerMake(lage+k.make,skillTeil,tier), mit=steilerMake(lage,skillTeil,tier);
+    const abzug=Math.max(0,ohne-mit);
+    const lam=bbR.xStopRel||0;
+    if(!(lam>0))return abzug;
+    const mittel=Math.max(0,ohne-steilerMake(lage+k.make-k.makeMittel,skillTeil,tier));
+    return abzug-lam*mittel;
+  }
+  // Ein Wurf ist aufgeloest (Treffer, Fehlwurf, Block): Stoerung fuer den Boxscore am Ereignis festhalten und, mit der
+  // Regel, die xStop-Gutschrift verbuchen (Chance-Abzug x Punkte, nach Stoer-Anteil verteilt).
+  function bbWurfBuchen(flug,evt,treffer){
+    if(feldspielDisc!=="basketball"||!evt||!flug)return;
+    const info={fern:!!flug.fern,tier:flug.tier||null,offen:!(flug.deckerAbstandBeiWurf!=null&&flug.deckerAbstandBeiWurf<BEDRAENGT_RADIUS)&&!flug.gedoppeltBeiWurf,treffer:!!treffer,primaer:flug.blockKandidat||null,xs:null,
+      konterMuede:!!flug.bbKonterMuede};
+    const x=flug.bbX;
+    if(bbR&&x&&x.make>0&&x.abzug!==0){
+      info.xs=[];
+      let bester=null, besterW=0;
+      for(const [wer,teil] of [[x.decker,x.teilDecker],[x.helfer,x.teilHelfer],[x.ring,x.teilRing]]){
+        if(!wer||!(teil>0))continue;
+        const w=x.abzug*flug.punkte*teil/x.make;
+        bbDef(wer).xstop+=w; info.xs.push([wer,w]);
+        if(teil>besterW){ bester=wer; besterW=teil; }
+      }
+      if(bester)info.primaer=bester;  // Regel "defense": der Hauptstoerer (groesster Anteil) bekommt Stop und Gegner-FG%
+    }
+    BB_EVT.set(evt,info);
+  }
+  // DIE DEFENSE-ZAHLEN DES BOXSCORES, aus den Ereignissen bis fsZeiger (spoilerfrei, gezeigt = gebucht).
+  function bbDefBisher(){
+    const neuT=()=>({fb:0,nachTo:0,konterMuede:0,to:0,toArt:{},gest:0,stops:0,p3V:0,p3T:0,oreb:0,dreb:0,tierV:{},tierT:{},p3OffenV:0,p3OffenT:0,p3GestV:0,p3GestT:0});
+    const sp=new Map(), team=[neuT(),neuT()];
+    const s=(u)=>{ if(!sp.has(u.id))sp.set(u.id,{gest:0,stops:0,dfgV:0,dfgT:0,oreb:0,dreb:0,p3V:0,p3T:0,offFoulGez:0,xstop:0});
+      return sp.get(u.id); };
+    let ausTo=-1;  // die Seite, die gerade einen Ballbesitz nach gegnerischem Ballverlust spielt
+    for(const e of fsZuege.slice(0,fsZeiger)){
+      const info=BB_EVT.get(e)||null;
+      if(e.art==="treffer"&&!e.freiwurf){
+        if(e.imFastbreakBeiWurf)team[e.seite].fb+=e.punkte;
+        if(info&&info.konterMuede)team[e.seite].konterMuede+=e.punkte;
+        if(ausTo===e.seite)team[e.seite].nachTo+=e.punkte;
+        ausTo=-1;
+      } else if(e.art==="treffer"&&e.freiwurf&&ausTo===e.seite)team[e.seite].nachTo+=e.punkte;
+      if(e.art==="rebound"){
+        const r=e.rebounder||e.spieler;
+        if(e.offensiv){ s(r).oreb++; team[r.side].oreb++; }
+        else { s(r).dreb++; team[r.side].dreb++; if(ausTo!==r.side)ausTo=-1; }
+      }
+      if(e.art==="steal"||e.art==="turnover"){
+        const verlierer=e.spieler; team[verlierer.side].to++;
+        const art=(info&&info.toArt)||(e.art==="steal"?"abgefangen":"fehlpass");
+        team[verlierer.side].toArt[art]=(team[verlierer.side].toArt[art]||0)+1;
+        if(info&&info.gezogen)s(info.gezogen).offFoulGez++;
+        ausTo=1-verlierer.side;
+      }
+      if(info&&(e.art==="treffer"||e.art==="fehlwurf"||e.art==="block")&&e.spieler){
+        const seite=e.spieler.side;
+        if(info.fern){ s(e.spieler).p3V++; team[seite].p3V++; if(info.treffer){ s(e.spieler).p3T++; team[seite].p3T++; }
+          const k=info.offen?"p3Offen":"p3Gest"; team[seite][k+"V"]++; if(info.treffer)team[seite][k+"T"]++; }
+        const ti=info.tier||"?"; team[seite].tierV[ti]=(team[seite].tierV[ti]||0)+1; if(info.treffer)team[seite].tierT[ti]=(team[seite].tierT[ti]||0)+1;
+        if(info.primaer){
+          const d=s(info.primaer); d.gest++; d.dfgV++; team[info.primaer.side].gest++;
+          if(info.treffer)d.dfgT++; else { d.stops++; team[info.primaer.side].stops++; }
+        }
+        if(info.xs)for(const [wer,w] of info.xs)s(wer).xstop+=w;
+      }
+    }
+    return {spieler:sp,team};
+  }
+  // Wirksame Deckungsstaerke am Mann (B2/B3): Athletik (ABWEHR) plus Antizipation (`kontestAntiz` Anteil) -- Deckung liest
+  // damit auch Awareness/Spirit/Intelligenz, die Attribute, die heute unter ihrem Matrixgewicht liegen.
+  const bbDeckAbwehr=(v)=>{ const a=bbDef(v).antiz; return a?(1-bbR.kontestAntiz)*v.ABWEHR+bbR.kontestAntiz*(a-bbR.antizVersatz):v.ABWEHR; };
+  const BB_TO_WORT={abgefangen:"abgefangen",amMann:"am Mann",fehlpass:"Fehlpass",schritt:"Schritte",aus:"Aus",offensivfoul:"Offensivfoul"};
+  function bbNeuesSpiel(){
+    bbR=(feldspielDisc==="basketball"&&bbRegelAn())?BB_REGEL:null;
+    BB_DEF=new WeakMap(); BB_EVT=new WeakMap();
+    BB_TEAM={konterPkt:[0,0], nachToPkt:[0,0], toArt:[{},{}], letzterTo:[-99,-99], konter:[0,0]};
+  }
   // TORWART-REGEL (22.11., docs/design/hockey-torwart-22-11.md): zwei Aenderungen an dem, was ein Torwart halten
   // kann, beide nur ueber Attribute, die die Matrix schon gewichtet.
   //   gueteEig   Nebenweg ueber die Eignung. PARADE (awareness/will/determination/health/dexterity) hat auf der
@@ -13654,9 +13916,19 @@
       // 3, scripts/messe-arena-einfluss.mjs basketball): kleines, additives Gewicht fuer
       // einen Kanal, der nicht ueber das eigene Wurfvolumen laeuft (s. GRAVITY_ASSIST_GEWICHT
       // oben bei den Konstanten).
-      return fgPunkte*0.5+(u.xp||0)*0.5+ftPunkte
+      const basis=fgPunkte*0.5+(u.xp||0)*0.5+ftPunkte
             +u.assists*1.0+u.rebounds*1.2+(u.steals+u.bloecke)*1.5-u.verluste*0.8
             +(u.gravityAssist||0)*GRAVITY_ASSIST_GEWICHT;
+      // BASKETBALL-REGEL "DEFENSE" (B2, 28.11.): erwartete verhinderte Punkte, gezogene Offensivfouls, abgefaelschte Paesse.
+      // Ohne die Regel (bbR null) steht hier zeichengleich die alte Formel.
+      if(!bbR)return basis;
+      const d=BB_DEF.get(u);
+      if(!d)return basis;
+      // Steals, Blocks und Ballverluste zum Anteil `xAnteil` als Erwartungswert gebucht (dieselbe Bauform wie die Koerbe:
+      // gleicher Erwartungswert, weniger Muenzwurf): jeder Steal-Versuch, jede Block-Chance, jedes Ballverlust-Risiko zaehlt leise mit.
+      const a=bbR.xAnteil;
+      return basis-a*((u.steals+u.bloecke)*1.5-u.verluste*0.8)+a*((d.xsteal+d.xblock)*1.5-d.xto*0.8)
+        +d.xstop*bbR.xStop+d.offFoulGez*bbR.offFoulWert+d.abgefaelscht*bbR.abgefaelscht;
     }
     return u.punkte+u.assists*1.0+u.rebounds*1.2+(u.steals+u.bloecke)*1.5-u.verluste*0.8;
   }
@@ -15387,8 +15659,10 @@
   }
 
   function logZug(seite,art,extra){
-    fsZuege.push(Object.assign({seite,art},extra));
+    const e=Object.assign({seite,art},extra);
+    fsZuege.push(e);
     fsZeiger=fsZuege.length;
+    return e;  // fuer BB_EVT (Basketball-Defense-Zaehler, 28.11.); kein Aufrufer vor dem 28.11. liest das
   }
 
   // "SPIEL DES TAGES" — DREI MOMENTE (Fable-Konzeptpapier docs/design/fable-ideen-feldspiel-
@@ -15692,6 +15966,17 @@
     const naheVerteidiger=FSTEAM[1-u.side].filter(v=>!stehtImTor(v)&&dist(u,v)<BEDRAENGT_RADIUS);
     const gedoppelt=naheVerteidiger.length>=2;
     const imFastbreak=fsLive.fastbreak&&fsLive.fastbreak.seite===u.side&&fsT<fsLive.fastbreak.bis;
+    // BASKETBALL-REGEL "DEFENSE" (B4/B5, 28.11.): eigener Fehler unter Druck oder ohne Puste (Schrittfehler, Ball im Aus).
+    // Haengt an AUFBAU (Ballsicherheit) gegen den Druck des Deckers; ausser Puste steigt die Chance. Ohne Regel kein rr().
+    if(bbR&&!erzwingen&&team.length>0){
+      const druck=deckerAbstand<bbR.schrittDruckPx?(1-deckerAbstand/bbR.schrittDruckPx)*(gedoppelt?2:1):0;
+      const muede=bbMuede(u);
+      if(druck>0||muede){
+        const p=bbR.schrittBasis*(druck+(muede?0.5:0))*Math.max(0.3,1+(50-u.AUFBAU)*bbR.schrittAufbauK)*(muede?bbR.toMul:1);
+        bbDef(u).xto+=p;  // Erwartungs-Buchung (B2), kein rr()
+        if(rr()<p){ bbEigenerFehler(u,decker); return; }
+      }
+    }
     // Live-Bedraengnis statt eines pauschalen Fernwurf-Abzugs: wer wirklich dicht dran
     // ist, senkt die Erfolgschance zusaetzlich — das gab es im Vorab-Modell nicht, weil
     // dort nie ein tatsaechlicher Deckerabstand vorlag. Im Fastbreak (Fables Fund) ist
@@ -15727,7 +16012,7 @@
     // Alt waeren es 1,126 bzw. 0,766 gewesen — unabhaengig davon, WER wirft.
     const kontestFaktor=decker
       ?Math.max(KONTEST_MIN,Math.min(KONTEST_MAX,
-        0.7+(KONTEST_PIVOT+decker.ABWEHR
+        0.7+(KONTEST_PIVOT+(bbR?bbDeckAbwehr(decker):decker.ABWEHR)
              -schussSkillFuer(u,tier||klassifiziereWurfdistanz(zumKorb,true,querL)))*KONTEST_K))
       :1;
     // BUGFIX (Bedraengnis-Bugfix-Runde, 26.08., s. Bericht): gemessen ueber 400 Spiele/
@@ -15764,7 +16049,45 @@
     // DOPPELN: eigener, deutlich haerterer Term (nicht nur eine Verstaerkung von
     // kontestFaktor) — zwei Verteidiger sind mehr als ein staerkerer einer.
     const doppelMalus=gedoppelt?0.26:0; // PLATZHALTER, s. Bericht
-    const bedraengnisMake=bedraengnisGate*kontestFaktor+doppelMalus;
+    let bedraengnisMake=bedraengnisGate*kontestFaktor+doppelMalus;
+    // BASKETBALL-REGEL "DEFENSE" (B3/B5, 28.11.): wer wie stark stoert. Der Decker stoert nach Rolle (Perimeter
+    // staerker gegen den Dreier, Clutch Shot spart Kraft) und Puste (ausser Puste schwaecher); der Helfer beim
+    // Doppeln nach seiner wirksamen Abwehr (Help Defense: Antizipation); der Ringschuetze (Rim Pressure) stoert
+    // Wuerfe am Korb, auch wenn er nicht der Decker ist. `bbKtx` traegt die Anteile fuer die xStop-Gutschrift.
+    // Ohne die Regel bleibt `bedraengnisMake` die Zeile darueber und `bbKtx` null.
+    let bbKtx=null;
+    if(bbR){
+      const tierK=tier||klassifiziereWurfdistanz(zumKorb,true,querL);
+      const rD=bbRolle(decker);
+      let kMul=1;
+      if(decker){
+        if(rD&&rD.eng&&tierK==="fern")kMul*=bbR.perimeterFern;
+        if(rD&&rD.sparen)kMul*=bbR.clutchKontest;
+        if(bbMuede(decker))kMul*=bbR.kontestMul;
+      }
+      const teilDecker=bedraengnisGate*kontestFaktor*kMul;
+      let helfer=null, teilHelfer=0;
+      if(gedoppelt){
+        for(const v of naheVerteidiger)if(v!==decker&&(!helfer||bbAbwehrHilfe(v)>bbAbwehrHilfe(helfer)))helfer=v;
+        const hf=helfer?Math.max(0.7,Math.min(1.35,1+(bbAbwehrHilfe(helfer)-ABWEHR_MITTEL)*bbR.helferK))*(bbMuede(helfer)?bbR.kontestMul:1):1;
+        teilHelfer=doppelMalus*hf;
+      }
+      let ring=null, teilRing=0;
+      if(tierK==="dunk"||tierK==="nah"){
+        for(const v of FSTEAM[1-u.side]){
+          const rv=bbRolle(v);
+          if(!rv||!(rv.ring||(rv.hilfe&&bbR.hilfeRing))||v===decker||v===helfer)continue;
+          if(dist(u,v)<bbR.ringRadius){ ring=v; break; }
+        }
+        if(ring)teilRing=bbR.ringMalus*Math.max(0.6,Math.min(1.4,1+(ring.ABWEHR-ABWEHR_MITTEL)*0.008))*(bbMuede(ring)?bbR.kontestMul:1);
+      }
+      bedraengnisMake=teilDecker+teilHelfer+teilRing;
+      const kontestMittel=decker?Math.max(KONTEST_MIN,Math.min(KONTEST_MAX,0.7+(KONTEST_PIVOT+ABWEHR_MITTEL-schussSkillFuer(u,tierK))*KONTEST_K)):1;
+      const makeMittel=bedraengnisGate*kontestMittel+(gedoppelt?doppelMalus:0)+(ring?bbR.ringMalus:0);
+      bbKtx={decker:teilDecker>0?decker:null,teilDecker,helfer,teilHelfer,ring,teilRing,make:bedraengnisMake,makeMittel};
+    }
+    // Der Block-/Foul-Kandidat: wie bisher der Decker, wenn er stoert; mit der Regel sonst der Ringschuetze.
+    const blockKandidatWurf=(bedraengnisGate>0||gedoppelt)?decker:(bbKtx&&bbKtx.ring?bbKtx.ring:null);
     //
     // AUFTRAG 3, FG%-UNTERDRUECKUNG-RUNDE (01.09., docs/design/battle-mode-nba2k-modell-
     // plan.md §10 "Was offen bleibt"): Punkt-Unterdrueckung gegen starke Decker erreicht ihr
@@ -15845,7 +16168,11 @@
     const imAusbruch=fsT<(u.ausbruchBis||0);
     const suchtPass=!erzwingen&&team.length>1&&rr()<Math.min(0.35,Math.max(0,(u.AUFBAU-55)*0.0080))*(imAusbruch?AUSBRUCH_SUCHT_PASS_MUL:1);
 
-    if(tier&&!suchtPass){
+    // BASKETBALL-REGEL "DEFENSE" (B3 Wurfprofil): wer laut Rolle kein Schuetze ist, nimmt den Dreier nur offen
+    // (Decker weiter als `dreierOffenPx`) oder gegen die Uhr; sonst faellt er in die Pass-/Spielzug-Logik durch.
+    const bbDreierVerzicht=!!(bbR&&tier==="fern"&&!erzwingen&&deckerAbstand<bbR.dreierOffenPx
+      &&(()=>{ const r=bbRolle(u); return r&&r.dreier==="offen"; })());
+    if(tier&&!suchtPass&&!bbDreierVerzicht){
       // SHOT-SELECTION: nicht jeder Wurf in Reichweite wird auch genommen — bisher der
       // mechanischste Moment der Engine (Fables Fund). Die Wurfqualitaet (dieselbe
       // Erfolgsformel wie zuvor) muss eine mit der Zeit IN Wurfreichweite sinkende
@@ -15898,8 +16225,9 @@
       // ueber den KURVE_BASKETBALL-Rueckfall, s. Kommentar bei KURVE_BASKETBALL oben).
       const skillTeil=skillTeilFuer(u,tier);
       const lage=lageBasisFuer(tier)-bedraengnisMake+(imFastbreak?0.12:0)
-        +(istHockey()?hockeyPassQualBonus(u,moeglicherAssist):0);
+        +(istHockey()?hockeyPassQualBonus(u,moeglicherAssist):0)+bbLageZusatz(u,tier);
       const technikMake=steilerMake(lage,skillTeil,tier);
+      const bbAbzugMake=bbKtx?bbAbzugNetto(bbKtx,lage,skillTeil,tier):0;
       // EINGRIFF (d), zweiter Teil: die bisher als Literal "4" eingebettete Abbauzeit ist
       // jetzt eine benannte Konstante und kuerzer. Sie ist die zweite Bremse neben der
       // Schussuhr — wer in Reichweite steht, wartete bisher bis zu vier Sekunden auf eine
@@ -15939,7 +16267,10 @@
         return;
       }
       if(technikGate>schwelle){
-        wirf(u,u,art,tier,technikMake,moeglicherAssist,null,(bedraengnisGate>0||gedoppelt)?decker:null);
+        // BASKETBALL-REGEL "DEFENSE" (B4): am Zug zum Korb kann die Help Defense ein Offensivfoul ziehen.
+        if(bbR&&(tier==="dunk"||tier==="nah")&&bbOffensivfoul(u,decker))return;
+        if(bbKtx)bbWurfKtx={...bbKtx,abzug:bbAbzugMake};
+        wirf(u,u,art,tier,technikMake,moeglicherAssist,null,blockKandidatWurf);
         return;
       }
       // Opus-Review-Fund #6 (zweiter Teil): dieser Zweig endete vorher IMMER mit einem
@@ -15962,10 +16293,11 @@
       // die einzige Stelle ohne Aufsteilung, haetten Schussuhr-Wuerfe eine andere
       // Skill-Kopplung als alle anderen — genau die Art Inkonsistenz, die Opus-Review-
       // Fund #4 an dieser Stelle schon einmal aufgedeckt hat.
-      const technik=steilerMake(lageBasisFuer(tierErz)-bedraengnisMake
-        +(istHockey()?hockeyPassQualBonus(u,moeglicherAssist):0),
-        skillTeilFuer(u,tierErz),tierErz);
-      wirf(u,u,art,tierErz,technik,moeglicherAssist,null,(bedraengnisMake>0||gedoppelt)?decker:null);
+      const lageErz=lageBasisFuer(tierErz)-bedraengnisMake
+        +(istHockey()?hockeyPassQualBonus(u,moeglicherAssist):0)+bbLageZusatz(u,tierErz);
+      const technik=steilerMake(lageErz,skillTeilFuer(u,tierErz),tierErz);
+      if(bbKtx)bbWurfKtx={...bbKtx,abzug:bbAbzugNetto(bbKtx,lageErz,skillTeilFuer(u,tierErz),tierErz)};
+      wirf(u,u,art,tierErz,technik,moeglicherAssist,null,bbR?blockKandidatWurf:((bedraengnisMake>0||gedoppelt)?decker:null));
       return;
     }
     if(team.length>1){
@@ -16060,6 +16392,7 @@
   // `schuetze` ist, wem der Wurf gehoert — beim Alley-Oop nicht dieselbe Person, der
   // Ball fliegt direkt zum Korb, der Finisher wird ihn nie kontrollieren.
   function wirf(von,schuetze,art,tier,technik,passgeber,zug,blockKandidat){
+    const bbXWurf=(bbR&&bbWurfKtx)?bbWurfKtx:null; bbWurfKtx=null;
     von.hatBall=false; fsLive.ball.traeger=null;
     // Assist-Fenster schliessen: der Abschluss ist raus, ein zweiter Assist aus demselben
     // Zuspiel darf nicht entstehen (s. ASSIST_FENSTER).
@@ -16166,7 +16499,10 @@
       treffer, tier, fern, punkte:fern?art.punkteFern:art.punkteNah, foul, zumKorbBeiWurf,
       deckerAbstandBeiWurf, deckerLauftempoBeiWurf, imFastbreakBeiWurf, gedoppeltBeiWurf,
       gravityKandidaten,
-      schuetze, passgeber, zug, ziel:schuetze, blockKandidat
+      schuetze, passgeber, zug, ziel:schuetze, blockKandidat,
+      // BASKETBALL-REGEL "DEFENSE" (28.11.): Stoer-Kontext fuer die xStop-Gutschrift und Konter gegen ein muedes Team.
+      ...(bbXWurf?{bbX:bbXWurf}:{}),
+      ...(bbR&&imFastbreakBeiWurf&&fsLive.fastbreak&&fsLive.fastbreak.muede?{bbKonterMuede:true}:{})
     };
     if(laufwegeVon())lwWurfAbsicht(schuetze,tier,zug); // Anzeige + Sonde
   }
@@ -16646,9 +16982,13 @@
     const passlinieSkala=feldspielDisc==="basketball"?BK_PASSLINIE_SKALA:1;
     if(waechter&&minD<passlinieRadius){
       const chance=Math.min(0.32+druckBonus,Math.max(0.03,
-        0.04+(waechter.ABWEHR-50)*0.0025+(passlinieRadius-minD)/passlinieRadius*0.12+druckBonus))
-        *passlinieSkala; // PLATZHALTER
+        0.04+((bbR?bbAbwehrHilfe(waechter):waechter.ABWEHR)-50)*0.0025+(passlinieRadius-minD)/passlinieRadius*0.12+druckBonus))
+        *passlinieSkala*(bbR&&(bbRolle(waechter)||{}).hilfe?bbR.hilfePasslinie:1); // PLATZHALTER
+      if(bbR){ bbDef(waechter).xsteal+=chance; bbDef(von).xto+=chance; }  // Erwartungs-Buchung (B2), kein rr()
       if(rr()<chance)abgefangenVon=waechter;
+      // BASKETBALL-REGEL "DEFENSE" (B2): abgefaelschter Pass (der Waechter stand eng in der Passlinie, ohne abzufangen) --
+      // kleines Gewicht im Spielerwert, kein Wuerfel.
+      else if(bbR&&minD<passlinieRadius*bbR.abfRadius)bbDef(waechter).abgefaelscht++;
     }
     // EIGENER FEHLPASS (Chris' Fund: "Turnovers... nicht nur ueber Steals"): ein
     // Ballverlust OHNE dass ein Verteidiger etwas dafuer tut — der reale Basketball-
@@ -16671,7 +17011,9 @@
     // Steal-Anteil an den Ballverlusten nicht in Richtung der NBA-55%, sondern bleibt nur
     // insgesamt niedriger. Ausserhalb von Basketball (Hockey) bitgleich die alte Formel.
     const fehlpassSkala=feldspielDisc==="basketball"?BK_FEHLPASS_SKALA:1;
-    const eigenerFehler=!abgefangenVon&&rr()<Math.max(0.015*fehlpassSkala,0.05*fehlpassSkala-(von.AUFBAU-50)*0.0016);
+    const pFehler=Math.max(0.015*fehlpassSkala,0.05*fehlpassSkala-(von.AUFBAU-50)*0.0016)*(bbR&&bbMuede(von)?bbR.toMul:1);
+    if(bbR&&!abgefangenVon)bbDef(von).xto+=pFehler;  // Erwartungs-Buchung (B2), kein rr()
+    const eigenerFehler=!abgefangenVon&&rr()<pFehler;
     // PASSDAUER NACH STRECKE, nur im Eishockey. Die feste Drittelsekunde traegt auf einem
     // Basketballcourt, weil dort kein Pass weit ist. Auf der Eisflaeche misst der laengste
     // gemessene Pass 992 px — in 0,3 s waeren das 3300 px/s, also ein Teleport, und genau
@@ -16724,7 +17066,10 @@
     // `proVersuch`, nicht die Form der Formel darueber — AUFBAU, ABWEHR, TEAMGEIST und TRAUBE
     // wirken im selben Verhaeltnis zueinander wie vorher, nur das gesamte Ergebnis ist
     // kleiner. Ausserhalb von Basketball (Hockey) bleibt proVersuch bitgleich die alte Zahl.
-    const proVersuch=(1-Math.pow(basis,1/3))*(feldspielDisc==="basketball"?BK_STEAL_SKALA:1);
+    // BASKETBALL-REGEL "DEFENSE" (B4/B5, 28.11.): Steal am Mann staerker (`stealSkala`), der Perimeter-Decker
+    // macht mehr Druck, ein Ballfuehrer ausser Puste verliert den Ball leichter (`toMul`).
+    const proVersuch=(1-Math.pow(basis,1/3))*(feldspielDisc==="basketball"
+      ?(bbR?bbR.stealSkala*((bbRolle(decker)||{}).eng?bbR.perimeterSteal:1)*(bbMuede(traeger)?bbR.toMul:1):BK_STEAL_SKALA):1);
     // Abklingzeit NACH Disziplin: Basketball bekommt die laengere BK_STEAL_CD (s. oben),
     // Hockeys Stockcheck behaelt die alten, festen 2,0 s unveraendert (PLATZHALTER, kein
     // Jitter, s. Kommentar unten).
@@ -16842,6 +17187,7 @@
         return;
       }
     }
+    if(bbR){ bbDef(decker).xsteal+=proVersuch; bbDef(traeger).xto+=proVersuch; }  // Erwartungs-Buchung (B2), kein rr()
     if(rr()<proVersuch){
       decker.steals++; traeger.verluste++;
       // `wortSteal` statt `wortAbwehr`, wo die Disziplin es fuehrt (Hockey: "Stockcheck"
@@ -16869,7 +17215,8 @@
       // bekommt (s. "+e.punkte" oben). Gleiches Muster, eigene Farbe (_def) — s.
       // Float-Rendering, das jetzt zwischen Angriffs- und Abwehr-Highlight unterscheidet.
       schwebe({x:0,y:0,txt:wortStahl.toUpperCase()+"!",life:1.1,crit:true,_def:true,_spieler:decker.id});
-      logZug(decker.side,"steal",{verteidiger:decker,spieler:traeger});
+      if(feldspielDisc==="basketball")BB_EVT.set(logZug(decker.side,"steal",{verteidiger:decker,spieler:traeger}),{toArt:"amMann"});
+      else logZug(decker.side,"steal",{verteidiger:decker,spieler:traeger});
       if(feldspielDisc==="basketball")bkSfx("ballaufprall.mp3",0.5);
       // Reihenfolge bewusst: naechsterAngriff() -> ballUebernehmen() loescht
       // fsLive.fastbreak bei JEDEM Ballwechsel (Opus-Review-Fund #11) — startFastbreak
@@ -16947,6 +17294,14 @@
 
   function startFastbreak(seite){
     fsLive.fastbreak={seite, bis:fsT+3, ausbrecher:null};
+    // BASKETBALL-REGEL "DEFENSE" (B5): steht beim Gegner einer ausser Puste, laeuft der Konter laenger und der
+    // Ausbruch wird wahrscheinlicher -- muede Teams kassieren einfache Koerbe.
+    let bbMuederGegner=null;
+    if(bbR){
+      for(const g of FSTEAM[1-seite])if(bbMuede(g)){ bbMuederGegner=g; break; }
+      if(bbMuederGegner){ fsLive.fastbreak.bis=fsT+bbR.konterDauer; fsLive.fastbreak.muede=true;
+        feed(seite,bbMuederGegner.n+" ist außer Puste — Konter!"); }
+    }
     if(laufwegeVon())lwZaehle("fastBreaks"); // Sonde diagSpielzuege
     // AUSBRUCH (s. Konstantenblock BEWEGUNGS-DYNAMIK oben). Der Fastbreak selbst gab es
     // schon; was fehlte, war ein Grund, warum ein SCHNELLER Spieler davon mehr hat als
@@ -16963,16 +17318,20 @@
     // Richtung gegnerisches Tor, bei drei gegen drei sogar 80 s.
     const kandidaten=team.filter(u=>!u.hatBall&&!stehtImTor(u)&&aufDemEis(u));
     if(!kandidaten.length||!gegner.length)return;
-    let schnellsterGegner=gegner[0].LAUFTEMPO;
-    for(const g of gegner)if(g.LAUFTEMPO>schnellsterGegner)schnellsterGegner=g.LAUFTEMPO;
+    // BASKETBALL-REGEL "DEFENSE" (B3): die Rolle Fast Break laeuft den Konter (Aufschlag `fastbreakTempo` bei der
+    // Wahl des Ausbrechers); ein Gegner ausser Puste zaehlt mit gebremstem Tempo. Ohne Regel bitgleich LAUFTEMPO.
+    const ltA=(u)=>u.LAUFTEMPO+(bbR&&(bbRolle(u)||{}).konter?bbR.fastbreakTempo:0);
+    const ltG=(g)=>g.LAUFTEMPO*(bbR&&bbMuede(g)?bbR.rueckwegMul:1);
+    let schnellsterGegner=ltG(gegner[0]);
+    for(const g of gegner)if(ltG(g)>schnellsterGegner)schnellsterGegner=ltG(g);
     let bester=kandidaten[0];
-    for(const u of kandidaten)if(u.LAUFTEMPO>bester.LAUFTEMPO)bester=u;
-    const vorsprung=bester.LAUFTEMPO-schnellsterGegner;
+    for(const u of kandidaten)if(ltA(u)>ltA(bester))bester=u;
+    const vorsprung=ltA(bester)-schnellsterGegner;
     // Kein Vorsprung, kein Ausbruch — und ausdruecklich auch KEIN rr()-Wurf: ein Team
     // ohne schnellen Mann laeuft damit exakt die rr()-Folge von vorher.
     if(vorsprung<AUSBRUCH_VORSPRUNG_MIN)return;
-    const chance=Math.min(AUSBRUCH_CHANCE_MAX,
-      AUSBRUCH_CHANCE_BASIS+(vorsprung-AUSBRUCH_VORSPRUNG_MIN)*AUSBRUCH_CHANCE_K);
+    const chance=Math.min(AUSBRUCH_CHANCE_MAX+(bbMuederGegner?bbR.konterAusbruchPlus:0),
+      AUSBRUCH_CHANCE_BASIS+(vorsprung-AUSBRUCH_VORSPRUNG_MIN)*AUSBRUCH_CHANCE_K+(bbMuederGegner?bbR.konterAusbruchPlus:0));
     if(rr()<chance){
       fsLive.fastbreak.ausbrecher=bester;
       bester.ausbruchBis=fsT+AUSBRUCH_FENSTER;
@@ -17251,7 +17610,8 @@
         f.steals++; flug.passgeber.verluste++; f.lunge=0.4;
         feed(f.side,f.n+" fängt den Pass ab — "+art.wortAbwehr+".");
         schwebe({x:0,y:0,txt:"STEAL!",life:1.1,crit:true,_def:true,_spieler:f.id});
-        logZug(f.side,"steal",{verteidiger:f,spieler:flug.passgeber});
+        if(feldspielDisc==="basketball")BB_EVT.set(logZug(f.side,"steal",{verteidiger:f,spieler:flug.passgeber}),{toArt:"abgefangen"});
+        else logZug(f.side,"steal",{verteidiger:f,spieler:flug.passgeber});
         if(feldspielDisc==="basketball")bkSfx("ballaufprall.mp3",0.5);
         fsAktuell={spieler:null,verteidiger:f,passgeber:flug.passgeber,rebounder:null};
         // Reihenfolge bewusst: ballUebernehmen() loescht fsLive.fastbreak bei jedem
@@ -17263,7 +17623,8 @@
       if(flug.eigenerFehler){
         flug.passgeber.verluste++;
         feed(flug.passgeber.side,flug.passgeber.n+" verliert "+(istHockey()?"den Puck":"den Ball")+" — Fehlpass.");
-        logZug(flug.passgeber.side,"turnover",{spieler:flug.passgeber});
+        if(feldspielDisc==="basketball")BB_EVT.set(logZug(flug.passgeber.side,"turnover",{spieler:flug.passgeber}),{toArt:"fehlpass"});
+        else logZug(flug.passgeber.side,"turnover",{spieler:flug.passgeber});
         if(feldspielDisc==="basketball")bkSfx("ballaufprall.mp3",0.4);
         // Loser Ball statt sofortigem Ballwechsel — laeuft ueber dieselbe Rebound-Kampf-
         // Logik wie ein Fehlwurf (s. stepBasketballLive), inklusive Fastbreak fuers Team,
@@ -17344,9 +17705,9 @@
       } else if(vorLauf&&vorLauf.seite!==schuetze.side&&vorLauf.punkte>=8){
         feed(schuetze.side,"Lauf beendet — "+vorLauf.punkte+":0.",true,undefined,"laufGestoppt");
       }
-      logZug(schuetze.side,"treffer",{spieler:schuetze,passgeber:flug.passgeber,punkte:flug.punkte,zug:flug.zug,
+      bbWurfBuchen(flug,logZug(schuetze.side,"treffer",{spieler:schuetze,passgeber:flug.passgeber,punkte:flug.punkte,zug:flug.zug,
         tier:flug.tier,zumKorbBeiWurf:flug.zumKorbBeiWurf,
-        deckerAbstandBeiWurf:flug.deckerAbstandBeiWurf,deckerLauftempoBeiWurf:flug.deckerLauftempoBeiWurf,imFastbreakBeiWurf:flug.imFastbreakBeiWurf,gedoppeltBeiWurf:flug.gedoppeltBeiWurf});
+        deckerAbstandBeiWurf:flug.deckerAbstandBeiWurf,deckerLauftempoBeiWurf:flug.deckerLauftempoBeiWurf,imFastbreakBeiWurf:flug.imFastbreakBeiWurf,gedoppeltBeiWurf:flug.gedoppeltBeiWurf}),true);
       if(feldspielDisc==="basketball"){bkSfx("korb_treffer.mp3",0.65);bkSfx("publikum_jubel.mp3",0.35);}
       const gross=!!(szDef&&(szDef.jubel==="gross"||szDef.jubel==="riesig"));
       schwebe({x:0,y:0,txt:(szDef?szDef.label.toUpperCase()+" ":"")+"+"+flug.punkte,
@@ -17396,18 +17757,27 @@
       // hatte auf den Block selbst nie Einfluss, nur auf die Chance, ueberhaupt als
       // `blockKandidat` in Frage zu kommen. Jetzt skaliert mit der ABWEHR des Deckers,
       // um den Mittelwert (ABWEHR ~50 -> 0,40) herum.
-      const blockChance=flug.blockKandidat?Math.min(0.65,Math.max(0.15,0.10+flug.blockKandidat.ABWEHR*0.0060)):0;
+      // BASKETBALL-REGEL "DEFENSE" (B3): der Ringschuetze (Rim Pressure) blockt am Korb haeufiger.
+      const bbRingPlus=(bbR&&flug.blockKandidat&&(flug.tier==="dunk"||flug.tier==="nah")
+        &&(bbRolle(flug.blockKandidat)||{}).ring)?bbR.ringBlockPlus:0;
+      const blockChance=flug.blockKandidat?Math.min(0.65+bbRingPlus,Math.max(0.15,0.10+flug.blockKandidat.ABWEHR*0.0060+bbRingPlus)):0;
+      if(bbR&&flug.blockKandidat)bbDef(flug.blockKandidat).xblock+=blockChance;  // Erwartungs-Buchung (B2), kein rr()
       if(flug.blockKandidat&&rr()<blockChance){
         flug.blockKandidat.bloecke++;
         feed(flug.blockKandidat.side,vor+flug.blockKandidat.n+" blockt "+schuetze.n+" — "+art.wortBlock+".");
         schwebe({x:0,y:0,txt:art.wortBlock.toUpperCase()+"!",life:1.1,crit:true,_def:true,_spieler:flug.blockKandidat.id});
         bkFxPush({art:"block",x:(schuetze.x+flug.blockKandidat.x)/2,y:Math.min(schuetze.y,flug.blockKandidat.y)-30}); // EFFEKT-MODUL
-        logZug(flug.blockKandidat.side,"block",{verteidiger:flug.blockKandidat,spieler:schuetze});
+        bbWurfBuchen(flug,logZug(flug.blockKandidat.side,"block",{verteidiger:flug.blockKandidat,spieler:schuetze}),false);
         if(feldspielDisc==="basketball")bkSfx("ballaufprall.mp3",0.5);
       } else {
         feed(schuetze.side,vor+schuetze.n+" verfehlt"+(flug.fern?" von weit draußen":flug.tier==="dunk"?" den Dunk":"")+".");
-        logZug(schuetze.side,"fehlwurf",{spieler:schuetze,tier:flug.tier,zumKorbBeiWurf:flug.zumKorbBeiWurf,
-          deckerAbstandBeiWurf:flug.deckerAbstandBeiWurf,deckerLauftempoBeiWurf:flug.deckerLauftempoBeiWurf,imFastbreakBeiWurf:flug.imFastbreakBeiWurf,gedoppeltBeiWurf:flug.gedoppeltBeiWurf});
+        bbWurfBuchen(flug,logZug(schuetze.side,"fehlwurf",{spieler:schuetze,tier:flug.tier,zumKorbBeiWurf:flug.zumKorbBeiWurf,
+          deckerAbstandBeiWurf:flug.deckerAbstandBeiWurf,deckerLauftempoBeiWurf:flug.deckerLauftempoBeiWurf,imFastbreakBeiWurf:flug.imFastbreakBeiWurf,gedoppeltBeiWurf:flug.gedoppeltBeiWurf}),false);
+        // STUFE 0 (28.11., reine Anzeige): ein Fehlwurf unter enger Deckung zeigt den Stoerer -- "GESTÖRT!" wie "BLOCK!".
+        if(feldspielDisc==="basketball"&&flug.blockKandidat&&!stumm){
+          schwebe({x:0,y:0,txt:"GESTÖRT!",life:1.0,crit:true,_def:true,_spieler:flug.blockKandidat.id});
+          feedRoutine(flug.blockKandidat.side,flug.blockKandidat.n+" zwingt "+schuetze.n+" zum Fehlwurf.");
+        }
         if(feldspielDisc==="basketball")bkSfx("ballaufprall.mp3",0.4);
       }
       fsAktuell={spieler:null,verteidiger:flug.blockKandidat,passgeber:flug.passgeber,rebounder:null};
@@ -17689,6 +18059,8 @@
           // Jetzt kein Bonus mehr: sie ist normal schnell, der Ballfuehrer (1,3×/0,85×
           // Dribbelabzug, s. oben) ist im Fastbreak schneller als sie.
           zx=eigenerKorbX; zy=H/2+feldVersatz(0,u.id%2?40:-40).y;
+          // BASKETBALL-REGEL "DEFENSE" (B5): wer ausser Puste ist, kommt langsamer zurueck -- der Konter wird leichter.
+          if(bbR&&bbMuede(u))tempoMul=bbR.rueckwegMul;
         } else {
           // DOPPELN/HELP-DEFENSE (Bedraengnis-Bugfix-Runde, s. Bericht): vorher gab es
           // ausschliesslich strikte 1:1-Manndeckung — kein Code liess je zwei Verteidiger
@@ -17710,11 +18082,16 @@
           // vorher, inklusive identischer rr()-Reihenfolge.
           const zielFuerSeite=effektiverFokus(u.side);
           const fokus=!!(traeger&&zielFuerSeite!=null&&traeger.id===zielFuerSeite);
+          // BASKETBALL-REGEL "DEFENSE" (B3): die Help Defense ist freier Verteidiger -- sie loest sich frueher vom
+          // eigenen Mann (groesserer Hilfe-Radius, hilft schon bei loserer Deckung des Erstverteidigers), doppelt nach
+          // ihrer Antizipation (Awareness/Spirit/Intelligenz, Primaerweg) und bleibt etwas laenger am Ball. Preis: ihr
+          // Mann ist in dieser Zeit frei (Kick-out). Ohne Regel ist `hilfeRolle` false und alles wie vorher.
+          const bbHilfeR=bbRolle(u), hilfeRolle=!!(bbHilfeR&&bbHilfeR.hilfe);
           if(traeger&&traeger.side!==u.side&&u.deckt!==traeger&&fsT>=(u.hilfeCd||0)){
             const primaerDecker=FSTEAM[1-traeger.side].find(v=>v.deckt===traeger);
             if(primaerDecker&&primaerDecker!==u
-               &&dist(primaerDecker,traeger)<BEDRAENGT_RADIUS*(fokus?FOKUS_BEDRAENGT_MUL:1)
-               &&feldLogikDist(u,traeger)<HILFE_RADIUS*(fokus?FOKUS_RADIUS_MUL:1)){
+               &&dist(primaerDecker,traeger)<BEDRAENGT_RADIUS*(fokus?FOKUS_BEDRAENGT_MUL:1)*(hilfeRolle?bbR.hilfeLoesenMul:1)
+               &&feldLogikDist(u,traeger)<HILFE_RADIUS*(fokus?FOKUS_RADIUS_MUL:1)*(hilfeRolle?bbR.hilfeRadiusMul:1)){
               // Chance haengt an der eigenen ABWEHR (koordinierte Hilfe ist Verteidiger-
               // Skill, kein reiner Zufall) — PLATZHALTER-Koeffizienten, s. Bericht fuer die
               // gemessene Doppel-Rate. Der Fokus hebt die Chance UND die Kappe an, macht
@@ -17722,9 +18099,14 @@
               // jeder Gelegenheit gedoppelt, sonst waere es eine Sperre statt eines Bias.
               const hilfeChance=fokus
                 ? Math.min(0.95,Math.max(0.05,(u.ABWEHR-30)*0.008)*FOKUS_CHANCE_MUL)
-                : Math.min(0.6,Math.max(0.05,(u.ABWEHR-30)*0.008));
-              if(rr()<hilfeChance)u.hilfeBis=fsT+(fokus?FOKUS_FENSTER:1.0); // PLATZHALTER: Dauer des Hilfe-Fensters
-              u.hilfeCd=fsT+(fokus?FOKUS_CD:1.2); // PLATZHALTER: Sperre gegen staendiges Neuwuerfeln
+                : hilfeRolle
+                  ? Math.min(bbR.hilfeMax,Math.max(bbR.hilfeMin,(bbAbwehrHilfe(u)-30)*bbR.hilfeK))*(bbMuede(u)?bbR.kontestMul:1)
+                  : Math.min(0.6,Math.max(0.05,(u.ABWEHR-30)*0.008));
+              if(rr()<hilfeChance){
+                u.hilfeBis=fsT+(fokus?FOKUS_FENSTER:(hilfeRolle?bbR.hilfeFenster:1.0)); // PLATZHALTER: Dauer des Hilfe-Fensters
+                if(hilfeRolle&&!fokus)schwebe({x:0,y:0,txt:"HILFE!",life:0.7,crit:false,_hilfe:true,_spieler:u.id});
+              }
+              u.hilfeCd=fsT+(fokus?FOKUS_CD:(hilfeRolle?bbR.hilfeCd:1.2)); // PLATZHALTER: Sperre gegen staendiges Neuwuerfeln
             }
           }
           if(u.hilfeBis&&fsT<u.hilfeBis&&traeger){
@@ -18343,6 +18725,12 @@
         const stealReichweite=feldspielDisc==="basketball"?BK_STEAL_REICHWEITE:STEAL_REICHWEITE;
         for(const v of deckerAlle){
           if(fsLive.ball.traeger!==traeger)break;
+          if(v.stealCd<=0&&dist(v,traeger)<stealReichweite)versucheSteal(v,traeger,art);
+        }
+        // BASKETBALL-REGEL "DEFENSE" (B3): wer gerade hilft (Hilfe-Fenster, v. a. die Help Defense), greift am Ball mit zu.
+        if(bbR&&bbR.hilfeSteal)for(const v of FSTEAM[1-traeger.side]){
+          if(fsLive.ball.traeger!==traeger)break;
+          if(v.deckt===traeger||!(v.hilfeBis>fsT))continue;
           if(v.stealCd<=0&&dist(v,traeger)<stealReichweite)versucheSteal(v,traeger,art);
         }
       }
@@ -19865,7 +20253,22 @@
           const bw=26;
           ctx.fillStyle="rgba(8,10,14,.55)";ctx.fillRect(x-bw/2,y+20,bw,3);
           ctx.fillStyle=p<=0?"#c0504a":(p<0.2?"#d98b3a":"#5FD08A");
+          // BASKETBALL-REGEL "DEFENSE" (B5, reine Anzeige): "ausser Puste" unter 30 % -- Leiste rot, pulsierend, darueber
+          // ein kleines Atem-Zeichen (Effekt aus Linien, keine Animation der Figur).
+          const muedeAnz=bbMuede(u);
+          if(muedeAnz){
+            const puls=0.55+0.45*Math.sin(bkAnzeigeUhr*9);
+            ctx.globalAlpha=puls; ctx.fillStyle="#e0463c";
+          }
           ctx.fillRect(x-bw/2,y+20,bw*p,3);
+          if(muedeAnz){
+            ctx.globalAlpha=1; ctx.strokeStyle="rgba(224,70,60,.9)"; ctx.lineWidth=1.5;
+            ctx.strokeRect(x-bw/2-0.5,y+19.5,bw+1,4);
+            const ax=x+15, ay=y-30, ph=(bkAnzeigeUhr*1.6)%1;
+            ctx.globalAlpha=0.85*(1-ph); ctx.strokeStyle="#e9eef5"; ctx.lineWidth=1.6;
+            for(let k=0;k<3;k++){ ctx.beginPath(); ctx.arc(ax+ph*6+k*4,ay-ph*4,2+k*1.2,-0.9,0.9); ctx.stroke(); }
+            ctx.globalAlpha=1;
+          }
         }
         if(FS_DEBUG_ZIELE&&u._zielHomeX!=null){
           ctx.fillStyle=c;ctx.globalAlpha=0.9;
@@ -20100,8 +20503,8 @@
       // Groesse zwischen Abwehr-Text (15) und Tor-Jubel (22) — sonst liest er sich entweder
       // wie ein Save oder wie ein Tor. Begruendung und Messung: docs/design/
       // hockey-ausdauer-checks-konzept-13-09.md, Abschnitt 3.4 Ursache A.
-      ctx.fillStyle=f._wucht?css("--wucht"):f._def?css("--crit"):f._gross?css("--warn"):css("--ok");
-      ctx.font=(f._gross?"800 22px":f._wucht?"800 18px":"700 15px")+" 'RaniraSeason',Georgia,'Times New Roman',serif";ctx.textAlign="center";
+      ctx.fillStyle=f._wucht?css("--wucht"):f._def?css("--crit"):f._gross?css("--warn"):f._hilfe?"#9ec9ff":css("--ok");
+      ctx.font=(f._gross?"800 22px":f._wucht?"800 18px":f._hilfe?"700 12px":"700 15px")+" 'RaniraSeason',Georgia,'Times New Roman',serif";ctx.textAlign="center";
       let ort=null;
       for(let side=0;side<2&&!ort;side++){
         const u=FSTEAM[side].find(x=>x.id===f._spieler);
@@ -43352,7 +43755,14 @@
   // Schwebeschrift: in der Serie faellt sie weg, sonst waechst sie ins Unendliche.
   let stumm=false;
   const floats=[];
-  const schwebe=(o)=>{ if(!stumm)floats.push(o); };
+  // Sichtpruefung Basketball-Defense (28.11.): ein leiser Hinweis ("HILFE!", `_hilfe`) weicht, sobald fuer denselben Spieler ein
+  // Ereignis-Text kommt (STEAL!/BLOCK!/OFFENSIVFOUL!), und erscheint nicht ueber einem laufenden -- sonst lagen beide uebereinander.
+  const schwebe=(o)=>{ if(stumm)return;
+    if(o&&o._spieler!=null){
+      if(o._hilfe&&floats.some(f=>f._spieler===o._spieler&&f.life>0.3))return;
+      for(let i=floats.length-1;i>=0;i--)if(floats[i]._hilfe&&floats[i]._spieler===o._spieler)floats.splice(i,1);
+    }
+    floats.push(o); };
   // Der blosse Nahkampf ohne Kit: ein Arm, kein Abstand. Er wird vom Koerper aus gemessen,
   // liegt damit effektiv bei 62 px — zwischen dem schnellen Schlag des Fighters (66) und
   // dem der Matriarch (71), also genau da, wo ein Platzhalter hingehoert.
@@ -45276,13 +45686,17 @@
       namen:"Spieler",
       zeilen:()=>{
         const bisher=fsBisher().spieler;
+        // STUFE 0 (Basketball-Defense, 28.11.): Defense-Zahlen aus denselben Ereignissen (bbDefBisher, spoilerfrei).
+        const def=feldspielDisc==="basketball"?bbDefBisher().spieler:null;
         const s=(u)=>bisher.get(u.id)||{punkte:0,assists:0,rebounds:0,steals:0,bloecke:0,verluste:0,feldwuerfe:0,feldwuerfeTreffer:0};
-        return [...FSTEAM[0],...FSTEAM[1]].map(u=>({n:u.n,side:u.side,raus:false,eig:u.eig,u,st:s(u)}));
+        return [...FSTEAM[0],...FSTEAM[1]].map(u=>({n:u.n,side:u.side,raus:false,eig:u.eig,u,st:s(u),bd:(def&&def.get(u.id))||null}));
       },
       sortierung:(a,b)=>b.st.punkte-a.st.punkte||b.st.assists-a.st.assists,
       spalten:[
         {id:"pkt", kopf:"Pkt", top:true, wert:z=>z.st.punkte||null},
         {id:"reb", kopf:"Reb", wert:z=>z.st.rebounds||null},
+        ...(art===FELDSPIEL_ART.basketball?[{id:"ord", kopf:"O/D", titel:"Rebounds offensiv / defensiv",
+          wert:z=>z.bd&&(z.bd.oreb||z.bd.dreb)?z.bd.oreb+"/"+z.bd.dreb:null}]:[]),
         {id:"ast", kopf:"Ast", wert:z=>z.st.assists||null},
         {id:"stl", kopf:"Stl", wert:z=>z.st.steals||null},
         {id:"blk", kopf:"Blk", wert:z=>z.st.bloecke||null},
@@ -45290,11 +45704,35 @@
         {id:"fg",  kopf:"FG",  titel:"Treffer/Versuche aus dem Feld",
           wert:z=>z.st.feldwuerfe?z.st.feldwuerfeTreffer+"/"+z.st.feldwuerfe:null},
         {id:"fgp", kopf:"FG%", wert:z=>z.st.feldwuerfe?Math.round(z.st.feldwuerfeTreffer/z.st.feldwuerfe*100):null, fmt:v=>v+"%"},
+        ...(art===FELDSPIEL_ART.basketball?[
+          {id:"p3", kopf:"3P", titel:"Dreier Treffer/Versuche", wert:z=>z.bd&&z.bd.p3V?z.bd.p3T+"/"+z.bd.p3V:null},
+          {id:"gest", kopf:"Gest", top:true, titel:"Gestörte Würfe: Würfe, die er als Hauptverteidiger eng gedeckt hat",
+            wert:z=>z.bd&&z.bd.gest||null},
+          {id:"stops", kopf:"Stops", top:true, titel:"Gestörte Würfe, die danebengingen oder geblockt wurden",
+            wert:z=>z.bd&&z.bd.stops||null},
+          {id:"dfg", kopf:"DFG%", titel:"Gegner-Trefferquote bei den von ihm gestörten Würfen (niedriger ist besser)",
+            wert:z=>z.bd&&z.bd.dfgV?Math.round(z.bd.dfgT/z.bd.dfgV*100):null, fmt:v=>v+"%"}]:[]),
         {id:"imp", kopf:"Imp", titel:"Kompositwert — exakt der Wert aus MOTOREN[disc].wert() (feldspielWert), nicht mehr eine feste Kopie der Basketball-Formel",
           wert:z=>{const v=feldspielWert(z.u); return v?v:null;},
           fmt:v=>v.toFixed(1)},
         {id:"eig", kopf:"Eig", wert:z=>z.eig?Math.round(z.eig):null}],
+      // TEAM-ZEILE (Stufe 0, 28.11., nur Basketball): Summen je Seite aus denselben Ereignissen, dazu Fastbreak-/Konterpunkte
+      // und Punkte nach Ballverlust. Gezeigt = gebucht: dieselbe Quelle wie die Spielerzeilen.
+      ...(art===FELDSPIEL_ART.basketball?{teamZeile:(seite,zeilen)=>{
+        const meine=zeilen.filter(z=>z.side===seite), sum=(f)=>meine.reduce((a,z)=>a+(f(z)||0),0);
+        const t=bbDefBisher().team[seite];
+        const fga=sum(z=>z.st.feldwuerfe), fgm=sum(z=>z.st.feldwuerfeTreffer);
+        const zellen={pkt:sum(z=>z.st.punkte), reb:sum(z=>z.st.rebounds), ord:t.oreb+"/"+t.dreb, ast:sum(z=>z.st.assists),
+          stl:sum(z=>z.st.steals), blk:sum(z=>z.st.bloecke), to:sum(z=>z.st.verluste), fg:fgm+"/"+fga,
+          fgp:fga?Math.round(fgm/fga*100)+"%":"—", p3:t.p3T+"/"+t.p3V+(t.p3V?" ("+Math.round(t.p3T/t.p3V*100)+"%)":""),
+          gest:t.gest, stops:t.stops};
+        const arten=Object.entries(t.toArt).sort((a,b)=>b[1]-a[1]).map(([k,w])=>w+" "+(BB_TO_WORT[k]||k)).join(", ");
+        const text="Fastbreak "+t.fb+" Pkt"+(t.konterMuede?" (davon "+t.konterMuede+" gegen Müde)":"")
+          +" · nach Ballverlust "+t.nachTo+" Pkt"+(arten?" · Ballverluste: "+arten:"");
+        return {zellen,text};
+      }}:{}),
       fuss:"„Verluste\" sind Ballverluste — abgefangene Pässe, eigene Fehlpässe und erzwungene Steals. „Blocks\" zählt nur den abgewehrten Wurf, nicht den anschließenden Rebound-Kampf. „FG\" zeigt Treffer/Versuche aus dem Feld (Freiwürfe zählen nicht mit), „FG%\" dieselbe Quote als Prozentzahl. „Impact\" ist derselbe Wert, den auch die Rangtreue-Messung benutzt. „Eignung\" ist der erwartete Einsatzwert für diese Disziplin (Basis + Form + Position) — der Vergleich mit der tatsächlichen Leistung zeigt einen guten oder schlechten Tag."
+        +(art===FELDSPIEL_ART.basketball?" „O/D\" trennt Offensiv- und Defensiv-Rebounds, „3P\" die Dreier. „Gest\" sind Würfe, die er als Hauptverteidiger eng gestört hat, „Stops\" die davon danebengegangenen oder geblockten, „DFG%\" die Trefferquote des Gegners bei diesen Würfen. Mit der Defense-Regel zählt jede Störung im „Impact\" leise mit (erwartete verhinderte Punkte), auch wenn der Wurf fällt.":"")
     }),
     // WEG C PARALLEL (Stufe 3): eigene Tabelle der Schicht, nur mit gebauter Flag-10-Szene.
     buehne:(art)=>art.heben?(SANDSACK_PAR_SZENE?WERTUNG_SANDSACK_PAR(art):WERTUNG_HEBEN(art)):art.duell?WERTUNG_DUELL(art):WERTUNG_AUFTRITT(art),
@@ -45406,6 +45844,20 @@
           tr.appendChild(td);
         }
         tb.appendChild(tr);
+      }
+      // TEAM-ZEILE (Basketball-Defense Stufe 0, 28.11.): nur wo die Wertung sie fuehrt (`teamZeile`), sonst unveraendert.
+      if(w.teamZeile){
+        const tz=w.teamZeile(seite,zeilen);
+        const tr=el("tr","teamsumme");
+        tr.appendChild(el("td",null,"Team"));
+        for(const s of w.spalten){
+          const td=el("td","n"); td.dataset.col=s.id;
+          const v=tz.zellen[s.id]; td.textContent=v==null?"":String(v);
+          tr.appendChild(td);
+        }
+        tb.appendChild(tr);
+        const tr2=el("tr","teamtext"), td2=el("td",null,tz.text);
+        td2.colSpan=w.spalten.length+1; tr2.appendChild(td2); tb.appendChild(tr2);
       }
     }
   }
@@ -74884,6 +75336,14 @@
         if(situation==="postup")return !!fsLive.ball.traeger&&lwZ(fsLive.ball.traeger).art==="postup"&&fsT-lwZ(fsLive.ball.traeger).postSeit>0.4;
         if(situation==="ausboxen")return !!fl&&fl.art==="wurf"&&fl.t/fl.dauer>=0.85&&FSTEAM[1-fl.schuetze.side].filter(v=>lwZ(v).boxt).length>=4;
         if(situation==="fastbreak")return !!fsLive.fastbreak&&fsT<fsLive.fastbreak.bis&&fsLive.fastbreak.bis-fsT<1.9&&!!fsLive.ball.traeger;
+        // BASKETBALL-DEFENSE (28.11., Sichtpruefung docs/design/basketball-bau-28-11.md): Help Defense mitten im Hilfe-Fenster,
+        // die Momente direkt nach Steal/Block/Stoerung/Offensivfoul (juengster Schwebetext) und ein Konter gegen einen Muede.
+        if(situation==="hilfe")return fsLive.phase==="laufend"&&!!fsLive.ball.traeger&&!fl&&alle().some(u=>(bbRolle(u)||{}).hilfe&&u.hilfeBis-fsT>bbR.hilfeFenster-0.35&&u.hilfeBis-fsT<bbR.hilfeFenster-0.1);
+        if(situation==="steal"||situation==="block"||situation==="gestoert"||situation==="offensivfoul"){
+          const w={steal:"STEAL!",block:"BLOCK!",gestoert:"GESTÖRT!",offensivfoul:"OFFENSIVFOUL!"}[situation];
+          const f=floats[floats.length-1]; return !!f&&f.txt===w&&!f._szeneGesehen&&(f._szeneGesehen=true);
+        }
+        if(situation==="muede")return !!fsLive.fastbreak&&fsLive.fastbreak.muede&&fsT<fsLive.fastbreak.bis&&!!fsLive.ball.traeger&&alle().some(u=>bbMuede(u));
         if(situation==="lob"||situation==="bodenpass")return !!fl&&fl.art==="pass"&&LW_PASS.get(fl)===situation&&fl.t/fl.dauer>=0.45&&fl.t/fl.dauer<=0.6;
         // Effekt-Momente (EFFEKT-/TON-MODUL): kurz nach dem Ereignis am Ring/Blockpunkt.
         if(situation==="fx-dunk"||situation==="fx-ring"||situation==="fx-block"){
@@ -74908,6 +75368,15 @@
       // Standbild uebernehmen — nur die der letzten halben Sekunde (30 Ticks) bleiben (Runde 2).
       if(laengen.length)floats.splice(0,Math.min(floats.length,laengen[0]));
       return {gefunden:!done&&guard<60000, t:+fsT.toFixed(2), punkte:[...fsPunkte]};
+    },
+    // BILDFOLGEN (Basketball-Bau 28.11.): nach szeneFeldspiel() die Simulation `ticks` Sechzigstel weiterlaufen lassen (gleiche
+    // Schritte wie das Spiel, Schwebetexte laufen mit), dann HUD und Bild nachziehen -- mehrere Frames derselben Szene.
+    szeneSchritt:(ticks)=>{
+      const n=Math.max(0,Math.floor(Number(ticks)||0));
+      for(let i=0;i<n&&!done;i++){ stepFeldspiel(1/60); stepFloats(); }
+      vpSichtbarBis=0;
+      updateHudFeldspiel(); renderWertungTabelle(); draw();
+      return {t:+fsT.toFixed(2), punkte:[...fsPunkte]};
     },
     // ABNAHME DER BEWEGUNGS-DYNAMIK (30.08., Chris' Frage sinngemaess: "kommt der
     // Schnelle jetzt WIRKLICH frueher an, oder sieht es nur so aus?"). Spielt N Spiele
@@ -75326,6 +75795,32 @@
       else BB_PUSTE={...BB_PUSTE_KONSTANTE};
       return vorher;
     },
+    // BASKETBALL-REGEL "DEFENSE" (28.11.) -- MESSHEBEL, Muster `basketballPuste`: `basketballRegel("puste"|"defense"|obj|null)`.
+    // "puste" = Rueckweg (Regel vom 22.11. ohne Defense), Objekt = Rezept-Ueberschreibung (flach, `antiz`/`lage` werden
+    // gemischt), null = Spielkonstante bzw. Kader-Umschlag. Liefert den vorherigen Stand zurueck.
+    basketballRegel:(r)=>{
+      const vorher={...BB_REGEL,explizit:BB_REGEL_EXPLIZIT};
+      BB_REGEL_EXPLIZIT=r!=null;
+      const basis={...BB_REGEL_KONSTANTE,antiz:{...BB_REGEL_KONSTANTE.antiz},lage:{...BB_REGEL_KONSTANTE.lage}};
+      if(r==="puste"||r==="alt"||r==="aus")BB_REGEL={...basis,an:false};
+      else if(r&&typeof r==="object")BB_REGEL={...basis,...r,antiz:{...basis.antiz,...(r.antiz||{})},lage:{...basis.lage,...(r.lage||{})}};
+      else BB_REGEL=basis;
+      return vorher;
+    },
+    basketballRegelKonstante:()=>JSON.parse(JSON.stringify(BB_REGEL_KONSTANTE)),
+    // Die Rollentabelle der Feldspiele (gemeinsam fuer Basketball und Hockey, Lesezugriff fuer Tests/Sonden).
+    feldspielRollen:()=>JSON.parse(JSON.stringify(FELDSPIEL_ROLLEN)),
+    // STUFE 0 / GEZEIGT = GEBUCHT (28.11.): die Defense-Zahlen des Boxscores (aus den Ereignissen) neben den gebuchten
+    // Summen je Spieler (WeakMap, die feldspielWert liest) fuer das zuletzt gespielte Basketball-Spiel.
+    basketballDefenseStand:()=>{
+      const b=bbDefBisher();
+      return {regel:bbR?"defense":"puste",team:b.team,
+        spieler:[...FSTEAM[0],...FSTEAM[1]].map(u=>{ const e=b.spieler.get(u.id)||{}; const d=BB_DEF.get(u)||{};
+          return {n:u.n,seite:u.side,slotId:u.slotId,eig:u.eig,wert:feldspielWert(u,"basketball"),
+            gest:e.gest||0,stops:e.stops||0,dfgV:e.dfgV||0,dfgT:e.dfgT||0,oreb:e.oreb||0,dreb:e.dreb||0,p3V:e.p3V||0,p3T:e.p3T||0,
+            offFoulGez:e.offFoulGez||0,xstopEreignis:e.xstop||0,
+            xstopGebucht:d.xstop||0,offFoulGebucht:d.offFoulGez||0,abgefaelscht:d.abgefaelscht||0,antiz:d.antiz||0}; })};
+    },
     // BREAKING-FORMAT (22.11.) -- MESSHEBEL: `breakingFormat("gauntlet"|"tagteam"|obj|null)` stellt das Format fuer
     // Messung/Rueckweg um und liefert den vorherigen Stand ({an, regel}) zurueck; null = Spielkonstante / Umschlag.
     breakingFormat:(r)=>{
@@ -75518,8 +76013,22 @@
           // unten), kein Lauf-Gesamtwert.
           if(zielDiagAktiv)ZIEL_DIAG={};
           M.bau(saat0+i*schritt);
+          // ROLLEN-PARITAET (Basketball-Bau 28.11., nur mit `o.rolleErzwingen:{seite,rang,slot}`): der `rang`-beste Spieler
+          // (nach Eignung) der Seite tauscht seine Rolle mit dem, der `slot` traegt -- nur das Verhalten wechselt, Attribute
+          // und Eignung bleiben (gemessen wird, ob dieselbe Person in jeder Rolle denselben Wert holt). Ohne Option unveraendert.
+          if(o.rolleErzwingen&&istFeldspiel(dId)&&FSTEAM[o.rolleErzwingen.seite||0]){
+            const team=FSTEAM[o.rolleErzwingen.seite||0];
+            const ziel=[...team].sort((a,b)=>(b.eigOhneMutator??b.eig)-(a.eigOhneMutator??a.eig))[o.rolleErzwingen.rang||0];
+            if(ziel&&ziel.slotId!==o.rolleErzwingen.slot){
+              const halter=team.find(x=>x.slotId===o.rolleErzwingen.slot);
+              if(halter)halter.slotId=ziel.slotId;
+              ziel.slotId=o.rolleErzwingen.slot;
+            }
+            if(ziel)ziel._rolleErzwungen=true;
+          }
           // MESS-LECK (04.10.): stumm, s. messLaufStumm() bei einflussVon().
           messLaufStumm(M);
+          const bbDiagStand=o.basketballDiag&&dId==="basketball"?bbDefBisher():null;
           const w=M.wert();
           // Bei der Bahn kommen zwei Diagnosespalten mit, weil sie dort — und nur dort —
           // eine eigene Frage beantworten: `bein` sagt, welchen Abschnitt einer gelaufen
@@ -75553,6 +76062,13 @@
               // Schusszaehler des Torwarts je Spiel -- reine Messhilfe, ohne die Option fehlt das Feld.
               // BETEILIGUNGS-DIAGNOSE (22.11., nur mit `o.beteiligungDiag`): Ballaktionen und Puste je Spieler
               // (scripts/miss-basketball-beteiligung.mjs) -- reine Messhilfe, ohne die Option fehlt das Feld.
+              // BASKETBALL-DEFENSE-DIAGNOSE (28.11., nur mit `o.basketballDiag`): Boxscore-Zahlen und gebuchte Defense je Spieler.
+              ...(bbDiagStand?{bb:(()=>{ const e=bbDiagStand.spieler.get(u.id)||{}; const d=BB_DEF.get(u)||{};
+                return {fga:u.feldwuerfe||0,fgm:u.feldwuerfeTreffer||0,pkt:u.punkte||0,ast:u.assists||0,reb:u.rebounds||0,
+                  stl:u.steals||0,blk:u.bloecke||0,to:u.verluste||0,fta:u.freiwuerfe||0,gest:e.gest||0,stops:e.stops||0,
+                  dfgV:e.dfgV||0,dfgT:e.dfgT||0,oreb:e.oreb||0,dreb:e.dreb||0,p3V:e.p3V||0,p3T:e.p3T||0,offFoulGez:e.offFoulGez||0,
+                  xstop:+((d.xstop||0).toFixed(3)),xstopE:+((e.xstop||0).toFixed(3)),abgef:d.abgefaelscht||0,
+                  pusteMin:u.pusteMax>0?+((u.pusteMin/u.pusteMax).toFixed(3)):null,erzwungen:!!u._rolleErzwungen}; })()}:{}),
               ...(o.beteiligungDiag?{bet:{fga:u.feldwuerfe||0,assists:u.assists||0,rebounds:u.rebounds||0,steals:u.steals||0,
                 bloecke:u.bloecke||0,verluste:u.verluste||0,punkte:u.punkte||0,pusteMin:+((u.pusteMin||0).toFixed(1)),pusteMax:u.pusteMax||0,weg:Math.round(u.weg||0),puste:+((u.puste||0).toFixed(1))}}:{}),
               ...(o.hockeyDiag&&u.torwart?{diag:{parade:u.PARADE,ausd:u.AUSDAUER,saves:u.saves,gegentore:u.gegentore,
@@ -75573,6 +76089,7 @@
           if(kapitaenName!=null)FORM_MESS=formMessVorher;
           spiele.push({saat:saat0+i*schritt,
             ...(kapitaenName!=null?{kapitaen:kapitaenName}:{}),
+            ...(bbDiagStand?{bbTeam:bbDiagStand.team,bbPunkte:[fsPunkte[0],fsPunkte[1]],bbRegel:bbR?"defense":"puste"}:{}),
             // BUEHNEN-DIAGNOSE (04.10., additiv wie `zielDiag`): nur mit `o.buehneDiag` — die
             // Brett-/Haltungskennzahlen der Nachtkonzept-Mechaniken (s. buehneDiagVon()). Ohne
             // die Option fehlt das Feld, die Rueckgabe bleibt byte-identisch.
@@ -75596,6 +76113,7 @@
               ...(u.slotId!=null?{slotId:u.slotId}:{}),
               ...(u.diag?{diag:u.diag}:{}),
               ...(u.bet?{bet:u.bet}:{}),
+              ...(u.bb?{bb:u.bb}:{}),
               ...(u.kulisseOW!=null?{eigKulisse:Math.round(u.eigKulisse*100)/100,kulisse:u.kulisse,
                 kulisseOW:Math.round(u.kulisseOW*100)/100}:{}),
               // ZUGANGS-DIAGNOSE durchreichen (s. `feld` oben) — `zugang` ist immer eine

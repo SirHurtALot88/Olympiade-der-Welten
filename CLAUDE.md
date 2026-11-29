@@ -806,8 +806,8 @@ gelaufen.
 
 `node scripts/pruefe-wertung-fingerabdruck.mjs` laesst die Wertung (alle Disziplinen, Spurt-Formate
 Hatz/HYROX mit Saaten 1/7/42) ueber den Node-Motor laufen und gibt eine Pruefsumme aus.
-**Stand 28.11. (Kampf-Zielwahl TDM / Mini-DM, `docs/design/kampf-tdm-minidm-28-11.md`): GESAMT 11201a8564bf (93)**; gegenueber main
-`e829a3e4995b` bewegen sich NUR die vier TDM-Zeilen `spiele tdm 1|7|42` und `disziplinProbe tdm` (build() spielt dasselbe Gefecht ab).
+**Stand 28.11. (Kampf-Zielwahl TDM / Mini-DM, `docs/design/kampf-tdm-minidm-28-11.md`): GESAMT aaad43ff834a (93)**; gegenueber main
+`d815059dd80e` (Basketball „defense“) bewegen sich NUR die vier TDM-Zeilen `spiele tdm 1|7|42` und `disziplinProbe tdm` (build() spielt dasselbe Gefecht ab).
 `TDM-GEFECHT ef62259074e6` (vorher `4f5a6af94a46`). Die alte Regel steht als `TDM-GEFECHT-ALT b24619940356` (7 Zeilen, je Zeile bit-gleich
 zu den frueheren `spieleTdmGefecht`/`spiele tdm`/`disziplinProbe tdm`), das gebuchte Mini-DM-FFA erstmals als `MINI-DM-FFA a05faa31770d`
 und `MINI-DM-FFA-ALT 52822fb92c43` (bit-gleich zum Motor davor) -- alles AUSSERHALB von GESAMT. Inhalt: Ort im Protokoll, Laufwege mit
@@ -816,6 +816,14 @@ Persoenlichkeit; Schwachstelle nur auf wirklich Angeschlagene. Stempel `seasonSt
 `kampfRegelFuer`), neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel, Rueckweg `OLY_KAMPF_REGEL=alt`, Notbremse
 `=aus-sofort`; TDM ueber `formatByDisciplineId.kampf`, Mini-DM ueber die Event-Option `kampf`; Anker-Variante `kampfAlt`. rho je Gefecht
 TDM 0,830-0,871 (k=2..6), Mini-DM je Runde 0,810-0,834; Pp TDM 12,9-16,2. Der Umschlag traegt `verletzt` fuer heute Verletzte (nur Anzeige).
+**Stand 28.11. (Basketball-Regel „defense“, `docs/design/basketball-bau-28-11.md`): GESAMT d815059dd80e (93 Eintraege)**; gegenueber
+`e829a3e4995b` (Battlefield „Fünf Punkte frei“) bewegen sich NUR `spiele basketball 1|7|42` (1dcbd995722b/4aa24b3936d0/0478707f7e77 -> a62d94a20e86/
+27d3c5a79b5f/051918eb90a5); die Regel vom 22.11. („puste“, ohne Defense) steht als `BASKETBALL-DEFENSE-ALT b10903296381` (3 Zeilen
+`spiele basketball/defense-alt`, bit-identisch zu den frueheren Basketball-Zeilen) AUSSERHALB von GESAMT. Stempel `seasonState.basketballRegel`
+(`lib/resolve/basketball-regel.ts`: neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel), Rueckweg
+`OLY_BASKETBALL_REGEL=puste`, Notbremse `=puste-sofort`, Messhebel `window.__arena.basketballRegel("puste")`; der Umschlag-Wert
+`formatByDisciplineId.basketball` ist seitdem "alt" | "neu" | "defense". Anker je Regel: `basketballDefenseAlt` (PP) und `duellDefenseAlt` (E1)
+tragen die alten Werte. Alle anderen Schutzsummen unveraendert.
 **Stand 28.11. (Wertungsmodus Team-Score / Solo-Duelle, `docs/design/wertungsmodus-team-solo-28-11.md`): GESAMT bcabd8088b9d (93) bleibt**,
 weil der Motor ohne Umschlag die heutige Zuordnung rechnet. Der jeweils andere Modus der zehn Disziplinen mit beiden Modi steht als
 `WERTUNGSMODUS-ANDERS ad9614a0d5fd` (30 Zeilen `<d>/modus-anders <saat>`), der bisher ungeschuetzte gebuchte Seitenstand von

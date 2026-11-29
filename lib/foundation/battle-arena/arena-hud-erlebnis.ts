@@ -100,7 +100,7 @@ export const HUD_ZUSTAND_TEXT: Readonly<Record<HudZustand, string>> = {
  * Streuung um die Erwartung.
  */
 export const HUD_RANGTREUE_JE_SPIEL: Readonly<Record<string, number>> = {
-  basketball: 0.862,
+  basketball: 0.853,
   hockey: 0.681,
   gewichtheben: 0.887,
   "speed-schach": 0.918,

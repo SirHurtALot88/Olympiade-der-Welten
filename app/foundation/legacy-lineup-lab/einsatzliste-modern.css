@@ -1621,3 +1621,44 @@ button.elm-pr:hover {
   min-width: 0; padding: 4px 6px; border-radius: 6px; font-family: var(--schrift-zahl); font-size: 14px;
   color: inherit; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14);
 }
+/* Verletzung + Arena-Wert am Platz (29.11., docs/design/verletzung-transparenz-28-11.md) */
+.elm-slot__verl {
+  position: absolute;
+  right: 14px;
+  top: -11px;
+  padding: 0 6px;
+  height: 16px;
+  border-radius: 3px;
+  background: #c8453d;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  z-index: 2;
+}
+.elm-aw {
+  padding: 0 5px;
+  height: 18px;
+  border-radius: 4px;
+  border: 1px solid var(--bc-linie-2, rgba(244, 230, 196, 0.3));
+  background: rgba(8, 11, 17, 0.6);
+  color: var(--bc-creme, #f4e6c4);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.elm-aw:hover { border-color: var(--bc-gold, #f0c35a); color: var(--bc-gold, #f0c35a); }
+.elm-aw.is-verl { border-color: rgba(255, 96, 88, 0.75); color: #ff8b84; }
+/* Captain mit Arena-Zuschlag: Pille statt Kreis, sonst laeuft „C +x“ aus dem 19-px-Kreis. */
+.elm-slot__cap.has-zahl {
+  width: auto;
+  padding: 0 5px;
+  border-radius: 10px;
+  white-space: nowrap;
+  font-size: 11px;
+}
+.elm-slot__cap.has-zahl { top: -11px; }

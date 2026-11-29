@@ -11,6 +11,8 @@ import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import type { LadeSchritt, VorraumTeam } from "@/lib/foundation/battle-arena/arena-vorraum";
 import { punkteSchema } from "@/lib/foundation/battle-arena/arena-vorraum";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import type { ArenaVerletzungsstand } from "@/lib/fatigue/fatigue-injury-service";
+import type { ArenaWertAufschluesselung } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
 import { baueVorstellungsTafel, kulisseFuerVorstellung } from "@/lib/foundation/battle-arena/arena-vorstellung-tafel";
 import type {
   VorstellungFeldplan,
@@ -605,11 +607,26 @@ function initialen(name: string): string {
     .join("");
 }
 
-function Figur({ zelle, blick, team }: { zelle: VorstellungZelle; blick: "east" | "west" | "south"; team: VorstellungTeam }) {
+/** „verletzt · ×50 %“ – derselbe Faktor wie im Kader-Adapter (INJURY_PERFORMANCE_MULTIPLIER). */
+function VerletztChip() {
+  return (
+    <span className="chip verl" data-testid="arena-vorstellung-verletzt" title="Verletzt sich an diesem Spieltag: tritt mit 50 % seiner Eignung und Attribute an (gezeigt = gebucht)">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/sprites/icons/postfach/verletzung.png" alt="" />
+      verletzt · ×50 %
+    </span>
+  );
+}
+
+function Figur({ zelle, blick, team, verletzt = false }: { zelle: VorstellungZelle; blick: "east" | "west" | "south"; team: VorstellungTeam; verletzt?: boolean }) {
   const sprite = zelle.figurSlug ? getFigurSpriteBySlug(zelle.figurSlug) : null;
   // Ohne PixelLab-Figur: Porträt-Marke wie in der Arena; fehlt auch das Porträt (Datei 404), stehen die Initialen darunter.
   return (
-    <div className={`fg${sprite ? "" : " ini"}`} data-ini={initialen(zelle.name)} style={{ ["--tf" as string]: team.farbe }}>
+    <div className={`fg${sprite ? "" : " ini"}${verletzt ? " verl" : ""}`} data-ini={initialen(zelle.name)} style={{ ["--tf" as string]: team.farbe }}>
+      {verletzt ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className="vm" src="/sprites/icons/postfach/verletzung.png" alt="verletzt" />
+      ) : null}
       {sprite ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img className="f" src={figurPoseUrl(sprite, blick)} alt="" />
@@ -633,7 +650,37 @@ function bonusText(bonus: number): string {
   return `${bonus >= 0 ? "+" : "−"}${Math.abs(bonus).toFixed(1).replace(".", ",")}`;
 }
 
+const zahl1 = (wert: number) => wert.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const vorzeichen1 = (wert: number) => `${wert > 0.04 ? "+" : wert < -0.04 ? "−" : "±"}${zahl1(Math.abs(wert))}`;
+
+/**
+ * AUFSCHLUESSELUNG JE SPIELER (29.11., docs/design/verletzung-transparenz-28-11.md): was wirkt wie stark auf diesen Spieler in
+ * dieser Disziplin – aus `rechneArenaWert`, derselben Rechnung, aus der die Adapter den Motor fuettern. Summe = Arena-Wert.
+ */
+export function ArenaWertTabelle({ a, slotBonus }: { a: ArenaWertAufschluesselung; slotBonus?: number | null }) {
+  return (
+    <div className="awt" data-testid="arena-wert-tabelle">
+      <div className="awt-z basis">
+        <span>Basis-Eignung</span>
+        <b>{zahl1(a.basis)}</b>
+      </div>
+      {a.schritte.map((s) => (
+        <div key={s.art} className={`awt-z${Math.abs(s.delta) < 0.05 ? " null" : s.delta > 0 ? " plus" : " minus"}${s.art === "verletzung" && a.verletzt ? " verl" : ""}`} title={s.text}>
+          <span>{s.label}</span>
+          <b>{vorzeichen1(s.delta)}</b>
+        </div>
+      ))}
+      <div className="awt-z summe">
+        <span>Arena-Wert</span>
+        <b>{zahl1(a.arenaWert)}</b>
+      </div>
+      {slotBonus != null && Math.abs(slotBonus) >= 0.05 ? <small>Dazu rechnet der Motor die Rolle im Slot: {vorzeichen1(slotBonus)}</small> : null}
+    </div>
+  );
+}
+
 function SpielerZelle({ zelle, team, seite }: { zelle: VorstellungZelle | null; team: VorstellungTeam; seite: "l" | "r" | "" }) {
+  const [offen, setOffen] = useState(false);
   if (!zelle) {
     return (
       <div className="spz leer" data-testid="arena-vorstellung-leer">
@@ -651,7 +698,7 @@ function SpielerZelle({ zelle, team, seite }: { zelle: VorstellungZelle | null; 
   const kartenFarbe = team.eigenInfo?.karten[0]?.farbe;
   return (
     <div
-      className={`spz${seite ? ` ${seite}` : ""}${eigen ? " eigen" : ""}`}
+      className={`spz${seite ? ` ${seite}` : ""}${eigen ? " eigen" : ""}${offen ? " pop-an" : ""}`}
       style={{ ["--kl" as string]: farbe ? KLASSEN_FARBE_VAR[farbe] : "var(--stumm)", ["--tf" as string]: team.farbe }}
       data-testid="arena-vorstellung-spieler"
       data-player-id={zelle.playerId}
@@ -666,8 +713,14 @@ function SpielerZelle({ zelle, team, seite }: { zelle: VorstellungZelle | null; 
           {zelle.className ?? "–"}
           {zelle.race ? <small>· {zelle.race}</small> : null}
         </div>
-        {eigen && (zelle.captain || zelle.form || zelle.moral != null || zelle.karte) ? (
+        {zelle.verletzt && !eigen ? (
           <div className="chips">
+            <VerletztChip />
+          </div>
+        ) : null}
+        {eigen && (zelle.captain || zelle.form || zelle.moral != null || zelle.karte || zelle.verletzt) ? (
+          <div className="chips">
+            {zelle.verletzt ? <VerletztChip /> : null}
             {zelle.captain ? (
               <span className="cap" title={zelle.captainZuschlag != null ? `Captain: +${zelle.captainZuschlag.toLocaleString("de-DE")} Eignung in dieser Disziplin (Beitrag etwa 1,5-fach)` : "Captain"}>
                 C{zelle.captainZuschlag != null ? ` +${zelle.captainZuschlag.toLocaleString("de-DE")}` : ""}
@@ -698,14 +751,31 @@ function SpielerZelle({ zelle, team, seite }: { zelle: VorstellungZelle | null; 
           </div>
         ) : null}
       </div>
-      <Figur zelle={zelle} blick={blick} team={team} />
+      <Figur zelle={zelle} blick={blick} team={team} verletzt={zelle.verletzt} />
       <div className="wert">
         <small>Eignung</small>
         <b className="t">{zelle.eignung ?? "–"}</b>
         <u title={zelle.slotBonus != null && zelle.roh != null ? `roh ${Math.round(zelle.roh)} ${bonusText(zelle.slotBonus)} Slot-Bonus` : undefined}>
           {zelle.slotBonus != null ? `im Slot · ${bonusText(zelle.slotBonus)}` : "im Slot"}
         </u>
+        {zelle.aufschluesselung ? (
+          <button
+            type="button"
+            className={`aw${offen ? " an" : ""}${zelle.aufschluesselung.verletzt ? " verl" : ""}`}
+            data-testid="arena-wert-knopf"
+            aria-expanded={offen}
+            title="Was wirkt auf ihn in dieser Disziplin? Basis, Form, Moral, Formkarte, Captain, Verletzung, Mutator"
+            onClick={() => setOffen((o) => !o)}
+          >
+            Arena {zahl1(zelle.aufschluesselung.arenaWert)}
+          </button>
+        ) : null}
       </div>
+      {offen && zelle.aufschluesselung ? (
+        <div className="aw-pop" role="dialog" aria-label={`Aufschlüsselung ${zelle.name}`}>
+          <ArenaWertTabelle a={zelle.aufschluesselung} slotBonus={zelle.slotBonus} />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -914,6 +984,8 @@ export function ArenaVorstellungAusSpielstand({
   matchdayId,
   art,
   attributeSheets,
+  verletzungsstand,
+  mutatoren,
   kulisseVarianteId,
   ...rest
 }: {
@@ -924,6 +996,10 @@ export function ArenaVorstellungAusSpielstand({
   matchdayId: string | null | undefined;
   art: "duell" | "pod";
   attributeSheets?: ReadonlyMap<string, Player["attributeSheetStats"]> | null;
+  /** Verletzungsstand des Spieltags, derselbe wie im Kader-Adapter (Host: `verletzungsstandHeute`). */
+  verletzungsstand?: ArenaVerletzungsstand | null;
+  /** Mutator-Wurf dieser Disziplin (Host: `mutatorenByDisciplineId`). */
+  mutatoren?: readonly string[] | null;
   kulisseVarianteId?: string | null;
   disziplinName: string;
   disziplinNr: number;
@@ -944,8 +1020,10 @@ export function ArenaVorstellungAusSpielstand({
         matchdayId,
         art,
         attributeSheets,
+        verletzungsstand,
+        mutatoren,
       }),
-    [gameState, teamSchluessel, ownTeamId, disciplineId, matchdayId, art, attributeSheets],
+    [gameState, teamSchluessel, ownTeamId, disciplineId, matchdayId, art, attributeSheets, verletzungsstand, mutatoren],
   );
   const kulisse = kulisseFuerVorstellung(disciplineId, kulisseVarianteId);
   return <ArenaVorstellung {...rest} tafel={tafel} kulisse={kulisse} listenGesperrt={tafel.listenGesperrt} />;

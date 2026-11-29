@@ -17,7 +17,7 @@
 //     OLY_CLIMBING_FORMAT=standard) geschuetzt: drei Zeilen `spiele climbing/standard 1|7|42` mit eigener Summe
 //     `CLIMBING-STANDARD ...` AUSSERHALB von GESAMT, mit window.__arena.bahnFlags({climbingFormat:"standard"})
 //     ausdruecklich gesetzt und danach auf die Vorgabe zurueck. `--node` rechnet alles ueber den Node-Motor.
-// KAMPF-ZIELWAHL TDM / MINI-DM (28.11., docs/design/kampf-tdm-minidm-28-11.md): GESAMT `11201a8564bf` (93); gegenueber main `e829a3e4995b`
+// KAMPF-ZIELWAHL TDM / MINI-DM (28.11., docs/design/kampf-tdm-minidm-28-11.md): GESAMT `aaad43ff834a` (93, auf main mit Basketball „defense“; Bau-Stand 11201a8564bf); gegenueber main `d815059dd80e`
 // bewegen sich NUR `spiele tdm 1|7|42` und `disziplinProbe tdm`. `TDM-GEFECHT ef62259074e6` (vorher `4f5a6af94a46`); die alte Regel als
 // `TDM-GEFECHT-ALT b24619940356` (7 Zeilen, je Zeile die alten Werte), das Mini-DM-FFA als `MINI-DM-FFA a05faa31770d` / `MINI-DM-FFA-ALT
 // 52822fb92c43` (bit-gleich zum Motor davor) -- alles AUSSERHALB von GESAMT.
@@ -25,6 +25,9 @@
 // Motor ohne Umschlag die heutige Zuordnung rechnet. Der jeweils andere Modus der zehn Disziplinen mit beiden Modi steht als
 // `WERTUNGSMODUS-ANDERS` (30 Zeilen `<d>/modus-anders <saat>`), der heute ungeschuetzte gebuchte Seitenstand der Auftritt-Buehnen,
 // von Spurt und Climbing als `WERTUNGSMODUS-HEUTE` (18 Zeilen) -- beide AUSSERHALB von GESAMT.
+// GESAMT-STAND (28.11., Basketball-Regel "defense", docs/design/basketball-bau-28-11.md): `GESAMT d815059dd80e (93 Eintraege)` (auf main mit Battlefield; Bau-Stand ac21cc36ea4f); gegenueber
+// `bcabd8088b9d` aendern sich NUR `spiele basketball 1|7|42` (-> a62d94a20e86/27d3c5a79b5f/051918eb90a5). Die Regel "puste" (22.11.) steht als
+// `BASKETBALL-DEFENSE-ALT b10903296381` (drei Zeilen `spiele basketball/defense-alt <saat>`, die alten Werte) AUSSERHALB von GESAMT.
 // GESAMT-STAND (28.11., Wertung "Ein Mass", docs/design/wertung-ein-mass-28-11.md): `GESAMT bcabd8088b9d (93 Eintraege)`; die
 // ersten 75 Zeilen sind byte-gleich zu `fe1dc086d68d`, dazu 18 Zeilen am Ende von GESAMT, die den GEBUCHTEN Seitenstand schuetzen
 // (spieleBuehneDuell/Heben/Gauntlet, spieleBahn time-trial). Auf dem alten Motor ergaben dieselben 93 Zeilen `ac7d0eb8e26c`; die alte
@@ -241,6 +244,15 @@ try {
       catch (e) { pusteAlt.push([`spiele basketball/puste-alt ${s}`, "FEHLER " + String(e)]); }
       finally { A.basketballPuste(null); }
     }
+    // BASKETBALL OHNE DEFENSE-REGEL (Rueckweg seit Basketball-Defense, 28.11., docs/design/basketball-bau-28-11.md): eigene
+    // Eintraege AUSSERHALB von GESAMT; GESAMT rechnet Basketball mit der Regel "defense" (Motor-Vorgabe). Die Regel "puste"
+    // (Stand 22.11.: Puste und Beteiligungsboden, ohne xStop/Rollen/Ballverlust-Arten) muss die frueheren `spiele basketball`-Zeilen treffen.
+    const defenseAlt = [];
+    if (A.basketballRegel) for (const s of SAATEN) {
+      try { A.basketballRegel("puste"); defenseAlt.push([`spiele basketball/defense-alt ${s}`, A.spiele("basketball", s)]); }
+      catch (e) { defenseAlt.push([`spiele basketball/defense-alt ${s}`, "FEHLER " + String(e)]); }
+      finally { A.basketballRegel(null); }
+    }
     // BREAKING IM ALTEN FORMAT "GAUNTLET" (Rueckweg seit Tag-Team, 22.11., docs/design/breaking-tagteam-22-11.md): eigene Eintraege
     // AUSSERHALB von GESAMT; GESAMT rechnet Breaking im Tag-Team (Motor-Vorgabe). Der Gauntlet (Slot 1 gegen Slot 1, Sieger bleibt
     // stehen) muss die frueheren `spiele breaking`-Zeilen bitgleich treffen.
@@ -300,7 +312,7 @@ try {
         finally { A.kampfRegel(null); }
       }
     }
-    return { aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, gauntletAlt, einMassAlt, wmAnders, wmHeute };
+    return { aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, defenseAlt, gauntletAlt, einMassAlt, wmAnders, wmHeute };
   }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG });
   for (const [name, wert] of ergebnis.aus) console.log(`${h(wert)}  ${name}`);
   console.log(`GESAMT ${h(ergebnis.aus)} (${ergebnis.aus.length} Eintraege)`);
@@ -314,6 +326,8 @@ try {
   if (ergebnis.torwartAlt?.length) console.log(`HOCKEY-TORWART-ALT ${h(ergebnis.torwartAlt)} (${ergebnis.torwartAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.pusteAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.pusteAlt?.length) console.log(`BASKETBALL-PUSTE-ALT ${h(ergebnis.pusteAlt)} (${ergebnis.pusteAlt.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.defenseAlt || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.defenseAlt?.length) console.log(`BASKETBALL-DEFENSE-ALT ${h(ergebnis.defenseAlt)} (${ergebnis.defenseAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.gauntletAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.gauntletAlt?.length) console.log(`BREAKING-GAUNTLET ${h(ergebnis.gauntletAlt)} (${ergebnis.gauntletAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.einMassAlt || []) console.log(`${h(wert)}  ${name}`);

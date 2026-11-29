@@ -183,7 +183,7 @@ Alles über der harten Schranke 0,75 und über dem Ziel 0,80. Pp unter 25, bei T
 
 | Summe | vorher (main 76eb38f4d) | nachher |
 |---|---|---|
-| GESAMT (93) | `e829a3e4995b` | `11201a8564bf`, nur die vier TDM-Zeilen `spiele tdm 1/7/42` und `disziplinProbe tdm` bewegen sich (build() spielt dasselbe Gefecht ab) |
+| GESAMT (93) | `e829a3e4995b` | `11201a8564bf` (auf main mit Basketball „defense“: `d815059dd80e` → `aaad43ff834a`), nur die vier TDM-Zeilen `spiele tdm 1/7/42` und `disziplinProbe tdm` bewegen sich (build() spielt dasselbe Gefecht ab) |
 | TDM-GEFECHT (3) | `4f5a6af94a46` | `ef62259074e6` |
 | TDM-GEFECHT-ALT (7, neu) | – | `b24619940356`: die drei `spieleTdmGefecht/alt`- und vier `spiele tdm/alt`-/`disziplinProbe tdm/alt`-Zeilen sind Zeile für Zeile die alten Werte |
 | MINI-DM-FFA (6, neu) | – | `a05faa31770d` (k = 4 und 6, Saaten 1/7/42) |

@@ -241,3 +241,8 @@ Angepasst wurden zwei bestehende Tests (in beiden ist die Erwartung jetzt 50 % d
   `berechneArenaEingabeHash` ≈ 7 ms.
 - **Rangtreue-Schranke**: siehe PR-Beschreibung. Die Schranke misst die Motor-Rangtreue je Disziplin ohne
   Saison-Verletzungen und ist von dieser Änderung nicht betroffen.
+
+## 5. Fortsetzung (29.11.)
+
+Sichtbarkeit in Arena, Vorstellungs-Tafel und Einsatzliste, Aufschlüsselung je Spieler und der halbierte Captain-Zuschlag bei
+einem heute verletzten Captain: `docs/design/verletzung-transparenz-28-11.md`.
