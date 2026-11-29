@@ -15,7 +15,7 @@
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { setzeUmschichtung } from "@/lib/finance/vorstand-budget-aktionen";
-import { kaufRahmen, pruefeKaufGegenRahmen, VORSTAND_PFLICHT_KADER, type KaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
+import { kaufRahmen, pruefeKaufGegenRahmen, type KaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 
 export type GeldTopf = { gesamt: number; ausgegeben: number; frei: number; gesperrt: number };
 
@@ -126,7 +126,7 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFrei
     const feeFrei = r.gedeckelt ? Math.max(r.abloeseFrei, grenze.fee) : Infinity;
     const salFrei = r.gedeckelt ? Math.max(r.gehaltFrei, grenze.salary) : Infinity;
     // Beide Töpfe einzeln, nicht nur der erste Grund des Kaufwegs: so sieht man, ob EIN Verschieben reicht oder beide zu klein sind.
-    const pflichtkader = kaderIst < VORSTAND_PFLICHT_KADER;
+    const pflichtkader = kaderIst < r.pflichtKader;
     const fehltKasse = Math.max(0, fee - kasseJetzt);
     const fehltTransfer = r.gedeckelt && !pflichtkader ? Math.max(0, fee - feeFrei) : 0;
     const fehltGehalt = r.gedeckelt && !pflichtkader ? Math.max(0, salary - salFrei) : 0;

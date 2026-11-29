@@ -3,9 +3,10 @@ import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielsta
 import { randomUUID } from "node:crypto";
 
 import { kiMerklisteSpielerIds } from "@/lib/ai/ki-merkliste-lesen";
-import { kaufRahmen, VORSTAND_PFLICHT_KADER } from "@/lib/finance/vorstand-budgetfreigabe";
+import { kaufRahmen, pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
+import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { resolveTeamRosterMarketValue } from "@/lib/ai/planner-cash-buffer-policy";
-import { GAMEPLAY_HARD_ROSTER_MIN } from "@/lib/foundation/roster-limits";
+import { gameplayHardRosterMin } from "@/lib/foundation/roster-limits";
 import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
 import {
   buildAiMarketPlanPreview,
@@ -553,7 +554,7 @@ function getSeasonMaxSlotNeed(gameState: GameState) {
     .map((value) => Number(value ?? 0))
     .filter((value) => Number.isFinite(value) && value > 0);
   if (counts.length === 0) return 0;
-  return Math.max(GAMEPLAY_HARD_ROSTER_MIN, Math.max(...counts) * 2);
+  return Math.max(gameplayHardRosterMin(kaderPlusFuer(gameState)), Math.max(...counts) * 2);
 }
 
 function getTeamCashBuffer(gameState: GameState, teamId: string, coverageFallback: boolean) {
@@ -585,7 +586,7 @@ function buildFinalBuyGate(input: {
 
   const slotNeed = getSeasonMaxSlotNeed(input.gameState);
   const rosterBase = input.rosterBase ?? input.team.currentState.rosterCount ?? 0;
-  const minRoster = Math.max(input.team.currentState.playerMin ?? 0, GAMEPLAY_HARD_ROSTER_MIN);
+  const minRoster = Math.max(input.team.currentState.playerMin ?? 0, gameplayHardRosterMin(kaderPlusFuer(input.gameState)));
   const playerOpt = input.team.currentState.playerOpt ?? minRoster;
   const atOrAboveOpt = rosterBase >= playerOpt;
   const autoUpgradeFloor =
@@ -652,7 +653,7 @@ function buildFinalBuyGate(input: {
   let vorstandGehalt = 0;
   const rahmenNurBlockiert = new Set<string>();
   const pflichtReserve = (rosterAfterThis: number, exclude: string) => {
-    const fehlt = Math.max(0, VORSTAND_PFLICHT_KADER - rosterAfterThis);
+    const fehlt = Math.max(0, vorstandRahmen.pflichtKader - rosterAfterThis);
     if (fehlt <= 0) return { fee: 0, salary: 0 };
     const billig = input.candidates
       .filter((c) => c.playerId !== exclude && !picked.some((e) => e.playerId === c.playerId))
@@ -801,7 +802,7 @@ function buildFinalBuyGate(input: {
       .filter((c) => rahmenNurBlockiert.has(c.playerId) && !picked.some((e) => e.playerId === c.playerId) && !input.claimedPlayerIds.has(c.playerId))
       .sort((a, b) => (a.price ?? a.marketValue ?? 0) - (b.price ?? b.marketValue ?? 0));
     for (const c of rest) {
-      if (rosterBase + picked.length >= VORSTAND_PFLICHT_KADER) break;
+      if (rosterBase + picked.length >= vorstandRahmen.pflichtKader) break;
       if (picked.length >= input.allowedBuyCount) break;
       const p = c.price ?? c.marketValue ?? 0;
       if (cashRemaining != null && cashRemaining - p < 0) continue;
@@ -1094,6 +1095,7 @@ function buildEffectiveBuyPlan(
   applyBuyStepsInBatch?: number | null,
   excludeBuyPlayerIds?: string[],
   buyGateOpts?: { postOptUpgradeDeploy?: boolean; minUpgradeBuyPrice?: number | null },
+  kaderPlus = 0,
 ): AiMarketPlanBuyPlan {
   const allowedBuyCount = getAllowedBuyCount(team, rosterBase, maxBuysPerTeam, buyGateOpts);
   const batchCap = applyBuyStepsInBatch != null ? Math.min(allowedBuyCount, applyBuyStepsInBatch) : allowedBuyCount;
@@ -1106,7 +1108,7 @@ function buildEffectiveBuyPlan(
   // even for a below-Opt team whose excess-cash mandate reports postOptUpgradeDeploy: true, so mirror
   // buildFinalBuyGate's guard here or the resolved candidate would be silently dropped again.
   const rosterBaseForOpt = rosterBase ?? team.currentState.rosterCount ?? 0;
-  const minRosterForOpt = Math.max(team.currentState.playerMin ?? 0, GAMEPLAY_HARD_ROSTER_MIN);
+  const minRosterForOpt = Math.max(team.currentState.playerMin ?? 0, gameplayHardRosterMin(kaderPlus));
   const playerOptForFloor = team.currentState.playerOpt ?? minRosterForOpt;
   const atOrAboveOptForFloor = rosterBaseForOpt >= playerOptForFloor;
   const minUpgradeBuyPrice = atOrAboveOptForFloor ? (buyGateOpts?.minUpgradeBuyPrice ?? null) : null;
@@ -1665,6 +1667,7 @@ export async function applyAiMarketPlanLocally(input: AiMarketPlanApplyParams): 
       options.applyBuyStepsInBatch,
       options.excludeBuyPlayerIds,
       teamBuyGateOpts,
+      kaderPlusFuer(baselineGameState),
     );
     const effectiveProjectedState = buildEffectiveProjectedState(team.currentState, effectiveSellPlan, effectiveBuyPlan);
     nextResult.plannedSellDetails = buildPlannedSellDetails(effectiveSellPlan.candidates);
@@ -1700,11 +1703,11 @@ export async function applyAiMarketPlanLocally(input: AiMarketPlanApplyParams): 
     const identityPlayerMin =
       baselineGameState.teamIdentities.find((entry) => entry.teamId === team.teamId)?.playerMin ??
       team.currentState.playerMin ??
-      GAMEPLAY_HARD_ROSTER_MIN;
+      gameplayHardRosterMin(kaderPlusFuer(baselineGameState));
     const identityPlayerOpt = team.currentState.playerOpt ?? identityPlayerMin;
     const coverageTargetRoster = options.convergenceIncrementalFill
-      ? Math.max(identityPlayerMin, GAMEPLAY_HARD_ROSTER_MIN, identityPlayerOpt)
-      : Math.max(identityPlayerMin, GAMEPLAY_HARD_ROSTER_MIN, slotNeedForCoverage);
+      ? Math.max(identityPlayerMin, gameplayHardRosterMin(kaderPlusFuer(baselineGameState)), identityPlayerOpt)
+      : Math.max(identityPlayerMin, gameplayHardRosterMin(kaderPlusFuer(baselineGameState)), slotNeedForCoverage);
     const coverageFallback = rosterBaseForCoverage < coverageTargetRoster;
     const convergenceCoverageFill = options.convergenceIncrementalFill && coverageFallback;
     const hardNoGoBuyReasons = buildHardNoGoBuyReasons(
@@ -1728,8 +1731,8 @@ export async function applyAiMarketPlanLocally(input: AiMarketPlanApplyParams): 
     // Finanzkonzept V2: unter den Finanzregeln (Rahmen-Planung) bricht ein Plan nicht am Identity-Minimum (7 bis 12) ab, sondern
     // erst unter dem Pflichtkader 8 (Chris 18.11.). Sonst blockt der Plan, den die Toepfe verkleinert haben, das ganze Team.
     const enforcementPlayerMin =
-      enforcementPlayerMinRoh != null && enforcementPlayerMinRoh > VORSTAND_PFLICHT_KADER && kaufRahmen(preflightGameState, team.teamId).gedeckelt
-        ? Math.min(enforcementPlayerMinRoh, VORSTAND_PFLICHT_KADER)
+      enforcementPlayerMinRoh != null && enforcementPlayerMinRoh > pflichtKaderFuer(preflightGameState) && kaufRahmen(preflightGameState, team.teamId).gedeckelt
+        ? Math.min(enforcementPlayerMinRoh, pflichtKaderFuer(preflightGameState))
         : enforcementPlayerMinRoh;
     // Bug found during PRIO-3 rebuild-consistency testing (2026-07-04): with this gate enforced
     // unconditionally, a team rebuilding from a severe roster deficit (e.g. sold to 0-2 players)

@@ -1041,7 +1041,7 @@ export function getTeamStrategyProfile(gameState: GameState, teamId: string) {
   const profile = existing
     ? normalizeStrategyProfile(team, strategyIdentity, existing)
     : createDefaultTeamStrategyProfile(team, strategyIdentity);
-  return applyGeneralManagerStrategyProfileEffect(profile, gm?.profile ?? null, gm?.assignment.influencePct);
+  return applyGeneralManagerStrategyProfileEffect(profile, gm?.profile ?? null, gm?.assignment.influencePct, identity?.kaderPlus ?? 0);
 }
 
 export function withNormalizedTeamStrategyProfiles(gameState: GameState): GameState {
@@ -1056,7 +1056,7 @@ export function withNormalizedTeamStrategyProfiles(gameState: GameState): GameSt
       const gm = getTeamGeneralManager(gameStateWithManagers, team.teamId);
       return [
         team.teamId,
-        applyGeneralManagerStrategyProfileEffect(baseProfiles[team.teamId], gm?.profile ?? null, gm?.assignment.influencePct),
+        applyGeneralManagerStrategyProfileEffect(baseProfiles[team.teamId], gm?.profile ?? null, gm?.assignment.influencePct, gameStateWithManagers.teamIdentities.find((entry) => entry.teamId === team.teamId)?.kaderPlus ?? 0),
       ] as const;
     }),
   );

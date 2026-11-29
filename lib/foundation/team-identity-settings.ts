@@ -1,6 +1,6 @@
 import teamIdentitiesSource from "@/data/source/team-identities.json";
 import type { GameState, Team, TeamIdentity, TeamIdentityOverride } from "@/lib/data/olyDataTypes";
-import { verschiebeIdentitaetsOpt } from "@/lib/foundation/kader-mess-verschiebung";
+import { kaderPlusFuer, verschiebeIdentitaetsOpt } from "@/lib/resolve/kader-regel";
 
 export type TeamIdentityAxisBias = {
   axisSum: number;
@@ -11,9 +11,9 @@ export type TeamIdentityAxisBias = {
   warning: "identity_axis_sum_zero" | null;
 };
 
-function loadDefaultIdentityMap() {
-  // Mess-Schalter OLY_MESS_KADER_PLUS (nur Messlaeufe, docs/design/form-last-kadergroesse-28-11.md): Team-Opt verschoben; sonst unveraendert.
-  const rows = verschiebeIdentitaetsOpt(structuredClone(teamIdentitiesSource as TeamIdentity[]));
+function loadDefaultIdentityMap(kaderPlus = 0) {
+  // KADER-REGEL (29.11., lib/resolve/kader-regel.ts): Team-Opt und Team-Minimum um die Verschiebung der Saison angehoben; ohne Regel unveraendert.
+  const rows = verschiebeIdentitaetsOpt(structuredClone(teamIdentitiesSource as TeamIdentity[]), kaderPlus);
   return new Map(rows.map((row) => [row.teamId, row] as const));
 }
 
@@ -53,8 +53,8 @@ function mergeIdentity(base: TeamIdentity, override?: TeamIdentityOverride | nul
   };
 }
 
-export function loadDefaultTeamIdentities(): TeamIdentity[] {
-  return verschiebeIdentitaetsOpt(structuredClone(teamIdentitiesSource as TeamIdentity[]));
+export function loadDefaultTeamIdentities(kaderPlus = 0): TeamIdentity[] {
+  return verschiebeIdentitaetsOpt(structuredClone(teamIdentitiesSource as TeamIdentity[]), kaderPlus);
 }
 
 export function deriveTeamIdentityAxisBias(
@@ -111,21 +111,29 @@ export function buildResolvedTeamIdentities(
   teams: Team[],
   existingTeamIdentities?: TeamIdentity[] | null,
   overrides?: Record<string, TeamIdentityOverride> | null,
+  kaderPlus = 0,
 ): TeamIdentity[] {
-  const defaultsByTeamId = loadDefaultIdentityMap();
+  const defaultsByTeamId = loadDefaultIdentityMap(kaderPlus);
   const existingByTeamId = new Map((existingTeamIdentities ?? []).map((row) => [row.teamId, row] as const));
 
   return teams.map((team) => {
     const base = defaultsByTeamId.get(team.teamId) ?? existingByTeamId.get(team.teamId) ?? buildFallbackIdentity(team);
-    return mergeIdentity(base, overrides?.[team.teamId] ?? null);
+    const merged = mergeIdentity(base, overrides?.[team.teamId] ?? null);
+    // Die abgeleitete Kopie der Kader-Regel gehoert nie zu einer gespeicherten Zeile: sie folgt dem Stempel der Saison.
+    if (kaderPlus > 0) return { ...merged, kaderPlus };
+    if (merged.kaderPlus === undefined) return merged;
+    const { kaderPlus: _weg, ...ohne } = merged;
+    void _weg;
+    return ohne;
   });
 }
 
 export function buildTeamIdentityOverrideMap(
   teams: Team[],
   draftMap: Record<string, TeamIdentity>,
+  kaderPlus = 0,
 ): Record<string, TeamIdentityOverride> {
-  const defaultsByTeamId = loadDefaultIdentityMap();
+  const defaultsByTeamId = loadDefaultIdentityMap(kaderPlus);
 
   return Object.fromEntries(
     teams.flatMap((team) => {
@@ -166,12 +174,27 @@ export function buildTeamIdentityOverrideMap(
 }
 
 export function withNormalizedTeamIdentityOverrides(gameState: GameState): GameState {
+  // KADER-REGEL (29.11.): die Verschiebung der Saison kommt aus dem Stempel, nie aus einer Variable.
+  const kaderPlus = kaderPlusFuer(gameState);
+  const teamsAbweichend = gameState.teams.some((team) => (team.kaderPlus ?? 0) !== kaderPlus);
   return {
     ...gameState,
+    ...(teamsAbweichend
+      ? {
+          teams: gameState.teams.map((team) => {
+            if ((team.kaderPlus ?? 0) === kaderPlus) return team;
+            if (kaderPlus > 0) return { ...team, kaderPlus };
+            const { kaderPlus: _weg, ...ohne } = team;
+            void _weg;
+            return ohne;
+          }),
+        }
+      : {}),
     teamIdentities: buildResolvedTeamIdentities(
       gameState.teams,
       gameState.teamIdentities,
       gameState.seasonState.teamIdentityOverrides,
+      kaderPlus,
     ),
   };
 }

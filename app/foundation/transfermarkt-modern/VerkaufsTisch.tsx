@@ -8,7 +8,7 @@ import { translateSellBlockingReason, translateSellWarning } from "@/app/foundat
 import { vertragLaeuftAus } from "@/lib/contracts/vertragslaufzeit";
 import { baueVerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
-import { resolveVorstandFreigabe, VORSTAND_PFLICHT_KADER } from "@/lib/finance/vorstand-budgetfreigabe";
+import { pflichtKaderFuer, resolveVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
 import type { TransfermarktSellPreviewSubject, TransfermarktSellSummary, UseMarketSellDerivationsInput } from "@/lib/foundation/tabs/use-market-sell-derivations";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import { kaderraengeWennErGeht } from "@/lib/market/abgang-kaderraenge";
@@ -186,7 +186,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                     <b className="t">{betragC(ausgebbar)}</b>
                   </div>
                   <div className="z"><span>Gehalt frei, zu 100 % in den Gehaltstopf</span><b className="t plus">+{betragC(gehalt).replace("−", "")}<small>je Saison</small></b></div>
-                  <div className="z"><span>Kader danach</span><b className="t">{preview?.rosterAfter ?? "—"}<small>Pflicht {VORSTAND_PFLICHT_KADER}</small></b></div>
+                  <div className="z"><span>Kader danach</span><b className="t">{preview?.rosterAfter ?? "—"}<small>Pflicht {pflichtKaderFuer(gameState)}</small></b></div>
                   <div className="z"><span>Kasse danach</span><b className="t">{betragC(preview?.cashAfter ?? null)}</b></div>
                 </div>
                 {raenge.length > 0 ? (

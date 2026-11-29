@@ -19,7 +19,7 @@
  * `OLY_STARTBUDGET_STAFFEL` leer = neu, "0" / "aus" / "alt" = neue Spiele ohne Aufschlag.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { KADER_MESS_STARTKASSE_PLUS } from "@/lib/foundation/kader-mess-verschiebung";
+import { kaderStartkasseFuerNeuesSpiel } from "@/lib/resolve/kader-regel";
 
 export type StartbudgetStaffelRegel = "alt" | "neu";
 
@@ -28,10 +28,10 @@ export type StartbudgetStaffelStempel = {
   /** Aufschlag je Team in C (bei "alt" leer). */
   aufschlag: Record<string, number>;
   /**
-   * NUR MESSLAUF (lib/foundation/kader-mess-verschiebung.ts, `OLY_MESS_KADER_PLUS=2|4`): der im Aufschlag enthaltene Startkassen-Zuschlag
-   * je Team (40 / 80 C). Fehlt im Normalfall.
+   * KADER-REGEL (29.11., lib/resolve/kader-regel.ts): der im Aufschlag enthaltene Startkassen-Zuschlag je Team (40 C bei "plus2",
+   * im Messlauf 80 C bei "plus4"). Fehlt, wenn das Spiel ohne die Regel angelegt wurde.
    */
-  messStartkasse?: number;
+  kaderStartkasse?: number;
 };
 
 export const STAFFEL_SOCKEL_C = 20;
@@ -53,17 +53,17 @@ export function staffelAufschlag(platz: number, anzahl: number): number {
  */
 export function startbudgetStaffelFuerNeuesSpiel(
   teams: ReadonlyArray<{ teamId: string; budget?: number | null }>,
-  messStartkasse: number = KADER_MESS_STARTKASSE_PLUS,
+  kaderStartkasse: number = kaderStartkasseFuerNeuesSpiel(),
 ): StartbudgetStaffelStempel {
-  const stempel = staffelOhneMessung(teams);
-  if (!(messStartkasse > 0)) return stempel;
-  // Messlauf Kadergroesse (29.11.): jeder bekommt denselben Zuschlag obendrauf, die Reihenfolge der Staffel bleibt.
+  const stempel = staffelOhneKaderRegel(teams);
+  if (!(kaderStartkasse > 0)) return stempel;
+  // Kader-Regel (29.11., Chris: „+2 und +40 mio zum standard fuer alle teams“): jeder bekommt denselben Zuschlag obendrauf, die Reihenfolge der Staffel bleibt.
   const aufschlag: Record<string, number> = {};
-  for (const team of teams) aufschlag[team.teamId] = (stempel.aufschlag[team.teamId] ?? 0) + messStartkasse;
-  return { ...stempel, aufschlag, messStartkasse };
+  for (const team of teams) aufschlag[team.teamId] = (stempel.aufschlag[team.teamId] ?? 0) + kaderStartkasse;
+  return { ...stempel, aufschlag, kaderStartkasse };
 }
 
-function staffelOhneMessung(teams: ReadonlyArray<{ teamId: string; budget?: number | null }>): StartbudgetStaffelStempel {
+function staffelOhneKaderRegel(teams: ReadonlyArray<{ teamId: string; budget?: number | null }>): StartbudgetStaffelStempel {
   const regel = startbudgetStaffelSchalter();
   if (regel === "alt") return { regel, aufschlag: {} };
   const sortiert = [...teams].sort((a, b) => (b.budget ?? 0) - (a.budget ?? 0) || a.teamId.localeCompare(b.teamId));
