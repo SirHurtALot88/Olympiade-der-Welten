@@ -16,6 +16,7 @@ import { ppTagesankerFuer } from "@/lib/resolve/pp-tagesanker";
 import { climbingFormatFuer } from "@/lib/resolve/climbing-format";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
+import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { WERTUNG_EIN_MASS_DISZIPLINEN, wertungEinMassFuer } from "@/lib/resolve/wertung-ein-mass";
 
@@ -127,6 +128,9 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "hockey" ? { hockeyTorwart: hockeyTorwartFuer(input.gameState, input.matchdayId) } : {}),
       // BASKETBALL-PUSTE (22.11., lib/resolve/basketball-puste.ts): nur fuer Basketball, aus demselben Grund.
       ...(input.disciplineId === "basketball" ? { basketballPuste: basketballPusteFuer(input.gameState, input.matchdayId) } : {}),
+      // BASKETBALL-REGEL "DEFENSE" (28.11., lib/resolve/basketball-regel.ts): nur wenn sie gilt -- ein Vorlauf mit der Regel
+      // "puste" behaelt seinen bisherigen Hash.
+      ...(input.disciplineId === "basketball" && basketballFormatFuer(input.gameState, input.matchdayId) === "defense" ? { basketballRegel: "defense" } : {}),
       // BREAKING-FORMAT (22.11., lib/resolve/breaking-format.ts): nur fuer Breaking, aus demselben Grund.
       ...(input.disciplineId === "breaking" ? { breakingFormat: breakingFormatFuer(input.gameState, input.matchdayId) } : {}),
       // WERTUNG EIN MASS (0b/0h, 28.11., lib/resolve/wertung-ein-mass.ts): nur fuer die betroffenen Disziplinen; jede andere

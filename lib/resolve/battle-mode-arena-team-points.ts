@@ -192,7 +192,7 @@ import iSpyPpsReferenzJson from "@/data/generated/i-spy-pps-referenz.json";
 // (g.kaempfer[].wert aus tdmGefecht()), nicht mehr ein Mass der alten PPS-Duell-Bruecke.
 import tdmPpsReferenzJson from "@/data/generated/tdm-pps-referenz.json";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
-import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
+import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { ppAusKurveSkaliert, ppSkalaModus, type PpSkalaModus } from "@/lib/resolve/pp-skala";
 import { ppTagesankerFuer, ppVorTagesanker, verteilePpNachTagesanker } from "@/lib/resolve/pp-tagesanker";
@@ -1307,13 +1307,15 @@ export function computeIndividualBoxscorePpsFromFixtureResults(
   /** PP-Skala dieser Saison (`ppSkalaModus(gameState)`, lib/resolve/pp-skala.ts); "aus" = Kurve bis 5,5. */
   ppSkala: PpSkalaModus = "aus",
   /** Regel dieses Spieltags (Hockey-Torwart bzw. Basketball-Puste); "alt" -> alte Torwart-Referenz bzw. alte Anker (gezeigt = gebucht). */
-  regel: "alt" | "neu" = "neu",
+  regel: "alt" | "neu" | "defense" = "neu",
   /** PP-Tagesanker dieses Spieltags (`ppTagesankerFuer(gameState, matchdayId)`, Saison-Stempel): ungedeckelt rechnen, dann ueber alle Spieler verteilen. */
   tagesanker: boolean = false,
   /** Nur mit Tagesanker: bekommt die C2-PP vor dem Anker (E1 liest sie, nicht die gebuchten PP). */
   vorAnkerAus?: { ppVorAnker?: Map<string, number> },
 ): Map<string, number> {
-  const { referenz: feldReferenz } = resolveArenaPpsReferenz(disciplineId, playerCount, "feld", regel);
+  // Die PPS-Referenz kennt nur alt/neu (Basketball "defense" teilt die Referenz, nur die C2-Anker unterscheiden sich).
+  const refRegel: "alt" | "neu" = regel === "alt" ? "alt" : "neu";
+  const { referenz: feldReferenz } = resolveArenaPpsReferenz(disciplineId, playerCount, "feld", refRegel);
   // TORWART-EIGENE REFERENZ (Hockey-Produktivierung): nur aufgeloest, wenn irgendein Eintrag sie
   // ueberhaupt braucht (s. Schleife unten) -- `resolveArenaPpsReferenz()` faellt fuer Basketball/
   // Gewichtheben ohnehin auf `feldReferenz` zurueck, ein zweiter Aufruf hier waere fuer die beiden
@@ -1330,7 +1332,7 @@ export function computeIndividualBoxscorePpsFromFixtureResults(
         // PP-SKALA C2 (docs/design/pp-skala-18-11.md): dieselbe Kurve ohne alten Deckel, Zwei-Anker je
         // Disziplin und Feldgroesse, neuer Deckel 5. Bei "aus" (alte Saison) wird dieser Zweig nie betreten.
         const referenz = eintrag.torwart
-          ? (torwartReferenz ??= resolveArenaPpsReferenz(disciplineId, playerCount, "torwart", regel).referenz)
+          ? (torwartReferenz ??= resolveArenaPpsReferenz(disciplineId, playerCount, "torwart", refRegel).referenz)
           : feldReferenz;
         ppsByPlayerId.set(
           eintrag.playerId,
@@ -1343,11 +1345,14 @@ export function computeIndividualBoxscorePpsFromFixtureResults(
             zuschlag: eintrag.torwart ? 0 : ppsAusStationsduellen(disciplineId, eintrag.duelle),
             modus: ppSkala,
             playerCount,
-            // Hockey-Spieltag mit der alten Torwart-Regel: die alten Anker (`hockeyAlt`), gezeigt = gebucht.
+            // Hockey-Spieltag mit der alten Torwart-Regel: die alten Anker (`hockeyAlt`), gezeigt = gebucht. Basketball: "neu" (Puste ohne
+            // Defense, 28.11.) -> `basketballDefenseAlt`, "alt" -> `basketballPusteAlt`, "defense" -> `basketball`.
             variante:
               disciplineId === "hockey" && regel === "alt"
                 ? "torwartAlt"
-                : disciplineId === "basketball" && regel === "alt"
+                : disciplineId === "basketball" && regel === "neu"
+                  ? "defenseAlt"
+                  : disciplineId === "basketball" && regel === "alt"
                   ? "pusteAlt"
                   : disciplineId === "breaking" && regel === "alt"
                     ? "gauntletAlt"
@@ -1358,7 +1363,7 @@ export function computeIndividualBoxscorePpsFromFixtureResults(
         continue;
       }
       if (eintrag.torwart) {
-        torwartReferenz ??= resolveArenaPpsReferenz(disciplineId, playerCount, "torwart", regel).referenz;
+        torwartReferenz ??= resolveArenaPpsReferenz(disciplineId, playerCount, "torwart", refRegel).referenz;
         ppsByPlayerId.set(eintrag.playerId, ppsAusArenaImpact(eintrag.wert, torwartReferenz, konfig.max, konfig.anteilMitte));
       } else {
         // + STATIONSDUELL-BONUS (nur Spurt, sonst 0): reine Spieler-Nebenspur, s. `ppsAusStationsduellen()`.
@@ -1708,7 +1713,7 @@ export async function runBattleModeArenaMatchday(
     disciplineId === "hockey"
       ? hockeyTorwartFuer(gameState, matchdayId)
       : disciplineId === "basketball"
-        ? basketballPusteFuer(gameState, matchdayId)
+        ? basketballFormatFuer(gameState, matchdayId)
         : disciplineId === "breaking"
           ? breakingFormatFuer(gameState, matchdayId) === "gauntlet"
             ? "alt"

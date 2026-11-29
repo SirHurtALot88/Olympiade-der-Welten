@@ -46,6 +46,10 @@ ENV NEXT_PUBLIC_OLY_HOCKEY_TORWART=$NEXT_PUBLIC_OLY_HOCKEY_TORWART
 # Basketball-Puste (22.11., lib/resolve/basketball-puste.ts): leer = neue Regel, "alt" = Rueckweg.
 ARG NEXT_PUBLIC_OLY_BASKETBALL_PUSTE=""
 ENV NEXT_PUBLIC_OLY_BASKETBALL_PUSTE=$NEXT_PUBLIC_OLY_BASKETBALL_PUSTE
+# Basketball-Regel "defense" (28.11., lib/resolve/basketball-regel.ts): leer = Defense-Regel, "puste" = Rueckweg (neue Saisons),
+# "puste-sofort" = Notbremse.
+ARG NEXT_PUBLIC_OLY_BASKETBALL_REGEL=""
+ENV NEXT_PUBLIC_OLY_BASKETBALL_REGEL=$NEXT_PUBLIC_OLY_BASKETBALL_REGEL
 # Breaking-Format (22.11., lib/resolve/breaking-format.ts): leer = Tag-Team, "alt"/"gauntlet" = Rueckweg.
 ARG NEXT_PUBLIC_OLY_BREAKING_FORMAT=""
 ENV NEXT_PUBLIC_OLY_BREAKING_FORMAT=$NEXT_PUBLIC_OLY_BREAKING_FORMAT

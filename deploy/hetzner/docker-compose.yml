@@ -31,6 +31,9 @@ services:
         # Basketball-Puste (22.11., lib/resolve/basketball-puste.ts): derselbe Weg, ohne eigenen Wert gilt der
         # Server-Schalter OLY_BASKETBALL_PUSTE. Leer = neue Regel.
         NEXT_PUBLIC_OLY_BASKETBALL_PUSTE: ${NEXT_PUBLIC_OLY_BASKETBALL_PUSTE:-${OLY_BASKETBALL_PUSTE:-}}
+        # Basketball-Regel "defense" (28.11., lib/resolve/basketball-regel.ts): derselbe Weg, ohne eigenen Wert gilt der
+        # Server-Schalter OLY_BASKETBALL_REGEL. Leer = Defense-Regel.
+        NEXT_PUBLIC_OLY_BASKETBALL_REGEL: ${NEXT_PUBLIC_OLY_BASKETBALL_REGEL:-${OLY_BASKETBALL_REGEL:-}}
         # Breaking-Format (22.11., lib/resolve/breaking-format.ts): derselbe Weg, ohne eigenen Wert gilt der
         # Server-Schalter OLY_BREAKING_FORMAT. Leer = Tag-Team.
         NEXT_PUBLIC_OLY_BREAKING_FORMAT: ${NEXT_PUBLIC_OLY_BREAKING_FORMAT:-${OLY_BREAKING_FORMAT:-}}
@@ -124,6 +127,9 @@ services:
       # Beteiligungsboden in der Pass-Lotterie), "alt" = Abschalt-Schalter (ab dem naechsten gewerteten Spieltag wieder die
       # alte Regel; gebuchte Spieltage bleiben). Siehe deploy/hetzner/.env.example.
       OLY_BASKETBALL_PUSTE: ${OLY_BASKETBALL_PUSTE:-}
+      # Basketball-Regel "defense" (28.11., docs/design/basketball-bau-28-11.md): leer = Defense-Regel (neues Spiel ab Saison 1,
+      # laufender Spielstand ab dem naechsten Saisonwechsel); "puste" = Rueckweg fuer neue Saisons; "puste-sofort" = Notbremse.
+      OLY_BASKETBALL_REGEL: ${OLY_BASKETBALL_REGEL:-}
       OLY_QUOTE_UEBER_PFLICHTKADER: ${OLY_QUOTE_UEBER_PFLICHTKADER:-}
       OLY_BOARD_ERWARTUNG_ANKER: ${OLY_BOARD_ERWARTUNG_ANKER:-}
       OLY_ERWARTUNGSRANG_AUFSTEIGER: ${OLY_ERWARTUNGSRANG_AUFSTEIGER:-}

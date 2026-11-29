@@ -800,6 +800,14 @@ gelaufen.
 
 `node scripts/pruefe-wertung-fingerabdruck.mjs` laesst die Wertung (alle Disziplinen, Spurt-Formate
 Hatz/HYROX mit Saaten 1/7/42) ueber den Node-Motor laufen und gibt eine Pruefsumme aus.
+**Stand 28.11. (Basketball-Regel „defense“, `docs/design/basketball-bau-28-11.md`): GESAMT ac21cc36ea4f (93 Eintraege)**; gegenueber
+`bcabd8088b9d` (Wertung „Ein Mass“) bewegen sich NUR `spiele basketball 1|7|42` (1dcbd995722b/4aa24b3936d0/0478707f7e77 -> a62d94a20e86/
+27d3c5a79b5f/051918eb90a5); die Regel vom 22.11. („puste“, ohne Defense) steht als `BASKETBALL-DEFENSE-ALT b10903296381` (3 Zeilen
+`spiele basketball/defense-alt`, bit-identisch zu den frueheren Basketball-Zeilen) AUSSERHALB von GESAMT. Stempel `seasonState.basketballRegel`
+(`lib/resolve/basketball-regel.ts`: neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel), Rueckweg
+`OLY_BASKETBALL_REGEL=puste`, Notbremse `=puste-sofort`, Messhebel `window.__arena.basketballRegel("puste")`; der Umschlag-Wert
+`formatByDisciplineId.basketball` ist seitdem "alt" | "neu" | "defense". Anker je Regel: `basketballDefenseAlt` (PP) und `duellDefenseAlt` (E1)
+tragen die alten Werte. Alle anderen Schutzsummen unveraendert.
 **Stand 28.11. (Wertung „Ein Mass“, 0b/0h, `docs/design/wertung-ein-mass-28-11.md`): GESAMT bcabd8088b9d (93 Eintraege)**; neu am Ende
 von GESAMT 18 Zeilen, die den GEBUCHTEN Seitenstand schuetzen (`spieleBuehneDuell fechten|tennis|speed-schach`, `spieleBuehneHeben
 gewichtheben`, `spieleBuehneGauntlet breaking`, `spieleBahn time-trial` je 1/7/42 -- `spiele <d>` hasht `seiten` nicht); die ersten 75

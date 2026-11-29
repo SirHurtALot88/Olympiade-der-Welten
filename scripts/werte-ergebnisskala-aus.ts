@@ -292,6 +292,8 @@ if (schreibe) {
     const bestand = JSON.parse(readFileSync(ziel, "utf8"));
     const bb = bestand.disziplinen.basketball ?? (bestand.disziplinen.basketball = {});
     if (bb.duell && !bb.duellPusteAlt) bb.duellPusteAlt = bb.duell;
+    // 28.11. (Basketball-Regel "defense"): die Margen der Regel "puste" bleiben unter `duellDefenseAlt`.
+    if (bb.duell && !bb.duellDefenseAlt) bb.duellDefenseAlt = bb.duell;
     bb.duell = neuDuell;
     bestand.basketballQuellen = { neu: { gemessenAm: new Date().toISOString().slice(0, 10), quellen: laeufe.map((l) => ({ saveId: l.saveId, modus: l.roh ? "roh" : "gebucht" })) } };
     writeFileSync(ziel, JSON.stringify(bestand, null, 2) + "\n");

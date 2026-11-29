@@ -417,6 +417,8 @@ if (args.includes("--nur-basketball")) {
   const bestand = JSON.parse(readFileSync(ziel, "utf8"));
   if (!kalibrierung.basketball) throw new Error("Keine Basketball-Zellen in den Abzuegen.");
   if (!bestand.disziplinen.basketballPusteAlt) bestand.disziplinen.basketballPusteAlt = bestand.disziplinen.basketball;
+  // 28.11. (Basketball-Regel "defense"): die Anker der Regel "puste" bleiben unter `basketballDefenseAlt`; `basketball` ist danach die Regel "defense".
+  if (!bestand.disziplinen.basketballDefenseAlt) bestand.disziplinen.basketballDefenseAlt = bestand.disziplinen.basketball;
   bestand.disziplinen.basketball = kalibrierung.basketball;
   bestand.basketballQuellen = { neu: { gemessenAm: new Date().toISOString().slice(0, 10), saves: quellen.map((x) => x.saveId) } };
   writeFileSync(ziel, JSON.stringify(bestand, null, 2) + "\n");
