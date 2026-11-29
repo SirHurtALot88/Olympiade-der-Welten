@@ -117,7 +117,7 @@ export const HUD_RANGTREUE_JE_SPIEL: Readonly<Record<string, number>> = {
   climbing: 0.815,
   football: 0.818,
   "i-spy": 0.831,
-  battlefield: 0.819,
+  battlefield: 0.882,
   tdm: 0.9,
   "mini-dm": 0.8,
 };
