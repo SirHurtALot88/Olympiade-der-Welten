@@ -19,6 +19,7 @@ import { postJson, schreibKontext } from "./tm-daten";
 import { useEscSchliesst } from "@/app/foundation/shared/klickregel";
 import type { KlauselZeile } from "@/lib/marketing/marketing-klausel";
 import type { Werbeklausel } from "@/lib/marketing/marketing-modell";
+import SpielerBildUndFigur from "@/app/foundation/shared/SpielerBildUndFigur";
 import WerbeklauselBlock from "./WerbeklauselBlock";
 import LeistungsSpalte from "./LeistungsSpalte";
 import type { VertragswertAnzeige } from "@/lib/contracts/vertragswert-spielstand";
@@ -52,8 +53,8 @@ export type TischProps = {
   name: string;
   klasse: string;
   rasse: string;
+  /** Porträt UND Figur stehen immer im Kopf (Chris 29.11.); die Figur kommt über `playerId`, fehlt sie, steht ein Platzhalter. */
   bildUrl: string | null;
-  figurUrl: string | null;
   kulisseUrl: string | null;
   disziplinName: string;
   /** Zeile unter dem Namen, z. B. „Eignung ~72 in Hockey · ≈ 3,1 PP". */
@@ -143,12 +144,12 @@ export function hinweisText(code: string): string {
   return lookupRoomWriteErrorMessage(code) ?? BLOCK_TEXT[code] ?? formatNegotiationSignalLabel(code);
 }
 
-function sichtbareHinweise(codes: readonly string[] | null | undefined, max: number): string[] {
+function sichtbareHinweise(codes: readonly string[] | null | undefined, max: number, text: (code: string) => string = hinweisText): string[] {
   return Array.from(
     new Set(
       (codes ?? [])
         .filter((code) => !SUPPRESSED_NEGOTIATION_WARNING_CODES.has(code))
-        .map((code) => hinweisText(code)),
+        .map((code) => text(code)),
     ),
   ).slice(0, max);
 }
@@ -293,7 +294,8 @@ export default function VerhandlungsTisch(props: TischProps) {
         if (neu?.neg.offeredSalary != null && !manuell) setGehalt(neu.neg.offeredSalary);
         if (neu?.neg.contractPreference) {
           const wunsch = neu.neg.contractPreference;
-          if (laenge == null && typeof wunsch.idealLength === "number") setLaenge(wunsch.idealLength);
+          const ersteLaenge = neu.laufzeit?.wunsch ?? wunsch.idealLength;
+          if (laenge == null && typeof ersteLaenge === "number") setLaenge(ersteLaenge);
           if (form == null && wunsch.shapePreference) setForm(wunsch.shapePreference);
         }
         setFehler(!neu && (!ok || daten?.error) ? marktGrundText(daten?.error) ?? "Vorschau konnte nicht geladen werden." : null);
@@ -316,7 +318,9 @@ export default function VerhandlungsTisch(props: TischProps) {
   const fitPunkte = (neg.negotiationScoreBreakdown ?? []).find((e) => e.key === "team_fit")?.points ?? null;
   const forderung = neg.expectedSalary ?? null;
   const angebot = gehalt ?? neg.offeredSalary ?? forderung;
-  const wunschLaenge = neg.contractPreference?.idealLength ?? null;
+  // Anzeige = Regel (29.11., Fall Akali): „sein Wunsch“ ist die Wunschlaufzeit des Laufzeit-Fensters, nach dem auch „braucht mindestens X“
+  // entscheidet — nie die rohe Vorliebe, die unter seiner Mindestlaufzeit liegen kann.
+  const wunschLaenge = stand?.laufzeit?.wunsch ?? neg.contractPreference?.idealLength ?? null;
   const wunschForm = neg.contractPreference?.shapePreference ?? null;
 
   const schreibeErgebnis = useCallback(
@@ -542,6 +546,18 @@ export default function VerhandlungsTisch(props: TischProps) {
   }
   // Verhandeln bleibt möglich; GESPERRT ist nur der Abschluss (Chris, 18.11.).
   useEscSchliesst(!beschaeftigt, props.onSchliessen);
+  const hinweisMitFrei = (code: string) =>
+    code === "vorstand_gehaltsbudget_nicht_freigegeben" && props.geld
+      ? `${hinweisText(code)} Frei: ${betragC(Math.max(0, props.geld.daten.gehalt.frei))}.`
+      : hinweisText(code);
+  const warumGruende = (neg.negotiationScoreBreakdown ?? [])
+    .filter((e) => e.tone !== "neutral")
+    .sort((a, b) => Math.abs(b.points) - Math.abs(a.points))
+    .slice(0, 5);
+  const warumHinweise = sichtbareHinweise(neg.negotiationWarnings ?? stand?.warnings, 3, hinweisMitFrei);
+  const warumZeilen = [...warumGruende, ...warumHinweise];
+  // Team-Fit nur, wo es eine Quelle gibt (Kauf-Liste oder Aufschlüsselung der Vorschau) — kein „–“-Platzhalter.
+  const fitZeigen = props.fit != null || fitPunkte != null || Boolean(props.mercenary);
   const kannVerhandeln = Boolean(stand) && !laedt && !beschaeftigt;
   const kannAbschliessen = antwort?.art === "ja" && stand?.canDo === true && !gesperrt && !beschaeftigt;
   const sliderMin = forderung != null ? forderung * 0.7 : 0;
@@ -564,7 +580,7 @@ export default function VerhandlungsTisch(props: TischProps) {
           {/* Spieler */}
           <div>
             <div className="buehne-f" style={props.kulisseUrl ? { backgroundImage: `url(${props.kulisseUrl})` } : undefined}>
-              {props.figurUrl ? <img className="fig" src={props.figurUrl} alt="" /> : props.bildUrl ? <img className="por" src={props.bildUrl} alt="" /> : null}
+              <SpielerBildUndFigur className="bf-paar" playerId={props.playerId} name={name} portraitUrl={props.bildUrl} hoehe="calc(9.5 * var(--u))" />
               <div className="txt">
                 <em>{props.klasse} · {props.rasse}</em>
                 <h3>{name}</h3>
@@ -572,18 +588,18 @@ export default function VerhandlungsTisch(props: TischProps) {
               </div>
             </div>
             <div className="dsp">
-              <h4>Team-Fit</h4>
-              <div className="gz" data-testid="tisch-fit" title="Der Fit zu deinem Kader fließt in den Wechselwillen und bei negativem Fit in die Forderung ein.">
+              {fitZeigen ? <h4>Team-Fit</h4> : null}
+              {fitZeigen ? <div className="gz" data-testid="tisch-fit" title="Der Fit zu deinem Kader fließt in den Wechselwillen und bei negativem Fit in die Forderung ein.">
                 <span>Fit zu {props.teamKuerzel || "deinem Team"}{props.mercenary ? " · Mercenary" : ""}</span>
                 {props.fit == null ? (
-                  <b className="t">{props.mercenary ? "Merc" : "—"}</b>
+                  <b className="t">{props.mercenary ? "Merc" : fitPunkte != null ? `${fitPunkte > 0 ? "+" : ""}${de(fitPunkte, 1)}` : "—"}{fitPunkte != null && !props.mercenary ? <small>Wechselwille</small> : null}</b>
                 ) : (
                   <b className="t" style={{ color: props.fit > 0 ? "var(--gut)" : props.fit < 0 ? "var(--warn)" : undefined }}>
                     {props.fit > 0 ? "+" : ""}{de(props.fit, 1)}
                     {fitPunkte != null ? <small>{fitPunkte > 0 ? "+" : ""}{de(fitPunkte, 1)} Wechselwille</small> : null}
                   </b>
                 )}
-              </div>
+              </div> : null}
               {anzeige ? (
                 <>
                   <div className="gz" data-testid="tisch-erwartung" title="Erwartung über die Vertragsjahre aus Potenzial, Trainingsgüte, Trainingsvorlieben, Leistung gegen Spieler ähnlichen Marktwerts und Form. Dieselbe Rechnung wie die KI; ohne Scouting verdeckt.">
@@ -623,16 +639,13 @@ export default function VerhandlungsTisch(props: TischProps) {
               ) : (
                 <div className="gz"><span>Heutiges Gehalt</span><b className="t">{betragC(props.aktuellesGehalt ?? null)}<small>{betragC(jeSpieltag(props.aktuellesGehalt ?? null), 2)} je Spieltag</small></b></div>
               )}
-              <h4>Warum er so reagiert</h4>
-              <div className="mag">
-                {(neg.negotiationScoreBreakdown ?? [])
-                  .filter((e) => e.tone !== "neutral")
-                  .sort((a, b) => Math.abs(b.points) - Math.abs(a.points))
-                  .slice(0, 5)
+              {warumZeilen.length > 0 || !stand ? <h4>Warum er so reagiert</h4> : null}
+              {warumZeilen.length > 0 || !stand ? <div className="mag">
+                {warumGruende
                   .map((e) => (<div key={e.key} className={e.tone === "positive" ? "p" : "m"} title={e.reason}><i>{e.tone === "positive" ? "+" : "−"}</i><span>{e.label}</span></div>))}
-                {sichtbareHinweise(neg.negotiationWarnings ?? stand?.warnings, 3).map((w) => (<div key={w} className="m"><i>−</i><span>{w}</span></div>))}
+                {warumHinweise.map((w) => (<div key={w} className="m"><i>−</i><span>{w}</span></div>))}
                 {!stand && <div className="n"><i>·</i><span>Vorschau lädt …</span></div>}
-              </div>
+              </div> : null}
             </div>
           </div>
           {/* Leistung (28.11.): was der Spieler gebracht hat und wie er drauf ist — gezeigt = gebucht, im Nebel vom Server vergroebert. */}
@@ -671,7 +684,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                       const b = stand?.laufzeit ? bewerteLaufzeit(stand.laufzeit, n) : null;
                       // Ueber dem Moral-Limit ist eine Laufzeit nicht unterschreibbar: gesperrt, und dort steht auch kein „sein Wunsch“.
                       const ueberMoral = stand?.moralLimit != null && n > stand.moralLimit;
-                      const marke = ueberMoral ? "Moral" : b?.abgelehnt ? "nein" : b && b.aufschlagPct > 0 ? `+${Math.round(b.aufschlagPct * 100)} %` : null;
+                      const marke = ueberMoral ? "zu lang" : b?.abgelehnt ? "nein" : b && b.aufschlagPct > 0 ? `+${Math.round(b.aufschlagPct * 100)} %` : null;
                       return (
                         <button
                           key={n}
@@ -679,7 +692,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                           className={`${(laenge ?? wunschLaenge) === n ? "an" : ""} ${wunschLaenge === n && !ueberMoral ? "wunsch" : ""} ${ueberMoral ? "gesp" : b?.abgelehnt ? "lz-nein" : marke ? "lz-auf" : ""}`}
                           onClick={() => { setLaenge(n); setAntwort(null); }}
                           disabled={beschaeftigt || ueberMoral}
-                          title={ueberMoral ? `Die Moral begrenzt die Laufzeit auf ${stand?.moralLimit} — ${n} Saisons ist nicht unterschreibbar.` : b ? laufzeitForderungSatz(b) : undefined}
+                          title={ueberMoral ? `Wegen seiner Moral will er höchstens ${stand?.moralLimit} ${stand?.moralLimit === 1 ? "Saison" : "Saisons"} unterschreiben — ${n} Saisons sind nicht möglich.` : b ? laufzeitForderungSatz(b) : undefined}
                           data-testid={`tisch-laufzeit-${n}`}
                         >
                           {n}<small>{marke ?? (n === 1 ? "Saison" : "Saisons")}</small>
@@ -728,10 +741,16 @@ export default function VerhandlungsTisch(props: TischProps) {
                   )}
                 </>
               )}
-              <div className="chance" aria-label="Chancen">
-                <i className="ja" style={{ flexBasis: `${(chancen[0] / summe) * 100}%` }}><span>{Math.round(chancen[0])} %</span></i>
-                <i className="nf" style={{ flexBasis: `${(chancen[1] / summe) * 100}%` }}><span>{Math.round(chancen[1])} %</span></i>
-                <i className="no" style={{ flexBasis: `${(chancen[2] / summe) * 100}%` }}><span>{Math.round(chancen[2])} %</span></i>
+              <h4>Verhandlungschancen</h4>
+              <div className="chance" aria-label="Verhandlungschancen">
+                <i className="ja" style={{ flexBasis: `${(chancen[0] / summe) * 100}%` }} />
+                <i className="nf" style={{ flexBasis: `${(chancen[1] / summe) * 100}%` }} />
+                <i className="no" style={{ flexBasis: `${(chancen[2] / summe) * 100}%` }} />
+              </div>
+              <div className="chance-legende" data-testid="tisch-chancen">
+                <span className="ja"><i />Zusage <b className="t">{Math.round(chancen[0])} %</b></span>
+                <span className="nf"><i />Nachforderung <b className="t">{Math.round(chancen[1])} %</b></span>
+                <span className="no"><i />Absage <b className="t">{Math.round(chancen[2])} %</b></span>
               </div>
               {antwort && (
                 <div className={`antw ${antwort.art === "ja" ? "g" : antwort.art === "nein" ? "w" : "a"}`} data-testid="tm-antwort">
@@ -855,7 +874,7 @@ export default function VerhandlungsTisch(props: TischProps) {
               </div>
               </>)}
               {stand && stand.blocking.filter((b) => b !== "negotiation_verdict_rejected" && !(gesperrt && istVorstandFreigabeGrund(b))).length > 0 && (
-                <div className="hin w" data-testid="tisch-blocker">{Array.from(new Set(stand.blocking.filter((b) => b !== "negotiation_verdict_rejected" && !(gesperrt && istVorstandFreigabeGrund(b))).map((b) => hinweisText(b)))).join(" · ")}</div>
+                <div className="hin w" data-testid="tisch-blocker">{Array.from(new Set(stand.blocking.filter((b) => b !== "negotiation_verdict_rejected" && !(gesperrt && istVorstandFreigabeGrund(b))).map((b) => hinweisMitFrei(b)))).join(" · ")}</div>
               )}
               <div className="hin">Bis zur Zusage (und innerhalb der Freigabe) bleibt „Abschließen“ gesperrt. Die Vorschau rechnet bei jeder Änderung neu.</div>
             </div>

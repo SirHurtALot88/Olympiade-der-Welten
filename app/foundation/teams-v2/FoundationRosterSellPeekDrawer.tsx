@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import SpielerBildUndFigur from "@/app/foundation/shared/SpielerBildUndFigur";
 import TransferSellBoardBalance from "@/app/foundation/transfermarkt-v2/TransferSellBoardBalance";
 import {
   formatGmArchetypeLabel,
@@ -123,7 +124,8 @@ export default function FoundationRosterSellPeekDrawer({
         onClick={(event) => event.stopPropagation()}
       >
         <header className="roster-sell-peek-head">
-          <div>
+          <SpielerBildUndFigur className="roster-sell-peek-paar" playerId={subject.playerId} name={subject.playerName} portraitUrl={subject.portraitUrl} hoehe="4.5rem" />
+          <div className="roster-sell-peek-titel">
             <span className="roster-sell-peek-eyebrow">Kader · Verkaufs-Einschätzung</span>
             <strong className="roster-sell-peek-name">{subject.playerName}</strong>
             <span className="roster-sell-peek-sub">

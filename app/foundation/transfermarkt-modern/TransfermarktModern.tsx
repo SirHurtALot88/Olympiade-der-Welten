@@ -454,11 +454,9 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
 
   function dialogDatenFuerKauf(z: Zeile) {
     const wirk = DISZIPLINEN.map((d) => wirkungMitKandidat(vorbereitung, d, kandidatSpanne(z.sicht, d)));
-    const sprite = getFigurSpriteForPlayer(z.item.playerId);
     const pp = erwartetePpSpanne(z.sicht.disziplinen[disziplin]);
     return {
       wirk,
-      figurUrl: sprite ? figurPoseUrl(sprite, "south") : null,
       text: `Eignung ${eignungText(z.sicht, disziplin)} in ${disziplinNamen[disziplin]}${pp ? ` · ≈ ${de(pp.mitte)} PP` : ""}`,
     };
   }
@@ -819,7 +817,6 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
             klasse={z.item.className}
             rasse={z.item.race}
             bildUrl={bildUrlVon(z.item)}
-            figurUrl={d.figurUrl}
             kulisseUrl={kulisse}
             disziplinName={disziplinNamen[disziplin]}
             eignungText={d.text}
@@ -865,7 +862,6 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
             klasse={reihe.className}
             rasse={reihe.race ?? ""}
             bildUrl={reihe.portraitUrl ?? null}
-            figurUrl={(() => { const s = getFigurSpriteForPlayer(reihe.playerId); return s ? figurPoseUrl(s, "south") : null; })()}
             kulisseUrl={kulisse}
             disziplinName={disziplinNamen[disziplin]}
             eignungText={null}

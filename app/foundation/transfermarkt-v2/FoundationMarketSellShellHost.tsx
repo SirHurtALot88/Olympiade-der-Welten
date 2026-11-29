@@ -7,9 +7,8 @@ import {
   FoundationDecisionSurface,
   type DecisionSurfaceStatusTone,
 } from "@/app/foundation/decision-surface/FoundationDecisionSurface";
-import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
+import SpielerBildUndFigur from "@/app/foundation/shared/SpielerBildUndFigur";
 import { vertragLaeuftAus } from "@/lib/contracts/vertragslaufzeit";
-import { getPlayerPortraitInitials } from "@/lib/data/mediaAssets";
 import {
   classifySellPricingNoteWeight,
   classifySellWarningWeight,
@@ -364,22 +363,12 @@ export default function FoundationMarketSellShellHost({
           setzt einen eigenen Rahmen mit Trennlinie darunter, den es im
           freigegebenen Entwurf nicht gibt — Zone B fließt nahtlos in Zone C. */}
       <section className="transfer-sell-hero" aria-label="Spieler und Erlös">
-        <OptimizedMediaImage
-          className="transfer-sell-hero-portrait"
-          src={portraitSrc}
-          alt={playerName}
-          width={96}
-          height={96}
-          loading="lazy"
-          fetchPriority="low"
-          fallback={
-            <div
-              className="transfer-sell-hero-portrait transfer-sell-hero-portrait-placeholder"
-              aria-label={`${playerName} Platzhalter`}
-            >
-              {getPlayerPortraitInitials(playerName)}
-            </div>
-          }
+        <SpielerBildUndFigur
+          className="transfer-sell-hero-paar"
+          playerId={marketSellSubject?.playerId ?? null}
+          name={playerName}
+          portraitUrl={portraitSrc}
+          hoehe="6rem"
         />
         <div className="transfer-sell-hero-copy">
           <span className="transfer-sell-hero-eyebrow">Verkaufskandidat</span>
