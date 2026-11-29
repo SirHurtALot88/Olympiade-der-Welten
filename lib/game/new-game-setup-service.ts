@@ -2,6 +2,7 @@ import { stempleArenaBeimAnlegen } from "@/lib/arena/arena-regel";
 import { stempleKapitaenBeimAnlegen } from "@/lib/resolve/kapitaen-regel";
 import { stempleFeierBeimAnlegen } from "@/lib/feier/feier-regel";
 import { stempleMedaillenBeimAnlegen } from "@/lib/medaillen/medaillen-regel";
+import { stempleAwardsBeimAnlegen } from "@/lib/awards/awards-regel";
 import { stempleMarketingBeimAnlegen } from "@/lib/marketing/marketing-regel";
 import { stempleKreditRegelBeimAnlegen } from "@/lib/finance/kredit-raten";
 import { createFreshSeasonOneGameState } from "@/lib/game-state/singleplayer-state";
@@ -682,6 +683,8 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
     // ARENA und MEDAILLEN (22.11.): Platzarten, Tickets, Dauerkarten, Ausbau von Hand und Disziplin-Medaillen ab Saison 1
     // (Rueckwege: OLY_ARENA=aus, OLY_MEDAILLEN=aus).
     stempleArenaBeimAnlegen(
+    // AWARDS (29.11.): Spieler-Awards mit Stufen ab Saison 1, Wirkung auf Moral und Werbewert ab Saison 2 (Rueckweg: OLY_AWARDS=aus).
+    stempleAwardsBeimAnlegen(
     stempleMedaillenBeimAnlegen(
     // KREDITRATEN JE SPIELTAG (22.11.): Zins und Tilgung der Kredite je Spieltag ab Saison 1 (Rueckweg: OLY_KREDIT_RATEN=aus).
     stempleKreditRegelBeimAnlegen(
@@ -691,6 +694,7 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
           stempleFormRegelBeimAnlegen(stempleTrainingsVorliebenBeimAnlegen(stempleEntwicklungsRegelBeimAnlegen(stempleFormkartenRegelBeimAnlegen(stempleWertungsSkalenBeimAnlegen(stempleFeierBeimAnlegen(stempleKapitaenBeimAnlegen(stampSponsorSystemVersion(baseGameStateBeforeSponsorOffers)))))))),
         ),
       ),
+    ),
     ),
     ),
     ),

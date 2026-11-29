@@ -260,9 +260,9 @@
 .spl-tfuss .leg i { width: 0.9em; height: 0.9em; border-radius: 0.15em; display: inline-block; }
 
 /* ---------- Disziplinen ---------- */
-.spl-disz { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 24em; gap: 0.6em; }
+.spl-disz { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 21em; gap: 0.6em; }
 .spl-tbl { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-.spl-tbl .th, .spl-tbl .tz { display: grid; gap: 0.5em; align-items: center; padding: 0 0.8em; }
+.spl-tbl .th, .spl-tbl .tz { display: grid; gap: 0.35em; align-items: center; padding: 0 0.6em; }
 .spl-tbl .th { flex: none; height: 2.4em; background: var(--bc-flaeche-2); border-bottom: 1px solid var(--bc-linie); font-size: 1em; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bc-stumm); font-weight: 600; }
 .spl-tbl .th button { letter-spacing: inherit; text-transform: inherit; font: inherit; font-size: 0.7em; color: inherit; text-align: left; white-space: nowrap; height: 100%; cursor: pointer; overflow: hidden; text-overflow: ellipsis; }
 .spl-tbl .th button.r { text-align: right; }

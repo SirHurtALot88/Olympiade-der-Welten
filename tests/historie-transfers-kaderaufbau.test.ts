@@ -103,11 +103,11 @@ describe("Verdrahtung: ein Schienenpunkt Historie mit drei Reitern", () => {
     const body = quelle("app/foundation/FoundationShellRouterBody.tsx");
     expect(body).toContain('{ id: "archiv", label: "Saison-Archiv" }');
     expect(body).toContain('{ id: "transfers", label: "Transfers" }');
-    expect(body).toContain('{ id: "ewig", label: "Ewige Tabelle" }');
+    expect(body).toContain('{ id: "ewig", label: "Team-Historie" }');
     for (const datei of [
       "components/foundation/historie/HistorieArchiv.tsx",
       "components/foundation/historie/HistorieTransfers.tsx",
-      "components/foundation/historie/HistorieEwigeTabelle.tsx",
+      "components/foundation/historie/HistorieTeamHistorie.tsx",
       "components/foundation/historie/HistorieBlatt.tsx",
     ]) {
       expect(quelle(datei)).not.toMatch(/<h1[\s>]/);

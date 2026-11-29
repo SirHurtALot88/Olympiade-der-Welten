@@ -3,6 +3,7 @@ import type { ArenaRegelStempel, ArenaTeamStand } from "@/lib/arena/arena-typen"
 import type { MedaillenRegelStempel, MedaillenVergabe } from "@/lib/medaillen/medaillen-typen";
 import type { ErinnerungsFoto } from "@/lib/feier/feier-typen";
 import type { FeierRegelStempel } from "@/lib/feier/feier-regel";
+import type { AwardsRegelStempel, AwardsVergabe } from "@/lib/awards/awards-typen";
 import type { SponsorRegelStempel, SponsorTopfVertrag } from "@/lib/sponsors/sponsor-topf-typen";
 import type { ErgebnisAnzeigeZahl } from "@/lib/resolve/ergebnis-anzeige-typen";
 import type { SeasonGuvPosten } from "@/lib/finance/season-end-guv";
@@ -3830,6 +3831,10 @@ export type SeasonSnapshotRecord = {
    * Saison "an" war; fehlt das Feld, gab es keine Feier. Ein Foto zeigt eine Figur, sobald es sie gibt (beim Zeichnen gilt der aktuelle Index).
    */
   erinnerungsfotos?: ErinnerungsFoto[];
+  /** Die Award-Vergabe mit Stufen (29.11., lib/awards): additiv, Altstaende tragen sie nicht. */
+  awardsVergabe?: AwardsVergabe | null;
+  /** Die Disziplin-Medaillen dieser Saison (29.11.): Kopie von `seasonState.medaillenVergabe` zum Saisonabschluss; Altstaende tragen sie nicht. */
+  medaillenVergabe?: MedaillenVergabe | null;
   /** Set when rosterEnd/cashEnd were refreshed from the next season's preseason (post-buy entry state). */
   entryRosterPatchedAt?: string | null;
   entryRosterPatchedFromSeasonId?: string | null;
@@ -4509,6 +4514,10 @@ export type SeasonState = {
   feierGesehen?: Record<string, string[]>;
   /** DIE VERGABE der abgelaufenen Saison (Medaillen, Farb-Meister, Geld, Moral): wird am Saisonende gebucht und beim Wechsel ins Archiv-Stempel der neuen Saison uebernommen. */
   medaillenVergabe?: MedaillenVergabe | null;
+  /** AWARDS-REGEL DIESER SAISON (29.11., lib/awards/awards-regel.ts): Spieler-Awards mit Stufen am Saisonende, Wirkung auf Moral und Werbewert. Gesetzt beim Anlegen und beim Saisonwechsel. */
+  awardsRegel?: AwardsRegelStempel | null;
+  /** DIE AWARD-VERGABE der laufenden Saison (29.11., lib/awards/awards-vergabe.ts): wird am Saisonende gebucht und beim Saisonabschluss ins Archiv (`SeasonSnapshotRecord.awardsVergabe`) kopiert. */
+  awardsVergabe?: AwardsVergabe | null;
   /**
    * BASKETBALL-PUSTE-REGEL DIESER SAISON (22.11., lib/resolve/basketball-puste.ts): Wechselliste "alt"/"neu" je Spieltag,
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.

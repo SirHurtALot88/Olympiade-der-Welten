@@ -760,6 +760,14 @@ zum Vermeiden.
 `--ff-only`; ein liegengebliebener lokaler Commit im Server-Repo blockiert ihn deshalb dauerhaft.
 Logs: `tail -f /var/log/oly-deploy.log`.
 
+**Der Server baut oly-app nicht mehr selbst (29.11.).** Mit 3,7 GB RAM scheiterte `next build` seit 23.11. an `ERR_WORKER_OUT_OF_MEMORY`
+(Chris: nicht mehr als 4 GB, größere Server sind zu teuer). Stattdessen baut `.github/workflows/oly-image.yml` bei jedem Push auf `main` das
+Image und schiebt es nach `ghcr.io/sirhurtalot88/olympiade-der-welten/oly-app` (Tags `main`, `sha-<commit>`); `auto-deploy.sh` zieht
+`sha-<commit>` per `docker compose pull` und startet neu. Ist das Image noch nicht da, probiert der nächste Cron-Lauf es erneut (bis 20 Minuten,
+kein Fehlversuch). Rückfall: `OLY_DEPLOY_LOKAL_BAUEN=1` in `deploy/hetzner/.env` baut wieder lokal. `NEXT_PUBLIC_*`-Schalter kommen jetzt aus
+GitHub-Repository-Variablen (`vars.OLY_…`). Einmalig für Chris: Paket auf public stellen. Alles Weitere:
+`docs/design/deploy-ghcr-29-11.md`.
+
 Zweiter, ganz anderer Blockierer: volle Root-Platte, weil der Docker-Build mitten im Bauen
 abbricht (`no space left on device`). Am 01.09. steckten so 6,8 GB reiner Git-Historie in `.git`,
 bei nur ~200 MB Arbeitsbaum — verursacht durch `push-live-save.sh`/`push-bug-reports.sh`, die bei
