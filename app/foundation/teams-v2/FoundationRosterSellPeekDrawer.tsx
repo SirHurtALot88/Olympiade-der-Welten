@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import SpielerBildUndFigur from "@/app/foundation/shared/SpielerBildUndFigur";
 import TransferSellBoardBalance from "@/app/foundation/transfermarkt-v2/TransferSellBoardBalance";
 import {
   formatGmArchetypeLabel,
@@ -15,7 +16,7 @@ import type {
   TransfermarktSellPreviewSubject,
   TransfermarktSellSummary,
 } from "@/lib/foundation/tabs/use-market-sell-derivations";
-import { formatTransfermarktCurrency } from "@/lib/market/transfermarkt-formatting-contract";
+import { betragC } from "@/app/foundation/transfermarkt-modern/tm-format";
 import { SAISON_MW_ERKLAERUNG } from "@/lib/market/transfermarkt-sale-factor";
 
 /**
@@ -123,7 +124,8 @@ export default function FoundationRosterSellPeekDrawer({
         onClick={(event) => event.stopPropagation()}
       >
         <header className="roster-sell-peek-head">
-          <div>
+          <SpielerBildUndFigur className="roster-sell-peek-paar" playerId={subject.playerId} name={subject.playerName} portraitUrl={subject.portraitUrl} hoehe="4.5rem" />
+          <div className="roster-sell-peek-titel">
             <span className="roster-sell-peek-eyebrow">Kader · Verkaufs-Einschätzung</span>
             <strong className="roster-sell-peek-name">{subject.playerName}</strong>
             <span className="roster-sell-peek-sub">
@@ -159,22 +161,22 @@ export default function FoundationRosterSellPeekDrawer({
               <StatChipRow aria-label="Zahlen zum Verkauf">
                 <StatChip
                   label="VK brutto"
-                  value={formatTransfermarktCurrency(brutto)}
+                  value={betragC(brutto)}
                   sub="Saison-MW × Verkaufsfaktor"
                   title={SAISON_MW_ERKLAERUNG}
                 />
                 <StatChip
                   label="Buyout"
-                  value={formatTransfermarktCurrency(buyout)}
+                  value={betragC(buyout)}
                   sub={buyout != null && buyout > 0 ? "geht vom Brutto ab" : "keiner fällig"}
                   tone={buyout != null && buyout > 0 ? "warn" : "good"}
                 />
-                <StatChip label="Netto-Erlös" value={formatTransfermarktCurrency(netto)} sub="was ins Team-Cash geht" />
+                <StatChip label="Netto-Erlös" value={betragC(netto)} sub="was ins Team-Cash geht" />
                 <StatChip
                   label="vs. Saison-MW"
-                  value={aufschlag != null ? formatTransfermarktCurrency(aufschlag) : "—"}
+                  value={aufschlag != null ? `${aufschlag > 0.05 ? "+" : ""}${betragC(aufschlag)}` : "—"}
                   sub={
-                    marktwert != null ? `Saison-MW ${formatTransfermarktCurrency(marktwert)}` : "kein Marktwert"
+                    marktwert != null ? `Saison-MW ${betragC(marktwert)}` : "kein Marktwert"
                   }
                   tone={aufschlag == null ? "neutral" : aufschlag >= 0 ? "good" : "warn"}
                   title={SAISON_MW_ERKLAERUNG}

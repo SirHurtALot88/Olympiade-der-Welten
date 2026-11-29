@@ -18,6 +18,108 @@
    "n": 2,
    "fixtures": 64,
    "spielerwerte": 256,
+   "iMittel": 2363.119,
+   "iKrass": 3595.798,
+   "quantile": {
+    "p1": 1515.831,
+    "p5": 1662.076,
+    "p10": 1781.783,
+    "p25": 2004.31,
+    "p50": 2363.119,
+    "p75": 2701.741,
+    "p90": 2992.22,
+    "p95": 3071.789,
+    "p99": 3572.89,
+    "p99_5": 3595.798,
+    "p99_9": 3744.063
+   }
+  },
+  "3": {
+   "n": 3,
+   "fixtures": 64,
+   "spielerwerte": 384,
+   "iMittel": 2249.095,
+   "iKrass": 3543.264,
+   "quantile": {
+    "p1": 1375.728,
+    "p5": 1590.885,
+    "p10": 1728.248,
+    "p25": 1967.785,
+    "p50": 2249.095,
+    "p75": 2539.766,
+    "p90": 2815.524,
+    "p95": 3030.826,
+    "p99": 3483.636,
+    "p99_5": 3543.264,
+    "p99_9": 3661.157
+   }
+  },
+  "4": {
+   "n": 4,
+   "fixtures": 64,
+   "spielerwerte": 512,
+   "iMittel": 2115.951,
+   "iKrass": 3695.194,
+   "quantile": {
+    "p1": 1447.42,
+    "p5": 1541.118,
+    "p10": 1645.829,
+    "p25": 1838.995,
+    "p50": 2115.951,
+    "p75": 2406.077,
+    "p90": 2742.661,
+    "p95": 2935.698,
+    "p99": 3355.347,
+    "p99_5": 3695.194,
+    "p99_9": 3741.675
+   }
+  },
+  "5": {
+   "n": 5,
+   "fixtures": 64,
+   "spielerwerte": 640,
+   "iMittel": 2008.934,
+   "iKrass": 3545.902,
+   "quantile": {
+    "p1": 1211.988,
+    "p5": 1401.325,
+    "p10": 1498.777,
+    "p25": 1733.88,
+    "p50": 2008.934,
+    "p75": 2355.344,
+    "p90": 2676.138,
+    "p95": 2908.113,
+    "p99": 3395.701,
+    "p99_5": 3545.902,
+    "p99_9": 3733.522
+   }
+  },
+  "6": {
+   "n": 6,
+   "fixtures": 64,
+   "spielerwerte": 768,
+   "iMittel": 1903.937,
+   "iKrass": 3451.624,
+   "quantile": {
+    "p1": 1025.285,
+    "p5": 1233.548,
+    "p10": 1387.151,
+    "p25": 1623.298,
+    "p50": 1903.937,
+    "p75": 2278.642,
+    "p90": 2679.826,
+    "p95": 2884.193,
+    "p99": 3215.422,
+    "p99_5": 3451.624,
+    "p99_9": 3719.541
+   }
+  }
+ },
+ "feldgroessenAlt": {
+  "2": {
+   "n": 2,
+   "fixtures": 64,
+   "spielerwerte": 256,
    "iMittel": 781.5,
    "iKrass": 1227.7,
    "quantile": {
@@ -112,6 +214,76 @@
     "p99": 1074.98,
     "p99_5": 1159.59,
     "p99_9": 1268.85
+   }
+  }
+ },
+ "buehneInhalt": {
+  "hinweis": "BUEHNE MEHR INHALT (29.11., docs/design/buehne-mehr-inhalt-29-11.md, lib/resolve/buehne-inhalt.ts): `feldgroessen` gilt fuer drei Runden / Gaenge / Partien (Regel \"neu\"), `feldgroessenAlt` ist die bisherige Referenz (ein Block, gezeigt = gebucht). Die neue Referenz ist die alte, je Quantil mit dem gemessenen Verhaeltnis neu/alt der Rohwert-Verteilung skaliert (Kader-Familie, Node-Motor, OLY_FORM_MODUS=echt, je Feldgroesse 5 Paarungen x 40 Saaten, beide Regeln auf denselben Saaten). Verhaeltnisse unter `buehneInhalt.verhaeltnis`. Nach der ersten Saison mit drei Bloecken neu gegen einen Ligaspielstand ziehen (scripts/ziehe-buehne-pps-referenz.ts).",
+  "verhaeltnis": {
+   "2": {
+    "p1": 3.0487,
+    "p5": 3.0525,
+    "p10": 3.0589,
+    "p25": 3.0197,
+    "p50": 3.0238,
+    "p75": 3.0078,
+    "p90": 3.0133,
+    "p95": 2.9794,
+    "p99": 2.959,
+    "p99_5": 2.9289,
+    "p99_9": 2.989
+   },
+   "3": {
+    "p1": 3.0207,
+    "p5": 3.0685,
+    "p10": 3.0681,
+    "p25": 3.032,
+    "p50": 3.0189,
+    "p75": 2.9688,
+    "p90": 2.951,
+    "p95": 2.9924,
+    "p99": 2.9442,
+    "p99_5": 2.9545,
+    "p99_9": 2.9478
+   },
+   "4": {
+    "p1": 3.1428,
+    "p5": 3.0068,
+    "p10": 3.0355,
+    "p25": 3.0561,
+    "p50": 3.0099,
+    "p75": 2.965,
+    "p90": 2.9409,
+    "p95": 2.9714,
+    "p99": 2.986,
+    "p99_5": 2.9922,
+    "p99_9": 2.8826
+   },
+   "5": {
+    "p1": 3.0,
+    "p5": 2.9949,
+    "p10": 2.9803,
+    "p25": 3.0037,
+    "p50": 3.0164,
+    "p75": 2.9957,
+    "p90": 2.9761,
+    "p95": 2.9434,
+    "p99": 2.992,
+    "p99_5": 2.9623,
+    "p99_9": 2.9006
+   },
+   "6": {
+    "p1": 2.9545,
+    "p5": 3.0432,
+    "p10": 3.0175,
+    "p25": 3.0075,
+    "p50": 3.0126,
+    "p75": 2.9786,
+    "p90": 2.9667,
+    "p95": 2.9745,
+    "p99": 2.9911,
+    "p99_5": 2.9766,
+    "p99_9": 2.9314
    }
   }
  }

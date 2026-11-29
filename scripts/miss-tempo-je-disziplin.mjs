@@ -71,6 +71,17 @@ const SPUR = flag("spur", null);   // Dateiname: schreibt je Figur und Bild (t,x
 const OHNE_DAUER = args.includes("--ohne-dauer");
 const ALT = flag("engine-alt", null);   // Vorher-Stand der Engine (z.B. git show HEAD:public/mockups/battle-mode.engine.js)
 const MAX_WAND_S = Number(flag("maxwand", 420));
+// --pod (29.11., docs/design/spieldauer-runde2-29-11.md): Staffel/Takeshi als Vierer-Pod und der Battlefield-Pod mit der Kader-Familie
+// (Live-Abbild) -- so zeigt die App diese drei an einem Spieltag. Ohne den Schalter das Duell wie bisher.
+const POD = args.includes("--pod");
+function ladePodKader() {
+  const p = path.join(WURZEL, "data/generated/kaderfamilie-live-save.json");
+  if (!existsSync(p)) return null;
+  const v = JSON.parse(readFileSync(p, "utf8")).varianten;
+  return [{ name: v[0].heimName, kader: v[0].heim }, { name: v[0].gastName, kader: v[0].gast },
+    { name: v[1].heimName, kader: v[1].heim }, { name: v[1].gastName, kader: v[1].gast }];
+}
+const POD_TEAMS = POD ? ladePodKader() : null;
 const liste = args.filter((a) => !a.startsWith("--"));
 const ziele = liste.length ? liste : ALLE;
 
@@ -136,6 +147,10 @@ try {
       await seite.goto(SEITE, { waitUntil: "domcontentloaded" });
       await seite.waitForFunction(() => window.__arena && window.__arena.setDisc, null, { timeout: 60000 });
       await seite.evaluate(haken);
+      if (POD_TEAMS) await seite.evaluate(({ d, teams }) => {
+        const A = window.__arena;
+        if (d === "battlefield") A.battlefieldPodAnzeigen({ teams, saat: 1 }); else A.bahnPodAnzeigen(d, { teams, saat: 1 });
+      }, { d, teams: POD_TEAMS });
       await seite.evaluate((x) => window.__arena.setDisc(x), d);
       await seite.evaluate(() => document.getElementById("t2").click());
       await sendungsrahmenAus(seite, { countdown: true, finale: true, nachlauf: false });

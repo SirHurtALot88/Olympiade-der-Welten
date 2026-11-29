@@ -15,6 +15,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { ppAusKurveSkaliert, ppSkalaModus } from "@/lib/resolve/pp-skala";
 import { ppTagesankerFuer, ppVorTagesanker, verteilePpNachTagesanker } from "@/lib/resolve/pp-tagesanker";
+import { takeshiKursAnkerVariante } from "@/lib/resolve/takeshi-kurs";
 import {
   runBahnPodFixtures,
   type BahnPodFixtureInput,
@@ -131,7 +132,9 @@ export async function runBahnPodMatchday(input: RunBahnPodMatchdayInput): Promis
       ermittleArenaVerletzungsstand({ gameState: input.gameState, saveId: input.saveId, seasonId: input.seasonId, matchdayId: input.matchdayId }),
   });
 
-  const referenz = resolveBahnPodSpielerPpReferenz(input.disciplineId, k);
+  // TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): Spieltag auf dem alten Kurs -> alte Referenz und alte C2-Anker (gezeigt = gebucht).
+  const kursAlt = takeshiKursAnkerVariante(input.gameState, input.disciplineId) === "kursAlt";
+  const referenz = resolveBahnPodSpielerPpReferenz(input.disciplineId, k, kursAlt ? "kursAlt" : undefined);
   const ppSkala = ppSkalaModus(input.gameState, input.matchdayId);
   // PP-TAGESANKER (scharf 22.11., Saison-Stempel): ueber alle Pods des Spieltags, s. pp-tagesanker.ts.
   const tagesanker = ppTagesankerFuer(input.gameState, input.matchdayId);
@@ -158,7 +161,7 @@ export async function runBahnPodMatchday(input: RunBahnPodMatchdayInput): Promis
         eintrag.playerId,
         // PP-SKALA C2 (docs/design/pp-skala-18-11.md): Skala aus dem Saison-Stempel.
         ppSkala !== "aus"
-          ? ppAusKurveSkaliert({ disciplineId: input.disciplineId, wert: eintrag.wert, referenz, modus: ppSkala, playerCount: k, ...(tagesanker ? { deckel: false } : {}) })
+          ? ppAusKurveSkaliert({ disciplineId: input.disciplineId, wert: eintrag.wert, referenz, modus: ppSkala, playerCount: k, ...(kursAlt ? { variante: "kursAlt" as const } : {}), ...(tagesanker ? { deckel: false } : {}) })
           : ppAusBahnPodWert(eintrag.wert, referenz),
       );
     }

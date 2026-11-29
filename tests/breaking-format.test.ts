@@ -121,10 +121,10 @@ describe("Breaking-Format: Stempel beim Laden", () => {
     delete process.env.OLY_HOCKEY_TORWART;
     delete process.env.OLY_BASKETBALL_PUSTE;
     delete process.env.OLY_CLIMBING_FORMAT;
-    expect(arenaFormatByDisciplineId(spielstand([]), "md-1", "speed-schach")).toBeUndefined();
+    expect(arenaFormatByDisciplineId(spielstand([]), "md-1", "football")).toBeUndefined();
     expect(arenaFormatByDisciplineId(spielstand(["md-1"]), "md-1", "breaking")).toEqual({ breaking: "gauntlet", einMass: "alt" });
     expect(arenaFormatByDisciplineId(spielstand(["md-1"]), "md-2", "breaking")).toEqual({ breaking: "tagteam", einMass: "neu" });
-    expect(arenaFormatByDisciplineId(spielstand(["md-1"]), "md-2", "alle")).toEqual({ climbing: "canyon", hockey: "neu", basketball: "neu", breaking: "tagteam", einMass: "neu", kampf: "alt", zeitfahrenStrecke: "alt" });
+    expect(arenaFormatByDisciplineId(spielstand(["md-1"]), "md-2", "alle")).toEqual({ climbing: "canyon", hockey: "neu", basketball: "neu", breaking: "tagteam", einMass: "neu", kampf: "alt", zeitfahrenStrecke: "alt", takeshiKurs: "alt", showcase: "alt", wettessen: "alt", speedSchach: "alt" });
   });
 });
 

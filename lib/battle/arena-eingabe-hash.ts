@@ -18,6 +18,8 @@ import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
+import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
+import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { hockeyFormatFuer } from "@/lib/resolve/hockey-rollen";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
@@ -148,7 +150,11 @@ export function berechneArenaEingabeHash(input: {
       // KAMPF-REGEL (28.11., lib/resolve/kampf-regel.ts): nur fuer TDM; jede andere Disziplin behaelt ihren Hash.
       ...(input.disciplineId === "tdm" ? { kampfRegel: kampfRegelFuer(input.gameState, input.matchdayId) } : {}),
       // ZEITFAHREN-STRECKE (28.11., lib/resolve/zeitfahren-strecke.ts): nur fuer das Zeitfahren; jede andere Disziplin behaelt ihren Hash.
-      ...(input.disciplineId === "time-trial" ? { zeitfahrenStrecke: zeitfahrenStreckeFuer(input.gameState, input.matchdayId) } : {}) }))
+      ...(input.disciplineId === "time-trial" ? { zeitfahrenStrecke: zeitfahrenStreckeFuer(input.gameState, input.matchdayId) } : {}),
+      // TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): nur fuer Takeshi; jede andere Disziplin behaelt ihren Hash.
+      ...(input.disciplineId === "takeshis-castle" ? { takeshiKurs: takeshiKursFuer(input.gameState, input.matchdayId) } : {}),
+      // BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): nur Showcase, Wettessen, Speed-Schach; jede andere Disziplin behaelt ihren Hash.
+      ...(istBuehneInhaltDisziplin(input.disciplineId) ? { buehneInhalt: buehneInhaltFuer(input.gameState, input.disciplineId, input.matchdayId) } : {}) }))
     .digest("hex");
 }
 

@@ -90,7 +90,7 @@ export function ppSkalaAktiv(gameState?: Parameters<typeof ppSkalaVersionFuer>[0
  * Einsaetze je Zelle, die Disziplin-weiten Anker mitteln ueber alle Feldgroessen.
  */
 /** Anker-Variante eines Spieltags (Format bzw. Regel, nach der er gebucht wurde). */
-export type PpSkalaAnkerVariante = "orte3" | "d5" | "torwartAlt" | "rollenAlt" | "pusteAlt" | "defenseAlt" | "gauntletAlt" | "kampfAlt" | "streckeAlt";
+export type PpSkalaAnkerVariante = "orte3" | "d5" | "torwartAlt" | "rollenAlt" | "pusteAlt" | "defenseAlt" | "gauntletAlt" | "kampfAlt" | "streckeAlt" | "kursAlt" | "inhaltAlt";
 
 export function ppSkalaAnker(
   disciplineId: string | null | undefined,
@@ -106,12 +106,15 @@ export function ppSkalaAnker(
    * "kampfAlt": TDM-/Mini-DM-Spieltag mit der alten Kampf-Regel (Anker unter `tdmKampfAlt` / `mini-dmKampfAlt`, 28.11.,
    *   lib/resolve/kampf-regel.ts);
    * "streckeAlt": Zeitfahren-Spieltag auf der alten Strecke (Anker unter `time-trialStreckeAlt`, 28.11.,
-   *   lib/resolve/zeitfahren-strecke.ts); sonst weglassen.
+   *   lib/resolve/zeitfahren-strecke.ts);
+   * "kursAlt": Takeshi-Spieltag auf dem alten Kurs (Anker unter `takeshis-castleKursAlt`, 29.11., lib/resolve/takeshi-kurs.ts);
+   * "inhaltAlt": Showcase-/Wettessen-/Speed-Schach-Spieltag mit EINEM Block (Anker unter `<d>InhaltAlt`, 29.11.,
+   *   lib/resolve/buehne-inhalt.ts); sonst weglassen.
    */
   variante?: PpSkalaAnkerVariante,
 ): PpSkalaAnker | null {
   if (!disciplineId) return null;
-  const suffix = variante === "orte3" ? "Orte3" : variante === "d5" ? "D5" : variante === "torwartAlt" ? "Alt" : variante === "rollenAlt" ? "RollenAlt" : variante === "pusteAlt" ? "PusteAlt" : variante === "defenseAlt" ? "DefenseAlt" : variante === "gauntletAlt" ? "GauntletAlt" : variante === "kampfAlt" ? "KampfAlt" : variante === "streckeAlt" ? "StreckeAlt" : null;
+  const suffix = variante === "orte3" ? "Orte3" : variante === "d5" ? "D5" : variante === "torwartAlt" ? "Alt" : variante === "rollenAlt" ? "RollenAlt" : variante === "pusteAlt" ? "PusteAlt" : variante === "defenseAlt" ? "DefenseAlt" : variante === "gauntletAlt" ? "GauntletAlt" : variante === "kampfAlt" ? "KampfAlt" : variante === "streckeAlt" ? "StreckeAlt" : variante === "kursAlt" ? "KursAlt" : variante === "inhaltAlt" ? "InhaltAlt" : null;
   const eintrag = (suffix ? ANKER_JE_DISZIPLIN.get(`${disciplineId}${suffix}`) : undefined) ?? ANKER_JE_DISZIPLIN.get(disciplineId);
   if (!eintrag) return null;
   if (typeof playerCount === "number" && Number.isFinite(playerCount)) {

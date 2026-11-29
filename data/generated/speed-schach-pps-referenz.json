@@ -15,6 +15,108 @@
    "n": 2,
    "fixtures": 64,
    "spielerwerte": 256,
+   "iMittel": 2823.304,
+   "iKrass": 3660.086,
+   "quantile": {
+    "p1": 1909.961,
+    "p5": 2018.514,
+    "p10": 2238.812,
+    "p25": 2546.192,
+    "p50": 2823.304,
+    "p75": 3121.034,
+    "p90": 3259.703,
+    "p95": 3355.651,
+    "p99": 3565.477,
+    "p99_5": 3660.086,
+    "p99_9": 3660.086
+   }
+  },
+  "3": {
+   "n": 3,
+   "fixtures": 64,
+   "spielerwerte": 384,
+   "iMittel": 2600.224,
+   "iKrass": 3578.039,
+   "quantile": {
+    "p1": 1719.301,
+    "p5": 1787.827,
+    "p10": 1953.686,
+    "p25": 2228.404,
+    "p50": 2600.224,
+    "p75": 2948.204,
+    "p90": 3184.492,
+    "p95": 3289.715,
+    "p99": 3565.689,
+    "p99_5": 3578.039,
+    "p99_9": 3746.97
+   }
+  },
+  "4": {
+   "n": 4,
+   "fixtures": 64,
+   "spielerwerte": 512,
+   "iMittel": 2384.56,
+   "iKrass": 3581.599,
+   "quantile": {
+    "p1": 1446.281,
+    "p5": 1671.6,
+    "p10": 1776.43,
+    "p25": 2068.396,
+    "p50": 2384.56,
+    "p75": 2786.395,
+    "p90": 3108.993,
+    "p95": 3261.492,
+    "p99": 3536.756,
+    "p99_5": 3581.599,
+    "p99_9": 3733.933
+   }
+  },
+  "5": {
+   "n": 5,
+   "fixtures": 64,
+   "spielerwerte": 640,
+   "iMittel": 2281.534,
+   "iKrass": 3445.677,
+   "quantile": {
+    "p1": 1396.593,
+    "p5": 1559.779,
+    "p10": 1655.231,
+    "p25": 1958.155,
+    "p50": 2281.534,
+    "p75": 2662.201,
+    "p90": 3013.387,
+    "p95": 3193.147,
+    "p99": 3445.677,
+    "p99_5": 3445.677,
+    "p99_9": 3573.126
+   }
+  },
+  "6": {
+   "n": 6,
+   "fixtures": 64,
+   "spielerwerte": 768,
+   "iMittel": 2164.429,
+   "iKrass": 3572.746,
+   "quantile": {
+    "p1": 1260.546,
+    "p5": 1426.419,
+    "p10": 1558.696,
+    "p25": 1834.929,
+    "p50": 2164.429,
+    "p75": 2552.345,
+    "p90": 2946.237,
+    "p95": 3157.455,
+    "p99": 3520.542,
+    "p99_5": 3572.746,
+    "p99_9": 3707.135
+   }
+  }
+ },
+ "feldgroessenAlt": {
+  "2": {
+   "n": 2,
+   "fixtures": 64,
+   "spielerwerte": 256,
    "iMittel": 921.5,
    "iKrass": 1220,
    "quantile": {
@@ -109,6 +211,76 @@
     "p99": 1187.32,
     "p99_5": 1201.65,
     "p99_9": 1242.33
+   }
+  }
+ },
+ "buehneInhalt": {
+  "hinweis": "BUEHNE MEHR INHALT (29.11., docs/design/buehne-mehr-inhalt-29-11.md, lib/resolve/buehne-inhalt.ts): `feldgroessen` gilt fuer drei Runden / Gaenge / Partien (Regel \"neu\"), `feldgroessenAlt` ist die bisherige Referenz (ein Block, gezeigt = gebucht). Die neue Referenz ist die alte, je Quantil mit dem gemessenen Verhaeltnis neu/alt der Rohwert-Verteilung skaliert (Kader-Familie, Node-Motor, OLY_FORM_MODUS=echt, je Feldgroesse 5 Paarungen x 40 Saaten, beide Regeln auf denselben Saaten). Verhaeltnisse unter `buehneInhalt.verhaeltnis`. Nach der ersten Saison mit drei Bloecken neu gegen einen Ligaspielstand ziehen (scripts/ziehe-buehne-pps-referenz.ts).",
+  "verhaeltnis": {
+   "2": {
+    "p1": 3.1036,
+    "p5": 2.9012,
+    "p10": 3.0112,
+    "p25": 3.0733,
+    "p50": 3.0638,
+    "p75": 3.0598,
+    "p90": 2.9367,
+    "p95": 2.9199,
+    "p99": 2.9491,
+    "p99_5": 3.0001,
+    "p99_9": 2.9822
+   },
+   "3": {
+    "p1": 3.2574,
+    "p5": 2.9767,
+    "p10": 3.0154,
+    "p25": 2.9762,
+    "p50": 3.0341,
+    "p75": 3.037,
+    "p90": 2.9854,
+    "p95": 2.9547,
+    "p99": 2.9672,
+    "p99_5": 2.955,
+    "p99_9": 3.0254
+   },
+   "4": {
+    "p1": 3.1717,
+    "p5": 3.0881,
+    "p10": 3.0697,
+    "p25": 3.0418,
+    "p50": 2.9976,
+    "p75": 3.0099,
+    "p90": 2.9553,
+    "p95": 2.9607,
+    "p99": 2.9776,
+    "p99_5": 2.9492,
+    "p99_9": 3.0242
+   },
+   "5": {
+    "p1": 3.2261,
+    "p5": 3.101,
+    "p10": 3.0377,
+    "p25": 3.0312,
+    "p50": 2.9863,
+    "p75": 2.9912,
+    "p90": 2.9621,
+    "p95": 2.9555,
+    "p99": 2.9704,
+    "p99_5": 2.9072,
+    "p99_9": 3.0
+   },
+   "6": {
+    "p1": 3.2941,
+    "p5": 3.0587,
+    "p10": 3.0865,
+    "p25": 3.0105,
+    "p50": 3.0041,
+    "p75": 2.9704,
+    "p90": 2.9462,
+    "p95": 2.9473,
+    "p99": 2.9651,
+    "p99_5": 2.9732,
+    "p99_9": 2.984
    }
   }
  }

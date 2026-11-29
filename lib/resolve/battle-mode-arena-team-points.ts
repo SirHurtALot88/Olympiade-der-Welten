@@ -174,6 +174,8 @@ import {
 // (g.kaempfer[].wert aus tdmGefecht()), nicht mehr ein Mass der alten PPS-Duell-Bruecke.
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
+import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
+import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { hockeyFormatFuer } from "@/lib/resolve/hockey-rollen";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
@@ -826,7 +828,12 @@ export async function runBattleModeArenaMatchday(
             : // ZEITFAHREN-STRECKE (28.11.): Spieltag auf der alten Strecke -> alte Referenz und Anker.
               disciplineId === "time-trial" && zeitfahrenStreckeFuer(gameState, matchdayId) === "alt"
               ? "alt"
-              : "neu",
+              : // BUEHNE MEHR INHALT (29.11.): Spieltag mit einem Block -> alte Referenz und Anker.
+                istBuehneInhaltDisziplin(disciplineId) && buehneInhaltFuer(gameState, disciplineId, matchdayId) === "alt" ||
+                // TAKESHI-KURS (29.11.): Spieltag auf dem alten Kurs -> alte Referenz und Anker.
+                disciplineId === "takeshis-castle" && takeshiKursFuer(gameState, matchdayId) === "alt"
+                ? "alt"
+                : "neu",
     ppTagesankerFuer(gameState, matchdayId),
     vorAnkerAus,
   );

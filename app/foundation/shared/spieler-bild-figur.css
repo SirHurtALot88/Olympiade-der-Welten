@@ -1,0 +1,6 @@
+.sbf{display:inline-flex;align-items:flex-end;gap:calc(var(--sbf-h) * .12);flex:none;line-height:0}
+.sbf .sbf-bild{height:var(--sbf-h);aspect-ratio:.8;border-radius:4px;border:2px solid var(--linie-2, rgba(255,255,255,.28));object-fit:cover;object-position:center 18%;background:rgba(255,255,255,.04);flex:none;box-sizing:border-box}
+.sbf .sbf-bild-leer{display:inline-flex;align-items:center;justify-content:center;font:400 calc(var(--sbf-h) * .26)/1 var(--schrift-haus, Georgia, serif);letter-spacing:.04em;color:var(--leise, rgba(255,255,255,.55))}
+.sbf .oly-figur-sprite-frame{width:var(--sbf-h)!important;height:var(--sbf-h)!important}
+.sbf .oly-figur-sprite{filter:drop-shadow(0 3px 3px rgba(0,0,0,.6))}
+.sbf .sbf-figur-leer{height:var(--sbf-h);width:var(--sbf-h);display:inline-flex;align-items:flex-end;justify-content:center;box-sizing:border-box;border:1px dashed var(--linie-2, rgba(255,255,255,.22));border-radius:4px;padding-bottom:calc(var(--sbf-h) * .08);font:600 calc(var(--sbf-h) * .1)/1.1 var(--schrift-zahl, "Barlow Condensed", "Arial Narrow", sans-serif);letter-spacing:.1em;text-transform:uppercase;color:var(--leise, rgba(255,255,255,.45));text-align:center}

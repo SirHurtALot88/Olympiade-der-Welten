@@ -122,7 +122,7 @@ describe("Climbing-Format: Stempel beim Laden", () => {
 
   it("Umschlag-Teil nur fuer Climbing", () => {
     delete process.env.OLY_CLIMBING_FORMAT;
-    expect(arenaFormatByDisciplineId(spielstand([]), "md-1", "speed-schach")).toBeUndefined();
+    expect(arenaFormatByDisciplineId(spielstand([]), "md-1", "football")).toBeUndefined();
     expect(arenaFormatByDisciplineId(spielstand(["md-1"]), "md-1", "climbing")).toEqual({ climbing: "standard" });
     expect(arenaFormatByDisciplineId(spielstand(["md-1"]), "md-2", "climbing")).toEqual({ climbing: "canyon" });
   });

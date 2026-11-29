@@ -301,6 +301,7 @@ export default function FoundationTeamsViewHost({
       getRosterEntryDisplayMarketValue={getRosterEntryDisplayMarketValue as TeamModernProps["getRosterEntryDisplayMarketValue"]}
       getRosterEntryDisplaySalary={getRosterEntryDisplaySalary as TeamModernProps["getRosterEntryDisplaySalary"]}
       selectedTeamRosterActionsAvailable={Boolean(panelProps.selectedTeamRosterActionsAvailable)}
+      selectedTeamReadOnly={Boolean(panelProps.isReadOnlyMode)}
       selectedTeamCanManage={Boolean(panelProps.selectedTeamCanManage)}
       selectedTeamRosterActionHint={(panelProps.selectedTeamRosterActionHint as string | null | undefined) ?? null}
       marketSellBusy={panelProps.marketSellBusy ?? false}

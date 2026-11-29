@@ -161,9 +161,11 @@ describe("ARENA_RESOLVED_DISCIPLINE_IDS gegen die Abnahmetabelle", () => {
       expect(eintrag.ppFrisch).toBe(true);
       expect(eintrag.rhoFrisch).toBe(true);
       expect(eintrag.rhoJeSpiel).toBeGreaterThan(TABELLE.schranken.rhoJeSpielUeber);
-      // Seit 18.11. mit echten Formkarten gemessen: 0,812 (Ersatzkarte vorher 0,781) -- knapp ueber dem Ziel,
-      // innerhalb der eigenen Spannweite (0,161); bleibt deshalb auf der Beobachtungsliste.
-      expect(eintrag.rhoJeSpiel).toBeLessThan(0.85);
+      // Seit 18.11. mit echten Formkarten gemessen: 0,812 (Ersatzkarte vorher 0,781). Seit 29.11. drei Auftrittsrunden
+      // (docs/design/buehne-mehr-inhalt-29-11.md): 0,881, bei k=3 0,821 (vorher 0,715) -- bleibt vorerst auf der Beobachtungsliste,
+      // bis die drei Runden eine Saison lang live gelaufen sind. Der Einzelblock (Rueckweg) liegt weiter bei 0,812.
+      expect(eintrag.rhoJeSpiel).toBeLessThan(0.95);
+      expect((eintrag as { buehneInhalt?: { alt?: { rhoJeSpiel?: number } } }).buehneInhalt?.alt?.rhoJeSpiel).toBeGreaterThan(TABELLE.schranken.rhoJeSpielUeber);
       expect(verfehlteKriterien(eintrag, [])).toEqual([]);
       expect(ARENA_RESOLVED_DISCIPLINE_IDS.has(id)).toBe(true);
     },

@@ -129,7 +129,7 @@ describe("Zeitfahren-Strecke: Stempel je Saison", () => {
     // Jede andere Disziplin traegt das Feld nicht (Umschlag Zeichen fuer Zeichen wie vorher).
     expect(arenaFormatByDisciplineId(lang, "md-1", "spurt")?.zeitfahrenStrecke).toBeUndefined();
     expect(arenaFormatByDisciplineId(lang, "md-1", "climbing")?.zeitfahrenStrecke).toBeUndefined();
-    expect(arenaFormatByDisciplineId(lang, "md-1", "speed-schach")).toBeUndefined();
+    expect(arenaFormatByDisciplineId(lang, "md-1", "football")).toBeUndefined();
     expect(zeitfahrenStreckeAnkerVariante(alt, "time-trial")).toBe("streckeAlt");
     expect(zeitfahrenStreckeAnkerVariante(lang, "time-trial")).toBeUndefined();
     expect(zeitfahrenStreckeAnkerVariante(alt, "spurt")).toBeUndefined();

@@ -57,6 +57,8 @@ import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
 import { kampfAnkerVariante, kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeAnkerVariante } from "@/lib/resolve/zeitfahren-strecke";
+import { takeshiKursAnkerVariante } from "@/lib/resolve/takeshi-kurs";
+import { buehneInhaltAnkerVariante } from "@/lib/resolve/buehne-inhalt";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { hockeyFormatFuer } from "@/lib/resolve/hockey-rollen";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
@@ -949,6 +951,8 @@ export function buildLegacyMatchdayResolvePreview(
             ppsScoreByTeamId,
             disciplineId,
             playerCount: legacyScorePlayerCountForThisDiscipline,
+            // TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): Spieltag auf dem alten Kurs -> alte Marge-Referenz.
+            ...(base.gameState && takeshiKursAnkerVariante(base.gameState, disciplineId) === "kursAlt" ? { variante: "kursAlt" as const } : {}),
           })
         : null;
     const podsOhneBahnErgebnis = bahnPodOverridesForThisDiscipline?.size
@@ -1423,6 +1427,12 @@ export function buildLegacyMatchdayResolvePreview(
                   : // KAMPF-REGEL (28.11., lib/resolve/kampf-regel.ts): TDM-Duell bzw. Mini-DM-Pod mit der alten Zielwahl -> alte Anker.
                     kampfAnkerVariante(base.gameState, disciplineId) === "kampfAlt"
                     ? "kampfAlt"
+                  : // BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): Showcase/Wettessen/Speed-Schach mit EINEM Block -> die
+                    // Margen von vor dem 29.11. (im anderen Wertungsmodus die damaligen Margen dieses Modus).
+                    buehneInhaltAnkerVariante(base.gameState, disciplineId) === "inhaltAlt"
+                    ? wertungsModusAnders(base.gameState, disciplineId)
+                      ? "modusAndersInhaltAlt"
+                      : "inhaltAlt"
                   : // WERTUNGSMODUS (28.11.): Disziplin diese Saison im anderen Modus -> Margen dieses Modus (vor "Ein Mass": der
                     // Modus legt das Mass fest, z. B. Fechten im Team-Score = Treffer).
                     wertungsModusAnders(base.gameState, disciplineId)
@@ -1433,7 +1443,10 @@ export function buildLegacyMatchdayResolvePreview(
                     : // ZEITFAHREN-STRECKE (28.11., lib/resolve/zeitfahren-strecke.ts): Spieltag auf der alten Strecke -> alte Anker.
                       zeitfahrenStreckeAnkerVariante(base.gameState, disciplineId) === "streckeAlt"
                       ? "streckeAlt"
-                      : "standard",
+                      : // TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): Pod-Spieltag auf dem alten Kurs -> alte Anker.
+                        takeshiKursAnkerVariante(base.gameState, disciplineId) === "kursAlt"
+                        ? "kursAlt"
+                        : "standard",
       });
     }
 
