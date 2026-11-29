@@ -14,8 +14,8 @@ Vorlage: `public/mockups/spieler-modern-24-11.html` (Baukasten `public/mockups/m
 
 ## 1. Was gebaut ist
 
-- **Regieband** (`BcHero`): Umfang als Reiter (eigene Liga, andere Liga, Alle, Mein Kader, Freie, Merkliste mit Zähler), rechts vier Kennzahlen der
-  Auswahl (Anzahl, exakt bekannt, Ø Marktwert, verletzt).
+- **Kopfzeile ohne zweiten Titel** (29.11. nachgezogen: das Mockup hat nur EINEN Kopf, der Titel „Spieler“ steht schon in der Shell-Kopfzeile): eine Zeile unter der Shell mit Dachzeile, Umfang als Reiter (eigene Liga, andere Liga, Alle, Mein Kader, Freie, Merkliste mit Zähler), rechts vier Kennzahlen der
+  Auswahl, ohne zweites Wappen und ohne zweites „Spieler“ (spart rund 90 px Höhe: 15 statt 14 Zeilen bei 1920, 18 statt 17 bei 1710) (Anzahl, exakt bekannt, Ø Marktwert, verletzt).
 - **Filter links** (einklappbar, „zurücksetzen“): Schnellfilter, Klasse (Klassenfarbe, Icon), Rasse, Team (32 Wappen, oben Liga 1, unten Liga 2),
   Disziplin-Eignung mit Schwelle, Preis-Histogramm (Balken klickbar), Vertrag, Attribut-Schwellen, Nebel-Hinweis. Die Zähler der Chips rechnen die
   übrigen Filter mit.
@@ -165,3 +165,6 @@ Streudiagramm): `paar-<ansicht>-<breite>.png` mit den Ansichten `ueber`, `leist`
 6. Fremde Attribute zeigten „–“ (Daten fehlen im Client): jetzt „?“ mit Erklärung, im Vergleich ein Hinweis statt zwölf leerer Zeilen.
 7. Streudiagramm: Achsenwerte (2,5 wurde 3) und Namen übereinander: gerade Teiler, Namen nur ohne Überdeckung.
 8. Eigene Farbwerte (`#fff`, `#e8695c` …) im Quelltext: auf Tokens (`var(--bc-tinte)`, `var(--spm-a0..3)`) umgestellt (Design-Token-Wächter).
+
+9. Doppelter Titel „Spieler“ (Shell-Kopfzeile plus eigener Seitenkopf): eigener Kopf zu einer Zeile ohne Titel und Wappen zusammengelegt; die Tafel gewinnt eine Zeile. Danach `origin/main` (#1785, #1786) hereingemerged, alle Aufnahmen und Bildpaare neu.
+10. Traits-Spalte im Überblick entfällt unter 1800 px Fensterbreite (1710 war sonst überbreit).

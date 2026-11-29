@@ -297,3 +297,10 @@
 .spm-hvp .posten small { margin-left: 0.5em; color: var(--bc-stumm); }
 .spm-hvp .posten.ergebnis { font-weight: 700; color: var(--bc-gold); border-top: 1px solid var(--bc-linie-2); }
 .spm-hvp p { margin: calc(0.4 * var(--spu)) 0 0; font-size: calc(0.76 * var(--spu)); color: var(--bc-leise); line-height: 1.25; }
+
+/* ---------- Kopfzeile ohne zweiten Titel: Umfang-Reiter und Kennzahlen in einer Zeile unter der Shell-Kopfzeile ---------- */
+.spm-kopf { flex: none; display: flex; align-items: flex-end; gap: calc(1 * var(--spu)); height: calc(4.4 * var(--spu)); padding: 0 calc(0.8 * var(--spu)); border-bottom: 1px solid var(--bc-linie); background: linear-gradient(180deg, rgba(240, 195, 90, 0.06), transparent); }
+.spm-dach { align-self: center; font-size: calc(0.72 * var(--spu)); letter-spacing: 0.16em; text-transform: uppercase; color: var(--bc-gold); font-weight: 700; white-space: nowrap; }
+.spm-kopf .spm-reiter { flex: 1; padding-left: 0; }
+.spm-kopf .spm-kpis { align-self: center; }
+.spm-kopf .spm-kpis > div { padding-top: calc(0.2 * var(--spu)); padding-bottom: calc(0.2 * var(--spu)); }

@@ -17,7 +17,7 @@ import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getRaceIconSrc } from "@/app/foundation/RaceIcon";
 import { getPlayerPortraitModel, getTeamLogoModel } from "@/app/foundation/foundation-page-client-exports";
-import { BcFormPfeil, BcHero, BcMoralGesicht } from "@/components/foundation/broadcast";
+import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { formatMwVkDifferenz } from "@/lib/foundation/teams-portrait-sell-value";
 import type { MarktwertHerleitung } from "@/lib/foundation/marktwert-herleitung";
@@ -419,7 +419,7 @@ export default function SpielerModern(props: SpielerModernProps) {
     const messe = () => {
       const px = parseFloat(getComputedStyle(wurzel).fontSize) || 14;
       setPro(Math.max(6, Math.floor(el.clientHeight / (3.05 * px))));
-      setSchmal(el.clientWidth / px < 112);
+      setSchmal(window.innerWidth < 1800);
     };
     messe();
     const ro = new ResizeObserver(messe);
@@ -466,8 +466,6 @@ export default function SpielerModern(props: SpielerModernProps) {
   const exaktN = gefiltert.filter((z) => z.stufe >= 2).length;
   const mwSchnitt = gefiltert.length ? gefiltert.reduce((s, z) => s + (z.mw ?? 0), 0) / gefiltert.length : null;
   const verletztN = gefiltert.filter((z) => z.verletzt).length;
-  const meinTeam = viewerTeamId ? gameState.teams.find((t) => t.teamId === viewerTeamId) ?? null : null;
-  const logo = meinTeam ? getTeamLogoModel(meinTeam, { variant: "thumb" }) : null;
 
   const umfangOptionen: Array<{ id: Umfang; text: string; n?: number }> = [
     ...(ligaAktiv && meineLigaNr
@@ -1174,14 +1172,9 @@ export default function SpielerModern(props: SpielerModernProps) {
 
   return (
     <div className="bc spm" ref={wurzelRef} data-testid="spieler-modern" data-ansicht={ansicht} data-nebel={nebelAus ? "aus" : "an"}>
-      <BcHero
-        className="spm-hero"
-        wappen={logo?.src ?? null}
-        wappenAlt={meinTeam?.name}
-        dachzeile={<>Team › {dachText}</>}
-        titel="Spieler"
-        mitte={
-          <nav className="spm-reiter" aria-label="Umfang">
+      <header className="spm-kopf">
+        <span className="spm-dach">Team › {dachText}</span>
+        <nav className="spm-reiter" aria-label="Umfang">
             {umfangOptionen.map((u) => (
               <button key={u.id} type="button" role="tab" aria-selected={umfang === u.id} className={umfang === u.id ? "is-an" : undefined} data-testid={`spieler-umfang-${u.id}`} onClick={() => { setUmfang(u.id); setBlatt(0); }}>
                 {u.text}
@@ -1189,16 +1182,13 @@ export default function SpielerModern(props: SpielerModernProps) {
               </button>
             ))}
           </nav>
-        }
-        rechts={
-          <div className="spm-kpis" data-testid="spieler-kennzahlen">
+        <div className="spm-kpis" data-testid="spieler-kennzahlen">
             <div><small>In der Auswahl</small><strong className="bc-t">{gefiltert.length}</strong><span>Spieler</span></div>
             <div title="Spieler, deren Werte du exakt siehst: eigener Kader und gescoutete Spieler"><small>Exakt bekannt</small><strong className="bc-t">{exaktN}</strong><span>{nebelAus ? "Nebel aus" : "gescoutet, eigen"}</span></div>
             <div title="Marktwert ist immer exakt sichtbar"><small>Ø Marktwert</small><strong className="bc-t">{mwSchnitt != null ? de(mwSchnitt) : "–"}</strong><span>C</span></div>
             <div title="Verletzte sind nicht einsetzbar"><small>Verletzt</small><strong className="bc-t">{verletztN}</strong><span>nicht einsetzbar</span></div>
           </div>
-        }
-      />
+      </header>
 
       <div className={`spm-koerper${filterZu ? " fzu" : ""}`}>
         {!filterZu ? (
