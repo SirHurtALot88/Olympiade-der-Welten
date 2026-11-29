@@ -181,11 +181,13 @@ try {
     // EIN MASS ALT (Rueckweg OLY_WERTUNG_EIN_MASS=alt): dieselben Zeilen mit der alten Regel (Fechten-Treffer + Prioritaet,
     // Tennis nach Vorsprung, Zeitfahren nach Zeitsumme, kg-Tiebreak, Breaking-HP-Zusatz) -- AUSSERHALB von GESAMT. Sie muessen
     // die Werte treffen, die dieselben Zeilen VOR der Aenderung hatten.
+    // ZEITFAHREN-STRECKE (28.11.): ein nach der alten Ein-Mass-Regel gebuchter Spieltag liegt in einer Saison vor dem 28.11., also auf
+    // der alten Strecke -- die Zeitfahren-Zeilen hier rechnen deshalb mit zeitfahrenStrecke("alt"); EIN-MASS-ALT bleibt 452d4b4e64e0.
     const einMassAlt = [];
     if (A.wertungEinMass) for (const [name, f] of seitenEintraege) for (const s of SAATEN) {
-      try { A.wertungEinMass("alt"); einMassAlt.push([`${name}/alt ${s}`, f(s)]); }
+      try { A.wertungEinMass("alt"); if (A.zeitfahrenStrecke) A.zeitfahrenStrecke("alt"); einMassAlt.push([`${name}/alt ${s}`, f(s)]); }
       catch (e) { einMassAlt.push([`${name}/alt ${s}`, "FEHLER " + String(e)]); }
-      finally { A.wertungEinMass(null); }
+      finally { A.wertungEinMass(null); if (A.zeitfahrenStrecke) A.zeitfahrenStrecke(null); }
     }
     const kontakt = (KONTAKT_FLAG || KONTAKT_ZWANG) ? {
       flags: Object.keys(A.kontaktFlags()).length,
@@ -312,7 +314,20 @@ try {
         finally { A.kampfRegel(null); }
       }
     }
-    return { aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, defenseAlt, gauntletAlt, einMassAlt, wmAnders, wmHeute };
+    // ZEITFAHREN-STRECKE (28.11., docs/design/zeitfahren-laenger-28-11.md): GESAMT rechnet die lange Strecke (Motor-Vorgabe "lang").
+    // Die alte Strecke (Rueckweg OLY_ZEITFAHREN_STRECKE=alt) als `ZEITFAHREN-STRECKE-ALT` AUSSERHALB von GESAMT -- die sechs Zeilen
+    // muessen die frueheren GESAMT-Zeilen `spiele time-trial 1|7|42` und `spieleBahn time-trial 1|7|42` treffen.
+    const streckeAlt = [];
+    if (A.zeitfahrenStrecke) {
+      for (const [name, f] of [["spiele time-trial", (s) => A.spiele("time-trial", s)], ["spieleBahn time-trial", (s) => A.spieleBahn("time-trial", s)]]) {
+        for (const s of SAATEN) {
+          try { A.zeitfahrenStrecke("alt"); streckeAlt.push([`${name}/strecke-alt ${s}`, f(s)]); }
+          catch (e) { streckeAlt.push([`${name}/strecke-alt ${s}`, "FEHLER " + String(e)]); }
+          finally { A.zeitfahrenStrecke(null); }
+        }
+      }
+    }
+    return { aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, defenseAlt, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt };
   }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG });
   for (const [name, wert] of ergebnis.aus) console.log(`${h(wert)}  ${name}`);
   console.log(`GESAMT ${h(ergebnis.aus)} (${ergebnis.aus.length} Eintraege)`);
@@ -344,6 +359,8 @@ try {
   if (ergebnis.miniDmFfa?.length) console.log(`MINI-DM-FFA ${h(ergebnis.miniDmFfa)} (${ergebnis.miniDmFfa.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.miniDmFfaAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.miniDmFfaAlt?.length) console.log(`MINI-DM-FFA-ALT ${h(ergebnis.miniDmFfaAlt)} (${ergebnis.miniDmFfaAlt.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.streckeAlt || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.streckeAlt?.length) console.log(`ZEITFAHREN-STRECKE-ALT ${h(ergebnis.streckeAlt)} (${ergebnis.streckeAlt.length} Eintraege, nicht in GESAMT)`);
   // Nach GESAMT, damit ein diff der ersten 76 Zeilen gegen einen Lauf ohne Schalter direkt geht.
   if (ergebnis.kontakt) console.log("KONTAKT " + JSON.stringify(ergebnis.kontakt));
 } finally {

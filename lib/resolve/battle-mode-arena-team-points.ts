@@ -174,6 +174,7 @@ import {
 // (g.kaempfer[].wert aus tdmGefecht()), nicht mehr ein Mass der alten PPS-Duell-Bruecke.
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
+import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { ppSkalaModus, type PpSkalaModus } from "@/lib/resolve/pp-skala";
@@ -822,7 +823,10 @@ export async function runBattleModeArenaMatchday(
             : "neu"
           : disciplineId === "tdm"
             ? kampfRegelFuer(gameState, matchdayId)
-            : "neu",
+            : // ZEITFAHREN-STRECKE (28.11.): Spieltag auf der alten Strecke -> alte Referenz und Anker.
+              disciplineId === "time-trial" && zeitfahrenStreckeFuer(gameState, matchdayId) === "alt"
+              ? "alt"
+              : "neu",
     ppTagesankerFuer(gameState, matchdayId),
     vorAnkerAus,
   );

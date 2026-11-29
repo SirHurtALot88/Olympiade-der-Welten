@@ -151,6 +151,9 @@
 .oly-hud-erlebnis .sk svg.spk{width:100%;height:calc(1.15*var(--r));overflow:visible}
 .oly-hud-erlebnis .sk.wartet{opacity:.5}
 .oly-hud-erlebnis .sk.dran{box-shadow:0 0 0 1px var(--gold)}
+/* Zeitfahren (28.11.): Abstand zum Hot Seat bzw. zur Bestzeit, vorn gruen, hinten rot (wie die Blase im Bild). */
+.oly-hud-erlebnis .sk .zf-vor{color:#7fe0a0}
+.oly-hud-erlebnis .sk .zf-nach{color:#ff8d80}
 .oly-hud-erlebnis .sk.dran.fire{box-shadow:0 0 0 1px var(--gold),0 0 calc(1.3*var(--r)) rgba(255,138,60,.45)}
 .oly-hud-erlebnis .sk .du{position:absolute;right:calc(.55*var(--r));top:calc(-.5*var(--r));font-size:calc(.58*var(--r));letter-spacing:.13em;text-transform:uppercase;font-weight:700;padding:calc(.02*var(--r)) calc(.4*var(--r));border-radius:calc(.15*var(--r));background:#10131a;border:1px solid var(--linie-2);color:var(--leise);white-space:nowrap}
 .oly-hud-erlebnis .sk.dran .du{background:var(--gold);color:#10131a;border-color:var(--gold)}

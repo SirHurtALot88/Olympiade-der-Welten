@@ -1146,6 +1146,9 @@
     opacity:0;transition:opacity .35s ease,transform .35s ease}
   .oly-battle-arena.oly-battle-arena .bbugcallout.zu{opacity:1;transform:translate(-50%,0)}
   .oly-battle-arena.oly-battle-arena .bbugcallout[hidden]{display:none}
+  /* ZEITFAHREN-SEITENANSICHT (28.11.): rechts oben statt mittig -- der Fokus steht links der Mitte, die Mitte verdeckte sein Schild. */
+  .oly-battle-arena.oly-battle-arena .bbugcallout.zfrechts,
+  .oly-battle-arena.oly-battle-arena .bbugcallout.zfrechts.zu{left:auto;right:1.2%;transform:none;max-width:min(42%,480px);text-align:right}
   /* BATTLEFIELD-POD (28.11.): schmale, halbtransparente Einblendung links oben unter der Tafel, nie ueber einer Zone. */
   .oly-battle-arena.oly-battle-arena .bbugcallout.bfpod,
   .oly-battle-arena.oly-battle-arena .bbugcallout.bfpod.zu{left:.8%;transform:none;max-width:24%;text-align:left;

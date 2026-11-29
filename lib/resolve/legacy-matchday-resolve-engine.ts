@@ -56,6 +56,7 @@ import { battlefieldFormatFuer } from "@/lib/resolve/battlefield-format";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
 import { kampfAnkerVariante, kampfRegelFuer } from "@/lib/resolve/kampf-regel";
+import { zeitfahrenStreckeAnkerVariante } from "@/lib/resolve/zeitfahren-strecke";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { wertungEinMassFuer } from "@/lib/resolve/wertung-ein-mass";
@@ -1425,7 +1426,10 @@ export function buildLegacyMatchdayResolvePreview(
                   : // WERTUNG EIN MASS (0b, 28.11.): Fechten-Spieltag noch nach Treffern gebucht -> Treffer-Anker.
                     disciplineId === "fechten" && wertungEinMassFuer(base.gameState, base.matchdayId) === "alt"
                     ? "einMassAlt"
-                    : "standard",
+                    : // ZEITFAHREN-STRECKE (28.11., lib/resolve/zeitfahren-strecke.ts): Spieltag auf der alten Strecke -> alte Anker.
+                      zeitfahrenStreckeAnkerVariante(base.gameState, disciplineId) === "streckeAlt"
+                      ? "streckeAlt"
+                      : "standard",
       });
     }
 
