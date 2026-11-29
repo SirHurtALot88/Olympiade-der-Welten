@@ -33,7 +33,7 @@ const ANZEIGEN = [
   "app/foundation/teams-v2/FoundationTeamsNewLook.tsx",
   "app/foundation/season-v2/FoundationSeasonFinalePanel.tsx",
   "app/foundation/training-compact/TrainingCompactNewLook.tsx",
-  "app/foundation/players-table/FoundationPlayersTableNewLook.tsx",
+  "app/foundation/spieler-modern/SpielerModern.tsx",
   "app/foundation/transfermarkt-v2/FoundationMarketSellShellHost.tsx",
   "lib/foundation/game-inbox-service.ts",
 ] as const;
