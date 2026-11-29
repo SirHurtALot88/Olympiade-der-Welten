@@ -1,0 +1,320 @@
+{
+ "stand": "28.11.",
+ "hinweis": "Dauer direkt bei Tempo 1x gemessen (Basketball, Football, Hockey, Gewichtheben: auf 4x gestellt und hochgerechnet, +-15 %); Kampf-Disziplinen streuen je Spiel stark (Battlefield 131-295 s). laufMittel = Mittel der Figurenhoehen/s aller Messfenster ueber 1,0.",
+ "band": {
+  "dauerS": [
+   50,
+   300
+  ],
+  "laufMittel": [
+   1.0,
+   3.0
+  ]
+ },
+ "fingerabdruckGesamt": "bcabd8088b9d",
+ "disziplinen": {
+  "tdm": {
+   "faktor": 1,
+   "quelle": "keine",
+   "vorher": {
+    "dauerS": 56,
+    "laufMittel": 0,
+    "p95": 0.79
+   },
+   "nachher": {
+    "dauerS": 56,
+    "laufMittel": 0,
+    "p95": 0.79,
+    "ereignisseProMin": 14.9
+   }
+  },
+  "mini-dm": {
+   "faktor": 1,
+   "quelle": "keine",
+   "vorher": {
+    "dauerS": 106,
+    "laufMittel": 2.17,
+    "p95": 2.2
+   },
+   "nachher": {
+    "dauerS": 106,
+    "laufMittel": 2.17,
+    "p95": 2.2,
+    "ereignisseProMin": 10.2
+   }
+  },
+  "battlefield": {
+   "faktor": 1,
+   "quelle": "keine",
+   "vorher": {
+    "dauerS": 182,
+    "laufMittel": 2.42,
+    "p95": 2.2
+   },
+   "nachher": {
+    "dauerS": 295,
+    "laufMittel": 2.37,
+    "p95": 2.47,
+    "ereignisseProMin": 8.3
+   }
+  },
+  "basketball": {
+   "faktor": 1,
+   "quelle": "keine",
+   "vorher": {
+    "dauerS": 567,
+    "laufMittel": 2.64,
+    "p95": 4.06
+   },
+   "nachher": {
+    "dauerS": 567,
+    "laufMittel": 2.64,
+    "p95": 4.06,
+    "ereignisseProMin": 14.9
+   },
+   "ausnahmeDauer": "Chris-Vorgabe (E2): vier Viertel zu 1:30, Hektik-Fund; bleibt wie es ist"
+  },
+  "football": {
+   "faktor": 1,
+   "quelle": "keine",
+   "vorher": {
+    "dauerS": 283,
+    "laufMittel": 4.22,
+    "p95": 10.79
+   },
+   "nachher": {
+    "dauerS": 283,
+    "laufMittel": 4.22,
+    "p95": 10.79,
+    "ereignisseProMin": 26
+   }
+  },
+  "hockey": {
+   "faktor": 1,
+   "quelle": "keine",
+   "vorher": {
+    "dauerS": 521,
+    "laufMittel": 2.08,
+    "p95": 2.92
+   },
+   "nachher": {
+    "dauerS": 521,
+    "laufMittel": 2.08,
+    "p95": 2.92,
+    "ereignisseProMin": 15.9
+   },
+   "ausnahmeDauer": "Chris-Vorgabe (E2): Faktor 2 aus dem Hektik-Fund; bleibt wie es ist"
+  },
+  "gewichtheben": {
+   "faktor": 1,
+   "quelle": "keine",
+   "vorher": {
+    "dauerS": 462,
+    "laufMittel": 0,
+    "p95": 0.55
+   },
+   "nachher": {
+    "dauerS": 462,
+    "laufMittel": 0,
+    "p95": 0.55,
+    "ereignisseProMin": 8.9
+   },
+   "ausnahmeDauer": "Chris-Vorgabe (E2): 4 bis 8 Sekunden je Versuch bei 72 Versuchen; bleibt wie es ist"
+  },
+  "showcase": {
+   "faktor": 1,
+   "quelle": "keine",
+   "vorher": {
+    "dauerS": 160,
+    "laufMittel": 6.28,
+    "p95": 13.06
+   },
+   "nachher": {
+    "dauerS": 160,
+    "laufMittel": 6.28,
+    "p95": 13.06,
+    "ereignisseProMin": 12.7
+   }
+  },
+  "eiskunstlauf": {
+   "faktor": 1.35,
+   "quelle": "dehnung",
+   "vorher": {
+    "dauerS": 62,
+    "laufMittel": 4.31,
+    "p95": 6.85
+   },
+   "nachher": {
+    "dauerS": 110,
+    "laufMittel": 3.53,
+    "p95": 5.96,
+    "ereignisseProMin": 21.3
+   }
+  },
+  "breaking": {
+   "faktor": 1,
+   "quelle": "keine",
+   "vorher": {
+    "dauerS": 155,
+    "laufMittel": 0,
+    "p95": 0
+   },
+   "nachher": {
+    "dauerS": 155,
+    "laufMittel": 0,
+    "p95": 0,
+    "ereignisseProMin": 24.4
+   }
+  },
+  "wettessen": {
+   "faktor": 1,
+   "quelle": "keine",
+   "vorher": {
+    "dauerS": 63,
+    "laufMittel": 0,
+    "p95": 0
+   },
+   "nachher": {
+    "dauerS": 63,
+    "laufMittel": 0,
+    "p95": 0,
+    "ereignisseProMin": 18
+   }
+  },
+  "speed-schach": {
+   "faktor": 1,
+   "quelle": "keine",
+   "vorher": {
+    "dauerS": 63,
+    "laufMittel": 0,
+    "p95": 0
+   },
+   "nachher": {
+    "dauerS": 63,
+    "laufMittel": 0,
+    "p95": 0,
+    "ereignisseProMin": 19
+   }
+  },
+  "i-spy": {
+   "faktor": 2.1,
+   "quelle": "dehnung",
+   "vorher": {
+    "dauerS": 65,
+    "laufMittel": 8.29,
+    "p95": 19.3
+   },
+   "nachher": {
+    "dauerS": 141,
+    "laufMittel": 4.9,
+    "p95": 10.3,
+    "ereignisseProMin": 20.8
+   }
+  },
+  "tennis": {
+   "faktor": 1,
+   "quelle": "keine",
+   "vorher": {
+    "dauerS": 62,
+    "laufMittel": 7,
+    "p95": 2.41
+   },
+   "nachher": {
+    "dauerS": 62,
+    "laufMittel": 7,
+    "p95": 2.41,
+    "ereignisseProMin": 9.7
+   }
+  },
+  "fechten": {
+   "faktor": 1,
+   "quelle": "keine",
+   "vorher": {
+    "dauerS": 111,
+    "laufMittel": 2.94,
+    "p95": 2.1
+   },
+   "nachher": {
+    "dauerS": 111,
+    "laufMittel": 2.94,
+    "p95": 2.1,
+    "ereignisseProMin": 25
+   }
+  },
+  "spurt": {
+   "faktor": 0.75,
+   "quelle": "bremse",
+   "vorher": {
+    "dauerS": 216,
+    "laufMittel": 1.41,
+    "p95": 1.24
+   },
+   "nachher": {
+    "dauerS": 172,
+    "laufMittel": 1.4,
+    "p95": 1.29,
+    "ereignisseProMin": 14.3
+   }
+  },
+  "time-trial": {
+   "faktor": 0.7,
+   "quelle": "bremse",
+   "vorher": {
+    "dauerS": 96,
+    "laufMittel": 1.81,
+    "p95": 1.04
+   },
+   "nachher": {
+    "dauerS": 72,
+    "laufMittel": 1.39,
+    "p95": 1.52,
+    "ereignisseProMin": 40.7
+   }
+  },
+  "climbing": {
+   "faktor": 1.7,
+   "quelle": "bremse",
+   "vorher": {
+    "dauerS": 32,
+    "laufMittel": 1.49,
+    "p95": 2
+   },
+   "nachher": {
+    "dauerS": 58,
+    "laufMittel": 1.61,
+    "p95": 2.27,
+    "ereignisseProMin": 26
+   }
+  },
+  "staffel": {
+   "faktor": 1,
+   "quelle": "keine",
+   "vorher": {
+    "dauerS": 226,
+    "laufMittel": 1.89,
+    "p95": 2.78
+   },
+   "nachher": {
+    "dauerS": 226,
+    "laufMittel": 1.89,
+    "p95": 2.78,
+    "ereignisseProMin": 7.7
+   }
+  },
+  "takeshis-castle": {
+   "faktor": 2,
+   "quelle": "bremse",
+   "vorher": {
+    "dauerS": 129,
+    "laufMittel": 1.52,
+    "p95": 1.08
+   },
+   "nachher": {
+    "dauerS": 129,
+    "laufMittel": 1.52,
+    "p95": 1.08,
+    "ereignisseProMin": 13.1
+   }
+  }
+ }
+}

@@ -86,6 +86,8 @@ const ZIELE = [
   { id: "battlefield", chassis: "kampf" },
   { id: "fechten", chassis: "buehne" },
   { id: "gewichtheben", chassis: "buehne" },
+  { id: "i-spy", chassis: "buehne" },        // 28.11. (Tempo je Disziplin): ZEIT_DEHNUNG 1,6 neu
+  { id: "eiskunstlauf", chassis: "buehne" }, // 28.11. (Tempo je Disziplin): ZEIT_DEHNUNG 1,2 neu
   { id: "hockey", chassis: "feldspiel" },
 ];
 
