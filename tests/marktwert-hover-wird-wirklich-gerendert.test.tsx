@@ -8,7 +8,7 @@
  * und im Spiel trotzdem leer (`hoverKader` hing am nirgends gerenderten Modell) — `tsc` zufrieden,
  * jede Ableitung einzeln geprueft, und niemand haette es gemerkt.
  *
- * Nachgezaehlt am 24.08.: KEIN einziger Test hat `FoundationPlayersTableNewLook` je gerendert. Die
+ * Nachgezaehlt am 24.08.: KEIN einziger Test hat die Spielerliste je gerendert (seit 29.11. `SpielerModern`). Die
  * zehn Suiten, die sie erwaehnen, lesen alle nur den Quelltext.
  *
  * DIESER TEST RENDERT SIE. Er baut eine Zeile, haengt eine Zerlegung dran, faehrt mit der Maus
@@ -18,9 +18,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import FoundationPlayersTableNewLook from "@/app/foundation/players-table/FoundationPlayersTableNewLook";
+import SpielerModern from "@/app/foundation/spieler-modern/SpielerModern";
 import type { MarktwertHerleitung } from "@/lib/foundation/marktwert-herleitung";
-import { createEmptyLeaguePlayerHeatPools } from "@/lib/foundation/player-league-heat";
 import { createSingleplayerGameState } from "@/lib/game-state/singleplayer-state";
 import type { GameState } from "@/lib/data/olyDataTypes";
 
@@ -82,20 +81,14 @@ function baueUmgebung(input: { mitHerleitung: boolean }) {
     props: {
       rows: [row],
       gameState,
-      // Der Haus-Bauer statt eines Handfixtures: die Komponente liest auch die Achsen-Pools
-      // (pow/spe/men/soc), und ein unvollstaendiges Objekt liess sie beim Rendern werfen.
-      leaguePlayerHeatPools: createEmptyLeaguePlayerHeatPools(gameState.disciplines.map((d) => d.id)),
-      sortState: undefined,
-      onToggleSort: () => {},
-      playerScope: "active" as const,
+      viewerTeamId: null,
+      activeOwnerId: null,
+      playerScope: "all",
       onChangeScope: () => {},
-      teams: gameState.teams,
-      playerTeamFilter: "all",
+      playerTeamFilter: "ALL",
       onChangeTeamFilter: () => {},
-      playerClassFilter: "all",
-      playerClassOptions: [],
+      playerClassFilter: "ALL",
       onChangeClassFilter: () => {},
-      playerBracketCounts: {},
       openPlayerDrawerById: () => {},
       openTeamProfileById: () => {},
     },
@@ -105,7 +98,7 @@ function baueUmgebung(input: { mitHerleitung: boolean }) {
 /** Das gerenderte Markup der Tabelle — genau das, was der Browser bekaeme. */
 function rendere(mitHerleitung: boolean) {
   const umgebung = baueUmgebung({ mitHerleitung });
-  return { ...umgebung, markup: renderToStaticMarkup(<FoundationPlayersTableNewLook {...(umgebung.props as never)} />) };
+  return { ...umgebung, markup: renderToStaticMarkup(<SpielerModern {...(umgebung.props as never)} />) };
 }
 
 /** Schneidet das Marktwert-Panel aus dem Markup — samt Attributen, damit `hidden` pruefbar bleibt. */
@@ -154,10 +147,10 @@ describe("Marktwert-Hover · wirklich gerendert", () => {
 
   it("rendert den Marktwert der Zeile weiterhin, mit Panel wie ohne", () => {
     // Der Hover darf die Zelle nicht ersetzen. Faellt das Panel weg, muss die Zahl trotzdem
-    // dastehen — `PlayersSellHover` gibt dann nur die Kinder zurueck.
+    // dastehen — `MwHover` gibt dann nur die Kinder zurueck.
     for (const mitHerleitung of [true, false]) {
       const { markup } = rendere(mitHerleitung);
-      expect(markup, `Marktwert-Spalte fehlt (mitHerleitung=${mitHerleitung})`).toContain("nl-players-td-money");
+      expect(markup, `Marktwert-Spalte fehlt (mitHerleitung=${mitHerleitung})`).toContain("spm-mw");
     }
   });
 });

@@ -20,11 +20,12 @@ describe("foundation shell ui contract", () => {
       fs.readFile(path.join(root, "app/globals.css"), "utf8"),
       fs.readFile(path.join(root, "lib/foundation/foundation-nav-config.ts"), "utf8"),
       fs.readFile(path.join(root, "lib/foundation/foundation-view-routing.ts"), "utf8"),
-      fs.readFile(path.join(root, "app/foundation/players-table/FoundationPlayersTablePanel.tsx"), "utf8"),
+      fs.readFile(path.join(root, "app/foundation/spieler-modern/SpielerModern.tsx"), "utf8"),
     ]);
 
     expect(foundationText).toContain("FoundationShell");
-    expect(playersTableText).toContain("FoundationViewMount");
+    // Die Spieler-Seite (29.11.) ist neu gebaut und haengt nicht mehr an FoundationViewMount, sondern traegt ihre eigene Wurzel.
+    expect(playersTableText).toContain('data-testid="spieler-modern"');
     expect(foundationText).toContain("FoundationStateProvider");
     expect(foundationText).not.toContain('getViewClass("trainingCompact")');
     expect(foundationText).toContain("syncFoundationUrlState");

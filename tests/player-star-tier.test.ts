@@ -111,12 +111,6 @@ describe("Star-Tier: Renderpfade", () => {
     expect(presetText).toContain("heatClass: getPoolHeatClass(input.playerOvr, input.leagueHeatPools.ovr)");
   });
 
-  it("markiert die Rang-Chips der Spielertabelle", () => {
-    const tableText = read("app/foundation/players-table/FoundationPlayersTableNewLook.tsx");
-    expect(tableText).toContain("const starTier = getPlayerStarTier(rank);");
-    expect(tableText).toContain("getPlayerStarTierClassName(starTier)");
-  });
-
   it("legt den Star-Ring der Arena-Marke ZUSÄTZLICH zum bestehenden Ring an", () => {
     const markText = read("app/foundation/discipline-stage/arena/PlayerMark.tsx");
     expect(markText).toContain("export function markStarTierColor");
@@ -171,15 +165,13 @@ describe("Star-Tier: Renderpfade", () => {
     expect(cssText).toContain("@supports not ((mask-composite: exclude) or (-webkit-mask-composite: xor))");
   });
 
-  it("rahmt das Portrait in der tatsaechlich gerenderten Spielertabelle ein", () => {
-    // Es gibt zwei Tabellen-Dateien; gerendert wird FoundationPlayersTableNewLook
-    // (dynamisch aus FoundationShellRouterBody). Die andere zu bearbeiten aendert
-    // sichtbar nichts.
-    const tableText = read("app/foundation/players-table/FoundationPlayersTableNewLook.tsx");
-    expect(tableText).toContain("<PlayerStarFrame");
-    // Die Tabelle kennt den echten OVR-Rang und uebergibt die Stufe direkt, statt sie
-    // aus dem Liga-Heat-Pool zu naehern (die Naeherung lieferte hier dauerhaft null).
-    expect(tableText).toContain("tier={getPlayerStarTier(row.ovrRank)}");
+  it("rahmt das Portrait in der Spielertabelle NICHT ein: der OVR steht dort im Scouting-Nebel", () => {
+    // Die Spieler-Seite (29.11.) zeigt Gesamtwert und Eignung fremder Spieler nur als Stufe. Ein Star-Rahmen nach OVR-Rang wuerde
+    // genau die Einordnung verraten, die der Nebel verdeckt (siehe auch das Scouting-Zentrum oben). Den Rang gibt es dort nur fuer
+    // die oeffentliche Groesse: PP je Liga.
+    const tableText = read("app/foundation/spieler-modern/SpielerModern.tsx");
+    expect(tableText).not.toContain("PlayerStarFrame");
+    expect(tableText).not.toContain("getPlayerStarTier");
   });
 
   it("bringt Tier-Farben und Holo-Regeln als Design-Tokens mit", () => {

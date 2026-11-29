@@ -27,18 +27,19 @@ describe("foundation page surfaces contract", () => {
 
 describe("team profile ui contract", () => {
   it("exposes full-page team dossier with roster navigation to player profile", async () => {
-    const [teamProfileText, newLookText] = await Promise.all([
+    const [teamProfileText, profilText] = await Promise.all([
       fs.readFile(`${root}/app/foundation/team-profile/TeamProfileClient.tsx`, "utf8"),
-      fs.readFile(`${root}/app/foundation/team-profile/TeamProfileNewLook.tsx`, "utf8"),
+      fs.readFile(`${root}/app/foundation/team-modern/TeamProfil.tsx`, "utf8"),
     ]);
 
-    // The canonical team dossier is TeamProfileNewLook, rendered by TeamProfileClient.
-    expect(teamProfileText).toContain("<TeamProfileNewLook");
-    expect(newLookText).toContain('data-testid="foundation-team-profile"');
-    expect(newLookText).toContain("onOpenPlayer");
-    expect(newLookText).toContain("renderRelationshipColumn");
-    expect(newLookText).toContain('data-testid="nl-teamprofile-board"');
-    expect(newLookText).toContain('data-testid="nl-teamprofile-roster"');
+    // Seit 29.11. ist das Team-Dossier `TeamProfil` (neuer Stil), vom Client mit demselben Kopf wie die Team-Seite gerendert.
+    expect(teamProfileText).toContain("<TeamProfil");
+    expect(teamProfileText).toContain("<TeamKopf");
+    expect(profilText).toContain('data-testid="team-profil"');
+    expect(profilText).toContain("onOpenSpieler");
+    expect(profilText).toContain('data-testid="team-beziehungen"');
+    expect(profilText).toContain('data-testid="team-vorstand"');
+    expect(profilText).toContain('data-testid="team-historie"');
   });
 });
 

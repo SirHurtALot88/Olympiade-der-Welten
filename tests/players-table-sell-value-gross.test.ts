@@ -23,7 +23,7 @@ function stripComments(source: string): string {
 
 describe("MW-Spalte zeigt den Bruttopreis (VK)", () => {
   it("rendert grossSalePrice (ueber resolveMwVkAnzeige) statt des Netto-Erloeses", async () => {
-    const source = stripComments(await read("app/foundation/players-table/FoundationPlayersTableNewLook.tsx"));
+    const source = stripComments(await read("app/foundation/spieler-modern/spieler-modell.ts"));
 
     expect(source).toContain("vkBrutto: row.sellPreview?.grossSalePrice");
     expect(source).not.toContain("vkBrutto: row.sellPreview?.expectedSellValue");
@@ -38,8 +38,8 @@ describe("MW-Spalte zeigt den Bruttopreis (VK)", () => {
   });
 
   it("weist den Buyout weiterhin aus, statt ihn zu verschweigen", async () => {
-    const source = await read("app/foundation/players-table/FoundationPlayersTableNewLook.tsx");
-    const cell = source.slice(source.indexOf('isColumnVisible("mw")'));
+    const source = await read("app/foundation/spieler-modern/SpielerModern.tsx");
+    const cell = source.slice(source.indexOf("function mwTitel("));
 
     expect(cell).toContain("buyoutCost");
     expect(cell).toContain("netto");

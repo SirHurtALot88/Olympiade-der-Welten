@@ -727,14 +727,16 @@ describe("foundation performance architecture helpers", () => {
       path.join(root, "app/foundation/teams-v2/FoundationTeamsViewHost.tsx"),
       "utf8",
     );
-    expect(teamsHostText).toContain("useTeamsContractDerivations");
-    expect(teamsHostText).toContain("useTeamsExtendedPanelDerivations");
+    // Seit dem Team-Seiten-Bau (29.11.) rendert der Host die alte Detailtafel nicht mehr; deren Vertrags- und Erweiterungs-
+    // Ableitungen sind mit ihr aus dem Host gegangen. Die gestufte Hydrierung und die Kader-Ableitung bleiben.
+    expect(teamsHostText).not.toContain("useTeamsContractDerivations");
+    expect(teamsHostText).toContain("useTeamsRosterTableDerivations");
     expect(teamsHostText).toContain("useTeamsHydrationPhase");
     expect(teamsHostText).toContain("use-teams-panel-derivations");
     expect(foundationText).toContain("seasonV2HydrationPhase");
     expect(foundationText).toContain("shouldBuildSeasonV2PlayerRatings");
     const prefetchText = await fs.readFile(path.join(root, "lib/foundation/foundation-panel-prefetch.ts"), "utf8");
-    expect(prefetchText).toContain('players: () => import("@/app/foundation/players-table/FoundationPlayersTablePanel")');
+    expect(prefetchText).toContain('players: () => import("@/app/foundation/spieler-modern/SpielerModern")');
     expect(prefetchText).toContain('prefetchFoundationPanel("players")');
     expect(foundationText).toContain("useSeasonStandRows");
     expect(foundationText).toContain("shouldBuildFullSeasonStandRows");
