@@ -66,12 +66,21 @@ type BahnPodReferenzFeldgroesse = { m90?: number; spieler?: { p50: number; p995:
 type BahnPodReferenzJson = { disziplinen?: Record<string, { feldgroessen?: Record<string, BahnPodReferenzFeldgroesse> }> };
 const BAHN_POD_REFERENZ = bahnPodReferenzJson as unknown as BahnPodReferenzJson;
 
+/**
+ * Anker-Variante eines Bahn-Pod-Spieltags: "kursAlt" = Takeshi auf dem alten Kurs (29.11., lib/resolve/takeshi-kurs.ts) -> die Referenz
+ * unter `disziplinen["takeshis-castleKursAlt"]` (gezeigt = gebucht). Ohne Variante bzw. ohne Eintrag die Referenz der Disziplin.
+ */
+export type BahnPodAnkerVariante = "kursAlt";
+
 function resolveNaechsteBahnPodFeldgroesse(
   disciplineId: string,
   playerCount: number | null | undefined,
   gueltigFilter: (eintrag: BahnPodReferenzFeldgroesse) => boolean,
+  variante?: BahnPodAnkerVariante,
 ): BahnPodReferenzFeldgroesse | null {
-  const feldgroessen = BAHN_POD_REFERENZ.disziplinen?.[disciplineId]?.feldgroessen;
+  const feldgroessen =
+    (variante === "kursAlt" ? BAHN_POD_REFERENZ.disziplinen?.[`${disciplineId}KursAlt`]?.feldgroessen : undefined) ??
+    BAHN_POD_REFERENZ.disziplinen?.[disciplineId]?.feldgroessen;
   if (!feldgroessen) return null;
   const gueltig = Object.entries(feldgroessen)
     .map(([n, eintrag]) => [Number(n), eintrag] as const)
@@ -87,8 +96,12 @@ function resolveNaechsteBahnPodFeldgroesse(
 }
 
 /** m90 der Teamwert-Luecken zwischen Nachbarplaetzen je k (Burgpunkte bzw. Sekunden). */
-export function resolveBahnPodMargeReferenz(disciplineId: string, playerCount: number | null | undefined): { m90: number } | null {
-  const eintrag = resolveNaechsteBahnPodFeldgroesse(disciplineId, playerCount, (e) => Number.isFinite(e.m90) && (e.m90 as number) > 0);
+export function resolveBahnPodMargeReferenz(
+  disciplineId: string,
+  playerCount: number | null | undefined,
+  variante?: BahnPodAnkerVariante,
+): { m90: number } | null {
+  const eintrag = resolveNaechsteBahnPodFeldgroesse(disciplineId, playerCount, (e) => Number.isFinite(e.m90) && (e.m90 as number) > 0, variante);
   return eintrag ? { m90: eintrag.m90 as number } : null;
 }
 
@@ -96,8 +109,9 @@ export function resolveBahnPodMargeReferenz(disciplineId: string, playerCount: n
 export function resolveBahnPodSpielerPpReferenz(
   disciplineId: string,
   playerCount: number | null | undefined,
+  variante?: BahnPodAnkerVariante,
 ): { p50: number; p995: number } | null {
-  const eintrag = resolveNaechsteBahnPodFeldgroesse(disciplineId, playerCount, (e) => Boolean(e.spieler) && e.spieler!.p995 > e.spieler!.p50);
+  const eintrag = resolveNaechsteBahnPodFeldgroesse(disciplineId, playerCount, (e) => Boolean(e.spieler) && e.spieler!.p995 > e.spieler!.p50, variante);
   return eintrag?.spieler ?? null;
 }
 
@@ -139,6 +153,8 @@ export function berechneBahnPodOverride(input: {
   ppsScoreByTeamId: ReadonlyMap<string, number>;
   disciplineId: string;
   playerCount: number | null | undefined;
+  /** Takeshi auf dem alten Kurs: die alte Marge-Referenz (s. `BahnPodAnkerVariante`). */
+  variante?: BahnPodAnkerVariante;
 }): Map<string, MiniDmPodOverride> | null {
   if (!pruefeBahnPodRohdaten(input.pod, input.rohdaten)) return null;
   if (input.pod.teamIds.some((teamId) => !input.ppsScoreByTeamId.has(teamId))) return null;
@@ -164,7 +180,7 @@ export function berechneBahnPodOverride(input: {
     });
 
   const k = input.rohdaten.playerCount ?? input.playerCount ?? null;
-  const margeReferenz = resolveBahnPodMargeReferenz(input.disciplineId, k);
+  const margeReferenz = resolveBahnPodMargeReferenz(input.disciplineId, k, input.variante);
   const niveauReferenz = resolveNiveauReferenz("pps", input.disciplineId, input.playerCount);
 
   const sortiert = sortiertRoh.map((team, index) => {
@@ -224,6 +240,7 @@ export function berechneBahnPodOverrides(input: {
   ppsScoreByTeamId: ReadonlyMap<string, number>;
   disciplineId: string;
   playerCount: number | null | undefined;
+  variante?: BahnPodAnkerVariante;
 }): Map<string, MiniDmPodOverride> {
   const overrides = new Map<string, MiniDmPodOverride>();
   if (!input.rohdatenByPodId || !istBahnPodDisziplin(input.disciplineId)) return overrides;
@@ -236,6 +253,7 @@ export function berechneBahnPodOverrides(input: {
       ppsScoreByTeamId: input.ppsScoreByTeamId,
       disciplineId: input.disciplineId,
       playerCount: input.playerCount,
+      ...(input.variante ? { variante: input.variante } : {}),
     });
     if (!podOverrides) continue;
     for (const [teamId, override] of podOverrides) overrides.set(teamId, override);

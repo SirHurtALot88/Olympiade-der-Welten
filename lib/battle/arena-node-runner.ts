@@ -8,6 +8,7 @@ import {
   baueBattlefieldPodErgebnisse,
   baueMiniDmPodErgebnisse,
   bereiteBahnPodsVor,
+  bahnPodFormatUmschlag,
   bereiteBattlefieldPodsVor,
   bereiteFixturesVor,
   bereiteMiniDmPodsVor,
@@ -115,7 +116,7 @@ type DuellAuftrag = {
     /** Strategie-Vorlage je Disziplin [Heim, Gast]; fehlt bei neutral/Flagge aus (s. `bereiteFixturesVor`). */
     strategieByDisciplineId?: Record<string, [string | null, string | null]>;
     /** Climbing-Format des Spieltags (Canyon live, 18.11.); nur fuer Climbing gesetzt (s. `bereiteFixturesVor`). */
-    formatByDisciplineId?: { climbing?: "standard" | "canyon"; hockey?: "alt" | "neu"; basketball?: "alt" | "neu" | "defense"; breaking?: "gauntlet" | "tagteam"; einMass?: "alt" | "neu"; wertungsModus?: Record<string, "team" | "solo">; kampf?: "alt" | "neu"; zeitfahrenStrecke?: "alt" | "lang" };
+    formatByDisciplineId?: { climbing?: "standard" | "canyon"; hockey?: "alt" | "neu"; basketball?: "alt" | "neu" | "defense"; breaking?: "gauntlet" | "tagteam"; einMass?: "alt" | "neu"; wertungsModus?: Record<string, "team" | "solo">; kampf?: "alt" | "neu"; zeitfahrenStrecke?: "alt" | "lang"; takeshiKurs?: "alt" | "lang" };
   }>;
 };
 
@@ -130,6 +131,8 @@ type BahnPodAuftrag = {
   art: "bahnPod";
   disziplin: string;
   mutatoren: string[];
+  /** TAKESHI-KURS (29.11.): Umschlag des Spieltags, s. `bahnPodFormatUmschlag()`; fehlt fuer die Staffel. */
+  formatByDisciplineId?: { takeshiKurs?: "alt" | "lang" };
   bootstrap: { heim: unknown[]; gast: unknown[] };
   pods: Array<{ teams: unknown[][]; seed: number; platzJeTeam: unknown[]; optionen?: { formSaat?: number; k?: number } }>;
 };
@@ -419,6 +422,7 @@ export async function runBahnPodFixturesNode(
       art: "bahnPod",
       disziplin: disciplineId,
       mutatoren: options.mutatoren ?? [],
+      ...(bahnPodFormatUmschlag(gameState, disciplineId, options.matchdayId) ? { formatByDisciplineId: bahnPodFormatUmschlag(gameState, disciplineId, options.matchdayId) } : {}),
       bootstrap: { heim: bootstrapPod.kaderJeTeam[0], gast: bootstrapPod.kaderJeTeam[1] },
       pods: laufbarePods.map((pod) => ({
         teams: pod.kaderJeTeam,

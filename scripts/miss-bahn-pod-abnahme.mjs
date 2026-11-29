@@ -139,8 +139,21 @@ function auswerten(events) {
   };
 }
 
-const fest = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
-const browser = await chromium.launch(existsSync(fest) ? { executablePath: fest } : {});
+// --node (29.11., additiv): derselbe Messcode ueber den Node-Motor (scripts/lib/node-arena-seite.mjs) statt Chromium -- ohne Browser und
+// ohne Aufnahme-Sperre. --takeshi-kurs=alt|lang|<json> (29.11., docs/design/spieldauer-runde2-29-11.md): Messhebel `takeshiKurs` des
+// Motors; ohne den Schalter die Motor-Vorgabe "lang".
+const NODE = hat("node");
+const TK_KURS = wert("takeshi-kurs");
+const fest = ["/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"].find(existsSync);
+let nodeSeite = null;
+const browser = NODE ? {
+  async newPage() {
+    const { oeffneNodeSeite } = await import("./lib/node-arena-seite.mjs");
+    nodeSeite = await oeffneNodeSeite(path.dirname(SEITE.startsWith("file:") ? fileURLToPath(SEITE) : path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public", "mockups", "battle-mode.html")));
+    return { addInitScript: async () => {}, on: () => {}, goto: async () => {}, waitForFunction: async () => {}, evaluate: (f, a) => nodeSeite.evaluate(f, a) };
+  },
+  async close() { if (nodeSeite) nodeSeite.schliessen(); },
+} : await chromium.launch(fest ? { executablePath: fest } : {});
 const ausgabe = { disziplin: DISZIPLIN, spiele: SPIELE, stroeme: STROEME, teams: TEAMNAMEN, laeufe: [] };
 const fehler = [];
 try {
@@ -161,6 +174,7 @@ try {
   // P4 (18.11.): OLY_FORM_MODUS=echt misst mit einem Einsatzlisten-Szenario je Pod-Team statt der Ersatzkarte
   // (mdffaFormkartenFuer() in battle-mode.engine.js). Ohne die Variable unveraendert.
   if (process.env.OLY_FORM_MODUS) await seite.evaluate((m) => window.__arena.formModusMessung(m), process.env.OLY_FORM_MODUS);
+  if (TK_KURS) await seite.evaluate((w) => window.__arena.takeshiKurs(w), TK_KURS.startsWith("{") ? JSON.parse(TK_KURS) : TK_KURS);
   const faelle = [];
   if (!NUR_PP) for (const js of JE_SEITE) {
     if (KONTROLLE) faelle.push({ format: "duell (N=2, Familienpaarungen)", gruppen: GRUPPEN2, js });

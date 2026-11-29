@@ -40,6 +40,7 @@ import { WERTUNG_EIN_MASS_DISZIPLINEN, wertungEinMassFuer, type WertungEinMass }
 import { WERTUNGS_MODUS_BEIDE, wertungsModusUmschlag, type WertungsModus } from "@/lib/resolve/wertungs-modus";
 import { kampfRegelFuer, type KampfRegel } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeFuer, type ZeitfahrenStrecke } from "@/lib/resolve/zeitfahren-strecke";
+import { takeshiKursFuer, type TakeshiKurs } from "@/lib/resolve/takeshi-kurs";
 
 export type ClimbingFormat = "standard" | "canyon";
 
@@ -178,6 +179,8 @@ export type ArenaFormatByDisciplineId = {
   kampf?: KampfRegel;
   /** ZEITFAHREN-STRECKE (28.11., lib/resolve/zeitfahren-strecke.ts): lange Strecke und groesserer Startabstand ("alt" | "lang"). */
   zeitfahrenStrecke?: ZeitfahrenStrecke;
+  /** TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): laengerer Parcours mit mehr Fallen ("alt" | "lang"). */
+  takeshiKurs?: TakeshiKurs;
 };
 
 export function arenaFormatByDisciplineId(
@@ -188,7 +191,8 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof wertungEinMassFuer>[0] &
     Parameters<typeof wertungsModusUmschlag>[0] &
     Parameters<typeof kampfRegelFuer>[0] &
-    Parameters<typeof zeitfahrenStreckeFuer>[0],
+    Parameters<typeof zeitfahrenStreckeFuer>[0] &
+    Parameters<typeof takeshiKursFuer>[0],
   matchdayId: string | null | undefined,
   disziplin: string | null | undefined,
 ): ArenaFormatByDisciplineId | undefined {
@@ -211,6 +215,7 @@ function arenaFormatOhneModus(
   if (disziplin === "time-trial")
     return { einMass: wertungEinMassFuer(gameState, matchdayId), zeitfahrenStrecke: zeitfahrenStreckeFuer(gameState, matchdayId) };
   if (disziplin && WERTUNG_EIN_MASS_DISZIPLINEN.has(disziplin)) return { einMass: wertungEinMassFuer(gameState, matchdayId) };
+  if (disziplin === "takeshis-castle") return { takeshiKurs: takeshiKursFuer(gameState, matchdayId) };
   if (disziplin === "alle") {
     return {
       climbing: climbingFormatFuer(gameState, matchdayId),
@@ -220,6 +225,7 @@ function arenaFormatOhneModus(
       einMass: wertungEinMassFuer(gameState, matchdayId),
       kampf: kampfRegelFuer(gameState, matchdayId),
       zeitfahrenStrecke: zeitfahrenStreckeFuer(gameState, matchdayId),
+      takeshiKurs: takeshiKursFuer(gameState, matchdayId),
     };
   }
   return undefined;

@@ -48255,7 +48255,8 @@
   // Platz, den der Bonus lesen koennte).
   function burgpunkte(u){ const St=BA().fallenStufe||{}; let p=0;
     for(const f of (u.fallen||[])){ const st=St[f.typ]??1; p+=st*(1-f.stoppAnteil)-(f.aus==='sturz'?st*0.5:0); }
-    return p; }
+    // TAKESHI-KURS lang (29.11.): jede Falle zaehlt 14/fallen -- die Sterne bleiben auf der alten Skala, der Zielbonus behaelt sein Gewicht.
+    return BA().fallenNorm?p*BA().fallenNorm:p; }
   // ZIELBONUS (der W4-Anteil, den die Sterne allein nicht tragen): wer ins Ziel kommt,
   // bekommt (N - Platz) / 2, Ausgeschiedene nichts. Der Platz steht fest, sobald der
   // Laeufer im Ziel ist (rennFertig ist die Zielreihenfolge; Ausgeschiedene stehen zwar
@@ -52666,7 +52667,11 @@
     const startZwang=window.__olyKontaktPersZwang;
     if(startZwang)kontaktZwangSetzen(startZwang);
   }catch{ /* ohne Fenster/Flags: Standard null */ }
-  const BA=()=>BAHN_ART[bahnDisc]||BAHN_ART.spurt;
+  // TAKESHI-KURS (29.11., s. TK_KURS_KONSTANTE bei bauSpurt): auf dem langen Kurs liefert BA() fuer Takeshi das daraus
+  // abgeleitete Rezept (laengere Strecke, mehr Fallen, eigene Route) statt BAHN_ART["takeshis-castle"]. `null` = Grundkurs und jede
+  // andere Bahn -- dann ist BA() Zeichen fuer Zeichen das alte. Hier oben deklariert, weil reset() schon beim Laden BA() ruft.
+  let bahnTkArt=null;
+  const BA=()=>(bahnTkArt&&bahnDisc==="takeshis-castle")?bahnTkArt:(BAHN_ART[bahnDisc]||BAHN_ART.spurt);
   const istBahn=(d)=>!!BAHN_ART[d];
   const SPURT_KEYS=Object.keys(BAHN_ART.spurt.rezept);
   // POD-REZEPT (Budget-Methode im Vier-Team-Format, 02.11., docs/design/bahn-pod-vier-teams-01-11.md
@@ -53999,7 +54004,9 @@
       let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
       const nimm=(r)=>{x0=Math.min(x0,r.x);y0=Math.min(y0,r.y);x1=Math.max(x1,r.x);y1=Math.max(y1,r.y);};
       for(const u of quelle)nimm(routeXY(u.pos));
-      nimm(routeXY(Math.min(1,maxP+0.10))); nimm(routeXY(Math.max(0,minP-0.04)));
+      // TAKESHI-KURS lang (29.11.): Vorlauf und Rueckblick in Metern wie auf dem Grundkurs (Anteile / Faktor).
+      const kf=tkKursF();
+      nimm(routeXY(Math.min(1,maxP+0.10/kf))); nimm(routeXY(Math.max(0,minP-0.04/kf)));
       const z0=cam.zoom||1, bw=(x1-x0)+breite+90/z0, bh=(y1-y0)+breite+130/z0;   // Namen ueber dem Kopf, Balken darunter
       const zielZoom=Math.max(1,Math.min(3.4,Math.min(W/bw,H/bh)));
       const hw=W/2/zielZoom, hh=H/2/zielZoom;
@@ -54080,7 +54087,70 @@
   }
   // Streckenfaktor des laufenden Rennens (1 fuer jede andere Bahn und fuer die alte Strecke).
   const zfStreckeF=()=>bahnZfStrecke.faktor;
+  // =====================================================================================
+  // TAKESHI-KURS JE SAISON (29.11., docs/design/spieldauer-runde2-29-11.md). Chris 29.11. („bau das, alles mit deinen
+  // Empfehlungen“, Vorschlag 5.11 aus docs/design/spieldauer-angleichen-29-11.md): statt Zeitlupe (Anzeige-Bremse 3,3) ein LAENGERER
+  // PARCOURS bei normalem Tempo, Bremse zurueck auf 2, mindestens 3 Minuten auch im Vierer-Pod.
+  //   lang  die Strecke ist `faktor`-mal so lang und traegt `fallen` Fallen statt 14, in derselben Dichte je Meter (Abstand ~0,07 der
+  //         alten Strecke). Die Figuren laufen in Pixeln so schnell wie vorher: eine eigene, laengere Route durch Midoriyama
+  //         (TK_ROUTE_LANG, Bogenlaenge ~1,73 x der alten) statt der alten Kurve. Was in Streckenanteilen eine ORTLICHE Groesse ist
+  //         (Rempel-Fenster vor der Falle, Gedraenge-Radius, Rempel-Reichweite, Kamera-Vorlauf), ist durch `faktor` geteilt, also in
+  //         Metern gleich; die Puste reicht wie bisher fuer das ganze Rennen (Verbrauch und Erholung je Sekunde / faktor, wie beim
+  //         Zeitfahren). Die Burgpunkte der Fallen werden mit 14/fallen gewichtet: eine Falle zaehlt anteilig, der Zielbonus behaelt
+  //         sein Gewicht, die Werte liegen auf der alten Skala (Anker, Abschnitt 4 der Doku).
+  //   alt   der Kurs bis zum 29.11. (14 Fallen, alte Route; bit-gleich, Fingerabdruck `TAKESHI-KURS-ALT`).
+  // GEZEIGT = GEBUCHT: die Regel steht im Spielstand (`seasonState.takeshiKurs`, lib/resolve/takeshi-kurs.ts) und reist im Kader-Umschlag
+  // als `formatByDisciplineId.takeshiKurs` zu Host, Chromium-Runner und Node-Motor. Messhebel `window.__arena.takeshiKurs("alt"|"lang"|
+  // {faktor,fallen,...}|null)` vor dem Umschlag vor der Vorgabe "lang". Gewaehlt wird EINMAL je Rennen am Anfang von bauSpurt()
+  // (`bahnTkKurs`/`bahnTkArt`, in bahnAnzeigeSichern()/-Zurueck() mitgesichert). Hindernisse nur aus den vorhandenen Fallen-Bildern.
+  // DIE LANGE ROUTE: Start oben links am Torii, durch den Wald nach rechts, Kehre nach links ueber die Holzbauten, hinunter an den
+  // linken Rand, ueber den Steg den ganzen See entlang nach rechts, den Hang hinauf und von unten durch den Burghof ins Tor. Kein
+  // Abschnitt kommt einem anderen naeher als 134 px (alte Route 180 px; die Route ist 56 px breit), keiner kreuzt.
+  const TK_ROUTE_LANG=Object.freeze([[0.05,0.21],[0.20,0.15],[0.34,0.20],[0.40,0.35],[0.28,0.49],[0.12,0.51],[0.06,0.70],[0.16,0.88],
+    [0.32,0.84],[0.48,0.90],[0.64,0.84],[0.78,0.90],[0.92,0.80],[0.94,0.60],[0.86,0.46],[0.79,0.36]]);
+  // Gelaende-Zonen der langen Route (Bogenlaengen-Anteile wie `zonen` im Grundkurs): Sammelplatz am Torii, Holzbauten in der Kehre und
+  // am linken Rand, der Steg ueber den See (die untere Gerade), der Hang hinauf, der Burghof.
+  const TK_ZONEN_LANG=Object.freeze([{bis:0.10,boden:"pfad",um:"wiese"},{bis:0.42,boden:"kies",um:"waelle"},
+    {bis:0.73,boden:"planken",um:"see"},{bis:0.90,boden:"pfad",um:"huegel"},{bis:1.00,boden:"pflaster",um:"hof"}]);
+  const TK_TUEMPEL_LANG=Object.freeze([[0.56,0.62,52,18],[0.24,0.70,40,16]]);
+  const TK_KURS_KONSTANTE=Object.freeze({
+    alt:Object.freeze({regel:"alt", faktor:1, fallen:14}),
+    // nervenNorm 0,75: auf 24 statt 14 Fallen faellt man oefter; jeder Sturz kostet 0,75 der Nerven, damit wie auf dem Grundkurs
+    // rund ein Viertel ausscheidet (gemessen 25-27 % gegen 24-25 %; mit vollen Kosten 45 %, mit 14/24 nur 12 %).
+    lang:Object.freeze({regel:"lang", faktor:1.7, fallen:24, nervenNorm:0.75})
+  });
+  let TK_KURS_EXPLIZIT=null;
+  let bahnTkKurs=TK_KURS_KONSTANTE.alt;
+  function takeshiKursWaehlen(){
+    if(TK_KURS_EXPLIZIT)return TK_KURS_EXPLIZIT;
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.takeshiKurs;
+    return f==="alt"?TK_KURS_KONSTANTE.alt:TK_KURS_KONSTANTE.lang;
+  }
+  // Das abgeleitete Rezept des langen Kurses, je Parametersatz einmal gebaut (dieselbe Route bleibt dasselbe Objekt, routeCache haelt).
+  const tkArtCache=new Map();
+  function tkLangArt(p){
+    const schl=JSON.stringify(p);
+    if(tkArtCache.has(schl))return tkArtCache.get(schl);
+    const g=BAHN_ART["takeshis-castle"], F=p.faktor, n=p.fallen;
+    // Fallen in derselben Dichte je Meter wie der Grundkurs: die erste nach 0,07 alter Strecke, die letzte 0,04 vor dem Tor.
+    const schritt=(F-0.11)/(n-1), hindernisse=[];
+    for(let i=0;i<n;i++)hindernisse.push(+((0.07+i*schritt)/F).toFixed(4));
+    // Object.create statt Kopie: alles, was der lange Kurs nicht selbst setzt, liest er LIVE aus dem Grundrezept -- auch `jeSeite`, das
+    // die Pod-Sonden und -Messungen voruebergehend auf BAHN_ART["takeshis-castle"] umschreiben (bahnPodSonde, bahnPodEinfluss, ...).
+    const art=Object.freeze(Object.assign(Object.create(g), {kursF:F, fallenNorm:14/n, hindernisse, pusteJeRennen:p.pusteJeRennen!==false,
+      route:p.route||TK_ROUTE_LANG, zonen:p.zonen||TK_ZONEN_LANG, tuempel:p.tuempel||TK_TUEMPEL_LANG,
+      tackleFenster:g.tackleFenster/F, gedraenge:{...g.gedraenge, radius:(g.gedraenge.radius??0.025)/F},
+      ...(p.nervenNorm!=null?{nervenKosten:g.nervenKosten*(p.nervenNorm===true?14/n:p.nervenNorm)}:{})}));
+    tkArtCache.set(schl,art); return art;
+  }
+  // Streckenfaktor der Bahn, die gerade laeuft (1 fuer jede andere Bahn und den Grundkurs) -- ortliche Streckenanteile werden dadurch
+  // geteilt, und die Messschleifen laufen bis 90 x Faktor Sim-s statt 90.
+  const tkKursF=()=>BA().kursF||1;
+  const bahnMaxT=()=>90*tkKursF();
   function bauSpurt(saat){
+    // TAKESHI-KURS (29.11., s. TK_KURS_KONSTANTE): VOR dem ersten BA() dieses Rennens (Kurswahl, Stationen, Route lesen es schon).
+    bahnTkKurs=bahnDisc==="takeshis-castle"?takeshiKursWaehlen():TK_KURS_KONSTANTE.alt;
+    bahnTkArt=bahnTkKurs.faktor!==1?tkLangArt(bahnTkKurs):null;
     seed=normalisiereSaat(saat); kontaktStromSaeen(saat); kontaktLetzteBahn=[]; kontaktLetzteMessung=kontaktLetzteBahn; rennT=0; done=false; LAEUFER=[]; rennFertig=[]; floats.length=0;
     // Ein Verlaufspuffer je Seite (im Duell {0:[],1:[]} wie bisher, im Pod einer je Team).
     fortschrittVerlauf={};
@@ -56630,7 +56700,8 @@
       }
     }
     // ZEITFAHREN-STRECKE (28.11.): die lange Strecke ist `zfStreckeF()`-mal so lang (1 fuer jede andere Bahn).
-    const strecke=zfStreckeF()!==1?(W-170)*zfStreckeF():W-170;
+    // TAKESHI-KURS (29.11.): der lange Kurs ist `kursF`-mal so lang (BA().kursF fehlt bei jeder anderen Bahn und im Grundkurs).
+    const strecke=zfStreckeF()!==1?(W-170)*zfStreckeF():(BA().kursF?(W-170)*BA().kursF:W-170);
     for(const u of LAEUFER){
       if(u.fertig!=null)continue;
       // In der Staffel laeuft immer nur einer je Mannschaft. Die anderen stehen in ihrer
@@ -56810,6 +56881,8 @@
       if(BA().rundePuste)zehr*=BA().rundePuste.zehrFaktor*staffelRundeMass(u);
       // ZEITFAHREN-STRECKE (28.11.): Puste je Meter wie auf der alten Strecke (Verbrauch und Erholung je Sekunde / Faktor).
       if(zfStreckeF()!==1)zehr/=zfStreckeF();
+      // TAKESHI-KURS lang (29.11.): die Puste reicht wie auf dem Grundkurs fuer das ganze Rennen (je Sekunde / Faktor).
+      else if(BA().kursF&&BA().pusteJeRennen!==false)zehr/=BA().kursF;
       u.reserve=Math.max(0,u.reserve-zehr*dt*10);
       if(BA().rundePuste)staffelRundeBuchen(u);
       // ---- PUSTE LAEDT WIEDER AUF (13.09.).
@@ -56837,7 +56910,8 @@
         if(ruhe>0)u.reserve=Math.min(u.reserveMax,
           u.reserve+BA().pusteRegen*(0.45+u.STEHEN*0.011)*ruhe*dt*10
             *(BA().rundePuste?staffelRundeMass(u):1)     // Staffel: je Runde, s. oben (Review S1)
-            /(zfStreckeF()!==1?zfStreckeF():1));          // Zeitfahren lang: je Meter wie vorher (28.11.)
+            /(zfStreckeF()!==1?zfStreckeF():1)            // Zeitfahren lang: je Meter wie vorher (28.11.)
+            /(BA().kursF&&BA().pusteJeRennen!==false?BA().kursF:1));   // Takeshi lang: je Rennen wie vorher (29.11.)
       }
       if(!u.leer && u.reserve<=0){
         u.leer=true;
@@ -57515,7 +57589,7 @@
       }
       if(tackleOk && rr()<willTackeln*dt*(TA.tackleRate??1.6)*(bahnKursChaos||1)){
         const opfer=LAEUFER.filter(o=>o!==u&&(TA.tackleAlleSeiten||o.seite!==u.seite)&&o.fertig==null&&!(o.huerde>0)
-          && Math.abs(o.bahnZ-u.bahnZ)<=(TA.tackleSpur??1.6) && Math.abs(o.pos-u.pos)<0.035
+          && Math.abs(o.bahnZ-u.bahnZ)<=(TA.tackleSpur??1.6) && Math.abs(o.pos-u.pos)<(TA.kursF?0.035/TA.kursF:0.035)
           // SCHUTZREGELN 3 und 6 (Kontakt-Schritt 1, nur mit Flag): Opfer in der Schonfrist und
           // jeder auf den letzten 5 % der Strecke sind kein Ziel. Ohne K steht hier `true`.
           && (!K||!K.schutz||(kontaktZustandVon(o).schonBis<=rennT
@@ -61877,7 +61951,7 @@
     // die Uhr im HUD zaehlt weiter Simulationssekunden ("1:30"). Wer es schneller will, nimmt
     // 2x. Reine Praesentation wie oben: Sonden laufen nie durch zeitFaktor(), der
     // Wertungs-Fingerabdruck ist unveraendert (nachgemessen).
-    basketball:1.0,
+    basketball:0.93,
     // Hockey bekommt denselben Faktor aus demselben Grund (Chris' Fund zur Hektik auf dem
     // Court): 240 s Simulationszeit werden damit zu rund 8 Minuten Zuschauzeit. Eishockey
     // ist im Original schneller als Basketball, aber die Lesbarkeit auf einem 1240x470
@@ -61944,7 +62018,9 @@
   // kuerzer werden ... wenigstens irgendwo zwischen 3 und 5 Minuten". Der Spurt-Raffer 0,75 vom 28.11. ist zurueckgenommen (161 -> 215 s),
   // Takeshi von 2 auf 3,3 (Pod 112 -> 185 s, Duell 120 -> 198 s; 3,2 gab im Pod nur 179 s). Die Figuren laufen damit langsamer als das
   // Band 1-3 Figurenhoehen/s (Median 0,44) -- der saubere Weg ist ein laengerer Kurs (Vorschlag 5.11 der Doku), dann zurueck auf 2.
-  const ANZEIGE_BREMSE={"takeshis-castle":3.3, climbing:1.7};
+  // SPIELDAUER RUNDE 2 (29.11., docs/design/spieldauer-runde2-29-11.md): Takeshi zurueck auf 2 -- die Dauer kommt seitdem aus dem
+  // laengeren Kurs (Stempel `takeshiKurs`, s. TK_KURS_KONSTANTE), nicht mehr aus der Zeitlupe.
+  const ANZEIGE_BREMSE={"takeshis-castle":2, climbing:1.7};
   // Nur das Format, das gemessen wurde: Spurt klassisch (Hatz/HYROX haben eigene Dauer-Ziele, E2) und Climbing Canyon (das
   // alte Format bleibt wie es war). Battlefield bekommt keine Bremse: das Pod-Format (Ziel 3:30) laeuft unter derselben Disziplin.
   const anzeigeBremse=()=>{
@@ -61955,7 +62031,13 @@
   };
   const anzeigeBremseWort=()=>{ const f=anzeigeBremse(); if(Math.abs(f-1)<0.01)return "";
     const k=Math.round(100/f)/100; return f>1?" · Zeitlupe ×"+(k===0.5?"½":String(k).replace(".",",")):" · Raffer ×"+String(k).replace(".",","); };
-  const zeitFaktor=()=>(SANDSACK_PAR_SZENE&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:(ZEIT_DEHNUNG[disc]||1));
+  // BATTLEFIELD IM VIERER-POD (29.11., docs/design/spieldauer-runde2-29-11.md Abschnitt 5): der Pod spielt das gebuchte Protokoll
+  // (bfd5Gefecht) als Replay ab, in 2-s-Takten mit `BF_D5.replayTempo` Weltpixeln je Sim-Sekunde. Mit der Duell-Dehnung 5 dauerte er
+  // 7:32 (Ziel 3:30, E2), ein Takt 10 s Wandzeit, und die Figuren gingen mit ~0,6 Figurenhoehen/s (unter dem Band 1-3). Eigene, kleinere
+  // Dehnung nur fuer den Pod: dieselben Ticks (festes 1/60, s. anzeigeSechzigstel), nur mehr davon je Wandsekunde -- Wege und Schlaege
+  // bleiben im Takt, der Endstand ist der gebuchte. Reine Anzeige, das Duell behaelt ZEIT_DEHNUNG.battlefield.
+  const BF_POD_ZEIT_DEHNUNG=2.4;
+  const zeitFaktor=()=>(SANDSACK_PAR_SZENE&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:(ZEIT_DEHNUNG[disc]||1)));
 
   // SCHWEBETEXTE FORTSCHREIBEN — ausgelagert (A0.2), damit der Sonden-Modus (s.
   // window.__arena.sondenLauf() weiter unten) dieselbe Formel je TICK anwenden kann statt
@@ -71548,7 +71630,9 @@
       // mitnehmen -- dieselbe Begruendung wie bei den Hyrox-Feldern direkt darueber.
       hyroxCamZiel, HYROX_WEG, bahnCanyonAktiv, CANYON,
       // ZEITFAHREN-STRECKE (28.11.): die Regel des sichtbaren Rennens, sonst saehe es nach einem Messlauf die andere Strecke.
-      bahnZfStrecke};
+      bahnZfStrecke,
+      // TAKESHI-KURS (29.11.): ebenso der Kurs des sichtbaren Rennens (Route, Fallen, Faktor).
+      bahnTkKurs, bahnTkArt};
   }
   function bahnAnzeigeZurueck(a){
     if(!a)return;
@@ -71559,6 +71643,7 @@
     hyroxCamZiel=a.hyroxCamZiel??null; HYROX_WEG=a.HYROX_WEG??HYROX_WEG;
     bahnCanyonAktiv=!!a.bahnCanyonAktiv; CANYON=a.CANYON??null;
     bahnZfStrecke=a.bahnZfStrecke||ZF_STRECKE_KONSTANTE.alt;
+    bahnTkKurs=a.bahnTkKurs||TK_KURS_KONSTANTE.alt; bahnTkArt=a.bahnTkArt||null;
     fortschrittVerlauf=a.fortschrittVerlauf; letzterBuehneBahnGrossT=a.letzterBuehneBahnGrossT;
     bahnFallenTypen=a.bahnFallenTypen; bahnKursName=a.bahnKursName; bahnKursChaos=a.bahnKursChaos;
     bahnGedraengeGemeldet=a.bahnGedraengeGemeldet; bahnKoennenGemeldet=a.bahnKoennenGemeldet;
@@ -71606,7 +71691,7 @@
                     bahnAnzeigeZurueck(a.anzeige);},
       vorher:()=>{disc=bd; bahnDisc=bd; bahnPodKader=null; bahnPodJeTeam=null;},
       bau:(saat)=>{bahnDisc=bd; bauSpurt(saat);},
-      lauf:()=>{let g=0; while(!done&&g<90){ stepSpurt(1/60); g+=1/60; }},
+      lauf:()=>{let g=0; while(!done&&g<bahnMaxT()){ stepSpurt(1/60); g+=1/60; }},
       namen:()=>LAEUFER.map(u=>u.n),
       // WORAN "BESSER" GEMESSEN WIRD — die einzige Entscheidung, die je Disziplin faellt.
       //
@@ -71758,7 +71843,7 @@
     // hinterlassen — dieselbe Klammer wie stepSimStumm im Kampf.
     stumm=true;
     try{
-      while(!done&&rennT<90&&guard<20000){
+      while(!done&&rennT<bahnMaxT()&&guard<20000){
         for(const a of offen){
           if(a.getan)continue;
           const u=LAEUFER.find(x=>x.n===a.n&&x.seite===0&&x.fertig==null);
@@ -72751,7 +72836,7 @@
     for(let i=0;i<n;i++){
       zieheFormkarten(20260823+i*104729);
       bauSpurt(1337+i*7919);
-      let g=0; while(!done&&g<90){ stepSpurt(1/60); g+=1/60; }
+      let g=0; while(!done&&g<bahnMaxT()){ stepSpurt(1/60); g+=1/60; }
       laeufe++;
       // EIGENE LAUFZEIT (bahnZeit), nicht die Zieluhrzeit — dieselbe Korrektur wie in
       // bahnRangliste/MOTOREN[bd].wert() (s. dort); fuer jede Bahn ausser Zeitfahren
@@ -73433,7 +73518,7 @@
     canyonEreignisZeiten:(saat)=>{
       const M=MOTOREN.climbing, g=M.sichern(); M.vorher(); M.bau(saat||1337);
       stumm=true; let guard=0;
-      try{ while(!done&&rennT<90&&guard<20000){ stepSpurt(1/60); guard++; } } finally { stumm=false; }
+      try{ while(!done&&rennT<bahnMaxT()&&guard<20000){ stepSpurt(1/60); guard++; } } finally { stumm=false; }
       const m=bahnCanyonAktiv&&canyonLetzteMessung?canyonLetzteMessung.erste:null;
       M.zurueck(g); return m;
     },
@@ -73695,7 +73780,7 @@
       if(Number.isInteger(jeSeite)&&jeSeite>=1&&jeSeite<=6)S.jeSeite=jeSeite;
       const M=MOTOREN.staffel, g=M.sichern(); M.vorher();
       let guard=0; stumm=true;
-      try{ M.bau(saat||1337); while(!done&&rennT<90&&guard<20000){ stepSpurt(1/60); guard++; } }
+      try{ M.bau(saat||1337); while(!done&&rennT<bahnMaxT()&&guard<20000){ stepSpurt(1/60); guard++; } }
       finally{ stumm=false; S.jeSeite=jsAlt; }
       const erg={zeit:+rennT.toFixed(3), laeufer:staffelRundeStand()};
       M.zurueck(g);
@@ -73872,7 +73957,7 @@
             const H=HUERDEN_N(), feld=LAEUFER.length;
             let laeuferT=0, stehT=0, saeuleT=0, g=0, einbr=0;
             const warLeer=new Map(LAEUFER.map(u=>[u.id,false]));
-            while(!done&&g<90){
+            while(!done&&g<bahnMaxT()){
               stepSpurt(1/60); g+=1/60;
               const anStation=new Array(H.length).fill(0);
               for(const u of LAEUFER){
@@ -74124,6 +74209,21 @@
     },
     // Die Regel, die ein jetzt gebautes Zeitfahren nehmen wuerde, und die des zuletzt gebauten Bahnrennens (Tests/HUD-Sonden).
     zeitfahrenStreckeStand:()=>({waehlt:{...zeitfahrenStreckeWaehlen()}, rennen:{...bahnZfStrecke}}),
+    // TAKESHI-KURS (29.11., s. TK_KURS_KONSTANTE) -- MESSHEBEL: takeshiKurs("alt"|"lang") setzt die Regel ausdruecklich (vor dem
+    // Kader-Umschlag), ein Objekt {faktor, fallen, pusteJeRennen, route, zonen, tuempel} misst eine Variante des langen Kurses, null =
+    // Umschlag/Vorgabe. Wirkt ab dem naechsten gebauten Rennen. Liefert den vorherigen Hebel (null = keiner) und die Konstanten zurueck.
+    takeshiKurs:(r)=>{
+      const vorher={explizit:TK_KURS_EXPLIZIT?{...TK_KURS_EXPLIZIT}:null, konstante:JSON.parse(JSON.stringify(TK_KURS_KONSTANTE))};
+      if(r==="alt")TK_KURS_EXPLIZIT=TK_KURS_KONSTANTE.alt;
+      else if(r==="lang")TK_KURS_EXPLIZIT=TK_KURS_KONSTANTE.lang;
+      else if(r&&typeof r==="object")TK_KURS_EXPLIZIT={...TK_KURS_KONSTANTE.lang,...r,regel:"lang"};
+      else TK_KURS_EXPLIZIT=null;
+      return vorher;
+    },
+    // Die Regel, die ein jetzt gebautes Takeshi-Rennen nehmen wuerde, und die des zuletzt gebauten Bahnrennens (Tests/HUD-Sonden),
+    // dazu die Fallen-Anteile und die Bogenlaenge der Route des zuletzt gebauten Rennens.
+    takeshiKursStand:()=>({waehlt:{...takeshiKursWaehlen()}, rennen:{...bahnTkKurs},
+      hindernisse:bahnTkArt?[...bahnTkArt.hindernisse]:[...BAHN_ART["takeshis-castle"].hindernisse]}),
     miniDmFfaParameter:(neu)=>{
       if(neu==="grund")MDFFA=mdffaGrund();
       else if(neu&&typeof neu==="object"){
@@ -75247,7 +75347,7 @@
       const gesichert=M.sichern(); M.vorher(); M.bau(saat||1337);
       const spur=[]; let guard=0;
       stumm=true;
-      try{ while(!done&&rennT<90&&guard<20000){ stepSpurt(1/60); guard++; spur.push(LAEUFER.map(u=>u.pos)); } }
+      try{ while(!done&&rennT<bahnMaxT()&&guard<20000){ stepSpurt(1/60); guard++; spur.push(LAEUFER.map(u=>u.pos)); } }
       finally { stumm=false; }
       const namen=LAEUFER.map(u=>({id:u.id, n:u.n, seite:u.seite}));
       M.zurueck(gesichert);
