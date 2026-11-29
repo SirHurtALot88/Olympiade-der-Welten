@@ -13,6 +13,7 @@ import type {
   TransferHistoryEntry,
 } from "@/lib/data/olyDataTypes";
 import { DEFAULT_ACTIVE_OWNER_ID, FRANKY_OWNER_ID } from "@/lib/foundation/team-control-settings";
+import { KADER_MESS_VERSCHIEBUNG } from "@/lib/foundation/kader-mess-verschiebung";
 
 export const GM_INFLUENCE_PCT = 30;
 export const GM_WILDCARD_ASSIGNMENT_CHANCE_PCT = 7;
@@ -488,7 +489,7 @@ function clampAxis(value: number) {
 }
 
 function clampPlayerOpt(value: number) {
-  return Math.max(8, Math.min(14, Math.round(value)));
+  return Math.max(8 + KADER_MESS_VERSCHIEBUNG, Math.min(14 + KADER_MESS_VERSCHIEBUNG, Math.round(value)));
 }
 
 function clampBiasValue(value: number) {

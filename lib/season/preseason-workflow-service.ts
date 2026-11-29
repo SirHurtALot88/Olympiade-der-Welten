@@ -14,6 +14,7 @@ import { wertungsSkalenFuerSpielmodus } from "@/lib/resolve/wertungs-skalen";
 import { formkartenRegelFuerSpielmodus } from "@/lib/resolve/formkarten-regel";
 import { entwicklungsRegelFuerSpielmodus } from "@/lib/resolve/entwicklung-regel";
 import { trainingsVorliebenFuerSpielmodus } from "@/lib/resolve/trainings-vorlieben";
+import { formRegelFuerNeueSaison } from "@/lib/resolve/form-regel";
 import { ausruestungRegelFuerNeueSaison } from "@/lib/ausruestung/ausruestung-regel";
 import { belastungsRegelFuerNeueSaison } from "@/lib/fatigue/belastung-regel-stempel";
 import { finanzenJeSpieltagFuerNeueSaison } from "@/lib/finance/finanzen-je-spieltag";
@@ -712,6 +713,8 @@ function buildNextSeasonGameState(
     entwicklungsRegel: entwicklungsRegelFuerSpielmodus(save.gameState, nextSeasonId) ?? null,
     // TRAININGSVORLIEBEN (22.11., lib/resolve/trainings-vorlieben.ts): gelten ab der FOLGENDEN Saison; Rueckweg OLY_TRAINING_VORLIEBEN=aus.
     trainingsVorlieben: trainingsVorliebenFuerSpielmodus(save.gameState, nextSeasonId) ?? null,
+    // FORM-REGEL (28.11., lib/resolve/form-regel.ts): gilt ab der FOLGENDEN Saison (Verlauf und Form starten dort neu); Rueckweg OLY_FORM_REGEL=aus.
+    formRegel: formRegelFuerNeueSaison(nextSeasonId),
     // MARKETING-REGEL (22.11., lib/marketing/marketing-regel.ts): gilt ab der FOLGENDEN Saison; die Fanfarbe jedes Teams driftet hier
     // (Kader und Erfolg der abgelaufenen Saison), der Verlauf wird fortgeschrieben. Rueckweg OLY_MARKETING=aus.
     marketingRegel: marketingStempelFuerSaisonwechsel(save.gameState, save.gameState.season.id, nextSeasonId),
