@@ -33,6 +33,8 @@ const SZENEN = [
   { name: "2v2-hilfe", js: 2, situation: "hk-hilfe", saat: 7, ab: 10, frames: 4, schritt: 8 },
   { name: "3v3-angriff", js: 3, situation: "hk-angriff", saat: 7, ab: 20, frames: 4, schritt: 12 },
   { name: "3v3-hilfe", js: 3, situation: "hk-hilfe", saat: 42, ab: 10, frames: 4, schritt: 8 },
+  { name: "4v4-angriff", js: 4, situation: "hk-angriff", saat: 7, ab: 20, frames: 4, schritt: 12 },
+  { name: "4v4-hilfe", js: 4, situation: "hk-hilfe", saat: 42, ab: 10, frames: 4, schritt: 8 },
   { name: "6v6-angriff", js: 6, situation: "hk-angriff", saat: 7, ab: 20, frames: 4, schritt: 12 },
   { name: "6v6-hilfe", js: 6, situation: "hk-hilfe", saat: 1, ab: 10, frames: 4, schritt: 8 },
   { name: "6v6-schusslinie", js: 6, situation: "hk-schusslinie", saat: 7, ab: 10, frames: 3, schritt: 6 },
@@ -110,7 +112,7 @@ try {
   }
   if (!NUR) {
     // Bewegungs-Sonde je Feldgroesse (drei Saaten).
-    const sonde = await seite.evaluate(() => [2, 3, 6].flatMap((js) => [1, 7, 42].map((saat) => ({ saat, ...window.__arena.hockeyBewegungsSonde(saat, js) }))));
+    const sonde = await seite.evaluate(() => [2, 3, 4, 6].flatMap((js) => [1, 7, 42].map((saat) => ({ saat, ...window.__arena.hockeyBewegungsSonde(saat, js) }))));
     writeFileSync(path.join(path.resolve(ziel), `${PRAEFIX}-bewegungs-sonde.json`), JSON.stringify(sonde, null, 1));
     for (const s of sonde) {
       const feld = s.spieler.filter((x) => x.rolle !== "tor");

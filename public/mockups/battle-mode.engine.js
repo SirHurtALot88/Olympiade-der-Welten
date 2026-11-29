@@ -13730,11 +13730,14 @@
     sSchwelle:0.06, pPass:0.12, passRolle:{abschluss:1,aufbau:1,abwehr:1},
     // Torwart: Basis je Feldspielerzahl (der Feldspieler-Wert waechst mit weniger Koepfen; s. HK_TW_REF-Kommentar), aus der
     // Regression Feldspieler-Wert gegen Eignung an der mittleren Torwart-Eignung gemessen. Gegentore ganz als Erwartung.
-    twBasis:9.23, twBasisJe:{2:21,3:17.5,4:12.5,5:10}, twXgAnteil:1,
-    // Pp-Runde 29.11. (Bau-Doku Abschnitt 4a): die Defensive je Feldspielerzahl (nur mit Torwart). Mit drei Feldspielern
-    // (4 gegen 4) steht sie flacher (Point 150 px statt 300) und schiesst eher -- sie fehlte dort vorn (Rollen-Paritaet -12,7 %,
-    // rho 4 je Seite 0,72); mit fuenf (6 gegen 6) 240 px. Gemessen n=48: 4 je Seite rho 0,72 -> 0,80, 6 je Seite 0,77 -> 0,78.
-    dJe:{3:{dSchwelle:-0.05,dPass:0,dPointRadius:150},4:{dPointRadius:200},5:{dPointRadius:240}},
+    // 3 je Seite (zwei Feldspieler) 21 -> 30 in der Pp-Runde 29.11.: die flachere Defensive hebt dort den Feldspieler-Mittelwert
+    // (20 -> 23); neu regressiert, rho 3 je Seite 0,702 (21) / 0,778 (27) / 0,804 (30), n=96.
+    twBasis:9.23, twBasisJe:{2:30,3:17.5,4:12.5,5:10}, twXgAnteil:1,
+    // Pp-Runde 29.11. (Bau-Doku Abschnitt 4): die Defensive je Feldspielerzahl (nur mit Torwart). Mit zwei oder drei
+    // Feldspielern (3 bzw. 4 gegen 4) steht sie flacher (Point 125 bzw. 150 px statt 300) und schiesst eher -- sie fehlte dort
+    // vorn (Rollen-Paritaet 3 je Seite -25,9 %, 4 je Seite -12,7 %); mit vier 200, mit fuenf (6 gegen 6) 240 px. Gemessen n=96:
+    // 3 je Seite rho 0,742 -> 0,767 (Paritaet -8,3 %; 100 px: -5,4 % aber rho 0,724), 4 je Seite 0,72 -> 0,81, 6 je Seite 0,77.
+    dJe:{2:{dSchwelle:-0.05,dPass:0,dPointRadius:125},3:{dSchwelle:-0.05,dPass:0,dPointRadius:150},4:{dPointRadius:200},5:{dPointRadius:240}},
     // REZEPT DER REGEL (Pp-Runde 29.11.): vier Teilwerte anders gemischt als unter der Regel vom 22.11. (battle-mode.rezepte.js
     // bleibt fuer "alt"/"neu" bit-gleich). Die Rollen-Regel bucht Abwehr (xGV, Check, Steal), Vorlagen und Torwart-Gegentore
     // als Erwartung und verschob damit das Gewicht zu awareness/dexterity/will (ABWEHR will 24, TECHNIK awareness 39/dexterity
@@ -13743,10 +13746,10 @@
     // TECHNIK/AUFBAU heraus (ein erster Kandidat mit mehr power schoss power auf +7). Sondiert mit
     // scripts/sondiere-hockey-subskill-einfluss.mjs (Teilwert-Einfluss) und je zwei Stroemen n=24, abgenommen gepoolt n=3x48.
     rezept:{
-      TECHNIK:{awareness:30,determination:25,dexterity:15,speed:15,stamina:15},
-      PARADE:{health:50,awareness:25,dexterity:5,will:5,speed:5,stamina:10},
-      ABWEHR:{speed:28,health:22,will:10,determination:8,power:10,torment:8,stamina:14},
-      AUFBAU:{spirit:30,stamina:30,speed:25,health:15}
+      TECHNIK:{awareness:35,determination:30,dexterity:15,speed:10,stamina:10},
+      PARADE:{health:45,awareness:30,dexterity:10,will:5,speed:5,stamina:5},
+      ABWEHR:{speed:26,health:20,will:10,determination:8,power:10,torment:12,stamina:14},
+      AUFBAU:{spirit:28,stamina:28,speed:22,health:12,awareness:10}
     }
   };
   const hkRollenKopie=(r)=>({...r,koerper:{...r.koerper},passRolle:{...r.passRolle},twBasisJe:{...r.twBasisJe},rezept:JSON.parse(JSON.stringify(r.rezept||{})),dJe:JSON.parse(JSON.stringify(r.dJe||{}))});
