@@ -40,6 +40,7 @@ import { breakingFormatFuer, type BreakingFormat } from "@/lib/resolve/breaking-
 import { WERTUNG_EIN_MASS_DISZIPLINEN, wertungEinMassFuer, type WertungEinMass } from "@/lib/resolve/wertung-ein-mass";
 import { WERTUNGS_MODUS_BEIDE, wertungsModusUmschlag, type WertungsModus } from "@/lib/resolve/wertungs-modus";
 import { kampfRegelFuer, type KampfRegel } from "@/lib/resolve/kampf-regel";
+import { zeitfahrenStreckeFuer, type ZeitfahrenStrecke } from "@/lib/resolve/zeitfahren-strecke";
 
 export type ClimbingFormat = "standard" | "canyon";
 
@@ -177,6 +178,8 @@ export type ArenaFormatByDisciplineId = {
   wertungsModus?: Record<string, WertungsModus>;
   /** KAMPF-REGEL (28.11., lib/resolve/kampf-regel.ts): Zielwahl und Laufwege im TDM-Gefecht und Mini-DM-FFA ("alt" | "neu"). */
   kampf?: KampfRegel;
+  /** ZEITFAHREN-STRECKE (28.11., lib/resolve/zeitfahren-strecke.ts): lange Strecke und groesserer Startabstand ("alt" | "lang"). */
+  zeitfahrenStrecke?: ZeitfahrenStrecke;
 };
 
 export function arenaFormatByDisciplineId(
@@ -186,7 +189,8 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof breakingFormatFuer>[0] &
     Parameters<typeof wertungEinMassFuer>[0] &
     Parameters<typeof wertungsModusUmschlag>[0] &
-    Parameters<typeof kampfRegelFuer>[0],
+    Parameters<typeof kampfRegelFuer>[0] &
+    Parameters<typeof zeitfahrenStreckeFuer>[0],
   matchdayId: string | null | undefined,
   disziplin: string | null | undefined,
 ): ArenaFormatByDisciplineId | undefined {
@@ -206,6 +210,8 @@ function arenaFormatOhneModus(
   if (disziplin === "hockey") return { hockey: hockeyFormatFuer(gameState, matchdayId) };
   if (disziplin === "basketball") return { basketball: basketballFormatFuer(gameState, matchdayId) };
   if (disziplin === "breaking") return { breaking: breakingFormatFuer(gameState, matchdayId), einMass: wertungEinMassFuer(gameState, matchdayId) };
+  if (disziplin === "time-trial")
+    return { einMass: wertungEinMassFuer(gameState, matchdayId), zeitfahrenStrecke: zeitfahrenStreckeFuer(gameState, matchdayId) };
   if (disziplin && WERTUNG_EIN_MASS_DISZIPLINEN.has(disziplin)) return { einMass: wertungEinMassFuer(gameState, matchdayId) };
   if (disziplin === "alle") {
     return {
@@ -215,6 +221,7 @@ function arenaFormatOhneModus(
       breaking: breakingFormatFuer(gameState, matchdayId),
       einMass: wertungEinMassFuer(gameState, matchdayId),
       kampf: kampfRegelFuer(gameState, matchdayId),
+      zeitfahrenStrecke: zeitfahrenStreckeFuer(gameState, matchdayId),
     };
   }
   return undefined;

@@ -17,6 +17,11 @@
 //     OLY_CLIMBING_FORMAT=standard) geschuetzt: drei Zeilen `spiele climbing/standard 1|7|42` mit eigener Summe
 //     `CLIMBING-STANDARD ...` AUSSERHALB von GESAMT, mit window.__arena.bahnFlags({climbingFormat:"standard"})
 //     ausdruecklich gesetzt und danach auf die Vorgabe zurueck. `--node` rechnet alles ueber den Node-Motor.
+// ZEITFAHREN-STRECKE (28.11., docs/design/zeitfahren-laenger-28-11.md): GESAMT `e27ce647f22b` (93, auf main mit Form-Regel v2 #1786);
+// gegenueber `aaad43ff834a` bewegen sich NUR `spiele time-trial 1|7|42` und `spieleBahn time-trial 1|7|42` (lange Strecke x1,4,
+// Startabstand 2,6). Die alte Strecke als `ZEITFAHREN-STRECKE-ALT 0fd5c9948bfe` (6 Zeilen, je Zeile der alte Wert) AUSSERHALB von GESAMT.
+// EIN-MASS-ALT rechnet seine Zeitfahren-Zeilen auf der alten Strecke und bleibt `452d4b4e64e0`; WERTUNGSMODUS-ANDERS -> `0682b9ff9172`
+// (nur die drei `time-trial/modus-anders`-Zeilen).
 // KAMPF-ZIELWAHL TDM / MINI-DM (28.11., docs/design/kampf-tdm-minidm-28-11.md): GESAMT `aaad43ff834a` (93, auf main mit Basketball „defense“; Bau-Stand 11201a8564bf); gegenueber main `d815059dd80e`
 // bewegen sich NUR `spiele tdm 1|7|42` und `disziplinProbe tdm`. `TDM-GEFECHT ef62259074e6` (vorher `4f5a6af94a46`); die alte Regel als
 // `TDM-GEFECHT-ALT b24619940356` (7 Zeilen, je Zeile die alten Werte), das Mini-DM-FFA als `MINI-DM-FFA a05faa31770d` / `MINI-DM-FFA-ALT
@@ -184,11 +189,13 @@ try {
     // EIN MASS ALT (Rueckweg OLY_WERTUNG_EIN_MASS=alt): dieselben Zeilen mit der alten Regel (Fechten-Treffer + Prioritaet,
     // Tennis nach Vorsprung, Zeitfahren nach Zeitsumme, kg-Tiebreak, Breaking-HP-Zusatz) -- AUSSERHALB von GESAMT. Sie muessen
     // die Werte treffen, die dieselben Zeilen VOR der Aenderung hatten.
+    // ZEITFAHREN-STRECKE (28.11.): ein nach der alten Ein-Mass-Regel gebuchter Spieltag liegt in einer Saison vor dem 28.11., also auf
+    // der alten Strecke -- die Zeitfahren-Zeilen hier rechnen deshalb mit zeitfahrenStrecke("alt"); EIN-MASS-ALT bleibt 452d4b4e64e0.
     const einMassAlt = [];
     if (A.wertungEinMass) for (const [name, f] of seitenEintraege) for (const s of SAATEN) {
-      try { A.wertungEinMass("alt"); einMassAlt.push([`${name}/alt ${s}`, f(s)]); }
+      try { A.wertungEinMass("alt"); if (A.zeitfahrenStrecke) A.zeitfahrenStrecke("alt"); einMassAlt.push([`${name}/alt ${s}`, f(s)]); }
       catch (e) { einMassAlt.push([`${name}/alt ${s}`, "FEHLER " + String(e)]); }
-      finally { A.wertungEinMass(null); }
+      finally { A.wertungEinMass(null); if (A.zeitfahrenStrecke) A.zeitfahrenStrecke(null); }
     }
     const kontakt = (KONTAKT_FLAG || KONTAKT_ZWANG) ? {
       flags: Object.keys(A.kontaktFlags()).length,
@@ -324,7 +331,20 @@ try {
         finally { A.kampfRegel(null); }
       }
     }
-    return { aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, defenseAlt, rollenAlt, gauntletAlt, einMassAlt, wmAnders, wmHeute };
+    // ZEITFAHREN-STRECKE (28.11., docs/design/zeitfahren-laenger-28-11.md): GESAMT rechnet die lange Strecke (Motor-Vorgabe "lang").
+    // Die alte Strecke (Rueckweg OLY_ZEITFAHREN_STRECKE=alt) als `ZEITFAHREN-STRECKE-ALT` AUSSERHALB von GESAMT -- die sechs Zeilen
+    // muessen die frueheren GESAMT-Zeilen `spiele time-trial 1|7|42` und `spieleBahn time-trial 1|7|42` treffen.
+    const streckeAlt = [];
+    if (A.zeitfahrenStrecke) {
+      for (const [name, f] of [["spiele time-trial", (s) => A.spiele("time-trial", s)], ["spieleBahn time-trial", (s) => A.spieleBahn("time-trial", s)]]) {
+        for (const s of SAATEN) {
+          try { A.zeitfahrenStrecke("alt"); streckeAlt.push([`${name}/strecke-alt ${s}`, f(s)]); }
+          catch (e) { streckeAlt.push([`${name}/strecke-alt ${s}`, "FEHLER " + String(e)]); }
+          finally { A.zeitfahrenStrecke(null); }
+        }
+      }
+    }
+    return { aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, defenseAlt, rollenAlt, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt };
   }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG });
   for (const [name, wert] of ergebnis.aus) console.log(`${h(wert)}  ${name}`);
   console.log(`GESAMT ${h(ergebnis.aus)} (${ergebnis.aus.length} Eintraege)`);
@@ -358,6 +378,8 @@ try {
   if (ergebnis.miniDmFfa?.length) console.log(`MINI-DM-FFA ${h(ergebnis.miniDmFfa)} (${ergebnis.miniDmFfa.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.miniDmFfaAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.miniDmFfaAlt?.length) console.log(`MINI-DM-FFA-ALT ${h(ergebnis.miniDmFfaAlt)} (${ergebnis.miniDmFfaAlt.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.streckeAlt || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.streckeAlt?.length) console.log(`ZEITFAHREN-STRECKE-ALT ${h(ergebnis.streckeAlt)} (${ergebnis.streckeAlt.length} Eintraege, nicht in GESAMT)`);
   // Nach GESAMT, damit ein diff der ersten 76 Zeilen gegen einen Lauf ohne Schalter direkt geht.
   if (ergebnis.kontakt) console.log("KONTAKT " + JSON.stringify(ergebnis.kontakt));
 } finally {

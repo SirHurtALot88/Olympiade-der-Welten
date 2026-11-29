@@ -17,6 +17,7 @@ import { climbingFormatFuer } from "@/lib/resolve/climbing-format";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
+import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { hockeyFormatFuer } from "@/lib/resolve/hockey-rollen";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
@@ -145,7 +146,9 @@ export function berechneArenaEingabeHash(input: {
       // (wie im Umschlag) -- die heutige Zuordnung behaelt ihren Hash, ein Moduswechsel verwirft die Vorberechnung.
       ...(wertungsModusAnders(input.gameState, input.disciplineId) ? { wertungsModus: wertungsModusFuer(input.gameState, input.disciplineId) } : {}),
       // KAMPF-REGEL (28.11., lib/resolve/kampf-regel.ts): nur fuer TDM; jede andere Disziplin behaelt ihren Hash.
-      ...(input.disciplineId === "tdm" ? { kampfRegel: kampfRegelFuer(input.gameState, input.matchdayId) } : {}) }))
+      ...(input.disciplineId === "tdm" ? { kampfRegel: kampfRegelFuer(input.gameState, input.matchdayId) } : {}),
+      // ZEITFAHREN-STRECKE (28.11., lib/resolve/zeitfahren-strecke.ts): nur fuer das Zeitfahren; jede andere Disziplin behaelt ihren Hash.
+      ...(input.disciplineId === "time-trial" ? { zeitfahrenStrecke: zeitfahrenStreckeFuer(input.gameState, input.matchdayId) } : {}) }))
     .digest("hex");
 }
 

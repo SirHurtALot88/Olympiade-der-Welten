@@ -806,6 +806,15 @@ gelaufen.
 
 `node scripts/pruefe-wertung-fingerabdruck.mjs` laesst die Wertung (alle Disziplinen, Spurt-Formate
 Hatz/HYROX mit Saaten 1/7/42) ueber den Node-Motor laufen und gibt eine Pruefsumme aus.
+**Stand 28.11. (Zeitfahren laenger, `docs/design/zeitfahren-laenger-28-11.md`): GESAMT e27ce647f22b (93)**; gegenueber main `aaad43ff834a`
+bewegen sich NUR `spiele time-trial 1|7|42` und `spieleBahn time-trial 1|7|42`. Die alte Strecke steht als `ZEITFAHREN-STRECKE-ALT
+0fd5c9948bfe` (6 Zeilen, je Zeile der alte Wert) AUSSERHALB von GESAMT; EIN-MASS-ALT bleibt `452d4b4e64e0` (Zeitfahren-Zeilen auf der alten
+Strecke), WERTUNGSMODUS-ANDERS -> `0682b9ff9172` (nur `time-trial/modus-anders`). Inhalt: Strecke x1,4 (Mechanik je Meter wie vorher: Antritt-
+Strecke, Puste je Meter), Startabstand 0,8 -> 2,6 Sim-s (meist ein, hoechstens zwei Fahrer im Bild), kein Anzeige-Raffer mehr fuers Zeitfahren
+(Faktor >= 1, Chris 27.11.). Stempel `seasonState.zeitfahrenStrecke` (`lib/resolve/zeitfahren-strecke.ts`, Abfrage nur `zeitfahrenStreckeFuer`),
+neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel, Rueckweg `OLY_ZEITFAHREN_STRECKE=alt`, Notbremse `=aus-sofort`;
+Umschlag `formatByDisciplineId.zeitfahrenStrecke`, Eingabe-Hash, Anker-Variante `streckeAlt` (Kopien, Verteilung gemessen gleich). rho je
+Spiel 0,930 -> 0,933, Pp 12,1/12,6, Anzeige ~186 s.
 **Stand 28.11. (Hockey-Rollen, `docs/design/hockey-rollen-bau-28-11.md`): GESAMT e69419d0a7aa (93 Eintraege, auf main mit Kampf-Zielwahl;
 Bau-Stand ohne Kampf 9a65f32ea34d)**; gegenueber `aaad43ff834a` (Kampf-Zielwahl) bzw. `d815059dd80e` (Basketball „defense“) bewegen sich NUR `spiele hockey 1|7|42` (1e83d67c8161/86de5c3617bf/d7bf5303d471 ->
 cc44cfc67049/94edf9181845/4acd26d07cc8); die Torwart-Regel vom 22.11. ohne Rollen steht als `HOCKEY-ROLLEN-ALT 9d5f54e16910` (3 Zeilen

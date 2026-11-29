@@ -578,7 +578,7 @@ describe("foundation performance architecture helpers", () => {
     expect(foundationSurfaceText).toContain("FoundationTeamsViewHost");
     expect(foundationSurfaceText).toContain("FoundationTeamSettingsHost");
     expect(foundationSurfaceText).toContain("FoundationRanksHost");
-    expect(foundationSurfaceText).toContain("FoundationDiszisHost");
+    expect(foundationSurfaceText).toContain("SpielplanModern");
     expect(foundationSurfaceText).toContain('activeView === "lineup"');
     expect(foundationSurfaceText).toContain('activeView === "lineupV2"');
     expect(foundationSurfaceText).toContain('activeView === "prize"');
@@ -734,7 +734,7 @@ describe("foundation performance architecture helpers", () => {
     expect(foundationText).toContain("seasonV2HydrationPhase");
     expect(foundationText).toContain("shouldBuildSeasonV2PlayerRatings");
     const prefetchText = await fs.readFile(path.join(root, "lib/foundation/foundation-panel-prefetch.ts"), "utf8");
-    expect(prefetchText).toContain('players: () => import("@/app/foundation/players-table/FoundationPlayersTablePanel")');
+    expect(prefetchText).toContain('players: () => import("@/app/foundation/spieler-modern/SpielerModern")');
     expect(prefetchText).toContain('prefetchFoundationPanel("players")');
     expect(foundationText).toContain("useSeasonStandRows");
     expect(foundationText).toContain("shouldBuildFullSeasonStandRows");

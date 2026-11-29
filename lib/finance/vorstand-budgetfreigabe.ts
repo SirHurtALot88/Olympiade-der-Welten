@@ -39,6 +39,7 @@
  */
 
 import { toepfeAbSaison1, wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
+import { KADER_MESS_VERSCHIEBUNG } from "@/lib/foundation/kader-mess-verschiebung";
 import type { GameState, VorstandBudgetZustand } from "@/lib/data/olyDataTypes";
 import { spieltagBuchungenNochOffen, summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { projectSalaryAtPlannerTarget } from "@/lib/ai/salary-projection";
@@ -49,7 +50,7 @@ import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsa
 /** Untergrenze der Gehalts-Quote (Chris 18.11.: der Vorstand kuerzt das Gehaltsbudget hoechstens auf 75 %). */
 export const GEHALTS_QUOTE_UNTERGRENZE = 0.75;
 /** Pflichtkader: Kaeufe bis zu diesem Kader sind NIE gesperrt (Chris 18.11.: keine Finanzregel darf ein Team unter 8 halten). */
-export const VORSTAND_PFLICHT_KADER = 8;
+export const VORSTAND_PFLICHT_KADER = 8 + KADER_MESS_VERSCHIEBUNG; // 8; nur im Messlauf (OLY_MESS_KADER_PLUS) verschoben
 
 export type VorstandStufe = "hoch" | "standard" | "niedrig" | "knapp" | "sparauflage";
 
@@ -529,7 +530,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   else if (verkaufserloeseFreiAnteil(q0) >= 1) lockerungSperre = "Im gemeinsamen Fenster sind Verkaufserlöse zu 100 % frei.";
   else if (cash < 0) lockerungSperre = "Keine Lockerung bei Kasse im Minus.";
   else if (pflichtkredit) lockerungSperre = "Keine Lockerung mit laufendem Kredit dieses Fensters.";
-  else if (rosterCount < 8) lockerungSperre = "Der Kader muss über dem Minimum bleiben.";
+  else if (rosterCount < VORSTAND_PFLICHT_KADER) lockerungSperre = "Der Kader muss über dem Minimum bleiben.";
   const q1 = naechsteQuote(q0);
   const lockerungAktiv = lockerungSperre == null && schwelle > 0 && einbehalten + 1e-9 >= puffer;
   const verkaeufeFuerMehr = lockerungAktiv ? verkaeufe : Math.max(verkaeufe, schwelle);

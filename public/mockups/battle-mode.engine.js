@@ -41695,6 +41695,18 @@
     c.style.width=Math.round(40*figurFaktor)+"px";
     c.style.height=Math.round(50*figurFaktor)+"px";
     const x=c.getContext("2d");x.imageSmoothingEnabled=false;
+    // LEERE KADERKARTEN (Sichtpruefung Zeitfahren 28.11., docs/design/zeitfahren-laenger-28-11.md Abschnitt 6): die Karte
+    // zeichnete die Figur nur beim Bau und nach 300/1200 ms. Kam die Frontpose spaeter an (viele Figuren laden zugleich, die
+    // Kachel wird schon vor dem Anpfiff gebaut und dann zwischengespeichert, s. kaderFigur), blieb die Karte fuer das ganze
+    // Spiel beim Baukasten -- bei Vollbild-Kreaturen (Lava Golem) ohne geladenes LPC-Blatt sogar leer, waehrend die Arena die
+    // Figur laengst zeigte. Jetzt wartet EINE Nachhol-Kette (alle 500 ms, hoechstens 30 s), bis die Frontpose bereit ist.
+    // Reine Anzeige: liest nur den Bildspeicher, kein rr(), nichts am Spielzustand.
+    let nachholAktiv=false, nachholVersuche=0;
+    const nachholen=()=>{
+      if(nachholAktiv||nachholVersuche>=60)return;
+      nachholAktiv=true;
+      setTimeout(()=>{ nachholAktiv=false; nachholVersuche++; mal(); },500);
+    };
     const mal=()=>{
       x.clearRect(0,0,40,50);
       // PixelLab-Figur (02.11., s. PIXEL_FIGUREN): dieselbe Frontpose, die die Arena im
@@ -41702,6 +41714,8 @@
       // 300/1200 ms unten holen sie nach). Ohne Figur: unveraendert der Baukasten.
       const pz=pixelFigurBereit(p.n);
       if(pz){ zeichnePixelIkone(x,pz,40,50); return; }
+      // Figur vorhanden, Frontpose noch unterwegs: spaeter noch einmal (Grundpose endgueltig fehlgeschlagen -> Baukasten bleibt).
+      { const z=pixelFigurLaden(p.n), g=z?pixelGrundBild(z):null; if(z&&!(g&&g.fehler))nachholen(); }
       const b=BAU[p.n]||BAU_STD, r=3;
       // VOLLBILD-Kreaturen (Golem/Kraken/Werwolf/Spinne/Roboter) haben keinen kopf/body-
       // Bauplan — vorher fiel so ein Spieler hier durch und stand als nackter Koerper OHNE
@@ -49777,10 +49791,13 @@
   const ZF_RAMPE_H=14;                          // Startpodest liegt so viel ueber der Strasse
   const ZF_RAMPE_SICHT=5;                       // so viele Wartende stehen sichtbar in einer Reihe auf dem Podest, der Rest wartet dahinter
   const zfBasisY=()=>Math.round(H*0.76);
-  const zfMitteY=(pos)=>zfBasisY()-zfHoehe(pos)*cam.zoom;
+  // LANGE STRECKE (28.11.): `cam.zoom` traegt den Streckenfaktor mit (s. kameraUpdate); die HOEHE waechst nur mit dem Bildzoom
+  // (cam.zoom / F), sonst waeren die Huegel auf der langen Strecke F-mal so hoch. zfZm() = Bildzoom, 1 ausserhalb der Seitenansicht.
+  const zfZm=()=>cam.zoom/zfStreckeF();
+  const zfMitteY=(pos)=>zfBasisY()-zfHoehe(pos)*zfZm();
   // Neigungswinkel der Strasse (Bogenmass, negativ = bergauf nach rechts). Zoom kuerzt sich heraus.
   function zfWinkel(pos){
-    const e=0.004, s=(zfHoehe(pos+e)-zfHoehe(pos-e))/(2*e)/camView().strecke;
+    const e=0.004, s=(zfHoehe(pos+e)-zfHoehe(pos-e))/(2*e)/camView().strecke/zfStreckeF();
     return Math.atan(-s);
   }
   // Wer steht noch auf der Rampe: Index in der Warteschlange (0 = naechster Starter).
@@ -50045,9 +50062,12 @@
   // bodenSpurtGerade()-Hintergrund.
   function zfSeitenBild(zonen){
     const v=camView(), zm=cam.zoom, basis=zfBasisY(), L=camRandL();
+    // LANGE STRECKE (28.11.): F = Streckenfaktor, bz = Bildzoom. Alles, was an der Strecke verankert ist (Baeume, Leitpfosten,
+    // Mittellinie, Curbs, Pfeile), steht je Meter so dicht wie vorher, also je Streckenanteil F-mal dichter; Hoehen mit bz.
+    const F=zfStreckeF(), bz=zm/F;
     const posAt=sx=>((sx-L)/zm+v.links)/v.strecke;
     const sxAt=pos=>L+(pos*v.strecke-v.links)*zm;
-    const mitte=pos=>basis-zfHoehe(pos)*zm;
+    const mitte=pos=>basis-zfHoehe(pos)*bz;
     const P=zfPalette();
     // 1. Himmel und Panorama
     const hi=ctx.createLinearGradient(0,0,0,basis);
@@ -50077,8 +50097,8 @@
     fw.addColorStop(0,P.fern[0]);fw.addColorStop(1,P.fern[1]);
     ctx.fillStyle=fw;ctx.fill();
     // Baeume, an der Strecke verankert (alle 0,017 der Strecke, Groesse und Versatz aus dem Index)
-    for(let i=Math.floor(posAt(-30)/0.017);;i++){
-      const p=i*0.017, sx=sxAt(p); if(sx>W+30)break; if(sx<-30)continue;
+    for(let i=Math.floor(posAt(-30)/(0.017/F));;i++){
+      const p=i*0.017/F, sx=sxAt(p); if(sx>W+30)break; if(sx<-30)continue;
       const hsh=((i*2654435761)>>>0)%97, r=5+(hsh%5), yb=basis-(basis-mitte(p))*0.55-46+8+(hsh%7);
       zfBaum(P.baum,sx,yb,r,hsh);
     }
@@ -50108,10 +50128,10 @@
     linie(ZF_BAND_UNTEN-2,P.rand,1.6);
     // gestrichelte Mittellinie, an der Strecke verankert (alle 26 px der Strecke ein 14-px-Strich)
     ctx.beginPath();
-    for(let i=Math.floor(((-30-L)/zm+v.links)/26);;i++){
-      const wx=i*26, sx=sxAt(wx/v.strecke); if(sx>W+30)break;
-      const y0=mitte(wx/v.strecke)+5, y1=mitte((wx+14)/v.strecke)+5;
-      ctx.moveTo(sx,y0);ctx.lineTo(sx+14*zm,y1);
+    for(let i=Math.floor(((-30-L)/zm+v.links)/(26/F));;i++){
+      const wx=i*26/F, sx=sxAt(wx/v.strecke); if(sx>W+30)break;
+      const y0=mitte(wx/v.strecke)+5, y1=mitte((wx+14/F)/v.strecke)+5;
+      ctx.moveTo(sx,y0);ctx.lineTo(sx+14*bz,y1);
     }
     ctx.strokeStyle=P.mitte;ctx.lineWidth=2.2;ctx.stroke();
     // 5. Zonenmarkierungen AUF dem Asphalt (flach, perspektivisch gestaucht)
@@ -50133,7 +50153,7 @@
         ctx.textBaseline="alphabetic";
       } else if(z.art==="abfahrt"){
         ctx.strokeStyle="rgba(244,241,232,.40)";ctx.lineWidth=3.4;ctx.lineJoin="miter";
-        const sch=0.02, n=Math.max(1,Math.ceil((z.bis-z.von)/sch));
+        const sch=0.02/F, n=Math.max(1,Math.ceil((z.bis-z.von)/sch));
         for(let k=0;k<n;k++){
           const p=z.von+sch*(k+0.5), sx=sxAt(p); if(sx<-20||sx>W+20)continue;
           ctx.save();ctx.translate(sx,mitte(p)+5);ctx.rotate(zfWinkel(p));ctx.scale(1,0.5);
@@ -50142,7 +50162,7 @@
         }
       } else {
         // Kurve: rot-weisse Curbs an beiden Bandraendern (die Zone ist eben, also genuegt fillRect)
-        const sb=12*zm, i0=Math.floor((Math.max(x0,-sb)-x0)/sb), yT=mitte((z.von+z.bis)/2);
+        const sb=12*bz, i0=Math.floor((Math.max(x0,-sb)-x0)/sb), yT=mitte((z.von+z.bis)/2);
         for(let i=i0,sx=x0+i0*sb;sx<Math.min(x1,W+sb);i++,sx+=sb){
           ctx.fillStyle=i%2?"rgba(244,241,232,.9)":"rgba(192,57,43,.9)";
           ctx.fillRect(sx,yT-ZF_BAND_OBEN,Math.min(sb,x1-sx),5);ctx.fillRect(sx,yT+ZF_BAND_UNTEN-5,Math.min(sb,x1-sx),5);
@@ -50150,7 +50170,8 @@
       }
     });
     // 6. Leitpfosten oben am Band, Warnschilder je Zonenbeginn
-    for(let p=0;p<=1.0001;p+=0.025){
+    for(let k=0, schritt=0.025/F; k*schritt<=1.0001; k++){
+      const p=k*schritt;
       const sx=Math.round(sxAt(p)); if(sx<-4||sx>W+4)continue;
       const fy=Math.round(mitte(p)-ZF_BAND_OBEN-1);
       ctx.fillStyle="#f4f1e8";ctx.fillRect(sx-1,fy-11,3,11);
@@ -54270,8 +54291,14 @@
         // eben darin, wer nicht, ist im Profilstreifen unten (zeichneZfProfilstreifen). Der Fokus liegt
         // etwas links der Mitte (Blick nach vorn), und wartet er noch auf der Rampe, liegt die Rampe im Bild.
         const folge=zfSeite();
+        // LANGE STRECKE (28.11., s. ZF_STRECKE_KONSTANTE): die Welt ist `zfStreckeF()`-mal so lang, die Kamera zeigt denselben
+        // Bildschirm-Ausschnitt in Metern (Ausschnitt / F, Zoom x F) -- Figuren, Huegel und Tempo in Pixeln bleiben wie vorher.
+        const F=folge?zfStreckeF():1;
+        // Auf der langen Strecke sitzt der Fokus weiter links im Bild (hinten 0,025, vorn 0,22 statt 0,07/0,17): der Fokus ist
+        // im Auto-Modus der Fruehestgestartete, also vorn auf der Strasse -- hinter ihm liegt das Feld, vor ihm die leere Strecke.
+        // So stehen meist nur er und hoechstens ein Verfolger im Bild (docs/design/zeitfahren-laenger-28-11.md, Abschnitt 2).
         let von=u.pos, bis=u.pos;
-        if(folge){ von=u.pos-0.07; bis=u.pos+0.17; }
+        if(folge){ const hinten=F!==1?0.025:0.07, vorn=F!==1?0.22:0.17; von=u.pos-hinten/F; bis=u.pos+vorn/F; }
         else for(const o of LAEUFER){
           if(o===u||o.fertig!=null)continue;
           if((o.startT||0)>rennT)continue;                 // steht noch auf der Rampe
@@ -54282,8 +54309,8 @@
         // Ausschnitt (38 % statt 56 %, Nachbarfenster 0,22 statt 0,30, Zoom bis 2,3) zeigt die Huegel groesser. Ohne Seitenansicht
         // bleiben beide Zahlen wie vorher.
         const seiteAn=zfSeite();
-        const spanne=folge?0.40:Math.max(ZF_MIN_AUSSCHNITT,(bis-von)+ZF_POLSTER);
-        const zielZoom=Math.max(1,Math.min(seiteAn?2.3:1.8,1/spanne));
+        const spanne=folge?0.40/F:Math.max(ZF_MIN_AUSSCHNITT,(bis-von)+ZF_POLSTER);
+        const zielZoom=Math.max(1,Math.min(seiteAn?2.3*F:1.8,1/spanne));
         const zielCx=Math.max(0,Math.min(1,(von+bis)/2));
         const t=Math.min(1,dt*1.8);
         cam.zoom+=(zielZoom-cam.zoom)*t;
@@ -54361,6 +54388,31 @@
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.climbing;
     return (f==="standard"||f==="canyon")?f:BAHN_FLAGS.climbingFormat;
   }
+  // ZEITFAHREN-STRECKE JE SAISON (28.11., docs/design/zeitfahren-laenger-28-11.md). Chris 27.11.: „beim time trial koennten die
+  // strecken noch was laenger werden und die zeitabstaende wo die spieler starten damit man mehr fokus auf einzelne hat“.
+  //   lang  die Strecke ist um `faktor` laenger (gleiches Profil, jede Zone um denselben Faktor gestreckt) und die Fahrer starten im
+  //         Abstand `startAbstand` (Sim-s) statt 0,8. Damit die Mechanik dieselbe bleibt (rho/Pp), rechnet der Motor in STRECKE statt
+  //         in Rennsekunden: der Antritt traegt dieselbe Wegstrecke (3,2 s x faktor), Puste-Verbrauch und -Erholung je Sekunde sind
+  //         durch `faktor` geteilt -- je Meter also wie vorher. Gewertet wird die Punktesumme (Rang + relative Marge), die von der
+  //         Laufzeit-Skala nicht abhaengt; der Startabstand bewegt nur die Tick-Quantisierung am Startgatter.
+  //   alt   Strecke und Startabstand bis zum 28.11. (bit-gleich, Fingerabdruck `ZEITFAHREN-STRECKE-ALT`).
+  // GEZEIGT = GEBUCHT: die Regel steht im Spielstand (`seasonState.zeitfahrenStrecke`, lib/resolve/zeitfahren-strecke.ts) und reist im
+  // Kader-Umschlag als `formatByDisciplineId.zeitfahrenStrecke` zu Host, Chromium-Runner und Node-Motor. Messhebel
+  // `window.__arena.zeitfahrenStrecke("alt"|"lang"|{faktor,startAbstand}|null)` vor dem Umschlag vor der Vorgabe "lang".
+  // Gewaehlt wird EINMAL je Rennen in bauSpurt() (`bahnZfStrecke`, mit M.sichern()/M.zurueck() gesichert).
+  const ZF_STRECKE_KONSTANTE=Object.freeze({
+    alt:Object.freeze({regel:"alt", faktor:1, startAbstand:0.8}),
+    lang:Object.freeze({regel:"lang", faktor:1.4, startAbstand:2.6})
+  });
+  let ZF_STRECKE_EXPLIZIT=null;
+  let bahnZfStrecke=ZF_STRECKE_KONSTANTE.alt;
+  function zeitfahrenStreckeWaehlen(){
+    if(ZF_STRECKE_EXPLIZIT)return ZF_STRECKE_EXPLIZIT;
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenStrecke;
+    return f==="alt"?ZF_STRECKE_KONSTANTE.alt:ZF_STRECKE_KONSTANTE.lang;
+  }
+  // Streckenfaktor des laufenden Rennens (1 fuer jede andere Bahn und fuer die alte Strecke).
+  const zfStreckeF=()=>bahnZfStrecke.faktor;
   function bauSpurt(saat){
     seed=normalisiereSaat(saat); kontaktStromSaeen(saat); kontaktLetzteBahn=[]; kontaktLetzteMessung=kontaktLetzteBahn; rennT=0; done=false; LAEUFER=[]; rennFertig=[]; floats.length=0;
     // Ein Verlaufspuffer je Seite (im Duell {0:[],1:[]} wie bisher, im Pod einer je Team).
@@ -54442,6 +54494,8 @@
     routeCache=null; waldCache=null; bodenCacheT=bodenCacheT===false?false:null;
     if(BA().route){ const r0=routeXY(0); camR={x:r0.x,y:r0.y}; }
     const d=bahnDisc, art=BA(), n=art.jeSeite;
+    // ZEITFAHREN-STRECKE (28.11., s. ZF_STRECKE_KONSTANTE): einmal je Rennen gewaehlt, jede andere Bahn faehrt mit Faktor 1.
+    bahnZfStrecke=art.zeitfahren?zeitfahrenStreckeWaehlen():ZF_STRECKE_KONSTANTE.alt;
     // ERSATZAUFSTELLUNG. Fuer Spurt stellt Chris von Hand auf; fuer die anderen Bahnen
     // gibt es noch keine Aufstellung, und ohne Laeufer laesst sich nichts messen. Also:
     // wer nicht gesetzt ist, wird nach EIGNUNG gesetzt — die besten n der Disziplin, jeder
@@ -54748,7 +54802,7 @@
       // wie bisher, nur eine Zwischenstufe) und die eigentliche Umkehr im Block direkt nach
       // `gegen.forEach` unten ("E5 — STARTFOLGE 'FAVORIT ZULETZT, TEAMS IM WECHSEL'"), der jedes
       // `L.startT` hier noch einmal ueberschreibt.
-      if(art.startAbstand)L.startT=(idx*seitenN+seite)*art.startAbstand;
+      if(art.startAbstand)L.startT=(idx*seitenN+seite)*(art.zeitfahren?bahnZfStrecke.startAbstand:art.startAbstand);
       // TAGESFORM (Zeitfahren, K5, Recherche Abschnitt 3.6): EINMAL je Laeufer gezogen,
       // nicht je Tick — sonst waere es kein "Tagesform"-Rauschen, sondern ein zufaelliges
       // Zittern ueber das ganze Rennen. Gated hinter `art.tagesform`; ohne das Feld bleibt
@@ -54818,7 +54872,8 @@
         letztesTeam=bestT;
       }
       reihenfolge.push(favorit);
-      reihenfolge.forEach((u,i)=>{u.startT=i*art.startAbstand;});
+      const abstand=art.zeitfahren?bahnZfStrecke.startAbstand:art.startAbstand;
+      reihenfolge.forEach((u,i)=>{u.startT=i*abstand;});
     }
     // STAFFEL "MARKE UND ZUG" (B3 Stufe 1): Haltungen erst NACH dem Aufbau beider Seiten,
     // weil die Marke vom Paar (Geber = Bein davor) abhaengt. Nur bei eingeschaltetem
@@ -55425,7 +55480,8 @@
     // Schlusslaeufer uebernimmt bei Sekunde neun aus dem Stand und muss selbst erst in
     // Fahrt kommen. Gemessen trug Spirit (das im Antritt sitzt) exakt 0 %, obwohl die
     // Matrix es mit 16 fuehrt.
-    const phase=Math.min(1,(rennT-(u.startT||0))/3.2);
+    // ZEITFAHREN-STRECKE (28.11.): auf der langen Strecke traegt der Antritt dieselbe Wegstrecke (3,2 s x Faktor).
+    const phase=Math.min(1,(rennT-(u.startT||0))/(zfStreckeF()!==1?3.2*zfStreckeF():3.2));
     const grund=u.ANTRITT*(1-phase)+u.ENDTEMPO*phase;
     // Der Plan: bis zum Angriffspunkt laeuft er verhalten, danach alles.
     const planT=laufAnteil(u)>=u.ab?1.0:u.tempo;
@@ -56906,7 +56962,8 @@
         if(!buf.length||p>buf[buf.length-1].p)buf.push({t:rennT,p});
       }
     }
-    const strecke=W-170;
+    // ZEITFAHREN-STRECKE (28.11.): die lange Strecke ist `zfStreckeF()`-mal so lang (1 fuer jede andere Bahn).
+    const strecke=zfStreckeF()!==1?(W-170)*zfStreckeF():W-170;
     for(const u of LAEUFER){
       if(u.fertig!=null)continue;
       // In der Staffel laeuft immer nur einer je Mannschaft. Die anderen stehen in ihrer
@@ -57084,6 +57141,8 @@
       // macht Verbrauch UND Erholung (unten) zu Groessen je Runde statt je Sekunde; im Duell (nb = 6)
       // ist er genau 1.
       if(BA().rundePuste)zehr*=BA().rundePuste.zehrFaktor*staffelRundeMass(u);
+      // ZEITFAHREN-STRECKE (28.11.): Puste je Meter wie auf der alten Strecke (Verbrauch und Erholung je Sekunde / Faktor).
+      if(zfStreckeF()!==1)zehr/=zfStreckeF();
       u.reserve=Math.max(0,u.reserve-zehr*dt*10);
       if(BA().rundePuste)staffelRundeBuchen(u);
       // ---- PUSTE LAEDT WIEDER AUF (13.09.).
@@ -57110,7 +57169,8 @@
         const ruhe=u.huerde>0?(u.kriechK?1-u.kriechK:1):(u.leer?(BA().leerRegen??1):Math.max(0,1-ueber));
         if(ruhe>0)u.reserve=Math.min(u.reserveMax,
           u.reserve+BA().pusteRegen*(0.45+u.STEHEN*0.011)*ruhe*dt*10
-            *(BA().rundePuste?staffelRundeMass(u):1));   // Staffel: je Runde, s. oben (Review S1)
+            *(BA().rundePuste?staffelRundeMass(u):1)     // Staffel: je Runde, s. oben (Review S1)
+            /(zfStreckeF()!==1?zfStreckeF():1));          // Zeitfahren lang: je Meter wie vorher (28.11.)
       }
       if(!u.leer && u.reserve<=0){
         u.leer=true;
@@ -61532,6 +61592,15 @@
     const podKlein=!!(KP&&KP.pod&&bfPodAktiv());
     banner.classList.toggle("bfpod",podKlein);
     if(podKlein){ banner.style.maxWidth=""; banner.style.top=(bezug.clientHeight*0.112)+"px"; return; }
+    // ZEITFAHREN-SEITENANSICHT (Sichtpruefung 28.11., docs/design/zeitfahren-laenger-28-11.md): die Folgekamera haelt den Fokus links
+    // der Mitte; steht er auf einer Kuppe, lag die mittige Bauchbinde ("Positionskampf ...") genau ueber seinem Namensschild.
+    // Die Bauchbinde rueckt deshalb nach rechts oben (vor den Fokus, wo die Strecke meist leer ist). Reine Anzeigeposition.
+    // Kurz vor dem Ziel klemmt die Kamera am Streckenende und der Fokus wandert nach rechts -- dann steht die Bauchbinde links.
+    { const zf=!!(istBahn(disc)&&BA().startAbstand&&zfSeite());
+      const fok=zf&&bahnFokus!=null?LAEUFER.find(o=>o.id===bahnFokus):null;
+      const fokRechts=!!(fok&&fok.fertig==null&&camX(fok.pos)>W*0.5);
+      banner.classList.toggle("zfrechts",zf&&!fokRechts);
+      banner.classList.toggle("zflinks",zf&&fokRechts); }
     let unten=(bug&&!bug.hidden)?bug.getBoundingClientRect().bottom:null;
     // ISPY-ZUG-UHR (I2, Broadcast-Optik-Recherche 27.09.): sitzt zentriert in derselben
     // Kopfzone wie dieser Callout (top:15%, #bbug top:8px) -- ohne diese Erweiterung
@@ -62197,7 +62266,10 @@
   // Faktor < 1 = Raffer (Spurt, Zeitfahren: Figuren kriechen im Verhaeltnis zur Figurenhoehe). Gemessen mit
   // scripts/miss-tempo-je-disziplin.mjs (Figurenhoehen/s der bewegten Figuren, Anzeige-Dauer). Wirkt nur in loop(): die Ticks
   // bleiben das feste 1/60 der Buchung, Wertungs-Fingerabdruck und Rangtreue bewegen sich nicht.
-  const ANZEIGE_BREMSE={"takeshis-castle":2, climbing:1.7, spurt:0.75, "time-trial":0.7};
+  // ZEITFAHREN OHNE RAFFER (28.11., docs/design/zeitfahren-laenger-28-11.md): der Raffer 0,7 vom selben Tag lief Chris' Wunsch
+  // entgegen („strecken noch was laenger ... mehr fokus auf einzelne“). Das Zeitfahren bekommt keinen Faktor unter 1 mehr; die
+  // Dauer kommt aus der langen Strecke und dem groesseren Startabstand (Stempel `zeitfahrenStrecke`).
+  const ANZEIGE_BREMSE={"takeshis-castle":2, climbing:1.7, spurt:0.75};
   // Nur das Format, das gemessen wurde: Spurt klassisch (Hatz/HYROX haben eigene Dauer-Ziele, E2) und Climbing Canyon (das
   // alte Format bleibt wie es war). Battlefield bekommt keine Bremse: das Pod-Format (Ziel 3:30) laeuft unter derselben Disziplin.
   const anzeigeBremse=()=>{
@@ -64209,10 +64281,29 @@
       basis.fortschritt=p;
       basis.seiten=st&&st.seiten?[st.seiten[0],st.seiten[1]]:null;
       basis.zusatz=st&&st.zusatz?String(st.zusatz):null;
+      // ZEITFAHREN: WER GERADE FAEHRT UND WIE (28.11., docs/design/zeitfahren-laenger-28-11.md Abschnitt 4). Je Fahrer der Live-Platz
+      // (bahnRangliste: Fertige nach Zeit, Fahrende nach Hochrechnung -- dieselbe Reihe wie die Punkte), die Prognose (Hochrechnung der
+      // Zielzeit), der Abstand zum Hot Seat bzw. zur Bestzeit (zfLuecke, wie die Blase im Bild), die letzte Zwischenzeit, ob er noch auf
+      // der Rampe steht und ob die Kamera ihm folgt. Reine Anzeige: liest nur, was die Leinwand ohnehin zeigt.
+      const tt=!!BA().startAbstand&&!bahnPodAnzeigeAktiv();
+      const reihe=tt?bahnRangliste().reihe:null;
       for(const u of LAEUFER){
         const z=bahnZeit(u);
+        let live=z!=null&&!u.raus?{zeit:bahnRealSek(z)}:null;
+        if(tt){
+          const rampe=u.fertig==null&&(u.startT||0)>rennT;
+          const faehrt=u.fertig==null&&!rampe&&!done;
+          const ex={platz:reihe.indexOf(u)+1, rampe, faehrt, fokus:bahnFokus===u.id};
+          if(rampe)ex.startIn=bahnRealSek(Math.max(0,(u.startT||0)-rennT));
+          if(faehrt&&u.pos>0.02){
+            const h=bahnHochrechnung(u); if(Number.isFinite(h))ex.prognose=bahnRealSek(h);
+            const L=zfLuecke(u); if(L)ex.luecke={sek:bahnRealSek(L.sek), bezug:L.bezug};
+            const zz=(u.zz||[]); for(let i=zz.length-1;i>=0;i--)if(zz[i]!=null){ ex.zz={nr:i+1, zeit:bahnRealSek(zz[i])}; break; }
+          }
+          live={...(live||{}),...ex};
+        }
         basis.spieler.push({n:u.n, seite:u.seite, wert:punkte?(punkte.get(u.id)??0):0, fortschritt:done?1:(u.fertig!=null?1:kl01(u.pos)),
-          art:"stand", live:z!=null&&!u.raus?{zeit:bahnRealSek(z)}:null});
+          art:"stand", live});
       }
       return basis;
     }
@@ -71780,7 +71871,9 @@
       hyroxCamStationIdx, hyroxCamNaechsterSchnitt, hyroxCamGruppe,
       // HALLENRUNDE (Stufe 2, Design-Dokument 7.9): `hyroxCamZiel` und `HYROX_WEG`
       // mitnehmen -- dieselbe Begruendung wie bei den Hyrox-Feldern direkt darueber.
-      hyroxCamZiel, HYROX_WEG, bahnCanyonAktiv, CANYON};
+      hyroxCamZiel, HYROX_WEG, bahnCanyonAktiv, CANYON,
+      // ZEITFAHREN-STRECKE (28.11.): die Regel des sichtbaren Rennens, sonst saehe es nach einem Messlauf die andere Strecke.
+      bahnZfStrecke};
   }
   function bahnAnzeigeZurueck(a){
     if(!a)return;
@@ -71790,6 +71883,7 @@
     hyroxCamGruppe=a.hyroxCamGruppe??null;
     hyroxCamZiel=a.hyroxCamZiel??null; HYROX_WEG=a.HYROX_WEG??HYROX_WEG;
     bahnCanyonAktiv=!!a.bahnCanyonAktiv; CANYON=a.CANYON??null;
+    bahnZfStrecke=a.bahnZfStrecke||ZF_STRECKE_KONSTANTE.alt;
     fortschrittVerlauf=a.fortschrittVerlauf; letzterBuehneBahnGrossT=a.letzterBuehneBahnGrossT;
     bahnFallenTypen=a.bahnFallenTypen; bahnKursName=a.bahnKursName; bahnKursChaos=a.bahnKursChaos;
     bahnGedraengeGemeldet=a.bahnGedraengeGemeldet; bahnKoennenGemeldet=a.bahnKoennenGemeldet;
@@ -74376,6 +74470,19 @@
       else { KZW_EXPLIZIT=null; KZW=JSON.parse(JSON.stringify(KZW_KONSTANTE)); }
       return vorher;
     },
+    // ZEITFAHREN-STRECKE (28.11., s. ZF_STRECKE_KONSTANTE) -- MESSHEBEL: zeitfahrenStrecke("alt"|"lang") setzt die Regel ausdruecklich
+    // (vor dem Kader-Umschlag), ein Objekt {faktor, startAbstand} misst eine Variante der langen Strecke, null = Umschlag/Vorgabe.
+    // Wirkt ab dem naechsten gebauten Rennen. Liefert den vorherigen Hebel (null = keiner) und die Konstanten zurueck.
+    zeitfahrenStrecke:(r)=>{
+      const vorher={explizit:ZF_STRECKE_EXPLIZIT?{...ZF_STRECKE_EXPLIZIT}:null, konstante:JSON.parse(JSON.stringify(ZF_STRECKE_KONSTANTE))};
+      if(r==="alt")ZF_STRECKE_EXPLIZIT=ZF_STRECKE_KONSTANTE.alt;
+      else if(r==="lang")ZF_STRECKE_EXPLIZIT=ZF_STRECKE_KONSTANTE.lang;
+      else if(r&&typeof r==="object")ZF_STRECKE_EXPLIZIT={...ZF_STRECKE_KONSTANTE.lang,...r,regel:"lang"};
+      else ZF_STRECKE_EXPLIZIT=null;
+      return vorher;
+    },
+    // Die Regel, die ein jetzt gebautes Zeitfahren nehmen wuerde, und die des zuletzt gebauten Bahnrennens (Tests/HUD-Sonden).
+    zeitfahrenStreckeStand:()=>({waehlt:{...zeitfahrenStreckeWaehlen()}, rennen:{...bahnZfStrecke}}),
     miniDmFfaParameter:(neu)=>{
       if(neu==="grund")MDFFA=mdffaGrund();
       else if(neu&&typeof neu==="object"){

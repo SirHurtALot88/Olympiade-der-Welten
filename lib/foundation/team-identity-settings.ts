@@ -1,5 +1,6 @@
 import teamIdentitiesSource from "@/data/source/team-identities.json";
 import type { GameState, Team, TeamIdentity, TeamIdentityOverride } from "@/lib/data/olyDataTypes";
+import { verschiebeIdentitaetsOpt } from "@/lib/foundation/kader-mess-verschiebung";
 
 export type TeamIdentityAxisBias = {
   axisSum: number;
@@ -11,7 +12,8 @@ export type TeamIdentityAxisBias = {
 };
 
 function loadDefaultIdentityMap() {
-  const rows = structuredClone(teamIdentitiesSource as TeamIdentity[]);
+  // Mess-Schalter OLY_MESS_KADER_PLUS (nur Messlaeufe, docs/design/form-last-kadergroesse-28-11.md): Team-Opt verschoben; sonst unveraendert.
+  const rows = verschiebeIdentitaetsOpt(structuredClone(teamIdentitiesSource as TeamIdentity[]));
   return new Map(rows.map((row) => [row.teamId, row] as const));
 }
 
@@ -52,7 +54,7 @@ function mergeIdentity(base: TeamIdentity, override?: TeamIdentityOverride | nul
 }
 
 export function loadDefaultTeamIdentities(): TeamIdentity[] {
-  return structuredClone(teamIdentitiesSource as TeamIdentity[]);
+  return verschiebeIdentitaetsOpt(structuredClone(teamIdentitiesSource as TeamIdentity[]));
 }
 
 export function deriveTeamIdentityAxisBias(

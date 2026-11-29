@@ -131,19 +131,22 @@ export function baueFormMoralAnzeige(
 
 /** Satz zur Begruendung eines Spieltags (vier Bausteine: Erwartung, Bremse, kein Einsatz, verletzt). */
 export function formBegruendung(eintrag: PlayerFormHistoryEntry, disziplinName?: string | null): string {
-  if (eintrag.bremse?.art === "verletzung") return `Verletzt: ${eintrag.bremse.punkte} Punkte Abzug auf die Form.`;
-  if (!eintrag.eingesetzt) return "Kein Einsatz: die Form nähert sich der Mitte.";
+  // Trainings-Ueberlastung (Regel E) wird NACH dem Schritt abgezogen; sie gehoert in jeden Satz, sonst sieht sie aus wie schwache Leistung.
+  const training = eintrag.ueberlastung ? ` Zu hartes Training kostet zusätzlich ${eintrag.ueberlastung.toLocaleString("de-DE")} Punkte.` : "";
+  if (eintrag.bremse?.art === "verletzung") return `Verletzt: ${eintrag.bremse.punkte} Punkte Abzug auf die Form.${training}`;
+  if (!eintrag.eingesetzt && eintrag.gesperrt) return `Verletzt und gesperrt: kein Einsatz, die Form nähert sich der Mitte.${training}`;
+  if (!eintrag.eingesetzt) return `Kein Einsatz: die Form nähert sich der Mitte.${training}`;
   const bremse =
     eintrag.bremse?.art === "erschoepfung" ? ` Die Erschöpfung bremst zusätzlich (−${eintrag.bremse.punkte.toLocaleString("de-DE")}).` : "";
   if (eintrag.leistungPerz == null || eintrag.erwartungPerz == null) {
-    return `Eingesetzt, aber zu wenige Teilnehmer für einen Vergleich mit der Erwartung.${bremse}`;
+    return `Eingesetzt, aber zu wenige Teilnehmer für einen Vergleich mit der Erwartung.${bremse}${training}`;
   }
   const abstand = eintrag.leistungPerz - eintrag.erwartungPerz;
   const wo = disziplinName ? `${disziplinName}: ` : "";
   const art = abstand >= 10 ? "klar über" : abstand > 2 ? "leicht über" : abstand <= -10 ? "klar unter" : abstand < -2 ? "leicht unter" : "auf";
   // Auf Erwartung zieht die Form zur Mitte: wer heiß ist, muss klar darüber bleiben (und wer kalt ist, steigt).
   const mitte = art === "auf" && eintrag.form !== eintrag.vorher ? " Die Form nähert sich der Mitte." : "";
-  return `${wo}Leistung ${eintrag.leistungPerz} gegen erwartete ${eintrag.erwartungPerz}, ${art} Erwartung.${mitte}${bremse}`;
+  return `${wo}Leistung ${eintrag.leistungPerz} gegen erwartete ${eintrag.erwartungPerz}, ${art} Erwartung.${mitte}${bremse}${training}`;
 }
 
 export type FormMeldung = {
@@ -165,6 +168,8 @@ export type FormMeldung = {
   leistungPerz?: number | null;
   erwartungPerz?: number | null;
   bremse?: { art: "erschoepfung" | "verletzung"; punkte: number } | null;
+  /** Abzug durch Trainings-Ueberlastung (Regel E), Punkte > 0; eigener Anteil in der Zerlegung (28.11.). */
+  ueberlastung?: number | null;
 };
 
 /**
@@ -205,6 +210,7 @@ export function baueFormMeldungen(
       erwartungPerz: eintrag.erwartungPerz ?? null,
       abstand: eintrag.leistungPerz != null && eintrag.erwartungPerz != null ? eintrag.leistungPerz - eintrag.erwartungPerz : null,
       bremse: eintrag.bremse ?? null,
+      ueberlastung: eintrag.ueberlastung ?? null,
     });
   }
   return meldungen.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));

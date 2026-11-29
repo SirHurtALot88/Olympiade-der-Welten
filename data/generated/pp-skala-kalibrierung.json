@@ -387,6 +387,37 @@
       "zensiert": 0,
       "abgeleitet": "28.11. Regel rollen: aus hockeyRollenAlt mit den Motor-Verhaeltnissen (scripts/miss-hockey-rollen-anker.mjs, Torwart mit der Feldspieler-Referenz), docs/design/hockey-rollen-bau-28-11.md"
     },
+    "hockeyRollenAlt": {
+      "feldgroessen": {
+        "2": {
+          "rTop": 4.04,
+          "rMed": 1.12,
+          "zellen": 2
+        },
+        "3": {
+          "rTop": 7.53,
+          "rMed": 1.28,
+          "zellen": 4
+        },
+        "4": {
+          "rTop": 5.38,
+          "rMed": 1.39,
+          "zellen": 2
+        },
+        "6": {
+          "rTop": 7.17,
+          "rMed": 1.72,
+          "zellen": 2
+        }
+      },
+      "rTop": 7.35,
+      "rMed": 1.39,
+      "faktor": 0.6803,
+      "medianTagesbester": 7.35,
+      "zellen": 10,
+      "zellenRoh": 10,
+      "zensiert": 0
+    },
     "hockeyAlt": {
       "feldgroessen": {
         "2": {
@@ -888,35 +919,35 @@
       "zellenRoh": 12,
       "zensiert": 0
     },
-    "hockeyRollenAlt": {
+    "time-trialStreckeAlt": {
       "feldgroessen": {
         "2": {
-          "rTop": 4.04,
-          "rMed": 1.12,
+          "rTop": 5.5,
+          "rMed": 1.17,
           "zellen": 2
         },
         "3": {
-          "rTop": 7.53,
-          "rMed": 1.28,
+          "rTop": 5.5,
+          "rMed": 1.545,
+          "zellen": 2
+        },
+        "5": {
+          "rTop": 5.5,
+          "rMed": 1.38,
           "zellen": 4
         },
-        "4": {
-          "rTop": 5.38,
-          "rMed": 1.39,
-          "zellen": 2
-        },
         "6": {
-          "rTop": 7.17,
-          "rMed": 1.72,
-          "zellen": 2
+          "rTop": 5.5,
+          "rMed": 1.305,
+          "zellen": 4
         }
       },
-      "rTop": 7.35,
-      "rMed": 1.39,
-      "faktor": 0.6803,
-      "medianTagesbester": 7.35,
-      "zellen": 10,
-      "zellenRoh": 10,
+      "rTop": 5.5,
+      "rMed": 1.34,
+      "faktor": 0.9091,
+      "medianTagesbester": 5.5,
+      "zellen": 12,
+      "zellenRoh": 12,
       "zensiert": 0
     }
   },
@@ -958,5 +989,6 @@
       ]
     }
   },
-  "kampfRegelQuellen": "KAMPF-REGEL (28.11., docs/design/kampf-tdm-minidm-28-11.md): `tdmKampfAlt`/`mini-dmKampfAlt` = die Anker vor der neuen Zielwahl (alte Regel, gezeigt = gebucht). `tdm`/`mini-dm` bleiben: die C2-Kurve liest den Rohwert durch die je Regel gefuehrte Referenz (p50/p99,5, neu/alt nachgezogen), die normierte Verteilung ist dieselbe."
+  "kampfRegelQuellen": "KAMPF-REGEL (28.11., docs/design/kampf-tdm-minidm-28-11.md): `tdmKampfAlt`/`mini-dmKampfAlt` = die Anker vor der neuen Zielwahl (alte Regel, gezeigt = gebucht). `tdm`/`mini-dm` bleiben: die C2-Kurve liest den Rohwert durch die je Regel gefuehrte Referenz (p50/p99,5, neu/alt nachgezogen), die normierte Verteilung ist dieselbe.",
+  "zeitfahrenStreckeQuellen": "ZEITFAHREN-STRECKE (28.11., docs/design/zeitfahren-laenger-28-11.md, lib/resolve/zeitfahren-strecke.ts): die lange Strecke (Faktor 1,4, Startabstand 2,2 Sim-s) rechnet je Meter wie die alte; gemessen auf der Kader-Familie (Node-Motor, OLY_FORM_MODUS=echt, 5 Paarungen x 40 Saaten, 2400 Spielerwerte je Regel): Rohwert (bahnTeamstand().punkte) p10..p99,5 neu/alt 1,000-1,001, Siegmarge p10..p99,5 0,997-1,000. Die Werte der langen Strecke sind deshalb die alten; `...StreckeAlt`/`feldgroessenAlt` sind Kopien fuer Spieltage auf der alten Strecke (gezeigt = gebucht)."
 }

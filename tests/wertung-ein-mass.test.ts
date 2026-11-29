@@ -51,6 +51,7 @@ type Arena = {
   duellStandSonde: (d: string, saat: number) => Sonde;
   kaderSetzen: (k: unknown) => unknown;
   wertungEinMass: (r: "alt" | "neu" | null) => unknown;
+  zeitfahrenStrecke: (r: "alt" | "lang" | null) => unknown;
   wertungEinMassAktiv: () => boolean;
 };
 
@@ -232,7 +233,11 @@ describe("Rueckweg 'alt' ist bit-identisch", () => {
       expect(hash(a.spieleBuehneDuell("fechten", 1))).toBe("809a4dac5928");
       expect(hash(a.spieleBuehneDuell("tennis", 1))).toBe("af50409611d6");
       expect(hash(a.spieleBuehneHeben("gewichtheben", 1))).toBe("edd0e77d8423");
+      // ZEITFAHREN-STRECKE (28.11.): ein noch nach der alten Regel gebuchter Spieltag liegt in einer Saison vor dem 28.11., also auf der
+      // alten Strecke (lib/resolve/zeitfahren-strecke.ts) -- wie im Fingerabdruck EIN-MASS-ALT.
+      a.zeitfahrenStrecke("alt");
       expect(hash(a.spieleBahn("time-trial", 1))).toBe("651782ae1bd7");
+      a.zeitfahrenStrecke(null);
       a.wertungEinMass(null);
       expect(a.wertungEinMassAktiv()).toBe(true);
     } finally { k.aufraeumen(); }
@@ -290,7 +295,7 @@ describe("Stempel je Spieltag (lib/resolve/wertung-ein-mass.ts)", () => {
     const g = stempleWertungEinMass(spielstand(["md-1", "md-2"]));
     expect(["md-1", "md-2", "md-3", "md-4"].map((id) => wertungEinMassFuer(g, id))).toEqual(["alt", "alt", "neu", "neu"]);
     expect(arenaFormatByDisciplineId(g, "md-2", "fechten")).toEqual({ einMass: "alt" });
-    expect(arenaFormatByDisciplineId(g, "md-3", "time-trial")).toEqual({ einMass: "neu" });
+    expect(arenaFormatByDisciplineId(g, "md-3", "time-trial")).toEqual({ einMass: "neu", zeitfahrenStrecke: "alt" });
     expect(arenaFormatByDisciplineId(g, "md-3", "speed-schach")).toBeUndefined();
   });
 

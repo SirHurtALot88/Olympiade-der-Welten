@@ -391,6 +391,10 @@ const TAKESHIS_CASTLE_PPS_REFERENZ_FELDGROESSEN = ladeReferenzFeldgroessen(
 const TIME_TRIAL_PPS_REFERENZ_FELDGROESSEN = ladeReferenzFeldgroessen(
   timeTrialPpsReferenzJson as ArenaPpsReferenzJson,
 );
+// ZEITFAHREN-STRECKE "alt" (28.11., lib/resolve/zeitfahren-strecke.ts): die Referenz der alten Strecke (`feldgroessenAlt`).
+const TIME_TRIAL_PPS_REFERENZ_FELDGROESSEN_ALT = (timeTrialPpsReferenzJson as ArenaPpsReferenzJson & { feldgroessenAlt?: ArenaPpsReferenzFeldgroessenRecord }).feldgroessenAlt
+  ? ladeReferenzFeldgroessenRecord((timeTrialPpsReferenzJson as ArenaPpsReferenzJson & { feldgroessenAlt: ArenaPpsReferenzFeldgroessenRecord }).feldgroessenAlt)
+  : undefined;
 // SPURT-PRODUKTIONSANBINDUNG (14.09.): auch keine eigene Wertformel-Rolle -- `feldgroessenTorwart`
 // fehlt in ihrer JSON-Datei, genau wie bei jeder Nicht-Hockey-Disziplin oben. Die Datei wurde
 // GEGEN DEN REPARIERTEN MOTOR (jeSeite 6) neu gezogen, s. Kommentar an `ARENA_RESOLVED_DISCIPLINE_IDS`.
@@ -619,6 +623,7 @@ const ARENA_IMPACT_KONFIG_JE_DISZIPLIN: ReadonlyMap<string, ArenaImpactKonfig> =
     "time-trial",
     {
       referenzFeldgroessen: TIME_TRIAL_PPS_REFERENZ_FELDGROESSEN,
+      ...(TIME_TRIAL_PPS_REFERENZ_FELDGROESSEN_ALT ? { referenzFeldgroessenAlt: TIME_TRIAL_PPS_REFERENZ_FELDGROESSEN_ALT } : {}),
       max: TIME_TRIAL_INDIVIDUAL_PPS_MAX,
       anteilMitte: TIME_TRIAL_PPS_ANTEIL_MITTE,
       // Discipline.playerCount ist 4 (dataAdapter.ts), NICHT 6.
@@ -963,7 +968,10 @@ export function ppFuerArenaBoxscoreEintrag(input: {
             ? "gauntletAlt"
             : input.disciplineId === "tdm" && regel === "alt"
               ? "kampfAlt"
-              : undefined,
+              : // ZEITFAHREN-STRECKE (28.11., lib/resolve/zeitfahren-strecke.ts): Spieltag auf der alten Strecke -> alte Anker.
+                input.disciplineId === "time-trial" && regel === "alt"
+                ? "streckeAlt"
+                : undefined,
     ...(input.deckel === false ? { deckel: false } : {}),
   });
 }

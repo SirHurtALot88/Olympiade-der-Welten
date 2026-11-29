@@ -173,6 +173,7 @@ import {
 // vom 10.11. -- derselbe rohe Boxscore-Wert, den die Liga ab jetzt tatsaechlich bucht
 // (g.kaempfer[].wert aus tdmGefecht()), nicht mehr ein Mass der alten PPS-Duell-Bruecke.
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
+import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { hockeyFormatFuer } from "@/lib/resolve/hockey-rollen";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
@@ -822,7 +823,10 @@ export async function runBattleModeArenaMatchday(
             : "neu"
           : disciplineId === "tdm"
             ? kampfRegelFuer(gameState, matchdayId)
-            : "neu",
+            : // ZEITFAHREN-STRECKE (28.11.): Spieltag auf der alten Strecke -> alte Referenz und Anker.
+              disciplineId === "time-trial" && zeitfahrenStreckeFuer(gameState, matchdayId) === "alt"
+              ? "alt"
+              : "neu",
     ppTagesankerFuer(gameState, matchdayId),
     vorAnkerAus,
   );

@@ -313,6 +313,8 @@ export type PlayerFormHistoryEntry = {
   bremse?: { art: "erschoepfung" | "verletzung"; punkte: number } | null;
   /** Abzug durch Trainings-Ueberlastung (Regel E), Punkte > 0, sonst null. */
   ueberlastung?: number | null;
+  /** Form-Regel v2 (28.11.): an diesem Spieltag verletzt gesperrt (Marke `w`); den Abzug traegt nur der erste Tag (`bremse`). */
+  gesperrt?: boolean;
 };
 
 /**
@@ -339,6 +341,11 @@ export type PlayerFormVerlaufEintrag = {
   v?: number;
   /** Abzug durch Trainings-Ueberlastung (Regel E, Punkte > 0), zusaetzlich zur Bremse. */
   u?: number;
+  /**
+   * Form-Regel v2 (28.11., lib/resolve/form-regel.ts): 1 = an diesem Spieltag verletzt und gesperrt. Unter v2 kostet nur der ERSTE
+   * gesperrte Spieltag einer Verletzung den Formabzug (`b`), die Folgetage tragen nur diese Marke.
+   */
+  w?: 1;
 };
 
 /** Ziel-Disziplin + Weg fuer das Training (Regel A). `weg` 0 = Primaerweg (Hauptattribut), 1/2 = Nebenweg. */
@@ -4408,6 +4415,12 @@ export type SeasonState = {
    */
   trainingsVorlieben?: { seasonId: string; regel: "aus" | "v1" } | null;
   /**
+   * FORM-REGEL DIESER SAISON (28.11., lib/resolve/form-regel.ts, docs/design/form-last-kadergroesse-28-11.md): "v2" = Leistung gegen die
+   * Erwartung NACH Regression zur Mitte und Verletzungsabzug einmal je Verletzung; "v1" = wie bis 28.11. Gesetzt beim Anlegen eines Spiels
+   * und beim Saisonwechsel, nie mitten in der Saison.
+   */
+  formRegel?: { seasonId: string; regel: "v1" | "v2" } | null;
+  /**
    * MARKETING-REGEL DIESER SAISON (22.11., lib/marketing/marketing-regel.ts): "an" = Werbegeld, Team-Anteil, Teammarke und Moral-Zuschlag
    * gelten; "aus" = nichts davon. Gesetzt beim Anlegen eines Spiels und beim Saisonwechsel, nie mitten in der Saison. Dazu die Fanfarbe
    * je Team (vier Zahlen, driftet beim Saisonwechsel), ihr Verlauf und der Verlaufstext je Saisonwechsel.
@@ -4508,6 +4521,8 @@ export type SeasonState = {
   wertungsModi?: { seasonId: string; quelle: "saison" | "heute"; modi: Record<string, "team" | "solo"> } | null;
   /** KAMPF-REGEL TDM/MINI-DM (28.11., lib/resolve/kampf-regel.ts): Zielwahl und Laufwege der Gefechte, je Saison. */
   kampfRegel?: { seasonId: string; regel: "alt" | "neu" } | null;
+  /** ZEITFAHREN-STRECKE (28.11., lib/resolve/zeitfahren-strecke.ts): lange Strecke und groesserer Startabstand, je Saison. */
+  zeitfahrenStrecke?: { seasonId: string; regel: "alt" | "lang" } | null;
   /**
    * AUSRUESTUNGS-REGEL DIESER SAISON (22.11., lib/ausruestung/ausruestung-regel.ts): Wechselliste (Besitz, Wirkung, Schmiede, Effekte)
    * je Spieltag, gesetzt beim Laden. Gebuchte Spieltage behalten ihre Stufe. Phase 1a: nur Besitz, Wirkung "keine".

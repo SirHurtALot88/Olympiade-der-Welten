@@ -113,6 +113,9 @@ const NODE = schalter.includes("--node");
 // --hockey-rollen=alt|<json> (28.11., additiv): Messhebel `hockeyRollen` des Motors; ohne den Schalter der Motor-Standard.
 const HK_ROLLEN = (schalter.find((a) => a.startsWith("--hockey-rollen=")) ?? "").slice("--hockey-rollen=".length) || null;
 const BB_REGEL = (schalter.find((a) => a.startsWith("--basketball-regel=")) ?? "").slice("--basketball-regel=".length) || null;
+// --zeitfahren-strecke=alt|lang|<json> (28.11., additiv): Messhebel `zeitfahrenStrecke` des Motors (docs/design/zeitfahren-laenger-28-11.md);
+// ohne den Schalter die Motor-Vorgabe "lang".
+const ZF_STRECKE = (schalter.find((a) => a.startsWith("--zeitfahren-strecke=")) ?? "").slice("--zeitfahren-strecke=".length) || null;
 let nodeSeite = null;
 const browser = NODE ? {
   async close() { if (nodeSeite) nodeSeite.schliessen(); },
@@ -154,6 +157,8 @@ if (BR_FORMAT) await seite.evaluate((w) => window.__arena.breakingFormat(w), BR_
 if (BB_REGEL) await seite.evaluate((w) => window.__arena.basketballRegel(w), BB_REGEL.startsWith("{") ? JSON.parse(BB_REGEL) : BB_REGEL);
 if (HK_ROLLEN) await seite.evaluate((w) => window.__arena.hockeyRollen(w), HK_ROLLEN.startsWith("{") ? JSON.parse(HK_ROLLEN) : HK_ROLLEN);
 if (HK_ROLLEN) console.log(`Hockey-Rollen: ${HK_ROLLEN}`);
+if (ZF_STRECKE) await seite.evaluate((w) => window.__arena.zeitfahrenStrecke(w), ZF_STRECKE.startsWith("{") ? JSON.parse(ZF_STRECKE) : ZF_STRECKE);
+if (ZF_STRECKE) console.log(`Zeitfahren-Strecke: ${ZF_STRECKE}`);
 if (NODE || BB_REGEL) console.log([NODE ? "Motor: Node (--node)" : null, BB_REGEL ? `Basketball-Regel: ${BB_REGEL}` : null].filter(Boolean).join(", "));
 const schalterGesetzt = await setzeBuehneSchalter(seite, BUEHNE_SCHALTER);
 const staffelPaarGesetzt = await setzeStaffelPaarSonde(seite, STAFFEL_PAAR_SCHALTER);

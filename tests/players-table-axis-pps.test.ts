@@ -16,20 +16,12 @@ import { describe, expect, it } from "vitest";
  */
 describe("players table PPs breakdown", () => {
   it("reads the real axis PPs instead of the core stats", async () => {
-    const source = await fs.readFile(
-      path.join(process.cwd(), "app/foundation/players-table/FoundationPlayersTableNewLook.tsx"),
-      "utf8",
-    );
-    const detail = source.slice(
-      source.indexOf("function renderPpsDetail("),
-      source.indexOf("nl-players-pps-detail-note") + 400,
-    );
+    const source = await fs.readFile(path.join(process.cwd(), "app/foundation/spieler-modern/SpielerModern.tsx"), "utf8");
+    const detail = source.slice(source.indexOf("const ppTitel = ("), source.indexOf("const balken = ("));
 
     expect(detail.length).toBeGreaterThan(0);
-    expect(detail).toContain("row.axisPps[key]");
-    // Der alte Kernwert-Zugriff darf in dieser Aufschlüsselung nicht zurückkommen.
-    expect(detail).not.toContain("row.player.coreStats[key]");
-    // Die irreführende "Näherung"-Notiz ist weg.
+    expect(detail).toContain("z.row.axisPps[k]");
+    expect(detail).not.toContain("coreStats");
     expect(detail).not.toMatch(/als Näherung/);
   });
 
