@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Format-Varianten – Katalog und Saisonplan (Mockup 29.11.)</title>
+<!--
+  FORMAT-VARIANTEN (Fable, 29.11.): Uebersicht aller 20 Disziplinen mit Standardformat und Variante, dazu ein Saisonplan mit Varianten.
+  Erklaerung: docs/design/format-varianten-katalog-29-11.md
+  Reines Uebersichts-Mockup: kein App-Code, kein Motor, 0 PixelLab-Generationen. Rahmen, Tokens, Schriften: modern-24-11 (Stil 17./24.11.).
+  ECHT: Standardformate, Wertungsmodi (wertungsmodus-team-solo-28-11.md), rho/Pp der Standardformate (data/generated/disziplin-abnahme.json),
+        Spielplan der 20 Spieltage (Live-Abbild 24.11.), Messwerte der Varianten aus den genannten Papieren.
+  VORSCHLAG / BEISPIEL: Varianten ohne Messung (Stand "Idee"), Wellen, Auslosung des Saisonplans.
+  URL: ?ansicht=katalog|saison  ?d=0..19  ?v=0|1  ?sort=<spalte>&dir=-1|1  ?welle=1|2|3  ?saison=2|3|4  ?still=1
+-->
+<link rel="stylesheet" href="modern-24-11/rahmen.css">
+<link rel="stylesheet" href="modern-24-11/bausteine.css">
+<style>
+.seite.fk{grid-template-columns:minmax(0,1fr) 31rem}
+.seite.fs{grid-template-columns:minmax(0,1fr) 27rem;grid-template-rows:auto minmax(0,1fr)}
+.seite.fs>#s-leiste{grid-column:1/3}
+/* Katalog-Tabelle */
+.tz .dn{display:flex;align-items:center;gap:.5rem;min-width:0}
+.tz .dn img.dic{width:1.5rem;height:1.5rem}
+.tz .dn b{font:400 1.08rem/1.1 var(--haus);color:#fff;overflow:hidden;text-overflow:ellipsis}
+.tz .fm2{display:block;line-height:1.12;min-width:0}
+.tz .fm2 b{display:block;font-weight:600;font-size:1rem;color:var(--tinte);overflow:hidden;text-overflow:ellipsis}
+.tz .fm2 b.var{color:var(--gold)} .tz .fm2 b.kein{color:var(--stumm);font-weight:500}
+.tz .fm2 small{display:block;font-size:.76rem;color:var(--leise);overflow:hidden;text-overflow:ellipsis}
+.md{display:inline-flex;gap:.2rem}
+.md i{font-style:normal;display:inline-grid;place-items:center;height:1.3rem;padding:0 .4rem;border-radius:.2rem;font-size:.7rem;font-weight:700;letter-spacing:.06em;border:1px solid var(--linie);color:var(--stumm);background:transparent}
+.md i.t{color:var(--heim);border-color:rgba(242,160,61,.55);background:rgba(242,160,61,.12)}
+.md i.s{color:var(--gast);border-color:rgba(69,176,201,.55);background:rgba(69,176,201,.12)}
+.md i.p{color:var(--creme);border-color:var(--linie-2);background:rgba(255,255,255,.06)}
+.md i.neu{box-shadow:0 0 0 1px var(--gold)}
+.std{display:inline-flex;align-items:center;height:1.3rem;padding:0 .45rem;border-radius:.2rem;font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--linie-2);color:var(--leise);white-space:nowrap}
+.std.s5{color:#0c1a12;background:var(--gut);border-color:var(--gut)}
+.std.s4{color:var(--gut);border-color:rgba(98,211,148,.6);background:rgba(98,211,148,.1)}
+.std.s3{color:var(--gold);border-color:rgba(240,195,90,.6);background:rgba(240,195,90,.1)}
+.std.s2{color:var(--gast);border-color:rgba(69,176,201,.55);background:rgba(69,176,201,.08)}
+.std.s1{color:var(--leise)}
+.std.s0{color:var(--stumm);border-style:dashed}
+.wl{display:inline-grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:50%;font-weight:700;font-size:.86rem;border:1px solid var(--linie-2);color:var(--leise)}
+.wl.w1{background:var(--gold);color:#17120a;border-color:var(--gold)} .wl.w2{color:var(--gold);border-color:var(--gold)} .wl.w0{border-style:dashed;color:var(--stumm)}
+.rho{font-weight:700;color:var(--tinte)} .rho.z{color:var(--gut)} .rho.k{color:var(--acht)} .rho.u{color:var(--warn)} .rho.o{color:var(--stumm);font-weight:500}
+.tz small.erw{font-size:.7rem;color:var(--stumm);margin-left:.25rem}
+/* Detail rechts */
+.dkf{position:relative;height:7.4rem;flex:none;overflow:hidden;isolation:isolate;border-bottom:1px solid var(--linie);display:flex;flex-direction:column;justify-content:flex-end;padding:.7rem 1rem}
+.dkf::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(6,8,12,.35),rgba(6,8,12,.94))}
+.dkf .bg{position:absolute;inset:0;z-index:-2;background-size:cover;background-position:center 40%}
+.dkf em{font-style:normal;font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:700;display:flex;align-items:center;gap:.4rem}
+.dkf h3{margin:.15rem 0 0;font:400 1.75rem/1.05 var(--haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dkf .rechtsoben{position:absolute;right:.8rem;top:.7rem;display:flex;gap:.3rem}
+.dwahl{display:flex;gap:.3rem;padding:.5rem 1rem 0;flex:none}
+.dwahl a{flex:1;min-width:0;padding:.3rem .55rem;border-radius:.35rem;border:1px solid var(--linie);background:var(--flaeche-2);cursor:pointer;line-height:1.1}
+.dwahl a b{display:block;font:400 1rem/1.1 var(--haus);color:var(--tinte);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .dwahl a small{font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--stumm);font-weight:700}
+.dwahl a.an{border-color:var(--gold);background:linear-gradient(180deg,rgba(240,195,90,.2),rgba(240,195,90,.04))} .dwahl a.an b{color:#fff} .dwahl a.an small{color:var(--gold)}
+.dtx{padding:.55rem 1rem 0;font-size:.95rem;line-height:1.3;color:var(--tinte);flex:none}
+.dgr{display:grid;grid-template-columns:1fr 1fr;gap:.1rem .9rem;padding:.35rem 1rem 0;flex:none}
+.dgr .zeile2{grid-template-columns:auto minmax(0,1fr)} .dgr .zeile2 b{text-align:right;font-size:.92rem;overflow:hidden;text-overflow:ellipsis}
+.dab{padding:.45rem 1rem 0;flex:none}
+.dab h4{margin:0 0 .25rem;font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:600}
+.dab p{margin:0;font-size:.9rem;line-height:1.28;color:var(--leise)} .dab p b{color:var(--tinte);font-weight:600}
+.kan{display:grid;grid-template-columns:2.6rem 1.7rem minmax(0,5rem) minmax(0,1fr);gap:.4rem;align-items:center;font-size:.88rem;white-space:nowrap;height:1.32rem}
+.kan b{color:var(--creme)} .kan span.w{text-align:right;font-weight:700;color:var(--tinte)} .kan span.k{color:var(--leise);overflow:hidden;text-overflow:ellipsis}
+.null0{font-size:.8rem;color:var(--stumm);margin-top:.2rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dfuss{margin-top:auto;padding:.5rem 1rem .7rem;display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;border-top:1px solid var(--linie);font-size:.8rem;color:var(--stumm)}
+.dfuss code{font-family:var(--zahl);color:var(--leise);font-size:.8rem}
+/* Saisonplan */
+.sleiste{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:.3rem;padding:.55rem .7rem .6rem;flex-direction:row!important}
+.sk{display:flex;flex-direction:column;gap:.25rem;padding:.3rem .3rem .35rem;border:1px solid var(--linie);border-radius:.45rem;background:var(--flaeche-2);min-width:0}
+.sk.hatv{border-color:rgba(240,195,90,.55)}
+.sk .ko{display:flex;align-items:baseline;justify-content:space-between;font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--leise);font-weight:700}
+.sk .ko b{font-size:1.02rem;letter-spacing:0;color:var(--creme)}
+.sk .e{display:flex;flex-direction:column;gap:.12rem;padding:.22rem .28rem;border-radius:.3rem;background:rgba(255,255,255,.04);border-left:.18rem solid var(--stumm);min-width:0;cursor:pointer}
+.sk .e.a0{border-left-color:var(--pow)} .sk .e.a1{border-left-color:var(--spe)} .sk .e.a2{border-left-color:var(--men)} .sk .e.a3{border-left-color:var(--soc)}
+.sk .e.v{background:linear-gradient(180deg,rgba(240,195,90,.28),rgba(240,195,90,.08));box-shadow:inset 0 0 0 1px rgba(240,195,90,.6)}
+.sk .e b{font-size:.78rem;font-weight:700;letter-spacing:.04em;color:var(--tinte);display:flex;justify-content:space-between;align-items:center;gap:.2rem}
+.sk .e small{font-size:.7rem;line-height:1.05;color:var(--stumm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.sk .e.v small{color:var(--gold)}
+.sk .e u{text-decoration:none;font-size:.6rem;font-weight:700;padding:0 .22rem;border-radius:.15rem;line-height:1.5}
+.sk .e u.t{background:rgba(242,160,61,.22);color:var(--heim)} .sk .e u.s{background:rgba(69,176,201,.2);color:var(--gast)} .sk .e u.p{background:rgba(255,255,255,.1);color:var(--creme)}
+.vk{display:grid;grid-auto-rows:minmax(0,1fr);gap:.4rem;padding:.6rem .7rem;flex:1;min-height:0}
+.vkk{position:relative;display:grid;grid-template-columns:5.2rem minmax(0,1.05fr) 1.6rem minmax(0,1.25fr) 8.4rem 7.2rem;gap:.7rem;align-items:center;padding:0 .9rem 0 0;border:1px solid rgba(240,195,90,.45);border-radius:.5rem;background:var(--flaeche-2);overflow:hidden;min-height:0;cursor:pointer}
+.vkk:hover{border-color:var(--gold)}
+.vkk .bild{align-self:stretch;background-size:cover;background-position:center;position:relative}
+.vkk .bild::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,8,12,.1),rgba(18,24,36,1))}
+.vkk .bild img{position:absolute;left:.6rem;top:50%;width:2.1rem;height:2.1rem;margin-top:-1.05rem;z-index:1}
+.vkk .a b,.vkk .n b{display:block;font:400 1.2rem/1.1 var(--haus);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vkk .a b{color:var(--leise)} .vkk .n b{color:#fff}
+.vkk small{display:block;font-size:.8rem;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vkk .a em,.vkk .n em{font-style:normal;font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--stumm)} .vkk .n em{color:var(--gold)}
+.vkk .pf{color:var(--gold);font-size:1.3rem;text-align:center}
+.vkk .mo2{line-height:1.2} .vkk .mo2 .gk{font-size:.6rem;display:block}
+.vkk .tg{line-height:1.2;text-align:right} .vkk .tg b{font-size:1.15rem;color:var(--creme)} .vkk .tg .gk{font-size:.6rem;display:block}
+.rg2{padding:.2rem 1rem .5rem;display:flex;flex-direction:column;gap:.1rem;flex:1;min-height:0}
+.rg2 .schritt{display:grid;grid-template-columns:1.7rem minmax(0,1fr);gap:.6rem;padding:.42rem 0;border-top:1px solid rgba(244,230,196,.07)}
+.rg2 .schritt:first-child{border-top:0}
+.rg2 .schritt i{font-style:normal;display:grid;place-items:center;width:1.6rem;height:1.6rem;border-radius:50%;background:var(--gold);color:#17120a;font-weight:700;font-size:.9rem}
+.rg2 .schritt b{display:block;font:400 1.02rem/1.15 var(--haus);color:#fff} .rg2 .schritt span{font-size:.86rem;line-height:1.25;color:var(--leise);display:block}
+.bil{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;padding:.55rem 1rem;border-top:1px solid var(--linie);flex:none}
+.bil div{line-height:1.05} .bil small{display:block;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--leise);font-weight:600} .bil strong{font-size:1.5rem;color:var(--creme)} .bil strong.t1{color:var(--heim)} .bil strong.s1{color:var(--gast)} .bil strong.g1{color:var(--gold)}
+.leg{display:flex;gap:1rem;align-items:center;font-size:.78rem;color:var(--leise);white-space:nowrap}
+.leg>span{display:inline-flex;align-items:center;gap:.35rem}
+.leg i.q{display:inline-block;width:.8rem;height:.8rem;border-radius:.15rem;vertical-align:-.1rem;margin-right:.25rem}
+</style>
+</head>
+<body>
+<script src="modern-24-11/daten.js"></script>
+<script src="modern-24-11/rahmen.js"></script>
+<script src="modern-24-11/tabelle.js"></script>
+<script>
+"use strict";
+RAHMEN.bau({seite:"spielplan",demoTitel:"Mockup 29.11. · Format-Varianten",demo:'<span>Ansicht</span><span id="d-ans"></span><i class="tr"></i><span>Freigegeben bis</span><span id="d-welle"></span><i class="tr"></i><span>Saison</span><span id="d-sai"></span>',
+  demoHinweis:"Standardformate, Modi, rho echt · Varianten ohne Messung, Wellen und Auslosung Vorschlag.",kulisse:15,kulisse2:9});
+var Z={ans:q.get("ansicht")||"katalog",d:+(q.get("d")||15),v:+(q.get("v")||0),sort:q.get("sort")||"nr",dir:+(q.get("dir")||1),welle:+(q.get("welle")||2),sai:+(q.get("saison")||2)};
+$("buehne").innerHTML='<div class="seite fk" id="s-katalog"></div><div class="seite fs" id="s-saison"></div>';
+
+/* ---------- Katalog (Reihenfolge = DN aus rahmen.js) ----------
+   m: Wertungsmodi T = Team-Score, S = Solo-Duelle, P = Vierergruppe (Platz 1 bis 4)
+   st: 5 live · 4 im Motor · 3 Prototyp · 2 Konzept/Modell · 1 Idee · 0 keine Empfehlung      w: Welle 1..3, 0 = keine */
+var ST=["offen","Idee","Konzept","Prototyp","im Motor","live"];
+var NS=["Keiner. Die Disziplin behält ihr Standardformat.","Konzept mit Mockup und Erklärung, danach eine Vorab-Sonde (rho, Pp) – erst dann bauen.","Bau im Motor neben dem Standardformat, Pflichtabnahme (rho je Spiel, Pp auf zwei Saatstämmen), Anzeige mit Sichtprüfung.","Vom Prototyp in den Motor übernehmen, Pflichtabnahme im Motor, Anzeige mit Sichtprüfung.","Formatwahl im Spielstand statt Schalter, Messung auffrischen, Anzeige prüfen.","Die Wahl vom Hash je Spiel in den Saison-Stempel überführen und im Spielplan zeigen."];
+var CH=["Kampf","Vierergruppe","Vierergruppe","Bühne","Bahn","Vierergruppe · Bahn","Bahn","Bahn","Bühne","Feldspiel","Bühne","Bühne","Vierergruppe · Bahn","Bühne","Bühne","Feldspiel","Feldspiel","Bühne","Bühne","Bühne"];
+var K=[
+ {std:"Gefecht bis ein Team aus ist",ss:"alle gleichzeitig, kein Respawn",m:"T",rho:.910,pp:"13,0 / 12,9",
+  V:[{n:"Die Brücke",ss:"1 gegen 1 auf dem Steg, Slot gegen Slot",m:"TS",st:1,w:3,a:"L",re:"offen",tx:"Ein schmaler Steg über der Grube. Je Paarung ein Zweikampf: schieben, schlagen, halten – wer fällt, verliert. Der erste TDM-Modus mit echten Solo-Duellen.",sieg:"gewonnene Zweikämpfe (Solo) oder gefallene Gegner (Team)",kan:[["POW",28,"Schub und Schlag"],["HEA",20,"Stand an der Kante"],["STA",14,"Halten über die Dauer"],["SPI",12,"Aufbäumen"],["CHA",10,"Einschüchtern"]],nu:"Torment 2, Awareness 2: keine Zielwahl-Tricks",ri:"Kampf-Zielwahl ist erst seit 28.11. scharf; ein 1v1 misst jeden nur an einem Gegner.",an:"walk · angriff · treffer · tod (Sturz)",q:"Brainstorm 08.11. Abschnitt 3.2 („Die Brücke“), hier als 1v1 gedreht"}]},
+ {std:"Vierer-FFA mit Rollenrunden",ss:"4 Teams, alle gegen alle",m:"P",rho:.800,pp:"6,8 / 6,9",
+  V:[{n:"Der Spießrutenlauf",ss:"jeder läuft einmal durch die Gasse der anderen",m:"P",st:1,w:3,a:"L",re:"offen",tx:"Jeder läuft einmal durch die Gasse aller Gegner, die zuschlagen dürfen. Gewertet wird, wie weit er kommt und wie hart er selbst zuschlägt.",sieg:"Strecke plus eigene Treffer, Platz 1 bis 4 je Team",kan:[["TOR",24,"Schlag in der Gasse"],["HEA",20,"Einstecken"],["POW",16,"Wucht"],["STA",16,"Strecke"],["WIL",14,"Weiterlaufen"]],nu:"keine Taktik aus Intelligence, kein Publikum",ri:"Sehr nah an Breaking. Nur eine der beiden Disziplinen sollte dieses Bild bekommen.",an:"walk · angriff · treffer · tod",q:"Brainstorm 08.11. Abschnitt 3.1"}]},
+ {std:"Fünf Punkte frei",ss:"4 Teams, Besitz ohne Besatzung",m:"P",rho:.882,pp:"9,9 / 11,8",
+  V:[{n:"Gefecht je Ort",ss:"4 Teams, drei Orte, je Ort ein Gefecht",m:"P",st:4,w:0,a:"S",re:"bestanden (22.11.)",tx:"Das Format bis zum 22.11.: drei Orte, an jedem ein Gefecht. Liegt als Rückweg im Motor und ist per Fingerabdruck geschützt. Als Variante nur, wenn Chris abgelöste Formate zurückhaben will.",sieg:"gewonnene Orte, Platz 1 bis 4",kan:[["CHA",20,"Führung am Ort"],["INT",16,"Ortswahl"],["SPI",16,"Zusammenhalt"],["TOR",12,"Gefecht"],["POW",10,"Gefecht"]],nu:"—",ri:"Wirkt neben den Fünf Punkten älter („kein Gefälle“). Empfehlung: nicht zurückholen.",an:"vorhanden",q:"CLAUDE.md, BATTLEFIELD-ORTE3"},
+     {n:"Die Belagerung",ss:"ein Team hält das Fort, drei stürmen",m:"P",st:1,w:3,a:"L",re:"offen",tx:"Eine Seite hält ein Fort, die anderen stürmen; danach wird getauscht.",sieg:"Haltezeit und Eroberungen, Platz 1 bis 4",kan:[["CHA",20,"Kommando"],["INT",16,"Angriffsweg"],["SPI",16,"Wall"],["TOR",12,"Sturm"]],nu:"—",ri:"Der Pod ist gerade erst (28.11.) neu gebaut. Nicht anfassen, bevor er gelaufen ist.",an:"walk · angriff · treffer · tod",q:"Brainstorm 08.11. Abschnitt 3.2"}]},
+ {std:"Hantel-Duell („Das Podest“)",ss:"1 gegen 1 je Slot",m:"TS",rho:.887,pp:"7,9 / 5,2",
+  V:[{n:"Die Schicht (Sandsack)",kz:"Schicht",ss:"6 gegen 6 tragen an drei Stationen",m:"TS",st:4,w:1,a:"M",re:"0,882 · Pp 15 / 17",tx:"150 Sekunden Sandsäcke an drei Stationen mit steigender Last; es zählt die geschaffte Arbeit. Im Motor gebaut und gemessen, aber die App setzt den Schalter nie. Es fehlen Bühnenbild, HUD, Boxscore.",sieg:"geschaffte Arbeit (Team) oder Tragenote Platz gegen Platz (Solo)",kan:[["POW",28,"Traglast"],["CHA",23,"Wagnis, Doppeln"],["HEA",16,"Traglast, Pausen"],["DET",12,"Biss an der Grenzlast"],["WIL",7,"Pausenschwelle"]],nu:"Stamina wiegt nur 2: kein Zermürbungsrennen",ri:"Messung vom 05.10., also vor Formkarten und neuer Kaderfamilie – neu messen.",an:"walk (Tragepose aus walk) · treffer (Rutscher)",q:"gewichtheben-sandsack-finale-wegc-format-05-10.md · gewichtheben-formate-remake-17-11.md"},
+     {n:"Die Grube (Tauziehen)",kz:"Grube",ss:"alle zwölf, fünf Schweizer Runden 1 gegen 1",m:"TS",st:3,w:2,a:"M",re:"0,895 · Pp 14 / 14",tx:"Zwölf Zieher rund um einen Schacht, je zwei Gegner an einem Seil. Fünf Runden, die Paarungen folgen dem Zwischenstand. Wer verliert, geht baden. Spielbarer Prototyp neben dem Motor.",sieg:"Rangfolge aller zwölf, Rangpunkte (Team) oder gewonnene Züge (Solo)",kan:[["POW",28,"Zug"],["CHA",23,"Vollzug, Grubenblick"],["HEA",16,"Zug, Stand"],["DET",12,"Aufbäumen"],["WIL",7,"Kante"]],nu:"Stamina 2: Ausdauer nur über die Erholung zwischen den Runden",ri:"Der gemeinsame Ring fällt durch (rho 0,54). Nur die Schweizer Fassung trägt.",an:"walk · angriff (Zug) · treffer · tod (Sturz in den Schacht)",q:"format-varianten-machbarkeit-08-11.md · public/mockups/tauziehen-prototyp.html"}]},
+ {std:"Canyon",ss:"gemeinsame Wand, drei Wege, Engstelle",m:"TS",rho:.815,pp:"16,3 / 23,8",
+  V:[{n:"Die steigende Flut",ss:"alle an einer Wand, von unten steigt das Wasser",m:"TS",st:1,w:3,a:"M",re:"offen",tx:"Alle klettern an der Canyon-Wand, von unten steigt die Flut. Wer erwischt wird, ist raus; am Ende zählen Höhe und Überleben.",sieg:"Ausscheide-Reihenfolge plus Höhe",kan:[["STA",26,"Pump über die Dauer"],["DET",16,"Weitersteigen"],["SPD",12,"Vorsprung zur Flut"],["DEX",12,"Griffe"],["HEA",10,"Stürze wegstecken"]],nu:"keine Taktikwahl aus Intelligence",ri:"Climbing liegt bei rho 0,815 und Pp 23,8 – wenig Luft. Erst nach einer Rezept-Runde.",an:"walk (Klettern wie heute) · treffer · tod",q:"Brainstorm 08.11. Abschnitt 3.2"}]},
+ {std:"Staffel, ganze Runde",ss:"4 Teams, Übergabe, Puste",m:"P",rho:.958,pp:"14,0 / 17,3",
+  V:[{n:"Die Verfolgung",ss:"Start gegenüber, wer einholt, gewinnt",m:"P",st:1,w:3,a:"M",re:"offen",tx:"Die Teams starten an gegenüberliegenden Punkten eines Rings. Wer eingeholt wird, scheidet aus.",sieg:"Reihenfolge des Einholens, Platz 1 bis 4",kan:[["SPD",24,"Tempo"],["STA",16,"Puste"],["SPI",16,"Zug für das Team"],["AWA",12,"Übergabe"]],nu:"—",ri:"Dieselben Läufer, dieselbe Übergabe – nah an einer bloßen Verkleidung. Schwächster Kandidat der Pods.",an:"walk",q:"Brainstorm 08.11. Abschnitt 3.3 (zurückgestellt)"}]},
+ {std:"Einzelstart gegen die Uhr",ss:"einer nach dem anderen, lange Strecke",m:"TS",rho:.932,pp:"12,0 / 12,5",
+  V:[{n:"Parallel-Slalom",kz:"Parallel",ss:"1 gegen 1 auf zwei gespiegelten Spuren",m:"TS",st:1,w:2,a:"S",re:"wie Standard",tx:"Zwei Fahrer gleichzeitig auf gespiegelten Spuren, Slot gegen Slot. Die Mechanik je Meter bleibt, neu ist das direkte Duell im Bild – echte Solo-Duelle statt „Platz gegen Platz“.",sieg:"gewonnene Läufe (Solo) oder Punktesumme (Team)",kan:[["DEX",25,"Kurven"],["SPD",22,"Geraden"],["INT",18,"Linie"],["STA",15,"Puste je Meter"],["AWA",12,"Bremspunkte"]],nu:"—",ri:"Wenig Neues im Ablauf. Der Brainstorm sah hier kein Potenzial; das ist die kleinste ehrliche Variante.",an:"walk",q:"neu (29.11.)"}]},
+ {std:"Hürdenlauf",ss:"alle gleichzeitig, Rempler",m:"TS",rho:.890,pp:"8,5 / 9,9",
+  V:[{n:"Die Hatz",kz:"Hatz",ss:"Wellen, die Letzten scheiden aus",m:"TS",st:5,w:1,a:"S",re:"0,823",tx:"Fünf kurze Wellen, nach jeder erwischt es die Letzten. Man muss nicht der Schnellste sein, nur nicht der Letzte. Läuft schon – heute würfelt ein Hash je Spiel zwischen Hürdenlauf, Hatz und HYROX.",sieg:"Ausscheide-Reihenfolge, Rangpunkte",kan:[["SPD",18,"Antritt je Welle"],["DET",15,"Antritt, Endtempo"],["WIL",14,"Wegstecken"],["TOR",14,"Rempler"],["DEX",12,"Hürden"]],nu:"Stamina 4: Neustart je Welle als Bremse",ri:"Gebaut und gemessen. Offen ist nur, dass die Wahl vom Hash je Spiel in den Saison-Stempel wandert.",an:"vorhanden",q:"hatz-optik-konzept-17-11.md · disziplin-abnahme.json (spurt-mischung)"},
+     {n:"HYROX",ss:"Stationen in der Halle",m:"TS",st:5,w:1,a:"S",re:"0,895",tx:"Laufen und Stationen im Wechsel in der Halle. Läuft schon, gleiche Wahl per Hash wie die Hatz.",sieg:"Zieleinlauf, Platzpunkte",kan:[["SPD",18,"Laufstücke"],["DET",15,"Stationen"],["WIL",14,"Durchziehen"],["TOR",14,"Kontakt"],["POW",10,"Schlitten, Last"]],nu:"Stamina 4",ri:"Mischung aller drei Formate: Pp 17,7 / 22,0 – im Rahmen, aber die engste Stelle.",an:"vorhanden",q:"hyrox-optik-konzept-17-11.md"}]},
+ {std:"Duell je Platz",ss:"1 gegen 1 je Slot (Doppel = ein Platz)",m:"TS",rho:.861,pp:"7,8 / 6,4",
+  V:[{n:"Rundlauf",ss:"alle zwölf um einen Platz",m:"TS",st:1,w:2,a:"M",re:"offen",tx:"Alle laufen um das Feld, jeder schlägt einen Ball und läuft weiter. Wer verfehlt, verliert ein Leben; die letzten zwei spielen aus.",sieg:"Ausscheide-Reihenfolge, Rangpunkte",kan:[["INT",22,"Ball lesen"],["AWA",20,"Stellung"],["SPI",18,"Druck halten"],["DEX",12,"Schlag"],["STA",12,"Laufen"]],nu:"keine Schlaghärte aus Power",ri:"Braucht wie Knockout mehrere Leben und eine Neuauslosung der Reihe, sonst hat der Erste zu wenig Daten.",an:"walk · angriff (Schlag)",q:"Brainstorm 08.11. Abschnitt 3.1"}]},
+ {std:"Eishockey-Spiel",ss:"Feldspiel mit Torwart, Checks, Strafen",m:"T",rho:.681,pp:"16,2 / 20,3",
+  V:[{n:"Shootout",ss:"je Schütze 20 Sekunden gegen den Torwart",m:"TS",st:2,w:1,a:"M",re:"0,83 (Modell)",tx:"Jeder Schütze hat 20 Sekunden: Puck aus der Reihe holen, zur Linie, abziehen, nächster Puck – jeder liegt 1,6 m weiter weg. Chris hat „bau das“ gesagt.",sieg:"Tore (Team) oder Schütze gegen Schütze (Solo)",kan:[["POW",18,"Härte, Direktschuss"],["HEA",18,"Genauigkeit, Puste"],["SPD",12,"Weg zum Puck"],["SPI",12,"Puste, Härte"],["STA",10,"Puste"],["TOR",10,"Genauigkeit"]],nu:"Intelligence 0, Charisma 0: keine Finte, keine Ansage",ri:"Trägt nur, wenn der Spielerwert zu ¾ die Schussqualität bucht. Mit reinen Toren 0,53.",an:"walk · angriff · treffer (Parade)",q:"hockey-shootout-konzept-29-11.md (Branch claude/hockey-shootout-konzept-29-11)"},
+     {n:"Der Durchbruch",ss:"ein Puckträger gegen sechs Verteidiger",m:"T",st:1,w:3,a:"L",re:"offen",tx:"Kein Tor, kein Torwart: Der Träger muss die ganze Eisfläche durchqueren, die Verteidiger dürfen ihn checken, bis er liegt. Rollen tauschen nach jedem Lauf.",sieg:"Zonenpunkte je Lauf, Summe",kan:[["POW",18,"Check"],["HEA",18,"Aufstehen"],["SPD",12,"Strecke"],["SPI",12,"Blocker"],["TOR",10,"Check-Härte"]],nu:"Intelligence 0, Charisma 0",ri:"Echtzeit-Mehrkörper auf dem Eis – dieselbe Baustelle wie das Feldspiel.",an:"walk · angriff · treffer · tod",q:"Brainstorm 08.11. Abschnitt 4.2"}]},
+ {std:"Auftritt, drei Runden",ss:"jeder für sich vor der Jury",m:"TS",rho:.881,pp:"9,9 / 10,1",
+  V:[{n:"Das Niederbrüllen",kz:"Niederbrüllen",ss:"1 gegen 1 gleichzeitig auf der Bühne",m:"TS",st:1,w:2,a:"M",re:"offen",tx:"Zwei stehen gleichzeitig auf der Bühne und dürfen einander unterbrechen. Wer die Menge hält, gewinnt den Durchgang.",sieg:"gewonnene Durchgänge (Solo) oder Jurypunkte (Team)",kan:[["CHA",27,"Menge halten"],["SPI",16,"Konter"],["DET",14,"Durchhalten gegen Zwischenrufe"],["POW",11,"Lautstärke"],["INT",10,"Pointe"]],nu:"—",ri:"Das Ergebnis hängt am Gegenüber – der eigene Wert braucht eine Referenz, sonst misst man die Paarung.",an:"walk · angriff · treffer",q:"Brainstorm 08.11. Abschnitt 3.1"}]},
+ {std:"Brett gegen Brett, drei Partien",ss:"1 gegen 1 je Slot",m:"S",rho:.949,pp:"12,5 / 11,8",
+  V:[{n:"Blitz-Gauntlet",kz:"Blitz-Kette",ss:"Sieger bleibt am Brett – mit seiner Restzeit",m:"T",st:1,w:2,a:"S",re:"offen",tx:"Ein Brett, eine Kette: Wer gewinnt, bleibt sitzen, aber die Uhr läuft weiter. Gibt Speed-Schach erstmals einen Team-Score.",sieg:"verbliebene Spieler der Kette",kan:[["INT",28,"Zugqualität"],["AWA",21,"Fallen sehen"],["DET",14,"mit wenig Zeit"],["WIL",14,"Serie halten"],["SPD",10,"Zugtempo"]],nu:"—",ri:"Nur mit der Restzeit-Regel ein anderes Spiel. In einer Kette spielen die Hinteren oft gar nicht – dann fehlt ihr Wert.",an:"keine Bewegung nötig",q:"Brainstorm 08.11. Abschnitt 3.1"}]},
+ {std:"Hindernisbahn, langer Kurs",ss:"4 Teams, Fallen, Rempler",m:"P",rho:.869,pp:"21,0 / 24,1",
+  V:[{n:"Sturm auf die Burg",ss:"Verteidiger an den Fallen, Stürmer am Hang",m:"P",st:1,w:3,a:"L",re:"offen",tx:"Das Finale des Originals: Eine Seite verteidigt mit Wasserkanonen und Fallen, die anderen stürmen. Danach Seitenwechsel.",sieg:"Burg erreicht und Zeit, Platz 1 bis 4",kan:[["WIL",22,"Sturm"],["DET",18,"Wieder aufstehen"],["CHA",14,"Wachen: Einschüchtern"],["INT",11,"Weg wählen"]],nu:"—",ri:"Pp 24,1 steht schon an der Schranke. Vier Teams mit zwei Rollen sind schwer fair zu takten.",an:"walk · angriff · treffer · tod",q:"Brainstorm 08.11. Abschnitt 3.1"}]},
+ {std:"Tag-Team 1 gegen 1",ss:"je Team einer im Ring, Wechsel",m:"T",rho:.915,pp:"10,0 / 13,9",
+  V:[{n:"Gauntlet",ss:"Kette: Sieger bleibt mit seinem Stand",m:"T",st:4,w:1,a:"S",re:"0,856",tx:"Das Format bis zum 22.11.: Einer leidet, einer fügt zu, der Sieger bleibt mit seinen Rest-HP stehen. Liegt als Rückweg im Motor, mit eigenen Ankern und eigener Referenz.",sieg:"verbliebene Spieler der Kette",kan:[["WIL",28,"Aushalten"],["TOR",22,"Zufügen"],["HEA",18,"Aushalten"],["POW",10,"Spitzenmoment"],["DET",10,"Technik"]],nu:"Charisma 0, Speed 0, Awareness 0, Spirit 0",ri:"Bei 2 je Seite nur 0,70. Kostet fast nichts – braucht nur Chris’ Ja, dass abgelöste Formate als Variante zurückdürfen.",an:"vorhanden",q:"breaking-tagteam-22-11.md · BREAKING-GAUNTLET"},
+     {n:"Die zwölf Pfähle",ss:"alle zwölf gleichzeitig, reihum ein Henker",m:"T",st:1,w:3,a:"L",re:"offen",tx:"Alle am Pfahl unter Dauerlast, jede Runde löst sich einer als Henker und setzt einem Gegner zu. Wer bricht, ist raus.",sieg:"Bruch-Reihenfolge, Rangpunkte",kan:[["WIL",28,"Dauerlast"],["TOR",22,"Stoß"],["HEA",18,"Dauerlast"],["POW",10,"Stoß"],["DET",10,"Durchhalten"]],nu:"Dauerlast nicht über Stamina (8)",ri:"Eigener Bauer nötig; zwölf gleichzeitige Stände.",an:"walk · angriff · treffer · tod",q:"Brainstorm 08.11. Abschnitt 4.4"}]},
+ {std:"Drei Gänge an der Tafel",ss:"alle gleichzeitig, Menge zählt",m:"TS",rho:.950,pp:"10,7 / 10,7",
+  V:[{n:"Das Ekelroulette",kz:"Ekelroulette",ss:"Gang für Gang: essen oder passen",m:"TS",st:1,w:2,a:"M",re:"offen",tx:"Jede Runde ein Gang, jeder entscheidet: essen oder passen. Passen kostet, essen kann schiefgehen. Wer zweimal passt oder einmal aufgibt, ist raus.",sieg:"Ausscheide-Reihenfolge plus gegessene Gänge",kan:[["WIL",26,"trotzdem essen"],["HEA",22,"es bei sich behalten"],["STA",22,"viele Runden"],["DET",16,"letzte Gänge"],["INT",8,"wann passen"]],nu:"—",ri:"Entscheidungen statt Zähler: Die Wahl muss aus der Eignung kommen, nicht aus dem Würfel.",an:"keine Bewegung nötig · treffer",q:"Brainstorm 08.11. Abschnitt 3.1"}]},
+ {std:"Basketball-Spiel",ss:"Feldspiel, Zonen, Defense",m:"T",rho:.853,pp:"14,3 / 18,6",
+  V:[{n:"Dreier-Shootout 1 gegen 1",kz:"Dreier 1v1",ss:"Slot gegen Slot, 30 Sekunden, fünf Ständer",m:"TS",st:2,w:1,a:"M",re:"0,87–0,92 (Modell)",tx:"Zwei Schützen gleichzeitig an zwei Körben. Fünf Ständer mit je vier Bällen (der vierte ist der Moneyball, 2 Punkte), dazwischen zwei tiefe Bälle für 3. Wer in 30 Sekunden mehr Punkte wirft, gewinnt das Duell.",sieg:"gewonnene Duelle (Solo) oder Punktesumme (Team)",kan:[["SPI",22,"Wurf, Moneyball"],["INT",16,"Wurf, tiefer Ball"],["AWA",14,"Wurf, Griff zum Ball"],["CHA",11,"Moneyball, Heißlaufen"],["SPD",10,"Ständerwechsel"],["DEX",8,"Wurf"]],nu:"Health 0, Will 0, Determination 0: kein „Nerven“-Kanal über Willen",ri:"Wie beim Hockey-Shootout: mit reinen Punkten nur 0,78, erst die Wurfgüte hebt es. Modellzahlen sind optimistisch.",an:"walk · angriff (Wurf wie im Feldspiel)",q:"format-varianten-katalog-29-11.md Abschnitt 4 · scripts/miss-basketball-dreier-modell.mjs"},
+     {n:"Knockout",ss:"alle zwölf in einer Reihe, ein Korb, vier Leben",m:"TS",st:3,w:2,a:"M",re:"0,81–0,86 · Pp 17–21",tx:"Alle in einer Reihe an der Freiwurflinie, zwei Bälle. Trifft der Hintermann vor dir, verlierst du ein Leben. Nach jedem Umlauf wird neu gelost.",sieg:"Ausscheide-Reihenfolge, Rangpunkte",kan:[["SPI",22,"Freiwurf, Korbleger"],["INT",16,"Sprungwurf"],["AWA",14,"Abpraller"],["CHA",11,"Druck im Nacken"],["SPD",10,"Sprint zum Abpraller"]],nu:"Health 0, Will 0, Determination 0",ri:"Ein Strom lag bei Pp 29,4; Spirit liegt über, Awareness unter der Matrix. Median ~6 Minuten.",an:"walk · angriff",q:"format-varianten-basketball-knockout-08-11.md · basketball-knockout-prototyp.html"}]},
+ {std:"Football-Spiel",ss:"Feldspiel mit Downs und Spielzügen",m:"T",rho:.818,pp:"17,6 / 15,9",
+  V:[{n:"Die Hai-Gasse",ss:"Läufer und Blocker gegen zwei Tackler",m:"T",st:1,w:3,a:"L",re:"offen",tx:"Eine schmale Gasse zwischen zwei Becken. Durchbruch oder Wasser. Achtung: Das Konzept vom 08.11. rechnete mit dem Football-Override (Power 22). Der ist seit 14.11. weg – die Matrix führt jetzt Spirit 25.",sieg:"Punkte je Durchgang, Summe",kan:[["SPI",25,"Zusammenspiel Läufer und Blocker"],["TOR",16,"Tackle-Härte"],["HEA",14,"Einstecken"],["AWA",11,"Lücke lesen"],["WIL",10,"Nachsetzen"]],nu:"Power wiegt nur noch 6: kein reiner Kraft-Drill",ri:"Muss gegen die Matrix neu gerechnet werden. Football besteht inzwischen im Standard (0,818 / Pp 17,6) – kein Druck mehr.",an:"walk · angriff · treffer · tod (Sturz ins Wasser)",q:"Brainstorm 08.11. Abschnitt 4.1 (veraltet)"}]},
+ {std:"Kür vor der Jury",ss:"jeder für sich",m:"TS",rho:.926,pp:"10,7 / 12,4",
+  V:[{n:"Vorlegen – Nachmachen",ss:"1 gegen 1 auf dem Eis, Element für Element",m:"TS",st:0,w:0,a:"M",re:"offen",tx:"Einer legt ein Element vor, der andere muss es stehen. Die einzige Idee, die ohne Kraft und Härte auskommt – die Matrix kennt hier weder Power noch Health noch Torment. Keine Empfehlung.",sieg:"gestandene Elemente je Duell",kan:[["CHA",28,"Ausdruck"],["DEX",18,"Element stehen"],["SPI",16,"Vorlage wagen"],["AWA",14,"Timing"],["SPD",10,"Anlauf"]],nu:"Power, Health, Stamina, Torment 0: nichts Brutales möglich",ri:"Chris vermutet selbst kein Potenzial. Eiskunstlauf bleibt Eiskunstlauf.",an:"walk · treffer (Sturz)",q:"Brainstorm 08.11. Abschnitt 3.3 · Idee neu"}]},
+ {std:"Duell je Bahn",ss:"1 gegen 1 je Slot",m:"TS",rho:.870,pp:"11,4 / 10,7",
+  V:[{n:"Die Mêlée",kz:"Mêlée",ss:"alle zwölf im Ring, ein Treffer kostet ein Leben",m:"TS",st:1,w:2,a:"M",re:"offen",tx:"Alle gleichzeitig im Ring. Wer getroffen wird, verliert ein Leben; zuletzt stehen gewinnt. Vorab gewürfelt wie die Bühne, nicht in Echtzeit.",sieg:"Ausscheide-Reihenfolge, Rangpunkte",kan:[["TOR",25,"Angriffsdruck"],["DEX",20,"Parade"],["SPD",16,"Ausfall"],["AWA",15,"Rücken frei halten"],["POW",10,"Durchschlag"]],nu:"—",ri:"Fechten ist schon einmal als Echtzeit-Feldspiel gescheitert (rho 0,15). Nur als vorab gewürfelte Bühne.",an:"walk · angriff · treffer · tod",q:"Brainstorm 08.11. Abschnitt 3.1"}]},
+ {std:"Schatzsuche",ss:"jeder für sich, Truhen, mehrere Wege",m:"TS",rho:.831,pp:"23,7 / 15,1",
+  V:[{n:"Das Verhör",ss:"einer sitzt, die anderen fragen",m:"TS",st:1,w:3,a:"L",re:"offen",tx:"Einer sitzt auf dem Stuhl, die Gegner setzen ihn unter Druck. Gewertet wird, wie lange er standhält und wie schnell er selbst ein Geständnis holt.",sieg:"Standzeit plus erzwungene Geständnisse",kan:[["INT",18,"Widerspruch finden"],["TOR",17,"Druck"],["SPI",13,"Standhalten"],["WIL",12,"Standhalten"],["CHA",9,"Ausrede"]],nu:"—",ri:"I-Spy steht bei Pp 23,7 an der Schranke. Zuletzt.",an:"walk · angriff · treffer",q:"Brainstorm 08.11. Abschnitt 3.1"}]}
+];
+function hauptV(i){var V=K[i].V;for(var k=0;k<V.length;k++)if(V[k].w>0)return V[k];return V[0]}
+function modi(m,neu){return '<span class="md">'+(m==="P"?'<i class="p" title="Vierergruppe: Platz 1 bis 4">Gruppe</i>':'<i class="'+(m.indexOf("T")>=0?"t":"")+(neu==="T"?" neu":"")+'" title="Team-Score">Team</i><i class="'+(m.indexOf("S")>=0?"s":"")+(neu==="S"?" neu":"")+'" title="Solo-Duelle">Solo</i>')+'</span>'}
+function neuerModus(i,v){var a=K[i].m,b=v.m;if(a==="P"||b==="P")return "";if(b.indexOf("S")>=0&&a.indexOf("S")<0)return "S";if(b.indexOf("T")>=0&&a.indexOf("T")<0)return "T";return ""}
+function rhoK(x){return x>=.8?"z":x>=.75?"k":"u"}
+function stand(v){return '<span class="std s'+v.st+'" title="'+(v.st===0?"keine Empfehlung":ST[v.st])+'">'+(v.st===0?"keine":ST[v.st])+'</span>'}
+function welle(v){return '<span class="wl w'+v.w+'" title="'+(v.w?"Welle "+v.w:"keine Welle")+'">'+(v.w||"–")+'</span>'}
+
+/* ---------- (1) Katalog ---------- */
+function zeichneKatalog(){
+  var rows=K.map(function(k,i){return {i:i,k:k,v:hauptV(i)}});
+  var T=tafel({rows:rows,sort:Z.sort,dir:Z.dir,zeilen:20,cols:[
+    {k:"nr",t:"#",w:"1.5rem",wert:function(x){return x.i},html:function(x){return '<span class="t" style="color:var(--stumm)">'+(x.i+1)+'</span>'}},
+    {k:"n",t:"Disziplin",w:"12.4rem",wert:function(x){return DN[x.i][0]},html:function(x){return '<span class="dn">'+dIcon(x.i)+'<b>'+DN[x.i][0]+'</b><span class="ac'+DA[x.i]+'" style="font-size:.7rem;font-weight:700">'+AX[DA[x.i]]+'</span></span>'}},
+    {k:"std",t:"Standardformat",w:"minmax(11rem,1.15fr)",wert:function(x){return x.k.std},html:function(x){return '<span class="fm2"><b>'+x.k.std+'</b><small>'+x.k.ss+'</small></span>'}},
+    {k:"ms",t:"Modus heute",w:"6.4rem",wert:function(x){return x.k.m},tip:"Zulässige Wertungsmodi des Standardformats (28.11.)",html:function(x){return modi(x.k.m)}},
+    {k:"rs",t:"rho",w:"3rem",r:1,wert:function(x){return x.k.rho},tip:"rho je Spiel des Standardformats (disziplin-abnahme.json). Mindestschranke 0,75, Ziel über 0,80.",html:function(x){return '<span class="rho t '+rhoK(x.k.rho)+'">'+de(x.k.rho,2)+'</span>'}},
+    {k:"var",t:"Variante",w:"minmax(12rem,1.75fr)",wert:function(x){return x.v.n},html:function(x){return '<span class="fm2"><b class="'+(x.v.w?"var":"kein")+'">'+x.v.n+(x.k.V.length>1?' <small style="display:inline;color:var(--stumm)">+'+(x.k.V.length-1)+'</small>':"")+'</b><small>'+x.v.ss+'</small></span>'}},
+    {k:"mv",t:"Modus Variante",w:"6.4rem",wert:function(x){return x.v.m},tip:"Goldener Rand: diesen Modus gibt es in der Disziplin heute nicht",html:function(x){return modi(x.v.m,neuerModus(x.i,x.v))}},
+    {k:"rv",t:"rho Variante",w:"9.4rem",wert:function(x){var m=/0,(\d+)/.exec(x.v.re);return m?+("0."+m[1]):0},tip:"gemessen (Motor/Prototyp), Modell oder offen",html:function(x){return '<span class="rho t '+(/0,/.test(x.v.re)?"":"o")+'">'+x.v.re+'</span>'}},
+    {k:"st",t:"Stand",w:"6.6rem",wert:function(x){return x.v.st},html:function(x){return stand(x.v)}},
+    {k:"a",t:"Aufwand",w:"3.6rem",wert:function(x){return "SML".indexOf(x.v.a)},html:function(x){return '<b class="t">'+x.v.a+'</b>'}},
+    {k:"w",t:"Welle",w:"2.8rem",r:1,wert:function(x){return x.v.w||9},html:function(x){return welle(x.v)}}],
+    zeile:function(x){return {cls:"klick "+(x.i===Z.d?"an":""),attr:'data-d="'+x.i+'"'}}});
+  var n=[0,0,0,0];K.forEach(function(k,i){n[hauptV(i).w]++});
+  var links='<section class="pan"><div class="pk"><h2>20 Disziplinen · Standard und Variante</h2><span class="tag go">Achse Format</span><span class="sp"></span>'+
+    '<small class="u">Farbig = zulässiger Wertungsmodus · goldener Rand = Modus, den es in der Disziplin heute nicht gibt</small></div>'+T.html+
+    '<div class="tfuss"><span>Welle 1: <b style="color:var(--gold)">'+n[1]+'</b> · Welle 2: <b style="color:var(--tinte)">'+n[2]+'</b> · Welle 3: <b style="color:var(--tinte)">'+n[3]+'</b> · keine Empfehlung: '+n[0]+'</span><span class="sp"></span><span>Jede Variante liest nur Attribute, die die Matrix der Disziplin gewichtet. Abnahme je Format: rho ≥ 0,75, Pp ≤ 25.</span></div></section>';
+  var k=K[Z.d],v=k.V[Math.min(Z.v,k.V.length-1)],mx=v.kan[0][1];
+  var rechts='<section class="pan"><div class="dkf"><i class="bg" style="background-image:url('+kul(Z.d)+')"></i><span class="rechtsoben">'+stand(v)+welle(v)+'</span>'+
+    '<em>'+dIcon(Z.d)+DN[Z.d][0]+' · '+CH[Z.d]+'</em><h3>'+v.n+'</h3></div>'+
+    (k.V.length>1?'<div class="dwahl">'+k.V.map(function(x,j){return '<a class="'+(x===v?"an":"")+'" data-v="'+j+'"><small>Variante '+(j+1)+'</small><b>'+x.n+'</b></a>'}).join("")+'</div>':"")+
+    '<div class="dtx">'+v.tx+'</div>'+
+    '<div class="dgr"><div class="zeile2"><span>Standard</span><b>'+k.std+'</b></div><div class="zeile2"><span>Modus</span><b>'+modi(k.m)+' → '+modi(v.m,neuerModus(Z.d,v))+'</b></div>'+
+      '<div class="zeile2"><span>rho Standard</span><b class="t rho '+rhoK(k.rho)+'">'+de(k.rho,3)+'</b></div><div class="zeile2"><span>rho Variante</span><b class="t">'+v.re+'</b></div>'+
+      '<div class="zeile2"><span>Pp Standard</span><b class="t">'+k.pp+'</b></div><div class="zeile2"><span>Aufwand</span><b>'+({S:"klein",M:"mittel",L:"groß"})[v.a]+'</b></div></div>'+
+    '<div class="dab"><h4>Wer gegen wen · was zählt</h4><p><b>'+v.ss+'.</b> Es zählen '+v.sieg+'.</p></div>'+
+    '<div class="dab"><h4>Matrix-Gewichte und ihr Kanal in der Variante</h4>'+v.kan.map(function(a){return '<div class="kan"><b>'+a[0]+'</b><span class="w t">'+a[1]+'</span><span class="bal gold"><i style="width:'+a[1]/mx*100+'%"></i></span><span class="k">'+a[2]+'</span></div>'}).join("")+
+      '<div class="null0">'+(v.nu==="—"?"":"Finger weg: "+v.nu)+'</div></div>'+
+    '<div class="dab"><h4>Risiko</h4><p>'+v.ri+'</p></div>'+
+    '<div class="dab"><h4>Nächster Schritt</h4><p>'+NS[v.st]+'</p></div>'+
+    '<div class="dab"><h4>Figuren</h4><p>Nur Basis-Animationen: <b>'+v.an+'</b>. Keine neue Figur, keine neue Animation.</p></div>'+
+    '<div class="dfuss"><span>Quelle:</span><code>'+v.q+'</code></div></section>';
+  $("s-katalog").innerHTML=links+rechts;
+}
+
+/* ---------- (2) Saisonplan ----------
+   Beispiel-Auslosung nach dem Vorschlag des Katalogs: freigegebene Varianten nach Hash(Saison|Disziplin) gereiht, die ersten N spielen. */
+function fnv(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function saisonWahl(){
+  var frei=[];K.forEach(function(k,i){var V=k.V.filter(function(v){return v.w>0&&v.w<=Z.welle});if(V.length)frei.push({i:i,V:V})});
+  var N=Math.min(5,Math.ceil(frei.length/2));
+  frei.sort(function(a,b){return fnv("season-"+Z.sai+"|format|"+DN[a.i][1])-fnv("season-"+Z.sai+"|format|"+DN[b.i][1])});
+  var W={};frei.slice(0,N).forEach(function(f){W[f.i]=f.V[fnv("season-"+Z.sai+"|variante|"+DN[f.i][1])%f.V.length]});
+  /* Wertungsmodus danach: feste zuerst, die mit beiden Modi nach Hash, bis 8 Solo erreicht sind (Vorschlag 28.11.: 8 Solo / 8 Team) */
+  var M={},beide=[],solo=0;
+  K.forEach(function(k,i){var m=W[i]?W[i].m:k.m;if(m==="P")M[i]="P";else if(m==="T")M[i]="T";else if(m==="S"){M[i]="S";solo++}else beide.push(i)});
+  beide.sort(function(a,b){return fnv("season-"+Z.sai+"|"+DN[a][1])-fnv("season-"+Z.sai+"|"+DN[b][1])});
+  beide.forEach(function(i){if(solo<8){M[i]="S";solo++}else M[i]="T"});
+  return {W:W,M:M,frei:frei.length,N:N};
+}
+function tage(i){var r=[];for(var s=1;s<=20;s++){var x=ECHT.DIS[s-1];if(x[0]===i||x[2]===i)r.push(s)}return r}
+var MW={T:"Team-Score",S:"Solo-Duelle",P:"Vierergruppe"},MK={T:"T",S:"S",P:"4"};
+function zeichneSaison(){
+  var S=saisonWahl(),W=S.W,M=S.M;
+  var leiste='<section class="pan sleiste" id="s-leiste">'+ECHT.DIS.map(function(x,s){var ds=[x[0],x[2]],hv=W[ds[0]]||W[ds[1]];
+    return '<div class="sk '+(hv?"hatv":"")+'"><span class="ko"><span>ST</span><b class="t">'+(s+1)+'</b></span>'+ds.map(function(d){var v=W[d];
+      return '<a class="e a'+DA[d]+(v?" v":"")+'" data-geh="'+d+'" title="'+DN[d][0]+': '+(v?v.n+" (Variante)":K[d].std)+' · '+MW[M[d]]+'"><b>'+DK[d]+'<u class="'+M[d].toLowerCase()+'">'+MK[M[d]]+'</u></b><small>'+(v?(v.kz||v.n):"Standard")+'</small></a>'}).join("")+'</div>'}).join("")+'</section>';
+  var ids=Object.keys(W).map(Number).sort(function(a,b){return tage(a)[0]-tage(b)[0]});
+  var karten='<section class="pan"><div class="pk"><h2>Saison '+Z.sai+' · '+ids.length+' Disziplinen spielen ihre Variante</h2><span class="bsp">Beispiel-Auslosung</span><span class="sp"></span>'+
+    '<span class="leg"><span><i class="q" style="background:rgba(240,195,90,.5);box-shadow:inset 0 0 0 1px var(--gold)"></i>Variante</span><span><i class="q" style="background:rgba(242,160,61,.4)"></i>T Team-Score</span><span><i class="q" style="background:rgba(69,176,201,.4)"></i>S Solo-Duelle</span><span><i class="q" style="background:rgba(255,255,255,.2)"></i>4 Vierergruppe</span></span></div>'+
+    '<div class="vk" style="grid-template-rows:repeat(5,minmax(0,1fr))">'+ids.map(function(i){var v=W[i],t=tage(i),nm=neuerModus(i,v);
+      return '<a class="vkk" data-geh="'+i+'"><span class="bild" style="background-image:url('+kul(i)+')">'+dIcon(i)+'</span>'+
+        '<span class="a"><em>'+DN[i][0]+' · sonst</em><b>'+K[i].std+'</b><small>'+K[i].ss+'</small></span><span class="pf">→</span>'+
+        '<span class="n"><em>diese Saison</em><b>'+v.n+'</b><small>'+v.ss+'</small></span>'+
+        '<span class="mo2"><span class="gk">Wertung</span><span class="md"><i class="'+(M[i]==="T"?"t":M[i]==="S"?"s":"p")+(nm&&nm===M[i]?" neu":"")+'">'+MW[M[i]]+'</i></span></span>'+
+        '<span class="tg"><span class="gk">Spieltage</span><b class="t">'+t.join(" · ")+'</b></span></a>'}).join("")+
+      (ids.length<5?new Array(6-ids.length).join('<div style="border:1px dashed var(--linie);border-radius:.5rem;display:grid;place-items:center;color:var(--stumm);font-size:.9rem">frei – wächst mit jeder freigegebenen Variante</div>'):"")+'</div></section>';
+  var z={T:0,S:0,P:0};for(var i=0;i<20;i++)z[M[i]]++;
+  var regel='<section class="pan"><div class="pk"><h2>So wird gewählt</h2><span class="sp"></span><span class="tag">Vorschlag</span></div>'+
+    '<div class="bil"><div><small>Varianten</small><strong class="t g1">'+ids.length+'</strong></div><div><small>Team-Score</small><strong class="t t1">'+z.T+'</strong></div><div><small>Solo-Duelle</small><strong class="t s1">'+z.S+'</strong></div><div><small>Gruppen</small><strong class="t">'+z.P+'</strong></div></div>'+
+    '<div class="rg2">'+[
+      ["Beim Saisonwechsel, für die ganze Liga","Ein Stempel im Spielstand legt je Disziplin das Format der Saison fest. Alle Teams spielen dasselbe, beide Spieltage der Disziplin."],
+      ["Erst das Format, dann der Modus","Freigegeben: "+S.frei+" Disziplinen mit Variante (Welle "+Z.welle+"). Davon spielen "+S.N+" ihre Variante – höchstens 5, höchstens die Hälfte."],
+      ["Der Modus folgt dem Format","Ein Format bringt seine zulässigen Modi mit. Hockey ist sonst nur Team, im Shootout sind beide möglich. Danach wie gehabt: 8 Solo, 8 Team."],
+      ["Vierergruppen bleiben, wie sie sind","Mini DM, Battlefield, Staffel und Takeshi kennen weder Team noch Solo. Varianten dort müssen Platz 1 bis 4 liefern – Welle 3."],
+      ["Überall dieselbe Marke","Spielplan, Einsatzliste und Arena nennen Format und Modus: „Hockey · Shootout · Solo-Duelle“. Gebuchte Spieltage behalten ihr Format."]
+    ].map(function(a,i){return '<div class="schritt"><i>'+(i+1)+'</i><span><b>'+a[0]+'</b><span>'+a[1]+'</span></span></div>'}).join("")+
+    '<span style="flex:1"></span><div class="nebelhin">'+ic("hist")+'<span><b>Die Eignungszahl bleibt die Matrix-Zahl</b>, egal welches Format läuft. Ein Format zeigt dieselbe Eignung nur auf andere Weise.</span></div></div></section>';
+  $("s-saison").innerHTML=leiste+karten+regel;
+}
+
+function kopf(){var n=[0,0,0,0,0,0];K.forEach(function(k){k.V.forEach(function(v){n[v.st]++})});
+  RAHMEN.kopf('Welt <span>›</span> Spielplan <span>›</span> Achse Format',"Format-Varianten",
+    [["katalog","Katalog"],["saison","Saisonplan"]].map(function(a){return '<a class="'+(Z.ans===a[0]?"an":"")+'" data-ans="'+a[0]+'">'+a[1]+'</a>'}).join(""),
+    RAHMEN.kpi("Varianten",K.reduce(function(s,k){return s+k.V.length},0),"in 20 Disziplinen")+RAHMEN.kpi("Live / im Motor",n[5]+n[4],"gebaut")+RAHMEN.kpi("Prototyp / Konzept",n[3]+n[2],"gemessen oder Modell")+RAHMEN.kpi("Idee",n[1]+n[0],"ohne Messung"))}
+function demo(){
+  $("d-ans").innerHTML=[["katalog","Katalog"],["saison","Saisonplan"]].map(function(a){return '<a class="'+(Z.ans===a[0]?"an":"")+'" href="'+RAHMEN.link({ansicht:a[0]})+'">'+a[1]+'</a>'}).join(" ");
+  $("d-welle").innerHTML=[1,2,3].map(function(w){return '<a class="'+(Z.welle===w?"an":"")+'" href="'+RAHMEN.link({ansicht:"saison",welle:w})+'">Welle '+w+'</a>'}).join(" ");
+  $("d-sai").innerHTML=[2,3,4].map(function(s){return '<a class="'+(Z.sai===s?"an":"")+'" href="'+RAHMEN.link({ansicht:"saison",saison:s})+'">'+s+'</a>'}).join(" ")}
+function alles(){["katalog","saison"].forEach(function(a){$("s-"+a).classList.toggle("an",a===Z.ans);if(a!==Z.ans)$("s-"+a).innerHTML=""});kopf();
+  ({katalog:zeichneKatalog,saison:zeichneSaison})[Z.ans]();demo()}
+document.addEventListener("click",function(ev){var t=ev.target,e;
+  if(Z.ans==="katalog"&&sortKlick(ev,Z,{nr:1,n:1,std:1,var:1,w:1,a:1}))return alles();
+  if(e=t.closest("[data-ans]")){Z.ans=e.getAttribute("data-ans");return alles()}
+  if(e=t.closest("[data-geh]")){Z.d=+e.getAttribute("data-geh");Z.v=0;var w=saisonWahl().W[Z.d];if(w)Z.v=K[Z.d].V.indexOf(w);Z.ans="katalog";return alles()}
+  if(e=t.closest("[data-v]")){Z.v=+e.getAttribute("data-v");return alles()}
+  if(e=t.closest("[data-d]")){Z.d=+e.getAttribute("data-d");Z.v=K[Z.d].V.indexOf(hauptV(Z.d));return alles()}
+});
+if(q.get("v")==null)Z.v=K[Z.d].V.indexOf(hauptV(Z.d));
+alles();
+</script>
+</body>
+</html>
