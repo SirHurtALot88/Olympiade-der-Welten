@@ -9,8 +9,8 @@ export type TaskKey = "alle" | "nachbestellen" | "preis" | "auslisten" | "markie
 export const TASKS: { key: TaskKey; label: string; hint: string }[] = [
   { key: "alle", label: "Alle", hint: "Alle aktiven Artikel mit den Standardfiltern." },
   { key: "nachbestellen", label: "Nachbestellen", hint: "Nachbestellen fällig: Mindestbestand erreicht, ausverkauft mit Verkaufstempo oder Reichweite unter 1,5 Monaten. Zurückgestellte zählen nicht." },
-  { key: "preis", label: "Preis ändern", hint: "Dein VK liegt unter (zu günstig) oder über (zu teuer) der Zielspanne. Artikel mit Bestand." },
-  { key: "auslisten", label: "Auslisten", hint: "Maßnahme laut Sortiment-Status: Preis senken, Auslaufen lassen oder Auslisten." },
+  { key: "preis", label: "Preis ändern", hint: "Dein VK liegt unter (zu günstig) oder über (zu teuer) der Zielspanne, oder das Angebot wird angeschaut, aber nicht gekauft (eBay-Traffic, 30+ Aufrufe, kein Verkauf). Artikel mit Bestand." },
+  { key: "auslisten", label: "Auslisten", hint: "Maßnahme laut Sortiment-Status: Preis senken, Auslaufen lassen oder Auslisten, oder das Angebot hatte in 90 Tagen keinen einzigen Aufruf (eBay-Traffic)." },
   { key: "markiert", label: "Markiert", hint: "Von dir zum Auslisten vorgemerkt." },
   { key: "daten", label: "Daten prüfen", hint: "Zahlen, denen du nicht trauen kannst: EK fehlt bei Bestand oder Verkauf in 365 Tagen; Verlust trotz mindestens 3 Verkäufen; EK über 150 % vom Marktwert (meist ein Tippfehler im EK)." },
   { key: "aufraeumen", label: "Aufräumen", hint: "Bei eBay beendet, aber in Billbee noch geführt; doppelt angelegt; Name passt nicht zum Set-Code." },
@@ -18,7 +18,7 @@ export const TASKS: { key: TaskKey; label: string; hint: string }[] = [
 
 export const isTaskKey = (v: string | null | undefined): v is TaskKey => TASKS.some((t) => t.key === v);
 
-type TaskRow = Pick<SortimentRow, "articleId" | "active" | "hidden" | "stock" | "reorderDue" | "market" | "lifecycle" | "delistMarkedAt" | "ebayEndedAt" | "codeName"> & Partial<Pick<SortimentRow, "ekMissing" | "ek" | "dbIIPercent" | "windows">>;
+type TaskRow = Pick<SortimentRow, "articleId" | "active" | "hidden" | "stock" | "reorderDue" | "market" | "lifecycle" | "delistMarkedAt" | "ebayEndedAt" | "codeName" | "traffic"> & Partial<Pick<SortimentRow, "ekMissing" | "ek" | "dbIIPercent" | "windows">>;
 
 const isCleanup = (r: TaskRow, dupIds: ReadonlySet<string>) => (r.active && !!r.ebayEndedAt) || dupIds.has(r.articleId) || r.codeName?.mismatch === true;
 
@@ -40,9 +40,9 @@ export function matchesTask(task: TaskKey, r: TaskRow, dupIds: ReadonlySet<strin
     case "nachbestellen":
       return r.reorderDue === true;
     case "preis":
-      return r.active && r.stock > 0 && !!r.market?.rated && (r.market.status === "zu_guenstig" || r.market.status === "zu_teuer");
+      return (r.active && r.stock > 0 && !!r.market?.rated && (r.market.status === "zu_guenstig" || r.market.status === "zu_teuer")) || (r.traffic?.kind === "angesehen" && r.traffic.action);
     case "auslisten":
-      return r.active && r.stock > 0 && !!r.lifecycle;
+      return (r.active && r.stock > 0 && !!r.lifecycle) || (r.traffic?.kind === "unsichtbar" && r.traffic.action);
     case "markiert":
       return !!r.delistMarkedAt;
     case "aufraeumen":

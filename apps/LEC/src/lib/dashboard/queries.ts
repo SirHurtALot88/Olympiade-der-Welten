@@ -217,6 +217,10 @@ export async function loadArticleAggregates(
       reorderSnoozeUntil: article.reorderSnoozeUntil,
       reorderedAt: article.reorderedAt,
       reorderedQty: article.reorderedQty,
+      trafficViews: article.trafficViews,
+      trafficImpressions: article.trafficImpressions,
+      trafficSold: article.trafficSold,
+      trafficAt: article.trafficAt,
       // Der VK aus Billbee gilt (Chris pflegt ihn dort); der eBay-Shop-Preis ist nur Rueckfall,
       // wenn Billbee keinen hat -- der Shop-Abruf ist derzeit gesperrt, sein Preis veraltet.
       currentVk: billbeeVk ? article.currentVk : (article.ebayPrice ?? article.currentVk),
