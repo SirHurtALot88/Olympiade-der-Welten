@@ -28,6 +28,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { ppAusKurveSkaliert, ppSkalaModus, type PpSkalaModus } from "@/lib/resolve/pp-skala";
 import { ppTagesankerFuer, ppVorTagesanker, verteilePpNachTagesanker } from "@/lib/resolve/pp-tagesanker";
+import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { buildArenaAufstellung } from "@/lib/foundation/battle-arena/arena-aufstellung-adapter";
 import {
   runMiniDmFfaPodFixtures,
@@ -182,8 +183,10 @@ function berechnePlayerPpsAusMotorErgebnis(
   ppSkala: PpSkalaModus,
   /** PP-Tagesanker dieses Spieltags (Saison-Stempel): ungedeckelt rechnen, verteilt wird im Aufrufer. */
   tagesanker = false,
+  /** KAMPF-REGEL (28.11., lib/resolve/kampf-regel.ts): Referenz und C2-Anker der Regel, nach der gekaempft wurde. */
+  kampfRegel: "alt" | "neu" = "neu",
 ): Map<string, number> {
-  const referenz = resolveMiniDmFfaSpielerPpReferenz(k);
+  const referenz = resolveMiniDmFfaSpielerPpReferenz(k, kampfRegel);
   const ppByPlayerId = new Map<string, number>();
   for (const eintrag of ergebnis.boxscore) {
     if (!eintrag.playerId || !eintrag.teamId) continue;
@@ -199,6 +202,7 @@ function berechnePlayerPpsAusMotorErgebnis(
             referenz,
             modus: ppSkala,
             playerCount: k,
+            ...(kampfRegel === "alt" ? { variante: "kampfAlt" as const } : {}),
             ...(tagesanker ? { deckel: false } : {}),
           })
         : ppAusMiniDmFfaBeitrag(eintrag.beitrag, referenz),
@@ -301,7 +305,7 @@ export async function runMiniDmFfaMatchday(input: RunMiniDmFfaMatchdayInput): Pr
     }
     rohdatenByPodId.set(pod.id, uebersetzeMotorErgebnisZuRohdaten(input.gameState, input.matchdayId, pod, k, ergebnis));
     const gesetzteRollenJeTeam = new Map(pod.teamIds.map((teamId) => [teamId, baueGesetzteRollenFuerTeam(input.gameState, teamId, input.matchdayId)] as const));
-    for (const [playerId, pp] of berechnePlayerPpsAusMotorErgebnis(pod, k, ergebnis, gesetzteRollenJeTeam, ppSkalaModus(input.gameState, input.matchdayId), tagesanker)) {
+    for (const [playerId, pp] of berechnePlayerPpsAusMotorErgebnis(pod, k, ergebnis, gesetzteRollenJeTeam, ppSkalaModus(input.gameState, input.matchdayId), tagesanker, kampfRegelFuer(input.gameState, input.matchdayId))) {
       playerPpsByPlayerId.set(playerId, pp);
     }
   });

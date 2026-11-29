@@ -115,7 +115,7 @@ type DuellAuftrag = {
     /** Strategie-Vorlage je Disziplin [Heim, Gast]; fehlt bei neutral/Flagge aus (s. `bereiteFixturesVor`). */
     strategieByDisciplineId?: Record<string, [string | null, string | null]>;
     /** Climbing-Format des Spieltags (Canyon live, 18.11.); nur fuer Climbing gesetzt (s. `bereiteFixturesVor`). */
-    formatByDisciplineId?: { climbing?: "standard" | "canyon"; hockey?: "alt" | "neu"; basketball?: "alt" | "neu" | "defense"; breaking?: "gauntlet" | "tagteam"; einMass?: "alt" | "neu"; wertungsModus?: Record<string, "team" | "solo"> };
+    formatByDisciplineId?: { climbing?: "standard" | "canyon"; hockey?: "alt" | "neu"; basketball?: "alt" | "neu" | "defense"; breaking?: "gauntlet" | "tagteam"; einMass?: "alt" | "neu"; wertungsModus?: Record<string, "team" | "solo">; kampf?: "alt" | "neu" };
   }>;
 };
 
@@ -384,7 +384,7 @@ export async function runMiniDmFfaPodFixturesNode(
         teams: pod.kaderJeTeam,
         seed: pod.seed,
         platzJeTeam: pod.platzJeTeam,
-        optionen: { ...(options.k != null ? { k: options.k } : {}), formSaat: pod.seed },
+        optionen: { ...(options.k != null ? { k: options.k } : {}), formSaat: pod.seed, kampf: pod.kampf },
       })),
     },
     options.nodeTimeoutMs ?? resolveArenaNodeTimeoutMs(),

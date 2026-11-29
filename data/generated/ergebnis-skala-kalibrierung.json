@@ -2531,6 +2531,134 @@
             "n": 8
           }
         }
+      },
+      "podKampfAlt": {
+        "knoten": [
+          2.175,
+          3.35,
+          4,
+          5,
+          7,
+          7.001,
+          8,
+          9,
+          9.9,
+          11.001,
+          12.301,
+          15.651,
+          17.651
+        ],
+        "lP5": 0.145,
+        "lP50": 1.575,
+        "lP95": 3.871,
+        "n": 48,
+        "feldgroessen": {
+          "2": {
+            "knoten": [
+              2.175,
+              2.35,
+              2.7,
+              3.4,
+              4,
+              4,
+              4,
+              4.2,
+              4.9,
+              5,
+              5.3,
+              5.65,
+              5.825
+            ],
+            "lP5": 0.104,
+            "lP50": 1.73,
+            "lP95": 4.524,
+            "n": 8
+          },
+          "3": {
+            "knoten": [
+              4.35,
+              4.7,
+              5.4,
+              6.4,
+              7.1,
+              7.8,
+              8,
+              8,
+              8.001,
+              9.801,
+              11.001,
+              11.001,
+              11.001
+            ],
+            "lP5": 0.034,
+            "lP50": 1.362,
+            "lP95": 3.572,
+            "n": 8
+          },
+          "4": {
+            "knoten": [
+              3.125,
+              4.25,
+              5,
+              6,
+              7,
+              7,
+              7.501,
+              8,
+              8.5,
+              9,
+              9.001,
+              9.251,
+              9.625
+            ],
+            "lP5": 0.444,
+            "lP50": 1.607,
+            "lP95": 3.66,
+            "n": 16
+          },
+          "5": {
+            "knoten": [
+              7.175,
+              7.35,
+              7.7,
+              8.4,
+              9.101,
+              9.801,
+              10.501,
+              11.001,
+              11.002,
+              11.601,
+              12.301,
+              12.651,
+              12.826
+            ],
+            "lP5": 0.366,
+            "lP50": 1.571,
+            "lP95": 3.012,
+            "n": 8
+          },
+          "6": {
+            "knoten": [
+              9.175,
+              9.35,
+              9.7,
+              10.8,
+              12,
+              12.001,
+              13.502,
+              15.202,
+              15.901,
+              17.201,
+              18.001,
+              18.001,
+              18.001
+            ],
+            "lP5": 0.508,
+            "lP50": 1.542,
+            "lP95": 3.844,
+            "n": 8
+          }
+        }
       }
     },
     "showcase": {
@@ -3295,6 +3423,114 @@
     },
     "tdm": {
       "duell": {
+        "margeQuelle": "marge",
+        "knoten": [
+          1,
+          1,
+          1,
+          2,
+          2,
+          3,
+          3,
+          3.4,
+          4,
+          5,
+          5,
+          5,
+          5.65
+        ],
+        "lP5": 0.179,
+        "lP50": 1.463,
+        "lP95": 2.993,
+        "n": 95,
+        "feldgroessen": {
+          "2": {
+            "knoten": [
+              1,
+              1,
+              1,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "lP5": 0.088,
+            "lP50": 1.66,
+            "lP95": 3.059,
+            "n": 16
+          },
+          "4": {
+            "knoten": [
+              1,
+              1,
+              1.5,
+              2,
+              2.5,
+              3,
+              3,
+              3,
+              3.5,
+              4,
+              4,
+              4,
+              4
+            ],
+            "lP5": 0.092,
+            "lP50": 1.685,
+            "lP95": 3.752,
+            "n": 16
+          },
+          "5": {
+            "knoten": [
+              1,
+              1,
+              1.1,
+              2,
+              2.3,
+              3,
+              3,
+              4,
+              4,
+              5,
+              5,
+              5,
+              5
+            ],
+            "lP5": 0.353,
+            "lP50": 1.511,
+            "lP95": 2.673,
+            "n": 32
+          },
+          "6": {
+            "knoten": [
+              1,
+              1,
+              2,
+              3,
+              3,
+              4,
+              4,
+              4,
+              5,
+              5,
+              5,
+              6,
+              6
+            ],
+            "lP5": 0.333,
+            "lP50": 1.426,
+            "lP95": 2.521,
+            "n": 31
+          }
+        }
+      },
+      "duellKampfAlt": {
         "margeQuelle": "marge",
         "knoten": [
           1,
@@ -4201,5 +4437,6 @@
   "wertungsModusQuellen": {
     "gemessenAm": "2026-11-28",
     "hinweis": "<d>.duellModusAnders = Siegmargen im jeweils ANDEREN Wertungsmodus (Team-Score bzw. Solo-Duelle, Node-Motor, Kaderfamilie live-save, Feld 2..6, 20 Spiele je Paarung, beide Seiten); Leistungs-Anker aus <d>.duell (der Modus aendert keine Spieler-PP). Gezogen mit scripts/miss-wertungsmodus-team-solo.mjs --schreibe."
-  }
+  },
+  "kampfRegelQuellen": "KAMPF-REGEL (28.11., docs/design/kampf-tdm-minidm-28-11.md): `duellKampfAlt` (TDM) und `podKampfAlt` (Mini-DM) = die Anker vor der neuen Zielwahl. Die Anker der neuen Regel bleiben gleich: K.o.-Marge (TDM, p50/p90 je k=2..6) und Spanne der Rundenpunkte (Mini-DM, p50/p90 je k) sind neu wie alt gemessen gleich (Kader-Familie, Node-Motor)."
 }

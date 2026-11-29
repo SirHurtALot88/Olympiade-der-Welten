@@ -173,6 +173,7 @@ import {
 // vom 10.11. -- derselbe rohe Boxscore-Wert, den die Liga ab jetzt tatsaechlich bucht
 // (g.kaempfer[].wert aus tdmGefecht()), nicht mehr ein Mass der alten PPS-Duell-Bruecke.
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
+import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { ppSkalaModus, type PpSkalaModus } from "@/lib/resolve/pp-skala";
@@ -819,7 +820,9 @@ export async function runBattleModeArenaMatchday(
           ? breakingFormatFuer(gameState, matchdayId) === "gauntlet"
             ? "alt"
             : "neu"
-          : "neu",
+          : disciplineId === "tdm"
+            ? kampfRegelFuer(gameState, matchdayId)
+            : "neu",
     ppTagesankerFuer(gameState, matchdayId),
     vorAnkerAus,
   );
