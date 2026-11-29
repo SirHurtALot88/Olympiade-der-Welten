@@ -32,6 +32,7 @@ import { arenaPpsQuantile, ppFuerArenaBoxscoreEintrag } from "@/lib/resolve/aren
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
+import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { berechneDuellErgebnisE1 } from "@/lib/resolve/ergebnis-skala";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { ppSkalaModus } from "@/lib/resolve/pp-skala";
@@ -279,6 +280,8 @@ export default function ArenaHudErlebnis({
     if (disc === "breaking") return breakingFormatFuer(gameState, matchdayId) === "gauntlet" ? "alt" : "neu";
     // KAMPF-REGEL (28.11., lib/resolve/kampf-regel.ts): TDM-Gefecht mit der alten Zielwahl -> alte Referenz und Anker.
     if (disc === "tdm" || disc === "mini-dm") return kampfRegelFuer(gameState, matchdayId);
+    // ZEITFAHREN-STRECKE (28.11., lib/resolve/zeitfahren-strecke.ts): alte Strecke -> alte Referenz und Anker.
+    if (disc === "time-trial") return zeitfahrenStreckeFuer(gameState, matchdayId) === "alt" ? "alt" : "neu";
     return "neu";
   }, [gameState, matchdayId, disc]);
   const modus = useMemo(() => wertungsModusFuer(gameState, disc), [gameState, disc]);
@@ -360,7 +363,8 @@ export default function ArenaHudErlebnis({
       }
       verlaufRef.current.set(key, hist.slice(-80));
       const duell = sortierteDuelle?.find((d) => d.brett === s.brett) ?? null;
-      const wartet = !!duell && duell.status === "offen" && !stand.done;
+      // ZEITFAHREN (28.11.): wer noch auf der Rampe steht, wartet; wem die Kamera folgt, ist „dran“ (Goldrand, grosse Karte).
+      const wartet = (!!duell && duell.status === "offen" && !stand.done) || (!!s.live?.rampe && !stand.done);
       return {
         key,
         n: s.n,
@@ -380,7 +384,7 @@ export default function ArenaHudErlebnis({
         zeile: null,
         wertText: "",
         brett: s.brett ?? null,
-        dran: !!duell?.dran && duell.status !== "fertig",
+        dran: (!!duell?.dran && duell.status !== "fertig") || (!!s.live?.fokus && !!s.live?.faehrt),
         wartet,
         duellLabel: null,
         gebucht: typeof gebuchtPp === "number",
@@ -409,6 +413,22 @@ export default function ArenaHudErlebnis({
         const ergebnis = duell.status === "fertig" && duell.punkte != null ? ((duell.punkte > 0.5) === (x.seite === 0) ? " · gewonnen" : duell.punkte === 0.5 ? " · remis" : " · verloren") : duell.status === "live" ? " · läuft" : "";
         x.duellLabel = `Duell ${nr}${ergebnis}`;
         x.zeile = duell.status === "offen" ? <>wartet · gegen {gegner}</> : <><b className="t">{eigen ? `${eigen[0]} : ${eigen[1]}` : duell.status === "live" ? "läuft" : ""}</b> · gegen {gegner}</>;
+      } else if (stand.chassis === "bahn" && s.live?.platz != null) {
+        // ZEITFAHREN (28.11., docs/design/zeitfahren-laenger-28-11.md Abschnitt 4): Live-Platz, Prognose und Abstand des Fahrenden
+        // (wie die Blase im Bild), im Ziel Zeit und Platz, auf der Rampe die Startuhr.
+        const l = s.live;
+        const platz = <b className="t">{l.platz}.</b>;
+        if (l.zeit != null) x.zeile = <>{platz} · <b className="t">{zeitText(l.zeit)}</b> · {anteil}</>;
+        else if (l.rampe) x.zeile = <>Rampe · Start in <b className="t">{zeitText(l.startIn ?? 0)}</b></>;
+        else if (l.luecke)
+          x.zeile = (
+            <>
+              {platz} · <b className={`t ${l.luecke.sek < 0 ? "zf-vor" : "zf-nach"}`}>{l.luecke.sek < 0 ? "−" : "+"}{de1(Math.abs(l.luecke.sek))} s</b>{" "}
+              {l.luecke.bezug === "Hot Seat" ? "Hot Seat" : "Bestzeit"}
+              {l.prognose != null ? <> · ~{zeitText(l.prognose)}</> : null}
+            </>
+          );
+        else x.zeile = <>{platz} · {Math.round(s.fortschritt * 100)} % {l.prognose != null ? <>· ~{zeitText(l.prognose)}</> : null}</>;
       } else if (stand.chassis === "bahn") {
         x.zeile = s.live?.zeit != null ? <><b className="t">{zeitText(s.live.zeit)}</b> · {anteil}</> : <>{Math.round(s.fortschritt * 100)} % der Strecke · {anteil}</>;
       } else {
@@ -732,6 +752,9 @@ export default function ArenaHudErlebnis({
   const fokusKey = [0, 1].map((t) => {
     const l = seite(t as 0 | 1);
     if (l.length < 5) return null;
+    // ZEITFAHREN (28.11.): wem die Kamera gerade folgt, bekommt die grosse Karte seiner Seite.
+    const dran = l.find((x) => x.dran);
+    if (dran) return dran.key;
     return [...l].sort((a, b) => Number(b.zustand === "fire") - Number(a.zustand === "fire") || Math.abs(b.delta) - Math.abs(a.delta))[0]?.key ?? null;
   });
   const kartenReihe = (t: 0 | 1) => {

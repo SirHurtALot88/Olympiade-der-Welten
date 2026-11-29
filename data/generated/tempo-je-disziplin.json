@@ -257,19 +257,20 @@
    }
   },
   "time-trial": {
-   "faktor": 0.7,
-   "quelle": "bremse",
+   "faktor": 1,
+   "quelle": "keine",
    "vorher": {
     "dauerS": 96,
     "laufMittel": 1.81,
     "p95": 1.04
    },
    "nachher": {
-    "dauerS": 72,
-    "laufMittel": 1.39,
-    "p95": 1.52,
-    "ereignisseProMin": 40.7
-   }
+    "dauerS": 202,
+    "laufMittel": 1.76,
+    "p95": 0.91,
+    "ereignisseProMin": 4.0
+   },
+   "hinweis": "28.11. (docs/design/zeitfahren-laenger-28-11.md): Raffer 0,7 zurueckgenommen (Chris: Strecke laenger, mehr Fokus auf einzelne); lange Strecke (Faktor 1,4) und Startabstand 2,6 Sim-s per Stempel seasonState.zeitfahrenStrecke. Dauer 202 s mit dem Beispielkader der Motor-Seite, mit echten Kadern (Kader-Familie) etwa 186 s."
   },
   "climbing": {
    "faktor": 1.7,
