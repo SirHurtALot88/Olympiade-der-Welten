@@ -89,6 +89,9 @@ import { ADVANCE_MATCHDAY_CONFIRM_TOKEN, executeMatchdayAdvance } from "@/lib/se
 import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
 import { advanceSeasonTransitionStep, buildSeasonTransitionPreview } from "@/lib/season/season-transition-service";
 import { runLocalSeasonCompletion, SEASON_COMPLETION_CONFIRM_TOKEN } from "@/lib/season/season-completion-service";
+import { KADER_MESS_VERSCHIEBUNG } from "@/lib/foundation/kader-mess-verschiebung";
+import { DEFAULT_ROSTER_MAX, FIXED_ROSTER_MIN } from "@/lib/foundation/roster-limits";
+import { berechneFormLastKennzahlen } from "./lib/form-last-kennzahlen";
 
 function arg(name: string, fallback: string): string {
   const i = process.argv.indexOf(`--${name}`);
@@ -138,6 +141,22 @@ const MISCHEN = arg("mischen", "");
  * (Rang 32 +20, Rang 31 +22 ... Rang 1 +82). Rein im Messskript, kein Produktcode. Rangfolge bleibt erhalten (monoton).
  */
 const BUDGET_VARIANTE = arg("budget-variante", "");
+/**
+ * KADERGROESSE (28.11., docs/design/form-last-kadergroesse-28-11.md Teil B): `--kader-messung` haengt an `s1_03_nach_spieltagen` die
+ * Kennzahlen Form / Last / Verletzungen / Besetzung (`scripts/lib/form-last-kennzahlen.ts`) und je Spieltag die mittlere Erschoepfung.
+ * Mit `OLY_MESS_KADER_PLUS=2|4` (Prozess-Variable, NUR Messung) sind Minimum/Maximum verschoben; das Team-Opt (Identitaet, Team,
+ * Strategie-Profil) verschiebt dieses Skript vor dem Draft im Wegwerf-Spielstand um dieselbe Zahl.
+ * `--budget-plus <C>`: jedes Startbudget (und die Kasse) vor dem Draft um diese Zahl anheben (Frage „wie viel Geld braeuchten die Teams").
+ */
+const KADER_MESSUNG = process.argv.includes("--kader-messung");
+const BUDGET_PLUS = Number(arg("budget-plus", "0")) || 0;
+/** `--form-regel v1|v2`: Stempel der Form-Regel (lib/resolve/form-regel.ts) fuer Saison 1 vor dem Draft setzen (paarweiser Vergleich). */
+const FORM_REGEL = arg("form-regel", "");
+/**
+ * `--arena-modus quick-sim`: Arena-Vorlauf ueber den Node-Runner (kein Chromium, wie der Quick-Sim-Knopf), Standard "inline" (Chromium) wie bisher.
+ * Fuer Messlaeufe auf Rechnern ohne Browser bzw. wenn parallel andere Agenten laufen.
+ */
+const ARENA_MODUS = arg("arena-modus", "inline") as "inline" | "quick-sim";
 
 const t0 = Date.now();
 const log = (msg: string) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0).padStart(5)}s] ${msg}`);
@@ -454,6 +473,41 @@ async function main() {
     run = { label: LABEL, mode: MODE, saveId, gestartet: new Date().toISOString(), spieltageProSaison: persistence.getSaveById(saveId)!.gameState.season.matchdayIds.length, phasen: {} };
   }
   const get = () => persistence.getSaveById(saveId)!;
+  if (!RESUME && (FORM_REGEL === "v1" || FORM_REGEL === "v2")) {
+    const g = get().gameState;
+    persistence.saveSingleplayerState(saveId, { ...g, seasonState: { ...g.seasonState, formRegel: { seasonId: g.season.id, regel: FORM_REGEL } } });
+    log(`Form-Regel: Stempel ${FORM_REGEL}`);
+    run.formRegel = FORM_REGEL;
+  }
+  if (!RESUME && (KADER_MESS_VERSCHIEBUNG > 0 || BUDGET_PLUS !== 0)) {
+    const g = get().gameState;
+    const v = KADER_MESS_VERSCHIEBUNG;
+    const opt = (x: number | null | undefined) => (typeof x === "number" && Number.isFinite(x) ? Math.round(x) + v : x);
+    const profile = g.seasonState.teamStrategyProfiles;
+    const verschoben: GameState = {
+      ...g,
+      // Das Team-Opt der Identitaet verschiebt `verschiebeIdentitaetsOpt` (lib/foundation/kader-mess-verschiebung.ts) beim Laden aus der
+      // Team-Matrix; hier nur Team-Felder und Strategie-Profile, damit alle Leser dieselbe Zahl sehen.
+      teams: g.teams.map((t) => ({
+        ...t,
+        rosterOptTarget: opt(t.rosterOptTarget) as number,
+        rosterMinTarget: FIXED_ROSTER_MIN,
+        rosterLimit: DEFAULT_ROSTER_MAX,
+        budget: r2(t.budget + BUDGET_PLUS),
+        cash: r2(t.cash + BUDGET_PLUS),
+      })),
+      seasonState: {
+        ...g.seasonState,
+        ...(profile
+          ? { teamStrategyProfiles: Object.fromEntries(Object.entries(profile).map(([k, pr]) => [k, { ...pr, rosterOptTarget: opt(pr.rosterOptTarget) as number | null, rosterMinTarget: pr.rosterMinTarget == null ? pr.rosterMinTarget : FIXED_ROSTER_MIN }])) }
+          : {}),
+      },
+    };
+    persistence.saveSingleplayerState(saveId, verschoben);
+    const opts = get().gameState.teamIdentities.map((i) => i.playerOpt);
+    log(`Kader-Messung: Verschiebung +${v} (Min ${FIXED_ROSTER_MIN}, Max ${DEFAULT_ROSTER_MAX}, Opt ${Math.min(...opts)}..${Math.max(...opts)}), Budget +${BUDGET_PLUS}`);
+    run.kaderVerschiebung = { plus: v, min: FIXED_ROSTER_MIN, max: DEFAULT_ROSTER_MAX, opts, budgetPlus: BUDGET_PLUS };
+  }
   // FINANZEN JE SPIELTAG (22.11.): fuer den paarweisen A/B-Lauf desselben Draft-Standes wird der Saison-Stempel gesetzt
   // ("an") oder entfernt ("aus"). Fuer "aus" zusaetzlich OLY_FINANZEN_JE_SPIELTAG=aus setzen, damit auch der Saisonwechsel
   // alt bleibt. Ohne Schalter bleibt der Stempel, den die Anlage gesetzt hat.
@@ -604,13 +658,15 @@ async function main() {
     const kasseJeSpieltag: Record<string, number[]> = {};
     // Chris 22.11.: gleichzeitig verletzte Spieler je Team und Spieltag (Verletzt/Genesend laut Verfuegbarkeitsstand) - Entscheidung, ob 14 als Kadergrenze reicht.
     const verletztJeSpieltag: Record<string, number[]> = {};
+    /** Kader-Messung (28.11.): mittlere Erschoepfung des Kaders je Team und Spieltag (Last). */
+    const erschoepfungJeSpieltag: Record<string, number[]> = {};
     const ts = Date.now();
     for (let i = ersterIdx; i < md; i += 1) {
       const cur = get();
       const matchdayId = cur.gameState.matchdayState.matchdayId;
       const lauf = await runLocalMatchdayAutoRun(
         { saveId, seasonId: sid, matchdayId, source: "sqlite", execute: true, dryRun: false, confirmToken: MATCHDAY_AUTO_RUN_CONFIRM_TOKEN,
-          options: { includeWarningLineups: true, overwriteExistingLineups: true, stopOnTie: false, advanceAfterCashApply: false } },
+          options: { includeWarningLineups: true, overwriteExistingLineups: true, stopOnTie: false, advanceAfterCashApply: false, arenaModus: ARENA_MODUS } },
         persistence,
       );
       if (!lauf.ok) { log(`${matchdayId} blockiert: ${lauf.blockingReasons.slice(0, 3).join(" | ")}`); break; }
@@ -625,12 +681,23 @@ async function main() {
           if ((a.injuryStatus === "injured" || a.injuryStatus === "recovering") && roster.has(`${a.teamId}|${a.playerId}`)) je[a.teamId] = (je[a.teamId] ?? 0) + 1;
         }
         for (const t of g.teams) (verletztJeSpieltag[t.teamId] ??= []).push(je[t.teamId] ?? 0);
+        if (KADER_MESSUNG) {
+          const ersch: Record<string, number[]> = {};
+          for (const a of g.seasonState.playerAvailabilityState ?? []) {
+            if (roster.has(`${a.teamId}|${a.playerId}`)) (ersch[a.teamId] ??= []).push(a.fatigue ?? 0);
+          }
+          for (const t of g.teams) {
+            const w = ersch[t.teamId] ?? [];
+            (erschoepfungJeSpieltag[t.teamId] ??= []).push(r2(w.reduce((x, y) => x + y, 0) / Math.max(1, w.length)));
+          }
+        }
       }
       if ((i + 1) % 5 === 0) log(`${praefix} Spieltag ${i + 1}/${md} (${((Date.now() - ts) / 1000).toFixed(0)}s)`);
     }
     const vorAbschluss = get().gameState;
     phasen[`${praefix}_03_nach_spieltagen`] = {
       snap: snap(vorAbschluss), kasseJeSpieltag, verletztJeSpieltag, marketing: marketingMessung(vorAbschluss),
+      ...(KADER_MESSUNG ? { formLast: berechneFormLastKennzahlen(vorAbschluss), erschoepfungJeSpieltag } : {}),
       sponsorEvents: (vorAbschluss.seasonState.sponsorEvents ?? []).filter((e) => (e as { seasonId?: string }).seasonId === sid || true).length,
       sponsorRegel: sponsorRegelFuer(vorAbschluss),
       sponsorTopf: vorAbschluss.seasonState.sponsorRegel?.eingefroren ?? null,
