@@ -159,7 +159,19 @@ prüft der Test (`summe = rundenSumme` je Teilnehmer).
 
 `env -u NODE_OPTIONS node scripts/pruefe-wertung-fingerabdruck.mjs --node`:
 
-FP_TABELLE
+| Summe | main (`ad7262f91`, mit Spieldauer #1799) | nachher |
+|---|---|---|
+| GESAMT (93) | `eef83f8b7a61` | **`fc1231f26bd0`** |
+| `spiele showcase 1/7/42` | 61d876cfb0e4 / a19a14556e7e / 338774e3897f | d084cfe92e44 / 63675eb06a68 / 6db82fdc80a7 |
+| `spiele wettessen 1/7/42` | e25d2895ca88 / 52f8fc3af9bf / cf9a67ac0500 | 9cf66f7366fd / 8344daaceef7 / db13d366f6f3 |
+| `spiele speed-schach 1/7/42` | 4ede70b54ce8 / 8038d7d0246b / 141084772a5a | bf9c00ad725e / 5f415c4de406 / 90f65e87e7c9 |
+| `spieleBuehneDuell speed-schach 1/7/42` | fb574a20938b / 94652c8f11f5 / eef80a947a54 | e2aa96b85f49 / 6c0be403c7b2 / 6e275104e8db |
+| BUEHNE-INHALT-ALT (18, neu, außerhalb) | – | **`35fd8a95e19f`** (je Zeile genau die alten Werte) |
+| WERTUNGSMODUS-ANDERS (30) | `75a7e829778f` | `e61a20af68eb` (nur die Showcase- und Wettessen-Zeilen von `modus-anders`) |
+| WERTUNGSMODUS-HEUTE (18) | `0d7c32589c92` | `c60fd628636c` (nur die Showcase- und Wettessen-Zeilen von `modus-heute`) |
+| EIN-MASS-ALT (18) | `452d4b4e64e0` | `452d4b4e64e0` |
+
+Alle anderen Zeilen und Schutzsummen sind byte-gleich (Vergleich gegen main mit `OLY_MOCKUP_DIR` auf den Stand von main).
 
 - **Nur gewollte Zeilen bewegen sich:**
   - die neun `spiele showcase|wettessen|speed-schach`-Zeilen und die drei `spieleBuehneDuell speed-schach`-Zeilen,

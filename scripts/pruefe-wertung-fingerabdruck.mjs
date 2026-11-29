@@ -17,9 +17,9 @@
 //     OLY_CLIMBING_FORMAT=standard) geschuetzt: drei Zeilen `spiele climbing/standard 1|7|42` mit eigener Summe
 //     `CLIMBING-STANDARD ...` AUSSERHALB von GESAMT, mit window.__arena.bahnFlags({climbingFormat:"standard"})
 //     ausdruecklich gesetzt und danach auf die Vorgabe zurueck. `--node` rechnet alles ueber den Node-Motor.
-// BUEHNE MEHR INHALT (29.11., docs/design/buehne-mehr-inhalt-29-11.md): GESAMT `488e3f5a7543` (93); gegenueber `e27ce647f22b` bewegen
+// BUEHNE MEHR INHALT (29.11., docs/design/buehne-mehr-inhalt-29-11.md): GESAMT `fc1231f26bd0` (93); gegenueber `eef83f8b7a61` bewegen
 // sich NUR `spiele showcase|wettessen|speed-schach 1|7|42` und `spieleBuehneDuell speed-schach 1|7|42`. Der Einzelblock als
-// `BUEHNE-INHALT-ALT 35fd8a95e19f` (18 Zeilen, je Zeile der alte Wert) AUSSERHALB von GESAMT; WERTUNGSMODUS-ANDERS -> `abfa0a12a404`,
+// `BUEHNE-INHALT-ALT 35fd8a95e19f` (18 Zeilen, je Zeile der alte Wert) AUSSERHALB von GESAMT; WERTUNGSMODUS-ANDERS -> `e61a20af68eb`,
 // WERTUNGSMODUS-HEUTE -> `c60fd628636c` (nur Showcase-/Wettessen-Zeilen); EIN-MASS-ALT rechnet mit einem Block und bleibt `452d4b4e64e0`.
 // ZEITFAHREN-STRECKE (28.11., docs/design/zeitfahren-laenger-28-11.md): GESAMT `e27ce647f22b` (93, auf main mit Form-Regel v2 #1786);
 // gegenueber `aaad43ff834a` bewegen sich NUR `spiele time-trial 1|7|42` und `spieleBahn time-trial 1|7|42` (lange Strecke x1,4,
