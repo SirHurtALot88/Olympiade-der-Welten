@@ -1,9 +1,11 @@
 import type { GameState, Team, TeamIdentity } from "@/lib/data/olyDataTypes";
 import { getTeamRosterStressRecord } from "@/lib/ai/season-roster-stress-service";
+import { KADER_MESS_VERSCHIEBUNG } from "@/lib/foundation/kader-mess-verschiebung";
 
-export const DEFAULT_ROSTER_MAX = 14;
-/** Fixes Kader-Minimum für jedes Team (unabhängig von Sheet-/Identity-Daten). */
-export const FIXED_ROSTER_MIN = 8;
+/** 14; nur im Messlauf (`OLY_MESS_KADER_PLUS`, docs/design/form-last-kadergroesse-28-11.md) verschoben. */
+export const DEFAULT_ROSTER_MAX = 14 + KADER_MESS_VERSCHIEBUNG;
+/** Fixes Kader-Minimum für jedes Team (unabhängig von Sheet-/Identity-Daten); 8, nur im Messlauf verschoben. */
+export const FIXED_ROSTER_MIN = 8 + KADER_MESS_VERSCHIEBUNG;
 /** Hartes Gameplay-Minimum — offiziell 8 für alle Teams. */
 export const GAMEPLAY_HARD_ROSTER_MIN = FIXED_ROSTER_MIN;
 export const DEFAULT_ROSTER_MIN_FLOOR = FIXED_ROSTER_MIN;
