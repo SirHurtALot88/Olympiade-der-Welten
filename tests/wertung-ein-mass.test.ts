@@ -296,7 +296,7 @@ describe("Stempel je Spieltag (lib/resolve/wertung-ein-mass.ts)", () => {
     expect(["md-1", "md-2", "md-3", "md-4"].map((id) => wertungEinMassFuer(g, id))).toEqual(["alt", "alt", "neu", "neu"]);
     expect(arenaFormatByDisciplineId(g, "md-2", "fechten")).toEqual({ einMass: "alt" });
     expect(arenaFormatByDisciplineId(g, "md-3", "time-trial")).toEqual({ einMass: "neu", zeitfahrenStrecke: "alt" });
-    expect(arenaFormatByDisciplineId(g, "md-3", "speed-schach")).toBeUndefined();
+    expect(arenaFormatByDisciplineId(g, "md-3", "football")).toBeUndefined();
   });
 
   it("OLY_WERTUNG_EIN_MASS_AB=saison: laufende Saison rechnet alt zu Ende", () => {

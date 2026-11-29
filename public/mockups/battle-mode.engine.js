@@ -22283,6 +22283,55 @@
       for(const k of Object.keys(BUEHNE_FLAGS))
         if(Number.isFinite(Number(startFlags[k])))BUEHNE_FLAGS[k]=Number(startFlags[k]);
   }catch(e){}
+  // ===== BUEHNE MEHR INHALT (29.11., docs/design/buehne-mehr-inhalt-29-11.md) =====
+  // Chris 29.11. („bau das, alles mit deinen Empfehlungen“): Showcase, Wettessen und Speed-Schach sind vom INHALT her zu kurz
+  // (60-62 s bei 1x, Band 180-360 s). Mehr Inhalt statt Dehnung -- je Disziplin derselbe Block DREIMAL:
+  //   showcase       drei Auftrittsrunden (je 5 Durchgaenge), gewertet als Summe; Runde 2/3 aufsteigend nach Zwischenstand.
+  //   wettessen      drei Gaenge (Vorspeise, Hauptgang, Nachtisch) zu je 10 Minuten, gewertet als Summe; Mauer je Gang.
+  //   speed-schach   drei Partien je Brett (je 10 Zuege, eigene Uhr je Partie); das Brett gewinnt, wer mehr Partiepunkte hat
+  //                  (Sieg 1, Remis ½); Gleichstand = Remis (ein Mass, kein verdeckter Tiebreak). Alle drei Partien werden gespielt.
+  // JEDER BLOCK RECHNET WIE DER BISHERIGE EINZELBLOCK (Ermuedung, Uhr, Mauer, Haltungs-Minuten und Ansage block-lokal), also
+  // dasselbe Rezept je Ereignis -- Pp wie vorher, rho waechst nur ueber die Verlaesslichkeit (Spearman-Brown).
+  //   alt   ein Block (bit-gleich zu vorher, Fingerabdruck-Schutzsumme `BUEHNE-INHALT-ALT`).
+  // GEZEIGT = GEBUCHT: die Regel steht je Saison im Spielstand (`seasonState.showcaseFormat` / `wettessenFormat` /
+  // `speedSchachFormat`, lib/resolve/buehne-inhalt.ts) und reist im Kader-Umschlag als `formatByDisciplineId.showcase` /
+  // `.wettessen` / `.speedSchach` ("alt" | "neu") zu Host, Chromium-Runner und Node-Motor. Ohne Umschlag "neu". Messhebel
+  // `window.__arena.buehneInhalt({showcase:"alt",...}|"alt"|"neu"|null)`.
+  const BUEHNE_INHALT_BLOECKE=Object.freeze({alt:1, neu:3});
+  const BUEHNE_INHALT_UMSCHLAG=Object.freeze({showcase:"showcase", wettessen:"wettessen", "speed-schach":"speedSchach"});
+  // Pause zwischen zwei Bloecken (Sim-s): kurze Zwischenstand-Einblendung, keine Punkte, kein rr().
+  const BUEHNE_BLOCK_PAUSE=3;
+  let BUEHNE_INHALT_EXPLIZIT=null;
+  function buehneInhaltRegel(d){
+    if(!BUEHNE_INHALT_UMSCHLAG[d])return null;
+    if(BUEHNE_INHALT_EXPLIZIT!=null){
+      const e=typeof BUEHNE_INHALT_EXPLIZIT==="string"?BUEHNE_INHALT_EXPLIZIT:BUEHNE_INHALT_EXPLIZIT[d];
+      if(e==="alt"||e==="neu")return e;
+    }
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId[BUEHNE_INHALT_UMSCHLAG[d]];
+    return f==="alt"?"alt":"neu";
+  }
+  // Setzt rundenN/bloecke/blockN der Disziplin auf die Regel (einmal je bauBuehne(); M.zurueck() stellt den Stand wieder her).
+  function buehneInhaltAnwenden(d,bloeckeVorgabe){
+    const art=BUEHNE_ART[d]; if(!art||art.rundenNBasis==null)return;
+    const b=bloeckeVorgabe!=null?bloeckeVorgabe:BUEHNE_INHALT_BLOECKE[buehneInhaltRegel(d)];
+    art.bloecke=b; art.blockN=art.rundenNBasis; art.rundenN=art.rundenNBasis*b;
+  }
+  // Block-Hilfen: bei einem Block (alle anderen Buehnen, Regel "alt") genau die alten Groessen.
+  const bnBloecke=(art)=>(art&&art.bloecke>1)?art.bloecke:1;
+  const bnBlockN=(art)=>bnBloecke(art)>1?art.blockN:art.rundenN;
+  const bnBlockVon=(art,ri)=>bnBloecke(art)>1?Math.floor(Math.max(0,ri)/art.blockN):0;
+  const bnLokal=(art,ri)=>bnBloecke(art)>1?ri%art.blockN:ri;
+  // Zwischenstand-Pause: Warteschlangen-Indizes, an denen ein neuer Block beginnt (ohne 0), und die laufende Einblendung.
+  let buehneBlockGrenzen=null, buehneBlockPauseBis=-Infinity, buehneBlockPauseGedient=null, buehneZwischenstand=null;
+  for(const d of Object.keys(BUEHNE_INHALT_UMSCHLAG)){
+    const a=BUEHNE_ART[d]; if(!a)continue;
+    a.rundenNBasis=a.rundenN; a.bloecke=1; a.blockN=a.rundenN;
+    buehneInhaltAnwenden(d);
+  }
+  // Wort fuer einen Block je Disziplin (Anzeige).
+  const bnBlockWort=(art)=>art.schach?"Partie":art.wettessen?"Gang":"Runde";
+  const WETTESSEN_GANG_NAMEN=["Vorspeise","Hauptgang","Nachtisch"];
   // WEG C (Stufe 2): Ergebnis der drei Sandsack-Laeufe, die bei BUEHNE_FLAGS.gewichthebenSandsack
   // die sechs Hantel-Duelle ersetzen. NULL bei Flag aus, ausserhalb von Gewichtheben und vor
   // jedem bauBuehne()-Aufruf (Reset dort).
@@ -22813,6 +22862,11 @@
       d=eig-geg;
     } else if(art.tennis){
       const p=tennisRubberPunkte(u,true); d=p.eigen-p.gegn;
+    } else if(art.schach&&u.partien){
+      // BUEHNE MEHR INHALT (29.11.): Match ueber drei Partien -- vorn liegt, wer mehr Partien geholt hat; gleich: die laufende Partie.
+      const st=schachMatchStandLaufend(art,u);
+      d=st.pa-st.pb;
+      if(d===0)d=(u.aktuell>=0&&u.verlauf)?u.verlauf[u.aktuell]:0;
     } else {
       d=(u.aktuell>=0&&u.verlauf)?u.verlauf[u.aktuell]:0;
     }
@@ -22977,8 +23031,13 @@
     const mfGrund=Math.max(WETTESSEN_MAUER_MIN,Math.min(WETTESSEN_MAUER_MAX,
       WETTESSEN_MAUER_BASIS+L.NERVEN*WETTESSEN_MAUER_NERVEN));
     const runden=[]; let fuell=0, mauerGesehen=false;
+    // BUEHNE MEHR INHALT (29.11.): drei Gaenge -- jeder Gang ist ein eigener Zehn-Minuten-Wettbewerb (Mauer, Sprint- und
+    // Schlussspurt-Minuten, letzte Minute je Gang). Bei einem Gang ist NB=rundenN und alles bit-gleich zu vorher.
+    const NB=bnBlockN(art);
     for(let ri=0;ri<art.rundenN;ri++){
-      const minute=ri+1, letzte=ri===art.rundenN-1;
+      const rl=bnLokal(art,ri);
+      if(rl===0&&ri>0){ fuell=0; mauerGesehen=false; }
+      const minute=rl+1, letzte=rl===NB-1;
       const hinter=fuell>K;
       const mauerNeu=hinter&&!mauerGesehen; if(hinter)mauerGesehen=true;
       const spaet=schluss&&minute>=WETTESSEN_SCHLUSS_AB_MINUTE;
@@ -23006,7 +23065,8 @@
       }
       punkte=Math.max(0,Math.round(punkte+L.PUBLIKUM*0.12));
       fuell+=punkte;
-      runden.push({punkte,ereignis,knapp,mauer:hinter,mauerNeu,fuell});
+      runden.push(bnBloecke(art)>1?{punkte,ereignis,knapp,mauer:hinter,mauerNeu,fuell,gang:bnBlockVon(art,ri)}
+        :{punkte,ereignis,knapp,mauer:hinter,mauerNeu,fuell});
     }
     return runden;
   }
@@ -23156,6 +23216,9 @@
     LASTEN_FINALE=null; SANDSACK_WEGC=null; SANDSACK_PAR_FILM=null; SANDSACK_PAR_SZENE=null;
     tennisFokus=0; fechtenFokus=0; tennisDruck=[];
     duellQueueNacheinander=false; schachRemisPlan=null;
+    // BUEHNE MEHR INHALT (29.11.): Bloecke der Regel dieses Spiels setzen, Zwischenstand-Pause zuruecksetzen.
+    buehneInhaltAnwenden(buehneDisc);
+    buehneBlockGrenzen=null; buehneBlockPauseBis=-Infinity; buehneBlockPauseGedient=null; buehneZwischenstand=null;
     wettessenMauerBannerSeite={0:false,1:false};
     schachMattGehoert=false;
     buehneEndeGemeldet=false;
@@ -23314,17 +23377,25 @@
       const schachUhr=!!art.schach&&BUEHNE_FLAGS.speedSchachUhr>=1;
       const schachAnsage=schachUhr&&BUEHNE_FLAGS.speedSchachUhr>=2;
       let uhr=SCHACH_UHR_START;
+      // BUEHNE MEHR INHALT (29.11.): je Block (Runde/Gang/Partie) laeuft dasselbe wie bisher im Einzelblock -- Ermuedung,
+      // Uhr, Blaettchen und Ansage-Planung block-lokal. Bei einem Block ist NB=rundenN und rl=ri (bit-gleich).
+      const NB=bnBlockN(art);
+      // Blaettchen der LAUFENDEN Partie (bei einem Block = L.geflaggt/L.flaggZug wie bisher).
+      let partieGeflaggt=false, partieFlaggZug=null;
       if(schachUhr){
         L.TEMPO=Math.round(mische({a:attr},SCHACH_TEMPO_REZEPT));
         L.geflaggt=false; L.flaggZug=null; L.zeitnotZug=null;
+        if(bnBloecke(art)>1)L.flaggJePartie=new Array(bnBloecke(art)).fill(null);
         if(schachAnsage){
           const vorgabe=buehneHaltungVon(p,seite,SCHACH_ANSAGEN);
-          L.ansage=vorgabe||schachKiAnsage(L,art.rundenN);
+          L.ansage=vorgabe||schachKiAnsage(L,NB);
           L.ansageQuelle=vorgabe?"vorgabe":"ki";
         }
       }
       for(let ri=0;ri<art.rundenN;ri++){
-        const ermued=1-Math.max(0,(60-L.AUSDAUER))*0.0035*(ri/Math.max(1,art.rundenN-1));
+        const rl=bnLokal(art,ri);
+        if(schachUhr&&rl===0&&ri>0){ uhr=SCHACH_UHR_START; partieGeflaggt=false; partieFlaggZug=null; }
+        const ermued=1-Math.max(0,(60-L.AUSDAUER))*0.0035*(rl/Math.max(1,NB-1));
         const basis=(20+L.GRUNDLAGE*0.7)*Math.max(0.4,ermued);
         // WAGNIS wirkt jetzt in BEIDE Richtungen, s. BUEHNE_WAGNIS_RISIKO/_ERTRAG oben.
         // STUFE 2: Ansage und Zeitnot verschieben die Erfolgschance (gedeckelt wie ueberall auf
@@ -23362,12 +23433,16 @@
         // Zufallsstrom aller folgenden Teilnehmer unverschoben bleibt.
         let schachZusatz=null;
         if(schachUhr){
-          if(!L.geflaggt){
+          if(!partieGeflaggt){
             uhr-=schachZugZeit(L,wurf<erfolg,schachAnsage?L.ansage:"normal");
-            if(uhr<=0){ uhr=0; L.geflaggt=true; L.flaggZug=ri; }
+            if(uhr<=0){
+              uhr=0; partieGeflaggt=true; partieFlaggZug=ri;
+              if(!L.geflaggt){ L.geflaggt=true; L.flaggZug=ri; }
+              if(L.flaggJePartie)L.flaggJePartie[bnBlockVon(art,ri)]=ri;
+            }
           }
-          if(schachAnsage&&L.geflaggt&&L.flaggZug<ri)punkte=0;
-          schachZusatz={uhr:Math.round(uhr*10)/10, zeitnot, flagg:L.flaggZug===ri};
+          if(schachAnsage&&partieGeflaggt&&partieFlaggZug<ri)punkte=0;
+          schachZusatz={uhr:Math.round(uhr*10)/10, zeitnot, flagg:partieFlaggZug===ri};
         }
         // T-F1a -- GESPEICHERTER ERFOLGSABSTAND (Fable-Ideen Buehne-Duell 30.09., Abschnitt
         // T-F1: "der gespeicherte Wurfabstand (erfolg - wurf) ... er muesste nur als Zahl
@@ -23471,7 +23546,11 @@
         // wie bisher, ein Remis bleibt ein Remis. `zeitGegenVorteil` markiert den
         // Botez-Hansen-Fall (der Sieger auf Zeit lag auf dem Brett zurueck) — die Kennzahl,
         // an der Stufe 1 laut Konzept steht oder faellt (Zielband 2-4 % der Bretter).
-        if(art.schach&&BUEHNE_FLAGS.speedSchachUhr>=1&&!!a.geflaggt!==!!b.geflaggt){
+        // BUEHNE MEHR INHALT (29.11.): drei Partien je Brett -- Partie-Ergebnisse, Matchstand und Brettentscheid aus den
+        // Partiepunkten (schachMatchAuswerten()). Der Einzelblock ("alt") laeuft unveraendert den Zweig darunter.
+        if(art.schach&&bnBloecke(art)>1){
+          schachMatchAuswerten(art,a,b);
+        } else if(art.schach&&BUEHNE_FLAGS.speedSchachUhr>=1&&!!a.geflaggt!==!!b.geflaggt){
           a.zeitSieg=!a.geflaggt; b.zeitSieg=!b.geflaggt;
           const siegerVorteil=a.zeitSieg?a.vorteil:b.vorteil;
           a.zeitGegenVorteil=b.zeitGegenVorteil=siegerVorteil<0;
@@ -23920,14 +23999,24 @@
       const jeSeiteAufsteigend=[0,1].map(seite=>
         TEILNEHMER.filter(x=>x.side===seite).sort((x,y)=>x.eig-y.eig));
       buehneQueue=[];
-      const maxLen=Math.max(jeSeiteAufsteigend[0].length,jeSeiteAufsteigend[1].length);
-      for(let i=0;i<maxLen;i++){
-        for(const seite of [0,1]){
-          const u=jeSeiteAufsteigend[seite][i];
-          if(!u)continue;
-          for(let r=0;r<art.rundenN;r++)buehneQueue.push(u);
+      // BUEHNE MEHR INHALT (29.11.): drei Auftrittsrunden zu je `blockN` Durchgaengen. Runde 1 wie bisher (aufsteigend nach
+      // Eignung), Runde 2 und 3 je Seite aufsteigend nach dem Zwischenstand (die Fuehrenden treten zuletzt auf). Bei einem Block
+      // genau die alte Folge. Rangtreue-neutral: nur die Reihenfolge der Enthuellung bereits gerechneter runden[].
+      const NB=bnBlockN(art);
+      for(let blk=0;blk<bnBloecke(art);blk++){
+        const zwischen=(u)=>u.runden.slice(0,blk*NB).reduce((acc,r)=>acc+(r?r.punkte:0),0);
+        const folge=blk===0?jeSeiteAufsteigend
+          :jeSeiteAufsteigend.map(arr=>arr.slice().sort((x,y)=>zwischen(x)-zwischen(y)||x.eig-y.eig));
+        const maxLen=Math.max(folge[0].length,folge[1].length);
+        for(let i=0;i<maxLen;i++){
+          for(const seite of [0,1]){
+            const u=folge[seite][i];
+            if(!u)continue;
+            for(let r=0;r<NB;r++)buehneQueue.push(u);
+          }
         }
       }
+      buehneBlockGrenzenBauen(art);
       return;
     }
 
@@ -23960,6 +24049,86 @@
     // Disziplin bleibt bei 1 (Reset in bauBuehne() oben) und damit beim alten
     // Ein-Teilnehmer-je-Tick-Verhalten.
     if(art.wettessen)buehneGruppenGroesse=Math.max(1,mine.length+gegner.length);
+    // BUEHNE MEHR INHALT (29.11.): wo ein neuer Gang bzw. eine neue Partie beginnt (Zwischenstand-Pause).
+    buehneBlockGrenzenBauen(art);
+  }
+  // BUEHNE MEHR INHALT (29.11.): ZWISCHENSTAND zwischen zwei Bloecken -- eine Ticker-/Bauchbinden-Zeile und eine Karte auf der
+  // Leinwand (zeichneBuehneZwischenstand()), solange die Pause laeuft (plus 0,6 s Nachlauf). Liest nur bereits Gezeigtes
+  // (buehneStand(), schachMatchStandLaufend()) -- gezeigt = gebucht, kein rr(), keine Punkte.
+  function buehneZwischenstandStarten(info){
+    const art=BB(); if(!info)return;
+    const k=info.block, P=bnBloecke(art);
+    let titel, stand, unter, namen=null;
+    if(art.schach){
+      const a=TEILNEHMER.find(u=>u.side===0&&u.brett===info.brett), b=TEILNEHMER.find(u=>u.side===1&&u.brett===info.brett);
+      const st=a?schachMatchStandLaufend(art,a):{pa:0,pb:0};
+      titel="Brett "+((info.brett??0)+1)+" · nach Partie "+k+" von "+P;
+      stand=fmtBrettpunkte(st.pa)+" : "+fmtBrettpunkte(st.pb);
+      namen=[a?a.n:VEREIN[0].name,b?b.n:VEREIN[1].name];
+      // Mannschaft: derselbe laufende Stand wie im Kopf (buehneDuellStandText()).
+      unter="Gleich: Partie "+(k+1)+" · Mannschaft "+buehneDuellStandText()+" "+buehneEinheitLabel(art);
+    } else {
+      const st=buehneStand();
+      const wort=art.wettessen?("nach "+(k===1?"der ":"dem ")+WETTESSEN_GANG_NAMEN[k-1]+" (Gang "+k+" von "+P+")")
+        :"nach Runde "+k+" von "+P;
+      titel="Zwischenstand "+wort;
+      stand=st.text;
+      namen=[VEREIN[0].name,VEREIN[1].name];
+      unter=(art.wettessen?"Gleich: "+WETTESSEN_GANG_NAMEN[k]+" (Gang "+(k+1)+")"
+        :"Gleich: Runde "+(k+1)+" · die Führenden treten zuletzt auf")+" · "+buehneEinheitLabel(art);
+      // Nur Ticker (kein Banner): die Karte auf der Leinwand (zeichneBuehneZwischenstand) ist die Einblendung, ein Banner laege
+      // genau darueber (Sichtpruefung 29.11.).
+      feed(0,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+" ("+buehneEinheitLabel(art)+"). "+unter.split(" · ")[0]+".",
+        false,undefined,"zwischenstand");
+    }
+    buehneZwischenstand={titel,stand,unter,namen,seit:buehneT,bis:buehneBlockPauseBis+0.6};
+  }
+  function zeichneBuehneZwischenstand(){
+    const z=buehneZwischenstand;
+    if(!z||!(buehneT<z.bis)||done)return;
+    const ein=Math.min(1,(buehneT-z.seit)/0.25), aus=Math.min(1,(z.bis-buehneT)/0.35), al=Math.max(0,Math.min(ein,aus));
+    // Unter der Bauchbinden-Zone (Banner oben in der Bildmitte), ueber der Buehnenmitte (Sichtpruefung 29.11.).
+    // Schach: unter dem grossen Brett, ueber der Bedienleiste, Wettessen: zwischen Uhr und Tafel (die Esser bleiben frei).
+    const art=BB(), mitte=art.schach?0.72:art.wettessen?0.35:0.56;
+    const bw=Math.min(W*0.46,560), bh=112, x=W/2-bw/2, y=Math.min(H-bh-4,Math.max(4,H*mitte-bh/2));
+    ctx.save();
+    ctx.globalAlpha=al;
+    ctx.fillStyle="rgba(10,13,19,.88)";
+    ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(x,y,bw,bh,10); else ctx.rect(x,y,bw,bh); ctx.fill();
+    ctx.strokeStyle="rgba(246,199,80,.7)"; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillStyle="#f6c750"; ctx.font="700 14px 'RaniraSeason',Georgia,'Times New Roman',serif";
+    ctx.fillText(z.titel.toUpperCase(),W/2,y+20);
+    ctx.font="700 36px 'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif"; ctx.fillStyle="#f3f5f8";
+    ctx.fillText(z.stand,W/2,y+56);
+    const halbStand=ctx.measureText(z.stand).width/2+18;
+    if(z.namen){
+      // Namen links/rechts neben dem Stand, mit Abstand zur Zahl und auf die Kartenbreite gekuerzt.
+      ctx.font="700 14px 'RaniraSeason',Georgia,'Times New Roman',serif";
+      const platz=bw/2-halbStand-14;
+      const kuerze=(t)=>{ let x=t; while(x.length>3&&ctx.measureText(x).width>platz)x=x.slice(0,-2); return x===t?t:x+"…"; };
+      ctx.textAlign="right"; ctx.fillStyle=css("--home")||"#6fb3ff"; ctx.fillText(kuerze(z.namen[0]),W/2-halbStand,y+56);
+      ctx.textAlign="left"; ctx.fillStyle=css("--away")||"#ff8a6f"; ctx.fillText(kuerze(z.namen[1]),W/2+halbStand,y+56);
+    }
+    ctx.textAlign="center"; ctx.fillStyle="#aeb7c4"; ctx.font="600 13px 'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif";
+    ctx.fillText(z.unter,W/2,y+92);
+    ctx.restore();
+  }
+  // BUEHNE MEHR INHALT (29.11.): Warteschlangen-Index -> {block, brett} fuer den ersten Eintrag jedes neuen Blocks (je Brett, wenn
+  // die Duelle nacheinander laufen). Nur bei mehr als einem Block; reine Anzeige-Taktung, kein rr(), keine Punkte.
+  function buehneBlockGrenzenBauen(art){
+    buehneBlockGrenzen=null;
+    if(bnBloecke(art)<=1)return;
+    const N=bnBlockN(art), zaehler=new Map(), gesehen=new Set(), g=new Map();
+    buehneQueue.forEach((u,q)=>{
+      if(!u)return;
+      const idx=zaehler.get(u)||0; zaehler.set(u,idx+1);
+      if(idx>0&&idx%N===0){
+        const k=idx/N, key=(art.duell&&duellQueueNacheinander)?(u.brett+"|"+k):String(k);
+        if(!gesehen.has(key)){ gesehen.add(key); g.set(q,{block:k, brett:art.duell?(u.brett??null):null}); }
+      }
+    });
+    buehneBlockGrenzen=g;
   }
 
   // ================== GEWICHTHEBEN: DER HEBER-RUNDENRECHNER ==================
@@ -30387,7 +30556,14 @@
     buehneT+=dt;
     for(const u of TEILNEHMER)if(u.lunge>0)u.lunge=Math.max(0,u.lunge-dt);
     buehneAkt-=dt;
-    if(buehneAkt<=0 && buehneZeiger<buehneQueue.length){
+    // BUEHNE MEHR INHALT (29.11.): vor dem ersten Eintrag eines neuen Blocks (Runde/Gang/Partie) eine kurze Pause mit
+    // Zwischenstand-Einblendung. Ohne Bloecke (buehneBlockGrenzen null) unveraendert.
+    if(buehneAkt<=0&&buehneBlockGrenzen&&buehneZeiger<buehneQueue.length&&buehneBlockGrenzen.has(buehneZeiger)
+      &&buehneBlockPauseGedient!==buehneZeiger){
+      buehneBlockPauseGedient=buehneZeiger; buehneBlockPauseBis=buehneT+BUEHNE_BLOCK_PAUSE;
+      buehneZwischenstandStarten(buehneBlockGrenzen.get(buehneZeiger));
+    }
+    if(buehneAkt<=0 && buehneZeiger<buehneQueue.length && buehneT>=buehneBlockPauseBis){
       // WETTESSEN: ALLE GLEICHZEITIG (Coney-Island-Tafel, S3, 23.09.). `buehneGruppenGroesse`
       // ist > 1 NUR bei art.wettessen (s. bauBuehne()) und traegt dort die Groesse EINER
       // Runde (alle Esser beider Seiten) -- exakt der Block, den die generische REIHENFOLGE-
@@ -30630,7 +30806,10 @@
         // nach dem letzten Zug (dort gilt "BRETT ENTSCHIEDEN" weiter unten) greift der Zweig
         // nicht.
         // Pruefung in schachVorzeitigFuehrend() (s. dort), geteilt mit schachRemisVorab() -- DUELLE NACHEINANDER, 28.11.
-        if(BB().schach&&gegner){
+        // BUEHNE MEHR INHALT (29.11.): im Match ueber drei Partien stehen Remis und Partie-Ergebnisse seit bauBuehne() fest
+        // (schachMatchAuswerten()); hier werden sie nur beim Enthuellen gemeldet. S-F1/S-F2 gelten nur fuer den Einzelblock.
+        const schachMatch=BB().schach&&bnBloecke(BB())>1;
+        if(BB().schach&&gegner&&!schachMatch){
           const fuehrend=schachVorzeitigFuehrend(u,gegner,v,BB());
           if(fuehrend){
             u.vizSchachAufgegeben=true; gegner.vizSchachAufgegeben=true;
@@ -30675,7 +30854,7 @@
         // schachRemisTeamGleichauf(). Laeuft die Warteschlange Brett fuer Brett, sieht der Mannschaftsblick hier einen
         // ANDEREN Stand der uebrigen Bretter als auf der parallelen Zeitachse -- die Entscheidung kommt dann aus
         // `schachRemisPlan` (vorab auf der parallelen Folge gerechnet, schachRemisVorab()), damit die Wertung gleich bleibt.
-        if(BB().schach&&gegner&&schachRemisLokal(u,gegner,v,BB())){
+        if(BB().schach&&gegner&&!schachMatch&&schachRemisLokal(u,gegner,v,BB())){
           const remis=schachRemisPlan?schachRemisPlan.get(u.brett)===u.aktuell:schachRemisTeamGleichauf(u,BB());
           if(remis){
             u.schachRemis=true; gegner.schachRemis=true;
@@ -30742,9 +30921,12 @@
         // Banner steht -- sonst undefined. Fuer Tennis unveraendert (zeileBig war die
         // Bedingung schon vorher), fuer Schach/Fechten neu.
         const zeileBig=buehneBahnGrossDrosseln(vorteilKipptBig,false);
+        const zugStr=bnBloecke(BB())>1
+          ?bnBlockWort(BB())+" "+(bnBlockVon(BB(),u.aktuell)+1)+", "+worte.zug+" "+(bnLokal(BB(),u.aktuell)+1)+"/"+bnBlockN(BB())
+          :worte.zug+" "+(u.aktuell+1)+"/"+BB().rundenN;
         feed(u.side,u.n+" — "+r.ereignis+" gegen "+u.gegnerN+
           " · "+statText
-          +" ("+worte.brett+" "+((u.brett??0)+1)+", "+worte.zug+" "+(u.aktuell+1)+"/"+BB().rundenN+").",
+          +" ("+worte.brett+" "+((u.brett??0)+1)+", "+zugStr+").",
           zeileBig,undefined,
           zeileBig?(BB().schach?"kippZug":"fuehrungswechsel"):undefined,undefined,undefined,
           BB().fechten&&r.ereignis===BB().erfolgWort?undefined:"routine");
@@ -30870,9 +31052,11 @@
         // der Brettentscheid kommt wie immer mit "Brett entschieden" darunter.
         if(BB().schach&&r.flagg){
           feed(u.side,worte.brett+" "+((u.brett??0)+1)+": Blättchen gefallen — "+u.n
-            +" überschreitet die Zeit ("+worte.zug+" "+(u.aktuell+1)+"/"+BB().rundenN+", "+statText+").",
+            +" überschreitet die Zeit ("+zugStr+", "+statText+").",
             buehneBahnGrossDrosseln(true,true),undefined,"entschieden");
         }
+        // BUEHNE MEHR INHALT (29.11.): Remis und Ende einer Partie im Match melden (Zwischenstand je Brett).
+        if(schachMatch&&gegner)schachMatchMelden(u,gegner,BB());
         // EIN MASS (0b, 28.11.): Tennis-Doppel ist EIN Rubber -- die Zeile kommt einmal, wenn alle vier Doppelspieler
         // fertig sind, aus Sicht des ersten Doppelspielers der Seite (vorher zwei Zeilen "Platz 5 gewonnen", "Platz 6
         // gewonnen", der Ticker zaehlte 3 Plaetze, die Wertung 2 Rubber). Platz-Ausgang und Zahl aus duellBrettPunkte()
@@ -30893,6 +31077,8 @@
               // AUF ZEIT (Speed-Schach Stufe 1): `u.zeitSieg` entscheidet vor `v` — derselbe
               // Brettentscheid wie duellBrettSieg(), damit Ticker und Stand-Spalte uebereinstimmen.
               :u.zeitSieg!=null?(u.zeitSieg?"auf Zeit gewonnen":"auf Zeit verloren")
+              // BUEHNE MEHR INHALT (29.11.): Match ueber drei Partien -- die Partiepunkte entscheiden das Brett.
+              :schachMatch?(u.vorteil>0?"gewonnen":u.vorteil<0?"verloren":"unentschieden")
               :(v>0?"gewonnen":v<0?"verloren":"unentschieden");
             // KEIN "(Vorteil +v)" MEHR BEI FECHTEN (30.09.): genau der Widerspruch aus dem
             // Audit ("Brett 3 verloren (Vorteil +124)") -- `v`/`u.verlauf` sind fuer
@@ -30914,6 +31100,7 @@
             const statEnde=BB().fechten
               ?worte.vort+" "+u.treffer+":"+(fechtGegner?fechtGegner.treffer||0:0)
               :tennisStand?"Ballwechsel "+tennisStand.eigen+":"+tennisStand.gegn+(tennisNachVorsprung?", nach Gesamtvorsprung entschieden":"")
+              :schachMatch?"Partien "+fmtBrettpunkte(u.matchPunkte??0)+":"+fmtBrettpunkte((gegner&&gegner.matchPunkte)??0)
               :worte.vort+" "+(v>0?"+":"")+v;
             const doppelPartner=einMassTennis&&u.doppel?rubberMitglieder(u).filter(x=>x!==u):[];
             const brettLabel=doppelPartner.length
@@ -30954,7 +31141,9 @@
         const showMoment=buehneAuftrittBig(u,r,vorherSumme);
         const zier=ACT?ACT.text[r.ereignis===BB().erfolgWort?"erfolg":"fail"]:null;
         feed(u.side,u.n+" — "+(ACT?ACT.label+": "+zier:r.ereignis)
-          +" ("+r.punkte+" Punkte, Durchgang "+(u.aktuell+1)+"/"+BB().rundenN+").",
+          +" ("+r.punkte+" Punkte, "+(bnBloecke(BB())>1
+            ?"Runde "+(bnBlockVon(BB(),u.aktuell)+1)+", Durchgang "+(bnLokal(BB(),u.aktuell)+1)+"/"+bnBlockN(BB())
+            :"Durchgang "+(u.aktuell+1)+"/"+BB().rundenN)+").",
           !!showMoment,undefined,showMoment);
       } else if(BB().schatzsuche){
         // TICKER-FEINSCHLIFF (PR 4, Konzept Abschnitt 4/7.2): ispyTickerZeile() baut das
@@ -32534,8 +32723,14 @@
     // Restzeit nach jedem Zug auf den Rundeneintrag (`r.uhr`) — die Anzeige zeigt dann genau die
     // Uhr, die auch ueber das Brett entscheidet, statt der alten 8/20-s-Kulisse. Vor dem
     // ersten enthuellten Zug stehen 180 s. Ohne Flag fehlt `r.uhr`, und es bleibt beim Bisherigen.
-    if(u.runden[0]&&u.runden[0].uhr!=null)
+    if(u.runden[0]&&u.runden[0].uhr!=null){
+      // BUEHNE MEHR INHALT (29.11.): hat der Gegner am Brett schon die naechste Partie begonnen, steht diese Uhr wieder voll.
+      if(bnBloecke(art)>1&&u.aktuell>=0){
+        const g=TEILNEHMER.find(x=>x.side!==u.side&&x.brett===u.brett);
+        if(g&&bnBlockVon(art,g.aktuell)>bnBlockVon(art,u.aktuell)&&bnLokal(art,u.aktuell)===bnBlockN(art)-1)return SCHACH_UHR_START;
+      }
       return u.aktuell>=0&&u.runden[u.aktuell]?u.runden[u.aktuell].uhr:SCHACH_UHR_START;
+    }
     let t=180;
     for(let i=0;i<=u.aktuell;i++){ const r=u.runden[i]; if(r)t-=(r.ereignis===art.erfolgWort?8:20); }
     return Math.max(0,t);
@@ -32613,6 +32808,77 @@
       }
     }
     return plan;
+  }
+  // ================== BUEHNE MEHR INHALT (29.11.): SPEED-SCHACH ALS MATCH UEBER DREI PARTIEN ==================
+  // Je Brett drei Partien zu je `blockN` Zuegen (setz() rechnet jede Partie wie die bisherige Einzelpartie: eigene Uhr, eigenes
+  // Blaettchen, Ansage je Partie geplant). Partie-Ergebnis fuer Seite a:
+  //   - genau einer hat in DIESER Partie das Blaettchen fallen lassen -> Zeitsieg (1 / 0);
+  //   - sonst Remis (½), wenn ab Zug SCHACH_REMIS_AB_ZUG der Partie der Vorteil unter SCHACH_REMIS_SCHWELLE liegt UND der
+  //     Matchstand vor dieser Partie ausgeglichen ist (S-F1 auf Brettebene: wer im Match hinten liegt, spielt weiter; der
+  //     Mannschaftsblick ueber die anderen Bretter entfaellt, die Entscheidung haengt damit nicht an der Enthuellungsfolge);
+  //   - sonst das Vorzeichen des Partie-Vorteils (gleich = ½).
+  // Das Brett gewinnt, wer mehr Partiepunkte hat; gleich = Remis (½ : ½). `u.vorteil` traegt die Partiepunkt-Differenz (damit lesen
+  // duellBrettPunkte()/duellBrettSieg() und alle Anzeigen den Matchstand), `u.verlauf` den Vorteil INNERHALB der laufenden Partie.
+  // `u.summe`/wert() bleiben die eigenen Zugpunkte. Kein rr(), rein aus den fertigen runden[].
+  function schachMatchAuswerten(art,a,b){
+    const N=bnBlockN(art), P=bnBloecke(art);
+    const verlaufA=[], partienA=[], partienB=[];
+    let pa=0,pb=0;
+    for(let k=0;k<P;k++){
+      const fa=a.flaggJePartie?a.flaggJePartie[k]:null, fb=b.flaggJePartie?b.flaggJePartie[k]:null;
+      const zeit=(fa!=null)!==(fb!=null);
+      const matchGleich=pa===pb;
+      let lauf=0, remisZug=null;
+      for(let rl=0;rl<N;rl++){
+        const ri=k*N+rl;
+        lauf+=(a.runden[ri]?a.runden[ri].punkte:0)-(b.runden[ri]?b.runden[ri].punkte:0);
+        verlaufA.push(lauf);
+        if(remisZug==null&&!zeit&&matchGleich&&rl+1>=SCHACH_REMIS_AB_ZUG&&Math.abs(lauf)<SCHACH_REMIS_SCHWELLE)remisZug=ri;
+      }
+      let ea, wie;
+      if(zeit){ ea=fa==null?1:0; wie="zeit"; }
+      else if(remisZug!=null){ ea=0.5; wie="remis"; }
+      else { ea=lauf>0?1:lauf<0?0:0.5; wie=lauf===0?"gleich":"vorteil"; }
+      pa+=ea; pb+=1-ea;
+      partienA.push({nr:k+1, vorteil:lauf, ergebnis:ea, wie, remisZug, stand:[pa,pb]});
+      partienB.push({nr:k+1, vorteil:-lauf, ergebnis:1-ea, wie, remisZug, stand:[pb,pa]});
+    }
+    a.verlauf=verlaufA; b.verlauf=verlaufA.map(v=>-v);
+    a.partien=partienA; b.partien=partienB;
+    a.matchPunkte=pa; b.matchPunkte=pb;
+    a.vorteil=pa-pb; b.vorteil=pb-pa;
+  }
+  // Partie, die `u` gerade spielt (0-basiert), und die Partiepunkte beider Seiten aus den bereits GESPIELTEN Partien
+  // (beide Seiten haben den letzten Zug der Partie enthuellt) -- spoilerfrei fuer Kopf, Brett und Zwischenstand.
+  function schachMatchStandLaufend(art,u){
+    const gegner=TEILNEHMER.find(x=>x.side!==u.side&&x.brett===u.brett);
+    if(!u.partien||!gegner)return {pa:0,pb:0,fertig:0};
+    const N=bnBlockN(art), beide=Math.min(u.aktuell,gegner.aktuell)+1;
+    const fertig=Math.max(0,Math.min(u.partien.length,Math.floor(beide/N)));
+    let pa=0,pb=0; for(let k=0;k<fertig;k++){ pa+=u.partien[k].ergebnis; pb+=1-u.partien[k].ergebnis; }
+    return {pa,pb,fertig};
+  }
+  // Ticker beim Enthuellen: Remis einer Partie und ihr Ende (mit Matchstand). Nur die zweite Seite eines Zugpaars meldet.
+  function schachMatchMelden(u,gegner,art){
+    if(!u.partien||!(gegner.aktuell>=u.aktuell))return;
+    const N=bnBlockN(art), k=bnBlockVon(art,u.aktuell), rl=bnLokal(art,u.aktuell);
+    const a=u.side===0?u:gegner, b=u.side===0?gegner:u;
+    const pt=a.partien[k]; if(!pt)return;
+    const brett="Brett "+((u.brett??0)+1)+", Partie "+(k+1)+" von "+bnBloecke(art);
+    const stand=(p)=>fmtBrettpunkte(p.stand[0])+" : "+fmtBrettpunkte(p.stand[1]);
+    if(pt.remisZug===u.aktuell){
+      feed(0,brett+": Remis vereinbart — ausgeglichenes Endspiel bei ausgeglichenem Match (Matchstand "+stand(pt)+").",
+        buehneBahnGrossDrosseln(true,true),undefined,"remis");
+    }
+    if(rl===N-1){
+      const letzte=k===bnBloecke(art)-1;
+      const sieger=pt.ergebnis>0.5?a:pt.ergebnis<0.5?b:null;
+      const wie=pt.wie==="zeit"?" auf Zeit":pt.wie==="remis"?"":" nach Vorteil";
+      const txt=brett+": "+(sieger?sieger.n+" gewinnt"+wie:"Remis")+" — Matchstand "+a.n+" "+stand(pt)+" "+b.n
+        +(letzte?".":(Math.abs(pt.stand[0]-pt.stand[1])>bnBloecke(art)-1-k?" (Match entschieden, Partie "+(k+2)+" wird ausgespielt).":"."));
+      // Nur Ticker: die Zwischenstand-Karte der folgenden Pause zeigt den Matchstand gross (Sichtpruefung 29.11.).
+      feed(0,txt,false,undefined,letzte?undefined:"zwischenstand");
+    }
   }
   // Warteschlange Duell fuer Duell: stabil nach Duell-Schluessel (Rubber, sonst Brett) sortiert; Teilnehmer ohne Brett
   // (Unterzahl-Sicherheitsnetz) ans Ende. Dieselbe Menge, dieselbe Laenge, nur andere Reihenfolge.
@@ -33344,13 +33610,16 @@
   function wettessenMinuteBewerten(buendel){
     const art=BB(), n=art.rundenN;
     const minute=Math.min(n, buendel[0].u.aktuell+1);
+    // BUEHNE MEHR INHALT (29.11.): Minute innerhalb des Gangs, mit Gangname ("Minute 3 (Hauptgang)").
+    const minTxt=bnBloecke(art)>1
+      ?(bnLokal(art,minute-1)+1)+" ("+WETTESSEN_GANG_NAMEN[bnBlockVon(art,minute-1)]+")":String(minute);
     const einheit=wettessenMenuWahl.n, kurz=(u)=>u.n.split(" ")[0]||u.n;
     const wu=(p)=>wettessenWuerstchenText(wettessenWuerstchen(p));
     const sortiert=buendel.slice().sort((a,b)=>(b.u.summe||0)-(a.u.summe||0));
     const fuehrer=sortiert[0].u, zweiter=sortiert[1]?sortiert[1].u:null;
     // W-B5 MINUTENBILANZ (unveraendert): eine Routine-Zeile fuer die ganze Minute.
     const fWu=wettessenWuerstchen(fuehrer.summe), tempo=wettessenTempo(fuehrer,fuehrer.aktuell);
-    let text="Minute "+minute+": "+kurz(fuehrer)+" führt mit "+wettessenWuerstchenText(fWu)+" "+wettessenMenuWahl.einheit;
+    let text="Minute "+minTxt+": "+kurz(fuehrer)+" führt mit "+wettessenWuerstchenText(fWu)+" "+wettessenMenuWahl.einheit;
     if(zweiter){
       const diff=fWu-wettessenWuerstchen(zweiter.summe);
       if(diff>0.001)text+=" (+"+wettessenWuerstchenText(diff)+" auf "+kurz(zweiter)+")";
@@ -33365,7 +33634,7 @@
     if(minute>1&&fuehrerVorher&&fuehrerVorher.id!==fuehrer.id){
       const big=buehneBahnGrossDrosseln(true,letzte);
       feed(fuehrer.side,fuehrer.n+" zieht an "+fuehrerVorher.n+" vorbei — "+wu(fuehrer.summe)+" zu "
-        +wu(fuehrerVorher.summe)+" "+einheit+" (Minute "+minute+").",big,undefined,big?"fuehrungswechsel":undefined,big?verz:undefined);
+        +wu(fuehrerVorher.summe)+" "+einheit+" (Minute "+minTxt+").",big,undefined,big?"fuehrungswechsel":undefined,big?verz:undefined);
       fuehrer.vizZoomSeit=buehneT; fuehrerVorher.vizZoomSeit=buehneT;
     } else if(fuehrerVorher&&fuehrerVorher.id===fuehrer.id&&minute>1){
       const eF=buendel.find(e=>e.u.id===fuehrer.id);
@@ -33582,11 +33851,17 @@
       // Speed-Schach bleibt bei der unveraenderten Original-Zeile.
       ? (BB().tennis
         ? BB().rundenN+" Ballwechsel je Platz — Punkt läuft mit"
+        // BUEHNE MEHR INHALT (29.11.): Match ueber drei Partien.
+        : bnBloecke(BB())>1
+        ? bnBloecke(BB())+" Partien zu je "+bnBlockN(BB())+" Zügen je Brett — Partiepunkte entscheiden"
         : BB().rundenN+" Züge je Brett — Vorteil läuft mit")
       // GAUNTLET (Breaking, 22.09.): eigene Unterzeile statt des generischen
       // "N Durchgaenge"-Texts, der hier (variable Zuganzahl je Ueberlebendem) nicht passt.
       : BB().gauntlet
       ? (ttBauteAktiv?"Tag-Team — ein Gang, zwei Phasen, dann verdeckter Wechsel":"Slot für Slot — der Sieger bleibt im Ring, mit seinem aktuellen HP-Stand")
+      : bnBloecke(BB())>1
+      ? (BB().wettessen?bnBloecke(BB())+" Gänge zu je "+bnBlockN(BB())+" Minuten — Summe zählt"
+        :bnBloecke(BB())+" Runden zu je "+bnBlockN(BB())+" Durchgängen — Summe zählt")
       : BB().rundenN+" Durchgänge — Punkte laufend enthüllt";
     // Nicht kumulativ ersetzen, s. Feldspiel-Pendant (updateHudFeldspiel): dataset.origHtml
     // haelt die Vorlage fest, damit ein Discipline-Wechsel hin und zurueck nicht ins Leere
@@ -33676,6 +33951,10 @@
       // oben") exklusiv fuer Eiskunstlauf unter den acht Buehnen-Disziplinen gesetzt.
       : BB().duett
       ?(s)=>TEILNEHMER.filter(u=>u.side===s&&(u.aktuell??-1)>=0).length
+      // BUEHNE MEHR INHALT (29.11.): bei mehreren Bloecken zaehlt, wer die LAUFENDE Runde (bzw. den Gang) schon gezeigt hat.
+      : bnBloecke(BB())>1
+      ?(s)=>{ const N=bnBlockN(BB()), r=Math.max(0,...TEILNEHMER.map(u=>bnBlockVon(BB(),Math.max(0,u.aktuell??0))));
+          return TEILNEHMER.filter(u=>u.side===s&&(u.aktuell??-1)+1>=(r+1)*N).length; }
       :(s)=>TEILNEHMER.filter(u=>u.side===s&&u.aktuell+1>=u.runden.length).length;
     document.getElementById("aliveL").textContent=String(fertig(0));
     document.getElementById("aliveR").textContent=String(fertig(1));
@@ -34151,6 +34430,10 @@
   // schon enthuellt hat -- dieselbe Bedingung, die updateHudBuehne() fuer "fertig" ueberall
   // sonst nutzt (`u.aktuell+1>=u.runden.length`). Reine Ablesung, kein rr().
   function showcaseFertige(){
+    // BUEHNE MEHR INHALT (29.11.): bei drei Auftrittsrunden zaehlt jeder, der gerade KEINE Runde mittendrin hat und mindestens
+    // eine Runde gezeigt hat (Zwischenstand nach Summe); bei einem Block wie bisher nur die fertigen Acts.
+    const art=BB();
+    if(bnBloecke(art)>1){ const N=bnBlockN(art); return TEILNEHMER.filter(u=>u.aktuell+1>=N&&(u.aktuell+1)%N===0); }
     return TEILNEHMER.filter(u=>u.aktuell+1>=u.runden.length);
   }
   // TOP 3 BISHER (S-B3): nur FERTIGE Acts, absteigend nach u.summe -- ein noch laufender
@@ -34224,14 +34507,15 @@
   function showcaseJurySpruch(u,art){
     const fertige=showcaseFertige();
     const rang=1+fertige.filter(x=>x!==u&&(x.summe||0)>(u.summe||0)).length;
-    const fehler=(u.runden||[]).filter(r=>r&&r.ereignis===art.failWort).length;
+    // BUEHNE MEHR INHALT (29.11.): nur die bereits gezeigten Durchgaenge (das Urteil faellt jetzt auch nach Runde 1 und 2).
+    const fehler=(u.runden||[]).slice(0,Math.max(0,(u.aktuell??-1)+1)).filter(r=>r&&r.ereignis===art.failWort).length;
     const halbe=Math.max(1,Math.ceil(fertige.length/2));
     const pool=rang===1?SHOWCASE_JURY_SPITZE
       :fehler===0?SHOWCASE_JURY_SICHER
       :rang<=halbe?SHOWCASE_JURY_COMEBACK
       :SHOWCASE_JURY_NORMAL;
     const ACT=SHOWCASE_ACTS.find(a=>a.id===u.vizAct);
-    const txt=pool[cypherHash(u.id,pool.length+7)%pool.length]
+    const txt=pool[cypherHash(u.id+101*bnBlockVon(art,u.aktuell??0),pool.length+7)%pool.length]
       .replace("{Akt}",ACT?ACT.label:"Nummer");
     return "„"+txt+"“";
   }
@@ -36916,16 +37200,27 @@
     const irgendeiner=TEILNEHMER[0];
     return irgendeiner?Math.max(0,irgendeiner.aktuell):0;
   }
+  // BUEHNE MEHR INHALT (29.11.): Gang (0-basiert), fertige Minuten IM Gang und Minuten je Gang. Bei einem Gang: gang 0,
+  // fertig = alle fertigen Minuten, N = rundenN (die alte Uhr).
+  function wettessenGangLokal(art){
+    const N=bnBlockN(art), m=wettessenMinutenFertig();
+    const g=Math.min(bnBloecke(art)-1,Math.floor(m/N));
+    return {gang:g, fertig:m-g*N, N};
+  }
   function wettessenRestSek(art){
-    const minutenFertig=wettessenMinutenFertig();
+    const {fertig:minutenFertig,N}=wettessenGangLokal(art);
     const inLaufenderMinute=(buehneGruppenGroesse>1&&!done&&TEILNEHMER[0]&&TEILNEHMER[0].aktuell>=0)
       ?Math.min(1,Math.max(0,1-buehneAkt/(art.rundenDauer||1))):0;
-    return Math.max(0,art.rundenN*60-(minutenFertig*60+inLaufenderMinute*60));
+    return Math.max(0,N*60-(minutenFertig*60+inLaufenderMinute*60));
   }
   // MINUTE x/10 (Uebersichts-Paket 03.11., PR 1): EINE Quelle fuer die kleine Zeile im Bug --
   // vorher stand dieselbe Zahl in Scoreline, Bug, Canvas-Uhr und zwoelfmal je Esser.
   function wettessenMinuteText(){
     const art=BB();
+    if(bnBloecke(art)>1){
+      const {gang,fertig,N}=wettessenGangLokal(art);
+      return WETTESSEN_GANG_NAMEN[gang].toUpperCase()+" · MINUTE "+Math.max(1,Math.min(N,fertig+(done?0:1)))+"/"+N;
+    }
     return "MINUTE "+Math.min(art.rundenN,wettessenMinutenFertig()+(done?0:1))+"/"+art.rundenN;
   }
   // TEAMSTAND IM BUG (Zone A): die Seitensumme in der Einheit des Tages, dieselbe geglaettete
@@ -37119,7 +37414,8 @@
       // TELLERSTAPEL, VOR der Figur gezeichnet (liegt hinter ihr auf dem Tisch) --
       // dieselbe "je Durchgang ein Teller"-Idee wie platter.tsx' updateStackHeight(),
       // hier direkt aus u.aktuell statt einer animierten DOM-Ref abgeleitet.
-      const teller=Math.max(0,Math.min(art.rundenN,u.aktuell+1));
+      // BUEHNE MEHR INHALT (29.11.): je Gang ein neuer Stapel.
+      const teller=bnBloecke(art)>1?(u.aktuell>=0?bnLokal(art,u.aktuell)+1:0):Math.max(0,Math.min(art.rundenN,u.aktuell+1));
       // NUR-PIXELLAB-AUDIT 17.11.: beim Gericht "Pfannkuchen" ist jeder Teller das bezahlte
       // PixelLab-Bild `wettessen_teller_normal` (32x20, gezeichnet 24x15). Das Bild zeigt einen
       // Pfannkuchenstapel -- bei Wuerstchen, Wings, Chili oder Austern waere es inhaltlich falsch,
@@ -37289,8 +37585,9 @@
     if(letzteMinute){
       // "braucht +X" gegen den STAND VOR DER LETZTEN MINUTE, damit die Zahl waehrend der
       // laufenden letzten Minute nicht mitspoilert (Broadcast-Optik-Papier 2.2/4.3).
-      const vorLetzter=(u)=>(u.aktuell>=art.rundenN-1&&u.runden[art.rundenN-1])
-        ?(u.summe-u.runden[art.rundenN-1].punkte):u.summe;
+      // BUEHNE MEHR INHALT (29.11.): die letzte Minute des laufenden Gangs (bei einem Gang = die letzte Minute).
+      const vorLetzter=(u)=>(u.aktuell>=0&&u.runden[u.aktuell]&&bnLokal(art,u.aktuell)===bnBlockN(art)-1)
+        ?(u.summe-u.runden[u.aktuell].punkte):u.summe;
       const luecke=wettessenWuerstchen(vorLetzter(erster))-wettessenWuerstchen(vorLetzter(zweiter));
       if(luecke>0){
         ctx.fillStyle="#ff9a7a";
@@ -37823,6 +38120,8 @@
             // Buzzer n dauerhaft (s. zeichneShowcase()) -- ein reiner Zaehler auf bereits
             // enthuellte Fehlschlaege, kein cypherHash mehr noetig. Beim dritten X flutet
             // die Rueckwand kurz rot (u.vizXFlutSeit, ein Frame lang gesetzt).
+            // BUEHNE MEHR INHALT (29.11.): die drei X gelten je Auftrittsrunde (Reset am Rundenbeginn).
+            if(bnLokal(art,u.aktuell)===0&&u.aktuell>0){ u.vizXWand=0; u.vizXFlutSeit=null; }
             u.vizXWand=(u.vizXWand||0)+1;
             if(u.vizXWand===3){ u.vizXFlutSeit=buehneT; sfx("showcase","buzzer"); }
           }
@@ -37849,7 +38148,10 @@
         // und der Trommelwirbel faellt EINMAL. Laeuft als Ueberblendung, WAEHREND der
         // naechste Act ohnehin schon hereingleitet (NAECHER() oben, tau 0,45s) -- der
         // Enthuellungstakt (buehneAkt) wird NICHT angefasst, anders als Variante B im Papier.
-        if(u.aktuell+1>=art.rundenN){
+        // BUEHNE MEHR INHALT (29.11.): das Urteil faellt am Ende JEDER Auftrittsrunde (bei einem Block = am Ende des Acts);
+        // goldener Buzzer und Kategoriesieger bleiben beim letzten Durchgang (Endsumme), s. `endeAct` unten.
+        const endeAct=u.aktuell+1>=art.rundenN;
+        if(bnLokal(art,u.aktuell)===bnBlockN(art)-1){
           u.vizUrteilSeit=buehneT;
           sfx("showcase","trommel");
           // S-F3 (Jury-Spruch mit Standbezug, "Etiketten und Stimmen" Paket 2, 01.10.,
@@ -37867,7 +38169,7 @@
           // den Gold-Act rechnerisch noch ueberholen (die Regel bewertet nur den Stand zum
           // jeweiligen Enthuellungszeitpunkt, genau wie im Original nie vorab bekannt) --
           // KEIN Punktbonus (das waere Review S4, Klasse C), reines Bildereignis.
-          if(!showcaseGoldVergeben){
+          if(endeAct&&!showcaseGoldVergeben){
             const fehlerfrei=(u.runden||[]).every(x=>x&&x.ereignis===art.erfolgWort);
             const vorherigeFertige=TEILNEHMER.filter(x=>x!==u&&x.runden&&(x.aktuell+1)>=x.runden.length);
             if(fehlerfrei && vorherigeFertige.length>=3){
@@ -37888,7 +38190,7 @@
           // s. reset()) -- eine Ticker-Zeile je Kategorie mit mindestens einem Teilnehmer, die
           // Wertungstabelle zeigt dasselbe Etikett dauerhaft (s. WERTUNG_AUFTRITT()-Spalte
           // "etikett"). Reine Anzeige: liest nur u.vizAct/u.summe, schreibt kein Punktefeld.
-          if(!showcaseEtikettenVergeben && showcaseAlleFertig()){
+          if(endeAct&&!showcaseEtikettenVergeben && showcaseAlleFertig()){
             showcaseEtikettenVergeben=true;
             const sieger=showcaseKategoriesieger();
             for(const A of SHOWCASE_ACTS){
@@ -38064,7 +38366,10 @@
       ctx.fillStyle=css("--ok");ctx.fillRect(x-w/2,y+80,w*pr,3);
       ctx.font="400 8px 'RaniraSeason',Georgia,'Times New Roman',serif";ctx.fillStyle="#8a93a3";
       ctx.textAlign="center";
-      ctx.fillText((aktiver.aktuell+1)+"/"+art.rundenN,x,y+92);
+      // BUEHNE MEHR INHALT (29.11.): "Runde 2 · 3/5" statt "8/15".
+      ctx.fillText(bnBloecke(art)>1
+        ?"Runde "+(bnBlockVon(art,aktiver.aktuell)+1)+" · "+(bnLokal(art,Math.max(0,aktiver.aktuell))+1)+"/"+bnBlockN(art)
+        :(aktiver.aktuell+1)+"/"+art.rundenN,x,y+92);
 
       // ---------- BUZZER/APPLAUS-REAKTION (Konzept Punkt 4, erweitert S-B1/S-B2) ----------
       // u.lunge als Uhr, exakt dasselbe Muster wie der Tennis-Ball (zeichneTennis()-
@@ -39071,7 +39376,10 @@
           // bleiben unangetastet, s. stepBuehne()-Kommentar). Reihenfolge wie bisher sonst
           // unveraendert: zuerst Zeit, dann Remis, zuletzt der rohe Vorzeichenfall.
           // EIN MASS (0b): Tennis liest den Platz-Ausgang aus dem sichtbaren Punktestand (duellBrettPunkte), nicht `verlauf`.
-          wert:z=>!z.fertig?"…":(art.tennis&&einMassNeu())?(()=>{const p=duellBrettPunkte(art,z.u);return p>0.5?"+":p<0.5?"−":"=";})()
+          wert:z=>!z.fertig?"…":((art.tennis&&einMassNeu())||(art.schach&&z.u.partien))?(()=>{const p=duellBrettPunkte(art,z.u);
+              // BUEHNE MEHR INHALT (29.11.): Match ueber drei Partien -- "+ 2½:½".
+              const m=z.u.partien?" "+fmtBrettpunkte(z.u.matchPunkte??0)+":"+fmtBrettpunkte(bnBloecke(art)-(z.u.matchPunkte??0)):"";
+              return (p>0.5?"+":p<0.5?"−":"=")+m;})()
             :(z.u.zeitSieg!=null?(z.u.zeitSieg?"+⌛":"−⌛")
             :(art.schach&&z.u.schachRemis)?"="
             :(z.u.verlauf[art.rundenN-1]>0?"+":z.u.verlauf[art.rundenN-1]<0?"−":"=")),
@@ -39976,8 +40284,13 @@
       }
     }
     const fb=schachFokus, [a,b]=paar(fb); if(!a||!b)return;
-    const partie=SCHACH_PARTIEN[fb%SCHACH_PARTIEN.length];
-    const halb=(a.aktuell+1)+(b.aktuell+1);
+    // BUEHNE MEHR INHALT (29.11.): Match ueber drei Partien -- das Brett zeigt die LAUFENDE Partie (eigene Zugfolge je Partie,
+    // Halbzuege innerhalb der Partie gezaehlt). Bei einer Partie: partieNr 0, halb wie bisher.
+    const schachMatchAn=bnBloecke(art)>1;
+    const partieNr=schachMatchAn?bnBlockVon(art,Math.max(a.aktuell,b.aktuell,0)):0;
+    const lokalAnz=(u)=>schachMatchAn?Math.max(0,Math.min(bnBlockN(art),u.aktuell+1-partieNr*bnBlockN(art))):(u.aktuell+1);
+    const partie=SCHACH_PARTIEN[(fb+partieNr)%SCHACH_PARTIEN.length];
+    const halb=lokalAnz(a)+lokalAnz(b);
     const {B,letzter}=schachStellung(partie,halb);
 
     // DUELLSTAND gross wie beim Heben: gewonnene Bretter je Seite. Die Zahl selbst wird NICHT
@@ -40033,7 +40346,12 @@
       // Anzeige-Kasten (Unterkante ~69px), zwischen Kasten und Schachuhren (Oberkante ~68px) ist
       // aber kein Platz -- die Zeile steht jetzt als Unterschrift unter dem Tisch (zwischen den
       // Tischbeinen/Mannschaftsleiste und der Miniaturreihe bei H*0.80), mit dunkler Kontur.
-      const schInfo="Brett "+(fb+1)+" von "+bretter+" · Zug "+Math.min(art.rundenN,Math.max(a.aktuell,b.aktuell)+1)+"/"+art.rundenN+" · "+partie.name
+      const schInfo="Brett "+(fb+1)+" von "+bretter
+        +(schachMatchAn
+          ?" · Partie "+(partieNr+1)+" von "+bnBloecke(art)+" · Zug "+Math.max(1,Math.max(lokalAnz(a),lokalAnz(b)))+"/"+bnBlockN(art)
+            +" · Match "+(()=>{const st=schachMatchStandLaufend(art,a); return fmtBrettpunkte(st.pa)+":"+fmtBrettpunkte(st.pb);})()
+          :" · Zug "+Math.min(art.rundenN,Math.max(a.aktuell,b.aktuell)+1)+"/"+art.rundenN)
+        +" · "+partie.name
         +(schachPin!=null?"  ·  angeheftet, Klick aufs Brett löst":"")
         +(a.vizSchachAufgegeben?"  ·  vorzeitig entschieden":"");
       const schInfoY=H*0.225+8*24+48;
@@ -40104,7 +40422,7 @@
       // behalten `!`/`?!`.
       const vNach=(letzterZieher.aktuell>=0&&letzterZieher.verlauf)?letzterZieher.verlauf[letzterZieher.aktuell]:0;
       const vVor=(letzterZieher.aktuell>0&&letzterZieher.verlauf)?letzterZieher.verlauf[letzterZieher.aktuell-1]:0;
-      const kipptBig=letzterZieher.aktuell>0&&Math.sign(vNach)!==Math.sign(vVor);
+      const kipptBig=letzterZieher.aktuell>0&&bnLokal(art,letzterZieher.aktuell)>0&&Math.sign(vNach)!==Math.sign(vVor);
       const symbol=kipptBig?(gut?"!!":"??"):(gut?"!":"?!");
       ctx.font="800 16px 'RaniraSeason',Georgia,'Times New Roman',serif";
       ctx.fillStyle=gut?css("--ok"):css("--crit"); ctx.strokeStyle="rgba(8,10,14,.9)"; ctx.lineWidth=3;
@@ -40251,13 +40569,13 @@
     for(let i=von;i<halb;i++){
       const z=partie.zuege[i]; if(!z)break;   // rundenN*2 == 20 Halbzuege je Partie; laeuft
       // rundenN je hoeher, endet die Zugliste hier still statt an z.slice() zu werfen.
-      const zeile=Math.floor(i/2); const zieher=i%2===0?a:b; const idx=Math.floor(i/2); const r=zieher.runden[idx];
+      const zeile=Math.floor(i/2); const zieher=i%2===0?a:b; const idx=Math.floor(i/2)+partieNr*bnBlockN(art); const r=zieher.runden[idx];
       const gut=r&&r.ereignis===art.erfolgWort;
       // S-B4 -- dieselben ??/!!-Zeichen wie die Zielfeld-Annotation oben, aus demselben
       // `verlauf`-Vorzeichenvergleich, hier je Zeile der Zugliste wiederholt.
       const zvN=(idx>=0&&zieher.verlauf)?zieher.verlauf[idx]:0;
       const zvV=(idx>0&&zieher.verlauf)?zieher.verlauf[idx-1]:0;
-      const zKipptBig=idx>0&&Math.sign(zvN)!==Math.sign(zvV);
+      const zKipptBig=idx>0&&bnLokal(art,idx)>0&&Math.sign(zvN)!==Math.sign(zvV);
       const zSymbol=zKipptBig?(gut?"!!":"??"):(gut?"!":"?!");
       ctx.fillStyle=i===halb-1?"#f2e9d8":"#8a93a3";
       ctx.fillText((i%2===0?(zeile+1)+". ":"   …")+z.slice(0,2)+"–"+z.slice(2)+" "+zSymbol,bx+bw+34,by+10+(i-von)*13);
@@ -40280,13 +40598,18 @@
       // dieselbe Information, die auch die Kamera-Regie oben schon nutzt (u.vizSchachAufgegeben).
       const aufgegeben=!!pa.vizSchachAufgegeben;
       if(aufgegeben){ ctx.save(); ctx.globalAlpha=0.5; }
-      const P=SCHACH_PARTIEN[i%SCHACH_PARTIEN.length]; const h=(pa.aktuell+1)+(pb.aktuell+1); const {B:KB,letzter:kl}=schachStellung(P,h);
+      // BUEHNE MEHR INHALT (29.11.): auch die Mini-Bretter zeigen die laufende Partie des Matches.
+      const kNr=bnBloecke(art)>1?bnBlockVon(art,Math.max(pa.aktuell,pb.aktuell,0)):0;
+      const kLok=(u)=>bnBloecke(art)>1?Math.max(0,Math.min(bnBlockN(art),u.aktuell+1-kNr*bnBlockN(art))):(u.aktuell+1);
+      const P=SCHACH_PARTIEN[(i+kNr)%SCHACH_PARTIEN.length]; const h=kLok(pa)+kLok(pb); const {B:KB,letzter:kl}=schachStellung(P,h);
       zeichneSchachBrett(rx-kw/2,ry-kw/2,kq,KB,kl,false);
       if(i===schachPin){ ctx.strokeStyle="#f2d75a"; ctx.lineWidth=2; ctx.strokeRect(rx-kw/2-3,ry-kw/2-3,kw+6,kw+6); }
       const kv=(pa.aktuell>=0&&pa.verlauf)?pa.verlauf[pa.aktuell]:0;
       ctx.font="400 8.5px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#c7ccd6";
       ctx.fillText("Brett "+(i+1)+" · "+pa.n.split(" ")[0]+" – "+pb.n.split(" ")[0]+(aufgegeben?" (entschieden)":""),rx,ry+kw/2+10);
-      ctx.fillStyle=kv>0?css("--ok"):(kv<0?css("--crit"):"#8a93a3"); ctx.fillText((kv>0?"+":"")+kv+" · Zug "+(Math.max(pa.aktuell,pb.aktuell)+1)+"/"+art.rundenN,rx,ry+kw/2+21);
+      ctx.fillStyle=kv>0?css("--ok"):(kv<0?css("--crit"):"#8a93a3"); ctx.fillText((kv>0?"+":"")+kv+(bnBloecke(art)>1
+        ?" · P"+(kNr+1)+" Zug "+Math.max(kLok(pa),kLok(pb))+"/"+bnBlockN(art)
+        :" · Zug "+(Math.max(pa.aktuell,pb.aktuell)+1)+"/"+art.rundenN),rx,ry+kw/2+21);
       const bwk=kw, halb2=Math.min(bwk/2,(bwk/2)*Math.abs(kv)/maxV); ctx.fillStyle=css("--line"); ctx.fillRect(rx-bwk/2,ry+kw/2+26,bwk,3);
       ctx.fillStyle=kv>=0?css("--ok"):css("--crit"); ctx.fillRect(kv>=0?rx:rx-halb2,ry+kw/2+26,halb2,3);
       if(aufgegeben)ctx.restore();
@@ -42435,12 +42758,12 @@
         if(plw)plw.textContent="Format";
       } else {
         k.appendChild(el("b",null,"Bewertung"));
-        k.appendChild(el("p",null,BB().rundenN+" Durchgänge je Teilnehmer, abwechselnd zwischen "+
+        k.appendChild(el("p",null,(bnBloecke(BB())>1?bnBloecke(BB())+" "+(BB().wettessen?"Gänge":"Runden")+" zu je "+bnBlockN(BB())+" Durchgängen":BB().rundenN+" Durchgänge")+" je Teilnehmer, abwechselnd zwischen "+
           "den Seiten. Jeder Durchgang: "+BB().erfolgWort+" oder "+BB().failWort+" — "+
           "entschieden durch Technik und Nerven, die Höhe durch Spitzenmoment und Wagnis."));
         box.appendChild(k);
         const apb=document.getElementById("arenaplan");
-        if(apb){apb.textContent=BB().rundenN+" Durchgänge, "+jeSeiteVon(disc)+" gegen "+jeSeiteVon(disc)+"."; apb.title=apb.textContent;}
+        if(apb){apb.textContent=(bnBloecke(BB())>1?bnBloecke(BB())+" "+(BB().schach?"Partien":BB().wettessen?"Gänge":"Runden")+" à "+bnBlockN(BB()):BB().rundenN+" Durchgänge")+", "+jeSeiteVon(disc)+" gegen "+jeSeiteVon(disc)+"."; apb.title=apb.textContent;}
         const pl=document.querySelector(".planzeile b");
         if(pl)pl.textContent="Bewertung";
       }
@@ -60849,7 +61172,7 @@
     // TEAM-FEIER-WACKELN (Konzept team-publikum-feiermomente 2.5): mitTeamFeierWackeln() ruft
     // die Chassis-Zeichnung ohne laufende grosse Feier unveraendert direkt auf, s. dort.
     if(istFeldspiel(disc)){mitTeamFeierWackeln(zeichneFeldspielMitKamera);return;} // KAMERA-MODUL (ohne kamera-Block: Totale)
-    if(istBuehne(disc)){mitTeamFeierWackeln(zeichneBuehne);return;}
+    if(istBuehne(disc)){mitTeamFeierWackeln(zeichneBuehne); zeichneBuehneZwischenstand(); return;}
     if(istBahn(disc)){mitTeamFeierWackeln(bahnCanyonAktiv?zeichneCanyon:zeichneSpurt);return;}
     zeichneBoden();
     if(KP)zeichneKontrollpunkt();
@@ -71943,6 +72266,15 @@
     return erg;
   }
 
+  // ZEITFENSTER EINES BUEHNEN-LAUFS (Sim-s): 120 s wie bisher; Tag-Team (22.11.) und mehrere Bloecke (BUEHNE MEHR INHALT, 29.11.:
+  // drei Runden/Gaenge/Partien plus Zwischenstand-Pausen) richten sich nach der Warteschlange, sonst fehlte der Rest in u.summe.
+  function buehneLaufGrenze(bd){
+    const art=BUEHNE_ART[bd]; if(!art)return 120;
+    if(ttBauteAktiv&&bd==="breaking")return Math.max(120,buehneQueue.length*art.rundenDauer*1.1+5);
+    if(bnBloecke(art)>1)return Math.max(120,buehneQueue.length*art.rundenDauer*1.1
+      +(buehneBlockGrenzen?buehneBlockGrenzen.size:0)*BUEHNE_BLOCK_PAUSE+30);
+    return 120;
+  }
   // JEDE BUeHNE-DISZIPLIN MELDET SICH SELBST AN — wie die Bahnen. Die Wertung ist hier
   // am einfachsten von allen: die Summe der Durchgangspunkte ist bereits eine Zahl, bei
   // der groesser besser heisst, keine Platzierung noetig.
@@ -71956,8 +72288,15 @@
       // SANDSACK_PAR_FILM/_SZENE (Weg C parallel, Stufe 3) aus demselben Grund: eine Mess-Sonde
       // waehrend eines laufenden Live-Spiels (bauBuehne() setzt beide zurueck) loeschte sonst
       // das Bild der Schicht. Bei Flag != 10 immer null.
-      sichern:()=>({disc, buehneDisc, TEILNEHMER, buehneT, buehneZeiger, buehneQueue, buehneAkt, done, LASTEN_FINALE, SANDSACK_WEGC, SANDSACK_PAR_FILM, SANDSACK_PAR_SZENE, kontaktSeed}),
+      // BUEHNE MEHR INHALT (29.11.): Bloecke der gesicherten Disziplin und der Zwischenstand-Zustand mitgesichert, sonst stuende
+      // ein Live-Spiel nach einer Mess-Sonde mit der Blockzahl des Messlaufs da.
+      sichern:()=>({disc, buehneDisc, TEILNEHMER, buehneT, buehneZeiger, buehneQueue, buehneAkt, done, LASTEN_FINALE, SANDSACK_WEGC, SANDSACK_PAR_FILM, SANDSACK_PAR_SZENE, kontaktSeed,
+        inhaltBloecke:BUEHNE_ART[buehneDisc]&&BUEHNE_ART[buehneDisc].rundenNBasis!=null?BUEHNE_ART[buehneDisc].bloecke:null,
+        blockZustand:{buehneBlockGrenzen, buehneBlockPauseBis, buehneBlockPauseGedient, buehneZwischenstand}}),
       zurueck:(a)=>{disc=a.disc; buehneDisc=a.buehneDisc; TEILNEHMER=a.TEILNEHMER; if(a.kontaktSeed!=null)kontaktSeed=a.kontaktSeed;
+                    if(a.inhaltBloecke!=null)buehneInhaltAnwenden(a.buehneDisc,a.inhaltBloecke);
+                    if(a.blockZustand){ buehneBlockGrenzen=a.blockZustand.buehneBlockGrenzen; buehneBlockPauseBis=a.blockZustand.buehneBlockPauseBis;
+                      buehneBlockPauseGedient=a.blockZustand.buehneBlockPauseGedient; buehneZwischenstand=a.blockZustand.buehneZwischenstand; }
                     buehneT=a.buehneT; buehneZeiger=a.buehneZeiger; buehneQueue=a.buehneQueue;
                     buehneAkt=a.buehneAkt; done=a.done; LASTEN_FINALE=a.LASTEN_FINALE;
                     SANDSACK_WEGC=a.SANDSACK_WEGC??null;
@@ -71966,7 +72305,7 @@
       bau:(saat)=>{buehneDisc=bd; bauBuehne(saat);},
       // Tag-Team (22.11.): das Fenster richtet sich nach der Warteschlange (ein Anschlag je rundenDauer), sonst wuerde ein langer Kampf nach
       // 120 s abgeschnitten und der Rest fehlte in u.summe. Alle anderen Buehnen bleiben bei 120 s (bitgleich).
-      lauf:()=>{let g=0; const grenze=(ttBauteAktiv&&bd==="breaking")?Math.max(120,buehneQueue.length*BUEHNE_ART[bd].rundenDauer*1.1+5):120; while(!done&&g<grenze){ stepBuehne(1/60); g+=1/60; }},
+      lauf:()=>{let g=0; const grenze=buehneLaufGrenze(bd); while(!done&&g<grenze){ stepBuehne(1/60); g+=1/60; }},
       namen:()=>TEILNEHMER.map(u=>u.n),
       // Duell (Speed-Schach, I-Spy): "besser" ist der eigene Vorteil am Brett, nicht die
       // absolute Punktesumme — ein Brett kann man mit wenigen, aber besseren Zuegen
@@ -74249,6 +74588,45 @@
       else ZF_STRECKE_EXPLIZIT=null;
       return vorher;
     },
+    // BUEHNE MEHR INHALT (29.11., s. BUEHNE_INHALT_BLOECKE) -- MESSHEBEL: buehneInhalt("alt"|"neu") fuer alle drei Disziplinen,
+    // {showcase:"alt", wettessen:"neu", "speed-schach":"alt"} je Disziplin, null = Umschlag/Vorgabe "neu". Wirkt ab dem naechsten
+    // gebauten Spiel. Liefert den vorherigen Hebel und die Regel je Disziplin zurueck.
+    buehneInhalt:(r)=>{
+      const vorher={explizit:BUEHNE_INHALT_EXPLIZIT==null?null:(typeof BUEHNE_INHALT_EXPLIZIT==="string"?BUEHNE_INHALT_EXPLIZIT:{...BUEHNE_INHALT_EXPLIZIT})};
+      if(r==="alt"||r==="neu")BUEHNE_INHALT_EXPLIZIT=r;
+      else if(r&&typeof r==="object")BUEHNE_INHALT_EXPLIZIT={...r};
+      else BUEHNE_INHALT_EXPLIZIT=null;
+      return vorher;
+    },
+    // SONDE (Tests, Doku): spielt ein Spiel der Disziplin wie MOTOREN[d].lauf() und liefert je Teilnehmer Runden, Summe und -- bei
+    // Speed-Schach im Match -- Partien und Matchpunkte, dazu den Seitenstand (buehneStand()), die Sim-Zeit bis `done` und die Zahl
+    // der Zwischenstand-Pausen. Rein lesend; der vorige Stand wird zurueckgesetzt.
+    buehneInhaltSonde:(d,saat)=>{
+      const M=MOTOREN[d]; if(!M||!BUEHNE_ART[d])return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      try{
+        M.bau(saat);
+        const grenzen=buehneBlockGrenzen?buehneBlockGrenzen.size:0;
+        let t=0, pausen=0, inPause=false; const grenze=buehneLaufGrenze(d);
+        while(!done&&t<grenze){ stepBuehne(1/60); t+=1/60; const p=buehneT<buehneBlockPauseBis; if(p&&!inPause)pausen++; inPause=p; }
+        const st=buehneStand();
+        return {disziplin:d, bloecke:bnBloecke(BUEHNE_ART[d]), rundenN:BUEHNE_ART[d].rundenN, done, simT:+t.toFixed(3), grenzen, pausen,
+          seiten:[st.a,st.b],
+          teilnehmer:TEILNEHMER.map(u=>({n:u.n, seite:u.side, brett:u.brett??null, gezeigt:u.aktuell+1, runden:u.runden.length,
+            summe:u.summe, rundenSumme:u.runden.reduce((a,r)=>a+(r?r.punkte:0),0),
+            ...(u.partien?{partien:u.partien.map(p=>({...p})), matchPunkte:u.matchPunkte, vorteil:u.vorteil}:{}),
+            ...(u.runden[0]&&u.runden[0].uhr!=null?{uhr:u.runden.map(r=>r.uhr)}:{}),
+            ...(u.runden[0]&&u.runden[0].gang!=null?{gang:u.runden.map(r=>r.gang)}:{})}))};
+      } finally { M.zurueck(g); }
+    },
+    // Live-Stand des laufenden Buehnen-Spiels (Sichtpruefung): Buehnenzeit, Pause, Zwischenstand-Einblendung.
+    buehneLaufStand:()=>({t:buehneT, done, zeiger:buehneZeiger, laenge:buehneQueue.length,
+      pause:buehneT<buehneBlockPauseBis, zwischenstand:buehneZwischenstand&&buehneT<buehneZwischenstand.bis?{...buehneZwischenstand}:null,
+      grenzen:buehneBlockGrenzen?[...buehneBlockGrenzen.keys()]:[]}),
+    buehneInhaltStand:()=>{
+      const o={}; for(const d of Object.keys(BUEHNE_INHALT_UMSCHLAG))o[d]={regel:buehneInhaltRegel(d), bloecke:BUEHNE_ART[d].bloecke, rundenN:BUEHNE_ART[d].rundenN};
+      return o;
+    },
     // Die Regel, die ein jetzt gebautes Zeitfahren nehmen wuerde, und die des zuletzt gebauten Bahnrennens (Tests/HUD-Sonden).
     zeitfahrenStreckeStand:()=>({waehlt:{...zeitfahrenStreckeWaehlen()}, rennen:{...bahnZfStrecke}}),
     // TAKESHI-KURS (29.11., s. TK_KURS_KONSTANTE) -- MESSHEBEL: takeshiKurs("alt"|"lang") setzt die Regel ausdruecklich (vor dem
@@ -74829,7 +75207,8 @@
         const laufendSumme=()=>{let a=0,b=0; for(const u of rubberErste()){const pa=duellBrettPunkteLaufend(art,u), gg=gegnerVon(u), pb=gg?duellBrettPunkteLaufend(art,gg):null; if(pa!=null)a+=pa; if(pb!=null)b+=pb;} return [a,b];};
         const verlauf=[];
         let t=0, n=0;
-        while(!done&&t<120){ stepBuehne(1/60); t+=1/60; n+=1; if(n%30===0)verlauf.push({kopf:buehneDuellStandText(), einzel:laufendSumme()}); }
+        const grenzeT=buehneLaufGrenze(bd);
+        while(!done&&t<grenzeT){ stepBuehne(1/60); t+=1/60; n+=1; if(n%30===0)verlauf.push({kopf:buehneDuellStandText(), einzel:laufendSumme()}); }
         const einzel=rubberErste().map(u=>{const gg=gegnerVon(u); return [duellBrettPunkte(art,u), gg?duellBrettPunkte(art,gg):0];});
         const st=buehneStand();
         return {disziplin:bd, einMass:einMassNeu(), verlauf, kopfEnde:buehneDuellStandText(), banner:st.text, sieger:buehneSieger(), einzel,
@@ -76019,7 +76398,8 @@
         const folge=buehneQueue.map(u=>u?(u.rubberIdx??u.brett??null):null);
         const fokus=[];
         let t=0;
-        while(!done&&t<120){ stepBuehne(1/60); t+=1/60; const k=duellLaufendesBrett(); if(fokus[fokus.length-1]!==k)fokus.push(k); }
+        const grenzeT=buehneLaufGrenze(bd);
+        while(!done&&t<grenzeT){ stepBuehne(1/60); t+=1/60; const k=duellLaufendesBrett(); if(fokus[fokus.length-1]!==k)fokus.push(k); }
         return {folge,fokus,nacheinander:duellQueueNacheinander};
       } finally { M.zurueck(g); }
     },
@@ -76373,6 +76753,9 @@
             // Brett-/Haltungskennzahlen der Nachtkonzept-Mechaniken (s. buehneDiagVon()). Ohne
             // die Option fehlt das Feld, die Rueckgabe bleibt byte-identisch.
             ...(o.buehneDiag&&istBuehne(dId)?{buehne:buehneDiagVon(dId,o.haltungEV||0)}:{}),
+            // SEITEN-DIAGNOSE (29.11., BUEHNE MEHR INHALT, Anker-Messung): der Mannschaftsstand nach Spielende, wie ihn die Arena
+            // zeigt und spieleBuehne*() bucht (buehneStand(), im abweichenden Wertungsmodus wmBuehneStand()). Nur lesend.
+            ...(o.seitenDiag&&istBuehne(dId)?{seiten:(()=>{const st=buehneStand(); return [st.a,st.b];})()}:{}),
             // CLIMBING-CANYON (Bau 18.11.): Wartezeiten, Wege, Hilfen je Rennen -- nur mit
             // \`o.canyonDiag\`; ohne die Option fehlt das Feld (Rueckgabe byte-identisch).
             ...(o.canyonDiag&&bahnCanyonAktiv&&canyonLetzteMessung?{canyon:JSON.parse(JSON.stringify(canyonLetzteMessung))}:{}),

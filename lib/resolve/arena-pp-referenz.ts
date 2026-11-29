@@ -358,6 +358,14 @@ const SPEED_SCHACH_PPS_REFERENZ_FELDGROESSEN = ladeReferenzFeldgroessen(
 const SHOWCASE_PPS_REFERENZ_FELDGROESSEN = ladeReferenzFeldgroessen(
   showcasePpsReferenzJson as ArenaPpsReferenzJson,
 );
+// BUEHNE MEHR INHALT "alt" (29.11., lib/resolve/buehne-inhalt.ts): die Referenz des Einzelblocks (`feldgroessenAlt`) fuer Showcase,
+// Wettessen und Speed-Schach; `feldgroessen` gilt fuer drei Runden / Gaenge / Partien.
+function ladeReferenzAltWennDa(json: unknown): ReadonlyMap<number, ArenaPpsReferenzFeldgroesse> | undefined {
+  const alt = (json as ArenaPpsReferenzJson & { feldgroessenAlt?: ArenaPpsReferenzFeldgroessenRecord }).feldgroessenAlt;
+  return alt ? ladeReferenzFeldgroessenRecord(alt) : undefined;
+}
+const SHOWCASE_PPS_REFERENZ_FELDGROESSEN_ALT = ladeReferenzAltWennDa(showcasePpsReferenzJson);
+const SPEED_SCHACH_PPS_REFERENZ_FELDGROESSEN_ALT = ladeReferenzAltWennDa(speedSchachPpsReferenzJson);
 // PRODUKTIVIERUNGSWELLE 2 (09.09.): keine dieser fuenf Disziplinen hat eine Rolle mit eigener
 // Wertformel (wie Hockeys Torwart) -- `feldgroessenTorwart` fehlt in ihren JSON-Dateien
 // vollstaendig, `referenzFeldgroessenTorwart` bleibt deshalb unten `undefined`, genau wie bei
@@ -374,6 +382,7 @@ const BREAKING_PPS_REFERENZ_FELDGROESSEN_GAUNTLET = ladeReferenzFeldgroessen(
 const WETTESSEN_PPS_REFERENZ_FELDGROESSEN = ladeReferenzFeldgroessen(
   wettessenPpsReferenzJson as ArenaPpsReferenzJson,
 );
+const WETTESSEN_PPS_REFERENZ_FELDGROESSEN_ALT = ladeReferenzAltWennDa(wettessenPpsReferenzJson);
 const TENNIS_PPS_REFERENZ_FELDGROESSEN = ladeReferenzFeldgroessen(
   tennisPpsReferenzJson as ArenaPpsReferenzJson,
 );
@@ -486,6 +495,7 @@ const ARENA_IMPACT_KONFIG_JE_DISZIPLIN: ReadonlyMap<string, ArenaImpactKonfig> =
     "speed-schach",
     {
       referenzFeldgroessen: SPEED_SCHACH_PPS_REFERENZ_FELDGROESSEN,
+      ...(SPEED_SCHACH_PPS_REFERENZ_FELDGROESSEN_ALT ? { referenzFeldgroessenAlt: SPEED_SCHACH_PPS_REFERENZ_FELDGROESSEN_ALT } : {}),
       max: SPEED_SCHACH_INDIVIDUAL_PPS_MAX,
       anteilMitte: SPEED_SCHACH_PPS_ANTEIL_MITTE,
       // Discipline.playerCount (dataAdapter.ts) ist 2, NICHT 6 -- nachgesehen, nicht kopiert
@@ -498,6 +508,7 @@ const ARENA_IMPACT_KONFIG_JE_DISZIPLIN: ReadonlyMap<string, ArenaImpactKonfig> =
     "showcase",
     {
       referenzFeldgroessen: SHOWCASE_PPS_REFERENZ_FELDGROESSEN,
+      ...(SHOWCASE_PPS_REFERENZ_FELDGROESSEN_ALT ? { referenzFeldgroessenAlt: SHOWCASE_PPS_REFERENZ_FELDGROESSEN_ALT } : {}),
       max: SHOWCASE_INDIVIDUAL_PPS_MAX,
       anteilMitte: SHOWCASE_PPS_ANTEIL_MITTE,
       // Discipline.playerCount (dataAdapter.ts) ist 5, NICHT 6 -- nachgesehen, nicht kopiert
@@ -542,6 +553,7 @@ const ARENA_IMPACT_KONFIG_JE_DISZIPLIN: ReadonlyMap<string, ArenaImpactKonfig> =
     "wettessen",
     {
       referenzFeldgroessen: WETTESSEN_PPS_REFERENZ_FELDGROESSEN,
+      ...(WETTESSEN_PPS_REFERENZ_FELDGROESSEN_ALT ? { referenzFeldgroessenAlt: WETTESSEN_PPS_REFERENZ_FELDGROESSEN_ALT } : {}),
       max: WETTESSEN_INDIVIDUAL_PPS_MAX,
       anteilMitte: WETTESSEN_PPS_ANTEIL_MITTE,
       // Discipline.playerCount ist 5, NICHT 6.
@@ -958,6 +970,9 @@ export function ppFuerArenaBoxscoreEintrag(input: {
                 : // TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): Spieltag auf dem alten Kurs -> alte Anker.
                   input.disciplineId === "takeshis-castle" && regel === "alt"
                   ? "kursAlt"
+                : // BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): Spieltag mit einem Block -> alte Anker.
+                  (input.disciplineId === "showcase" || input.disciplineId === "wettessen" || input.disciplineId === "speed-schach") && regel === "alt"
+                  ? "inhaltAlt"
                   : undefined,
     ...(input.deckel === false ? { deckel: false } : {}),
   });

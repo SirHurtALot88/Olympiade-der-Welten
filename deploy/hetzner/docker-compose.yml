@@ -51,6 +51,11 @@ services:
         NEXT_PUBLIC_OLY_WERTUNGSMODUS: ${NEXT_PUBLIC_OLY_WERTUNGSMODUS:-${OLY_WERTUNGSMODUS:-}}
         # Takeshi-Kurs (29.11., lib/resolve/takeshi-kurs.ts): derselbe Weg; ohne eigenen Wert gilt OLY_TAKESHI_KURS. Leer = langer Kurs.
         NEXT_PUBLIC_OLY_TAKESHI_KURS: ${NEXT_PUBLIC_OLY_TAKESHI_KURS:-${OLY_TAKESHI_KURS:-}}
+        # Buehne mehr Inhalt (29.11., lib/resolve/buehne-inhalt.ts): derselbe Weg, ohne eigenen Wert gelten die Server-Schalter
+        # OLY_SHOWCASE_FORMAT / OLY_WETTESSEN_FORMAT / OLY_SPEED_SCHACH_FORMAT. Leer = drei Runden / Gaenge / Partien.
+        NEXT_PUBLIC_OLY_SHOWCASE_FORMAT: ${NEXT_PUBLIC_OLY_SHOWCASE_FORMAT:-${OLY_SHOWCASE_FORMAT:-}}
+        NEXT_PUBLIC_OLY_WETTESSEN_FORMAT: ${NEXT_PUBLIC_OLY_WETTESSEN_FORMAT:-${OLY_WETTESSEN_FORMAT:-}}
+        NEXT_PUBLIC_OLY_SPEED_SCHACH_FORMAT: ${NEXT_PUBLIC_OLY_SPEED_SCHACH_FORMAT:-${OLY_SPEED_SCHACH_FORMAT:-}}
     restart: unless-stopped
     # E1 (docs/design/battle-arena-auto-run-anbindung-plan-16-10.md Abschnitt 4.1, Fund F11):
     # Chromium braucht beides, nicht nur eins von beiden.
@@ -191,6 +196,12 @@ services:
       # Takeshi-Kurs (29.11., docs/design/spieldauer-runde2-29-11.md): leer = langer Kurs (24 Fallen) fuer neue Saisons, "alt" = Rueckweg
       # (neue Saisons wieder 14 Fallen), "aus-sofort" = Notbremse. Die Regel steht im Spielstand (seasonState.takeshiKurs) -- neu BAUEN.
       OLY_TAKESHI_KURS: ${OLY_TAKESHI_KURS:-}
+      # Buehne mehr Inhalt (29.11., docs/design/buehne-mehr-inhalt-29-11.md): leer = neue Saisons mit drei Auftrittsrunden
+      # (Showcase), drei Gaengen (Wettessen) bzw. drei Partien je Brett (Speed-Schach); "alt" = Rueckweg (neue Saisons wieder
+      # mit einem Block, gestempelte Saisons behalten ihre Regel); "aus-sofort" = Notbremse (sofort ein Block).
+      OLY_SHOWCASE_FORMAT: ${OLY_SHOWCASE_FORMAT:-}
+      OLY_WETTESSEN_FORMAT: ${OLY_WETTESSEN_FORMAT:-}
+      OLY_SPEED_SCHACH_FORMAT: ${OLY_SPEED_SCHACH_FORMAT:-}
       # Form-Regel v2 (29.11., lib/resolve/form-regel.ts): leer = v2 ab dem naechsten Saisonwechsel, "aus" = v1 fuer neue Saisons,
       # "aus-sofort" = Notbremse. Nur Server; die Regel steht im Spielstand (seasonState.formRegel). Fund Saisonwechsel-E2E 29.11.:
       # ohne diese Durchreichung wirkte der Wert aus deploy/hetzner/.env nicht im Container.

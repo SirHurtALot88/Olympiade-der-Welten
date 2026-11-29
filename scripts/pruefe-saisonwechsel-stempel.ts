@@ -64,6 +64,7 @@ import { ergebnisSkalaVersionFuer } from "@/lib/resolve/wertungs-skalen";
 import { wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
+import { buehneInhaltFuer } from "@/lib/resolve/buehne-inhalt";
 import { findLeagueMovementLog } from "@/lib/season/league-movement-service";
 import { getLeagueOf } from "@/lib/season/league-split";
 import { MATCHDAY_AUTO_RUN_CONFIRM_TOKEN, runLocalMatchdayAutoRun } from "@/lib/season/matchday-auto-run-service";
@@ -148,6 +149,10 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("formRegel", "formRegel", formRegelFuer(gs)),
     z("zeitfahrenStrecke", "zeitfahrenStrecke", zeitfahrenStreckeFuer(gs, md)),
     z("takeshiKurs", "takeshiKurs", takeshiKursFuer(gs, md)),
+    // BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): je Disziplin ein Stempel.
+    z("showcaseFormat", "showcaseFormat", buehneInhaltFuer(gs, "showcase", md)),
+    z("wettessenFormat", "wettessenFormat", buehneInhaltFuer(gs, "wettessen", md)),
+    z("speedSchachFormat", "speedSchachFormat", buehneInhaltFuer(gs, "speed-schach", md)),
     {
       regel: "wirtschaftsRegeln.laufzeitForderung",
       roh: rohW ? `${kurz({ seasonId: rohW.seasonId })} ${String(rohW.laufzeitForderung ?? "–")}` : "–",
@@ -441,6 +446,9 @@ function hashProbe(saveId: string) {
   const alt: Record<string, Record<string, unknown>> = {
     "time-trial": { zeitfahrenStrecke: { seasonId: sid, regel: "alt" } },
     "takeshis-castle": { takeshiKurs: { seasonId: sid, regel: "alt" } },
+    showcase: { showcaseFormat: { seasonId: sid, regel: "alt" } },
+    wettessen: { wettessenFormat: { seasonId: sid, regel: "alt" } },
+    "speed-schach": { speedSchachFormat: { seasonId: sid, regel: "alt" } },
     tdm: { kampfRegel: { seasonId: sid, regel: "alt" } },
     basketball: w("basketballRegel", { format: "puste" }),
     fechten: w("wertungEinMass", { regel: "alt" }),

@@ -36,6 +36,7 @@ import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
+import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
 import { berechneDuellErgebnisE1 } from "@/lib/resolve/ergebnis-skala";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { ppSkalaModus } from "@/lib/resolve/pp-skala";
@@ -372,6 +373,8 @@ export default function ArenaHudErlebnis({
     if (disc === "time-trial") return zeitfahrenStreckeFuer(gameState, matchdayId) === "alt" ? "alt" : "neu";
     // TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): alter Kurs -> alte Referenz und Anker.
     if (disc === "takeshis-castle") return takeshiKursFuer(gameState, matchdayId) === "alt" ? "alt" : "neu";
+    // BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): ein Block -> alte Referenz und Anker.
+    if (istBuehneInhaltDisziplin(disc)) return buehneInhaltFuer(gameState, disc, matchdayId) === "alt" ? "alt" : "neu";
     return "neu";
   }, [gameState, matchdayId, disc]);
   const modus = useMemo(() => wertungsModusFuer(gameState, disc), [gameState, disc]);

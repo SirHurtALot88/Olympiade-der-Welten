@@ -1,0 +1,52 @@
+{
+ "disziplin": "wettessen",
+ "viewport": "2560x1440",
+ "regel": null,
+ "bilder": [
+  {
+   "name": "wettessen-2560-wechsel-0.jpg",
+   "t": 60.58,
+   "pause": true,
+   "zwischenstand": {
+    "titel": "Zwischenstand nach der Vorspeise (Gang 1 von 3)",
+    "stand": "1520,5 : 1328,5",
+    "unter": "Gleich: Hauptgang (Gang 2) · Austern · Team-Score",
+    "namen": [
+     "Vigilante Wranglers",
+     "Armageddon Aftermath"
+    ],
+    "seit": 60.1833333333312,
+    "bis": 63.7833333333312
+   },
+   "zeiger": 120,
+   "laenge": 360
+  },
+  {
+   "name": "wettessen-2560-wechsel-1.jpg",
+   "t": 61.78,
+   "pause": true,
+   "zwischenstand": {
+    "titel": "Zwischenstand nach der Vorspeise (Gang 1 von 3)",
+    "stand": "1520,5 : 1328,5",
+    "unter": "Gleich: Hauptgang (Gang 2) · Austern · Team-Score",
+    "namen": [
+     "Vigilante Wranglers",
+     "Armageddon Aftermath"
+    ],
+    "seit": 60.1833333333312,
+    "bis": 63.7833333333312
+   },
+   "zeiger": 120,
+   "laenge": 360
+  },
+  {
+   "name": "wettessen-2560-block2-0.jpg",
+   "t": 64.78,
+   "pause": false,
+   "zwischenstand": null,
+   "zeiger": 132,
+   "laenge": 360
+  }
+ ],
+ "fehler": []
+}

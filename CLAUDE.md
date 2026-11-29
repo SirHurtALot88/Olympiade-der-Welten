@@ -824,6 +824,18 @@ gelaufen.
 
 `node scripts/pruefe-wertung-fingerabdruck.mjs` laesst die Wertung (alle Disziplinen, Spurt-Formate
 Hatz/HYROX mit Saaten 1/7/42) ueber den Node-Motor laufen und gibt eine Pruefsumme aus.
+**Stand 29.11. (Buehne mehr Inhalt, `docs/design/buehne-mehr-inhalt-29-11.md`): GESAMT 04d6b45ae3ee (93)**; gegenueber main `cb73ac02bd42` (Takeshi langer Kurs)
+bewegen sich NUR `spiele showcase|wettessen|speed-schach 1|7|42` und `spieleBuehneDuell speed-schach 1|7|42` (12 Zeilen). Der Einzelblock steht als
+`BUEHNE-INHALT-ALT 35fd8a95e19f` (18 Zeilen, je Zeile der alte Wert) AUSSERHALB von GESAMT; WERTUNGSMODUS-ANDERS -> `e61a20af68eb`, WERTUNGSMODUS-HEUTE
+-> `c60fd628636c` (je nur die Showcase-/Wettessen-Zeilen), EIN-MASS-ALT bleibt `452d4b4e64e0`, TAKESHI-KURS-ALT bleibt `1a566bff70bd` (Speed-Schach-Zeilen mit einem Block). Inhalt: Showcase drei
+Auftrittsrunden (je 5 Durchgaenge, Runde 2/3 nach Zwischenstand), Wettessen drei Gaenge (Vorspeise/Hauptgang/Nachtisch, je 10 Minuten, Mauer je Gang),
+Speed-Schach drei Partien je Brett (je 10 Zuege, Uhr je Partie; Brett nach Partiepunkten, Gleichstand = Remis); je Block dieselbe Mechanik wie vorher,
+dazwischen 3 Sim-s Zwischenstand-Pause. Drei Stempel `seasonState.showcaseFormat|wettessenFormat|speedSchachFormat` (`lib/resolve/buehne-inhalt.ts`, Abfrage
+nur `buehneInhaltFuer`), neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel, Rueckweg `OLY_SHOWCASE_FORMAT=alt` /
+`OLY_WETTESSEN_FORMAT=alt` / `OLY_SPEED_SCHACH_FORMAT=alt`, Notbremse `=aus-sofort` (compose + NEXT_PUBLIC-Build-Args); Umschlag
+`formatByDisciplineId.showcase|wettessen|speedSchach`, Eingabe-Hash, Anker-Variante `inhaltAlt`. rho je Spiel (k=6) Showcase 0,812 -> 0,881, Wettessen
+0,921 -> 0,950, Speed-Schach 0,918 -> 0,949 (in jeder Feldgroesse >= vorher, >= 0,75); Pp 9,9/10,1, 10,7/10,7, 12,5/11,8; Dauer bei 1x
+60/62/62 s -> 186/188/222 s.
 **Stand 29.11. (Spieldauer Runde 2, `docs/design/spieldauer-runde2-29-11.md`): GESAMT cb73ac02bd42 (93)**; gegenueber main `eef83f8b7a61` bewegen
 sich NUR `spiele takeshis-castle 1|7|42` und `spieleBahnPod takeshis-castle` (langer Kurs: Strecke x1,7, 24 Fallen, eigene Route, Nerven 0,75 je
 Sturz, Burgpunkte x14/24). Der alte Kurs steht als `TAKESHI-KURS-ALT 1a566bff70bd` (4 Zeilen, je Zeile der alte Wert) AUSSERHALB von GESAMT;

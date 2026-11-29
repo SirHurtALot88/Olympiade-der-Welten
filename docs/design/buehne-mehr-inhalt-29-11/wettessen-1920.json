@@ -1,0 +1,85 @@
+{
+ "disziplin": "wettessen",
+ "viewport": "1920x1080",
+ "regel": null,
+ "bilder": [
+  {
+   "name": "wettessen-1920-block1-0.jpg",
+   "t": 12,
+   "pause": false,
+   "zwischenstand": null,
+   "zeiger": 24,
+   "laenge": 360
+  },
+  {
+   "name": "wettessen-1920-block1-1.jpg",
+   "t": 12.7,
+   "pause": false,
+   "zwischenstand": null,
+   "zeiger": 36,
+   "laenge": 360
+  },
+  {
+   "name": "wettessen-1920-block1-2.jpg",
+   "t": 13.4,
+   "pause": false,
+   "zwischenstand": null,
+   "zeiger": 36,
+   "laenge": 360
+  },
+  {
+   "name": "wettessen-1920-wechsel-0.jpg",
+   "t": 60.6,
+   "pause": true,
+   "zwischenstand": {
+    "titel": "Zwischenstand nach der Vorspeise (Gang 1 von 3)",
+    "stand": "1520,5 : 1328,5",
+    "unter": "Gleich: Hauptgang (Gang 2) · Austern · Team-Score",
+    "namen": [
+     "Vigilante Wranglers",
+     "Armageddon Aftermath"
+    ],
+    "seit": 60.1833333333312,
+    "bis": 63.7833333333312
+   },
+   "zeiger": 120,
+   "laenge": 360
+  },
+  {
+   "name": "wettessen-1920-wechsel-1.jpg",
+   "t": 61.8,
+   "pause": true,
+   "zwischenstand": {
+    "titel": "Zwischenstand nach der Vorspeise (Gang 1 von 3)",
+    "stand": "1520,5 : 1328,5",
+    "unter": "Gleich: Hauptgang (Gang 2) · Austern · Team-Score",
+    "namen": [
+     "Vigilante Wranglers",
+     "Armageddon Aftermath"
+    ],
+    "seit": 60.1833333333312,
+    "bis": 63.7833333333312
+   },
+   "zeiger": 120,
+   "laenge": 360
+  },
+  {
+   "name": "wettessen-1920-block2-0.jpg",
+   "t": 64.7,
+   "pause": false,
+   "zwischenstand": null,
+   "zeiger": 132,
+   "laenge": 360
+  },
+  {
+   "name": "wettessen-1920-ende.jpg",
+   "t": 186.55,
+   "pause": false,
+   "zwischenstand": null,
+   "zeiger": 360,
+   "laenge": 360
+  }
+ ],
+ "fehler": [],
+ "dauerSim": 186.6
+}

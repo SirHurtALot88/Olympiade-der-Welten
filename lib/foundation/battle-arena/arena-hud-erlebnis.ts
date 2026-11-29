@@ -113,7 +113,7 @@ export const HUD_ZUSTAND_TEXT: Readonly<Record<HudZustand, string>> = {
 };
 
 /**
- * Gemessene Rangtreue je Spiel (rho, `data/generated/disziplin-abnahme.json` -> `rhoJeSpiel`, Stand 28.11.). Waechter
+ * Gemessene Rangtreue je Spiel (rho, `data/generated/disziplin-abnahme.json` -> `rhoJeSpiel`, Stand 29.11.: Showcase/Wettessen/Speed-Schach mit drei Bloecken). Waechter
  * tests/arena-hud-erlebnis.test.ts haelt sie gleich. Wie gut die Eignung ein einzelnes Spiel vorhersagt -- daraus die
  * Streuung um die Erwartung.
  */
@@ -121,11 +121,11 @@ export const HUD_RANGTREUE_JE_SPIEL: Readonly<Record<string, number>> = {
   basketball: 0.853,
   hockey: 0.681,
   gewichtheben: 0.887,
-  "speed-schach": 0.918,
-  showcase: 0.812,
+  "speed-schach": 0.949,
+  showcase: 0.881,
   eiskunstlauf: 0.926,
   breaking: 0.915,
-  wettessen: 0.921,
+  wettessen: 0.95,
   tennis: 0.861,
   fechten: 0.87,
   staffel: 0.958,

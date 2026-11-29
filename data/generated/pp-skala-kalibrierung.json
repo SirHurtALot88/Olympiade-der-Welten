@@ -943,6 +943,104 @@
       "zellen": 12,
       "zellenRoh": 12,
       "zensiert": 0
+    },
+    "showcaseInhaltAlt": {
+      "feldgroessen": {
+        "2": {
+          "rTop": 3.3,
+          "rMed": 0.835,
+          "zellen": 2
+        },
+        "3": {
+          "rTop": 4.47,
+          "rMed": 0.81,
+          "zellen": 2
+        },
+        "4": {
+          "rTop": 4.6,
+          "rMed": 0.895,
+          "zellen": 2
+        },
+        "5": {
+          "rTop": 6.83,
+          "rMed": 1.11,
+          "zellen": 4
+        },
+        "6": {
+          "rTop": 4.33,
+          "rMed": 1.16,
+          "zellen": 2
+        }
+      },
+      "rTop": 5,
+      "rMed": 1.02,
+      "faktor": 1,
+      "medianTagesbester": 5,
+      "zellen": 12,
+      "zellenRoh": 12,
+      "zensiert": 0
+    },
+    "wettessenInhaltAlt": {
+      "feldgroessen": {
+        "2": {
+          "rTop": 4.01,
+          "rMed": 0.865,
+          "zellen": 2
+        },
+        "4": {
+          "rTop": 4.07,
+          "rMed": 1.185,
+          "zellen": 2
+        },
+        "5": {
+          "rTop": 4.99,
+          "rMed": 0.94,
+          "zellen": 2
+        },
+        "6": {
+          "rTop": 5.11,
+          "rMed": 1.23,
+          "zellen": 4
+        }
+      },
+      "rTop": 4.99,
+      "rMed": 1.15,
+      "faktor": 1.002,
+      "medianTagesbester": 4.99,
+      "zellen": 10,
+      "zellenRoh": 10,
+      "zensiert": 0
+    },
+    "speed-schachInhaltAlt": {
+      "feldgroessen": {
+        "2": {
+          "rTop": 4.11,
+          "rMed": 0.705,
+          "zellen": 2
+        },
+        "3": {
+          "rTop": 3.62,
+          "rMed": 0.845,
+          "zellen": 2
+        },
+        "4": {
+          "rTop": 4.6,
+          "rMed": 1.26,
+          "zellen": 4
+        },
+        "6": {
+          "rTop": 6.67,
+          "rMed": 1.33,
+          "zellen": 4
+        }
+      },
+      "rTop": 5.69,
+      "rMed": 1.17,
+      "faktor": 0.8787,
+      "medianTagesbester": 5.69,
+      "zellen": 12,
+      "zellenRoh": 12,
+      "zensiert": 0
     }
   },
   "battlefieldQuellen": {
@@ -985,5 +1083,6 @@
   },
   "kampfRegelQuellen": "KAMPF-REGEL (28.11., docs/design/kampf-tdm-minidm-28-11.md): `tdmKampfAlt`/`mini-dmKampfAlt` = die Anker vor der neuen Zielwahl (alte Regel, gezeigt = gebucht). `tdm`/`mini-dm` bleiben: die C2-Kurve liest den Rohwert durch die je Regel gefuehrte Referenz (p50/p99,5, neu/alt nachgezogen), die normierte Verteilung ist dieselbe.",
   "zeitfahrenStreckeQuellen": "ZEITFAHREN-STRECKE (28.11., docs/design/zeitfahren-laenger-28-11.md, lib/resolve/zeitfahren-strecke.ts): die lange Strecke (Faktor 1,4, Startabstand 2,2 Sim-s) rechnet je Meter wie die alte; gemessen auf der Kader-Familie (Node-Motor, OLY_FORM_MODUS=echt, 5 Paarungen x 40 Saaten, 2400 Spielerwerte je Regel): Rohwert (bahnTeamstand().punkte) p10..p99,5 neu/alt 1,000-1,001, Siegmarge p10..p99,5 0,997-1,000. Die Werte der langen Strecke sind deshalb die alten; `...StreckeAlt`/`feldgroessenAlt` sind Kopien fuer Spieltage auf der alten Strecke (gezeigt = gebucht).",
-  "takeshiKursQuellen": "TAKESHI-KURS (29.11., docs/design/spieldauer-runde2-29-11.md Abschnitt 4, lib/resolve/takeshi-kurs.ts): `takeshis-castleKursAlt` = die Werte vor dem langen Kurs, unveraendert (Spieltage auf dem alten Kurs, gezeigt = gebucht). `takeshis-castle` = langer Kurs: die bisherigen Werte x Verhaeltnis lang/alt aus dem Motor-Proxy scripts/miss-takeshi-anker-proxy.ts (Kader-Familie, 210 Vierergruppen x 2 Stroeme je k, OLY_FORM_MODUS=echt). C2: Tagesbester und Median der rohen Spieler-PP (Pod-Referenz der Regel), 8 Pods je Spieltag."
+  "takeshiKursQuellen": "TAKESHI-KURS (29.11., docs/design/spieldauer-runde2-29-11.md Abschnitt 4, lib/resolve/takeshi-kurs.ts): `takeshis-castleKursAlt` = die Werte vor dem langen Kurs, unveraendert (Spieltage auf dem alten Kurs, gezeigt = gebucht). `takeshis-castle` = langer Kurs: die bisherigen Werte x Verhaeltnis lang/alt aus dem Motor-Proxy scripts/miss-takeshi-anker-proxy.ts (Kader-Familie, 210 Vierergruppen x 2 Stroeme je k, OLY_FORM_MODUS=echt). C2: Tagesbester und Median der rohen Spieler-PP (Pod-Referenz der Regel), 8 Pods je Spieltag.",
+  "buehneInhaltQuellen": "BUEHNE MEHR INHALT (29.11., docs/design/buehne-mehr-inhalt-29-11.md, lib/resolve/buehne-inhalt.ts): die C2-Kurve liest den Rohwert durch die je Regel gefuehrte PP-Referenz (`feldgroessen` neu, `feldgroessenAlt` ein Block, je Quantil mit dem gemessenen Verhaeltnis skaliert); die normierte Verteilung ist dieselbe, die Anker bleiben. `<d>InhaltAlt` sind Kopien fuer Spieltage mit einem Block (gezeigt = gebucht)."
 }
