@@ -392,7 +392,7 @@ export const GAME_ENCYCLOPEDIA_ENTRIES: GameEncyclopediaEntry[] = [
     short: "Der Anteil deines Geldes, den der Vorstand für Käufe und Gehälter freigibt.",
     meaning:
       "Der Vorstand nimmt kein Geld weg. Das Geld bleibt auf dem Konto, aber nur ein Teil davon darf für Ablösen und Gehälter (neue Verträge, Gehaltserhöhungen) ausgegeben werden. Wie viel, hängt an seinem Vertrauen: ab 7,5 sind es 100 %, ab 5 meist 90 %, darunter 80 %, unter 3 nur 70 %, unter 1,5 nur 50 %. Die Sperre ist hart; auch Verkaufserlöse unterliegen derselben Quote.",
-    factors: ["Stufen nach Vertrauen: 100 / 90 / 80 / 70 / 50 %", "gilt für Ablöse und Gehalt, für Mensch und KI", "Verkaufserlöse unterliegen derselben Quote", "der Pflichtkader von 8 Spielern ist nie gesperrt", "„Alles auf eine Karte“: bis auf 5 % Puffer ausgeben, kostet Vertrauen"],
+    factors: ["Stufen nach Vertrauen: 100 / 90 / 80 / 70 / 50 %", "gilt für Ablöse und Gehalt, für Mensch und KI", "Verkaufserlöse unterliegen derselben Quote", "der Pflichtkader (8 Spieler, mit der Kader-Regel 10) ist nie gesperrt", "„Alles auf eine Karte“: bis auf 5 % Puffer ausgeben, kostet Vertrauen"],
     usage: "Hohes Vertrauen schafft Spielraum. Wer die Ziele verfehlt, bekommt weniger Budget freigegeben, aber keine Geldstrafe.",
   },
   {

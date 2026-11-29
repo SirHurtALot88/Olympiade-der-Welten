@@ -1709,6 +1709,7 @@ function buildDraftRoleBoardRows(input: {
   }));
 }
 
+// `playerMin` kommt aus `deriveRosterTargets` und traegt die Kader-Regel schon (10 statt 8); GAMEPLAY_HARD_ROSTER_MIN ist nur der Boden ohne Regel.
 function getSeasonLegalMin(playerMin: number) {
   return Math.max(GAMEPLAY_HARD_ROSTER_MIN, playerMin);
 }

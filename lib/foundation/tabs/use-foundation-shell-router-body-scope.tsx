@@ -1,4 +1,5 @@
 "use client";
+import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { getBelastungsPauseMatchdayId } from "@/lib/fatigue/fatigue-injury-service";
 import { applyTeamCashPatch } from "@/lib/foundation/apply-team-cash-patch";
 import { buildInitialLeagueAssignment, type LeagueTier } from "@/lib/season/league-split";
@@ -2766,8 +2767,8 @@ export function useFoundationShellRouterBodyScope({
       return;
     }
 
-    const identityOverrides = buildTeamIdentityOverrideMap(gameState.teams, teamIdentityDraft);
-    const resolvedIdentities = buildResolvedTeamIdentities(gameState.teams, gameState.teamIdentities, identityOverrides);
+    const identityOverrides = buildTeamIdentityOverrideMap(gameState.teams, teamIdentityDraft, kaderPlusFuer(gameState));
+    const resolvedIdentities = buildResolvedTeamIdentities(gameState.teams, gameState.teamIdentities, identityOverrides, kaderPlusFuer(gameState));
     const saveMode = resolveGameModeFromState(gameState);
     const limits = getGameModeOwnershipLimits(saveMode);
     if (saveMode === "online_4v4" && (gameModeOwnershipChrisIds.length !== 4 || gameModeOwnershipFrankyIds.length !== 4)) {

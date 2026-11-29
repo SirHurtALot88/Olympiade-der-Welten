@@ -303,7 +303,7 @@ export function useLigaDraft(input: {
       /** Nur Gastgeber (die Route prüft es): Draft → fertig, offene Teams „abgebrochen“. Danach zurück ins Spiel. */
       abbrechen: async () => {
         const antwort = await sende("abbrechen");
-        if (antwort.success) meldung("", "Draft abgebrochen", "Teams unter 8 Spielern bekommen eine Warnung.");
+        if (antwort.success) meldung("", "Draft abgebrochen", "Teams unter dem Mindestkader bekommen eine Warnung.");
         else if (!istStandKonflikt(antwort.error)) meldung("w", "Abbrechen nicht möglich", fehlerText(antwort.error));
         return Boolean(antwort.success);
       },

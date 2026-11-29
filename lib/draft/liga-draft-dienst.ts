@@ -40,6 +40,7 @@ import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { getTransferWindowStatus } from "@/lib/market/transfer-window-policy";
 import { ROSTER_MAX } from "@/lib/ai/organic-squad/types";
+import { kaderGrenzenFuer, kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { istKoopSchreibkonflikt } from "@/lib/persistence/koop-schreibkonflikt";
 import {
   bricheLigaDraftAb,
@@ -93,7 +94,9 @@ function kaderGroesse(gameState: Pick<GameState, "rosters">, teamId: string): nu
 
 function rosterMaxFuer(gameState: GameState, teamId: string): number {
   const team = gameState.teams.find((eintrag) => eintrag.teamId === teamId);
-  return Math.min(ROSTER_MAX, team?.rosterLimit ?? ROSTER_MAX);
+  // KADER-REGEL (29.11.): Maximum 14, mit "plus2" 16 (`team.rosterLimit` bleibt die Basis 14, die Verschiebung kommt aus dem Stempel).
+  const plus = kaderPlusFuer(gameState);
+  return Math.min(ROSTER_MAX + plus, (team?.rosterLimit ?? ROSTER_MAX) + plus);
 }
 
 function preisVon(spieler: { marketValue?: number | null; displayMarketValue?: number | null }): number {
@@ -239,7 +242,13 @@ export function baueLigaDraftStart(input: {
     teams,
     seed: input.seed ?? `${input.saveId}:${gameState.season.id}:liga-draft`,
     jetzt: input.jetzt ?? jetztIso(),
-    regeln: input.regeln,
+    // KADER-REGEL (29.11.): Runden, Picks und Mindestkader des Drafts folgen dem Stempel des Spielstands (gezeigt = gebucht, sie stehen im Draft-Zustand).
+    regeln: {
+      maxRunden: kaderGrenzenFuer(gameState).ligaDraftRunden,
+      maxPicksJeTeam: kaderGrenzenFuer(gameState).ligaDraftPicks,
+      minKader: kaderGrenzenFuer(gameState).ligaDraftMin,
+      ...input.regeln,
+    },
   });
 }
 

@@ -73,7 +73,7 @@ import { stempleFinanzenJeSpieltagBeimAnlegen, summeSpieltagBuchungen } from "@/
 import { marketingRegelFuerNeueSaison } from "@/lib/marketing/marketing-regel";
 import { marketingTeamUebersicht } from "@/lib/marketing/marketing-team";
 import { assessPlayerMorale, buildMoraleLookupIndex } from "@/lib/morale/player-morale-service";
-import { berechneVorstandBudgetStand, SPERRE_ZAEHLER } from "@/lib/finance/vorstand-budgetfreigabe";
+import { berechneVorstandBudgetStand, pflichtKaderFuer, SPERRE_ZAEHLER } from "@/lib/finance/vorstand-budgetfreigabe";
 import { applyNewGameSetup, previewNewGameSetup } from "@/lib/game/new-game-setup-service";
 import { fuehreLigaSetupDraftAus } from "@/lib/game/league-setup-draft-service";
 import { laufeKiZuege, starteLigaDraft } from "@/lib/draft/liga-draft-dienst";
@@ -89,9 +89,9 @@ import { ADVANCE_MATCHDAY_CONFIRM_TOKEN, executeMatchdayAdvance } from "@/lib/se
 import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
 import { advanceSeasonTransitionStep, buildSeasonTransitionPreview } from "@/lib/season/season-transition-service";
 import { runLocalSeasonCompletion, SEASON_COMPLETION_CONFIRM_TOKEN } from "@/lib/season/season-completion-service";
-import { KADER_MESS_VERSCHIEBUNG } from "@/lib/foundation/kader-mess-verschiebung";
-import { DEFAULT_ROSTER_MAX, FIXED_ROSTER_MIN } from "@/lib/foundation/roster-limits";
-import { berechneFormLastKennzahlen } from "./lib/form-last-kennzahlen";
+import { kaderFuelltBisOpt, kaderPlusFuer, kaderRegelFuer } from "@/lib/resolve/kader-regel";
+import { DEFAULT_ROSTER_MAX } from "@/lib/foundation/roster-limits";
+import { berechneFormLastKennzahlen, berechneRhoJeDisziplin } from "./lib/form-last-kennzahlen";
 
 function arg(name: string, fallback: string): string {
   const i = process.argv.indexOf(`--${name}`);
@@ -144,8 +144,7 @@ const BUDGET_VARIANTE = arg("budget-variante", "");
 /**
  * KADERGROESSE (28.11., docs/design/form-last-kadergroesse-28-11.md Teil B): `--kader-messung` haengt an `s1_03_nach_spieltagen` die
  * Kennzahlen Form / Last / Verletzungen / Besetzung (`scripts/lib/form-last-kennzahlen.ts`) und je Spieltag die mittlere Erschoepfung.
- * Mit `OLY_MESS_KADER_PLUS=2|4` (Prozess-Variable, NUR Messung) sind Minimum/Maximum verschoben; das Team-Opt (Identitaet, Team,
- * Strategie-Profil) verschiebt dieses Skript vor dem Draft im Wegwerf-Spielstand um dieselbe Zahl.
+ * Die Kader-Regel (lib/resolve/kader-regel.ts, Standard "plus2") steht im neu angelegten Spiel; `OLY_MESS_KADER_PLUS=0|2|4` waehlt sie fuer die Messung.
  * `--budget-plus <C>`: jedes Startbudget (und die Kasse) vor dem Draft um diese Zahl anheben (Frage „wie viel Geld braeuchten die Teams").
  */
 const KADER_MESSUNG = process.argv.includes("--kader-messung");
@@ -479,34 +478,20 @@ async function main() {
     log(`Form-Regel: Stempel ${FORM_REGEL}`);
     run.formRegel = FORM_REGEL;
   }
-  if (!RESUME && (KADER_MESS_VERSCHIEBUNG > 0 || BUDGET_PLUS !== 0)) {
+  if (!RESUME && BUDGET_PLUS !== 0) {
     const g = get().gameState;
-    const v = KADER_MESS_VERSCHIEBUNG;
-    const opt = (x: number | null | undefined) => (typeof x === "number" && Number.isFinite(x) ? Math.round(x) + v : x);
-    const profile = g.seasonState.teamStrategyProfiles;
-    const verschoben: GameState = {
-      ...g,
-      // Das Team-Opt der Identitaet verschiebt `verschiebeIdentitaetsOpt` (lib/foundation/kader-mess-verschiebung.ts) beim Laden aus der
-      // Team-Matrix; hier nur Team-Felder und Strategie-Profile, damit alle Leser dieselbe Zahl sehen.
-      teams: g.teams.map((t) => ({
-        ...t,
-        rosterOptTarget: opt(t.rosterOptTarget) as number,
-        rosterMinTarget: FIXED_ROSTER_MIN,
-        rosterLimit: DEFAULT_ROSTER_MAX,
-        budget: r2(t.budget + BUDGET_PLUS),
-        cash: r2(t.cash + BUDGET_PLUS),
-      })),
-      seasonState: {
-        ...g.seasonState,
-        ...(profile
-          ? { teamStrategyProfiles: Object.fromEntries(Object.entries(profile).map(([k, pr]) => [k, { ...pr, rosterOptTarget: opt(pr.rosterOptTarget) as number | null, rosterMinTarget: pr.rosterMinTarget == null ? pr.rosterMinTarget : FIXED_ROSTER_MIN }])) }
-          : {}),
-      },
-    };
-    persistence.saveSingleplayerState(saveId, verschoben);
-    const opts = get().gameState.teamIdentities.map((i) => i.playerOpt);
-    log(`Kader-Messung: Verschiebung +${v} (Min ${FIXED_ROSTER_MIN}, Max ${DEFAULT_ROSTER_MAX}, Opt ${Math.min(...opts)}..${Math.max(...opts)}), Budget +${BUDGET_PLUS}`);
-    run.kaderVerschiebung = { plus: v, min: FIXED_ROSTER_MIN, max: DEFAULT_ROSTER_MAX, opts, budgetPlus: BUDGET_PLUS };
+    persistence.saveSingleplayerState(saveId, { ...g, teams: g.teams.map((t) => ({ ...t, budget: r2(t.budget + BUDGET_PLUS), cash: r2(t.cash + BUDGET_PLUS) })) });
+    log(`Budget +${BUDGET_PLUS}`);
+  }
+  if (!RESUME) {
+    // KADER-REGEL (29.11., lib/resolve/kader-regel.ts): ein neu angelegtes Spiel traegt den Stempel und die Zusatzkasse schon (Schalter
+    // OLY_KADER_REGEL; Messung ohne die Regel: OLY_MESS_KADER_PLUS=0, Messung +4: OLY_MESS_KADER_PLUS=4). Hier wird nur protokolliert.
+    const g = get().gameState;
+    const opts = g.teamIdentities.map((i) => i.playerOpt);
+    const regel = kaderRegelFuer(g);
+    const plus = kaderPlusFuer(g);
+    log(`Kader-Regel: ${regel} (Verschiebung +${plus}, Min ${pflichtKaderFuer(g)}, Max ${DEFAULT_ROSTER_MAX + plus}, Opt ${Math.min(...opts)}..${Math.max(...opts)}), Startkasse +${g.seasonState.startbudgetStaffel?.kaderStartkasse ?? 0}, bis Opt ${kaderFuelltBisOpt(g)}`);
+    run.kaderVerschiebung = { regel, plus, min: pflichtKaderFuer(g), max: DEFAULT_ROSTER_MAX + plus, opts, budgetPlus: BUDGET_PLUS, startkassePlus: g.seasonState.startbudgetStaffel?.kaderStartkasse ?? 0, bisOpt: kaderFuelltBisOpt(g) };
   }
   // FINANZEN JE SPIELTAG (22.11.): fuer den paarweisen A/B-Lauf desselben Draft-Standes wird der Saison-Stempel gesetzt
   // ("an") oder entfernt ("aus"). Fuer "aus" zusaetzlich OLY_FINANZEN_JE_SPIELTAG=aus setzen, damit auch der Saisonwechsel
@@ -632,6 +617,16 @@ async function main() {
       phasen[`${praefix}_00_vor_kaufphase`] = { snap: snap(vorKauf) };
       const sumVor = r2(vorKauf.teams.reduce((s, t) => s + t.cash, 0));
       if (STOP_AFTER === "vorkauf") { schreibe(); log("stop-after vorkauf erreicht (SQLite mit --keep aufheben, dann je Variante --resume <saveId> --start-season 2)"); finish(); return; }
+      // Wiederaufnahme nach einem Abbruch MITTEN in der Kaufphase (OOM im geteilten Speicher, 29.11.): der Lauf-Datensatz steht noch auf
+      // "running" und wuerde die Kaufphase ueberspringen (`ai_preseason_already_running`). Nur im Messlauf: Datensatz loeschen, die
+      // Kaufphase setzt auf dem bisher gekauften Stand fort.
+      const offenerLauf = RESUME ? vorKauf.seasonState.aiPreseasonAutomationRuns?.[sid] : null;
+      if (offenerLauf?.status === "running") {
+        const rest = { ...(vorKauf.seasonState.aiPreseasonAutomationRuns ?? {}) };
+        delete rest[sid];
+        persistence.saveSingleplayerState(saveId, { ...vorKauf, seasonState: { ...vorKauf.seasonState, aiPreseasonAutomationRuns: rest } });
+        log(`${praefix} Kaufphase: abgebrochenen Lauf-Datensatz entfernt (Wiederaufnahme)`);
+      }
       const ergebnis = await fuehreKiPreseasonLaufAus({ saveId, seasonId: sid, scope: { room: null, participant: null, activeOwnerId: null }, persistence });
       log(`${praefix} Kaufphase: ${ergebnis.body.reason ?? ergebnis.body.run?.status} (skipped=${ergebnis.body.skipped}) Käufe=${ergebnis.body.run?.transferBuysApplied}`);
       const nach = get().gameState;
@@ -697,7 +692,14 @@ async function main() {
     const vorAbschluss = get().gameState;
     phasen[`${praefix}_03_nach_spieltagen`] = {
       snap: snap(vorAbschluss), kasseJeSpieltag, verletztJeSpieltag, marketing: marketingMessung(vorAbschluss),
-      ...(KADER_MESSUNG ? { formLast: berechneFormLastKennzahlen(vorAbschluss), erschoepfungJeSpieltag } : {}),
+      ...(KADER_MESSUNG
+        ? {
+            formLast: berechneFormLastKennzahlen(vorAbschluss),
+            erschoepfungJeSpieltag,
+            rho: berechneRhoJeDisziplin(vorAbschluss),
+            optJeTeam: Object.fromEntries(vorAbschluss.teamIdentities.map((i) => [i.teamId, i.playerOpt ?? null])),
+          }
+        : {}),
       sponsorEvents: (vorAbschluss.seasonState.sponsorEvents ?? []).filter((e) => (e as { seasonId?: string }).seasonId === sid || true).length,
       sponsorRegel: sponsorRegelFuer(vorAbschluss),
       sponsorTopf: vorAbschluss.seasonState.sponsorRegel?.eingefroren ?? null,

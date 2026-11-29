@@ -22,6 +22,8 @@ import { stampSponsorSystemVersion } from "@/lib/sponsor/sponsor-v3-offer-servic
 import { fuehreKiBudgetGespraecheAus } from "@/lib/finance/vorstand-budget-gespraech";
 import { stempleWirtschaftsRegelnBeimAnlegen } from "@/lib/resolve/wirtschafts-regeln";
 import { startbudgetStaffelFuerNeuesSpiel } from "@/lib/resolve/startbudget-staffel";
+import { kaderRegelFuerNeuesSpiel } from "@/lib/resolve/kader-regel";
+import { withNormalizedTeamIdentityOverrides } from "@/lib/foundation/team-identity-settings";
 import { stempleWertungsSkalenBeimAnlegen } from "@/lib/resolve/wertungs-skalen";
 import { stempleFormkartenRegelBeimAnlegen } from "@/lib/resolve/formkarten-regel";
 import { stempleSponsorRegelBeimAnlegen } from "@/lib/resolve/sponsor-regel";
@@ -462,7 +464,9 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
   );
 
   const resetGameState = baselineReset.ok ? baselineReset.gameState : baseGameState;
-  const startbudgetStaffel = startbudgetStaffelFuerNeuesSpiel(resetGameState.teams);
+  // KADER-REGEL (29.11., lib/resolve/kader-regel.ts): ein neues Battle-Spiel startet mit +40 C Startkasse je Team (steckt im Aufschlag); ein
+  // Manager-Spiel nicht. Der Stempel unten sagt, welche Kadergroessen gelten.
+  const startbudgetStaffel = startbudgetStaffelFuerNeuesSpiel(resetGameState.teams, isBattleMode ? undefined : 0);
 
   /**
    * LIGA-SPLIT AKTIVIERUNG NUR FUER BATTLE-MODE-SAVES (docs/design/battle-mode-spielmodus-plan.md,
@@ -605,6 +609,7 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
       ...resetGameState.seasonState,
       seasonId: "season-1",
       startbudgetStaffel,
+      ...(isBattleMode ? { kaderRegel: kaderRegelFuerNeuesSpiel("season-1") } : {}),
       standings,
       // Liga-Split-Aktivierung (siehe Kommentar oben) NUR fuer Battle-Mode-Saves. Manager Mode:
       // leagueByTeamId explizit leer, `schedule` bleibt unangetastet (ererbter Baseline-Spielplan).
@@ -711,7 +716,12 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
   // safe to run again later (e.g. via ensureSeasonSponsorOffers elsewhere) without reshuffling.
   // SPONSOR-REGEL (24.11., lib/resolve/sponsor-regel.ts): ein neues Battle-Spiel rechnet ab Saison 1 mit dem Liga-Topf (Rueckweg: OLY_SPONSOR_REGEL=aus).
   // Der Stempel steht VOR der Angebotserzeugung: die KI-Wahl unten haengt Vertragsart, Laufzeit und Farben an den Vertrag.
-  const gameStateWithSponsorOffers: GameState = ensureSeasonSponsorOffers(stempleSponsorRegelBeimAnlegen(baseGameStateWithSponsorSystem));
+  const gameStateWithSponsorOffers: GameState = ensureSeasonSponsorOffers(
+    stempleSponsorRegelBeimAnlegen(
+      // KADER-REGEL: Team-Opt und -Minimum der Identitaeten tragen die Verschiebung ab dem ersten Draft (sie wird bei jedem Laden aus dem Stempel neu gesetzt).
+      isBattleMode ? withNormalizedTeamIdentityOverrides(baseGameStateWithSponsorSystem) : baseGameStateWithSponsorSystem,
+    ),
+  );
 
   // AI-/passive Teams signieren ihren Sponsor bereits in Season 1 (bestes Angebot), damit sie — wie das
   // eigene Team — ab S1 einen Vertrag samt sichtbarer Sponsoreinnahmen haben (Finanz-Vergleichstabelle,

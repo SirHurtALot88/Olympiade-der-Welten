@@ -190,3 +190,82 @@ export function berechneFormLastKennzahlen(gs: GameState): FormLastKennzahlen {
     teams,
   };
 }
+
+/**
+ * RANGTREUE AUS DEM SAISONLAUF (29.11., docs/design/kadergroesse-messung2-29-11.md). Je Paarung (Fixture) und Disziplin-Seite die
+ * Spearman-Korrelation zwischen Erwartung (`baseValue`, die Eignung vor Form/Mutator) und Leistung (`finalPlayerScore`) ueber die
+ * Spieler beider Teams; „ohne Form" zieht den gebuchten Form-Anteil (`formSystematisch`) vorher ab (Chris 22.11.: die Schranke gilt
+ * gegen die reine Eignung). Pods (vier Teams) werden je Paarung gezaehlt. Nur Spiele mit mindestens `minSpieler` Spielern.
+ */
+export type RhoDisziplin = { spiele: number; rhoMittel: number; rhoMedian: number; rhoOhneFormMittel: number; spielerJeSpiel: number };
+
+function spearman(xs: number[], ys: number[]): number | null {
+  const n = xs.length;
+  if (n < 3) return null;
+  const raenge = (v: number[]) => {
+    const idx = v.map((x, i) => [x, i] as const).sort((a, b) => a[0] - b[0]);
+    const r = new Array<number>(n);
+    for (let i = 0; i < n; ) {
+      let j = i;
+      while (j + 1 < n && idx[j + 1]![0] === idx[i]![0]) j += 1;
+      for (let k = i; k <= j; k += 1) r[idx[k]![1]] = (i + j) / 2 + 1;
+      i = j + 1;
+    }
+    return r;
+  };
+  const rx = raenge(xs);
+  const ry = raenge(ys);
+  const mx = mittel(rx);
+  const my = mittel(ry);
+  let sxy = 0, sxx = 0, syy = 0;
+  for (let i = 0; i < n; i += 1) {
+    sxy += (rx[i]! - mx) * (ry[i]! - my);
+    sxx += (rx[i]! - mx) ** 2;
+    syy += (ry[i]! - my) ** 2;
+  }
+  return sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : null;
+}
+
+export function berechneRhoJeDisziplin(gs: GameState, minSpieler = 4): { liga: { rhoMittel: number; rhoOhneFormMittel: number; spiele: number }; disziplinen: Record<string, RhoDisziplin> } {
+  const seasonId = gs.season.id;
+  const ergebnisse = (gs.seasonState.matchdayResults ?? []).filter((e) => e.seasonId === seasonId);
+  const tagVon = new Map(ergebnisse.map((e) => [e.id, e.matchdayId]));
+  const fixtureVon = new Map<string, string>();
+  for (const f of gs.seasonState.schedule ?? []) {
+    fixtureVon.set(`${f.matchdayId}|${f.homeTeamId}`, f.id);
+    fixtureVon.set(`${f.matchdayId}|${f.awayTeamId}`, f.id);
+  }
+  const gruppen = new Map<string, { d: string; x: number[]; y: number[]; y0: number[] }>();
+  for (const p of gs.seasonState.playerDisciplinePerformances ?? []) {
+    const tag = tagVon.get(p.matchdayResultId);
+    if (!tag) continue;
+    const fx = fixtureVon.get(`${tag}|${p.teamId}`) ?? p.teamId;
+    const key = `${tag}|${fx}|${p.disciplineSide}`;
+    const g = gruppen.get(key) ?? { d: p.disciplineId, x: [], y: [], y0: [] };
+    g.x.push(p.baseValue);
+    g.y.push(p.finalPlayerScore);
+    g.y0.push(p.finalPlayerScore - (p.formSystematisch ?? 0));
+    gruppen.set(key, g);
+  }
+  const je = new Map<string, { r: number[]; r0: number[]; n: number[] }>();
+  for (const g of gruppen.values()) {
+    if (g.x.length < minSpieler) continue;
+    const r = spearman(g.x, g.y);
+    const r0 = spearman(g.x, g.y0);
+    if (r == null || r0 == null) continue;
+    const e = je.get(g.d) ?? { r: [], r0: [], n: [] };
+    e.r.push(r);
+    e.r0.push(r0);
+    e.n.push(g.x.length);
+    je.set(g.d, e);
+  }
+  const disziplinen: Record<string, RhoDisziplin> = {};
+  for (const [d, e] of [...je.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    disziplinen[d] = { spiele: e.r.length, rhoMittel: r3(mittel(e.r)), rhoMedian: r3(quantil(e.r, 0.5)), rhoOhneFormMittel: r3(mittel(e.r0)), spielerJeSpiel: r1(mittel(e.n)) };
+  }
+  const werte = Object.values(disziplinen);
+  return {
+    liga: { rhoMittel: r3(mittel(werte.map((w) => w.rhoMittel))), rhoOhneFormMittel: r3(mittel(werte.map((w) => w.rhoOhneFormMittel))), spiele: werte.reduce((a, w) => a + w.spiele, 0) },
+    disziplinen,
+  };
+}

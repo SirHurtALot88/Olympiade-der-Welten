@@ -1,4 +1,5 @@
 import { arenaRegelFuerNeueSaison } from "@/lib/arena/arena-regel";
+import { bucheKaderRegelZumSaisonwechsel, kaderRegelFuerNeueSaison } from "@/lib/resolve/kader-regel";
 import { arenaStaendeFuerSaisonwechsel } from "@/lib/arena/arena-stand";
 import { kapitaenRegelFuerNeueSaison } from "@/lib/resolve/kapitaen-regel";
 import { feierRegelFuerNeueSaison } from "@/lib/feier/feier-regel";
@@ -736,6 +737,9 @@ function buildNextSeasonGameState(
     awardsVergabe: null,
     // KAPITAEN-REGEL (28.11., lib/resolve/kapitaen-regel.ts): der Captain wirkt in der Arena ab der FOLGENDEN Saison. Rueckweg OLY_KAPITAEN_ARENA=aus.
     kapitaenRegel: kapitaenRegelFuerNeueSaison(nextSeasonId),
+    // KADER-REGEL (29.11., lib/resolve/kader-regel.ts): Kadergroesse +2 und +40 C Startkasse ab der FOLGENDEN Saison (die Kasse wird unten gebucht,
+    // sobald der Stempel im Spielstand steht). Rueckweg OLY_KADER_REGEL=alt.
+    kaderRegel: kaderRegelFuerNeueSaison(save.gameState, nextSeasonId) ?? null,
     // FEIER-REGEL (29.11., lib/feier/feier-regel.ts): Erinnerungsfotos und Saisonende-Feier ab der FOLGENDEN Saison. Rueckweg OLY_FEIER=aus.
     feierRegel: feierRegelFuerNeueSaison(nextSeasonId),
     // KREDIT-REGEL (22.11., lib/finance/kredit-raten.ts): gilt ab der FOLGENDEN Saison; ein Kredit, der bisher am Saisonende zahlte,
@@ -958,7 +962,8 @@ function buildNextSeasonGameState(
       );
 
   // SPONSOR-TOPF (24.11.): die Vorab-Zusage wird NACH der Sponsorwahl gerechnet (die Passung kennt die unterschriebenen Vertraege).
-  const nextGameState = stempleVorlaeufig(nextGameStateOhneVorab);
+  // KADER-REGEL (29.11.): einmalig +40 C je Team in die Kasse, wenn die Regel in dieser Saison zum ersten Mal gilt; gespeicherte Strategieziele ruecken mit.
+  const nextGameState = bucheKaderRegelZumSaisonwechsel(save.gameState, stempleVorlaeufig(nextGameStateOhneVorab));
 
   // Apron-Linien werden hier BEWUSST NICHT MEHR eingefroren. Ein frueherer Stand tat es und
   // begruendete das mit "das Transferfenster ist zu diesem Zeitpunkt bereits durchlaufen" — das war

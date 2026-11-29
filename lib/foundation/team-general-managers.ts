@@ -13,7 +13,6 @@ import type {
   TransferHistoryEntry,
 } from "@/lib/data/olyDataTypes";
 import { DEFAULT_ACTIVE_OWNER_ID, FRANKY_OWNER_ID } from "@/lib/foundation/team-control-settings";
-import { KADER_MESS_VERSCHIEBUNG } from "@/lib/foundation/kader-mess-verschiebung";
 
 export const GM_INFLUENCE_PCT = 30;
 export const GM_WILDCARD_ASSIGNMENT_CHANCE_PCT = 7;
@@ -488,8 +487,9 @@ function clampAxis(value: number) {
   return clamp(value, 0, 20);
 }
 
-function clampPlayerOpt(value: number) {
-  return Math.max(8 + KADER_MESS_VERSCHIEBUNG, Math.min(14 + KADER_MESS_VERSCHIEBUNG, Math.round(value)));
+function clampPlayerOpt(value: number, kaderPlus = 0) {
+  // Kader-Regel (29.11., lib/resolve/kader-regel.ts): Minimum und Maximum der Klammer verschieben sich mit der Saison-Regel.
+  return Math.max(8 + kaderPlus, Math.min(14 + kaderPlus, Math.round(value)));
 }
 
 function clampBiasValue(value: number) {
@@ -1073,7 +1073,7 @@ export function applyGeneralManagerIdentityEffect(
     return identity;
   }
 
-  const playerOpt = clampPlayerOpt(identity.playerOpt + profile.playerOptDelta);
+  const playerOpt = clampPlayerOpt(identity.playerOpt + profile.playerOptDelta, identity.kaderPlus ?? 0);
   return {
     ...identity,
     pow: blend(identity.pow, profile.pow, influencePct),
@@ -1097,6 +1097,7 @@ export function applyGeneralManagerStrategyProfileEffect(
   profile: TeamStrategyProfile,
   gmProfile: TeamGeneralManagerProfile | null,
   influencePct = GM_INFLUENCE_PCT,
+  kaderPlus = 0,
 ): TeamStrategyProfile {
   if (!gmProfile || profile.strategyVersion?.includes(`+gm-v2:${gmProfile.gmId}`)) {
     return profile;
@@ -1117,7 +1118,7 @@ export function applyGeneralManagerStrategyProfileEffect(
     transferStyleNote: `${profile.transferStyleNote ?? profile.buyStyle} GM: ${gmProfile.marketDoctrine}`,
     lineupStyleNote: `${profile.lineupStyleNote ?? profile.rosterStyle} GM: ${gmProfile.lineupDoctrine}`,
     rosterOptTarget:
-      profile.rosterOptTarget != null ? clampPlayerOpt(profile.rosterOptTarget + gmProfile.playerOptDelta) : profile.rosterOptTarget,
+      profile.rosterOptTarget != null ? clampPlayerOpt(profile.rosterOptTarget + gmProfile.playerOptDelta, kaderPlus) : profile.rosterOptTarget,
     powBias: profile.powBias != null ? Math.round(profile.powBias * (1 - influencePct / 100) + gmAxisShares.pow * (influencePct / 100)) : gmAxisShares.pow,
     speBias: profile.speBias != null ? Math.round(profile.speBias * (1 - influencePct / 100) + gmAxisShares.spe * (influencePct / 100)) : gmAxisShares.spe,
     menBias: profile.menBias != null ? Math.round(profile.menBias * (1 - influencePct / 100) + gmAxisShares.men * (influencePct / 100)) : gmAxisShares.men,
