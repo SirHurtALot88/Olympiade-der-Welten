@@ -23,8 +23,8 @@ describe("Team-Seite: Verdrahtung", () => {
   it("der Host rendert TeamModern, der alte Neue Look haengt nicht mehr im Pfad", () => {
     expect(host).toContain("<TeamModern");
     expect(host).not.toContain("<FoundationTeamsNewLook");
-    // Verträge und Transfers bleiben die vorhandenen Ansichten unter demselben Kopf.
-    expect(host).toContain("<FoundationTeamsDetailPanel");
+    // 29.11.: auch Verträge, Transfers, Profil und die Liga-Übersicht sind neu gebaut, die alte Detailtafel hängt nicht mehr im Pfad.
+    expect(host).not.toContain("<FoundationTeamsDetailPanel");
   });
 
   it("Betrachter-Team kommt aus activeManagerTeamId, nie aus einem festen Namen", () => {
@@ -32,10 +32,10 @@ describe("Team-Seite: Verdrahtung", () => {
     expect(modern).not.toMatch(/user_local|ramona_local|teams\[0\]/);
   });
 
-  it("die Reiter der Seite stehen im Kopf: Kader, Depth Chart, Verträge, Transfers, Profil", () => {
-    for (const id of ["roster", "depth", "contracts", "transfer"]) expect(modern).toContain(`id: "${id}"`);
-    expect(modern).toContain("team-reiter-profil");
-    expect(modern).toContain("alle 32 Teams");
+  it("die Reiter der Seite stehen im Kopf: Kader, Depth Chart, Verträge, Transfers, Profil, Alle Teams", () => {
+    const kopf = lies("app/foundation/team-modern/TeamKopf.tsx");
+    for (const id of ["roster", "depth", "contracts", "transfer", "profile", "liga"]) expect(kopf).toContain(`id: "${id}"`);
+    expect(modern).toContain("<TeamKopf");
   });
 });
 
