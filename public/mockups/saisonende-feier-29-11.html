@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Saisonende-Feier und Erinnerungsfoto – modern (Mockup 29.11.)</title>
+<!--
+  SAISONENDE-FEIER, SAISON-RUECKBLICK UND ERINNERUNGSFOTOS (Fable, 29.11.). Erklaerung: docs/design/saisonende-feier-29-11.md
+  Drei Ansichten: Feier (Siegerehrung je Liga + Mannschaftsfoto des eigenen Teams), Rueckblick (Tabellen, Auf-/Abstieg, Awards,
+  Medaillenspiegel, eigenes Team), Galerie (Historie > Erinnerungsfotos, mit dem gespeicherten Datensatz).
+  EINE Zeichenfunktion (szeneHtml) baut Feier, Galerie-Kacheln und Grossansicht aus demselben Datensatz (baueFoto): was gezeigt wird,
+  ist genau das, was im Spielstand stuende.
+  ECHT (Live-Abbild 29.11., Saison 1 abgeschlossen; saisonende-feier-29-11/daten.js): Abschlusstabellen, Punkte nach Farbe, Auf-/Absteiger,
+        Kader und Player Points, Auszeichnungen, Disziplin-Raenge, Erwartungsrang, Vorstandsvertrauen, Kasse, Kaderwert, welche Spieler eine Figur haben.
+  BEISPIEL (im UI markiert): Saisons 2 bis 4 in der Galerie, Franky als Manager der Vigilante Wranglers, Medaillen (Regel galt in Saison 1 noch nicht,
+        die Raenge darunter sind echt), der Satz des Vorstands.
+  Bilder: public/sprites/feier/ (PixelLab, bestellt am 24.11., PR #1747) und public/sprites/figuren/. 0 neue Generationen.
+  URL: ?ansicht=feier|rueckblick|galerie  ?szene=liga1|liga2|team  ?foto=<id>  ?gross=1  ?saisons=4|1  ?mliga=1|2  ?ich=D-P|V-W  ?still=1
+-->
+<link rel="stylesheet" href="modern-24-11/rahmen.css">
+<link rel="stylesheet" href="modern-24-11/bausteine.css">
+<style>
+:root{--silber:#cfd8e6;--bronze:#d68b52}
+img.emb{image-rendering:pixelated;object-fit:contain;flex:none}
+.g0{color:var(--gold)} .g1{color:var(--silber)} .g2{color:var(--bronze)}
+.umsch{display:inline-flex;border:1px solid var(--linie-2);border-radius:.3rem;overflow:hidden;flex:none}
+.umsch a{padding:.2rem .65rem;font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--leise)!important;cursor:pointer}
+.umsch a.an{background:var(--gold);color:#17120a!important}
+.pk .bsp{margin-left:.1rem}
+
+/* ================= Szene: ein Datensatz, eine Zeichenfunktion ================= */
+.sz{position:relative;overflow:hidden;isolation:isolate;container-type:size;background:#05070c;border-radius:var(--r);min-width:0;min-height:0}
+.sz>*{--u:calc(100cqh / 224);position:absolute}
+.sz .bg{inset:0;background:center / auto 100% no-repeat;image-rendering:pixelated}
+.sz .dunkel{inset:0;background:radial-gradient(ellipse 62% 70% at 50% 62%,transparent 55%,rgba(2,3,6,.55) 100%);pointer-events:none;z-index:300}
+.sz img.fg{image-rendering:pixelated;width:calc(var(--w) * var(--k) * var(--u));left:calc(50% + (var(--x) - var(--cx) * var(--k)) * var(--u));bottom:calc((224 - var(--y) - var(--fb) * var(--k)) * var(--u));filter:drop-shadow(0 calc(.6 * var(--u)) calc(.5 * var(--u)) rgba(0,0,0,.55))}
+.sz .st{--e:calc(var(--sk) * var(--u));width:calc(18 * var(--e));height:calc(32 * var(--e));left:calc(50% + var(--x) * var(--u) - 9 * var(--e));bottom:calc((224 - var(--y)) * var(--u));display:block}
+.sz .st img{position:absolute;left:0;top:0;width:100%;height:calc(23 * var(--e));object-fit:cover;object-position:center 15%;border:calc(.8 * var(--e)) solid #e9d9a8;border-radius:calc(1.4 * var(--e));box-shadow:0 calc(.6 * var(--e)) calc(1 * var(--e)) rgba(0,0,0,.6);background:#1a2231}
+.sz .st i{position:absolute;left:calc(50% - .8 * var(--e));bottom:0;width:calc(1.6 * var(--e));height:calc(10 * var(--e));background:linear-gradient(90deg,#7a5a32,#b08a55);border-radius:0 0 calc(.5 * var(--e)) calc(.5 * var(--e));z-index:-1}
+.sz .sch{left:calc(50% + (var(--x) - var(--b) / 2) * var(--u));top:calc((var(--y) - 3) * var(--u));width:calc(var(--b) * var(--u));height:calc(6 * var(--u));background:radial-gradient(ellipse at center,rgba(0,0,0,.5),transparent 70%);z-index:1}
+.sz img.rq{image-rendering:pixelated;width:calc(var(--b) * var(--u));left:calc(50% + (var(--x) - var(--b) / 2) * var(--u));bottom:calc((224 - var(--y)) * var(--u))}
+.sz .ban{left:calc(50% - 34 * var(--u));width:calc(68 * var(--u));top:calc(var(--bt) * var(--u));display:flex;flex-direction:column;align-items:center;text-align:center;z-index:6}
+.sz .ban .kr{position:relative;width:calc(40 * var(--u));height:calc(40 * var(--u))}
+.sz .ban .kr img.lk{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.sz .ban .kr img.lg{position:absolute;left:24%;top:21%;width:52%;height:52%;border-radius:50%;object-fit:cover;border:calc(.5 * var(--u)) solid rgba(0,0,0,.45)}
+.sz .ban b{display:block;margin-top:calc(1 * var(--u));font:400 calc(10.5 * var(--u))/1 var(--haus);color:var(--bf);text-shadow:var(--bs)}
+.sz .ban span{display:block;margin-top:calc(1.5 * var(--u));font:700 calc(5.4 * var(--u))/1.05 var(--zahl);letter-spacing:.06em;text-transform:uppercase;color:var(--bf);text-shadow:var(--bs);max-width:calc(54 * var(--u))}
+.sz .ban small{display:block;margin-top:calc(1.6 * var(--u));white-space:nowrap;font:600 calc(4.3 * var(--u))/1 var(--zahl);letter-spacing:.12em;text-transform:uppercase;color:var(--bf);opacity:.85;text-shadow:var(--bs)}
+.sz.b1 .ban{--bf:#fff3cf;--bs:0 calc(.4 * var(--u)) calc(.8 * var(--u)) rgba(60,0,0,.9)} .sz.b2 .ban{--bf:#10224a;--bs:none}
+.sz .pl{left:calc(50% + (var(--x) - 40) * var(--u));width:calc(80 * var(--u));top:calc(214.5 * var(--u));height:calc(8 * var(--u));display:flex;align-items:center;justify-content:center;gap:calc(1.6 * var(--u));z-index:290;font:700 calc(4.6 * var(--u))/1 var(--zahl);letter-spacing:.05em;text-transform:uppercase;color:var(--tinte);white-space:nowrap}
+.sz .pl>span{display:flex;align-items:center;gap:calc(1.5 * var(--u));padding:calc(1.1 * var(--u)) calc(2.4 * var(--u));background:rgba(6,8,12,.86);border:1px solid var(--linie-2);border-radius:calc(1.2 * var(--u))}
+.sz .pl b{font:400 calc(6 * var(--u))/1 var(--haus)}
+.sz .pl img{width:calc(5.4 * var(--u));height:calc(5.4 * var(--u));border-radius:calc(.8 * var(--u));object-fit:cover}
+.sz .pl small{color:var(--leise);font-size:.9em}
+.sz .konf{inset:0;overflow:hidden;pointer-events:none;z-index:5;opacity:.85}
+.sz .konf b{position:absolute;width:33.4%;aspect-ratio:4/3;left:calc(var(--c) * 33.33%);top:calc(var(--r) * 25cqw);background:url(../sprites/feier/konfetti.png) 0 0 / 500% 500%;image-rendering:pixelated}
+.sz .fw{width:calc(60 * var(--u));height:calc(81.6 * var(--u));top:calc(30 * var(--u));background:url(../sprites/feier/feuerwerk.png) 0 0 / 400% 400%;image-rendering:pixelated;pointer-events:none;z-index:3;opacity:.9}
+.sz .fw.l{left:calc(50% - 168 * var(--u))} .sz .fw.r{left:calc(50% + 108 * var(--u))}
+.sz .bspm{left:calc(2.5 * var(--u));top:calc(2.5 * var(--u));z-index:320;font-size:calc(5 * var(--u));background:rgba(6,8,12,.8)}
+.sz .tip{z-index:400;left:0;top:0;padding:.25rem .55rem;background:rgba(6,8,12,.94);border:1px solid var(--linie-2);border-radius:.3rem;font-size:.86rem;white-space:nowrap;pointer-events:none;display:none}
+.sz .tip b{font:400 1rem/1.1 var(--haus);color:#fff;display:block} .sz .tip small{color:var(--leise)}
+/* Jubel: nur CSS-Huepfer auf der Standpose, keine neue Animation */
+@keyframes hupf{0%,100%{transform:none}50%{transform:translateY(calc(-2.6 * var(--u)))}}
+body:not(.still) .sz.lebt img.fg.j{animation:hupf .62s ease-in-out infinite;animation-delay:var(--d)}
+@keyframes rein{from{opacity:0;transform:translateY(calc(8 * var(--u)))}to{opacity:1;transform:none}}
+@keyframes faellt{from{opacity:0;transform:translateY(calc(-60 * var(--u)))}to{opacity:1;transform:none}}
+.sz.spielt .g3{animation:rein .5s both .1s} .sz.spielt .g2{animation:rein .5s both .9s} .sz.spielt .g1{animation:rein .6s both 1.7s}
+.sz.spielt img.rq.tro{animation:faellt .5s cubic-bezier(.3,1.4,.6,1) both 2.5s} .sz.spielt .ban{animation:rein .5s both 2.9s} .sz.spielt .konf,.sz.spielt .fw{animation:rein .4s both 3.2s}
+
+/* ================= 1. Feier ================= */
+.seite.fei{grid-template-columns:minmax(0,1fr) 27rem;grid-template-rows:minmax(0,1fr)}
+.fei .links{display:grid;grid-template-rows:auto minmax(0,1fr);gap:.6rem;min-width:0;min-height:0}
+.fei .links>.sz{width:100%;aspect-ratio:1.66;max-height:100%}
+.fei .wahl{position:absolute;left:.8rem;top:.8rem;z-index:330;display:flex;gap:.4rem}
+.fei .wahl a{display:flex;align-items:center;gap:.5rem;padding:.3rem .8rem .3rem .4rem;background:rgba(6,8,12,.82);border:1px solid var(--linie);border-radius:.45rem;color:var(--leise);cursor:pointer}
+.fei .wahl a img{width:2rem;height:2rem;border-radius:.3rem;object-fit:cover}
+.fei .wahl a b{display:block;font:400 1.02rem/1.05 var(--haus);color:var(--tinte)} .fei .wahl a small{display:block;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+.fei .wahl a.an{border-color:var(--gold);background:linear-gradient(180deg,rgba(240,195,90,.28),rgba(6,8,12,.9))} .fei .wahl a.an small{color:var(--gold)}
+.fei .unten{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.3rem 1rem;align-content:start;min-height:0;overflow:hidden;padding:.55rem .9rem}
+.fei .legende{min-width:0;font-size:.9rem;line-height:1.28;color:var(--leise)}
+.fei .legende p{margin:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2} .fei .legende p b{color:var(--creme);font-weight:600} .fei .legende p i{font-style:normal;color:var(--stumm);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;margin-right:.35rem}
+.fei .knoepfe{display:flex;gap:.5rem;align-items:center}
+.fei .leiste{grid-column:1/3;display:none;grid-template-columns:repeat(7,minmax(0,1fr));gap:.4rem;margin-top:.5rem;min-height:0}
+@media (max-aspect-ratio:1.66){.fei .leiste{display:grid}}
+.fei .leiste div{display:grid;grid-template-columns:2.6rem minmax(0,1fr);gap:.05rem .5rem;align-items:center;padding:.3rem .5rem;background:var(--flaeche-2);border-radius:.4rem;min-width:0}
+.fei .leiste div img{grid-row:1/3;width:2.6rem;height:2.6rem;border-radius:.3rem;object-fit:cover;object-position:center 15%}
+.fei .leiste div b{font:400 .98rem/1.1 var(--haus);color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .fei .leiste div small{font-size:.74rem;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fei .rechts2{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:.72rem;min-height:0}
+.pod{position:relative;height:8.6rem;flex:none;border-bottom:1px solid var(--linie);background:radial-gradient(ellipse at 50% 100%,rgba(240,195,90,.16),transparent 70%)}
+.pod img.p{position:absolute;left:50%;bottom:0;width:13.2rem;margin-left:-6.6rem;image-rendering:pixelated}
+.pod img.w{position:absolute;width:2.5rem;height:2.5rem;border-radius:.35rem;object-fit:cover;border:1px solid var(--linie-2);box-shadow:0 .3rem .8rem rgba(0,0,0,.6)}
+.pod img.w.r1{left:calc(50% - 1.05rem);bottom:6.05rem} .pod img.w.r2{left:calc(50% - 4.7rem);bottom:4.2rem} .pod img.w.r3{left:calc(50% + 2.6rem);bottom:3.5rem}
+.sr{display:grid;grid-template-columns:2.3rem minmax(0,1fr) auto;gap:.6rem;align-items:center;padding:.35rem .9rem;border-top:1px solid rgba(244,230,196,.06);min-height:3.3rem}
+.sr:first-of-type{border-top:0}
+.sr img.emb{width:2.3rem;height:2.3rem}
+.sr .nm b{display:block;font:400 1.12rem/1.1 var(--haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sr .nm small{display:flex;gap:.4rem;align-items:center;font-size:.78rem;color:var(--leise);white-space:nowrap;overflow:hidden}
+.sr .pz{text-align:right;line-height:1} .sr .pz b{font-size:1.5rem;font-weight:700;color:var(--creme)} .sr .pz small{display:block;font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;color:var(--stumm);font-weight:700}
+.sr.ich{background:linear-gradient(90deg,rgba(242,160,61,.14),transparent 60%)}
+.dt2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.5rem;padding:.6rem .9rem}
+.dt2 div{background:var(--flaeche-2);border-radius:.4rem;padding:.35rem .6rem .4rem;min-width:0}
+.dt2 div>span{display:block;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--stumm);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dt2 div b{display:block;font-size:1.45rem;font-weight:700;color:var(--creme);line-height:1.1;white-space:nowrap} .dt2 div b small{font-size:.78rem;font-weight:600;color:var(--leise)}
+.dt2 .gsb{font-size:1.45rem} .dt2 div.gut b{color:var(--gut)} .dt2 div.warn b{color:var(--warn)}
+.hin{padding:.2rem .9rem .7rem;font-size:.9rem;line-height:1.32;color:var(--leise);margin:0} .hin b{color:var(--tinte);font-weight:600}
+.imb{padding:.6rem .9rem;display:flex;flex-direction:column;gap:.5rem;min-height:0;flex:1}
+.fbal{display:flex;height:1.6rem;border-radius:.3rem;overflow:hidden;font-size:.8rem;font-weight:700;flex:none;gap:2px}
+.fbal span{display:flex;align-items:center;justify-content:center;color:#17120a;white-space:nowrap;overflow:hidden;min-width:1.4rem;padding:0 .3rem}
+.fbal span.f{background:var(--gut)} .fbal span.p{background:#e9d9a8}
+.imz{display:grid;grid-template-columns:1.9rem minmax(0,1fr) auto;gap:.5rem;align-items:center;font-size:.92rem;white-space:nowrap}
+.imz span{overflow:hidden;text-overflow:ellipsis} .imz small{color:var(--leise)}
+
+/* ================= 2. Rueckblick ================= */
+.seite.rue{grid-template-columns:32rem 32rem minmax(0,1fr) 21rem;grid-template-rows:minmax(0,1fr)}
+.rue .sp2{display:grid;gap:.72rem;min-height:0;min-width:0}
+.rue .sp2.a{grid-template-rows:minmax(0,1fr) 15.6rem} .rue .sp2.b{grid-template-rows:auto minmax(0,1fr)}
+.rue .tz{gap:.4rem} .tz .tn{display:flex;align-items:center;gap:.45rem;min-width:0} .tz .tn b{font:400 1rem/1.1 var(--haus);color:#fff;overflow:hidden;text-overflow:ellipsis}
+.tz .wap{width:1.7rem;height:1.7rem}
+.tz .mk{font-weight:700;font-size:.8rem} .tz .mk.auf{color:var(--gut)} .tz .mk.ab{color:var(--warn)} .tz .mk.m{color:var(--gold)}
+.tz.r1{border-left-color:var(--gold)} .tz.auf{border-left-color:var(--gut)} .tz.ab{border-left-color:var(--warn)}
+.tz b.pk2{font-size:1.15rem;color:var(--creme)}
+.tz .ax{font-weight:600;font-size:.95rem}
+.aw{display:grid;grid-template-columns:2.9rem 2.7rem minmax(0,1fr) auto;gap:.65rem;align-items:center;padding:0 .9rem;border-top:1px solid rgba(244,230,196,.06);flex:1;min-height:0}
+.aw:first-of-type{border-top:0}
+.aw img.emb{width:2.9rem;height:2.9rem} .aw img.por{width:2.7rem;height:2.7rem}
+.aw .wi{min-width:0} .aw .wi em{display:flex;gap:.4rem;align-items:center;font-style:normal;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--gold);white-space:nowrap;overflow:hidden} .aw .wi b{display:flex;gap:.35rem;align-items:center;font:400 1.14rem/1.15 var(--haus);color:#fff;white-space:nowrap;overflow:hidden} .aw .wi b span{overflow:hidden;text-overflow:ellipsis} .aw .wi b img{width:1.2rem;height:1.2rem}
+.aw .wi small{display:block;font-size:.74rem;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aw .wt{text-align:right;line-height:1} .aw .wt b{font-size:1.3rem;font-weight:700;color:var(--gold)} .aw .wt small{display:block;font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;color:var(--stumm);font-weight:700}
+.aa{display:grid;grid-template-columns:1fr 1fr;flex:1;min-height:0}
+.aa>div{display:flex;flex-direction:column;min-width:0;padding:.3rem 0}
+.aa>div+div{border-left:1px solid var(--linie)}
+.aa h4{margin:.15rem .9rem .2rem;font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+.aa .z{display:grid;grid-template-columns:1.9rem minmax(0,1fr);gap:.5rem;align-items:center;padding:0 .9rem;flex:1;min-height:0}
+.aa .z b{display:block;font:400 1.02rem/1.1 var(--haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .aa .z small{display:block;font-size:.76rem;color:var(--leise);white-space:nowrap}
+.gsb{display:inline-flex;gap:.5rem;font-weight:700;font-size:1.05rem} .gsb i{font-style:normal;min-width:.9rem;text-align:right} .gsb i.n0{opacity:.28}
+.mein{display:flex;flex-direction:column;flex:1;min-height:0}
+.mein .kopf2{display:grid;grid-template-columns:3.4rem minmax(0,1fr);gap:.7rem;align-items:center;padding:.6rem .9rem}
+.mein .kopf2 img{width:3.4rem;height:3.4rem;border-radius:.5rem;object-fit:cover;border:1px solid var(--linie-2)}
+.mein .kopf2 b{display:block;font:400 1.4rem/1.05 var(--haus);color:#fff} .mein .kopf2 small{display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.25rem}
+.mein .dt2{grid-template-columns:1fr 1fr;padding-top:0}
+.mein .vs{margin:0 .9rem;padding:.5rem .7rem;border-left:.2rem solid var(--gold);background:var(--flaeche-2);border-radius:0 .4rem .4rem 0;font-size:.9rem;line-height:1.3;color:var(--tinte)}
+.mein .vs em{display:flex;gap:.4rem;align-items:center;font-style:normal;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--stumm);font-weight:700;margin-bottom:.15rem}
+.mein .fu{margin-top:auto;padding:.6rem .9rem .7rem;display:flex;gap:.5rem}
+
+/* ================= 3. Galerie ================= */
+.seite.gal{grid-template-columns:minmax(0,1fr) 32rem;grid-template-rows:minmax(0,1fr)}
+.gal .wand{display:grid;grid-template-rows:repeat(var(--n),minmax(0,1fr));min-height:0;flex:1}
+.gal .sa{display:grid;grid-template-columns:6.2rem repeat(3,minmax(0,1fr));gap:.7rem;align-items:center;padding:.45rem .9rem .45rem .5rem;border-top:1px solid rgba(244,230,196,.06);min-height:0}
+.gal .sa:first-child{border-top:0}
+.gal .sa .jahr{text-align:center;line-height:1.05} .gal .sa .jahr small{display:block;font-size:.64rem;letter-spacing:.14em;text-transform:uppercase;color:var(--stumm);font-weight:700}
+.gal .sa .jahr b{display:block;font:400 2.6rem/1 var(--haus);color:var(--creme)} .gal .sa .jahr .bsp,.gal .sa .jahr .tag{margin-top:.3rem;display:inline-flex}
+.gal a.fo{position:relative;display:grid;grid-template-rows:minmax(0,1fr) 1.7rem;height:100%;min-height:0;justify-self:center;max-width:100%;border-radius:var(--r);border:2px solid var(--linie);overflow:hidden;cursor:pointer;background:var(--flaeche-2)}
+.gal a.fo:hover{border-color:var(--linie-2)} .gal a.fo.an{border-color:var(--gold);box-shadow:0 0 0 .18rem rgba(240,195,90,.25)}
+.gal a.fo .zo{display:grid;justify-items:center;align-items:end;min-height:0;min-width:0;overflow:hidden;background:#05070c;aspect-ratio:2.12}
+.gal a.fo .sz{height:128%;aspect-ratio:1.66;border-radius:0}
+.gal a.fo .ut{display:flex;align-items:center;gap:.4rem;padding:0 .55rem;font-size:.78rem;color:var(--leise);white-space:nowrap;min-width:0;overflow:hidden}
+.gal a.fo .ut b{font:400 .98rem/1 var(--haus);color:#fff;overflow:hidden;text-overflow:ellipsis} .gal a.fo .ut img{width:1.3rem;height:1.3rem;border-radius:.2rem;object-fit:cover}
+.gal a.fo .ut .sp{flex:1}
+.gal .leerf{height:100%;aspect-ratio:1.5;justify-self:center;max-width:100%;border:1px dashed var(--linie-2);border-radius:var(--r);display:grid;place-items:center;text-align:center;color:var(--stumm);font-size:.86rem;padding:.5rem}
+.gal .det{display:flex;flex-direction:column;min-height:0;flex:1}
+.gal .det .vor{margin:.7rem .9rem 0;aspect-ratio:1.66;flex:none}
+.gal .det h3{margin:.55rem .9rem 0;font:400 1.4rem/1.1 var(--haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gal .det .tg{display:flex;gap:.35rem;flex-wrap:wrap;margin:.35rem .9rem 0}
+.gal .det pre{margin:.55rem .9rem 0;padding:.55rem .7rem;background:#05070b;border:1px solid var(--linie);border-radius:.4rem;font:500 .7rem/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#b9c6d8;overflow:hidden;flex:1;min-height:0;white-space:pre}
+.gal .det pre i{font-style:normal;color:var(--gold)} .gal .det pre u{text-decoration:none;color:var(--stumm)}
+.gal .det ul{margin:.5rem .9rem 0;padding-left:1.05rem;font-size:.86rem;line-height:1.32;color:var(--leise);flex:none} .gal .det ul b{color:var(--tinte);font-weight:600}
+.gal .det .fu{padding:.6rem .9rem .7rem;display:flex;gap:.5rem;flex:none}
+/* Grossansicht */
+.gross{position:absolute;inset:0;z-index:50;background:rgba(2,3,5,.94);display:grid;grid-template-rows:minmax(0,1fr) auto;gap:.6rem;padding:1rem 1.2rem;justify-items:center}
+.gross .sz{height:100%;aspect-ratio:1.66;max-width:100%}
+.gross .fuss{display:flex;gap:1rem;align-items:center;width:100%;max-width:100rem;font-size:.92rem;color:var(--leise);min-width:0}
+.gross .fuss p{margin:0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .gross .fuss p b{color:var(--creme);font-weight:600}
+.kpi.k strong .wl{display:inline-flex;gap:.25rem;vertical-align:middle} .kpi.k strong .wl img{width:1.5rem;height:1.5rem}
+.rqz{margin-top:.6rem} .rqz div{display:flex;align-items:center;gap:.6rem;margin-top:.35rem} .rqz img{height:2.8rem;image-rendering:pixelated} .rqz small{color:var(--leise);font-size:.84rem}
+</style>
+</head>
+<body>
+<script src="modern-24-11/daten.js"></script>
+<script src="modern-24-11/rahmen.js"></script>
+<script src="modern-24-11/tabelle.js"></script>
+<script src="saisonende-feier-29-11/daten.js"></script>
+<script>
+"use strict";
+/* ---------- Daten der abgeschlossenen Saison 1 (FEIER) ---------- */
+var FT={};FEIER.T.forEach(function(t){FT[t.c]=t});
+var SL={};Object.keys(FEIER.K).forEach(function(c){FEIER.K[c]=FEIER.K[c].map(function(r){var p={n:r[0],s:r[1],pps:r[2],eins:r[3],kl:r[4],ra:r[5],bx:r[6],mvp:r[7],bd:r[8],ovr:r[9],po:r[10]||r[1],tc:c,kf:KLF[r[4]]==null?3:KLF[r[4]]};SL[p.s]=p;return p})});
+function ligaT(l){return FEIER.T.filter(function(t){return t.liga===l}).sort(function(a,b){return a.rang-b.rang})}
+var MEIN=FT[ICH.c],FRANKY_BSP=ICH.c!=="D-P";
+var WER=FRANKY_BSP?"Franky":(MENSCH[MEIN.owner]||"Chris");
+function tl(c,cls){return '<img class="wap '+(cls||"")+'" src="../team-logos/'+c+'.jpg" alt="">'}
+function freigabe(v){return v>=7.5?100:v>=5?90:v>=3?80:v>=1.5?70:50}
+var STUFE=["gold","silber","bronze"];
+function disName(id){for(var i=0;i<DN.length;i++)if(DN[i][1]===id)return DN[i][0];return id==="takeshis-castle"?"Takeshi":id}
+/* Medaillenspiegel aus den Disziplin-Raengen nach Spieltag 20 (echt), als Medaille noch nicht gebucht */
+var MEDZ={1:{},2:{}};[1,2].forEach(function(l){Object.keys(FEIER.MED[l]).forEach(function(d){FEIER.MED[l][d].forEach(function(c,i){if(!c)return;(MEDZ[l][c]=MEDZ[l][c]||[0,0,0,[]])[i]++;if(i===0)MEDZ[l][c][3].push(disName(d))})})});
+function med(c){return MEDZ[FT[c].liga][c]||[0,0,0,[]]}
+function gsb(m){return '<span class="gsb t">'+[0,1,2].map(function(i){return '<i class="g'+i+(m[i]?"":" n0")+'">'+m[i]+'</i>'}).join("")+'</span>'}
+
+/* ---------- Der Datensatz "Erinnerungsfoto" ----------
+   Gespeichert wird NUR das hier (seasonSnapshots[].erinnerungsfotos[]): Figuren-Slugs, Plaetze auf der Buehne, Saison, Raenge, Punkte.
+   Kein Bild. Die Szene wird daraus jederzeit neu gezeichnet. Aufstellungsregel "v1" steht mit im Datensatz. */
+function reihen(pl,maxHinten){
+  /* vorn: kleine Figuren, dann Aufsteller; hinten: grosse Figuren und der Rest */
+  var klein=pl.filter(function(p){return p.bx&&p.bx[0]<128}),auf=pl.filter(function(p){return !p.bx}),gross=pl.filter(function(p){return p.bx&&p.bx[0]>=128});
+  var kand=klein.concat(auf),nV=Math.min(kand.length,Math.ceil(pl.length/2)),vorn=kand.slice(0,nV),hinten=gross.concat(kand.slice(nV));
+  while(hinten.length>maxHinten)vorn.push(hinten.pop());
+  if(!vorn.length&&hinten.length>3)vorn=hinten.splice(Math.ceil(hinten.length/2));
+  return [vorn,hinten]}
+function mitteZuerst(off){return off.map(function(o,i){return [Math.abs(o),o,i]}).sort(function(a,b){return a[0]-b[0]||a[1]-b[1]}).map(function(x){return x[1]})}
+function stelleAuf(pl,o){
+  var r=reihen(pl,o.maxHinten||9),vorn=r[0],hinten=r[1],fig=[];
+  var offV=vorn.map(function(_,i){if(!o.luecke)return (i-(vorn.length-1)/2)*o.dx;var li=Math.ceil(vorn.length/2);return i<li?-(o.luecke+o.dx*i):o.luecke+o.dx*(i-li)});
+  var dxH=hinten.length>1?Math.min(o.dx,o.breite/(hinten.length-1)):o.dx,offH=hinten.map(function(_,i){return (i-(hinten.length-1)/2)*dxH});
+  /* Reihen auf Luecke: stehen beide Reihen gleich, rueckt jede um ein Viertel zur Seite */
+  if(!o.luecke&&vorn.length&&hinten.length&&vorn.length%2===hinten.length%2){offV=offV.map(function(x){return x-o.dx/4});offH=offH.map(function(x){return x+dxH/4})}
+  mitteZuerst(offV).forEach(function(x,i){var p=vorn[i];fig.push({s:p.s,x:Math.round((o.cx+x)*10)/10,y:o.yV,r:0})});
+  mitteZuerst(offH).forEach(function(x,i){var p=hinten[i];fig.push({s:p.s,x:Math.round((o.cx+x)*10)/10,y:o.yH,r:1})});
+  return fig}
+/* art: "siegerehrung" (Platz 1 bis 3 einer Liga) oder "mannschaftsfoto" (ein Team). plaetze: [[Team, Rang, Punkte], ...] */
+function baueFoto(o){
+  var f={id:"foto__"+o.saison+"__"+(o.art==="siegerehrung"?"liga"+o.liga:"team-"+o.plaetze[0][0]),v:1,regel:"v1",saison:o.saison,nr:o.nr,art:o.art,liga:o.liga,
+    buehne:o.liga===1?"buehne-banner":"buehne-liga2",beispiel:!!o.beispiel,gruppen:[],requisiten:[]};
+  if(o.art==="siegerehrung"){
+    o.plaetze.forEach(function(p,i){var K=FEIER.K[p[0]],pl=i===0?K:K.slice(0,5);
+      f.gruppen.push({team:p[0],name:FT[p[0]].n,rang:p[1],punkte:p[2],k:i===0?.8:.7,figuren:stelleAuf(pl,i===0?{cx:0,dx:25,luecke:19,breite:178,yV:212,yH:196}:{cx:i===1?-141:141,dx:20,breite:40,yV:211,yH:199})})});
+    f.requisiten.push({bild:o.liga===1?"pokal-liga1":"schale-liga2",x:0,y:222,b:32});
+  }else{
+    var p=o.plaetze[0],meister=p[1]===1;
+    f.gruppen.push({team:p[0],name:FT[p[0]].n,rang:p[1],punkte:p[2],k:.86,figuren:stelleAuf(FEIER.K[p[0]],{cx:0,dx:35,luecke:p[1]<=3?26:0,breite:250,yV:214,yH:191,maxHinten:8})});
+    if(meister)f.requisiten.push({bild:o.liga===1?"pokal-liga1":"schale-liga2",x:0,y:222,b:40});
+    else if(p[1]<=3)f.requisiten.push({bild:"awards/meister-"+STUFE[p[1]-1],x:0,y:221,b:27});
+    f.requisiten.push({bild:"scheinwerfer",x:-166,y:221,b:20},{bild:"scheinwerfer",x:166,y:221,b:20,sp:1});
+    if(o.aufstieg)f.aufstieg=true;
+  }
+  return f}
+/* ECHT: Saison 1 */
+function echteFotos(){var out=[];[1,2].forEach(function(l){var t=ligaT(l).slice(0,3);out.push(baueFoto({saison:"season-1",nr:1,art:"siegerehrung",liga:l,plaetze:t.map(function(x){return [x.c,x.rang,x.pk]})}))});
+  out.push(baueFoto({saison:"season-1",nr:1,art:"mannschaftsfoto",liga:MEIN.liga,plaetze:[[MEIN.c,MEIN.rang,MEIN.pk]],aufstieg:FEIER.auf.indexOf(MEIN.c)>=0,beispiel:FRANKY_BSP}));return out}
+/* BEISPIEL: Saisons 2 bis 4 (erfunden, mit den echten Kadern der Saison 1) */
+var BSP=[[2,[["C-S",1,51],["G-G",2,47],["P-S",3,46]],[["M-S",1,50],["L-K",2,46],["V-V",3,44]],{"D-P":[1,6,41],"V-W":[2,5,43]}],
+         [3,[["D-P",1,50],["P-S",2,48],["C-S",3,45]],[["R-L",1,49],["V-V",2,47],["V-W",3,44]],{"D-P":[1,1,50],"V-W":[2,3,44]}],
+         [4,[["G-G",1,52],["D-P",2,49],["Z-H",3,44]],[["V-W",1,51],["T-G",2,45],["D-L",3,43]],{"D-P":[1,2,49],"V-W":[2,1,51]}]];
+function beispielFotos(){var out=[];BSP.forEach(function(b){var s="season-"+b[0],m=b[3][MEIN.c]||[MEIN.liga,8,38];
+  out.push(baueFoto({saison:s,nr:b[0],art:"siegerehrung",liga:1,plaetze:b[1],beispiel:true}),baueFoto({saison:s,nr:b[0],art:"siegerehrung",liga:2,plaetze:b[2],beispiel:true}),
+    baueFoto({saison:s,nr:b[0],art:"mannschaftsfoto",liga:m[0],plaetze:[[MEIN.c,m[1],m[2]]],beispiel:true,aufstieg:m[0]===2&&m[1]<=3}))});return out}
+
+/* ---------- EINE Zeichenfunktion fuer Feier, Kachel und Grossansicht ---------- */
+function szeneHtml(f,o){o=o||{};var h='<div class="bg" style="background-image:url(../sprites/feier/'+f.buehne+'.png)"></div>';
+  var g0=f.gruppen[0],meister=g0.rang===1,titel=f.art==="siegerehrung"||meister?(f.liga===1?"Meister":"Meister"):f.aufstieg?"Aufstieg":g0.rang+". Platz";
+  if(f.liga===1&&meister)h+='<i class="fw l"></i><i class="fw r"></i>';
+  h+='<div class="ban g1" style="--bt:'+(f.liga===1?9:25)+'"><div class="kr"><img class="lk" src="../sprites/feier/lorbeerkranz.png" alt=""><img class="lg" src="../team-logos/'+g0.team+'.jpg" alt=""></div><b>'+titel+'</b><span>'+esc(g0.name)+'</span><small>Liga '+f.liga+' · Saison '+f.nr+'</small><small>'+(f.art==="siegerehrung"||meister?"":g0.rang+". Platz · ")+g0.punkte+' Punkte</small></div>';
+  f.gruppen.forEach(function(g,gi){var cls="g"+(gi+1);
+    g.figuren.slice().sort(function(a,b){return a.y-b.y}).forEach(function(q,i){var p=SL[q.s],z=Math.round(q.y);
+      var tip=' data-tip="'+esc(p.n)+'|'+esc(g.name)+' · '+de(p.pps)+' PP in '+p.eins+' Einsätzen'+(p.bx?"":" · noch keine Figur")+'"';
+      if(p.bx){var k=g.k*(p.bx[0]>=128?.58:1)*(q.r?.94:1);
+        h+='<i class="sch '+cls+'" style="--x:'+q.x+';--y:'+q.y+';--b:'+Math.round((p.bx[3]-p.bx[1])*k*.9)+'"></i><img class="fg '+cls+(gi===0?" j":"")+'" style="--x:'+q.x+';--y:'+q.y+';--k:'+k.toFixed(3)+';--w:'+p.bx[0]+';--cx:'+((p.bx[1]+p.bx[3])/2)+';--fb:'+(p.bx[0]-1-p.bx[4])+';z-index:'+z+';--d:-'+((hash(q.s)>>>0)%60/100).toFixed(2)+'s" src="../sprites/figuren/'+q.s+'/south.png" alt=""'+tip+'>'}
+      else h+='<span class="st '+cls+'" style="--x:'+q.x+';--y:'+q.y+';--sk:'+(g.k/.8).toFixed(2)+';z-index:'+z+'"'+tip+'><img src="../portraits/'+p.po+'.jpg" alt=""><i></i></span>'});
+    if(gi>0)h+='<div class="pl '+cls+'" style="--x:'+(gi===1?-141:141)+'"><span><b class="g'+gi+'">'+g.rang+'.</b><img src="../team-logos/'+g.team+'.jpg" alt="">'+esc(g.name)+' <small class="t">'+g.punkte+' P.</small></span></div>'});
+  f.requisiten.forEach(function(r,i){var src=r.bild.indexOf("/")>0?"../sprites/"+r.bild+".png":"../sprites/feier/"+r.bild+".png";
+    h+='<img class="rq g1 '+(i===0&&r.b>25?"tro":"")+'" style="--x:'+r.x+';--y:'+r.y+';--b:'+r.b+';z-index:'+Math.round(r.y)+(r.sp?";transform:scaleX(-1)":"")+'" src="'+src+'" alt="">'});
+  if(meister||f.aufstieg){h+='<i class="konf">';for(var ki=0;ki<9;ki++)h+='<b style="--c:'+(ki%3)+';--r:'+Math.floor(ki/3)+'"></b>';h+='</i>'}
+  h+='<i class="dunkel"></i>'+(f.beispiel?'<span class="bsp bspm">Beispiel</span>':"")+(o.klein?"":'<span class="tip"></span>');
+  return '<div class="sz b'+f.liga+(o.klein?"":" lebt")+(o.cls?" "+o.cls:"")+'"'+(o.id?' id="'+o.id+'"':"")+'>'+h+'</div>'}
+function legende(f){return f.gruppen.map(function(g){var H=g.figuren.filter(function(q){return q.r===1}).sort(function(a,b){return a.x-b.x}),V=g.figuren.filter(function(q){return q.r===0}).sort(function(a,b){return a.x-b.x});
+  function nn(l){return l.map(function(q){return SL[q.s].n}).join(", ")}
+  return '<p title="'+esc(g.name+": "+nn(H)+" / "+nn(V))+'"><i>'+g.rang+'. '+esc(g.name)+'</i>'+(H.length?'<b>Hinten v. l.:</b> '+nn(H)+(V.length?" · ":""):"")+(V.length?'<b>Vorn v. l.:</b> '+nn(V):"")+'</p>'}).join("")}
+function zaehl(f){var a=0,b=0;f.gruppen.forEach(function(g){g.figuren.forEach(function(q){SL[q.s].bx?a++:b++})});return [a,b]}
+/* Konfetti und Feuerwerk: Sprite-Blaetter aus PixelLab, per Takt weitergeschaltet (steht bei ?still=1) */
+var TAKT=0;
+function vfx(){TAKT++;var kf=TAKT%24,fw=Math.floor(TAKT%40);
+  document.querySelectorAll(".sz.lebt .konf b").forEach(function(e,i){var n=(kf+(i%9)*5)%24;e.style.backgroundPosition=(n%5)*25+"% "+Math.floor(n/5)*25+"%"});
+  document.querySelectorAll(".sz.lebt .fw").forEach(function(e,i){var n=(fw+i*9)%40;e.style.visibility=n<16?"visible":"hidden";if(n<16)e.style.backgroundPosition=(n%4)*33.333+"% "+Math.floor(n/4)*33.333+"%"})}
+function vfxStill(){document.querySelectorAll(".sz .konf b").forEach(function(e,i){var n=((i%9)*5+7)%24;e.style.backgroundPosition=(n%5)*25+"% "+Math.floor(n/5)*25+"%"});document.querySelectorAll(".sz .fw").forEach(function(e){e.style.backgroundPosition="66.666% 33.333%"})}
+
+/* ---------- Zustand ---------- */
+var ANS=[["feier","Feier"],["rueckblick","Rückblick"],["galerie","Erinnerungsfotos"]];
+var Z={ans:q.get("ansicht")||"feier",szene:q.get("szene")||"liga"+(FT["D-P"]?1:1),foto:q.get("foto"),gross:q.get("gross")==="1",saisons:q.get("saisons")==="1"?1:4,mliga:+(q.get("mliga")||MEIN.liga),
+  t1:{sort:"rang",dir:1},t2:{sort:"rang",dir:1},tm:{sort:"med",dir:-1}};
+if(!ANS.some(function(a){return a[0]===Z.ans}))Z.ans="feier";
+var ECHTE=echteFotos(),ALLEF=ECHTE.concat(Z.saisons>1?beispielFotos():[]);
+function fotoVon(id){return ALLEF.filter(function(f){return f.id===id})[0]}
+function reiter(){return ANS.map(function(a){return '<a class="'+(Z.ans===a[0]?"an":"")+'" href="'+RAHMEN.link({ansicht:a[0],foto:null,gross:null})+'">'+a[1]+'</a>'}).join("")}
+function fotoTitel(f){var g=f.gruppen[0];return f.art==="siegerehrung"?"Siegerehrung Liga "+f.liga:"Mannschaftsfoto "+g.name}
+
+RAHMEN.bau({seite:"saisonende",demoTitel:"Mockup 29.11. · Saisonende-Feier",demo:'<span>Ansicht</span><span id="d-ans"></span><i class="tr"></i><span>Galerie</span><span id="d-dat"></span>',demoHinweis:"Saison 1 ist echt, Saisons 2 bis 4 sind Beispiel."});
+/* Rahmen auf "Saison abgeschlossen" stellen (der Baukasten zeigt sonst den Stand vom 24.11., Spieltag 12) */
+(function(){var rg=document.querySelector(".regie"),tk="";for(var i=0;i<20;i++)tk+='<i class="s"></i>';
+  rg.innerHTML='<a class="chip" title="Spielplan"><span class="o">Saison 1 · <b>abgeschlossen</b></span><span class="tk">'+tk+'</span></a>'+
+    '<a class="chip" title="Finanzen"><span class="o">Kasse am Saisonende</span><span class="o"><b>'+C(MEIN.kasse)+'</b></span></a>'+
+    '<a class="ikn" title="Suche">'+ic("scout")+'<kbd>⌘K</kbd></a><a class="ikn" title="Meldungen">'+ic("glocke")+'</a>'+
+    '<div class="takt weiter"><button class="tb" id="weiter"><span class="fuell"></span><span>Weiter zur Saison 2</span>'+ic("r")+'</button><button class="ts"><i style="background:var(--gut)"></i><span>Feier gesehen · als Nächstes <b>Kassensturz</b></span></button></div>';
+  var w=document.querySelector(".rail .wer");if(w)w.innerHTML='<b>'+MEIN.n+'</b><small>'+WER+' · '+MEIN.rang+'. in Liga '+MEIN.liga+' · Team wechseln ▾</small>';
+  document.querySelectorAll(".rail a").forEach(function(a){if(a.textContent.trim()==="Saisonstand")a.classList.add("an")});
+  $("d-ich").innerHTML=$("d-ich").innerHTML.replace("Franky · Vigilante Wranglers",'Franky · Vigilante Wranglers <span class="bsp">Beispiel</span>');
+  var ne=$("d-nebel");if(ne){var pr=ne.previousElementSibling;ne.remove();if(pr){var tr=pr.previousElementSibling;pr.remove();if(tr&&tr.classList.contains("tr"))tr.remove()}}
+  $("d-ans").innerHTML=ANS.map(function(a){return '<a class="'+(Z.ans===a[0]?"an":"")+'" href="'+RAHMEN.link({ansicht:a[0],foto:null,gross:null})+'">'+a[1]+'</a>'}).join(" ");
+  $("d-dat").innerHTML='<a class="'+(Z.saisons>1?"an":"")+'" href="'+RAHMEN.link({saisons:null})+'">4 Saisons (3 Beispiel)</a> <a class="'+(Z.saisons===1?"an":"")+'" href="'+RAHMEN.link({saisons:1})+'">nur Saison 1 (echt)</a>';
+  RAHMEN.kulisse(10,10)})();
+$("buehne").innerHTML='<div class="seite fei" id="s-feier"></div><div class="seite rue" id="s-rueckblick"></div><div class="seite gal" id="s-galerie"></div>';
+
+/* ============================== 1. Feier ============================== */
+function feier(){
+  var sz=Z.szene,f=sz==="team"?ECHTE[2]:ECHTE[sz==="liga2"?1:0],g0=f.gruppen[0],n=zaehl(f),L=sz==="team"?null:ligaT(f.liga).slice(0,3);
+  RAHMEN.kopf('Saison 1 <span>›</span> Saisonende <span>›</span> Feier',"Saisonende-Feier",reiter(),
+    RAHMEN.kpi("Meister Liga 1",'<span style="font:400 1.25rem/1 var(--haus)">'+ligaT(1)[0].n+'</span>',ligaT(1)[0].pk+" P.")+RAHMEN.kpi("Meister Liga 2",'<span style="font:400 1.25rem/1 var(--haus)">'+ligaT(2)[0].n+'</span>',ligaT(2)[0].pk+" P.")+
+    RAHMEN.kpi("Dein Team",MEIN.rang+'.',"Liga "+MEIN.liga+(FEIER.auf.indexOf(MEIN.c)>=0?" · Aufstieg":FEIER.ab.indexOf(MEIN.c)>=0?" · Abstieg":"")));
+  var wahl=[["liga1",ligaT(1)[0].c,"Siegerehrung","Liga 1"],["liga2",ligaT(2)[0].c,"Siegerehrung","Liga 2"],["team",MEIN.c,"Mannschaftsfoto","Dein Team"]].map(function(w){
+    return '<a class="'+(sz===w[0]?"an":"")+'" href="'+RAHMEN.link({szene:w[0]==="liga1"?null:w[0]})+'"><img src="../team-logos/'+w[1]+'.jpg" alt=""><span><small>'+w[3]+'</small><b>'+w[2]+'</b></span></a>'}).join("");
+  var K=FEIER.K[g0.team];
+  var links='<div class="links">'+szeneHtml(f,{id:"hauptszene"}).replace(/<\/div>$/,'<div class="wahl">'+wahl+'</div></div>')+
+    '<div class="pan"><div class="unten"><div class="legende">'+legende(f)+'</div><div class="knoepfe"><a class="knopf" id="abspielen">'+ic("r")+' Feier abspielen</a><a class="knopf" href="'+RAHMEN.link({ansicht:"galerie",foto:f.id})+'">Im Album ansehen</a><a class="knopf haupt" href="'+RAHMEN.link({ansicht:"rueckblick"})+'">Zum Rückblick</a></div>'+
+    '<div class="leiste">'+K.slice(0,14).map(function(p){return '<div><img src="../portraits/'+p.po+'.jpg" alt=""><b>'+esc(p.n)+'</b><small><span class="ac'+p.kf+'">'+p.kl+'</span> · '+de(p.pps)+' PP</small></div>'}).join("")+'</div></div></div></div>';
+  var p1;
+  if(L){p1='<div class="pan"><div class="pk"><h2>Siegerehrung Liga '+f.liga+'</h2><span class="sp"></span><span class="tag go">'+(f.liga===1?"Pokal":"Meisterschale")+'</span></div>'+
+    '<div class="pod"><img class="p" src="../sprites/feier/podest.png" alt="">'+L.map(function(t,i){return '<img class="w r'+(i+1)+'" src="../team-logos/'+t.c+'.jpg" alt="">'}).join("")+'</div>'+
+    L.map(function(t,i){return '<div class="sr'+(t.c===MEIN.c?" ich":"")+'"><img class="emb" src="../sprites/awards/meister-'+STUFE[i]+'.png" alt=""><span class="nm"><b>'+esc(t.n)+'</b><small>'+(t.mensch||(FRANKY_BSP&&t.c===MEIN.c)?'<span class="tag go">'+(t.c===MEIN.c?WER:"Chris")+'</span>':"KI")+' · erwartet '+t.erw+'.'+(t.liga===2?' · <span class="plus">▲ steigt auf</span>':"")+'</small></span><span class="pz"><b class="t">'+t.pk+'</b><small>Punkte</small></span></div>'}).join("")+'</div>'}
+  else{var m=med(MEIN.c);p1='<div class="pan"><div class="pk"><h2>Mannschaftsfoto</h2><span class="sp"></span>'+(f.beispiel?'<span class="bsp">Beispiel</span>':'<span class="tag go">'+WER+'</span>')+'</div>'+
+    '<p class="hin" style="padding-top:.6rem">Jeder menschliche Manager bekommt am Saisonende ein <b>eigenes Mannschaftsfoto</b>, egal auf welchem Platz. Mit Pokal oder Schale nur als Meister, mit Silber- oder Bronze-Emblem auf Platz 2 und 3, sonst ohne. Ein Aufstieg bekommt Konfetti.</p>'+
+    '<div class="dt2"><div><span>Im Kader</span><b class="t">'+K.length+'</b></div><div><span>PP gesamt</span><b class="t">'+de(K.reduce(function(s,p){return s+p.pps},0),0)+'</b></div><div><span>Medaillen</span><b>'+gsb(m)+'</b></div></div></div>'}
+  var erf=MEIN.rang<=MEIN.erw;
+  var p2='<div class="pan"><div class="pk">'+tl(MEIN.c)+'<h2>'+esc(MEIN.n)+'</h2><span class="sp"></span>'+(FEIER.auf.indexOf(MEIN.c)>=0?'<span class="tag g">▲ Aufstieg</span>':FEIER.ab.indexOf(MEIN.c)>=0?'<span class="tag w">▼ Abstieg</span>':"")+'</div>'+
+    '<div class="dt2"><div><span>Platz · Liga '+MEIN.liga+'</span><b class="t">'+MEIN.rang+'. <small>'+MEIN.pk+' P.</small></b></div><div class="'+(erf?"gut":"warn")+'"><span>Erwartungsrang</span><b class="t">'+MEIN.erw+'. <small>'+(erf?"erfüllt":"verfehlt")+'</small></b></div><div><span>Vorstand</span><b class="t">'+de(MEIN.vt)+' <small>'+freigabe(MEIN.vt)+' %</small></b></div></div></div>';
+  var p3='<div class="pan"><div class="pk"><h2>Wer im Bild steht</h2><span class="sp"></span><small class="u">'+(n[0]+n[1])+' Spieler</small></div><div class="imb">'+
+    '<div class="fbal t"><span class="f" style="flex:'+n[0]+'">'+n[0]+' mit Figur</span>'+(n[1]?'<span class="p" style="flex:'+n[1]+'">'+n[1]+' als Aufsteller</span>':"")+'</div>'+
+    f.gruppen.map(function(g){var a=g.figuren.filter(function(q){return SL[q.s].bx}).length;return '<div class="imz">'+tl(g.team)+'<span>'+g.rang+'. '+esc(g.name)+'</span><small class="t">'+a+' von '+g.figuren.length+' Figuren'+(g.figuren.length<FEIER.K[g.team].length?" · Abordnung":"")+'</small></div>'}).join("")+
+    '<div class="rqz"><span class="gk">Requisiten · PixelLab 24.11.</span><div>'+["lorbeerkranz"].concat(f.requisiten.map(function(r){return r.bild})).filter(function(b,i,a){return a.indexOf(b)===i}).map(function(b){return '<img src="../sprites/'+(b.indexOf("/")>0?b:"feier/"+b)+'.png" alt="" title="'+b+'">'}).join("")+'<small>dazu Bühne'+(f.gruppen[0].rang===1||f.aufstieg?", Konfetti":"")+(f.liga===1&&f.gruppen[0].rang===1?", Feuerwerk":"")+'</small></div></div>'+
+    '<p class="hin" style="padding:0;margin-top:auto">'+(FRANKY_BSP&&sz==="team"?'<b>Beispiel:</b> Im echten Spielstand sind die Vigilante Wranglers ein KI-Team, deshalb fehlen hier Figuren. Als menschliches Team hätten sie alle zwölf.':n[1]?'<b>Aufsteller = Spieler ohne PixelLab-Figur.</b> Nur der Kader menschlicher Teams hat immer alle Figuren. Ob für Meister und Podest die fehlenden Figuren nachbestellt werden, ist Frage 1 an Chris.':'<b>Alle Spieler stehen als echte Figur im Bild.</b> Der Kader menschlicher Teams hat immer alle Figuren.')+' Gejubelt wird mit der Standpose und einem Hüpfer, ohne neue Animation.</p></div></div>';
+  $("s-feier").innerHTML=links+'<div class="rechts2">'+p1+p2+p3+'</div>';
+  $("abspielen").onclick=function(){var s=$("hauptszene");s.classList.remove("spielt");void s.offsetWidth;s.classList.add("spielt")};
+  tipps($("hauptszene"));
+}
+function tipps(s){var t=s.querySelector(".tip");if(!t)return;
+  s.addEventListener("mousemove",function(ev){var e=ev.target.closest("[data-tip]");if(!e){t.style.display="none";return}var d=e.getAttribute("data-tip").split("|"),r=s.getBoundingClientRect();
+    t.innerHTML='<b>'+d[0]+'</b><small>'+d[1]+'</small>';t.style.display="block";t.style.left=Math.min(ev.clientX-r.left+14,r.width-t.offsetWidth-6)+"px";t.style.top=Math.max(4,ev.clientY-r.top-t.offsetHeight-10)+"px"});
+  s.addEventListener("mouseleave",function(){t.style.display="none"})}
+
+/* ============================== 2. Rueckblick ============================== */
+function ligaTafel(l,zs){
+  var cols=[
+    {k:"rang",t:"#",w:"1.5rem",r:1,wert:function(t){return t.rang},html:function(t){return '<b class="t '+(t.rang<=3?"g"+(t.rang-1):"")+'">'+t.rang+'</b>'}},
+    {k:"mk",t:"",w:"1rem",html:function(t){return t.rang===1?'<span class="mk m" title="Meister">★</span>':FEIER.auf.indexOf(t.c)>=0?'<span class="mk auf" title="Aufsteiger">▲</span>':FEIER.ab.indexOf(t.c)>=0?'<span class="mk ab" title="Absteiger">▼</span>':""}},
+    {k:"team",t:"Team",w:"minmax(0,1fr)",wert:function(t){return t.n},html:function(t){return '<span class="tn" title="'+esc(t.n)+'">'+tl(t.c)+'<b>'+esc(t.n)+'</b></span>'}},
+    {k:"pk",t:"Punkte",w:"2.9rem",r:1,wert:function(t){return t.pk},html:function(t){return '<b class="t pk2">'+t.pk+'</b>'}}
+  ].concat([0,1,2,3].map(function(a){return {k:"a"+a,t:AX[a],w:"2rem",r:1,tip:"Punkte in den fünf "+AXN[a]+"-Disziplinen",wert:function(t){return t.ax[a]},html:function(t){return '<span class="t ax ac'+a+'">'+t.ax[a]+'</span>'}}})).concat([
+    {k:"erw",t:"Erw.",w:"2.6rem",r:1,tip:"Erwartungsrang nach Kaderstärke (Anker des Vorstands). Grün: besser als erwartet, rot: schlechter.",wert:function(t){return t.erw},html:function(t){var d=t.erw-t.rang;return '<b class="t '+(d>0?"plus":d<0?"minus":"null")+'" title="erwartet '+t.erw+'., geworden '+t.rang+'.">'+t.erw+'.</b>'}}]);
+  var T=tafel({cols:cols,rows:ligaT(l),sort:zs.sort,dir:zs.dir,zeile:function(t){return {cls:(t.c===MEIN.c?"ich ":"")+(t.rang===1?"r1":FEIER.auf.indexOf(t.c)>=0?"auf":FEIER.ab.indexOf(t.c)>=0?"ab":"")}}});
+  return '<div class="pan" data-tafel="'+l+'"><div class="pk"><h2>Abschlusstabelle Liga '+l+'</h2><span class="sp"></span><small class="u">20 Spieltage</small></div>'+T.html+
+    '<div class="tfuss"><span><b class="g0">★</b> Meister</span>'+(l===2?'<span><b class="plus">▲</b> Platz 1 bis 3 steigen auf</span>':'<span><b class="minus">▼</b> Platz 14 bis 16 steigen ab</span>')+'<span class="sp"></span><span>Erw. grün = besser als erwartet</span></div></div>'}
+function awardZeile(emb,titel,krit,l,einheit,alt){var w=l[0],p=SL[w[1]];
+  return '<div class="aw" title="'+esc(titel+": "+krit)+'"><img class="emb" src="../sprites/awards/'+emb+'-gold.png" alt=""><img class="por" src="../portraits/'+(p?p.po:w[1])+'.jpg" alt="">'+
+    '<span class="wi"><em>'+titel+(alt?' <span class="bsp" title="Wert nach der Regel der Saison 1; der neue Katalog misst den OVR-Zuwachs">alte Regel</span>':"")+'</em><b><span>'+esc(w[0])+'</span>'+(w[2]?tl(w[2]):"")+'</b><small>'+(l[1]?'<span class="g1">2.</span> '+esc(l[1][0])+' · <span class="g2">3.</span> '+esc(l[2][0]):(p?'<span class="ac'+p.kf+'">'+p.kl+'</span> · ':"")+krit)+'</small></span><span class="wt"><b class="t">'+(typeof w[3]==="number"?de(w[3],w[3]%1?1:0):w[3])+'</b><small>'+einheit+'</small></span></div>'}
+function rueckblick(){
+  RAHMEN.kopf('Saison 1 <span>›</span> Saisonende <span>›</span> Rückblick',"Saison-Rückblick",reiter(),
+    RAHMEN.kpi("MVP der Saison",'<span style="font:400 1.25rem/1 var(--haus)">'+FEIER.AW.mvp[0][0]+'</span>',de(FEIER.AW.mvp[0][3])+" PP")+RAHMEN.kpi("Aufsteiger",'<span class="wl">'+FEIER.auf.map(function(c){return tl(c)}).join("")+'</span>')+RAHMEN.kpi("Absteiger",'<span class="wl">'+FEIER.ab.map(function(c){return tl(c)}).join("")+'</span>'));
+  var E=FEIER.EINZEL,A=FEIER.AW;
+  var aw='<div class="pan"><div class="pk"><h2>Auszeichnungen der Saison</h2><span class="sp"></span><a href="awards-historie-24-11.html">Katalog ›</a></div>'+
+    awardZeile("mvp","MVP der Saison","Meiste Player Points, beide Ligen",A.mvp,"PP")+
+    awardZeile("pow","Bester Power-Spieler","PP in den fünf Power-Disziplinen",A.pow,"PP")+awardZeile("spe","Bester Speed-Spieler","PP in den fünf Speed-Disziplinen",A.spe,"PP")+
+    awardZeile("men","Bester Mental-Spieler","PP in den fünf Mental-Disziplinen",A.men,"PP")+awardZeile("soc","Bester Social-Spieler","PP in den fünf Social-Disziplinen",A.soc,"PP")+
+    awardZeile("spieltag","Spieler des Spieltags","Am häufigsten Tagesbester",A.spieltag,"mal")+
+    awardZeile("disziplin","Beste Einzelwertung","höchste Wertung der Saison, "+E.discipline_monster[4].split(":")[0],[E.discipline_monster],"Wertung")+
+    awardZeile("mip","Most Improved Player","größter Sprung der Saison",[[E.most_improved_player[0],E.most_improved_player[1],E.most_improved_player[2],"+"+de(E.most_improved_player[3])]],"Feldpos.",true)+'</div>';
+  function aaZ(c,auf){var t=FT[c];return '<div class="z">'+tl(c)+'<span><b>'+esc(t.n)+'</b><small>'+t.rang+'. in Liga '+t.liga+' · '+t.pk+' P. → Liga '+(auf?1:2)+'</small></span></div>'}
+  var aa='<div class="pan"><div class="pk"><h2>Auf- und Absteiger</h2><span class="sp"></span><small class="u">Liga-Format 2 × 16</small></div><div class="aa"><div><h4 class="plus">▲ Steigen auf in Liga 1</h4>'+FEIER.auf.map(function(c){return aaZ(c,true)}).join("")+'</div><div><h4 class="minus">▼ Steigen ab in Liga 2</h4>'+FEIER.ab.map(function(c){return aaZ(c,false)}).join("")+'</div></div></div>';
+  var ml=Z.mliga,rows=ligaT(ml).map(function(t){return {t:t,m:med(t.c)}});
+  var MT=tafel({cols:[
+      {k:"team",t:"Team",w:"minmax(0,1fr)",wert:function(x){return x.t.n},html:function(x){return '<span class="tn" title="'+esc(x.t.n)+'">'+tl(x.t.c)+'<b>'+esc(x.t.n)+'</b></span>'}},
+      {k:"med",t:"Gold",w:"2.9rem",r:1,wert:function(x){return x.m[0]*10000+x.m[1]*100+x.m[2]},html:function(x){return '<b class="t g0" style="'+(x.m[0]?"":"opacity:.28")+'">'+x.m[0]+'</b>'}},
+      {k:"s",t:"Silber",w:"2.9rem",r:1,wert:function(x){return x.m[1]},html:function(x){return '<b class="t g1" style="'+(x.m[1]?"":"opacity:.28")+'">'+x.m[1]+'</b>'}},
+      {k:"b",t:"Bronze",w:"2.9rem",r:1,wert:function(x){return x.m[2]},html:function(x){return '<b class="t g2" style="'+(x.m[2]?"":"opacity:.28")+'">'+x.m[2]+'</b>'}}],
+    rows:rows,sort:Z.tm.sort,dir:Z.tm.dir,zeilen:8,zeile:function(x){return {cls:x.t.c===MEIN.c?"ich":""}}});
+  var mp='<div class="pan" data-tafel="m" style="height:25.5rem"><div class="pk"><h2>Medaillenspiegel</h2><span class="sp"></span><span class="umsch">'+[1,2].map(function(l){return '<a class="'+(ml===l?"an":"")+'" data-mliga="'+l+'">Liga '+l+'</a>'}).join("")+'</span></div>'+MT.html+
+    '<div class="tfuss"><span class="bsp">Beispiel</span><span title="Die Disziplin-Ränge nach Spieltag 20 sind echt. Die Medaillen-Regel galt in Saison 1 noch nicht, gebucht wurde nichts.">Ränge echt, Medaillen in Saison 1 nicht gebucht</span></div></div>';
+  var m=med(MEIN.c),K=FEIER.K[MEIN.c],erf=MEIN.rang<=MEIN.erw,auf=FEIER.auf.indexOf(MEIN.c)>=0,ab=FEIER.ab.indexOf(MEIN.c)>=0,fr=freigabe(MEIN.vt);
+  var satz=auf?"Der Aufstieg ist geschafft. Das Ziel „Platz 1“ haben wir verfehlt, die Erwartung an den Kader aber erfüllt. Für Liga 1 geben wir "+fr+" % des Budgets frei.":erf?"Die Erwartung ist erfüllt. Wir geben "+fr+" % des Budgets frei.":"Das war weniger als erwartet. Wir geben "+fr+" % des Budgets frei.";
+  var mein='<div class="pan mein"><div class="pk"><h2>Dein Team</h2><span class="sp"></span>'+(FRANKY_BSP?'<span class="bsp">Beispiel</span>':"")+'<span class="tag go">'+WER+'</span></div>'+
+    '<div class="kopf2"><img src="../team-logos/'+MEIN.c+'.jpg" alt=""><span><b>'+esc(MEIN.n)+'</b><small>'+(auf?'<span class="tag g">▲ Aufstieg in Liga 1</span>':ab?'<span class="tag w">▼ Abstieg in Liga 2</span>':'<span class="tag">bleibt in Liga '+MEIN.liga+'</span>')+'</small></span></div>'+
+    '<div class="dt2"><div><span>Platz · Liga '+MEIN.liga+'</span><b class="t">'+MEIN.rang+'. <small>'+MEIN.pk+' Punkte</small></b></div><div class="'+(erf?"gut":"warn")+'"><span>Erwartungsrang</span><b class="t">'+MEIN.erw+'. <small>'+(erf?"erfüllt":"verfehlt")+'</small></b></div>'+
+    '<div><span>Vertrauen Vorstand</span><b class="t">'+de(MEIN.vt)+' <small>von 10</small></b></div><div><span>Freigabe Saison 2</span><b class="t">'+fr+' %</b></div>'+
+    '<div><span>Kasse</span><b class="t">'+C(MEIN.kasse)+'</b></div><div><span>Kaderwert</span><b class="t">'+C(MEIN.mw)+'</b></div>'+
+    '<div><span>Disziplin-Ränge 1 / 2 / 3</span><b>'+gsb(m)+'</b></div><div><span>Bester Spieler</span><b style="font:400 1.1rem/1.3 var(--haus);overflow:hidden;text-overflow:ellipsis">'+esc(K[0].n)+'</b></div></div>'+
+    '<div class="vs"><em>Der Vorstand <span class="bsp">Beispiel-Text</span></em>'+satz+'</div>'+
+    '<div class="fu"><a class="knopf haupt" href="'+RAHMEN.link({ansicht:"feier",szene:"team"})+'">Mannschaftsfoto</a><a class="knopf" href="'+RAHMEN.link({ansicht:"galerie"})+'">Album</a></div></div>';
+  $("s-rueckblick").innerHTML=ligaTafel(1,Z.t1)+ligaTafel(2,Z.t2)+'<div class="sp2 a">'+aw+aa+'</div><div class="sp2 b">'+mp+mein+'</div>';
+}
+
+/* ============================== 3. Galerie ============================== */
+function satzText(f){
+  var kurz={id:f.id,v:f.v,regel:f.regel,saison:f.saison,art:f.art,liga:f.liga,buehne:f.buehne,gruppen:f.gruppen.map(function(g){return {team:g.team,name:g.name,rang:g.rang,punkte:g.punkte,k:g.k,figuren:g.figuren}}),requisiten:f.requisiten};
+  if(f.aufstieg)kurz.aufstieg=true;
+  var bytes=new Blob([JSON.stringify(kurz)]).size,z=[];
+  function s(k,v){return '  <i>"'+k+'"</i>: '+JSON.stringify(v)}
+  function zeig(gi){return kurz.gruppen.length===1?7:gi===0?3:1}
+  z.push("{",s("id",kurz.id)+",",s("v",1)+', <i>"regel"</i>: "v1",',s("saison",kurz.saison)+', <i>"liga"</i>: '+kurz.liga+",",s("art",kurz.art)+",",s("buehne",kurz.buehne)+",",'  <i>"gruppen"</i>: [');
+  kurz.gruppen.forEach(function(g,gi){z.push('    { <i>"team"</i>: "'+g.team+'", <i>"rang"</i>: '+g.rang+', <i>"punkte"</i>: '+g.punkte+', <i>"k"</i>: '+g.k+",",'      <i>"figuren"</i>: [');
+    g.figuren.slice(0,zeig(gi)).forEach(function(q){z.push('        { "s": "'+q.s+'", "x": '+q.x+', "y": '+q.y+', "r": '+q.r+" },")});
+    z.push('        <u>… '+(g.figuren.length-zeig(gi))+' weitere</u> ] }'+(gi<kurz.gruppen.length-1?",":""))});
+  z.push("  ],",'  <i>"requisiten"</i>: [','    { "bild": "'+kurz.requisiten[0].bild+'", "x": '+kurz.requisiten[0].x+', "y": '+kurz.requisiten[0].y+', "b": '+kurz.requisiten[0].b+' }'+(kurz.requisiten.length>1?',\n    <u>… '+(kurz.requisiten.length-1)+' weitere</u> ]':" ]"),"}");
+  return [z.join("\n"),bytes]}
+function galerie(){
+  RAHMEN.kopf('Welt <span>›</span> Historie <span>›</span> Erinnerungsfotos',"Erinnerungsfotos",reiter(),
+    RAHMEN.kpi("Fotos im Album",ALLEF.length,"aus "+Z.saisons+(Z.saisons>1?" Saisons":" Saison"))+RAHMEN.kpi("Im Spielstand",de(ALLEF.reduce(function(s,f){return s+satzText(f)[1]},0)/1024,1)+" kB","Daten, keine Bilder"));
+  var sel=fotoVon(Z.foto)||ECHTE[2],sais=[];for(var i=1;i<=Z.saisons;i++)sais.push(i);
+  var wand=sais.map(function(nr){var fs=ALLEF.filter(function(f){return f.nr===nr});
+    return '<div class="sa"><div class="jahr"><small>Saison</small><b>'+nr+'</b>'+(nr===1?'<span class="tag g">echt</span>':'<span class="bsp">Beispiel</span>')+'</div>'+fs.map(function(f){var g=f.gruppen[0];
+      return '<a class="fo'+(f.id===sel.id?" an":"")+'" data-foto="'+f.id+'" title="'+fotoTitel(f)+' · Saison '+f.nr+'">'+'<span class="zo">'+szeneHtml(f,{klein:true})+'</span><span class="ut"><img src="../team-logos/'+g.team+'.jpg" alt=""><b>'+(f.art==="siegerehrung"?"Liga "+f.liga+" · "+esc(g.name):"Dein Team · "+g.rang+". Liga "+f.liga)+'</b><span class="sp"></span>'+(f.art==="siegerehrung"?"Siegerehrung":"Mannschaftsfoto")+'</span></a>'}).join("")+'</div>'}).join("");
+  if(Z.saisons===1)wand+='<div class="sa"><div class="jahr"><small>Saison</small><b>2</b><span class="tag">läuft</span></div><div class="leerf">Siegerehrung Liga 1<br>entsteht am Saisonende</div><div class="leerf">Siegerehrung Liga 2<br>entsteht am Saisonende</div><div class="leerf">Dein Mannschaftsfoto<br>entsteht am Saisonende</div></div>';
+  var st=satzText(sel),n=zaehl(sel),g0=sel.gruppen[0];
+  var det='<div class="pan det"><div class="pk"><h2>Was gespeichert ist</h2><span class="sp"></span><small class="u t">'+st[1]+' Byte</small></div>'+
+    '<div class="vor">'+szeneHtml(sel,{klein:true}).replace('class="sz ','style="width:100%;height:100%" class="sz ')+'</div>'+
+    '<h3>'+fotoTitel(sel)+' · Saison '+sel.nr+'</h3><div class="tg">'+(sel.beispiel?'<span class="bsp">Beispiel</span>':'<span class="tag g">echt · Saison 1</span>')+'<span class="tag">'+n[0]+' Figuren</span>'+(n[1]?'<span class="tag">'+n[1]+' Aufsteller</span>':"")+'<span class="tag">'+sel.requisiten.length+' Requisiten</span></div>'+
+    '<pre>'+st[0]+'</pre>'+
+    '<ul><li><b>Kein Bild im Spielstand.</b> Gespeichert sind Figuren-Slugs, Plätze (x, y, Reihe), Saison, Liga, Ränge und Punkte.</li><li><b>Reproduzierbar:</b> Feier, Kachel und Großansicht zeichnet dieselbe Funktion aus diesem Datensatz.</li><li><b>Für alle gleich:</b> Siegerehrungen sieht jeder Manager, das Mannschaftsfoto gibt es je menschlichem Team.</li></ul>'+
+    '<div class="fu"><a class="knopf haupt" id="grossauf">Groß ansehen</a>'+(sel.nr===1?'<a class="knopf" href="'+RAHMEN.link({ansicht:"feier",foto:null,szene:sel.art==="siegerehrung"?(sel.liga===1?null:"liga2"):"team"})+'">Zur Feier</a>':"")+'</div></div>';
+  $("s-galerie").innerHTML='<div class="pan"><div class="pk"><h2>Album</h2><span class="sp"></span><small class="u">Je Saison: Siegerehrung Liga 1 · Siegerehrung Liga 2 · dein Mannschaftsfoto</small></div><div class="wand" style="--n:'+(Z.saisons===1?2:Z.saisons)+'">'+wand+'</div></div>'+det+
+    (Z.gross?'<div class="gross" id="gross">'+szeneHtml(sel,{id:"grossszene"})+'<div class="fuss"><p><b>'+fotoTitel(sel)+' · Saison '+sel.nr+'.</b> '+sel.gruppen.map(function(g){return g.rang+". "+g.name+" ("+g.punkte+" P.)"}).join(" · ")+'</p>'+(sel.beispiel?'<span class="bsp">Beispiel</span>':"")+'<a class="knopf" id="grosszu">Schließen</a></div></div>':"");
+  if(Z.gross)tipps($("grossszene"));
+}
+
+/* ---------- Schalten ---------- */
+function zeig(){document.querySelectorAll(".seite").forEach(function(s){s.classList.toggle("an",s.id==="s-"+Z.ans)});
+  ({feier:feier,rueckblick:rueckblick,galerie:galerie})[Z.ans]();
+  if(document.body.classList.contains("still"))vfxStill()}
+document.addEventListener("click",function(ev){
+  var e=ev.target.closest("[data-foto]");if(e){Z.foto=e.getAttribute("data-foto");history.replaceState(null,"",RAHMEN.link({foto:Z.foto}));galerie();return}
+  if(ev.target.closest("#grossauf")){Z.gross=true;history.replaceState(null,"",RAHMEN.link({foto:(fotoVon(Z.foto)||ECHTE[2]).id,gross:1}));galerie();return}
+  if(ev.target.closest("#grosszu")){Z.gross=false;history.replaceState(null,"",RAHMEN.link({gross:null}));galerie();return}
+  e=ev.target.closest("[data-mliga]");if(e){Z.mliga=+e.getAttribute("data-mliga");rueckblick();return}
+  var p=ev.target.closest("[data-tafel]");if(p&&ev.target.closest("[data-so]")){var k=p.getAttribute("data-tafel"),zs=k==="m"?Z.tm:k==="1"?Z.t1:Z.t2;if(sortKlick(ev,zs,{rang:1,team:1,erw:1}))rueckblick();return}
+  if(ev.target.closest("#weiter"))RAHMEN.melde("Weiter zur Saison 2","Im Spiel folgen Kassensturz, Entwicklung und Vorbereitung. Hier endet das Mockup.")});
+document.addEventListener("dblclick",function(ev){if(ev.target.closest("[data-foto]")){Z.gross=true;galerie()}});
+document.addEventListener("keydown",function(ev){if(ev.key==="Escape"&&Z.gross){Z.gross=false;galerie()}});
+zeig();
+if(!document.body.classList.contains("still"))setInterval(vfx,83);
+</script>
+</body>
+</html>
