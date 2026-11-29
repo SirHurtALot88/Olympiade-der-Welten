@@ -13731,8 +13731,23 @@
     // Torwart: Basis je Feldspielerzahl (der Feldspieler-Wert waechst mit weniger Koepfen; s. HK_TW_REF-Kommentar), aus der
     // Regression Feldspieler-Wert gegen Eignung an der mittleren Torwart-Eignung gemessen. Gegentore ganz als Erwartung.
     twBasis:9.23, twBasisJe:{2:21,3:17.5,4:12.5,5:10}, twXgAnteil:1,
-    dJe:{},
-    rezept:{}
+    // Pp-Runde 29.11. (Bau-Doku Abschnitt 4a): die Defensive je Feldspielerzahl (nur mit Torwart). Mit drei Feldspielern
+    // (4 gegen 4) steht sie flacher (Point 150 px statt 300) und schiesst eher -- sie fehlte dort vorn (Rollen-Paritaet -12,7 %,
+    // rho 4 je Seite 0,72); mit fuenf (6 gegen 6) 240 px. Gemessen n=48: 4 je Seite rho 0,72 -> 0,80, 6 je Seite 0,77 -> 0,78.
+    dJe:{3:{dSchwelle:-0.05,dPass:0,dPointRadius:150},4:{dPointRadius:200},5:{dPointRadius:240}},
+    // REZEPT DER REGEL (Pp-Runde 29.11.): vier Teilwerte anders gemischt als unter der Regel vom 22.11. (battle-mode.rezepte.js
+    // bleibt fuer "alt"/"neu" bit-gleich). Die Rollen-Regel bucht Abwehr (xGV, Check, Steal), Vorlagen und Torwart-Gegentore
+    // als Erwartung und verschob damit das Gewicht zu awareness/dexterity/will (ABWEHR will 24, TECHNIK awareness 39/dexterity
+    // 25, PARADE awareness 30) und weg von stamina/speed/power: Pp gepoolt 34,2/44,9. Gemischt wird nur innerhalb der Hockey-
+    // Matrix (kein neues Attribut, Matrix unangetastet): weniger will/awareness/dexterity, mehr stamina/speed; power aus
+    // TECHNIK/AUFBAU heraus (ein erster Kandidat mit mehr power schoss power auf +7). Sondiert mit
+    // scripts/sondiere-hockey-subskill-einfluss.mjs (Teilwert-Einfluss) und je zwei Stroemen n=24, abgenommen gepoolt n=3x48.
+    rezept:{
+      TECHNIK:{awareness:30,determination:25,dexterity:15,speed:15,stamina:15},
+      PARADE:{health:50,awareness:25,dexterity:5,will:5,speed:5,stamina:10},
+      ABWEHR:{speed:28,health:22,will:10,determination:8,power:10,torment:8,stamina:14},
+      AUFBAU:{spirit:30,stamina:30,speed:25,health:15}
+    }
   };
   const hkRollenKopie=(r)=>({...r,koerper:{...r.koerper},passRolle:{...r.passRolle},twBasisJe:{...r.twBasisJe},rezept:JSON.parse(JSON.stringify(r.rezept||{})),dJe:JSON.parse(JSON.stringify(r.dJe||{}))});
   let HK_ROLLEN=hkRollenKopie(HK_ROLLEN_KONSTANTE);
@@ -13757,6 +13772,9 @@
   const hkAbwehrGuete=(u)=>{ const k=(HK_DEF.get(u)||{}).koerper; if(!hkR||!k)return u.ABWEHR;
     return (1-hkR.koerperMix)*u.ABWEHR+hkR.koerperMix*(k-hkR.koerperVersatz); };
   const hkAbwehrWert=(v)=>hkIstD(v)?hkAbwehrGuete(v):v.ABWEHR;
+  // Eine Verhaltens-Konstante der Defensive je Feldspielerzahl (`dJe`, nur mit Torwart; ohne Eintrag die allgemeine).
+  const hkDJeWert=(u,name)=>{ const o=hkR.dJe&&torwartVon(u.side)?hkR.dJe[FSTEAM[u.side].filter(v=>!v.torwart).length]:null;
+    return o&&o[name]!=null?o[name]:hkR[name]; };
   // Basis des Torwarts je Feldgroesse: der Feldspieler-Mittelwert waechst mit weniger Feldspielern (mehr Scheibenkontakte je
   // Kopf), die Basis muss mitwachsen -- sonst steht der Torwart bei 3 oder 4 je Seite strukturell hinten.
   const hkTwBasis=(tw)=>{ const f=(FSTEAM[tw.side]||[]).length-1; const b=hkR.twBasisJe[f]; return b!=null?b:hkR.twBasis; };
@@ -13848,7 +13866,7 @@
     if(frei&&tiefe(frei)<laenge*R.dZone&&naechsteZumFreienPuck(u.side,HK_AUF_PUCK).includes(u))return null;
     if(!frei&&konter)return null;
     if(ballSeite===u.side&&(!traeger||traeger.side===u.side)){
-      let radius=torwartVon(u.side)?R.dPointRadius:R.dPoint2;
+      let radius=torwartVon(u.side)?hkDJeWert(u,"dPointRadius"):R.dPoint2;
       if(!(radius>0))return null;  // dPoint2 0: im 2 gegen 2 greift die Defensive mit eigener Scheibe wie jeder Feldspieler an
       const gTorX=korbXVon(u.side), rG=gTorX>MID?-1:1;
       // NIE VOR DER SCHEIBE (2 gegen 2): die Defensive folgt dem Angriff mit `dNachlauf` Abstand hinter dem Puck (Sichtpruefung 28.11.: im 2
@@ -16339,9 +16357,7 @@
     const hkZweier=!!(hkRolleU&&hkRolleU.fokus==="abwehr"&&!torwartVon(u.side));
     // Mit Torwart je Feldspielerzahl (`dJe`): bei drei Feldspielern (4 gegen 4) fehlt die Defensive vorn deutlich mehr als bei
     // fuenf, sie schiesst dort eher und sucht den Pass weniger (Pp-Runde 29.11., Rollen-Paritaet 4 je Seite).
-    const hkDJe=hkR&&!hkZweier&&hkRolleU&&hkRolleU.fokus==="abwehr"&&hkR.dJe?hkR.dJe[FSTEAM[u.side].filter(v=>!v.torwart).length]:null;
-    const hkDSchwelle=hkR?(hkZweier?hkR.dSchwelle2:(hkDJe&&hkDJe.dSchwelle!=null?hkDJe.dSchwelle:hkR.dSchwelle)):0,
-      hkDPass=hkR?(hkZweier?hkR.dPass2:(hkDJe&&hkDJe.dPass!=null?hkDJe.dPass:hkR.dPass)):0;
+    const hkDSchwelle=hkR?(hkZweier?hkR.dSchwelle2:hkDJeWert(u,"dSchwelle")):0, hkDPass=hkR?(hkZweier?hkR.dPass2:hkDJeWert(u,"dPass")):0;
     //
     // AUFTRAG 3, FG%-UNTERDRUECKUNG-RUNDE (01.09., docs/design/battle-mode-nba2k-modell-
     // plan.md §10 "Was offen bleibt"): Punkt-Unterdrueckung gegen starke Decker erreicht ihr
@@ -18188,7 +18204,7 @@
         let wunsch=(istHockey()?HK_WUNSCH_MAX:DREIER_RADIUS+18)*anteil;
         // HOCKEY-ROLLEN (28.11.): die Defensive traegt die Scheibe nur bis an die blaue Linie (mit Torwart) bzw. bis zur
         // Mitte (2 gegen 2, das eigene Tor ist leer) und sucht dort den Pass oder den Schuss von aussen.
-        if(hkR&&hkR.dBewegung!==false&&istHockey()&&hkIstD(u))wunsch=Math.max(wunsch,(torwartVon(u.side)?hkR.dPointRadius:hkR.dPoint2)||0);
+        if(hkR&&hkR.dBewegung!==false&&istHockey()&&hkIstD(u))wunsch=Math.max(wunsch,(torwartVon(u.side)?hkDJeWert(u,"dPointRadius"):hkR.dPoint2)||0);
         const zumFeldB=u.side===0?-1:1;
         // X-Komponente so, dass der Abstand zum Korb genau `wunsch` betraegt (dieselbe
         // Rechnung wie bei den Slot-Zielen unten); passt sie nicht mehr in die Y-Ablage,
