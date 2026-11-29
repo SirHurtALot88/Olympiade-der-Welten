@@ -8,6 +8,9 @@ const nextConfig: NextConfig = {
   },
   typescript: {
     tsconfigPath: "tsconfig.next.json",
+    // Nur im Server-Build (Dockerfile, Stufe builder): dort lief die Typpruefung aus dem Speicher
+    // (ERR_WORKER_OUT_OF_MEMORY, 23.-29.11.). Sie laeuft vor jedem Merge in der CI (`npx tsc --noEmit`).
+    ignoreBuildErrors: process.env.OLY_BUILD_OHNE_TYPPRUEFUNG === "1",
   },
   // Kompression bleibt bei Next (compress: true = Standard, gzip -6). Ein Versuch mit Caddy
   // (`encode zstd gzip`, Next aus) lieferte live GROESSERE Antworten: battle-mode.engine.js 14,1 MB (gzip) bzw.

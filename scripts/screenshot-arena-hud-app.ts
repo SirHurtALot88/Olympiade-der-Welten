@@ -3,7 +3,7 @@
 //   OLY_APP_SQLITE_PATH=/tmp/abb/hud.sqlite OLY_AUTO_EXPORT_SAVES=0 OLY_AUTO_EXPORT_PUSH=0 PORT=3217 npm run dev
 // Aufruf (unter flock /tmp/oly-aufnahme.lock, ein Browser zugleich):
 //   HUD_PORT=3217 HUD_SAVE=<saveId> HUD_TEAM=<teamId> npx tsx scripts/screenshot-arena-hud-app.ts <ausgabeOrdner> <name> [viewports] [schritte]
-// schritte: Komma-Liste aus start, warte<ms>, blatt<1-4>, hud, ende, foto<suffix>, d2 (zweite Disziplin waehlen)
+// schritte: Komma-Liste aus start, warte<ms>, blatt<1-4>, hud, karten (Taste S), ende, foto<suffix>, d2 (zweite Disziplin waehlen)
 import fs from "node:fs/promises";
 import path from "node:path";
 import { chromium, type Page } from "@playwright/test";
@@ -41,7 +41,12 @@ async function main() {
       url.searchParams.set("view", "matchday-arena");
       if (process.env.HUD_TEAM) url.searchParams.set("team", process.env.HUD_TEAM);
       if (process.env.HUD_SAVE) url.searchParams.set("saveId", process.env.HUD_SAVE);
-      await page.goto(url.toString(), { waitUntil: "domcontentloaded", timeout: 600_000 });
+      // Erster Aufruf nach dem Start des Dev-Servers: das Uebersetzen laeuft noch, die Seite stuerzt dabei gelegentlich ab
+      // („Page crashed“) -- dann einmal neu laden.
+      await page.goto(url.toString(), { waitUntil: "domcontentloaded", timeout: 600_000 }).catch(async (e) => {
+        console.log("[hud] erneut laden:", String(e).split("\n")[0]);
+        await page.goto(url.toString(), { waitUntil: "domcontentloaded", timeout: 600_000 });
+      });
       await page.waitForTimeout(3000);
       await dismiss(page);
       const zur = page.getByText(/Zur Battle Arena/).first();
@@ -72,6 +77,10 @@ async function main() {
             if (play && /Pause/i.test(play.textContent ?? "")) play.click();
           });
           await page.waitForTimeout(400);
+        } else if (s === "karten") {
+          // Spielerkarten ein-/ausblenden (Taste S, 29.11.).
+          await page.keyboard.press("s");
+          await page.waitForTimeout(400);
         } else if (s === "hud") {
           await page.keyboard.press("h");
           await page.waitForTimeout(400);
@@ -91,7 +100,7 @@ async function main() {
               return b.width > 0 && b.height > 0 && st.visibility !== "hidden" && st.display !== "none"; }
             const a = window.__arena;
             return { scroll: [document.scrollingElement.scrollWidth, document.scrollingElement.scrollHeight, innerWidth, innerHeight],
-              cv: r("#cv"), stand: r('[data-testid="arena-hud-stand"]'), ctrl: r(".arenaraum>.ctrl"),
+              cv: r("#cv"), mdffa: r("#mdffaCv"), fortsetzung: r(".oly-arena-fortsetzung"), kolL: r(".oly-hud-erlebnis .kol.l"), top: r(".oly-hud-erlebnis .top"), stand: r('[data-testid="arena-hud-stand"]'), ctrl: r(".arenaraum>.ctrl"),
               leisten: Array.from(document.querySelectorAll(".ctrl,.mdffa-ctrl,.bed")).filter(sichtbar).length,
               karten: document.querySelectorAll(".oly-hud-erlebnis .sk").length,
               hud: a && a.hudErlebnis ? a.hudErlebnis() : null };

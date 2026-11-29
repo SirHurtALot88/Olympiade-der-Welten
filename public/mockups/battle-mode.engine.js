@@ -35973,7 +35973,14 @@
     // QA 16.11. (Fix-Paket C): Zeile nie hoeher als 11px unter dem mittleren Anzeige-Kasten
     // (hudMitteUnten, waechst bei mehrzeiligem Kasten) und mit dunkler Kontur -- auf Sand/Tribuene
     // war das graue Dünnschrift-Etikett sonst kaum zu lesen.
-    const tnInfo="Platz "+(tennisFokus+1)+" von "+bretter
+    // EIN NAME FUER DASSELBE (29.11., Abgleich Arena-HUD Punkt 3): die Leinwand zaehlt wie Stand und Spielerkarten nach
+    // DUELLEN (rubberIdx, das Doppel ist EIN Duell auf zwei Plaetzen), nicht nach Plaetzen ("Platz 5 von 6" gegen
+    // "Duell 5 von 5"). Reine Anzeige.
+    const tnSchluessel=[...new Set(TEILNEHMER.filter(x=>x.side===0).map(x=>x.rubberIdx??x.brett))].sort((a,b)=>a-b);
+    const tnDuell=fa?(fa.rubberIdx??fa.brett):tennisFokus;
+    const tnDoppel=!!fa&&TEILNEHMER.filter(x=>x.side===fa.side&&(x.rubberIdx??x.brett)===tnDuell).length>1;
+    const tnInfo=(tnSchluessel.length?(tnDoppel?"Doppel · ":"")+"Duell "+(Math.max(0,tnSchluessel.indexOf(tnDuell))+1)+" von "+tnSchluessel.length
+      :"Platz "+(tennisFokus+1)+" von "+bretter)
       +(fa?" · Ballwechsel "+Math.min(art.rundenN,fa.aktuell+1)+"/"+art.rundenN:"")
       +(schlagzahl!=null?" · "+schlagzahl+" Schläge":"")
       +punkteText;
@@ -49716,17 +49723,23 @@
     const ky=76;
     ctx.font="800 11.5px "+ZF_SCHRIFT;
     let w=16; for(const t of teile)w+=ctx.measureText(t[0]).width+11;
-    ctx.fillStyle="rgba(10,12,18,.84)"; zfRundRechteck(10,ky,w,24,6); ctx.fill();
-    ctx.strokeStyle="rgba(240,235,220,.28)"; ctx.lineWidth=1; ctx.stroke();
-    let x=18; for(const t of teile){ ctx.fillStyle=t[1]; ctx.fillText(t[0],x,ky+16); x+=ctx.measureText(t[0]).width+11; }
-    // rechts: Hot Seat
+    // IN DER BILDMITTE (29.11., Abgleich Arena-HUD Punkt 9): Rampenuhr und Hot Seat stehen nebeneinander mittig oben, nicht
+    // mehr in den Ecken -- dort liegen in der Spieltags-Arena die Spielerkarten (Overlay) darueber. Reine Anzeige.
     const hs=bahnHotSeat();
-    if(hs){
-      const t1="HOT SEAT", t2=(hs.u.n.length>13?hs.u.n.slice(0,12)+"…":hs.u.n), t3=fmtZielzeit(hs.zeit);
-      const w1=ctx.measureText(t1).width, w2=ctx.measureText(t2).width, w3=ctx.measureText(t3).width, tw=w1+w2+w3+40;
-      ctx.fillStyle="rgba(10,12,18,.84)"; zfRundRechteck(W-10-tw,ky,tw,24,6); ctx.fill();
+    const hsT=hs?["HOT SEAT",(hs.u.n.length>13?hs.u.n.slice(0,12)+"…":hs.u.n),fmtZielzeit(hs.zeit)]:null;
+    const tw=hsT?hsT.reduce((a,t)=>a+ctx.measureText(t).width,0)+40:0;
+    const x0=Math.max(10,W/2-(w+(hsT?12+tw:0))/2);
+    ctx.fillStyle="rgba(10,12,18,.84)"; zfRundRechteck(x0,ky,w,24,6); ctx.fill();
+    ctx.strokeStyle="rgba(240,235,220,.28)"; ctx.lineWidth=1; ctx.stroke();
+    let x=x0+8; for(const t of teile){ ctx.fillStyle=t[1]; ctx.fillText(t[0],x,ky+16); x+=ctx.measureText(t[0]).width+11; }
+    // daneben: Hot Seat
+    if(hsT){
+      const [t1,t2,t3]=hsT;
+      const w1=ctx.measureText(t1).width, w2=ctx.measureText(t2).width;
+      const hx=x0+w+12;
+      ctx.fillStyle="rgba(10,12,18,.84)"; zfRundRechteck(hx,ky,tw,24,6); ctx.fill();
       ctx.strokeStyle="rgba(242,215,90,.5)"; ctx.stroke();
-      let rx=W-10-tw+10; ctx.fillStyle="#f2d75a"; ctx.fillText(t1,rx,ky+16);
+      let rx=hx+10; ctx.fillStyle="#f2d75a"; ctx.fillText(t1,rx,ky+16);
       rx+=w1+10; ctx.fillStyle=bahnSeitenFarbe(hs.u.seite); ctx.fillText(t2,rx,ky+16);
       rx+=w2+10; ctx.fillStyle="#f2f4f8"; ctx.fillText(t3,rx,ky+16);
     }
@@ -54067,7 +54080,9 @@
   // Gewaehlt wird EINMAL je Rennen in bauSpurt() (`bahnZfStrecke`, mit M.sichern()/M.zurueck() gesichert).
   const ZF_STRECKE_KONSTANTE=Object.freeze({
     alt:Object.freeze({regel:"alt", faktor:1, startAbstand:0.8}),
-    lang:Object.freeze({regel:"lang", faktor:1.4, startAbstand:2.6})
+    // Startabstand 2,6 -> 3,0 Sim-s (29.11., Chris: „beim Zeitfahren kannst du auf 3 Sekunden Abstand gehen“; innerhalb von „lang“, weil
+    // noch kein Spielstand den Stempel traegt -- docs/design/spieldauer-angleichen-29-11.md).
+    lang:Object.freeze({regel:"lang", faktor:1.4, startAbstand:3.0})
   });
   let ZF_STRECKE_EXPLIZIT=null;
   let bahnZfStrecke=ZF_STRECKE_KONSTANTE.alt;
@@ -60420,7 +60435,24 @@
     // Ansage nach rechts, statt zentriert nach oben.
     const BAHN_FLOAT_DY_TOL=13,BAHN_FLOAT_ZEILENHOEHE=14,BAHN_FLOAT_SICHERHEIT=5;
     const bahnFloatPositionen=[];
+    // AUSDUENNEN (29.11., Abgleich Arena-HUD Punkt 8): bei einem Puste-Einbruch mehrerer Fahrer standen bis zu acht
+    // "eingebrochen"/"fängt sich" zugleich auf der Leinwand und deckten die Namensschilder. Gezeigt werden hoechstens
+    // BAHN_FLOAT_MAX Schwebetexte, je gleichem Text hoechstens BAHN_FLOAT_JE_TEXT (Ansagen und kritische zuerst, dann die
+    // frischesten); der Rest steht weiter im Ticker. Reine Anzeige: `floats` selbst bleibt unberuehrt.
+    const BAHN_FLOAT_MAX=4,BAHN_FLOAT_JE_TEXT=2;
+    const bahnFloatZeigen=new Set();
+    {
+      const jeText=new Map();
+      const reihe=floats.slice().sort((a,b)=>(b.ansage?1:0)-(a.ansage?1:0)||(b.crit?1:0)-(a.crit?1:0)||b.life-a.life);
+      for(const f of reihe){
+        if(!f.ansage&&bahnFloatZeigen.size>=BAHN_FLOAT_MAX)continue;
+        const n=jeText.get(f.txt)||0;
+        if(!f.ansage&&n>=BAHN_FLOAT_JE_TEXT)continue;
+        jeText.set(f.txt,n+1); bahnFloatZeigen.add(f);
+      }
+    }
     for(const f of floats){
+      if(!bahnFloatZeigen.has(f))continue;
       ctx.globalAlpha=Math.max(0,f.life);
       ctx.fillStyle=f.ansage?ANSAGE_FARBE:f.crit?css("--crit"):css("--ink");
       setzeFont(ctx,(f.ansage?"800 17px":f.crit?"700 15px":"600 13px")+" 'RaniraSeason',Georgia,'Times New Roman',serif");
@@ -61902,7 +61934,11 @@
     // (scripts/miss-tempo-je-disziplin.mjs: I-Spy: Figuren laufen im Median 3,7 Figurenhoehen/s, ein Zehntel der Laeufe ueber 15; Eiskunstlauf
     // 3,2). Eine Buehne hat keine Render-Interpolation (viMische), ANZEIGE_BREMSE gaebe ihr deshalb ungleichmaessige Ticks je
     // Bild; hier verkleinert die Dehnung stattdessen den Zeitschritt JEDES Ticks -- gleichmaessig, und nur Anzeige.
-    "i-spy":2.1, eiskunstlauf:1.35
+    // SPIELDAUER ANGLEICHEN (29.11., docs/design/spieldauer-angleichen-29-11.md; Chris: Spiele "wenigstens irgendwo zwischen 3 und 5
+    // Minuten", Basketball als Massstab): I-Spy 2,1 -> 3,0 (128 -> 183 s, Lauf 4,9 -> ~3,4 Figurenhoehen/s, also eher lesbarer) und
+    // Tennis neu 3,0 (62 -> 186 s; die Spieler sprinteten zum Ball mit p95 ~10 Figurenhoehen/s, ein Ballwechsel dauerte 0,5 s).
+    // Gemessen mit scripts/miss-spieldauer.mjs (Sechzigstel bis vorbei() und Playwright-Uhr) und miss-tempo-je-disziplin.mjs.
+    "i-spy":3.0, eiskunstlauf:1.35, tennis:3.0
     // (alter Kommentar zu I-Spy, bis 27.11.:) I-SPY (PR 4, Ton und Politur, Bauplan 7.2 "ZEIT_DEHNUNG"): geprueft, BEWUSST NICHT
     // GESETZT. BUEHNE_ART["i-spy"].rundenDauer ist 60/(8*6*2)=0,625s -- exakt derselbe Wert
     // wie Breaking (rundenDauer:0,625, ebenfalls kein Eintrag hier) und laenger als
@@ -61934,7 +61970,11 @@
   // ZEITFAHREN OHNE RAFFER (28.11., docs/design/zeitfahren-laenger-28-11.md): der Raffer 0,7 vom selben Tag lief Chris' Wunsch
   // entgegen („strecken noch was laenger ... mehr fokus auf einzelne“). Das Zeitfahren bekommt keinen Faktor unter 1 mehr; die
   // Dauer kommt aus der langen Strecke und dem groesseren Startabstand (Stempel `zeitfahrenStrecke`).
-  const ANZEIGE_BREMSE={"takeshis-castle":2, climbing:1.7, spurt:0.75};
+  // SPIELDAUER ANGLEICHEN (29.11., docs/design/spieldauer-angleichen-29-11.md): Chris: Spurt, Staffel und Takeshi "sollen nicht unbedingt
+  // kuerzer werden ... wenigstens irgendwo zwischen 3 und 5 Minuten". Der Spurt-Raffer 0,75 vom 28.11. ist zurueckgenommen (161 -> 215 s),
+  // Takeshi von 2 auf 3,3 (Pod 112 -> 185 s, Duell 120 -> 198 s; 3,2 gab im Pod nur 179 s). Die Figuren laufen damit langsamer als das
+  // Band 1-3 Figurenhoehen/s (Median 0,44) -- der saubere Weg ist ein laengerer Kurs (Vorschlag 5.11 der Doku), dann zurueck auf 2.
+  const ANZEIGE_BREMSE={"takeshis-castle":3.3, climbing:1.7};
   // Nur das Format, das gemessen wurde: Spurt klassisch (Hatz/HYROX haben eigene Dauer-Ziele, E2) und Climbing Canyon (das
   // alte Format bleibt wie es war). Battlefield bekommt keine Bremse: das Pod-Format (Ziel 3:30) laeuft unter derselben Disziplin.
   const anzeigeBremse=()=>{
@@ -63946,6 +63986,10 @@
       basis.fortschritt=p;
       basis.seiten=st&&st.seiten?[st.seiten[0],st.seiten[1]]:null;
       basis.zusatz=st&&st.zusatz?String(st.zusatz):null;
+      // EIN MASS (29.11., Abgleich Arena-HUD Punkt 1): ob `seiten` die Punktesumme ist (Zeiten nur Info) oder -- alte Regel
+      // des Zeitfahrens -- die Zeitsumme entscheidet. Das HUD zeigt den Stand im gebuchten Mass.
+      basis.einMass=!!(st&&st.einMass);
+      basis.zeitMass=BA().wertung==="zeit"&&!(st&&st.einMass);
       // ZEITFAHREN: WER GERADE FAEHRT UND WIE (28.11., docs/design/zeitfahren-laenger-28-11.md Abschnitt 4). Je Fahrer der Live-Platz
       // (bahnRangliste: Fertige nach Zeit, Fahrende nach Hochrechnung -- dieselbe Reihe wie die Punkte), die Prognose (Hochrechnung der
       // Zielzeit), der Abstand zum Hot Seat bzw. zur Bestzeit (zfLuecke, wie die Blase im Bild), die letzte Zwischenzeit, ob er noch auf

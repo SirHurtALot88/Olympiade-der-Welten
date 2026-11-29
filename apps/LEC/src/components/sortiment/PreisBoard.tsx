@@ -79,6 +79,21 @@ export function EbayLink({ row }: { row: SortimentRow }) {
   );
 }
 
+/** eBay-Traffic: nur die zwei Faelle mit Aufgabe bekommen eine Marke (der Text steht im Artikel). */
+export function TrafficPill({ row }: { row: SortimentRow }) {
+  const t = row.traffic;
+  if (!t || !t.action || (t.kind !== "unsichtbar" && t.kind !== "angesehen")) return null;
+  const color = t.kind === "unsichtbar" ? "var(--crit)" : "var(--warn)";
+  return (
+    <div className="bd-verdict" style={{ marginTop: 4 }}>
+      <span className="bd-pill" title={t.text} style={{ color, borderColor: color }}>
+        <i style={{ background: color }} />
+        {t.kind === "unsichtbar" ? "0 Aufrufe" : `${t.views} Aufrufe, 0 Verkäufe`}
+      </span>
+    </div>
+  );
+}
+
 export function VerdictBadge({ row }: { row: SortimentRow }) {
   const m = row.market;
   // Lange nicht verkauft: statt „zu günstig“ der Lebenszyklus (zu dem Preis kauft ihn niemand)
@@ -331,6 +346,7 @@ export function PreisBoard({ rows, dupGroups, sortKey, reversed, onSort, imageVe
                 </td>
                 <td data-label="Urteil" className="bd-c-verdict">
                   <VerdictBadge row={row} />
+                  <TrafficPill row={row} />
                 </td>
 {showMarkt && (                <td data-label="Marktwert" className="r bd-num bd-c-mk" title={m ? marketTitle(m) : undefined}>
                   {m?.value != null ? eur(m.value) : m?.range ? `${formatEuroCents(m.range.min)}–${formatEuroCents(m.range.max)} €` : <span className="bd-none">—</span>}

@@ -23,9 +23,8 @@ import FoundationPrizeFinanceShellHost, {
 import FoundationMarketV2ShellHost, {
   type FoundationMarketV2ShellHostProps,
 } from "@/app/foundation/transfermarkt-v2/FoundationMarketV2ShellHost";
-import FoundationMarketSellShellHost, {
-  type FoundationMarketSellShellHostProps,
-} from "@/app/foundation/transfermarkt-v2/FoundationMarketSellShellHost";
+import type { FoundationMarketSellShellHostProps } from "@/app/foundation/transfermarkt-modern/verkaufs-host-props";
+import VerkaufsTischHost from "@/app/foundation/transfermarkt-modern/VerkaufsTischHost";
 import FoundationMatchdayResultShellHost, {
   type FoundationMatchdayResultShellHostProps,
 } from "@/app/foundation/matchday-result-v2/FoundationMatchdayResultShellHost";
@@ -429,7 +428,7 @@ export function FoundationShellRouterMarketSell({ active, hostProps }: Foundatio
 
   return (
     <FoundationTabActiveHost active={active}>
-      <FoundationMarketSellShellHost {...hostProps} />
+      <VerkaufsTischHost {...hostProps} />
     </FoundationTabActiveHost>
   );
 }

@@ -352,6 +352,16 @@ Werbegeld je Spieler, dynamischer Team-Anteil und Teammarke in der Kasse (Posten
 Marktwert oder Sponsor. Regel im Spielstand (`seasonState.marketingRegel`, Abfrage nur `marketingAktiv(gameState)`), Rückweg `OLY_MARKETING=aus` / `aus-sofort`, nur
 Server. Eine Rechenstelle: `lib/marketing/marketing-team.ts`. Bau, Messung, Folgeaufträge: `docs/design/marketing-bau-22-11.md`.
 
+## Saisonende-Feier und Erinnerungsfotos (Chris, 29.11.)
+
+Nach dem letzten Spieltag öffnet sich die Feier **einmal je menschlichem Manager von selbst** (überspringbar, danach im Album unter Historie ›
+Erinnerungsfotos). Jeder **Meister** (beide Ligen) bekommt sein Foto (Siegerehrung mit Pokal bzw. Schale), jedes **menschliche Team** zusätzlich sein
+Mannschaftsfoto. **Fehlende Figuren werden nicht nachbestellt**: wer keine PixelLab-Figur hat, steht als Porträt-Aufsteller im Bild. Gespeichert wird ein
+**Datensatz, kein Bild** (`seasonSnapshots[].erinnerungsfotos`, Slugs, Plätze, Ränge, Punkte); beim Zeichnen gilt der aktuelle Figuren-Index, ein altes Foto zeigt
+eine Figur also, sobald es sie gibt. Regel im Spielstand (`seasonState.feierRegel`, Abfrage nur `feierAktiv`; `lib/feier/`): neues Spiel ab Saison 1, laufender
+Spielstand ab dem nächsten Saisonwechsel, Rückweg `OLY_FEIER=aus` / `aus-sofort`, nur Server. „Gesehen“ je Manager in `seasonState.feierGesehen[ownerId]`, geschrieben
+über `POST /api/season/feier-gesehen` hinter `authorizeServerRoomWrite`. Bau und Abgleich: `docs/design/saisonende-feier-bau-29-11.md`.
+
 ## Trainingsvorlieben (Chris, 23.11.)
 
 Jeder Spieler hat je Saison zwei **Lieblings-Disziplinen** und eine **ungeliebte**. Training mit einem Liebling wirkt **×1,30**, mit der
@@ -750,6 +760,14 @@ zum Vermeiden.
 `--ff-only`; ein liegengebliebener lokaler Commit im Server-Repo blockiert ihn deshalb dauerhaft.
 Logs: `tail -f /var/log/oly-deploy.log`.
 
+**Der Server baut oly-app nicht mehr selbst (29.11.).** Mit 3,7 GB RAM scheiterte `next build` seit 23.11. an `ERR_WORKER_OUT_OF_MEMORY`
+(Chris: nicht mehr als 4 GB, größere Server sind zu teuer). Stattdessen baut `.github/workflows/oly-image.yml` bei jedem Push auf `main` das
+Image und schiebt es nach `ghcr.io/sirhurtalot88/olympiade-der-welten/oly-app` (Tags `main`, `sha-<commit>`); `auto-deploy.sh` zieht
+`sha-<commit>` per `docker compose pull` und startet neu. Ist das Image noch nicht da, probiert der nächste Cron-Lauf es erneut (bis 20 Minuten,
+kein Fehlversuch). Rückfall: `OLY_DEPLOY_LOKAL_BAUEN=1` in `deploy/hetzner/.env` baut wieder lokal. `NEXT_PUBLIC_*`-Schalter kommen jetzt aus
+GitHub-Repository-Variablen (`vars.OLY_…`). Einmalig für Chris: Paket auf public stellen. Alles Weitere:
+`docs/design/deploy-ghcr-29-11.md`.
+
 Zweiter, ganz anderer Blockierer: volle Root-Platte, weil der Docker-Build mitten im Bauen
 abbricht (`no space left on device`). Am 01.09. steckten so 6,8 GB reiner Git-Historie in `.git`,
 bei nur ~200 MB Arbeitsbaum — verursacht durch `push-live-save.sh`/`push-bug-reports.sh`, die bei
@@ -806,6 +824,14 @@ gelaufen.
 
 `node scripts/pruefe-wertung-fingerabdruck.mjs` laesst die Wertung (alle Disziplinen, Spurt-Formate
 Hatz/HYROX mit Saaten 1/7/42) ueber den Node-Motor laufen und gibt eine Pruefsumme aus.
+**Stand 29.11. (Spieldauer angleichen, `docs/design/spieldauer-angleichen-29-11.md`): GESAMT eef83f8b7a61 (93)**; gegenueber main
+`e27ce647f22b` bewegen sich NUR `spiele time-trial 1|7|42` (4dcf77e1fa29/8ddc19a08378/e5f12eb84286) und `spieleBahn time-trial 1|7|42`
+(994f2adfd3a1/3ce15d3bd187/4d8f1fde9067): Startabstand der Regel „lang“ 2,6 -> 3,0 Sim-s (Chris 29.11.: „beim Zeitfahren kannst du auf
+3 Sekunden Abstand gehen“; innerhalb von „lang“, weil noch kein Spielstand den Stempel trug). `ZEITFAHREN-STRECKE-ALT 0fd5c9948bfe` und
+EIN-MASS-ALT bleiben, WERTUNGSMODUS-ANDERS -> `75a7e829778f` (nur `time-trial/modus-anders`). rho je Spiel 0,932, Pp 12,0/12,5, Anzeige
+~205 s. Reine Anzeige derselben Runde (Fingerabdruck unberuehrt): Spurt-Raffer zurueck, Takeshi-Bremse 2 -> 3,3, ZEIT_DEHNUNG I-Spy 2,1 -> 3,0
+und Tennis 3,0. **Spieldauer-Zielband (Chris 29.11.): mindestens 3 Minuten, etwa 3 bis 5, hoechstens 6** -- Messung
+`node scripts/miss-spieldauer.mjs` (Sechzigstel x Bremse, Gegenprobe `--uhr`); Basketball dauert bei 1x rund 9:30 (Dehnung 1,5 seit 18.11.).
 **Stand 28.11. (Zeitfahren laenger, `docs/design/zeitfahren-laenger-28-11.md`): GESAMT e27ce647f22b (93)**; gegenueber main `aaad43ff834a`
 bewegen sich NUR `spiele time-trial 1|7|42` und `spieleBahn time-trial 1|7|42`. Die alte Strecke steht als `ZEITFAHREN-STRECKE-ALT
 0fd5c9948bfe` (6 Zeilen, je Zeile der alte Wert) AUSSERHALB von GESAMT; EIN-MASS-ALT bleibt `452d4b4e64e0` (Zeitfahren-Zeilen auf der alten

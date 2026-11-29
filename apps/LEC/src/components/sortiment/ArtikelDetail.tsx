@@ -332,6 +332,18 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
           </div>
         </section>
 
+        {row.traffic && (
+          <section className="bd-kurz" aria-label="eBay-Traffic">
+            <div className="bd-kurz-card">
+              <h4>eBay-Traffic (90 Tage, Stand {day(row.traffic.at)})</h4>
+              <div className="bd-kurz-kv"><span>Impressions</span><b>{row.traffic.impressions.toLocaleString("de-DE")}</b></div>
+              <div className="bd-kurz-kv"><span>Aufrufe</span><b>{row.traffic.views.toLocaleString("de-DE")}</b></div>
+              <div className="bd-kurz-kv"><span>Verkauft</span><b>{row.traffic.sold} Stk</b></div>
+              <div className="bd-kurz-why">{row.traffic.text}</div>
+            </div>
+          </section>
+        )}
+
         <section className="bd-kurz" aria-label="Für Preisvorschläge und Nachbestellen">
           <div className="bd-kurz-card">
             <h4>Für Preisvorschläge</h4>

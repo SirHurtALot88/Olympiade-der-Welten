@@ -1,0 +1,494 @@
+/**
+ * SAISONWECHSEL MIT ALLEN SAISON-STEMPELN, ENDE-ZU-ENDE (29.11., docs/design/saisonwechsel-e2e-29-11.md).
+ *
+ * Seit dem 28.11. haengen viele Regeln als Stempel an der Saison (`seasonState.<regel>`): ein neues Spiel stempelt sie ab Saison 1,
+ * ein laufender Spielstand ab dem naechsten Saisonwechsel, manche ab dem naechsten Spieltag. Dieses Skript faehrt den Produktionspfad
+ * auf einer WEGWERF-KOPIE (`OLY_APP_SQLITE_PATH`) und prueft, was dabei herauskommen MUSS:
+ *
+ *   stempel    <saveId> [--out datei.json]   Stempel-Tabelle: Rohwert auf der Platte, Wert nach dem Laden, Antwort der …Fuer/…Aktiv-Abfrage
+ *   alle-ki    <saveId>                      alle Teams auf KI (Wegwerf-Kopie! Mensch-Teams werden KI-Teams)
+ *   spieltage  <saveId> <n|rest>              n Spieltage (oder den Rest der Saison): runLocalMatchdayAutoRun (Quick-Sim = Node-Motor,
+ *                                             kein Chromium) + executeMatchdayAdvance; je Spieltag: jede Disziplin gebucht, Arena-Vorlauf
+ *                                             ohne Ausfall, Umschlag mit den Formaten der Saison, kein NaN
+ *   saisonende <saveId> [--ohne-kauflauf]    Saisonabschluss (Route /api/season/completion), Kette bis next_season_ready, Neue Saison
+ *                                             (Route /api/season/preseason-workflow next_season_setup), KI-Kauflauf (Hintergrunddienst);
+ *                                             prueft gebuchte Vorsaison unveraendert, Saisonstand 0, Aufsteiger unten, Transfers ohne Fehler
+ *   neu                                       neues Spiel mit 32 KI-Teams (Battle, solo_1) inkl. Liga-Draft
+ *   hash-probe <saveId>                       Eingabe-Hash je Disziplin des letzten gebuchten Spieltags mit und ohne Notbremse
+ *
+ * Nichts wird zurueckgeschrieben; die Kopie gehoert danach weg. Immer nur EIN Lauf zugleich.
+ *
+ *   OLY_APP_SQLITE_PATH=/tmp/e2e/lauf.sqlite OLY_AUTO_EXPORT_SAVES=0 OLY_AUTO_EXPORT_PUSH=0 \
+ *     npx tsx scripts/pruefe-saisonwechsel-stempel.ts stempel <saveId>
+ */
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+
+import { loadEnvConfig } from "@next/env";
+
+loadEnvConfig(process.cwd());
+
+import { fuehreKiPreseasonLaufAus } from "@/lib/ai/ai-preseason-background-service";
+import { arenaAktiv } from "@/lib/arena/arena-regel";
+import { ausruestungRegelFuer } from "@/lib/ausruestung/ausruestung-regel";
+import { berechneArenaEingabeHash } from "@/lib/battle/arena-eingabe-hash";
+import type { GameState } from "@/lib/data/olyDataTypes";
+import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
+import { belastungsRegelFuer } from "@/lib/fatigue/belastung-regel-stempel";
+import { kreditRatenAktiv } from "@/lib/finance/kredit-raten";
+import { applyGameModeOwnership } from "@/lib/foundation/team-control-settings";
+import { fuehreLigaSetupDraftAus } from "@/lib/game/league-setup-draft-service";
+import { applyNewGameSetup, previewNewGameSetup } from "@/lib/game/new-game-setup-service";
+import { marketingAktiv, teamAnteilMaxFuer } from "@/lib/marketing/marketing-regel";
+import { medaillenAktiv } from "@/lib/medaillen/medaillen-regel";
+import { createPersistenceService } from "@/lib/persistence/persistence-service";
+import { getDatabase } from "@/lib/persistence/sqlite";
+import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
+import { basketballFormatFuer, basketballRegelFuer } from "@/lib/resolve/basketball-regel";
+import { battlefieldFormatFuer } from "@/lib/resolve/battlefield-format";
+import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
+import { arenaFormatByDisciplineId, climbingFormatFuer } from "@/lib/resolve/climbing-format";
+import { entwicklungsRegelFuer } from "@/lib/resolve/entwicklung-regel";
+import { formRegelFuer } from "@/lib/resolve/form-regel";
+import { formkartenRegelFuer } from "@/lib/resolve/formkarten-regel";
+import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
+import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
+import { kapitaenArenaAktiv, kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
+import { ppSkalaModus } from "@/lib/resolve/pp-skala";
+import { ppTagesankerFuer } from "@/lib/resolve/pp-tagesanker";
+import { sponsorRegelFuer } from "@/lib/resolve/sponsor-regel";
+import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
+import { wertungEinMassFuer } from "@/lib/resolve/wertung-ein-mass";
+import { WERTUNGS_MODUS_BEIDE, wertungsModusFuer } from "@/lib/resolve/wertungs-modus";
+import { ergebnisSkalaVersionFuer } from "@/lib/resolve/wertungs-skalen";
+import { wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
+import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
+import { findLeagueMovementLog } from "@/lib/season/league-movement-service";
+import { getLeagueOf } from "@/lib/season/league-split";
+import { MATCHDAY_AUTO_RUN_CONFIRM_TOKEN, runLocalMatchdayAutoRun } from "@/lib/season/matchday-auto-run-service";
+import { ADVANCE_MATCHDAY_CONFIRM_TOKEN, executeMatchdayAdvance } from "@/lib/season/matchday-progress-service";
+import { applyPreSeasonNextSeasonSetup, buildPreSeasonWorkflowPreview } from "@/lib/season/preseason-workflow-service";
+import { runLocalSeasonCompletion, SEASON_COMPLETION_CONFIRM_TOKEN } from "@/lib/season/season-completion-service";
+import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
+import { advanceSeasonTransitionStep, advanceSeasonTransitionToTransferWindow, buildSeasonTransitionPreview } from "@/lib/season/season-transition-service";
+import { getSeasonSponsorCashByTeam } from "@/lib/sponsor/sponsor-settlement-service";
+import { berechneErwartungsraenge } from "@/lib/sponsors/sponsor-topf-eingaben";
+
+const t0 = Date.now();
+const log = (m: string) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0).padStart(5)}s] ${m}`);
+const persistence = createPersistenceService();
+const lade = (saveId: string): GameState => {
+  const save = persistence.getSaveById(saveId);
+  if (!save) throw new Error(`Spielstand ${saveId} fehlt`);
+  return save.gameState;
+};
+const fehler: string[] = [];
+const auffaellig: string[] = [];
+const ok = (bedingung: boolean, text: string) => {
+  console.log(`${bedingung ? "  OK  " : " FEHL "} ${text}`);
+  if (!bedingung) fehler.push(text);
+};
+const hinweis = (text: string) => {
+  console.log(`  !!   ${text}`);
+  auffaellig.push(text);
+};
+
+// ------------------------------------------------------------------------------------------------ Stempel
+
+function roheSeasonState(saveId: string): Record<string, unknown> {
+  const row = getDatabase().prepare("SELECT payload_json FROM season_states WHERE save_id = ?").get(saveId) as { payload_json?: string } | undefined;
+  return row?.payload_json ? (JSON.parse(row.payload_json) as Record<string, unknown>) : {};
+}
+
+function kurz(wert: unknown): string {
+  if (wert == null) return "–";
+  const w = wert as Record<string, unknown>;
+  if (typeof wert !== "object") return String(wert);
+  const teile: string[] = [];
+  if (typeof w.seasonId === "string") teile.push(String(w.seasonId).replace("season-", "S"));
+  for (const k of ["regel", "version", "pp", "ergebnis", "ppTagesanker", "verletzung", "teamAnteilMax", "laufzeitForderung", "aufAbsteiger"]) {
+    if (w[k] !== undefined) teile.push(`${k}=${String(w[k])}`);
+  }
+  if (Array.isArray(w.wechsel)) teile.push(`wechsel=${(w.wechsel as Array<Record<string, unknown>>).map((x) => `${String(x.ab ?? "∅").replace(/^season-\d+-matchday-/, "md")}:${String(x.format ?? x.regel ?? (x.besitz != null ? `besitz=${x.besitz}` : "?"))}`).join(",")}`);
+  if (w.modi && typeof w.modi === "object") {
+    const werte = Object.values(w.modi as Record<string, string>);
+    teile.push(`solo=${werte.filter((x) => x === "solo").length}/team=${werte.filter((x) => x === "team").length}`);
+  }
+  if (w.aufAbsteigerPlaetze && typeof w.aufAbsteigerPlaetze === "object") teile.push(`plaetze=${Object.keys(w.aufAbsteigerPlaetze).length}`);
+  return teile.join(" ") || JSON.stringify(wert).slice(0, 80);
+}
+
+export type StempelZeile = { regel: string; roh: string; geladen: string; abfrage: string };
+
+function stempelTabelle(saveId: string): { saison: string; spieltag: string; zeilen: StempelZeile[] } {
+  const roh = roheSeasonState(saveId);
+  const gs = lade(saveId);
+  const ss = gs.seasonState as unknown as Record<string, unknown>;
+  const md = gs.matchdayState?.matchdayId ?? null;
+  const z = (regel: string, feld: string | null, abfrage: string): StempelZeile => ({
+    regel,
+    roh: feld ? kurz(roh[feld]) : "",
+    geladen: feld ? kurz(ss[feld]) : "",
+    abfrage,
+  });
+  const wr = (name: Parameters<typeof wirtschaftsRegel>[1]) => wirtschaftsRegel(gs, name);
+  const rohW = (roh.wirtschaftsRegeln ?? null) as Record<string, unknown> | null;
+  const ladW = (ss.wirtschaftsRegeln ?? null) as Record<string, unknown> | null;
+  const modi = WERTUNGS_MODUS_BEIDE.map((d) => wertungsModusFuer(gs, d));
+  const rohM = (roh.marketingRegel ?? null) as Record<string, unknown> | null;
+  const ladM = (ss.marketingRegel ?? null) as Record<string, unknown> | null;
+  const zeilen: StempelZeile[] = [
+    z("wertungEinMass", "wertungEinMass", wertungEinMassFuer(gs, md)),
+    z("wertungsModi", "wertungsModi", `solo=${modi.filter((m) => m === "solo").length}/team=${modi.filter((m) => m === "team").length} (${WERTUNGS_MODUS_BEIDE.length} mit beiden Modi)`),
+    z("kapitaenRegel", "kapitaenRegel", `arena=${kapitaenArenaAktiv(gs)} verletzungHalb=${kapitaenVerletzungHalbiert(gs)}`),
+    z("battlefieldFormat", "battlefieldFormat", battlefieldFormatFuer(gs, md)),
+    z("basketballRegel", "basketballRegel", `${basketballRegelFuer(gs, md)} (Umschlag ${basketballFormatFuer(gs, md)})`),
+    z("kampfRegel", "kampfRegel", kampfRegelFuer(gs, md)),
+    z("formRegel", "formRegel", formRegelFuer(gs)),
+    z("zeitfahrenStrecke", "zeitfahrenStrecke", zeitfahrenStreckeFuer(gs, md)),
+    {
+      regel: "wirtschaftsRegeln.laufzeitForderung",
+      roh: rohW ? `${kurz({ seasonId: rohW.seasonId })} ${String(rohW.laufzeitForderung ?? "–")}` : "–",
+      geladen: ladW ? `${kurz({ seasonId: ladW.seasonId })} ${String(ladW.laufzeitForderung ?? "–")}` : "–",
+      abfrage: wr("laufzeitForderung"),
+    },
+    {
+      regel: "wirtschaftsRegeln.aufAbsteiger",
+      roh: rohW ? `${String(rohW.aufAbsteiger ?? "–")} plaetze=${Object.keys((rohW.aufAbsteigerPlaetze as object | undefined) ?? {}).length}` : "–",
+      geladen: ladW ? `${String(ladW.aufAbsteiger ?? "–")} plaetze=${Object.keys((ladW.aufAbsteigerPlaetze as object | undefined) ?? {}).length}` : "–",
+      abfrage: wr("aufAbsteiger"),
+    },
+    {
+      regel: "wirtschaftsRegeln (übrige)",
+      roh: rohW ? ["quote", "anker", "kernschutz", "toepfeS1", "restgehalt", "verkaufSchwellen", "vertragsPlan"].map((k) => `${k}=${String(rohW[k] ?? "–")}`).join(" ") : "–",
+      geladen: "",
+      abfrage: (["quote", "anker", "kernschutz", "toepfeS1", "restgehalt", "verkaufSchwellen", "vertragsPlan"] as const).map((k) => `${k}=${wr(k)}`).join(" "),
+    },
+    {
+      regel: "marketingRegel.teamAnteilMax",
+      roh: rohM ? `${kurz({ seasonId: rohM.seasonId, regel: rohM.regel })} max=${String(rohM.teamAnteilMax ?? "–")}` : "–",
+      geladen: ladM ? `${kurz({ seasonId: ladM.seasonId, regel: ladM.regel })} max=${String(ladM.teamAnteilMax ?? "–")}` : "–",
+      abfrage: `aktiv=${marketingAktiv(gs)} max=${teamAnteilMaxFuer(gs)}`,
+    },
+    z("hockeyTorwart", "hockeyTorwart", hockeyTorwartFuer(gs, md)),
+    z("breakingFormat", "breakingFormat", breakingFormatFuer(gs, md)),
+    z("basketballPuste", "basketballPuste", basketballPusteFuer(gs, md)),
+    z("climbingFormat", "climbingFormat", climbingFormatFuer(gs, md)),
+    z("wertungsSkalen (pp/ergebnis/tagesanker)", "wertungsSkalen", `pp=${ppSkalaModus(gs, md)} ergebnis=${ergebnisSkalaVersionFuer(gs)} tagesanker=${ppTagesankerFuer(gs, md)}`),
+    z("sponsorRegel", "sponsorRegel", sponsorRegelFuer(gs)),
+    z("formkartenRegel", "formkartenRegel", formkartenRegelFuer(gs)),
+    z("trainingsVorlieben", "trainingsVorlieben", String(trainingsVorliebenAktivFuer(gs))),
+    z("arenaRegel", "arenaRegel", String(arenaAktiv(gs))),
+    z("medaillenRegel", "medaillenRegel", String(medaillenAktiv(gs))),
+    z("marketingRegel", "marketingRegel", String(marketingAktiv(gs))),
+    z("kreditRegel", "kreditRegel", `raten=${kreditRatenAktiv(gs)}`),
+    z("entwicklungsRegel", "entwicklungsRegel", entwicklungsRegelFuer(gs)),
+    z("belastungsRegel", "belastungsRegel", belastungsRegelFuer(gs)),
+    z("finanzenJeSpieltag", "finanzenJeSpieltag", ""),
+    z("ausruestungRegel", "ausruestungRegel", JSON.stringify(ausruestungRegelFuer(gs, md))),
+  ];
+  return { saison: gs.season.id, spieltag: md ?? "–", zeilen };
+}
+
+function druckeStempel(saveId: string, out?: string) {
+  const t = stempelTabelle(saveId);
+  console.log(`\nStempel ${saveId} — ${t.saison}, ${t.spieltag}`);
+  console.log(`| Regel | Platte | geladen | Abfrage |\n|---|---|---|---|`);
+  for (const zeile of t.zeilen) console.log(`| ${zeile.regel} | ${zeile.roh} | ${zeile.geladen} | ${zeile.abfrage} |`);
+  if (out) fs.writeFileSync(out, `${JSON.stringify(t, null, 2)}\n`);
+  return t;
+}
+
+// ------------------------------------------------------------------------------------------------ Hilfen
+
+/** Fingerabdruck der GEBUCHTEN Zeilen einer Saison (Spieltag-, Disziplin- und Spielerzeilen). */
+function gebuchtHash(gs: GameState, seasonId: string, nurSpieltag?: string): { hash: string; spieltage: number; disziplinZeilen: number; spielerZeilen: number } {
+  // Nach dem Saisonwechsel liegen die gebuchten Zeilen der Vorsaison nur noch im Archiv (`seasonSnapshots[].matchdayResults` usw.).
+  const live = (gs.seasonState.matchdayResults ?? []).some((r) => r.seasonId === seasonId);
+  const archiv = (gs.seasonState.seasonSnapshots ?? []).find((s) => s.seasonId === seasonId);
+  const ss = live || !archiv ? gs.seasonState : archiv;
+  const mr = (ss.matchdayResults ?? []).filter((r) => r.seasonId === seasonId && (!nurSpieltag || r.matchdayId === nurSpieltag)).sort((a, b) => a.id.localeCompare(b.id));
+  const ids = new Set(mr.map((r) => r.id));
+  const dr = (ss.disciplineResults ?? []).filter((r) => ids.has(r.matchdayResultId)).sort((a, b) => a.id.localeCompare(b.id));
+  const pp = ((ss.playerDisciplinePerformances ?? []) as unknown as Array<{ id: string; matchdayResultId?: string; seasonId?: string }>)
+    .filter((r) => (r.matchdayResultId ? ids.has(r.matchdayResultId) : !nurSpieltag && r.seasonId === seasonId))
+    .sort((a, b) => a.id.localeCompare(b.id));
+  const hash = createHash("sha256").update(JSON.stringify([mr, dr, pp])).digest("hex").slice(0, 12);
+  return { hash, spieltage: mr.length, disziplinZeilen: dr.length, spielerZeilen: pp.length };
+}
+
+function nanPfade(wert: unknown, pfad: string, aus: string[], tiefe = 0) {
+  if (aus.length > 20 || tiefe > 8) return;
+  if (typeof wert === "number") {
+    if (!Number.isFinite(wert)) aus.push(`${pfad}=${wert}`);
+    return;
+  }
+  if (Array.isArray(wert)) wert.forEach((x, i) => nanPfade(x, `${pfad}[${i}]`, aus, tiefe + 1));
+  else if (wert && typeof wert === "object") for (const [k, v] of Object.entries(wert)) nanPfade(v, `${pfad}.${k}`, aus, tiefe + 1);
+}
+
+function pruefeNaN(gs: GameState, wo: string) {
+  const aus: string[] = [];
+  nanPfade(gs.teams.map((t) => ({ id: t.teamId, cash: t.cash, budget: t.budget })), "teams", aus);
+  nanPfade(gs.seasonState.standings, "standings", aus);
+  nanPfade(gs.contracts.map((c) => ({ id: c.playerId, s: (c as unknown as { salary?: number }).salary })), "contracts", aus);
+  ok(aus.length === 0, `${wo}: kein NaN/Infinity in Kasse, Budget, Saisonstand, Gehalt${aus.length ? ` (${aus.slice(0, 5).join(", ")})` : ""}`);
+}
+
+function spieltagsPlan(gs: GameState, matchdayId: string): string[] {
+  const e = (gs.seasonState.disciplineSchedule ?? []).find((x) => x.matchdayId === matchdayId && x.seasonId === gs.season.id);
+  return [e?.discipline1?.disciplineId, e?.discipline2?.disciplineId].filter((x): x is string => Boolean(x));
+}
+
+// ------------------------------------------------------------------------------------------------ Spieltage
+
+async function spieltage(saveId: string, anzahl: string) {
+  const start = lade(saveId);
+  const sid = start.season.id;
+  const mds = start.season.matchdayIds;
+  let i = Math.max(0, mds.indexOf(start.matchdayState.matchdayId));
+  const ende = anzahl === "rest" ? mds.length : Math.min(mds.length, i + Number(anzahl));
+  const protokoll: Array<Record<string, unknown>> = [];
+  for (; i < ende; i += 1) {
+    const vor = lade(saveId);
+    if (vor.season.id !== sid) break;
+    const matchdayId = vor.matchdayState.matchdayId;
+    const plan = spieltagsPlan(vor, matchdayId);
+    const umschlag = Object.fromEntries(plan.map((d) => [d, arenaFormatByDisciplineId(vor, matchdayId, d) ?? null]));
+    const tsStart = Date.now();
+    const lauf = await runLocalMatchdayAutoRun(
+      {
+        saveId, seasonId: sid, matchdayId, source: "sqlite", execute: true, dryRun: false, confirmToken: MATCHDAY_AUTO_RUN_CONFIRM_TOKEN,
+        options: { includeWarningLineups: true, overwriteExistingLineups: true, stopOnTie: false, advanceAfterCashApply: false, arenaModus: "quick-sim" },
+      },
+      persistence,
+    );
+    const vorlaufSchritt = lauf.steps.find((s) => s.key === "arena_vorlauf");
+    const weg = String((vorlaufSchritt?.metrics as Record<string, unknown> | undefined)?.quickSimWeg ?? "–");
+    ok(lauf.ok, `${matchdayId} [${plan.join(" + ")}] Auto-Run ok (Vorlauf ${weg}, ${((Date.now() - tsStart) / 1000).toFixed(0)}s)${lauf.ok ? "" : `: ${lauf.blockingReasons.slice(0, 4).join(" | ")}`}`);
+    if (weg === "chromium_rueckfall") throw new Error("Quick-Sim fiel auf Chromium zurueck — Abbruch (kein Chromium in diesem Lauf)");
+    if (!lauf.ok) break;
+    const adv = await executeMatchdayAdvance({ saveId, seasonId: sid, source: "sqlite", execute: true, confirm: ADVANCE_MATCHDAY_CONFIRM_TOKEN }, persistence);
+    ok(Boolean(adv.ok && adv.applied), `${matchdayId} Spieltagswechsel${adv.applied ? "" : `: ${adv.blockingReasons.join(" | ")}`}`);
+    const nach = lade(saveId);
+    // Jede Disziplin gebucht: je Team eine Zeile je Seite, Quelle Arena/Pod, kein Ausfall.
+    const mr = (nach.seasonState.matchdayResults ?? []).find((r) => r.seasonId === sid && r.matchdayId === matchdayId);
+    const dr = (nach.seasonState.disciplineResults ?? []).filter((r) => r.matchdayResultId === mr?.id);
+    const quellen: Record<string, Record<string, number>> = {};
+    let ausfall = 0;
+    for (const r of dr) {
+      const q = (quellen[r.disciplineId] ??= {});
+      q[r.resolutionSource ?? "pps"] = (q[r.resolutionSource ?? "pps"] ?? 0) + 1;
+      if ((r.warnings ?? []).some((w) => /arena_ausgefallen|ausgefallen/.test(w))) ausfall += 1;
+    }
+    const teams = nach.teams.length;
+    for (const d of plan) {
+      const anzahlZeilen = Object.values(quellen[d] ?? {}).reduce((a, b) => a + b, 0);
+      ok(anzahlZeilen === teams, `${matchdayId} ${d}: ${anzahlZeilen}/${teams} Teamzeilen gebucht (Quellen ${JSON.stringify(quellen[d] ?? {})})`);
+      if ((quellen[d]?.pps ?? 0) > 0) hinweis(`${matchdayId} ${d}: ${quellen[d]!.pps} Zeilen mit Quelle pps (kein Arena-Ergebnis)`);
+    }
+    ok(ausfall === 0, `${matchdayId}: keine Ausfall-Warnung an Disziplinzeilen (${ausfall})`);
+    const snap = (nach.seasonState.matchdayResolveSnapshots ?? []).filter((s) => s.seasonId === sid && s.matchdayId === matchdayId && s.bookedAt);
+    const vorlauf = snap.at(-1)?.arenaVorlauf ?? null;
+    const eintraege = Object.entries(vorlauf?.disziplinen ?? {});
+    ok(
+      eintraege.length === 0 || eintraege.every(([, e]) => e.status === "arena" && Boolean(e.eingabeHash)),
+      `${matchdayId}: Vorlauf ${vorlauf?.status ?? "–"}, ${eintraege.map(([d, e]) => `${d}=${e.status}${e.eingabeHash ? "#" + e.eingabeHash.slice(0, 6) : ""}`).join(" ") || "keine Arena-Disziplin im Snapshot"}`,
+    );
+    const umschlagNach = Object.fromEntries(plan.map((d) => [d, arenaFormatByDisciplineId(nach, matchdayId, d) ?? null]));
+    ok(JSON.stringify(umschlag) === JSON.stringify(umschlagNach), `${matchdayId}: Umschlag vor/nach Buchung gleich ${JSON.stringify(umschlag)}`);
+    pruefeNaN(nach, matchdayId);
+    protokoll.push({ matchdayId, plan, umschlag, quellen, vorlauf: vorlauf ? { status: vorlauf.status, disziplinen: Object.fromEntries(eintraege.map(([d, e]) => [d, { status: e.status, hash: e.eingabeHash ?? null }])) } : null, weg });
+  }
+  return protokoll;
+}
+
+// ------------------------------------------------------------------------------------------------ Saisonende
+
+async function saisonende(saveId: string, mitKauflauf: boolean) {
+  const vor = lade(saveId);
+  const sid = vor.season.id;
+  const gebuchtVor = gebuchtHash(vor, sid);
+  const gebuchtVorjahr = vor.season.id.replace(/(\d+)$/, (m) => String(Number(m) - 1));
+  const vorjahrVor = gebuchtHash(vor, gebuchtVorjahr);
+  log(`Saisonende ${sid}: gebucht ${JSON.stringify(gebuchtVor)}`);
+  const kaderVor = new Map(vor.teams.map((t) => [t.teamId, vor.rosters.filter((r) => r.teamId === t.teamId).length]));
+  const startZeit = new Date().toISOString();
+
+  const comp = await runLocalSeasonCompletion({ saveId, seasonId: sid, source: "sqlite", execute: true, dryRun: false, confirmToken: SEASON_COMPLETION_CONFIRM_TOKEN }, persistence);
+  ok(Boolean(comp.ok && comp.applied), `Saisonabschluss ok=${comp.ok} applied=${comp.applied} ${comp.blockingReasons?.join("|") ?? ""}`);
+  const nachComp = lade(saveId);
+  const sponsorCash = getSeasonSponsorCashByTeam(nachComp);
+  const medaillen = nachComp.seasonState.medaillenVergabe ?? null;
+  const medaillenGeld = Object.values(medaillen?.geldJeTeam ?? {}).reduce((a, x) => a + x.medaillen + x.farbe, 0);
+  log(`Sponsor-Cash Teams ${sponsorCash.size}, Σ ${[...sponsorCash.values()].reduce((a, b) => a + b, 0).toFixed(1)}; Medaillen-Vergabe ${medaillen?.seasonId ?? "–"} (${medaillen?.medaillen.length ?? 0} Medaillen, ${medaillen?.farbMeister.length ?? 0} Farb-Meister, Σ ${medaillenGeld.toFixed(1)} C)`);
+  if (medaillenAktiv(vor)) ok(medaillen?.seasonId === sid && (medaillen?.medaillen.length ?? 0) > 0, `Medaillen ${sid} gebucht (Regel an)`);
+  else ok(medaillen?.seasonId !== sid, `keine Medaillen ${sid} (Regel aus)`);
+
+  const tw = await advanceSeasonTransitionToTransferWindow(persistence.getSaveById(saveId)!, persistence);
+  log(`Verträge öffnen: applied=${(tw as { applied?: boolean }).applied} Schritt ${String(tw.transition.currentStep)} ${(tw.blockingReasons ?? []).join(",")}`);
+  const kette: string[] = [];
+  for (let versuch = 0; versuch < 14; versuch += 1) {
+    const save = persistence.getSaveById(saveId)!;
+    if (save.gameState.season.id !== sid) break;
+    const pv = await buildPreSeasonWorkflowPreview(save, persistence);
+    const schritt = (pv as unknown as { steps?: Array<{ stepId: string; confirmToken?: string; blockingReasons?: string[]; status?: string }> }).steps?.find((s) => s.stepId === "next_season_setup");
+    if (schritt?.confirmToken && !(schritt.blockingReasons ?? []).length) {
+      const start = await applyPreSeasonNextSeasonSetup(save, schritt.confirmToken, persistence);
+      ok(Boolean(start.applied), `Neue Saison starten: applied=${start.applied} ${(start.blockingReasons ?? []).join("|")}`);
+      for (const w of start.warnings ?? []) if (/fehler|error|failed|\bnan\b/i.test(w)) hinweis(`Saisonwechsel-Warnung: ${w}`);
+      break;
+    }
+    if (!isSeasonEndPhase(save.gameState.gamePhase)) {
+      ok(false, `Kette steht ausserhalb des Saisonendes (${save.gameState.gamePhase}), next_season_setup blockiert: ${(schritt?.blockingReasons ?? []).join(",")}`);
+      break;
+    }
+    const von = String(buildSeasonTransitionPreview(save).transition.currentStep);
+    const adv = await advanceSeasonTransitionStep(save, persistence);
+    kette.push(`${von}→${String(adv.transition.currentStep)}${adv.applied ? "" : `(halt: ${adv.blockingReasons.join(",")})`}`);
+    if (!adv.applied) {
+      ok(false, `Kette haelt bei ${von}: ${adv.blockingReasons.join(",")} / next_season_setup: ${(schritt?.blockingReasons ?? []).join(",")}`);
+      break;
+    }
+  }
+  log(`Kette: ${kette.join(" | ")}`);
+  const neu = lade(saveId);
+  const sid2 = neu.season.id;
+  ok(sid2 !== sid, `Saison gewechselt ${sid} → ${sid2} (Phase ${neu.gamePhase}, ${neu.matchdayState.matchdayId})`);
+
+  if (mitKauflauf && sid2 !== sid) {
+    const tk = Date.now();
+    const erg = await fuehreKiPreseasonLaufAus({ saveId, seasonId: sid2, scope: { room: null, participant: null, activeOwnerId: null }, persistence });
+    const run = erg.body.run as unknown as Record<string, unknown> | undefined;
+    ok(erg.succeeded || erg.body.skipped === true, `KI-Kauflauf ${String(run?.status ?? erg.body.reason)} Käufe=${String(run?.transferBuysApplied)} Verkäufe=${String(run?.transferSellsApplied)} (${((Date.now() - tk) / 1000).toFixed(0)}s)`);
+    const warn = ((run?.warnings as string[] | undefined) ?? []).map(String);
+    const harte = warn.filter((w) => /error|fehler|exception|failed|\bnan\b|undefined/i.test(w));
+    if (harte.length) hinweis(`KI-Kauflauf: ${harte.length} Fehler-Warnungen, z. B. ${harte.slice(0, 5).join(" || ")}`);
+  }
+
+  const g = lade(saveId);
+  const gebuchtNach = gebuchtHash(g, sid);
+  ok(gebuchtNach.hash === gebuchtVor.hash, `gebuchte Spieltage ${sid} unverändert (${gebuchtVor.hash} → ${gebuchtNach.hash}, ${gebuchtNach.spieltage} Spieltage, ${gebuchtNach.disziplinZeilen} Disziplin-, ${gebuchtNach.spielerZeilen} Spielerzeilen)`);
+  const vorjahrNach = gebuchtHash(g, gebuchtVorjahr);
+  ok(vorjahrNach.hash === vorjahrVor.hash, `gebuchte Spieltage ${gebuchtVorjahr} unverändert (${vorjahrVor.hash} → ${vorjahrNach.hash})`);
+  ok(gebuchtHash(g, sid2).spieltage === 0, `${sid2}: noch kein Spieltag gebucht`);
+  const standings = Object.values(g.seasonState.standings ?? {}) as unknown as Array<Record<string, unknown>>;
+  const nichtNull = standings.filter((s) => Object.entries(s).some(([k, v]) => typeof v === "number" && /point|punkt|score|wins|siege|played/i.test(k) && v !== 0));
+  ok(standings.length === g.teams.length && nichtNull.length === 0, `Saisonstand ${sid2}: ${standings.length} Teams, alle Punkte 0 (${nichtNull.length} abweichend)`);
+  // Auf-/Absteiger: Erwartungsrang ganz unten bzw. ganz oben.
+  const logBewegung = findLeagueMovementLog(g, sid);
+  const raenge = berechneErwartungsraenge(g);
+  const ligaGroesse = (teamId: string) => g.teams.filter((t) => getLeagueOf(g, t.teamId) === getLeagueOf(g, teamId)).length;
+  const auf = (logBewegung?.promotedTeamIds ?? []).map((id) => `${id}:${raenge[id]}/${ligaGroesse(id)}`);
+  const ab = (logBewegung?.relegatedTeamIds ?? []).map((id) => `${id}:${raenge[id]}`);
+  const k = logBewegung?.promotedTeamIds.length ?? 0;
+  ok(
+    k > 0 && (logBewegung?.promotedTeamIds ?? []).every((id) => (raenge[id] ?? 0) > ligaGroesse(id) - k) && (logBewegung?.relegatedTeamIds ?? []).every((id) => (raenge[id] ?? 99) <= (logBewegung?.relegatedTeamIds.length ?? 0)),
+    `Erwartungsrang Aufsteiger unten [${auf.join(", ")}], Absteiger oben [${ab.join(", ")}]`,
+  );
+  // Transfers: Verkäufe ohne Kadergrößen-Bremse (nur berichten), Käufe, Verträge.
+  // Die Transferhistorie ist nicht nach Zeit sortiert: neu ist, was nach dem Start dieses Laufs geschah.
+  const neueTransfers = (g.transferHistory as unknown as Array<{ transferType?: string; fromTeamId?: string | null; toTeamId?: string | null; source?: string | null; happenedAt?: string }>).filter((t) => (t.happenedAt ?? "") >= startZeit);
+  const art: Record<string, number> = {};
+  for (const t of neueTransfers) art[`${t.transferType}:${t.source ?? "?"}`] = (art[`${t.transferType}:${t.source ?? "?"}`] ?? 0) + 1;
+  log(`Transfers seit Saisonende: ${neueTransfers.length} ${JSON.stringify(art)}`);
+  const kaderNach = g.teams.map((t) => g.rosters.filter((r) => r.teamId === t.teamId).length);
+  log(`Kader nach Wechsel: min ${Math.min(...kaderNach)} max ${Math.max(...kaderNach)} Ø ${(kaderNach.reduce((a, b) => a + b, 0) / kaderNach.length).toFixed(1)}; vorher min ${Math.min(...kaderVor.values())}`);
+  const unterMin = g.teams.filter((t) => g.rosters.filter((r) => r.teamId === t.teamId).length < 8).map((t) => t.teamId);
+  ok(unterMin.length === 0, `kein Kader unter dem Pflichtkader 8 nach Kauflauf (${unterMin.join(",") || "–"})`);
+  pruefeNaN(g, `nach Saisonwechsel ${sid2}`);
+  // Sponsor-Topf, Vorstand, Finanzen der neuen Saison.
+  const sr = g.seasonState.sponsorRegel ?? null;
+  log(`Sponsor ${sid2}: Regel ${sponsorRegelFuer(g)}, vorlaeufig ${sr?.vorlaeufig ? "ja" : "nein"}, eingefroren ${sr?.eingefroren ? "ja" : "nein"}, saisonfaktor ${String(sr?.saisonfaktor ?? "–")}`);
+  const ohneSponsor = g.teams.filter((t) => !g.seasonState.sponsorContractsByTeamId?.[t.teamId]).map((t) => t.teamId);
+  ok(ohneSponsor.length === 0, `${sid2}: jedes Team hat einen Sponsorvertrag (${ohneSponsor.join(",") || "–"})`);
+  const vorstand = g.teams.map((t) => ({ teamId: t.teamId, stand: berechneVorstandBudgetStand(g, t.teamId) }));
+  const kaputt = vorstand.filter((v) => !Number.isFinite(v.stand.wirksamerAnteil) || !Number.isFinite(v.stand.nochFrei) || (v.stand.vertrauen != null && !Number.isFinite(v.stand.vertrauen)));
+  ok(kaputt.length === 0, `${sid2}: Vorstands-Freigabe je Team endlich (Quoten ${[...new Set(vorstand.map((v) => v.stand.wirksamerAnteil))].sort().join("/")})`);
+  return { sid, sid2, gebuchtVor, gebuchtNach, kette, transfers: art, auf, ab, sponsorCash: Object.fromEntries(sponsorCash), medaillen: medaillen ? { seasonId: medaillen.seasonId, medaillen: medaillen.medaillen.length, farbMeister: medaillen.farbMeister.length, geld: medaillenGeld } : null };
+}
+
+// ------------------------------------------------------------------------------------------------ Neues Spiel
+
+async function neuesSpiel() {
+  persistence.bootstrapSingleplayerSave();
+  const input = { presetId: "solo_1" as const, gameMode: "battle" as const, sandbox: true };
+  const preview = previewNewGameSetup(input);
+  const angelegt = applyNewGameSetup({ ...input, confirmToken: preview.confirmToken }, persistence, { ownerId: null });
+  const saveId = angelegt.save.saveId;
+  const ki = applyGameModeOwnership(persistence.getSaveById(saveId)!.gameState, { saveMode: "solo_1", chrisTeamIds: [], frankyTeamIds: [], ramonaTeamIds: [] });
+  const { chooseSponsorOfferForAiTeams } = await import("@/lib/sponsor/sponsor-offer-service");
+  persistence.saveSingleplayerState(saveId, chooseSponsorOfferForAiTeams(ki));
+  log(`Neues Spiel ${saveId}: ${lade(saveId).teams.filter((t) => !t.humanControlled).length} KI-Teams`);
+  const dr = await fuehreLigaSetupDraftAus({ persistence, saveId, seasonId: lade(saveId).season.id, callerWritableTeamIds: null, excludeTeamIds: [], logPrefix: "[e2e-neu]" });
+  const g = lade(saveId);
+  log(`Liga-Draft ${dr.status}, Kader Ø ${(g.rosters.length / g.teams.length).toFixed(1)}`);
+  console.log(`SAVE_ID=${saveId}`);
+  return saveId;
+}
+
+// ------------------------------------------------------------------------------------------------ Hash-Probe
+
+function hashProbe(saveId: string) {
+  // Der Eingabe-Hash muss das Format der Saison tragen: dieselbe Eingabe mit dem ALTEN Stempel (im Speicher getauscht) ergibt einen
+  // ANDEREN Hash. Geprueft wird am letzten gebuchten Spieltag (der Hash fragt nur Fixtures und Kader des Spieltags, nicht die Disziplin).
+  const g = lade(saveId);
+  const sid = g.season.id;
+  const md = [...g.season.matchdayIds].reverse().find((m) => (g.seasonState.matchdayResults ?? []).some((r) => r.matchdayId === m && r.seasonId === sid)) ?? g.matchdayState.matchdayId;
+  const w = (feld: string, wert: Record<string, string>) => ({ [feld]: { seasonId: sid, wechsel: [{ ab: null, ...wert }] } });
+  const alt: Record<string, Record<string, unknown>> = {
+    "time-trial": { zeitfahrenStrecke: { seasonId: sid, regel: "alt" } },
+    tdm: { kampfRegel: { seasonId: sid, regel: "alt" } },
+    basketball: w("basketballRegel", { format: "puste" }),
+    fechten: w("wertungEinMass", { regel: "alt" }),
+    tennis: w("wertungEinMass", { regel: "alt" }),
+    gewichtheben: w("wertungEinMass", { regel: "alt" }),
+    breaking: w("breakingFormat", { format: "gauntlet" }),
+    hockey: w("hockeyTorwart", { format: "alt" }),
+    climbing: w("climbingFormat", { format: "standard" }),
+  };
+  // Wertungsmodus: jede Disziplin, deren Modus diese Saison von der heutigen Zuordnung abweicht, gegen die heutige Zuordnung.
+  const heuteModi = { wertungsModi: { seasonId: sid, quelle: "heute", modi: Object.fromEntries(WERTUNGS_MODUS_BEIDE.map((d) => [d, wertungsModusFuer({ ...g, seasonState: { ...g.seasonState, wertungsModi: null } } as GameState, d)])) } };
+  const h = (gs: GameState, d: string) => berechneArenaEingabeHash({ gameState: gs, saveId, seasonId: sid, matchdayId: md, disciplineId: d, mutatoren: [] });
+  for (const [d, tausch] of Object.entries(alt)) {
+    const gAlt = { ...g, seasonState: { ...g.seasonState, ...tausch } } as GameState;
+    const a = h(g, d);
+    const b = h(gAlt, d);
+    ok(a !== b, `Eingabe-Hash ${d} haengt am Stempel (${a.slice(0, 8)} → alt ${b.slice(0, 8)}), Umschlag neu ${JSON.stringify(arenaFormatByDisciplineId(g, md, d))} / alt ${JSON.stringify(arenaFormatByDisciplineId(gAlt, md, d))}`);
+  }
+  const gHeute = { ...g, seasonState: { ...g.seasonState, ...heuteModi } } as GameState;
+  const anders = WERTUNGS_MODUS_BEIDE.filter((d) => wertungsModusFuer(g, d) !== wertungsModusFuer(gHeute, d));
+  for (const d of anders) ok(h(g, d) !== h(gHeute, d), `Eingabe-Hash ${d} haengt am Wertungsmodus (${wertungsModusFuer(g, d)} statt ${wertungsModusFuer(gHeute, d)})`);
+  log(`Wertungsmodus weicht in ${anders.length} Disziplinen von der heutigen Zuordnung ab: ${anders.join(", ")}`);
+}
+
+// ------------------------------------------------------------------------------------------------ main
+
+async function main() {
+  if (!process.env.OLY_APP_SQLITE_PATH?.startsWith("/tmp/")) throw new Error("OLY_APP_SQLITE_PATH muss auf eine Wegwerf-Kopie unter /tmp zeigen");
+  const [befehl, saveId, arg] = process.argv.slice(2);
+  const outIdx = process.argv.indexOf("--out");
+  const out = outIdx > 0 ? process.argv[outIdx + 1] : undefined;
+  let ergebnis: unknown = null;
+  if (befehl === "stempel") ergebnis = druckeStempel(saveId!, out);
+  else if (befehl === "alle-ki") {
+    const g = lade(saveId!);
+    persistence.saveSingleplayerState(saveId!, applyGameModeOwnership(g, { saveMode: "custom", chrisTeamIds: [], frankyTeamIds: [], ramonaTeamIds: [] }));
+    log(`alle KI: Mensch-Teams jetzt ${lade(saveId!).teams.filter((t) => t.humanControlled).length}`);
+  } else if (befehl === "spieltage") ergebnis = await spieltage(saveId!, arg ?? "1");
+  else if (befehl === "saisonende") ergebnis = await saisonende(saveId!, !process.argv.includes("--ohne-kauflauf"));
+  else if (befehl === "neu") ergebnis = await neuesSpiel();
+  else if (befehl === "hash-probe") hashProbe(saveId!);
+  else if (befehl === "gebucht") ergebnis = gebuchtHash(lade(saveId!), arg ?? lade(saveId!).season.id, process.argv[5]);
+  else throw new Error(`Unbekannter Befehl ${befehl}`);
+  if (out && befehl !== "stempel") fs.writeFileSync(out, `${JSON.stringify(ergebnis, null, 2)}\n`);
+  else if (befehl === "gebucht") console.log(JSON.stringify(ergebnis));
+  console.log(`\n${fehler.length} Fehler, ${auffaellig.length} Auffälligkeiten (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
+  for (const f of fehler) console.log(`FEHL: ${f}`);
+  process.exit(fehler.length ? 1 : 0);
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(2);
+});

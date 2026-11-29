@@ -304,3 +304,11 @@
 .spm-kopf .spm-reiter { flex: 1; padding-left: 0; }
 .spm-kopf .spm-kpis { align-self: center; }
 .spm-kopf .spm-kpis > div { padding-top: calc(0.2 * var(--spu)); padding-bottom: calc(0.2 * var(--spu)); }
+
+/* Streudiagramm-Legende (Mockup: Farbe = Klassenachse, Ring = dein Kader, schraffiert = Nebelstufe) */
+.spm-leg { display: grid; grid-template-columns: 1fr 1fr; gap: calc(0.25 * var(--spu)) calc(0.6 * var(--spu)); font-size: calc(0.78 * var(--spu)); color: var(--bc-leise); margin-top: auto; padding-top: calc(0.4 * var(--spu)); border-top: 1px solid rgba(244, 230, 196, 0.07); }
+.spm-leg span { display: inline-flex; align-items: center; gap: calc(0.4 * var(--spu)); white-space: nowrap; }
+.spm-leg i { width: calc(0.8 * var(--spu)); height: calc(0.8 * var(--spu)); border-radius: 50%; display: inline-block; flex: none; }
+.spm-leg i.ich { background: none; border: 2px solid var(--bc-gold); }
+.spm-leg i.bdl { border-radius: 0; width: calc(0.35 * var(--spu)); height: calc(0.9 * var(--spu)); background: repeating-linear-gradient(135deg, var(--bc-leise) 0 2px, transparent 2px 4px); }
+.spm-sr .pl strong small { font-size: 0.62em; color: var(--bc-leise); font-weight: 600; }

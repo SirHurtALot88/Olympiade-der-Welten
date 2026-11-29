@@ -64,6 +64,13 @@ ENV NEXT_PUBLIC_OLY_WERTUNGSMODUS=$NEXT_PUBLIC_OLY_WERTUNGSMODUS
 
 COPY . .
 RUN npm run db:generate
+# Server-Build ohne Typpruefung (29.11.): Ab etwa 23.11. brach `next build` auf dem Server im Schritt
+# "Running TypeScript" mit `ERR_WORKER_OUT_OF_MEMORY` ab, der Server lief tagelang auf altem Code. Die
+# Typpruefung laeuft vor jedem Merge in der CI (`npx tsc --noEmit`, Job test-and-smoke), main ist also
+# geprueft; der Server muss sie nicht ein zweites Mal mit seinem knappen Speicher wiederholen. Dazu mehr
+# Heap fuer den Webpack-Teil (Server: 3,7 GB RAM + 4 GB Swap, 2 Kerne; 3 GB laesst der laufenden App Luft). Gilt nur in dieser Bau-Stufe, nicht im laufenden Container (runner).
+ENV OLY_BUILD_OHNE_TYPPRUEFUNG=1
+ENV NODE_OPTIONS=--max-old-space-size=3072
 RUN npm run build
 RUN mkdir -p /app/deploy/seed \
   && if [ -f /app/data/persistence/oly-app.sqlite ]; then cp /app/data/persistence/oly-app.sqlite /app/deploy/seed/oly-app.sqlite; fi

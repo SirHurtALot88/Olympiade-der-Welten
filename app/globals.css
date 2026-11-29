@@ -76361,3 +76361,8 @@ span.nl-facility-ampel-chip {
   ):not(text):not(tspan):not(svg *) {
   font-size: 11px !important;
 }
+
+/* Verhandlungsfenster (29.11.): Porträt UND Figur im Kopf des Verkaufsfensters und der Verkaufs-Einschätzung. */
+.is-new-look .transfer-sell-hero-paar { align-self: flex-end; }
+.roster-sell-peek-head .roster-sell-peek-titel { flex: 1 1 auto; margin-right: auto; }
+.roster-sell-peek-head .roster-sell-peek-paar { order: -1; }
