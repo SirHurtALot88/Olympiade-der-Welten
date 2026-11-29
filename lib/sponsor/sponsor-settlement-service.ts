@@ -1,5 +1,6 @@
 import { rangPraemieFaktor } from "@/lib/medaillen/medaillen-regel";
 import { bucheMedaillen } from "@/lib/medaillen/medaillen-modell";
+import { bucheAwards } from "@/lib/awards/awards-vergabe";
 import { randomUUID } from "@/lib/utils/random-id";
 import { sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
 import { sichereSponsorTopf } from "@/lib/sponsors/sponsor-topf-stichtag";
@@ -365,6 +366,13 @@ export function applySponsorSettlement(input: {
     mitMedaillen = bucheMedaillen(nextGameState, { saveId: input.saveId });
   } catch {
     mitMedaillen = nextGameState;
+  }
+  // AWARDS (29.11.): die Spieler-Awards mit Stufen werden im selben Atemzug gebucht (eine Quelle mit den Medaillen); ohne gueltige Regel ein
+  // No-op, ein Fehler bei der Wertung kippt die Abrechnung nie.
+  try {
+    mitMedaillen = bucheAwards(mitMedaillen, { saveId: input.saveId });
+  } catch {
+    /* Awards bleiben ungebucht, die Abrechnung laeuft weiter */
   }
   return { gameState: mitMedaillen, preview, applied: payoutLogs.length > 0 || mitMedaillen !== nextGameState };
 }

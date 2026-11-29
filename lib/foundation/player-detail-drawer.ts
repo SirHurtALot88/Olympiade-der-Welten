@@ -6,6 +6,7 @@ import {
   type PlayerBoardTrustRenewalPolicy,
 } from "@/lib/ai/player-board-trust-service";
 import { buildPlayerSeasonAwards, type PlayerSeasonAward } from "@/lib/foundation/player-season-awards";
+import { baueAchievements, type AchievementsModell } from "@/lib/awards/awards-historie";
 import { type PlayerDisciplineLaufbahn } from "@/lib/season/player-discipline-laufbahn";
 import type { PlayerEconomyCompareRow } from "@/lib/foundation/player-economy-compare-service";
 import { buildPlayerEconomyCompareMap } from "@/lib/foundation/player-economy-compare-service";
@@ -618,6 +619,8 @@ export type PlayerDetailDrawerData = {
    * ist oder der Spielstand das Feld noch nicht traegt (Bestandsstaende).
    */
   seasonAwards: PlayerSeasonAward[];
+  /** Achievements (29.11., lib/awards/awards-historie.ts): Awards mit Stufen, Zaehler, Laufbahn. Optional: der Arena-Drawer traegt sie nicht. */
+  achievements?: AchievementsModell;
   ratingWarnings: string[];
 };
 
@@ -2732,6 +2735,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
     seasonHistory,
     historyRows,
     seasonAwards: buildPlayerSeasonAwards(input.gameState, player.id),
+    achievements: baueAchievements(input.gameState, player.id),
     ratingWarnings: playerRating?.warnings ?? [],
   };
 }

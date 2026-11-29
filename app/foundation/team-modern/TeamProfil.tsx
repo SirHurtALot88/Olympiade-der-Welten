@@ -12,6 +12,7 @@
  * MEDAILLEN, MEDAILLENSPIEGEL und die lange Team-Historie baut ein anderer Auftrag (Branch claude/awards-historie-bau-29-11): sie
  * haengen an `TeamProfilAwardsPlatz` (eigene Datei, eigener Rasterplatz `tsp-awards`), dieses Teil bleibt davon unberuehrt.
  */
+import { gmTitelDeutsch, kapitaensStilLabel } from "@/lib/foundation/anzeige-labels";
 import { useMemo } from "react";
 
 import { BcPanel } from "@/components/foundation/broadcast";
@@ -173,7 +174,7 @@ export default function TeamProfil({
                 GM
               </span>
               <div>
-                <h3>{gm.title}</h3>
+                <h3>{gmTitelDeutsch(gm)}</h3>
                 <p>{gm.description}</p>
               </div>
             </div>
@@ -216,7 +217,7 @@ export default function TeamProfil({
                     <b>{kapitaen.playerName}</b>
                   </button>
                   <small>
-                    Kapitän · {kapitaen.style} · Führung {de(kapitaen.leadershipScore)}
+                    Kapitän · {kapitaensStilLabel(kapitaen.style)} · Führung {de(kapitaen.leadershipScore)}
                   </small>
                   <small>
                     Moral-Puffer {de(kapitaen.effects.moraleBuffer)}, Rivalitäts-Druck −{Math.round(kapitaen.effects.rivalryPressureReductionPct)} %

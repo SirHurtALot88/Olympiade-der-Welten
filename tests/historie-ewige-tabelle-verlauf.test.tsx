@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import HistorieLinien from "@/components/foundation/historie/HistorieLinien";
-import { baueEwigZeilen } from "@/components/foundation/historie/HistorieEwigeTabelle";
+import { baueTeamHistorieJeLiga } from "@/lib/awards/awards-historie";
 import type { AllTimeTableModel, AllTimeTableRow } from "@/lib/foundation/all-time-table";
 
 function zeile(teamId: string, ranks: Array<number | null>, tier = "liga1"): AllTimeTableRow {
@@ -79,14 +79,16 @@ describe("Historie · Entwicklung je Saison (Fix-Nachweis lcmgxx)", () => {
     expect(html.match(/<circle /g)).toHaveLength(2);
   });
 
-  it("die Verlaufswerte je Saison der Ewigen Tabelle kommen je Team als Folge, fehlende Saisons als null", () => {
-    const model = {
-      rows: [zeile("A", [1, null, 3]), zeile("B", [20, 2, 3], "liga2")],
-    } as unknown as AllTimeTableModel;
-    const [a, b] = baueEwigZeilen(model);
-    expect(a!.saisons).toBe(3);
-    expect(a!.row.seasons.map((s) => s.rank)).toEqual([1, null, 3]);
-    expect(b!.liga).toBe(2);
-    expect(b!.best).toBeNull(); // Modell traegt bestRank aus dem Aufbau, nicht aus dem Test-Datensatz
+  it("die Team-Historie trennt die Ligen: ein Team steht nur mit den Saisons, die es in dieser Liga gespielt hat", () => {
+    const rows = [zeile("A", [1, null, 3]), zeile("B", [20, 2, 3], "liga2")];
+    // Team A spielt S3 in Liga 2 (Absteiger): steht in Liga 1 mit S1 und in Liga 2 mit S3.
+    rows[0]!.seasons[2]!.leagueTier = "liga2";
+    const liga1 = baueTeamHistorieJeLiga(rows, 1);
+    const liga2 = baueTeamHistorieJeLiga(rows, 2);
+    expect(liga1.map((z) => z.teamId)).toEqual(["A"]);
+    expect(liga1[0]!.saisons.map((s) => s.rang)).toEqual([1, null]);
+    expect(liga1[0]!.andereLiga).toEqual(["S3"]);
+    expect(liga2.map((z) => z.teamId).sort()).toEqual(["A", "B"]);
+    expect(liga2.find((z) => z.teamId === "B")!.saisons.map((s) => s.rang)).toEqual([20, 2, 3]);
   });
 });

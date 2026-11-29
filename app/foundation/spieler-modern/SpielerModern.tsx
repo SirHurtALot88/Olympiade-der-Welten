@@ -979,13 +979,15 @@ export default function SpielerModern(props: SpielerModernProps) {
       .filter((p): p is { z: SpielerZeile; h: NonNullable<ReturnType<typeof streuHoehe>> } => p.h != null && p.z.mw != null);
     const xMax = Math.max(40, Math.ceil(Math.max(1, ...punkte.map((p) => p.z.mw ?? 0)) / 20) * 20);
     const yMax = Math.max(1, ...punkte.map((p) => p.h.bis));
-    const yTeiler = streuY === "pps" ? Math.ceil(yMax / 10) * 10 : streuY === "ppe" ? Math.ceil(yMax) : 100;
+    // Hochachse an die Daten angepasst (PP Saison auf ein Vielfaches von 4, damit die vier Teilstriche ganze Zahlen tragen; PP je Einsatz auf ganze Zahl), nicht fest bis 10.
+    const yTeiler = streuY === "pps" ? Math.max(4, Math.ceil(yMax / 4) * 4) : streuY === "ppe" ? Math.ceil(yMax) : 100;
     const yObergrenze = streuY === "ov" || streuY === "eig" ? Math.max(60, Math.ceil(yMax / 10) * 10) : Math.max(1, yTeiler);
     const med = medianVon(punkte.map((p) => p.h.wert));
     const farbe = (z: SpielerZeile) => `var(--spm-a${({ POW: 0, SPE: 1, MEN: 2, SOC: 3 } as Record<string, number>)[klassenKartenfarbe(z.klasse)?.achse ?? ""] ?? 1})`;
-    const beste = [...punkte]
-      .filter((p) => p.h.exakt && p.z.mw != null && p.z.mw > 0)
-      .sort((a, b) => b.h.wert / (b.z.mw ?? 1) - a.h.wert / (a.z.mw ?? 1))
+    // Preis-Leistung = Player Points je 10 C Marktwert (z.ppJe10), mindestens vier Einsaetze, unabhaengig von der Hochachse; gezeigt = sortiert.
+    const beste = gefiltert
+      .filter((z) => z.eins >= 4 && z.ppJe10 != null && z.mw != null && z.mw > 0)
+      .sort((a, b) => (b.ppJe10 ?? 0) - (a.ppJe10 ?? 0) || a.name.localeCompare(b.name, "de"))
       .slice(0, 8);
     const top = new Set<string>();
     const gesetzt: Array<{ x: number; y: number }> = [];
@@ -1039,18 +1041,26 @@ export default function SpielerModern(props: SpielerModernProps) {
           </div>
           {streuY === "eig" ? <small className="spm-hin">Disziplin links im Filter wählen (jetzt: {dNamen[dz]?.name}).</small> : null}
           <h4>Bestes Preis-Leistungs-Verhältnis</h4>
-          {beste.map((p, i) => (
-            <div key={p.z.id} className="pl" onClick={() => props.openPlayerDrawerById(p.z.id, p.z.roster?.id ?? null)}>
+          <small className="spm-hin">Player Points je 10 C Marktwert, mindestens vier Einsätze.</small>
+          {beste.map((z, i) => (
+            <div key={z.id} className="pl" onClick={() => props.openPlayerDrawerById(z.id, z.roster?.id ?? null)}>
               <span>{i + 1}</span>
-              <span className="spm-por kl">{(getPlayerPortraitModel(p.z.player).thumbSrc ?? getPlayerPortraitModel(p.z.player).src) ? (
+              <span className="spm-por kl">{(getPlayerPortraitModel(z.player).thumbSrc ?? getPlayerPortraitModel(z.player).src) ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={(getPlayerPortraitModel(p.z.player).thumbSrc ?? getPlayerPortraitModel(p.z.player).src) as string} alt="" loading="lazy" />
+                <img src={(getPlayerPortraitModel(z.player).thumbSrc ?? getPlayerPortraitModel(z.player).src) as string} alt="" loading="lazy" />
               ) : null}</span>
-              <span><b>{p.z.name}</b><small>{p.z.klasse} · MW {de(p.z.mw ?? 0)}</small></span>
-              <strong className="t">{yFormat(p.h.wert)}</strong>
+              <span><b>{z.name}</b><small>{z.klasse} · MW {de(z.mw ?? 0)} C</small></span>
+              <strong className="t" title="Player Points je 10 C Marktwert">{de(z.ppJe10 ?? 0, 2)}<small> PP/10 C</small></strong>
             </div>
           ))}
           {beste.length === 0 ? <small className="spm-hin">Keine exakt bekannten Punkte in dieser Auswahl.</small> : null}
+          <div className="spm-leg" aria-label="Legende">
+            {(["POW", "SPE", "MEN", "SOC"] as const).map((a, i) => (
+              <span key={a}><i style={{ background: `var(--spm-a${i})` }} />{a}-Klassen</span>
+            ))}
+            <span><i className="ich" />dein Kader</span>
+            <span><i className="bdl" />im Nebel: Stufe</span>
+          </div>
           <small className="spm-hin">{punkte.length} Punkte · gestrichelte Balken stehen für verdeckte Werte (über ihre Stufe) · orange Ring = dein Kader</small>
         </aside>
       </div>
