@@ -1,8 +1,9 @@
-import { kapitaenArenaAktiv, kapitaenZuschlag } from "@/lib/resolve/kapitaen-regel";
 import type { GameState, LineupDraft, Player, PlayerAttributeSheetStats } from "@/lib/data/olyDataTypes";
 import { baueVorraumTeams, type VorraumTeam } from "@/lib/foundation/battle-arena/arena-vorraum";
 import { getManualControlTeamIds, getTeamControlSettings, resolveOwnerDisplayLabel } from "@/lib/foundation/team-control-settings";
-import { ermittleVerletzungsgesperrteAmSpieltag } from "@/lib/fatigue/fatigue-injury-service";
+import { ermittleVerletzungsgesperrteAmSpieltag, type ArenaVerletzungsstand } from "@/lib/fatigue/fatigue-injury-service";
+import { baueArenaWertJeSpieler, heuteVerletztSichtbar } from "@/lib/foundation/battle-arena/arena-wert-aufschluesselung";
+import { kapitaenArenaZuschlagFuer, type ArenaWertAufschluesselung } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
 import { duellStand, type DuellStand } from "@/lib/lineups/einsatzliste-gegner-vergleich";
 import { formationFuerSeite, type FeldArt, type Verbindlichkeit } from "@/lib/lineups/formation";
 import { baueFormMoralAnzeige } from "@/lib/lineups/form-moral-anzeige";
@@ -104,6 +105,14 @@ export type VorstellungZelle = {
   moral: number | null;
   /** Gebuchter Kartenwert dieses Spielers (flach, ohne Tagesform), `null` = keine Karte / nicht gebucht. */
   karte: { wert: number; farbbonus: boolean } | null;
+  /**
+   * VERLETZUNG (29.11., docs/design/verletzung-transparenz-28-11.md): verletzt sich an diesem Spieltag und tritt mit 50 % seiner
+   * Eignung an (derselbe Stand wie der Kader-Adapter). Fuer alle Teams, sobald die Einsatzliste des Teams gesperrt ist oder der Wurf
+   * gebucht ist; vorher `false` (der Wurf haengt an der Aufstellung und wird nicht vorab verraten).
+   */
+  verletzt: boolean;
+  /** Nur eigenes Team: Basis -> Form -> Moral -> Formkarte -> Captain -> Verletzung -> Mutator -> Arena-Wert (`rechneArenaWert`). */
+  aufschluesselung: ArenaWertAufschluesselung | null;
 };
 
 export type VorstellungNichtAufgestellt = { playerId: string; name: string; grund: "verletzt" | "bank"; portraitUrl: string | null };
@@ -273,6 +282,10 @@ export function baueVorstellungsTafel(input: {
   art: "duell" | "pod";
   /** Nachgeladene Attributboegen fremder Teams (Host: `sheetsByPlayerId`); der Spielstand traegt sie nur fuer das eigene Team. */
   attributeSheets?: ReadonlyMap<string, PlayerAttributeSheetStats | null | undefined> | null;
+  /** Verletzungsstand des Spieltags (`ermittleArenaVerletzungsstand`, derselbe wie im Kader-Adapter). Ohne: niemand gilt als heute verletzt. */
+  verletzungsstand?: ArenaVerletzungsstand | null;
+  /** Mutator-Wurf dieser Disziplin am Spieltag (Host: `mutatorenByDisciplineId`). */
+  mutatoren?: readonly string[] | null;
 }): VorstellungTafel {
   const { gameState, ownTeamId, disciplineId, matchdayId, art } = input;
   const vorraumTeams = baueVorraumTeams({ gameState, teamIds: input.teamIds, ownTeamId, disciplineId });
@@ -366,6 +379,23 @@ export function baueVorstellungsTafel(input: {
     }
     const kartenGebucht = wirkung?.buchung.gebucht ?? false;
 
+    // VERLETZUNG SICHTBAR erst, wenn die Einsatzliste steht (gesperrt/gewertet) oder der Wurf gebucht ist: vorher haengt er noch an der
+    // Aufstellung, und die Tafel darf ihn nicht vorab verraten (sonst liesse sich der Spieler herausnehmen).
+    const heuteVerletzt = (spielerId: string) => heuteVerletztSichtbar(gameState, input.verletzungsstand, team.teamId, spielerId, matchdayId);
+    const listeSteht = entwurf != null && (entwurf.status === "locked" || entwurf.status === "resolved");
+    const wurfGebucht = (gameState.seasonState?.injuryEvents ?? []).some((e) => e.matchdayId === matchdayId && e.teamId === team.teamId && e.result === "injured");
+    const arenaWerte = eigen
+      ? baueArenaWertJeSpieler({
+          gameState,
+          teamId: team.teamId,
+          disciplineId,
+          matchdayId,
+          verletzungsstand: input.verletzungsstand ?? null,
+          mutatoren: input.mutatoren ?? null,
+          verletzungZeigen: listeSteht || wurfGebucht,
+        })
+      : null;
+
     for (const eintrag of eintraege) {
       const spielerId = spielerIdVon(eintrag);
       if (gesperrt.size > 0 && gesperrt.has(`${team.teamId}::${spielerId}`)) continue;
@@ -404,10 +434,20 @@ export function baueVorstellungsTafel(input: {
         slotBonus: wert.slotBonus,
         eignung: wert.eignung,
         captain: eigen && Boolean(eintrag.isCaptain),
-        captainZuschlag: eigen && eintrag.isCaptain && kapitaenArenaAktiv(gameState) ? kapitaenZuschlag(spieler.disciplineRatings?.[disciplineId], disciplineId) || null : null,
+        captainZuschlag: eigen
+          ? kapitaenArenaZuschlagFuer({
+              gameState,
+              isCaptain: eintrag.isCaptain,
+              eignung: spieler.disciplineRatings?.[disciplineId],
+              disciplineId,
+              heuteVerletzt: heuteVerletzt(spielerId),
+            }) || null
+          : null,
         form,
         moral,
         karte,
+        verletzt: heuteVerletzt(spielerId),
+        aufschluesselung: arenaWerte?.get(spielerId) ?? null,
       };
       aufgestellt.add(spielerId);
     }

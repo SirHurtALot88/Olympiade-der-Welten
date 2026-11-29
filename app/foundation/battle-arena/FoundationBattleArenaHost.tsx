@@ -20,6 +20,7 @@ import {
 } from "@/lib/foundation/battle-arena/arena-aufstellung-adapter";
 import { buildArenaStrategieBeide } from "@/lib/foundation/battle-arena/arena-strategie-adapter";
 import { ermittleArenaVerletzungsstand, type ArenaVerletzungsstand } from "@/lib/fatigue/fatigue-injury-service";
+import { sichtbarVerletzteNamen } from "@/lib/foundation/battle-arena/arena-wert-aufschluesselung";
 import { buildBahnPodMatchSeed, buildBattlefieldPodMatchSeed, buildMiniDmFfaPodMatchSeed, seedZuZahl } from "@/lib/battle/arena-seed";
 import { resolveArenaHostSeeds } from "@/lib/battle/arena-host-seed";
 import { ARENA_RESOLVED_DISCIPLINE_IDS, battlefieldPodFormatOption } from "@/lib/battle/arena-resolved-disciplines";
@@ -540,7 +541,7 @@ export default function FoundationBattleArenaHost({
           podId: battlefieldPod?.id ?? `entwurf-${podTeamIds.join("-")}`,
         }),
       ),
-      aufstellung: podTeamIds.map((teamId) => buildArenaAufstellung(gameState, teamId, matchdayId)),
+      aufstellung: podTeamIds.map((teamId) => buildArenaAufstellung(gameState, teamId, matchdayId, verletzungsstandFuer(matchdayId))),
       entwurf,
       vorschau: battlefieldPodTreffer && battlefieldPodTreffer.art !== "heute" ? battlefieldPodTreffer : null,
       ...podSeitenFuer(podTeamIds, podBezugTeamId, podGegnerTeamId),
@@ -603,7 +604,7 @@ export default function FoundationBattleArenaHost({
             podId: pod?.id ?? `entwurf-${podTeamIds.join("-")}`,
           }),
         ),
-        aufstellung: podTeamIds.map((teamId) => buildArenaAufstellung(gameState, teamId, matchdayId)),
+        aufstellung: podTeamIds.map((teamId) => buildArenaAufstellung(gameState, teamId, matchdayId, verletzungsstandFuer(matchdayId))),
         entwurf,
         vorschau: treffer && treffer.art !== "heute" ? treffer : null,
         ...podSeitenFuer(podTeamIds, podBezugTeamId, podGegnerTeamId),
@@ -665,8 +666,8 @@ export default function FoundationBattleArenaHost({
   const miniDmFfaAufstellung = useMemo(() => {
     if (!miniDmPod) return null;
     const matchdayId = gameState.matchdayState?.matchdayId ?? null;
-    return miniDmPod.teamIds.map((teamId) => buildArenaAufstellung(gameState, teamId, matchdayId));
-  }, [miniDmPod, gameState, gameState.matchdayState?.matchdayId]);
+    return miniDmPod.teamIds.map((teamId) => buildArenaAufstellung(gameState, teamId, matchdayId, verletzungsstandFuer(matchdayId)));
+  }, [miniDmPod, gameState, gameState.matchdayState?.matchdayId, verletzungsstandFuer]);
 
   // A3 (docs/pm-briefings/opus-synthese-echtzeit-vs-rundenbasiert-19-09.md Abschnitt 5.3,
   // "die gebuchte Saat durch den Host reichen" — "Was Chris zuschaut, ist nicht das Spiel, das
@@ -1092,6 +1093,7 @@ export default function FoundationBattleArenaHost({
           heimTeamId,
           gastTeamId,
           gameState.matchdayState?.matchdayId ?? null,
+          verletzungsstandHeute,
         ),
         // A3: die gebuchte Saat je Disziplin (s. `arenaSeedByDisciplineId`-Kommentar oben) —
         // leer, wenn dieses Team-Paar an diesem Spieltag keine gebuchte Arena-Disziplin ist.
@@ -1171,6 +1173,9 @@ export default function FoundationBattleArenaHost({
           gastPunkte: rundePunkte(standings[gastTeamId]?.points),
           ligaGroesse: teams.length,
           spieltag: gameState.season?.currentMatchday ?? null,
+          // VERLETZUNGS-MARKE (29.11., docs/design/verletzung-transparenz-28-11.md): Namen der heute Verletzten, die schon gezeigt werden
+          // duerfen (Einsatzliste gesperrt oder Wurf gebucht). Reine Anzeige: `zeichneVerletztMarke()` in battle-mode.engine.js.
+          verletzt: sichtbarVerletzteNamen(gameState, verletzungsstandHeute, gameState.matchdayState?.matchdayId ?? null),
         },
       };
       motorLiefBereitsRef.current = true;
@@ -1452,6 +1457,8 @@ export default function FoundationBattleArenaHost({
               disciplineId={disziplin}
               matchdayId={gameState.matchdayState?.matchdayId ?? null}
               attributeSheets={sheetsByPlayerId}
+              verletzungsstand={verletzungsstandHeute}
+              mutatoren={mutatorenByDisciplineId[disziplin] ?? null}
               kulisseVarianteId={arenaKulisseByDisciplineId[disziplin] ?? null}
               disziplinName={spieltag.disziplinName ?? disziplin}
               disziplinNr={spieltag.disziplinNr ?? 1}

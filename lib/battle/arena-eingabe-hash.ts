@@ -104,7 +104,7 @@ export function berechneArenaEingabeHash(input: {
     });
     const heim = buildArenaTeam(input.gameState, fixture.homeTeamId, undefined, verletzungsstand);
     const gast = buildArenaTeam(input.gameState, fixture.awayTeamId, undefined, verletzungsstand);
-    const aufstellung = buildArenaAufstellungBeide(input.gameState, fixture.homeTeamId, fixture.awayTeamId, input.matchdayId);
+    const aufstellung = buildArenaAufstellungBeide(input.gameState, fixture.homeTeamId, fixture.awayTeamId, input.matchdayId, verletzungsstand);
     // STRATEGIE-VORLAGE (Pilot Wettessen, 17.11.): bestimmt das Duell mit, gehoert also in den Hash --
     // eine nach dem Vorlauf geaenderte Vorlage verwirft die Vorberechnung wie jede andere Eingabe.
     // Neutral/Flagge aus -> null -> der Teil ist Zeichen fuer Zeichen der alte (Hash unveraendert).
@@ -182,7 +182,7 @@ export function berechneMiniDmFfaEingabeHash(input: {
       podId: pod.id,
     });
     const kaderJeTeam = pod.teamIds.map((teamId) => buildArenaTeam(input.gameState, teamId, undefined, verletzungsstand));
-    const aufstellungJeTeam = pod.teamIds.map((teamId) => buildArenaAufstellung(input.gameState, teamId, input.matchdayId));
+    const aufstellungJeTeam = pod.teamIds.map((teamId) => buildArenaAufstellung(input.gameState, teamId, input.matchdayId, verletzungsstand));
     teile.push(JSON.stringify({ podId: pod.id, seed, kaderJeTeam, aufstellungJeTeam }));
   }
   const mutatoren = [...input.mutatoren].map((trait) => String(trait).trim()).filter(Boolean).sort();
@@ -230,7 +230,7 @@ export function berechneBahnPodEingabeHash(input: {
       podId: pod.id,
     });
     const kaderJeTeam = pod.teamIds.map((teamId) => buildArenaTeam(input.gameState, teamId, undefined, verletzungsstand));
-    const aufstellungJeTeam = pod.teamIds.map((teamId) => buildArenaAufstellung(input.gameState, teamId, input.matchdayId));
+    const aufstellungJeTeam = pod.teamIds.map((teamId) => buildArenaAufstellung(input.gameState, teamId, input.matchdayId, verletzungsstand));
     teile.push(JSON.stringify({ podId: pod.id, seed, kaderJeTeam, aufstellungJeTeam }));
   }
   const mutatoren = [...input.mutatoren].map((trait) => String(trait).trim()).filter(Boolean).sort();
@@ -275,7 +275,7 @@ export function berechneBattlefieldPodEingabeHash(input: {
       podId: pod.id,
     });
     const kaderJeTeam = pod.teamIds.map((teamId) => buildArenaTeam(input.gameState, teamId, undefined, verletzungsstand));
-    const aufstellungJeTeam = pod.teamIds.map((teamId) => buildArenaAufstellung(input.gameState, teamId, input.matchdayId));
+    const aufstellungJeTeam = pod.teamIds.map((teamId) => buildArenaAufstellung(input.gameState, teamId, input.matchdayId, verletzungsstand));
     teile.push(JSON.stringify({ podId: pod.id, seed, kaderJeTeam, aufstellungJeTeam }));
   }
   const mutatoren = [...input.mutatoren].map((trait) => String(trait).trim()).filter(Boolean).sort();

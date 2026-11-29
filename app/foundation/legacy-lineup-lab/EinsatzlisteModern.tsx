@@ -47,7 +47,16 @@ import { uebersetzeLineupFehlerListe } from "@/lib/lineups/lineup-fehlertexte";
 import type { MatchdayIntensityStage } from "@/lib/lineups/matchday-slot-roles";
 import { normalisiereStrategie, strategieVorlagenFuer } from "@/lib/lineups/strategie-vorlagen";
 import { BREAKING_DISCIPLINE_ID, BREAKING_WAFFEN } from "@/lib/lineups/breaking-waffen";
-import { kapitaenArenaAktiv, kapitaenZuschlag } from "@/lib/resolve/kapitaen-regel";
+import { kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
+import {
+  arenaMutatorTreffer,
+  arenaWertKurztext,
+  kapitaenArenaZuschlagFuer,
+  rechneArenaWert,
+  type ArenaWertAufschluesselung,
+} from "@/lib/foundation/battle-arena/arena-wert-rechnung";
+import { buildFormMoralMultipliers, isFormMoralEnabled } from "@/lib/morale/form-moral-modifikator";
+import { buildMatchdayMutatorTraitsBySide } from "@/lib/lineups/legacy-lineup-modifiers";
 import { baueSlotBelastungsVorschau, slotEinsatzProjektion, type SlotBelastungsVorschau } from "@/lib/lineups/einsatzliste-belastung";
 import { BELASTUNGS_STUFEN_TEXT } from "@/lib/fatigue/belastung-regel";
 
@@ -63,6 +72,7 @@ import {
   KartenWirkungPanel,
   TeamFormKopf,
   WarumBlock,
+  ArenaWertBlock,
   type UrsachenZeile,
 } from "@/app/foundation/legacy-lineup-lab/FormMoralBausteine";
 import { baueFormMoralAnzeige, moralUrsachen, type FormMoralAnzeige } from "@/lib/lineups/form-moral-anzeige";
@@ -858,6 +868,59 @@ export default function EinsatzlisteModern(props: Props) {
   const kartenFuerSpieler = (sd: Seite, playerId: string | undefined) =>
     playerId ? kartenWirkungJeSeite[sd]?.spieler.find((x) => x.playerId === playerId)?.zerlegung ?? null : null;
 
+  /* ---------------- Arena-Wert je Platz (29.11., docs/design/verletzung-transparenz-28-11.md) ---------------- */
+  // Dieselbe Rechnung wie die Adapter, die den Motor fuettern (`rechneArenaWert`): Basis -> Form -> Moral -> Formkarte -> Captain
+  // -> Verletzung -> Mutator. Die Einsatzliste rechnet mit der AKTUELLEN Auswahl (auch ungespeichert); die Verletzung dieses
+  // Spieltags erst, wenn sie gebucht ist (vorher haengt der Wurf an der Aufstellung und wird nicht verraten, s. Risiko-Zahl).
+  const formMoralSignale = useMemo(() => {
+    const aktiv = context?.formMoralRegeln ? context.formMoralRegeln.formMoral : isFormMoralEnabled();
+    return gs && eigenTeamId && aktiv ? buildFormMoralMultipliers(gs, eigenTeamId, context?.formMoralRegeln?.dosisPct) : null;
+  }, [gs, eigenTeamId, context?.formMoralRegeln]);
+  const mutatorWurf = useMemo(() => {
+    if (!context?.saveId || !context.seasonId || !context.matchdayId) return null;
+    try {
+      return buildMatchdayMutatorTraitsBySide({
+        saveId: context.saveId,
+        seasonId: context.seasonId,
+        matchdayId: context.matchdayId,
+        d1DisciplineId: context.contextMeta?.d1DisciplineId ?? null,
+        d2DisciplineId: context.contextMeta?.d2DisciplineId ?? null,
+      });
+    } catch {
+      return null;
+    }
+  }, [context?.saveId, context?.seasonId, context?.matchdayId, context?.contextMeta?.d1DisciplineId, context?.contextMeta?.d2DisciplineId]);
+  const heuteVerletztGebucht = useMemo(() => {
+    const matchdayId = context?.matchday?.id ?? context?.matchdayId ?? null;
+    return new Set(
+      (gs?.seasonState?.injuryEvents ?? [])
+        .filter((e) => e.matchdayId === matchdayId && e.teamId === eigenTeamId && e.result === "injured")
+        .map((e) => e.playerId),
+    );
+  }, [gs, eigenTeamId, context?.matchday?.id, context?.matchdayId]);
+  const arenaWertFuer = (aid: string | null | undefined, slotKey: string | null | undefined): ArenaWertAufschluesselung | null => {
+    if (!aid || !slotKey || !gs) return null;
+    const slot = slots.find((entry) => entry.key === slotKey);
+    const ref = rosterRefJeAktiv.get(aid);
+    const spieler = ref ? gs.players.find((p) => p.id === ref.id) : null;
+    const basis = slot && spieler ? spieler.disciplineRatings?.[slot.disciplineId] : null;
+    if (!slot || !spieler || typeof basis !== "number" || !Number.isFinite(basis)) return null;
+    const heuteVerletzt = heuteVerletztGebucht.has(spieler.id);
+    const w = kartenWirkungJeSeite[slot.disciplineSide];
+    const z = kartenFuerSpieler(slot.disciplineSide, spieler.id);
+    const kapitaen = kapitaenArenaZuschlagFuer({ gameState: gs, isCaptain: captains[slot.disciplineSide] === aid, eignung: basis, disciplineId: slot.disciplineId, heuteVerletzt });
+    return rechneArenaWert({
+      disciplineId: slot.disciplineId,
+      basis,
+      formMoral: formMoralSignale?.get(spieler.id) ?? null,
+      heuteVerletzt,
+      formkarte: w?.buchung.gebucht && z ? z.summe : 0,
+      kapitaen,
+      kapitaenHalbiert: heuteVerletzt && kapitaenVerletzungHalbiert(gs),
+      mutatorTreffer: arenaMutatorTreffer(spieler, mutatorWurf?.[slot.disciplineSide] ?? null),
+    });
+  };
+
   // Entzerrung (18.11.): Platzkarten, die sich auf dem Feld überdecken würden, werden auseinandergeschoben (Pixelrechnung am
   // echten Feld, nur Anzeige: die Plätze selbst bleiben, wie sie sind). Basiswerte stehen in data-bx/data-by der Karte.
   const feldBoxRef = useRef<HTMLDivElement | null>(null);
@@ -1025,11 +1088,10 @@ export default function EinsatzlisteModern(props: Props) {
     const ist = fokusSlot?.key === slot.key;
     const paar = staffelPaar.get(slot.key);
     const eigeneLast = id ? belastungFuer(id, slot.key) : null;
-    // Captain-Zuschlag der Arena (Stempel `kapitaenRegel`): dieselbe Zahl, die der Aufstellungs-Adapter bucht.
-    const captainArena =
-      id && gs && captains[slot.disciplineSide] === id && kapitaenArenaAktiv(gs)
-        ? kapitaenZuschlag(gs.players.find((p) => p.id === rosterRefJeAktiv.get(id)?.id)?.disciplineRatings?.[slot.disciplineId], slot.disciplineId) || null
-        : null;
+    // Arena-Wert (29.11.): dieselbe Rechnung wie die Adapter; der Captain-Zuschlag ist darin der Schritt "kapitaen" (gezeigt = gebucht).
+    const arenaWert = id ? arenaWertFuer(id, slot.key) : null;
+    const captainArena = arenaWert ? arenaWert.schritte.find((schritt) => schritt.art === "kapitaen")?.delta || null : null;
+    const heuteVerletzt = Boolean(arenaWert?.verletzt);
     // Unter v2 hängt das Risiko am Platz (gezeigt = gebucht), sonst die platzunabhängige Projektion.
     const risiko =
       belastungsRegel === "v2" && eigeneLast
@@ -1083,11 +1145,16 @@ export default function EinsatzlisteModern(props: Props) {
         {verschenkt ? <i className="elm-slot__raute is-leer" data-bc-tip={`Bestbesetzung verschenkt: Diese Besetzung kostet die Gesamtverteilung ${f1(kosten)}.`} /> : null}
         {karte ? <FeldFigur spielerId={karte.id} blick="east" klasse="elm-slot__fig" /> : null}
         {id && captains[slot.disciplineSide] === id ? (
-          <span className="elm-slot__cap" data-bc-tip={captainArena != null ? `Captain: +${f1(captainArena)} Eignung in der Arena (gebucht, Beitrag etwa 1,5-fach)` : "Captain"}>
+          <span className={`elm-slot__cap${captainArena != null ? " has-zahl" : ""}`} data-bc-tip={captainArena != null ? `Captain: +${f1(captainArena)} Eignung in der Arena (gebucht, Beitrag etwa 1,5-fach${heuteVerletzt ? "; verletzt: aus der halben Eignung" : ""})` : "Captain"}>
             C{captainArena != null ? ` +${f1(captainArena)}` : ""}
           </span>
         ) : null}
         {paar ? <span className="elm-slot__lf" data-bc-tip={`Übernimmt den Stab von ${paar.geber}`}>{paar.spiele}× eingespielt</span> : null}
+        {heuteVerletzt ? (
+          <span className="elm-slot__verl" data-testid={`elm-verletzt-${slot.key}`} data-bc-tip="Hat sich an diesem Spieltag verletzt: tritt mit 50 % seiner Eignung und Attribute an (Arena und Wertung gleich). Danach gesperrt.">
+            verletzt · ×50 %
+          </span>
+        ) : null}
         <span className="elm-slot__ro">
           <BcMarke farbe={farbe}>{kuerzelJeSlot.get(slot.key) ?? "–"}</BcMarke>
           <span>{rollenZeile(slot.key)}</span>
@@ -1112,6 +1179,22 @@ export default function EinsatzlisteModern(props: Props) {
                 return z && w?.buchung.gebucht ? <KartenMarke alle={z.alle} traeger={z.traeger} form={z.form} gegen={z.gegen ?? 0} farbe={w.karten[0]?.farbe ?? null} grund={w.spieler.find((s) => s.playerId === karte?.id)?.farbGrund} /> : null;
               })()}
               {risiko ? <span className={risiko.riskPercent >= 8 ? "bc-minus" : "bc-null"} data-bc-tip="Verletzungsrisiko dieses Einsatzes" style={{ fontSize: 12, fontWeight: 700 }}>{f1(risiko.riskPercent)}%</span> : null}
+              {arenaWert ? (
+                <button
+                  type="button"
+                  className={`elm-aw${heuteVerletzt ? " is-verl" : ""}`}
+                  data-testid={`elm-arenawert-${slot.key}`}
+                  data-bc-tip={`Arena-Wert in dieser Disziplin: ${arenaWertKurztext(arenaWert)}. Klick: Aufschlüsselung.`}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setWarumId(id);
+                    setKontextTab("formmoral");
+                    setBlatt("kontext");
+                  }}
+                >
+                  A {f1(arenaWert.arenaWert)}
+                </button>
+              ) : null}
             </span>
             {kannBedienen ? (
               <button
@@ -1533,6 +1616,11 @@ export default function EinsatzlisteModern(props: Props) {
         {waehle && a ? (
           <>
             <h3 style={{ margin: "0 0 6px" }}>{spielerName(waehle)}</h3>
+            {(() => {
+              const platz = platzVonSpieler.get(waehle);
+              const aw = platz ? arenaWertFuer(waehle, platz) : null;
+              return aw ? <ArenaWertBlock a={aw} disziplinName={disziplinNameVon(aw.disciplineId)} /> : null;
+            })()}
             <WarumBlock a={a} ursachen={ursachenVon(waehle)} disziplinName={disziplinNameVon} onProfil={() => setProfilBlatt(waehle)} />
             <hr style={{ borderColor: "var(--bc-linie)", margin: "12px 0" }} />
           </>
