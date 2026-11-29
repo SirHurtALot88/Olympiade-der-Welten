@@ -370,7 +370,13 @@ fertig, wenn (1) Aufnahmen aus der **echten App** bei 1920×1080 und 2560×1440 
 **selbst angesehen** und jede Abweichung behoben oder begründet hat (Liste drin / angepasst / fehlt), (3) kein
 Seitenscroll, keine Überlappung, kein abgeschnittener Text, keine doppelten Knöpfe, kein Platzhaltertext bleibt, und
 (4) bei Seiten je Disziplin **Stichproben über mehrere Disziplinen** (mindestens ein Feldspiel, eine Bahn, eine Bühne,
-Mini-DM/Spurt) gemacht sind. Code mit grünen Tests ohne Abgleich-Bilder ist kein fertiger Bau. Aufnahmen laufen unter
+Mini-DM/Spurt) gemacht sind. Code mit grünen Tests ohne Abgleich-Bilder ist kein fertiger Bau.
+
+**Auch für HUD und Spielerbewegung (Chris, 28.11.):** „Denk dran auch immer Sichtprüfung und Korrektur zu machen bei Mockups oder
+so Dingen die das HUD betreffen oder Player Movement.“ Jede Änderung an HUD, Arena-Anzeige oder am Bewegungsverhalten von Figuren
+(Laufwege, Rollen, Positionen, Animationswahl) braucht Bildfolgen aus der echten App oder – wenn kein Dev-Server möglich ist – aus der
+Motor-Seite `public/mockups/battle-mode.html`, selbst angesehen, mit Korrekturschleife (keine Sprünge/Teleports, kein Zittern, kein
+Stapeln, Rolle sichtbar, HUD verdeckt nichts). Befund und Korrekturen gehören in die Bau-Doku; ohne Sichtprüfung kein Merge. Aufnahmen laufen unter
 `flock /tmp/oly-aufnahme.lock` (Rechner hat 15 GB RAM, ein Browser zugleich).
 
 ## Training und Entwicklung: je Spieltag (Chris, 18.11.)
@@ -808,6 +814,18 @@ von GESAMT. Je Saison 8 Solo / 8 Team (Vierer-Pods ausgenommen), Stempel `season
 Abfrage nur `wertungsModusFuer`), neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel, Rueckweg
 `OLY_WERTUNGSMODUS=aus`; Umschlag `formatByDisciplineId.wertungsModus` und Eingabe-Hash nur bei abweichendem Modus; E1-Anker
 `duellModusAnders`. Marken ueberall gleich: „Team-Score" / „Solo-Duelle" (Motor `WM_TEXT` = TS-Quelle, Waechter-Test).
+**Stand 28.11. (Battlefield „Fünf Punkte frei“, `docs/design/battlefield-bau-28-11.md`, Runde 2 Team-Rangtreue Abschnitt 9): GESAMT e829a3e4995b
+(93 Eintraege)** (Runde 1: 552108f6a7d9); gegenueber main `bcabd8088b9d` (93 Eintraege seit den Wertungs-Seiten-Zeilen „ein Maß“) bewegt sich NUR
+`spieleBattlefieldPod` (2271b1fad9a4 -> 56bdad42b41a).
+Das Format vom 22.11. steht als `BATTLEFIELD-D5 67f50700444b` (3 Zeilen `spieleBattlefieldPod/domination5 <saat>`, die erste = der alte Wert
+2271b1fad9a4) AUSSERHALB von GESAMT, neben `BATTLEFIELD-ORTE3`. Stempel `seasonState.battlefieldFormat` hat den dritten Wert `domination5frei`
+(neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten gewerteten Spieltag), Rueckweg `OLY_BATTLEFIELD_FORMAT=domination5` (bzw. `alt` =
+Gefecht je Ort), Messhebel `window.__arena.battlefieldD5frei({...})`. Inhalt: Besitz ohne Besatzung (keine Halter-Bindung), Rollen aus den Slots
+(Stosstrupp/Mitte/Rueckraum, Eroeffnung zur Mitte, Alarm), Mitte zaehlt doppelt (Limit 190), Vorsprung fuer den Freikaempfer, Besitz-Rente an die
+Eroberer; Runde 2: fremde Orte drehen 6x langsamer, Fruehwarnung fuer alle, Balken-Tempo nach Eignung, keine Fuehrungs-Bremse, Wucht 1,3. rho je
+Kampf 0,882-0,936, Pp 6,0-11,8, Team-rho 0,67-0,85 (vorher 0,34-0,57); Verhaltens-Sonde `scripts/miss-battlefield-verhalten.mjs`.
+C2-/E1-Anker je Format (`battlefieldD5`, `podD5` = Stand 22.11.; Standard aus dem Motor-Proxy `scripts/miss-battlefield-anker-proxy.ts`),
+Referenz `feldgroessenD5`. Die anderen Schutzsummen sind unveraendert.
 **Stand 28.11. (Wertung „Ein Mass“, 0b/0h, `docs/design/wertung-ein-mass-28-11.md`): GESAMT bcabd8088b9d (93 Eintraege)**; neu am Ende
 von GESAMT 18 Zeilen, die den GEBUCHTEN Seitenstand schuetzen (`spieleBuehneDuell fechten|tennis|speed-schach`, `spieleBuehneHeben
 gewichtheben`, `spieleBuehneGauntlet breaking`, `spieleBahn time-trial` je 1/7/42 -- `spiele <d>` hasht `seiten` nicht); die ersten 75

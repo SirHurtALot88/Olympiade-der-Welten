@@ -18,10 +18,13 @@
 // "domination5"), `feldgroessenOrte3` = das alte Gefecht je Ort (Rueckweg, Format "orte3"). Das Format steht je Pod
 // in den Rohdaten (`BattlefieldPodRohdaten.format`); fehlt es, ist es "orte3" (Snapshots von vor dem 22.11.).
 //
+// SEIT 28.11. DREI: `feldgroessen` = "domination5frei" (Standard, docs/design/battlefield-bau-28-11.md), `feldgroessenD5` =
+// "domination5" (Stand 22.11., beim ersten Lauf mit --format=domination5frei aus dem bisherigen `feldgroessen` uebernommen),
+// `feldgroessenOrte3`. `--node` rechnet ueber den Node-Motor statt Chromium.
+//
 //   node scripts/ziehe-battlefield-pod-referenz.mjs [kaempfe je Gruppe, Standard 6] [--k=2..6]
-//        [--format=domination5|orte3] [--ausgabe=<datei>]
+//        [--format=domination5frei|domination5|orte3] [--ausgabe=<datei>] [--node]
 // ===================================================================================
-import { chromium } from "playwright";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -32,9 +35,10 @@ const wert = (name) => { const a = args.find((x) => x.startsWith(`--${name}=`));
 const positionen = args.filter((a) => !a.startsWith("--"));
 const SPIELE = Number(positionen[0] || 6);
 const ZIEL = wert("ausgabe") ? path.resolve(wert("ausgabe")) : path.join(WURZEL, "data/generated/battlefield-pod-referenz.json");
-const FORMAT = wert("format") || "domination5";
-if (!["domination5", "orte3"].includes(FORMAT)) throw new Error("--format: domination5 oder orte3");
-const FELD = FORMAT === "orte3" ? "feldgroessenOrte3" : "feldgroessen";
+const FORMAT = wert("format") || "domination5frei";
+if (!["domination5frei", "domination5", "orte3"].includes(FORMAT)) throw new Error("--format: domination5frei, domination5 oder orte3");
+const FELD = FORMAT === "orte3" ? "feldgroessenOrte3" : FORMAT === "domination5" ? "feldgroessenD5" : "feldgroessen";
+const NODE = args.includes("--node");
 const KS = (() => {
   const roh = wert("k");
   if (!roh) return [2, 3, 4, 5, 6];
@@ -62,14 +66,24 @@ const perzentil = (werte, p) => {
 const r2 = (x) => (x == null ? null : Math.round(x * 100) / 100);
 
 const fest = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
-const browser = await chromium.launch(existsSync(fest) ? { executablePath: fest } : {});
+const browser = NODE ? null : await (await import("playwright")).chromium.launch(existsSync(fest) ? { executablePath: fest } : {});
+let nodeSeite = null;
 const bestehend = existsSync(ZIEL) ? JSON.parse(readFileSync(ZIEL, "utf8")) : { feldgroessen: {} };
+// Erster Lauf im Format "domination5frei" (28.11.): das bisherige Standard-`feldgroessen` ist "domination5" und wandert nach
+// `feldgroessenD5`, bevor es ueberschrieben wird.
+if (FORMAT === "domination5frei" && !bestehend.feldgroessenD5 && bestehend.feldgroessen) bestehend.feldgroessenD5 = JSON.parse(JSON.stringify(bestehend.feldgroessen));
 bestehend[FELD] = bestehend[FELD] || {};
 try {
-  const seite = await browser.newPage();
-  await seite.addInitScript(() => { window.AudioContext = undefined; window.webkitAudioContext = undefined; });
-  await seite.goto(pathToFileURL(path.join(WURZEL, "public/mockups/battle-mode.html")).href, { waitUntil: "networkidle" });
-  await seite.waitForFunction(() => window.__arena && window.__arena.battlefieldPodSonde, null, { timeout: 60000 });
+  let seite;
+  if (NODE) {
+    const { oeffneNodeSeite } = await import("./lib/node-arena-seite.mjs");
+    seite = nodeSeite = await oeffneNodeSeite(path.join(WURZEL, "public", "mockups"));
+  } else {
+    seite = await browser.newPage();
+    await seite.addInitScript(() => { window.AudioContext = undefined; window.webkitAudioContext = undefined; });
+    await seite.goto(pathToFileURL(path.join(WURZEL, "public/mockups/battle-mode.html")).href, { waitUntil: "networkidle" });
+    await seite.waitForFunction(() => window.__arena && window.__arena.battlefieldPodSonde, null, { timeout: 60000 });
+  }
   await seite.evaluate((f) => window.__arena.battlefieldFormat(f), FORMAT);
   for (const k of KS) {
     const luecken = [], roh = [];
@@ -98,12 +112,14 @@ try {
     console.log(`k=${k}: ${pods} Pods, m90 ${bestehend[FELD][String(k)].m90}, Spieler p50 ${bestehend[FELD][String(k)].spieler.p50} / p99,5 ${bestehend[FELD][String(k)].spieler.p995}`);
   }
 } finally {
-  await browser.close();
+  if (browser) await browser.close();
+  if (nodeSeite) nodeSeite.schliessen();
 }
 bestehend.hinweis =
-  "Referenz fuer die Buchung des Battlefield-Pods (scripts/ziehe-battlefield-pod-referenz.mjs): `feldgroessen` = Fuenf-Punkte-Domination (Standard seit 22.11., Format domination5), `feldgroessenOrte3` = Gefecht je Ort (02.11., Rueckweg). " +
+  "Referenz fuer die Buchung des Battlefield-Pods (scripts/ziehe-battlefield-pod-referenz.mjs): `feldgroessen` = Fuenf Punkte frei (Standard seit 28.11., Format domination5frei), `feldgroessenD5` = Fuenf-Punkte-Domination vom 22.11. (Format domination5, Rueckweg), `feldgroessenOrte3` = Gefecht je Ort (02.11., Rueckweg). " +
   "m90 = 90. Perzentil der positiven Kontrollpunkt-Punkte-Luecken zwischen aufeinanderfolgenden Pod-Plaetzen (resolveBattlefieldPodMargeReferenz), " +
   "spieler.p50/p995 = Perzentile der rohen Kampfrichterwertung je Kaempfer (resolveBattlefieldPodSpielerPpReferenz/ppAusBattlefieldPodWertung), " +
   "beides in lib/resolve/mini-dm-pod-resolve.ts. Neu ziehen, wenn BF_FFA_GRUND in battle-mode.engine.js geaendert wird.";
-writeFileSync(ZIEL, JSON.stringify({ hinweis: bestehend.hinweis, feldgroessen: bestehend.feldgroessen, ...(bestehend.feldgroessenOrte3 && Object.keys(bestehend.feldgroessenOrte3).length ? { feldgroessenOrte3: bestehend.feldgroessenOrte3 } : {}) }, null, 1) + "\n");
+writeFileSync(ZIEL, JSON.stringify({ hinweis: bestehend.hinweis, feldgroessen: bestehend.feldgroessen, ...(bestehend.feldgroessenD5 && Object.keys(bestehend.feldgroessenD5).length ? { feldgroessenD5: bestehend.feldgroessenD5 } : {}), ...(bestehend.feldgroessenOrte3 && Object.keys(bestehend.feldgroessenOrte3).length ? { feldgroessenOrte3: bestehend.feldgroessenOrte3 } : {}) }, null, 1) + "\n");
 console.log(`geschrieben: ${path.relative(WURZEL, ZIEL)}`);
+if (NODE) process.exit(0);

@@ -1,5 +1,5 @@
 {
-  "hinweis": "Ergebnisskala E1 (docs/design/ergebnisskala-18-11.md, lib/resolve/ergebnis-skala.ts): je Disziplin und Format (duell | pod) knoten = Siegmarge (Duell) bzw. Spanne Platz 1 bis 4 (Pod) im nativen Motorwert an den Lagen 0,025/0,05/0,1/0,2/.../0,9/0,95/0,975 der gemessenen Verteilung (Median -> Abstand 3 bzw. Spanne 5, ab 0,975 -> 10); margeQuelle relativ = |a-b|/(a+b) fuer Seitensummen mit stark wechselnder Groessenordnung (Variationskoeffizient > 0,5); margeQuelle leistung = der Motor liefert im Duell weniger als 3 verschiedene Siegmargen, dann Leistungsabstand der Seiten (mittlere C2-PP Sieger minus Verlierer); lP5/lP50/lP95 = Perzentile der mittleren Spieler-PP (Skala C2) einer Seite -> Niveau 0,05/0,5/0,95. feldgroessen: dieselben Anker je Feldgroesse (ab 12 Siegen bzw. 6 Pods), sonst Disziplin-weit. Geschrieben von scripts/werte-ergebnisskala-aus.ts --schreibe-kalibrierung. Battlefield-Pod je Format (22.11.): pod = Fuenf-Punkte-Domination (Standard), podOrte3 = altes Gefecht je Ort fuer schon so gebuchte Spieltage; gezogen mit --nur-battlefield-pod [--format=orte3].",
+  "hinweis": "Ergebnisskala E1 (docs/design/ergebnisskala-18-11.md, lib/resolve/ergebnis-skala.ts): je Disziplin und Format (duell | pod) knoten = Siegmarge (Duell) bzw. Spanne Platz 1 bis 4 (Pod) im nativen Motorwert an den Lagen 0,025/0,05/0,1/0,2/.../0,9/0,95/0,975 der gemessenen Verteilung (Median -> Abstand 3 bzw. Spanne 5, ab 0,975 -> 10); margeQuelle relativ = |a-b|/(a+b) fuer Seitensummen mit stark wechselnder Groessenordnung (Variationskoeffizient > 0,5); margeQuelle leistung = der Motor liefert im Duell weniger als 3 verschiedene Siegmargen, dann Leistungsabstand der Seiten (mittlere C2-PP Sieger minus Verlierer); lP5/lP50/lP95 = Perzentile der mittleren Spieler-PP (Skala C2) einer Seite -> Niveau 0,05/0,5/0,95. feldgroessen: dieselben Anker je Feldgroesse (ab 12 Siegen bzw. 6 Pods), sonst Disziplin-weit. Geschrieben von scripts/werte-ergebnisskala-aus.ts --schreibe-kalibrierung. Battlefield-Pod je Format (22.11., 28.11.): pod = Fuenf Punkte frei (Standard seit 28.11., domination5frei), podD5 = Fuenf-Punkte-Domination vom 22.11. (domination5), podOrte3 = altes Gefecht je Ort fuer schon so gebuchte Spieltage; gezogen mit --nur-battlefield-pod [--format=orte3].",
   "gemessenAm": "2026-11-23",
   "quellen": [
     {
@@ -195,19 +195,19 @@
     "battlefield": {
       "pod": {
         "knoten": [
-          34.7,
-          38.7,
-          62.8,
-          84,
-          99.2,
-          123.2,
-          135,
-          146,
-          148,
-          155.2,
-          162,
-          164,
-          164
+          57.0,
+          59.1,
+          87.8,
+          111.8,
+          128.5,
+          156.1,
+          167.5,
+          177.5,
+          179.1,
+          186.5,
+          194.0,
+          197.1,
+          197.5
         ],
         "lP5": 0.433,
         "lP50": 1.325,
@@ -216,19 +216,19 @@
         "feldgroessen": {
           "2": {
             "knoten": [
-              28,
-              34,
-              42,
-              70,
-              84,
-              84,
-              96,
-              112,
-              130,
-              148,
-              156,
-              160.5,
-              161.25
+              70.7,
+              74.1,
+              74.6,
+              107.0,
+              123.9,
+              123.9,
+              131.6,
+              145.3,
+              161.7,
+              181.3,
+              190.6,
+              196.1,
+              199.1
             ],
             "lP5": 0.447,
             "lP50": 1.43,
@@ -237,19 +237,19 @@
           },
           "3": {
             "knoten": [
-              36.25,
-              38.5,
-              56,
-              74,
-              88,
-              110,
-              119,
-              134,
-              143,
-              154,
-              163,
-              164,
-              164
+              73.7,
+              75.1,
+              96.3,
+              115.2,
+              126.6,
+              146.6,
+              148.4,
+              162.5,
+              173.5,
+              186.3,
+              194.8,
+              197.9,
+              197.9
             ],
             "lP5": 0.442,
             "lP50": 1.282,
@@ -258,26 +258,27 @@
           },
           "4": {
             "knoten": [
-              118,
-              124,
-              133,
-              138,
-              145,
-              146,
-              148,
-              148,
-              155,
-              160,
-              163,
-              164.5,
-              165.25
+              146.8,
+              146.8,
+              153.5,
+              165.6,
+              172.3,
+              173.4,
+              177.6,
+              177.6,
+              185.7,
+              191.2,
+              194.8,
+              196.2,
+              197.1
             ],
             "lP5": 0.483,
             "lP50": 1.375,
             "lP95": 2.978,
             "n": 16
           }
-        }
+        },
+        "abgeleitet": "Motor-Proxy 28.11. (scripts/miss-battlefield-anker-proxy.ts): Anker von domination5 (podD5/battlefieldD5, aus drei Battle-Saves 22.11.) mit dem am Motor gemessenen Verhaeltnis domination5frei/domination5 je Feldgroesse uebertragen; bei Gelegenheit mit miss-pp-skala.ts neu ziehen."
       },
       "podOrte3": {
         "knoten": [
@@ -383,6 +384,92 @@
             "lP50": 1.709,
             "lP95": 2.647,
             "n": 8
+          }
+        }
+      },
+      "podD5": {
+        "knoten": [
+          34.7,
+          38.7,
+          62.8,
+          84,
+          99.2,
+          123.2,
+          135,
+          146,
+          148,
+          155.2,
+          162,
+          164,
+          164
+        ],
+        "lP5": 0.433,
+        "lP50": 1.325,
+        "lP95": 3.269,
+        "n": 48,
+        "feldgroessen": {
+          "2": {
+            "knoten": [
+              28,
+              34,
+              42,
+              70,
+              84,
+              84,
+              96,
+              112,
+              130,
+              148,
+              156,
+              160.5,
+              161.25
+            ],
+            "lP5": 0.447,
+            "lP50": 1.43,
+            "lP95": 3.499,
+            "n": 16
+          },
+          "3": {
+            "knoten": [
+              36.25,
+              38.5,
+              56,
+              74,
+              88,
+              110,
+              119,
+              134,
+              143,
+              154,
+              163,
+              164,
+              164
+            ],
+            "lP5": 0.442,
+            "lP50": 1.282,
+            "lP95": 3.274,
+            "n": 16
+          },
+          "4": {
+            "knoten": [
+              118,
+              124,
+              133,
+              138,
+              145,
+              146,
+              148,
+              148,
+              155,
+              160,
+              163,
+              164.5,
+              165.25
+            ],
+            "lP5": 0.483,
+            "lP50": 1.375,
+            "lP95": 2.978,
+            "n": 16
           }
         }
       }
@@ -3943,6 +4030,11 @@
   },
   "battlefieldPodQuellen": {
     "pod": {
+      "gemessenAm": "2026-11-28",
+      "format": "domination5frei",
+      "abgeleitet": "Motor-Proxy 28.11. (scripts/miss-battlefield-anker-proxy.ts): Anker von domination5 (podD5/battlefieldD5, aus drei Battle-Saves 22.11.) mit dem am Motor gemessenen Verhaeltnis domination5frei/domination5 je Feldgroesse uebertragen; bei Gelegenheit mit miss-pp-skala.ts neu ziehen."
+    },
+    "podD5": {
       "gemessenAm": "2026-11-22",
       "format": "domination5",
       "quellen": [

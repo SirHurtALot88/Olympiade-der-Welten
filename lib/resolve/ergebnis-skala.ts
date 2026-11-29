@@ -75,10 +75,11 @@ export type ErgebnisSkalaFormat = "duell" | "pod";
  * Anker-Schluessel in der Kalibrierung. `podOrte3` = Battlefield-Pod im ALTEN Format "Gefecht je Ort" (22.11.): die
  * Spannen dort (Median Platz 1-4 bei k=4: 104) passen nicht zur Fuenf-Punkte-Domination (158); `pod` gilt fuer das
  * Standardformat. Gezeigt = gebucht: ein im alten Format gebuchter Spieltag rechnet mit den alten Knoten weiter.
+ * `podD5` (28.11.): Battlefield-Pod im Format "domination5" (Stand 22.11.); `pod` ist seitdem "domination5frei".
  */
-type AnkerSchluessel = ErgebnisSkalaFormat | "podOrte3" | "duellTorwartAlt" | "duellPusteAlt" | "duellGauntletAlt" | "duellEinMassAlt" | "duellModusAnders";
+type AnkerSchluessel = ErgebnisSkalaFormat | "podOrte3" | "podD5" | "duellTorwartAlt" | "duellPusteAlt" | "duellGauntletAlt" | "duellEinMassAlt" | "duellModusAnders";
 /** Das Battlefield-Format eines Spieltags, soweit es die Pod-Anker betrifft. Andere Disziplinen kennen nur eine Variante. */
-export type PodAnkerVariante = "standard" | "orte3" | "torwartAlt" | "pusteAlt" | "gauntletAlt" | "einMassAlt" | "modusAnders";
+export type PodAnkerVariante = "standard" | "orte3" | "d5" | "torwartAlt" | "pusteAlt" | "gauntletAlt" | "einMassAlt" | "modusAnders";
 /* `torwartAlt` (Hockey, 22.11.): Duell-Anker eines Spieltags, der mit der alten Torwart-Regel gebucht wurde (`duellTorwartAlt`).
    `pusteAlt` (Basketball, 22.11.): dasselbe fuer die alte Puste-Regel (`duellPusteAlt`).
    `gauntletAlt` (Breaking, 22.11.): dasselbe fuer das alte Gauntlet-Format (`duellGauntletAlt`).
@@ -128,7 +129,7 @@ export function ergebnisSkalaAnker(
 ): ErgebnisSkalaAnker | null {
   const eintraege = KALIBRIERUNG.disziplinen?.[disciplineId];
   const alt =
-    format === "pod" && podVariante === "orte3" ? eintraege?.podOrte3 : format === "duell" && podVariante === "torwartAlt" ? eintraege?.duellTorwartAlt : format === "duell" && podVariante === "pusteAlt" ? eintraege?.duellPusteAlt : format === "duell" && podVariante === "gauntletAlt" ? eintraege?.duellGauntletAlt : format === "duell" && podVariante === "einMassAlt" ? eintraege?.duellEinMassAlt : format === "duell" && podVariante === "modusAnders" ? eintraege?.duellModusAnders : undefined;
+    format === "pod" && podVariante === "orte3" ? eintraege?.podOrte3 : format === "pod" && podVariante === "d5" ? eintraege?.podD5 : format === "duell" && podVariante === "torwartAlt" ? eintraege?.duellTorwartAlt : format === "duell" && podVariante === "pusteAlt" ? eintraege?.duellPusteAlt : format === "duell" && podVariante === "gauntletAlt" ? eintraege?.duellGauntletAlt : format === "duell" && podVariante === "einMassAlt" ? eintraege?.duellEinMassAlt : format === "duell" && podVariante === "modusAnders" ? eintraege?.duellModusAnders : undefined;
   const eintrag = alt ?? eintraege?.[format];
   if (!eintrag) return null;
   if (typeof playerCount === "number" && Number.isFinite(playerCount)) {
