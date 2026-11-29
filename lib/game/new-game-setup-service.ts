@@ -26,6 +26,7 @@ import { stempleSponsorRegelBeimAnlegen } from "@/lib/resolve/sponsor-regel";
 import { stempleVorlaeufig } from "@/lib/sponsors/sponsor-topf-stichtag";
 import { stempleEntwicklungsRegelBeimAnlegen } from "@/lib/resolve/entwicklung-regel";
 import { stempleTrainingsVorliebenBeimAnlegen } from "@/lib/resolve/trainings-vorlieben";
+import { stempleFormRegelBeimAnlegen } from "@/lib/resolve/form-regel";
 import { stempleBelastungsRegelBeimAnlegen } from "@/lib/fatigue/belastung-regel-stempel";
 import { stempleFinanzenJeSpieltagBeimAnlegen } from "@/lib/finance/finanzen-je-spieltag";
 import {
@@ -686,7 +687,7 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
     stempleMarketingBeimAnlegen(
       stempleFinanzenJeSpieltagBeimAnlegen(
         stempleBelastungsRegelBeimAnlegen(
-          stempleTrainingsVorliebenBeimAnlegen(stempleEntwicklungsRegelBeimAnlegen(stempleFormkartenRegelBeimAnlegen(stempleWertungsSkalenBeimAnlegen(stempleKapitaenBeimAnlegen(stampSponsorSystemVersion(baseGameStateBeforeSponsorOffers)))))),
+          stempleFormRegelBeimAnlegen(stempleTrainingsVorliebenBeimAnlegen(stempleEntwicklungsRegelBeimAnlegen(stempleFormkartenRegelBeimAnlegen(stempleWertungsSkalenBeimAnlegen(stempleKapitaenBeimAnlegen(stampSponsorSystemVersion(baseGameStateBeforeSponsorOffers))))))),
         ),
       ),
     ),

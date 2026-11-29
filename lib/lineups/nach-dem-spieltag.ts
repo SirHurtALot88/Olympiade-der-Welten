@@ -53,7 +53,7 @@ export type SpielerPp = {
   vonSaison: number;
 };
 
-export type FormAnteil = { id: "leistung" | "mitte" | "erschoepfung" | "verletzung"; label: string; wert: number };
+export type FormAnteil = { id: "leistung" | "mitte" | "erschoepfung" | "verletzung" | "training"; label: string; wert: number };
 
 export type FormZeile = FormMeldung & {
   /** Alle Anteile, die zusammen den Wert ergeben (ganze Zahlen, Summe = gerundeter Wert). */
@@ -175,21 +175,24 @@ export function baueSpieltagsDisziplinen(
  * Was die Modelle nicht erklaeren (Begrenzung auf 0..100, Rundung) landet im Hauptanteil, damit die
  * Summe immer genau der gebuchten Aenderung entspricht.
  */
-export function zerlegeFormAenderung(m: Pick<FormMeldung, "vorher" | "nachher" | "eingesetzt" | "bremse">): FormAnteil[] {
+export function zerlegeFormAenderung(m: Pick<FormMeldung, "vorher" | "nachher" | "eingesetzt" | "bremse" | "ueberlastung">): FormAnteil[] {
   const delta = m.nachher - m.vorher;
   const verletzt = m.bremse?.art === "verletzung";
+  // Trainings-Ueberlastung (Regel E): wird nach dem Schritt abgezogen; ohne eigenen Anteil landete sie in „Leistung" bzw. „Zug zur Mitte".
+  const training = m.ueberlastung ? -m.ueberlastung : 0;
   const roh: FormAnteil[] = [];
   if (m.eingesetzt === false) {
-    const mitte = verletzt ? FORM_RUHE_RUECKFALL * (FORM_MORAL_NEUTRAL - m.vorher) : delta;
+    const mitte = verletzt || training !== 0 ? FORM_RUHE_RUECKFALL * (FORM_MORAL_NEUTRAL - m.vorher) : delta;
     roh.push({ id: "mitte", label: "Zug zur Mitte", wert: mitte });
-    if (verletzt) roh.push({ id: "verletzung", label: "Verletzt (Formabzug)", wert: delta - mitte });
+    if (verletzt) roh.push({ id: "verletzung", label: "Verletzt (Formabzug)", wert: delta - mitte - training });
   } else {
     const erschoepfung = m.bremse?.art === "erschoepfung" ? -FORM_LERN_RATE * m.bremse.punkte : 0;
     const verletzung = verletzt ? -FORM_VERLETZUNG_ABZUG : 0;
-    roh.push({ id: "leistung", label: "Leistung gegen Erwartung", wert: delta - erschoepfung - verletzung });
+    roh.push({ id: "leistung", label: "Leistung gegen Erwartung", wert: delta - erschoepfung - verletzung - training });
     if (erschoepfung !== 0) roh.push({ id: "erschoepfung", label: "Erschöpfung", wert: erschoepfung });
     if (verletzung !== 0) roh.push({ id: "verletzung", label: "Verletzt (Formabzug)", wert: verletzung });
   }
+  if (training !== 0) roh.push({ id: "training", label: "Training zu hart", wert: training });
   // Ganze Zahlen; die Rundungsdifferenz geht an den groessten Anteil, damit Summe == Math.round(delta).
   const ziel = Math.round(delta);
   const ganz = roh.map((x) => ({ ...x, wert: Math.round(x.wert) }));
