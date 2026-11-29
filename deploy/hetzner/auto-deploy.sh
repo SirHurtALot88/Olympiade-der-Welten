@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Oly Auto-Deploy
 # Prueft, ob auf dem GitHub-Branch (Standard: main) neue Commits liegen, und
-# baut/startet Oly nur dann neu. Als Cron alle paar Minuten laufen lassen:
+# zieht (seit 29.11. aus GHCR, nicht mehr lokal gebaut) und startet Oly nur dann neu. Als Cron alle paar Minuten laufen lassen:
 #   */5 * * * * /root/Olympiade-der-Welten/deploy/hetzner/auto-deploy.sh >> /var/log/oly-deploy.log 2>&1
 #
 # Nutzt den bereits gespeicherten Git-Zugang (credential.helper store) — es
@@ -107,14 +107,60 @@ if grep -q -v -E "$LEC_MUSTER" <<<"$DATEIEN"; then OLY_BERUEHRT=1; fi
 
 compose() { docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" "$@"; }
 
+# Image-Bezug (29.11.): der Server baut oly-app NICHT mehr selbst (3,7 GB RAM, `next build` scheiterte seit
+# 23.11. mit ERR_WORKER_OUT_OF_MEMORY). GitHub Actions baut bei jedem Push auf main das Image und schiebt es
+# nach GHCR (.github/workflows/oly-image.yml, Tag sha-<voller commit>); hier wird nur gezogen.
+# Rueckfall: OLY_DEPLOY_LOKAL_BAUEN=1 in deploy/hetzner/.env baut wieder lokal (altes Verhalten).
+IMAGE_REPO="ghcr.io/sirhurtalot88/olympiade-der-welten/oly-app"
+WARTE_DATEI="${OLY_DEPLOY_WARTE_DATEI:-/var/lib/oly-deploy/oly-app-warte}"
+LEC_STAND_DATEI="${OLY_DEPLOY_LEC_STAND_DATEI:-/var/lib/oly-deploy/lec-app-gebaut}"
+WARTE_MAX_SEKUNDEN=1200
+LOKAL_BAUEN="${OLY_DEPLOY_LOKAL_BAUEN:-$(grep -E '^OLY_DEPLOY_LOKAL_BAUEN=' "$ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d "\"'" || true)}"
+
+# Rueckgabe: 0 = fertig, 2 = Image noch nicht in GHCR (spaeter erneut versuchen), 1 = Fehler.
+oly_app_aus_ghcr() {
+  local tag="sha-${REMOTE}"
+  # Hoechstens ~4 Minuten je Cron-Lauf (der Cron laeuft alle 5 Minuten, Laeufe sollen nicht ueberlappen).
+  if ! OLY_IMAGE_TAG="$tag" timeout 240 docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" pull oly-app; then
+    return 2
+  fi
+  OLY_IMAGE_TAG="$tag" compose up -d oly-app || return 1
+  # Standard-Tag `main` lokal auf den laufenden Stand zeigen lassen: ein spaeteres `compose up -d` von Hand
+  # (ohne OLY_IMAGE_TAG) ersetzt den Container dann nicht durch ein anderes Image.
+  docker tag "${IMAGE_REPO}:${tag}" "${IMAGE_REPO}:main" || true
+  # Alte sha-Images wegraeumen (nur Images, nie Volumes; ein laufender Container haelt seines fest).
+  docker images --format '{{.Repository}}:{{.Tag}}' "$IMAGE_REPO" | grep ':sha-' | grep -v ":${tag}\$" \
+    | xargs -r docker rmi >/dev/null 2>&1 || true
+  return 0
+}
+
+OLY_ERGEBNIS=1
 if [ "$OLY_BERUEHRT" = "1" ]; then
-  log "Oly-relevante Aenderungen -- baue und starte oly-app neu ..."
-  if compose build --pull oly-app && compose up -d oly-app; then
+  if [ "$LOKAL_BAUEN" = "1" ]; then
+    log "Oly-relevante Aenderungen -- baue und starte oly-app lokal neu (OLY_DEPLOY_LOKAL_BAUEN=1) ..."
+    if compose build --pull oly-app && compose up -d oly-app; then OLY_ERGEBNIS=0; else OLY_ERGEBNIS=1; fi
+  else
+    log "Oly-relevante Aenderungen -- ziehe Image sha-${REMOTE:0:7} aus GHCR und starte oly-app neu ..."
+    if oly_app_aus_ghcr; then OLY_ERGEBNIS=0; else OLY_ERGEBNIS=$?; fi
+  fi
+  if [ "$OLY_ERGEBNIS" = "0" ]; then
     log "oly-app: Deploy fertig."
     echo "$REMOTE" > "$STAND_DATEI" 2>/dev/null || log "WARNUNG: Stand-Datei $STAND_DATEI nicht schreibbar."
-    rm -f "$FEHL_DATEI" 2>/dev/null || true
+    rm -f "$FEHL_DATEI" "$WARTE_DATEI" 2>/dev/null || true
+  elif [ "$OLY_ERGEBNIS" = "2" ]; then
+    # Image noch nicht da (CI baut noch): kein Fehlversuch, der naechste Cron-Lauf probiert es wieder.
+    WARTE_SHA=""; WARTE_SEIT=0
+    if [ -f "$WARTE_DATEI" ]; then read -r WARTE_SHA WARTE_SEIT < "$WARTE_DATEI" || true; fi
+    if [ "${WARTE_SHA:-}" != "$REMOTE" ]; then WARTE_SEIT="$(date +%s)"; echo "$REMOTE $WARTE_SEIT" > "$WARTE_DATEI" 2>/dev/null || true; fi
+    if [ $(( $(date +%s) - ${WARTE_SEIT:-0} )) -lt "$WARTE_MAX_SEKUNDEN" ]; then
+      log "Image sha-${REMOTE:0:7} noch nicht in GHCR (CI baut?) -- naechster Cron-Lauf versucht es erneut."
+    else
+      log "FEHLER: Image sha-${REMOTE:0:7} nach 20 Minuten nicht in GHCR -- Workflow 'oly-app-Image' pruefen; naechster Versuch in einer Stunde."
+      echo "$REMOTE $(date +%s)" > "$FEHL_DATEI" 2>/dev/null || true
+      rm -f "$WARTE_DATEI" 2>/dev/null || true
+    fi
   else
-    log "FEHLER: oly-app-Build/-Start fehlgeschlagen (Stand ${REMOTE:0:7}) -- naechster Versuch in einer Stunde."
+    log "FEHLER: oly-app-Deploy fehlgeschlagen (Stand ${REMOTE:0:7}) -- naechster Versuch in einer Stunde."
     log "        Platte: $(df -h / | tail -1 | awk '{print $4" frei von "$2}') · Volume: $(df -h /mnt/HC_Volume_106761772 2>/dev/null | tail -1 | awk '{print $4" frei von "$2}')"
     echo "$REMOTE $(date +%s)" > "$FEHL_DATEI" 2>/dev/null || true
   fi
@@ -123,10 +169,14 @@ else
   echo "$REMOTE" > "$STAND_DATEI" 2>/dev/null || true
 fi
 
-if [ "$LEC_BERUEHRT" = "1" ]; then
+# Wiederholungslaeufe (oly-app wartet auf das Image) bauen lec-app nicht jedes Mal neu.
+if [ "$LEC_BERUEHRT" = "1" ] && [ "$(cat "$LEC_STAND_DATEI" 2>/dev/null || true)" = "$REMOTE" ]; then
+  log "lec-app: Stand ${REMOTE:0:7} bereits gebaut."
+elif [ "$LEC_BERUEHRT" = "1" ]; then
   log "LEC-relevante Aenderungen -- baue und starte lec-app neu ..."
   if compose build --pull lec-app && compose up -d lec-app; then
     log "lec-app: Deploy fertig."
+    echo "$REMOTE" > "$LEC_STAND_DATEI" 2>/dev/null || true
   else
     log "WARNUNG: lec-app-Build/-Start fehlgeschlagen -- oly-app bleibt davon unberuehrt."
   fi

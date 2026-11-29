@@ -1,0 +1,84 @@
+name: oly-app-Image
+
+# Baut das oly-app-Image in GitHub Actions und schiebt es nach GHCR (29.11.). Der Hetzner-Server
+# (3,7 GB RAM) baut nicht mehr selbst: `next build` scheiterte dort seit 23.11. mit
+# ERR_WORKER_OUT_OF_MEMORY. Er zieht nur noch `sha-<commit>` (deploy/hetzner/auto-deploy.sh).
+# Doku: docs/design/deploy-ghcr-29-11.md
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Nie abbrechen: jeder main-Commit braucht sein eigenes sha-Tag, sonst wartet der Server vergeblich.
+concurrency:
+  group: oly-image-main
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/sirhurtalot88/olympiade-der-welten/oly-app
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      # Weiche wie in ci.yml: aendert ein Push NUR Kartenschmiede/LEC, wird nichts gebaut. Damit der
+      # Server trotzdem ein sha-Tag fuer diesen Commit findet, bekommt das aktuelle `main`-Image
+      # einfach ein zweites Tag (Sekunden statt Minuten).
+      - id: weiche
+        env:
+          BASIS: ${{ github.event_name == 'push' && github.event.before || '' }}
+        run: echo "nur_nebenprojekt=$(bash scripts/ci-nur-kartenschmiede.sh "$BASIS")" | tee -a "$GITHUB_OUTPUT"
+
+      - id: stempel
+        run: echo "datum=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Nur Nebenprojekt -- bestehendes Image zusaetzlich mit sha-Tag versehen
+        id: retag
+        if: steps.weiche.outputs.nur_nebenprojekt == 'true'
+        continue-on-error: true
+        run: docker buildx imagetools create --tag "$IMAGE:sha-${{ github.sha }}" "$IMAGE:main"
+
+      - name: Image bauen und nach GHCR schieben
+        if: steps.weiche.outputs.nur_nebenprojekt != 'true' || steps.retag.outcome == 'failure'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:main
+            ${{ env.IMAGE }}:sha-${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          # Gleiche Build-Args wie deploy/hetzner/docker-compose.yml. Werte aus Repository-Variablen
+          # (Settings > Secrets and variables > Actions > Variables); leer = Standard.
+          build-args: |
+            NEXT_PUBLIC_OLY_BUILD_SHA=${{ github.sha }}
+            NEXT_PUBLIC_OLY_BUILD_DATE=${{ steps.stempel.outputs.datum }}
+            NEXT_PUBLIC_OLY_PP_SKALA=${{ vars.OLY_PP_SKALA }}
+            NEXT_PUBLIC_OLY_ERGEBNIS_SKALA=${{ vars.OLY_ERGEBNIS_SKALA }}
+            NEXT_PUBLIC_OLY_PP_TAGESANKER=${{ vars.OLY_PP_TAGESANKER }}
+            NEXT_PUBLIC_OLY_CLIMBING_FORMAT=${{ vars.OLY_CLIMBING_FORMAT }}
+            NEXT_PUBLIC_OLY_BATTLEFIELD_FORMAT=${{ vars.OLY_BATTLEFIELD_FORMAT }}
+            NEXT_PUBLIC_OLY_HOCKEY_TORWART=${{ vars.OLY_HOCKEY_TORWART }}
+            NEXT_PUBLIC_OLY_BASKETBALL_PUSTE=${{ vars.OLY_BASKETBALL_PUSTE }}
+            NEXT_PUBLIC_OLY_BASKETBALL_REGEL=${{ vars.OLY_BASKETBALL_REGEL }}
+            NEXT_PUBLIC_OLY_BREAKING_FORMAT=${{ vars.OLY_BREAKING_FORMAT }}
+            NEXT_PUBLIC_OLY_WERTUNG_EIN_MASS=${{ vars.OLY_WERTUNG_EIN_MASS }}
+            NEXT_PUBLIC_OLY_WERTUNG_EIN_MASS_AB=${{ vars.OLY_WERTUNG_EIN_MASS_AB }}
+            NEXT_PUBLIC_OLY_WERTUNGSMODUS=${{ vars.OLY_WERTUNGSMODUS }}

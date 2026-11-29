@@ -1,5 +1,10 @@
 services:
   oly-app:
+    # GHCR-Image (29.11.): gebaut von .github/workflows/oly-image.yml, der Server zieht es nur
+    # (`docker compose pull oly-app`, auto-deploy.sh setzt OLY_IMAGE_TAG=sha-<commit>). Der build-Block
+    # darunter bleibt als Notweg (OLY_DEPLOY_LOKAL_BAUEN=1): `compose build` baut und taggt unter
+    # genau diesem Namen, `pull` und `up -d` ohne `--build` bauen nie von selbst.
+    image: ghcr.io/sirhurtalot88/olympiade-der-welten/oly-app:${OLY_IMAGE_TAG:-main}
     build:
       context: ../..
       dockerfile: Dockerfile
