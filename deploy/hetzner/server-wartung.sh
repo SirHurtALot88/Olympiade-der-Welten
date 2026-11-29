@@ -14,7 +14,7 @@
 #   bericht     (Standard) nur lesen: Platte, Docker-Belegung, Deploy-Log, Repo-Stand, Container, Health.
 #   aufraeumen  docker system prune -af (OHNE --volumes), Builder-Cache, apt-get clean, alte Journale,
 #               git gc im Server-Repo. Fasst nie Volumes, Spielstaende oder laufende Container an.
-#   neu-bauen   Server-Repo per --ff-only auf origin/main ziehen und oly-app neu bauen und starten
+#   neu-bauen   Server-Repo per --ff-only auf origin/main ziehen und oly-app-Image aus GHCR ziehen und starten (lokaler Build nur mit OLY_DEPLOY_LOKAL_BAUEN=1)
 #               (wie auto-deploy.sh). Bricht ab, wenn das Repo lokale Aenderungen oder Commits hat.
 #   alles       aufraeumen, dann neu-bauen, dann bericht.
 #
@@ -86,15 +86,36 @@ neu_bauen() {
   echo "Stand: $(git log --oneline -1)"
   export NEXT_PUBLIC_OLY_BUILD_SHA="$(git rev-parse HEAD)"
   export NEXT_PUBLIC_OLY_BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  kopf "oly-app bauen und starten"
-  if docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" build --pull oly-app 2>&1 | tail -40 \
-     && docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" up -d oly-app 2>&1 | tail -5; then
+  # Seit 29.11. baut der Server nicht mehr selbst (3,7 GB RAM): das Image kommt aus GHCR
+  # (.github/workflows/oly-image.yml). Lokal gebaut wird nur mit OLY_DEPLOY_LOKAL_BAUEN=1 in der .env.
+  IMAGE_REPO="ghcr.io/sirhurtalot88/olympiade-der-welten/oly-app"
+  LOKAL_BAUEN="${OLY_DEPLOY_LOKAL_BAUEN:-$(grep -E '^OLY_DEPLOY_LOKAL_BAUEN=' "$ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d "\"'" || true)}"
+  if [ "$LOKAL_BAUEN" = "1" ]; then
+    kopf "oly-app lokal bauen und starten (OLY_DEPLOY_LOKAL_BAUEN=1)"
+    if docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" build --pull oly-app 2>&1 | tail -40 \
+       && docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" up -d oly-app 2>&1 | tail -5; then
+      ERFOLG=1
+    else
+      ERFOLG=0
+    fi
+  else
+    TAG="sha-$(git rev-parse HEAD)"
+    kopf "oly-app: Image $TAG aus GHCR ziehen und starten"
+    if OLY_IMAGE_TAG="$TAG" docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" pull oly-app 2>&1 | tail -10 \
+       && OLY_IMAGE_TAG="$TAG" docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" up -d oly-app 2>&1 | tail -5; then
+      docker tag "$IMAGE_REPO:$TAG" "$IMAGE_REPO:main" || true
+      ERFOLG=1
+    else
+      ERFOLG=0
+    fi
+  fi
+  if [ "$ERFOLG" = "1" ]; then
     mkdir -p /var/lib/oly-deploy
     git rev-parse HEAD > /var/lib/oly-deploy/oly-app-gebaut
     rm -f /var/lib/oly-deploy/oly-app-fehlversuch
-    echo "oly-app: neu gebaut auf $(git rev-parse --short HEAD)"
+    echo "oly-app: neu gestartet auf $(git rev-parse --short HEAD)"
   else
-    echo "FEHLER: Build oder Start fehlgeschlagen (Ausgabe oben)."
+    echo "FEHLER: Image-Bezug oder Start fehlgeschlagen (Ausgabe oben; liegt das Image fuer diesen Commit schon in GHCR?)."
     return 1
   fi
   docker image prune -f >/dev/null 2>&1 || true

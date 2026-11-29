@@ -10,6 +10,7 @@ import { formatLeagueTierShortLabel } from "@/lib/season/league-history";
 import { TabDisziplinen } from "./TabDisziplinen";
 import { TabEntwicklung, type TrainingSteuerung } from "./TabEntwicklung";
 import { TabKarriere } from "./TabKarriere";
+import { TabAchievements } from "./TabAchievements";
 import { TabLeistung } from "./TabLeistung";
 import { TabUeberblick } from "./TabUeberblick";
 import { TabVertrag, type VertragsAktionen } from "./TabVertrag";
@@ -156,6 +157,7 @@ export default function SpielerprofilSeite({
       {activeTab === "development" ? <TabEntwicklung data={data} modell={modell} training={training} /> : null}
       {activeTab === "contract" ? <TabVertrag data={data} modell={modell} aktionen={aktionen} /> : null}
       {activeTab === "career" ? <TabKarriere data={data} /> : null}
+      {activeTab === "achievements" ? <TabAchievements data={data} /> : null}
     </div>
   );
 }

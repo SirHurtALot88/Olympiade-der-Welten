@@ -78,3 +78,53 @@ describe("Server-Build: Typpruefung nur in der CI (29.11., ERR_WORKER_OUT_OF_MEM
     expect(CI).not.toContain("OLY_BUILD_OHNE_TYPPRUEFUNG");
   });
 });
+
+describe("GHCR-Image statt Server-Build (29.11., 3,7 GB RAM)", () => {
+  const IMAGE_WF = readFileSync(join(ROOT, ".github/workflows/oly-image.yml"), "utf8");
+  const COMPOSE = readFileSync(join(ROOT, "deploy/hetzner/docker-compose.yml"), "utf8");
+  const IMAGE = "ghcr.io/sirhurtalot88/olympiade-der-welten/oly-app";
+
+  it("Workflow baut bei Push auf main, darf nach GHCR schreiben und setzt die Tags main + sha", () => {
+    expect(IMAGE_WF).toMatch(/^on:\n  push:\n    branches: \[main\]/m);
+    expect(IMAGE_WF).toContain("workflow_dispatch:");
+    expect(IMAGE_WF).toMatch(/^permissions:\n  contents: read\n  packages: write/m);
+    expect(IMAGE_WF).toContain(IMAGE);
+    expect(IMAGE_WF).toContain(":sha-${{ github.sha }}");
+    expect(IMAGE_WF).toContain("cache-to: type=gha");
+    expect(IMAGE_WF).toContain("scripts/ci-nur-kartenschmiede.sh");
+  });
+
+  it("reicht alle NEXT_PUBLIC-Build-Args der Compose-Datei durch", () => {
+    const argsCompose = [...COMPOSE.matchAll(/^\s+(NEXT_PUBLIC_OLY_[A-Z_]+):/gm)].map((m) => m[1]);
+    expect(argsCompose.length).toBeGreaterThan(10);
+    for (const arg of argsCompose) expect(IMAGE_WF).toContain(`${arg}=`);
+  });
+
+  it("Compose kennt das Image und behaelt den build-Block als Notweg", () => {
+    expect(COMPOSE).toContain(`image: ${IMAGE}:\${OLY_IMAGE_TAG:-main}`);
+    expect(COMPOSE).toMatch(/oly-app:\n[\s\S]*?\n    build:\n/);
+  });
+
+  it("auto-deploy zieht das Image, baut nur mit OLY_DEPLOY_LOKAL_BAUEN=1 und wartet ohne Fehlversuch", () => {
+    expect(DEPLOY).toContain("pull oly-app");
+    expect(DEPLOY).toContain('OLY_IMAGE_TAG="$tag"');
+    expect(DEPLOY).toContain("OLY_DEPLOY_LOKAL_BAUEN");
+    expect(DEPLOY).toContain("timeout 240");
+    expect(DEPLOY).toContain("WARTE_MAX_SEKUNDEN=1200");
+    // der lokale Build von oly-app steht nur noch im Rueckfall-Zweig
+    expect(DEPLOY.match(/compose build --pull oly-app/g)?.length).toBe(1);
+    expect(DEPLOY.indexOf("compose build --pull oly-app")).toBeGreaterThan(DEPLOY.indexOf('"$LOKAL_BAUEN" = "1"'));
+  });
+
+  it("raeumt nur Images, nie Volumes", () => {
+    const code = DEPLOY.split("\n").filter((z) => !z.trim().startsWith("#")).join("\n");
+    expect(code).not.toMatch(/--volumes|volume (rm|prune)|down -v/);
+    expect(code).toContain("docker image prune -f");
+  });
+
+  it("server-wartung neu-bauen zieht das Image und baut nur mit dem Schalter", () => {
+    expect(WARTUNG_CODE).toContain("OLY_DEPLOY_LOKAL_BAUEN");
+    expect(WARTUNG_CODE).toContain("pull oly-app");
+    expect(WARTUNG_CODE).toContain('TAG="sha-$(git rev-parse HEAD)"');
+  });
+});
