@@ -36,8 +36,8 @@ export const FEHLER_TEXTE: Record<string, string> = {
   auto_pick_ist_an: "Auto-Pick ist an — dein GM pickt für dich.",
   team_ist_ki: "Dieses Team wird von der KI geführt.",
   team_nicht_im_draft: "Dieses Team ist nicht im Draft.",
-  kader_voll: "Dein Kader ist voll (14 Spieler).",
-  kader_unter_minimum: "Du brauchst mindestens 8 Spieler.",
+  kader_voll: "Dein Kader ist voll (Höchstzahl erreicht).",
+  kader_unter_minimum: "Du brauchst mindestens den Mindestkader.",
   spieler_vergeben: "Der Spieler ist schon weg.",
   spieler_unbekannt: "Den Spieler gibt es nicht mehr.",
   reserve_fuer_pflichtplaetze: "Das lässt zu wenig Geld für die Pflichtplätze.",
@@ -48,7 +48,7 @@ export const FEHLER_TEXTE: Record<string, string> = {
   liga_draft_fehlt: "Für diese Saison gibt es keinen Draft.",
   liga_draft_modus_aus: "Der Liga-Draft ist auf diesem Server nicht eingeschaltet.",
   erwarteteNr_fehlt: "Der Stand ist noch nicht geladen — ich lade neu.",
-  auslassen_unter_mindestkader: "Auslassen geht nicht mehr: die restlichen Runden reichen sonst nicht bis zu 8 Spielern.",
+  auslassen_unter_mindestkader: "Auslassen geht nicht mehr: die restlichen Runden reichen sonst nicht bis zum Mindestkader.",
   draft_schon_fertig: "Der Draft dieser Saison ist schon abgeschlossen.",
   nur_saison_1: "Der Draft gibt es nur im Aufbau von Saison 1.",
   saison_laeuft_schon: "Die Saison läuft schon — ein Draft ist jetzt nicht mehr möglich.",
@@ -98,7 +98,7 @@ export function auslassenSperrGrund(mein: { darfAuslassen: boolean; autoPick: bo
   if (mein.autoPick) return "Auto-Pick ist an — dein GM pickt für dich.";
   if (mein.status === "nachzug") return "Im Nachzug gibt es keine Reihenfolge, die man auslassen könnte.";
   if (!mein.amZug) return "Du kannst nur am eigenen Zug auslassen.";
-  return "Die restlichen Runden würden nicht mehr bis zu 8 Spielern reichen.";
+  return "Die restlichen Runden würden nicht mehr bis zum Mindestkader reichen.";
 }
 
 export function fertigSperrGrund(mein: { darfFertig: boolean; kader: number }, minKader: number): string | null {

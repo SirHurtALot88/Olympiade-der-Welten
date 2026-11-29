@@ -6,7 +6,6 @@ import { attachTeamLogoPath, getMediaMappingSummary, hydrateGameStateMedia } fro
 import { loadImportedPlayerStats } from "@/lib/data/playerStatsAdapter";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { getTeamPlayerMax } from "@/lib/foundation/roster-limits";
-import { verschiebeIdentitaetsOpt } from "@/lib/foundation/kader-mess-verschiebung";
 import { buildTeamStrategyProfileMap } from "@/lib/foundation/team-strategy-profiles";
 import { createPlayerBaselinesForPlayers } from "@/lib/players/player-baseline-service";
 import { loadSeasonManagementReferenceRows, mapSeasonManagementRowsToTeams } from "@/lib/foundation/season-management-sheet";
@@ -273,8 +272,8 @@ export function loadSourceTeams(): Team[] {
 }
 
 export function loadSourceTeamIdentities(): TeamIdentity[] {
-  // Mess-Schalter OLY_MESS_KADER_PLUS (nur Messlaeufe): Team-Opt verschoben; ohne Variable unveraendert.
-  return verschiebeIdentitaetsOpt(structuredClone(teamIdentitiesSource as TeamIdentity[]));
+  // Die Kader-Regel (lib/resolve/kader-regel.ts) verschiebt Team-Opt und -Minimum erst im Spielstand (`withNormalizedTeamIdentityOverrides`).
+  return structuredClone(teamIdentitiesSource as TeamIdentity[]);
 }
 
 export function loadSourcePlayerTeamMapping(): MappingRow[] {

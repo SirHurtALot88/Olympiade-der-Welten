@@ -137,7 +137,7 @@ describe("Star-Tier: Renderpfade", () => {
   });
 
   it("laesst die Scouting-Portraits bewusst ohne Rahmen (Fog-of-War)", () => {
-    const scoutText = read("app/foundation/scouting-center-v2/ScoutingCenterV2NewLook.tsx");
+    const scoutText = read("app/foundation/scouting-modern/ScoutingModern.tsx");
     // Ein Star-Rahmen an einem ungescouteten Spieler wuerde genau die
     // Einordnung verraten, die der Fog verdeckt — deshalb steht dort keiner.
     expect(scoutText).not.toContain("PlayerStarFrame");

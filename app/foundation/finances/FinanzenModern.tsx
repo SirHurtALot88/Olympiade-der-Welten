@@ -14,7 +14,7 @@ import { BcHero, BcReiter, BcIcon } from "@/components/foundation/broadcast";
 import { apronKonjunkturKurzhinweis } from "@/lib/finance/apron-konjunktur-hinweis";
 import { buildOperatingGuvHoverText } from "@/lib/finance/guv-breakdown";
 import { buildFinanzSeiteModell, type FinanzSeiteModell, type VerlaufPunkt } from "@/lib/finance/finanzseite-modell";
-import { ALLES_PUFFER_ANTEIL, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
+import { ALLES_PUFFER_ANTEIL, pflichtKaderFuer, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
 import { vorstandFordertAlleAufEineKarte } from "@/lib/finance/vorstand-budget-aktionen";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
@@ -824,7 +824,7 @@ function BudgetsAnsicht({
         </div>
         <div>
           <span>
-            <b>Pflichtkader (8 Spieler)</b>
+            <b>Pflichtkader ({pflichtKaderFuer(gameState)} Spieler)</b>
             <small>bleibt immer auffüllbar</small>
           </span>
           <span className="fin-marke is-leer">AUSNAHME</span>

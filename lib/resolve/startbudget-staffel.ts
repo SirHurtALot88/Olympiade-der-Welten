@@ -19,6 +19,7 @@
  * `OLY_STARTBUDGET_STAFFEL` leer = neu, "0" / "aus" / "alt" = neue Spiele ohne Aufschlag.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { kaderStartkasseFuerNeuesSpiel } from "@/lib/resolve/kader-regel";
 
 export type StartbudgetStaffelRegel = "alt" | "neu";
 
@@ -26,6 +27,11 @@ export type StartbudgetStaffelStempel = {
   regel: StartbudgetStaffelRegel;
   /** Aufschlag je Team in C (bei "alt" leer). */
   aufschlag: Record<string, number>;
+  /**
+   * KADER-REGEL (29.11., lib/resolve/kader-regel.ts): der im Aufschlag enthaltene Startkassen-Zuschlag je Team (40 C bei "plus2",
+   * im Messlauf 80 C bei "plus4"). Fehlt, wenn das Spiel ohne die Regel angelegt wurde.
+   */
+  kaderStartkasse?: number;
 };
 
 export const STAFFEL_SOCKEL_C = 20;
@@ -45,7 +51,19 @@ export function staffelAufschlag(platz: number, anzahl: number): number {
  * Der Stempel fuer ein neues Spiel. Platz nach Startbudget absteigend, Gleichstand nach teamId (wie `buildStartRankByTeamId`).
  * Der Aufschlag haengt nur am Platz, nie am Betrag.
  */
-export function startbudgetStaffelFuerNeuesSpiel(teams: ReadonlyArray<{ teamId: string; budget?: number | null }>): StartbudgetStaffelStempel {
+export function startbudgetStaffelFuerNeuesSpiel(
+  teams: ReadonlyArray<{ teamId: string; budget?: number | null }>,
+  kaderStartkasse: number = kaderStartkasseFuerNeuesSpiel(),
+): StartbudgetStaffelStempel {
+  const stempel = staffelOhneKaderRegel(teams);
+  if (!(kaderStartkasse > 0)) return stempel;
+  // Kader-Regel (29.11., Chris: „+2 und +40 mio zum standard fuer alle teams“): jeder bekommt denselben Zuschlag obendrauf, die Reihenfolge der Staffel bleibt.
+  const aufschlag: Record<string, number> = {};
+  for (const team of teams) aufschlag[team.teamId] = (stempel.aufschlag[team.teamId] ?? 0) + kaderStartkasse;
+  return { ...stempel, aufschlag, kaderStartkasse };
+}
+
+function staffelOhneKaderRegel(teams: ReadonlyArray<{ teamId: string; budget?: number | null }>): StartbudgetStaffelStempel {
   const regel = startbudgetStaffelSchalter();
   if (regel === "alt") return { regel, aufschlag: {} };
   const sortiert = [...teams].sort((a, b) => (b.budget ?? 0) - (a.budget ?? 0) || a.teamId.localeCompare(b.teamId));

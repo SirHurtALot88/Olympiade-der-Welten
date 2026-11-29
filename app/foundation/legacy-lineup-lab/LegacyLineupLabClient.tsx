@@ -348,9 +348,11 @@ type LegacyLineupLabClientProps = {
   defaultTeamId?: string;
   highlightMissingSlots?: boolean;
   focusMissingRequestKey?: string | null;
-  initialDraftBoardView?: "lineup" | "formBoard";
-  draftBoardView?: "lineup" | "formBoard";
-  onDraftBoardViewChange?: (view: "lineup" | "formBoard") => void;
+  initialDraftBoardView?: "lineup" | "formBoard" | "formBilanz";
+  draftBoardView?: "lineup" | "formBoard" | "formBilanz";
+  onDraftBoardViewChange?: (view: "lineup" | "formBoard" | "formBilanz") => void;
+  /** Form-Bilanz (29.11.): wird anstelle von Einsatzliste und Formplan gezeigt, solange der Reiter "formBilanz" aktiv ist; der Client bleibt gemountet (Entwurf bleibt). */
+  formBilanzSlot?: ReactNode;
   shellControlledDraftBoardView?: boolean;
   onDraftBoardViewApplied?: () => void;
   activeOwnerId?: string | null;
@@ -1137,11 +1139,11 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
   const [draggedActivePlayerId, setDraggedActivePlayerId] = useState<string | null>(null);
   const [focusedDisciplineSide, setFocusedDisciplineSide] = useState<"d1" | "d2">("d1");
   const [activeMissingHighlightKey, setActiveMissingHighlightKey] = useState<string | null>(null);
-  const [internalDraftBoardView, setInternalDraftBoardView] = useState<"lineup" | "formBoard">(
+  const [internalDraftBoardView, setInternalDraftBoardView] = useState<"lineup" | "formBoard" | "formBilanz">(
     props.draftBoardView ?? props.initialDraftBoardView ?? "lineup",
   );
   const draftBoardView = props.draftBoardView ?? internalDraftBoardView;
-  const setDraftBoardView = (view: "lineup" | "formBoard") => {
+  const setDraftBoardView = (view: "lineup" | "formBoard" | "formBilanz") => {
     props.onDraftBoardViewChange?.(view);
     if (props.draftBoardView == null) {
       setInternalDraftBoardView(view);
@@ -6395,6 +6397,9 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     // Früher rendere der Client dennoch immer die Einsatzliste (LineupNewLook), sodass der Formplan-Tab
     // nichts anzeigte ("Seite funktioniert nicht"). Das bereits vollständig gebaute FormBoardPanel wird
     // hier jetzt gemountet und mit den vorhandenen Handlern/Derivations versorgt.
+    if (draftBoardView === "formBilanz" && props.formBilanzSlot) {
+      return <>{props.formBilanzSlot}</>;
+    }
     if (draftBoardView === "formBoard") {
       return (
         <FormBoardPanel

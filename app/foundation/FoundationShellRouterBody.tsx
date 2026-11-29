@@ -2,6 +2,7 @@
 /* eslint-disable */
 // AUTO-GENERATED render body extracted from the Foundation page component.
 // Contains the real Foundation shell UI (previously the monolith return block).
+import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { useTrainingLook } from "@/lib/training/training-look";
 import dynamic from "next/dynamic";
 import { getSeasonEndPayoutStatus } from "@/lib/season/season-end-sponsor-payout-status";
@@ -179,7 +180,7 @@ const FacilitiesV2Client = dynamic(() => import("@/app/foundation/facilities-v2/
   ssr: false,
   loading: () => <FoundationPanelSkeleton label="Gebäude werden geladen…" />,
 });
-const ScoutingCenterV2Client = dynamic(() => import("@/app/foundation/scouting-center-v2/ScoutingCenterV2Client"), {
+const ScoutingModern = dynamic(() => import("@/app/foundation/scouting-modern/ScoutingModern"), {
   ssr: false,
   loading: () => <FoundationPanelSkeleton label="Scouting wird geladen…" />,
 });
@@ -216,7 +217,7 @@ const SpielerModern = dynamic(
     loading: () => <FoundationPanelSkeleton label="Spielerliste wird geladen…" />,
   },
 );
-const FoundationTeamSettingsHost = dynamic(() => import("@/app/foundation/team-settings/FoundationTeamSettingsHost"), {
+const EinstellungenModern = dynamic(() => import("@/app/foundation/einstellungen-modern/EinstellungenModern"), {
   ssr: false,
   loading: () => <FoundationPanelSkeleton label="Team-Einstellungen werden geladen…" />,
 });
@@ -247,6 +248,10 @@ const SaisonendeFeier = dynamic(() => import("@/app/foundation/saisonende-feier/
 const FoundationMerklisteHost = dynamic(() => import("@/app/foundation/merkliste-v2/FoundationMerklisteHost"), {
   ssr: false,
   loading: () => <FoundationPanelSkeleton label="Merkliste wird geladen…" />,
+});
+const FormBilanzModern = dynamic(() => import("@/app/foundation/form-bilanz/FormBilanzModern"), {
+  ssr: false,
+  loading: () => <FoundationPanelSkeleton label="Form-Bilanz wird geladen…" />,
 });
 const SpielplanModern = dynamic(() => import("@/app/foundation/spielplan-modern/SpielplanModern"), {
   ssr: false,
@@ -1217,13 +1222,14 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               items={[
                 { id: "lineup", label: "Taktik" },
                 { id: "formBoard", label: "Formplan" },
+                { id: "formBilanz", label: "Form-Bilanz" },
               ]}
               activeId={lineupDraftBoardViewRequest ?? lineupDraftBoardView}
               onSelect={(id) => {
-                const nextView = id === "formBoard" ? "formBoard" : "lineup";
+                const nextView = id === "formBoard" ? "formBoard" : id === "formBilanz" ? "formBilanz" : "lineup";
                 setLineupDraftBoardView(nextView);
                 setLineupDraftBoardViewRequest(null);
-                syncFoundationViewInUrl("lineup", nextView === "formBoard" ? "formplan" : "lineup", null, { push: true });
+                syncFoundationViewInUrl("lineup", nextView === "formBoard" ? "formplan" : nextView === "formBilanz" ? "formbilanz" : "lineup", null, { push: true });
               }}
             />
           ) : activeView === "inboxV2" ? (
@@ -1235,7 +1241,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           ) : activeView === "scoutingCenterV2" ? (
             // S3 (Audit „markt"): der separate "Empfehlungen"-Reiter bestand am Saisonstart aus
             // einer einzigen Karte plus Erklärtext — in die Übersicht gefaltet
-            // (ScoutingCenterV2NewLook rendert den Inhalt jetzt unter "overview"; ein alter
+            // (ScoutingModern rendert den Inhalt jetzt unter "overview"; ein alter
             // `?tab=recommended`-Deep-Link fällt dort weiterhin auf denselben Inhalt zurück).
             <FoundationSubNav
               className="foundation-shell-subnav"
@@ -2248,7 +2254,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             {activeView === "scoutingCenterV2" && scoutingCenterTab === "merkliste" ? (
               <FoundationMerklisteHost {...foundationMerklisteHostProps} />
             ) : activeView === "scoutingCenterV2" ? (
-              <ScoutingCenterV2Client
+              <ScoutingModern
+                scoutingNebelAus={isScoutingNebelAus(gameState)}
                 activeTab={scoutingCenterTab}
                 onActiveTabChange={setScoutingCenterTab}
                 hideSubNav
@@ -2334,7 +2341,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
 
 
           {activeView === "teamSettings" ? (
-            <FoundationTeamSettingsHost {...foundationTeamSettingsHostProps} />
+            <EinstellungenModern {...foundationTeamSettingsHostProps} />
           ) : null}
 
           {/* Ebenfalls nur per CSS versteckt gewesen — siehe Generator darunter. */}
@@ -2633,8 +2640,9 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               onDraftBoardViewChange: (view) => {
                 setLineupDraftBoardView(view);
                 setLineupDraftBoardViewRequest(null);
-                syncFoundationViewInUrl("lineup", view === "formBoard" ? "formplan" : "lineup", null, { push: true });
+                syncFoundationViewInUrl("lineup", view === "formBoard" ? "formplan" : view === "formBilanz" ? "formbilanz" : "lineup", null, { push: true });
               },
+              formBilanzSlot: <FormBilanzModern gameState={gameState} teamId={activeManagerTeamId} />,
               shellControlledDraftBoardView: true,
               initialDraftBoardView: lineupDraftBoardViewRequest ?? undefined,
               onDraftBoardViewApplied: () => setLineupDraftBoardViewRequest(null),

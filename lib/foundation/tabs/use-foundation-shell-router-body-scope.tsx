@@ -1,4 +1,5 @@
 "use client";
+import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { getBelastungsPauseMatchdayId } from "@/lib/fatigue/fatigue-injury-service";
 import { applyTeamCashPatch } from "@/lib/foundation/apply-team-cash-patch";
 import { buildInitialLeagueAssignment, type LeagueTier } from "@/lib/season/league-split";
@@ -446,7 +447,7 @@ import { baueMerklistenAnsicht } from "@/lib/merkliste/merkliste-ansicht";
 import { normalisiereMerklistenBesitzer, vergiss } from "@/lib/merkliste/merkliste-service";
 import { buildAllTimeTableModel } from "@/lib/foundation/all-time-table";
 import type { FoundationMarketV2ShellHostProps } from "@/app/foundation/transfermarkt-v2/FoundationMarketV2ShellHost";
-import FoundationTeamSettingsHost from "@/app/foundation/team-settings/FoundationTeamSettingsHost";
+import EinstellungenModern from "@/app/foundation/einstellungen-modern/EinstellungenModern";
 import FoundationTeamsViewHost from "@/app/foundation/teams-v2/FoundationTeamsViewHost";
 import { PLAYER_PROFILE_TABS, normalisierePlayerProfileTab, type PlayerProfileTabId } from "@/lib/foundation/player-profile-service";
 import { oeffneSpielerKurzprofil } from "@/lib/foundation/spieler-kurzprofil-store";
@@ -875,7 +876,7 @@ const FacilitiesOverviewV2Client = dynamic(
   () => import("@/app/foundation/facilities-overview-v2/FacilitiesOverviewV2Client"),
   { ssr: false },
 );
-const ScoutingCenterV2Client = dynamic(() => import("@/app/foundation/scouting-center-v2/ScoutingCenterV2Client"), {
+const ScoutingModern = dynamic(() => import("@/app/foundation/scouting-modern/ScoutingModern"), {
   ssr: false,
 });
 const FoundationDebugGameStatePanel = dynamic(
@@ -2766,8 +2767,8 @@ export function useFoundationShellRouterBodyScope({
       return;
     }
 
-    const identityOverrides = buildTeamIdentityOverrideMap(gameState.teams, teamIdentityDraft);
-    const resolvedIdentities = buildResolvedTeamIdentities(gameState.teams, gameState.teamIdentities, identityOverrides);
+    const identityOverrides = buildTeamIdentityOverrideMap(gameState.teams, teamIdentityDraft, kaderPlusFuer(gameState));
+    const resolvedIdentities = buildResolvedTeamIdentities(gameState.teams, gameState.teamIdentities, identityOverrides, kaderPlusFuer(gameState));
     const saveMode = resolveGameModeFromState(gameState);
     const limits = getGameModeOwnershipLimits(saveMode);
     if (saveMode === "online_4v4" && (gameModeOwnershipChrisIds.length !== 4 || gameModeOwnershipFrankyIds.length !== 4)) {
@@ -13899,7 +13900,7 @@ export {
   RaceIcon,
   SEASON_TRANSITION_STATIC_STEPS,
   SPECIALIST_WING_VARIANTS,
-  ScoutingCenterV2Client,
+  ScoutingModern,
   SortableHeader,
   TeamProfileClient,
   TooltipHeading,

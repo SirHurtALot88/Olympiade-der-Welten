@@ -14,7 +14,7 @@
  */
 
 import type { OrganicGmBiasInput, OrganicIdentityInput, OrganicUtilityWeights } from "./types";
-import { ROSTER_MAX, ROSTER_MIN } from "./types";
+import { rosterMaxFuer, rosterMinFuer } from "./types";
 import { draftUnit } from "@/lib/ai/market-pick-engine/slot-sequence";
 
 function clamp(value: number, min: number, max: number): number {
@@ -167,6 +167,9 @@ export function deriveUtilityWeights(
   // not a formula — is the intended roster size. Keep only a GENTLE depth/elite nudge (K small) on top of
   // the sheet value; a large K re-inflated the sheet opt (e.g. an 11 depth-team drifted to 14).
   const K = 1;
+  // Kader-Regel (29.11.): Minimum und Maximum der Klammer verschieben sich mit der Saison-Regel (`identity.kaderPlus`).
+  const ROSTER_MIN = rosterMinFuer(identity?.kaderPlus ?? 0);
+  const ROSTER_MAX = rosterMaxFuer(identity?.kaderPlus ?? 0);
   const optTargetRaw =
     (Number.isFinite(identity?.playerOpt) ? Number(identity.playerOpt) : (ROSTER_MIN + ROSTER_MAX) / 2) +
     K * rosterDepthPreference -

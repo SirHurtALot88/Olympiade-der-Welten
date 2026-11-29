@@ -108,7 +108,7 @@ describe("Draft-Seite: Knöpfe strikt nach darfAuslassen/darfFertig", () => {
   it("Gründe in Klartext", () => {
     expect(auslassenSperrGrund({ darfAuslassen: false, autoPick: true, amZug: true, status: "aktiv" })).toMatch(/Auto-Pick/);
     expect(auslassenSperrGrund({ darfAuslassen: false, autoPick: false, amZug: false, status: "aktiv" })).toMatch(/eigenen Zug/);
-    expect(auslassenSperrGrund({ darfAuslassen: false, autoPick: false, amZug: true, status: "aktiv" })).toMatch(/8 Spielern/);
+    expect(auslassenSperrGrund({ darfAuslassen: false, autoPick: false, amZug: true, status: "aktiv" })).toMatch(/Mindestkader/);
     expect(auslassenSperrGrund({ darfAuslassen: true, autoPick: false, amZug: true, status: "aktiv" })).toBeNull();
     expect(fertigSperrGrund({ darfFertig: false, kader: 5 }, 8)).toMatch(/ab 8 Spielern/);
   });

@@ -14,7 +14,7 @@
  */
 
 import type { LeagueMarketBrackets, MarketBracketLane } from "@/lib/ai/market-pick-engine/market-brackets";
-import { KADER_MESS_VERSCHIEBUNG } from "@/lib/foundation/kader-mess-verschiebung";
+import { KADER_BASIS } from "@/lib/resolve/kader-regel";
 
 /** The four core attributes, each 0–100. */
 export type CoreAxis = "pow" | "spe" | "men" | "soc";
@@ -37,9 +37,14 @@ export const SOLIDE_THRESHOLD = 60;
 /** Discipline skill strictly above this counts as a "specialist". */
 export const SPECIALIST_THRESHOLD = 80;
 
-/** Hard roster blockers (the only ones). 8 / 14; only a measurement run (`OLY_MESS_KADER_PLUS`) shifts them. */
-export const ROSTER_MIN = 8 + KADER_MESS_VERSCHIEBUNG;
-export const ROSTER_MAX = 14 + KADER_MESS_VERSCHIEBUNG;
+/**
+ * Hard roster blockers (the only ones). 8 / 14 ohne Kader-Regel; mit der Regel "plus2" (lib/resolve/kader-regel.ts) 10 / 16 -- die Rechenwege
+ * nehmen dann `rosterMinFuer(plus)` / `rosterMaxFuer(plus)` mit `kaderPlusFuer(gameState)` bzw. `identity.kaderPlus`.
+ */
+export const ROSTER_MIN = KADER_BASIS.min;
+export const ROSTER_MAX = KADER_BASIS.max;
+export const rosterMinFuer = (plus: number): number => ROSTER_MIN + plus;
+export const rosterMaxFuer = (plus: number): number => ROSTER_MAX + plus;
 
 /**
  * Minimal player view the utility model needs. Sourced from the domain `Player`
@@ -138,6 +143,8 @@ export type OrganicIdentityInput = {
   boardConfidence: number;
   harmony: number;
   playerOpt: number;
+  /** Verschiebung der Kader-Regel der Saison (0 oder 2): Minimum und Maximum der Klammer um `optTarget`. */
+  kaderPlus?: number;
 };
 
 /** GM bias fields the weight derivation reads (1–10 scale, neutral 5). All optional. */

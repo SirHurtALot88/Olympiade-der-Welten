@@ -37,7 +37,7 @@ export type TaktInboxEintrag = {
 
 /**
  * Der „Warum“-Satz je Schritt des Spieltagsablaufs. Nur Aussagen, die im Spiel gelten (CLAUDE.md, Konzeptdokus):
- * Duellpunkte 2/1/0, Pflicht-Minuskarten, Vorstandsfreigabe, Training und Finanzen je Spieltag, Kader ab 8.
+ * Duellpunkte 2/1/0, Pflicht-Minuskarten, Vorstandsfreigabe, Training und Finanzen je Spieltag, Kader ab dem Pflichtkader.
  */
 export const TAKT_WARUM: Record<string, string> = {
   season_intro: "Zeigt Ziele, Gegner und Finanzlage der neuen Saison, bevor du entscheidest.",
@@ -46,7 +46,7 @@ export const TAKT_WARUM: Record<string, string> = {
   facilities: "Gebäude zahlen aus dem Investitionstopf und bringen Einnahmen, Erholung oder Trainingsfortschritt.",
   player_development: "Zeigt, wer sich entwickelt hat und wer an seine Grenze kommt.",
   sell_players: "Verkaufserlöse darfst du nur im Rahmen der Vorstandsfreigabe wieder ausgeben.",
-  buy_players: "Der Kader braucht mindestens 8 Spieler; Käufe sind durch Transfertopf und Vorstandsfreigabe begrenzt.",
+  buy_players: "Der Kader braucht mindestens den Pflichtkader (8, mit der Kader-Regel 10); Käufe sind durch Transfertopf und Vorstandsfreigabe begrenzt.",
   set_training: "Training wirkt je Spieltag, aber nur in die Richtung, die du wählst.",
   prepare_season: "Setzt Tabelle, Taktiken und Formkarten für die neue Saison zurück.",
   start_matchday_1: "Danach läuft die Saison: zwei Disziplinen je Spieltag.",

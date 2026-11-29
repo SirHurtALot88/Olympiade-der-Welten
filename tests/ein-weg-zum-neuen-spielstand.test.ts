@@ -32,17 +32,15 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ANSICHT = readFileSync(
-  join(process.cwd(), "app/foundation/team-settings/FoundationTeamSettingsNewLook.tsx"),
+  join(process.cwd(), "app/foundation/einstellungen-modern/EinstellungenModern.tsx"),
   "utf8",
 );
 
 describe("Neues Spiel · genau ein Weg", () => {
   it("kennt nur noch EINEN Knopf, der ein Spiel anlegt", () => {
-    const treffer = ANSICHT.match(/Neues Spiel anlegen<\/button>|>\s*Neues Spiel anlegen\s*<\/button>/g) ?? [];
-    // Der Text steht genau einmal als Beschriftung — im Assistenten.
-    const beschriftungen = ANSICHT.match(/"Neues Spiel anlegen"/g) ?? [];
-    expect(beschriftungen.length + treffer.length).toBeGreaterThan(0);
-    expect(ANSICHT).toContain('{pendingNewGameCreate ? "Prüft & legt an..." : newGameBusy ? "Arbeitet..." : "Neues Spiel anlegen"}');
+    // Der Knopf steht genau einmal — im Assistenten (Reiter „Neues Spiel“), data-testid `neues-spiel-anlegen`.
+    expect(ANSICHT.match(/data-testid="neues-spiel-anlegen"/g) ?? []).toHaveLength(1);
+    expect(ANSICHT).toContain('{wartetAufAnlage ? "Prüft und legt an …" : newGameBusy ? "Arbeitet …" : "Spiel anlegen ›"}');
   });
 
   it("hat den zweiten, rohen Anlege-Knopf nicht mehr", () => {
@@ -87,11 +85,11 @@ describe("KI-Reiter · zeigt an, entscheidet nicht", () => {
   });
 
   it("verweist für eine andere Zuordnung auf den einen Weg", () => {
-    expect(ANSICHT).toContain('Festgelegt beim Anlegen des Spielstands unter „Spielstände &amp; Start"');
+    expect(ANSICHT).toContain("Festgelegt beim Anlegen des Spielstands unter „Neues Spiel“");
   });
 
   it("heißt jetzt nach dem, was es noch tut", () => {
-    expect(ANSICHT).toContain('{ id: "control", label: "KI-Verhalten" }');
+    expect(ANSICHT).toContain('{ id: "mitspieler", label: "Mitspieler und Delegation" }');
     expect(ANSICHT).not.toContain('title="Spielmodus & Team-Zuordnung"');
   });
 });

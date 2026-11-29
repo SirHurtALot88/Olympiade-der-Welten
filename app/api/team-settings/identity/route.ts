@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { NextResponse } from "next/server";
 
 import type { TeamIdentity } from "@/lib/data/olyDataTypes";
@@ -90,7 +91,7 @@ export async function POST(request: Request) {
     // patch on top of it — never trust a client-held identity snapshot, so a concurrent write
     // from the other player can't be clobbered.
     const existingOverrides = save.gameState.seasonState.teamIdentityOverrides ?? {};
-    const currentIdentity = buildResolvedTeamIdentities(save.gameState.teams, save.gameState.teamIdentities, existingOverrides).find(
+    const currentIdentity = buildResolvedTeamIdentities(save.gameState.teams, save.gameState.teamIdentities, existingOverrides, kaderPlusFuer(save.gameState)).find(
       (entry) => entry.teamId === teamId,
     );
     if (!currentIdentity) {
@@ -98,7 +99,7 @@ export async function POST(request: Request) {
     }
 
     const draftIdentity: TeamIdentity = { ...currentIdentity, ...identityPatch, teamId };
-    const perTeamOverride = buildTeamIdentityOverrideMap([team], { [teamId]: draftIdentity });
+    const perTeamOverride = buildTeamIdentityOverrideMap([team], { [teamId]: draftIdentity }, kaderPlusFuer(save.gameState));
     const nextOverrides = { ...existingOverrides };
     if (perTeamOverride[teamId]) {
       nextOverrides[teamId] = perTeamOverride[teamId];

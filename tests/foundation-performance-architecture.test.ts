@@ -576,7 +576,7 @@ describe("foundation performance architecture helpers", () => {
     expect(foundationSurfaceText).toContain("FoundationShellRouterHistoryV2");
     expect(foundationSurfaceText).toContain("FoundationShellRouterSeasonPreview");
     expect(foundationSurfaceText).toContain("FoundationTeamsViewHost");
-    expect(foundationSurfaceText).toContain("FoundationTeamSettingsHost");
+    expect(foundationSurfaceText).toContain("EinstellungenModern");
     expect(foundationSurfaceText).toContain("FoundationRanksHost");
     expect(foundationSurfaceText).toContain("SpielplanModern");
     expect(foundationSurfaceText).toContain('activeView === "lineup"');

@@ -39,7 +39,7 @@
  */
 
 import { toepfeAbSaison1, wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
-import { KADER_MESS_VERSCHIEBUNG } from "@/lib/foundation/kader-mess-verschiebung";
+import { KADER_BASIS, kaderFuelltBisOpt, kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import type { GameState, VorstandBudgetZustand } from "@/lib/data/olyDataTypes";
 import { spieltagBuchungenNochOffen, summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { projectSalaryAtPlannerTarget } from "@/lib/ai/salary-projection";
@@ -49,8 +49,14 @@ import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsa
 
 /** Untergrenze der Gehalts-Quote (Chris 18.11.: der Vorstand kuerzt das Gehaltsbudget hoechstens auf 75 %). */
 export const GEHALTS_QUOTE_UNTERGRENZE = 0.75;
-/** Pflichtkader: Kaeufe bis zu diesem Kader sind NIE gesperrt (Chris 18.11.: keine Finanzregel darf ein Team unter 8 halten). */
-export const VORSTAND_PFLICHT_KADER = 8 + KADER_MESS_VERSCHIEBUNG; // 8; nur im Messlauf (OLY_MESS_KADER_PLUS) verschoben
+/**
+ * Pflichtkader: Kaeufe bis zu diesem Kader sind NIE gesperrt (Chris 18.11.: keine Finanzregel darf ein Team unter 8 halten). 8 ohne
+ * Kader-Regel; mit "plus2" (lib/resolve/kader-regel.ts) 10 -- Rechenwege und Anzeigen nehmen `pflichtKaderFuer(gameState)`.
+ */
+export const VORSTAND_PFLICHT_KADER = KADER_BASIS.min;
+export function pflichtKaderFuer(gameState: Parameters<typeof kaderPlusFuer>[0]): number {
+  return VORSTAND_PFLICHT_KADER + kaderPlusFuer(gameState);
+}
 
 export type VorstandStufe = "hoch" | "standard" | "niedrig" | "knapp" | "sparauflage";
 
@@ -530,7 +536,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   else if (verkaufserloeseFreiAnteil(q0) >= 1) lockerungSperre = "Im gemeinsamen Fenster sind Verkaufserlöse zu 100 % frei.";
   else if (cash < 0) lockerungSperre = "Keine Lockerung bei Kasse im Minus.";
   else if (pflichtkredit) lockerungSperre = "Keine Lockerung mit laufendem Kredit dieses Fensters.";
-  else if (rosterCount < VORSTAND_PFLICHT_KADER) lockerungSperre = "Der Kader muss über dem Minimum bleiben.";
+  else if (rosterCount < pflichtKaderFuer(gameState)) lockerungSperre = "Der Kader muss über dem Minimum bleiben.";
   const q1 = naechsteQuote(q0);
   const lockerungAktiv = lockerungSperre == null && schwelle > 0 && einbehalten + 1e-9 >= puffer;
   const verkaeufeFuerMehr = lockerungAktiv ? verkaeufe : Math.max(verkaeufe, schwelle);
@@ -585,11 +591,16 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   // nicht naehern kann, ist ein Notfall: der Rahmen ist dann nie kleiner als die Kosten dieser Plaetze (Platzpreis, Ablose UND Gehalt).
   const kaderIst = gameState.rosters.filter((r) => r.teamId === teamId).length;
   const quoteAlt = wirtschaftsRegel(gameState, "quote") === "alt";
-  const kaderMin = quoteAlt ? Math.max(VORSTAND_PFLICHT_KADER, identity?.playerMin ?? 0) : VORSTAND_PFLICHT_KADER;
+  const pflichtKader = pflichtKaderFuer(gameState);
+  const kaderMin = quoteAlt ? Math.max(pflichtKader, identity?.playerMin ?? 0) : pflichtKader;
   const kaderOpt = Math.max(kaderMin, identity?.playerOpt ?? kaderMin);
+  // KADER-REGEL "plus2" (29.11., lib/resolve/kader-regel.ts, Auffuell-Regel): die Plaetze bis zum verschobenen Opt gibt der Vorstand
+  // frei wie unter der alten Quote-Regel -- aus der Kasse UEBER der Notruecklage (Ruecklage nach Finanzwert bleibt geschuetzt), Gehalt
+  // zum Platzpreis. Ueber Opt, fuer Gebaeude und Verlaengerungen gilt die Quote unveraendert. Ohne die Regel immer `quoteAlt`.
+  const bisOpt = quoteAlt || kaderFuelltBisOpt(gameState);
   const platz = gedeckelt ? platzPreisAusMarkt(gameState) : { fee: 0, salary: 0 };
   const zuschlag = gedeckelt
-    ? kaderpflichtZuschlag({ kaderIst, kaderMin, kaderOpt, platzAbloese: platz.fee, platzGehalt: platz.salary, cash, notruecklage: ruecklageErg.ruecklage, bisOpt: quoteAlt })
+    ? kaderpflichtZuschlag({ kaderIst, kaderMin, kaderOpt, platzAbloese: platz.fee, platzGehalt: platz.salary, cash, notruecklage: ruecklageErg.ruecklage, bisOpt })
     : { abloese: 0, gehalt: 0 };
   const basisFreiAbloese = transferFrei;
   const basisFreiGehalt = gehaltFrei;
@@ -602,7 +613,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   if (kpGehalt > 0.004) gehaltFrei += kpGehalt;
   const kaderpflichtAktiv = kpAbloese > 0.004 || kpGehalt > 0.004;
   const kaderpflichtText = kaderpflichtAktiv
-    ? `Kaderpflicht: Vorstand gibt ${zahlText(kpAbloese)} C frei (Kader ${kaderIst}/${quoteAlt ? kaderOpt : kaderMin}${quoteAlt ? "" : ", nur der Pflichtkader ist quotenfrei"})`
+    ? `Kaderpflicht: Vorstand gibt ${zahlText(kpAbloese)} C frei (Kader ${kaderIst}/${bisOpt ? kaderOpt : kaderMin}${bisOpt ? "" : ", nur der Pflichtkader ist quotenfrei"})`
     : null;
 
   return {
@@ -620,7 +631,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
       basisFreiAbloese: r2(basisFreiAbloese),
       basisFreiGehalt: r2(basisFreiGehalt),
       notruecklage: r2(ruecklageErg.ruecklage),
-      bisOpt: quoteAlt,
+      bisOpt,
       text: kaderpflichtText,
     },
     investition: {
@@ -713,6 +724,8 @@ function zaehleSperre(art: keyof typeof SPERRE_ZAEHLER, teamId: string): void {
 
 export type KaufRahmen = {
   gedeckelt: boolean;
+  /** Pflichtkader der Saison (8, mit Kader-Regel 10): Kaeufe bis dahin sind nie gesperrt. Dieselbe Zahl wie `pflichtKaderFuer`. */
+  pflichtKader: number;
   /** Was der Investitionstopf noch fuer Abloesen frei hat, inkl. Kaderpflicht-Freigabe (Infinity, wenn nicht gedeckelt). */
   abloeseFrei: number;
   /** Was der Gehaltstopf noch fuer Jahresgehaelter frei hat, inkl. Kaderpflicht-Freigabe (Infinity, wenn nicht gedeckelt). */
@@ -733,12 +746,13 @@ export type KaufRahmen = {
 export function kaufRahmen(gameState: GameState, teamId: string): KaufRahmen {
   const stand = berechneVorstandBudgetStand(gameState, teamId);
   if (!stand.gedeckelt) {
-    return { gedeckelt: false, abloeseFrei: Infinity, gehaltFrei: Infinity, grenzeFuer: () => ({ fee: Infinity, salary: Infinity }), stand };
+    return { gedeckelt: false, pflichtKader: pflichtKaderFuer(gameState), abloeseFrei: Infinity, gehaltFrei: Infinity, grenzeFuer: () => ({ fee: Infinity, salary: Infinity }), stand };
   }
   const kp = stand.kaderpflicht;
   const cash = gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0;
   return {
     gedeckelt: true,
+    pflichtKader: pflichtKaderFuer(gameState),
     abloeseFrei: stand.investition.frei,
     gehaltFrei: stand.gehalt.frei,
     grenzeFuer: (rosterBefore, spentFee, spentSalary) => {
@@ -784,7 +798,7 @@ export function pruefeKaufGegenRahmen(
 ): { ok: boolean; reason: string | null; stand: VorstandBudgetStand } {
   const stand = rahmen.stand;
   if (!rahmen.gedeckelt) return { ok: true, reason: null, stand };
-  if (input.rosterBefore < VORSTAND_PFLICHT_KADER) return { ok: true, reason: null, stand };
+  if (input.rosterBefore < rahmen.pflichtKader) return { ok: true, reason: null, stand };
   const grenze = rahmen.grenzeFuer(input.rosterBefore, 0, 0);
   if (input.fee > Math.max(rahmen.abloeseFrei, grenze.fee) + 1e-9) {
     zaehleSperre("kauf", teamId);

@@ -12,7 +12,8 @@ import { deriveTeamIdentityAxisWeightMap } from "@/lib/foundation/team-identity-
 import { getTeamStrategyProfile, withNormalizedTeamStrategyProfiles } from "@/lib/foundation/team-strategy-profiles";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import type { TeamGeneralManagerProfile } from "@/lib/data/olyDataTypes";
-import { deriveRosterTargets, deriveSeason1TargetRosterSize, GAMEPLAY_HARD_ROSTER_MIN } from "@/lib/foundation/roster-limits";
+import { deriveRosterTargets, deriveSeason1TargetRosterSize, gameplayHardRosterMin } from "@/lib/foundation/roster-limits";
+import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { getPlayerClassColor } from "@/lib/lineups/legacy-lineup-modifiers";
 import {
@@ -7936,9 +7937,10 @@ function buildTeamEntry(input: {
     typeof identity?.playerMin === "number" && Number.isFinite(identity.playerMin)
       ? Math.round(identity.playerMin)
       : rosterTargets.playerMin;
-  if (identityPlayerMin > GAMEPLAY_HARD_ROSTER_MIN) {
+  const hartesMin = gameplayHardRosterMin(kaderPlusFuer(input.context.gameState));
+  if (identityPlayerMin > hartesMin) {
     warnings.push(
-      `Identity-Zielminimum ist ${identityPlayerMin}, harte Gameplay-Minimum bleibt ${GAMEPLAY_HARD_ROSTER_MIN}.`,
+      `Identity-Zielminimum ist ${identityPlayerMin}, harte Gameplay-Minimum bleibt ${hartesMin}.`,
     );
   }
   const coveredAxisHits = { pow: 0, spe: 0, men: 0, soc: 0 };

@@ -10,15 +10,14 @@ const root = process.cwd();
 
 describe("scouting display contract", () => {
   it("renders VeloScoutMetric in scouting report and keeps recommendations tab", async () => {
-    const [scoutingText, reportText, metricText, managerOfficeText] = await Promise.all([
-      // ScoutingCenterV2Client.tsx is now a thin wrapper; markup lives in ScoutingCenterV2NewLook.tsx.
-      fs.readFile(path.join(root, "app/foundation/scouting-center-v2/ScoutingCenterV2NewLook.tsx"), "utf8"),
-      fs.readFile(path.join(root, "app/foundation/scouting-center-v2/ScoutingReportPanel.tsx"), "utf8"),
+    const [scoutingText, metricText, managerOfficeText] = await Promise.all([
+      // Scouting im neuen Stil (29.11.): eine Komponente, Report und Übersicht darin; die Empfehlungen sind in die Übersicht gefaltet (Wunschliste + Kurzprofil).
+      fs.readFile(path.join(root, "app/foundation/scouting-modern/ScoutingModern.tsx"), "utf8"),
       fs.readFile(path.join(root, "components/foundation/velo-ui/VeloScoutMetric.tsx"), "utf8"),
       fs.readFile(path.join(root, "app/foundation/home-v2/ManagerOfficeClient.tsx"), "utf8"),
     ]);
 
-    expect(scoutingText).toContain('data-testid="scouting-recommendations"');
+    expect(scoutingText).toContain('data-testid="scouting-kurzprofil"');
     /**
      * HIER STAND `toContain("FoundationSubNav")` — die Zusicherung ist UMGEDREHT, weil
      * die Entscheidung umgedreht wurde: die Unternavigation liegt seit dem Neuen Look
@@ -34,35 +33,31 @@ describe("scouting display contract", () => {
      */
     expect(scoutingText).not.toContain("FoundationSubNav");
     expect(scoutingText).not.toContain("scouting-top-disciplines");
-    expect(reportText).toContain("VeloScoutMetric");
-    expect(reportText).toContain('data-testid="scouting-report-disciplines"');
+    // Disziplin-Eignungen kommen schon gestuft (Scouting-Nebel) aus dem Report; die Seite rechnet nichts nach.
+    expect(scoutingText).toContain("displayedScore");
+    expect(scoutingText).toContain('data-testid="scouting-report-disciplines"');
     expect(managerOfficeText).toContain("VeloStatOrbitRow");
     expect(metricText).toContain('data-testid="velo-scout-metric"');
   });
 
   it("renders the scouting priority queue as a drag-and-drop reorderable wishlist", async () => {
-    const [scoutingText, queueText] = await Promise.all([
-      fs.readFile(path.join(root, "app/foundation/scouting-center-v2/ScoutingCenterV2NewLook.tsx"), "utf8"),
-      fs.readFile(path.join(root, "app/foundation/scouting-center-v2/ScoutingPriorityQueue.tsx"), "utf8"),
-    ]);
-    expect(scoutingText).toContain("ScoutingPriorityQueue");
+    // Die Reihenfolge der Wunschliste ist ihre Prioritaet; geaendert wird sie jetzt mit den Pfeilen je Zeile (statt Ziehen), gleicher Schreibweg.
+    const scoutingText = await fs.readFile(path.join(root, "app/foundation/scouting-modern/ScoutingModern.tsx"), "utf8");
+    expect(scoutingText).toContain('data-testid="scouting-wunschliste"');
+    expect(scoutingText).toContain('data-testid="scouting-queue"');
     expect(scoutingText).toContain("Scouting Report");
-    expect(queueText).toContain('data-testid="scouting-priority-queue"');
-    expect(queueText).toContain("scouting-queue-focus-row");
-    expect(queueText).toContain("draggable");
-    expect(queueText).toContain("onDrop");
-    expect(queueText).toContain("onReorder");
+    expect(scoutingText).toContain("onReorderQueue");
+    expect(scoutingText).toContain("onRemoveFromQueue");
+    // Sortiert wird nach der SICHTBAREN Stufe, Umordnen nur in der Prioritaets-Sortierung.
+    expect(scoutingText).toContain("umordnen");
   });
 
   it("shows fog-of-war gated top-6 impact, POW/SPE/MEN/SOC and traits in the scouting report panel", async () => {
-    const reportText = await fs.readFile(
-      path.join(root, "app/foundation/scouting-center-v2/ScoutingReportPanel.tsx"),
-      "utf8",
-    );
-    expect(reportText).toContain("VeloStatOrbitRow");
+    const reportText = await fs.readFile(path.join(root, "app/foundation/scouting-modern/ScoutingModern.tsx"), "utf8");
     expect(reportText).toContain("showAxisOrbit");
-    expect(reportText).toContain("VeloStarRating");
-    expect(reportText).toContain("VeloPotentialStars");
+    expect(reportText).toContain("axisOrbitStats");
+    expect(reportText).toContain("caDisplay");
+    expect(reportText).toContain("poDisplay");
     expect(reportText).toContain("formatScoutedImpactDelta");
     expect(reportText).toContain('data-testid="scouting-report-panel"');
     expect(reportText).toContain('data-testid="scouting-report-top6-impact"');
@@ -71,9 +66,9 @@ describe("scouting display contract", () => {
     expect(reportText).toContain("traits.visiblePositive");
   });
 
-  it("scouting-center-v2-types extends watch target with CA/PO star fields", async () => {
+  it("scouting-modern-types extends watch target with CA/PO star fields", async () => {
     const typesText = await fs.readFile(
-      path.join(root, "app/foundation/scouting-center-v2/scouting-center-v2-types.ts"),
+      path.join(root, "app/foundation/scouting-modern/scouting-modern-types.ts"),
       "utf8",
     );
     expect(typesText).toContain("pow?");

@@ -793,6 +793,12 @@ export type TeamIdentity = {
   cooperation: number;
   playerMin: number;
   playerOpt: number;
+  /**
+   * KADER-REGEL (29.11., lib/resolve/kader-regel.ts): abgeleitete Kopie der Kader-Verschiebung der laufenden Saison (0 oder 2),
+   * gesetzt von `withNormalizedTeamIdentityOverrides` aus dem Stempel `seasonState.kaderRegel`; `playerMin`/`playerOpt` tragen sie schon.
+   * Nie von Hand setzen, nie speichern wollen: die Wahrheit ist der Stempel.
+   */
+  kaderPlus?: number;
   sourceNote?: string;
 };
 
@@ -1346,6 +1352,8 @@ export type Team = {
   rosterLimit: number;
   rosterMinTarget?: number | null;
   rosterOptTarget?: number | null;
+  /** KADER-REGEL (29.11.): abgeleitete Kopie der Kader-Verschiebung der Saison (0 oder 2), siehe `TeamIdentity.kaderPlus`. */
+  kaderPlus?: number;
 };
 
 export type TeamControlMode = "manual" | "ai" | "passive";
@@ -4374,7 +4382,8 @@ export type SeasonState = {
    * (`20 + 2 x (32 - Platz)`), gesetzt NUR beim Anlegen eines Spiels. `team.budget` bleibt die Basis (Rang, Stufen), `team.cash` startet bei
    * budget + aufschlag. Fehlt der Stempel (bestehender Spielstand), gab es keinen Aufschlag.
    */
-  startbudgetStaffel?: { regel: "alt" | "neu"; aufschlag: Record<string, number> } | null;
+  // `kaderStartkasse`: der Startkassen-Zuschlag der Kader-Regel (lib/resolve/kader-regel.ts, +40 C), im Aufschlag enthalten.
+  startbudgetStaffel?: { regel: "alt" | "neu"; aufschlag: Record<string, number>; kaderStartkasse?: number } | null;
   /** Ledger der Spieltagsbuchungen (je Team und Spieltag eine Zeile), siehe `SpieltagFinanzBuchung`. */
   spieltagFinanzen?: SpieltagFinanzBuchung[];
   /**
@@ -4554,6 +4563,11 @@ export type SeasonState = {
   kampfRegel?: { seasonId: string; regel: "alt" | "neu" } | null;
   /** ZEITFAHREN-STRECKE (28.11., lib/resolve/zeitfahren-strecke.ts): lange Strecke und groesserer Startabstand, je Saison. */
   zeitfahrenStrecke?: { seasonId: string; regel: "alt" | "lang" } | null;
+  /**
+   * KADER-REGEL (29.11., lib/resolve/kader-regel.ts): Kadergroesse +2 (Pflichtkader 10, Team-Opt + 2, Maximum 16) und +40 C Startkasse je Team,
+   * je Saison. `startkasseGebucht`: die +40 C sind schon in der Kasse (beim Anlegen im Startbudget, sonst zum Saisonwechsel).
+   */
+  kaderRegel?: { seasonId: string; version: "alt" | "plus2" | "plus4"; startkasseGebucht?: boolean } | null;
   /** TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): laengerer Parcours mit mehr Fallen, je Saison. */
   takeshiKurs?: { seasonId: string; regel: "alt" | "lang" } | null;
   /** BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): Showcase mit drei Auftrittsrunden ("neu") oder einer ("alt"), je Saison. */

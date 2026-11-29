@@ -253,8 +253,20 @@ als bloßen Formabzug darstellen. Umsetzung und Messung: `docs/design/verletzung
 - **Zwei Budgets wie im FM (Chris, 18.11.: „optisch und inhaltlich so bauen“):** Transfer-/Investitionstopf und
   Gehaltstopf, Konzept `docs/design/finanzkonzept-v2-budgets-18-11.md` (Abschnitt 12 = Entscheidungen). Festgelegt:
   - **Ab Saison 2 Rücklage nach Gehaltskosten (Chris, 18.11.):** `q(Finanzwert) x Jahresgehalt des Kaders auf Soll-Größe` statt Startbudget/Kasse + Kaderwert. Der Pflichtkader 8 ist nie gesperrt (Mensch und KI), Planer und Sperre rechnen mit derselben Zahl (`kaufRahmen`).
-  - **Saison 1:** Vorstands-Quote für alle 100 %; die Draft-Rücklage nach Finanzwert ist **halb so hoch** wie üblich (mehr
-    Spielraum beim Draft), voll erst ab Saison 2. Startbudgets und Sponsoren bleiben unverändert.
+  - **Saison 1 (Stand 23.11., Stempel `toepfeS1`):** ab Saison 1 gelten beide Töpfe und die Vertrauensquote des Vorstands, Untergrenze
+    **80 %** (`S1_QUOTE_UNTERGRENZE`, `lib/finance/vorstand-budgetfreigabe.ts`); die frühere Zeile „Quote für alle 100 %“ gilt nur noch für
+    Spielstände ohne den Stempel. Die Draft-Rücklage nach Finanzwert ist **halb so hoch** wie üblich (mehr Spielraum beim Draft), voll erst ab
+    Saison 2. Startbudgets und Sponsoren bleiben unverändert (Zusatzkasse der Kader-Regel: nächster Punkt).
+  - **Kadergröße +2 (Chris, 29.11.: „ok dann mach +2 und +40 mio zum standard für alle teams das passt dann“):** Pflichtkader 8 → **10**, Team-Opt
+    **+2**, Maximum 14 → **16**, Liga-Draft 18 Runden / 16 Picks / Mindestkader 10, dazu **+40 C Startkasse je Team** (nur die Kasse, nicht
+    `team.budget`) und die Auffüll-Regel (der KI-Kaderplan füllt bis zum neuen Opt auf, nur aus Kasse über der Notrücklage; Planer und harte
+    Sperre über dieselbe Zahl `kaufRahmen`). **Kein Ausgleich** des laufenden Fehlbetrags (ca. 12 C je Team und Saison), ausdrücklich nicht
+    gewünscht. „Verkaufen ist immer erlaubt“ bleibt: keine Größenbremse auf Verkäufe. Regel im Spielstand (`seasonState.kaderRegel`,
+    `lib/resolve/kader-regel.ts`, Abfrage nur `kaderRegelFuer`/`kaderPlusFuer`/`pflichtKaderFuer`): neues Spiel ab Saison 1, laufender
+    Spielstand ab dem nächsten Saisonwechsel (dann einmalig +40 C je Team, Teams unter dem neuen Minimum kaufen im Fenster nach). Wo kein
+    Spielstand zur Hand ist, steht die abgeleitete Kopie `kaderPlus` an Team und Identität (`withNormalizedTeamIdentityOverrides`).
+    Rückweg `OLY_KADER_REGEL=alt` (neue Saisons), Notbremse `=aus-sofort`, nur Server; Messung: `OLY_MESS_KADER_PLUS=0|2|4` durch dieselbe
+    Funktion. Doku `docs/design/kader-plus2-regel-29-11.md`.
   - **Gehaltstopf:** der Vorstand kürzt ihn höchstens auf **75 %** (nie 50 %); frei werdendes Gehalt eines verkauften
     Spielers fließt zu **100 %** in den Gehaltstopf zurück. Nur der Verkaufserlös unterliegt der Transfer-Quote.
   - **Gebäude** zahlen aus dem Transfer-/Investitionstopf, kein dritter Topf.

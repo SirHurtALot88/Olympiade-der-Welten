@@ -209,6 +209,10 @@ services:
       # Takeshi-Kurs (29.11., docs/design/spieldauer-runde2-29-11.md): leer = langer Kurs (24 Fallen) fuer neue Saisons, "alt" = Rueckweg
       # (neue Saisons wieder 14 Fallen), "aus-sofort" = Notbremse. Die Regel steht im Spielstand (seasonState.takeshiKurs) -- neu BAUEN.
       OLY_TAKESHI_KURS: ${OLY_TAKESHI_KURS:-}
+      # Kader-Regel (29.11., docs/design/kader-plus2-regel-29-11.md): leer = Kadergroesse +2 (Pflichtkader 10, Team-Opt + 2, Maximum 16) und +40 C
+      # Startkasse je Team fuer neue Saisons; "alt" = Rueckweg (neue Saisons wieder 8 / Opt / 14, gestempelte Saisons behalten ihre Regel);
+      # "aus-sofort" = Notbremse. NUR Server (kein NEXT_PUBLIC): die Zahlen reisen im Spielstand. Die Regel steht in seasonState.kaderRegel.
+      OLY_KADER_REGEL: ${OLY_KADER_REGEL:-}
       # Buehne mehr Inhalt (29.11., docs/design/buehne-mehr-inhalt-29-11.md): leer = neue Saisons mit drei Auftrittsrunden
       # (Showcase), drei Gaengen (Wettessen) bzw. drei Partien je Brett (Speed-Schach); "alt" = Rueckweg (neue Saisons wieder
       # mit einem Block, gestempelte Saisons behalten ihre Regel); "aus-sofort" = Notbremse (sofort ein Block).

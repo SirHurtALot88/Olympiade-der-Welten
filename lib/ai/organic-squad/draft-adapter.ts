@@ -30,7 +30,8 @@ import {
 import { computeTeamSalaryCeiling } from "@/lib/ai/organic-squad/salary-ceiling";
 import {
   ROSTER_MAX,
-  ROSTER_MIN,
+  rosterMaxFuer,
+  rosterMinFuer,
   type CoreAxis,
   type OrganicDiscipline,
   type OrganicGmBiasInput,
@@ -79,6 +80,7 @@ import {
 import { buildTransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
 import { isPlayerTransferBuyBlocked } from "@/lib/market/transfer-sold-cooldown";
 import { risikoKreditRahmen } from "@/lib/ai/ai-loan-decision-service";
+import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { resolveOpenBuyoutCostForRoster } from "@/lib/market/transfermarkt-sell-proceeds";
 import { laufenderVertragswert, vertragsPlanAktiv } from "@/lib/contracts/vertragswert-spielstand";
 import {
@@ -393,8 +395,9 @@ function resolveGmBias(gameState: GameState, teamId: string): OrganicGmBiasInput
 }
 
 /** Identity → the minimal management-scale inputs the weight/contract-length derivations read. */
-function buildOrganicIdentityInput(identity: TeamIdentity | null | undefined): OrganicIdentityInput {
+function buildOrganicIdentityInput(identity: TeamIdentity | null | undefined, kaderPlus = 0): OrganicIdentityInput {
   return {
+    ...(kaderPlus > 0 ? { kaderPlus } : {}),
     ambition: identity?.ambition ?? 50,
     finances: identity?.finances ?? 55,
     boardConfidence: identity?.boardConfidence ?? 50,
@@ -497,7 +500,7 @@ function buildOrganicPlanContext(input: {
   /** Optional per-(save, team) seed for the reproducible strategy-weight jitter (see weights.ts). */
   draftSeed?: string | null;
 }): OrganicPlanContext {
-  const identityInput = buildOrganicIdentityInput(input.identity);
+  const identityInput = buildOrganicIdentityInput(input.identity, kaderPlusFuer(input.gameState));
   // Per-save/season strategy variance: same team identity + GM handwriting, but a slightly different
   // "budget feel" across saves/seasons (see STRATEGY_WEIGHT_JITTER/STRATEGY_OPT_JITTER in weights.ts).
   const variationSeed = input.draftSeed ? `${input.draftSeed}:${input.gameState.season.id}` : null;
@@ -525,7 +528,7 @@ function buildOrganicPlanContext(input: {
       RESERVE_SALARY_FACTOR * resolveRosterSalaryTotal(input.gameState, input.team.teamId),
     ),
     boardRisk: 1 - normId(input.identity?.boardConfidence),
-    rosterMax: Math.min(ROSTER_MAX, input.team.rosterLimit ?? ROSTER_MAX),
+    rosterMax: Math.min(rosterMaxFuer(kaderPlusFuer(input.gameState)), (input.team.rosterLimit ?? ROSTER_MAX) + kaderPlusFuer(input.gameState)),
   };
 }
 
@@ -632,6 +635,8 @@ export function planOrganicDraftForTeam(input: OrganicDraftPlanInput): OrganicDr
 
 /** Baut den Planrahmen (Eingabe der Greedy-Schleife) aus dem Spielstand, ohne zu planen. */
 export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDraftFrame {
+  const rosterMinSaison = rosterMinFuer(kaderPlusFuer(input.gameState));
+  const rosterMaxSaison = rosterMaxFuer(kaderPlusFuer(input.gameState));
   const ctx = buildOrganicPlanContext({
     gameState: input.gameState,
     team: input.team,
@@ -697,7 +702,7 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
     const budgetPerSlot = (planCash - ORGANIC_CASH_BUFFER) / slotsToFill;
     const strain = Math.min(1, Math.max(0, 1 - budgetPerSlot / DEPTH_REF_COST));
     // Review K5: mit Kaderplan nie unter Minimum + 1 (Chris: „es wird nie nur bis zum Minimum gepickt"); ohne wie bisher.
-    const untergrenze = kaderplan ? Math.min(ctx.weights.optTarget, ROSTER_MIN + 1) : ROSTER_MIN;
+    const untergrenze = kaderplan ? Math.min(ctx.weights.optTarget, rosterMinSaison + 1) : rosterMinSaison;
     const trimmedOpt = Math.max(untergrenze, ctx.weights.optTarget - Math.round(2 * strain));
     if (trimmedOpt !== ctx.weights.optTarget) {
       planWeights = { ...ctx.weights, optTarget: trimmedOpt };
@@ -720,7 +725,7 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
     netTransfer: input.forecast?.netTransfer ?? 0,
     weights,
     rosterMax: ctx.rosterMax,
-    rosterMin: ROSTER_MIN,
+    rosterMin: rosterMinSaison,
     salaryCeiling,
     // Reserve is spendable while building from min→opt: keep only the flat solvency floor here so a
     // team actually reaches its target squad, then holds the full salary-scaled reserve above opt.
@@ -743,10 +748,10 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
     const anpassung = gmKaderOptAnpassung({
       bias: getTeamGeneralManager(input.gameState, input.team.teamId)?.profile?.bias ?? null,
       opt: planWeights.optTarget,
-      rosterMin: ROSTER_MIN,
+      rosterMin: rosterMinSaison,
     });
     const identitaetsOpt = ctx.weights.optTarget;
-    const opt = Math.max(anpassung.opt, identitaetsOpt - GM_OPT_SENKUNG_MAX, Math.min(identitaetsOpt, ROSTER_MIN + 1));
+    const opt = Math.max(anpassung.opt, identitaetsOpt - GM_OPT_SENKUNG_MAX, Math.min(identitaetsOpt, rosterMinSaison + 1));
     gmOptGesenkt = anpassung.delta < 0 && opt < identitaetsOpt;
     optEntscheidung = { identitaetsOpt, optTarget: opt, gmDelta: opt - identitaetsOpt, grund: anpassung.grund };
     if (opt !== planWeights.optTarget) planWeights = { ...planWeights, optTarget: opt };
@@ -760,7 +765,7 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
   // Feinschliff (19.11.): mit EINEM Platz Luft — das Ziel gilt nur als getragen, wenn der Rahmen auch noch einen weiteren Platz
   // zum Platzpreis traegt. Der Planer kauft vor dem letzten Platz staerkere (teurere) Spieler als die reservierten billigsten
   // 12er; auf Kante gerechnet reichte es fuer den letzten Platz dann nur fuer einen Fueller (gemessen 3 / 5 `fueller_rueckfall`).
-  const rosterMax = ctx.rosterMax ?? ROSTER_MAX;
+  const rosterMax = ctx.rosterMax ?? rosterMaxSaison;
   const traegtZumPlatzpreis = (opt: number): boolean => {
     if (startingSquad.length >= opt) return true;
     const mitLuft = Math.min(opt + 1, rosterMax);
@@ -777,7 +782,7 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
   };
   if (kaderplan && optEntscheidung && !istSaisonEins(input.gameState) && startingSquad.length < planWeights.optTarget) {
     const identitaetsOpt = optEntscheidung.identitaetsOpt;
-    const boden = Math.max(identitaetsOpt - GM_OPT_SENKUNG_MAX, Math.min(identitaetsOpt, ROSTER_MIN + 1));
+    const boden = Math.max(identitaetsOpt - GM_OPT_SENKUNG_MAX, Math.min(identitaetsOpt, rosterMinSaison + 1));
     const vorher = planWeights.optTarget;
     let opt = vorher;
     while (opt > boden && !traegtZumPlatzpreis(opt)) opt -= 1;
@@ -886,7 +891,7 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
       const leagueGmProfile = getTeamGeneralManager(input.gameState, leagueTeam.teamId)?.profile ?? null;
       const rosterMarketValues = resolveRosterMarketValues(input.gameState, leagueTeam.teamId);
       const rosterSize = rosterMarketValues.length;
-      const leagueSlotsToFill = Math.max(1, (leagueIdentity?.playerOpt ?? ROSTER_MIN) - rosterSize);
+      const leagueSlotsToFill = Math.max(1, (leagueIdentity?.playerOpt ?? rosterMinSaison) - rosterSize);
       const ssPlanCost = marqueeTargetMw + Math.max(0, leagueSlotsToFill - 1) * brackets.depth.floorMw;
       return {
         teamId: leagueTeam.teamId,
@@ -909,7 +914,7 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
       premiumAppetite: lanePhilosophy.premiumAppetite,
       premiumCap: lanePhilosophy.premiumCap,
       superstarCap: superstarLizenz ? 1 : 0,
-      rosterMin: ROSTER_MIN,
+      rosterMin: rosterMinSaison,
       marqueeTargetMw,
     });
     composition = { counts, brackets };
@@ -1397,6 +1402,7 @@ function simuliereNachkauf(i: {
  * nothing — the caller applies the returned decisions via the market sell primitive.
  */
 export function planOrganicSellsForTeam(input: OrganicSellPlanInput): OrganicSellPlanResult {
+  const rosterMinSaison = rosterMinFuer(kaderPlusFuer(input.gameState));
   const ctx = buildOrganicPlanContext({
     gameState: input.gameState,
     team: input.team,
@@ -1440,7 +1446,7 @@ export function planOrganicSellsForTeam(input: OrganicSellPlanInput): OrganicSel
   const schwellen = wirtschaftsRegel(input.gameState, "verkaufSchwellen") === "neu";
   // Ohne Stempel: am Saisonende darf der Kader leer werden, sonst haelt der Plan ROSTER_MIN. Mit Stempel gibt es KEINE
   // Kadergroessen-Untergrenze (Chris 24.11., „fuer immer“): die Kadertiefe ist ein Kostenposten der Abwaegung (Belastung), keine Grenze.
-  const rosterMin = schwellen || input.allowBelowMin ? 0 : ROSTER_MIN;
+  const rosterMin = schwellen || input.allowBelowMin ? 0 : rosterMinSaison;
   const frischVerlaengert = schwellen ? frischVerlaengerteSpieler(input.gameState, input.team.teamId) : new Set<string>();
   // VERTRAGSWERT (Stempel `vertragsPlan`, Chris 25.11., lib/contracts/vertragswert.ts): ersetzt die 0,9-Sperre (s. oben).
   const vertragsPlan = schwellen && vertragsPlanAktiv(input.gameState);
@@ -1840,7 +1846,7 @@ export function planOrganicSellsForTeam(input: OrganicSellPlanInput): OrganicSel
     // it targets. Season-end explicitly permits shedding below ROSTER_MIN (the preseason buy + min-fill
     // topup restore hardMin), so the swap may dip below min TRANSIENTLY: the freed slot is refilled with a
     // better body next preseason. Keep a small absolute transient floor so it can't strip a club to nothing.
-    const transientFloor = Math.max(1, ROSTER_MIN - 2);
+    const transientFloor = Math.max(1, rosterMinSaison - 2);
     while (swapsRemaining > 0 && held.length > transientFloor && held.length <= ctx.weights.optTarget) {
       const state = buildState();
       // Least-valuable keeper = highest sellUtility remaining. The loop above already shed everything above
@@ -1897,7 +1903,7 @@ export function resolveOrganicRenewalContractLength(input: {
   identity: TeamIdentity | null | undefined;
 }): number {
   return resolveRenewalContractLength(
-    buildOrganicIdentityInput(input.identity),
+    buildOrganicIdentityInput(input.identity, kaderPlusFuer(input.gameState)),
     resolveGmBias(input.gameState, input.team.teamId),
   );
 }
