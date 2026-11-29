@@ -4,6 +4,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
+import { kaderraengeWennErGeht } from "@/lib/market/abgang-kaderraenge";
 import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
 
 import VerhandlungsTisch from "./VerhandlungsTisch";
@@ -61,6 +62,7 @@ export default function VerlaengerungsTischHost(props: {
         disziplinName={disziplinNamen[besteDisziplin] ?? besteDisziplin}
         eignungText={null}
         wirkungen={[]}
+        raengeWennErGeht={kaderraengeWennErGeht(gameState, subjekt.teamId, subjekt.playerId)}
         disziplinNamen={disziplinNamen}
         cash={team?.cash ?? null}
         teamGehalt={teamGehalt}

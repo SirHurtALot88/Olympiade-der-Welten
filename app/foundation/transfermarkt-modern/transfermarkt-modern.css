@@ -569,7 +569,9 @@
 
 /* Verhandlungsfenster (29.11.): Porträt UND Figur im Kopf, rechts neben dem Namen. */
 .tmk .dlg .buehne-f .bf-paar{position:absolute;right:calc(1.2 * var(--u));bottom:calc(.5 * var(--u));z-index:1}
-.tmk .dlg .buehne-f .txt{top:calc(.8 * var(--u));bottom:auto;right:auto;max-width:calc(11 * var(--u))}
+.tmk .dlg .buehne-f .txt{top:calc(.8 * var(--u));bottom:auto;right:calc(.9 * var(--u));max-width:none}
+/* Sichtprüfung 29.11.: die Eignungszeile brach bei 11u Breite um („PP“ allein in der zweiten Zeile). */
+.tmk .dlg .buehne-f .txt small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tmk .dlg .buehne-f .txt h3{display:none}
 .tmk .vk-bildkopf{display:flex;align-items:flex-end;gap:calc(.9 * var(--u));padding:calc(.6 * var(--u)) calc(.9 * var(--u));border-bottom:1px solid var(--linie);flex:none}
 .tmk .vk-bildkopf span:not(.sbf){display:flex;flex-direction:column;gap:calc(.2 * var(--u));min-width:0}

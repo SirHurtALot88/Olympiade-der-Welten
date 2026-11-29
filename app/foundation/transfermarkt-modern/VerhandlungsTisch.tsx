@@ -60,6 +60,8 @@ export type TischProps = {
   /** Zeile unter dem Namen, z. B. „Eignung ~72 in Hockey · ≈ 3,1 PP". */
   eignungText: string | null;
   wirkungen: RangWirkung[];
+  /** Verlängerung: Kaderränge ohne ihn (Mockup „Kaderstärke: Rang, wenn er geht“), dieselbe Rechnung wie der Reiter „Verkauf“. */
+  raengeWennErGeht?: RangWirkung[] | null;
   disziplinNamen: Record<string, string>;
   cash: number | null;
   teamGehalt: number | null;
@@ -692,7 +694,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                           className={`${(laenge ?? wunschLaenge) === n ? "an" : ""} ${wunschLaenge === n && !ueberMoral ? "wunsch" : ""} ${ueberMoral ? "gesp" : b?.abgelehnt ? "lz-nein" : marke ? "lz-auf" : ""}`}
                           onClick={() => { setLaenge(n); setAntwort(null); }}
                           disabled={beschaeftigt || ueberMoral}
-                          title={ueberMoral ? `Wegen seiner Moral will er höchstens ${stand?.moralLimit} ${stand?.moralLimit === 1 ? "Saison" : "Saisons"} unterschreiben — ${n} Saisons sind nicht möglich.` : b ? laufzeitForderungSatz(b) : undefined}
+                          title={ueberMoral ? `Wegen seiner Moral will er höchstens ${stand?.moralLimit} ${stand?.moralLimit === 1 ? "Saison" : "Saisons"} unterschreiben — ${n} Saisons ist nicht unterschreibbar.` : b ? laufzeitForderungSatz(b) : undefined}
                           data-testid={`tisch-laufzeit-${n}`}
                         >
                           {n}<small>{marke ?? (n === 1 ? "Saison" : "Saisons")}</small>
@@ -856,6 +858,23 @@ export default function VerhandlungsTisch(props: TischProps) {
                   laufzeit={laenge ?? wunschLaenge ?? 2}
                 />
               ) : null}
+              {modus === "verl" && props.raengeWennErGeht && props.raengeWennErGeht.length > 0 && (<>
+              <h4>Kaderränge, wenn er geht</h4>
+              <div className="rw" data-testid="tisch-raenge-abgang">
+                {props.raengeWennErGeht
+                  .filter((w) => w.nachherBest !== w.vorher)
+                  .slice(0, 8)
+                  .map((w) => (
+                    <div key={w.disziplinId}>
+                      <span>{props.disziplinNamen[w.disziplinId] ?? w.disziplinId}</span>
+                      <b className="t">{w.vorher}. → <span className="minus">{rangText(w.nachherBest, w.nachherSchlecht)}</span></b>
+                    </div>
+                  ))}
+                {props.raengeWennErGeht.every((w) => w.nachherBest === w.vorher) && (
+                  <div style={{ gridColumn: "1 / -1" }}><span>Kein Rang ändert sich.</span></div>
+                )}
+              </div>
+              </>)}
               {modus === "kauf" && (<>
               <h4>Kaderränge, wenn er kommt</h4>
               <div className="rw">

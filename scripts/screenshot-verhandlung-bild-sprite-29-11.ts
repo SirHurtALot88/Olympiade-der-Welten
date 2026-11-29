@@ -259,9 +259,9 @@ async function main() {
               await page.waitForTimeout(1500);
               await page.getByTestId("spielerkurzprofil").getByRole("button", { name: "Verkaufen", exact: true }).click({ timeout: 30_000 });
               const peek = page.getByTestId("roster-sell-peek");
-              if (await peek.isVisible({ timeout: 30_000 }).catch(() => false)) {
+              if (await peek.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false)) {
                 await page.waitForFunction(`!document.querySelector('[data-testid="roster-sell-peek-busy"]')`, undefined, { timeout: 120_000 }).catch(() => undefined);
-                await page.waitForTimeout(2000);
+                await page.waitForTimeout(2500); // Einfahr-Animation des Drawers
                 await shot(page, `peek-${art}-${s}`, ".roster-sell-peek-panel");
                 await schliessen(page);
               } else {

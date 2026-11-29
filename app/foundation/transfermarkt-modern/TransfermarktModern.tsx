@@ -10,6 +10,7 @@ import {
   bereiteTeamVor,
   rangGegenLiga,
   wirkungMitKandidat,
+  wirkungOhneSpieler,
   type RangWirkung,
   type StaerkeSpieler,
 } from "@/lib/market/transfermarkt-kaderstaerke";
@@ -866,6 +867,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
             disziplinName={disziplinNamen[disziplin]}
             eignungText={null}
             wirkungen={DISZIPLINEN.map((d) => wirkungMitKandidat(vorbereitung, d, null))}
+            raengeWennErGeht={DISZIPLINEN.map((d) => wirkungOhneSpieler({ spieler: staerkeSpieler, staerken, teamId, disziplinId: d, playerId: reihe.playerId, ausgeschlossen: verletzt }))}
             disziplinNamen={disziplinNamen}
             cash={cash}
             teamGehalt={teamGehalt}

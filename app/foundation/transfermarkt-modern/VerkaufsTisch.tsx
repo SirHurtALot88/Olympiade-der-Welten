@@ -11,10 +11,11 @@ import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { resolveVorstandFreigabe, VORSTAND_PFLICHT_KADER } from "@/lib/finance/vorstand-budgetfreigabe";
 import type { TransfermarktSellPreviewSubject, TransfermarktSellSummary, UseMarketSellDerivationsInput } from "@/lib/foundation/tabs/use-market-sell-derivations";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
+import { kaderraengeWennErGeht } from "@/lib/market/abgang-kaderraenge";
 import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
 
 import LeistungsSpalte from "./LeistungsSpalte";
-import { betragC, de, jeSpieltag } from "./tm-format";
+import { betragC, de, jeSpieltag, rangText } from "./tm-format";
 import "./transfermarkt-modern.css";
 
 /**
@@ -64,13 +65,21 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
   const netto = preview?.netProceeds ?? preis;
   const zumMw = preis != null && mw != null ? preis - mw : null;
   const freigabe = useMemo(() => resolveVorstandFreigabe(gameState, teamId), [gameState, teamId]);
+  const raenge = useMemo(() => kaderraengeWennErGeht(gameState, teamId, subject.playerId), [gameState, teamId, subject.playerId]);
+  const disziplinNamen = useMemo(() => Object.fromEntries((gameState.disciplines ?? []).map((d) => [d.id, d.name] as const)), [gameState.disciplines]);
   const quote = freigabe.anteil;
   const freiAnteil = verkaufserloeseFreiAnteil(quote);
   const ausgebbar = netto != null ? netto * freiAnteil : null;
 
   const sperren = (preview?.blockingReasons ?? []).map((g) => translateSellBlockingReason(g));
-  const hinweise = (preview?.warnings ?? []).filter((w) => w !== "team_would_fall_under_7").map((w) => translateSellWarning(w)).slice(0, 2);
   const coaching = preview?.coaching ?? null;
+  // Steht derselbe Satz schon in der Board-Reaktion, nicht doppelt zeigen (Sichtprüfung 29.11.: „geschützter Core-Spieler“ stand zweimal).
+  const boardText = coaching ? `${coaching.boardReaction.title} ${coaching.boardReaction.description}` : "";
+  const hinweise = (preview?.warnings ?? [])
+    .filter((w) => w !== "team_would_fall_under_7")
+    .map((w) => translateSellWarning(w))
+    .filter((h) => !boardText.includes(h.trim()))
+    .slice(0, 2);
   const ackNoetig =
     coaching != null && (coaching.boardReaction.requiresStrongAcknowledgment || (coaching.gmSoftBlockStarSell && (coaching.keepIntentScore ?? 0) >= 55));
   const kannVerkaufen = !props.readOnly && Boolean(preview?.canSell) && !props.busy && (!ackNoetig || props.riskAcknowledged);
@@ -108,13 +117,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                 <div className="gz"><span>Restlaufzeit</span><b className="t">{laufzeit == null ? "—" : vertragLaeuftAus(laufzeit) ? "läuft aus" : `${laufzeit} ${laufzeit === 1 ? "Saison" : "Saisons"}`}</b></div>
                 <div className="gz"><span>Marktwert</span><b className="t">{betragC(mw)}</b></div>
                 <div className="gz"><span>Aktueller VK</span><b className="t">{betragC(preis)}</b></div>
-                {info?.kader ? (
-                  <>
-                    <h4>Was er dem Kader bedeutet</h4>
-                    <div className="gz"><span>Unter den besten 6</span><b className="t">{info.kader.besten6In}<small>von {info.kader.disziplinen}</small></b></div>
-                    {info.kader.ovrRang != null ? <div className="gz"><span>OVR-Rang im Kader</span><b className="t">{info.kader.ovrRang}.<small>von {info.kader.kaderGroesse}</small></b></div> : null}
-                  </>
-                ) : null}
+                {/* „Unter den besten 6“ und „OVR-Rang im Kader“ stehen in der Leistungsspalte („Im Kader“); hier standen sie doppelt (Sichtprüfung 29.11.). */}
               </div>
             </div>
             {/* Leistung und Zustand */}
@@ -186,6 +189,17 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                   <div className="z"><span>Kader danach</span><b className="t">{preview?.rosterAfter ?? "—"}<small>Pflicht {VORSTAND_PFLICHT_KADER}</small></b></div>
                   <div className="z"><span>Kasse danach</span><b className="t">{betragC(preview?.cashAfter ?? null)}</b></div>
                 </div>
+                {raenge.length > 0 ? (
+                  <>
+                    <h4>Kaderränge, wenn er geht</h4>
+                    <div className="rw" data-testid="tm-verkauf-raenge">
+                      {raenge.filter((w) => w.nachherBest !== w.vorher).slice(0, 8).map((w) => (
+                        <div key={w.disziplinId}><span>{disziplinNamen[w.disziplinId] ?? w.disziplinId}</span><b className="t">{w.vorher}. → <span className="minus">{rangText(w.nachherBest, w.nachherSchlecht)}</span></b></div>
+                      ))}
+                      {raenge.every((w) => w.nachherBest === w.vorher) ? <div style={{ gridColumn: "1 / -1" }}><span>Kein Rang ändert sich.</span></div> : null}
+                    </div>
+                  </>
+                ) : null}
                 <div className="hin">Verkaufen ist immer erlaubt. Fällt der Kader unter die Pflichtgröße, wird im selben Fenster nachgekauft.</div>
               </div>
             </div>

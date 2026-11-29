@@ -2140,7 +2140,9 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             openMarketSellPeek={props.openMarketSellPeek}
             onStartDisziplin={setProfilStartDisziplin}
           />
-          {activeView !== "teams" && props.marketSellPeekSubject ? (
+          {/* Verkaufs-Einschätzung überall, auch auf der Team-Seite (29.11.): die alte Teams-Ansicht (FoundationTeamsDetailPanel) hängte den
+              Drawer selbst ein und war deshalb hier ausgenommen; TeamModern tut das nicht, „Verkaufen“ im Kurzprofil blieb dort sonst stumm. */}
+          {props.marketSellPeekSubject ? (
             <FoundationRosterSellPeekDrawer
               subject={props.marketSellPeekSubject}
               preview={props.marketSellPeekPreview}

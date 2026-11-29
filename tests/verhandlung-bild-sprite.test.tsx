@@ -161,3 +161,41 @@ describe("Bild und Sprite in der Verhandlung", () => {
     expect(lies("app/foundation/transfermarkt-modern/VerlaengerungsTischHost.tsx")).not.toContain("figurUrl");
   });
 });
+
+/** Befunde der Sichtprüfung in der echten App (29.11., Doku Abschnitt „Sichtprüfung“). */
+describe("Sichtprüfung 29.11.: Funde aus der echten App", () => {
+  it("Kaderränge, wenn er geht: rechnet ohne den Spieler gegen die Liga", async () => {
+    const { kaderraengeWennErGeht } = await import("@/lib/market/abgang-kaderraenge");
+    const gs = verkaufsZustand("p-a");
+    const raenge = kaderraengeWennErGeht(gs, "team-1", "p-a");
+    expect(raenge.length).toBe(20);
+    for (const w of raenge) expect(w.nachherBest).toBeGreaterThanOrEqual(1);
+    expect(kaderraengeWennErGeht(gs, "", "p-a")).toEqual([]);
+  });
+
+  it("Verlängerung und Verkaufsfenster zeigen „Kaderränge, wenn er geht“ (Mockup), das Verkaufsfenster ohne doppelte Kaderzeilen", () => {
+    expect(lies("app/foundation/transfermarkt-modern/VerhandlungsTisch.tsx")).toContain('data-testid="tisch-raenge-abgang"');
+    expect(lies("app/foundation/transfermarkt-modern/VerlaengerungsTischHost.tsx")).toContain("kaderraengeWennErGeht(");
+    expect(lies("app/foundation/transfermarkt-modern/TransfermarktModern.tsx")).toContain("raengeWennErGeht={");
+    const verkauf = lies("app/foundation/transfermarkt-modern/VerkaufsTisch.tsx");
+    expect(verkauf).toContain('data-testid="tm-verkauf-raenge"');
+    expect(verkauf).not.toContain("<h4>Was er dem Kader bedeutet</h4>");
+  });
+
+  it("Verkaufs-Einschätzung: die Shell bekommt ihren Zustand und zeigt sie auch auf der Team-Seite, Beträge in C", () => {
+    const scope = lies("lib/foundation/tabs/use-foundation-shell-router-body-scope.tsx");
+    const bodyProps = scope.slice(scope.indexOf("const foundationShellRouterBodyProps = {"));
+    expect(bodyProps).toContain("marketSellPeekSubject,");
+    expect(bodyProps).toContain("marketSellPeekPreview,");
+    expect(lies("app/foundation/FoundationShellRouterBody.tsx")).not.toContain('activeView !== "teams" && props.marketSellPeekSubject');
+    const drawer = lies("app/foundation/teams-v2/FoundationRosterSellPeekDrawer.tsx");
+    expect(drawer).toContain("betragC(");
+    expect(drawer).not.toContain("formatTransfermarktCurrency(");
+  });
+
+  it("Team-Seite: Verkaufen und Verlängern folgen dem Phasen-Riegel des Servers", () => {
+    const team = lies("app/foundation/team-modern/TeamModern.tsx");
+    expect(team).toContain('evaluateGamePhaseAction(gameState, "sell_players")');
+    expect(team).toContain('evaluateGamePhaseAction(gameState, "renew_contract")');
+  });
+});
