@@ -39,7 +39,7 @@
  */
 
 import { toepfeAbSaison1, wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
-import { KADER_MESS_VERSCHIEBUNG } from "@/lib/foundation/kader-mess-verschiebung";
+import { KADER_MESS_VERSCHIEBUNG, kaderMessFuelltBisOpt } from "@/lib/foundation/kader-mess-verschiebung";
 import type { GameState, VorstandBudgetZustand } from "@/lib/data/olyDataTypes";
 import { spieltagBuchungenNochOffen, summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { projectSalaryAtPlannerTarget } from "@/lib/ai/salary-projection";
@@ -587,9 +587,13 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const quoteAlt = wirtschaftsRegel(gameState, "quote") === "alt";
   const kaderMin = quoteAlt ? Math.max(VORSTAND_PFLICHT_KADER, identity?.playerMin ?? 0) : VORSTAND_PFLICHT_KADER;
   const kaderOpt = Math.max(kaderMin, identity?.playerOpt ?? kaderMin);
+  // NUR MESSLAUF Kadergroesse (29.11., lib/foundation/kader-mess-verschiebung.ts): die Plaetze bis zum verschobenen Opt gibt der Vorstand
+  // frei wie unter der alten Quote-Regel -- aus der Kasse UEBER der Notruecklage (Ruecklage nach Finanzwert bleibt geschuetzt), Gehalt
+  // zum Platzpreis. Ueber Opt, fuer Gebaeude und Verlaengerungen gilt die Quote unveraendert. Ohne Variable immer `quoteAlt`.
+  const bisOpt = quoteAlt || kaderMessFuelltBisOpt();
   const platz = gedeckelt ? platzPreisAusMarkt(gameState) : { fee: 0, salary: 0 };
   const zuschlag = gedeckelt
-    ? kaderpflichtZuschlag({ kaderIst, kaderMin, kaderOpt, platzAbloese: platz.fee, platzGehalt: platz.salary, cash, notruecklage: ruecklageErg.ruecklage, bisOpt: quoteAlt })
+    ? kaderpflichtZuschlag({ kaderIst, kaderMin, kaderOpt, platzAbloese: platz.fee, platzGehalt: platz.salary, cash, notruecklage: ruecklageErg.ruecklage, bisOpt })
     : { abloese: 0, gehalt: 0 };
   const basisFreiAbloese = transferFrei;
   const basisFreiGehalt = gehaltFrei;
@@ -602,7 +606,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   if (kpGehalt > 0.004) gehaltFrei += kpGehalt;
   const kaderpflichtAktiv = kpAbloese > 0.004 || kpGehalt > 0.004;
   const kaderpflichtText = kaderpflichtAktiv
-    ? `Kaderpflicht: Vorstand gibt ${zahlText(kpAbloese)} C frei (Kader ${kaderIst}/${quoteAlt ? kaderOpt : kaderMin}${quoteAlt ? "" : ", nur der Pflichtkader ist quotenfrei"})`
+    ? `Kaderpflicht: Vorstand gibt ${zahlText(kpAbloese)} C frei (Kader ${kaderIst}/${bisOpt ? kaderOpt : kaderMin}${bisOpt ? "" : ", nur der Pflichtkader ist quotenfrei"})`
     : null;
 
   return {
@@ -620,7 +624,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
       basisFreiAbloese: r2(basisFreiAbloese),
       basisFreiGehalt: r2(basisFreiGehalt),
       notruecklage: r2(ruecklageErg.ruecklage),
-      bisOpt: quoteAlt,
+      bisOpt,
       text: kaderpflichtText,
     },
     investition: {

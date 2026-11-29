@@ -4362,7 +4362,8 @@ export type SeasonState = {
    * (`20 + 2 x (32 - Platz)`), gesetzt NUR beim Anlegen eines Spiels. `team.budget` bleibt die Basis (Rang, Stufen), `team.cash` startet bei
    * budget + aufschlag. Fehlt der Stempel (bestehender Spielstand), gab es keinen Aufschlag.
    */
-  startbudgetStaffel?: { regel: "alt" | "neu"; aufschlag: Record<string, number> } | null;
+  // `messStartkasse`: nur im Messlauf Kadergroesse (lib/foundation/kader-mess-verschiebung.ts), im Aufschlag enthalten.
+  startbudgetStaffel?: { regel: "alt" | "neu"; aufschlag: Record<string, number>; messStartkasse?: number } | null;
   /** Ledger der Spieltagsbuchungen (je Team und Spieltag eine Zeile), siehe `SpieltagFinanzBuchung`. */
   spieltagFinanzen?: SpieltagFinanzBuchung[];
   /**
