@@ -279,8 +279,6 @@
 }
 .tsv-ueb {
   margin: calc(0.2 * var(--tsu)) 0 0;
-  font-family: var(--bc-zahl);
-  font-style: normal;
   font-size: calc(0.66 * var(--tsu));
   letter-spacing: 0.14em;
   text-transform: uppercase;
