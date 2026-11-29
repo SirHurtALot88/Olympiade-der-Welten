@@ -248,6 +248,10 @@ const FoundationMerklisteHost = dynamic(() => import("@/app/foundation/merkliste
   ssr: false,
   loading: () => <FoundationPanelSkeleton label="Merkliste wird geladen…" />,
 });
+const FormBilanzModern = dynamic(() => import("@/app/foundation/form-bilanz/FormBilanzModern"), {
+  ssr: false,
+  loading: () => <FoundationPanelSkeleton label="Form-Bilanz wird geladen…" />,
+});
 const SpielplanModern = dynamic(() => import("@/app/foundation/spielplan-modern/SpielplanModern"), {
   ssr: false,
   loading: () => <FoundationPanelSkeleton label="Spielplan wird geladen…" />,
@@ -1217,13 +1221,14 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               items={[
                 { id: "lineup", label: "Taktik" },
                 { id: "formBoard", label: "Formplan" },
+                { id: "formBilanz", label: "Form-Bilanz" },
               ]}
               activeId={lineupDraftBoardViewRequest ?? lineupDraftBoardView}
               onSelect={(id) => {
-                const nextView = id === "formBoard" ? "formBoard" : "lineup";
+                const nextView = id === "formBoard" ? "formBoard" : id === "formBilanz" ? "formBilanz" : "lineup";
                 setLineupDraftBoardView(nextView);
                 setLineupDraftBoardViewRequest(null);
-                syncFoundationViewInUrl("lineup", nextView === "formBoard" ? "formplan" : "lineup", null, { push: true });
+                syncFoundationViewInUrl("lineup", nextView === "formBoard" ? "formplan" : nextView === "formBilanz" ? "formbilanz" : "lineup", null, { push: true });
               }}
             />
           ) : activeView === "inboxV2" ? (
@@ -2633,8 +2638,9 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               onDraftBoardViewChange: (view) => {
                 setLineupDraftBoardView(view);
                 setLineupDraftBoardViewRequest(null);
-                syncFoundationViewInUrl("lineup", view === "formBoard" ? "formplan" : "lineup", null, { push: true });
+                syncFoundationViewInUrl("lineup", view === "formBoard" ? "formplan" : view === "formBilanz" ? "formbilanz" : "lineup", null, { push: true });
               },
+              formBilanzSlot: <FormBilanzModern gameState={gameState} teamId={activeManagerTeamId} />,
               shellControlledDraftBoardView: true,
               initialDraftBoardView: lineupDraftBoardViewRequest ?? undefined,
               onDraftBoardViewApplied: () => setLineupDraftBoardViewRequest(null),
