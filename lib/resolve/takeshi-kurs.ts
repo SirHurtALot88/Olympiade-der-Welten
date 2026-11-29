@@ -43,11 +43,12 @@ export const TAKESHI_KURS_DISZIPLIN = "takeshis-castle";
 
 /**
  * Die Motor-Konstanten der beiden Regeln (Spiegel von `TK_KURS_KONSTANTE` in battle-mode.engine.js; ein Waechter-Test vergleicht
- * beide). `faktor` = Streckenlaenge gegen den alten Kurs, `fallen` = Zahl der Fallen.
+ * beide). `faktor` = Streckenlaenge gegen den alten Kurs, `fallen` = Zahl der Fallen, `nervenNorm` = Anteil der Nervenkosten je Sturz
+ * (auf 24 Fallen faellt man oefter; mit 0,75 scheidet wie auf dem alten Kurs rund ein Viertel aus).
  */
-export const TAKESHI_KURS_PARAMETER: Readonly<Record<TakeshiKurs, { faktor: number; fallen: number }>> = {
-  alt: { faktor: 1, fallen: 14 },
-  lang: { faktor: 1.7, fallen: 24 },
+export const TAKESHI_KURS_PARAMETER: Readonly<Record<TakeshiKurs, { faktor: number; fallen: number; nervenNorm: number }>> = {
+  alt: { faktor: 1, fallen: 14, nervenNorm: 1 },
+  lang: { faktor: 1.7, fallen: 24, nervenNorm: 0.75 },
 };
 
 export type TakeshiKursSchalter = TakeshiKurs | "aus-sofort";

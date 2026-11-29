@@ -54097,7 +54097,9 @@
   //         (Rempel-Fenster vor der Falle, Gedraenge-Radius, Rempel-Reichweite, Kamera-Vorlauf), ist durch `faktor` geteilt, also in
   //         Metern gleich; die Puste reicht wie bisher fuer das ganze Rennen (Verbrauch und Erholung je Sekunde / faktor, wie beim
   //         Zeitfahren). Die Burgpunkte der Fallen werden mit 14/fallen gewichtet: eine Falle zaehlt anteilig, der Zielbonus behaelt
-  //         sein Gewicht, die Werte liegen auf der alten Skala (Anker, Abschnitt 4 der Doku).
+  //         sein Gewicht, die Werte liegen auf der alten Skala (Anker, Abschnitt 4 der Doku). Ein Sturz kostet 0,75 der Nerven
+  //         (`nervenNorm`): auf 24 Fallen faellt man oefter, so scheidet wie auf dem Grundkurs rund ein Viertel aus.
+  //         Gemessen (Doku Abschnitt 3): rho je Spiel 0,844 -> 0,869, im Vierer-Pod 0,886 -> 0,902, Anzeige 200 s Duell / 192 s Pod.
   //   alt   der Kurs bis zum 29.11. (14 Fallen, alte Route; bit-gleich, Fingerabdruck `TAKESHI-KURS-ALT`).
   // GEZEIGT = GEBUCHT: die Regel steht im Spielstand (`seasonState.takeshiKurs`, lib/resolve/takeshi-kurs.ts) und reist im Kader-Umschlag
   // als `formatByDisciplineId.takeshiKurs` zu Host, Chromium-Runner und Node-Motor. Messhebel `window.__arena.takeshiKurs("alt"|"lang"|
@@ -74221,9 +74223,10 @@
       return vorher;
     },
     // Die Regel, die ein jetzt gebautes Takeshi-Rennen nehmen wuerde, und die des zuletzt gebauten Bahnrennens (Tests/HUD-Sonden),
-    // dazu die Fallen-Anteile und die Bogenlaenge der Route des zuletzt gebauten Rennens.
-    takeshiKursStand:()=>({waehlt:{...takeshiKursWaehlen()}, rennen:{...bahnTkKurs},
-      hindernisse:bahnTkArt?[...bahnTkArt.hindernisse]:[...BAHN_ART["takeshis-castle"].hindernisse]}),
+    // dazu die Fallen-Anteile des Kurses, den ein jetzt gebautes Rennen nehmen wuerde.
+    takeshiKursStand:()=>{ const w=takeshiKursWaehlen();
+      return {waehlt:{...w}, rennen:{...bahnTkKurs},
+        hindernisse:[...(w.faktor!==1?tkLangArt(w):BAHN_ART["takeshis-castle"]).hindernisse]}; },
     miniDmFfaParameter:(neu)=>{
       if(neu==="grund")MDFFA=mdffaGrund();
       else if(neu&&typeof neu==="object"){

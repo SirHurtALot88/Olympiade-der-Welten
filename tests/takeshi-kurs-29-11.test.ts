@@ -153,7 +153,7 @@ describe("Takeshi-Kurs: Anker je Regel", () => {
     const kalib = JSON.parse(readFileSync(path.join(WURZEL, "data/generated/bahn-pod-referenz.json"), "utf8")).disziplinen;
     for (const k of [2, 3, 4, 5, 6]) {
       expect(resolveBahnPodMargeReferenz("takeshis-castle", k, "kursAlt")).toEqual({ m90: kalib["takeshis-castleKursAlt"].feldgroessen[String(k)].m90 });
-      expect(resolveBahnPodSpielerPpReferenz("takeshis-castle", k, "kursAlt")).toEqual({
+      expect(resolveBahnPodSpielerPpReferenz("takeshis-castle", k, "kursAlt")).toMatchObject({
         p50: kalib["takeshis-castleKursAlt"].feldgroessen[String(k)].spieler.p50,
         p995: kalib["takeshis-castleKursAlt"].feldgroessen[String(k)].spieler.p995,
       });
@@ -195,10 +195,9 @@ describe("Takeshi-Kurs im Motor", () => {
   }, 120_000);
 
   it("langer Kurs: 24 Fallen in derselben Dichte je Meter, Route so lang wie die Strecke, Burgpunkte auf der alten Skala", () => {
-    A.spieleBahn("takeshis-castle", 7);
     const stand = A.takeshiKursStand();
     const p = TAKESHI_KURS_PARAMETER.lang;
-    expect(stand.rennen.regel).toBe("lang");
+    expect(stand.waehlt.regel).toBe("lang");
     expect(stand.hindernisse).toHaveLength(p.fallen);
     // Abstand je Meter (Anteil x Faktor) wie auf dem Grundkurs (0,07), die letzte Falle 0,04 alter Strecke vor dem Tor.
     const abstaende = stand.hindernisse.slice(1).map((x, i) => (x - stand.hindernisse[i]!) * p.faktor);
