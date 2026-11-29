@@ -219,6 +219,21 @@ describe("Zeitfahren-Strecke ueber den Kader-Umschlag (gezeigt = gebucht)", () =
   }, 120_000);
 });
 
+describe("Kaderkarten zeigen die Figur auch bei spaetem Laden", () => {
+  it("figur() holt die PixelLab-Frontpose nach, bis sie bereit ist (nicht nur bei 0/300/1200 ms)", () => {
+    // Befund Sichtpruefung 28.11.: kam die Frontpose nach 1,2 s, blieb die Kaderkarte fuer das ganze Spiel beim Baukasten bzw. leer
+    // (Zeitfahren, Spurt, Staffel, Climbing gemessen mit scripts/pruefe-kaderkarten-figuren.mjs, VERZOEG=3000).
+    const quelle = readFileSync(path.join(MOCKUPS, "battle-mode.engine.js"), "utf8");
+    const start = quelle.indexOf("  function figur(p){");
+    const ende = quelle.indexOf("\n  }\n", start);
+    const koerper = quelle.slice(start, ende);
+    expect(koerper).toMatch(/const nachholen=\(\)=>\{/);
+    expect(koerper).toMatch(/if\(z&&!\(g&&g\.fehler\)\)nachholen\(\);/);
+    // Die Kette ist begrenzt (kein endloses Nachzeichnen bei einer Figur, deren Bild nie kommt).
+    expect(koerper).toMatch(/nachholVersuche>=60/);
+  });
+});
+
 describe("Kein Raffer fuers Zeitfahren", () => {
   it("ANZEIGE_BREMSE fuehrt kein Zeitfahren (kein Faktor unter 1)", () => {
     const quelle = readFileSync(path.join(MOCKUPS, "battle-mode.engine.js"), "utf8");

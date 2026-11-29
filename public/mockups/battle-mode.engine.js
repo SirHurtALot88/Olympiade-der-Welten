@@ -41373,6 +41373,18 @@
     c.style.width=Math.round(40*figurFaktor)+"px";
     c.style.height=Math.round(50*figurFaktor)+"px";
     const x=c.getContext("2d");x.imageSmoothingEnabled=false;
+    // LEERE KADERKARTEN (Sichtpruefung Zeitfahren 28.11., docs/design/zeitfahren-laenger-28-11.md Abschnitt 6): die Karte
+    // zeichnete die Figur nur beim Bau und nach 300/1200 ms. Kam die Frontpose spaeter an (viele Figuren laden zugleich, die
+    // Kachel wird schon vor dem Anpfiff gebaut und dann zwischengespeichert, s. kaderFigur), blieb die Karte fuer das ganze
+    // Spiel beim Baukasten -- bei Vollbild-Kreaturen (Lava Golem) ohne geladenes LPC-Blatt sogar leer, waehrend die Arena die
+    // Figur laengst zeigte. Jetzt wartet EINE Nachhol-Kette (alle 500 ms, hoechstens 30 s), bis die Frontpose bereit ist.
+    // Reine Anzeige: liest nur den Bildspeicher, kein rr(), nichts am Spielzustand.
+    let nachholAktiv=false, nachholVersuche=0;
+    const nachholen=()=>{
+      if(nachholAktiv||nachholVersuche>=60)return;
+      nachholAktiv=true;
+      setTimeout(()=>{ nachholAktiv=false; nachholVersuche++; mal(); },500);
+    };
     const mal=()=>{
       x.clearRect(0,0,40,50);
       // PixelLab-Figur (02.11., s. PIXEL_FIGUREN): dieselbe Frontpose, die die Arena im
@@ -41380,6 +41392,8 @@
       // 300/1200 ms unten holen sie nach). Ohne Figur: unveraendert der Baukasten.
       const pz=pixelFigurBereit(p.n);
       if(pz){ zeichnePixelIkone(x,pz,40,50); return; }
+      // Figur vorhanden, Frontpose noch unterwegs: spaeter noch einmal (Grundpose endgueltig fehlgeschlagen -> Baukasten bleibt).
+      { const z=pixelFigurLaden(p.n), g=z?pixelGrundBild(z):null; if(z&&!(g&&g.fehler))nachholen(); }
       const b=BAU[p.n]||BAU_STD, r=3;
       // VOLLBILD-Kreaturen (Golem/Kraken/Werwolf/Spinne/Roboter) haben keinen kopf/body-
       // Bauplan — vorher fiel so ein Spieler hier durch und stand als nackter Koerper OHNE
@@ -61246,7 +61260,12 @@
     // ZEITFAHREN-SEITENANSICHT (Sichtpruefung 28.11., docs/design/zeitfahren-laenger-28-11.md): die Folgekamera haelt den Fokus links
     // der Mitte; steht er auf einer Kuppe, lag die mittige Bauchbinde ("Positionskampf ...") genau ueber seinem Namensschild.
     // Die Bauchbinde rueckt deshalb nach rechts oben (vor den Fokus, wo die Strecke meist leer ist). Reine Anzeigeposition.
-    banner.classList.toggle("zfrechts",!!(istBahn(disc)&&BA().startAbstand&&zfSeite()));
+    // Kurz vor dem Ziel klemmt die Kamera am Streckenende und der Fokus wandert nach rechts -- dann steht die Bauchbinde links.
+    { const zf=!!(istBahn(disc)&&BA().startAbstand&&zfSeite());
+      const fok=zf&&bahnFokus!=null?LAEUFER.find(o=>o.id===bahnFokus):null;
+      const fokRechts=!!(fok&&fok.fertig==null&&camX(fok.pos)>W*0.5);
+      banner.classList.toggle("zfrechts",zf&&!fokRechts);
+      banner.classList.toggle("zflinks",zf&&fokRechts); }
     let unten=(bug&&!bug.hidden)?bug.getBoundingClientRect().bottom:null;
     // ISPY-ZUG-UHR (I2, Broadcast-Optik-Recherche 27.09.): sitzt zentriert in derselben
     // Kopfzone wie dieser Callout (top:15%, #bbug top:8px) -- ohne diese Erweiterung

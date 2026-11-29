@@ -128,13 +128,33 @@ die Kamera- und HUD-Sonde als JSON daneben. Bilder in `docs/design/zeitfahren-la
 - `nachher-1920-t16.jpg`, `nachher-2560-t16.jpg`: Fokus mit einem Verfolger dicht dahinter.
 - `nachher-1920-t30-folge0..2.jpg`: Bildfolge über 1,4 s. Der Fokus bleibt an seiner Stelle, die Strecke läuft gleichmäßig durch
   (Kamera 3,22×). Kein Sprung, kein Teleport, kein Stapeln.
-- `nachher-1920-t40.jpg`: Zielraum mit den Eingelaufenen.
+- `nachher-1920-t40.jpg`, `nachher-2560-t40.jpg`: kurz vor dem Ziel, Zielraum mit den Eingelaufenen. Die Kamera klemmt am
+  Streckenende, der Fokus steht deshalb rechts und die Bauchbinde links.
+- In allen Nachher-Bildern zeigen alle zwölf Kaderkarten ihre Figur, auch für Fahrer im Ziel, auf der Rampe oder außerhalb des
+  Kamerabilds (z. B. `nachher-2560-t30.jpg`: Lava Golem und Krag'Zul im Ziel, Krolach bei 92 %).
 - `*.json`: die Sonden der Aufnahmen. Beispiel t = 30 s: Fokus Johanna, 2 im Bild, HUD Platz 8, −1,4 s zum Hot Seat, Prognose 69 s.
 
 **Korrekturschleife.** Die mittige Bauchbinde („Positionskampf …“, „Zwischenzeit …“) lag auf einer Kuppe genau über dem
 Namensschild des Fokus (`nachher-2560-t16-bauchbinde-mittig.jpg`, auch vorher schon so). Behoben: In der Zeitfahren-Seitenansicht
 steht sie jetzt rechts oben vor dem Fokus (`.bbugcallout.zfrechts` in `battle-mode.css`, `positioniereCallout`). Danach ist das Schild
-frei (`nachher-2560-t16.jpg`, `nachher-1920-t30-folge*.jpg`).
+frei (`nachher-2560-t16.jpg`, `nachher-1920-t30-folge*.jpg`). Zweite Runde: Kurz vor dem Ziel klemmt die Kamera am Streckenende,
+der Fokus wandert nach rechts, und die Bauchbinde rechts deckte nun sein Schild. Sie steht deshalb auf der Seite gegenüber dem Fokus,
+rechts oder links (`.zfrechts` / `.zflinks`), je nachdem, wo der Fokus beim Einblenden steht (`nachher-1920-t40.jpg`).
+
+**Leere Kaderkarten (Befund der Koordination, 29.11.).** In der ersten Nachher-Aufnahme bei 2560 und 30 s waren die Kaderkarten
+von Lava Golem, Krag'Zul und Krolach ohne Figur. Ursache: `figur()` (Kaderkarte, `kaderFigur()`) zeichnete die Figur nur beim Bau
+der Karte und nach 300 und 1200 ms. Die Leinwand wird danach zwischengespeichert. Kam die PixelLab-Frontpose später an (viele
+Figuren laden zugleich, die Aufnahme lief neben Messläufen), blieb die Karte für das ganze Spiel beim Baukasten. Bei
+Vollbild-Kreaturen ohne geladenes LPC-Blatt war sie leer. Mit dem Kamerabild hat das nichts zu tun: Auch die Arena zeichnete
+Lava Golem zu der Zeit schon als PixelLab-Figur. Der größere Startabstand macht es nur sichtbarer, weil die Karten länger stehen.
+- **Behoben (nur Anzeige):** `figur()` hält eine Nachhol-Kette, alle 500 ms, höchstens 30 s, bis die Frontpose bereit ist. Ist die
+  Grundpose endgültig fehlgeschlagen, bleibt der Baukasten. Fingerabdruck danach unverändert (GESAMT `e27ce647f22b`, alle
+  Schutzsummen gleich).
+- **Nachgestellt** mit `scripts/pruefe-kaderkarten-figuren.mjs` (`VERZOEG=3000` verzögert jedes Figurenbild um 3 s). Vorher blieben
+  in Zeitfahren, Spurt, Staffel und Climbing die Karten auch nach 20 s beim Baukasten (gleiche Pixelzahl 937 für Lava Golem, Krolach,
+  Krag'Zul). Nachher zeigen in allen vier nach 20 s alle Karten dieselbe Figur wie ohne Verzögerung. Die Funktion ist für alle
+  Chassis dieselbe, die Behebung gilt also überall.
+- **Wächter:** `tests/zeitfahren-strecke-28-11.test.ts` („Kaderkarten zeigen die Figur auch bei spätem Laden“).
 
 **Nicht geprüft.** Die Spielerkarten aus Abschnitt 4 rendert nur die App, die Motor-Seite hat sie nicht. Geprüft sind die Sonde
 (JSON) und Typen bzw. Tests, nicht das Bild der Karten.

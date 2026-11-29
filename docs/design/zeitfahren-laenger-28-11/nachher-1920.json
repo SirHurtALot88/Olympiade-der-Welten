@@ -4,15 +4,15 @@
  "strecke": null,
  "bilder": [
   {
-   "name": "nachher2-1920-t04-0.jpg",
+   "name": "nachher-1920-t04-0.jpg",
    "zeitpunkt": 0,
-   "rennT": 4.05,
+   "rennT": 4.03,
    "zoom": 3.22,
-   "links": 0.137,
+   "links": 0.136,
    "breite": 0.311,
    "seite": true,
    "fokus": "Lava Golem",
-   "fokusPos": 0.255,
+   "fokusPos": 0.254,
    "fahrend": 2,
    "imBild": [
     "Lava Golem"
@@ -22,14 +22,14 @@
     "rampe": false,
     "faehrt": true,
     "fokus": true,
-    "prognose": 69.6559702760664
+    "prognose": 69.62089755921563
    },
    "phase": "läuft",
    "stand": "51 : 27",
    "uhr": "0:17"
   },
   {
-   "name": "nachher2-1920-t04-1.jpg",
+   "name": "nachher-1920-t04-1.jpg",
    "zeitpunkt": 0,
    "rennT": 4.2,
    "zoom": 3.22,
@@ -54,15 +54,15 @@
    "uhr": "0:18"
   },
   {
-   "name": "nachher2-1920-t04-2.jpg",
+   "name": "nachher-1920-t04-2.jpg",
    "zeitpunkt": 0,
-   "rennT": 4.37,
+   "rennT": 4.35,
    "zoom": 3.22,
-   "links": 0.155,
+   "links": 0.154,
    "breite": 0.311,
    "seite": true,
    "fokus": "Lava Golem",
-   "fokusPos": 0.272,
+   "fokusPos": 0.271,
    "fahrend": 2,
    "imBild": [
     "Lava Golem"
@@ -72,14 +72,14 @@
     "rampe": false,
     "faehrt": true,
     "fokus": true,
-    "prognose": 70.42968311313304
+    "prognose": 70.38429134776453
    },
    "phase": "läuft",
    "stand": "51 : 27",
    "uhr": "0:19"
   },
   {
-   "name": "nachher2-1920-t16-0.jpg",
+   "name": "nachher-1920-t16-0.jpg",
    "zeitpunkt": 1,
    "rennT": 16.02,
    "zoom": 3.22,
@@ -109,7 +109,7 @@
    "uhr": "1:10"
   },
   {
-   "name": "nachher2-1920-t16-1.jpg",
+   "name": "nachher-1920-t16-1.jpg",
    "zeitpunkt": 1,
    "rennT": 16.18,
    "zoom": 3.22,
@@ -139,7 +139,7 @@
    "uhr": "1:10"
   },
   {
-   "name": "nachher2-1920-t16-2.jpg",
+   "name": "nachher-1920-t16-2.jpg",
    "zeitpunkt": 1,
    "rennT": 16.33,
    "zoom": 3.22,
@@ -169,7 +169,7 @@
    "uhr": "1:11"
   },
   {
-   "name": "nachher2-1920-t30-0.jpg",
+   "name": "nachher-1920-t30-0.jpg",
    "zeitpunkt": 2,
    "rennT": 30.03,
    "zoom": 3.22,
@@ -203,15 +203,15 @@
    "uhr": "2:11"
   },
   {
-   "name": "nachher2-1920-t30-1.jpg",
+   "name": "nachher-1920-t30-1.jpg",
    "zeitpunkt": 2,
-   "rennT": 30.22,
+   "rennT": 30.2,
    "zoom": 3.22,
-   "links": 0.483,
+   "links": 0.482,
    "breite": 0.311,
    "seite": true,
    "fokus": "Johanna",
-   "fokusPos": 0.595,
+   "fokusPos": 0.594,
    "fahrend": 9,
    "imBild": [
     "Johanna",
@@ -222,9 +222,9 @@
     "rampe": false,
     "faehrt": true,
     "fokus": true,
-    "prognose": 69.33635809528407,
+    "prognose": 69.30392204237175,
     "luecke": {
-     "sek": -1.4250381276619828,
+     "sek": -1.425597649337074,
      "bezug": "Hot Seat"
     },
     "zz": {
@@ -237,15 +237,15 @@
    "uhr": "2:12"
   },
   {
-   "name": "nachher2-1920-t30-2.jpg",
+   "name": "nachher-1920-t30-2.jpg",
    "zeitpunkt": 2,
-   "rennT": 30.37,
+   "rennT": 30.35,
    "zoom": 3.22,
    "links": 0.49,
    "breite": 0.311,
    "seite": true,
    "fokus": "Johanna",
-   "fokusPos": 0.602,
+   "fokusPos": 0.601,
    "fahrend": 9,
    "imBild": [
     "Johanna",
@@ -256,9 +256,9 @@
     "rampe": false,
     "faehrt": true,
     "fokus": true,
-    "prognose": 69.63115402453099,
+    "prognose": 69.5981470418519,
     "luecke": {
-     "sek": -1.4146588161003992,
+     "sek": -1.416274132968238,
      "bezug": "Hot Seat"
     },
     "zz": {
@@ -268,18 +268,18 @@
    },
    "phase": "läuft",
    "stand": "27,2 : 48,8",
-   "uhr": "2:13"
+   "uhr": "2:12"
   },
   {
-   "name": "nachher2-1920-t40-0.jpg",
+   "name": "nachher-1920-t40-0.jpg",
    "zeitpunkt": 3,
-   "rennT": 40.05,
+   "rennT": 40.07,
    "zoom": 3.22,
    "links": 0.689,
    "breite": 0.311,
    "seite": true,
    "fokus": "Johanna",
-   "fokusPos": 0.951,
+   "fokusPos": 0.952,
    "fahrend": 3,
    "imBild": [
     "Draco",
@@ -291,9 +291,9 @@
     "rampe": false,
     "faehrt": true,
     "fokus": true,
-    "prognose": 88.6606030425649,
+    "prognose": 88.66295062593697,
     "luecke": {
-     "sek": 21.859880444049228,
+     "sek": 21.861027265071264,
      "bezug": "Hot Seat"
     },
     "zz": {
@@ -306,7 +306,7 @@
    "uhr": "2:55"
   },
   {
-   "name": "nachher2-1920-t40-1.jpg",
+   "name": "nachher-1920-t40-1.jpg",
    "zeitpunkt": 3,
    "rennT": 40.22,
    "zoom": 3.22,
@@ -341,15 +341,15 @@
    "uhr": "2:56"
   },
   {
-   "name": "nachher2-1920-t40-2.jpg",
+   "name": "nachher-1920-t40-2.jpg",
    "zeitpunkt": 3,
-   "rennT": 40.37,
+   "rennT": 40.4,
    "zoom": 3.22,
    "links": 0.689,
    "breite": 0.311,
    "seite": true,
    "fokus": "Johanna",
-   "fokusPos": 0.966,
+   "fokusPos": 0.968,
    "fahrend": 3,
    "imBild": [
     "Draco",
@@ -361,9 +361,9 @@
     "rampe": false,
     "faehrt": true,
     "fokus": true,
-    "prognose": 88.70454385168227,
+    "prognose": 88.70908908881118,
     "luecke": {
-     "sek": 21.88152656030595,
+     "sek": 21.883804259776475,
      "bezug": "Hot Seat"
     },
     "zz": {
@@ -378,5 +378,5 @@
  ],
  "rennEndeSim": 45.69999999999869,
  "wandzeitGesamtS": 68,
- "ende": "nachher2-1920-ende.jpg"
+ "ende": "nachher-1920-ende.jpg"
 }
