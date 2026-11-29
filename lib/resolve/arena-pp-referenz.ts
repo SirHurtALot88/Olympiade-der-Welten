@@ -407,6 +407,10 @@ const I_SPY_PPS_REFERENZ_FELDGROESSEN = ladeReferenzFeldgroessen(iSpyPpsReferenz
 // TDM (TDM-Gefecht-Verdrahtung 11.11.): keine Rolle mit eigener Wertformel (anders als Hockeys
 // Torwart) -- `feldgroessenTorwart` fehlt in der Datei, genau wie bei jeder Nicht-Hockey-Disziplin.
 const TDM_PPS_REFERENZ_FELDGROESSEN = ladeReferenzFeldgroessen(tdmPpsReferenzJson as ArenaPpsReferenzJson);
+// KAMPF-REGEL "alt" (28.11., lib/resolve/kampf-regel.ts): die Referenz des Gefechts vor der neuen Zielwahl (`feldgroessenAlt`).
+const TDM_PPS_REFERENZ_FELDGROESSEN_ALT = (tdmPpsReferenzJson as ArenaPpsReferenzJson & { feldgroessenAlt?: ArenaPpsReferenzFeldgroessenRecord }).feldgroessenAlt
+  ? ladeReferenzFeldgroessenRecord((tdmPpsReferenzJson as ArenaPpsReferenzJson & { feldgroessenAlt: ArenaPpsReferenzFeldgroessenRecord }).feldgroessenAlt)
+  : undefined;
 
 /**
  * EIN EINTRAG JE ARENA-AUFGELOESTER DISZIPLIN (s. `ARENA_RESOLVED_DISCIPLINE_IDS`): welche
@@ -674,6 +678,7 @@ const ARENA_IMPACT_KONFIG_JE_DISZIPLIN: ReadonlyMap<string, ArenaImpactKonfig> =
     "tdm",
     {
       referenzFeldgroessen: TDM_PPS_REFERENZ_FELDGROESSEN,
+      ...(TDM_PPS_REFERENZ_FELDGROESSEN_ALT ? { referenzFeldgroessenAlt: TDM_PPS_REFERENZ_FELDGROESSEN_ALT } : {}),
       max: TDM_INDIVIDUAL_PPS_MAX,
       anteilMitte: TDM_PPS_ANTEIL_MITTE,
       // Discipline.playerCount ist 3 (dataAdapter.ts), NICHT die Motor-Feldgroesse
@@ -956,7 +961,9 @@ export function ppFuerArenaBoxscoreEintrag(input: {
           ? "pusteAlt"
           : input.disciplineId === "breaking" && regel === "alt"
             ? "gauntletAlt"
-            : undefined,
+            : input.disciplineId === "tdm" && regel === "alt"
+              ? "kampfAlt"
+              : undefined,
     ...(input.deckel === false ? { deckel: false } : {}),
   });
 }
@@ -977,6 +984,8 @@ type ReferenzMitQuantilen = {
   feldgroessen?: Record<string, { quantile?: Record<string, number> }>;
   feldgroessenTorwart?: Record<string, { quantile?: Record<string, number> }>;
   feldgroessenTorwartAlt?: Record<string, { quantile?: Record<string, number> }>;
+  /** Feldspieler-Referenz der alten Regel (TDM: Kampf-Regel "alt", 28.11.). */
+  feldgroessenAlt?: Record<string, { quantile?: Record<string, number> }>;
 };
 
 const REFERENZ_JSON_JE_DISZIPLIN: Readonly<Record<string, ReferenzMitQuantilen>> = {
@@ -1015,7 +1024,9 @@ export function arenaPpsQuantile(
   const karte =
     rolle === "torwart"
       ? ((regel === "alt" ? (json.feldgroessenTorwartAlt ?? json.feldgroessenTorwart) : json.feldgroessenTorwart) ?? json.feldgroessen)
-      : json.feldgroessen;
+      : regel === "alt" && json.feldgroessenAlt
+        ? json.feldgroessenAlt
+        : json.feldgroessen;
   const q = karte?.[String(feldgroesseGenutzt)]?.quantile;
   if (!q) return null;
   const punkte = QUANTIL_SCHLUESSEL.filter(([k]) => typeof q[k] === "number" && Number.isFinite(q[k])).map(

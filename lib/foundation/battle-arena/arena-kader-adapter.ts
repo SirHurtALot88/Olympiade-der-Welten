@@ -48,6 +48,12 @@ export type ArenaSpieler = {
    * den Default-Faktor 1.0 zurueck.
    */
   groesse: number | null;
+  /**
+   * HEUTE VERLETZT (28.11., Mini-DM-Befund docs/design/kampf-tdm-minidm-28-11.md): `d` und `a` sind dann schon mit `faktor`
+   * skaliert (INJURY_PERFORMANCE_MULTIPLIER). Der Motor rechnet damit nicht -- er zeigt es nur an (Eignung der Kachel = d/faktor,
+   * Marke „verletzt · 50 %“), damit eine Niederlage mit halber Eignung nicht wie ein Wertungsfehler aussieht. Fehlt ohne Verletzung.
+   */
+  verletzt?: { faktor: number };
   a: {
     power: number;
     health: number;
@@ -194,7 +200,9 @@ export function buildArenaTeam(
   const heuteVerletzt = verletzungsstand?.heuteVerletzt;
   if (!heuteVerletzt || heuteVerletzt.size === 0) return kader;
   return kader.map((spieler) =>
-    heuteVerletzt.has(`${teamId}::${spieler.id}`) ? scaleArenaPlayerByMultiplier(spieler, INJURY_PERFORMANCE_MULTIPLIER) : spieler,
+    heuteVerletzt.has(`${teamId}::${spieler.id}`)
+      ? { ...scaleArenaPlayerByMultiplier(spieler, INJURY_PERFORMANCE_MULTIPLIER), verletzt: { faktor: INJURY_PERFORMANCE_MULTIPLIER } }
+      : spieler,
   );
 }
 

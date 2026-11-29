@@ -5527,7 +5527,43 @@
     // Auftrittsdauer sichtbar) traegt ein Detektiv die Lupe nur, WAEHREND er sucht.
     "i-spy":     { hand:LUPE_HAND,   phasen:LUPE_PHASEN,  zeichne:zeichneLupe },
   };
+  // VERLETZUNGS-MARKE (29.11., docs/design/verletzung-transparenz-28-11.md). Chris: „verletzungen müssen sich ingame in der sim
+  // auch auswirken … und sichtbar sein mit hinweis“. Wer sich an diesem Spieltag verletzt, tritt mit 50 % seiner Eignung an (das
+  // traegt schon der Kader, buildArenaTeam); hier bekommt seine Figur in JEDER Disziplin dieselbe Marke ueber dem Kopf: das
+  // vorhandene Verletzungs-Symbol (/sprites/icons/postfach/verletzung.png, keine neue Animation), ohne Bild ein rotes Kreuz. Die
+  // Namen kommen aus dem Umschlag (`__olyArenaKader.meta.verletzt`, nur wenn die Einsatzliste steht). REINE ANZEIGE: liest nur u.n,
+  // u.down und u.groesse, aendert kein Spielerobjekt; ohne Liste (Messlaeufe, Mockup) wird nichts gezeichnet.
+  let verletztNamenSet=null, verletztBild=null;
+  function verletztNamen(){
+    if(verletztNamenSet)return verletztNamenSet;
+    const k=(typeof window!=="undefined"&&window.__olyArenaKader)||null;
+    const liste=(k&&k.meta&&Array.isArray(k.meta.verletzt))?k.meta.verletzt:[];
+    verletztNamenSet=new Set(liste.map(String));
+    return verletztNamenSet;
+  }
+  function zeichneVerletztMarke(ctx,u,x,y){
+    const Z=groesseFaktor(u.groesse);
+    const r=Math.max(7,9*Z), mx=x+12*Z, my=y-52*Z;
+    if(!verletztBild&&typeof Image!=="undefined"){verletztBild=new Image();verletztBild.src="/sprites/icons/postfach/verletzung.png";}
+    ctx.save();
+    ctx.beginPath(); ctx.arc(mx,my,r+2,0,Math.PI*2); ctx.closePath();
+    ctx.fillStyle="rgba(40,6,6,.88)"; ctx.fill();
+    ctx.lineWidth=Math.max(1.5,1.6*Z); ctx.strokeStyle="#ff6058"; ctx.stroke();
+    if(verletztBild&&verletztBild.complete&&verletztBild.naturalWidth>0){
+      ctx.imageSmoothingEnabled=false;
+      ctx.drawImage(verletztBild,mx-r,my-r,2*r,2*r);
+    }else{
+      ctx.fillStyle="#ff6058";
+      const a=r*0.62, b=r*0.22;
+      ctx.fillRect(mx-a,my-b,2*a,2*b); ctx.fillRect(mx-b,my-a,2*b,2*a);
+    }
+    ctx.restore();
+  }
   function zeichneSprite(ctx,u,x,y,feldspiel){
+    zeichneSpriteKoerper(ctx,u,x,y,feldspiel);
+    if(u&&!u.down&&u.n&&verletztNamen().size>0&&verletztNamen().has(u.n))zeichneVerletztMarke(ctx,u,x,y);
+  }
+  function zeichneSpriteKoerper(ctx,u,x,y,feldspiel){
     // PIXEL-FIGUR VOR DEM BAUKASTEN (02.11., s. PIXEL_FIGUREN oben). Hat der Kaempfer einen
     // geladenen PixelLab-Satz, laeuft er durch den Vollbild-Zweig unten (dort, wo auch die
     // Requisiten fuer Fremdkoerper haengen: Hantel, Kufe, Mikrofon, Schlaeger, Degen ...),
@@ -61344,6 +61380,18 @@
       ctx.fillText(f.txt,f.x,fy);ctx.globalAlpha=1;
     }
     if(bfPodAktiv()){ if(bfPodReplayAktiv())zeichneBfPodSpuren(); if(KP&&KP.pod&&bfIstD5(KP.pod.format))bfd5ZeichneOrtNamen(); zeichneBfPodTafel(); }
+    if(tdmReplayAktiv()&&tdmReplay.mitOrt)zeichneTdmZiele();
+  }
+  // ZIELWAHL SICHTBAR (TDM, neue Kampf-Regel 28.11.): je Stehendem eine feine gestrichelte Linie in Teamfarbe zu seinem Ziel
+  // dieses Taktes -- man sieht, wen er sich ausgesucht hat (Fokusfeuer: mehrere Linien auf denselben Gegner). Reine Zeichnung.
+  function zeichneTdmZiele(){
+    ctx.save(); ctx.setLineDash([5,7]); ctx.lineWidth=1.6;
+    for(const u of U){
+      if(u.down||!u.tgt||u.tgt.down)continue;
+      ctx.globalAlpha=0.32; ctx.strokeStyle=kampfSeitenFarbe(u.side);
+      ctx.beginPath(); ctx.moveTo(u.x,u.y-4); ctx.lineTo(u.tgt.x,u.tgt.y-4); ctx.stroke();
+    }
+    ctx.restore();
   }
 
   // DIE VIER-TEAM-TAFEL (Battlefield-Pod, 02.11.): oben ueber dem Feld je Team ein Kaestchen in
@@ -64121,9 +64169,40 @@
       }
       return basis;
     }
-    // Kampf (TDM, Battlefield-Duell): der gebuchte Wert entsteht im Gefecht (tdmGefecht) -- schlicht, ohne Live-Impact.
+    // TDM-GEFECHT (28.11.): Spielerkarten mit Eignung und Live-Impact wie bei den anderen Chassis. Der Wert ist das Mass der
+    // Buchung (Anteil am Gesamtbeitrag in Prozent, tdmGefecht), auf dem bisher GEZEIGTEN Stand aus dem Protokoll gerechnet;
+    // am Ende genau der gebuchte Wert. Seitenstand = K.o.s (wie spieleTdmGefecht `seiten`).
+    if(disc==="tdm"&&tdmReplay){
+      const L=tdmLiveStand(tdmReplay);
+      basis.fortschritt=done?1:L.fortschritt;
+      basis.seiten=[L.ko[0],L.ko[1]];
+      tdmReplay.g.kaempfer.forEach((k,i)=>basis.spieler.push({n:k.n, seite:k.side, wert:done?k.wert:L.anteil[i],
+        fortschritt:done?1:L.fortschritt, art:"stand", live:null}));
+      return basis;
+    }
+    // Kampf (Battlefield-Duell): der gebuchte Wert entsteht im Gefecht -- schlicht, ohne Live-Impact.
     basis.fortschritt=done?1:0;
     return basis;
+  }
+  // Der gezeigte Stand des TDM-Gefechts: Anteil je Kaempfer und K.o.s je Seite bis zum laufenden Takt (nur fertig gezeigte
+  // Takte zaehlen), aus denselben Ereignissen, die die Anzeige abspielt. Reine Anzeige, je Takt zwischengespeichert.
+  function tdmLiveStand(R){
+    const g=R.g, gf=g.gefecht, D=TDM_GEFECHT.taktSek;
+    const takt=t<TDM_REPLAY_ANMARSCH?0:Math.min(gf.gespielt,Math.floor((t-TDM_REPLAY_ANMARSCH)/D));
+    if(R.liveCache&&R.liveCache.takt===takt)return R.liveCache;
+    const n=g.kaempfer.length, roh=new Array(n).fill(0), ko=[0,0];
+    for(let i=0;i<takt;i++){
+      const tk=gf.takte[i];
+      for(const e of tk.ereignisse){
+        if((e.typ==="treffer"||e.typ==="schwachstelle")&&e.wer!=null)roh[e.wer]+=e.wucht||0;
+        else if(e.typ==="ko"&&e.wer!=null){ roh[e.wer]+=TDM_GEFECHT.wertung.ko; const sd=g.kaempfer[e.wer].side; if(sd<2)ko[sd]++; }
+      }
+      tk.k.forEach((x,j)=>{ if(!x.raus)roh[j]+=TDM_GEFECHT.wertung.takt; });
+    }
+    const summe=roh.reduce((a,x)=>a+Math.max(0,x),0)||1;
+    R.liveCache={takt, fortschritt:Math.max(0,Math.min(1,takt/Math.max(1,gf.gespielt))), ko,
+      anteil:roh.map(x=>Math.round(Math.max(0,x)/summe*100*1000)/1000)};
+    return R.liveCache;
   }
 
   let schnelldurchLetztesBild=0;
@@ -66931,7 +67010,12 @@
       const namen=new Set();
       for(const r of ereignis.runden)for(const t of r.teams)namen.add(t.n);
       for(const n of namen)pixelFigurLaden(n);
-      z={teams:eintraege.map(e=>e.name), runden:ereignis.runden.length, kaempfer:null,
+      // EIGNUNG AUF DER BUEHNE (28.11.): die Kachel-Eignung je Kaempfer (wie in der App) und ob er heute verletzt antritt
+      // (Kader-Umschlag `verletzt`, lib/foundation/battle-arena/arena-kader-adapter.ts: dann mit 50 % von Eignung und
+      // Attributen -- die Kachel zeigt den vollen Wert, die Buehne beides).
+      const kachel=eintraege.map(e=>new Map((e.kader||[]).map(p=>[p.n,{eig:p.verletzt&&p.verletzt.faktor>0
+        ?(p.d&&p.d["mini-dm"]||0)/p.verletzt.faktor:(p.d&&p.d["mini-dm"]||0), verletzt:!!p.verletzt}])));
+      z={teams:eintraege.map(e=>e.name), runden:ereignis.runden.length, kaempfer:null, kachel,
         punkte:[0,0,0,0], nachRunde:0, titel:"Vier Ecken, vier Teams — bereit", unterzeile:"Mini-DM · Free-for-All",
         effekte:[], pakt:null, ringStufe:0, ende:null, sieger:null};
       anstossen(); zeichne();
@@ -66941,16 +67025,38 @@
       if(!z)return;
       z.kaempfer=[0,1,2,3].map(side=>{
         const t=r.teams.find(tt=>tt.side===side);
+        const k0=z.kachel&&z.kachel[side]?z.kachel[side].get(t.n):null;
+        // Orte (neue Kampf-Regel): Start auf dem Kreis, sonst die feste Ecke wie bisher.
+        const st=r.start&&r.start.find(x=>x.side===side);
+        const ort=st?stageOrt(st):{x:ECK[side].x,y:ECK[side].y};
         return {side, n:t.n, max:t.max, hp:t.max, hpZiel:t.max, raus:false, rausT:null, rausArt:null,
-          angeschlagen:false, lunge:null, treffer:-1e9, reihum:t.gesetzt===false};
+          angeschlagen:false, lunge:null, treffer:-1e9, reihum:t.gesetzt===false,
+          eigRunde:t.eig, kachel:k0?k0.eig:null, verletzt:!!(k0&&k0.verletzt),
+          von:ort, nach:ort, lauf0:0, laufD:0, ziel:null};
       });
+      z.mitOrt=!!r.start;
       z.titel="Runde "+nr+" von "+z.runden; z.unterzeile=rolle; z.pakt=null; z.ringStufe=0; z.effekte=[];
       anstossen();
     }
     function effekt(e){ z.effekte.push(e); }
     function takt(r,tk){
-      if(!z||!z.kaempfer)return;
-      const t0=jetzt(), dauer=0.24/tempo();
+      if(!z||!z.kaempfer)return 0;
+      let t0=jetzt();
+      const dauer=0.24/tempo();
+      // LAUFWEGE (neue Kampf-Regel): jeder laeuft vom gerade gezeigten Ort zum Ort dieses Taktes, die Schlaege fallen danach.
+      // Die Laufzeit waechst mit dem weitesten Weg (gut 420 px/s bei Tempo 1), damit niemand springt.
+      if(z.mitOrt){
+        let weit=0;
+        for(const s of tk.stand||[]){
+          const k=z.kaempfer[s.side]; if(!k||s.x==null)continue;
+          const jetztOrt=position(k,t0,true), ziel=stageOrt(s);
+          weit=Math.max(weit,Math.hypot(ziel.x-jetztOrt.x,ziel.y-jetztOrt.y));
+          k.von=jetztOrt; k.nach=ziel; k.lauf0=t0; k.ziel=s.ziel;
+        }
+        const laufD=Math.max(0.12,Math.min(0.9,weit/420))/tempo();
+        for(const k of z.kaempfer)k.laufD=laufD;
+        t0+=laufD;
+      }
       const ev=(tk.ereignisse||[]).filter(e=>e.wer!=null||e.ziel!=null||e.typ==="ring");
       const n=Math.max(1,ev.filter(e=>["treffer","schwachstelle","zange","daneben","leer","finisher"].includes(e.typ)).length);
       let i=0;
@@ -66983,6 +67089,7 @@
         }
       }
       anstossen();
+      return (t0-jetzt())+dauer;
     }
     function rundenEnde(r){
       if(!z||!z.kaempfer)return;
@@ -67004,7 +67111,8 @@
       z.pakt=null; z.effekte=[]; z.ringStufe=0;
       // Zum Endstand stehen alle vier wieder auf (die Platzierung gilt fuer das Team ueber alle Runden,
       // nicht fuer den Stand am Ende der letzten Runde).
-      if(z.kaempfer)for(const k of z.kaempfer){ k.raus=false; k.rausT=null; k.hp=k.hpZiel=k.max; k.angeschlagen=false; k.lunge=null; }
+      if(z.kaempfer)for(const k of z.kaempfer){ k.raus=false; k.rausT=null; k.hp=k.hpZiel=k.max; k.angeschlagen=false; k.lunge=null;
+        if(z.mitOrt){ const o={x:ECK[k.side].x,y:ECK[k.side].y}; k.von=position(k,jetzt(),true); k.nach=o; k.lauf0=jetzt(); k.laufD=0.6/tempo(); k.ziel=null; } }
       anstossen();
     }
     function abbau(){
@@ -67044,15 +67152,25 @@
         cx.restore();
       }
     }
-    function position(k,now){
-      const e=ECK[k.side]; let x=e.x, y=e.y;
+    // Protokoll-Ort (Kreis um 0/0, s. KZW_KONSTANTE["mini-dm"].ring) -> Buehnenpunkt: die Ellipse der Buehne.
+    function stageOrt(o){ return {x:BMID+o.x*1.9, y:MITTE.y-5+o.y*0.75}; }
+    function grundOrt(k,now){
+      if(!z.mitOrt){ const e=ECK[k.side]; return {x:e.x,y:e.y}; }
+      const p=k.laufD>0?Math.max(0,Math.min(1,(now-k.lauf0)/k.laufD)):1, q=p*p*(3-2*p);
+      return {x:k.von.x+(k.nach.x-k.von.x)*q, y:k.von.y+(k.nach.y-k.von.y)*q, laeuft:p<1&&Math.hypot(k.nach.x-k.von.x,k.nach.y-k.von.y)>2};
+    }
+    function position(k,now,ohneGeste){
+      const g=grundOrt(k,now); let x=g.x, y=g.y;
+      if(ohneGeste)return {x,y};
       const l=k.lunge;
       if(l&&now>=l.t&&now<=l.t+l.d*2){
         const p=(now-l.t)/(l.d*2), hub=Math.sin(p*Math.PI);
-        const zi=ECK[l.ziel], dx=zi.x-e.x, dy=zi.y-e.y, d=Math.hypot(dx,dy)||1;
-        const weg=Math.min(d*0.38,170)*hub;
+        const zk=z.kaempfer[l.ziel], zi=zk?grundOrt(zk,now):ECK[l.ziel], dx=zi.x-x, dy=zi.y-y, d=Math.hypot(dx,dy)||1;
+        // Mit Orten steht der Angreifer schon am Gegner: nur ein kurzer Ausfallschritt, kein Flug ueber die Buehne.
+        const weg=(z.mitOrt?Math.min(d*0.3,26):Math.min(d*0.38,170))*hub;
         x+=dx/d*weg; y+=dy/d*weg;
-      }else if(now<k.treffer+0.25&&now>=k.treffer)x+=Math.sin((now-k.treffer)*70)*4;
+      }else if(now<k.treffer+0.25&&now>=k.treffer)x+=Math.sin((now-k.treffer)*70)*3;
+      else if(z.mitOrt&&!g.laeuft&&!(k.raus&&now>=k.rausT)){ const w=now*1.7+k.side*1.37; x+=Math.sin(w)*4; y+=Math.cos(w*0.8)*2; }
       return {x,y};
     }
     function figur(k,now,p){
@@ -67082,22 +67200,31 @@
       const l=k.lunge, imAngriff=l&&now>=l.t&&now<=l.t+l.d*2&&!unten;
       const imTreffer=!unten&&!imAngriff&&now>=k.treffer&&now<k.treffer+0.3;
       const art=unten?"tod":imAngriff?"angriff":imTreffer?"treffer":null;
-      // Blickrichtung: zur Mitte, beim Angriff zum Ziel
+      // Blickrichtung: zur Mitte, beim Angriff zum Ziel; mit Orten in Laufrichtung bzw. zum eigenen Ziel.
       let blick=e.blick;
-      if(imAngriff){
+      const richtung=(dx,dy)=>Math.abs(dx)>Math.abs(dy)*1.2?(dx>0?"east":"west"):(dy>0?"south":"north");
+      if(z.mitOrt){
+        const g=grundOrt(k,now), zk=imAngriff?z.kaempfer[l.ziel]:(k.ziel!=null?z.kaempfer[k.ziel]:null);
+        if(g.laeuft)blick=richtung(k.nach.x-k.von.x,k.nach.y-k.von.y);
+        else if(zk){ const zo=grundOrt(zk,now); blick=richtung(zo.x-g.x,zo.y-g.y); }
+        else blick=richtung(MITTE.x-g.x,MITTE.y-g.y);
+      }else if(imAngriff){
         const zi=ECK[l.ziel], dx=zi.x-e.x, dy=zi.y-e.y;
-        blick=Math.abs(dx)>Math.abs(dy)*1.2?(dx>0?"east":"west"):(dy>0?"south":"north");
+        blick=richtung(dx,dy);
       }
-      if(art&&fig.a[art]){
-        const def=fig.a[art];
+      const laeuftJetzt=z.mitOrt&&grundOrt(k,now).laeuft&&!unten&&!imAngriff;
+      const artW=art||(laeuftJetzt?"walk":null);
+      if(artW&&fig.a[artW]){
+        const def=fig.a[artW];
         const wunsch=blick==="west"?"east":blick;
         const d=def[wunsch]?wunsch:(def.east?"east":def.south?"south":Object.keys(def)[0]);
         const [stamm,n]=def[d];
         const b=zf.bilder.get(stamm+"-"+d+".png");
         if(geladen(b)){
           let f;
-          if(art==="tod")f=Math.min(n-1,Math.floor((now-k.rausT)/0.9*n));
-          else if(art==="angriff")f=Math.min(n-1,Math.floor((now-l.t)/(l.d*2)*n));
+          if(artW==="tod")f=Math.min(n-1,Math.floor((now-k.rausT)/0.9*n));
+          else if(artW==="angriff")f=Math.min(n-1,Math.floor((now-l.t)/(l.d*2)*n));
+          else if(artW==="walk")f=Math.floor(now*12)%n;
           else f=Math.min(n-1,Math.floor((now-k.treffer)/0.3*n));
           male(b,Math.max(0,f),blick==="west"&&d==="east",0);
           return;
@@ -67109,7 +67236,39 @@
       const winkel=unten?(k.side===1?-1:1)*Math.PI/2*Math.min(1,(now-k.rausT)/0.5):0;
       male(b,0,sp,winkel);
     }
+    // EIGNUNG IM SCHILD (28.11.): „Eig 46“ (Kachel wie in der App), dahinter, was davon in dieser Runde ankommt (Rolle, Form,
+    // Verletzung -- `eig` des Motors), und rot „verletzt · 50 %“, wenn er heute verletzt antritt. Mit Orten liegen die vier
+    // Schilder fest am unteren Rand (die Figuren laufen, die Schilder nicht -- nichts verdeckt eine Figur).
+    function eignungsZeile(k){
+      if(k.kachel==null&&k.eigRunde==null)return "";
+      const kach=k.kachel!=null?Math.round(k.kachel):null, run=k.eigRunde!=null?Math.round(k.eigRunde):null;
+      return "Eig "+(kach!=null?kach:run)+(run!=null&&kach!=null&&run!==kach?" · im Kampf "+run:"");
+    }
     function schild(k,p){
+      if(z.mitOrt){
+        // Oben zwischen Punkte-Tafel (links) und Titel (rechts) -- unten liegt die Bedienleiste ueber der Leinwand.
+        const w=184, x0=250+k.side*(w+6), y=8;
+        cx.save();
+        cx.fillStyle="rgba(10,12,18,.82)"; cx.fillRect(x0,y,w,40);
+        cx.fillStyle=FARBE_HELL[k.side]; cx.fillRect(x0,y,4,40);
+        cx.font="700 12px system-ui,sans-serif"; cx.textAlign="left"; cx.fillStyle="#eef1f6";
+        cx.fillText((k.n+(k.reihum?" (Reihum)":"")).slice(0,24),x0+10,y+13);
+        // Zeile 2: Team links, Eignung rechts (rot mit Verletzung).
+        cx.textAlign="right"; cx.font="800 10px system-ui,sans-serif";
+        const eigText=k.verletzt?"Eig "+Math.round(k.kachel)+" · verletzt 50 %":eignungsZeile(k);
+        cx.fillStyle=k.verletzt?"#ff6b62":"#ffd36b"; cx.fillText(eigText,x0+w-8,y+25);
+        const platzTeam=w-28-cx.measureText(eigText).width;
+        cx.textAlign="left"; cx.font="600 10px system-ui,sans-serif"; cx.fillStyle="#aab3c2";
+        let team=String(z.teams[k.side]);
+        while(team.length>3&&cx.measureText(team).width>platzTeam)team=team.slice(0,-2);
+        if(team!==String(z.teams[k.side]))team=team.replace(/.$/,"…");
+        cx.fillText(team,x0+10,y+25);
+        const q=Math.max(0,Math.min(1,k.hp/Math.max(1,k.max)));
+        cx.fillStyle="#2a2f3c"; cx.fillRect(x0+10,y+31,w-20,4);
+        cx.fillStyle=k.raus?"#6b7280":k.angeschlagen?"#ffb26b":FARBE_HELL[k.side]; cx.fillRect(x0+10,y+31,(w-20)*q,4);
+        cx.restore();
+        return;
+      }
       // Oben/unten steht das Schild NEBEN der Figur (sonst laege es unter der Kopfzeile bzw. am
       // unteren Rand), links/rechts darunter.
       const e=ECK[k.side], seitlich=k.side===0||k.side===2, w=170;
@@ -67122,6 +67281,9 @@
       cx.fillText(name,x0+10,y+13);
       cx.font="600 10px system-ui,sans-serif"; cx.fillStyle="#aab3c2";
       cx.fillText(String(z.teams[k.side]).slice(0,26),x0+10,y+26);
+      // Eignung (28.11.) auch in der alten Ansicht: Kachel rechts oben, rot markiert, wer verletzt antritt.
+      const eigText=k.kachel!=null?"Eig "+Math.round(k.kachel)+(k.verletzt?" · verl. 50 %":""):"";
+      if(eigText){ cx.textAlign="right"; cx.font="800 10px system-ui,sans-serif"; cx.fillStyle=k.verletzt?"#ff6b62":"#ffd36b"; cx.fillText(eigText,x0+w-6,y+13); }
       // Stand-Balken
       const q=Math.max(0,Math.min(1,k.hp/Math.max(1,k.max)));
       cx.fillStyle="#2a2f3c"; cx.fillRect(x0+10,y+29,w-20,3);
@@ -67161,13 +67323,13 @@
         if(now<e.t)continue;
         const a=now-e.t;
         if(e.art==="hieb"){
-          const k=ECK[e.side], q=Math.min(1,a/0.25);
+          const k=z.kaempfer?position(z.kaempfer[e.side],now,true):ECK[e.side], q=Math.min(1,a/0.25);
           cx.save(); cx.globalAlpha=1-q; cx.strokeStyle=e.schwach?"#ffd36b":"#ffffff"; cx.lineWidth=4;
           cx.beginPath(); cx.moveTo(k.x-26,k.y-FIG_H*0.75); cx.lineTo(k.x+26,k.y-FIG_H*0.25); cx.stroke();
           cx.beginPath(); cx.arc(k.x,k.y-FIG_H*0.5,10+q*26,0,Math.PI*2); cx.strokeStyle=e.farbe; cx.lineWidth=3; cx.stroke();
           cx.restore();
         }else if(e.art==="text"){
-          const k=ECK[e.side], q=Math.min(1,a/0.9);
+          const k=z.kaempfer?position(z.kaempfer[e.side],now,true):ECK[e.side], q=Math.min(1,a/0.9);
           cx.save(); cx.globalAlpha=1-q*q; cx.textAlign="center";
           cx.font=(e.gross?"900 26px":"800 15px")+" system-ui,sans-serif";
           cx.lineWidth=4; cx.strokeStyle="rgba(8,10,14,.85)";
@@ -67191,12 +67353,20 @@
       if(z.kaempfer){
         // Zweckbuendnis: gestrichelte Linie zwischen den Partnern, Zielmarke auf dem Gejagten
         if(z.pakt){
-          const a=ECK[z.pakt.a], b=ECK[z.pakt.b], g=ECK[z.pakt.gegen];
+          const a=position(z.kaempfer[z.pakt.a],now,true), b=position(z.kaempfer[z.pakt.b],now,true), g=position(z.kaempfer[z.pakt.gegen],now,true);
           cx.save(); cx.setLineDash([8,8]); cx.lineWidth=3; cx.strokeStyle="rgba(255,211,107,.8)";
           cx.beginPath(); cx.moveTo(a.x,a.y-30); cx.lineTo(b.x,b.y-30); cx.stroke();
           cx.setLineDash([]); cx.strokeStyle="rgba(255,90,82,.9)";
           cx.beginPath(); cx.arc(g.x,g.y-FIG_H*0.5,FIG_H*0.62,0,Math.PI*2); cx.stroke();
           cx.restore();
+        }
+        // ZIELMARKE (neue Kampf-Regel): duenne Linie vom Kaempfer zu seinem Ziel -- die Zielwahl ist sichtbar.
+        if(z.mitOrt)for(const k of z.kaempfer){
+          if(k.raus||k.ziel==null)continue;
+          const zk=z.kaempfer[k.ziel]; if(!zk||zk.raus)continue;
+          const a=position(k,now,true), b=position(zk,now,true);
+          cx.save(); cx.globalAlpha=0.35; cx.strokeStyle=FARBE_HELL[k.side]; cx.lineWidth=2; cx.setLineDash([5,6]);
+          cx.beginPath(); cx.moveTo(a.x,a.y-6); cx.lineTo(b.x,b.y-6); cx.stroke(); cx.restore();
         }
         for(const k of z.kaempfer)k.hp+=(k.hpZiel-k.hp)*0.18;
         const reihe=z.kaempfer.slice().sort((a,b)=>position(a,now).y-position(b,now).y);
@@ -69147,6 +69317,192 @@
   //   charisma 10        BEFEHL: eigener Wucht-Multiplikator — ein Anfuehrer schlaegt mit mehr
   //                      Nachdruck zu (es gibt in TDM keine Eroberung, auf die Charisma sonst
   //                      ginge, vgl. Battlefield/`erobern`).
+  // ===================================================================================
+  // KAMPF-ZIELWAHL UND LAUFWEGE (28.11., docs/design/kampf-tdm-minidm-28-11.md) -- fuer TDM-Gefecht und Mini-DM-FFA.
+  //
+  // Chris 26.11.: „die spieler sollen sich wie beim basketball dynamisch bewegen und wirklich DIREKT angreifen und kaempfen
+  // -- ihre supportive stats die mit rein fliessen sollen dafuer sorgen dass sie mehr oder weniger intelligent ihre gegner
+  // waehlen genauso wie ihre persoenlichkeit“.
+  //
+  // Bis hierher waehlten beide Gefechte ihr Ziel gleichverteilt unter ALLEN lebenden Gegnern (TDM) bzw. allen drei anderen
+  // (Mini-DM), quer ueber das Feld; die Anzeige liess die Figuren stehen und nur kurz anruckeln. Neu ("neu", Stempel
+  // `seasonState.kampfRegel`, lib/resolve/kampf-regel.ts; "alt" ist das Verhalten davor Zeichen fuer Zeichen):
+  //   * ORT IM PROTOKOLL: jeder Kaempfer hat eine Position (Leinwandpunkte, 1240x470). Je Takt laeuft er auf sein Ziel zu
+  //     (hoechstens `schritt`), nimmt einen Platz im Kreis um das Ziel ein (FLANKE: mehrere Angreifer verteilen sich um den
+  //     Gegner statt aufeinander zu stehen), zwei, die sich gegenseitig angehen, treffen sich in der Mitte. Zuschlagen kann
+  //     nur, wer danach in Reichweite steht -- sonst laeuft er an ("anlauf"). Tempo ist fuer alle gleich: Speed steht in
+  //     keiner der beiden Matrizen.
+  //   * ZIELWAHL ALS ABWAEGUNG: Naehe (keine Ziele quer ueber das Feld), Bindung an das bisherige Ziel, und -- je kluger,
+  //     desto staerker -- angeschlagene Gegner und Fokusfeuer (dorthin, wo die eigenen Leute schon schlagen). KLUGHEIT kommt
+  //     aus den unterstuetzenden Attributen der Matrix: TDM Intelligence + Awareness (6 + 2), Mini-DM Dexterity + Will
+  //     (10 + 14; die Mini-DM-Matrix fuehrt kein Kopf-Attribut). Wer wenig davon hat, waehlt lauter (mehr Zufall).
+  //   * PERSOENLICHKEIT (leitePers(): Klasse, Rasse, Unterklassen, Traits) gibt die Neigung: Bollwerk nimmt, was auf ihn
+  //     zukommt (der Naechste, wer ihn angeht), Draufgaenger den Staerksten, Duellant den Gefaehrlichsten (wer ihn angeht,
+  //     sonst den Staerksten), Schleicher den Vereinzelten, Beschuetzer den, der an den eigenen Leuten haengt, Opportunist
+  //     den Schwaechsten.
+  //   * SCHWACHSTELLE (TDM: Intelligence wie bisher; Mini-DM: wie bisher fuer alle gleich) liest nur noch einen Gegner in
+  //     der Naehe, der WIRKLICH angeschlagen ist -- vorher griff sie im ersten Takt, wo alle voll stehen, den mit dem
+  //     kleinsten Stand an (Befund Mini-DM Spieltag 12: Aeon Flux nach einem Takt K.o., Wertung 2).
+  // Wertung, Kanaele, Schaden, K.o.-Regeln und Rundenpunkte bleiben unveraendert. Alles Wuerfeln ueber mdffaZufall() mit
+  // eigenen Zweck-Nummern -- die Wuerfe der alten Regel verschieben sich nicht.
+  const KZW_KONSTANTE=Object.freeze({
+    tdm:Object.freeze({reichweite:72, toleranz:34, schritt:240, abstand:60, naehe:640, nahFenster:220,
+      gew:Object.freeze({naehe:1.1, schwach:1.3, schwaeche:0.6, fokus:0.8, bindung:0.35, pers:0.6, rauschen:0.9}), hebelKlug:6,
+      feld:Object.freeze({x0:60, x1:1180, y0:150, y1:390, mitteX:620, mitteY:270, zug:0.35})}),
+    "mini-dm":Object.freeze({reichweite:60, toleranz:30, schritt:240, abstand:44, naehe:420, nahFenster:160,
+      gew:Object.freeze({naehe:0.9, schwach:1.3, schwaeche:0.6, fokus:0, bindung:0.35, pers:0.6, rauschen:0.9}), hebelKlug:4,
+      // Mini-DM rechnet auf einem Kreis (isotrop, keine Ecke ist naeher als eine andere); die Buehne staucht ihn zur Ellipse.
+      ring:Object.freeze({r:150, rMax:200})})
+  });
+  let KZW=JSON.parse(JSON.stringify(KZW_KONSTANTE));
+  let KZW_EXPLIZIT=null;
+  // Gilt die neue Regel? Messhebel (`window.__arena.kampfRegel`) vor dem Kader-Umschlag (`formatByDisciplineId.kampf`,
+  // lib/resolve/kampf-regel.ts) vor der Vorgabe "neu". Mini-DM bekommt die Regel zusaetzlich als Option des Events.
+  function kampfZwNeu(){
+    if(KZW_EXPLIZIT!=null)return KZW_EXPLIZIT;
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.kampf;
+    return f!=="alt";
+  }
+  // Zweck-Nummern der neuen Wuerfe (eigene Bereiche, s. mdffaZufall()).
+  const KZW_ZWECK={rauschen:40, schwach:41};
+  const KZW_HOCH=1.6;
+  const kzwDist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  const kzwKlemme=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
+  // KLUGHEIT 0..1 eines Kaempfers aus den unterstuetzenden Attributen -- derselbe Kanalbau wie die uebrigen Wege (E + kappa(a-E),
+  // gewichtet mit der Matrix), damit jedes Attribut mit seinem Gewicht ankommt (Pp-Abnahme).
+  function kzwKlugheit(art,E,attr,kappa,W,S){
+    const R=50, g=(at)=>(W[at]||0)/100;
+    const atts=art==="tdm"?["intelligence","awareness"]:["dexterity","will"];
+    const dv=(at)=>(E+kappa*((attr[at]||0)-E)-R)/R;
+    return kzwKlemme(0.5+S*KZW[art].hebelKlug*atts.reduce((s,at)=>s+g(at)*dv(at),0),0,1);
+  }
+  // Startaufstellung. TDM: zwei Linien, die sich auf Armlaenge gegenueberstehen (der Anmarsch dorthin ist Anzeige, s.
+  // tdmReplayStarten); Mini-DM: vier Plaetze auf einem Kreis (oben, rechts, unten, links wie die Buehne).
+  function kzwStartTdm(kaempfer,N){
+    const MITTE_X=KZW.tdm.feld.mitteX, MITTE_Y=KZW.tdm.feld.mitteY;
+    for(let s=0;s<N;s++){
+      const eigene=kaempfer.filter(k=>k.side===s), n=eigene.length, reihen=Math.ceil(n/2);
+      const richtung=s%2===0?-1:1;
+      eigene.forEach((k,i)=>{
+        const spalte=i%2, reihe=Math.floor(i/2), versatz=(reihe-(reihen-1)/2)*96+spalte*30-15;
+        k.x=MITTE_X+richtung*(90+spalte*90); k.y=kzwKlemme(MITTE_Y+versatz,KZW.tdm.feld.y0,KZW.tdm.feld.y1);
+      });
+    }
+  }
+  function kzwStartMiniDm(kaempfer){
+    const r=KZW["mini-dm"].ring.r;
+    kaempfer.forEach((k)=>{ const w=-Math.PI/2+k.side*Math.PI/2; k.x=Math.round(Math.cos(w)*r); k.y=Math.round(Math.sin(w)*r); k.startX=k.x; k.startY=k.y; });
+  }
+  // DIE WAHL. `A` greift an, `feinde` sind die erlaubten Ziele (lebend, nicht verbuendet), `alle` alle Kaempfer (Index
+  // = kzwI), `wurf(wer,takt,zweck)` der Wuerfel des Gefechts. Rueckgabe {ziel, schwach}.
+  function kzwWahl(art,A,feinde,alle,t,wurf,schwachChance){
+    const K=KZW[art], G=K.gew, q=A.klug!=null?A.klug:0.5;
+    const d=feinde.map(B=>kzwDist(A,B)), dMin=Math.min(...d);
+    const nah=feinde.filter((B,i)=>d[i]<=dMin+K.nahFenster);
+    // SCHWACHSTELLE: nur ein wirklich angeschlagener Gegner in der Naehe.
+    const angeschlagen=nah.filter(B=>B.stand<B.stand0*0.999);
+    if(angeschlagen.length&&wurf(A.kzwI,t,KZW_ZWECK.schwach)<schwachChance){
+      const z=angeschlagen.slice().sort((x,y)=>x.stand/x.stand0-y.stand/y.stand0||x.stand-y.stand||x.kzwI-y.kzwI)[0];
+      return {ziel:z, schwach:true};
+    }
+    const eig=feinde.map(B=>B.eig), eMin=Math.min(...eig), eMax=Math.max(...eig);
+    const standMax=Math.max(...feinde.map(B=>B.stand))||1;
+    const verbuendete=alle.filter(C=>C!==A&&!C.raus&&C.side===A.side);
+    let best=null, bestWert=-Infinity;
+    feinde.forEach((B,i)=>{
+      const naehe=1-Math.min(1,d[i]/K.naehe);
+      const ang=1-B.stand/Math.max(1e-9,B.stand0);
+      const fokus=verbuendete.length?Math.min(1,verbuendete.filter(C=>C.kzwZiel===B.kzwI).length/2):0;
+      const staerke=eMax>eMin?(B.eig-eMin)/(eMax-eMin):0.5;
+      const bedroht=B.kzwZiel===A.kzwI?1:0;
+      const schild=B.kzwZiel!=null&&B.kzwZiel!==A.kzwI&&alle[B.kzwZiel]&&alle[B.kzwZiel].side===A.side?1:0;
+      const umB=alle.filter(C=>C!==B&&!C.raus&&C.side===B.side&&kzwDist(B,C)<140).length;
+      const vereinzelt=1/(1+umB);
+      let p=0;
+      switch(A.pers){
+        case "bollwerk": p=0.6*naehe+0.4*bedroht; break;
+        case "draufgaenger": p=0.7*staerke+0.3*naehe; break;
+        case "duellant": p=bedroht?1:0.6*staerke; break;
+        case "schleicher": p=0.9*vereinzelt; break;
+        case "beschuetzer": p=schild?1:0.3*bedroht; break;
+        case "opportunist": p=0.9*(1-B.stand/standMax); break;
+        default: p=0.5*naehe;
+      }
+      const w=G.naehe*naehe+q*(G.schwach*ang+(G.schwaeche||0)*(1-staerke)+G.fokus*fokus)+G.pers*p+(A.kzwZiel===B.kzwI?G.bindung:0)
+        +G.rauschen*(1-q)*(wurf(A.kzwI*16+B.kzwI,t,KZW_ZWECK.rauschen)-0.5);
+      if(w>bestWert){ bestWert=w; best=B; }
+    });
+    return {ziel:best, schwach:false};
+  }
+  // DIE LAUFWEGE EINES TAKTES. `angriffe` = [{A, ziel}] (nur aktive Angreifer). Zwei, die sich gegenseitig angehen, treffen
+  // sich in der Mitte; wer jemanden angeht, der selbst steht oder schon gebunden ist, laeuft an einen Platz im Kreis um dessen
+  // NEUEN Ort (FLANKE: der Naechste vorn, weitere seitlich versetzt, kein Stapeln). Ketten (A auf B, B auf C) loesen sich in
+  // Reihenfolge auf, ein Kreis ohne Anker nimmt den Ort vom Taktbeginn. Hoechstens `schritt` je Takt; zuschlagen kann nur,
+  // wer seinen Platz erreicht hat (`x.reicht`) -- sonst laeuft er an. Setzt k.x/k.y.
+  function kzwBewegen(art,angriffe,alle){
+    const K=KZW[art];
+    const alt=new Map(alle.map(k=>[k,{x:k.x,y:k.y}]));
+    const zielVon=new Map(angriffe.map(x=>[x.A,x.ziel]));
+    const neuOrt=new Map();
+    for(const k of alle)if(!k.raus&&!zielVon.has(k))neuOrt.set(k,alt.get(k));
+    for(const x of angriffe){
+      const A=x.A, B=x.ziel;
+      if(zielVon.get(B)===A&&!neuOrt.has(A)){
+        const a=alt.get(A), b=alt.get(B), dx=b.x-a.x, dy=b.y-a.y, dd=Math.hypot(dx,dy)||1;
+        const mx=(a.x+b.x)/2, my=(a.y+b.y)/2, h=K.reichweite*0.45;
+        neuOrt.set(A,{x:mx-dx/dd*h, y:my-dy/dd*h}); neuOrt.set(B,{x:mx+dx/dd*h, y:my+dy/dd*h});
+      }
+    }
+    const VERSATZ=[0,0.95,-0.95,1.9,-1.9,Math.PI];
+    const platzIndex=new Map(); // je Ziel: wie viele Plaetze schon vergeben sind
+    for(const [k,o] of neuOrt){ const z=zielVon.get(k); if(z&&zielVon.get(z)===k)platzIndex.set(z,(platzIndex.get(z)||0)+1); }
+    const offen=angriffe.filter(x=>!neuOrt.has(x.A)).sort((u,v)=>kzwDist(alt.get(u.A),alt.get(u.ziel))-kzwDist(alt.get(v.A),alt.get(v.ziel))||u.A.kzwI-v.A.kzwI);
+    for(let runde=0;offen.length&&runde<=alle.length;runde++){
+      for(let i=0;i<offen.length;i++){
+        const x=offen[i];
+        const zOrt=neuOrt.get(x.ziel)||(runde===alle.length?alt.get(x.ziel):null);
+        if(!zOrt)continue;
+        const a=alt.get(x.A), basis=Math.atan2(a.y-zOrt.y,a.x-zOrt.x);
+        const j=platzIndex.get(x.ziel)||0; platzIndex.set(x.ziel,j+1);
+        const w=basis+VERSATZ[j%VERSATZ.length];
+        neuOrt.set(x.A,{x:zOrt.x+Math.cos(w)*K.reichweite*0.9, y:zOrt.y+Math.sin(w)*K.reichweite*0.9});
+        offen.splice(i,1); i--;
+      }
+    }
+    // Schritt: hoechstens `schritt` auf den Platz zu.
+    const platz=new Map();
+    for(const k of alle){
+      if(k.raus)continue;
+      const z=neuOrt.get(k)||alt.get(k); platz.set(k,z);
+      const a=alt.get(k), dx=z.x-a.x, dy=z.y-a.y, dd=Math.hypot(dx,dy);
+      const f=dd>K.schritt?K.schritt/dd:1;
+      k.x=a.x+dx*f; k.y=a.y+dy*f;
+    }
+    for(const x of angriffe)x.reicht=kzwDist(x.A,platz.get(x.A))<=K.toleranz;
+    // Abstand halten (kein Stapeln): vier Durchgaenge, feste Reihenfolge.
+    const stehend=alle.filter(k=>!k.raus);
+    for(let it=0;it<4;it++)for(let i=0;i<stehend.length;i++)for(let j=i+1;j<stehend.length;j++){
+      // Hoch gemessen staerker (Figuren sind hoeher als breit): uebereinander brauchen sie mehr Platz als nebeneinander.
+      const p=stehend[i], o=stehend[j], dx=o.x-p.x, dy=(o.y-p.y)*KZW_HOCH, dd=Math.hypot(dx,dy);
+      if(dd>=K.abstand)continue;
+      const ux=dd>1e-6?dx/dd:Math.cos(i+j), uy=dd>1e-6?dy/dd:Math.sin(i+j), schub=(K.abstand-dd)/2;
+      p.x-=ux*schub; p.y-=uy*schub/KZW_HOCH; o.x+=ux*schub; o.y+=uy*schub/KZW_HOCH;
+    }
+    // Das Getuemmel bleibt in der Feldmitte: alle Stehenden zusammen ein Stueck (`zug`) zur Mitte verschoben -- eine reine
+    // Verschiebung, Abstaende (und damit Zielwahl und Reichweite) bleiben gleich; sie haelt den Kampf aus den Raendern unter
+    // Anzeigetafel und Bedienleiste.
+    if(art==="tdm"&&stehend.length){
+      const cx=stehend.reduce((a,k)=>a+k.x,0)/stehend.length, cy=stehend.reduce((a,k)=>a+k.y,0)/stehend.length;
+      const vx=(K.feld.mitteX-cx)*K.feld.zug, vy=(K.feld.mitteY-cy)*K.feld.zug;
+      for(const k of stehend){ k.x+=vx; k.y+=vy; }
+    }
+    for(const k of stehend){
+      if(art==="tdm"){ k.x=kzwKlemme(k.x,K.feld.x0,K.feld.x1); k.y=kzwKlemme(k.y,K.feld.y0,K.feld.y1); }
+      else { const r=Math.hypot(k.x,k.y), rm=K.ring.rMax; if(r>rm){ k.x*=rm/r; k.y*=rm/r; } }
+      k.x=Math.round(k.x*10)/10; k.y=Math.round(k.y*10)/10;
+    }
+  }
+
   // MENGE AUS DER EIGNUNG, FORM AUS DEM PROFIL: jeder Kanal liest `E + kappa·(a − E)`, exakt
   // wie in bfffaKaempfer()/mdffaKaempfer(). `kappa` fuer die Grundkanaele (Stand, Wucht,
   // Treffer, Ausdauer), `kappaWege` fuer die taktischen Kanaele (Deckung, Schwachstelle, Atem,
@@ -69207,6 +69563,9 @@
       schwach:klemme(P.schwachstelle.basis+weg(H.schwachstelle,["intelligence"]),0,0.95),
       atem:klemme(P.atem.basis+weg(H.atem,["determination"]),0,0.9),
       befehl:klemme(P.befehl.basis+weg(H.befehl,["charisma"]),0.2,3),
+      // KAMPF-ZIELWAHL (28.11., s. KZW_KONSTANTE): Klugheit aus Intelligence/Awareness, Neigung aus der Persoenlichkeit.
+      // Nur die neue Regel liest beides; die alte rechnet ohne sie.
+      klug:kzwKlugheit("tdm",E,attr,P.kappaWege!=null?P.kappaWege:P.kappa,W,S), pers:leitePers(p).key, kzwI:idx, kzwZiel:null,
       // Laufzustand
       raus:false, rausTakt:null, atemWeg:false, wert:0,
       st:{treffer:0, schlaege:0, wucht:0, kos:0, schwachstellen:0}
@@ -69219,14 +69578,20 @@
   // gleichverteilt unter allen lebenden Gegnern JEDER anderen Seite — bei den zwei Seiten, die
   // ein echtes TDM-Spiel hat, einfach "der Gegner"), gleichzeitige Schlaege, K.o. mit einmaligem
   // letzten Atem (Determination), Seiten-Ausscheiden. Rueckgabe wie bfffaGefecht, ohne `orte`.
-  function tdmSchlagwechsel(kaempfer,saat,N){
+  function tdmSchlagwechsel(kaempfer,saat,N,neu){
     const P=TDM_GEFECHT, Z=TDM_ZWECK, wurf=(wer,takt,zweck)=>mdffaZufall(saat,wer,takt,zweck);
     const punkte=new Array(N).fill(0), rausTakt=new Array(N).fill(null);
     const takte=[];
     let gespielt=0, ende="zeit";
     const lebendeSeiten=()=>{const s=new Set(); for(const k of kaempfer)if(!k.raus)s.add(k.side); return s;};
-    const schnapp=()=>({k:kaempfer.map(k=>({stand:Math.round(k.stand*10)/10, raus:k.raus})),
-      punkte:punkte.slice(), rausTakt:rausTakt.slice()});
+    // NEUE REGEL (KZW, 28.11.): der Stand traegt zusaetzlich Ort, Ziel und laufende Wertung je Kaempfer (Anzeige und HUD);
+    // die alte Regel bleibt Zeichen fuer Zeichen beim bisherigen Schnappschuss.
+    if(neu)kzwStartTdm(kaempfer,N);
+    const schnapp=neu
+      ?()=>({k:kaempfer.map(k=>({stand:Math.round(k.stand*10)/10, raus:k.raus, x:Math.round(k.x), y:Math.round(k.y),
+          ziel:k.kzwZiel, wert:Math.round(k.wert*10)/10})), punkte:punkte.slice(), rausTakt:rausTakt.slice()})
+      :()=>({k:kaempfer.map(k=>({stand:Math.round(k.stand*10)/10, raus:k.raus})),
+          punkte:punkte.slice(), rausTakt:rausTakt.slice()});
     const start=schnapp();
     for(let t=1;t<=P.takte;t++){
       if(lebendeSeiten().size<=1){ ende="allein"; break; }
@@ -69239,7 +69604,10 @@
         const feinde=kaempfer.filter(B=>!B.raus&&B.side!==A.side);
         if(!feinde.length)continue;
         let ziel, schwach=false;
-        if(wurf(A.idx,t,Z.schwachstelle)<A.schwach){
+        if(neu){
+          ({ziel,schwach}=kzwWahl("tdm",A,feinde,kaempfer,t,wurf,A.schwach));
+          if(schwach)A.st.schwachstellen++;
+        }else if(wurf(A.idx,t,Z.schwachstelle)<A.schwach){
           ziel=feinde.slice().sort((x,y)=>x.stand/x.stand0-y.stand/y.stand0||x.stand-y.stand||x.idx-y.idx)[0];
           schwach=true; A.st.schwachstellen++;
         }else{
@@ -69247,12 +69615,18 @@
         }
         angriffe.push({A,ziel,schwach});
       }
+      // NEUE REGEL: hinlaufen; wer danach nicht in Reichweite steht, laeuft an statt zu schlagen.
+      if(neu){
+        kzwBewegen("tdm",angriffe,kaempfer);
+        for(const x of angriffe)x.A.kzwZiel=x.ziel.kzwI;
+      }
       // 2) SCHLAEGE, gleichzeitig. Wucht laesst ab `muedeAb` nach (Ausdauer), Deckung (Spirit)
       // mindert, Befehl (Charisma) hebt den eigenen Schlag, Schwachstelle gibt Bonus.
       const schadenJe=new Map();
       const muede=(k)=>t>=P.muedeAb?Math.max(0.3,1-P.muedigkeit*(t-P.muedeAb+1)*k.ermuedung):1;
       for(const x of angriffe){
         const {A,ziel,schwach}=x;
+        if(neu&&!x.reicht){ ereignisse.push({typ:"anlauf", wer:A.idx, ziel:ziel.idx}); continue; }
         A.st.schlaege++;
         if(wurf(A.idx,t,Z.treffer)>=A.treffer){ ereignisse.push({typ:"daneben", wer:A.idx, ziel:ziel.idx}); continue; }
         const dmg=A.wucht*muede(A)*(schwach?1+P.schwachstelle.bonus:1)*A.befehl*(1-ziel.deckung)*(t>P.suddenAb?1+P.suddenPlus*(t-P.suddenAb):1);
@@ -69312,7 +69686,7 @@
         kaempfer.push(tdmKaempfer(p,side,slotId,SLOTVON[slotId],idx++));
       });
     });
-    const g=tdmSchlagwechsel(kaempfer,saatN,N);
+    const g=tdmSchlagwechsel(kaempfer,saatN,N,kampfZwNeu());
     const lebend=Array.from({length:N},(_,s)=>kaempfer.filter(x=>x.side===s&&!x.raus).length);
     const teamWert=Array.from({length:N},(_,s)=>kaempfer.filter(x=>x.side===s).reduce((a,x)=>a+x.wert,0));
     const pl=bfPodPlatzierungAus(N,g.punkte,lebend,g.rausTakt,teamWert);
@@ -69471,7 +69845,11 @@
   // `tdmSchlagwechsel()`. `taktSek` kommt aus `TDM_GEFECHT` (additiv ergaenzt, s.
   // TDM_GEFECHT_GRUND oben) -- reiner Anzeige-Takt, beeinflusst `tdmGefecht()` selbst nicht.
   function tdmReplayStarten(g){
-    tdmReplay={g, erledigt:new Set(), ende:TDM_REPLAY_ANMARSCH+g.gefecht.gespielt*TDM_GEFECHT.taktSek};
+    // NEUE KAMPF-REGEL (28.11., KZW): das Protokoll traegt Orte -- die Figuren laufen sie ab (Anmarsch vom Aufbauplatz zur
+    // Startlinie, je Takt zum neuen Ort). Ohne Orte (alte Regel) bleibt alles wie vorher.
+    const mitOrt=!!(g.gefecht.start&&g.gefecht.start.k&&g.gefecht.start.k[0]&&g.gefecht.start.k[0].x!=null);
+    tdmReplay={g, erledigt:new Set(), ende:TDM_REPLAY_ANMARSCH+g.gefecht.gespielt*TDM_GEFECHT.taktSek,
+      mitOrt, aufbau:U.map(u=>({x:u.x,y:u.y}))};
   }
   const tdmReplayAktiv=()=>disc==="tdm"&&!!tdmReplay;
 
@@ -69511,6 +69889,7 @@
         break;
       }
       case "daneben": { const A=U_(e.wer), Z=U_(e.ziel); if(A){A.tgt=Z; if(!still)A.lunge=0.16;} break; }
+      case "anlauf": { const A=U_(e.wer), Z=U_(e.ziel); if(A)A.tgt=Z; break; }
       case "atem": { const Z=U_(e.wer); if(Z){ Z.hp=Math.max(1,Math.round(Z.max*0.02));
         if(!still){ schwebe({x:Z.x,y:Z.y-40,txt:"letzter Atem",life:1.1,crit:true});
           feedEreignis(Z.side,Z.n+" bleibt mit letzter Kraft stehen."); } } break; }
@@ -69523,6 +69902,39 @@
   // einfach (kein Orte-System wie bei Battlefield): wer noch steht, ruckt beim eigenen
   // Treffer kurz auf sein Ziel zu (`lunge`, s. tdmReplayEreignis) — dieselbe Anzeige-Geste,
   // die der alte Echtzeit-Zweikampf fuer Nahkampf-Treffer ohnehin schon nutzt.
+  // LAUFWEGE DER ANZEIGE (neue Kampf-Regel, 28.11.): der Ort jeder Figur folgt dem Protokoll -- im Anmarsch vom Aufbauplatz
+  // zur Startlinie, in jedem Takt in der ersten Haelfte (`KZW_ANZEIGE.laufBis`) vom Ort des Vortakts zum neuen, mit weichem
+  // An- und Auslaufen; kein Sprung, auch bei Tempowechsel (der Ort ist eine Funktion der Zeit, nicht eine Summe von Schritten).
+  // Danach steht er, den Blick zum Ziel, mit leichter Beinarbeit (langsam, wenige Pixel -- kein Zittern). Wer faellt, bleibt liegen.
+  const KZW_ANZEIGE=Object.freeze({laufBis:0.5, schlagAb:0.52, schlagSpanne:0.38, bein:4.5, beinTempo:1.7});
+  const kzwGlatt=(x)=>{ const a=Math.max(0,Math.min(1,x)); return a*a*(3-2*a); };
+  function kzwAnzeigeOrt(vorher,nachher,p){ return {x:vorher.x+(nachher.x-vorher.x)*p, y:vorher.y+(nachher.y-vorher.y)*p}; }
+  function tdmReplayLaufen(R,takt,anteil,dt){
+    const g=R.g, takte=g.gefecht.takte, start=g.gefecht.start;
+    U.forEach((u,i)=>{
+      if(u.down){ u.vx=0; u.vy=0; return; }
+      let ort, ziel=null, laeuft=false;
+      if(takt<1){
+        const p=kzwGlatt(t/Math.max(0.01,TDM_REPLAY_ANMARSCH*0.85));
+        ort=kzwAnzeigeOrt(R.aufbau[i],start.k[i],p); laeuft=p<1;
+        // Blick beim Anmarsch: zum Gegner (Mitte des Feldes).
+      }else{
+        const vor=takt<=1?start.k[i]:takte[takt-2].k[i], nach=takte[takt-1].k[i];
+        const p=kzwGlatt(anteil/KZW_ANZEIGE.laufBis);
+        ort=kzwAnzeigeOrt(vor,nach,p); laeuft=p<1&&Math.hypot(nach.x-vor.x,nach.y-vor.y)>2;
+        ziel=nach.ziel!=null?U[nach.ziel]:null;
+      }
+      // Beinarbeit, solange er steht (Phase je Figur fest, langsam).
+      const bein=laeuft?0:KZW_ANZEIGE.bein, w=t*KZW_ANZEIGE.beinTempo+i*1.37;
+      const nx=ort.x+Math.sin(w)*bein, ny=ort.y+Math.cos(w*0.8)*bein*0.5;
+      const vx=(nx-u.x)/Math.max(1e-3,dt), vy=(ny-u.y)/Math.max(1e-3,dt);
+      u.x=nx; u.y=ny;
+      if(ziel&&!ziel.down)u.tgt=ziel;
+      if(laeuft){ u.vx=vx; u.vy=vy; }
+      else if(ziel&&!ziel.down){ const dx=ziel.x-u.x, dy=ziel.y-u.y, d=Math.hypot(dx,dy)||1; u.vx=dx/d*2; u.vy=dy/d*2; u.tgt=ziel; }
+      else { u.vx=(u.side%2===0?1:-1)*2; u.vy=0; }
+    });
+  }
   function tdmReplaySchritt(dt){
     t+=dt;
     const R=tdmReplay, g=R.g, D=TDM_GEFECHT.taktSek, takte=g.gefecht.takte, gespielt=g.gefecht.gespielt;
@@ -69530,12 +69942,15 @@
     const imTakt=takt>=1?takte[takt-1]:null;
     const taktStart=TDM_REPLAY_ANMARSCH+(takt-1)*D, anteilTakt=takt>=1?Math.max(0,Math.min(1,(t-taktStart)/D)):0;
     for(const u of U)u.lunge=Math.max(0,(u.lunge||0)-dt);
+    if(R.mitOrt)tdmReplayLaufen(R,takt,anteilTakt,dt);
     if(imTakt){
       imTakt.ereignisse.forEach((e,ei)=>{
         const schl=takt+":"+ei;
         if(R.erledigt.has(schl))return;
         const istSchlag=e.typ==="treffer"||e.typ==="schwachstelle"||e.typ==="daneben";
-        const zeitpunkt=istSchlag?0.12+0.66*(((e.wer??0)*0.6180339887)%1):0.9;
+        // Mit Orten: erst laufen (erste Takthaelfte), dann schlagen -- der Schlag faellt, wenn der Angreifer am Ziel steht.
+        const zeitpunkt=istSchlag?(R.mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.wer??0)*0.6180339887)%1)
+          :0.12+0.66*(((e.wer??0)*0.6180339887)%1)):0.9;
         if(anteilTakt<zeitpunkt)return;
         R.erledigt.add(schl);
         tdmReplayEreignis(e,false);
@@ -69947,6 +70362,9 @@
       position:klemme(P.position.basis+weg(H.position,["intelligence"]),0,0.95),
       // Spirit: Bereitschaft zum kurzfristigen Zweckbuendnis.
       geist:weg(H.buendnis,["spirit"]),
+      // KAMPF-ZIELWAHL (28.11., s. KZW_KONSTANTE): Klugheit aus Dexterity/Will (die Mini-DM-Matrix fuehrt kein Kopf-Attribut),
+      // Neigung aus der Persoenlichkeit. Nur die neue Regel liest beides.
+      klug:kzwKlugheit("mini-dm",E,attr,P.kappaWege!=null?P.kappaWege:P.kappa,W,S), pers:leitePers(p).key, kzwI:side, kzwZiel:null,
       // Laufzustand
       raus:false, rausTakt:null, rausArt:null, angeschlagen:false, wert:0, letzterAngreifer:null,
       st:{treffer:0, schlaege:0, wucht:0, finishes:0, kos:0, ueberstanden:0, schwachstellen:0,
@@ -69961,9 +70379,11 @@
   // die Rundensaat. Rueckgabe: die Kaempfer (mit Wertung `wert`) und das Takt-Protokoll fuer
   // Ticker und Anzeige (`takte[i].ereignisse`, `takte[i].stand`). Kein rr(), kein Zustand
   // ausserhalb der Argumente — dieselben Eingaben liefern bitgleich dieselbe Runde.
-  function mdffaSchlagwechsel(kaempfer,saat){
+  function mdffaSchlagwechsel(kaempfer,saat,neu){
     const P=MDFFA, Z=MDFFA_ZWECK, wurf=(wer,takt,zweck)=>mdffaZufall(saat,wer,takt,zweck);
     const takte=[];
+    // NEUE REGEL (KZW, 28.11.): Plaetze auf dem Kreis, Laufwege und Zielwahl wie im TDM-Gefecht (s. KZW_KONSTANTE).
+    if(neu)kzwStartMiniDm(kaempfer);
     let pakt=null; // {a,b,gegen,bis}
     let gespielt=0;
     const stehend=()=>kaempfer.filter(k=>!k.raus);
@@ -70004,7 +70424,13 @@
         else{
           const feinde=vorn.filter(k=>k!==A&&k.side!==partner);
           if(!feinde.length)continue;
-          if(wurf(A.side,t,Z.schwachstelle)<A.schwach){
+          if(neu){
+            // Vergeltung bleibt (wer zuletzt getroffen hat, wird mit P.vergeltung zurueckgenommen -- wenn er in der Naehe steht),
+            // sonst die Abwaegung (Schwachstelle nur auf wirklich Angeschlagene).
+            const rache=A.letzterAngreifer!=null&&feinde.includes(kaempfer[A.letzterAngreifer])?kaempfer[A.letzterAngreifer]:null;
+            if(rache&&kzwDist(A,rache)<=KZW["mini-dm"].naehe*0.6&&wurf(A.side,t,Z.vergeltung)<P.vergeltung)ziel=rache;
+            else{ ({ziel,schwach}=kzwWahl("mini-dm",A,feinde,kaempfer,t,wurf,A.schwach)); if(schwach)A.st.schwachstellen++; }
+          }else if(wurf(A.side,t,Z.schwachstelle)<A.schwach){
             ziel=feinde.slice().sort((x,y)=>x.stand/x.stand0-y.stand/y.stand0||x.stand-y.stand||x.side-y.side)[0];
             schwach=true; A.st.schwachstellen++;
           }else if(A.letzterAngreifer!=null&&feinde.includes(kaempfer[A.letzterAngreifer])
@@ -70015,6 +70441,11 @@
           }
         }
         angriffe.push({A,ziel,schwach,zange,aktiv:true});
+      }
+      // NEUE REGEL: hinlaufen; wer danach nicht in Reichweite steht, laeuft an statt zu schlagen.
+      if(neu){
+        kzwBewegen("mini-dm",angriffe,kaempfer);
+        for(const x of angriffe)x.A.kzwZiel=x.ziel.kzwI;
       }
       // 3) POSITIONIERUNG (Intelligence): wer von mindestens zwei zugleich angegangen wird,
       // stellt sich mit seiner Positionierungs-Chance so, dass nur EINER ankommt.
@@ -70035,6 +70466,7 @@
       const reihe=angriffe.map(x=>({x,r:wurf(x.A.side,t,Z.reihenfolge)})).sort((u,v)=>u.r-v.r).map(u=>u.x);
       for(const x of reihe){
         const {A,ziel}=x;
+        if(neu&&!x.reicht){ ereignisse.push({typ:"anlauf",wer:A.side,ziel:ziel.side}); continue; }
         A.st.schlaege++;
         if(!x.aktiv){ ereignisse.push({typ:"leer",wer:A.side,ziel:ziel.side}); continue; }
         // Zange: die Verbuendeten treffen den Gejagten leichter. Deckung: der Gejagte trifft
@@ -70108,7 +70540,10 @@
         if(k.stand<0)k.stand=0;
       }
       for(const k of vorn)if(!k.raus)k.wert+=P.wertung.takt;
-      takte.push({t, ereignisse, stand:kaempfer.map(k=>({side:k.side, stand:Math.round(k.stand),
+      takte.push({t, ereignisse, stand:kaempfer.map(k=>neu
+        ?({side:k.side, stand:Math.round(k.stand), max:Math.round(k.stand0), raus:k.raus, angeschlagen:k.angeschlagen,
+           wert:+k.wert.toFixed(1), x:Math.round(k.x), y:Math.round(k.y), ziel:k.kzwZiel})
+        :({side:k.side, stand:Math.round(k.stand),
         max:Math.round(k.stand0), raus:k.raus, angeschlagen:k.angeschlagen, wert:+k.wert.toFixed(1)})),
         pakt:pakt?{...pakt}:null});
     }
@@ -70116,7 +70551,7 @@
     // Sieg den Sieger um genau die Taktpunkte, die er sich erkaempft hat.
     const uebrig=stehend();
     if(uebrig.length===1&&gespielt<P.takte)uebrig[0].wert+=P.wertung.takt*(P.takte-gespielt);
-    return {kaempfer, takte, gespielt};
+    return neu?{kaempfer, takte, gespielt, start:kaempfer.map(k=>({side:k.side, x:k.startX, y:k.startY}))}:{kaempfer, takte, gespielt};
   }
 
   // TICKERZEILEN EINES TAKTS — reine Textabbildung des fertigen Protokolls (mdffaSchlagwechsel()
@@ -70178,7 +70613,7 @@
   // dieser Kaempfer eine bewusste Aufstellung war oder der Reihum-Ersatz, NICHT eine Aenderung
   // daran, dass dieser Kaempfer tatsaechlich und ECHT mitgekaempft hat (s. `mini-dm-ffa-matchday.ts`
   // Kopfkommentar: "kein Erzwungen-leer-Resultat").
-  function baueMiniDmFfaRunde(vierSpieler,slotId,saat,slotDef,gesetztFlags){
+  function baueMiniDmFfaRunde(vierSpieler,slotId,saat,slotDef,gesetztFlags,kampfNeu){
     if(!Array.isArray(vierSpieler)||vierSpieler.length!==4){
       throw new Error("baueMiniDmFfaRunde: braucht genau 4 Spieler (einen je Team), bekam "+
         (Array.isArray(vierSpieler)?vierSpieler.length:typeof vierSpieler)+".");
@@ -70193,7 +70628,8 @@
     }
     const s=normalisiereSaat(saat);
     const kaempfer=vierSpieler.map((p,side)=>mdffaKaempfer(p,side,slotId,slotDef));
-    const {takte,gespielt}=mdffaSchlagwechsel(kaempfer,s);
+    const neu=kampfNeu!=null?!!kampfNeu:kampfZwNeu();
+    const {takte,gespielt,start}=mdffaSchlagwechsel(kaempfer,s,neu);
     const beitraege=kaempfer.map(k=>k.wert);
     const {punkte,platz}=verteilePlatzierungspunkte(beitraege,MINI_DM_FFA_RUNDENPUNKTE);
     const teams=kaempfer.map((k,i)=>({side:k.side,n:k.n,eig:+k.eig.toFixed(2),
@@ -70202,7 +70638,7 @@
       max:Math.round(k.stand0), down:!!k.raus, rausTakt:k.rausTakt, rausArt:k.rausArt,
       gesetzt:(Array.isArray(gesetztFlags)&&gesetztFlags[i]!=null)?!!gesetztFlags[i]:null,
       st:{...k.st, wucht:+k.st.wucht.toFixed(1)}}));
-    return {slotId, seed:s, dauer:gespielt, takte, teams};
+    return neu?{slotId, seed:s, dauer:gespielt, takte, teams, start}:{slotId, seed:s, dauer:gespielt, takte, teams};
   }
 
   // DAS GANZE EVENT: vier Runden (eine je Rolle, s. MINI_DM_FFA_ROLLEN), Rundenpunkte
@@ -70339,6 +70775,8 @@
     FORM_POD=mdffaFormAusPlatz(platzJeTeam)||formPodVorher;
     try{
     const {rollen,rollenDefs}=mdffaRollenFuerK(opt.k);
+    // KAMPF-REGEL (28.11.): `opt.kampf` ("alt"|"neu", vom Runner aus dem Saison-Stempel) vor Messhebel/Umschlag.
+    const kampfNeu=opt.kampf!=null?opt.kampf!=="alt":kampfZwNeu();
     const saatBasis=normalisiereSaat(saat);
     const aufstellung=mdffaAuswahlVorbereiten(vierTeams,platzJeTeam);
     const irgendwasGesetzt=aufstellung.gesetztJeTeam.some(g=>g.size>0);
@@ -70366,7 +70804,7 @@
       // Fremdabhaengigkeit inline gehalten. `i` ist der Index in `rollen`, NICHT in
       // `slotIdsGespielt` -- ohne optionen/nurGesetzte sind beide Listen identisch (gleiche
       // Reihenfolge), die Saat je Rolle bleibt also fuer den Altpfad exakt wie vorher.
-      return baueMiniDmFfaRunde(vier,slotId,(saatBasis*2654435761+i*40503)>>>0,slotDef,gesetztFlags);
+      return baueMiniDmFfaRunde(vier,slotId,(saatBasis*2654435761+i*40503)>>>0,slotDef,gesetztFlags,kampfNeu);
     });
     const summeRundenpunkte=[0,1,2,3].map(side=>runden.reduce((a,r)=>a+r.teams[side].rundenPunkte,0));
     const summeBeitrag=[0,1,2,3].map(side=>runden.reduce((a,r)=>a+r.teams[side].beitrag,0));
@@ -70959,7 +71397,7 @@
       });
     }
     function zeigeTakt(runde,tk){
-      mdffaBuehne.takt(runde,tk);
+      const buehneDauer=mdffaBuehne.takt(runde,tk)||0;
       const bilanz=mdffaTaktBilanz(tk);
       for(const z of mdffaTaktZeilen(tk,nameIn(runde)))tickerZeile(tk.t,z);
       tk.stand.forEach(s=>{
@@ -70989,6 +71427,7 @@
           d.classList.remove("mdffa-delta-neu"); void d.offsetWidth; if(teile.length)d.classList.add("mdffa-delta-neu");
         }
       });
+      return buehneDauer;
     }
 
     // RUNDENSIEGER-BANNER (C2).
@@ -71171,8 +71610,9 @@
     // Konstante, `runde.takte`/die Simulation selbst sind unberuehrt.
     function spieleTakte(runde,ti,fertig){
       if(ti>=runde.takte.length){ fertig(); return; }
-      zeigeTakt(runde,runde.takte[ti]);
-      mdffaOffenbarungsTimer=setTimeout(()=>spieleTakte(runde,ti+1,fertig),ms(250));
+      // Mit Laufwegen (neue Kampf-Regel) dauert ein Takt so lange, wie die Buehne zum Laufen und Schlagen braucht.
+      const buehne=zeigeTakt(runde,runde.takte[ti]);
+      mdffaOffenbarungsTimer=setTimeout(()=>spieleTakte(runde,ti+1,fertig),traegheitsarm?0:Math.max(ms(250),Math.round(buehne*1000)));
     }
     function tafelUndSumme(runde,i){
       {
@@ -73841,6 +74281,20 @@
     miniDmFfaEinfluss:(kader,opt)=>miniDmFfaEinfluss(kader,opt),
     // Tickertexte eines Takts (dieselbe Funktion wie die Rundenshow), `namen` je side.
     miniDmFfaTaktZeilen:(takt,namen)=>mdffaTaktZeilen(takt,(side)=>namen[side]),
+    // KAMPF-ZIELWAHL (28.11., s. KZW_KONSTANTE) -- MESSHEBEL fuer TDM-Gefecht und Mini-DM-FFA: kampfRegel("alt"|"neu") setzt
+    // die Regel ausdruecklich (vor dem Kader-Umschlag), null = Umschlag/Vorgabe; ein Objekt mischt Parameter in KZW (Messung).
+    // Liefert den vorherigen Stand zurueck.
+    kampfRegel:(r)=>{
+      const vorher={explizit:KZW_EXPLIZIT, neu:kampfZwNeu(), kzw:JSON.parse(JSON.stringify(KZW))};
+      if(r==="alt")KZW_EXPLIZIT=false;
+      else if(r==="neu")KZW_EXPLIZIT=true;
+      else if(r&&typeof r==="object"){
+        const misch=(ziel,q)=>{for(const k in q){if(q[k]&&typeof q[k]==="object"&&!Array.isArray(q[k])){ziel[k]=ziel[k]||{};misch(ziel[k],q[k]);}else ziel[k]=q[k];}};
+        misch(KZW,r);
+      }
+      else { KZW_EXPLIZIT=null; KZW=JSON.parse(JSON.stringify(KZW_KONSTANTE)); }
+      return vorher;
+    },
     miniDmFfaParameter:(neu)=>{
       if(neu==="grund")MDFFA=mdffaGrund();
       else if(neu&&typeof neu==="object"){

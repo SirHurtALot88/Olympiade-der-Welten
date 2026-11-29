@@ -39,6 +39,7 @@ import { hockeyFormatFuer, type HockeyFormat } from "@/lib/resolve/hockey-rollen
 import { breakingFormatFuer, type BreakingFormat } from "@/lib/resolve/breaking-format";
 import { WERTUNG_EIN_MASS_DISZIPLINEN, wertungEinMassFuer, type WertungEinMass } from "@/lib/resolve/wertung-ein-mass";
 import { WERTUNGS_MODUS_BEIDE, wertungsModusUmschlag, type WertungsModus } from "@/lib/resolve/wertungs-modus";
+import { kampfRegelFuer, type KampfRegel } from "@/lib/resolve/kampf-regel";
 
 export type ClimbingFormat = "standard" | "canyon";
 
@@ -174,6 +175,8 @@ export type ArenaFormatByDisciplineId = {
    * abweicht ({fechten: "team"}); ohne Abweichung fehlt der Schluessel (Umschlag byte-gleich zur heutigen Zuordnung).
    */
   wertungsModus?: Record<string, WertungsModus>;
+  /** KAMPF-REGEL (28.11., lib/resolve/kampf-regel.ts): Zielwahl und Laufwege im TDM-Gefecht und Mini-DM-FFA ("alt" | "neu"). */
+  kampf?: KampfRegel;
 };
 
 export function arenaFormatByDisciplineId(
@@ -182,7 +185,8 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof basketballPusteFuer>[0] &
     Parameters<typeof breakingFormatFuer>[0] &
     Parameters<typeof wertungEinMassFuer>[0] &
-    Parameters<typeof wertungsModusUmschlag>[0],
+    Parameters<typeof wertungsModusUmschlag>[0] &
+    Parameters<typeof kampfRegelFuer>[0],
   matchdayId: string | null | undefined,
   disziplin: string | null | undefined,
 ): ArenaFormatByDisciplineId | undefined {
@@ -198,6 +202,7 @@ function arenaFormatOhneModus(
   disziplin: string | null | undefined,
 ): ArenaFormatByDisciplineId | undefined {
   if (disziplin === "climbing") return { climbing: climbingFormatFuer(gameState, matchdayId) };
+  if (disziplin === "tdm" || disziplin === "mini-dm") return { kampf: kampfRegelFuer(gameState, matchdayId) };
   if (disziplin === "hockey") return { hockey: hockeyFormatFuer(gameState, matchdayId) };
   if (disziplin === "basketball") return { basketball: basketballFormatFuer(gameState, matchdayId) };
   if (disziplin === "breaking") return { breaking: breakingFormatFuer(gameState, matchdayId), einMass: wertungEinMassFuer(gameState, matchdayId) };
@@ -209,6 +214,7 @@ function arenaFormatOhneModus(
       basketball: basketballFormatFuer(gameState, matchdayId),
       breaking: breakingFormatFuer(gameState, matchdayId),
       einMass: wertungEinMassFuer(gameState, matchdayId),
+      kampf: kampfRegelFuer(gameState, matchdayId),
     };
   }
   return undefined;

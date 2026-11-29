@@ -817,6 +817,16 @@ je Seite, 2 gegen 2 ein Offensiver und ein Defensiver, Torwart-Basis je Feldgroe
 Messhebel `window.__arena.hockeyRollen("alt")`; Umschlag `formatByDisciplineId.hockey` = "alt" | "neu" | "rollen". Anker je Regel:
 `hockeyRollenAlt` (PP) und `duellRollenAlt` (E1) tragen die alten Werte. rho je Spiel 0,681 -> 0,783 (miss-alle 24), Rollen-Paritaet
 6 je Seite -4,6 bis +3,0 %. Alle anderen Schutzsummen unveraendert.
+**Stand 28.11. (Kampf-Zielwahl TDM / Mini-DM, `docs/design/kampf-tdm-minidm-28-11.md`): GESAMT aaad43ff834a (93)**; gegenueber main
+`d815059dd80e` (Basketball „defense“) bewegen sich NUR die vier TDM-Zeilen `spiele tdm 1|7|42` und `disziplinProbe tdm` (build() spielt dasselbe Gefecht ab).
+`TDM-GEFECHT ef62259074e6` (vorher `4f5a6af94a46`). Die alte Regel steht als `TDM-GEFECHT-ALT b24619940356` (7 Zeilen, je Zeile bit-gleich
+zu den frueheren `spieleTdmGefecht`/`spiele tdm`/`disziplinProbe tdm`), das gebuchte Mini-DM-FFA erstmals als `MINI-DM-FFA a05faa31770d`
+und `MINI-DM-FFA-ALT 52822fb92c43` (bit-gleich zum Motor davor) -- alles AUSSERHALB von GESAMT. Inhalt: Ort im Protokoll, Laufwege mit
+Flanke/Abstand, Schlag nur aus Reichweite, Zielwahl aus Naehe, Bindung, Klugheit (TDM Intelligence+Awareness, Mini-DM Dexterity+Will) und
+Persoenlichkeit; Schwachstelle nur auf wirklich Angeschlagene. Stempel `seasonState.kampfRegel` (`lib/resolve/kampf-regel.ts`, Abfrage nur
+`kampfRegelFuer`), neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel, Rueckweg `OLY_KAMPF_REGEL=alt`, Notbremse
+`=aus-sofort`; TDM ueber `formatByDisciplineId.kampf`, Mini-DM ueber die Event-Option `kampf`; Anker-Variante `kampfAlt`. rho je Gefecht
+TDM 0,830-0,871 (k=2..6), Mini-DM je Runde 0,810-0,834; Pp TDM 12,9-16,2. Der Umschlag traegt `verletzt` fuer heute Verletzte (nur Anzeige).
 **Stand 28.11. (Basketball-Regel „defense“, `docs/design/basketball-bau-28-11.md`): GESAMT d815059dd80e (93 Eintraege)**; gegenueber
 `e829a3e4995b` (Battlefield „Fünf Punkte frei“) bewegen sich NUR `spiele basketball 1|7|42` (1dcbd995722b/4aa24b3936d0/0478707f7e77 -> a62d94a20e86/
 27d3c5a79b5f/051918eb90a5); die Regel vom 22.11. („puste“, ohne Defense) steht als `BASKETBALL-DEFENSE-ALT b10903296381` (3 Zeilen

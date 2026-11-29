@@ -67,3 +67,15 @@
 @media (min-width: 2200px) { .fm-tabelle, .fm-regel { font-size: 15px; } .fm-karten { font-size: 15px; } .fm-vergleich__zeile { font-size: 15px; } .fm-profil { font-size: 15px; } }
 .elm-slot__ze { flex-wrap: wrap; row-gap: 2px; min-width: 0; }
 @media (max-width: 760px) { .elm-slot__ze .fm-kmarke { display: none; } .elm-slot__ze .fm-marke { gap: 3px; font-size: 12px; } }
+/* Arena-Wert je Spieler und Disziplin (29.11., docs/design/verletzung-transparenz-28-11.md) */
+.fm-aw { display: grid; gap: 4px; margin: 0 0 10px; }
+.fm-aw__kopf { display: flex; align-items: center; gap: 8px; }
+.fm-aw__verl { padding: 1px 7px; border-radius: 4px; border: 1px solid rgba(255, 96, 88, 0.75); background: rgba(60, 12, 12, 0.7); color: #ff8b84; font-size: 11.5px; font-weight: 700; }
+.fm-aw__tab td { vertical-align: top; }
+.fm-aw__tab td small { display: block; font-size: 11px; color: var(--bc-leise, #9aa7ba); }
+.fm-aw__tab tr.is-null td { color: var(--bc-stumm, #66738a); }
+.fm-aw__tab tr.is-null td small { color: var(--bc-stumm, #66738a); }
+.fm-aw__tab tr.is-plus td:last-child { color: var(--bc-gut, #62d394); }
+.fm-aw__tab tr.is-minus td:last-child { color: var(--bc-warn, #ff6058); }
+.fm-aw__tab tr.is-verl td { color: #ff8b84; font-weight: 700; }
+.fm-aw__tab tfoot td { color: var(--bc-gold, #f0c35a); font-weight: 700; }

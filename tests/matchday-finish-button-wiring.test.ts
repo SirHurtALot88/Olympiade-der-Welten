@@ -89,3 +89,22 @@ describe("Spieltagsabschluss: Knopf in der Buehne, Sektion darunter entfernt", (
     expect(body).toContain("  finishMatchdayAndAdvance,\n");
   });
 });
+
+describe("Buchen nach D2 (26.11.): Buchung automatisch, Knopf verlaesst nur den Screen", () => {
+  it("meldet nach D2 'In den Saisonstand geschrieben' ohne Ansichtswechsel", () => {
+    const commit = scope.slice(
+      scope.indexOf("async function commitArenaDiscipline("),
+      scope.indexOf("async function finishMatchdayAndAdvance"),
+    );
+    expect(commit).toContain('title: "In den Saisonstand geschrieben"');
+    expect(commit).toContain("advanceAfterCashApply");
+    expect(commit).not.toContain('setFoundationView("seasonV2"');
+    expect(commit).toContain('tone: "warning", title: "Punkte nicht gebucht"');
+  });
+
+  it("macht den Knopf idempotent (Duplikat-Wechsel = nur Screen verlassen)", () => {
+    const handler = scope.slice(scope.indexOf("async function finishMatchdayAndAdvance()"), scope.indexOf("async function postAdminSeasonSimulation"));
+    expect(handler).toContain("duplicate_matchday_advance_for_current_scope");
+    expect(handler).toContain("Spieltag war schon abgeschlossen");
+  });
+});

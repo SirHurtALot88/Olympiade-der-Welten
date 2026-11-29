@@ -21,7 +21,12 @@
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import faktorenJson from "@/data/generated/kapitaen-arena-faktoren.json";
 
-export type KapitaenRegelStempel = { seasonId: string; regel: "an" | "aus" };
+/**
+ * `verletzung` (29.11., docs/design/verletzung-transparenz-28-11.md): "halb" = ein Captain, der sich AN diesem Spieltag verletzt, bekommt den
+ * Zuschlag nur aus seiner HALBEN Eignung (INJURY_PERFORMANCE_MULTIPLIER, wie die Legacy-Wertung: Captain x 1,5 auf den verletzten Beitrag).
+ * Fehlt das Feld (Stempel "an" aus der Zeit vor dem 29.11.), gilt fuer diese Saison der alte Zuschlag aus der vollen Eignung.
+ */
+export type KapitaenRegelStempel = { seasonId: string; regel: "an" | "aus"; verletzung?: "halb" };
 
 type Schalter = "an" | "aus" | "aus-sofort";
 
@@ -43,7 +48,7 @@ export type KapitaenQuelle =
   | undefined;
 
 export function kapitaenRegelFuerNeueSaison(seasonId: string): KapitaenRegelStempel {
-  return { seasonId, regel: kapitaenSchalter() === "an" ? "an" : "aus" };
+  return kapitaenSchalter() === "an" ? { seasonId, regel: "an", verletzung: "halb" } : { seasonId, regel: "aus" };
 }
 
 export function stempleKapitaenBeimAnlegen(gameState: GameState): GameState {
@@ -66,6 +71,13 @@ export function kapitaenArenaAktiv(gameState: KapitaenQuelle): boolean {
   const stempel = gameState?.seasonState?.kapitaenRegel;
   const seasonId = gameState?.seasonState?.seasonId ?? gameState?.season?.id;
   return Boolean(stempel && seasonId && stempel.seasonId === seasonId && stempel.regel === "an");
+}
+
+/**
+ * Gilt in dieser Saison die halbe Eignung fuer einen heute verletzten Captain (Stempel-Feld `verletzung: "halb"`)? Nur mit aktiver Regel.
+ */
+export function kapitaenVerletzungHalbiert(gameState: KapitaenQuelle): boolean {
+  return kapitaenArenaAktiv(gameState) && gameState?.seasonState?.kapitaenRegel?.verletzung === "halb";
 }
 
 /**

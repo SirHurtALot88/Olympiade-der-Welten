@@ -22,6 +22,8 @@
 //    Zweikampf. Ziel <= 25 Pp in beiden Saatstroemen.
 //
 //   node scripts/miss-tdm-gefecht-abnahme.mjs [Gefechte je Paar] [--je-seite=2..6]
+//        [--node] (Node-Motor statt Chromium, s. scripts/lib/node-arena-seite.mjs, 28.11.)
+//        [--kampf=alt|neu] (Kampf-Zielwahl, window.__arena.kampfRegel, docs/design/kampf-tdm-minidm-28-11.md)
 //        [--paare=<Anzahl, Standard 30 von 45>] [--kontrolle] [--stroeme=0,10000000]
 //        [--pp[=24]] [--pp-je-seite=k|2..6] [--nur-pp] [--json=<Datei>]
 // ===================================================================================
@@ -128,15 +130,24 @@ function auswerten(events) {
 }
 
 const fest = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
-const browser = await chromium.launch(existsSync(fest) ? { executablePath: fest } : {});
+const NODE = hat("node");
+const KAMPF = wert("kampf");
+const browser = NODE ? null : await chromium.launch(existsSync(fest) ? { executablePath: fest } : {});
 const ausgabe = { disziplin: "tdm", format: "gefecht", spiele: SPIELE, stroeme: STROEME, teams: TEAMNAMEN, paare: PAARE, laeufe: [], kontrolle: [] };
 const fehler = [];
+let seite;
 try {
-  const seite = await browser.newPage();
-  await seite.addInitScript(() => { window.AudioContext = undefined; window.webkitAudioContext = undefined; });
-  seite.on("pageerror", (e) => fehler.push(String(e)));
-  await seite.goto(SEITE, { waitUntil: "networkidle" });
-  await seite.waitForFunction(() => window.__arena && window.__arena.tdmGefechtSonde, null, { timeout: 60000 });
+  if (NODE) {
+    const { oeffneNodeSeite } = await import("./lib/node-arena-seite.mjs");
+    seite = await oeffneNodeSeite(path.join(WURZEL, "public/mockups"));
+  } else {
+    seite = await browser.newPage();
+    await seite.addInitScript(() => { window.AudioContext = undefined; window.webkitAudioContext = undefined; });
+    seite.on("pageerror", (e) => fehler.push(String(e)));
+    await seite.goto(SEITE, { waitUntil: "networkidle" });
+    await seite.waitForFunction(() => window.__arena && window.__arena.tdmGefechtSonde, null, { timeout: 60000 });
+  }
+  if (KAMPF) await seite.evaluate((k) => window.__arena.kampfRegel(k), KAMPF);
   // P4 (18.11.): OLY_FORM_MODUS=echt misst mit einem Einsatzlisten-Szenario je Team statt der Ersatzkarte
   // (mdffaFormkartenFuer() in battle-mode.engine.js). Ohne die Variable unveraendert.
   if (process.env.OLY_FORM_MODUS) await seite.evaluate((m) => window.__arena.formModusMessung(m), process.env.OLY_FORM_MODUS);
@@ -183,7 +194,8 @@ try {
     }
   }
 } finally {
-  await browser.close();
+  if (browser) await browser.close();
+  if (NODE && seite) seite.schliessen();
 }
 
 const f3 = (v) => (Number.isFinite(v) ? v.toFixed(3) : "  —  ");

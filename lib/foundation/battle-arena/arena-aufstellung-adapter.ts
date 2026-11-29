@@ -2,8 +2,9 @@ import { BREAKING_DISCIPLINE_ID, normalisiereBreakingWaffen } from "@/lib/lineup
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { hasSlotCountSpecificRoles, resolveSlotRoleShortId } from "@/lib/lineups/matchday-slot-roles";
 import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
-import { ermittleVerletzungsgesperrteAmSpieltag } from "@/lib/fatigue/fatigue-injury-service";
-import { KAPITAEN_ARENA_FAKTOR, kapitaenArenaAktiv, kapitaenZuschlag } from "@/lib/resolve/kapitaen-regel";
+import { ermittleVerletzungsgesperrteAmSpieltag, type ArenaVerletzungsstand } from "@/lib/fatigue/fatigue-injury-service";
+import { KAPITAEN_ARENA_FAKTOR, kapitaenZuschlag } from "@/lib/resolve/kapitaen-regel";
+import { kapitaenArenaZuschlagFuer } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
 import { nutztEchteFormkarten } from "@/lib/battle/formkarten-echt-disziplinen";
 import {
   buildFormkartenPlayers,
@@ -109,6 +110,13 @@ export function buildArenaAufstellung(
   gameState: GameState,
   teamId: string,
   matchdayId: string | null | undefined,
+  /**
+   * VERLETZUNG (29.11., docs/design/verletzung-transparenz-28-11.md): derselbe Stand, den der Kader-Adapter bekommt
+   * (`ermittleArenaVerletzungsstand`). Gelesen wird nur `heuteVerletzt`, und nur fuer den Captain-Zuschlag: ein heute verletzter
+   * Captain bekommt ihn aus seiner halben Eignung (Stempel `kapitaenRegel.verletzung: "halb"`). Ohne Stand oder ohne Verletzung ist die
+   * Aufstellung Zeichen fuer Zeichen die alte. Die Sperre aus einem Vorspieltag rechnet diese Funktion weiter selbst.
+   */
+  verletzungsstand?: ArenaVerletzungsstand | null,
 ): ArenaAufstellung {
   if (!matchdayId) return {};
   const entwuerfe = gameState.seasonState?.lineupDrafts ?? [];
@@ -258,7 +266,13 @@ export function buildArenaAufstellung(
       const form = echt.jeSpieler ? (echt.jeSpieler[spielerId]?.summe ?? 0) : echt.form;
       // KAPITAEN (28.11., lib/resolve/kapitaen-regel.ts): nur mit Saison-Stempel "an". Der Zuschlag ist so kalibriert, dass der Beitrag des
       // Captains im Motor etwa das 1,5-fache betraegt wie ohne (Legacy: captainMultiplier 1,5), docs/design/kapitaen-arena-28-11.md.
-      const kapitaen = eintrag.isCaptain && kapitaenArenaAktiv(gameState) ? kapitaenZuschlag(spielerVonId.get(spielerId)?.disciplineRatings?.[eintrag.disciplineId], eintrag.disciplineId) : 0;
+      const kapitaen = kapitaenArenaZuschlagFuer({
+        gameState,
+        isCaptain: eintrag.isCaptain,
+        eignung: spielerVonId.get(spielerId)?.disciplineRatings?.[eintrag.disciplineId],
+        disciplineId: eintrag.disciplineId,
+        heuteVerletzt: verletzungsstand?.heuteVerletzt.has(`${teamId}::${spielerId}`) ?? false,
+      });
       aufstellung[name] = { ...aufstellung[name], form: form + kapitaen, intensitaet: echt.intensitaet };
     }
   }
@@ -305,8 +319,9 @@ export function buildArenaAufstellungBeide(
   heimTeamId: string,
   gastTeamId: string,
   matchdayId: string | null | undefined,
+  verletzungsstand?: ArenaVerletzungsstand | null,
 ): ArenaAufstellung {
-  const heim = buildArenaAufstellung(gameState, heimTeamId, matchdayId);
-  const gast = buildArenaAufstellung(gameState, gastTeamId, matchdayId);
+  const heim = buildArenaAufstellung(gameState, heimTeamId, matchdayId, verletzungsstand);
+  const gast = buildArenaAufstellung(gameState, gastTeamId, matchdayId, verletzungsstand);
   return { ...gast, ...heim };
 }

@@ -31,6 +31,7 @@ import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-ko
 import { arenaPpsQuantile, arenaPpsRolle, ppFuerArenaBoxscoreEintrag } from "@/lib/resolve/arena-pp-referenz";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
+import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { berechneDuellErgebnisE1 } from "@/lib/resolve/ergebnis-skala";
 import { hockeyFormatFuer } from "@/lib/resolve/hockey-rollen";
 import { ppSkalaModus } from "@/lib/resolve/pp-skala";
@@ -276,6 +277,8 @@ export default function ArenaHudErlebnis({
     if (disc === "hockey") return hockeyFormatFuer(gameState, matchdayId);
     if (disc === "basketball") return basketballFormatFuer(gameState, matchdayId);
     if (disc === "breaking") return breakingFormatFuer(gameState, matchdayId) === "gauntlet" ? "alt" : "neu";
+    // KAMPF-REGEL (28.11., lib/resolve/kampf-regel.ts): TDM-Gefecht mit der alten Zielwahl -> alte Referenz und Anker.
+    if (disc === "tdm" || disc === "mini-dm") return kampfRegelFuer(gameState, matchdayId);
     return "neu";
   }, [gameState, matchdayId, disc]);
   const modus = useMemo(() => wertungsModusFuer(gameState, disc), [gameState, disc]);
@@ -699,7 +702,12 @@ export default function ArenaHudErlebnis({
         <span className="na">
           <b>{x.n}</b>
           <span>{x.zeile}</span>
-          <span className={`zu ${x.zustand}`}>{HUD_ZUSTAND_TEXT[x.zustand]}</span>
+          {/* EIGNUNG AUF DER KARTE (28.11., Chris: „hier im screen sieht man nicht die eignung“): Kachelwert der Disziplin, unter
+              Scouting-Nebel nur die Stufe (unbekannt 10er, beobachtet 5er). */}
+          <span className="zr">
+            <span className={`zu ${x.zustand}`}>{HUD_ZUSTAND_TEXT[x.zustand]}</span>
+            {x.nebel ? <span className="eg t">Eig {x.nebel.exakt ? Math.round(x.nebel.mitte) : `${x.nebel.von}–${x.nebel.bis}`}</span> : null}
+          </span>
         </span>
         <span className="im">
           <small>{x.gebucht ? "PP" : "Impact"}</small>

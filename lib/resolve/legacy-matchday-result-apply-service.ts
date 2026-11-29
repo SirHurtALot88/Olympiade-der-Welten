@@ -7,6 +7,7 @@ import { stempleHockeyRollen } from "@/lib/resolve/hockey-rollen";
 import { stempleBreakingFormat } from "@/lib/resolve/breaking-format";
 import { stempleWertungEinMass } from "@/lib/resolve/wertung-ein-mass";
 import { stempleWertungsModi } from "@/lib/resolve/wertungs-modus";
+import { stempleKampfRegel } from "@/lib/resolve/kampf-regel";
 import { stempleAusruestungRegel } from "@/lib/ausruestung/ausruestung-regel";
 import { bucheAusruestungNachSpieltag } from "@/lib/ausruestung/ausruestung-spieltag";
 import type {
@@ -919,7 +920,7 @@ export class LegacyMatchdayResultApplyService {
     // das Ergebnis gebucht wird. Ohne das haette ein Spielstand, der zwischen Saisonwechsel und Spieltag 3 nie neu geladen
     // wurde, beim ersten Neuladen "schon gebucht, kein Stempel -> altes Format" angenommen (Rueckfall der Lade-Migration)
     // und die im neuen Format gebuchten Spieltage rueckwirkend auf das alte Format gesetzt. Rein und idempotent.
-    const gameStateMitLinien = stempleAusruestungRegel(stempleWertungsModi(stempleWertungEinMass(stempleHockeyRollen(stempleBreakingFormat(stempleBasketballRegel(stempleBasketballPuste(stempleHockeyTorwart(stempleClimbingFormat(stempleBattlefieldFormat(sichereSponsorTopf(ensureSeasonApronLinesFrozen(save.gameState))))))))))));
+    const gameStateMitLinien = stempleKampfRegel(stempleAusruestungRegel(stempleWertungsModi(stempleWertungEinMass(stempleHockeyRollen(stempleBreakingFormat(stempleBasketballRegel(stempleBasketballPuste(stempleHockeyTorwart(stempleClimbingFormat(stempleBattlefieldFormat(sichereSponsorTopf(ensureSeasonApronLinesFrozen(save.gameState)))))))))))));
     const seasonState = gameStateMitLinien.seasonState;
     const nextGameStateOhnePraemien = {
       ...gameStateMitLinien,
