@@ -1,0 +1,86 @@
+# Server-Wartung (29.11.): Bericht, Aufraeumen und Neubau auf dem Hetzner-Server, von Hand gestartet.
+#
+# WARUM: Agenten-Sitzungen erreichen den Server nur per HTTPS, nicht per SSH. Als der Server ab dem 23.11.
+# tagelang nicht mehr ausrollte, konnte niemand nachsehen, bis Chris wieder am Rechner war. Ein GitHub-Runner
+# darf per SSH auf den Server; dieser Workflow gibt damit einen begrenzten Wartungszugang, der nur auf
+# Knopfdruck laeuft (workflow_dispatch) und jede Ausgabe im Actions-Log festhaelt.
+#
+# Was auf dem Server passiert, steht in deploy/hetzner/server-wartung.sh (wird per `ssh ... bash -s`
+# aus diesem Checkout eingespeist). Volumes, Spielstaende und lokale Aenderungen im Server-Repo werden nie
+# angefasst; `neu-bauen` bricht bei lokalen Aenderungen/Commits ab statt sie zu ueberschreiben.
+#
+# EINRICHTUNG (einmalig, Repo > Settings > Secrets and variables > Actions > New repository secret):
+#   OLY_SERVER_SSH_KEY   privater SSH-Schluessel (empfohlen; der passende oeffentliche Schluessel steht in
+#                        /root/.ssh/authorized_keys auf dem Server)
+#   oder
+#   OLY_SERVER_PASSWORD  root-Passwort (Rueckfall, wenn kein Schluessel hinterlegt ist)
+#   optional:
+#   OLY_SERVER_KNOWN_HOSTS  Ausgabe von `ssh-keyscan 135.181.102.2` (sonst wird der Host-Schluessel beim
+#                           Lauf abgefragt und im Log gezeigt)
+name: Server-Wartung
+
+on:
+  workflow_dispatch:
+    inputs:
+      aktion:
+        description: "bericht = nur lesen · aufraeumen = Docker/Journale/Git aufraeumen · neu-bauen = main ziehen und oly-app bauen · alles = beides + Bericht"
+        required: true
+        default: bericht
+        type: choice
+        options:
+          - bericht
+          - aufraeumen
+          - neu-bauen
+          - alles
+
+concurrency:
+  group: server-wartung
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  wartung:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      OLY_SERVER_HOST: 135.181.102.2
+      AKTION: ${{ inputs.aktion }}
+      SSH_KEY: ${{ secrets.OLY_SERVER_SSH_KEY }}
+      SSH_PASSWORD: ${{ secrets.OLY_SERVER_PASSWORD }}
+      KNOWN_HOSTS: ${{ secrets.OLY_SERVER_KNOWN_HOSTS }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: SSH vorbereiten
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          if [ -n "$KNOWN_HOSTS" ]; then
+            printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -T 15 "$OLY_SERVER_HOST" > ~/.ssh/known_hosts 2>/dev/null
+            echo "Host-Schluessel per ssh-keyscan geholt (fuer feste Bindung OLY_SERVER_KNOWN_HOSTS hinterlegen):"
+            ssh-keygen -lf ~/.ssh/known_hosts || true
+          fi
+          if [ -n "$SSH_KEY" ]; then
+            printf '%s\n' "$SSH_KEY" > ~/.ssh/id_wartung && chmod 600 ~/.ssh/id_wartung
+            echo "Anmeldung per Schluessel."
+          elif [ -n "$SSH_PASSWORD" ]; then
+            sudo apt-get install -y -qq sshpass >/dev/null
+            echo "Anmeldung per Passwort."
+          else
+            echo "::error::Weder OLY_SERVER_SSH_KEY noch OLY_SERVER_PASSWORD ist als Repository-Secret hinterlegt."
+            exit 1
+          fi
+
+      - name: Wartung ausfuehren (${{ inputs.aktion }})
+        run: |
+          set -uo pipefail
+          OPTS="-o BatchMode=no -o ConnectTimeout=20 -o ServerAliveInterval=30"
+          if [ -n "$SSH_KEY" ]; then
+            ssh $OPTS -o BatchMode=yes -i ~/.ssh/id_wartung "root@$OLY_SERVER_HOST" "bash -s -- $AKTION" < deploy/hetzner/server-wartung.sh
+          else
+            SSHPASS="$SSH_PASSWORD" sshpass -e ssh $OPTS -o PubkeyAuthentication=no "root@$OLY_SERVER_HOST" "bash -s -- $AKTION" < deploy/hetzner/server-wartung.sh
+          fi
