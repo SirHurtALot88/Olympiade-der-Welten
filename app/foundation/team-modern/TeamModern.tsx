@@ -1,15 +1,18 @@
 "use client";
 
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getRaceIconSrc } from "@/app/foundation/RaceIcon";
-import { BcFormPfeil, BcHero, BcMoralGesicht, BcPanel, BcSheet } from "@/components/foundation/broadcast";
+import { BcFormPfeil, BcMoralGesicht, BcPanel, BcSheet } from "@/components/foundation/broadcast";
 import { buildAxisPpsFromRating } from "@/components/foundation/player-portrait-card/FoundationPlayerPortraitCard";
 import { NlAbilityStars } from "@/components/foundation/velo-ui";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
-import type { GameState, Team } from "@/lib/data/olyDataTypes";
+import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
+import type { TeamDetailDrawerData } from "@/lib/foundation/team-detail-drawer-types";
+import { formatSpanne, gehaltsSpanne10 } from "@/lib/foundation/team-seiten-ansichten";
+import type { GameState, Team, TeamControlSettings } from "@/lib/data/olyDataTypes";
 import { istVerlaengernInSaisonOffen } from "@/lib/contracts/verlaengerung-in-saison";
 import { formatContractShapeShortLabel } from "@/lib/foundation/player-economy-contract";
 import type { LeaguePlayerHeatPools } from "@/lib/foundation/player-league-heat";
@@ -41,9 +44,15 @@ import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import { buildOrderedFoundationDisciplines } from "@/lib/foundation/tabs/teams-ui-helpers";
 import { de } from "../transfermarkt-modern/tm-format";
 import TeamDepthChart from "./TeamDepthChart";
+import TeamKopf, { type TeamReiterId } from "./TeamKopf";
+import TeamLiga, { baueLigaZeilen } from "./TeamLiga";
+import TeamProfil from "./TeamProfil";
+import TeamTransfers from "./TeamTransfers";
+import TeamVertraege, { type VertragsZeile } from "./TeamVertraege";
 import "./team-modern.css";
+import "./team-ansichten.css";
 
-export type TeamModernTab = "roster" | "depth" | "contracts" | "transfer" | "portraits";
+export type TeamModernTab = TeamReiterId | "portraits";
 
 type PortraitModel = { src: string | null; thumbSrc?: string | null; previewSrc?: string | null; initials: string };
 
@@ -76,7 +85,7 @@ export type TeamModernProps = {
   /** Team des Betrachters (`activeManagerTeamId`); bestimmt den Scouting-Nebel. */
   viewerTeamId: string | null;
   tab: TeamModernTab;
-  onTab: (tab: "roster" | "depth" | "contracts" | "transfer") => void;
+  onTab: (tab: TeamReiterId) => void;
   rows: TeamModernRow[];
   sliceSellValueByPlayerId?: Record<string, Pick<ExpectedSellValueEntry, "grossSalePrice" | "buyoutCost" | "expectedSellValue">> | null;
   playerRatingsById?: ReadonlyMap<string, PlayerRatingContractRow>;
@@ -104,8 +113,17 @@ export type TeamModernProps = {
   onToggleSpielerMerken?: (playerId: string) => void;
   teamGemerkt?: boolean;
   onToggleTeamMerken?: () => void;
-  /** Inhalt der Reiter Verträge und Transfers (die vorhandenen Ansichten). */
-  children?: ReactNode;
+  /** Daten fuer den Reiter Profil (`buildTeamDetailDrawerData`), nur gebaut, solange der Reiter offen ist. */
+  profilData?: TeamDetailDrawerData | null;
+  /** Tabellenzeilen der Saison (Platz, Punkte, Kasse, Gehalt) fuer die Liga-Uebersicht. */
+  seasonStandRows?: readonly TeamManagementSnapshotRow[];
+  selectedTeamControl?: TeamControlSettings | null;
+  /** Ein Team aus der Liga-Uebersicht oeffnen (setzt das gewaehlte Team und den Reiter Kader). */
+  onSelectTeam?: (teamId: string) => void;
+  onOpenBereich?: (bereich: "finanzen" | "sponsor" | "marketing") => void;
+  onOpenMarkt?: () => void;
+  /** Das Team, das der angemeldete Manager steuert (null: keines). Grundlage von Scouting-Nebel und „du“; fehlt es, gilt das gewaehlte Team bei Steuerrecht. */
+  meinTeamId?: string | null;
 };
 
 const VZ = (x: number, nk = 1) => `${x > 0.049 ? "+" : x < -0.049 ? "−" : "±"}${de(Math.abs(x), nk)}`;
@@ -180,11 +198,15 @@ export default function TeamModern(props: TeamModernProps) {
   const [kapitaenOffen, setKapitaenOffen] = useState(false);
   const [kapitaenWahl, setKapitaenWahl] = useState<string | null>(null);
 
-  const reiterTab: "roster" | "depth" | "contracts" | "transfer" = tab === "portraits" ? "roster" : tab;
+  const reiterTab: TeamReiterId = tab === "portraits" ? "roster" : tab;
 
   const stufeVon = useMemo(
-    () => (playerId: string): NebelStufe => (viewerTeamId ? nebelStufeFuer(gameState, viewerTeamId, playerId) : eigenesTeam ? 2 : 0),
-    [gameState, viewerTeamId, eigenesTeam],
+    () =>
+      (playerId: string): NebelStufe => {
+        const mein = props.meinTeamId !== undefined ? props.meinTeamId : viewerTeamId;
+        return mein ? nebelStufeFuer(gameState, mein, playerId) : eigenesTeam ? 2 : 0;
+      },
+    [gameState, viewerTeamId, eigenesTeam, props.meinTeamId],
   );
 
   /* Rangmaschine einmal fuer Liga und alle 32 (Kaderstaerke = Mittel der besten 6, dieselbe Quelle wie Ranks). */
@@ -277,9 +299,73 @@ export default function TeamModern(props: TeamModernProps) {
   const mwSumme = spieler.reduce((s, x) => s + (x.mw ?? 0), 0);
   const vkSumme = eigenesTeam ? spieler.reduce((s, x) => s + (x.vk ?? x.mw ?? 0), 0) : null;
   const gehaltSumme = eigenesTeam ? spieler.reduce((s, x) => s + (x.gehalt ?? 0), 0) : null;
-  const logo = getTeamLogoModel(selectedTeam, { variant: "thumb" });
 
   const inSaisonOffen = darfVerwalten && istVerlaengernInSaisonOffen(gameState);
+
+  /* ---- Reiter Vertraege, Transfers, Liga: abgeleitete Daten (nur gebaut, solange der Reiter offen ist) ---- */
+  const gehaltSummeRoh = rows.reduce((summe, r) => {
+    const g = props.getRosterEntryDisplaySalary(r.entry, r.player);
+    return summe + (typeof g === "number" && Number.isFinite(g) ? g : 0);
+  }, 0);
+  const vertragsZeilen = useMemo<VertragsZeile[]>(() => {
+    if (reiterTab !== "contracts") return [];
+    return spieler.map((s) => {
+      const { entry, player } = s.row;
+      const roh = props.getRosterEntryDisplaySalary(entry, player);
+      const vk = sellMap?.get(player.id) ?? null;
+      const portrait = props.getPlayerPortraitModel(player);
+      return {
+        id: entry.id,
+        entryId: entry.id,
+        playerId: player.id,
+        name: player.name,
+        className: player.className,
+        race: player.race ?? null,
+        portrait: { src: portrait.src, initials: portrait.initials },
+        rest: entry.contractLength,
+        gehalt: s.gehalt,
+        gehaltRoh: typeof roh === "number" && Number.isFinite(roh) ? roh : null,
+        plan: (gameState.rosters.find((r) => r.id === entry.id)?.yearlySalarySchedule ?? null)?.map((y) => ({ seasonOffset: y.seasonOffset, salary: y.salary })) ?? null,
+        mw: s.mw,
+        vk: vk ? vk.grossSalePrice : null,
+        netto: vk ? vk.expectedSellValue : null,
+        nettoGegenMw: vk && s.mw != null ? vk.expectedSellValue - s.mw : null,
+        form: null,
+        verletzt: s.verletzt,
+        stufe: s.stufe,
+      };
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reiterTab, spieler, sellMap, gameState.rosters]);
+
+  const ligaGroesse = useMemo(() => {
+    const liga = getLeagueOf(gameState, selectedTeam.teamId);
+    return ligaAktiv ? gameState.teams.filter((t) => getLeagueOf(gameState, t.teamId) === liga).length : gameState.teams.length;
+  }, [gameState, selectedTeam.teamId, ligaAktiv]);
+
+  const bewertungVon = useMemo(
+    () => (playerId: string) => ({
+      marktwert: props.playerRatingsById?.get(playerId)?.marketValue ?? null,
+      pps: props.playerRatingsById?.get(playerId)?.ppsSeason ?? null,
+      klasse: gameState.players.find((p) => p.id === playerId)?.className ?? null,
+    }),
+    [props.playerRatingsById, gameState.players],
+  );
+
+  const ligaZeilen = useMemo(() => {
+    if (reiterTab !== "liga") return [];
+    // Der Sponsor-NAME ist oeffentlich (Entscheidung 6); Betraege nicht, sie stehen hier nirgends.
+    const sponsorNamen = new Map<string, string | null>(Object.entries(gameState.seasonState?.sponsorContractsByTeamId ?? {}).map(([id, v]) => [id, v?.name ?? null] as const));
+    return baueLigaZeilen({
+      gameState,
+      standRows: props.seasonStandRows ?? [],
+      rangLiga,
+      rangAlle,
+      eigenesTeamId: props.meinTeamId !== undefined ? props.meinTeamId : viewerTeamId,
+      darfEigenes: props.meinTeamId !== undefined ? props.meinTeamId != null : Boolean(props.selectedTeamCanManage),
+      sponsorNamen,
+    });
+  }, [reiterTab, gameState, props.seasonStandRows, rangLiga, rangAlle, viewerTeamId, props.selectedTeamCanManage, props.meinTeamId]);
 
   /* ---- Kapitaen ---- */
   const kapitaene = useMemo(() => (eigenesTeam ? buildCaptainCandidateProfiles(gameState, selectedTeam.teamId).slice(0, 8) : []), [eigenesTeam, gameState, selectedTeam.teamId]);
@@ -488,13 +574,6 @@ export default function TeamModern(props: TeamModernProps) {
     );
   }
 
-  const reiter: Array<{ id: "roster" | "depth" | "contracts" | "transfer"; text: string }> = [
-    { id: "roster", text: "Kader" },
-    { id: "depth", text: "Depth Chart" },
-    { id: "contracts", text: "Verträge" },
-    { id: "transfer", text: "Transfers" },
-  ];
-
   const sortChips: Array<{ key: keyof typeof spalten; text: string; titel: string }> = [
     { key: "ovr", text: "OVR", titel: "Gesamtwert" },
     { key: "pp", text: "PP Saison", titel: "Player Points der Saison" },
@@ -507,52 +586,16 @@ export default function TeamModern(props: TeamModernProps) {
 
   return (
     <div className="bc tsm" data-testid="team-modern" data-tab={reiterTab}>
-      <BcHero
-        className="tsm-hero"
-        wappen={logo.src}
-        wappenAlt={selectedTeam.name}
-        dachzeile={
+      <TeamKopf
+        dach={
           <>
-            Team{ligaName ? ` › ${ligaName}` : ""}
-            {" › "}
-            <button type="button" className="tsm-dachlink" onClick={props.onOpenRanks} disabled={!props.onOpenRanks} data-testid="team-alle-teams">
-              alle 32 Teams
-            </button>
+            Team{ligaName ? ` › ${ligaName}` : ""} › {selectedTeam.name}
           </>
         }
-        titel={
-          <>
-            {selectedTeam.name}
-            {props.onToggleTeamMerken ? (
-              <button
-                type="button"
-                className={`tsm-merk-team${props.teamGemerkt ? " is-gemerkt" : ""}`}
-                aria-pressed={Boolean(props.teamGemerkt)}
-                aria-label={props.teamGemerkt ? `${selectedTeam.name} von der Merkliste nehmen` : `${selectedTeam.name} merken`}
-                title={props.teamGemerkt ? "Team von der Merkliste nehmen" : "Team merken"}
-                onClick={props.onToggleTeamMerken}
-                data-testid="team-merken"
-              >
-                {props.teamGemerkt ? "★" : "☆"}
-              </button>
-            ) : null}
-          </>
-        }
-        mitte={
-          <>
-            <nav className="tsm-reiter" aria-label="Team-Bereiche">
-              {reiter.map((r) => (
-                <button key={r.id} type="button" role="tab" aria-selected={reiterTab === r.id} className={reiterTab === r.id ? "is-an" : undefined} onClick={() => props.onTab(r.id)} data-testid={`team-reiter-${r.id}`}>
-                  {r.text}
-                </button>
-              ))}
-              <button type="button" role="tab" aria-selected={false} onClick={() => props.openTeamProfileById(selectedTeam.teamId)} data-testid="team-reiter-profil">
-                Profil
-              </button>
-            </nav>
-          </>
-        }
-        rechts={
+        aktiv={reiterTab}
+        onReiter={(id) => props.onTab(id)}
+        merken={props.onToggleTeamMerken ? { gemerkt: Boolean(props.teamGemerkt), name: selectedTeam.name, onToggle: props.onToggleTeamMerken } : null}
+        kennzahlen={
           <div className="tsm-kpis" data-testid="team-kennzahlen">
             <div title="Kaderstärke = Mittel der besten 6 je Disziplin, Rang in der eigenen Liga, klein gegen alle 32 Teams (Rang 1 ist der beste)">
               <small>Kaderstärke</small>
@@ -576,8 +619,8 @@ export default function TeamModern(props: TeamModernProps) {
             </div>
             <div title="Gehälter des Kaders: groß je Saison, klein je Spieltag">
               <small>Gehälter / Saison</small>
-              <strong className="bc-t">{gehaltSumme != null ? de(gehaltSumme) : "—"}</strong>
-              <span className="bc-t">{gehaltSumme != null ? `${de(gehaltJeSpieltag(gehaltSumme) ?? 0, 2)} je ST` : "nur eigenes Team"}</span>
+              <strong className="bc-t">{gehaltSumme != null ? de(gehaltSumme) : gehaltSummeRoh > 0 ? formatSpanne(gehaltsSpanne10(gehaltSummeRoh)) : "—"}</strong>
+              <span className="bc-t">{gehaltSumme != null ? `${de(gehaltJeSpieltag(gehaltSumme) ?? 0, 2)} je ST` : "in 10er-Schritten"}</span>
             </div>
           </div>
         }
@@ -687,7 +730,90 @@ export default function TeamModern(props: TeamModernProps) {
           />
         ) : null}
 
-        {reiterTab === "contracts" || reiterTab === "transfer" ? <div className="tsm-alt" data-testid="team-alt-ansicht">{props.children}</div> : null}
+        {reiterTab === "contracts" ? (
+          <TeamVertraege
+            gameState={gameState}
+            team={selectedTeam}
+            zeilen={vertragsZeilen}
+            eigenesTeam={darfVerwalten}
+            kasse={props.seasonStandRows?.find((r) => r.teamId === selectedTeam.teamId)?.cash ?? selectedTeam.cash ?? null}
+            statusVerlaengern={(z) =>
+              verlaengernStatus({
+                restSaisons: z.rest,
+                darfVerwalten,
+                aktionenFrei: props.selectedTeamRosterActionsAvailable,
+                inSaisonOffen,
+                beschaeftigt: props.contractRenewalBusy != null,
+                phasenHinweis: props.selectedTeamRosterActionHint,
+              })
+            }
+            statusVerkaufen={() =>
+              verkaufenStatus({
+                darfVerwalten,
+                aktionenFrei: props.selectedTeamRosterActionsAvailable,
+                beschaeftigt: props.marketSellBusy,
+                phasenHinweis: props.selectedTeamRosterActionHint,
+              })
+            }
+            onVerlaengern={(z) => void props.openContractRenewalNegotiation({ teamId: selectedTeam.teamId, playerId: z.playerId, playerName: z.name, contractLength: 2 })}
+            onVerkaufen={(z) =>
+              void props.openMarketSellModal(
+                { activePlayerId: z.entryId, playerId: z.playerId, playerName: z.name, className: z.className, race: z.race ?? "", portraitUrl: z.portrait.src },
+                selectedTeam.teamId,
+              )
+            }
+            onOpenSpieler={(z) => void props.openPlayerDrawerById(z.playerId, z.entryId)}
+            onOpenBereich={props.onOpenBereich}
+          />
+        ) : null}
+
+        {reiterTab === "transfer" ? (
+          <TeamTransfers
+            gameState={gameState}
+            team={selectedTeam}
+            rangLiga={meinLiga}
+            ligaGroesse={ligaGroesse}
+            bewertung={bewertungVon}
+            onOpenSpieler={(id) => void props.openPlayerDrawerById(id)}
+            onOpenMarkt={props.onOpenMarkt}
+            eigenesTeam={darfVerwalten}
+          />
+        ) : null}
+
+        {reiterTab === "profile" ? (
+          <TeamProfil
+            gameState={gameState}
+            team={selectedTeam}
+            data={props.profilData ?? null}
+            control={props.selectedTeamControl}
+            eigenesTeam={darfVerwalten}
+            onOpenSpieler={(id) => void props.openPlayerDrawerById(id)}
+            onOpenTeam={(id) => props.openTeamProfileById(id)}
+            onKapitaenWechseln={
+              darfKapitaen
+                ? () => {
+                    setKapitaenWahl(props.selectedTeamCaptainPlayerId ?? null);
+                    setKapitaenOffen(true);
+                  }
+                : undefined
+            }
+            onOpenBereich={props.onOpenBereich}
+          />
+        ) : null}
+
+        {reiterTab === "liga" ? (
+          <TeamLiga
+            gameState={gameState}
+            zeilen={ligaZeilen}
+            teamLogo={(id) => {
+              const t = gameState.teams.find((x) => x.teamId === id);
+              const l = t ? getTeamLogoModel(t, { variant: "thumb" }) : null;
+              return { src: l?.src ?? null, initials: l?.initials ?? "" };
+            }}
+            onOpenTeam={(id) => (props.onSelectTeam ? props.onSelectTeam(id) : props.openTeamProfileById(id))}
+            ligaName={(l) => (l ? (formatLeagueTierLabel(l) ?? "Tabelle") : "Tabelle")}
+          />
+        ) : null}
       </div>
 
       <BcSheet offen={kapitaenOffen} onSchliessen={() => setKapitaenOffen(false)} titel="Kapitän wählen" modal className="tsm-kapitaen">

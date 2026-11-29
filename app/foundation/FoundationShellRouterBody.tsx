@@ -667,6 +667,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   startTableColumnResize,
   tableSorts,
   teamProfileData,
+  teamProfileCanManage,
+  teamProfileControl,
   teamBeliebtheit,
   toggleTableSort,
   trainingFacilityEffectPreview,
@@ -2153,6 +2155,15 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 onClose={closeTeamProfile}
                 onOpenPlayer={(playerId, activePlayerId) => void openPlayerDrawerById(playerId, activePlayerId)}
                 leagueHeatPools={leaguePlayerHeatPools}
+                darfVerwalten={Boolean(teamProfileCanManage)}
+                control={teamProfileControl ?? null}
+                onOpenTeamTab={(teamId, tab) => {
+                  foundationTeamsViewHostProps.onSelectTeam?.(teamId);
+                  foundationTeamsViewHostProps.setSelectedTeamDetailTab?.(tab);
+                  setFoundationView("teams", setActiveView);
+                }}
+                onOpenTeam={(teamId) => openTeamProfileById(teamId)}
+                onOpenBereich={foundationTeamsViewHostProps.onOpenBereich}
               />
             ) : null}
           </section>
