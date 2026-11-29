@@ -46,6 +46,12 @@ hat“) und ist zurückgenommen. **Das Zeitfahren bekommt keinen Anzeige-Faktor 
 Strecke (×1,4) und dem größeren Startabstand (2,6 Sim-s) per Stempel `seasonState.zeitfahrenStrecke`: 202 s mit dem Beispielkader der
 Motor-Seite, etwa 186 s mit echten Kadern, Lauf 1,76 Figurenhöhen/s (Messung in `data/generated/tempo-je-disziplin.json`).
 
+**Nachtrag 29.11. (`docs/design/spieldauer-angleichen-29-11.md`):** Chris: Spurt, Staffel und Takeshi „sollen nicht unbedingt kürzer werden
+... wenigstens irgendwo zwischen 3 und 5 Minuten“. Der Spurt-Raffer 0,75 ist zurückgenommen, Takeshi läuft mit Bremse 3,2, I-Spy mit
+Dehnung 3,0, Tennis neu mit Dehnung 3,0. Die Dauer wird seitdem mit `scripts/miss-spieldauer.mjs` gemessen (Sechzigstel bis `vorbei()` × Bremse,
+gegengeprüft mit der Playwright-Uhr). Mehrere Dauern oben waren unter Last zu lang gemessen (Showcase 160 s, tatsächlich 60 s; Eiskunstlauf 110 s,
+tatsächlich 84 s); die Tabelle im neuen Dokument ersetzt sie.
+
 ## Wie
 
 * `ANZEIGE_BREMSE` (nur `loop()`: weniger/mehr Sechzigstel je Wandsekunde, Ticks bleiben das feste 1/60 der Buchung; Kampf,

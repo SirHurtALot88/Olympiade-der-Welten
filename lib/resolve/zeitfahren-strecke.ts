@@ -5,8 +5,8 @@
  * damit man mehr fokus auf einzelne hat“.
  *
  * ZWEI REGELN (Motor `ZF_STRECKE_KONSTANTE` in public/mockups/battle-mode.engine.js):
- *   lang  die Strecke ist um 40 % laenger (dasselbe Hoehenprofil, jede Zone mitgestreckt) und die Fahrer starten im Abstand 2,6 Sim-s statt
- *         0,8 -- auf der Kamera meist nur ein, hoechstens zwei Fahrer. Die Mechanik rechnet je Meter wie vorher (Antritt, Puste), die
+ *   lang  die Strecke ist um 40 % laenger (dasselbe Hoehenprofil, jede Zone mitgestreckt) und die Fahrer starten im Abstand 3,0 Sim-s statt
+ *         0,8 (bis 29.11.: 2,6; geaendert, bevor ein Spielstand den Stempel trug) -- auf der Kamera meist nur ein, hoechstens zwei Fahrer. Die Mechanik rechnet je Meter wie vorher (Antritt, Puste), die
  *         Wertung (Punktesumme aus Rang und relativer Marge) haengt nicht an der Laufzeit-Skala; der Startabstand bewegt nur die
  *         Tick-Quantisierung am Startgatter. Deshalb ist es trotzdem eine Wertungsaenderung und steht im Spielstand.
  *   alt   Strecke und Startabstand bis zum 28.11. (bit-gleich, Fingerabdruck `ZEITFAHREN-STRECKE-ALT`).
@@ -45,7 +45,7 @@ export const ZEITFAHREN_STRECKE_DISZIPLIN = "time-trial";
  */
 export const ZEITFAHREN_STRECKE_PARAMETER: Readonly<Record<ZeitfahrenStrecke, { faktor: number; startAbstand: number }>> = {
   alt: { faktor: 1, startAbstand: 0.8 },
-  lang: { faktor: 1.4, startAbstand: 2.6 },
+  lang: { faktor: 1.4, startAbstand: 3.0 },
 };
 
 export type ZeitfahrenStreckeSchalter = ZeitfahrenStrecke | "aus-sofort";

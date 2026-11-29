@@ -67,6 +67,8 @@ export type FoundationView =
   | "seasonV2"
   | "historyV2"
   | "seasonArchive"
+  | "saisonFeier"
+  | "erinnerungsfotos"
 	  | "cockpit"
 	  | "inbox"
   | "seasonPreview"

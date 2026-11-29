@@ -654,8 +654,8 @@
   },
   "time-trial": {
    "chassis": "bahn",
-   "rhoJeSpiel": 0.933,
-   "rhoSpannweite": 0.046,
+   "rhoJeSpiel": 0.932,
+   "rhoSpannweite": 0.047,
    "rhoSaison": 0.937,
    "rhoMessung": {
     "befehl": "OLY_FORM_MODUS=echt node scripts/miss-alle-disziplinen.mjs --node 24 time-trial (lange Strecke, Motor-Vorgabe; alte Strecke: --zeitfahren-strecke=alt -> 0,930 / 0,937)",
@@ -665,8 +665,8 @@
     "statistik": "Median ueber die Kader-Familie"
    },
    "pp": [
-    12.1,
-    12.6
+    12,
+    12.5
    ],
    "ppMessung": {
     "befehl": "OLY_FORM_MODUS=echt node scripts/messe-arena-einfluss.mjs time-trial 48 --node (+ --saat-versatz=10000000)",
@@ -679,7 +679,7 @@
     ]
    },
    "datum": "2026-11-29",
-   "commit": "66f0a06cd",
+   "commit": "c17a5c6d1",
    "formkarten": {
     "modus": "echt",
     "quelle": "docs/design/formkarten-motor-p4-11-11.md",
@@ -697,7 +697,7 @@
    },
    "rhoFrisch": true,
    "ppFrisch": true,
-   "anmerkung": "ZEITFAHREN-STRECKE (28.11., Stempel seasonState.zeitfahrenStrecke): Strecke x1,4, Startabstand 0,8 -> 2,6 Sim-s, Mechanik je Meter wie vorher (Antritt-Strecke, Puste je Meter). rho je Spiel 0,930 -> 0,933 (Saison 0,937 / 0,937), Pp 12,1 / 12,6 (alt 12 / 11,6). Rohwert- und Margenverteilung neu/alt gleich (1,000-1,001). | VORHER: NACHGEMESSEN 15.11. (Task #136, OLY_FORM_MODUS=echt wie seit der P4-Formkarten-Welle Pflicht fuer diese Disziplin): rho 0,917 -> 0,930 (Spannweite 0,047, etwas enger), Saison 0,93 -> 0,937 -- Bewegung 0,013, innerhalb der alten Spannweite, keine Regression. Pp nicht neu gemessen, 12/11,6 bleibt gueltig (kein Rezept-Code seit 11.11. angefasst).",
+   "anmerkung": "STARTABSTAND 3,0 (29.11., docs/design/spieldauer-angleichen-29-11.md, Chris: \"beim Zeitfahren kannst du auf 3 Sekunden Abstand gehen\"): innerhalb der Regel lang 2,6 -> 3,0 Sim-s (kein Spielstand trug den Stempel). rho je Spiel 0,933 -> 0,932 (Spannweite 0,047, Saison 0,937), Pp 12,0 / 12,5; Messung auf c17a5c6d1 plus Aenderung. | ZEITFAHREN-STRECKE (28.11., Stempel seasonState.zeitfahrenStrecke): Strecke x1,4, Startabstand 0,8 -> 2,6 Sim-s, Mechanik je Meter wie vorher (Antritt-Strecke, Puste je Meter). rho je Spiel 0,930 -> 0,933 (Saison 0,937 / 0,937), Pp 12,1 / 12,6 (alt 12 / 11,6). Rohwert- und Margenverteilung neu/alt gleich (1,000-1,001). | VORHER: NACHGEMESSEN 15.11. (Task #136, OLY_FORM_MODUS=echt wie seit der P4-Formkarten-Welle Pflicht fuer diese Disziplin): rho 0,917 -> 0,930 (Spannweite 0,047, etwas enger), Saison 0,93 -> 0,937 -- Bewegung 0,013, innerhalb der alten Spannweite, keine Regression. Pp nicht neu gemessen, 12/11,6 bleibt gueltig (kein Rezept-Code seit 11.11. angefasst).",
    "zeitfahrenStrecke": {
     "regel": "lang",
     "faktor": 1.4,
