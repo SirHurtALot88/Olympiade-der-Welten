@@ -12640,6 +12640,16 @@ export function useFoundationShellRouterBodyScope({
     viewerTeamId: activeManagerTeamId ?? null,
     setSelectedTeamDetailTab,
     onOpenRanks: () => setFoundationView("ranks", setActiveView),
+    // Alle Teams (29.11.): ein Team aus der Liga-Uebersicht oeffnen = es als gewaehltes Team setzen und den Reiter Kader zeigen.
+    onSelectTeam: (teamId: string) => {
+      setActiveManagerTeam(teamId, "manual_select");
+      setSelectedTeamDetailTab("roster");
+    },
+    onOpenBereich: (bereich: "finanzen" | "sponsor" | "marketing") => {
+      if (bereich === "sponsor") openPrizeFinanceView();
+      else setFoundationView(bereich === "finanzen" ? "finances" : "marketing", setActiveView, { push: true });
+    },
+    onOpenMarkt: () => setFoundationView("marketV2", setActiveView),
     // VK je Spieler aus dem SERVER-Slice — der Slice wird oben ohnehin fuer die Teams-Ansicht
     // geladen (`enabled: … || shouldBuildTeamsView`). Die Kaderkarte hatte bis hierhin nur die
     // lokale Rueckfallebene, und die faellt im kompakten Client-Payload auf VK == MW zusammen.
@@ -13213,6 +13223,10 @@ export function useFoundationShellRouterBodyScope({
     onVorstandAktion: vorstandBudgetAktion,
   };
 
+  // Eigenstaendiges Team-Profil (Sprung aus Saisonstand, Spielerliste, Ranks): Rechte und Steuerung des GEZEIGTEN Teams, nicht des gewaehlten.
+  const teamProfileCanManage = Boolean(teamProfileData?.teamId && canManageTeamId(teamProfileData.teamId));
+  const teamProfileControl = teamProfileData?.teamId ? getTeamControlSettings(gameState, teamProfileData.teamId) : null;
+
   const foundationShellRouterBodyProps = {
     activeContextMeta,
     activeContextStatusChips,
@@ -13738,6 +13752,8 @@ export function useFoundationShellRouterBodyScope({
     teamObjectiveOverview,
     teamOwners,
     teamProfileData,
+    teamProfileCanManage,
+    teamProfileControl,
     teamRosterFocusMode,
     teamSettingsSearch,
     teamStrategyMessage,

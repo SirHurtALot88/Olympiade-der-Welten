@@ -3,14 +3,13 @@
 import { useCallback, useMemo } from "react";
 
 import type { TeamDetailDrawerData } from "@/lib/foundation/team-detail-drawer-types";
-import FoundationTeamsDetailPanel, {
-  type FoundationTeamsDetailPanelProps,
-} from "@/app/foundation/teams-v2/FoundationTeamsDetailPanel";
+import type { FoundationTeamsDetailPanelProps } from "@/app/foundation/teams-v2/FoundationTeamsDetailPanel";
 import TeamModern, { type TeamModernProps, type TeamModernRow } from "@/app/foundation/team-modern/TeamModern";
 import type { FoundationTeamsNewLookProps } from "@/app/foundation/teams-v2/FoundationTeamsNewLook";
 import { buildExpectedSellValueByPlayerId } from "@/lib/market/transfermarkt-expected-sell-value";
 import { resolveMwVkAnzeige } from "@/lib/foundation/teams-portrait-sell-value";
 import type { GameState, Player, RosterEntry, Team, TeamControlSettings } from "@/lib/data/olyDataTypes";
+import { canOwnerManageTeam, getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import {
   leseGemerkteIds,
   normalisiereMerklistenBesitzer,
@@ -22,16 +21,8 @@ import type { DisciplineRankRowInput } from "@/lib/foundation/tabs/teams-view-de
 import {
   resolveCurrentAreaRanksByTeamId,
   useTeamsHydrationPhase,
-  useTeamsViewRowDerivations,
 } from "@/lib/foundation/tabs/use-teams-view-derivations";
-import {
-  useTeamsPanelDerivations,
-  type TeamsRosterPlayerPair,
-  type UseTeamsPanelDerivationsInput,
-} from "@/lib/foundation/tabs/use-teams-panel-derivations";
-import { useTeamsContractDerivations } from "@/lib/foundation/tabs/use-teams-contract-derivations";
-import { useTeamsExtendedPanelDerivations } from "@/lib/foundation/tabs/use-teams-extended-panel-derivations";
-import { buildOrderedFoundationDisciplines, getTeamAxisRankTooltip, getTeamsViewColumnTitle } from "@/lib/foundation/tabs/teams-ui-helpers";
+import type { TeamsRosterPlayerPair, UseTeamsPanelDerivationsInput } from "@/lib/foundation/tabs/use-teams-panel-derivations";
 import {
   useTeamsRosterTableDerivations,
   type SelectedRosterTableRow,
@@ -69,10 +60,16 @@ type FoundationTeamsViewHostProps = Omit<
 > & {
   activeView: string;
   /** Reiter der Team-Seite: Kader, Depth Chart (neu 28.11.), Verträge, Transfers; „portraits“ ist der alte Name von Kader. */
-  selectedTeamDetailTab: "roster" | "depth" | "contracts" | "portraits" | "transfer";
+  selectedTeamDetailTab: "roster" | "depth" | "contracts" | "portraits" | "transfer" | "profile" | "liga";
   /** Team des Betrachters (`activeManagerTeamId`) — bestimmt den Scouting-Nebel der Team-Seite. */
   viewerTeamId?: string | null;
-  setSelectedTeamDetailTab?: (tab: "roster" | "depth" | "contracts" | "portraits" | "transfer") => void;
+  setSelectedTeamDetailTab?: (tab: "roster" | "depth" | "contracts" | "portraits" | "transfer" | "profile" | "liga") => void;
+  /** Ein Team aus der Liga-Uebersicht oeffnen: setzt das gewaehlte Team und den Reiter Kader. */
+  onSelectTeam?: (teamId: string) => void;
+  /** Sprung in Finanzen, Sponsor oder Marketing (Profil und Vertraege). */
+  onOpenBereich?: (bereich: "finanzen" | "sponsor" | "marketing") => void;
+  /** Sprung in den Transfermarkt. */
+  onOpenMarkt?: () => void;
   /** Sprung in die Ranks (Übersicht aller 32 Teams, Brotkrume der Team-Seite). */
   onOpenRanks?: () => void;
   /**
@@ -138,11 +135,9 @@ export default function FoundationTeamsViewHost({
   seasonStandRows,
   shouldBuildDisciplineRanks,
   disciplineRankRows,
-  teamsViewSort,
   selectedRosterTableRows,
   teamRosterFocusMode,
   buildTeamDetailDrawerData,
-  formatMoney,
   shouldBuildTeamContracts,
   showExtendedTeamPanels,
   selectedTeamDetailTab,
@@ -150,35 +145,24 @@ export default function FoundationTeamsViewHost({
   gameState,
   getRosterEntryDisplayMarketValue,
   getRosterEntryDisplaySalary,
-  getRosterEntryCurrentSeasonSalary,
   getRosterEntrySalarySortValue,
   getRosterEntrySalaryDelta,
-  rosterPlayers,
-  tableColumnPreferences,
-  isTableColumnVisible,
-  getTablePinnedLeftIds,
-  getTablePinnedRightIds,
   playerRatingsById,
-  aiTeams,
   selectedTeamControl,
-  showTeamContractPreviewRows,
-  showSelectedRosterPpsBreakdown,
-  showTeamDisciplines,
-  onOpenSeason,
   activeOwnerId,
   viewerTeamId,
   setSelectedTeamDetailTab,
   onOpenRanks,
+  onSelectTeam,
+  onOpenBereich,
+  onOpenMarkt,
   ...panelProps
 }: FoundationTeamsViewHostProps) {
-  const {
-    shouldBuildTeamsOverviewTable,
-    teamsHydrationPhase,
-  } = useTeamsHydrationPhase({
+  const { teamsHydrationPhase } = useTeamsHydrationPhase({
     activeView,
     selectedTeamId,
     // Der Depth Chart braucht dieselben Ableitungen wie der Kader.
-    selectedTeamDetailTab: (selectedTeamDetailTab === "depth" ? "roster" : selectedTeamDetailTab) as "roster" | "contracts" | "portraits",
+    selectedTeamDetailTab: (selectedTeamDetailTab === "contracts" || selectedTeamDetailTab === "portraits" ? selectedTeamDetailTab : "roster") as "roster" | "contracts" | "portraits",
     shouldBuildTeamContracts: Boolean(shouldBuildTeamContracts),
     shouldBuildExtendedTeamPanels: Boolean(showExtendedTeamPanels),
   });
@@ -195,19 +179,6 @@ export default function FoundationTeamsViewHost({
       }),
     [activeView, disciplineRankRows, seasonStandRows, shouldBuildDisciplineRanks, shouldBuildTeamsAreaRanks],
   );
-
-  const {
-    sortedTeamsViewRows,
-    teamHistoryPointRankMaps,
-  } = useTeamsViewRowDerivations({
-    enabled: true,
-    teamsHydrationPhase,
-    shouldBuildTeamsOverviewTable,
-    selectedTeam,
-    seasonStandRows,
-    currentAreaRanksByTeamId,
-    teamsViewSort,
-  });
 
   // MW-Spalte sortiert nach der gezeigten Zahl: VK bei eigenem Team, sonst Marktwert (`resolveMwVkAnzeige`).
   const sliceSellForSort = (panelProps as { sliceSellValueByPlayerId?: FoundationTeamsNewLookProps["sliceSellValueByPlayerId"] }).sliceSellValueByPlayerId ?? null;
@@ -250,82 +221,22 @@ export default function FoundationTeamsViewHost({
       getRosterEntrySalaryDelta as UseTeamsRosterTableDerivationsInput["getRosterEntrySalaryDelta"],
   });
 
-  const selectedTeamsHistoryData = useMemo<TeamDetailDrawerData | null>(() => {
-    if (teamsHydrationPhase !== "full") {
-      return null;
-    }
-    if (!shouldBuildTeamsOverviewTable && !showExtendedTeamPanels) {
-      return null;
-    }
-    return buildTeamDetailDrawerData(selectedTeam.teamId, "history-summary", currentAreaRanksByTeamId);
-  }, [
-    buildTeamDetailDrawerData,
-    currentAreaRanksByTeamId,
-    selectedTeam.teamId,
-    shouldBuildTeamsOverviewTable,
-    showExtendedTeamPanels,
-    teamsHydrationPhase,
-  ]);
+  /*
+   * MEIN TEAM (29.11.): das Team, das der angemeldete Manager steuert. Der Scouting-Nebel und das „du“ der Liga-Uebersicht
+   * haengen daran, NICHT am gewaehlten Team: `viewerTeamId` ist das gewaehlte Team (Picker „Aktives Team“) und waere beim Blick auf
+   * ein fremdes Team dieses selbst, dessen Spieler dann als „eigener Kader“ voll offen stuenden.
+   */
+  const meinTeamId = useMemo(() => {
+    if (selectedTeam.teamId === viewerTeamId && (panelProps as { selectedTeamCanManage?: boolean }).selectedTeamCanManage) return selectedTeam.teamId;
+    const eigenes = gameState.teams.find((t) => canOwnerManageTeam(getTeamControlSettings(gameState, t.teamId), activeOwnerId ?? undefined));
+    return eigenes?.teamId ?? null;
+  }, [gameState, selectedTeam.teamId, viewerTeamId, activeOwnerId, panelProps]);
 
-  const teamEconomyTiles = useMemo(() => {
-    const data = selectedTeamsHistoryData;
-    if (!data) {
-      return [];
-    }
-    return [
-      {
-        label: "Gehalt",
-        value: data.salaryTotal != null ? formatMoney(data.salaryTotal) : "—",
-        note: `${data.rosterSize} Spieler`,
-        detail: "Gesamtgehaltsblock des aktiven Kaders",
-        tone: "salary" as const,
-      },
-      {
-        label: "Marktwert",
-        value: data.marketValueTotal != null ? formatMoney(data.marketValueTotal) : "—",
-        note: data.cash != null ? `Cash ${formatMoney(data.cash)}` : "—",
-        detail: "Team-Marktwert und Liquidität",
-        tone: "value" as const,
-      },
-    ];
-  }, [formatMoney, selectedTeamsHistoryData]);
-
-  const orderedDisciplines = useMemo(
-    () => buildOrderedFoundationDisciplines(gameState.disciplines),
-    [gameState.disciplines],
-  );
-
-  const contractDerivations = useTeamsContractDerivations({
-    enabled: Boolean(shouldBuildTeamContracts),
-    gameState,
-    selectedTeam,
-    showTeamContractPreviewRows,
-    playerRatingsById,
-  });
-
-  const extendedPanelDerivations = useTeamsExtendedPanelDerivations({
-    enabled: Boolean(showExtendedTeamPanels),
-    gameState,
-    selectedTeam,
-    selectedTeamControl,
-    aiTeams,
-    playerRatingsById,
-  });
-
-  const { kaderPortraits, visibleTeamsViewColumns, visibleSelectedRosterColumns } = useTeamsPanelDerivations({
-    showExtendedTeamPanels: Boolean(showExtendedTeamPanels),
-    rosterPlayers,
-    playerRatingsById,
-    getRosterEntryDisplayMarketValue:
-      getRosterEntryDisplayMarketValue as UseTeamsPanelDerivationsInput["getRosterEntryDisplayMarketValue"],
-    tableColumnPreferences,
-    isTableColumnVisible,
-    getTablePinnedLeftIds,
-    getTablePinnedRightIds,
-    orderedDisciplines,
-    showSelectedRosterPpsBreakdown,
-    showTeamDisciplines,
-  });
+  /* Reiter Profil: die Teamdaten (Historie, Beziehungen, Kapitaen, GM) werden nur gebaut, solange der Reiter offen ist. */
+  const profilData = useMemo<TeamDetailDrawerData | null>(() => {
+    if (selectedTeamDetailTab !== "profile" || teamsHydrationPhase !== "full") return null;
+    return buildTeamDetailDrawerData(selectedTeam.teamId, "full", currentAreaRanksByTeamId);
+  }, [buildTeamDetailDrawerData, currentAreaRanksByTeamId, selectedTeam.teamId, selectedTeamDetailTab, teamsHydrationPhase]);
 
   /**
    * MERKLISTE — die Verdrahtung des Lesezeichens.
@@ -369,49 +280,9 @@ export default function FoundationTeamsViewHost({
     [merklisteSetGameState, merklisteOwnerId],
   );
 
-  // TEAM-SEITE (28.11., Mockup team-seite-modern-28-11.html): Kader (Holo-Karten, Liste) und Depth Chart sind NEU gebaut
-  // (`TeamModern`); Verträge und Transfers laufen als eingebettete vorhandene Ansichten unter demselben Kopf.
+  // TEAM-SEITE (28.11./29.11.): Kader, Depth Chart, Verträge, Transfers, Profil und die Liga-Uebersicht sind NEU gebaut (`TeamModern`);
+  // die alten Ansichten (`FoundationTeamsDetailPanel`, `TeamProfileNewLook`) haengen nicht mehr im Pfad.
   const teamTab = selectedTeamDetailTab;
-  const legacyAnsicht =
-    teamTab === "contracts" || teamTab === "transfer" ? (
-      <FoundationTeamsDetailPanel
-        {...panelProps}
-        {...contractDerivations}
-        {...extendedPanelDerivations}
-        active
-        gameState={gameState}
-        selectedTeam={selectedTeam}
-        shouldBuildTeamContracts={shouldBuildTeamContracts}
-        showExtendedTeamPanels={showExtendedTeamPanels}
-        selectedTeamDetailTab={teamTab}
-        tableSorts={tableSorts}
-        selectedRosterTableRows={selectedRosterTableRows}
-        teamRosterFocusMode={teamRosterFocusMode}
-        getRosterEntryDisplayMarketValue={getRosterEntryDisplayMarketValue}
-        getRosterEntryDisplaySalary={getRosterEntryDisplaySalary}
-        getRosterEntryCurrentSeasonSalary={getRosterEntryCurrentSeasonSalary}
-        getRosterEntrySalaryDelta={getRosterEntrySalaryDelta}
-        formatMoney={formatMoney}
-        teamsHydrationPhase={teamsHydrationPhase}
-        sortedTeamsViewRows={sortedTeamsViewRows}
-        teamHistoryPointRankMaps={teamHistoryPointRankMaps}
-        sortedSelectedRosterTableRows={rosterDerivations.sortedSelectedRosterTableRows}
-        filteredSelectedRosterTableRows={rosterDerivations.filteredSelectedRosterTableRows}
-        teamRosterFocusOptions={rosterDerivations.teamRosterFocusOptions}
-        selectedTeamsHistoryData={selectedTeamsHistoryData}
-        teamEconomyTiles={teamEconomyTiles}
-        kaderPortraits={kaderPortraits}
-        visibleTeamsViewColumns={visibleTeamsViewColumns}
-        visibleSelectedRosterColumns={visibleSelectedRosterColumns}
-        getTeamsViewColumnTitle={getTeamsViewColumnTitle}
-        getTeamAxisRankTooltip={getTeamAxisRankTooltip}
-        playerRatingsById={playerRatingsById}
-        selectedTeamControl={selectedTeamControl}
-        showTeamDisciplines={showTeamDisciplines}
-        showSelectedRosterPpsBreakdown={showSelectedRosterPpsBreakdown}
-        showTeamContractPreviewRows={showTeamContractPreviewRows}
-      />
-    ) : null;
 
   return (
     <TeamModern
@@ -446,8 +317,13 @@ export default function FoundationTeamsViewHost({
       onToggleSpielerMerken={merklisteSetGameState ? onToggleSpielerMerken : undefined}
       teamGemerkt={gemerkteTeamIds.has(selectedTeam.teamId)}
       onToggleTeamMerken={merklisteSetGameState ? () => onToggleTeamMerken(selectedTeam.teamId) : undefined}
-    >
-      {legacyAnsicht}
-    </TeamModern>
+      profilData={profilData}
+      seasonStandRows={seasonStandRows}
+      selectedTeamControl={selectedTeamControl ?? null}
+      onSelectTeam={onSelectTeam}
+      onOpenBereich={onOpenBereich}
+      onOpenMarkt={onOpenMarkt}
+      meinTeamId={meinTeamId}
+    />
   );
 }

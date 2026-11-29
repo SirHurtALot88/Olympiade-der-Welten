@@ -1,9 +1,29 @@
 "use client";
 
-import type { GameState } from "@/lib/data/olyDataTypes";
+/**
+ * EIGENSTAENDIGES TEAM-PROFIL (29.11.): der Sprung aus Saisonstand, Spielerliste und Ranks auf ein Team, das nicht das gewaehlte ist.
+ * Seit 29.11. dieselbe Seite wie der Reiter „Profil“ der Team-Seite: gleicher Kopf (`TeamKopf`, eine schmale Zeile ohne zweiten Titel),
+ * gleicher Inhalt (`TeamProfil`). Die alte Fassung haengt nicht mehr im Pfad. Die anderen Reiter fuehren auf die
+ * Team-Seite, mit diesem Team als gewaehltem Team.
+ */
+import { useMemo } from "react";
+
+import TeamKopf, { type TeamReiterId } from "@/app/foundation/team-modern/TeamKopf";
+import TeamProfil from "@/app/foundation/team-modern/TeamProfil";
+import "@/app/foundation/team-modern/team-modern.css";
+import "@/app/foundation/team-modern/team-ansichten.css";
+import type { GameState, TeamControlSettings } from "@/lib/data/olyDataTypes";
 import type { LeaguePlayerHeatPools } from "@/lib/foundation/player-league-heat";
+import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import type { TeamDetailDrawerData } from "@/lib/foundation/team-detail-drawer-types";
-import TeamProfileNewLook from "@/app/foundation/team-profile/TeamProfileNewLook";
+import { buildTeamDisciplineRankRowsFromGameState } from "@/lib/foundation/team-discipline-rank-engine";
+import { buildOrderedFoundationDisciplines } from "@/lib/foundation/tabs/teams-ui-helpers";
+import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
+import { formatSpanne, gehaltsSpanne10 } from "@/lib/foundation/team-seiten-ansichten";
+import { formatLeagueTierLabel } from "@/lib/season/league-history";
+import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
+
+import { de } from "../transfermarkt-modern/tm-format";
 
 export type TeamProfileClientProps = {
   data: TeamDetailDrawerData;
@@ -11,30 +31,95 @@ export type TeamProfileClientProps = {
   onOpenPlayer: (playerId: string, activePlayerId: string) => void;
   onOpenContracts?: () => void;
   leagueHeatPools?: LeaguePlayerHeatPools;
-  /**
-   * Voller GameState, optional — siehe `TeamProfileNewLookProps.gameState`:
-   * `FoundationStateProvider` liefert innerhalb der Foundation-Shell inzwischen
-   * einen echten Fallback-Wert, dieses Prop bleibt der Vorrang-Pfad.
-   */
+  /** Voller GameState; fehlt er, liefert `FoundationStateProvider` ihn. */
   gameState?: GameState | null;
+  /** Der Betrachter darf dieses Team steuern (sonst stehen Betraege und Ziele nicht da). */
+  darfVerwalten?: boolean;
+  control?: TeamControlSettings | null;
+  /** Reiter der Team-Seite fuer dieses Team oeffnen. */
+  onOpenTeamTab?: (teamId: string, tab: "roster" | "depth" | "contracts" | "transfer" | "liga") => void;
+  onOpenTeam?: (teamId: string) => void;
+  onOpenBereich?: (bereich: "finanzen" | "sponsor" | "marketing") => void;
 };
 
-export default function TeamProfileClient({
-  data,
-  onClose,
-  onOpenPlayer,
-  onOpenContracts,
-  leagueHeatPools,
-  gameState,
-}: TeamProfileClientProps) {
+export default function TeamProfileClient({ data, onClose, onOpenPlayer, gameState, darfVerwalten = false, control = null, onOpenTeamTab, onOpenTeam, onOpenBereich }: TeamProfileClientProps) {
+  const kontext = useFoundationStateOptional();
+  const gs = gameState ?? kontext?.gameState ?? null;
+  const team = gs?.teams.find((t) => t.teamId === data.teamId) ?? null;
+
+  const raenge = useMemo(() => {
+    if (!gs) return null;
+    const geordnet = buildOrderedFoundationDisciplines(gs.disciplines);
+    const liga = new Map(buildTeamDisciplineRankRowsFromGameState(gs, geordnet, "scoped").map((z) => [z.teamId, z] as const));
+    const alle = new Map(buildTeamDisciplineRankRowsFromGameState(gs, geordnet, "combined").map((z) => [z.teamId, z] as const));
+    return { liga, alle };
+  }, [gs]);
+
+  if (!gs || !team) {
+    return (
+      <div className="bc tsm" data-testid="team-profil-leer">
+        <p className="tsv-satz">Das Team-Profil konnte nicht geladen werden.</p>
+      </div>
+    );
+  }
+
+  const ligaAktiv = isLeagueSplitActive(gs);
+  const ligaName = ligaAktiv ? formatLeagueTierLabel(getLeagueOf(gs, team.teamId)) : null;
+  const meinLiga = raenge?.liga.get(team.teamId) ?? null;
+  const meinAlle = raenge?.alle.get(team.teamId) ?? null;
+  const gehalt = data.salaryTotal;
+
   return (
-    <TeamProfileNewLook
-      data={data}
-      onClose={onClose}
-      onOpenPlayer={onOpenPlayer}
-      onOpenContracts={onOpenContracts}
-      leagueHeatPools={leagueHeatPools}
-      gameState={gameState}
-    />
+    <div className="bc tsm tsm-solo" data-testid="team-profil-seite" data-tab="profile">
+      <TeamKopf
+        dach={
+          <>
+            <button type="button" className="tsm-dachlink" onClick={onClose} data-testid="team-profil-zurueck">
+              ‹ Zurück
+            </button>
+            {" · Team"}
+            {ligaName ? ` › ${ligaName}` : ""} › {team.name}
+          </>
+        }
+        aktiv="profile"
+        onReiter={(id: TeamReiterId) => {
+          if (id === "profile") return;
+          onOpenTeamTab?.(team.teamId, id);
+        }}
+        kennzahlen={
+          <div className="tsm-kpis" data-testid="team-kennzahlen">
+            <div title="Kaderstärke: Rang in der eigenen Liga, klein gegen alle Teams (Rang 1 ist der beste)">
+              <small>Kaderstärke</small>
+              <strong className="bc-t">{meinLiga ? `${meinLiga.totalRank}.` : "—"}</strong>
+              <span className="bc-t">
+                {ligaName ?? "Liga"} · {meinAlle && raenge ? `${meinAlle.totalRank}./${raenge.alle.size}` : "—"}
+              </span>
+            </div>
+            <div title="Kaderwert: Summe der Marktwerte (für alle Teams exakt sichtbar)">
+              <small>Kaderwert MW</small>
+              <strong className="bc-t">{data.marketValueTotal != null ? de(data.marketValueTotal) : "—"}</strong>
+              <span className="bc-t">Marktwert exakt sichtbar</span>
+            </div>
+            <div title="Gehälter des Kaders: groß je Saison, klein je Spieltag; fremde Teams in 10er-Schritten">
+              <small>Gehälter / Saison</small>
+              <strong className="bc-t">{gehalt != null ? (darfVerwalten ? de(gehalt) : formatSpanne(gehaltsSpanne10(gehalt))) : "—"}</strong>
+              <span className="bc-t">{gehalt != null && darfVerwalten ? `${de(gehaltJeSpieltag(gehalt) ?? 0, 2)} je ST` : "in 10er-Schritten"}</span>
+            </div>
+          </div>
+        }
+      />
+      <div className="tsm-koerper">
+        <TeamProfil
+          gameState={gs}
+          team={team}
+          data={data}
+          control={control}
+          eigenesTeam={darfVerwalten}
+          onOpenSpieler={(id) => onOpenPlayer(id, id)}
+          onOpenTeam={(id) => onOpenTeam?.(id)}
+          onOpenBereich={onOpenBereich}
+        />
+      </div>
+    </div>
   );
 }

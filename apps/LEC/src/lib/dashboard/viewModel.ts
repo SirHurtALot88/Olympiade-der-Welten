@@ -1,3 +1,4 @@
+import { assessTraffic, type TrafficInfo } from "@/lib/traffic/assess";
 import type { SaleWindowKey } from "../parsing/date";
 import { cleanTitle } from "./board";
 import { kartenartOf, ordnerOf, type Kartenart, type Ordner } from "../market/kartenart";
@@ -79,6 +80,11 @@ export interface ArticleAggregate {
   /** "Gerade nachbestellt" (Datum und Menge). */
   reorderedAt?: Date | null;
   reorderedQty?: number | null;
+  /** eBay-Traffic-Bericht (90 Tage), siehe src/lib/traffic. */
+  trafficViews?: number | null;
+  trafficImpressions?: number | null;
+  trafficSold?: number | null;
+  trafficAt?: Date | null;
   /** Aktueller Listen-VK/EK aus dem Artikelstamm-Export (Price gross / CostPrice gross). Getrennt vom
    * REALISIERTEN Ø-VK/EK der Verkaufsfenster (`WindowAggregate.avgPrice`/`ek`) zu halten ist wichtig:
    * die historische Marge (DB I/II) rechnet IMMER mit dem realisierten Fenster-Wert, waehrend der
@@ -226,6 +232,8 @@ export interface SortimentRow {
   /** "Gerade nachbestellt" seit (ISO) und Menge: der Hinweis "Nachbestellen" ist dann aus. */
   reorderedAt?: string | null;
   reorderedQty?: number | null;
+  /** Was der eBay-Traffic-Bericht fuer das Angebot sagt (null = kein frischer Bericht). */
+  traffic?: TrafficInfo | null;
   /** Warum ein knapper Artikel nicht zum Nachbestellen vorgeschlagen wird (zu wenig Verkaeufe/Gewinn). */
   reorderSkipReason?: string | null;
   /** Lange nicht verkauft: Preis senken, Auslaufen lassen oder Auslisten (null = unauffaellig). */
@@ -755,6 +763,7 @@ export function buildSortimentRow(
     minStock: a.minStock ?? null,
     desiredStock: a.desiredStock ?? null,
     delistMarkedAt: a.delistMarkedAt ? a.delistMarkedAt.toISOString() : null,
+    traffic: assessTraffic({ views: a.trafficViews ?? null, impressions: a.trafficImpressions ?? null, sold: a.trafficSold ?? null, at: a.trafficAt ?? null, now: new Date(), active: a.active, stock: a.stock, listedDays: a.listedDays ?? null, vk: vkForCorridor ?? null, marketValue: marketInfo?.value ?? null }),
     ebayListed: a.ebayListed === true,
     ...kartenFelder(a.nameRaw, a.cardType),
     ...lebenszyklusFelder(a, vkForCorridor, today?.profitPerUnit ?? (referenceAgg && referenceAgg.qty > 0 ? dbIIPerUnit : null)),
