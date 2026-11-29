@@ -1,0 +1,30 @@
+/* Team- und Spieler-Historie (29.11.): Ergaenzungen zu historie-modern.css. Schriften ueber die Tokens der Wurzel (--zahl, --haus bzw. --schrift-*). */
+.hist .hia-n { font-weight: 700; color: var(--creme); font-variant-numeric: tabular-nums; text-align: right; }
+.hist .hia-n.g { color: var(--gold); }
+.hist .hia-n.s { color: #d4dae4; }
+.hist .hia-n.b { color: #d98b5a; }
+.hist .hia-gold { color: var(--gold); }
+.hist .hia-sz { display: flex; gap: 0.22rem; justify-content: flex-start; overflow: hidden; align-items: center; }
+.hist .hia-sz i { font-style: normal; display: inline-flex; flex-direction: column; align-items: flex-end; justify-content: center; min-width: 2.7rem; padding: 0.08rem 0.32rem; border-radius: 0.2rem; background: rgba(240, 195, 90, 0.1); border: 1px solid rgba(240, 195, 90, 0.28); line-height: 1.05; flex: none; }
+.hist .hia-sz i b { font-size: 0.9rem; color: var(--creme); }
+.hist .hia-sz i small { font-size: 0.62rem; color: var(--stumm); }
+.hist .hia-sz i.x { background: none; border: 1px dashed var(--linie-2, var(--linie)); color: var(--l2); font-size: 0.7rem; min-width: 0; flex-direction: row; }
+.hist .tz small.plus { display: block; color: var(--gut); font-size: 0.7rem; line-height: 1; }
+.hist .tz small.minus { display: block; color: var(--warn); font-size: 0.7rem; line-height: 1; }
+.hist .hia-suche { height: 1.8rem; min-width: 11rem; padding: 0 0.6rem; border-radius: 0.3rem; border: 1px solid var(--linie-2, var(--linie)); background: var(--flaeche-2); color: var(--tinte); font: inherit; font-size: 0.9rem; }
+.hist .tz .nm small { display: block; }
+
+.hist .hia-stapel { width: 100%; height: 100%; display: block; }
+.hist .hia-stapel .hia-st-w { font: 700 11px var(--zahl, "Barlow Condensed", sans-serif); fill: var(--creme); }
+.hist .hia-stapel .hia-st-n { font: 400 11px var(--zahl, "Barlow Condensed", sans-serif); fill: var(--stumm); }
+.hist .hia-stapel .hia-st-l { font: 600 10px var(--zahl, "Barlow Condensed", sans-serif); fill: var(--leise); }
+.hist .hia-stapel .hia-st-m { fill: var(--l2); }
+.hist .hia-leg { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.78rem; color: var(--leise); white-space: nowrap; }
+.hist .hia-leg i { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 0.15rem; margin-right: 0.25rem; }
+.hist .hia-leg > span { display: inline-flex; align-items: center; }
+.hist .hia-weg { flex-direction: row; flex-wrap: nowrap; gap: 0.4rem; overflow: hidden; padding-top: 0.5rem; padding-bottom: 0.5rem; }
+.hist .hia-weg > span { display: inline-flex; flex-direction: column; align-items: center; min-width: 3rem; padding: 0.2rem 0.4rem; border-radius: 0.25rem; border: 1px solid rgba(240, 195, 90, 0.4); background: rgba(240, 195, 90, 0.08); line-height: 1.1; }
+.hist .hia-weg > span.l2 { border-color: rgba(69, 176, 201, 0.5); background: rgba(69, 176, 201, 0.1); }
+.hist .hia-weg b { font-size: 1.15rem; color: var(--creme); }
+.hist .hia-weg small { font-size: 0.62rem; color: var(--stumm); white-space: nowrap; }
+.hist .spalte > .pan .graf { flex: 1; min-height: 0; }

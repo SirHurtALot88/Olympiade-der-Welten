@@ -29,6 +29,8 @@
  * Browser ersatzlos. Genau daran fielen `archivedAt`, `startplatz`, `rankDiff` und `transferNet`
  * auf — siehe die Begruendungen an den Feldern.
  */
+import type { AwardsVergabe } from "@/lib/awards/awards-typen";
+import type { MedaillenZeile } from "@/lib/medaillen/medaillen-typen";
 import type {
   GameState,
   SeasonSnapshotPlayerPerformanceRecord,
@@ -194,6 +196,12 @@ export type FoundationSeasonHistoryEntry = {
   }>;
   /** Siehe FoundationSeasonHistoryPlayerEntry — ohne sie bleibt die Spielerhistorie im Browser leer. */
   players: FoundationSeasonHistoryPlayerEntry[];
+  /**
+   * AWARDS UND MEDAILLEN DER SAISON (29.11.), schlank: nur die Zeilen, die Profil, Teamansicht und Historie zeigen (ohne Moral, Geld, Wirkung).
+   * Optional: Saisons vor dem 29.11. und Saisons mit ausgeschalteter Regel tragen sie nicht (fehlt = keine Vergabe, nie „null Awards").
+   */
+  awards?: { spieler: AwardsVergabe["spieler"]; tage: AwardsVergabe["tage"] } | null;
+  medaillen?: MedaillenZeile[] | null;
   /** Nur Top-Zu- und -Abgang je Team; die Historienzeile zeigt nicht mehr. */
   transfers: Array<{
     type: string;
@@ -343,6 +351,8 @@ export function projiziereSaisonHistorie(
       socRank: record.socRank,
     })),
     players: getSnapshotPlayerPerformances(snapshot).map(projiziereSpieler),
+    ...(snapshot.awardsVergabe ? { awards: { spieler: snapshot.awardsVergabe.spieler, tage: snapshot.awardsVergabe.tage } } : {}),
+    ...(snapshot.medaillenVergabe ? { medaillen: snapshot.medaillenVergabe.medaillen } : {}),
     transfers: (snapshot.transferSnapshots ?? []).map((entry) => ({
       type: String(entry.type),
       playerId: entry.playerId ?? null,
@@ -503,6 +513,12 @@ export function alsSchnappschussErsatz(
         isTop10: team.rank != null ? team.rank <= 10 : false,
       } as unknown as SeasonSnapshotRecord["finalStandings"][number];
     }),
+    ...(eintrag.awards
+      ? { awardsVergabe: { seasonId: eintrag.seasonId, spieler: eintrag.awards.spieler, tage: eintrag.awards.tage, wirkung: {}, gebuchtAm: "" } }
+      : {}),
+    ...(eintrag.medaillen
+      ? { medaillenVergabe: { seasonId: eintrag.seasonId, medaillen: eintrag.medaillen, farbMeister: [], geldJeTeam: {}, moral: {}, gebuchtAm: "" } }
+      : {}),
     teamDisciplineRankSnapshots: (eintrag.teamDisciplineRanks ?? []).map(
       (record) => ({ ...record }) as unknown as NonNullable<SeasonSnapshotRecord["teamDisciplineRankSnapshots"]>[number],
     ),

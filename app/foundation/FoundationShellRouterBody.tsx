@@ -1189,7 +1189,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               items={[
                 { id: "archiv", label: "Saison-Archiv" },
                 { id: "transfers", label: "Transfers" },
-                { id: "ewig", label: "Ewige Tabelle" },
+                { id: "ewig", label: "Team-Historie" },
                 { id: "rekorde", label: "Rekorde & Legenden" },
               ]}
               activeId={activeView === "seasonArchive" ? "archiv" : activeView === "allTimeTable" ? "ewig" : activeView === "recordsLegends" ? "rekorde" : "transfers"}

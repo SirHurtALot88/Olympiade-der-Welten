@@ -1,6 +1,6 @@
 "use client";
 
-import HistorieEwigeTabelle from "@/components/foundation/historie/HistorieEwigeTabelle";
+import HistorieTeamHistorie from "@/components/foundation/historie/HistorieTeamHistorie";
 import type { HistorieHostBasis } from "@/components/foundation/historie/HistorieArchiv";
 import type { AllTimeTableModel } from "@/lib/foundation/all-time-table";
 
@@ -11,10 +11,10 @@ export type AllTimeTableClientProps = Omit<HistorieHostBasis, "onOpenTeam"> & {
   onOpenTeam: (teamId: string) => void;
 };
 
-/** Reiter „Ewige Tabelle" der Historie (Mockup 18.11.). */
+/** Reiter „Team-Historie" der Historie (Mockup 24.11., Bau 29.11.): Teams je Liga und Spieler. */
 export default function AllTimeTableClient({ model, gameState, ownTeamId, selectedTeamId, onOpenTeam, onWechsel, onOpenSaisonstand }: AllTimeTableClientProps) {
   return (
-    <HistorieEwigeTabelle
+    <HistorieTeamHistorie
       model={model}
       gameState={gameState}
       ownTeamId={ownTeamId ?? selectedTeamId}

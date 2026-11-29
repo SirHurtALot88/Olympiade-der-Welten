@@ -14,6 +14,7 @@ import {
   type MarketingSpielerErgebnis,
   type MarketingTeamEingabe,
 } from "@/lib/marketing/marketing-modell";
+import { awardsWerbewertFuer } from "@/lib/awards/awards-wirkung";
 import { gueltigerMarketingStempel, teamAnteilMaxFuer, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { LEAGUE_SIZE, getLeagueOf } from "@/lib/season/league-split";
@@ -175,6 +176,7 @@ export function marketabilityFuer(gameState: GameState, teamId: string, player: 
       traits: alleTraits(player),
       leistungPerz: perzentilFuer(gameState, teamId, player.id),
       gehalt: 0,
+      schub: awardsWerbewertFuer(gameState, player.id),
     },
     teamEingabe(gameState, teamId),
   );
@@ -301,6 +303,8 @@ export function marketingSpielerFuer(
       // Verletzte zaehlen zur Haelfte; der Verfuegbarkeitsstatus steht im Kader-Hash des Dauer-Caches (marketing-team.ts).
       verletzt: istVerletzt(gameState, player.id, teamId),
       istGesicht: gesichtErzwingen ?? aushaengeschildFuer(gameState, teamId) === player.id,
+      // AWARDS (29.11.): der Werbewert aus den Awards der Vorsaison hebt die Reichweite (Schub, hoechstens 20; Konzept 11.4).
+      schub: awardsWerbewertFuer(gameState, player.id),
     },
     teamEingabe(gameState, teamId),
   );
