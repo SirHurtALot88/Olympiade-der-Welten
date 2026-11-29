@@ -25,12 +25,34 @@ git fetch origin "$BRANCH" --quiet
 LOCAL="$(git rev-parse HEAD)"
 REMOTE="$(git rev-parse "origin/${BRANCH}")"
 
-if [ "$LOCAL" = "$REMOTE" ]; then
+# ZULETZT ERFOLGREICH GEBAUTER STAND (29.11., Fund Saisonwechsel-E2E/Mockup-404): Bis hierher entschied
+# allein "HEAD = origin/main", ob es etwas zu tun gibt. Schlug der oly-app-Build fehl, stand HEAD aber
+# schon auf dem neuen Stand (der Merge kommt VOR dem Build) -- jeder spaetere Lauf sah "nichts Neues"
+# und versuchte es NIE wieder. So lief der Server vom 23.11. abends an tagelang auf altem Code, waehrend
+# main 30+ PRs weiter war, ohne dass es auffiel. Jetzt zaehlt der zuletzt ERFOLGREICH gebaute Stand
+# (Datei unten); ein gescheiterter Build wird hoechstens einmal je Stunde wiederholt (kein Dauer-Build
+# alle fuenf Minuten, der die Platte weiter fuellt).
+STAND_DATEI="${OLY_DEPLOY_STAND_DATEI:-/var/lib/oly-deploy/oly-app-gebaut}"
+FEHL_DATEI="${OLY_DEPLOY_FEHL_DATEI:-/var/lib/oly-deploy/oly-app-fehlversuch}"
+mkdir -p "$(dirname "$STAND_DATEI")" 2>/dev/null || true
+GEBAUT="$(cat "$STAND_DATEI" 2>/dev/null || true)"
+# Erster Lauf mit dieser Logik: ohne Datei gilt der heutige HEAD als gebaut (Verhalten wie vorher).
+if [ -z "$GEBAUT" ]; then GEBAUT="$LOCAL"; echo "$GEBAUT" > "$STAND_DATEI" 2>/dev/null || true; fi
+
+if [ "$LOCAL" = "$REMOTE" ] && [ "$GEBAUT" = "$REMOTE" ]; then
   # Nichts Neues — still beenden (kein Log-Spam)
   exit 0
 fi
 
-log "Neue Aenderungen auf '${BRANCH}' gefunden (${LOCAL:0:7} -> ${REMOTE:0:7}). Deploye ..."
+if [ "$GEBAUT" != "$REMOTE" ] && [ -f "$FEHL_DATEI" ]; then
+  read -r FEHL_SHA FEHL_ZEIT < "$FEHL_DATEI" || true
+  if [ "${FEHL_SHA:-}" = "$REMOTE" ] && [ $(( $(date +%s) - ${FEHL_ZEIT:-0} )) -lt 3600 ]; then
+    # Derselbe Stand ist vor weniger als einer Stunde gescheitert -- spaeter erneut versuchen.
+    exit 0
+  fi
+fi
+
+log "Neue Aenderungen auf '${BRANCH}' gefunden (HEAD ${LOCAL:0:7}, zuletzt gebaut ${GEBAUT:0:7} -> ${REMOTE:0:7}). Deploye ..."
 
 # 2) Sauber auf den neuen Stand ziehen (nur Vorwaerts-Merge, keine Konflikte)
 git merge --ff-only "origin/${BRANCH}"
@@ -70,7 +92,13 @@ log "Build-Stempel: ${NEXT_PUBLIC_OLY_BUILD_SHA:0:7} @ ${NEXT_PUBLIC_OLY_BUILD_D
 # debian-archive-keyring inzwischen zu alt fuer Debians aktuelle Signierschluessel war -- Docker
 # zieht ein FROM-Image nie von selbst neu, auch wenn es laengst veraltet ist. '--pull' erzwingt
 # bei jedem Build einen frischen Zug der Basis-Images, bevor gebaut wird.
-DATEIEN="$(git diff --name-only "$LOCAL" "$REMOTE")"
+# Gegen den zuletzt GEBAUTEN Stand vergleichen (nicht gegen HEAD): sonst fiele ein frueher gescheiterter
+# Oly-Build beim Wiederholungsversuch aus dem Diff. Kennt Git den gebauten Stand nicht, alles bauen.
+if git cat-file -e "${GEBAUT}^{commit}" 2>/dev/null; then
+  DATEIEN="$(git diff --name-only "$GEBAUT" "$REMOTE")"
+else
+  DATEIEN="(unbekannter Stand, alles bauen)"
+fi
 LEC_MUSTER='^(apps/LEC/|docs/enterich-cards/)'
 LEC_BERUEHRT=0
 OLY_BERUEHRT=0
@@ -83,11 +111,16 @@ if [ "$OLY_BERUEHRT" = "1" ]; then
   log "Oly-relevante Aenderungen -- baue und starte oly-app neu ..."
   if compose build --pull oly-app && compose up -d oly-app; then
     log "oly-app: Deploy fertig."
+    echo "$REMOTE" > "$STAND_DATEI" 2>/dev/null || log "WARNUNG: Stand-Datei $STAND_DATEI nicht schreibbar."
+    rm -f "$FEHL_DATEI" 2>/dev/null || true
   else
-    log "WARNUNG: oly-app-Build/-Start fehlgeschlagen -- lec-app/caddy bleiben davon unberuehrt."
+    log "FEHLER: oly-app-Build/-Start fehlgeschlagen (Stand ${REMOTE:0:7}) -- naechster Versuch in einer Stunde."
+    log "        Platte: $(df -h / | tail -1 | awk '{print $4" frei von "$2}') · Volume: $(df -h /mnt/HC_Volume_106761772 2>/dev/null | tail -1 | awk '{print $4" frei von "$2}')"
+    echo "$REMOTE $(date +%s)" > "$FEHL_DATEI" 2>/dev/null || true
   fi
 else
   log "Keine Oly-relevanten Aenderungen -- oly-app wird nicht neu gebaut."
+  echo "$REMOTE" > "$STAND_DATEI" 2>/dev/null || true
 fi
 
 if [ "$LEC_BERUEHRT" = "1" ]; then
