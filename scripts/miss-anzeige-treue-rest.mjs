@@ -75,7 +75,7 @@ import path from "node:path";
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SEITE = pathToFileURL(path.join(WURZEL, "public", "mockups", "battle-mode.html")).href;
-const fest = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
+const fest = ["/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"].find(existsSync) || "";
 
 // Die sechs Disziplinen aus dem Auftrag, mit ihrem Chassis nur zur Beschriftung (die Sonde
 // selbst braucht die Unterscheidung nicht -- diszSonde()/sondenLauf()/aktuellerWert() sind
@@ -88,6 +88,7 @@ const ZIELE = [
   { id: "gewichtheben", chassis: "buehne" },
   { id: "i-spy", chassis: "buehne" },        // 28.11. (Tempo je Disziplin): ZEIT_DEHNUNG 1,6 neu
   { id: "eiskunstlauf", chassis: "buehne" }, // 28.11. (Tempo je Disziplin): ZEIT_DEHNUNG 1,2 neu
+  { id: "tennis", chassis: "buehne" },       // 29.11. (Spieldauer angleichen): ZEIT_DEHNUNG 3,0 neu
   { id: "hockey", chassis: "feldspiel" },
 ];
 
