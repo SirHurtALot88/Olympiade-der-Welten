@@ -19583,7 +19583,7 @@
     // "BEREIT" VOR DEM ANPFIFF (Broadcast-Audit Runde 2, Punkt 12, 30.09.): vorher stand
     // hier schon "läuft", bevor überhaupt ein einziger Frame simuliert wurde — `running`
     // wird erst durch den Play-Klick wahr (s. dortiger Listener).
-    document.getElementById("phase").textContent=done?"beendet":(running?"läuft":"bereit");
+    document.getElementById("phase").textContent=done?"beendet":(running?"läuft"+anzeigeBremseWort():"bereit");
     // Fable-Playtest (25.08.): der Play-Button blieb nach Spielende auf "Pause" stehen,
     // weil nur ein Klick seinen Text setzt (Zeile ~8417) — anders als im Kampf, wo
     // finish() ihn beim automatischen Ende auf "Vorbei" umstellt.
@@ -33854,7 +33854,7 @@
     // 12, 30.09.): die Buehne bekam bisher weder das eine noch das andere — der
     // Play-Knopf blieb nach dem Ende auf "Pause"/"Weiter" stehen (nur Kampf/Feldspiel
     // hatten diesen Umstieg schon, s. deren updateHud()/updateHudFeldspiel()).
-    document.getElementById("phase").textContent=done?"beendet":(running?"läuft":"bereit");
+    document.getElementById("phase").textContent=done?"beendet":(running?"läuft"+anzeigeBremseWort():"bereit");
     if(done)document.getElementById("play").textContent="Vorbei";
     // Dieselben Beschriftungen wie im Kampf passen hier nicht: niemand ist "im Kampf",
     // und es gibt kein Sudden Death — nur Durchgaenge, die der Reihe nach enthuellt werden.
@@ -46882,7 +46882,7 @@
     // 12, 30.09.): dieselbe Ergaenzung wie bei updateHudBuehne() — Kampf/Feldspiel hatten
     // den Umstieg auf "Vorbei" schon, Bahn/Buehne blieben nach dem Ende auf
     // "Pause"/"Weiter" haengen.
-    document.getElementById("phase").textContent=done?"beendet":(running?("läuft"+(anzeigeBremse()>1?" · Zeitlupe ×½":"")):"bereit");
+    document.getElementById("phase").textContent=done?"beendet":(running?("läuft"+anzeigeBremseWort()):"bereit");
     if(done)document.getElementById("play").textContent="Vorbei";
     // Die Beschriftungen der Kampfanzeige stimmen auf der Bahn nicht: es gibt kein Sudden
     // Death, niemand ist "im Kampf", und die Punkte sind Zieleinlaeufe.
@@ -47423,7 +47423,7 @@
     document.getElementById("clock").textContent=Math.floor(klSek/60)+":"+String(klSek%60).padStart(2,"0");
     // "BEREIT" VOR DEM ANPFIFF (Broadcast-Audit Runde 2, Punkt 12, 30.09.): dieselbe
     // Ergaenzung wie in den anderen drei updateHud*()-Funktionen.
-    document.getElementById("phase").textContent=done?"beendet":!running?"bereit":(t>KAMPF_SUDDEN_DEATH_T&&!tdmReplayAktiv()?"Sudden Death":"läuft");
+    document.getElementById("phase").textContent=done?"beendet":!running?"bereit":(t>KAMPF_SUDDEN_DEATH_T&&!tdmReplayAktiv()?"Sudden Death":"läuft"+anzeigeBremseWort());
     // Regressionsfund beim Fable-Basketball-Fix (25.08.): Feldspiel/Buehne/Bahn ersetzen
     // ".sd" und die "im Kampf"-Beschriftung fuer ihren eigenen Kontext, stellen sie aber
     // nie zurueck — der Discipline-Umschalter (renderDbar) wechselt disc auf demselben DOM
@@ -62135,8 +62135,13 @@
     // stepBuehne() weiterhin direkt mit festem 1/60 auf und laufen NIE durch zeitFaktor() —
     // nachgemessen bit-identisch (rho je Spiel 0,845, rho Saison 0,930, unveraendert vor und
     // nach dieser Zeile, s. PR-Beschreibung).
-    gewichtheben:4
-    // I-SPY (PR 4, Ton und Politur, Bauplan 7.2 "ZEIT_DEHNUNG"): geprueft, BEWUSST NICHT
+    gewichtheben:4,
+    // TEMPO JE DISZIPLIN (Punkt y, 28.11.): die zwei Buehnen mit LAUFENDEN Figuren, deren Tempo zu hoch gemessen wurde
+    // (scripts/miss-tempo-je-disziplin.mjs: I-Spy: Figuren laufen im Median 3,7 Figurenhoehen/s, ein Zehntel der Laeufe ueber 15; Eiskunstlauf
+    // 3,2). Eine Buehne hat keine Render-Interpolation (viMische), ANZEIGE_BREMSE gaebe ihr deshalb ungleichmaessige Ticks je
+    // Bild; hier verkleinert die Dehnung stattdessen den Zeitschritt JEDES Ticks -- gleichmaessig, und nur Anzeige.
+    "i-spy":2.1, eiskunstlauf:1.35
+    // (alter Kommentar zu I-Spy, bis 27.11.:) I-SPY (PR 4, Ton und Politur, Bauplan 7.2 "ZEIT_DEHNUNG"): geprueft, BEWUSST NICHT
     // GESETZT. BUEHNE_ART["i-spy"].rundenDauer ist 60/(8*6*2)=0,625s -- exakt derselbe Wert
     // wie Breaking (rundenDauer:0,625, ebenfalls kein Eintrag hier) und laenger als
     // Speed-Schach/Tennis (60/(10*6*2)≈0,5s, auch ohne Eintrag). Anders als bei Basketball/
@@ -62159,8 +62164,22 @@
   // Die Bremse wirkt nur in loop(): weniger Sechzigstel je Wandsekunde, die Ticks selbst bleiben das feste 1/60 der
   // Buchung. Takeshi im Pod: 1:02 -> rund 2:04 Sendedauer. Die HUD-Uhr zeigt weiter die GEBUCHTE Zeit (gezeigt = gebucht,
   // passt zu Tabelle und Ticker), laeuft also als Zeitlupe langsamer als die Wand; die Phase nennt "Zeitlupe x1/2". Quick-Sim ungebremst.
-  const ANZEIGE_BREMSE={"takeshis-castle":2};
-  const anzeigeBremse=()=>(schnelldurchAktiv?1:(ANZEIGE_BREMSE[disc]||1));
+  // TEMPO JE DISZIPLIN (Punkt y, 28.11., docs/design/tempo-je-disziplin-28-11.md): dieselbe Stellschraube gleicht die gezeigte
+  // Geschwindigkeit bei Tempo 1x an. Faktor > 1 = Zeitlupe (Climbing: Canyon-Wand in 35 s zu kurz; I-Spy/Eiskunstlauf, die zu schnell liefen, stehen in ZEIT_DEHNUNG),
+  // Faktor < 1 = Raffer (Spurt, Zeitfahren: Figuren kriechen im Verhaeltnis zur Figurenhoehe). Gemessen mit
+  // scripts/miss-tempo-je-disziplin.mjs (Figurenhoehen/s der bewegten Figuren, Anzeige-Dauer). Wirkt nur in loop(): die Ticks
+  // bleiben das feste 1/60 der Buchung, Wertungs-Fingerabdruck und Rangtreue bewegen sich nicht.
+  const ANZEIGE_BREMSE={"takeshis-castle":2, climbing:1.7, spurt:0.75, "time-trial":0.7};
+  // Nur das Format, das gemessen wurde: Spurt klassisch (Hatz/HYROX haben eigene Dauer-Ziele, E2) und Climbing Canyon (das
+  // alte Format bleibt wie es war). Battlefield bekommt keine Bremse: das Pod-Format (Ziel 3:30) laeuft unter derselben Disziplin.
+  const anzeigeBremse=()=>{
+    if(schnelldurchAktiv)return 1;
+    if(disc==="spurt"&&BAHN_FLAGS.spurtFormat!=="klassisch")return 1;
+    if(disc==="climbing"&&!bahnCanyonAktiv)return 1;
+    return ANZEIGE_BREMSE[disc]||1;
+  };
+  const anzeigeBremseWort=()=>{ const f=anzeigeBremse(); if(Math.abs(f-1)<0.01)return "";
+    const k=Math.round(100/f)/100; return f>1?" · Zeitlupe ×"+(k===0.5?"½":String(k).replace(".",",")):" · Raffer ×"+String(k).replace(".",","); };
   const zeitFaktor=()=>(SANDSACK_PAR_SZENE&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:(ZEIT_DEHNUNG[disc]||1));
 
   // SCHWEBETEXTE FORTSCHREIBEN — ausgelagert (A0.2), damit der Sonden-Modus (s.
