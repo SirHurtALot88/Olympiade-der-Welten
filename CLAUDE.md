@@ -816,7 +816,8 @@ je Seite, 2 gegen 2 ein Offensiver und ein Defensiver, Torwart-Basis je Feldgroe
 (`lib/resolve/hockey-rollen.ts`, Abfrage `hockeyRollenFuer`/`hockeyFormatFuer`), Rueckweg `OLY_HOCKEY_ROLLEN=alt`, Notbremse `=alt-sofort`,
 Messhebel `window.__arena.hockeyRollen("alt")`; Umschlag `formatByDisciplineId.hockey` = "alt" | "neu" | "rollen". Anker je Regel:
 `hockeyRollenAlt` (PP) und `duellRollenAlt` (E1) tragen die alten Werte. rho je Spiel 0,681 -> 0,783 (miss-alle 24), Rollen-Paritaet
-6 je Seite -4,6 bis +3,0 %. Alle anderen Schutzsummen unveraendert.
+6 je Seite -4,6 bis +3,0 %; Pp gepoolt 34,2 / 44,9 -- Pflichtschranke 25 GERISSEN (vorher 16,2/20,3), offener Arbeitsauftrag (Bau-Doku
+Abschnitt 4). Alle anderen Schutzsummen unveraendert.
 **Stand 28.11. (Kampf-Zielwahl TDM / Mini-DM, `docs/design/kampf-tdm-minidm-28-11.md`): GESAMT aaad43ff834a (93)**; gegenueber main
 `d815059dd80e` (Basketball „defense“) bewegen sich NUR die vier TDM-Zeilen `spiele tdm 1|7|42` und `disziplinProbe tdm` (build() spielt dasselbe Gefecht ab).
 `TDM-GEFECHT ef62259074e6` (vorher `4f5a6af94a46`). Die alte Regel steht als `TDM-GEFECHT-ALT b24619940356` (7 Zeilen, je Zeile bit-gleich

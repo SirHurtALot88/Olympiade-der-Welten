@@ -112,7 +112,32 @@ Vorgabe vom Hockey-Bau war 3,5 je Team), 3 je Seite 12,2 → 6,8, 2 je Seite 24,
 
 ## 4. Pp-Abweichung
 
-PP_ABSCHNITT
+**Durchgefallen.** Hockey-Messvorschrift (`hockey-pp-messbasis-10-11.md`: ein n=48-Strom hat 35–40 Pp Rauschboden, abnahmefähig ist
+der Pool aus drei Roh-Strömen): `OLY_FORM_MODUS=echt node scripts/messe-arena-einfluss.mjs hockey 48 <eingefrorene Kopie>/battle-mode.html
+--node --saat-versatz=… --rohdaten=…`, gepoolt mit `poole-arena-einfluss.mjs`.
+
+| | Strom 1 | Strom 2 | Strom 3 | **gepoolt** | vorher (22.11.) |
+|---|---:|---:|---:|---:|---:|
+| Pool 1 (0 / 1e7 / 2e7) | 46,1 | 38,5 | 31,2 | **34,2** | 16,2 |
+| Pool 2 (3e7 / 4e7 / 5e7) | 30,2 | 52,8 | 48,7 | **44,9** | 20,3 |
+
+Pflichtschranke 25 in beiden Pools gerissen. Gepoolte Anteile gegen die Matrix (Pool 1 / Pool 2): **über** der Matrix awareness
++5,1/+7,8, dexterity +6,9/+5,6, will +4,8/+3,5, health +0,3/+5,5; **unter** der Matrix stamina −6,9/−5,4, speed −2,7/−4,6, power
+−4,1/−2,6, torment −1,7/−3,7. Vorher (22.11.) lagen nur dexterity (+5,2) und will (+2,7) über, stamina (−5,1) unter der Matrix.
+
+Vermutete Ursachen (nicht getrennt nachgemessen, jede Pp-Messung braucht hier rund 75 Minuten Rechenzeit je Pool):
+1. **will**: ABWEHR führt will mit 24 (Matrix 4). Der neue Abwehr-Kanal (xGV, Blocks, Steals, Checks mit Gewicht 1,0) liest bei
+   allen Rollen außer der Defensiven reines ABWEHR — will wird damit lauter als vorher.
+2. **awareness/dexterity**: TECHNIK (awareness 39, determination 36, dexterity 25) entscheidet Schuss-Gate und Passqualität; die
+   erwartete Vorlage (ganz gebucht) belohnt Passqualität stärker als die echte Vorlage. Dazu PARADE (awareness 30, dexterity 15,
+   will 10) beim Torwart, dessen Wert mit der Basis je Feldgröße jetzt auf Augenhöhe mit den Feldspielern liegt.
+3. **stamina/speed/power unter**: die Defensive schießt weniger (SCHUSS_FERN/ABSCHLUSS: power), Konter und Laufwege zählen relativ
+   weniger, seit Abwehr-Ereignisse Wert tragen.
+
+Nächste Hebel (Reihenfolge nach erwarteter Wirkung, jeweils mit rho-Gegenmessung): KÖRPER-Mischung für alle Verteidiger statt nur
+die Defensive (zieht will zu power/torment), KÖRPER-Rezept mit speed (`{power:45, torment:25, speed:30}`), erwartete Vorlage nur zur
+Hälfte (`xaAnteil` 0,5; kostete 0,013 rho), Check-Gewicht 0,6 (kostete rund 0,007 rho). Die Matrix bleibt gesperrt; ein Override
+wäre ein Fall für Chris.
 
 ## 5. Gezeigt = gebucht, Stempel, Rückweg, Fingerabdruck, Anker
 
@@ -182,6 +207,8 @@ Torwart-Slot, der im Feld spielt) statt der Rolle.
 
 ## 7. Offen
 
+0. **Pp-Abweichung 34,2 / 44,9 (Pflicht 25) — die Regel ist so nicht abnahmefähig** (Abschnitt 4). Der Wächter
+   `tests/disziplin-abnahme-guard.test.ts` ist deshalb rot (Hockey steht in `ARENA_RESOLVED_DISCIPLINE_IDS`, die Ausnahme deckt nur rho).
 1. **4 je Seite** liegt bei 0,715 (vorher 0,526) unter der Mindestschranke; die Torwart-Basis dort (17,5) ist der einzige
    gefundene Hebel, 15 bis 17,5 messen gleich. Nächster Hebel: eigener Wertweg für den Torwart bei kleinen Feldern.
 2. Einsatzliste „bringt / kostet“ je Rolle und „beste Rolle“ (Konzept Stufe M: erst Mockup, dann Bau) sind **nicht** gebaut;
