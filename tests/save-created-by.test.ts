@@ -93,11 +93,11 @@ describe("Urheber-Anzeige: Klarname statt Owner-ID", () => {
   });
 
   it("zeigt die Save-Karte den Urheber und sagt, wenn keiner hinterlegt ist", () => {
-    const view = read("app/foundation/team-settings/FoundationTeamSettingsNewLook.tsx");
-    expect(view).toContain("const createdByLabel = resolveOwnerDisplayLabel(save.createdBy);");
-    expect(view).toContain('{createdByLabel ?? "Urheber unbekannt"}');
+    const view = read("app/foundation/einstellungen-modern/EinstellungenModern.tsx");
+    expect(view).toContain("const createdByLabel = (s: SaveSummary) => resolveOwnerDisplayLabel(s.createdBy);");
+    expect(view).toContain('{createdByLabel(s) ?? "Urheber unbekannt"}');
     // Getrennt von "Update", damit Urheberschaft nicht mit "zuletzt gespeichert"
     // verwechselt wird — der Tooltip sagt den Unterschied ausdrücklich.
-    expect(view).toContain('Das ist die Urheberschaft — wer zuletzt gespeichert hat, steht in „Update".');
+    expect(view).toContain("Das ist die Urheberschaft — wer zuletzt gespeichert hat, steht in „Update“.");
   });
 });

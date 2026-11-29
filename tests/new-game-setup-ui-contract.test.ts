@@ -4,14 +4,9 @@ import { describe, expect, it } from "vitest";
 
 import { buildNewGameStateFromBaseline, previewNewGameSetup } from "@/lib/game/new-game-setup-service";
 
-// FoundationPageClient.tsx is now a 25-line wrapper; the New Game wizard and
-// team-settings markup live in FoundationTeamSettingsNewLook.tsx, and the
-// handlers/state live in use-foundation-shell-router-body-scope.tsx /
-// FoundationShellRouterBody.tsx.
-const teamSettingsNewLookPath = path.join(
-  process.cwd(),
-  "app/foundation/team-settings/FoundationTeamSettingsNewLook.tsx",
-);
+// Einstellungen im neuen Stil (29.11.): der Neues-Spiel-Assistent und die Einstellungs-Oberfläche stehen in EinstellungenModern.tsx (alte Seite
+// FoundationTeamSettingsNewLook ist weg), die Handler/Zustände weiter in use-foundation-shell-router-body-scope.tsx / FoundationShellRouterBody.tsx.
+const teamSettingsNewLookPath = path.join(process.cwd(), "app/foundation/einstellungen-modern/EinstellungenModern.tsx");
 const shellRouterBodyScopePath = path.join(
   process.cwd(),
   "lib/foundation/tabs/use-foundation-shell-router-body-scope.tsx",
@@ -27,10 +22,10 @@ describe("new game setup UI contract", () => {
     const source = `${newLookSource}\n${scopeSource}`;
 
     expect(source).toContain('data-testid="new-game-setup-wizard"');
-    expect(source).toContain("Neues Spiel starten");
+    expect(source).toContain("der einzige Weg zu einem neuen Spielstand");
     // "Setup pruefen" -> "Setup prüfen": ASCII placeholder replaced by the real umlaut.
     expect(source).toContain("Setup prüfen");
-    expect(source).toContain("Neues Spiel erstellen");
+    expect(source).toContain("Spiel anlegen");
     expect(source).toContain("Online 4v4");
     expect(source).toContain("/api/new-game");
     expect(source).toContain("NEW_GAME_VISIBLE_PRESET_IDS");
@@ -46,7 +41,8 @@ describe("new game setup UI contract", () => {
      * Der Nachweis läuft unten am WERT statt an einer Zeichenkette.
      */
     expect(source).toContain('data-testid="new-game-ownership-picker"');
-    expect(source).toContain('toggleNewGameTeam("chris"');
+    // Besitzer-Knoepfe (C/F/R) je Klub rufen `toggleNewGameTeam(wer, teamId)`; kein zweiter Weg daneben.
+    expect(source).toContain("toggleNewGameTeam(wer, t.teamId)");
   });
 
   it("ein Solo-Spielstand mit GENAU EINEM eigenen Team ist weiterhin möglich", () => {
@@ -94,7 +90,7 @@ describe("new game setup UI contract", () => {
     expect(source).not.toContain('data-testid="game-mode-ownership-panel"');
     // Was bleibt: die Anzeige, und der Klub-Picker des einen Anlege-Wegs.
     expect(newLookSource).toContain('data-testid="game-mode-ownership-readonly"');
-    expect(newLookSource).toContain("nl-newgame-clubgrid");
+    expect(newLookSource).toContain("ein-kr");
   });
 
   /**
@@ -109,8 +105,8 @@ describe("new game setup UI contract", () => {
 
     // (a) Sichtbar: der Umschalter samt beider Kacheln, VOR dem Klub-Raster.
     expect(newLookSource).toContain('data-testid="new-game-mode-picker"');
-    expect(newLookSource).toContain('data-testid="new-game-mode-manager"');
-    expect(newLookSource).toContain('data-testid="new-game-mode-battle"');
+    expect(newLookSource).toContain('"new-game-mode-manager"');
+    expect(newLookSource).toContain('"new-game-mode-battle"');
     expect(newLookSource).toContain("Manager Mode");
     expect(newLookSource).toContain("Battle Mode");
     expect(newLookSource.indexOf('data-testid="new-game-mode-picker"')).toBeLessThan(

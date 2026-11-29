@@ -137,6 +137,12 @@ export const API_WRITE_ROUTE_GUARD_REQUIRED: ApiWriteRoutePolicyEntry[] = [
     reason: "Team control settings write mutates seasonState.teamControlSettings for one team.",
   },
   {
+    routePath: "team-settings/regeln",
+    methods: ["POST"],
+    policy: "require_room_write_guard",
+    reason: "Spielregel-Schalter (Scouting-Nebel) mutiert scenarioMeta des Spielstands; Host-Wache spielregel_update.",
+  },
+  {
     routePath: "training",
     methods: ["POST"],
     policy: "require_room_write_guard",

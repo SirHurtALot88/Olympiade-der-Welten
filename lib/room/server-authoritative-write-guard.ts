@@ -87,6 +87,9 @@ const HOST_LEVEL_ACTIONS = new Set<TeamWriteAction>([
   // wie bei Draft und Simulation — im Solo unbeschraenkt, im Raum nur der Host (Chris'
   // Entscheidung zu `17xs83`, 20.08.2026).
   "team_ownership_update",
+  // Spielregel-Schalter des Spielstands (29.11., z. B. Scouting-Nebel aus): saveweit, kein einzelnes Team.
+  // Host-level wie die Zuordnung: im Solo unbeschraenkt, im Raum nur der Host.
+  "spielregel_update",
 ]);
 
 /**

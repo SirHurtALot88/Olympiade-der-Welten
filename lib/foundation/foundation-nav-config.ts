@@ -103,7 +103,7 @@ export const FOUNDATION_NAV_GROUPS: FoundationNavGroup[] = [
     label: "Verwaltung",
     items: [
       { id: "generator", label: "Generator", tooltip: "Spieler generieren.", icon: "+" },
-      { id: "teamSettings", label: "Settings", tooltip: "Team-Konfiguration und Speicherstände.", icon: "⚙" },
+      { id: "teamSettings", label: "Einstellungen", tooltip: "Team-Konfiguration und Speicherstände.", icon: "⚙" },
     ],
   },
   // Bewusst die letzte Gruppe: das Konzept (docs/BUGFIXING_AGENT.md, "Der Changelog") verlangt den

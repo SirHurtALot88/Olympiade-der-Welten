@@ -446,7 +446,7 @@ import { baueMerklistenAnsicht } from "@/lib/merkliste/merkliste-ansicht";
 import { normalisiereMerklistenBesitzer, vergiss } from "@/lib/merkliste/merkliste-service";
 import { buildAllTimeTableModel } from "@/lib/foundation/all-time-table";
 import type { FoundationMarketV2ShellHostProps } from "@/app/foundation/transfermarkt-v2/FoundationMarketV2ShellHost";
-import FoundationTeamSettingsHost from "@/app/foundation/team-settings/FoundationTeamSettingsHost";
+import EinstellungenModern from "@/app/foundation/einstellungen-modern/EinstellungenModern";
 import FoundationTeamsViewHost from "@/app/foundation/teams-v2/FoundationTeamsViewHost";
 import { PLAYER_PROFILE_TABS, normalisierePlayerProfileTab, type PlayerProfileTabId } from "@/lib/foundation/player-profile-service";
 import { oeffneSpielerKurzprofil } from "@/lib/foundation/spieler-kurzprofil-store";

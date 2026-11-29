@@ -217,7 +217,7 @@ const SpielerModern = dynamic(
     loading: () => <FoundationPanelSkeleton label="Spielerliste wird geladen…" />,
   },
 );
-const FoundationTeamSettingsHost = dynamic(() => import("@/app/foundation/team-settings/FoundationTeamSettingsHost"), {
+const EinstellungenModern = dynamic(() => import("@/app/foundation/einstellungen-modern/EinstellungenModern"), {
   ssr: false,
   loading: () => <FoundationPanelSkeleton label="Team-Einstellungen werden geladen…" />,
 });
@@ -2341,7 +2341,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
 
 
           {activeView === "teamSettings" ? (
-            <FoundationTeamSettingsHost {...foundationTeamSettingsHostProps} />
+            <EinstellungenModern {...foundationTeamSettingsHostProps} />
           ) : null}
 
           {/* Ebenfalls nur per CSS versteckt gewesen — siehe Generator darunter. */}
