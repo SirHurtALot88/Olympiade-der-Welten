@@ -1525,6 +1525,9 @@
   .oly-battle-arena.oly-battle-arena .wtbl tr.gegner td:first-child{color:var(--away)}
   .oly-battle-arena.oly-battle-arena .wtbl tr.raus{opacity:.45}
   .oly-battle-arena.oly-battle-arena .wtbl td.top{color:var(--ink);font-weight:600}
+  /* Basketball-Defense Stufe 0 (28.11.): Team-Zeile unter jeder Seite (Summen aus denselben Ereignissen) und ein Satz zu Fastbreak/Ballverlust. */
+  .oly-battle-arena.oly-battle-arena .wtbl tr.teamsumme td{border-top:1px solid var(--line);font-weight:600;color:var(--ink)}
+  .oly-battle-arena.oly-battle-arena .wtbl tr.teamtext td{white-space:normal;font-size:9.5px;color:var(--muted);padding-bottom:5px}
   .oly-battle-arena.oly-battle-arena .wfuss{margin-top:4px;font-size:10.5px;color:var(--muted);line-height:1.45}
   .oly-battle-arena.oly-battle-arena .wfuss strong{color:var(--ink)}
   /* EINKLAPPBARE FUSSNOTE (Broadcast-Audit Runde 2, Punkt 15, 30.09.): zu statt eines
@@ -1546,6 +1549,12 @@
   .oly-battle-arena.oly-battle-arena .wertung th[data-col="eig"],
   .oly-battle-arena.oly-battle-arena .wertung td[data-col="leist"],
   .oly-battle-arena.oly-battle-arena .wertung td[data-col="eig"]{display:none}
+  /* Basketball-Defense Stufe 0 (28.11.): die schmale Live-Tabelle zeigt von den neuen Spalten nur 3P und Stops; O/D, FG
+     (Treffer/Versuche), Gest und DFG% stehen im Endstand (#etafelL/#etafelR) und in der Team-Zeile. */
+  .oly-battle-arena.oly-battle-arena .wertung th[data-col="ord"], .oly-battle-arena.oly-battle-arena .wertung td[data-col="ord"],
+  .oly-battle-arena.oly-battle-arena .wertung th[data-col="fg"], .oly-battle-arena.oly-battle-arena .wertung td[data-col="fg"],
+  .oly-battle-arena.oly-battle-arena .wertung th[data-col="gest"], .oly-battle-arena.oly-battle-arena .wertung td[data-col="gest"],
+  .oly-battle-arena.oly-battle-arena .wertung th[data-col="dfg"], .oly-battle-arena.oly-battle-arena .wertung td[data-col="dfg"]{display:none}
   /* DISZIPLIN-AKZENTFARBE (Broadcast-Optik-Audit, Punkt 9, 28.09., erweitert Runde 2,
      Punkt 25, 30.09.): Chris' Befund war, dass die laufende Wertung bei allen zwanzig
      Disziplinen optisch identisch aussieht -- nur die Spaltenkoepfe wechseln (Fechten =

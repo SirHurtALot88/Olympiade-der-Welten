@@ -173,7 +173,7 @@ import {
 // vom 10.11. -- derselbe rohe Boxscore-Wert, den die Liga ab jetzt tatsaechlich bucht
 // (g.kaempfer[].wert aus tdmGefecht()), nicht mehr ein Mass der alten PPS-Duell-Bruecke.
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
-import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
+import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { ppSkalaModus, type PpSkalaModus } from "@/lib/resolve/pp-skala";
 import { ppFuerArenaBoxscoreEintrag, resolveArenaPpsReferenz } from "@/lib/resolve/arena-pp-referenz";
@@ -433,14 +433,15 @@ export function computeIndividualBoxscorePpsFromFixtureResults(
   /** PP-Skala dieser Saison (`ppSkalaModus(gameState)`, lib/resolve/pp-skala.ts); "aus" = Kurve bis 5,5. */
   ppSkala: PpSkalaModus = "aus",
   /** Regel dieses Spieltags (Hockey-Torwart bzw. Basketball-Puste); "alt" -> alte Torwart-Referenz bzw. alte Anker (gezeigt = gebucht). */
-  regel: "alt" | "neu" = "neu",
+  regel: "alt" | "neu" | "defense" = "neu",
   /** PP-Tagesanker dieses Spieltags (`ppTagesankerFuer(gameState, matchdayId)`, Saison-Stempel): ungedeckelt rechnen, dann ueber alle Spieler verteilen. */
   tagesanker: boolean = false,
   /** Nur mit Tagesanker: bekommt die C2-PP vor dem Anker (E1 liest sie, nicht die gebuchten PP). */
   vorAnkerAus?: { ppVorAnker?: Map<string, number> },
 ): Map<string, number> {
   // Fail-fast wie bisher: ohne gueltige gezogene Referenz wirft schon dieser Aufruf (vor jedem Eintrag).
-  resolveArenaPpsReferenz(disciplineId, playerCount, "feld", regel);
+  // Die PPS-Referenz kennt nur alt/neu (Basketball "defense" teilt die Referenz, nur die C2-Anker unterscheiden sich).
+  resolveArenaPpsReferenz(disciplineId, playerCount, "feld", regel === "alt" ? "alt" : "neu");
   const ppsByPlayerId = new Map<string, number>();
   // PP-TAGESANKER (scharf 22.11., lib/resolve/pp-tagesanker.ts): ungedeckelt rechnen und danach ueber ALLE
   // Spieler beider Ligen dieses Spieltags verteilen. Ohne Stempel = bit-identisch zu vorher.
@@ -813,7 +814,7 @@ export async function runBattleModeArenaMatchday(
     disciplineId === "hockey"
       ? hockeyTorwartFuer(gameState, matchdayId)
       : disciplineId === "basketball"
-        ? basketballPusteFuer(gameState, matchdayId)
+        ? basketballFormatFuer(gameState, matchdayId)
         : disciplineId === "breaking"
           ? breakingFormatFuer(gameState, matchdayId) === "gauntlet"
             ? "alt"

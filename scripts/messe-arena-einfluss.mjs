@@ -106,10 +106,25 @@ const pfad = process.argv[4]
 const datei = pathToFileURL(pfad).href;
 
 const festerPfad = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
-const browser = await chromium.launch(
+// --node (Basketball-Bau 28.11., additiv): derselbe Messcode ueber den Node-Motor (scripts/lib/node-arena-seite.mjs, bitgleich zu
+// Chromium laut Fingerabdruck) statt Chromium -- ohne Browser und ohne Aufnahme-Sperre. Ohne den Schalter unveraendert Chromium.
+const NODE = schalter.includes("--node");
+// --basketball-regel=puste|<json> (28.11., additiv): Messhebel `basketballRegel` des Motors; ohne den Schalter der Motor-Standard.
+const BB_REGEL = (schalter.find((a) => a.startsWith("--basketball-regel=")) ?? "").slice("--basketball-regel=".length) || null;
+let nodeSeite = null;
+const browser = NODE ? {
+  async close() { if (nodeSeite) nodeSeite.schliessen(); },
+} : await chromium.launch(
   existsSync(festerPfad) ? { executablePath: festerPfad } : {},
 );
-const seite = await browser.newPage();
+if (NODE) {
+  const { oeffneNodeSeite } = await import("./lib/node-arena-seite.mjs");
+  nodeSeite = await oeffneNodeSeite(dirname(pfad));
+}
+const seite = NODE ? {
+  evaluate: (fn, arg) => nodeSeite.evaluate(fn, arg),
+  addInitScript: async () => {}, on: () => {}, goto: async () => {}, waitForFunction: async () => {},
+} : await browser.newPage();
 // KEIN AUDIOCONTEXT IM MESSLAUF (Speicherleck-Fix, 01.10.). einflussVon() laeuft als EIN
 // synchroner evaluate()-Aufruf ueber (1 + 12 x Teilnehmer) x n Spiele. Die Ton-Schicht
 // (sfx()/ton*, battle-mode.engine.js) baut dabei je Ereignis frische WebAudio-Knoten
@@ -134,6 +149,8 @@ await seite.waitForFunction(() => window.__arena, null, { timeout: 30000 });
 // Einsatzlisten-Szenario je Seite statt der Ersatzkarte. Ohne die Variable unveraendert.
 if (process.env.OLY_FORM_MODUS) await seite.evaluate((m) => window.__arena.formModusMessung(m), process.env.OLY_FORM_MODUS);
 if (BR_FORMAT) await seite.evaluate((w) => window.__arena.breakingFormat(w), BR_FORMAT.startsWith("{") ? JSON.parse(BR_FORMAT) : BR_FORMAT);
+if (BB_REGEL) await seite.evaluate((w) => window.__arena.basketballRegel(w), BB_REGEL.startsWith("{") ? JSON.parse(BB_REGEL) : BB_REGEL);
+if (NODE || BB_REGEL) console.log([NODE ? "Motor: Node (--node)" : null, BB_REGEL ? `Basketball-Regel: ${BB_REGEL}` : null].filter(Boolean).join(", "));
 const schalterGesetzt = await setzeBuehneSchalter(seite, BUEHNE_SCHALTER);
 const staffelPaarGesetzt = await setzeStaffelPaarSonde(seite, STAFFEL_PAAR_SCHALTER);
 const kontaktGesetzt = await setzeKontaktSchalter(seite, KONTAKT_SCHALTER);
