@@ -238,8 +238,9 @@
 .oly-hud-erlebnis .sk.flach .im em{font-size:calc(.72*var(--r))}
 .oly-hud-erlebnis .sk.flach .pw .rnr{transform:scale(.85);transform-origin:top left}
 .oly-hud-erlebnis .kol.dl:has(.sk.flach){gap:calc(.55*var(--r))}
-/* Karten leicht durchscheinend (die Leinwand steht seit 28.11. zwischen den Spalten, s. "KEINE VERDECKUNG" unten). */
-.oly-hud-erlebnis .sk{background:rgba(8,11,17,.74);backdrop-filter:none}
+/* Karten durchscheinend: sie liegen seit 29.11. als Overlay AUF der Leinwand (s. "SZENE UEBER DIE GANZE FLAECHE" unten); was
+   darunter laeuft, bleibt erkennbar. Ganz weg mit Taste S. */
+.oly-hud-erlebnis .sk{background:rgba(8,11,17,.64);backdrop-filter:none}
 .oly-hud-erlebnis .sk.flach .ib{display:none}
 .oly-hud-erlebnis .sk.flach .na span:not(.zu):not(.zr):not(.eg){display:none}
 .oly-hud-erlebnis .sk.flach .im b{font-size:calc(1.35*var(--r))}
@@ -325,13 +326,21 @@
 .oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.endstand{background:transparent;justify-content:flex-start;padding-top:calc(1.5*var(--r));pointer-events:none}
 .oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.endstand>.esieger{pointer-events:auto}
 /* Mini-DM (eigene Vier-Ecken-Buehne): Platz fuer den Stand oben, wie bei den anderen Disziplinen. */
-.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 .minidmffa{padding-top:calc(11*var(--r))}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 .minidmffa{padding-top:calc(11*var(--r));background:transparent;border-bottom:0}
 
-/* KEINE VERDECKUNG (Chris 28.11.: das HUD darf keine Spieler/Bewegung verdecken). Mit Spielerkarten rueckt die Leinwand in den
-   Raum ZWISCHEN den Kartenspalten (Spalte 19,5 + Rand 0,8 + Luft 0,5); sie wird dafuer schmaler und bleibt mittig. HUD klein
-   (Taste H) blendet die Karten aus und gibt die volle Breite zurueck. Pods und Kampf-Disziplinen ohne Karten: volle Breite. */
-.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-karten]:not([data-hud-klein]) #p2 .arenaHaupt{
-  padding-left:calc(20.8*var(--r));padding-right:calc(20.8*var(--r))}
+/* SZENE UEBER DIE GANZE FLAECHE (Chris 29.11.: „rechts ist zu viel ungenutzter Platz — entweder müssen die Spieler-Scores
+   einblendbar sein ÜBER dem Bild … oder so, dass man wenigstens die ganze Breite und Höhe ausnutzt“; docs/design/
+   arena-vollflaeche-29-11.md). Die Leinwand steht IMMER ueber die volle Breite der Buehne (keine Raender fuer die
+   Kartenspalten mehr); die Spielerkarten liegen als halbtransparentes Overlay am Rand darueber und sind ein-/ausblendbar
+   (Taste S, Knopf „Spieler“). Ueber und unter der Leinwand (dort liegen Stand, Band und Top-3-/Bedienleiste) setzt
+   .oly-arena-fortsetzung die Szene fort, statt leere Buehne zu zeigen. */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .frame>.arenaHaupt{position:relative;z-index:1;background:transparent}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .frame>.oly-arena-fortsetzung{
+  position:absolute;left:0;top:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block;
+  filter:blur(calc(.55*var(--r))) saturate(.9);transform:scale(1.04);transform-origin:center}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>#cv{box-shadow:0 0 calc(1.2*var(--r)) rgba(0,0,0,.35)}
+/* Spielerkarten aus (Taste S): nur die Spalten, Stand/Band/Top-3/Leiste bleiben. */
+.oly-hud-erlebnis.ohne-karten .kol{display:none!important}
 /* EINE MELDUNG ZUR ZEIT: das Banner des Motors ("ENTSCHIEDEN", "BREAK!" ...) steht im HUD-Modus UEBER der Leinwand, unter dem
    Stand-Band -- nicht mehr auf dem Bild, wo es mit der Kopfzeile der Leinwand ("Platz 5 von 6 · Ballwechsel ...") kollidierte.
    Einzeilig breit wie das Band; solange der eigene Einblender (On Fire / Laeuft nicht) steht, schweigt es. */
@@ -350,3 +359,8 @@
   inset:auto 0 calc(100% + .45*var(--r)) 0;padding:0!important;overflow:visible;justify-content:flex-end;align-items:center}
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.endstand>.esieger{
   margin:0;padding:calc(.35*var(--r)) calc(1.4*var(--r));font-size:calc(1.45*var(--r));max-width:calc(64*var(--r))}
+/* Top-3-Leiste endet vor der Bedienleiste (29.11.: mit dem Knopf „Spieler“ und „Finale in Echtzeit“ beruehrten sich beide bei
+   1920 x 1080). Die Breite der Leiste misst das HUD (--hud-leiste-px); die Kacheln geben nach, Namen kuerzen sich. */
+.oly-hud-erlebnis .top{max-width:calc(100% - var(--hud-leiste-px,0px) - 1.6*var(--r))}
+.oly-hud-erlebnis .top .ti{flex:none}
+.oly-hud-erlebnis .top .tc{flex:0 1 auto;min-width:calc(8*var(--r))}

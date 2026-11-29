@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { createPortal } from "react-dom";
 
 import "./arena-hud-erlebnis.css";
+import { maleFortsetzung } from "./arena-szenen-fortsetzung";
 
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
@@ -90,6 +91,27 @@ const BLAETTER = [
 ] as const;
 type Blatt = (typeof BLAETTER)[number][0];
 
+/**
+ * Spielerkarten ein-/ausblenden (Chris 29.11.: „Spieler-Scores einblendbar ÜBER dem Bild“). Taste S, Knopf „Spieler“ in der
+ * Bedienleiste; je Betrachter gemerkt (nur eine Bequemlichkeit, deshalb Browser-Speicher), Standard: eingeblendet.
+ */
+export const SPIELERKARTEN_TASTE = "s";
+export const SPIELERKARTEN_SPEICHER = "oly.arena-hud.spielerkarten";
+export function liesSpielerkartenSichtbar(): boolean {
+  try {
+    return window.localStorage.getItem(SPIELERKARTEN_SPEICHER) !== "aus";
+  } catch {
+    return true;
+  }
+}
+function merkeSpielerkartenSichtbar(sichtbar: boolean) {
+  try {
+    window.localStorage.setItem(SPIELERKARTEN_SPEICHER, sichtbar ? "an" : "aus");
+  } catch {
+    /* privates Fenster o. ae.: gilt dann nur fuer diese Ansicht */
+  }
+}
+
 function portraitVon(player: Player | undefined): string | null {
   if (!player) return null;
   const url = (player as { portraitUrl?: string | null }).portraitUrl;
@@ -131,6 +153,7 @@ function Symbole() {
         <symbol id="ohe-tag" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></symbol>
         <symbol id="ohe-tab" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10" /></symbol>
         <symbol id="ohe-lei" viewBox="0 0 24 24"><path d="M4 20V11M10 20V4M16 20v-7M22 20H2" /></symbol>
+        <symbol id="ohe-spl" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6M16 5.5a3 3 0 0 1 0 5.6M18 14.4c1.9.8 3 2.8 3 5.6" /></symbol>
         <symbol id="ohe-hud" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M8 9v11" /></symbol>
         <symbol id="ohe-voll" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></symbol>
       </defs>
@@ -183,6 +206,9 @@ export default function ArenaHudErlebnis({
   const [aktiv, setAktiv] = useState(false);
   const [blatt, setBlatt] = useState<Blatt | null>(null);
   const [klein, setKlein] = useState(false);
+  // Spielerkarten: gemerkter Zustand des Betrachters. Das HUD zeichnet erst nach dem ersten Motor-Takt (aktiv), also nie
+  // auf dem Server -- der Speicher darf deshalb direkt beim Anlegen gelesen werden.
+  const [karten, setKarten] = useState(() => (typeof window === "undefined" ? true : liesSpielerkartenSichtbar()));
   const [sortierung, setSortierung] = useState<{ spalte: string; richtung: 1 | -1 }>({ spalte: "imp", richtung: -1 });
   const [einblender, setEinblender] = useState<{ key: string; zustand: "fire" | "kalt"; bis: number; impact: number; delta: number } | null>(null);
   const verlaufRef = useRef(new Map<string, Array<[number, number]>>());
@@ -210,8 +236,7 @@ export default function ArenaHudErlebnis({
       }
       wurzel.setAttribute("data-hud-erlebnis", "1");
       wurzel.setAttribute("data-hud-pod", s.pod ? s.pod.art : "");
-      // Spielerkarten links und rechts: die Leinwand rueckt zwischen die Kartenspalten (CSS), damit keine Karte eine Figur
-      // verdeckt (Chris 28.11.: das HUD darf keine Spieler/Bewegung verdecken).
+      // Spielerkarten links und rechts liegen ALS OVERLAY auf der vollen Leinwand (Chris 29.11.), ein-/ausblendbar (Taste S).
       wurzel.toggleAttribute("data-hud-karten", !s.pod && s.spieler.length > 0);
       if (!overlay || !overlay.isConnected || overlay.parentElement !== frame) {
         overlay?.remove();
@@ -233,6 +258,12 @@ export default function ArenaHudErlebnis({
         if (wurzel.style.getPropertyValue("--hud-unten-px") !== `${unten}px`) wurzel.style.setProperty("--hud-unten-px", `${unten}px`);
         const rechts = Math.max(0, Math.round(frame.getBoundingClientRect().right - cv.getBoundingClientRect().right));
         if (wurzel.style.getPropertyValue("--hud-rechts-px") !== `${rechts}px`) wurzel.style.setProperty("--hud-rechts-px", `${rechts}px`);
+      }
+      // Platz der Bedienleiste unten rechts: die Top-3-Leiste links daneben endet davor (mit Knopf „Spieler“ und „Finale in
+      // Echtzeit“ ist die Leiste bei 1920 breiter als die Luft zwischen beiden).
+      if (leiste && leiste.offsetParent) {
+        const belegt = Math.max(0, Math.round(frame.getBoundingClientRect().right - leiste.getBoundingClientRect().left));
+        if (wurzel.style.getPropertyValue("--hud-leiste-px") !== `${belegt}px`) wurzel.style.setProperty("--hud-leiste-px", `${belegt}px`);
       }
       setZiele((alt) => (alt && alt.overlay === overlay && alt.leiste === leisteHost && alt.wurzel === wurzel ? alt : { overlay: overlay!, leiste: leisteHost, wurzel }));
       const sig = JSON.stringify(s);
@@ -257,6 +288,50 @@ export default function ArenaHudErlebnis({
   useEffect(() => {
     ziele?.wurzel.toggleAttribute("data-hud-klein", klein);
   }, [ziele, klein]);
+  useEffect(() => {
+    ziele?.wurzel.toggleAttribute("data-hud-karten-aus", !karten);
+  }, [ziele, karten]);
+  const kartenUmschalten = useCallback(() => {
+    setKarten((v) => {
+      merkeSpielerkartenSichtbar(!v);
+      return !v;
+    });
+  }, []);
+
+  // ---------- Szene fuellt die Flaeche: Fortsetzung hinter der Leinwand (arena-szenen-fortsetzung.ts) ----------
+  // Die Leinwand steht ueber die volle Breite; was darueber/darunter bleibt (dort liegen Stand und Leisten), fuellt eine
+  // unscharfe Spiegelung der Szene statt leerer Buehne. Etwa 15 Bilder je Sekunde, nur solange das HUD aktiv ist.
+  const pod = stand?.pod?.art ?? null;
+  useEffect(() => {
+    if (!aktiv || !ziele) return;
+    const frame = ziele.wurzel.querySelector<HTMLElement>("#p2 .frame");
+    if (!frame) return;
+    const ziel = document.createElement("canvas");
+    ziel.className = "oly-arena-fortsetzung";
+    ziel.setAttribute("aria-hidden", "true");
+    ziel.setAttribute("data-testid", "arena-fortsetzung");
+    frame.insertBefore(ziel, frame.firstChild);
+    const zwischen = document.createElement("canvas");
+    let bild = 0;
+    let zuletzt = 0;
+    const male = (t: number) => {
+      bild = window.requestAnimationFrame(male);
+      if (t - zuletzt < 66 || document.hidden) return;
+      zuletzt = t;
+      const quelle = ziele.wurzel.querySelector<HTMLCanvasElement>(pod === "mini-dm" ? "#mdffaCv" : "#cv");
+      if (!quelle || !quelle.offsetParent) return;
+      const fr = frame.getBoundingClientRect();
+      const qr = quelle.getBoundingClientRect();
+      // Die Fortsetzung deckt die sichtbare Flaeche des Rahmens (Mini-DM scrollt darin).
+      ziel.style.top = `${frame.scrollTop}px`;
+      maleFortsetzung(ziel, quelle, { w: fr.width, h: fr.height }, { x: qr.left - fr.left, y: qr.top - fr.top, w: qr.width, h: qr.height }, zwischen);
+    };
+    bild = window.requestAnimationFrame(male);
+    return () => {
+      window.cancelAnimationFrame(bild);
+      ziel.remove();
+    };
+  }, [aktiv, ziele, pod]);
   // Eine Meldung zur Zeit: solange der eigene Einblender (On Fire / Laeuft nicht) steht, schweigt das Banner des Motors.
   useEffect(() => {
     ziele?.wurzel.toggleAttribute("data-hud-einb", !!einblender);
@@ -507,6 +582,9 @@ export default function ArenaHudErlebnis({
       } else if (k === "h" && !ev.repeat) {
         nimm();
         setKlein((v) => !v);
+      } else if (k === SPIELERKARTEN_TASTE && !ev.repeat) {
+        nimm();
+        kartenUmschalten();
       } else if (k === "f" && !ev.repeat) {
         nimm();
         vollbild();
@@ -533,7 +611,7 @@ export default function ArenaHudErlebnis({
       window.removeEventListener("keydown", danach);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- vollbild liest nur `ziele`, das in den Abhaengigkeiten steht
-  }, [aktiv, blatt, ziele, stand?.pod?.art]);
+  }, [aktiv, blatt, ziele, stand?.pod?.art, kartenUmschalten]);
 
   function vollbild() {
     const el = ziele?.wurzel.closest<HTMLElement>(".oly-arena-buehne") ?? ziele?.wurzel;
@@ -769,7 +847,7 @@ export default function ArenaHudErlebnis({
   const einb = einblender && !blatt ? spieler.find((x) => x.key === einblender.key) ?? null : null;
 
   const overlay = (
-    <div className={`oly-hud-erlebnis ${klein ? "hudklein" : ""} ${istPod ? "pod" : ""}`} data-testid="arena-hud-erlebnis">
+    <div className={`oly-hud-erlebnis ${klein ? "hudklein" : ""} ${istPod ? "pod" : ""} ${karten ? "" : "ohne-karten"}`} data-testid="arena-hud-erlebnis">
       <Symbole />
       <div className="hud eck l">
         <a className="glas" onClick={() => setBlatt("spieltag")}>
@@ -962,6 +1040,9 @@ export default function ArenaHudErlebnis({
       {knopf("tabelle", "tab", "Tabelle", "2", blatt === "tabelle", "Live-Tabelle der Liga (Taste 2)", () => setBlatt((b) => (b === "tabelle" ? null : "tabelle")))}
       {knopf("leistung", "lei", "Leistung", "3", blatt === "leistung", "Leistung aller Spieler dieses Spiels (Taste 3)", () => setBlatt((b) => (b === "leistung" ? null : "leistung")))}
       <i className="ohe-tr" />
+      {!istPod && spieler.length > 0
+        ? knopf("spieler", "spl", "Spieler", "S", karten, karten ? "Spielerkarten ausblenden (Taste S)" : "Spielerkarten über dem Bild einblenden (Taste S)", kartenUmschalten)
+        : null}
       {knopf("hud", "hud", "HUD", "H", klein, "HUD klein: nur Stand und Bedienleiste (Taste H)", () => setKlein((v) => !v))}
       {knopf("voll", "voll", "Vollbild", "F", false, "Vollbild (Taste F)", vollbild)}
     </>
