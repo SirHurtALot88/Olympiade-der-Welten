@@ -16,7 +16,7 @@ import {
 const panelPrefetchByView: Partial<Record<FoundationViewId, () => Promise<unknown>>> = {
   homeV2: () => import("@/app/foundation/home-v2/FoundationHomeV2Panel"),
   teams: () => import("@/app/foundation/teams-v2/FoundationTeamsDetailPanel"),
-  players: () => import("@/app/foundation/players-table/FoundationPlayersTablePanel"),
+  players: () => import("@/app/foundation/spieler-modern/SpielerModern"),
   marketV2: () => import("@/app/foundation/transfermarkt-v2/FoundationTransfermarktV2Panel"),
   lineup: () => import("@/app/foundation/legacy-lineup-lab/FoundationLineupPanel"),
   lineupV2: () => import("@/app/foundation/legacy-lineup-lab/FoundationLineupPanel"),

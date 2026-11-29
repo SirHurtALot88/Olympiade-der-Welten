@@ -31,7 +31,7 @@ const scope = readFileSync(
   "utf8",
 );
 const playersTable = readFileSync(
-  join(process.cwd(), "app/foundation/players-table/FoundationPlayersTableNewLook.tsx"),
+  join(process.cwd(), "app/foundation/spieler-modern/SpielerModern.tsx"),
   "utf8",
 );
 const leadersView = readFileSync(
@@ -55,7 +55,7 @@ describe("Verkaufspreis — die Zerlegung ueberlebt bis zur Spalte", () => {
   });
 
   it("wird in der Spalte auch gezeigt", () => {
-    expect(playersTable).toContain("renderSellFactorPanel");
+    expect(playersTable).toContain("verkaufsFaktorTafel");
     expect(playersTable).toContain("saleFactorBreakdown");
   });
 });
