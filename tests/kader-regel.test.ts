@@ -141,6 +141,8 @@ describe("Kader-Regel: Stempel", () => {
     expect([profil.rosterMinTarget, profil.rosterOptTarget]).toEqual([10, 13]);
     // Einmalig: ist die Kasse gebucht und die Regel gleich geblieben, bucht ein weiterer Durchlauf nichts mehr.
     expect(bucheKaderRegelZumSaisonwechsel(gebucht, gebucht)).toBe(gebucht);
+    // Auch mit der alten Vorsaison als Quelle (zweiter Durchlauf desselben Wechsels): keine zweite Verschiebung der Ziele.
+    expect(bucheKaderRegelZumSaisonwechsel(geladen, gebucht)).toBe(gebucht);
     // Die neue Saison rechnet plus2, die Identitaeten folgen beim Normalisieren.
     expect(kaderPlusFuer(gebucht)).toBe(2);
     expect(withNormalizedTeamIdentityOverrides(gebucht).teamIdentities.every((i) => i.kaderPlus === 2)).toBe(true);

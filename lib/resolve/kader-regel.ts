@@ -237,8 +237,9 @@ export function bucheKaderRegelZumSaisonwechsel<T extends Pick<GameState, "teams
   if (!stempel) return naechsterSpielstand;
   const vorher = KADER_PLUS_PLAETZE[gueltigerStempel(vorherigerSpielstand)?.version ?? "alt"];
   const delta = KADER_PLUS_PLAETZE[stempel.version] - vorher;
-  const kasseOffen = !stempel.startkasseGebucht;
-  if (!kasseOffen && delta === 0) return naechsterSpielstand;
+  // Genau einmal je Wechsel: ist der Stempel schon gebucht (Kasse UND Strategieziele), aendert ein zweiter Aufruf nichts mehr.
+  if (stempel.startkasseGebucht) return naechsterSpielstand;
+  const kasseOffen = true;
   const zuschlag = kasseOffen ? kaderStartkassePlusFuer(delta) : 0;
   const teams: Team[] =
     zuschlag > 0
