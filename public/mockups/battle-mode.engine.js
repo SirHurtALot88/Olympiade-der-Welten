@@ -13745,11 +13745,14 @@
     // Matrix (kein neues Attribut, Matrix unangetastet): weniger will/awareness/dexterity, mehr stamina/speed; power aus
     // TECHNIK/AUFBAU heraus (ein erster Kandidat mit mehr power schoss power auf +7). Sondiert mit
     // scripts/sondiere-hockey-subskill-einfluss.mjs (Teilwert-Einfluss) und je zwei Stroemen n=24, abgenommen gepoolt n=3x48.
+    // Stufen (Bau-Doku Abschnitt 4): C2 (awareness/dexterity/determination ganz heraus) traf Pool 1 mit 15,9, ueberkorrigierte aber
+    // Pool 2 (26,5: health +5,6, awareness -4,6); C5 (halb zurueck) schoss ueber (health +13, awareness +7) -- die Messung reagiert
+    // rund dreimal so stark wie das lineare Teilwert-Modell. Dies ist C6, ein Drittel des Wegs von C2 zu C5.
     rezept:{
-      TECHNIK:{awareness:35,determination:30,dexterity:15,speed:10,stamina:10},
-      PARADE:{health:45,awareness:30,dexterity:10,will:5,speed:5,stamina:5},
-      ABWEHR:{speed:26,health:20,will:10,determination:8,power:10,torment:12,stamina:14},
-      AUFBAU:{spirit:28,stamina:28,speed:22,health:12,awareness:10}
+      TECHNIK:{awareness:33,determination:28,dexterity:17,speed:11,stamina:11},
+      PARADE:{health:45,awareness:28,dexterity:8,will:5,speed:5,stamina:9},
+      ABWEHR:{speed:28,health:20,will:10,determination:8,power:10,torment:10,stamina:14},
+      AUFBAU:{spirit:30,stamina:28,speed:24,health:12,awareness:6}
     }
   };
   const hkRollenKopie=(r)=>({...r,koerper:{...r.koerper},passRolle:{...r.passRolle},twBasisJe:{...r.twBasisJe},rezept:JSON.parse(JSON.stringify(r.rezept||{})),dJe:JSON.parse(JSON.stringify(r.dJe||{}))});

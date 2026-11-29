@@ -121,7 +121,8 @@ describe("ARENA_RESOLVED_DISCIPLINE_IDS gegen die Abnahmetabelle", () => {
   it("Hockey besteht seit den Hockey-Rollen (28.11.) beide Kriterien ohne Ausnahme -- Pp gepoolt, rho ueber 0,75", () => {
     // Bis 28.11. lag rho je Spiel bei 0,681 und wurde nur durch Chris' Ausnahme gedeckt. Die Hockey-Rollen (Abwehr-Kanal xGV,
     // Erwartungs-Buchung, Torwart-Basis je Feldgroesse, docs/design/hockey-rollen-bau-28-11.md) heben es auf 0,783 -- ueber der
-    // Mindestschranke 0,75, unter dem Ziel 0,80. Pp weiterhin als zwei GEPOOLTE Stroeme (Rauschboden eines Hockey-Einzelstroms
+    // Mindestschranke 0,75, unter dem Ziel 0,80; die Pp-Runde (29.11., Rezept der Regel, Point je Feldspielerzahl) bringt 0,815
+    // und Pp gepoolt 17,3/19,9. Pp weiterhin als zwei GEPOOLTE Stroeme (Rauschboden eines Hockey-Einzelstroms
     // 35-40 Pp, docs/design/hockey-pp-messbasis-10-11.md). Die Ausnahme bleibt stehen, ist aber nicht mehr tragend.
     const hockey = TABELLE.disziplinen.hockey!;
     expect(hockey.ppFrisch).toBe(true);
@@ -129,7 +130,6 @@ describe("ARENA_RESOLVED_DISCIPLINE_IDS gegen die Abnahmetabelle", () => {
     expect(hockey.pp.every((wert) => wert <= TABELLE.schranken.ppHoechstens)).toBe(true);
     expect(hockey.rhoFrisch).toBe(true);
     expect(hockey.rhoJeSpiel).toBeGreaterThanOrEqual(TABELLE.schranken.rhoJeSpielUeber);
-    expect(hockey.rhoJeSpiel).toBeLessThan(0.8);
     expect(verfehlteKriterien(hockey, [])).toEqual([]);
     expect(ARENA_RESOLVED_DISCIPLINE_IDS.has("hockey")).toBe(true);
   });

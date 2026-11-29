@@ -30,7 +30,9 @@
 // Motor ohne Umschlag die heutige Zuordnung rechnet. Der jeweils andere Modus der zehn Disziplinen mit beiden Modi steht als
 // `WERTUNGSMODUS-ANDERS` (30 Zeilen `<d>/modus-anders <saat>`), der heute ungeschuetzte gebuchte Seitenstand der Auftritt-Buehnen,
 // von Spurt und Climbing als `WERTUNGSMODUS-HEUTE` (18 Zeilen) -- beide AUSSERHALB von GESAMT.
-// GESAMT-STAND (28.11., Hockey-Rollen, docs/design/hockey-rollen-bau-28-11.md): `GESAMT e69419d0a7aa (93 Eintraege)` auf main mit der
+// GESAMT-STAND (29.11., Hockey-Rollen mit Pp-Runde, docs/design/hockey-rollen-bau-28-11.md): `GESAMT 4fddb04f3816 (93)` auf main mit der
+// Spieldauer-Runde `eef83f8b7a61`; es aendern sich NUR `spiele hockey 1|7|42` (-> 61abc6949cc7/0a5906b97aeb/90f40ebd443e), HOCKEY-ROLLEN-ALT bleibt.
+// Davor (28.11., Hockey-Rollen ohne Rezept der Regel): `GESAMT e69419d0a7aa (93 Eintraege)` auf main mit der
 // Kampf-Zielwahl (Bau-Stand ohne sie `9a65f32ea34d`); gegenueber `aaad43ff834a` bzw. `d815059dd80e` aendern sich NUR `spiele hockey 1|7|42` (-> cc44cfc67049/94edf9181845/4acd26d07cc8). Die Torwart-Regel vom 22.11. ohne
 // Rollen steht als `HOCKEY-ROLLEN-ALT 9d5f54e16910` (drei Zeilen `spiele hockey/rollen-alt <saat>`, die alten Werte) AUSSERHALB von GESAMT.
 // GESAMT-STAND (28.11., Basketball-Regel "defense", docs/design/basketball-bau-28-11.md): `GESAMT d815059dd80e (93 Eintraege)` (auf main mit Battlefield; Bau-Stand ac21cc36ea4f); gegenueber

@@ -824,6 +824,21 @@ gelaufen.
 
 `node scripts/pruefe-wertung-fingerabdruck.mjs` laesst die Wertung (alle Disziplinen, Spurt-Formate
 Hatz/HYROX mit Saaten 1/7/42) ueber den Node-Motor laufen und gibt eine Pruefsumme aus.
+**Stand 29.11. (Hockey-Rollen mit Pp-Runde, `docs/design/hockey-rollen-bau-28-11.md`): GESAMT 4fddb04f3816 (93)**; gegenueber main
+`eef83f8b7a61` (Spieldauer) bewegen sich NUR `spiele hockey 1|7|42` (1e83d67c8161/86de5c3617bf/d7bf5303d471 -> 61abc6949cc7/0a5906b97aeb/
+90f40ebd443e); die Torwart-Regel vom 22.11. ohne Rollen steht als `HOCKEY-ROLLEN-ALT 9d5f54e16910` (3 Zeilen `spiele hockey/rollen-alt`,
+bit-identisch zu den frueheren Hockey-Zeilen) AUSSERHALB von GESAMT. Inhalt: Abwehr-Kanal im Spielerwert (xGV = verhinderte erwartete Tore,
+Schusslinie, erwartete Vorlagen, Steals/Blocks/Checks als Erwartung), Rollen ueber `FELDSPIEL_ROLLEN.hockey` (Defensive mit Help Defense,
+Scorer, Playmaker; Marke O/P/D/T an der Figur, Boxscore Rolle/xGV/O/D), Torwart ab 3 je Seite, 2 gegen 2 ein Offensiver und ein Defensiver,
+Torwart-Basis je Feldgroesse (3 je Seite 30), Point der Defensiven je Feldspielerzahl (`dJe`: 125/150/200/240 px) und ein eigenes Rezept der
+Regel (`HK_ROLLEN_KONSTANTE.rezept`: TECHNIK/PARADE/ABWEHR/AUFBAU mit weniger will/awareness/dexterity, mehr stamina/speed;
+`battle-mode.rezepte.js` und Matrix unveraendert). Stempel `seasonState.hockeyRollen` (`lib/resolve/hockey-rollen.ts`, Abfrage
+`hockeyRollenFuer`/`hockeyFormatFuer`), Rueckweg `OLY_HOCKEY_ROLLEN=alt`, Notbremse `=alt-sofort`, Messhebel
+`window.__arena.hockeyRollen("alt")`; Umschlag `formatByDisciplineId.hockey` = "alt" | "neu" | "rollen" (Build-Arg auch im GHCR-Workflow).
+Anker je Regel: `hockeyRollenAlt` (PP) und `duellRollenAlt` (E1) tragen die alten Werte. rho je Spiel 0,681 -> 0,815 (miss-alle 24,
+Saison 0,853), je Feldgroesse 2/3/4/5/6 0,768/0,814/0,796/0,814/0,789 (n=96); Rollen-Paritaet jede Rolle +-10 %; Pp gepoolt 17,3 / 19,9
+(28.11. ohne Rezept 34,2/44,9). Teilwert-Sonde `window.__arena.subskillEinflussVon`, `scripts/sondiere-hockey-subskill-einfluss.mjs`.
+Alle anderen Schutzsummen unveraendert.
 **Stand 29.11. (Spieldauer angleichen, `docs/design/spieldauer-angleichen-29-11.md`): GESAMT eef83f8b7a61 (93)**; gegenueber main
 `e27ce647f22b` bewegen sich NUR `spiele time-trial 1|7|42` (4dcf77e1fa29/8ddc19a08378/e5f12eb84286) und `spieleBahn time-trial 1|7|42`
 (994f2adfd3a1/3ce15d3bd187/4d8f1fde9067): Startabstand der Regel „lang“ 2,6 -> 3,0 Sim-s (Chris 29.11.: „beim Zeitfahren kannst du auf
@@ -841,18 +856,6 @@ Strecke, Puste je Meter), Startabstand 0,8 -> 2,6 Sim-s (meist ein, hoechstens z
 neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel, Rueckweg `OLY_ZEITFAHREN_STRECKE=alt`, Notbremse `=aus-sofort`;
 Umschlag `formatByDisciplineId.zeitfahrenStrecke`, Eingabe-Hash, Anker-Variante `streckeAlt` (Kopien, Verteilung gemessen gleich). rho je
 Spiel 0,930 -> 0,933, Pp 12,1/12,6, Anzeige ~186 s.
-**Stand 28.11. (Hockey-Rollen, `docs/design/hockey-rollen-bau-28-11.md`): GESAMT e69419d0a7aa (93 Eintraege, auf main mit Kampf-Zielwahl;
-Bau-Stand ohne Kampf 9a65f32ea34d)**; gegenueber `aaad43ff834a` (Kampf-Zielwahl) bzw. `d815059dd80e` (Basketball „defense“) bewegen sich NUR `spiele hockey 1|7|42` (1e83d67c8161/86de5c3617bf/d7bf5303d471 ->
-cc44cfc67049/94edf9181845/4acd26d07cc8); die Torwart-Regel vom 22.11. ohne Rollen steht als `HOCKEY-ROLLEN-ALT 9d5f54e16910` (3 Zeilen
-`spiele hockey/rollen-alt`, bit-identisch zu den frueheren Hockey-Zeilen) AUSSERHALB von GESAMT. Inhalt: Abwehr-Kanal im Spielerwert
-(xGV = verhinderte erwartete Tore, Schusslinie, erwartete Vorlagen, Steals/Blocks/Checks als Erwartung), Rollen ueber
-`FELDSPIEL_ROLLEN.hockey` (Defensive mit Help Defense, Scorer, Playmaker; Marke O/P/D/T an der Figur, Boxscore Rolle/xGV/O/D), Torwart ab 3
-je Seite, 2 gegen 2 ein Offensiver und ein Defensiver, Torwart-Basis je Feldgroesse. Stempel `seasonState.hockeyRollen`
-(`lib/resolve/hockey-rollen.ts`, Abfrage `hockeyRollenFuer`/`hockeyFormatFuer`), Rueckweg `OLY_HOCKEY_ROLLEN=alt`, Notbremse `=alt-sofort`,
-Messhebel `window.__arena.hockeyRollen("alt")`; Umschlag `formatByDisciplineId.hockey` = "alt" | "neu" | "rollen". Anker je Regel:
-`hockeyRollenAlt` (PP) und `duellRollenAlt` (E1) tragen die alten Werte. rho je Spiel 0,681 -> 0,783 (miss-alle 24), Rollen-Paritaet
-6 je Seite -4,6 bis +3,0 %; Pp gepoolt 34,2 / 44,9 -- Pflichtschranke 25 GERISSEN (vorher 16,2/20,3), offener Arbeitsauftrag (Bau-Doku
-Abschnitt 4). Alle anderen Schutzsummen unveraendert.
 **Stand 28.11. (Kampf-Zielwahl TDM / Mini-DM, `docs/design/kampf-tdm-minidm-28-11.md`): GESAMT aaad43ff834a (93)**; gegenueber main
 `d815059dd80e` (Basketball „defense“) bewegen sich NUR die vier TDM-Zeilen `spiele tdm 1|7|42` und `disziplinProbe tdm` (build() spielt dasselbe Gefecht ab).
 `TDM-GEFECHT ef62259074e6` (vorher `4f5a6af94a46`). Die alte Regel steht als `TDM-GEFECHT-ALT b24619940356` (7 Zeilen, je Zeile bit-gleich

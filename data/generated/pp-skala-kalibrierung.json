@@ -358,30 +358,30 @@
     "hockey": {
       "feldgroessen": {
         "2": {
-          "rTop": 3.75,
-          "rMed": 1.1,
+          "rTop": 3.83,
+          "rMed": 1.12,
           "zellen": 2
         },
         "3": {
-          "rTop": 5.4,
-          "rMed": 1.62,
+          "rTop": 5.17,
+          "rMed": 1.6,
           "zellen": 4
         },
         "4": {
-          "rTop": 4.3,
-          "rMed": 1.66,
+          "rTop": 4.09,
+          "rMed": 1.67,
           "zellen": 2
         },
         "6": {
-          "rTop": 5.81,
-          "rMed": 2.12,
+          "rTop": 5.72,
+          "rMed": 2.1,
           "zellen": 2
         }
       },
-      "rTop": 5.84,
-      "rMed": 1.65,
-      "faktor": 0.8562,
-      "medianTagesbester": 5.84,
+      "rTop": 5.7,
+      "rMed": 1.64,
+      "faktor": 0.8772,
+      "medianTagesbester": 5.7,
       "zellen": 10,
       "zellenRoh": 10,
       "zensiert": 0,
