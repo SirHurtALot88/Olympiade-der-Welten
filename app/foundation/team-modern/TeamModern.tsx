@@ -1,5 +1,6 @@
 "use client";
 
+import { kapitaensStilLabel } from "@/lib/foundation/anzeige-labels";
 import { useMemo, useState, type CSSProperties } from "react";
 
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
@@ -14,6 +15,7 @@ import type { TeamDetailDrawerData } from "@/lib/foundation/team-detail-drawer-t
 import { formatSpanne, gehaltsSpanne10 } from "@/lib/foundation/team-seiten-ansichten";
 import type { GameState, Team, TeamControlSettings } from "@/lib/data/olyDataTypes";
 import { istVerlaengernInSaisonOffen } from "@/lib/contracts/verlaengerung-in-saison";
+import { contractShapeLabel } from "@/lib/foundation/contract-shape-label";
 import { formatContractShapeShortLabel } from "@/lib/foundation/player-economy-contract";
 import type { LeaguePlayerHeatPools } from "@/lib/foundation/player-league-heat";
 import type { PlayerRatingContractRow } from "@/lib/foundation/player-rating-contract";
@@ -517,10 +519,10 @@ export default function TeamModern(props: TeamModernProps) {
                   <b className="bc-t">—</b>
                 )}
               </span>
-              <span title="Restlaufzeit · Vertragsform">
+              <span title={`Restlaufzeit in Saisons (S) · Vertragsform: ${contractShapeLabel(entry.contractShape ?? null, "ausgeglichen")}`}>
                 <small>Vertrag</small>
                 <b className={`bc-t${entry.contractLength <= 1 ? " acht" : ""}`}>
-                  {entry.contractLength} S <em>{formatContractShapeShortLabel(entry.contractShape ?? null) ?? ""}</em>
+                  {entry.contractLength} S <em title={contractShapeLabel(entry.contractShape ?? null, "")}>{formatContractShapeShortLabel(entry.contractShape ?? null) ?? ""}</em>
                 </b>
               </span>
             </div>
@@ -836,7 +838,7 @@ export default function TeamModern(props: TeamModernProps) {
                     <span className="w">
                       <b>{k.playerName}</b>
                       <small>
-                        {k.style}
+                        {kapitaensStilLabel(k.style)}
                         {k.playerId === props.selectedTeamCaptainPlayerId ? " · Kapitän" : ""}
                         {k.hasCaptaincyDemand ? ` · ${k.demandLabel ?? "will Kapitän sein"}` : ""}
                       </small>

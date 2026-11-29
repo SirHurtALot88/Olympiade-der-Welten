@@ -16,21 +16,21 @@ import { DiszIcon, deZahl, kuerzelVon, type SpKontext } from "./spielplan-teile"
 type Key = "orig" | "reihenfolge" | "name" | "achse" | "format" | "wertung" | "t1" | "p1" | "t2" | "p2" | "m1" | "m2" | "rang" | "punkte" | "medaille";
 
 const SPALTEN: Array<{ key: Key; kopf: string; breite: string; tipp?: string; rechts?: boolean }> = [
-  { key: "orig", kopf: "Orig.", breite: "calc(var(--spu) * 3.2)", tipp: "Position in der offiziellen Matrix" },
-  { key: "reihenfolge", kopf: "Reihenfolge", breite: "calc(var(--spu) * 6.8)", tipp: "Erstes Vorkommen im Spielplan dieser Saison" },
-  { key: "name", kopf: "Disziplin", breite: "minmax(calc(var(--spu) * 10.5),1.1fr)" },
-  { key: "achse", kopf: "Achse", breite: "calc(var(--spu) * 3.4)" },
-  { key: "format", kopf: "Format", breite: "calc(var(--spu) * 6.4)", tipp: "Duell (zwei Teams) oder Vierergruppe (vier Teams, Plätze 1 bis 4)" },
-  { key: "wertung", kopf: "Wertung", breite: "calc(var(--spu) * 6.2)", tipp: "Wie die Disziplin in dieser Saison gewertet wird: Team-Score (Summe des Teams) oder Solo-Duelle (1 gegen 1)" },
-  { key: "t1", kopf: "1. Durchgang", breite: "calc(var(--spu) * 7.4)" },
-  { key: "p1", kopf: "Plätze", breite: "calc(var(--spu) * 4.6)", tipp: "Spieler je Team im 1. Durchgang" },
-  { key: "t2", kopf: "2. Durchgang", breite: "calc(var(--spu) * 7.4)" },
-  { key: "p2", kopf: "Plätze", breite: "calc(var(--spu) * 4.6)", tipp: "Spieler je Team im 2. Durchgang" },
-  { key: "m1", kopf: "Mutator 1", breite: "minmax(calc(var(--spu) * 6),1fr)", tipp: "Erster gewürfelter Mutator, je Durchgang (Treffer nach der Wertung)" },
-  { key: "m2", kopf: "Mutator 2", breite: "minmax(calc(var(--spu) * 6),1fr)", tipp: "Zweiter gewürfelter Mutator, je Durchgang" },
-  { key: "rang", kopf: "Rang", breite: "calc(var(--spu) * 4.4)", rechts: true, tipp: "Kaderstärke-Rang in der Liga (Mittel der besten sechs). Rang 1 ist der beste." },
-  { key: "punkte", kopf: "Punkte", breite: "calc(var(--spu) * 6.4)", rechts: true, tipp: "Punkte in dieser Disziplin (2 je Sieg, 1 je Remis)" },
-  { key: "medaille", kopf: "Medaillen-Kurs", breite: "calc(var(--spu) * 8.8)", rechts: true, tipp: "Kurs: Platz in der Disziplin-Wertung der Liga heute. Vergeben wird am Saisonende." },
+  { key: "orig", kopf: "Orig.", breite: "calc(var(--spu) * 2.8)", tipp: "Position in der offiziellen Matrix" },
+  { key: "reihenfolge", kopf: "Reihenfolge", breite: "calc(var(--spu) * 5.4)", tipp: "Erstes Vorkommen im Spielplan dieser Saison" },
+  { key: "name", kopf: "Disziplin", breite: "minmax(calc(var(--spu) * 9),1.1fr)" },
+  { key: "achse", kopf: "Achse", breite: "calc(var(--spu) * 3.1)" },
+  { key: "format", kopf: "Format", breite: "calc(var(--spu) * 5.6)", tipp: "Duell (zwei Teams) oder Vierergruppe (vier Teams, Plätze 1 bis 4)" },
+  { key: "wertung", kopf: "Wertung", breite: "calc(var(--spu) * 5.8)", tipp: "Wie die Disziplin in dieser Saison gewertet wird: Team-Score (Summe des Teams) oder Solo-Duelle (1 gegen 1)" },
+  { key: "t1", kopf: "1. Durchgang", breite: "calc(var(--spu) * 6.4)" },
+  { key: "p1", kopf: "Plätze", breite: "calc(var(--spu) * 4)", tipp: "Spieler je Team im 1. Durchgang" },
+  { key: "t2", kopf: "2. Durchgang", breite: "calc(var(--spu) * 6.4)" },
+  { key: "p2", kopf: "Plätze", breite: "calc(var(--spu) * 4)", tipp: "Spieler je Team im 2. Durchgang" },
+  { key: "m1", kopf: "Mutator 1", breite: "minmax(calc(var(--spu) * 5.2),1fr)", tipp: "Erster gewürfelter Mutator, je Durchgang (Treffer nach der Wertung)" },
+  { key: "m2", kopf: "Mutator 2", breite: "minmax(calc(var(--spu) * 5.2),1fr)", tipp: "Zweiter gewürfelter Mutator, je Durchgang" },
+  { key: "rang", kopf: "Rang", breite: "calc(var(--spu) * 3.6)", rechts: true, tipp: "Kaderstärke-Rang in der Liga (Mittel der besten sechs). Rang 1 ist der beste." },
+  { key: "punkte", kopf: "Punkte", breite: "calc(var(--spu) * 5)", rechts: true, tipp: "Punkte in dieser Disziplin (2 je Sieg, 1 je Remis)" },
+  { key: "medaille", kopf: "Medaillen-Kurs", breite: "calc(var(--spu) * 6.8)", rechts: true, tipp: "Kurs: Platz in der Disziplin-Wertung der Liga heute. Vergeben wird am Saisonende." },
 ];
 
 const termin = (z: SpDiszZeile, i: 0 | 1) => z.termine[i] ?? null;
