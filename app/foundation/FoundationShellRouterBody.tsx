@@ -2,6 +2,7 @@
 /* eslint-disable */
 // AUTO-GENERATED render body extracted from the Foundation page component.
 // Contains the real Foundation shell UI (previously the monolith return block).
+import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { useTrainingLook } from "@/lib/training/training-look";
 import dynamic from "next/dynamic";
 import { getSeasonEndPayoutStatus } from "@/lib/season/season-end-sponsor-payout-status";
@@ -179,7 +180,7 @@ const FacilitiesV2Client = dynamic(() => import("@/app/foundation/facilities-v2/
   ssr: false,
   loading: () => <FoundationPanelSkeleton label="Gebäude werden geladen…" />,
 });
-const ScoutingCenterV2Client = dynamic(() => import("@/app/foundation/scouting-center-v2/ScoutingCenterV2Client"), {
+const ScoutingModern = dynamic(() => import("@/app/foundation/scouting-modern/ScoutingModern"), {
   ssr: false,
   loading: () => <FoundationPanelSkeleton label="Scouting wird geladen…" />,
 });
@@ -1240,7 +1241,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           ) : activeView === "scoutingCenterV2" ? (
             // S3 (Audit „markt"): der separate "Empfehlungen"-Reiter bestand am Saisonstart aus
             // einer einzigen Karte plus Erklärtext — in die Übersicht gefaltet
-            // (ScoutingCenterV2NewLook rendert den Inhalt jetzt unter "overview"; ein alter
+            // (ScoutingModern rendert den Inhalt jetzt unter "overview"; ein alter
             // `?tab=recommended`-Deep-Link fällt dort weiterhin auf denselben Inhalt zurück).
             <FoundationSubNav
               className="foundation-shell-subnav"
@@ -2253,7 +2254,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             {activeView === "scoutingCenterV2" && scoutingCenterTab === "merkliste" ? (
               <FoundationMerklisteHost {...foundationMerklisteHostProps} />
             ) : activeView === "scoutingCenterV2" ? (
-              <ScoutingCenterV2Client
+              <ScoutingModern
+                scoutingNebelAus={isScoutingNebelAus(gameState)}
                 activeTab={scoutingCenterTab}
                 onActiveTabChange={setScoutingCenterTab}
                 hideSubNav

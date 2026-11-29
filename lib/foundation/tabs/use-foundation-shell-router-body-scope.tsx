@@ -875,7 +875,7 @@ const FacilitiesOverviewV2Client = dynamic(
   () => import("@/app/foundation/facilities-overview-v2/FacilitiesOverviewV2Client"),
   { ssr: false },
 );
-const ScoutingCenterV2Client = dynamic(() => import("@/app/foundation/scouting-center-v2/ScoutingCenterV2Client"), {
+const ScoutingModern = dynamic(() => import("@/app/foundation/scouting-modern/ScoutingModern"), {
   ssr: false,
 });
 const FoundationDebugGameStatePanel = dynamic(
@@ -13899,7 +13899,7 @@ export {
   RaceIcon,
   SEASON_TRANSITION_STATIC_STEPS,
   SPECIALIST_WING_VARIANTS,
-  ScoutingCenterV2Client,
+  ScoutingModern,
   SortableHeader,
   TeamProfileClient,
   TooltipHeading,

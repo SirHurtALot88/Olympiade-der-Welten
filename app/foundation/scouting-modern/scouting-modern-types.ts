@@ -1,6 +1,24 @@
 import type { PlayerPotentialBand } from "@/lib/data/olyDataTypes";
-import type { ScoutingQueueRow } from "@/app/foundation/scouting-center-v2/ScoutingPriorityQueue";
+import type { ScoutVerdict } from "@/lib/scouting/scout-verdict-service";
 import type { ScoutingReportData } from "@/lib/scouting/scouting-report-service";
+import type { ScoutingWishlistQueueState } from "@/lib/scouting/scouting-wishlist-slots";
+
+/** Eine Zeile der Wunschliste (Reihenfolge = Prioritaet). */
+export type ScoutingQueueRow = {
+  playerId: string;
+  playerName: string;
+  className: string;
+  race: string;
+  certainty: number;
+  effectiveScoutingLevel: number;
+  isActiveSlot: boolean;
+  isFocusTarget: boolean;
+  isFullyScouted: boolean;
+  /** Seit 11.11.: aktiv / fertig / wartend. Fehlt = aus isActiveSlot/isFullyScouted abgeleitet. */
+  queueState?: ScoutingWishlistQueueState;
+  /** Scout-Urteil fuer den Bewertungskreis; fehlt = kein Kreis. */
+  verdict?: ScoutVerdict | null;
+};
 
 export type ScoutingHubV2WatchTarget = {
   playerId: string;
@@ -78,6 +96,8 @@ export type ScoutingHubV2ClientProps = {
   activeTab?: ScoutingHubV2TabId;
   onActiveTabChange?: (tab: ScoutingHubV2TabId) => void;
   hideSubNav?: boolean;
+  /** Scouting-Nebel fuer diesen Spielstand aus (Testschalter): alle Werte exakt, Slots und Tempo ohne Wirkung. */
+  scoutingNebelAus?: boolean;
   onOpenMarket: () => void;
   onOpenFacilities?: () => void;
   onOpenPlayer: (playerId: string) => void;
@@ -90,6 +110,3 @@ export type ScoutingHubV2ClientProps = {
   selectedReportPlayerId?: string | null;
   onSelectReportPlayer?: (playerId: string) => void;
 };
-
-/** @deprecated Use ScoutingHubV2ClientProps — kept for import stability during preview rollout */
-export type ScoutingCenterV2ClientProps = ScoutingHubV2ClientProps;
