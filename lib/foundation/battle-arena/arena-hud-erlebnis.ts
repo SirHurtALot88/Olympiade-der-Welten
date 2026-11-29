@@ -130,7 +130,7 @@ export const HUD_RANGTREUE_JE_SPIEL: Readonly<Record<string, number>> = {
   fechten: 0.87,
   staffel: 0.958,
   "takeshis-castle": 0.844,
-  "time-trial": 0.933,
+  "time-trial": 0.932,
   spurt: 0.89,
   climbing: 0.815,
   football: 0.818,

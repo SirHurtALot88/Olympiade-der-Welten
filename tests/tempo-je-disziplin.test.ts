@@ -6,9 +6,12 @@
  * data/generated/tempo-je-disziplin.json. Dieser Test liest die abgelegte Messung und prueft
  *   1. der Faktor, mit dem gemessen wurde, steht noch in der Engine (ANZEIGE_BREMSE bzw. ZEIT_DEHNUNG) -- wer die Tabelle
  *      aendert, misst neu;
- *   2. die gemessene Anzeige-Dauer liegt im Band 60-150 s, ausser eine begruendete Ausnahme (Chris-Vorgabe) steht im Eintrag;
- *   3. der Wertungs-Fingerabdruck GESAMT ist unveraendert (die Angleichung bewegt nur die Anzeige).
- * Doku: docs/design/tempo-je-disziplin-28-11.md.
+ *   2. die gemessene Anzeige-Dauer liegt im Zielband (seit 29.11. 180-360 s, Chris: "wenigstens irgendwo zwischen 3 und 5 Minuten
+ *      ... oder 6"), ausser eine begruendete Ausnahme steht im Eintrag (Chris-Vorgabe oder Inhalt zu kurz, Vorschlag in der Doku);
+ *   3. Spurt, Staffel (auch als Pod), Takeshi (auch als Pod) und Zeitfahren liegen ohne Ausnahme bei mindestens 3 Minuten;
+ *   4. der Wertungs-Fingerabdruck laeuft fehlerfrei (die Angleichung bewegt nur die Anzeige).
+ * Doku: docs/design/tempo-je-disziplin-28-11.md, docs/design/spieldauer-angleichen-29-11.md (Dauer seit 29.11. mit
+ * scripts/miss-spieldauer.mjs: Sechzigstel bis vorbei() x ANZEIGE_BREMSE, gegengeprueft mit der Playwright-Uhr).
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -20,6 +23,7 @@ const ENGINE = readFileSync(path.join(WURZEL, "public/mockups/battle-mode.engine
 const MESSUNG = JSON.parse(readFileSync(path.join(WURZEL, "data/generated/tempo-je-disziplin.json"), "utf8")) as {
   band: { dauerS: [number, number]; laufMittel: [number, number] };
   fingerabdruckGesamt: string;
+  pods?: Record<string, { dauerS: number }>;
   disziplinen: Record<
     string,
     {
@@ -67,10 +71,25 @@ describe("Tempo je Disziplin", () => {
   });
 
   it("neu angepasste Disziplinen laufen nicht mehr schneller als vorher geplant (kein stiller Rueckfall)", () => {
-    // Die Angleichung betrifft genau diese sechs (zwei davon als Dehnung); eine siebte Bremse ohne neue Messung faellt hier auf.
-    const erwartet = ["climbing", "spurt", "takeshis-castle"];
-    expect(Object.keys(bremse).sort()).toEqual(erwartet);
-    expect(Object.keys(dehnung).filter((k) => ["i-spy", "eiskunstlauf"].includes(k)).sort()).toEqual(["eiskunstlauf", "i-spy"]);
+    // Bremse nur noch Climbing und Takeshi (der Spurt-Raffer ist seit 29.11. zurueck); eine dritte Bremse ohne neue Messung faellt
+    // hier auf. Dehnung neu fuer Tennis (29.11.), I-Spy/Eiskunstlauf seit 28.11.
+    expect(Object.keys(bremse).sort()).toEqual(["climbing", "takeshis-castle"]);
+    expect(Object.keys(dehnung).filter((k) => ["i-spy", "eiskunstlauf", "tennis"].includes(k)).sort()).toEqual(["eiskunstlauf", "i-spy", "tennis"]);
+  });
+
+  it("kein Raffer mehr: kein Anzeige-Faktor unter 1 (Chris 29.11.: Spurt, Staffel, Takeshi nicht kuerzer)", () => {
+    for (const [id, f] of Object.entries(bremse)) expect(f, `${id}: ANZEIGE_BREMSE`).toBeGreaterThanOrEqual(1);
+  });
+
+  it("Spurt, Staffel, Takeshi und Zeitfahren dauern mindestens 3 Minuten (auch als Vierer-Pod)", () => {
+    for (const id of ["spurt", "staffel", "takeshis-castle", "time-trial"]) {
+      const e = MESSUNG.disziplinen[id]!;
+      expect(e.ausnahmeDauer, `${id}: keine Ausnahme erlaubt`).toBeUndefined();
+      expect(e.nachher.dauerS!, `${id}: ${e.nachher.dauerS} s`).toBeGreaterThanOrEqual(180);
+    }
+    for (const id of ["staffel", "takeshis-castle"]) {
+      expect(MESSUNG.pods?.[id]?.dauerS, `${id}-Pod`).toBeGreaterThanOrEqual(180);
+    }
   });
 
   it("Anzeige-Dauer bei 1x im Band, Ausnahmen sind begruendet", () => {

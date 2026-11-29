@@ -54080,7 +54080,9 @@
   // Gewaehlt wird EINMAL je Rennen in bauSpurt() (`bahnZfStrecke`, mit M.sichern()/M.zurueck() gesichert).
   const ZF_STRECKE_KONSTANTE=Object.freeze({
     alt:Object.freeze({regel:"alt", faktor:1, startAbstand:0.8}),
-    lang:Object.freeze({regel:"lang", faktor:1.4, startAbstand:2.6})
+    // Startabstand 2,6 -> 3,0 Sim-s (29.11., Chris: „beim Zeitfahren kannst du auf 3 Sekunden Abstand gehen“; innerhalb von „lang“, weil
+    // noch kein Spielstand den Stempel traegt -- docs/design/spieldauer-angleichen-29-11.md).
+    lang:Object.freeze({regel:"lang", faktor:1.4, startAbstand:3.0})
   });
   let ZF_STRECKE_EXPLIZIT=null;
   let bahnZfStrecke=ZF_STRECKE_KONSTANTE.alt;
@@ -61932,7 +61934,11 @@
     // (scripts/miss-tempo-je-disziplin.mjs: I-Spy: Figuren laufen im Median 3,7 Figurenhoehen/s, ein Zehntel der Laeufe ueber 15; Eiskunstlauf
     // 3,2). Eine Buehne hat keine Render-Interpolation (viMische), ANZEIGE_BREMSE gaebe ihr deshalb ungleichmaessige Ticks je
     // Bild; hier verkleinert die Dehnung stattdessen den Zeitschritt JEDES Ticks -- gleichmaessig, und nur Anzeige.
-    "i-spy":2.1, eiskunstlauf:1.35
+    // SPIELDAUER ANGLEICHEN (29.11., docs/design/spieldauer-angleichen-29-11.md; Chris: Spiele "wenigstens irgendwo zwischen 3 und 5
+    // Minuten", Basketball als Massstab): I-Spy 2,1 -> 3,0 (128 -> 183 s, Lauf 4,9 -> ~3,4 Figurenhoehen/s, also eher lesbarer) und
+    // Tennis neu 3,0 (62 -> 186 s; die Spieler sprinteten zum Ball mit p95 ~10 Figurenhoehen/s, ein Ballwechsel dauerte 0,5 s).
+    // Gemessen mit scripts/miss-spieldauer.mjs (Sechzigstel bis vorbei() und Playwright-Uhr) und miss-tempo-je-disziplin.mjs.
+    "i-spy":3.0, eiskunstlauf:1.35, tennis:3.0
     // (alter Kommentar zu I-Spy, bis 27.11.:) I-SPY (PR 4, Ton und Politur, Bauplan 7.2 "ZEIT_DEHNUNG"): geprueft, BEWUSST NICHT
     // GESETZT. BUEHNE_ART["i-spy"].rundenDauer ist 60/(8*6*2)=0,625s -- exakt derselbe Wert
     // wie Breaking (rundenDauer:0,625, ebenfalls kein Eintrag hier) und laenger als
@@ -61964,7 +61970,11 @@
   // ZEITFAHREN OHNE RAFFER (28.11., docs/design/zeitfahren-laenger-28-11.md): der Raffer 0,7 vom selben Tag lief Chris' Wunsch
   // entgegen („strecken noch was laenger ... mehr fokus auf einzelne“). Das Zeitfahren bekommt keinen Faktor unter 1 mehr; die
   // Dauer kommt aus der langen Strecke und dem groesseren Startabstand (Stempel `zeitfahrenStrecke`).
-  const ANZEIGE_BREMSE={"takeshis-castle":2, climbing:1.7, spurt:0.75};
+  // SPIELDAUER ANGLEICHEN (29.11., docs/design/spieldauer-angleichen-29-11.md): Chris: Spurt, Staffel und Takeshi "sollen nicht unbedingt
+  // kuerzer werden ... wenigstens irgendwo zwischen 3 und 5 Minuten". Der Spurt-Raffer 0,75 vom 28.11. ist zurueckgenommen (161 -> 215 s),
+  // Takeshi von 2 auf 3,3 (Pod 112 -> 185 s, Duell 120 -> 198 s; 3,2 gab im Pod nur 179 s). Die Figuren laufen damit langsamer als das
+  // Band 1-3 Figurenhoehen/s (Median 0,44) -- der saubere Weg ist ein laengerer Kurs (Vorschlag 5.11 der Doku), dann zurueck auf 2.
+  const ANZEIGE_BREMSE={"takeshis-castle":3.3, climbing:1.7};
   // Nur das Format, das gemessen wurde: Spurt klassisch (Hatz/HYROX haben eigene Dauer-Ziele, E2) und Climbing Canyon (das
   // alte Format bleibt wie es war). Battlefield bekommt keine Bremse: das Pod-Format (Ziel 3:30) laeuft unter derselben Disziplin.
   const anzeigeBremse=()=>{
