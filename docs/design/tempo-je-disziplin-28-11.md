@@ -2,7 +2,7 @@
 
 Auslöser (Chris): „bei einigen diszis ist die pace viel zu hoch wie bei ispy“ und „bei anderen ist sie zu langsam von der
 Bewegungsgeschwindigkeit her“. Gemeint ist die **gezeigte** Geschwindigkeit bei Tempo 1×. Die Wertung bleibt unberührt:
-Fingerabdruck GESAMT `bcabd8088b9d` vorher wie nachher, alle Schutzsummen gleich; Anzeige-Treue (gezeigt = gebucht) für I-Spy
+Fingerabdruck GESAMT `bcabd8088b9d` vorher wie nachher (auf main nach dem Merge mit Basketball, Verletzung und Kampf ebenso unverändert: `aaad43ff834a`), alle Schutzsummen gleich; Anzeige-Treue (gezeigt = gebucht) für I-Spy
 und Eiskunstlauf 12/12.
 
 ## Messung
