@@ -137,6 +137,12 @@ services:
       OLY_BOARD_ERWARTUNG_ANKER: ${OLY_BOARD_ERWARTUNG_ANKER:-}
       OLY_ERWARTUNGSRANG_AUFSTEIGER: ${OLY_ERWARTUNGSRANG_AUFSTEIGER:-}
       OLY_KI_KERNSCHUTZ: ${OLY_KI_KERNSCHUTZ:-}
+      # Weitere Wirtschafts-Rueckwege (lib/resolve/wirtschafts-regeln.ts; Fund Saisonwechsel-E2E 29.11.: kamen bisher nicht im Container an).
+      # Leer = neu; "alt"/"aus" = neue Saisons bekommen die alte Regel; OLY_KI_VERTRAGSPLAN=aus-sofort ist die Notbremse.
+      OLY_KI_RESTGEHALT: ${OLY_KI_RESTGEHALT:-}
+      OLY_KI_VERKAUF_SCHWELLEN: ${OLY_KI_VERKAUF_SCHWELLEN:-}
+      OLY_KI_VERTRAGSPLAN: ${OLY_KI_VERTRAGSPLAN:-}
+      OLY_TOEPFE_AB_SAISON_1: ${OLY_TOEPFE_AB_SAISON_1:-}
       # Startbudget-Staffel (22.11., docs/design/startbudget-staffel-22-11.md): leer = neue Spiele bekommen den Aufschlag auf die Startkasse, "aus" = Rueckweg (neue Spiele ohne). Nur Server; die Regel steht im Spielstand (seasonState.startbudgetStaffel).
       OLY_STARTBUDGET_STAFFEL: ${OLY_STARTBUDGET_STAFFEL:-}
       # Formkarten Plus/Minus (22.11., docs/design/formkarten-plusminus-22-11.md): leer = Standard (neue Saisons bekommen die Regel
