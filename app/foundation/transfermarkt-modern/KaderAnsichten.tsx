@@ -1,5 +1,6 @@
 "use client";
 
+import SpielerBildUndFigur from "@/app/foundation/shared/SpielerBildUndFigur";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -298,6 +299,10 @@ export default function KaderAnsichten(props: Props) {
           modus === "verkauf" ? (
             <>
               <div className="pk"><h2>{gewaehlt.name} verkaufen</h2><span className="sp" /><button type="button" className="knopf klein" onClick={() => props.onProfil(gewaehlt.playerId)} title="Profil öffnen (Enter oder nochmal klicken)" data-testid="tm-kader-profil">Profil ›</button><span className="gk">Stamm in {stamm} Disziplinen</span></div>
+              <div className="vk-bildkopf" data-testid="tm-verkauf-bildkopf">
+                <SpielerBildUndFigur playerId={gewaehlt.playerId} name={gewaehlt.name} portraitUrl={gewaehlt.portraitUrl ?? null} hoehe="calc(7 * var(--u))" />
+                <span><em>{gewaehlt.className} · {gewaehlt.race ?? ""}</em><b>{gewaehlt.name}</b></span>
+              </div>
               <div className="fb" style={{ overflow: "auto" }}>
                 <h4>Erlös</h4>
                 {vorschauLaedt && !vorschau && <div className="hin">Vorschau lädt …</div>}

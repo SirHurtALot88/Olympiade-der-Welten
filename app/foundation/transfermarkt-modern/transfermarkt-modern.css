@@ -566,3 +566,25 @@
 .tmk .fw .z b small{display:block;text-align:right;font-size:calc(.72 * var(--u));color:var(--leise);font-weight:400}
 /* Fenster auf Body-Ebene (Kader, Drawer, Spielerseite, Saisonfinale): nur die Tokens von `.tmk`, keine eigene Flaeche. */
 .tmk.tmk-tisch-host{position:fixed;inset:0;height:0;border:0;background:transparent;overflow:visible;z-index:1200;--tmk-breite:calc(100vw - 96px);--tmk-hoehe:calc(100vh - 110px)}
+
+/* Verhandlungsfenster (29.11.): Porträt UND Figur im Kopf, rechts neben dem Namen. */
+.tmk .dlg .buehne-f .bf-paar{position:absolute;right:calc(1.2 * var(--u));bottom:calc(.5 * var(--u));z-index:1}
+.tmk .dlg .buehne-f .txt{top:calc(.8 * var(--u));bottom:auto;right:calc(.9 * var(--u));max-width:none}
+/* Sichtprüfung 29.11.: die Eignungszeile brach bei 11u Breite um („PP“ allein in der zweiten Zeile). */
+.tmk .dlg .buehne-f .txt small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tmk .dlg .buehne-f .txt h3{display:none}
+.tmk .vk-bildkopf{display:flex;align-items:flex-end;gap:calc(.9 * var(--u));padding:calc(.6 * var(--u)) calc(.9 * var(--u));border-bottom:1px solid var(--linie);flex:none}
+.tmk .vk-bildkopf span:not(.sbf){display:flex;flex-direction:column;gap:calc(.2 * var(--u));min-width:0}
+.tmk .vk-bildkopf em{font-style:normal;font-size:calc(.72 * var(--u));letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:700}
+.tmk .vk-bildkopf b{font:400 calc(1.5 * var(--u))/1 var(--haus);color:var(--creme)}
+.tmk .chance{transform:none;border-radius:calc(.3 * var(--u))}
+.tmk .chance-legende{display:flex;flex-wrap:wrap;gap:calc(.2 * var(--u)) calc(.9 * var(--u));font-size:calc(.85 * var(--u));color:var(--leise)}
+.tmk .chance-legende span{display:inline-flex;align-items:center;gap:calc(.35 * var(--u));white-space:nowrap}
+.tmk .chance-legende span i{width:calc(.7 * var(--u));height:calc(.7 * var(--u));border-radius:50%;display:inline-block}
+.tmk .chance-legende .ja i{background:var(--gut)}
+.tmk .chance-legende .nf i{background:var(--acht)}
+.tmk .chance-legende .no i{background:var(--warn)}
+.tmk .chance-legende b{color:var(--tinte);font-weight:700}
+.tmk .dlg .buehne-f .txt{display:flex;flex-direction:column;gap:calc(.15 * var(--u))}
+.tmk .dlg .dsp:empty{display:none}
+.tmk .dlg .buehne-f ~ .dsp:not(:last-child){flex:0 0 auto}

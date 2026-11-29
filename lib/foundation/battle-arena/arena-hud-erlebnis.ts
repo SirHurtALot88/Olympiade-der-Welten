@@ -81,6 +81,10 @@ export type HudMotorStand = {
   seiten: [number, number] | null;
   /** Bahn: die Zeitsummen beider Seiten als Text („7:02,2 gegen 5:21,4“, Hochrechnung waehrend des Rennens). */
   zusatz: string | null;
+  /** Bahn: `seiten` ist die Punktesumme (Ein Mass, Zeiten nur Info). */
+  einMass?: boolean;
+  /** Bahn, alte Regel des Zeitfahrens: die Zeitsumme entscheidet, `seiten` ist nur 1/0. */
+  zeitMass?: boolean;
 };
 
 /** Regel fuer den Zustand (Chris' Mockup 28.11., Empfehlung uebernommen). */
@@ -344,4 +348,15 @@ export function andereSpieleFertigBei(heimTeamId: string, gastTeamId: string): n
 /** Team-Punkte aus einem Stand (2/1/0, Chris 30.08.). */
 export function teamPunkteAusStand(a: number, b: number): [number, number] {
   return a > b ? [2, 0] : a < b ? [0, 2] : [1, 1];
+}
+
+/**
+ * Liegt Seite `seite` in diesem Duell vorn (gewonnen oder laufend in Führung)? Für die Zustandsmarke: wer sein Duell gewinnt,
+ * „läuft“ nicht „nicht“ – höchstens „unter Wert“ (Abgleich 29.11.: Crumbsage 8:2 als „läuft nicht“).
+ */
+export function duellVorn(d: Pick<HudMotorDuell, "status" | "stand" | "punkte">, seite: 0 | 1): boolean {
+  if (d.status === "fertig" && d.punkte != null) return seite === 0 ? d.punkte > 0.5 : d.punkte < 0.5;
+  if (d.stand) return seite === 0 ? d.stand[0] > d.stand[1] : d.stand[1] > d.stand[0];
+  if (d.punkte != null) return seite === 0 ? d.punkte > 0.5 : d.punkte < 0.5;
+  return false;
 }

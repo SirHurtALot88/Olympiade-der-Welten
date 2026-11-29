@@ -14,11 +14,13 @@ import {
   hudWertungsMass,
   hudZustand,
   parseStand,
+  duellVorn,
 } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
 import { arenaPpsQuantile, ppFuerArenaBoxscoreEintrag } from "@/lib/resolve/arena-pp-referenz";
 import { computeIndividualBoxscorePpsFromFixtureResults } from "@/lib/resolve/battle-mode-arena-team-points";
 import { wertungsModusAnzeige } from "@/lib/resolve/wertungs-modus";
 import type { ArenaFixtureResult } from "@/lib/battle/arena-headless-runner";
+import { FORTSETZUNG_PIXEL, planeFortsetzung } from "@/app/foundation/battle-arena/arena-szenen-fortsetzung";
 
 /**
  * ARENA-HUD „SPIELERLEBNIS“ (28.11., docs/design/arena-hud-bau-28-11.md): die Rechnung hinter dem HUD.
@@ -219,17 +221,46 @@ describe("Keine Verdeckung, eine Meldung zur Zeit (PM-Sichtpruefung 28.11.)", ()
   const quelle = readFileSync(join(process.cwd(), "app/foundation/battle-arena/ArenaHudErlebnis.tsx"), "utf8");
   const css = readFileSync(join(process.cwd(), "app/foundation/battle-arena/arena-hud-erlebnis.css"), "utf8");
   const motor = readFileSync(join(process.cwd(), "public/mockups/battle-mode.engine.js"), "utf8");
-  it("mit Spielerkarten steht die Leinwand zwischen den Kartenspalten (Rand >= Spaltenbreite + Aussenrand), HUD klein gibt die Breite zurueck", () => {
+  it("die Leinwand steht ueber die volle Breite, die Spielerkarten liegen als Overlay darueber (Chris 29.11., ersetzt die Raender vom 28.11.)", () => {
     expect(quelle).toContain('wurzel.toggleAttribute("data-hud-karten", !s.pod && s.spieler.length > 0)');
-    const m = css.match(/\[data-hud-karten\]:not\(\[data-hud-klein\]\) #p2 \.arenaHaupt\{\s*padding-left:calc\(([\d.]+)\*var\(--r\)\);padding-right:calc\(([\d.]+)\*var\(--r\)\)/);
-    expect(m).not.toBeNull();
-    const spalte = Number(css.match(/\.oly-hud-erlebnis \.kol\{top:[^;]+;width:calc\(([\d.]+)\*var\(--r\)\)/)![1]);
-    const aussen = Number(css.match(/\.oly-hud-erlebnis \.kol\.l\{left:calc\(([\d.]+)\*var\(--r\)\)/)![1]);
-    expect(Number(m![1])).toBeGreaterThanOrEqual(spalte + aussen);
-    expect(Number(m![2])).toBeGreaterThanOrEqual(spalte + aussen);
+    // Keine Raender mehr fuer die Kartenspalten: die Leinwand schrumpft nicht, wenn Karten da sind.
+    expect(css).not.toMatch(/\[data-hud-karten\][^{]*#p2 \.arenaHaupt\{[^}]*padding-(left|right)/);
+    expect(css).not.toMatch(/#p2 \.arenaHaupt\{[^}]*padding-(left|right):calc\((?!0)/);
+    // Die Szene setzt sich hinter Stand und Leisten fort (unter der Leinwand, ueber der Buehne).
+    expect(quelle).toContain('ziel.className = "oly-arena-fortsetzung"');
+    expect(css).toMatch(/#p2 \.frame>\.oly-arena-fortsetzung\{[^}]*position:absolute[^}]*z-index:0[^}]*pointer-events:none/);
+    expect(css).toMatch(/#p2 \.frame>\.arenaHaupt\{position:relative;z-index:1;background:transparent\}/);
+  });
+  it("Spielerkarten ein-/ausblendbar: Taste S und Knopf in der Bedienleiste, je Betrachter gemerkt, Standard eingeblendet", () => {
+    expect(quelle).toContain('export const SPIELERKARTEN_TASTE = "s";');
+    expect(quelle).toContain("k === SPIELERKARTEN_TASTE && !ev.repeat");
+    expect(quelle).toMatch(/knopf\("spieler", "spl", "Spieler", "S", karten,/);
+    expect(quelle).toContain('<symbol id="ohe-spl"');
+    expect(quelle).toContain('${karten ? "" : "ohne-karten"}');
+    expect(css).toContain(".oly-hud-erlebnis.ohne-karten .kol{display:none!important}");
+    // Browser-Speicher nur in try/catch; ohne Eintrag (oder ohne Speicher) sind die Karten an.
+    expect(quelle).toMatch(/try \{\s*return window\.localStorage\.getItem\(SPIELERKARTEN_SPEICHER\) !== "aus";\s*\} catch \{\s*return true;/);
+    expect(quelle).toMatch(/try \{\s*window\.localStorage\.setItem\(SPIELERKARTEN_SPEICHER/);
+    // S ist frei: weder die Tasten des HUD (1-4, H, F, Esc, Leertaste, T) noch die des Motors (L, 0-9, T, F, K, Pfeile) belegen es.
+    expect(quelle).not.toMatch(/k === "s"|ev\.key === "s"|ev\.key === "S"/);
+    expect(motor).not.toMatch(/k===\s*"s"|k==="S"|ev\.key==="s"|ev\.key==="S"/);
+  });
+  it("Fortsetzung: die Streifen ringsum und das Bild fuellen den Puffer genau (kein Rand bleibt leer)", () => {
+    for (const [rw, rh, bild] of [
+      [1848, 1024, { x: 0, y: 192, w: 1848, h: 700 }],
+      [2488, 1384, { x: 0, y: 256, w: 2488, h: 943 }],
+      [1638, 1056, { x: 0, y: 171, w: 1638, h: 621 }],
+      [3000, 900, { x: 400, y: 100, w: 2200, h: 834 }],
+    ] as const) {
+      const f = 1 / FORTSETZUNG_PIXEL;
+      const p = planeFortsetzung({ w: rw, h: rh }, bild, f);
+      expect(p.oben + p.bild.h + p.unten).toBeCloseTo(Math.round(rh * f), 6);
+      expect(p.links + p.bild.w + p.rechts).toBeCloseTo(Math.round(rw * f), 6);
+      expect(Math.min(p.oben, p.unten, p.links, p.rechts)).toBeGreaterThanOrEqual(0);
+    }
   });
   it("das Banner des Motors steht ueber der Leinwand und schweigt, solange der eigene Einblender laeuft", () => {
-    expect(css).toMatch(/\.arenaraum>\.bbugcallout\{\s*top:auto!important;bottom:calc\(100% \+/);
+    expect(css).toMatch(/\.arenaraum>\.bbugcallout\{\s*top:calc\(\.6\*var\(--r\)\)!important;bottom:auto;/);
     expect(css).toMatch(/\[data-hud-einb\] #p2 \.arenaraum>\.bbugcallout\{visibility:hidden\}/);
     expect(quelle).toContain('toggleAttribute("data-hud-einb", !!einblender)');
   });
@@ -238,5 +269,57 @@ describe("Keine Verdeckung, eine Meldung zur Zeit (PM-Sichtpruefung 28.11.)", ()
     expect(motor).toContain('const tennisStand=BB().tennis?tennisRubberPunkte(u,false):null;');
     expect(motor).toContain('schrift(pz.eigen+(pz.eigen===1?" Punkt":" Punkte")');
     expect(motor).not.toContain('schrift((v>0?"+":"")+v+" Punkt"');
+  });
+});
+
+describe("Abgleich Arena-HUD, Runde 2 (29.11.)", () => {
+  const quelle = readFileSync(join(process.cwd(), "app/foundation/battle-arena/ArenaHudErlebnis.tsx"), "utf8");
+  const css = readFileSync(join(process.cwd(), "app/foundation/battle-arena/arena-hud-erlebnis.css"), "utf8");
+  const motor = readFileSync(join(process.cwd(), "public/mockups/battle-mode.engine.js"), "utf8");
+  it("1. Zeitfahren: der Stand steht im gebuchten Mass (Punktesumme), Zeitsummen nur als Info", () => {
+    // Der Motor sagt dem HUD, welches Mass gilt; Buchung (spieleBahn) und HUD lesen dieselben `seiten` aus bahnTeamstand().
+    expect(motor).toContain("basis.einMass=!!(st&&st.einMass);");
+    expect(motor).toContain('basis.zeitMass=BA().wertung==="zeit"&&!(st&&st.einMass);');
+    expect(quelle).toContain('const zahlA = stand.zeitMass ? (zeitSummen ? zeitSummen[1]!.trim() : "–") : zahlen ? zahlText(zahlen[0]) : "–";');
+    expect(quelle).toContain("`${fuehrtKurz} führt · ${de1(Math.abs(zahlen[0] - zahlen[1]))} Pkt`");
+    expect(quelle).toContain('className="zinfo"');
+  });
+  it("2. Team-Score-Band: Balkenlaenge nach dem gebuchten Mass, Abschnitte als Anteil am Impact beschriftet", () => {
+    expect(quelle).toContain("(zahlen![t]! / mxMass) * 100");
+    expect(quelle).toContain("Balken = Stand der Wertung · Abschnitte = Anteil am Impact des Teams");
+  });
+  it("3. Tennis: Doppel heisst Doppel, Leinwand zaehlt Duelle wie das HUD, beide Seiten zeigen dasselbe Duell gross", () => {
+    expect(quelle).toContain('duell.a.length > 1 || duell.b.length > 1 ? "Doppel"');
+    expect(quelle).toContain("if (fokusBrett != null) return l.find((x) => x.brett === fokusBrett)?.key ?? null;");
+    expect(motor).toContain('(tnDoppel?"Doppel · ":"")+"Duell "+(Math.max(0,tnSchluessel.indexOf(tnDuell))+1)+" von "+tnSchluessel.length');
+  });
+  it("4. Wertungsband: der Satz bricht zweizeilig um statt abgeschnitten zu werden", () => {
+    expect(css).toMatch(/\.mass \.satz\{white-space:normal;[^}]*-webkit-line-clamp:2/);
+  });
+  it("5. Spieler ohne Portraet: Initialen statt leerem Feld", () => {
+    expect(quelle).toContain('<span className={`por leerb ini ${cls ?? ""}`} aria-hidden="true"><i>{initialen(name)}</i></span>');
+    expect(quelle).not.toContain('style.visibility = "hidden"');
+    expect(quelle).not.toMatch(/<Por src=\{[^}]+\} \/>/);
+  });
+  it("6. Leistungsblatt: Spaltenbreiten in --r (Kopf und Zeilen gleich), volle Breite, Zustands-Chips", () => {
+    expect(quelle).toContain('["imp", "Impact", "calc(4.4*var(--r))", true]');
+    expect(quelle).not.toMatch(/\["imp", "Impact", "[\d.]+em"/);
+    expect(css).toContain('.oly-hud-erlebnis .bogen[data-blatt="leistung"]{left:calc(.8*var(--r));right:calc(.8*var(--r))}');
+  });
+  it("7. wer sein Duell gewinnt oder vorn liegt, laeuft nicht \"nicht\" (hoechstens unter Wert)", () => {
+    expect(duellVorn({ status: "fertig", stand: [8, 2], punkte: 1 }, 0)).toBe(true);
+    expect(duellVorn({ status: "fertig", stand: [8, 2], punkte: 1 }, 1)).toBe(false);
+    expect(duellVorn({ status: "live", stand: [2, 6], punkte: 0 }, 1)).toBe(true);
+    expect(duellVorn({ status: "live", stand: [3, 3], punkte: 0.5 }, 0)).toBe(false);
+    expect(duellVorn({ status: "offen", stand: null, punkte: null }, 0)).toBe(false);
+    expect(quelle).toContain('if (d && duellVorn(d, x.seite)) x.zustand = "schw";');
+  });
+  it("8. Bahn: Schwebetexte werden ausgeduennt (hoechstens 4, je Text 2), nur beim Zeichnen", () => {
+    expect(motor).toContain("const BAHN_FLOAT_MAX=4,BAHN_FLOAT_JE_TEXT=2;");
+    expect(motor).toContain("if(!bahnFloatZeigen.has(f))continue;");
+  });
+  it("9. Zeitfahren: Rampenuhr und Hot Seat stehen mittig oben, nicht in den Ecken unter den Kartenspalten", () => {
+    expect(motor).toContain("const x0=Math.max(10,W/2-(w+(hsT?12+tw:0))/2);");
+    expect(motor).not.toContain("zfRundRechteck(10,ky,w,24,6)");
   });
 });
