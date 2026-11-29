@@ -162,6 +162,6 @@ describe("Breaking-Format: mehrere Spieltage ohne Neuladen (Review 22.11.)", () 
   it("der Buchungsdienst schreibt den Breaking-Stempel fest", async () => {
     const { readFileSync } = await import("node:fs");
     const quelle = readFileSync("lib/resolve/legacy-matchday-result-apply-service.ts", "utf8");
-    expect(quelle).toMatch(/stempleBreakingFormat\(stempleBasketballPuste\(stempleHockeyTorwart\(stempleClimbingFormat\(stempleBattlefieldFormat\(/);
+    expect(quelle).toMatch(/stempleBreakingFormat\(stempleBasketballRegel\(stempleBasketballPuste\(stempleHockeyTorwart\(stempleClimbingFormat\(stempleBattlefieldFormat\(/);
   });
 });
