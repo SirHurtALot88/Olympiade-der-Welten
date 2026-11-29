@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import "./arena-hud-erlebnis.css";
@@ -810,19 +810,37 @@ export default function ArenaHudErlebnis({
   // Wertungsbild
   let viz: ReactNode = null;
   if (istPod) {
-    const teams = stand.pod?.teams ?? null;
+    const teams = stand.pod?.art === "mini-dm" ? null : stand.pod?.teams ?? null;
+    const eigenerPodName = teamsById.get(ownTeamId ?? heimTeamId)?.name;
     viz = teams ? (
       <div className="pods">
         {[...teams].sort((a, b) => (a.platz ?? 9) - (b.platz ?? 9)).map((t) => (
-          <div key={t.seite} className={`podt ${t.platz === 1 ? "vorn" : ""}`}>
+          <div key={t.seite} className={`podt ${t.platz === 1 ? "vorn" : ""} ${eigenerPodName && t.name === eigenerPodName ? "eigen" : ""} ${t.pct != null || t.info != null ? "mitbalken" : ""} ${t.raus ? "raus" : ""}`} style={t.farbe ? ({ ["--pod-farbe" as string]: t.farbe } as CSSProperties) : undefined}>
             <i className="t">{t.platz ?? "–"}.</i>
             <b>{t.name}</b>
-            <span className="t">{t.anzeige}</span>
+            {t.lebend && t.info != null ? <span className="leb" title="Lebende">{t.lebend.map((l, i) => <i key={i} className={l ? "an" : ""} />)}</span> : null}
+            <span className="t">{t.raus ? "raus" : t.anzeige}</span>
+            {t.pct != null ? (
+              <>
+                <small className="pz">{t.ziel ?? 0} im Ziel{t.liga != null ? <em>+{t.liga} Pkt</em> : null}</small>
+                <u className="pb"><s style={{ width: `${t.pct}%` }} /></u>
+              </>
+            ) : null}
+            {t.info != null ? (
+              <small className="pz bf">
+                {t.orte ? (
+                  <span className="orte" aria-hidden="true">
+                    {t.orte.map((o, i) => <i key={i} className={`${o.mein ? "mein" : ""} ${o.doppelt ? "dopp" : ""} ${o.gefahr ? "gefahr" : ""}`}>{o.doppelt ? "×2" : ""}</i>)}
+                  </span>
+                ) : null}
+                <span className="info">{t.info}</span>
+              </small>
+            ) : null}
           </div>
         ))}
       </div>
     ) : (
-      <div className="podleer">Vier-Ecken-Kampf · der Stand steht auf der Bühne darunter</div>
+      <div className="podleer">Vier-Ecken-Kampf · Punkte und Paarungen (Runde 1 bis 6): Tab halten</div>
     );
   } else if (stand.duelle && stand.duelle.length) {
     viz = (
@@ -912,7 +930,7 @@ export default function ArenaHudErlebnis({
         {discName}
       </span>
       <b>{stand.pod?.art === "mini-dm" ? "Vier-Ecken-Kampf" : stand.done ? "Ende" : istDuellBild && stand.duelle ? (() => { const i = stand.duelle!.findIndex((d) => d.dran || d.status === "live"); return i >= 0 ? `Duell ${i + 1} von ${stand.duelle!.length}` : stand.laeuft ? "läuft" : "bereit"; })() : stand.uhr || (stand.laeuft ? "läuft" : "bereit")}</b>
-      <small>{stand.pod?.art === "mini-dm" ? "vier Runden · eine je Rolle" : stand.done ? "Endstand" : fuehrtText ?? [stand.phase, stand.suffix].filter(Boolean).join(" · ")}</small>
+      <small title={stand.done ? undefined : [stand.phase, stand.suffix].filter(Boolean).join(" · ")}>{stand.pod?.art === "mini-dm" ? "vier Runden · eine je Rolle" : stand.done ? "Endstand" : fuehrtText ?? [stand.phase, istPod ? (stand.suffix ?? "").replace(/^4-Team-Rennen · /, "") : stand.suffix].filter(Boolean).join(" · ")}</small>
     </div>
   );
 
@@ -1031,7 +1049,7 @@ export default function ArenaHudErlebnis({
                 <small>Vierergruppe</small>
               </div>
             </div>
-            <div className="pt">{(() => { const t = stand.pod?.teams?.find((x) => x.seite === 0); return t?.platz ? `${t.platz}.` : ""; })()}</div>
+            <div className="pt">{(() => { const eigen = teamsById.get(ownTeamId ?? heimTeamId)?.name; const t = stand.pod?.teams?.find((x) => x.name === eigen) ?? (eigen ? null : stand.pod?.teams?.find((x) => x.seite === 0)); return t?.platz ? `${t.platz}.` : ""; })()}</div>
             {mitte}
             <div className="pt g">{stand.done ? "Ende" : stand.laeuft ? "live" : ""}</div>
             <div className="tm g">
@@ -1192,7 +1210,7 @@ export default function ArenaHudErlebnis({
             ) : blatt === "tabelle" ? (
               <BlattTabelle liveTabelle={liveTabelle} ownTeamId={ownTeamId} ligaName={kontext?.ligaName ?? null} bereitsGewertet={!!kontext?.bereitsGewertet} />
             ) : blatt === "leistung" ? (
-              <BlattLeistung spieler={spieler} alle={alle} teamName={(t) => team(t)?.name ?? ""} sortierung={sortierung} setSortierung={setSortierung} chassis={stand.chassis} istPod={istPod} podTeams={stand.pod?.teams ?? null} fertig={stand.done && spieler.length > 0 && spieler.every((x) => x.gebucht)} />
+              <BlattLeistung spieler={spieler} alle={alle} teamName={(t) => team(t)?.name ?? ""} sortierung={sortierung} setSortierung={setSortierung} chassis={stand.chassis} istPod={istPod} podTeams={stand.pod?.teams ?? null} podPaarungen={stand.pod?.paarungen ?? null} fertig={stand.done && spieler.length > 0 && spieler.every((x) => x.gebucht)} />
             ) : (
               <BlattVerlauf wurzel={ziele.wurzel} />
             )}
@@ -1392,10 +1410,13 @@ function BlattLeistung({
   istPod,
   fertig,
   podTeams,
+  podPaarungen,
 }: {
   fertig: boolean;
   /** Vierergruppen (Pods): die Teams mit Platz und Anzeige aus dem Motor, statt Spielerzeilen. */
   podTeams: Array<{ seite: number; name: string; platz: number | null; anzeige: string }> | null;
+  /** Mini-DM: die Paarungsliste (Runde 1 bis 6) des Motors. */
+  podPaarungen?: Array<{ titel: string; text: string }> | null;
   spieler: SpielerModell[];
   alle: SpielerModell[];
   teamName: (t: 0 | 1) => string;
@@ -1404,10 +1425,10 @@ function BlattLeistung({
   chassis: string;
   istPod: boolean;
 }) {
-  if (istPod && podTeams?.length) {
-    const reihe = [...podTeams].sort((a, b) => (a.platz ?? 9) - (b.platz ?? 9));
+  if (istPod && (podTeams?.length || podPaarungen?.length)) {
+    const reihe = [...(podTeams ?? [])].sort((a, b) => (a.platz ?? 9) - (b.platz ?? 9));
     return (
-      <div className="zwei">
+      <div className="zwei" data-testid="arena-hud-pod-blatt">
         <div>
           <h4>
             Vierergruppe <small>Platz in der Gruppe · die Leistung je Spieler steht auf der Bühne</small>
@@ -1420,6 +1441,16 @@ function BlattLeistung({
             </div>
           ))}
         </div>
+        {podPaarungen?.length ? (
+          <div data-testid="arena-hud-paarungen">
+            <h4>
+              Paarungen <small>Runde 1 bis {podPaarungen.length} · Kämpfer je Team und Rolle</small>
+            </h4>
+            {podPaarungen.map((p, i) => (
+              <div key={i} className="satz"><b>{p.titel}</b><br />{p.text}</div>
+            ))}
+          </div>
+        ) : null}
       </div>
     );
   }

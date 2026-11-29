@@ -62553,6 +62553,7 @@
   // Anzeigetafel kennt nur zwei Seiten (Heim/Gast); diese Tafel ist der Ort, an dem man das
   // Vier-Team-FFA auf einen Blick liest. Reine Zeichnung, liest nur KP/U.
   function zeichneBfPodTafel(){
+    if(hudErlebnisTraegtPod())return; // im HUD-Modus stehen die Teams einmal im HUD (29.11.)
     const pl=bfPodPlatzierung(), N=KP.pod.N;
     const uhrB=64, breite=Math.min(270,(W-40-uhrB-8)/N-8), hoehe=24, y0=4;
     const x0=(W-(breite+8)*N-uhrB)/2;
@@ -65300,17 +65301,47 @@
       stand:txt("score"), uhr:txt("clock"), phase:txt("phase"), suffix:txt("klsuffix"),
       wertungsModus:wertungsModusVon(disc), pod:null, spieler:[], duelle:null, fortschritt:0, seiten:null, zusatz:null};
     // VIER-TEAM-PODS (Mini-DM, Battlefield, Bahn-Pod): schlicht -- nur der Stand der Gruppe, keine Spielerkarten.
-    if(disc==="mini-dm"){ basis.pod={art:"mini-dm",teams:null}; return basis; }
+    if(disc==="mini-dm"){
+      // 29.11.: Teams mit Platz/Punkten und die Paarungsliste (Runde 1-6) fuers Blatt des HUD (die Liste stand vorher im Bild und
+      // wurde beim Aufraeumen entfernt). Liest nur das DOM der Mini-DM-Buehne.
+      const teams=Array.from(document.querySelectorAll("#mdffaTeams .mdffa-team")).map((k,i)=>{
+        const m=/mdffa-c(\d)/.exec(k.className)||[], pk=k.querySelector(".mdffa-punkte"), wartet=k.classList.contains("mdffa-wartet");
+        return {seite:+(m[1]||i), name:((k.querySelector(".mdffa-name")||{}).textContent||"").trim(), platz:wartet?null:i+1,
+          anzeige:pk&&pk.firstChild?String(pk.firstChild.textContent||"").trim():""};
+      });
+      const paarungen=Array.from(document.querySelectorAll("#mdffaPaarungen .mdffa-paarung")).map(b=>({titel:((b.querySelector("b")||{}).textContent||"").trim(),
+        text:Array.from(b.childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join("").trim()}));
+      basis.pod={art:"mini-dm",teams:teams.length?teams:null,paarungen:paarungen.length?paarungen:null}; return basis;
+    }
     if(istBahn(disc)&&bahnPodAnzeigeAktiv()){
       const st=bahnPodLiveStand();
-      basis.pod={art:"bahn",teams:st.reihe.map(t=>({seite:t.side,name:t.name,platz:t.platz,anzeige:t.anzeige}))};
+      // Ziel, Streckenanteil, Teamfarbe und Ligapunkte fuer die EINE Teamzeile des HUD (29.11.: dieselben Teams standen dreimal im Bild).
+      // Neue Objekte nur im HUD-Stand, nichts an Laeufer-/Spielerobjekten.
+      const schnittS=(s)=>{ const art=BA(); if(art.staffel)return gesamtfortschritt(s); const g=LAEUFER.filter(u=>u.seite===s); return g.length?g.reduce((a,u)=>a+u.pos,0)/g.length:0; };
+      basis.pod={art:"bahn",teams:st.reihe.map(t=>({seite:t.side,name:t.name,platz:t.platz,anzeige:t.anzeige,
+        ziel:rennFertig.filter(x=>x.seite===t.side&&!x.raus).length, pct:Math.max(0,Math.min(100,Math.round(schnittS(t.side)*100))),
+        farbe:bahnSeitenFarbe(t.side), liga:st.done?t.ligaPunkte:null}))};
       basis.fortschritt=done?1:kl01(LAEUFER.length?LAEUFER.reduce((a,u)=>a+(u.fertig!=null?1:kl01(u.pos)),0)/LAEUFER.length:0);
       return basis;
     }
     if(disc==="battlefield"&&bfPodAktiv()){
       const pl=bfPodPlatzierung();
-      basis.pod={art:"battlefield",teams:Array.from({length:KP.pod.N},(_,s)=>({seite:s,name:kampfTeamName(s),
-        platz:pl&&pl.platz?pl.platz[s]:null,anzeige:pl&&pl.punkte?String(Math.round(pl.punkte[s]||0)):""}))};
+      // 29.11.: Lebende, Orte und Respawn je Team fuer die EINE Teamzeile des HUD (vorher zeichnete der Motor sie als zweite Tafel
+      // ueber das Bild). Gleiche Quellen wie zeichneBfPodTafel; neue Objekte nur im HUD-Stand, nichts an Spielerobjekten.
+      const d5=bfIstD5(KP.pod.format), frei5=KP.pod.format==="domination5frei", tHud=t;
+      basis.pod={art:"battlefield",teams:Array.from({length:KP.pod.N},(_,s)=>{
+        const e={seite:s,name:kampfTeamName(s),platz:pl&&pl.platz?pl.platz[s]:null,anzeige:pl&&pl.punkte?String(Math.round(pl.punkte[s]||0)):"",
+          farbe:kampfSeitenFarbe(s), lebend:U.filter(u=>u.side===s).map(u=>!u.down), raus:KP.pod.rausT[s]!=null};
+        if(d5){
+          e.orte=KP.orte.map((o,i)=>({mein:o.besitz===s,doppelt:frei5&&i===BF_D5F.mitte,gefahr:o.besitz===s&&o.erobertVon!=null&&o.erobertVon!==s&&o.fortschritt>0}));
+          const wartend=U.filter(u=>u.side===s&&u.down&&u.bfRespawnT!=null&&u.bfRespawnT>tHud);
+          const haelt=KP.orte.filter(o=>o.besitz===s).length;
+          if(wartend.length)e.info="↻ "+wartend.slice(0,1).map(u=>{ const nm=String(u.n).split(" ").pop(); return (nm.length>9?nm.slice(0,8)+"…":nm)+" "+Math.max(1,Math.ceil(u.bfRespawnT-tHud))+" s"; }).join(", ")+(wartend.length>1?" +"+(wartend.length-1):"");
+          else if(frei5)e.info="+"+KP.orte.reduce((a,o,i)=>a+(o.besitz===s?(i===BF_D5F.mitte?BF_D5F.mitteFaktor:1):0),0)+" P/s";
+          else e.info=haelt+" von "+KP.orte.length+" Orten";
+        }
+        return e;
+      })};
       basis.fortschritt=done?1:0;
       return basis;
     }
@@ -73630,6 +73661,9 @@
       feed(vorn.side,vorn.name+" übernimmt die Führung im 4-Team-Rennen.",true,undefined,"fuehrungswechsel");
     }
   }
+  // Das HUD-Erlebnis (Host-Seite der App) zeigt die Teams der Vierergruppe selbst; dann entfallen die Doppelungen im Bild.
+  // Reine Anzeige: liest nur ein Attribut der Huelle, ausserhalb der App (Standalone-Seite, Node-Motor) bleibt alles wie vorher.
+  function hudErlebnisTraegtPod(){ try{ return typeof document!=="undefined"&&!!document.querySelector('[data-hud-erlebnis="1"][data-hud-pod]:not([data-hud-pod=""])'); }catch(e){ return false; } }
   // VIER-TEAM-LEISTE IM KOPF (17.11., Chris: "dort sind gerade auch nur 2 teams"): die DOM-Kopfzeile
   // (#tnameL/#tnameR, #thpL/#thpR) hat nur zwei Plaetze und zeigte im Pod nur Team 0 und 1 mit ihrem
   // "N im Ziel" und Streckenbalken. Im Pod bleiben diese zwei Plaetze verborgen, statt ihrer steht eine
@@ -73718,6 +73752,7 @@
   // DIE VIER-TEAM-TAFEL DER BAHN (wie zeichneBfPodTafel im Battlefield-Pod): oben ueber der Strecke
   // je Team ein Kaestchen in Teamfarbe — Platz, Name, Burgpunkte bzw. Zielzeit/Streckenanteil.
   function zeichneBahnPodTafel(){
+    if(hudErlebnisTraegtPod())return; // im HUD-Modus stehen die Teams einmal im HUD (29.11.)
     const st=bahnPodLiveStand(), N=st.N;
     // Unter dem Streckenband (zeichneStreckenband, oben bei y 6..20).
     const uhrB=64, breite=Math.min(270,(W-40-uhrB-8)/N-8), hoehe=24, y0=24;
