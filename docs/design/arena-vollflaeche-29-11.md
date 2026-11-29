@@ -104,23 +104,79 @@ Fortsetzung folgt dem Bild mit 15 Bildern je Sekunde und ist unscharf – kein s
 | Stand oben, Wertungsband, Top-3-Leiste, Bedienleiste über der Szene | **drin** (unverändert, liegen jetzt über der Fortsetzung bzw. der Leinwand) |
 | Halbtransparente Tafeln | **drin** (Karten 0,64 statt 0,74) |
 
-## 6. Offen
+## 6. Runde 2 (29.11.): echte App und Mängel aus dem unabhängigen HUD-Abgleich
+
+### 6.1 Aufnahmen aus der echten App
+
+Dev-Server (`OLY_AUTO_EXPORT_SAVES=0 OLY_AUTO_EXPORT_PUSH=0`) gegen eine **Kopie** des Live-Abbilds vom 29.11. (`live-save`), Browser
+unter `flock /tmp/oly-aufnahme.lock`, `scripts/screenshot-arena-hud-app.ts` (neu: Schritt `karten` = Taste S, Neuladen nach einem
+Absturz beim ersten Übersetzen). Nach den Aufnahmen beendet.
+
+- **Speicher:** Turbopack-Dev-Server wuchs beim Übersetzen der Arena auf 9,7–11 GB und wurde vom Speicher-Limit beendet. Mit
+  `IS_WEBPACK_TEST=1` (Webpack statt Turbopack, Next 16 wählt das ohne Codeänderung) und `--max-old-space-size=6144` blieb er bei
+  ~7 GB; ein Wächter hätte ihn bei 9 GB beendet.
+- **Welcher Spieltag:** Die App zeigt das HUD nur in Battle-Spielständen (`isBattleModeSave`). Im Abbild sind das zwei, beide mit
+  0/32 Taktiken am aktuellen Spieltag. In der KOPIE wurde deshalb der aktuelle Spieltag des Spielstands `…nzr0z9` auf den gebuchten
+  Spieltag 1 der Saison 2 zurückgestellt (Wicked Wizards gegen Death Peaches, Basketball + Zeitfahren, 32/32 bereit) – die Arena
+  spielt dort den gebuchten Lauf ab. **Echte App also für Basketball (Feldspiel) und Zeitfahren (Bahn)**; Tennis (Bühne), Spurt,
+  Hockey und Mini-DM (Pod) kommen an keinem startklaren Spieltag eines Battle-Spielstands vor und stammen weiter aus dem Nachbau
+  (gleiche Hülle, Motor, CSS und React-Komponente).
+- Zeitfahren in diesem Spielstand ist noch nach der **alten** Regel gebucht (Spieltag 1 vor „Ein Maß“: Zeitsumme entscheidet). Die
+  App zeigt deshalb richtig Zeitsummen; der Ein-Maß-Fall (Punkte) ist im Nachbau mit `einMass:"neu"` aufgenommen.
+- Befund nur in der App: die Zeitfahr-Bauchbinde („BESTZEIT … an ZZ2“) stand rechts/links außen ÜBER den Kartenspalten
+  (`zfrechts`/`zflinks`). Behoben: im HUD-Modus mittig am oberen Rand der Leinwand, wie alle Banner; dorthin auch das Sieger-Band
+  am Ende (über der Leinwand lag es jetzt auf dem höher gewordenen Wertungsband). Das kleine „N“ unten links ist der Dev-Indikator
+  von Next.js, nur im Dev-Server.
+- Die Seite hinter der festen Bühne ist länger als das Fenster (Dokumenthöhe 1947 bei 1080); die Bühne selbst bewegt sich nicht.
+  Unverändert gegenüber main, nicht Teil dieses Baus.
+
+### 6.2 Die neun Punkte
+
+| # | Mangel | Stand |
+|---|---|---|
+| 1 | Zeitfahren-Stand in Zeitsummen, gebucht wird nach Punktesumme | **erledigt.** Der Motor meldet dem HUD das Maß (`hudErlebnis().einMass`/`zeitMass`, nur gelesen aus `bahnTeamstand()`, also dieselben `seiten`, die `spieleBahn` bucht). Ein Maß: große Zahlen = Punktesumme, „W-W führt · 8,0 Pkt“, Zeitsummen nur als „Zeiten … : …“ im Band. Alte Regel: Zeitsummen, bis sie feststehen „–“ (kein „0 : 0“ früh und „min“ später). Nachbau mit Ein Maß: 0 : 0 → 40 : 26 → 37 : 29, Kachel bleibt in Punkten. |
+| 2 | Team-Score-Balken zeigen Impact-Summen gegen das Ergebnis | **erledigt.** Balkenlänge = Stand im Maß der Buchung (Tore, Punkte, Punktesumme), rechts die Zahl des Stands; Abschnitte bleiben der Anteil am Impact, Legende „Balken = Stand der Wertung · Abschnitte = Anteil am Impact des Teams“. Ohne Stand im Maß (alte Zeitfahr-Regel) steht „Imp. 4,8“ und „Balken und Abschnitte = Impact“. |
+| 3 | Tennis: Paare auf gleicher Höhe, Doppel, „Platz x von 6“ gegen „Duell x von 5“ | **erledigt.** Beide Seiten zeigen dasselbe Duell groß (gemeinsames Fokus-Duell), Doppel-Karten heißen „Doppel“, die Leinwand zählt nach Duellen („Duell 2 von 5 · Ballwechsel …“, im Doppel „Doppel · Duell 5 von 5“). |
+| 4 | Wertungsband-Satz abgeschnitten | **erledigt.** Zwei Zeilen (Zeilenumbruch, höchstens 2, voller Satz im Tooltip); Leinwand dafür 1,6 rem tiefer (passt weiter in voller Breite). |
+| 5 | Spieler ohne Porträt | **erledigt.** Initialen (wie im Vorraum) statt leerem Feld, auch wenn die Datei 404 liefert (Lakshmi Ekelmann → „LE“). |
+| 6 | Leistungsblatt: Kopf „IMPACT…“ und Namen abgeschnitten | **erledigt.** Ursache: Spaltenbreiten in em, die Kopfzeile hat eine kleinere Schrift → Kopf und Zeilen liefen auseinander. Jetzt in `--r`; das Leistungsblatt nutzt die volle Breite (die Karten stehen dort als Zeilen), Zustands-Chips (stark, unter Wert, wartet) neben On Fire/läuft nicht. |
+| 7 | „läuft nicht“ bei gewonnenem Duell | **erledigt.** Wer sein Duell gewonnen hat oder vorn liegt, steht höchstens auf „unter Wert“ (`duellVorn`, Test). Nachbau: Crumbsage 5 : 1 jetzt „unter Wert“. |
+| 8 | Bis zu acht „eingebrochen“/„fängt sich“ | **erledigt (Anzeige im Motor).** Beim Zeichnen höchstens 4 Schwebetexte, je gleichem Text höchstens 2 (Ansagen und kritische zuerst, dann die frischesten); `floats` und Ticker unverändert. |
+| 9 | „NÄCHSTER …“ unter der linken Kartenspalte | **erledigt.** Rampenuhr und Hot Seat stehen zusammen mittig oben auf der Leinwand. |
+
+Fingerabdruck nach Runde 2 und Merge von main: **GESAMT `eef83f8b7a61`** = main, alle Schutzsummen wie auf main (darunter
+WERTUNGSMODUS-ANDERS `75a7e829778f` aus #1799). Die Motor-Änderungen (Schwebetexte, Tennis-Kopfzeile, Zeitfahr-Kopf, HUD-Sonde)
+sind reine Anzeige.
+
+### 6.3 Bilder Runde 2 (selbst angesehen)
+
+`docs/design/arena-vollflaeche-29-11/`:
+- **Echte App** (je 1920, 2560, 1710): `app-01-zeitfahren-*` (vorher main im Nachbau | nachher App), `app-02-zeitfahren-karten-an-aus-*`,
+  `app-03-basketball-*` (vorher | nachher), `app-04-basketball-karten-aus-hud-klein-*`; `app-05-leistungsblatt-1920.jpg` (28.11. | jetzt).
+- **Nachbau Runde 1 | Runde 2** (1920): `r2-01-tennis` (Doppel, Duell x von 5, „unter Wert“ statt „läuft nicht“, Band zweizeilig),
+  `r2-02-zeitfahren-ein-mass` (Punkte statt Zeiten, Balken nach Stand), `r2-03-zeitfahren-ein-mass-frueh` (0 : 0 → Punkte, gleiches
+  Maß), `r2-04-hockey`, `r2-05-spurt`.
+
+Geprüft: Szene füllt die Bühne (App 1920: Leinwand 1899×720 ab y 274, 2560: 2560×970, 1710: 1710×648), keine HUD-Tafel überlappt
+eine andere, Bauchbinde und Rampenuhr nicht mehr unter den Kartenspalten, Top-3-Leiste endet vor der Bedienleiste, Leinwandgröße
+im Spiel konstant.
+
+## 7. Offen
 
 - **Verdeckung mit Karten.** Mit eingeblendeten Karten liegt die obere linke und rechte Ecke der Leinwand unter den Spalten (1920:
-  je ~312×210 px des Bildes). Dort laufen in Hockey/Basketball Spieler an der Bande, im Spurt der Start, im Zeitfahren steht die
-  Motor-Tafel „NÄCHSTER …“ (auf die Leinwand gezeichnet, `battle-mode.engine.js` ~49711). Chris' Vorgabe deckt das (Option 1:
-  „einblendbar ÜBER dem Bild“), S räumt sofort frei. Wenn das stört: Kartenspalten bei 5–6 je Seite auf die drei auffälligsten
-  kürzen (schon am 28.11. als Variante notiert) oder die „NÄCHSTER“-Tafel des Zeitfahrens in die Mitte legen (Zeichencode, reine
-  Anzeige).
+  je ~312×210 px des Bildes). Dort laufen in Hockey/Basketball Spieler an der Bande, im Spurt der Start. Chris' Vorgabe deckt das
+  (Option 1: „einblendbar ÜBER dem Bild“), S räumt sofort frei. Wenn das stört: Kartenspalten bei 5–6 je Seite auf die drei
+  auffälligsten kürzen (schon am 28.11. als Variante notiert).
 - Bei 16:9 bleibt das Bild breitenbegrenzt: über und unter der Leinwand steht die Fortsetzung, nicht mehr Spielwelt. Mehr echte
   Welt hieße, die Zeichenfunktionen je Chassis auf ein höheres Bild umzustellen – die Motor-Koordinaten (1240×470) sind Teil der
   Wertung und bleiben deshalb, wie sie sind.
-- Aufnahme aus der echten App (`scripts/screenshot-arena-hud-app.ts`), sobald ein Server mit genug Speicher und startklarem Spieltag
-  läuft.
+- Echte App für Tennis, Spurt, Hockey und Mini-DM: braucht einen Battle-Spielstand mit startklarem Spieltag dieser Disziplinen
+  (heute keiner im Abbild). Dann `scripts/screenshot-arena-hud-app.ts` mit Webpack (`IS_WEBPACK_TEST=1`) und begrenztem Heap.
 
-## 7. Tests
+## 8. Tests
 
 - `tests/arena-hud-erlebnis.test.ts`: der Vertrag „Leinwand zwischen den Kartenspalten“ (28.11.) ist ersetzt durch „volle Breite,
   Karten als Overlay, Fortsetzung hinter der Leinwand“; neu „Taste S + Knopf + Speicher in try/catch, S frei in HUD und Motor“ und
-  die Geometrie der Fortsetzung (`planeFortsetzung`: Streifen + Bild füllen den Puffer genau). 33 grün.
+  die Geometrie der Fortsetzung (`planeFortsetzung`: Streifen + Bild füllen den Puffer genau); Runde 2 je Punkt 1–9 ein Fall
+  (`duellVorn` als Einheitstest, Rest als Quelltext-Vertrag). 42 grün.
 - `tests/arena-vollflaeche.test.ts`, `tests/basketball-regel-format.test.ts` grün; `npx tsc --noEmit -p tsconfig.next.json` sauber.

@@ -260,7 +260,7 @@ describe("Keine Verdeckung, eine Meldung zur Zeit (PM-Sichtpruefung 28.11.)", ()
     }
   });
   it("das Banner des Motors steht ueber der Leinwand und schweigt, solange der eigene Einblender laeuft", () => {
-    expect(css).toMatch(/\.arenaraum>\.bbugcallout\{\s*top:auto!important;bottom:calc\(100% \+/);
+    expect(css).toMatch(/\.arenaraum>\.bbugcallout\{\s*top:calc\(\.6\*var\(--r\)\)!important;bottom:auto;/);
     expect(css).toMatch(/\[data-hud-einb\] #p2 \.arenaraum>\.bbugcallout\{visibility:hidden\}/);
     expect(quelle).toContain('toggleAttribute("data-hud-einb", !!einblender)');
   });
@@ -297,7 +297,7 @@ describe("Abgleich Arena-HUD, Runde 2 (29.11.)", () => {
     expect(css).toMatch(/\.mass \.satz\{white-space:normal;[^}]*-webkit-line-clamp:2/);
   });
   it("5. Spieler ohne Portraet: Initialen statt leerem Feld", () => {
-    expect(quelle).toContain('<span className={`por leerb ini ${cls ?? ""}`} aria-hidden="true">{initialen(name)}</span>');
+    expect(quelle).toContain('<span className={`por leerb ini ${cls ?? ""}`} aria-hidden="true"><i>{initialen(name)}</i></span>');
     expect(quelle).not.toContain('style.visibility = "hidden"');
     expect(quelle).not.toMatch(/<Por src=\{[^}]+\} \/>/);
   });

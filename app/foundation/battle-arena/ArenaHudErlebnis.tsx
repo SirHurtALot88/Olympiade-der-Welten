@@ -139,7 +139,7 @@ function initialen(name: string | null | undefined): string {
 /** Porträt; fehlt es (kein Pfad oder Datei 404), stehen die Initialen da (wie im Vorraum), nie ein leeres Feld (29.11.). */
 function Por({ src, cls, name }: { src: string | null; cls?: string; name?: string | null }) {
   const [kaputt, setKaputt] = useState<string | null>(null);
-  if (!src || kaputt === src) return <span className={`por leerb ini ${cls ?? ""}`} aria-hidden="true">{initialen(name)}</span>;
+  if (!src || kaputt === src) return <span className={`por leerb ini ${cls ?? ""}`} aria-hidden="true"><i>{initialen(name)}</i></span>;
   // eslint-disable-next-line @next/next/no-img-element
   return <img className={`por ${cls ?? ""}`} src={src} alt="" loading="lazy" onError={() => setKaputt(src)} />;
 }
