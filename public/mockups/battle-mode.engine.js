@@ -5527,7 +5527,43 @@
     // Auftrittsdauer sichtbar) traegt ein Detektiv die Lupe nur, WAEHREND er sucht.
     "i-spy":     { hand:LUPE_HAND,   phasen:LUPE_PHASEN,  zeichne:zeichneLupe },
   };
+  // VERLETZUNGS-MARKE (29.11., docs/design/verletzung-transparenz-28-11.md). Chris: „verletzungen müssen sich ingame in der sim
+  // auch auswirken … und sichtbar sein mit hinweis“. Wer sich an diesem Spieltag verletzt, tritt mit 50 % seiner Eignung an (das
+  // traegt schon der Kader, buildArenaTeam); hier bekommt seine Figur in JEDER Disziplin dieselbe Marke ueber dem Kopf: das
+  // vorhandene Verletzungs-Symbol (/sprites/icons/postfach/verletzung.png, keine neue Animation), ohne Bild ein rotes Kreuz. Die
+  // Namen kommen aus dem Umschlag (`__olyArenaKader.meta.verletzt`, nur wenn die Einsatzliste steht). REINE ANZEIGE: liest nur u.n,
+  // u.down und u.groesse, aendert kein Spielerobjekt; ohne Liste (Messlaeufe, Mockup) wird nichts gezeichnet.
+  let verletztNamenSet=null, verletztBild=null;
+  function verletztNamen(){
+    if(verletztNamenSet)return verletztNamenSet;
+    const k=(typeof window!=="undefined"&&window.__olyArenaKader)||null;
+    const liste=(k&&k.meta&&Array.isArray(k.meta.verletzt))?k.meta.verletzt:[];
+    verletztNamenSet=new Set(liste.map(String));
+    return verletztNamenSet;
+  }
+  function zeichneVerletztMarke(ctx,u,x,y){
+    const Z=groesseFaktor(u.groesse);
+    const r=Math.max(7,9*Z), mx=x+12*Z, my=y-52*Z;
+    if(!verletztBild&&typeof Image!=="undefined"){verletztBild=new Image();verletztBild.src="/sprites/icons/postfach/verletzung.png";}
+    ctx.save();
+    ctx.beginPath(); ctx.arc(mx,my,r+2,0,Math.PI*2); ctx.closePath();
+    ctx.fillStyle="rgba(40,6,6,.88)"; ctx.fill();
+    ctx.lineWidth=Math.max(1.5,1.6*Z); ctx.strokeStyle="#ff6058"; ctx.stroke();
+    if(verletztBild&&verletztBild.complete&&verletztBild.naturalWidth>0){
+      ctx.imageSmoothingEnabled=false;
+      ctx.drawImage(verletztBild,mx-r,my-r,2*r,2*r);
+    }else{
+      ctx.fillStyle="#ff6058";
+      const a=r*0.62, b=r*0.22;
+      ctx.fillRect(mx-a,my-b,2*a,2*b); ctx.fillRect(mx-b,my-a,2*b,2*a);
+    }
+    ctx.restore();
+  }
   function zeichneSprite(ctx,u,x,y,feldspiel){
+    zeichneSpriteKoerper(ctx,u,x,y,feldspiel);
+    if(u&&!u.down&&u.n&&verletztNamen().size>0&&verletztNamen().has(u.n))zeichneVerletztMarke(ctx,u,x,y);
+  }
+  function zeichneSpriteKoerper(ctx,u,x,y,feldspiel){
     // PIXEL-FIGUR VOR DEM BAUKASTEN (02.11., s. PIXEL_FIGUREN oben). Hat der Kaempfer einen
     // geladenen PixelLab-Satz, laeuft er durch den Vollbild-Zweig unten (dort, wo auch die
     // Requisiten fuer Fremdkoerper haengen: Hantel, Kufe, Mikrofon, Schlaeger, Degen ...),
