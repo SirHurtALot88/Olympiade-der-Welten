@@ -1,6 +1,6 @@
 {
- "stand": "29.11.",
- "hinweis": "Dauer seit 29.11. mit scripts/miss-spieldauer.mjs: Sechzigstel bis vorbei() / 60 x ANZEIGE_BREMSE, Median der Saaten 1/7/42, Beispielkader der Motor-Seite; gegengeprueft mit der Playwright-Uhr (--uhr). Die Dauern vom 28.11. (Echtzeit, unter Last) waren teils zu lang. laufMittel = Mittel der Figurenhoehen/s aller Messfenster ueber 1,0 (miss-tempo-je-disziplin.mjs, 40 s Fenster). pods = Vierer-Pod mit der Kader-Familie (so zeigt die App Staffel, Takeshi und Battlefield). Doku: docs/design/spieldauer-angleichen-29-11.md.",
+ "stand": "29.11. (Runde 2)",
+ "hinweis": "Dauer seit 29.11. mit scripts/miss-spieldauer.mjs: Sechzigstel bis vorbei() / 60 x ANZEIGE_BREMSE, Median der Saaten 1/7/42, Beispielkader der Motor-Seite; gegengeprueft mit der Playwright-Uhr (--uhr). Die Dauern vom 28.11. (Echtzeit, unter Last) waren teils zu lang. laufMittel = Mittel der Figurenhoehen/s aller Messfenster ueber 1,0 (miss-tempo-je-disziplin.mjs, 40 s Fenster). pods = Vierer-Pod mit der Kader-Familie (so zeigt die App Staffel, Takeshi und Battlefield). Doku: docs/design/spieldauer-angleichen-29-11.md. Runde 2 (29.11., docs/design/spieldauer-runde2-29-11.md): Basketball Dehnung 0,93 (Node-Sonde, gleiche Sechzigstel), Takeshi langer Kurs mit Bremse 2 und Battlefield-Pod mit Pod-Dehnung 2,4 (Browser, Saaten 1/7/42).",
  "band": {
   "dauerS": [
    180,
@@ -11,19 +11,22 @@
    3.0
   ]
  },
- "fingerabdruckGesamt": "eef83f8b7a61",
+ "fingerabdruckGesamt": "cb73ac02bd42",
  "pods": {
   "staffel": {
    "dauerS": 206,
    "vorherS": 206
   },
   "takeshis-castle": {
-   "dauerS": 185,
-   "vorherS": 112
+   "dauerS": 192,
+   "vorherS": 185,
+   "laufMittel": 1.27,
+   "median": 0.82
   },
   "battlefield": {
-   "dauerS": 452,
-   "vorherS": 452
+   "dauerS": 218,
+   "vorherS": 452,
+   "dehnung": 2.4
   }
  },
  "disziplinen": {
@@ -70,22 +73,24 @@
     "laufMittel": 2.37,
     "p95": 2.47
    },
-   "ausnahmeDauer": "Duell 162 s; die App zeigt den Vierer-Pod (Median 452 s, ueber dem Band), s. Doku Abschnitt 3"
+   "ausnahmeDauer": "Duell 162 s (die App zeigt den Vierer-Pod: seit 29.11. 218 s mit eigener Pod-Dehnung 2,4, im Band; s. pods und docs/design/spieldauer-runde2-29-11.md Abschnitt 4)"
   },
   "basketball": {
-   "faktor": 1,
-   "quelle": "keine",
+   "faktor": 0.93,
+   "quelle": "dehnung",
    "vorher": {
     "dauerS": 574,
     "dauerS28_11": 567,
-    "laufMittel": 2.64
+    "laufMittel": 2.5,
+    "median": 2.45
    },
    "nachher": {
-    "dauerS": 574,
-    "laufMittel": 2.64,
-    "p95": 4.06
+    "dauerS": 356,
+    "laufMittel": 3.88,
+    "p95": 5.68,
+    "median": 3.91
    },
-   "ausnahmeDauer": "Chris-Vorgabe 18.11. (Dehnung 1,5, 'zu schnell schon auf 1x'): 9:34 bei 1x, 4:47 bei 2x; Frage an Chris offen, s. Doku Abschnitt 2"
+   "ausnahmeLauf": "Chris 29.11.: Basketball ~6 min bei 1x (Dehnung 1,5 -> 1,0 genannt; 1,0 ergibt 384 s, deshalb 0,93 -> 356 s). Die Figuren laufen damit 3,9 Figurenhoehen/s, ueber dem Band 1-3 (bei 1,0 etwa 3,6); Rueckweg 1,0, s. docs/design/spieldauer-runde2-29-11.md Abschnitt 2"
   },
   "football": {
    "faktor": 1,
@@ -311,18 +316,20 @@
    }
   },
   "takeshis-castle": {
-   "faktor": 3.3,
+   "faktor": 2,
    "quelle": "bremse",
    "vorher": {
-    "dauerS": 120,
+    "dauerS": 198,
     "dauerS28_11": 129,
-    "laufMittel": 1.52
+    "laufMittel": 0,
+    "median": 0.44,
+    "bremse": 3.3
    },
    "nachher": {
-    "dauerS": 198,
-    "laufMittel": 1.13,
-    "p95": 0.71,
-    "median": 0.44
+    "dauerS": 212,
+    "laufMittel": 1.34,
+    "p95": 1.53,
+    "median": 0.77
    }
   }
  }

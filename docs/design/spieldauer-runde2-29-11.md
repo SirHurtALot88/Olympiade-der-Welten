@@ -11,14 +11,15 @@ Chris, 29.11., zu `docs/design/spieldauer-angleichen-29-11.md`: „bau das, alle
 | | vorher (#1799) | nachher | Weg |
 |---|---:|---:|---|
 | Basketball, Tempo 1× | 574 s (9:34) | **356 s (5:56)** | `ZEIT_DEHNUNG.basketball` 1,5 → **0,93** (nur Anzeige) |
-| Takeshi Duell | 198 s (Bremse 3,3, Zeitlupe) | **200 s** (Bremse 2) | langer Kurs, Stempel `takeshiKurs` (Wertung) |
-| Takeshi Vierer-Pod | 185 s (Bremse 3,3) | **192 s** (184–204, Bremse 2) | dito |
-| Battlefield Vierer-Pod | 452 s (332–452) | **212 s** (160–218) | eigene Pod-Dehnung 5 → **2,4** (nur Anzeige) |
+| Takeshi Duell | 198 s (Bremse 3,3, Zeitlupe) | **212 s** (208–216, Bremse 2) | langer Kurs, Stempel `takeshiKurs` (Wertung) |
+| Takeshi Vierer-Pod | 185 s (Bremse 3,3) | **192 s** (184–204, Bremse 2) | dito; Figuren 0,82 statt 0,44 Figurenhöhen/s (Median) |
+| Battlefield Vierer-Pod | 452 s (332–452) | **218 s** (160–218; fünf Saaten 212 s) | eigene Pod-Dehnung 5 → **2,4** (nur Anzeige) |
 | Battlefield Duell | 162 s | 162 s | unverändert |
 
-Dauer = Sechzigstel bis `vorbei()` / 60 × `ANZEIGE_BREMSE` (Sonde `sondenLauf`, wie `scripts/miss-spieldauer.mjs`), Median der Saaten
-1/7/42/1337/4242 (Pods: Kader-Familie). Gemessen über den Node-Motor (gleiche Sonde, bitgleich zu Chromium); die Browser-Gegenprobe steht
-in Abschnitt 6.
+Dauer = Sechzigstel bis `vorbei()` / 60 × `ANZEIGE_BREMSE` (Sonde `sondenLauf`): `node scripts/miss-spieldauer.mjs takeshis-castle battlefield
+--pods --saaten=1,7,42` im Browser (Median der Saaten, Pods mit der Kader-Familie; Staffel-Pod zur Kontrolle 206 s wie vorher). Basketball
+über dieselbe Sonde im Node-Motor (dort zählt die Saat nicht; Feldspiel-Dauer hängt an der festen Spielzeit): 1,0 → 384 s, 0,93 → 356 s.
+Der Node-Motor nennt für Takeshi Duell 200 s und Pod 192 s (184–204, fünf Saaten), Battlefield-Pod 212 s (fünf Saaten).
 
 **Fingerabdruck** (`env -u NODE_OPTIONS node scripts/pruefe-wertung-fingerabdruck.mjs --node`): Abschnitt 5.
 
@@ -59,7 +60,7 @@ in Abschnitt 6.
   Zahl für Mauer, HUD, Boxscore und `wert()` (gezeigt = gebucht).
 - **Die Route** (Motor `TK_ROUTE_LANG`, Zonen `TK_ZONEN_LANG`, Tümpel `TK_TUEMPEL_LANG`): Start oben links am Torii, durch den Wald nach
   rechts, Kehre nach links über die Holzbauten, hinunter an den linken Rand, über den Steg den ganzen See entlang, den Hang hinauf und von
-  unten durch den Burghof ins Tor. Kein Abschnitt kommt einem anderen näher als 134 px (alt 180 px), keiner kreuzt. Hindernisse und
+  unten durch den Burghof ins Tor. Kein Abschnitt kommt einem anderen näher als 125 px (alt 180 px), keiner kreuzt. Die obere Gerade liegt bei 0,27–0,33 H (erste Fassung 0,15–0,21 H: dort klemmte die Kamera am Kartenrand und die Läufer standen unter der Anzeigetafel, s. Abschnitt 6). Hindernisse und
   Kulisse nur aus den vorhandenen Bildern (Fallen-Bilder, Torii, Burg, Tribünen, Bäume) – keine Bestellung.
 - Das lange Rezept ist ein `Object.create(BAHN_ART["takeshis-castle"])` mit eigenen Feldern, damit Messungen, die `jeSeite` am Grundrezept
   umschreiben (Pod-Sonden), auch den langen Kurs treffen.
@@ -74,7 +75,7 @@ in Abschnitt 6.
 | **alt** (Grundkurs) | **0,844** (Spannweite 0,098) | 0,963 | 116 s / 112 s | 24 % |
 | Faktor 1,7, 24 Fallen, Nerven voll | 0,850 | 0,965 | 188 s / 188 s | 45 % |
 | dito, Nerven 14/24 | 0,856 | 0,930 | 216 s / 204 s | 12 % |
-| **dito, Nerven 0,75 (gewählt)** | **0,869** (0,092) | 0,944 | **200 s / 192 s** | **26 %** |
+| **dito, Nerven 0,75 (gewählt)** | **0,869** (0,092) | 0,944 | **200 s / 192 s** (Browser 212 s / 192 s) | **26 %** |
 | dito, Puste je Sekunde (nicht je Rennen) | 0,806 | 0,972 | – | – |
 | Faktor 1,8, 25 Fallen | 0,842 | 0,958 | 176 s / 196 s | – |
 | Faktor 1,7, 21 Fallen (drei Durchgänge) | 0,849 | 0,958 | – | – |
@@ -101,7 +102,15 @@ Jede Feldgröße über 0,75, vier von fünf über dem alten Wert; k = 2 liegt 0,
 | lang | **0,901 / 0,903** | 0,864 / 0,880 | 83,6 / 84,0 % | 81,0 / 81,0 % | 25,5 / 27,1 % |
 
 **Pp-Abweichung** (`OLY_FORM_MODUS=echt node scripts/messe-arena-einfluss.mjs takeshis-castle 96 --node`, Strom 0 / 10 Mio.):
-PP_PLATZHALTER
+| | Strom 0 | Strom 10 Mio. | größte Einzelabweichungen (Strom 0) |
+|---|---:|---:|---|
+| alt (18.11., n = 96) | 18,9 | 20,8 | – |
+| **lang** | **21,0** | **24,1** | intelligence +4,6, will −4,1, speed −3,6, charisma +3,0 |
+
+Beide Ströme unter der Pflichtschranke 25, aber über dem alten Stand und im zweiten Strom knapp. Das Profil ist dasselbe wie vorher
+(Intelligence/Charisma über, Speed/Stamina unter der Matrix; Speed ist der bekannte Fall aus Task #150). Der lange Kurs verschiebt etwas
+Gewicht zu den Fallen-lesenden Sub-Skills (TECHNIK: Intelligence/Awareness), weil 24 statt 14 Fallen gelesen werden. **Beobachten:** Liegt
+eine spätere Nachmessung über 25, ist der nächste Hebel `fallenKoennen` (0,75) bzw. der Anteil von TECHNIK an der Kursmischung.
 
 ### 3.4 Stempel, Rückweg, Anker
 
@@ -165,11 +174,64 @@ Vorher = origin/main mit #1799 (`OLY_MOCKUP_DIR` auf die main-Engine), nachher =
 
 ## 6. Sichtprüfung
 
-BILD_PLATZHALTER
+Motor-Seite `public/mockups/battle-mode.html` (kein Dev-Server), Tempo 1×, unter `flock /tmp/oly-aufnahme.lock`, ein Browser:
+`node scripts/screenshot-tempo-folge.mjs <disziplin> <ordner> --start=… --abstand=700 --bilder=6 [--pod] [--viewport=WxH] [--engine-alt=…]`
+(`--pod`, `--viewport` und `--praefix` sind neu). Bilder unter `docs/design/spieldauer-runde2-29-11/vorher|nachher/`; „vorher“ = Engine von #1799.
+
+**Figurentempo** (`miss-tempo-je-disziplin.mjs`, 40-s-Fenster bei 1×, Figurenhöhen/s, Mittel über 1,0 / Median der bewegten; `--pod` neu):
+
+| | vorher | nachher |
+|---|---|---|
+| Basketball | 2,50 / 2,45 | **3,88 / 3,91** (über dem Band 1–3, s. Abschnitt 2) |
+| Takeshi Duell | 0 / 0,44 (Zeitlupe) | **1,34 / 0,77** |
+| Takeshi Vierer-Pod | 0 / 0,44 | **1,27 / 0,82** |
+| Battlefield-Pod | rechnerisch ~0,65 | rechnerisch ~1,35 |
+
+Beim Battlefield-Pod misst die Tempo-Sonde nichts Brauchbares (das Replay zeichnet die Figuren über einen eigenen Pfad, die Sonde sieht 10
+von 24 und nur Sprünge). Rechnerisch: `replayTempo` 170 Weltpixel je Sim-Sekunde / Dehnung 5 bzw. 2,4 = 34 bzw. 71 px je Wandsekunde, bei
+etwa 53 Weltpixeln Figurenhöhe (aus den Bildern) 0,65 bzw. 1,35 Figurenhöhen/s – vorher unter, jetzt im Band.
+
+- **Basketball** (`nachher/basketball-00..05.jpg`, 1920, 0,5 s Abstand; `basketball-2560-*`): ein Dunk mit anschließendem Gegenzug.
+  Der Ball und die Spieler sind in jedem Bild an einer anderen, nachvollziehbaren Stelle; keine Sprünge, kein Stapeln außer dem normalen
+  Gedränge unter dem Korb. Die Einblendung „DUNK!“ steht 1,5 s. Vorher (`vorher/basketball-*`) passiert in derselben Zeit sichtbar weniger.
+  **Befund:** schneller als seit 18.11. (Lauf 3,9 statt 2,5 Figurenhöhen/s). Lesbar, aber an der Grenze; Entscheidung bei Chris (Abschnitt 2).
+- **Takeshi Duell** (`nachher/takeshis-castle-00..05.jpg`, 0,7 s, ab 15 s; `takeshi-duell-t60-*`, `takeshi-duell-t150-*`): Die Rennuhr
+  läuft 0:07 → 0:09 in 3,5 s (vorher bei Zeitlupe 0:04 → 0:05). Die Figuren laufen sichtbar von Falle zu Falle („Falle 3/24 → 4/24“),
+  nicht mehr stehend. Bei 60 s verteilt sich das Feld auf den linken Abstieg und den Steg über den See, kein Abschnitt überdeckt einen
+  anderen.
+- **Takeshi Vierer-Pod** (`takeshi-pod-1920-*`, `takeshi-pod-2560-*`, `takeshi-pod-1710-*`): 24 Läufer, Gedränge an den Fallen wie gewollt
+  („im Gedränge“), Kamera ohne Sprung. Bei 1710 × 1112 nach 90 s steht der Führende schon am Burghof, der Rest auf dem Steg; die Kamera
+  zoomt aus, die untersten Läufer liegen dann knapp über der Bedienleiste der Motor-Seite (das tat der Grundkurs bei weit verteiltem Feld
+  genauso).
+- **Battlefield-Pod** (`battlefield-pod-1920-00..05.jpg`, 0,7 s, ab 30 s; vorher gleich): Nach 3,5 s Wandzeit sind nachher ein
+  Respawn-Gang („zurück 75 % HP“), eine Eroberung („Cold Steel übernimmt Punkt West“) und Schlagwechsel an der Mitte zu sehen; vorher
+  steht in derselben Folge fast alles still. Kein Teleport; die Figuren gehen im Takt des Protokolls zu ihren Orten.
+
+**Korrekturschleife Takeshi:**
+1. Erste Route (`nachher/route1/`): obere Gerade bei 0,15–0,21 H. Die Kamera klemmte am Kartenrand, die führenden Läufer und ihre Namen
+   standen unter der Anzeigetafel. → Obere Gerade auf 0,27–0,33 H gesenkt, linke Gerade auf 0,60 H (Abstand der Abschnitte jetzt ≥ 125 px).
+2. Zweite Fassung: Weil die Route oft nach unten wegknickt, setzte die Kastenmitte (Läufer + Vorlauf) die Läufer weiterhin an den oberen
+   Bildrand. → Auf dem langen Kurs zielt die Kamera zu 60 % auf die Laufenden, zu 40 % auf die Kastenmitte (nur Anzeige, Grundkurs
+   unverändert). Danach stehen die Läufer im mittleren Band (`takeshis-castle-00..05.jpg`).
+
+**Nicht geprüft:** die echte App (kein Dev-Server; die Arena wird parallel auf Vollfläche umgebaut, dort nicht eingegriffen).
 
 ## 7. Prüfungen
 
-PRUEF_PLATZHALTER
+- `node scripts/pruefe-wertung-fingerabdruck.mjs --node`: s. Abschnitt 5, nach allen Änderungen (auch Route und Kamera) erneut gefahren,
+  unverändert `cb73ac02bd42`.
+- `npx tsc --noEmit -p tsconfig.next.json`: ohne Fehler.
+- Quelltext-Wächter (`fahre-quelltext-waechter.ts`-Auswahl, 180 Dateien, `--maxWorkers=2` wegen des geteilten Speichers): 2293 Tests grün,
+  rot nur `arena-kulisse-motor.test.ts` (Chromium 1223 fehlt lokal).
+- Gezielt (`--maxWorkers=1`): `takeshi-kurs-29-11` (neu, 11 Tests: Stempel, Schalter, Umschlag, Bahn-Pod-Umschlag, Anker je Regel, Motor =
+  TS-Quelle, Rückweg bitgleich, 24 Fallen je Meter, Route/Tempo/Abstände, Umschlag gezeigt = gebucht, compose/Dockerfile/Workflow),
+  `tempo-je-disziplin` (neu: Basketball und Battlefield-Pod ohne Ausnahme im Band, Takeshi Bremse 2), `arena-hud-erlebnis`,
+  `breaking-format`, `basketball-puste-format`, `hockey-torwart-format` („alle“ trägt `takeshiKurs`), `zeitfahren-strecke-28-11`,
+  `wertung-ein-mass`, `bahn-pod-liga`, `bahn-pod-vier-teams`, `pp-skala`, `ergebnis-skala`, `server-wartung-deploy-retry` (Build-Args),
+  `arena-eingabe-stabil`, `spiele-bahn-invarianten`: 158 grün. `arena-node-runner-paritaet` braucht Chromium 1223 (lokal rot).
+- `data/generated/`: `tempo-je-disziplin.json` (Runde 2), `disziplin-abnahme.json` (Takeshi rho 0,869 / Saison 0,944 / Pp 21,0 und 24,1,
+  alter Kurs unter `takeshiKurs.kursAltVorher`), `bahn-pod-referenz.json`, `pp-skala-kalibrierung.json`, `ergebnis-skala-kalibrierung.json`.
+- HUD-Rangtreue `HUD_RANGTREUE_JE_SPIEL["takeshis-castle"]` 0,844 → 0,869 (= `disziplin-abnahme.json`).
 
 ## 8. Drin / angepasst / offen
 

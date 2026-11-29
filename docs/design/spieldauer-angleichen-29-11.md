@@ -247,6 +247,10 @@ Sechs Bilder im Abstand 0,7 s, ab 15 s nach dem Anpfiff, je vorher (main) und na
 
 ## 9. Offen / für Chris
 
+**Nachtrag Runde 2 (29.11., Chris: „bau das, alles mit deinen Empfehlungen“):** Basketball 5:56 (Dehnung 0,93), Takeshi als langer Kurs mit
+Stempel (Bremse zurück auf 2, Duell 200 s, Pod 192 s), Battlefield-Pod 3:32 (eigene Pod-Dehnung). Messung, Abnahme und Bilder:
+`docs/design/spieldauer-runde2-29-11.md`. Die Punkte unten zu Basketball, Takeshi und Battlefield sind damit erledigt.
+
 - **Basketball 9:34 bei 1×.** Chris nennt Basketball den Maßstab und meint 3–6 Minuten. Soll Basketball kürzer werden (Dehnung 1,5 → 1,0
   ergäbe etwa 6:08), oder gilt das Band nur für die anderen?
 - **Takeshi:** Bremse 3,3 erfüllt „mindestens 3 Minuten“, wirkt aber wie Zeitlupe (Lauf unter dem Band). Mehr Inhalt (5.11) oder so lassen?

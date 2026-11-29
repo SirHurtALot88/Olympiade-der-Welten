@@ -54004,13 +54004,18 @@
       let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
       const nimm=(r)=>{x0=Math.min(x0,r.x);y0=Math.min(y0,r.y);x1=Math.max(x1,r.x);y1=Math.max(y1,r.y);};
       for(const u of quelle)nimm(routeXY(u.pos));
+      const lx=(x0+x1)/2, ly=(y0+y1)/2;   // Mitte der Laufenden (vor dem Vorlauf), s. TAKESHI-KURS unten
       // TAKESHI-KURS lang (29.11.): Vorlauf und Rueckblick in Metern wie auf dem Grundkurs (Anteile / Faktor).
       const kf=tkKursF();
       nimm(routeXY(Math.min(1,maxP+0.10/kf))); nimm(routeXY(Math.max(0,minP-0.04/kf)));
       const z0=cam.zoom||1, bw=(x1-x0)+breite+90/z0, bh=(y1-y0)+breite+130/z0;   // Namen ueber dem Kopf, Balken darunter
       const zielZoom=Math.max(1,Math.min(3.4,Math.min(W/bw,H/bh)));
       const hw=W/2/zielZoom, hh=H/2/zielZoom;
-      const cx=Math.max(hw,Math.min(W-hw,(x0+x1)/2)), cy=Math.max(hh,Math.min(H-hh,(y0+y1)/2));
+      // TAKESHI-KURS lang (29.11., Sichtpruefung): die lange Route knickt oft nach unten weg; mit der Kastenmitte standen die Laeufer
+      // dann am oberen Bildrand unter der Anzeigetafel. Auf dem langen Kurs zielt die Kamera deshalb zu 60 % auf die Laufenden und nur
+      // zu 40 % auf die Kastenmitte (der Vorlauf bleibt im Bild angeschnitten). Reine Anzeige; der Grundkurs bleibt wie er war.
+      const mx=kf!==1?lx*0.6+(x0+x1)/2*0.4:(x0+x1)/2, my=kf!==1?ly*0.6+(y0+y1)/2*0.4:(y0+y1)/2;
+      const cx=Math.max(hw,Math.min(W-hw,mx)), cy=Math.max(hh,Math.min(H-hh,my));
       const t=Math.min(1,dt*1.8);               // weich nachziehen, derselbe Faktor wie unten
       cam.zoom+=(zielZoom-cam.zoom)*t; camR.x+=(cx-camR.x)*t; camR.y+=(cy-camR.y)*t;
       return;
@@ -54107,14 +54112,15 @@
   // (`bahnTkKurs`/`bahnTkArt`, in bahnAnzeigeSichern()/-Zurueck() mitgesichert). Hindernisse nur aus den vorhandenen Fallen-Bildern.
   // DIE LANGE ROUTE: Start oben links am Torii, durch den Wald nach rechts, Kehre nach links ueber die Holzbauten, hinunter an den
   // linken Rand, ueber den Steg den ganzen See entlang nach rechts, den Hang hinauf und von unten durch den Burghof ins Tor. Kein
-  // Abschnitt kommt einem anderen naeher als 134 px (alte Route 180 px; die Route ist 56 px breit), keiner kreuzt.
-  const TK_ROUTE_LANG=Object.freeze([[0.05,0.21],[0.20,0.15],[0.34,0.20],[0.40,0.35],[0.28,0.49],[0.12,0.51],[0.06,0.70],[0.16,0.88],
-    [0.32,0.84],[0.48,0.90],[0.64,0.84],[0.78,0.90],[0.92,0.80],[0.94,0.60],[0.86,0.46],[0.79,0.36]]);
+  // Abschnitt kommt einem anderen naeher als 125 px (alte Route 180 px; die Route ist 56 px breit), keiner kreuzt. Die obere Gerade liegt
+  // bei 0,27-0,33 H, nicht hoeher: weiter oben klemmt die Kamera am Kartenrand und die Laeufer landen unter der Anzeigetafel (Sichtpruefung).
+  const TK_ROUTE_LANG=Object.freeze([[0.05,0.33],[0.20,0.27],[0.34,0.31],[0.41,0.46],[0.28,0.60],[0.12,0.60],[0.06,0.76],[0.16,0.91],
+    [0.32,0.86],[0.48,0.92],[0.64,0.86],[0.78,0.92],[0.92,0.82],[0.94,0.62],[0.86,0.47],[0.79,0.36]]);
   // Gelaende-Zonen der langen Route (Bogenlaengen-Anteile wie `zonen` im Grundkurs): Sammelplatz am Torii, Holzbauten in der Kehre und
   // am linken Rand, der Steg ueber den See (die untere Gerade), der Hang hinauf, der Burghof.
   const TK_ZONEN_LANG=Object.freeze([{bis:0.10,boden:"pfad",um:"wiese"},{bis:0.42,boden:"kies",um:"waelle"},
     {bis:0.73,boden:"planken",um:"see"},{bis:0.90,boden:"pfad",um:"huegel"},{bis:1.00,boden:"pflaster",um:"hof"}]);
-  const TK_TUEMPEL_LANG=Object.freeze([[0.56,0.62,52,18],[0.24,0.70,40,16]]);
+  const TK_TUEMPEL_LANG=Object.freeze([[0.56,0.66,60,20]]);
   const TK_KURS_KONSTANTE=Object.freeze({
     alt:Object.freeze({regel:"alt", faktor:1, fallen:14}),
     // nervenNorm 0,75: auf 24 statt 14 Fallen faellt man oefter; jeder Sturz kostet 0,75 der Nerven, damit wie auf dem Grundkurs
