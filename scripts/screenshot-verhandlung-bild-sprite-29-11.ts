@@ -116,7 +116,9 @@ async function messe(page: Page, name: string, dialog: string) {
 }
 
 async function shot(page: Page, name: string, dialog: string) {
-  await page.mouse.move(4, 4);
+  // Maus in die rechte untere Ecke: links aufgeklappte Icon-Schiene (Hover) wuerde das Fenster verdecken.
+  const vp = page.viewportSize();
+  await page.mouse.move((vp?.width ?? 1920) - 3, (vp?.height ?? 1080) - 3);
   await page.waitForTimeout(800);
   await page.screenshot({ path: path.join(OUT, `app-${name}.png`) });
   await messe(page, name, dialog);
@@ -226,9 +228,9 @@ async function main() {
           await page.waitForTimeout(3000);
           if (darf("verk-team")) {
             for (const [art, id] of paare) {
-              await page.getByRole("button", { name: "Kader", exact: true }).first().click().catch(() => undefined);
+              await page.getByTestId("team-reiter-roster").click({ timeout: 60_000 });
               await page.waitForTimeout(1000);
-              await page.getByRole("button", { name: `${name(id)} verkaufen` }).first().click({ timeout: 60_000 });
+              await page.locator(`[data-testid="team-karte-verkaufen"][aria-label="${name(id)} verkaufen"]`).first().click({ timeout: 60_000 });
               await page.getByTestId("tm-verkaufs-tisch").waitFor({ state: "visible", timeout: 120_000 });
               await page.waitForFunction(`!document.querySelector('[data-testid="tm-verkaufs-tisch"]')?.textContent?.includes("Vorschau lädt")`, undefined, { timeout: 180_000 }).catch(() => undefined);
               await page.waitForTimeout(2500);
@@ -241,7 +243,7 @@ async function main() {
           }
           if (darf("verl-team")) {
             for (const [art, id] of paare) {
-              await page.getByRole("button", { name: "Verträge", exact: true }).first().click({ timeout: 60_000 });
+              await page.getByTestId("team-reiter-contracts").click({ timeout: 60_000 });
               await page.getByTestId("team-vertraege").waitFor({ state: "visible", timeout: 60_000 });
               await page.locator(`[data-testid="team-vertrag-zeile"][data-player-id="${id}"]`).first().getByTestId("team-vertrag-verlaengern").click({ timeout: 60_000 });
               await warteTischGeladen(page);
@@ -251,7 +253,7 @@ async function main() {
           }
           if (darf("peek")) {
             for (const [art, id] of paare) {
-              await page.getByRole("button", { name: "Verträge", exact: true }).first().click({ timeout: 60_000 });
+              await page.getByTestId("team-reiter-contracts").click({ timeout: 60_000 });
               await page.locator(`[data-testid="team-vertrag-zeile"][data-player-id="${id}"]`).first().click({ timeout: 60_000 });
               await page.getByTestId("spielerkurzprofil").waitFor({ state: "visible", timeout: 60_000 });
               await page.waitForTimeout(1500);
