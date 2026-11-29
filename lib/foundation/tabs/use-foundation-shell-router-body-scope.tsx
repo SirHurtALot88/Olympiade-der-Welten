@@ -13501,6 +13501,12 @@ export function useFoundationShellRouterBodyScope({
     openMarketSellPeek,
     closeMarketSellPeek,
     openMarketSellFromPeek,
+    // Zustand der Verkaufs-Einschätzung (29.11.): fehlte hier, darum blieb „Verkaufen“ in Kurzprofil und Spielerprofil stumm —
+    // die Vorschau wurde geladen, der Drawer in der Shell bekam aber nie ein `marketSellPeekSubject`.
+    marketSellPeekSubject,
+    marketSellPeekPreview,
+    marketSellPeekBusy,
+    marketSellPeekError,
     openPlayerDrawerById,
     openPlayerProfileById,
     openPrizeFinanceView,
