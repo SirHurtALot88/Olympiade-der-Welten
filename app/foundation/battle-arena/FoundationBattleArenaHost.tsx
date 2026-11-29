@@ -8,6 +8,8 @@ import { ArenaLadebild, ArenaVorstellungAusSpielstand, type VorraumAusblick } fr
 import { baueLadeSchritte, baueVorraumTeams } from "@/lib/foundation/battle-arena/arena-vorraum";
 
 import ArenaVollflaecheBuehne from "@/app/foundation/battle-arena/ArenaVollflaecheBuehne";
+import ArenaHudErlebnis from "@/app/foundation/battle-arena/ArenaHudErlebnis";
+import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
 import FoundationBattleArenaSpriteGallery from "@/app/foundation/battle-arena/FoundationBattleArenaSpriteGallery";
 import {
   buildArenaTeam,
@@ -217,6 +219,8 @@ export default function FoundationBattleArenaHost({
     /** Ausblick auf Disziplin 2 im Ladebild. */
     ausblick?: VorraumAusblick | null;
     onEnde?: ((info: { disziplin: string; sieger: 0 | 1 | null }) => void) | null;
+    /** ARENA-HUD „Spielerlebnis“ (28.11.): Spieltag, Tabelle und gebuchte PP fuer das HUD ueber dem Motor. */
+    hud?: ArenaHudKontext | null;
   }) | null;
 }) {
   const teams = useMemo<ArenaTeamAuswahl[]>(
@@ -1477,6 +1481,22 @@ export default function FoundationBattleArenaHost({
           {/* Waehrend Laden/Vorstellung bleibt der Motor-Container im Layout (Groessenmessung des Motors), ist aber unsichtbar:
               sein HUD (Anzeigetafel, Regieleiste, Spielerzeile) haengt sonst ueber der Vorstellung (Aufnahme 22.11.). */}
           {gerenderterKader ? <div ref={containerRef} style={{ marginTop: 10, visibility: vorraumPhase ? "hidden" : "visible" }} data-testid="arena-motor-container" /> : null}
+          {/* ARENA-HUD „SPIELERLEBNIS“ (28.11.): Stand, Spielerkarten, Top 3 und Blatt UEBER dem Motor (nur in der Vollflaeche). */}
+          {gerenderterKader && motorBereit && !vorraumPhase ? (
+            <ArenaHudErlebnis
+              container={containerRef.current}
+              gameState={gameState}
+              disciplineId={disziplin}
+              matchdayId={gameState.matchdayState?.matchdayId ?? null}
+              heimTeamId={gerenderterKader.heimTeamId}
+              gastTeamId={gerenderterKader.gastTeamId}
+              ownTeamId={activeManagerTeamId ?? null}
+              heimKader={gerenderterKader.heimKader}
+              gastKader={gerenderterKader.gastKader}
+              kontext={spieltag.hud ?? null}
+              disziplinName={spieltag.disziplinName ?? disziplin}
+            />
+          ) : null}
         </ArenaVollflaecheBuehne>
       </>
     );
