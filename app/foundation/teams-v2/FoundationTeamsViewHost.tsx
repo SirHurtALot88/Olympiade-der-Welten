@@ -9,6 +9,7 @@ import type { FoundationTeamsNewLookProps } from "@/app/foundation/teams-v2/Foun
 import { buildExpectedSellValueByPlayerId } from "@/lib/market/transfermarkt-expected-sell-value";
 import { resolveMwVkAnzeige } from "@/lib/foundation/teams-portrait-sell-value";
 import type { GameState, Player, RosterEntry, Team, TeamControlSettings } from "@/lib/data/olyDataTypes";
+import { canOwnerManageTeam, getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import {
   leseGemerkteIds,
   normalisiereMerklistenBesitzer,
@@ -220,6 +221,17 @@ export default function FoundationTeamsViewHost({
       getRosterEntrySalaryDelta as UseTeamsRosterTableDerivationsInput["getRosterEntrySalaryDelta"],
   });
 
+  /*
+   * MEIN TEAM (29.11.): das Team, das der angemeldete Manager steuert. Der Scouting-Nebel und das „du“ der Liga-Uebersicht
+   * haengen daran, NICHT am gewaehlten Team: `viewerTeamId` ist das gewaehlte Team (Picker „Aktives Team“) und waere beim Blick auf
+   * ein fremdes Team dieses selbst, dessen Spieler dann als „eigener Kader“ voll offen stuenden.
+   */
+  const meinTeamId = useMemo(() => {
+    if (selectedTeam.teamId === viewerTeamId && (panelProps as { selectedTeamCanManage?: boolean }).selectedTeamCanManage) return selectedTeam.teamId;
+    const eigenes = gameState.teams.find((t) => canOwnerManageTeam(getTeamControlSettings(gameState, t.teamId), activeOwnerId ?? undefined));
+    return eigenes?.teamId ?? null;
+  }, [gameState, selectedTeam.teamId, viewerTeamId, activeOwnerId, panelProps]);
+
   /* Reiter Profil: die Teamdaten (Historie, Beziehungen, Kapitaen, GM) werden nur gebaut, solange der Reiter offen ist. */
   const profilData = useMemo<TeamDetailDrawerData | null>(() => {
     if (selectedTeamDetailTab !== "profile" || teamsHydrationPhase !== "full") return null;
@@ -311,6 +323,7 @@ export default function FoundationTeamsViewHost({
       onSelectTeam={onSelectTeam}
       onOpenBereich={onOpenBereich}
       onOpenMarkt={onOpenMarkt}
+      meinTeamId={meinTeamId}
     />
   );
 }

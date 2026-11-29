@@ -122,6 +122,8 @@ export type TeamModernProps = {
   onSelectTeam?: (teamId: string) => void;
   onOpenBereich?: (bereich: "finanzen" | "sponsor" | "marketing") => void;
   onOpenMarkt?: () => void;
+  /** Das Team, das der angemeldete Manager steuert (null: keines). Grundlage von Scouting-Nebel und „du“; fehlt es, gilt das gewaehlte Team bei Steuerrecht. */
+  meinTeamId?: string | null;
 };
 
 const VZ = (x: number, nk = 1) => `${x > 0.049 ? "+" : x < -0.049 ? "−" : "±"}${de(Math.abs(x), nk)}`;
@@ -199,8 +201,12 @@ export default function TeamModern(props: TeamModernProps) {
   const reiterTab: TeamReiterId = tab === "portraits" ? "roster" : tab;
 
   const stufeVon = useMemo(
-    () => (playerId: string): NebelStufe => (viewerTeamId ? nebelStufeFuer(gameState, viewerTeamId, playerId) : eigenesTeam ? 2 : 0),
-    [gameState, viewerTeamId, eigenesTeam],
+    () =>
+      (playerId: string): NebelStufe => {
+        const mein = props.meinTeamId !== undefined ? props.meinTeamId : viewerTeamId;
+        return mein ? nebelStufeFuer(gameState, mein, playerId) : eigenesTeam ? 2 : 0;
+      },
+    [gameState, viewerTeamId, eigenesTeam, props.meinTeamId],
   );
 
   /* Rangmaschine einmal fuer Liga und alle 32 (Kaderstaerke = Mittel der besten 6, dieselbe Quelle wie Ranks). */
@@ -355,11 +361,11 @@ export default function TeamModern(props: TeamModernProps) {
       standRows: props.seasonStandRows ?? [],
       rangLiga,
       rangAlle,
-      eigenesTeamId: viewerTeamId,
-      darfEigenes: Boolean(props.selectedTeamCanManage),
+      eigenesTeamId: props.meinTeamId !== undefined ? props.meinTeamId : viewerTeamId,
+      darfEigenes: props.meinTeamId !== undefined ? props.meinTeamId != null : Boolean(props.selectedTeamCanManage),
       sponsorNamen,
     });
-  }, [reiterTab, gameState, props.seasonStandRows, rangLiga, rangAlle, viewerTeamId, props.selectedTeamCanManage]);
+  }, [reiterTab, gameState, props.seasonStandRows, rangLiga, rangAlle, viewerTeamId, props.selectedTeamCanManage, props.meinTeamId]);
 
   /* ---- Kapitaen ---- */
   const kapitaene = useMemo(() => (eigenesTeam ? buildCaptainCandidateProfiles(gameState, selectedTeam.teamId).slice(0, 8) : []), [eigenesTeam, gameState, selectedTeam.teamId]);

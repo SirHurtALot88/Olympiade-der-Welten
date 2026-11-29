@@ -25,13 +25,12 @@ import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
 import { DELEGATION_STUFE_LABEL, resolveTeamDelegation } from "@/lib/foundation/team-delegation";
 import type { TeamDetailDrawerData } from "@/lib/foundation/team-detail-drawer-types";
 import { deriveRosterTargets } from "@/lib/foundation/roster-limits";
-import { vertrauenGrob, wunschAnteile } from "@/lib/foundation/team-seiten-ansichten";
+import { saisonText, vertrauenGrob, wunschAnteile, zahlTausend } from "@/lib/foundation/team-seiten-ansichten";
 import { aushaengeschildFuer } from "@/lib/marketing/marketing-kontext";
 import { marketingAktiv } from "@/lib/marketing/marketing-regel";
 import { marketingTeamUebersicht } from "@/lib/marketing/marketing-team";
 import { baueSponsorUebersicht } from "@/lib/sponsors/sponsor-uebersicht";
 import { formatLeagueTierLabel } from "@/lib/season/league-history";
-import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
 
 import { de } from "../transfermarkt-modern/tm-format";
 import TeamProfilAwardsPlatz from "./TeamProfilAwardsPlatz";
@@ -295,7 +294,7 @@ export default function TeamProfil({
       </BcPanel>
 
       {/* ---- Historie (Medaillen: eigener Platz) ---- */}
-      <BcPanel className="tsp-hi" titel="Historie" aktionen={<span className="tsm-u">{live ? `${ligaText ?? "Tabelle"} · ${getCanonicalSeasonLabel({ seasonId: live.seasonId, seasonName: live.seasonName })}` : "Saisons"}</span>}>
+      <BcPanel className="tsp-hi" titel="Historie" aktionen={<span className="tsm-u">{live ? `${ligaText ?? "Tabelle"} · ${saisonText(live.seasonId, live.seasonName)}` : "Saisons"}</span>}>
         <div className="tsp-in">
           <div className="tsp-hk" data-testid="team-historie">
             <div>
@@ -328,7 +327,7 @@ export default function TeamProfil({
               <tbody>
                 {historie.map((h) => (
                   <tr key={h.seasonId} className={h.isLive ? "live" : undefined}>
-                    <td className="l">{getCanonicalSeasonLabel({ seasonId: h.seasonId, seasonName: h.seasonName })}</td>
+                    <td className="l">{saisonText(h.seasonId, h.seasonName)}</td>
                     <td>{h.leagueTier ? formatLeagueTierLabel(h.leagueTier) : "—"}</td>
                     <td className="bc-t">{h.rank != null ? `${h.rank}.` : "—"}</td>
                     <td className="bc-t">{h.points != null ? de(h.points, h.points % 1 === 0 ? 0 : 1) : "—"}</td>
@@ -377,12 +376,12 @@ export default function TeamProfil({
           <div className="tsp-fk">
             <div>
               <small>Fanbasis</small>
-              <strong className="bc-t">{arena ? de(arena.fanbasis, 0) : "—"}</strong>
+              <strong className="bc-t">{arena ? zahlTausend(arena.fanbasis) : "—"}</strong>
               <span>{arena ? `Stimmung ${Math.round(arena.stimmung)}` : "ab nächster Saison"}</span>
             </div>
             <div>
               <small>Arena</small>
-              <strong className="bc-t">{arena ? de(gesamtPlaetze(arena.plaetze), 0) : "—"}</strong>
+              <strong className="bc-t">{arena ? zahlTausend(gesamtPlaetze(arena.plaetze)) : "—"}</strong>
               <span>{auslastung != null ? `${Math.round(auslastung * 100)} % voll` : arena ? "noch kein Heimspiel" : "ab nächster Saison"}</span>
             </div>
             {marketing ? (
@@ -395,7 +394,7 @@ export default function TeamProfil({
           </div>
           {arena ? (
             <p className="tsp-pl bc-t" data-testid="team-plaetze">
-              Steh {de(arena.plaetze.steh, 0)} · Sitz {de(arena.plaetze.sitz, 0)} · Loge {de(arena.plaetze.loge, 0)}
+              Steh {zahlTausend(arena.plaetze.steh)} · Sitz {zahlTausend(arena.plaetze.sitz)} · Loge {zahlTausend(arena.plaetze.loge)}
             </p>
           ) : null}
           <dl className="tsp-dl">

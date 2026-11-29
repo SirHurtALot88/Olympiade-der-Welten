@@ -4,7 +4,7 @@
 //
 //   flock /tmp/oly-aufnahme.lock env OLY_APP_SQLITE_PATH=<kopie>.sqlite npx tsx scripts/screenshot-teams-seite-bau-29-11.ts --team D-P
 //
-// Optionen: --out <ordner> (Standard docs/design/teams-seite-bau-29-11), --nur <name>[,<name>], --groessen 1920x1080,...,
+// Optionen: --tag <text> (haengt -text an den Dateinamen, z. B. nebel), --out <ordner> (Standard docs/design/teams-seite-bau-29-11), --nur <name>[,<name>], --groessen 1920x1080,...,
 //           --fremd <teamId> (Standard: bestes KI-Team der Liga nach Kasse)
 // Ansichten: vertraege, transfers, profil, liga, profil-solo, fremd-vertraege, fremd-transfers, fremd-profil, kader (Kopfzeile)
 // Die Bildpaare Mockup | App setzt `--paare` aus docs/design/spieler-teams-modern-24-11/ (Mockup) und den App-Aufnahmen zusammen.
@@ -27,6 +27,7 @@ const BASE_URL = `http://localhost:${PORT}`;
 const TEAM = arg("team", "D-P");
 const FREMD_ARG = arg("fremd", "auto");
 const OUT = path.resolve(arg("out", path.join(process.cwd(), "docs", "design", "teams-seite-bau-29-11")));
+const TAG = arg("tag", "");
 const NUR = arg("nur", "").split(",").filter(Boolean);
 const GROESSEN = arg("groessen", "1920x1080,2560x1440,1710x1112").split(",").map((g) => {
   const [b, h] = g.split("x").map(Number);
@@ -124,7 +125,7 @@ async function aufnehmen() {
     await waitForServer(600_000);
     browser = await chromium.launch({ executablePath: process.env.OLY_CHROME || undefined, args: ["--disable-dev-shm-usage", "--disable-gpu"] });
     for (const g of GROESSEN) {
-      const suffix = `${g.breite}`;
+      const suffix = `${g.breite}${TAG ? `-${TAG}` : ""}`;
       const ctx = await browser.newContext({ viewport: { width: g.breite, height: g.hoehe }, deviceScaleFactor: 1 });
       const page = await ctx.newPage();
       const fehler: string[] = [];

@@ -14,6 +14,7 @@ import {
   gehaltsStufe4,
   kasseSpanne,
   rangAbsteigend,
+  saisonText,
   sortiereLiga,
   transferBilanz,
   transferZeilen,
@@ -21,6 +22,7 @@ import {
   wegText,
   zeitText,
   wunschAnteile,
+  zahlTausend,
   type LigaZeile,
 } from "@/lib/foundation/team-seiten-ansichten";
 
@@ -144,6 +146,15 @@ describe("Transfers: nur die laufende Saison (Entscheidung 4)", () => {
     expect(wegText("manual_transfermarkt_sell", "matchday")).toBe("Transfermarkt");
     expect(wegText("ai_lifecycle_season_review", null)).toBe("KI-Kauflauf");
     expect(wegText(null, "draft")).toBe("Draft");
+  });
+});
+
+describe("Schreibweise", () => {
+  it("Saison deutsch aus der Kennung, Tausenderpunkt", () => {
+    expect(saisonText("season-2", "Season 2")).toBe("Saison 2");
+    expect(saisonText(null, "Vorsaison")).toBe("Vorsaison");
+    expect(zahlTausend(7835.4)).toBe("7.835");
+    expect(zahlTausend(120)).toBe("120");
   });
 });
 

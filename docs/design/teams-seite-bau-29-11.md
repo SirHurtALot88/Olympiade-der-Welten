@@ -87,7 +87,10 @@ Bildpaare: `docs/design/teams-seite-bau-29-11/paar-*.png` (oben Mockup, unten Ap
 Ansichten: vertraege, transfers, profil, liga, profil-solo (eigenständiges Profil), fremd-vertraege, fremd-transfers, fremd-profil, kader (Kopfzeile).
 Messung je Bild: kein Seitenscroll, 0 JS-Fehler (Werte unten bei „Befund“).
 
-AUFNAHMEN_BEFUND
+**Befund:** 27 Aufnahmen (9 Ansichten x 1920x1080, 2560x1440, 1710x1112): kein Seitenscroll, kein Überlauf, 0 JS-Fehler. Daten: Wegwerf-Kopie des Live-Abbilds vom 28.11. (Saison 2, Spieltag 2);
+für die Arena-Zahlen trägt die Kopie den Stempel „Arena an“ (der Live-Stand rechnet noch mit dem alten Gebäude), der Scouting-Nebel ist an. Beim Blick auf ein fremdes Team (Zero Heroes) stehen
+Gehälter je Spieler als 4er-Stufen, Kasse und Gehälter als Spannen. Gefunden und behoben in der Schleife: doppelte Saisonbezeichnung „Season“, rohe Beziehungs-Codes, Vertragsform als Kürzel,
+Wappen nur beim eigenen Team (lazy), Seitenscroll des eigenständigen Profils (+24 px), Überschrift in der falschen Schrift, **Nebel am gewählten statt am eigenen Team** (s. u.).
 
 ### Verträge
 **Drin:** Gehalt groß/klein; Laufzeit als Balken mit „läuft aus“; Anteil am Gehalt; Vertragsform; Marktwert; Verkaufspreis; Netto bei Verkauf mit Differenz zum Marktwert; Verlängern
@@ -127,9 +130,15 @@ Rivalen- und Verbündeten-Zähler im Kopf.
 **Drin:** Reiter, Kennzahlen (Kaderstärke mit Rang, Kaderwert mit VK, Gehälter groß/klein), Stern der Merkliste, Dachzeile. **Angepasst:** eine schmale Zeile statt Regieband mit Titel und
 Wappen (Auftrag 1); „Kader n“ als Kennzahl fehlt (steht in der Tafel Kader).
 
+## 4a. Fund: Nebel am gewählten Team
+
+`viewerTeamId` ist das gewählte Team (Picker „Aktives Team“). Beim Blick auf ein fremdes Team war dessen Kader deshalb für den Nebel „eigen“ (Stufe 2, alles exakt). Neu: `meinTeamId`
+(Host: das Team, das der angemeldete Besitzer steuert, `canOwnerManageTeam`) steuert Nebel und das „du“ der Liga-Übersicht; es wirkt auch im Kader und Depth Chart. Franky oder Ramona sehen ein
+Team von Chris damit wie ein fremdes. Nicht angefasst: Kopf-Kennzahlen und Kader-Tafel, die weiter am Steuerrecht des gewählten Teams hängen.
+
 ## 5. Messung und Prüfung
 
 - `npx tsc --noEmit -p tsconfig.next.json`: sauber.
 - Neue Tests: Rechenstellen (Spannen, Auslauf, Transfers, Liga-Sortierung, Nebel), Struktur-Wächter (Kopf, kein BcHero, alte Ansichten raus, kein Finanzwert, keine Rollen, Platz für Awards).
-- Quelltext-Wächter und Wertungs-Fingerabdruck: siehe Bericht (lokal schlagen nur Chromium-Umgebungstests fehl).
-- Fingerabdruck der Wertung: unverändert (GESAMT `bcabd8088b9d`), die Arbeit berührt keine Engine.
+- Quelltext-Wächter: 179 von 181 Dateien grün; rot nur `arena-kulisse-motor` (Chromium-Umgebung). Dabei einen Wächter nachgezogen (`teams-liste-vertraege-velo-look`).
+- Wertungs-Fingerabdruck `--node`: GESAMT `aaad43ff834a`, identisch zum aktuellen main (Docs 28.11.); die Arbeit berührt keine Engine.

@@ -279,6 +279,8 @@
 }
 .tsv-ueb {
   margin: calc(0.2 * var(--tsu)) 0 0;
+  font-family: var(--bc-zahl);
+  font-style: normal;
   font-size: calc(0.66 * var(--tsu));
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -1076,4 +1078,11 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: calc(0.5 * var(--tsu));
+}
+
+.tsm h4.tsv-ueb {
+  font: 700 calc(0.66 * var(--tsu)) / 1.2 var(--bc-zahl);
+  font-style: normal;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }

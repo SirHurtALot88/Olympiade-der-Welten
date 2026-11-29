@@ -20,7 +20,7 @@ import { holeArenaStand } from "@/lib/arena/arena-stand";
 import type { TeamDisciplineRankRowCore } from "@/lib/foundation/team-discipline-rank-engine";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
-import { formatSpanne, gehaltsSpanne10, kasseSpanne, rangAbsteigend, sortiereLiga, type LigaSortSchluessel, type LigaZeile } from "@/lib/foundation/team-seiten-ansichten";
+import { formatSpanne, gehaltsSpanne10, kasseSpanne, rangAbsteigend, sortiereLiga, zahlTausend, type LigaSortSchluessel, type LigaZeile } from "@/lib/foundation/team-seiten-ansichten";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 
 import { de } from "../transfermarkt-modern/tm-format";
@@ -196,11 +196,11 @@ export default function TeamLiga({
                         </span>
                         <span className="tsl-ge bc-t">{z.gehalt10 ?? "—"}</span>
                         <span className="tsl-fn bc-t">
-                          <b>{z.fans != null ? de(z.fans, 0) : "—"}</b>
+                          <b>{z.fans != null ? zahlTausend(z.fans) : "—"}</b>
                           <small>{z.stimmung != null ? `Stimmung ${z.stimmung}` : ""}</small>
                         </span>
                         <span className="tsl-ar bc-t">
-                          <b>{z.plaetze != null ? de(z.plaetze, 0) : "—"}</b>
+                          <b>{z.plaetze != null ? zahlTausend(z.plaetze) : "—"}</b>
                           <small>{z.auslastung != null ? `${Math.round(z.auslastung * 100)} % voll` : z.plaetze != null ? "noch kein Heimspiel" : ""}</small>
                         </span>
                         <span className="tsl-sn">{z.sponsor ?? "—"}</span>

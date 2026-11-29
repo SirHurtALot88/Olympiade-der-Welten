@@ -14,8 +14,7 @@ import { BcPanel } from "@/components/foundation/broadcast";
 import type { GameState, Team } from "@/lib/data/olyDataTypes";
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
 import type { TeamDisciplineRankRowCore } from "@/lib/foundation/team-discipline-rank-engine";
-import { transferBilanz, transferZeilen, zeitText, type TransferZeile } from "@/lib/foundation/team-seiten-ansichten";
-import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
+import { saisonText, transferBilanz, transferZeilen, zeitText, type TransferZeile } from "@/lib/foundation/team-seiten-ansichten";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
 import { de } from "../transfermarkt-modern/tm-format";
@@ -45,7 +44,7 @@ export default function TeamTransfers({
 }) {
   const zeilen = useMemo(() => transferZeilen(gameState, team.teamId), [gameState, team.teamId]);
   const bilanz = useMemo(() => transferBilanz(zeilen), [zeilen]);
-  const saisonText = getCanonicalSeasonLabel({ seasonId: gameState.season?.id, seasonName: gameState.season?.name });
+  const saisonLabel = saisonText(gameState.season?.id, gameState.season?.name);
 
   const daten = useMemo(
     () =>
@@ -96,7 +95,7 @@ export default function TeamTransfers({
         titel="Transfers"
         kopfInhalt={
           <>
-            <span className="tsm-tag">{saisonText}</span>
+            <span className="tsm-tag">{saisonLabel}</span>
             <span className="tsm-tag g">{bilanz.zugaenge} Zugänge</span>
             <span className="tsm-tag w">{bilanz.abgaenge} Abgänge</span>
             <span className="tsv-hinweis">Ablösen und Wechsel sind öffentlich · Klick öffnet das Spielerprofil</span>

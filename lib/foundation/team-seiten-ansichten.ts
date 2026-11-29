@@ -12,6 +12,18 @@
  */
 import type { GameState, RosterEntry, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 
+/** „Saison 2“ aus der Saison-Kennung (`season-2`); sonst der Name. Deutsch, wie die ganze App. */
+export function saisonText(seasonId: string | null | undefined, seasonName?: string | null): string {
+  const n = /(\d+)$/.exec(seasonId ?? "");
+  if (n) return `Saison ${Number(n[1])}`;
+  return seasonName ?? seasonId ?? "";
+}
+
+/** Ganze Zahl mit Tausenderpunkt („7.835“). */
+export function zahlTausend(wert: number): string {
+  return Math.round(wert).toLocaleString("de-DE");
+}
+
 /* ------------------------------------------------------------------------------------------------ Nebel fuer Geld */
 
 /** Kleiner, stabiler Hash (FNV-1a) fuer die feste Lage der Spannen. */
