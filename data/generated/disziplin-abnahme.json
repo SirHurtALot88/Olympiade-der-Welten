@@ -68,11 +68,11 @@
   },
   "hockey": {
    "chassis": "feldspiel",
-   "rhoJeSpiel": 0.681,
-   "rhoSpannweite": 0.183,
-   "rhoSaison": 0.797,
+   "rhoJeSpiel": 0.783,
+   "rhoSpannweite": 0.25,
+   "rhoSaison": 0.839,
    "rhoMessung": {
-    "befehl": "OLY_FORM_MODUS=echt node scripts/miss-alle-disziplinen.mjs 24 hockey -- Formkarten in allen Disziplinen, 18.11.",
+    "befehl": "OLY_FORM_MODUS=echt node scripts/miss-alle-disziplinen.mjs --node 24 hockey -- Hockey-Rollen 28.11.",
     "spiele": 24,
     "kaderVarianten": 5,
     "kaderQuelle": "data/generated/kaderfamilie-live-save.json",
@@ -113,12 +113,12 @@
      ]
     ]
    },
-   "datum": "2026-11-22",
-   "commit": "e5723684",
+   "datum": "2026-11-28",
+   "commit": "43d774a6",
    "rhoFrisch": true,
    "ppFrisch": true,
-   "rhoJeSpielNurFeldspieler": 0.71,
-   "anmerkung": "FORMKARTEN ECHT (18.11.): seit diesem Stand liest hockey die gespielte Formkarte statt der Ersatzkarte; Kopfwerte mit OLY_FORM_MODUS=echt gemessen, die Ersatzkarten-Werte stehen unter formkarten.ersatzVorher. rho mit echten Karten 0,700 -> 0,656 (Feldspieler 0,784 -> 0,707), weiter durch Chris' rho-Ausnahme gedeckt. Pp gepoolt 19,9/20,3 (Roh 28,2/25,5/24,6 und 20,6/37,8/35,7). | VORHER: NACHGEMESSEN 16./17.11. (Task #136, auf main 2bd05a17, Fingerabdruck GESAMT e80babacb68c unveraendert): rho je Spiel 0,700 (nur Feldspieler 0,784), Saison 0,888 (0,874), Spannweite 0,266 -- bit-identisch zur Erstmessung. Pp: Pool 1 (Saatversatz 0 / 10000000 / 20000000, je n=48, --rohdaten) VOLLSTAENDIG neu gemessen: Roh-Pp 31,9 / 24,1 / 27,4, Attributgewinne bit-identisch zu den Rohdaten von d13f7164a, gepoolt (poole-arena-einfluss.mjs) wieder exakt 13,9. Pool 2 (3e7/4e7/5e7, je ca. 40 min) NICHT erneut gefahren -- Saaten deterministisch, Fingerabdruck und Pool 1 bit-identisch, also unveraendert 21,8 (aus der Erstmessung uebernommen, nicht frisch). Ein EINZELNER n=48-Strom liegt methodisch (hockey-pp-messbasis-10-11.md) im Rauschboden und ist nicht abnahmefaehig, massgeblich bleibt der Pool (13,9 / 21,8, regulaer unter 25). Keine neue Bewegung, kein Rezept-/Matrixcode angefasst. Vorherige Anmerkung: KORREKTUR 15.11. (Task #136, Rho/Pp-Rundumfrische): die oberen rhoJeSpiel/rhoSpannweite/rhoSaison-Felder dieses Eintrags trugen bis hierher noch 0,64/0,222/0,797 (Task #195, 25.10.) -- veraltet gegenueber dem Text direkt unten, der schon seit der Pp-Pool-Korrektur vom selben Tag 0,700/0,888 nennt. Frisch gegengemessen (node scripts/miss-alle-disziplinen.mjs 24 hockey, frische Kaderfamilie 15.11.): 0,700 (Spannweite 0,266) / Saison 0,888 (Spannweite 0,259), nur Feldspieler 0,784 (Spannweite 0,226) / Saison 0,874 -- bestaetigt exakt den Anmerkungstext, die oberen Felder sind jetzt nachgezogen. Keine neue Bewegung, reine Dokukonsistenz. Separater Punkt, 15.11.2026 (Chris' Top-Prio-Auftrag 'Hockey/Football ueber die echte Simulation'): die alte Zahl (38,5/81,5, Task #195, 25.10.) war mit n=24 auf zwei einzelnen, UNGEPOOLTEN Stroemen gemessen -- genau der Messfehler, den die eigene spaetere Diagnose (docs/design/hockey-pp-messbasis-10-11.md, 10.11.) aufdeckte: ein einzelner Hockey-Strom hat wegen der geringen Ereignisdichte je Attributhebung einen Rauschboden von 35-40 Pp, selbst bei einer Mechanik, die die Matrix exakt trifft -- erst der ueber drei unabhaengige Roh-Stroeme GEPOOLTE Wert ist aussagekraeftig. Ein paralleler Opus-/Fable-Review (PR #1475, docs/design/hockey-matrix-verbesserungsvorschlaege-15-11.md) vermutete genau das ('der heute gueltige Pp-Wert ist wahrscheinlich nah an 10,4, aber nicht neu verifiziert') und riet von einer vollen Sinkhorn-Budget-Rezeptumstellung ausdruecklich AB: zweimal zuvor durchgerechnet, beide Male verschlechterte sie rho (0,582/0,755 bzw. 0,595/0,769 gegen die committete 0,647/0,860-Basis, s. hockey-rezept-ursache.md/hockey-ueber-080-versuch2.md), weil sie Hockeys fuehrendes, am staerksten mit der Eignung korrelierendes Attribut (power) gegen schwach/negativ korrelierende Attribute (spirit, speed) tauscht -- ein Verstoss gegen CLAUDE.mds eigene Vorrangregel (rho vor Pp-Optimierung). DIESE RUNDE AENDERT DESHALB KEINE ZEILE DES REZEPTS (public/mockups/battle-mode.rezepte.js unveraendert), nur die Messmethode: zwei unabhaengige GEPOOLTE Stroeme nach genau der in hockey-pp-messbasis-10-11.md festgelegten Vorschrift. ERGEBNIS: Pool 1 (Saaten 0/1e7/2e7) 13,9 Pp, Pool 2 (Saaten 3e7/4e7/5e7) 21,8 Pp -- BEIDE unter der 25-Pp-Schranke; Pool 2 liegt nahe am per Simulation vorhergesagten Median (22,5) fuer n=144 und zeigt, dass der Abstand zur Schranke real, aber nicht gross ist (ein dritter Pool koennte laut derselben Simulation im 90-%-Quantil ueber 25 liegen). rho bleibt bei 0,700 je Spiel / 0,784 (nur Feldspieler, Median ueber 5 Kader-Varianten, live-save 14.11.) -- unveraendert unter der 0,80-Schranke, weiterhin durch Chris' bestehende Ausnahme (ARENA_ABNAHME_AUSNAHMEN, deckt nur rho) gedeckt. Hockey besteht damit erstmals BEIDE Pflichtkriterien (Pp regulaer, rho per Ausnahme) und steht ab dieser Runde in ARENA_RESOLVED_DISCIPLINE_IDS. Volle Einzelstrom-Anteile je Attribut: s. rohPpJePool und die Scratchpad-Rohdaten dieser Runde.",
+   "rhoJeSpielNurFeldspieler": 0.781,
+   "anmerkung": "HOCKEY-ROLLEN 28.11. (docs/design/hockey-rollen-bau-28-11.md, Fingerabdruck GESAMT d815059dd80e -> 9a65f32ea34d auf dem Bau-Stand, auf main mit Kampf-Zielwahl aaad43ff834a -> e69419d0a7aa, nur spiele hockey 1/7/42; Regel ohne Rollen als HOCKEY-ROLLEN-ALT 9d5f54e16910): Abwehr-Kanal xGV (verhinderte erwartete Tore, Schusslinie), erwartete Vorlagen, Steals/Blocks/Checks als Erwartung, Rollen ueber FELDSPIEL_ROLLEN.hockey (Defensive mit Help Defense, Scorer, Playmaker), Torwart ab 3 je Seite, 2 gegen 2 ein Offensiver und ein Defensiver, Torwart-Basis je Feldgroesse. Mit OLY_FORM_MODUS=echt rho je Spiel 0,681 -> 0,783 (Spannweite 0,183 -> 0,250, Saison 0,797 -> 0,839), nur Feldspieler 0,710 -> 0,781; n=96 je Feldgroesse 2/3/4/5/6: 0,754/0,767/0,715/0,767/0,769 (vorher 0,617/0,215/0,526/0,706/0,744); Rollen-Paritaet 6 je Seite Spanne 8,0 %. Damit erstmals ueber der Mindestschranke ohne Ausnahme (4 je Seite weiter darunter). | VORHER: FORMKARTEN ECHT (18.11.): seit diesem Stand liest hockey die gespielte Formkarte statt der Ersatzkarte; Kopfwerte mit OLY_FORM_MODUS=echt gemessen, die Ersatzkarten-Werte stehen unter formkarten.ersatzVorher. rho mit echten Karten 0,700 -> 0,656 (Feldspieler 0,784 -> 0,707), weiter durch Chris' rho-Ausnahme gedeckt. Pp gepoolt 19,9/20,3 (Roh 28,2/25,5/24,6 und 20,6/37,8/35,7). | VORHER: NACHGEMESSEN 16./17.11. (Task #136, auf main 2bd05a17, Fingerabdruck GESAMT e80babacb68c unveraendert): rho je Spiel 0,700 (nur Feldspieler 0,784), Saison 0,888 (0,874), Spannweite 0,266 -- bit-identisch zur Erstmessung. Pp: Pool 1 (Saatversatz 0 / 10000000 / 20000000, je n=48, --rohdaten) VOLLSTAENDIG neu gemessen: Roh-Pp 31,9 / 24,1 / 27,4, Attributgewinne bit-identisch zu den Rohdaten von d13f7164a, gepoolt (poole-arena-einfluss.mjs) wieder exakt 13,9. Pool 2 (3e7/4e7/5e7, je ca. 40 min) NICHT erneut gefahren -- Saaten deterministisch, Fingerabdruck und Pool 1 bit-identisch, also unveraendert 21,8 (aus der Erstmessung uebernommen, nicht frisch). Ein EINZELNER n=48-Strom liegt methodisch (hockey-pp-messbasis-10-11.md) im Rauschboden und ist nicht abnahmefaehig, massgeblich bleibt der Pool (13,9 / 21,8, regulaer unter 25). Keine neue Bewegung, kein Rezept-/Matrixcode angefasst. Vorherige Anmerkung: KORREKTUR 15.11. (Task #136, Rho/Pp-Rundumfrische): die oberen rhoJeSpiel/rhoSpannweite/rhoSaison-Felder dieses Eintrags trugen bis hierher noch 0,64/0,222/0,797 (Task #195, 25.10.) -- veraltet gegenueber dem Text direkt unten, der schon seit der Pp-Pool-Korrektur vom selben Tag 0,700/0,888 nennt. Frisch gegengemessen (node scripts/miss-alle-disziplinen.mjs 24 hockey, frische Kaderfamilie 15.11.): 0,700 (Spannweite 0,266) / Saison 0,888 (Spannweite 0,259), nur Feldspieler 0,784 (Spannweite 0,226) / Saison 0,874 -- bestaetigt exakt den Anmerkungstext, die oberen Felder sind jetzt nachgezogen. Keine neue Bewegung, reine Dokukonsistenz. Separater Punkt, 15.11.2026 (Chris' Top-Prio-Auftrag 'Hockey/Football ueber die echte Simulation'): die alte Zahl (38,5/81,5, Task #195, 25.10.) war mit n=24 auf zwei einzelnen, UNGEPOOLTEN Stroemen gemessen -- genau der Messfehler, den die eigene spaetere Diagnose (docs/design/hockey-pp-messbasis-10-11.md, 10.11.) aufdeckte: ein einzelner Hockey-Strom hat wegen der geringen Ereignisdichte je Attributhebung einen Rauschboden von 35-40 Pp, selbst bei einer Mechanik, die die Matrix exakt trifft -- erst der ueber drei unabhaengige Roh-Stroeme GEPOOLTE Wert ist aussagekraeftig. Ein paralleler Opus-/Fable-Review (PR #1475, docs/design/hockey-matrix-verbesserungsvorschlaege-15-11.md) vermutete genau das ('der heute gueltige Pp-Wert ist wahrscheinlich nah an 10,4, aber nicht neu verifiziert') und riet von einer vollen Sinkhorn-Budget-Rezeptumstellung ausdruecklich AB: zweimal zuvor durchgerechnet, beide Male verschlechterte sie rho (0,582/0,755 bzw. 0,595/0,769 gegen die committete 0,647/0,860-Basis, s. hockey-rezept-ursache.md/hockey-ueber-080-versuch2.md), weil sie Hockeys fuehrendes, am staerksten mit der Eignung korrelierendes Attribut (power) gegen schwach/negativ korrelierende Attribute (spirit, speed) tauscht -- ein Verstoss gegen CLAUDE.mds eigene Vorrangregel (rho vor Pp-Optimierung). DIESE RUNDE AENDERT DESHALB KEINE ZEILE DES REZEPTS (public/mockups/battle-mode.rezepte.js unveraendert), nur die Messmethode: zwei unabhaengige GEPOOLTE Stroeme nach genau der in hockey-pp-messbasis-10-11.md festgelegten Vorschrift. ERGEBNIS: Pool 1 (Saaten 0/1e7/2e7) 13,9 Pp, Pool 2 (Saaten 3e7/4e7/5e7) 21,8 Pp -- BEIDE unter der 25-Pp-Schranke; Pool 2 liegt nahe am per Simulation vorhergesagten Median (22,5) fuer n=144 und zeigt, dass der Abstand zur Schranke real, aber nicht gross ist (ein dritter Pool koennte laut derselben Simulation im 90-%-Quantil ueber 25 liegen). rho bleibt bei 0,700 je Spiel / 0,784 (nur Feldspieler, Median ueber 5 Kader-Varianten, live-save 14.11.) -- unveraendert unter der 0,80-Schranke, weiterhin durch Chris' bestehende Ausnahme (ARENA_ABNAHME_AUSNAHMEN, deckt nur rho) gedeckt. Hockey besteht damit erstmals BEIDE Pflichtkriterien (Pp regulaer, rho per Ausnahme) und steht ab dieser Runde in ARENA_RESOLVED_DISCIPLINE_IDS. Volle Einzelstrom-Anteile je Attribut: s. rohPpJePool und die Scratchpad-Rohdaten dieser Runde.",
    "formkarten": {
     "modus": "echt",
     "quelle": "docs/design/formkarten-alle-disziplinen-18-11.md",
@@ -149,6 +149,31 @@
     "ueber": "dexterity +5,2 (2,1 SE), will +2,7 (5,6 SE), determination +0,2",
     "unter": "stamina -5,1",
     "hinweis": "Nur EIN Pool aus zwei Straemen (Handbuch sieht drei je Pool vor); Einzelstroeme bei Hockey bekanntlich stark verrauscht. Besser als der alte gepoolte Wert 19,9/20,3, unter der Pflichtschranke 25. ACHTUNG pp[1]=20,3: NICHT neu gemessen, uebernommen als zweiter (alter) Pool der alten Torwart-Regel, damit der Wächter (>= 2 Pp-Werte) greift; nur pp[0]=16,2 ist die Messung 22.11. Zweiten Pool unter der neuen Regel bei Gelegenheit nachziehen."
+   },
+   "rhoJeFeldgroesse": {
+    "befehl": "OLY_FORM_MODUS=echt node scripts/miss-hockey-rollen.mjs 96",
+    "spiele": 96,
+    "rollen": {
+     "2": 0.754,
+     "3": 0.767,
+     "4": 0.715,
+     "5": 0.767,
+     "6": 0.769
+    },
+    "vorher": {
+     "2": 0.617,
+     "3": 0.215,
+     "4": 0.526,
+     "5": 0.706,
+     "6": 0.744
+    }
+   },
+   "rollenParitaet": {
+    "befehl": "OLY_FORM_MODUS=echt node scripts/miss-hockey-rollen.mjs 24 --paritaet --je-seite=6|2|4",
+    "jeSeite6": "Spanne 8,0 %, Defensive -4,6 %, Scorer +3,0 %",
+    "jeSeite2": "Spanne 9,2 %, Defensive -4,0 %, Offensive +4,8 %",
+    "jeSeite4": "Spanne 15,7 %, Defensive -9,5 %",
+    "jeSeite6Rang2": "Spanne 12,8 %, Defensive +7,1 %"
    }
   },
   "gewichtheben": {

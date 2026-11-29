@@ -358,33 +358,34 @@
     "hockey": {
       "feldgroessen": {
         "2": {
-          "rTop": 4.04,
-          "rMed": 1.12,
+          "rTop": 3.68,
+          "rMed": 1.08,
           "zellen": 2
         },
         "3": {
-          "rTop": 7.53,
-          "rMed": 1.28,
+          "rTop": 5.12,
+          "rMed": 1.24,
           "zellen": 4
         },
         "4": {
-          "rTop": 5.38,
-          "rMed": 1.39,
+          "rTop": 4.16,
+          "rMed": 1.71,
           "zellen": 2
         },
         "6": {
-          "rTop": 7.17,
-          "rMed": 1.72,
+          "rTop": 6.21,
+          "rMed": 2.15,
           "zellen": 2
         }
       },
-      "rTop": 7.35,
-      "rMed": 1.39,
-      "faktor": 0.6803,
-      "medianTagesbester": 7.35,
+      "rTop": 5.74,
+      "rMed": 1.49,
+      "faktor": 0.8711,
+      "medianTagesbester": 5.74,
       "zellen": 10,
       "zellenRoh": 10,
-      "zensiert": 0
+      "zensiert": 0,
+      "abgeleitet": "28.11. Regel rollen: aus hockeyRollenAlt mit den Motor-Verhaeltnissen (scripts/miss-hockey-rollen-anker.mjs, Torwart mit der Feldspieler-Referenz), docs/design/hockey-rollen-bau-28-11.md"
     },
     "hockeyAlt": {
       "feldgroessen": {
@@ -885,6 +886,37 @@
       "medianTagesbester": 5.51,
       "zellen": 12,
       "zellenRoh": 12,
+      "zensiert": 0
+    },
+    "hockeyRollenAlt": {
+      "feldgroessen": {
+        "2": {
+          "rTop": 4.04,
+          "rMed": 1.12,
+          "zellen": 2
+        },
+        "3": {
+          "rTop": 7.53,
+          "rMed": 1.28,
+          "zellen": 4
+        },
+        "4": {
+          "rTop": 5.38,
+          "rMed": 1.39,
+          "zellen": 2
+        },
+        "6": {
+          "rTop": 7.17,
+          "rMed": 1.72,
+          "zellen": 2
+        }
+      },
+      "rTop": 7.35,
+      "rMed": 1.39,
+      "faktor": 0.6803,
+      "medianTagesbester": 7.35,
+      "zellen": 10,
+      "zellenRoh": 10,
       "zensiert": 0
     }
   },

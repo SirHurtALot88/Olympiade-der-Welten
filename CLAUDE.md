@@ -806,8 +806,8 @@ gelaufen.
 
 `node scripts/pruefe-wertung-fingerabdruck.mjs` laesst die Wertung (alle Disziplinen, Spurt-Formate
 Hatz/HYROX mit Saaten 1/7/42) ueber den Node-Motor laufen und gibt eine Pruefsumme aus.
-**Stand 28.11. (Hockey-Rollen, `docs/design/hockey-rollen-bau-28-11.md`): GESAMT 9a65f32ea34d (93 Eintraege)**; gegenueber
-`d815059dd80e` (Basketball „defense“) bewegen sich NUR `spiele hockey 1|7|42` (1e83d67c8161/86de5c3617bf/d7bf5303d471 ->
+**Stand 28.11. (Hockey-Rollen, `docs/design/hockey-rollen-bau-28-11.md`): GESAMT e69419d0a7aa (93 Eintraege, auf main mit Kampf-Zielwahl;
+Bau-Stand ohne Kampf 9a65f32ea34d)**; gegenueber `aaad43ff834a` (Kampf-Zielwahl) bzw. `d815059dd80e` (Basketball „defense“) bewegen sich NUR `spiele hockey 1|7|42` (1e83d67c8161/86de5c3617bf/d7bf5303d471 ->
 cc44cfc67049/94edf9181845/4acd26d07cc8); die Torwart-Regel vom 22.11. ohne Rollen steht als `HOCKEY-ROLLEN-ALT 9d5f54e16910` (3 Zeilen
 `spiele hockey/rollen-alt`, bit-identisch zu den frueheren Hockey-Zeilen) AUSSERHALB von GESAMT. Inhalt: Abwehr-Kanal im Spielerwert
 (xGV = verhinderte erwartete Tore, Schusslinie, erwartete Vorlagen, Steals/Blocks/Checks als Erwartung), Rollen ueber

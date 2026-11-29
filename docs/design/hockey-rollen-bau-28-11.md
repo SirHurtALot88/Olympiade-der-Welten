@@ -101,7 +101,14 @@ Defensive steht 49 % der Zeit im eigenen Drittel (Scorer 32 %, Playmaker 38 %); 
 zwei seines Teams 89,2 %, **als Defensive 82 %**, als Scorer 94 % (Ziel je Rolle ≥ 75 %). 2 je Seite: Abwehr-Anteil 26,1 %, Defensive
 46 % im eigenen Drittel gegen 33 %.
 
-KENNZAHLEN_4
+`--kennzahlen` 4 je Seite: Abwehr-Anteil 26,1 %, Defensive 49 % im eigenen Drittel (Scorer 33 %), Star als Defensive 82 % unter
+den ersten zwei. Parität 4 je Seite (Rang 0): Defensive −9,5 %, die übrigen −0,9 bis +4,7 % (Spanne 15,7 %, jede Rolle innerhalb
+±10 %, die Defensive knapp). 6 je Seite mit dem **drittbesten** Feldspieler (Rang 2): Defensive +7,1 %, Playmaker −5,1 % (Spanne
+12,8 %), ebenfalls innerhalb ±10 %.
+
+**Tore:** die Defensive und die Schusslinie senken die Torzahl je Spiel deutlich — 6 je Seite 10,5 → 7,7 (je Team 5,3 → 3,8; Chris'
+Vorgabe vom Hockey-Bau war 3,5 je Team), 3 je Seite 12,2 → 6,8, 2 je Seite 24,0 → 17,9 (`miss-hockey-rollen-anker.mjs`, 48 Spiele ×
+5 Kader). Die Tor-Siegmarge sinkt mit (6 je Seite Median 6 → 4); die E1-Margen-Anker ziehen das nach (Abschnitt 5).
 
 ## 4. Pp-Abweichung
 
@@ -119,11 +126,22 @@ PP_ABSCHNITT
 - **Rückweg** `OLY_HOCKEY_ROLLEN=alt` (neue Saisons), **Notbremse** `alt-sofort`; `OLY_HOCKEY_TORWART=alt` schaltet beides ab.
   Dockerfile (Build-Arg `NEXT_PUBLIC_OLY_HOCKEY_ROLLEN`), compose (Build-Arg und Container), `.env.example`: neu BAUEN.
 - **Fingerabdruck** (`env -u NODE_OPTIONS node scripts/pruefe-wertung-fingerabdruck.mjs --node`): GESAMT `d815059dd80e` →
-  **`9a65f32ea34d`** (93 Einträge); es bewegen sich nur `spiele hockey 1|7|42` (1e83d67c8161/86de5c3617bf/d7bf5303d471 →
+  **`9a65f32ea34d`** (93 Einträge; auf main mit der Kampf-Zielwahl `aaad43ff834a` → **`e69419d0a7aa`**); es bewegen sich nur `spiele hockey 1|7|42` (1e83d67c8161/86de5c3617bf/d7bf5303d471 →
   cc44cfc67049/94edf9181845/4acd26d07cc8). Die Regel vom 22.11. ist geschützt: **`HOCKEY-ROLLEN-ALT 9d5f54e16910`** (drei Zeilen
   `spiele hockey/rollen-alt`, bitgleich zu den alten Zeilen), außerhalb von GESAMT. Alle anderen Schutzsummen unverändert
   (HOCKEY-TORWART-ALT cdc62aeea8e4, BASKETBALL-DEFENSE-ALT b10903296381 usw.).
-- **Anker je Regel:** ANKER_ABSCHNITT
+- **Anker je Regel:** aus dem Motor abgeleitet wie beim Basketball-Bau (keine frischen Battle-Saves):
+  `OLY_FORM_MODUS=echt node scripts/miss-hockey-rollen-anker.mjs 48 400` (rTop/rMed der PP je Feldgröße und Tor-Siegmarge, alt gegen
+  rollen). Verhältnisse rTop 2/3/4/5/6 je Seite ×0,91/0,68/0,77/0,61/0,87, rMed ×0,96/0,97/1,23/1,23/1,25, Siegmarge ×0,76/0,60/0,74/
+  0,75/0,78. `hockeyRollenAlt` (PP) und `duellRollenAlt` (E1) tragen die bisherigen Werte unverändert; `hockey` bzw. `duell` sind die
+  abgeleiteten neuen (PP-Anker 2/3/4/6 und Disziplin-weit mit den Verhältnissen, `faktor` = 5/rTop; E1-Margen-Knoten je Feldgröße mal
+  Verhältnis, Disziplin-weit ×0,70; Leistungs-Anker lP5/lP50/lP95 unverändert). Gewählt wird über `hockeyFormatFuer`: „neu“ →
+  `rollenAlt`, „alt“ → `torwartAlt`, „rollen“ → Standard. **Torwart-PP:** mit der Regel „rollen“ liegt die Torwart-Basis auf der
+  Feldspieler-Skala, der Torwart liest deshalb dieselbe PPS-Referenz wie die Feldspieler (`arenaPpsRolle()` in
+  `lib/resolve/arena-pp-referenz.ts`, Buchung und HUD); die eigene Torwart-Referenz gilt weiter für „alt“/„neu“. Ohne diese Weiche
+  hätte der Torwart bei 3 je Seite (Basis 21 gegen Referenz-Median 8,4) jeden Spieltag mit Abstand gewonnen (gemessen: rTop ×3,8).
+  Die PPS-Referenz der Feldspieler (`hockey-pps-referenz.json`) bleibt; ihr Median verschiebt sich um −18 bis +22 %, das fangen die
+  C2-Anker auf.
 
 ## 6. Sichtprüfung (Bildfolgen aus der Motor-Seite, 1920×1080)
 

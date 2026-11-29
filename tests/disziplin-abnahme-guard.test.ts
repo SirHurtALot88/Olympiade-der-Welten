@@ -118,24 +118,19 @@ describe("ARENA_RESOLVED_DISCIPLINE_IDS gegen die Abnahmetabelle", () => {
     }
   });
 
-  it("Hockey ist jetzt gewertet -- Pp besteht regulaer (richtig gepoolt gemessen), rho bleibt durch Chris' Ausnahme gedeckt (15.11.)", () => {
-    // Vorgaenger-Fassung dieses Tests pinnte Hockey auf "durchgefallen" (38,5 / 81,5) -- das war
-    // selbst ein Messfehler: zwei einzelne, UNGEPOOLTE n=24-Stroeme bei einem fuer Hockey
-    // dokumentierten Rauschboden von 35-40 Pp je Einzelstrom (docs/design/
-    // hockey-pp-messbasis-10-11.md). Richtig gemessen (zwei unabhaengige GEPOOLTE Stroeme, je drei
-    // Roh-Saatstroeme a n=48) besteht Pp klar unter der Schranke. rho (0,700) bleibt auch unter der
-    // seit 17.11. auf 0,75 gesenkten Mindestschranke und wird weiterhin NUR durch Chris' Ausnahme gedeckt -- deshalb hier gegen
-    // das tatsaechliche Ergebnis gepinnt statt nur gegen die Frische-Flagge.
+  it("Hockey besteht seit den Hockey-Rollen (28.11.) beide Kriterien ohne Ausnahme -- Pp gepoolt, rho ueber 0,75", () => {
+    // Bis 28.11. lag rho je Spiel bei 0,681 und wurde nur durch Chris' Ausnahme gedeckt. Die Hockey-Rollen (Abwehr-Kanal xGV,
+    // Erwartungs-Buchung, Torwart-Basis je Feldgroesse, docs/design/hockey-rollen-bau-28-11.md) heben es auf 0,783 -- ueber der
+    // Mindestschranke 0,75, unter dem Ziel 0,80. Pp weiterhin als zwei GEPOOLTE Stroeme (Rauschboden eines Hockey-Einzelstroms
+    // 35-40 Pp, docs/design/hockey-pp-messbasis-10-11.md). Die Ausnahme bleibt stehen, ist aber nicht mehr tragend.
     const hockey = TABELLE.disziplinen.hockey!;
     expect(hockey.ppFrisch).toBe(true);
     expect(hockey.pp.length).toBeGreaterThanOrEqual(TABELLE.schranken.ppSaatstroemeMindestens);
     expect(hockey.pp.every((wert) => wert <= TABELLE.schranken.ppHoechstens)).toBe(true);
     expect(hockey.rhoFrisch).toBe(true);
-    expect(hockey.rhoJeSpiel).toBeLessThanOrEqual(TABELLE.schranken.rhoJeSpielUeber);
-    // Ohne die Ausnahme wuerde rho allein weiterhin fehlschlagen -- die Ausnahme ist nach wie vor
-    // tragend, nur nicht mehr fuer Pp.
-    expect(verfehlteKriterien(hockey, [])).toEqual(["rho"]);
-    expect(verfehlteKriterien(hockey, ARENA_ABNAHME_AUSNAHMEN.get("hockey")?.deckt ?? [])).toEqual([]);
+    expect(hockey.rhoJeSpiel).toBeGreaterThanOrEqual(TABELLE.schranken.rhoJeSpielUeber);
+    expect(hockey.rhoJeSpiel).toBeLessThan(0.8);
+    expect(verfehlteKriterien(hockey, [])).toEqual([]);
     expect(ARENA_RESOLVED_DISCIPLINE_IDS.has("hockey")).toBe(true);
   });
 
