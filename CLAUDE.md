@@ -352,6 +352,16 @@ Werbegeld je Spieler, dynamischer Team-Anteil und Teammarke in der Kasse (Posten
 Marktwert oder Sponsor. Regel im Spielstand (`seasonState.marketingRegel`, Abfrage nur `marketingAktiv(gameState)`), Rückweg `OLY_MARKETING=aus` / `aus-sofort`, nur
 Server. Eine Rechenstelle: `lib/marketing/marketing-team.ts`. Bau, Messung, Folgeaufträge: `docs/design/marketing-bau-22-11.md`.
 
+## Saisonende-Feier und Erinnerungsfotos (Chris, 29.11.)
+
+Nach dem letzten Spieltag öffnet sich die Feier **einmal je menschlichem Manager von selbst** (überspringbar, danach im Album unter Historie ›
+Erinnerungsfotos). Jeder **Meister** (beide Ligen) bekommt sein Foto (Siegerehrung mit Pokal bzw. Schale), jedes **menschliche Team** zusätzlich sein
+Mannschaftsfoto. **Fehlende Figuren werden nicht nachbestellt**: wer keine PixelLab-Figur hat, steht als Porträt-Aufsteller im Bild. Gespeichert wird ein
+**Datensatz, kein Bild** (`seasonSnapshots[].erinnerungsfotos`, Slugs, Plätze, Ränge, Punkte); beim Zeichnen gilt der aktuelle Figuren-Index, ein altes Foto zeigt
+eine Figur also, sobald es sie gibt. Regel im Spielstand (`seasonState.feierRegel`, Abfrage nur `feierAktiv`; `lib/feier/`): neues Spiel ab Saison 1, laufender
+Spielstand ab dem nächsten Saisonwechsel, Rückweg `OLY_FEIER=aus` / `aus-sofort`, nur Server. „Gesehen“ je Manager in `seasonState.feierGesehen[ownerId]`, geschrieben
+über `POST /api/season/feier-gesehen` hinter `authorizeServerRoomWrite`. Bau und Abgleich: `docs/design/saisonende-feier-bau-29-11.md`.
+
 ## Trainingsvorlieben (Chris, 23.11.)
 
 Jeder Spieler hat je Saison zwei **Lieblings-Disziplinen** und eine **ungeliebte**. Training mit einem Liebling wirkt **×1,30**, mit der

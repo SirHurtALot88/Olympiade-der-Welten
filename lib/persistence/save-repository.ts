@@ -1,5 +1,6 @@
 import { stempleArenaNachLaden } from "@/lib/arena/arena-regel";
 import { stempleKapitaenNachLaden } from "@/lib/resolve/kapitaen-regel";
+import { stempleFeierNachLaden } from "@/lib/feier/feier-regel";
 import { stempleMedaillenNachLaden } from "@/lib/medaillen/medaillen-regel";
 import { stempleAwardsNachLaden } from "@/lib/awards/awards-regel";
 import { stempleMarketingNachLaden } from "@/lib/marketing/marketing-regel";
@@ -1500,7 +1501,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
   // SPONSOR-NAMEN (22.11.): gespeicherte Angebots-/Vertrags-/Ereignis-Namen auf die Parodienamen setzen (nur Anzeige, id bleibt).
   mark("legacy normalization done");
   // ROLLEN-ETIKETT (Chris 25.11., lib/contracts/rollen-etikett-entfernen.ts): alter Kadereintrag-Wert wird beim Laden entfernt.
-  const baselineResult = ensurePlayerBaselines(entferneRollenEtikettNachLaden(gameStateWithoutBaseline), {
+  const baselineResult = ensurePlayerBaselines(stempleFeierNachLaden(entferneRollenEtikettNachLaden(gameStateWithoutBaseline)), {
     sourcePlayers: loadBaselineSourcePlayers(),
     createdAt: row.created_at,
   });
