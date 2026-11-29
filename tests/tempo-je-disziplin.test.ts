@@ -68,7 +68,7 @@ describe("Tempo je Disziplin", () => {
 
   it("neu angepasste Disziplinen laufen nicht mehr schneller als vorher geplant (kein stiller Rueckfall)", () => {
     // Die Angleichung betrifft genau diese sechs (zwei davon als Dehnung); eine siebte Bremse ohne neue Messung faellt hier auf.
-    const erwartet = ["climbing", "spurt", "takeshis-castle", "time-trial"];
+    const erwartet = ["climbing", "spurt", "takeshis-castle"];
     expect(Object.keys(bremse).sort()).toEqual(erwartet);
     expect(Object.keys(dehnung).filter((k) => ["i-spy", "eiskunstlauf"].includes(k)).sort()).toEqual(["eiskunstlauf", "i-spy"]);
   });

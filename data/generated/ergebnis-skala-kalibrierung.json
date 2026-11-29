@@ -4111,6 +4111,114 @@
             "n": 170
           }
         }
+      },
+      "duellStreckeAlt": {
+        "margeQuelle": "leistung",
+        "knoten": [
+          -1.005,
+          -0.745,
+          -0.587,
+          -0.008,
+          0.295,
+          0.737,
+          1.257,
+          1.68,
+          1.86,
+          2.252,
+          2.765,
+          3.016,
+          3.081
+        ],
+        "lP5": 0.447,
+        "lP50": 1.822,
+        "lP95": 3.217,
+        "n": 96,
+        "feldgroessen": {
+          "2": {
+            "knoten": [
+              -0.865,
+              -0.79,
+              -0.728,
+              -0.685,
+              -0.56,
+              1.62,
+              1.68,
+              1.75,
+              1.827,
+              3.015,
+              3.102,
+              3.166,
+              3.198
+            ],
+            "lP5": 0.461,
+            "lP50": 2.215,
+            "lP95": 3.58,
+            "n": 16
+          },
+          "3": {
+            "knoten": [
+              -0.098,
+              0.031,
+              0.202,
+              0.303,
+              0.368,
+              0.45,
+              1.607,
+              2.023,
+              2.275,
+              2.847,
+              2.972,
+              3.038,
+              3.066
+            ],
+            "lP5": 0.345,
+            "lP50": 1.793,
+            "lP95": 3.329,
+            "n": 16
+          },
+          "5": {
+            "knoten": [
+              -1.112,
+              -0.763,
+              -0.114,
+              0.117,
+              0.661,
+              0.925,
+              1.498,
+              1.856,
+              2.124,
+              2.338,
+              2.551,
+              2.762,
+              2.795
+            ],
+            "lP5": 0.477,
+            "lP50": 1.822,
+            "lP95": 3.037,
+            "n": 32
+          },
+          "6": {
+            "knoten": [
+              -0.833,
+              -0.736,
+              -0.585,
+              -0.014,
+              0.253,
+              0.552,
+              0.757,
+              1.054,
+              1.453,
+              1.716,
+              2.087,
+              2.391,
+              2.459
+            ],
+            "lP5": 0.508,
+            "lP50": 1.685,
+            "lP95": 2.696,
+            "n": 32
+          }
+        }
       }
     },
     "wettessen": {
@@ -4438,5 +4546,6 @@
     "gemessenAm": "2026-11-28",
     "hinweis": "<d>.duellModusAnders = Siegmargen im jeweils ANDEREN Wertungsmodus (Team-Score bzw. Solo-Duelle, Node-Motor, Kaderfamilie live-save, Feld 2..6, 20 Spiele je Paarung, beide Seiten); Leistungs-Anker aus <d>.duell (der Modus aendert keine Spieler-PP). Gezogen mit scripts/miss-wertungsmodus-team-solo.mjs --schreibe."
   },
-  "kampfRegelQuellen": "KAMPF-REGEL (28.11., docs/design/kampf-tdm-minidm-28-11.md): `duellKampfAlt` (TDM) und `podKampfAlt` (Mini-DM) = die Anker vor der neuen Zielwahl. Die Anker der neuen Regel bleiben gleich: K.o.-Marge (TDM, p50/p90 je k=2..6) und Spanne der Rundenpunkte (Mini-DM, p50/p90 je k) sind neu wie alt gemessen gleich (Kader-Familie, Node-Motor)."
+  "kampfRegelQuellen": "KAMPF-REGEL (28.11., docs/design/kampf-tdm-minidm-28-11.md): `duellKampfAlt` (TDM) und `podKampfAlt` (Mini-DM) = die Anker vor der neuen Zielwahl. Die Anker der neuen Regel bleiben gleich: K.o.-Marge (TDM, p50/p90 je k=2..6) und Spanne der Rundenpunkte (Mini-DM, p50/p90 je k) sind neu wie alt gemessen gleich (Kader-Familie, Node-Motor).",
+  "zeitfahrenStreckeQuellen": "ZEITFAHREN-STRECKE (28.11., docs/design/zeitfahren-laenger-28-11.md, lib/resolve/zeitfahren-strecke.ts): die lange Strecke (Faktor 1,4, Startabstand 2,2 Sim-s) rechnet je Meter wie die alte; gemessen auf der Kader-Familie (Node-Motor, OLY_FORM_MODUS=echt, 5 Paarungen x 40 Saaten, 2400 Spielerwerte je Regel): Rohwert (bahnTeamstand().punkte) p10..p99,5 neu/alt 1,000-1,001, Siegmarge p10..p99,5 0,997-1,000. Die Werte der langen Strecke sind deshalb die alten; `...StreckeAlt`/`feldgroessenAlt` sind Kopien fuer Spieltage auf der alten Strecke (gezeigt = gebucht)."
 }

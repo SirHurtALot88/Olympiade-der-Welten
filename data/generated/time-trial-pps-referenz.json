@@ -111,5 +111,119 @@
     "p99_9": 12
    }
   }
+ },
+ "feldgroessenAlt": {
+  "2": {
+   "n": 2,
+   "fixtures": 64,
+   "spielerwerte": 256,
+   "iMittel": 2.46,
+   "iKrass": 4,
+   "quantile": {
+    "p1": 1,
+    "p5": 1,
+    "p10": 1,
+    "p25": 1.6,
+    "p50": 2.46,
+    "p75": 3.4,
+    "p90": 4,
+    "p95": 4,
+    "p99": 4,
+    "p99_5": 4,
+    "p99_9": 4
+   }
+  },
+  "3": {
+   "n": 3,
+   "fixtures": 64,
+   "spielerwerte": 384,
+   "iMittel": 3.53,
+   "iKrass": 6,
+   "quantile": {
+    "p1": 1,
+    "p5": 1,
+    "p10": 1,
+    "p25": 1.99,
+    "p50": 3.53,
+    "p75": 5.01,
+    "p90": 6,
+    "p95": 6,
+    "p99": 6,
+    "p99_5": 6,
+    "p99_9": 6
+   }
+  },
+  "4": {
+   "n": 4,
+   "fixtures": 64,
+   "spielerwerte": 512,
+   "iMittel": 4.49,
+   "iKrass": 8,
+   "quantile": {
+    "p1": 1,
+    "p5": 1,
+    "p10": 1,
+    "p25": 2.65,
+    "p50": 4.49,
+    "p75": 6.37,
+    "p90": 8,
+    "p95": 8,
+    "p99": 8,
+    "p99_5": 8,
+    "p99_9": 8
+   }
+  },
+  "5": {
+   "n": 5,
+   "fixtures": 64,
+   "spielerwerte": 640,
+   "iMittel": 5.5,
+   "iKrass": 10,
+   "quantile": {
+    "p1": 1,
+    "p5": 1,
+    "p10": 1.72,
+    "p25": 3.1,
+    "p50": 5.5,
+    "p75": 7.95,
+    "p90": 9.28,
+    "p95": 10,
+    "p99": 10,
+    "p99_5": 10,
+    "p99_9": 10
+   }
+  },
+  "6": {
+   "n": 6,
+   "fixtures": 64,
+   "spielerwerte": 768,
+   "iMittel": 6.5,
+   "iKrass": 12,
+   "quantile": {
+    "p1": 1,
+    "p5": 1,
+    "p10": 1.88,
+    "p25": 3.59,
+    "p50": 6.5,
+    "p75": 9.31,
+    "p90": 11.13,
+    "p95": 12,
+    "p99": 12,
+    "p99_5": 12,
+    "p99_9": 12
+   }
+  }
+ },
+ "zeitfahrenStrecke": {
+  "hinweis": "ZEITFAHREN-STRECKE (28.11., docs/design/zeitfahren-laenger-28-11.md, lib/resolve/zeitfahren-strecke.ts): die lange Strecke (Faktor 1,4, Startabstand 2,2 Sim-s) rechnet je Meter wie die alte; gemessen auf der Kader-Familie (Node-Motor, OLY_FORM_MODUS=echt, 5 Paarungen x 40 Saaten, 2400 Spielerwerte je Regel): Rohwert (bahnTeamstand().punkte) p10..p99,5 neu/alt 1,000-1,001, Siegmarge p10..p99,5 0,997-1,000. Die Werte der langen Strecke sind deshalb die alten; `...StreckeAlt`/`feldgroessenAlt` sind Kopien fuer Spieltage auf der alten Strecke (gezeigt = gebucht).",
+  "verhaeltnisNeuAlt": {
+   "p10": 1.001,
+   "p25": 1.0,
+   "p50": 1.001,
+   "p75": 1.001,
+   "p90": 1.001,
+   "p95": 1.0,
+   "p99_5": 1.0
+  }
  }
 }

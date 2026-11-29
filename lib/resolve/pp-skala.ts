@@ -90,7 +90,7 @@ export function ppSkalaAktiv(gameState?: Parameters<typeof ppSkalaVersionFuer>[0
  * Einsaetze je Zelle, die Disziplin-weiten Anker mitteln ueber alle Feldgroessen.
  */
 /** Anker-Variante eines Spieltags (Format bzw. Regel, nach der er gebucht wurde). */
-export type PpSkalaAnkerVariante = "orte3" | "d5" | "torwartAlt" | "pusteAlt" | "defenseAlt" | "gauntletAlt" | "kampfAlt";
+export type PpSkalaAnkerVariante = "orte3" | "d5" | "torwartAlt" | "pusteAlt" | "defenseAlt" | "gauntletAlt" | "kampfAlt" | "streckeAlt";
 
 export function ppSkalaAnker(
   disciplineId: string | null | undefined,
@@ -103,12 +103,14 @@ export function ppSkalaAnker(
    * "defenseAlt": Basketball-Spieltag mit der Puste-Regel ohne Defense (Anker unter `basketballDefenseAlt`, 28.11.);
    * "gauntletAlt": Breaking-Spieltag im alten Gauntlet-Format (Anker unter `breakingGauntletAlt`, 22.11.);
    * "kampfAlt": TDM-/Mini-DM-Spieltag mit der alten Kampf-Regel (Anker unter `tdmKampfAlt` / `mini-dmKampfAlt`, 28.11.,
-   *   lib/resolve/kampf-regel.ts); sonst weglassen.
+   *   lib/resolve/kampf-regel.ts);
+   * "streckeAlt": Zeitfahren-Spieltag auf der alten Strecke (Anker unter `time-trialStreckeAlt`, 28.11.,
+   *   lib/resolve/zeitfahren-strecke.ts); sonst weglassen.
    */
   variante?: PpSkalaAnkerVariante,
 ): PpSkalaAnker | null {
   if (!disciplineId) return null;
-  const suffix = variante === "orte3" ? "Orte3" : variante === "d5" ? "D5" : variante === "torwartAlt" ? "Alt" : variante === "pusteAlt" ? "PusteAlt" : variante === "defenseAlt" ? "DefenseAlt" : variante === "gauntletAlt" ? "GauntletAlt" : variante === "kampfAlt" ? "KampfAlt" : null;
+  const suffix = variante === "orte3" ? "Orte3" : variante === "d5" ? "D5" : variante === "torwartAlt" ? "Alt" : variante === "pusteAlt" ? "PusteAlt" : variante === "defenseAlt" ? "DefenseAlt" : variante === "gauntletAlt" ? "GauntletAlt" : variante === "kampfAlt" ? "KampfAlt" : variante === "streckeAlt" ? "StreckeAlt" : null;
   const eintrag = (suffix ? ANKER_JE_DISZIPLIN.get(`${disciplineId}${suffix}`) : undefined) ?? ANKER_JE_DISZIPLIN.get(disciplineId);
   if (!eintrag) return null;
   if (typeof playerCount === "number" && Number.isFinite(playerCount)) {

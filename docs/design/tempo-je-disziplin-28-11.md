@@ -28,7 +28,7 @@ Dauer stark je Spiel (Battlefield 131–295 s ohne jede Änderung).
 | I-Spy | 65 s → 141 s | 8,3 → 4,9 (p95 19 → 10) | ZEIT_DEHNUNG 2,1 |
 | Eiskunstlauf | 62 s → 110 s | 4,3 → 3,5 | ZEIT_DEHNUNG 1,35 |
 | Spurt (klassisch) | 216 s → 172 s | 1,4 → 1,4 (Spitze 1,24 → 1,29) | ANZEIGE_BREMSE 0,75 |
-| Zeitfahren | 96 s → 72 s | 1,8 → 1,4 | ANZEIGE_BREMSE 0,7 |
+| Zeitfahren | 96 s → 72 s, **seit 28.11. 202 s** | 1,8 → 1,4, **seit 28.11. 1,76** | ~~ANZEIGE_BREMSE 0,7~~ zurückgenommen (s. unten) |
 | Climbing (Canyon) | 32 s → 58 s | 1,5 → 1,6 | ANZEIGE_BREMSE 1,7 |
 | Takeshi | 129 s | 1,5 | unverändert (Chris 22.11. wollte es langsamer, Bremse 2) |
 | TDM | 56 s | Figuren stehen und schießen, Lauf kaum | unverändert |
@@ -39,6 +39,12 @@ Dauer stark je Spiel (Battlefield 131–295 s ohne jede Änderung).
 | Showcase | 160 s | 6,3 (Spitzen) | unverändert |
 | Breaking, Wettessen, Speed-Schach | 155 / 63 / 63 s | Figuren stehen | unverändert |
 | Tennis, Fechten, Staffel | 62 / 111 / 226 s | 1–3 | unverändert |
+
+**Nachtrag 28.11. (Zeitfahren, `docs/design/zeitfahren-laenger-28-11.md`):** Der Raffer 0,7 lief Chris' Wunsch entgegen („beim time
+trial koennten die strecken noch was laenger werden und die zeitabstaende wo die spieler starten damit man mehr fokus auf einzelne
+hat“) und ist zurückgenommen. **Das Zeitfahren bekommt keinen Anzeige-Faktor unter 1.** Die Dauer kommt jetzt aus der längeren
+Strecke (×1,4) und dem größeren Startabstand (2,6 Sim-s) per Stempel `seasonState.zeitfahrenStrecke`: 202 s mit dem Beispielkader der
+Motor-Seite, etwa 186 s mit echten Kadern, Lauf 1,76 Figurenhöhen/s (Messung in `data/generated/tempo-je-disziplin.json`).
 
 ## Wie
 
