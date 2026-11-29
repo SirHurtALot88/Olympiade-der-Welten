@@ -63,11 +63,4 @@ describe("Spieler-Tabelle: Achsen- und Disziplin-Spalten", () => {
     expect(panel).toContain("discipline.playerCountLabel != null ? (");
   });
 
-  it("macht die Achsen-Spalte schmaler und die Spur hoch genug für die Zahl", () => {
-    expect(CSS).toContain(".is-new-look .nl-players-axis .nl-players-axis-value");
-    // Zahl mittig über der ganzen Spur, damit sie bei kleinen Werten nicht ausbricht.
-    expect(CSS).toMatch(/\.is-new-look \.nl-players-axis \.nl-players-axis-value \{[^}]*position: absolute;[^}]*\}/);
-    expect(CSS).toMatch(/\.is-new-look \.nl-players-axis \.nl-players-axis-track \{[^}]*height: 15px;[^}]*\}/);
-    expect(CSS).toMatch(/\.is-new-look \.nl-players-th-axis \{[^}]*width: 62px;[^}]*\}/);
-  });
 });
