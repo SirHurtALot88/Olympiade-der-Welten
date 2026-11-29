@@ -165,7 +165,14 @@ export function stempleSpeedSchachFormat<T extends StempelbarerSpielstand>(gameS
 export function buehneInhaltFuer(gameState: RegelQuelle, d: BuehneInhaltDisziplin, _matchdayId?: string | null): BuehneInhaltRegel {
   const schalter = buehneInhaltSchalter(d);
   if (schalter === "aus-sofort") return "alt";
-  const stempel = gueltigerStempel(gameState, d) ?? buehneInhaltStempelNachLaden(gameState, d, schalter);
+  const gueltig = gueltigerStempel(gameState, d);
+  if (gueltig) return gueltig.regel;
+  // Nur Battle-Spielstaende tragen den Stempel (`stemple` schreibt ausserhalb nie). Ohne Stempel darf die Ableitung dort nicht an den
+  // gebuchten Spieltagen haengen, sonst kippte die Regel mitten im Spieltag (D1 gebucht -> "alt") und mit ihr der Arena-Eingabe-Hash
+  // fuer D2 (tests/arena-fluss-training-buchungsweg.test.ts). Ausserhalb von Battle gilt deshalb allein der Schalter.
+  const scenario = (gameState as { scenarioMeta?: { gameMode?: string | null } | null } | null | undefined)?.scenarioMeta;
+  if (scenario?.gameMode !== "battle") return schalter === "neu" ? "neu" : "alt";
+  const stempel = buehneInhaltStempelNachLaden(gameState, d, schalter);
   return stempel?.regel ?? (schalter === "neu" ? "neu" : "alt");
 }
 export const showcaseFormatFuer = (g: RegelQuelle, matchdayId?: string | null) => buehneInhaltFuer(g, "showcase", matchdayId);
