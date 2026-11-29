@@ -57,6 +57,7 @@ import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
 import { kampfAnkerVariante, kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeAnkerVariante } from "@/lib/resolve/zeitfahren-strecke";
+import { takeshiKursAnkerVariante } from "@/lib/resolve/takeshi-kurs";
 import { buehneInhaltAnkerVariante } from "@/lib/resolve/buehne-inhalt";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
@@ -949,6 +950,8 @@ export function buildLegacyMatchdayResolvePreview(
             ppsScoreByTeamId,
             disciplineId,
             playerCount: legacyScorePlayerCountForThisDiscipline,
+            // TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): Spieltag auf dem alten Kurs -> alte Marge-Referenz.
+            ...(base.gameState && takeshiKursAnkerVariante(base.gameState, disciplineId) === "kursAlt" ? { variante: "kursAlt" as const } : {}),
           })
         : null;
     const podsOhneBahnErgebnis = bahnPodOverridesForThisDiscipline?.size
@@ -1436,7 +1439,10 @@ export function buildLegacyMatchdayResolvePreview(
                     : // ZEITFAHREN-STRECKE (28.11., lib/resolve/zeitfahren-strecke.ts): Spieltag auf der alten Strecke -> alte Anker.
                       zeitfahrenStreckeAnkerVariante(base.gameState, disciplineId) === "streckeAlt"
                       ? "streckeAlt"
-                      : "standard",
+                      : // TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): Pod-Spieltag auf dem alten Kurs -> alte Anker.
+                        takeshiKursAnkerVariante(base.gameState, disciplineId) === "kursAlt"
+                        ? "kursAlt"
+                        : "standard",
       });
     }
 

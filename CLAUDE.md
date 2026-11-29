@@ -836,6 +836,15 @@ nur `buehneInhaltFuer`), neues Spiel ab Saison 1, laufender Spielstand ab dem na
 `formatByDisciplineId.showcase|wettessen|speedSchach`, Eingabe-Hash, Anker-Variante `inhaltAlt`. rho je Spiel (k=6) Showcase 0,812 -> 0,881, Wettessen
 0,921 -> 0,950, Speed-Schach 0,918 -> 0,949 (in jeder Feldgroesse >= vorher, >= 0,75); Pp 9,9/10,1, 10,7/10,7, 12,5/11,8; Dauer bei 1x
 60/62/62 s -> 186/188/222 s.
+**Stand 29.11. (Spieldauer Runde 2, `docs/design/spieldauer-runde2-29-11.md`): GESAMT cb73ac02bd42 (93)**; gegenueber main `eef83f8b7a61` bewegen
+sich NUR `spiele takeshis-castle 1|7|42` und `spieleBahnPod takeshis-castle` (langer Kurs: Strecke x1,7, 24 Fallen, eigene Route, Nerven 0,75 je
+Sturz, Burgpunkte x14/24). Der alte Kurs steht als `TAKESHI-KURS-ALT 1a566bff70bd` (4 Zeilen, je Zeile der alte Wert) AUSSERHALB von GESAMT;
+alle anderen Schutzsummen gleich. Stempel `seasonState.takeshiKurs` (`lib/resolve/takeshi-kurs.ts`, Abfrage nur `takeshiKursFuer`), neues Spiel
+ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel, Rueckweg `OLY_TAKESHI_KURS=alt`, Notbremse `=aus-sofort` (compose, Build-Arg
+`NEXT_PUBLIC_OLY_TAKESHI_KURS`); Umschlag `formatByDisciplineId.takeshiKurs` (auch im Bahn-Pod-Runner der Liga), Eingabe-Hash, Anker-Variante
+`kursAlt` (Pod-Referenz, C2, E1). Anzeige-Bremse Takeshi 3,3 -> 2 (Duell 212 s, Pod 192 s), rho je Spiel 0,844 -> 0,869, Pod 0,886 -> 0,902.
+Reine Anzeige dazu (keine Zeile bewegt): `ZEIT_DEHNUNG.basketball` 1,5 -> 0,93 (574 -> 356 s), Battlefield-Pod eigene Dehnung `BF_POD_ZEIT_DEHNUNG`
+2,4 statt 5 (452 -> 218 s).
 **Stand 29.11. (Spieldauer angleichen, `docs/design/spieldauer-angleichen-29-11.md`): GESAMT eef83f8b7a61 (93)**; gegenueber main
 `e27ce647f22b` bewegen sich NUR `spiele time-trial 1|7|42` (4dcf77e1fa29/8ddc19a08378/e5f12eb84286) und `spieleBahn time-trial 1|7|42`
 (994f2adfd3a1/3ce15d3bd187/4d8f1fde9067): Startabstand der Regel „lang“ 2,6 -> 3,0 Sim-s (Chris 29.11.: „beim Zeitfahren kannst du auf

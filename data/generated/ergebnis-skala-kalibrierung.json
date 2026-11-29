@@ -3682,6 +3682,99 @@
     "takeshis-castle": {
       "pod": {
         "knoten": [
+          14.206,
+          15.381,
+          17.706,
+          22.327,
+          26.617,
+          30.81,
+          35.782,
+          39.604,
+          42.062,
+          58.929,
+          78.916,
+          91.782,
+          97.173
+        ],
+        "lP5": 0,
+        "lP50": 1.449,
+        "lP95": 3.451,
+        "n": 48,
+        "feldgroessen": {
+          "2": {
+            "knoten": [
+              15.01,
+              16.058,
+              16.852,
+              17.719,
+              20.608,
+              22.63,
+              24.075,
+              27.157,
+              29.612,
+              31.683,
+              34.668,
+              38.207,
+              39.616
+            ],
+            "lP5": 0,
+            "lP50": 1.513,
+            "lP95": 4.45,
+            "n": 16
+          },
+          "3": {
+            "knoten": [
+              12.682,
+              13.736,
+              20.301,
+              26.357,
+              32.51,
+              39.341,
+              40.843,
+              42.248,
+              55.814,
+              65.989,
+              95.253,
+              99.08,
+              101.769
+            ],
+            "lP5": 0.194,
+            "lP50": 1.542,
+            "lP95": 3.021,
+            "n": 16
+          },
+          "5": {
+            "knoten": [
+              21.737,
+              21.847,
+              25.263,
+              34.307,
+              36.666,
+              37.649,
+              40.057,
+              48.069,
+              58.882,
+              71.759,
+              81.491,
+              86.922,
+              87.843
+            ],
+            "lP5": 0.06,
+            "lP50": 1.287,
+            "lP95": 2.812,
+            "n": 16
+          }
+        },
+        "takeshiKursFaktor": {
+          "2": 0.963,
+          "3": 0.969,
+          "4": 0.975,
+          "5": 0.983,
+          "6": 0.984
+        }
+      },
+      "podKursAlt": {
+        "knoten": [
           14.57,
           15.775,
           18.16,
@@ -5129,5 +5222,6 @@
   },
   "kampfRegelQuellen": "KAMPF-REGEL (28.11., docs/design/kampf-tdm-minidm-28-11.md): `duellKampfAlt` (TDM) und `podKampfAlt` (Mini-DM) = die Anker vor der neuen Zielwahl. Die Anker der neuen Regel bleiben gleich: K.o.-Marge (TDM, p50/p90 je k=2..6) und Spanne der Rundenpunkte (Mini-DM, p50/p90 je k) sind neu wie alt gemessen gleich (Kader-Familie, Node-Motor).",
   "zeitfahrenStreckeQuellen": "ZEITFAHREN-STRECKE (28.11., docs/design/zeitfahren-laenger-28-11.md, lib/resolve/zeitfahren-strecke.ts): die lange Strecke (Faktor 1,4, Startabstand 2,2 Sim-s) rechnet je Meter wie die alte; gemessen auf der Kader-Familie (Node-Motor, OLY_FORM_MODUS=echt, 5 Paarungen x 40 Saaten, 2400 Spielerwerte je Regel): Rohwert (bahnTeamstand().punkte) p10..p99,5 neu/alt 1,000-1,001, Siegmarge p10..p99,5 0,997-1,000. Die Werte der langen Strecke sind deshalb die alten; `...StreckeAlt`/`feldgroessenAlt` sind Kopien fuer Spieltage auf der alten Strecke (gezeigt = gebucht).",
+  "takeshiKursQuellen": "TAKESHI-KURS (29.11., docs/design/spieldauer-runde2-29-11.md Abschnitt 4, lib/resolve/takeshi-kurs.ts): `takeshis-castleKursAlt` = die Werte vor dem langen Kurs, unveraendert (Spieltage auf dem alten Kurs, gezeigt = gebucht). `takeshis-castle` = langer Kurs: die bisherigen Werte x Verhaeltnis lang/alt aus dem Motor-Proxy scripts/miss-takeshi-anker-proxy.ts (Kader-Familie, 210 Vierergruppen x 2 Stroeme je k, OLY_FORM_MODUS=echt). E1: Spanne Platz 1-4 je Lage, Faktor je k = Median der Lagen-Verhaeltnisse; lP5/50/95 bleiben (stehen auf C2-PP).",
   "buehneInhaltQuellen": "BUEHNE MEHR INHALT (29.11., docs/design/buehne-mehr-inhalt-29-11.md, lib/resolve/buehne-inhalt.ts): `duell` gilt fuer drei Runden / Gaenge / Partien, `duellInhaltAlt` (und im anderen Wertungsmodus `duellModusAndersInhaltAlt`) sind die bisherigen Anker (ein Block). Showcase (Marge in Punkten) und Wettessen (relative Marge) je Lage mit dem gepoolten gemessenen Verhaeltnis neu/alt skaliert (Kader-Familie, Node-Motor, OLY_FORM_MODUS=echt, Feldgroessen 2-6 je 5 Paarungen x 40 Saaten, beide Regeln auf denselben Saaten); Speed-Schach (Brettpunkte) und die Solo-Duelle (gewonnene Paarungen) gemessen gleich -> unveraendert. Leistung lP5/lP50/lP95 unveraendert (C2-PP, ueber die je Regel gefuehrte Referenz normiert). Verhaeltnisse: {\"showcase\": {\"quelle\": \"marge\", \"verhaeltnisJeLage\": [4.3542, 3.2453, 3.3304, 2.8559, 2.8821, 3.0, 2.8293, 2.8906, 3.0585, 3.0546, 3.0924, 2.9737, 2.9478]}, \"wettessen\": {\"quelle\": \"relativ\", \"verhaeltnisJeLage\": [1.0857, 0.887, 0.9158, 0.8828, 0.9363, 0.9108, 0.9474, 0.9364, 0.9652, 0.9702, 0.9542, 0.9477, 0.9828]}, \"speed-schach\": \"unveraendert (Brettpunkte ganzzahlig/halb, Quantile neu = alt je Feldgroesse)\"}"
 }

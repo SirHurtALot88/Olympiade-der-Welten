@@ -18,6 +18,7 @@ import type { ArenaVerletzungsstand } from "@/lib/fatigue/fatigue-injury-service
 import { seedZuZahl } from "@/lib/battle/arena-seed";
 import { waehleKulisseFuerFixture } from "@/lib/battle/arena-kulisse";
 import { arenaFormatByDisciplineId } from "@/lib/resolve/climbing-format";
+import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import {
   buildArenaStrategieBeide,
@@ -496,7 +497,7 @@ export type VorbereitetesFixture = {
    * fuer die eigene Disziplin gesetzt -- derselbe Umschlag-Teil, den der Host fuer die Anzeige setzt (gezeigt = gebucht).
    * Fehlt fuer jede andere Disziplin, deren Umschlag damit Zeichen fuer Zeichen der alte bleibt.
    */
-  formatByDisciplineId?: { climbing?: "standard" | "canyon"; hockey?: "alt" | "neu"; basketball?: "alt" | "neu" | "defense"; breaking?: "gauntlet" | "tagteam"; einMass?: "alt" | "neu"; wertungsModus?: Record<string, "team" | "solo">; kampf?: "alt" | "neu"; zeitfahrenStrecke?: "alt" | "lang"; showcase?: "alt" | "neu"; wettessen?: "alt" | "neu"; speedSchach?: "alt" | "neu" };
+  formatByDisciplineId?: { climbing?: "standard" | "canyon"; hockey?: "alt" | "neu"; basketball?: "alt" | "neu" | "defense"; breaking?: "gauntlet" | "tagteam"; einMass?: "alt" | "neu"; wertungsModus?: Record<string, "team" | "solo">; kampf?: "alt" | "neu"; zeitfahrenStrecke?: "alt" | "lang"; takeshiKurs?: "alt" | "lang"; showcase?: "alt" | "neu"; wettessen?: "alt" | "neu"; speedSchach?: "alt" | "neu" };
 };
 
 /**
@@ -694,7 +695,7 @@ async function simuliereFixturesImBrowser(payload: {
     aufstellung: ArenaAufstellung;
     kulisseByDisciplineId: Record<string, string>;
     strategieByDisciplineId?: ArenaStrategieByDisciplineId;
-    formatByDisciplineId?: { climbing?: "standard" | "canyon"; hockey?: "alt" | "neu"; basketball?: "alt" | "neu" | "defense"; breaking?: "gauntlet" | "tagteam"; einMass?: "alt" | "neu"; wertungsModus?: Record<string, "team" | "solo">; kampf?: "alt" | "neu"; zeitfahrenStrecke?: "alt" | "lang"; showcase?: "alt" | "neu"; wettessen?: "alt" | "neu"; speedSchach?: "alt" | "neu" };
+    formatByDisciplineId?: { climbing?: "standard" | "canyon"; hockey?: "alt" | "neu"; basketball?: "alt" | "neu" | "defense"; breaking?: "gauntlet" | "tagteam"; einMass?: "alt" | "neu"; wertungsModus?: Record<string, "team" | "solo">; kampf?: "alt" | "neu"; zeitfahrenStrecke?: "alt" | "lang"; takeshiKurs?: "alt" | "lang"; showcase?: "alt" | "neu"; wettessen?: "alt" | "neu"; speedSchach?: "alt" | "neu" };
   }[];
   disziplin: string;
   /** Der Spieltagswurf, s. `RunArenaFixturesOptions.mutatoren` — fuer jedes Fixture derselbe. */
@@ -735,7 +736,7 @@ async function simuliereFixturesImBrowser(payload: {
     aufstellung: ArenaAufstellung;
     kulisseByDisciplineId: Record<string, string>;
     strategieByDisciplineId?: ArenaStrategieByDisciplineId;
-    formatByDisciplineId?: { climbing?: "standard" | "canyon"; hockey?: "alt" | "neu"; basketball?: "alt" | "neu" | "defense"; breaking?: "gauntlet" | "tagteam"; einMass?: "alt" | "neu"; wertungsModus?: Record<string, "team" | "solo">; kampf?: "alt" | "neu"; zeitfahrenStrecke?: "alt" | "lang"; showcase?: "alt" | "neu"; wettessen?: "alt" | "neu"; speedSchach?: "alt" | "neu" };
+    formatByDisciplineId?: { climbing?: "standard" | "canyon"; hockey?: "alt" | "neu"; basketball?: "alt" | "neu" | "defense"; breaking?: "gauntlet" | "tagteam"; einMass?: "alt" | "neu"; wertungsModus?: Record<string, "team" | "solo">; kampf?: "alt" | "neu"; zeitfahrenStrecke?: "alt" | "lang"; takeshiKurs?: "alt" | "lang"; showcase?: "alt" | "neu"; wettessen?: "alt" | "neu"; speedSchach?: "alt" | "neu" };
   }) => {
     fenster.__olyArenaKader = {
       heim: kader.heim,
@@ -1514,6 +1515,21 @@ export function bereiteBahnPodsVor(
 export type VorbereiteterBahnPod = ReturnType<typeof bereiteBahnPodsVor>["vorbereitet"][number];
 
 /**
+ * TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): der Kurs des Spieltags reist im Bootstrap-Kader des Bahn-Pod-Rennens mit
+ * (`formatByDisciplineId.takeshiKurs`) -- derselbe Wert, den der Host fuer die Anzeige setzt (gezeigt = gebucht). Nur fuer Takeshi;
+ * die Staffel bekommt keinen Umschlag und bleibt Zeichen fuer Zeichen die alte.
+ */
+export function bahnPodFormatUmschlag(
+  gameState: GameState,
+  disciplineId: string,
+  matchdayId: string | null | undefined,
+): { takeshiKurs: "alt" | "lang" } | undefined {
+  if (disciplineId !== "takeshis-castle") return undefined;
+  const md = matchdayId !== undefined ? matchdayId : gameState.matchdayState?.matchdayId ?? null;
+  return { takeshiKurs: takeshiKursFuer(gameState, md) };
+}
+
+/**
  * Rohe `spieleBahnPod()`-Ergebnisse -> `BahnPodFixtureResult[]` — ausgelagert, analog
  * `baueMiniDmPodErgebnisse()`, unveraendert. `rohErgebnisse` enthaelt NUR die einsatzfaehigen
  * Pods, in ihrer Reihenfolge.
@@ -1589,7 +1605,13 @@ export async function runBahnPodFixtures(
       (kader) => {
         (window as unknown as { __olyArenaKader?: unknown }).__olyArenaKader = kader;
       },
-      { heim: bootstrapPod.kaderJeTeam[0], gast: bootstrapPod.kaderJeTeam[1], aufstellung: {}, mutatoren: options.mutatoren ?? [] },
+      {
+        heim: bootstrapPod.kaderJeTeam[0],
+        gast: bootstrapPod.kaderJeTeam[1],
+        aufstellung: {},
+        mutatoren: options.mutatoren ?? [],
+        ...(bahnPodFormatUmschlag(gameState, disciplineId, options.matchdayId) ? { formatByDisciplineId: bahnPodFormatUmschlag(gameState, disciplineId, options.matchdayId) } : {}),
+      },
     );
     await page.goto(pathToFileURL(seitenPfad).href);
 

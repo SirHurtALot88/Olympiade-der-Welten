@@ -4544,6 +4544,8 @@ export type SeasonState = {
   kampfRegel?: { seasonId: string; regel: "alt" | "neu" } | null;
   /** ZEITFAHREN-STRECKE (28.11., lib/resolve/zeitfahren-strecke.ts): lange Strecke und groesserer Startabstand, je Saison. */
   zeitfahrenStrecke?: { seasonId: string; regel: "alt" | "lang" } | null;
+  /** TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): laengerer Parcours mit mehr Fallen, je Saison. */
+  takeshiKurs?: { seasonId: string; regel: "alt" | "lang" } | null;
   /** BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): Showcase mit drei Auftrittsrunden ("neu") oder einer ("alt"), je Saison. */
   showcaseFormat?: { seasonId: string; regel: "alt" | "neu" } | null;
   /** BUEHNE MEHR INHALT (29.11.): Wettessen mit drei Gaengen ("neu") oder einem ("alt"), je Saison. */

@@ -17,6 +17,9 @@
 //     OLY_CLIMBING_FORMAT=standard) geschuetzt: drei Zeilen `spiele climbing/standard 1|7|42` mit eigener Summe
 //     `CLIMBING-STANDARD ...` AUSSERHALB von GESAMT, mit window.__arena.bahnFlags({climbingFormat:"standard"})
 //     ausdruecklich gesetzt und danach auf die Vorgabe zurueck. `--node` rechnet alles ueber den Node-Motor.
+// TAKESHI-KURS (29.11., docs/design/spieldauer-runde2-29-11.md): GESAMT `cb73ac02bd42` (93); gegenueber main `eef83f8b7a61` bewegen sich
+// NUR `spiele takeshis-castle 1|7|42` und `spieleBahnPod takeshis-castle`. Der alte Kurs als `TAKESHI-KURS-ALT 1a566bff70bd` (4 Zeilen, je
+// Zeile der alte Wert) AUSSERHALB von GESAMT.
 // BUEHNE MEHR INHALT (29.11., docs/design/buehne-mehr-inhalt-29-11.md): GESAMT `fc1231f26bd0` (93); gegenueber `eef83f8b7a61` bewegen
 // sich NUR `spiele showcase|wettessen|speed-schach 1|7|42` und `spieleBuehneDuell speed-schach 1|7|42`. Der Einzelblock als
 // `BUEHNE-INHALT-ALT 35fd8a95e19f` (18 Zeilen, je Zeile der alte Wert) AUSSERHALB von GESAMT; WERTUNGSMODUS-ANDERS -> `e61a20af68eb`,
@@ -336,6 +339,20 @@ try {
         }
       }
     }
+    // TAKESHI-KURS (29.11., docs/design/spieldauer-runde2-29-11.md): GESAMT rechnet den langen Kurs (Motor-Vorgabe "lang"). Der
+    // Grundkurs (Rueckweg OLY_TAKESHI_KURS=alt) als `TAKESHI-KURS-ALT` AUSSERHALB von GESAMT -- die vier Zeilen muessen die frueheren
+    // GESAMT-Zeilen `spiele takeshis-castle 1|7|42` und `spieleBahnPod takeshis-castle` treffen.
+    const kursAlt = [];
+    if (A.takeshiKurs) {
+      for (const s of SAATEN) {
+        try { A.takeshiKurs("alt"); kursAlt.push([`spiele takeshis-castle/kurs-alt ${s}`, A.spiele("takeshis-castle", s)]); }
+        catch (e) { kursAlt.push([`spiele takeshis-castle/kurs-alt ${s}`, "FEHLER " + String(e)]); }
+        finally { A.takeshiKurs(null); }
+      }
+      try { A.takeshiKurs("alt"); kursAlt.push(["spieleBahnPod takeshis-castle/kurs-alt", A.spieleBahnPod("takeshis-castle", vierKader, "save:s1:md7:takeshis-castle", null, { formSaat: "save:s1:md7:takeshis-castle" })]); }
+      catch (e) { kursAlt.push(["spieleBahnPod takeshis-castle/kurs-alt", "FEHLER " + String(e)]); }
+      finally { A.takeshiKurs(null); }
+    }
     // BUEHNE MEHR INHALT (29.11., docs/design/buehne-mehr-inhalt-29-11.md): GESAMT rechnet Showcase, Wettessen und Speed-Schach mit
     // drei Runden / Gaengen / Partien (Motor-Vorgabe "neu"). Der Einzelblock (Rueckweg OLY_<DISZI>_FORMAT=alt) als `BUEHNE-INHALT-ALT`
     // AUSSERHALB von GESAMT -- die 18 Zeilen muessen die frueheren Werte treffen (`spiele <d>`, `spieleBuehneDuell speed-schach`,
@@ -353,7 +370,7 @@ try {
         finally { A.buehneInhalt(null); }
       }
     }
-    return { aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, defenseAlt, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, inhaltAlt };
+    return { aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, defenseAlt, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kursAlt, inhaltAlt };
   }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG });
   for (const [name, wert] of ergebnis.aus) console.log(`${h(wert)}  ${name}`);
   console.log(`GESAMT ${h(ergebnis.aus)} (${ergebnis.aus.length} Eintraege)`);
@@ -387,6 +404,8 @@ try {
   if (ergebnis.miniDmFfaAlt?.length) console.log(`MINI-DM-FFA-ALT ${h(ergebnis.miniDmFfaAlt)} (${ergebnis.miniDmFfaAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.streckeAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.streckeAlt?.length) console.log(`ZEITFAHREN-STRECKE-ALT ${h(ergebnis.streckeAlt)} (${ergebnis.streckeAlt.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.kursAlt || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.kursAlt?.length) console.log(`TAKESHI-KURS-ALT ${h(ergebnis.kursAlt)} (${ergebnis.kursAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.inhaltAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.inhaltAlt?.length) console.log(`BUEHNE-INHALT-ALT ${h(ergebnis.inhaltAlt)} (${ergebnis.inhaltAlt.length} Eintraege, nicht in GESAMT)`);
   // Nach GESAMT, damit ein diff der ersten 76 Zeilen gegen einen Lauf ohne Schalter direkt geht.

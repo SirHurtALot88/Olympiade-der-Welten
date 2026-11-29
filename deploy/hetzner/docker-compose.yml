@@ -49,6 +49,8 @@ services:
         NEXT_PUBLIC_OLY_WERTUNG_EIN_MASS_AB: ${NEXT_PUBLIC_OLY_WERTUNG_EIN_MASS_AB:-${OLY_WERTUNG_EIN_MASS_AB:-}}
         # Wertungsmodus Team/Solo (28.11., lib/resolve/wertungs-modus.ts): derselbe Weg; leer = je Saison gewaehlt.
         NEXT_PUBLIC_OLY_WERTUNGSMODUS: ${NEXT_PUBLIC_OLY_WERTUNGSMODUS:-${OLY_WERTUNGSMODUS:-}}
+        # Takeshi-Kurs (29.11., lib/resolve/takeshi-kurs.ts): derselbe Weg; ohne eigenen Wert gilt OLY_TAKESHI_KURS. Leer = langer Kurs.
+        NEXT_PUBLIC_OLY_TAKESHI_KURS: ${NEXT_PUBLIC_OLY_TAKESHI_KURS:-${OLY_TAKESHI_KURS:-}}
         # Buehne mehr Inhalt (29.11., lib/resolve/buehne-inhalt.ts): derselbe Weg, ohne eigenen Wert gelten die Server-Schalter
         # OLY_SHOWCASE_FORMAT / OLY_WETTESSEN_FORMAT / OLY_SPEED_SCHACH_FORMAT. Leer = drei Runden / Gaenge / Partien.
         NEXT_PUBLIC_OLY_SHOWCASE_FORMAT: ${NEXT_PUBLIC_OLY_SHOWCASE_FORMAT:-${OLY_SHOWCASE_FORMAT:-}}
@@ -191,6 +193,9 @@ services:
       # Wertungsmodus Team-Score / Solo-Duelle (28.11., docs/design/wertungsmodus-team-solo-28-11.md): leer = je Saison
       # gewaehlt (ab dem naechsten Saisonwechsel), "aus" = heutige feste Zuordnung ab der naechsten Saison.
       OLY_WERTUNGSMODUS: ${OLY_WERTUNGSMODUS:-}
+      # Takeshi-Kurs (29.11., docs/design/spieldauer-runde2-29-11.md): leer = langer Kurs (24 Fallen) fuer neue Saisons, "alt" = Rueckweg
+      # (neue Saisons wieder 14 Fallen), "aus-sofort" = Notbremse. Die Regel steht im Spielstand (seasonState.takeshiKurs) -- neu BAUEN.
+      OLY_TAKESHI_KURS: ${OLY_TAKESHI_KURS:-}
       # Buehne mehr Inhalt (29.11., docs/design/buehne-mehr-inhalt-29-11.md): leer = neue Saisons mit drei Auftrittsrunden
       # (Showcase), drei Gaengen (Wettessen) bzw. drei Partien je Brett (Speed-Schach); "alt" = Rueckweg (neue Saisons wieder
       # mit einem Block, gestempelte Saisons behalten ihre Regel); "aus-sofort" = Notbremse (sofort ein Block).

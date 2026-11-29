@@ -3,7 +3,8 @@
 // `--engine-alt=<datei>` (ersetzt battle-mode.engine.js beim Laden, z.B. `git show HEAD:...`).
 //
 // Aufruf: node scripts/screenshot-tempo-folge.mjs <disziplin> <ausgabeordner> [--start=10] [--abstand=500]
-//         [--bilder=6] [--engine-alt=datei]
+//         [--bilder=6] [--engine-alt=datei] [--pod] [--viewport=1920x1080] [--praefix=name]
+// --pod (29.11.): Staffel/Takeshi als Vierer-Pod bzw. der Battlefield-Pod mit der Kader-Familie (so zeigt die App sie am Spieltag).
 // Ergebnis: <ausgabeordner>/<disziplin>-NN.jpg (Einzelbilder, 1920x1080-Fenster, nur der Canvas).
 import { chromium } from "playwright";
 import { fileURLToPath } from "node:url";
@@ -25,6 +26,14 @@ const [disziplin, aus] = pos;
 if (!disziplin || !aus) { console.error("Nutzung: screenshot-tempo-folge.mjs <disziplin> <ordner> [--start= --abstand= --bilder= --engine-alt=]"); process.exit(1); }
 const START = Number(flag("start", 10)), ABSTAND = Number(flag("abstand", 500)), BILDER = Number(flag("bilder", 6));
 const ALT = flag("engine-alt", null);
+const POD = args.includes("--pod");
+const [VW, VH] = flag("viewport", "1920x1080").split("x").map(Number);
+const PRAEFIX = flag("praefix", null);
+function ladePodKader() {
+  const v = JSON.parse(readFileSync(path.join(PUBLIC, "..", "data/generated/kaderfamilie-live-save.json"), "utf8")).varianten;
+  return [{ name: v[0].heimName, kader: v[0].heim }, { name: v[0].gastName, kader: v[0].gast },
+    { name: v[1].heimName, kader: v[1].heim }, { name: v[1].gastName, kader: v[1].gast }];
+}
 mkdirSync(aus, { recursive: true });
 
 const server = await new Promise((resolve) => {
@@ -41,9 +50,13 @@ const server = await new Promise((resolve) => {
 });
 const browser = await chromium.launch({ ...(FEST ? { executablePath: FEST } : {}), args: ["--no-sandbox"] });
 try {
-  const seite = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  const seite = await browser.newPage({ viewport: { width: VW, height: VH } });
   await seite.goto(`http://127.0.0.1:${server.address().port}/mockups/battle-mode.html`, { waitUntil: "domcontentloaded" });
   await seite.waitForFunction(() => window.__arena && window.__arena.setDisc, null, { timeout: 60000 });
+  if (POD) await seite.evaluate(({ d, teams }) => {
+    const A = window.__arena;
+    if (d === "battlefield") A.battlefieldPodAnzeigen({ teams, saat: 1 }); else A.bahnPodAnzeigen(d, { teams, saat: 1 });
+  }, { d: disziplin, teams: ladePodKader() });
   await seite.evaluate((d) => window.__arena.setDisc(d), disziplin);
   await seite.evaluate(() => document.getElementById("t2").click());
   await sendungsrahmenAus(seite, { countdown: true, finale: true, nachlauf: false });
@@ -53,7 +66,7 @@ try {
   const cv = await seite.$("#cv");
   for (let i = 0; i < BILDER; i++) {
     const t0 = Date.now();
-    await cv.screenshot({ path: path.join(aus, `${disziplin}-${String(i).padStart(2, "0")}.jpg`), type: "jpeg", quality: 82 });
+    await cv.screenshot({ path: path.join(aus, `${PRAEFIX || disziplin}-${String(i).padStart(2, "0")}.jpg`), type: "jpeg", quality: 82 });
     const rest = ABSTAND - (Date.now() - t0);
     if (rest > 0) await seite.waitForTimeout(rest);
   }

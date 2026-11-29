@@ -967,6 +967,9 @@ export function ppFuerArenaBoxscoreEintrag(input: {
               : // ZEITFAHREN-STRECKE (28.11., lib/resolve/zeitfahren-strecke.ts): Spieltag auf der alten Strecke -> alte Anker.
                 input.disciplineId === "time-trial" && regel === "alt"
                 ? "streckeAlt"
+                : // TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): Spieltag auf dem alten Kurs -> alte Anker.
+                  input.disciplineId === "takeshis-castle" && regel === "alt"
+                  ? "kursAlt"
                 : // BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): Spieltag mit einem Block -> alte Anker.
                   (input.disciplineId === "showcase" || input.disciplineId === "wettessen" || input.disciplineId === "speed-schach") && regel === "alt"
                   ? "inhaltAlt"
