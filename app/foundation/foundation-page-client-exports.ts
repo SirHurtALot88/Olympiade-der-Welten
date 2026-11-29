@@ -12,7 +12,7 @@ export { default as FacilitiesV2Client } from "@/app/foundation/facilities-v2/Fa
 export { default as FoundationHomeV2Panel } from "@/app/foundation/home-v2/FoundationHomeV2Panel";
 export { default as PostfachModern } from "@/app/foundation/inbox-v2/PostfachModern";
 export { default as FoundationLineupPanel } from "@/app/foundation/legacy-lineup-lab/FoundationLineupPanel";
-export { default as ScoutingCenterV2Client } from "@/app/foundation/scouting-center-v2/ScoutingCenterV2Client";
+export { default as ScoutingModern } from "@/app/foundation/scouting-modern/ScoutingModern";
 export { default as FoundationSeasonV2Panel } from "@/app/foundation/season-v2/FoundationSeasonV2Panel";
 export { default as FoundationShell } from "@/app/foundation/shell/FoundationShell";
 export { default as FoundationSubNav } from "@/app/foundation/shell/FoundationSubNav";
