@@ -15,7 +15,8 @@ import { ppSkalaAnker, skaliereUngedeckelt } from "@/lib/resolve/pp-skala";
 describe("Basketball-Anker je Puste-Regel", () => {
   it("PP: 'pusteAlt' behaelt die alten Anker (Disziplin-weit rTop 6,67 / rMed 1,43; n=4: 8,05), die neue Regel hat eigene", () => {
     const alt = ppSkalaAnker("basketball", null, "pusteAlt")!;
-    const neu = ppSkalaAnker("basketball", null)!;
+    // Die Puste-Regel vom 22.11. (ohne Defense) liegt seit 28.11. unter `basketballDefenseAlt` (Variante "defenseAlt").
+    const neu = ppSkalaAnker("basketball", null, "defenseAlt")!;
     expect(alt.rTop).toBe(6.67);
     expect(alt.rMed).toBe(1.43);
     expect(ppSkalaAnker("basketball", 4, "pusteAlt")!.rTop).toBe(8.05);
@@ -28,13 +29,13 @@ describe("Basketball-Anker je Puste-Regel", () => {
 
   it("PP: derselbe Rohwert ergibt je Regel verschiedene Skalenwerte, ohne Variante gilt die neue Regel", () => {
     const alt = skaliereUngedeckelt("basketball", 3, 0, { modus: "an", playerCount: 4, variante: "pusteAlt" });
-    const neu = skaliereUngedeckelt("basketball", 3, 0, { modus: "an", playerCount: 4 });
+    const neu = skaliereUngedeckelt("basketball", 3, 0, { modus: "an", playerCount: 4, variante: "defenseAlt" });
     expect(neu).toBeGreaterThan(alt);
   });
 
   it("E1: 'pusteAlt' liefert die alten Duell-Knoten (n=96), Standard die neuen; Pod unberuehrt", () => {
     const alt = ergebnisSkalaAnker("basketball", "duell", null, "pusteAlt")!;
-    const neu = ergebnisSkalaAnker("basketball", "duell", null)!;
+    const neu = ergebnisSkalaAnker("basketball", "duell", null, "defenseAlt")!;  // Puste-Regel ohne Defense (seit 28.11.)
     expect(alt.knoten).toEqual([2, 2, 4, 8, 13, 18, 21, 25.6, 34, 39, 49.9, 68.1, 79.925]);
     expect(neu.knoten).not.toEqual(alt.knoten);
     expect(neu.knoten[neu.knoten.length - 1]!).toBeLessThan(alt.knoten[alt.knoten.length - 1]!);

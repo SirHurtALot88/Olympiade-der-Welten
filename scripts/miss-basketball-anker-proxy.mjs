@@ -13,6 +13,7 @@ import { oeffneNodeSeite } from "./lib/node-arena-seite.mjs";
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+const DEFENSE = process.argv.includes("--defense");
 const SPIELE = Number(args[0] || 96);
 const TAGE = Number(args[1] || 400);
 const GROESSEN = String(args[2] || "2,3,4,5,6").split(",").map(Number);
@@ -35,7 +36,9 @@ console.log(`PP_SKALA_ALT_MAX=${MAX} ANTEIL_MITTE=${ANTEIL}; ${SPIELE} Spiele je
 for (const g of GROESSEN) {
   const aus = {};
   for (const regel of ["alt", "neu"]) {
-    await seite.evaluate((r) => window.__arena.basketballPuste(r), regel === "alt" ? "alt" : null);
+    // --defense (28.11., docs/design/basketball-bau-28-11.md): "alt" = Regel "puste" (ohne Defense), "neu" = Regel "defense".
+    if (DEFENSE) await seite.evaluate((r) => window.__arena.basketballRegel(r), regel === "alt" ? "puste" : null);
+    else await seite.evaluate((r) => window.__arena.basketballPuste(r), regel === "alt" ? "alt" : null);
     const x = await seite.evaluate(([n, fam, j]) => window.__arena.disziplinProbe("basketball", { n, kaderFamilie: fam, jeSeite: j }), [SPIELE, kader.familie, g]);
     const spiele = [];
     for (const v of x.varianten) for (const s of v.spiele) spiele.push(s.teilnehmer.map((t) => pp(t.wert, g)));

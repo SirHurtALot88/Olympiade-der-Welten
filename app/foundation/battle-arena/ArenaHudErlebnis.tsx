@@ -29,7 +29,7 @@ import {
 } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
 import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
 import { arenaPpsQuantile, ppFuerArenaBoxscoreEintrag } from "@/lib/resolve/arena-pp-referenz";
-import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
+import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { berechneDuellErgebnisE1 } from "@/lib/resolve/ergebnis-skala";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
@@ -272,9 +272,9 @@ export default function ArenaHudErlebnis({
     return typeof d?.playerCount === "number" ? d.playerCount : null;
   }, [gameState.seasonState?.disciplineSchedule, gameState.disciplines, matchdayId, disc]);
   const ppSkala = useMemo(() => ppSkalaModus(gameState, matchdayId), [gameState, matchdayId]);
-  const regel: "alt" | "neu" = useMemo(() => {
+  const regel: "alt" | "neu" | "defense" = useMemo(() => {
     if (disc === "hockey") return hockeyTorwartFuer(gameState, matchdayId);
-    if (disc === "basketball") return basketballPusteFuer(gameState, matchdayId);
+    if (disc === "basketball") return basketballFormatFuer(gameState, matchdayId);
     if (disc === "breaking") return breakingFormatFuer(gameState, matchdayId) === "gauntlet" ? "alt" : "neu";
     return "neu";
   }, [gameState, matchdayId, disc]);
@@ -316,7 +316,7 @@ export default function ArenaHudErlebnis({
       const schluessel = `${eignung ?? "?"}|${torwart ? 1 : 0}`;
       const alt = erwartungCache.current.get(schluessel);
       if (alt) return alt;
-      const quantile = arenaPpsQuantile(disc, playerCount, torwart ? "torwart" : "feld", regel);
+      const quantile = arenaPpsQuantile(disc, playerCount, torwart ? "torwart" : "feld", regel === "alt" ? "alt" : "neu");
       const lage = eignung == null ? 0.5 : eignungsLage(eignung, gruppe);
       const e = quantile
         ? erwartungAusEignung({ lage, rho: rangtreueFuer(disc), quantile, ppAusWert: (w) => ppAusWert(w, torwart) })
