@@ -1,6 +1,7 @@
 import { stempleArenaNachLaden } from "@/lib/arena/arena-regel";
 import { stempleKapitaenNachLaden } from "@/lib/resolve/kapitaen-regel";
 import { stempleMedaillenNachLaden } from "@/lib/medaillen/medaillen-regel";
+import { stempleAwardsNachLaden } from "@/lib/awards/awards-regel";
 import { stempleMarketingNachLaden } from "@/lib/marketing/marketing-regel";
 import { stempleKreditRegelNachLaden } from "@/lib/finance/kredit-raten";
 import type {
@@ -1467,7 +1468,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
   // ENTWICKLUNGSREGEL (22.11., lib/resolve/entwicklung-regel.ts): ohne Stempel rechnet die laufende Saison "alt" zu Ende.
   // MARKETING-REGEL und AUSRUESTUNGS-REGEL (22.11.): gleiches Muster (Wechselliste je Saison); Wrapper verkettet.
   // KAMPF-REGEL TDM/MINI-DM (28.11., lib/resolve/kampf-regel.ts): je Saison; ohne Stempel rechnet die laufende Saison "alt" zu Ende.
-  const gameStateWithoutBaseline = stempleKampfRegel(stempleKapitaenNachLaden(migriereSponsorNamen(stempleKreditRegelNachLaden(stempleAusruestungRegel(stempleArenaNachLaden(stempleMedaillenNachLaden(stempleMarketingNachLaden(stempleFormRegelNachLaden(stempleTrainingsVorliebenNachLaden(stempleEntwicklungsRegelNachLaden(stempleSponsorRegelNachLaden(stempleFormkartenRegelNachLaden(stempleWertungsModi(stempleWertungEinMass(stempleBreakingFormat(stempleBasketballRegel(stempleBasketballPuste(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stelleLaufendeSaisonAufC2Um(withNegotiatedSalaryBenchmark(withNormalizedSeasonDisciplineSchedule(
+  const gameStateWithoutBaseline = stempleAwardsNachLaden(stempleKampfRegel(stempleKapitaenNachLaden(migriereSponsorNamen(stempleKreditRegelNachLaden(stempleAusruestungRegel(stempleArenaNachLaden(stempleMedaillenNachLaden(stempleMarketingNachLaden(stempleFormRegelNachLaden(stempleTrainingsVorliebenNachLaden(stempleEntwicklungsRegelNachLaden(stempleSponsorRegelNachLaden(stempleFormkartenRegelNachLaden(stempleWertungsModi(stempleWertungEinMass(stempleBreakingFormat(stempleBasketballRegel(stempleBasketballPuste(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stelleLaufendeSaisonAufC2Um(withNegotiatedSalaryBenchmark(withNormalizedSeasonDisciplineSchedule(
     withSponsorLadderInLeagueRankSpace(
     withSponsorSalaryFactorOfCurrentSeason(
     withMigratedSponsorLadders(
@@ -1491,7 +1492,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
     ),
     ),
     saveId,
-  ))))))))))))))))))))))));
+  )))))))))))))))))))))))));
   // SPONSOR-NAMEN (22.11.): gespeicherte Angebots-/Vertrags-/Ereignis-Namen auf die Parodienamen setzen (nur Anzeige, id bleibt).
   mark("legacy normalization done");
   // ROLLEN-ETIKETT (Chris 25.11., lib/contracts/rollen-etikett-entfernen.ts): alter Kadereintrag-Wert wird beim Laden entfernt.

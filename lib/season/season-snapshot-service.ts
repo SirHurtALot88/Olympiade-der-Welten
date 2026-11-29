@@ -708,6 +708,12 @@ function buildSeasonSnapshotRecord(
      * Saison hatte keine Auszeichnungen", und das waere gelogen.
      */
     seasonAwards: seasonAwards.length > 0 ? seasonAwards : undefined,
+    // AWARDS UND MEDAILLEN IM ARCHIV (29.11.): die Vergaben DIESER Saison wandern mit dem Schnappschuss ins Archiv, sonst waeren sie mit
+    // dem naechsten Saisonwechsel (neue Vergabe ueberschreibt die alte) weg. Fehlt eine Vergabe (Regel aus), fehlt das Feld.
+    awardsVergabe:
+      gameState.seasonState.awardsVergabe?.seasonId === seasonId ? structuredClone(gameState.seasonState.awardsVergabe) : undefined,
+    medaillenVergabe:
+      gameState.seasonState.medaillenVergabe?.seasonId === seasonId ? structuredClone(gameState.seasonState.medaillenVergabe) : undefined,
     teamDisciplineRankSnapshots,
     teamDisciplineRankSnapshotMeta,
     warnings,

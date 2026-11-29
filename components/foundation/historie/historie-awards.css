@@ -1,0 +1,15 @@
+/* Team- und Spieler-Historie (29.11.): Ergaenzungen zu historie-modern.css. Schriften ueber die Tokens der Wurzel (--zahl, --haus bzw. --schrift-*). */
+.hist .hia-n { font-weight: 700; color: var(--creme); font-variant-numeric: tabular-nums; text-align: right; }
+.hist .hia-n.g { color: var(--gold); }
+.hist .hia-n.s { color: #d4dae4; }
+.hist .hia-n.b { color: #d98b5a; }
+.hist .hia-gold { color: var(--gold); }
+.hist .hia-sz { display: flex; gap: 0.22rem; justify-content: flex-start; overflow: hidden; align-items: center; }
+.hist .hia-sz i { font-style: normal; display: inline-flex; flex-direction: column; align-items: flex-end; justify-content: center; min-width: 2.7rem; padding: 0.08rem 0.32rem; border-radius: 0.2rem; background: rgba(240, 195, 90, 0.1); border: 1px solid rgba(240, 195, 90, 0.28); line-height: 1.05; flex: none; }
+.hist .hia-sz i b { font-size: 0.9rem; color: var(--creme); }
+.hist .hia-sz i small { font-size: 0.62rem; color: var(--stumm); }
+.hist .hia-sz i.x { background: none; border: 1px dashed var(--linie-2, var(--linie)); color: var(--l2); font-size: 0.7rem; min-width: 0; flex-direction: row; }
+.hist .tz small.plus { display: block; color: var(--gut); font-size: 0.7rem; line-height: 1; }
+.hist .tz small.minus { display: block; color: var(--warn); font-size: 0.7rem; line-height: 1; }
+.hist .hia-suche { height: 1.8rem; min-width: 11rem; padding: 0 0.6rem; border-radius: 0.3rem; border: 1px solid var(--linie-2, var(--linie)); background: var(--flaeche-2); color: var(--tinte); font: inherit; font-size: 0.9rem; }
+.hist .tz .nm small { display: block; }
