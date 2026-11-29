@@ -330,6 +330,11 @@ const GEWICHTHEBEN_PPS_REFERENZ_FELDGROESSEN = ladeReferenzFeldgroessen(
   gewichthebenPpsReferenzJson as ArenaPpsReferenzJson,
 );
 const HOCKEY_PPS_REFERENZ_FELDGROESSEN = ladeReferenzFeldgroessen(hockeyPpsReferenzJson as ArenaPpsReferenzJson);
+// HOCKEY-SHOOTOUT (29.11., lib/resolve/hockey-modus.ts): eigene Referenz des Shootouts (`feldgroessenShootout`, Spielerwert
+// ¼ Tore + ¾ xG; der Torwart steht ueber seine Basis auf derselben Skala), gezogen mit scripts/miss-hockey-shootout-anker.mjs.
+const HOCKEY_PPS_REFERENZ_FELDGROESSEN_SHOOTOUT = (hockeyPpsReferenzJson as ArenaPpsReferenzJson & { feldgroessenShootout?: ArenaPpsReferenzFeldgroessenRecord }).feldgroessenShootout
+  ? ladeReferenzFeldgroessenRecord((hockeyPpsReferenzJson as ArenaPpsReferenzJson & { feldgroessenShootout: ArenaPpsReferenzFeldgroessenRecord }).feldgroessenShootout)
+  : undefined;
 /**
  * HOCKEYS TORWART-REFERENZ (Hockey-Produktivierung): EMPIRISCH ALS NOETIG BEFUNDEN, nicht aus
  * dem Bauch entschieden -- s. docs/design/hockey-produktivierung.md, Abschnitt zur Torwart-
@@ -448,6 +453,8 @@ export type ArenaImpactKonfig = {
   referenzFeldgroessenTorwartAlt?: ReadonlyMap<number, ArenaPpsReferenzFeldgroesse>;
   /** Feld-Referenz des alten Formats (nur Breaking-Gauntlet, 22.11.): gilt fuer Spieltage mit `regel === "alt"`; fehlt sie, gilt `referenzFeldgroessen`. */
   referenzFeldgroessenAlt?: ReadonlyMap<number, ArenaPpsReferenzFeldgroesse>;
+  /** Referenz des Hockey-Shootouts (29.11.): gilt fuer Spieltage mit `regel === "shootout"`, Feldspieler und Torwart. */
+  referenzFeldgroessenShootout?: ReadonlyMap<number, ArenaPpsReferenzFeldgroesse>;
   max: number;
   anteilMitte: number;
   katalogStandardgroesse: number;
@@ -478,6 +485,7 @@ const ARENA_IMPACT_KONFIG_JE_DISZIPLIN: ReadonlyMap<string, ArenaImpactKonfig> =
       referenzFeldgroessen: HOCKEY_PPS_REFERENZ_FELDGROESSEN,
       referenzFeldgroessenTorwart: HOCKEY_PPS_REFERENZ_FELDGROESSEN_TORWART,
       referenzFeldgroessenTorwartAlt: HOCKEY_PPS_REFERENZ_FELDGROESSEN_TORWART_ALT,
+      ...(HOCKEY_PPS_REFERENZ_FELDGROESSEN_SHOOTOUT ? { referenzFeldgroessenShootout: HOCKEY_PPS_REFERENZ_FELDGROESSEN_SHOOTOUT } : {}),
       max: HOCKEY_INDIVIDUAL_PPS_MAX,
       anteilMitte: HOCKEY_PPS_ANTEIL_MITTE,
       // ANDERS ALS BASKETBALL/GEWICHTHEBEN: Hockeys `Discipline.playerCount` (dataAdapter.ts)
@@ -770,10 +778,12 @@ export function resolveArenaPpsReferenz(
   disciplineId: string,
   playerCount: number | null,
   rolle: "feld" | "torwart" = "feld",
-  /** Hockey-Torwart-Regel des Spieltags (`hockeyTorwartFuer`): "alt" liest die alten Torwart-Zeilen. */
-  torwartRegel: "alt" | "neu" = "neu",
+  /** Hockey-Torwart-Regel des Spieltags (`hockeyTorwartFuer`): "alt" liest die alten Torwart-Zeilen; "shootout" die Shootout-Referenz. */
+  torwartRegel: "alt" | "neu" | "shootout" = "neu",
 ): { referenz: ArenaPpsReferenzFeldgroesse; feldgroesseGenutzt: number } {
   const konfig = loeseArenaImpactKonfigAuf(disciplineId);
+  // HOCKEY-SHOOTOUT (29.11.): eine Referenz fuer alle Spieler des Shootouts (der Torwart steht ueber die Basis auf der Skala).
+  const shootoutKarte = torwartRegel === "shootout" ? konfig.referenzFeldgroessenShootout : undefined;
   // TORWART-EIGENE REFERENZ (Hockey-Produktivierung, s. `ArenaImpactKonfig.
   // referenzFeldgroessenTorwart`-Kommentar): faellt fuer eine Disziplin ohne eigene
   // Torwart-Referenz (Basketball, Gewichtheben) defensiv auf die Feldspieler-Referenz zurueck.
@@ -782,6 +792,7 @@ export function resolveArenaPpsReferenz(
       ? (konfig.referenzFeldgroessenTorwartAlt ?? konfig.referenzFeldgroessenTorwart)
       : konfig.referenzFeldgroessenTorwart;
   const referenzFeldgroessen =
+    shootoutKarte ??
     (rolle === "torwart" ? torwartKarte : undefined) ??
     (torwartRegel === "alt" && konfig.referenzFeldgroessenAlt ? konfig.referenzFeldgroessenAlt : konfig.referenzFeldgroessen);
   const istGueltig = (referenz: ArenaPpsReferenzFeldgroesse) => referenz.iMittel > 0 && referenz.iKrass > referenz.iMittel;
@@ -927,7 +938,7 @@ export function ppsAusShowcaseImpact(impact: number, referenz: ArenaPpsReferenzF
  */
 export function arenaPpsRolle(disciplineId: string, torwart: boolean | undefined, regel?: string): "feld" | "torwart" {
   if (!torwart) return "feld";
-  return disciplineId === "hockey" && regel === "rollen" ? "feld" : "torwart";
+  return disciplineId === "hockey" && (regel === "rollen" || regel === "shootout") ? "feld" : "torwart";
 }
 
 export function ppFuerArenaBoxscoreEintrag(input: {
@@ -941,11 +952,12 @@ export function ppFuerArenaBoxscoreEintrag(input: {
    * Basketball kennt zusaetzlich "defense" (28.11.), Hockey "rollen" (28.11.): teilen die PPS-Referenz mit "neu", nur die
    * C2-Anker unterscheiden sich.
    */
-  regel?: "alt" | "neu" | "defense" | "rollen";
+  regel?: "alt" | "neu" | "defense" | "rollen" | "shootout";
   deckel?: boolean;
 }): number {
   const regel = input.regel ?? "neu";
-  const refRegel: "alt" | "neu" = regel === "alt" ? "alt" : "neu";
+  // HOCKEY-SHOOTOUT (29.11.): eigene Referenz und eigene C2-Anker (`hockeyShootout`).
+  const refRegel: "alt" | "neu" | "shootout" = regel === "alt" ? "alt" : regel === "shootout" && input.disciplineId === "hockey" ? "shootout" : "neu";
   const konfig = loeseArenaImpactKonfigAuf(input.disciplineId);
   const referenz = resolveArenaPpsReferenz(input.disciplineId, input.playerCount, arenaPpsRolle(input.disciplineId, input.torwart, regel), refRegel).referenz;
   if (input.ppSkala === "aus") {
@@ -967,7 +979,9 @@ export function ppFuerArenaBoxscoreEintrag(input: {
     // Spieltag mit alter Regel bzw. altem Format: die alten Anker (gezeigt = gebucht). Basketball: "neu" (Puste ohne
     // Defense, 22.11.) -> `basketballDefenseAlt`, "alt" -> `basketballPusteAlt`, "defense" -> `basketball`.
     variante:
-      input.disciplineId === "hockey" && regel === "alt"
+      input.disciplineId === "hockey" && regel === "shootout"
+        ? "shootout"
+        : input.disciplineId === "hockey" && regel === "alt"
         ? "torwartAlt"
         : // HOCKEY-ROLLEN (28.11.): "neu" (Torwart-Regel ohne Rollen) -> `hockeyRollenAlt`, "rollen" -> `hockey`.
           input.disciplineId === "hockey" && regel === "neu"
@@ -1012,6 +1026,8 @@ type ReferenzMitQuantilen = {
   feldgroessenTorwartAlt?: Record<string, { quantile?: Record<string, number> }>;
   /** Feldspieler-Referenz der alten Regel (TDM: Kampf-Regel "alt", 28.11.). */
   feldgroessenAlt?: Record<string, { quantile?: Record<string, number> }>;
+  /** Hockey-Shootout (29.11.). */
+  feldgroessenShootout?: Record<string, { quantile?: Record<string, number> }>;
 };
 
 const REFERENZ_JSON_JE_DISZIPLIN: Readonly<Record<string, ReferenzMitQuantilen>> = {
@@ -1039,7 +1055,7 @@ export function arenaPpsQuantile(
   disciplineId: string,
   playerCount: number | null,
   rolle: "feld" | "torwart" = "feld",
-  regel: "alt" | "neu" = "neu",
+  regel: "alt" | "neu" | "shootout" = "neu",
 ): ArenaPpsQuantile | null {
   const json =
     disciplineId === "breaking" && regel === "alt"
@@ -1048,7 +1064,9 @@ export function arenaPpsQuantile(
   if (!json) return null;
   const { feldgroesseGenutzt } = resolveArenaPpsReferenz(disciplineId, playerCount, rolle, regel);
   const karte =
-    rolle === "torwart"
+    regel === "shootout" && json.feldgroessenShootout
+      ? json.feldgroessenShootout
+      : rolle === "torwart"
       ? ((regel === "alt" ? (json.feldgroessenTorwartAlt ?? json.feldgroessenTorwart) : json.feldgroessenTorwart) ?? json.feldgroessen)
       : regel === "alt" && json.feldgroessenAlt
         ? json.feldgroessenAlt

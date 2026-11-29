@@ -53,6 +53,9 @@ ENV NEXT_PUBLIC_OLY_BASKETBALL_REGEL=$NEXT_PUBLIC_OLY_BASKETBALL_REGEL
 # Hockey-Rollen (28.11., lib/resolve/hockey-rollen.ts): Rueckweg/Notbremse auch im Browser (gezeigt = gebucht).
 ARG NEXT_PUBLIC_OLY_HOCKEY_ROLLEN=""
 ENV NEXT_PUBLIC_OLY_HOCKEY_ROLLEN=$NEXT_PUBLIC_OLY_HOCKEY_ROLLEN
+# Hockey-Modus (29.11., lib/resolve/hockey-modus.ts): Feldspiel oder Shootout je Saison; Rueckweg/Notbremse auch im Browser.
+ARG NEXT_PUBLIC_OLY_HOCKEY_MODUS=""
+ENV NEXT_PUBLIC_OLY_HOCKEY_MODUS=$NEXT_PUBLIC_OLY_HOCKEY_MODUS
 # Breaking-Format (22.11., lib/resolve/breaking-format.ts): leer = Tag-Team, "alt"/"gauntlet" = Rueckweg.
 ARG NEXT_PUBLIC_OLY_BREAKING_FORMAT=""
 ENV NEXT_PUBLIC_OLY_BREAKING_FORMAT=$NEXT_PUBLIC_OLY_BREAKING_FORMAT

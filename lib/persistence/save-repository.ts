@@ -44,6 +44,7 @@ import { stempleFormRegelNachLaden } from "@/lib/resolve/form-regel";
 import { stempleBasketballPuste } from "@/lib/resolve/basketball-puste";
 import { stempleBasketballRegel } from "@/lib/resolve/basketball-regel";
 import { stempleHockeyRollen } from "@/lib/resolve/hockey-rollen";
+import { stempleHockeyModus } from "@/lib/resolve/hockey-modus";
 import { stempleBreakingFormat } from "@/lib/resolve/breaking-format";
 import { stempleWertungEinMass } from "@/lib/resolve/wertung-ein-mass";
 import { stempleWertungsModi } from "@/lib/resolve/wertungs-modus";
@@ -1477,7 +1478,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
   // ZEITFAHREN-STRECKE (28.11., lib/resolve/zeitfahren-strecke.ts): je Saison; ohne Stempel faehrt die laufende Saison die alte Strecke zu Ende.
   // TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): je Saison; ohne Stempel laeuft die laufende Saison den alten Kurs zu Ende.
   // BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): je Disziplin ein Stempel; ohne Stempel spielt die laufende Saison im alten Format zu Ende.
-  const gameStateWithoutBaseline = stempleKaderRegel(stempleSpeedSchachFormat(stempleWettessenFormat(stempleShowcaseFormat(stempleAwardsNachLaden(stempleTakeshiKurs(stempleZeitfahrenStrecke(stempleKampfRegel(stempleKapitaenNachLaden(migriereSponsorNamen(stempleKreditRegelNachLaden(stempleAusruestungRegel(stempleArenaNachLaden(stempleMedaillenNachLaden(stempleMarketingNachLaden(stempleFormRegelNachLaden(stempleTrainingsVorliebenNachLaden(stempleEntwicklungsRegelNachLaden(stempleSponsorRegelNachLaden(stempleFormkartenRegelNachLaden(stempleWertungsModi(stempleWertungEinMass(stempleHockeyRollen(stempleBreakingFormat(stempleBasketballRegel(stempleBasketballPuste(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stelleLaufendeSaisonAufC2Um(withNegotiatedSalaryBenchmark(withNormalizedSeasonDisciplineSchedule(
+  const gameStateWithoutBaseline = stempleKaderRegel(stempleSpeedSchachFormat(stempleWettessenFormat(stempleShowcaseFormat(stempleAwardsNachLaden(stempleTakeshiKurs(stempleZeitfahrenStrecke(stempleKampfRegel(stempleKapitaenNachLaden(migriereSponsorNamen(stempleKreditRegelNachLaden(stempleAusruestungRegel(stempleArenaNachLaden(stempleMedaillenNachLaden(stempleMarketingNachLaden(stempleFormRegelNachLaden(stempleTrainingsVorliebenNachLaden(stempleEntwicklungsRegelNachLaden(stempleSponsorRegelNachLaden(stempleFormkartenRegelNachLaden(stempleWertungsModi(stempleWertungEinMass(stempleHockeyModus(stempleHockeyRollen(stempleBreakingFormat(stempleBasketballRegel(stempleBasketballPuste(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stelleLaufendeSaisonAufC2Um(withNegotiatedSalaryBenchmark(withNormalizedSeasonDisciplineSchedule(
     withSponsorLadderInLeagueRankSpace(
     withSponsorSalaryFactorOfCurrentSeason(
     withMigratedSponsorLadders(
@@ -1501,7 +1502,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
     ),
     ),
     saveId,
-  ))))))))))))))))))))))))))))))));
+  )))))))))))))))))))))))))))))))));
   // SPONSOR-NAMEN (22.11.): gespeicherte Angebots-/Vertrags-/Ereignis-Namen auf die Parodienamen setzen (nur Anzeige, id bleibt).
   mark("legacy normalization done");
   // ROLLEN-ETIKETT (Chris 25.11., lib/contracts/rollen-etikett-entfernen.ts): alter Kadereintrag-Wert wird beim Laden entfernt.

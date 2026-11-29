@@ -4543,6 +4543,11 @@ export type SeasonState = {
    */
   hockeyRollen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "neu" | "rollen" }> } | null;
   /**
+   * HOCKEY-MODUS DIESER SAISON (29.11., lib/resolve/hockey-modus.ts): Feldspiel oder Shootout je Saison aus dem Spielplan
+   * (ab Saison 2 etwa jede zweite bis dritte Saison), Wertung Team-Score bzw. Solo-Duelle; Wechselliste fuer die Notbremse.
+   */
+  hockeyModus?: { seasonId: string; wechsel: Array<{ ab: string | null; modus: "feld" | "shootout" }>; wertung: "team" | "solo" } | null;
+  /**
    * BREAKING-FORMAT DIESER SAISON (22.11., lib/resolve/breaking-format.ts): Wechselliste "gauntlet"/"tagteam" je Spieltag,
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihr Format.
    */

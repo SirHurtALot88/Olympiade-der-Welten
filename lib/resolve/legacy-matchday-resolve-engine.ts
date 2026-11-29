@@ -61,6 +61,7 @@ import { takeshiKursAnkerVariante } from "@/lib/resolve/takeshi-kurs";
 import { buehneInhaltAnkerVariante } from "@/lib/resolve/buehne-inhalt";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { hockeyFormatFuer } from "@/lib/resolve/hockey-rollen";
+import { hockeyModusFuer, hockeyWertungFuer } from "@/lib/resolve/hockey-modus";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { wertungEinMassFuer } from "@/lib/resolve/wertung-ein-mass";
 import { wertungsModusAnders, wertungsModusFuer } from "@/lib/resolve/wertungs-modus";
@@ -1412,6 +1413,9 @@ export function buildLegacyMatchdayResolvePreview(
             ? "orte3"
             : disciplineId === "battlefield" && battlefieldFormatFuer(base.gameState, base.matchdayId) === "domination5"
             ? "d5"
+            : // HOCKEY-SHOOTOUT (29.11., lib/resolve/hockey-modus.ts): Shootout-Spieltag -> Margen des Shootouts (Tore bzw. Duelle).
+              disciplineId === "hockey" && hockeyModusFuer(base.gameState, base.matchdayId) === "shootout"
+              ? hockeyWertungFuer(base.gameState, base.matchdayId) === "solo" ? "shootoutSolo" : "shootout"
             : disciplineId === "hockey" && hockeyTorwartFuer(base.gameState, base.matchdayId) === "alt"
               ? "torwartAlt"
               : // HOCKEY-ROLLEN (28.11.): Torwart-Regel ohne Rollen -> die Anker von vor der Rollen-Regel (`duellRollenAlt`).

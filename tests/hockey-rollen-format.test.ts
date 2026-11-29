@@ -142,8 +142,9 @@ describe("Hockey-Rollen: Umschlag, Hash, Buchung", () => {
     const punkte = readFileSync("lib/resolve/arena-pp-referenz.ts", "utf8");
     expect(punkte).toMatch(/input\.disciplineId === "hockey" && regel === "neu"\s*\?\s*"rollenAlt"/);
     const hud = readFileSync("app/foundation/battle-arena/ArenaHudErlebnis.tsx", "utf8");
-    expect(hud).toMatch(/hockeyFormatFuer\(gameState, matchdayId\)/);
+    // Seit dem Hockey-Shootout (29.11.) ueber hockeyRegelFuer (= hockeyFormatFuer, im Shootout "shootout").
+    expect(hud).toMatch(/hockey(Format|Regel)Fuer\(gameState, matchdayId\)/);
     const team = readFileSync("lib/resolve/battle-mode-arena-team-points.ts", "utf8");
-    expect(team).toMatch(/hockeyFormatFuer\(gameState, matchdayId\)/);
+    expect(team).toMatch(/hockey(Format|Regel)Fuer\(gameState, matchdayId\)/);
   });
 });

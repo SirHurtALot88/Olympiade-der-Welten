@@ -299,5 +299,108 @@
    }
   }
  },
- "torwartAltHinweis": "Torwart-Zeilen der ALTEN Regel (PARADE pur, keine Puste, Tore voll), unveraendert aus dem Stand vor dem 22.11. (main). Gelesen fuer Spieltage mit hockeyTorwartFuer()===\"alt\" (Schalter OLY_HOCKEY_TORWART=alt oder vor dem Deploy gebuchte Spieltage), damit gezeigt = gebucht auch dort gilt. Nicht neu ziehen."
+ "torwartAltHinweis": "Torwart-Zeilen der ALTEN Regel (PARADE pur, keine Puste, Tore voll), unveraendert aus dem Stand vor dem 22.11. (main). Gelesen fuer Spieltage mit hockeyTorwartFuer()===\"alt\" (Schalter OLY_HOCKEY_TORWART=alt oder vor dem Deploy gebuchte Spieltage), damit gezeigt = gebucht auch dort gilt. Nicht neu ziehen.",
+ "feldgroessenShootout": {
+  "2": {
+   "n": 2,
+   "fixtures": 240,
+   "spielerwerte": 960,
+   "iMittel": 7.17,
+   "iKrass": 21.694,
+   "quantile": {
+    "p1": -1.413,
+    "p5": 0.46,
+    "p10": 1.887,
+    "p25": 4.345,
+    "p50": 7.17,
+    "p75": 11.44,
+    "p90": 15.459,
+    "p95": 17.49,
+    "p99": 20.972,
+    "p99_5": 21.694,
+    "p99_9": 22.769
+   }
+  },
+  "3": {
+   "n": 3,
+   "fixtures": 240,
+   "spielerwerte": 1440,
+   "iMittel": 6.945,
+   "iKrass": 15.477,
+   "quantile": {
+    "p1": 1.432,
+    "p5": 2.819,
+    "p10": 3.78,
+    "p25": 5.198,
+    "p50": 6.945,
+    "p75": 9.003,
+    "p90": 11.335,
+    "p95": 12.543,
+    "p99": 14.848,
+    "p99_5": 15.477,
+    "p99_9": 16.415
+   }
+  },
+  "4": {
+   "n": 4,
+   "fixtures": 240,
+   "spielerwerte": 1920,
+   "iMittel": 6.37,
+   "iKrass": 15.439,
+   "quantile": {
+    "p1": 1.474,
+    "p5": 2.3,
+    "p10": 2.919,
+    "p25": 4.435,
+    "p50": 6.37,
+    "p75": 8.463,
+    "p90": 10.961,
+    "p95": 12.273,
+    "p99": 14.81,
+    "p99_5": 15.439,
+    "p99_9": 17.352
+   }
+  },
+  "5": {
+   "n": 5,
+   "fixtures": 240,
+   "spielerwerte": 2400,
+   "iMittel": 2.945,
+   "iKrass": 7.74,
+   "quantile": {
+    "p1": 0.55,
+    "p5": 0.94,
+    "p10": 1.24,
+    "p25": 1.9,
+    "p50": 2.945,
+    "p75": 4.18,
+    "p90": 5.441,
+    "p95": 6.12,
+    "p99": 7.44,
+    "p99_5": 7.74,
+    "p99_9": 8.368
+   }
+  },
+  "6": {
+   "n": 6,
+   "fixtures": 240,
+   "spielerwerte": 2880,
+   "iMittel": 2.78,
+   "iKrass": 7.571,
+   "quantile": {
+    "p1": 0.458,
+    "p5": 0.81,
+    "p10": 1.099,
+    "p25": 1.768,
+    "p50": 2.78,
+    "p75": 4.01,
+    "p90": 5.261,
+    "p95": 6.01,
+    "p99": 7.092,
+    "p99_5": 7.571,
+    "p99_9": 8.145
+   }
+  }
+ },
+ "shootoutHinweis": "29.11. Hockey-Shootout (docs/design/hockey-shootout-bau-29-11.md): aus dem Motor gemessen, scripts/miss-hockey-shootout-anker.mjs 48 (Kader-Familie live-save, Saatstrom 500000, OLY_FORM_MODUS=echt). Spielerwert des Shootouts (Schuetze 1/4 Tore + 3/4 xG, Torwart Basis + c x verhinderte Tore -- auf derselben Skala, eine Referenz fuer alle). Gilt nur fuer Spieltage mit hockeyModus 'shootout' (lib/resolve/hockey-modus.ts)."
 }

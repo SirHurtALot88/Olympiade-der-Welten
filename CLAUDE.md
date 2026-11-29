@@ -880,6 +880,18 @@ EIN-MASS-ALT bleiben, WERTUNGSMODUS-ANDERS -> `75a7e829778f` (nur `time-trial/mo
 ~205 s. Reine Anzeige derselben Runde (Fingerabdruck unberuehrt): Spurt-Raffer zurueck, Takeshi-Bremse 2 -> 3,3, ZEIT_DEHNUNG I-Spy 2,1 -> 3,0
 und Tennis 3,0. **Spieldauer-Zielband (Chris 29.11.): mindestens 3 Minuten, etwa 3 bis 5, hoechstens 6** -- Messung
 `node scripts/miss-spieldauer.mjs` (Sechzigstel x Bremse, Gegenprobe `--uhr`); Basketball dauert bei 1x rund 9:30 (Dehnung 1,5 seit 18.11.).
+**Stand 29.11. (Hockey-Shootout, `docs/design/hockey-shootout-bau-29-11.md`): GESAMT 14f05085891d (93) bleibt** (auf main mit den Hockey-Rollen),
+weil der Motor ohne Umschlag das Feldspiel rechnet. Neu AUSSERHALB von GESAMT: `HOCKEY-SHOOTOUT 11d1c2281f61` (6 Zeilen `spieleFeldspiel
+hockey/shootout|shootout-solo 1|7|42`). Zweites Hockey-Format: je Team ein Torwart (Torwart-Slot, schiesst nicht), alle anderen 20 s je Schuetze,
+Puck-Reihe 2,0 m + 1,6 m, Primaerweg platzierter Schuss / Nebenweg Direktschuss (bis 6 m), Spielerwert ¼ Tore + ¾ xG, Torwart-Anker je
+Feldgroesse, 2-4 je Seite zwei Durchgaenge, ein Mass = Tore, Remis bleibt Remis; Team-Score Standard, Solo-Duelle (Schuetze i gegen Schuetze i,
+Torwart gegen Torwart nach Gegentoren) in jeder dritten Shootout-Saison. Stempel `seasonState.hockeyModus` (`lib/resolve/hockey-modus.ts`,
+Abfrage nur `hockeyModusFuer`/`hockeyWertungFuer`/`hockeyRegelFuer`): Saison 1 Feldspiel, Shootout in den Saisons 2, 4, 7, 9, 12, ... (N mod 5
+in {2,4}); neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel; Rueckweg `OLY_HOCKEY_MODUS=feld`, Notbremse
+`aus-sofort` (Server + `NEXT_PUBLIC_`, compose/Workflow/Dockerfile); Umschlag `formatByDisciplineId.hockeyModus = "shootout"` (+ `wertungsModus.hockey
+= "solo"`), Eingabe-Hash nur im Shootout; Anker-Variante `shootout`/`shootoutSolo` (C2 `hockeyShootout`, E1 `duellShootout(Solo)`), PPS-Referenz
+`feldgroessenShootout`; Messhebel `window.__arena.hockeyModus("shootout"|obj|null)`. rho je Spiel 2..6 je Seite 0,813/0,809/0,896/0,846/0,863,
+Pp 12,0/12,3, Spieldauer 3:22-5:08 bei 1x. Requisiten (Huetchen, Torlicht, Kulisse) nicht bestellt -- Canvas-Platzhalter.
 **Stand 28.11. (Zeitfahren laenger, `docs/design/zeitfahren-laenger-28-11.md`): GESAMT e27ce647f22b (93)**; gegenueber main `aaad43ff834a`
 bewegen sich NUR `spiele time-trial 1|7|42` und `spieleBahn time-trial 1|7|42`. Die alte Strecke steht als `ZEITFAHREN-STRECKE-ALT
 0fd5c9948bfe` (6 Zeilen, je Zeile der alte Wert) AUSSERHALB von GESAMT; EIN-MASS-ALT bleibt `452d4b4e64e0` (Zeitfahren-Zeilen auf der alten

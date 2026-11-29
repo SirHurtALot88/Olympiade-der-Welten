@@ -30,6 +30,7 @@
  * Rein, synchron, ohne node:-Importe (laeuft auch im Browser).
  */
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
+import { hockeyWertungFuer } from "@/lib/resolve/hockey-modus";
 
 export type WertungsModus = "team" | "solo";
 
@@ -70,9 +71,12 @@ export const WERTUNGS_MODUS_TABELLE: Readonly<Record<string, WertungsModusEintra
     heute: "team", zulaessig: ["team"], teamEinheit: "Punkte", teamMass: "Punkte", soloPaarung: "platz", soloMass: "—",
     ausschluss: "Mannschaftsspiel mit einer Anzeigetafel (wie Basketball).",
   },
+  // HOCKEY-SHOOTOUT (29.11., lib/resolve/hockey-modus.ts): im Feldspiel fest Team-Score; in einer Shootout-Saison waehlt der
+  // Spielplan Team-Score (Standard) oder Solo-Duelle -- ausserhalb des 8-/8-Topfs der Wertungsmodi (der bleibt unveraendert).
   hockey: {
-    heute: "team", zulaessig: ["team"], teamEinheit: "Tore", teamMass: "Tore", soloPaarung: "platz", soloMass: "—",
-    ausschluss: "Mannschaftsspiel mit einer Anzeigetafel (wie Basketball); Torwart und Feldspieler sind nicht vergleichbar.",
+    heute: "team", zulaessig: ["team"], teamEinheit: "Tore", teamMass: "Tore", soloPaarung: "slot",
+    soloMass: "Tore im eigenen 20-s-Fenster (Shootout; Torwart gegen Torwart nach Gegentoren)",
+    ausschluss: "Mannschaftsspiel mit einer Anzeigetafel (wie Basketball); Torwart und Feldspieler sind nicht vergleichbar. Solo-Duelle nur im Shootout.",
   },
   breaking: {
     heute: "team", zulaessig: ["team"], teamEinheit: "Verbliebene", teamMass: "Verbliebene (K.o.-Kette)", soloPaarung: "slot", soloMass: "—",
@@ -218,10 +222,17 @@ export function stempleWertungsModi<T extends Pick<GameState, "seasonState" | "s
  * DER MODUS EINER DISZIPLIN IN DER LAUFENDEN SAISON -- die einzige Abfrage fuer Motor-Umschlag, Eingabe-Hash, E1-Anker und
  * Anzeige. `null` fuer Vierer-Pods und unbekannte Disziplinen. Nur Battle-Spielstaende waehlen; sonst die heutige Zuordnung.
  */
-export function wertungsModusFuer(gameState: ModusQuelle, disciplineId: string | null | undefined): WertungsModus | null {
+export function wertungsModusFuer(
+  gameState: ModusQuelle,
+  disciplineId: string | null | undefined,
+  /** Nur fuer Hockey (Shootout-Notbremse je Spieltag); ohne: der zuletzt gueltige Modus der Saison. */
+  matchdayId?: string | null,
+): WertungsModus | null {
   const heute = wertungsModusHeute(disciplineId);
   if (!heute || !disciplineId) return null;
   if (gameState?.scenarioMeta?.gameMode !== "battle") return heute;
+  // HOCKEY-SHOOTOUT (29.11.): Solo-Duelle nur in einer Shootout-Saison, die der Spielplan als Solo gestempelt hat.
+  if (disciplineId === "hockey") return hockeyWertungFuer(gameState as Parameters<typeof hockeyWertungFuer>[0], matchdayId);
   const stempel = gueltigerStempel(gameState) ?? wertungsModiStempelNachLaden(gameState);
   const m = stempel?.modi?.[disciplineId];
   return m === "team" || m === "solo" ? (WERTUNGS_MODUS_TABELLE[disciplineId]!.zulaessig.includes(m) ? m : heute) : heute;
@@ -234,10 +245,11 @@ export function wertungsModusFuer(gameState: ModusQuelle, disciplineId: string |
 export function wertungsModusUmschlag(
   gameState: ModusQuelle,
   disziplinen: readonly string[],
+  matchdayId?: string | null,
 ): Record<string, WertungsModus> | undefined {
   const aus: Record<string, WertungsModus> = {};
   for (const d of disziplinen) {
-    const m = wertungsModusFuer(gameState, d);
+    const m = wertungsModusFuer(gameState, d, matchdayId);
     if (m && m !== wertungsModusHeute(d)) aus[d] = m;
   }
   return Object.keys(aus).length ? aus : undefined;
