@@ -395,3 +395,50 @@
   left:50%;right:auto;transform:translate(-50%,-6px);text-align:center;max-width:calc(64*var(--r))!important}
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.bbugcallout.zfrechts.zu,
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.bbugcallout.zflinks.zu{transform:translate(-50%,0)}
+
+/* ===== KOMFORT: Tastenhilfe, Tab-Tafel, Vollbild, Meldungen (29.11., docs/design/arena-hud-alle-disziplinen-29-11.md) ===== */
+/* Tastenhilfe (Taste ?): kleine Tafel mittig ueber dem Bild, nimmt der Leinwand nichts weg. */
+.oly-hud-erlebnis .hilfe{left:max(var(--r),calc(50% - 23*var(--r)));top:calc(11*var(--r));width:min(calc(46*var(--r)),calc(100% - 2*var(--r)));display:flex;flex-direction:column;
+  box-shadow:0 calc(1.5*var(--r)) calc(4*var(--r)) rgba(0,0,0,.7);border-color:var(--linie-2);animation:ohe-hochb .18s ease both;z-index:5}
+.oly-hud-erlebnis .hilfe .hk{display:flex;align-items:center;gap:calc(.6*var(--r));padding:calc(.6*var(--r)) calc(.9*var(--r));border-bottom:1px solid var(--linie);font-size:calc(1.05*var(--r));font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--creme)}
+.oly-hud-erlebnis .hilfe .hk .x{flex:1}
+.oly-hud-erlebnis .hilfe .hk button{font-size:calc(1.3*var(--r));line-height:1;color:var(--leise);padding:0 calc(.3*var(--r))}
+.oly-hud-erlebnis .hilfe dl{margin:0;padding:calc(.5*var(--r)) calc(.9*var(--r)) calc(.8*var(--r));display:grid;gap:calc(.3*var(--r))}
+.oly-hud-erlebnis .hilfe dl>div{display:grid;grid-template-columns:calc(9.5*var(--r)) minmax(0,1fr);align-items:baseline;gap:calc(.8*var(--r))}
+.oly-hud-erlebnis .hilfe dt{margin:0;text-align:right}
+.oly-hud-erlebnis .hilfe dd{margin:0;font-size:calc(.95*var(--r));color:var(--tinte)}
+.oly-hud-erlebnis .hilfe kbd{display:inline-block;font:700 calc(.9*var(--r))/1 var(--zahl);color:var(--creme);border:1px solid var(--linie-2);border-radius:calc(.2*var(--r));padding:calc(.18*var(--r)) calc(.45*var(--r));background:rgba(255,255,255,.05)}
+/* Tab gehalten: das Leistungsblatt liegt ueber dem Bild, nimmt aber keine Mausklicks weg und blendet beim Loslassen aus. */
+.oly-hud-erlebnis .bogen[data-blatt="leistung"] .bk small{max-width:calc(48*var(--r));white-space:normal}
+/* Echtes Browser-Vollbild: die Buehne fuellt den ganzen Bildschirm, nichts davor oder daneben. */
+.oly-arena-buehne:fullscreen{background:#06080c}
+.oly-arena-buehne:-webkit-full-screen{background:#06080c}
+/* Die Meldung "Spieltag wird gewertet" (Toast der Shell) lag unten mittig ueber der Bedienleiste der Arena. In der Vollflaeche
+   steht sie schlank in der Kopfzeile der Buehne (zwischen "Du steuerst" und Quick-Sim), ohne Beschreibung. */
+body:has(.oly-arena-buehne[data-voll="1"]) .foundation-action-feedback.is-toast{
+  bottom:auto;top:calc(.55*var(--r,16px));width:min(32rem,36vw);padding:.3rem .8rem;z-index:2000;box-shadow:0 .4rem 1.6rem rgba(0,0,0,.5)}
+body:has(.oly-arena-buehne[data-voll="1"]) .foundation-action-feedback.is-toast .muted,
+body:has(.oly-arena-buehne[data-voll="1"]) .foundation-action-feedback.is-toast .eyebrow{display:none}
+body:has(.oly-arena-buehne[data-voll="1"]) .foundation-action-feedback.is-toast .foundation-ai-preseason-copy{gap:0}
+/* MINI-DM: Teamkarten (120 px) und Paarungsliste (93 px) standen UNTER dem Fenster (Aufnahme 29.11.: Leinwand 232-1033, Teams ab 1045,
+   Paarungen bis 1272 bei 1080 Hoehe) und waren nicht erreichbar, obwohl das HUD auf „der Stand steht auf der Buehne darunter“
+   verwies. Jetzt hat die Leinwand die Hoehe, die neben einer schlanken Teamzeile bleibt; die Paarungsliste (Runde 1-6) steht
+   nicht mehr im Bild, die laufende Runde und ihre Kaempfer zeigt die Leinwand selbst. */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 .mdffa-leinwand{
+  width:min(100%,calc((100vh - 56px - 11*var(--r) - 13*var(--r)) * 1240 / 470))}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaPaarungen{display:none}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams{margin:calc(.5*var(--r)) auto 0;gap:calc(.4*var(--r));
+  width:min(100%,calc((100vh - 56px - 11*var(--r) - 13*var(--r)) * 1240 / 470))}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-team{
+  display:flex;align-items:baseline;justify-content:space-between;gap:calc(.5*var(--r));padding:calc(.35*var(--r)) calc(.7*var(--r));text-align:left}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-eck{display:none}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-punkte em{display:inline;margin-left:.4em}
+/* Mini-DM: Ticker und Rundenliste erscheinen nach dem ersten Aufdecken UNTER dem Fenster (1262 und 1415 bei 1080, Aufnahme 29.11.);
+   der Ticker steht im Blatt „Verlauf“ (Taste 4), die Rundenliste im Verlauf des Tickers. */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTicker,
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaRunden,
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTitelkarte{display:none}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaRundenbanner{display:none}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-team{
+  flex-wrap:nowrap;white-space:nowrap;overflow:hidden;min-width:0}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-name{overflow:hidden;text-overflow:ellipsis;min-width:0;margin:0}

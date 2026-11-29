@@ -99,6 +99,26 @@ type Blatt = (typeof BLAETTER)[number][0];
  * Bedienleiste; je Betrachter gemerkt (nur eine Bequemlichkeit, deshalb Browser-Speicher), Standard: eingeblendet.
  */
 export const SPIELERKARTEN_TASTE = "s";
+/**
+ * Alle Tasten der Arena, eine Liste fuer Hilfe-Tafel (Taste ?) und Wächter-Test. Reihenfolge = Reihenfolge in der Tafel.
+ * Die Tasten selbst stehen in ArenaHudErlebnis (HUD) und im Motor (`hudTaste`, `liveStandTaste`): F = Vollbild gehoert dem HUD,
+ * der Spielverlauf-Filter des Motors liegt seit 29.11. auf V (vorher F, vom HUD ohnehin abgefangen).
+ */
+export const ARENA_TASTEN: ReadonlyArray<readonly [string, string]> = [
+  ["Leertaste", "Pause / Weiter (Mini-DM: nächste Runde aufdecken)"],
+  ["T", "Tempo wechseln"],
+  ["Tab gehalten", "Leistungstafel über dem Bild: Spieler, Impact, PP; Loslassen blendet aus"],
+  ["1  2  3  4", "Spieltag · Tabelle · Leistung · Verlauf"],
+  ["S", "Spielerkarten ein-/ausblenden"],
+  ["H", "HUD klein (nur Stand und Leiste) / groß"],
+  ["F", "Vollbild ein/aus"],
+  ["K", "Kamera wechseln (wo es mehrere gibt)"],
+  ["L", "Live-Stand der Bühne (wo vorhanden)"],
+  ["V", "Spielverlauf-Filter (Basketball)"],
+  ["←  →", "Spielerkarte durchblättern (Basketball)"],
+  ["?", "diese Tastenhilfe"],
+  ["Esc", "Blatt oder Hilfe schließen (im Vollbild verlässt Esc das Vollbild)"],
+];
 export const SPIELERKARTEN_SPEICHER = "oly.arena-hud.spielerkarten";
 export function liesSpielerkartenSichtbar(): boolean {
   try {
@@ -170,6 +190,7 @@ function Symbole() {
         <symbol id="ohe-spl" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6M16 5.5a3 3 0 0 1 0 5.6M18 14.4c1.9.8 3 2.8 3 5.6" /></symbol>
         <symbol id="ohe-hud" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M8 9v11" /></symbol>
         <symbol id="ohe-voll" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></symbol>
+        <symbol id="ohe-hlp" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M9.2 9.4a2.9 2.9 0 0 1 5.6.9c0 1.9-2.8 2.3-2.8 4M12 17.4v.2" /></symbol>
       </defs>
     </svg>
   );
@@ -220,6 +241,11 @@ export default function ArenaHudErlebnis({
   const [aktiv, setAktiv] = useState(false);
   const [blatt, setBlatt] = useState<Blatt | null>(null);
   const [klein, setKlein] = useState(false);
+  const [hilfe, setHilfe] = useState(false);
+  // Tab gehalten (29.11.): Leistungstafel ueber dem Bild, Loslassen stellt das vorherige Blatt wieder her.
+  const [tabHalt, setTabHalt] = useState(false);
+  const tabVorherRef = useRef<{ blatt: Blatt | null } | null>(null);
+  const [istVollbild, setIstVollbild] = useState(false);
   // Spielerkarten: gemerkter Zustand des Betrachters. Das HUD zeichnet erst nach dem ersten Motor-Takt (aktiv), also nie
   // auf dem Server -- der Speicher darf deshalb direkt beim Anlegen gelesen werden.
   const [karten, setKarten] = useState(() => (typeof window === "undefined" ? true : liesSpielerkartenSichtbar()));
@@ -625,10 +651,36 @@ export default function ArenaHudErlebnis({
       } else if (k === "f" && !ev.repeat) {
         nimm();
         vollbild();
-      } else if (k === "escape" && blatt) {
+      } else if (k === "tab" && !ev.shiftKey) {
+        // Tab gehalten = Leistungstafel. Der Browser-Fokuswechsel ist dabei aus (nur solange die Arena aktiv ist).
         nimm();
-        setBlatt(null);
+        if (!ev.repeat && !tabVorherRef.current) {
+          tabVorherRef.current = { blatt };
+          setHilfe(false);
+          setBlatt("leistung");
+          setTabHalt(true);
+        }
+      } else if (k === "?" && !ev.repeat) {
+        nimm();
+        setHilfe((v) => !v);
+      } else if (k === "escape" && (hilfe || blatt)) {
+        nimm();
+        if (hilfe) setHilfe(false);
+        else setBlatt(null);
       }
+    };
+    const tabLos = () => {
+      const vorher = tabVorherRef.current;
+      if (!vorher) return;
+      tabVorherRef.current = null;
+      setTabHalt(false);
+      setBlatt(vorher.blatt);
+    };
+    const hoch = (ev: KeyboardEvent) => {
+      if (ev.key === "Tab") tabLos();
+    };
+    const wechsel = () => {
+      if (document.visibilityState === "hidden") tabLos();
     };
     const danach = (ev: KeyboardEvent) => {
       if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey || imEingabefeld(ev) || ev.repeat) return;
@@ -643,18 +695,50 @@ export default function ArenaHudErlebnis({
     };
     window.addEventListener("keydown", vorher, true);
     window.addEventListener("keydown", danach);
+    window.addEventListener("keyup", hoch, true);
+    window.addEventListener("blur", tabLos);
+    document.addEventListener("visibilitychange", wechsel);
     return () => {
       window.removeEventListener("keydown", vorher, true);
       window.removeEventListener("keydown", danach);
+      window.removeEventListener("keyup", hoch, true);
+      window.removeEventListener("blur", tabLos);
+      document.removeEventListener("visibilitychange", wechsel);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- vollbild liest nur `ziele`, das in den Abhaengigkeiten steht
-  }, [aktiv, blatt, ziele, stand?.pod?.art, kartenUmschalten]);
+  }, [aktiv, blatt, hilfe, ziele, stand?.pod?.art, kartenUmschalten]);
+
+  // Beim Verlassen der Arena darf keine Tab-Tafel haengen bleiben (nicht im Tasten-Effekt: der baut sich bei jedem Blattwechsel neu auf).
+  useEffect(
+    () => () => {
+      tabVorherRef.current = null;
+    },
+    [],
+  );
+
+  // Vollbild: Zustand mitlesen (Esc des Browsers beendet es, ohne dass das HUD davon erfaehrt).
+  useEffect(() => {
+    const lies = () => setIstVollbild(!!(document.fullscreenElement ?? (document as Document & { webkitFullscreenElement?: Element }).webkitFullscreenElement));
+    lies();
+    document.addEventListener("fullscreenchange", lies);
+    document.addEventListener("webkitfullscreenchange", lies);
+    return () => {
+      document.removeEventListener("fullscreenchange", lies);
+      document.removeEventListener("webkitfullscreenchange", lies);
+    };
+  }, []);
 
   function vollbild() {
     const el = ziele?.wurzel.closest<HTMLElement>(".oly-arena-buehne") ?? ziele?.wurzel;
     if (!el) return;
-    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
-    else void el.requestFullscreen?.().catch(() => undefined);
+    // Echtes Browser-Vollbild auf der Buehne (sie enthaelt Leinwand, HUD, Karten, Tafeln und Bedienleiste); F und Esc verlassen es.
+    const doc = document as Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => void };
+    const elw = el as HTMLElement & { webkitRequestFullscreen?: () => void };
+    if (document.fullscreenElement || doc.webkitFullscreenElement) {
+      if (document.exitFullscreen) void document.exitFullscreen().catch(() => undefined);
+      else doc.webkitExitFullscreen?.();
+    } else if (el.requestFullscreen) void el.requestFullscreen().catch(() => undefined);
+    else elw.webkitRequestFullscreen?.();
   }
 
   if (!aktiv || !ziele || !stand || !modell) return null;
@@ -1056,6 +1140,28 @@ export default function ArenaHudErlebnis({
         </div>
       ) : null}
 
+      {hilfe ? (
+        <div className="hud hilfe glas" data-testid="arena-hud-hilfe" role="dialog" aria-label="Tastenhilfe">
+          <div className="hk">
+            <b>Tasten in der Arena</b>
+            <span className="x" />
+            <button type="button" onClick={() => setHilfe(false)} title="Schließen (Esc oder ?)">
+              ×
+            </button>
+          </div>
+          <dl>
+            {ARENA_TASTEN.map(([k, t]) => (
+              <div key={k}>
+                <dt>
+                  <kbd>{k}</kbd>
+                </dt>
+                <dd>{t}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ) : null}
+
       {blatt ? (
         <div className="hud bogen glas auf" data-testid="arena-hud-blatt" data-blatt={blatt}>
           <div className="bk">
@@ -1066,7 +1172,9 @@ export default function ArenaHudErlebnis({
             ))}
             <span className="x" />
             <small>
-              {blatt === "tabelle"
+              {tabHalt
+                ? "Tab gehalten · Loslassen blendet aus · Impact = laufende PP-Hochrechnung, am Ende die gebuchten PP"
+                : blatt === "tabelle"
                 ? "Rang 1 ist der beste · Pfeil = Veränderung gegen die Tabelle vor dem Spieltag"
                 : blatt === "leistung"
                   ? "Klick auf eine Spalte sortiert · Erwartung aus der reinen Eignung"
@@ -1084,7 +1192,7 @@ export default function ArenaHudErlebnis({
             ) : blatt === "tabelle" ? (
               <BlattTabelle liveTabelle={liveTabelle} ownTeamId={ownTeamId} ligaName={kontext?.ligaName ?? null} bereitsGewertet={!!kontext?.bereitsGewertet} />
             ) : blatt === "leistung" ? (
-              <BlattLeistung spieler={spieler} alle={alle} teamName={(t) => team(t)?.name ?? ""} sortierung={sortierung} setSortierung={setSortierung} chassis={stand.chassis} istPod={istPod} />
+              <BlattLeistung spieler={spieler} alle={alle} teamName={(t) => team(t)?.name ?? ""} sortierung={sortierung} setSortierung={setSortierung} chassis={stand.chassis} istPod={istPod} podTeams={stand.pod?.teams ?? null} fertig={stand.done && spieler.length > 0 && spieler.every((x) => x.gebucht)} />
             ) : (
               <BlattVerlauf wurzel={ziele.wurzel} />
             )}
@@ -1117,7 +1225,8 @@ export default function ArenaHudErlebnis({
         ? knopf("spieler", "spl", "Spieler", "S", karten, karten ? "Spielerkarten ausblenden (Taste S)" : "Spielerkarten über dem Bild einblenden (Taste S)", kartenUmschalten)
         : null}
       {knopf("hud", "hud", "HUD", "H", klein, "HUD klein: nur Stand und Bedienleiste (Taste H)", () => setKlein((v) => !v))}
-      {knopf("voll", "voll", "Vollbild", "F", false, "Vollbild (Taste F)", vollbild)}
+      {knopf("voll", "voll", istVollbild ? "Vollbild aus" : "Vollbild", "F", istVollbild, istVollbild ? "Vollbild verlassen (Taste F oder Esc)" : "Echtes Vollbild (Taste F)", vollbild)}
+      {knopf("hilfe", "hlp", "Tasten", "?", hilfe, "Tastenhilfe (Taste ?)", () => setHilfe((v) => !v))}
     </>
   ) : null;
 
@@ -1281,7 +1390,12 @@ function BlattLeistung({
   setSortierung,
   chassis,
   istPod,
+  fertig,
+  podTeams,
 }: {
+  fertig: boolean;
+  /** Vierergruppen (Pods): die Teams mit Platz und Anzeige aus dem Motor, statt Spielerzeilen. */
+  podTeams: Array<{ seite: number; name: string; platz: number | null; anzeige: string }> | null;
   spieler: SpielerModell[];
   alle: SpielerModell[];
   teamName: (t: 0 | 1) => string;
@@ -1290,6 +1404,25 @@ function BlattLeistung({
   chassis: string;
   istPod: boolean;
 }) {
+  if (istPod && podTeams?.length) {
+    const reihe = [...podTeams].sort((a, b) => (a.platz ?? 9) - (b.platz ?? 9));
+    return (
+      <div className="zwei">
+        <div>
+          <h4>
+            Vierergruppe <small>Platz in der Gruppe · die Leistung je Spieler steht auf der Bühne</small>
+          </h4>
+          {reihe.map((t) => (
+            <div key={t.seite} className="z" style={{ ["--sp" as string]: "calc(2.2*var(--r)) minmax(0,1fr) auto" }}>
+              <span className="r t"><b>{t.platz != null ? `${t.platz}.` : "–"}</b></span>
+              <span><b>{t.name}</b></span>
+              <span className="r t">{t.anzeige}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
   if (istPod || !spieler.length) return <div className="leer">In der Vierergruppe steht die Leistung je Team auf der Bühne; Spielerkarten gibt es dort nicht.</div>;
   const cols: Array<[string, string, string, boolean]> = [
     // Breiten in --r (nicht em): die Kopfzeile hat eine kleinere Schrift, mit em liefen Kopf und Zeilen auseinander und der Kopf
@@ -1298,7 +1431,7 @@ function BlattLeistung({
     ["name", "Spieler", "minmax(0,1fr)", false],
     ["eig", "Eign.", "calc(3.6*var(--r))", true],
     ["erw", "Erwart.", "calc(4.6*var(--r))", true],
-    ["imp", "Impact", "calc(4.4*var(--r))", true],
+    ["imp", fertig ? "PP" : "Impact", "calc(4.4*var(--r))", true],
     ["dif", "± Erwartung", "calc(7.2*var(--r))", false],
     ["wert", chassis === "bahn" ? "Punkte" : "Wert", "calc(4.4*var(--r))", true],
   ];
@@ -1321,7 +1454,7 @@ function BlattLeistung({
         return (
           <div key={t}>
             <h4 style={{ color: t ? "var(--gast)" : "var(--heim)" }}>
-              {teamName(t)} <small>Impact {de1(sum)} · erwartet {de1(es)} · <span className={sum >= es ? "plus" : "minus"}>{vorzeichen1(sum - es)}</span></small>
+              {teamName(t)} <small>{fertig ? "PP gebucht" : "Impact"} {de1(sum)} · erwartet {de1(es)} · <span className={sum >= es ? "plus" : "minus"}>{vorzeichen1(sum - es)}</span></small>
             </h4>
             <div className="z k" style={{ ["--sp" as string]: sp }}>
               {cols.map(([k, kopf, , rechts]) => (
@@ -1373,7 +1506,7 @@ function BlattVerlauf({ wurzel }: { wurzel: HTMLElement }) {
   const [zeilen, setZeilen] = useState<string[]>([]);
   useEffect(() => {
     const lies = () => {
-      const quelle = wurzel.querySelector("#protokoll") ?? wurzel.querySelector("#feed");
+      const quelle = wurzel.querySelector("#protokoll") ?? wurzel.querySelector("#feed") ?? wurzel.querySelector("#mdffaTicker");
       const z = quelle ? Array.from(quelle.children).map((e) => (e.textContent ?? "").replace(/\s+/g, " ").trim()).filter(Boolean) : [];
       setZeilen(z.slice(-200).reverse());
     };

@@ -302,8 +302,8 @@ describe("Abgleich Arena-HUD, Runde 2 (29.11.)", () => {
     expect(quelle).not.toMatch(/<Por src=\{[^}]+\} \/>/);
   });
   it("6. Leistungsblatt: Spaltenbreiten in --r (Kopf und Zeilen gleich), volle Breite, Zustands-Chips", () => {
-    expect(quelle).toContain('["imp", "Impact", "calc(4.4*var(--r))", true]');
-    expect(quelle).not.toMatch(/\["imp", "Impact", "[\d.]+em"/);
+    expect(quelle).toContain('["imp", fertig ? "PP" : "Impact", "calc(4.4*var(--r))", true]');
+    expect(quelle).not.toMatch(/\["imp", [^\]]*"[\d.]+em"/);
     expect(css).toContain('.oly-hud-erlebnis .bogen[data-blatt="leistung"]{left:calc(.8*var(--r));right:calc(.8*var(--r))}');
   });
   it("7. wer sein Duell gewinnt oder vorn liegt, laeuft nicht \"nicht\" (hoechstens unter Wert)", () => {

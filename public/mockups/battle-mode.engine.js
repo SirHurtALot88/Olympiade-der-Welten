@@ -40306,7 +40306,7 @@
               return (p>0.5?"+":p<0.5?"−":"=")+m;})()
             :(z.u.zeitSieg!=null?(z.u.zeitSieg?"+⌛":"−⌛")
             :(art.schach&&z.u.schachRemis)?"="
-            :(z.u.verlauf[art.rundenN-1]>0?"+":z.u.verlauf[art.rundenN-1]<0?"−":"=")),
+            :((z.u.verlauf||[])[art.rundenN-1]>0?"+":(z.u.verlauf||[])[art.rundenN-1]<0?"−":"=")),
           farbe:v=>v[0]==="+"?"var(--ok)":v[0]==="−"?"var(--crit)":null},
         {id:"leist",kopf:"Leist", titel:"Beitrag gegen Erwartung", wert:z=>leistungBuehne(z.u), fmt:v=>v+" %",
           farbe:v=>v>=140?"var(--ok)":v<=60?"var(--crit)":null},
@@ -65157,7 +65157,7 @@
       +"<button type=\"button\" class=\"hud-tb\" data-hud-aktion=\"tempo\" data-tip=\"Tempo umschalten (T)\">"+lsEsc(spd?spd.textContent.replace("Tempo ",""):"1×")+"<kbd>T</kbd></button>"
       +"<button type=\"button\" class=\"hud-tb\" data-hud-aktion=\"stand\" aria-pressed=\""+(ls!=="aus")+"\" data-tip=\"Live-Stand: Band → Tafel → aus (L)\">Stand: "+ls+"<kbd>L</kbd></button>"
       +"<button type=\"button\" class=\"hud-tb\" data-hud-aktion=\"karte\" data-tip=\"Spielerkarte öffnen und durchschalten (← →), schließen mit Esc\">Spieler<kbd>←→</kbd></button>"
-      +"<button type=\"button\" class=\"hud-tb\" data-hud-aktion=\"filter\" data-tip=\"Spielverlauf-Filter durchschalten (F)\">Filter<kbd>F</kbd></button>"
+      +"<button type=\"button\" class=\"hud-tb\" data-hud-aktion=\"filter\" data-tip=\"Spielverlauf-Filter durchschalten (V)\">Filter<kbd>V</kbd></button>"
       // KAMERA (Climbing, 18.11.): Regie -> Totale -> Folgen, nur wenn das Profil Kamera-Modi kennt.
       +(kam?"<button type=\"button\" class=\"hud-tb"+(p.kamera.modus()!=="regie"?" an":"")+"\" data-hud-aktion=\"kamera\" aria-pressed=\""+(p.kamera.modus()!=="regie")
         +"\" data-tip=\"Kamera: Regie → Totale → Folgen (K). Folgen: Klick auf eine Spielerleiste\">Kamera: "+lsEsc(kam)+"<kbd>K</kbd></button>":"");
@@ -65194,7 +65194,7 @@
     const k=ev.key;
     if(k===" "){ if(tag==="BUTTON"||ev.repeat)return; ev.preventDefault(); hudAktion("play"); }
     else if((k==="t"||k==="T")&&!ev.repeat){ ev.preventDefault(); hudAktion("tempo"); }
-    else if((k==="f"||k==="F")&&!ev.repeat){ ev.preventDefault(); hudAktion("filter"); }
+    else if((k==="v"||k==="V")&&!ev.repeat){ ev.preventDefault(); hudAktion("filter"); } // 29.11.: F gehoert dem HUD (Vollbild), Filter liegt auf V
     else if((k==="k"||k==="K")&&!ev.repeat&&hudProfil().kamera){ ev.preventDefault(); hudAktion("kamera"); }
     else if(k==="ArrowLeft"){ ev.preventDefault(); hudKarteSchritt(-1); }
     else if(k==="ArrowRight"){ ev.preventDefault(); hudKarteSchritt(1); }
