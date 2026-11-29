@@ -814,6 +814,14 @@ gelaufen.
 
 `node scripts/pruefe-wertung-fingerabdruck.mjs` laesst die Wertung (alle Disziplinen, Spurt-Formate
 Hatz/HYROX mit Saaten 1/7/42) ueber den Node-Motor laufen und gibt eine Pruefsumme aus.
+**Stand 29.11. (Spieldauer angleichen, `docs/design/spieldauer-angleichen-29-11.md`): GESAMT eef83f8b7a61 (93)**; gegenueber main
+`e27ce647f22b` bewegen sich NUR `spiele time-trial 1|7|42` (4dcf77e1fa29/8ddc19a08378/e5f12eb84286) und `spieleBahn time-trial 1|7|42`
+(994f2adfd3a1/3ce15d3bd187/4d8f1fde9067): Startabstand der Regel „lang“ 2,6 -> 3,0 Sim-s (Chris 29.11.: „beim Zeitfahren kannst du auf
+3 Sekunden Abstand gehen“; innerhalb von „lang“, weil noch kein Spielstand den Stempel trug). `ZEITFAHREN-STRECKE-ALT 0fd5c9948bfe` und
+EIN-MASS-ALT bleiben, WERTUNGSMODUS-ANDERS -> `75a7e829778f` (nur `time-trial/modus-anders`). rho je Spiel 0,932, Pp 12,0/12,5, Anzeige
+~205 s. Reine Anzeige derselben Runde (Fingerabdruck unberuehrt): Spurt-Raffer zurueck, Takeshi-Bremse 2 -> 3,3, ZEIT_DEHNUNG I-Spy 2,1 -> 3,0
+und Tennis 3,0. **Spieldauer-Zielband (Chris 29.11.): mindestens 3 Minuten, etwa 3 bis 5, hoechstens 6** -- Messung
+`node scripts/miss-spieldauer.mjs` (Sechzigstel x Bremse, Gegenprobe `--uhr`); Basketball dauert bei 1x rund 9:30 (Dehnung 1,5 seit 18.11.).
 **Stand 28.11. (Zeitfahren laenger, `docs/design/zeitfahren-laenger-28-11.md`): GESAMT e27ce647f22b (93)**; gegenueber main `aaad43ff834a`
 bewegen sich NUR `spiele time-trial 1|7|42` und `spieleBahn time-trial 1|7|42`. Die alte Strecke steht als `ZEITFAHREN-STRECKE-ALT
 0fd5c9948bfe` (6 Zeilen, je Zeile der alte Wert) AUSSERHALB von GESAMT; EIN-MASS-ALT bleibt `452d4b4e64e0` (Zeitfahren-Zeilen auf der alten

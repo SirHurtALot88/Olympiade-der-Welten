@@ -1,320 +1,328 @@
 {
- "stand": "28.11.",
- "hinweis": "Dauer direkt bei Tempo 1x gemessen (Basketball, Football, Hockey, Gewichtheben: auf 4x gestellt und hochgerechnet, +-15 %); Kampf-Disziplinen streuen je Spiel stark (Battlefield 131-295 s). laufMittel = Mittel der Figurenhoehen/s aller Messfenster ueber 1,0.",
+ "stand": "29.11.",
+ "hinweis": "Dauer seit 29.11. mit scripts/miss-spieldauer.mjs: Sechzigstel bis vorbei() / 60 x ANZEIGE_BREMSE, Median der Saaten 1/7/42, Beispielkader der Motor-Seite; gegengeprueft mit der Playwright-Uhr (--uhr). Die Dauern vom 28.11. (Echtzeit, unter Last) waren teils zu lang. laufMittel = Mittel der Figurenhoehen/s aller Messfenster ueber 1,0 (miss-tempo-je-disziplin.mjs, 40 s Fenster). pods = Vierer-Pod mit der Kader-Familie (so zeigt die App Staffel, Takeshi und Battlefield). Doku: docs/design/spieldauer-angleichen-29-11.md.",
  "band": {
   "dauerS": [
-   50,
-   300
+   180,
+   360
   ],
   "laufMittel": [
    1.0,
    3.0
   ]
  },
- "fingerabdruckGesamt": "aaad43ff834a",
+ "fingerabdruckGesamt": "eef83f8b7a61",
+ "pods": {
+  "staffel": {
+   "dauerS": 206,
+   "vorherS": 206
+  },
+  "takeshis-castle": {
+   "dauerS": 185,
+   "vorherS": 112
+  },
+  "battlefield": {
+   "dauerS": 452,
+   "vorherS": 452
+  }
+ },
  "disziplinen": {
   "tdm": {
    "faktor": 1,
    "quelle": "keine",
    "vorher": {
-    "dauerS": 56,
+    "dauerS": 62,
+    "dauerS28_11": 56,
+    "laufMittel": 0
+   },
+   "nachher": {
+    "dauerS": 62,
     "laufMittel": 0,
     "p95": 0.79
    },
-   "nachher": {
-    "dauerS": 56,
-    "laufMittel": 0,
-    "p95": 0.79,
-    "ereignisseProMin": 14.9
-   }
+   "ausnahmeDauer": "Inhalt zu kurz, Dehnung ergaebe Zeitlupe; Vorschlag in docs/design/spieldauer-angleichen-29-11.md Abschnitt 5"
   },
   "mini-dm": {
    "faktor": 1,
    "quelle": "keine",
    "vorher": {
-    "dauerS": 106,
+    "dauerS": 74,
+    "dauerS28_11": 106,
+    "laufMittel": 2.17
+   },
+   "nachher": {
+    "dauerS": 74,
     "laufMittel": 2.17,
     "p95": 2.2
    },
-   "nachher": {
-    "dauerS": 106,
-    "laufMittel": 2.17,
-    "p95": 2.2,
-    "ereignisseProMin": 10.2
-   }
+   "ausnahmeDauer": "Inhalt zu kurz, Dehnung ergaebe Zeitlupe; Vorschlag in docs/design/spieldauer-angleichen-29-11.md Abschnitt 5 (die App zeigt die Mini-DM-Rundenshow, s. dort)"
   },
   "battlefield": {
    "faktor": 1,
    "quelle": "keine",
    "vorher": {
-    "dauerS": 182,
-    "laufMittel": 2.42,
-    "p95": 2.2
+    "dauerS": 162,
+    "dauerS28_11": 182,
+    "laufMittel": 2.37
    },
    "nachher": {
-    "dauerS": 295,
+    "dauerS": 162,
     "laufMittel": 2.37,
-    "p95": 2.47,
-    "ereignisseProMin": 8.3
-   }
+    "p95": 2.47
+   },
+   "ausnahmeDauer": "Duell 162 s; die App zeigt den Vierer-Pod (Median 452 s, ueber dem Band), s. Doku Abschnitt 3"
   },
   "basketball": {
    "faktor": 1,
    "quelle": "keine",
    "vorher": {
-    "dauerS": 567,
+    "dauerS": 574,
+    "dauerS28_11": 567,
+    "laufMittel": 2.64
+   },
+   "nachher": {
+    "dauerS": 574,
     "laufMittel": 2.64,
     "p95": 4.06
    },
-   "nachher": {
-    "dauerS": 567,
-    "laufMittel": 2.64,
-    "p95": 4.06,
-    "ereignisseProMin": 14.9
-   },
-   "ausnahmeDauer": "Chris-Vorgabe (E2): vier Viertel zu 1:30, Hektik-Fund; bleibt wie es ist"
+   "ausnahmeDauer": "Chris-Vorgabe 18.11. (Dehnung 1,5, 'zu schnell schon auf 1x'): 9:34 bei 1x, 4:47 bei 2x; Frage an Chris offen, s. Doku Abschnitt 2"
   },
   "football": {
    "faktor": 1,
    "quelle": "keine",
    "vorher": {
-    "dauerS": 283,
-    "laufMittel": 4.22,
-    "p95": 10.79
+    "dauerS": 284,
+    "dauerS28_11": 283,
+    "laufMittel": 4.22
    },
    "nachher": {
-    "dauerS": 283,
+    "dauerS": 284,
     "laufMittel": 4.22,
-    "p95": 10.79,
-    "ereignisseProMin": 26
+    "p95": 10.79
    }
   },
   "hockey": {
    "faktor": 1,
    "quelle": "keine",
    "vorher": {
-    "dauerS": 521,
+    "dauerS": 484,
+    "dauerS28_11": 521,
+    "laufMittel": 2.08
+   },
+   "nachher": {
+    "dauerS": 484,
     "laufMittel": 2.08,
     "p95": 2.92
    },
-   "nachher": {
-    "dauerS": 521,
-    "laufMittel": 2.08,
-    "p95": 2.92,
-    "ereignisseProMin": 15.9
-   },
-   "ausnahmeDauer": "Chris-Vorgabe (E2): Faktor 2 aus dem Hektik-Fund; bleibt wie es ist"
+   "ausnahmeDauer": "Chris-Vorgabe (E2): Faktor 2 aus dem Hektik-Fund; 8:04 bei 1x, bleibt wie es ist"
   },
   "gewichtheben": {
    "faktor": 1,
    "quelle": "keine",
    "vorher": {
-    "dauerS": 462,
+    "dauerS": 442,
+    "dauerS28_11": 462,
+    "laufMittel": 0
+   },
+   "nachher": {
+    "dauerS": 442,
     "laufMittel": 0,
     "p95": 0.55
    },
-   "nachher": {
-    "dauerS": 462,
-    "laufMittel": 0,
-    "p95": 0.55,
-    "ereignisseProMin": 8.9
-   },
-   "ausnahmeDauer": "Chris-Vorgabe (E2): 4 bis 8 Sekunden je Versuch bei 72 Versuchen; bleibt wie es ist"
+   "ausnahmeDauer": "Chris-Vorgabe (E2): 4 bis 8 Sekunden je Versuch bei 72 Versuchen; 7:22 bei 1x, bleibt wie es ist"
   },
   "showcase": {
    "faktor": 1,
    "quelle": "keine",
    "vorher": {
-    "dauerS": 160,
+    "dauerS": 60,
+    "dauerS28_11": 160,
+    "laufMittel": 6.28
+   },
+   "nachher": {
+    "dauerS": 60,
     "laufMittel": 6.28,
     "p95": 13.06
    },
-   "nachher": {
-    "dauerS": 160,
-    "laufMittel": 6.28,
-    "p95": 13.06,
-    "ereignisseProMin": 12.7
-   }
+   "ausnahmeDauer": "Inhalt zu kurz, Dehnung ergaebe Zeitlupe; Vorschlag in docs/design/spieldauer-angleichen-29-11.md Abschnitt 5"
   },
   "eiskunstlauf": {
    "faktor": 1.35,
    "quelle": "dehnung",
    "vorher": {
-    "dauerS": 62,
-    "laufMittel": 4.31,
-    "p95": 6.85
+    "dauerS": 84,
+    "dauerS28_11": 62,
+    "laufMittel": 3.53
    },
    "nachher": {
-    "dauerS": 110,
+    "dauerS": 84,
     "laufMittel": 3.53,
-    "p95": 5.96,
-    "ereignisseProMin": 21.3
-   }
+    "p95": 5.96
+   },
+   "ausnahmeDauer": "Inhalt zu kurz, Dehnung ergaebe Zeitlupe; Vorschlag in docs/design/spieldauer-angleichen-29-11.md Abschnitt 5"
   },
   "breaking": {
    "faktor": 1,
    "quelle": "keine",
    "vorher": {
-    "dauerS": 155,
+    "dauerS": 118,
+    "dauerS28_11": 155,
+    "laufMittel": 0
+   },
+   "nachher": {
+    "dauerS": 118,
     "laufMittel": 0,
     "p95": 0
    },
-   "nachher": {
-    "dauerS": 155,
-    "laufMittel": 0,
-    "p95": 0,
-    "ereignisseProMin": 24.4
-   }
+   "ausnahmeDauer": "Inhalt zu kurz, Dehnung ergaebe Zeitlupe; Vorschlag in docs/design/spieldauer-angleichen-29-11.md Abschnitt 5"
   },
   "wettessen": {
    "faktor": 1,
    "quelle": "keine",
    "vorher": {
-    "dauerS": 63,
+    "dauerS": 62,
+    "dauerS28_11": 63,
+    "laufMittel": 0
+   },
+   "nachher": {
+    "dauerS": 62,
     "laufMittel": 0,
     "p95": 0
    },
-   "nachher": {
-    "dauerS": 63,
-    "laufMittel": 0,
-    "p95": 0,
-    "ereignisseProMin": 18
-   }
+   "ausnahmeDauer": "Inhalt zu kurz, Dehnung ergaebe Zeitlupe; Vorschlag in docs/design/spieldauer-angleichen-29-11.md Abschnitt 5"
   },
   "speed-schach": {
    "faktor": 1,
    "quelle": "keine",
    "vorher": {
-    "dauerS": 63,
+    "dauerS": 62,
+    "dauerS28_11": 63,
+    "laufMittel": 0
+   },
+   "nachher": {
+    "dauerS": 62,
     "laufMittel": 0,
     "p95": 0
    },
-   "nachher": {
-    "dauerS": 63,
-    "laufMittel": 0,
-    "p95": 0,
-    "ereignisseProMin": 19
-   }
+   "ausnahmeDauer": "Inhalt zu kurz, Dehnung ergaebe Zeitlupe; Vorschlag in docs/design/spieldauer-angleichen-29-11.md Abschnitt 5"
   },
   "i-spy": {
-   "faktor": 2.1,
+   "faktor": 3.0,
    "quelle": "dehnung",
    "vorher": {
-    "dauerS": 65,
-    "laufMittel": 8.29,
-    "p95": 19.3
+    "dauerS": 128,
+    "dauerS28_11": 65,
+    "laufMittel": 4.9
    },
    "nachher": {
-    "dauerS": 141,
-    "laufMittel": 4.9,
-    "p95": 10.3,
-    "ereignisseProMin": 20.8
+    "dauerS": 186,
+    "laufMittel": 3.76,
+    "p95": 7.07,
+    "median": 2.13
    }
   },
   "tennis": {
-   "faktor": 1,
-   "quelle": "keine",
+   "faktor": 3.0,
+   "quelle": "dehnung",
    "vorher": {
     "dauerS": 62,
-    "laufMittel": 7,
-    "p95": 2.41
+    "dauerS28_11": 62,
+    "laufMittel": 7
    },
    "nachher": {
-    "dauerS": 62,
-    "laufMittel": 7,
-    "p95": 2.41,
-    "ereignisseProMin": 9.7
+    "dauerS": 182,
+    "laufMittel": 0,
+    "p95": 0.86,
+    "median": 0.52
    }
   },
   "fechten": {
    "faktor": 1,
    "quelle": "keine",
    "vorher": {
-    "dauerS": 111,
+    "dauerS": 98,
+    "dauerS28_11": 111,
+    "laufMittel": 2.94
+   },
+   "nachher": {
+    "dauerS": 98,
     "laufMittel": 2.94,
     "p95": 2.1
    },
-   "nachher": {
-    "dauerS": 111,
-    "laufMittel": 2.94,
-    "p95": 2.1,
-    "ereignisseProMin": 25
-   }
+   "ausnahmeDauer": "Inhalt zu kurz, Dehnung ergaebe Zeitlupe; Vorschlag in docs/design/spieldauer-angleichen-29-11.md Abschnitt 5"
   },
   "spurt": {
-   "faktor": 0.75,
-   "quelle": "bremse",
+   "faktor": 1,
+   "quelle": "keine",
    "vorher": {
-    "dauerS": 216,
-    "laufMittel": 1.41,
-    "p95": 1.24
+    "dauerS": 161,
+    "dauerS28_11": 216,
+    "laufMittel": 1.4
    },
    "nachher": {
-    "dauerS": 172,
-    "laufMittel": 1.4,
-    "p95": 1.29,
-    "ereignisseProMin": 14.3
+    "dauerS": 214,
+    "laufMittel": 1.42,
+    "p95": 1.39,
+    "median": 0.66
    }
   },
   "time-trial": {
    "faktor": 1,
    "quelle": "keine",
    "vorher": {
-    "dauerS": 96,
-    "laufMittel": 1.81,
-    "p95": 1.04
+    "dauerS": 202,
+    "dauerS28_11": 96,
+    "laufMittel": 1.76
    },
    "nachher": {
-    "dauerS": 202,
-    "laufMittel": 1.76,
-    "p95": 0.91,
-    "ereignisseProMin": 4.0
-   },
-   "hinweis": "28.11. (docs/design/zeitfahren-laenger-28-11.md): Raffer 0,7 zurueckgenommen (Chris: Strecke laenger, mehr Fokus auf einzelne); lange Strecke (Faktor 1,4) und Startabstand 2,6 Sim-s per Stempel seasonState.zeitfahrenStrecke. Dauer 202 s mit dem Beispielkader der Motor-Seite, mit echten Kadern (Kader-Familie) etwa 186 s."
+    "dauerS": 219,
+    "laufMittel": 1.74,
+    "p95": 1.29,
+    "median": 0.72
+   }
   },
   "climbing": {
    "faktor": 1.7,
    "quelle": "bremse",
    "vorher": {
-    "dauerS": 32,
-    "laufMittel": 1.49,
-    "p95": 2
+    "dauerS": 88,
+    "dauerS28_11": 32,
+    "laufMittel": 1.61
    },
    "nachher": {
-    "dauerS": 58,
+    "dauerS": 88,
     "laufMittel": 1.61,
-    "p95": 2.27,
-    "ereignisseProMin": 26
-   }
+    "p95": 2.27
+   },
+   "ausnahmeDauer": "Inhalt zu kurz, Dehnung ergaebe Zeitlupe; Vorschlag in docs/design/spieldauer-angleichen-29-11.md Abschnitt 5"
   },
   "staffel": {
    "faktor": 1,
    "quelle": "keine",
    "vorher": {
-    "dauerS": 226,
-    "laufMittel": 1.89,
-    "p95": 2.78
+    "dauerS": 212,
+    "dauerS28_11": 226,
+    "laufMittel": 1.89
    },
    "nachher": {
-    "dauerS": 226,
+    "dauerS": 212,
     "laufMittel": 1.89,
-    "p95": 2.78,
-    "ereignisseProMin": 7.7
+    "p95": 2.78
    }
   },
   "takeshis-castle": {
-   "faktor": 2,
+   "faktor": 3.3,
    "quelle": "bremse",
    "vorher": {
-    "dauerS": 129,
-    "laufMittel": 1.52,
-    "p95": 1.08
+    "dauerS": 120,
+    "dauerS28_11": 129,
+    "laufMittel": 1.52
    },
    "nachher": {
-    "dauerS": 129,
-    "laufMittel": 1.52,
-    "p95": 1.08,
-    "ereignisseProMin": 13.1
+    "dauerS": 198,
+    "laufMittel": 1.13,
+    "p95": 0.71,
+    "median": 0.44
    }
   }
  }

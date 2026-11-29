@@ -30,6 +30,9 @@ aber da geht noch mehr! es muss auch klarer werden wer gerade gut performt und w
 
 ## 2. Startabstand und Bildinhalt (Messung)
 
+**Nachtrag 29.11.:** Chris: „beim Zeitfahren kannst du auf 3 Sekunden Abstand gehen.“ Der Startabstand der Regel „lang“ ist jetzt **3,0 Sim-s**
+(innerhalb von „lang“, weil noch kein Spielstand den Stempel trägt). Messung, Fingerabdruck und Bilder: `docs/design/spieldauer-angleichen-29-11.md`.
+
 Gezählt über die Kader-Familie (5 Paarungen × 6 Rennen, Node-Motor, Fahrt je Fahrer linear genähert), wie viele fahrende Fahrer im
 Kamera-Ausschnitt der Folgekamera stehen (Skript im Scratchpad, Werte hier festgehalten):
 
