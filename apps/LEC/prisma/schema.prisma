@@ -65,6 +65,11 @@ model Article {
   cardType       String?
   /// Von Chris zum Auslisten markiert (Drawer-Knopf), um die Karte spaeter im Ordner zu finden; null = nicht markiert.
   delistMarkedAt DateTime?
+  /// Traffic-Bericht von eBay (90 Tage): Aufrufe, Impressions, verkaufte Stueck und Stand des Berichts; null = nie importiert.
+  trafficViews       Int?
+  trafficImpressions Int?
+  trafficSold        Int?
+  trafficAt          DateTime?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 

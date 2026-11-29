@@ -1,0 +1,33 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/db/client";
+import { parseTrafficReport } from "@/lib/traffic/parse";
+
+export const dynamic = "force-dynamic";
+
+/** Stand des letzten Imports (fuer die Einstellungen). */
+export async function GET() {
+  const latest = await prisma.article.aggregate({ _max: { trafficAt: true }, _count: { trafficAt: true } });
+  return NextResponse.json({ at: latest._max.trafficAt?.toISOString() ?? null, articles: latest._count.trafficAt });
+}
+
+/** Nimmt den Inhalt der eBay-Traffic-CSV als Text und schreibt Aufrufe/Verkäufe an die Artikel (Zuordnung über die eBay-Artikelnummer). */
+export async function POST(req: Request) {
+  const text = await req.text();
+  if (text.length > 20_000_000) return NextResponse.json({ error: "zu gross" }, { status: 413 });
+  const report = parseTrafficReport(text);
+  if (report.rows.length === 0) return NextResponse.json({ error: "Keine Angebote in der Datei gefunden. Erwartet wird der eBay-Bericht „Listings Traffic Report“ als CSV." }, { status: 400 });
+  const at = report.periodEnd ?? new Date();
+  const articles = await prisma.article.findMany({ where: { ebayItemId: { in: report.rows.map((r) => r.itemId) } }, select: { id: true, ebayItemId: true } });
+  const byItem = new Map<string, string[]>();
+  for (const a of articles) if (a.ebayItemId) byItem.set(a.ebayItemId, [...(byItem.get(a.ebayItemId) ?? []), a.id]);
+  const ops = [];
+  let matched = 0;
+  for (const r of report.rows) {
+    const ids = byItem.get(r.itemId);
+    if (!ids) continue;
+    matched++;
+    ops.push(prisma.article.updateMany({ where: { id: { in: ids } }, data: { trafficViews: r.views, trafficImpressions: r.impressions, trafficSold: r.sold, trafficAt: at } }));
+  }
+  await prisma.$transaction(ops);
+  return NextResponse.json({ total: report.rows.length, matched, unmatched: report.rows.length - matched, at: at.toISOString() });
+}
