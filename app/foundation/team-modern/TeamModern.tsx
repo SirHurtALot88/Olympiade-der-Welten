@@ -41,7 +41,6 @@ import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import { buildOrderedFoundationDisciplines } from "@/lib/foundation/tabs/teams-ui-helpers";
 import { de } from "../transfermarkt-modern/tm-format";
 import TeamDepthChart from "./TeamDepthChart";
-import TeamMedaillen from "@/components/foundation/awards/TeamMedaillen";
 import "./team-modern.css";
 
 export type TeamModernTab = "roster" | "depth" | "contracts" | "transfer" | "portraits";
@@ -181,10 +180,7 @@ export default function TeamModern(props: TeamModernProps) {
   const [kapitaenOffen, setKapitaenOffen] = useState(false);
   const [kapitaenWahl, setKapitaenWahl] = useState<string | null>(null);
 
-  // MEDAILLEN (29.11.): eigener Reiter, rein lokal (kein Eintrag im URL-Zustand); jeder andere Reiter schaltet ihn ab.
-  const [medaillenOffen, setMedaillenOffen] = useState(false);
-  const reiterBasis: "roster" | "depth" | "contracts" | "transfer" = tab === "portraits" ? "roster" : tab;
-  const reiterTab: "roster" | "depth" | "contracts" | "transfer" | "medals" = medaillenOffen ? "medals" : reiterBasis;
+  const reiterTab: "roster" | "depth" | "contracts" | "transfer" = tab === "portraits" ? "roster" : tab;
 
   const stufeVon = useMemo(
     () => (playerId: string): NebelStufe => (viewerTeamId ? nebelStufeFuer(gameState, viewerTeamId, playerId) : eigenesTeam ? 2 : 0),
@@ -546,13 +542,10 @@ export default function TeamModern(props: TeamModernProps) {
           <>
             <nav className="tsm-reiter" aria-label="Team-Bereiche">
               {reiter.map((r) => (
-                <button key={r.id} type="button" role="tab" aria-selected={reiterTab === r.id} className={reiterTab === r.id ? "is-an" : undefined} onClick={() => (setMedaillenOffen(false), props.onTab(r.id))} data-testid={`team-reiter-${r.id}`}>
+                <button key={r.id} type="button" role="tab" aria-selected={reiterTab === r.id} className={reiterTab === r.id ? "is-an" : undefined} onClick={() => props.onTab(r.id)} data-testid={`team-reiter-${r.id}`}>
                   {r.text}
                 </button>
               ))}
-              <button type="button" role="tab" aria-selected={medaillenOffen} className={medaillenOffen ? "is-an" : undefined} onClick={() => setMedaillenOffen(true)} data-testid="team-reiter-medals">
-                Medaillen
-              </button>
               <button type="button" role="tab" aria-selected={false} onClick={() => props.openTeamProfileById(selectedTeam.teamId)} data-testid="team-reiter-profil">
                 Profil
               </button>
@@ -693,8 +686,6 @@ export default function TeamModern(props: TeamModernProps) {
             }}
           />
         ) : null}
-
-        {reiterTab === "medals" ? <TeamMedaillen gameState={gameState} teamId={selectedTeam.teamId} onOpenTeam={props.openTeamProfileById} /> : null}
 
         {reiterTab === "contracts" || reiterTab === "transfer" ? <div className="tsm-alt" data-testid="team-alt-ansicht">{props.children}</div> : null}
       </div>
