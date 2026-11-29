@@ -41,7 +41,12 @@ async function main() {
       url.searchParams.set("view", "matchday-arena");
       if (process.env.HUD_TEAM) url.searchParams.set("team", process.env.HUD_TEAM);
       if (process.env.HUD_SAVE) url.searchParams.set("saveId", process.env.HUD_SAVE);
-      await page.goto(url.toString(), { waitUntil: "domcontentloaded", timeout: 600_000 });
+      // Erster Aufruf nach dem Start des Dev-Servers: das Uebersetzen laeuft noch, die Seite stuerzt dabei gelegentlich ab
+      // („Page crashed“) -- dann einmal neu laden.
+      await page.goto(url.toString(), { waitUntil: "domcontentloaded", timeout: 600_000 }).catch(async (e) => {
+        console.log("[hud] erneut laden:", String(e).split("\n")[0]);
+        await page.goto(url.toString(), { waitUntil: "domcontentloaded", timeout: 600_000 });
+      });
       await page.waitForTimeout(3000);
       await dismiss(page);
       const zur = page.getByText(/Zur Battle Arena/).first();
