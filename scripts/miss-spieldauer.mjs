@@ -49,6 +49,7 @@ const ZF_BILD = args.includes("--zf-bild");
 // die NICHT ueber Sim-Ticks laufen (Buehnen-Pausen, Einblendungen, Mini-DM-Rundenshow). Unabhaengig von der Last des Messrechners.
 // Gemessen wird vom Anpfiff (erster Tick) bis anpfiffStatus().done; Countdown und Endstand-Nachlauf sind aus.
 const UHR = args.includes("--uhr");
+const HK_MODUS = (args.find((x) => x.startsWith("--hockey-modus=")) ?? "").slice("--hockey-modus=".length) || null;
 const liste = args.filter((a) => !a.startsWith("--"));
 const ziele = liste.length ? liste : ALLE;
 const MAXTICKS = 60 * 1800;
@@ -100,6 +101,8 @@ async function neueSeite() {
   await seite.goto(`http://127.0.0.1:${server.address().port}/mockups/battle-mode.html`, { waitUntil: "domcontentloaded" });
   await seite.waitForFunction(() => window.__arena && window.__arena.setDisc && window.__arena.sondenLauf, null, { timeout: 90000 });
   await seite.evaluate(() => { const A = window.__arena; A.endstandNachlauf && A.endstandNachlauf(false); A.anpfiffCountdown && A.anpfiffCountdown(false); });
+  // --hockey-modus=shootout|<json> (Hockey-Shootout, 29.11.): Messhebel `hockeyModus` (JSON z. B. {"jeSeite":4} fuer die Kadergroesse).
+  if (HK_MODUS) await seite.evaluate((m) => window.__arena.hockeyModus(m), HK_MODUS.startsWith("{") ? JSON.parse(HK_MODUS) : HK_MODUS);
   return seite;
 }
 

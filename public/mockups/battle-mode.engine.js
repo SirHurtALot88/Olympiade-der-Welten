@@ -13937,7 +13937,7 @@
   // Zaehler und Wege in WeakMaps/HS).
   // ===================================================================================
   const HS_KONSTANTE={
-    fenster:20, ersterPuck:2.0, schritt:1.6, pucks:12,
+    fenster:20, ersterPuck:2.0, schritt:1.6, pucks:10,
     // Tempo (m/s) und Puste-Abfall ueber das Fenster (Abfall bei PUSTE 50 bis zum Fensterende, exponentiell in PUSTE),
     // Aufnahme+Abzug (mit Streuung je Puck +-`abzugStreu` -- ohne sie entschiede eine Stufe in der Puckzahl, nicht das Tempo),
     // Zusatz fuer den Schlagschuss.
@@ -13974,7 +13974,7 @@
   const hsKopie=(r)=>JSON.parse(JSON.stringify(r));
   let HS_REGEL=hsKopie(HS_KONSTANTE);
   // Messhebel: null = Kader-Umschlag; "shootout"/"feld"; `HS_WM_EXPLIZIT` = Wertungsmodus fuer Messungen ("team"|"solo"|null).
-  let HS_EXPLIZIT=null, HS_WM_EXPLIZIT=null;
+  let HS_EXPLIZIT=null, HS_WM_EXPLIZIT=null, HS_JE_SEITE_VORHER=null;
   // Der Zustand des laufenden Shootouts (null = Feldspiel). Mitgesichert in MOTOREN.hockey.sichern/zurueck.
   let HS=null;
   // Kanaele je Spieler (nur im Shootout gefuellt, in bauSpieler) -- WeakMap statt Feld am Spieler (Fingerabdruck).
@@ -14003,10 +14003,10 @@
     return o;
   }
   // WELT (Meter): Schusslinie x=0, Pucks bei x=-d auf y=0, Tor bei x=+7, Torwart bei x=+6, Baenke oben (y=-6,5).
-  const HS_TOR_X=7, HS_TW_X=6.0, HS_BANK_Y=-6.5;
+  const HS_TOR_X=7, HS_TW_X=5.5, HS_BANK_Y=-6.5;
   function hsBankPlatz(u){
     const team=FSTEAM[u.side]||[], i=Math.max(0,team.indexOf(u));
-    return u.side===0?{x:-17+i*1.9,y:HS_BANK_Y}:{x:-4.6+i*1.9,y:HS_BANK_Y};
+    return u.side===0?{x:-13.4+i*1.9,y:HS_BANK_Y}:{x:-1.2+i*1.9,y:HS_BANK_Y};
   }
   function hsWeg(u){ let w=HS.wege.get(u); if(!w){ const b=hsBankPlatz(u); w=[{t:0,x:b.x,y:b.y}]; HS.wege.set(u,w); } return w; }
   // Vom letzten Wegpunkt aus: bis t0 stehen, dann nach (x,y), Ankunft t1 (Wegpunkte nur aufsteigend).
@@ -14223,7 +14223,9 @@
     if(fsT>=HS.dauer){ hsVerbucheBis(Infinity); done=true; }
   }
   // Bildschirm aus Welt (Meter): Puck-Reihe in der Mitte des Bildes, Tor rechts; die Spielerkarten des HUD liegen am Rand.
-  const hsX=(x)=>W*0.47+x*30.5;
+  // Welt x -17,5 .. +9,5 m auf W*0,19 .. W*0,85: die Spielerkarten des Arena-HUD liegen links und rechts ueber dem Bild.
+  const HS_PX=30.3;
+  const hsX=(x)=>W*0.19+(x+17.5)*HS_PX;
   const hsY=(y)=>H*0.68+y*25.5;
   // Figuren stellen: Position aus dem Weg, Blickrichtung und Animation (walk/angriff/treffer) aus dem Ablauf. Nur Anzeige.
   function hsFigurenSetzen(){
@@ -14232,7 +14234,7 @@
     for(const team of FSTEAM)for(const u of team){
       const p=hsPos(u,tt);
       u.x=hsX(p.x); u.y=hsY(p.y);
-      const vx=p.vx*30.5, vy=p.vy*25.5;
+      const vx=p.vx*HS_PX, vy=p.vy*25.5;
       u.vx=Math.abs(vx)+Math.abs(vy)>=3?vx:(u.torwart||HS.fenster.some(f=>f.tw===u&&tt>=f.start-0.3&&tt<f.ende)?-0.5:(u.side===0?0.5:-0.5));
       u.vy=Math.abs(vx)+Math.abs(vy)>=3?vy:0;
       u.vizArt=null; u.vizArtProg=0;
@@ -14309,15 +14311,15 @@
     }
     // Eisflaeche des Halbfelds (leicht aufgehellt), Bande oben angedeutet.
     ctx.save();
-    ctx.fillStyle="rgba(236,244,250,.55)"; ctx.fillRect(hsX(-19.5),hsY(-8.8),hsX(10.2)-hsX(-19.5),hsY(3.4)-hsY(-8.8));
-    ctx.strokeStyle="rgba(214,172,54,.75)"; ctx.lineWidth=2; ctx.strokeRect(hsX(-19.5),hsY(-8.8),hsX(10.2)-hsX(-19.5),hsY(3.4)-hsY(-8.8));
+    ctx.fillStyle="rgba(236,244,250,.55)"; ctx.fillRect(hsX(-18.2),hsY(-9.4),hsX(10.2)-hsX(-18.2),hsY(3.4)-hsY(-9.4));
+    ctx.strokeStyle="rgba(214,172,54,.75)"; ctx.lineWidth=2; ctx.strokeRect(hsX(-18.2),hsY(-9.4),hsX(10.2)-hsX(-18.2),hsY(3.4)-hsY(-9.4));
     ctx.restore();
     // Baenke (Platzhalter: Brett + Teamname).
     for(const s of [0,1]){
       const team=FSTEAM[s]||[]; if(!team.length)continue;
       const xs=team.map(u=>hsBankPlatz(u).x), x0=hsX(Math.min(...xs)-1.1), x1=hsX(Math.max(...xs)+1.1), y=hsY(HS_BANK_Y)+3;
       ctx.save(); ctx.fillStyle="rgba(92,58,30,.85)"; ctx.fillRect(x0,y,x1-x0,6); ctx.restore();
-      hsText((VEREIN[s]&&VEREIN[s].name?VEREIN[s].name:(s===0?"Heim":"Gast")).toUpperCase()+" · BANK",x0,hsY(HS_BANK_Y)-74,
+      hsText((VEREIN[s]&&VEREIN[s].name?VEREIN[s].name:(s===0?"Heim":"Gast")).toUpperCase()+" · BANK",x0,hsY(HS_BANK_Y)+50,
         {ausrichtung:"left",px:9,farbe:s===0?css("--home"):css("--away"),gewicht:"800"});
     }
     // Schusslinie, Torraum, Tor.
@@ -14346,7 +14348,7 @@
     const naechster=f?(schuesse.find(e=>tt<e.tAuf)||null):null;
     for(let k=0;k<R.pucks;k++){
       const d=R.ersterPuck+k*R.schritt, x=hsX(-d), y=hsY(0);
-      if(x<hsX(-19.2))break;
+      if(x<hsX(-17.9))break;
       hsHuetchen(x,y-8);
       const e=schuesse.find(s=>s.puck===k)||null;
       const ist=naechster?naechster.puck===k:(f&&tt>=f.start&&tt<f.start+R.fenster&&!e&&k===schuesse.length);
@@ -14467,7 +14469,16 @@
     if(tl)tl.style.width=(st.a/m*100)+"%"; if(tr)tr.style.width=(st.b/m*100)+"%";
     const sd=document.querySelector(".hpbars .sd");
     if(sd)sd.textContent="Hockey · Shootout · "+WM_TEXT[HS.wertung];
+    const kls=document.getElementById("klsuffix"); if(kls)kls.textContent=HS.wertung==="solo"?"Duelle":"Tore";
+    // „N im Kampf“ unter den Teamnamen passt nicht (wie im Feldspiel, s. updateHudFeldspiel).
+    document.querySelectorAll(".scoreline .tname em").forEach(e=>{
+      if(e.dataset.origHtml===undefined)e.dataset.origHtml=e.innerHTML;
+      e.innerHTML=e.dataset.origHtml
+        .replace(/\s*·\s*<span id="alive[LR]">\d+<\/span>\s*im Kampf/,"")
+        .replace(/<span id="alive[LR]">\d+<\/span>\s*im Kampf\s*·\s*/,"");});
     try{ renderWertungTabelle(); }catch(e){}
+    try{ renderKader(); }catch(e){}
+    try{ aktualisiereBbug(); }catch(e){}
     if(done&&!fsEndeGemeldet){
       fsEndeGemeldet=true;
       endstandVormerken(renderEndstandFeldspiel,fsSieger());
@@ -66938,6 +66949,10 @@
             leiste:{wert:kw(x),max:kmax,wort:BB().heben?"kg Zweikampf bisher":"Punkte",
                     zusatz:Math.round(kw(x)*10)/10+""}}));
         })()
+        // HOCKEY-SHOOTOUT (29.11.): Kachel = Spielerwert der Buchung (hsWert), Zeile Tore/Schuesse bzw. Paraden.
+        :(istFeldspiel(disc)&&HS&&disc==="hockey")?FSTEAM[seite].map(x=>{ const z=HS.zahl.get(x)||{}, kmax=Math.max(1,...FSTEAM[0].concat(FSTEAM[1]).map(hsWert));
+          return {n:x.n,down:false,id:x.id,hp:Math.max(0,hsWert(x)),max:kmax,
+            leiste:{wert:Math.max(0,hsWert(x)),max:kmax,wort:"Impact",zusatz:x.torwart?(z.saves||0)+" P · "+(z.gegentore||0)+" GT":(z.tore||0)+" T · "+(z.schuesse||0)+" S"}}; })
         :istFeldspiel(disc)?FSTEAM[seite].map(x=>({n:x.n,down:false,id:x.id,
           hp:(fsStand.spieler.get(x.id)||{punkte:0}).punkte,
           max:Math.max(1,...FSTEAM[0].concat(FSTEAM[1]).map(y=>(fsStand.spieler.get(y.id)||{punkte:0}).punkte)),
@@ -67162,7 +67177,7 @@
       // Football-Fix (Punkt 1, s. updateHudFeldspiel()-Kommentar): dieselbe Quelle wie die
       // Scoreline -- `fsPunkte` statt des um die Extra-Punkte hinterherhinkenden
       // `fsStand.team` (= fsBisher().team).
-      ? (fsPunkte[0]+" : "+fsPunkte[1])
+      ? (HS&&disc==="hockey"?hsSeiten().map(hsZahl).join(" : "):(fsPunkte[0]+" : "+fsPunkte[1]))
       // S2 (TDM-Broadcast-Paket, 07.10., Plan Abschnitt 3/4): hier stand bisher "Lebende
       // nL:nR" -- dieselbe Reihenfolge wie die "Ueberzahl"-Zeile im Bug, aber eine ANDERE
       // Groesse als die Scoreline direkt darueber (#score zeigt Ausschaltungen). Unter Respawn
@@ -77521,12 +77536,14 @@
       const vorher={explizit:HS_EXPLIZIT,wertung:HS_WM_EXPLIZIT,regel:hsKopie(HS_REGEL)};
       const basis=hsKopie(HS_KONSTANTE);
       HS_WM_EXPLIZIT=null;
-      if(m==null){ HS_EXPLIZIT=null; HS_REGEL=basis; }
+      if(m==null){ HS_EXPLIZIT=null; HS_REGEL=basis; if(HS_JE_SEITE_VORHER!=null){ FELDSPIEL_ART.hockey.jeSeite=HS_JE_SEITE_VORHER; HS_JE_SEITE_VORHER=null; } }
       else if(m==="feld"||m==="spiel"||m==="aus"){ HS_EXPLIZIT="feld"; HS_REGEL=basis; }
       else if(m==="shootout"){ HS_EXPLIZIT="shootout"; HS_REGEL=basis; }
       else if(typeof m==="object"){
         HS_EXPLIZIT="shootout";
         const o=hsKopie(m); const w=o.wertung; delete o.wertung;
+        // `jeSeite` (nur Sichtpruefung der Motor-Seite): Kadergroesse der Anzeige; null setzt sie zurueck.
+        if(o.jeSeite){ if(HS_JE_SEITE_VORHER==null)HS_JE_SEITE_VORHER=FELDSPIEL_ART.hockey.jeSeite; FELDSPIEL_ART.hockey.jeSeite=o.jeSeite; } delete o.jeSeite;
         HS_REGEL={...basis,...o,rezept:{...basis.rezept,...(o.rezept||{})},kanal:{...basis.kanal,...(o.kanal||{})},
           twAnker:{...basis.twAnker,...(o.twAnker||{})},durchgaenge:{...basis.durchgaenge,...(o.durchgaenge||{})}};
         if(w==="team"||w==="solo")HS_WM_EXPLIZIT=w;
