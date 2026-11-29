@@ -1,0 +1,277 @@
+{
+ "viewport": "2560x1440",
+ "engineAlt": false,
+ "strecke": null,
+ "bilder": [
+  {
+   "name": "nachher2-2560-t04-0.jpg",
+   "zeitpunkt": 0,
+   "rennT": 4.05,
+   "zoom": 3.22,
+   "links": 0.137,
+   "breite": 0.311,
+   "seite": true,
+   "fokus": "Lava Golem",
+   "fokusPos": 0.255,
+   "fahrend": 2,
+   "imBild": [
+    "Lava Golem"
+   ],
+   "hud": {
+    "platz": 2,
+    "rampe": false,
+    "faehrt": true,
+    "fokus": true,
+    "prognose": 69.6559702760664
+   },
+   "phase": "läuft",
+   "stand": "51 : 27",
+   "uhr": "0:17"
+  },
+  {
+   "name": "nachher2-2560-t04-1.jpg",
+   "zeitpunkt": 0,
+   "rennT": 4.27,
+   "zoom": 3.22,
+   "links": 0.15,
+   "breite": 0.311,
+   "seite": true,
+   "fokus": "Lava Golem",
+   "fokusPos": 0.266,
+   "fahrend": 2,
+   "imBild": [
+    "Lava Golem"
+   ],
+   "hud": {
+    "platz": 2,
+    "rampe": false,
+    "faehrt": true,
+    "fokus": true,
+    "prognose": 70.16467554056176
+   },
+   "phase": "läuft",
+   "stand": "51 : 27",
+   "uhr": "0:18"
+  },
+  {
+   "name": "nachher2-2560-t04-2.jpg",
+   "zeitpunkt": 0,
+   "rennT": 4.42,
+   "zoom": 3.22,
+   "links": 0.158,
+   "breite": 0.311,
+   "seite": true,
+   "fokus": "Lava Golem",
+   "fokusPos": 0.274,
+   "fahrend": 2,
+   "imBild": [
+    "Lava Golem"
+   ],
+   "hud": {
+    "platz": 2,
+    "rampe": false,
+    "faehrt": true,
+    "fokus": true,
+    "prognose": 70.56868602975868
+   },
+   "phase": "läuft",
+   "stand": "51 : 27",
+   "uhr": "0:19"
+  },
+  {
+   "name": "nachher2-2560-t16-0.jpg",
+   "zeitpunkt": 1,
+   "rennT": 16.05,
+   "zoom": 3.22,
+   "links": 0.652,
+   "breite": 0.311,
+   "seite": true,
+   "fokus": "Lava Golem",
+   "fokusPos": 0.754,
+   "fahrend": 7,
+   "imBild": [
+    "Lava Golem",
+    "Krag'Zul"
+   ],
+   "hud": {
+    "platz": 7,
+    "rampe": false,
+    "faehrt": true,
+    "fokus": true,
+    "prognose": 93.2188520210448,
+    "zz": {
+     "nr": 1,
+     "zeit": 29.12699999999992
+    }
+   },
+   "phase": "läuft",
+   "stand": "43 : 35",
+   "uhr": "1:10"
+  },
+  {
+   "name": "nachher2-2560-t16-1.jpg",
+   "zeitpunkt": 1,
+   "rennT": 16.18,
+   "zoom": 3.22,
+   "links": 0.656,
+   "breite": 0.311,
+   "seite": true,
+   "fokus": "Lava Golem",
+   "fokusPos": 0.757,
+   "fahrend": 7,
+   "imBild": [
+    "Lava Golem",
+    "Krag'Zul"
+   ],
+   "hud": {
+    "platz": 7,
+    "rampe": false,
+    "faehrt": true,
+    "fokus": true,
+    "prognose": 93.66371850132231,
+    "zz": {
+     "nr": 1,
+     "zeit": 29.12699999999992
+    }
+   },
+   "phase": "läuft",
+   "stand": "43 : 35",
+   "uhr": "1:10"
+  },
+  {
+   "name": "nachher2-2560-t16-2.jpg",
+   "zeitpunkt": 1,
+   "rennT": 16.4,
+   "zoom": 3.22,
+   "links": 0.662,
+   "breite": 0.311,
+   "seite": true,
+   "fokus": "Lava Golem",
+   "fokusPos": 0.761,
+   "fahrend": 7,
+   "imBild": [
+    "Lava Golem",
+    "Krag'Zul"
+   ],
+   "hud": {
+    "platz": 7,
+    "rampe": false,
+    "faehrt": true,
+    "fokus": true,
+    "prognose": 94.38005940750757,
+    "zz": {
+     "nr": 2,
+     "zeit": 71.61300000000155
+    }
+   },
+   "phase": "läuft",
+   "stand": "43 : 35",
+   "uhr": "1:11"
+  },
+  {
+   "name": "nachher2-2560-t30-0.jpg",
+   "zeitpunkt": 2,
+   "rennT": 30.08,
+   "zoom": 3.22,
+   "links": 0.477,
+   "breite": 0.311,
+   "seite": true,
+   "fokus": "Johanna",
+   "fokusPos": 0.589,
+   "fahrend": 9,
+   "imBild": [
+    "Johanna",
+    "Seraph-11"
+   ],
+   "hud": {
+    "platz": 8,
+    "rampe": false,
+    "faehrt": true,
+    "fokus": true,
+    "prognose": 69.07870221802685,
+    "luecke": {
+     "sek": -1.4261529939186437,
+     "bezug": "Hot Seat"
+    },
+    "zz": {
+     "nr": 1,
+     "zeit": 25.98799999999896
+    }
+   },
+   "phase": "läuft",
+   "stand": "27,2 : 48,8",
+   "uhr": "2:11"
+  },
+  {
+   "name": "nachher2-2560-t30-1.jpg",
+   "zeitpunkt": 2,
+   "rennT": 30.25,
+   "zoom": 3.22,
+   "links": 0.485,
+   "breite": 0.311,
+   "seite": true,
+   "fokus": "Johanna",
+   "fokusPos": 0.596,
+   "fahrend": 9,
+   "imBild": [
+    "Johanna",
+    "Seraph-11"
+   ],
+   "hud": {
+    "platz": 8,
+    "rampe": false,
+    "faehrt": true,
+    "fokus": true,
+    "prognose": 69.40142361492413,
+    "luecke": {
+     "sek": -1.4235743348610783,
+     "bezug": "Hot Seat"
+    },
+    "zz": {
+     "nr": 1,
+     "zeit": 25.98799999999896
+    }
+   },
+   "phase": "läuft",
+   "stand": "27,2 : 48,8",
+   "uhr": "2:12"
+  },
+  {
+   "name": "nachher2-2560-t30-2.jpg",
+   "zeitpunkt": 2,
+   "rennT": 30.48,
+   "zoom": 3.22,
+   "links": 0.496,
+   "breite": 0.311,
+   "seite": true,
+   "fokus": "Johanna",
+   "fokusPos": 0.607,
+   "fahrend": 9,
+   "imBild": [
+    "Johanna",
+    "Seraph-11"
+   ],
+   "hud": {
+    "platz": 8,
+    "rampe": false,
+    "faehrt": true,
+    "fokus": true,
+    "prognose": 69.86392559480373,
+    "luecke": {
+     "sek": -1.3999687440407922,
+     "bezug": "Hot Seat"
+    },
+    "zz": {
+     "nr": 1,
+     "zeit": 25.98799999999896
+    }
+   },
+   "phase": "läuft",
+   "stand": "26,2 : 49,8",
+   "uhr": "2:13"
+  }
+ ],
+ "rennEndeSim": 45.69999999999869,
+ "wandzeitGesamtS": 63,
+ "ende": "nachher2-2560-ende.jpg"
+}

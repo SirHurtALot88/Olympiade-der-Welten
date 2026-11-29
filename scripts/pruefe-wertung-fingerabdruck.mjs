@@ -17,6 +17,11 @@
 //     OLY_CLIMBING_FORMAT=standard) geschuetzt: drei Zeilen `spiele climbing/standard 1|7|42` mit eigener Summe
 //     `CLIMBING-STANDARD ...` AUSSERHALB von GESAMT, mit window.__arena.bahnFlags({climbingFormat:"standard"})
 //     ausdruecklich gesetzt und danach auf die Vorgabe zurueck. `--node` rechnet alles ueber den Node-Motor.
+// ZEITFAHREN-STRECKE (28.11., docs/design/zeitfahren-laenger-28-11.md): GESAMT `e27ce647f22b` (93, auf main mit Form-Regel v2 #1786);
+// gegenueber `aaad43ff834a` bewegen sich NUR `spiele time-trial 1|7|42` und `spieleBahn time-trial 1|7|42` (lange Strecke x1,4,
+// Startabstand 2,6). Die alte Strecke als `ZEITFAHREN-STRECKE-ALT 0fd5c9948bfe` (6 Zeilen, je Zeile der alte Wert) AUSSERHALB von GESAMT.
+// EIN-MASS-ALT rechnet seine Zeitfahren-Zeilen auf der alten Strecke und bleibt `452d4b4e64e0`; WERTUNGSMODUS-ANDERS -> `0682b9ff9172`
+// (nur die drei `time-trial/modus-anders`-Zeilen).
 // KAMPF-ZIELWAHL TDM / MINI-DM (28.11., docs/design/kampf-tdm-minidm-28-11.md): GESAMT `aaad43ff834a` (93, auf main mit Basketball „defense“; Bau-Stand 11201a8564bf); gegenueber main `d815059dd80e`
 // bewegen sich NUR `spiele tdm 1|7|42` und `disziplinProbe tdm`. `TDM-GEFECHT ef62259074e6` (vorher `4f5a6af94a46`); die alte Regel als
 // `TDM-GEFECHT-ALT b24619940356` (7 Zeilen, je Zeile die alten Werte), das Mini-DM-FFA als `MINI-DM-FFA a05faa31770d` / `MINI-DM-FFA-ALT
