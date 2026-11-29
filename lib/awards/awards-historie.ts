@@ -90,9 +90,16 @@ export function baueAchievements(gameState: GameState, playerId: string): Achiev
       const def = awardDef(z.awardId);
       if (!def) continue;
       const g = gruppen.get(z.awardId) ?? { awardId: z.awardId, label: def.label, emblem: def.emblem, gold: 0, silber: 0, bronze: 0, besteStufe: 3 as AwardsStufe, eintraege: [] };
-      if (z.stufe === 1) (g.gold += 1, gesamt.gold++);
-      else if (z.stufe === 2) (g.silber += 1, gesamt.silber++);
-      else (g.bronze += 1, gesamt.bronze++);
+      if (z.stufe === 1) {
+        g.gold += 1;
+        gesamt.gold += 1;
+      } else if (z.stufe === 2) {
+        g.silber += 1;
+        gesamt.silber += 1;
+      } else {
+        g.bronze += 1;
+        gesamt.bronze += 1;
+      }
       g.besteStufe = Math.min(g.besteStufe, z.stufe) as AwardsStufe;
       g.eintraege.push({ seasonId: s.seasonId, saison: saisonKurz(s.seasonId), stufe: z.stufe, text: z.text });
       gruppen.set(z.awardId, g);
@@ -308,7 +315,7 @@ export function baueTeamMedaillen(gameState: GameState, teamId: string): TeamMed
   for (const s of saisons) {
     const rec = resolveSeasonSnapshotTeamRecords(s).find((t) => t.teamId === teamId);
     const liga = rec ? ligaVon((rec as { leagueTier?: string | null }).leagueTier) : null;
-    if (rec?.rank === 1) (liga === 2 ? meister.l2++ : meister.l1++);
+    if (rec?.rank === 1) meister[liga === 2 ? "l2" : "l1"] += 1;
     const meine = (s.medaillenVergabe?.medaillen ?? []).filter((m) => m.teamId === teamId);
     for (const z of zeilen) {
       const m = meine.find((x) => x.disziplinId === z.disziplin.id) ?? null;
@@ -335,7 +342,22 @@ export function baueDisziplinUebersicht(gameState: GameState) {
 
 /* ================================================================================== Teams: Historie je Liga */
 
-export type TeamHistorieSaison = { seasonId: string; saison: string; rang: number | null; punkte: number | null; marktwert: number | null; kasse: number | null };
+export type FarbPunkte = { pow: number; spe: number; men: number; soc: number };
+export type TeamHistorieSaison = { seasonId: string; saison: string; rang: number | null; punkte: number | null; marktwert: number | null; kasse: number | null; liga: LigaNr; farben: FarbPunkte | null };
+
+/** Punkte nach Power, Speed, Mental, Social je Team und Saison aus dem Archiv (`disciplinePointsByArea`); Schluessel `seasonId|teamId`. */
+export function baueFarbPunkte(gameState: GameState): Map<string, FarbPunkte> {
+  const aus = new Map<string, FarbPunkte>();
+  for (const s of archivierteSaisons(gameState)) {
+    for (const t of resolveSeasonSnapshotTeamRecords(s)) {
+      const a = (t as { disciplinePointsByArea?: { pow?: number | null; spe?: number | null; men?: number | null; soc?: number | null } }).disciplinePointsByArea;
+      if (!a) continue;
+      const f = { pow: a.pow ?? 0, spe: a.spe ?? 0, men: a.men ?? 0, soc: a.soc ?? 0 };
+      if (f.pow + f.spe + f.men + f.soc > 0) aus.set(`${s.seasonId}|${t.teamId}`, f);
+    }
+  }
+  return aus;
+}
 
 export type TeamHistorieZeile = {
   teamId: string;
@@ -368,7 +390,7 @@ export type TeamHistorieZeile = {
  * Tabellen. Standard-Sortierung: Punkte je Saison, absteigend. Quelle: die Zeilen des Ewige-Tabelle-Modells (Rang, Punkte, Marktwert,
  * Kasse je Saison), nicht neu gezaehlt.
  */
-export function baueTeamHistorieJeLiga(rows: readonly AllTimeTableRow[], liga: LigaNr): TeamHistorieZeile[] {
+export function baueTeamHistorieJeLiga(rows: readonly AllTimeTableRow[], liga: LigaNr, farben?: ReadonlyMap<string, FarbPunkte>): TeamHistorieZeile[] {
   const aus: TeamHistorieZeile[] = [];
   for (const row of rows) {
     const eigene = row.seasons.filter((s: AllTimeSeasonPoint) => ligaVon(s.leagueTier) === liga);
@@ -385,7 +407,7 @@ export function baueTeamHistorieJeLiga(rows: readonly AllTimeTableRow[], liga: L
       teamName: row.teamName,
       teamCode: row.teamCode,
       liga,
-      saisons: eigene.map((s) => ({ seasonId: s.seasonId, saison: saisonKurz(s.seasonId), rang: s.rank, punkte: s.points, marktwert: s.marketValue, kasse: s.cash })),
+      saisons: eigene.map((s) => ({ seasonId: s.seasonId, saison: saisonKurz(s.seasonId), rang: s.rank, punkte: s.points, marktwert: s.marketValue, kasse: s.cash, liga, farben: farben?.get(`${s.seasonId}|${row.teamId}`) ?? null })),
       andereLiga: andere,
       platz1: raenge.filter((r) => r === 1).length,
       platz2: raenge.filter((r) => r === 2).length,
@@ -461,7 +483,10 @@ export function baueSpielerHistorie(gameState: GameState): SpielerHistorieZeile[
   const spieler = new Map(gameState.players.map((p) => [p.id, p] as const));
   for (const z of jeSpieler.values()) {
     const th = teamHeute.get(z.playerId);
-    if (th) (z.teamId = th, (z.teamName = teams.get(th) ?? z.teamName));
+    if (th) {
+      z.teamId = th;
+      z.teamName = teams.get(th) ?? z.teamName;
+    }
     const p = spieler.get(z.playerId);
     if (p && th) {
       z.ovr = p.ovr ?? p.rating ?? z.ovr;

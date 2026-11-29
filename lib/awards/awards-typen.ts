@@ -14,8 +14,6 @@ export type AwardsRegelStempel = {
   notbremse?: boolean;
   /** "an" = die Awards der Vorsaison heben Moral und Werbewert (Konzept 11.4); "aus" = nur Ehrung. */
   wirkung: "an" | "aus";
-  /** OVR jedes Spielers mit Vertrag zu Saisonbeginn (fuer Most Improved Player). */
-  ovrStart?: Record<string, number>;
   /** Moral und Werbewert aus der Vergabe der VORSAISON je Spieler (wirkt in dieser Saison). */
   wirkungVorsaison?: Record<string, AwardsWirkung>;
 };

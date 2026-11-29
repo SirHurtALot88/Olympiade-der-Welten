@@ -16,7 +16,7 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { SPIELER_AWARDS, AWARDS_DECKEL, awardDef } from "@/lib/awards/awards-katalog";
-import { awardsAktiv, gueltigerAwardsStempel } from "@/lib/awards/awards-regel";
+import { awardsAktiv } from "@/lib/awards/awards-regel";
 import type { AwardsFarbe, AwardsStufe, AwardsVergabe, AwardsWirkung, AwardsZeile } from "@/lib/awards/awards-typen";
 import type { LeadersModell } from "@/lib/foundation/leaders-modern";
 import { marketingAktiv } from "@/lib/marketing/marketing-regel";
@@ -142,11 +142,11 @@ export function berechneAwards({ gameState, modell: m }: AwardsEingang): Omit<Aw
   }
 
   // Rookie und Neuzugang (ab Saison 2): aus den Schnappschuessen der Vorsaisons.
+  const vor = leseSaisonSchnappschuesse(gameState).filter((s) => s.seasonId !== seasonId).sort((x, y) => x.seasonId.localeCompare(y.seasonId, "de", { numeric: true }));
+  const letzte = vor[vor.length - 1];
   if (nummer >= 2) {
-    const vor = leseSaisonSchnappschuesse(gameState).filter((s) => s.seasonId !== seasonId).sort((a, b) => a.seasonId.localeCompare(b.seasonId, "de", { numeric: true }));
     const frueher = new Set<string>();
     for (const s of vor) for (const z of getSnapshotPlayerPerformances(s)) frueher.add(z.playerId);
-    const letzte = vor[vor.length - 1];
     const teamLetzte = new Map<string, string | null>();
     if (letzte) for (const z of getSnapshotPlayerPerformances(letzte)) teamLetzte.set(z.playerId, z.teamId ?? null);
     if (vor.length > 0) {
@@ -169,19 +169,19 @@ export function berechneAwards({ gameState, modell: m }: AwardsEingang): Omit<Aw
     for (const t of top3(liste)) neu("schnaeppchen", t.id, t.stufe, t.wert, `${r2(t.wert)} PP je C Gehalt`);
   }
 
-  // Most Improved Player: OVR jetzt minus OVR zu Saisonbeginn (Stempel). Oeffentlich.
-  {
-    const start = gueltigerAwardsStempel(gameState)?.ovrStart ?? null;
-    if (start) {
-      const spielerVon = new Map(gameState.players.map((p) => [p.id, p] as const));
-      const liste: Roh[] = [];
-      for (const [id, s0] of Object.entries(start)) {
-        const p = spielerVon.get(id);
-        const jetzt = p ? (p.ovr ?? p.rating) : null;
-        if (jetzt != null && Number.isFinite(jetzt)) liste.push({ id, wert: jetzt - s0, zweit: pp.get(id) ?? 0 });
-      }
-      for (const t of top3(liste)) neu("mip", t.id, t.stufe, t.wert, `OVR +${r1(t.wert)} seit Saisonbeginn`);
+  // Most Improved Player: OVR jetzt minus OVR am Ende der Vorsaison (Schnappschuss). Warum nicht „seit Saisonbeginn“: das OVR bewegt sich in
+  // diesem Spiel nur in der Saisonende-Entwicklung (Schritt `player_development`, NACH der Ehrung); Training je Spieltag veraendert die
+  // Attribute, nicht das gebuchte OVR (Messung 29.11.: nach 10 Spieltagen 0 von 2984 Spielern veraendert). Der Zuwachs, den ein Spieler in die
+  // Saison mitbringt, ist der Zuwachs, den die Entwicklung gebucht hat. Oeffentlich (Chris 24.11., Entscheidung 8). Ab Saison 2.
+  if (letzte) {
+    const spielerVon = new Map(gameState.players.map((p) => [p.id, p] as const));
+    const liste: Roh[] = [];
+    for (const z of getSnapshotPlayerPerformances(letzte)) {
+      const p = spielerVon.get(z.playerId);
+      const jetzt = p ? (p.ovr ?? p.rating) : null;
+      if (z.ovr != null && jetzt != null && Number.isFinite(jetzt)) liste.push({ id: z.playerId, wert: jetzt - z.ovr, zweit: pp.get(z.playerId) ?? 0 });
     }
+    for (const t of top3(liste.filter((x) => pp.has(x.id)))) neu("mip", t.id, t.stufe, t.wert, `OVR +${r1(t.wert)} gegenüber dem Ende der Vorsaison`);
   }
 
   // Eisernes Herz und Comeback: aus der Verletzungshistorie der Spieler.

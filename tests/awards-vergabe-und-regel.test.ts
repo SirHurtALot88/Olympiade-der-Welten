@@ -50,7 +50,7 @@ function modell(buchungen: Array<{ spieltag: number; playerId: string; disziplin
 function spielstand(extra?: Partial<GameState["seasonState"]>): GameState {
   return {
     season: { id: "season-2", name: "Saison 2", matchdayIds: ["m1", "m2", "m3", "m4"] },
-    seasonState: { seasonId: "season-2", seasonSnapshots: [], awardsRegel: awardsRegelFuerNeueSaison("season-2", { ovrStart: { a: 60, b: 60 } }), ...extra },
+    seasonState: { seasonId: "season-2", seasonSnapshots: [], awardsRegel: awardsRegelFuerNeueSaison("season-2"), ...extra },
     rosters: [
       { playerId: "a", teamId: "T1", salary: 2 },
       { playerId: "b", teamId: "T1", salary: 10 },
@@ -109,7 +109,7 @@ describe("Awards-Regel (Stempel)", () => {
     const neu = stempleAwardsBeimAnlegen({ season: { id: "season-1" }, seasonState: { seasonId: "season-1" }, players: [{ id: "a", ovr: 50, rating: 50 }] } as unknown as GameState);
     expect(awardsAktiv(neu)).toBe(true);
     expect(awardsWirkungAktiv(neu)).toBe(true);
-    expect(neu.seasonState.awardsRegel!.ovrStart).toEqual({ a: 50 });
+    expect(neu.seasonState.awardsRegel).toMatchObject({ regel: "an", wirkung: "an", katalog: "v1" });
     const alt = stempleAwardsNachLaden({ season: { id: "season-2" }, seasonState: { seasonId: "season-2" } } as unknown as GameState);
     expect(alt.seasonState.awardsRegel).toMatchObject({ regel: "aus", wirkung: "aus" });
     expect(awardsAktiv(alt)).toBe(false);
@@ -168,13 +168,27 @@ describe("Awards-Vergabe", () => {
     expect(spieler.find((z) => z.awardId === "spieltag" && z.stufe === 1)!.playerId).toBe("a");
   });
 
-  it("Most Improved Player: OVR jetzt minus OVR zu Saisonbeginn aus dem Stempel; ohne Stempel keine Vergabe", () => {
-    const { spieler } = berechneAwards({ gameState: spielstand(), modell: m });
-    const mip = spieler.filter((z) => z.awardId === "mip");
+  it("Most Improved Player: OVR jetzt minus OVR am Ende der Vorsaison aus dem Schnappschuss; in Saison 1 gibt es keinen", () => {
+    const eins = spielstand();
+    expect(berechneAwards({ gameState: eins, modell: m }).spieler.some((z) => z.awardId === "mip")).toBe(false);
+    const zwei = spielstand({
+      seasonSnapshots: [
+        {
+          seasonId: "season-1",
+          seasonName: "S1",
+          archivedAt: "x",
+          finalStandings: [{ teamId: "T1", teamCode: "T1", teamName: "T1", rank: 1 }],
+          playerPerformances: [
+            { playerId: "a", playerName: "a", teamId: "T1", appearances: 5, totalPoints: 10, ovr: 60 },
+            { playerId: "b", playerName: "b", teamId: "T1", appearances: 5, totalPoints: 10, ovr: 60 },
+            { playerId: "c", playerName: "c", teamId: "T2", appearances: 5, totalPoints: 10, ovr: 72 },
+          ],
+        },
+      ] as never,
+    });
+    const mip = berechneAwards({ gameState: zwei, modell: m }).spieler.filter((z) => z.awardId === "mip");
     expect(mip.map((z) => z.playerId)).toEqual(["a", "b"]);
     expect(mip[0]!.wert).toBe(8);
-    const ohne = spielstand({ awardsRegel: awardsRegelFuerNeueSaison("season-2") });
-    expect(berechneAwards({ gameState: ohne, modell: m }).spieler.some((z) => z.awardId === "mip")).toBe(false);
   });
 
   it("Schnaeppchen: PP je C Gehalt, mindestens die Haelfte der Spieltage im Einsatz", () => {
@@ -193,7 +207,7 @@ describe("Awards-Vergabe", () => {
     const eins = spielstand();
     eins.season.id = "season-1";
     eins.seasonState.seasonId = "season-1";
-    eins.seasonState.awardsRegel = awardsRegelFuerNeueSaison("season-1", { ovrStart: { a: 60 } });
+    eins.seasonState.awardsRegel = awardsRegelFuerNeueSaison("season-1");
     expect(berechneAwards({ gameState: eins, modell: m }).spieler.some((z) => z.awardId === "rookie" || z.awardId === "neuzugang")).toBe(false);
     const zwei = spielstand({
       seasonSnapshots: [

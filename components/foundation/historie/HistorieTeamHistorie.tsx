@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 
 import {
+  baueFarbPunkte,
   baueSpielerHistorie,
   baueTeamHistorieJeLiga,
   type LigaNr,
@@ -11,11 +12,10 @@ import {
 } from "@/lib/awards/awards-historie";
 import type { AllTimeTableModel } from "@/lib/foundation/all-time-table";
 import { baueTeamVerlauf } from "@/lib/foundation/historie-modern";
-import { toLeagueSpanningPosition } from "@/lib/season/league-history";
 import { StufenZaehler } from "@/components/foundation/awards/AwardEmblem";
 
 import HistorieBlatt from "./HistorieBlatt";
-import HistorieLinien from "./HistorieLinien";
+import HistorieStapel from "./HistorieStapel";
 import { useHistorieDaten, type HistorieHostBasis } from "./HistorieArchiv";
 import { HistorieBandKpis, HistorieSeite, Seg, ThZeile, Wappen, fmtC, fmtVz, fmtZahl } from "./historie-bits";
 import "./historie-awards.css";
@@ -24,11 +24,15 @@ export type HistorieTeamHistorieProps = HistorieHostBasis & { model: AllTimeTabl
 
 type Sicht = "teams" | "spieler";
 type Spann = "5" | "alle";
-type Metrik = "platz" | "pkt" | "mw" | "kasse" | "verm";
 type TeamKey = "team" | "saisons" | "platz1" | "platz2" | "platz3" | "top5" | "top10" | "punkteGesamt" | "schnitt" | "marktwert" | "kasse" | "vermoegen";
 type SpielerKey = "name" | "ppGesamt" | "schnitt" | "ppJeEinsatz" | "einsaetze" | "tagesbester" | "teambester" | "awards" | "ovr" | "marktwert";
 
-const FARBEN = ["#f0c35a", "#45B0C9", "#c9a7ff", "#62d394", "#ff8f6b", "#9aa7ba"];
+const FARB_TEILE = [
+  { key: "pow", name: "Power", farbe: "#e8695c" },
+  { key: "spe", name: "Speed", farbe: "#5fcf8f" },
+  { key: "men", name: "Mental", farbe: "#6aa9ff" },
+  { key: "soc", name: "Social", farbe: "#f0c35a" },
+] as const;
 
 /**
  * TEAM- UND SPIELER-HISTORIE (29.11., Mockup awards-historie-24-11.html Ansichten `teams` und `spieler`; Konzept Abschnitte 5 und 6).
@@ -41,7 +45,6 @@ export default function HistorieTeamHistorie({ gameState, ownTeamId, model, onOp
   const [sicht, setSicht] = useState<Sicht>("teams");
   const [liga, setLiga] = useState<LigaNr>(1);
   const [spann, setSpann] = useState<Spann>("5");
-  const [metrik, setMetrik] = useState<Metrik>("verm");
   const [blattTeam, setBlattTeam] = useState<string | null>(null);
   const [wahlTeam, setWahlTeam] = useState<string | null>(null);
   const [tSort, setTSort] = useState<{ key: TeamKey; ab: boolean }>({ key: "schnitt", ab: false });
@@ -49,14 +52,14 @@ export default function HistorieTeamHistorie({ gameState, ownTeamId, model, onOp
   const [nurMein, setNurMein] = useState(false);
   const [suche, setSuche] = useState("");
 
-  const rows = model?.rows ?? [];
-  const l1 = useMemo(() => baueTeamHistorieJeLiga(rows, 1), [rows]);
-  const l2 = useMemo(() => baueTeamHistorieJeLiga(rows, 2), [rows]);
+  const rows = useMemo(() => model?.rows ?? [], [model]);
+  const farbPunkte = useMemo(() => baueFarbPunkte(gameState), [gameState]);
+  const l1 = useMemo(() => baueTeamHistorieJeLiga(rows, 1, farbPunkte), [rows, farbPunkte]);
+  const l2 = useMemo(() => baueTeamHistorieJeLiga(rows, 2, farbPunkte), [rows, farbPunkte]);
   const teamZeilen = liga === 1 ? l1 : l2;
   const spielerAlle = useMemo(() => baueSpielerHistorie(gameState), [gameState]);
   const verlauf = useMemo(() => (blattTeam ? baueTeamVerlauf(saisons, blattTeam) : null), [saisons, blattTeam]);
   const anzahl = model?.archivedSeasonCount ?? 0;
-  const labelsAlle = useMemo(() => (rows[0]?.seasons ?? []).map((s) => `S${s.seasonId.replace(/\D+/g, "") || "?"}`), [rows]);
 
   const teamSortiert = useMemo(() => {
     const w = (z: TeamHistorieZeile): number | string | null => (tSort.key === "team" ? z.teamName : tSort.key === "saisons" ? z.saisons.length : (z[tSort.key] as number | null));
@@ -156,21 +159,20 @@ export default function HistorieTeamHistorie({ gameState, ownTeamId, model, onOp
   const kopfTeam = (key: TeamKey) => ({ onKlick: () => setTSort((s) => (s.key === key ? { key, ab: !s.ab } : { key, ab: false })), aktiv: tSort.key === key, auf: key === "team" ? !tSort.ab : tSort.ab });
   const kopfSpieler = (key: SpielerKey) => ({ onKlick: () => setSSort((s) => (s.key === key ? { key, ab: !s.ab } : { key, ab: false })), aktiv: sSort.key === key, auf: key === "name" ? !sSort.ab : sSort.ab });
 
-  /* ---------------- rechts: Vermögen und Auf/Ab */
-  const kopf = teamSortiert.slice(0, 4).map((z) => z.teamId);
-  if (ownTeamId && teamZeilen.some((z) => z.teamId === ownTeamId)) {
-    const idx = kopf.indexOf(ownTeamId);
-    if (idx >= 0) kopf.splice(idx, 1);
-    kopf.unshift(ownTeamId);
-  }
-  if (wahlTeam && !kopf.includes(wahlTeam)) kopf.unshift(wahlTeam);
-  const werte = (teamId: string): Array<number | null> => {
-    const row = rows.find((r) => r.teamId === teamId);
-    return (row?.seasons ?? []).map((s) =>
-      metrik === "platz" ? toLeagueSpanningPosition(s.rank, s.leagueTier ?? null) : metrik === "pkt" ? s.points : metrik === "mw" ? s.marketValue : metrik === "kasse" ? s.cash : s.marketValue != null && s.cash != null ? s.marketValue + s.cash : null,
-    );
-  };
-  const serien = kopf.slice(0, 5).map((id, i) => ({ id, farbe: FARBEN[i % FARBEN.length]!, dick: i === 0, werte: werte(id), name: rows.find((r) => r.teamId === id)?.teamName ?? id }));
+  /* ---------------- rechts: Vermögen, Punkte nach Farbe, Weg durch die Ligen (Team: gewaehlt, sonst eigenes, sonst Erster der Tabelle) */
+  const fokusId = wahlTeam ?? (ownTeamId && rows.some((r) => r.teamId === ownTeamId) ? ownTeamId : (teamSortiert[0]?.teamId ?? rows[0]?.teamId ?? null));
+  const fokusRow = rows.find((r) => r.teamId === fokusId) ?? null;
+  const saisonKurz = (seasonId: string) => `S${seasonId.replace(/\D+/g, "") || "?"}`;
+  const vermoegenSpalten = (fokusRow?.seasons ?? []).map((sz) => ({
+    label: saisonKurz(sz.seasonId),
+    marke: sz.leagueTier === "liga2" ? "L2" : null,
+    teile: sz.marketValue != null || sz.cash != null ? [{ name: "Kader", wert: sz.marketValue ?? 0, farbe: "#f0a63a" }, { name: "Kasse", wert: Math.max(0, sz.cash ?? 0), farbe: "#e9cf7a" }] : [],
+  }));
+  const farbSpalten = (fokusRow?.seasons ?? []).map((sz) => {
+    const f = farbPunkte.get(`${sz.seasonId}|${fokusRow!.teamId}`);
+    return { label: saisonKurz(sz.seasonId), marke: sz.leagueTier === "liga2" ? "L2" : null, teile: f ? FARB_TEILE.map((t) => ({ name: t.name, wert: f[t.key], farbe: t.farbe })) : [] };
+  });
+  const wegChips = fokusRow?.seasons ?? [];
 
   const teamCols = `2.2rem minmax(10rem,1.3fr) 3rem 2.6rem 2.6rem 2.6rem 3rem 3rem ${spalteSaison} 4.6rem 4.8rem 4.8rem 4.6rem 5rem`;
   const spielerCols = `2.4rem minmax(10rem,1.5fr) ${spalteSaison} 4.8rem 4.8rem 4.8rem 4rem 4rem 4rem 7.4rem 5.4rem 4.8rem`;
@@ -233,7 +235,7 @@ export default function HistorieTeamHistorie({ gameState, ownTeamId, model, onOp
                 <span className="hia-sz">
                   {z.andereLiga.length > 0 ? <i className="x" title={`In der anderen Liga gespielt: ${z.andereLiga.join(", ")}`}>{liga === 1 ? "L2" : "L1"}×{z.andereLiga.length}</i> : null}
                   {sichtbar(z.saisons).map((s) => (
-                    <i key={s.seasonId} title={`${s.saison} · Platz ${s.rang ?? "—"} · ${s.punkte != null ? fmtZahl(s.punkte) : "—"} Punkte`}>
+                    <i key={s.seasonId} title={`${s.saison} · Platz ${s.rang ?? "—"} · ${s.punkte != null ? fmtZahl(s.punkte) : "—"} Punkte${s.farben ? ` · Power ${fmtZahl(s.farben.pow, 0)} · Speed ${fmtZahl(s.farben.spe, 0)} · Mental ${fmtZahl(s.farben.men, 0)} · Social ${fmtZahl(s.farben.soc, 0)}` : ""}`}>
                       <b>{s.punkte != null ? fmtZahl(s.punkte, 0) : "–"}</b>
                       <small>{s.rang != null ? `${s.rang}.` : ""}</small>
                     </i>
@@ -309,34 +311,51 @@ export default function HistorieTeamHistorie({ gameState, ownTeamId, model, onOp
         </div>
       </section>
       <div className="spalte">
-        <section className="pan">
-          <div className="pk">
-            <h2>{sicht === "teams" ? "Vermögen und Verlauf" : "Hinweis"}</h2>
-            <small>{sicht === "teams" ? "dein Team gegen die Spitze" : "wie gezählt wird"}</small>
-          </div>
-          {sicht === "teams" ? (
-            <>
-              <div className="tb2">
-                <Seg ariaLabel="Kennzahl" wert={metrik} onWahl={setMetrik} optionen={[{ id: "verm", label: "Vermögen" }, { id: "platz", label: "Platz" }, { id: "pkt", label: "Punkte" }, { id: "mw", label: "Marktwert" }, { id: "kasse", label: "Kasse" }]} />
+        {sicht === "teams" ? (
+          <>
+            <section className="pan" data-testid="historie-vermoegen">
+              <div className="pk">
+                <h2>Vermögen</h2>
+                <small>{fokusRow ? fokusRow.teamName : "—"}</small>
+                <span className="sp" />
+                <span className="hia-leg"><i style={{ background: "#f0a63a" }} />Kader<i style={{ background: "#e9cf7a" }} />Kasse</span>
               </div>
-              <div className="pb">
-                <div className="graf"><HistorieLinien serien={serien} platz={metrik === "platz"} saisonLabels={labelsAlle} /></div>
-                <div className="leg">
-                  {serien.map((serie) => (
-                    <span key={serie.id} onClick={() => setBlattTeam(serie.id)}><i style={{ background: serie.farbe }} />{serie.name}</span>
-                  ))}
-                </div>
+              <div className="pb"><div className="graf"><HistorieStapel spalten={vermoegenSpalten} einheit=" C" /></div></div>
+              <div className="fuss"><span>Kaderwert + Kasse zum Saisonende. Gebäude stehen nicht im Archiv und fehlen hier.</span></div>
+            </section>
+            <section className="pan" data-testid="historie-farbpunkte">
+              <div className="pk">
+                <h2>Punkte nach Farbe</h2>
+                <small>{fokusRow ? fokusRow.teamName : "—"}</small>
+                <span className="sp" />
+                <span className="hia-leg">{FARB_TEILE.map((t) => (<span key={t.key}><i style={{ background: t.farbe }} />{t.name}</span>))}</span>
               </div>
-            </>
-          ) : (
+              <div className="pb"><div className="graf"><HistorieStapel spalten={farbSpalten} /></div></div>
+            </section>
+            <section className="pan fix" data-testid="historie-weg">
+              <div className="pk"><h2>Weg durch die Ligen</h2><small>Platz je Saison</small></div>
+              <div className="pb hia-weg">
+                {wegChips.length === 0 ? <span className="gk">noch keine abgeschlossene Saison</span> : null}
+                {wegChips.map((sz) => (
+                  <span key={sz.seasonId} className={sz.leagueTier === "liga2" ? "l2" : "l1"} title={`${saisonKurz(sz.seasonId)} · ${sz.leagueTier === "liga2" ? "Liga 2" : "Liga 1"}`}>
+                    <b>{sz.rank != null ? `${sz.rank}.` : "–"}</b>
+                    <small>{saisonKurz(sz.seasonId)} · L{sz.leagueTier === "liga2" ? 2 : 1}</small>
+                  </span>
+                ))}
+              </div>
+            </section>
+          </>
+        ) : (
+          <section className="pan">
+            <div className="pk"><h2>Hinweis</h2><small>wie gezählt wird</small></div>
             <div className="pb">
               <div className="leer" style={{ margin: 0, textAlign: "left" }}>
                 <b>Alles öffentlich</b>
-                Punkte, PP und Awards sind offizielle Liga-Statistik und liegen nicht im Scouting-Nebel. Die Spieler-Historie zählt über beide Ligen. Ein Klick auf einen Spieler im Kader führt ins Profil, Reiter Achievements.
+                Punkte, PP und Awards sind offizielle Liga-Statistik und liegen nicht im Scouting-Nebel. Die Spieler-Historie zählt über beide Ligen. Das Profil eines Spielers zeigt unter Achievements seine Awards.
               </div>
             </div>
-          )}
-        </section>
+          </section>
+        )}
       </div>
       <HistorieBlatt
         verlauf={verlauf}

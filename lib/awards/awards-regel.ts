@@ -42,19 +42,9 @@ export type AwardsQuelle =
   | null
   | undefined;
 
-/** OVR jedes Spielers mit Vertrag zu Saisonbeginn: der Start fuer den Most Improved Player. */
-export function ovrStartAus(gameState: Pick<GameState, "players">): Record<string, number> {
-  const aus: Record<string, number> = {};
-  for (const p of gameState.players ?? []) {
-    const ovr = p.ovr ?? p.rating;
-    if (typeof ovr === "number" && Number.isFinite(ovr)) aus[p.id] = Math.round(ovr * 100) / 100;
-  }
-  return aus;
-}
-
 export function awardsRegelFuerNeueSaison(
   seasonId: string,
-  stand?: { ovrStart?: Record<string, number>; wirkungVorsaison?: Record<string, AwardsWirkung> },
+  stand?: { wirkungVorsaison?: Record<string, AwardsWirkung> },
 ): AwardsRegelStempel {
   const wirkung = awardsWirkungSchalter();
   return {
@@ -62,7 +52,6 @@ export function awardsRegelFuerNeueSaison(
     regel: awardsSchalter() === "an" ? "an" : "aus",
     katalog: "v1",
     wirkung,
-    ...(stand?.ovrStart && Object.keys(stand.ovrStart).length > 0 ? { ovrStart: stand.ovrStart } : {}),
     ...(stand?.wirkungVorsaison && Object.keys(stand.wirkungVorsaison).length > 0 ? { wirkungVorsaison: stand.wirkungVorsaison } : {}),
   };
 }
@@ -73,7 +62,7 @@ export function stempleAwardsBeimAnlegen(gameState: GameState): GameState {
   if (gameState.seasonState.awardsRegel?.seasonId === seasonId) return gameState;
   return {
     ...gameState,
-    seasonState: { ...gameState.seasonState, awardsRegel: awardsRegelFuerNeueSaison(seasonId, { ovrStart: ovrStartAus(gameState) }) },
+    seasonState: { ...gameState.seasonState, awardsRegel: awardsRegelFuerNeueSaison(seasonId) },
   };
 }
 

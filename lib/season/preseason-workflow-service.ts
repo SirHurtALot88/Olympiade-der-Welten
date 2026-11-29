@@ -3,7 +3,7 @@ import { arenaStaendeFuerSaisonwechsel } from "@/lib/arena/arena-stand";
 import { kapitaenRegelFuerNeueSaison } from "@/lib/resolve/kapitaen-regel";
 import { medaillenRegelFuerNeueSaison } from "@/lib/medaillen/medaillen-regel";
 import { moralFuerSaisonwechsel } from "@/lib/medaillen/medaillen-modell";
-import { awardsRegelFuerNeueSaison, ovrStartAus } from "@/lib/awards/awards-regel";
+import { awardsRegelFuerNeueSaison } from "@/lib/awards/awards-regel";
 import { awardsWirkungFuerSaisonwechsel } from "@/lib/awards/awards-vergabe";
 import { baueLeistungsErwartung } from "@/lib/training/entwicklung-tag";
 import { marketingStempelFuerSaisonwechsel } from "@/lib/marketing/marketing-team";
@@ -730,8 +730,8 @@ function buildNextSeasonGameState(
     // Moral-Zuschlag der abgelaufenen Vergabe wirkt in der neuen Saison weiter. Rueckweg OLY_MEDAILLEN=aus.
     medaillenRegel: medaillenRegelFuerNeueSaison(nextSeasonId, moralFuerSaisonwechsel(save.gameState)),
     // AWARDS-REGEL (29.11., lib/awards/awards-regel.ts): Spieler-Awards mit Stufen am Saisonende; Moral und Werbewert der abgelaufenen Vergabe wirken
-    // in der neuen Saison, der OVR-Start (Most Improved Player) wird jetzt gestempelt. Rueckweg OLY_AWARDS=aus, Wirkung allein OLY_AWARDS_WIRKUNG=aus.
-    awardsRegel: awardsRegelFuerNeueSaison(nextSeasonId, { ovrStart: ovrStartAus(save.gameState), wirkungVorsaison: awardsWirkungFuerSaisonwechsel(save.gameState) }),
+    // in der neuen Saison. Rueckweg OLY_AWARDS=aus, Wirkung allein OLY_AWARDS_WIRKUNG=aus.
+    awardsRegel: awardsRegelFuerNeueSaison(nextSeasonId, { wirkungVorsaison: awardsWirkungFuerSaisonwechsel(save.gameState) }),
     awardsVergabe: null,
     // KAPITAEN-REGEL (28.11., lib/resolve/kapitaen-regel.ts): der Captain wirkt in der Arena ab der FOLGENDEN Saison. Rueckweg OLY_KAPITAEN_ARENA=aus.
     kapitaenRegel: kapitaenRegelFuerNeueSaison(nextSeasonId),
