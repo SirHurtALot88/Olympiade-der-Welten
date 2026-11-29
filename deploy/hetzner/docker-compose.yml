@@ -142,6 +142,12 @@ services:
       OLY_BOARD_ERWARTUNG_ANKER: ${OLY_BOARD_ERWARTUNG_ANKER:-}
       OLY_ERWARTUNGSRANG_AUFSTEIGER: ${OLY_ERWARTUNGSRANG_AUFSTEIGER:-}
       OLY_KI_KERNSCHUTZ: ${OLY_KI_KERNSCHUTZ:-}
+      # Weitere Wirtschafts-Rueckwege (lib/resolve/wirtschafts-regeln.ts; Fund Saisonwechsel-E2E 29.11.: kamen bisher nicht im Container an).
+      # Leer = neu; "alt"/"aus" = neue Saisons bekommen die alte Regel; OLY_KI_VERTRAGSPLAN=aus-sofort ist die Notbremse.
+      OLY_KI_RESTGEHALT: ${OLY_KI_RESTGEHALT:-}
+      OLY_KI_VERKAUF_SCHWELLEN: ${OLY_KI_VERKAUF_SCHWELLEN:-}
+      OLY_KI_VERTRAGSPLAN: ${OLY_KI_VERTRAGSPLAN:-}
+      OLY_TOEPFE_AB_SAISON_1: ${OLY_TOEPFE_AB_SAISON_1:-}
       # Startbudget-Staffel (22.11., docs/design/startbudget-staffel-22-11.md): leer = neue Spiele bekommen den Aufschlag auf die Startkasse, "aus" = Rueckweg (neue Spiele ohne). Nur Server; die Regel steht im Spielstand (seasonState.startbudgetStaffel).
       OLY_STARTBUDGET_STAFFEL: ${OLY_STARTBUDGET_STAFFEL:-}
       # Formkarten Plus/Minus (22.11., docs/design/formkarten-plusminus-22-11.md): leer = Standard (neue Saisons bekommen die Regel
@@ -178,6 +184,12 @@ services:
       # Wertungsmodus Team-Score / Solo-Duelle (28.11., docs/design/wertungsmodus-team-solo-28-11.md): leer = je Saison
       # gewaehlt (ab dem naechsten Saisonwechsel), "aus" = heutige feste Zuordnung ab der naechsten Saison.
       OLY_WERTUNGSMODUS: ${OLY_WERTUNGSMODUS:-}
+      # Form-Regel v2 (29.11., lib/resolve/form-regel.ts): leer = v2 ab dem naechsten Saisonwechsel, "aus" = v1 fuer neue Saisons,
+      # "aus-sofort" = Notbremse. Nur Server; die Regel steht im Spielstand (seasonState.formRegel). Fund Saisonwechsel-E2E 29.11.:
+      # ohne diese Durchreichung wirkte der Wert aus deploy/hetzner/.env nicht im Container.
+      OLY_FORM_REGEL: ${OLY_FORM_REGEL:-}
+      # Laufzeit als Forderung (28.11., wirtschaftsRegeln.laufzeitForderung): "alt" = Rueckweg fuer neue Saisons. Nur Server.
+      OLY_LAUFZEIT_FORDERUNG: ${OLY_LAUFZEIT_FORDERUNG:-}
       # Ausruestung (22.11., docs/design/ausruestung-phase1a-22-11.md): leer = Besitz (Lager, Truhen, Ruhm; Phase 1a beruehrt die Wertung
       # nicht), "aus" = ab dem naechsten gewerteten Spieltag aus (der Besitz bleibt im Spielstand liegen), "aus-sofort" = Notbremse.
       # Nur Server (kein NEXT_PUBLIC): die Regel steht im Spielstand, seasonState.ausruestungRegel. Siehe deploy/hetzner/.env.example.
