@@ -41,6 +41,8 @@ const EXTRA_VIEW_LABELS: Record<string, string> = {
   historyV2: "Historie",
   allTimeTable: "Ewige Tabelle",
   recordsLegends: "Rekorde & Legenden",
+  saisonFeier: "Saisonende-Feier",
+  erinnerungsfotos: "Erinnerungsfotos",
 };
 
 /**

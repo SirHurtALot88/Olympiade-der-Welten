@@ -1,5 +1,6 @@
 import { stempleArenaBeimAnlegen } from "@/lib/arena/arena-regel";
 import { stempleKapitaenBeimAnlegen } from "@/lib/resolve/kapitaen-regel";
+import { stempleFeierBeimAnlegen } from "@/lib/feier/feier-regel";
 import { stempleMedaillenBeimAnlegen } from "@/lib/medaillen/medaillen-regel";
 import { stempleMarketingBeimAnlegen } from "@/lib/marketing/marketing-regel";
 import { stempleKreditRegelBeimAnlegen } from "@/lib/finance/kredit-raten";
@@ -687,7 +688,7 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
     stempleMarketingBeimAnlegen(
       stempleFinanzenJeSpieltagBeimAnlegen(
         stempleBelastungsRegelBeimAnlegen(
-          stempleFormRegelBeimAnlegen(stempleTrainingsVorliebenBeimAnlegen(stempleEntwicklungsRegelBeimAnlegen(stempleFormkartenRegelBeimAnlegen(stempleWertungsSkalenBeimAnlegen(stempleKapitaenBeimAnlegen(stampSponsorSystemVersion(baseGameStateBeforeSponsorOffers))))))),
+          stempleFormRegelBeimAnlegen(stempleTrainingsVorliebenBeimAnlegen(stempleEntwicklungsRegelBeimAnlegen(stempleFormkartenRegelBeimAnlegen(stempleWertungsSkalenBeimAnlegen(stempleFeierBeimAnlegen(stempleKapitaenBeimAnlegen(stampSponsorSystemVersion(baseGameStateBeforeSponsorOffers)))))))),
         ),
       ),
     ),

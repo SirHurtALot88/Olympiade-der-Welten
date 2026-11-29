@@ -239,6 +239,10 @@ const FoundationSeasonArchiveHost = dynamic(() => import("@/app/foundation/histo
   ssr: false,
   loading: () => <FoundationPanelSkeleton label="Saison-Archiv wird geladen…" />,
 });
+const SaisonendeFeier = dynamic(() => import("@/app/foundation/saisonende-feier/SaisonendeFeier"), {
+  ssr: false,
+  loading: () => <FoundationPanelSkeleton label="Saisonende-Feier wird geladen…" />,
+});
 const FoundationMerklisteHost = dynamic(() => import("@/app/foundation/merkliste-v2/FoundationMerklisteHost"), {
   ssr: false,
   loading: () => <FoundationPanelSkeleton label="Merkliste wird geladen…" />,
@@ -424,6 +428,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   foundationSeasonPreviewHostProps,
   foundationTeamsViewHostProps,
   foundationSpielerModernProps,
+  saisonendeFeierProps,
   foundationTrainingCompactHostProps,
   foundationWarningInboxItems,
   gameFlowActionStep,
@@ -1182,7 +1187,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 }
               }}
             />
-          ) : activeView === "seasonArchive" || activeView === "historyV2" || activeView === "history" || activeView === "allTimeTable" || activeView === "recordsLegends" ? (
+          ) : activeView === "seasonArchive" || activeView === "erinnerungsfotos" || activeView === "historyV2" || activeView === "history" || activeView === "allTimeTable" || activeView === "recordsLegends" ? (
             // Historie (Mockup 18.11.): drei Reiter im Regieband statt zwei Schienenpunkten unter Markt und Team.
             <FoundationSubNav
               className="foundation-shell-subnav"
@@ -1191,11 +1196,12 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 { id: "transfers", label: "Transfers" },
                 { id: "ewig", label: "Ewige Tabelle" },
                 { id: "rekorde", label: "Rekorde & Legenden" },
+                { id: "fotos", label: "Erinnerungsfotos" },
               ]}
-              activeId={activeView === "seasonArchive" ? "archiv" : activeView === "allTimeTable" ? "ewig" : activeView === "recordsLegends" ? "rekorde" : "transfers"}
+              activeId={activeView === "erinnerungsfotos" ? "fotos" : activeView === "seasonArchive" ? "archiv" : activeView === "allTimeTable" ? "ewig" : activeView === "recordsLegends" ? "rekorde" : "transfers"}
               onSelect={(id) =>
                 setFoundationView(
-                  id === "ewig" ? "allTimeTable" : id === "rekorde" ? "recordsLegends" : id === "transfers" ? "historyV2" : "seasonArchive",
+                  id === "ewig" ? "allTimeTable" : id === "rekorde" ? "recordsLegends" : id === "transfers" ? "historyV2" : id === "fotos" ? "erinnerungsfotos" : "seasonArchive",
                   setActiveView,
                   { push: true },
                 )
@@ -2851,6 +2857,10 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           {activeView === "recordsLegends" ? <FoundationRecordsLegendsHost {...foundationLeagueLeadersHostProps} /> : null}
           {activeView === "allTimeTable" ? <FoundationAllTimeTableHost {...foundationAllTimeTableHostProps} /> : null}
           {activeView === "seasonArchive" ? <FoundationSeasonArchiveHost {...foundationSeasonArchiveHostProps} /> : null}
+
+          {activeView === "saisonFeier" || activeView === "erinnerungsfotos" ? (
+            <SaisonendeFeier {...saisonendeFeierProps} start={activeView === "erinnerungsfotos" ? "galerie" : "feier"} />
+          ) : null}
 
           {activeView === "diszis" ? (
             <SpielplanModern
