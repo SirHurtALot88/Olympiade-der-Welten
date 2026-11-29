@@ -1,3 +1,4 @@
+import { erinnerungsfotosFuerSnapshot } from "@/lib/feier/feier-spielstand";
 import type {
   DisciplineCategory,
   GameState,
@@ -666,6 +667,15 @@ function buildSeasonSnapshotRecord(
     }
   })();
 
+  const erinnerungsfotos = (() => {
+    try {
+      return erinnerungsfotosFuerSnapshot(gameState, seasonId, finalStandings, seasonPointsLedger);
+    } catch {
+      // Ein Fehler beim Foto darf den Schnappschuss nie mitreissen (wie bei den Auszeichnungen oben).
+      return [];
+    }
+  })();
+
   return {
     snapshotId: buildSnapshotId(seasonId),
     seasonId,
@@ -708,6 +718,9 @@ function buildSeasonSnapshotRecord(
      * Saison hatte keine Auszeichnungen", und das waere gelogen.
      */
     seasonAwards: seasonAwards.length > 0 ? seasonAwards : undefined,
+    // ERINNERUNGSFOTOS (29.11., lib/feier/): Datensaetze der Saisonende-Feier, geschrieben im Saisonabschluss vor dem Kaderumbau der neuen
+    // Saison. Fehlt das Feld, war die Feier-Regel dieser Saison aus. Der Schnappschuss wird nie neu gebaut (Idempotenz), das Foto bleibt.
+    erinnerungsfotos: erinnerungsfotos.length > 0 ? erinnerungsfotos : undefined,
     // AWARDS UND MEDAILLEN IM ARCHIV (29.11.): die Vergaben DIESER Saison wandern mit dem Schnappschuss ins Archiv, sonst waeren sie mit
     // dem naechsten Saisonwechsel (neue Vergabe ueberschreibt die alte) weg. Fehlt eine Vergabe (Regel aus), fehlt das Feld.
     awardsVergabe:

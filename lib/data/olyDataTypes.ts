@@ -1,6 +1,8 @@
 import type { AusruestungRegelStempel, AusruestungSpielstand } from "@/lib/ausruestung/ausruestung-typen";
 import type { ArenaRegelStempel, ArenaTeamStand } from "@/lib/arena/arena-typen";
 import type { MedaillenRegelStempel, MedaillenVergabe } from "@/lib/medaillen/medaillen-typen";
+import type { ErinnerungsFoto } from "@/lib/feier/feier-typen";
+import type { FeierRegelStempel } from "@/lib/feier/feier-regel";
 import type { AwardsRegelStempel, AwardsVergabe } from "@/lib/awards/awards-typen";
 import type { SponsorRegelStempel, SponsorTopfVertrag } from "@/lib/sponsors/sponsor-topf-typen";
 import type { ErgebnisAnzeigeZahl } from "@/lib/resolve/ergebnis-anzeige-typen";
@@ -3824,6 +3826,11 @@ export type SeasonSnapshotRecord = {
    * Auszeichnungen statt falscher — eine leere Liste waere hier eine Luege.
    */
   seasonAwards?: SeasonSnapshotAwardRecord[];
+  /**
+   * ERINNERUNGSFOTOS dieser Saison (29.11., lib/feier/): Datensaetze, keine Bilder. Beim Saisonabschluss geschrieben, wenn die Feier-Regel der
+   * Saison "an" war; fehlt das Feld, gab es keine Feier. Ein Foto zeigt eine Figur, sobald es sie gibt (beim Zeichnen gilt der aktuelle Index).
+   */
+  erinnerungsfotos?: ErinnerungsFoto[];
   /** Die Award-Vergabe mit Stufen (29.11., lib/awards): additiv, Altstaende tragen sie nicht. */
   awardsVergabe?: AwardsVergabe | null;
   /** Die Disziplin-Medaillen dieser Saison (29.11.): Kopie von `seasonState.medaillenVergabe` zum Saisonabschluss; Altstaende tragen sie nicht. */
@@ -4495,6 +4502,16 @@ export type SeasonState = {
   medaillenRegel?: MedaillenRegelStempel | null;
   /** KAPITAEN-REGEL DER ARENA (28.11., lib/resolve/kapitaen-regel.ts): "an" = der Captain wirkt in arena-gebuchten Disziplinen. Gesetzt beim Anlegen und beim Saisonwechsel. */
   kapitaenRegel?: { seasonId: string; regel: "an" | "aus"; verletzung?: "halb" } | null;
+  /**
+   * FEIER-REGEL DER SAISON (29.11., lib/feier/feier-regel.ts): "an" = am Saisonende entstehen die Erinnerungsfotos und die Feier oeffnet
+   * sich einmal je Manager von selbst. Gesetzt beim Anlegen eines Spiels und beim Saisonwechsel.
+   */
+  feierRegel?: FeierRegelStempel | null;
+  /**
+   * Saisonende-Feier gesehen, je Besitzer (`ownerId`), nicht je Spielstand (29.11., lib/feier/feier-gesehen.ts): die Saison-Kennungen,
+   * deren Feier sich fuer diesen Manager schon geoeffnet hat. Geschrieben ueber `/api/season/feier-gesehen`.
+   */
+  feierGesehen?: Record<string, string[]>;
   /** DIE VERGABE der abgelaufenen Saison (Medaillen, Farb-Meister, Geld, Moral): wird am Saisonende gebucht und beim Wechsel ins Archiv-Stempel der neuen Saison uebernommen. */
   medaillenVergabe?: MedaillenVergabe | null;
   /** AWARDS-REGEL DIESER SAISON (29.11., lib/awards/awards-regel.ts): Spieler-Awards mit Stufen am Saisonende, Wirkung auf Moral und Werbewert. Gesetzt beim Anlegen und beim Saisonwechsel. */

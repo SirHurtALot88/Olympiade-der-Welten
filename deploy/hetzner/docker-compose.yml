@@ -171,6 +171,8 @@ services:
       OLY_MEDAILLEN: ${OLY_MEDAILLEN:-}
       # Kapitaen in der Arena (28.11., docs/design/kapitaen-arena-28-11.md): leer = an (neue Saisons), "aus" = Rueckweg, "aus-sofort" = Notbremse. Nur Server.
       OLY_KAPITAEN_ARENA: ${OLY_KAPITAEN_ARENA:-}
+      # Saisonende-Feier und Erinnerungsfotos (29.11., docs/design/saisonende-feier-bau-29-11.md): leer = an (neue Saisons), "aus" = Rueckweg, "aus-sofort" = Notbremse. Nur Server.
+      OLY_FEIER: ${OLY_FEIER:-}
       # Breaking-Format (22.11., docs/design/breaking-tagteam-22-11.md): leer = Tag-Team (6 gegen 6, je Team einer im Ring,
       # Gang mit zwei Phasen, verdeckter Wechsel, Waffe frei waehlbar), "alt" = Abschalt-Schalter (ab dem naechsten gewerteten
       # Spieltag wieder der Gauntlet; gebuchte Spieltage bleiben). Siehe deploy/hetzner/.env.example.
