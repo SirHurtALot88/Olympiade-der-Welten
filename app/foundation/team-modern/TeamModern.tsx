@@ -15,6 +15,7 @@ import type { TeamDetailDrawerData } from "@/lib/foundation/team-detail-drawer-t
 import { formatSpanne, gehaltsSpanne10 } from "@/lib/foundation/team-seiten-ansichten";
 import type { GameState, Team, TeamControlSettings } from "@/lib/data/olyDataTypes";
 import { istVerlaengernInSaisonOffen } from "@/lib/contracts/verlaengerung-in-saison";
+import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { contractShapeLabel } from "@/lib/foundation/contract-shape-label";
 import { formatContractShapeShortLabel } from "@/lib/foundation/player-economy-contract";
 import type { LeaguePlayerHeatPools } from "@/lib/foundation/player-league-heat";
@@ -97,6 +98,8 @@ export type TeamModernProps = {
   getRosterEntryDisplaySalary: (entry: TeamModernRow["entry"], player: TeamModernRow["player"]) => number | null;
   selectedTeamRosterActionsAvailable: boolean;
   selectedTeamCanManage?: boolean;
+  /** Nur-Ansicht-Modus: sperrt auch den Verkauf im offenen Transferfenster. */
+  selectedTeamReadOnly?: boolean;
   selectedTeamRosterActionHint: string | null;
   marketSellBusy: boolean;
   contractRenewalBusy: string | null;
@@ -303,6 +306,12 @@ export default function TeamModern(props: TeamModernProps) {
   const gehaltSumme = eigenesTeam ? spieler.reduce((s, x) => s + (x.gehalt ?? 0), 0) : null;
 
   const inSaisonOffen = darfVerwalten && istVerlaengernInSaisonOffen(gameState);
+  // Verkaufen und Verlängern folgen demselben Phasen-Riegel wie der Server (`evaluateGamePhaseAction`, 29.11.): im gemeinsamen Fenster
+  // vor Spieltag 1 sagte der Transfermarkt „Verkauf offen“ und öffnete die Verlängerung, die Team-Seite sperrte beide Knöpfe
+  // („öffnet erst am Season-End“). Nur-Ansicht sperrt weiter.
+  const schreibenFrei = darfVerwalten && !props.selectedTeamReadOnly;
+  const verkaufFensterOffen = schreibenFrei && evaluateGamePhaseAction(gameState, "sell_players").allowed;
+  const verlaengernFensterOffen = schreibenFrei && evaluateGamePhaseAction(gameState, "renew_contract").allowed;
 
   /* ---- Reiter Vertraege, Transfers, Liga: abgeleitete Daten (nur gebaut, solange der Reiter offen ist) ---- */
   const gehaltSummeRoh = rows.reduce((summe, r) => {
@@ -391,14 +400,14 @@ export default function TeamModern(props: TeamModernProps) {
     const verl = verlaengernStatus({
       restSaisons: entry.contractLength,
       darfVerwalten,
-      aktionenFrei: props.selectedTeamRosterActionsAvailable,
+      aktionenFrei: props.selectedTeamRosterActionsAvailable || verlaengernFensterOffen,
       inSaisonOffen,
       beschaeftigt: props.contractRenewalBusy != null,
       phasenHinweis: props.selectedTeamRosterActionHint,
     });
     const verk = verkaufenStatus({
       darfVerwalten,
-      aktionenFrei: props.selectedTeamRosterActionsAvailable,
+      aktionenFrei: props.selectedTeamRosterActionsAvailable || verkaufFensterOffen,
       beschaeftigt: props.marketSellBusy,
       phasenHinweis: props.selectedTeamRosterActionHint,
     });
@@ -743,7 +752,7 @@ export default function TeamModern(props: TeamModernProps) {
               verlaengernStatus({
                 restSaisons: z.rest,
                 darfVerwalten,
-                aktionenFrei: props.selectedTeamRosterActionsAvailable,
+                aktionenFrei: props.selectedTeamRosterActionsAvailable || verlaengernFensterOffen,
                 inSaisonOffen,
                 beschaeftigt: props.contractRenewalBusy != null,
                 phasenHinweis: props.selectedTeamRosterActionHint,
@@ -752,7 +761,7 @@ export default function TeamModern(props: TeamModernProps) {
             statusVerkaufen={() =>
               verkaufenStatus({
                 darfVerwalten,
-                aktionenFrei: props.selectedTeamRosterActionsAvailable,
+                aktionenFrei: props.selectedTeamRosterActionsAvailable || verkaufFensterOffen,
                 beschaeftigt: props.marketSellBusy,
                 phasenHinweis: props.selectedTeamRosterActionHint,
               })

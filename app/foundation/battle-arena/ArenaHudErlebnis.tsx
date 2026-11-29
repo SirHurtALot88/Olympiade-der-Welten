@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { createPortal } from "react-dom";
 
 import "./arena-hud-erlebnis.css";
+import { maleFortsetzung } from "./arena-szenen-fortsetzung";
 
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
@@ -11,6 +12,7 @@ import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import {
   andereSpieleFertigBei,
   de1,
+  duellVorn,
   erwartungImNebel,
   eignungsLage,
   erwartungAusEignung,
@@ -91,6 +93,27 @@ const BLAETTER = [
 ] as const;
 type Blatt = (typeof BLAETTER)[number][0];
 
+/**
+ * Spielerkarten ein-/ausblenden (Chris 29.11.: „Spieler-Scores einblendbar ÜBER dem Bild“). Taste S, Knopf „Spieler“ in der
+ * Bedienleiste; je Betrachter gemerkt (nur eine Bequemlichkeit, deshalb Browser-Speicher), Standard: eingeblendet.
+ */
+export const SPIELERKARTEN_TASTE = "s";
+export const SPIELERKARTEN_SPEICHER = "oly.arena-hud.spielerkarten";
+export function liesSpielerkartenSichtbar(): boolean {
+  try {
+    return window.localStorage.getItem(SPIELERKARTEN_SPEICHER) !== "aus";
+  } catch {
+    return true;
+  }
+}
+function merkeSpielerkartenSichtbar(sichtbar: boolean) {
+  try {
+    window.localStorage.setItem(SPIELERKARTEN_SPEICHER, sichtbar ? "an" : "aus");
+  } catch {
+    /* privates Fenster o. ae.: gilt dann nur fuer diese Ansicht */
+  }
+}
+
 function portraitVon(player: Player | undefined): string | null {
   if (!player) return null;
   const url = (player as { portraitUrl?: string | null }).portraitUrl;
@@ -105,10 +128,21 @@ function zeitText(sek: number): string {
   return `${m}:${r < 10 ? "0" : ""}${r.toFixed(1).replace(".", ",")}`;
 }
 
-function Por({ src, cls }: { src: string | null; cls?: string }) {
-  if (!src) return <span className={`por leerb ${cls ?? ""}`} />;
+function initialen(name: string | null | undefined): string {
+  return (name ?? "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+}
+
+/** Porträt; fehlt es (kein Pfad oder Datei 404), stehen die Initialen da (wie im Vorraum), nie ein leeres Feld (29.11.). */
+function Por({ src, cls, name }: { src: string | null; cls?: string; name?: string | null }) {
+  const [kaputt, setKaputt] = useState<string | null>(null);
+  if (!src || kaputt === src) return <span className={`por leerb ini ${cls ?? ""}`} aria-hidden="true"><i>{initialen(name)}</i></span>;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img className={`por ${cls ?? ""}`} src={src} alt="" loading="lazy" onError={(e) => ((e.target as HTMLImageElement).style.visibility = "hidden")} />;
+  return <img className={`por ${cls ?? ""}`} src={src} alt="" loading="lazy" onError={() => setKaputt(src)} />;
 }
 
 function Wappen({ teamId, kurz }: { teamId: string; kurz: string }) {
@@ -132,6 +166,7 @@ function Symbole() {
         <symbol id="ohe-tag" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></symbol>
         <symbol id="ohe-tab" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10" /></symbol>
         <symbol id="ohe-lei" viewBox="0 0 24 24"><path d="M4 20V11M10 20V4M16 20v-7M22 20H2" /></symbol>
+        <symbol id="ohe-spl" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6M16 5.5a3 3 0 0 1 0 5.6M18 14.4c1.9.8 3 2.8 3 5.6" /></symbol>
         <symbol id="ohe-hud" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M8 9v11" /></symbol>
         <symbol id="ohe-voll" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></symbol>
       </defs>
@@ -184,6 +219,9 @@ export default function ArenaHudErlebnis({
   const [aktiv, setAktiv] = useState(false);
   const [blatt, setBlatt] = useState<Blatt | null>(null);
   const [klein, setKlein] = useState(false);
+  // Spielerkarten: gemerkter Zustand des Betrachters. Das HUD zeichnet erst nach dem ersten Motor-Takt (aktiv), also nie
+  // auf dem Server -- der Speicher darf deshalb direkt beim Anlegen gelesen werden.
+  const [karten, setKarten] = useState(() => (typeof window === "undefined" ? true : liesSpielerkartenSichtbar()));
   const [sortierung, setSortierung] = useState<{ spalte: string; richtung: 1 | -1 }>({ spalte: "imp", richtung: -1 });
   const [einblender, setEinblender] = useState<{ key: string; zustand: "fire" | "kalt"; bis: number; impact: number; delta: number } | null>(null);
   const verlaufRef = useRef(new Map<string, Array<[number, number]>>());
@@ -211,8 +249,7 @@ export default function ArenaHudErlebnis({
       }
       wurzel.setAttribute("data-hud-erlebnis", "1");
       wurzel.setAttribute("data-hud-pod", s.pod ? s.pod.art : "");
-      // Spielerkarten links und rechts: die Leinwand rueckt zwischen die Kartenspalten (CSS), damit keine Karte eine Figur
-      // verdeckt (Chris 28.11.: das HUD darf keine Spieler/Bewegung verdecken).
+      // Spielerkarten links und rechts liegen ALS OVERLAY auf der vollen Leinwand (Chris 29.11.), ein-/ausblendbar (Taste S).
       wurzel.toggleAttribute("data-hud-karten", !s.pod && s.spieler.length > 0);
       if (!overlay || !overlay.isConnected || overlay.parentElement !== frame) {
         overlay?.remove();
@@ -234,6 +271,12 @@ export default function ArenaHudErlebnis({
         if (wurzel.style.getPropertyValue("--hud-unten-px") !== `${unten}px`) wurzel.style.setProperty("--hud-unten-px", `${unten}px`);
         const rechts = Math.max(0, Math.round(frame.getBoundingClientRect().right - cv.getBoundingClientRect().right));
         if (wurzel.style.getPropertyValue("--hud-rechts-px") !== `${rechts}px`) wurzel.style.setProperty("--hud-rechts-px", `${rechts}px`);
+      }
+      // Platz der Bedienleiste unten rechts: die Top-3-Leiste links daneben endet davor (mit Knopf „Spieler“ und „Finale in
+      // Echtzeit“ ist die Leiste bei 1920 breiter als die Luft zwischen beiden).
+      if (leiste && leiste.offsetParent) {
+        const belegt = Math.max(0, Math.round(frame.getBoundingClientRect().right - leiste.getBoundingClientRect().left));
+        if (wurzel.style.getPropertyValue("--hud-leiste-px") !== `${belegt}px`) wurzel.style.setProperty("--hud-leiste-px", `${belegt}px`);
       }
       setZiele((alt) => (alt && alt.overlay === overlay && alt.leiste === leisteHost && alt.wurzel === wurzel ? alt : { overlay: overlay!, leiste: leisteHost, wurzel }));
       const sig = JSON.stringify(s);
@@ -258,6 +301,50 @@ export default function ArenaHudErlebnis({
   useEffect(() => {
     ziele?.wurzel.toggleAttribute("data-hud-klein", klein);
   }, [ziele, klein]);
+  useEffect(() => {
+    ziele?.wurzel.toggleAttribute("data-hud-karten-aus", !karten);
+  }, [ziele, karten]);
+  const kartenUmschalten = useCallback(() => {
+    setKarten((v) => {
+      merkeSpielerkartenSichtbar(!v);
+      return !v;
+    });
+  }, []);
+
+  // ---------- Szene fuellt die Flaeche: Fortsetzung hinter der Leinwand (arena-szenen-fortsetzung.ts) ----------
+  // Die Leinwand steht ueber die volle Breite; was darueber/darunter bleibt (dort liegen Stand und Leisten), fuellt eine
+  // unscharfe Spiegelung der Szene statt leerer Buehne. Etwa 15 Bilder je Sekunde, nur solange das HUD aktiv ist.
+  const pod = stand?.pod?.art ?? null;
+  useEffect(() => {
+    if (!aktiv || !ziele) return;
+    const frame = ziele.wurzel.querySelector<HTMLElement>("#p2 .frame");
+    if (!frame) return;
+    const ziel = document.createElement("canvas");
+    ziel.className = "oly-arena-fortsetzung";
+    ziel.setAttribute("aria-hidden", "true");
+    ziel.setAttribute("data-testid", "arena-fortsetzung");
+    frame.insertBefore(ziel, frame.firstChild);
+    const zwischen = document.createElement("canvas");
+    let bild = 0;
+    let zuletzt = 0;
+    const male = (t: number) => {
+      bild = window.requestAnimationFrame(male);
+      if (t - zuletzt < 66 || document.hidden) return;
+      zuletzt = t;
+      const quelle = ziele.wurzel.querySelector<HTMLCanvasElement>(pod === "mini-dm" ? "#mdffaCv" : "#cv");
+      if (!quelle || !quelle.offsetParent) return;
+      const fr = frame.getBoundingClientRect();
+      const qr = quelle.getBoundingClientRect();
+      // Die Fortsetzung deckt die sichtbare Flaeche des Rahmens (Mini-DM scrollt darin).
+      ziel.style.top = `${frame.scrollTop}px`;
+      maleFortsetzung(ziel, quelle, { w: fr.width, h: fr.height }, { x: qr.left - fr.left, y: qr.top - fr.top, w: qr.width, h: qr.height }, zwischen);
+    };
+    bild = window.requestAnimationFrame(male);
+    return () => {
+      window.cancelAnimationFrame(bild);
+      ziel.remove();
+    };
+  }, [aktiv, ziele, pod]);
   // Eine Meldung zur Zeit: solange der eigene Einblender (On Fire / Laeuft nicht) steht, schweigt das Banner des Motors.
   useEffect(() => {
     ziele?.wurzel.toggleAttribute("data-hud-einb", !!einblender);
@@ -402,6 +489,12 @@ export default function ArenaHudErlebnis({
       for (const [hp, hv] of hist) if (hp <= p - HUD_ZUSTAND_REGEL.trendFenster) vorher = hv;
       const eigen = stand.done ? 1 : (x as SpielerModell & { _s: { fortschritt: number } })._s.fortschritt;
       x.zustand = x.wartet ? "wartet" : hudZustand({ impact: x.impact, erwartung: x.erwartung, trend: x.impact - vorher, obereHaelfte: x.rang <= spieler.length / 2, fortschritt: eigen });
+      // Wer sein Duell gewonnen hat oder vorne liegt, „läuft“ nicht „nicht“ (Abgleich 29.11.: Crumbsage 8:2 stand als „läuft
+      // nicht“): bei Sieg oder Führung höchstens „unter Wert“.
+      if (x.zustand === "kalt") {
+        const d = sortierteDuelle?.find((dd) => dd.brett === x.brett) ?? null;
+        if (d && duellVorn(d, x.seite)) x.zustand = "schw";
+      }
     }
     const seiteSumme = [0, 1].map((t) => spieler.filter((x) => x.seite === t).reduce((a, x) => a + Math.max(0, x.impact), 0) || 1);
     // Zeile unter dem Namen: was der Spieler gerade tut, im Mass der Disziplin.
@@ -414,7 +507,7 @@ export default function ArenaHudErlebnis({
         const eigen = duell.stand ? (x.seite === 0 ? duell.stand : [duell.stand[1], duell.stand[0]]) : null;
         const nr = sortierteDuelle!.indexOf(duell) + 1;
         const ergebnis = duell.status === "fertig" && duell.punkte != null ? ((duell.punkte > 0.5) === (x.seite === 0) ? " · gewonnen" : duell.punkte === 0.5 ? " · remis" : " · verloren") : duell.status === "live" ? " · läuft" : "";
-        x.duellLabel = `Duell ${nr}${ergebnis}`;
+        x.duellLabel = `${duell.a.length > 1 || duell.b.length > 1 ? "Doppel" : `Duell ${nr}`}${ergebnis}`;
         x.zeile = duell.status === "offen" ? <>wartet · gegen {gegner}</> : <><b className="t">{eigen ? `${eigen[0]} : ${eigen[1]}` : duell.status === "live" ? "läuft" : ""}</b> · gegen {gegner}</>;
       } else if (stand.chassis === "bahn" && s.live?.platz != null) {
         // ZEITFAHREN (28.11., docs/design/zeitfahren-laenger-28-11.md Abschnitt 4): Live-Platz, Prognose und Abstand des Fahrenden
@@ -510,6 +603,9 @@ export default function ArenaHudErlebnis({
       } else if (k === "h" && !ev.repeat) {
         nimm();
         setKlein((v) => !v);
+      } else if (k === SPIELERKARTEN_TASTE && !ev.repeat) {
+        nimm();
+        kartenUmschalten();
       } else if (k === "f" && !ev.repeat) {
         nimm();
         vollbild();
@@ -536,7 +632,7 @@ export default function ArenaHudErlebnis({
       window.removeEventListener("keydown", danach);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- vollbild liest nur `ziele`, das in den Abhaengigkeiten steht
-  }, [aktiv, blatt, ziele, stand?.pod?.art]);
+  }, [aktiv, blatt, ziele, stand?.pod?.art, kartenUmschalten]);
 
   function vollbild() {
     const el = ziele?.wurzel.closest<HTMLElement>(".oly-arena-buehne") ?? ziele?.wurzel;
@@ -554,15 +650,24 @@ export default function ArenaHudErlebnis({
   const p = stand.fortschritt;
   const { spieler, alle, zahlen, mass, e1, istPod } = modell;
   const fuehrt = zahlen ? (zahlen[0] > zahlen[1] ? 0 : zahlen[1] > zahlen[0] ? 1 : null) : null;
-  // Die grossen Zahlen: Zeitsummen (Bahn, „a gegen b“), sonst der Seitenstand im Mass der Buchung.
-  const zeitSummen = stand.zusatz?.match(/^(.+?) gegen (.+?)$/) ?? null;
   const zahlText = (v: number) => (Number.isInteger(v) ? String(v) : de1(v));
-  const zahlA = zeitSummen ? zeitSummen[1]!.trim() : zahlen ? zahlText(zahlen[0]) : "–";
-  const zahlB = zeitSummen ? zeitSummen[2]!.trim() : zahlen ? zahlText(zahlen[1]) : "–";
+  // Die grossen Zahlen: IMMER der Seitenstand im Mass der Buchung (gezeigt = gebucht, Abgleich 29.11.). Zeitfahren nach
+  // „Ein Mass“: Punktesumme, die Zeitsummen stehen nur als Info im Band; nach der alten Regel (Zeitsumme entscheidet) die
+  // Zeitsummen, bis sie feststehen ein Strich -- eine Kachel wechselt nie ihr Mass („0 : 0“ früh, später „min“).
+  const zeitSummen = stand.zusatz?.match(/^(.+?) gegen (.+?)$/) ?? null;
+  const zahlA = stand.zeitMass ? (zeitSummen ? zeitSummen[1]!.trim() : "–") : zahlen ? zahlText(zahlen[0]) : "–";
+  const zahlB = stand.zeitMass ? (zeitSummen ? zeitSummen[2]!.trim() : "–") : zahlen ? zahlText(zahlen[1]) : "–";
+  const fuehrtKurz = fuehrt != null ? (fuehrt === 0 ? heim : gast)?.shortCode ?? "" : "";
   const fuehrtText =
-    !stand.done && fuehrt != null && !parseStand(stand.stand) && stand.stand
-      ? `${(fuehrt === 0 ? heim : gast)?.shortCode ?? ""} führt · ${stand.stand.replace(/^\+/, "")}`
-      : null;
+    stand.done || fuehrt == null
+      ? null
+      : stand.einMass && zahlen
+        ? `${fuehrtKurz} führt · ${de1(Math.abs(zahlen[0] - zahlen[1]))} Pkt`
+        : !parseStand(stand.stand) && stand.stand
+          ? `${fuehrtKurz} führt · ${stand.stand.replace(/^\+/, "")}`
+          : null;
+  // Zeiten nur zur Info (Ein Mass): „Zeiten 3:37,0 : 4:14,4“ im Band, nicht als Stand.
+  const zeitInfo = stand.einMass && zeitSummen ? [zeitSummen[1]!.trim(), zeitSummen[2]!.trim()] : null;
   const seite = (t: 0 | 1) => spieler.filter((x) => x.seite === t);
   const team = (t: 0 | 1) => (t === 0 ? heim : gast);
 
@@ -630,11 +735,11 @@ export default function ArenaHudErlebnis({
           return (
             <div key={d.brett} className={`pip ${kl}`}>
               <small>{d.status === "live" ? "läuft" : d.status === "offen" ? `Duell ${i + 1}` : sieg === "h" ? `${heim?.shortCode ?? "Heim"} gewinnt` : sieg === "g" ? `${gast?.shortCode ?? "Gast"} gewinnt` : "remis"}</small>
-              <Por src={pa?.portrait ?? null} />
+              <Por src={pa?.portrait ?? null} name={pa?.n ?? d.a[0]} />
               <span className="n">{d.a.join(" & ").split(" ")[0]}</span>
               <span className="st t">{d.status === "offen" ? "– : –" : d.stand ? `${d.stand[0]} : ${d.stand[1]}` : d.punkte != null ? (d.punkte > 0.5 ? "vorn" : d.punkte < 0.5 ? "hinten" : "gleich") : "–"}</span>
               <span className="n r">{d.b.join(" & ").split(" ")[0]}</span>
-              <Por src={pb?.portrait ?? null} />
+              <Por src={pb?.portrait ?? null} name={pb?.n ?? d.b[0]} />
             </div>
           );
         })}
@@ -652,25 +757,31 @@ export default function ArenaHudErlebnis({
           return (
             <div key={i} className={`pip ${stand.done ? kl : "live"}`}>
               <small>{stand.done ? (kl === "h" ? `${heim?.shortCode ?? ""} gewinnt` : kl === "g" ? `${gast?.shortCode ?? ""} gewinnt` : "remis") : `Platz ${i + 1}`}</small>
-              <Por src={x.portrait} />
+              <Por src={x.portrait} name={x.n} />
               <span className="n">{x.n.split(" ")[0]}</span>
               <span className="st t">{x.wertText} : {y.wertText}</span>
               <span className="n r">{y.n.split(" ")[0]}</span>
-              <Por src={y.portrait} />
+              <Por src={y.portrait} name={y.n} />
             </div>
           );
         })}
       </div>
     );
   } else {
+    // Balkenlänge = Stand im Mass der Buchung (Tore, Punkte, Punktesumme), damit der längere Balken auch vorn liegt (Abgleich
+    // 29.11.: Σ Impact 4,4 gegen 11,0 bei 4:3 für die andere Seite). Die Abschnitte bleiben der Anteil jedes Spielers am
+    // Impact seines Teams. Ohne Stand im Mass (alte Zeitfahr-Regel) zählt die Impact-Summe, so beschriftet.
+    const nachMass = !!zahlen && !stand.zeitMass && zahlen[0] >= 0 && zahlen[1] >= 0;
+    const mxMass = nachMass ? Math.max(zahlen![0], zahlen![1]) : 0;
     const mx = Math.max(0.01, ...[0, 1].map((t) => seite(t as 0 | 1).reduce((s, x) => s + Math.max(0, x.impact), 0)));
-    viz = [0, 1].map((t) => {
+    const balken = [0, 1].map((t) => {
       const l = [...seite(t as 0 | 1)].sort((x, y) => y.impact - x.impact);
       const sum = l.reduce((s, x) => s + Math.max(0, x.impact), 0);
+      const breite = nachMass ? (mxMass > 0 ? Math.max(6, (zahlen![t]! / mxMass) * 100) : 100) : (sum / mx) * 100;
       return (
         <div key={t} className="btr">
           <b>{team(t as 0 | 1)?.shortCode ?? (t ? "Gast" : "Heim")}</b>
-          <div className={`seg ${t ? "g" : ""}`} style={{ width: `${((sum / mx) * 100).toFixed(1)}%` }}>
+          <div className={`seg ${t ? "g" : ""}`} style={{ width: `${breite.toFixed(1)}%` }}>
             {l.map((x) => (
               <i key={x.key} className={x.zustand === "fire" || x.zustand === "kalt" ? x.zustand : ""} style={{ flexGrow: Math.max(0.05, x.impact), flexBasis: 0 }} title={`${x.n} trägt ${Math.round((Math.max(0, x.impact) / (sum || 1)) * 100)} % zum Impact des Teams bei`}>
                 <span>
@@ -679,10 +790,18 @@ export default function ArenaHudErlebnis({
               </i>
             ))}
           </div>
-          <span className="s t">Σ {de1(sum)}</span>
+          <span className="s t" title={nachMass ? `Stand im Maß der Wertung · Impact Σ ${de1(sum)}` : "Impact-Summe des Teams"}>
+            {nachMass ? zahlText(zahlen![t]!) : `Imp. ${de1(sum)}`}
+          </span>
         </div>
       );
     });
+    viz = (
+      <>
+        {balken}
+        <div className="vleg">{nachMass ? "Balken = Stand der Wertung · Abschnitte = Anteil am Impact des Teams" : "Balken und Abschnitte = Impact (Anteil am Team)"}</div>
+      </>
+    );
   }
 
   const mitte = (
@@ -718,7 +837,7 @@ export default function ArenaHudErlebnis({
       >
         {x.duellLabel ? <span className="du">{x.duellLabel}</span> : null}
         <span className="pw">
-          <Por src={x.portrait} />
+          <Por src={x.portrait} name={x.n} />
           <span className="rnr t">{x.rang}</span>
           {x.zustand === "fire" ? <svg><use href="#ohe-feuer" /></svg> : x.zustand === "kalt" ? <svg><use href="#ohe-kalt" /></svg> : null}
         </span>
@@ -752,9 +871,17 @@ export default function ArenaHudErlebnis({
     );
   };
   // Bei 5-6 je Seite: flache Karten, die auffaelligste (groesster Abstand zur Erwartung, On Fire zuerst) bleibt gross.
+  // Duellbild: beide Seiten zeigen DASSELBE Duell gross, damit die Paare auf gleicher Höhe stehen (Abgleich 29.11.).
+  const fokusBrett = (() => {
+    if (!istDuellBild || !stand.duelle) return null;
+    const dran = spieler.find((x) => x.dran && x.brett != null);
+    if (dran) return dran.brett;
+    return [...spieler].filter((x) => x.brett != null).sort((a, b) => Number(b.zustand === "fire") - Number(a.zustand === "fire") || Math.abs(b.delta) - Math.abs(a.delta))[0]?.brett ?? null;
+  })();
   const fokusKey = [0, 1].map((t) => {
     const l = seite(t as 0 | 1);
     if (l.length < 5) return null;
+    if (fokusBrett != null) return l.find((x) => x.brett === fokusBrett)?.key ?? null;
     // ZEITFAHREN (28.11.): wem die Kamera gerade folgt, bekommt die grosse Karte seiner Seite.
     const dran = l.find((x) => x.dran);
     if (dran) return dran.key;
@@ -772,7 +899,7 @@ export default function ArenaHudErlebnis({
   const einb = einblender && !blatt ? spieler.find((x) => x.key === einblender.key) ?? null : null;
 
   const overlay = (
-    <div className={`oly-hud-erlebnis ${klein ? "hudklein" : ""} ${istPod ? "pod" : ""}`} data-testid="arena-hud-erlebnis">
+    <div className={`oly-hud-erlebnis ${klein ? "hudklein" : ""} ${istPod ? "pod" : ""} ${karten ? "" : "ohne-karten"}`} data-testid="arena-hud-erlebnis">
       <Symbole />
       <div className="hud eck l">
         <a className="glas" onClick={() => setBlatt("spieltag")}>
@@ -840,8 +967,13 @@ export default function ArenaHudErlebnis({
             <i>{mass.zeichen}</i>
             {mass.marke}
           </span>
-          <span className="satz">{mass.satz}</span>
+          <span className="satz" title={mass.satz}>{mass.satz}</span>
           <span className="sp" />
+          {zeitInfo ? (
+            <span className="zinfo" title="Zeitsummen der Teams – nur Info, gewertet wird die Punktesumme">
+              Zeiten <b className="t">{zeitInfo[0]}</b> : <b className="t">{zeitInfo[1]}</b>
+            </span>
+          ) : null}
           {e1 ? (
             <span className="e1" title="Ergebnisskala E1: 0 bis 10 je Seite, aus dem Stand jetzt">
               Stand als Ergebnis <b className="t">{e1[0]} : {e1[1]}</b>
@@ -866,7 +998,7 @@ export default function ArenaHudErlebnis({
 
       {einb && einblender ? (
         <div className={`hud einb auf ${einblender.zustand === "kalt" ? "kalt" : ""}`}>
-          <Por src={einb.portrait} />
+          <Por src={einb.portrait} name={einb.n} />
           <b>{einblender.zustand === "fire" ? "On Fire!" : "Läuft nicht"}</b>
           <span>
             <b>
@@ -886,7 +1018,7 @@ export default function ArenaHudErlebnis({
           {top3.map((x, i) => (
             <a key={x.key} className={`tc ${x.seite ? "g" : ""}`} onClick={() => setBlatt("leistung")}>
               <i>{i + 1}</i>
-              <Por src={x.portrait} />
+              <Por src={x.portrait} name={x.n} />
               <span>
                 <b>{x.n}</b>
                 {x.nebel && !x.nebel.exakt ? "≈" : ""}{vorzeichen1(x.delta)} zur Erwartung
@@ -897,7 +1029,7 @@ export default function ArenaHudErlebnis({
           {flop ? (
             <a className="tc flop" onClick={() => setBlatt("leistung")} title="Größter Rückstand auf die eigene Erwartung">
               <i>{flop.zustand === "kalt" ? "läuft nicht" : "Rückstand"}</i>
-              <Por src={flop.portrait} />
+              <Por src={flop.portrait} name={flop.n} />
               <span>
                 <b>{flop.n}</b>
                 {flop.nebel && !flop.nebel.exakt ? "≈" : ""}{vorzeichen1(flop.delta)} zur Erwartung
@@ -965,6 +1097,9 @@ export default function ArenaHudErlebnis({
       {knopf("tabelle", "tab", "Tabelle", "2", blatt === "tabelle", "Live-Tabelle der Liga (Taste 2)", () => setBlatt((b) => (b === "tabelle" ? null : "tabelle")))}
       {knopf("leistung", "lei", "Leistung", "3", blatt === "leistung", "Leistung aller Spieler dieses Spiels (Taste 3)", () => setBlatt((b) => (b === "leistung" ? null : "leistung")))}
       <i className="ohe-tr" />
+      {!istPod && spieler.length > 0
+        ? knopf("spieler", "spl", "Spieler", "S", karten, karten ? "Spielerkarten ausblenden (Taste S)" : "Spielerkarten über dem Bild einblenden (Taste S)", kartenUmschalten)
+        : null}
       {knopf("hud", "hud", "HUD", "H", klein, "HUD klein: nur Stand und Bedienleiste (Taste H)", () => setKlein((v) => !v))}
       {knopf("voll", "voll", "Vollbild", "F", false, "Vollbild (Taste F)", vollbild)}
     </>
@@ -1141,13 +1276,15 @@ function BlattLeistung({
 }) {
   if (istPod || !spieler.length) return <div className="leer">In der Vierergruppe steht die Leistung je Team auf der Bühne; Spielerkarten gibt es dort nicht.</div>;
   const cols: Array<[string, string, string, boolean]> = [
-    ["rang", "#", "1.6em", true],
+    // Breiten in --r (nicht em): die Kopfzeile hat eine kleinere Schrift, mit em liefen Kopf und Zeilen auseinander und der Kopf
+    // schnitt ab („IMPACT…“, Abgleich 29.11.).
+    ["rang", "#", "calc(1.8*var(--r))", true],
     ["name", "Spieler", "minmax(0,1fr)", false],
-    ["eig", "Eign.", "3.4em", true],
-    ["erw", "Erwart.", "4.2em", true],
-    ["imp", "Impact", "4.2em", true],
-    ["dif", "± Erwartung", "6.6em", false],
-    ["wert", chassis === "bahn" ? "Punkte" : "Wert", "4.4em", true],
+    ["eig", "Eign.", "calc(3.6*var(--r))", true],
+    ["erw", "Erwart.", "calc(4.6*var(--r))", true],
+    ["imp", "Impact", "calc(4.4*var(--r))", true],
+    ["dif", "± Erwartung", "calc(7.2*var(--r))", false],
+    ["wert", chassis === "bahn" ? "Punkte" : "Wert", "calc(4.4*var(--r))", true],
   ];
   const sp = cols.map((c) => c[2]).join(" ");
   const wf = (x: SpielerModell, k: string): number | string =>
@@ -1190,9 +1327,9 @@ function BlattLeistung({
                 <div key={x.key} className={`z ${x.zustand === "fire" || x.zustand === "kalt" ? x.zustand : ""}`} style={{ ["--sp" as string]: sp }}>
                   <span className="r t">{alle.indexOf(x) + 1}</span>
                   <span>
-                    <Por src={x.portrait} />
+                    <Por src={x.portrait} name={x.n} />
                     <b>{x.n}</b>
-                    {x.zustand === "fire" ? <span className="live feuer">On Fire</span> : x.zustand === "kalt" ? <span className="live kaltm">läuft nicht</span> : null}
+                    {x.zustand === "fire" ? <span className="live feuer">On Fire</span> : x.zustand === "kalt" ? <span className="live kaltm">läuft nicht</span> : x.zustand !== "norm" ? <span className={`zu ${x.zustand}`}>{HUD_ZUSTAND_TEXT[x.zustand]}</span> : null}
                   </span>
                   <span className="r t">{x.nebel ? (grob ? `${x.nebel.von}–${x.nebel.bis}` : de1(x.nebel.mitte)) : "–"}</span>
                   <span className="r t">{grob && x.erwartungSpanne ? `${de1(x.erwartungSpanne[0])}–${de1(x.erwartungSpanne[1])}` : de1(x.erwartung)}</span>

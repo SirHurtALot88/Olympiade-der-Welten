@@ -1,10 +1,10 @@
 "use client";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { figurPoseUrl, getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
+import { kaderraengeWennErGeht } from "@/lib/market/abgang-kaderraenge";
 import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
 
 import VerhandlungsTisch from "./VerhandlungsTisch";
@@ -41,7 +41,6 @@ export default function VerlaengerungsTischHost(props: {
   const teamGehalt = kader.reduce((summe, r) => summe + Math.max(0, r.salary ?? 0), 0);
   const besteDisziplin =
     Object.entries(player?.disciplineRatings ?? {}).sort((a, b) => Number(b[1] ?? 0) - Number(a[1] ?? 0))[0]?.[0] ?? "hockey";
-  const sprite = getFigurSpriteForPlayer(subjekt.playerId);
   const disziplinNamen = Object.fromEntries((gameState.disciplines ?? []).map((d) => [d.id, d.name] as const));
   return (
     <div className="tmk tmk-tisch-host" data-testid="verlaengerungs-tisch-host">
@@ -59,11 +58,11 @@ export default function VerlaengerungsTischHost(props: {
         klasse={player?.className ?? ""}
         rasse={player?.race ?? ""}
         bildUrl={player ? getPlayerPortraitBrowserUrl(player.id, player.portraitUrl ?? null, player.portraitPath ?? null) ?? null : null}
-        figurUrl={sprite ? figurPoseUrl(sprite, "south") : null}
         kulisseUrl={einsatzlisteKulisseBild(besteDisziplin)}
         disziplinName={disziplinNamen[besteDisziplin] ?? besteDisziplin}
         eignungText={null}
         wirkungen={[]}
+        raengeWennErGeht={kaderraengeWennErGeht(gameState, subjekt.teamId, subjekt.playerId)}
         disziplinNamen={disziplinNamen}
         cash={team?.cash ?? null}
         teamGehalt={teamGehalt}

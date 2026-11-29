@@ -84,7 +84,7 @@ Einblender aufblitzen und gleich wieder verschwinden.
   Band „Vierergruppe“, Blatt und Knöpfe; keine Spielerkarten.
 - **Endstand:** nur das Sieger-Band des Motors bleibt, und zwar **über** der Leinwand (unter dem Stand-Band), nicht auf dem Bild mit den
   Figuren im Ziel; Tafeln/Höhepunkte stehen im Blatt (Leistung, Verlauf).
-- **Leinwand zwischen den Kartenspalten (Korrektur 28.11., PM nach Sichtprüfung):** mit Spielerkarten bekommt `.arenaHaupt` links und rechts
+- **Leinwand zwischen den Kartenspalten (Korrektur 28.11., PM nach Sichtprüfung; ABGELÖST 29.11. durch volle Breite + Karten als Overlay, Taste S, s. `arena-vollflaeche-29-11.md`):** mit Spielerkarten bekommt `.arenaHaupt` links und rechts
   je 20,8 rem Rand (Spalte 19,5 + Rand 0,8 + Luft 0,5); die Leinwand (festes Seitenverhältnis 1240:470) wird dafür schmaler und steht mittig
   zwischen Stand und Top-3-Leiste. Gemessen: 1920×1080 Leinwand 1182×448 ab x 405 (Kartenspalten enden bei x 397 bzw. beginnen bei 1595),
   2560×1440 1601×607 ab x 516, MacBook 1710×1112 1045×396 ab x 368. **Keine Karte liegt mehr auf dem Bild.** HUD klein (H) blendet die
