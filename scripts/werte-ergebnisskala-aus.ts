@@ -15,6 +15,8 @@
 // Battlefield aus den Laeufen und mischt ihn in die bestehende Datei (die uebrigen Disziplinen bleiben byte-gleich);
 // das alte `pod` wandert beim ersten Mal nach `podOrte3`. `--format` sagt, in welchem Format die Laeufe gespielt
 // wurden (Standard domination5) und waehlt beim Messen/Pruefen die passenden Anker und die passende Marge-Referenz.
+// 28.11.: dritter Wert `--format=domination5frei` (seitdem `pod`); `--format=domination5` schreibt dann nach `podD5`, und der
+// erste Lauf im neuen Format verschiebt das bisherige `pod` (domination5) nach `podD5`.
 //
 // Die Spieler-Leistung L einer Seite ist das Mittel der C2-PP ihrer Spieler: aus den roh-PP mit
 // `skaliereUngedeckelt()` (lib/resolve/pp-skala.ts, committete Anker je Feldgroesse) gerechnet. Laeufe,
@@ -102,7 +104,10 @@ const nurHockey = args.includes("--nur-hockey");
 const nurBasketball = args.includes("--nur-basketball");
 const nurBreaking = args.includes("--nur-breaking");
 const schreibe = args.includes("--schreibe-kalibrierung") || nurBattlefieldPod || nurHockey || nurBasketball || nurBreaking;
-const BF_FORMAT: BattlefieldFormat = args.includes("--format=orte3") ? "orte3" : "domination5";
+// Seit 28.11. ist "domination5frei" der Standard; ohne --format gilt weiter "domination5" (so sind die vorhandenen Abzuege
+// gefahren), ausdruecklich --format=domination5frei fuer Laeufe im neuen Format.
+const BF_FORMAT: BattlefieldFormat = args.includes("--format=orte3") ? "orte3" : args.includes("--format=domination5frei") ? "domination5frei" : "domination5";
+const BF_PP_VARIANTE = BF_FORMAT === "orte3" ? ("orte3" as const) : BF_FORMAT === "domination5" ? ("d5" as const) : undefined;
 const dateien = args.filter((a) => !a.startsWith("--"));
 if (dateien.length === 0) {
   console.error("Aufruf: npx tsx scripts/werte-ergebnisskala-aus.ts [--schreibe-kalibrierung] <abzug.json> [...]");
@@ -151,7 +156,7 @@ laeufe.forEach((lauf, nr) => {
   const feld = feldJeZelle(lauf);
   const leistung = (z: TeamZeile, n: number | null) => {
     if (z.pp.length === 0) return 0;
-    const pp = lauf.roh ? z.pp.map((x) => skaliereUngedeckelt(z.d, x, 0, { modus: "an", playerCount: n, variante: z.d === "battlefield" && BF_FORMAT === "orte3" ? "orte3" : undefined })) : z.pp;
+    const pp = lauf.roh ? z.pp.map((x) => skaliereUngedeckelt(z.d, x, 0, { modus: "an", playerCount: n, variante: z.d === "battlefield" ? BF_PP_VARIANTE : undefined })) : z.pp;
     return pp.reduce((a, b) => a + b, 0) / pp.length;
   };
   const gesehen = new Set<string>();
@@ -292,6 +297,8 @@ if (schreibe) {
     const bestand = JSON.parse(readFileSync(ziel, "utf8"));
     const bb = bestand.disziplinen.basketball ?? (bestand.disziplinen.basketball = {});
     if (bb.duell && !bb.duellPusteAlt) bb.duellPusteAlt = bb.duell;
+    // 28.11. (Basketball-Regel "defense"): die Margen der Regel "puste" bleiben unter `duellDefenseAlt`.
+    if (bb.duell && !bb.duellDefenseAlt) bb.duellDefenseAlt = bb.duell;
     bb.duell = neuDuell;
     bestand.basketballQuellen = { neu: { gemessenAm: new Date().toISOString().slice(0, 10), quellen: laeufe.map((l) => ({ saveId: l.saveId, modus: l.roh ? "roh" : "gebucht" })) } };
     writeFileSync(ziel, JSON.stringify(bestand, null, 2) + "\n");
@@ -303,8 +310,8 @@ if (schreibe) {
     if (!neuPod) throw new Error("Keine Battlefield-Vierergruppen in den Laeufen.");
     const bestand = JSON.parse(readFileSync(ziel, "utf8"));
     const bf = bestand.disziplinen.battlefield ?? (bestand.disziplinen.battlefield = {});
-    const schluessel = BF_FORMAT === "orte3" ? "podOrte3" : "pod";
-    if (BF_FORMAT !== "orte3" && bf.pod && !bf.podOrte3) bf.podOrte3 = bf.pod;
+    const schluessel = BF_FORMAT === "orte3" ? "podOrte3" : BF_FORMAT === "domination5" ? "podD5" : "pod";
+    if (BF_FORMAT === "domination5frei" && bf.pod && !bf.podD5) bf.podD5 = bf.pod;
     bf[schluessel] = neuPod;
     bestand.battlefieldPodQuellen = {
       ...(bestand.battlefieldPodQuellen ?? {}),
@@ -317,7 +324,7 @@ if (schreibe) {
   // Regel-/Format-Varianten (`duellTorwartAlt`, `duellPusteAlt`, `podOrte3`) und `*Quellen` aus Sonderlaeufen bleiben erhalten.
   const vorhanden = JSON.parse(readFileSync(ziel, "utf8"));
   for (const [d, e] of Object.entries(vorhanden.disziplinen ?? {}) as Array<[string, Record<string, unknown>]>) {
-    for (const k of Object.keys(e)) if (/(TorwartAlt|PusteAlt|GauntletAlt|Orte3)$/.test(k)) (kalib[d] ??= {} as never)[k as never] = e[k] as never;
+    for (const k of Object.keys(e)) if (/(TorwartAlt|PusteAlt|GauntletAlt|Orte3|D5)$/.test(k)) (kalib[d] ??= {} as never)[k as never] = e[k] as never;
   }
   const quellenErhalten = Object.fromEntries(Object.entries(vorhanden).filter(([k]) => /Quellen$/.test(k)));
   writeFileSync(
@@ -390,7 +397,7 @@ for (const p of pods) {
   const e = berechnePodErgebnisE1({
     disciplineId: p.d,
     playerCount: p.feld,
-    podVariante: p.d === "battlefield" && BF_FORMAT === "orte3" ? "orte3" : "standard",
+    podVariante: p.d === "battlefield" && BF_FORMAT === "orte3" ? "orte3" : p.d === "battlefield" && BF_FORMAT === "domination5" ? "d5" : "standard",
     sortiert: p.teams.map((z, i) => ({ luecke: i === 0 ? 0 : z.marge ?? 0, leistung: p.leistung[i] })),
   });
   for (let i = 1; i < e.werte.length; i += 1) {

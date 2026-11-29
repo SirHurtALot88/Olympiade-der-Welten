@@ -5527,7 +5527,43 @@
     // Auftrittsdauer sichtbar) traegt ein Detektiv die Lupe nur, WAEHREND er sucht.
     "i-spy":     { hand:LUPE_HAND,   phasen:LUPE_PHASEN,  zeichne:zeichneLupe },
   };
+  // VERLETZUNGS-MARKE (29.11., docs/design/verletzung-transparenz-28-11.md). Chris: „verletzungen müssen sich ingame in der sim
+  // auch auswirken … und sichtbar sein mit hinweis“. Wer sich an diesem Spieltag verletzt, tritt mit 50 % seiner Eignung an (das
+  // traegt schon der Kader, buildArenaTeam); hier bekommt seine Figur in JEDER Disziplin dieselbe Marke ueber dem Kopf: das
+  // vorhandene Verletzungs-Symbol (/sprites/icons/postfach/verletzung.png, keine neue Animation), ohne Bild ein rotes Kreuz. Die
+  // Namen kommen aus dem Umschlag (`__olyArenaKader.meta.verletzt`, nur wenn die Einsatzliste steht). REINE ANZEIGE: liest nur u.n,
+  // u.down und u.groesse, aendert kein Spielerobjekt; ohne Liste (Messlaeufe, Mockup) wird nichts gezeichnet.
+  let verletztNamenSet=null, verletztBild=null;
+  function verletztNamen(){
+    if(verletztNamenSet)return verletztNamenSet;
+    const k=(typeof window!=="undefined"&&window.__olyArenaKader)||null;
+    const liste=(k&&k.meta&&Array.isArray(k.meta.verletzt))?k.meta.verletzt:[];
+    verletztNamenSet=new Set(liste.map(String));
+    return verletztNamenSet;
+  }
+  function zeichneVerletztMarke(ctx,u,x,y){
+    const Z=groesseFaktor(u.groesse);
+    const r=Math.max(7,9*Z), mx=x+12*Z, my=y-52*Z;
+    if(!verletztBild&&typeof Image!=="undefined"){verletztBild=new Image();verletztBild.src="/sprites/icons/postfach/verletzung.png";}
+    ctx.save();
+    ctx.beginPath(); ctx.arc(mx,my,r+2,0,Math.PI*2); ctx.closePath();
+    ctx.fillStyle="rgba(40,6,6,.88)"; ctx.fill();
+    ctx.lineWidth=Math.max(1.5,1.6*Z); ctx.strokeStyle="#ff6058"; ctx.stroke();
+    if(verletztBild&&verletztBild.complete&&verletztBild.naturalWidth>0){
+      ctx.imageSmoothingEnabled=false;
+      ctx.drawImage(verletztBild,mx-r,my-r,2*r,2*r);
+    }else{
+      ctx.fillStyle="#ff6058";
+      const a=r*0.62, b=r*0.22;
+      ctx.fillRect(mx-a,my-b,2*a,2*b); ctx.fillRect(mx-b,my-a,2*b,2*a);
+    }
+    ctx.restore();
+  }
   function zeichneSprite(ctx,u,x,y,feldspiel){
+    zeichneSpriteKoerper(ctx,u,x,y,feldspiel);
+    if(u&&!u.down&&u.n&&verletztNamen().size>0&&verletztNamen().has(u.n))zeichneVerletztMarke(ctx,u,x,y);
+  }
+  function zeichneSpriteKoerper(ctx,u,x,y,feldspiel){
     // PIXEL-FIGUR VOR DEM BAUKASTEN (02.11., s. PIXEL_FIGUREN oben). Hat der Kaempfer einen
     // geladenen PixelLab-Satz, laeuft er durch den Vollbild-Zweig unten (dort, wo auch die
     // Requisiten fuer Fremdkoerper haengen: Hantel, Kufe, Mikrofon, Schlaeger, Degen ...),
@@ -12222,6 +12258,7 @@
     lwNeuesSpiel(); // LAUFWEG-MODUL: Zustand/Zaehler je Spiel neu (WeakMap-Generation)
     tfNeuesSpiel(); // TEAMFOUL-/BONUS-MODUL
     bkFxNeuesSpiel(); // EFFEKT-/TON-MODUL
+    bbNeuesSpiel(); // BASKETBALL-REGEL "DEFENSE" (28.11.) und Defense-Zaehler (Stufe 0)
     // ENDSTAND-OVERLAY-WAECHTER (Broadcast-Audit Runde 2, Punkt 4, 30.09.): dasselbe
     // Einmal-Melden-Muster wie `buehneEndeGemeldet`/`bahnEndeGemeldet` (s. dort) -- ohne
     // diese Bremse wuerde updateHudFeldspiel() das #endstand-Overlay bei JEDEM Frame nach
@@ -12341,7 +12378,7 @@
       // offizielle Matrix zurueck. `produktionsWert`/`p.d.football`/`BASIS_JE_DISC.football`
       // liefern damit alle dieselbe, matrixbasierte Rangfolge — eine Zeile, eine Quelle.
       const basisWert=p.d[feldspielDisc]!=null?p.d[feldspielDisc]:gewichtet(p.a,BASIS_JE_DISC[feldspielDisc]||{});
-      return {id:id++,n:p.n,side:seite,seite,vx:0,vy:0,down:false,lunge:0,
+      const spielerNeu={id:id++,n:p.n,side:seite,seite,vx:0,vy:0,down:false,lunge:0,
         // groesse (Skala 1-10, s. groesseFaktor): reine ZEICHEN-Angabe fuer zeichneSprite,
         // faehrt in KEINE hier oben schon berechnete Zahl ein (eig/R2 stehen VOR dieser
         // Zeile fest) — kann also nichts an TDM/Formkarte/Slot-Rechnung aendern.
@@ -12407,6 +12444,10 @@
         // Feldpositionswert. Ausserhalb von Football immer 0 und ungelesen.
         epa:0,
         x:0,y:0};
+      // BASKETBALL-REGEL "DEFENSE" (28.11.): Antizipation der Help Defense -- zweites Rezept auf denselben Attributen
+      // (inkl. Slot-/Form-Aufschlag), in der WeakMap statt am Spielerobjekt (Fingerabdruck).
+      if(bbR)bbDef(spielerNeu).antiz=mische({a:attr},bbR.antiz);
+      return spielerNeu;
     };
     FSTEAM=[mine.map((p,i)=>bauSpieler(p,0,i)), gegner.map((o,i)=>bauSpieler(o,1,i))];
     FSTEAM.forEach((team,side)=>team.forEach((u,i)=>{
@@ -12963,6 +13004,8 @@
   // 0, wo die Disziplin kein Puste-Rezept fuehrt — dann bleibt die ganze Mechanik still.
   function pusteMaxVon(R2){
     const P=FB().puste;
+    // BASKETBALL-REGEL "DEFENSE" (B5): Vorrat flacher (jeAusdauer 1,42 -> 1,1), Wirkung unter 30 % steiler (s. bbMuede).
+    if(P&&bbR)return Math.round(bbR.pusteBasis+(R2.AUSDAUER||50)*bbR.pusteJeAusdauer);
     return P?Math.round(P.basis+(R2.AUSDAUER||50)*P.jeAusdauer):0;
   }
   function pusteTick(u,dt){
@@ -12973,12 +13016,21 @@
     const regen=P.regen*(aufDemEis(u)?1:(P.strafbankRegen??1));
     // Ballfuehrung kostet (nur Basketball-Rezept: `ballJeSek` fehlt bei Hockey, dort ist die Zeile rechnerisch nicht da).
     const ball=(P.ballJeSek&&u.hatBall)?P.ballJeSek*dt:0;
-    u.puste=Math.max(0,Math.min(u.pusteMax,u.puste+regen*dt-weg*P.jePx-ball));
+    // BASKETBALL-REGEL "DEFENSE" (B5): Sprints im Konter und Druck-Deckung kosten zusaetzlich; wer ausser Puste im
+    // eigenen Angriff ohne Ball steht, parkt und erholt sich schneller (Verschnaufen, automatisch).
+    let extra=0, regenMul=1;
+    if(bbR&&fsLive){
+      if(fsLive.fastbreak&&fsT<fsLive.fastbreak.bis)extra+=bbR.konterJeSek*dt;
+      const t=fsLive.ball&&fsLive.ball.traeger;
+      if(t&&u.deckt===t&&dist(u,t)<BEDRAENGT_RADIUS)extra+=bbR.druckJeSek*dt;
+      if(fsLive.amBall===u.side&&!u.hatBall&&u.puste/u.pusteMax<bbR.schwelle)regenMul=bbR.parkRegenMul;
+    }
+    u.puste=Math.max(0,Math.min(u.pusteMax,u.puste+regen*regenMul*dt-weg*P.jePx-ball-extra));
     if(u.puste<u.pusteMin)u.pusteMin=u.puste;
-    // Ticker-Hinweis (nur Anzeige): einmal, wenn die Puste unter 25 % faellt; erst nach der Erholung ueber 55 % wieder.
+    // Ticker-Hinweis (nur Anzeige): einmal, wenn die Puste unter 25 % (Regel "defense": 30 %) faellt; erst nach der Erholung ueber 55 % wieder.
     if(P.ballJeSek!=null){
       const anteil=u.puste/u.pusteMax;
-      if(anteil<0.25&&!BB_PUSTE_MUEDE.has(u)){ BB_PUSTE_MUEDE.add(u); feedRoutine(u.side,u.n+" ist außer Puste."); }
+      if(anteil<(bbR?bbR.schwelle:0.25)&&!BB_PUSTE_MUEDE.has(u)){ BB_PUSTE_MUEDE.add(u); feedRoutine(u.side,u.n+" ist außer Puste."); }
       else if(anteil>0.55)BB_PUSTE_MUEDE.delete(u);
     }
   }
@@ -13338,6 +13390,216 @@
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.basketball;
     return f==="alt"?false:BB_PUSTE.an;
   }
+
+  // ===================================================================================
+  // BASKETBALL-REGEL "DEFENSE" (28.11., Konzept docs/design/basketball-konzept-28-11.md, Bau und Messung
+  // docs/design/basketball-bau-28-11.md). Chris am 27.11.: „defense passiert quasi nix bzw wird nicht getrackt?",
+  // „Lune ist n star mit >80 aber ist auch help defense ... defensiv ne menace ... offensiv nicht jeden 3er von
+  // sonstwo", „ausdauer soll sich noch bisschen mehr auswirken ... fast break ... anfälliger für TOs".
+  //
+  // EIN STEMPEL FUER DAS GANZE PAKET (Stufen 1 bis 3 des Konzepts), alles hinter `bbR` (gesetzt je Spiel in
+  // bauFeldspiel, null = heutige Regel "puste" Zeichen fuer Zeichen):
+  //   B2 xStop      der Decker bekommt bei JEDEM gestoerten Wurf gutgeschrieben, um wie viel er die Trefferchance
+  //                 gesenkt hat (Chance-Abzug x Punkte), egal ob der Wurf faellt -- viele leise Gutschriften wie die
+  //                 halbe Erwartungs-Buchung der Koerbe. Dazu Offensivfoul gezogen und abgefaelschter Pass.
+  //   B3 Rollen     FELDSPIEL_ROLLEN[disziplin][slot]: Fokus, Verhalten, Wurfprofil. Help Defense ist freier
+  //                 Verteidiger mit einem eigenen Antizipations-Rezept (gleiche Attribute, kein neues Matrixgewicht),
+  //                 Rim Pressure schuetzt den Ring, Perimeter stoert Dreier; Dreier ausserhalb der Rolle nur offen und
+  //                 mit Abschlag.
+  //   B4 Ballverl.  Steal am Mann staerker, Schrittfehler/Ball im Aus unter Druck, Offensivfoul (Help Defense).
+  //   B5 Puste      "ausser Puste" unter 30 %: Ballsicherheit, Deckung und Rueckweg leiden, Konter gegen muede Teams.
+  // Rueckweg: Stempel `seasonState.basketballRegel` (lib/resolve/basketball-regel.ts), Schalter OLY_BASKETBALL_REGEL=puste;
+  // der Motor liest das Format aus dem Kader-Umschlag (`formatByDisciplineId.basketball`: "alt" = alte Puste-Regel,
+  // "neu" = Puste-Regel vom 22.11. ohne Defense, "defense" oder fehlend = diese Regel). Messhebel `basketballRegel()`.
+  // ===================================================================================
+  const BB_REGEL_KONSTANTE={an:true,
+    // B2 -- leise Abwehr-Werte. `xStop` ist das Gewicht der erwarteten verhinderten Punkte im Spielerwert.
+    xStop:1.2, xStopRel:0, abgefaelscht:0.04, abfRadius:0.55, offFoulWert:1.5, xAnteil:0.5,
+    // B3 -- Rollen. Antizipation (Help Defense): Awareness 40, Spirit 30, Intelligenz 20, Speed 10.
+    antiz:{awareness:40,spirit:30,intelligence:20,speed:10},
+    hilfeRadiusMul:1.55, hilfeLoesenMul:1.7, hilfeFenster:1.3, hilfeCd:0.9, hilfeK:0.011, hilfeMin:0.10, hilfeMax:0.78,
+    hilfeAbwehrMix:0.5, helferK:0.008, hilfePasslinie:1.4, hilfeSteal:true, hilfeRing:true, rollen:true, kontestAntiz:0.3, antizVersatz:12.3,
+    ringRadius:46, ringMalus:0.10, ringBlockPlus:0.10,
+    perimeterFern:1.15, perimeterSteal:1.15, clutchKontest:0.92,
+    dreierOffenPx:44, dreierAbschlag:0.07,
+    // B6 -- Wurfquoten (Mittelweg NBA/FIBA), Aufschlag auf die Grundlage der Wurfart.
+    lage:{dunk:0, nah:0, mit:0.05, fern:0.02},
+    // B4 -- Ballverluste.
+    stealSkala:0.30, schrittBasis:0.0055, schrittAufbauK:0.018, schrittDruckPx:40,
+    offFoulBasis:0.16, offFoulK:0.006, offFoulRadius:36,
+    // B5 -- Puste.
+    pusteBasis:34, pusteJeAusdauer:1.1, schwelle:0.30, toMul:1.5, kontestMul:0.80, rueckwegMul:0.85,
+    konterJeSek:0.12, druckJeSek:0.15, parkRegenMul:1.7, konterDauer:4.5, konterAusbruchPlus:0.10,
+    fastbreakTempo:8
+  };
+  let BB_REGEL={...BB_REGEL_KONSTANTE,antiz:{...BB_REGEL_KONSTANTE.antiz},lage:{...BB_REGEL_KONSTANTE.lage}};
+  let BB_REGEL_EXPLIZIT=false;
+  // Die Regel DIESES Spiels (null = heutige Regel). Gesetzt in bauFeldspiel, bevor die Spieler gebaut werden.
+  let bbR=null;
+  function bbRegelAn(){
+    if(!bbPusteAn())return false;  // ohne Puste-Regel (Rueckweg "alt") gibt es auch keine Defense-Regel
+    if(BB_REGEL_EXPLIZIT)return BB_REGEL.an;
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.basketball;
+    return (f==="alt"||f==="neu"||f==="puste")?false:BB_REGEL.an;
+  }
+  // GEMEINSAME ROLLENTABELLE DER FELDSPIELE (docs/design/rollen-wirkung-hockey-28-11.md Abschnitt 4). Gelesen wird
+  // heute nur der Basketball-Teil; Hockey steht als Daten daneben (Fokus je Slot), damit der Hockey-Bau dieselbe
+  // Tabelle fuellt statt eine zweite zu bauen. `dreier`: "frei" (Schuetze) | "offen" (nur offen oder gegen die Uhr);
+  // `abschlag`: Dreier ausserhalb des Rollenprofils mit Quotenabschlag.
+  const FELDSPIEL_ROLLEN={
+    basketball:{
+      floorgeneral:{fokus:"aufbau",   dreier:"frei",  primaer:"AUFBAU",       neben:"TECHNIK"},
+      rimpressure: {fokus:"abwehr",   dreier:"offen", abschlag:true, ring:true, primaer:"ABWEHR+ZWEITCHANCE", neben:"SCHUSS_NAH"},
+      perimeter:   {fokus:"abschluss",dreier:"frei",  eng:true,  primaer:"ABWEHR", neben:"LAUFTEMPO"},
+      helpdefense: {fokus:"abwehr",   dreier:"offen", abschlag:true, hilfe:true, primaer:"ANTIZIPATION", neben:"ABWEHR"},
+      clutchshot:  {fokus:"abschluss",dreier:"frei",  sparen:true, primaer:"SCHUSS_FERN", neben:"ABSCHLUSS"},
+      fastbreak:   {fokus:"abschluss",dreier:"offen", konter:true, primaer:"LAUFTEMPO", neben:"AUFBAU"}
+    },
+    hockey:{
+      slotfinisher:{fokus:"abschluss"}, powerforward:{fokus:"abschluss"},
+      playmaker:{fokus:"aufbau"}, transitionrunner:{fokus:"aufbau"},
+      defensivewall:{fokus:"abwehr"}, goaltender:{fokus:"tor"}
+    }
+  };
+  const bbRolle=(u)=>(bbR&&bbR.rollen!==false&&u&&u.slotId&&FELDSPIEL_ROLLEN.basketball[u.slotId])||null;
+  // ZAEHLER OHNE SPIELERFELD (Fingerabdruck: ein neues Feld am Spielerobjekt landet im Protokoll). Je Spieler die
+  // Defense-Summen, je Ereignis (Objekt in fsZuege) die Zusatzangaben fuer den Boxscore -- die Anzeige liest die
+  // Ereignisse bis fsZeiger (gezeigt = gebucht, auch beim Vor- und Zurueckspulen).
+  let BB_DEF=new WeakMap(), BB_EVT=new WeakMap(), BB_TEAM=null;
+  const bbDef=(u)=>{ let d=BB_DEF.get(u); if(!d){ d={xstop:0,offFoulGez:0,abgefaelscht:0,antiz:0,xsteal:0,xblock:0,xto:0}; BB_DEF.set(u,d); } return d; };
+  const bbMuede=(u)=>!!(bbR&&u&&u.pusteMax>0&&u.puste/u.pusteMax<bbR.schwelle);
+  // Wirksame Abwehr einer Rolle: die Help Defense liest im Hilfe-Einsatz ihre Antizipation (Primaerweg) neben ABWEHR.
+  const bbAbwehrHilfe=(v)=>{ const r=bbRolle(v); if(!r||!r.hilfe)return v.ABWEHR; const a=bbDef(v).antiz||v.ABWEHR;
+    return (1-bbR.hilfeAbwehrMix)*v.ABWEHR+bbR.hilfeAbwehrMix*a; };
+  // Der Stoer-Kontext des naechsten Wurfs (entscheideBallaktion -> wirf -> Flug). Einmal gelesen, dann geleert.
+  let bbWurfKtx=null;
+  // Wurfquote nach Wurfart (B6) und Abschlag fuer den Dreier ausserhalb des Rollenprofils (B3). Ohne Regel 0.
+  function bbLageZusatz(u,tier){
+    if(!bbR||!tier)return 0;
+    let z=bbR.lage[tier]||0;
+    const r=bbRolle(u);
+    if(r&&r.abschlag&&tier==="fern")z-=bbR.dreierAbschlag;
+    return z;
+  }
+  // Ein Ballverlust, nach dem der Gegner per Einwurf angreift (kein Konter): Schrittfehler/Ball im Aus.
+  function bbEigenerFehler(u,decker){
+    u.verluste++;
+    u.hatBall=false; fsLive.ball.traeger=null; u.frischerPassVon=null;
+    const art=(decker&&dist(u,decker)<BEDRAENGT_RADIUS)?"schritt":"aus";
+    const evt=logZug(u.side,"turnover",{spieler:u});
+    BB_EVT.set(evt,{toArt:art});
+    feed(u.side,u.n+(art==="schritt"?" macht unter Druck einen Schrittfehler — Ballverlust.":" tritt ins Aus — Ballverlust.")
+      +(bbMuede(u)?" (außer Puste)":""));
+    if(!stumm)schwebe({x:0,y:0,txt:art==="schritt"?"SCHRITTE!":"AUS!",life:1.0,crit:true,_spieler:u.id});
+    naechsterAngriff(1-u.side);
+  }
+  // OFFENSIVFOUL (B4, Markenzeichen der Help Defense): ein Helfer steht am Zug zum Korb vor dem Ballfuehrer
+  // (naeher am Korb, innerhalb `offFoulRadius`). Chance aus Antizipation gegen TECHNIK des Angreifers.
+  function bbOffensivfoul(u,decker){
+    const korb={x:korbXVon(u.side),y:H/2}, dU=dist(u,korb);
+    let helfer=null;
+    for(const v of FSTEAM[1-u.side]){
+      const r=bbRolle(v);
+      if(!r||!r.hilfe||v===decker)continue;
+      if(dist(u,v)<bbR.offFoulRadius&&dist(v,korb)<dU&&(!helfer||bbDef(v).antiz>bbDef(helfer).antiz))helfer=v;
+    }
+    if(!helfer)return false;
+    const p=Math.max(0.03,Math.min(0.40,bbR.offFoulBasis+((bbDef(helfer).antiz||helfer.ABWEHR)-u.TECHNIK)*bbR.offFoulK))
+      *(bbMuede(u)?bbR.toMul:1);
+    bbDef(u).xto+=p;  // Erwartungs-Buchung (B2), kein rr()
+    if(rr()>=p)return false;
+    u.verluste++; u.fouls++; bbDef(helfer).offFoulGez++;
+    u.hatBall=false; fsLive.ball.traeger=null; u.frischerPassVon=null;
+    helfer.lunge=0.4;
+    const evt=logZug(helfer.side,"turnover",{spieler:u});
+    BB_EVT.set(evt,{toArt:"offensivfoul",gezogen:helfer});
+    feed(helfer.side,helfer.n+" steht und zieht das Offensivfoul von "+u.n+"!",true,undefined,"offensivfoul");
+    if(!stumm)schwebe({x:0,y:0,txt:"OFFENSIVFOUL!",life:1.3,crit:true,_def:true,_spieler:helfer.id});
+    schiriPfeift(u,helfer);
+    naechsterAngriff(helfer.side);
+    return true;
+  }
+  // Der Chance-Abzug eines Wurfs durch die Stoerer (ohne Stoerung minus mit), optional NETTO gegen einen Liga-Mittel-
+  // Verteidiger am selben Abstand (`xStopRel` = Anteil, der abgezogen wird): dann zaehlt vor allem, WIE GUT einer stoert,
+  // und weniger, wie oft sein Mann wirft. Rein rechnerisch, kein rr().
+  function bbAbzugNetto(k,lage,skillTeil,tier){
+    const ohne=steilerMake(lage+k.make,skillTeil,tier), mit=steilerMake(lage,skillTeil,tier);
+    const abzug=Math.max(0,ohne-mit);
+    const lam=bbR.xStopRel||0;
+    if(!(lam>0))return abzug;
+    const mittel=Math.max(0,ohne-steilerMake(lage+k.make-k.makeMittel,skillTeil,tier));
+    return abzug-lam*mittel;
+  }
+  // Ein Wurf ist aufgeloest (Treffer, Fehlwurf, Block): Stoerung fuer den Boxscore am Ereignis festhalten und, mit der
+  // Regel, die xStop-Gutschrift verbuchen (Chance-Abzug x Punkte, nach Stoer-Anteil verteilt).
+  function bbWurfBuchen(flug,evt,treffer){
+    if(feldspielDisc!=="basketball"||!evt||!flug)return;
+    const info={fern:!!flug.fern,tier:flug.tier||null,offen:!(flug.deckerAbstandBeiWurf!=null&&flug.deckerAbstandBeiWurf<BEDRAENGT_RADIUS)&&!flug.gedoppeltBeiWurf,treffer:!!treffer,primaer:flug.blockKandidat||null,xs:null,
+      konterMuede:!!flug.bbKonterMuede};
+    const x=flug.bbX;
+    if(bbR&&x&&x.make>0&&x.abzug!==0){
+      info.xs=[];
+      let bester=null, besterW=0;
+      for(const [wer,teil] of [[x.decker,x.teilDecker],[x.helfer,x.teilHelfer],[x.ring,x.teilRing]]){
+        if(!wer||!(teil>0))continue;
+        const w=x.abzug*flug.punkte*teil/x.make;
+        bbDef(wer).xstop+=w; info.xs.push([wer,w]);
+        if(teil>besterW){ bester=wer; besterW=teil; }
+      }
+      if(bester)info.primaer=bester;  // Regel "defense": der Hauptstoerer (groesster Anteil) bekommt Stop und Gegner-FG%
+    }
+    BB_EVT.set(evt,info);
+  }
+  // DIE DEFENSE-ZAHLEN DES BOXSCORES, aus den Ereignissen bis fsZeiger (spoilerfrei, gezeigt = gebucht).
+  function bbDefBisher(){
+    const neuT=()=>({fb:0,nachTo:0,konterMuede:0,to:0,toArt:{},gest:0,stops:0,p3V:0,p3T:0,oreb:0,dreb:0,tierV:{},tierT:{},p3OffenV:0,p3OffenT:0,p3GestV:0,p3GestT:0});
+    const sp=new Map(), team=[neuT(),neuT()];
+    const s=(u)=>{ if(!sp.has(u.id))sp.set(u.id,{gest:0,stops:0,dfgV:0,dfgT:0,oreb:0,dreb:0,p3V:0,p3T:0,offFoulGez:0,xstop:0});
+      return sp.get(u.id); };
+    let ausTo=-1;  // die Seite, die gerade einen Ballbesitz nach gegnerischem Ballverlust spielt
+    for(const e of fsZuege.slice(0,fsZeiger)){
+      const info=BB_EVT.get(e)||null;
+      if(e.art==="treffer"&&!e.freiwurf){
+        if(e.imFastbreakBeiWurf)team[e.seite].fb+=e.punkte;
+        if(info&&info.konterMuede)team[e.seite].konterMuede+=e.punkte;
+        if(ausTo===e.seite)team[e.seite].nachTo+=e.punkte;
+        ausTo=-1;
+      } else if(e.art==="treffer"&&e.freiwurf&&ausTo===e.seite)team[e.seite].nachTo+=e.punkte;
+      if(e.art==="rebound"){
+        const r=e.rebounder||e.spieler;
+        if(e.offensiv){ s(r).oreb++; team[r.side].oreb++; }
+        else { s(r).dreb++; team[r.side].dreb++; if(ausTo!==r.side)ausTo=-1; }
+      }
+      if(e.art==="steal"||e.art==="turnover"){
+        const verlierer=e.spieler; team[verlierer.side].to++;
+        const art=(info&&info.toArt)||(e.art==="steal"?"abgefangen":"fehlpass");
+        team[verlierer.side].toArt[art]=(team[verlierer.side].toArt[art]||0)+1;
+        if(info&&info.gezogen)s(info.gezogen).offFoulGez++;
+        ausTo=1-verlierer.side;
+      }
+      if(info&&(e.art==="treffer"||e.art==="fehlwurf"||e.art==="block")&&e.spieler){
+        const seite=e.spieler.side;
+        if(info.fern){ s(e.spieler).p3V++; team[seite].p3V++; if(info.treffer){ s(e.spieler).p3T++; team[seite].p3T++; }
+          const k=info.offen?"p3Offen":"p3Gest"; team[seite][k+"V"]++; if(info.treffer)team[seite][k+"T"]++; }
+        const ti=info.tier||"?"; team[seite].tierV[ti]=(team[seite].tierV[ti]||0)+1; if(info.treffer)team[seite].tierT[ti]=(team[seite].tierT[ti]||0)+1;
+        if(info.primaer){
+          const d=s(info.primaer); d.gest++; d.dfgV++; team[info.primaer.side].gest++;
+          if(info.treffer)d.dfgT++; else { d.stops++; team[info.primaer.side].stops++; }
+        }
+        if(info.xs)for(const [wer,w] of info.xs)s(wer).xstop+=w;
+      }
+    }
+    return {spieler:sp,team};
+  }
+  // Wirksame Deckungsstaerke am Mann (B2/B3): Athletik (ABWEHR) plus Antizipation (`kontestAntiz` Anteil) -- Deckung liest
+  // damit auch Awareness/Spirit/Intelligenz, die Attribute, die heute unter ihrem Matrixgewicht liegen.
+  const bbDeckAbwehr=(v)=>{ const a=bbDef(v).antiz; return a?(1-bbR.kontestAntiz)*v.ABWEHR+bbR.kontestAntiz*(a-bbR.antizVersatz):v.ABWEHR; };
+  const BB_TO_WORT={abgefangen:"abgefangen",amMann:"am Mann",fehlpass:"Fehlpass",schritt:"Schritte",aus:"Aus",offensivfoul:"Offensivfoul"};
+  function bbNeuesSpiel(){
+    bbR=(feldspielDisc==="basketball"&&bbRegelAn())?BB_REGEL:null;
+    BB_DEF=new WeakMap(); BB_EVT=new WeakMap();
+    BB_TEAM={konterPkt:[0,0], nachToPkt:[0,0], toArt:[{},{}], letzterTo:[-99,-99], konter:[0,0]};
+  }
   // TORWART-REGEL (22.11., docs/design/hockey-torwart-22-11.md): zwei Aenderungen an dem, was ein Torwart halten
   // kann, beide nur ueber Attribute, die die Matrix schon gewichtet.
   //   gueteEig   Nebenweg ueber die Eignung. PARADE (awareness/will/determination/health/dexterity) hat auf der
@@ -13654,9 +13916,19 @@
       // 3, scripts/messe-arena-einfluss.mjs basketball): kleines, additives Gewicht fuer
       // einen Kanal, der nicht ueber das eigene Wurfvolumen laeuft (s. GRAVITY_ASSIST_GEWICHT
       // oben bei den Konstanten).
-      return fgPunkte*0.5+(u.xp||0)*0.5+ftPunkte
+      const basis=fgPunkte*0.5+(u.xp||0)*0.5+ftPunkte
             +u.assists*1.0+u.rebounds*1.2+(u.steals+u.bloecke)*1.5-u.verluste*0.8
             +(u.gravityAssist||0)*GRAVITY_ASSIST_GEWICHT;
+      // BASKETBALL-REGEL "DEFENSE" (B2, 28.11.): erwartete verhinderte Punkte, gezogene Offensivfouls, abgefaelschte Paesse.
+      // Ohne die Regel (bbR null) steht hier zeichengleich die alte Formel.
+      if(!bbR)return basis;
+      const d=BB_DEF.get(u);
+      if(!d)return basis;
+      // Steals, Blocks und Ballverluste zum Anteil `xAnteil` als Erwartungswert gebucht (dieselbe Bauform wie die Koerbe:
+      // gleicher Erwartungswert, weniger Muenzwurf): jeder Steal-Versuch, jede Block-Chance, jedes Ballverlust-Risiko zaehlt leise mit.
+      const a=bbR.xAnteil;
+      return basis-a*((u.steals+u.bloecke)*1.5-u.verluste*0.8)+a*((d.xsteal+d.xblock)*1.5-d.xto*0.8)
+        +d.xstop*bbR.xStop+d.offFoulGez*bbR.offFoulWert+d.abgefaelscht*bbR.abgefaelscht;
     }
     return u.punkte+u.assists*1.0+u.rebounds*1.2+(u.steals+u.bloecke)*1.5-u.verluste*0.8;
   }
@@ -15387,8 +15659,10 @@
   }
 
   function logZug(seite,art,extra){
-    fsZuege.push(Object.assign({seite,art},extra));
+    const e=Object.assign({seite,art},extra);
+    fsZuege.push(e);
     fsZeiger=fsZuege.length;
+    return e;  // fuer BB_EVT (Basketball-Defense-Zaehler, 28.11.); kein Aufrufer vor dem 28.11. liest das
   }
 
   // "SPIEL DES TAGES" — DREI MOMENTE (Fable-Konzeptpapier docs/design/fable-ideen-feldspiel-
@@ -15692,6 +15966,17 @@
     const naheVerteidiger=FSTEAM[1-u.side].filter(v=>!stehtImTor(v)&&dist(u,v)<BEDRAENGT_RADIUS);
     const gedoppelt=naheVerteidiger.length>=2;
     const imFastbreak=fsLive.fastbreak&&fsLive.fastbreak.seite===u.side&&fsT<fsLive.fastbreak.bis;
+    // BASKETBALL-REGEL "DEFENSE" (B4/B5, 28.11.): eigener Fehler unter Druck oder ohne Puste (Schrittfehler, Ball im Aus).
+    // Haengt an AUFBAU (Ballsicherheit) gegen den Druck des Deckers; ausser Puste steigt die Chance. Ohne Regel kein rr().
+    if(bbR&&!erzwingen&&team.length>0){
+      const druck=deckerAbstand<bbR.schrittDruckPx?(1-deckerAbstand/bbR.schrittDruckPx)*(gedoppelt?2:1):0;
+      const muede=bbMuede(u);
+      if(druck>0||muede){
+        const p=bbR.schrittBasis*(druck+(muede?0.5:0))*Math.max(0.3,1+(50-u.AUFBAU)*bbR.schrittAufbauK)*(muede?bbR.toMul:1);
+        bbDef(u).xto+=p;  // Erwartungs-Buchung (B2), kein rr()
+        if(rr()<p){ bbEigenerFehler(u,decker); return; }
+      }
+    }
     // Live-Bedraengnis statt eines pauschalen Fernwurf-Abzugs: wer wirklich dicht dran
     // ist, senkt die Erfolgschance zusaetzlich — das gab es im Vorab-Modell nicht, weil
     // dort nie ein tatsaechlicher Deckerabstand vorlag. Im Fastbreak (Fables Fund) ist
@@ -15727,7 +16012,7 @@
     // Alt waeren es 1,126 bzw. 0,766 gewesen — unabhaengig davon, WER wirft.
     const kontestFaktor=decker
       ?Math.max(KONTEST_MIN,Math.min(KONTEST_MAX,
-        0.7+(KONTEST_PIVOT+decker.ABWEHR
+        0.7+(KONTEST_PIVOT+(bbR?bbDeckAbwehr(decker):decker.ABWEHR)
              -schussSkillFuer(u,tier||klassifiziereWurfdistanz(zumKorb,true,querL)))*KONTEST_K))
       :1;
     // BUGFIX (Bedraengnis-Bugfix-Runde, 26.08., s. Bericht): gemessen ueber 400 Spiele/
@@ -15764,7 +16049,45 @@
     // DOPPELN: eigener, deutlich haerterer Term (nicht nur eine Verstaerkung von
     // kontestFaktor) — zwei Verteidiger sind mehr als ein staerkerer einer.
     const doppelMalus=gedoppelt?0.26:0; // PLATZHALTER, s. Bericht
-    const bedraengnisMake=bedraengnisGate*kontestFaktor+doppelMalus;
+    let bedraengnisMake=bedraengnisGate*kontestFaktor+doppelMalus;
+    // BASKETBALL-REGEL "DEFENSE" (B3/B5, 28.11.): wer wie stark stoert. Der Decker stoert nach Rolle (Perimeter
+    // staerker gegen den Dreier, Clutch Shot spart Kraft) und Puste (ausser Puste schwaecher); der Helfer beim
+    // Doppeln nach seiner wirksamen Abwehr (Help Defense: Antizipation); der Ringschuetze (Rim Pressure) stoert
+    // Wuerfe am Korb, auch wenn er nicht der Decker ist. `bbKtx` traegt die Anteile fuer die xStop-Gutschrift.
+    // Ohne die Regel bleibt `bedraengnisMake` die Zeile darueber und `bbKtx` null.
+    let bbKtx=null;
+    if(bbR){
+      const tierK=tier||klassifiziereWurfdistanz(zumKorb,true,querL);
+      const rD=bbRolle(decker);
+      let kMul=1;
+      if(decker){
+        if(rD&&rD.eng&&tierK==="fern")kMul*=bbR.perimeterFern;
+        if(rD&&rD.sparen)kMul*=bbR.clutchKontest;
+        if(bbMuede(decker))kMul*=bbR.kontestMul;
+      }
+      const teilDecker=bedraengnisGate*kontestFaktor*kMul;
+      let helfer=null, teilHelfer=0;
+      if(gedoppelt){
+        for(const v of naheVerteidiger)if(v!==decker&&(!helfer||bbAbwehrHilfe(v)>bbAbwehrHilfe(helfer)))helfer=v;
+        const hf=helfer?Math.max(0.7,Math.min(1.35,1+(bbAbwehrHilfe(helfer)-ABWEHR_MITTEL)*bbR.helferK))*(bbMuede(helfer)?bbR.kontestMul:1):1;
+        teilHelfer=doppelMalus*hf;
+      }
+      let ring=null, teilRing=0;
+      if(tierK==="dunk"||tierK==="nah"){
+        for(const v of FSTEAM[1-u.side]){
+          const rv=bbRolle(v);
+          if(!rv||!(rv.ring||(rv.hilfe&&bbR.hilfeRing))||v===decker||v===helfer)continue;
+          if(dist(u,v)<bbR.ringRadius){ ring=v; break; }
+        }
+        if(ring)teilRing=bbR.ringMalus*Math.max(0.6,Math.min(1.4,1+(ring.ABWEHR-ABWEHR_MITTEL)*0.008))*(bbMuede(ring)?bbR.kontestMul:1);
+      }
+      bedraengnisMake=teilDecker+teilHelfer+teilRing;
+      const kontestMittel=decker?Math.max(KONTEST_MIN,Math.min(KONTEST_MAX,0.7+(KONTEST_PIVOT+ABWEHR_MITTEL-schussSkillFuer(u,tierK))*KONTEST_K)):1;
+      const makeMittel=bedraengnisGate*kontestMittel+(gedoppelt?doppelMalus:0)+(ring?bbR.ringMalus:0);
+      bbKtx={decker:teilDecker>0?decker:null,teilDecker,helfer,teilHelfer,ring,teilRing,make:bedraengnisMake,makeMittel};
+    }
+    // Der Block-/Foul-Kandidat: wie bisher der Decker, wenn er stoert; mit der Regel sonst der Ringschuetze.
+    const blockKandidatWurf=(bedraengnisGate>0||gedoppelt)?decker:(bbKtx&&bbKtx.ring?bbKtx.ring:null);
     //
     // AUFTRAG 3, FG%-UNTERDRUECKUNG-RUNDE (01.09., docs/design/battle-mode-nba2k-modell-
     // plan.md §10 "Was offen bleibt"): Punkt-Unterdrueckung gegen starke Decker erreicht ihr
@@ -15845,7 +16168,11 @@
     const imAusbruch=fsT<(u.ausbruchBis||0);
     const suchtPass=!erzwingen&&team.length>1&&rr()<Math.min(0.35,Math.max(0,(u.AUFBAU-55)*0.0080))*(imAusbruch?AUSBRUCH_SUCHT_PASS_MUL:1);
 
-    if(tier&&!suchtPass){
+    // BASKETBALL-REGEL "DEFENSE" (B3 Wurfprofil): wer laut Rolle kein Schuetze ist, nimmt den Dreier nur offen
+    // (Decker weiter als `dreierOffenPx`) oder gegen die Uhr; sonst faellt er in die Pass-/Spielzug-Logik durch.
+    const bbDreierVerzicht=!!(bbR&&tier==="fern"&&!erzwingen&&deckerAbstand<bbR.dreierOffenPx
+      &&(()=>{ const r=bbRolle(u); return r&&r.dreier==="offen"; })());
+    if(tier&&!suchtPass&&!bbDreierVerzicht){
       // SHOT-SELECTION: nicht jeder Wurf in Reichweite wird auch genommen — bisher der
       // mechanischste Moment der Engine (Fables Fund). Die Wurfqualitaet (dieselbe
       // Erfolgsformel wie zuvor) muss eine mit der Zeit IN Wurfreichweite sinkende
@@ -15898,8 +16225,9 @@
       // ueber den KURVE_BASKETBALL-Rueckfall, s. Kommentar bei KURVE_BASKETBALL oben).
       const skillTeil=skillTeilFuer(u,tier);
       const lage=lageBasisFuer(tier)-bedraengnisMake+(imFastbreak?0.12:0)
-        +(istHockey()?hockeyPassQualBonus(u,moeglicherAssist):0);
+        +(istHockey()?hockeyPassQualBonus(u,moeglicherAssist):0)+bbLageZusatz(u,tier);
       const technikMake=steilerMake(lage,skillTeil,tier);
+      const bbAbzugMake=bbKtx?bbAbzugNetto(bbKtx,lage,skillTeil,tier):0;
       // EINGRIFF (d), zweiter Teil: die bisher als Literal "4" eingebettete Abbauzeit ist
       // jetzt eine benannte Konstante und kuerzer. Sie ist die zweite Bremse neben der
       // Schussuhr — wer in Reichweite steht, wartete bisher bis zu vier Sekunden auf eine
@@ -15939,7 +16267,10 @@
         return;
       }
       if(technikGate>schwelle){
-        wirf(u,u,art,tier,technikMake,moeglicherAssist,null,(bedraengnisGate>0||gedoppelt)?decker:null);
+        // BASKETBALL-REGEL "DEFENSE" (B4): am Zug zum Korb kann die Help Defense ein Offensivfoul ziehen.
+        if(bbR&&(tier==="dunk"||tier==="nah")&&bbOffensivfoul(u,decker))return;
+        if(bbKtx)bbWurfKtx={...bbKtx,abzug:bbAbzugMake};
+        wirf(u,u,art,tier,technikMake,moeglicherAssist,null,blockKandidatWurf);
         return;
       }
       // Opus-Review-Fund #6 (zweiter Teil): dieser Zweig endete vorher IMMER mit einem
@@ -15962,10 +16293,11 @@
       // die einzige Stelle ohne Aufsteilung, haetten Schussuhr-Wuerfe eine andere
       // Skill-Kopplung als alle anderen — genau die Art Inkonsistenz, die Opus-Review-
       // Fund #4 an dieser Stelle schon einmal aufgedeckt hat.
-      const technik=steilerMake(lageBasisFuer(tierErz)-bedraengnisMake
-        +(istHockey()?hockeyPassQualBonus(u,moeglicherAssist):0),
-        skillTeilFuer(u,tierErz),tierErz);
-      wirf(u,u,art,tierErz,technik,moeglicherAssist,null,(bedraengnisMake>0||gedoppelt)?decker:null);
+      const lageErz=lageBasisFuer(tierErz)-bedraengnisMake
+        +(istHockey()?hockeyPassQualBonus(u,moeglicherAssist):0)+bbLageZusatz(u,tierErz);
+      const technik=steilerMake(lageErz,skillTeilFuer(u,tierErz),tierErz);
+      if(bbKtx)bbWurfKtx={...bbKtx,abzug:bbAbzugNetto(bbKtx,lageErz,skillTeilFuer(u,tierErz),tierErz)};
+      wirf(u,u,art,tierErz,technik,moeglicherAssist,null,bbR?blockKandidatWurf:((bedraengnisMake>0||gedoppelt)?decker:null));
       return;
     }
     if(team.length>1){
@@ -16060,6 +16392,7 @@
   // `schuetze` ist, wem der Wurf gehoert — beim Alley-Oop nicht dieselbe Person, der
   // Ball fliegt direkt zum Korb, der Finisher wird ihn nie kontrollieren.
   function wirf(von,schuetze,art,tier,technik,passgeber,zug,blockKandidat){
+    const bbXWurf=(bbR&&bbWurfKtx)?bbWurfKtx:null; bbWurfKtx=null;
     von.hatBall=false; fsLive.ball.traeger=null;
     // Assist-Fenster schliessen: der Abschluss ist raus, ein zweiter Assist aus demselben
     // Zuspiel darf nicht entstehen (s. ASSIST_FENSTER).
@@ -16166,7 +16499,10 @@
       treffer, tier, fern, punkte:fern?art.punkteFern:art.punkteNah, foul, zumKorbBeiWurf,
       deckerAbstandBeiWurf, deckerLauftempoBeiWurf, imFastbreakBeiWurf, gedoppeltBeiWurf,
       gravityKandidaten,
-      schuetze, passgeber, zug, ziel:schuetze, blockKandidat
+      schuetze, passgeber, zug, ziel:schuetze, blockKandidat,
+      // BASKETBALL-REGEL "DEFENSE" (28.11.): Stoer-Kontext fuer die xStop-Gutschrift und Konter gegen ein muedes Team.
+      ...(bbXWurf?{bbX:bbXWurf}:{}),
+      ...(bbR&&imFastbreakBeiWurf&&fsLive.fastbreak&&fsLive.fastbreak.muede?{bbKonterMuede:true}:{})
     };
     if(laufwegeVon())lwWurfAbsicht(schuetze,tier,zug); // Anzeige + Sonde
   }
@@ -16646,9 +16982,13 @@
     const passlinieSkala=feldspielDisc==="basketball"?BK_PASSLINIE_SKALA:1;
     if(waechter&&minD<passlinieRadius){
       const chance=Math.min(0.32+druckBonus,Math.max(0.03,
-        0.04+(waechter.ABWEHR-50)*0.0025+(passlinieRadius-minD)/passlinieRadius*0.12+druckBonus))
-        *passlinieSkala; // PLATZHALTER
+        0.04+((bbR?bbAbwehrHilfe(waechter):waechter.ABWEHR)-50)*0.0025+(passlinieRadius-minD)/passlinieRadius*0.12+druckBonus))
+        *passlinieSkala*(bbR&&(bbRolle(waechter)||{}).hilfe?bbR.hilfePasslinie:1); // PLATZHALTER
+      if(bbR){ bbDef(waechter).xsteal+=chance; bbDef(von).xto+=chance; }  // Erwartungs-Buchung (B2), kein rr()
       if(rr()<chance)abgefangenVon=waechter;
+      // BASKETBALL-REGEL "DEFENSE" (B2): abgefaelschter Pass (der Waechter stand eng in der Passlinie, ohne abzufangen) --
+      // kleines Gewicht im Spielerwert, kein Wuerfel.
+      else if(bbR&&minD<passlinieRadius*bbR.abfRadius)bbDef(waechter).abgefaelscht++;
     }
     // EIGENER FEHLPASS (Chris' Fund: "Turnovers... nicht nur ueber Steals"): ein
     // Ballverlust OHNE dass ein Verteidiger etwas dafuer tut — der reale Basketball-
@@ -16671,7 +17011,9 @@
     // Steal-Anteil an den Ballverlusten nicht in Richtung der NBA-55%, sondern bleibt nur
     // insgesamt niedriger. Ausserhalb von Basketball (Hockey) bitgleich die alte Formel.
     const fehlpassSkala=feldspielDisc==="basketball"?BK_FEHLPASS_SKALA:1;
-    const eigenerFehler=!abgefangenVon&&rr()<Math.max(0.015*fehlpassSkala,0.05*fehlpassSkala-(von.AUFBAU-50)*0.0016);
+    const pFehler=Math.max(0.015*fehlpassSkala,0.05*fehlpassSkala-(von.AUFBAU-50)*0.0016)*(bbR&&bbMuede(von)?bbR.toMul:1);
+    if(bbR&&!abgefangenVon)bbDef(von).xto+=pFehler;  // Erwartungs-Buchung (B2), kein rr()
+    const eigenerFehler=!abgefangenVon&&rr()<pFehler;
     // PASSDAUER NACH STRECKE, nur im Eishockey. Die feste Drittelsekunde traegt auf einem
     // Basketballcourt, weil dort kein Pass weit ist. Auf der Eisflaeche misst der laengste
     // gemessene Pass 992 px — in 0,3 s waeren das 3300 px/s, also ein Teleport, und genau
@@ -16724,7 +17066,10 @@
     // `proVersuch`, nicht die Form der Formel darueber — AUFBAU, ABWEHR, TEAMGEIST und TRAUBE
     // wirken im selben Verhaeltnis zueinander wie vorher, nur das gesamte Ergebnis ist
     // kleiner. Ausserhalb von Basketball (Hockey) bleibt proVersuch bitgleich die alte Zahl.
-    const proVersuch=(1-Math.pow(basis,1/3))*(feldspielDisc==="basketball"?BK_STEAL_SKALA:1);
+    // BASKETBALL-REGEL "DEFENSE" (B4/B5, 28.11.): Steal am Mann staerker (`stealSkala`), der Perimeter-Decker
+    // macht mehr Druck, ein Ballfuehrer ausser Puste verliert den Ball leichter (`toMul`).
+    const proVersuch=(1-Math.pow(basis,1/3))*(feldspielDisc==="basketball"
+      ?(bbR?bbR.stealSkala*((bbRolle(decker)||{}).eng?bbR.perimeterSteal:1)*(bbMuede(traeger)?bbR.toMul:1):BK_STEAL_SKALA):1);
     // Abklingzeit NACH Disziplin: Basketball bekommt die laengere BK_STEAL_CD (s. oben),
     // Hockeys Stockcheck behaelt die alten, festen 2,0 s unveraendert (PLATZHALTER, kein
     // Jitter, s. Kommentar unten).
@@ -16842,6 +17187,7 @@
         return;
       }
     }
+    if(bbR){ bbDef(decker).xsteal+=proVersuch; bbDef(traeger).xto+=proVersuch; }  // Erwartungs-Buchung (B2), kein rr()
     if(rr()<proVersuch){
       decker.steals++; traeger.verluste++;
       // `wortSteal` statt `wortAbwehr`, wo die Disziplin es fuehrt (Hockey: "Stockcheck"
@@ -16869,7 +17215,8 @@
       // bekommt (s. "+e.punkte" oben). Gleiches Muster, eigene Farbe (_def) — s.
       // Float-Rendering, das jetzt zwischen Angriffs- und Abwehr-Highlight unterscheidet.
       schwebe({x:0,y:0,txt:wortStahl.toUpperCase()+"!",life:1.1,crit:true,_def:true,_spieler:decker.id});
-      logZug(decker.side,"steal",{verteidiger:decker,spieler:traeger});
+      if(feldspielDisc==="basketball")BB_EVT.set(logZug(decker.side,"steal",{verteidiger:decker,spieler:traeger}),{toArt:"amMann"});
+      else logZug(decker.side,"steal",{verteidiger:decker,spieler:traeger});
       if(feldspielDisc==="basketball")bkSfx("ballaufprall.mp3",0.5);
       // Reihenfolge bewusst: naechsterAngriff() -> ballUebernehmen() loescht
       // fsLive.fastbreak bei JEDEM Ballwechsel (Opus-Review-Fund #11) — startFastbreak
@@ -16947,6 +17294,14 @@
 
   function startFastbreak(seite){
     fsLive.fastbreak={seite, bis:fsT+3, ausbrecher:null};
+    // BASKETBALL-REGEL "DEFENSE" (B5): steht beim Gegner einer ausser Puste, laeuft der Konter laenger und der
+    // Ausbruch wird wahrscheinlicher -- muede Teams kassieren einfache Koerbe.
+    let bbMuederGegner=null;
+    if(bbR){
+      for(const g of FSTEAM[1-seite])if(bbMuede(g)){ bbMuederGegner=g; break; }
+      if(bbMuederGegner){ fsLive.fastbreak.bis=fsT+bbR.konterDauer; fsLive.fastbreak.muede=true;
+        feed(seite,bbMuederGegner.n+" ist außer Puste — Konter!"); }
+    }
     if(laufwegeVon())lwZaehle("fastBreaks"); // Sonde diagSpielzuege
     // AUSBRUCH (s. Konstantenblock BEWEGUNGS-DYNAMIK oben). Der Fastbreak selbst gab es
     // schon; was fehlte, war ein Grund, warum ein SCHNELLER Spieler davon mehr hat als
@@ -16963,16 +17318,20 @@
     // Richtung gegnerisches Tor, bei drei gegen drei sogar 80 s.
     const kandidaten=team.filter(u=>!u.hatBall&&!stehtImTor(u)&&aufDemEis(u));
     if(!kandidaten.length||!gegner.length)return;
-    let schnellsterGegner=gegner[0].LAUFTEMPO;
-    for(const g of gegner)if(g.LAUFTEMPO>schnellsterGegner)schnellsterGegner=g.LAUFTEMPO;
+    // BASKETBALL-REGEL "DEFENSE" (B3): die Rolle Fast Break laeuft den Konter (Aufschlag `fastbreakTempo` bei der
+    // Wahl des Ausbrechers); ein Gegner ausser Puste zaehlt mit gebremstem Tempo. Ohne Regel bitgleich LAUFTEMPO.
+    const ltA=(u)=>u.LAUFTEMPO+(bbR&&(bbRolle(u)||{}).konter?bbR.fastbreakTempo:0);
+    const ltG=(g)=>g.LAUFTEMPO*(bbR&&bbMuede(g)?bbR.rueckwegMul:1);
+    let schnellsterGegner=ltG(gegner[0]);
+    for(const g of gegner)if(ltG(g)>schnellsterGegner)schnellsterGegner=ltG(g);
     let bester=kandidaten[0];
-    for(const u of kandidaten)if(u.LAUFTEMPO>bester.LAUFTEMPO)bester=u;
-    const vorsprung=bester.LAUFTEMPO-schnellsterGegner;
+    for(const u of kandidaten)if(ltA(u)>ltA(bester))bester=u;
+    const vorsprung=ltA(bester)-schnellsterGegner;
     // Kein Vorsprung, kein Ausbruch — und ausdruecklich auch KEIN rr()-Wurf: ein Team
     // ohne schnellen Mann laeuft damit exakt die rr()-Folge von vorher.
     if(vorsprung<AUSBRUCH_VORSPRUNG_MIN)return;
-    const chance=Math.min(AUSBRUCH_CHANCE_MAX,
-      AUSBRUCH_CHANCE_BASIS+(vorsprung-AUSBRUCH_VORSPRUNG_MIN)*AUSBRUCH_CHANCE_K);
+    const chance=Math.min(AUSBRUCH_CHANCE_MAX+(bbMuederGegner?bbR.konterAusbruchPlus:0),
+      AUSBRUCH_CHANCE_BASIS+(vorsprung-AUSBRUCH_VORSPRUNG_MIN)*AUSBRUCH_CHANCE_K+(bbMuederGegner?bbR.konterAusbruchPlus:0));
     if(rr()<chance){
       fsLive.fastbreak.ausbrecher=bester;
       bester.ausbruchBis=fsT+AUSBRUCH_FENSTER;
@@ -17251,7 +17610,8 @@
         f.steals++; flug.passgeber.verluste++; f.lunge=0.4;
         feed(f.side,f.n+" fängt den Pass ab — "+art.wortAbwehr+".");
         schwebe({x:0,y:0,txt:"STEAL!",life:1.1,crit:true,_def:true,_spieler:f.id});
-        logZug(f.side,"steal",{verteidiger:f,spieler:flug.passgeber});
+        if(feldspielDisc==="basketball")BB_EVT.set(logZug(f.side,"steal",{verteidiger:f,spieler:flug.passgeber}),{toArt:"abgefangen"});
+        else logZug(f.side,"steal",{verteidiger:f,spieler:flug.passgeber});
         if(feldspielDisc==="basketball")bkSfx("ballaufprall.mp3",0.5);
         fsAktuell={spieler:null,verteidiger:f,passgeber:flug.passgeber,rebounder:null};
         // Reihenfolge bewusst: ballUebernehmen() loescht fsLive.fastbreak bei jedem
@@ -17263,7 +17623,8 @@
       if(flug.eigenerFehler){
         flug.passgeber.verluste++;
         feed(flug.passgeber.side,flug.passgeber.n+" verliert "+(istHockey()?"den Puck":"den Ball")+" — Fehlpass.");
-        logZug(flug.passgeber.side,"turnover",{spieler:flug.passgeber});
+        if(feldspielDisc==="basketball")BB_EVT.set(logZug(flug.passgeber.side,"turnover",{spieler:flug.passgeber}),{toArt:"fehlpass"});
+        else logZug(flug.passgeber.side,"turnover",{spieler:flug.passgeber});
         if(feldspielDisc==="basketball")bkSfx("ballaufprall.mp3",0.4);
         // Loser Ball statt sofortigem Ballwechsel — laeuft ueber dieselbe Rebound-Kampf-
         // Logik wie ein Fehlwurf (s. stepBasketballLive), inklusive Fastbreak fuers Team,
@@ -17344,9 +17705,9 @@
       } else if(vorLauf&&vorLauf.seite!==schuetze.side&&vorLauf.punkte>=8){
         feed(schuetze.side,"Lauf beendet — "+vorLauf.punkte+":0.",true,undefined,"laufGestoppt");
       }
-      logZug(schuetze.side,"treffer",{spieler:schuetze,passgeber:flug.passgeber,punkte:flug.punkte,zug:flug.zug,
+      bbWurfBuchen(flug,logZug(schuetze.side,"treffer",{spieler:schuetze,passgeber:flug.passgeber,punkte:flug.punkte,zug:flug.zug,
         tier:flug.tier,zumKorbBeiWurf:flug.zumKorbBeiWurf,
-        deckerAbstandBeiWurf:flug.deckerAbstandBeiWurf,deckerLauftempoBeiWurf:flug.deckerLauftempoBeiWurf,imFastbreakBeiWurf:flug.imFastbreakBeiWurf,gedoppeltBeiWurf:flug.gedoppeltBeiWurf});
+        deckerAbstandBeiWurf:flug.deckerAbstandBeiWurf,deckerLauftempoBeiWurf:flug.deckerLauftempoBeiWurf,imFastbreakBeiWurf:flug.imFastbreakBeiWurf,gedoppeltBeiWurf:flug.gedoppeltBeiWurf}),true);
       if(feldspielDisc==="basketball"){bkSfx("korb_treffer.mp3",0.65);bkSfx("publikum_jubel.mp3",0.35);}
       const gross=!!(szDef&&(szDef.jubel==="gross"||szDef.jubel==="riesig"));
       schwebe({x:0,y:0,txt:(szDef?szDef.label.toUpperCase()+" ":"")+"+"+flug.punkte,
@@ -17396,18 +17757,27 @@
       // hatte auf den Block selbst nie Einfluss, nur auf die Chance, ueberhaupt als
       // `blockKandidat` in Frage zu kommen. Jetzt skaliert mit der ABWEHR des Deckers,
       // um den Mittelwert (ABWEHR ~50 -> 0,40) herum.
-      const blockChance=flug.blockKandidat?Math.min(0.65,Math.max(0.15,0.10+flug.blockKandidat.ABWEHR*0.0060)):0;
+      // BASKETBALL-REGEL "DEFENSE" (B3): der Ringschuetze (Rim Pressure) blockt am Korb haeufiger.
+      const bbRingPlus=(bbR&&flug.blockKandidat&&(flug.tier==="dunk"||flug.tier==="nah")
+        &&(bbRolle(flug.blockKandidat)||{}).ring)?bbR.ringBlockPlus:0;
+      const blockChance=flug.blockKandidat?Math.min(0.65+bbRingPlus,Math.max(0.15,0.10+flug.blockKandidat.ABWEHR*0.0060+bbRingPlus)):0;
+      if(bbR&&flug.blockKandidat)bbDef(flug.blockKandidat).xblock+=blockChance;  // Erwartungs-Buchung (B2), kein rr()
       if(flug.blockKandidat&&rr()<blockChance){
         flug.blockKandidat.bloecke++;
         feed(flug.blockKandidat.side,vor+flug.blockKandidat.n+" blockt "+schuetze.n+" — "+art.wortBlock+".");
         schwebe({x:0,y:0,txt:art.wortBlock.toUpperCase()+"!",life:1.1,crit:true,_def:true,_spieler:flug.blockKandidat.id});
         bkFxPush({art:"block",x:(schuetze.x+flug.blockKandidat.x)/2,y:Math.min(schuetze.y,flug.blockKandidat.y)-30}); // EFFEKT-MODUL
-        logZug(flug.blockKandidat.side,"block",{verteidiger:flug.blockKandidat,spieler:schuetze});
+        bbWurfBuchen(flug,logZug(flug.blockKandidat.side,"block",{verteidiger:flug.blockKandidat,spieler:schuetze}),false);
         if(feldspielDisc==="basketball")bkSfx("ballaufprall.mp3",0.5);
       } else {
         feed(schuetze.side,vor+schuetze.n+" verfehlt"+(flug.fern?" von weit draußen":flug.tier==="dunk"?" den Dunk":"")+".");
-        logZug(schuetze.side,"fehlwurf",{spieler:schuetze,tier:flug.tier,zumKorbBeiWurf:flug.zumKorbBeiWurf,
-          deckerAbstandBeiWurf:flug.deckerAbstandBeiWurf,deckerLauftempoBeiWurf:flug.deckerLauftempoBeiWurf,imFastbreakBeiWurf:flug.imFastbreakBeiWurf,gedoppeltBeiWurf:flug.gedoppeltBeiWurf});
+        bbWurfBuchen(flug,logZug(schuetze.side,"fehlwurf",{spieler:schuetze,tier:flug.tier,zumKorbBeiWurf:flug.zumKorbBeiWurf,
+          deckerAbstandBeiWurf:flug.deckerAbstandBeiWurf,deckerLauftempoBeiWurf:flug.deckerLauftempoBeiWurf,imFastbreakBeiWurf:flug.imFastbreakBeiWurf,gedoppeltBeiWurf:flug.gedoppeltBeiWurf}),false);
+        // STUFE 0 (28.11., reine Anzeige): ein Fehlwurf unter enger Deckung zeigt den Stoerer -- "GESTÖRT!" wie "BLOCK!".
+        if(feldspielDisc==="basketball"&&flug.blockKandidat&&!stumm){
+          schwebe({x:0,y:0,txt:"GESTÖRT!",life:1.0,crit:true,_def:true,_spieler:flug.blockKandidat.id});
+          feedRoutine(flug.blockKandidat.side,flug.blockKandidat.n+" zwingt "+schuetze.n+" zum Fehlwurf.");
+        }
         if(feldspielDisc==="basketball")bkSfx("ballaufprall.mp3",0.4);
       }
       fsAktuell={spieler:null,verteidiger:flug.blockKandidat,passgeber:flug.passgeber,rebounder:null};
@@ -17689,6 +18059,8 @@
           // Jetzt kein Bonus mehr: sie ist normal schnell, der Ballfuehrer (1,3×/0,85×
           // Dribbelabzug, s. oben) ist im Fastbreak schneller als sie.
           zx=eigenerKorbX; zy=H/2+feldVersatz(0,u.id%2?40:-40).y;
+          // BASKETBALL-REGEL "DEFENSE" (B5): wer ausser Puste ist, kommt langsamer zurueck -- der Konter wird leichter.
+          if(bbR&&bbMuede(u))tempoMul=bbR.rueckwegMul;
         } else {
           // DOPPELN/HELP-DEFENSE (Bedraengnis-Bugfix-Runde, s. Bericht): vorher gab es
           // ausschliesslich strikte 1:1-Manndeckung — kein Code liess je zwei Verteidiger
@@ -17710,11 +18082,16 @@
           // vorher, inklusive identischer rr()-Reihenfolge.
           const zielFuerSeite=effektiverFokus(u.side);
           const fokus=!!(traeger&&zielFuerSeite!=null&&traeger.id===zielFuerSeite);
+          // BASKETBALL-REGEL "DEFENSE" (B3): die Help Defense ist freier Verteidiger -- sie loest sich frueher vom
+          // eigenen Mann (groesserer Hilfe-Radius, hilft schon bei loserer Deckung des Erstverteidigers), doppelt nach
+          // ihrer Antizipation (Awareness/Spirit/Intelligenz, Primaerweg) und bleibt etwas laenger am Ball. Preis: ihr
+          // Mann ist in dieser Zeit frei (Kick-out). Ohne Regel ist `hilfeRolle` false und alles wie vorher.
+          const bbHilfeR=bbRolle(u), hilfeRolle=!!(bbHilfeR&&bbHilfeR.hilfe);
           if(traeger&&traeger.side!==u.side&&u.deckt!==traeger&&fsT>=(u.hilfeCd||0)){
             const primaerDecker=FSTEAM[1-traeger.side].find(v=>v.deckt===traeger);
             if(primaerDecker&&primaerDecker!==u
-               &&dist(primaerDecker,traeger)<BEDRAENGT_RADIUS*(fokus?FOKUS_BEDRAENGT_MUL:1)
-               &&feldLogikDist(u,traeger)<HILFE_RADIUS*(fokus?FOKUS_RADIUS_MUL:1)){
+               &&dist(primaerDecker,traeger)<BEDRAENGT_RADIUS*(fokus?FOKUS_BEDRAENGT_MUL:1)*(hilfeRolle?bbR.hilfeLoesenMul:1)
+               &&feldLogikDist(u,traeger)<HILFE_RADIUS*(fokus?FOKUS_RADIUS_MUL:1)*(hilfeRolle?bbR.hilfeRadiusMul:1)){
               // Chance haengt an der eigenen ABWEHR (koordinierte Hilfe ist Verteidiger-
               // Skill, kein reiner Zufall) — PLATZHALTER-Koeffizienten, s. Bericht fuer die
               // gemessene Doppel-Rate. Der Fokus hebt die Chance UND die Kappe an, macht
@@ -17722,9 +18099,14 @@
               // jeder Gelegenheit gedoppelt, sonst waere es eine Sperre statt eines Bias.
               const hilfeChance=fokus
                 ? Math.min(0.95,Math.max(0.05,(u.ABWEHR-30)*0.008)*FOKUS_CHANCE_MUL)
-                : Math.min(0.6,Math.max(0.05,(u.ABWEHR-30)*0.008));
-              if(rr()<hilfeChance)u.hilfeBis=fsT+(fokus?FOKUS_FENSTER:1.0); // PLATZHALTER: Dauer des Hilfe-Fensters
-              u.hilfeCd=fsT+(fokus?FOKUS_CD:1.2); // PLATZHALTER: Sperre gegen staendiges Neuwuerfeln
+                : hilfeRolle
+                  ? Math.min(bbR.hilfeMax,Math.max(bbR.hilfeMin,(bbAbwehrHilfe(u)-30)*bbR.hilfeK))*(bbMuede(u)?bbR.kontestMul:1)
+                  : Math.min(0.6,Math.max(0.05,(u.ABWEHR-30)*0.008));
+              if(rr()<hilfeChance){
+                u.hilfeBis=fsT+(fokus?FOKUS_FENSTER:(hilfeRolle?bbR.hilfeFenster:1.0)); // PLATZHALTER: Dauer des Hilfe-Fensters
+                if(hilfeRolle&&!fokus)schwebe({x:0,y:0,txt:"HILFE!",life:0.7,crit:false,_hilfe:true,_spieler:u.id});
+              }
+              u.hilfeCd=fsT+(fokus?FOKUS_CD:(hilfeRolle?bbR.hilfeCd:1.2)); // PLATZHALTER: Sperre gegen staendiges Neuwuerfeln
             }
           }
           if(u.hilfeBis&&fsT<u.hilfeBis&&traeger){
@@ -18343,6 +18725,12 @@
         const stealReichweite=feldspielDisc==="basketball"?BK_STEAL_REICHWEITE:STEAL_REICHWEITE;
         for(const v of deckerAlle){
           if(fsLive.ball.traeger!==traeger)break;
+          if(v.stealCd<=0&&dist(v,traeger)<stealReichweite)versucheSteal(v,traeger,art);
+        }
+        // BASKETBALL-REGEL "DEFENSE" (B3): wer gerade hilft (Hilfe-Fenster, v. a. die Help Defense), greift am Ball mit zu.
+        if(bbR&&bbR.hilfeSteal)for(const v of FSTEAM[1-traeger.side]){
+          if(fsLive.ball.traeger!==traeger)break;
+          if(v.deckt===traeger||!(v.hilfeBis>fsT))continue;
           if(v.stealCd<=0&&dist(v,traeger)<stealReichweite)versucheSteal(v,traeger,art);
         }
       }
@@ -19865,7 +20253,22 @@
           const bw=26;
           ctx.fillStyle="rgba(8,10,14,.55)";ctx.fillRect(x-bw/2,y+20,bw,3);
           ctx.fillStyle=p<=0?"#c0504a":(p<0.2?"#d98b3a":"#5FD08A");
+          // BASKETBALL-REGEL "DEFENSE" (B5, reine Anzeige): "ausser Puste" unter 30 % -- Leiste rot, pulsierend, darueber
+          // ein kleines Atem-Zeichen (Effekt aus Linien, keine Animation der Figur).
+          const muedeAnz=bbMuede(u);
+          if(muedeAnz){
+            const puls=0.55+0.45*Math.sin(bkAnzeigeUhr*9);
+            ctx.globalAlpha=puls; ctx.fillStyle="#e0463c";
+          }
           ctx.fillRect(x-bw/2,y+20,bw*p,3);
+          if(muedeAnz){
+            ctx.globalAlpha=1; ctx.strokeStyle="rgba(224,70,60,.9)"; ctx.lineWidth=1.5;
+            ctx.strokeRect(x-bw/2-0.5,y+19.5,bw+1,4);
+            const ax=x+15, ay=y-30, ph=(bkAnzeigeUhr*1.6)%1;
+            ctx.globalAlpha=0.85*(1-ph); ctx.strokeStyle="#e9eef5"; ctx.lineWidth=1.6;
+            for(let k=0;k<3;k++){ ctx.beginPath(); ctx.arc(ax+ph*6+k*4,ay-ph*4,2+k*1.2,-0.9,0.9); ctx.stroke(); }
+            ctx.globalAlpha=1;
+          }
         }
         if(FS_DEBUG_ZIELE&&u._zielHomeX!=null){
           ctx.fillStyle=c;ctx.globalAlpha=0.9;
@@ -20100,8 +20503,8 @@
       // Groesse zwischen Abwehr-Text (15) und Tor-Jubel (22) — sonst liest er sich entweder
       // wie ein Save oder wie ein Tor. Begruendung und Messung: docs/design/
       // hockey-ausdauer-checks-konzept-13-09.md, Abschnitt 3.4 Ursache A.
-      ctx.fillStyle=f._wucht?css("--wucht"):f._def?css("--crit"):f._gross?css("--warn"):css("--ok");
-      ctx.font=(f._gross?"800 22px":f._wucht?"800 18px":"700 15px")+" 'RaniraSeason',Georgia,'Times New Roman',serif";ctx.textAlign="center";
+      ctx.fillStyle=f._wucht?css("--wucht"):f._def?css("--crit"):f._gross?css("--warn"):f._hilfe?"#9ec9ff":css("--ok");
+      ctx.font=(f._gross?"800 22px":f._wucht?"800 18px":f._hilfe?"700 12px":"700 15px")+" 'RaniraSeason',Georgia,'Times New Roman',serif";ctx.textAlign="center";
       let ort=null;
       for(let side=0;side<2&&!ort;side++){
         const u=FSTEAM[side].find(x=>x.id===f._spieler);
@@ -30314,8 +30717,12 @@
         // nicht nur Fechten. Kein Prioritaets-Bypass: ein gekippter Vorteil ist ein
         // Routine-Ereignis, kein Wendepunkt wie ein entschiedenes Brett (s. dort).
         const worte=duellWorte(BB());
+        // TENNIS: der sichtbare Ballwechsel-Stand (dieselbe Zaehlung wie die Duell-Kacheln im Stand oben,
+        // tennisRubberPunkte(u,true)) statt des Vorsprungs "Punkt -32", den kein Zuschauer lesen kann (28.11.).
+        const tennisStandJetzt=BB().tennis?tennisRubberPunkte(u,true):null;
         const statText=BB().fechten
           ?worte.vort+" "+u.treffer+":"+(fechtGegner?fechtGegner.treffer||0:0)
+          :tennisStandJetzt?"Stand "+tennisStandJetzt.eigen+":"+tennisStandJetzt.gegn
           :worte.vort+" "+(v>0?"+":"")+v;
         // TICKER-STUFE (Punkt 8, s. feed()): jeder einzelne Zug/Ballwechsel/Gang ist Routine
         // und steht nur im Protokoll -- im Ticker bleiben die entschiedenen Bretter/Plaetze/
@@ -30497,10 +30904,16 @@
             // Bypass wie First Blood/entscheidend im Kampf, setzt den gemeinsamen Cooldown
             // trotzdem neu (s. buehneBahnGrossDrosseln), damit nicht sofort danach ein
             // Routine-Vorteilskipper hinterherrutscht.
-            const tennisStand=einMassTennis?tennisRubberPunkte(u,false):null;
+            // TENNIS (28.11.): immer der Ballwechsel-Stand des Platzes (dieselbe Zaehlung wie die Duell-Kachel im Stand),
+            // nie mehr "Punkt -32". Nach der alten Regel (EIN MASS "alt") entscheidet der Gesamtvorsprung -- widerspricht
+            // er dem Ballwechsel-Stand, sagt die Meldung das ausdruecklich.
+            const tennisStand=BB().tennis?tennisRubberPunkte(u,false):null;
+            const tennisNachVorsprung=!!tennisStand&&!einMassTennis&&(
+              brettText==="gewonnen"?tennisStand.eigen<=tennisStand.gegn
+              :brettText==="verloren"?tennisStand.eigen>=tennisStand.gegn:tennisStand.eigen!==tennisStand.gegn);
             const statEnde=BB().fechten
               ?worte.vort+" "+u.treffer+":"+(fechtGegner?fechtGegner.treffer||0:0)
-              :tennisStand?"Punkte "+tennisStand.eigen+":"+tennisStand.gegn
+              :tennisStand?"Ballwechsel "+tennisStand.eigen+":"+tennisStand.gegn+(tennisNachVorsprung?", nach Gesamtvorsprung entschieden":"")
               :worte.vort+" "+(v>0?"+":"")+v;
             const doppelPartner=einMassTennis&&u.doppel?rubberMitglieder(u).filter(x=>x!==u):[];
             const brettLabel=doppelPartner.length
@@ -35642,10 +36055,10 @@
       };
       schrift(u.n.length>15?u.n.slice(0,14)+"…":u.n,44,c,voll?12:8.5);
       if(voll){
-        const v=(u.aktuell>=0&&u.verlauf)?u.verlauf[u.aktuell]:0;
-        // TENNIS SPRICHT KEIN SCHACH MEHR (30.09.): "Vorteil" -> "Punkt" (s.
-        // duellWorte()-Kommentar, ":14669") -- dieselbe Zahl `v`, nur das Wort wechselt.
-        schrift((v>0?"+":"")+v+" Punkt",58,v>0?css("--ok"):(v<0?css("--crit"):"#8a93a3"),10.5);
+        // GEWONNENE BALLWECHSEL statt "+38 Punkt" (28.11.): der Vorsprung `verlauf` war fuer Zuschauer nicht lesbar; jetzt
+        // die eigenen Punkte des Platzes, dieselbe Zaehlung wie die Duell-Kachel im Stand (tennisRubberPunkte, nur enthuellt).
+        const pz=tennisRubberPunkte(u,true);
+        schrift(pz.eigen+(pz.eigen===1?" Punkt":" Punkte"),58,pz.eigen>pz.gegn?css("--ok"):(pz.eigen<pz.gegn?css("--crit"):"#8a93a3"),10.5);
         // Q3 -- SPIELERKACHEL/"SPIELER-KAMERA" (Broadcast-Optik-Dokument 27-09, Abschnitt 3):
         // "Neben ... Namen (Tennis)" -- seitlich auf Sprite-Hoehe, weit genug ausserhalb der
         // Schattenellipse (rx=16*scale<=22.4), damit sie nie den Schlaeger/Ball ueberdeckt.
@@ -42430,15 +42843,19 @@
   // `optionen.format`, `pod.format` (Host) oder window.__arena.battlefieldFormat("orte3"). Gebucht wird das
   // Format je Spieltag aus dem Spielstand-Stempel (lib/resolve/battlefield-format.ts), nie aus dieser Vorgabe.
   // Hier oben deklariert, weil reset() beim Laden laeuft; die Leser sind Funktionsdeklarationen.
-  let BF_POD_FORMAT="domination5";
+  // SEIT 28.11. "domination5frei" (Fuenf Punkte frei, docs/design/battlefield-bau-28-11.md); "domination5" bleibt Rueckweg.
+  let BF_POD_FORMAT="domination5frei";
   function bfPodFormatPruefen(f){
-    if(f!=="orte3"&&f!=="domination5")throw new Error("Battlefield-Format unbekannt: "+f+" (erwartet orte3|domination5)");
+    if(f!=="orte3"&&f!=="domination5"&&f!=="domination5frei")throw new Error("Battlefield-Format unbekannt: "+f+" (erwartet orte3|domination5|domination5frei)");
     return f;
   }
   // Das Format des gerade gebauten Pods (Anzeige/Lauf), sonst das eingestellte.
   function bfPodFormat(){ return (KP&&KP.pod&&KP.pod.format)||BF_POD_FORMAT; }
-  function bfPodTaktSek(){ return bfPodFormat()==="domination5"?BF_D5.taktSek:BFFFA.taktSek; }
-  function bfPodOrtName(i){ return bfPodFormat()==="domination5"?(BF_D5.orte[i]||{}).name:BF_ORT_NAMEN[i]; }
+  // FUENF-PUNKTE-FAMILIE (28.11.): "domination5" (Stand 22.11.) und "domination5frei" (docs/design/battlefield-bau-28-11.md)
+  // teilen Geometrie, Takt, Respawn und Anzeige; nur Planung, Mitte-Ertrag und Wertung unterscheiden sich (bfd5Gefecht).
+  function bfIstD5(f){ return f==="domination5"||f==="domination5frei"; }
+  function bfPodTaktSek(){ return bfIstD5(bfPodFormat())?BF_D5.taktSek:BFFFA.taktSek; }
+  function bfPodOrtName(i){ return bfIstD5(bfPodFormat())?(BF_D5.orte[i]||{}).name:BF_ORT_NAMEN[i]; }
   let bfPodAnzeigeVorgabe=null, bfPodAnzeigeVereinSnap=null; // Anzeige, s. bfPodAnzeigeKontext()
   const bfPodAktiv=()=>!!(KP&&KP.pod);
   const kampfSeitenN=()=>(KP&&KP.pod)?KP.pod.N:2;
@@ -43338,7 +43755,14 @@
   // Schwebeschrift: in der Serie faellt sie weg, sonst waechst sie ins Unendliche.
   let stumm=false;
   const floats=[];
-  const schwebe=(o)=>{ if(!stumm)floats.push(o); };
+  // Sichtpruefung Basketball-Defense (28.11.): ein leiser Hinweis ("HILFE!", `_hilfe`) weicht, sobald fuer denselben Spieler ein
+  // Ereignis-Text kommt (STEAL!/BLOCK!/OFFENSIVFOUL!), und erscheint nicht ueber einem laufenden -- sonst lagen beide uebereinander.
+  const schwebe=(o)=>{ if(stumm)return;
+    if(o&&o._spieler!=null){
+      if(o._hilfe&&floats.some(f=>f._spieler===o._spieler&&f.life>0.3))return;
+      for(let i=floats.length-1;i>=0;i--)if(floats[i]._hilfe&&floats[i]._spieler===o._spieler)floats.splice(i,1);
+    }
+    floats.push(o); };
   // Der blosse Nahkampf ohne Kit: ein Arm, kein Abstand. Er wird vom Koerper aus gemessen,
   // liegt damit effektiv bei 62 px — zwischen dem schnellen Schlag des Fighters (66) und
   // dem der Matriarch (71), also genau da, wo ein Platzhalter hingehoert.
@@ -43744,7 +44168,7 @@
     const lebend=Array.from({length:N},(_,s)=>live(s).length);
     // Die Regel selbst steht in bfPodPlatzierungAus() (beim Gefecht je Ort), damit Gefecht,
     // Replay und Echtzeit-Kontrolle denselben Massstab haben.
-    return bfPodPlatzierungAus(N,KP.punkte,lebend,KP.pod.rausT,KP.pod.zusatz||null,KP.pod.format==="domination5");
+    return bfPodPlatzierungAus(N,KP.punkte,lebend,KP.pod.rausT,KP.pod.zusatz||null,bfIstD5(KP.pod.format));
   }
   // KAMPFSIEGER — EIN Massstab fuer finish(), renderEndstand() und den Serien-Export
   // (TDM-HUD-Fix, 27.09.). Vorher benutzte renderEndstand() `live(0).length` vs
@@ -45262,13 +45686,17 @@
       namen:"Spieler",
       zeilen:()=>{
         const bisher=fsBisher().spieler;
+        // STUFE 0 (Basketball-Defense, 28.11.): Defense-Zahlen aus denselben Ereignissen (bbDefBisher, spoilerfrei).
+        const def=feldspielDisc==="basketball"?bbDefBisher().spieler:null;
         const s=(u)=>bisher.get(u.id)||{punkte:0,assists:0,rebounds:0,steals:0,bloecke:0,verluste:0,feldwuerfe:0,feldwuerfeTreffer:0};
-        return [...FSTEAM[0],...FSTEAM[1]].map(u=>({n:u.n,side:u.side,raus:false,eig:u.eig,u,st:s(u)}));
+        return [...FSTEAM[0],...FSTEAM[1]].map(u=>({n:u.n,side:u.side,raus:false,eig:u.eig,u,st:s(u),bd:(def&&def.get(u.id))||null}));
       },
       sortierung:(a,b)=>b.st.punkte-a.st.punkte||b.st.assists-a.st.assists,
       spalten:[
         {id:"pkt", kopf:"Pkt", top:true, wert:z=>z.st.punkte||null},
         {id:"reb", kopf:"Reb", wert:z=>z.st.rebounds||null},
+        ...(art===FELDSPIEL_ART.basketball?[{id:"ord", kopf:"O/D", titel:"Rebounds offensiv / defensiv",
+          wert:z=>z.bd&&(z.bd.oreb||z.bd.dreb)?z.bd.oreb+"/"+z.bd.dreb:null}]:[]),
         {id:"ast", kopf:"Ast", wert:z=>z.st.assists||null},
         {id:"stl", kopf:"Stl", wert:z=>z.st.steals||null},
         {id:"blk", kopf:"Blk", wert:z=>z.st.bloecke||null},
@@ -45276,11 +45704,35 @@
         {id:"fg",  kopf:"FG",  titel:"Treffer/Versuche aus dem Feld",
           wert:z=>z.st.feldwuerfe?z.st.feldwuerfeTreffer+"/"+z.st.feldwuerfe:null},
         {id:"fgp", kopf:"FG%", wert:z=>z.st.feldwuerfe?Math.round(z.st.feldwuerfeTreffer/z.st.feldwuerfe*100):null, fmt:v=>v+"%"},
+        ...(art===FELDSPIEL_ART.basketball?[
+          {id:"p3", kopf:"3P", titel:"Dreier Treffer/Versuche", wert:z=>z.bd&&z.bd.p3V?z.bd.p3T+"/"+z.bd.p3V:null},
+          {id:"gest", kopf:"Gest", top:true, titel:"Gestörte Würfe: Würfe, die er als Hauptverteidiger eng gedeckt hat",
+            wert:z=>z.bd&&z.bd.gest||null},
+          {id:"stops", kopf:"Stops", top:true, titel:"Gestörte Würfe, die danebengingen oder geblockt wurden",
+            wert:z=>z.bd&&z.bd.stops||null},
+          {id:"dfg", kopf:"DFG%", titel:"Gegner-Trefferquote bei den von ihm gestörten Würfen (niedriger ist besser)",
+            wert:z=>z.bd&&z.bd.dfgV?Math.round(z.bd.dfgT/z.bd.dfgV*100):null, fmt:v=>v+"%"}]:[]),
         {id:"imp", kopf:"Imp", titel:"Kompositwert — exakt der Wert aus MOTOREN[disc].wert() (feldspielWert), nicht mehr eine feste Kopie der Basketball-Formel",
           wert:z=>{const v=feldspielWert(z.u); return v?v:null;},
           fmt:v=>v.toFixed(1)},
         {id:"eig", kopf:"Eig", wert:z=>z.eig?Math.round(z.eig):null}],
+      // TEAM-ZEILE (Stufe 0, 28.11., nur Basketball): Summen je Seite aus denselben Ereignissen, dazu Fastbreak-/Konterpunkte
+      // und Punkte nach Ballverlust. Gezeigt = gebucht: dieselbe Quelle wie die Spielerzeilen.
+      ...(art===FELDSPIEL_ART.basketball?{teamZeile:(seite,zeilen)=>{
+        const meine=zeilen.filter(z=>z.side===seite), sum=(f)=>meine.reduce((a,z)=>a+(f(z)||0),0);
+        const t=bbDefBisher().team[seite];
+        const fga=sum(z=>z.st.feldwuerfe), fgm=sum(z=>z.st.feldwuerfeTreffer);
+        const zellen={pkt:sum(z=>z.st.punkte), reb:sum(z=>z.st.rebounds), ord:t.oreb+"/"+t.dreb, ast:sum(z=>z.st.assists),
+          stl:sum(z=>z.st.steals), blk:sum(z=>z.st.bloecke), to:sum(z=>z.st.verluste), fg:fgm+"/"+fga,
+          fgp:fga?Math.round(fgm/fga*100)+"%":"—", p3:t.p3T+"/"+t.p3V+(t.p3V?" ("+Math.round(t.p3T/t.p3V*100)+"%)":""),
+          gest:t.gest, stops:t.stops};
+        const arten=Object.entries(t.toArt).sort((a,b)=>b[1]-a[1]).map(([k,w])=>w+" "+(BB_TO_WORT[k]||k)).join(", ");
+        const text="Fastbreak "+t.fb+" Pkt"+(t.konterMuede?" (davon "+t.konterMuede+" gegen Müde)":"")
+          +" · nach Ballverlust "+t.nachTo+" Pkt"+(arten?" · Ballverluste: "+arten:"");
+        return {zellen,text};
+      }}:{}),
       fuss:"„Verluste\" sind Ballverluste — abgefangene Pässe, eigene Fehlpässe und erzwungene Steals. „Blocks\" zählt nur den abgewehrten Wurf, nicht den anschließenden Rebound-Kampf. „FG\" zeigt Treffer/Versuche aus dem Feld (Freiwürfe zählen nicht mit), „FG%\" dieselbe Quote als Prozentzahl. „Impact\" ist derselbe Wert, den auch die Rangtreue-Messung benutzt. „Eignung\" ist der erwartete Einsatzwert für diese Disziplin (Basis + Form + Position) — der Vergleich mit der tatsächlichen Leistung zeigt einen guten oder schlechten Tag."
+        +(art===FELDSPIEL_ART.basketball?" „O/D\" trennt Offensiv- und Defensiv-Rebounds, „3P\" die Dreier. „Gest\" sind Würfe, die er als Hauptverteidiger eng gestört hat, „Stops\" die davon danebengegangenen oder geblockten, „DFG%\" die Trefferquote des Gegners bei diesen Würfen. Mit der Defense-Regel zählt jede Störung im „Impact\" leise mit (erwartete verhinderte Punkte), auch wenn der Wurf fällt.":"")
     }),
     // WEG C PARALLEL (Stufe 3): eigene Tabelle der Schicht, nur mit gebauter Flag-10-Szene.
     buehne:(art)=>art.heben?(SANDSACK_PAR_SZENE?WERTUNG_SANDSACK_PAR(art):WERTUNG_HEBEN(art)):art.duell?WERTUNG_DUELL(art):WERTUNG_AUFTRITT(art),
@@ -45392,6 +45844,20 @@
           tr.appendChild(td);
         }
         tb.appendChild(tr);
+      }
+      // TEAM-ZEILE (Basketball-Defense Stufe 0, 28.11.): nur wo die Wertung sie fuehrt (`teamZeile`), sonst unveraendert.
+      if(w.teamZeile){
+        const tz=w.teamZeile(seite,zeilen);
+        const tr=el("tr","teamsumme");
+        tr.appendChild(el("td",null,"Team"));
+        for(const s of w.spalten){
+          const td=el("td","n"); td.dataset.col=s.id;
+          const v=tz.zellen[s.id]; td.textContent=v==null?"":String(v);
+          tr.appendChild(td);
+        }
+        tb.appendChild(tr);
+        const tr2=el("tr","teamtext"), td2=el("td",null,tz.text);
+        td2.colSpan=w.spalten.length+1; tr2.appendChild(td2); tb.appendChild(tr2);
       }
     }
   }
@@ -47723,7 +48189,7 @@
   // Fortschrittsring in der Farbe des Angreifers.
   // DREI ORTE (27.10.): dasselbe Bild je Ort, kleiner (Radius 65 statt 230), mit dem Ortsnamen.
   function zeichneKontrollpunkt(){
-    if(KP.pod&&KP.pod.format==="domination5"){ bfd5ZeichneOrte(); return; }
+    if(KP.pod&&bfIstD5(KP.pod.format)){ bfd5ZeichneOrte(); return; }
     for(const o of KP.orte){
       // POD (02.11.): Besitz- und Angreiferfarbe je Seite ueber kampfSeitenFarbe (0/1 wie vorher).
       const besitzFarbe=o.besitz!=null?kampfSeitenFarbe(o.besitz):"rgba(255,255,255,.6)";
@@ -60354,7 +60820,7 @@
       ctx.imageSmoothingEnabled=false;
       // TEAMFARBEN-KONTUR (17.11., Chris: "spieler pixelgenau mit Teamfarbe umrahmen"): nur im
       // Fuenf-Punkte-Pod, reine Zeichnung (s. bfd5Kontur).
-      if(!u.down&&KP&&KP.pod&&KP.pod.format==="domination5")bfd5Kontur(u,x,y,c);
+      if(!u.down&&KP&&KP.pod&&bfIstD5(KP.pod.format))bfd5Kontur(u,x,y,c);
       zeichneSprite(ctx,u,x,y);
       ctx.textAlign="center";ctx.textBaseline="middle";
       if(!u.down){
@@ -60365,7 +60831,7 @@
         ctx.fillStyle=p<.34?css("--crit"):css("--ok");ctx.fillRect(x-w/2,y+26,w*p,3);
         // HP-STUFE NACH DEM RESPAWN (22.11., Fuenf-Punkte-Pod): das Stueck des Balkens, das nach dem Respawn
         // nicht mehr gefuellt werden kann, ist dunkel schraffiert, dazu die Stufe als kleine Zahl.
-        if(u.bfHp!=null&&u.bfHp<1&&KP&&KP.pod&&KP.pod.format==="domination5"){
+        if(u.bfHp!=null&&u.bfHp<1&&KP&&KP.pod&&bfIstD5(KP.pod.format)){
           ctx.fillStyle="rgba(10,10,14,.85)";ctx.fillRect(x-w/2+w*u.bfHp,y+26,w*(1-u.bfHp),3);
           // Die Zahl wird erst nach den Namen gesetzt (`hpStufenTags`, s. Beschriftungen zuletzt): dort kennt man alle
           // Namensrechtecke und waehlt eine Lage, die keinen Namen und keine andere Zahl ueberdeckt.
@@ -60445,6 +60911,25 @@
     if(spaeteLabels.length){
       ctx.save();
       ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineWidth=3;ctx.lineJoin="round";
+      // ENTZERREN (Sichtpruefung 28.11., nur Fuenf-Punkte-Pod): Namen von Figuren, die dicht beieinander stehen, lagen
+      // uebereinander ("Cherubino/Ravager/Elyon"). Jeder Name sucht der Reihe nach die erste Lage ohne Ueberdeckung mit einem
+      // schon gesetzten Namen: erst an Ort und Stelle, dann 10/20/30 px tiefer, dann seitlich versetzt. Reine Zeichnung.
+      if(KP&&KP.pod&&bfIstD5(KP.pod.format)){
+        const belegt=[];
+        const sortiert=spaeteLabels.map((l,i)=>i).sort((a,b)=>spaeteLabels[a].y-spaeteLabels[b].y||spaeteLabels[a].x-spaeteLabels[b].x);
+        for(const i of sortiert){
+          const l=spaeteLabels[i]; ctx.font=l.fontStr;
+          const hb=ctx.measureText(l.txt).width/2+2;
+          const kand=[[0,0],[0,10],[0,20],[hb+14,0],[-hb-14,0],[0,30],[hb+14,10],[-hb-14,10]];
+          let wahl=kand[0];
+          for(const k of kand){
+            const r={x0:l.x+k[0]-hb,x1:l.x+k[0]+hb,y0:l.y+k[1]-6,y1:l.y+k[1]+6};
+            if(!belegt.some(q=>r.x0<q.x1&&r.x1>q.x0&&r.y0<q.y1&&r.y1>q.y0)){ wahl=k; break; }
+          }
+          l.x+=wahl[0]; l.y+=wahl[1];
+          belegt.push({x0:l.x-hb,x1:l.x+hb,y0:l.y-6,y1:l.y+6});
+        }
+      }
       for(const l of spaeteLabels){
         ctx.globalAlpha=l.alpha;ctx.font=l.fontStr;
         ctx.strokeStyle="rgba(8,10,14,.85)";ctx.strokeText(l.txt,l.x,l.y);
@@ -60587,7 +61072,19 @@
       ctx.fillStyle=f.skill?css("--home"):f.heil?css("--ok"):f.crit?css("--crit"):css("--ink");
       ctx.fillText(f.txt,f.x,fy);ctx.globalAlpha=1;
     }
-    if(bfPodAktiv()){ if(bfPodReplayAktiv())zeichneBfPodSpuren(); zeichneBfPodTafel(); }
+    if(bfPodAktiv()){ if(bfPodReplayAktiv())zeichneBfPodSpuren(); if(KP&&KP.pod&&bfIstD5(KP.pod.format))bfd5ZeichneOrtNamen(); zeichneBfPodTafel(); }
+    if(tdmReplayAktiv()&&tdmReplay.mitOrt)zeichneTdmZiele();
+  }
+  // ZIELWAHL SICHTBAR (TDM, neue Kampf-Regel 28.11.): je Stehendem eine feine gestrichelte Linie in Teamfarbe zu seinem Ziel
+  // dieses Taktes -- man sieht, wen er sich ausgesucht hat (Fokusfeuer: mehrere Linien auf denselben Gegner). Reine Zeichnung.
+  function zeichneTdmZiele(){
+    ctx.save(); ctx.setLineDash([5,7]); ctx.lineWidth=1.6;
+    for(const u of U){
+      if(u.down||!u.tgt||u.tgt.down)continue;
+      ctx.globalAlpha=0.32; ctx.strokeStyle=kampfSeitenFarbe(u.side);
+      ctx.beginPath(); ctx.moveTo(u.x,u.y-4); ctx.lineTo(u.tgt.x,u.tgt.y-4); ctx.stroke();
+    }
+    ctx.restore();
   }
 
   // DIE VIER-TEAM-TAFEL (Battlefield-Pod, 02.11.): oben ueber dem Feld je Team ein Kaestchen in
@@ -60631,16 +61128,24 @@
       });
       // FUENF PUNKTE (22.11.): zweite Zeile -- wie viele der fuenf Orte das Team haelt (gefuellte Kaestchen)
       // und wer gerade auf den Respawn wartet (Sekunden bis zur Rueckkehr, danach mit weniger HP).
-      if(KP.pod.format==="domination5"){
+      if(bfIstD5(KP.pod.format)){
         const y1=y0+hoehe+2, h1=16, orteN=KP.orte.length;
+        // "domination5frei" (28.11.): das Kaestchen der Mitte ist doppelt so breit (sie zaehlt doppelt), ein eigener Ort
+        // unter Angriff (fremder Balken laeuft) blinkt rot -- "Punkt in Gefahr".
+        const frei=KP.pod.format==="domination5frei";
         ctx.globalAlpha=.88; ctx.fillStyle="rgba(8,10,14,.78)"; ctx.fillRect(x,y1,breite,h1);
+        let px=x+8;
         for(let i=0;i<orteN;i++){
-          const o=KP.orte[i], px=x+8+i*13;
-          ctx.globalAlpha=1; ctx.strokeStyle=farbe; ctx.lineWidth=1.2; ctx.strokeRect(px+.5,y1+3.5,9,9);
-          if(o.besitz===s){ ctx.fillStyle=farbe; ctx.fillRect(px+1.5,y1+4.5,7,7); }
+          const o=KP.orte[i], bw=frei&&i===BF_D5F.mitte?22:9;
+          const gefahr=o.besitz===s&&o.erobertVon!=null&&o.erobertVon!==s&&o.fortschritt>0;
+          ctx.globalAlpha=1; ctx.strokeStyle=gefahr&&Math.sin(t*9)>0?"#ff5a4e":farbe; ctx.lineWidth=gefahr?2:1.2; ctx.strokeRect(px+.5,y1+3.5,bw,9);
+          if(o.besitz===s){ ctx.fillStyle=farbe; ctx.fillRect(px+1.5,y1+4.5,bw-2,7); }
+          if(bw>9){ ctx.fillStyle=o.besitz===s?"#10131a":"rgba(255,255,255,.7)"; ctx.font="700 9px 'Barlow Condensed',sans-serif";
+            ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText("×2",px+.5+bw/2,y1+8.5); }
+          px+=bw+4;
         }
         const wartend=U.filter(u=>u.side===s&&u.down&&u.bfRespawnT!=null&&u.bfRespawnT>t);
-        const tx=x+8+orteN*13+4;
+        const tx=px+0;
         ctx.textAlign="left"; ctx.textBaseline="middle"; ctx.font="700 11px 'Barlow Condensed',sans-serif";
         if(wartend.length){
           ctx.fillStyle="#ffd37a";
@@ -60649,7 +61154,10 @@
         } else {
           ctx.fillStyle="rgba(255,255,255,.62)";
           const haelt=KP.orte.filter(o=>o.besitz===s).length;
-          ctx.fillText(haelt+" von "+orteN+" Orten",tx,y1+h1/2+.5);
+          if(frei){
+            const jeSek=KP.orte.reduce((a,o,i)=>a+(o.besitz===s?(i===BF_D5F.mitte?BF_D5F.mitteFaktor:1):0),0);
+            ctx.fillText(haelt+" von "+orteN+" · +"+jeSek+" P/s",tx,y1+h1/2+.5);
+          }else ctx.fillText(haelt+" von "+orteN+" Orten",tx,y1+h1/2+.5);
         }
       }
     }
@@ -60683,6 +61191,12 @@
     const bug=document.getElementById("bbug");
     const bezug=banner.offsetParent;
     if(!bezug){ banner.style.top=""; return; }
+    // BATTLEFIELD-POD (Sichtpruefung 28.11.): schmale Einblendung links oben, unter der Vier-Team-Tafel, in der Ecke zwischen
+    // Tafel, Nord- und West-Zone -- nie ueber einer Zone (die Ansage "uebernimmt Punkt ..." deckte sonst Nord samt Figuren ab).
+    // Die Leinwand ist 470 hoch, die Tafel endet bei 48; 0,112 * Hoehe = 52.
+    const podKlein=!!(KP&&KP.pod&&bfPodAktiv());
+    banner.classList.toggle("bfpod",podKlein);
+    if(podKlein){ banner.style.maxWidth=""; banner.style.top=(bezug.clientHeight*0.112)+"px"; return; }
     let unten=(bug&&!bug.hidden)?bug.getBoundingClientRect().bottom:null;
     // ISPY-ZUG-UHR (I2, Broadcast-Optik-Recherche 27.09.): sitzt zentriert in derselben
     // Kopfzone wie dieser Callout (top:15%, #bbug top:8px) -- ohne diese Erweiterung
@@ -63278,6 +63792,129 @@
         verlauf:hudVerlauf.map(r=>({i:r.i,art:r.art,kat:r.kat,seite:r.seite,stand:r.stand,text:r.text,label:r.label})),
         filter:hudVerlaufFilter,karte:hudKarteId,
         einblender:hudEinblenderOffen?{titel:hudEinblenderOffen.titel,seite:hudEinblenderOffen.seite}:null}};
+  }
+
+  // ARENA-HUD "SPIELERLEBNIS" (28.11., docs/design/arena-hud-bau-28-11.md): EINE Lesesonde fuer das HUD des Hosts
+  // (app/foundation/battle-arena/ArenaHudErlebnis.tsx). Sie liefert je Spieler den Rohwert, den die Buchung am Ende
+  // liest (dieselbe Groesse wie der Boxscore von spieleFeldspiel()/spieleBuehne*()/spieleBahn(): feldspielWert, u.summe,
+  // die Laeuferpunkte aus bahnTeamstand()), auf dem bisher ENTHUELLTEN Stand, dazu seinen Fortschritt 0..1 -- daraus
+  // rechnet der Host mit derselben PP-Kurve wie die Buchung den Live-Impact (gezeigt = gebucht). Reine Anzeige: liest nur,
+  // ruft kein rr(), schreibt nichts, haengt keine Felder an Spieler- oder Laeuferobjekte (Fingerabdruck).
+  function hudErlebnisStand(){
+    const txt=(id)=>{ const e=document.getElementById(id); return e?(e.textContent||"").trim():""; };
+    const kl01=(x)=>Math.max(0,Math.min(1,Number.isFinite(x)?x:0));
+    const chassis=istFeldspiel(disc)?"feldspiel":istBuehne(disc)?"buehne":istBahn(disc)?"bahn":"kampf";
+    const basis={disc, chassis, laeuft:!!running, done:!!done, tempo:speed,
+      stand:txt("score"), uhr:txt("clock"), phase:txt("phase"), suffix:txt("klsuffix"),
+      wertungsModus:wertungsModusVon(disc), pod:null, spieler:[], duelle:null, fortschritt:0, seiten:null, zusatz:null};
+    // VIER-TEAM-PODS (Mini-DM, Battlefield, Bahn-Pod): schlicht -- nur der Stand der Gruppe, keine Spielerkarten.
+    if(disc==="mini-dm"){ basis.pod={art:"mini-dm",teams:null}; return basis; }
+    if(istBahn(disc)&&bahnPodAnzeigeAktiv()){
+      const st=bahnPodLiveStand();
+      basis.pod={art:"bahn",teams:st.reihe.map(t=>({seite:t.side,name:t.name,platz:t.platz,anzeige:t.anzeige}))};
+      basis.fortschritt=done?1:kl01(LAEUFER.length?LAEUFER.reduce((a,u)=>a+(u.fertig!=null?1:kl01(u.pos)),0)/LAEUFER.length:0);
+      return basis;
+    }
+    if(disc==="battlefield"&&bfPodAktiv()){
+      const pl=bfPodPlatzierung();
+      basis.pod={art:"battlefield",teams:Array.from({length:KP.pod.N},(_,s)=>({seite:s,name:kampfTeamName(s),
+        platz:pl&&pl.platz?pl.platz[s]:null,anzeige:pl&&pl.punkte?String(Math.round(pl.punkte[s]||0)):""}))};
+      basis.fortschritt=done?1:0;
+      return basis;
+    }
+    if(chassis==="feldspiel"){
+      const dauer=spieldauerVon(disc)||0;
+      const p=done?1:(dauer>0?kl01(fsT/dauer):0);
+      basis.fortschritt=p;
+      basis.seiten=[fsPunkte[0],fsPunkte[1]];
+      for(const s of [0,1])for(const u of (FSTEAM[s]||[]))
+        // `basis`: der feste Sockel des Werts, der nicht mit dem Spiel waechst (Hockey-Torwart, s. feldspielWert) -- die
+        // Hochrechnung rechnet ihn nicht ein zweites Mal hoch.
+        basis.spieler.push({n:u.n, seite:s, wert:feldspielWert(u,disc), fortschritt:p, art:"summe", torwart:!!u.torwart,
+          basis:(disc==="hockey"&&u.torwart)?(hkTwAn()?HK_TW_REGEL.basis:HK_TW_BASIS):0, live:null});
+      return basis;
+    }
+    if(chassis==="buehne"){
+      const art=BB();
+      const p=done?1:(buehneQueue.length?kl01(buehneZeiger/buehneQueue.length):0);
+      basis.fortschritt=p;
+      { const bs=buehneStand(); basis.seiten=bs&&Number.isFinite(bs.a)&&Number.isFinite(bs.b)?[bs.a,bs.b]:null; }
+      for(const u of TEILNEHMER){
+        const n=u.runden?u.runden.length:0, eigen=n>0?kl01(((u.aktuell??-1)+1)/n):p;
+        // Gewichtheben: `u.summe` ist der fertige Zweikampf (in bauBuehne gerechnet) -- live zaehlt nur das Gezeigte.
+        const wert=art.heben?(eigen>=1||done?(u.summe||0):hebenSichtbareSumme(u)):(u.summe||0);
+        // Breaking (Tag-Team): der Peiniger punktet in den Runden des Gegners -- der Fortschritt ist der der Kette.
+        basis.spieler.push({n:u.n, seite:u.side, wert, fortschritt:done?1:(art.gauntlet?p:eigen), art:art.heben?"stand":"summe",
+          brett:u.brett==null?null:(u.rubberIdx??u.brett), live:null});
+      }
+      if(art.duell){
+        const keys=[]; for(const u of TEILNEHMER){ const k=u.brett==null?null:(u.rubberIdx??u.brett); if(k!=null&&!keys.includes(k))keys.push(k); }
+        const laufend=duellLaufendesBrett();
+        basis.duelle=keys.sort((a,b)=>a-b).map(k=>{
+          const a=TEILNEHMER.filter(u=>u.side===0&&(u.rubberIdx??u.brett)===k), b=TEILNEHMER.filter(u=>u.side===1&&(u.rubberIdx??u.brett)===k);
+          const fertig=(x)=>(x.aktuell??-1)+1>=(x.runden?x.runden.length:0);
+          const begonnen=[...a,...b].some(x=>(x.aktuell??-1)>=0);
+          const zu=a.length&&b.length&&[...a,...b].every(fertig);
+          let st=null;
+          if(begonnen&&a[0]&&b[0]){
+            if(art.tennis){ const q=tennisRubberPunkte(a[0],true); st=[q.eigen,q.gegn]; }
+            else if(art.fechten){ st=[a.reduce((x,u)=>x+(u.treffer||0),0),b.reduce((x,u)=>x+(u.treffer||0),0)]; }
+          }
+          const pa=a[0]?duellBrettPunkteLaufend(art,a[0]):null;
+          return {brett:k, a:a.map(u=>u.n), b:b.map(u=>u.n), status:zu?"fertig":begonnen?"live":"offen",
+            dran:laufend!=null?laufend===k:(begonnen&&!zu), stand:st, punkte:pa};
+        });
+      }
+      return basis;
+    }
+    if(chassis==="bahn"){
+      const st=bahnTeamstand();
+      const punkte=st&&st.punkte?st.punkte:null;
+      const p=done?1:kl01(LAEUFER.length?LAEUFER.reduce((a,u)=>a+(u.fertig!=null?1:kl01(u.pos)),0)/LAEUFER.length:0);
+      basis.fortschritt=p;
+      basis.seiten=st&&st.seiten?[st.seiten[0],st.seiten[1]]:null;
+      basis.zusatz=st&&st.zusatz?String(st.zusatz):null;
+      for(const u of LAEUFER){
+        const z=bahnZeit(u);
+        basis.spieler.push({n:u.n, seite:u.seite, wert:punkte?(punkte.get(u.id)??0):0, fortschritt:done?1:(u.fertig!=null?1:kl01(u.pos)),
+          art:"stand", live:z!=null&&!u.raus?{zeit:bahnRealSek(z)}:null});
+      }
+      return basis;
+    }
+    // TDM-GEFECHT (28.11.): Spielerkarten mit Eignung und Live-Impact wie bei den anderen Chassis. Der Wert ist das Mass der
+    // Buchung (Anteil am Gesamtbeitrag in Prozent, tdmGefecht), auf dem bisher GEZEIGTEN Stand aus dem Protokoll gerechnet;
+    // am Ende genau der gebuchte Wert. Seitenstand = K.o.s (wie spieleTdmGefecht `seiten`).
+    if(disc==="tdm"&&tdmReplay){
+      const L=tdmLiveStand(tdmReplay);
+      basis.fortschritt=done?1:L.fortschritt;
+      basis.seiten=[L.ko[0],L.ko[1]];
+      tdmReplay.g.kaempfer.forEach((k,i)=>basis.spieler.push({n:k.n, seite:k.side, wert:done?k.wert:L.anteil[i],
+        fortschritt:done?1:L.fortschritt, art:"stand", live:null}));
+      return basis;
+    }
+    // Kampf (Battlefield-Duell): der gebuchte Wert entsteht im Gefecht -- schlicht, ohne Live-Impact.
+    basis.fortschritt=done?1:0;
+    return basis;
+  }
+  // Der gezeigte Stand des TDM-Gefechts: Anteil je Kaempfer und K.o.s je Seite bis zum laufenden Takt (nur fertig gezeigte
+  // Takte zaehlen), aus denselben Ereignissen, die die Anzeige abspielt. Reine Anzeige, je Takt zwischengespeichert.
+  function tdmLiveStand(R){
+    const g=R.g, gf=g.gefecht, D=TDM_GEFECHT.taktSek;
+    const takt=t<TDM_REPLAY_ANMARSCH?0:Math.min(gf.gespielt,Math.floor((t-TDM_REPLAY_ANMARSCH)/D));
+    if(R.liveCache&&R.liveCache.takt===takt)return R.liveCache;
+    const n=g.kaempfer.length, roh=new Array(n).fill(0), ko=[0,0];
+    for(let i=0;i<takt;i++){
+      const tk=gf.takte[i];
+      for(const e of tk.ereignisse){
+        if((e.typ==="treffer"||e.typ==="schwachstelle")&&e.wer!=null)roh[e.wer]+=e.wucht||0;
+        else if(e.typ==="ko"&&e.wer!=null){ roh[e.wer]+=TDM_GEFECHT.wertung.ko; const sd=g.kaempfer[e.wer].side; if(sd<2)ko[sd]++; }
+      }
+      tk.k.forEach((x,j)=>{ if(!x.raus)roh[j]+=TDM_GEFECHT.wertung.takt; });
+    }
+    const summe=roh.reduce((a,x)=>a+Math.max(0,x),0)||1;
+    R.liveCache={takt, fortschritt:Math.max(0,Math.min(1,takt/Math.max(1,gf.gespielt))), ko,
+      anteil:roh.map(x=>Math.round(Math.max(0,x)/summe*100*1000)/1000)};
+    return R.liveCache;
   }
 
   let schnelldurchLetztesBild=0;
@@ -66085,7 +66722,12 @@
       const namen=new Set();
       for(const r of ereignis.runden)for(const t of r.teams)namen.add(t.n);
       for(const n of namen)pixelFigurLaden(n);
-      z={teams:eintraege.map(e=>e.name), runden:ereignis.runden.length, kaempfer:null,
+      // EIGNUNG AUF DER BUEHNE (28.11.): die Kachel-Eignung je Kaempfer (wie in der App) und ob er heute verletzt antritt
+      // (Kader-Umschlag `verletzt`, lib/foundation/battle-arena/arena-kader-adapter.ts: dann mit 50 % von Eignung und
+      // Attributen -- die Kachel zeigt den vollen Wert, die Buehne beides).
+      const kachel=eintraege.map(e=>new Map((e.kader||[]).map(p=>[p.n,{eig:p.verletzt&&p.verletzt.faktor>0
+        ?(p.d&&p.d["mini-dm"]||0)/p.verletzt.faktor:(p.d&&p.d["mini-dm"]||0), verletzt:!!p.verletzt}])));
+      z={teams:eintraege.map(e=>e.name), runden:ereignis.runden.length, kaempfer:null, kachel,
         punkte:[0,0,0,0], nachRunde:0, titel:"Vier Ecken, vier Teams — bereit", unterzeile:"Mini-DM · Free-for-All",
         effekte:[], pakt:null, ringStufe:0, ende:null, sieger:null};
       anstossen(); zeichne();
@@ -66095,16 +66737,38 @@
       if(!z)return;
       z.kaempfer=[0,1,2,3].map(side=>{
         const t=r.teams.find(tt=>tt.side===side);
+        const k0=z.kachel&&z.kachel[side]?z.kachel[side].get(t.n):null;
+        // Orte (neue Kampf-Regel): Start auf dem Kreis, sonst die feste Ecke wie bisher.
+        const st=r.start&&r.start.find(x=>x.side===side);
+        const ort=st?stageOrt(st):{x:ECK[side].x,y:ECK[side].y};
         return {side, n:t.n, max:t.max, hp:t.max, hpZiel:t.max, raus:false, rausT:null, rausArt:null,
-          angeschlagen:false, lunge:null, treffer:-1e9, reihum:t.gesetzt===false};
+          angeschlagen:false, lunge:null, treffer:-1e9, reihum:t.gesetzt===false,
+          eigRunde:t.eig, kachel:k0?k0.eig:null, verletzt:!!(k0&&k0.verletzt),
+          von:ort, nach:ort, lauf0:0, laufD:0, ziel:null};
       });
+      z.mitOrt=!!r.start;
       z.titel="Runde "+nr+" von "+z.runden; z.unterzeile=rolle; z.pakt=null; z.ringStufe=0; z.effekte=[];
       anstossen();
     }
     function effekt(e){ z.effekte.push(e); }
     function takt(r,tk){
-      if(!z||!z.kaempfer)return;
-      const t0=jetzt(), dauer=0.24/tempo();
+      if(!z||!z.kaempfer)return 0;
+      let t0=jetzt();
+      const dauer=0.24/tempo();
+      // LAUFWEGE (neue Kampf-Regel): jeder laeuft vom gerade gezeigten Ort zum Ort dieses Taktes, die Schlaege fallen danach.
+      // Die Laufzeit waechst mit dem weitesten Weg (gut 420 px/s bei Tempo 1), damit niemand springt.
+      if(z.mitOrt){
+        let weit=0;
+        for(const s of tk.stand||[]){
+          const k=z.kaempfer[s.side]; if(!k||s.x==null)continue;
+          const jetztOrt=position(k,t0,true), ziel=stageOrt(s);
+          weit=Math.max(weit,Math.hypot(ziel.x-jetztOrt.x,ziel.y-jetztOrt.y));
+          k.von=jetztOrt; k.nach=ziel; k.lauf0=t0; k.ziel=s.ziel;
+        }
+        const laufD=Math.max(0.12,Math.min(0.9,weit/420))/tempo();
+        for(const k of z.kaempfer)k.laufD=laufD;
+        t0+=laufD;
+      }
       const ev=(tk.ereignisse||[]).filter(e=>e.wer!=null||e.ziel!=null||e.typ==="ring");
       const n=Math.max(1,ev.filter(e=>["treffer","schwachstelle","zange","daneben","leer","finisher"].includes(e.typ)).length);
       let i=0;
@@ -66137,6 +66801,7 @@
         }
       }
       anstossen();
+      return (t0-jetzt())+dauer;
     }
     function rundenEnde(r){
       if(!z||!z.kaempfer)return;
@@ -66158,7 +66823,8 @@
       z.pakt=null; z.effekte=[]; z.ringStufe=0;
       // Zum Endstand stehen alle vier wieder auf (die Platzierung gilt fuer das Team ueber alle Runden,
       // nicht fuer den Stand am Ende der letzten Runde).
-      if(z.kaempfer)for(const k of z.kaempfer){ k.raus=false; k.rausT=null; k.hp=k.hpZiel=k.max; k.angeschlagen=false; k.lunge=null; }
+      if(z.kaempfer)for(const k of z.kaempfer){ k.raus=false; k.rausT=null; k.hp=k.hpZiel=k.max; k.angeschlagen=false; k.lunge=null;
+        if(z.mitOrt){ const o={x:ECK[k.side].x,y:ECK[k.side].y}; k.von=position(k,jetzt(),true); k.nach=o; k.lauf0=jetzt(); k.laufD=0.6/tempo(); k.ziel=null; } }
       anstossen();
     }
     function abbau(){
@@ -66198,15 +66864,25 @@
         cx.restore();
       }
     }
-    function position(k,now){
-      const e=ECK[k.side]; let x=e.x, y=e.y;
+    // Protokoll-Ort (Kreis um 0/0, s. KZW_KONSTANTE["mini-dm"].ring) -> Buehnenpunkt: die Ellipse der Buehne.
+    function stageOrt(o){ return {x:BMID+o.x*1.9, y:MITTE.y-5+o.y*0.75}; }
+    function grundOrt(k,now){
+      if(!z.mitOrt){ const e=ECK[k.side]; return {x:e.x,y:e.y}; }
+      const p=k.laufD>0?Math.max(0,Math.min(1,(now-k.lauf0)/k.laufD)):1, q=p*p*(3-2*p);
+      return {x:k.von.x+(k.nach.x-k.von.x)*q, y:k.von.y+(k.nach.y-k.von.y)*q, laeuft:p<1&&Math.hypot(k.nach.x-k.von.x,k.nach.y-k.von.y)>2};
+    }
+    function position(k,now,ohneGeste){
+      const g=grundOrt(k,now); let x=g.x, y=g.y;
+      if(ohneGeste)return {x,y};
       const l=k.lunge;
       if(l&&now>=l.t&&now<=l.t+l.d*2){
         const p=(now-l.t)/(l.d*2), hub=Math.sin(p*Math.PI);
-        const zi=ECK[l.ziel], dx=zi.x-e.x, dy=zi.y-e.y, d=Math.hypot(dx,dy)||1;
-        const weg=Math.min(d*0.38,170)*hub;
+        const zk=z.kaempfer[l.ziel], zi=zk?grundOrt(zk,now):ECK[l.ziel], dx=zi.x-x, dy=zi.y-y, d=Math.hypot(dx,dy)||1;
+        // Mit Orten steht der Angreifer schon am Gegner: nur ein kurzer Ausfallschritt, kein Flug ueber die Buehne.
+        const weg=(z.mitOrt?Math.min(d*0.3,26):Math.min(d*0.38,170))*hub;
         x+=dx/d*weg; y+=dy/d*weg;
-      }else if(now<k.treffer+0.25&&now>=k.treffer)x+=Math.sin((now-k.treffer)*70)*4;
+      }else if(now<k.treffer+0.25&&now>=k.treffer)x+=Math.sin((now-k.treffer)*70)*3;
+      else if(z.mitOrt&&!g.laeuft&&!(k.raus&&now>=k.rausT)){ const w=now*1.7+k.side*1.37; x+=Math.sin(w)*4; y+=Math.cos(w*0.8)*2; }
       return {x,y};
     }
     function figur(k,now,p){
@@ -66236,22 +66912,31 @@
       const l=k.lunge, imAngriff=l&&now>=l.t&&now<=l.t+l.d*2&&!unten;
       const imTreffer=!unten&&!imAngriff&&now>=k.treffer&&now<k.treffer+0.3;
       const art=unten?"tod":imAngriff?"angriff":imTreffer?"treffer":null;
-      // Blickrichtung: zur Mitte, beim Angriff zum Ziel
+      // Blickrichtung: zur Mitte, beim Angriff zum Ziel; mit Orten in Laufrichtung bzw. zum eigenen Ziel.
       let blick=e.blick;
-      if(imAngriff){
+      const richtung=(dx,dy)=>Math.abs(dx)>Math.abs(dy)*1.2?(dx>0?"east":"west"):(dy>0?"south":"north");
+      if(z.mitOrt){
+        const g=grundOrt(k,now), zk=imAngriff?z.kaempfer[l.ziel]:(k.ziel!=null?z.kaempfer[k.ziel]:null);
+        if(g.laeuft)blick=richtung(k.nach.x-k.von.x,k.nach.y-k.von.y);
+        else if(zk){ const zo=grundOrt(zk,now); blick=richtung(zo.x-g.x,zo.y-g.y); }
+        else blick=richtung(MITTE.x-g.x,MITTE.y-g.y);
+      }else if(imAngriff){
         const zi=ECK[l.ziel], dx=zi.x-e.x, dy=zi.y-e.y;
-        blick=Math.abs(dx)>Math.abs(dy)*1.2?(dx>0?"east":"west"):(dy>0?"south":"north");
+        blick=richtung(dx,dy);
       }
-      if(art&&fig.a[art]){
-        const def=fig.a[art];
+      const laeuftJetzt=z.mitOrt&&grundOrt(k,now).laeuft&&!unten&&!imAngriff;
+      const artW=art||(laeuftJetzt?"walk":null);
+      if(artW&&fig.a[artW]){
+        const def=fig.a[artW];
         const wunsch=blick==="west"?"east":blick;
         const d=def[wunsch]?wunsch:(def.east?"east":def.south?"south":Object.keys(def)[0]);
         const [stamm,n]=def[d];
         const b=zf.bilder.get(stamm+"-"+d+".png");
         if(geladen(b)){
           let f;
-          if(art==="tod")f=Math.min(n-1,Math.floor((now-k.rausT)/0.9*n));
-          else if(art==="angriff")f=Math.min(n-1,Math.floor((now-l.t)/(l.d*2)*n));
+          if(artW==="tod")f=Math.min(n-1,Math.floor((now-k.rausT)/0.9*n));
+          else if(artW==="angriff")f=Math.min(n-1,Math.floor((now-l.t)/(l.d*2)*n));
+          else if(artW==="walk")f=Math.floor(now*12)%n;
           else f=Math.min(n-1,Math.floor((now-k.treffer)/0.3*n));
           male(b,Math.max(0,f),blick==="west"&&d==="east",0);
           return;
@@ -66263,7 +66948,39 @@
       const winkel=unten?(k.side===1?-1:1)*Math.PI/2*Math.min(1,(now-k.rausT)/0.5):0;
       male(b,0,sp,winkel);
     }
+    // EIGNUNG IM SCHILD (28.11.): „Eig 46“ (Kachel wie in der App), dahinter, was davon in dieser Runde ankommt (Rolle, Form,
+    // Verletzung -- `eig` des Motors), und rot „verletzt · 50 %“, wenn er heute verletzt antritt. Mit Orten liegen die vier
+    // Schilder fest am unteren Rand (die Figuren laufen, die Schilder nicht -- nichts verdeckt eine Figur).
+    function eignungsZeile(k){
+      if(k.kachel==null&&k.eigRunde==null)return "";
+      const kach=k.kachel!=null?Math.round(k.kachel):null, run=k.eigRunde!=null?Math.round(k.eigRunde):null;
+      return "Eig "+(kach!=null?kach:run)+(run!=null&&kach!=null&&run!==kach?" · im Kampf "+run:"");
+    }
     function schild(k,p){
+      if(z.mitOrt){
+        // Oben zwischen Punkte-Tafel (links) und Titel (rechts) -- unten liegt die Bedienleiste ueber der Leinwand.
+        const w=184, x0=250+k.side*(w+6), y=8;
+        cx.save();
+        cx.fillStyle="rgba(10,12,18,.82)"; cx.fillRect(x0,y,w,40);
+        cx.fillStyle=FARBE_HELL[k.side]; cx.fillRect(x0,y,4,40);
+        cx.font="700 12px system-ui,sans-serif"; cx.textAlign="left"; cx.fillStyle="#eef1f6";
+        cx.fillText((k.n+(k.reihum?" (Reihum)":"")).slice(0,24),x0+10,y+13);
+        // Zeile 2: Team links, Eignung rechts (rot mit Verletzung).
+        cx.textAlign="right"; cx.font="800 10px system-ui,sans-serif";
+        const eigText=k.verletzt?"Eig "+Math.round(k.kachel)+" · verletzt 50 %":eignungsZeile(k);
+        cx.fillStyle=k.verletzt?"#ff6b62":"#ffd36b"; cx.fillText(eigText,x0+w-8,y+25);
+        const platzTeam=w-28-cx.measureText(eigText).width;
+        cx.textAlign="left"; cx.font="600 10px system-ui,sans-serif"; cx.fillStyle="#aab3c2";
+        let team=String(z.teams[k.side]);
+        while(team.length>3&&cx.measureText(team).width>platzTeam)team=team.slice(0,-2);
+        if(team!==String(z.teams[k.side]))team=team.replace(/.$/,"…");
+        cx.fillText(team,x0+10,y+25);
+        const q=Math.max(0,Math.min(1,k.hp/Math.max(1,k.max)));
+        cx.fillStyle="#2a2f3c"; cx.fillRect(x0+10,y+31,w-20,4);
+        cx.fillStyle=k.raus?"#6b7280":k.angeschlagen?"#ffb26b":FARBE_HELL[k.side]; cx.fillRect(x0+10,y+31,(w-20)*q,4);
+        cx.restore();
+        return;
+      }
       // Oben/unten steht das Schild NEBEN der Figur (sonst laege es unter der Kopfzeile bzw. am
       // unteren Rand), links/rechts darunter.
       const e=ECK[k.side], seitlich=k.side===0||k.side===2, w=170;
@@ -66276,6 +66993,9 @@
       cx.fillText(name,x0+10,y+13);
       cx.font="600 10px system-ui,sans-serif"; cx.fillStyle="#aab3c2";
       cx.fillText(String(z.teams[k.side]).slice(0,26),x0+10,y+26);
+      // Eignung (28.11.) auch in der alten Ansicht: Kachel rechts oben, rot markiert, wer verletzt antritt.
+      const eigText=k.kachel!=null?"Eig "+Math.round(k.kachel)+(k.verletzt?" · verl. 50 %":""):"";
+      if(eigText){ cx.textAlign="right"; cx.font="800 10px system-ui,sans-serif"; cx.fillStyle=k.verletzt?"#ff6b62":"#ffd36b"; cx.fillText(eigText,x0+w-6,y+13); }
       // Stand-Balken
       const q=Math.max(0,Math.min(1,k.hp/Math.max(1,k.max)));
       cx.fillStyle="#2a2f3c"; cx.fillRect(x0+10,y+29,w-20,3);
@@ -66315,13 +67035,13 @@
         if(now<e.t)continue;
         const a=now-e.t;
         if(e.art==="hieb"){
-          const k=ECK[e.side], q=Math.min(1,a/0.25);
+          const k=z.kaempfer?position(z.kaempfer[e.side],now,true):ECK[e.side], q=Math.min(1,a/0.25);
           cx.save(); cx.globalAlpha=1-q; cx.strokeStyle=e.schwach?"#ffd36b":"#ffffff"; cx.lineWidth=4;
           cx.beginPath(); cx.moveTo(k.x-26,k.y-FIG_H*0.75); cx.lineTo(k.x+26,k.y-FIG_H*0.25); cx.stroke();
           cx.beginPath(); cx.arc(k.x,k.y-FIG_H*0.5,10+q*26,0,Math.PI*2); cx.strokeStyle=e.farbe; cx.lineWidth=3; cx.stroke();
           cx.restore();
         }else if(e.art==="text"){
-          const k=ECK[e.side], q=Math.min(1,a/0.9);
+          const k=z.kaempfer?position(z.kaempfer[e.side],now,true):ECK[e.side], q=Math.min(1,a/0.9);
           cx.save(); cx.globalAlpha=1-q*q; cx.textAlign="center";
           cx.font=(e.gross?"900 26px":"800 15px")+" system-ui,sans-serif";
           cx.lineWidth=4; cx.strokeStyle="rgba(8,10,14,.85)";
@@ -66345,12 +67065,20 @@
       if(z.kaempfer){
         // Zweckbuendnis: gestrichelte Linie zwischen den Partnern, Zielmarke auf dem Gejagten
         if(z.pakt){
-          const a=ECK[z.pakt.a], b=ECK[z.pakt.b], g=ECK[z.pakt.gegen];
+          const a=position(z.kaempfer[z.pakt.a],now,true), b=position(z.kaempfer[z.pakt.b],now,true), g=position(z.kaempfer[z.pakt.gegen],now,true);
           cx.save(); cx.setLineDash([8,8]); cx.lineWidth=3; cx.strokeStyle="rgba(255,211,107,.8)";
           cx.beginPath(); cx.moveTo(a.x,a.y-30); cx.lineTo(b.x,b.y-30); cx.stroke();
           cx.setLineDash([]); cx.strokeStyle="rgba(255,90,82,.9)";
           cx.beginPath(); cx.arc(g.x,g.y-FIG_H*0.5,FIG_H*0.62,0,Math.PI*2); cx.stroke();
           cx.restore();
+        }
+        // ZIELMARKE (neue Kampf-Regel): duenne Linie vom Kaempfer zu seinem Ziel -- die Zielwahl ist sichtbar.
+        if(z.mitOrt)for(const k of z.kaempfer){
+          if(k.raus||k.ziel==null)continue;
+          const zk=z.kaempfer[k.ziel]; if(!zk||zk.raus)continue;
+          const a=position(k,now,true), b=position(zk,now,true);
+          cx.save(); cx.globalAlpha=0.35; cx.strokeStyle=FARBE_HELL[k.side]; cx.lineWidth=2; cx.setLineDash([5,6]);
+          cx.beginPath(); cx.moveTo(a.x,a.y-6); cx.lineTo(b.x,b.y-6); cx.stroke(); cx.restore();
         }
         for(const k of z.kaempfer)k.hp+=(k.hpZiel-k.hp)*0.18;
         const reihe=z.kaempfer.slice().sort((a,b)=>position(a,now).y-position(b,now).y);
@@ -67191,7 +67919,7 @@
     if(opt.format!=null)BF_POD_FORMAT=bfPodFormatPruefen(opt.format);
     // ECHTZEIT + FUENF PUNKTE (Review N5 17.11., nach der Vorgabe-Umstellung 22.11. wieder ausdruecklich): der Echtzeit-Pod
     // kennt nur den alten freien Kampf um drei Orte; wer "domination5" verlangt, bekommt einen Fehler statt stillem orte3.
-    if(opt.echtzeit&&opt.format==="domination5"){
+    if(opt.echtzeit&&bfIstD5(opt.format)){
       BF_POD_FORMAT=formatVorher;
       throw new Error("spieleBattlefieldPod: 'echtzeit' gibt es nur im Format orte3, nicht mit 'domination5'.");
     }
@@ -67330,7 +68058,7 @@
         // `pod.echtzeit` (Vergleichsansicht) ist der alte Kampf um drei Orte: dort immer "orte3"
         // (Review N5), sonst saehe man fuenf Zonen ueber einem Drei-Orte-Kampf.
         KP.pod.format=pod.echtzeit?"orte3":(pod.format!=null?bfPodFormatPruefen(pod.format):BF_POD_FORMAT);
-        if(KP.pod.format==="domination5")bfd5AnzeigeOrte();
+        if(bfIstD5(KP.pod.format))bfd5AnzeigeOrte();
       }
       // GEFECHT JE ORT (02.11. abends): dieselbe Rechnung wie die Buchung (bfPodLauf ohne
       // `echtzeit`), mit denselben Formkarten/Aufstellungen — die Arena spielt sie danach ab.
@@ -67702,28 +68430,86 @@
     // haelt die Spiele offen, ohne den Staerksten zu bestrafen (er gewinnt weiter, s. Abnahme).
     schaden:2.2,
     radius:95, replayTempo:170,
-    orte:[{name:"Nord",fx:0.5,fy:0.235},{name:"West",fx:0.2,fy:0.54},{name:"Mitte",fx:0.5,fy:0.54},
-          {name:"Ost",fx:0.8,fy:0.54},{name:"Süd",fx:0.5,fy:0.85}],
+    orte:[{name:"Nord",fx:0.5,fy:0.205},{name:"West",fx:0.2,fy:0.43},{name:"Mitte",fx:0.5,fy:0.43},
+          {name:"Ost",fx:0.8,fy:0.43},{name:"Süd",fx:0.5,fy:0.655}],
     // Wege in Takten zwischen den Orten (Ring Nord-West-Sued-Ost um die Mitte) und von der Ecke jeder Seite.
     weg:[[0,1,1,1,2],[1,0,1,2,1],[1,1,0,1,1],[1,2,1,0,1],[2,1,1,1,0]],
     basisWeg:[[1,1,2,2,3],[1,2,2,1,3],[2,1,2,3,1],[2,3,2,1,1]],
     plan:{feind:4, neutral:3.2, bedroht:3.6, weg:1.1, schonDa:1.7, uebermacht:0.6, verstaerken:1.2, fuehrung:2}
   });
   let BF_D5=JSON.parse(JSON.stringify(BF_D5_GRUND));
+  // ===================================================================================
+  // "DOMINATION5FREI" -- PUNKTE FREI LASSEN, MITTE UMKAEMPFEN (28.11., docs/design/battlefield-konzept-28-11.md,
+  // Bau und Messung docs/design/battlefield-bau-28-11.md). Chris am 27.11.: „beim battlefield wird gar nicht gekaempft,
+  // spieler sollen sich aufteilen und um die punkte kaempfen auch mehrere teams an einem etc“ und „mitte wurde zb gar
+  // nicht besetzt und teilweise standen spieler auf eroberten puntken was gar nicht sein muss man kann sie frei lassen“.
+  // Gleiche Geometrie, gleicher Takt, gleicher Respawn (6 s, 100/75/50 % HP) und dieselben neun Matrix-Kanaele wie
+  // "domination5"; anders sind NUR (jede Zeile hinter `frei` in bfd5Gefecht, "domination5" bleibt bitgleich):
+  //  B1 BESITZ OHNE BESATZUNG: keine Halter-Bindung mehr; ein ruhiger eigener Ort hat den Planwert 0. Gedreht wird er
+  //     weiter nur, wenn ein Gegner ALLEIN dort den Eroberungsbalken fuellt (kpTick-Regel wie bisher).
+  //  B2 ROLLEN AUS DEN SLOTS (`rollen`): Stosstrupp (Disruptor, Spotter) laeuft fremde, zuerst unbewachte Orte an;
+  //     Mitte (Siege Core, Field Control) geht in der Eroeffnung sofort zur Mitte und zieht dorthin zurueck;
+  //     Rueckraum (Morale Anchor, Commander) antwortet zuerst auf ALARM (eigener Ort angegriffen; mit lebendem Spotter
+  //     schon, wenn ein Gegner dorthin loslaeuft). Die Rolle setzt den Fokus, kein Verbot.
+  //  B3 MITTE ZAEHLT DOPPELT (`mitteFaktor`), Punktelimit `punkteZumSieg`.
+  //  B4 MEHRTEAM-KAEMPFE: ein Ort mit zwei fremden Teams ist eine Gelegenheit (`plan.gelegenheit`), die Uebermacht
+  //     zaehlt je Team, nicht als Summe; wer einen umkaempften Ort freikaempft, bekommt `vorsprung` auf dem Balken.
+  //  B5 BESITZ-RENTE: die Halte-Gutschrift geht nicht mehr an den, der am Ort STEHT, sondern an die, die ihn erobert
+  //     haben (nach Eroberungsanteil x Befehl/Charisma), solange er dem Team gehoert -- auch wenn sie woanders sind.
+  //     `verteidigen`: Faktor auf Schaden- und K.o.-Gutschrift an einem eigenen angegriffenen Ort.
+  // GEWAEHLT AUS DER MESSUNG (docs/design/battlefield-bau-28-11.md Abschnitt 3): Wucht 1,8 statt 2,2 (laengere Kaempfe, weniger
+  // Zeit ausgeschaltet; das Konzept schlug genau diesen Hebel statt laengerer Wartezeit vor), Mitte-Zug nur ueber die Mitte-Rolle
+  // (`mitte` 0, `mitteRolle` 1,5 -- mit einem Mitte-Bonus fuer alle wurde die Mitte zur Dauerschlacht, die in 10 bis 24 von 30
+  // Pods NIE jemand besass), Uebermacht je fremdem Team 1,2 und `gelegenheit` 0 (0,5 kostete bei 2 je Team 0,03 rho und Mitte-
+  // Besitz). `pendeln` 2: ein Rueckraum ohne Ziel wechselt den eigenen Ort, statt zu stehen.
+  // TEAM-RANGTREUE (28.11., zweite Runde, Bau-Dokument Abschnitt 9): ohne Bewacher lief die Platzierung der Teameignung
+  // davon (Team-rho 0,34-0,57 gegen ~0,8 im Format vom 22.11.). Gewaehlt aus 30+ Varianten:
+  //  - `drehBedarf` 6: einen FREMDEN Ort drehen dauert sechsmal so lang wie einen neutralen nehmen -- der Besitzer hat Zeit
+  //    zurueckzukommen, und dann entscheidet der Kampf (Overwatch: der Balken ist langsam, der Kampf entscheidet).
+  //  - `alarmFrueh` 1: jedes Team sieht, wenn ein Gegner zu einem eigenen Ort losläuft (vorher nur mit Spotter).
+  //  - `erobernEig` 3: Balken-Tempo nach der Eignung des Erobernden relativ zum Pod-Mittel (Matrix-Eignung, kein neuer Kanal).
+  //  - Rollen: Siege Core spielt Stosstrupp, Field Control Rueckraum; kein dauernder Mitte-Zug (`mitteRolle` 0), die Mitte wird
+  //    nur in der ERoeFFNUNG angelaufen (`eroeffnung` je Kopfzahl: Siege Core, bei 4 und 6 je Team zusaetzlich Field Control).
+  //  - `fuehrung` 0 (die Schneeball-Bremse "alle gegen den Ersten" traf ohne Bewacher genau das staerkste Team), `schonDa` 0,8.
+  //  - Wucht 1,3 (die langsameren Balken kosteten Kampfzeit; so bleibt sie bei 2 je Team ueber 50 %).
+  const BF_D5F_GRUND=Object.freeze({
+    punkteZumSieg:190, mitte:2, mitteFaktor:2, schaden:1.3, vorsprung:0.25, rente:1, verteidigen:1.25, drehBedarf:6, alarmFrueh:1, erobernEig:3,
+    eroeffnung:{"2":["siegecore"],"3":["siegecore"],"4":["siegecore","fieldcontrol"],"5":["siegecore"],"6":["siegecore","fieldcontrol"]},
+    rollen:{disruptor:"stoss", spotter:"stoss", siegecore:"stoss", fieldcontrol:"rueck", moraleanchor:"rueck", commander:"rueck"},
+    plan:{feind:4, neutral:3.2, bedroht:3.6, weg:1.1, schonDa:0.8, uebermacht:1.2, verstaerken:1.2, fuehrung:0,
+          mitte:0, mitteRolle:0, alarm:3, alarmAlle:0, stossUnbewacht:1, rueckAngriff:-0.8, gelegenheit:0, pendeln:2, naheFeinde:0}
+  });
+  let BF_D5F=JSON.parse(JSON.stringify(BF_D5F_GRUND));
   // (BF_POD_FORMAT und die Format-Leser stehen oben bei bfPodKader -- reset() laeuft beim Laden.)
 
   // Anteil der vollen HP, mit dem der n-te Respawn zurueckkommt (n >= 1).
   function bfd5RespawnHp(n){ return Math.max(BF_D5.respawnHpMin,1-n*BF_D5.respawnHpSchritt); }
-  function bfd5Gefecht(kaempfer,saat,N){
+  function bfd5Gefecht(kaempfer,saat,N,frei){
     const P=BFFFA, D=BF_D5, Z=BFFFA_ZWECK, r=D.taktSek/P.taktSek;
+    // "domination5frei" (s. BF_D5F_GRUND): eigene Wucht, eigenes Limit, Mitte-Faktor; sonst exakt die alten Zahlen.
+    const F=BF_D5F, schaden=frei?F.schaden:D.schaden, limit=frei?F.punkteZumSieg:D.punkteZumSieg;
+    const ortFaktor=(oi)=>frei&&oi===F.mitte?F.mitteFaktor:1;
+    // "frei": Balken-Tempo nach der Eignung der Anwesenden (`erobernEig`; die Eignung ist die Matrix-gewichtete Summe, also
+    // kein Kanal neben der Matrix). 0 = aus, dann exakt der Faktor 1.
+    // Bezug ist die mittlere Eignung aller Kaempfer DIESES Pods (ein Mittelfeldspieler erobert im Tempo 1).
+    const eigMittel=kaempfer.reduce((a,k)=>a+k.eig,0)/Math.max(1,kaempfer.length);
+    const balkenEig=(k)=>frei&&F.erobernEig?Math.max(0.3,Math.min(3,1+F.erobernEig*(k.eig-eigMittel)/Math.max(1,Math.abs(eigMittel)))):1;
     const wurf=(wer,takt,zweck)=>mdffaZufall(saat,wer,takt,zweck);
     const M=D.orte.length;
     const orte=D.orte.map(o=>({name:o.name, besitz:null, fortschritt:0, erobertVon:null}));
+    // Nur "frei" (Laufzustand neben den Orten, nicht im Protokoll): Eroberungsanteile des laufenden Balkens,
+    // Rente des Besitzers, umkaempft im letzten Takt.
+    const ortF=frei?orte.map(()=>({anteil:new Map(), rente:[], umkaempft:false})):null;
     const punkte=new Array(N).fill(0), rausTakt=new Array(N).fill(null);
     const takte=[];
     let gespielt=0, ende="zeit";
     for(const k of kaempfer){ k.ort=null; k.nach=null; k.ankunft=null; k.basis=true; k.respawnTakt=null; k.hpStufe=1;
       k.st.takteAmOrt=new Array(M).fill(0); k.st.respawns=0; }
+    const rolleVon=(k)=>(F.rollen&&F.rollen[k.slot])||"stoss";
+    // EROEFFNUNG (Takt 0, direkt zur Mitte): `eroeffnung` je Kopfzahl {k: [Slots]} oder eine Liste fuer alle; ohne: die Mitte-Rolle.
+    const kopfzahl=new Array(N).fill(0); for(const k of kaempfer)kopfzahl[k.side]++;
+    const eroeffnet=(k)=>{ const e=F.eroeffnung; const l=Array.isArray(e)?e:e&&typeof e==="object"?(e[kopfzahl[k.side]]||e[String(kopfzahl[k.side])]):null;
+      return l?l.includes(k.slot):rolleVon(k)==="mitte"; };
     const schnapp=()=>({
       k:kaempfer.map(k=>({stand:Math.round(k.stand*10)/10, raus:k.raus, ort:k.ort, nach:k.nach, basis:!!k.basis, hp:Math.round(k.hpStufe*100)/100, respawnTakt:k.raus?k.respawnTakt:null})),
       orte:orte.map(o=>({besitz:o.besitz, fortschritt:Math.round(o.fortschritt*1000)/1000, erobertVon:o.erobertVon})),
@@ -67779,7 +68565,79 @@
         }
       }
     };
-    planen(0,[]);
+    // PLANUNG "frei" (B1/B2/B4): wie `planen`, gleichzeitig auf dem eingefrorenen Stand, deterministisch -- aber ohne
+    // Halter, mit Rollen-Fokus, Alarm, Mitte-Bonus und Eroeffnung (Takt 0: die Mitte-Rolle geht direkt zur Mitte).
+    const planenFrei=(t,ereignisse)=>{
+      const ortVorher=new Map(kaempfer.map(k=>[k,k.ort]));
+      const nachVorher=new Map(kaempfer.map(k=>[k,k.nach]));
+      const Q=F.plan;
+      for(let s=0;s<N;s++){
+        const team=kaempfer.filter(k=>k.side===s&&!k.raus);
+        const kommt=new Array(M).fill(0);
+        for(const k of team){ if(k.ort!=null)kommt[k.ort]++; else if(k.nach!=null)kommt[k.nach]++; }
+        const feindeAm=(o)=>kaempfer.filter(k=>!k.raus&&k.side!==s&&ortVorher.get(k)===o);
+        const feindMax=(fs)=>{ const z=new Map(); for(const k of fs)z.set(k.side,(z.get(k.side)||0)+1); let m=0; for(const v of z.values())m=Math.max(m,v); return [m,z.size]; };
+        const spotter=team.some(k=>k.slot==="spotter");
+        const alarm=(o)=>{ const zo=orte[o]; if(zo.besitz!==s)return false;
+          if(feindeAm(o).length>0)return true;
+          if(zo.erobertVon!=null&&zo.erobertVon!==s&&zo.fortschritt>0)return true;
+          return (spotter||F.alarmFrueh)&&kaempfer.some(k=>!k.raus&&k.side!==s&&nachVorher.get(k)===o); };
+        // Bedrohung eines eigenen Ortes: Gegner an den Nachbarorten (ein Takt Weg) -- dorthin pendelt der Rueckraum.
+        const bedrohung=(o)=>{ let n=0; for(let x=0;x<M;x++)if(x!==o&&D.weg[o][x]===1)n+=feindeAm(x).length; return n; };
+        const frei_=[];
+        for(const k of team){
+          if(k.nach!=null)continue;
+          if(k.basis){ frei_.push(k); continue; }
+          const o=orte[k.ort];
+          if(feindeAm(k.ort).length>0)continue;                // gebunden: Kampf
+          if(o.besitz!==s)continue;                             // gebunden: Erobern
+          if(o.erobertVon!=null&&o.fortschritt>0)continue;      // gebunden: Abwehr
+          frei_.push(k);                                        // B1: niemand haelt
+        }
+        const geh=(k,ziel,von)=>{
+          const weg=von==null?D.basisWeg[s%4][ziel]:D.weg[von][ziel];
+          if(von!=null)kommt[von]--;
+          kommt[ziel]++;
+          k.basis=false; k.ort=null; k.nach=ziel; k.ankunft=t+weg; k.st.rotationen++;
+          ereignisse.push({typ:"rotation", wer:k.idx, von, nach:ziel});
+        };
+        const liste=frei_.sort((a,b)=>a.idx-b.idx);
+        // EROEFFNUNG: die Mitte-Rolle (bei jeder Kopfzahl mindestens der Siege Core) geht sofort zur Mitte.
+        const rest=[];
+        for(const k of liste){
+          if(t===0&&k.basis&&eroeffnet(k))geh(k,F.mitte,null);
+          else rest.push(k);
+        }
+        for(const k of rest){
+          const von=k.basis?null:k.ort, rolle=rolleVon(k);
+          let best=null, bw=-Infinity;
+          for(let o=0;o<M;o++){
+            const zo=orte[o], fs=feindeAm(o), fe=fs.length, [fm,ft]=feindMax(fs);
+            let w, ruhig=false;
+            if(zo.besitz==null)w=Q.neutral;
+            else if(zo.besitz!==s){
+              w=Q.feind+(Q.fuehrung&&punkte[zo.besitz]>=Math.max(...punkte)&&punkte[zo.besitz]>punkte[s]?Q.fuehrung:0);
+              if(rolle==="stoss"&&fe===0)w+=Q.stossUnbewacht;
+            }
+            else if(alarm(o))w=Q.bedroht+(rolle==="rueck"?Q.alarm:(Q.alarmAlle||0));
+            else { if(rolle!=="rueck"||o===von)continue; w=Q.pendeln+(Q.naheFeinde||0)*bedrohung(o); ruhig=true; }
+            if(!ruhig){
+              if(rolle==="rueck"&&zo.besitz!==s)w+=Q.rueckAngriff;
+              if(o===F.mitte)w+=Q.mitte+(rolle==="mitte"?Q.mitteRolle:0);
+              if(ft>=2)w+=Q.gelegenheit;
+            }
+            const weg=von==null?D.basisWeg[s%4][o]:D.weg[von][o];
+            const eigene=kommt[o]-(o===von?1:0);
+            w+=Q.verstaerken*Math.min(eigene,fe);
+            w-=Q.weg*weg+Q.schonDa*Math.max(0,eigene-fe)+Q.uebermacht*Math.max(0,fm-eigene-1);
+            if(w>bw){bw=w;best=o;}
+          }
+          if(best==null||best===von)continue;
+          geh(k,best,von);
+        }
+      }
+    };
+    if(frei)planenFrei(0,[]); else planen(0,[]);
     const start=schnapp();
     for(let t=1;t<=D.takte;t++){
       gespielt=t;
@@ -67837,10 +68695,12 @@
         A.st.schlaege++;
         if(!x.aktiv){ ereignisse.push({typ:"leer", wer:A.idx, ziel:ziel.idx, ort:A.ort}); continue; }
         if(wurf(A.idx,t,Z.treffer)>=A.treffer){ ereignisse.push({typ:"daneben", wer:A.idx, ziel:ziel.idx, ort:A.ort}); continue; }
-        const dmg=A.wucht*D.schaden*muede(A)*(x.schwach?1+P.schwachstelle.bonus:1)*(1-ziel.deckung);
+        const dmg=A.wucht*schaden*muede(A)*(x.schwach?1+P.schwachstelle.bonus:1)*(1-ziel.deckung);
         // Kampfrichterwertung je Schaden auf die Wucht je Sekunde des Gefechts je Ort umgerechnet
         // (r/schaden), damit hoehere Toedlichkeit die Gewichte der Wertung nicht verschiebt.
-        ziel.stand-=dmg; A.wert+=dmg*r/D.schaden; A.st.wucht+=dmg; A.st.treffer++;
+        // "frei" (B5): an einem EIGENEN angegriffenen Ort zaehlt der Schaden `verteidigen`-fach.
+        const vt=frei&&orte[A.ort].besitz===A.side?F.verteidigen:1;
+        ziel.stand-=dmg; A.wert+=dmg*r/schaden*vt; A.st.wucht+=dmg; A.st.treffer++;
         const m=schadenJe.get(ziel)||new Map(); m.set(A,(m.get(A)||0)+dmg); schadenJe.set(ziel,m);
         ereignisse.push({typ:x.schwach?"schwachstelle":"treffer", wer:A.idx, ziel:ziel.idx, ort:A.ort, wucht:Math.round(dmg*10)/10});
       }
@@ -67856,7 +68716,7 @@
         const m=schadenJe.get(k);
         let bester=null,bw=-1;
         if(m)for(const [A,w] of m)if(w>bw||(w===bw&&A.idx<bester.idx)){bester=A;bw=w;}
-        if(bester){ bester.wert+=P.wertung.ko; bester.st.kos++; }
+        if(bester){ bester.wert+=P.wertung.ko*(frei&&bester.ort!=null&&orte[bester.ort].besitz===bester.side?F.verteidigen:1); bester.st.kos++; }
         ereignisse.push({typ:"ko", wer:bester?bester.idx:null, ziel:k.idx, ort:null});
       }
       // 6) ORTE -- dieselbe kpTick-Regel, Fortschritt je Takt mal r; Besitz zahlt 1 Punkt je Sekunde.
@@ -67866,23 +68726,33 @@
         if(seiten.length===1){
           const s=seiten[0], eigene=da;
           if(o.besitz!==s){
-            if(o.erobertVon!==s){o.erobertVon=s;o.fortschritt=0;}
+            if(o.erobertVon!==s){o.erobertVon=s;o.fortschritt=0; if(frei)ortF[oi].anteil=new Map();}
+            // "frei" (B4): wer den umkaempften Ort gerade freigekaempft hat, startet mit Vorsprung auf dem Balken.
+            if(frei&&ortF[oi].umkaempft)o.fortschritt=Math.min(1,o.fortschritt+F.vorsprung);
             const neutral=o.besitz==null;
-            const kraft=eigene.reduce((a,k)=>a+(neutral?k.neutral:k.erob),0);
+            const rate=(k)=>(neutral?k.neutral:k.erob)*balkenEig(k);
+            const kraft=eigene.reduce((a,k)=>a+rate(k),0);
             const vorher=o.fortschritt;
-            o.fortschritt=Math.min(1,o.fortschritt+kraft*r/P.erobern.bedarf);
+            // "frei": einen FREMDEN Ort drehen dauert `drehBedarf`-mal so lang wie einen neutralen zu nehmen (der Besitzer hat Zeit,
+            // zurueckzukommen -- und dann entscheidet der Kampf, also die Staerke).
+            o.fortschritt=Math.min(1,o.fortschritt+kraft*r/(P.erobern.bedarf*(frei&&!neutral?F.drehBedarf:1)));
             const gewonnen=o.fortschritt-vorher;
-            for(const k of eigene){const a=gewonnen*(neutral?k.neutral:k.erob)/Math.max(1e-9,kraft); k.st.erob+=a; k.wert+=a*P.wertung.erob;}
+            for(const k of eigene){const a=gewonnen*rate(k)/Math.max(1e-9,kraft); k.st.erob+=a; k.wert+=a*P.wertung.erob;
+              if(frei)ortF[oi].anteil.set(k,(ortF[oi].anteil.get(k)||0)+a);}
             if(o.fortschritt>=1){
               o.besitz=s;o.fortschritt=0;o.erobertVon=null;
+              if(frei){ const an=[...ortF[oi].anteil].filter(([k,a])=>k.side===s&&a>0), su=an.reduce((x,[,a])=>x+a,0);
+                ortF[oi].rente=su>0?an.map(([k,a])=>[k,a/su]):[]; ortF[oi].anteil=new Map(); }
               ereignisse.push({typ:"erobert", side:s, ort:oi});
             }
           }else if(o.erobertVon!=null&&o.erobertVon!==s&&o.fortschritt>0){
-            const kraft=eigene.reduce((a,k)=>a+k.halten,0);
+            if(frei&&ortF[oi].umkaempft)o.fortschritt=Math.max(0,o.fortschritt-F.vorsprung);
+            const rate=(k)=>k.halten*balkenEig(k);
+            const kraft=eigene.reduce((a,k)=>a+rate(k),0);
             const vorher=o.fortschritt;
             o.fortschritt=Math.max(0,o.fortschritt-kraft*r/P.erobern.bedarf);
             const abgewehrt=vorher-o.fortschritt;
-            for(const k of eigene){const a=abgewehrt*k.halten/Math.max(1e-9,kraft); k.st.erob+=a; k.wert+=a*P.wertung.erob;}
+            for(const k of eigene){const a=abgewehrt*rate(k)/Math.max(1e-9,kraft); k.st.erob+=a; k.wert+=a*P.wertung.erob;}
             if(o.fortschritt<=0){o.fortschritt=0;o.erobertVon=null;}
           }
         }else if(seiten.length>=2&&o.erobertVon!=null){
@@ -67896,33 +68766,48 @@
           }
         }
         if(o.besitz!=null){
-          punkte[o.besitz]+=D.punkteJeSekunde*D.taktSek;
-          const halter=da.filter(k=>k.side===o.besitz);
-          for(const k of halter){ k.wert+=P.wertung.halten*r*k.befehl/halter.length; k.st.halte++; }
+          punkte[o.besitz]+=D.punkteJeSekunde*D.taktSek*ortFaktor(oi);
+          if(frei){
+            // B5 BESITZ-RENTE: an die Eroberer, nach Anteil x Befehl, wo immer sie gerade sind.
+            for(const [k,a] of ortF[oi].rente){ k.wert+=P.wertung.halten*r*k.befehl*a*F.rente; k.st.halte++; }
+          }else{
+            const halter=da.filter(k=>k.side===o.besitz);
+            for(const k of halter){ k.wert+=P.wertung.halten*r*k.befehl/halter.length; k.st.halte++; }
+          }
         }
+        if(frei)ortF[oi].umkaempft=seiten.length>=2;
       });
       for(const k of kaempfer)if(!k.raus)k.wert+=P.wertung.takt*r;
       // 7) PLANUNG fuer den naechsten Takt.
-      planen(t,ereignisse);
+      if(frei)planenFrei(t,ereignisse); else planen(t,ereignisse);
       takte.push({t, ereignisse, ...schnapp()});
-      if(punkte.some(x=>x>=D.punkteZumSieg)){ ende="limit"; break; }
+      if(punkte.some(x=>x>=limit)){ ende="limit"; break; }
     }
     // Mit Respawn scheidet niemand dauerhaft aus: rausTakt bleibt null (Platzierung nach Punkten,
     // dann Stehende am Ende, dann Kampfrichterwertung).
     for(const k of kaempfer){ if(k.raus)k.rausTakt=null; }
-    return {kaempfer, orte, punkte, rausTakt, gespielt, ende, start, takte, format:"domination5"};
+    return {kaempfer, orte, punkte, rausTakt, gespielt, ende, start, takte, format:frei?"domination5frei":"domination5"};
   }
 
   // ANZEIGE: Leinwand-Orte, Ecken, Platz am Ort, Zone und Kontur. Reine Zeichnung.
   function bfd5AnzeigeOrte(){
     KP.orte=BF_D5.orte.map(o=>({name:o.name, x:Math.round(W*o.fx), y:Math.round(H*o.fy), besitz:null, fortschritt:0, erobertVon:null}));
     KP.radius=BF_D5.radius;
-    KP.punkteZumSieg=BF_D5.punkteZumSieg;
+    KP.punkteZumSieg=KP.pod&&KP.pod.format==="domination5frei"?BF_D5F.punkteZumSieg:BF_D5.punkteZumSieg;
     KP.punkteJeSekunde=BF_D5.punkteJeSekunde;
   }
+  // Hoehenfaktor der Zone (Anzeige): 0,52 statt 0,62, damit Nord/Mitte/Sued samt Ortsname ueber der Bedienleiste (unterste 14 %) liegen.
+  const BF_D5_RYF=0.52;
   function bfd5Basis(side){
     const links=side%2===0, oben=side<2;
-    return {x:links?70:W-70, y:oben?118:H-46};
+    return {x:links?70:W-70, y:oben?118:H-122};
+  }
+  // Sichtpruefung 28.11.: jeder Kamerad bekommt an der Ecke seinen eigenen Platz (drei je Reihe, weitere Reihen zur Feldmitte).
+  // Vorher liefen alle Kameraden einer Seite beim Start und nach dem Respawn auf denselben Punkt und standen deckungsgleich.
+  function bfd5BasisFuer(u){
+    const b=bfd5Basis(u.side), links=u.side%2===0, oben=u.side<2;
+    const j=Math.max(0,U.filter(x=>x.side===u.side&&x.bfIdx!=null).indexOf(u));
+    return {x:b.x+(j%3)*26*(links?1:-1), y:b.y+Math.floor(j/3)*26*(oben?1:-1)};
   }
   // Am Ort steht jedes Team in seinem Viertel des Kreises (Richtung seiner Ecke), die Kameraden
   // auf einem Bogen -- vier Teams an einem Ort stehen so sichtbar getrennt, Figuren decken sich nicht.
@@ -67931,14 +68816,29 @@
     const am=U.filter(x=>x.side===u.side&&x.bfIdx!=null&&!x.down&&stand.k[x.bfIdx]&&stand.k[x.bfIdx].ort===ort);
     const j=Math.max(0,am.indexOf(u)), m=Math.max(1,am.length);
     const grund=[-2.36,-0.79,2.36,0.79][u.side%4];      // links oben, rechts oben, links unten, rechts unten
-    const w=grund+(j-(m-1)/2)*0.5;
-    const rr=BF_D5.radius*0.62;
-    return {x:o.x+Math.cos(w)*rr*1.35, y:Math.max(60,Math.min(H-24,o.y+Math.sin(w)*rr*0.62))};
+    // Sichtpruefung 28.11.: bei vier und mehr Kameraden wuerde der Bogen (3 x 0,5 rad) in den Bogen der Nachbarseite
+    // reichen (Viertel liegen 1,57 rad auseinander) -- Figuren zweier Teams standen deckungsgleich. Deshalb Bogen auf
+    // hoechstens 1,2 rad und jeder zweite Kamerad etwas weiter aussen (gestaffelt), damit Figuren und Namen nebeneinander liegen.
+    const schritt=Math.min(0.5,1.2/Math.max(1,m-1));
+    const w=grund+(j-(m-1)/2)*schritt;
+    const rr=BF_D5.radius*0.62*(m>=4&&j%2===1?1.3:1);
+    return {x:o.x+Math.cos(w)*rr*1.35, y:Math.max(60,Math.min(H-96,o.y+Math.sin(w)*rr*BF_D5_RYF))};
+  }
+  // Wer gerade sichtbar in der Zone eines Ortes steht (Seiten), aus den Figuren -- reine Zeichnung.
+  function bfd5SeitenAmOrt(o,rx,ry){
+    const s=new Set();
+    for(const u of U){ if(u.bfIdx==null||u.down)continue; const dx=(u.x-o.x)/rx, dy=(u.y-o.y)/ry; if(dx*dx+dy*dy<=1.35)s.add(u.side); }
+    return [...s].sort((a,b)=>a-b);
   }
   function bfd5ZeichneOrte(){
-    for(const o of KP.orte){
+    // "domination5frei" (28.11.): die Mitte zaehlt doppelt -- groesser gezeichnet und mit "×2" beschriftet.
+    const frei=KP.pod&&KP.pod.format==="domination5frei";
+    KP.orte.forEach((o,oi)=>{
       const besitz=o.besitz!=null?kampfSeitenFarbe(o.besitz):null;
-      const rx=KP.radius*1.35, ry=KP.radius*0.62;
+      // Mitte breiter, kaum hoeher: nach unten liegt die Zone von Sued nah (keine Ueberdeckung der Beschriftung).
+      const mitteX2=frei&&oi===BF_D5F.mitte;
+      const rx=KP.radius*1.35*(mitteX2?1.16:1), ry=KP.radius*BF_D5_RYF*(mitteX2?1.04:1);
+      const seitenDa=bfd5SeitenAmOrt(o,rx,ry);
       ctx.save();
       // Zone: gefuellt in der Besitzfarbe (neutral: hell), kraeftiger Rand.
       ctx.globalAlpha=besitz?.26:.12; ctx.fillStyle=besitz||"#ffffff";
@@ -67946,6 +68846,16 @@
       ctx.globalAlpha=besitz?.95:.55; ctx.strokeStyle=besitz||"rgba(255,255,255,.8)"; ctx.lineWidth=besitz?4:2.5;
       if(!besitz)ctx.setLineDash([8,8]);
       ctx.beginPath(); ctx.ellipse(o.x,o.y,rx,ry,0,0,6.283); ctx.stroke(); ctx.setLineDash([]);
+      // UMKAEMPFT (zwei oder mehr Teams in der Zone): zweifarbiger, pulsierender Ring in den Farben der Anwesenden.
+      if(seitenDa.length>=2){
+        const n=seitenDa.length, segs=12, puls=0.55+0.45*Math.sin(t*6.5);
+        ctx.globalAlpha=0.55+0.4*puls; ctx.lineWidth=3; ctx.lineCap="butt";
+        for(let i=0;i<segs;i++){
+          ctx.strokeStyle=kampfSeitenFarbe(seitenDa[i%n]);
+          const a0=-Math.PI/2+i*6.283/segs+t*0.6, a1=a0+6.283/segs*0.8;
+          ctx.beginPath(); ctx.ellipse(o.x,o.y,rx+13+puls*2,ry+11+puls*2,0,a0,a1); ctx.stroke();
+        }
+      }
       // Eroberung laeuft: Fortschrittsbogen in der Angreiferfarbe aussen um die Zone.
       if(o.erobertVon!=null&&o.fortschritt>0){
         ctx.globalAlpha=1; ctx.strokeStyle=kampfSeitenFarbe(o.erobertVon); ctx.lineWidth=6; ctx.lineCap="round";
@@ -67958,11 +68868,37 @@
       ctx.beginPath(); ctx.moveTo(o.x,o.y-30); ctx.lineTo(o.x+22,o.y-24); ctx.lineTo(o.x,o.y-18); ctx.closePath(); ctx.fill();
       ctx.strokeStyle="rgba(0,0,0,.5)"; ctx.lineWidth=1.5; ctx.stroke();
       ctx.restore();
-      ctx.font="bold 12px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
-      ctx.lineWidth=3; ctx.strokeStyle="rgba(0,0,0,.75)"; ctx.fillStyle=besitz||"#fff";
-      const txt=o.name+(o.besitz!=null?" · "+kampfTeamName(o.besitz):" · frei");
-      ctx.strokeText(txt,o.x,o.y+ry+12); ctx.fillText(txt,o.x,o.y+ry+12);
-    }
+    });
+  }
+  // ORTSNAMEN UND KAMPF-MARKE (Sichtpruefung 28.11.): eigener Durchgang NACH den Figuren, mit dunklem Grund. Vorher lag die
+  // Beschriftung unter den Spielernamen und war bei Gedraenge nicht lesbar ("Ost · fr" von "Hargorin" ueberdeckt); die
+  // Marke "Dreikampf/Vierkampf" stand ueber der Zone und kollidierte mit dem Namen des Ortes darueber (Mitte/Nord).
+  // Sie steht jetzt rechts neben der Zone, dort liegt in allen fuenf Faellen freier Platz. Reine Zeichnung.
+  function bfd5ZeichneOrtNamen(){
+    const frei=KP.pod&&KP.pod.format==="domination5frei";
+    const pille=(txt,x,y,farbe,ausrichtung)=>{
+      const b=ctx.measureText(txt).width+10, h=15, x0=ausrichtung==="links"?x-3:x-b/2;
+      ctx.save(); ctx.globalAlpha=.72; ctx.fillStyle="rgba(10,12,16,1)";
+      ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(x0,y-h/2,b,h,5); else ctx.rect(x0,y-h/2,b,h); ctx.fill(); ctx.restore();
+      ctx.lineWidth=3; ctx.strokeStyle="rgba(0,0,0,.75)"; ctx.fillStyle=farbe;
+      ctx.textAlign=ausrichtung==="links"?"left":"center";
+      const tx=ausrichtung==="links"?x+2:x; ctx.strokeText(txt,tx,y); ctx.fillText(txt,tx,y);
+    };
+    KP.orte.forEach((o,oi)=>{
+      const besitz=o.besitz!=null?kampfSeitenFarbe(o.besitz):null;
+      const mitteX2=frei&&oi===BF_D5F.mitte;
+      const rx=KP.radius*1.35*(mitteX2?1.16:1), ry=KP.radius*BF_D5_RYF*(mitteX2?1.04:1);
+      ctx.save();
+      ctx.font="bold 12px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.textBaseline="middle";
+      const txt=o.name+(mitteX2?" ×2":"")+(o.besitz!=null?" · "+kampfTeamName(o.besitz):" · frei");
+      pille(txt,o.x,o.y+ry+12,besitz||"#fff","mitte");
+      const seitenDa=bfd5SeitenAmOrt(o,rx,ry);
+      if(seitenDa.length>=3){
+        ctx.font="700 12px 'Barlow Condensed',sans-serif";
+        pille(seitenDa.length===3?"Dreikampf":"Vierkampf",o.x+rx+10,o.y,"#ffd37a","links");
+      }
+      ctx.restore();
+    });
   }
   // PIXELGENAUE KONTUR: die Figur einmal auf eine kleine Nebenleinwand, dort in der Teamfarbe
   // eingefaerbt (source-in) und achtmal um 2 px versetzt UNTER die echte Figur gelegt. Nur Zeichnung.
@@ -68030,12 +68966,12 @@
     const kaempfer=bfffaKaempferAusU(kader);
     // FORMAT-WEICHE (17.11., s. BF_D5): "domination5" rechnet das Fuenf-Punkte-Gefecht, sonst
     // (Standard "orte3") Zeichen fuer Zeichen das bisherige Gefecht je Ort.
-    const g=bfPodFormat()==="domination5"?bfd5Gefecht(kaempfer,normalisiereSaat(saat),N)
+    const g=bfIstD5(bfPodFormat())?bfd5Gefecht(kaempfer,normalisiereSaat(saat),N,bfPodFormat()==="domination5frei")
       :bfffaGefecht(kaempfer,normalisiereSaat(saat),N);
     const lebend=Array.from({length:N},(_,s)=>kaempfer.filter(k=>k.side===s&&!k.raus).length);
     const teamWert=Array.from({length:N},(_,s)=>kaempfer.filter(k=>k.side===s).reduce((a,k)=>a+k.wert,0));
     const pl=bfPodPlatzierungAus(N,g.punkte,lebend,g.rausTakt.map(x=>x==null?null:x*bfPodTaktSek()),teamWert,
-      g.format==="domination5");
+      bfIstD5(g.format));
     const summe=kaempfer.reduce((a,k)=>a+Math.max(0,k.wert),0)||1;
     const anteil={};
     for(const k of kaempfer)anteil[k.n]=Math.max(0,k.wert)/summe*100;
@@ -68093,6 +69029,192 @@
   //   charisma 10        BEFEHL: eigener Wucht-Multiplikator — ein Anfuehrer schlaegt mit mehr
   //                      Nachdruck zu (es gibt in TDM keine Eroberung, auf die Charisma sonst
   //                      ginge, vgl. Battlefield/`erobern`).
+  // ===================================================================================
+  // KAMPF-ZIELWAHL UND LAUFWEGE (28.11., docs/design/kampf-tdm-minidm-28-11.md) -- fuer TDM-Gefecht und Mini-DM-FFA.
+  //
+  // Chris 26.11.: „die spieler sollen sich wie beim basketball dynamisch bewegen und wirklich DIREKT angreifen und kaempfen
+  // -- ihre supportive stats die mit rein fliessen sollen dafuer sorgen dass sie mehr oder weniger intelligent ihre gegner
+  // waehlen genauso wie ihre persoenlichkeit“.
+  //
+  // Bis hierher waehlten beide Gefechte ihr Ziel gleichverteilt unter ALLEN lebenden Gegnern (TDM) bzw. allen drei anderen
+  // (Mini-DM), quer ueber das Feld; die Anzeige liess die Figuren stehen und nur kurz anruckeln. Neu ("neu", Stempel
+  // `seasonState.kampfRegel`, lib/resolve/kampf-regel.ts; "alt" ist das Verhalten davor Zeichen fuer Zeichen):
+  //   * ORT IM PROTOKOLL: jeder Kaempfer hat eine Position (Leinwandpunkte, 1240x470). Je Takt laeuft er auf sein Ziel zu
+  //     (hoechstens `schritt`), nimmt einen Platz im Kreis um das Ziel ein (FLANKE: mehrere Angreifer verteilen sich um den
+  //     Gegner statt aufeinander zu stehen), zwei, die sich gegenseitig angehen, treffen sich in der Mitte. Zuschlagen kann
+  //     nur, wer danach in Reichweite steht -- sonst laeuft er an ("anlauf"). Tempo ist fuer alle gleich: Speed steht in
+  //     keiner der beiden Matrizen.
+  //   * ZIELWAHL ALS ABWAEGUNG: Naehe (keine Ziele quer ueber das Feld), Bindung an das bisherige Ziel, und -- je kluger,
+  //     desto staerker -- angeschlagene Gegner und Fokusfeuer (dorthin, wo die eigenen Leute schon schlagen). KLUGHEIT kommt
+  //     aus den unterstuetzenden Attributen der Matrix: TDM Intelligence + Awareness (6 + 2), Mini-DM Dexterity + Will
+  //     (10 + 14; die Mini-DM-Matrix fuehrt kein Kopf-Attribut). Wer wenig davon hat, waehlt lauter (mehr Zufall).
+  //   * PERSOENLICHKEIT (leitePers(): Klasse, Rasse, Unterklassen, Traits) gibt die Neigung: Bollwerk nimmt, was auf ihn
+  //     zukommt (der Naechste, wer ihn angeht), Draufgaenger den Staerksten, Duellant den Gefaehrlichsten (wer ihn angeht,
+  //     sonst den Staerksten), Schleicher den Vereinzelten, Beschuetzer den, der an den eigenen Leuten haengt, Opportunist
+  //     den Schwaechsten.
+  //   * SCHWACHSTELLE (TDM: Intelligence wie bisher; Mini-DM: wie bisher fuer alle gleich) liest nur noch einen Gegner in
+  //     der Naehe, der WIRKLICH angeschlagen ist -- vorher griff sie im ersten Takt, wo alle voll stehen, den mit dem
+  //     kleinsten Stand an (Befund Mini-DM Spieltag 12: Aeon Flux nach einem Takt K.o., Wertung 2).
+  // Wertung, Kanaele, Schaden, K.o.-Regeln und Rundenpunkte bleiben unveraendert. Alles Wuerfeln ueber mdffaZufall() mit
+  // eigenen Zweck-Nummern -- die Wuerfe der alten Regel verschieben sich nicht.
+  const KZW_KONSTANTE=Object.freeze({
+    tdm:Object.freeze({reichweite:72, toleranz:34, schritt:240, abstand:60, naehe:640, nahFenster:220,
+      gew:Object.freeze({naehe:1.1, schwach:1.3, schwaeche:0.6, fokus:0.8, bindung:0.35, pers:0.6, rauschen:0.9}), hebelKlug:6,
+      feld:Object.freeze({x0:60, x1:1180, y0:150, y1:390, mitteX:620, mitteY:270, zug:0.35})}),
+    "mini-dm":Object.freeze({reichweite:60, toleranz:30, schritt:240, abstand:44, naehe:420, nahFenster:160,
+      gew:Object.freeze({naehe:0.9, schwach:1.3, schwaeche:0.6, fokus:0, bindung:0.35, pers:0.6, rauschen:0.9}), hebelKlug:4,
+      // Mini-DM rechnet auf einem Kreis (isotrop, keine Ecke ist naeher als eine andere); die Buehne staucht ihn zur Ellipse.
+      ring:Object.freeze({r:150, rMax:200})})
+  });
+  let KZW=JSON.parse(JSON.stringify(KZW_KONSTANTE));
+  let KZW_EXPLIZIT=null;
+  // Gilt die neue Regel? Messhebel (`window.__arena.kampfRegel`) vor dem Kader-Umschlag (`formatByDisciplineId.kampf`,
+  // lib/resolve/kampf-regel.ts) vor der Vorgabe "neu". Mini-DM bekommt die Regel zusaetzlich als Option des Events.
+  function kampfZwNeu(){
+    if(KZW_EXPLIZIT!=null)return KZW_EXPLIZIT;
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.kampf;
+    return f!=="alt";
+  }
+  // Zweck-Nummern der neuen Wuerfe (eigene Bereiche, s. mdffaZufall()).
+  const KZW_ZWECK={rauschen:40, schwach:41};
+  const KZW_HOCH=1.6;
+  const kzwDist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  const kzwKlemme=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
+  // KLUGHEIT 0..1 eines Kaempfers aus den unterstuetzenden Attributen -- derselbe Kanalbau wie die uebrigen Wege (E + kappa(a-E),
+  // gewichtet mit der Matrix), damit jedes Attribut mit seinem Gewicht ankommt (Pp-Abnahme).
+  function kzwKlugheit(art,E,attr,kappa,W,S){
+    const R=50, g=(at)=>(W[at]||0)/100;
+    const atts=art==="tdm"?["intelligence","awareness"]:["dexterity","will"];
+    const dv=(at)=>(E+kappa*((attr[at]||0)-E)-R)/R;
+    return kzwKlemme(0.5+S*KZW[art].hebelKlug*atts.reduce((s,at)=>s+g(at)*dv(at),0),0,1);
+  }
+  // Startaufstellung. TDM: zwei Linien, die sich auf Armlaenge gegenueberstehen (der Anmarsch dorthin ist Anzeige, s.
+  // tdmReplayStarten); Mini-DM: vier Plaetze auf einem Kreis (oben, rechts, unten, links wie die Buehne).
+  function kzwStartTdm(kaempfer,N){
+    const MITTE_X=KZW.tdm.feld.mitteX, MITTE_Y=KZW.tdm.feld.mitteY;
+    for(let s=0;s<N;s++){
+      const eigene=kaempfer.filter(k=>k.side===s), n=eigene.length, reihen=Math.ceil(n/2);
+      const richtung=s%2===0?-1:1;
+      eigene.forEach((k,i)=>{
+        const spalte=i%2, reihe=Math.floor(i/2), versatz=(reihe-(reihen-1)/2)*96+spalte*30-15;
+        k.x=MITTE_X+richtung*(90+spalte*90); k.y=kzwKlemme(MITTE_Y+versatz,KZW.tdm.feld.y0,KZW.tdm.feld.y1);
+      });
+    }
+  }
+  function kzwStartMiniDm(kaempfer){
+    const r=KZW["mini-dm"].ring.r;
+    kaempfer.forEach((k)=>{ const w=-Math.PI/2+k.side*Math.PI/2; k.x=Math.round(Math.cos(w)*r); k.y=Math.round(Math.sin(w)*r); k.startX=k.x; k.startY=k.y; });
+  }
+  // DIE WAHL. `A` greift an, `feinde` sind die erlaubten Ziele (lebend, nicht verbuendet), `alle` alle Kaempfer (Index
+  // = kzwI), `wurf(wer,takt,zweck)` der Wuerfel des Gefechts. Rueckgabe {ziel, schwach}.
+  function kzwWahl(art,A,feinde,alle,t,wurf,schwachChance){
+    const K=KZW[art], G=K.gew, q=A.klug!=null?A.klug:0.5;
+    const d=feinde.map(B=>kzwDist(A,B)), dMin=Math.min(...d);
+    const nah=feinde.filter((B,i)=>d[i]<=dMin+K.nahFenster);
+    // SCHWACHSTELLE: nur ein wirklich angeschlagener Gegner in der Naehe.
+    const angeschlagen=nah.filter(B=>B.stand<B.stand0*0.999);
+    if(angeschlagen.length&&wurf(A.kzwI,t,KZW_ZWECK.schwach)<schwachChance){
+      const z=angeschlagen.slice().sort((x,y)=>x.stand/x.stand0-y.stand/y.stand0||x.stand-y.stand||x.kzwI-y.kzwI)[0];
+      return {ziel:z, schwach:true};
+    }
+    const eig=feinde.map(B=>B.eig), eMin=Math.min(...eig), eMax=Math.max(...eig);
+    const standMax=Math.max(...feinde.map(B=>B.stand))||1;
+    const verbuendete=alle.filter(C=>C!==A&&!C.raus&&C.side===A.side);
+    let best=null, bestWert=-Infinity;
+    feinde.forEach((B,i)=>{
+      const naehe=1-Math.min(1,d[i]/K.naehe);
+      const ang=1-B.stand/Math.max(1e-9,B.stand0);
+      const fokus=verbuendete.length?Math.min(1,verbuendete.filter(C=>C.kzwZiel===B.kzwI).length/2):0;
+      const staerke=eMax>eMin?(B.eig-eMin)/(eMax-eMin):0.5;
+      const bedroht=B.kzwZiel===A.kzwI?1:0;
+      const schild=B.kzwZiel!=null&&B.kzwZiel!==A.kzwI&&alle[B.kzwZiel]&&alle[B.kzwZiel].side===A.side?1:0;
+      const umB=alle.filter(C=>C!==B&&!C.raus&&C.side===B.side&&kzwDist(B,C)<140).length;
+      const vereinzelt=1/(1+umB);
+      let p=0;
+      switch(A.pers){
+        case "bollwerk": p=0.6*naehe+0.4*bedroht; break;
+        case "draufgaenger": p=0.7*staerke+0.3*naehe; break;
+        case "duellant": p=bedroht?1:0.6*staerke; break;
+        case "schleicher": p=0.9*vereinzelt; break;
+        case "beschuetzer": p=schild?1:0.3*bedroht; break;
+        case "opportunist": p=0.9*(1-B.stand/standMax); break;
+        default: p=0.5*naehe;
+      }
+      const w=G.naehe*naehe+q*(G.schwach*ang+(G.schwaeche||0)*(1-staerke)+G.fokus*fokus)+G.pers*p+(A.kzwZiel===B.kzwI?G.bindung:0)
+        +G.rauschen*(1-q)*(wurf(A.kzwI*16+B.kzwI,t,KZW_ZWECK.rauschen)-0.5);
+      if(w>bestWert){ bestWert=w; best=B; }
+    });
+    return {ziel:best, schwach:false};
+  }
+  // DIE LAUFWEGE EINES TAKTES. `angriffe` = [{A, ziel}] (nur aktive Angreifer). Zwei, die sich gegenseitig angehen, treffen
+  // sich in der Mitte; wer jemanden angeht, der selbst steht oder schon gebunden ist, laeuft an einen Platz im Kreis um dessen
+  // NEUEN Ort (FLANKE: der Naechste vorn, weitere seitlich versetzt, kein Stapeln). Ketten (A auf B, B auf C) loesen sich in
+  // Reihenfolge auf, ein Kreis ohne Anker nimmt den Ort vom Taktbeginn. Hoechstens `schritt` je Takt; zuschlagen kann nur,
+  // wer seinen Platz erreicht hat (`x.reicht`) -- sonst laeuft er an. Setzt k.x/k.y.
+  function kzwBewegen(art,angriffe,alle){
+    const K=KZW[art];
+    const alt=new Map(alle.map(k=>[k,{x:k.x,y:k.y}]));
+    const zielVon=new Map(angriffe.map(x=>[x.A,x.ziel]));
+    const neuOrt=new Map();
+    for(const k of alle)if(!k.raus&&!zielVon.has(k))neuOrt.set(k,alt.get(k));
+    for(const x of angriffe){
+      const A=x.A, B=x.ziel;
+      if(zielVon.get(B)===A&&!neuOrt.has(A)){
+        const a=alt.get(A), b=alt.get(B), dx=b.x-a.x, dy=b.y-a.y, dd=Math.hypot(dx,dy)||1;
+        const mx=(a.x+b.x)/2, my=(a.y+b.y)/2, h=K.reichweite*0.45;
+        neuOrt.set(A,{x:mx-dx/dd*h, y:my-dy/dd*h}); neuOrt.set(B,{x:mx+dx/dd*h, y:my+dy/dd*h});
+      }
+    }
+    const VERSATZ=[0,0.95,-0.95,1.9,-1.9,Math.PI];
+    const platzIndex=new Map(); // je Ziel: wie viele Plaetze schon vergeben sind
+    for(const [k,o] of neuOrt){ const z=zielVon.get(k); if(z&&zielVon.get(z)===k)platzIndex.set(z,(platzIndex.get(z)||0)+1); }
+    const offen=angriffe.filter(x=>!neuOrt.has(x.A)).sort((u,v)=>kzwDist(alt.get(u.A),alt.get(u.ziel))-kzwDist(alt.get(v.A),alt.get(v.ziel))||u.A.kzwI-v.A.kzwI);
+    for(let runde=0;offen.length&&runde<=alle.length;runde++){
+      for(let i=0;i<offen.length;i++){
+        const x=offen[i];
+        const zOrt=neuOrt.get(x.ziel)||(runde===alle.length?alt.get(x.ziel):null);
+        if(!zOrt)continue;
+        const a=alt.get(x.A), basis=Math.atan2(a.y-zOrt.y,a.x-zOrt.x);
+        const j=platzIndex.get(x.ziel)||0; platzIndex.set(x.ziel,j+1);
+        const w=basis+VERSATZ[j%VERSATZ.length];
+        neuOrt.set(x.A,{x:zOrt.x+Math.cos(w)*K.reichweite*0.9, y:zOrt.y+Math.sin(w)*K.reichweite*0.9});
+        offen.splice(i,1); i--;
+      }
+    }
+    // Schritt: hoechstens `schritt` auf den Platz zu.
+    const platz=new Map();
+    for(const k of alle){
+      if(k.raus)continue;
+      const z=neuOrt.get(k)||alt.get(k); platz.set(k,z);
+      const a=alt.get(k), dx=z.x-a.x, dy=z.y-a.y, dd=Math.hypot(dx,dy);
+      const f=dd>K.schritt?K.schritt/dd:1;
+      k.x=a.x+dx*f; k.y=a.y+dy*f;
+    }
+    for(const x of angriffe)x.reicht=kzwDist(x.A,platz.get(x.A))<=K.toleranz;
+    // Abstand halten (kein Stapeln): vier Durchgaenge, feste Reihenfolge.
+    const stehend=alle.filter(k=>!k.raus);
+    for(let it=0;it<4;it++)for(let i=0;i<stehend.length;i++)for(let j=i+1;j<stehend.length;j++){
+      // Hoch gemessen staerker (Figuren sind hoeher als breit): uebereinander brauchen sie mehr Platz als nebeneinander.
+      const p=stehend[i], o=stehend[j], dx=o.x-p.x, dy=(o.y-p.y)*KZW_HOCH, dd=Math.hypot(dx,dy);
+      if(dd>=K.abstand)continue;
+      const ux=dd>1e-6?dx/dd:Math.cos(i+j), uy=dd>1e-6?dy/dd:Math.sin(i+j), schub=(K.abstand-dd)/2;
+      p.x-=ux*schub; p.y-=uy*schub/KZW_HOCH; o.x+=ux*schub; o.y+=uy*schub/KZW_HOCH;
+    }
+    // Das Getuemmel bleibt in der Feldmitte: alle Stehenden zusammen ein Stueck (`zug`) zur Mitte verschoben -- eine reine
+    // Verschiebung, Abstaende (und damit Zielwahl und Reichweite) bleiben gleich; sie haelt den Kampf aus den Raendern unter
+    // Anzeigetafel und Bedienleiste.
+    if(art==="tdm"&&stehend.length){
+      const cx=stehend.reduce((a,k)=>a+k.x,0)/stehend.length, cy=stehend.reduce((a,k)=>a+k.y,0)/stehend.length;
+      const vx=(K.feld.mitteX-cx)*K.feld.zug, vy=(K.feld.mitteY-cy)*K.feld.zug;
+      for(const k of stehend){ k.x+=vx; k.y+=vy; }
+    }
+    for(const k of stehend){
+      if(art==="tdm"){ k.x=kzwKlemme(k.x,K.feld.x0,K.feld.x1); k.y=kzwKlemme(k.y,K.feld.y0,K.feld.y1); }
+      else { const r=Math.hypot(k.x,k.y), rm=K.ring.rMax; if(r>rm){ k.x*=rm/r; k.y*=rm/r; } }
+      k.x=Math.round(k.x*10)/10; k.y=Math.round(k.y*10)/10;
+    }
+  }
+
   // MENGE AUS DER EIGNUNG, FORM AUS DEM PROFIL: jeder Kanal liest `E + kappa·(a − E)`, exakt
   // wie in bfffaKaempfer()/mdffaKaempfer(). `kappa` fuer die Grundkanaele (Stand, Wucht,
   // Treffer, Ausdauer), `kappaWege` fuer die taktischen Kanaele (Deckung, Schwachstelle, Atem,
@@ -68153,6 +69275,9 @@
       schwach:klemme(P.schwachstelle.basis+weg(H.schwachstelle,["intelligence"]),0,0.95),
       atem:klemme(P.atem.basis+weg(H.atem,["determination"]),0,0.9),
       befehl:klemme(P.befehl.basis+weg(H.befehl,["charisma"]),0.2,3),
+      // KAMPF-ZIELWAHL (28.11., s. KZW_KONSTANTE): Klugheit aus Intelligence/Awareness, Neigung aus der Persoenlichkeit.
+      // Nur die neue Regel liest beides; die alte rechnet ohne sie.
+      klug:kzwKlugheit("tdm",E,attr,P.kappaWege!=null?P.kappaWege:P.kappa,W,S), pers:leitePers(p).key, kzwI:idx, kzwZiel:null,
       // Laufzustand
       raus:false, rausTakt:null, atemWeg:false, wert:0,
       st:{treffer:0, schlaege:0, wucht:0, kos:0, schwachstellen:0}
@@ -68165,14 +69290,20 @@
   // gleichverteilt unter allen lebenden Gegnern JEDER anderen Seite — bei den zwei Seiten, die
   // ein echtes TDM-Spiel hat, einfach "der Gegner"), gleichzeitige Schlaege, K.o. mit einmaligem
   // letzten Atem (Determination), Seiten-Ausscheiden. Rueckgabe wie bfffaGefecht, ohne `orte`.
-  function tdmSchlagwechsel(kaempfer,saat,N){
+  function tdmSchlagwechsel(kaempfer,saat,N,neu){
     const P=TDM_GEFECHT, Z=TDM_ZWECK, wurf=(wer,takt,zweck)=>mdffaZufall(saat,wer,takt,zweck);
     const punkte=new Array(N).fill(0), rausTakt=new Array(N).fill(null);
     const takte=[];
     let gespielt=0, ende="zeit";
     const lebendeSeiten=()=>{const s=new Set(); for(const k of kaempfer)if(!k.raus)s.add(k.side); return s;};
-    const schnapp=()=>({k:kaempfer.map(k=>({stand:Math.round(k.stand*10)/10, raus:k.raus})),
-      punkte:punkte.slice(), rausTakt:rausTakt.slice()});
+    // NEUE REGEL (KZW, 28.11.): der Stand traegt zusaetzlich Ort, Ziel und laufende Wertung je Kaempfer (Anzeige und HUD);
+    // die alte Regel bleibt Zeichen fuer Zeichen beim bisherigen Schnappschuss.
+    if(neu)kzwStartTdm(kaempfer,N);
+    const schnapp=neu
+      ?()=>({k:kaempfer.map(k=>({stand:Math.round(k.stand*10)/10, raus:k.raus, x:Math.round(k.x), y:Math.round(k.y),
+          ziel:k.kzwZiel, wert:Math.round(k.wert*10)/10})), punkte:punkte.slice(), rausTakt:rausTakt.slice()})
+      :()=>({k:kaempfer.map(k=>({stand:Math.round(k.stand*10)/10, raus:k.raus})),
+          punkte:punkte.slice(), rausTakt:rausTakt.slice()});
     const start=schnapp();
     for(let t=1;t<=P.takte;t++){
       if(lebendeSeiten().size<=1){ ende="allein"; break; }
@@ -68185,7 +69316,10 @@
         const feinde=kaempfer.filter(B=>!B.raus&&B.side!==A.side);
         if(!feinde.length)continue;
         let ziel, schwach=false;
-        if(wurf(A.idx,t,Z.schwachstelle)<A.schwach){
+        if(neu){
+          ({ziel,schwach}=kzwWahl("tdm",A,feinde,kaempfer,t,wurf,A.schwach));
+          if(schwach)A.st.schwachstellen++;
+        }else if(wurf(A.idx,t,Z.schwachstelle)<A.schwach){
           ziel=feinde.slice().sort((x,y)=>x.stand/x.stand0-y.stand/y.stand0||x.stand-y.stand||x.idx-y.idx)[0];
           schwach=true; A.st.schwachstellen++;
         }else{
@@ -68193,12 +69327,18 @@
         }
         angriffe.push({A,ziel,schwach});
       }
+      // NEUE REGEL: hinlaufen; wer danach nicht in Reichweite steht, laeuft an statt zu schlagen.
+      if(neu){
+        kzwBewegen("tdm",angriffe,kaempfer);
+        for(const x of angriffe)x.A.kzwZiel=x.ziel.kzwI;
+      }
       // 2) SCHLAEGE, gleichzeitig. Wucht laesst ab `muedeAb` nach (Ausdauer), Deckung (Spirit)
       // mindert, Befehl (Charisma) hebt den eigenen Schlag, Schwachstelle gibt Bonus.
       const schadenJe=new Map();
       const muede=(k)=>t>=P.muedeAb?Math.max(0.3,1-P.muedigkeit*(t-P.muedeAb+1)*k.ermuedung):1;
       for(const x of angriffe){
         const {A,ziel,schwach}=x;
+        if(neu&&!x.reicht){ ereignisse.push({typ:"anlauf", wer:A.idx, ziel:ziel.idx}); continue; }
         A.st.schlaege++;
         if(wurf(A.idx,t,Z.treffer)>=A.treffer){ ereignisse.push({typ:"daneben", wer:A.idx, ziel:ziel.idx}); continue; }
         const dmg=A.wucht*muede(A)*(schwach?1+P.schwachstelle.bonus:1)*A.befehl*(1-ziel.deckung)*(t>P.suddenAb?1+P.suddenPlus*(t-P.suddenAb):1);
@@ -68258,7 +69398,7 @@
         kaempfer.push(tdmKaempfer(p,side,slotId,SLOTVON[slotId],idx++));
       });
     });
-    const g=tdmSchlagwechsel(kaempfer,saatN,N);
+    const g=tdmSchlagwechsel(kaempfer,saatN,N,kampfZwNeu());
     const lebend=Array.from({length:N},(_,s)=>kaempfer.filter(x=>x.side===s&&!x.raus).length);
     const teamWert=Array.from({length:N},(_,s)=>kaempfer.filter(x=>x.side===s).reduce((a,x)=>a+x.wert,0));
     const pl=bfPodPlatzierungAus(N,g.punkte,lebend,g.rausTakt,teamWert);
@@ -68417,7 +69557,11 @@
   // `tdmSchlagwechsel()`. `taktSek` kommt aus `TDM_GEFECHT` (additiv ergaenzt, s.
   // TDM_GEFECHT_GRUND oben) -- reiner Anzeige-Takt, beeinflusst `tdmGefecht()` selbst nicht.
   function tdmReplayStarten(g){
-    tdmReplay={g, erledigt:new Set(), ende:TDM_REPLAY_ANMARSCH+g.gefecht.gespielt*TDM_GEFECHT.taktSek};
+    // NEUE KAMPF-REGEL (28.11., KZW): das Protokoll traegt Orte -- die Figuren laufen sie ab (Anmarsch vom Aufbauplatz zur
+    // Startlinie, je Takt zum neuen Ort). Ohne Orte (alte Regel) bleibt alles wie vorher.
+    const mitOrt=!!(g.gefecht.start&&g.gefecht.start.k&&g.gefecht.start.k[0]&&g.gefecht.start.k[0].x!=null);
+    tdmReplay={g, erledigt:new Set(), ende:TDM_REPLAY_ANMARSCH+g.gefecht.gespielt*TDM_GEFECHT.taktSek,
+      mitOrt, aufbau:U.map(u=>({x:u.x,y:u.y}))};
   }
   const tdmReplayAktiv=()=>disc==="tdm"&&!!tdmReplay;
 
@@ -68457,6 +69601,7 @@
         break;
       }
       case "daneben": { const A=U_(e.wer), Z=U_(e.ziel); if(A){A.tgt=Z; if(!still)A.lunge=0.16;} break; }
+      case "anlauf": { const A=U_(e.wer), Z=U_(e.ziel); if(A)A.tgt=Z; break; }
       case "atem": { const Z=U_(e.wer); if(Z){ Z.hp=Math.max(1,Math.round(Z.max*0.02));
         if(!still){ schwebe({x:Z.x,y:Z.y-40,txt:"letzter Atem",life:1.1,crit:true});
           feedEreignis(Z.side,Z.n+" bleibt mit letzter Kraft stehen."); } } break; }
@@ -68469,6 +69614,39 @@
   // einfach (kein Orte-System wie bei Battlefield): wer noch steht, ruckt beim eigenen
   // Treffer kurz auf sein Ziel zu (`lunge`, s. tdmReplayEreignis) — dieselbe Anzeige-Geste,
   // die der alte Echtzeit-Zweikampf fuer Nahkampf-Treffer ohnehin schon nutzt.
+  // LAUFWEGE DER ANZEIGE (neue Kampf-Regel, 28.11.): der Ort jeder Figur folgt dem Protokoll -- im Anmarsch vom Aufbauplatz
+  // zur Startlinie, in jedem Takt in der ersten Haelfte (`KZW_ANZEIGE.laufBis`) vom Ort des Vortakts zum neuen, mit weichem
+  // An- und Auslaufen; kein Sprung, auch bei Tempowechsel (der Ort ist eine Funktion der Zeit, nicht eine Summe von Schritten).
+  // Danach steht er, den Blick zum Ziel, mit leichter Beinarbeit (langsam, wenige Pixel -- kein Zittern). Wer faellt, bleibt liegen.
+  const KZW_ANZEIGE=Object.freeze({laufBis:0.5, schlagAb:0.52, schlagSpanne:0.38, bein:4.5, beinTempo:1.7});
+  const kzwGlatt=(x)=>{ const a=Math.max(0,Math.min(1,x)); return a*a*(3-2*a); };
+  function kzwAnzeigeOrt(vorher,nachher,p){ return {x:vorher.x+(nachher.x-vorher.x)*p, y:vorher.y+(nachher.y-vorher.y)*p}; }
+  function tdmReplayLaufen(R,takt,anteil,dt){
+    const g=R.g, takte=g.gefecht.takte, start=g.gefecht.start;
+    U.forEach((u,i)=>{
+      if(u.down){ u.vx=0; u.vy=0; return; }
+      let ort, ziel=null, laeuft=false;
+      if(takt<1){
+        const p=kzwGlatt(t/Math.max(0.01,TDM_REPLAY_ANMARSCH*0.85));
+        ort=kzwAnzeigeOrt(R.aufbau[i],start.k[i],p); laeuft=p<1;
+        // Blick beim Anmarsch: zum Gegner (Mitte des Feldes).
+      }else{
+        const vor=takt<=1?start.k[i]:takte[takt-2].k[i], nach=takte[takt-1].k[i];
+        const p=kzwGlatt(anteil/KZW_ANZEIGE.laufBis);
+        ort=kzwAnzeigeOrt(vor,nach,p); laeuft=p<1&&Math.hypot(nach.x-vor.x,nach.y-vor.y)>2;
+        ziel=nach.ziel!=null?U[nach.ziel]:null;
+      }
+      // Beinarbeit, solange er steht (Phase je Figur fest, langsam).
+      const bein=laeuft?0:KZW_ANZEIGE.bein, w=t*KZW_ANZEIGE.beinTempo+i*1.37;
+      const nx=ort.x+Math.sin(w)*bein, ny=ort.y+Math.cos(w*0.8)*bein*0.5;
+      const vx=(nx-u.x)/Math.max(1e-3,dt), vy=(ny-u.y)/Math.max(1e-3,dt);
+      u.x=nx; u.y=ny;
+      if(ziel&&!ziel.down)u.tgt=ziel;
+      if(laeuft){ u.vx=vx; u.vy=vy; }
+      else if(ziel&&!ziel.down){ const dx=ziel.x-u.x, dy=ziel.y-u.y, d=Math.hypot(dx,dy)||1; u.vx=dx/d*2; u.vy=dy/d*2; u.tgt=ziel; }
+      else { u.vx=(u.side%2===0?1:-1)*2; u.vy=0; }
+    });
+  }
   function tdmReplaySchritt(dt){
     t+=dt;
     const R=tdmReplay, g=R.g, D=TDM_GEFECHT.taktSek, takte=g.gefecht.takte, gespielt=g.gefecht.gespielt;
@@ -68476,12 +69654,15 @@
     const imTakt=takt>=1?takte[takt-1]:null;
     const taktStart=TDM_REPLAY_ANMARSCH+(takt-1)*D, anteilTakt=takt>=1?Math.max(0,Math.min(1,(t-taktStart)/D)):0;
     for(const u of U)u.lunge=Math.max(0,(u.lunge||0)-dt);
+    if(R.mitOrt)tdmReplayLaufen(R,takt,anteilTakt,dt);
     if(imTakt){
       imTakt.ereignisse.forEach((e,ei)=>{
         const schl=takt+":"+ei;
         if(R.erledigt.has(schl))return;
         const istSchlag=e.typ==="treffer"||e.typ==="schwachstelle"||e.typ==="daneben";
-        const zeitpunkt=istSchlag?0.12+0.66*(((e.wer??0)*0.6180339887)%1):0.9;
+        // Mit Orten: erst laufen (erste Takthaelfte), dann schlagen -- der Schlag faellt, wenn der Angreifer am Ziel steht.
+        const zeitpunkt=istSchlag?(R.mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.wer??0)*0.6180339887)%1)
+          :0.12+0.66*(((e.wer??0)*0.6180339887)%1)):0.9;
         if(anteilTakt<zeitpunkt)return;
         R.erledigt.add(schl);
         tdmReplayEreignis(e,false);
@@ -68524,7 +69705,7 @@
   // seiner Ecke versetzt, wenn ein zweites Team von derselben Seite dort steht; die Kameraden in
   // einem Raster nach aussen (zwei Reihen), damit sich Figuren und Namen nicht decken.
   function bfPodReplayPlatz(u,ort,stand){
-    if(bfPodFormat()==="domination5")return bfd5ReplayPlatz(u,ort,stand);
+    if(bfIstD5(bfPodFormat()))return bfd5ReplayPlatz(u,ort,stand);
     const o=KP.orte[ort];
     const amOrt=(x)=>x.bfIdx!=null&&!x.down&&stand.k[x.bfIdx]&&stand.k[x.bfIdx].ort===ort;
     const am=U.filter(x=>x.side===u.side&&amOrt(x));
@@ -68550,13 +69731,22 @@
       const k=standVor.k[u.bfIdx];
       const ort=k.ort!=null?k.ort:k.nach;
       // FUENF PUNKTE (17.11.): wer an der Basis steht (Start, nach dem Respawn), laeuft zu seiner Ecke.
-      const d5=bfPodFormat()==="domination5";
+      const d5=bfIstD5(bfPodFormat());
       if(ort==null&&!(d5&&k.basis))continue;
-      const ziel=ort==null?bfd5Basis(u.side):bfPodReplayPlatz(u,ort,{k:standVor.k.map(x=>({ort:x.ort!=null?x.ort:x.nach}))});
+      const ziel=ort==null?bfd5BasisFuer(u):bfPodReplayPlatz(u,ort,{k:standVor.k.map(x=>({ort:x.ort!=null?x.ort:x.nach}))});
       const tempo=d5?BF_D5.replayTempo:BF_REPLAY_TEMPO;
       const ddx=ziel.x-u.x, ddy=ziel.y-u.y, weg=Math.hypot(ddx,ddy), schritt=tempo*dt;
       if(weg>0.5){ const f=Math.min(1,schritt/weg); u.x+=ddx*f; u.y+=ddy*f; u.vx=ddx/weg*tempo; u.vy=ddy/weg*tempo; }
       else { u.vx=0; u.vy=0; }
+    }
+    // 1b) TICKER (28.11., "domination5frei"): beginnt an einem Ort ein Kampf mit drei oder vier Teams, meldet ihn der Ticker
+    // einmal ("Dreikampf an der Mitte"). Reine Anzeige aus dem Protokoll des Taktes.
+    if(imTakt&&KP.pod.format==="domination5frei"&&R.kampfGemeldet!==takt){
+      R.kampfGemeldet=takt;
+      const seitenAm=(st)=>KP.orte.map((_,oi)=>[...new Set(st.k.map((x,i)=>!x.raus&&x.ort===oi?g.kaempfer[i].side:null).filter(x=>x!=null))]);
+      const jetzt=seitenAm(imTakt), vorher=seitenAm(standVor);
+      jetzt.forEach((sd,oi)=>{ if(sd.length>=3&&vorher[oi].length<3)
+        feedEreignis(KP.orte[oi].besitz!=null?KP.orte[oi].besitz:sd[0],(sd.length===3?"Dreikampf":"Vierkampf")+" an "+(bfPodOrtName(oi)==="Mitte"?"der Mitte":"Punkt "+bfPodOrtName(oi))+": "+sd.map(kampfTeamName).join(", ")+"."); });
     }
     // 2) DIE SCHLAEGE DIESES TAKTES, jeder zu seinem festen Zeitpunkt im Takt.
     if(imTakt){
@@ -68622,10 +69812,10 @@
       case "ko": {
         const Z=U_(e.ziel), A=e.wer!=null?U_(e.wer):null; if(!Z||Z.down)break;
         Z.hp=0;
-        if(bfPodFormat()==="domination5"&&!still)Z.bfRespawnT=t+BF_D5.respawnTakte*BF_D5.taktSek;
+        if(bfIstD5(bfPodFormat())&&!still)Z.bfRespawnT=t+BF_D5.respawnTakte*BF_D5.taktSek;
         // FUENF PUNKTE (17.11.): mit Respawn ist ein K.o. kein Ausscheiden -- eigene, leise Buchung
         // statt schalteAus() (dessen Texte "ist ausgeschieden"/"kann nicht mehr weiter" waeren falsch).
-        if(A&&!still&&bfPodFormat()==="domination5"){
+        if(A&&!still&&bfIstD5(bfPodFormat())){
           Z.down=true; Z.st.tode++; A.st.ko++; A.st.koAnteil+=1; 
           feedRoutine(Z.side,Z.n+" fällt gegen "+A.n+" — in "+Math.round(BF_D5.respawnTakte*BF_D5.taktSek)+" s zurück an der Ecke, mit weniger HP.");
           schwebe({x:Z.x,y:Z.y-40,txt:"K.o.",life:.9,crit:true});
@@ -68635,9 +69825,9 @@
         break;
       }
       case "team-raus": if(!still)feed(e.side,name(e.side)+" ist ausgeschieden — seine Orte fallen auf neutral.",true,undefined,"kontrollpunkt"); break;
-      case "erobert": if(!still)feed(e.side,name(e.side)+" übernimmt Punkt "+bfPodOrtName(e.ort)+".",true,undefined,"kontrollpunkt"); break;
+      case "erobert": if(!still)feed(e.side,name(e.side)+" übernimmt Punkt "+bfPodOrtName(e.ort)+(KP.pod.format==="domination5frei"&&e.ort===BF_D5F.mitte?" — die Mitte zählt doppelt.":"."),true,undefined,"kontrollpunkt"); break;
       // FUENF PUNKTE (17.11.): Respawn -- er steht an seiner Ecke wieder auf (still: nur Zustand).
-      case "respawn": { const Z=U_(e.wer); if(Z){ const f=e.hp!=null?e.hp:1; Z.down=false; Z.hp=Math.max(1,Z.max*f); Z.bfHp=f; Z.bfRespawnT=null; const b=bfd5Basis(Z.side); Z.x=b.x; Z.y=b.y;
+      case "respawn": { const Z=U_(e.wer); if(Z){ const f=e.hp!=null?e.hp:1; Z.down=false; Z.hp=Math.max(1,Z.max*f); Z.bfHp=f; Z.bfRespawnT=null; const b=bfd5BasisFuer(Z); Z.x=b.x; Z.y=b.y;
         if(!still){ schwebe({x:Z.x,y:Z.y-40,txt:"zurück · "+Math.round(f*100)+" % HP",life:1.1});
           if(f<1)feedRoutine(Z.side,Z.n+" ist zurück im Spiel, mit nur noch "+Math.round(f*100)+" % der HP."); } } break; }
       default: break;
@@ -68884,6 +70074,9 @@
       position:klemme(P.position.basis+weg(H.position,["intelligence"]),0,0.95),
       // Spirit: Bereitschaft zum kurzfristigen Zweckbuendnis.
       geist:weg(H.buendnis,["spirit"]),
+      // KAMPF-ZIELWAHL (28.11., s. KZW_KONSTANTE): Klugheit aus Dexterity/Will (die Mini-DM-Matrix fuehrt kein Kopf-Attribut),
+      // Neigung aus der Persoenlichkeit. Nur die neue Regel liest beides.
+      klug:kzwKlugheit("mini-dm",E,attr,P.kappaWege!=null?P.kappaWege:P.kappa,W,S), pers:leitePers(p).key, kzwI:side, kzwZiel:null,
       // Laufzustand
       raus:false, rausTakt:null, rausArt:null, angeschlagen:false, wert:0, letzterAngreifer:null,
       st:{treffer:0, schlaege:0, wucht:0, finishes:0, kos:0, ueberstanden:0, schwachstellen:0,
@@ -68898,9 +70091,11 @@
   // die Rundensaat. Rueckgabe: die Kaempfer (mit Wertung `wert`) und das Takt-Protokoll fuer
   // Ticker und Anzeige (`takte[i].ereignisse`, `takte[i].stand`). Kein rr(), kein Zustand
   // ausserhalb der Argumente — dieselben Eingaben liefern bitgleich dieselbe Runde.
-  function mdffaSchlagwechsel(kaempfer,saat){
+  function mdffaSchlagwechsel(kaempfer,saat,neu){
     const P=MDFFA, Z=MDFFA_ZWECK, wurf=(wer,takt,zweck)=>mdffaZufall(saat,wer,takt,zweck);
     const takte=[];
+    // NEUE REGEL (KZW, 28.11.): Plaetze auf dem Kreis, Laufwege und Zielwahl wie im TDM-Gefecht (s. KZW_KONSTANTE).
+    if(neu)kzwStartMiniDm(kaempfer);
     let pakt=null; // {a,b,gegen,bis}
     let gespielt=0;
     const stehend=()=>kaempfer.filter(k=>!k.raus);
@@ -68941,7 +70136,13 @@
         else{
           const feinde=vorn.filter(k=>k!==A&&k.side!==partner);
           if(!feinde.length)continue;
-          if(wurf(A.side,t,Z.schwachstelle)<A.schwach){
+          if(neu){
+            // Vergeltung bleibt (wer zuletzt getroffen hat, wird mit P.vergeltung zurueckgenommen -- wenn er in der Naehe steht),
+            // sonst die Abwaegung (Schwachstelle nur auf wirklich Angeschlagene).
+            const rache=A.letzterAngreifer!=null&&feinde.includes(kaempfer[A.letzterAngreifer])?kaempfer[A.letzterAngreifer]:null;
+            if(rache&&kzwDist(A,rache)<=KZW["mini-dm"].naehe*0.6&&wurf(A.side,t,Z.vergeltung)<P.vergeltung)ziel=rache;
+            else{ ({ziel,schwach}=kzwWahl("mini-dm",A,feinde,kaempfer,t,wurf,A.schwach)); if(schwach)A.st.schwachstellen++; }
+          }else if(wurf(A.side,t,Z.schwachstelle)<A.schwach){
             ziel=feinde.slice().sort((x,y)=>x.stand/x.stand0-y.stand/y.stand0||x.stand-y.stand||x.side-y.side)[0];
             schwach=true; A.st.schwachstellen++;
           }else if(A.letzterAngreifer!=null&&feinde.includes(kaempfer[A.letzterAngreifer])
@@ -68952,6 +70153,11 @@
           }
         }
         angriffe.push({A,ziel,schwach,zange,aktiv:true});
+      }
+      // NEUE REGEL: hinlaufen; wer danach nicht in Reichweite steht, laeuft an statt zu schlagen.
+      if(neu){
+        kzwBewegen("mini-dm",angriffe,kaempfer);
+        for(const x of angriffe)x.A.kzwZiel=x.ziel.kzwI;
       }
       // 3) POSITIONIERUNG (Intelligence): wer von mindestens zwei zugleich angegangen wird,
       // stellt sich mit seiner Positionierungs-Chance so, dass nur EINER ankommt.
@@ -68972,6 +70178,7 @@
       const reihe=angriffe.map(x=>({x,r:wurf(x.A.side,t,Z.reihenfolge)})).sort((u,v)=>u.r-v.r).map(u=>u.x);
       for(const x of reihe){
         const {A,ziel}=x;
+        if(neu&&!x.reicht){ ereignisse.push({typ:"anlauf",wer:A.side,ziel:ziel.side}); continue; }
         A.st.schlaege++;
         if(!x.aktiv){ ereignisse.push({typ:"leer",wer:A.side,ziel:ziel.side}); continue; }
         // Zange: die Verbuendeten treffen den Gejagten leichter. Deckung: der Gejagte trifft
@@ -69045,7 +70252,10 @@
         if(k.stand<0)k.stand=0;
       }
       for(const k of vorn)if(!k.raus)k.wert+=P.wertung.takt;
-      takte.push({t, ereignisse, stand:kaempfer.map(k=>({side:k.side, stand:Math.round(k.stand),
+      takte.push({t, ereignisse, stand:kaempfer.map(k=>neu
+        ?({side:k.side, stand:Math.round(k.stand), max:Math.round(k.stand0), raus:k.raus, angeschlagen:k.angeschlagen,
+           wert:+k.wert.toFixed(1), x:Math.round(k.x), y:Math.round(k.y), ziel:k.kzwZiel})
+        :({side:k.side, stand:Math.round(k.stand),
         max:Math.round(k.stand0), raus:k.raus, angeschlagen:k.angeschlagen, wert:+k.wert.toFixed(1)})),
         pakt:pakt?{...pakt}:null});
     }
@@ -69053,7 +70263,7 @@
     // Sieg den Sieger um genau die Taktpunkte, die er sich erkaempft hat.
     const uebrig=stehend();
     if(uebrig.length===1&&gespielt<P.takte)uebrig[0].wert+=P.wertung.takt*(P.takte-gespielt);
-    return {kaempfer, takte, gespielt};
+    return neu?{kaempfer, takte, gespielt, start:kaempfer.map(k=>({side:k.side, x:k.startX, y:k.startY}))}:{kaempfer, takte, gespielt};
   }
 
   // TICKERZEILEN EINES TAKTS — reine Textabbildung des fertigen Protokolls (mdffaSchlagwechsel()
@@ -69115,7 +70325,7 @@
   // dieser Kaempfer eine bewusste Aufstellung war oder der Reihum-Ersatz, NICHT eine Aenderung
   // daran, dass dieser Kaempfer tatsaechlich und ECHT mitgekaempft hat (s. `mini-dm-ffa-matchday.ts`
   // Kopfkommentar: "kein Erzwungen-leer-Resultat").
-  function baueMiniDmFfaRunde(vierSpieler,slotId,saat,slotDef,gesetztFlags){
+  function baueMiniDmFfaRunde(vierSpieler,slotId,saat,slotDef,gesetztFlags,kampfNeu){
     if(!Array.isArray(vierSpieler)||vierSpieler.length!==4){
       throw new Error("baueMiniDmFfaRunde: braucht genau 4 Spieler (einen je Team), bekam "+
         (Array.isArray(vierSpieler)?vierSpieler.length:typeof vierSpieler)+".");
@@ -69130,7 +70340,8 @@
     }
     const s=normalisiereSaat(saat);
     const kaempfer=vierSpieler.map((p,side)=>mdffaKaempfer(p,side,slotId,slotDef));
-    const {takte,gespielt}=mdffaSchlagwechsel(kaempfer,s);
+    const neu=kampfNeu!=null?!!kampfNeu:kampfZwNeu();
+    const {takte,gespielt,start}=mdffaSchlagwechsel(kaempfer,s,neu);
     const beitraege=kaempfer.map(k=>k.wert);
     const {punkte,platz}=verteilePlatzierungspunkte(beitraege,MINI_DM_FFA_RUNDENPUNKTE);
     const teams=kaempfer.map((k,i)=>({side:k.side,n:k.n,eig:+k.eig.toFixed(2),
@@ -69139,7 +70350,7 @@
       max:Math.round(k.stand0), down:!!k.raus, rausTakt:k.rausTakt, rausArt:k.rausArt,
       gesetzt:(Array.isArray(gesetztFlags)&&gesetztFlags[i]!=null)?!!gesetztFlags[i]:null,
       st:{...k.st, wucht:+k.st.wucht.toFixed(1)}}));
-    return {slotId, seed:s, dauer:gespielt, takte, teams};
+    return neu?{slotId, seed:s, dauer:gespielt, takte, teams, start}:{slotId, seed:s, dauer:gespielt, takte, teams};
   }
 
   // DAS GANZE EVENT: vier Runden (eine je Rolle, s. MINI_DM_FFA_ROLLEN), Rundenpunkte
@@ -69276,6 +70487,8 @@
     FORM_POD=mdffaFormAusPlatz(platzJeTeam)||formPodVorher;
     try{
     const {rollen,rollenDefs}=mdffaRollenFuerK(opt.k);
+    // KAMPF-REGEL (28.11.): `opt.kampf` ("alt"|"neu", vom Runner aus dem Saison-Stempel) vor Messhebel/Umschlag.
+    const kampfNeu=opt.kampf!=null?opt.kampf!=="alt":kampfZwNeu();
     const saatBasis=normalisiereSaat(saat);
     const aufstellung=mdffaAuswahlVorbereiten(vierTeams,platzJeTeam);
     const irgendwasGesetzt=aufstellung.gesetztJeTeam.some(g=>g.size>0);
@@ -69303,7 +70516,7 @@
       // Fremdabhaengigkeit inline gehalten. `i` ist der Index in `rollen`, NICHT in
       // `slotIdsGespielt` -- ohne optionen/nurGesetzte sind beide Listen identisch (gleiche
       // Reihenfolge), die Saat je Rolle bleibt also fuer den Altpfad exakt wie vorher.
-      return baueMiniDmFfaRunde(vier,slotId,(saatBasis*2654435761+i*40503)>>>0,slotDef,gesetztFlags);
+      return baueMiniDmFfaRunde(vier,slotId,(saatBasis*2654435761+i*40503)>>>0,slotDef,gesetztFlags,kampfNeu);
     });
     const summeRundenpunkte=[0,1,2,3].map(side=>runden.reduce((a,r)=>a+r.teams[side].rundenPunkte,0));
     const summeBeitrag=[0,1,2,3].map(side=>runden.reduce((a,r)=>a+r.teams[side].beitrag,0));
@@ -69896,7 +71109,7 @@
       });
     }
     function zeigeTakt(runde,tk){
-      mdffaBuehne.takt(runde,tk);
+      const buehneDauer=mdffaBuehne.takt(runde,tk)||0;
       const bilanz=mdffaTaktBilanz(tk);
       for(const z of mdffaTaktZeilen(tk,nameIn(runde)))tickerZeile(tk.t,z);
       tk.stand.forEach(s=>{
@@ -69926,6 +71139,7 @@
           d.classList.remove("mdffa-delta-neu"); void d.offsetWidth; if(teile.length)d.classList.add("mdffa-delta-neu");
         }
       });
+      return buehneDauer;
     }
 
     // RUNDENSIEGER-BANNER (C2).
@@ -70108,8 +71322,9 @@
     // Konstante, `runde.takte`/die Simulation selbst sind unberuehrt.
     function spieleTakte(runde,ti,fertig){
       if(ti>=runde.takte.length){ fertig(); return; }
-      zeigeTakt(runde,runde.takte[ti]);
-      mdffaOffenbarungsTimer=setTimeout(()=>spieleTakte(runde,ti+1,fertig),ms(250));
+      // Mit Laufwegen (neue Kampf-Regel) dauert ein Takt so lange, wie die Buehne zum Laufen und Schlagen braucht.
+      const buehne=zeigeTakt(runde,runde.takte[ti]);
+      mdffaOffenbarungsTimer=setTimeout(()=>spieleTakte(runde,ti+1,fertig),traegheitsarm?0:Math.max(ms(250),Math.round(buehne*1000)));
     }
     function tafelUndSumme(runde,i){
       {
@@ -72317,6 +73532,8 @@
     // HUD-SYSTEM (17.11.): Lesesonde (gezeigt gegen gebucht) und Schalter altes/neues HUD fuer
     // Vergleichsbilder. Reine Anzeige, kein Einfluss auf rr()/Wertung.
     hudProbe,
+    // ARENA-HUD "SPIELERLEBNIS" (28.11.): Lesesonde fuer das HUD des Hosts, s. hudErlebnisStand(). Reine Anzeige.
+    hudErlebnis:hudErlebnisStand,
     hudSystem:(an)=>{ if(an!==undefined){ hudSysAn=!!an; hudSysTick(true); } return {an:hudSysAn,aktiv:!!hudProfil()}; },
     hudKarte:(id)=>{ hudKarteOeffnen(id==null?null:Number(id)); return hudKarteId; },
     // TAKTIK-KARTE, MESS-/QA-SCHNITTSTELLE (s. berechneTaktikAuto/effektiverTaktik/
@@ -72776,6 +73993,20 @@
     miniDmFfaEinfluss:(kader,opt)=>miniDmFfaEinfluss(kader,opt),
     // Tickertexte eines Takts (dieselbe Funktion wie die Rundenshow), `namen` je side.
     miniDmFfaTaktZeilen:(takt,namen)=>mdffaTaktZeilen(takt,(side)=>namen[side]),
+    // KAMPF-ZIELWAHL (28.11., s. KZW_KONSTANTE) -- MESSHEBEL fuer TDM-Gefecht und Mini-DM-FFA: kampfRegel("alt"|"neu") setzt
+    // die Regel ausdruecklich (vor dem Kader-Umschlag), null = Umschlag/Vorgabe; ein Objekt mischt Parameter in KZW (Messung).
+    // Liefert den vorherigen Stand zurueck.
+    kampfRegel:(r)=>{
+      const vorher={explizit:KZW_EXPLIZIT, neu:kampfZwNeu(), kzw:JSON.parse(JSON.stringify(KZW))};
+      if(r==="alt")KZW_EXPLIZIT=false;
+      else if(r==="neu")KZW_EXPLIZIT=true;
+      else if(r&&typeof r==="object"){
+        const misch=(ziel,q)=>{for(const k in q){if(q[k]&&typeof q[k]==="object"&&!Array.isArray(q[k])){ziel[k]=ziel[k]||{};misch(ziel[k],q[k]);}else ziel[k]=q[k];}};
+        misch(KZW,r);
+      }
+      else { KZW_EXPLIZIT=null; KZW=JSON.parse(JSON.stringify(KZW_KONSTANTE)); }
+      return vorher;
+    },
     miniDmFfaParameter:(neu)=>{
       if(neu==="grund")MDFFA=mdffaGrund();
       else if(neu&&typeof neu==="object"){
@@ -72948,9 +74179,22 @@
       }
       return JSON.parse(JSON.stringify(BF_D5));
     },
+    // Kalibrierung von "domination5frei" (nur Messskripte): flache Zahlen, `plan` und `rollen` ueberschreiben,
+    // `null` setzt auf BF_D5F_GRUND zurueck.
+    battlefieldD5frei:(neu)=>{
+      if(neu===null)BF_D5F=JSON.parse(JSON.stringify(BF_D5F_GRUND));
+      else if(neu&&typeof neu==="object")for(const [k,w] of Object.entries(neu)){
+        if((k==="plan"||k==="rollen")&&w&&typeof w==="object")Object.assign(BF_D5F[k],w);
+        else if(k==="eroeffnung")BF_D5F.eroeffnung=w&&typeof w==="object"?JSON.parse(JSON.stringify(w)):null;
+        else if(k in BF_D5F&&typeof BF_D5F[k]==="number")BF_D5F[k]=Number(w);
+      }
+      return JSON.parse(JSON.stringify(BF_D5F));
+    },
     battlefieldPodAnzeigen:(pod)=>{ bfPodAnzeigeVorgabe=pod||null; if(disc==="battlefield")reset(); return !!bfPodAnzeigeKontext(); },
     // Welche zwei Seiten die Vorstellung gerade zeigt (einlaufSeiten(), 18.11.) -- nur gelesen.
     einlaufSeitenProbe:()=>einlaufSeiten(),
+    // Sichtpruefung 28.11.: Figurenpositionen des Pods (nur lesen, keine Rueckwirkung auf die Wertung).
+    battlefieldFiguren:()=>U.map(u=>({n:u.n,side:u.side,x:+u.x.toFixed(1),y:+u.y.toFixed(1),down:!!u.down})),
     battlefieldPodStand:()=>bfPodAktiv()?{...bfPodPlatzierung(), namen:Array.from({length:KP.pod.N},(_,s)=>kampfTeamName(s)), t:+t.toFixed(2), done}:null,
     // TDM-GEFECHT (seit 11.11. der echte Wertungspfad, s. Kopfkommentar bei
     // TDM_GEFECHT_GRUND/tdmDuellRoster() oben) -- `tdmGefecht` selbst bleibt die reine
@@ -74111,6 +75355,14 @@
         if(situation==="postup")return !!fsLive.ball.traeger&&lwZ(fsLive.ball.traeger).art==="postup"&&fsT-lwZ(fsLive.ball.traeger).postSeit>0.4;
         if(situation==="ausboxen")return !!fl&&fl.art==="wurf"&&fl.t/fl.dauer>=0.85&&FSTEAM[1-fl.schuetze.side].filter(v=>lwZ(v).boxt).length>=4;
         if(situation==="fastbreak")return !!fsLive.fastbreak&&fsT<fsLive.fastbreak.bis&&fsLive.fastbreak.bis-fsT<1.9&&!!fsLive.ball.traeger;
+        // BASKETBALL-DEFENSE (28.11., Sichtpruefung docs/design/basketball-bau-28-11.md): Help Defense mitten im Hilfe-Fenster,
+        // die Momente direkt nach Steal/Block/Stoerung/Offensivfoul (juengster Schwebetext) und ein Konter gegen einen Muede.
+        if(situation==="hilfe")return fsLive.phase==="laufend"&&!!fsLive.ball.traeger&&!fl&&alle().some(u=>(bbRolle(u)||{}).hilfe&&u.hilfeBis-fsT>bbR.hilfeFenster-0.35&&u.hilfeBis-fsT<bbR.hilfeFenster-0.1);
+        if(situation==="steal"||situation==="block"||situation==="gestoert"||situation==="offensivfoul"){
+          const w={steal:"STEAL!",block:"BLOCK!",gestoert:"GESTÖRT!",offensivfoul:"OFFENSIVFOUL!"}[situation];
+          const f=floats[floats.length-1]; return !!f&&f.txt===w&&!f._szeneGesehen&&(f._szeneGesehen=true);
+        }
+        if(situation==="muede")return !!fsLive.fastbreak&&fsLive.fastbreak.muede&&fsT<fsLive.fastbreak.bis&&!!fsLive.ball.traeger&&alle().some(u=>bbMuede(u));
         if(situation==="lob"||situation==="bodenpass")return !!fl&&fl.art==="pass"&&LW_PASS.get(fl)===situation&&fl.t/fl.dauer>=0.45&&fl.t/fl.dauer<=0.6;
         // Effekt-Momente (EFFEKT-/TON-MODUL): kurz nach dem Ereignis am Ring/Blockpunkt.
         if(situation==="fx-dunk"||situation==="fx-ring"||situation==="fx-block"){
@@ -74135,6 +75387,15 @@
       // Standbild uebernehmen — nur die der letzten halben Sekunde (30 Ticks) bleiben (Runde 2).
       if(laengen.length)floats.splice(0,Math.min(floats.length,laengen[0]));
       return {gefunden:!done&&guard<60000, t:+fsT.toFixed(2), punkte:[...fsPunkte]};
+    },
+    // BILDFOLGEN (Basketball-Bau 28.11.): nach szeneFeldspiel() die Simulation `ticks` Sechzigstel weiterlaufen lassen (gleiche
+    // Schritte wie das Spiel, Schwebetexte laufen mit), dann HUD und Bild nachziehen -- mehrere Frames derselben Szene.
+    szeneSchritt:(ticks)=>{
+      const n=Math.max(0,Math.floor(Number(ticks)||0));
+      for(let i=0;i<n&&!done;i++){ stepFeldspiel(1/60); stepFloats(); }
+      vpSichtbarBis=0;
+      updateHudFeldspiel(); renderWertungTabelle(); draw();
+      return {t:+fsT.toFixed(2), punkte:[...fsPunkte]};
     },
     // ABNAHME DER BEWEGUNGS-DYNAMIK (30.08., Chris' Frage sinngemaess: "kommt der
     // Schnelle jetzt WIRKLICH frueher an, oder sieht es nur so aus?"). Spielt N Spiele
@@ -74553,6 +75814,32 @@
       else BB_PUSTE={...BB_PUSTE_KONSTANTE};
       return vorher;
     },
+    // BASKETBALL-REGEL "DEFENSE" (28.11.) -- MESSHEBEL, Muster `basketballPuste`: `basketballRegel("puste"|"defense"|obj|null)`.
+    // "puste" = Rueckweg (Regel vom 22.11. ohne Defense), Objekt = Rezept-Ueberschreibung (flach, `antiz`/`lage` werden
+    // gemischt), null = Spielkonstante bzw. Kader-Umschlag. Liefert den vorherigen Stand zurueck.
+    basketballRegel:(r)=>{
+      const vorher={...BB_REGEL,explizit:BB_REGEL_EXPLIZIT};
+      BB_REGEL_EXPLIZIT=r!=null;
+      const basis={...BB_REGEL_KONSTANTE,antiz:{...BB_REGEL_KONSTANTE.antiz},lage:{...BB_REGEL_KONSTANTE.lage}};
+      if(r==="puste"||r==="alt"||r==="aus")BB_REGEL={...basis,an:false};
+      else if(r&&typeof r==="object")BB_REGEL={...basis,...r,antiz:{...basis.antiz,...(r.antiz||{})},lage:{...basis.lage,...(r.lage||{})}};
+      else BB_REGEL=basis;
+      return vorher;
+    },
+    basketballRegelKonstante:()=>JSON.parse(JSON.stringify(BB_REGEL_KONSTANTE)),
+    // Die Rollentabelle der Feldspiele (gemeinsam fuer Basketball und Hockey, Lesezugriff fuer Tests/Sonden).
+    feldspielRollen:()=>JSON.parse(JSON.stringify(FELDSPIEL_ROLLEN)),
+    // STUFE 0 / GEZEIGT = GEBUCHT (28.11.): die Defense-Zahlen des Boxscores (aus den Ereignissen) neben den gebuchten
+    // Summen je Spieler (WeakMap, die feldspielWert liest) fuer das zuletzt gespielte Basketball-Spiel.
+    basketballDefenseStand:()=>{
+      const b=bbDefBisher();
+      return {regel:bbR?"defense":"puste",team:b.team,
+        spieler:[...FSTEAM[0],...FSTEAM[1]].map(u=>{ const e=b.spieler.get(u.id)||{}; const d=BB_DEF.get(u)||{};
+          return {n:u.n,seite:u.side,slotId:u.slotId,eig:u.eig,wert:feldspielWert(u,"basketball"),
+            gest:e.gest||0,stops:e.stops||0,dfgV:e.dfgV||0,dfgT:e.dfgT||0,oreb:e.oreb||0,dreb:e.dreb||0,p3V:e.p3V||0,p3T:e.p3T||0,
+            offFoulGez:e.offFoulGez||0,xstopEreignis:e.xstop||0,
+            xstopGebucht:d.xstop||0,offFoulGebucht:d.offFoulGez||0,abgefaelscht:d.abgefaelscht||0,antiz:d.antiz||0}; })};
+    },
     // BREAKING-FORMAT (22.11.) -- MESSHEBEL: `breakingFormat("gauntlet"|"tagteam"|obj|null)` stellt das Format fuer
     // Messung/Rueckweg um und liefert den vorherigen Stand ({an, regel}) zurueck; null = Spielkonstante / Umschlag.
     breakingFormat:(r)=>{
@@ -74745,8 +76032,22 @@
           // unten), kein Lauf-Gesamtwert.
           if(zielDiagAktiv)ZIEL_DIAG={};
           M.bau(saat0+i*schritt);
+          // ROLLEN-PARITAET (Basketball-Bau 28.11., nur mit `o.rolleErzwingen:{seite,rang,slot}`): der `rang`-beste Spieler
+          // (nach Eignung) der Seite tauscht seine Rolle mit dem, der `slot` traegt -- nur das Verhalten wechselt, Attribute
+          // und Eignung bleiben (gemessen wird, ob dieselbe Person in jeder Rolle denselben Wert holt). Ohne Option unveraendert.
+          if(o.rolleErzwingen&&istFeldspiel(dId)&&FSTEAM[o.rolleErzwingen.seite||0]){
+            const team=FSTEAM[o.rolleErzwingen.seite||0];
+            const ziel=[...team].sort((a,b)=>(b.eigOhneMutator??b.eig)-(a.eigOhneMutator??a.eig))[o.rolleErzwingen.rang||0];
+            if(ziel&&ziel.slotId!==o.rolleErzwingen.slot){
+              const halter=team.find(x=>x.slotId===o.rolleErzwingen.slot);
+              if(halter)halter.slotId=ziel.slotId;
+              ziel.slotId=o.rolleErzwingen.slot;
+            }
+            if(ziel)ziel._rolleErzwungen=true;
+          }
           // MESS-LECK (04.10.): stumm, s. messLaufStumm() bei einflussVon().
           messLaufStumm(M);
+          const bbDiagStand=o.basketballDiag&&dId==="basketball"?bbDefBisher():null;
           const w=M.wert();
           // Bei der Bahn kommen zwei Diagnosespalten mit, weil sie dort — und nur dort —
           // eine eigene Frage beantworten: `bein` sagt, welchen Abschnitt einer gelaufen
@@ -74780,6 +76081,13 @@
               // Schusszaehler des Torwarts je Spiel -- reine Messhilfe, ohne die Option fehlt das Feld.
               // BETEILIGUNGS-DIAGNOSE (22.11., nur mit `o.beteiligungDiag`): Ballaktionen und Puste je Spieler
               // (scripts/miss-basketball-beteiligung.mjs) -- reine Messhilfe, ohne die Option fehlt das Feld.
+              // BASKETBALL-DEFENSE-DIAGNOSE (28.11., nur mit `o.basketballDiag`): Boxscore-Zahlen und gebuchte Defense je Spieler.
+              ...(bbDiagStand?{bb:(()=>{ const e=bbDiagStand.spieler.get(u.id)||{}; const d=BB_DEF.get(u)||{};
+                return {fga:u.feldwuerfe||0,fgm:u.feldwuerfeTreffer||0,pkt:u.punkte||0,ast:u.assists||0,reb:u.rebounds||0,
+                  stl:u.steals||0,blk:u.bloecke||0,to:u.verluste||0,fta:u.freiwuerfe||0,gest:e.gest||0,stops:e.stops||0,
+                  dfgV:e.dfgV||0,dfgT:e.dfgT||0,oreb:e.oreb||0,dreb:e.dreb||0,p3V:e.p3V||0,p3T:e.p3T||0,offFoulGez:e.offFoulGez||0,
+                  xstop:+((d.xstop||0).toFixed(3)),xstopE:+((e.xstop||0).toFixed(3)),abgef:d.abgefaelscht||0,
+                  pusteMin:u.pusteMax>0?+((u.pusteMin/u.pusteMax).toFixed(3)):null,erzwungen:!!u._rolleErzwungen}; })()}:{}),
               ...(o.beteiligungDiag?{bet:{fga:u.feldwuerfe||0,assists:u.assists||0,rebounds:u.rebounds||0,steals:u.steals||0,
                 bloecke:u.bloecke||0,verluste:u.verluste||0,punkte:u.punkte||0,pusteMin:+((u.pusteMin||0).toFixed(1)),pusteMax:u.pusteMax||0,weg:Math.round(u.weg||0),puste:+((u.puste||0).toFixed(1))}}:{}),
               ...(o.hockeyDiag&&u.torwart?{diag:{parade:u.PARADE,ausd:u.AUSDAUER,saves:u.saves,gegentore:u.gegentore,
@@ -74800,6 +76108,7 @@
           if(kapitaenName!=null)FORM_MESS=formMessVorher;
           spiele.push({saat:saat0+i*schritt,
             ...(kapitaenName!=null?{kapitaen:kapitaenName}:{}),
+            ...(bbDiagStand?{bbTeam:bbDiagStand.team,bbPunkte:[fsPunkte[0],fsPunkte[1]],bbRegel:bbR?"defense":"puste"}:{}),
             // BUEHNEN-DIAGNOSE (04.10., additiv wie `zielDiag`): nur mit `o.buehneDiag` — die
             // Brett-/Haltungskennzahlen der Nachtkonzept-Mechaniken (s. buehneDiagVon()). Ohne
             // die Option fehlt das Feld, die Rueckgabe bleibt byte-identisch.
@@ -74823,6 +76132,7 @@
               ...(u.slotId!=null?{slotId:u.slotId}:{}),
               ...(u.diag?{diag:u.diag}:{}),
               ...(u.bet?{bet:u.bet}:{}),
+              ...(u.bb?{bb:u.bb}:{}),
               ...(u.kulisseOW!=null?{eigKulisse:Math.round(u.eigKulisse*100)/100,kulisse:u.kulisse,
                 kulisseOW:Math.round(u.kulisseOW*100)/100}:{}),
               // ZUGANGS-DIAGNOSE durchreichen (s. `feld` oben) — `zugang` ist immer eine

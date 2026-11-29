@@ -12,6 +12,7 @@ import { ladeKaderFamilieAusDatei } from "./lib/rangtreue-messung.mjs";
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+const DEFENSE = process.argv.includes("--defense");
 const SPIELE = Number(args[0] || 48);
 const GROESSEN = String(args[1] || "2,4,6").split(",").map(Number);
 const familie = ladeKaderFamilieAusDatei(path.join(WURZEL, "data/generated/kaderfamilie-live-save.json")).familie;
@@ -29,7 +30,8 @@ for (const v of familie) {
   const A = kontext.fenster.__arena;
   if (process.env.OLY_FORM_MODUS) A.formModusMessung(process.env.OLY_FORM_MODUS);
   for (const g of GROESSEN) for (const regel of ["alt", "neu"]) {
-    A.basketballPuste(regel === "alt" ? "alt" : null);
+    // --defense (28.11.): "alt" = Regel "puste" (ohne Defense), "neu" = Regel "defense".
+    if (DEFENSE) A.basketballRegel(regel === "alt" ? "puste" : null); else A.basketballPuste(regel === "alt" ? "alt" : null);
     kontext.fenster.__olyNodeArg = JSON.stringify([SPIELE, g]);
     const spiele = JSON.parse(vm.runInContext(
       "(() => { const [n, g] = JSON.parse(window.__olyNodeArg); const r = window.__arena.feldspielProbe('basketball', { n, jeSeite: g }); return JSON.stringify(r.spiele.map((s) => s.seiten)); })()",
@@ -37,7 +39,7 @@ for (const v of familie) {
     const k = `${g}|${regel}`;
     (marge[k] ??= []).push(...spiele);
   }
-  A.basketballPuste(null);
+  A.basketballPuste(null); if (A.basketballRegel) A.basketballRegel(null);
   kontext.aufraeumen();
 }
 for (const g of GROESSEN) {

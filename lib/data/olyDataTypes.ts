@@ -4381,7 +4381,7 @@ export type SeasonState = {
    * BATTLEFIELD-FORMAT DIESER SAISON (Fuenf-Punkte-Domination live, 22.11., lib/resolve/battlefield-format.ts):
    * Wechselliste "orte3"/"domination5" je Spieltag, gesetzt beim Laden. Gebuchte Spieltage behalten ihr Format.
    */
-  battlefieldFormat?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "orte3" | "domination5" }> } | null;
+  battlefieldFormat?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "orte3" | "domination5" | "domination5frei" }> } | null;
   /**
    * HOCKEY-TORWART-REGEL DIESER SAISON (22.11., lib/resolve/hockey-torwart.ts): Wechselliste "alt"/"neu" je Spieltag,
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
@@ -4476,7 +4476,7 @@ export type SeasonState = {
    */
   medaillenRegel?: MedaillenRegelStempel | null;
   /** KAPITAEN-REGEL DER ARENA (28.11., lib/resolve/kapitaen-regel.ts): "an" = der Captain wirkt in arena-gebuchten Disziplinen. Gesetzt beim Anlegen und beim Saisonwechsel. */
-  kapitaenRegel?: { seasonId: string; regel: "an" | "aus" } | null;
+  kapitaenRegel?: { seasonId: string; regel: "an" | "aus"; verletzung?: "halb" } | null;
   /** DIE VERGABE der abgelaufenen Saison (Medaillen, Farb-Meister, Geld, Moral): wird am Saisonende gebucht und beim Wechsel ins Archiv-Stempel der neuen Saison uebernommen. */
   medaillenVergabe?: MedaillenVergabe | null;
   /**
@@ -4484,6 +4484,11 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   basketballPuste?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /**
+   * BASKETBALL-REGEL "DEFENSE" DIESER SAISON (28.11., lib/resolve/basketball-regel.ts): Wechselliste "puste"/"defense";
+   * neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel, Notbremse ab dem naechsten Spieltag.
+   */
+  basketballRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "puste" | "defense" }> } | null;
   /**
    * BREAKING-FORMAT DIESER SAISON (22.11., lib/resolve/breaking-format.ts): Wechselliste "gauntlet"/"tagteam" je Spieltag,
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihr Format.
@@ -4496,6 +4501,8 @@ export type SeasonState = {
   wertungEinMass?: { seasonId: string; wechsel: Array<{ ab: string | null; regel: "alt" | "neu" }> } | null;
   /** WERTUNGSMODUS TEAM / SOLO (28.11., lib/resolve/wertungs-modus.ts): Zuordnung je Disziplin fuer die Saison. */
   wertungsModi?: { seasonId: string; quelle: "saison" | "heute"; modi: Record<string, "team" | "solo"> } | null;
+  /** KAMPF-REGEL TDM/MINI-DM (28.11., lib/resolve/kampf-regel.ts): Zielwahl und Laufwege der Gefechte, je Saison. */
+  kampfRegel?: { seasonId: string; regel: "alt" | "neu" } | null;
   /**
    * AUSRUESTUNGS-REGEL DIESER SAISON (22.11., lib/ausruestung/ausruestung-regel.ts): Wechselliste (Besitz, Wirkung, Schmiede, Effekte)
    * je Spieltag, gesetzt beim Laden. Gebuchte Spieltage behalten ihre Stufe. Phase 1a: nur Besitz, Wirkung "keine".

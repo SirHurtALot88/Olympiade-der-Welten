@@ -370,7 +370,13 @@ fertig, wenn (1) Aufnahmen aus der **echten App** bei 1920×1080 und 2560×1440 
 **selbst angesehen** und jede Abweichung behoben oder begründet hat (Liste drin / angepasst / fehlt), (3) kein
 Seitenscroll, keine Überlappung, kein abgeschnittener Text, keine doppelten Knöpfe, kein Platzhaltertext bleibt, und
 (4) bei Seiten je Disziplin **Stichproben über mehrere Disziplinen** (mindestens ein Feldspiel, eine Bahn, eine Bühne,
-Mini-DM/Spurt) gemacht sind. Code mit grünen Tests ohne Abgleich-Bilder ist kein fertiger Bau. Aufnahmen laufen unter
+Mini-DM/Spurt) gemacht sind. Code mit grünen Tests ohne Abgleich-Bilder ist kein fertiger Bau.
+
+**Auch für HUD und Spielerbewegung (Chris, 28.11.):** „Denk dran auch immer Sichtprüfung und Korrektur zu machen bei Mockups oder
+so Dingen die das HUD betreffen oder Player Movement.“ Jede Änderung an HUD, Arena-Anzeige oder am Bewegungsverhalten von Figuren
+(Laufwege, Rollen, Positionen, Animationswahl) braucht Bildfolgen aus der echten App oder – wenn kein Dev-Server möglich ist – aus der
+Motor-Seite `public/mockups/battle-mode.html`, selbst angesehen, mit Korrekturschleife (keine Sprünge/Teleports, kein Zittern, kein
+Stapeln, Rolle sichtbar, HUD verdeckt nichts). Befund und Korrekturen gehören in die Bau-Doku; ohne Sichtprüfung kein Merge. Aufnahmen laufen unter
 `flock /tmp/oly-aufnahme.lock` (Rechner hat 15 GB RAM, ein Browser zugleich).
 
 ## Training und Entwicklung: je Spieltag (Chris, 18.11.)
@@ -800,6 +806,24 @@ gelaufen.
 
 `node scripts/pruefe-wertung-fingerabdruck.mjs` laesst die Wertung (alle Disziplinen, Spurt-Formate
 Hatz/HYROX mit Saaten 1/7/42) ueber den Node-Motor laufen und gibt eine Pruefsumme aus.
+**Stand 28.11. (Kampf-Zielwahl TDM / Mini-DM, `docs/design/kampf-tdm-minidm-28-11.md`): GESAMT aaad43ff834a (93)**; gegenueber main
+`d815059dd80e` (Basketball „defense“) bewegen sich NUR die vier TDM-Zeilen `spiele tdm 1|7|42` und `disziplinProbe tdm` (build() spielt dasselbe Gefecht ab).
+`TDM-GEFECHT ef62259074e6` (vorher `4f5a6af94a46`). Die alte Regel steht als `TDM-GEFECHT-ALT b24619940356` (7 Zeilen, je Zeile bit-gleich
+zu den frueheren `spieleTdmGefecht`/`spiele tdm`/`disziplinProbe tdm`), das gebuchte Mini-DM-FFA erstmals als `MINI-DM-FFA a05faa31770d`
+und `MINI-DM-FFA-ALT 52822fb92c43` (bit-gleich zum Motor davor) -- alles AUSSERHALB von GESAMT. Inhalt: Ort im Protokoll, Laufwege mit
+Flanke/Abstand, Schlag nur aus Reichweite, Zielwahl aus Naehe, Bindung, Klugheit (TDM Intelligence+Awareness, Mini-DM Dexterity+Will) und
+Persoenlichkeit; Schwachstelle nur auf wirklich Angeschlagene. Stempel `seasonState.kampfRegel` (`lib/resolve/kampf-regel.ts`, Abfrage nur
+`kampfRegelFuer`), neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel, Rueckweg `OLY_KAMPF_REGEL=alt`, Notbremse
+`=aus-sofort`; TDM ueber `formatByDisciplineId.kampf`, Mini-DM ueber die Event-Option `kampf`; Anker-Variante `kampfAlt`. rho je Gefecht
+TDM 0,830-0,871 (k=2..6), Mini-DM je Runde 0,810-0,834; Pp TDM 12,9-16,2. Der Umschlag traegt `verletzt` fuer heute Verletzte (nur Anzeige).
+**Stand 28.11. (Basketball-Regel „defense“, `docs/design/basketball-bau-28-11.md`): GESAMT d815059dd80e (93 Eintraege)**; gegenueber
+`e829a3e4995b` (Battlefield „Fünf Punkte frei“) bewegen sich NUR `spiele basketball 1|7|42` (1dcbd995722b/4aa24b3936d0/0478707f7e77 -> a62d94a20e86/
+27d3c5a79b5f/051918eb90a5); die Regel vom 22.11. („puste“, ohne Defense) steht als `BASKETBALL-DEFENSE-ALT b10903296381` (3 Zeilen
+`spiele basketball/defense-alt`, bit-identisch zu den frueheren Basketball-Zeilen) AUSSERHALB von GESAMT. Stempel `seasonState.basketballRegel`
+(`lib/resolve/basketball-regel.ts`: neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel), Rueckweg
+`OLY_BASKETBALL_REGEL=puste`, Notbremse `=puste-sofort`, Messhebel `window.__arena.basketballRegel("puste")`; der Umschlag-Wert
+`formatByDisciplineId.basketball` ist seitdem "alt" | "neu" | "defense". Anker je Regel: `basketballDefenseAlt` (PP) und `duellDefenseAlt` (E1)
+tragen die alten Werte. Alle anderen Schutzsummen unveraendert.
 **Stand 28.11. (Wertungsmodus Team-Score / Solo-Duelle, `docs/design/wertungsmodus-team-solo-28-11.md`): GESAMT bcabd8088b9d (93) bleibt**,
 weil der Motor ohne Umschlag die heutige Zuordnung rechnet. Der jeweils andere Modus der zehn Disziplinen mit beiden Modi steht als
 `WERTUNGSMODUS-ANDERS ad9614a0d5fd` (30 Zeilen `<d>/modus-anders <saat>`), der bisher ungeschuetzte gebuchte Seitenstand von
@@ -808,6 +832,18 @@ von GESAMT. Je Saison 8 Solo / 8 Team (Vierer-Pods ausgenommen), Stempel `season
 Abfrage nur `wertungsModusFuer`), neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel, Rueckweg
 `OLY_WERTUNGSMODUS=aus`; Umschlag `formatByDisciplineId.wertungsModus` und Eingabe-Hash nur bei abweichendem Modus; E1-Anker
 `duellModusAnders`. Marken ueberall gleich: „Team-Score" / „Solo-Duelle" (Motor `WM_TEXT` = TS-Quelle, Waechter-Test).
+**Stand 28.11. (Battlefield „Fünf Punkte frei“, `docs/design/battlefield-bau-28-11.md`, Runde 2 Team-Rangtreue Abschnitt 9): GESAMT e829a3e4995b
+(93 Eintraege)** (Runde 1: 552108f6a7d9); gegenueber main `bcabd8088b9d` (93 Eintraege seit den Wertungs-Seiten-Zeilen „ein Maß“) bewegt sich NUR
+`spieleBattlefieldPod` (2271b1fad9a4 -> 56bdad42b41a).
+Das Format vom 22.11. steht als `BATTLEFIELD-D5 67f50700444b` (3 Zeilen `spieleBattlefieldPod/domination5 <saat>`, die erste = der alte Wert
+2271b1fad9a4) AUSSERHALB von GESAMT, neben `BATTLEFIELD-ORTE3`. Stempel `seasonState.battlefieldFormat` hat den dritten Wert `domination5frei`
+(neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten gewerteten Spieltag), Rueckweg `OLY_BATTLEFIELD_FORMAT=domination5` (bzw. `alt` =
+Gefecht je Ort), Messhebel `window.__arena.battlefieldD5frei({...})`. Inhalt: Besitz ohne Besatzung (keine Halter-Bindung), Rollen aus den Slots
+(Stosstrupp/Mitte/Rueckraum, Eroeffnung zur Mitte, Alarm), Mitte zaehlt doppelt (Limit 190), Vorsprung fuer den Freikaempfer, Besitz-Rente an die
+Eroberer; Runde 2: fremde Orte drehen 6x langsamer, Fruehwarnung fuer alle, Balken-Tempo nach Eignung, keine Fuehrungs-Bremse, Wucht 1,3. rho je
+Kampf 0,882-0,936, Pp 6,0-11,8, Team-rho 0,67-0,85 (vorher 0,34-0,57); Verhaltens-Sonde `scripts/miss-battlefield-verhalten.mjs`.
+C2-/E1-Anker je Format (`battlefieldD5`, `podD5` = Stand 22.11.; Standard aus dem Motor-Proxy `scripts/miss-battlefield-anker-proxy.ts`),
+Referenz `feldgroessenD5`. Die anderen Schutzsummen sind unveraendert.
 **Stand 28.11. (Wertung „Ein Mass“, 0b/0h, `docs/design/wertung-ein-mass-28-11.md`): GESAMT bcabd8088b9d (93 Eintraege)**; neu am Ende
 von GESAMT 18 Zeilen, die den GEBUCHTEN Seitenstand schuetzen (`spieleBuehneDuell fechten|tennis|speed-schach`, `spieleBuehneHeben
 gewichtheben`, `spieleBuehneGauntlet breaking`, `spieleBahn time-trial` je 1/7/42 -- `spiele <d>` hasht `seiten` nicht); die ersten 75

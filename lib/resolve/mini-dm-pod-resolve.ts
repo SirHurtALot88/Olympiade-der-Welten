@@ -306,6 +306,8 @@ export function berechneMiniDmPodOverrides(input: {
    * PPS-Pod zurueck — genau wie bei Mini-DM. Ohne diesen Parameter byte-identisch zum Stand davor.
    */
   battlefieldRohdatenByPodId?: ReadonlyMap<string, BattlefieldPodRohdaten> | null;
+  /** KAMPF-REGEL des Spieltags (28.11., lib/resolve/kampf-regel.ts): "alt" liest die Mini-DM-Referenz der alten Zielwahl. */
+  kampfRegel?: "alt" | "neu";
 }): Map<string, MiniDmPodOverride> {
   const overrides = new Map<string, MiniDmPodOverride>();
   for (const pod of input.pods) {
@@ -317,6 +319,7 @@ export function berechneMiniDmPodOverrides(input: {
           ppsScoreByTeamId: input.scoreByTeamId,
           disciplineId: input.disciplineId,
           playerCount: input.playerCount,
+          ...(input.kampfRegel ? { kampfRegel: input.kampfRegel } : {}),
         })
       : null;
     const battlefieldRohdaten = input.battlefieldRohdatenByPodId?.get(pod.id) ?? null;
@@ -556,7 +559,7 @@ function sortierePodTeamsFfa(
 }
 
 type MiniDmFfaReferenzFeldgroesse = { m90?: number; spieler?: { p50: number; p995: number } };
-type MiniDmFfaReferenzJson = { feldgroessen?: Record<string, MiniDmFfaReferenzFeldgroesse> };
+type MiniDmFfaReferenzJson = { feldgroessen?: Record<string, MiniDmFfaReferenzFeldgroesse>; feldgroessenKampfAlt?: Record<string, MiniDmFfaReferenzFeldgroesse> };
 const MINI_DM_FFA_REFERENZ = miniDmFfaReferenzJson as unknown as MiniDmFfaReferenzJson;
 
 function resolveNaechsteMiniDmFfaFeldgroesse(
@@ -588,8 +591,15 @@ function resolveNaechsteMiniDmFfaFeldgroesse(
  * bestehenden Rueckfall `VERHAELTNIS_RUECKFALL_D` zurueck (s. `berechneVerhaeltnisBetrag()`,
  * battle-mode-pps-duell.ts). In PR 4 ohnehin toter Code (kein Aufrufer liefert FFA-Rohdaten).
  */
-export function resolveMiniDmFfaMargeReferenz(playerCount: number | null | undefined): { m90: number } | null {
-  const eintrag = resolveNaechsteMiniDmFfaFeldgroesse(playerCount, (e) => Number.isFinite(e.m90) && (e.m90 as number) > 0);
+/** Die Referenz je Kampf-Regel (28.11.): `feldgroessen` = neue Zielwahl, `feldgroessenKampfAlt` = die alte (gezeigt = gebucht). */
+function miniDmFfaReferenzFuer(kampfRegel: "alt" | "neu" = "neu"): MiniDmFfaReferenzJson {
+  return kampfRegel === "alt" && MINI_DM_FFA_REFERENZ.feldgroessenKampfAlt
+    ? { feldgroessen: MINI_DM_FFA_REFERENZ.feldgroessenKampfAlt }
+    : MINI_DM_FFA_REFERENZ;
+}
+
+export function resolveMiniDmFfaMargeReferenz(playerCount: number | null | undefined, kampfRegel: "alt" | "neu" = "neu"): { m90: number } | null {
+  const eintrag = resolveNaechsteMiniDmFfaFeldgroesse(playerCount, (e) => Number.isFinite(e.m90) && (e.m90 as number) > 0, miniDmFfaReferenzFuer(kampfRegel));
   return eintrag ? { m90: eintrag.m90 as number } : null;
 }
 
@@ -598,8 +608,8 @@ export function resolveMiniDmFfaMargeReferenz(playerCount: number | null | undef
  * dieselbe Platzhalter-Lage wie `resolveMiniDmFfaMargeReferenz()` oben: `null`, solange PR 3 die
  * Datei nicht real befuellt hat.
  */
-export function resolveMiniDmFfaSpielerPpReferenz(playerCount: number | null | undefined): { p50: number; p995: number } | null {
-  const eintrag = resolveNaechsteMiniDmFfaFeldgroesse(playerCount, (e) => Boolean(e.spieler) && e.spieler!.p995 > e.spieler!.p50);
+export function resolveMiniDmFfaSpielerPpReferenz(playerCount: number | null | undefined, kampfRegel: "alt" | "neu" = "neu"): { p50: number; p995: number } | null {
+  const eintrag = resolveNaechsteMiniDmFfaFeldgroesse(playerCount, (e) => Boolean(e.spieler) && e.spieler!.p995 > e.spieler!.p50, miniDmFfaReferenzFuer(kampfRegel));
   return eintrag?.spieler ?? null;
 }
 
@@ -644,6 +654,8 @@ export function berechneMiniDmFfaPodOverride(input: {
   ppsScoreByTeamId: ReadonlyMap<string, number>;
   disciplineId: string;
   playerCount: number | null | undefined;
+  /** KAMPF-REGEL des Spieltags (28.11.): Marge-Referenz der Regel, nach der gekaempft wurde. */
+  kampfRegel?: "alt" | "neu";
 }): Map<string, MiniDmPodOverride> | null {
   if (!pruefeMiniDmFfaRohdaten(input.pod, input.rohdaten)) {
     return null;
@@ -657,7 +669,7 @@ export function berechneMiniDmFfaPodOverride(input: {
   const sortiertRoh = sortierePodTeamsFfa(input.pod, akkumulatoren, input.ppsScoreByTeamId);
 
   const niveauReferenz = resolveNiveauReferenz("pps", input.disciplineId, input.playerCount);
-  const margeReferenz = resolveMiniDmFfaMargeReferenz(k);
+  const margeReferenz = resolveMiniDmFfaMargeReferenz(k, input.kampfRegel ?? "neu");
   const referenzFehlt = !margeReferenz;
 
   // ANZEIGESCORE v_t = R_t/k + B_t/(k*1e6) -- R dominiert (Schrittweite >= 0,5/k), B ist < 1e-3
@@ -748,6 +760,9 @@ export type BattlefieldPodTeamRohdaten = {
   wertung: number;
 };
 
+/** Formate des Battlefield-Pods (lib/resolve/battlefield-format.ts): "domination5frei" seit 28.11. Standard. */
+export type BattlefieldPodRohFormat = "orte3" | "domination5" | "domination5frei";
+
 /** Das volle gebuchte Gefecht EINES Battlefield-Pods. */
 export type BattlefieldPodRohdaten = {
   podId: string;
@@ -758,28 +773,32 @@ export type BattlefieldPodRohdaten = {
    * Das Format, in dem dieser Pod gespielt wurde (22.11.). FEHLT in Snapshots von vor dem 22.11.: das ist dann das
    * Gefecht je Ort ("orte3"), das einzige Format, das es damals gab -- seine Referenz liegt in `feldgroessenOrte3`.
    */
-  format?: "orte3" | "domination5";
+  format?: "orte3" | "domination5" | "domination5frei";
   teams: readonly BattlefieldPodTeamRohdaten[];
 };
 
 const BATTLEFIELD_POD_REFERENZ_JSON = battlefieldPodReferenzJson as unknown as MiniDmFfaReferenzJson & {
   feldgroessenOrte3?: Record<string, MiniDmFfaReferenzFeldgroesse>;
+  feldgroessenD5?: Record<string, MiniDmFfaReferenzFeldgroesse>;
 };
 
 /**
- * Die Referenz je Format (22.11.): `feldgroessen` = Fuenf-Punkte-Domination (Standard), `feldgroessenOrte3` = das alte
- * Gefecht je Ort. Ohne Angabe gilt das Standardformat.
+ * Die Referenz je Format (22.11., ergaenzt 28.11.): `feldgroessen` = Standardformat "domination5frei" (Fuenf Punkte frei),
+ * `feldgroessenD5` = "domination5" (Stand 22.11.), `feldgroessenOrte3` = das alte Gefecht je Ort. Ohne Angabe gilt das
+ * Standardformat.
  */
-function battlefieldPodReferenz(format: "orte3" | "domination5" = "domination5"): MiniDmFfaReferenzJson {
+function battlefieldPodReferenz(format: BattlefieldPodRohFormat = "domination5frei"): MiniDmFfaReferenzJson {
   return format === "orte3"
     ? { feldgroessen: BATTLEFIELD_POD_REFERENZ_JSON.feldgroessenOrte3 ?? BATTLEFIELD_POD_REFERENZ_JSON.feldgroessen }
-    : BATTLEFIELD_POD_REFERENZ_JSON;
+    : format === "domination5"
+      ? { feldgroessen: BATTLEFIELD_POD_REFERENZ_JSON.feldgroessenD5 ?? BATTLEFIELD_POD_REFERENZ_JSON.feldgroessen }
+      : BATTLEFIELD_POD_REFERENZ_JSON;
 }
 
 /** M90 der Punkte-Luecken zwischen aufeinanderfolgenden Plaetzen je k (`data/generated/battlefield-pod-referenz.json`). */
 export function resolveBattlefieldPodMargeReferenz(
   playerCount: number | null | undefined,
-  format: "orte3" | "domination5" = "domination5",
+  format: BattlefieldPodRohFormat = "domination5frei",
 ): { m90: number } | null {
   const eintrag = resolveNaechsteMiniDmFfaFeldgroesse(
     playerCount,
@@ -792,7 +811,7 @@ export function resolveBattlefieldPodMargeReferenz(
 /** p50/p99,5 der rohen Kampfrichterwertung je Kaempfer und k -- fuer die Spieler-PP. */
 export function resolveBattlefieldPodSpielerPpReferenz(
   playerCount: number | null | undefined,
-  format: "orte3" | "domination5" = "domination5",
+  format: BattlefieldPodRohFormat = "domination5frei",
 ): { p50: number; p995: number } | null {
   const eintrag = resolveNaechsteMiniDmFfaFeldgroesse(
     playerCount,

@@ -194,3 +194,27 @@
 .oly-vst .st-tag{font-size:calc(.74*var(--u));color:var(--leise);margin-left:calc(.25*var(--u));font-weight:500}
 .oly-vst .fg.ini::before{content:attr(data-ini);position:absolute;left:13%;bottom:10%;width:74%;height:74%;border-radius:50%;display:grid;place-items:center;z-index:0;
   font:400 calc(1.5*var(--u))/1 var(--haus);color:var(--creme);background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--tf) 35%,#10151c),#10151c);border:2px dashed var(--tf)}
+
+/* VERLETZUNG + AUFSCHLUESSELUNG (29.11., docs/design/verletzung-transparenz-28-11.md) */
+.oly-vst .chip.verl{border-color:rgba(255,96,88,.75);color:#ff8b84;font-weight:700;background:rgba(60,12,12,.7)}
+.oly-vst .chip.verl img{width:calc(1.05*var(--u));height:calc(1.05*var(--u));image-rendering:pixelated}
+.oly-vst .fg.verl img.f,.oly-vst .fg.verl img.p{filter:saturate(.55) sepia(.35) hue-rotate(-25deg)}
+.oly-vst .fg img.vm{position:absolute;z-index:2;top:4%;right:4%;width:34%;height:34%;max-width:calc(2.2*var(--u));max-height:calc(2.2*var(--u));image-rendering:pixelated;filter:drop-shadow(0 0 calc(.2*var(--u)) rgba(0,0,0,.85))}
+.oly-vst .wert .aw{margin-top:calc(.2*var(--u));padding:calc(.08*var(--u)) calc(.4*var(--u));border-radius:calc(.3*var(--u));border:1px solid var(--linie);background:rgba(8,11,17,.6);color:var(--creme);font:inherit;font-size:calc(.72*var(--u));font-weight:700;white-space:nowrap;cursor:pointer;font-variant-numeric:tabular-nums}
+.oly-vst .wert .aw.an{border-color:var(--gold);color:var(--gold)}
+.oly-vst .wert .aw.verl{border-color:rgba(255,96,88,.75);color:#ff8b84}
+.oly-vst .aw-pop{position:absolute;z-index:30;top:calc(100% + calc(.2*var(--u)));right:0;min-width:calc(15*var(--u));padding:calc(.5*var(--u)) calc(.7*var(--u));border-radius:calc(.5*var(--u));border:1px solid var(--gold);background:rgba(8,11,17,.97);box-shadow:0 calc(.4*var(--u)) calc(1.4*var(--u)) rgba(0,0,0,.6);text-align:left}
+.oly-vst .tafel.duell .spz.r .aw-pop{right:auto;left:0}
+.oly-vst .awt{display:grid;gap:calc(.12*var(--u));font-size:calc(.82*var(--u))}
+.oly-vst .awt-z{display:flex;justify-content:space-between;gap:calc(1*var(--u));color:var(--creme)}
+.oly-vst .awt-z b{font-variant-numeric:tabular-nums;font-weight:700}
+.oly-vst .awt-z.null{color:var(--stumm)}
+.oly-vst .awt-z.plus b{color:var(--gut,#5fd08a)}
+.oly-vst .awt-z.minus b{color:var(--warn,#ff6058)}
+.oly-vst .awt-z.verl{color:#ff8b84;font-weight:700}
+.oly-vst .awt-z.basis{color:var(--leise)}
+.oly-vst .awt-z.summe{margin-top:calc(.15*var(--u));padding-top:calc(.2*var(--u));border-top:1px solid var(--linie);font-size:calc(.95*var(--u));color:var(--gold)}
+.oly-vst .awt small{display:block;margin-top:calc(.15*var(--u));font-size:calc(.68*var(--u));color:var(--stumm)}
+/* Offene Aufschluesselung: Zelle und Zeile ueber die Nachbarn heben, sonst schneidet overflow:hidden der Zelle sie ab. */
+.oly-vst .spz.pop-an{overflow:visible;z-index:40}
+.oly-vst .zeile:has(.spz.pop-an){z-index:40}

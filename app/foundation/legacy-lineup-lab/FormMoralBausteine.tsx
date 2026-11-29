@@ -12,6 +12,7 @@ import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
 import { moralFarbe, moralStufe } from "@/lib/morale/moral-anzeige";
 import { formBegruendung, type FormMoralAnzeige } from "@/lib/lineups/form-moral-anzeige";
 import { FARB_KURZ, type KartenWirkung } from "@/lib/lineups/formkarten-wirkung";
+import type { ArenaWertAufschluesselung } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
 import "./form-moral.css";
 
 const ZAHL = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -430,5 +431,44 @@ export function FormMoralProfil({
         )}
       </div>
     </section>
+  );
+}
+
+/**
+ * ARENA-WERT IN DIESER DISZIPLIN (29.11., docs/design/verletzung-transparenz-28-11.md): Basis-Eignung -> Form -> Moral -> Formkarte
+ * -> Captain -> Verletzung -> Mutator -> Arena-Wert, aus `rechneArenaWert` (dieselbe Rechnung wie die Adapter, die den Motor
+ * fuettern). Summe der Zeilen = Arena-Wert. Der Slot-Aufschlag der Rolle kommt im Motor dazu.
+ */
+export function ArenaWertBlock({ a, disziplinName }: { a: ArenaWertAufschluesselung; disziplinName: string }) {
+  return (
+    <div className="fm-aw" data-testid="elm-arenawert-block">
+      <div className="fm-aw__kopf">
+        <span className="fm-gk">Arena-Wert · {disziplinName}</span>
+        {a.verletzt ? <span className="fm-aw__verl">verletzt · ×50 %</span> : null}
+      </div>
+      <table className="fm-tabelle fm-aw__tab">
+        <tbody>
+          <tr className="is-basis">
+            <td>Basis-Eignung</td>
+            <td>{ZAHL.format(a.basis)}</td>
+          </tr>
+          {a.schritte.map((s) => (
+            <tr key={s.art} className={Math.abs(s.delta) < 0.05 ? "is-null" : s.art === "verletzung" ? "is-verl" : s.delta > 0 ? "is-plus" : "is-minus"} title={s.text}>
+              <td>
+                {s.label}
+                <small>{s.text}</small>
+              </td>
+              <td>{vz(s.delta)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td>Arena-Wert (Eingang in die Simulation)</td>
+            <td>{ZAHL.format(a.arenaWert)}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
   );
 }

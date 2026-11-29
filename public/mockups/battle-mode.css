@@ -1146,6 +1146,12 @@
     opacity:0;transition:opacity .35s ease,transform .35s ease}
   .oly-battle-arena.oly-battle-arena .bbugcallout.zu{opacity:1;transform:translate(-50%,0)}
   .oly-battle-arena.oly-battle-arena .bbugcallout[hidden]{display:none}
+  /* BATTLEFIELD-POD (28.11.): schmale, halbtransparente Einblendung links oben unter der Tafel, nie ueber einer Zone. */
+  .oly-battle-arena.oly-battle-arena .bbugcallout.bfpod,
+  .oly-battle-arena.oly-battle-arena .bbugcallout.bfpod.zu{left:.8%;transform:none;max-width:24%;text-align:left;
+    padding:4px 9px;background:rgba(15,19,26,.7);font-size:11px}
+  .oly-battle-arena.oly-battle-arena .bbugcallout.bfpod .cotitel{font-size:12px}
+  .oly-battle-arena.oly-battle-arena .bbugcallout.bfpod .cosatz{font-size:11px;margin-top:1px}
   .oly-battle-arena.oly-battle-arena .bbugcallout em{display:block;font-style:normal;
     font-size:.78em;font-weight:500;color:#c3ccd8;letter-spacing:0;margin-top:2px;
     text-transform:none}
@@ -1519,6 +1525,9 @@
   .oly-battle-arena.oly-battle-arena .wtbl tr.gegner td:first-child{color:var(--away)}
   .oly-battle-arena.oly-battle-arena .wtbl tr.raus{opacity:.45}
   .oly-battle-arena.oly-battle-arena .wtbl td.top{color:var(--ink);font-weight:600}
+  /* Basketball-Defense Stufe 0 (28.11.): Team-Zeile unter jeder Seite (Summen aus denselben Ereignissen) und ein Satz zu Fastbreak/Ballverlust. */
+  .oly-battle-arena.oly-battle-arena .wtbl tr.teamsumme td{border-top:1px solid var(--line);font-weight:600;color:var(--ink)}
+  .oly-battle-arena.oly-battle-arena .wtbl tr.teamtext td{white-space:normal;font-size:9.5px;color:var(--muted);padding-bottom:5px}
   .oly-battle-arena.oly-battle-arena .wfuss{margin-top:4px;font-size:10.5px;color:var(--muted);line-height:1.45}
   .oly-battle-arena.oly-battle-arena .wfuss strong{color:var(--ink)}
   /* EINKLAPPBARE FUSSNOTE (Broadcast-Audit Runde 2, Punkt 15, 30.09.): zu statt eines
@@ -1540,6 +1549,12 @@
   .oly-battle-arena.oly-battle-arena .wertung th[data-col="eig"],
   .oly-battle-arena.oly-battle-arena .wertung td[data-col="leist"],
   .oly-battle-arena.oly-battle-arena .wertung td[data-col="eig"]{display:none}
+  /* Basketball-Defense Stufe 0 (28.11.): die schmale Live-Tabelle zeigt von den neuen Spalten nur 3P und Stops; O/D, FG
+     (Treffer/Versuche), Gest und DFG% stehen im Endstand (#etafelL/#etafelR) und in der Team-Zeile. */
+  .oly-battle-arena.oly-battle-arena .wertung th[data-col="ord"], .oly-battle-arena.oly-battle-arena .wertung td[data-col="ord"],
+  .oly-battle-arena.oly-battle-arena .wertung th[data-col="fg"], .oly-battle-arena.oly-battle-arena .wertung td[data-col="fg"],
+  .oly-battle-arena.oly-battle-arena .wertung th[data-col="gest"], .oly-battle-arena.oly-battle-arena .wertung td[data-col="gest"],
+  .oly-battle-arena.oly-battle-arena .wertung th[data-col="dfg"], .oly-battle-arena.oly-battle-arena .wertung td[data-col="dfg"]{display:none}
   /* DISZIPLIN-AKZENTFARBE (Broadcast-Optik-Audit, Punkt 9, 28.09., erweitert Runde 2,
      Punkt 25, 30.09.): Chris' Befund war, dass die laufende Wertung bei allen zwanzig
      Disziplinen optisch identisch aussieht -- nur die Spaltenkoepfe wechseln (Fechten =

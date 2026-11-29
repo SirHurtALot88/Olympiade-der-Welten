@@ -35,8 +35,10 @@
 //   node scripts/miss-battlefield-pod-ffa-abnahme.mjs [kaempfe je Gruppe] [--je-seite=2..6]
 //        [--gruppen=<anzahl, Standard 30 von 210>] [--kontrolle] [--stroeme=0,10000000]
 //        [--pp[=24]] [--pp-je-seite=k|2..6] [--nur-pp] [--echtzeit] [--json=<datei>]
+//        [--format=orte3|domination5|domination5frei] [--d5=<json>] [--d5frei=<json>] [--node]
+//
+// --node (28.11.): derselbe Lauf ueber den Node-Motor (scripts/lib/node-arena-seite.mjs) statt Chromium.
 // ===================================================================================
-import { chromium } from "playwright";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -71,6 +73,9 @@ const FORMAT = wert("format");
 // --d5=<json> (22.11.): ueberschreibt Felder des Fuenf-Punkte-Formats (window.__arena.battlefieldD5), z. B.
 // --d5='{"respawnHpSchritt":0}' fuer den Vorher-Stand ohne sinkende HP.
 const D5 = wert("d5");
+// --d5frei=<json> (28.11.): ueberschreibt Felder von "domination5frei" (window.__arena.battlefieldD5frei).
+const D5F = wert("d5frei");
+const NODE = hat("node");
 
 // --- Kader: zehn Teams aus der Familie ------------------------------------------------
 const familie = JSON.parse(readFileSync(path.join(WURZEL, "data/generated/kaderfamilie-live-save.json"), "utf8"));
@@ -155,22 +160,30 @@ function auswerten(events) {
 }
 
 const fest = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
-const browser = await chromium.launch(existsSync(fest) ? { executablePath: fest } : {});
-const ausgabe = { disziplin: "battlefield", format: ECHTZEIT ? "pod-ffa-echtzeit" : "pod-gefecht-je-ort", spiele: SPIELE, stroeme: STROEME, teams: TEAMNAMEN, gruppen: GRUPPEN4, laeufe: [], kontrolle: [] };
+const browser = NODE ? null : await (await import("playwright")).chromium.launch(existsSync(fest) ? { executablePath: fest } : {});
+let nodeSeite = null;
+const ausgabe = { disziplin: "battlefield", format: ECHTZEIT ? "pod-ffa-echtzeit" : FORMAT && FORMAT !== "orte3" ? `pod-${FORMAT}` : "pod-gefecht-je-ort", spiele: SPIELE, stroeme: STROEME, teams: TEAMNAMEN, gruppen: GRUPPEN4, laeufe: [], kontrolle: [] };
 const fehler = [];
 try {
-  const seite = await browser.newPage();
-  // SPEICHERLECK-SCHUTZ wie messe-arena-einfluss.mjs / miss-bahn-pod-abnahme.mjs: ohne
-  // AudioContext ist sfx() ein No-Op, waehrend der langen synchronen Aufrufe ist setTimeout still.
-  await seite.addInitScript(() => { window.AudioContext = undefined; window.webkitAudioContext = undefined; });
-  seite.on("pageerror", (e) => fehler.push(String(e)));
-  await seite.goto(SEITE, { waitUntil: "networkidle" });
-  await seite.waitForFunction(() => window.__arena && window.__arena.battlefieldPodSonde, null, { timeout: 60000 });
+  let seite;
+  if (NODE) {
+    const { oeffneNodeSeite } = await import("./lib/node-arena-seite.mjs");
+    seite = nodeSeite = await oeffneNodeSeite(path.join(WURZEL, "public", "mockups"));
+  } else {
+    seite = await browser.newPage();
+    // SPEICHERLECK-SCHUTZ wie messe-arena-einfluss.mjs / miss-bahn-pod-abnahme.mjs: ohne
+    // AudioContext ist sfx() ein No-Op, waehrend der langen synchronen Aufrufe ist setTimeout still.
+    await seite.addInitScript(() => { window.AudioContext = undefined; window.webkitAudioContext = undefined; });
+    seite.on("pageerror", (e) => fehler.push(String(e)));
+    await seite.goto(SEITE, { waitUntil: "networkidle" });
+    await seite.waitForFunction(() => window.__arena && window.__arena.battlefieldPodSonde, null, { timeout: 60000 });
+  }
   // P4 (18.11.): OLY_FORM_MODUS=echt misst mit einem Einsatzlisten-Szenario je Pod-Team statt der Ersatzkarte
   // (mdffaFormkartenFuer() in battle-mode.engine.js). Ohne die Variable unveraendert.
   if (process.env.OLY_FORM_MODUS) await seite.evaluate((m) => window.__arena.formModusMessung(m), process.env.OLY_FORM_MODUS);
   if (FORMAT) await seite.evaluate((f) => window.__arena.battlefieldFormat(f), FORMAT);
   if (D5) await seite.evaluate((j) => window.__arena.battlefieldD5(JSON.parse(j)), D5);
+  if (D5F) await seite.evaluate((j) => window.__arena.battlefieldD5frei(JSON.parse(j)), D5F);
   if (!NUR_PP) for (const js of JE_SEITE) {
     for (const versatz of STROEME) {
       const t0 = Date.now();
@@ -212,12 +225,13 @@ try {
     }
   }
 } finally {
-  await browser.close();
+  if (browser) await browser.close();
+  if (nodeSeite) nodeSeite.schliessen();
 }
 
 const f3 = (v) => (Number.isFinite(v) ? v.toFixed(3) : "  —  ");
 const f1 = (v) => (Number.isFinite(v) ? v.toFixed(1) : " — ");
-console.log(`Battlefield-Pod-Abnahme (${ECHTZEIT ? "Echtzeit-FFA" : FORMAT === "domination5" ? "Domination, fuenf Punkte" : "Gefecht je Ort"}) — ${SPIELE} Kaempfe je Gruppe, ${GRUPPEN4.length} von ${ALLE4.length} Vierergruppen, Saatstroeme ${STROEME.join(" / ")}`);
+console.log(`Battlefield-Pod-Abnahme (${ECHTZEIT ? "Echtzeit-FFA" : FORMAT === "domination5" ? "Domination, fuenf Punkte" : FORMAT === "domination5frei" ? "Fuenf Punkte frei (28.11.)" : "Gefecht je Ort"}) — ${SPIELE} Kaempfe je Gruppe, ${GRUPPEN4.length} von ${ALLE4.length} Vierergruppen, Saatstroeme ${STROEME.join(" / ")}`);
 console.log(`Kader: ${TEAMNAMEN.length} Teams der Kader-Familie\n`);
 console.log("k  Strom     rho/Kampf Median  Mittel  min..max       <0,80  Saison  Star#1  Star<=2  letzt  Paar>=15  Team-rho  bestesTeam 1./<=2./4.   Ende allein/limit/zeit  Dauer  ms/Kampf");
 for (const l of ausgabe.laeufe) {
@@ -233,3 +247,4 @@ for (const p of ausgabe.pp || []) {
 if (ausgabe.pp) console.log("Schranke Pp (CLAUDE.md): <= 25 in zwei Saatstroemen.");
 console.log(`Seitenfehler: ${fehler.length ? fehler.join(" | ") : "keine"}`);
 if (JSON_AUS) writeFileSync(JSON_AUS, JSON.stringify(ausgabe, null, 2));
+if (NODE) process.exit(0);

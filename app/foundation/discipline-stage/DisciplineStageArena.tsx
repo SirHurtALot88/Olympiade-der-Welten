@@ -79,6 +79,7 @@ const FoundationBattleArenaHost = dynamic(ladeBattleArenaHost, {
 // echten Ladeframe direkt unter der Bühne zu sehen, den es vorher nicht gab. Das wäre ein
 // sichtbarer Rückschritt, deshalb bleibt dieser Import unverändert.
 import DisciplineStageSpieltagswertung from "@/app/foundation/discipline-stage/DisciplineStageSpieltagswertung";
+import { baueArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
 import type {
   MatchdayPanelPlayerRow,
   MatchdayPanelSideResult,
@@ -2849,6 +2850,33 @@ export default function DisciplineStageArena({
         : null,
     [battleSaveEcht, gameState, matchdayId, disciplineId, ownTeamId, preview],
   );
+  // ARENA-HUD „SPIELERLEBNIS“ (28.11.): Spieltag, Tabelle und gebuchte PP fuer das HUD ueber dem Motor.
+  const battleArenaHudKontext = useMemo(() => {
+    if (!battleArenaSpieltag) return null;
+    const nr = matchdaySides.d1?.disciplineId === disciplineId ? 1 : matchdaySides.d2?.disciplineId === disciplineId ? 2 : 1;
+    const danachId = nr === 1 ? matchdaySides.d2?.disciplineId ?? null : null;
+    const davorId = nr === 2 ? matchdaySides.d1?.disciplineId ?? null : null;
+    const gewertet =
+      scoringProgress?.d1.disciplineId === disciplineId
+        ? scoringProgress.d1.scored
+        : scoringProgress?.d2.disciplineId === disciplineId
+          ? scoringProgress.d2.scored
+          : false;
+    return baueArenaHudKontext({
+      gameState,
+      preview,
+      matchdayId,
+      disciplineId: battleArenaSpieltag.disciplineId,
+      heimTeamId: battleArenaSpieltag.heimTeamId,
+      gastTeamId: battleArenaSpieltag.gastTeamId,
+      disziplinNr: nr,
+      disziplinAnzahl: matchdayDisciplineOptions.length || 1,
+      danachName: danachId ? matchdayDisciplineOptions.find((o) => o.id === danachId)?.name ?? null : null,
+      davorId,
+      davorName: davorId ? matchdayDisciplineOptions.find((o) => o.id === davorId)?.name ?? null : null,
+      bereitsGewertet: !!gewertet,
+    });
+  }, [battleArenaSpieltag, matchdaySides, disciplineId, scoringProgress, gameState, preview, matchdayId, matchdayDisciplineOptions]);
   const arenaFlaeche = waehleArenaFlaeche({
     istBattleSave: isBattleModeSave(gameState),
     echteWerte: mode === "real",
@@ -3445,6 +3473,7 @@ export default function DisciplineStageArena({
                     }
                   : null,
               onEnde: beimBattleArenaEnde,
+              hud: battleArenaHudKontext,
             }}
           />
           {gebuchtesBattleErgebnis && (disciplineEnded || battleArenaSieger) ? (
@@ -3802,7 +3831,7 @@ export default function DisciplineStageArena({
             ? "Wertung läuft — die Platzierungspunkte werden gebucht …"
             : commitState === "booked"
               ? matchdayPanel?.d2?.disciplineId === disciplineId
-                ? "Spieltag gewertet — beide Disziplinen stehen im Saisonstand."
+                ? "In den Saisonstand geschrieben — beide Disziplinen sind gebucht."
                 : "Gewertet — die Platzierungspunkte stehen im Saisonstand."
               : commitState === "unknown"
                 ? /**
@@ -4098,8 +4127,8 @@ export default function DisciplineStageArena({
               >
                 <span style={{ fontSize: 12, color: "var(--nl-mut)" }}>
                   {finishLocked
-                    ? "Beide Disziplinen sind gewertet — der Host schaltet auf den nächsten Spieltag weiter."
-                    : "Beide Disziplinen sind gewertet — schaltet auf den nächsten Spieltag weiter."}
+                    ? "Beide Disziplinen sind im Saisonstand — der Host schaltet auf den nächsten Spieltag weiter."
+                    : "Beide Disziplinen sind im Saisonstand — der Knopf schaltet weiter und öffnet den Saisonstand."}
                 </span>
                 <button
                   type="button"

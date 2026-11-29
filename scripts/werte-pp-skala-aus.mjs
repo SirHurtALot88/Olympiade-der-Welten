@@ -368,17 +368,22 @@ const umrechnung = (() => {
 // 22.11.: `--nur-battlefield[=orte3]` mischt NUR den Battlefield-Anker in die bestehende Datei (Laeufe im Format
 // domination5, oder mit =orte3 im alten Format): `disziplinen.battlefield` gilt fuer das Standardformat, das alte
 // steht unter `battlefieldOrte3` (beim ersten Mal vom bisherigen Eintrag uebernommen).
+// 28.11.: `--nur-battlefield=frei` (Laeufe im Format domination5frei, seitdem Standard) schreibt `battlefield` und verschiebt den
+// bisherigen Eintrag beim ersten Mal nach `battlefieldD5`; `--nur-battlefield=domination5` schreibt danach `battlefieldD5`.
 const nurBattlefield = args.find((a) => a === "--nur-battlefield" || a.startsWith("--nur-battlefield="));
 if (nurBattlefield) {
   const ziel = new URL("../data/generated/pp-skala-kalibrierung.json", import.meta.url);
   const bestand = JSON.parse(readFileSync(ziel, "utf8"));
   const alt = nurBattlefield.endsWith("=orte3");
+  const frei = nurBattlefield.endsWith("=frei") || nurBattlefield.endsWith("=domination5frei");
   if (!kalibrierung.battlefield) throw new Error("Keine Battlefield-Zellen in den Abzuegen.");
-  if (!alt && bestand.disziplinen.battlefield && !bestand.disziplinen.battlefieldOrte3) bestand.disziplinen.battlefieldOrte3 = bestand.disziplinen.battlefield;
-  bestand.disziplinen[alt ? "battlefieldOrte3" : "battlefield"] = kalibrierung.battlefield;
-  bestand.battlefieldQuellen = { ...(bestand.battlefieldQuellen ?? {}), [alt ? "orte3" : "domination5"]: { gemessenAm: new Date().toISOString().slice(0, 10), saves: quellen.map((x) => x.saveId) } };
+  if (frei && bestand.disziplinen.battlefield && !bestand.disziplinen.battlefieldD5) bestand.disziplinen.battlefieldD5 = bestand.disziplinen.battlefield;
+  const schluessel = alt ? "battlefieldOrte3" : frei ? "battlefield" : "battlefieldD5";
+  bestand.disziplinen[schluessel] = kalibrierung.battlefield;
+  const formatName = alt ? "orte3" : frei ? "domination5frei" : "domination5";
+  bestand.battlefieldQuellen = { ...(bestand.battlefieldQuellen ?? {}), [formatName]: { gemessenAm: new Date().toISOString().slice(0, 10), saves: quellen.map((x) => x.saveId) } };
   writeFileSync(ziel, JSON.stringify(bestand, null, 2) + "\n");
-  console.log(`\nBattlefield-Anker (${alt ? "orte3" : "domination5"}) geschrieben: ${ziel.pathname}`);
+  console.log(`\nBattlefield-Anker (${formatName}) geschrieben: ${ziel.pathname}`);
   process.exit(0);
 }
 
@@ -417,6 +422,8 @@ if (args.includes("--nur-basketball")) {
   const bestand = JSON.parse(readFileSync(ziel, "utf8"));
   if (!kalibrierung.basketball) throw new Error("Keine Basketball-Zellen in den Abzuegen.");
   if (!bestand.disziplinen.basketballPusteAlt) bestand.disziplinen.basketballPusteAlt = bestand.disziplinen.basketball;
+  // 28.11. (Basketball-Regel "defense"): die Anker der Regel "puste" bleiben unter `basketballDefenseAlt`; `basketball` ist danach die Regel "defense".
+  if (!bestand.disziplinen.basketballDefenseAlt) bestand.disziplinen.basketballDefenseAlt = bestand.disziplinen.basketball;
   bestand.disziplinen.basketball = kalibrierung.basketball;
   bestand.basketballQuellen = { neu: { gemessenAm: new Date().toISOString().slice(0, 10), saves: quellen.map((x) => x.saveId) } };
   writeFileSync(ziel, JSON.stringify(bestand, null, 2) + "\n");
@@ -429,7 +436,7 @@ if (schreibe) {
   // Regel-/Format-Varianten (`*Alt`, `*Orte3`, `*PusteAlt`) und die zugehoerigen `*Quellen` stammen aus Sonderlaeufen
   // (--nur-hockey/--nur-battlefield/--nur-basketball) und duerfen vom vollen Lauf nicht verschwinden.
   const vorhanden = existsSync(ziel) ? JSON.parse(readFileSync(ziel, "utf8")) : {};
-  const varianten = Object.fromEntries(Object.entries(vorhanden.disziplinen ?? {}).filter(([k]) => /(Alt|Orte3|PusteAlt|GauntletAlt)$/.test(k) && !(k in kalibrierung)));
+  const varianten = Object.fromEntries(Object.entries(vorhanden.disziplinen ?? {}).filter(([k]) => /(Alt|Orte3|D5|PusteAlt|GauntletAlt)$/.test(k) && !(k in kalibrierung)));
   const quellenErhalten = Object.fromEntries(Object.entries(vorhanden).filter(([k]) => /Quellen$/.test(k) && k !== "quellen"));
   writeFileSync(
     ziel,

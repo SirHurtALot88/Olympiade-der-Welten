@@ -4955,9 +4955,12 @@ export function useFoundationShellRouterBodyScope({
     if (side === "d2") {
       setFoundationActionFeedback({
         tone: "success",
-        title: "Beide Disziplinen gewertet",
+        // Buchen nach D2 (Chris 26.11.): Ergebnis und Tabelle stehen hier schon im Saisonstand (derselbe
+        // Serverlauf wie immer, `standingsApplyAllowed`). Die Ansicht bleibt die Arena; der Knopf
+        // „Spieltag abschliessen“ schaltet nur noch weiter und oeffnet den Saisonstand.
+        title: "In den Saisonstand geschrieben",
         detail:
-          "Die Spieltagstabelle bleibt stehen, solange du sie ansiehst. Weiter geht es ueber „Spieltag abschliessen“.",
+          "Ergebnis und Tabelle des Spieltags sind gebucht. „Spieltag abschliessen“ verlaesst nur noch den Screen und schaltet weiter.",
       });
     } else {
       setFoundationActionFeedback({
@@ -5095,6 +5098,23 @@ export function useFoundationShellRouterBodyScope({
             ? ` Die Tabelle wurde nachgetragen trotz: ${[...new Set(recovery.blockers.map((reason) => formatCockpitReason(reason)))].join(" · ")}`
             : " Die Tabelle wurde nachgetragen.";
       }
+    }
+
+    // IDEMPOTENT: war der Spieltag schon weitergeschaltet (zweiter Klick, globales „Weiter“, anderer
+    // Manager), ist nichts mehr zu tun — nur den Screen verlassen, keine Fehlermeldung.
+    const alreadyAdvanced =
+      !result?.applied &&
+      [...(result?.blockingReasons ?? []), ...(result?.summary?.blockingReasons ?? [])].includes(
+        "duplicate_matchday_advance_for_current_scope",
+      );
+    if (alreadyAdvanced) {
+      setFoundationActionFeedback({
+        tone: "info",
+        title: "Spieltag war schon abgeschlossen",
+        detail: "Es wird nichts doppelt gebucht — der Saisonstand ist offen.",
+      });
+      setFoundationView("seasonV2", setActiveView, { push: true });
+      return result;
     }
 
     if (result?.applied) {

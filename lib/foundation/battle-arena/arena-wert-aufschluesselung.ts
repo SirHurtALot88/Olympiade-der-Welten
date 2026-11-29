@@ -1,0 +1,114 @@
+import type { GameState } from "@/lib/data/olyDataTypes";
+import type { ArenaVerletzungsstand } from "@/lib/fatigue/fatigue-injury-service";
+import { buildArenaAufstellung } from "@/lib/foundation/battle-arena/arena-aufstellung-adapter";
+import {
+  arenaMutatorTreffer,
+  kapitaenArenaZuschlagFuer,
+  rechneArenaWert,
+  type ArenaWertAufschluesselung,
+} from "@/lib/foundation/battle-arena/arena-wert-rechnung";
+import { buildFormMoralMultipliers, isFormMoralEnabled } from "@/lib/morale/form-moral-modifikator";
+import { kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
+
+/**
+ * Darf die Verletzung DIESES Spieltags schon gezeigt werden? Erst, wenn die Einsatzliste des Teams steht (gesperrt oder gewertet) oder
+ * der Wurf gebucht ist. Vorher haengt der Wurf noch an der Aufstellung (Erschoepfung nach dem Einsatz), und eine Anzeige wuerde ihn
+ * verraten. Der Motor rechnet unabhaengig davon mit dem vollen Stand (`buildArenaTeam`).
+ */
+export function heuteVerletztSichtbar(
+  gameState: GameState,
+  verletzungsstand: ArenaVerletzungsstand | null | undefined,
+  teamId: string,
+  playerId: string,
+  matchdayId: string | null | undefined,
+): boolean {
+  if (!matchdayId || !verletzungsstand?.heuteVerletzt.has(`${teamId}::${playerId}`)) return false;
+  const gebucht = (gameState.seasonState?.injuryEvents ?? []).some(
+    (e) => e.matchdayId === matchdayId && e.teamId === teamId && e.playerId === playerId && e.result === "injured",
+  );
+  if (gebucht) return true;
+  const entwurf = (gameState.seasonState?.lineupDrafts ?? []).find((d) => d.teamId === teamId && d.matchdayId === matchdayId);
+  return entwurf?.status === "locked" || entwurf?.status === "resolved";
+}
+
+/** Namen aller heute Verletzten, die schon gezeigt werden duerfen (`heuteVerletztSichtbar`), fuer die Figur-Marke im Motor. */
+export function sichtbarVerletzteNamen(
+  gameState: GameState,
+  verletzungsstand: ArenaVerletzungsstand | null | undefined,
+  matchdayId: string | null | undefined,
+): string[] {
+  if (!verletzungsstand || verletzungsstand.heuteVerletzt.size === 0) return [];
+  const nameVon = new Map(gameState.players.map((p) => [p.id, p.name] as const));
+  const namen: string[] = [];
+  for (const key of verletzungsstand.heuteVerletzt) {
+    const trenner = key.indexOf("::");
+    const teamId = key.slice(0, trenner);
+    const playerId = key.slice(trenner + 2);
+    const name = nameVon.get(playerId);
+    if (name && heuteVerletztSichtbar(gameState, verletzungsstand, teamId, playerId, matchdayId)) namen.push(name);
+  }
+  return namen.sort((a, b) => a.localeCompare(b, "de"));
+}
+
+/**
+ * ARENA-WERT JE SPIELER AUS DEM SPIELSTAND (29.11., docs/design/verletzung-transparenz-28-11.md).
+ *
+ * Liest genau die Eingaben, aus denen die Adapter den Motor fuettern: Form + Moral wie `buildArenaTeam` (`buildFormMoralMultipliers`,
+ * nur mit `isFormMoralEnabled()`), den Formkanal aus `buildArenaAufstellung` (gespeicherter Entwurf, Formkarte + Captain), die
+ * Verletzung aus `ermittleArenaVerletzungsstand` und den Mutator-Wurf der Disziplin. Die Rechnung selbst steht in
+ * `rechneArenaWert` (arena-wert-rechnung.ts). Ergebnis je Spieler des Entwurfs in dieser Disziplin.
+ *
+ * `verletzungZeigen: false` rechnet ohne die Verletzung dieses Spieltags (fuer Anzeigen vor dem Sperren der Einsatzliste: der Wurf
+ * haengt an der Aufstellung und darf vorher nicht verraten werden). Die Sperre aus einem Vorspieltag bleibt davon unberuehrt.
+ */
+export function baueArenaWertJeSpieler(input: {
+  gameState: GameState;
+  teamId: string;
+  disciplineId: string;
+  matchdayId: string | null | undefined;
+  verletzungsstand?: ArenaVerletzungsstand | null;
+  mutatoren?: readonly string[] | null;
+  verletzungZeigen?: boolean;
+}): Map<string, ArenaWertAufschluesselung> {
+  const { gameState, teamId, disciplineId, matchdayId } = input;
+  const ergebnis = new Map<string, ArenaWertAufschluesselung>();
+  if (!matchdayId) return ergebnis;
+  const entwurf = (gameState.seasonState?.lineupDrafts ?? []).find((d) => d.teamId === teamId && d.matchdayId === matchdayId);
+  if (!entwurf) return ergebnis;
+  const zeigen = input.verletzungZeigen !== false;
+  const stand = zeigen ? input.verletzungsstand ?? null : null;
+  const aufstellung = buildArenaAufstellung(gameState, teamId, matchdayId, stand);
+  const formMoral = isFormMoralEnabled() ? buildFormMoralMultipliers(gameState, teamId) : null;
+  const spielerVon = new Map(gameState.players.map((p) => [p.id, p] as const));
+  const kaderzeile = new Map(gameState.rosters.map((z) => [z.id, z.playerId] as const));
+  for (const eintrag of entwurf.entries) {
+    if (eintrag.disciplineId !== disciplineId) continue;
+    const spielerId = eintrag.activePlayerId ? kaderzeile.get(eintrag.activePlayerId) ?? eintrag.playerId : eintrag.playerId;
+    const spieler = spielerVon.get(spielerId);
+    const basis = spieler?.disciplineRatings?.[disciplineId];
+    if (!spieler || typeof basis !== "number" || !Number.isFinite(basis)) continue;
+    const platz = aufstellung[spieler.name];
+    // Gesperrt (Vorspieltag) oder ohne Platz: tritt nicht an, kein Arena-Wert.
+    if (!platz || platz.d !== disciplineId) continue;
+    const heuteVerletzt = stand?.heuteVerletzt.has(`${teamId}::${spielerId}`) ?? false;
+    const kapitaen =
+      platz.form != null
+        ? kapitaenArenaZuschlagFuer({ gameState, isCaptain: eintrag.isCaptain, eignung: basis, disciplineId, heuteVerletzt })
+        : 0;
+    const signal = formMoral?.get(spielerId) ?? null;
+    ergebnis.set(
+      spielerId,
+      rechneArenaWert({
+        disciplineId,
+        basis,
+        formMoral: signal,
+        heuteVerletzt,
+        formkarte: platz.form != null ? platz.form - kapitaen : 0,
+        kapitaen,
+        kapitaenHalbiert: heuteVerletzt && kapitaenVerletzungHalbiert(gameState),
+        mutatorTreffer: arenaMutatorTreffer(spieler, input.mutatoren),
+      }),
+    );
+  }
+  return ergebnis;
+}

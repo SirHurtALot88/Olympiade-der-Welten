@@ -1,0 +1,349 @@
+/* ARENA-HUD "SPIELERLEBNIS" (28.11., Mockup public/mockups/arena-hud-spielerlebnis-28-11.html, Bau
+   docs/design/arena-hud-bau-28-11.md). Das HUD liegt in der Vollflaeche der Spieltags-Arena ueber dem Motor
+   (app/foundation/battle-arena/ArenaHudErlebnis.tsx). Die Regeln unter ".oly-hud-erlebnis" sind die des Mockups, Groessen
+   ueber --r (= die rem des Mockups: 16 px bei 1920 x 1080, waechst mit Breite UND Hoehe). Die Regeln unter
+   "[data-hud-erlebnis]" ordnen den Motor im HUD-Modus: kein altes Kopf-/Fuss-HUD mehr, die Leinwand zwischen Stand und
+   Top-3-Leiste, die EINE Bedienleiste unten rechts. Ohne das Attribut (Seitenmodus, Standalone-Mockup, Tests) bleibt alles
+   wie vorher. */
+.oly-hud-erlebnis-host{position:absolute;inset:0;z-index:30;pointer-events:none}
+.oly-hud-erlebnis,.oly-battle-arena[data-hud-erlebnis="1"]{
+  --r:clamp(12.5px,min(0.8333vw,1.4815vh),34px);
+  --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --heim:#F2A03D; --gast:#45B0C9; --gut:#62d394; --warn:#ff6058; --acht:#f3b54a;
+  --glas:rgba(8,11,17,.86); --glas2:rgba(18,24,36,.92); --feuer:#ff8a3c; --kalt:#7fb4e6;
+  --haus:var(--schrift-haus,"RaniraSeason"),Georgia,"Times New Roman",serif;
+  --zahl:var(--schrift-zahl,"Barlow Condensed"),"Roboto Condensed","Arial Narrow",Arial,sans-serif;
+}
+.oly-hud-erlebnis{position:absolute;inset:0;pointer-events:none;font-family:var(--zahl);color:var(--tinte);font-size:var(--r);line-height:1.25;
+  -webkit-font-smoothing:antialiased}
+.oly-hud-erlebnis *{box-sizing:border-box}
+.oly-hud-erlebnis .hud{pointer-events:auto}
+.oly-hud-erlebnis a{color:inherit;text-decoration:none;cursor:pointer}
+.oly-hud-erlebnis button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.oly-hud-erlebnis img{display:block}
+.oly-hud-erlebnis .t{font-variant-numeric:tabular-nums}
+.oly-hud-erlebnis .plus{color:var(--gut)} .oly-hud-erlebnis .minus{color:var(--warn)} .oly-hud-erlebnis .null{color:var(--stumm)} .oly-hud-erlebnis .acht{color:var(--acht)}
+.oly-hud-erlebnis .por{border-radius:calc(.3*var(--r));object-fit:cover;object-position:center 18%;flex:none;background:var(--flaeche-3)}
+.oly-hud-erlebnis .por.leerb{display:inline-block}
+.oly-hud-erlebnis .wap{width:calc(1.5*var(--r));height:calc(1.5*var(--r));border-radius:calc(.2*var(--r));object-fit:cover;flex:none;display:inline-block;vertical-align:calc(-.35*var(--r));margin-right:calc(.4*var(--r))}
+.oly-hud-erlebnis .wap.leerw{display:inline-grid;place-items:center;background:var(--flaeche-3);font-size:calc(.55*var(--r));font-weight:700;color:var(--leise)}
+.oly-hud-erlebnis .hud{position:absolute;z-index:5}
+.oly-hud-erlebnis .glas{background:var(--glas);border:1px solid var(--linie);border-radius:calc(.5*var(--r));backdrop-filter:blur(6px)}
+.oly-hud-erlebnis .eck{top:calc(.7*var(--r));display:flex;gap:calc(.4*var(--r));align-items:center}
+.oly-hud-erlebnis .eck.l{left:calc(.8*var(--r))}
+.oly-hud-erlebnis .eck.r{right:calc(.8*var(--r))}
+.oly-hud-erlebnis .eck a{display:inline-flex;align-items:center;gap:calc(.45*var(--r));height:calc(2.1*var(--r));padding:0 calc(.7*var(--r));font-size:calc(.86*var(--r));font-weight:600;color:var(--leise);white-space:nowrap}
+.oly-hud-erlebnis .eck a b{color:var(--creme);font-weight:700}
+.oly-hud-erlebnis .eck a:hover{border-color:var(--gold);color:var(--tinte)}
+.oly-hud-erlebnis .eck a .auf{color:var(--gut);font-weight:700}
+.oly-hud-erlebnis .sb{top:calc(.7*var(--r));left:50%;transform:translateX(-50%);width:calc(70*var(--r));overflow:hidden}
+.oly-hud-erlebnis .sbz{display:grid;grid-template-columns:minmax(0,1fr) auto calc(13*var(--r)) auto minmax(0,1fr);align-items:center;height:calc(4.5*var(--r))}
+.oly-hud-erlebnis .tm{display:flex;align-items:center;gap:calc(.7*var(--r));padding:0 calc(.9*var(--r));min-width:0;height:100%}
+.oly-hud-erlebnis .tm.h{background:linear-gradient(90deg,rgba(242,160,61,.3),transparent);border-left:calc(.3*var(--r)) solid var(--heim)}
+.oly-hud-erlebnis .tm.g{flex-direction:row-reverse;text-align:right;background:linear-gradient(270deg,rgba(69,176,201,.3),transparent);border-right:calc(.3*var(--r)) solid var(--gast)}
+.oly-hud-erlebnis .tm img{width:calc(2.9*var(--r));height:calc(2.9*var(--r));border-radius:calc(.4*var(--r));border:1px solid var(--linie-2);flex:none}
+.oly-hud-erlebnis .tm div{min-width:0}
+.oly-hud-erlebnis .tm b{display:block;font:400 calc(1.35*var(--r))/1.05 var(--haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis .tm small{font-size:calc(.74*var(--r));letter-spacing:.1em;text-transform:uppercase;color:var(--leise);font-weight:600}
+.oly-hud-erlebnis .pt{font-size:calc(3.3*var(--r));font-weight:700;line-height:1;padding:0 calc(1*var(--r));color:var(--tinte);font-variant-numeric:tabular-nums;white-space:nowrap}
+.oly-hud-erlebnis .pt.zeit{font-size:calc(2.4*var(--r));padding:0 calc(.8*var(--r))}
+.oly-hud-erlebnis .pt.fuehrt.h{color:var(--heim)}
+.oly-hud-erlebnis .pt.fuehrt.g{color:var(--gast)}
+.oly-hud-erlebnis .mi{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(.1*var(--r));height:100%;border-left:1px solid var(--linie);border-right:1px solid var(--linie);background:rgba(0,0,0,.35);white-space:nowrap}
+.oly-hud-erlebnis .mi .dn{display:flex;align-items:center;gap:calc(.35*var(--r));font-size:calc(.72*var(--r));letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--gold)}
+.oly-hud-erlebnis .mi .dn img{width:calc(1.1*var(--r));height:calc(1.1*var(--r))}
+.oly-hud-erlebnis .mi b{font-size:calc(1.35*var(--r));line-height:1;color:var(--creme);font-variant-numeric:tabular-nums}
+.oly-hud-erlebnis .mi small{font-size:calc(.74*var(--r));color:var(--leise)}
+.oly-hud-erlebnis .mass{display:flex;align-items:center;gap:calc(.7*var(--r));height:calc(2.1*var(--r));padding:0 calc(.8*var(--r));border-top:1px solid var(--linie);background:rgba(0,0,0,.4);font-size:calc(.9*var(--r));color:var(--tinte);white-space:nowrap}
+.oly-hud-erlebnis .mass .mk{display:inline-flex;align-items:center;gap:calc(.4*var(--r));height:calc(1.5*var(--r));padding:0 calc(.65*var(--r)) 0 calc(.2*var(--r));font-weight:700;letter-spacing:.11em;text-transform:uppercase;font-size:calc(.8*var(--r));color:#10131a;background:var(--creme);clip-path:polygon(calc(.35*var(--r)) 0,100% 0,calc(100% - calc(.35*var(--r))) 100%,0 100%)}
+.oly-hud-erlebnis .mass .mk i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;min-width:calc(1.7*var(--r));height:calc(1.2*var(--r));margin-left:calc(.3*var(--r));background:#10131a;color:var(--creme);font-size:calc(.82*var(--r));letter-spacing:0;border-radius:calc(.15*var(--r));padding:0 calc(.25*var(--r))}
+.oly-hud-erlebnis .mass.duell .mk{background:var(--gold)}
+.oly-hud-erlebnis .mass.duell .mk i{color:var(--gold)}
+.oly-hud-erlebnis .mass.misch .mk{background:linear-gradient(90deg,var(--gold) 50%,var(--creme) 50%)}
+.oly-hud-erlebnis .mass .sp{flex:1}
+.oly-hud-erlebnis .mass .e1{color:var(--leise)}
+.oly-hud-erlebnis .mass .e1 b{color:var(--creme);font-size:calc(1.1*var(--r));margin-left:calc(.3*var(--r))}
+.oly-hud-erlebnis .viz{padding:calc(.45*var(--r)) calc(.8*var(--r)) calc(.55*var(--r));border-top:1px solid var(--linie)}
+.oly-hud-erlebnis .btr{display:grid;grid-template-columns:calc(2.6*var(--r)) minmax(0,1fr) calc(5.4*var(--r));gap:calc(.5*var(--r));align-items:center;height:calc(1.45*var(--r))}
+.oly-hud-erlebnis .btr+.btr{margin-top:calc(.25*var(--r))}
+.oly-hud-erlebnis .btr>b{font-size:calc(.78*var(--r));letter-spacing:.08em;color:var(--leise)}
+.oly-hud-erlebnis .btr>span.s{text-align:right;font-weight:700;font-size:calc(1*var(--r));font-variant-numeric:tabular-nums}
+.oly-hud-erlebnis .seg{display:flex;gap:2px;height:100%}
+.oly-hud-erlebnis .seg i{--c:var(--heim);position:relative;display:flex;align-items:center;gap:calc(.25*var(--r));padding:0 calc(.4*var(--r));font-style:normal;font-size:calc(.76*var(--r));font-weight:700;color:#10131a;background:var(--c);white-space:nowrap;overflow:hidden;transition:flex-grow .5s ease;min-width:0;transform:skewX(-12deg)}
+.oly-hud-erlebnis .seg i>*{transform:skewX(12deg)}
+.oly-hud-erlebnis .seg i em{font-style:normal;opacity:.7;font-weight:600}
+.oly-hud-erlebnis .seg.g i{--c:var(--gast)}
+.oly-hud-erlebnis .seg i:nth-child(2){filter:brightness(.86)}
+.oly-hud-erlebnis .seg i:nth-child(3){filter:brightness(.72)}
+.oly-hud-erlebnis .seg i:nth-child(4){filter:brightness(.6)}
+.oly-hud-erlebnis .seg i:nth-child(n+5){filter:brightness(.5)}
+.oly-hud-erlebnis .seg i.fire{box-shadow:inset 0 0 0 2px #fff,0 0 calc(.7*var(--r)) var(--feuer);filter:none;background:linear-gradient(90deg,var(--feuer),var(--c))}
+.oly-hud-erlebnis .seg i.kalt{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 45%,#1a2231) 0 calc(.3*var(--r)),color-mix(in srgb,var(--c) 25%,#1a2231) calc(.3*var(--r)) calc(.6*var(--r)));color:var(--tinte)}
+.oly-hud-erlebnis .pips{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:calc(.4*var(--r))}
+.oly-hud-erlebnis .pip{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;align-items:center;gap:calc(.35*var(--r));height:calc(3.1*var(--r));padding:0 calc(.4*var(--r));border-radius:calc(.35*var(--r));border:1px solid var(--linie);background:rgba(18,24,36,.7);position:relative;overflow:hidden;white-space:nowrap}
+.oly-hud-erlebnis .pip .por{width:calc(2.2*var(--r));height:calc(2.2*var(--r));border-radius:calc(.3*var(--r))}
+.oly-hud-erlebnis .pip .n{font-size:calc(.8*var(--r));font-weight:600;color:var(--tinte);overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis .pip .n.r{text-align:right}
+.oly-hud-erlebnis .pip .st{font-size:calc(1.5*var(--r));font-weight:700;color:var(--creme);font-variant-numeric:tabular-nums}
+.oly-hud-erlebnis .pip small{position:absolute;left:50%;top:calc(.08*var(--r));transform:translateX(-50%);font-size:calc(.56*var(--r));letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--stumm)}
+.oly-hud-erlebnis .pips.eng .pip{gap:calc(.22*var(--r));padding:0 calc(.3*var(--r))}
+.oly-hud-erlebnis .pips.eng .pip .por{width:calc(1.8*var(--r));height:calc(1.8*var(--r))}
+.oly-hud-erlebnis .pips.eng .pip .n{font-size:calc(.72*var(--r))}
+.oly-hud-erlebnis .pips.eng .pip .st{font-size:calc(1.3*var(--r))}
+.oly-hud-erlebnis .pip.offen{opacity:.5}
+.oly-hud-erlebnis .pip.offen .st{color:var(--stumm)}
+.oly-hud-erlebnis .pip.live{border-color:var(--gold);background:rgba(240,195,90,.14);box-shadow:0 0 0 1px var(--gold)}
+.oly-hud-erlebnis .pip.live small{color:var(--gold)}
+.oly-hud-erlebnis .pip.h{box-shadow:inset calc(.25*var(--r)) 0 0 var(--heim)}
+.oly-hud-erlebnis .pip.g{box-shadow:inset calc(-.25*var(--r)) 0 0 var(--gast)}
+.oly-hud-erlebnis .pip.h .n:not(.r),.oly-hud-erlebnis .pip.g .n.r{color:#fff;font-weight:700}
+.oly-hud-erlebnis .pip.h .n.r,.oly-hud-erlebnis .pip.g .n:not(.r){color:var(--stumm)}
+.oly-hud-erlebnis .kol{top:calc(3.5*var(--r));width:calc(19.5*var(--r));display:flex;flex-direction:column;gap:calc(.42*var(--r))}
+.oly-hud-erlebnis .kol.l{left:calc(.8*var(--r))}
+.oly-hud-erlebnis .kol.r{right:calc(.8*var(--r))}
+.oly-hud-erlebnis .sph{display:flex;align-items:baseline;gap:calc(.5*var(--r));padding:0 calc(.2*var(--r));font-size:calc(.68*var(--r));letter-spacing:.13em;text-transform:uppercase;font-weight:700;color:var(--leise);white-space:nowrap}
+.oly-hud-erlebnis .sph b{font:400 calc(1.05*var(--r))/1 var(--haus);letter-spacing:0;text-transform:none;color:var(--heim)}
+.oly-hud-erlebnis .kol.r .sph b{color:var(--gast)}
+.oly-hud-erlebnis .sph .x{flex:1}
+.oly-hud-erlebnis .kol.dl{gap:calc(.8*var(--r))}
+.oly-hud-erlebnis .kol.dl .sph{margin-bottom:calc(-.1*var(--r))}
+.oly-hud-erlebnis .sk{--tf:var(--heim);position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;gap:calc(.3*var(--r)) calc(.6*var(--r));padding:calc(.45*var(--r)) calc(.6*var(--r)) calc(.5*var(--r)) calc(.5*var(--r));border-left:calc(.25*var(--r)) solid var(--tf);cursor:pointer;transition:opacity .2s,box-shadow .2s,border-color .2s}
+.oly-hud-erlebnis .kol.r .sk{--tf:var(--gast)}
+.oly-hud-erlebnis .sk:hover{border-color:var(--gold)}
+.oly-hud-erlebnis .sk .pw{position:relative;width:calc(3.5*var(--r));height:calc(3.5*var(--r));grid-row:1}
+.oly-hud-erlebnis .sk .pw .por{width:100%;height:100%;border-radius:calc(.35*var(--r))}
+.oly-hud-erlebnis .sk .pw .rnr{position:absolute;left:calc(-.3*var(--r));top:calc(-.3*var(--r));min-width:calc(1.2*var(--r));height:calc(1.2*var(--r));border-radius:calc(.2*var(--r));background:#10131a;border:1px solid var(--linie-2);font-size:calc(.76*var(--r));font-weight:700;text-align:center;line-height:calc(1.15*var(--r));color:var(--creme)}
+.oly-hud-erlebnis .sk .pw svg{position:absolute;right:calc(-.4*var(--r));bottom:calc(-.35*var(--r));width:calc(1.5*var(--r));height:calc(1.5*var(--r))}
+.oly-hud-erlebnis .sk .na{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:calc(.14*var(--r))}
+.oly-hud-erlebnis .sk .na b{font:400 calc(1.12*var(--r))/1.05 var(--haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis .sk .na span{font-size:calc(.82*var(--r));color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis .sk .na span b{font:700 calc(.9*var(--r))/1 var(--zahl);color:var(--tinte);display:inline}
+.oly-hud-erlebnis .sk .zu{font-size:calc(.6*var(--r));letter-spacing:.13em;text-transform:uppercase;font-weight:700;padding:calc(.05*var(--r)) calc(.4*var(--r));border-radius:calc(.15*var(--r));align-self:flex-start;white-space:nowrap}
+.oly-hud-erlebnis .sk .zu.fire{background:var(--feuer);color:#170c02}
+.oly-hud-erlebnis .sk .zu.kalt{background:rgba(127,180,230,.2);color:var(--kalt);border:1px solid rgba(127,180,230,.5)}
+.oly-hud-erlebnis .sk .zu.gut{color:var(--gut);border:1px solid rgba(98,211,148,.5)}
+.oly-hud-erlebnis .sk .zu.norm{color:var(--stumm);border:1px solid var(--linie)}
+.oly-hud-erlebnis .sk .zu.schw{color:var(--warn);border:1px solid rgba(255,96,88,.45)}
+.oly-hud-erlebnis .sk .na .zr{display:flex;align-items:center;gap:calc(.4*var(--r));overflow:visible}
+.oly-hud-erlebnis .sk .na .eg{font:700 calc(.7*var(--r))/1 var(--zahl);color:var(--creme);letter-spacing:.04em}
+.oly-hud-erlebnis .sk .im{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;line-height:1}
+.oly-hud-erlebnis .sk .im small{font-size:calc(.56*var(--r));letter-spacing:.14em;text-transform:uppercase;color:var(--stumm);font-weight:700}
+.oly-hud-erlebnis .sk .im b{font-size:calc(2.05*var(--r));color:var(--creme);font-variant-numeric:tabular-nums}
+.oly-hud-erlebnis .sk .im em{font-style:normal;font-size:calc(.84*var(--r));font-weight:700;font-variant-numeric:tabular-nums}
+.oly-hud-erlebnis .sk .ib{grid-column:1 / span 3;display:grid;grid-template-columns:minmax(0,1fr) calc(5.2*var(--r));gap:calc(.6*var(--r));align-items:center}
+.oly-hud-erlebnis .imb{position:relative;height:calc(.55*var(--r));background:rgba(255,255,255,.1);transform:skewX(-14deg);border-radius:1px}
+.oly-hud-erlebnis .imb i{position:absolute;left:0;top:0;bottom:0;background:var(--creme);transition:width .4s ease}
+.oly-hud-erlebnis .imb u{position:absolute;top:calc(-.25*var(--r));bottom:calc(-.25*var(--r));width:calc(.14*var(--r));background:#fff;box-shadow:0 0 0 1px #10131a}
+.oly-hud-erlebnis .sk.plus .im b,.oly-hud-erlebnis .sk.plus .im em{color:var(--gut)}
+.oly-hud-erlebnis .sk.plus .imb i{background:var(--gut)}
+.oly-hud-erlebnis .sk.minus .im b,.oly-hud-erlebnis .sk.minus .im em{color:var(--warn)}
+.oly-hud-erlebnis .sk.minus .imb i{background:var(--warn)}
+.oly-hud-erlebnis .sk.fire{border-color:var(--feuer);box-shadow:0 0 calc(1.3*var(--r)) rgba(255,138,60,.45),inset 0 0 0 1px rgba(255,138,60,.7);background:linear-gradient(90deg,rgba(255,138,60,.22),var(--glas) 70%)}
+.oly-hud-erlebnis .sk.fire .im b,.oly-hud-erlebnis .sk.fire .im em{color:var(--feuer)}
+.oly-hud-erlebnis .sk.fire .imb i{background:linear-gradient(90deg,var(--gold),var(--feuer))}
+.oly-hud-erlebnis .sk.kalt{background:rgba(10,14,22,.9)}
+.oly-hud-erlebnis .sk.kalt .por{filter:grayscale(.85) brightness(.75)}
+.oly-hud-erlebnis .sk.kalt .im b,.oly-hud-erlebnis .sk.kalt .im em{color:var(--kalt)}
+.oly-hud-erlebnis .sk.kalt .imb i{background:var(--kalt)}
+.oly-hud-erlebnis .sk.kalt .na b{color:var(--leise)}
+.oly-hud-erlebnis .sk svg.spk{width:100%;height:calc(1.15*var(--r));overflow:visible}
+.oly-hud-erlebnis .sk.wartet{opacity:.5}
+.oly-hud-erlebnis .sk.dran{box-shadow:0 0 0 1px var(--gold)}
+.oly-hud-erlebnis .sk.dran.fire{box-shadow:0 0 0 1px var(--gold),0 0 calc(1.3*var(--r)) rgba(255,138,60,.45)}
+.oly-hud-erlebnis .sk .du{position:absolute;right:calc(.55*var(--r));top:calc(-.5*var(--r));font-size:calc(.58*var(--r));letter-spacing:.13em;text-transform:uppercase;font-weight:700;padding:calc(.02*var(--r)) calc(.4*var(--r));border-radius:calc(.15*var(--r));background:#10131a;border:1px solid var(--linie-2);color:var(--leise);white-space:nowrap}
+.oly-hud-erlebnis .sk.dran .du{background:var(--gold);color:#10131a;border-color:var(--gold)}
+@keyframes ohe-flacker{0%,100%{transform:scale(1) rotate(-2deg)}50%{transform:scale(1.14) rotate(2deg)}}
+.oly-hud-erlebnis .sk.fire .pw svg{animation:ohe-flacker .7s ease-in-out infinite;transform-origin:50% 90%}
+.oly-hud-erlebnis .top{left:calc(.8*var(--r));bottom:calc(.8*var(--r));display:flex;align-items:stretch;height:calc(3.9*var(--r));overflow:hidden}
+.oly-hud-erlebnis .top .ti{display:flex;flex-direction:column;justify-content:center;padding:0 calc(.8*var(--r));background:rgba(240,195,90,.14);border-right:1px solid var(--linie);font-size:calc(.66*var(--r));letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--gold);line-height:1.3;white-space:nowrap}
+.oly-hud-erlebnis .top .ti b{font:400 calc(1.2*var(--r))/1 var(--haus);letter-spacing:0;text-transform:none;color:var(--creme)}
+.oly-hud-erlebnis .tc{--tf:var(--heim);display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:calc(.5*var(--r));padding:0 calc(.8*var(--r)) 0 calc(.6*var(--r));border-right:1px solid var(--linie);width:calc(15*var(--r));box-shadow:inset 0 calc(-.2*var(--r)) 0 var(--tf);cursor:pointer}
+.oly-hud-erlebnis .tc.g{--tf:var(--gast)}
+.oly-hud-erlebnis .tc>i{font-style:normal;font-weight:700;font-size:calc(1.3*var(--r));color:var(--gold)}
+.oly-hud-erlebnis .tc .por{width:calc(2.5*var(--r));height:calc(2.5*var(--r));border-radius:calc(.3*var(--r))}
+.oly-hud-erlebnis .tc span{min-width:0;font-size:calc(.74*var(--r));color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
+.oly-hud-erlebnis .tc span b{display:block;font:400 calc(1*var(--r))/1.1 var(--haus);color:#fff;overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis .tc strong{font-size:calc(1.6*var(--r));color:var(--creme);font-variant-numeric:tabular-nums}
+.oly-hud-erlebnis .tc.flop{box-shadow:inset 0 calc(-.2*var(--r)) 0 var(--kalt);border-right:0;background:rgba(127,180,230,.07)}
+.oly-hud-erlebnis .tc.flop>i{color:var(--kalt);font-size:calc(.62*var(--r));letter-spacing:.12em;text-transform:uppercase;writing-mode:vertical-rl;transform:rotate(180deg)}
+.oly-hud-erlebnis .tc.flop strong{color:var(--kalt)}
+.oly-hud-erlebnis .tc.flop .por{filter:grayscale(.8)}
+.oly-hud-erlebnis .bogen{left:calc(21.2*var(--r));right:calc(21.2*var(--r));bottom:calc(5.5*var(--r));max-height:calc(100% - calc(17.2*var(--r)));display:none;flex-direction:column;overflow:hidden;box-shadow:0 calc(1.5*var(--r)) calc(4*var(--r)) rgba(0,0,0,.7);border-color:var(--linie-2);animation:ohe-hochb .22s ease both}
+@keyframes ohe-hochb{from{transform:translateY(calc(1.2*var(--r)));opacity:0}to{transform:none;opacity:1}}
+.oly-hud-erlebnis .bogen.auf{display:flex}
+.oly-hud-erlebnis .bk{display:flex;align-items:stretch;height:calc(2.7*var(--r));border-bottom:1px solid var(--linie);flex:none;padding-left:calc(.4*var(--r))}
+.oly-hud-erlebnis .bk a{position:relative;display:flex;align-items:center;gap:calc(.35*var(--r));padding:0 calc(.9*var(--r));font-size:calc(.86*var(--r));font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--leise)}
+.oly-hud-erlebnis .bk a.an{color:var(--creme)}
+.oly-hud-erlebnis .bk a.an::after{content:"";position:absolute;left:calc(.6*var(--r));right:calc(.6*var(--r));bottom:-1px;height:calc(.19*var(--r));background:var(--gold);transform:skewX(-14deg)}
+.oly-hud-erlebnis .bk a kbd{font:600 calc(.62*var(--r))/1 var(--zahl);color:var(--stumm);border:1px solid var(--linie-2);border-radius:calc(.15*var(--r));padding:calc(.06*var(--r)) calc(.25*var(--r))}
+.oly-hud-erlebnis .bk .x{flex:1}
+.oly-hud-erlebnis .bk small{align-self:center;font-size:calc(.76*var(--r));color:var(--stumm);margin-right:calc(.8*var(--r));white-space:nowrap}
+.oly-hud-erlebnis .bk button{width:calc(2.7*var(--r));text-align:center;font-size:calc(1.2*var(--r));color:var(--leise);border-left:1px solid var(--linie)}
+.oly-hud-erlebnis .bb{padding:calc(.6*var(--r)) calc(.9*var(--r)) calc(.8*var(--r));min-height:0;display:grid;gap:calc(.9*var(--r))}
+.oly-hud-erlebnis .bb h4{margin:0 0 calc(.3*var(--r));font:400 calc(1.05*var(--r))/1 var(--haus);color:var(--creme);display:flex;align-items:baseline;gap:calc(.5*var(--r));white-space:nowrap}
+.oly-hud-erlebnis .bb h4 small{font:600 calc(.68*var(--r))/1 var(--zahl);letter-spacing:.12em;text-transform:uppercase;color:var(--stumm)}
+.oly-hud-erlebnis .z{display:grid;grid-template-columns:var(--sp);gap:calc(.5*var(--r));align-items:center;height:calc(2.05*var(--r));padding:0 calc(.5*var(--r));border-top:1px solid rgba(244,230,196,.07);font-size:calc(.96*var(--r));white-space:nowrap;border-left:calc(.2*var(--r)) solid transparent}
+.oly-hud-erlebnis .z>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis .z>span.r{text-align:right}
+.oly-hud-erlebnis .z>span.c{text-align:center}
+.oly-hud-erlebnis .z.k{height:calc(1.5*var(--r));border-top:0;font-size:calc(.62*var(--r));letter-spacing:.11em;text-transform:uppercase;color:var(--stumm);font-weight:700}
+.oly-hud-erlebnis .z.k [data-so]{cursor:pointer}
+.oly-hud-erlebnis .z.k .so{color:var(--gold)}
+.oly-hud-erlebnis .z.ich{background:rgba(242,160,61,.12);border-left-color:var(--heim)}
+.oly-hud-erlebnis .z .wap{width:calc(1.5*var(--r));height:calc(1.5*var(--r));border-radius:calc(.2*var(--r));display:inline-block;vertical-align:calc(-.35*var(--r));margin-right:calc(.4*var(--r))}
+.oly-hud-erlebnis .z b{color:var(--creme)}
+.oly-hud-erlebnis .z .por{width:calc(1.6*var(--r));height:calc(1.6*var(--r));display:inline-block;vertical-align:calc(-.4*var(--r));margin-right:calc(.45*var(--r));border-radius:calc(.2*var(--r))}
+.oly-hud-erlebnis .z.fire{border-left-color:var(--feuer)}
+.oly-hud-erlebnis .z.kalt{border-left-color:var(--kalt)}
+.oly-hud-erlebnis .z .live{font-size:calc(.62*var(--r));letter-spacing:.12em;font-weight:700;color:#10131a;background:var(--gold);padding:calc(.02*var(--r)) calc(.3*var(--r));border-radius:calc(.15*var(--r));margin-left:calc(.4*var(--r))}
+.oly-hud-erlebnis .dvb{position:relative;height:calc(.6*var(--r));background:linear-gradient(90deg,transparent calc(50% - 1px),var(--linie-2) calc(50% - 1px),var(--linie-2) calc(50% + 1px),transparent calc(50% + 1px))}
+.oly-hud-erlebnis .dvb i{position:absolute;top:0;bottom:0;border-radius:1px}
+.oly-hud-erlebnis .einb{top:calc(11.6*var(--r));left:50%;transform:translateX(-50%) skewX(-10deg);display:none;align-items:center;gap:calc(.8*var(--r));padding:calc(.4*var(--r)) calc(1.4*var(--r)) calc(.45*var(--r)) calc(.5*var(--r));background:linear-gradient(90deg,var(--feuer),#c2410c);color:#fff;box-shadow:0 calc(.8*var(--r)) calc(2*var(--r)) rgba(0,0,0,.6);white-space:nowrap}
+.oly-hud-erlebnis .einb.auf{display:flex;animation:ohe-wisch .35s cubic-bezier(.2,.8,.3,1) both}
+.oly-hud-erlebnis .einb>*{transform:skewX(10deg)}
+.oly-hud-erlebnis .einb.kalt{background:linear-gradient(90deg,#2a4a6e,#17283d)}
+@keyframes ohe-wisch{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.oly-hud-erlebnis .einb .por{width:calc(3*var(--r));height:calc(3*var(--r));border-radius:calc(.3*var(--r));border:2px solid #fff}
+.oly-hud-erlebnis .einb b{font:400 calc(1.7*var(--r))/1 var(--haus)}
+.oly-hud-erlebnis .einb span{font-size:calc(.95*var(--r));line-height:1.15}
+.oly-hud-erlebnis .einb span b{font:700 calc(1.05*var(--r))/1.1 var(--zahl);display:block}
+.oly-hud-erlebnis.hudklein .kol,.oly-hud-erlebnis.hudklein .top,.oly-hud-erlebnis.hudklein .eck,.oly-hud-erlebnis.hudklein .viz,.oly-hud-erlebnis.hudklein .einb{display:none!important}
+/* ---------- Ergaenzungen zum Mockup (App-Daten) ---------- */
+.oly-hud-erlebnis .tm .wap{width:calc(2.9*var(--r));height:calc(2.9*var(--r));border-radius:calc(.4*var(--r));border:1px solid var(--linie-2);margin:0;vertical-align:0}
+.oly-hud-erlebnis .tm .wap.leerw{font-size:calc(.8*var(--r))}
+.oly-hud-erlebnis .sbz.pod .pt{font-size:calc(2.6*var(--r))}
+.oly-hud-erlebnis .mass .satz{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis .pods{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:calc(.4*var(--r))}
+.oly-hud-erlebnis .podt{display:flex;align-items:center;gap:calc(.5*var(--r));height:calc(2.6*var(--r));padding:0 calc(.6*var(--r));border-radius:calc(.35*var(--r));border:1px solid var(--linie);background:rgba(18,24,36,.7);white-space:nowrap;min-width:0}
+.oly-hud-erlebnis .podt i{font-style:normal;font-weight:700;font-size:calc(1.3*var(--r));color:var(--gold)}
+.oly-hud-erlebnis .podt b{font:400 calc(1*var(--r))/1.1 var(--haus);color:#fff;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.oly-hud-erlebnis .podt span{font-weight:700;color:var(--creme)}
+.oly-hud-erlebnis .podt.vorn{border-color:var(--gold);background:rgba(240,195,90,.14)}
+.oly-hud-erlebnis .podleer{height:calc(2.6*var(--r));display:flex;align-items:center;justify-content:center;color:var(--leise);font-size:calc(.9*var(--r))}
+.oly-hud-erlebnis .pip .por{display:block}
+/* Gegner unter Scouting-Nebel: statt Erwartungsstrich ein Feld (die grobe Spanne). */
+.oly-hud-erlebnis .imb s{position:absolute;top:calc(-.25*var(--r));bottom:calc(-.25*var(--r));background:rgba(255,255,255,.22);border-left:1px dashed #fff;border-right:1px dashed #fff;text-decoration:none}
+/* Fuenf oder sechs je Seite: flache Karten, die auffaelligste bleibt gross. */
+.oly-hud-erlebnis .sk.flach{grid-template-rows:auto;gap:calc(.1*var(--r)) calc(.5*var(--r));padding:calc(.2*var(--r)) calc(.5*var(--r)) calc(.2*var(--r)) calc(.4*var(--r))}
+.oly-hud-erlebnis .sk.flach .pw{width:calc(2.1*var(--r));height:calc(2.1*var(--r))}
+.oly-hud-erlebnis .sk.flach .na{gap:calc(.06*var(--r))}
+.oly-hud-erlebnis .sk.flach .na b{font-size:calc(1*var(--r))}
+.oly-hud-erlebnis .sk.flach .zu{font-size:calc(.52*var(--r));padding:0 calc(.35*var(--r))}
+.oly-hud-erlebnis .sk.flach .na .eg{font-size:calc(.6*var(--r))}
+.oly-hud-erlebnis .sk.flach .im em{font-size:calc(.72*var(--r))}
+.oly-hud-erlebnis .sk.flach .pw .rnr{transform:scale(.85);transform-origin:top left}
+.oly-hud-erlebnis .kol.dl:has(.sk.flach){gap:calc(.55*var(--r))}
+/* Karten leicht durchscheinend (die Leinwand steht seit 28.11. zwischen den Spalten, s. "KEINE VERDECKUNG" unten). */
+.oly-hud-erlebnis .sk{background:rgba(8,11,17,.74);backdrop-filter:none}
+.oly-hud-erlebnis .sk.flach .ib{display:none}
+.oly-hud-erlebnis .sk.flach .na span:not(.zu):not(.zr):not(.eg){display:none}
+.oly-hud-erlebnis .sk.flach .im b{font-size:calc(1.35*var(--r))}
+.oly-hud-erlebnis .sk.flach .im small{display:none}
+.oly-hud-erlebnis .sk.flach .pw svg{width:calc(1.1*var(--r));height:calc(1.1*var(--r))}
+.oly-hud-erlebnis .sk.fokus{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.oly-hud-erlebnis .sk.fokus.fire{box-shadow:0 0 0 1px var(--gold),0 0 calc(1.3*var(--r)) rgba(255,138,60,.45)}
+.oly-hud-erlebnis .kol{max-height:calc(100% - calc(9*var(--r)));overflow:hidden}
+.oly-hud-erlebnis .bk a{cursor:pointer}
+.oly-hud-erlebnis .bb{overflow-y:auto}
+.oly-hud-erlebnis .bb .zwei{display:grid;grid-template-columns:1fr 1fr;gap:calc(1.4*var(--r))}
+.oly-hud-erlebnis .bb .gross{font-size:calc(1.15*var(--r))}
+.oly-hud-erlebnis .bb .leise{color:var(--leise)}
+.oly-hud-erlebnis .bb .satz{font-size:calc(.92*var(--r));color:var(--tinte);line-height:1.4}
+.oly-hud-erlebnis .bb .satz b{color:var(--creme)}
+.oly-hud-erlebnis .bb .leer{padding:calc(1*var(--r));color:var(--leise)}
+.oly-hud-erlebnis .z .wap{margin-right:calc(.4*var(--r))}
+.oly-hud-erlebnis .z .live.feuer{background:var(--feuer)} .oly-hud-erlebnis .z .live.kaltm{background:var(--kalt)}
+.oly-hud-erlebnis .dvz{display:grid;grid-template-columns:minmax(0,1fr) calc(2.4*var(--r));gap:calc(.4*var(--r));align-items:center}
+.oly-hud-erlebnis .dvz b{text-align:right}
+.oly-hud-erlebnis .verlauf{display:flex;flex-direction:column;font-size:calc(.9*var(--r))}
+.oly-hud-erlebnis .verlauf .vz{padding:calc(.25*var(--r)) calc(.5*var(--r));border-top:1px solid rgba(244,230,196,.07);color:var(--tinte)}
+.oly-hud-erlebnis .eck a{cursor:pointer}
+/* Top-3-Leiste schmaler als im Mockup: in der App teilt sie die Zeile mit der Bedienleiste des Motors (mehr Knoepfe). */
+.oly-hud-erlebnis .tc{width:calc(13.2*var(--r))}
+.oly-hud-erlebnis .tc.flop{width:calc(12.4*var(--r))}
+.oly-hud-erlebnis .tc.flop>i{font-size:calc(.54*var(--r));letter-spacing:.06em;white-space:nowrap}
+
+/* ---------- Der Motor im HUD-Modus (nur Vollflaeche, nur mit data-hud-erlebnis) ---------- */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .frame{position:relative;grid-template-rows:minmax(0,1fr)}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .frame>.untenraum{display:none}
+/* Die Leinwand liegt zwischen Stand (oben) und Top-3-Leiste/Bedienleiste (unten), mittig in der Hoehe. */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"]:not([data-hud-pod="mini-dm"]) #p2 .arenaHaupt{align-self:center;background:transparent;
+  padding-top:calc(12*var(--r));padding-bottom:calc(5.4*var(--r))}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-klein] #p2 .arenaHaupt{padding-top:calc(8*var(--r))}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaHaupt>.scoreline,
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaHaupt>.hpbars,
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaHaupt>.hud-kopf,
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaHaupt>.hud-dock,
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaHaupt>.kaderleiste,
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaHaupt>.ttfokus,
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaHaupt>.planzeile,
+.oly-battle-arena[data-hud-erlebnis="1"] #p2 .ctrl>[hidden],
+.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.hud-einblender,
+.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.hud-karte,
+.oly-battle-arena[data-hud-erlebnis="1"] #p2 .hud-bedien [data-hud-aktion="karte"],
+.oly-battle-arena[data-hud-erlebnis="1"] #p2 .hud-bedien [data-hud-aktion="filter"],
+.oly-battle-arena[data-hud-erlebnis="1"] #p2 .minidmffa>.honest,
+.oly-battle-arena[data-hud-erlebnis="1"] #p2 .endstand>:not(.esieger),
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.bbug,
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.bahnhud,
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.livestand,
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .ctrl>#lsKnopf,
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .ctrl>#vol,
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .ctrl>#reset{display:none!important}
+/* EINE Bedienleiste: die des Motors, unten rechts auf Hoehe der Top-3-Leiste (unter der Leinwand), im Stil des Mockups. */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.ctrl{
+  top:auto;left:auto;right:calc(-1*var(--hud-rechts-px,0px));bottom:calc(-1*var(--hud-unten-px,0px) + .8*var(--r));z-index:40;
+  display:flex;align-items:center;flex-wrap:nowrap;gap:calc(.15*var(--r));height:calc(3.9*var(--r));padding:0 calc(.4*var(--r));
+  background:var(--glas);border:1px solid var(--linie);border-radius:calc(.5*var(--r));backdrop-filter:blur(6px);box-shadow:none;margin:0;max-width:none}
+.oly-battle-arena[data-hud-erlebnis="1"] #p2 .ctrl>.btn,.oly-battle-arena[data-hud-erlebnis="1"] .mdffa-ctrl>.btn,
+.oly-battle-arena[data-hud-erlebnis="1"] .oly-hud-erlebnis-bedien>.btn{display:flex;align-items:center;justify-content:center;gap:calc(.3*var(--r));
+  height:calc(3.1*var(--r));min-width:calc(3.6*var(--r));padding:0 calc(.6*var(--r));border-radius:calc(.35*var(--r));border:0;background:transparent;
+  color:var(--tinte);font:700 calc(.72*var(--r))/1 var(--zahl);letter-spacing:.09em;text-transform:uppercase;white-space:nowrap;box-shadow:none}
+.oly-battle-arena[data-hud-erlebnis="1"] #p2 .ctrl>.btn:hover,.oly-battle-arena[data-hud-erlebnis="1"] .oly-hud-erlebnis-bedien>.btn:hover{background:var(--flaeche-3)}
+.oly-battle-arena[data-hud-erlebnis="1"] #p2 .ctrl>#play{background:var(--gold);color:#17120a;min-width:calc(5.4*var(--r))}
+.oly-battle-arena[data-hud-erlebnis="1"] .oly-hud-erlebnis-bedien{display:inline-flex;align-items:center;gap:calc(.15*var(--r))}
+.oly-battle-arena[data-hud-erlebnis="1"] .oly-hud-erlebnis-bedien>.btn{flex-direction:column;gap:calc(.12*var(--r));font-size:calc(.7*var(--r))}
+.oly-battle-arena[data-hud-erlebnis="1"] .oly-hud-erlebnis-bedien>.btn>span{display:flex;align-items:center}
+.oly-battle-arena[data-hud-erlebnis="1"] .oly-hud-erlebnis-bedien .ohe-ic{width:calc(1.35*var(--r));height:calc(1.35*var(--r));fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.oly-battle-arena[data-hud-erlebnis="1"] .oly-hud-erlebnis-bedien kbd{font:600 calc(.62*var(--r))/1 var(--zahl);color:var(--stumm);border:1px solid var(--linie-2);
+  border-radius:calc(.15*var(--r));padding:calc(.06*var(--r)) calc(.25*var(--r));margin-left:calc(.3*var(--r));letter-spacing:0}
+.oly-battle-arena[data-hud-erlebnis="1"] .oly-hud-erlebnis-bedien>.btn.an{background:rgba(240,195,90,.2);color:var(--gold);box-shadow:inset 0 calc(-.18*var(--r)) 0 var(--gold)}
+.oly-battle-arena[data-hud-erlebnis="1"] .oly-hud-erlebnis-bedien .ohe-tr{width:1px;height:calc(2.2*var(--r));background:var(--linie-2);margin:0 calc(.3*var(--r))}
+.oly-battle-arena[data-hud-erlebnis="1"] .oly-hud-erlebnis-bedien .ohe-grp{font-size:calc(.56*var(--r));letter-spacing:.14em;text-transform:uppercase;color:var(--stumm);font-weight:700;
+  writing-mode:vertical-rl;transform:rotate(180deg);margin-right:calc(.1*var(--r))}
+/* HUD klein (Taste H): nur Stand und Bedienleiste. */
+.oly-hud-erlebnis.hudklein .viz{display:none!important}
+
+/* Finale in Echtzeit (nur Feldspiel): bleibt in der Leiste, aber zweizeilig und schmal. */
+.oly-battle-arena[data-hud-erlebnis="1"] #p2 .ctrl>#finaleschalter{white-space:normal;max-width:calc(6.4*var(--r));line-height:1.05;font-size:calc(.6*var(--r));text-align:left}
+/* Endstand im HUD-Modus: nur das Sieger-Band ueber dem Bild; Tafeln und Hoehepunkte stehen im Blatt (Leistung, Verlauf). */
+.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.endstand{background:transparent;justify-content:flex-start;padding-top:calc(1.5*var(--r));pointer-events:none}
+.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.endstand>.esieger{pointer-events:auto}
+/* Mini-DM (eigene Vier-Ecken-Buehne): Platz fuer den Stand oben, wie bei den anderen Disziplinen. */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 .minidmffa{padding-top:calc(11*var(--r))}
+
+/* KEINE VERDECKUNG (Chris 28.11.: das HUD darf keine Spieler/Bewegung verdecken). Mit Spielerkarten rueckt die Leinwand in den
+   Raum ZWISCHEN den Kartenspalten (Spalte 19,5 + Rand 0,8 + Luft 0,5); sie wird dafuer schmaler und bleibt mittig. HUD klein
+   (Taste H) blendet die Karten aus und gibt die volle Breite zurueck. Pods und Kampf-Disziplinen ohne Karten: volle Breite. */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-karten]:not([data-hud-klein]) #p2 .arenaHaupt{
+  padding-left:calc(20.8*var(--r));padding-right:calc(20.8*var(--r))}
+/* EINE MELDUNG ZUR ZEIT: das Banner des Motors ("ENTSCHIEDEN", "BREAK!" ...) steht im HUD-Modus UEBER der Leinwand, unter dem
+   Stand-Band -- nicht mehr auf dem Bild, wo es mit der Kopfzeile der Leinwand ("Platz 5 von 6 · Ballwechsel ...") kollidierte.
+   Einzeilig breit wie das Band; solange der eigene Einblender (On Fire / Laeuft nicht) steht, schweigt es. */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.bbugcallout{
+  top:auto!important;bottom:calc(100% + .45*var(--r));max-width:calc(64*var(--r))!important;width:max-content;z-index:41;
+  padding:calc(.3*var(--r)) calc(1.2*var(--r));font-size:calc(.95*var(--r));background:rgba(8,11,17,.92)}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.bbugcallout .cotitel{font-size:calc(1.5*var(--r))}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.bbugcallout .cosatz{font-size:calc(.9*var(--r))}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-einb] #p2 .arenaraum>.bbugcallout{visibility:hidden}
+/* Mini-DM: die Bedienleiste liegt nicht mehr AUF der Vier-Ecken-Buehne (dort laufen die Kaempfer), sondern direkt darunter im
+   Fluss, rechtsbuendig. */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 .mdffa-leinwand>.mdffa-ctrl{
+  position:relative;right:auto;bottom:auto;width:max-content;max-width:100%;margin:calc(.5*var(--r)) 0 0 auto}
+/* Endstand: das Sieger-Band steht UEBER der Leinwand (wie das Banner), nicht auf dem Bild mit den Figuren im Ziel. */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.endstand{
+  inset:auto 0 calc(100% + .45*var(--r)) 0;padding:0!important;overflow:visible;justify-content:flex-end;align-items:center}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.endstand>.esieger{
+  margin:0;padding:calc(.35*var(--r)) calc(1.4*var(--r));font-size:calc(1.45*var(--r));max-width:calc(64*var(--r))}

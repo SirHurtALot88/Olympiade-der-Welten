@@ -16,6 +16,8 @@ import { ppTagesankerFuer } from "@/lib/resolve/pp-tagesanker";
 import { climbingFormatFuer } from "@/lib/resolve/climbing-format";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
+import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
+import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { WERTUNG_EIN_MASS_DISZIPLINEN, wertungEinMassFuer } from "@/lib/resolve/wertung-ein-mass";
 import { wertungsModusAnders, wertungsModusFuer } from "@/lib/resolve/wertungs-modus";
@@ -104,7 +106,7 @@ export function berechneArenaEingabeHash(input: {
     });
     const heim = buildArenaTeam(input.gameState, fixture.homeTeamId, undefined, verletzungsstand);
     const gast = buildArenaTeam(input.gameState, fixture.awayTeamId, undefined, verletzungsstand);
-    const aufstellung = buildArenaAufstellungBeide(input.gameState, fixture.homeTeamId, fixture.awayTeamId, input.matchdayId);
+    const aufstellung = buildArenaAufstellungBeide(input.gameState, fixture.homeTeamId, fixture.awayTeamId, input.matchdayId, verletzungsstand);
     // STRATEGIE-VORLAGE (Pilot Wettessen, 17.11.): bestimmt das Duell mit, gehoert also in den Hash --
     // eine nach dem Vorlauf geaenderte Vorlage verwirft die Vorberechnung wie jede andere Eingabe.
     // Neutral/Flagge aus -> null -> der Teil ist Zeichen fuer Zeichen der alte (Hash unveraendert).
@@ -128,6 +130,9 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "hockey" ? { hockeyTorwart: hockeyTorwartFuer(input.gameState, input.matchdayId) } : {}),
       // BASKETBALL-PUSTE (22.11., lib/resolve/basketball-puste.ts): nur fuer Basketball, aus demselben Grund.
       ...(input.disciplineId === "basketball" ? { basketballPuste: basketballPusteFuer(input.gameState, input.matchdayId) } : {}),
+      // BASKETBALL-REGEL "DEFENSE" (28.11., lib/resolve/basketball-regel.ts): nur wenn sie gilt -- ein Vorlauf mit der Regel
+      // "puste" behaelt seinen bisherigen Hash.
+      ...(input.disciplineId === "basketball" && basketballFormatFuer(input.gameState, input.matchdayId) === "defense" ? { basketballRegel: "defense" } : {}),
       // BREAKING-FORMAT (22.11., lib/resolve/breaking-format.ts): nur fuer Breaking, aus demselben Grund.
       ...(input.disciplineId === "breaking" ? { breakingFormat: breakingFormatFuer(input.gameState, input.matchdayId) } : {}),
       // WERTUNG EIN MASS (0b/0h, 28.11., lib/resolve/wertung-ein-mass.ts): nur fuer die betroffenen Disziplinen; jede andere
@@ -135,7 +140,9 @@ export function berechneArenaEingabeHash(input: {
       ...(WERTUNG_EIN_MASS_DISZIPLINEN.has(input.disciplineId) ? { wertungEinMass: wertungEinMassFuer(input.gameState, input.matchdayId) } : {}),
       // WERTUNGSMODUS (28.11., lib/resolve/wertungs-modus.ts): nur ein von der heutigen Zuordnung ABWEICHENDER Modus steht im Hash
       // (wie im Umschlag) -- die heutige Zuordnung behaelt ihren Hash, ein Moduswechsel verwirft die Vorberechnung.
-      ...(wertungsModusAnders(input.gameState, input.disciplineId) ? { wertungsModus: wertungsModusFuer(input.gameState, input.disciplineId) } : {}) }))
+      ...(wertungsModusAnders(input.gameState, input.disciplineId) ? { wertungsModus: wertungsModusFuer(input.gameState, input.disciplineId) } : {}),
+      // KAMPF-REGEL (28.11., lib/resolve/kampf-regel.ts): nur fuer TDM; jede andere Disziplin behaelt ihren Hash.
+      ...(input.disciplineId === "tdm" ? { kampfRegel: kampfRegelFuer(input.gameState, input.matchdayId) } : {}) }))
     .digest("hex");
 }
 
@@ -182,7 +189,7 @@ export function berechneMiniDmFfaEingabeHash(input: {
       podId: pod.id,
     });
     const kaderJeTeam = pod.teamIds.map((teamId) => buildArenaTeam(input.gameState, teamId, undefined, verletzungsstand));
-    const aufstellungJeTeam = pod.teamIds.map((teamId) => buildArenaAufstellung(input.gameState, teamId, input.matchdayId));
+    const aufstellungJeTeam = pod.teamIds.map((teamId) => buildArenaAufstellung(input.gameState, teamId, input.matchdayId, verletzungsstand));
     teile.push(JSON.stringify({ podId: pod.id, seed, kaderJeTeam, aufstellungJeTeam }));
   }
   const mutatoren = [...input.mutatoren].map((trait) => String(trait).trim()).filter(Boolean).sort();
@@ -196,6 +203,8 @@ export function berechneMiniDmFfaEingabeHash(input: {
         teile,
         mutatoren,
         motorHash: leseMotorDateiHash(),
+        // KAMPF-REGEL (28.11., lib/resolve/kampf-regel.ts): Zielwahl/Laufwege bestimmen den Pod mit.
+        kampfRegel: kampfRegelFuer(input.gameState, input.matchdayId),
       }),
     )
     .digest("hex");
@@ -230,7 +239,7 @@ export function berechneBahnPodEingabeHash(input: {
       podId: pod.id,
     });
     const kaderJeTeam = pod.teamIds.map((teamId) => buildArenaTeam(input.gameState, teamId, undefined, verletzungsstand));
-    const aufstellungJeTeam = pod.teamIds.map((teamId) => buildArenaAufstellung(input.gameState, teamId, input.matchdayId));
+    const aufstellungJeTeam = pod.teamIds.map((teamId) => buildArenaAufstellung(input.gameState, teamId, input.matchdayId, verletzungsstand));
     teile.push(JSON.stringify({ podId: pod.id, seed, kaderJeTeam, aufstellungJeTeam }));
   }
   const mutatoren = [...input.mutatoren].map((trait) => String(trait).trim()).filter(Boolean).sort();
@@ -275,7 +284,7 @@ export function berechneBattlefieldPodEingabeHash(input: {
       podId: pod.id,
     });
     const kaderJeTeam = pod.teamIds.map((teamId) => buildArenaTeam(input.gameState, teamId, undefined, verletzungsstand));
-    const aufstellungJeTeam = pod.teamIds.map((teamId) => buildArenaAufstellung(input.gameState, teamId, input.matchdayId));
+    const aufstellungJeTeam = pod.teamIds.map((teamId) => buildArenaAufstellung(input.gameState, teamId, input.matchdayId, verletzungsstand));
     teile.push(JSON.stringify({ podId: pod.id, seed, kaderJeTeam, aufstellungJeTeam }));
   }
   const mutatoren = [...input.mutatoren].map((trait) => String(trait).trim()).filter(Boolean).sort();
