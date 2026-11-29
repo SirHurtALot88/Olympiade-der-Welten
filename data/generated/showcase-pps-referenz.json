@@ -15,6 +15,108 @@
    "n": 2,
    "fixtures": 64,
    "spielerwerte": 256,
+   "iMittel": 1305.064,
+   "iKrass": 1694.737,
+   "quantile": {
+    "p1": 743.337,
+    "p5": 797.846,
+    "p10": 899.708,
+    "p25": 1182.877,
+    "p50": 1305.064,
+    "p75": 1467.644,
+    "p90": 1564.168,
+    "p95": 1627.663,
+    "p99": 1672.144,
+    "p99_5": 1694.737,
+    "p99_9": 1713.285
+   }
+  },
+  "3": {
+   "n": 3,
+   "fixtures": 64,
+   "spielerwerte": 384,
+   "iMittel": 1184.085,
+   "iKrass": 1728.07,
+   "quantile": {
+    "p1": 727.875,
+    "p5": 771.72,
+    "p10": 863.2,
+    "p25": 1007.028,
+    "p50": 1184.085,
+    "p75": 1365.048,
+    "p90": 1513.238,
+    "p95": 1605.888,
+    "p99": 1645.489,
+    "p99_5": 1728.07,
+    "p99_9": 1754.195
+   }
+  },
+  "4": {
+   "n": 4,
+   "fixtures": 64,
+   "spielerwerte": 512,
+   "iMittel": 1134.109,
+   "iKrass": 1697.328,
+   "quantile": {
+    "p1": 621.133,
+    "p5": 688.828,
+    "p10": 808.479,
+    "p25": 947.105,
+    "p50": 1134.109,
+    "p75": 1304.139,
+    "p90": 1473.74,
+    "p95": 1538.875,
+    "p99": 1641.826,
+    "p99_5": 1697.328,
+    "p99_9": 1697.328
+   }
+  },
+  "5": {
+   "n": 5,
+   "fixtures": 64,
+   "spielerwerte": 640,
+   "iMittel": 1085.396,
+   "iKrass": 1679.223,
+   "quantile": {
+    "p1": 429.473,
+    "p5": 605.573,
+    "p10": 682.424,
+    "p25": 858.7,
+    "p50": 1085.396,
+    "p75": 1275.423,
+    "p90": 1480.703,
+    "p95": 1552.392,
+    "p99": 1645.65,
+    "p99_5": 1679.223,
+    "p99_9": 1786.747
+   }
+  },
+  "6": {
+   "n": 6,
+   "fixtures": 64,
+   "spielerwerte": 768,
+   "iMittel": 1017.824,
+   "iKrass": 1700.892,
+   "quantile": {
+    "p1": 550.386,
+    "p5": 620.775,
+    "p10": 701.901,
+    "p25": 846.607,
+    "p50": 1017.824,
+    "p75": 1206.186,
+    "p90": 1379.288,
+    "p95": 1521.946,
+    "p99": 1648.873,
+    "p99_5": 1700.892,
+    "p99_9": 1812.216
+   }
+  }
+ },
+ "feldgroessenAlt": {
+  "2": {
+   "n": 2,
+   "fixtures": 64,
+   "spielerwerte": 256,
    "iMittel": 433,
    "iKrass": 587.25,
    "quantile": {
@@ -109,6 +211,76 @@
     "p99": 570,
     "p99_5": 575.82,
     "p99_9": 615
+   }
+  }
+ },
+ "buehneInhalt": {
+  "hinweis": "BUEHNE MEHR INHALT (29.11., docs/design/buehne-mehr-inhalt-29-11.md, lib/resolve/buehne-inhalt.ts): `feldgroessen` gilt fuer drei Runden / Gaenge / Partien (Regel \"neu\"), `feldgroessenAlt` ist die bisherige Referenz (ein Block, gezeigt = gebucht). Die neue Referenz ist die alte, je Quantil mit dem gemessenen Verhaeltnis neu/alt der Rohwert-Verteilung skaliert (Kader-Familie, Node-Motor, OLY_FORM_MODUS=echt, je Feldgroesse 5 Paarungen x 40 Saaten, beide Regeln auf denselben Saaten). Verhaeltnisse unter `buehneInhalt.verhaeltnis`. Nach der ersten Saison mit drei Bloecken neu gegen einen Ligaspielstand ziehen (scripts/ziehe-buehne-pps-referenz.ts).",
+  "verhaeltnis": {
+   "2": {
+    "p1": 3.6181,
+    "p5": 3.1135,
+    "p10": 3.1186,
+    "p25": 3.2408,
+    "p50": 3.014,
+    "p75": 2.9937,
+    "p90": 2.9822,
+    "p95": 2.9433,
+    "p99": 2.8967,
+    "p99_5": 2.8859,
+    "p99_9": 2.8219
+   },
+   "3": {
+    "p1": 3.4234,
+    "p5": 3.2714,
+    "p10": 3.1852,
+    "p25": 3.0914,
+    "p50": 3.0636,
+    "p75": 2.9952,
+    "p90": 2.9613,
+    "p95": 2.9466,
+    "p99": 2.8575,
+    "p99_5": 2.954,
+    "p99_9": 2.9829
+   },
+   "4": {
+    "p1": 3.2445,
+    "p5": 3.0331,
+    "p10": 3.1071,
+    "p25": 3.1053,
+    "p50": 3.0818,
+    "p75": 2.9556,
+    "p90": 2.9773,
+    "p95": 2.9537,
+    "p99": 2.8832,
+    "p99_5": 2.8768,
+    "p99_9": 2.7393
+   },
+   "5": {
+    "p1": 3.1917,
+    "p5": 3.0904,
+    "p10": 3.0643,
+    "p25": 3.0586,
+    "p50": 3.0575,
+    "p75": 2.9644,
+    "p90": 2.9667,
+    "p95": 2.9513,
+    "p99": 2.862,
+    "p99_5": 2.9001,
+    "p99_9": 2.9406
+   },
+   "6": {
+    "p1": 3.4185,
+    "p5": 3.1503,
+    "p10": 3.1518,
+    "p25": 3.0814,
+    "p50": 3.0202,
+    "p75": 2.9491,
+    "p90": 2.9347,
+    "p95": 2.9572,
+    "p99": 2.8928,
+    "p99_5": 2.9539,
+    "p99_9": 2.9467
    }
   }
  }

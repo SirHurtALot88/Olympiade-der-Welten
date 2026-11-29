@@ -175,6 +175,7 @@ import {
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
+import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { ppSkalaModus, type PpSkalaModus } from "@/lib/resolve/pp-skala";
@@ -826,7 +827,10 @@ export async function runBattleModeArenaMatchday(
             : // ZEITFAHREN-STRECKE (28.11.): Spieltag auf der alten Strecke -> alte Referenz und Anker.
               disciplineId === "time-trial" && zeitfahrenStreckeFuer(gameState, matchdayId) === "alt"
               ? "alt"
-              : "neu",
+              : // BUEHNE MEHR INHALT (29.11.): Spieltag mit einem Block -> alte Referenz und Anker.
+                istBuehneInhaltDisziplin(disciplineId) && buehneInhaltFuer(gameState, disciplineId, matchdayId) === "alt"
+                ? "alt"
+                : "neu",
     ppTagesankerFuer(gameState, matchdayId),
     vorAnkerAus,
   );

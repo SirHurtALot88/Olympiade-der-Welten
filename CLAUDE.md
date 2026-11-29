@@ -814,6 +814,17 @@ gelaufen.
 
 `node scripts/pruefe-wertung-fingerabdruck.mjs` laesst die Wertung (alle Disziplinen, Spurt-Formate
 Hatz/HYROX mit Saaten 1/7/42) ueber den Node-Motor laufen und gibt eine Pruefsumme aus.
+**Stand 29.11. (Buehne mehr Inhalt, `docs/design/buehne-mehr-inhalt-29-11.md`): GESAMT 488e3f5a7543 (93)**; gegenueber main `e27ce647f22b`
+bewegen sich NUR `spiele showcase|wettessen|speed-schach 1|7|42` und `spieleBuehneDuell speed-schach 1|7|42` (12 Zeilen). Der Einzelblock steht als
+`BUEHNE-INHALT-ALT 35fd8a95e19f` (18 Zeilen, je Zeile der alte Wert) AUSSERHALB von GESAMT; WERTUNGSMODUS-ANDERS -> `abfa0a12a404`, WERTUNGSMODUS-HEUTE
+-> `c60fd628636c` (je nur die Showcase-/Wettessen-Zeilen), EIN-MASS-ALT bleibt `452d4b4e64e0` (Speed-Schach-Zeilen mit einem Block). Inhalt: Showcase drei
+Auftrittsrunden (je 5 Durchgaenge, Runde 2/3 nach Zwischenstand), Wettessen drei Gaenge (Vorspeise/Hauptgang/Nachtisch, je 10 Minuten, Mauer je Gang),
+Speed-Schach drei Partien je Brett (je 10 Zuege, Uhr je Partie; Brett nach Partiepunkten, Gleichstand = Remis); je Block dieselbe Mechanik wie vorher,
+dazwischen 3 Sim-s Zwischenstand-Pause. Drei Stempel `seasonState.showcaseFormat|wettessenFormat|speedSchachFormat` (`lib/resolve/buehne-inhalt.ts`, Abfrage
+nur `buehneInhaltFuer`), neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel, Rueckweg `OLY_SHOWCASE_FORMAT=alt` /
+`OLY_WETTESSEN_FORMAT=alt` / `OLY_SPEED_SCHACH_FORMAT=alt`, Notbremse `=aus-sofort` (compose + NEXT_PUBLIC-Build-Args); Umschlag
+`formatByDisciplineId.showcase|wettessen|speedSchach`, Eingabe-Hash, Anker-Variante `inhaltAlt`. rho je Spiel (k=6) Showcase 0,812 -> 0,881, Wettessen
+0,921 -> 0,950, Speed-Schach 0,918 -> 0,949; Dauer bei 1x 60/62/62 s -> 186/188/222 s.
 **Stand 28.11. (Zeitfahren laenger, `docs/design/zeitfahren-laenger-28-11.md`): GESAMT e27ce647f22b (93)**; gegenueber main `aaad43ff834a`
 bewegen sich NUR `spiele time-trial 1|7|42` und `spieleBahn time-trial 1|7|42`. Die alte Strecke steht als `ZEITFAHREN-STRECKE-ALT
 0fd5c9948bfe` (6 Zeilen, je Zeile der alte Wert) AUSSERHALB von GESAMT; EIN-MASS-ALT bleibt `452d4b4e64e0` (Zeitfahren-Zeilen auf der alten

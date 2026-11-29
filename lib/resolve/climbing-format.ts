@@ -40,6 +40,7 @@ import { WERTUNG_EIN_MASS_DISZIPLINEN, wertungEinMassFuer, type WertungEinMass }
 import { WERTUNGS_MODUS_BEIDE, wertungsModusUmschlag, type WertungsModus } from "@/lib/resolve/wertungs-modus";
 import { kampfRegelFuer, type KampfRegel } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeFuer, type ZeitfahrenStrecke } from "@/lib/resolve/zeitfahren-strecke";
+import { buehneInhaltFuer, buehneInhaltUmschlagAlle, type BuehneInhaltRegel } from "@/lib/resolve/buehne-inhalt";
 
 export type ClimbingFormat = "standard" | "canyon";
 
@@ -178,6 +179,12 @@ export type ArenaFormatByDisciplineId = {
   kampf?: KampfRegel;
   /** ZEITFAHREN-STRECKE (28.11., lib/resolve/zeitfahren-strecke.ts): lange Strecke und groesserer Startabstand ("alt" | "lang"). */
   zeitfahrenStrecke?: ZeitfahrenStrecke;
+  /** BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): drei Auftrittsrunden ("neu") oder eine ("alt"). */
+  showcase?: BuehneInhaltRegel;
+  /** BUEHNE MEHR INHALT (29.11.): drei Gaenge ("neu") oder einer ("alt"). */
+  wettessen?: BuehneInhaltRegel;
+  /** BUEHNE MEHR INHALT (29.11.): drei Partien je Brett ("neu") oder eine ("alt"). */
+  speedSchach?: BuehneInhaltRegel;
 };
 
 export function arenaFormatByDisciplineId(
@@ -188,7 +195,8 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof wertungEinMassFuer>[0] &
     Parameters<typeof wertungsModusUmschlag>[0] &
     Parameters<typeof kampfRegelFuer>[0] &
-    Parameters<typeof zeitfahrenStreckeFuer>[0],
+    Parameters<typeof zeitfahrenStreckeFuer>[0] &
+    Parameters<typeof buehneInhaltFuer>[0],
   matchdayId: string | null | undefined,
   disziplin: string | null | undefined,
 ): ArenaFormatByDisciplineId | undefined {
@@ -210,6 +218,10 @@ function arenaFormatOhneModus(
   if (disziplin === "breaking") return { breaking: breakingFormatFuer(gameState, matchdayId), einMass: wertungEinMassFuer(gameState, matchdayId) };
   if (disziplin === "time-trial")
     return { einMass: wertungEinMassFuer(gameState, matchdayId), zeitfahrenStrecke: zeitfahrenStreckeFuer(gameState, matchdayId) };
+  // BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): Showcase, Wettessen, Speed-Schach -- die Blockregel der Saison.
+  if (disziplin === "showcase") return { showcase: buehneInhaltFuer(gameState, "showcase", matchdayId) };
+  if (disziplin === "wettessen") return { wettessen: buehneInhaltFuer(gameState, "wettessen", matchdayId) };
+  if (disziplin === "speed-schach") return { speedSchach: buehneInhaltFuer(gameState, "speed-schach", matchdayId) };
   if (disziplin && WERTUNG_EIN_MASS_DISZIPLINEN.has(disziplin)) return { einMass: wertungEinMassFuer(gameState, matchdayId) };
   if (disziplin === "alle") {
     return {
@@ -220,6 +232,7 @@ function arenaFormatOhneModus(
       einMass: wertungEinMassFuer(gameState, matchdayId),
       kampf: kampfRegelFuer(gameState, matchdayId),
       zeitfahrenStrecke: zeitfahrenStreckeFuer(gameState, matchdayId),
+      ...buehneInhaltUmschlagAlle(gameState, matchdayId),
     };
   }
   return undefined;

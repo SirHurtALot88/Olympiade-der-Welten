@@ -77,9 +77,9 @@ export type ErgebnisSkalaFormat = "duell" | "pod";
  * Standardformat. Gezeigt = gebucht: ein im alten Format gebuchter Spieltag rechnet mit den alten Knoten weiter.
  * `podD5` (28.11.): Battlefield-Pod im Format "domination5" (Stand 22.11.); `pod` ist seitdem "domination5frei".
  */
-type AnkerSchluessel = ErgebnisSkalaFormat | "podOrte3" | "podD5" | "duellTorwartAlt" | "duellPusteAlt" | "duellDefenseAlt" | "duellGauntletAlt" | "duellEinMassAlt" | "duellModusAnders" | "duellKampfAlt" | "podKampfAlt" | "duellStreckeAlt";
+type AnkerSchluessel = ErgebnisSkalaFormat | "podOrte3" | "podD5" | "duellTorwartAlt" | "duellPusteAlt" | "duellDefenseAlt" | "duellGauntletAlt" | "duellEinMassAlt" | "duellModusAnders" | "duellKampfAlt" | "podKampfAlt" | "duellStreckeAlt" | "duellInhaltAlt" | "duellModusAndersInhaltAlt";
 /** Das Battlefield-Format eines Spieltags, soweit es die Pod-Anker betrifft. Andere Disziplinen kennen nur eine Variante. */
-export type PodAnkerVariante = "standard" | "orte3" | "d5" | "torwartAlt" | "pusteAlt" | "defenseAlt" | "gauntletAlt" | "einMassAlt" | "modusAnders" | "kampfAlt" | "streckeAlt";
+export type PodAnkerVariante = "standard" | "orte3" | "d5" | "torwartAlt" | "pusteAlt" | "defenseAlt" | "gauntletAlt" | "einMassAlt" | "modusAnders" | "kampfAlt" | "streckeAlt" | "inhaltAlt" | "modusAndersInhaltAlt";
 /* `torwartAlt` (Hockey, 22.11.): Duell-Anker eines Spieltags, der mit der alten Torwart-Regel gebucht wurde (`duellTorwartAlt`).
    `pusteAlt` (Basketball, 22.11.): dasselbe fuer die alte Puste-Regel (`duellPusteAlt`).
    `defenseAlt` (Basketball, 28.11.): Puste-Regel ohne Defense (`duellDefenseAlt`); `duell` ist seitdem die Regel "defense".
@@ -90,7 +90,9 @@ export type PodAnkerVariante = "standard" | "orte3" | "d5" | "torwartAlt" | "pus
    ANDEREN Modus als heute (Team-Score statt Solo-Duelle oder umgekehrt) -> Margen dieses Modus (`duellModusAnders`).
    `kampfAlt` (TDM / Mini-DM, 28.11., lib/resolve/kampf-regel.ts): Spieltag mit der alten Kampf-Regel -> `duellKampfAlt` (TDM) bzw.
    `podKampfAlt` (Mini-DM-Pod).
-   `streckeAlt` (Zeitfahren, 28.11., lib/resolve/zeitfahren-strecke.ts): Spieltag auf der alten Strecke -> `duellStreckeAlt`. */
+   `streckeAlt` (Zeitfahren, 28.11., lib/resolve/zeitfahren-strecke.ts): Spieltag auf der alten Strecke -> `duellStreckeAlt`.
+   `inhaltAlt` (Showcase/Wettessen/Speed-Schach, 29.11., lib/resolve/buehne-inhalt.ts): Spieltag mit EINEM Block -> `duellInhaltAlt`;
+   im anderen Wertungsmodus `modusAndersInhaltAlt` -> `duellModusAndersInhaltAlt`. */
 export type MargeQuelle = "marge" | "relativ" | "leistung";
 
 type AnkerRoh = { knoten?: number[]; margeQuelle?: MargeQuelle; lP5?: number; lP50?: number; lP95?: number; n?: number };
@@ -133,7 +135,7 @@ export function ergebnisSkalaAnker(
 ): ErgebnisSkalaAnker | null {
   const eintraege = KALIBRIERUNG.disziplinen?.[disciplineId];
   const alt =
-    format === "pod" && podVariante === "orte3" ? eintraege?.podOrte3 : format === "pod" && podVariante === "d5" ? eintraege?.podD5 : format === "duell" && podVariante === "torwartAlt" ? eintraege?.duellTorwartAlt : format === "duell" && podVariante === "pusteAlt" ? eintraege?.duellPusteAlt : format === "duell" && podVariante === "defenseAlt" ? eintraege?.duellDefenseAlt : format === "duell" && podVariante === "gauntletAlt" ? eintraege?.duellGauntletAlt : format === "duell" && podVariante === "einMassAlt" ? eintraege?.duellEinMassAlt : format === "duell" && podVariante === "modusAnders" ? eintraege?.duellModusAnders :  format === "duell" && podVariante === "kampfAlt" ? eintraege?.duellKampfAlt : format === "pod" && podVariante === "kampfAlt" ? eintraege?.podKampfAlt : format === "duell" && podVariante === "streckeAlt" ? eintraege?.duellStreckeAlt : undefined;
+    format === "pod" && podVariante === "orte3" ? eintraege?.podOrte3 : format === "pod" && podVariante === "d5" ? eintraege?.podD5 : format === "duell" && podVariante === "torwartAlt" ? eintraege?.duellTorwartAlt : format === "duell" && podVariante === "pusteAlt" ? eintraege?.duellPusteAlt : format === "duell" && podVariante === "defenseAlt" ? eintraege?.duellDefenseAlt : format === "duell" && podVariante === "gauntletAlt" ? eintraege?.duellGauntletAlt : format === "duell" && podVariante === "einMassAlt" ? eintraege?.duellEinMassAlt : format === "duell" && podVariante === "modusAnders" ? eintraege?.duellModusAnders :  format === "duell" && podVariante === "kampfAlt" ? eintraege?.duellKampfAlt : format === "pod" && podVariante === "kampfAlt" ? eintraege?.podKampfAlt : format === "duell" && podVariante === "streckeAlt" ? eintraege?.duellStreckeAlt : format === "duell" && podVariante === "inhaltAlt" ? eintraege?.duellInhaltAlt : format === "duell" && podVariante === "modusAndersInhaltAlt" ? eintraege?.duellModusAndersInhaltAlt : undefined;
   const eintrag = alt ?? eintraege?.[format];
   if (!eintrag) return null;
   if (typeof playerCount === "number" && Number.isFinite(playerCount)) {

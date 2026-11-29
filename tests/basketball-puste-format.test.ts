@@ -120,10 +120,10 @@ describe("Basketball-Puste: Stempel beim Laden", () => {
     delete process.env.OLY_BASKETBALL_PUSTE;
     delete process.env.OLY_HOCKEY_TORWART;
     delete process.env.OLY_CLIMBING_FORMAT;
-    expect(arenaFormatByDisciplineId(spielstand([]), "md-1", "speed-schach")).toBeUndefined();
+    expect(arenaFormatByDisciplineId(spielstand([]), "md-1", "football")).toBeUndefined();
     expect(arenaFormatByDisciplineId(spielstand(["md-1"]), "md-1", "basketball")).toEqual({ basketball: "alt" });
     expect(arenaFormatByDisciplineId(spielstand(["md-1"]), "md-2", "basketball")).toEqual({ basketball: "neu" });
-    expect(arenaFormatByDisciplineId(spielstand(["md-1"]), "md-2", "alle")).toEqual({ climbing: "canyon", hockey: "neu", basketball: "neu", breaking: "tagteam", einMass: "neu", kampf: "alt", zeitfahrenStrecke: "alt" });
+    expect(arenaFormatByDisciplineId(spielstand(["md-1"]), "md-2", "alle")).toEqual({ climbing: "canyon", hockey: "neu", basketball: "neu", breaking: "tagteam", einMass: "neu", kampf: "alt", zeitfahrenStrecke: "alt", showcase: "alt", wettessen: "alt", speedSchach: "alt" });
   });
 });
 

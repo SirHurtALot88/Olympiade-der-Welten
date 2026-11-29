@@ -17,6 +17,10 @@
 //     OLY_CLIMBING_FORMAT=standard) geschuetzt: drei Zeilen `spiele climbing/standard 1|7|42` mit eigener Summe
 //     `CLIMBING-STANDARD ...` AUSSERHALB von GESAMT, mit window.__arena.bahnFlags({climbingFormat:"standard"})
 //     ausdruecklich gesetzt und danach auf die Vorgabe zurueck. `--node` rechnet alles ueber den Node-Motor.
+// BUEHNE MEHR INHALT (29.11., docs/design/buehne-mehr-inhalt-29-11.md): GESAMT `488e3f5a7543` (93); gegenueber `e27ce647f22b` bewegen
+// sich NUR `spiele showcase|wettessen|speed-schach 1|7|42` und `spieleBuehneDuell speed-schach 1|7|42`. Der Einzelblock als
+// `BUEHNE-INHALT-ALT 35fd8a95e19f` (18 Zeilen, je Zeile der alte Wert) AUSSERHALB von GESAMT; WERTUNGSMODUS-ANDERS -> `abfa0a12a404`,
+// WERTUNGSMODUS-HEUTE -> `c60fd628636c` (nur Showcase-/Wettessen-Zeilen); EIN-MASS-ALT rechnet mit einem Block und bleibt `452d4b4e64e0`.
 // ZEITFAHREN-STRECKE (28.11., docs/design/zeitfahren-laenger-28-11.md): GESAMT `e27ce647f22b` (93, auf main mit Form-Regel v2 #1786);
 // gegenueber `aaad43ff834a` bewegen sich NUR `spiele time-trial 1|7|42` und `spieleBahn time-trial 1|7|42` (lange Strecke x1,4,
 // Startabstand 2,6). Die alte Strecke als `ZEITFAHREN-STRECKE-ALT 0fd5c9948bfe` (6 Zeilen, je Zeile der alte Wert) AUSSERHALB von GESAMT.
@@ -190,9 +194,9 @@ try {
     // der alten Strecke -- die Zeitfahren-Zeilen hier rechnen deshalb mit zeitfahrenStrecke("alt"); EIN-MASS-ALT bleibt 452d4b4e64e0.
     const einMassAlt = [];
     if (A.wertungEinMass) for (const [name, f] of seitenEintraege) for (const s of SAATEN) {
-      try { A.wertungEinMass("alt"); if (A.zeitfahrenStrecke) A.zeitfahrenStrecke("alt"); einMassAlt.push([`${name}/alt ${s}`, f(s)]); }
+      try { A.wertungEinMass("alt"); if (A.zeitfahrenStrecke) A.zeitfahrenStrecke("alt"); if (A.buehneInhalt) A.buehneInhalt("alt"); einMassAlt.push([`${name}/alt ${s}`, f(s)]); }
       catch (e) { einMassAlt.push([`${name}/alt ${s}`, "FEHLER " + String(e)]); }
-      finally { A.wertungEinMass(null); if (A.zeitfahrenStrecke) A.zeitfahrenStrecke(null); }
+      finally { A.wertungEinMass(null); if (A.zeitfahrenStrecke) A.zeitfahrenStrecke(null); if (A.buehneInhalt) A.buehneInhalt(null); }
     }
     const kontakt = (KONTAKT_FLAG || KONTAKT_ZWANG) ? {
       flags: Object.keys(A.kontaktFlags()).length,
@@ -332,7 +336,24 @@ try {
         }
       }
     }
-    return { aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, defenseAlt, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt };
+    // BUEHNE MEHR INHALT (29.11., docs/design/buehne-mehr-inhalt-29-11.md): GESAMT rechnet Showcase, Wettessen und Speed-Schach mit
+    // drei Runden / Gaengen / Partien (Motor-Vorgabe "neu"). Der Einzelblock (Rueckweg OLY_<DISZI>_FORMAT=alt) als `BUEHNE-INHALT-ALT`
+    // AUSSERHALB von GESAMT -- die 18 Zeilen muessen die frueheren Werte treffen (`spiele <d>`, `spieleBuehneDuell speed-schach`,
+    // `<d>/modus-heute`).
+    const inhaltAlt = [];
+    if (A.buehneInhalt) {
+      const zeilen = [
+        ...["showcase", "wettessen", "speed-schach"].map((d) => [`spiele ${d}`, (s) => A.spiele(d, s)]),
+        ["spieleBuehneDuell speed-schach", (s) => A.spieleBuehneDuell("speed-schach", s)],
+        ...["showcase", "wettessen"].map((d) => [`${d}/modus-heute`, (s) => A.spieleBuehneAuftritt(d, s)]),
+      ];
+      for (const [name, f] of zeilen) for (const s of SAATEN) {
+        try { A.buehneInhalt("alt"); inhaltAlt.push([`${name}/inhalt-alt ${s}`, f(s)]); }
+        catch (e) { inhaltAlt.push([`${name}/inhalt-alt ${s}`, "FEHLER " + String(e)]); }
+        finally { A.buehneInhalt(null); }
+      }
+    }
+    return { aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, defenseAlt, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, inhaltAlt };
   }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG });
   for (const [name, wert] of ergebnis.aus) console.log(`${h(wert)}  ${name}`);
   console.log(`GESAMT ${h(ergebnis.aus)} (${ergebnis.aus.length} Eintraege)`);
@@ -366,6 +387,8 @@ try {
   if (ergebnis.miniDmFfaAlt?.length) console.log(`MINI-DM-FFA-ALT ${h(ergebnis.miniDmFfaAlt)} (${ergebnis.miniDmFfaAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.streckeAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.streckeAlt?.length) console.log(`ZEITFAHREN-STRECKE-ALT ${h(ergebnis.streckeAlt)} (${ergebnis.streckeAlt.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.inhaltAlt || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.inhaltAlt?.length) console.log(`BUEHNE-INHALT-ALT ${h(ergebnis.inhaltAlt)} (${ergebnis.inhaltAlt.length} Eintraege, nicht in GESAMT)`);
   // Nach GESAMT, damit ein diff der ersten 76 Zeilen gegen einen Lauf ohne Schalter direkt geht.
   if (ergebnis.kontakt) console.log("KONTAKT " + JSON.stringify(ergebnis.kontakt));
 } finally {

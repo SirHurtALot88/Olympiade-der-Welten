@@ -57,6 +57,7 @@ import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
 import { kampfAnkerVariante, kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeAnkerVariante } from "@/lib/resolve/zeitfahren-strecke";
+import { buehneInhaltAnkerVariante } from "@/lib/resolve/buehne-inhalt";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { wertungEinMassFuer } from "@/lib/resolve/wertung-ein-mass";
@@ -1419,6 +1420,12 @@ export function buildLegacyMatchdayResolvePreview(
                   : // KAMPF-REGEL (28.11., lib/resolve/kampf-regel.ts): TDM-Duell bzw. Mini-DM-Pod mit der alten Zielwahl -> alte Anker.
                     kampfAnkerVariante(base.gameState, disciplineId) === "kampfAlt"
                     ? "kampfAlt"
+                  : // BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): Showcase/Wettessen/Speed-Schach mit EINEM Block -> die
+                    // Margen von vor dem 29.11. (im anderen Wertungsmodus die damaligen Margen dieses Modus).
+                    buehneInhaltAnkerVariante(base.gameState, disciplineId) === "inhaltAlt"
+                    ? wertungsModusAnders(base.gameState, disciplineId)
+                      ? "modusAndersInhaltAlt"
+                      : "inhaltAlt"
                   : // WERTUNGSMODUS (28.11.): Disziplin diese Saison im anderen Modus -> Margen dieses Modus (vor "Ein Mass": der
                     // Modus legt das Mass fest, z. B. Fechten im Team-Score = Treffer).
                     wertungsModusAnders(base.gameState, disciplineId)

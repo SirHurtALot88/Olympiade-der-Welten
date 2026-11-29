@@ -56,6 +56,7 @@ type Arena = {
   wertungsModusSonde: (d: string, saat: number) => Sonde;
   wertungsModus: (r: unknown) => unknown;
   wertungsModusVon: (d: string) => "team" | "solo" | null;
+  buehneInhalt?: (r: unknown) => unknown;
   wertungsModusTabelle: () => { heute: Record<string, string>; beide: string[]; text: Record<string, string> };
   kaderSetzen: (k: unknown) => unknown;
   spieleBuehneAuftritt: (d: string, saat: number) => { seiten: Seiten };
@@ -325,12 +326,16 @@ describe("(d) Eine Quelle, Umschlag, heutige Zuordnung bit-gleich", () => {
     const k = oeffne();
     try {
       const a = await arenaVon(k);
+      // BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): der Motor vor dem 28.11. kannte nur EINEN Block (Showcase,
+      // Wettessen) -- wie im Fingerabdruck BUEHNE-INHALT-ALT. Mit drei Bloecken steht WERTUNGSMODUS-HEUTE im Fingerabdruck neu.
+      a.buehneInhalt?.("alt");
       const zeilen: Array<[string, unknown]> = [];
       for (const d of ["showcase", "eiskunstlauf", "wettessen", "i-spy", "spurt", "climbing"]) {
         for (const s of [1, 7, 42]) {
           zeilen.push([`${d}/modus-heute ${s}`, ["spurt", "climbing"].includes(d) ? a.spieleBahn(d, s) : a.spieleBuehneAuftritt(d, s)]);
         }
       }
+      a.buehneInhalt?.(null);
       expect(hash(zeilen)).toBe("0d7c32589c92");
     } finally { k.aufraeumen(); }
   }, 120_000);
