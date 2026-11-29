@@ -898,6 +898,16 @@ export function ppsAusShowcaseImpact(impact: number, referenz: ArenaPpsReferenzF
  * ("aus": alte Kurve bis 5,5). `deckel: false` liefert den ungedeckelten Wert fuer den
  * PP-Tagesanker.
  */
+/**
+ * HOCKEY-ROLLEN (28.11., docs/design/hockey-rollen-bau-28-11.md): mit der Regel "rollen" liegt die Basis des Torwarts je Feldgroesse
+ * auf der Feldspieler-Skala (Regression Feldspieler-Wert gegen Eignung, `twBasisJe` im Motor) -- er liest dann dieselbe
+ * PPS-Referenz wie die Feldspieler. Die eigene Torwart-Referenz gilt nur fuer die Regeln "alt"/"neu" (gezeigt = gebucht).
+ */
+export function arenaPpsRolle(disciplineId: string, torwart: boolean | undefined, regel?: string): "feld" | "torwart" {
+  if (!torwart) return "feld";
+  return disciplineId === "hockey" && regel === "rollen" ? "feld" : "torwart";
+}
+
 export function ppFuerArenaBoxscoreEintrag(input: {
   disciplineId: string;
   wert: number;
@@ -905,14 +915,17 @@ export function ppFuerArenaBoxscoreEintrag(input: {
   duelle?: number;
   playerCount: number | null;
   ppSkala: PpSkalaModus;
-  /** Basketball kennt zusaetzlich "defense" (28.11.): teilt die PPS-Referenz mit "neu", nur die C2-Anker unterscheiden sich. */
-  regel?: "alt" | "neu" | "defense";
+  /**
+   * Basketball kennt zusaetzlich "defense" (28.11.), Hockey "rollen" (28.11.): teilen die PPS-Referenz mit "neu", nur die
+   * C2-Anker unterscheiden sich.
+   */
+  regel?: "alt" | "neu" | "defense" | "rollen";
   deckel?: boolean;
 }): number {
   const regel = input.regel ?? "neu";
   const refRegel: "alt" | "neu" = regel === "alt" ? "alt" : "neu";
   const konfig = loeseArenaImpactKonfigAuf(input.disciplineId);
-  const referenz = resolveArenaPpsReferenz(input.disciplineId, input.playerCount, input.torwart ? "torwart" : "feld", refRegel).referenz;
+  const referenz = resolveArenaPpsReferenz(input.disciplineId, input.playerCount, arenaPpsRolle(input.disciplineId, input.torwart, regel), refRegel).referenz;
   if (input.ppSkala === "aus") {
     // Alte Saison (ohne C2-Stempel): die alte Kurve bis 5,5, Stationsduell-Bonus nur fuer Feldspieler (Spurt).
     const basisPps = ppsAusArenaImpact(input.wert, referenz, konfig.max, konfig.anteilMitte);
@@ -934,6 +947,9 @@ export function ppFuerArenaBoxscoreEintrag(input: {
     variante:
       input.disciplineId === "hockey" && regel === "alt"
         ? "torwartAlt"
+        : // HOCKEY-ROLLEN (28.11.): "neu" (Torwart-Regel ohne Rollen) -> `hockeyRollenAlt`, "rollen" -> `hockey`.
+          input.disciplineId === "hockey" && regel === "neu"
+          ? "rollenAlt"
         : input.disciplineId === "basketball" && regel === "neu"
           ? "defenseAlt"
           : input.disciplineId === "basketball" && regel === "alt"

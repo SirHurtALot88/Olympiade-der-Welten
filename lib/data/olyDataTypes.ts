@@ -4490,6 +4490,11 @@ export type SeasonState = {
    */
   basketballRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "puste" | "defense" }> } | null;
   /**
+   * HOCKEY-ROLLEN DIESER SAISON (28.11., lib/resolve/hockey-rollen.ts): Wechselliste "neu"/"rollen"; neues Spiel ab Saison 1,
+   * laufender Spielstand ab dem naechsten Saisonwechsel, Notbremse ab dem naechsten Spieltag.
+   */
+  hockeyRollen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "neu" | "rollen" }> } | null;
+  /**
    * BREAKING-FORMAT DIESER SAISON (22.11., lib/resolve/breaking-format.ts): Wechselliste "gauntlet"/"tagteam" je Spieltag,
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihr Format.
    */

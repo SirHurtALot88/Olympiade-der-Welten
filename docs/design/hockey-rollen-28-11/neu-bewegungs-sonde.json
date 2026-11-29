@@ -1,0 +1,716 @@
+[
+ {
+  "saat": 1,
+  "jeSeite": 2,
+  "ticks": 14520,
+  "tore": [
+   10,
+   2
+  ],
+  "stapelTicks": 7,
+  "spieler": [
+   {
+    "n": "Greenkraut",
+    "seite": 0,
+    "rolle": "abschluss",
+    "spruenge": 0,
+    "maxSchrittPx": 5,
+    "zitternJeMin": 22.44,
+    "eigeneHaelfte": 0.438
+   },
+   {
+    "n": "Elyon",
+    "seite": 0,
+    "rolle": "abwehr",
+    "spruenge": 9,
+    "maxSchrittPx": 4.68,
+    "zitternJeMin": 29.75,
+    "eigeneHaelfte": 0.53
+   },
+   {
+    "n": "Krag'Zul",
+    "seite": 1,
+    "rolle": "abschluss",
+    "spruenge": 3,
+    "maxSchrittPx": 4.94,
+    "zitternJeMin": 24.71,
+    "eigeneHaelfte": 0.494
+   },
+   {
+    "n": "Enoma",
+    "seite": 1,
+    "rolle": "abwehr",
+    "spruenge": 0,
+    "maxSchrittPx": 4.89,
+    "zitternJeMin": 37.56,
+    "eigeneHaelfte": 0.607
+   }
+  ]
+ },
+ {
+  "saat": 7,
+  "jeSeite": 2,
+  "ticks": 14520,
+  "tore": [
+   13,
+   12
+  ],
+  "stapelTicks": 1,
+  "spieler": [
+   {
+    "n": "Greenkraut",
+    "seite": 0,
+    "rolle": "abschluss",
+    "spruenge": 5,
+    "maxSchrittPx": 5,
+    "zitternJeMin": 21.43,
+    "eigeneHaelfte": 0.519
+   },
+   {
+    "n": "Elyon",
+    "seite": 0,
+    "rolle": "abwehr",
+    "spruenge": 12,
+    "maxSchrittPx": 4.68,
+    "zitternJeMin": 27.98,
+    "eigeneHaelfte": 0.628
+   },
+   {
+    "n": "Krag'Zul",
+    "seite": 1,
+    "rolle": "abschluss",
+    "spruenge": 1,
+    "maxSchrittPx": 4.94,
+    "zitternJeMin": 23.95,
+    "eigeneHaelfte": 0.404
+   },
+   {
+    "n": "Enoma",
+    "seite": 1,
+    "rolle": "abwehr",
+    "spruenge": 6,
+    "maxSchrittPx": 4.89,
+    "zitternJeMin": 31.26,
+    "eigeneHaelfte": 0.492
+   }
+  ]
+ },
+ {
+  "saat": 42,
+  "jeSeite": 2,
+  "ticks": 14520,
+  "tore": [
+   11,
+   3
+  ],
+  "stapelTicks": 14,
+  "spieler": [
+   {
+    "n": "Greenkraut",
+    "seite": 0,
+    "rolle": "abschluss",
+    "spruenge": 4,
+    "maxSchrittPx": 5,
+    "zitternJeMin": 21.93,
+    "eigeneHaelfte": 0.415
+   },
+   {
+    "n": "Elyon",
+    "seite": 0,
+    "rolle": "abwehr",
+    "spruenge": 8,
+    "maxSchrittPx": 4.68,
+    "zitternJeMin": 26.97,
+    "eigeneHaelfte": 0.549
+   },
+   {
+    "n": "Krag'Zul",
+    "seite": 1,
+    "rolle": "abschluss",
+    "spruenge": 2,
+    "maxSchrittPx": 4.94,
+    "zitternJeMin": 19.92,
+    "eigeneHaelfte": 0.477
+   },
+   {
+    "n": "Enoma",
+    "seite": 1,
+    "rolle": "abwehr",
+    "spruenge": 0,
+    "maxSchrittPx": 4.89,
+    "zitternJeMin": 32.02,
+    "eigeneHaelfte": 0.606
+   }
+  ]
+ },
+ {
+  "saat": 1,
+  "jeSeite": 3,
+  "ticks": 14520,
+  "tore": [
+   2,
+   4
+  ],
+  "stapelTicks": 4,
+  "spieler": [
+   {
+    "n": "Greenkraut",
+    "seite": 0,
+    "rolle": "tor",
+    "spruenge": 0,
+    "maxSchrittPx": 5,
+    "zitternJeMin": 27.98,
+    "eigeneHaelfte": 0.939,
+    "torwartMaxPx": 34.7
+   },
+   {
+    "n": "Elyon",
+    "seite": 0,
+    "rolle": "abwehr",
+    "spruenge": 7,
+    "maxSchrittPx": 4.68,
+    "zitternJeMin": 18.66,
+    "eigeneHaelfte": 0.647
+   },
+   {
+    "n": "Udjnyna",
+    "seite": 0,
+    "rolle": "abschluss",
+    "spruenge": 3,
+    "maxSchrittPx": 9.17,
+    "zitternJeMin": 21.18,
+    "eigeneHaelfte": 0.455
+   },
+   {
+    "n": "Krag'Zul",
+    "seite": 1,
+    "rolle": "abschluss",
+    "spruenge": 4,
+    "maxSchrittPx": 8.72,
+    "zitternJeMin": 18.66,
+    "eigeneHaelfte": 0.377
+   },
+   {
+    "n": "Enoma",
+    "seite": 1,
+    "rolle": "abwehr",
+    "spruenge": 8,
+    "maxSchrittPx": 4.89,
+    "zitternJeMin": 22.18,
+    "eigeneHaelfte": 0.589
+   },
+   {
+    "n": "Chromasyl",
+    "seite": 1,
+    "rolle": "tor",
+    "spruenge": 0,
+    "maxSchrittPx": 4.84,
+    "zitternJeMin": 33.03,
+    "eigeneHaelfte": 1,
+    "torwartMaxPx": 34.5
+   }
+  ]
+ },
+ {
+  "saat": 7,
+  "jeSeite": 3,
+  "ticks": 14520,
+  "tore": [
+   3,
+   3
+  ],
+  "stapelTicks": 29,
+  "spieler": [
+   {
+    "n": "Greenkraut",
+    "seite": 0,
+    "rolle": "tor",
+    "spruenge": 0,
+    "maxSchrittPx": 4.42,
+    "zitternJeMin": 32.27,
+    "eigeneHaelfte": 1,
+    "torwartMaxPx": 34.1
+   },
+   {
+    "n": "Elyon",
+    "seite": 0,
+    "rolle": "abwehr",
+    "spruenge": 7,
+    "maxSchrittPx": 4.68,
+    "zitternJeMin": 14.37,
+    "eigeneHaelfte": 0.6
+   },
+   {
+    "n": "Udjnyna",
+    "seite": 0,
+    "rolle": "abschluss",
+    "spruenge": 5,
+    "maxSchrittPx": 9.32,
+    "zitternJeMin": 20.67,
+    "eigeneHaelfte": 0.405
+   },
+   {
+    "n": "Krag'Zul",
+    "seite": 1,
+    "rolle": "abschluss",
+    "spruenge": 3,
+    "maxSchrittPx": 4.94,
+    "zitternJeMin": 16.39,
+    "eigeneHaelfte": 0.49
+   },
+   {
+    "n": "Enoma",
+    "seite": 1,
+    "rolle": "abwehr",
+    "spruenge": 3,
+    "maxSchrittPx": 4.89,
+    "zitternJeMin": 17.65,
+    "eigeneHaelfte": 0.621
+   },
+   {
+    "n": "Chromasyl",
+    "seite": 1,
+    "rolle": "tor",
+    "spruenge": 0,
+    "maxSchrittPx": 6.52,
+    "zitternJeMin": 33.28,
+    "eigeneHaelfte": 0.969,
+    "torwartMaxPx": 34.6
+   }
+  ]
+ },
+ {
+  "saat": 42,
+  "jeSeite": 3,
+  "ticks": 14520,
+  "tore": [
+   2,
+   3
+  ],
+  "stapelTicks": 29,
+  "spieler": [
+   {
+    "n": "Greenkraut",
+    "seite": 0,
+    "rolle": "tor",
+    "spruenge": 0,
+    "maxSchrittPx": 5,
+    "zitternJeMin": 27.48,
+    "eigeneHaelfte": 0.948,
+    "torwartMaxPx": 34.4
+   },
+   {
+    "n": "Elyon",
+    "seite": 0,
+    "rolle": "abwehr",
+    "spruenge": 13,
+    "maxSchrittPx": 4.68,
+    "zitternJeMin": 17.65,
+    "eigeneHaelfte": 0.615
+   },
+   {
+    "n": "Udjnyna",
+    "seite": 0,
+    "rolle": "abschluss",
+    "spruenge": 4,
+    "maxSchrittPx": 8.85,
+    "zitternJeMin": 17.65,
+    "eigeneHaelfte": 0.48
+   },
+   {
+    "n": "Krag'Zul",
+    "seite": 1,
+    "rolle": "abschluss",
+    "spruenge": 4,
+    "maxSchrittPx": 8.72,
+    "zitternJeMin": 19.41,
+    "eigeneHaelfte": 0.426
+   },
+   {
+    "n": "Enoma",
+    "seite": 1,
+    "rolle": "abwehr",
+    "spruenge": 1,
+    "maxSchrittPx": 4.89,
+    "zitternJeMin": 18.15,
+    "eigeneHaelfte": 0.572
+   },
+   {
+    "n": "Chromasyl",
+    "seite": 1,
+    "rolle": "tor",
+    "spruenge": 0,
+    "maxSchrittPx": 4.84,
+    "zitternJeMin": 33.28,
+    "eigeneHaelfte": 1,
+    "torwartMaxPx": 34.5
+   }
+  ]
+ },
+ {
+  "saat": 1,
+  "jeSeite": 6,
+  "ticks": 14520,
+  "tore": [
+   1,
+   3
+  ],
+  "stapelTicks": 266,
+  "spieler": [
+   {
+    "n": "Greenkraut",
+    "seite": 0,
+    "rolle": "tor",
+    "spruenge": 0,
+    "maxSchrittPx": 5,
+    "zitternJeMin": 29.24,
+    "eigeneHaelfte": 0.924,
+    "torwartMaxPx": 34.4
+   },
+   {
+    "n": "Elyon",
+    "seite": 0,
+    "rolle": "abwehr",
+    "spruenge": 0,
+    "maxSchrittPx": 4.68,
+    "zitternJeMin": 19.66,
+    "eigeneHaelfte": 0.642
+   },
+   {
+    "n": "Udjnyna",
+    "seite": 0,
+    "rolle": "abschluss",
+    "spruenge": 0,
+    "maxSchrittPx": 4.27,
+    "zitternJeMin": 29.5,
+    "eigeneHaelfte": 0.522
+   },
+   {
+    "n": "Enforcer",
+    "seite": 0,
+    "rolle": "aufbau",
+    "spruenge": 2,
+    "maxSchrittPx": 4.94,
+    "zitternJeMin": 24.2,
+    "eigeneHaelfte": 0.52
+   },
+   {
+    "n": "Drop Dead",
+    "seite": 0,
+    "rolle": "aufbau",
+    "spruenge": 2,
+    "maxSchrittPx": 5.41,
+    "zitternJeMin": 23.45,
+    "eigeneHaelfte": 0.535
+   },
+   {
+    "n": "Cherubino",
+    "seite": 0,
+    "rolle": "abschluss",
+    "spruenge": 2,
+    "maxSchrittPx": 8.1,
+    "zitternJeMin": 26.47,
+    "eigeneHaelfte": 0.428
+   },
+   {
+    "n": "Krag'Zul",
+    "seite": 1,
+    "rolle": "abschluss",
+    "spruenge": 0,
+    "maxSchrittPx": 4.94,
+    "zitternJeMin": 26.22,
+    "eigeneHaelfte": 0.454
+   },
+   {
+    "n": "Enoma",
+    "seite": 1,
+    "rolle": "abwehr",
+    "spruenge": 4,
+    "maxSchrittPx": 4.89,
+    "zitternJeMin": 30.5,
+    "eigeneHaelfte": 0.651
+   },
+   {
+    "n": "Chromasyl",
+    "seite": 1,
+    "rolle": "tor",
+    "spruenge": 0,
+    "maxSchrittPx": 4.84,
+    "zitternJeMin": 37.56,
+    "eigeneHaelfte": 1,
+    "torwartMaxPx": 33.9
+   },
+   {
+    "n": "Eryndor",
+    "seite": 1,
+    "rolle": "aufbau",
+    "spruenge": 0,
+    "maxSchrittPx": 5.3,
+    "zitternJeMin": 21.43,
+    "eigeneHaelfte": 0.548
+   },
+   {
+    "n": "Hyperion",
+    "seite": 1,
+    "rolle": "aufbau",
+    "spruenge": 2,
+    "maxSchrittPx": 8.92,
+    "zitternJeMin": 17.9,
+    "eigeneHaelfte": 0.482
+   },
+   {
+    "n": "Zinnik",
+    "seite": 1,
+    "rolle": "abschluss",
+    "spruenge": 2,
+    "maxSchrittPx": 6.8,
+    "zitternJeMin": 21.43,
+    "eigeneHaelfte": 0.427
+   }
+  ]
+ },
+ {
+  "saat": 7,
+  "jeSeite": 6,
+  "ticks": 14520,
+  "tore": [
+   3,
+   3
+  ],
+  "stapelTicks": 285,
+  "spieler": [
+   {
+    "n": "Greenkraut",
+    "seite": 0,
+    "rolle": "tor",
+    "spruenge": 0,
+    "maxSchrittPx": 4.42,
+    "zitternJeMin": 31.76,
+    "eigeneHaelfte": 1,
+    "torwartMaxPx": 34.7
+   },
+   {
+    "n": "Elyon",
+    "seite": 0,
+    "rolle": "abwehr",
+    "spruenge": 0,
+    "maxSchrittPx": 4.68,
+    "zitternJeMin": 26.47,
+    "eigeneHaelfte": 0.697
+   },
+   {
+    "n": "Udjnyna",
+    "seite": 0,
+    "rolle": "abschluss",
+    "spruenge": 2,
+    "maxSchrittPx": 4.83,
+    "zitternJeMin": 27.98,
+    "eigeneHaelfte": 0.512
+   },
+   {
+    "n": "Enforcer",
+    "seite": 0,
+    "rolle": "aufbau",
+    "spruenge": 0,
+    "maxSchrittPx": 4.94,
+    "zitternJeMin": 26.47,
+    "eigeneHaelfte": 0.539
+   },
+   {
+    "n": "Drop Dead",
+    "seite": 0,
+    "rolle": "aufbau",
+    "spruenge": 2,
+    "maxSchrittPx": 5.41,
+    "zitternJeMin": 22.44,
+    "eigeneHaelfte": 0.599
+   },
+   {
+    "n": "Cherubino",
+    "seite": 0,
+    "rolle": "abschluss",
+    "spruenge": 1,
+    "maxSchrittPx": 8.1,
+    "zitternJeMin": 21.68,
+    "eigeneHaelfte": 0.456
+   },
+   {
+    "n": "Krag'Zul",
+    "seite": 1,
+    "rolle": "abschluss",
+    "spruenge": 4,
+    "maxSchrittPx": 4.94,
+    "zitternJeMin": 29.24,
+    "eigeneHaelfte": 0.417
+   },
+   {
+    "n": "Enoma",
+    "seite": 1,
+    "rolle": "abwehr",
+    "spruenge": 1,
+    "maxSchrittPx": 4.33,
+    "zitternJeMin": 27.73,
+    "eigeneHaelfte": 0.587
+   },
+   {
+    "n": "Chromasyl",
+    "seite": 1,
+    "rolle": "tor",
+    "spruenge": 0,
+    "maxSchrittPx": 5.47,
+    "zitternJeMin": 32.02,
+    "eigeneHaelfte": 0.927,
+    "torwartMaxPx": 34.4
+   },
+   {
+    "n": "Eryndor",
+    "seite": 1,
+    "rolle": "aufbau",
+    "spruenge": 2,
+    "maxSchrittPx": 5.3,
+    "zitternJeMin": 22.94,
+    "eigeneHaelfte": 0.529
+   },
+   {
+    "n": "Hyperion",
+    "seite": 1,
+    "rolle": "aufbau",
+    "spruenge": 1,
+    "maxSchrittPx": 8.92,
+    "zitternJeMin": 21.93,
+    "eigeneHaelfte": 0.466
+   },
+   {
+    "n": "Zinnik",
+    "seite": 1,
+    "rolle": "abschluss",
+    "spruenge": 3,
+    "maxSchrittPx": 6.8,
+    "zitternJeMin": 19.16,
+    "eigeneHaelfte": 0.377
+   }
+  ]
+ },
+ {
+  "saat": 42,
+  "jeSeite": 6,
+  "ticks": 14520,
+  "tore": [
+   0,
+   3
+  ],
+  "stapelTicks": 244,
+  "spieler": [
+   {
+    "n": "Greenkraut",
+    "seite": 0,
+    "rolle": "tor",
+    "spruenge": 0,
+    "maxSchrittPx": 4.42,
+    "zitternJeMin": 31.26,
+    "eigeneHaelfte": 1,
+    "torwartMaxPx": 34.4
+   },
+   {
+    "n": "Elyon",
+    "seite": 0,
+    "rolle": "abwehr",
+    "spruenge": 1,
+    "maxSchrittPx": 4.68,
+    "zitternJeMin": 16.64,
+    "eigeneHaelfte": 0.679
+   },
+   {
+    "n": "Udjnyna",
+    "seite": 0,
+    "rolle": "abschluss",
+    "spruenge": 1,
+    "maxSchrittPx": 4.27,
+    "zitternJeMin": 21.43,
+    "eigeneHaelfte": 0.503
+   },
+   {
+    "n": "Enforcer",
+    "seite": 0,
+    "rolle": "aufbau",
+    "spruenge": 2,
+    "maxSchrittPx": 4.37,
+    "zitternJeMin": 22.69,
+    "eigeneHaelfte": 0.487
+   },
+   {
+    "n": "Drop Dead",
+    "seite": 0,
+    "rolle": "aufbau",
+    "spruenge": 3,
+    "maxSchrittPx": 5.41,
+    "zitternJeMin": 23.95,
+    "eigeneHaelfte": 0.573
+   },
+   {
+    "n": "Cherubino",
+    "seite": 0,
+    "rolle": "abschluss",
+    "spruenge": 4,
+    "maxSchrittPx": 8.1,
+    "zitternJeMin": 21.18,
+    "eigeneHaelfte": 0.453
+   },
+   {
+    "n": "Krag'Zul",
+    "seite": 1,
+    "rolle": "abschluss",
+    "spruenge": 0,
+    "maxSchrittPx": 4.94,
+    "zitternJeMin": 19.16,
+    "eigeneHaelfte": 0.48
+   },
+   {
+    "n": "Enoma",
+    "seite": 1,
+    "rolle": "abwehr",
+    "spruenge": 3,
+    "maxSchrittPx": 4.33,
+    "zitternJeMin": 31.76,
+    "eigeneHaelfte": 0.621
+   },
+   {
+    "n": "Chromasyl",
+    "seite": 1,
+    "rolle": "tor",
+    "spruenge": 0,
+    "maxSchrittPx": 4.84,
+    "zitternJeMin": 36.55,
+    "eigeneHaelfte": 1,
+    "torwartMaxPx": 33.9
+   },
+   {
+    "n": "Eryndor",
+    "seite": 1,
+    "rolle": "aufbau",
+    "spruenge": 1,
+    "maxSchrittPx": 5.3,
+    "zitternJeMin": 18.15,
+    "eigeneHaelfte": 0.548
+   },
+   {
+    "n": "Hyperion",
+    "seite": 1,
+    "rolle": "aufbau",
+    "spruenge": 3,
+    "maxSchrittPx": 4.88,
+    "zitternJeMin": 16.39,
+    "eigeneHaelfte": 0.47
+   },
+   {
+    "n": "Zinnik",
+    "seite": 1,
+    "rolle": "abschluss",
+    "spruenge": 0,
+    "maxSchrittPx": 6.81,
+    "zitternJeMin": 16.39,
+    "eigeneHaelfte": 0.382
+   }
+  ]
+ }
+]

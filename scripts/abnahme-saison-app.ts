@@ -1334,7 +1334,7 @@ function laden() {
   const g = gs(z.saveId);
   const ss = g.seasonState as unknown as Record<string, unknown>;
   const stempel = Object.fromEntries(
-    ["wertungsSkalen", "formkartenRegel", "marketingRegel", "entwicklungsRegel", "kreditRegel", "ausruestungRegel", "trainingsVorlieben", "finanzenJeSpieltag", "hockeyTorwart", "basketballPuste", "basketballRegel", "breakingFormat", "battlefieldFormat", "climbingFormat", "saisonpause"].map((k) => [k, ss[k] ?? null]),
+    ["wertungsSkalen", "formkartenRegel", "marketingRegel", "entwicklungsRegel", "kreditRegel", "ausruestungRegel", "trainingsVorlieben", "finanzenJeSpieltag", "hockeyTorwart", "basketballPuste", "basketballRegel", "hockeyRollen", "breakingFormat", "battlefieldFormat", "climbingFormat", "saisonpause"].map((k) => [k, ss[k] ?? null]),
   );
   const groessen = g.teams.map((t) => kader(g, t.teamId).length);
   const kassen = g.teams.map((t) => t.cash);

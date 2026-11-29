@@ -806,6 +806,17 @@ gelaufen.
 
 `node scripts/pruefe-wertung-fingerabdruck.mjs` laesst die Wertung (alle Disziplinen, Spurt-Formate
 Hatz/HYROX mit Saaten 1/7/42) ueber den Node-Motor laufen und gibt eine Pruefsumme aus.
+**Stand 28.11. (Hockey-Rollen, `docs/design/hockey-rollen-bau-28-11.md`): GESAMT 9a65f32ea34d (93 Eintraege)**; gegenueber
+`d815059dd80e` (Basketball „defense“) bewegen sich NUR `spiele hockey 1|7|42` (1e83d67c8161/86de5c3617bf/d7bf5303d471 ->
+cc44cfc67049/94edf9181845/4acd26d07cc8); die Torwart-Regel vom 22.11. ohne Rollen steht als `HOCKEY-ROLLEN-ALT 9d5f54e16910` (3 Zeilen
+`spiele hockey/rollen-alt`, bit-identisch zu den frueheren Hockey-Zeilen) AUSSERHALB von GESAMT. Inhalt: Abwehr-Kanal im Spielerwert
+(xGV = verhinderte erwartete Tore, Schusslinie, erwartete Vorlagen, Steals/Blocks/Checks als Erwartung), Rollen ueber
+`FELDSPIEL_ROLLEN.hockey` (Defensive mit Help Defense, Scorer, Playmaker; Marke O/P/D/T an der Figur, Boxscore Rolle/xGV/O/D), Torwart ab 3
+je Seite, 2 gegen 2 ein Offensiver und ein Defensiver, Torwart-Basis je Feldgroesse. Stempel `seasonState.hockeyRollen`
+(`lib/resolve/hockey-rollen.ts`, Abfrage `hockeyRollenFuer`/`hockeyFormatFuer`), Rueckweg `OLY_HOCKEY_ROLLEN=alt`, Notbremse `=alt-sofort`,
+Messhebel `window.__arena.hockeyRollen("alt")`; Umschlag `formatByDisciplineId.hockey` = "alt" | "neu" | "rollen". Anker je Regel:
+`hockeyRollenAlt` (PP) und `duellRollenAlt` (E1) tragen die alten Werte. rho je Spiel 0,681 -> 0,783 (miss-alle 24), Rollen-Paritaet
+6 je Seite -4,6 bis +3,0 %. Alle anderen Schutzsummen unveraendert.
 **Stand 28.11. (Basketball-Regel „defense“, `docs/design/basketball-bau-28-11.md`): GESAMT d815059dd80e (93 Eintraege)**; gegenueber
 `e829a3e4995b` (Battlefield „Fünf Punkte frei“) bewegen sich NUR `spiele basketball 1|7|42` (1dcbd995722b/4aa24b3936d0/0478707f7e77 -> a62d94a20e86/
 27d3c5a79b5f/051918eb90a5); die Regel vom 22.11. („puste“, ohne Defense) steht als `BASKETBALL-DEFENSE-ALT b10903296381` (3 Zeilen

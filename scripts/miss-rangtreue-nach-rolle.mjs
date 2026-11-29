@@ -20,17 +20,32 @@ import path from "node:path";
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SEITE = pathToFileURL(path.join(WURZEL, "public/mockups/battle-mode.html")).href;
-const DISZIPLIN = process.argv[2] || "hockey";
-const SPIELE = Number(process.argv[3] || 24);
-const SAAT = Number(process.argv[4] || 1337);
+// --node (Hockey-Rollen 28.11., additiv): derselbe Messcode ueber den Node-Motor (bitgleich zu Chromium laut Fingerabdruck),
+// ohne Browser. OLY_FORM_MODUS wie in miss-alle-disziplinen.mjs. Ohne den Schalter unveraendert Chromium.
+const NODE = process.argv.includes("--node");
+const pos = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+const DISZIPLIN = pos[0] || "hockey";
+const SPIELE = Number(pos[1] || 24);
+const SAAT = Number(pos[2] || 1337);
 const fest = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
 
-const browser = await chromium.launch(existsSync(fest) ? { executablePath: fest } : {});
-const seite = await browser.newPage();
-const fehler = [];
-seite.on("pageerror", (e) => fehler.push(String(e)));
-await seite.goto(SEITE, { waitUntil: "networkidle" });
-await seite.waitForFunction(() => window.__arena && window.__arena.feldspielProbe, null, { timeout: 30000 });
+let browser, seite;
+if (NODE) {
+  const { oeffneNodeSeite } = await import("./lib/node-arena-seite.mjs");
+  const ns = await oeffneNodeSeite(path.join(WURZEL, "public/mockups"));
+  seite = { evaluate: (fn, a) => ns.evaluate(fn, a) };
+  browser = { close: async () => ns.schliessen() };
+} else {
+  browser = await chromium.launch(existsSync(fest) ? { executablePath: fest } : {});
+  seite = await browser.newPage();
+  seite.on("pageerror", () => {});
+  await seite.goto(SEITE, { waitUntil: "networkidle" });
+  await seite.waitForFunction(() => window.__arena && window.__arena.feldspielProbe, null, { timeout: 30000 });
+}
+if (process.env.OLY_FORM_MODUS) await seite.evaluate((m) => window.__arena.formModusMessung(m), process.env.OLY_FORM_MODUS);
+// --hockey-rollen=alt|<json> (28.11., additiv): Messhebel `hockeyRollen` (Vorher-Messung ohne Rollen-Regel).
+const HK_ROLLEN = (process.argv.find((x) => x.startsWith("--hockey-rollen=")) ?? "").slice("--hockey-rollen=".length) || null;
+if (HK_ROLLEN) await seite.evaluate((w) => window.__arena.hockeyRollen(w), HK_ROLLEN.startsWith("{") ? JSON.parse(HK_ROLLEN) : HK_ROLLEN);
 
 const spieler = await seite.evaluate(([d, n, saat]) => {
   const x = window.__arena.feldspielProbe(d, { n, jeSeite: 6, saat0: saat });
@@ -78,4 +93,4 @@ for (const x of [...spieler].sort((a, b) => b.eig - a.eig)) {
   console.log(`${x.n.padEnd(21)}${z(x.eig, 5)} ${z(re.indexOf(x.n) + 1, 5, 0)} ${z(x.wert, 6)} ` +
     `${z(rw.indexOf(x.n) + 1, 5, 0)} ${z(x.punkte, 6)} ${z(x.saves, 6)} ${z(x.checks, 7)} ${z(x.verluste, 5)}  ${x.torwart ? "Torwart" : ""}`);
 }
-console.log(`\nSeitenfehler: ${fehler.length ? fehler.slice(0, 3).join(" | ") : "keine"}`);
+console.log(`\nMotor: ${NODE ? "Node" : "Chromium"}`);

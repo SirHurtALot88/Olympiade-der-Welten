@@ -172,8 +172,8 @@ import {
 // (Chassis "kampf", s. ARENA_KAMPF_DISCIPLINE_IDS/spieleTdmGefecht) gegen das live-save-Abbild
 // vom 10.11. -- derselbe rohe Boxscore-Wert, den die Liga ab jetzt tatsaechlich bucht
 // (g.kaempfer[].wert aus tdmGefecht()), nicht mehr ein Mass der alten PPS-Duell-Bruecke.
-import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
+import { hockeyFormatFuer } from "@/lib/resolve/hockey-rollen";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { ppSkalaModus, type PpSkalaModus } from "@/lib/resolve/pp-skala";
 import { ppFuerArenaBoxscoreEintrag, resolveArenaPpsReferenz } from "@/lib/resolve/arena-pp-referenz";
@@ -433,7 +433,7 @@ export function computeIndividualBoxscorePpsFromFixtureResults(
   /** PP-Skala dieser Saison (`ppSkalaModus(gameState)`, lib/resolve/pp-skala.ts); "aus" = Kurve bis 5,5. */
   ppSkala: PpSkalaModus = "aus",
   /** Regel dieses Spieltags (Hockey-Torwart bzw. Basketball-Puste); "alt" -> alte Torwart-Referenz bzw. alte Anker (gezeigt = gebucht). */
-  regel: "alt" | "neu" | "defense" = "neu",
+  regel: "alt" | "neu" | "defense" | "rollen" = "neu",
   /** PP-Tagesanker dieses Spieltags (`ppTagesankerFuer(gameState, matchdayId)`, Saison-Stempel): ungedeckelt rechnen, dann ueber alle Spieler verteilen. */
   tagesanker: boolean = false,
   /** Nur mit Tagesanker: bekommt die C2-PP vor dem Anker (E1 liest sie, nicht die gebuchten PP). */
@@ -812,7 +812,7 @@ export async function runBattleModeArenaMatchday(
     disciplineId,
     ppSkalaModus(gameState, matchdayId),
     disciplineId === "hockey"
-      ? hockeyTorwartFuer(gameState, matchdayId)
+      ? hockeyFormatFuer(gameState, matchdayId)
       : disciplineId === "basketball"
         ? basketballFormatFuer(gameState, matchdayId)
         : disciplineId === "breaking"

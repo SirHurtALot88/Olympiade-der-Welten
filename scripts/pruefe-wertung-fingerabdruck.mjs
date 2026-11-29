@@ -21,6 +21,9 @@
 // Motor ohne Umschlag die heutige Zuordnung rechnet. Der jeweils andere Modus der zehn Disziplinen mit beiden Modi steht als
 // `WERTUNGSMODUS-ANDERS` (30 Zeilen `<d>/modus-anders <saat>`), der heute ungeschuetzte gebuchte Seitenstand der Auftritt-Buehnen,
 // von Spurt und Climbing als `WERTUNGSMODUS-HEUTE` (18 Zeilen) -- beide AUSSERHALB von GESAMT.
+// GESAMT-STAND (28.11., Hockey-Rollen, docs/design/hockey-rollen-bau-28-11.md): `GESAMT 9a65f32ea34d (93 Eintraege)`; gegenueber
+// `d815059dd80e` aendern sich NUR `spiele hockey 1|7|42` (-> cc44cfc67049/94edf9181845/4acd26d07cc8). Die Torwart-Regel vom 22.11. ohne
+// Rollen steht als `HOCKEY-ROLLEN-ALT 9d5f54e16910` (drei Zeilen `spiele hockey/rollen-alt <saat>`, die alten Werte) AUSSERHALB von GESAMT.
 // GESAMT-STAND (28.11., Basketball-Regel "defense", docs/design/basketball-bau-28-11.md): `GESAMT d815059dd80e (93 Eintraege)` (auf main mit Battlefield; Bau-Stand ac21cc36ea4f); gegenueber
 // `bcabd8088b9d` aendern sich NUR `spiele basketball 1|7|42` (-> a62d94a20e86/27d3c5a79b5f/051918eb90a5). Die Regel "puste" (22.11.) steht als
 // `BASKETBALL-DEFENSE-ALT b10903296381` (drei Zeilen `spiele basketball/defense-alt <saat>`, die alten Werte) AUSSERHALB von GESAMT.
@@ -249,6 +252,15 @@ try {
       catch (e) { defenseAlt.push([`spiele basketball/defense-alt ${s}`, "FEHLER " + String(e)]); }
       finally { A.basketballRegel(null); }
     }
+    // HOCKEY OHNE ROLLEN-REGEL (Rueckweg seit Hockey-Rollen, 28.11., docs/design/hockey-rollen-bau-28-11.md): eigene Eintraege
+    // AUSSERHALB von GESAMT; GESAMT rechnet Hockey mit der Regel "rollen" (Motor-Vorgabe). Die Torwart-Regel vom 22.11. ohne
+    // Rollen (kein xGV, keine erwarteten Vorlagen, kein Rollen-Verhalten) muss die frueheren `spiele hockey`-Zeilen treffen.
+    const rollenAlt = [];
+    if (A.hockeyRollen) for (const s of SAATEN) {
+      try { A.hockeyRollen("alt"); rollenAlt.push([`spiele hockey/rollen-alt ${s}`, A.spiele("hockey", s)]); }
+      catch (e) { rollenAlt.push([`spiele hockey/rollen-alt ${s}`, "FEHLER " + String(e)]); }
+      finally { A.hockeyRollen(null); }
+    }
     // BREAKING IM ALTEN FORMAT "GAUNTLET" (Rueckweg seit Tag-Team, 22.11., docs/design/breaking-tagteam-22-11.md): eigene Eintraege
     // AUSSERHALB von GESAMT; GESAMT rechnet Breaking im Tag-Team (Motor-Vorgabe). Der Gauntlet (Slot 1 gegen Slot 1, Sieger bleibt
     // stehen) muss die frueheren `spiele breaking`-Zeilen bitgleich treffen.
@@ -278,7 +290,7 @@ try {
         catch (e) { wmHeute.push([`${d}/modus-heute ${s}`, "FEHLER " + String(e)]); }
       }
     }
-    return { aus, kontakt, standard, orte3, d5, tdmGefecht, torwartAlt, pusteAlt, defenseAlt, gauntletAlt, einMassAlt, wmAnders, wmHeute };
+    return { aus, kontakt, standard, orte3, d5, tdmGefecht, torwartAlt, pusteAlt, defenseAlt, rollenAlt, gauntletAlt, einMassAlt, wmAnders, wmHeute };
   }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG });
   for (const [name, wert] of ergebnis.aus) console.log(`${h(wert)}  ${name}`);
   console.log(`GESAMT ${h(ergebnis.aus)} (${ergebnis.aus.length} Eintraege)`);
@@ -294,6 +306,8 @@ try {
   if (ergebnis.pusteAlt?.length) console.log(`BASKETBALL-PUSTE-ALT ${h(ergebnis.pusteAlt)} (${ergebnis.pusteAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.defenseAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.defenseAlt?.length) console.log(`BASKETBALL-DEFENSE-ALT ${h(ergebnis.defenseAlt)} (${ergebnis.defenseAlt.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.rollenAlt || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.rollenAlt?.length) console.log(`HOCKEY-ROLLEN-ALT ${h(ergebnis.rollenAlt)} (${ergebnis.rollenAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.gauntletAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.gauntletAlt?.length) console.log(`BREAKING-GAUNTLET ${h(ergebnis.gauntletAlt)} (${ergebnis.gauntletAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.einMassAlt || []) console.log(`${h(wert)}  ${name}`);

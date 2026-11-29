@@ -110,6 +110,8 @@ const festerPfad = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
 // Chromium laut Fingerabdruck) statt Chromium -- ohne Browser und ohne Aufnahme-Sperre. Ohne den Schalter unveraendert Chromium.
 const NODE = schalter.includes("--node");
 // --basketball-regel=puste|<json> (28.11., additiv): Messhebel `basketballRegel` des Motors; ohne den Schalter der Motor-Standard.
+// --hockey-rollen=alt|<json> (28.11., additiv): Messhebel `hockeyRollen` des Motors; ohne den Schalter der Motor-Standard.
+const HK_ROLLEN = (schalter.find((a) => a.startsWith("--hockey-rollen=")) ?? "").slice("--hockey-rollen=".length) || null;
 const BB_REGEL = (schalter.find((a) => a.startsWith("--basketball-regel=")) ?? "").slice("--basketball-regel=".length) || null;
 let nodeSeite = null;
 const browser = NODE ? {
@@ -150,6 +152,8 @@ await seite.waitForFunction(() => window.__arena, null, { timeout: 30000 });
 if (process.env.OLY_FORM_MODUS) await seite.evaluate((m) => window.__arena.formModusMessung(m), process.env.OLY_FORM_MODUS);
 if (BR_FORMAT) await seite.evaluate((w) => window.__arena.breakingFormat(w), BR_FORMAT.startsWith("{") ? JSON.parse(BR_FORMAT) : BR_FORMAT);
 if (BB_REGEL) await seite.evaluate((w) => window.__arena.basketballRegel(w), BB_REGEL.startsWith("{") ? JSON.parse(BB_REGEL) : BB_REGEL);
+if (HK_ROLLEN) await seite.evaluate((w) => window.__arena.hockeyRollen(w), HK_ROLLEN.startsWith("{") ? JSON.parse(HK_ROLLEN) : HK_ROLLEN);
+if (HK_ROLLEN) console.log(`Hockey-Rollen: ${HK_ROLLEN}`);
 if (NODE || BB_REGEL) console.log([NODE ? "Motor: Node (--node)" : null, BB_REGEL ? `Basketball-Regel: ${BB_REGEL}` : null].filter(Boolean).join(", "));
 const schalterGesetzt = await setzeBuehneSchalter(seite, BUEHNE_SCHALTER);
 const staffelPaarGesetzt = await setzeStaffelPaarSonde(seite, STAFFEL_PAAR_SCHALTER);
