@@ -78,7 +78,7 @@ Alle PP-Awards rechnen auf den **gebuchten** PP (Skala C2, Tagesanker), nicht ne
 
 ## 4. Abgleich mit dem Mockup (drin / angepasst / fehlt)
 
-Bilder: `docs/design/awards-historie-bau-29-11/` — je Ansicht `app-<name>-1920|2560|1710.png` aus der echten App und das Paar `paar-<name>.png`
+Bilder (zusätzlich `paar-achievements-2560` und `paar-historie-teams-liga1-2560`): `docs/design/awards-historie-bau-29-11/` — je Ansicht `app-<name>-1920|2560|1710.png` aus der echten App und das Paar `paar-<name>.png`
 (links Mockup, rechts App, 1920). Geprüft je Aufnahme per Skript: **kein Seitenscroll vertikal, keine JS-Fehler.** Horizontal meldet das Spielerprofil 66 bis
 80 px Überlauf; er ist **vorbestehend** (derselbe Wert beim Reiter Karriere, 72 px bei 1920) und kommt aus dem Band, nicht aus diesem Bau.
 
@@ -98,7 +98,7 @@ Bilder: `docs/design/awards-historie-bau-29-11/` — je Ansicht `app-<name>-1920
 | Standard-Sortierung Ø Punkte, alle Spalten sortierbar | drin | zweiter Klick dreht; kein Mindestwert an Saisons (Chris 24.11., Entscheidung 3) |
 | „Letzte 5 / Alle“ ab mehr als fünf Saisons | drin | |
 | Verlauf-Sparkline je Zeile | fehlt | ersetzt durch die Tafeln rechts; Platz je Saison steht in „Weg durch die Ligen“ |
-| Vermögen als Stapel Kader / Kasse / Gebäude | angepasst | ohne Gebäude: der Gebäudewert steht nicht im Archiv (Karte sagt es) |
+| Vermögen als Stapel Kader / Kasse / Gebäude | angepasst | Balken breiter (bis 64 statt 34 Einheiten), nutzen die Tafel besser; ohne Gebäude: der Gebäudewert steht nicht im Archiv (Karte sagt es) |
 | Punkte nach Farbe als Stapel je Saison | drin | aus `disciplinePointsByArea` des Archivs |
 | Aufklappbare Zeile mit Farbpunkten je Saison | angepasst | Farbpunkte stehen im Tooltip jeder Saison-Zelle und als Stapel rechts für das gewählte Team (Klick auf die Zeile) |
 | Zeiger-Tafel mit Balken und Anteilen | angepasst | schlichter Tooltip mit den vier Zahlen statt Balkentafel |
@@ -107,6 +107,9 @@ Bilder: `docs/design/awards-historie-bau-29-11/` — je Ansicht `app-<name>-1920
 | Spieler-Historie: Ø PP, All-Time, PP je Einsatz, Einsätze, Tag, Team, Awards G·S·B, OVR mit Änderung, Marktwert; „Mein Kader“ | drin | OVR ist das liga-relative OVR des Schnappschusses, Änderung seit der ersten archivierten Saison |
 | Spieler-Historie: Filter Klassenfarbe, Zeiger-Tafel PP nach Farbe | fehlt | Klassenfarben-Filter und PP-nach-Farbe-Tafel nicht gebaut; Suchfeld statt Farbfilter |
 | Reiter „Spieler“ als eigener Reiter der Historie | angepasst | Umschalter „Teams / Spieler“ in der Karte; ein neuer Shell-Reiter braucht ein neues View (zehn Stellen) und ist Folgeauftrag |
+| Achievements: große Karten je Award und Stufe mit Emblem, Stufe, Saison, Begründung und Zähler ×N; nicht Gewonnenes klein und gedimmt als Katalog-Zeile | drin | Korrekturschleife 29.11.: vorher kleine Kacheln, graue Kacheln gleich groß |
+| Achievements: Leiste unten (Tagesbester ×N, Teambester ×N, Mit dem Team Meisterschalen und Disziplin-Medaillen) | drin | |
+| Achievements: Laufbahn je Saison (Saison, Team, Einsätze, PP, Tag · Team, OVR mit Änderung, Award-Icons) und Säulen „PP je Saison nach Farbe“ | drin | aus Spieler-Schnappschuss und Award-Archiv; die Ranglisten-Spalte „Liga“ und die hochgerechnete laufende Saison („≈53“) fehlen: kein Kurs im Browser; Stationen-Liste und „Gesamtwert seit Start“ des Mockups fehlen (nicht im Auftrag) |
 | Achievements (alle Awards, Stufen-Zähler, Tagesbester, Teambester, Mit dem Team, Laufbahn) | drin | Reiter heißt **Awards** statt Achievements: der längere Name machte den vorbestehenden Band-Überlauf größer |
 | Achievements: Kurs der laufenden Saison | fehlt | Awards zählen erst nach der Vergabe; ein Kurs bräuchte das Leaders-Modell im Browser |
 | Medaillen je Disziplin: 20 feste Zeilen, Gold/Silber/Bronze, Summe, letzte fünf als Embleme, Streifen je Saison, sortierbar | drin | Kurs der laufenden Saison als Spalte fehlt (wie oben) |

@@ -15,7 +15,7 @@ export default function HistorieStapel({ spalten, hoehe = 150, einheit = "" }: {
   const fuss = 18;
   const h = hoehe - kopf - fuss;
   const breit = B / Math.max(1, spalten.length);
-  const balken = Math.min(34, breit * 0.62);
+  const balken = Math.min(64, breit * 0.7);
   return (
     <svg className="hia-stapel" viewBox={`0 0 ${B} ${hoehe}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label="Balken je Saison" data-testid="historie-stapel">
       {spalten.map((s, i) => {

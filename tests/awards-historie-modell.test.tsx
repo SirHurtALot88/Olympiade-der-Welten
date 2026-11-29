@@ -173,6 +173,10 @@ describe("Achievements und Ansichten", () => {
     const html = renderToStaticMarkup(<TabAchievements data={{ achievements: baueAchievements(spielstand(), "p1") } as unknown as PlayerDetailDrawerData} />);
     expect(html).toContain("/sprites/awards/mvp-gold.png");
     expect(html).toContain('data-testid="achievement-mvp"');
+    // eine grosse Karte je Award und Stufe, mit Zaehler bei mehrfachem Gewinn; Leiste und PP je Saison nach Farbe stehen da
+    expect(baueAchievements(spielstand(), "p1").karten.map((k) => `${k.awardId}:${k.stufe}:${k.n}`)).toEqual(["mvp:1:1", "mvp:2:1"]);
+    expect(html).toContain('data-testid="achievements-leiste"');
+    expect(html).toContain('data-testid="achievements-pp-farbe"');
     expect(html).not.toContain("Noch keine Vergabe");
   });
 

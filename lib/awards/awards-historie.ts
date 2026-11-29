@@ -62,7 +62,24 @@ export type AchievementsModell = {
   tagesbester: number;
   teambester: number;
   /** Eine Zeile je Saison der Laufbahn: Team, PP, Einsaetze, Awards der Saison. */
-  laufbahn: Array<{ seasonId: string; saison: string; teamName: string | null; pp: number | null; einsaetze: number | null; awards: number; tag: number; team: number }>;
+  laufbahn: Array<{
+    seasonId: string;
+    saison: string;
+    teamName: string | null;
+    pp: number | null;
+    einsaetze: number | null;
+    awards: number;
+    tag: number;
+    team: number;
+    /** Liga-relatives OVR des Schnappschusses und Aenderung zur Vorsaison. */
+    ovr: number | null;
+    ovrAenderung: number | null;
+    /** PP nach Farbe der Disziplinen (Archiv: `powPoints` ... `socPoints`), `null` ohne Daten. */
+    farben: { pow: number; spe: number; men: number; soc: number } | null;
+    icons: Array<{ emblem: string; stufe: AwardsStufe; label: string }>;
+  }>;
+  /** Eine Karte je Award und Stufe mit Zaehler (x N), Gold zuerst. */
+  karten: Array<{ awardId: string; label: string; emblem: string; stufe: AwardsStufe; n: number; saisons: string[]; text: string }>;
   /** Meisterschalen und Disziplin-Medaillen seiner Teams in den Saisons, in denen er dort gespielt hat. */
   mitDemTeam: { meister: number; gold: number; silber: number; bronze: number };
   /** Gibt es ueberhaupt schon eine archivierte Vergabe? false = Altstand oder erste Saison (nicht „nichts gewonnen“). */
@@ -77,6 +94,8 @@ export function baueAchievements(gameState: GameState, playerId: string): Achiev
   let teambester = 0;
   let hatVergabe = false;
   const laufbahn: AchievementsModell["laufbahn"] = [];
+  const kartenMap = new Map<string, AchievementsModell["karten"][number]>();
+  let ovrVorher: number | null = null;
   const mitDemTeam = { meister: 0, gold: 0, silber: 0, bronze: 0 };
 
   for (const s of saisons) {
@@ -103,10 +122,35 @@ export function baueAchievements(gameState: GameState, playerId: string): Achiev
       g.besteStufe = Math.min(g.besteStufe, z.stufe) as AwardsStufe;
       g.eintraege.push({ seasonId: s.seasonId, saison: saisonKurz(s.seasonId), stufe: z.stufe, text: z.text });
       gruppen.set(z.awardId, g);
+      const kk = `${z.awardId}|${z.stufe}`;
+      const k = kartenMap.get(kk) ?? { awardId: z.awardId, label: def.label, emblem: def.emblem, stufe: z.stufe, n: 0, saisons: [], text: z.text };
+      k.n += 1;
+      k.saisons.push(saisonKurz(s.seasonId));
+      k.text = z.text;
+      kartenMap.set(kk, k);
     }
     const zeile = getSnapshotPlayerPerformances(s).find((p) => p.playerId === playerId);
     if (zeile) {
-      laufbahn.push({ seasonId: s.seasonId, saison: saisonKurz(s.seasonId), teamName: zeile.teamName ?? null, pp: zeile.totalPoints ?? zeile.pps ?? null, einsaetze: zeile.appearances ?? null, awards: eigene.length, tag: tage.tag, team: tage.team });
+      const f = { pow: zeile.powPoints ?? 0, spe: zeile.spePoints ?? 0, men: zeile.menPoints ?? 0, soc: zeile.socPoints ?? 0 };
+      const ovr = zeile.ovr ?? null;
+      laufbahn.push({
+        seasonId: s.seasonId,
+        saison: saisonKurz(s.seasonId),
+        teamName: zeile.teamName ?? null,
+        pp: zeile.totalPoints ?? zeile.pps ?? null,
+        einsaetze: zeile.appearances ?? null,
+        awards: eigene.length,
+        tag: tage.tag,
+        team: tage.team,
+        ovr,
+        ovrAenderung: ovr != null && ovrVorher != null ? Math.round((ovr - ovrVorher) * 10) / 10 : null,
+        farben: f.pow + f.spe + f.men + f.soc > 0 ? f : null,
+        icons: eigene.flatMap((z) => {
+          const d = awardDef(z.awardId);
+          return d ? [{ emblem: d.emblem, stufe: z.stufe, label: d.label }] : [];
+        }),
+      });
+      if (ovr != null) ovrVorher = ovr;
       const teamId = zeile.teamId;
       if (teamId) {
         const platz = resolveSeasonSnapshotTeamRecords(s).find((t) => t.teamId === teamId);
@@ -121,7 +165,7 @@ export function baueAchievements(gameState: GameState, playerId: string): Achiev
     }
   }
   const reihe = [...gruppen.values()].sort((a, b) => a.besteStufe - b.besteStufe || b.gold + b.silber + b.bronze - (a.gold + a.silber + a.bronze) || a.label.localeCompare(b.label, "de"));
-  return { playerId, gruppen: reihe, gesamt, tagesbester, teambester, laufbahn: laufbahn.reverse(), mitDemTeam, hatVergabe };
+  return { playerId, gruppen: reihe, karten: [...kartenMap.values()].sort((x, y) => x.stufe - y.stufe || y.n - x.n || x.label.localeCompare(y.label, "de")), gesamt, tagesbester, teambester, laufbahn: laufbahn.reverse(), mitDemTeam, hatVergabe };
 }
 
 /* ================================================================================== Team: Medaillen */
