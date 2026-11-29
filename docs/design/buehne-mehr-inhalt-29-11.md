@@ -234,7 +234,8 @@ Speed-Schach 222 s.
    unter der Banner-Zone:
    - Showcase: über der Bühnenmitte.
    - Wettessen: zwischen Uhr und Tafel, die Esser bleiben frei.
-   - Speed-Schach: über der Miniatur-Reihe, das große Brett bleibt frei.
+   - Speed-Schach: unter dem großen Brett, über der Bedienleiste. Nach dem Merge mit #1800 (Arena füllt die Fläche) stieß sie
+     zuerst an die Bedienleiste; sie sitzt deshalb bei 72 % der Höhe statt 80 % (Bilder nach dem Merge neu aufgenommen).
 4. Die Teamnamen auf der Karte stießen an die Zahl. Jetzt stehen sie mit Abstand zur gemessenen Zahlbreite und werden auf die
    Kartenbreite gekürzt („Armageddon Afterma…“).
 5. „0 aufgetreten“ im Showcase-Kopf während Runde 2: Gezählt wird jetzt, wer die laufende Runde schon gezeigt hat (in der Pause

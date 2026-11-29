@@ -5,7 +5,7 @@
  "bilder": [
   {
    "name": "speed-schach-1710-wechsel-0.jpg",
-   "t": 10.83,
+   "t": 10.77,
    "pause": true,
    "zwischenstand": {
     "titel": "Brett 1 · nach Partie 1 von 3",
@@ -23,7 +23,7 @@
   },
   {
    "name": "speed-schach-1710-wechsel-1.jpg",
-   "t": 12.03,
+   "t": 11.97,
    "pause": true,
    "zwischenstand": {
     "titel": "Brett 1 · nach Partie 1 von 3",
@@ -41,10 +41,10 @@
   },
   {
    "name": "speed-schach-1710-block2-0.jpg",
-   "t": 14.93,
+   "t": 14.87,
    "pause": false,
    "zwischenstand": null,
-   "zeiger": 24,
+   "zeiger": 23,
    "laenge": 360
   }
  ],

@@ -5,7 +5,7 @@
  "bilder": [
   {
    "name": "speed-schach-2560-wechsel-0.jpg",
-   "t": 10.75,
+   "t": 10.77,
    "pause": true,
    "zwischenstand": {
     "titel": "Brett 1 · nach Partie 1 von 3",
@@ -23,7 +23,7 @@
   },
   {
    "name": "speed-schach-2560-wechsel-1.jpg",
-   "t": 11.95,
+   "t": 11.97,
    "pause": true,
    "zwischenstand": {
     "titel": "Brett 1 · nach Partie 1 von 3",
@@ -41,7 +41,7 @@
   },
   {
    "name": "speed-schach-2560-block2-0.jpg",
-   "t": 14.85,
+   "t": 14.87,
    "pause": false,
    "zwischenstand": null,
    "zeiger": 23,

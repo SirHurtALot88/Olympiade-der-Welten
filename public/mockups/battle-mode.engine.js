@@ -24088,8 +24088,8 @@
     if(!z||!(buehneT<z.bis)||done)return;
     const ein=Math.min(1,(buehneT-z.seit)/0.25), aus=Math.min(1,(z.bis-buehneT)/0.35), al=Math.max(0,Math.min(ein,aus));
     // Unter der Bauchbinden-Zone (Banner oben in der Bildmitte), ueber der Buehnenmitte (Sichtpruefung 29.11.).
-    // Schach: ueber der Miniatur-Reihe (das grosse Brett bleibt frei), Wettessen: zwischen Uhr und Tafel (die Esser bleiben frei).
-    const art=BB(), mitte=art.schach?0.80:art.wettessen?0.35:0.56;
+    // Schach: unter dem grossen Brett, ueber der Bedienleiste, Wettessen: zwischen Uhr und Tafel (die Esser bleiben frei).
+    const art=BB(), mitte=art.schach?0.72:art.wettessen?0.35:0.56;
     const bw=Math.min(W*0.46,560), bh=112, x=W/2-bw/2, y=Math.min(H-bh-4,Math.max(4,H*mitte-bh/2));
     ctx.save();
     ctx.globalAlpha=al;
