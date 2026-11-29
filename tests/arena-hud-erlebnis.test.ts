@@ -14,6 +14,7 @@ import {
   hudWertungsMass,
   hudZustand,
   parseStand,
+  duellVorn,
 } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
 import { arenaPpsQuantile, ppFuerArenaBoxscoreEintrag } from "@/lib/resolve/arena-pp-referenz";
 import { computeIndividualBoxscorePpsFromFixtureResults } from "@/lib/resolve/battle-mode-arena-team-points";
@@ -268,5 +269,57 @@ describe("Keine Verdeckung, eine Meldung zur Zeit (PM-Sichtpruefung 28.11.)", ()
     expect(motor).toContain('const tennisStand=BB().tennis?tennisRubberPunkte(u,false):null;');
     expect(motor).toContain('schrift(pz.eigen+(pz.eigen===1?" Punkt":" Punkte")');
     expect(motor).not.toContain('schrift((v>0?"+":"")+v+" Punkt"');
+  });
+});
+
+describe("Abgleich Arena-HUD, Runde 2 (29.11.)", () => {
+  const quelle = readFileSync(join(process.cwd(), "app/foundation/battle-arena/ArenaHudErlebnis.tsx"), "utf8");
+  const css = readFileSync(join(process.cwd(), "app/foundation/battle-arena/arena-hud-erlebnis.css"), "utf8");
+  const motor = readFileSync(join(process.cwd(), "public/mockups/battle-mode.engine.js"), "utf8");
+  it("1. Zeitfahren: der Stand steht im gebuchten Mass (Punktesumme), Zeitsummen nur als Info", () => {
+    // Der Motor sagt dem HUD, welches Mass gilt; Buchung (spieleBahn) und HUD lesen dieselben `seiten` aus bahnTeamstand().
+    expect(motor).toContain("basis.einMass=!!(st&&st.einMass);");
+    expect(motor).toContain('basis.zeitMass=BA().wertung==="zeit"&&!(st&&st.einMass);');
+    expect(quelle).toContain('const zahlA = stand.zeitMass ? (zeitSummen ? zeitSummen[1]!.trim() : "–") : zahlen ? zahlText(zahlen[0]) : "–";');
+    expect(quelle).toContain("`${fuehrtKurz} führt · ${de1(Math.abs(zahlen[0] - zahlen[1]))} Pkt`");
+    expect(quelle).toContain('className="zinfo"');
+  });
+  it("2. Team-Score-Band: Balkenlaenge nach dem gebuchten Mass, Abschnitte als Anteil am Impact beschriftet", () => {
+    expect(quelle).toContain("(zahlen![t]! / mxMass) * 100");
+    expect(quelle).toContain("Balken = Stand der Wertung · Abschnitte = Anteil am Impact des Teams");
+  });
+  it("3. Tennis: Doppel heisst Doppel, Leinwand zaehlt Duelle wie das HUD, beide Seiten zeigen dasselbe Duell gross", () => {
+    expect(quelle).toContain('duell.a.length > 1 || duell.b.length > 1 ? "Doppel"');
+    expect(quelle).toContain("if (fokusBrett != null) return l.find((x) => x.brett === fokusBrett)?.key ?? null;");
+    expect(motor).toContain('(tnDoppel?"Doppel · ":"")+"Duell "+(Math.max(0,tnSchluessel.indexOf(tnDuell))+1)+" von "+tnSchluessel.length');
+  });
+  it("4. Wertungsband: der Satz bricht zweizeilig um statt abgeschnitten zu werden", () => {
+    expect(css).toMatch(/\.mass \.satz\{white-space:normal;[^}]*-webkit-line-clamp:2/);
+  });
+  it("5. Spieler ohne Portraet: Initialen statt leerem Feld", () => {
+    expect(quelle).toContain('<span className={`por leerb ini ${cls ?? ""}`} aria-hidden="true">{initialen(name)}</span>');
+    expect(quelle).not.toContain('style.visibility = "hidden"');
+    expect(quelle).not.toMatch(/<Por src=\{[^}]+\} \/>/);
+  });
+  it("6. Leistungsblatt: Spaltenbreiten in --r (Kopf und Zeilen gleich), volle Breite, Zustands-Chips", () => {
+    expect(quelle).toContain('["imp", "Impact", "calc(4.4*var(--r))", true]');
+    expect(quelle).not.toMatch(/\["imp", "Impact", "[\d.]+em"/);
+    expect(css).toContain('.oly-hud-erlebnis .bogen[data-blatt="leistung"]{left:calc(.8*var(--r));right:calc(.8*var(--r))}');
+  });
+  it("7. wer sein Duell gewinnt oder vorn liegt, laeuft nicht \"nicht\" (hoechstens unter Wert)", () => {
+    expect(duellVorn({ status: "fertig", stand: [8, 2], punkte: 1 }, 0)).toBe(true);
+    expect(duellVorn({ status: "fertig", stand: [8, 2], punkte: 1 }, 1)).toBe(false);
+    expect(duellVorn({ status: "live", stand: [2, 6], punkte: 0 }, 1)).toBe(true);
+    expect(duellVorn({ status: "live", stand: [3, 3], punkte: 0.5 }, 0)).toBe(false);
+    expect(duellVorn({ status: "offen", stand: null, punkte: null }, 0)).toBe(false);
+    expect(quelle).toContain('if (d && duellVorn(d, x.seite)) x.zustand = "schw";');
+  });
+  it("8. Bahn: Schwebetexte werden ausgeduennt (hoechstens 4, je Text 2), nur beim Zeichnen", () => {
+    expect(motor).toContain("const BAHN_FLOAT_MAX=4,BAHN_FLOAT_JE_TEXT=2;");
+    expect(motor).toContain("if(!bahnFloatZeigen.has(f))continue;");
+  });
+  it("9. Zeitfahren: Rampenuhr und Hot Seat stehen mittig oben, nicht in den Ecken unter den Kartenspalten", () => {
+    expect(motor).toContain("const x0=Math.max(10,W/2-(w+(hsT?12+tw:0))/2);");
+    expect(motor).not.toContain("zfRundRechteck(10,ky,w,24,6)");
   });
 });
