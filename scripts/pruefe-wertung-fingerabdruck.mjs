@@ -20,7 +20,7 @@
 // TAKESHI-KURS (29.11., docs/design/spieldauer-runde2-29-11.md): GESAMT `cb73ac02bd42` (93); gegenueber main `eef83f8b7a61` bewegen sich
 // NUR `spiele takeshis-castle 1|7|42` und `spieleBahnPod takeshis-castle`. Der alte Kurs als `TAKESHI-KURS-ALT 1a566bff70bd` (4 Zeilen, je
 // Zeile der alte Wert) AUSSERHALB von GESAMT.
-// BUEHNE MEHR INHALT (29.11., docs/design/buehne-mehr-inhalt-29-11.md): GESAMT `fc1231f26bd0` (93); gegenueber `eef83f8b7a61` bewegen
+// BUEHNE MEHR INHALT (29.11., docs/design/buehne-mehr-inhalt-29-11.md): GESAMT `04d6b45ae3ee` (93); gegenueber `cb73ac02bd42` bewegen
 // sich NUR `spiele showcase|wettessen|speed-schach 1|7|42` und `spieleBuehneDuell speed-schach 1|7|42`. Der Einzelblock als
 // `BUEHNE-INHALT-ALT 35fd8a95e19f` (18 Zeilen, je Zeile der alte Wert) AUSSERHALB von GESAMT; WERTUNGSMODUS-ANDERS -> `e61a20af68eb`,
 // WERTUNGSMODUS-HEUTE -> `c60fd628636c` (nur Showcase-/Wettessen-Zeilen); EIN-MASS-ALT rechnet mit einem Block und bleibt `452d4b4e64e0`.

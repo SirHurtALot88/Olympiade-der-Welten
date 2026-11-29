@@ -137,7 +137,7 @@ describe("Takeshi-Kurs: Stempel je Saison", () => {
     // Jede andere Disziplin traegt das Feld nicht (Umschlag Zeichen fuer Zeichen wie vorher).
     expect(arenaFormatByDisciplineId(lang, "md-1", "staffel")?.takeshiKurs).toBeUndefined();
     expect(arenaFormatByDisciplineId(lang, "md-1", "time-trial")?.takeshiKurs).toBeUndefined();
-    expect(arenaFormatByDisciplineId(lang, "md-1", "speed-schach")).toBeUndefined();
+    expect(arenaFormatByDisciplineId(lang, "md-1", "football")).toBeUndefined();
     // Der Bahn-Pod-Runner (Liga-Buchung) bekommt denselben Wert; die Staffel bleibt ohne Umschlag.
     expect(bahnPodFormatUmschlag(alt, "takeshis-castle", "md-2")).toEqual({ takeshiKurs: "alt" });
     expect(bahnPodFormatUmschlag(lang, "takeshis-castle", "md-1")).toEqual({ takeshiKurs: "lang" });
