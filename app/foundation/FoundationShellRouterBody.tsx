@@ -208,8 +208,8 @@ const FoundationSeasonV2Panel = dynamic(() => import("@/app/foundation/season-v2
   ssr: false,
   loading: () => <FoundationPanelSkeleton variant="seasonV2" label="Saisonstand wird geladen…" />,
 });
-const FoundationPlayersTableNewLook = dynamic(
-  () => import("@/app/foundation/players-table/FoundationPlayersTableNewLook"),
+const SpielerModern = dynamic(
+  () => import("@/app/foundation/spieler-modern/SpielerModern"),
   {
     ssr: false,
     loading: () => <FoundationPanelSkeleton label="Spielerliste wird geladen…" />,
@@ -423,6 +423,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   foundationHistoryV2HostProps,
   foundationSeasonPreviewHostProps,
   foundationTeamsViewHostProps,
+  foundationSpielerModernProps,
   foundationTrainingCompactHostProps,
   foundationWarningInboxItems,
   gameFlowActionStep,
@@ -2828,26 +2829,16 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           />
 
           {activeView === "players" ? (
-            <FoundationPlayersTableNewLook
+            <SpielerModern
+              {...foundationSpielerModernProps}
               rows={sortedPlayersTableRows}
               gameState={gameState}
-              leaguePlayerHeatPools={leaguePlayerHeatPools}
-              sortState={tableSorts.playersTable}
-              onToggleSort={(columnKey: string) => toggleTableSort("playersTable", columnKey)}
               playerScope={playerScope}
-              onChangeScope={(scope: PlayerTableScope) => {
-                setPlayerScope(scope);
-                if (scope === "free_agents") {
-                  setPlayerTeamFilter("ALL");
-                }
-              }}
-              teams={gameState.teams}
+              onChangeScope={() => setPlayerScope("all")}
               playerTeamFilter={playerTeamFilter}
               onChangeTeamFilter={setPlayerTeamFilter}
               playerClassFilter={playerClassFilter}
-              playerClassOptions={playerClassOptions}
               onChangeClassFilter={setPlayerClassFilter}
-              playerBracketCounts={playerBracketCounts}
               openPlayerDrawerById={openPlayerDrawerById}
               openTeamProfileById={openTeamProfileById}
             />

@@ -880,13 +880,6 @@ const FoundationDebugGameStatePanel = dynamic(
   () => import("@/app/foundation/debug/FoundationDebugGameStatePanel"),
   { ssr: false },
 );
-const FoundationPlayersTablePanel = dynamic(
-  () => import("@/app/foundation/players-table/FoundationPlayersTablePanel"),
-  {
-    ssr: false,
-    loading: () => <FoundationPanelSkeleton variant="default" label="Spielerliste wird geladen…" />,
-  },
-);
 
 const FOUNDATION_SEASON_SNAPSHOTS_ENDPOINT = "/api/season/snapshots";
 
@@ -12629,6 +12622,14 @@ export function useFoundationShellRouterBodyScope({
     }
   }
 
+  // SPIELER-SEITE (29.11.): Betrachter-Team (`activeManagerTeamId`, nie „das erste menschliche Team“), Besitzer der Merkliste und der
+  // Schreibweg der Merkliste (lokal, der Autosave nimmt ihn mit - wie in der Team-Ansicht).
+  const foundationSpielerModernProps = {
+    viewerTeamId: activeManagerTeamId ?? null,
+    activeOwnerId,
+    setGameState,
+  };
+
   const foundationTeamsViewHostProps: Omit<FoundationTeamsViewHostProps, "selectedTeam"> = {
     // Schluessel der Merkliste (Lesezeichen auf Teams und Spielern). Ohne dieses Feld faellt
     // die Ansicht auf den Standardbesitzer zurueck — im Koop schriebe Franky dann in Chris'
@@ -13730,6 +13731,7 @@ export function useFoundationShellRouterBodyScope({
     foundationHistoryV2HostProps,
     foundationSeasonPreviewHostProps,
     foundationTeamsViewHostProps,
+    foundationSpielerModernProps,
     foundationCockpitHostProps,
     foundationPrizeFinanceShellHostProps,
     foundationRanksHostProps,

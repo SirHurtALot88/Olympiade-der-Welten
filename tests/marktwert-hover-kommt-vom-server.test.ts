@@ -29,7 +29,7 @@ const zeilenbauer = readFileSync(
   "utf8",
 );
 const tabelle = readFileSync(
-  join(process.cwd(), "app/foundation/players-table/FoundationPlayersTableNewLook.tsx"),
+  join(process.cwd(), "app/foundation/spieler-modern/SpielerModern.tsx"),
   "utf8",
 );
 
@@ -51,16 +51,16 @@ describe("Marktwert-Hover · die Kette vom Server bis zur Zelle", () => {
   });
 
   it("haengt den Hover an die MW-Zelle und nicht an eine andere", () => {
-    expect(tabelle).toContain("renderMarketValuePanel");
-    expect(tabelle).toContain("panel={renderMarketValuePanel({");
-    expect(tabelle).toContain("herleitung: row.marketValueBreakdown");
+    expect(tabelle).toContain("marktwertTafel");
+    expect(tabelle).toContain("marktwertTafel(z.name, z.row.marketValueBreakdown");
+    expect(tabelle).toContain("z.row.marketValueBreakdown");
   });
 
   it("zieht die 222-KB-Rangtabelle NICHT in den Client-Pfad", () => {
     for (const [name, quelltext] of [
       ["use-player-directory-slice.ts", hook],
       ["use-foundation-cross-tab-player-directory.ts", zeilenbauer],
-      ["FoundationPlayersTableNewLook.tsx", tabelle],
+      ["SpielerModern.tsx", tabelle],
     ] as const) {
       expect(quelltext, `${name} zieht die Rangtabelle in den Client`).not.toContain(
         "loadPlayerFormulaSources",

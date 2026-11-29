@@ -25,22 +25,23 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-const quelle = readFileSync(join(process.cwd(), "app/foundation/players-table/FoundationPlayersTableNewLook.tsx"), "utf8");
+const quelle = readFileSync(join(process.cwd(), "app/foundation/spieler-modern/SpielerModern.tsx"), "utf8");
+const modell = readFileSync(join(process.cwd(), "app/foundation/spieler-modern/spieler-modell.ts"), "utf8");
 
-/** Der Zellen-Block der VK-Wert-Spalte — sonst prueft man die Nachbarspalten mit. */
 const zelle = (() => {
-  const start = quelle.indexOf('{isColumnVisible("mw") ? (');
+  const start = quelle.indexOf('    mw: {\n      key: "mw"');
   expect(start).toBeGreaterThanOrEqual(0);
-  const ende = quelle.indexOf('{isColumnVisible("salary") ? (', start);
+  const ende = quelle.indexOf("    geh: {", start);
   expect(ende).toBeGreaterThan(start);
-  return quelle.slice(start, ende);
+  // Der Zellen-Tooltip steht in `mwTitel` (gleiche Datei), die Zelle selbst im Spalten-Eintrag.
+  return quelle.slice(start, ende) + quelle.slice(quelle.indexOf("function mwTitel("), quelle.indexOf("/* ------------------------------------------------------------------ Hauptkomponente */"));
 })();
 
 describe("Der Chip neben dem VK-Wert ist nachrechenbar", () => {
   it("zeigt VK-Wert minus Marktwert", () => {
     // Die Differenz kommt aus der einen Rechenstelle: VK − MW (`resolveMwVkAnzeige`), Klammer-Format `formatMwVkDifferenz`.
-    expect(zelle).toContain("mwDifferenz.delta");
-    expect(quelle).toContain("vkBrutto: row.sellPreview?.grossSalePrice");
+    expect(zelle).toContain("d.delta");
+    expect(modell).toContain("vkBrutto: row.sellPreview?.grossSalePrice");
   });
 
   it("rechnet NICHT mehr mit dem Rest-Buyout, der in der Zeile nirgends steht", () => {
@@ -63,7 +64,7 @@ describe("Der Chip neben dem VK-Wert ist nachrechenbar", () => {
     expect(zelle).toContain("Rest-Buyout von");
     expect(zelle).toContain("netto.");
     expect(zelle).toContain("Gegenüber dem gezahlten Kaufpreis");
-    expect(zelle).toContain("row.sellPreview.profitVsPurchase");
+    expect(zelle).toContain("s.profitVsPurchase");
   });
 
   it("laesst den Chip weg, wenn kein Marktwert vorliegt, statt gegen 0 zu rechnen", () => {
@@ -79,7 +80,7 @@ describe("Der Chip neben dem VK-Wert ist nachrechenbar", () => {
   });
 
   it("erklaert die Spalte im Kopf-Tooltip so, wie sie jetzt rechnet", () => {
-    const kopf = quelle.slice(quelle.indexOf('id: "mw"'), quelle.indexOf('id: "salary"'));
+    const kopf = quelle.slice(quelle.indexOf('key: "mw"'), quelle.indexOf('key: "geh"'));
     // „Saison-MW" statt „Marktwert" seit Report zuxbr3: gerechnet wird gegen den zum Saisonende
     // eingefrorenen Wert, nicht gegen den laufenden im Spielerprofil. Die Rechnung ist dieselbe
     // geblieben — nur hiessen beide Groessen vorher gleich.

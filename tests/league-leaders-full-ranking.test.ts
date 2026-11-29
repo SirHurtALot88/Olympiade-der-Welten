@@ -146,7 +146,7 @@ describe("Die Oberflaeche nutzt die volle Liste auch wirklich", () => {
     expect(komponente).toContain('layout = "drawer"');
     for (const datei of [
       "app/foundation/season-v2/SeasonStandingsNewLook.tsx",
-      "app/foundation/players-table/FoundationPlayersTableNewLook.tsx",
+      "app/foundation/spieler-modern/SpielerModern.tsx",
     ]) {
       expect(readFileSync(join(process.cwd(), datei), "utf8"), `${datei} unerwartet umgestellt`).not.toContain(
         'layout="modal"',
