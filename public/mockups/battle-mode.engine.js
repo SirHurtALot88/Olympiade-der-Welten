@@ -49972,7 +49972,7 @@
     if(huellePfad("huegel",84)){ ctx.fillStyle=M("boden_hang","#7a5a2a"); ctx.fill(); }
     ell(hHof,M("boden_pflaster","#a08050"));
     // KURS WEIT: der BURGHOF als Kopfsteinpflaster-Flaeche hinter dem Aussentor (x ab 1,0 W) bis zum Ostwall, unter der Zinnenmauer.
-    if(BA().innenhof){ const hx0=W-24, hy0=H*0.36;
+    if(BA().innenhof){ const hx0=W*0.78, hy0=H*0.36;   // ab dem linken Burgfluegel (x = 1,10 W - 370 px), sonst bleibt unter der Mauer ein Wiesenstreifen
       ctx.fillStyle=M("boden_pflaster","#a08050"); ctx.fillRect(hx0,hy0,WW-hx0+W,H*1.2);
       ctx.strokeStyle="rgba(50,32,16,.22)"; ctx.lineWidth=1; ctx.beginPath();
       for(let x=hx0+40;x<WW+W;x+=72){ ctx.moveTo(x,hy0); ctx.lineTo(x,H+90); }
@@ -50119,7 +50119,7 @@
       // KURS WEIT: die Zinnenmauer des Hofs laeuft von den Burgfluegeln nach Osten bis zum Ostwall, Tuerme und Banner alle 480 px;
       // am Aussentor (Uebergang von Abschnitt 1 zu 2) stehen Turm, Torbalken und Banner.
       if(BA().innenhof){
-        for(let x=bx+48+320*1+160;x<WW+W*0.1;x+=160)ctx.drawImage(mw,Math.round(x),top+86);
+        for(let x=bx+48+320;x<WW+W*0.1;x+=160)ctx.drawImage(mw,Math.round(x),top+86);
         for(let x=bx+48+320+480;x<WW+40;x+=480){ ctx.drawImage(tw,Math.round(x-48),top-8);
           if(aDa("deko_banner")){const bn=aBild.deko_banner; ctx.drawImage(bn,0,0,96,80,Math.round(x-48),top+60,96,80);} }
         ctx.drawImage(tw,Math.round(WW-70),top-8);

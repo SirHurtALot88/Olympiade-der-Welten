@@ -142,13 +142,30 @@ Nach der ersten Saison mit „weit“ aus echten Spielständen neu ziehen (`zieh
 
 Alle übrigen Zeilen und Schutzsummen sind byte-gleich zu main (Zeile für Zeile verglichen).
 
-## 6. Abgleich im echten Spiel
+## 6. Abgleich mit dem laufenden Spiel
 
-Dev-Server mit `OLY_AUTO_EXPORT_SAVES=0 OLY_AUTO_EXPORT_PUSH=0 IS_WEBPACK_TEST=1 NODE_OPTIONS=--max-old-space-size=6144` auf einer Kopie des
-`live-save`-Abbilds (Stand „Oly New Game Custom 19.11.2026“, Spieltag auf Spieltag 3 gestellt, Stempel `takeshiKurs: weit`), Aufnahmen mit
-`scripts/screenshot-arena-hud-app.ts` unter `flock /tmp/oly-aufnahme.lock`.
+**Ehrlich vorweg:** Die Aufnahmen kommen von der Motor-Seite `public/mockups/battle-mode.html` (dieselbe Engine und derselbe Vierer-Pod mit den Live-Kadern, wie sie
+die App einbettet), nicht aus der App-Oberfläche. Der Versuch in der App (Dev-Server auf einer Kopie des `live-save`-Abbilds, Spieltag 3 = Takeshi, mit
+`scripts/screenshot-arena-hud-app.ts`) blieb bei „Noch nicht startklar“ stehen: die Arena startet erst, wenn alle 32 Teams ihre Taktik gespeichert haben; das
+Durchklicken bis dahin (und ein Container-Neustart) war in dieser Runde nicht mehr zu schaffen. **Offen:** eine Aufnahme aus der App bei 1920 × 1080 und 2560 × 1440
+mit gespeicherten Taktiken. Die Engine-Aufnahmen zeigen Kurs, Kamera, Hof und Anzeige-Tempo vollständig; das Arena-HUD der App (Vollfläche) ist nicht Teil dieses Baus.
 
-BILDER
+Aufnahmen k = 6, Saat 1, Tempo 1×, Zeit seit Anpfiff (`docs/design/takeshi-langer-kurs-30-11/`, je bei 1920 × 1080 und 2560 × 1440):
+
+| Zeit | 1920 × 1080 | 2560 × 1440 | zeigt |
+|---|---|---|---|
+| 0:06 | `1920-k6-t006.png` | `2560-k6-t006.png` | Start am Torii, Abschnitt 1 |
+| 0:50 | `1920-k6-t050.png` | `2560-k6-t050.png` | Ende Abschnitt 1: Steg über den See, Aussentor, Hof und Burg im Anschnitt |
+| 1:50 | `1920-k6-t110.png` | `2560-k6-t110.png` | Abschnitt 2: Burghof, Zinnenmauer, Türme, zwei Bahnen |
+| 3:45 | `1920-k6-t225.png` | `2560-k6-t225.png` | Ziel: Zieleinlauf, letzter Läufer scheidet vor dem Tor aus |
+
+**Korrekturschleife** (jede Abweichung gesehen und behoben): (1) Die erste Fassung zeigte unter der Zinnenmauer einen Wiesenstreifen links der Hofkante → das
+Pflaster beginnt jetzt am linken Burgflügel (x = 0,78 W). (2) Zwischen Burgflügel und Hofmauer fehlten 160 px Mauer (Startwert der Mauerkachel um eine Kachel zu weit
+rechts) → Lücke geschlossen, die Mauer läuft bis zum Ostwall durch. (3) Die Kamera klemmte an der Welt von 1 W; jetzt an der Weltbreite 2,2 W, mit Zoom bis 0,85,
+damit das Feld im Hof nicht aus dem Bild läuft. (4) Der Deckel von 60 s kappte das Rennen bei 132 s → `bahnDeckelSek()`. **Liste drin / angepasst / fehlt:**
+drin: zwei Abschnitte, Aussentor, Burghof, mitlaufende Kamera, Zinnenmauer mit Türmen und Bannern, Außenwiese nur in Abschnitt 1; angepasst: Außentor als Turm plus
+Torbalken (kein Doppelflügel-Sprite vorhanden); fehlt: eigene Hof-Kulissen (Brunnen, Galerie, Fackeln, siehe Offene Punkte). Kein Seitenscroll, keine
+Überlappung der HUD-Tafel mit dem Kurs in den Aufnahmen.
 
 ## 7. Offene Punkte
 
