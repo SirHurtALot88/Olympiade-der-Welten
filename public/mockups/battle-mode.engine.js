@@ -24321,7 +24321,7 @@
   // vorhandenen Geometrie bleibt, s. Kommentare an den beiden Aufrufstellen.
   const buehneTauziehVersatz=(v,maxV,maxPx)=>maxV>0?maxPx*Math.max(-1,Math.min(1,v/maxV)):0;
 
-  let TEILNEHMER=[], buehneT=0, buehneZeiger=0, buehneQueue=[], buehneAkt=0;
+  let TEILNEHMER=[], buehneT=0, buehneUhrAbzug=0, buehneZeiger=0, buehneQueue=[], buehneAkt=0;
   // SANDSACK-FINALE (Paket 1, Opus-Konzept 03.10., docs/design/gewichtheben-sandsack-rennen-
   // opus-konzept-03-10.md): das Ergebnis des siebten Mannschaftspunkts nach den sechs Hantel-
   // Duellen. NULL ausserhalb von Gewichtheben und vor jedem bauBuehne()-Aufruf (Reset dort).
@@ -25338,7 +25338,7 @@
     art.rundenN=2*N;
   }
   function bauBuehne(saat){
-    seed=normalisiereSaat(saat); kontaktStromSaeen(saat); buehneT=0; done=false; TEILNEHMER=[]; buehneZeiger=0; buehneAkt=0;
+    seed=normalisiereSaat(saat); kontaktStromSaeen(saat); buehneT=0; buehneUhrAbzug=0; done=false; TEILNEHMER=[]; buehneZeiger=0; buehneAkt=0;
     buehneGruppenGroesse=1;
     // W-F2 ("Menue des Spieltags", Fable-Ideen Buehne-Auftritt Paket 3 (01.10.), Klasse A):
     // EIN Gericht pro Spiel, aus der ROHEN, NOCH UNVERBRAUCHTEN Saat gehasht -- bewusst
@@ -26211,6 +26211,7 @@
   // BUEHNE MEHR INHALT (29.11.): ZWISCHENSTAND zwischen zwei Bloecken -- eine Ticker-/Bauchbinden-Zeile und eine Karte auf der
   // Leinwand (zeichneBuehneZwischenstand()), solange die Pause laeuft (plus 0,6 s Nachlauf). Liest nur bereits Gezeigtes
   // (buehneStand(), schachMatchStandLaufend()) -- gezeigt = gebucht, kein rr(), keine Punkte.
+  function buehneAnzeigeT(){ return (buehneT-buehneUhrAbzug)*zeitFaktor(); }
   function buehneZwischenstandStarten(info){
     const art=BB(); if(!info)return;
     const k=info.block, P=bnBloecke(art);
@@ -32799,6 +32800,9 @@
     // Animationsuhr (keine Wertung liest sie), und nach `done` laeuft ohnehin nur noch der
     // praesentationale Pfad; die Tick-Folge bis `done` bleibt unberuehrt.
     if(done){ for(const u of TEILNEHMER)if(u.lunge>0)u.lunge=Math.max(0,u.lunge-dt); buehnenBewegung(dt); return; }
+    // ZWISCHENSTAND-TAFEL (30.11.): solange die Blocktafel steht, passiert auf der Buehne nichts -- die GEZEIGTE Uhr haelt dann an
+    // (`buehneUhrAbzug` sammelt die Pausensekunden, `buehneAnzeigeT()` zieht sie ab). Reine Anzeige, buehneT und Buchung bleiben.
+    buehneUhrAbzug+=Math.max(0,Math.min(dt,buehneBlockPauseBis-buehneT));
     buehneT+=dt;
     for(const u of TEILNEHMER)if(u.lunge>0)u.lunge=Math.max(0,u.lunge-dt);
     buehneAkt-=dt;
@@ -36054,7 +36058,7 @@
     // die Buehnen-Uhr dadurch 4x/1,6x zu langsam (gemessen: Gewichtheben 7:11 Sendezeit endet
     // bei "1:50", Fechten 1:35 bei "0:59"). `*zeitFaktor()` bringt sie auf dasselbe Muster;
     // fuer jede Buehne ohne ZEIT_DEHNUNG-Eintrag (Faktor 1) aendert sich dadurch nichts.
-    const buehneTAnzeige=buehneT*zeitFaktor();
+    const buehneTAnzeige=buehneAnzeigeT();
     if(BB().wettessen){
       // ZWEI UHREN GLEICHZEITIG (Audit-Fund, Bild 11): der Bug zeigte "0:37" (rohe buehneT-
       // Sekunden), die Leinwand gleichzeitig die grosse, dramatische "10:00-Uhr" (Chris'
@@ -51570,7 +51574,10 @@
     // schrumpft"). Eigenes Band ueber der Burgpunkte-Zeile, damit keins der beiden
     // ueberfuellt. Reine Anzeige -- liest nur u.raus/u.fertig/u.seite, die stepSpurt fuer
     // die Wertung (rennFertig/burgwertung) ohnehin fuehrt.
-    {
+    // IM HUD-MODUS (30.11.) steht der Stand einmal im React-HUD (Burgpunkte nach Team, "noch N im Rennen"); das untere Band
+    // wuerde dort eine zweite, anders geordnete Zeile zeigen. Ohne HUD bleibt es.
+    const bandAus=hudErlebnisTraegtPod();
+    if(!bandAus){
       const nochN=LAEUFER.filter(u=>u.fertig==null).length;
       ctx.fillStyle="rgba(8,10,14,.55)"; ctx.fillRect(W/2-230,H-92,460,34);
       setzeFont(ctx,"700 15px 'RaniraSeason',Georgia,'Times New Roman',serif"); ctx.textAlign="center"; ctx.textBaseline="middle";
@@ -51609,6 +51616,7 @@
       ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.85)"; ctx.strokeText(txt,W/2,H-116);
       ctx.fillStyle="#f2e9d8"; ctx.fillText(txt,W/2,H-116);
     }
+    if(!bandAus){
     ctx.fillStyle="rgba(8,10,14,.62)"; ctx.fillRect(W/2-230,H-50,460,44);
     ctx.textAlign="center";ctx.textBaseline="middle";setzeFont(ctx,"700 20px 'RaniraSeason',Georgia,'Times New Roman',serif");
     ctx.lineWidth=4;ctx.strokeStyle="rgba(8,10,14,.85)";ctx.lineJoin="round";
@@ -51617,6 +51625,8 @@
       ?"Burgpunkte  "+Array.from({length:bahnSeitenN()},(_,s)=>bp(s).toFixed(1).replace(".",",")).join(" · ")
       :"Burgpunkte  "+bp(0).toFixed(1).replace(".",",")+" : "+bp(1).toFixed(1).replace(".",",");
     ctx.strokeText(bpTxt,W/2,H-35); ctx.fillStyle="#f2e9d8"; ctx.fillText(bpTxt,W/2,H-35);
+    }
+    ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.lineWidth=4; ctx.strokeStyle="rgba(8,10,14,.85)"; ctx.lineJoin="round";
     setzeFont(ctx,"400 9px 'RaniraSeason',Georgia,'Times New Roman',serif"); ctx.lineWidth=3;
     const leg=(bahnKursName?"Kurs „"+bahnKursName+"“ · ":"")
       +"je Falle 1–3 Sterne nach Schwierigkeit, davon hält der passende Skill seinen Anteil · Sturz kostet die halbe Falle · Ziel bringt Bonus nach Platz";
@@ -64583,7 +64593,7 @@
     // Ticker eine Zeit, die der sichtbaren Kopfzeilen-Uhr klar hinterherhinkt (gemessen:
     // Hockey-Ticker "4:00 Schlusssirene" nach rund 8 Sendeminuten). Bei zeitFaktor()===1
     // (kein Dehnungsfaktor fuer diese Disziplin) aendert sich sichtbar nichts.
-    const anzeigeT=istFeldspiel(disc)?fsT*zeitFaktor():istBuehne(disc)?buehneT*zeitFaktor():istBahn(disc)?rennT*zeitFaktor():t*zeitFaktor();
+    const anzeigeT=istFeldspiel(disc)?fsT*zeitFaktor():istBuehne(disc)?buehneAnzeigeT():istBahn(disc)?rennT*zeitFaktor():t*zeitFaktor();
     // MINUTENUMBRUCH (Welle-2-Fund, time-trial-einzelzeitfahren-wertung-plan-05-09.md
     // Abschnitt 1.5): vorher immer "0:"+Sekunden ohne Ueberlauf — auf der Bahn stand dort
     // "0:66"/"0:99", waehrend die Kopfzeile (updateHudBahn) korrekt "1:39" zeigt. Dieselbe
@@ -75027,12 +75037,12 @@
       sichern:()=>({disc, buehneDisc, TEILNEHMER, buehneT, buehneZeiger, buehneQueue, buehneAkt, done, LASTEN_FINALE, SANDSACK_WEGC, SANDSACK_PAR_FILM, SANDSACK_PAR_SZENE, kontaktSeed,
         inhaltBloecke:BUEHNE_ART[buehneDisc]&&BUEHNE_ART[buehneDisc].rundenNBasis!=null?BUEHNE_ART[buehneDisc].bloecke:null,
         hebenVersuche:buehneDisc==="gewichtheben"&&BUEHNE_ART[buehneDisc]?BUEHNE_ART[buehneDisc].rundenN/2:null,
-        blockZustand:{buehneBlockGrenzen, buehneBlockPauseBis, buehneBlockPauseGedient, buehneZwischenstand}}),
+        blockZustand:{buehneBlockGrenzen, buehneBlockPauseBis, buehneBlockPauseGedient, buehneZwischenstand, buehneUhrAbzug}}),
       zurueck:(a)=>{disc=a.disc; buehneDisc=a.buehneDisc; TEILNEHMER=a.TEILNEHMER; if(a.kontaktSeed!=null)kontaktSeed=a.kontaktSeed;
                     if(a.inhaltBloecke!=null)buehneInhaltAnwenden(a.buehneDisc,a.inhaltBloecke);
                     if(a.hebenVersuche!=null)spielzeitHebenAnwenden(a.buehneDisc,a.hebenVersuche);
                     if(a.blockZustand){ buehneBlockGrenzen=a.blockZustand.buehneBlockGrenzen; buehneBlockPauseBis=a.blockZustand.buehneBlockPauseBis;
-                      buehneBlockPauseGedient=a.blockZustand.buehneBlockPauseGedient; buehneZwischenstand=a.blockZustand.buehneZwischenstand; }
+                      buehneBlockPauseGedient=a.blockZustand.buehneBlockPauseGedient; buehneZwischenstand=a.blockZustand.buehneZwischenstand; buehneUhrAbzug=a.blockZustand.buehneUhrAbzug||0; }
                     buehneT=a.buehneT; buehneZeiger=a.buehneZeiger; buehneQueue=a.buehneQueue;
                     buehneAkt=a.buehneAkt; done=a.done; LASTEN_FINALE=a.LASTEN_FINALE;
                     SANDSACK_WEGC=a.SANDSACK_WEGC??null;
@@ -77405,7 +77415,7 @@
       } finally { M.zurueck(g); }
     },
     // Live-Stand des laufenden Buehnen-Spiels (Sichtpruefung): Buehnenzeit, Pause, Zwischenstand-Einblendung.
-    buehneLaufStand:()=>({t:buehneT, done, zeiger:buehneZeiger, laenge:buehneQueue.length,
+    buehneLaufStand:()=>({t:buehneT, uhrAbzug:buehneUhrAbzug, anzeigeT:buehneAnzeigeT(), done, zeiger:buehneZeiger, laenge:buehneQueue.length,
       pause:buehneT<buehneBlockPauseBis, zwischenstand:buehneZwischenstand&&buehneT<buehneZwischenstand.bis?{...buehneZwischenstand}:null,
       grenzen:buehneBlockGrenzen?[...buehneBlockGrenzen.keys()]:[]}),
     // SPIELZEIT-REGEL (30.11., s. SPIELZEIT_KONSTANTE) -- MESSHEBEL: spielzeit("alt"|"kurz") setzt die Regel ausdruecklich (vor dem Kader-Umschlag),
