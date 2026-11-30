@@ -25,7 +25,7 @@ Die Regel reist im Kader-Umschlag als `formatByDisciplineId.spielzeit` zu Host, 
 |---|---|---|---:|
 | Basketball | 370 / 360 / 366 / 350 / 358 | 250 / 238 / 242 / 244 / 242 | 244 s |
 | Gewichtheben | 144 / 218 / 294 / 368 / 442 | 94 / 144 / 194 / 244 / 294 | 292 s |
-| Spurt-Hatz | 134 / 302 / 470 / 636 / 804 | 124 / 274 / 274 / 274 / 274 | siehe Tabelle unten |
+| Spurt-Hatz | 134 / 302 / 470 / 636 / 804 | 124 / 274 / 274 / 274 / 274 | siehe Abschnitt 7 |
 | Hockey | 484 (alle k) | 484 (alle k, offen) | |
 
 Gewichtheben k=6 liegt mit 292 s knapp über dem Wunschband 220 bis 280 s, aber unter 300 s (Chris: 3 bis 5 Minuten). Weniger als zwei Versuche je Übung gäbe
@@ -35,14 +35,22 @@ es nicht (Eröffnung und Entscheidungsversuch). Kleineres k ist kürzer und wird
 
 | Disziplin | rho vorher | rho nachher | Saison vorher → nachher | Pp vorher | Pp nachher |
 |---|---:|---:|---|---|---|
-| Basketball | 0,853 | 0,833 | 0,895 → 0,874 | 14,3 / 18,6 | PP_BASKETBALL |
+| Basketball | 0,853 | 0,833 | 0,895 → 0,874 | 14,3 / 18,6 | 18,9 / 9,8 |
 | Gewichtheben | 0,887 | 0,887 | 0,930 → 0,937 | 7,9 / 5,2 | 11,7 / 13,7 |
-| Spurt-Hatz | 0,823 | HATZ_RHO | | 22,5 bis 26,1 | HATZ_PP |
+| Spurt-Hatz | 0,823 | 0,868 | 0,951 → 0,942 | 22,4 / 24,3 (Node-Motor, echte Karten) | 24,5 / 22,1 |
 | Hockey | 0,815 | (unverändert) | | 17,3 / 19,9 | |
 
 Wie das Gewichtheben zum Ziel kam: mit der Erfolgsquote des alten dritten Versuchs auch im Entscheidungsversuch fiel rho auf 0,775 (Saison 0,916); das Rezept ist
 dann zu würfellastig (zwei Versuche, einer davon mit 0,59). Mit der Quote des alten zweiten Versuchs (0,79 plus Technik/Nerven) bleibt rho bei 0,887 (Spannweite 0,089).
 Gemessen wurde zusätzlich die Dehnung des Sprungs (Exponent 0,5: 0,777, kein Gewinn). Die Validität war also der Hebel, nicht die Uhr.
+
+Wie Hatz zum Ziel kam: die erste Fassung (eine Zwischenwelle, sonst unverändert) brach auf rho 0,314 ein. Ursache war nicht das Rauschen (0,04 ergab 0,36),
+sondern die Rangvergabe der Ausgeschiedenen: der Code vergibt den schlechtesten Rang an den BESTEN der Rausgruppe. Bei höchstens zwei Ausgeschiedenen je Welle
+vertauscht das nur Nachbarränge, bei acht in einer Welle kehrt es die Reihenfolge um. In der kurzen Regel ist die Reihenfolge richtig (der Schwächste bekommt
+den schlechtesten Rang, auch in der Finalwelle), die alte Regel bleibt Zeichen für Zeichen so (SPIELZEIT-ALT). Ergebnis rho 0,874; die Pp-Abweichung stieg dabei
+auf 29,8/28 (Wucht, Robust und Gesundheit zu hoch, Wille und Ausdauer zu niedrig) und kommt mit eigenen Gewichten der Zwischenwelle (`hatzW`: haupt 0,40, technik 0,14,
+wendig 0,06, wucht 0,02, robust 0,09, stehen 0,26; Finalwelle unverändert) auf 24,5/22,1 bei rho 0,868. Messung ohne Browser: `scripts/miss-hatz-spielzeit.mjs`.
+Hatz k=2 (vier Läufer) hat nur die Finalwelle: 124 s, kürzer und nicht gestreckt.
 
 ## 4. Hockey: offen, weil rho unter die Mindestschranke fällt
 
@@ -61,8 +69,8 @@ bleibt `hockeyDauer` in der Regel „kurz“ auf 80 (Hebel vorhanden: `--spielze
 
 ## 5. Fingerabdruck
 
-`env -u NODE_OPTIONS node scripts/pruefe-wertung-fingerabdruck.mjs --node`: GESAMT `14f05085891d` → `2943890d5b9b` (93 Einträge). Es bewegen sich nur
-`spiele basketball|gewichtheben 1|7|42`, `spiele spurt/hatz 1|7|42` und `spieleBuehneHeben gewichtheben 1|7|42`; `spiele hockey` ist byte-gleich. Die alte Spielzeit steht als
+`env -u NODE_OPTIONS node scripts/pruefe-wertung-fingerabdruck.mjs --node`: GESAMT `4a6c6fb7e51f` (main, Climbing lange Route; davor `14f05085891d`) → `f42817cba6c2` (93 Einträge). Es bewegen sich nur
+`spiele basketball|gewichtheben 1|7|42`, `spiele spurt/hatz 1|7|42` und `spieleBuehneHeben gewichtheben 1|7|42`; `spiele hockey` ist byte-gleich (Hatz-Zeilen nach der Rang-Korrektur: 9f6e1cb3e5c5 / ade7c65b39cc / 97abc36c379c). Die alte Spielzeit steht als
 `SPIELZEIT-ALT adac32a8d9b9` (15 Zeilen, je Zeile der frühere Wert) außerhalb von GESAMT. Die geschützten Gruppen älterer Regeln (HOCKEY-TORWART-ALT, BASKETBALL-PUSTE-ALT,
 BASKETBALL-DEFENSE-ALT, HOCKEY-ROLLEN-ALT, EIN-MASS-ALT, WERTUNGSMODUS-ANDERS) rechnen mit der alten Spielzeit und behalten ihre Summen.
 
@@ -74,6 +82,8 @@ BASKETBALL-DEFENSE-ALT, HOCKEY-ROLLEN-ALT, EIN-MASS-ALT, WERTUNGSMODUS-ANDERS) r
   `spielzeitAlt` (Anker, Referenz) in `pp-skala.ts`/`ergebnis-skala.ts`/`arena-pp-referenz.ts` anlegen (`spielzeitAnkerVariante` liefert sie schon), neue Anker mit
   `miss-basketball-anker-proxy.mjs`-Muster ziehen. Gewichtheben: kg-Verteilung praktisch gleich, Anker voraussichtlich ausreichend.
 - Abgleich im echten Spiel (Dev-Server auf einer Spielstand-Kopie) fehlt; die Bildfolge läuft über die Arena-Seite (`scripts/pruefe-spielzeit-bildfolge.mjs`), Ergebnis unten.
+- `spurt-mischung` in `data/generated/disziplin-abnahme.json` (Browser-Messung `miss-spurt-mischung.mjs`) ist nicht neu gemessen (Chromium-Sperre belegt); Hatz einzeln steht oben.
+- Die Gewichtheben-Anzeige „Versuch x/2“ und der Kopftext „je zwei Versuche“ folgen der Regel; die Hantel-Kulisse selbst ist unverändert.
 
 ## 7. Bildfolge und automatische Prüfung
 
