@@ -96,8 +96,29 @@ Anker gezogen mit `scripts/miss-football-goalline-anker.mjs 48 --json=…` und `
 
 ## 6. Offen
 
-1. App-Anschluss (Abschnitt 5); Sichtprüfung im Host-HUD an einem Goal-Line-Spieltag (2560/1920/1710).
+1. ~~App-Anschluss und Sichtprüfung im Host-HUD~~ erledigt, siehe Abschnitt 7 (1710 nicht aufgenommen).
 2. Chromium-Parität (`tests/arena-node-runner-paritaet.test.ts`) nicht geprüft; Messungen und Fingerabdruck liefen über den Node-Motor.
 3. Remis im Team-Score 9 bis 12 % (inhärent bei fünf Versuchen je Seite); mehr Serien würden es senken, kosten Spieldauer.
 4. KI-Aufstellung und Läufer-Wahl nach Eignung nicht gebaut (Läufer rotiert); Requisiten per PixelLab sobald Guthaben da ist.
 5. Restzittern 1 bis 33 je Spiel und Stapeln < 6 px bis 1,35 % (6 je Seite) — Abschnitt 4a.
+
+## 7. App-Anschluss und Sichtprüfung in der echten App (30.11.)
+
+**Angeschlossen** (Branch `claude/football-goalline-varianten-30-11`, Motor-Branch gemergt): Football steht in `FORMAT_VARIANTEN` (Mannschaftsspiel / Goal-Line-Stand, 50/50, `soloAnteil` 1/3 wie Basketball),
+`footballFormatVarianteFuer` / `footballFormatUmschlag` (Umschlag `footballFormat:"goalline"` nur im Format, auch im Eingabe-Hash), Solo über den Saison-Modus des Stempels (`wertungsModusFuer`),
+E1-Variante `goalline`/`goallineSolo` (`legacy-matchday-resolve-engine.ts`), PP-Regel `"goalline"` (`battle-mode-arena-team-points.ts`, `ArenaHudErlebnis.tsx`), HUD-Wertungsmaß, Marke
+„Football · Goal-Line-Stand“ (`formatAnzeigeFuer`). Ein laufender Spielstand zieht Football erst ab dem nächsten Saisonwechsel. Test: `tests/format-varianten-29-11.test.ts` (Registry, Umschlag, Solo, Standard ohne Feld).
+
+**Fingerabdruck:** GESAMT `14f05085891d` (93) unverändert, `FOOTBALL-GOALLINE 3d63231f0fdf` außerhalb. `tsc` ohne neue Fehler in app/lib, eslint sauber; Chromium-Paritätstests laufen hier nicht (Chromium 1223 fehlt).
+
+**Durchlauf:** neues Spiel (32 KI-Teams), Football zieht ST4 Mannschaftsspiel und ST18 Goal-Line-Stand (Team-Score). Spieltage 1–18 über den Produktionspfad (Node-Quick-Sim) gebucht, 0 Fehler im
+Format-Pfad; ST18: Umschlag `footballFormat=goalline`, Buchung A-A gegen V-V 1 : 5 Touchdowns, E1 0 : 7, `ppSkala c2`, `ergebnisSkala e1`, `wertungsModus team`.
+
+**Bilder** (`app-*-1920.png`, `app-*-2560.png`, selbst angesehen): Spielplan-Leiste (ST18 „Goal-Line“, ST4 „Spiel“), Spieltag-Kopf „Football · Goal-Line-Stand“ mit „Variante“ und „Team-Score“,
+Disziplinen-Tabelle („1. Spiel / 2. Goal-Line“), Einsatzliste mit Chip „GOAL-LINE“, Arena (Vorstellung, Lauf, Pause, Tab-Tafel, Vollbild, Hilfe, Endstand). Befund: die Leinwand füllt den Schirm
+(1920: 1899 × 720, 2560: 2560 × 970), nichts außerhalb des Fensters, Leertaste hält den Fortschritt an (0,2712 → 0,2712), Endstand 5 : 1 Touchdowns passt zur Buchung (E1 7 : 0).
+Namen in den Seitenleisten sind abgeschnitten (`abg`) wie bei den anderen Disziplinen (Ellipsen), kein Überlappen von HUD und Spielfeld.
+
+**Offen:** (a) die Kopfzeile der Football-Aufstellung („Quarterback und Kicker/Punter liest der Motor fest“) gilt im Goal-Line-Stand nicht (Slot i blockt gegen Slot i); die Formations-Registry kennt keine
+Formate. (b) Solo-Duelle im Goal-Line-Stand in der App nicht gezogen (Saison-Modus Team), Weg über Test und Motor abgedeckt. (c) 1710×1112 nicht aufgenommen. (d) Die Arena-Seite scrollt unter dem Spielfeld (1947 px),
+wie bei TDM und den anderen Disziplinen. (e) „Auto-Save fehlgeschlagen“ im Dev-Server der Kopie ist ein Artefakt der Wegwerf-Kopie.

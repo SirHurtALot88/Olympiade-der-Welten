@@ -54,13 +54,14 @@ async function main() {
     for (const [w, h] of VPS) {
       const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, colorScheme: "dark" });
       const page = await ctx.newPage();
+      page.setDefaultTimeout(240_000);
       const fehler = [];
       page.on("pageerror", (e) => fehler.push("pageerror: " + e.message.slice(0, 200)));
       page.on("console", (m) => { if (m.type() === "error") fehler.push("console: " + m.text().slice(0, 160)); });
       const bild = async (name, extra = {}) => {
         const m = await page.evaluate(MASSE).catch((e) => ({ fehler: String(e).slice(0, 100) }));
         await page.mouse.move(2, 2);
-        await page.screenshot({ path: path.join(OUT, `app-${name}-${w}.png`) });
+        await page.screenshot({ path: path.join(OUT, `app-${name}-${w}.png`), timeout: 240_000 });
         appendFileSync(LOG, JSON.stringify({ name, w, ...extra, ...m }) + "\n");
         console.log(`app-${name}-${w}`, JSON.stringify({ ...extra, scroll: m.scroll, cv: m.cv, aus: m.ausserhalb, abg: m.abgeschnitten, kopf: m.kopf, disc: m.disc, ff: m.footballFormat, fort: m.fortschritt, marken: m.marken }));
         return m;
@@ -96,23 +97,10 @@ async function main() {
         const st = page.getByTestId("arena-vorstellung-start");
         await st.waitFor({ state: "visible", timeout: 240_000 }).catch(() => console.log("  keine Vorstellung"));
         await page.waitForTimeout(1500);
-        let m = await bild("04a-arena-erste-disziplin");
-        // Ist die erste Disziplin nicht Football, wird sie ueber den Quick-Sim-Knopf beendet; danach kommt Football.
-        for (let runde = 0; runde < 3 && !/football/.test(String(m.disc ?? m.kopf ?? "")) && !/Football/i.test(String(m.kopf ?? "")); runde += 1) {
-          await st.click().catch(() => undefined);
-          await page.waitForTimeout(2000);
-          await page.getByTestId("oly-arena-buehne-quicksim").click().catch(() => console.log("  kein Quick-Sim-Knopf (erste Disziplin)"));
-          await page.getByText(/Spiel zu Ende|Endstand/).first().waitFor({ state: "visible", timeout: 240_000 }).catch(() => console.log("  kein Ende der ersten Disziplin"));
-          await page.waitForTimeout(2500);
-          await bild(`04b-arena-erste-disziplin-ende-${runde}`);
-          const weiter = page.getByRole("button", { name: /Nächste|Weiter|Football|Disziplin/i }).first();
-          console.log("  weiter-Knopf sichtbar:", await weiter.isVisible().catch(() => false));
-          await weiter.click().catch(() => undefined);
-          await page.waitForTimeout(4000);
-          await st.waitFor({ state: "visible", timeout: 60_000 }).catch(() => undefined);
-          m = await page.evaluate(MASSE).catch(() => ({}));
-          console.log("  nach Weiter:", JSON.stringify({ kopf: m.kopf, disc: m.disc, knoepfe: m.knoepfe }));
-        }
+        // Zwei Disziplinen am Spieltag: die Auswahl "2. Football" im Arena-Kopf waehlt Football (Test-Id arena-discipline-select).
+        await page.getByTestId("arena-discipline-select").selectOption({ index: 1 }).catch((e) => console.log("  Auswahl gescheitert", String(e).slice(0, 100)));
+        await page.waitForTimeout(3000);
+        await st.waitFor({ state: "visible", timeout: 120_000 }).catch(() => console.log("  keine Football-Vorstellung"));
         await bild("04c-arena-football-vorstellung");
         await st.click().catch(() => undefined);
         await page.waitForTimeout(2500);
