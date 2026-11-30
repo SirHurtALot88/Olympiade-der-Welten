@@ -61207,6 +61207,15 @@
       if(g===0){ if(canyonDa("wandfuss")){ ctx.drawImage(canyonBild.wandfuss,150,FUSS-50,400,57); ctx.drawImage(canyonBild.wandfuss,420,FUSS-44,400,57); } }
       else if(fim){ ctx.drawImage(fim,ox+150,FUSS-50,400,57); ctx.drawImage(fim,ox+420,FUSS-44,400,57); }
     }
+    // FUGE zwischen den Waenden (lange Route): die Randstreifen beider Waende, gestreckt und nach innen abgedunkelt -- kein Panorama-Kasten in der Luecke
+    for(let g=1;g<NG;g++){
+      const lw=canyonSatzBild(g-1,"wand")||(canyonDa("wand")?canyonBild.wand:null), rw=canyonSatzBild(g,"wand")||(canyonDa("wand")?canyonBild.wand:null);
+      const gx=(g-1)*IX+CANYON_BILD.B, gb=IX-CANYON_BILD.B;
+      if(lw)ctx.drawImage(lw,CANYON_BILD.B-40,0,40,WH,gx,0,gb/2+1,WH);
+      if(rw)ctx.drawImage(rw,0,0,40,WH,gx+gb/2,0,gb/2,WH);
+      const fg=ctx.createLinearGradient(gx,0,gx+gb,0); fg.addColorStop(0,"rgba(18,10,16,.15)"); fg.addColorStop(.5,"rgba(18,10,16,.72)"); fg.addColorStop(1,"rgba(18,10,16,.15)");
+      ctx.fillStyle=fg; ctx.fillRect(gx,0,gb,WH);
+    }
     // Griffe: je Kletterer-Linie in der Farbe seines Weges (Einstiegswand), dazu Kraft-, Technik- und Ausdauerweg
     const griffLinie=(ax,ay,bx,by,n,blatt,saat)=>{ if(!canyonDa(blatt))return; let a=saat;
       for(let i=0;i<n;i++){ a=(Math.imul(a,1664525)+1013904223)>>>0; const q=(i+.5)/n, c=a%8;
