@@ -1,0 +1,395 @@
+{
+ "viewport": [
+  1920,
+  1080
+ ],
+ "bilder": [
+  {
+   "s": 0,
+   "phase": "Canyon · Einstieg",
+   "uhr": "0:00",
+   "kamera": "regie"
+  },
+  {
+   "s": 11,
+   "phase": "Canyon · Quergang am Band",
+   "uhr": "0:07",
+   "kamera": "regie"
+  },
+  {
+   "s": 21,
+   "phase": "Canyon · Engstelle",
+   "uhr": "0:10",
+   "kamera": "regie"
+  },
+  {
+   "s": 30,
+   "phase": "Canyon · Kamin",
+   "uhr": "0:15",
+   "kamera": "regie"
+  },
+  {
+   "s": 43,
+   "phase": "Zum Eisfall · Seilbrücke",
+   "uhr": "0:22",
+   "kamera": "regie"
+  },
+  {
+   "s": 51,
+   "phase": "Zum Eisfall · Abseilen",
+   "uhr": "0:26",
+   "kamera": "regie"
+  },
+  {
+   "s": 60,
+   "phase": "Eisfall · Einstieg",
+   "uhr": "0:31",
+   "kamera": "regie"
+  },
+  {
+   "s": 71,
+   "phase": "Eisfall · Quergang am Band",
+   "uhr": "0:37",
+   "kamera": "regie"
+  },
+  {
+   "s": 81,
+   "phase": "Eisfall · Kamin",
+   "uhr": "0:44",
+   "kamera": "regie"
+  },
+  {
+   "s": 90,
+   "phase": "Eisfall · Gipfelgrat",
+   "uhr": "0:49",
+   "kamera": "regie"
+  },
+  {
+   "s": 101,
+   "phase": "Zum Halle · Abseilen",
+   "uhr": "0:55",
+   "kamera": "regie"
+  },
+  {
+   "s": 111,
+   "phase": "Halle · Kamin",
+   "uhr": "1:00",
+   "kamera": "regie"
+  },
+  {
+   "s": 121,
+   "phase": "Halle · Engstelle",
+   "uhr": "1:07",
+   "kamera": "regie"
+  },
+  {
+   "s": 131,
+   "phase": "Halle · Seilbrücke",
+   "uhr": "1:14",
+   "kamera": "regie"
+  },
+  {
+   "s": 140,
+   "phase": "Halle · Gipfelgrat",
+   "uhr": "1:18",
+   "kamera": "regie"
+  },
+  {
+   "s": 151,
+   "phase": "Zum Halle · Seilbrücke",
+   "uhr": "1:21",
+   "kamera": "regie"
+  },
+  {
+   "s": 166,
+   "phase": "Zum Halle · Abseilen",
+   "uhr": "1:24",
+   "kamera": "regie"
+  },
+  {
+   "s": 178,
+   "phase": "Zum Halle · Abseilen",
+   "uhr": "1:26",
+   "kamera": "regie"
+  },
+  {
+   "s": 197,
+   "phase": "Zum Halle · Abseilen",
+   "uhr": "1:28",
+   "kamera": "regie"
+  },
+  {
+   "s": 222,
+   "phase": "Halle · Kamin",
+   "uhr": "1:33",
+   "kamera": "regie"
+  },
+  {
+   "s": 238,
+   "phase": "Halle · Kamin",
+   "uhr": "1:36",
+   "kamera": "regie"
+  },
+  {
+   "s": 249,
+   "phase": "Halle · Quergang am Band",
+   "uhr": "1:39",
+   "kamera": "regie"
+  },
+  {
+   "s": 271,
+   "phase": "Halle · Kamin",
+   "uhr": "1:43",
+   "kamera": "regie"
+  },
+  {
+   "s": 295,
+   "phase": "Halle · Kamin",
+   "uhr": "1:48",
+   "kamera": "regie"
+  },
+  {
+   "s": 301,
+   "phase": "Halle · Seilbrücke",
+   "uhr": "1:50",
+   "kamera": "regie"
+  },
+  {
+   "s": 316,
+   "phase": "Halle · Seilbrücke",
+   "uhr": "1:54",
+   "kamera": "regie"
+  },
+  {
+   "s": 324,
+   "phase": "Halle · Gipfelgrat",
+   "uhr": "1:57",
+   "kamera": "regie"
+  },
+  {
+   "s": 349,
+   "phase": "Zum Halle · Seilbrücke",
+   "uhr": "2:00",
+   "kamera": "regie"
+  },
+  {
+   "s": 368,
+   "phase": "Zum Halle · Abseilen",
+   "uhr": "2:03",
+   "kamera": "regie"
+  },
+  {
+   "s": 377,
+   "phase": "Zum Halle · Abseilen",
+   "uhr": "2:06",
+   "kamera": "regie"
+  },
+  {
+   "s": 386,
+   "phase": "Zum Halle · Abseilen",
+   "uhr": "2:09",
+   "kamera": "regie"
+  },
+  {
+   "s": 394,
+   "phase": "Halle · Einstieg",
+   "uhr": "2:11",
+   "kamera": "regie"
+  },
+  {
+   "s": 409,
+   "phase": "Halle · Einstiegswand",
+   "uhr": "2:16",
+   "kamera": "regie"
+  },
+  {
+   "s": 421,
+   "phase": "Halle · Quergang am Band",
+   "uhr": "2:19",
+   "kamera": "regie"
+  },
+  {
+   "s": 431,
+   "phase": "Halle · Quergang am Band",
+   "uhr": "2:22",
+   "kamera": "regie"
+  },
+  {
+   "s": 445,
+   "phase": "Halle · Quergang am Band",
+   "uhr": "2:26",
+   "kamera": "regie"
+  },
+  {
+   "s": 454,
+   "phase": "Halle · Quergang am Band",
+   "uhr": "2:28",
+   "kamera": "regie"
+  },
+  {
+   "s": 464,
+   "phase": "Halle · Quergang am Band",
+   "uhr": "2:31",
+   "kamera": "regie"
+  },
+  {
+   "s": 470,
+   "phase": "Halle · Quergang am Band",
+   "uhr": "2:33",
+   "kamera": "regie"
+  },
+  {
+   "s": 477,
+   "phase": "Halle · Quergang am Band",
+   "uhr": "2:35",
+   "kamera": "regie"
+  },
+  {
+   "s": 485,
+   "phase": "Halle · Ausstieg",
+   "uhr": "2:36",
+   "kamera": "regie"
+  },
+  {
+   "s": 494,
+   "phase": "Halle · Ausstieg",
+   "uhr": "2:39",
+   "kamera": "regie"
+  },
+  {
+   "s": 504,
+   "phase": "Halle · Ausstieg",
+   "uhr": "2:40",
+   "kamera": "regie"
+  },
+  {
+   "s": 512,
+   "phase": "Halle · Leiter",
+   "uhr": "2:42",
+   "kamera": "regie"
+  },
+  {
+   "s": 521,
+   "phase": "Halle · Gipfelgrat",
+   "uhr": "2:45",
+   "kamera": "regie"
+  },
+  {
+   "s": 525,
+   "phase": "Halle · An der Lippe",
+   "uhr": "2:47",
+   "kamera": "regie"
+  },
+  {
+   "s": 538,
+   "phase": "Halle · Gipfelgrat",
+   "uhr": "2:50",
+   "kamera": "regie"
+  },
+  {
+   "s": 548,
+   "phase": "Halle · Gipfelgrat",
+   "uhr": "2:53",
+   "kamera": "regie"
+  },
+  {
+   "s": 555,
+   "phase": "Halle · Gipfelgrat",
+   "uhr": "2:56",
+   "kamera": "regie"
+  },
+  {
+   "s": 571,
+   "phase": "Alle oben",
+   "uhr": "2:57",
+   "kamera": "regie"
+  }
+ ],
+ "phasen": [
+  "Canyon · Einstieg",
+  "Canyon · Quergang am Band",
+  "Canyon · Engstelle",
+  "Canyon · Kamin",
+  "Zum Eisfall · Seilbrücke",
+  "Zum Eisfall · Abseilen",
+  "Eisfall · Einstieg",
+  "Eisfall · Quergang am Band",
+  "Eisfall · Kamin",
+  "Eisfall · Gipfelgrat",
+  "Zum Halle · Abseilen",
+  "Halle · Kamin",
+  "Halle · Engstelle",
+  "Halle · Seilbrücke",
+  "Halle · Gipfelgrat",
+  "Zum Halle · Seilbrücke",
+  "Zum Halle · Abseilen",
+  "Halle · Kamin",
+  "Halle · Quergang am Band",
+  "Halle · Kamin",
+  "Halle · Seilbrücke",
+  "Halle · Gipfelgrat",
+  "Zum Halle · Seilbrücke",
+  "Zum Halle · Abseilen",
+  "Halle · Einstieg",
+  "Halle · Einstiegswand",
+  "Halle · Quergang am Band",
+  "Halle · Ausstieg",
+  "Halle · Leiter",
+  "Halle · Gipfelgrat",
+  "Halle · An der Lippe",
+  "Halle · Gipfelgrat",
+  "Alle oben"
+ ],
+ "fehler": [],
+ "tempoAnzeige": "Tempo 1×",
+ "dauerWandS": 571.2,
+ "ende": {
+  "done": true,
+  "laeuft": true,
+  "ticks": 10746,
+  "phase": "Alle oben",
+  "uhr": "2:57",
+  "score": "3 · 0",
+  "kamera": "regie",
+  "gebuchtStand": [
+   "3",
+   "0"
+  ],
+  "gezeigtStand": [
+   "3",
+   "0"
+  ],
+  "oben": [
+   "OBEN 1/1",
+   "OBEN 1/1"
+  ]
+ },
+ "endstand": {
+  "done": true,
+  "laeuft": true,
+  "ticks": 11016,
+  "phase": "Alle oben",
+  "uhr": "2:57",
+  "score": "3 · 0",
+  "kamera": "regie",
+  "gebuchtStand": [
+   "3",
+   "0"
+  ],
+  "gezeigtStand": [
+   "3",
+   "0"
+  ],
+  "oben": [
+   "OBEN 1/1",
+   "OBEN 1/1"
+  ]
+ },
+ "pruefung": {
+  "spielUhrS": 177,
+  "dauerImBand": false,
+  "dreiGebiete": true,
+  "kameraRegie": true,
+  "endstandGezeigtGleichGebucht": true
+ }
+}

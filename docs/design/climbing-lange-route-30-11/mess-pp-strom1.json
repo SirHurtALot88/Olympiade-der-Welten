@@ -8,8 +8,8 @@
   "ziel": "matrix",
   "jeSeite": null,
   "datei": "/home/user/Olympiade-der-Welten/.claude/worktrees/agent-aa214c12be44c0cb4/public/mockups/battle-mode.html",
-  "dauerSekunden": 4220,
-  "abweichungPp": 15,
+  "dauerSekunden": 2846,
+  "abweichungPp": 14.4,
   "seitenfehler": 0,
   "matrix": {
     "stamina": 26,
@@ -24,43 +24,43 @@
   "reihen": [
     {
       "attribut": "stamina",
-      "gewinn": 0.95,
-      "anteil": 27.7
-    },
-    {
-      "attribut": "dexterity",
-      "gewinn": 0.516,
-      "anteil": 15
+      "gewinn": 0.981,
+      "anteil": 27.9
     },
     {
       "attribut": "determination",
-      "gewinn": 0.497,
-      "anteil": 14.5
+      "gewinn": 0.567,
+      "anteil": 16.1
+    },
+    {
+      "attribut": "dexterity",
+      "gewinn": 0.485,
+      "anteil": 13.8
     },
     {
       "attribut": "speed",
-      "gewinn": 0.427,
-      "anteil": 12.5
+      "gewinn": 0.423,
+      "anteil": 12
     },
     {
       "attribut": "awareness",
-      "gewinn": 0.354,
-      "anteil": 10.3
+      "gewinn": 0.352,
+      "anteil": 10
     },
     {
       "attribut": "will",
-      "gewinn": 0.27,
-      "anteil": 7.9
+      "gewinn": 0.33,
+      "anteil": 9.4
     },
     {
       "attribut": "power",
-      "gewinn": 0.245,
-      "anteil": 7.1
+      "gewinn": 0.223,
+      "anteil": 6.3
     },
     {
       "attribut": "health",
-      "gewinn": 0.17,
-      "anteil": 5
+      "gewinn": 0.16,
+      "anteil": 4.5
     },
     {
       "attribut": "intelligence",

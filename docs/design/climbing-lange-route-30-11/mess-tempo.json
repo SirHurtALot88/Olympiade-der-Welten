@@ -9,18 +9,18 @@
    "anteilBewegt": 0
   },
   "sicht": {
-   "lauf": 3.1,
-   "laufAnteil": 0.65,
-   "median": 1.5,
-   "mittel": 2.25,
-   "p95": 6.05,
-   "anteilBewegt": 1
+   "lauf": 1.73,
+   "laufAnteil": 0.48,
+   "median": 1.01,
+   "mittel": 1.22,
+   "p95": 2.81,
+   "anteilBewegt": 0.9
   },
   "figuren": 12,
-  "ereignisseProMin": 16,
-  "fps": 26,
-  "proben": 23,
-  "dauerS": 198,
+  "ereignisseProMin": 14.4,
+  "fps": 33,
+  "proben": 94,
+  "dauerS": 213,
   "fehler": 0
  }
 }

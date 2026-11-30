@@ -109,18 +109,21 @@ describe("Tempo je Disziplin", () => {
     expect(Number(m![1])).toBe((MESSUNG.pods?.battlefield as { dehnung?: number } | undefined)?.dehnung);
   });
 
-  it("Climbing ohne Zeitlupe und ohne Zeitraffer: die Dauer kommt aus der langen Route, 3 bis 5 Minuten bei jeder Kadergroesse (Chris 30.11.)", () => {
+  it("Climbing ohne Zeitlupe, Zeitraffer und Tempofaktor: der volle Kader (k=6) dauert etwa 4 Minuten (Chris 30.11.)", () => {
     const c = MESSUNG.disziplinen.climbing! as typeof MESSUNG.disziplinen.climbing & { dauerJeK?: Record<string, number> };
     expect(c.quelle).toBe("route");
     expect(c.faktor).toBe(1);
     expect(c.ausnahmeDauer, "climbing: keine Ausnahme").toBeUndefined();
     expect(bremse.climbing, "keine Climbing-Bremse").toBeUndefined();
     expect(Object.keys(c.dauerJeK ?? {}).sort()).toEqual(["2", "3", "4", "5", "6"]);
-    for (const [k, d] of Object.entries(c.dauerJeK ?? {})) {
-      expect(d, `climbing k=${k}: ${d} s`).toBeGreaterThanOrEqual(180);
-      expect(d, `climbing k=${k}: ${d} s`).toBeLessThanOrEqual(300);
-    }
+    // Massstab k=6 um 240 s; kleinere k duerfen kuerzer sein und werden nicht gestreckt.
+    expect(c.dauerJeK!["6"]!).toBeGreaterThanOrEqual(220);
+    expect(c.dauerJeK!["6"]!).toBeLessThanOrEqual(260);
+    // Figuren in normalem Tempo: das Mittel der schnellen Figuren liegt im Band 1 bis 3 Figurenhoehen/s
+    expect(c.nachher.laufMittel!).toBeGreaterThanOrEqual(1);
+    expect(c.nachher.laufMittel!).toBeLessThanOrEqual(3);
     expect(ENGINE).toMatch(/if\(true\)return 1;\s*\/\/ 30\.11\. \(Chris\): kein Zeitraffer/);
+    expect(ENGINE).not.toMatch(/tempoG/);
   });
 
   it("Takeshi ohne Zeitlupe: Bremse wieder 2, die Dauer kommt aus dem langen Kurs (Stempel takeshiKurs)", () => {
