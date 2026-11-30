@@ -79,7 +79,7 @@ export type HudMotorStand = {
   phase: string;
   suffix: string;
   wertungsModus: WertungsModus | null;
-  pod: { art: "mini-dm" | "bahn" | "battlefield"; teams: Array<{ seite: number; name: string; platz: number | null; anzeige: string }> | null } | null;
+  pod: { art: "mini-dm" | "bahn" | "battlefield"; teams: Array<{ seite: number; name: string; platz: number | null; anzeige: string; ziel?: number; pct?: number; farbe?: string; liga?: number | null; lebend?: boolean[]; raus?: boolean; orte?: Array<{ mein: boolean; doppelt: boolean; gefahr: boolean }>; info?: string }> | null; paarungen?: Array<{ titel: string; text: string }> | null } | null;
   spieler: HudMotorSpieler[];
   duelle: HudMotorDuell[] | null;
   fortschritt: number;
