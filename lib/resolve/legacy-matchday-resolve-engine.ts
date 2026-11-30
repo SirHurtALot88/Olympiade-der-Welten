@@ -64,6 +64,7 @@ import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { hockeyFormatFuer } from "@/lib/resolve/hockey-rollen";
 import { hockeyModusFuer, hockeyWertungFuer } from "@/lib/resolve/hockey-modus";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
+import { basketballFormatVarianteFuer, gewichthebenFormatVarianteFuer } from "@/lib/resolve/format-varianten";
 import { wertungEinMassFuer } from "@/lib/resolve/wertung-ein-mass";
 import { wertungsModusAnders, wertungsModusFuer } from "@/lib/resolve/wertungs-modus";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -1130,8 +1131,8 @@ export function buildLegacyMatchdayResolvePreview(
         ...(arenaOverride?.anzeige ? { ergebnisAnzeige: arenaOverride.anzeige } : {}),
         // WERTUNGSMODUS (28.11., lib/resolve/wertungs-modus.ts): nach welchem Modus diese Arena-Zeile gebucht ist -- dieselbe
         // Abfrage, die den Motor-Umschlag gefuellt hat (gezeigt = gebucht). Nur Arena-Duelle der sechzehn Nicht-Pod-Disziplinen.
-        ...(arenaOverride && isBattleModeArenaEligible && wertungsModusFuer(base.gameState, disciplineId)
-          ? { wertungsModus: wertungsModusFuer(base.gameState, disciplineId) }
+        ...(arenaOverride && isBattleModeArenaEligible && wertungsModusFuer(base.gameState, disciplineId, base.matchdayId)
+          ? { wertungsModus: wertungsModusFuer(base.gameState, disciplineId, base.matchdayId) }
           : {}),
         // Tasks #116/#118/#119/#126/#127 (Fechten/Showcase/Eiskunstlauf/Tennis/Schach
         // sequenziell+Reveal): die Gegner-Team-ID dieses Zwei-Team-Duells, nur gesetzt bei
@@ -1419,6 +1420,12 @@ export function buildLegacyMatchdayResolvePreview(
             : // HOCKEY-SHOOTOUT (29.11., lib/resolve/hockey-modus.ts): Shootout-Spieltag -> Margen des Shootouts (Tore bzw. Duelle).
               disciplineId === "hockey" && hockeyModusFuer(base.gameState, base.matchdayId) === "shootout"
               ? hockeyWertungFuer(base.gameState, base.matchdayId) === "solo" ? "shootoutSolo" : "shootout"
+            : // FORMAT-VARIANTEN (29.11., lib/resolve/format-varianten.ts): Basketball-Dreier-Shootout -> Margen des Dreiers.
+              disciplineId === "basketball" && basketballFormatVarianteFuer(base.gameState, base.matchdayId) === "dreier"
+              ? wertungsModusFuer(base.gameState, disciplineId, base.matchdayId) === "solo" ? "dreierSolo" : "dreier"
+            : // FORMAT-VARIANTEN (29.11.): Gewichtheben-Schicht -> Margen der Schicht (Silo-kg bzw. Slot-Duelle), vor `modusAnders`.
+              disciplineId === "gewichtheben" && gewichthebenFormatVarianteFuer(base.gameState, base.matchdayId) === "schicht"
+              ? wertungsModusFuer(base.gameState, disciplineId, base.matchdayId) === "solo" ? "schichtSolo" : "schicht"
             : disciplineId === "hockey" && hockeyTorwartFuer(base.gameState, base.matchdayId) === "alt"
               ? "torwartAlt"
               : // HOCKEY-ROLLEN (28.11.): Torwart-Regel ohne Rollen -> die Anker von vor der Rollen-Regel (`duellRollenAlt`).
@@ -1437,12 +1444,12 @@ export function buildLegacyMatchdayResolvePreview(
                   : // BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): Showcase/Wettessen/Speed-Schach mit EINEM Block -> die
                     // Margen von vor dem 29.11. (im anderen Wertungsmodus die damaligen Margen dieses Modus).
                     buehneInhaltAnkerVariante(base.gameState, disciplineId) === "inhaltAlt"
-                    ? wertungsModusAnders(base.gameState, disciplineId)
+                    ? wertungsModusAnders(base.gameState, disciplineId, base.matchdayId)
                       ? "modusAndersInhaltAlt"
                       : "inhaltAlt"
                   : // WERTUNGSMODUS (28.11.): Disziplin diese Saison im anderen Modus -> Margen dieses Modus (vor "Ein Mass": der
                     // Modus legt das Mass fest, z. B. Fechten im Team-Score = Treffer).
-                    wertungsModusAnders(base.gameState, disciplineId)
+                    wertungsModusAnders(base.gameState, disciplineId, base.matchdayId)
                     ? "modusAnders"
                   : // WERTUNG EIN MASS (0b, 28.11.): Fechten-Spieltag noch nach Treffern gebucht -> Treffer-Anker.
                     disciplineId === "fechten" && wertungEinMassFuer(base.gameState, base.matchdayId) === "alt"

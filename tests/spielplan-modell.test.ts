@@ -21,6 +21,8 @@ import {
   type SpielplanModell,
 } from "@/lib/foundation/spielplan-modell";
 import { WERTUNGS_MODUS_MARKE, wertungsModusFuer } from "@/lib/resolve/wertungs-modus";
+import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
+import { FORMAT_VARIANTEN } from "@/lib/resolve/format-varianten";
 import { buildBattleModeLeagueSplitSave } from "@/tests/helpers/build-battle-mode-league-split-save";
 
 const team = (id: string, liga: 1 | 2) => ({ teamId: id, name: `Team ${id}`, kuerzel: id, logoSrc: null, initials: id, liga, mensch: false });
@@ -169,8 +171,13 @@ describe("Durchlauf über einen echten Battle-Save (2 × 16 Teams, 20 Spieltage)
               expect(slot.modusMarke).toBeNull();
             } else {
               // Die Marke heißt genau so, wie die Saison die Disziplin wertet
-              const erwartet = wertungsModusFuer(gs, slot.disziplinId);
+              // Je Spiel (Format-Varianten 29.11.: der Hockey-Shootout bringt seinen Modus je Spiel mit).
+              const erwartet = wertungsModusFuer(gs, slot.disziplinId, tag.matchdayId);
               expect(slot.modus).toBe(erwartet);
+              // FORMAT JE SPIEL (29.11.): die Marke kommt aus derselben Abfrage wie der Umschlag.
+              const format = formatAnzeigeFuer(gs, slot.disziplinId, tag.matchdayId, slot.name);
+              expect(slot.formatMarke).toBe(format?.marke ?? null);
+              if (FORMAT_VARIANTEN[slot.disziplinId]?.freigegeben) expect(slot.formatMarke).toMatch(new RegExp(`^${slot.name} · `));
               expect(slot.modusMarke).toBe(erwartet ? WERTUNGS_MODUS_MARKE[erwartet] : null);
               expect(["Team-Score", "Solo-Duelle"]).toContain(slot.modusMarke);
             }

@@ -76,9 +76,13 @@ export function Wappen({ team, klasse }: { team: Pick<SpTeam, "logoSrc" | "initi
 }
 
 /** Kleine Disziplin-Marke in Achsenfarbe (mit Kuerzel). */
-export function DiszMarke({ slot, extra, zusatz }: { slot: Pick<SpSlot, "disziplinId" | "name" | "achse" | "pod" | "modus" | "modusMarke">; extra?: string; zusatz?: string }) {
+export function DiszMarke({ slot, extra, zusatz }: { slot: Pick<SpSlot, "disziplinId" | "name" | "achse" | "pod" | "modus" | "modusMarke"> & Partial<Pick<SpSlot, "formatMarke" | "formatVariante">>; extra?: string; zusatz?: string }) {
+  // FORMAT JE SPIEL (29.11.): eine Variante traegt die Gold-Kante (`fv`), der Titel nennt die Marke („Hockey · Shootout“).
   return (
-    <span className={`spl-dt a-${slot.achse}${slot.pod ? " pod" : ""}`} title={`${slot.name}${slot.pod ? " · Vierergruppe" : slot.modusMarke ? ` · ${slot.modusMarke}` : ""}`}>
+    <span
+      className={`spl-dt a-${slot.achse}${slot.pod ? " pod" : ""}${slot.formatVariante ? " fv" : ""}`}
+      title={`${slot.formatMarke ?? slot.name}${slot.pod ? " · Vierergruppe" : slot.modusMarke ? ` · ${slot.modusMarke}` : ""}`}
+    >
       {kuerzelVon(slot.disziplinId, slot.name)}
       {zusatz ? <small>{zusatz}</small> : null}
       {extra ? <small>{extra}</small> : null}

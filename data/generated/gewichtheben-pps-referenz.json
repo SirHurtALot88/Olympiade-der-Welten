@@ -111,5 +111,108 @@
     "p99_9": 557.47
    }
   }
- }
+ },
+ "feldgroessenSchicht": {
+  "2": {
+   "n": 2,
+   "iMittel": 664.5,
+   "iKrass": 889,
+   "quantile": {
+    "p1": 378.83,
+    "p5": 460,
+    "p10": 488.9,
+    "p25": 594,
+    "p50": 664.5,
+    "p75": 734,
+    "p90": 811,
+    "p95": 835.05,
+    "p99": 870.87,
+    "p99_5": 889,
+    "p99_9": 916.164
+   },
+   "spielerwerte": 960,
+   "fixtures": 240
+  },
+  "3": {
+   "n": 3,
+   "iMittel": 629.5,
+   "iKrass": 880.22,
+   "quantile": {
+    "p1": 317.39,
+    "p5": 361,
+    "p10": 422.9,
+    "p25": 513,
+    "p50": 629.5,
+    "p75": 691,
+    "p90": 778,
+    "p95": 820.05,
+    "p99": 863.61,
+    "p99_5": 880.22,
+    "p99_9": 914.244
+   },
+   "spielerwerte": 1440,
+   "fixtures": 240
+  },
+  "4": {
+   "n": 4,
+   "iMittel": 570,
+   "iKrass": 863,
+   "quantile": {
+    "p1": 313.19,
+    "p5": 353,
+    "p10": 400,
+    "p25": 470,
+    "p50": 570,
+    "p75": 666,
+    "p90": 719,
+    "p95": 786,
+    "p99": 844.24,
+    "p99_5": 863,
+    "p99_9": 879.053
+   },
+   "spielerwerte": 1920,
+   "fixtures": 240
+  },
+  "5": {
+   "n": 5,
+   "iMittel": 551,
+   "iKrass": 857.015,
+   "quantile": {
+    "p1": 284,
+    "p5": 337,
+    "p10": 364,
+    "p25": 442.75,
+    "p50": 551,
+    "p75": 653,
+    "p90": 714,
+    "p95": 779.05,
+    "p99": 837,
+    "p99_5": 857.015,
+    "p99_9": 893.404
+   },
+   "spielerwerte": 2400,
+   "fixtures": 240
+  },
+  "6": {
+   "n": 6,
+   "iMittel": 526,
+   "iKrass": 855.21,
+   "quantile": {
+    "p1": 265.79,
+    "p5": 315,
+    "p10": 349,
+    "p25": 420.75,
+    "p50": 526,
+    "p75": 640.25,
+    "p90": 706.1,
+    "p95": 767.05,
+    "p99": 835.63,
+    "p99_5": 855.21,
+    "p99_9": 905.484
+   },
+   "spielerwerte": 2880,
+   "fixtures": 240
+  }
+ },
+ "schichtHinweis": "29.11. Gewichtheben Die Schicht: Spielerwert = Tragenote (u.summe, round(Note x 10)), docs/design/gewichtheben-schicht-bau-29-11.md, aus dem Motor gezogen mit scripts/miss-gewichtheben-schicht-anker.mjs 48 (Kader-Familie live-save, Saatstrom 500000, OLY_FORM_MODUS=echt)."
 }

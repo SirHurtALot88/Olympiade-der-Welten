@@ -38,6 +38,7 @@ import { basketballFormatFuer, type BasketballFormat } from "@/lib/resolve/baske
 import { hockeyFormatFuer, type HockeyFormat } from "@/lib/resolve/hockey-rollen";
 import { hockeyModusUmschlag } from "@/lib/resolve/hockey-modus";
 import { breakingFormatFuer, type BreakingFormat } from "@/lib/resolve/breaking-format";
+import { basketballFormatUmschlag, gewichthebenFormatUmschlag, spurtFormatUmschlag, type SpurtFormat } from "@/lib/resolve/format-varianten";
 import { WERTUNG_EIN_MASS_DISZIPLINEN, wertungEinMassFuer, type WertungEinMass } from "@/lib/resolve/wertung-ein-mass";
 import { WERTUNGS_MODUS_BEIDE, wertungsModusUmschlag, type WertungsModus } from "@/lib/resolve/wertungs-modus";
 import { kampfRegelFuer, type KampfRegel } from "@/lib/resolve/kampf-regel";
@@ -196,6 +197,15 @@ export type ArenaFormatByDisciplineId = {
   speedSchach?: BuehneInhaltRegel;
   /** DAUER NACH KADERGROESSE (30.11., lib/resolve/dauer-nach-kadergroesse.ts): Bloecke nach k ("neu") oder wie vor dem 30.11. ("alt"). */
   dauer?: DauerRegel;
+  /**
+   * FORMAT-VARIANTEN (29.11., lib/resolve/format-varianten.ts): das gezogene Spurt-Format dieses Spiels. Fehlt in einer Saison
+   * ohne Ziehung -- dann zieht der Motor wie seit 16.11. per Hash aus der Saat (byte-gleich).
+   */
+  spurtFormat?: SpurtFormat;
+  /** FORMAT-VARIANTEN (29.11.): Basketball-Spiel als Dreier-Shootout gezogen; fehlt sonst (Standard-Umschlag byte-gleich). */
+  basketballFormat?: "dreier";
+  /** FORMAT-VARIANTEN (29.11.): Gewichtheben-Spiel als Sandsack-Schicht gezogen; fehlt sonst (Hantel-Umschlag byte-gleich). */
+  gewichthebenFormat?: "schicht";
 };
 
 export function arenaFormatByDisciplineId(
@@ -218,7 +228,7 @@ export function arenaFormatByDisciplineId(
   const basis = istDauerDisziplin(disziplin) || disziplin === "alle" ? { ...(ohneDauer ?? {}), dauer: dauerRegelFuer(gameState, matchdayId) } : ohneDauer;
   // WERTUNGSMODUS: nur ein abweichender Modus reist mit (s. Typ); sonst bleibt der Umschlag wie vorher.
   // HOCKEY-SHOOTOUT (29.11.): Hockey reist im Shootout mit "solo" mit, wenn die Saison Solo-Duelle spielt (wertungsModusFuer).
-  const modus = disziplin ? wertungsModusUmschlag(gameState, disziplin === "alle" ? [...WERTUNGS_MODUS_BEIDE, "hockey"] : [disziplin], matchdayId) : undefined;
+  const modus = disziplin ? wertungsModusUmschlag(gameState, disziplin === "alle" ? [...WERTUNGS_MODUS_BEIDE, "hockey", "basketball"] : [disziplin], matchdayId) : undefined;
   return modus ? { ...(basis ?? {}), wertungsModus: modus } : basis;
 }
 
@@ -230,7 +240,7 @@ function arenaFormatOhneModus(
   if (disziplin === "climbing") return { climbing: climbingFormatFuer(gameState, matchdayId) };
   if (disziplin === "tdm" || disziplin === "mini-dm") return { kampf: kampfRegelFuer(gameState, matchdayId) };
   if (disziplin === "hockey") return { hockey: hockeyFormatFuer(gameState, matchdayId), ...hockeyModusUmschlag(gameState, matchdayId) };
-  if (disziplin === "basketball") return { basketball: basketballFormatFuer(gameState, matchdayId) };
+  if (disziplin === "basketball") return { basketball: basketballFormatFuer(gameState, matchdayId), ...basketballFormatUmschlag(gameState, matchdayId) };
   if (disziplin === "breaking") return { breaking: breakingFormatFuer(gameState, matchdayId), einMass: wertungEinMassFuer(gameState, matchdayId) };
   if (disziplin === "time-trial")
     return { einMass: wertungEinMassFuer(gameState, matchdayId), zeitfahrenStrecke: zeitfahrenStreckeFuer(gameState, matchdayId) };
@@ -238,20 +248,29 @@ function arenaFormatOhneModus(
   if (disziplin === "showcase") return { showcase: buehneInhaltFuer(gameState, "showcase", matchdayId) };
   if (disziplin === "wettessen") return { wettessen: buehneInhaltFuer(gameState, "wettessen", matchdayId) };
   if (disziplin === "speed-schach") return { speedSchach: buehneInhaltFuer(gameState, "speed-schach", matchdayId) };
+  if (disziplin === "gewichtheben") return { einMass: wertungEinMassFuer(gameState, matchdayId), ...gewichthebenFormatUmschlag(gameState, matchdayId) };
   if (disziplin && WERTUNG_EIN_MASS_DISZIPLINEN.has(disziplin)) return { einMass: wertungEinMassFuer(gameState, matchdayId) };
   if (disziplin === "takeshis-castle") return { takeshiKurs: takeshiKursFuer(gameState, matchdayId) };
+  // FORMAT-VARIANTEN (29.11.): Spurt nur in einer Saison mit Ziehung (sonst bleibt der Umschlag wie vorher: kein Eintrag).
+  if (disziplin === "spurt") {
+    const spurt = spurtFormatUmschlag(gameState, matchdayId);
+    return spurt.spurtFormat ? spurt : undefined;
+  }
   if (disziplin === "alle") {
     return {
       climbing: climbingFormatFuer(gameState, matchdayId),
       hockey: hockeyFormatFuer(gameState, matchdayId),
       ...hockeyModusUmschlag(gameState, matchdayId),
       basketball: basketballFormatFuer(gameState, matchdayId),
+      ...basketballFormatUmschlag(gameState, matchdayId),
+      ...gewichthebenFormatUmschlag(gameState, matchdayId),
       breaking: breakingFormatFuer(gameState, matchdayId),
       einMass: wertungEinMassFuer(gameState, matchdayId),
       kampf: kampfRegelFuer(gameState, matchdayId),
       zeitfahrenStrecke: zeitfahrenStreckeFuer(gameState, matchdayId),
       takeshiKurs: takeshiKursFuer(gameState, matchdayId),
       ...buehneInhaltUmschlagAlle(gameState, matchdayId),
+      ...spurtFormatUmschlag(gameState, matchdayId),
     };
   }
   return undefined;

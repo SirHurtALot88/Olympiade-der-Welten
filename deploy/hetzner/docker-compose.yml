@@ -46,6 +46,9 @@ services:
         # Hockey-Modus (29.11., lib/resolve/hockey-modus.ts): derselbe Weg, ohne eigenen Wert gilt der Server-Schalter
         # OLY_HOCKEY_MODUS. Leer = Spielplan (Shootout ab Saison 2 etwa jede zweite bis dritte Saison).
         NEXT_PUBLIC_OLY_HOCKEY_MODUS: ${NEXT_PUBLIC_OLY_HOCKEY_MODUS:-${OLY_HOCKEY_MODUS:-}}
+        # Format-Varianten je Spiel (29.11., lib/resolve/format-varianten.ts): derselbe Weg, ohne eigenen Wert gilt der
+        # Server-Schalter OLY_FORMAT_VARIANTEN. Leer = Ziehung je Spiel.
+        NEXT_PUBLIC_OLY_FORMAT_VARIANTEN: ${NEXT_PUBLIC_OLY_FORMAT_VARIANTEN:-${OLY_FORMAT_VARIANTEN:-}}
         # Breaking-Format (22.11., lib/resolve/breaking-format.ts): derselbe Weg, ohne eigenen Wert gilt der
         # Server-Schalter OLY_BREAKING_FORMAT. Leer = Tag-Team.
         NEXT_PUBLIC_OLY_BREAKING_FORMAT: ${NEXT_PUBLIC_OLY_BREAKING_FORMAT:-${OLY_BREAKING_FORMAT:-}}
@@ -160,6 +163,11 @@ services:
       # Saisons 2, 4, 7, 9, ...; neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel); "feld" = Rueckweg
       # (neue Saisons nie Shootout); "aus-sofort" = Notbremse (ab dem naechsten gewerteten Spieltag Feldspiel).
       OLY_HOCKEY_MODUS: ${OLY_HOCKEY_MODUS:-}
+      # Format-Varianten je Spiel (29.11., docs/design/format-varianten-bau-29-11.md): leer = Ziehung je Spiel zu Saisonbeginn
+      # (Spurt Huerdenlauf/Hatz/HYROX, Hockey Feldspiel/Shootout, Breaking Tag-Team/Gauntlet, alle Formate gleich wahrscheinlich;
+      # neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel); "aus" = Rueckweg (neue Saisons nur Standard);
+      # "aus-sofort" = Notbremse (ab dem naechsten gewerteten Spieltag Standard; gebuchte Spieltage behalten ihr Format).
+      OLY_FORMAT_VARIANTEN: ${OLY_FORMAT_VARIANTEN:-}
       OLY_QUOTE_UEBER_PFLICHTKADER: ${OLY_QUOTE_UEBER_PFLICHTKADER:-}
       OLY_BOARD_ERWARTUNG_ANKER: ${OLY_BOARD_ERWARTUNG_ANKER:-}
       OLY_ERWARTUNGSRANG_AUFSTEIGER: ${OLY_ERWARTUNGSRANG_AUFSTEIGER:-}

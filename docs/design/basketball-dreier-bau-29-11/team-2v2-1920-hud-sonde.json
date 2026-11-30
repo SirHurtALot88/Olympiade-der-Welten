@@ -1,0 +1,100 @@
+{
+ "seiten": [
+  34,
+  9
+ ],
+ "wertungsModus": "team",
+ "basketballFormat": "dreier",
+ "duelle": [
+  {
+   "brett": 0,
+   "a": [
+    "Cherubino"
+   ],
+   "b": [
+    "Krag'Zul"
+   ],
+   "status": "live",
+   "dran": false,
+   "stand": [
+    26,
+    7
+   ],
+   "punkte": 1,
+   "label": "Duell 1"
+  },
+  {
+   "brett": 1,
+   "a": [
+    "Drop Dead"
+   ],
+   "b": [
+    "Enoma"
+   ],
+   "status": "live",
+   "dran": true,
+   "stand": [
+    8,
+    2
+   ],
+   "punkte": 1,
+   "label": "Duell 2"
+  }
+ ],
+ "spieler": [
+  {
+   "n": "Cherubino",
+   "seite": 0,
+   "wert": 22.17839624734324,
+   "fortschritt": 0.3333333333333333,
+   "art": "summe",
+   "torwart": false,
+   "basis": 0,
+   "brett": 0,
+   "live": null,
+   "bd": {
+    "punkte": 26,
+    "wuerfe": 22,
+    "treffer": 19,
+    "guete": 20.9,
+    "dran": false
+   }
+  },
+  {
+   "n": "Drop Dead",
+   "seite": 0,
+   "wert": 7.822116142562391,
+   "fortschritt": 0.15923566878978998,
+   "art": "summe",
+   "torwart": false,
+   "basis": 0,
+   "brett": 1,
+   "live": null,
+   "bd": {
+    "punkte": 8,
+    "wuerfe": 10,
+    "treffer": 6,
+    "guete": 7.76,
+    "dran": true
+   }
+  },
+  {
+   "n": "Krag'Zul",
+   "seite": 1,
+   "wert": 4.980920074386312,
+   "fortschritt": 0.3333333333333333,
+   "art": "summe",
+   "torwart": false,
+   "basis": 0,
+   "brett": 0,
+   "live": null,
+   "bd": {
+    "punkte": 7,
+    "wuerfe": 17,
+    "treffer": 5,
+    "guete": 4.31,
+    "dran": false
+   }
+  }
+ ]
+}

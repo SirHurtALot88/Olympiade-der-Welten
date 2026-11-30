@@ -2251,11 +2251,11 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     const gs = props.embeddedGameState ?? context?.gameState ?? null;
     if (!gs) return null;
     const fuer = (d: { disciplineId?: string | null; requiredPlayers?: number | null } | null | undefined) =>
-      d?.disciplineId ? wertungsModusAnzeige(d.disciplineId, wertungsModusFuer(gs, d.disciplineId), d.requiredPlayers ?? null) : null;
+      d?.disciplineId ? wertungsModusAnzeige(d.disciplineId, wertungsModusFuer(gs, d.disciplineId, params.matchdayId), d.requiredPlayers ?? null) : null;
     const d1 = fuer(context?.matchdayContract?.discipline1);
     const d2 = fuer(context?.matchdayContract?.discipline2);
     return d1 || d2 ? { d1, d2 } : null;
-  }, [props.embeddedGameState, context?.gameState, context?.matchdayContract?.discipline1, context?.matchdayContract?.discipline2]);
+  }, [props.embeddedGameState, context?.gameState, context?.matchdayContract?.discipline1, context?.matchdayContract?.discipline2, params.matchdayId]);
 
   const rivalryPressureByDiscipline = useMemo(() => {
     const rivalryPressureReductionPct = activeTeamCaptain?.effects.rivalryPressureReductionPct ?? 0;

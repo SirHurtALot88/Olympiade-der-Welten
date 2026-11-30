@@ -6,7 +6,7 @@
  * Umschlag traegt Torwart- und Rollen-Regel in einem Wert, der Eingabe-Hash aendert sich nur mit der Rollen-Regel.
  */
 import { readFileSync } from "node:fs";
-import { afterEach, describe, expect, it } from "vitest";
+import { beforeAll, afterAll, afterEach, describe, expect, it } from "vitest";
 
 import { arenaFormatByDisciplineId } from "@/lib/resolve/climbing-format";
 import {
@@ -16,6 +16,21 @@ import {
   hockeyRollenStempelNachLaden,
   stempleHockeyRollen,
 } from "@/lib/resolve/hockey-rollen";
+
+// FORMAT-VARIANTEN JE SPIEL (29.11., lib/resolve/format-varianten.ts): diese Datei prueft den Weg einer Saison OHNE Ziehung je
+// Spiel (laufende Saison beim Einfuehren bzw. Rueckweg OLY_FORMAT_VARIANTEN=aus) -- dort gilt alles hier unveraendert. Die Ziehung
+// je Spiel prueft tests/format-varianten-29-11.test.ts.
+const formatVariantenVorher = { s: process.env.OLY_FORMAT_VARIANTEN, b: process.env.NEXT_PUBLIC_OLY_FORMAT_VARIANTEN };
+beforeAll(() => {
+  process.env.OLY_FORMAT_VARIANTEN = "aus";
+  delete process.env.NEXT_PUBLIC_OLY_FORMAT_VARIANTEN;
+});
+afterAll(() => {
+  if (formatVariantenVorher.s === undefined) delete process.env.OLY_FORMAT_VARIANTEN;
+  else process.env.OLY_FORMAT_VARIANTEN = formatVariantenVorher.s;
+  if (formatVariantenVorher.b !== undefined) process.env.NEXT_PUBLIC_OLY_FORMAT_VARIANTEN = formatVariantenVorher.b;
+});
+
 
 const IDS = ["md-1", "md-2", "md-3", "md-4"];
 
