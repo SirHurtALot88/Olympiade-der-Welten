@@ -1,0 +1,86 @@
+{
+  "disziplin": "climbing",
+  "laeufe": 96,
+  "anhebung": 15,
+  "mutatorModus": "je-lauf",
+  "saatVersatz": 0,
+  "kulisse": null,
+  "ziel": "matrix",
+  "jeSeite": null,
+  "datei": "/home/user/Olympiade-der-Welten/.claude/worktrees/agent-aa214c12be44c0cb4/public/mockups/battle-mode.html",
+  "dauerSekunden": 4207,
+  "abweichungPp": 12.4,
+  "seitenfehler": 0,
+  "matrix": {
+    "stamina": 26,
+    "determination": 16,
+    "speed": 12,
+    "dexterity": 12,
+    "health": 10,
+    "power": 8,
+    "awareness": 8,
+    "will": 8
+  },
+  "reihen": [
+    {
+      "attribut": "stamina",
+      "gewinn": 0.877,
+      "anteil": 26.7
+    },
+    {
+      "attribut": "determination",
+      "gewinn": 0.519,
+      "anteil": 15.8
+    },
+    {
+      "attribut": "dexterity",
+      "gewinn": 0.479,
+      "anteil": 14.6
+    },
+    {
+      "attribut": "speed",
+      "gewinn": 0.422,
+      "anteil": 12.9
+    },
+    {
+      "attribut": "awareness",
+      "gewinn": 0.319,
+      "anteil": 9.7
+    },
+    {
+      "attribut": "will",
+      "gewinn": 0.272,
+      "anteil": 8.3
+    },
+    {
+      "attribut": "power",
+      "gewinn": 0.22,
+      "anteil": 6.7
+    },
+    {
+      "attribut": "health",
+      "gewinn": 0.174,
+      "anteil": 5.3
+    },
+    {
+      "attribut": "intelligence",
+      "gewinn": 0,
+      "anteil": 0
+    },
+    {
+      "attribut": "charisma",
+      "gewinn": 0,
+      "anteil": 0
+    },
+    {
+      "attribut": "spirit",
+      "gewinn": 0,
+      "anteil": 0
+    },
+    {
+      "attribut": "torment",
+      "gewinn": 0,
+      "anteil": 0
+    }
+  ]
+}

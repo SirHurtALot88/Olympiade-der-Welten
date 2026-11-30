@@ -61241,6 +61241,7 @@
       if(!a||!b||(a.ziel!=null&&b.ziel!=null))continue;
       const pa=sichten.get(a), pb=sichten.get(b), hilft=a.zustand==="zieht"||b.zustand==="zieht"||a.schub>0||b.schub>0;
       const dd=Math.hypot(pa.x-pb.x,pa.hy-pb.hy), hang=hilft?1:Math.max(2,20-dd*.2);
+      if(LANG&&dd>340)continue;   // lange Route: Partner in verschiedenen Gebieten, kein Seil quer durchs Bild
       ctx.strokeStyle="rgba(12,8,14,.55)"; ctx.lineWidth=hilft?3:2.4;
       ctx.beginPath(); ctx.moveTo(pa.x,pa.hy); ctx.quadraticCurveTo((pa.x+pb.x)/2,(pa.hy+pb.hy)/2+hang,pb.x,pb.hy); ctx.stroke();
       ctx.strokeStyle=hilft?"#ffe08a":bahnSeitenFarbe(S.seite); ctx.lineWidth=hilft?1.8:1.3; ctx.setLineDash(hilft?[]:[4,2]);

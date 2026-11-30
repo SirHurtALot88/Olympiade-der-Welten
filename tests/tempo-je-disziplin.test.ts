@@ -71,9 +71,10 @@ describe("Tempo je Disziplin", () => {
   });
 
   it("neu angepasste Disziplinen laufen nicht mehr schneller als vorher geplant (kein stiller Rueckfall)", () => {
-    // Bremse nur noch Climbing und Takeshi (der Spurt-Raffer ist seit 29.11. zurueck); eine dritte Bremse ohne neue Messung faellt
+    // Bremse nur noch Takeshi (Climbing seit 30.11. ohne; der Spurt-Raffer ist seit 29.11. zurueck); eine dritte Bremse ohne neue Messung faellt
     // hier auf. Dehnung neu fuer Tennis (29.11.), I-Spy/Eiskunstlauf seit 28.11.
-    expect(Object.keys(bremse).sort()).toEqual(["climbing", "takeshis-castle"]);
+    // Climbing-Bremse 1,7 ist seit 30.11. weg (Chris: keine Zeitlupe, die Dauer fuellt; Dauer kommt aus der langen Route, Stempel climbingRoute).
+    expect(Object.keys(bremse).sort()).toEqual(["takeshis-castle"]);
     expect(Object.keys(dehnung).filter((k) => ["i-spy", "eiskunstlauf", "tennis"].includes(k)).sort()).toEqual(["eiskunstlauf", "i-spy", "tennis"]);
   });
 
@@ -106,6 +107,20 @@ describe("Tempo je Disziplin", () => {
     const m = ENGINE.match(/const BF_POD_ZEIT_DEHNUNG=([0-9.]+);/);
     expect(m, "BF_POD_ZEIT_DEHNUNG fehlt").not.toBeNull();
     expect(Number(m![1])).toBe((MESSUNG.pods?.battlefield as { dehnung?: number } | undefined)?.dehnung);
+  });
+
+  it("Climbing ohne Zeitlupe und ohne Zeitraffer: die Dauer kommt aus der langen Route, 3 bis 5 Minuten bei jeder Kadergroesse (Chris 30.11.)", () => {
+    const c = MESSUNG.disziplinen.climbing! as typeof MESSUNG.disziplinen.climbing & { dauerJeK?: Record<string, number> };
+    expect(c.quelle).toBe("route");
+    expect(c.faktor).toBe(1);
+    expect(c.ausnahmeDauer, "climbing: keine Ausnahme").toBeUndefined();
+    expect(bremse.climbing, "keine Climbing-Bremse").toBeUndefined();
+    expect(Object.keys(c.dauerJeK ?? {}).sort()).toEqual(["2", "3", "4", "5", "6"]);
+    for (const [k, d] of Object.entries(c.dauerJeK ?? {})) {
+      expect(d, `climbing k=${k}: ${d} s`).toBeGreaterThanOrEqual(180);
+      expect(d, `climbing k=${k}: ${d} s`).toBeLessThanOrEqual(300);
+    }
+    expect(ENGINE).toMatch(/if\(true\)return 1;\s*\/\/ 30\.11\. \(Chris\): kein Zeitraffer/);
   });
 
   it("Takeshi ohne Zeitlupe: Bremse wieder 2, die Dauer kommt aus dem langen Kurs (Stempel takeshiKurs)", () => {

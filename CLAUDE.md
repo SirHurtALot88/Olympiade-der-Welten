@@ -853,6 +853,11 @@ gelaufen.
 
 `node scripts/pruefe-wertung-fingerabdruck.mjs` laesst die Wertung (alle Disziplinen, Spurt-Formate
 Hatz/HYROX mit Saaten 1/7/42) ueber den Node-Motor laufen und gibt eine Pruefsumme aus.
+**Climbing lange Route (30.11., `docs/design/climbing-lange-route-30-11.md`):** GESAMT `14f05085891d` -> **`112e24640cf2`** (93 Eintraege); es bewegen sich
+NUR `spiele climbing 1|7|42` (`310b216c1cc8`/`727f3c3d16ef`/`8f7923e36b5e` -> `abcc98fe2cd5`/`26b60787d351`/`d2786dfe8790`), alle anderen Zeilen bleiben
+byte-gleich. Die eine Canyon-Wand steht als `CLIMBING-ROUTE-KURZ ebaad59f0229` (3 Zeilen `spiele climbing/route-kurz 1|7|42`, bit-identisch zu den
+frueheren Zeilen) AUSSERHALB von GESAMT. Stempel `seasonState.climbingRoute` (`lib/resolve/climbing-route.ts`), Rueckweg `OLY_CLIMBING_ROUTE=kurz`,
+Notbremse `aus-sofort`, Messhebel `window.__arena.climbingRoute("kurz")`. `WERTUNGSMODUS-ANDERS e61a20af68eb` -> `26933cad807a` und `WERTUNGSMODUS-HEUTE c60fd628636c` -> `e8cb9770da46` bewegen sich nur in ihren `climbing/modus-...`-Zeilen.
 **Basketball-Dreier-Shootout (29.11., `docs/design/basketball-dreier-bau-29-11.md`):** GESAMT bleibt `14f05085891d`; der Dreier steht als
 `BASKETBALL-DREIER bb0e7dace388` (6 Zeilen `spieleFeldspiel basketball/dreier|dreier-solo 1|7|42`) AUSSERHALB von GESAMT, daneben
 `HOCKEY-SHOOTOUT 11d1c2281f61`. Seit den Format-Varianten (29.11.) wird er je Spiel gezogen (Abschnitt „Format-Varianten je Spiel“).
@@ -1044,6 +1049,13 @@ Kader-Umschlag (`formatByDisciplineId.climbing`) zu Host, Chromium-Runner und No
 Eingabe-Hash des Vorlaufs. `node scripts/pruefe-wertung-fingerabdruck.mjs --node` rechnet denselben Abgleich ueber den
 Node-Motor (ohne Chromium, ohne Aufnahme-Sperre); `scripts/miss-alle-disziplinen.mjs --node` ebenso fuer rho. Details:
 `docs/design/climbing-canyon-live-18-11.md`, `docs/design/climbing-canyon-bau-18-11.md`.
+
+**Climbing-Route „lang“ (Chris, 30.11.): keine Zeitlupe, das Klettern dauert laenger.** „Du sollst Sachen nicht zwanghaft langsamer abspielen! Die Geschwindigkeit
+vom Abspielen soll ueberall gleich sein, das Klettern muss dann laenger gehen.“ Die Canyon-Bremse 1,7 und der Zeitraffer nach dem ersten Ziel sind weg; die Route
+laeuft ueber **drei Gebiete (Canyon, Eisfall, Halle)** mit Seilbruecke und Abseilen dazwischen, die Kamera folgt der Spitze. Zielband der Spieldauer seit 30.11.:
+**3 bis 5 Minuten, Ziel etwa 4** (jede Kadergroesse k = 2..6 zwischen 180 und 300 s). Die Route steht im Spielstand (`seasonState.climbingRoute`, je Saison: neues Spiel
+„lang“, laufender Spielstand ab dem naechsten Saisonwechsel), reist im Kader-Umschlag (`formatByDisciplineId.climbingRoute`) und im Eingabe-Hash; Rueckweg
+`OLY_CLIMBING_ROUTE=kurz` / Notbremse `aus-sofort` (nur Server). Die E1-Anker der kurzen Route stehen unter `duellRouteKurz`. Doku `docs/design/climbing-lange-route-30-11.md`.
 
 ## CI-Weiche für Moosgrab / Kartenschmiede
 

@@ -1022,19 +1022,19 @@
       "duell": {
         "margeQuelle": "relativ",
         "knoten": [
-          0.055,
-          0.056,
-          0.091,
-          0.127,
-          0.197,
-          0.222,
-          0.286,
-          0.333,
-          0.4,
-          0.4,
-          0.444,
-          0.514,
-          0.561
+          0.06,
+          0.061,
+          0.099,
+          0.138,
+          0.215,
+          0.242,
+          0.312,
+          0.363,
+          0.436,
+          0.436,
+          0.484,
+          0.56,
+          0.611
         ],
         "lP5": 0.3,
         "lP50": 1.768,
@@ -1043,19 +1043,19 @@
         "feldgroessen": {
           "2": {
             "knoten": [
-              0.2,
-              0.2,
-              0.2,
-              0.2,
-              0.4,
-              0.4,
-              0.4,
-              0.4,
-              0.4,
-              0.4,
-              0.4,
-              0.4,
-              0.4
+              0.218,
+              0.218,
+              0.218,
+              0.218,
+              0.436,
+              0.436,
+              0.436,
+              0.436,
+              0.436,
+              0.436,
+              0.436,
+              0.436,
+              0.436
             ],
             "lP5": 0.3,
             "lP50": 1.897,
@@ -1064,19 +1064,19 @@
           },
           "4": {
             "knoten": [
-              0.048,
-              0.051,
+              0.052,
               0.056,
-              0.111,
-              0.133,
-              0.167,
-              0.194,
-              0.248,
-              0.3,
-              0.375,
-              0.444,
-              0.444,
-              0.466
+              0.061,
+              0.121,
+              0.145,
+              0.182,
+              0.211,
+              0.27,
+              0.327,
+              0.409,
+              0.484,
+              0.484,
+              0.508
             ],
             "lP5": 0.583,
             "lP50": 1.794,
@@ -1085,19 +1085,19 @@
           },
           "5": {
             "knoten": [
-              0.068,
-              0.082,
-              0.091,
-              0.091,
-              0.127,
-              0.127,
-              0.218,
-              0.236,
-              0.273,
-              0.273,
-              0.317,
-              0.373,
-              0.414
+              0.074,
+              0.089,
+              0.099,
+              0.099,
+              0.138,
+              0.138,
+              0.238,
+              0.257,
+              0.298,
+              0.298,
+              0.346,
+              0.407,
+              0.451
             ],
             "lP5": 0.894,
             "lP50": 1.928,
@@ -1106,19 +1106,19 @@
           },
           "6": {
             "knoten": [
-              0.086,
-              0.105,
-              0.134,
-              0.256,
-              0.308,
-              0.323,
-              0.333,
-              0.41,
-              0.451,
-              0.532,
-              0.607,
+              0.094,
+              0.114,
+              0.146,
+              0.279,
+              0.336,
+              0.352,
+              0.363,
+              0.447,
+              0.492,
+              0.58,
               0.662,
-              0.692
+              0.722,
+              0.754
             ],
             "lP5": 0.279,
             "lP50": 1.288,
@@ -1251,6 +1251,114 @@
             "lP50": 1.288,
             "lP95": 3.095,
             "n": 183
+          }
+        }
+      },
+      "duellRouteKurz": {
+        "margeQuelle": "relativ",
+        "knoten": [
+          0.055,
+          0.056,
+          0.091,
+          0.127,
+          0.197,
+          0.222,
+          0.286,
+          0.333,
+          0.4,
+          0.4,
+          0.444,
+          0.514,
+          0.561
+        ],
+        "lP5": 0.3,
+        "lP50": 1.768,
+        "lP95": 3.495,
+        "n": 84,
+        "feldgroessen": {
+          "2": {
+            "knoten": [
+              0.2,
+              0.2,
+              0.2,
+              0.2,
+              0.4,
+              0.4,
+              0.4,
+              0.4,
+              0.4,
+              0.4,
+              0.4,
+              0.4,
+              0.4
+            ],
+            "lP5": 0.3,
+            "lP50": 1.897,
+            "lP95": 3.495,
+            "n": 23
+          },
+          "4": {
+            "knoten": [
+              0.048,
+              0.051,
+              0.056,
+              0.111,
+              0.133,
+              0.167,
+              0.194,
+              0.248,
+              0.3,
+              0.375,
+              0.444,
+              0.444,
+              0.466
+            ],
+            "lP5": 0.583,
+            "lP50": 1.794,
+            "lP95": 3.397,
+            "n": 30
+          },
+          "5": {
+            "knoten": [
+              0.068,
+              0.082,
+              0.091,
+              0.091,
+              0.127,
+              0.127,
+              0.218,
+              0.236,
+              0.273,
+              0.273,
+              0.317,
+              0.373,
+              0.414
+            ],
+            "lP5": 0.894,
+            "lP50": 1.928,
+            "lP95": 2.962,
+            "n": 16
+          },
+          "6": {
+            "knoten": [
+              0.086,
+              0.105,
+              0.134,
+              0.256,
+              0.308,
+              0.323,
+              0.333,
+              0.41,
+              0.451,
+              0.532,
+              0.607,
+              0.662,
+              0.692
+            ],
+            "lP5": 0.279,
+            "lP50": 1.288,
+            "lP95": 3.095,
+            "n": 15
           }
         }
       }
@@ -6110,5 +6218,6 @@
   "buehneInhaltQuellen": "BUEHNE MEHR INHALT (29.11., docs/design/buehne-mehr-inhalt-29-11.md, lib/resolve/buehne-inhalt.ts): `duell` gilt fuer drei Runden / Gaenge / Partien, `duellInhaltAlt` (und im anderen Wertungsmodus `duellModusAndersInhaltAlt`) sind die bisherigen Anker (ein Block). Showcase (Marge in Punkten) und Wettessen (relative Marge) je Lage mit dem gepoolten gemessenen Verhaeltnis neu/alt skaliert (Kader-Familie, Node-Motor, OLY_FORM_MODUS=echt, Feldgroessen 2-6 je 5 Paarungen x 40 Saaten, beide Regeln auf denselben Saaten); Speed-Schach (Brettpunkte) und die Solo-Duelle (gewonnene Paarungen) gemessen gleich -> unveraendert. Leistung lP5/lP50/lP95 unveraendert (C2-PP, ueber die je Regel gefuehrte Referenz normiert). Verhaeltnisse: {\"showcase\": {\"quelle\": \"marge\", \"verhaeltnisJeLage\": [4.3542, 3.2453, 3.3304, 2.8559, 2.8821, 3.0, 2.8293, 2.8906, 3.0585, 3.0546, 3.0924, 2.9737, 2.9478]}, \"wettessen\": {\"quelle\": \"relativ\", \"verhaeltnisJeLage\": [1.0857, 0.887, 0.9158, 0.8828, 0.9363, 0.9108, 0.9474, 0.9364, 0.9652, 0.9702, 0.9542, 0.9477, 0.9828]}, \"speed-schach\": \"unveraendert (Brettpunkte ganzzahlig/halb, Quantile neu = alt je Feldgroesse)\"}",
   "basketballQuellen": {
     "dreier": "29.11. Basketball-Dreier-Shootout (docs/design/basketball-dreier-bau-29-11.md): aus dem Motor gemessen, scripts/miss-basketball-dreier-anker.mjs 48 (Kader-Familie live-save, Saatstrom 500000, OLY_FORM_MODUS=echt)"
-  }
+  },
+  "climbingRouteQuellen": "CLIMBING-ROUTE (30.11., docs/design/climbing-lange-route-30-11.md, lib/resolve/climbing-route.ts): Climbing bucht Rangpunkte N..1 (kein Margenanteil), die Werte je Spieler (p50, p99,5) und damit C2 (rTop, rMed) und die PP-Referenz sind auf der langen Route dieselben (gemessen 500 Saaten, Node-Motor: p50 6, p99,5 12 auf beiden Routen). Anders ist die Siegmarge: die lange Route ordnet die Staerkeren verlaesslicher (rho je Spiel 0,867 -> 0,897), die relative Siegmarge |a-b|/(a+b) ist an den Lagen 0,3 bis 0,975 im Median um das 1,09-fache groesser (Verhaeltnisse 1,00 1,13 1,13 1,11 1,00 1,10 1,09 1,08 1,08, kurz 0,205 0,205 0,205 0,231 0,256 0,256 0,282 0,308 0,308 gegen lang 0,205 0,231 0,231 0,256 0,256 0,282 0,308 0,333 0,333). `duell` (lange Route) = die frueheren Knoten x 1,09, `duellRouteKurz` = unveraenderte Kopie der frueheren Knoten fuer Spieltage auf der kurzen Canyon-Wand (gezeigt = gebucht)."
 }

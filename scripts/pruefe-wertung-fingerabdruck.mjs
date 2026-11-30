@@ -17,6 +17,10 @@
 //     OLY_CLIMBING_FORMAT=standard) geschuetzt: drei Zeilen `spiele climbing/standard 1|7|42` mit eigener Summe
 //     `CLIMBING-STANDARD ...` AUSSERHALB von GESAMT, mit window.__arena.bahnFlags({climbingFormat:"standard"})
 //     ausdruecklich gesetzt und danach auf die Vorgabe zurueck. `--node` rechnet alles ueber den Node-Motor.
+// CLIMBING-ROUTE (30.11., docs/design/climbing-lange-route-30-11.md): GESAMT `14f05085891d` -> `112e24640cf2` (93); es bewegen sich NUR
+// `spiele climbing 1|7|42` (310b216c1cc8/727f3c3d16ef/8f7923e36b5e -> abcc98fe2cd5/26b60787d351/d2786dfe8790). Die eine Canyon-Wand als
+// `CLIMBING-ROUTE-KURZ ebaad59f0229` (3 Zeilen, je Zeile der alte Wert) AUSSERHALB von GESAMT; WERTUNGSMODUS-ANDERS -> `26933cad807a`,
+// WERTUNGSMODUS-HEUTE -> `e8cb9770da46` (nur die `climbing/modus-...`-Zeilen).
 // TAKESHI-KURS (29.11., docs/design/spieldauer-runde2-29-11.md): GESAMT `cb73ac02bd42` (93); gegenueber main `eef83f8b7a61` bewegen sich
 // NUR `spiele takeshis-castle 1|7|42` und `spieleBahnPod takeshis-castle`. Der alte Kurs als `TAKESHI-KURS-ALT 1a566bff70bd` (4 Zeilen, je
 // Zeile der alte Wert) AUSSERHALB von GESAMT.
