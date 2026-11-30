@@ -40,7 +40,7 @@ import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne
 import { berechneDuellErgebnisE1 } from "@/lib/resolve/ergebnis-skala";
 import { hockeyRegelFuer } from "@/lib/resolve/hockey-modus";
 import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
-import { basketballFormatVarianteFuer, gewichthebenFormatVarianteFuer } from "@/lib/resolve/format-varianten";
+import { basketballFormatVarianteFuer, footballFormatVarianteFuer, gewichthebenFormatVarianteFuer } from "@/lib/resolve/format-varianten";
 import { ppSkalaModus } from "@/lib/resolve/pp-skala";
 import { wertungsModusFuer, WERTUNGS_MODUS_TABELLE } from "@/lib/resolve/wertungs-modus";
 import { nebelStufeFuer } from "@/lib/training/trainings-vorlieben-sicht";
@@ -391,8 +391,10 @@ export default function ArenaHudErlebnis({
     return typeof d?.playerCount === "number" ? d.playerCount : null;
   }, [gameState.seasonState?.disciplineSchedule, gameState.disciplines, matchdayId, disc]);
   const ppSkala = useMemo(() => ppSkalaModus(gameState, matchdayId), [gameState, matchdayId]);
-  const regel = useMemo((): "alt" | "neu" | "defense" | "rollen" | "shootout" | "dreier" | "schicht" => {
+  const regel = useMemo((): "alt" | "neu" | "defense" | "rollen" | "shootout" | "dreier" | "schicht" | "goalline" => {
     // FORMAT-VARIANTEN (29.11.): als Sandsack-Schicht gezogenes Gewichtheben-Spiel -> Referenz und Anker der Schicht.
+    // FORMAT-VARIANTEN (30.11.): als Goal-Line-Stand gezogenes Football-Spiel -> Referenz und Anker des Goal-Line-Stands.
+    if (disc === "football") return footballFormatVarianteFuer(gameState, matchdayId) ?? "neu";
     if (disc === "gewichtheben") return gewichthebenFormatVarianteFuer(gameState, matchdayId) ?? "neu";
     // HOCKEY-SHOOTOUT (29.11., lib/resolve/hockey-modus.ts): eigene Referenz, eigene Anker.
     if (disc === "hockey") return hockeyRegelFuer(gameState, matchdayId);
@@ -447,7 +449,7 @@ export default function ArenaHudErlebnis({
       const schluessel = `${eignung ?? "?"}|${torwart ? 1 : 0}`;
       const alt = erwartungCache.current.get(schluessel);
       if (alt) return alt;
-      const quantile = arenaPpsQuantile(disc, playerCount, arenaPpsRolle(disc, torwart, regel), regel === "alt" ? "alt" : regel === "shootout" ? "shootout" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : "neu");
+      const quantile = arenaPpsQuantile(disc, playerCount, arenaPpsRolle(disc, torwart, regel), regel === "alt" ? "alt" : regel === "shootout" ? "shootout" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : regel === "goalline" ? "goalline" : "neu");
       const lage = eignung == null ? 0.5 : eignungsLage(eignung, gruppe);
       const e = quantile
         ? erwartungAusEignung({ lage, rho: rangtreueFuer(disc), quantile, ppAusWert: (w) => ppAusWert(w, torwart) })
@@ -563,6 +565,13 @@ export default function ArenaHudErlebnis({
           const ergebnis = duell.status === "fertig" && duell.punkte != null ? ((duell.punkte > 0.5) === (x.seite === 0) ? " · gewonnen" : duell.punkte === 0.5 ? " · remis" : " · verloren") : "";
           x.duellLabel = `${duell.label ?? "Slot"}${ergebnis}`;
         }
+      } else if (s.gf) {
+        // FOOTBALL-GOAL-LINE-STAND (30.11.): Touchdowns · Yards · Blocks (gewonnen / alle) · Güte.
+        const g = s.gf;
+        x.zeile = <><b className="t">{g.tds}</b> TD · {de1(g.yards)} Yd · Blocks {g.blockSiege}/{g.bloecke} · Güte {de1(g.guete)}</>;
+        x.dran = g.dran;
+        const duellG = duell;
+        x.duellLabel = duellG?.label ?? null;
       } else if (duell) {
         const gegner = (x.seite === 0 ? duell.b : duell.a).join(" & ");
         const eigen = duell.stand ? (x.seite === 0 ? duell.stand : [duell.stand[1], duell.stand[0]]) : null;
@@ -595,7 +604,7 @@ export default function ArenaHudErlebnis({
     }
     // Stand und Ergebnis
     const zahlen = stand.seiten ?? parseStand(stand.stand);
-    const mass = hudWertungsMass(disc, stand.wertungsModus ?? modus, playerCount, istPod, stand.hockeyModus ?? (regel === "shootout" ? "shootout" : null), stand.basketballFormat ?? stand.gewichthebenFormat ?? (regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : null));
+    const mass = hudWertungsMass(disc, stand.wertungsModus ?? modus, playerCount, istPod, stand.hockeyModus ?? (regel === "shootout" ? "shootout" : null), stand.basketballFormat ?? stand.gewichthebenFormat ?? stand.footballFormat ?? (regel === "goalline" ? "goalline" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : null));
     let e1: [number, number] | null = null;
     if (zahlen && !istPod) {
       const [a, b] = zahlen;
@@ -610,6 +619,8 @@ export default function ArenaHudErlebnis({
       const dreier = disc === "basketball" && (stand.basketballFormat === "dreier" || regel === "dreier");
       // GEWICHTHEBEN „DIE SCHICHT“ (29.11.): Margen in kg (Team-Score) bzw. gewonnenen Duellen (Solo-Duelle).
       const schicht = disc === "gewichtheben" && (stand.gewichthebenFormat === "schicht" || regel === "schicht");
+      // FOOTBALL-GOAL-LINE-STAND (30.11.): Margen des Goal-Line-Stands (Touchdowns bzw. gewonnene Duelle).
+      const goalline = disc === "football" && (stand.footballFormat === "goalline" || (regel as string) === "goalline");
       e1 = berechneDuellErgebnisE1({
         disciplineId: disc,
         playerCount,
@@ -618,7 +629,7 @@ export default function ArenaHudErlebnis({
         seiten: [a, b],
         leistungEigen: mittel(0),
         leistungGegner: mittel(1),
-        variante: schicht ? ((stand.wertungsModus ?? modus) === "solo" ? "schichtSolo" : "schicht") : dreier ? ((stand.wertungsModus ?? modus) === "solo" ? "dreierSolo" : "dreier") : shootout ? ((stand.wertungsModus ?? modus) === "solo" ? "shootoutSolo" : "shootout") : anders ? "modusAnders" : undefined,
+        variante: goalline ? ((stand.wertungsModus ?? modus) === "solo" ? "goallineSolo" : "goalline") : schicht ? ((stand.wertungsModus ?? modus) === "solo" ? "schichtSolo" : "schicht") : dreier ? ((stand.wertungsModus ?? modus) === "solo" ? "dreierSolo" : "dreier") : shootout ? ((stand.wertungsModus ?? modus) === "solo" ? "shootoutSolo" : "shootout") : anders ? "modusAnders" : undefined,
       }).ergebnis;
     }
     // Am Ende steht das gebuchte Ergebnis da (gezeigt = gebucht), sobald es vorliegt.

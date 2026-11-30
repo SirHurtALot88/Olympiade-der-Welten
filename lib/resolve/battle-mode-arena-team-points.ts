@@ -177,7 +177,7 @@ import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
-import { basketballFormatVarianteFuer, gewichthebenFormatVarianteFuer } from "@/lib/resolve/format-varianten";
+import { basketballFormatVarianteFuer, footballFormatVarianteFuer, gewichthebenFormatVarianteFuer } from "@/lib/resolve/format-varianten";
 import { hockeyRegelFuer } from "@/lib/resolve/hockey-modus";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { ppSkalaModus, type PpSkalaModus } from "@/lib/resolve/pp-skala";
@@ -438,7 +438,7 @@ export function computeIndividualBoxscorePpsFromFixtureResults(
   /** PP-Skala dieser Saison (`ppSkalaModus(gameState)`, lib/resolve/pp-skala.ts); "aus" = Kurve bis 5,5. */
   ppSkala: PpSkalaModus = "aus",
   /** Regel dieses Spieltags (Hockey-Torwart bzw. Basketball-Puste); "alt" -> alte Torwart-Referenz bzw. alte Anker (gezeigt = gebucht). */
-  regel: "alt" | "neu" | "defense" | "rollen" | "shootout" | "dreier" | "schicht" = "neu",
+  regel: "alt" | "neu" | "defense" | "rollen" | "shootout" | "dreier" | "schicht" | "goalline" = "neu",
   /** PP-Tagesanker dieses Spieltags (`ppTagesankerFuer(gameState, matchdayId)`, Saison-Stempel): ungedeckelt rechnen, dann ueber alle Spieler verteilen. */
   tagesanker: boolean = false,
   /** Nur mit Tagesanker: bekommt die C2-PP vor dem Anker (E1 liest sie, nicht die gebuchten PP). */
@@ -821,6 +821,9 @@ export async function runBattleModeArenaMatchday(
       : disciplineId === "basketball"
         ? // FORMAT-VARIANTEN (29.11.): Dreier-Shootout -> eigene Referenz (`feldgroessenDreier`) und Anker (`basketballDreier`).
           basketballFormatVarianteFuer(gameState, matchdayId) ?? basketballFormatFuer(gameState, matchdayId)
+        : disciplineId === "football" && footballFormatVarianteFuer(gameState, matchdayId)
+        ? // FORMAT-VARIANTEN (30.11.): Goal-Line-Stand -> eigene Referenz (`feldgroessenGoalline`) und Anker (`footballGoalline`).
+          "goalline"
         : disciplineId === "gewichtheben" && gewichthebenFormatVarianteFuer(gameState, matchdayId)
         ? // FORMAT-VARIANTEN (29.11.): Sandsack-Schicht -> eigene Referenz (`feldgroessenSchicht`) und Anker (`gewichthebenSchicht`).
           "schicht"

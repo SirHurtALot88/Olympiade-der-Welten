@@ -18,6 +18,7 @@ import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import {
   FORMAT_VARIANTEN,
   basketballFormatVarianteFuer,
+  footballFormatVarianteFuer,
   gewichthebenFormatVarianteFuer,
   formatEintrag,
   formatVariantenRegieren,
@@ -32,6 +33,7 @@ export const FORMAT_DISZIPLIN_NAME: Readonly<Record<string, string>> = {
   breaking: "Breaking",
   basketball: "Basketball",
   gewichtheben: "Gewichtheben",
+  football: "Football",
 };
 
 /** DIE MARKE: „Hockey · Shootout“. Eine Stelle fuer das Trennzeichen. */
@@ -66,6 +68,7 @@ function wirksamesFormat(gameState: Quelle, disziplinId: string, matchdayId: str
   if (disziplinId === "breaking") return breakingFormatFuer(gameState, matchdayId);
   if (disziplinId === "spurt") return spurtFormatUmschlag(gameState, matchdayId).spurtFormat ?? null;
   if (disziplinId === "basketball") return basketballFormatVarianteFuer(gameState, matchdayId) ?? "spiel";
+  if (disziplinId === "football") return footballFormatVarianteFuer(gameState, matchdayId) ?? "spiel";
   if (disziplinId === "gewichtheben") return gewichthebenFormatVarianteFuer(gameState, matchdayId) ?? "hantel";
   // Noch nicht freigegebene Formate: kein Weg in den Motor, also keine Anzeige.
   return null;
