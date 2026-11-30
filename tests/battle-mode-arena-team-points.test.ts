@@ -962,8 +962,8 @@ describe("runBattleModeArenaMatchday liefert individualBoxscorePpsByPlayerId lig
             seiten: [10, 5] as [number, number],
             boxscore: istLiga1
               ? [
-                  { name: "Liga1Heim", wert: 100, playerId: "p-liga1-heim", side: "home" as const },
-                  { name: "Liga1Gast", wert: 50, playerId: "p-liga1-gast", side: "away" as const },
+                  { name: "Liga1Heim", wert: 30, playerId: "p-liga1-heim", side: "home" as const },
+                  { name: "Liga1Gast", wert: 15, playerId: "p-liga1-gast", side: "away" as const },
                 ]
               : [
                   { name: "Liga2Heim", wert: 5, playerId: "p-liga2-heim", side: "home" as const },
@@ -993,7 +993,7 @@ describe("runBattleModeArenaMatchday liefert individualBoxscorePpsByPlayerId lig
     expect(mitLiga1.size).toBe(4);
     expect(ohneLiga1.size).toBe(2);
     // DER KERN DER V2-AENDERUNG: liga2Heim/liga2Gast bekommen exakt dieselben PPs, ob liga1
-    // an diesem Spieltag krass stark war (Impact 100/50) oder gar nicht mitlief -- unter dem
+    // an diesem Spieltag deutlich staerker war (Impact 30/15; 100/50 laegen seit der Spielzeit-Regel beide in der Kappe) oder gar nicht mitlief -- unter dem
     // alten Perzentil-Modell (V1) haette der starke liga1-Pool liga2Heims Perzentil GESENKT.
     expect(mitLiga1.get("p-liga2-heim")).toBeCloseTo(ohneLiga1.get("p-liga2-heim")!, 5);
     expect(mitLiga1.get("p-liga2-gast")).toBeCloseTo(ohneLiga1.get("p-liga2-gast")!, 5);
