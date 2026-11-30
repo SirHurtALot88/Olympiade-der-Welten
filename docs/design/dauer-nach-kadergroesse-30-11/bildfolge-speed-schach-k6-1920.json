@@ -1,0 +1,107 @@
+{
+ "disziplin": "speed-schach",
+ "k": 6,
+ "viewport": "1920x1080",
+ "saat": 1,
+ "band": [
+  180,
+  300
+ ],
+ "pruefungen": {
+  "dauerSek": 216,
+  "imBand": true,
+  "simProSekunde": 1,
+  "zeitSpruenge": [],
+  "pausenSekunden": 31,
+  "zeigerBewegtInPause": 0,
+  "uhrZaehltInPauseWeiter": true,
+  "tafeln": [
+   "Brett 1 · nach Partie 1 von 3",
+   "Brett 1 · nach Partie 2 von 3",
+   "Brett 2 · nach Partie 1 von 3",
+   "Brett 2 · nach Partie 2 von 3",
+   "Brett 3 · nach Partie 1 von 3",
+   "Brett 3 · nach Partie 2 von 3",
+   "Brett 4 · nach Partie 1 von 3",
+   "Brett 4 · nach Partie 2 von 3",
+   "Brett 5 · nach Partie 1 von 3",
+   "Brett 5 · nach Partie 2 von 3",
+   "Brett 6 · nach Partie 1 von 3",
+   "Brett 6 · nach Partie 2 von 3"
+  ],
+  "endstandKopf": "2 : 4",
+  "endstandSonde": [
+   2,
+   4
+  ],
+  "bloecke": 3,
+  "endstandGleich": true
+ },
+ "bilder": [
+  {
+   "datei": "speed-schach-k6-1920-tafel-1.jpg",
+   "tafel": "Brett 1 · nach Partie 1 von 3",
+   "v": 10
+  },
+  {
+   "datei": "speed-schach-k6-1920-tafel-2.jpg",
+   "tafel": "Brett 1 · nach Partie 2 von 3",
+   "v": 23
+  },
+  {
+   "datei": "speed-schach-k6-1920-tafel-3.jpg",
+   "tafel": "Brett 2 · nach Partie 1 von 3",
+   "v": 46
+  },
+  {
+   "datei": "speed-schach-k6-1920-tafel-4.jpg",
+   "tafel": "Brett 2 · nach Partie 2 von 3",
+   "v": 59
+  },
+  {
+   "datei": "speed-schach-k6-1920-tafel-5.jpg",
+   "tafel": "Brett 3 · nach Partie 1 von 3",
+   "v": 82
+  },
+  {
+   "datei": "speed-schach-k6-1920-tafel-6.jpg",
+   "tafel": "Brett 3 · nach Partie 2 von 3",
+   "v": 95
+  },
+  {
+   "datei": "speed-schach-k6-1920-tafel-7.jpg",
+   "tafel": "Brett 4 · nach Partie 1 von 3",
+   "v": 118
+  },
+  {
+   "datei": "speed-schach-k6-1920-tafel-8.jpg",
+   "tafel": "Brett 4 · nach Partie 2 von 3",
+   "v": 131
+  },
+  {
+   "datei": "speed-schach-k6-1920-tafel-9.jpg",
+   "tafel": "Brett 5 · nach Partie 1 von 3",
+   "v": 155
+  },
+  {
+   "datei": "speed-schach-k6-1920-tafel-10.jpg",
+   "tafel": "Brett 5 · nach Partie 2 von 3",
+   "v": 167
+  },
+  {
+   "datei": "speed-schach-k6-1920-tafel-11.jpg",
+   "tafel": "Brett 6 · nach Partie 1 von 3",
+   "v": 191
+  },
+  {
+   "datei": "speed-schach-k6-1920-tafel-12.jpg",
+   "tafel": "Brett 6 · nach Partie 2 von 3",
+   "v": 204
+  },
+  {
+   "datei": "speed-schach-k6-1920-ende.jpg",
+   "kopf": "2 : 4"
+  }
+ ],
+ "fehler": []
+}

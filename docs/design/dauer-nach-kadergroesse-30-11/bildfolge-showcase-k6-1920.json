@@ -1,0 +1,62 @@
+{
+ "disziplin": "showcase",
+ "k": 6,
+ "viewport": "1920x1080",
+ "saat": 1,
+ "band": [
+  180,
+  300
+ ],
+ "pruefungen": {
+  "dauerSek": 241,
+  "imBand": true,
+  "simProSekunde": 1,
+  "zeitSpruenge": [
+   {
+    "v": 1,
+    "dt": 1.68
+   },
+   {
+    "v": 121,
+    "dt": 1.6
+   }
+  ],
+  "pausenSekunden": 7,
+  "zeigerBewegtInPause": 0,
+  "uhrZaehltInPauseWeiter": true,
+  "tafeln": [
+   "Zwischenstand nach Runde 1 von 4",
+   "Zwischenstand nach Runde 2 von 4",
+   "Zwischenstand nach Runde 3 von 4"
+  ],
+  "endstandKopf": "7814 : 6832",
+  "endstandSonde": [
+   7814,
+   6832
+  ],
+  "bloecke": 4,
+  "endstandGleich": true
+ },
+ "bilder": [
+  {
+   "datei": "showcase-k6-1920-tafel-1.jpg",
+   "tafel": "Zwischenstand nach Runde 1 von 4",
+   "v": 58
+  },
+  {
+   "datei": "showcase-k6-1920-tafel-2.jpg",
+   "tafel": "Zwischenstand nach Runde 2 von 4",
+   "v": 120
+  },
+  {
+   "datei": "showcase-k6-1920-tafel-3.jpg",
+   "tafel": "Zwischenstand nach Runde 3 von 4",
+   "v": 181
+  },
+  {
+   "datei": "showcase-k6-1920-ende.jpg",
+   "kopf": "7814 : 6832"
+  }
+ ],
+ "fehler": []
+}
