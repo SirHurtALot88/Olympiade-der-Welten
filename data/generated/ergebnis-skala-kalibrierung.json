@@ -1022,19 +1022,19 @@
       "duell": {
         "margeQuelle": "relativ",
         "knoten": [
-          0.055,
-          0.056,
-          0.091,
-          0.127,
-          0.197,
-          0.222,
-          0.286,
-          0.333,
-          0.4,
-          0.4,
-          0.444,
-          0.514,
-          0.561
+          0.051,
+          0.052,
+          0.084,
+          0.117,
+          0.181,
+          0.204,
+          0.263,
+          0.306,
+          0.368,
+          0.368,
+          0.408,
+          0.473,
+          0.516
         ],
         "lP5": 0.3,
         "lP50": 1.768,
@@ -1043,19 +1043,19 @@
         "feldgroessen": {
           "2": {
             "knoten": [
-              0.2,
-              0.2,
-              0.2,
-              0.2,
-              0.4,
-              0.4,
-              0.4,
-              0.4,
-              0.4,
-              0.4,
-              0.4,
-              0.4,
-              0.4
+              0.184,
+              0.184,
+              0.184,
+              0.184,
+              0.368,
+              0.368,
+              0.368,
+              0.368,
+              0.368,
+              0.368,
+              0.368,
+              0.368,
+              0.368
             ],
             "lP5": 0.3,
             "lP50": 1.897,
@@ -1064,19 +1064,19 @@
           },
           "4": {
             "knoten": [
-              0.048,
-              0.051,
-              0.056,
-              0.111,
-              0.133,
-              0.167,
-              0.194,
-              0.248,
-              0.3,
-              0.375,
-              0.444,
-              0.444,
-              0.466
+              0.044,
+              0.047,
+              0.052,
+              0.102,
+              0.122,
+              0.154,
+              0.178,
+              0.228,
+              0.276,
+              0.345,
+              0.408,
+              0.408,
+              0.429
             ],
             "lP5": 0.583,
             "lP50": 1.794,
@@ -1085,19 +1085,19 @@
           },
           "5": {
             "knoten": [
-              0.068,
-              0.082,
-              0.091,
-              0.091,
-              0.127,
-              0.127,
-              0.218,
-              0.236,
-              0.273,
-              0.273,
-              0.317,
-              0.373,
-              0.414
+              0.063,
+              0.075,
+              0.084,
+              0.084,
+              0.117,
+              0.117,
+              0.201,
+              0.217,
+              0.251,
+              0.251,
+              0.292,
+              0.343,
+              0.381
             ],
             "lP5": 0.894,
             "lP50": 1.928,
@@ -1106,19 +1106,19 @@
           },
           "6": {
             "knoten": [
-              0.086,
-              0.105,
-              0.134,
-              0.256,
-              0.308,
-              0.323,
-              0.333,
-              0.41,
-              0.451,
-              0.532,
-              0.607,
-              0.662,
-              0.692
+              0.079,
+              0.097,
+              0.123,
+              0.236,
+              0.283,
+              0.297,
+              0.306,
+              0.377,
+              0.415,
+              0.489,
+              0.558,
+              0.609,
+              0.637
             ],
             "lP5": 0.279,
             "lP50": 1.288,
@@ -1251,6 +1251,114 @@
             "lP50": 1.288,
             "lP95": 3.095,
             "n": 183
+          }
+        }
+      },
+      "duellRouteKurz": {
+        "margeQuelle": "relativ",
+        "knoten": [
+          0.055,
+          0.056,
+          0.091,
+          0.127,
+          0.197,
+          0.222,
+          0.286,
+          0.333,
+          0.4,
+          0.4,
+          0.444,
+          0.514,
+          0.561
+        ],
+        "lP5": 0.3,
+        "lP50": 1.768,
+        "lP95": 3.495,
+        "n": 84,
+        "feldgroessen": {
+          "2": {
+            "knoten": [
+              0.2,
+              0.2,
+              0.2,
+              0.2,
+              0.4,
+              0.4,
+              0.4,
+              0.4,
+              0.4,
+              0.4,
+              0.4,
+              0.4,
+              0.4
+            ],
+            "lP5": 0.3,
+            "lP50": 1.897,
+            "lP95": 3.495,
+            "n": 23
+          },
+          "4": {
+            "knoten": [
+              0.048,
+              0.051,
+              0.056,
+              0.111,
+              0.133,
+              0.167,
+              0.194,
+              0.248,
+              0.3,
+              0.375,
+              0.444,
+              0.444,
+              0.466
+            ],
+            "lP5": 0.583,
+            "lP50": 1.794,
+            "lP95": 3.397,
+            "n": 30
+          },
+          "5": {
+            "knoten": [
+              0.068,
+              0.082,
+              0.091,
+              0.091,
+              0.127,
+              0.127,
+              0.218,
+              0.236,
+              0.273,
+              0.273,
+              0.317,
+              0.373,
+              0.414
+            ],
+            "lP5": 0.894,
+            "lP50": 1.928,
+            "lP95": 2.962,
+            "n": 16
+          },
+          "6": {
+            "knoten": [
+              0.086,
+              0.105,
+              0.134,
+              0.256,
+              0.308,
+              0.323,
+              0.333,
+              0.41,
+              0.451,
+              0.532,
+              0.607,
+              0.662,
+              0.692
+            ],
+            "lP5": 0.279,
+            "lP50": 1.288,
+            "lP95": 3.095,
+            "n": 15
           }
         }
       }
@@ -6371,6 +6479,7 @@
   "basketballQuellen": {
     "dreier": "29.11. Basketball-Dreier-Shootout (docs/design/basketball-dreier-bau-29-11.md): aus dem Motor gemessen, scripts/miss-basketball-dreier-anker.mjs 48 (Kader-Familie live-save, Saatstrom 500000, OLY_FORM_MODUS=echt)"
   },
+  "climbingRouteQuellen": "CLIMBING-ROUTE (30.11., docs/design/climbing-lange-route-30-11.md, lib/resolve/climbing-route.ts): Climbing bucht Rangpunkte N..1 (kein Margenanteil), die Werte je Spieler (p50, p99,5) und damit C2 (rTop, rMed) und die PP-Referenz sind auf der langen Route dieselben (gemessen 400 Saaten, Node-Motor: p50 6, p99,5 12 auf beiden Routen). Anders ist die Siegmarge: die relative Siegmarge |a-b|/(a+b) ist an den Lagen 0,3 bis 0,975 im Median um das 0,92-fache kleiner (Verhaeltnisse 0,87 0,87 0,89 1,00 1,00 1,00 0,91 0,92 1,00; kurz 0,205 0,205 0,231 0,231 0,256 0,256 0,282 0,308 0,308 gegen lang 0,179 0,179 0,205 0,231 0,256 0,256 0,256 0,282 0,308, Beispielkader k=6). `duell` (lange Route) = die frueheren Knoten x 0,92, `duellRouteKurz` = unveraenderte Kopie der frueheren Knoten fuer Spieltage auf der kurzen Canyon-Wand (gezeigt = gebucht). Proxy, keine Neuziehung aus Spielstaenden.",
   "footballQuellen": {
     "goalline": "30.11. Football Goal-Line-Stand (docs/design/football-goalline-bau-30-11.md): aus dem Motor gemessen, scripts/miss-football-goalline-anker.mjs 48 (Kader-Familie live-save, Saatstrom 500000, OLY_FORM_MODUS=echt)"
   }

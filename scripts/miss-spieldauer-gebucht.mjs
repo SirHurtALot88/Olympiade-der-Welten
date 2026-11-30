@@ -65,7 +65,7 @@ const FAELLE = {
   // Ohne den Hebel waehlt der Motor das Spurt-Format aus der Saat (Hash): Saat 1 ergibt dann Hatz. Der Host setzt es ausdruecklich.
   "spurt":            { d: "spurt", art: "duell", beschr: "Huerdenlauf (klassisch)", vor: "(A,k)=>A.bahnFlags({spurtFormat:'klassisch'})" },
   "time-trial":       { d: "time-trial", art: "duell", beschr: "Zeitfahren, lange Strecke" },
-  "climbing":         { d: "climbing", art: "duell", beschr: "Canyon" },
+  "climbing":         { d: "climbing", art: "duell", beschr: "Canyon, lange Route (Stempel climbingRoute)" },
   "staffel-pod":      { d: "staffel", art: "pod-bahn", beschr: "Vierer-Pod" },
   "takeshi-pod":      { d: "takeshis-castle", art: "pod-bahn", beschr: "Vierer-Pod, langer Kurs" },
   "staffel-duell":    { d: "staffel", art: "duell", beschr: "Duell (Referenz)" },
@@ -78,6 +78,7 @@ const FAELLE = {
   "breaking-gauntlet":{ d: "breaking", art: "duell", beschr: "Gauntlet", vor: "(A,k)=>A.breakingFormat('gauntlet')" },
   "spurt-hatz":       { d: "spurt", art: "duell", beschr: "Hatz", vor: "(A,k)=>A.bahnFlags({spurtFormat:'hatz'})" },
   "spurt-hyrox":      { d: "spurt", art: "duell", beschr: "HYROX", vor: "(A,k)=>A.bahnFlags({spurtFormat:'hyrox'})" },
+  "climbing-kurz":    { d: "climbing", art: "duell", beschr: "Canyon, kurze Route (Rueckweg, 30.11.)", vor: "(A,k)=>A.climbingRoute('kurz')" },
   "climbing-standard":{ d: "climbing", art: "duell", beschr: "Standard (alte Wand, Bremse 1)", vor: "(A,k)=>A.bahnFlags({climbingFormat:'standard'})", bremse: 1 },
 };
 if (args.includes("--liste")) { for (const [n, f] of Object.entries(FAELLE)) console.log(n.padEnd(22), f.d.padEnd(16), f.art.padEnd(9), f.beschr); process.exit(0); }

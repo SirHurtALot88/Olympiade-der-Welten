@@ -392,7 +392,7 @@ describe("arena-node-runner · ohne Chromium", () => {
     // Climbing vom heutigen Modus ab, reist `wertungsModus` mit im Umschlag. Der Motorlauf unten traegt denselben Umschlag.
     const modus = wertungsModusUmschlag(gameState, [disziplin]);
     expect(vorbereitet.map((f) => f.formatByDisciplineId)).toEqual(
-      fixtures.map(() => ({ climbing: "canyon", ...(modus ? { wertungsModus: modus } : {}) })),
+      fixtures.map(() => ({ climbing: "canyon", climbingRoute: "lang", ...(modus ? { wertungsModus: modus } : {}) })),
     );
     const skripte = ladeMotorSkripte(path.resolve(process.cwd(), "public", "mockups"));
     const motorLauf = (format: "canyon" | "standard") =>
@@ -401,7 +401,7 @@ describe("arena-node-runner · ohne Chromium", () => {
         chassis: waehleArenaChassis(disziplin),
         mutatoren,
         fixtures: vorbereitet.map(({ heim, gast, aufstellung, seed, kulisseByDisciplineId }) => ({
-          heim, gast, aufstellung, seed, kulisseByDisciplineId, formatByDisciplineId: { climbing: format, ...(modus ? { wertungsModus: modus } : {}) },
+          heim, gast, aufstellung, seed, kulisseByDisciplineId, formatByDisciplineId: { climbing: format, climbingRoute: "lang", ...(modus ? { wertungsModus: modus } : {}) },
         })),
       }) as Promise<Array<{ seiten: [number, number]; boxscore: Array<{ wert: number }> } | null>>;
     const kern = (r: { seiten: [number, number]; boxscore: Array<{ wert: number }> } | null) =>
