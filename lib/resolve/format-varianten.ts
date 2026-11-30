@@ -113,6 +113,21 @@ export const FORMAT_VARIANTEN: Readonly<Record<string, FormatDisziplin>> = {
       },
     ],
   },
+  // FOOTBALL GOAL-LINE-STAND (30.11., docs/design/football-goalline-bau-30-11.md, rho je Spiel 0,84-0,87, Pp 7,9/13,5):
+  // Umschlag `formatByDisciplineId.footballFormat = "goalline"` (nur im Goal-Line-Stand), Solo ueber `wertungsModus.football`.
+  football: {
+    standard: "spiel",
+    freigegeben: true,
+    umschlag: "formatByDisciplineId.footballFormat",
+    soloAnteil: 1 / 3,
+    formate: [
+      { id: "spiel", name: "Mannschaftsspiel", kurzName: "Spiel", modi: ["team"], kurz: "Football-Spiel mit einer Anzeigetafel." },
+      {
+        id: "goalline", name: "Goal-Line-Stand", kurzName: "Goal-Line", modi: ["team", "solo"],
+        kurz: "Zehn Serien zu vier Versuchen an der Torlinie (1 bis 5 Yards): blocken, verteidigen, laufen; es zählen die Touchdowns.",
+      },
+    ],
+  },
   // NOCH NICHT FREIGEGEBEN: Platz in der Registry, keine Ziehung, kein Umschlag (Anschluss-Anleitung in der Bau-Doku).
   // GEWICHTHEBEN „DIE SCHICHT“ (29.11., docs/design/gewichtheben-schicht-bau-29-11.md, rho gegen reine Eignung 0,81-0,91, Pp 8,9/9,5):
   // Umschlag `formatByDisciplineId.gewichthebenFormat = "schicht"` (nur in der Schicht). Beide Formate kennen Team und Solo, der Modus
@@ -439,6 +454,18 @@ export function basketballFormatVarianteFuer(gameState: StempelQuelle, matchdayI
 /** Der Umschlag-Teil: `{ basketballFormat: "dreier" }` nur im Dreier-Shootout -- ein Standard-Umschlag bleibt byte-gleich. */
 export function basketballFormatUmschlag(gameState: StempelQuelle, matchdayId?: string | null): { basketballFormat?: "dreier" } {
   return basketballFormatVarianteFuer(gameState, matchdayId) ? { basketballFormat: "dreier" } : {};
+}
+
+/** FOOTBALL: "goalline", wenn dieses Spiel als Goal-Line-Stand gezogen ist (und der Stempel es regiert), sonst `null`. */
+export function footballFormatVarianteFuer(gameState: StempelQuelle, matchdayId?: string | null): "goalline" | null {
+  return formatVariantenRegieren(gameState, "football", matchdayId) && formatVarianteFuer(gameState, "football", matchdayId) === "goalline"
+    ? "goalline"
+    : null;
+}
+
+/** Der Umschlag-Teil: `{ footballFormat: "goalline" }` nur im Goal-Line-Stand -- ein Standard-Umschlag bleibt byte-gleich. */
+export function footballFormatUmschlag(gameState: StempelQuelle, matchdayId?: string | null): { footballFormat?: "goalline" } {
+  return footballFormatVarianteFuer(gameState, matchdayId) ? { footballFormat: "goalline" } : {};
 }
 
 /** GEWICHTHEBEN: "schicht", wenn dieses Spiel als Sandsack-Schicht gezogen ist (und der Stempel es regiert), sonst `null`. */
