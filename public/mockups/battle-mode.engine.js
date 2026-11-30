@@ -10831,7 +10831,7 @@
   // Messhebel `window.__arena.spielzeit("alt"|"kurz"|{...}|null)`.
   const SPIELZEIT_KONSTANTE=Object.freeze({
     alt:Object.freeze({regel:"alt", hockeySchussuhr:8, hebenFinalStufe:2, hockeyDauer:80, basketballDauer:90, hebenVersuche:3, hatzZwischenwellen:0, hatzWellenDauer:12, hatzNeuordnung:3}),
-    kurz:Object.freeze({regel:"kurz", hockeySchussuhr:8, hebenFinalStufe:1, hockeyDauer:80, basketballDauer:60, hebenVersuche:2, hatzZwischenwellen:1, hatzWellenDauer:11, hatzNeuordnung:2.5})
+    kurz:Object.freeze({regel:"kurz", hatzW:Object.freeze({haupt:0.40, technik:0.14, wendig:0.06, wucht:0.02, robust:0.09, stehen:0.26}), hockeySchussuhr:8, hebenFinalStufe:1, hockeyDauer:80, basketballDauer:60, hebenVersuche:2, hatzZwischenwellen:1, hatzWellenDauer:11, hatzNeuordnung:2.5})
   });
   let SPIELZEIT_EXPLIZIT=null;
   function spielzeitRegel(){
@@ -35448,7 +35448,7 @@
     if(sd)sd.textContent=parHud
       ? "Alle gleichzeitig an drei Stationen, 150-s-Schicht — "+(ghSchichtModus()==="solo"?"Solo-Duelle nach Silo-kg":"Silo-kg")
       : BB().heben
-      ? "Reißen und Stoßen, je drei Versuche — Duell um Duell"
+      ? "Reißen und Stoßen, je "+(hebenVersucheAnzahl()===2?"zwei":"drei")+" Versuche — Duell um Duell"
       : BB().fechten
       // PERIODEN (Option 1, s. BUEHNE_ART.fechten-Kommentar): eigene Unterzeile statt
       // der generischen Duell-Zeile, nach demselben Muster wie Gewichthebens
@@ -57406,7 +57406,7 @@
   // SPIELZEIT-REGEL (30.11.): Wellendauer und Neuordnung kommen aus der Regel dieses Rennens (alt 12 / 3, kurz 11 / 2,5); `HATZ_SPANNE` ist der
   // Streckenanteil, den das ganze Rennen abdeckt (alt 0,92). In der kurzen Regel sinkt er im Verhaeltnis der Renndauern, damit die Figuren
   // NICHT schneller laufen als vorher (Chris 30.11.: gekuerzt wird der Inhalt, nie das Tempo).
-  let HATZ_WELLEN_DAUER=12, HATZ_NEUORDNUNG_DAUER=3, HATZ_SPANNE=0.92;
+  let HATZ_WELLEN_DAUER=12, HATZ_NEUORDNUNG_DAUER=3, HATZ_SPANNE=0.92, HATZ_RAUSCH_REGEL=null, HATZ_W_REGEL=null;
   // KOMBINATIONSGEWICHTE (Kalibrierweg: docs/design/spurt-format-die-hatz-08-11.md).
   // ZWEI KOMBINATIONS-PROFILE, nicht eines: eine fruehe Welle entscheidet nur 2 von N
   // Raengen (Gedraenge, viel Chaos/Rauschen passt dazu) -- die letzte Welle entscheidet
@@ -57428,8 +57428,8 @@
   // glaetten das genauso, wie die sieben Huerden/hundert Ticks des klassischen Formats es
   // tun -- derselbe Grund, aus dem CLASSISCH ueberhaupt stabil misst.
   function hatzWelleScore(u,finale){
-    const W=finale?HATZ_W_FINALE:HATZ_W;
-    const rauschen=finale?HATZ_RAUSCHEN_AKTUELL.finale:HATZ_RAUSCHEN_AKTUELL.nichtFinale;
+    const W=finale?HATZ_W_FINALE:(HATZ_W_REGEL||HATZ_W);
+    const rauschen=finale?HATZ_RAUSCHEN_AKTUELL.finale:(HATZ_RAUSCH_REGEL!=null?HATZ_RAUSCH_REGEL:HATZ_RAUSCHEN_AKTUELL.nichtFinale);
     const wurf=(basis)=>basis*(1+(rr()-0.5)*2*rauschen);
     const haupt=finale?(u.ENDTEMPO||0):(u.ANTRITT||0);
     // SECHS UNABHAENGIGE WUERFE statt einem gemeinsamen (Kalibrierweg, s. Design-Dokument):
@@ -57441,7 +57441,7 @@
   }
   function baueHatz(){
     const SZ=spielzeitRegel();
-    HATZ_WELLEN_DAUER=SZ.hatzWellenDauer; HATZ_NEUORDNUNG_DAUER=SZ.hatzNeuordnung; HATZ_SPANNE=0.92;
+    HATZ_WELLEN_DAUER=SZ.hatzWellenDauer; HATZ_NEUORDNUNG_DAUER=SZ.hatzNeuordnung; HATZ_SPANNE=0.92; HATZ_RAUSCH_REGEL=SZ.hatzRauschen!=null?SZ.hatzRauschen:null; HATZ_W_REGEL=SZ.hatzW||null;
     let aktiv=[...LAEUFER], naechsterRang=aktiv.length, welleIdx=0, letzteBleibt=null, t=0;
     HATZ_WELLEN=[];
     // Renndauer der alten Regel (Wellen zu je 12 s plus 3 s Neuordnung) fuer dieses Feld, fuer die Streckenspanne.
@@ -57457,7 +57457,10 @@
       const raus=bewertet.slice(0,rausN), bleibt=bewertet.slice(rausN);
       // Innerhalb der Rausgruppe: der schwaechste (Index 0, Note am niedrigsten) bekommt den
       // schlechtesten noch freien Rang.
-      for(let i=0;i<raus.length;i++)raus[raus.length-1-i].u.hatzRang=naechsterRang--;
+      // SPIELZEIT "kurz": die Rausgruppe kann viele Laeufer umfassen (alle bis auf vier); der Schwaechste (Index 0) bekommt den schlechtesten Rang.
+      // Die alte Regel (hoechstens zwei) vergibt sie umgekehrt und bleibt Zeichen fuer Zeichen so (Fingerabdruck SPIELZEIT-ALT).
+      if(SZ.hatzZwischenwellen>0){ for(let i=0;i<raus.length;i++)raus[i].u.hatzRang=naechsterRang--; }
+      else for(let i=0;i<raus.length;i++)raus[raus.length-1-i].u.hatzRang=naechsterRang--;
       t+=HATZ_WELLEN_DAUER;
       HATZ_WELLEN.push({welle:welleIdx, finale, ende:t, rausIds:raus.map(x=>x.u.id), revealed:false});
       aktiv=bleibt.map(x=>x.u); letzteBleibt=bleibt;
@@ -57470,7 +57473,8 @@
     // Ersatzaufstellung, Edge-Case), eine letzte eigene Bewertung.
     const rest=(letzteBleibt?letzteBleibt.filter(x=>aktiv.includes(x.u))
       :aktiv.map(u=>({u,score:hatzWelleScore(u,true)}))).sort((a,b)=>a.score-b.score);
-    for(let i=0;i<rest.length;i++)rest[rest.length-1-i].u.hatzRang=naechsterRang--;
+    if(SZ.hatzZwischenwellen>0){ for(let i=0;i<rest.length;i++)rest[i].u.hatzRang=naechsterRang--; }
+    else for(let i=0;i<rest.length;i++)rest[rest.length-1-i].u.hatzRang=naechsterRang--;
     for(const u of LAEUFER)if(u.hatzRang==null)u.hatzRang=naechsterRang--; // Sicherheitsnetz
   }
   function hatzAktuelleWelle(){
