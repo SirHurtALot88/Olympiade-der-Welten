@@ -32,6 +32,7 @@ type Spur = { namen: { id: number; n: string; seite: number }[]; spur: number[][
 type Figur = { id: number; n: string; seite: number; pos: number; x: number; y: number; bildX: number; bildY: number; sichtX: number; sichtY: number; zustand: string };
 type Arena = {
   bahnFlags: (neu?: unknown) => Record<string, unknown>;
+  climbingRoute: (r?: string | null) => string | null;
   canyonParameter: (neu?: unknown) => Record<string, unknown>;
   spiele: (d: string, s: number) => unknown;
   disziplinProbe: (d: string, o: unknown) => { varianten?: { spiele: { canyon?: CanyonMessung }[] }[]; spiele?: { canyon?: CanyonMessung }[] };
@@ -52,8 +53,9 @@ const roh = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 let kontext: ReturnType<typeof baueMotorKontext>;
 let A: Arena;
 
-function canyonRennen(n: number, jeSeite?: number): CanyonMessung[] {
+function canyonRennen(n: number, jeSeite?: number, route: "kurz" | "lang" = "kurz"): CanyonMessung[] {
   A.bahnFlags({ climbingFormat: "canyon" });
+  A.climbingRoute(route);
   try {
     const x = A.disziplinProbe("climbing", {
       n, canyonDiag: true, ...(jeSeite ? { jeSeite } : {}),
@@ -62,6 +64,7 @@ function canyonRennen(n: number, jeSeite?: number): CanyonMessung[] {
     return roh((x.varianten || [{ spiele: x.spiele || [] }]).flatMap((v) => v.spiele.map((s) => s.canyon).filter(Boolean) as CanyonMessung[]));
   } finally {
     A.bahnFlags({ climbingFormat: null });
+    A.climbingRoute(null);
   }
 }
 
@@ -121,9 +124,10 @@ describe("Climbing-Canyon: Schalter", () => {
 });
 
 describe("Climbing-Canyon: gezeigt = gebucht", () => {
-  for (const saat of [1337, 9256]) {
-    it(`Saat ${saat}: jede Figur steht in jedem abgetasteten Tick bitgleich am gebuchten Ort`, () => {
+  for (const [route, saat, bildB] of [["kurz", 1337, 792], ["kurz", 9256, 792], ["lang", 1337, 2576], ["lang", 9256, 2576]] as const) {
+    it(`${route}, Saat ${saat}: jede Figur steht in jedem abgetasteten Tick bitgleich am gebuchten Ort`, () => {
       A.bahnFlags({ climbingFormat: "canyon" });
+      A.climbingRoute(route);
       try {
         const gebucht = roh(A.bahnSpurProbe("climbing", saat));
         A.endstandNachlauf(false);
@@ -148,7 +152,7 @@ describe("Climbing-Canyon: gezeigt = gebucht", () => {
               // Abweichung nur durch Ruck/Pendeln/Haengen (< 60 Wandpixel). Das Bild liegt auf der Wand (792 x 600).
               if (l.zustand !== "ziel") expect(Math.hypot(l.sichtX - l.bildX, l.sichtY - l.bildY)).toBeLessThan(60);
               expect(l.bildX).toBeGreaterThanOrEqual(90);
-              expect(l.bildX).toBeLessThanOrEqual(792);
+              expect(l.bildX).toBeLessThanOrEqual(bildB);
               expect(l.bildY).toBeGreaterThanOrEqual(0);
               expect(l.bildY).toBeLessThanOrEqual(600);
               verglichen += 1;
@@ -159,8 +163,9 @@ describe("Climbing-Canyon: gezeigt = gebucht", () => {
         expect(verglichen).toBeGreaterThan(200);
       } finally {
         A.bahnFlags({ climbingFormat: null });
+        A.climbingRoute(null);
       }
-    }, 120_000);
+    }, 240_000);
   }
 });
 
@@ -209,5 +214,59 @@ describe("Climbing-Canyon: Mechanik", () => {
     for (const r of rennen) for (const l of r.laeufer) { warte += l.warte; zeit += l.zeit * tempo; }
     expect(warte / zeit).toBeLessThan(0.05);
     for (const r of rennen) expect(r.warteVierSek).toBeLessThan(1.5);
+  });
+});
+
+describe("Climbing-Route (30.11.): lange Route in drei Gebieten", () => {
+  let lang: CanyonMessung[] = [];
+  beforeAll(() => { lang = canyonRennen(4, undefined, "lang"); }, 240_000);
+
+  it("ist die Vorgabe; der Hebel und der Kader-Umschlag waehlen die Route, ausdruecklich gesetzt geht vor", () => {
+    const umschlag = kontext.fenster.__olyArenaKader as { formatByDisciplineId?: Record<string, string> };
+    const vorgabe = JSON.stringify(roh(A.spiele("climbing", 7)));
+    A.climbingRoute("kurz");
+    const kurz = JSON.stringify(roh(A.spiele("climbing", 7)));
+    A.climbingRoute("lang");
+    expect(JSON.stringify(roh(A.spiele("climbing", 7)))).toBe(vorgabe);
+    A.climbingRoute(null);
+    expect(kurz).not.toBe(vorgabe);
+    try {
+      umschlag.formatByDisciplineId = { climbing: "canyon", climbingRoute: "kurz" };
+      expect(JSON.stringify(roh(A.spiele("climbing", 7))), "Umschlag kurz").toBe(kurz);
+      umschlag.formatByDisciplineId = { climbing: "canyon", climbingRoute: "lang" };
+      expect(JSON.stringify(roh(A.spiele("climbing", 7))), "Umschlag lang").toBe(vorgabe);
+      A.climbingRoute("kurz");
+      expect(JSON.stringify(roh(A.spiele("climbing", 7))), "Hebel vor Umschlag").toBe(kurz);
+    } finally {
+      delete umschlag.formatByDisciplineId;
+      A.climbingRoute(null);
+    }
+  });
+  it("alle kommen oben an, keiner wird hochgerechnet, jeder hat die drei Gebiete durchquert", () => {
+    expect(lang.length).toBeGreaterThan(0);
+    for (const r of lang) {
+      expect(r.laeufer.length).toBe(12);
+      for (const l of r.laeufer) {
+        expect(l.hochgerechnet).toBe(false);
+        expect(l.zeit).toBeGreaterThan(0);
+        const sp = (l as unknown as { splits: Record<string, number> }).splits;
+        expect(sp.geb2, "Abseilen ins zweite Gebiet").toBeGreaterThan(sp.band!);
+        expect(sp.geb3, "Abseilen ins dritte Gebiet").toBeGreaterThan(sp.geb2!);
+        expect(sp.glocke).toBeGreaterThan(sp.geb3!);
+      }
+    }
+  });
+  it("die Route ist rund viermal so lang wie die kurze Wand (Simulationssekunden), unter dem Sicherheitsdeckel", () => {
+    const kurz = canyonRennen(4, undefined, "kurz");
+    const mitt = (x: CanyonMessung[]) => x.reduce((a, r) => a + r.zeit, 0) / x.length;
+    expect(mitt(lang) / mitt(kurz)).toBeGreaterThan(2.8);
+    expect(mitt(lang) / mitt(kurz)).toBeLessThan(5.5);
+    for (const r of lang) expect(r.zeit).toBeLessThan(320);
+  }, 120_000);
+  it("Seilschaften bleiben auf ihrem Weg, die Wege sind je Seite verschieden", () => {
+    for (const r of lang) for (const s of [0, 1]) {
+      const S = r.seilschaften.filter((q) => q.seite === s);
+      expect(new Set(S.map((q) => q.weg)).size).toBe(S.length);
+    }
   });
 });

@@ -1,0 +1,26 @@
+{
+ "climbing": {
+  "welt": {
+   "lauf": 0,
+   "laufAnteil": 0,
+   "median": 0,
+   "mittel": 0,
+   "p95": 0,
+   "anteilBewegt": 0
+  },
+  "sicht": {
+   "lauf": 1.73,
+   "laufAnteil": 0.48,
+   "median": 1.01,
+   "mittel": 1.22,
+   "p95": 2.81,
+   "anteilBewegt": 0.9
+  },
+  "figuren": 12,
+  "ereignisseProMin": 14.4,
+  "fps": 33,
+  "proben": 94,
+  "dauerS": 213,
+  "fehler": 0
+ }
+}

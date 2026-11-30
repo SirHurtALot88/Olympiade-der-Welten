@@ -70,6 +70,9 @@ ENV NEXT_PUBLIC_OLY_WERTUNG_EIN_MASS_AB=$NEXT_PUBLIC_OLY_WERTUNG_EIN_MASS_AB
 # Takeshi-Kurs (29.11., lib/resolve/takeshi-kurs.ts): leer = langer Kurs, "alt" = Rueckweg (neue Saisons), "aus-sofort" = Notbremse.
 ARG NEXT_PUBLIC_OLY_TAKESHI_KURS=""
 ENV NEXT_PUBLIC_OLY_TAKESHI_KURS=$NEXT_PUBLIC_OLY_TAKESHI_KURS
+# Climbing-Route (30.11., lib/resolve/climbing-route.ts): leer = lange Route in drei Gebieten, "kurz" = Rueckweg (neue Saisons), "aus-sofort" = Notbremse.
+ARG NEXT_PUBLIC_OLY_CLIMBING_ROUTE=""
+ENV NEXT_PUBLIC_OLY_CLIMBING_ROUTE=$NEXT_PUBLIC_OLY_CLIMBING_ROUTE
 # Wertungsmodus Team-Score / Solo-Duelle (28.11., lib/resolve/wertungs-modus.ts): leer = je Saison gewaehlt, "aus" = heutige Zuordnung.
 ARG NEXT_PUBLIC_OLY_WERTUNGSMODUS=""
 ENV NEXT_PUBLIC_OLY_WERTUNGSMODUS=$NEXT_PUBLIC_OLY_WERTUNGSMODUS

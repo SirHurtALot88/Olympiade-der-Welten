@@ -57,6 +57,7 @@ type Arena = {
   wertungsModus: (r: unknown) => unknown;
   wertungsModusVon: (d: string) => "team" | "solo" | null;
   buehneInhalt?: (r: unknown) => unknown;
+  climbingRoute?: (r: unknown) => unknown;
   wertungsModusTabelle: () => { heute: Record<string, string>; beide: string[]; text: Record<string, string> };
   kaderSetzen: (k: unknown) => unknown;
   spieleBuehneAuftritt: (d: string, saat: number) => { seiten: Seiten };
@@ -330,6 +331,8 @@ describe("(d) Eine Quelle, Umschlag, heutige Zuordnung bit-gleich", () => {
       // Wettessen) -- wie im Fingerabdruck BUEHNE-INHALT-ALT. Mit drei Bloecken steht WERTUNGSMODUS-HEUTE im Fingerabdruck neu.
       a.buehneInhalt?.("alt");
       (a as unknown as { dauerBloecke: (r: unknown) => void }).dauerBloecke("alt");
+      // CLIMBING-ROUTE (30.11.): der Motor vor dem 30.11. kannte nur die eine Canyon-Wand.
+      a.climbingRoute?.("kurz");
       const zeilen: Array<[string, unknown]> = [];
       for (const d of ["showcase", "eiskunstlauf", "wettessen", "i-spy", "spurt", "climbing"]) {
         for (const s of [1, 7, 42]) {
@@ -337,6 +340,7 @@ describe("(d) Eine Quelle, Umschlag, heutige Zuordnung bit-gleich", () => {
         }
       }
       a.buehneInhalt?.(null);
+      a.climbingRoute?.(null);
       expect(hash(zeilen)).toBe("0d7c32589c92");
     } finally { k.aufraeumen(); }
   }, 120_000);

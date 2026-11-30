@@ -287,19 +287,31 @@
    }
   },
   "climbing": {
-   "faktor": 1.7,
-   "quelle": "bremse",
+   "faktor": 1,
+   "quelle": "route",
    "vorher": {
     "dauerS": 88,
     "dauerS28_11": 32,
     "laufMittel": 1.61
    },
    "nachher": {
-    "dauerS": 88,
-    "laufMittel": 1.61,
-    "p95": 2.27
+    "dauerS": 242,
+    "laufMittel": 1.73,
+    "mittelBewegte": 1.22,
+    "p95": 2.81,
+    "median": 1.01
    },
-   "ausnahmeDauer": "Inhalt zu kurz, Dehnung ergaebe Zeitlupe; Vorschlag in docs/design/spieldauer-angleichen-29-11.md Abschnitt 5"
+   "dauerJeK": {
+    "2": 254,
+    "3": 304,
+    "4": 242,
+    "5": 316,
+    "6": 242
+   },
+   "wanduhr": {
+    "6": 236
+   },
+   "hinweis": "CLIMBING-ROUTE (30.11., docs/design/climbing-lange-route-30-11.md): keine Bremse 1,7, kein Zeitraffer, kein tempoG; Massstab ist der volle Kader k=6 bei etwa 240 s (Chris 30.11.), kleinere k duerfen kuerzer sein, die Dreier-Seilschaften bei k=3 und k=5 dauern laenger. dauerJeK = Sechzigstel/60, Median der Saaten 1/7/42, Kader-Familie, scripts/miss-spieldauer-gebucht.mjs; wanduhr = Playwright-Uhr bei k=6. Figurentempo mit scripts/miss-tempo-je-disziplin.mjs climbing --fenster=150."
   },
   "staffel": {
    "faktor": 1,

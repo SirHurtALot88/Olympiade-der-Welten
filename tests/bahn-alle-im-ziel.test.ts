@@ -69,7 +69,8 @@ describe("Bahn: Ende erst, wenn alle im Ziel sind", () => {
       for (const s of SAATEN) {
         const lauf = A.bahnLauf("climbing", s);
         const letzte = Math.max(...lauf.laeufer.map((u) => u.zeit ?? 0));
-        expect(lauf.zeit, `${name} Saat ${s}`).toBeLessThanOrEqual(60);
+        // Lange Route (Vorgabe seit 30.11.): Deckel 80 x 4 Simulationssekunden; die kurze Canyon-Wand 60 (Rueckweg, s. u.).
+        expect(lauf.zeit, `${name} Saat ${s}`).toBeLessThanOrEqual(320);
         expect(lauf.zeit - letzte, `${name} Saat ${s}`).toBeLessThan(0.05);
       }
     }

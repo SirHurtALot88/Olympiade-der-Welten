@@ -64,6 +64,7 @@ import { ergebnisSkalaVersionFuer } from "@/lib/resolve/wertungs-skalen";
 import { wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
+import { climbingRouteFuer } from "@/lib/resolve/climbing-route";
 import { buehneInhaltFuer } from "@/lib/resolve/buehne-inhalt";
 import { dauerRegelFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { formatVariantenRegieren, type FormatVariantenStempel } from "@/lib/resolve/format-varianten";
@@ -153,6 +154,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("formRegel", "formRegel", formRegelFuer(gs)),
     z("zeitfahrenStrecke", "zeitfahrenStrecke", zeitfahrenStreckeFuer(gs, md)),
     z("takeshiKurs", "takeshiKurs", takeshiKursFuer(gs, md)),
+    z("climbingRoute", "climbingRoute", climbingRouteFuer(gs, md)),
     // BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): je Disziplin ein Stempel.
     z("showcaseFormat", "showcaseFormat", buehneInhaltFuer(gs, "showcase", md)),
     z("wettessenFormat", "wettessenFormat", buehneInhaltFuer(gs, "wettessen", md)),
@@ -519,7 +521,7 @@ function hashProbe(saveId: string) {
     gewichtheben: w("wertungEinMass", { regel: "alt" }),
     breaking: w("breakingFormat", { format: "gauntlet" }),
     hockey: w("hockeyTorwart", { format: "alt" }),
-    climbing: w("climbingFormat", { format: "standard" }),
+    climbing: { ...w("climbingFormat", { format: "standard" }), climbingRoute: { seasonId: sid, regel: "kurz" } },
   };
   // Wertungsmodus: jede Disziplin, deren Modus diese Saison von der heutigen Zuordnung abweicht, gegen die heutige Zuordnung.
   const heuteModi = { wertungsModi: { seasonId: sid, quelle: "heute", modi: Object.fromEntries(WERTUNGS_MODUS_BEIDE.map((d) => [d, wertungsModusFuer({ ...g, seasonState: { ...g.seasonState, wertungsModi: null } } as GameState, d)])) } };
