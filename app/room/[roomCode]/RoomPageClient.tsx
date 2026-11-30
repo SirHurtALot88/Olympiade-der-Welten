@@ -2,7 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+
+import { KlubRaster, Pinsel, type KlubKachel } from "@/app/start-modern/KlubRaster";
+import { RegelstandListe } from "@/app/start-modern/RegelstandListe";
+import { StartRahmen } from "@/app/start-modern/StartRahmen";
+import { klubKlick, type KlubBesitz, type Wer } from "@/app/start-modern/start-modern-model";
+import olyTeams from "@/data/generated/oly-teams.json";
+import type { Regelstand } from "@/lib/game/neues-spiel-regelstand";
 
 import {
   MAX_TEAMS_PER_HUMAN_PARTICIPANT,
@@ -59,22 +66,19 @@ function readyLabel(readyState: string) {
   return "Nicht bereit";
 }
 
-// Stufe 1.1 (docs/MULTIPLAYER_VOLLAUSBAU_PLAN.md): "Der Link ist die Einladung" -- kopiert wurde
-// bislang nur der nackte Code, der fuer sich genommen niemanden ins Spiel bringt (die Startseite
-// verlangt zusaetzlich einen Anzeigenamen). Diese Seite (`/room/CODE`) nimmt jetzt selbst neue
-// Gaeste per Beitritts-Maske auf (siehe `needsJoin` im `RoomScreen` unten) -- der kopierte Link
-// fuehrt also direkt zum Ziel.
-function CopyInviteLinkButton({ roomCode }: { roomCode: string }) {
+// Stufe 1.1 (docs/MULTIPLAYER_VOLLAUSBAU_PLAN.md): "Der Link ist die Einladung" -- kopiert wurde bislang nur der nackte Code, der fuer
+// sich genommen niemanden ins Spiel bringt (die Startseite verlangt zusaetzlich einen Anzeigenamen). Diese Seite (`/room/CODE`) nimmt
+// selbst neue Gaeste per Beitritts-Maske auf (siehe `needsJoin` im `RoomScreen` unten) -- der kopierte Link fuehrt also direkt zum Ziel.
+function CopyButton({ text, label, fertig }: { text: string; label: string; fertig: string }) {
   const [copied, setCopied] = useState(false);
 
   return (
     <button
-      className="secondary-button inline-button"
+      className="sm-btn sm-klein"
       type="button"
       onClick={async () => {
         try {
-          const inviteUrl = `${window.location.origin}/room/${roomCode}`;
-          await navigator.clipboard.writeText(inviteUrl);
+          await navigator.clipboard.writeText(text);
           setCopied(true);
           window.setTimeout(() => setCopied(false), 1800);
         } catch {
@@ -82,7 +86,7 @@ function CopyInviteLinkButton({ roomCode }: { roomCode: string }) {
         }
       }}
     >
-      {copied ? "Kopiert!" : "Einladungslink kopieren"}
+      {copied ? fertig : label}
     </button>
   );
 }
@@ -106,6 +110,7 @@ const ROOM_GONE_AFTER_REJOIN_MESSAGE = RAUM_EXISTIERT_NICHT_MEHR_MELDUNG;
 
 function RoomScreen({ roomCode }: { roomCode: string }) {
   const socket = useSocket();
+  const router = useRouter();
   const [state, setState] = useState<OlyRoomState | null>(null);
   const [participantId, setParticipantId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -296,136 +301,214 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
     });
   }
 
+  // Regelstand eines frischen Raum-Spiels (Mockup "Regelstand, gilt auch im Online-Raum"): derselbe Trockenlauf wie beim Anlegen, mit dem
+  // Preset und Modus, mit denen `startRoom` den Spielstand baut (online_4v4, Manager Mode). Nur lesen, nur ohne vorhandenen Spielstand.
+  const [regelstand, setRegelstand] = useState<Regelstand | null>(null);
+  const [pinsel, setPinsel] = useState<Wer>("chris");
+  const [hinweisRaum, setHinweisRaum] = useState<string | null>(null);
+  const frischerRaumSave = state != null && isSandboxRoomSave(state.multiplayerRoom.saveId);
+  useEffect(() => {
+    if (!frischerRaumSave || regelstand) return undefined;
+    let cancelled = false;
+    fetch("/api/new-game", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ presetId: "online_4v4", gameMode: "manager", dryRun: true }),
+    })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((payload: { preview?: { regelstand?: Regelstand } } | null) => {
+        if (!cancelled && payload?.preview?.regelstand) setRegelstand(payload.preview.regelstand);
+      })
+      .catch(() => {
+        /* Der Regelstand ist nur Anzeige. */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [frischerRaumSave, regelstand]);
+  const raumKlubs: KlubKachel[] = useMemo(
+    () =>
+      (olyTeams as Array<{ teamId: string; name: string; budget: number }>)
+        .filter((t) => (ONLINE_ROOM_TEAM_IDS as readonly string[]).includes(t.teamId))
+        .sort((a, b) => b.budget - a.budget || a.teamId.localeCompare(b.teamId))
+        .map((t) => ({ teamId: t.teamId, name: t.name, budget: t.budget, startkasse: t.budget })),
+    [],
+  );
+  const raumKlubsSortiert = raumKlubs;
+
+  const rahmenTitel = {
+    h1: "Warteraum",
+    sub: <>Teile den Raum-Code. Sobald alle bereit sind, geht es gemeinsam ins Spiel.</>,
+  };
+
+  const verbindungTag = (
+    <span className={`sm-tag ${isConnected ? "sm-g" : "sm-a"}`} data-testid="room-connection">
+      {connectionLabel(isConnected)}
+    </span>
+  );
+
+  const besitzKarte: KlubBesitz = Object.fromEntries(ONLINE_ROOM_TEAM_IDS.map((teamId) => [teamId, (teamAssignment[teamId] === "chris" ? "chris" : teamAssignment[teamId] === "franky" ? "franky" : "ki") as Wer]));
+  const pinselWer: Wer[] = frankyParticipant ? ["chris", "franky", "ki"] : ["chris", "ki"];
+  const wirksamerPinsel: Wer = pinselWer.includes(pinsel) ? pinsel : "chris";
+
+  function klubKlickImRaum(teamId: string) {
+    if (!canReassignTeams) return;
+    const { grund, besitz } = klubKlick(besitzKarte, teamId, wirksamerPinsel, MAX_TEAMS_PER_HUMAN);
+    if (grund) {
+      setHinweisRaum(grund);
+      return;
+    }
+    setHinweisRaum(null);
+    const neu = besitz[teamId] ?? "ki";
+    assignTeam(teamId, neu === "chris" ? "chris" : neu === "franky" ? "franky" : "ai");
+  }
+
+  const meldung = error ? { text: error, art: "w" as const } : hinweisRaum ? { text: hinweisRaum, art: "a" as const } : null;
+
   return (
-    <main className="app-shell">
-      <header className="hero">
-        <p className="eyebrow">Olympiade der Welten</p>
-        <h1>Warteraum</h1>
-        <p>Teile den Raum-Code mit deinem Mitspieler. Sobald alle bereit sind, geht es gemeinsam ins Spiel.</p>
-      </header>
-
-      <div className="room-meta">
-        <span className="pill oly-room-code-pill" data-testid="room-code-pill">
-          Raum-Code <strong>{roomCode.toUpperCase()}</strong>
-        </span>
-        <CopyInviteLinkButton roomCode={roomCode.toUpperCase()} />
-        <span className={`pill${isConnected ? " is-ready" : " is-warning"}`}>{connectionLabel(isConnected)}</span>
-        <Link className="pill" href="/">
-          Zur Startseite
-        </Link>
-      </div>
-
-      {error ? <div className="error-banner">{error}</div> : null}
-
+    <StartRahmen
+      ansicht="raum"
+      titel={rahmenTitel}
+      anmeldeName={null}
+      onAnsicht={(a) => router.push(a === "start" ? "/" : `/?v=${a}`)}
+      meldung={meldung}
+    >
       {state ? (
-        <div className="stack oly-lobby-layout">
-          <section className="panel">
-            <div className="panel-header">
-              <h2>Mitspieler</h2>
-              <p className="muted">Wer ist im Raum und wer ist bereit.</p>
-            </div>
-            <div className="table-shell">
-              <table className="data-table compact-table">
-                <thead>
-                  <tr>
-                    <th>Spieler</th>
-                    <th>Rolle</th>
-                    <th>Teams</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {state.roomParticipants.map((participant) => (
-                    <tr key={participant.participantId}>
-                      <td data-testid="room-participant-name">{participant.displayName}</td>
-                      <td>{participant.role === "host" ? "Host" : participant.role === "spectator" ? "Zuschauer" : "Mitspieler"}</td>
-                      <td>{participant.controlledTeamIds.join(", ") || "—"}</td>
-                      <td>
-                        <span className={`pill${participant.readyState === "ready" ? " is-ready" : " is-warning"}`}>
-                          {readyLabel(participant.readyState)}
-                          {participant.connectionStatus === "offline" ? " · offline" : ""}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {aiTeamCount > 0 ? (
-              <p className="muted">Die übrigen {aiTeamCount} Teams ({state.teamOwnership.filter((entry) => entry.controllerType === "ai").map((entry) => entry.teamId).join(", ")}) übernimmt die KI.</p>
-            ) : null}
-            <button
-              className="secondary-button"
-              type="button"
-              disabled={!seatToken}
-              onClick={() => {
-                if (!seatToken) return;
-                socket.emit("setReadyState", {
-                  roomCode: roomCode.toUpperCase(),
-                  seatToken,
-                  ready: currentParticipant?.readyState !== "ready",
-                });
-              }}
-            >
-              {currentParticipant?.readyState === "ready" ? "Bereit ✓" : "Bereit melden"}
-            </button>
-            {isHost ? (
-              /**
-               * DAS ENDE EINES RAUMS WAR NICHT VORGESEHEN. `closeRoom` gibt es serverseitig
-               * vollstaendig (Host-Pruefung, Ablage, Save-Schutz) — nur fuehrte kein Weg dorthin.
-               * Folge: der Spielstand blieb bis zum Sieben-Tage-Verfall raumgebunden und damit fuer
-               * die Admin-Werkzeuge gesperrt, auch wenn laengst niemand mehr im Raum war. Die
-               * Messung dazu steht am Socket-Handler (lib/socket/server.ts).
-               *
-               * Rueckfrage davor, weil der Klick fuer BEIDE gilt und nicht zurueckzunehmen ist —
-               * derselbe Grund, aus dem der Raum sich nicht selbst nach einer geratenen Frist
-               * schliesst.
-               */
-              <button
-                className="secondary-button"
-                type="button"
-                disabled={!seatToken}
-                onClick={() => {
-                  if (!seatToken) return;
-                  const sicher = window.confirm(
-                    "Raum wirklich beenden? Der Raum verschwindet für beide Spieler. " +
-                      "Der Spielstand bleibt erhalten und ist danach wieder ein normaler Solo-Spielstand.",
-                  );
-                  if (!sicher) return;
-                  socket.emit("closeRoom", { roomCode: roomCode.toUpperCase(), seatToken });
-                }}
-              >
-                Raum beenden
-              </button>
-            ) : null}
-          </section>
-
-          {isHost && matchdayInProgress ? (
-            <section className="panel">
-              <div className="panel-header">
-                <h2>Teams verteilen</h2>
-                <p className="muted">
-                  Team-Zuordnung ist gesperrt, solange ein Spieltag läuft. Zwischen zwei Spieltagen kannst du hier wieder umverteilen.
-                </p>
+        <div className="sm-sicht sm-an sm-s-raum">
+          <div className="sm-sp" style={{ gridTemplateRows: "auto minmax(0, 1fr)" }}>
+            <section className="sm-pan">
+              <header>
+                <h2>Raum-Code</h2>
+                <small>mit dem Mitspieler teilen</small>
+                <div className="sm-re">{verbindungTag}</div>
+              </header>
+              <div className="sm-in">
+                <div className="sm-code sm-t oly-room-code-pill" data-testid="room-code-pill">
+                  <strong>{roomCode.toUpperCase()}</strong>
+                </div>
+                <div className="sm-wz sm-oben">
+                  <CopyButton text={roomCode.toUpperCase()} label="Code kopieren" fertig="Code kopiert" />
+                  <CopyButton text={`${typeof window !== "undefined" ? window.location.origin : ""}/room/${roomCode.toUpperCase()}`} label="Einladungslink kopieren" fertig="Kopiert!" />
+                  <Link className="sm-btn sm-klein sm-rot" href="/">
+                    Raum verlassen
+                  </Link>
+                </div>
               </div>
             </section>
-          ) : null}
-
-          {canReassignTeams ? (
-            <section className="panel">
-              <div className="panel-header">
-                <h2>Teams verteilen</h2>
-                <p className="muted">
-                  {isLobby
-                    ? "Als Host legst du fest, wer welche Teams übernimmt. Der Rest läuft über KI."
-                    : "Als Host kannst du zwischen den Spieltagen umverteilen. Der Rest läuft über KI."}
-                </p>
+            <section className="sm-pan">
+              <header>
+                <h2>Mitspieler</h2>
+                <small>wer ist im Raum, wer ist bereit</small>
+              </header>
+              <div className="sm-in sm-tabelle">
+                <table>
+                  <thead>
+                    <tr>
+                      <th className="sm-fix">Spieler</th>
+                      <th className="sm-fix">Rolle</th>
+                      <th className="sm-fix sm-z">Teams</th>
+                      <th className="sm-fix">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {state.roomParticipants.map((participant) => (
+                      <tr key={participant.participantId}>
+                        <td data-testid="room-participant-name">
+                          <span className="sm-nm">{participant.displayName}</span>
+                        </td>
+                        <td>{participant.role === "host" ? "Host" : participant.role === "spectator" ? "Zuschauer" : "Mitspieler"}</td>
+                        <td className="sm-z sm-t" title={participant.controlledTeamIds.join(", ")}>
+                          {participant.controlledTeamIds.length || "—"}
+                        </td>
+                        <td>
+                          <span className={`sm-tag ${participant.readyState === "ready" ? "sm-g" : "sm-a"}`}>
+                            {readyLabel(participant.readyState)}
+                            {participant.connectionStatus === "offline" ? " · offline" : ""}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                    {aiTeamCount > 0 ? (
+                      <tr>
+                        <td>
+                          <span className="sm-nm sm-leise">KI</span>
+                        </td>
+                        <td className="sm-leise">automatisch</td>
+                        <td className="sm-z sm-t">{aiTeamCount}</td>
+                        <td>
+                          <span className={`sm-tag ${aiReadyCount >= aiTeamCount ? "sm-g" : "sm-a"}`}>{aiReadyCount >= aiTeamCount ? "bereit" : "wartet"}</span>
+                        </td>
+                      </tr>
+                    ) : null}
+                  </tbody>
+                </table>
+                <div className="sm-wz sm-unten">
+                  <button
+                    className="sm-btn"
+                    type="button"
+                    disabled={!seatToken}
+                    onClick={() => {
+                      if (!seatToken) return;
+                      socket.emit("setReadyState", {
+                        roomCode: roomCode.toUpperCase(),
+                        seatToken,
+                        ready: currentParticipant?.readyState !== "ready",
+                      });
+                    }}
+                  >
+                    {currentParticipant?.readyState === "ready" ? "Bereit ✓" : "Bereit melden"}
+                  </button>
+                  {isHost ? (
+                    /**
+                     * DAS ENDE EINES RAUMS WAR NICHT VORGESEHEN. `closeRoom` gibt es serverseitig
+                     * vollstaendig (Host-Pruefung, Ablage, Save-Schutz) — nur fuehrte kein Weg dorthin.
+                     * Folge: der Spielstand blieb bis zum Sieben-Tage-Verfall raumgebunden und damit fuer
+                     * die Admin-Werkzeuge gesperrt, auch wenn laengst niemand mehr im Raum war. Die
+                     * Messung dazu steht am Socket-Handler (lib/socket/server.ts).
+                     *
+                     * Rueckfrage davor, weil der Klick fuer BEIDE gilt und nicht zurueckzunehmen ist —
+                     * derselbe Grund, aus dem der Raum sich nicht selbst nach einer geratenen Frist
+                     * schliesst.
+                     */
+                    <button
+                      className="sm-btn sm-rot"
+                      type="button"
+                      disabled={!seatToken}
+                      onClick={() => {
+                        if (!seatToken) return;
+                        const sicher = window.confirm(
+                          "Raum wirklich beenden? Der Raum verschwindet für beide Spieler. " +
+                            "Der Spielstand bleibt erhalten und ist danach wieder ein normaler Solo-Spielstand.",
+                        );
+                        if (!sicher) return;
+                        socket.emit("closeRoom", { roomCode: roomCode.toUpperCase(), seatToken });
+                      }}
+                    >
+                      Raum beenden
+                    </button>
+                  ) : null}
+                </div>
               </div>
-              <div className="form-stack">
-                <label className="filter-field">
-                  <span>Schnellauswahl (Preset)</span>
+            </section>
+          </div>
+
+          <section className="sm-pan sm-klubpan">
+            <header>
+              <h2>Teams verteilen</h2>
+              <small>
+                {isHost && matchdayInProgress
+                  ? "Team-Zuordnung ist gesperrt, solange ein Spieltag läuft. Zwischen zwei Spieltagen kannst du hier wieder umverteilen."
+                  : canReassignTeams
+                    ? isLobby
+                      ? `Nur der Host · höchstens ${MAX_TEAMS_PER_HUMAN} je Mitspieler · der Rest läuft über KI`
+                      : `Als Host zwischen den Spieltagen · höchstens ${MAX_TEAMS_PER_HUMAN} je Mitspieler`
+                    : "Der Host legt fest, wer welche Teams übernimmt."}
+              </small>
+              {canReassignTeams ? (
+                <div className="sm-re">
                   <select
-                    className="input"
+                    className="sm-fd sm-preset"
+                    title="Schnellauswahl (Preset)"
                     onChange={(event) => {
                       if (!seatToken) return;
                       socket.emit("applyRoomPreset", {
@@ -442,214 +525,187 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
                       </option>
                     ))}
                   </select>
-                </label>
-
-                <div className="room-meta">
-                  <span className={`pill${pickerChrisTeamIds.length >= MAX_TEAMS_PER_HUMAN ? " is-warning" : " is-ready"}`}>
-                    {chrisDisplayName}: {pickerChrisTeamIds.length}/{MAX_TEAMS_PER_HUMAN} Teams
-                  </span>
-                  {frankyParticipant ? (
-                    <span className={`pill${pickerFrankyTeamIds.length >= MAX_TEAMS_PER_HUMAN ? " is-warning" : " is-ready"}`}>
-                      {frankyDisplayName}: {pickerFrankyTeamIds.length}/{MAX_TEAMS_PER_HUMAN} Teams
-                    </span>
-                  ) : (
-                    <span className="pill is-warning">Franky ist noch nicht im Raum</span>
-                  )}
+                  <Pinsel aktuell={wirksamerPinsel} onWahl={setPinsel} wer={pinselWer} namen={{ chris: chrisDisplayName, franky: frankyDisplayName }} />
                 </div>
-                <p className="muted">
-                  Waehle pro Team, wer es steuert: {chrisDisplayName}, {frankyDisplayName} oder KI. Maximal {MAX_TEAMS_PER_HUMAN} Teams pro
-                  Mitspieler.
-                </p>
-
-                <div className="table-shell">
-                  <table className="data-table compact-table" data-testid="team-selection-picker">
-                    <thead>
-                      <tr>
-                        <th>Team</th>
-                        <th>Zuweisung</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {ONLINE_ROOM_TEAM_IDS.map((teamId) => {
-                        const assignment = teamAssignment[teamId] ?? "ai";
-                        const chrisDisabled = assignment !== "chris" && pickerChrisTeamIds.length >= MAX_TEAMS_PER_HUMAN;
-                        const frankyDisabled =
-                          !frankyParticipant || (assignment !== "franky" && pickerFrankyTeamIds.length >= MAX_TEAMS_PER_HUMAN);
-                        return (
-                          <tr key={teamId}>
-                            <td>{teamId}</td>
-                            <td>
-                              <div className="pill-toggle-group">
-                                <button
-                                  type="button"
-                                  className={`pill-toggle${assignment === "chris" ? " is-selected" : ""}`}
-                                  disabled={!seatToken || chrisDisabled}
-                                  onClick={() => assignTeam(teamId, "chris")}
-                                >
-                                  {chrisDisplayName}
-                                </button>
-                                <button
-                                  type="button"
-                                  className={`pill-toggle${assignment === "franky" ? " is-selected" : ""}`}
-                                  disabled={!seatToken || frankyDisabled}
-                                  onClick={() => assignTeam(teamId, "franky")}
-                                >
-                                  {frankyDisplayName}
-                                </button>
-                                <button
-                                  type="button"
-                                  className={`pill-toggle${assignment === "ai" ? " is-selected" : ""}`}
-                                  disabled={!seatToken}
-                                  onClick={() => assignTeam(teamId, "ai")}
-                                >
-                                  KI
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </section>
-          ) : null}
-
-          <section className="panel" data-testid="room-flow-controller">
-            <div className="panel-header">
-              <div>
-                <h2>Spielstand</h2>
-                <p className="muted">{currentFlowStep?.label ?? "Room Flow"}</p>
-              </div>
-              <span className={`pill${state.roomFlowState.canHostAdvance ? " is-ready" : " is-warning"}`}>
-                {state.roomFlowState.canHostAdvance ? "Bereit" : "Wartet"}
-              </span>
-            </div>
-            <div className="stack">
-              <div className="room-meta">
-                {teamRosterParticipants.map((participant) => {
-                  const ready = state.roomFlowState.completedParticipantIds.includes(participant.participantId);
-                  return (
-                    <span key={participant.participantId} className={`pill${ready ? " is-ready" : " is-warning"}`}>
-                      {participant.displayName}: {ready ? participant.controlledTeamIds.length : 0}/{participant.controlledTeamIds.length} Teams bereit
-                    </span>
-                  );
-                })}
-                {aiTeamCount > 0 ? (
-                  <span className={`pill${aiReadyCount >= aiTeamCount ? " is-ready" : " is-warning"}`}>
-                    KI: {aiReadyCount}/{aiTeamCount} bereit
-                  </span>
-                ) : null}
-              </div>
-              {isHost && isLobby ? (
-                <p className="muted">
-                  {hasExistingRealSave
-                    ? "Für diesen Raum existiert bereits ein Spielstand. Mit „Spiel starten“ wird der bestehende Spielstand fortgesetzt."
-                    : "Mit „Spiel starten“ wird ein frischer Spielstand mit genau den gewählten Teams erstellt und beiden Spielern zugewiesen."}
-                </p>
               ) : null}
-              <div className="foundation-flow-actions">
-                <button
-                  className={`primary-button foundation-flow-button ${roomFlowButton?.status === "waiting_for_player" ? "is-blocked" : ""}`}
-                  type="button"
-                  disabled={!seatToken || !roomFlowButton?.canClick}
-                  onClick={() => {
-                    if (!seatToken || !roomFlowButton) return;
-                    // Welches Socket-Event ein Klick sendet, entscheidet `roomFlowButton.action`
-                    // (typisiert, von `describeRoomFlowButton` gesetzt) — NICHT mehr ein
-                    // String-Vergleich auf `label`. Ein Vergleich auf die Beschriftung brach
-                    // lautlos, sobald jemand nur den Text aenderte (siehe Commit-Historie);
-                    // `action` ist von `label` unabhaengig und dafuer typsicher verdrahtet.
-                    emitRoomFlowButtonAction({
-                      action: roomFlowButton.action,
-                      roomCode: roomCode.toUpperCase(),
-                      seatToken,
-                      toggleReadyTo: currentParticipant?.readyState !== "ready",
-                    });
-                  }}
-                >
-                  {roomFlowButtonLabel}
-                </button>
-                {isLobby ? (
-                  // Do NOT navigate while still in the lobby: the room save is only bound the
-                  // moment the host presses "Spiel starten". Entering now would carry the stale
-                  // sandbox saveId, so keep the CTA inert until status leaves "lobby".
-                  <button
-                    type="button"
-                    className="primary-button inline-button oly-primary-cta"
-                    disabled
-                    title="Erst nach dem Spielstart verfügbar"
-                  >
-                    {primaryCtaLabel}
-                  </button>
+            </header>
+            <div className="sm-in sm-klubin" data-testid="team-selection-picker">
+              <div className="sm-meta">
+                <span className={`sm-tag ${pickerChrisTeamIds.length >= MAX_TEAMS_PER_HUMAN ? "sm-a" : "sm-g"}`}>
+                  {chrisDisplayName}: {pickerChrisTeamIds.length}/{MAX_TEAMS_PER_HUMAN} Teams
+                </span>
+                {frankyParticipant ? (
+                  <span className={`sm-tag ${pickerFrankyTeamIds.length >= MAX_TEAMS_PER_HUMAN ? "sm-a" : "sm-g"}`}>
+                    {frankyDisplayName}: {pickerFrankyTeamIds.length}/{MAX_TEAMS_PER_HUMAN} Teams
+                  </span>
                 ) : (
-                  <Link className="primary-button inline-button oly-primary-cta" href={foundationHref}>
-                    {primaryCtaLabel}
-                  </Link>
+                  <span className="sm-tag sm-a">Franky ist noch nicht im Raum</span>
                 )}
               </div>
+              <KlubRaster
+                klubs={raumKlubsSortiert}
+                besitz={besitzKarte}
+                liga={null}
+                gesperrt={!canReassignTeams || !seatToken}
+                ohneStartkasse
+                namen={{ chris: chrisDisplayName, franky: frankyDisplayName }}
+                onKlick={klubKlickImRaum}
+              />
+            </div>
+          </section>
+
+          <div className="sm-sp" style={{ gridTemplateRows: "auto minmax(0, 1fr)" }}>
+            <section className="sm-pan" data-testid="room-flow-controller">
+              <header>
+                <h2>Spielstand</h2>
+                <small>{currentFlowStep?.label ?? "Room Flow"}</small>
+                <div className="sm-re">
+                  <span className={`sm-tag ${state.roomFlowState.canHostAdvance ? "sm-g" : "sm-a"}`}>{state.roomFlowState.canHostAdvance ? "Bereit" : "Wartet"}</span>
+                </div>
+              </header>
+              <div className="sm-in">
+                <div className="sm-wz">
+                  {teamRosterParticipants.map((participant) => {
+                    const ready = state.roomFlowState.completedParticipantIds.includes(participant.participantId);
+                    return (
+                      <span key={participant.participantId} className={`sm-tag ${ready ? "sm-g" : "sm-a"}`}>
+                        {participant.displayName}: {ready ? participant.controlledTeamIds.length : 0}/{participant.controlledTeamIds.length} Teams bereit
+                      </span>
+                    );
+                  })}
+                  {aiTeamCount > 0 ? (
+                    <span className={`sm-tag ${aiReadyCount >= aiTeamCount ? "sm-g" : "sm-a"}`}>
+                      KI: {aiReadyCount}/{aiTeamCount} bereit
+                    </span>
+                  ) : null}
+                </div>
+                {isHost && isLobby ? (
+                  <p className="sm-leise sm-raumtext">
+                    {hasExistingRealSave
+                      ? "Für diesen Raum existiert bereits ein Spielstand. Mit „Spiel starten“ wird der bestehende Spielstand fortgesetzt."
+                      : "Mit „Spiel starten“ wird ein frischer Spielstand mit genau den gewählten Teams erstellt und beiden Spielern zugewiesen."}
+                  </p>
+                ) : null}
+                <div className="sm-wz foundation-flow-actions">
+                  <button
+                    className={`sm-btn sm-haupt foundation-flow-button${roomFlowButton?.status === "waiting_for_player" ? " is-blocked" : ""}`}
+                    type="button"
+                    disabled={!seatToken || !roomFlowButton?.canClick}
+                    onClick={() => {
+                      if (!seatToken || !roomFlowButton) return;
+                      // Welches Socket-Event ein Klick sendet, entscheidet `roomFlowButton.action`
+                      // (typisiert, von `describeRoomFlowButton` gesetzt) — NICHT mehr ein
+                      // String-Vergleich auf `label`. Ein Vergleich auf die Beschriftung brach
+                      // lautlos, sobald jemand nur den Text aenderte (siehe Commit-Historie);
+                      // `action` ist von `label` unabhaengig und dafuer typsicher verdrahtet.
+                      emitRoomFlowButtonAction({
+                        action: roomFlowButton.action,
+                        roomCode: roomCode.toUpperCase(),
+                        seatToken,
+                        toggleReadyTo: currentParticipant?.readyState !== "ready",
+                      });
+                    }}
+                  >
+                    {roomFlowButtonLabel}
+                  </button>
+                  {isLobby ? (
+                    // Do NOT navigate while still in the lobby: the room save is only bound the
+                    // moment the host presses "Spiel starten". Entering now would carry the stale
+                    // sandbox saveId, so keep the CTA inert until status leaves "lobby".
+                    <button type="button" className="sm-btn oly-primary-cta" disabled title="Erst nach dem Spielstart verfügbar">
+                      {primaryCtaLabel}
+                    </button>
+                  ) : (
+                    <Link className="sm-btn sm-haupt oly-primary-cta" href={foundationHref}>
+                      {primaryCtaLabel}
+                    </Link>
+                  )}
+                </div>
+                <p className="sm-leise sm-raumtext sm-klein-text">
+                  „{primaryCtaLabel}“ wird erst nach dem Spielstart frei. Ist ein Mitspieler getrennt, kann der Host im Spiel ohne ihn weitergehen.
+                </p>
+              </div>
+            </section>
+            <section className="sm-pan">
+              <header>
+                <h2>Regelstand</h2>
+                <small>{hasExistingRealSave ? "der bestehende Spielstand behält seine Regeln" : "gilt für den frischen Spielstand des Raums"}</small>
+              </header>
+              <div className="sm-in">
+                {hasExistingRealSave ? (
+                  <p className="sm-leise sm-raumtext">Der Raum setzt den vorhandenen Spielstand fort. Seinen Regelstand zeigen die Einstellungen im Spiel.</p>
+                ) : (
+                  <RegelstandListe regelstand={regelstand} kompakt />
+                )}
+              </div>
+            </section>
+          </div>
+        </div>
+      ) : joinBlocked ? (
+        <div className="sm-sicht sm-an sm-s-einzeln" data-testid="room-join-blocked">
+          <section className="sm-pan">
+            <header>
+              <h2>Dieser Raum ist nicht verfügbar</h2>
+            </header>
+            <div className="sm-in">
+              <p className="sm-raumtext">
+                {joinBlocked === ROOM_FULL_MESSAGE
+                  ? "Der Raum hat bereits zwei aktive Coaches — für dich ist hier kein Platz mehr frei."
+                  : // F1 (Notausfahrt-Korrektur): dieser Raum-CODE ist weg, der SPIELSTAND dahinter
+                    // aber nicht -- Chris hat ausdruecklich verlangt, dass ein Koop-Save nie solo
+                    // weiterspielbar wird, also ist "verloren" hier bewusst NICHT die Botschaft.
+                    // "Raum erstellen" auf der Startseite bindet automatisch an den aktiven Spielstand
+                    // -- ist das noch derselbe Save, entsteht entweder ein neuer Raum dafuer oder
+                    // (mit Login als nachgewiesener Host) der alte Sitz kommt zurueck
+                    // (siehe `createRoom` in room-store.ts).
+                    "Dieser Raum-Code ist nicht mehr aktiv. Der Spielstand dahinter ist deshalb nicht verloren — geh zur Startseite: ist er noch dein aktiver Spielstand, verbindet dich „Raum erstellen“ automatisch wieder."}
+              </p>
+              <Link className="sm-btn" href="/">
+                Zur Startseite
+              </Link>
             </div>
           </section>
         </div>
-      ) : joinBlocked ? (
-        <section className="panel" data-testid="room-join-blocked">
-          <div className="panel-header">
-            <h2>Dieser Raum ist nicht verfügbar</h2>
-          </div>
-          <p className="muted">
-            {joinBlocked === ROOM_FULL_MESSAGE
-              ? "Der Raum hat bereits zwei aktive Coaches — für dich ist hier kein Platz mehr frei."
-              : // F1 (Notausfahrt-Korrektur): dieser Raum-CODE ist weg, der SPIELSTAND dahinter
-                // aber nicht -- Chris hat ausdruecklich verlangt, dass ein Koop-Save nie solo
-                // weiterspielbar wird, also ist "verloren" hier bewusst NICHT die Botschaft.
-                // "Raum erstellen" auf der Startseite bindet automatisch an den aktiven Spielstand
-                // (HomePageClient.tsx) -- ist das noch derselbe Save, entsteht entweder ein neuer
-                // Raum dafuer oder (mit Login als nachgewiesener Host) der alte Sitz kommt zurueck
-                // (siehe `createRoom` in room-store.ts).
-                "Dieser Raum-Code ist nicht mehr aktiv. Der Spielstand dahinter ist deshalb nicht verloren — geh zur Startseite: ist er noch dein aktiver Spielstand, verbindet dich „Raum erstellen“ automatisch wieder."}
-          </p>
-          <Link className="secondary-button inline-button" href="/">
-            Zur Startseite
-          </Link>
-        </section>
       ) : needsJoin ? (
-        <section className="panel" data-testid="room-join-panel">
-          <div className="panel-header">
-            <h2>Diesem Raum beitreten</h2>
-            <p className="muted">Du wurdest über einen Einladungslink hierher geschickt. Trag deinen Namen ein und leg direkt los.</p>
-          </div>
-          <div className="form-stack">
-            <label className="filter-field">
-              <span>Anzeigename</span>
-              <input
-                className="input"
-                value={joinDisplayName}
-                onChange={(event) => setJoinDisplayName(event.target.value)}
-                data-testid="room-join-display-name"
-              />
-            </label>
-            <button
-              className="primary-button"
-              type="button"
-              disabled={isJoining || !isConnected || !joinDisplayName.trim()}
-              data-testid="room-join-submit"
-              onClick={() => {
-                setError(null);
-                setIsJoining(true);
-                socket.emit("joinRoom", { roomCode: roomCode.toUpperCase(), displayName: joinDisplayName });
-              }}
-            >
-              {isJoining ? "Trete bei ..." : "Beitreten"}
-            </button>
-          </div>
-        </section>
+        <div className="sm-sicht sm-an sm-s-einzeln" data-testid="room-join-panel">
+          <section className="sm-pan">
+            <header>
+              <h2>Diesem Raum beitreten</h2>
+              <small>Du wurdest über einen Einladungslink hierher geschickt.</small>
+              <div className="sm-re">{verbindungTag}</div>
+            </header>
+            <div className="sm-in">
+              <p className="sm-leise sm-raumtext">Trag deinen Namen ein und leg direkt los.</p>
+              <label className="sm-f">
+                <span>Anzeigename</span>
+                <input className="sm-fd" value={joinDisplayName} onChange={(event) => setJoinDisplayName(event.target.value)} data-testid="room-join-display-name" />
+              </label>
+              <button
+                className="sm-btn sm-haupt"
+                type="button"
+                disabled={isJoining || !isConnected || !joinDisplayName.trim()}
+                data-testid="room-join-submit"
+                onClick={() => {
+                  setError(null);
+                  setIsJoining(true);
+                  socket.emit("joinRoom", { roomCode: roomCode.toUpperCase(), displayName: joinDisplayName });
+                }}
+              >
+                {isJoining ? "Trete bei ..." : "Beitreten"}
+              </button>
+            </div>
+          </section>
+        </div>
       ) : (
-        <section className="panel">
-          <p>Raum wird geladen ...</p>
-        </section>
+        <div className="sm-sicht sm-an sm-s-einzeln">
+          <section className="sm-pan">
+            <div className="sm-in">
+              <p className="sm-leise">Raum wird geladen ...</p>
+            </div>
+          </section>
+        </div>
       )}
-    </main>
+    </StartRahmen>
   );
 }
 

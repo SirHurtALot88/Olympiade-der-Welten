@@ -1,0 +1,155 @@
+"use client";
+
+import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
+import { LEAGUE_SIZE } from "@/lib/season/league-split";
+import type { LeagueTier } from "@/lib/season/league-split";
+
+import { WER_INFO, type KlubBesitz, type Wer } from "./start-modern-model";
+
+export type KlubKachel = {
+  teamId: string;
+  name: string;
+  /** Basis-Budget (Rang und Stufen rechnen damit). */
+  budget: number;
+  /** Startkasse inklusive Staffel und Kader-Zuschlag. */
+  startkasse: number;
+  /** Fehlt im Warteraum (dort kennt die Seite den Rang des neuen Spiels noch nicht). */
+  startRank?: number;
+};
+
+export type KlubRasterProps = {
+  klubs: KlubKachel[];
+  besitz: KlubBesitz;
+  /** Nur im Battle Mode: Zuordnung zu Liga 1 und 2. Ohne sie eine Tabelle mit allen Klubs. */
+  liga: Record<string, LeagueTier> | null;
+  /** Wer darf Klicks machen (Warteraum: nur der Host). */
+  gesperrt?: boolean;
+  onKlick: (teamId: string) => void;
+  onLiga?: (teamId: string) => void;
+  /** Warteraum zeigt kein Startgeld. */
+  ohneStartkasse?: boolean;
+  /** Klubs, die nur lesbar sind (Raum: nur die Teams der Online-Liste). */
+  nurLesen?: (teamId: string) => boolean;
+  /** Anzeigenamen statt der festen Namen (Warteraum: die echten Namen der Mitspieler). */
+  namen?: Partial<Record<Wer, string>>;
+};
+
+function Kachel({ k, wer, p }: { k: KlubKachel; wer: Wer; p: KlubRasterProps }) {
+  const aufschlag = k.startkasse - k.budget;
+  const frei = !p.gesperrt && !(p.nurLesen?.(k.teamId) ?? false);
+  const src = getTeamLogoBrowserUrl(k.teamId, null) ?? undefined;
+  return (
+    <div
+      className={`sm-klub${wer === "ki" ? "" : ` sm-${WER_INFO[wer].kurz.toLowerCase()}`}`}
+      role="button"
+      tabIndex={frei ? 0 : -1}
+      aria-pressed={wer !== "ki"}
+      aria-disabled={!frei}
+      data-testid="neues-spiel-klub"
+      data-team-id={k.teamId}
+      data-besitz={wer}
+      title={wer === "ki" ? "Klick: an den gewählten Manager geben" : "Klick: wieder an die KI geben oder umhängen"}
+      onClick={(e) => {
+        if ((e.target as HTMLElement).closest("[data-liga]")) return;
+        if (frei) p.onKlick(k.teamId);
+      }}
+      onKeyDown={(e) => {
+        if ((e.key === "Enter" || e.key === " ") && frei) {
+          e.preventDefault();
+          p.onKlick(k.teamId);
+        }
+      }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt="" loading="lazy" />
+      <div className="sm-tx">
+        <em>{k.startRank != null ? `${k.teamId} · Platz ${k.startRank}` : k.teamId}</em>
+        <strong>{k.name}</strong>
+        {p.ohneStartkasse ? null : (
+          <small>
+            Start <b className="sm-t">{k.startkasse} C</b>{" "}
+            <span className="sm-t">
+              · {k.budget} + {aufschlag}
+            </span>
+          </small>
+        )}
+      </div>
+      <div className="sm-re">
+        <span className="sm-wem">{p.namen?.[wer] ?? WER_INFO[wer].name}</span>
+        {p.liga && p.onLiga ? (
+          <span className="sm-kn">
+            <button type="button" data-liga={k.teamId} disabled={p.gesperrt} title="In die andere Liga verschieben" onClick={() => p.onLiga?.(k.teamId)}>
+              ⇄
+            </button>
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export function KlubRaster(p: KlubRasterProps) {
+  const sortiert = [...p.klubs].sort((a, b) => (a.startRank ?? 0) - (b.startRank ?? 0));
+  if (!p.liga) {
+    return (
+      <div className="sm-ligen" data-testid="new-game-ownership-picker">
+        <div className="sm-liga">
+          <h3>
+            Eine Tabelle <span>{sortiert.length} Klubs · sortiert nach Startbudget</span>
+          </h3>
+          <div className="sm-klubs">
+            {sortiert.map((k) => (
+              <Kachel key={k.teamId} k={k} wer={p.besitz[k.teamId] ?? "ki"} p={p} />
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+  const liga = p.liga;
+  return (
+    <div className="sm-ligen sm-zwei-l" data-testid="new-game-ownership-picker">
+      {(["liga1", "liga2"] as const).map((l, i) => {
+        const liste = sortiert.filter((k) => (liga[k.teamId] ?? "liga1") === l);
+        const schief = liste.length !== LEAGUE_SIZE;
+        return (
+          <div key={l} className="sm-liga">
+            <h3>
+              Liga {i + 1}{" "}
+              <span className={`sm-t${schief ? " sm-schief" : ""}`}>
+                {liste.length} / {LEAGUE_SIZE}
+              </span>
+            </h3>
+            <div className="sm-klubs">
+              {liste.map((k) => (
+                <Kachel key={k.teamId} k={k} wer={p.besitz[k.teamId] ?? "ki"} p={p} />
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Der Pinsel: wem die naechsten Klicks einen Klub geben. */
+export function Pinsel({ aktuell, onWahl, wer, namen }: { aktuell: Wer; onWahl: (w: Wer) => void; wer: Wer[]; namen?: Partial<Record<Wer, string>> }) {
+  return (
+    <span className="sm-pinsel" data-testid="neues-spiel-pinsel">
+      <span className="sm-gk sm-vor">Zuweisen an</span>
+      {wer.map((w) => (
+        <button
+          key={w}
+          type="button"
+          className={aktuell === w ? "sm-an" : undefined}
+          style={{ ["--fb" as string]: `var(${WER_INFO[w].farbe})` }}
+          onClick={() => onWahl(w)}
+          data-testid={`neues-spiel-pinsel-${w}`}
+        >
+          <i />
+          {namen?.[w] ?? WER_INFO[w].name}
+        </button>
+      ))}
+    </span>
+  );
+}

@@ -7,6 +7,7 @@ import { stempleMarketingBeimAnlegen } from "@/lib/marketing/marketing-regel";
 import { stempleKreditRegelBeimAnlegen } from "@/lib/finance/kredit-raten";
 import { createFreshSeasonOneGameState } from "@/lib/game-state/singleplayer-state";
 import type {
+  DelegationStufe,
   GameMode,
   GameState,
   ScenarioType,
@@ -43,7 +44,9 @@ import { buildSeasonFixtureSchedule } from "@/lib/season/season-fixture-schedule
 import { getSeasonDisciplineRepeatCount } from "@/lib/season/season-discipline-schedule";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import type { PersistenceService, PersistedSaveGame } from "@/lib/persistence/types";
-import { AI_OWNER_ID, applyChrisFrankyOwnershipToTeamControlSettings } from "@/lib/foundation/team-control-settings";
+import { AI_OWNER_ID, DEFAULT_ACTIVE_OWNER_ID, FRANKY_OWNER_ID, applyChrisFrankyOwnershipToTeamControlSettings } from "@/lib/foundation/team-control-settings";
+import { baueRegelstand, type Regelstand } from "@/lib/game/neues-spiel-regelstand";
+import { RAMONA_OWNER_ID, defaultDelegationStufeForOwner, isDelegationStufe } from "@/lib/foundation/team-delegation";
 import { formatGermanDateTime } from "@/lib/utils/format-datetime";
 import {
   buildOwnershipForPreset,
@@ -80,6 +83,14 @@ export type NewGameSetupInput = {
    * Feld vollstaendig.
    */
   leagueByTeamId?: Record<string, LeagueTier>;
+  /**
+   * DELEGATIONSSTUFE JE MENSCH beim Anlegen (30.11., Chris: „Ja, bau die Mockups ein“). Fehlt ein Eintrag, gilt die Voreinstellung des
+   * Besitzers (Chris und Franky voll selbst, Ramona Halbautomatik, `defaultDelegationStufeForOwner`). Geschrieben wird dasselbe Feld wie
+   * in den Einstellungen (`TeamControlSettings.delegation`), nur wenn die Wahl von der Voreinstellung abweicht.
+   */
+  delegationByOwner?: Partial<Record<"chris" | "franky" | "ramona", DelegationStufe>>;
+  /** Fog of War aus (`scenarioMeta.scoutingNebelAus`). Fehlt oder false: Nebel an (Standard); dann wird kein Feld geschrieben. */
+  scoutingNebelAus?: boolean;
   sandbox?: boolean;
   saveName?: string;
   confirmToken?: string | null;
@@ -145,6 +156,13 @@ export type NewGameSetupPreview = {
     | {
         enabled: false;
       };
+  /** Liga-Zuordnung, mit der das Spiel angelegt wird (nur Battle Mode, sonst leer). */
+  ligaByTeamId: Record<string, LeagueTier>;
+  /** Delegationsstufe je Mensch, wie sie im Spielstand stehen wird. */
+  delegationByOwner: Record<"chris" | "franky" | "ramona", DelegationStufe>;
+  scoutingNebelAus: boolean;
+  /** Regelstand dieses Spiels ab Saison 1, gelesen aus dem gebauten Spielstand (`lib/game/neues-spiel-regelstand.ts`). */
+  regelstand: Regelstand;
   warnings: string[];
   blockers: string[];
   confirmToken: string;
@@ -463,6 +481,28 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
     ramonaTeamIds,
   );
 
+  // DELEGATIONSSTUFE JE MENSCH (30.11.): dasselbe Feld wie in den Einstellungen (`delegation.stufe`), nur bei Abweichung von der
+  // Voreinstellung des Besitzers -- ohne Wahl bleibt der Spielstand bytegleich zu vorher. Steht VOR dem Budget-Gespraech unten:
+  // wer den Vorstand delegiert, fuehrt sein Gespraech sofort (dieselbe Regel wie fuer KI-Teams).
+  const delegationByOwner: Record<"chris" | "franky" | "ramona", DelegationStufe> = {
+    chris: defaultDelegationStufeForOwner(DEFAULT_ACTIVE_OWNER_ID),
+    franky: defaultDelegationStufeForOwner(FRANKY_OWNER_ID),
+    ramona: defaultDelegationStufeForOwner(RAMONA_OWNER_ID),
+  };
+  const teamIdsJeBesitzer = { chris: chrisTeamIds, franky: frankyTeamIds, ramona: ramonaTeamIds } as const;
+  for (const wer of ["chris", "franky", "ramona"] as const) {
+    const gewaehlt = input.delegationByOwner?.[wer];
+    if (!isDelegationStufe(gewaehlt)) continue;
+    delegationByOwner[wer] = gewaehlt;
+    for (const teamId of teamIdsJeBesitzer[wer]) {
+      const setting = teamControlSettings[teamId];
+      if (!setting) continue;
+      // Voreinstellung gewaehlt: kein eigenes Feld (Chris/Franky) bzw. Ramonas bestehende Halbautomatik bleibt, wie sie angelegt wurde.
+      if (gewaehlt === defaultDelegationStufeForOwner(setting.ownerId)) continue;
+      teamControlSettings[teamId] = { ...setting, delegation: { stufe: gewaehlt } };
+    }
+  }
+
   const resetGameState = baselineReset.ok ? baselineReset.gameState : baseGameState;
   // KADER-REGEL (29.11., lib/resolve/kader-regel.ts): ein neues Battle-Spiel startet mit +40 C Startkasse je Team (steckt im Aufschlag); ein
   // Manager-Spiel nicht. Der Stempel unten sagt, welche Kadergroessen gelten.
@@ -573,6 +613,8 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
       activeMatchday: 1,
       gamePhase: "season_active",
       humanControlledTeamCount: humanTeamIds.size,
+      // FOG OF WAR beim Anlegen (30.11.): nur gesetzt, wenn er aus ist -- der Standard (Nebel an) laesst das Feld weg.
+      ...(input.scoutingNebelAus ? { scoutingNebelAus: true } : {}),
       roomId: roomMeta.roomId,
       roomCode: roomMeta.roomCode,
       roomParticipants: roomMeta.participants,
@@ -792,6 +834,10 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
             roomCode: "created_on_apply",
           }
         : { enabled: false },
+    ligaByTeamId: isBattleMode ? leagueByTeamId : {},
+    delegationByOwner,
+    scoutingNebelAus: Boolean(input.scoutingNebelAus),
+    regelstand: baueRegelstand(gameState),
     warnings,
     blockers,
     confirmToken: createConfirmToken({

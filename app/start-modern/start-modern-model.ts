@@ -1,0 +1,174 @@
+/**
+ * START, SPIELSTAENDE, NEUES SPIEL (30.11.): reine Hilfen ohne React, damit Tests sie ohne Browser pruefen koennen.
+ * Vorlage: public/mockups/neues-spiel-modern-30-11.html, Erklaerung: docs/design/neues-spiel-modern-30-11.md.
+ */
+import type { DelegationStufe } from "@/lib/data/olyDataTypes";
+import { DELEGATION_BEREICHE, DELEGATION_BEREICH_LABEL, DELEGATION_STUFEN } from "@/lib/foundation/team-delegation";
+import type { FoundationSaveMode } from "@/lib/persistence/foundation-save-mode";
+import { matchesFoundationSaveMode } from "@/lib/persistence/foundation-save-mode";
+import type { SaveSummary } from "@/lib/persistence/types";
+
+export type StartAnsicht = "start" | "neu" | "raum";
+export type Wer = "chris" | "franky" | "ramona" | "ki";
+export type MenschWer = Exclude<Wer, "ki">;
+
+export const WER_INFO: Record<Wer, { name: string; kurz: string; farbe: string }> = {
+  chris: { name: "Chris", kurz: "C", farbe: "--chris" },
+  franky: { name: "Franky", kurz: "F", farbe: "--franky" },
+  ramona: { name: "Ramona", kurz: "R", farbe: "--ramona" },
+  ki: { name: "KI", kurz: "KI", farbe: "--ki" },
+};
+
+/** Hoechstens so viele Klubs je Mensch beim Anlegen (Obergrenze des freien Anlege-Wegs, `getGameModeOwnershipLimits("custom")`). */
+export const MAX_KLUBS_JE_MENSCH = 4;
+
+/** Die acht Schritte des `newGameFlow` bis zur Einsatzliste, in der Reihenfolge von `buildNewGameStateFromBaseline`. */
+export const FLOW_SCHRITTE: ReadonlyArray<{ stepId: string; titel: string; text: string }> = [
+  { stepId: "season_intro", titel: "Saison-Info", text: "Regeln, Disziplinplan, Termine" },
+  { stepId: "team_confirm", titel: "Team bestätigen", text: "welches Team zuerst" },
+  { stepId: "roster_review", titel: "Kader ansehen", text: "Stärken, Lücken, Verträge" },
+  { stepId: "first_transfers", titel: "Erste Transfers", text: "Markt und Draft" },
+  { stepId: "fill_roster", titel: "Kader füllen", text: "Pflichtkader 8" },
+  { stepId: "training_facilities", titel: "Training und Gebäude", text: "Ziel-Disziplin, erster Ausbau" },
+  { stepId: "choose_sponsor", titel: "Sponsor wählen", text: "Vertragsart, Farb-Partner" },
+  { stepId: "set_lineup", titel: "Einsatzliste", text: "Spieltag 1 aufstellen" },
+];
+
+export const STUFEN_REIHENFOLGE: DelegationStufe[] = ["voll_selbst", "halbautomatik", "voll_ki"];
+
+/** Je Bereich: erledigt ihn die KI (`true`) oder der Mensch selbst? Direkt aus `DELEGATION_STUFEN`, nichts nachgebaut. */
+export function bereicheDerStufe(stufe: DelegationStufe): Array<{ bereich: string; label: string; ki: boolean }> {
+  return DELEGATION_BEREICHE.map((bereich) => ({
+    bereich,
+    label: DELEGATION_BEREICH_LABEL[bereich],
+    ki: DELEGATION_STUFEN[stufe][bereich] === "ki",
+  }));
+}
+
+/* ---------------------------------------------------------------- Spielstand-Liste */
+
+export type SpielstandSpalte = "name" | "modus" | "saison" | "menschen" | "zeit";
+
+export type SpielstandZeile = SaveSummary & { saveMode?: FoundationSaveMode | string };
+
+export function istTestSpielstand(s: SaveSummary): boolean {
+  const meta = s.scenarioMeta;
+  return String(meta?.scenarioType ?? "").startsWith("sandbox") || meta?.isStableTestPoint === true || meta?.allowTestWrites === true;
+}
+
+/** "S1 · Spieltag" als Sortierschluessel: Saisonnummer mal 1000 plus Spieltag. */
+export function saisonSpieltagSchluessel(s: SaveSummary): number {
+  const saison = Number(String(s.scenarioMeta?.activeSeasonId ?? "").match(/(\d+)\s*$/)?.[1] ?? 0);
+  const tag = Number(String(s.scenarioMeta?.activeMatchday ?? "").match(/(\d+)\s*$/)?.[1] ?? 0);
+  return saison * 1000 + tag;
+}
+
+export function saisonSpieltagText(s: SaveSummary, spieltagAnzahl?: number): string {
+  const saison = String(s.scenarioMeta?.activeSeasonId ?? "").match(/(\d+)\s*$/)?.[1];
+  const tag = String(s.scenarioMeta?.activeMatchday ?? "").match(/(\d+)\s*$/)?.[1];
+  if (!saison) return "—";
+  const rest = tag ? ` · Spieltag ${tag}${spieltagAnzahl ? ` / ${spieltagAnzahl}` : ""}` : " · Draft";
+  return `Saison ${saison}${rest}`;
+}
+
+/** Wie viele Teams stehen unter Menschen? Nur wenn der Spielstand es sagt (`humanControlledTeamCount`), sonst `null`: nicht raten. */
+export function menschenTeamAnzahl(s: SaveSummary): number | null {
+  const n = s.scenarioMeta?.humanControlledTeamCount;
+  return typeof n === "number" && Number.isFinite(n) ? n : null;
+}
+
+export function filtereSpielstaende(saves: SaveSummary[], bereich: FoundationSaveMode): SaveSummary[] {
+  return bereich === "all" ? saves : saves.filter((s) => matchesFoundationSaveMode(bereich, s));
+}
+
+export function sortiereSpielstaende(saves: SaveSummary[], spalte: SpielstandSpalte, absteigend: boolean): SaveSummary[] {
+  const wert = (s: SaveSummary): string | number => {
+    switch (spalte) {
+      case "name":
+        return s.name.toLocaleLowerCase("de");
+      case "modus":
+        return s.scenarioMeta?.gameMode === "battle" ? 1 : 0;
+      case "saison":
+        return saisonSpieltagSchluessel(s);
+      case "menschen":
+        return menschenTeamAnzahl(s) ?? -1;
+      case "zeit":
+        return s.updatedAt;
+    }
+  };
+  return [...saves].sort((a, b) => {
+    const x = wert(a);
+    const y = wert(b);
+    const c = x < y ? -1 : x > y ? 1 : 0;
+    return (absteigend ? -c : c) || a.name.localeCompare(b.name, "de");
+  });
+}
+
+/** Marken je Spielstand (zweite Zeile unter dem Namen): Sandbox, Test Writes, Stable Testpoint, S1-Endstand, S2-Start. */
+export function spielstandMarken(s: SaveSummary): Array<{ text: string; art: "a" | "b" | "" }> {
+  const meta = s.scenarioMeta;
+  const marken: Array<{ text: string; art: "a" | "b" | "" }> = [];
+  if (String(meta?.scenarioType ?? "").startsWith("sandbox")) marken.push({ text: "Sandbox", art: "a" });
+  if (meta?.allowTestWrites) marken.push({ text: "Test Writes", art: "a" });
+  if (meta?.isStableTestPoint) marken.push({ text: "Stable Testpoint", art: "b" });
+  if (meta?.containsFinalStandings) marken.push({ text: "S1-Endstand", art: "" });
+  if (meta?.containsSeasonHistory) marken.push({ text: "Saisonhistorie", art: "" });
+  return marken;
+}
+
+/* ---------------------------------------------------------------- Klub-Verteilung */
+
+export type KlubBesitz = Record<string, Wer>;
+
+export function zaehleBesitz(besitz: KlubBesitz, wer: Wer): number {
+  return Object.values(besitz).filter((w) => w === wer).length;
+}
+
+/**
+ * Ein Klick auf einen Klub mit dem gewaehlten Pinsel. Gleicher Besitzer: zurueck an die KI; sonst dem Pinsel geben, solange er
+ * unter seiner Obergrenze liegt. Liefert den neuen Besitz oder `null` samt Grund, wenn die Obergrenze greift.
+ */
+export function klubKlick(
+  besitz: KlubBesitz,
+  teamId: string,
+  pinsel: Wer,
+  max = MAX_KLUBS_JE_MENSCH,
+): { besitz: KlubBesitz; grund: string | null } {
+  const jetzt = besitz[teamId] ?? "ki";
+  if (pinsel === "ki" || jetzt === pinsel) return { besitz: { ...besitz, [teamId]: "ki" }, grund: null };
+  if (zaehleBesitz(besitz, pinsel) >= max) {
+    return { besitz, grund: `${WER_INFO[pinsel].name} hat schon ${max} Teams. Erst eines freigeben.` };
+  }
+  return { besitz: { ...besitz, [teamId]: pinsel }, grund: null };
+}
+
+export function teamIdsVon(besitz: KlubBesitz, wer: Wer): string[] {
+  return Object.entries(besitz)
+    .filter(([, w]) => w === wer)
+    .map(([id]) => id);
+}
+
+/* ---------------------------------------------------------------- Antwort der leichten Uebersicht */
+
+/** Form der Antwort von `GET /api/singleplayer-state/uebersicht`. */
+export type Uebersicht = {
+  activeSaveId: string | null;
+  saves: SaveSummary[];
+  aktiv: {
+    saveId: string;
+    chris: string[];
+    franky: string[];
+    ramona: string[];
+    kiAnzahl: number;
+    teamAnzahl: number;
+    saisonId: string;
+    spieltag: string;
+    spieltagAnzahl: number;
+  } | null;
+  importStatus: {
+    spieler: number;
+    teams: number;
+    gemappt: number;
+    warnungen: Array<{ type: string; message: string }>;
+  } | null;
+};

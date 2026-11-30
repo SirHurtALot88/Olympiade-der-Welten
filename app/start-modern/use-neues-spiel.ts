@@ -1,0 +1,279 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import type { DelegationStufe, GameMode } from "@/lib/data/olyDataTypes";
+import { DEFAULT_ACTIVE_OWNER_ID, FRANKY_OWNER_ID } from "@/lib/foundation/team-control-settings";
+import { defaultDelegationStufeForOwner, RAMONA_OWNER_ID } from "@/lib/foundation/team-delegation";
+import type { NewGamePresetId, NewGameSetupApplyResult, NewGameSetupPreview } from "@/lib/game/new-game-setup-service";
+import { formatRoomWriteErrorCode } from "@/lib/room/parse-room-write-context";
+import type { LeagueTier } from "@/lib/season/league-split";
+
+import { klubKlick, teamIdsVon, zaehleBesitz, type KlubBesitz, type MenschWer, type Wer } from "./start-modern-model";
+
+/**
+ * ZUSTAND DES ANLEGE-WEGS (Mockup "Neues Spiel"). Ein Aufruf-Ort fuer `/api/new-game` (Vorschau wie Anlegen laufen durch
+ * `rufeApi`), damit beide garantiert dieselbe Eingabe sehen. Geschrieben wird nur ueber diese Route, dort laufen die Pruefungen.
+ */
+
+export type Schnellwahl = "solo" | "online" | "frei";
+
+export const SOLO_KLUBS = ["M-M"];
+export const ONLINE_CHRIS_KLUBS = ["P-S", "D-P", "M-M", "V-W"];
+export const ONLINE_FRANKY_KLUBS = ["M-S", "P-C", "C-S", "G-G"];
+
+type ApiAntwort = {
+  preview?: NewGameSetupPreview;
+  result?: NewGameSetupApplyResult;
+  error?: string;
+};
+
+export type NeuesSpielZustand = ReturnType<typeof useNeuesSpiel>;
+
+function gleich(a: string[], b: string[]) {
+  return a.length === b.length && [...a].sort().join("|") === [...b].sort().join("|");
+}
+
+export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) => void }) {
+  const [modus, setModusRoh] = useState<GameMode>("manager");
+  const [name, setNameRoh] = useState("");
+  const [sandbox, setSandboxRoh] = useState(false);
+  const [nebelAus, setNebelAusRoh] = useState(false);
+  const [schnell, setSchnell] = useState<Schnellwahl>("frei");
+  const [besitz, setBesitz] = useState<KlubBesitz>({ "M-M": "chris" });
+  const [ligaOverride, setLigaOverride] = useState<Record<string, LeagueTier> | null>(null);
+  const [pinsel, setPinsel] = useState<Wer>("chris");
+  const [stufe, setStufeRoh] = useState<Record<MenschWer, DelegationStufe>>({
+    chris: defaultDelegationStufeForOwner(DEFAULT_ACTIVE_OWNER_ID),
+    franky: defaultDelegationStufeForOwner(FRANKY_OWNER_ID),
+    ramona: defaultDelegationStufeForOwner(RAMONA_OWNER_ID),
+  });
+  const [offen, setOffen] = useState<MenschWer>("chris");
+  const [vorschau, setVorschau] = useState<NewGameSetupPreview | null>(null);
+  /** Schluessel der Eingabe, zu der `vorschau` gehoert. */
+  const [vorschauSchluessel, setVorschauSchluessel] = useState<string | null>(null);
+  const [explizitGeprueft, setExplizitGeprueft] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [fehler, setFehler] = useState<string | null>(null);
+  const [hinweis, setHinweis] = useState<string | null>(null);
+  const [angelegt, setAngelegt] = useState<NewGameSetupApplyResult | null>(null);
+  const [basisGeladen, setBasisGeladen] = useState(false);
+  const laufNr = useRef(0);
+
+  const presetId: NewGamePresetId = useMemo(() => {
+    const c = teamIdsVon(besitz, "chris");
+    const f = teamIdsVon(besitz, "franky");
+    const r = teamIdsVon(besitz, "ramona");
+    if (schnell === "solo" && gleich(c, SOLO_KLUBS) && f.length === 0 && r.length === 0) return "solo_1";
+    if (schnell === "online" && gleich(c, ONLINE_CHRIS_KLUBS) && gleich(f, ONLINE_FRANKY_KLUBS) && r.length === 0) return "online_4v4";
+    return "custom";
+  }, [besitz, schnell]);
+
+  const nutzlast = useMemo(() => {
+    const ramona = teamIdsVon(besitz, "ramona");
+    return {
+      presetId,
+      gameMode: modus,
+      chrisTeamIds: teamIdsVon(besitz, "chris"),
+      frankyTeamIds: teamIdsVon(besitz, "franky"),
+      ...(ramona.length > 0 ? { ramonaTeamIds: ramona } : {}),
+      ...(modus === "battle" && ligaOverride ? { leagueByTeamId: ligaOverride } : {}),
+      delegationByOwner: stufe,
+      scoutingNebelAus: nebelAus,
+      sandbox,
+      saveName: name.trim() || undefined,
+    };
+  }, [besitz, ligaOverride, modus, nebelAus, name, presetId, sandbox, stufe]);
+  const schluessel = useMemo(() => JSON.stringify(nutzlast), [nutzlast]);
+
+  const rufeApi = useCallback(
+    async (dryRun: boolean, confirmToken: string | null): Promise<ApiAntwort> => {
+      const response = await fetch("/api/new-game", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...nutzlast, dryRun, confirmToken: dryRun ? null : confirmToken }),
+      });
+      return (await response.json()) as ApiAntwort;
+    },
+    [nutzlast],
+  );
+
+  /** Stille Vorschau: holt Klubs, Startkassen und Regelstand fuer den gewaehlten Modus, ohne die Pruefung zu "bestehen". */
+  const modusSchluessel = `${modus}|${nebelAus}`;
+  const letzterModusSchluessel = useRef<string | null>(null);
+  useEffect(() => {
+    if (letzterModusSchluessel.current === modusSchluessel) return;
+    letzterModusSchluessel.current = modusSchluessel;
+    const nr = ++laufNr.current;
+    void (async () => {
+      try {
+        const antwort = await rufeApi(true, null);
+        if (nr !== laufNr.current) return;
+        if (antwort.preview) {
+          setVorschau(antwort.preview);
+          setVorschauSchluessel(null);
+          if (modus === "battle") setLigaOverride(null);
+          setBasisGeladen(true);
+        }
+      } catch {
+        if (nr === laufNr.current) setFehler("Die Klubliste konnte nicht geladen werden.");
+      }
+    })();
+    // Absicht: nur bei Wechsel des Modus (Startkasse haengt am Modus) neu lesen, nicht bei jeder Klubwahl.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modusSchluessel]);
+
+  const verwirfPruefung = useCallback(() => {
+    setExplizitGeprueft(false);
+    setVorschauSchluessel(null);
+    setFehler(null);
+    setHinweis(null);
+  }, []);
+
+  const setModus = (m: GameMode) => {
+    setModusRoh(m);
+    setLigaOverride(null);
+    verwirfPruefung();
+  };
+  const setName = (n: string) => {
+    setNameRoh(n);
+    verwirfPruefung();
+  };
+  const setSandbox = (v: boolean) => {
+    setSandboxRoh(v);
+    verwirfPruefung();
+  };
+  const setNebelAus = (v: boolean) => {
+    setNebelAusRoh(v);
+    verwirfPruefung();
+  };
+  const setStufe = (wer: MenschWer, s: DelegationStufe) => {
+    setStufeRoh((alt) => ({ ...alt, [wer]: s }));
+    setOffen(wer);
+    verwirfPruefung();
+  };
+
+  function klick(teamId: string) {
+    const { besitz: neu, grund } = klubKlick(besitz, teamId, pinsel);
+    if (grund) {
+      setHinweis(grund);
+      return;
+    }
+    setBesitz(neu);
+    setSchnell("frei");
+    verwirfPruefung();
+  }
+
+  function ligaWechseln(teamId: string) {
+    const aktuell: Record<string, LeagueTier> = ligaOverride ?? vorschau?.ligaByTeamId ?? {};
+    const vorher = aktuell[teamId] ?? "liga1";
+    setLigaOverride({ ...aktuell, [teamId]: vorher === "liga2" ? "liga1" : "liga2" });
+    verwirfPruefung();
+  }
+
+  function waehleSchnell(s: Schnellwahl) {
+    setSchnell(s);
+    if (s === "solo") setBesitz(Object.fromEntries(SOLO_KLUBS.map((id) => [id, "chris" as Wer])));
+    if (s === "online") {
+      setBesitz({
+        ...Object.fromEntries(ONLINE_CHRIS_KLUBS.map((id) => [id, "chris" as Wer])),
+        ...Object.fromEntries(ONLINE_FRANKY_KLUBS.map((id) => [id, "franky" as Wer])),
+      });
+    }
+    verwirfPruefung();
+  }
+
+  async function pruefe(): Promise<NewGameSetupPreview | null> {
+    if (busy) return null;
+    setBusy(true);
+    setFehler(null);
+    setHinweis(null);
+    const nr = ++laufNr.current;
+    try {
+      const antwort = await rufeApi(true, null);
+      if (nr !== laufNr.current) return null;
+      if (antwort.error || !antwort.preview) {
+        setFehler(formatRoomWriteErrorCode(antwort.error) ?? "Das Setup konnte nicht geprüft werden.");
+        return null;
+      }
+      setVorschau(antwort.preview);
+      setVorschauSchluessel(schluessel);
+      setExplizitGeprueft(true);
+      return antwort.preview;
+    } catch {
+      setFehler("Das Setup konnte nicht geladen werden.");
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Ein Klick: prueft zuerst (wenn noetig) und legt dann an. Ohne eigenen Klub oder mit Blockern passiert nichts. */
+  async function lege() {
+    if (busy || teamIdsVon(besitz, "chris").length === 0) return;
+    let p = vorschauSchluessel === schluessel && explizitGeprueft ? vorschau : null;
+    if (!p) p = await pruefe();
+    if (!p || p.blockers.length > 0) return;
+    setBusy(true);
+    setFehler(null);
+    try {
+      const antwort = await rufeApi(false, p.confirmToken);
+      if (antwort.error || !antwort.result?.save.saveId) {
+        setFehler(formatRoomWriteErrorCode(antwort.error) ?? "Das neue Spiel konnte nicht angelegt werden.");
+        return;
+      }
+      setAngelegt(antwort.result);
+      opts.onAngelegt(antwort.result);
+    } catch {
+      setFehler("Das neue Spiel konnte nicht angelegt werden.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const zahlen = {
+    chris: zaehleBesitz(besitz, "chris"),
+    franky: zaehleBesitz(besitz, "franky"),
+    ramona: zaehleBesitz(besitz, "ramona"),
+  };
+  const gesamt = vorschau?.teams.length ?? 32;
+  const ki = gesamt - zahlen.chris - zahlen.franky - zahlen.ramona;
+  const geprueft = explizitGeprueft && vorschauSchluessel === schluessel && vorschau != null && vorschau.blockers.length === 0;
+
+  return {
+    modus,
+    name,
+    sandbox,
+    nebelAus,
+    schnell,
+    besitz,
+    ligaOverride,
+    pinsel,
+    stufe,
+    offen,
+    vorschau,
+    busy,
+    fehler,
+    hinweis,
+    angelegt,
+    basisGeladen,
+    geprueft,
+    explizitGeprueft,
+    zahlen,
+    ki,
+    gesamt,
+    setModus,
+    setName,
+    setSandbox,
+    setNebelAus,
+    setStufe,
+    setPinsel,
+    setOffen,
+    klick,
+    ligaWechseln,
+    waehleSchnell,
+    pruefe,
+    lege,
+    schliesseBlatt: () => setAngelegt(null),
+  };
+}

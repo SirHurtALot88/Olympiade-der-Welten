@@ -1,0 +1,199 @@
+/*
+ * ERGAENZUNGEN ZUM MOCKUP-CSS (30.11.): alles, was die App braucht und das Mockup nicht zeichnet (Meldeleiste, Tabellen-Hilfsklassen,
+ * Aufteilung der drei Ansichten). Gleiche Regeln wie start-modern.css: Praefix `sm-`, Masse an `--u`, Schrift nur ueber die Tokens.
+ */
+body:has(.sm) .oly-auth-status-badge {
+  display: none;
+}
+.sm-railknopf {
+  width: 100%;
+}
+.sm-meldleiste {
+  flex: none;
+  padding: calc(0.4 * var(--u)) calc(1.5 * var(--u));
+  font-weight: 600;
+  font-size: calc(0.98 * var(--u));
+  border-bottom: 1px solid var(--linie);
+}
+.sm-meldleiste.sm-g {
+  background: rgba(98, 211, 148, 0.1);
+  color: var(--gut);
+}
+.sm-meldleiste.sm-w {
+  background: rgba(255, 96, 88, 0.1);
+  color: #ffb3ae;
+}
+.sm-meldleiste.sm-a {
+  background: rgba(243, 181, 74, 0.1);
+  color: var(--acht);
+}
+.sm-bereich {
+  width: calc(11 * var(--u));
+  height: calc(1.9 * var(--u));
+}
+.sm-tabelle {
+  padding: 0;
+}
+.sm-pad {
+  padding: calc(1 * var(--u));
+}
+.sm-zweit {
+  font-size: calc(0.86 * var(--u));
+  margin-top: calc(0.2 * var(--u));
+}
+.sm-hoch {
+  height: calc(2.6 * var(--u));
+}
+.sm-voll {
+  width: 100%;
+}
+.sm-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+.sm-resetinfo {
+  margin: calc(0.35 * var(--u)) 0;
+}
+.sm-gz-knopf {
+  margin-top: calc(0.4 * var(--u));
+}
+.sm-warnliste {
+  margin: calc(0.5 * var(--u)) 0 0;
+  padding-left: calc(1.1 * var(--u));
+  font-size: calc(0.84 * var(--u));
+  color: var(--leise);
+  max-height: calc(8 * var(--u));
+  overflow: auto;
+}
+.sm-creme {
+  color: var(--creme);
+}
+.sm-klein-text {
+  font-size: calc(0.9 * var(--u));
+}
+.sm-hinweis {
+  margin: calc(0.4 * var(--u)) 0 0;
+  font-size: calc(0.86 * var(--u));
+}
+.sm-ohne-rand {
+  margin: 0;
+}
+.sm-gross-buchstaben {
+  text-transform: uppercase;
+}
+.sm-weg-vor {
+  border: 0 !important;
+  color: var(--stumm) !important;
+}
+.sm-weg span {
+  display: inline-flex;
+}
+.sm-weg span + span::before {
+  content: "›";
+  margin-right: calc(0.25 * var(--u));
+  color: var(--stumm);
+}
+.sm-weg .sm-weg-vor + span::before {
+  content: none;
+}
+.sm-blatt-text {
+  margin: 0 0 calc(0.7 * var(--u));
+  font-size: calc(1 * var(--u));
+}
+.sm-s-start {
+  grid-template-columns: minmax(0, 1fr) calc(30 * var(--u));
+  grid-template-rows: minmax(0, 1fr);
+}
+.sm-s-neu {
+  grid-template-columns: calc(23 * var(--u)) minmax(0, 1fr) calc(27.5 * var(--u));
+  grid-template-rows: minmax(0, 1fr);
+}
+.sm-sp {
+  display: grid;
+  gap: calc(0.72 * var(--u));
+  min-height: 0;
+}
+.sm-sp-links {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.sm-sp-rechts {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.sm-klubin {
+  overflow: hidden;
+}
+.sm-klubpan {
+  min-width: 0;
+}
+.sm-s-raumstart {
+  grid-template-columns: calc(34 * var(--u)) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.sm-gross .sm-in {
+  padding: calc(1 * var(--u));
+}
+.sm-ablauf {
+  margin: 0;
+  padding-left: calc(1.3 * var(--u));
+  display: grid;
+  gap: calc(0.5 * var(--u));
+  font-size: calc(1 * var(--u));
+  line-height: 1.3;
+  color: var(--tinte);
+}
+.sm-pan > header {
+  align-items: center;
+}
+.sm-aktiv .sm-in h3 {
+  overflow-wrap: anywhere;
+}
+.sm-regeln-kompakt div {
+  font-size: calc(0.84 * var(--u));
+  padding: calc(0.1 * var(--u)) 0;
+}
+.sm-vor {
+  margin-right: calc(0.2 * var(--u));
+}
+
+/* ---------------------------------------------------------------- Warteraum */
+.sm-s-raum {
+  grid-template-columns: calc(27 * var(--u)) minmax(0, 1fr) calc(25 * var(--u));
+  grid-template-rows: minmax(0, 1fr);
+}
+.sm-s-einzeln {
+  grid-template-columns: minmax(0, calc(52 * var(--u)));
+  grid-template-rows: auto;
+  align-content: start;
+  justify-content: center;
+}
+.sm-code strong {
+  font: 700 calc(3.2 * var(--u)) / 1 var(--schrift-zahl);
+  letter-spacing: 0.12em;
+  color: var(--gold);
+}
+.sm-oben {
+  margin-top: calc(0.5 * var(--u));
+}
+.sm-unten {
+  padding: calc(0.65 * var(--u)) calc(0.85 * var(--u));
+}
+.sm-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(0.4 * var(--u));
+  margin-bottom: calc(0.5 * var(--u));
+}
+.sm-preset {
+  width: calc(17 * var(--u));
+  height: calc(1.9 * var(--u));
+}
+.sm-raumtext {
+  font-size: calc(0.95 * var(--u));
+  line-height: 1.3;
+  margin: calc(0.6 * var(--u)) 0;
+}
