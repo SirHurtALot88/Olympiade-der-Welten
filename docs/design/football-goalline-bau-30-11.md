@@ -37,7 +37,7 @@ Alle Größen über Mindestschranke 0,75 und Ziel 0,80, k=4..6 über 0,85. Pp-Ab
 **7,9 / 13,5** (Pflicht ≤ 25, Ziel < 15 erreicht; torment −1,0/−3,0, will +1,9/+2,4, awareness −1,8/−1,6). Weg dahin: erste Fassung 17,8/14,0 (torment −4,7), dann TACKLE-Anteil im Schub
 0,45 → 0,52. Der Einbruch bei rho (0,53–0,75) in der allerersten Fassung kam aus der Gegner-Auslosung in der Güte; die Referenz-Inversion hob es auf 0,81–0,87.
 Touchdowns je Spiel 5,2–5,4 von 10 Serien (muBasis 0,55). **Spieldauer bei 1×** (kein `ZEIT_DEHNUNG`): 157 bis 262 s, im Mittel rund 3:30, Ziel-Band 3 bis 6 Minuten
-(einzelne Spiele mit vielen frühen Touchdowns liegen knapp unter 3:00: Seed 7, 6 je Seite 175 s, gemessen Bewegungs-Sonde).
+(Mindestdauer 188 s seit 4a).
 
 ## 3. Fingerabdruck
 
@@ -53,7 +53,26 @@ Ehrlich: Motor-Seite (feste Leinwand, Host-HUD nicht im Bild); das Arena-HUD des
 **Korrekturschleife:** (1) erste Fassung 18 bis 51 Sprünge je Spiel (der Tackler bekam zwei Wege-Segmente hintereinander, das zweite in 0,05 s) → eigenes Segment bis Ende des Laufs, **0 Sprünge**,
 größter Schritt 5,7 px je Tick. (2) Yard-Maßstab W·0,0405 → W·0,07: die Linien überlagerten sich. (3) Ruf „TOUCHDOWN!“ lag unter dem Team-Schild → Mitte des leeren Rasens. (4) Bei 2 je Seite
 saßen die Figuren an den Rändern → Gassen um die Mitte, Abstand höchstens 17 % der Höhe. Namen: Angreifer links, Verteidiger rechts der Figur (kein Überlappen der Schilder).
-**Offen in der Bewegung:** Zittern (Richtungsumkehr > 150°) 100 bis 320 je Spiel (Block-Schieben vor/zurück) und Stapel-Ticks 1 bis 10 % (Kontakt im Block ist gewollt eng, Abstand ~ 18 px).
+
+### 4a. Bewegung nachgebessert (30.11., Auftrag CLAUDE.md 28.11.: kein Zittern, kein Stapeln, Rolle sichtbar)
+
+Sonde `node scripts/sonde-football-goalline-bewegung.mjs` (Node-Motor, 2..6 je Seite × Saat 1/7/42, 15 Spiele; Stapel-Schwelle jetzt 6 px, vorher 10 px):
+
+| | vorher | nachher |
+|---|---:|---:|
+| Zittern je Spiel (Richtungsumkehr > 150°) | 99 bis 323 (Summe 2918) | **1 bis 33** (Summe 267) |
+| Ticks mit zwei Figuren < 10 px | 5,3 % | 1,5 % |
+| Ticks mit zwei Figuren < 6 px | (nicht gemessen) | **0,49 %** (je Spiel 0,15 bis 1,35 %; über 1 % nur 6 je Seite Saat 42) |
+| Sprünge | 0 | 0 |
+| kürzeste Spieldauer bei 1× | 157 s | **188 s** |
+
+Ursachen und Korrekturen (alles reine Anzeige, **FOOTBALL-GOALLINE `3d63231f0fdf` und GESAMT unverändert**): (1) Zittern kam aus Umkehr der Gehrichtung (nach dem Lauf zurück in die Aufstellung, Block-Schieben):
+`gfGehe` geht bei einer Umkehr (> 120°) erst 16 px seitlich (0,22 s) und dann weiter. (2) Stapeln kam vom Läufer, der durch die Lane von Blocker und Tackler lief: er läuft jetzt
+zwischen zwei Verteidiger-Lanes (halber Lane-Abstand zur Seite seiner Startlane). **Bewusster Kontaktversatz:** Block-Paare stehen im Kontakt 0,45 Yard (≈ 31 px) auseinander, Läufer und Tackler
+ebenso — sie berühren sich, stehen nie auf demselben Pixel. (3) **Mindestdauer 188 s** (`minDauer`): ist die Partie kürzer, wird die Pause beim Wechsel jeder Serie verlängert (reine Anzeigezeit,
+`rr()` und Wertung bleiben unberührt). Die Rolle ist sichtbar: Läufer mit gelbem Ring, Name mit „►“; Angreifer-Namen links, Verteidiger-Namen rechts der Figur.
+Zahlen nachher: `bewegungs-sonde-nachher.json`, vorher: `bewegungs-sonde.json`.
+
 Mockup gibt es nicht (Konzept nur als Text); fehlt: PixelLab-Requisiten (Guthaben abgelaufen, Torstange und Linien sind Canvas), Regel-Blatt, Einsatzlisten-Hinweis.
 
 ## 5. Anschluss (für den App-Anschluss / Formatwahl)
@@ -80,4 +99,4 @@ Anker gezogen mit `scripts/miss-football-goalline-anker.mjs 48 --json=…` und `
 2. Chromium-Parität (`tests/arena-node-runner-paritaet.test.ts`) nicht geprüft; Messungen und Fingerabdruck liefen über den Node-Motor.
 3. Remis im Team-Score 9 bis 12 % (inhärent bei fünf Versuchen je Seite); mehr Serien würden es senken, kosten Spieldauer.
 4. KI-Aufstellung und Läufer-Wahl nach Eignung nicht gebaut (Läufer rotiert); Requisiten per PixelLab sobald Guthaben da ist.
-5. Zittern/Stapel im Block-Kontakt (Abschnitt 4).
+5. Restzittern 1 bis 33 je Spiel und Stapeln < 6 px bis 1,35 % (6 je Seite) — Abschnitt 4a.

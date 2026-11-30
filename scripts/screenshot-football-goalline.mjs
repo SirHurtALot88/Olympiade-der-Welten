@@ -109,7 +109,7 @@ try {
     writeFileSync(path.join(path.resolve(ziel), "bewegungs-sonde.json"), JSON.stringify(sonde, null, 1));
     for (const s of sonde) {
       console.log(`Sonde ${s.js} je Seite, Saat ${s.saat}: Dauer ${s.dauer} s, Spruenge ${s.spieler.reduce((a, x) => a + x.spruenge, 0)}, `
-        + `max Schritt ${Math.max(...s.spieler.map((x) => x.maxSchritt)).toFixed(1)} px, Zittern ${s.spieler.reduce((a, x) => a + x.zittern, 0)}, Stapel-Ticks ${s.stapel}/${s.ticks}`);
+        + `max Schritt ${Math.max(...s.spieler.map((x) => x.maxSchritt)).toFixed(1)} px, Zittern ${s.spieler.reduce((a, x) => a + x.zittern, 0)}, Stapel-Ticks(<6px) ${s.stapel} (<10px ${s.stapel10}) von ${s.ticks}`);
     }
   }
   console.log("Seitenfehler:", fehler.length ? fehler.slice(0, 5) : "keine");

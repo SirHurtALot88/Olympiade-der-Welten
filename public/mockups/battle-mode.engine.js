@@ -14550,7 +14550,7 @@
     // Realwert-Anteil, Bonus fuer den Touchdown des Laeufers und den Stand am letzten Versuch.
     tdWert:1.5, stoppWert:1.0, punkteAnteil:0.25,
     // Ablauf (Sim-Sekunden): Vorlauf, Aufstellen, Schnappen bis Ende des Laufs, Ergebnis stehen lassen, Wechsel der Serie, Nachlauf.
-    vorlauf:3.0, aufstell:1.7, lauf:2.4, ergebnis:1.8, wechsel:4.0, nachlauf:2.5
+    minDauer:188, vorlauf:3.0, aufstell:1.7, lauf:2.4, ergebnis:1.8, wechsel:4.0, nachlauf:2.5
   };
   const gfKopie=(r)=>JSON.parse(JSON.stringify(r));
   let GF_REGEL=gfKopie(GF_KONSTANTE);
@@ -14584,6 +14584,18 @@
     const w=gfWeg(u), l=w[w.length-1], a=Math.max(t0,l.t);
     if(Math.hypot(l.x-x,l.y-y)<0.5)return;
     if(a>l.t)w.push({t:a,x:l.x,y:l.y});
+    // KEINE UMKEHR (Sichtpruefung 30.11.): wer nach einer Bewegung in die Gegenrichtung muss, geht erst seitlich (Ausweichpunkt
+    // von 16 px, 0,22 s), dann weiter -- sonst dreht die Figur im Block-Kontakt und beim Zurueckgehen auf der Stelle um (Zittern).
+    let vorher=null; for(let k=w.length-1;k>=1&&!vorher;k--){ const ex=w[k].x-w[k-1].x, ey=w[k].y-w[k-1].y; if(Math.hypot(ex,ey)>0.5)vorher={x:ex,y:ey}; }
+    if(vorher&&Math.hypot(vorher.x,vorher.y)>0.5&&t1-a>0.5){
+      const dx=x-l.x, dy=y-l.y, dl=Math.hypot(dx,dy), vl=Math.hypot(vorher.x,vorher.y);
+      if(dl>12&&(dx*vorher.x+dy*vorher.y)/(dl*vl)<-0.5){
+        const seite=l.y>H*0.5?-1:1, tz=a+0.22;
+        w.push({t:tz,x:l.x,y:l.y+seite*16});
+        w.push({t:Math.max(t1,tz+0.05),x,y});
+        return;
+      }
+    }
     w.push({t:Math.max(t1,a+0.05),x,y});
   }
   function gfPos(u,t){
@@ -14693,6 +14705,18 @@
       }
       serie.ende=t; GF.serien.push(serie);
     }
+    // MINDESTDAUER (Spieldauer-Zielband mindestens 3 Minuten): ist die Partie kuerzer (viele fruehe Touchdowns), wird die Pause beim Wechsel
+    // jeder Serie verlaengert -- reine Anzeige-Zeit, die Rechnung (rr(), Wertung) bleibt unberuehrt.
+    if(t+R.nachlauf<R.minDauer&&GF.serien.length>1){
+      const extra=(R.minDauer-t-R.nachlauf)/(GF.serien.length-1);
+      let shift=0;
+      for(const se of GF.serien){
+        if(se.nr>0)shift+=extra;
+        se.t0+=shift; se.ende+=shift;
+        for(const v of se.versuche){ v.t0+=shift; v.tSnap+=shift; v.tEnde+=shift; v.tFertig+=shift; }
+      }
+      t+=shift;
+    }
     gfZeitplanWege();
     GF.dauer=t+R.nachlauf;
     fsPunkte=[0,0];
@@ -14718,7 +14742,11 @@
       if(v.pro[j]||j===v.g)continue;
       v.kontakt.push({u:v.D[j],x:xb+yp*0.45,y:lD(j)}); // wer nicht blockt, rueckt nach (Verfolger)
     }
-    const yEnd=lD(v.g);
+    // LUECKE ZWISCHEN DEN LANES: der Laeufer laeuft zwischen zwei Verteidiger-Lanes durch (halber Lane-Abstand zur Seite seiner Startlane), nicht
+    // durch die Figuren der Lane selbst -- so steht er neben Block-Paar und Tackler, nie auf ihnen.
+    const sp=nD>1?lD(1)-lD(0):0;
+    let dir=lO(v.c)>=lD(v.g)?1:-1; if(v.g===nD-1)dir=-1; if(v.g===0)dir=1;
+    const yEnd=lD(v.g)+dir*sp*0.5;
     v.hand={x:xb-yp*0.9,y:lO(v.c)*0.35+yEnd*0.65};
     const xEnd=v.td?gfXY(-1.2):xb+v.yard*yp;
     v.ziel={x:xEnd,y:yEnd};
@@ -78205,7 +78233,7 @@
         GF_EXPLIZIT="goalline"; feldspielDisc="football"; if(jeSeite)art.jeSeite=jeSeite; bauFeldspiel(saat||1337); art.jeSeite=alt;
         const SP=sprungPx||14, alle=[...FSTEAM[0],...FSTEAM[1]];
         const z=new Map(alle.map(u=>[u,{x:u.x,y:u.y,vx:0,vy:0,spruenge:0,maxSchritt:0,zittern:0}]));
-        let stapel=0, ticks=0, guard=0;
+        let stapel=0, stapel10=0, ticks=0, guard=0;
         while(!done&&guard<80000){
           stepFeldspiel(1/60); guard++; ticks++;
           for(const u of alle){
@@ -78215,9 +78243,9 @@
             if(d>0.5&&Math.hypot(q.vx,q.vy)>0.5){ const c=(dx*q.vx+dy*q.vy)/(d*Math.hypot(q.vx,q.vy)); if(c<-0.866)q.zittern++; }
             if(d>0.5){ q.vx=dx; q.vy=dy; }
           }
-          for(let i=0;i<alle.length;i++)for(let j=i+1;j<alle.length;j++)if(Math.hypot(alle[i].x-alle[j].x,alle[i].y-alle[j].y)<10)stapel++;
+          for(let i=0;i<alle.length;i++)for(let j=i+1;j<alle.length;j++){ const dd=Math.hypot(alle[i].x-alle[j].x,alle[i].y-alle[j].y); if(dd<6)stapel++; if(dd<10)stapel10++; }
         }
-        return {ticks,dauer:+fsT.toFixed(2),stapel,spieler:alle.map(u=>({n:u.n,seite:u.side,...z.get(u),x:undefined,y:undefined,vx:undefined,vy:undefined}))};
+        return {ticks,dauer:+fsT.toFixed(2),stapel,stapel10,spieler:alle.map(u=>({n:u.n,seite:u.side,...z.get(u),x:undefined,y:undefined,vx:undefined,vy:undefined}))};
       } finally { GF_EXPLIZIT=exAlt; art.jeSeite=alt; M.zurueck(g); }
     },
     // Lesesonde fuer Tests und Sichtpruefung: Fenster, Schuesse, Zaehler, Stand (gezeigt = gebucht). Read-only.
