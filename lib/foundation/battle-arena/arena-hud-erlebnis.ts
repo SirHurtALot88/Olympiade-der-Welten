@@ -97,6 +97,10 @@ export type HudMotorStand = {
   hockeyModus?: "shootout";
   /** Basketball (29.11.): "dreier", wenn der Spieltag als Dreier-Shootout laeuft. */
   basketballFormat?: "dreier";
+  /** Dreier-Shootout (30.11.): Kopfzeile des laufenden Fensters aus dem Motor („Duell 2 von 4“ bzw. „Ohne Gegner · Name“), dieselbe
+   * Zaehlweise wie Canvas-Uhr und Duell-Leiste; `duellDurchgang` „2. Durchgang“, sobald es mehr als einen gibt. */
+  duellText?: string | null;
+  duellDurchgang?: string | null;
 };
 
 /** Regel fuer den Zustand (Chris' Mockup 28.11., Empfehlung uebernommen). */

@@ -926,8 +926,8 @@ export default function ArenaHudErlebnis({
         {icon ? <img src={icon} alt="" /> : null}
         {discName}
       </span>
-      <b>{stand.pod?.art === "mini-dm" ? "Vier-Ecken-Kampf" : stand.done ? "Ende" : istDuellBild && stand.duelle ? (() => { const i = stand.duelle!.findIndex((d) => d.dran || d.status === "live"); return i >= 0 ? `Duell ${i + 1} von ${stand.duelle!.length}` : stand.laeuft ? "läuft" : "bereit"; })() : stand.uhr || (stand.laeuft ? "läuft" : "bereit")}</b>
-      <small>{stand.pod?.art === "mini-dm" ? "vier Runden · eine je Rolle" : stand.done ? "Endstand" : fuehrtText ?? [stand.phase, stand.suffix].filter(Boolean).join(" · ")}</small>
+      <b>{stand.pod?.art === "mini-dm" ? "Vier-Ecken-Kampf" : stand.done ? "Ende" : stand.duellText ? stand.duellText : istDuellBild && stand.duelle ? (() => { const d = stand.duelle!; const j = d.findIndex((x) => x.dran); const i = j >= 0 ? j : d.findIndex((x) => x.status === "live"); return i >= 0 ? `Duell ${i + 1} von ${d.length}` : stand.laeuft ? "läuft" : "bereit"; })() : stand.uhr || (stand.laeuft ? "läuft" : "bereit")}</b>
+      <small>{stand.pod?.art === "mini-dm" ? "vier Runden · eine je Rolle" : stand.done ? "Endstand" : stand.duellDurchgang ? [stand.duellDurchgang, fuehrtText ?? stand.phase].filter(Boolean).join(" · ") : fuehrtText ?? [stand.phase, stand.suffix].filter(Boolean).join(" · ")}</small>
     </div>
   );
 

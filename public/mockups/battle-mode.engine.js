@@ -14779,6 +14779,17 @@
   // beide gleichzeitig; die Baenke stehen an der oberen Seitenlinie. Ballstaender und Baelle sind Canvas-Zeichnung (keine
   // PixelLab-Requisiten: Guthaben abgelaufen), Figuren nur mit den Basis-Animationen walk / angriff.
   // ===================================================================================
+  // EINE ZAEHLWEISE (30.11.) fuer Canvas-Uhr, #clock und Host-Kopf (hudErlebnis `duellText`): Duell = Slot i gegen Slot i wie in der
+  // Duell-Leiste (bdDuelle, min der beiden Kader); ein Fenster ohne Gegenueber (ungleiche Kader) ist kein Duell, sondern "Ohne Gegner"
+  // -- der Schuetze wirft trotzdem und zaehlt fuer den Team-Score, nicht fuer ein Duell (wie Hockey-Shootout und Buehnen-Duelle).
+  function bdFensterText(f){
+    if(!BD||!f)return {kopf:"Dreier-Shootout",durchgang:""};
+    const nD=Math.min(FSTEAM[0].length,FSTEAM[1].length);
+    let dMax=0; for(const x of BD.fenster)if(x.durchgang>dMax)dMax=x.durchgang;
+    const allein=!f.schuetzen[0]||!f.schuetzen[1];
+    return {kopf:allein?"Ohne Gegner · "+(f.schuetzen[0]||f.schuetzen[1]).n:"Duell "+(f.index+1)+" von "+nD,
+      durchgang:dMax>0?(f.durchgang+1)+". Durchgang":""};
+  }
   function bdFensterJetzt(t){
     if(!BD||!BD.fenster.length)return null;
     for(const f of BD.fenster)if(t<f.ende)return f;
@@ -14951,8 +14962,8 @@
     ctx.restore();
     bdText(hsKomma(rest,0),cx,cy-1,{px:15,gewicht:"800",farbe:"#fff"});
     bdText("SEK",cx,cy+11,{px:6.5,farbe:"#9aa6b5"});
-    const nDuell=BD.fenster.length;
-    bdText("DUELL "+(f.nr+1)+" VON "+nDuell+(f.durchgang?" · "+(f.durchgang+1)+". DURCHGANG":""),cx,y0-9,{px:9,farbe:"#fff",gewicht:"800",box:"rgba(13,17,24,.8)",pad:6});
+    const ft=bdFensterText(f);
+    bdText((ft.kopf+(ft.durchgang?" · "+ft.durchgang:"")).toUpperCase(),cx,y0-9,{px:9,farbe:"#fff",gewicht:"800",box:"rgba(13,17,24,.8)",pad:6});
   }
   // Kopfzeile der Motor-Seite (#score/#clock/#phase) und Endstand. Gezeigt = gebucht: der Stand ist bdSeiten().
   function bdUpdateHud(){
@@ -14960,7 +14971,7 @@
     const clock=document.getElementById("clock");
     if(clock){
       const lauf=f&&fsT>=f.start&&fsT<f.ende;
-      clock.textContent=done?"Dreier-Shootout · Ende":f?("Duell "+(f.nr+1)+" von "+BD.fenster.length+(lauf?" · "+hsKomma(Math.max(0,f.start+R.sek-fsT))+" s":" · Ansage")):"Dreier-Shootout";
+      clock.textContent=done?"Dreier-Shootout · Ende":f?(bdFensterText(f).kopf+(lauf?" · "+hsKomma(Math.max(0,f.start+R.sek-fsT))+" s":" · Ansage")):"Dreier-Shootout";
     }
     const ph=document.getElementById("phase"); if(ph)ph.textContent=done?"beendet":(running?"läuft":"bereit");
     if(done){ const pl=document.getElementById("play"); if(pl)pl.textContent="Vorbei"; }
@@ -65876,6 +65887,7 @@
       basis.seiten=bdSeiten();
       basis.wertungsModus=BD.wertung;
       basis.basketballFormat="dreier";
+      { const ft=bdFensterText(bdFensterJetzt(tt)); basis.duellText=done?null:ft.kopf; basis.duellDurchgang=done?null:(ft.durchgang||null); }
       const anteil=(fs)=>{ if(!fs.length)return 1; let a=0; for(const f of fs)a+=kl01((tt-f.start)/Math.max(0.1,f.ende-f.start)); return kl01(a/fs.length); };
       const duelle=bdDuelle();
       for(const s of [0,1])for(const u of (FSTEAM[s]||[])){
