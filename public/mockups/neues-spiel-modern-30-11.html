@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Start &amp; Neues Spiel – modern (Mockup 30.11.)</title>
+<!--
+  START, SPIELSTANDWAHL, NEUES SPIEL, WARTERAUM im Stil der Mockups vom 17./18.11. (Fable, 30.11.).
+  Erklaerung und Funktionsabgleich: docs/design/neues-spiel-modern-30-11.md
+  ECHT: die 32 Teamnamen, Kuerzel, Wappen; alle Funktionen (Quelle: HomePageClient.tsx, FoundationTeamSettingsNewLook.tsx,
+        RoomPageClient.tsx, new-game-setup-service.ts); Delegationsstufen und Bereiche (team-delegation.ts); Staffel 20 + 2 x (32 - Platz);
+        die acht Schritte des newGameFlow; die Regel-Stempel.
+  ERFUNDEN: Startbudgets je Team (nur die Staffel ist echt), die Spielstand-Liste, Zeitstempel, Raum-Code.
+  Kein App-Code, keine externen Skripte, Schriften lokal, 0 PixelLab-Generationen.
+  URL: ?v=start|neu|raum   ?modus=manager|battle   ?z=leer|fertig   ?still=1 (ohne Mockup-Leiste)
+-->
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --heim:#F2A03D; --gast:#45B0C9; --gut:#62d394; --warn:#ff6058; --acht:#f3b54a;
+  --chris:#f0c35a; --franky:#45B0C9; --ramona:#e58ad0; --ki:#66738a;
+  --haus:"RaniraSeason",Georgia,"Times New Roman",serif;
+  --zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --r:.625rem;
+}
+html{font-size:clamp(12.5px,min(0.8333vw,1.4815vh),34px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#020305;color:var(--tinte);font-family:var(--zahl);-webkit-font-smoothing:antialiased}
+body{font-size:1rem;overflow:hidden}
+button,a,input,select{font:inherit;color:inherit}
+button,a{background:none;border:0;padding:0;cursor:pointer;text-align:inherit;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px}
+svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.14em;flex:none}
+.t{font-variant-numeric:tabular-nums}
+.gk{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:600}
+img{display:block}
+.plus{color:var(--gut)} .minus{color:var(--warn)} .acht{color:var(--acht)} .leise{color:var(--leise)}
+.demo{height:2.25rem;display:flex;align-items:center;gap:.9rem;padding:0 .9rem 0 5rem;background:#0d1016;border-bottom:1px solid #222a38;font-size:.875rem;color:var(--leise);white-space:nowrap;overflow-x:auto}
+.demo b{color:var(--creme);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:.75rem}
+.demo a{color:var(--leise);padding:.1rem .55rem;border:1px solid var(--linie);border-radius:1rem}
+.demo a.an{color:#17120a;background:var(--gold);border-color:var(--gold);font-weight:700}
+body.still .demo{display:none}
+.app{--kopf:2.25rem;display:grid;grid-template-columns:4rem minmax(0,1fr);height:calc(100vh - var(--kopf));background:var(--grund)}
+body.still .app{--kopf:0rem}
+/* ICON-SCHIENE (vor dem Spiel: nur der Einstieg) */
+.railplatz{position:relative;z-index:60}
+.rail{position:absolute;left:0;top:0;bottom:0;width:4rem;display:flex;flex-direction:column;gap:.2rem;padding:.6rem;background:#080b11;border-right:1px solid var(--linie);overflow:hidden;transition:width .16s ease,box-shadow .16s ease}
+.rail:hover{width:15rem;box-shadow:1.2rem 0 2.5rem rgba(0,0,0,.6);border-right-color:var(--linie-2)}
+.rail .logo{width:2.75rem;height:2.75rem;border-radius:.55rem;border:1px solid var(--linie-2);margin-bottom:.5rem;flex:none;display:grid;place-items:center;font:400 1.3rem/1 var(--haus);color:var(--gold);background:var(--flaeche-2)}
+.rail .grp{height:1.1rem;padding-left:.2rem;font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--stumm);font-weight:700;white-space:nowrap;opacity:0;transition:opacity .16s}
+.rail:hover .grp{opacity:1}
+.rail a{position:relative;height:2.75rem;border-radius:.55rem;display:flex;align-items:center;gap:.85rem;padding-left:.72rem;font-size:1.25rem;color:var(--stumm);white-space:nowrap;flex:none}
+.rail a span.n{font:400 1.06rem/1 var(--haus);opacity:0;transition:opacity .16s}
+.rail:hover a span.n{opacity:1}
+.rail a:hover{background:var(--flaeche-2);color:var(--tinte)}
+.rail a.an{background:linear-gradient(180deg,rgba(240,195,90,.2),rgba(240,195,90,.06));color:var(--gold)}
+.rail a.an::before{content:"";position:absolute;left:-.6rem;top:.55rem;bottom:.55rem;width:.19rem;border-radius:2px;background:var(--gold)}
+.rail .luecke{flex:1}
+
+main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0}
+.hero{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:1.6rem;align-items:center;padding:.9rem 1.5rem .85rem;border-bottom:1px solid var(--linie);overflow:hidden;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:
+  radial-gradient(60rem 14rem at 18% -20%,rgba(240,195,90,.22),transparent 70%),
+  radial-gradient(50rem 14rem at 85% 120%,rgba(69,176,201,.16),transparent 70%),
+  repeating-linear-gradient(115deg,rgba(244,230,196,.035) 0 2px,transparent 2px 22px),var(--flaeche-1)}
+.hk em{font-style:normal;font-size:.8rem;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--gold)}
+.hk h1{margin:.12rem 0 .2rem;font:400 2.3rem/1 var(--haus);color:#fff;white-space:nowrap}
+.hk span{font-size:.97rem;color:var(--leise)} .hk span b{color:var(--creme);font-weight:600}
+.reiter{display:flex;gap:.4rem;justify-content:center}
+.reiter button{min-width:11rem;padding:.5rem 1.3rem .55rem 1.4rem;background:rgba(14,19,29,.82);border:1px solid var(--linie);clip-path:polygon(.75rem 0,100% 0,calc(100% - .75rem) 100%,0 100%)}
+.reiter button strong{display:block;font:400 1.25rem/1.1 var(--haus);color:var(--creme)}
+.reiter button small{font-size:.82rem;color:var(--leise)}
+.reiter button.an{background:linear-gradient(180deg,rgba(240,195,90,.26),rgba(240,195,90,.08));border-color:var(--gold)}
+.reiter button.an strong{color:var(--gold)}
+.cta{display:flex;align-items:center;gap:.7rem}
+.wer{display:flex;align-items:center;gap:.5rem;font-size:.95rem;color:var(--leise)}
+.wer i{width:2rem;height:2rem;border-radius:50%;background:var(--chris);color:#17120a;display:grid;place-items:center;font:700 1rem var(--zahl);font-style:normal}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;font-weight:700;white-space:nowrap;height:2.3rem;padding:0 1rem;border:1px solid var(--linie-2);border-radius:.4rem;font-size:.98rem;color:var(--creme);background:var(--flaeche-2)}
+.btn:hover{background:var(--flaeche-3)}
+.btn.haupt{height:3rem;padding:0 1.5rem;font-size:1.1rem;letter-spacing:.06em;text-transform:uppercase;background:var(--gold);color:#17120a;border:0;border-radius:0;clip-path:polygon(.6rem 0,100% 0,calc(100% - .6rem) 100%,0 100%)}
+.btn.haupt:hover{filter:brightness(1.08)}
+.btn.klein{height:1.75rem;padding:0 .6rem;font-size:.86rem;font-weight:600}
+.btn.rot{border-color:rgba(255,96,88,.5);color:var(--warn)}
+.btn[disabled]{opacity:.38;cursor:not-allowed;filter:none}
+.sicht{display:none;min-height:0;padding:.8rem 1rem;gap:.72rem}
+.sicht.an{display:grid}
+.pan{display:flex;flex-direction:column;background:var(--flaeche-1);border:1px solid var(--linie);border-radius:var(--r);min-width:0;min-height:0;overflow:hidden}
+.pan>header{display:flex;align-items:baseline;gap:.6rem;padding:.6rem .85rem .5rem;border-bottom:1px solid var(--linie);flex:none}
+.pan>header h2{margin:0;font:400 1.25rem/1 var(--haus);color:var(--creme);white-space:nowrap}
+.pan>header small{font-size:.86rem;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pan>header .re{margin-left:auto;display:flex;gap:.4rem;align-items:center}
+.pan .in{padding:.65rem .85rem;min-height:0;overflow:auto;flex:1}
+.tag{display:inline-flex;align-items:center;height:1.3rem;padding:0 .45rem;border-radius:.2rem;font-size:.76rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:rgba(255,255,255,.07);color:var(--leise);white-space:nowrap}
+.tag.g{background:rgba(98,211,148,.16);color:var(--gut)} .tag.a{background:rgba(243,181,74,.16);color:var(--acht)} .tag.w{background:rgba(255,96,88,.16);color:var(--warn)} .tag.go{background:rgba(240,195,90,.2);color:var(--gold)} .tag.b{background:rgba(69,176,201,.18);color:var(--gast)}
+/* TABELLEN */
+table{width:100%;border-collapse:collapse;font-size:1rem}
+th{position:sticky;top:0;background:var(--flaeche-1);text-align:left;font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--leise);font-weight:600;padding:.4rem .55rem;border-bottom:1px solid var(--linie-2);white-space:nowrap;cursor:pointer;user-select:none}
+th:hover{color:var(--creme)} th.s::after{content:" ▾";color:var(--gold)} th.s.auf::after{content:" ▴"} th.fix{cursor:default}
+td{padding:.5rem .55rem;border-bottom:1px solid var(--linie);white-space:nowrap;vertical-align:middle}
+td.z,th.z{text-align:right}
+tbody tr:hover{background:rgba(255,255,255,.03)} tbody tr.wahl{background:rgba(240,195,90,.08);box-shadow:inset .19rem 0 0 var(--gold)}
+td .nm{font:400 1.1rem/1.1 var(--haus);color:var(--tinte)}
+.bes{display:inline-flex;gap:.25rem}
+.bes b{display:inline-grid;place-items:center;min-width:1.5rem;height:1.3rem;padding:0 .3rem;border-radius:.2rem;font-size:.82rem;font-weight:700;color:#10131a}
+.bes b.c{background:var(--chris)} .bes b.f{background:var(--franky)} .bes b.r{background:var(--ramona)} .bes b.k{background:rgba(255,255,255,.1);color:var(--leise)}
+input.fd,select.fd{height:2.2rem;width:100%;background:var(--flaeche-2);border:1px solid var(--linie-2);border-radius:.35rem;padding:0 .6rem;color:var(--tinte);font-size:1rem}
+label.f{display:grid;gap:.2rem;margin-bottom:.55rem} label.f>span{font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--leise);font-weight:600}
+/* START */
+#s-start{grid-template-columns:minmax(0,1fr) 30rem;grid-template-rows:minmax(0,1fr)}
+.links{display:grid;gap:.72rem;grid-template-rows:minmax(0,1fr) auto;min-height:0;min-width:0}
+.teaser{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1.2rem;align-items:center}
+.teaser .schritte div{padding:.4rem .55rem;font-size:.86rem}.teaser .schritte div::before{font-size:1.1rem;display:inline;margin-right:.35rem}.teaser .schritte strong{display:inline;font-size:1rem}.teaser .schritte{grid-template-columns:repeat(8,1fr)}.teaser .schritte div{display:flex;flex-direction:column;gap:.1rem}
+.rechts{display:grid;gap:.72rem;grid-template-rows:auto auto auto minmax(0,1fr);min-height:0}
+.aktiv .in{display:grid;gap:.5rem}
+.aktiv h3{margin:0;font:400 1.7rem/1 var(--haus);color:#fff}
+.aktiv .zl{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;font-size:.95rem;color:var(--leise)}
+.zwei{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.gefahr{margin-top:.6rem;padding:.55rem .65rem;border:1px dashed rgba(255,96,88,.45);border-radius:.4rem;background:rgba(255,96,88,.05);font-size:.9rem;color:var(--leise)}
+.gefahr strong{color:var(--warn);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.78rem}
+.wz{display:flex;flex-wrap:wrap;gap:.4rem}
+.imp{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin-top:.55rem}
+.imp div{background:var(--flaeche-2);border-radius:.35rem;padding:.35rem .5rem}
+.imp strong{display:block;font-size:1.3rem;line-height:1;color:var(--creme)} .imp small{font-size:.76rem;color:var(--leise)}
+/* NEUES SPIEL */
+#s-neu{grid-template-columns:23rem minmax(0,1fr) 27.5rem;grid-template-rows:minmax(0,1fr)}
+.sp{display:grid;gap:.72rem;min-height:0}
+.modus{display:grid;gap:.45rem}
+.modus button{display:block;padding:.6rem .75rem;border:1px solid var(--linie);border-radius:.45rem;background:var(--flaeche-2)}
+.modus button.an{border-color:var(--gold);background:linear-gradient(180deg,rgba(240,195,90,.16),rgba(240,195,90,.04))}
+.modus strong{font:400 1.2rem/1 var(--haus);color:var(--creme);margin-right:.4rem} .modus button.an strong{color:var(--gold)}
+.modus p{margin:.3rem 0 0;font-size:.9rem;line-height:1.25;color:var(--leise)}
+.sch{display:flex;align-items:flex-start;gap:.6rem;padding:.45rem 0;border-top:1px solid var(--linie)}
+.sch:first-child{border-top:0}
+.sch>div{flex:1;min-width:0} .sch strong{font-weight:600;color:var(--tinte)} .sch small{display:block;font-size:.86rem;line-height:1.25;color:var(--leise)}
+.kipp{flex:none;width:2.7rem;height:1.45rem;border-radius:1rem;background:rgba(255,255,255,.12);position:relative;margin-top:.1rem}
+.kipp::after{content:"";position:absolute;left:.16rem;top:.16rem;width:1.13rem;height:1.13rem;border-radius:50%;background:var(--leise);transition:left .14s}
+.kipp.an{background:rgba(98,211,148,.35)} .kipp.an::after{left:1.4rem;background:var(--gut)}
+.seg{display:inline-flex;border:1px solid var(--linie-2);border-radius:.35rem;overflow:hidden}
+.seg button{padding:.2rem .6rem;font-size:.88rem;font-weight:600;color:var(--leise);border-right:1px solid var(--linie)}
+.seg button:last-child{border-right:0} .seg button.an{background:var(--gold);color:#17120a}
+.pinsel{display:flex;gap:.35rem;align-items:center;white-space:nowrap;flex:none}
+.pinsel button{display:inline-flex;align-items:center;gap:.35rem;height:1.9rem;padding:0 .7rem;border:1px solid var(--linie-2);border-radius:1rem;font-weight:700;font-size:.92rem;color:var(--leise)}
+.pinsel button i{width:.7rem;height:.7rem;border-radius:50%;background:var(--fb)}
+.pinsel button.an{background:var(--fb);color:#10131a;border-color:var(--fb)} .pinsel button.an i{background:#10131a}
+.ligen{display:grid;gap:.6rem;height:100%;min-height:0}
+.ligen.zwei-l{grid-template-columns:1fr 1fr}
+.liga{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;gap:.35rem}
+.liga>h3{margin:0;display:flex;align-items:baseline;gap:.5rem;font:400 1.05rem/1 var(--haus);color:var(--creme)}
+.liga>h3 span{font:600 .9rem var(--zahl);color:var(--leise)} .liga>h3 span.schief{color:var(--warn)}
+.klubs{display:grid;grid-auto-flow:column;grid-template-rows:repeat(8,minmax(0,1fr));grid-auto-columns:minmax(0,1fr);gap:.35rem;min-height:0}
+.ligen.zwei-l .klubs{grid-template-rows:repeat(8,minmax(0,1fr))}
+.klub{--fb:var(--ki);position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.55rem;padding:0 .5rem 0 .4rem;background:var(--flaeche-2);border:1px solid var(--linie);border-left:.22rem solid var(--fb);border-radius:.4rem;min-height:0;cursor:pointer;overflow:hidden}
+.klub:hover{background:var(--flaeche-3)}
+.klub.c{--fb:var(--chris)} .klub.f{--fb:var(--franky)} .klub.r{--fb:var(--ramona)}
+.klub.c,.klub.f,.klub.r{background:linear-gradient(90deg,color-mix(in srgb,var(--fb) 16%,transparent),var(--flaeche-2) 70%)}
+.klub img{width:2.7rem;height:2.7rem;border-radius:.35rem;object-fit:cover;border:1px solid var(--linie-2)}
+.klub .tx{min-width:0;line-height:1.05}
+.klub .tx em{font-style:normal;font-size:.74rem;letter-spacing:.1em;color:var(--leise);font-weight:700}
+.klub .tx strong{font:400 .98rem/1.05 var(--haus);color:var(--tinte);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:.1rem 0}
+.klub .tx em,.klub .tx small{white-space:nowrap;display:block}
+.klub .tx small{font-size:.84rem;color:var(--leise)} .klub .tx small b{color:var(--creme);font-weight:700}
+.klub .re{display:flex;flex-direction:column;align-items:flex-end;gap:.2rem}
+.klub .wem{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:.08rem .4rem;border-radius:.2rem;background:var(--fb);color:#10131a}
+.klub:not(.c):not(.f):not(.r) .wem{background:rgba(255,255,255,.08);color:var(--leise)}
+.klub .kn{display:flex;gap:.2rem}
+.klub .kn button{width:1.45rem;height:1.3rem;border-radius:.2rem;border:1px solid var(--linie);font-size:.82rem;color:var(--leise);display:grid;place-items:center}
+.klub .kn button:hover{color:var(--gold);border-color:var(--gold)}
+.mensch{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.5rem .6rem;align-items:center;padding:.45rem 0;border-top:1px solid var(--linie)}
+.mensch:first-child{border-top:0;padding-top:0}
+.mensch>i{width:1.9rem;height:1.9rem;border-radius:50%;background:var(--fb);color:#10131a;display:grid;place-items:center;font:700 .95rem var(--zahl);font-style:normal}
+.mensch strong{font:400 1.1rem/1 var(--haus)} .mensch small{display:block;font-size:.86rem;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ber{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.25rem}
+.ber span{font-size:.76rem;padding:.05rem .4rem;border-radius:.2rem;background:rgba(255,255,255,.06);color:var(--leise)}
+.ber span.ki{background:rgba(69,176,201,.16);color:var(--gast)} .ber span.se{background:rgba(240,195,90,.14);color:var(--gold)}
+.regeln{display:grid;gap:.3rem}
+.regeln div{display:grid;grid-template-columns:5.2rem minmax(0,1fr);gap:.5rem;font-size:.88rem;line-height:1.2;padding:.15rem 0;border-top:1px solid var(--linie)}
+#sregeln div{font-size:.84rem;padding:.1rem 0}
+.regeln div:first-child{border-top:0}
+.regeln b{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:700;padding-top:.1rem}
+.regeln span{color:var(--tinte)} .regeln span i{font-style:normal;color:var(--leise)}
+.pruef{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem}
+.pruef div{background:var(--flaeche-2);border-radius:.35rem;padding:.35rem .5rem;min-width:0}
+.pruef strong{display:block;font-size:1.25rem;line-height:1.05;color:var(--creme);white-space:nowrap}
+.pruef small{font-size:.76rem;color:var(--leise);white-space:nowrap}
+.meld{margin:.45rem 0 0;font-size:.9rem;line-height:1.3;padding:.35rem .55rem;border-radius:.3rem}
+.meld.w{background:rgba(255,96,88,.1);color:#ffb3ae} .meld.a{background:rgba(243,181,74,.1);color:var(--acht)} .meld.g{background:rgba(98,211,148,.1);color:var(--gut)}
+/* DOCK */
+.dock{display:none;align-items:center;gap:1rem;padding:.55rem 1.2rem;border-top:1px solid var(--linie-2);background:#080b11}
+.dock.an{display:flex}
+.dock .st{display:flex;align-items:center;gap:.55rem;font-size:1rem;color:var(--leise);min-width:0}
+.dock .st b{font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--creme)}
+.dock .st::before{content:"";width:.7rem;height:.7rem;border-radius:50%;background:var(--pk,var(--acht));flex:none}
+.weg{display:flex;gap:.25rem;margin-left:auto;align-items:center;font-size:.84rem;color:var(--stumm)}
+.weg span{padding:.12rem .45rem;border:1px solid var(--linie);border-radius:.2rem;color:var(--leise);white-space:nowrap}
+/* WARTERAUM */
+#s-raum{grid-template-columns:27rem minmax(0,1fr) 25rem;grid-template-rows:minmax(0,1fr)}
+.code{font:700 3.2rem/1 var(--zahl);letter-spacing:.12em;color:var(--gold)}
+/* BLATT */
+.schleier{position:fixed;inset:0;z-index:90;background:rgba(2,3,5,.72);display:none;place-items:center}
+.schleier.an{display:grid}
+.blatt{width:52rem;max-width:92vw;background:var(--flaeche-1);border:1px solid var(--linie-2);border-radius:.8rem;box-shadow:0 2rem 5rem rgba(0,0,0,.7);overflow:hidden}
+.blatt>header{padding:1rem 1.3rem .8rem;border-bottom:1px solid var(--linie);background:linear-gradient(180deg,rgba(240,195,90,.14),transparent)}
+.blatt>header em{font-style:normal;font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--gold)}
+.blatt>header h2{margin:.15rem 0 0;font:400 1.9rem/1 var(--haus);color:#fff}
+.blatt .in{padding:1rem 1.3rem}
+.schritte{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;counter-reset:s}
+.schritte div{counter-increment:s;background:var(--flaeche-2);border:1px solid var(--linie);border-radius:.4rem;padding:.5rem .6rem;font-size:.92rem;line-height:1.25;color:var(--leise)}
+.schritte div::before{content:counter(s);display:block;font:700 1.4rem/1 var(--zahl);color:var(--gold)}
+.schritte strong{display:block;color:var(--tinte);font:400 1.05rem/1.15 var(--haus)}
+.blatt footer{display:flex;justify-content:flex-end;gap:.6rem;padding:.8rem 1.3rem;border-top:1px solid var(--linie)}
+.toast{position:fixed;left:50%;bottom:5.2rem;transform:translateX(-50%);z-index:95;background:#1a2231;border:1px solid var(--linie-2);padding:.5rem 1rem;border-radius:.4rem;font-size:1rem;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.an{opacity:1}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-saves" viewBox="0 0 24 24"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v6h8V4M8 20v-6h8v6"/></symbol>
+  <symbol id="i-neu" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></symbol>
+  <symbol id="i-raum" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6"/><circle cx="18" cy="9" r="2.5"/><path d="M17 14c3 0 5 2 5 5"/></symbol>
+  <symbol id="i-zahn" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+  <symbol id="i-aus" viewBox="0 0 24 24"><path d="M10 4H4v16h6M15 8l4 4-4 4M19 12H9"/></symbol>
+  <symbol id="i-r" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+</defs></svg>
+<div class="demo"><b>Mockup 30.11.</b><span>Ansicht:</span><span id="demov"></span><span>Modus:</span><span id="demom"></span><span>Startbudgets und Spielstand-Liste erfunden; Teams, Wappen, Funktionen und Regeln echt.</span></div>
+<div class="app">
+  <div class="railplatz"><nav class="rail" aria-label="Einstieg">
+    <div class="logo">O</div>
+    <div class="grp">Einstieg</div>
+    <a href="#" data-v="start"><svg class="i"><use href="#i-saves"/></svg><span class="n">Spielstände</span></a>
+    <a href="#" data-v="neu"><svg class="i"><use href="#i-neu"/></svg><span class="n">Neues Spiel</span></a>
+    <a href="#" data-v="raum"><svg class="i"><use href="#i-raum"/></svg><span class="n">Online-Raum</span></a>
+    <span class="luecke"></span>
+    <a href="einstellungen-modern-18-11.html"><svg class="i"><use href="#i-zahn"/></svg><span class="n">Einstellungen</span></a>
+    <a href="#"><svg class="i"><use href="#i-aus"/></svg><span class="n">Abmelden</span></a>
+  </nav></div>
+  <main>
+    <header class="hero">
+      <div class="hk"><em>Olympiade der Welten</em><h1 id="h1"></h1><span id="hsub"></span></div>
+      <div class="reiter" id="reiter"></div>
+      <div class="cta"><span class="wer"><i>C</i>Angemeldet als <b style="color:var(--creme)">Chris</b></span><span id="cta"></span></div>
+    </header>
+
+    <!-- ============ SPIELSTAENDE ============ -->
+    <div class="sicht" id="s-start">
+      <div class="links"><section class="pan">
+        <header><h2>Spielstände</h2><small id="svz"></small>
+          <div class="re">
+            <select class="fd" id="bereich" style="width:11rem;height:1.9rem" title="Save-Bereich"></select>
+            <button class="btn klein" id="mehr">Mehrere auswählen</button>
+            <button class="btn klein rot" id="mehrloe" style="display:none">Ausgewählte löschen (0)</button>
+          </div></header>
+        <div class="in" style="padding:0"><table id="svt"></table></div>
+      </section>
+      <section class="pan"><header><h2>Neues Spiel</h2><small>ein Weg: Modus, Klubs, Mitspieler, Regeln, dann acht Schritte bis Spieltag 1</small></header>
+        <div class="in teaser"><button class="btn haupt" data-v="neu">Neues Spiel einrichten <svg class="i"><use href="#i-r"/></svg></button><div class="schritte" id="tschritte"></div></div></section></div>
+      <div class="rechts">
+        <section class="pan aktiv"><header><h2>Aktiver Spielstand</h2><small>hier geht es weiter</small></header>
+          <div class="in" id="aktiv"></div></section>
+        <section class="pan"><header><h2>Online-Raum</h2><small id="sock"><span class="tag g">Server verbunden</span></small></header>
+          <div class="in"><div class="zwei">
+            <div><label class="f"><span>Team-Verteilung</span><select class="fd" id="preset"></select></label>
+              <button class="btn" style="width:100%" data-v="raum">Raum erstellen</button></div>
+            <div><label class="f"><span>Raum-Code</span><input class="fd t" placeholder="z. B. ABCD-1234" maxlength="9" style="text-transform:uppercase"></label>
+              <button class="btn" style="width:100%" data-v="raum">Raum beitreten</button></div>
+          </div><p class="leise" style="margin:.4rem 0 0;font-size:.86rem">Name aus dem Login · der Raum nimmt den aktiven Spielstand mit.</p></div></section>
+        <section class="pan"><header><h2>Werkzeuge</h2><small>für den gewählten Spielstand</small></header>
+          <div class="in">
+            <div class="wz">
+              <button class="btn klein" data-t="Sicherung 30.11. 20:14 angelegt (Kopie, aktiver Spielstand bleibt).">Manuell speichern</button>
+              <button class="btn klein" data-t="Kopie angelegt.">Duplizieren</button>
+              <button class="btn klein" data-t="Snapshot angelegt.">Snapshot</button>
+              <button class="btn klein" id="resetp">Saisonstart-Reset prüfen</button>
+            </div>
+            <div class="gefahr"><strong>Gefahrenzone</strong> · setzt den Spielstand auf den Saisonstart zurück. Erst prüfen, dann wird „ausführen“ frei.
+              <div id="resetinfo" style="margin:.35rem 0;display:none" class="t">Transfers 14 → 0 · Kader 318 → 304 · gebuchte Spieltage 3 → 0 · Einsatzlisten 96 → 0 · Startkasse aus Referenz</div>
+              <div style="margin-top:.4rem"><button class="btn klein rot" id="reseta" disabled>Saisonstart-Reset ausführen</button></div></div>
+            <div class="imp"><div><strong class="t">1.920</strong><small>Spieler importiert</small></div><div><strong class="t">32</strong><small>Teams</small></div><div><strong class="t">304</strong><small>Kaderplätze gemappt</small></div><div><strong class="t acht">200</strong><small><a href="#" style="text-decoration:underline" data-t="Liste der Import-Warnungen klappt hier auf (reine Diagnose).">Warnungen zeigen</a></small></div></div>
+          </div></section>
+        <section class="pan"><header><h2>Regelstand neuer Spiele</h2><small>ab Saison 1</small></header>
+          <div class="in"><div class="regeln" id="sregeln"></div></div></section>
+      </div>
+    </div>
+
+    <!-- ============ NEUES SPIEL ============ -->
+    <div class="sicht" id="s-neu">
+      <div class="sp" style="grid-template-rows:auto auto minmax(0,1fr)">
+        <section class="pan"><header><h2>1 · Modus</h2><small>gilt dauerhaft für diesen Spielstand</small></header>
+          <div class="in modus" id="modus"></div></section>
+        <section class="pan"><header><h2>2 · Spielstand</h2></header>
+          <div class="in">
+            <label class="f"><span>Name</span><input class="fd" id="sname" placeholder="Optional, sonst automatisch"></label>
+            <label class="f" style="margin:0"><span>Schnellwahl</span>
+              <span class="seg" id="schnell"><button data-s="solo">Solo 1 Team</button><button data-s="online">Online 4v4</button><button data-s="frei" class="an">Eigene Auswahl</button></span></label>
+          </div></section>
+        <section class="pan"><header><h2>3 · Einstellungen</h2><small>stehen danach im Spielstand</small></header>
+          <div class="in" id="schalter"></div></section>
+      </div>
+      <section class="pan">
+        <header><h2>4 · Klubs verteilen</h2><small id="klubhint"></small>
+          <div class="re pinsel" id="pinsel"></div></header>
+        <div class="in" style="overflow:hidden"><div class="ligen" id="ligen"></div></div>
+      </section>
+      <div class="sp" style="grid-template-rows:auto minmax(0,1fr) auto">
+        <section class="pan"><header><h2>Wer steuert was</h2><small id="wsw"></small></header>
+          <div class="in" id="menschen"></div></section>
+        <section class="pan"><header><h2>Regelstand dieses Spiels</h2><small>alles ab Saison 1, im Spielstand gestempelt</small></header>
+          <div class="in"><div class="regeln" id="regeln"></div></div></section>
+        <section class="pan"><header><h2>Prüfung</h2><small id="pruefst"></small></header>
+          <div class="in" id="pruef"></div></section>
+      </div>
+    </div>
+
+    <!-- ============ WARTERAUM ============ -->
+    <div class="sicht" id="s-raum">
+      <div class="sp" style="grid-template-rows:auto minmax(0,1fr)">
+        <section class="pan"><header><h2>Raum-Code</h2><small>mit dem Mitspieler teilen</small></header>
+          <div class="in"><div class="code t">KXQF-7302</div>
+            <div class="wz" style="margin-top:.5rem"><button class="btn klein" data-t="Code kopiert.">Code kopieren</button><button class="btn klein" data-t="Einladungslink kopiert.">Einladungslink kopieren</button><button class="btn klein rot" data-v="start">Raum verlassen</button></div></div></section>
+        <section class="pan"><header><h2>Mitspieler</h2><small>wer ist im Raum, wer ist bereit</small></header>
+          <div class="in" style="padding:0"><table id="rmt"></table></div></section>
+      </div>
+      <section class="pan">
+        <header><h2>Teams verteilen</h2><small>nur der Host · höchstens 4 je Mitspieler · gesperrt, solange ein Spieltag läuft</small>
+          <div class="re"><select class="fd" id="rpreset" style="width:17rem;height:1.9rem" title="Schnellauswahl (Preset)"></select><span class="pinsel" id="rpinsel"></span></div></header>
+        <div class="in" style="overflow:hidden"><div class="ligen" id="rligen"></div></div>
+      </section>
+      <div class="sp" style="grid-template-rows:auto minmax(0,1fr)">
+        <section class="pan"><header><h2>Spielstand</h2><small>Schritt: Lobby</small><div class="re"><span class="tag a" id="rpill">Wartet</span></div></header>
+          <div class="in">
+            <div class="wz" id="rbereit"></div>
+            <p class="leise" style="font-size:.92rem;line-height:1.3;margin:.6rem 0">Mit „Spiel starten“ entsteht ein frischer Spielstand mit genau den gewählten Teams und wird allen Mitspielern zugewiesen. Gibt es für den Raum schon einen Spielstand, wird er fortgesetzt.</p>
+            <div class="wz"><button class="btn" id="rready">Bereit melden</button><button class="btn haupt" id="rstart" disabled title="Erst wenn alle bereit sind">Spiel starten</button></div>
+            <p class="leise" style="font-size:.86rem;margin:.6rem 0 0">„Zum Spiel“ wird erst nach dem Spielstart frei. Ist ein Mitspieler getrennt, kann der Host ohne ihn weitergehen.</p>
+          </div></section>
+        <section class="pan"><header><h2>Regelstand</h2><small>gilt auch im Online-Raum</small></header>
+          <div class="in"><div class="regeln" id="rregeln"></div></div></section>
+      </div>
+    </div>
+
+    <footer class="dock" id="dock">
+      <div class="st" id="dst"></div>
+      <div class="weg" id="weg"></div>
+      <button class="btn" id="bpruef">Setup prüfen</button>
+      <button class="btn haupt" id="banlegen">Neues Spiel anlegen</button>
+    </footer>
+  </main>
+</div>
+<div class="schleier" id="schleier"><div class="blatt">
+  <header><em>Spielstand angelegt</em><h2 id="bt"></h2></header>
+  <div class="in"><p class="leise" style="margin:0 0 .7rem;font-size:1rem" id="bsub"></p><div class="schritte" id="schritte"></div></div>
+  <footer><button class="btn" id="bzu">Zurück zur Spielstandwahl</button><button class="btn haupt" id="bweiter">Zur Saison-Info <svg class="i"><use href="#i-r"/></svg></button></footer>
+</div></div>
+<div class="toast" id="toast"></div>
+<script>
+const Q=new URLSearchParams(location.search);
+if(Q.get("still"))document.body.classList.add("still");
+const $=id=>document.getElementById(id);
+/* 32 echte Teams; Reihenfolge = erfundener Budget-Rang (Platz 1 zuerst) */
+const T=[["V-W","Vigilante Wranglers"],["P-S","Project Suicide"],["D-P","Death Peaches"],["M-M","Mayhem Mavericks"],["G-G","Golden Gladiators"],["R-C","Royal Court"],["C-C","Cash Creators"],["M-S","Mortal Sin"],
+["P-C","Pirate Crew"],["C-S","Cold Steel"],["W-W","Wicked Wizards"],["T-G","The Giants"],["S-C","Stronghold Crusaders"],["V-V","Vigorous Vikings"],["B-P","Black Panthers"],["H-R","Hell Raisers"],
+["A-A","Armageddon Aftermath"],["B-B","Blazing Beasts"],["D-L","Dire Legion"],["L-K","Lost Kingdom"],["L-R","Last Ride"],["N-N","Nunchuck Ninjas"],["N-W","Natures Wrath"],["R-L","Raging Lunatics"],
+["R-R","Riptide Rivers"],["S-S","Silver Soldiers"],["T-C","The Chantry"],["T-T","Terrible Teachers"],["U-A","Undercover Agents"],["V-D","Vicious & Delicious"],["W-L","Wrecking Legionnaires"],["Z-H","Zero Heroes"]]
+.map((t,i)=>({id:t[0],name:t[1],platz:i+1,budget:325-i*5,staffel:20+2*(32-(i+1))}));
+const WER={c:{n:"Chris",k:"C",fb:"--chris"},f:{n:"Franky",k:"F",fb:"--franky"},r:{n:"Ramona",k:"R",fb:"--ramona"},k:{n:"KI",k:"KI",fb:"--ki"}};
+const BEREICHE=["Taktik und Formkarten","Draft-Picks","Käufe, Verkäufe, Verträge","Training","Gebäude","Sponsorwahl","Ausrüstung","Budget-Gespräch"];
+const STUFEN={voll_selbst:{n:"Voll selbst",ki:[0,0,0,0,0,0,0,0]},halbautomatik:{n:"Halbautomatik",ki:[1,0,0,1,1,1,1,1]},voll_ki:{n:"Voll KI",ki:[1,1,1,1,1,1,1,1]}};
+const Z={v:Q.get("v")||"start",modus:Q.get("modus")||"battle",pinsel:"c",geprueft:false,nebel:true,sandbox:false,
+  bes:{},liga:{},stufe:{c:"voll_selbst",f:"voll_selbst",r:"halbautomatik"},auf:"c",rbes:{},rpinsel:"c",rready:false};
+T.forEach((t,i)=>{Z.bes[t.id]="k";Z.liga[t.id]=i<16?1:2;Z.rbes[t.id]="k"});
+if(Q.get("z")!=="leer"){Z.bes["D-P"]="c";Z.bes["M-S"]="f";Z.bes["R-R"]="r"}
+if(Q.get("z")==="fertig"){Z.geprueft=true}
+["P-S","D-P","M-M","V-W"].forEach(x=>Z.rbes[x]="c");["M-S","P-C","C-S","G-G"].forEach(x=>Z.rbes[x]="f");
+function toast(s){const t=$("toast");t.textContent=s;t.classList.add("an");clearTimeout(toast.z);toast.z=setTimeout(()=>t.classList.remove("an"),2600)}
+const zahl=(bes,w)=>T.filter(t=>bes[t.id]===w).length;
+
+/* ---------- Kopf ---------- */
+const KOPF={start:["Wie möchtest du spielen?","Weiterspielen, einen Spielstand wählen, ein <b>neues Spiel</b> einrichten oder einen <b>Online-Raum</b> öffnen."],
+  neu:["Neues Spiel einrichten","Der einzige Weg zu einem neuen Spielstand. Der aktive Spielstand <b>Battle Liga · Herbst</b> bleibt erhalten."],
+  raum:["Warteraum","Teile den Raum-Code. Sobald alle bereit sind, geht es gemeinsam ins Spiel."]};
+function kopf(){
+  $("h1").textContent=KOPF[Z.v][0];$("hsub").innerHTML=KOPF[Z.v][1];
+  $("reiter").innerHTML=[["start","Spielstände","fortsetzen · kopieren · löschen"],["neu","Neues Spiel","Modus · Klubs · Regeln"],["raum","Online-Raum","erstellen · beitreten"]]
+    .map(r=>`<button data-v="${r[0]}" class="${Z.v===r[0]?"an":""}"><strong>${r[1]}</strong><small>${r[2]}</small></button>`).join("");
+  $("cta").innerHTML=Z.v==="start"?`<button class="btn haupt" data-t="Lädt den aktiven Spielstand: /foundation">Weiterspielen <svg class="i"><use href="#i-r"/></svg></button>`:"";
+  document.querySelectorAll(".sicht").forEach(s=>s.classList.toggle("an",s.id==="s-"+Z.v));
+  document.querySelectorAll(".rail a[data-v]").forEach(a=>a.classList.toggle("an",a.dataset.v===Z.v));
+  $("dock").classList.toggle("an",Z.v==="neu");
+  $("demov").innerHTML=[["start","Spielstände"],["neu","Neues Spiel"],["raum","Warteraum"]].map(r=>`<a href="#" data-v="${r[0]}" class="${Z.v===r[0]?"an":""}">${r[1]}</a>`).join(" ");
+  $("demom").innerHTML=[["manager","Manager"],["battle","Battle"]].map(r=>`<a href="#" data-m="${r[0]}" class="${Z.modus===r[0]?"an":""}">${r[1]}</a>`).join(" ");
+}
+/* ---------- Spielstaende ---------- */
+let SV=[
+ {id:"a41f",n:"Battle Liga · Herbst",akt:1,modus:"Battle",ber:"Custom",s:1,md:4,c:1,f:1,r:1,zeit:"30.11. 19:42",von:"Chris",m:[]},
+ {id:"9c02",n:"Battle Liga · Herbst Sicherung",modus:"Battle",ber:"Custom",s:1,md:3,c:1,f:1,r:1,zeit:"29.11. 23:10",von:"Chris",m:[]},
+ {id:"77be",n:"Solo Death Peaches",modus:"Battle",ber:"Solo 1 Team",s:2,md:11,c:1,f:0,r:0,zeit:"27.11. 21:05",von:"Chris",m:["S1-Endstand","S2-Start"]},
+ {id:"51d0",n:"Vier Teams Manager",modus:"Manager",ber:"Solo 4 Teams",s:1,md:20,c:4,f:0,r:0,zeit:"24.11. 18:30",von:"Chris",m:["S1-Endstand"]},
+ {id:"e3a8",n:"Online 4v4 mit Franky",modus:"Battle",ber:"Multiplayer 4v4",s:1,md:7,c:4,f:4,r:0,zeit:"22.11. 22:48",von:"Franky",m:[]},
+ {id:"0b6c",n:"Messlauf 32 KI",modus:"Battle",ber:"Custom",s:3,md:2,c:0,f:0,r:0,zeit:"21.11. 09:12",von:"Chris",m:["Sandbox","Test Writes","S1-Endstand","S2-Start"]},
+ {id:"c7f1",n:"Saisonstart-Punkt S2",modus:"Manager",ber:"Solo 2 Teams",s:2,md:1,c:2,f:0,r:0,zeit:"19.11. 17:20",von:"Chris",m:["Stable Testpoint","S1-Endstand","S2-Start"]}];
+const SVS={k:"zeit",ab:true},SP=[["n","Spielstand"],["modus","Modus"],["s","Saison · Spieltag"],["c","Menschen"],["zeit","Zuletzt gespeichert"]];
+let mehrfach=false,wahl=new Set(),zeile="a41f",bereich="Alle Spielstände";
+function saves(){
+  const key=r=>SVS.k==="s"?r.s*100+r.md:SVS.k==="zeit"?r.zeit.slice(3,5)+r.zeit.slice(0,2)+r.zeit.slice(7):SVS.k==="c"?r.c+r.f+r.r:SVS.k==="m"?r.m.length:r[SVS.k];
+  const l=SV.filter(r=>bereich==="Alle Spielstände"||r.ber===bereich).sort((a,b)=>{const x=key(a),y=key(b);return(x<y?-1:x>y?1:0)*(SVS.ab?-1:1)});
+  $("svz").textContent=l.length+" von "+SV.length+" · Klick auf eine Zeile wählt, Spaltenkopf sortiert";
+  $("svt").innerHTML=`<thead><tr>${mehrfach?'<th class="fix"></th>':""}${SP.map(s=>`<th data-k="${s[0]}" class="${s[2]||""} ${SVS.k===s[0]?"s"+(SVS.ab?"":" auf"):""}">${s[1]}</th>`).join("")}<th class="fix z">Aktionen</th></tr></thead><tbody>`+
+   (l.length?l.map(r=>`<tr data-id="${r.id}" class="${zeile===r.id?"wahl":""}">${mehrfach?`<td><input type="checkbox" data-c="${r.id}" ${wahl.has(r.id)?"checked":""} ${r.akt?"disabled title='Der aktive Spielstand lässt sich nicht löschen.'":""}></td>`:""}
+    <td><span class="nm">${r.n}</span> ${r.akt?'<span class="tag g">Aktiv</span>':""}<div class="leise" style="font-size:.86rem;margin-top:.2rem">${r.ber} ${r.m.map(m=>`<span class="tag ${/Sandbox|Test/.test(m)?"a":/Stable/.test(m)?"b":""}">${m}</span>`).join(" ")}</div></td>
+    <td><span class="tag ${r.modus==="Battle"?"go":""}">${r.modus} Mode</span></td>
+    <td class="t">S${r.s} · ${r.md} / 20</td>
+    <td><span class="bes">${r.c?`<b class="c">C ${r.c}</b>`:""}${r.f?`<b class="f">F ${r.f}</b>`:""}${r.r?`<b class="r">R ${r.r}</b>`:""}<b class="k">KI ${32-r.c-r.f-r.r}</b></span></td>
+    <td class="t">${r.zeit} <span class="leise">· ${r.von}</span></td>
+    <td class="z">${r.akt?`<button class="btn klein" data-t="Lädt den aktiven Spielstand: /foundation">Weiterspielen</button>`:`<button class="btn klein" data-akt="${r.id}">Aktivieren</button>`}
+      <button class="btn klein" data-kl="${r.id}">Klonen</button> <button class="btn klein" data-t="Snapshot von „${r.n}“ angelegt.">Snapshot</button>
+      ${mehrfach?"":`<button class="btn klein rot" data-del="${r.id}" ${r.akt?"disabled title='Der aktive Spielstand lässt sich nicht löschen.'":""}>Löschen</button>`}</td></tr>`).join("")
+   :`<tr><td colspan="7" class="acht" style="padding:1rem">Keine Spielstände in diesem Bereich. Wechsle den Bereich oder richte ein neues Spiel ein.</td></tr>`)+"</tbody>";
+  const a=SV.find(r=>r.akt);
+  $("aktiv").innerHTML=`<h3>${a.n}</h3><div class="zl"><span class="tag go">${a.modus} Mode</span><span class="t">Saison ${a.s} · Spieltag ${a.md} von 20</span><span>·</span><span class="t">gespeichert ${a.zeit}</span></div>
+   <div class="zl"><span class="bes"><b class="c">Chris · D-P</b><b class="f">Franky · M-S</b><b class="r">Ramona · R-R</b><b class="k">KI 29</b></span><span class="tag" title="Quelle des Spielstands">Server · SQLite</span></div>
+   <div class="wz"><button class="btn haupt" style="height:2.6rem" data-t="Lädt den aktiven Spielstand: /foundation">Weiterspielen <svg class="i"><use href="#i-r"/></svg></button><button class="btn" style="height:2.6rem" data-v="neu">Neues Spiel</button></div>`;
+  $("mehr").textContent=mehrfach?"Mehrfachauswahl beenden":"Mehrere auswählen";
+  $("mehrloe").style.display=mehrfach?"":"none";$("mehrloe").textContent=`Ausgewählte löschen (${wahl.size})`;$("mehrloe").disabled=!wahl.size;
+}
+$("bereich").innerHTML=["Alle Spielstände","Solo 1 Team","Solo 2 Teams","Solo 4 Teams","Multiplayer 1v1","Multiplayer 2v2","Multiplayer 4v4","Custom"].map(x=>`<option>${x}</option>`).join("");
+$("bereich").onchange=e=>{bereich=e.target.value;saves()};
+const PRE=["1 Team für mich, Rest KI","2 Teams für mich, Rest KI","4 Teams für mich, Rest KI","1 Team für mich + 1 für Franky, Rest KI","2 Teams für mich + 2 für Franky, Rest KI","4 Teams für mich + 4 für Franky, Rest KI"];
+$("preset").innerHTML=PRE.map(x=>`<option>${x}</option>`).join("");$("rpreset").innerHTML=PRE.map((x,i)=>`<option ${i===5?"selected":""}>${x}</option>`).join("");
+$("mehr").onclick=()=>{mehrfach=!mehrfach;wahl.clear();saves()};
+$("mehrloe").onclick=()=>{SV=SV.filter(r=>!wahl.has(r.id));toast(wahl.size+" Spielstände gelöscht.");wahl.clear();saves()};
+$("resetp").onclick=()=>{$("resetinfo").style.display="";$("reseta").disabled=false;toast("Geprüft: so sähe der Spielstand nach dem Reset aus.")};
+$("reseta").onclick=()=>toast("Im Mockup ohne Wirkung: der Reset fragt in der App noch einmal nach.");
+$("svt").onclick=e=>{const b=e.target.closest("[data-akt],[data-kl],[data-del],[data-c],th[data-k]"),tr=e.target.closest("tr[data-id]");
+  if(b&&b.dataset.k){SVS.ab=SVS.k===b.dataset.k?!SVS.ab:true;SVS.k=b.dataset.k;return saves()}
+  if(b&&b.dataset.akt){SV.forEach(r=>r.akt=r.id===b.dataset.akt?1:0);toast("Spielstand aktiviert.");return saves()}
+  if(b&&b.dataset.kl){const r=SV.find(x=>x.id===b.dataset.kl);SV.push({...r,id:"k"+Date.now(),n:r.n+" Kopie",akt:0,zeit:"30.11. 20:14"});toast("Kopie angelegt.");return saves()}
+  if(b&&b.dataset.del){if(confirm("Spielstand wirklich löschen?")){SV=SV.filter(r=>r.id!==b.dataset.del);saves()}return}
+  if(b&&b.dataset.c){b.checked?wahl.add(b.dataset.c):wahl.delete(b.dataset.c);return saves()}
+  if(tr&&!e.target.closest("button")){zeile=tr.dataset.id;saves()}};
+
+/* ---------- Neues Spiel ---------- */
+function klubHtml(t,bes,battle){const w=bes[t.id];
+  return `<div class="klub ${w==="k"?"":w}" data-id="${t.id}" title="${w==="k"?"Klick: an den gewählten Manager geben":"Klick: wieder an die KI geben oder umhängen"}">
+    <img src="../team-logos/${t.id}.jpg" alt=""><div class="tx"><em>${t.id} · Platz ${t.platz}</em><strong>${t.name}</strong><small>Start <b class="t">${t.budget+t.staffel} C</b> <span class="t">· ${t.budget} + ${t.staffel}</span></small></div>
+    <div class="re"><span class="wem">${WER[w].n}</span><span class="kn">${battle?`<button data-liga="${t.id}" title="In die andere Liga verschieben">⇄</button>`:""}<button data-prof="${t.id}" title="Teamprofil öffnen">i</button></span></div></div>`}
+function ligenHtml(bes,ligaMap,battle){
+  if(!battle)return `<div class="liga"><h3>Eine Tabelle <span>32 Klubs · sortiert nach Startbudget</span></h3><div class="klubs">${T.map(t=>klubHtml(t,bes,false)).join("")}</div></div>`;
+  return [1,2].map(l=>{const k=T.filter(t=>ligaMap[t.id]===l);return `<div class="liga"><h3>Liga ${l} <span class="t ${k.length!==16?"schief":""}">${k.length} / 16</span></h3><div class="klubs">${k.map(t=>klubHtml(t,bes,true)).join("")}</div></div>`}).join("")}
+function pinselHtml(akt){return `<span class="gk" style="margin-right:.2rem">Zuweisen an</span>`+["c","f","r","k"].map(w=>`<button data-p="${w}" class="${akt===w?"an":""}" style="--fb:var(${WER[w].fb})"><i></i>${WER[w].n}</button>`).join("")}
+const REGELN=[["Wertung","PP-Skala C2 · Ergebnisskala E1 (0–10 je Begegnung) · PP-Tagesanker"],
+ ["Formkarten","Plus/Minus mit Gegenfarbe · Werte 2/4/6/8 · zählt in allen 20 Disziplinen"],
+ ["Formate","Climbing Canyon · Battlefield Fünf Punkte · Breaking Tag-Team · TDM Kampf bis zum Ende · Basketball mit Puste · Hockey Torwart-Regel"],
+ ["Spieler","Form und Moral · Entwicklung „neu2“ je Spieltag · Trainingsvorlieben · verletzt = nicht einsetzbar"],
+ ["Geld","Startbudget-Staffel · Sponsor-Topf · Arena und Tickets · Medaillen · Marketing"],
+ ["Vorstand","Saison 1: Quote 100 %, halbe Draft-Rücklage · zwei Töpfe · Vertragswert, Laufzeit 1–5"],
+ ["Liga","<span id='rliga'></span>"]];
+function regelnHtml(){return REGELN.map(r=>`<div><b>${r[0]}</b><span>${r[1]}</span></div>`).join("")}
+function neu(){
+  const battle=Z.modus==="battle";
+  $("modus").innerHTML=[["manager","Manager Mode","Standard","Alle 32 Klubs in einem Rangraum: eine Tabelle, jede Disziplin über die Punkteformel."],
+    ["battle","Battle Mode","2 × 16","Zwei getrennte Ligen: eigene Tabelle, eigener Spielplan, Duelle in der Arena, Kosten liga-intern."]]
+    .map(m=>`<button data-m="${m[0]}" class="${Z.modus===m[0]?"an":""}" role="radio"><strong>${m[1]}</strong><span class="tag ${Z.modus===m[0]?"go":""}">${m[2]}</span><p>${m[3]}</p></button>`).join("");
+  $("schalter").innerHTML=`
+   <div class="sch"><div><strong>Fog of War (Scouting-Nebel)</strong><small>${Z.nebel?"An: ungescoutete Spieler zeigen grobe Bereiche. Marktwert bleibt immer exakt.":"Aus: alle Spieler gelten als voll gescoutet (Testzwecke, Spielbeginn)."}</small></div><button class="kipp ${Z.nebel?"an":""}" data-k="nebel" aria-label="Fog of War"></button></div>
+   <div class="sch"><div><strong>Als Sandbox / Testspielstand markieren</strong><small>Nur eine Marke in der Spielstand-Liste, keine andere Regel.</small></div><button class="kipp ${Z.sandbox?"an":""}" data-k="sandbox" aria-label="Sandbox"></button></div>
+   <div class="sch"><div><strong>Startbudget-Standard</strong><small>Staffel auf die Startkasse: Platz 32 <b class="t" style="color:var(--creme)">+20 C</b>, Platz 1 <b class="t" style="color:var(--creme)">+82 C</b>, Liga-Summe <b class="t" style="color:var(--creme)">+1.632 C</b>. Budget-Rang, Liga-Split und Draft-Stufen rechnen weiter mit dem Budget ohne Staffel.</small></div><span class="tag g">fest</span></div>
+   <div class="sch"><div><strong>Saison</strong><small>Saison 1 · 20 Spieltage · alle Spieler auf Ursprungswerten (Baseline)</small></div><span class="tag">fest</span></div>`;
+  $("klubhint").textContent=battle?"Farbe wählen, Klub antippen · ⇄ verschiebt in die andere Liga · auch Liga-2-Klubs sind wählbar":"Farbe wählen, Klub antippen · nicht gewählte Klubs übernimmt die KI";
+  $("pinsel").innerHTML=pinselHtml(Z.pinsel);
+  const L=$("ligen");L.className="ligen"+(battle?" zwei-l":"");L.innerHTML=ligenHtml(Z.bes,Z.liga,battle);
+  const n={c:zahl(Z.bes,"c"),f:zahl(Z.bes,"f"),r:zahl(Z.bes,"r")},ki=32-n.c-n.f-n.r;
+  $("wsw").textContent=`${n.c+n.f+n.r} Teams bei Menschen · ${ki} bei der KI`;
+  $("menschen").innerHTML=["c","f","r"].map(w=>{const ids=T.filter(t=>Z.bes[t.id]===w).map(t=>t.id),st=STUFEN[Z.stufe[w]];
+    return `<div class="mensch" style="--fb:var(${WER[w].fb})"><i>${WER[w].k}</i><div><strong>${WER[w].n}</strong> <span class="t leise">${ids.length} / 4</span><small>${ids.join(" · ")||(w==="c"?"noch kein Klub: bitte mindestens einen wählen":"spielt nicht mit")}</small></div>
+     <span class="seg">${Object.keys(STUFEN).map(s=>`<button data-st="${w}:${s}" class="${Z.stufe[w]===s?"an":""}">${STUFEN[s].n}</button>`).join("")}</span>
+     ${Z.auf===w?`<div class="ber">${BEREICHE.map((b,i)=>`<span class="${st.ki[i]?"ki":"se"}">${b}: ${st.ki[i]?"KI":"selbst"}</span>`).join("")}</div>`:`<div class="ber"><span><a href="#" data-auf="${w}">${st.n}: Bereiche zeigen</a></span></div>`}</div>`}).join("")+
+    `<div class="mensch" style="--fb:var(--ki)"><i>KI</i><div><strong>KI</strong> <span class="t leise">${ki} Teams</span><small>draftet, kauft, stellt auf und baut nach denselben Regeln</small></div><span class="tag">automatisch</span></div>`;
+  $("regeln").innerHTML=regelnHtml();$("sregeln").innerHTML=regelnHtml();$("tschritte").innerHTML=FLOW.map(f=>`<div><strong>${f[0]}</strong>${f[1]}</div>`).join("");
+  document.querySelectorAll("#regeln #rliga,#sregeln #rliga").forEach(e=>e.innerHTML=e.closest("#sregeln")?"Battle Mode 2 × 16 oder Manager Mode 32 · 20 Spieltage":battle?"2 × 16, Zuordnung wie links <i>(ohne Verschieben: nach Startbudget)</i>":"32 Klubs, eine Tabelle");
+  const l1=T.filter(t=>Z.liga[t.id]===1).length,schief=battle&&l1!==16,blocker=[];
+  if(!n.c)blocker.push("Noch kein eigener Klub gewählt. Ohne eigenes Team wäre der Spielstand reine Zuschauerei.");
+  const hin=[];if(schief)hin.push(`Liga 1 hat ${l1}/16, Liga 2 ${32-l1}/16. Jede Liga braucht genau 16, sonst greift beim Anlegen wieder die Zuteilung nach Startbudget.`);
+  if(!Z.nebel)hin.push("Fog of War ist aus: alle Werte sind für alle Manager exakt sichtbar.");
+  $("pruefst").innerHTML=blocker.length?'<span class="tag w">blockiert</span>':Z.geprueft?'<span class="tag g">geprüft · bereit</span>':'<span class="tag a">noch nicht geprüft</span>';
+  $("pruef").innerHTML=`<div class="pruef"><div><strong class="t">${Z.geprueft?"1.920":"–"}</strong><small>Spieler · Baseline</small></div><div><strong class="t">S1 · 20</strong><small>Saison · Spieltage</small></div>
+    <div><strong class="t">${n.c}+${n.f}+${n.r}+${ki}</strong><small>C · F · R · KI</small></div><div><strong>${n.f||n.r?"Mehrspieler":"Solo"}</strong><small>${n.f||n.r?"je Mensch ein Login":"kein Raum"}</small></div></div>`+
+    blocker.map(b=>`<p class="meld w">${b}</p>`).join("")+hin.map(b=>`<p class="meld a">${b}</p>`).join("")+
+    (Z.geprueft&&!blocker.length?`<p class="meld g">Trockenlauf ohne Fehler. „Neues Spiel anlegen“ baut genau diesen Stand.</p>`:"");
+  $("dst").style.setProperty("--pk",blocker.length?"var(--warn)":Z.geprueft?"var(--gut)":"var(--acht)");
+  $("dst").innerHTML=blocker.length?`<b>Noch offen</b> ${blocker[0]}`:Z.geprueft?`<b>Bereit</b> ${battle?"Battle":"Manager"} Mode · ${n.c+n.f+n.r} Teams bei Menschen · ${ki} KI`:`<b>Ungeprüft</b> „Anlegen“ prüft zuerst und legt dann an. Jede Änderung verwirft die Prüfung.`;
+  $("weg").innerHTML=`<span style="border:0;color:var(--stumm)">Danach:</span>`+FLOW.map(f=>`<span>${f[0]}</span>`).join("›");
+  $("banlegen").disabled=!!blocker.length;$("banlegen").title=blocker[0]||"Prüft das Setup und legt den Spielstand an.";
+}
+const FLOW=[["Saison-Info","Regeln, Disziplinplan, Termine"],["Team bestätigen","welches Team zuerst"],["Kader ansehen","Stärken, Lücken, Verträge"],["Erste Transfers","Markt und Draft"],["Kader füllen","Pflichtkader 8"],["Training und Gebäude","Ziel-Disziplin, erster Ausbau"],["Sponsor wählen","Vertragsart, Farb-Partner"],["Einsatzliste","Spieltag 1 aufstellen"]];
+function aendern(){Z.geprueft=false;neu()}
+function klubKlick(e,bes,pinsel,max){
+  const k=e.target.closest(".klub");if(!k)return false;const id=k.dataset.id;
+  if(e.target.closest("[data-prof]")){toast("Teamprofil "+id+" öffnet als Blatt (wie im Kader-&-Teams-Mockup).");return false}
+  if(e.target.closest("[data-liga]")){Z.liga[id]=Z.liga[id]===1?2:1;return true}
+  if(bes[id]===pinsel||pinsel==="k"){bes[id]="k";return true}
+  if(zahl(bes,pinsel)>=max){toast(WER[pinsel].n+" hat schon 4 Teams. Erst eines freigeben.");return false}
+  bes[id]=pinsel;return true}
+$("ligen").onclick=e=>{if(klubKlick(e,Z.bes,Z.pinsel,4)){$("schnell").querySelectorAll("button").forEach(b=>b.classList.toggle("an",b.dataset.s==="frei"));aendern()}};
+$("pinsel").onclick=e=>{const b=e.target.closest("[data-p]");if(b){Z.pinsel=b.dataset.p;neu()}};
+$("modus").onclick=e=>{const b=e.target.closest("[data-m]");if(b){Z.modus=b.dataset.m;kopf();aendern()}};
+$("schalter").onclick=e=>{const b=e.target.closest("[data-k]");if(b){Z[b.dataset.k]=!Z[b.dataset.k];aendern()}};
+$("menschen").onclick=e=>{const s=e.target.closest("[data-st]"),a=e.target.closest("[data-auf]");
+  if(s){const[w,st]=s.dataset.st.split(":");Z.stufe[w]=st;Z.auf=w;aendern()} if(a){e.preventDefault();Z.auf=a.dataset.auf;neu()}};
+$("schnell").onclick=e=>{const b=e.target.closest("[data-s]");if(!b)return;$("schnell").querySelectorAll("button").forEach(x=>x.classList.toggle("an",x===b));
+  T.forEach(t=>Z.bes[t.id]="k");if(b.dataset.s==="solo")Z.bes["M-M"]="c";
+  if(b.dataset.s==="online"){["P-S","D-P","M-M","V-W"].forEach(x=>Z.bes[x]="c");["M-S","P-C","C-S","G-G"].forEach(x=>Z.bes[x]="f")}aendern()};
+$("sname").oninput=()=>{if(Z.geprueft)aendern()};
+$("bpruef").onclick=()=>{Z.geprueft=true;neu();toast("Trockenlauf: Baseline, Besitz und Saison-Setup geprüft, nichts gebaut.")};
+$("banlegen").onclick=()=>{Z.geprueft=true;neu();$("bt").textContent=($("sname").value||"Neues Spiel 30.11.")+" · Saison 1";
+  $("bsub").textContent="Der Spielstand ist aktiv, der vorherige bleibt in der Liste. Die KI-Teams bereiten sich im Hintergrund vor. Dein Weg zum ersten Spieltag:";
+  $("schritte").innerHTML=FLOW.map(f=>`<div><strong>${f[0]}</strong>${f[1]}</div>`).join("");$("schleier").classList.add("an")};
+$("bzu").onclick=()=>{$("schleier").classList.remove("an");Z.v="start";kopf()};
+$("bweiter").onclick=()=>{$("schleier").classList.remove("an");toast("In der App: /foundation mit geöffneter Saison-Info.")};
+
+/* ---------- Warteraum ---------- */
+function raum(){
+  const c=zahl(Z.rbes,"c"),f=zahl(Z.rbes,"f"),ki=32-c-f;
+  $("rmt").innerHTML=`<thead><tr><th class="fix">Spieler</th><th class="fix">Rolle</th><th class="fix z">Teams</th><th class="fix">Status</th></tr></thead><tbody>
+   <tr><td><span class="nm">Chris</span></td><td>Host</td><td class="z t">${c}</td><td><span class="tag ${Z.rready?"g":"a"}">${Z.rready?"bereit":"nicht bereit"}</span></td></tr>
+   <tr><td><span class="nm">Franky</span></td><td>Mitspieler</td><td class="z t">${f}</td><td><span class="tag g">bereit</span></td></tr>
+   <tr><td><span class="nm leise">KI</span></td><td class="leise">automatisch</td><td class="z t">${ki}</td><td><span class="tag g">bereit</span></td></tr></tbody>`;
+  $("rpinsel").innerHTML=["c","f","k"].map(w=>`<button data-p="${w}" class="${Z.rpinsel===w?"an":""}" style="--fb:var(${WER[w].fb})"><i></i>${WER[w].n}</button>`).join("");
+  $("rligen").innerHTML=ligenHtml(Z.rbes,Z.liga,false);
+  $("rbereit").innerHTML=`<span class="tag ${Z.rready?"g":"a"}">Chris: ${Z.rready?c:0}/${c} Teams bereit</span><span class="tag g">Franky: ${f}/${f} Teams bereit</span><span class="tag g">KI: ${ki}/${ki} bereit</span>`;
+  $("rpill").className="tag "+(Z.rready?"g":"a");$("rpill").textContent=Z.rready?"Bereit":"Wartet";
+  $("rready").textContent=Z.rready?"Bereit zurücknehmen":"Bereit melden";$("rstart").disabled=!Z.rready;
+  $("rregeln").innerHTML=regelnHtml();document.querySelectorAll("#rliga").forEach(e=>e.innerHTML=e.innerHTML||"wie beim Anlegen gewählt");
+}
+$("rligen").onclick=e=>{if(klubKlick(e,Z.rbes,Z.rpinsel,4))raum()};
+$("rpinsel").onclick=e=>{const b=e.target.closest("[data-p]");if(b){Z.rpinsel=b.dataset.p;raum()}};
+$("rready").onclick=()=>{Z.rready=!Z.rready;raum()};
+$("rstart").onclick=()=>toast("Spielstand wird erstellt und beiden zugewiesen. Danach: „Zum Spiel“.");
+
+/* ---------- Navigation ---------- */
+document.addEventListener("click",e=>{
+  const v=e.target.closest("[data-v]"),m=e.target.closest(".demo [data-m]"),t=e.target.closest("[data-t]");
+  if(v){e.preventDefault();Z.v=v.dataset.v;kopf()}
+  if(m){e.preventDefault();Z.modus=m.dataset.m;kopf();aendern()}
+  if(t){e.preventDefault();toast(t.dataset.t)}});
+kopf();saves();neu();raum();
+</script>
+</body>
+</html>
