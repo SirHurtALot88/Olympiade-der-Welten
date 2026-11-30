@@ -37,6 +37,7 @@ import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
+import { spielzeitAnkerVariante } from "@/lib/resolve/spielzeit-regel";
 import { berechneDuellErgebnisE1 } from "@/lib/resolve/ergebnis-skala";
 import { hockeyRegelFuer } from "@/lib/resolve/hockey-modus";
 import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
@@ -391,15 +392,19 @@ export default function ArenaHudErlebnis({
     return typeof d?.playerCount === "number" ? d.playerCount : null;
   }, [gameState.seasonState?.disciplineSchedule, gameState.disciplines, matchdayId, disc]);
   const ppSkala = useMemo(() => ppSkalaModus(gameState, matchdayId), [gameState, matchdayId]);
-  const regel = useMemo((): "alt" | "neu" | "defense" | "rollen" | "shootout" | "dreier" | "schicht" | "goalline" => {
+  const regel = useMemo((): "alt" | "neu" | "defense" | "rollen" | "shootout" | "dreier" | "schicht" | "goalline" | "spielzeitAlt" => {
     // FORMAT-VARIANTEN (29.11.): als Sandsack-Schicht gezogenes Gewichtheben-Spiel -> Referenz und Anker der Schicht.
     // FORMAT-VARIANTEN (30.11.): als Goal-Line-Stand gezogenes Football-Spiel -> Referenz und Anker des Goal-Line-Stands.
     if (disc === "football") return footballFormatVarianteFuer(gameState, matchdayId) ?? "neu";
-    if (disc === "gewichtheben") return gewichthebenFormatVarianteFuer(gameState, matchdayId) ?? "neu";
+    // SPIELZEIT-REGEL (30.11., lib/resolve/spielzeit-regel.ts): alte Spielzeit (Gewichtheben, Basketball) -> die Anker davor.
+    if (disc === "gewichtheben") return gewichthebenFormatVarianteFuer(gameState, matchdayId) ?? (spielzeitAnkerVariante(gameState, disc) === "spielzeitAlt" ? "spielzeitAlt" : "neu");
     // HOCKEY-SHOOTOUT (29.11., lib/resolve/hockey-modus.ts): eigene Referenz, eigene Anker.
     if (disc === "hockey") return hockeyRegelFuer(gameState, matchdayId);
     // FORMAT-VARIANTEN (29.11.): als Dreier-Shootout gezogenes Spiel -> Referenz und Anker des Dreiers.
-    if (disc === "basketball") return basketballFormatVarianteFuer(gameState, matchdayId) ?? basketballFormatFuer(gameState, matchdayId);
+    if (disc === "basketball") {
+      const bf = basketballFormatVarianteFuer(gameState, matchdayId) ?? basketballFormatFuer(gameState, matchdayId);
+      return bf === "defense" && spielzeitAnkerVariante(gameState, disc) === "spielzeitAlt" ? "spielzeitAlt" : bf;
+    }
     if (disc === "breaking") return breakingFormatFuer(gameState, matchdayId) === "gauntlet" ? "alt" : "neu";
     // KAMPF-REGEL (28.11., lib/resolve/kampf-regel.ts): TDM-Gefecht mit der alten Zielwahl -> alte Referenz und Anker.
     if (disc === "tdm" || disc === "mini-dm") return kampfRegelFuer(gameState, matchdayId);

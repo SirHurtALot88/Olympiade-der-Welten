@@ -15,106 +15,106 @@
    "n": 2,
    "fixtures": 304,
    "spielerwerte": 1216,
-   "iMittel": 58.56,
-   "iKrass": 103.16,
+   "iMittel": 37.99,
+   "iKrass": 73.41,
    "quantile": {
-    "p1": 24.02,
-    "p5": 33.76,
-    "p10": 38.5,
-    "p25": 47.4,
-    "p50": 58.56,
-    "p75": 69.24,
-    "p90": 79.5,
-    "p95": 85.31,
-    "p99": 99.72,
-    "p99_5": 103.16,
-    "p99_9": 110.94
+    "p1": 13.2,
+    "p5": 19.07,
+    "p10": 24.97,
+    "p25": 31.95,
+    "p50": 37.99,
+    "p75": 47.33,
+    "p90": 55.42,
+    "p95": 57.04,
+    "p99": 68.47,
+    "p99_5": 73.41,
+    "p99_9": 77.92
    },
-   "demoKaderMedianFuerDriftpruefung": 35.38
+   "demoKaderMedianFuerDriftpruefung": 28.89
   },
   "3": {
    "n": 3,
    "fixtures": 304,
    "spielerwerte": 1824,
-   "iMittel": 41.31,
-   "iKrass": 76.95,
+   "iMittel": 27.93,
+   "iKrass": 53.56,
    "quantile": {
-    "p1": 12.87,
-    "p5": 19.21,
-    "p10": 22.71,
-    "p25": 31.54,
-    "p50": 41.31,
-    "p75": 50.87,
-    "p90": 59.7,
-    "p95": 65.4,
-    "p99": 74.24,
-    "p99_5": 76.95,
-    "p99_9": 81.23
+    "p1": 3.22,
+    "p5": 11.27,
+    "p10": 13.07,
+    "p25": 21.34,
+    "p50": 27.93,
+    "p75": 34.5,
+    "p90": 40.85,
+    "p95": 44.09,
+    "p99": 52.09,
+    "p99_5": 53.56,
+    "p99_9": 56.2
    },
-   "demoKaderMedianFuerDriftpruefung": 24.37
+   "demoKaderMedianFuerDriftpruefung": 17.15
   },
   "4": {
    "n": 4,
    "fixtures": 304,
    "spielerwerte": 2432,
-   "iMittel": 31.57,
-   "iKrass": 68.01,
+   "iMittel": 21.57,
+   "iKrass": 45.91,
    "quantile": {
-    "p1": 6.73,
-    "p5": 12.21,
-    "p10": 15.46,
-    "p25": 22.71,
-    "p50": 31.57,
-    "p75": 40.15,
-    "p90": 48.16,
-    "p95": 53.6,
-    "p99": 64.87,
-    "p99_5": 68.01,
-    "p99_9": 71.47
+    "p1": 1.76,
+    "p5": 6.42,
+    "p10": 8.74,
+    "p25": 15.02,
+    "p50": 21.57,
+    "p75": 27.09,
+    "p90": 32.94,
+    "p95": 37.21,
+    "p99": 45.03,
+    "p99_5": 45.91,
+    "p99_9": 49.85
    },
-   "demoKaderMedianFuerDriftpruefung": 20.88
+   "demoKaderMedianFuerDriftpruefung": 13.62
   },
   "5": {
    "n": 5,
    "fixtures": 304,
    "spielerwerte": 3040,
-   "iMittel": 25.61,
-   "iKrass": 61.97,
+   "iMittel": 16.98,
+   "iKrass": 44.18,
    "quantile": {
-    "p1": 2.81,
-    "p5": 7.24,
-    "p10": 10.08,
-    "p25": 16.94,
-    "p50": 25.61,
-    "p75": 34.09,
-    "p90": 42.31,
-    "p95": 47.21,
-    "p99": 57.66,
-    "p99_5": 61.97,
-    "p99_9": 67.21
+    "p1": 0.2,
+    "p5": 4.25,
+    "p10": 6.17,
+    "p25": 10.84,
+    "p50": 16.98,
+    "p75": 23.03,
+    "p90": 29.04,
+    "p95": 33.09,
+    "p99": 39.64,
+    "p99_5": 44.18,
+    "p99_9": 48.42
    },
-   "demoKaderMedianFuerDriftpruefung": 17.75
+   "demoKaderMedianFuerDriftpruefung": 12.35
   },
   "6": {
    "n": 6,
    "fixtures": 304,
    "spielerwerte": 3648,
-   "iMittel": 20.23,
-   "iKrass": 56,
+   "iMittel": 13.29,
+   "iKrass": 40.18,
    "quantile": {
-    "p1": 1.61,
-    "p5": 5,
-    "p10": 7.21,
-    "p25": 12.49,
-    "p50": 20.23,
-    "p75": 29.4,
-    "p90": 38.27,
-    "p95": 43.38,
-    "p99": 53.48,
-    "p99_5": 56,
-    "p99_9": 64.7
+    "p1": -1.31,
+    "p5": 2.64,
+    "p10": 4.33,
+    "p25": 7.72,
+    "p50": 13.29,
+    "p75": 19.81,
+    "p90": 26.45,
+    "p95": 29.97,
+    "p99": 37.82,
+    "p99_5": 40.18,
+    "p99_9": 48.99
    },
-   "demoKaderMedianFuerDriftpruefung": 15.98
+   "demoKaderMedianFuerDriftpruefung": 10.36
   }
  },
  "feldgroessenDreier": {
@@ -219,5 +219,113 @@
    "fixtures": 240
   }
  },
- "dreierHinweis": "29.11. Basketball-Dreier-Shootout: Spielerwert ¼ Treffer-Punkte + ¾ Wurfguete (docs/design/basketball-dreier-bau-29-11.md), aus dem Motor gezogen mit scripts/miss-basketball-dreier-anker.mjs 48 (Kader-Familie live-save, Saatstrom 500000)."
+ "dreierHinweis": "29.11. Basketball-Dreier-Shootout: Spielerwert ¼ Treffer-Punkte + ¾ Wurfguete (docs/design/basketball-dreier-bau-29-11.md), aus dem Motor gezogen mit scripts/miss-basketball-dreier-anker.mjs 48 (Kader-Familie live-save, Saatstrom 500000).",
+ "feldgroessenSpielzeitAlt": {
+  "2": {
+   "n": 2,
+   "fixtures": 304,
+   "spielerwerte": 1216,
+   "iMittel": 58.56,
+   "iKrass": 103.16,
+   "quantile": {
+    "p1": 24.02,
+    "p5": 33.76,
+    "p10": 38.5,
+    "p25": 47.4,
+    "p50": 58.56,
+    "p75": 69.24,
+    "p90": 79.5,
+    "p95": 85.31,
+    "p99": 99.72,
+    "p99_5": 103.16,
+    "p99_9": 110.94
+   },
+   "demoKaderMedianFuerDriftpruefung": 35.38
+  },
+  "3": {
+   "n": 3,
+   "fixtures": 304,
+   "spielerwerte": 1824,
+   "iMittel": 41.31,
+   "iKrass": 76.95,
+   "quantile": {
+    "p1": 12.87,
+    "p5": 19.21,
+    "p10": 22.71,
+    "p25": 31.54,
+    "p50": 41.31,
+    "p75": 50.87,
+    "p90": 59.7,
+    "p95": 65.4,
+    "p99": 74.24,
+    "p99_5": 76.95,
+    "p99_9": 81.23
+   },
+   "demoKaderMedianFuerDriftpruefung": 24.37
+  },
+  "4": {
+   "n": 4,
+   "fixtures": 304,
+   "spielerwerte": 2432,
+   "iMittel": 31.57,
+   "iKrass": 68.01,
+   "quantile": {
+    "p1": 6.73,
+    "p5": 12.21,
+    "p10": 15.46,
+    "p25": 22.71,
+    "p50": 31.57,
+    "p75": 40.15,
+    "p90": 48.16,
+    "p95": 53.6,
+    "p99": 64.87,
+    "p99_5": 68.01,
+    "p99_9": 71.47
+   },
+   "demoKaderMedianFuerDriftpruefung": 20.88
+  },
+  "5": {
+   "n": 5,
+   "fixtures": 304,
+   "spielerwerte": 3040,
+   "iMittel": 25.61,
+   "iKrass": 61.97,
+   "quantile": {
+    "p1": 2.81,
+    "p5": 7.24,
+    "p10": 10.08,
+    "p25": 16.94,
+    "p50": 25.61,
+    "p75": 34.09,
+    "p90": 42.31,
+    "p95": 47.21,
+    "p99": 57.66,
+    "p99_5": 61.97,
+    "p99_9": 67.21
+   },
+   "demoKaderMedianFuerDriftpruefung": 17.75
+  },
+  "6": {
+   "n": 6,
+   "fixtures": 304,
+   "spielerwerte": 3648,
+   "iMittel": 20.23,
+   "iKrass": 56,
+   "quantile": {
+    "p1": 1.61,
+    "p5": 5,
+    "p10": 7.21,
+    "p25": 12.49,
+    "p50": 20.23,
+    "p75": 29.4,
+    "p90": 38.27,
+    "p95": 43.38,
+    "p99": 53.48,
+    "p99_5": 56,
+    "p99_9": 64.7
+   },
+   "demoKaderMedianFuerDriftpruefung": 15.98
+  }
+ },
+ "spielzeitHinweis": "2026-11-30 Spielzeit-Regel kurz (docs/design/lange-disziplinen-kuerzen-30-11.md): `feldgroessen` = alte Referenz mal das Verhaeltnis kurz/alt der Motor-Quantile (scripts/miss-spielzeit-anker-proxy.mjs), `feldgroessenSpielzeitAlt` = die Referenz bis zum 30.11."
 }

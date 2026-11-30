@@ -20,19 +20,19 @@
       "duell": {
         "margeQuelle": "marge",
         "knoten": [
-          1.88,
-          1.88,
-          3.76,
-          10.34,
-          14.1,
-          18.8,
-          23.5,
-          29.14,
-          34.968,
-          49.256,
-          62.04,
-          67.962,
-          72.709
+          1.317,
+          1.317,
+          2.633,
+          7.241,
+          9.874,
+          13.166,
+          16.457,
+          20.407,
+          24.488,
+          34.494,
+          43.447,
+          47.594,
+          50.919
         ],
         "lP5": 0.496,
         "lP50": 1.375,
@@ -41,19 +41,19 @@
         "feldgroessen": {
           "4": {
             "knoten": [
-              1.898,
-              1.898,
-              2.088,
-              6.263,
-              11.293,
-              14.994,
-              18.98,
-              23.156,
-              28.85,
-              33.784,
-              44.793,
-              49.348,
-              49.562
+              1.324,
+              1.324,
+              1.457,
+              4.37,
+              7.879,
+              10.461,
+              13.242,
+              16.155,
+              20.128,
+              23.57,
+              31.251,
+              34.429,
+              34.578
             ],
             "lP5": 0.504,
             "lP50": 1.406,
@@ -62,19 +62,19 @@
           },
           "5": {
             "knoten": [
-              9.057,
-              11.527,
-              14.115,
-              22.584,
-              30.112,
-              38.581,
-              48.932,
-              58.342,
-              63.047,
-              67.752,
-              75.751,
-              82.808,
-              88.454
+              6.435,
+              8.19,
+              10.029,
+              16.047,
+              21.395,
+              27.413,
+              34.767,
+              41.454,
+              44.797,
+              48.14,
+              53.823,
+              58.837,
+              62.849
             ],
             "lP5": 0.217,
             "lP50": 1.339,
@@ -83,26 +83,27 @@
           },
           "6": {
             "knoten": [
-              2.492,
-              2.718,
-              4.53,
-              9.966,
-              11.778,
-              18.12,
-              21.744,
-              27.18,
-              29.898,
-              48.924,
-              59.796,
-              61.608,
-              64.552
+              1.744,
+              1.903,
+              3.171,
+              6.976,
+              8.245,
+              12.684,
+              15.221,
+              19.026,
+              20.929,
+              34.247,
+              41.857,
+              43.126,
+              45.186
             ],
             "lP5": 0.639,
             "lP50": 1.319,
             "lP95": 2.624,
             "n": 31
           }
-        }
+        },
+        "abgeleitet": "2026-11-30 Spielzeit-Regel kurz: Margen-Knoten der alten Spielzeit mal Verhaeltnis der Siegmarge (Median) je Feldgroesse, scripts/miss-spielzeit-anker-proxy.mjs"
       },
       "duellPusteAlt": {
         "margeQuelle": "marge",
@@ -537,12 +538,99 @@
           }
         },
         "abgeleitet": "29.11. Basketball-Dreier-Shootout (docs/design/basketball-dreier-bau-29-11.md): aus dem Motor gemessen, scripts/miss-basketball-dreier-anker.mjs 48 (Kader-Familie live-save, Saatstrom 500000, OLY_FORM_MODUS=echt): Marge in gewonnenen Duellen (Solo-Duelle); Leistungs-Anker lP5/lP50/lP95 aus duell (Regel defense) uebernommen, die C2-Anker legen die PP beider Formate auf dieselbe Skala"
+      },
+      "duellSpielzeitAlt": {
+        "margeQuelle": "marge",
+        "knoten": [
+          1.88,
+          1.88,
+          3.76,
+          10.34,
+          14.1,
+          18.8,
+          23.5,
+          29.14,
+          34.968,
+          49.256,
+          62.04,
+          67.962,
+          72.709
+        ],
+        "lP5": 0.496,
+        "lP50": 1.375,
+        "lP95": 2.626,
+        "n": 79,
+        "feldgroessen": {
+          "4": {
+            "knoten": [
+              1.898,
+              1.898,
+              2.088,
+              6.263,
+              11.293,
+              14.994,
+              18.98,
+              23.156,
+              28.85,
+              33.784,
+              44.793,
+              49.348,
+              49.562
+            ],
+            "lP5": 0.504,
+            "lP50": 1.406,
+            "lP95": 2.642,
+            "n": 32
+          },
+          "5": {
+            "knoten": [
+              9.057,
+              11.527,
+              14.115,
+              22.584,
+              30.112,
+              38.581,
+              48.932,
+              58.342,
+              63.047,
+              67.752,
+              75.751,
+              82.808,
+              88.454
+            ],
+            "lP5": 0.217,
+            "lP50": 1.339,
+            "lP95": 2.014,
+            "n": 16
+          },
+          "6": {
+            "knoten": [
+              2.492,
+              2.718,
+              4.53,
+              9.966,
+              11.778,
+              18.12,
+              21.744,
+              27.18,
+              29.898,
+              48.924,
+              59.796,
+              61.608,
+              64.552
+            ],
+            "lP5": 0.639,
+            "lP50": 1.319,
+            "lP95": 2.624,
+            "n": 31
+          }
+        }
       }
     },
     "battlefield": {
       "pod": {
         "knoten": [
-          57.0,
+          57,
           59.1,
           87.8,
           111.8,
@@ -552,7 +640,7 @@
           177.5,
           179.1,
           186.5,
-          194.0,
+          194,
           197.1,
           197.5
         ],
@@ -566,7 +654,7 @@
               70.7,
               74.1,
               74.6,
-              107.0,
+              107,
               123.9,
               123.9,
               131.6,
@@ -2810,6 +2898,114 @@
           }
         },
         "abgeleitet": "29.11. Gewichtheben Die Schicht (docs/design/gewichtheben-schicht-bau-29-11.md): aus dem Motor gemessen, scripts/miss-gewichtheben-schicht-anker.mjs 48 (Kader-Familie live-save, Saatstrom 500000, OLY_FORM_MODUS=echt): Marge in gewonnenen Slot-Duellen (Solo-Duelle); Leistungs-Anker lP5/lP50/lP95 aus duell (Hantel-Duell) uebernommen, die C2-Anker legen die PP beider Formate auf dieselbe Skala"
+      },
+      "duellSpielzeitAlt": {
+        "margeQuelle": "marge",
+        "knoten": [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          3,
+          3,
+          3.25,
+          4
+        ],
+        "lP5": 0.333,
+        "lP50": 1.417,
+        "lP95": 3.343,
+        "n": 96,
+        "feldgroessen": {
+          "2": {
+            "knoten": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "lP5": 0.345,
+            "lP50": 1.32,
+            "lP95": 3.326,
+            "n": 16
+          },
+          "3": {
+            "knoten": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              3,
+              3,
+              3,
+              3
+            ],
+            "lP5": 0.318,
+            "lP50": 1.548,
+            "lP95": 3.45,
+            "n": 48
+          },
+          "4": {
+            "knoten": [
+              0,
+              0,
+              0,
+              0,
+              1,
+              2,
+              2,
+              2,
+              2.5,
+              4,
+              4,
+              4,
+              4
+            ],
+            "lP5": 0.261,
+            "lP50": 1.136,
+            "lP95": 3.066,
+            "n": 16
+          },
+          "5": {
+            "knoten": [
+              0.375,
+              0.75,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              3,
+              3,
+              3,
+              3.5,
+              4.25
+            ],
+            "lP5": 0.55,
+            "lP50": 1.373,
+            "lP95": 2.515,
+            "n": 16
+          }
+        }
       }
     },
     "hockey": {
@@ -3921,7 +4117,7 @@
           131.5508,
           205.6248,
           357.3804,
-          540.0,
+          540,
           715.8129,
           907.6484,
           1301.3918,
@@ -3942,7 +4138,7 @@
               93.2512,
               119.9478,
               152.7513,
-              231.0,
+              231,
               290.0032,
               419.137,
               662.1653,
@@ -3963,7 +4159,7 @@
               188.1676,
               319.8608,
               400.6119,
-              444.0,
+              444,
               595.5676,
               977.0228,
               1149.996,
@@ -3984,7 +4180,7 @@
               108.238,
               165.6422,
               322.7952,
-              372.0,
+              372,
               697.4225,
               841.1646,
               1159.1715,
@@ -4026,7 +4222,7 @@
               64.9428,
               228.472,
               661.442,
-              1239.0,
+              1239,
               1448.6016,
               1823.9686,
               2376.4545,
@@ -6482,5 +6678,15 @@
   "climbingRouteQuellen": "CLIMBING-ROUTE (30.11., docs/design/climbing-lange-route-30-11.md, lib/resolve/climbing-route.ts): Climbing bucht Rangpunkte N..1 (kein Margenanteil), die Werte je Spieler (p50, p99,5) und damit C2 (rTop, rMed) und die PP-Referenz sind auf der langen Route dieselben (gemessen 400 Saaten, Node-Motor: p50 6, p99,5 12 auf beiden Routen). Anders ist die Siegmarge: die relative Siegmarge |a-b|/(a+b) ist an den Lagen 0,3 bis 0,975 im Median um das 0,92-fache kleiner (Verhaeltnisse 0,87 0,87 0,89 1,00 1,00 1,00 0,91 0,92 1,00; kurz 0,205 0,205 0,231 0,231 0,256 0,256 0,282 0,308 0,308 gegen lang 0,179 0,179 0,205 0,231 0,256 0,256 0,256 0,282 0,308, Beispielkader k=6). `duell` (lange Route) = die frueheren Knoten x 0,92, `duellRouteKurz` = unveraenderte Kopie der frueheren Knoten fuer Spieltage auf der kurzen Canyon-Wand (gezeigt = gebucht). Proxy, keine Neuziehung aus Spielstaenden.",
   "footballQuellen": {
     "goalline": "30.11. Football Goal-Line-Stand (docs/design/football-goalline-bau-30-11.md): aus dem Motor gemessen, scripts/miss-football-goalline-anker.mjs 48 (Kader-Familie live-save, Saatstrom 500000, OLY_FORM_MODUS=echt)"
+  },
+  "basketballSpielzeitQuellen": {
+    "gemessenAm": "2026-11-30",
+    "verhaeltnisMarge": {
+      "2": 0.73,
+      "3": 0.66,
+      "4": 0.7,
+      "5": 0.71,
+      "6": 0.7
+    }
   }
 }

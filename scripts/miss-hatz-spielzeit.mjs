@@ -3,7 +3,7 @@
 // Aufruf: OLY_FORM_MODUS=echt node scripts/miss-hatz-spielzeit.mjs [spiele=24] [--spielzeit=alt|kurz|<json>] [--pp[=laeufe]]
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { ladeKaderFamilieAusDatei, disziplinMessen } from "./lib/rangtreue-messung.mjs";
+import { ladeKaderFamilieAusDatei, disziplinMessen, spurtFormatAnteile } from "./lib/rangtreue-messung.mjs";
 import { oeffneNodeSeite } from "./lib/node-arena-seite.mjs";
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -14,9 +14,22 @@ const GEW = (args.find((a) => a.startsWith("--gewichte=")) ?? "").slice("--gewic
 const PP = args.find((a) => a === "--pp" || a.startsWith("--pp="));
 const PP_LAEUFE = PP && PP.includes("=") ? Number(PP.split("=")[1]) : 48;
 const geladen = ladeKaderFamilieAusDatei(path.join(WURZEL, "data/generated/kaderfamilie-live-save.json"));
-const seite = await oeffneNodeSeite(path.join(WURZEL, "public/mockups"));
+const MISCHUNG = args.includes("--mischung");
+const seite = await oeffneNodeSeite(path.join(WURZEL, "public/mockups"), MISCHUNG ? { kader: geladen.familie[0] } : {});
 if (process.env.OLY_FORM_MODUS) await seite.evaluate((m) => window.__arena.formModusMessung(m), process.env.OLY_FORM_MODUS);
 if (SZ) await seite.evaluate((w) => window.__arena.spielzeit(w), SZ.startsWith("{") ? JSON.parse(SZ) : SZ);
+if (MISCHUNG) {
+  // SPURT-MISCHUNG wie das Spiel sie spielt (Format je Saat per Hash), danach die drei Einzelformate (ausdruecklich gesetzt).
+  console.log("Formatwahl:", JSON.stringify(await spurtFormatAnteile(seite)));
+  const m = await disziplinMessen(seite, "spurt", { n: SPIELE, kaderFamilie: geladen.familie });
+  console.log(`MISCHUNG rho je Spiel ${m.spielMed} (Spannweite ${m.spielSpan}), Saison ${m.saisonMed}`);
+  for (const f of ["klassisch", "hatz", "hyrox"]) {
+    await seite.evaluate((x) => window.__arena.bahnFlags({ spurtFormat: x }), f);
+    const e = await disziplinMessen(seite, "spurt", { n: SPIELE, kaderFamilie: geladen.familie });
+    console.log(`${f} rho je Spiel ${e.spielMed}, Saison ${e.saisonMed}`);
+  }
+  process.exit(0);
+}
 await seite.evaluate(() => window.__arena.bahnFlags({ spurtFormat: "hatz" }));
 if (GEW) await seite.evaluate((g) => window.__arena.hatzGewichte(g), JSON.parse(GEW));
 const r = await disziplinMessen(seite, "spurt", { n: SPIELE, kaderFamilie: geladen.familie });

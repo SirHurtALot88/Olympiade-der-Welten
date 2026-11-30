@@ -63,6 +63,18 @@ Die Drittel von 80 auf 40 bis 52 Sim-s zu kürzen (Dauer dann 244 bis 284 s) dr�
 | 52 | ~320 s | 0,714 | 0,839 | 0,752 |
 | 40 | ~250 s | 0,715 | 0,839 | 0,685 |
 
+**Hebel (Hypothesen, ungemessen), die ich für die eigene Validitätsaufgabe sehe** (nichts davon ist in diesem PR umgesetzt, `hockeyDauer` bleibt 80):
+1. **Rauschquelle Torwart.** Der Torwartwert (GSAA, `feldspielWert`) ist der lauteste Einzelposten bei wenigen Schüssen; in 40 Sim-s fallen rund ein Drittel weniger Torchancen, ein
+   Torwart-Wert aus erwarteten Toren (xG der gefangenen Schüsse) statt aus Toren würde die Streuung senken. rho „nur Feldspieler“ (0,69) fällt kaum stärker als mit Torwart (0,72), der
+   Torwart ist also nicht allein schuld.
+2. **Tore gegen erwartete Tore im Imp.** Der Offensivanteil (O) mischt Tore und xG; ein höherer xG-Anteil (und erwartete Vorlagen) macht kurze Spiele verlässlicher (Verlässlichkeit steigt),
+   kostet Validität, wenn Finisher-Qualität (Eignung) nur über Tore sichtbar wird. Messbar mit `miss-rangtreue-nach-rolle.mjs hockey 48`.
+3. **Mehr Ereignisse je Sim-Sekunde statt je Sendezeit:** Schussrate und Wechselrate. Die Schussuhr wirkt nicht (sie bindet nie), die Zahl der Abschlüsse hängt an Stellung und Puste;
+   mehr Angriffe je Minute (kürzere Aufbauphase, schnelleres Umschalten) hieße mehr Ereignisse bei gleicher Sendezeit. Das ist Inhalt, aber es ändert das Spielbild und braucht den Pp-Check.
+4. **Weniger Spieler im Ereignisstrom:** k=6 ist 6 gegen 6; die Verlässlichkeit je Spieler steigt mit weniger Spielern auf dem Eis (zwei Linien statt eine Gesamtbesetzung).
+5. **Format:** 2 Drittel zu 80 Sim-s (320 s) oder 3 × 60 (360 s) liegen außerhalb des Bands; ein Hockey-Shootout (liegt im Band) deckt schon eine Hälfte der Spiele ab.
+6. **Anzeigefaktor `ZEIT_DEHNUNG.hockey` 2 auf etwa 1,5** (Figurentempo 2,1 auf 2,8 Figurenhöhen je Sekunde, immer noch ruhig) mit 3 × 53 Sim-s: gleiche Sendezeit, mehr Inhalt, rho etwa wie bei 64.
+   Das ist ein Abspielfaktor und braucht Chris' Freigabe.
 Die Schussuhr (8 auf 6 bzw. 5 s) ändert rho nicht (0,733 → 0,733). Wer es ins Band bringen will, braucht Validität (Rezept, Torwart-Wert, xG-Anteil am
 Imp), nicht Spielzeit; ein schnellerer Abspielfaktor (ZEIT_DEHNUNG.hockey 2 auf etwa 1,5) wäre die andere Hälfte der Lösung und ist ausdrücklich nicht freigegeben. Bis dahin
 bleibt `hockeyDauer` in der Regel „kurz“ auf 80 (Hebel vorhanden: `--spielzeit={"hockeyDauer":N}`).
@@ -77,11 +89,19 @@ BASKETBALL-DEFENSE-ALT, HOCKEY-ROLLEN-ALT, EIN-MASS-ALT, WERTUNGSMODUS-ANDERS) r
 ## 6. Offen
 
 - **Hockey** (Abschnitt 4).
-- **PP-Anker (C2) und E1-Anker für Basketball und Gewichtheben in „kurz“ sind nicht neu gezogen.** Es gelten die bisherigen Anker; die Rohwerte von Basketball
-  (Punkte je Spiel etwa −30 %) liegen niedriger, die Top-Spieler-PP also etwas unter 5. Vorgehen wie `docs/design/basketball-puste-22-11.md` Abschnitt 5: Variante
-  `spielzeitAlt` (Anker, Referenz) in `pp-skala.ts`/`ergebnis-skala.ts`/`arena-pp-referenz.ts` anlegen (`spielzeitAnkerVariante` liefert sie schon), neue Anker mit
-  `miss-basketball-anker-proxy.mjs`-Muster ziehen. Gewichtheben: kg-Verteilung praktisch gleich, Anker voraussichtlich ausreichend.
-- Abgleich im echten Spiel (Dev-Server auf einer Spielstand-Kopie) fehlt; die Bildfolge läuft über die Arena-Seite (`scripts/pruefe-spielzeit-bildfolge.mjs`), Ergebnis unten.
+- **Anker für „kurz“ sind verdrahtet und neu abgeleitet** (Variante `spielzeitAlt` in `pp-skala.ts`, `ergebnis-skala.ts`, `arena-pp-referenz.ts`, `battle-mode-arena-team-points.ts`,
+  `legacy-matchday-resolve-engine.ts`, `ArenaHudErlebnis.tsx`). `scripts/miss-spielzeit-anker-proxy.mjs` (Motor, Kader-Familie, 48 Spiele je Variante und Feldgröße, 400 Tage zu 16 Duellen,
+  Muster `miss-basketball-anker-proxy.mjs`) liefert je Feldgröße die neue Referenz (alte Quantile mal Verhältnis kurz/alt der Motor-Quantile, Basketball iMittel 20,2 → 13,3 und iKrass 56 → 40,2 bei 6 gegen 6)
+  und die Verhältnisse der Anker; `scripts/schreibe-spielzeit-anker.mjs` schreibt: `<d>-pps-referenz.json` (`feldgroessen` = kurz, `feldgroessenSpielzeitAlt` = bisher, Drift-Wert des Demokaders
+  15,98 → 10,36), `pp-skala-kalibrierung.json` (`basketball`/`gewichtheben` neu, `…SpielzeitAlt` bisher), `ergebnis-skala-kalibrierung.json` (`duell` neu, `duellSpielzeitAlt` bisher; Basketball
+  Margen-Knoten mal 0,70 der Punkte-Siegmarge, Gewichtheben zählt Duelle und ändert sich nicht). Mit der neuen Referenz liegen die Tagesbesten je Feldgröße wieder auf dem Stand von vorher (rTop-Verhältnis
+  Basketball −15 % bis +1 %, Gewichtheben im Mittel +1 %, Ausreißer Feldgröße 2 +21 % bei zwei Zellen), also bleibt der Tagesbeste bei 5 PP. Wie bei den früheren Regeln aus dem Motor abgeleitet, nicht aus Battle-Saves.
+  Hatz braucht keine Anker (Rang). Test: `tests/spielzeit-regel-30-11.test.ts` (Referenz und Anker je Regel), Anker-/Referenz-Tests grün; der Chromium-Drift-Wächter
+  `basketball-pps-referenz-drift` läuft hier nicht (kein Browser), sein Sollwert ist auf 10,36 gesetzt.
+- Abgleich in der echten App: **Gewichtheben ist gemacht** (neues Spiel mit 32 KI-Teams, Quick-Sim bis Spieltag 3, Dev-Server auf der Kopie, Hantel-Duell k=2: 100 s mit Tempo 1x ohne Vorstellung,
+  Bildfolge `docs/design/lange-disziplinen-kuerzen-30-11/app/`, „Versuch 2/2“, Endstand der Arena „Stronghold Crusaders gewinnt 0 : 2“ gleich der Buchung `duellSeiten [0,2]`; Skripte
+  `spielzeit-app-lauf.sh`, `spielzeit-app-aufnahmen.mjs`, `spielzeit-buchung-lesen.ts`). **Basketball und Hatz in der App sind offen** (Aufnahme-Sperre belegt, Budget); sie sind über die
+  Arena-Seite geprüft (Abschnitt 7).
 - `spurt-mischung` in `data/generated/disziplin-abnahme.json` (Browser-Messung `miss-spurt-mischung.mjs`) ist nicht neu gemessen (Chromium-Sperre belegt); Hatz einzeln steht oben.
 - Die Gewichtheben-Anzeige „Versuch x/2“ und der Kopftext „je zwei Versuche“ folgen der Regel; die Hantel-Kulisse selbst ist unverändert.
 
@@ -99,8 +119,8 @@ Disziplinen: die Sechzigstel laufen nie rückwärts, es gibt keine Sprünge (> 1
 
 Selbst angesehen (1920er Bilder): Basketball „2. Viertel 0:06“ mit Dunk-Einblendung, Tafel und Ticker stimmen; Gewichtheben zeigt „Versuch 1/2“ und „je zwei Versuche“ (der
 Kopftext war nach dem ersten Lauf noch „je drei“ und ist behoben); Hatz läuft. **Auffällig bei Hatz:** weil die Figuren nicht schneller laufen
-sollen, legt das kürzere Rennen nur etwa ein Drittel der Bahn zurück (`HATZ_SPANNE` 0,31 statt 0,92); die Läufer bleiben im vorderen Drittel, der Zielbogen steht unerreicht.
-Ein Kamera- oder Kulissen-Zuschnitt auf die kürzere Strecke ist ein Folgeauftrag. Geprüft wurde nur die Arena-Seite, nicht die Next-App mit Spielstand-Kopie (Maschine knapp,
+sollen, legte das kürzere Rennen zuerst nur etwa ein Drittel der Bahn zurück (`HATZ_SPANNE` 0,31). **Behoben:** die Spanne bleibt 0,92, das Ziel wird auch im kürzeren Rennen am Ende der Bahn erreicht; die Figuren rücken
+in der Hatz ohnehin nur wellenweise vor (alt 804 s für die Bahn, kurz 270 s: schneller als vorher, aber weit unter Laufgeschwindigkeit). Nicht neu im Bild geprüft. Geprüft wurde nur die Arena-Seite, nicht die Next-App mit Spielstand-Kopie (Maschine knapp,
 Aufnahme-Sperre dauerhaft belegt).
 
 ## 8. Reproduzieren

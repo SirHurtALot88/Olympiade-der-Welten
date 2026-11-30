@@ -6,6 +6,9 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { baueMotorKontext, ladeMotorSkripte } from "@/lib/battle/arena-node-motor.mjs";
 import { arenaFormatByDisciplineId } from "@/lib/resolve/climbing-format";
+import { ppSkalaAnker } from "@/lib/resolve/pp-skala";
+import { ergebnisSkalaAnker } from "@/lib/resolve/ergebnis-skala";
+import { arenaPpsQuantile } from "@/lib/resolve/arena-pp-referenz";
 import {
   SPIELZEIT_KONSTANTE,
   spielzeitAnkerVariante,
@@ -177,5 +180,23 @@ describe("Spielzeit-Regel: Motor", () => {
     expect(A.spielzeitStand().hatzWellenDauer).toBe(SPIELZEIT_KONSTANTE.alt.hatzWellenDauer);
     A.bahnFlags({ spurtFormat: "klassisch" });
     A.spielzeit(null);
+  });
+});
+
+describe("Spielzeit-Regel: Anker und Referenz je Regel", () => {
+  it("Basketball: kurz hat eigene Referenz und Anker, die alte Spielzeit behaelt die bisherigen", () => {
+    const kurz = arenaPpsQuantile("basketball", 6, "feld", "neu");
+    const alt = arenaPpsQuantile("basketball", 6, "feld", "spielzeitAlt");
+    expect(kurz && alt).toBeTruthy();
+    const med = (q: ReturnType<typeof arenaPpsQuantile>) => q!.find(([p]) => p === 0.5)![1];
+    expect(med(kurz)).toBeLessThan(med(alt) * 0.8);
+    expect(ppSkalaAnker("basketball", 6, "spielzeitAlt")).not.toEqual(ppSkalaAnker("basketball", 6));
+    const a = ergebnisSkalaAnker("basketball", "duell", 6, "spielzeitAlt");
+    const n = ergebnisSkalaAnker("basketball", "duell", 6);
+    expect(JSON.stringify(a)).not.toBe(JSON.stringify(n));
+  });
+  it("Gewichtheben: Alt-Eintraege vorhanden", () => {
+    expect(arenaPpsQuantile("gewichtheben", 6, "feld", "spielzeitAlt")).toBeTruthy();
+    expect(ppSkalaAnker("gewichtheben", 4, "spielzeitAlt")).toBeTruthy();
   });
 });

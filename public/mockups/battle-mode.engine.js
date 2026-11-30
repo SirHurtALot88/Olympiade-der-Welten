@@ -57987,8 +57987,9 @@
   // als `u.fertig` eintraegt, reproduziert der bestehende, unveraenderte Zweig exakt die
   // Ausscheidereihenfolge -- kein eigener wert()-Zweig fuer "hatz" noetig.
   // SPIELZEIT-REGEL (30.11.): Wellendauer und Neuordnung kommen aus der Regel dieses Rennens (alt 12 / 3, kurz 11 / 2,5); `HATZ_SPANNE` ist der
-  // Streckenanteil, den das ganze Rennen abdeckt (alt 0,92). In der kurzen Regel sinkt er im Verhaeltnis der Renndauern, damit die Figuren
-  // NICHT schneller laufen als vorher (Chris 30.11.: gekuerzt wird der Inhalt, nie das Tempo).
+  // Streckenanteil, den das ganze Rennen abdeckt (0,92 in beiden Regeln: das Ziel wird auch im kuerzeren Rennen erreicht, Kamera und Zielbogen
+  // bleiben stehen). Die Figuren ruecken in der Hatz wellenweise vor (kosmetisch, `u.pos`); die Anzeigegeschwindigkeit liegt weit unter Laufgeschwindigkeit
+  // und wird mit der kuerzeren Regel etwa verdreifacht, bleibt aber ein langsames Vorruecken, kein Lauf (Messung s. Doku, Abschnitt Hatz).
   let HATZ_WELLEN_DAUER=12, HATZ_NEUORDNUNG_DAUER=3, HATZ_SPANNE=0.92, HATZ_RAUSCH_REGEL=null, HATZ_W_REGEL=null;
   // KOMBINATIONSGEWICHTE (Kalibrierweg: docs/design/spurt-format-die-hatz-08-11.md).
   // ZWEI KOMBINATIONS-PROFILE, nicht eines: eine fruehe Welle entscheidet nur 2 von N
@@ -58027,11 +58028,6 @@
     HATZ_WELLEN_DAUER=SZ.hatzWellenDauer; HATZ_NEUORDNUNG_DAUER=SZ.hatzNeuordnung; HATZ_SPANNE=0.92; HATZ_RAUSCH_REGEL=SZ.hatzRauschen!=null?SZ.hatzRauschen:null; HATZ_W_REGEL=SZ.hatzW||null;
     let aktiv=[...LAEUFER], naechsterRang=aktiv.length, welleIdx=0, letzteBleibt=null, t=0;
     HATZ_WELLEN=[];
-    // Renndauer der alten Regel (Wellen zu je 12 s plus 3 s Neuordnung) fuer dieses Feld, fuer die Streckenspanne.
-    if(SZ.hatzZwischenwellen>0&&aktiv.length>4){
-      const mAlt=Math.ceil((aktiv.length-4)/2);
-      HATZ_SPANNE=0.92*Math.min(1,((SZ.hatzZwischenwellen+1)*SZ.hatzWellenDauer+SZ.hatzZwischenwellen*SZ.hatzNeuordnung)/((mAlt+1)*12+mAlt*3));
-    }
     while(aktiv.length>2){
       const finale=aktiv.length<=4;
       const bewertet=aktiv.map(u=>({u,score:hatzWelleScore(u,finale)})).sort((a,b)=>a.score-b.score);

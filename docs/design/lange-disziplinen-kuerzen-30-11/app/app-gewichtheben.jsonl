@@ -1,0 +1,10 @@
+{"nr":1,"t":11,"fortschritt":0.125,"stand":"0 : 0","ticks":440,"done":false,"uhr":"0:07","score":"0 : 0","pause":false,"scroll":[1920,1947,1920,1080]}
+{"nr":2,"t":24,"fortschritt":0.1875,"stand":"0 : 0","ticks":1091,"done":false,"uhr":"0:18","score":"0 : 0","pause":false,"scroll":[1920,1947,1920,1080]}
+{"nr":3,"t":35,"fortschritt":0.3125,"stand":"0 : 0","ticks":1754,"done":false,"uhr":"0:29","score":"0 : 0","pause":false,"scroll":[1920,1947,1920,1080]}
+{"nr":4,"t":47,"fortschritt":0.4375,"stand":"0 : 0","ticks":2416,"done":false,"uhr":"0:40","score":"0 : 0","pause":false,"scroll":[1920,1947,1920,1080]}
+{"nr":5,"t":58,"fortschritt":0.5625,"stand":"0 : 1","ticks":3038,"done":false,"uhr":"0:50","score":"0 : 1","pause":false,"scroll":[1920,1947,1920,1080]}
+{"nr":6,"t":69,"fortschritt":0.625,"stand":"0 : 1","ticks":3710,"done":false,"uhr":"1:01","score":"0 : 1","pause":false,"scroll":[1920,1947,1920,1080]}
+{"nr":7,"t":79,"fortschritt":0.75,"stand":"0 : 1","ticks":4348,"done":false,"uhr":"1:12","score":"0 : 1","pause":false,"scroll":[1920,1947,1920,1080]}
+{"nr":8,"t":90,"fortschritt":0.875,"stand":"0 : 1","ticks":4977,"done":false,"uhr":"1:22","score":"0 : 1","pause":false,"scroll":[1920,1947,1920,1080]}
+{"nr":9,"t":100,"fortschritt":1,"stand":"0 : 1","ticks":5610,"done":true,"uhr":"1:33","score":"0 : 1","pause":false,"scroll":[1920,1947,1920,1080]}
+{"name":"ende","dauerS":100}

@@ -1061,8 +1061,8 @@
   "spurt-mischung": {
    "chassis": "bahn",
    "format": "Spurt wie das Spiel ihn spielt: Format je Saat per Hash (klassisch/Hatz/HYROX, je ein Drittel), s. spurtFormatWaehlen() in battle-mode.engine.js (PR #1502). ERGAENZT die Zeile 'spurt' (die kader-los nur das klassische Format misst), ueberschreibt sie nicht.",
-   "rhoJeSpiel": 0.87,
-   "rhoSpannweite": 0.042,
+   "rhoJeSpiel": 0.881,
+   "rhoSpannweite": 0.052,
    "rhoSaison": 0.951,
    "rhoMessung": {
     "befehl": "OLY_FORM_MODUS=echt node scripts/miss-spurt-mischung.mjs 24 --je-format",
@@ -1072,7 +1072,7 @@
     "statistik": "Median ueber die Kader-Familie",
     "einzelformate": {
      "klassisch": 0.894,
-     "hatz": 0.823,
+     "hatz": 0.868,
      "hyrox": 0.895
     }
    },
@@ -1106,11 +1106,11 @@
      "hatzBefehl": "node scripts/messe-spurt-hatz-einfluss.mjs 192 <versatz>"
     }
    },
-   "datum": "2026-11-17",
+   "datum": "2026-11-30",
    "commit": "fa2a52d9",
    "rhoFrisch": true,
    "ppFrisch": true,
-   "anmerkung": "KONTAKT SCHARF 17.11. (klassischer Spurt, BAHN_ART.spurt.kontakt={stufe:3}): rho Mischung n=24 0,873 -> 0,870 (Spannweite 0,042), klassisch 0,876 -> 0,894 (n=24, Schranken-Lauf), Hatz 0,823 / HYROX 0,895 unveraendert (bit-gleich); Pp Mischung 16,5/21,5 -> 17,7/22,0 (n=48, beide unter 25, Strom 10 000 000 nahe an der Schranke -- beobachten). Bei n=96: Mischung 0,876 -> 0,880. Vorher: NEU 16.11. (Auftrag: Hatz/HYROX in der CI schuetzen, docs/design/spurt-ci-schutz-16-11.md). Die Mischung besteht beide Kriterien mit Abstand (rho 0,873 > 0,85, Pp 16,5/21,5). Das Einzelformat Hatz liegt bei Pp 22,5-26,1 ueber fuenf Saatstroeme (Mittel 24,7, drei von fuenf Stroemen ueber 25) und rho 0,823 (echt) bzw. 0,837 (Ersatzkarte): im Spiel zaehlt die Mischung, ein Drittel der Rennen sind Hatz -- die Entscheidung ueber das Einzelformat steht bei Chris. rho der Mischung und der drei Formate schuetzt die Nacht-CI (zusatzmessungen in rangtreue-basislinie.json)."
+   "anmerkung": "SPIELZEIT-REGEL 30.11. (Hatz mit einer Zwischenwelle und korrigierter Rangvergabe, docs/design/lange-disziplinen-kuerzen-30-11.md): rho Mischung 0,870 -> 0,881, Hatz 0,823 -> 0,868, klassisch 0,894 und HYROX 0,895 unveraendert; Hatz-Pp 24,5/22,1 (miss-hatz-spielzeit.mjs); Messung ueber den Node-Motor: node scripts/miss-hatz-spielzeit.mjs 24 --mischung. KONTAKT SCHARF 17.11. (klassischer Spurt, BAHN_ART.spurt.kontakt={stufe:3}): rho Mischung n=24 0,873 -> 0,870 (Spannweite 0,042), klassisch 0,876 -> 0,894 (n=24, Schranken-Lauf), Hatz 0,823 / HYROX 0,895 unveraendert (bit-gleich); Pp Mischung 16,5/21,5 -> 17,7/22,0 (n=48, beide unter 25, Strom 10 000 000 nahe an der Schranke -- beobachten). Bei n=96: Mischung 0,876 -> 0,880. Vorher: NEU 16.11. (Auftrag: Hatz/HYROX in der CI schuetzen, docs/design/spurt-ci-schutz-16-11.md). Die Mischung besteht beide Kriterien mit Abstand (rho 0,873 > 0,85, Pp 16,5/21,5). Das Einzelformat Hatz liegt bei Pp 22,5-26,1 ueber fuenf Saatstroeme (Mittel 24,7, drei von fuenf Stroemen ueber 25) und rho 0,823 (echt) bzw. 0,837 (Ersatzkarte): im Spiel zaehlt die Mischung, ein Drittel der Rennen sind Hatz -- die Entscheidung ueber das Einzelformat steht bei Chris. rho der Mischung und der drei Formate schuetzt die Nacht-CI (zusatzmessungen in rangtreue-basislinie.json)."
   },
   "climbing": {
    "chassis": "bahn",

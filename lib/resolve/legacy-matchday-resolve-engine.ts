@@ -59,6 +59,7 @@ import { kampfAnkerVariante, kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeAnkerVariante } from "@/lib/resolve/zeitfahren-strecke";
 import { takeshiKursAnkerVariante } from "@/lib/resolve/takeshi-kurs";
 import { climbingRouteAnkerVariante } from "@/lib/resolve/climbing-route";
+import { spielzeitAnkerVariante } from "@/lib/resolve/spielzeit-regel";
 import { buehneInhaltAnkerVariante } from "@/lib/resolve/buehne-inhalt";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { hockeyFormatFuer } from "@/lib/resolve/hockey-rollen";
@@ -1464,7 +1465,10 @@ export function buildLegacyMatchdayResolvePreview(
                         : // CLIMBING-ROUTE (30.11., lib/resolve/climbing-route.ts): Spieltag auf der kurzen Canyon-Wand -> alte Anker.
                           climbingRouteAnkerVariante(base.gameState, disciplineId) === "routeKurz"
                           ? "routeKurz"
-                          : "standard",
+                          : // SPIELZEIT-REGEL (30.11., lib/resolve/spielzeit-regel.ts): Basketball/Gewichtheben-Spieltag mit der alten Spielzeit -> alte Anker.
+                            spielzeitAnkerVariante(base.gameState, disciplineId) === "spielzeitAlt"
+                            ? "spielzeitAlt"
+                            : "standard",
       });
     }
 

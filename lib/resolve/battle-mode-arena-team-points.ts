@@ -176,6 +176,7 @@ import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
+import { spielzeitAnkerVariante } from "@/lib/resolve/spielzeit-regel";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { basketballFormatVarianteFuer, footballFormatVarianteFuer, gewichthebenFormatVarianteFuer } from "@/lib/resolve/format-varianten";
 import { hockeyRegelFuer } from "@/lib/resolve/hockey-modus";
@@ -438,7 +439,7 @@ export function computeIndividualBoxscorePpsFromFixtureResults(
   /** PP-Skala dieser Saison (`ppSkalaModus(gameState)`, lib/resolve/pp-skala.ts); "aus" = Kurve bis 5,5. */
   ppSkala: PpSkalaModus = "aus",
   /** Regel dieses Spieltags (Hockey-Torwart bzw. Basketball-Puste); "alt" -> alte Torwart-Referenz bzw. alte Anker (gezeigt = gebucht). */
-  regel: "alt" | "neu" | "defense" | "rollen" | "shootout" | "dreier" | "schicht" | "goalline" = "neu",
+  regel: "alt" | "neu" | "defense" | "rollen" | "shootout" | "dreier" | "schicht" | "goalline" | "spielzeitAlt" = "neu",
   /** PP-Tagesanker dieses Spieltags (`ppTagesankerFuer(gameState, matchdayId)`, Saison-Stempel): ungedeckelt rechnen, dann ueber alle Spieler verteilen. */
   tagesanker: boolean = false,
   /** Nur mit Tagesanker: bekommt die C2-PP vor dem Anker (E1 liest sie, nicht die gebuchten PP). */
@@ -446,7 +447,7 @@ export function computeIndividualBoxscorePpsFromFixtureResults(
 ): Map<string, number> {
   // Fail-fast wie bisher: ohne gueltige gezogene Referenz wirft schon dieser Aufruf (vor jedem Eintrag).
   // Die PPS-Referenz kennt nur alt/neu (Basketball "defense" teilt die Referenz, nur die C2-Anker unterscheiden sich).
-  resolveArenaPpsReferenz(disciplineId, playerCount, "feld", regel === "alt" ? "alt" : "neu");
+  resolveArenaPpsReferenz(disciplineId, playerCount, "feld", regel === "alt" ? "alt" : regel === "spielzeitAlt" ? "spielzeitAlt" : "neu");
   const ppsByPlayerId = new Map<string, number>();
   // PP-TAGESANKER (scharf 22.11., lib/resolve/pp-tagesanker.ts): ungedeckelt rechnen und danach ueber ALLE
   // Spieler beider Ligen dieses Spieltags verteilen. Ohne Stempel = bit-identisch zu vorher.
@@ -820,13 +821,17 @@ export async function runBattleModeArenaMatchday(
       ? hockeyRegelFuer(gameState, matchdayId)
       : disciplineId === "basketball"
         ? // FORMAT-VARIANTEN (29.11.): Dreier-Shootout -> eigene Referenz (`feldgroessenDreier`) und Anker (`basketballDreier`).
-          basketballFormatVarianteFuer(gameState, matchdayId) ?? basketballFormatFuer(gameState, matchdayId)
+          // SPIELZEIT-REGEL (30.11.): die aktuelle Regel "defense" mit alter Spielzeit -> die Anker davor (`basketballSpielzeitAlt`).
+          basketballFormatVarianteFuer(gameState, matchdayId) ?? (basketballFormatFuer(gameState, matchdayId) === "defense" && spielzeitAnkerVariante(gameState, "basketball") === "spielzeitAlt" ? "spielzeitAlt" : basketballFormatFuer(gameState, matchdayId))
         : disciplineId === "football" && footballFormatVarianteFuer(gameState, matchdayId)
         ? // FORMAT-VARIANTEN (30.11.): Goal-Line-Stand -> eigene Referenz (`feldgroessenGoalline`) und Anker (`footballGoalline`).
           "goalline"
         : disciplineId === "gewichtheben" && gewichthebenFormatVarianteFuer(gameState, matchdayId)
         ? // FORMAT-VARIANTEN (29.11.): Sandsack-Schicht -> eigene Referenz (`feldgroessenSchicht`) und Anker (`gewichthebenSchicht`).
           "schicht"
+        : disciplineId === "gewichtheben" && spielzeitAnkerVariante(gameState, "gewichtheben") === "spielzeitAlt"
+        ? // SPIELZEIT-REGEL (30.11.): drei Versuche je Uebung -> die Anker davor (`gewichthebenSpielzeitAlt`).
+          "spielzeitAlt"
         : disciplineId === "breaking"
           ? breakingFormatFuer(gameState, matchdayId) === "gauntlet"
             ? "alt"
