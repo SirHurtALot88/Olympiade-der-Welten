@@ -374,6 +374,22 @@ eine Figur also, sobald es sie gibt. Regel im Spielstand (`seasonState.feierRege
 Spielstand ab dem nächsten Saisonwechsel, Rückweg `OLY_FEIER=aus` / `aus-sofort`, nur Server. „Gesehen“ je Manager in `seasonState.feierGesehen[ownerId]`, geschrieben
 über `POST /api/season/feier-gesehen` hinter `authorizeServerRoomWrite`. Bau und Abgleich: `docs/design/saisonende-feier-bau-29-11.md`.
 
+## Format-Varianten je Spiel (Chris, 29.11.)
+
+Das Format einer Disziplin wird **je Spiel** gezogen, nicht je Saison: zu Saisonbeginn, deterministisch aus Saison-Id, Spieltag und
+Disziplin, alle Formate einer Disziplin gleich wahrscheinlich. Registry `FORMAT_VARIANTEN` (`lib/resolve/format-varianten.ts`): Spurt
+Hürdenlauf / Hatz / HYROX, Hockey Feldspiel / Shootout, Breaking Tag-Team / Gauntlet, Basketball Mannschaftsspiel / Dreier-Shootout;
+Gewichtheben „Die Schicht“ hat einen Platz, ist aber nicht freigegeben (Anschluss-Anleitung in der Doku, Abschnitt 6). Stempel
+`seasonState.formatVarianten` (Ziehung je Spiel plus Saison-Modus der Formate mit Solo), Abfrage nur `formatVarianteFuer(gameState,
+disziplinId, matchdayId)` bzw. die Umschläge `spurtFormatUmschlag` / `basketballFormatUmschlag`; `hockeyModusFuer`, `breakingFormatFuer`
+und `wertungsModusFuer` lesen die Ziehung. Erlaubt das gezogene Format den Saison-Modus nicht, gilt Team-Score (`formatErlaubtModus`).
+Neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel (bis dahin `quelle: "standard"`, Umschlag und Eingabe-Hash
+unverändert). Rückweg `OLY_FORMAT_VARIANTEN=aus`, Notbremse `=aus-sofort` (compose, Dockerfile, GHCR-Workflow). **Eine Marke überall**
+(`formatAnzeigeFuer`, `lib/resolve/format-varianten-anzeige.ts`): Spielplan, Einsatzliste, Arena-Kopf, Endstand. **Ungleiche Kader** im
+Shootout-Format: wer keinen Gegenüber hat, wirft trotzdem und zählt für den Team-Score, nicht für ein Solo-Duell (wie Hockey-Shootout und
+Bühnen-Duelle); die Anzeige zählt „Duell i von n“ wie die Duell-Leiste, das Fenster ohne Gegner heißt „Ohne Gegner“. Doku:
+`docs/design/format-varianten-bau-29-11.md`.
+
 ## Trainingsvorlieben (Chris, 23.11.)
 
 Jeder Spieler hat je Saison zwei **Lieblings-Disziplinen** und eine **ungeliebte**. Training mit einem Liebling wirkt **×1,30**, mit der
@@ -836,6 +852,9 @@ gelaufen.
 
 `node scripts/pruefe-wertung-fingerabdruck.mjs` laesst die Wertung (alle Disziplinen, Spurt-Formate
 Hatz/HYROX mit Saaten 1/7/42) ueber den Node-Motor laufen und gibt eine Pruefsumme aus.
+**Basketball-Dreier-Shootout (29.11., `docs/design/basketball-dreier-bau-29-11.md`):** GESAMT bleibt `14f05085891d`; der Dreier steht als
+`BASKETBALL-DREIER bb0e7dace388` (6 Zeilen `spieleFeldspiel basketball/dreier|dreier-solo 1|7|42`) AUSSERHALB von GESAMT, daneben
+`HOCKEY-SHOOTOUT 11d1c2281f61`. Seit den Format-Varianten (29.11.) wird er je Spiel gezogen (Abschnitt „Format-Varianten je Spiel“).
 **Stand 29.11. (Hockey-Rollen mit Pp-Runde, `docs/design/hockey-rollen-bau-28-11.md`): GESAMT 14f05085891d (93)**; gegenueber main
 `04d6b45ae3ee` (Buehne mehr Inhalt) bewegen sich NUR `spiele hockey 1|7|42` (1e83d67c8161/86de5c3617bf/d7bf5303d471 -> 61abc6949cc7/0a5906b97aeb/
 90f40ebd443e); die Torwart-Regel vom 22.11. ohne Rollen steht als `HOCKEY-ROLLEN-ALT 9d5f54e16910` (3 Zeilen `spiele hockey/rollen-alt`,

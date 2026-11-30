@@ -197,7 +197,22 @@ bleibt der Disziplinname, die Format-Kurzform steht als Chip in der Kopfzeile, d
 „Dreier-Sh…“ abgeschnitten → Kurzform `kurzName` („Dreier“). (3) Disziplinen-Tabelle: zwei Format-Chips nebeneinander liefen aus der
 Spalte → untereinander, kleiner, Kurzform. Danach kein abgeschnittener Formattext, kein Seitenscroll auf Spielplan und Einsatzliste.
 
-**Befunde außerhalb dieses Baus (zur Kenntnis, nicht geändert):** In der Arena-Ansicht ist das Dokument höher als das Fenster
-(scrollHeight 1947 bei 1080; die Arena selbst füllt das Fenster, darunter liegt die Seite). Im Dreier-Shootout mit ungleicher
-Spielerzahl (5 gegen 4, das menschliche Team hatte 8 von 9 Plätzen) zeigt der Kopf „Duell 1 von 4“, die Uhr unten „Duell 1 von 5“,
-und der fünfte Schütze ohne Gegner läuft mit. Das „N“ links unten ist die Next-Dev-Marke, nicht Teil der App.
+**Nachtrag 30.11., die zwei Arena-Befunde:**
+
+1. *Dreier bei ungleichen Kadern (z. B. 5 gegen 4).* Motor und Buchung folgen schon dem Prinzip der anderen Disziplinen: im Team-Score
+   wirft der Überzählige und seine Treffer-Punkte zählen (`BD.punkte`, wie „fehlender Fahrer = 0“ beim Zeitfahren und wie der
+   Hockey-Shootout), in Solo-Duellen hat er kein Duell und zählt weder als Sieg noch als Niederlage (`bdDuelle` über `min` der Kader, wie
+   Bühnen-Duelle und Hockey-Shootout, „ein Maß“ Abschnitt 7); die Buchung liest `bdSeiten()`. Falsch war nur die Anzeige: die
+   Canvas-Uhr und `#clock` zählten Wurf-Fenster (`BD.fenster.length`, 5 bzw. bei zwei Durchgängen 8 oder 10), der Host-Kopf Duelle
+   (`stand.duelle.length`, 4). Jetzt gibt es eine Zählweise (`bdFensterText`): „Duell i von n“ = Slot i gegen Slot i wie in der
+   Duell-Leiste, das Fenster ohne Gegenüber heißt „Ohne Gegner · Name“, ab zwei Durchgängen steht „2. Durchgang“ darunter. Der Host-Kopf
+   liest `duellText`/`duellDurchgang` aus dem Motor; für andere Duell-Disziplinen nimmt er das laufende Duell vor einem bloß begonnenen.
+   Wertung unberührt: GESAMT `14f05085891d`, BASKETBALL-DREIER `bb0e7dace388`. Bilder: `06-dreier-unterzahl-*` (D-P 2 gegen 3 in Saison 3, Spieltag 16, Solo-Duelle: „Ohne Gegner · Madora“ im 1. und 2. Durchgang, Endstand ½ : 1½ aus zwei Duellen, Madora zählt nicht;
+   gebucht über den Produktionspfad mit `FV_LUECKE=D-P:basketball`).
+2. *scrollHeight 1947 bei 1080 in der Arena.* Nicht Dreier-spezifisch und auch auf main so (gemessen bei Gewichtheben auf einem
+   `origin/main`-Abzug, identische Werte). Die Arena liegt `position: fixed` über dem ganzen Fenster (`is-arena-voll`), darunter steht der
+   normale Seitenfluss von `#foundation-matchday-arena` (bis 1899 px). `html` hat `overflow: hidden`: keine Scrollleiste
+   (Breite 0), das Mausrad scrollt nicht (`scrollY` bleibt 0); selbst ein erzwungenes `scrollTo` ändert am Bild nichts, weil die Arena
+   fixiert ist. Ein unsichtbarer Überlauf ohne Seitenscroll, daher nicht geändert. Bild einer anderen Disziplin nach dem main-Merge: `07-arena-gewichtheben-nach-merge-1920.jpg`.
+
+Das „N“ links unten ist die Next-Dev-Marke, nicht Teil der App.

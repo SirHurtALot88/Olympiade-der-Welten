@@ -28,7 +28,7 @@ async function main() {
   const luecke = process.env.FV_LUECKE?.split(":");
   if (luecke?.length === 2) {
     const [teamId, disziplinId] = luecke as [string, string];
-    applyAiLegacyLineupBatchLocally({ saveId: saveId!, seasonId: gs.season.id, matchdayId, includeWarningTeams: true, overwriteExisting: true, forceAiTeams: true }, persistence);
+    applyAiLegacyLineupBatchLocally({ saveId: saveId!, seasonId: gs.season.id, matchdayId, includeWarningTeams: true, overwriteExisting: true, forceAiTeams: true, dryRun: false }, persistence);
     const nach = persistence.getSaveById(saveId!)!.gameState;
     const drafts = nach.seasonState.lineupDrafts ?? [];
     const d = drafts.find((x) => x.matchdayId === matchdayId && x.teamId === teamId);
@@ -36,6 +36,19 @@ async function main() {
     if (!d || !eigene.length) throw new Error(`keine Aufstellung ${teamId}/${disziplinId}`);
     const weg = eigene[eigene.length - 1]!;
     d.entries = d.entries.filter((e) => e !== weg);
+    d.status = "submitted";
+    // Der KI-Schritt des Auto-Runs setzt KI-Teams neu auf; ein menschlich gesteuertes Team laesst er in Ruhe.
+    const tcs = (nach.seasonState as unknown as { teamControlSettings?: Record<string, { controlMode?: string }> }).teamControlSettings;
+    if (tcs?.[teamId]) tcs[teamId] = { ...tcs[teamId], controlMode: "manual" };
+    // Unterzahl gibt es im Spiel nur bei zu kleinem Kader: wer nicht in der gekuerzten Aufstellung steht, ist heute verletzt.
+    const imEinsatz = new Set(d.entries.map((e) => e.playerId));
+    let verletzt = 0;
+    for (const a of nach.seasonState.playerAvailabilityState ?? []) {
+      if (a.teamId !== teamId || imEinsatz.has(a.playerId)) continue;
+      Object.assign(a, { injuryStatus: "injured", injuryUntilMatchday: "season-99-matchday-1", injuredAtSeasonId: gs.season.id, injuredAtMatchdayId: matchdayId, injuryReason: "Sichtpruefung Unterzahl" });
+      verletzt += 1;
+    }
+    console.log(`Unterzahl: ${verletzt} weitere ${teamId}-Spieler auf der Kopie verletzt`);
     persistence.saveSingleplayerState(saveId!, nach);
     console.log(`Unterzahl: ${teamId} ${disziplinId} ${eigene.length} -> ${eigene.length - 1} (Platz ${weg.slotIndex} geleert)`);
   }
