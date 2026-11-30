@@ -436,6 +436,8 @@ ein guter sweet spot … Mach mal 4 statt 6 minuten sonst sind die viertel im ba
 **Die Abspielgeschwindigkeit ist überall gleich und natürlich:** keine Zeitlupe, um eine Disziplin auf Länge zu bringen („du sollst
 sachen nicht zwanghaft langsamer abspielen“). Erlaubt bleibt nur, was ein zu schnelles oder kriechendes Bild auf natürliches Tempo
 bringt (I-Spy/Eiskunstlauf gedehnt, Spurt/Zeitfahren gerafft; Maß Figurenhöhen je Sekunde, `scripts/miss-tempo-je-disziplin.mjs`).
+**Alle Disziplinen ähnlich lang** (um 4 Minuten), und die Figuren bewegen sich überall mit normaler Geschwindigkeit — schneller nur,
+wo sie logisch sprinten (Chris, 30.11.: „alle ähnlich lang machen, aber nicht künstlich verlangsamen oder beschleunigen“).
 Zu kurz heißt mehr Inhalt, den man sieht (längere Route/Kurs, mehr Durchgänge nach k, die sich unterscheiden), zu lang heißt kürzere
 Abschnitte — beides mit Stempel und Neuabnahme (rho, Pp). Eine Spielpause (Viertel/Drittel/Halbzeit) hält das Spiel wirklich an.
 Messen mit `scripts/miss-spieldauer-gebucht.mjs` (gebuchtes Format, alle k); Stand: `docs/design/spieldauer-alle-formate-30-11.md`.
