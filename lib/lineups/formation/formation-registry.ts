@@ -491,7 +491,7 @@ const HEBEN_ZEILE = (index: number) => {
   return `Duell ${index + 1}: ${plan.rolle}, Eröffnung ${Math.round(plan.eroeffnung * 100)} % des Tagesmaximums — sobald der Motor nach Slot paart (heute nach Kaderliste).`;
 };
 
-const FORMATIONEN: readonly FormationsDefinition[] = [
+const FORMATIONEN_BASIS: readonly FormationsDefinition[] = [
   {
     disziplin: "tdm",
     feld: "reihen",
@@ -681,8 +681,20 @@ const FORMATIONEN: readonly FormationsDefinition[] = [
   },
 ];
 
+/**
+ * FORMAT-VARIANTEN (30.11.): ein Format desselben Spiels (`formatAnzeigeFuer(...).formatId`) darf die Kopfzeile ersetzen. Die Geometrie
+ * bleibt die der Standard-Formation. Football Goal-Line-Stand: Slot i blockt gegen Slot i, QB/Kicker gibt es dort nicht
+ * (`docs/design/football-goalline-bau-30-11.md` Abschnitt 1).
+ */
+const FORMATIONEN_VARIANTEN: readonly FormationsDefinition[] = FORMATIONEN_BASIS.flatMap((def) =>
+  def.disziplin === "football" && def.variante == null
+    ? [{ ...def, variante: "goalline", kopfzeile: "Goal-Line-Stand: Slot 1 gegen Slot 1 – je Duell Angriff gegen Abwehr an der Torlinie. Die Plätze sind Darstellung, der Motor setzt den Läufer im Wechsel." }]
+    : [],
+);
+const FORMATIONEN: readonly FormationsDefinition[] = [...FORMATIONEN_BASIS, ...FORMATIONEN_VARIANTEN];
+
 /** Alle Disziplinen mit eigener Formation (für Tests und die Vollständigkeitsprüfung). */
-export const FORMATIONS_DISZIPLINEN: readonly string[] = FORMATIONEN.map((def) => def.disziplin);
+export const FORMATIONS_DISZIPLINEN: readonly string[] = FORMATIONEN_BASIS.map((def) => def.disziplin);
 
 /** Die Disziplinen, deren Arena-Chassis Regler liest (`istArena`): nur hier gibt es Ebene C. */
 export const FEINJUSTIERUNG_DISZIPLINEN: readonly string[] = ["tdm", "mini-dm", "battlefield"];

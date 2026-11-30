@@ -420,10 +420,10 @@ export default function EinsatzlisteModern(props: Props) {
 
   const formation = useMemo(() => {
     const karte = {} as Record<Seite, GelegteFormation>;
-    for (const s of SEITEN) karte[s] = formationFuerSeite(disziplin(s)?.disciplineId ?? null, slotsJeSeite[s].length);
+    for (const s of SEITEN) karte[s] = formationFuerSeite(disziplin(s)?.disciplineId ?? null, slotsJeSeite[s].length, formatJeSeite[s]?.formatId ?? null);
     return karte;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [context?.matchdayContract?.discipline1, context?.matchdayContract?.discipline2, slotsJeSeite]);
+  }, [context?.matchdayContract?.discipline1, context?.matchdayContract?.discipline2, slotsJeSeite, formatJeSeite]);
 
   /* ---------------- Platzdaten ---------------- */
   const captainSeite = useMemo(() => {
