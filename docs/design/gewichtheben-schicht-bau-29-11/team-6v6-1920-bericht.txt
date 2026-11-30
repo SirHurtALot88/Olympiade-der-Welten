@@ -1,0 +1,11 @@
+team-6v6-1920-auftakt.jpg  t=1.50  Stand 0 : 0  Uhr 2:30  Kopf Silo-kg · Team-Score  Kaderleiste kg 0 : 0  Banner   Seitenscroll true
+team-6v6-1920-aufstellung.jpg  t=15.00  Stand 0 : 0  Uhr 2:30  Kopf Silo-kg · Team-Score  Kaderleiste kg 0 : 0  Banner   Seitenscroll true
+team-6v6-1920-start.jpg  t=22.00  Stand 0 : 0  Uhr 2:26  Kopf Silo-kg · Team-Score  Kaderleiste kg 0 : 0  Banner   Seitenscroll true
+team-6v6-1920-wechsel.jpg  t=31.62  Stand 380 : 300  Uhr 2:17  Kopf Silo-kg · Team-Score  Kaderleiste kg 380 : 300  Banner   Seitenscroll true
+team-6v6-1920-direkt.jpg  t=39.15  Stand 610 : 530  Uhr 2:09  Kopf Silo-kg · Team-Score  Kaderleiste kg 610 : 530  Banner   Seitenscroll true
+team-6v6-1920-rutscher.jpg  t=41.41  Stand 725 : 530  Uhr 2:07  Kopf Silo-kg · Team-Score  Kaderleiste kg 725 : 530  Banner   Seitenscroll true
+team-6v6-1920-lauf.jpg  t=58.00  Stand 1265 : 1070  Uhr 1:50  Kopf Silo-kg · Team-Score  Kaderleiste kg 1265 : 1070  Banner   Seitenscroll true
+team-6v6-1920-pause.jpg  t=100.37  Stand 2795 : 2575  Uhr 1:08  Kopf Silo-kg · Team-Score  Kaderleiste kg 2795 : 2575  Banner   Seitenscroll true
+team-6v6-1920-spaet.jpg  t=153.00  Stand 4680 : 4230  Uhr 0:15  Kopf Silo-kg · Team-Score  Kaderleiste kg 4680 : 4230  Banner   Seitenscroll true
+team-6v6-1920-ende.jpg  t=181.10  Stand 5450 : 4770  Uhr 0:00  Kopf Silo-kg · Team-Score  Kaderleiste kg 5450 : 4770  Banner   Seitenscroll true
+Seitenfehler: []

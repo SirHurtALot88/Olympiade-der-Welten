@@ -23207,6 +23207,26 @@
       for(const k of Object.keys(BUEHNE_FLAGS))
         if(Number.isFinite(Number(startFlags[k])))BUEHNE_FLAGS[k]=Number(startFlags[k]);
   }catch(e){}
+  // ===== GEWICHTHEBEN „DIE SCHICHT“ ALS ZWEITES FORMAT (29.11., docs/design/gewichtheben-schicht-bau-29-11.md) =====
+  // Chris 29.11.: die besprochenen Format-Varianten spielbar machen. Die Sandsack-Schicht (Flag 10, 05.10., Sichtbarkeit 06.10.) lag
+  // seit Oktober hinter BUEHNE_FLAGS.gewichthebenSandsack, den die App nie setzt. Jetzt waehlt sie der Kader-Umschlag
+  // `formatByDisciplineId.gewichthebenFormat = "schicht"` (Messhebel `window.__arena.gewichthebenFormat("schicht"|"standard"|obj|null)`).
+  // `ghSandsackFlag()` ist die EINE Stelle, die den wirksamen Flag-Wert liefert: ein gesetzter Messflag (BUEHNE_FLAGS, > 0) gilt
+  // wie bisher; sonst 10, wenn die Schicht gewaehlt ist; sonst 0 = sechs Hantel-Duelle, Zeichen fuer Zeichen wie vorher.
+  // Wertung (EIN MASS, Chris 28.11.): Team-Score = Silo-kg je Seite; Solo-Duelle = Slot i gegen Slot i nach dem eigenen Beitrag
+  // zum Silo-kg (der Boxscore-Spalte), Gleichstand = Remis. Modus aus `formatByDisciplineId.wertungsModus.gewichtheben` (fehlt er,
+  // gilt wie im Hantel-Duell der Modus von heute: solo), Messhebel `wertung:"team"|"solo"`.
+  let GH_FORMAT_EXPLIZIT=null, GH_WM_EXPLIZIT=null, GH_JE_SEITE_VORHER=null;
+  function ghSchichtGewaehlt(){
+    if(GH_FORMAT_EXPLIZIT!=null)return GH_FORMAT_EXPLIZIT==="schicht";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.gewichthebenFormat;
+    return f==="schicht";
+  }
+  function ghSandsackFlag(){
+    const f=BUEHNE_FLAGS.gewichthebenSandsack;
+    if(f>0)return f;
+    return ghSchichtGewaehlt()?10:0;
+  }
   // ===== BUEHNE MEHR INHALT (29.11., docs/design/buehne-mehr-inhalt-29-11.md) =====
   // Chris 29.11. („bau das, alles mit deinen Empfehlungen“): Showcase, Wettessen und Speed-Schach sind vom INHALT her zu kurz
   // (60-62 s bei 1x, Band 180-360 s). Mehr Inhalt statt Dehnung -- je Disziplin derselbe Block DREIMAL:
@@ -24410,9 +24430,11 @@
     // 6v6-vergleich-05-10.md), s. baueSandsack6v6(). 0 und 1 laufen unveraendert.
     // 6/7: Weg C PARALLEL (alle sechs gleichzeitig an drei Stationen), reine MESSVARIANTE
     // (docs/design/gewichtheben-sandsack-wegc-parallel-stationen-05-10.md), s. baueSandsackParallel().
-    if(art.heben&&BUEHNE_FLAGS.gewichthebenSandsack>=6){ baueSandsackParallel(art,mine,gegner,saat); return; }
-    if(art.heben&&BUEHNE_FLAGS.gewichthebenSandsack>=2){ baueSandsack6v6(art,mine,gegner,saat); return; }
-    if(art.heben&&BUEHNE_FLAGS.gewichthebenSandsack>=1){ baueSandsackWegC(art,mine,gegner,saat); return; }
+    // DIE SCHICHT (29.11.): Aufstellungs-Slot je Spieler fuer die Solo-Duelle (Slot i gegen Slot i), nur im Schicht-Format.
+    if(art.heben&&ghSandsackFlag()===10)[mineGeordnet,gegnerGeordnet].forEach((arr,side)=>arr.forEach((p,i)=>{ const t=TEILNEHMER.find(x=>x.side===side&&x.n===p.n); if(t)t.schichtSlot=i; }));
+    if(art.heben&&ghSandsackFlag()>=6){ baueSandsackParallel(art,mine,gegner,saat); return; }
+    if(art.heben&&ghSandsackFlag()>=2){ baueSandsack6v6(art,mine,gegner,saat); return; }
+    if(art.heben&&ghSandsackFlag()>=1){ baueSandsackWegC(art,mine,gegner,saat); return; }
     // baueHebenDuelle() PAART SELBST SCHON "UEBER DEN SLOT" (s. Kommentar dort) -- das setzt
     // aber voraus, dass Index i wirklich Rolle i ist, und genau das stimmte bisher nicht
     // (dieselbe Kaderlisten-statt-Slot-Luecke wie im `art.duell`-Block oben): `mineGeordnet`/
@@ -26169,7 +26191,7 @@
     return gewicht>0?summe/gewicht:null;
   }
   function baueSandsack6v6(art,mine,gegner,saat){
-    const V=SANDSACK_6V6_VARIANTEN[BUEHNE_FLAGS.gewichthebenSandsack]||SANDSACK_6V6_VARIANTEN[2];
+    const V=SANDSACK_6V6_VARIANTEN[ghSandsackFlag()]||SANDSACK_6V6_VARIANTEN[2];
     // Aufbau je Seite genau wie baueSandsackFinale(): Plan aus der Persoenlichkeit, Bahnen aus
     // sandsackZuteilung().
     const seitenDaten=[mine,gegner].map((spieler,side)=>{
@@ -26218,7 +26240,7 @@
       u.sandsack6v6Stationen=[...new Set(gs.map(g=>SANDSACK_STATIONEN[g.stationIdx].id))].join("+");
     }
     const seiten=[0,1].map(s=>laeufe.filter(L=>L.sieger===s).length);
-    SANDSACK_WEGC={format:"6v6", variante:BUEHNE_FLAGS.gewichthebenSandsack, laeufe, seiten,
+    SANDSACK_WEGC={format:"6v6", variante:ghSandsackFlag(), laeufe, seiten,
       sendezeitSim:+laeufe.reduce((a,L)=>a+L.ende,0).toFixed(2),
       sendezeitBeide:+laeufe.reduce((a,L)=>a+L.endeBeide,0).toFixed(2),
       abgeliefertKg:[0,1].map(s=>laeufe.reduce((a,L)=>a+L.abgeliefertKg[s],0))};
@@ -26504,9 +26526,9 @@
     return beste.zut;
   }
   function baueSandsackParallel(art,mine,gegner,saat){
-    if(BUEHNE_FLAGS.gewichthebenSandsack===10)return baueSandsackParallelFrei(art,mine,gegner,saat);
-    if(BUEHNE_FLAGS.gewichthebenSandsack===8||BUEHNE_FLAGS.gewichthebenSandsack===9)return baueSandsackParallelKette(art,mine,gegner,saat);
-    const modus=BUEHNE_FLAGS.gewichthebenSandsack===7?"formel":"last";
+    if(ghSandsackFlag()===10)return baueSandsackParallelFrei(art,mine,gegner,saat);
+    if(ghSandsackFlag()===8||ghSandsackFlag()===9)return baueSandsackParallelKette(art,mine,gegner,saat);
+    const modus=ghSandsackFlag()===7?"formel":"last";
     const st=sandsackParStationen(), T=SANDSACK_PAR_KONF.zeitfenster;
     for(const u of TEILNEHMER){
       u.runden=[]; u.summe=0; u.aktuell=-1;
@@ -26554,7 +26576,7 @@
       rutscher:[A.rutscher,B.rutscher], pausen:[A.pausen,B.pausen], doppelt:[A.doppelt,B.doppelt],
       stationen:seitenDaten.map(S=>S.traeger.map(t=>({n:t.u.n, station:t.station+1}))),
       traeger:seitenDaten.map(S=>S.traeger.filter(t=>t.gaenge.length).map(t=>t.u.n))};
-    SANDSACK_WEGC={format:"parallel", variante:BUEHNE_FLAGS.gewichthebenSandsack, zuteilung:modus,
+    SANDSACK_WEGC={format:"parallel", variante:ghSandsackFlag(), zuteilung:modus,
       laeufe:[lauf], seiten:[sieger===0?1:0, sieger===1?1:0],
       sendezeitSim:T, sendezeitBeide:T, abgeliefertKg:[A.kg,B.kg]};
     buehneQueue=[];
@@ -26879,7 +26901,7 @@
   // Die Sackklassen koennen sich damit strukturell nicht mischen; gemessen wird es trotzdem
   // (u.parSackKlassen, nur Flag 9, Doku ...-parallel-entscheidungen-05-10.md Abschnitt 10).
   function baueSandsackParallelKette(art,mine,gegner,saat){
-    const KO=SANDSACK_PAR_KONF, T=KO.zeitfenster, alleDrei=BUEHNE_FLAGS.gewichthebenSandsack===9;
+    const KO=SANDSACK_PAR_KONF, T=KO.zeitfenster, alleDrei=ghSandsackFlag()===9;
     const st=sandsackParStationen();
     if(alleDrei)st[2]={...st[2], ketteMarke:KO.ketteMarke3,
       ...(KO.ermuedungFaktorKette3>=0?{ermFaktor:KO.ermuedungFaktorKette3}:{}),
@@ -28422,7 +28444,9 @@
   // (Doku freie Stationswahl, Abschnitt 3 und 10.1 beschreiben die offene Frage von vor der
   // Entscheidung).
   // =====================================================================================
-  const SSP_AUFTAKT=3.0, SSP_AUFSTELLUNG=3.5, SSP_SCHLUSS=5.0;
+  // DIE SCHICHT (29.11.): Spieldauer-Zielband (Chris 29.11.: mindestens 3 Minuten, etwa 3 bis 5) -- Auftakt 3 -> 6 s, Aufstellung 3,5 -> 12 s
+  // (die Startaufstellung nach Kraft steht lesbar da), Schluss 5 -> 12,5 s (Endstand); die Schicht selbst (150 s) und damit jede Messzahl bleiben.
+  const SSP_AUFTAKT=6.0, SSP_AUFSTELLUNG=12.0, SSP_SCHLUSS=12.5;
   const SSP_FOKUS_HALTEN=3.0, SSP_FOKUS_VORSCHAU=2.0, SSP_FOKUS_RUNDGANG=9.0, SSP_FOKUS_BLENDE=0.6;
   // Reihenbereich: oben liegt die HTML-Spielstandleiste ueber der Leinwand (Paket-2-Fund:
   // H*0.08/0.14 war dort unleserlich), unten das Band mit Uhr, Silo-kg und Belegung.
@@ -28533,12 +28557,17 @@
   // Gewicht je Reihe (0..1) zur Schichtzeit tau; vor und nach der Schicht alle 0 (gleich gross).
   function sspFokusGewichte(sz){
     const w=[0,0,0];
-    if(!sz||sspAbschnitt(sz)!=="schicht")return {w, row:-1, grund:null};
-    const tau=sspTau(sz), P=sz.fokus;
+    const ab=sz?sspAbschnitt(sz):null;
+    if(!sz||(ab!=="schicht"&&ab!=="schluss"))return {w, row:-1, grund:null};
+    const tau=ab==="schluss"?sz.T:sspTau(sz), P=sz.fokus;
     let k=0; while(k+1<P.length&&P[k+1].t<=tau)k++;
     const b=sspGlatt((tau-P[k].t)/SSP_FOKUS_BLENDE);
     w[P[k].row]+=k===0?1:b;
     if(k>0)w[P[k-1].row]+=1-b;
+    // KEIN RUCK (29.11., Sichtpruefung: bis 35 px in einem Bild bei der Schlusshupe): beim Schichtbeginn ein-, nach der Hupe
+    // ausblenden statt von jetzt auf gleich zwischen gleich grossen Reihen und der Fokus-Reihe zu springen.
+    const an=ab==="schluss"?1-sspGlatt((sz.t-sz.schlussVon)/SSP_FOKUS_BLENDE):sspGlatt((sz.t-sz.laufVon)/SSP_FOKUS_BLENDE);
+    for(let i=0;i<3;i++)w[i]*=an;
     return {w, row:P[k].row, grund:P[k].grund, seit:P[k].t};
   }
   // REIHEN-LAYOUT aus den Fokus-Gewichten: Hoehe, Fusslinie, Figurenmassstab.
@@ -28566,22 +28595,13 @@
       // alle, die ihn getragen haben (Ablage und Direktuebergabe teilen einen Sack), gutgeschrieben
       // im Moment der Ablieferung. Die Summe je Team ist genau das Silo-kg der Mannschaftswertung.
       // `aw` (Arbeitswert) bleibt daneben erhalten, nur als Diagnosewert (s. sandsackFreiMass()).
-      const legs=new Map();
-      traeger.forEach(tr=>tr.spur.forEach(r=>{
-        if(r.typ==="trag"&&r.sack){ const l=legs.get(r.sack)||[]; l.push({i:tr.i, len:r.len}); legs.set(r.sack,l); } }));
-      const gutschrift=[];
-      traeger.forEach(tr=>tr.spur.forEach(r=>{
-        if(r.typ!=="wucht"||!(r.t1<=T)||!r.sack)return;
-        const aw=r.kg*F.sekJeKg[r.s], kg=r.kg, l=legs.get(r.sack)||[{i:tr.i,len:1}];
-        const sum=l.reduce((a,x)=>a+x.len,0)||1;
-        for(const x of l)gutschrift.push({t:r.t1, i:x.i, aw:aw*x.len/sum, kg:kg*x.len/sum});
-      }));
-      gutschrift.sort((a,b)=>a.t-b.t);
+      // (29.11.) dieselbe Rechnung wie die Buchung: sspGutschriftAus() (Wertung im einen Mass, ghSchichtStand()).
+      const gutschrift=sspGutschriftAus(S.spuren,T,F.sekJeKg);
       return {side:S.side, traeger, haufen:S.haufen, entsch:S.entsch, lieferungen:S.lieferungen,
         gutschrift, arbeitEnde:S.arbeit, kgEnde:S.kg};
     });
     const sz={t:0, gesamt, laufVon, schlussVon, T, Dmax, stationen:F.stationen, sekJeKg:F.sekJeKg,
-      sieger:F.sieger, wertung:F.wertung, fertig:false, seiten, ereignisse:[], fokus:null, hoehepunkte:null};
+      sieger:ghSchichtSieger(), wertung:F.wertung, fertig:false, seiten, ereignisse:[], fokus:null, hoehepunkte:null};
     sz.hoehepunkte=sspHoehepunkte(sz);
     sz.fokus=sspFokusPlan(sz);
     sspEreignisseBauen(sz);
@@ -28598,7 +28618,7 @@
     const T0=sz.laufVon, st=sz.stationen;
     const tr=(side,i)=>sz.seiten[side].traeger[i];
     add(0.2,()=>feed(0,"Sandsack-Schicht: "+sz.seiten[0].traeger.length+" gegen "+sz.seiten[1].traeger.length+
-      ", alle gleichzeitig an drei Stationen, "+Math.round(sz.T)+" Sekunden. Gewertet wird Silo-kg.",false,undefined,"aufstellung"));
+      ", alle gleichzeitig an drei Stationen, "+Math.round(sz.T)+" Sekunden. "+(ghSchichtModus()==="solo"?"Gewertet werden Solo-Duelle (Slot gegen Slot nach Beitrag zum Silo-kg).":"Gewertet wird der Team-Score: Silo-kg."),false,undefined,"aufstellung"));
     add(SSP_AUFTAKT+0.2,()=>sz.seiten.forEach(S=>{
       const teil=[2,1,0].map(s=>"Station "+(s+1)+": "+(S.traeger.filter(x=>x.start===s).map(x=>sspName(x.u)).join(" & ")||"—"));
       feed(S.side,sspTeam(S.side)+" — "+teil.join(" · ")+".",false,undefined,"aufstellung");
@@ -28629,18 +28649,73 @@
         }
       }
     }
-    for(let m=30;m<sz.T;m+=30)add(T0+m,()=>{ const st2=sspStand(); feed(0,"Zwischenstand nach "+sspZeit(m)+": Silo "+
+    for(let m=30;m<sz.T;m+=30)add(T0+m,()=>{ const st2=sspStand(), gs=ghSchichtStand(m); feed(0,"Zwischenstand nach "+sspZeit(m)+": "+(gs.modus==="solo"?"Duelle "+gs.text+", ":"")+"Silo "+
       Math.round(st2.kg[0])+" : "+Math.round(st2.kg[1])+" kg (Arbeitswert "+Math.round(st2.aw[0])+" : "+Math.round(st2.aw[1])+").",false,undefined,"zwischenstand"); });
     add(sz.schlussVon,()=>{
       sfx("gewichtheben","hupe");
-      const s=sz.sieger, st2=sspStand();
-      feed(s,"Schlusshupe — "+sspTeam(s)+" gewinnt die Schicht. Silo "+Math.round(st2.kg[0])+" : "+Math.round(st2.kg[1])+
+      const s=sz.sieger, st2=sspStand(), gs=ghSchichtStand(Infinity);
+      feed(s==null?0:s,"Schlusshupe — "+(s==null?"unentschieden"+(gs.modus==="solo"?" ("+gs.text+" Duelle)":""):sspTeam(s)+" gewinnt die Schicht"+(gs.modus==="solo"?" ("+gs.text+" Duelle)":""))+". Silo "+Math.round(st2.kg[0])+" : "+Math.round(st2.kg[1])+
         " kg (Arbeitswert "+Math.round(st2.aw[0])+" : "+Math.round(st2.aw[1])+").",false,undefined,"laufsieg");
       sfx("gewichtheben","laufsieg");
-      teamFeierAusloesen(s,"gross",null);
+      if(s!=null)teamFeierAusloesen(s,"gross",null);
     });
     E.sort((a,b)=>a.t-b.t);
   }
+
+  // ===== DIE SCHICHT: WERTUNG IM EINEN MASS (29.11., docs/design/gewichtheben-schicht-bau-29-11.md) =====
+  // Eine Quelle fuer Kopf (#score, #kmitte), Banner, Endstand UND Buchung (spieleBuehneHeben): ghSchichtStand(). Team-Score = Silo-kg
+  // je Seite (die abgelieferten Kilogramm); Solo-Duelle = Slot i gegen Slot i nach dem eigenen BEITRAG zum Silo-kg (jeder bis zur Hupe
+  // abgelieferte Sack verteilt sein Gewicht nach getragenen Metern auf alle, die ihn getragen haben, sspGutschriftAus()), verglichen
+  // auf ganze kg wie im Boxscore, Gleichstand = Remis (½ : ½, kein verdeckter Tiebreak). Die Summe der Beitraege je Seite ist das
+  // Silo-kg der Seite. `u.schichtSlot` (Aufstellungs-Slot, bauBuehne) steht NUR im Schicht-Format.
+  function ghSchichtModus(){
+    if(GH_WM_EXPLIZIT==="team"||GH_WM_EXPLIZIT==="solo")return GH_WM_EXPLIZIT;
+    return wertungsModusVon("gewichtheben")==="team"?"team":"solo";
+  }
+  function sspGutschriftAus(spuren,T,sekJeKg){
+    const sp=spuren.map(a=>(a||[]).slice().sort((x,y)=>x.t0-y.t0||x.t1-y.t1));
+    const legs=new Map();
+    sp.forEach((spur,i)=>spur.forEach(r=>{ if(r.typ==="trag"&&r.sack){ const l=legs.get(r.sack)||[]; l.push({i, len:r.len}); legs.set(r.sack,l); } }));
+    const gutschrift=[];
+    sp.forEach((spur,i)=>spur.forEach(r=>{
+      if(r.typ!=="wucht"||!(r.t1<=T)||!r.sack)return;
+      const aw=r.kg*sekJeKg[r.s], kg=r.kg, l=legs.get(r.sack)||[{i, len:1}];
+      const sum=l.reduce((a,x)=>a+x.len,0)||1;
+      for(const x of l)gutschrift.push({t:r.t1, i:x.i, aw:aw*x.len/sum, kg:kg*x.len/sum});
+    }));
+    gutschrift.sort((a,b)=>a.t-b.t);
+    return gutschrift;
+  }
+  let GH_GUTSCHRIFT_CACHE=null;
+  function ghSchichtGutschrift(F){
+    if(GH_GUTSCHRIFT_CACHE&&GH_GUTSCHRIFT_CACHE.F===F)return GH_GUTSCHRIFT_CACHE.G;
+    const G=F.seiten.map(S=>sspGutschriftAus(S.spuren,F.T,F.sekJeKg));
+    GH_GUTSCHRIFT_CACHE={F,G}; return G;
+  }
+  // tau: Schichtzeit (Sekunden); ab F.T der Endstand. Gibt null ohne Schicht.
+  function ghSchichtStand(tau){
+    const F=SANDSACK_PAR_FILM; if(!F)return null;
+    const T=F.T, ende=!(tau<T), t=ende?T:tau, modus=ghSchichtModus();
+    const G=ghSchichtGutschrift(F);
+    const jeTraeger=(side)=>{ const o=F.seiten[side].traeger.map(()=>0); for(const g of G[side])if(g.t<=t+1e-9)o[g.i]+=g.kg; return o; };
+    if(modus==="solo"){
+      const k=[0,1].map(jeTraeger);
+      const jeSlot=(side)=>{ const m=new Map(); F.seiten[side].traeger.forEach((tr,i)=>{ const sl=tr.u&&tr.u.schichtSlot; if(sl!=null)m.set(sl,Math.round(k[side][i])); }); return m; };
+      const A=jeSlot(0), B=jeSlot(1); let a=0, b=0; const paare=[];
+      for(const sl of [...A.keys()].sort((x,y)=>x-y)){
+        if(!B.has(sl))continue;
+        const va=A.get(sl), vb=B.get(sl);
+        if(!ende&&va===0&&vb===0)continue;
+        const r=va>vb?1:va<vb?0:0.5; a+=r; b+=1-r; paare.push([sl,va,vb,r]);
+      }
+      return {modus, a, b, text:fmtBrettpunkte(a)+" : "+fmtBrettpunkte(b), einheit:null, paare, kg:[0,1].map(sd=>Math.round(k[sd].reduce((x,y)=>x+y,0)))};
+    }
+    const kg=[0,1].map(side=>Math.round(ende?F.seiten[side].kg:F.seiten[side].lieferungen.filter(l=>l.t<=t+1e-9).reduce((x,l)=>x+l.kg,0)));
+    return {modus, a:kg[0], b:kg[1], text:kg[0]+" : "+kg[1], einheit:"kg", kg};
+  }
+  // Sieger der Schicht im gewaehlten Mass (null = Remis).
+  function ghSchichtSieger(){ const st=ghSchichtStand(Infinity); return !st||st.a===st.b?null:(st.a>st.b?0:1); }
+  function ghWertungWort(){ return ghSchichtModus()==="solo"?"Solo-Duelle":"Silo-kg · Team-Score"; }
 
   // STAND IM BILD: Arbeitswert, Silo-kg und Saecke je Seite bis zur gezeigten Schichtzeit (dieselben
   // Lieferungen, dieselbe Reihenfolge, dieselbe Rechnung wie die Mannschaftswertung).
@@ -28891,6 +28966,10 @@
         const platz=tr.i%3;
         fuss-=platz*4*sk;
         let x=sspX(geo,S.side,gM);
+        // KEIN STAPELN (29.11., Sichtpruefung): die Mitspieler derselben Startstation stehen am selben Stapel -- ohne seitlichen
+        // Versatz lagen zwei Figuren auf demselben Pixel. Fester Versatz je Traeger nach Rang in der Startgruppe (aendert sich nie, also
+        // kein Sprung); die Mechanik und der Film bleiben unberuehrt.
+        { const grp=S.traeger.filter(q=>q.start===tr.start), rg=grp.indexOf(tr); x+=(rg-(grp.length-1)/2)*24*sk; fuss-=(rg%2)*5*sk; }
         // DIREKTUEBERGABE: beide stehen am selben Meter. Im Bild steht der Geber einen halben
         // Schritt hinter, der Nehmer einen halben Schritt vor dem Uebergabeort, einander
         // zugewandt, bis der Sack die Hand gewechselt hat — die Hand-zu-Hand-Geste.
@@ -29020,7 +29099,7 @@
       const rest=abschnitt==="schicht"?sz.T-tauB:(abschnitt==="schluss"?0:sz.T);
       ctx.fillText((abschnitt==="schluss"?"Schichtende":"Schicht noch ")+(abschnitt==="schluss"?"":sspZeit(Math.ceil(rest-1e-9))),W/2,by-11);
       ctx.font="400 8px Georgia,'Times New Roman',serif"; ctx.fillStyle="rgba(200,206,218,.55)";
-      ctx.fillText("Wertung: Silo-kg (die tatsächlich transportierten Kilogramm)",W/2,by+12);
+      ctx.fillText(ghSchichtModus()==="solo"?"Wertung: Solo-Duelle "+ghSchichtStand(done?Infinity:tauB).text+" (Slot gegen Slot nach Beitrag zum Silo-kg)":"Wertung: Team-Score, Silo-kg (die tatsächlich transportierten Kilogramm)",W/2,by+12);
       [0,1].forEach(side=>{
         const x=side===0?16:W-16, al=side===0?"left":"right";
         ctx.textAlign=al; ctx.font="700 12px Georgia,'Times New Roman',serif"; ctx.fillStyle=sspFarbe(side);
@@ -29057,7 +29136,7 @@
       tafel([{text:"SANDSACK-SCHICHT",font:"700 13px 'RaniraSeason',Georgia,serif",farbe:"#d6ac36"},
         {text:"Alle gleichzeitig: je zwei an Station 1 (35 kg, 24 m), 2 (80 kg, 16 m) und 3 (115 kg, 8 m über die Rampe)."},
         {text:"Ablegen und kurz rasten, durchpowern oder direkt in die Hand geben — und jeder darf die Station wechseln."},
-        {text:Math.round(sz.T)+" Sekunden. Gewertet wird Silo-kg.",farbe:"rgba(200,206,218,.75)"}],ein(sz.t/SSP_AUFTAKT,0.12));
+        {text:Math.round(sz.T)+" Sekunden. "+(ghSchichtModus()==="solo"?"Gewertet werden Solo-Duelle: Slot gegen Slot nach dem Beitrag zum Silo-kg.":"Gewertet wird der Team-Score: Silo-kg."),farbe:"rgba(200,206,218,.75)"}],ein(sz.t/SSP_AUFTAKT,0.12));
     } else if(abschnitt==="aufstellung"){
       const z=[{text:"STARTAUFSTELLUNG — die Stärksten an Station 3",font:"700 12px 'RaniraSeason',Georgia,serif",farbe:"#d6ac36"}];
       sz.seiten.forEach(S=>z.push({text:sspTeam(S.side)+": "+[2,1,0].map(s=>"S"+(s+1)+" "+(S.traeger.filter(x=>x.start===s).map(x=>sspName(x.u)).join(" & ")||"—")).join(" · "),
@@ -29065,10 +29144,10 @@
       z.push({text:"Danach wählt jeder selbst — nach Gespür (Auffassungsgabe).",farbe:"rgba(200,206,218,.75)"});
       tafel(z,ein((sz.t-SSP_AUFTAKT)/SSP_AUFSTELLUNG,0.1));
     } else if(abschnitt==="schluss"){
-      const s=sz.sieger, p=(sz.t-sz.schlussVon)/SSP_SCHLUSS;
-      tafel([{text:"SCHICHTENDE — "+sspTeam(s).toUpperCase()+" GEWINNT",font:"700 13px 'RaniraSeason',Georgia,serif",farbe:sspFarbe(s)},
+      const s=sz.sieger, p=(sz.t-sz.schlussVon)/SSP_SCHLUSS, gs=ghSchichtStand(Infinity);
+      tafel([{text:s==null?"SCHICHTENDE — UNENTSCHIEDEN"+(gs.modus==="solo"?" · "+gs.text+" Duelle":""):"SCHICHTENDE — "+sspTeam(s).toUpperCase()+" GEWINNT"+(gs.modus==="solo"?" · "+gs.text+" Duelle":""),font:"700 13px 'RaniraSeason',Georgia,serif",farbe:s==null?"#e9edf5":sspFarbe(s)},
         {text:"Silo "+Math.round(stand.kg[0])+" : "+Math.round(stand.kg[1])+" kg  ·  Säcke "+stand.saecke[0]+" : "+stand.saecke[1]+"  ·  Arbeitswert "+Math.round(stand.aw[0])+" : "+Math.round(stand.aw[1])},
-        {text:"Wertung: Silo-kg — die tatsächlich transportierten Kilogramm (Chris' Entscheidung, Task #74).",farbe:"rgba(200,206,218,.7)"}],Math.min(1,p/0.1));
+        {text:gs.modus==="solo"?"Wertung: Solo-Duelle — Slot gegen Slot nach dem Beitrag zum Silo-kg, Gleichstand = Remis.":"Wertung: Team-Score — Silo-kg, die tatsächlich transportierten Kilogramm.",farbe:"rgba(200,206,218,.7)"}],Math.min(1,p/0.1));
     }
     teamFeierEffekte(side=>({x:side===0?geo.xSilo+SSP_SILO_B/2:W-geo.xSilo-SSP_SILO_B/2, y:SSP_REIHE_Y0+20}));
   }
@@ -34760,7 +34839,7 @@
     // WEG C PARALLEL (Stufe 3): eigene Unterzeile, nur mit gebauter Flag-10-Szene.
     const parHud=BB().heben&&!!SANDSACK_PAR_SZENE;
     if(sd)sd.textContent=parHud
-      ? "Alle gleichzeitig an drei Stationen, 150-s-Schicht — Silo-kg"
+      ? "Alle gleichzeitig an drei Stationen, 150-s-Schicht — "+(ghSchichtModus()==="solo"?"Solo-Duelle nach Silo-kg":"Silo-kg")
       : BB().heben
       ? "Reißen und Stoßen, je drei Versuche — Duell um Duell"
       : BB().fechten
@@ -34823,7 +34902,7 @@
     // Bauchbinde, Bug und Endstand die Einheit des Tages, nicht "Punkte" (die stehen nur noch in
     // der Wertungstabelle, Spalte Pkt).
     // WERTUNGSMODUS (28.11.): die Kopfzeile nennt den Modus wie der Banner (buehneEinheitLabel()).
-    document.getElementById("klsuffix").textContent=parHud?"Silo-kg":wmAnders(buehneDisc)?buehneEinheitLabel(BB())
+    document.getElementById("klsuffix").textContent=parHud?ghWertungWort():wmAnders(buehneDisc)?buehneEinheitLabel(BB())
       :wmMarke(buehneDisc,BB().gauntlet?"Verbliebene":BB().wettessen?wettessenMenuWahl.n:BB().duell?buehneEinheitBasis(BB()):"Punkte");
     // GENERALISIERT (22.09.): `u.runden.length` statt der festen `BB().rundenN` -- fuer jede
     // Nicht-Gauntlet-Disziplin ist das bit-identisch (`baueHebenDuelle()`/der generische
@@ -34890,8 +34969,8 @@
     } else if(parHud){
       // WEG C PARALLEL: SILO-KG im Bild (abgelieferte Kilogramm bis zur gezeigten Zeit) —
       // Chris' Entscheidung (Task #74): Silo-kg, nicht Arbeitswert.
-      const st=sspStand();
-      document.getElementById("score").textContent=Math.round(st.kg[0])+" : "+Math.round(st.kg[1]);
+      // DIE SCHICHT (29.11.): Stand im gewaehlten Mass (Team-Score = Silo-kg, Solo-Duelle = Slot gegen Slot), wie Banner und Buchung.
+      document.getElementById("score").textContent=ghSchichtStand(done?Infinity:Math.max(0,sspTau(SANDSACK_PAR_SZENE))).text;
     } else if(BB().heben){
       // Der Punktestand zaehlt GEWONNENE DUELLE, wie Chris es wollte — bei sechs Slots
       // also bis 6:0, und ein 3:3 ist moeglich. Entschieden wird es dann ueber die
@@ -43667,14 +43746,15 @@
         if(apb0){apb0.textContent="Gauntlet, "+jeSeiteVon(disc)+" gegen "+jeSeiteVon(disc)+"."; apb0.title=apb0.textContent;}
         const pl0=document.querySelector(".planzeile b");
         if(pl0)pl0.textContent="Gauntlet";
-      } else if(BB().heben&&BUEHNE_FLAGS.gewichthebenSandsack===10){
+      } else if(BB().heben&&ghSandsackFlag()===10){
         // WEG C PARALLEL (Stufe 3): die Sandsack-Schicht statt sechs Hantel-Duellen — eigener
         // Plantext, nur mit Flag 10.
         k.appendChild(el("b",null,"Sandsack-Schicht"));
         k.appendChild(el("p",null,"Alle gleichzeitig, 150 Sekunden: Station 1 trägt 35-kg-Säcke über 24 m, "+
           "Station 2 80 kg über 16 m, Station 3 115 kg über 8 m und die Rampe. Startaufstellung nach Kraft, "+
           "danach wählt jeder selbst (Gespür): ablegen und rasten, durchpowern, direkt übergeben oder die "+
-          "Station wechseln. Gewertet wird Silo-kg — die tatsächlich transportierten Kilogramm."));
+          "Station wechseln. "+(ghSchichtModus()==="solo"?"Gewertet werden Solo-Duelle: Slot gegen Slot nach dem Beitrag zum Silo-kg, Gleichstand ist Remis."
+            :"Gewertet wird der Team-Score: Silo-kg, die tatsächlich transportierten Kilogramm.")));
         box.appendChild(k);
         const apw=document.getElementById("arenaplan");
         if(apw){apw.textContent="Sandsack-Schicht, "+jeSeiteVon(disc)+" gegen "+jeSeiteVon(disc)+", drei Stationen."; apw.title=apw.textContent;}
@@ -65357,8 +65437,32 @@
       const p=done?1:(buehneQueue.length?kl01(buehneZeiger/buehneQueue.length):0);
       basis.fortschritt=p;
       { const bs=buehneStand(); basis.seiten=bs&&Number.isFinite(bs.a)&&Number.isFinite(bs.b)?[bs.a,bs.b]:null; }
+      // DIE SCHICHT (29.11.): Fortschritt = Schichtzeit, Wertungsmodus und Duelle (Slot gegen Slot) im Mass der Buchung (ghSchichtStand).
+      // Die Tragenote (`u.summe`) steht erst am Ende: bis dahin Fortschritt 0 und Art "stand" (das HUD zeigt die Erwartung), kein Spoiler.
+      const schicht=!!(art.heben&&SANDSACK_PAR_SZENE);
+      if(schicht){
+        const sz=SANDSACK_PAR_SZENE, tau=done?sz.T:Math.max(0,sspTau(sz));
+        basis.fortschritt=done?1:kl01(tau/Math.max(1,sz.T));
+        basis.gewichthebenFormat="schicht";
+        const gs=ghSchichtStand(done?Infinity:tau);
+        basis.wertungsModus=gs.modus;
+        if(gs.modus==="solo"){
+          const F=SANDSACK_PAR_FILM, G=ghSchichtGutschrift(F), slotKg=[0,1].map(sd=>{ const m=new Map(); F.seiten[sd].traeger.forEach((tr,i)=>{ const sl=tr.u&&tr.u.schichtSlot;
+            if(sl!=null)m.set(sl,{n:tr.u.n,kg:Math.round(G[sd].filter(g=>g.i===i&&(done||g.t<=tau+1e-9)).reduce((x,g)=>x+g.kg,0))}); }); return m; });
+          basis.duelle=[...slotKg[0].keys()].filter(k=>slotKg[1].has(k)).sort((x,y)=>x-y).map(k=>{
+            const A=slotKg[0].get(k), B=slotKg[1].get(k), r=A.kg>B.kg?1:A.kg<B.kg?0:0.5, begonnen=done||A.kg>0||B.kg>0;
+            return {brett:k, a:[A.n], b:[B.n], status:done?"fertig":begonnen?"live":"offen", dran:false, stand:[A.kg,B.kg], punkte:begonnen?r:null, label:"Slot "+(k+1)}; });
+        }
+      }
       for(const u of TEILNEHMER){
         const n=u.runden?u.runden.length:0, eigen=n>0?kl01(((u.aktuell??-1)+1)/n):p;
+        if(schicht){
+          const sv=sspSichtbar(u);
+          basis.spieler.push({n:u.n, seite:u.side, wert:done?(u.summe||0):0, fortschritt:done?1:0, art:"stand", brett:u.schichtSlot==null?null:u.schichtSlot, live:null,
+            gs:{kg:Math.round(sv.beitrag), slot:u.schichtSlot==null?null:u.schichtSlot, station:u.parStation==null?null:u.parStation,
+              stationen:(sv.stationen||[]).map(x=>x+1), wechsel:sv.wechsel||0, saecke:Math.round((sv.saecke||0)*10)/10}});
+          continue;
+        }
         // Gewichtheben: `u.summe` ist der fertige Zweikampf (in bauBuehne gerechnet) -- live zaehlt nur das Gezeigte.
         const wert=art.heben?(eigen>=1||done?(u.summe||0):hebenSichtbareSumme(u)):(u.summe||0);
         // Breaking (Tag-Team): der Peiniger punktet in den Runden des Gegners -- der Fortschritt ist der der Kette.
@@ -67158,7 +67262,7 @@
         // WEG C PARALLEL (Stufe 3): Silo-kg im Bild (sspStand(), Chris' Entscheidung Task #74),
         // Praefix "kg".
         : (BB().heben&&SANDSACK_PAR_SZENE)
-        ? (()=>{ const st=sspStand(); return "kg "+Math.round(st.kg[0])+" : "+Math.round(st.kg[1]); })()
+        ? (()=>{ const st=ghSchichtStand(done?Infinity:Math.max(0,sspTau(SANDSACK_PAR_SZENE))); return (st.modus==="solo"?"Duelle ":"kg ")+st.text; })()
         : BB().heben
         ? ("KG "+Math.round(TEILNEHMER.filter(x=>x.side===0).reduce((a,x)=>a+hebenSichtbareSumme(x),0))+" : "+
            Math.round(TEILNEHMER.filter(x=>x.side===1).reduce((a,x)=>a+hebenSichtbareSumme(x),0)))
@@ -67947,9 +68051,10 @@
       // WEG C PARALLEL (Stufe 3): SILO-KG im Bild (Chris' Entscheidung, Task #74 — nicht mehr
       // Arbeitswert). Nach `done` der Sieger der Mechanik (Silo-kg, dann Saecke, dann Los) —
       // auch wenn die gerundeten Zahlen gleich aussehen.
-      const st=sspStand(), a=Math.round(st.kg[0]), b=Math.round(st.kg[1]);
-      const sieger=done?SANDSACK_PAR_SZENE.sieger:(st.kg[0]===st.kg[1]?null:(st.kg[0]>st.kg[1]?0:1));
-      return {a,b,sieger,text:a+" : "+b+(a===b&&done?" (knapp, "+(st.kg[0]-st.kg[1]).toFixed(1).replace(".",",")+")":"")};
+      // DIE SCHICHT (29.11., EIN MASS): Team-Score = Silo-kg, Solo-Duelle = Slot gegen Slot; Gleichstand = Remis (kein Los).
+      const st=ghSchichtStand(done?Infinity:Math.max(0,sspTau(SANDSACK_PAR_SZENE))), a=st.a, b=st.b;
+      const sieger=a===b?null:(a>b?0:1);
+      return {a,b,sieger,text:st.text};
     }
     if(art.heben){
       // Beide Duellanten fertig (hebenDuellEntschieden(), Konzept team-publikum-feiermomente
@@ -67981,7 +68086,7 @@
   // meinen -- dieselben vier Zweige, dieselben `art.*`-Flags, die buehneStand() zwei
   // Funktionen oberhalb schon kennt. Reiner Textbaustein fuer den Sieger-Banner.
   function buehneEinheitLabel(art){
-    if(art.heben&&SANDSACK_PAR_SZENE)return "Silo-kg";
+    if(art.heben&&SANDSACK_PAR_SZENE)return ghSchichtModus()==="solo"?WM_TEXT.solo:"Silo-kg";
     // WERTUNGSMODUS (28.11.): der Banner nennt den Modus ("3 : 3 · Solo-Duelle", "287 : 271 · kg · Team-Score").
     if(wmAnders(buehneDisc))return wmMarke(buehneDisc,wmBuehneStand().einheit);
     return wmMarke(buehneDisc,buehneEinheitBasis(art));
@@ -67989,10 +68094,10 @@
   // BANNER MIT MODUS (28.11.): "UNENTSCHIEDEN — 3 : 3 · Solo-Duelle" bzw. "… SIEGER — 2432 : 1803 kg · Team-Score". Ohne Modus
   // (Disziplin ausserhalb der Tabelle) wie bisher "Stand · Einheit".
   function wmBuehneBanner(sieger,stand){
-    const art=BB(), m=(art.heben&&SANDSACK_PAR_SZENE)?null:wertungsModusVon(buehneDisc);
+    const art=BB(), m=(art.heben&&SANDSACK_PAR_SZENE)?ghSchichtModus():wertungsModusVon(buehneDisc);
     if(!m)return siegerBannerText(sieger,stand.text,buehneEinheitLabel(art));
     if(m==="solo")return siegerBannerText(sieger,stand.text,WM_TEXT.solo);
-    const basis=wmAnders(buehneDisc)?wmBuehneStand().einheit:buehneEinheitBasis(art);
+    const basis=(art.heben&&SANDSACK_PAR_SZENE)?"kg":wmAnders(buehneDisc)?wmBuehneStand().einheit:buehneEinheitBasis(art);
     return siegerBannerText(sieger,stand.text+(basis?" "+basis:""),WM_TEXT.team);
   }
   function buehneEinheitBasis(art){
@@ -75968,6 +76073,13 @@
       // dieser Zweig exakt das bisherige Ergebnis — SANDSACK_WEGC ist dann immer null.
       if(SANDSACK_WEGC){
         const wegc=SANDSACK_WEGC;
+        // DIE SCHICHT (29.11., Flag 10 bzw. Umschlag `gewichthebenFormat:"schicht"`): EIN MASS -- Team-Score = Silo-kg je Seite, Solo-Duelle =
+        // gewonnene Slot-Duelle; Gleichstand = Remis (kein Los, kein kg-Tiebreak). Dieselbe Funktion wie Kopf und Endstand (ghSchichtStand).
+        if(SANDSACK_PAR_FILM){
+          const st=ghSchichtStand(Infinity);
+          M.zurueck(g);
+          return {disziplin:bd, seiten:[st.a,st.b], boxscore, gewichthebenFormat:"schicht", wertungsModus:st.modus, kg:st.kg.slice(), sandsackWegC:wegc};
+        }
         M.zurueck(g);
         return {disziplin:bd, seiten:wegc.seiten.slice(), boxscore, gesamtKg:wegc.abgeliefertKg.slice(), sandsackWegC:wegc};
       }
@@ -76008,6 +76120,33 @@
     // NACHT-PAKET-SCHALTER (s. BUEHNE_FLAGS): setzt nur bekannte Schluessel mit Zahlenwert,
     // gibt den Stand zurueck; ohne Argument nur lesen. Gleiche Schnittstelle wie auf den
     // Speed-Schach-/Wettessen-Zweigen.
+    // DIE SCHICHT (29.11.) -- MESSHEBEL, Muster `basketballFormat`: `gewichthebenFormat("schicht"|"standard"|{wertung:"team"|"solo"}|null)`.
+    // "schicht" = die Sandsack-Schicht fuer jedes Gewichtheben-Spiel, "standard" = sechs Hantel-Duelle, Objekt = Schicht mit
+    // Wertungsmodus (`wertung`), null = Kader-Umschlag (`formatByDisciplineId.gewichthebenFormat`). Liefert den vorherigen Stand.
+    // Baut neu auf, wenn Gewichtheben gerade gezeigt wird (Sichtpruefung).
+    gewichthebenFormat:(m)=>{
+      const vorher={explizit:GH_FORMAT_EXPLIZIT,wertung:GH_WM_EXPLIZIT};
+      GH_WM_EXPLIZIT=null;
+      if(m==null){ GH_FORMAT_EXPLIZIT=null; if(GH_JE_SEITE_VORHER!=null){ BUEHNE_ART.gewichtheben.jeSeite=GH_JE_SEITE_VORHER; GH_JE_SEITE_VORHER=null; } }
+      else if(m==="standard"||m==="hantel"||m==="aus")GH_FORMAT_EXPLIZIT="standard";
+      else if(m==="schicht")GH_FORMAT_EXPLIZIT="schicht";
+      else if(typeof m==="object"){
+        GH_FORMAT_EXPLIZIT="schicht"; if(m.wertung==="team"||m.wertung==="solo")GH_WM_EXPLIZIT=m.wertung;
+        // `jeSeite`: Kadergroesse der Anzeige (Sichtpruefung), null/Aufruf mit null stellt sie zurueck.
+        if(m.jeSeite){ if(GH_JE_SEITE_VORHER==null)GH_JE_SEITE_VORHER=BUEHNE_ART.gewichtheben.jeSeite; BUEHNE_ART.gewichtheben.jeSeite=m.jeSeite; }
+      }
+      if(disc==="gewichtheben"&&!running&&!(typeof sondenAktiv!=="undefined"&&sondenAktiv)){ try{ reset(); }catch(e){} }
+      return vorher;
+    },
+    // Lesesonde (Tests, Sichtpruefung): der Stand der Schicht im gewaehlten Mass, Beitraege je Spieler. Read-only.
+    gewichthebenSchichtStand:()=>{
+      const F=SANDSACK_PAR_FILM; if(!F)return null;
+      const st=ghSchichtStand(Infinity), G=ghSchichtGutschrift(F);
+      return {modus:st.modus,seiten:[st.a,st.b],text:st.text,kg:st.kg,paare:st.paare||null,sieger:ghSchichtSieger(),
+        spieler:F.seiten.flatMap((S,side)=>S.traeger.map((tr,i)=>({n:tr.u.n,seite:side,slot:tr.u.schichtSlot??null,
+          kg:+G[side].filter(g=>g.i===i).reduce((a,g)=>a+g.kg,0).toFixed(3),station:tr.start+1,eig:tr.u.eig}))),
+        lieferungKg:F.seiten.map(S=>S.lieferungen.reduce((a,l)=>a+l.kg,0)),T:F.T};
+    },
     // KALIBRIERHEBEL Weg C (nur Messlaeufe): setzt bekannte Schluessel, gibt den Stand zurueck.
     sandsackWegCKalib:(neu)=>{
       if(neu&&typeof neu==="object")for(const k of Object.keys(SANDSACK_WEGC_KONF))
@@ -77932,7 +78071,7 @@
             ...(o.buehneDiag&&istBuehne(dId)?{buehne:buehneDiagVon(dId,o.haltungEV||0)}:{}),
             // SEITEN-DIAGNOSE (29.11., BUEHNE MEHR INHALT, Anker-Messung): der Mannschaftsstand nach Spielende, wie ihn die Arena
             // zeigt und spieleBuehne*() bucht (buehneStand(), im abweichenden Wertungsmodus wmBuehneStand()). Nur lesend.
-            ...(o.seitenDiag&&istBuehne(dId)?{seiten:(()=>{const st=buehneStand(); return [st.a,st.b];})()}:{}),
+            ...(o.seitenDiag&&istBuehne(dId)?{seiten:(()=>{ if(SANDSACK_PAR_FILM&&SANDSACK_WEGC){ const g=ghSchichtStand(Infinity); return [g.a,g.b]; } const st=buehneStand(); return [st.a,st.b];})()}:{}),
             // CLIMBING-CANYON (Bau 18.11.): Wartezeiten, Wege, Hilfen je Rennen -- nur mit
             // \`o.canyonDiag\`; ohne die Option fehlt das Feld (Rueckgabe byte-identisch).
             ...(o.canyonDiag&&bahnCanyonAktiv&&canyonLetzteMessung?{canyon:JSON.parse(JSON.stringify(canyonLetzteMessung))}:{}),

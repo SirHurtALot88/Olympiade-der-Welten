@@ -389,7 +389,10 @@ export default function ArenaHudErlebnis({
     return typeof d?.playerCount === "number" ? d.playerCount : null;
   }, [gameState.seasonState?.disciplineSchedule, gameState.disciplines, matchdayId, disc]);
   const ppSkala = useMemo(() => ppSkalaModus(gameState, matchdayId), [gameState, matchdayId]);
-  const regel: "alt" | "neu" | "defense" | "rollen" | "shootout" = useMemo(() => {
+  const schichtAktiv = disc === "gewichtheben" && stand?.gewichthebenFormat === "schicht";
+  const regel: "alt" | "neu" | "defense" | "rollen" | "shootout" | "schicht" = useMemo(() => {
+    // GEWICHTHEBEN „DIE SCHICHT“ (29.11.): eigene Referenz und Anker; bis der Format-Stempel den Umschlag setzt, sagt es der Motor selbst.
+    if (disc === "gewichtheben") return schichtAktiv ? "schicht" : "neu";
     // HOCKEY-SHOOTOUT (29.11., lib/resolve/hockey-modus.ts): eigene Referenz, eigene Anker.
     if (disc === "hockey") return hockeyRegelFuer(gameState, matchdayId);
     if (disc === "basketball") return basketballFormatFuer(gameState, matchdayId);
@@ -403,7 +406,7 @@ export default function ArenaHudErlebnis({
     // BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): ein Block -> alte Referenz und Anker.
     if (istBuehneInhaltDisziplin(disc)) return buehneInhaltFuer(gameState, disc, matchdayId) === "alt" ? "alt" : "neu";
     return "neu";
-  }, [gameState, matchdayId, disc]);
+  }, [gameState, matchdayId, disc, schichtAktiv]);
   const modus = useMemo(() => wertungsModusFuer(gameState, disc, matchdayId), [gameState, disc, matchdayId]);
   /** Eignung der Eingesetzten der ganzen Liga (je Team die besten n): die Gruppe, in der die Lage einer Eignung gemessen wird. */
   const gruppe = useMemo(() => {
@@ -442,7 +445,7 @@ export default function ArenaHudErlebnis({
       const schluessel = `${eignung ?? "?"}|${torwart ? 1 : 0}`;
       const alt = erwartungCache.current.get(schluessel);
       if (alt) return alt;
-      const quantile = arenaPpsQuantile(disc, playerCount, arenaPpsRolle(disc, torwart, regel), regel === "alt" ? "alt" : regel === "shootout" ? "shootout" : "neu");
+      const quantile = arenaPpsQuantile(disc, playerCount, arenaPpsRolle(disc, torwart, regel), regel === "alt" ? "alt" : regel === "shootout" ? "shootout" : regel === "schicht" ? "schicht" : "neu");
       const lage = eignung == null ? 0.5 : eignungsLage(eignung, gruppe);
       const e = quantile
         ? erwartungAusEignung({ lage, rho: rangtreueFuer(disc), quantile, ppAusWert: (w) => ppAusWert(w, torwart) })
@@ -542,6 +545,15 @@ export default function ArenaHudErlebnis({
         x.duellLabel = duell?.label ?? null;
         x.dran = h.dran;
         x.wartet = !h.dran && h.schuesse + h.twSchuesse === 0 && !stand.done && stand.fortschritt > 0;
+      } else if (s.gs) {
+        // GEWICHTHEBEN „DIE SCHICHT“ (29.11.): Beitrag zum Silo-kg (ganze kg, wie der Boxscore), Stationspfad, Wechsel; im Solo-Modus das Slot-Duell.
+        const g = s.gs;
+        const pfad = g.stationen.length ? g.stationen.join("→") : String(g.station ?? "?");
+        x.zeile = <><b className="t">{g.kg}</b> kg · Station {pfad}{g.wechsel ? <> · {g.wechsel}× gewechselt</> : null}</>;
+        if (duell) {
+          const ergebnis = duell.status === "fertig" && duell.punkte != null ? ((duell.punkte > 0.5) === (x.seite === 0) ? " · gewonnen" : duell.punkte === 0.5 ? " · remis" : " · verloren") : "";
+          x.duellLabel = `${duell.label ?? "Slot"}${ergebnis}`;
+        }
       } else if (duell) {
         const gegner = (x.seite === 0 ? duell.b : duell.a).join(" & ");
         const eigen = duell.stand ? (x.seite === 0 ? duell.stand : [duell.stand[1], duell.stand[0]]) : null;
@@ -574,7 +586,7 @@ export default function ArenaHudErlebnis({
     }
     // Stand und Ergebnis
     const zahlen = stand.seiten ?? parseStand(stand.stand);
-    const mass = hudWertungsMass(disc, stand.wertungsModus ?? modus, playerCount, istPod, stand.hockeyModus ?? (regel === "shootout" ? "shootout" : null));
+    const mass = hudWertungsMass(disc, stand.wertungsModus ?? modus, playerCount, istPod, stand.hockeyModus ?? (regel === "shootout" ? "shootout" : null), stand.gewichthebenFormat ?? (regel === "schicht" ? "schicht" : null));
     let e1: [number, number] | null = null;
     if (zahlen && !istPod) {
       const [a, b] = zahlen;
@@ -585,6 +597,8 @@ export default function ArenaHudErlebnis({
       const anders = !!(stand.wertungsModus && WERTUNGS_MODUS_TABELLE[disc] && stand.wertungsModus !== WERTUNGS_MODUS_TABELLE[disc]!.heute);
       // HOCKEY-SHOOTOUT (29.11.): Margen des Shootouts (Tore bzw. gewonnene Duelle), wie die Buchung (legacy-matchday-resolve-engine).
       const shootout = disc === "hockey" && (stand.hockeyModus === "shootout" || regel === "shootout");
+      // GEWICHTHEBEN „DIE SCHICHT“ (29.11.): Margen in kg (Team-Score) bzw. gewonnenen Duellen (Solo-Duelle).
+      const schicht = disc === "gewichtheben" && (stand.gewichthebenFormat === "schicht" || regel === "schicht");
       e1 = berechneDuellErgebnisE1({
         disciplineId: disc,
         playerCount,
@@ -593,7 +607,7 @@ export default function ArenaHudErlebnis({
         seiten: [a, b],
         leistungEigen: mittel(0),
         leistungGegner: mittel(1),
-        variante: shootout ? ((stand.wertungsModus ?? modus) === "solo" ? "shootoutSolo" : "shootout") : anders ? "modusAnders" : undefined,
+        variante: schicht ? ((stand.wertungsModus ?? modus) === "solo" ? "schichtSolo" : "schicht") : shootout ? ((stand.wertungsModus ?? modus) === "solo" ? "shootoutSolo" : "shootout") : anders ? "modusAnders" : undefined,
       }).ergebnis;
     }
     // Am Ende steht das gebuchte Ergebnis da (gezeigt = gebucht), sobald es vorliegt.

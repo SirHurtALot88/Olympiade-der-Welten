@@ -51,6 +51,8 @@ export type HudMotorSpieler = {
   } | null;
   /** Hockey-Shootout (29.11.): Tore, Schuesse, Schussqualitaet (xG) und Torwart-Zahlen auf dem gezeigten Stand. */
   hs?: { tore: number; schuesse: number; xg: number; paraden: number; gegentore: number; twSchuesse: number; dran: boolean } | null;
+  /** Gewichtheben „Die Schicht“ (29.11.): Beitrag zum Silo-kg (ganze kg, wie der Boxscore), Slot, Start- und Stationspfad, Wechsel, Saecke. */
+  gs?: { kg: number; slot: number | null; station: number | null; stationen: number[]; wechsel: number; saecke: number } | null;
 };
 
 export type HudMotorDuell = {
@@ -93,6 +95,8 @@ export type HudMotorStand = {
   zeitMass?: boolean;
   /** Hockey (29.11.): "shootout", wenn der Spieltag als Shootout laeuft. */
   hockeyModus?: "shootout";
+  /** Gewichtheben (29.11.): "schicht", wenn der Spieltag als Sandsack-Schicht laeuft. */
+  gewichthebenFormat?: "schicht";
 };
 
 /** Regel fuer den Zustand (Chris' Mockup 28.11., Empfehlung uebernommen). */
@@ -330,7 +334,16 @@ export function hudWertungsMass(
   istPod: boolean,
   /** Hockey (29.11.): "shootout" -> der Satz des Shootouts (Mockup public/mockups/hockey-shootout-29-11.html). */
   hockeyModus?: "shootout" | null,
+  /** Gewichtheben (29.11.): "schicht" -> der Satz der Sandsack-Schicht. */
+  gewichthebenFormat?: "schicht" | null,
 ): HudWertungsMass {
+  if (disciplineId === "gewichtheben" && gewichthebenFormat === "schicht") {
+    return modus === "team"
+      ? { art: "summe", zeichen: "Σ", marke: "Team-Score",
+          satz: "Die Schicht: alle gleichzeitig an drei Stationen, 150 Sekunden. Es zählt das Silo-kg des Teams, also die tatsächlich transportierten Kilogramm. Gleiche Summe = Unentschieden." }
+      : { art: "duell", zeichen: "1v1", marke: "Solo-Duelle",
+          satz: "Die Schicht: Slot gegen Slot nach dem eigenen Beitrag zum Silo-kg (ganze kg, wie im Boxscore). Gleich viele kg = Remis, ein Duell zählt dann ½." };
+  }
   if (disciplineId === "hockey" && hockeyModus === "shootout") {
     return modus === "solo"
       ? { art: "duell", zeichen: "1v1", marke: "Solo-Duelle",

@@ -1922,6 +1922,266 @@
             "n": 200
           }
         }
+      },
+      "duellSchicht": {
+        "margeQuelle": "marge",
+        "knoten": [
+          44.75,
+          90,
+          150,
+          338,
+          460,
+          686,
+          875,
+          1162,
+          1463,
+          1895,
+          2428.5,
+          2738.5,
+          2886.125
+        ],
+        "lP5": 0.333,
+        "lP50": 1.417,
+        "lP95": 3.343,
+        "n": 1193,
+        "feldgroessen": {
+          "2": {
+            "knoten": [
+              35,
+              70,
+              115,
+              195,
+              275,
+              380,
+              470,
+              620,
+              814,
+              1127,
+              1703,
+              1860,
+              1907.625
+            ],
+            "n": 238,
+            "lP5": 0.345,
+            "lP50": 1.32,
+            "lP95": 3.326
+          },
+          "3": {
+            "knoten": [
+              49.625,
+              70,
+              150,
+              240,
+              345,
+              460,
+              575,
+              735,
+              899.5,
+              1170,
+              1738,
+              1930,
+              2010
+            ],
+            "n": 238,
+            "lP5": 0.318,
+            "lP50": 1.548,
+            "lP95": 3.45
+          },
+          "4": {
+            "knoten": [
+              44.75,
+              119.25,
+              150,
+              338,
+              460,
+              686,
+              875,
+              1162,
+              1463,
+              1895,
+              2428.5,
+              2738.5,
+              2886.125
+            ],
+            "n": 240,
+            "lP5": 0.261,
+            "lP50": 1.136,
+            "lP95": 3.066
+          },
+          "5": {
+            "knoten": [
+              44.25,
+              144.75,
+              240,
+              505,
+              726,
+              1092,
+              1295,
+              1542,
+              2012.5,
+              2496,
+              2958,
+              3420.25,
+              3880.25
+            ],
+            "n": 238,
+            "lP5": 0.55,
+            "lP50": 1.373,
+            "lP95": 2.515
+          },
+          "6": {
+            "knoten": [
+              45,
+              90,
+              254,
+              507,
+              760,
+              1075,
+              1385,
+              1814,
+              2186,
+              2819,
+              3351,
+              3919.5,
+              4269
+            ],
+            "n": 239,
+            "lP5": 0.333,
+            "lP50": 1.417,
+            "lP95": 3.343
+          }
+        },
+        "abgeleitet": "29.11. Gewichtheben Die Schicht (docs/design/gewichtheben-schicht-bau-29-11.md): aus dem Motor gemessen, scripts/miss-gewichtheben-schicht-anker.mjs 48 (Kader-Familie live-save, Saatstrom 500000, OLY_FORM_MODUS=echt): Marge in Silo-kg (Team-Score); Leistungs-Anker lP5/lP50/lP95 aus duell (Hantel-Duell) uebernommen, die C2-Anker legen die PP beider Formate auf dieselbe Skala"
+      },
+      "duellSchichtSolo": {
+        "margeQuelle": "marge",
+        "knoten": [
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          4,
+          4,
+          4
+        ],
+        "lP5": 0.333,
+        "lP50": 1.417,
+        "lP95": 3.343,
+        "n": 942,
+        "feldgroessen": {
+          "2": {
+            "knoten": [
+              1,
+              1,
+              1,
+              1,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "n": 131,
+            "lP5": 0.345,
+            "lP50": 1.32,
+            "lP95": 3.326
+          },
+          "3": {
+            "knoten": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              2,
+              3,
+              3,
+              3,
+              3
+            ],
+            "n": 214,
+            "lP5": 0.318,
+            "lP50": 1.548,
+            "lP95": 3.45
+          },
+          "4": {
+            "knoten": [
+              1,
+              1,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              4,
+              4,
+              4
+            ],
+            "n": 169,
+            "lP5": 0.261,
+            "lP50": 1.136,
+            "lP95": 3.066
+          },
+          "5": {
+            "knoten": [
+              1,
+              1,
+              1,
+              1,
+              1.4,
+              3,
+              3,
+              3,
+              3,
+              3,
+              5,
+              5,
+              5
+            ],
+            "n": 229,
+            "lP5": 0.55,
+            "lP50": 1.373,
+            "lP95": 2.515
+          },
+          "6": {
+            "knoten": [
+              1,
+              1,
+              2,
+              2,
+              2,
+              2,
+              4,
+              4,
+              4,
+              4,
+              6,
+              6,
+              6
+            ],
+            "n": 199,
+            "lP5": 0.333,
+            "lP50": 1.417,
+            "lP95": 3.343
+          }
+        },
+        "abgeleitet": "29.11. Gewichtheben Die Schicht (docs/design/gewichtheben-schicht-bau-29-11.md): aus dem Motor gemessen, scripts/miss-gewichtheben-schicht-anker.mjs 48 (Kader-Familie live-save, Saatstrom 500000, OLY_FORM_MODUS=echt): Marge in gewonnenen Slot-Duellen (Solo-Duelle); Leistungs-Anker lP5/lP50/lP95 aus duell (Hantel-Duell) uebernommen, die C2-Anker legen die PP beider Formate auf dieselbe Skala"
       }
     },
     "hockey": {
