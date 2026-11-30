@@ -61216,6 +61216,13 @@
       const fg=ctx.createLinearGradient(gx,0,gx+gb,0); fg.addColorStop(0,"rgba(18,10,16,.15)"); fg.addColorStop(.5,"rgba(18,10,16,.72)"); fg.addColorStop(1,"rgba(18,10,16,.15)");
       ctx.fillStyle=fg; ctx.fillRect(gx,0,gb,WH);
     }
+    // Weltenden (lange Route): Randstreifen der ersten und letzten Wand nach aussen gezogen und abgedunkelt
+    if(LANG){
+      const w0=canyonSatzBild(0,"wand")||(canyonDa("wand")?canyonBild.wand:null), w1=canyonSatzBild(NG-1,"wand")||(canyonDa("wand")?canyonBild.wand:null);
+      const e1=(NG-1)*IX+CANYON_BILD.B;
+      if(w0){ ctx.drawImage(w0,0,0,40,WH,-160,0,160,WH); const g0=ctx.createLinearGradient(-160,0,0,0); g0.addColorStop(0,"rgba(18,10,16,.85)"); g0.addColorStop(1,"rgba(18,10,16,.1)"); ctx.fillStyle=g0; ctx.fillRect(-160,0,160,WH); }
+      if(w1){ ctx.drawImage(w1,CANYON_BILD.B-40,0,40,WH,e1,0,160,WH); const g1=ctx.createLinearGradient(e1,0,e1+160,0); g1.addColorStop(0,"rgba(18,10,16,.1)"); g1.addColorStop(1,"rgba(18,10,16,.85)"); ctx.fillStyle=g1; ctx.fillRect(e1,0,160,WH); }
+    }
     // Griffe: je Kletterer-Linie in der Farbe seines Weges (Einstiegswand), dazu Kraft-, Technik- und Ausdauerweg
     const griffLinie=(ax,ay,bx,by,n,blatt,saat)=>{ if(!canyonDa(blatt))return; let a=saat;
       for(let i=0;i<n;i++){ a=(Math.imul(a,1664525)+1013904223)>>>0; const q=(i+.5)/n, c=a%8;
