@@ -575,7 +575,7 @@ export function buildSpieltagsUebersicht(
         // leerer saveId zu zeigen, der spaeter (mit saveId) wieder eine andere Kulisse waehlte.
         wertungsModus: isViererPodDiscipline(slot.disciplineId)
           ? null
-          : (gespielt ? homeRow?.wertungsModus ?? awayRow?.wertungsModus ?? null : null) ?? wertungsModusFuer(gameState, slot.disciplineId),
+          : (gespielt ? homeRow?.wertungsModus ?? awayRow?.wertungsModus ?? null : null) ?? wertungsModusFuer(gameState, slot.disciplineId, matchdayId),
         kulisse: options?.saveId
           ? waehleKulisseAnzeige({
               disciplineId: slot.disciplineId,

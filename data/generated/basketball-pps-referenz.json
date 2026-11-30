@@ -116,5 +116,108 @@
    },
    "demoKaderMedianFuerDriftpruefung": 15.98
   }
- }
+ },
+ "feldgroessenDreier": {
+  "2": {
+   "n": 2,
+   "iMittel": 46.135,
+   "iKrass": 88.176,
+   "quantile": {
+    "p1": 5.54,
+    "p5": 8.317,
+    "p10": 10.799,
+    "p25": 24.085,
+    "p50": 46.135,
+    "p75": 63.02,
+    "p90": 75.264,
+    "p95": 81.516,
+    "p99": 87.462,
+    "p99_5": 88.176,
+    "p99_9": 89.238
+   },
+   "spielerwerte": 960,
+   "fixtures": 240
+  },
+  "3": {
+   "n": 3,
+   "iMittel": 27.045,
+   "iKrass": 58.443,
+   "quantile": {
+    "p1": 2.632,
+    "p5": 4.888,
+    "p10": 6.8,
+    "p25": 14.108,
+    "p50": 27.045,
+    "p75": 39.59,
+    "p90": 48.151,
+    "p95": 52.995,
+    "p99": 57.533,
+    "p99_5": 58.443,
+    "p99_9": 59.669
+   },
+   "spielerwerte": 1440,
+   "fixtures": 240
+  },
+  "4": {
+   "n": 4,
+   "iMittel": 26.26,
+   "iKrass": 58.315,
+   "quantile": {
+    "p1": 2.631,
+    "p5": 4.819,
+    "p10": 6.669,
+    "p25": 14.32,
+    "p50": 26.26,
+    "p75": 37.898,
+    "p90": 47.01,
+    "p95": 52.203,
+    "p99": 57.455,
+    "p99_5": 58.315,
+    "p99_9": 59.183
+   },
+   "spielerwerte": 1920,
+   "fixtures": 240
+  },
+  "5": {
+   "n": 5,
+   "iMittel": 13.365,
+   "iKrass": 29.21,
+   "quantile": {
+    "p1": 1.03,
+    "p5": 1.88,
+    "p10": 3.02,
+    "p25": 7.148,
+    "p50": 13.365,
+    "p75": 19.32,
+    "p90": 23.86,
+    "p95": 26.173,
+    "p99": 28.92,
+    "p99_5": 29.21,
+    "p99_9": 29.824
+   },
+   "spielerwerte": 2400,
+   "fixtures": 240
+  },
+  "6": {
+   "n": 6,
+   "iMittel": 12.925,
+   "iKrass": 29.11,
+   "quantile": {
+    "p1": 1.076,
+    "p5": 2.06,
+    "p10": 3.41,
+    "p25": 7.48,
+    "p50": 12.925,
+    "p75": 18.703,
+    "p90": 23.392,
+    "p95": 25.691,
+    "p99": 28.76,
+    "p99_5": 29.11,
+    "p99_9": 29.781
+   },
+   "spielerwerte": 2880,
+   "fixtures": 240
+  }
+ },
+ "dreierHinweis": "29.11. Basketball-Dreier-Shootout: Spielerwert ¼ Treffer-Punkte + ¾ Wurfguete (docs/design/basketball-dreier-bau-29-11.md), aus dem Motor gezogen mit scripts/miss-basketball-dreier-anker.mjs 48 (Kader-Familie live-save, Saatstrom 500000)."
 }

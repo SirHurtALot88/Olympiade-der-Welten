@@ -14,7 +14,7 @@
  * Es gibt im Spielstand keine Spieler-Form; Erschöpfung (`fatigueCount`), Verletzung und
  * Verletzungsrisiko sind echt und stehen an deren Stelle.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { BcHero, BcIcon, BcMarke, BcPanel, BcReiter, BcSeg, BcSheet, BcTable, BcChip, BcLast, type BcTableColumn } from "@/components/foundation/broadcast";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
@@ -48,6 +48,7 @@ import type { MatchdayIntensityStage } from "@/lib/lineups/matchday-slot-roles";
 import { normalisiereStrategie, strategieVorlagenFuer } from "@/lib/lineups/strategie-vorlagen";
 import { BREAKING_DISCIPLINE_ID, BREAKING_WAFFEN } from "@/lib/lineups/breaking-waffen";
 import { kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
+import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
 import {
   arenaMutatorTreffer,
   arenaWertKurztext,
@@ -185,16 +186,16 @@ function GegnerRangKopf({ gegner }: { gegner: GegnerRangZeile[] }) {
 }
 
 /** Kopf-Zeile der Disziplin-Karte: „UNSER RANG · KADERSTÄRKE“, groß der Ligarang, klein der Rang unter allen. */
-function RangEyebrow({ seite, rang, fallback, gegner = [] }: { seite: string; rang: DisziRang | null; fallback: number | null; gegner?: GegnerRangZeile[] }) {
+function RangEyebrow({ seite, rang, fallback, gegner = [], format = null }: { seite: string; rang: DisziRang | null; fallback: number | null; gegner?: GegnerRangZeile[]; format?: ReactNode }) {
   const quelle = rang?.quelle === "saison" ? "Saison" : "Kaderstärke";
   const gegnerZeile = gegner.length > 0 ? <GegnerRangKopf gegner={gegner} /> : null;
-  if (!rang) return <span className="elm-rang">{seite.toUpperCase()} · Rang {fallback ?? "–"}{gegnerZeile}</span>;
+  if (!rang) return <span className="elm-rang">{seite.toUpperCase()} · Rang {fallback ?? "–"}{format}{gegnerZeile}</span>;
   const haupt = rang.liga ?? rang.gesamt;
   const hauptText = rang.liga != null ? `Liga ${rang.ligaName?.slice(-1) ?? ""}` : "alle Teams";
   const titel = `Unser Rang in dieser Disziplin (${quelle === "Saison" ? "Saisonwertung nach Teampunkten" : "nach Kaderstärke: Summe der sechs besten Eignungen, noch keine Wertung"}): ${rang.liga != null ? `${rang.liga}. in ${rang.ligaName}, ` : ""}${rang.gesamt}. von ${rang.gesamtVon} Teams${rang.abstandVordermann != null ? `. ${rang.abstandVordermann} Punkte bis zum Vordermann` : ""}.`;
   return (
     <span className="elm-rang" data-bc-tip={titel}>
-      <span className="elm-rang__ko">{seite.toUpperCase()} · Rang · {quelle}</span>
+      <span className="elm-rang__ko">{seite.toUpperCase()} · Rang · {quelle}{format}</span>
       <span className="elm-rang__za">
         <b className="bc-t">{haupt}.</b>
         <span>{hauptText}</span>
@@ -305,6 +306,15 @@ export default function EinsatzlisteModern(props: Props) {
 
   /* ---------------- Grunddaten je Seite ---------------- */
   const disziplin = (s: Seite) => (s === "d1" ? context?.matchdayContract?.discipline1 : context?.matchdayContract?.discipline2) ?? null;
+  // FORMAT JE SPIEL (29.11., lib/resolve/format-varianten-anzeige.ts): „Hockey · Shootout“ -- dieselbe Abfrage wie Umschlag,
+  // Spielplan und Arena (gezeigt = gebucht). `null`, wenn die Disziplin kein Format zeigt.
+  const formatJeSeite = useMemo(() => {
+    const gsF = context?.gameState ?? null;
+    const md = context?.matchday?.id ?? context?.matchdayId ?? null;
+    const fuer = (d: { disciplineId?: string | null; displayName?: string | null } | null | undefined) =>
+      d?.disciplineId ? formatAnzeigeFuer(gsF, d.disciplineId, md, d.displayName ?? null) : null;
+    return { d1: fuer(context?.matchdayContract?.discipline1), d2: fuer(context?.matchdayContract?.discipline2) };
+  }, [context?.gameState, context?.matchday?.id, context?.matchdayId, context?.matchdayContract?.discipline1, context?.matchdayContract?.discipline2]);
   const slotsJeSeite = useMemo(
     () => ({
       d1: slots.filter((slot) => slot.disciplineSide === "d1").sort((a, b) => a.slotIndex - b.slotIndex),
@@ -1727,8 +1737,25 @@ export default function EinsatzlisteModern(props: Props) {
               key={s}
               aktiv={seite === s}
               onClick={() => waehleSeite(s)}
-              eyebrow={<RangEyebrow seite={s} rang={s === "d1" ? diszRangD1 : diszRangD2} fallback={(s === "d1" ? d1Rank : d2Rank) ?? null} gegner={gegnerRaengeJeSeite[s]} />}
-              titel={d.displayName}
+              eyebrow={
+                <RangEyebrow
+                  seite={s}
+                  rang={s === "d1" ? diszRangD1 : diszRangD2}
+                  fallback={(s === "d1" ? d1Rank : d2Rank) ?? null}
+                  gegner={gegnerRaengeJeSeite[s]}
+                  // FORMAT JE SPIEL (29.11.): die Marke als Kurzform in der Kopfzeile des Reiters (der Titel ist zu eng fuer
+                  // „Basketball · Dreier-Shootout“); die volle Marke steht im Tooltip und in `data-marke`.
+                  format={
+                    formatJeSeite[s] ? (
+                      <small data-testid={`elm-format-${s}`} data-marke={formatJeSeite[s]!.marke} className={formatJeSeite[s]!.variante ? "elm-fv is-v" : "elm-fv"}>
+                        {formatJeSeite[s]!.kurzName}
+                      </small>
+                    ) : null
+                  }
+                />
+              }
+              // Lange Disziplinnamen („Gewichtheben“) passen neben die Punktzahl nur kleiner: sonst schneidet der Reiter ab.
+              titel={d.displayName.length > 10 ? <span className="elm-ti-lang">{d.displayName}</span> : d.displayName}
               symbol={ikon ? <img src={ikon} alt="" /> : d.displayName.slice(0, 2)}
               strich={liste.map((slot) => {
                 const id = selections[slot.key];
@@ -1743,7 +1770,7 @@ export default function EinsatzlisteModern(props: Props) {
                 return w.buchung.gebucht ? `erwartet · Karten ${vz(w.teamSumme)}` : "erwartet · Karte zählt hier nicht";
               })()}
               farbe={diszFarbeVon((s === "d1" ? context?.matchdayContract?.discipline1 : context?.matchdayContract?.discipline2)?.category)}
-              titelAttr={`${d.displayName}: ${liste.filter((slot) => selections[slot.key]).length} von ${liste.length} Plätzen besetzt`}
+              titelAttr={`${formatJeSeite[s]?.tipp ? `${formatJeSeite[s]!.tipp} · ` : `${d.displayName}: `}${liste.filter((slot) => selections[slot.key]).length} von ${liste.length} Plätzen besetzt`}
             />
           );
         })}

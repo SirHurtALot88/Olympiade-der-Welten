@@ -55,7 +55,7 @@ function Kachel({ ctx, tag }: { ctx: SpKontext; tag: SpTag }) {
       data-testid={`spielplan-tag-${tag.nr}`}
       aria-pressed={tag.nr === ctx.st}
       onClick={() => ctx.setSt(tag.nr)}
-      title={`Spieltag ${tag.nr}: ${tag.slots[0].name} (${tag.slots[0].modusMarke ?? "Vierergruppe"}) und ${tag.slots[1].name} (${tag.slots[1].modusMarke ?? "Vierergruppe"})`}
+      title={`Spieltag ${tag.nr}: ${tag.slots[0].formatMarke ?? tag.slots[0].name} (${tag.slots[0].modusMarke ?? "Vierergruppe"}) und ${tag.slots[1].formatMarke ?? tag.slots[1].name} (${tag.slots[1].modusMarke ?? "Vierergruppe"})`}
     >
       <span className="ko">
         <span>ST</span>
@@ -66,6 +66,15 @@ function Kachel({ ctx, tag }: { ctx: SpKontext; tag: SpTag }) {
           <DiszMarke key={s.slot} slot={s} />
         ))}
       </span>
+      {tag.slots.some((s) => s.formatName) ? (
+        <span className="fvz" data-testid={`spielplan-tag-${tag.nr}-format`}>
+          {tag.slots.map((s) => (
+            <i key={s.slot} className={s.formatVariante ? "v" : ""} title={s.formatTipp ?? undefined}>
+              {s.formatKurz ?? ""}
+            </i>
+          ))}
+        </span>
+      ) : null}
       <span className="md">
         {tag.slots.map((s) => (
           <ModusMarke key={s.slot} slot={s} kurz />
@@ -207,12 +216,17 @@ function SlotKopf({ slot, tag }: { slot: SpSlot; tag: SpTag }) {
       {bild ? <i className="bg" style={{ backgroundImage: `url(${bild})` }} /> : null}
       <DiszIcon id={slot.disziplinId} name={slot.name} />
       <span className="txt">
-        <b>{slot.name}</b>
+        <b data-testid="spielplan-slot-name">{slot.formatMarke ?? slot.name}</b>
         <small>
           <span className="ach">{SP_ACHSE_NAME[slot.achse]}</span> · {slot.spieler ?? "–"} Plätze je Team{slot.durchgang ? ` · ${slot.durchgang}. Durchgang der Saison` : ""}
         </small>
       </span>
       <span className="sp" />
+      {slot.formatName ? (
+        <span className={`spl-tag fv${slot.formatVariante ? " v" : ""}`} data-bc-tip={slot.formatTipp ?? undefined} data-testid="spielplan-slot-format">
+          {slot.formatVariante ? "Variante" : "Standard"}
+        </span>
+      ) : null}
       <span data-bc-tip={hover || undefined}>
         <ModusMarke slot={slot} />
       </span>

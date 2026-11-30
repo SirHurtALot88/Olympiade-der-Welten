@@ -21,8 +21,13 @@
  *   nicht gesetzt | "tagteam" | "an"                neues Format (Standard seit 22.11.)
  *   "alt" | "gauntlet" | "aus" | "0" | "false"      ab dem naechsten gewerteten Spieltag wieder der Gauntlet;
  *                                                   schon im Tag-Team gebuchte Spieltage bleiben so.
+ *
+ * FORMAT-VARIANTEN JE SPIEL (29.11., lib/resolve/format-varianten.ts): in einer Saison mit Ziehung je Spiel ist der Gauntlet
+ * eine Variante -- `breakingFormatFuer` gibt fuer ein als „gauntlet“ gezogenes Spiel "gauntlet" zurueck. Der Rueckweg oben
+ * (`OLY_BREAKING_FORMAT=alt`, Stempel sagt gauntlet) bleibt staerker: er macht jedes Spiel zum Gauntlet.
  */
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
+import { formatVarianteFuer, formatVariantenRegieren } from "@/lib/resolve/format-varianten";
 
 export type BreakingFormat = "gauntlet" | "tagteam";
 
@@ -127,6 +132,17 @@ export function stempleBreakingFormat<T extends Pick<GameState, "seasonState" | 
  * Migration setzen wuerde.
  */
 export function breakingFormatFuer(gameState: FormatQuelle, matchdayId?: string | null): BreakingFormat {
+  const regel = breakingRegelFuer(gameState, matchdayId);
+  if (regel === "gauntlet") return regel;
+  // FORMAT-VARIANTEN (29.11.): ein als Gauntlet gezogenes Spiel laeuft als Gauntlet.
+  if (formatVariantenRegieren(gameState as Parameters<typeof formatVariantenRegieren>[0], "breaking", matchdayId)) {
+    return formatVarianteFuer(gameState as Parameters<typeof formatVarianteFuer>[0], "breaking", matchdayId) === "gauntlet" ? "gauntlet" : regel;
+  }
+  return regel;
+}
+
+/** Die Regel des Stempels allein (Tag-Team seit 22.11., Rueckweg Gauntlet) -- ohne die Ziehung je Spiel. */
+function breakingRegelFuer(gameState: FormatQuelle, matchdayId?: string | null): BreakingFormat {
   const stempel = gueltigerStempel(gameState) ?? breakingFormatStempelNachLaden(gameState);
   if (!stempel) return breakingFormatSchalter();
   const ids = gameState?.season?.matchdayIds ?? [];
