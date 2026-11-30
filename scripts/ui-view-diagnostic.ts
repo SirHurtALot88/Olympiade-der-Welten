@@ -26,7 +26,7 @@ const VIEWS: Array<[string, string]> = [
   ["allTimeTable", "foundation-all-time-table"],
   ["marketV2", "transfer-market"],
   ["scoutingCenterV2", "foundation-scouting-hub-v2"],
-  ["historyV2", ".nl-thist"],
+  ["historyV2", ".hist"],
   ["credits", "foundation-credits"],
   ["finances", "foundation-finances"],
   ["ranks", "foundation-ranks"],
