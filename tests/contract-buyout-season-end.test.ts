@@ -27,6 +27,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type { ContractYearSalary } from "@/lib/data/olyDataTypes";
+import { resolveElapsedContractSeasonsForBuyout } from "@/lib/market/contract-buyout-season-window";
 import { calculateOpenBuyoutCost } from "@/lib/market/contract-negotiation-preview";
 
 const year = (salary: number, index: number): ContractYearSalary =>
@@ -96,5 +97,31 @@ describe("Buyout — Tabelle und Verkaufsdialog fragen dieselbe Regel", () => {
    */
   it("der Default der reinen Funktion bleibt bei der vollen Restlaufzeit", () => {
     expect(SOURCE).toContain("export function calculateOpenBuyoutCost(yearlySalarySchedule: ContractYearSalary[], seasonsElapsed = 0)");
+  });
+});
+
+/**
+ * PRUEFUNG 30.11. am echten Spielstand: nach der Vertragsalterung steht in der ersten Zeile des Jahresplans schon die NAECHSTE
+ * Saison. Das bezahlte Jahr darf dann nicht noch einmal abgezogen werden (sonst war ein Verkauf am Saisonende billiger als im
+ * Fenster danach).
+ */
+describe("Buyout — das bezahlte Jahr wird nur einmal abgezogen", () => {
+  const baue = (tickAngewandt: boolean) =>
+    ({
+      season: { id: "season-2" },
+      seasonState: {
+        sponsorPayoutLogs: [{ seasonId: "season-2", componentId: "salary_deduct", teamId: "T1" }],
+        preSeasonWorkflowLogs: tickAngewandt
+          ? [{ stepId: "season_end_contract_tick", fromSeasonId: "season-2", status: "applied" }]
+          : [],
+      },
+    }) as never;
+
+  it("Gehalt gebucht, Alterung noch nicht gelaufen: das Jahr zaehlt als abgelaufen", () => {
+    expect(resolveElapsedContractSeasonsForBuyout({ gameState: baue(false), teamId: "T1" })).toBe(1);
+  });
+
+  it("Gehalt gebucht, Alterung gelaufen: der Plan ist schon vorgerueckt, nichts mehr abziehen", () => {
+    expect(resolveElapsedContractSeasonsForBuyout({ gameState: baue(true), teamId: "T1" })).toBe(0);
   });
 });

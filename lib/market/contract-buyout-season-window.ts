@@ -1,3 +1,4 @@
+import { hasSeasonEndContractTickApplied } from "@/lib/contracts/saisonende-alterung-marke";
 import type { GameState } from "@/lib/data/olyDataTypes";
 
 /**
@@ -42,7 +43,12 @@ export function resolveElapsedContractSeasonsForBuyout(input: {
   if (!gameState || !input.teamId) {
     return 0;
   }
-  return teamsWithSettledSeasonSalary(gameState).has(input.teamId) ? 1 : 0;
+  if (!teamsWithSettledSeasonSalary(gameState).has(input.teamId)) return 0;
+  // NACH DER VERTRAGSALTERUNG (Hop `player_development` -> `season_end_management`) ist das bezahlte Jahr schon aus dem Jahresplan
+  // geruckt (`advanceRosterContractSchedule` schneidet Zeile 1 ab, Laufzeit = Zahl der Zeilen). Dann steht in der ersten Zeile das
+  // Gehalt der NAECHSTEN Saison, und es darf nicht ein zweites Mal als „abgelaufen" abgezogen werden. Sonst kostete derselbe Verkauf
+  // am Saisonende ein Restjahr weniger als im Fenster der neuen Saison (Pruefung 30.11.: Conan 10,08 statt 13,86; Camille 0 statt 5,84).
+  return hasSeasonEndContractTickApplied(gameState) ? 0 : 1;
 }
 
 /** Pro GameState einmal ausgewertet — die Kaderliste fragt das fuer ~330 Zeilen. */
