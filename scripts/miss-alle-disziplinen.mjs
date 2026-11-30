@@ -138,7 +138,11 @@ const TK_KURS_SCHALTER = tkKursArg ? tkKursArg.slice("--takeshi-kurs=".length) :
 // gilt die Motor-Vorgabe "neu".
 const bInhaltArg = roheArgs.find((a) => a.startsWith("--buehne-inhalt="));
 const B_INHALT_SCHALTER = bInhaltArg ? bInhaltArg.slice("--buehne-inhalt=".length) : null;
-const rest = roheArgs.filter((a) => !a.startsWith("--takeshi-kurs=") && !a.startsWith("--buehne-inhalt=") && !a.startsWith("--zeitfahren-strecke=") && !a.startsWith("--basketball-puste=") && !a.startsWith("--basketball-regel=") && !a.startsWith("--hockey-rollen=") && !a.startsWith("--hockey-modus=") &&!a.startsWith("--breaking-format=") && a !== "--einzelkader" && a !== "--node" && a !== "--bootstrap-unsicherheit" && !a.startsWith("--je-seite=") && !a.startsWith("--mutatoren=") && !a.startsWith("--kulisse=") && !IST_BUEHNE_SCHALTER(a) && !IST_STAFFEL_PAAR_SCHALTER(a) && !IST_KONTAKT_SCHALTER(a) && !IST_STRATEGIE_SCHALTER(a));
+// --climbing-format=standard|canyon (30.11., additiv): Messhebel `bahnFlags({climbingFormat})` (docs/design/climbing-standard-als-variante-30-11.md);
+// ohne den Schalter die Motor-Vorgabe "canyon".
+const clFormatArg = roheArgs.find((a) => a.startsWith("--climbing-format="));
+const CL_FORMAT_SCHALTER = clFormatArg ? clFormatArg.slice("--climbing-format=".length) : null;
+const rest = roheArgs.filter((a) => !a.startsWith("--climbing-format=") && !a.startsWith("--takeshi-kurs=") && !a.startsWith("--buehne-inhalt=") && !a.startsWith("--zeitfahren-strecke=") && !a.startsWith("--basketball-puste=") && !a.startsWith("--basketball-regel=") && !a.startsWith("--hockey-rollen=") && !a.startsWith("--hockey-modus=") &&!a.startsWith("--breaking-format=") && a !== "--einzelkader" && a !== "--node" && a !== "--bootstrap-unsicherheit" && !a.startsWith("--je-seite=") && !a.startsWith("--mutatoren=") && !a.startsWith("--kulisse=") && !IST_BUEHNE_SCHALTER(a) && !IST_STAFFEL_PAAR_SCHALTER(a) && !IST_KONTAKT_SCHALTER(a) && !IST_STRATEGIE_SCHALTER(a));
 const SPIELE = Number(rest[0] || 24);
 const NUR = rest.slice(1);
 
@@ -176,6 +180,7 @@ try {
   if (BR_FORMAT_SCHALTER) await seite.evaluate((w) => window.__arena.breakingFormat(w), BR_FORMAT_SCHALTER.startsWith("{") ? JSON.parse(BR_FORMAT_SCHALTER) : BR_FORMAT_SCHALTER);
   if (ZF_STRECKE_SCHALTER) await seite.evaluate((w) => window.__arena.zeitfahrenStrecke(w), ZF_STRECKE_SCHALTER.startsWith("{") ? JSON.parse(ZF_STRECKE_SCHALTER) : ZF_STRECKE_SCHALTER);
   if (TK_KURS_SCHALTER) await seite.evaluate((w) => window.__arena.takeshiKurs(w), TK_KURS_SCHALTER.startsWith("{") ? JSON.parse(TK_KURS_SCHALTER) : TK_KURS_SCHALTER);
+  if (CL_FORMAT_SCHALTER) await seite.evaluate((f) => window.__arena.bahnFlags({ climbingFormat: f }), CL_FORMAT_SCHALTER);
   if (B_INHALT_SCHALTER) await seite.evaluate((w) => window.__arena.buehneInhalt(w), B_INHALT_SCHALTER.startsWith("{") ? JSON.parse(B_INHALT_SCHALTER) : B_INHALT_SCHALTER);
   schalterGesetzt = await setzeBuehneSchalter(seite, BUEHNE_SCHALTER);
   staffelPaarGesetzt = await setzeStaffelPaarSonde(seite, STAFFEL_PAAR_SCHALTER);

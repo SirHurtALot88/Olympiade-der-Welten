@@ -50,6 +50,8 @@ const ZF_BILD = args.includes("--zf-bild");
 // Gemessen wird vom Anpfiff (erster Tick) bis anpfiffStatus().done; Countdown und Endstand-Nachlauf sind aus.
 const UHR = args.includes("--uhr");
 const HK_MODUS = (args.find((x) => x.startsWith("--hockey-modus=")) ?? "").slice("--hockey-modus=".length) || null;
+// --climbing-format=standard|canyon (30.11., additiv): Messhebel bahnFlags({climbingFormat}); "standard" rechnet Climbing mit Bremse 1 (anzeigeBremse() in der Engine).
+const CL_FORMAT = (args.find((x) => x.startsWith("--climbing-format=")) ?? "").slice("--climbing-format=".length) || null;
 const liste = args.filter((a) => !a.startsWith("--"));
 const ziele = liste.length ? liste : ALLE;
 const MAXTICKS = 60 * 1800;
@@ -102,12 +104,13 @@ async function neueSeite() {
   await seite.waitForFunction(() => window.__arena && window.__arena.setDisc && window.__arena.sondenLauf, null, { timeout: 90000 });
   await seite.evaluate(() => { const A = window.__arena; A.endstandNachlauf && A.endstandNachlauf(false); A.anpfiffCountdown && A.anpfiffCountdown(false); });
   // --hockey-modus=shootout|<json> (Hockey-Shootout, 29.11.): Messhebel `hockeyModus` (JSON z. B. {"jeSeite":4} fuer die Kadergroesse).
+  if (CL_FORMAT) await seite.evaluate((f) => window.__arena.bahnFlags({ climbingFormat: f }), CL_FORMAT);
   if (HK_MODUS) await seite.evaluate((m) => window.__arena.hockeyModus(m), HK_MODUS.startsWith("{") ? JSON.parse(HK_MODUS) : HK_MODUS);
   return seite;
 }
 
 // Bremse je Format wie anzeigeBremse() in der Engine: Spurt nur klassisch (Motor-Vorgabe), Climbing nur Canyon (Vorgabe).
-const bremseFuer = (d) => BREMSE[d] || 1;
+const bremseFuer = (d) => (d === "climbing" && CL_FORMAT === "standard") ? 1 : (BREMSE[d] || 1);
 
 async function uhrLauf(d, saat) {
   const seite = await browser.newPage({ viewport: { width: 1280, height: 720 } });
@@ -116,6 +119,7 @@ async function uhrLauf(d, saat) {
     await seite.addInitScript((saat) => { window.AudioContext = undefined; window.webkitAudioContext = undefined; window.__olyArenaKader = { seedByDisciplineId: {} }; window.__olySaat = saat; }, saat);
     await seite.goto(`http://127.0.0.1:${server.address().port}/mockups/battle-mode.html`, { waitUntil: "domcontentloaded" });
     for (let i = 0; i < 600 && !(await seite.evaluate(() => !!(window.__arena && window.__arena.setDisc))); i++) await seite.clock.runFor(100);
+    if (CL_FORMAT) await seite.evaluate((f) => window.__arena.bahnFlags({ climbingFormat: f }), CL_FORMAT);
     await seite.evaluate((d) => { const A = window.__arena; A.anpfiffCountdown && A.anpfiffCountdown(false); A.endstandNachlauf && A.endstandNachlauf(false); A.figurenWarten && A.figurenWarten(false);
       A.bahnPodAnzeigen && A.bahnPodAnzeigen(d, null); if (d === "battlefield" && A.battlefieldPodAnzeigen) A.battlefieldPodAnzeigen(null);
       window.__olyArenaKader.seedByDisciplineId[d] = window.__olySaat; A.setDisc(d); document.getElementById("t2").click(); document.getElementById("play").click(); }, d);
