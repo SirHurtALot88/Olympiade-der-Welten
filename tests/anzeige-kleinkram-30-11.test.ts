@@ -47,3 +47,11 @@ describe("Buehnen-Blocktafel: gezeigte Uhr steht", () => {
     expect(motor).toContain("istBuehne(disc)?buehneAnzeigeT():");
   });
 });
+
+describe("Climbing: Kachelfuge der Wand wird ueberblendet (30.11.)", () => {
+  it("alle Wandzeichnungen laufen durch canyonWandGlatt, Fuge bei y=300", () => {
+    expect(motor).toContain("function canyonWandGlatt(im){");
+    expect(motor).toContain("N=300, R=16;");
+    expect((motor.match(/canyonWandGlatt\(/g) ?? []).length).toBeGreaterThanOrEqual(6);
+  });
+});
