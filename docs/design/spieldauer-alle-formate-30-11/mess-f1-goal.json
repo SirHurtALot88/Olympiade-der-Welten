@@ -1,0 +1,62 @@
+{
+ "stand": "2026-11-30",
+ "engine": "/tmp/claude-0/-home-user-Olympiade-der-Welten/e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4/scratchpad/engine-goal-f1.js",
+ "saaten": [
+  1,
+  7,
+  42
+ ],
+ "ks": [
+  2,
+  4,
+  6
+ ],
+ "faelle": {
+  "football-goalline": {
+   "disziplin": "football",
+   "art": "duell",
+   "beschr": "Goal-Line-Stand",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 206,
+     "wand": [],
+     "s60": [
+      194,
+      206,
+      226
+     ]
+    },
+    "4": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 220,
+     "wand": [],
+     "s60": [
+      220,
+      256,
+      188
+     ]
+    },
+    "6": {
+     "wandS": 225,
+     "wandMin": 225,
+     "wandMax": 225,
+     "s60S": 188,
+     "wand": [
+      225
+     ],
+     "s60": [
+      226,
+      188,
+      188
+     ]
+    }
+   }
+  }
+ }
+}
