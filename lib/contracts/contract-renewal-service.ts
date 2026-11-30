@@ -30,7 +30,7 @@ import {
   normalizeContractLength,
   normalizeRosterContractStatus,
 } from "@/lib/contracts/roster-contract-status";
-import { endSaisonFuerNeuenVertrag } from "@/lib/contracts/vertragslaufzeit";
+import { endSaisonFuerNeuenVertrag, planBeschriftungsBasis } from "@/lib/contracts/vertragslaufzeit";
 import {
   gesamtSpieltage,
   gespielteSpieltage,
@@ -55,7 +55,7 @@ import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import type { PlayerRatingContractRow } from "@/lib/foundation/player-rating-contract";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
-import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
+import { gehaltAusJahresplan, resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import {
   buildContractNegotiationPreview,
   buildContractSalarySchedule,
@@ -1102,8 +1102,7 @@ function buildNegotiationPreviewForRoster(input: {
     contractShape: input.contractShape ?? "balanced",
     offeredSalary: input.offeredSalary,
     salaryDemandFactor: input.salaryDemandFactor ?? null,
-    seasonIdBase: gameState.season.id,
-    seasonLabelBase: getSeasonLabel(gameState),
+    ...planBeschriftungsBasis(gameState),
   });
 }
 
@@ -1837,13 +1836,12 @@ export function computeSeasonEndContractTick(
           annualSalary: newSalary,
           contractLength: renewLength,
           shape: contractShape,
-          seasonIdBase: sourceState.season.id,
-          seasonLabelBase: getSeasonLabel(sourceState),
+          ...planBeschriftungsBasis(sourceState),
         }).yearlySalarySchedule;
         nextRosters.push({
           ...entry,
-          salary: newSalary,
-          upkeep: newSalary,
+          salary: gehaltAusJahresplan(nextContractSchedule, newSalary),
+          upkeep: gehaltAusJahresplan(nextContractSchedule, newSalary),
           // UNTERSCHRIFTSPFAD: KI-Verlaengerung. Das Verhandlungs-Benchmark ist das JAHRESGEHALT
           // des neuen Vertrags, nicht dessen erste Rate — `newSalary` ist genau die Zahl, aus der
           // `buildContractSalarySchedule` die Raten formt.
@@ -2133,8 +2131,9 @@ function baueErneuertenEintrag(
   const { newSalary, nextLength, shape, schedule, inSaison } = input;
   return {
         ...entry,
-        salary: newSalary ?? entry.salary,
-        upkeep: newSalary ?? entry.upkeep,
+        // Massgeblich ist der Jahresplan (30.11.): `salary` = Rate der laufenden Saison, das Jahresgehalt steht in `negotiatedAnnualSalary`.
+        salary: gehaltAusJahresplan(schedule, newSalary ?? entry.salary),
+        upkeep: gehaltAusJahresplan(schedule, newSalary ?? entry.upkeep),
         // UNTERSCHRIFTSPFAD: Verlaengerung ueber die Vertragsaktion (Mensch wie KI).
         negotiatedAnnualSalary: newSalary ?? entry.negotiatedAnnualSalary ?? entry.salary,
         contractLength: nextLength,
@@ -2192,8 +2191,7 @@ function baueInSaisonVorschau(input: {
     annualSalary: input.newSalary,
     contractLength: input.nextLength,
     shape: input.shape,
-    seasonIdBase: gameState.season.id,
-    seasonLabelBase: getSeasonLabel(gameState),
+    ...planBeschriftungsBasis(gameState),
   }).yearlySalarySchedule;
   const neuerEintrag = baueErneuertenEintrag(gameState, entry, {
     newSalary: input.newSalary,
@@ -2558,8 +2556,7 @@ export function applyContractRenewalAction(input: {
           annualSalary: newSalary,
           contractLength: nextLength,
           shape: nextContractShape,
-          seasonIdBase: input.save.gameState.season.id,
-          seasonLabelBase: getSeasonLabel(input.save.gameState),
+          ...planBeschriftungsBasis(input.save.gameState),
         }).yearlySalarySchedule
       : [];
   const player = input.save.gameState.players.find((candidate) => candidate.id === input.playerId) ?? null;

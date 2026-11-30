@@ -12,7 +12,7 @@ import { verdiktBlocker } from "@/lib/market/contract-negotiation-preview";
 import type { ContractShape, ContractYearSalary, GameState, Player, RosterEntry, RosterPromisedRole, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import { resolveTeamRosterMarketValue } from "@/lib/ai/planner-cash-buffer-policy";
 import { getContractShapeTeamContext } from "@/lib/market/contract-shape-context";
-import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
+import { gehaltAusJahresplan, resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { buildGameStateContentSignature, getSeasonDerivations } from "@/lib/foundation/get-season-derivations";
 import { getTeamPlayerMax, deriveRosterTargets } from "@/lib/foundation/roster-limits";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
@@ -68,7 +68,8 @@ import {
   getScoutedNumericEstimate,
   getScoutedTraitView,
 } from "@/lib/market/transfermarkt-scouting";
-import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
+import { getCanonicalSeasonLabel, getCanonicalSeasonLabelAtOffset } from "@/lib/season/season-label";
+import { planBeschriftungsBasis } from "@/lib/contracts/vertragslaufzeit";
 import { ermittleFensterSaisonId, ermittleLetzteSpieltageJeSaison } from "@/lib/foundation/transfer-window-zuordnung";
 import { istTransferfensterGemeinsam } from "@/lib/market/transferfenster-gemeinsam";
 import { resolveSeasonOneMarketBuyBlocker, isSeasonOneDraftBuySource } from "@/lib/season/transfer-season-policy";
@@ -1201,8 +1202,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
       lastCounterSalary,
       lastNegotiatedSalary,
       laufzeitFenster: laufzeitFensterKauf,
-      seasonIdBase: gameState.season.id,
-      seasonLabelBase: gameState.season.name,
+      ...planBeschriftungsBasis(gameState),
     });
     const approxBytes = estimateLocalNegotiationPreviewApproxBytes(negotiationCacheKey);
     localNegotiationPreviewCache.set(negotiationCacheKey, { value: negotiationPreview, approxBytes });
@@ -1212,7 +1212,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
   // Liga-Draft (Festkonditionen): angezeigtes Gehalt, ohne Verdikt/Zuschlag; sonst unveraendert.
   const festkonditionen = params.draftFestkonditionen === true && salary != null;
   const festSchedule = festkonditionen
-    ? buildFastLocalYearlySalarySchedule({ salary: salary as number, contractLength, contractShape, seasonId: gameState.season.id })
+    ? buildFastLocalYearlySalarySchedule({ salary: salary as number, contractLength, contractShape, seasonId: planBeschriftungsBasis(gameState).seasonIdBase })
     : null;
   const contractSalaryBasis = festkonditionen ? (salary as number) : (negotiationPreview.offeredSalary ?? salary);
   // WERBEKLAUSEL (23.11.): das gebuchte Gehalt ist das verhandelte Gehalt mit dem Klausel-Faktor; Draft-Festkonditionen bleiben Standard.
@@ -2717,7 +2717,7 @@ function buildFastLocalYearlySalarySchedule(input: {
     return {
       yearIndex: index + 1,
       seasonOffset: index,
-      label: `${input.seasonId} +${index}`,
+      label: getCanonicalSeasonLabelAtOffset({ seasonId: input.seasonId, seasonName: input.seasonId }, index),
       salary,
     };
   });
@@ -2898,7 +2898,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
           salary,
           contractLength,
           contractShape,
-          seasonId: gameState.season.id,
+          seasonId: planBeschriftungsBasis(gameState).seasonIdBase,
         })
       : [];
   const preview: TransfermarktBuyPreview = {
@@ -2996,8 +2996,9 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
         contractLength,
         contractShape,
         yearlySalarySchedule,
-        salary,
-        upkeep: salary,
+        // Maßgeblich ist der Jahresplan (30.11.): `salary` = Rate der laufenden Saison, das verhandelte Jahresgehalt steht in `negotiatedAnnualSalary`.
+        salary: gehaltAusJahresplan(yearlySalarySchedule, salary),
+        upkeep: gehaltAusJahresplan(yearlySalarySchedule, salary),
         // UNTERSCHRIFTSPFAD: KI-Massenkauf (Draft, Kaderauffuellung, Redraft-Topup laufen hier
         // durch). `salary` ist das verhandelte JAHRESGEHALT — die Raten entstehen erst in
         // `yearlySalarySchedule`.
@@ -3115,8 +3116,9 @@ export function executeLocalTransfermarktBuy(params: TransfermarktBuyParams): Tr
         contractLength: preview.contractLength,
         contractShape: preview.contractShape,
         yearlySalarySchedule: preview.yearlySalarySchedule,
-        salary: preview.gehaltMitKlausel ?? preview.offeredSalary ?? preview.salary,
-        upkeep: preview.gehaltMitKlausel ?? preview.offeredSalary ?? preview.salary,
+        // Maßgeblich ist der Jahresplan (30.11.): `salary` = Rate der laufenden Saison, das verhandelte Jahresgehalt steht in `negotiatedAnnualSalary`.
+        salary: gehaltAusJahresplan(preview.yearlySalarySchedule, preview.gehaltMitKlausel ?? preview.offeredSalary ?? preview.salary),
+        upkeep: gehaltAusJahresplan(preview.yearlySalarySchedule, preview.gehaltMitKlausel ?? preview.offeredSalary ?? preview.salary),
         ...(preview.klausel ? { marketingKlausel: preview.klausel.gewaehlt } : {}),
         // UNTERSCHRIFTSPFAD: Transferkauf und Free-Agent-Signing, Mensch wie KI (alle
         // `executeLocalTransfermarktBuy`-Aufrufer). Das VERHANDELTE Gehalt ist `offeredSalary` —

@@ -74,6 +74,19 @@ export function resolveNegotiatedAnnualSalary(
   return { value: roundTo2(stored), source: "stored_salary" };
 }
 
+/**
+ * DAS GEHALT DER LAUFENDEN VERTRAGSSAISON (Chris 30.11., Fall Abu-T: `salary` 2,17, Jahresplan 2,60): maßgeblich ist der Jahresplan.
+ * Wer unterschreibt, schreibt `salary`/`upkeep` deshalb mit der ersten Rate des Plans (bei front_loaded höher, bei back_loaded
+ * niedriger als das verhandelte Jahresgehalt, das getrennt in `negotiatedAnnualSalary` steht). Ohne Plan: der Rückfall.
+ */
+export function gehaltAusJahresplan<T extends number | null | undefined>(
+  schedule: ReadonlyArray<{ salary: number }> | null | undefined,
+  fallback: T,
+): number | T {
+  const erste = schedule?.[0]?.salary;
+  return typeof erste === "number" && Number.isFinite(erste) && erste > 0 ? roundTo2(erste) : fallback;
+}
+
 export type RosterContractSalaries = {
   /** Cash obligation for the current contract year (schedule year 1). */
   currentSeasonSalary: number | null;

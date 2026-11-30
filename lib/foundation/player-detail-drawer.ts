@@ -1,3 +1,4 @@
+import { jahresplanMitSaisonLabels } from "@/lib/contracts/vertragslaufzeit";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import type { ContractYearSalary, DisciplineCategory, GameState, Player, RosterEntry, SeasonSnapshotTransferRecord, Team, TeamStrategyProfile } from "@/lib/data/olyDataTypes";
 import {
@@ -2609,7 +2610,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
     contractLength: economy.contractLength,
     contractLengthSource: economy.contractLengthSource,
     contractShape: rosterEntry?.contractShape ?? "balanced",
-    yearlySalarySchedule: rosterEntry?.yearlySalarySchedule ?? [],
+    yearlySalarySchedule: rosterEntry ? jahresplanMitSaisonLabels(rosterEntry.yearlySalarySchedule, rosterEntry, input.gameState) : [],
     isImportedEconomy: economy.isImportedEconomy,
     economyStatus: economy.economyStatus,
     economyCompare,
