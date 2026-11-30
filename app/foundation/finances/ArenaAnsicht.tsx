@@ -193,7 +193,7 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
                 ? `${wenigVoll.map((b) => BEREICH_NAME[b]).join(", ")} nicht voll: mehr Plätze bringen dort erst Geld, wenn die Nachfrage steigt.`
                 : empfohlen.length > 0
                   ? `Vorstand empfiehlt: ${empfohlen.map((b) => BEREICH_NAME[b]).join(", ")} (zu 90 % voll, Nachfrage über den Plätzen).`
-                  : `Kasse ${C(kasse, 1)} · Bau zahlt aus dem Investitionstopf, Unterhalt je Spieltag.`}
+                  : `Kasse ${C(kasse, 1)} · Bau zahlt aus dem Investitionstopf, Unterhalt je Spieltag. Derselbe Ausbau steht im Bereich Gebäude.`}
             </span>
             <button type="button" className="fin-btn is-ja" disabled={!kannBauen || !geplant || laeuft} onClick={absenden}>Ausbau beauftragen</button>
           </div>

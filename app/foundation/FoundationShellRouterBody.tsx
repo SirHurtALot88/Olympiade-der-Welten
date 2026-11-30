@@ -2187,9 +2187,12 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             ) : null}
           </section>
 
-          <section className={`panel foundation-facilities-overview-v2-panel${getViewClass("facilitiesOverviewV2", "trainingV2")}`}>
+          <section className={`foundation-gebaeude-panel${getViewClass("facilitiesOverviewV2", "trainingV2")}`}>
             {(activeView === "facilitiesOverviewV2" || activeView === "trainingV2") && selectedTeam ? (
               <FacilitiesV2Client
+                gameState={gameState}
+                onArenaAktion={arenaAktion}
+                onOpenFinances={() => setFoundationView("finances", setActiveView)}
                 source={readMeta.source}
                 managementLocked={isSelectedTeamManagementLocked}
                 managementLockedReason={

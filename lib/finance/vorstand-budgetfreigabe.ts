@@ -820,7 +820,18 @@ export function pruefeGebaeudeGegenVorstandFreigabe(
   teamId: string,
   kosten: number,
 ): { ok: boolean; reason: string | null; stand: VorstandBudgetStand } {
-  const stand = berechneVorstandBudgetStand(gameState, teamId);
+  return pruefeGebaeudeGegenStand(berechneVorstandBudgetStand(gameState, teamId), teamId, kosten);
+}
+
+/**
+ * Dieselbe Pruefung gegen einen schon berechneten Budgetstand. Die Gebaeude-Seite prueft damit jede Zeile (rote Preise, Radar,
+ * Sperrgrund) mit EINER Rechnung des Standes: Anzeige und harte Sperre bleiben dieselbe Funktion.
+ */
+export function pruefeGebaeudeGegenStand(
+  stand: VorstandBudgetStand,
+  teamId: string,
+  kosten: number,
+): { ok: boolean; reason: string | null; stand: VorstandBudgetStand } {
   if (!stand.gedeckelt || !(kosten > 0)) return { ok: true, reason: null, stand };
   if (stand.stufe === "sparauflage" && !stand.alleAufEineKarte.aktiv) {
     zaehleSperre("gebaeude", teamId);

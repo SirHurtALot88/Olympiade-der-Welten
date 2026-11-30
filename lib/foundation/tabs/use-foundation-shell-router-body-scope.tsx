@@ -57,7 +57,6 @@ import {
 import type { LegacyMatchdayResolvePreview } from "@/lib/resolve/legacy-matchday-resolve-types";
 import {
   FACILITY_CATALOG,
-  getFacilityLevelDefinition,
   SPECIALIST_WING_VARIANTS,
   type FacilityId,
   type SpecialistWingVariant,
@@ -872,10 +871,6 @@ const FoundationHomeV2Panel = dynamic(() => import("@/app/foundation/home-v2/Fou
   ssr: false,
   loading: () => <FoundationPanelSkeleton variant="homeV2" label="Home wird geladen…" />,
 });
-const FacilitiesOverviewV2Client = dynamic(
-  () => import("@/app/foundation/facilities-overview-v2/FacilitiesOverviewV2Client"),
-  { ssr: false },
-);
 const ScoutingModern = dynamic(() => import("@/app/foundation/scouting-modern/ScoutingModern"), {
   ssr: false,
 });
@@ -11138,23 +11133,6 @@ export function useFoundationShellRouterBodyScope({
         severity: item.severity,
       })),
     [homeTasks],
-  );
-  const facilitiesOverviewV2Snapshots = useMemo(
-    () =>
-      FACILITY_CATALOG.map((catalogEntry) => {
-        const level = getFacilityLevel(selectedTeamFacilityState, catalogEntry.facilityId);
-        const levelDefinition = getFacilityLevelDefinition(catalogEntry.facilityId, level);
-        return {
-          facilityId: catalogEntry.facilityId,
-          label: catalogEntry.label,
-          description: catalogEntry.description,
-          level,
-          maxLevel: catalogEntry.maxLevel,
-          upkeep: levelDefinition?.seasonUpkeep ?? null,
-          effectDescription: levelDefinition?.effectDescription ?? catalogEntry.effectDescription,
-        };
-      }),
-    [selectedTeamFacilityState],
   );
   // EIN Filtersystem (Audit I1): die Kategorie filtert nur noch in der Ansicht selbst
   // (`PostfachModern`, Absender-Filter mit echten Zählern). Hier wird deshalb NICHT mehr nach Kategorie

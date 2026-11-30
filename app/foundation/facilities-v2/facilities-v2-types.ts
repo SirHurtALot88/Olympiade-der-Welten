@@ -1,4 +1,5 @@
-import type { Team } from "@/lib/data/olyDataTypes";
+import type { GameState, Team } from "@/lib/data/olyDataTypes";
+import type { ArenaAktionFn } from "@/lib/arena/arena-aktion-typen";
 import type { FacilityId, SpecialistWingVariant } from "@/lib/facilities/facility-catalog";
 
 export type FacilityRowView = {
@@ -58,12 +59,13 @@ export type FacilityMaintenancePreviewView = {
   blockingReasons: string[];
 } | null;
 
-export type FacilityDialogState = {
-  facilityId: FacilityId;
-  action: "upgrade" | "downgrade" | "maintenance";
-} | null;
-
 export type FacilitiesV2ClientProps = {
+  /** Spielstand: Vorstands-Freigabe, Arena-Stand und Delegation werden daraus gelesen (nie geschrieben). */
+  gameState: GameState;
+  /** Schreibweg der Arena (`POST /api/arena`), derselbe wie auf der Finanzseite. */
+  onArenaAktion?: ArenaAktionFn;
+  /** Sprung zur Finanzseite (Dauerkarten, Ereignisse, „Alles auf eine Karte“). */
+  onOpenFinances?: () => void;
   source: "sqlite" | "prisma";
   managementLocked?: boolean;
   managementLockedReason?: string | null;
