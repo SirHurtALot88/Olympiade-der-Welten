@@ -1067,21 +1067,21 @@ const QUANTIL_SCHLUESSEL: ReadonlyArray<readonly [string, number]> = [
 ];
 
 type ReferenzMitQuantilen = {
-  feldgroessen?: Record<string, { quantile?: Record<string, number> }>;
-  feldgroessenTorwart?: Record<string, { quantile?: Record<string, number> }>;
-  feldgroessenTorwartAlt?: Record<string, { quantile?: Record<string, number> }>;
+  feldgroessen?: Record<string, { quantile?: Record<string, number | null> }>;
+  feldgroessenTorwart?: Record<string, { quantile?: Record<string, number | null> }>;
+  feldgroessenTorwartAlt?: Record<string, { quantile?: Record<string, number | null> }>;
   /** Feldspieler-Referenz der alten Regel (TDM: Kampf-Regel "alt", 28.11.). */
-  feldgroessenAlt?: Record<string, { quantile?: Record<string, number> }>;
+  feldgroessenAlt?: Record<string, { quantile?: Record<string, number | null> }>;
   /** Hockey-Shootout (29.11.). */
-  feldgroessenShootout?: Record<string, { quantile?: Record<string, number> }>;
+  feldgroessenShootout?: Record<string, { quantile?: Record<string, number | null> }>;
   /** Basketball-Dreier-Shootout (29.11.). */
-  feldgroessenDreier?: Record<string, { quantile?: Record<string, number> }>;
+  feldgroessenDreier?: Record<string, { quantile?: Record<string, number | null> }>;
   /** Gewichtheben-Schicht (29.11.). */
-  feldgroessenSchicht?: Record<string, { quantile?: Record<string, number> }>;
+  feldgroessenSchicht?: Record<string, { quantile?: Record<string, number | null> }>;
   /** Football-Goal-Line-Stand (30.11.). */
-  feldgroessenGoalline?: Record<string, { quantile?: Record<string, number> }>;
+  feldgroessenGoalline?: Record<string, { quantile?: Record<string, number | null> }>;
   /** Alte Spielzeit (30.11.): Basketball, Gewichtheben. */
-  feldgroessenSpielzeitAlt?: Record<string, { quantile?: Record<string, number> }>;
+  feldgroessenSpielzeitAlt?: Record<string, { quantile?: Record<string, number | null> }>;
 };
 
 const REFERENZ_JSON_JE_DISZIPLIN: Readonly<Record<string, ReferenzMitQuantilen>> = {
