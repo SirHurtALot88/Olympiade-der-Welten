@@ -16,7 +16,8 @@ const TEAM = process.env.FV_TEAM || "D-P";
 if (!SAVE) throw new Error("FV_SAVE fehlt");
 const OUT = path.resolve(process.argv[2] || "docs/design/format-varianten-bau-29-11");
 const SCHRITTE = new Set((process.argv[3] || "spielplan,disziplinen,einsatzliste,arena").split(","));
-const VPS = [[1920, 1080], [2560, 1440]];
+const VPS = (process.env.FV_VPS || "1920x1080,2560x1440").split(",").map((x) => x.split("x").map(Number));
+const PRAEFIX = process.env.FV_PRAEFIX || "";
 mkdirSync(OUT, { recursive: true });
 const fest = ["/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell", "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome"].find(existsSync);
 const basis = `http://localhost:${PORT}/foundation`;
@@ -43,16 +44,16 @@ async function main() {
       page.on("pageerror", (e) => fehler.push("pageerror: " + e.message.slice(0, 200)));
       const bild = async (name) => {
         const m = await page.evaluate(MASSE).catch(() => null);
-        await page.screenshot({ path: path.join(OUT, `${name}-${w}.png`) });
-        console.log(`${name}-${w}`, JSON.stringify(m));
+        await page.screenshot({ path: path.join(OUT, `${PRAEFIX}${name}-${w}.png`) });
+        console.log(`${PRAEFIX}${name}-${w}`, JSON.stringify(m));
       };
       if (SCHRITTE.has("spielplan")) {
         await page.goto(url("diszis"), { waitUntil: "domcontentloaded", timeout: 600_000 });
         await weg(page);
         await page.getByTestId("spielplan-tag-1").first().waitFor({ state: "visible", timeout: 300_000 });
         await page.waitForTimeout(2500);
-        // Spieltag 13 (zweiter Hockey-Shootout der Saison) waehlen, damit Kopf und Leiste eine Variante zeigen.
-        await page.getByTestId("spielplan-tag-13").first().click().catch(() => undefined);
+        // Einen Spieltag mit Variante waehlen (FV_TAG), damit Kopf und Leiste eine Variante zeigen.
+        await page.getByTestId(`spielplan-tag-${process.env.FV_TAG || "7"}`).first().click().catch(() => undefined);
         await page.waitForTimeout(1200);
         await bild("01-spielplan-saison");
       }
@@ -91,6 +92,22 @@ async function main() {
         });
         await page.waitForTimeout(6000);
         await bild("04-arena-kopf");
+        // Tab-Tafel (gehalten), Vollbild (F), Tastenhilfe (?) -- dieselben Tasten wie in scripts/arena-alle-disziplinen-aufnahmen.mjs.
+        await page.keyboard.down("Tab");
+        await page.waitForTimeout(600);
+        await bild("04b-arena-tab");
+        await page.keyboard.up("Tab");
+        await page.waitForTimeout(400);
+        await page.keyboard.press("f");
+        await page.waitForTimeout(1200);
+        await bild("04c-arena-vollbild");
+        await page.keyboard.press("f");
+        await page.waitForTimeout(800);
+        await page.keyboard.press("Shift+Slash");
+        await page.waitForTimeout(500);
+        await bild("04d-arena-hilfe");
+        await page.keyboard.press("Shift+Slash");
+        await page.waitForTimeout(300);
         await page.getByTestId("oly-arena-buehne-quicksim").click().catch(() => console.log("  kein Quick-Sim-Knopf"));
         await page.getByText(/Spiel zu Ende|Endstand/).first().waitFor({ state: "visible", timeout: 240_000 }).catch(() => console.log("  kein Spielende"));
         await page.waitForTimeout(2500);

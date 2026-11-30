@@ -70,7 +70,7 @@ function Kachel({ ctx, tag }: { ctx: SpKontext; tag: SpTag }) {
         <span className="fvz" data-testid={`spielplan-tag-${tag.nr}-format`}>
           {tag.slots.map((s) => (
             <i key={s.slot} className={s.formatVariante ? "v" : ""} title={s.formatTipp ?? undefined}>
-              {s.formatName ?? ""}
+              {s.formatKurz ?? ""}
             </i>
           ))}
         </span>

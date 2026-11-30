@@ -1664,5 +1664,5 @@ button.elm-pr:hover {
 .elm-slot__cap.has-zahl { top: -11px; }
 
 /* FORMAT JE SPIEL (29.11.): „Hockey · Shootout“ im Reiter; eine Variante in Gold. */
-.elm .elm-fv { font: 700 0.56em/1 var(--schrift-zahl, "Barlow Condensed", sans-serif); letter-spacing: 0.08em; text-transform: uppercase; font-style: normal; vertical-align: middle; padding: 0.15em 0.4em; border: 1px solid currentColor; border-radius: 0.3em; color: var(--bc-stumm, #9aa4b5); }
+.elm .elm-fv { margin-left: 0.5em; font: 700 0.95em/1 var(--schrift-zahl, "Barlow Condensed", sans-serif); letter-spacing: 0.08em; text-transform: uppercase; font-style: normal; vertical-align: middle; padding: 0.15em 0.4em; border: 1px solid currentColor; border-radius: 0.3em; color: var(--bc-stumm, #9aa4b5); }
 .elm .elm-fv.is-v { color: var(--bc-gold, #f0c35a); }

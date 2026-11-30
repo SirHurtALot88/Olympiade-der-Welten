@@ -56,7 +56,7 @@ seasonState.formatVarianten = {
 | Spurt | Hürdenlauf (`klassisch`) | Hatz (`hatz`), HYROX (`hyrox`) | alle T+S | ja | `formatByDisciplineId.spurtFormat` (neu) |
 | Hockey | Feldspiel (`feld`) | Shootout (`shootout`) | Feld T, Shootout T+S | ja | `formatByDisciplineId.hockeyModus = "shootout"` (seit 29.11.) |
 | Breaking | Tag-Team (`tagteam`) | Gauntlet (`gauntlet`) | T | ja | `formatByDisciplineId.breaking` (seit 22.11.) |
-| Basketball | Basketball-Spiel (`spiel`) | Dreier-Shootout (`dreier-shootout`) | Spiel T, Shootout T+S | **nein** | vorgesehen `formatByDisciplineId.basketballFormat` |
+| Basketball | Mannschaftsspiel (`spiel`) | Dreier-Shootout (`dreier`, Kurzform „Dreier“) | Spiel T, Dreier T+S | ja (29.11. abends, nach Merge von `claude/basketball-dreier-shootout-29-11`) | `formatByDisciplineId.basketballFormat = "dreier"`, Solo über `wertungsModus.basketball` |
 | Gewichtheben | Hantel-Duell (`hantel`) | Die Schicht (`schicht`) | T+S | **nein** | vorgesehen `formatByDisciplineId.gewichthebenFormat` |
 
 ### Wie die Disziplinen die Ziehung lesen
@@ -71,6 +71,11 @@ seasonState.formatVarianten = {
 - **Spurt:** in einer Saison mit Ziehung reist **immer** `formatByDisciplineId.spurtFormat` (auch der Hürdenlauf und nach der Notbremse,
   sonst zöge der Motor per Saat). `spurtFormatWaehlen()` nimmt es nach dem Messhebel (`bahnFlags`) und vor dem Hash. Ohne das Feld
   rechnet der Motor wie seit 16.11. Der Spurt hat keine formatabhängigen Anker.
+- **Basketball:** `basketballFormatVarianteFuer(gs, md)` (`"dreier"` oder `null`) ist die eine Abfrage für Umschlag
+  (`basketballFormat: "dreier"`), Eingabe-Hash (nur im Dreier), PP-Regel `"dreier"` (`battle-mode-arena-team-points.ts`, Referenz
+  `feldgroessenDreier`, Anker `basketballDreier`), E1-Variante `dreier` / `dreierSolo` (`legacy-matchday-resolve-engine.ts`, Anker
+  `duellDreier` / `duellDreierSolo`) und HUD-Regel (`ArenaHudErlebnis.tsx`). Der Saison-Modus des Dreiers (⅓ Solo) steht im Stempel
+  (`wertung.basketball`); `wertungsModusFuer` nimmt ihn, sobald das gezogene Format mehr Modi kennt als die Disziplin im Standard.
 - **Wertungsmodus:** `wertungsModusFuer(gs, d, md)` hängt `formatErlaubtModus` an. Alle Aufrufer, die einen Spieltag kennen, geben ihn
   jetzt mit (Eingabe-Hash, Buchung, Spielplan, Fixture-Übersicht, Einsatzliste), weil der Hockey-Modus je Spiel wechseln kann.
 
@@ -86,7 +91,7 @@ wenn ein Rückweg vom Standard abweicht (Hockey-Shootout nach altem Saisonplan, 
 | Spielplan, Saison-Leiste | Zeile unter den Disziplin-Kürzeln mit dem Formatnamen (Variante gold), Kürzel mit Gold-Kante; Titel mit Marke | `app/foundation/spielplan-modern/SpielplanSaison.tsx` |
 | Spielplan, Spieltag-Kopf | Marke als Name, Chip „Variante“ / „Standard“ mit Erklärung | dieselbe Datei (`SlotKopf`) |
 | Spielplan, Disziplinen | Spalte „Format“: je Termin `1. Shootout`, `2. Feldspiel` | `SpielplanDisziplinen.tsx` |
-| Einsatzliste | Reiter-Titel „Hockey · Shootout“ (Variante gold), Tooltip mit Erklärung | `app/foundation/legacy-lineup-lab/EinsatzlisteModern.tsx` |
+| Einsatzliste | Reiter: Format-Kurzform als Chip in der Kopfzeile („SHOOTOUT“, „DREIER“; Variante gold), Tooltip mit der vollen Marke | `app/foundation/legacy-lineup-lab/EinsatzlisteModern.tsx` |
 | Arena-Kopf und Endstand | Disziplinname im Kopf und im Spieltags-Blatt am Ende = Marke | `app/foundation/battle-arena/ArenaHudErlebnis.tsx` |
 
 Der Text steht nur in der Registry (`formate[].name`); das Trennzeichen nur in `formatMarke`. Wächter: `tests/format-varianten-29-11.test.ts`
@@ -98,7 +103,9 @@ Der Stempel ist ligaweit. KI-Aufstellung und delegierte Bereiche brauchen nichts
 Matrix-Zahl ist in jedem Format dieselbe), der Shootout wählt seinen Torwart im Motor (`bestimmeTorwaerter`: Torwart-Slot, sonst bester
 PARADE-Wert), der Gauntlet nutzt die Slot-Reihenfolge. Die Einsatzliste jedes Menschen zeigt das Format des Spieltags.
 
-## 6. Anschluss-Anleitung für Basketball „Dreier-Shootout“ und Gewichtheben „Die Schicht“
+## 6. Anschluss-Anleitung (Muster: Basketball „Dreier-Shootout“, angeschlossen 29.11.; offen: Gewichtheben „Die Schicht“)
+
+Der Basketball-Dreier ist genau nach dieser Liste angeschlossen worden; für Gewichtheben gilt sie unverändert.
 
 1. **Motor:** das Format über einen eigenen Umschlag-Schlüssel lesen — vorgesehen `formatByDisciplineId.basketballFormat =
    "dreier-shootout"` bzw. `formatByDisciplineId.gewichthebenFormat = "schicht"`. Ohne Schlüssel bleibt der Standard Zeichen für Zeichen
@@ -132,8 +139,65 @@ Laufende Saisons nehmen eine neu freigegebene Disziplin **nicht** auf (`diszipli
 
 ## 8. Messung und Abnahme
 
-MESSUNG_PLATZHALTER
+**Wertungs-Fingerabdruck** (`node scripts/pruefe-wertung-fingerabdruck.mjs --node`, nach dem Merge des Basketball-Dreiers):
+**GESAMT 14f05085891d (93)** unverändert; alle Schutzsummen außerhalb von GESAMT wie auf main bzw. dem Dreier-Branch
+(HOCKEY-SHOOTOUT 11d1c2281f61, BASKETBALL-DREIER bb0e7dace388, BREAKING-GAUNTLET 031655024229, WERTUNGSMODUS-ANDERS e61a20af68eb,
+WERTUNGSMODUS-HEUTE c60fd628636c, BUEHNE-INHALT-ALT 35fd8a95e19f …). Der Motor ohne Umschlag-Feld rechnet wie vorher; die einzige
+Motor-Änderung ist das Lesen von `formatByDisciplineId.spurtFormat`.
+
+**Spurt-Umschlag im Motor** (`node scripts/pruefe-spurt-formatwahl.mjs`, 300 Saaten, echter Kader): ohne Feld wie bisher per Hash
+(klassisch 106 / Hatz 90 / HYROX 104), mit `spurtFormat` = klassisch / hatz / hyrox jeweils 300 von 300 im verlangten Format, ein
+ausdrücklich gesetzter Messhebel schlägt den Umschlag, ohne Kader durchgehend klassisch.
+
+**Tests:** `tests/format-varianten-29-11.test.ts` 19 grün (Registry, Ziehung deterministisch, Gleichverteilung über 400 Saisons × 20
+Spieltage je Disziplin innerhalb ±2 Prozentpunkte, Solo-Anteil ⅓ ± 3 Punkte, beide Spiele einzeln gezogen, Stempel neues Spiel /
+laufender Spielstand / Saisonwechsel / Rückweg / Notbremse, Umschlag byte-gleich ohne Ziehung, Hockey/Breaking/Spurt/Basketball lesen die
+Ziehung, Wertungsmodus-Regel, Marke, Motor-Spiegel, beide Stempel-Ketten, compose/Dockerfile/Workflow). Breite Auswahl (Hockey, Breaking,
+Spurt, Basketball, Wertung, Spielplan, Eingabe-Hash, Umschlag, Format, Stempel, Einsatzliste, Arena-HUD, Saisonwechsel, Skalen, Anker):
+73 Dateien, 674 Tests grün, 24 übersprungen. `npx tsc --noEmit -p tsconfig.next.json` sauber. Die Regel-Tests von Hockey-Shootout,
+Breaking, Hockey-Rollen und Basketball-Regel prüfen weiter den Weg einer Saison **ohne** Ziehung (`OLY_FORMAT_VARIANTEN=aus` in der
+Datei) — der gilt unverändert.
+
+**Durchlauf auf einer Kopie des Live-Abbilds** (`live-save` vom 29.11. 23:10, Spielstand `new-game-1795114260527-nzr0z9`, alle Teams
+auf KI, `scripts/pruefe-saisonwechsel-stempel.ts`, Node-Quick-Sim, nichts zurückgeschrieben):
+
+| Schritt | Ergebnis |
+|---|---|
+| Saison 2 (laufend, Buchungen vorhanden) | Stempel `quelle=standard`, keine Formatmarke, Umschlag ohne neues Feld; Spieltage 2–20 gebucht, 0 Fehler |
+| Saisonwechsel 2 → 3 | Stempel `quelle=spiel`, 6 Spiele gezogen, 4 Varianten: ST1 Hockey · Shootout, ST3 Breaking · Tag-Team, ST10 Spurt · HYROX, ST11 Spurt · Hürdenlauf, ST13 Hockey · Shootout, ST17 Breaking · Gauntlet; Saison-Modus Hockey Team |
+| Saison 3, alle 20 Spieltage | 0 Fehler. ST1 und ST13: Umschlag `hockeyModus=shootout`, gebucht im Modus Team (Abfrage Team); ST10: Umschlag `spurtFormat=hyrox`; ST17: Umschlag `breaking=gauntlet`; Umschlag vor/nach Buchung gleich |
+| Saisonwechsel 3 → 4, Spieltage 1–20 | ST14 Spurt · Hatz: Umschlag `spurtFormat=hatz`, gebucht; 0 Fehler |
+| Basketball-Dreier gemergt, Saisonwechsel 4 → 5 | 8 Spiele gezogen (jetzt mit Basketball), Saison-Modus Basketball **Solo**: ST7 und ST16 Basketball · Dreier-Shootout |
+| Saison 5, Spieltage 1–7 | ST7: Umschlag `basketballFormat=dreier` und `wertungsModus.basketball=solo`, gebucht im Modus Solo (Abfrage Solo); 0 Fehler |
+
+Damit ist je mindestens ein Spieltag mit Hockey-Shootout, Spurt-Hatz (und HYROX), Breaking-Gauntlet und Basketball-Dreier gebucht, und
+die Buchung (Umschlag, Wertungsmodus der Disziplinzeilen) passt zur Marke, die Spielplan, Einsatzliste und Arena zeigen.
+
+Beobachtung am Rand: der Saisonwechsel setzt im Wegwerf-Spielstand das frühere Mensch-Team (D-P) wieder auf „manual“
+(`teamControlSettings`), obwohl `alle-ki` es vorher auf KI gestellt hatte; für die Läufe wurde es auf der Kopie jeweils wieder auf KI
+gesetzt. Das betrifft nur das Messwerkzeug, nicht die Formate.
 
 ## 9. Bilder
 
-BILDER_PLATZHALTER
+Aufnahmen aus der **echten App** (Dev-Server auf einer Kopie des Durchlaufs, Saison 5, Spieltag 7 = Basketball · Dreier-Shootout ·
+Solo-Duelle + Eiskunst, gebucht über den Produktionspfad; `scripts/format-varianten-sicht-vorbereiten.ts`,
+`scripts/format-varianten-aufnahmen.mjs`, unter `flock /tmp/oly-aufnahme.lock`) bei 1920×1080, 2560×1440 und 1710×1112, selbst angesehen:
+
+| Bild | Was zu sehen ist |
+|---|---|
+| `00-spielplan-saison3-hockey-shootout-1920.jpg` | Saison 3 (erste gezogene Saison): Leiste mit „Shootout“ (ST1, ST13, gold), „Tag-Team“, „HYROX“, „Hürdenlauf“, „Gauntlet“; Kopf „Hockey · Shootout“ mit Chip „Variante“ |
+| `01-spielplan-saison-*.jpg` | Saison 5: Leiste mit Formatzeile je Spieltag (Dreier gold, Standard leise), Kopf „Basketball · Dreier-Shootout“ · Variante · Solo-Duelle |
+| `02-spielplan-disziplinen-*.jpg` | Spalte „Format“: je Termin `1.`/`2.` mit Formatname (Hockey 2× Feldspiel, Basketball 2× Dreier, Spurt 2× Hürdenlauf, Breaking Tag-Team + Gauntlet) |
+| `03-einsatzliste-*.jpg` | Reiter D1: Kopfzeile „D1 · Rang · Saison“ mit Chip „DREIER“ (gold), Titel „Basketball“; D2 Eiskunst ohne Chip |
+| `04-arena-kopf-*.jpg`, `04b-arena-tab-*`, `04c-arena-vollbild-*`, `04d-arena-hilfe-*` | Arena-Kopf „Basketball · Dreier-Shootout“ über „Duell 1 von 4“, Band „1v1 Solo-Duelle“; Tab-Tafel, Vollbild, Tastenhilfe |
+| `05-arena-endstand-*.jpg` | Endstand: Kopf „Basketball · Dreier-Shootout · Ende“, Banner „Sieger — 4 : 0 Duelle · Solo-Duelle“, Ergebnis 8 : 4 |
+
+**Korrekturschleife:** (1) Einsatzliste: die volle Marke im Reiter-Titel wurde abgeschnitten („Hockey · S…“, „Basketbal…“) → Titel
+bleibt der Disziplinname, die Format-Kurzform steht als Chip in der Kopfzeile, die volle Marke im Tooltip. (2) Spielplan-Leiste:
+„Dreier-Sh…“ abgeschnitten → Kurzform `kurzName` („Dreier“). (3) Disziplinen-Tabelle: zwei Format-Chips nebeneinander liefen aus der
+Spalte → untereinander, kleiner, Kurzform. Danach kein abgeschnittener Formattext, kein Seitenscroll auf Spielplan und Einsatzliste.
+
+**Befunde außerhalb dieses Baus (zur Kenntnis, nicht geändert):** In der Arena-Ansicht ist das Dokument höher als das Fenster
+(scrollHeight 1947 bei 1080; die Arena selbst füllt das Fenster, darunter liegt die Seite). Im Dreier-Shootout mit ungleicher
+Spielerzahl (5 gegen 4, das menschliche Team hatte 8 von 9 Plätzen) zeigt der Kopf „Duell 1 von 4“, die Uhr unten „Duell 1 von 5“,
+und der fünfte Schütze ohne Gegner läuft mit. Das „N“ links unten ist die Next-Dev-Marke, nicht Teil der App.

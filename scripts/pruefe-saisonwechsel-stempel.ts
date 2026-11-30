@@ -340,6 +340,15 @@ async function spieltage(saveId: string, anzahl: string) {
         }
       }
       if (d === "breaking") ok(u?.breaking === a.formatId, `${matchdayId} ${a.marke}: Umschlag breaking=${String(u?.breaking)}`);
+      if (d === "basketball") {
+        ok((u?.basketballFormat === "dreier") === (a.formatId === "dreier"), `${matchdayId} ${a.marke}: Umschlag basketballFormat=${String(u?.basketballFormat ?? "–")}`);
+        if (a.formatId === "dreier") {
+          const zeilen = (nach.seasonState.disciplineResults ?? []).filter((r) => r.matchdayResultId === mr?.id && r.disciplineId === "basketball");
+          const modi = new Set(zeilen.map((r) => (r as unknown as { wertungsModus?: string }).wertungsModus ?? "–"));
+          const erwartet = wertungsModusFuer(nach, "basketball", matchdayId);
+          ok(modi.size === 1 && modi.has(erwartet ?? "–"), `${matchdayId} ${a.marke}: gebucht im Modus ${[...modi].join("/")} (Abfrage ${erwartet}), Umschlag wertungsModus=${JSON.stringify(u?.wertungsModus ?? null)}`);
+        }
+      }
     }
     if (Object.keys(formate).length) log(`${matchdayId} Formate: ${Object.values(formate).join(" | ")}`);
     const umschlagNach = Object.fromEntries(plan.map((d) => [d, arenaFormatByDisciplineId(nach, matchdayId, d) ?? null]));

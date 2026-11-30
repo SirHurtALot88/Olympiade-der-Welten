@@ -137,7 +137,7 @@ export default function SpielplanDisziplinen({ ctx, achse, setAchse }: { ctx: Sp
             <span className="fvl" data-testid={`spielplan-format-${z.disziplin.id}`}>
               {z.termine.map((t, i) => (
                 <span key={t.nr} className={`spl-tag fv${t.formatVariante ? " v" : ""}`} data-bc-tip={t.formatTipp ?? undefined}>
-                  {i + 1}. {t.formatName ?? "–"}
+                  {i + 1}. {t.formatKurz ?? t.formatName ?? "–"}
                 </span>
               ))}
             </span>

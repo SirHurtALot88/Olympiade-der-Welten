@@ -320,4 +320,5 @@
 .spl-stk .fvz i.v { color: var(--bc-gold); }
 .spl-tag.fv { color: var(--bc-leise); }
 .spl-tag.fv.v { color: var(--bc-gold); border-color: var(--bc-gold); background: rgba(240, 195, 90, 0.12); }
-.fvl { display: inline-flex; gap: 0.25em; flex-wrap: nowrap; }
+.fvl { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 0.12em; min-width: 0; }
+.fvl .spl-tag { font-size: 0.78em; height: auto; padding: 0.05em 0.35em; line-height: 1.15; white-space: nowrap; }

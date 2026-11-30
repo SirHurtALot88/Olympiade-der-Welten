@@ -14,7 +14,7 @@
  * Es gibt im Spielstand keine Spieler-Form; Erschöpfung (`fatigueCount`), Verletzung und
  * Verletzungsrisiko sind echt und stehen an deren Stelle.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { BcHero, BcIcon, BcMarke, BcPanel, BcReiter, BcSeg, BcSheet, BcTable, BcChip, BcLast, type BcTableColumn } from "@/components/foundation/broadcast";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
@@ -186,16 +186,16 @@ function GegnerRangKopf({ gegner }: { gegner: GegnerRangZeile[] }) {
 }
 
 /** Kopf-Zeile der Disziplin-Karte: „UNSER RANG · KADERSTÄRKE“, groß der Ligarang, klein der Rang unter allen. */
-function RangEyebrow({ seite, rang, fallback, gegner = [] }: { seite: string; rang: DisziRang | null; fallback: number | null; gegner?: GegnerRangZeile[] }) {
+function RangEyebrow({ seite, rang, fallback, gegner = [], format = null }: { seite: string; rang: DisziRang | null; fallback: number | null; gegner?: GegnerRangZeile[]; format?: ReactNode }) {
   const quelle = rang?.quelle === "saison" ? "Saison" : "Kaderstärke";
   const gegnerZeile = gegner.length > 0 ? <GegnerRangKopf gegner={gegner} /> : null;
-  if (!rang) return <span className="elm-rang">{seite.toUpperCase()} · Rang {fallback ?? "–"}{gegnerZeile}</span>;
+  if (!rang) return <span className="elm-rang">{seite.toUpperCase()} · Rang {fallback ?? "–"}{format}{gegnerZeile}</span>;
   const haupt = rang.liga ?? rang.gesamt;
   const hauptText = rang.liga != null ? `Liga ${rang.ligaName?.slice(-1) ?? ""}` : "alle Teams";
   const titel = `Unser Rang in dieser Disziplin (${quelle === "Saison" ? "Saisonwertung nach Teampunkten" : "nach Kaderstärke: Summe der sechs besten Eignungen, noch keine Wertung"}): ${rang.liga != null ? `${rang.liga}. in ${rang.ligaName}, ` : ""}${rang.gesamt}. von ${rang.gesamtVon} Teams${rang.abstandVordermann != null ? `. ${rang.abstandVordermann} Punkte bis zum Vordermann` : ""}.`;
   return (
     <span className="elm-rang" data-bc-tip={titel}>
-      <span className="elm-rang__ko">{seite.toUpperCase()} · Rang · {quelle}</span>
+      <span className="elm-rang__ko">{seite.toUpperCase()} · Rang · {quelle}{format}</span>
       <span className="elm-rang__za">
         <b className="bc-t">{haupt}.</b>
         <span>{hauptText}</span>
@@ -1737,17 +1737,24 @@ export default function EinsatzlisteModern(props: Props) {
               key={s}
               aktiv={seite === s}
               onClick={() => waehleSeite(s)}
-              eyebrow={<RangEyebrow seite={s} rang={s === "d1" ? diszRangD1 : diszRangD2} fallback={(s === "d1" ? d1Rank : d2Rank) ?? null} gegner={gegnerRaengeJeSeite[s]} />}
-              titel={
-                formatJeSeite[s] ? (
-                  // Eng im Reiter: Disziplinname plus Format als Marke (Kurzform), die volle Marke steht im Tooltip.
-                  <span data-testid={`elm-format-${s}`} data-marke={formatJeSeite[s]!.marke}>
-                    {d.displayName} <small className={formatJeSeite[s]!.variante ? "elm-fv is-v" : "elm-fv"}>{formatJeSeite[s]!.kurzName}</small>
-                  </span>
-                ) : (
-                  d.displayName
-                )
+              eyebrow={
+                <RangEyebrow
+                  seite={s}
+                  rang={s === "d1" ? diszRangD1 : diszRangD2}
+                  fallback={(s === "d1" ? d1Rank : d2Rank) ?? null}
+                  gegner={gegnerRaengeJeSeite[s]}
+                  // FORMAT JE SPIEL (29.11.): die Marke als Kurzform in der Kopfzeile des Reiters (der Titel ist zu eng fuer
+                  // „Basketball · Dreier-Shootout“); die volle Marke steht im Tooltip und in `data-marke`.
+                  format={
+                    formatJeSeite[s] ? (
+                      <small data-testid={`elm-format-${s}`} data-marke={formatJeSeite[s]!.marke} className={formatJeSeite[s]!.variante ? "elm-fv is-v" : "elm-fv"}>
+                        {formatJeSeite[s]!.kurzName}
+                      </small>
+                    ) : null
+                  }
+                />
               }
+              titel={d.displayName}
               symbol={ikon ? <img src={ikon} alt="" /> : d.displayName.slice(0, 2)}
               strich={liste.map((slot) => {
                 const id = selections[slot.key];
