@@ -55,7 +55,7 @@ export default function HomePage({ authEnabled = false }: { authEnabled?: boolea
 
   // Online-Raum (unveraendert: Socket-Ereignisse createRoom / joinRoom / roomJoined / roomError).
   const [roomCode, setRoomCode] = useState("");
-  const [displayName, setDisplayName] = useState("Chris");
+  const [displayName, setDisplayName] = useState("");
   const [preset, setPreset] = useState<RoomOwnershipPreset>("chris_1_rest_ai");
   const [raumBusy, setRaumBusy] = useState(false);
   const [socketState, setSocketState] = useState<"connecting" | "connected" | "offline">("connecting");
@@ -63,6 +63,7 @@ export default function HomePage({ authEnabled = false }: { authEnabled?: boolea
   const [sessionDisplayName, setSessionDisplayName] = useState<string | null>(null);
 
   const neu = useNeuesSpiel({
+    laden: ansicht === "neu",
     onAngelegt: () => {
       /* Das Blatt "Spielstand angelegt" zeigt `neu.angelegt`; die Liste wird beim Verlassen neu gelesen. */
     },
@@ -210,17 +211,11 @@ export default function HomePage({ authEnabled = false }: { authEnabled?: boolea
       return `Kopie „${s.name} Kopie“ angelegt und aktiviert.`;
     });
 
-  /** Eine Sicherung legt der Server als aktiven Spielstand an; danach wird der bisherige wieder aktiv, du spielst normal weiter. */
-  async function sicherungOhneWechsel(erzeuge: () => Promise<{ ok: boolean }>) {
-    const vorher = aktiveId;
-    const r = await erzeuge();
-    if (!r.ok) throw new Error("sicherung");
-    if (vorher) await schreibe({ action: "activate", saveId: vorher });
-  }
-
+  // Sicherungen entstehen ohne Wechsel (`activate: false`): der aktive Spielstand bleibt, es gibt keinen Zwischenzustand.
   const snapshot = (s: SaveSummary) =>
     aktion("Snapshot", async () => {
-      await sicherungOhneWechsel(() => schreibe({ action: "snapshot", sourceSaveId: s.saveId, name: `${s.name} Snapshot` }));
+      const r = await schreibe({ action: "snapshot", sourceSaveId: s.saveId, name: `${s.name} Snapshot`, activate: false });
+      if (!r.ok) throw new Error("snapshot");
       return `Snapshot von „${s.name}“ angelegt, der aktive Spielstand bleibt.`;
     });
 
@@ -228,7 +223,8 @@ export default function HomePage({ authEnabled = false }: { authEnabled?: boolea
     aktion("Sichern", async () => {
       const quelle = uebersicht?.saves.find((s) => s.saveId === aktiveId);
       if (!aktiveId) return null;
-      await sicherungOhneWechsel(() => schreibe({ action: "clone", sourceSaveId: aktiveId, name: `Sicherung ${formatGermanSaveTimestamp()}` }));
+      const r = await schreibe({ action: "clone", sourceSaveId: aktiveId, name: `Sicherung ${formatGermanSaveTimestamp()}`, activate: false });
+      if (!r.ok) throw new Error("sicherung");
       return `Sicherung von „${quelle?.name ?? "aktivem Spielstand"}“ angelegt, du spielst normal weiter.`;
     });
 

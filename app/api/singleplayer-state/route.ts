@@ -72,8 +72,8 @@ type SaveActionBody =
    * gepickt". Siehe `createSave` in `lib/persistence/persistence-service.ts`.
    */
   | { action: "create"; name: string; manualTeamIds?: string[] }
-  | { action: "clone"; sourceSaveId: string; name: string }
-  | { action: "snapshot"; sourceSaveId: string; name?: string }
+  | { action: "clone"; sourceSaveId: string; name: string; activate?: boolean }
+  | { action: "snapshot"; sourceSaveId: string; name?: string; activate?: boolean }
   | { action: "activate"; saveId: string }
   | { action: "fresh-season-1"; name?: string }
   | { action: "delete"; saveIds: string[] }
@@ -458,7 +458,7 @@ export async function POST(request: Request) {
     save = persistence.createSave(body.name, ownerId, body.manualTeamIds ?? null);
   } else if (body.action === "clone") {
     const ownerId = await resolveSessionOwnerId();
-    save = persistence.cloneSave(body.sourceSaveId, body.name, ownerId);
+    save = persistence.cloneSave(body.sourceSaveId, body.name, ownerId, { activate: body.activate !== false });
   } else if (body.action === "snapshot") {
     const source = persistence.getSaveById(body.sourceSaveId);
     if (!source) {
@@ -498,6 +498,8 @@ export async function POST(request: Request) {
       name: body.name ?? scenarioMeta.label,
       scenarioMeta,
       ownerId,
+      // `activate: false`: Sicherung ohne Wechsel des aktiven Spielstands.
+      ...(body.activate === false ? { status: "archived" as const } : {}),
     });
   } else if (body.action === "activate") {
     // Per-user active-save scoping: with auth on, activating only moves THIS owner's pointer and

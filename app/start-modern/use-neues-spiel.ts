@@ -34,7 +34,7 @@ function gleich(a: string[], b: string[]) {
   return a.length === b.length && [...a].sort().join("|") === [...b].sort().join("|");
 }
 
-export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) => void }) {
+export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) => void; /** Trockenlauf (Klubs, Regelstand) erst laden, wenn die Ansicht gebraucht wird. */ laden: boolean }) {
   const [modus, setModusRoh] = useState<GameMode>("battle");
   const [name, setNameRoh] = useState("");
   const [sandbox, setSandboxRoh] = useState(false);
@@ -102,6 +102,7 @@ export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) =
   const modusSchluessel = modus;
   const letzterModusSchluessel = useRef<string | null>(null);
   useEffect(() => {
+    if (!opts.laden) return;
     if (letzterModusSchluessel.current === modusSchluessel) return;
     letzterModusSchluessel.current = modusSchluessel;
     const nr = ++laufNr.current;
@@ -121,7 +122,7 @@ export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) =
     })();
     // Absicht: nur bei Wechsel des Modus (Startkasse haengt am Modus) neu lesen, nicht bei jeder Klubwahl.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modusSchluessel]);
+  }, [modusSchluessel, opts.laden]);
 
   const verwirfPruefung = useCallback(() => {
     setExplizitGeprueft(false);

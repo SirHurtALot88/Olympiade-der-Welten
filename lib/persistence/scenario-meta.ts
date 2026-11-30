@@ -123,6 +123,16 @@ export function buildScenarioMeta(input: {
      * Nur `true` wird gefuehrt; Standard (Nebel an) laesst das Feld weg, bestehende Spielstaende bleiben bytegleich.
      */
     ...(input.gameState.scenarioMeta?.scoutingNebelAus === true ? { scoutingNebelAus: true } : {}),
+    /**
+     * Weitere Felder, die beim Anlegen gesetzt und von Lesern gebraucht werden (`save-retention.ts`, `server-save-migration.ts`, `game-inbox-service.ts`),
+     * aber bei jedem Speichern verloren gingen. Nur durchgereicht, wenn vorhanden: bestehende Spielstaende bleiben bytegleich.
+     */
+    ...(input.gameState.scenarioMeta?.newGamePresetId ? { newGamePresetId: input.gameState.scenarioMeta.newGamePresetId } : {}),
+    ...(typeof input.gameState.scenarioMeta?.humanControlledTeamCount === "number" ? { humanControlledTeamCount: input.gameState.scenarioMeta.humanControlledTeamCount } : {}),
+    ...(input.gameState.scenarioMeta?.roomId ? { roomId: input.gameState.scenarioMeta.roomId } : {}),
+    ...(input.gameState.scenarioMeta?.roomCode ? { roomCode: input.gameState.scenarioMeta.roomCode } : {}),
+    ...(input.gameState.scenarioMeta?.roomParticipants ? { roomParticipants: input.gameState.scenarioMeta.roomParticipants } : {}),
+    ...(input.gameState.scenarioMeta?.teamOwnership ? { teamOwnership: input.gameState.scenarioMeta.teamOwnership } : {}),
     isStableTestPoint: input.isStableTestPoint ?? input.gameState.scenarioMeta?.isStableTestPoint ?? false,
     allowTestWrites: input.allowTestWrites ?? input.gameState.scenarioMeta?.allowTestWrites ?? false,
     containsFinalStandings:

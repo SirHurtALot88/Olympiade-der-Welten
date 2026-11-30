@@ -236,12 +236,14 @@ export function createPersistenceService(): PersistenceService {
 
       return taggedSave;
     },
-    cloneSave(sourceSaveId, name, ownerId) {
+    cloneSave(sourceSaveId, name, ownerId, options) {
+      // `activate: false` (Sicherung ohne Wechsel): der Klon entsteht archiviert, kein Zwischenzustand mit anderem aktiven Spielstand.
+      const aktivieren = options?.activate !== false;
       const clone = saveRepository.cloneSave({
         sourceSaveId,
         saveId: createSaveId(),
         name,
-        status: "active",
+        status: aktivieren ? "active" : "archived",
         ownerId,
       });
       const manualClone = saveRepository.saveGameState({
@@ -252,6 +254,7 @@ export function createPersistenceService(): PersistenceService {
           saveCategory: "manual",
         }),
       });
+      if (!aktivieren) return manualClone;
       return saveRepository.setActiveSave(manualClone.saveId, ownerId) ?? manualClone;
     },
     createScenarioSnapshot(input) {

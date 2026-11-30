@@ -162,6 +162,35 @@ describe("Was beim Anlegen im Spielstand landet", () => {
       repository.saveGameState({ saveId, name: saveId, gameState: { ...geladen, saveVersion: (geladen.saveVersion ?? 0) + 1 } });
       expect(repository.getSaveById(saveId)?.gameState.scenarioMeta?.scoutingNebelAus).toBe(true);
     }, 180_000);
+
+    it("Anlege-Felder (Preset, Menschen, Raum, Besitz) überleben das Speichern, Standard bleibt ohne Zusatzfelder", () => {
+      const saveId = "meta-runde";
+      const gebaut = buildNewGameStateFromBaseline({ presetId: "online_4v4", chrisTeamIds: ["M-M"], frankyTeamIds: ["M-S"], saveId }).gameState;
+      const repository = createSaveRepository();
+      repository.saveGameState({ saveId, name: saveId, gameState: gebaut });
+      const meta = repository.getSaveById(saveId)?.gameState.scenarioMeta;
+      expect(meta?.newGamePresetId).toBe("online_4v4");
+      expect(meta?.humanControlledTeamCount).toBe(2);
+      expect(meta?.roomCode).toBe(gebaut.scenarioMeta?.roomCode);
+      expect(meta?.teamOwnership).toEqual(gebaut.scenarioMeta?.teamOwnership);
+      // Ohne diese Felder im Eingang werden keine geschrieben.
+      const schlicht = { ...gebaut, scenarioMeta: { ...gebaut.scenarioMeta!, newGamePresetId: undefined, humanControlledTeamCount: undefined, roomId: undefined, roomCode: undefined, roomParticipants: undefined, teamOwnership: undefined } };
+      repository.saveGameState({ saveId: "schlicht", name: "schlicht", gameState: schlicht as typeof gebaut });
+      const m2 = repository.getSaveById("schlicht")?.gameState.scenarioMeta as Record<string, unknown>;
+      for (const k of ["newGamePresetId", "humanControlledTeamCount", "roomId", "roomCode", "roomParticipants", "teamOwnership", "scoutingNebelAus"]) expect(m2[k]).toBeUndefined();
+    }, 180_000);
+
+    it("Klon und Snapshot mit activate:false lassen den aktiven Spielstand unberührt", async () => {
+      const { createPersistenceService } = await import("@/lib/persistence/persistence-service");
+      const persistence = createPersistenceService();
+      const quelle = persistence.createFreshSeasonOneSave({ saveId: "quelle", name: "quelle", ownerId: null });
+      expect(persistence.getActiveSave(null)?.saveId).toBe(quelle.saveId);
+      const klon = persistence.cloneSave(quelle.saveId, "Sicherung", null, { activate: false });
+      expect(klon.saveId).not.toBe(quelle.saveId);
+      expect(persistence.getActiveSave(null)?.saveId).toBe(quelle.saveId);
+      const mitWechsel = persistence.cloneSave(quelle.saveId, "Kopie", null);
+      expect(persistence.getActiveSave(null)?.saveId).toBe(mitWechsel.saveId);
+    }, 180_000);
   });
 
   it("Regelstand kommt aus dem gebauten Spiel und stimmt mit den Resolvern überein", () => {

@@ -464,7 +464,16 @@ export function SpielstaendeSicht(p: SpielstaendeSichtProps) {
             <small>ab Saison 1 · {p.regelstand?.modus === "manager" ? "Manager Mode" : "Battle Mode"}</small>
           </header>
           <div className="sm-in">
-            <RegelstandListe regelstand={p.regelstand} kompakt />
+            {p.regelstand ? (
+              <RegelstandListe regelstand={p.regelstand} kompakt />
+            ) : (
+              <p className="sm-leise sm-klein-text">
+                Der Regelstand wird mit „Neues Spiel“ gelesen.{" "}
+                <button type="button" className="sm-link" onClick={p.onNeu}>
+                  Jetzt öffnen
+                </button>
+              </p>
+            )}
           </div>
         </section>
       </div>

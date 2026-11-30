@@ -154,7 +154,7 @@ export type PersistenceService = {
     ownerId?: string | null;
   }): PersistedSaveGame;
   /** See createSave — threaded to the internal activate-on-clone. */
-  cloneSave(sourceSaveId: string, name: string, ownerId?: string | null): PersistedSaveGame;
+  cloneSave(sourceSaveId: string, name: string, ownerId?: string | null, options?: { activate?: boolean }): PersistedSaveGame;
   createScenarioSnapshot(input: {
     sourceSaveId: string;
     name: string;
