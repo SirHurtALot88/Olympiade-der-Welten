@@ -142,30 +142,38 @@ Nach der ersten Saison mit „weit“ aus echten Spielständen neu ziehen (`zieh
 
 Alle übrigen Zeilen und Schutzsummen sind byte-gleich zu main (Zeile für Zeile verglichen).
 
-## 6. Abgleich mit dem laufenden Spiel
+## 6. Abgleich im echten Spiel (App)
 
-**Ehrlich vorweg:** Die Aufnahmen kommen von der Motor-Seite `public/mockups/battle-mode.html` (dieselbe Engine und derselbe Vierer-Pod mit den Live-Kadern, wie sie
-die App einbettet), nicht aus der App-Oberfläche. Der Versuch in der App (Dev-Server auf einer Kopie des `live-save`-Abbilds, Spieltag 3 = Takeshi, mit
-`scripts/screenshot-arena-hud-app.ts`) blieb bei „Noch nicht startklar“ stehen: die Arena startet erst, wenn alle 32 Teams ihre Taktik gespeichert haben; das
-Durchklicken bis dahin (und ein Container-Neustart) war in dieser Runde nicht mehr zu schaffen. **Offen:** eine Aufnahme aus der App bei 1920 × 1080 und 2560 × 1440
-mit gespeicherten Taktiken. Die Engine-Aufnahmen zeigen Kurs, Kamera, Hof und Anzeige-Tempo vollständig; das Arena-HUD der App (Vollfläche) ist nicht Teil dieses Baus.
+**Weg an „Noch nicht startklar“ vorbei** (Football-Agent, PR #1815): Kopie des `live-save`-Abbilds (Saison 2, Spieltag 3 = Takeshi k = 6 + Battlefield, Stempel `takeshiKurs: weit`
+gesetzt, alle 32 Teams auf KI), der Spieltag über den Produktionspfad gebucht (`runLocalMatchdayAutoRun`, Vorlauf per Node-Quick-Sim, `OLY_ARENA_NODE_TIMEOUT_MS=400000`), ein Dev-Server
+(`OLY_AUTO_EXPORT_SAVES=0 OLY_AUTO_EXPORT_PUSH=0 IS_WEBPACK_TEST=1`) unter `flock /tmp/oly-aufnahme.lock`, danach beendet. Die Arena spielt dann das gebuchte Rennen ab.
+Bildfolge über das ganze Spiel bei **1920 × 1080 und 2560 × 1440** (Tempo 2×, ein Bild alle 12 s Wanduhr, `app-*` in `docs/design/takeshi-langer-kurs-30-11/`, Maße in `app-masse-*.jsonl`):
+`app-00-vorstellung`, `app-10-lauf-02` (Midoriyama/Steg), `-04`, `-06`, `-08` (Burghof, zwei Bahnen), `app-20-endstand`.
 
-Aufnahmen k = 6, Saat 1, Tempo 1×, Zeit seit Anpfiff (`docs/design/takeshi-langer-kurs-30-11/`, je bei 1920 × 1080 und 2560 × 1440):
+- **Kamera folgt:** in beiden Auflösungen bleibt das Feld im Bild, der Zoom zieht sich im Hof auf; Zeitleiste oben läuft mit; keine Läufer außerhalb des Bildes, kein Seitenscroll der Leinwand
+  (Leinwand 1899 × 720 bei 1920, 2560 × 970 bei 2560; die Arena-Seite scrollt unter dem Spielfeld wie bei den anderen Disziplinen).
+- **Dauer:** Fortschritt 0,13 / 0,31 / 0,56 / 0,71 / 0,81 / 0,89 / 0,95 / 0,99 / 1,00 nach 12 · n s bei Tempo 2×; Sieger-Anzeige nach 108 s Wanduhr (= ~216 s bei 1×), Ende erkannt nach 126 bis
+  137 s (= 252 bis 274 s bei 1×; die Bildfolge prüft nur alle 12 s und der Nachlauf mit „noch 1 im Rennen“ gehört dazu). Die Spielzeit-Uhr der Tafel zeigte 2:53 nach 84 s Wanduhr.
+  Das passt zur Motor-Messung (k = 6: 228 s, Wanduhr 219 s) und liegt im Band 180 bis 300 s.
+- **Endstand = Buchung:** Tafel und Banner zeigen in beiden Auflösungen „Lost Kingdom Sieger · 125 P“, dahinter Dire Legion 60,1 P, The Giants 25,6 P, Armageddon Aftermath 18 P
+  (Burgpunkte-Zeile 60,1 · 125,0 · 18,0 · 25,6, Ligapunkte 2 · 1 · 0 · 0); es ist dasselbe Protokoll, das der Vorlauf gebucht hat (`arena_vorlauf` ok, Weg „node“). Ein Abgleich gegen die
+  Liga-Tabelle war auf der Kopie nicht möglich, weil der Spieltag bewusst nicht weitergeschaltet wird.
+- **Seitenfund:** die erste Seitenladung nach dem Dev-Server-Start stürzt gelegentlich ab (Speicher beim Übersetzen); das Skript lädt dann neu. Beim ersten Versuch bei 2560 stürzte die Seite ab (Out of Memory), der Wiederholungslauf lief durch.
+
+Zusätzlich die Engine-Aufnahmen von der Motor-Seite `battle-mode.html` (Start, Ende Abschnitt 1, Hof, Ziel; `1920-k6-t*.png`, `2560-k6-t*.png`, k = 6, Saat 1, Tempo 1×):
 
 | Zeit | 1920 × 1080 | 2560 × 1440 | zeigt |
 |---|---|---|---|
 | 0:06 | `1920-k6-t006.png` | `2560-k6-t006.png` | Start am Torii, Abschnitt 1 |
-| 0:50 | `1920-k6-t050.png` | `2560-k6-t050.png` | Ende Abschnitt 1: Steg über den See, Aussentor, Hof und Burg im Anschnitt |
+| 0:50 | `1920-k6-t050.png` | `2560-k6-t050.png` | Ende Abschnitt 1: Steg über den See, Außentor, Hof und Burg im Anschnitt |
 | 1:50 | `1920-k6-t110.png` | `2560-k6-t110.png` | Abschnitt 2: Burghof, Zinnenmauer, Türme, zwei Bahnen |
 | 3:45 | `1920-k6-t225.png` | `2560-k6-t225.png` | Ziel: Zieleinlauf, letzter Läufer scheidet vor dem Tor aus |
 
-**Korrekturschleife** (jede Abweichung gesehen und behoben): (1) Die erste Fassung zeigte unter der Zinnenmauer einen Wiesenstreifen links der Hofkante → das
-Pflaster beginnt jetzt am linken Burgflügel (x = 0,78 W). (2) Zwischen Burgflügel und Hofmauer fehlten 160 px Mauer (Startwert der Mauerkachel um eine Kachel zu weit
-rechts) → Lücke geschlossen, die Mauer läuft bis zum Ostwall durch. (3) Die Kamera klemmte an der Welt von 1 W; jetzt an der Weltbreite 2,2 W, mit Zoom bis 0,85,
-damit das Feld im Hof nicht aus dem Bild läuft. (4) Der Deckel von 60 s kappte das Rennen bei 132 s → `bahnDeckelSek()`. **Liste drin / angepasst / fehlt:**
-drin: zwei Abschnitte, Aussentor, Burghof, mitlaufende Kamera, Zinnenmauer mit Türmen und Bannern, Außenwiese nur in Abschnitt 1; angepasst: Außentor als Turm plus
-Torbalken (kein Doppelflügel-Sprite vorhanden); fehlt: eigene Hof-Kulissen (Brunnen, Galerie, Fackeln, siehe Offene Punkte). Kein Seitenscroll, keine
-Überlappung der HUD-Tafel mit dem Kurs in den Aufnahmen.
+**Korrekturschleife** (jede Abweichung gesehen und behoben): (1) Die erste Fassung zeigte unter der Zinnenmauer einen Wiesenstreifen links der Hofkante → das Pflaster beginnt jetzt am linken
+Burgflügel (x = 0,78 W). (2) Zwischen Burgflügel und Hofmauer fehlten 160 px Mauer → Lücke geschlossen, die Mauer läuft bis zum Ostwall durch. (3) Die Kamera klemmte an der Welt von 1 W; jetzt an
+der Weltbreite 2,2 W, mit Zoom bis 0,85, damit das Feld im Hof nicht aus dem Bild läuft. (4) Der Deckel von 60 s kappte das Rennen bei 132 s → `bahnDeckelSek()`. **Liste drin / angepasst / fehlt:**
+drin: zwei Abschnitte, Außentor, Burghof, mitlaufende Kamera, Zinnenmauer mit Türmen und Bannern, Außenwiese nur in Abschnitt 1; angepasst: Außentor als Turm plus Torbalken (kein Doppelflügel-Sprite
+vorhanden); fehlt: eigene Hof-Kulissen (Brunnen, Galerie, Fackeln, siehe Offene Punkte). Kein Seitenscroll der Leinwand, keine Überlappung der HUD-Tafel mit dem Kurs.
 
 ## 7. Offene Punkte
 
