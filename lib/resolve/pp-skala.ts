@@ -90,7 +90,7 @@ export function ppSkalaAktiv(gameState?: Parameters<typeof ppSkalaVersionFuer>[0
  * Einsaetze je Zelle, die Disziplin-weiten Anker mitteln ueber alle Feldgroessen.
  */
 /** Anker-Variante eines Spieltags (Format bzw. Regel, nach der er gebucht wurde). */
-export type PpSkalaAnkerVariante = "orte3" | "d5" | "torwartAlt" | "rollenAlt" | "shootout" | "goalline" | "dreier" | "schicht" | "pusteAlt" | "defenseAlt" | "gauntletAlt" | "kampfAlt" | "streckeAlt" | "kursAlt" | "kursLang" | "inhaltAlt";
+export type PpSkalaAnkerVariante = "orte3" | "d5" | "torwartAlt" | "rollenAlt" | "shootout" | "goalline" | "dreier" | "schicht" | "pusteAlt" | "defenseAlt" | "gauntletAlt" | "kampfAlt" | "streckeAlt" | "kursAlt" | "kursLang" | "inhaltAlt" | "spielzeitAlt";
 
 export function ppSkalaAnker(
   disciplineId: string | null | undefined,
@@ -112,13 +112,15 @@ export function ppSkalaAnker(
    * "streckeAlt": Zeitfahren-Spieltag auf der alten Strecke (Anker unter `time-trialStreckeAlt`, 28.11.,
    *   lib/resolve/zeitfahren-strecke.ts);
    * "kursAlt": Takeshi-Spieltag auf dem alten Kurs (Anker unter `takeshis-castleKursAlt`, 29.11., lib/resolve/takeshi-kurs.ts);
+   * "spielzeitAlt": Basketball-/Gewichtheben-Spieltag mit der alten Spielzeit (Anker unter `basketballSpielzeitAlt` / `gewichthebenSpielzeitAlt`, 30.11.,
+   *   lib/resolve/spielzeit-regel.ts);
    * "inhaltAlt": Showcase-/Wettessen-/Speed-Schach-Spieltag mit EINEM Block (Anker unter `<d>InhaltAlt`, 29.11.,
    *   lib/resolve/buehne-inhalt.ts); sonst weglassen.
    */
   variante?: PpSkalaAnkerVariante,
 ): PpSkalaAnker | null {
   if (!disciplineId) return null;
-  const suffix = variante === "orte3" ? "Orte3" : variante === "d5" ? "D5" : variante === "torwartAlt" ? "Alt" : variante === "rollenAlt" ? "RollenAlt" : variante === "shootout" ? "Shootout" : variante === "goalline" ? "Goalline" : variante === "dreier" ? "Dreier" : variante === "schicht" ? "Schicht" : variante === "pusteAlt" ? "PusteAlt" : variante === "defenseAlt" ? "DefenseAlt" : variante === "gauntletAlt" ? "GauntletAlt" : variante === "kampfAlt" ? "KampfAlt" : variante === "streckeAlt" ? "StreckeAlt" : variante === "kursAlt" ? "KursAlt" : variante === "kursLang" ? "KursLang" : variante === "inhaltAlt" ? "InhaltAlt" : null;
+  const suffix = variante === "orte3" ? "Orte3" : variante === "d5" ? "D5" : variante === "torwartAlt" ? "Alt" : variante === "rollenAlt" ? "RollenAlt" : variante === "shootout" ? "Shootout" : variante === "goalline" ? "Goalline" : variante === "dreier" ? "Dreier" : variante === "schicht" ? "Schicht" : variante === "pusteAlt" ? "PusteAlt" : variante === "defenseAlt" ? "DefenseAlt" : variante === "gauntletAlt" ? "GauntletAlt" : variante === "kampfAlt" ? "KampfAlt" : variante === "streckeAlt" ? "StreckeAlt" : variante === "kursAlt" ? "KursAlt" : variante === "kursLang" ? "KursLang" : variante === "inhaltAlt" ? "InhaltAlt" : variante === "spielzeitAlt" ? "SpielzeitAlt" : null;
   const eintrag = (suffix ? ANKER_JE_DISZIPLIN.get(`${disciplineId}${suffix}`) : undefined) ?? ANKER_JE_DISZIPLIN.get(disciplineId);
   if (!eintrag) return null;
   if (typeof playerCount === "number" && Number.isFinite(playerCount)) {

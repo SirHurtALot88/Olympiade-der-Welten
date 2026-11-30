@@ -120,9 +120,9 @@ describe("Hockey-Torwart: Stempel beim Laden", () => {
     delete process.env.OLY_HOCKEY_TORWART;
     delete process.env.OLY_CLIMBING_FORMAT;
     expect(arenaFormatByDisciplineId(spielstand([]), "md-1", "football")).toBeUndefined();
-    expect(arenaFormatByDisciplineId(spielstand(["md-1"]), "md-1", "hockey")).toEqual({ hockey: "alt" });
-    expect(arenaFormatByDisciplineId(spielstand(["md-1"]), "md-2", "hockey")).toEqual({ hockey: "neu" });
-    expect(arenaFormatByDisciplineId(spielstand(["md-1"]), "md-2", "alle")).toMatchObject({ climbing: "canyon", climbingRoute: "kurz", hockey: "neu", basketball: "neu", breaking: "tagteam", einMass: "neu", kampf: "alt", zeitfahrenStrecke: "alt", takeshiKurs: "alt", showcase: "alt", wettessen: "alt", speedSchach: "alt" });
+    expect(arenaFormatByDisciplineId(spielstand(["md-1"]), "md-1", "hockey")).toEqual({ hockey: "alt", spielzeit: "alt" });
+    expect(arenaFormatByDisciplineId(spielstand(["md-1"]), "md-2", "hockey")).toEqual({ hockey: "neu", spielzeit: "alt" });
+    expect(arenaFormatByDisciplineId(spielstand(["md-1"]), "md-2", "alle")).toMatchObject({ climbing: "canyon", climbingRoute: "kurz", hockey: "neu", basketball: "neu", breaking: "tagteam", einMass: "neu", kampf: "alt", zeitfahrenStrecke: "alt", takeshiKurs: "alt", showcase: "alt", wettessen: "alt", speedSchach: "alt", spielzeit: "alt" });
   });
 });
 

@@ -230,6 +230,8 @@ describe("Rueckweg 'alt' ist bit-identisch", () => {
     try {
       const a = await arenaVon(k);
       a.wertungEinMass("alt");
+      // SPIELZEIT-REGEL (30.11.): der Stand vor der Aenderung rechnet mit drei Versuchen je Uebung.
+      (a as unknown as { spielzeit: (r: unknown) => unknown }).spielzeit("alt");
       // DAUER NACH KADERGROESSE (30.11.): der Stand vor der Blockzahl nach k (Fingerabdruck EIN-MASS-ALT bleibt 452d4b4e64e0).
       (a as unknown as { dauerBloecke: (r: unknown) => void }).dauerBloecke("alt");
       expect(hash(a.spieleBuehneDuell("fechten", 1))).toBe("809a4dac5928");
@@ -240,6 +242,7 @@ describe("Rueckweg 'alt' ist bit-identisch", () => {
       a.zeitfahrenStrecke("alt");
       expect(hash(a.spieleBahn("time-trial", 1))).toBe("651782ae1bd7");
       a.zeitfahrenStrecke(null);
+      (a as unknown as { spielzeit: (r: unknown) => unknown }).spielzeit(null);
       a.wertungEinMass(null);
       expect(a.wertungEinMassAktiv()).toBe(true);
     } finally { k.aufraeumen(); }

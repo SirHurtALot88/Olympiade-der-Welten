@@ -201,6 +201,10 @@ try {
     if (KONTAKT_ZWANG) A.kontaktPersZwang(KONTAKT_ZWANG);
     const aus = [];
     const probe = (name, f) => { try { aus.push([name, f()]); } catch (e) { aus.push([name, "FEHLER " + String(e)]); } };
+    // SPIELZEIT-REGEL (30.11.): GESAMT rechnet Hockey, Basketball, Gewichtheben und Hatz in der gekuerzten Spielzeit (Motor-Vorgabe "kurz").
+    // Jede geschuetzte Gruppe einer AELTEREN Regel (Torwart-alt, Puste-alt, Defense-alt, Rollen-alt, Ein-Mass-alt, Wertungsmodus-anders)
+    // stammt aus der Zeit vor dem 30.11. und rechnet deshalb mit der alten Spielzeit -- so treffen ihre Zeilen weiter die frueheren Werte.
+    const sz = (f) => { try { if (A.spielzeit) A.spielzeit("alt"); return f(); } finally { if (A.spielzeit) A.spielzeit(null); } };
     for (const d of DISZIPLINEN) for (const s of SAATEN) probe(`spiele ${d} ${s}`, () => A.spiele(d, s));
     for (const d of ["tdm", "mini-dm", "battlefield"]) probe(`disziplinProbe ${d}`, () => A.disziplinProbe(d, { n: 6 }));
     for (const s of SAATEN) probe(`spieleArenaDomination ${s}`, () => A.spieleArenaDomination("battlefield", s, { jeSeite: 4 }));
@@ -229,9 +233,9 @@ try {
     // der alten Strecke -- die Zeitfahren-Zeilen hier rechnen deshalb mit zeitfahrenStrecke("alt"); EIN-MASS-ALT bleibt 452d4b4e64e0.
     const einMassAlt = [];
     if (A.wertungEinMass) for (const [name, f] of seitenEintraege) for (const s of SAATEN) {
-      try { A.wertungEinMass("alt"); if (A.zeitfahrenStrecke) A.zeitfahrenStrecke("alt"); if (A.buehneInhalt) A.buehneInhalt("alt"); A.dauerBloecke("alt"); einMassAlt.push([`${name}/alt ${s}`, f(s)]); }
+      try { A.wertungEinMass("alt"); if (A.zeitfahrenStrecke) A.zeitfahrenStrecke("alt"); if (A.buehneInhalt) A.buehneInhalt("alt"); A.dauerBloecke("alt"); if (A.spielzeit) A.spielzeit("alt"); einMassAlt.push([`${name}/alt ${s}`, f(s)]); }
       catch (e) { einMassAlt.push([`${name}/alt ${s}`, "FEHLER " + String(e)]); }
-      finally { A.wertungEinMass(null); if (A.zeitfahrenStrecke) A.zeitfahrenStrecke(null); if (A.buehneInhalt) A.buehneInhalt(null); A.dauerBloecke(DAUER_ALT ? "alt" : null); }
+      finally { A.wertungEinMass(null); if (A.zeitfahrenStrecke) A.zeitfahrenStrecke(null); if (A.buehneInhalt) A.buehneInhalt(null); A.dauerBloecke(DAUER_ALT ? "alt" : null); if (A.spielzeit) A.spielzeit(null); }
     }
     const kontakt = (KONTAKT_FLAG || KONTAKT_ZWANG) ? {
       flags: Object.keys(A.kontaktFlags()).length,
@@ -277,7 +281,7 @@ try {
     // (PARADE pur, keine Puste unter Dauerfeuer, Gegentore voll) muss die frueheren `spiele hockey`-Zeilen treffen.
     const torwartAlt = [];
     if (A.hockeyTorwart) for (const s of SAATEN) {
-      try { A.hockeyTorwart("alt"); torwartAlt.push([`spiele hockey/torwart-alt ${s}`, A.spiele("hockey", s)]); }
+      try { A.hockeyTorwart("alt"); torwartAlt.push([`spiele hockey/torwart-alt ${s}`, sz(() => A.spiele("hockey", s))]); }
       catch (e) { torwartAlt.push([`spiele hockey/torwart-alt ${s}`, "FEHLER " + String(e)]); }
       finally { A.hockeyTorwart(null); }
     }
@@ -286,7 +290,7 @@ try {
     // (keine Puste, kein Beteiligungsboden) muss die frueheren `spiele basketball`-Zeilen treffen.
     const pusteAlt = [];
     if (A.basketballPuste) for (const s of SAATEN) {
-      try { A.basketballPuste("alt"); pusteAlt.push([`spiele basketball/puste-alt ${s}`, A.spiele("basketball", s)]); }
+      try { A.basketballPuste("alt"); pusteAlt.push([`spiele basketball/puste-alt ${s}`, sz(() => A.spiele("basketball", s))]); }
       catch (e) { pusteAlt.push([`spiele basketball/puste-alt ${s}`, "FEHLER " + String(e)]); }
       finally { A.basketballPuste(null); }
     }
@@ -295,7 +299,7 @@ try {
     // (Stand 22.11.: Puste und Beteiligungsboden, ohne xStop/Rollen/Ballverlust-Arten) muss die frueheren `spiele basketball`-Zeilen treffen.
     const defenseAlt = [];
     if (A.basketballRegel) for (const s of SAATEN) {
-      try { A.basketballRegel("puste"); defenseAlt.push([`spiele basketball/defense-alt ${s}`, A.spiele("basketball", s)]); }
+      try { A.basketballRegel("puste"); defenseAlt.push([`spiele basketball/defense-alt ${s}`, sz(() => A.spiele("basketball", s))]); }
       catch (e) { defenseAlt.push([`spiele basketball/defense-alt ${s}`, "FEHLER " + String(e)]); }
       finally { A.basketballRegel(null); }
     }
@@ -304,7 +308,7 @@ try {
     // Rollen (kein xGV, keine erwarteten Vorlagen, kein Rollen-Verhalten) muss die frueheren `spiele hockey`-Zeilen treffen.
     const rollenAlt = [];
     if (A.hockeyRollen) for (const s of SAATEN) {
-      try { A.hockeyRollen("alt"); rollenAlt.push([`spiele hockey/rollen-alt ${s}`, A.spiele("hockey", s)]); }
+      try { A.hockeyRollen("alt"); rollenAlt.push([`spiele hockey/rollen-alt ${s}`, sz(() => A.spiele("hockey", s))]); }
       catch (e) { rollenAlt.push([`spiele hockey/rollen-alt ${s}`, "FEHLER " + String(e)]); }
       finally { A.hockeyRollen(null); }
     }
@@ -356,7 +360,7 @@ try {
     const wmAnders = [], wmHeute = [];
     if (A.wertungsModus) {
       for (const d of WM_BEIDE) for (const s of SAATEN) {
-        try { A.wertungsModus("anders"); A.dauerBloecke("alt"); wmAnders.push([`${d}/modus-anders ${s}`, wmEinstieg(d)(d, s)]); }
+        try { A.wertungsModus("anders"); A.dauerBloecke("alt"); wmAnders.push([`${d}/modus-anders ${s}`, sz(() => wmEinstieg(d)(d, s))]); }
         catch (e) { wmAnders.push([`${d}/modus-anders ${s}`, "FEHLER " + String(e)]); }
         finally { A.wertungsModus(null); A.dauerBloecke(DAUER_ALT ? "alt" : null); }
       }
@@ -465,6 +469,21 @@ try {
         finally { A.buehneInhalt(null); }
       }
     }
+    // SPIELZEIT-REGEL (30.11., docs/design/lange-disziplinen-kuerzen-30-11.md): GESAMT rechnet die gekuerzte Spielzeit (Motor-Vorgabe "kurz").
+    // Die alte Spielzeit (Rueckweg OLY_SPIELZEIT=alt) als `SPIELZEIT-ALT` AUSSERHALB von GESAMT -- die Zeilen muessen die frueheren
+    // GESAMT-Zeilen (`spiele hockey|basketball|gewichtheben 1|7|42`, `spiele spurt/hatz`, `spieleBuehneHeben gewichtheben`) treffen.
+    const spielzeitAlt = [];
+    if (A.spielzeit) {
+      const zeilen = [
+        ...["hockey", "basketball", "gewichtheben"].map((d) => [`spiele ${d}`, (s) => A.spiele(d, s)]),
+        ["spiele spurt/hatz", (s) => { A.bahnFlags({ spurtFormat: "hatz" }); try { return A.spiele("spurt", s); } finally { A.bahnFlags({ spurtFormat: "klassisch" }); } }],
+        ["spieleBuehneHeben gewichtheben", (s) => A.spieleBuehneHeben("gewichtheben", s)],
+      ];
+      for (const [name, f] of zeilen) for (const s of SAATEN) {
+        try { spielzeitAlt.push([`${name}/spielzeit-alt ${s}`, sz(() => f(s))]); }
+        catch (e) { spielzeitAlt.push([`${name}/spielzeit-alt ${s}`, "FEHLER " + String(e)]); }
+      }
+    }
     // DAUER NACH KADERGROESSE (30.11., docs/design/dauer-nach-kadergroesse-30-11.md): GESAMT rechnet Showcase, Speed-Schach, Eiskunstlauf,
     // Fechten und Tennis mit den Bloecken nach k (bei k=6 der Standard-Einstiege). Der Stand davor (Rueckweg OLY_DAUER_REGEL=alt) als
     // `DAUER-ALT` AUSSERHALB von GESAMT: dieselben Einstiege mit dauerBloecke("alt").
@@ -481,7 +500,7 @@ try {
         finally { A.dauerBloecke(DAUER_ALT ? "alt" : null); }
       }
     }
-    return { dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, defenseAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kursAlt, kursLang, inhaltAlt, routeKurz };
+    return { spielzeitAlt, dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, defenseAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kursAlt, kursLang, inhaltAlt, routeKurz };
   }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG, DAUER_ALT });
   for (const [name, wert] of ergebnis.aus) console.log(`${h(wert)}  ${name}`);
   console.log(`GESAMT ${h(ergebnis.aus)} (${ergebnis.aus.length} Eintraege)`);
@@ -535,6 +554,8 @@ try {
   if (ergebnis.dauerAlt?.length) console.log(`DAUER-ALT ${h(ergebnis.dauerAlt)} (${ergebnis.dauerAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.inhaltAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.inhaltAlt?.length) console.log(`BUEHNE-INHALT-ALT ${h(ergebnis.inhaltAlt)} (${ergebnis.inhaltAlt.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.spielzeitAlt || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.spielzeitAlt?.length) console.log(`SPIELZEIT-ALT ${h(ergebnis.spielzeitAlt)} (${ergebnis.spielzeitAlt.length} Eintraege, nicht in GESAMT)`);
   // Nach GESAMT, damit ein diff der ersten 76 Zeilen gegen einen Lauf ohne Schalter direkt geht.
   if (ergebnis.kontakt) console.log("KONTAKT " + JSON.stringify(ergebnis.kontakt));
 } finally {

@@ -331,6 +331,14 @@ const GEWICHTHEBEN_PPS_REFERENZ_FELDGROESSEN = ladeReferenzFeldgroessen(
   gewichthebenPpsReferenzJson as ArenaPpsReferenzJson,
 );
 const HOCKEY_PPS_REFERENZ_FELDGROESSEN = ladeReferenzFeldgroessen(hockeyPpsReferenzJson as ArenaPpsReferenzJson);
+// SPIELZEIT-REGEL (30.11., lib/resolve/spielzeit-regel.ts): `feldgroessen` gilt fuer die gekuerzte Spielzeit, `feldgroessenSpielzeitAlt` fuer Spieltage mit der alten
+// Spielzeit (Basketball: Viertel zu 90 Sim-s, Gewichtheben: drei Versuche je Uebung).
+const BASKETBALL_PPS_REFERENZ_FELDGROESSEN_SPIELZEIT_ALT = (basketballPpsReferenzJson as ArenaPpsReferenzJson & { feldgroessenSpielzeitAlt?: ArenaPpsReferenzFeldgroessenRecord }).feldgroessenSpielzeitAlt
+  ? ladeReferenzFeldgroessenRecord((basketballPpsReferenzJson as unknown as ArenaPpsReferenzJson & { feldgroessenSpielzeitAlt: ArenaPpsReferenzFeldgroessenRecord }).feldgroessenSpielzeitAlt)
+  : undefined;
+const GEWICHTHEBEN_PPS_REFERENZ_FELDGROESSEN_SPIELZEIT_ALT = (gewichthebenPpsReferenzJson as ArenaPpsReferenzJson & { feldgroessenSpielzeitAlt?: ArenaPpsReferenzFeldgroessenRecord }).feldgroessenSpielzeitAlt
+  ? ladeReferenzFeldgroessenRecord((gewichthebenPpsReferenzJson as unknown as ArenaPpsReferenzJson & { feldgroessenSpielzeitAlt: ArenaPpsReferenzFeldgroessenRecord }).feldgroessenSpielzeitAlt)
+  : undefined;
 // GEWICHTHEBEN „DIE SCHICHT“ (29.11., docs/design/gewichtheben-schicht-bau-29-11.md): eigene Referenz der Sandsack-Schicht (`feldgroessenSchicht`,
 // Spielerwert = Tragenote), gezogen mit scripts/miss-gewichtheben-schicht-anker.mjs.
 const GEWICHTHEBEN_SCHICHT_ROH = (gewichthebenPpsReferenzJson as ArenaPpsReferenzJson & { feldgroessenSchicht?: ArenaPpsReferenzFeldgroessenRecord }).feldgroessenSchicht;
@@ -476,6 +484,8 @@ export type ArenaImpactKonfig = {
   referenzFeldgroessenSchicht?: ReadonlyMap<number, ArenaPpsReferenzFeldgroesse>;
   /** Referenz des Football-Goal-Line-Stands (30.11.): gilt fuer Spieltage mit `regel === "goalline"`. */
   referenzFeldgroessenGoalline?: ReadonlyMap<number, ArenaPpsReferenzFeldgroesse>;
+  /** Referenz der alten Spielzeit (30.11.): gilt fuer Spieltage mit `regel === "spielzeitAlt"` (Basketball, Gewichtheben). */
+  referenzFeldgroessenSpielzeitAlt?: ReadonlyMap<number, ArenaPpsReferenzFeldgroesse>;
   max: number;
   anteilMitte: number;
   katalogStandardgroesse: number;
@@ -487,6 +497,7 @@ const ARENA_IMPACT_KONFIG_JE_DISZIPLIN: ReadonlyMap<string, ArenaImpactKonfig> =
     {
       referenzFeldgroessen: BASKETBALL_PPS_REFERENZ_FELDGROESSEN,
       ...(BASKETBALL_PPS_REFERENZ_FELDGROESSEN_DREIER ? { referenzFeldgroessenDreier: BASKETBALL_PPS_REFERENZ_FELDGROESSEN_DREIER } : {}),
+      ...(BASKETBALL_PPS_REFERENZ_FELDGROESSEN_SPIELZEIT_ALT ? { referenzFeldgroessenSpielzeitAlt: BASKETBALL_PPS_REFERENZ_FELDGROESSEN_SPIELZEIT_ALT } : {}),
       max: BASKETBALL_INDIVIDUAL_PPS_MAX,
       anteilMitte: BASKETBALL_PPS_ANTEIL_MITTE,
       katalogStandardgroesse: 6,
@@ -497,6 +508,7 @@ const ARENA_IMPACT_KONFIG_JE_DISZIPLIN: ReadonlyMap<string, ArenaImpactKonfig> =
     {
       referenzFeldgroessen: GEWICHTHEBEN_PPS_REFERENZ_FELDGROESSEN,
       ...(GEWICHTHEBEN_PPS_REFERENZ_FELDGROESSEN_SCHICHT ? { referenzFeldgroessenSchicht: GEWICHTHEBEN_PPS_REFERENZ_FELDGROESSEN_SCHICHT } : {}),
+      ...(GEWICHTHEBEN_PPS_REFERENZ_FELDGROESSEN_SPIELZEIT_ALT ? { referenzFeldgroessenSpielzeitAlt: GEWICHTHEBEN_PPS_REFERENZ_FELDGROESSEN_SPIELZEIT_ALT } : {}),
       max: GEWICHTHEBEN_INDIVIDUAL_PPS_MAX,
       anteilMitte: GEWICHTHEBEN_PPS_ANTEIL_MITTE,
       katalogStandardgroesse: 6,
@@ -803,12 +815,12 @@ export function resolveArenaPpsReferenz(
   playerCount: number | null,
   rolle: "feld" | "torwart" = "feld",
   /** Hockey-Torwart-Regel des Spieltags (`hockeyTorwartFuer`): "alt" liest die alten Torwart-Zeilen; "shootout" die Shootout-Referenz. */
-  torwartRegel: "alt" | "neu" | "shootout" | "dreier" | "schicht" | "goalline" = "neu",
+  torwartRegel: "alt" | "neu" | "shootout" | "dreier" | "schicht" | "goalline" | "spielzeitAlt" = "neu",
 ): { referenz: ArenaPpsReferenzFeldgroesse; feldgroesseGenutzt: number } {
   const konfig = loeseArenaImpactKonfigAuf(disciplineId);
   // HOCKEY-SHOOTOUT (29.11.): eine Referenz fuer alle Spieler des Shootouts (der Torwart steht ueber die Basis auf der Skala).
   // BASKETBALL-DREIER-SHOOTOUT (29.11.): dasselbe fuer den Dreier-Shootout (`referenzFeldgroessenDreier`), GEWICHTHEBEN-SCHICHT ebenso (`referenzFeldgroessenSchicht`).
-  const shootoutKarte = torwartRegel === "shootout" ? konfig.referenzFeldgroessenShootout : torwartRegel === "dreier" ? konfig.referenzFeldgroessenDreier : torwartRegel === "schicht" ? konfig.referenzFeldgroessenSchicht : torwartRegel === "goalline" ? konfig.referenzFeldgroessenGoalline : undefined;
+  const shootoutKarte = torwartRegel === "shootout" ? konfig.referenzFeldgroessenShootout : torwartRegel === "dreier" ? konfig.referenzFeldgroessenDreier : torwartRegel === "schicht" ? konfig.referenzFeldgroessenSchicht : torwartRegel === "goalline" ? konfig.referenzFeldgroessenGoalline : torwartRegel === "spielzeitAlt" ? konfig.referenzFeldgroessenSpielzeitAlt : undefined;
   // TORWART-EIGENE REFERENZ (Hockey-Produktivierung, s. `ArenaImpactKonfig.
   // referenzFeldgroessenTorwart`-Kommentar): faellt fuer eine Disziplin ohne eigene
   // Torwart-Referenz (Basketball, Gewichtheben) defensiv auf die Feldspieler-Referenz zurueck.
@@ -977,7 +989,7 @@ export function ppFuerArenaBoxscoreEintrag(input: {
    * Basketball kennt zusaetzlich "defense" (28.11.), Hockey "rollen" (28.11.): teilen die PPS-Referenz mit "neu", nur die
    * C2-Anker unterscheiden sich.
    */
-  regel?: "alt" | "neu" | "defense" | "rollen" | "shootout" | "dreier" | "schicht" | "goalline";
+  regel?: "alt" | "neu" | "defense" | "rollen" | "shootout" | "dreier" | "schicht" | "goalline" | "spielzeitAlt";
   deckel?: boolean;
   /**
    * DAUER NACH KADERGROESSE (30.11., lib/resolve/dauer-nach-kadergroesse.ts): Spieltag mit der Blockzahl nach k -- die Roh-Summen sind
@@ -988,7 +1000,7 @@ export function ppFuerArenaBoxscoreEintrag(input: {
   const regel = input.regel ?? "neu";
   // HOCKEY-SHOOTOUT (29.11.): eigene Referenz und eigene C2-Anker (`hockeyShootout`).
   // BASKETBALL-DREIER-SHOOTOUT (29.11.): eigene Referenz (`feldgroessenDreier`) und eigene C2-Anker (`basketballDreier`).
-  const refRegel: "alt" | "neu" | "shootout" | "dreier" | "schicht" | "goalline" = regel === "alt" ? "alt" : regel === "shootout" && input.disciplineId === "hockey" ? "shootout" : regel === "dreier" && input.disciplineId === "basketball" ? "dreier" : regel === "schicht" && input.disciplineId === "gewichtheben" ? "schicht"  : regel === "goalline" && input.disciplineId === "football" ? "goalline" : "neu";
+  const refRegel: "alt" | "neu" | "shootout" | "dreier" | "schicht" | "goalline" | "spielzeitAlt" = regel === "alt" ? "alt" : regel === "spielzeitAlt" ? "spielzeitAlt" : regel === "shootout" && input.disciplineId === "hockey" ? "shootout" : regel === "dreier" && input.disciplineId === "basketball" ? "dreier" : regel === "schicht" && input.disciplineId === "gewichtheben" ? "schicht"  : regel === "goalline" && input.disciplineId === "football" ? "goalline" : "neu";
   const konfig = loeseArenaImpactKonfigAuf(input.disciplineId);
   const referenzRoh = resolveArenaPpsReferenz(input.disciplineId, input.playerCount, arenaPpsRolle(input.disciplineId, input.torwart, regel), refRegel).referenz;
   const referenz = referenzRoh;
@@ -1013,7 +1025,10 @@ export function ppFuerArenaBoxscoreEintrag(input: {
     // Spieltag mit alter Regel bzw. altem Format: die alten Anker (gezeigt = gebucht). Basketball: "neu" (Puste ohne
     // Defense, 22.11.) -> `basketballDefenseAlt`, "alt" -> `basketballPusteAlt`, "defense" -> `basketball`.
     variante:
-      input.disciplineId === "basketball" && regel === "dreier"
+      (input.disciplineId === "basketball" || input.disciplineId === "gewichtheben") && regel === "spielzeitAlt"
+        ? // SPIELZEIT-REGEL (30.11., lib/resolve/spielzeit-regel.ts): Spieltag mit der alten Spielzeit -> die Anker davor (`<d>SpielzeitAlt`).
+          "spielzeitAlt"
+        : input.disciplineId === "basketball" && regel === "dreier"
         ? "dreier"
         : input.disciplineId === "gewichtheben" && regel === "schicht"
         ? "schicht"
@@ -1061,19 +1076,21 @@ const QUANTIL_SCHLUESSEL: ReadonlyArray<readonly [string, number]> = [
 ];
 
 type ReferenzMitQuantilen = {
-  feldgroessen?: Record<string, { quantile?: Record<string, number> }>;
-  feldgroessenTorwart?: Record<string, { quantile?: Record<string, number> }>;
-  feldgroessenTorwartAlt?: Record<string, { quantile?: Record<string, number> }>;
+  feldgroessen?: Record<string, { quantile?: Record<string, number | null> }>;
+  feldgroessenTorwart?: Record<string, { quantile?: Record<string, number | null> }>;
+  feldgroessenTorwartAlt?: Record<string, { quantile?: Record<string, number | null> }>;
   /** Feldspieler-Referenz der alten Regel (TDM: Kampf-Regel "alt", 28.11.). */
-  feldgroessenAlt?: Record<string, { quantile?: Record<string, number> }>;
+  feldgroessenAlt?: Record<string, { quantile?: Record<string, number | null> }>;
   /** Hockey-Shootout (29.11.). */
-  feldgroessenShootout?: Record<string, { quantile?: Record<string, number> }>;
+  feldgroessenShootout?: Record<string, { quantile?: Record<string, number | null> }>;
   /** Basketball-Dreier-Shootout (29.11.). */
-  feldgroessenDreier?: Record<string, { quantile?: Record<string, number> }>;
+  feldgroessenDreier?: Record<string, { quantile?: Record<string, number | null> }>;
   /** Gewichtheben-Schicht (29.11.). */
-  feldgroessenSchicht?: Record<string, { quantile?: Record<string, number> }>;
+  feldgroessenSchicht?: Record<string, { quantile?: Record<string, number | null> }>;
   /** Football-Goal-Line-Stand (30.11.). */
-  feldgroessenGoalline?: Record<string, { quantile?: Record<string, number> }>;
+  feldgroessenGoalline?: Record<string, { quantile?: Record<string, number | null> }>;
+  /** Alte Spielzeit (30.11.): Basketball, Gewichtheben. */
+  feldgroessenSpielzeitAlt?: Record<string, { quantile?: Record<string, number | null> }>;
 };
 
 const REFERENZ_JSON_JE_DISZIPLIN: Readonly<Record<string, ReferenzMitQuantilen>> = {
@@ -1101,7 +1118,7 @@ export function arenaPpsQuantile(
   disciplineId: string,
   playerCount: number | null,
   rolle: "feld" | "torwart" = "feld",
-  regel: "alt" | "neu" | "shootout" | "dreier" | "schicht" | "goalline" = "neu",
+  regel: "alt" | "neu" | "shootout" | "dreier" | "schicht" | "goalline" | "spielzeitAlt" = "neu",
   /** DAUER NACH KADERGROESSE (30.11.): gemessene Quantil-Abbildung alt -> neu, s. `ppFuerArenaBoxscoreEintrag`. */
   dauerFaktor?: DauerWertFaktor | null,
 ): ArenaPpsQuantile | null {
@@ -1112,7 +1129,9 @@ export function arenaPpsQuantile(
   if (!json) return null;
   const { feldgroesseGenutzt } = resolveArenaPpsReferenz(disciplineId, playerCount, rolle, regel);
   const karte =
-    regel === "shootout" && json.feldgroessenShootout
+    regel === "spielzeitAlt" && json.feldgroessenSpielzeitAlt
+      ? json.feldgroessenSpielzeitAlt
+      : regel === "shootout" && json.feldgroessenShootout
       ? json.feldgroessenShootout
       : regel === "dreier" && json.feldgroessenDreier
       ? json.feldgroessenDreier

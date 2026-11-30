@@ -67,6 +67,8 @@ services:
         NEXT_PUBLIC_OLY_SHOWCASE_FORMAT: ${NEXT_PUBLIC_OLY_SHOWCASE_FORMAT:-${OLY_SHOWCASE_FORMAT:-}}
         NEXT_PUBLIC_OLY_WETTESSEN_FORMAT: ${NEXT_PUBLIC_OLY_WETTESSEN_FORMAT:-${OLY_WETTESSEN_FORMAT:-}}
         NEXT_PUBLIC_OLY_SPEED_SCHACH_FORMAT: ${NEXT_PUBLIC_OLY_SPEED_SCHACH_FORMAT:-${OLY_SPEED_SCHACH_FORMAT:-}}
+        # Spielzeit-Regel (30.11., lib/resolve/spielzeit-regel.ts): derselbe Weg, ohne eigenen Wert gilt OLY_SPIELZEIT. Leer = gekuerzte Spielzeit.
+        NEXT_PUBLIC_OLY_SPIELZEIT: ${NEXT_PUBLIC_OLY_SPIELZEIT:-${OLY_SPIELZEIT:-}}
         # Dauer nach Kadergroesse (30.11., lib/resolve/dauer-nach-kadergroesse.ts): derselbe Weg, ohne eigenen Wert gilt OLY_DAUER_REGEL.
         NEXT_PUBLIC_OLY_DAUER_REGEL: ${NEXT_PUBLIC_OLY_DAUER_REGEL:-${OLY_DAUER_REGEL:-}}
     restart: unless-stopped
@@ -232,6 +234,7 @@ services:
       # (Showcase), drei Gaengen (Wettessen) bzw. drei Partien je Brett (Speed-Schach); "alt" = Rueckweg (neue Saisons wieder
       # mit einem Block, gestempelte Saisons behalten ihre Regel); "aus-sofort" = Notbremse (sofort ein Block).
       OLY_SHOWCASE_FORMAT: ${OLY_SHOWCASE_FORMAT:-}
+      OLY_SPIELZEIT: ${OLY_SPIELZEIT:-}
       OLY_WETTESSEN_FORMAT: ${OLY_WETTESSEN_FORMAT:-}
       OLY_SPEED_SCHACH_FORMAT: ${OLY_SPEED_SCHACH_FORMAT:-}
       # Dauer nach Kadergroesse (30.11., docs/design/dauer-nach-kadergroesse-30-11.md): leer = neue Saisons mit Bloecken nach k

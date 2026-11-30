@@ -92,11 +92,14 @@ const hash = (x: unknown) => createHash("sha256").update(json(x)).digest("hex").
 describe("Basketball-Puste-Regel: Rueckweg und Umschlag", () => {
   it("die alte Regel trifft bit-genau die Fingerabdruck-Werte von vor dem 22.11.", () => {
     const erwartet: Record<number, string> = { 1: "91a13edbaa37", 7: "9cae043e306d", 42: "8a75782eceaa" };
+    // Der Stand vor dem 22.11. rechnet mit der alten Spielzeit (Viertel zu 90 Sim-s, vor dem 30.11.).
+    (A0 as unknown as { spielzeit: (r: unknown) => unknown }).spielzeit("alt");
     A0.basketballPuste("alt");
     try {
       for (const saat of [1, 7, 42]) expect(hash(A0.spiele("basketball", saat)), `Saat ${saat}`).toBe(erwartet[saat]);
     } finally {
       A0.basketballPuste(null);
+      (A0 as unknown as { spielzeit: (r: unknown) => unknown }).spielzeit(null);
     }
     // Die neue Regel (Standard) rechnet anders.
     for (const saat of [1, 7, 42]) expect(hash(A0.spiele("basketball", saat)), `Saat ${saat}`).not.toBe(erwartet[saat]);
