@@ -4,7 +4,7 @@ import type { SortimentRow } from "./viewModel";
  * Aufgaben-Reiter (UX_VORSCHLAEGE.md Nr. 5, Chris 14.11.2026): feste Filter fuer das Tagesgeschaeft, mit Zaehler, per Adresse
  * (?aufgabe=...) aufrufbar. Dashboard-Zeile "Heute" und Sortiment-Reiter nutzen dieselbe Zaehlung.
  */
-export type TaskKey = "alle" | "nachbestellen" | "preis" | "auslisten" | "markiert" | "daten" | "aufraeumen";
+export type TaskKey = "alle" | "nachbestellen" | "preis" | "auslisten" | "markiert" | "daten" | "aufraeumen" | "markt";
 
 export const TASKS: { key: TaskKey; label: string; hint: string }[] = [
   { key: "alle", label: "Alle", hint: "Alle aktiven Artikel mit den Standardfiltern." },
@@ -13,6 +13,7 @@ export const TASKS: { key: TaskKey; label: string; hint: string }[] = [
   { key: "auslisten", label: "Auslisten", hint: "Maßnahme laut Sortiment-Status: Preis senken, Auslaufen lassen oder Auslisten, oder das Angebot hatte in 90 Tagen keinen einzigen Aufruf (eBay-Traffic)." },
   { key: "markiert", label: "Markiert", hint: "Von dir zum Auslisten vorgemerkt." },
   { key: "daten", label: "Daten prüfen", hint: "Zahlen, denen du nicht trauen kannst: EK fehlt bei Bestand oder Verkauf in 365 Tagen; Verlust trotz mindestens 3 Verkäufen; EK über 150 % vom Marktwert (meist ein Tippfehler im EK)." },
+  { key: "markt", label: "Markt prüfen", hint: "Die Preisliste ist unsicher (günstigstes Angebot oder Ø 1 Tag weit weg vom Trend), der Trend hat sich um mehr als 25 % von Ø 30 Tage entfernt, oder du hast den Marktwert von Hand gesetzt. Nur Artikel mit Bestand." },
   { key: "aufraeumen", label: "Aufräumen", hint: "Bei eBay beendet, aber in Billbee noch geführt; doppelt angelegt; Name passt nicht zum Set-Code." },
 ];
 
@@ -47,13 +48,15 @@ export function matchesTask(task: TaskKey, r: TaskRow, dupIds: ReadonlySet<strin
       return !!r.delistMarkedAt;
     case "aufraeumen":
       return isCleanup(r, dupIds);
+    case "markt":
+      return r.active && r.stock > 0 && !!r.market?.check;
     case "daten":
       return r.active && !isCleanup(r, dupIds) && isDataIssue(r);
   }
 }
 
 export function taskCounts(rows: ReadonlyArray<TaskRow>, dupIds: ReadonlySet<string>): Record<TaskKey, number> {
-  const out: Record<TaskKey, number> = { alle: 0, nachbestellen: 0, preis: 0, auslisten: 0, markiert: 0, daten: 0, aufraeumen: 0 };
+  const out: Record<TaskKey, number> = { alle: 0, nachbestellen: 0, preis: 0, auslisten: 0, markiert: 0, daten: 0, aufraeumen: 0, markt: 0 };
   for (const r of rows) {
     if (r.hidden) continue;
     for (const t of TASKS) if (t.key !== "alle" && matchesTask(t.key, r, dupIds)) out[t.key]++;

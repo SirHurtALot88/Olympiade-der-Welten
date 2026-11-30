@@ -221,6 +221,8 @@ export async function loadArticleAggregates(
       trafficImpressions: article.trafficImpressions,
       trafficSold: article.trafficSold,
       trafficAt: article.trafficAt,
+      marketOverride: article.marketOverride,
+      marketOverrideAt: article.marketOverrideAt,
       // Der VK aus Billbee gilt (Chris pflegt ihn dort); der eBay-Shop-Preis ist nur Rueckfall,
       // wenn Billbee keinen hat -- der Shop-Abruf ist derzeit gesperrt, sein Preis veraltet.
       currentVk: billbeeVk ? article.currentVk : (article.ebayPrice ?? article.currentVk),

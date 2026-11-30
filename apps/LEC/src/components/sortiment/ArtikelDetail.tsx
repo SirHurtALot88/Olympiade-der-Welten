@@ -85,6 +85,26 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
     }
   }
 
+  const [ovInput, setOvInput] = useState("");
+  const [ovOpen, setOvOpen] = useState(false);
+  async function saveOverride(value: number | null) {
+    setBusy(true);
+    try {
+      const r = await fetch(`/api/article-market-override/${encodeURIComponent(row.articleId)}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ value }),
+      });
+      if (r.ok) {
+        setOvOpen(false);
+        setOvInput("");
+        router.refresh();
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function setDelist(marked: boolean) {
     setBusy(true);
     try {
@@ -140,6 +160,8 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
 
 
   const m = row.market;
+  const cmPack = cleanTitle(row.nameRaw).pack;
+  const cmLink = detail?.cardmarketPfad ? cardmarketDirektLink(row, detail.cardmarketPfad, cmPack) : cardmarketLink(row, cmPack);
   const clean = cleanTitle(row.nameRaw);
   const rarity = rarityFromTitle(row.nameRaw);
   const vk = boardVk(row);
@@ -344,11 +366,67 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
           </section>
         )}
 
+        {m && (m.check || ovOpen) && (
+          <section className="bd-kurz" aria-label="Markt prüfen">
+            <div className="bd-kurz-card">
+              <h4>Markt prüfen</h4>
+              {m.check?.override && (
+                <div className="bd-kurz-why">
+                  Marktwert von Hand: <b>{eur(m.check.override.value)}</b> (gesetzt am {day(m.check.override.at)}, gilt bis {day(m.check.override.until)}; danach zählt wieder die Preisliste).
+                </div>
+              )}
+              {m.check?.volatileText && <div className="bd-kurz-why">{m.check.volatileText}</div>}
+              {m.check?.move && (
+                <div className="bd-kurz-why">
+                  Der Trend liegt {Math.round(Math.abs(m.check.move.pct) * 100)} % {m.check.move.dir === "up" ? "über" : "unter"} dem Ø 30 Tage: der Preis bewegt sich.
+                </div>
+              )}
+              {ovOpen && (
+                <div className="bd-kurz-why" style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+                  <label>
+                    Marktwert je Artikel (€){" "}
+                    <input
+                      inputMode="decimal"
+                      value={ovInput}
+                      onChange={(e) => setOvInput(e.target.value)}
+                      placeholder={m?.value != null ? String(m.value.toFixed(2)).replace(".", ",") : ""}
+                      style={{ width: 90, padding: "4px 8px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit" }}
+                    />
+                  </label>
+                  <button type="button" disabled={busy || !(Number(ovInput.replace(",", ".")) > 0)} onClick={() => saveOverride(Number(ovInput.replace(",", ".")))} style={{ padding: "5px 10px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit", fontWeight: 600, cursor: "pointer" }}>
+                    Setzen (14 Tage)
+                  </button>
+                  {m?.check?.override && (
+                    <button type="button" disabled={busy} onClick={() => saveOverride(null)} style={{ padding: "5px 10px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit", fontWeight: 600, cursor: "pointer" }}>
+                      Zurücksetzen
+                    </button>
+                  )}
+                </div>
+              )}
+              {cmLink && (
+                <div className="bd-kurz-why">
+                  <a href={cmLink} target="_blank" rel="noopener noreferrer">Bei Cardmarket prüfen (Deutschland, Deutsch, NM{cmPack > 1 ? `, ${cmPack} Stück` : ""}) ↗</a>
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
         <section className="bd-kurz" aria-label="Für Preisvorschläge und Nachbestellen">
           <div className="bd-kurz-card">
             <h4>Für Preisvorschläge</h4>
             <div className="bd-kurz-kv"><span>Dein VK</span><b>{eur(row.listingVk)}</b></div>
-            <div className="bd-kurz-kv"><span>Marktwert</span><b>{eur(m?.value)}</b></div>
+            <div className="bd-kurz-kv">
+              <span>Marktwert</span>
+              <b>
+                {eur(m?.value)}
+                {m && (
+                  <button type="button" className="bd-link-btn" onClick={() => setOvOpen((o) => !o)} style={{ marginLeft: 8, fontWeight: 600, fontSize: 11.5, background: "none", border: 0, color: "var(--accent)", cursor: "pointer" }}>
+                    {ovOpen ? "schließen" : "von Hand setzen"}
+                  </button>
+                )}
+              </b>
+            </div>
             <div className="bd-kurz-kv"><span>Dein EK</span><b>{row.ekMissing ? "fehlt" : eur(row.currentEk)}</b></div>
             <div className="bd-kurz-kv" title="Darunter bleibt nach eBay-Gebühr, Porto, Verpackung und Einkauf nichts übrig (ohne Fixkosten).">
               <span>Niedrigster Preis ohne Verlust</span>
