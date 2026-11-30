@@ -40,6 +40,7 @@
 .bst-item:hover, .bst-item:focus-visible { border-color: var(--accent); outline: none; }
 .bst-item .t { font-weight: 650; }
 .bst-item .r { text-align: right; }
+.bst-name { grid-column: 1 / -1; font-size: 0.92rem; font-weight: 600; overflow-wrap: anywhere; }
 .bst-sync { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .bst-btn { border: 1px solid var(--border); background: var(--panel2); color: var(--ink); border-radius: 10px; padding: 7px 14px; font: inherit; font-weight: 600; font-size: 0.88rem; cursor: pointer; }
 .bst-btn:disabled { opacity: 0.6; cursor: default; }

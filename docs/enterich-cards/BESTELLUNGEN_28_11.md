@@ -102,3 +102,5 @@ Keine offen. Spätere Ideen: Gewicht und Land fürs Porto je Bestellung, Mindest
 ## Tagesblöcke (30.11.2026)
 
 Die Bestellliste ist nach Kalendertag (Berliner Zeit) gegliedert. Über jedem Tag stehen Umsatz, Gewinn und Marge des Tages, der heutige Tag hervorgehoben. Umsatz = Artikelumsatz (wie die Marge je Bestellung), Gewinn und Marge zählen nur Bestellungen, für die es einen Gewinn gibt (EK echt oder nach Marktwert geschätzt, dann „ca."); Bestellungen ohne Gewinn stehen als Hinweis darunter. Code: `src/lib/orders/days.ts` (+Test), `src/app/bestellungen/page.tsx`. Bild: `abgleich-30-11/bestellungen-mobil-tage.png`.
+
+Hat eine Bestellung genau eine Position, steht sie in der Liste mit Namen: Set-Code · Kurzname · Seltenheit (zum Beispiel „LEDD-DEA04 · Robe des Magiers · Common“), bei Menge über 1 mit „2× “ davor (30.11.). Code: `itemLabel`/`singleItemLabel` in `src/lib/orders/view.ts`. Bild: `abgleich-30-11/bestellungen-mobil-name.png`.
