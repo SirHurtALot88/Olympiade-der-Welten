@@ -2047,6 +2047,21 @@ export function createSaveRepository(): SaveRepository {
         saveMode: resolveFoundationSaveMode(summary),
       }));
     },
+    countHumanTeamsBySave() {
+      // Eine Zeile je Team (32 je Spielstand, wenige hundert Zeilen), nur das Flag `humanControlled` wird gelesen -- kein Spielstand wird geladen.
+      const rows = getDatabase().prepare("SELECT save_id, payload_json FROM teams").all() as Array<{ save_id: string; payload_json: string }>;
+      const zaehler: Record<string, number> = {};
+      for (const row of rows) {
+        try {
+          if ((JSON.parse(row.payload_json) as { humanControlled?: boolean }).humanControlled === true) {
+            zaehler[row.save_id] = (zaehler[row.save_id] ?? 0) + 1;
+          }
+        } catch {
+          /* defekte Zeile zaehlt nicht */
+        }
+      }
+      return zaehler;
+    },
     setActiveSave(saveId: string, ownerId?: string | null) {
       const database = getDatabase();
       // NUR EXISTENZ PRÜFEN, NICHT LADEN.

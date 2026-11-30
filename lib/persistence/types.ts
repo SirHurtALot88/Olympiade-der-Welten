@@ -57,6 +57,8 @@ export type SaveRepository = {
   getSaveById(saveId: string): PersistedSaveGame | null;
   getSaveVersionMetadata(saveId: string): SaveVersionMetadata | null;
   listSaves(): SaveSummary[];
+  /** Wie viele Teams je Spielstand unter Menschen stehen (`teams.humanControlled`), ohne die Spielstaende zu laden. Fuer die Startseite. */
+  countHumanTeamsBySave(): Record<string, number>;
   /**
    * Activates a save. With `ownerId` it upserts ONLY that owner's `active_saves` pointer (and
    * marks the save active for compatibility) without archiving any other owner's active save.
@@ -152,7 +154,7 @@ export type PersistenceService = {
     ownerId?: string | null;
   }): PersistedSaveGame;
   /** See createSave — threaded to the internal activate-on-clone. */
-  cloneSave(sourceSaveId: string, name: string, ownerId?: string | null): PersistedSaveGame;
+  cloneSave(sourceSaveId: string, name: string, ownerId?: string | null, options?: { activate?: boolean }): PersistedSaveGame;
   createScenarioSnapshot(input: {
     sourceSaveId: string;
     name: string;
@@ -164,6 +166,8 @@ export type PersistenceService = {
   /** See SaveRepository.setActiveSave — activates per-owner (no blanket archive) or globally. */
   activateSave(saveId: string, ownerId?: string | null): PersistedSaveGame | null;
   listSaves(): SaveSummary[];
+  /** Siehe `SaveRepository.countHumanTeamsBySave`. Optional, damit Test-Doubles nichts nachruesten muessen. */
+  countHumanTeamsBySave?(): Record<string, number>;
   /** Deletes a single save (and all child rows). Returns false if the save is the active save or doesn't exist. */
   deleteSave(saveId: string): boolean;
   /**

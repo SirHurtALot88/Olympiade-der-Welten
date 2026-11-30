@@ -281,15 +281,6 @@ export function buildFoundationActivities(input: FoundationActivityInput): Found
     });
   }
 
-  if (input.newGameBusy) {
-    activities.push({
-      id: "new-game",
-      label: "Neues Spiel",
-      detail: "Setup wird erstellt",
-      tone: "running",
-    });
-  }
-
   if (input.rosterFillBusy) {
     activities.push({
       id: "roster-fill",

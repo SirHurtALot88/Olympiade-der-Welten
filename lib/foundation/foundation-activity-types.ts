@@ -76,7 +76,6 @@ export type FoundationActivityInput = {
   seasonTransitionBusy: boolean;
   preSeasonWorkflowBusy: boolean;
   seasonStartResetBusy: boolean;
-  newGameBusy: boolean;
   rosterFillBusy: boolean;
   aiTeamsRefillBusy?: boolean;
   adminBalancingBusy: boolean;

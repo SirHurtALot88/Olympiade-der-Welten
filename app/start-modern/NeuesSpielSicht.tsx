@@ -1,0 +1,406 @@
+"use client";
+
+import { formatCockpitReason } from "@/lib/foundation/tabs/cockpit-ui-helpers";
+import { DELEGATION_STUFE_LABEL } from "@/lib/foundation/team-delegation";
+import { LEAGUE_SIZE } from "@/lib/season/league-split";
+
+import { KlubRaster, Pinsel, type KlubKachel } from "./KlubRaster";
+import { RegelstandListe } from "./RegelstandListe";
+import {
+  FLOW_SCHRITTE,
+  MAX_KLUBS_JE_MENSCH,
+  STUFEN_REIHENFOLGE,
+  WER_INFO,
+  bereicheDerStufe,
+  teamIdsVon,
+  type MenschWer,
+} from "./start-modern-model";
+import type { NeuesSpielZustand } from "./use-neues-spiel";
+
+const MODI: Array<{ id: "manager" | "battle"; name: string; tag: string; text: string }> = [
+  {
+    id: "manager",
+    name: "Manager Mode",
+    tag: "32 Klubs",
+    text: "Alle 32 Klubs in einem Rangraum: eine Tabelle, jede Disziplin über die Punkteformel.",
+  },
+  {
+    id: "battle",
+    name: "Battle Mode",
+    tag: "2 × 16",
+    text: "Zwei getrennte Ligen: eigene Tabelle, eigener Spielplan, Duelle in der Arena, Kosten liga-intern.",
+  },
+];
+
+const MENSCHEN: MenschWer[] = ["chris", "franky", "ramona"];
+
+/** Die drei Spalten des Reiters "Neues Spiel" (Mockup): Modus und Einstellungen, Klubs, Besitz mit Regelstand und Pruefung. */
+export function NeuesSpielSicht({ z, gesperrt }: { z: NeuesSpielZustand; gesperrt: boolean }) {
+  const battle = z.modus === "battle";
+  const vorschau = z.vorschau;
+  const klubs: KlubKachel[] = (vorschau?.teams ?? []).map((t) => ({
+    teamId: t.teamId,
+    name: t.name,
+    budget: t.budget,
+    startkasse: t.startkasse ?? t.budget,
+    startRank: t.startRank,
+  }));
+  const liga = battle ? (z.ligaOverride ?? vorschau?.ligaByTeamId ?? null) : null;
+  const liga1 = liga ? Object.values(liga).filter((l) => l === "liga1").length : 0;
+  const schief = battle && liga != null && liga1 !== LEAGUE_SIZE;
+  const keinKlub = z.zahlen.chris === 0;
+  const sperre = gesperrt || z.busy;
+
+  const staffelSpanne = (() => {
+    const aufschlaege = (vorschau?.teams ?? []).map((t) => (t.startkasse ?? t.budget) - t.budget);
+    if (aufschlaege.length === 0) return null;
+    return { min: Math.min(...aufschlaege), max: Math.max(...aufschlaege), summe: aufschlaege.reduce((a, b) => a + b, 0) / (battle ? 2 : 1) };
+  })();
+
+  return (
+    <div className="sm-sicht sm-an sm-s-neu" data-testid="new-game-setup-wizard">
+      <div className="sm-sp sm-sp-links">
+        <section className="sm-pan">
+          <header>
+            <h2>1 · Modus</h2>
+            <small>gilt dauerhaft für diesen Spielstand</small>
+          </header>
+          <div className="sm-in sm-modus" data-testid="new-game-mode-picker" role="radiogroup" aria-label="Spielmodus">
+            {MODI.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                role="radio"
+                aria-checked={z.modus === m.id}
+                className={z.modus === m.id ? "sm-an" : undefined}
+                disabled={sperre}
+                onClick={() => z.setModus(m.id)}
+                data-testid={m.id === "manager" ? "new-game-mode-manager" : "new-game-mode-battle"}
+              >
+                <strong>{m.name}</strong>
+                <span className={`sm-tag${z.modus === m.id ? " sm-go" : ""}`}>{m.tag}</span>
+                <p>{m.text}</p>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="sm-pan">
+          <header>
+            <h2>2 · Spielstand</h2>
+          </header>
+          <div className="sm-in">
+            <label className="sm-f">
+              <span>Name</span>
+              <input
+                className="sm-fd"
+                value={z.name}
+                placeholder="Optional, sonst automatisch"
+                disabled={sperre}
+                onChange={(e) => z.setName(e.target.value)}
+                data-testid="neues-spiel-name"
+              />
+            </label>
+            <label className="sm-f sm-ohne-rand">
+              <span>Schnellwahl</span>
+              <span className="sm-seg" role="group" aria-label="Schnellwahl">
+                {(
+                  [
+                    ["solo", "Solo 1 Team"],
+                    ["online", "Online 4v4"],
+                    ["frei", "Eigene Auswahl"],
+                  ] as const
+                ).map(([id, text]) => (
+                  <button key={id} type="button" className={z.schnell === id ? "sm-an" : undefined} disabled={sperre} onClick={() => z.waehleSchnell(id)} data-testid={`neues-spiel-schnell-${id}`}>
+                    {text}
+                  </button>
+                ))}
+              </span>
+            </label>
+          </div>
+        </section>
+
+        <section className="sm-pan">
+          <header>
+            <h2>3 · Einstellungen</h2>
+            <small>stehen danach im Spielstand</small>
+          </header>
+          <div className="sm-in">
+            <div className="sm-sch">
+              <div>
+                <strong>Fog of War (Scouting-Nebel)</strong>
+                <small>
+                  {z.nebelAus
+                    ? "Aus: alle Spieler gelten als voll gescoutet (Testzwecke, Spielbeginn)."
+                    : "An: ungescoutete Spieler zeigen grobe Bereiche. Marktwert bleibt immer exakt."}
+                </small>
+              </div>
+              <button
+                type="button"
+                className={`sm-kipp${z.nebelAus ? "" : " sm-an"}`}
+                role="switch"
+                aria-checked={!z.nebelAus}
+                aria-label="Fog of War"
+                disabled={sperre}
+                onClick={() => z.setNebelAus(!z.nebelAus)}
+                data-testid="neues-spiel-nebel"
+              />
+            </div>
+            <div className="sm-sch">
+              <div>
+                <strong>Als Sandbox / Testspielstand markieren</strong>
+                <small>Eine Marke in der Spielstand-Liste; schaltet Test-Schreibzugriffe für Diagnose-Werkzeuge frei.</small>
+              </div>
+              <button
+                type="button"
+                className={`sm-kipp${z.sandbox ? " sm-an" : ""}`}
+                role="switch"
+                aria-checked={z.sandbox}
+                aria-label="Sandbox"
+                disabled={sperre}
+                onClick={() => z.setSandbox(!z.sandbox)}
+                data-testid="neues-spiel-sandbox"
+              />
+            </div>
+            <div className="sm-sch">
+              <div>
+                <strong>Startkasse</strong>
+                <small>
+                  {staffelSpanne ? (
+                    <>
+                      Staffel plus Kader-Regel: Platz {klubs.length} <b className="sm-t sm-creme">+{staffelSpanne.min} C</b>, Platz 1{" "}
+                      <b className="sm-t sm-creme">+{staffelSpanne.max} C</b>. Budget-Rang, Liga-Split und Draft-Stufen rechnen weiter mit dem
+                      Budget ohne Aufschlag.
+                    </>
+                  ) : (
+                    "Wird mit dem Modus gelesen …"
+                  )}
+                </small>
+              </div>
+              <span className="sm-tag sm-g">fest</span>
+            </div>
+            <div className="sm-sch">
+              <div>
+                <strong>Saison</strong>
+                <small>
+                  Saison 1 · {vorschau?.seasonSetup.matchdayCount ?? "…"} Spieltage · alle Spieler auf Ursprungswerten (Baseline)
+                </small>
+              </div>
+              <span className="sm-tag">fest</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section className="sm-pan sm-klubpan">
+        <header>
+          <h2>4 · Klubs verteilen</h2>
+          <small>
+            {battle
+              ? "Farbe wählen, Klub antippen · ⇄ wechselt die Liga"
+              : "Farbe wählen, Klub antippen · der Rest ist KI"}
+          </small>
+          <div className="sm-re">
+            <Pinsel aktuell={z.pinsel} onWahl={z.setPinsel} wer={["chris", "franky", "ramona", "ki"]} />
+          </div>
+        </header>
+        <div className="sm-in sm-klubin">
+          {klubs.length === 0 ? (
+            <p className="sm-leise sm-pad" data-testid="neues-spiel-klubs-laden">
+              {z.fehler ?? "Die 32 Klubs werden geladen …"}
+            </p>
+          ) : (
+            <KlubRaster klubs={klubs} besitz={z.besitz} liga={liga} gesperrt={sperre} onKlick={z.klick} onLiga={z.ligaWechseln} />
+          )}
+        </div>
+      </section>
+
+      <div className="sm-sp sm-sp-rechts">
+        <section className="sm-pan">
+          <header>
+            <h2>Wer steuert was</h2>
+            <small>
+              {z.zahlen.chris + z.zahlen.franky + z.zahlen.ramona} Teams bei Menschen · {z.ki} bei der KI
+            </small>
+          </header>
+          <div className="sm-in" data-testid="neues-spiel-wer">
+            {MENSCHEN.map((w) => {
+              const ids = teamIdsVon(z.besitz, w);
+              const stufe = z.stufe[w];
+              return (
+                <div key={w} className="sm-mensch" style={{ ["--fb" as string]: `var(${WER_INFO[w].farbe})` }} data-testid={`neues-spiel-mensch-${w}`}>
+                  <i>{WER_INFO[w].kurz}</i>
+                  <div>
+                    <strong>{WER_INFO[w].name}</strong>{" "}
+                    <span className="sm-t sm-leise">
+                      {ids.length} / {MAX_KLUBS_JE_MENSCH}
+                    </span>
+                    <small>{ids.join(" · ") || (w === "chris" ? "noch kein Klub: bitte mindestens einen wählen" : "spielt nicht mit")}</small>
+                  </div>
+                  <span className="sm-seg" role="group" aria-label={`Delegation ${WER_INFO[w].name}`}>
+                    {STUFEN_REIHENFOLGE.map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        className={stufe === s ? "sm-an" : undefined}
+                        disabled={sperre}
+                        onClick={() => z.setStufe(w, s)}
+                        data-testid={`neues-spiel-stufe-${w}-${s}`}
+                      >
+                        {DELEGATION_STUFE_LABEL[s]}
+                      </button>
+                    ))}
+                  </span>
+                  <div className="sm-ber">
+                    {z.offen === w ? (
+                      bereicheDerStufe(stufe).map((b) => (
+                        <span key={b.bereich} className={b.ki ? "sm-ki" : "sm-se"}>
+                          {b.label}: {b.ki ? "KI" : "selbst"}
+                        </span>
+                      ))
+                    ) : (
+                      <span>
+                        <button type="button" className="sm-link" onClick={() => z.setOffen(w)}>
+                          {DELEGATION_STUFE_LABEL[stufe]}: Bereiche zeigen
+                        </button>
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+            <div className="sm-mensch" style={{ ["--fb" as string]: "var(--ki)" }}>
+              <i>KI</i>
+              <div>
+                <strong>KI</strong> <span className="sm-t sm-leise">{z.ki} Teams</span>
+                <small>draftet, kauft, stellt auf und baut nach denselben Regeln</small>
+              </div>
+              <span className="sm-tag">automatisch</span>
+            </div>
+          </div>
+        </section>
+
+        <section className="sm-pan">
+          <header>
+            <h2>Regelstand dieses Spiels</h2>
+            <small>alles ab Saison 1, im Spielstand gestempelt</small>
+          </header>
+          <div className="sm-in">
+            <RegelstandListe regelstand={vorschau?.regelstand ?? null} />
+          </div>
+        </section>
+
+        <section className="sm-pan">
+          <header>
+            <h2>Prüfung</h2>
+            <small>
+              {keinKlub ? (
+                <span className="sm-tag sm-w">blockiert</span>
+              ) : z.geprueft ? (
+                <span className="sm-tag sm-g">geprüft · bereit</span>
+              ) : (
+                <span className="sm-tag sm-a">noch nicht geprüft</span>
+              )}
+            </small>
+          </header>
+          <div className="sm-in" data-testid="neues-spiel-pruefung">
+            <div className="sm-pruef">
+              <div>
+                <strong className="sm-t">{z.explizitGeprueft && vorschau ? vorschau.baseline.playerCount.toLocaleString("de-DE") : "–"}</strong>
+                <small>Spieler · Baseline</small>
+              </div>
+              <div>
+                <strong className="sm-t">S1 · {vorschau?.seasonSetup.matchdayCount ?? "–"}</strong>
+                <small>Saison · Spieltage</small>
+              </div>
+              <div>
+                <strong className="sm-t">
+                  {z.zahlen.chris}+{z.zahlen.franky}+{z.zahlen.ramona}+{z.ki}
+                </strong>
+                <small>C · F · R · KI</small>
+              </div>
+              <div>
+                <strong>{z.zahlen.franky + z.zahlen.ramona > 0 ? "Mehrspieler" : "Solo"}</strong>
+                <small>{z.zahlen.franky + z.zahlen.ramona > 0 ? "je Mensch ein Login" : "kein Raum"}</small>
+              </div>
+            </div>
+            {keinKlub ? (
+              <p className="sm-meld sm-w" data-testid="new-game-needs-own-team">
+                Noch kein eigener Klub gewählt. Ohne eigenes Team wäre der Spielstand reine Zuschauerei.
+              </p>
+            ) : null}
+            {(z.explizitGeprueft ? (vorschau?.blockers ?? []) : []).map((b) => (
+              <p key={b} className="sm-meld sm-w">
+                {formatCockpitReason(b)}
+              </p>
+            ))}
+            {schief ? (
+              <p className="sm-meld sm-a">
+                Liga 1 hat {liga1}/{LEAGUE_SIZE}, Liga 2 {(liga ? Object.keys(liga).length : 0) - liga1}/{LEAGUE_SIZE}. Jede Liga braucht genau {LEAGUE_SIZE}, sonst greift beim
+                Anlegen wieder die Zuteilung nach Startbudget.
+              </p>
+            ) : null}
+            {z.nebelAus ? <p className="sm-meld sm-a">Fog of War ist aus: alle Werte sind für alle Manager exakt sichtbar.</p> : null}
+            {z.explizitGeprueft && vorschau && vorschau.warnings.length > 0 ? (
+              <p className="sm-meld sm-a">Hinweise: {vorschau.warnings.map((w) => formatCockpitReason(w)).join(" · ")}</p>
+            ) : null}
+            {z.hinweis ? <p className="sm-meld sm-a">{z.hinweis}</p> : null}
+            {z.fehler ? <p className="sm-meld sm-w" data-testid="neues-spiel-fehler">{z.fehler}</p> : null}
+            {z.geprueft && !keinKlub ? <p className="sm-meld sm-g">Trockenlauf ohne Fehler. „Neues Spiel anlegen“ baut genau diesen Stand.</p> : null}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+/** Dock unten: Status, der Weg danach, Setup pruefen, Anlegen. */
+export function NeuesSpielDock({ z, gesperrt }: { z: NeuesSpielZustand; gesperrt: boolean }) {
+  const keinKlub = z.zahlen.chris === 0;
+  const blocker = z.explizitGeprueft ? (z.vorschau?.blockers ?? []) : [];
+  const farbe = keinKlub || blocker.length > 0 ? "var(--warn)" : z.geprueft ? "var(--gut)" : "var(--acht)";
+  const menschen = z.zahlen.chris + z.zahlen.franky + z.zahlen.ramona;
+  const sperre = gesperrt || z.busy;
+  return (
+    <footer className="sm-dock sm-an" data-testid="neues-spiel-dock">
+      <div className="sm-st" style={{ ["--pk" as string]: farbe }}>
+        {keinKlub ? (
+          <>
+            <b>Noch offen</b> Noch kein eigener Klub gewählt.
+          </>
+        ) : blocker.length > 0 ? (
+          <>
+            <b>Blockiert</b> {formatCockpitReason(blocker[0]!)}
+          </>
+        ) : z.geprueft ? (
+          <>
+            <b>Bereit</b> {z.modus === "battle" ? "Battle" : "Manager"} Mode · {menschen} Teams bei Menschen · {z.ki} KI
+          </>
+        ) : (
+          <>
+            <b>Ungeprüft</b> „Anlegen“ prüft zuerst und legt dann an. Jede Änderung verwirft die Prüfung.
+          </>
+        )}
+      </div>
+      <div className="sm-weg">
+        <span className="sm-weg-vor">Danach:</span>
+        {FLOW_SCHRITTE.map((f) => (
+          <span key={f.stepId}>{f.titel}</span>
+        ))}
+      </div>
+      <button type="button" className="sm-btn" disabled={sperre} onClick={() => void z.pruefe()} data-testid="neues-spiel-pruefen">
+        {z.busy && !z.explizitGeprueft ? "Prüft …" : "Setup prüfen"}
+      </button>
+      <button
+        type="button"
+        className="sm-btn sm-haupt"
+        disabled={sperre || keinKlub}
+        title={keinKlub ? "Noch kein eigener Klub gewählt." : "Prüft das Setup und legt den Spielstand an."}
+        onClick={() => void z.lege()}
+        data-testid="neues-spiel-anlegen"
+      >
+        {z.busy ? "Arbeitet …" : "Neues Spiel anlegen"}
+      </button>
+    </footer>
+  );
+}

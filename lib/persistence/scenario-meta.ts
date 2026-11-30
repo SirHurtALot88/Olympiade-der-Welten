@@ -116,6 +116,23 @@ export function buildScenarioMeta(input: {
      * Liga-Split-/Battle-Mode-Stack blieb seit PR #689 faktisch nie erreichbar.
      */
     ...(input.gameState.scenarioMeta?.gameMode ? { gameMode: input.gameState.scenarioMeta.gameMode } : {}),
+    /**
+     * FOG OF WAR (Spielstand-Einstellung, 30.11.): `saveGameState` baut `scenarioMeta` bei JEDEM Schreiben aus genau dieser Liste neu --
+     * ein Feld, das hier fehlt, ist nach dem ersten Speichern weg. Gefunden beim Bau der neuen Startseite: der Schalter "Fog of War aus"
+     * (Einstellungen und neu: beim Anlegen) wurde gesetzt, gemeldet ("gespeichert") und beim naechsten Laden still vergessen, der Nebel war wieder an.
+     * Nur `true` wird gefuehrt; Standard (Nebel an) laesst das Feld weg, bestehende Spielstaende bleiben bytegleich.
+     */
+    ...(input.gameState.scenarioMeta?.scoutingNebelAus === true ? { scoutingNebelAus: true } : {}),
+    /**
+     * Weitere Felder, die beim Anlegen gesetzt und von Lesern gebraucht werden (`save-retention.ts`, `server-save-migration.ts`, `game-inbox-service.ts`),
+     * aber bei jedem Speichern verloren gingen. Nur durchgereicht, wenn vorhanden: bestehende Spielstaende bleiben bytegleich.
+     */
+    ...(input.gameState.scenarioMeta?.newGamePresetId ? { newGamePresetId: input.gameState.scenarioMeta.newGamePresetId } : {}),
+    ...(typeof input.gameState.scenarioMeta?.humanControlledTeamCount === "number" ? { humanControlledTeamCount: input.gameState.scenarioMeta.humanControlledTeamCount } : {}),
+    ...(input.gameState.scenarioMeta?.roomId ? { roomId: input.gameState.scenarioMeta.roomId } : {}),
+    ...(input.gameState.scenarioMeta?.roomCode ? { roomCode: input.gameState.scenarioMeta.roomCode } : {}),
+    ...(input.gameState.scenarioMeta?.roomParticipants ? { roomParticipants: input.gameState.scenarioMeta.roomParticipants } : {}),
+    ...(input.gameState.scenarioMeta?.teamOwnership ? { teamOwnership: input.gameState.scenarioMeta.teamOwnership } : {}),
     isStableTestPoint: input.isStableTestPoint ?? input.gameState.scenarioMeta?.isStableTestPoint ?? false,
     allowTestWrites: input.allowTestWrites ?? input.gameState.scenarioMeta?.allowTestWrites ?? false,
     containsFinalStandings:

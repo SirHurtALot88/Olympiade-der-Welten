@@ -8,14 +8,14 @@ import {
   type NewGamePresetId,
 } from "@/lib/game/new-game-setup-service";
 import type { LeagueTier } from "@/lib/season/league-split";
-import type { GameMode } from "@/lib/data/olyDataTypes";
+import type { DelegationStufe, GameMode } from "@/lib/data/olyDataTypes";
 import { isAuthEnabled } from "@/lib/auth/config";
 import { getSessionUser } from "@/lib/auth/session";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { kickoffLeagueSetupDraft } from "@/lib/game/league-setup-draft-service";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
-import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
+import { isBereichDelegiert, isDelegationStufe } from "@/lib/foundation/team-delegation";
 
 type NewGameRequestBody = {
   presetId?: NewGamePresetId;
@@ -31,11 +31,23 @@ type NewGameRequestBody = {
   // `leagueByTeamId` in lib/game/new-game-setup-service.ts). Nur in Battle Mode wirksam, und nur,
   // wenn sie fuer die 32 Teams dieses neuen Saves gueltig ist -- sonst automatische Zuteilung.
   leagueByTeamId?: Record<string, LeagueTier>;
+  // Delegationsstufe je Mensch und Fog of War (30.11., neuer Start-Weg). Unbekannte Werte werden in `normalizeBody` verworfen.
+  delegationByOwner?: Partial<Record<"chris" | "franky" | "ramona", DelegationStufe>>;
+  scoutingNebelAus?: boolean;
   sandbox?: boolean;
   saveName?: string;
   dryRun?: boolean;
   confirmToken?: string | null;
 };
+
+function normalizeDelegationByOwner(roh: NewGameRequestBody["delegationByOwner"]) {
+  const out: Partial<Record<"chris" | "franky" | "ramona", DelegationStufe>> = {};
+  for (const wer of ["chris", "franky", "ramona"] as const) {
+    const wert = roh?.[wer];
+    if (isDelegationStufe(wert)) out[wer] = wert;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
 
 function normalizeBody(body: NewGameRequestBody) {
   return {
@@ -47,6 +59,8 @@ function normalizeBody(body: NewGameRequestBody) {
     frankyTeamIds: body.frankyTeamIds,
     ramonaTeamIds: body.ramonaTeamIds,
     leagueByTeamId: body.leagueByTeamId,
+    delegationByOwner: normalizeDelegationByOwner(body.delegationByOwner),
+    scoutingNebelAus: body.scoutingNebelAus === true,
     sandbox: Boolean(body.sandbox),
     saveName: body.saveName,
     confirmToken: body.confirmToken,

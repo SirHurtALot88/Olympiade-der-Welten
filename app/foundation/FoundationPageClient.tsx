@@ -17,7 +17,6 @@ export type {
   FoundationView,
   FoundationViewId,
   GameFlowView,
-  NewGamePresetId,
   PlayerProfileTabId,
   PlayerTableScope,
   SpecialistWingVariant,

@@ -4,6 +4,7 @@ import fs from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 
 const lobbyPath = path.join(process.cwd(), "app/HomePageClient.tsx");
+const onlineRaumPath = path.join(process.cwd(), "app/start-modern/OnlineRaumKarte.tsx");
 const roomPagePath = path.join(process.cwd(), "app/room/[roomCode]/RoomPageClient.tsx");
 const modelPath = path.join(process.cwd(), "lib/room/online-room-model.ts");
 const flowPath = path.join(process.cwd(), "lib/room/room-flow-controller.ts");
@@ -15,9 +16,10 @@ const deadRoomApiRoutePath = path.join(process.cwd(), "app/api/room/route.ts");
 
 describe("online multiplayer room UI contract", () => {
   it("exposes a clean, player-facing online-room setup instead of local-only runtime sessions", async () => {
-    const lobbyText = await fs.readFile(lobbyPath, "utf8");
+    // Stand 30.11.: Startseite (Socket-Ereignisse) plus die Karte „Online-Raum“ (Beschriftung, Presets), Mockup neues-spiel-modern-30-11.html.
+    const lobbyText = `${await fs.readFile(lobbyPath, "utf8")}\n${await fs.readFile(onlineRaumPath, "utf8")}`;
 
-    expect(lobbyText).toContain("Zu zweit spielen (Online)");
+    expect(lobbyText).toContain("Online-Raum");
     expect(lobbyText).toContain("Raum erstellen");
     expect(lobbyText).toContain("Raum beitreten");
     expect(lobbyText).toContain("createRoom");
