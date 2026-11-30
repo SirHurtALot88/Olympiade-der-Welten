@@ -46,7 +46,7 @@ steht das Gruppenergebnis dort im Blatt, nicht in der HUD-Zeile.
 | Paarungsliste Mini-DM | drin (Blatt Leistung / Tab), Bild nur in `paar-06` |
 | Mini-DM-HUD-Zeile mit Teams | fehlt bewusst (Abschnitt 3) |
 | Tab-Tafel, Vollbild (F), Tastenhilfe (?), Leertaste, PP im Endstand in den Pods | geprüft (s. 5), unverändert funktionsfähig |
-| Läufer-Beschriftungen „Platz N · Zeit“ stapeln sich nach dem Zieleinlauf (Staffel, `paar-04`) | **offen** (Motor-Anzeige der Läufer, nicht der Tafeln) |
+| Läufer-Beschriftungen am Ziel der Staffel (zwölf gestapelte „Platz n · Zeit“-Schilder und Namen) | drin: im HUD-Modus der Staffel zeichnet der Motor weder die Schilder noch die Namen der fertigen Läufer (Platz und Zeit stehen in der Pod-Zeile); `paar-04` rechts ist die Nachaufnahme |
 | Mini-DM: Ablauf im Aufnahmeskript zeigt früh „Vorbei“ (Spieltag wird gebucht, während die Aufnahme läuft) | offen, nur Aufnahmeablauf; die Bilder zeigen Runde 5 von 6 bzw. den Start |
 
 ## 5. Messung (echte App, Dev-Server auf Spielstand-Kopie, `scripts/arena-alle-disziplinen-aufnahmen.mjs`)
