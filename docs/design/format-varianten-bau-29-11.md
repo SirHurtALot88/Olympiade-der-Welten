@@ -205,6 +205,18 @@ bleibt der Disziplinname, die Format-Kurzform steht als Chip in der Kopfzeile, d
 „Dreier-Sh…“ abgeschnitten → Kurzform `kurzName` („Dreier“). (3) Disziplinen-Tabelle: zwei Format-Chips nebeneinander liefen aus der
 Spalte → untereinander, kleiner, Kurzform. Danach kein abgeschnittener Formattext, kein Seitenscroll auf Spielplan und Einsatzliste.
 
+**Nachtrag 30.11., Gewichtheben „Die Schicht“ in der echten App:** Bilder `08-gh-*` bei 1920, 2560 und 1710 (Saison 4, Spieltag 11 =
+Gewichtheben · Die Schicht · Team-Score + Climbing, 6 gegen 6, gebucht über den Produktionspfad), selbst angesehen: Spielplan-Leiste mit
+„Schicht“ in Gold an ST 10 und 11, Spieltag-Kopf „Gewichtheben · Die Schicht“ mit „Variante“ und „Team-Score“; Disziplinen-Tabelle mit beiden
+Terminen; Einsatzliste mit Chip „SCHICHT“; Arena-Kopf „Gewichtheben · Die Schicht“, Band „Σ Team-Score“ mit dem Silo-kg-Satz, Szene
+„Sandsack-Schicht · 6 gegen 6“; Tab-Tafel (Leistung), Vollbild, Tastenhilfe; Endstand 4265 : 8290 kg, Banner „Team-Score“, E1 0 : 10.
+**Korrektur dabei:** der Einsatzliste-Reiter schnitt „Gewichtheben“ ab („Gewichth…“, auch auf main so, der Titel ist dort derselbe);
+Disziplinnamen über zehn Zeichen bekommen dort jetzt eine kleinere Titelschrift (`.elm-ti-lang`, nur in der Einsatzliste, der gemeinsame
+Reiter `bc-reiter` bleibt unberührt). Prüflauf: Saisonwechsel 3 → 4 mit Gewichtheben in der Ziehung, ST 10 und 11 Schicht, Umschlag
+`gewichthebenFormat=schicht`, Team-Score ausdrücklich `wertungsModus.gewichtheben=team`, gebucht im Modus Team, 0 Fehler. Solo war in
+Saison 4 nicht gezogen (Saison-Modus Team); der Solo-Weg ist im Test (Umschlag ohne Eintrag = Motor-Standard Solo) und in den Motor-Tests des
+Schicht-Branches abgedeckt.
+
 **Nachtrag 30.11., die zwei Arena-Befunde:**
 
 1. *Dreier bei ungleichen Kadern (z. B. 5 gegen 4).* Motor und Buchung folgen schon dem Prinzip der anderen Disziplinen: im Team-Score

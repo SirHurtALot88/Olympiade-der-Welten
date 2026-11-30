@@ -1754,7 +1754,8 @@ export default function EinsatzlisteModern(props: Props) {
                   }
                 />
               }
-              titel={d.displayName}
+              // Lange Disziplinnamen („Gewichtheben“) passen neben die Punktzahl nur kleiner: sonst schneidet der Reiter ab.
+              titel={d.displayName.length > 10 ? <span className="elm-ti-lang">{d.displayName}</span> : d.displayName}
               symbol={ikon ? <img src={ikon} alt="" /> : d.displayName.slice(0, 2)}
               strich={liste.map((slot) => {
                 const id = selections[slot.key];
