@@ -1,4 +1,5 @@
 import { assessTraffic, type TrafficInfo } from "@/lib/traffic/assess";
+import { activeOverride, assessVolatility, priceMove } from "@/lib/market/marketCheck";
 import type { SaleWindowKey } from "../parsing/date";
 import { cleanTitle } from "./board";
 import { kartenartOf, ordnerOf, type Kartenart, type Ordner } from "../market/kartenart";
@@ -85,6 +86,9 @@ export interface ArticleAggregate {
   trafficImpressions?: number | null;
   trafficSold?: number | null;
   trafficAt?: Date | null;
+  /** Marktwert von Hand (je Artikel) und Zeitpunkt, siehe src/lib/market/marketCheck.ts. */
+  marketOverride?: number | null;
+  marketOverrideAt?: Date | null;
   /** Aktueller Listen-VK/EK aus dem Artikelstamm-Export (Price gross / CostPrice gross). Getrennt vom
    * REALISIERTEN Ø-VK/EK der Verkaufsfenster (`WindowAggregate.avgPrice`/`ek`) zu halten ist wichtig:
    * die historische Marge (DB I/II) rechnet IMMER mit dem realisierten Fenster-Wert, waehrend der
@@ -272,7 +276,15 @@ export interface SortimentRow {
   market: SortimentMarket | null;
 }
 
+/** "Markt prüfen": Preisliste unsicher, Preis bewegt sich oder Marktwert von Hand gesetzt. */
+export interface MarketCheck {
+  volatileText: string | null;
+  move: { pct: number; dir: "up" | "down" } | null;
+  override: { value: number; at: string; until: string } | null;
+}
+
 export interface SortimentMarket {
+  check?: MarketCheck | null;
   /** Marktwert des Artikels; null, wenn mehrdeutig (dann `range`). */
   value: number | null;
   range: { min: number; max: number; variants: number } | null;
@@ -725,6 +737,12 @@ export function buildSortimentRow(
       marginLastEk: m.marginAtLastEk,
       provenByDemand: m.provenByDemand,
       soldAt: m.soldAtVk,
+      check: (() => {
+        const vol = assessVolatility(a.marketQuote, a.packQty);
+        const move = priceMove(a.marketQuote, a.packQty);
+        const ov = activeOverride(a.marketOverride, a.marketOverrideAt);
+        return vol || move || ov ? { volatileText: vol?.text ?? null, move, override: ov ? { value: ov.value, at: ov.at.toISOString(), until: ov.until.toISOString() } : null } : null;
+      })(),
       fetchedAt: m.fetchedAt.toISOString(),
       trend7vs30: a.marketQuote.priceAvg7 != null && a.marketQuote.priceAvg30 != null && a.marketQuote.priceAvg30 > 0 ? a.marketQuote.priceAvg7 / a.marketQuote.priceAvg30 - 1 : null,
     };

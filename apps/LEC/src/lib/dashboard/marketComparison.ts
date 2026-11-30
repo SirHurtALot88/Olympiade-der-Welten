@@ -15,6 +15,7 @@ import {
   type ShopVolume,
   type TargetRange,
 } from "../pricing/costEngine";
+import { activeOverride } from "../market/marketCheck";
 import { classifyAgainstRange, computeMarketEk, type MarketStatus } from "../pricing/marketPrice";
 
 /** Minimaler Auszug eines MarketPrice-Datensatzes, den die Vergleichs-Zeile braucht. */
@@ -177,7 +178,9 @@ export function buildMarketComparisonRow(
   // Cardmarket-Preise gelten je Karte, der VK je Artikel (3er-Pack = 3 Karten).
   const condition = conditionOf(a.nameRaw);
   const condFactor = conditionFactor(a.nameRaw);
-  const marketValue = marketValueOf(quote, pack, a.currentEk, condFactor, realizedEk > 0 ? realizedEk : null);
+  // Marktwert von Hand (14 Tage) geht vor der Preisliste (Chris, 30.11.).
+  const override = activeOverride(a.marketOverride, a.marketOverrideAt);
+  const marketValue = override ? override.value : marketValueOf(quote, pack, a.currentEk, condFactor, realizedEk > 0 ? realizedEk : null);
   const marketRange = marketRangeOf(quote, pack, condFactor);
 
   const rangeFor = (marketPerUnit: number): MarketTargetRange =>

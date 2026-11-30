@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { syncMarketPrices, type MarketSyncReport } from "./sync";
+import { notifyPriceMoves } from "./priceAlert";
 
 /** Hoechstens ein Marktwert-Lauf gleichzeitig je Server-Prozess (Muster wie images/runner.ts). */
 
@@ -29,8 +30,10 @@ export function startMarketSync(prisma: PrismaClient): boolean {
   s.running = true;
   s.lastError = null;
   syncMarketPrices(prisma)
-    .then((r) => {
+    .then(async (r) => {
       s.lastReport = r;
+      // Meldung aufs Handy, wenn sich der Preis von Karten mit Bestand merklich bewegt hat (Chris, 30.11.).
+      await notifyPriceMoves(prisma).catch(() => undefined);
     })
     .catch((e: unknown) => {
       s.lastError = e instanceof Error ? e.message : String(e);
