@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { dayKey, dayLabel, groupByDay } from "./days";
+import type { OrderView } from "./view";
+
+const o = (id: string, placedAt: string, revenue: number, profit: number | null, ekEstimated = false) =>
+  ({ id, placedAt, rating: { revenue, profit, ekEstimated } }) as unknown as OrderView;
+
+describe("groupByDay", () => {
+  const orders = [
+    o("a", "2026-11-30T17:16:00Z", 7.64, 3.27),
+    o("b", "2026-11-30T16:05:00Z", 7.64, 2.77),
+    o("c", "2026-11-30T12:00:00Z", 28, 15.99, true),
+    o("d", "2026-11-29T22:30:00Z", 10, null),
+    o("e", "2026-11-29T09:00:00Z", 10, 4),
+  ];
+  it("fasst je Berliner Tag zusammen, neuester zuerst", () => {
+    const g = groupByDay(orders);
+    expect(g.map((x) => x.key)).toEqual(["2026-11-30", "2026-11-29"]);
+    expect(g[0].count).toBe(3);
+    expect(g[0].revenue).toBeCloseTo(43.28, 2);
+    expect(g[0].profit).toBeCloseTo(22.03, 2);
+    expect(g[0].margin).toBeCloseTo(22.03 / 43.28, 4);
+    expect(g[0].estimated).toBe(true);
+  });
+  it("Bestellung ohne Gewinn zählt im Umsatz, nicht in Gewinn und Marge", () => {
+    const g = groupByDay(orders)[1];
+    expect(g.revenue).toBe(20);
+    expect(g.profit).toBe(4);
+    expect(g.margin).toBeCloseTo(0.4, 4);
+    expect(g.open).toBe(1);
+  });
+  it("23:30 UTC gehört schon zum nächsten Berliner Tag", () => {
+    expect(dayKey("2026-11-29T23:30:00Z")).toBe("2026-11-30");
+  });
+  it("kein Gewinn bekannt -> null", () => {
+    const g = groupByDay([o("x", "2026-11-30T10:00:00Z", 5, null)])[0];
+    expect(g.profit).toBeNull();
+    expect(g.margin).toBeNull();
+  });
+});
+
+describe("dayLabel", () => {
+  const now = new Date("2026-11-30T20:00:00Z");
+  it("Heute, Gestern, sonst Wochentag und Datum", () => {
+    expect(dayLabel("2026-11-30", now)).toBe("Heute");
+    expect(dayLabel("2026-11-29", now)).toBe("Gestern");
+    expect(dayLabel("2026-11-27", now)).toMatch(/Fr.*27\.11\./);
+  });
+});

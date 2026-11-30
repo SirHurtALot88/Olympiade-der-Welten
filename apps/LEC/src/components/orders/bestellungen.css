@@ -22,6 +22,19 @@
 .bst-pos:last-child { border-bottom: 0; }
 .bst-pos .n { font-weight: 600; font-size: 0.92rem; overflow-wrap: anywhere; }
 .bst-pos .s { font-size: 0.78rem; color: var(--muted); }
+.bst-days { display: grid; gap: 22px; }
+.bst-day { display: grid; gap: 8px; }
+.bst-dayhead { display: grid; gap: 8px; padding: 2px 2px 4px; }
+.bst-dayname { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-weight: 750; font-size: 1.02rem; }
+.bst-daycount { font-weight: 500; font-size: 0.8rem; color: var(--muted); }
+.bst-daysum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.bst-daysum > div { background: var(--panel2); border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; display: grid; gap: 2px; }
+.bst-daysum span { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.bst-daysum b { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.bst-daysum b.neg { color: var(--crit); }
+.bst-dayhead.first .bst-daysum > div { border-color: var(--accent); background: var(--accent-soft); }
+.bst-dayhead.first .bst-daysum b { font-size: 1.25rem; }
+.bst-dayopen { font-size: 0.76rem; color: var(--muted); }
 .bst-list { display: grid; gap: 8px; }
 .bst-item { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; background: var(--panel); border: 1px solid var(--border); border-radius: var(--r, 14px); padding: 11px 14px; color: inherit; text-decoration: none; }
 .bst-item:hover, .bst-item:focus-visible { border-color: var(--accent); outline: none; }
