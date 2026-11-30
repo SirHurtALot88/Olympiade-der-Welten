@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gebäude – modern (Mockup 30.11.)</title>
+<!--
+  GEBAEUDE UND ARENA-AUSBAU im Stil der Mockups vom 17./18.11. (Fable, 30.11.).
+  Erklaerung und Funktionsabgleich: docs/design/gebaeude-modern-30-11.md
+  ECHT: die sieben Gebaeude mit Wirkung, Ausbaukosten und Unterhalt je Stufe (lib/facilities/facility-catalog.ts); Arena: Grundarena 4.000,
+        Schritte, Obergrenzen, Staffelpreise, Unterhalt je Schritt, Ticketpreise (lib/arena/arena-modell.ts); Vorstands-Regeln
+        (pruefeGebaeudeGegenVorstandFreigabe: Investitionstopf, Sparauflage, Alles auf eine Karte); alle Funktionen der heutigen Seite.
+  ERFUNDEN: Kasse, Topf-Betraege, Zustand, Effizienz, Wartungskosten, Rueckbau-Erstattung, Fanbasis, Stimmung, Auslastung.
+  Kein App-Code, keine externen Skripte, Schriften lokal, 0 PixelLab-Generationen.
+  URL: ?z=normal|knapp|spar|ki   ?sel=<gebaeude-id>|steh|sitz|loge   ?plan=1 (Arena-Ausbau vorgewaehlt)   ?still=1
+-->
+<style>
+
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --heim:#F2A03D; --gast:#45B0C9; --gut:#62d394; --warn:#ff6058; --acht:#f3b54a;
+  --chris:#f0c35a; --franky:#45B0C9; --ramona:#e58ad0; --ki:#66738a;
+  --haus:"RaniraSeason",Georgia,"Times New Roman",serif;
+  --zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --r:.625rem;
+}
+html{font-size:clamp(12.5px,min(0.8333vw,1.4815vh),34px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#020305;color:var(--tinte);font-family:var(--zahl);-webkit-font-smoothing:antialiased}
+body{font-size:1rem;overflow:hidden}
+button,a,input,select{font:inherit;color:inherit}
+button,a{background:none;border:0;padding:0;cursor:pointer;text-align:inherit;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px}
+svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.14em;flex:none}
+.t{font-variant-numeric:tabular-nums}
+.gk{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:600}
+img{display:block}
+.plus{color:var(--gut)} .minus{color:var(--warn)} .acht{color:var(--acht)} .leise{color:var(--leise)}
+.demo{height:2.25rem;display:flex;align-items:center;gap:.9rem;padding:0 .9rem 0 5rem;background:#0d1016;border-bottom:1px solid #222a38;font-size:.875rem;color:var(--leise);white-space:nowrap;overflow-x:auto}
+.demo b{color:var(--creme);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:.75rem}
+.demo a{color:var(--leise);padding:.1rem .55rem;border:1px solid var(--linie);border-radius:1rem}
+.demo a.an{color:#17120a;background:var(--gold);border-color:var(--gold);font-weight:700}
+body.still .demo{display:none}
+.app{--kopf:2.25rem;display:grid;grid-template-columns:4rem minmax(0,1fr);height:calc(100vh - var(--kopf));background:var(--grund)}
+body.still .app{--kopf:0rem}
+/* ICON-SCHIENE (vor dem Spiel: nur der Einstieg) */
+.railplatz{position:relative;z-index:60}
+.rail{position:absolute;left:0;top:0;bottom:0;width:4rem;display:flex;flex-direction:column;gap:.2rem;padding:.6rem;background:#080b11;border-right:1px solid var(--linie);overflow:hidden;transition:width .16s ease,box-shadow .16s ease}
+.rail:hover{width:15rem;box-shadow:1.2rem 0 2.5rem rgba(0,0,0,.6);border-right-color:var(--linie-2)}
+.rail .logo{width:2.75rem;height:2.75rem;border-radius:.55rem;border:1px solid var(--linie-2);margin-bottom:.5rem;flex:none;display:grid;place-items:center;font:400 1.3rem/1 var(--haus);color:var(--gold);background:var(--flaeche-2)}
+.rail .grp{height:1.1rem;padding-left:.2rem;font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--stumm);font-weight:700;white-space:nowrap;opacity:0;transition:opacity .16s}
+.rail:hover .grp{opacity:1}
+.rail a{position:relative;height:2.75rem;border-radius:.55rem;display:flex;align-items:center;gap:.85rem;padding-left:.72rem;font-size:1.25rem;color:var(--stumm);white-space:nowrap;flex:none}
+.rail a span.n{font:400 1.06rem/1 var(--haus);opacity:0;transition:opacity .16s}
+.rail:hover a span.n{opacity:1}
+.rail a:hover{background:var(--flaeche-2);color:var(--tinte)}
+.rail a.an{background:linear-gradient(180deg,rgba(240,195,90,.2),rgba(240,195,90,.06));color:var(--gold)}
+.rail a.an::before{content:"";position:absolute;left:-.6rem;top:.55rem;bottom:.55rem;width:.19rem;border-radius:2px;background:var(--gold)}
+.rail .luecke{flex:1}
+
+main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0}
+.hero{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:1.6rem;align-items:center;padding:.9rem 1.5rem .85rem;border-bottom:1px solid var(--linie);overflow:hidden;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:
+  radial-gradient(60rem 14rem at 18% -20%,rgba(240,195,90,.22),transparent 70%),
+  radial-gradient(50rem 14rem at 85% 120%,rgba(69,176,201,.16),transparent 70%),
+  repeating-linear-gradient(115deg,rgba(244,230,196,.035) 0 2px,transparent 2px 22px),var(--flaeche-1)}
+.hk em{font-style:normal;font-size:.8rem;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--gold)}
+.hk h1{margin:.12rem 0 .2rem;font:400 2.3rem/1 var(--haus);color:#fff;white-space:nowrap}
+.hk span{font-size:.97rem;color:var(--leise)} .hk span b{color:var(--creme);font-weight:600}
+.reiter{display:flex;gap:.4rem;justify-content:center}
+.reiter button{min-width:11rem;padding:.5rem 1.3rem .55rem 1.4rem;background:rgba(14,19,29,.82);border:1px solid var(--linie);clip-path:polygon(.75rem 0,100% 0,calc(100% - .75rem) 100%,0 100%)}
+.reiter button strong{display:block;font:400 1.25rem/1.1 var(--haus);color:var(--creme)}
+.reiter button small{font-size:.82rem;color:var(--leise)}
+.reiter button.an{background:linear-gradient(180deg,rgba(240,195,90,.26),rgba(240,195,90,.08));border-color:var(--gold)}
+.reiter button.an strong{color:var(--gold)}
+.cta{display:flex;align-items:center;gap:.7rem}
+.wer{display:flex;align-items:center;gap:.5rem;font-size:.95rem;color:var(--leise)}
+.wer i{width:2rem;height:2rem;border-radius:50%;background:var(--chris);color:#17120a;display:grid;place-items:center;font:700 1rem var(--zahl);font-style:normal}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;font-weight:700;white-space:nowrap;height:2.3rem;padding:0 1rem;border:1px solid var(--linie-2);border-radius:.4rem;font-size:.98rem;color:var(--creme);background:var(--flaeche-2)}
+.btn:hover{background:var(--flaeche-3)}
+.btn.haupt{height:3rem;padding:0 1.5rem;font-size:1.1rem;letter-spacing:.06em;text-transform:uppercase;background:var(--gold);color:#17120a;border:0;border-radius:0;clip-path:polygon(.6rem 0,100% 0,calc(100% - .6rem) 100%,0 100%)}
+.btn.haupt:hover{filter:brightness(1.08)}
+.btn.klein{height:1.75rem;padding:0 .6rem;font-size:.86rem;font-weight:600}
+.btn.rot{border-color:rgba(255,96,88,.5);color:var(--warn)}
+.btn[disabled]{opacity:.38;cursor:not-allowed;filter:none}
+.sicht{display:none;min-height:0;padding:.8rem 1rem;gap:.72rem}
+.sicht.an{display:grid}
+.pan{display:flex;flex-direction:column;background:var(--flaeche-1);border:1px solid var(--linie);border-radius:var(--r);min-width:0;min-height:0;overflow:hidden}
+.pan>header{display:flex;align-items:baseline;gap:.6rem;padding:.6rem .85rem .5rem;border-bottom:1px solid var(--linie);flex:none}
+.pan>header h2{margin:0;font:400 1.25rem/1 var(--haus);color:var(--creme);white-space:nowrap}
+.pan>header small{font-size:.86rem;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pan>header .re{margin-left:auto;display:flex;gap:.4rem;align-items:center}
+.pan .in{padding:.65rem .85rem;min-height:0;overflow:auto;flex:1}
+.tag{display:inline-flex;align-items:center;height:1.3rem;padding:0 .45rem;border-radius:.2rem;font-size:.76rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:rgba(255,255,255,.07);color:var(--leise);white-space:nowrap}
+.tag.g{background:rgba(98,211,148,.16);color:var(--gut)} .tag.a{background:rgba(243,181,74,.16);color:var(--acht)} .tag.w{background:rgba(255,96,88,.16);color:var(--warn)} .tag.go{background:rgba(240,195,90,.2);color:var(--gold)} .tag.b{background:rgba(69,176,201,.18);color:var(--gast)}
+/* TABELLEN */
+table{width:100%;border-collapse:collapse;font-size:1rem}
+th{position:sticky;top:0;background:var(--flaeche-1);text-align:left;font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--leise);font-weight:600;padding:.4rem .55rem;border-bottom:1px solid var(--linie-2);white-space:nowrap;cursor:pointer;user-select:none}
+th:hover{color:var(--creme)} th.s::after{content:" ▾";color:var(--gold)} th.s.auf::after{content:" ▴"} th.fix{cursor:default}
+td{padding:.5rem .55rem;border-bottom:1px solid var(--linie);white-space:nowrap;vertical-align:middle}
+td.z,th.z{text-align:right}
+tbody tr:hover{background:rgba(255,255,255,.03)} tbody tr.wahl{background:rgba(240,195,90,.08);box-shadow:inset .19rem 0 0 var(--gold)}
+td .nm{font:400 1.1rem/1.1 var(--haus);color:var(--tinte)}
+.bes{display:inline-flex;gap:.25rem}
+.bes b{display:inline-grid;place-items:center;min-width:1.5rem;height:1.3rem;padding:0 .3rem;border-radius:.2rem;font-size:.82rem;font-weight:700;color:#10131a}
+.bes b.c{background:var(--chris)} .bes b.f{background:var(--franky)} .bes b.r{background:var(--ramona)} .bes b.k{background:rgba(255,255,255,.1);color:var(--leise)}
+input.fd,select.fd{height:2.2rem;width:100%;background:var(--flaeche-2);border:1px solid var(--linie-2);border-radius:.35rem;padding:0 .6rem;color:var(--tinte);font-size:1rem}
+label.f{display:grid;gap:.2rem} label.f>span{font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--leise);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--linie-2);border-radius:.35rem;overflow:hidden}
+.seg button{padding:.2rem .6rem;font-size:.88rem;font-weight:600;color:var(--leise);border-right:1px solid var(--linie)}
+.seg button:last-child{border-right:0} .seg button.an{background:var(--gold);color:#17120a}
+.meld{font-size:.9rem;line-height:1.3;padding:.35rem .55rem;border-radius:.3rem}
+.meld.w{background:rgba(255,96,88,.1);color:#ffb3ae} .meld.a{background:rgba(243,181,74,.1);color:var(--acht)} .meld.g{background:rgba(98,211,148,.1);color:var(--gut)}
+.toast{position:fixed;left:50%;bottom:2rem;transform:translateX(-50%);z-index:95;background:#1a2231;border:1px solid var(--linie-2);padding:.5rem 1rem;border-radius:.4rem;font-size:1rem;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.an{opacity:1}
+main{grid-template-rows:auto minmax(0,1fr)}
+.rail .logo{padding:0;overflow:hidden}.rail .logo img{width:100%;height:100%;object-fit:cover}
+.rail .zahl{position:absolute;left:1.7rem;top:.2rem;min-width:1rem;height:1rem;border-radius:.5rem;background:var(--warn);color:#fff;font:700 .69rem/1rem var(--zahl);text-align:center;padding:0 .2rem}
+.hk{display:flex;align-items:center;gap:1rem}
+.hk .crest{width:4.6rem;height:4.6rem;border-radius:.75rem;overflow:hidden;border:2px solid var(--heim);flex:none}
+.hk .crest img{width:100%;height:100%;object-fit:cover}
+.hk select{background:transparent;border:1px solid var(--linie-2);border-radius:.3rem;color:var(--creme);padding:.05rem .3rem;font-size:.92rem}
+.kpis{display:flex;gap:.45rem;justify-content:center;min-width:0}
+.kpi{min-width:8.4rem;padding:.5rem 1.1rem .55rem 1.2rem;background:rgba(14,19,29,.82);border:1px solid var(--linie);clip-path:polygon(.75rem 0,100% 0,calc(100% - .75rem) 100%,0 100%)}
+.kpi strong{display:block;font-size:1.85rem;line-height:1;font-weight:700;color:var(--creme);white-space:nowrap}
+.kpi small{font-size:.8rem;color:var(--leise);white-space:nowrap}
+.kpi.topf{border-top:2px solid var(--gold)} .kpi.topf.zu{border-top-color:var(--warn)}
+.raster{display:grid;grid-template-columns:minmax(0,1fr) 30rem;grid-template-rows:minmax(0,1.32fr) minmax(0,1fr);gap:.72rem;padding:.8rem 1rem;min-height:0}
+#p-blatt{grid-row:1/3;grid-column:2}
+.chips{display:flex;gap:.3rem;align-items:center}
+.chips button{height:1.7rem;padding:0 .6rem;border:1px solid var(--linie-2);border-radius:1rem;font-size:.86rem;font-weight:600;color:var(--leise);display:inline-flex;align-items:center;gap:.3rem}
+.chips button i{width:.6rem;height:.6rem;border-radius:50%;background:var(--fb,var(--leise))}
+.chips button.an{background:var(--gold);border-color:var(--gold);color:#17120a}
+.pips{display:inline-flex;gap:.16rem;vertical-align:middle}
+.pips i{width:.95rem;height:.6rem;transform:skewX(-14deg);background:rgba(255,255,255,.1);border-radius:1px}
+.pips i.an{background:var(--gold)} .pips i.ziel{background:transparent;box-shadow:inset 0 0 0 1.5px var(--gold)}
+.zst{display:inline-flex;align-items:center;gap:.4rem;min-width:7rem}
+.zst u{flex:1;height:.4rem;border-radius:.2rem;background:rgba(255,255,255,.08);overflow:hidden;text-decoration:none}
+.zst u b{display:block;height:100%;background:var(--zf)}
+td small{display:block;font-size:.82rem;color:var(--leise);margin-top:.1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:21rem}
+td.kl{color:var(--leise)} tr.ng .nm{color:var(--leise)}
+.gico{width:2.3rem;height:2.3rem;border-radius:.45rem;background:var(--flaeche-3);border:1px solid var(--linie-2);display:grid;place-items:center;font-size:1.3rem;color:var(--gold);flex:none}
+.gn{display:flex;align-items:center;gap:.6rem}
+.karten{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;padding:.6rem}
+.karte{background:var(--flaeche-2);border:1px solid var(--linie);border-radius:.45rem;padding:.55rem .65rem;cursor:pointer;display:grid;gap:.3rem;align-content:start}
+.karte.wahl{border-color:var(--gold);box-shadow:inset 0 .19rem 0 var(--gold)} .karte strong{font:400 1.1rem/1 var(--haus)} .karte small{font-size:.84rem;color:var(--leise);line-height:1.2}
+/* ARENA */
+.arena{display:grid;grid-template-columns:15rem minmax(0,1fr) minmax(0,15rem);gap:1rem;height:100%;min-height:0}
+.arena svg{width:100%;height:100%}
+.ber3{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:.4rem;min-height:0}
+.bz{display:grid;grid-template-columns:7.6rem minmax(0,1fr) 6.6rem 9.2rem auto;gap:.85rem;align-items:center;padding:0 .7rem;background:var(--flaeche-2);border:1px solid var(--linie);border-left:.22rem solid var(--bf);border-radius:.4rem;cursor:pointer;min-height:0}
+.bz.wahl{border-color:var(--gold);border-left-color:var(--bf)}
+.bz h4{margin:0;font:400 1.15rem/1 var(--haus);color:var(--creme)} .bz h4+small,.bz small{font-size:.82rem;color:var(--leise);display:block;white-space:nowrap}
+.bz .bal{position:relative;height:1.15rem;border-radius:.2rem;background:rgba(255,255,255,.07);overflow:hidden}
+.bz .bal b{position:absolute;left:0;top:0;bottom:0;background:var(--bf);opacity:.85} .bz .bal em{position:absolute;left:0;top:0;bottom:0;background:repeating-linear-gradient(135deg,var(--bf) 0 3px,transparent 3px 6px);opacity:.7}
+.bz .bal span{position:absolute;right:.4rem;top:0;line-height:1.15rem;font-size:.8rem;color:var(--tinte);font-weight:600}
+.bz strong{font-size:1.15rem;font-weight:700;color:var(--creme)}
+.step{display:inline-flex;align-items:center;border:1px solid var(--linie-2);border-radius:.35rem;overflow:hidden}
+.step button{width:1.9rem;height:1.9rem;display:grid;place-items:center;font-size:1.2rem;font-weight:700;color:var(--creme);background:var(--flaeche-3)}
+.step span{min-width:2.2rem;text-align:center;font-weight:700;font-size:1.1rem}
+.fans{display:grid;gap:.4rem;align-content:start;min-width:0}
+.fans .btn{white-space:normal;height:auto;padding:.35rem .6rem;line-height:1.2;text-align:center}
+.fans div{display:flex;justify-content:space-between;align-items:baseline;font-size:.95rem;color:var(--leise);border-bottom:1px solid var(--linie);padding:.2rem 0}
+.fans div b{color:var(--creme);font-weight:700;font-size:1.1rem}
+/* BLATT RECHTS */
+.bk{padding:.9rem 1rem .7rem;border-bottom:1px solid var(--linie);background:linear-gradient(180deg,rgba(240,195,90,.12),transparent)}
+.bk em{font-style:normal;font-size:.76rem;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--gold)}
+.bk h2{margin:.15rem 0 .25rem;font:400 1.8rem/1 var(--haus);color:#fff} .bk p{margin:0;font-size:.95rem;line-height:1.3;color:var(--leise)}
+.tabs{display:flex;border-bottom:1px solid var(--linie)}
+.tabs button{flex:1;padding:.5rem 0;text-align:center;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:.86rem;color:var(--leise);border-bottom:2px solid transparent}
+.tabs button.an{color:var(--gold);border-bottom-color:var(--gold)} .tabs button[disabled]{opacity:.35;cursor:not-allowed}
+.bi{padding:.7rem 1rem;display:grid;gap:.7rem;overflow:auto;min-height:0;flex:1;align-content:start}
+.leiter{display:grid;gap:.25rem}
+.leiter button{display:grid;grid-template-columns:2rem minmax(0,1fr) 4.2rem 4.6rem;gap:.5rem;align-items:center;padding:.36rem .55rem;background:var(--flaeche-2);border:1px solid var(--linie);border-radius:.35rem;font-size:.95rem}
+.leiter button b{font-size:1.2rem;color:var(--leise)} .leiter button span{color:var(--tinte);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .leiter button i{font-style:normal;text-align:right;color:var(--leise)}
+.leiter button.da{opacity:.62} .leiter button.da b{color:var(--gut)}
+.leiter button.jetzt{border-color:var(--gut)} .leiter button.ziel{border-color:var(--gold);background:rgba(240,195,90,.1)} .leiter button.ziel b{color:var(--gold)}
+.leiter .kopf{display:grid;grid-template-columns:2rem minmax(0,1fr) 4.2rem 4.6rem;gap:.5rem;padding:0 .55rem;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--leise);font-weight:600}
+.leiter .kopf i{font-style:normal;text-align:right}
+.vn{display:grid;grid-template-columns:1fr 1fr;gap:.35rem}
+.vn div{background:var(--flaeche-2);border-radius:.35rem;padding:.4rem .6rem}
+.vn small{display:block;font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;color:var(--leise);font-weight:600}
+.vn strong{font-size:1.25rem;font-weight:700;color:var(--creme)} .vn strong s{text-decoration:none;color:var(--leise);font-weight:500;font-size:1rem}
+.frei{border:1px solid var(--linie-2);border-radius:.45rem;padding:.55rem .7rem;background:var(--flaeche-2)}
+.frei h4{margin:0 0 .35rem;display:flex;justify-content:space-between;align-items:baseline;font:400 1.05rem/1 var(--haus);color:var(--creme)}
+.frei .bal{position:relative;height:.9rem;border-radius:.2rem;background:rgba(255,255,255,.07);overflow:hidden;display:flex}
+.frei .bal b{background:var(--stumm)} .frei .bal em{background:var(--gold)} .frei .bal em.zu{background:var(--warn)} .frei .bal u{background:repeating-linear-gradient(135deg,rgba(255,96,88,.5) 0 3px,transparent 3px 6px);margin-left:auto}
+.frei p{margin:.35rem 0 0;font-size:.88rem;line-height:1.3;color:var(--leise)}
+.bf{padding:.7rem 1rem;border-top:1px solid var(--linie-2);background:#080b11;display:grid;gap:.4rem}
+.bf .btn.haupt{width:100%}
+.radar{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem}
+.radar button{background:var(--flaeche-2);border:1px solid var(--linie);border-radius:.35rem;padding:.4rem .55rem;font-size:.86rem;color:var(--leise);line-height:1.25}
+.radar button strong{display:block;font:400 1rem/1.1 var(--haus);color:var(--tinte)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></symbol>
+  <symbol id="i-post" viewBox="0 0 24 24"><path d="M3 6h18v12H3z"/><path d="M3 7l9 6 9-6"/></symbol>
+  <symbol id="i-liste" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+  <symbol id="i-arena" viewBox="0 0 24 24"><path d="M4 20L20 4M14 4h6v6M4 4l16 16M4 10V4h6"/></symbol>
+  <symbol id="i-tab" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-team" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6"/><circle cx="18" cy="9" r="2.5"/><path d="M17 14c3 0 5 2 5 5"/></symbol>
+  <symbol id="i-spieler" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></symbol>
+  <symbol id="i-train" viewBox="0 0 24 24"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></symbol>
+  <symbol id="i-bau" viewBox="0 0 24 24"><path d="M3 21V10l9-6 9 6v11M3 21h18M9 21v-7h6v7"/></symbol>
+  <symbol id="i-markt" viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></symbol>
+  <symbol id="i-scout" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></symbol>
+  <symbol id="i-geld" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9c-1-1.5-5-1.5-5 .8 0 2.6 5 1.4 5 4.2 0 2.2-4.2 2.2-5.4.4M12 6v12"/></symbol>
+  <symbol id="i-r" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="g-training_center" viewBox="0 0 24 24"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></symbol>
+  <symbol id="g-recovery_center" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 017-2.5A4 4 0 0119 10c0 5.500-7 10-7 10z"/><path d="M9 11h2l1-2 1 4 1-2h2"/></symbol>
+  <symbol id="g-scouting_office" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></symbol>
+  <symbol id="g-analytics_room" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16l4-5 3 3 5-7"/></symbol>
+  <symbol id="g-fan_shop" viewBox="0 0 24 24"><path d="M4 9l1-5h14l1 5M4 9v11h16V9M4 9c0 3 4 3 4 0 0 3 4 3 4 0 0 3 4 3 4 0 0 3 4 3 4 0M10 20v-5h4v5"/></symbol>
+  <symbol id="g-academy" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 3 9 3 12 0v-5M22 9v6"/></symbol>
+  <symbol id="g-specialist_wing" viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.500 4.100 1.300 6-5.400-3.100-5.400 3.100 1.300-6L3.400 9.300l6-.7z"/></symbol>
+</defs></svg>
+<div class="demo"><b>Mockup 30.11.</b><span>Zustand:</span><span id="demoz"></span><span>Stufen, Kosten, Unterhalt, Arena-Preise und Obergrenzen echt (Katalog, arena-modell); Kasse, Zustand, Fans, Freigabe-Beträge erfunden.</span></div>
+<div class="app">
+  <div class="railplatz"><nav class="rail" aria-label="Hauptnavigation">
+    <div class="logo"><img src="../team-logos/D-P.jpg" alt=""></div>
+    <div class="grp">Spieltag</div>
+    <a href="oly-start-modern-18-11.html"><svg class="i"><use href="#i-home"/></svg><span class="n">Home</span></a>
+    <a href="#"><svg class="i"><use href="#i-post"/></svg><span class="zahl">3</span><span class="n">Inbox</span></a>
+    <a href="einsatzliste-modern-17-11.html"><svg class="i"><use href="#i-liste"/></svg><span class="n">Einsatzliste</span></a>
+    <a href="#"><svg class="i"><use href="#i-arena"/></svg><span class="n">Arena</span></a>
+    <a href="#"><svg class="i"><use href="#i-tab"/></svg><span class="n">Saisonstand</span></a>
+    <div class="grp">Team</div>
+    <a href="#"><svg class="i"><use href="#i-team"/></svg><span class="n">Teams</span></a>
+    <a href="#"><svg class="i"><use href="#i-spieler"/></svg><span class="n">Spieler</span></a>
+    <a href="training-modern-18-11.html"><svg class="i"><use href="#i-train"/></svg><span class="n">Training</span></a>
+    <a class="an" href="#"><svg class="i"><use href="#i-bau"/></svg><span class="n">Gebäude</span></a>
+    <div class="grp">Markt</div>
+    <a href="#"><svg class="i"><use href="#i-markt"/></svg><span class="n">Transfermarkt</span></a>
+    <a href="#"><svg class="i"><use href="#i-scout"/></svg><span class="n">Scouting</span></a>
+    <a href="finanzen-modern-18-11.html"><svg class="i"><use href="#i-geld"/></svg><span class="n">Finanzen</span></a>
+    <span class="luecke"></span>
+  </nav></div>
+  <main>
+    <header class="hero">
+      <div class="hk"><div class="crest"><img src="../team-logos/D-P.jpg" alt=""></div>
+        <div><em>Gebäude · Saison 1 · Spieltag 4</em><h1>Death Peaches</h1><span id="lage"></span></div></div>
+      <div class="kpis" id="kpis"></div>
+      <div class="cta"><a class="btn" href="training-modern-18-11.html">Training</a><a class="btn" href="finanzen-modern-18-11.html">Finanzen · Arena &amp; Fans</a></div>
+    </header>
+    <div class="raster">
+      <section class="pan" id="p-geb">
+        <header><h2>Gebäude</h2><small id="gz"></small>
+          <div class="re"><span class="chips" id="filter"></span><span class="seg" id="ansicht"><button data-a="liste" class="an">Liste</button><button data-a="karten">Karten</button></span></div></header>
+        <div class="in" style="padding:0" id="gin"></div>
+      </section>
+      <section class="pan" id="p-arena">
+        <header><h2>Arena</h2><small id="az"></small><div class="re"><span class="tag go">Liga 1 · Ticketpreis × 4/3</span><span class="tag">10 Heimspiele</span></div></header>
+        <div class="in" style="overflow:hidden"><div class="arena"><div id="asvg"></div><div class="ber3" id="ber3"></div><div class="fans" id="fans"></div></div></div>
+      </section>
+      <section class="pan" id="p-blatt"></section>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const Q=new URLSearchParams(location.search);if(Q.get("still"))document.body.classList.add("still");
+const $=id=>document.getElementById(id),C=v=>v.toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1})+" C",N=v=>v.toLocaleString("de-DE");
+function toast(s){const t=$("toast");t.textContent=s;t.classList.add("an");clearTimeout(toast.z);toast.z=setTimeout(()=>t.classList.remove("an"),2800)}
+/* ECHT: lib/facilities/facility-catalog.ts (Wirkung, Ausbau, Unterhalt je Saison, Einnahmen je Saison) */
+const G=[
+ {id:"training_center",n:"Trainingszentrum",d:"Verbessert nur das Grundtraining, nicht die Spieltags-Leistung.",L:[["+14 % Grundtraining",8,.8],["+28 % Grundtraining",15,1.4],["+42 % Grundtraining",25,2.4],["+56 % Grundtraining",40,3.8],["+70 % Grundtraining",62,5.5]],st:3,zu:92},
+ {id:"recovery_center",n:"Recovery Center",d:"Verbessert Erholung und Erschöpfungs-Signale, macht Vollgas aber nicht kostenlos.",L:[["+4 Erholung (28 → 32)",7,.7],["+8 Erholung (28 → 36)",13,1.2],["+13 Erholung (28 → 41)",22,2.1],["+18 Erholung (28 → 46)",35,3.3],["+24 Erholung (28 → 52)",54,4.8]],st:2,zu:71},
+ {id:"scouting_office",n:"Scouting Office",d:"Engere Spannen im Scouting-Nebel, bessere Wunschlisten- und Marktinfos.",L:[["grobe Disziplin- und Potenzial-Spannen",6,.6],["kleinere Scouting-Spannen",12,1.1],["bessere Wunschlisten-Infos, leichter Signing-Boost",20,1.8],["bessere Marktwert-, Gehalts- und Disziplin-Lesung",32,2.8],["echte Disziplinwerte, sehr genaue Prognosen",50,4.2]],st:2,zu:48},
+ {id:"analytics_room",n:"Analytics Room",d:"Zeigt den Live-Fortschritt auf Sponsor-Achse und Vorstandszielen. Auskunft, keine Leistung.",L:[["Sponsor-Achse: grobe Einordnung",5,.5],["Sponsor-Achse: exakter Erfüllungsgrad",10,.9],["Sponsor-Achse: Ist/Ziel und Restbedarf",17,1.5],["Vorstandsziele: Zwischenstand",27,2.4],["Vorstandsziele: Abstand zum Ziel",42,3.6]],st:1,zu:100},
+ {id:"fan_shop",n:"Fan Shop",d:"Sichere Einnahme je Saison, flach und nicht an die Beliebtheit gekoppelt.",L:[["+3,9 C je Saison",10,.4,3.9],["+7,8 C je Saison",19,.8,7.8],["+11,7 C je Saison",23,1.4,11.7],["+17,2 C je Saison",36,2.2,17.2],["+25,0 C je Saison",56,3.4,25]],st:2,zu:85},
+ {id:"academy",n:"Academy",d:"Beschleunigt die Entwicklung junger Spieler und der Stufen F/E/D.",L:[["F/E/D-Spieler +6 % Entwicklung",7,.7],["F/E/D-Spieler +12 % Entwicklung",13,1.2],["F/E/D-Spieler +18 % Entwicklung, Talent-Info",22,2],["F/E/D-Spieler +24 % Entwicklung",35,3.1],["F/E/D-Spieler +30 % Entwicklung",55,4.8]],st:0,zu:0},
+ {id:"specialist_wing",n:"Specialist Wing",d:"Fokusachse für das Training. Die Variante wird beim Bau gewählt und ist danach fest.",L:[["Fokusachse gesetzt, passende Wege +8 % Entwicklung",6,.6],["passende Wege +9 % Entwicklung",12,1.1],["passende Wege +10 % Entwicklung",20,1.8],["passende Wege +11,5 % Entwicklung",32,2.8],["passende Wege +13 % Entwicklung",50,4.2]],st:0,zu:0,var:1}];
+G.forEach(g=>{g.ziel=Math.min(5,g.st+1);g.wart=g.st?Math.round((100-g.zu)*g.L[g.st-1][1]*.6)/100:0;g.eff=g.st?Math.round(60+g.zu*.4):0});
+/* ECHT: lib/arena/arena-modell.ts (Grundarena, Schritt, Obergrenze, Staffelpreise, Unterhalt je Schritt, Preis je 1.000 und Heimspiel) */
+const A={steh:{n:"Stehplätze",fb:"#62d394",grund:3000,schritt:1000,max:15000,erste:6,pA:.9,pB:1.1,unt:.1,preis:.078*4/3,pl:5000,ausl:97,plus:0},
+ sitz:{n:"Sitzplätze",fb:"#45B0C9",grund:1000,schritt:1000,max:10000,erste:5,pA:2,pB:2.4,unt:.2,preis:.156*4/3,pl:2000,ausl:88,plus:0},
+ loge:{n:"Logen",fb:"#f0c35a",grund:0,schritt:100,max:1200,erste:6,pA:1.5,pB:1.8,unt:.1,preis:.78*4/3,pl:0,ausl:0,plus:0}};
+const gebaut=b=>(A[b].pl-A[b].grund)/A[b].schritt, bau=(b,n)=>{let s=0;for(let i=1;i<=n;i++)s+=gebaut(b)+i<=A[b].erste?A[b].pA:A[b].pB;return s};
+const ZU={normal:{kasse:212.4,quote:90,topf:80,aus:18.8,txt:"Vertrauen 5,8 · Standard"},knapp:{kasse:64.0,quote:70,topf:26,aus:19.5,txt:"Vertrauen 2,6 · gekürzt"},spar:{kasse:38.2,quote:50,topf:12,aus:4,txt:"Vertrauen 1,2 · Sparauflage"},ki:{kasse:212.4,quote:90,topf:80,aus:18.8,txt:"Vertrauen 5,8 · Standard"}};
+const Z={z:Q.get("z")||"normal",sel:Q.get("sel")||"recovery_center",tab:"ausbau",filter:"alle",ansicht:"liste",sk:"n",ab:false,gepr:false,variante:""};
+const V=()=>ZU[Z.z],frei=()=>V().topf-V().aus;
+const ton=g=>!g.st?"ng":g.zu>=80?"gut":g.zu>=55?"acht":"warn",FB={gut:"var(--gut)",acht:"var(--acht)",warn:"var(--warn)",ng:"var(--stumm)"};
+const ein=g=>g.st?(g.L[g.st-1][3]||0):0,unt=g=>g.st?g.L[g.st-1][2]:0;
+function pruefe(k){if(!(k>0))return null;if(Z.z==="spar")return "Sparauflage: der Vorstand gibt keine Gebäude frei. Ausweg: „Alles auf eine Karte“ auf der Finanzseite beantragen.";
+  if(k>frei()+1e-9)return `Der Vorstand gibt ${C(frei())} frei, der Ausbau kostet ${C(k)}. Es fehlen ${C(k-frei())}.`;if(k>V().kasse)return "Die Kasse reicht nicht.";return null}
+
+function kopf(){
+  const E=G.reduce((s,g)=>s+ein(g),0),U=G.reduce((s,g)=>s+unt(g),0)+Object.keys(A).reduce((s,b)=>s+gebaut(b)*A[b].unt,0);
+  $("lage").innerHTML=`Team <select><option>D-P · Death Peaches</option></select> · Gebäude: <b>${Z.z==="ki"?"an die KI delegiert":"selbst gesteuert"}</b>`;
+  $("kpis").innerHTML=`<div class="kpi"><strong class="t">${C(V().kasse)}</strong><small>Kasse</small></div>
+   <div class="kpi topf ${Z.z==="spar"?"zu":""}"><strong class="t">${Z.z==="spar"?"gesperrt":C(frei())}</strong><small>Investitionstopf frei · Quote ${V().quote} %</small></div>
+   <div class="kpi"><strong class="t plus">+${C(E)}</strong><small>Gebäude-Einnahmen je Saison</small></div>
+   <div class="kpi"><strong class="t minus">−${C(U)}</strong><small>Unterhalt je Saison</small></div>
+   <div class="kpi"><strong class="t ${E-U>=0?"plus":"minus"}">${E-U>=0?"+":"−"}${C(Math.abs(E-U))}</strong><small>Netto je Saison (ohne Tickets)</small></div>
+   <div class="kpi"><strong class="t">+42 % · 36</strong><small>Trainings-XP · Erholung je Spieltag</small></div>`;
+  $("demoz").innerHTML=[["normal","Normal"],["knapp","Freigabe knapp"],["spar","Sparauflage"],["ki","an KI delegiert"]].map(r=>`<a href="#" data-z="${r[0]}" class="${Z.z===r[0]?"an":""}">${r[1]}</a>`).join(" ");
+}
+const SP=[["n","Gebäude"],["st","Stufe"],["wirk","Wirkung jetzt","fix"],["nk","Nächste Stufe kostet","z"],["u","Unterhalt / Saison","z"],["e","Einnahmen / Saison","z"],["zu","Zustand · Effizienz"],["ziel","Plan","fix"]];
+function gebaeude(){
+  const zahl={alle:G.length,gut:0,acht:0,warn:0,ng:0};G.forEach(g=>zahl[ton(g)]++);
+  $("filter").innerHTML=[["alle","Alle"],["gut","in Schuss"],["acht","Wartung bald"],["warn","kritisch"],["ng","nicht gebaut"]].map(f=>`<button data-f="${f[0]}" class="${Z.filter===f[0]?"an":""}" style="--fb:${FB[f[0]]||"transparent"}">${f[0]==="alle"?"":"<i></i>"}${f[1]} ${zahl[f[0]]}</button>`).join("");
+  const w=g=>({n:g.n,st:g.st,nk:g.st<5?g.L[g.st][1]:999,u:unt(g),e:ein(g),zu:g.st?g.zu:-1,eff:g.eff})[Z.sk];
+  const l=G.filter(g=>Z.filter==="alle"||ton(g)===Z.filter).sort((a,b)=>{const x=w(a),y=w(b);return(x<y?-1:x>y?1:0)*(Z.ab?-1:1)});
+  $("gz").textContent=`${G.filter(g=>g.st).length} von 7 gebaut · Ausbaustufen ${G.reduce((s,g)=>s+g.st,0)} von 35`;
+  const pips=g=>`<span class="pips">${[1,2,3,4,5].map(i=>`<i class="${i<=g.st?"an":i<=g.ziel?"ziel":""}"></i>`).join("")}</span>`;
+  if(Z.ansicht==="karten"){$("gin").innerHTML=`<div class="karten">${l.map(g=>`<div class="karte ${Z.sel===g.id?"wahl":""}" data-g="${g.id}"><div class="gn"><span class="gico"><svg class="i"><use href="#g-${g.id}"/></svg></span><div><strong>${g.n}</strong><br>${pips(g)}</div></div>
+     <small>${g.st?g.L[g.st-1][0]:"noch nicht gebaut"}</small><small>${g.st<5?`Stufe ${g.st+1}: <b class="t" style="color:var(--creme)">${C(g.L[g.st][1])}</b>`:"höchste Stufe"} ${g.st?`· Zustand <b class="t" style="color:${FB[ton(g)]}">${g.zu} %</b>`:""}</small></div>`).join("")}</div>`;return}
+  $("gin").innerHTML=`<table><thead><tr>${SP.map(s=>`<th data-k="${s[0]}" class="${s[2]||""} ${Z.sk===s[0]?"s"+(Z.ab?"":" auf"):""}">${s[1]}</th>`).join("")}</tr></thead><tbody>`+
+   (l.length?l.map(g=>`<tr data-g="${g.id}" class="${Z.sel===g.id?"wahl":""} ${g.st?"":"ng"}" style="cursor:pointer">
+    <td><div class="gn"><span class="gico"><svg class="i"><use href="#g-${g.id}"/></svg></span><span class="nm">${g.n}</span></div></td>
+    <td>${pips(g)} <span class="t leise">${g.st} / 5</span></td>
+    <td>${g.st?g.L[g.st-1][0]:'<span class="leise">noch nicht gebaut</span>'}<small>${g.st<5?"danach: "+g.L[g.st][0]:"höchste Stufe erreicht"}</small></td>
+    <td class="z t">${g.st<5?`<b style="color:${pruefe(g.L[g.st][1])?"var(--warn)":"var(--creme)"}">${C(g.L[g.st][1])}</b>`:"–"}</td>
+    <td class="z t">${g.st?C(unt(g)):"–"}</td><td class="z t ${ein(g)?"plus":"kl"}">${ein(g)?"+"+C(ein(g)):"–"}</td>
+    <td>${g.st?`<span class="zst" style="--zf:${FB[ton(g)]}"><u><b style="width:${g.zu}%"></b></u><span class="t">${g.zu} %</span></span> <span class="t leise">· ${g.eff} %</span>`:"–"}</td>
+    <td class="t">${g.st>=5?'<span class="leise">fertig</span>':`bis Stufe ${g.ziel}`}</td></tr>`).join(""):`<tr><td colspan="8" class="leise" style="padding:1rem">Keine Gebäude für diesen Filter.</td></tr>`)+"</tbody></table>";
+}
+function arena(){
+  const ges=A.steh.pl+A.sitz.pl+A.loge.pl,tick=Object.keys(A).reduce((s,b)=>s+A[b].pl/1000*A[b].preis*10*A[b].ausl/100,0);
+  $("az").textContent=`${N(ges)} Plätze · Tickets ca. ${C(tick)} je Saison · Ausbau von Hand aus dem Investitionstopf`;
+  const r=b=>20+60*Math.sqrt(A[b].pl/A[b].max),rz=b=>20+60*Math.sqrt((A[b].pl+A[b].plus*A[b].schritt)/A[b].max);
+  $("asvg").innerHTML=`<svg viewBox="0 0 240 190" aria-label="Arena-Schema">
+   <ellipse cx="120" cy="100" rx="112" ry="84" fill="none" stroke="rgba(244,230,196,.13)" stroke-dasharray="3 4"/>
+   ${["steh","sitz"].map((b,i)=>`<ellipse cx="120" cy="100" rx="${rz(b)*(i?0.92:1.38)}" ry="${rz(b)*(i?0.64:1.02)}" fill="none" stroke="${A[b].fb}" stroke-width="2" stroke-dasharray="4 4" opacity=".6"/>
+   <ellipse cx="120" cy="100" rx="${r(b)*(i?0.92:1.38)}" ry="${r(b)*(i?0.64:1.02)}" fill="${A[b].fb}" opacity="${i?.5:.28}" stroke="${A[b].fb}" stroke-width="${Z.sel===b?3:1}"/>`).join("")}
+   <rect x="92" y="84" width="56" height="32" rx="4" fill="#0c1017" stroke="rgba(244,230,196,.4)"/><path d="M120 84v32" stroke="rgba(244,230,196,.3)"/><circle cx="120" cy="100" r="6" fill="none" stroke="rgba(244,230,196,.3)"/>
+   <rect x="84" y="20" width="72" height="12" rx="3" fill="${A.loge.pl||A.loge.plus?A.loge.fb:"none"}" opacity="${A.loge.pl?.8:.35}" stroke="${A.loge.fb}" stroke-dasharray="${A.loge.pl?"0":"3 3"}"/>
+   <text x="120" y="13" text-anchor="middle" fill="#9aa7ba" font-size="9" font-family="Barlow Condensed">Logen ${N(A.loge.pl)}</text>
+   <text x="120" y="186" text-anchor="middle" fill="#9aa7ba" font-size="9" font-family="Barlow Condensed">gestrichelt = nach dem geplanten Ausbau · äußerer Ring = Obergrenze</text></svg>`;
+  $("ber3").innerHTML=Object.keys(A).map(b=>{const a=A[b],k=bau(b,a.plus),rest=(a.max-a.pl)/a.schritt,br=a.schritt/1000*a.preis*10;
+   return `<div class="bz ${Z.sel===b?"wahl":""}" data-b="${b}" style="--bf:${a.fb}"><div><h4>${a.n}</h4><small class="t">Schritt +${N(a.schritt)} · ${C(gebaut(b)<a.erste?a.pA:a.pB)}</small></div>
+    <div><div class="bal"><b style="width:${a.pl/a.max*100}%"></b><em style="left:${a.pl/a.max*100}%;width:${a.plus*a.schritt/a.max*100}%"></em><span class="t">${N(a.pl+a.plus*a.schritt)} / ${N(a.max)}</span></div><small class="t">${a.pl?`Auslastung ${a.ausl} % · `:""}${gebaut(b)} von ${(a.max-a.grund)/a.schritt} Schritten gebaut</small></div>
+    <div><strong class="t plus">+${C(br)}</strong><small>bringt ca. je Saison</small></div>
+    <div><strong class="t">${a.plus?C(k):"–"}</strong><small class="t">${a.plus?`+${N(a.plus*a.schritt)} · Unterhalt +${C(a.plus*a.unt)}`:"kein Ausbau geplant"}</small></div>
+    <span class="step"><button data-m="${b}:-1" aria-label="weniger">−</button><span class="t">${a.plus}</span><button data-m="${b}:1" aria-label="mehr" ${a.plus>=rest?"disabled":""}>+</button></span></div>`}).join("");
+  $("fans").innerHTML=`<div><span>Fanbasis</span><b class="t">6.900</b></div><div><span>Stimmung</span><b class="t plus">64</b></div><div><span>Beliebtheit</span><b class="t">× 1,12</b></div><div><span>Dauerkarten</span><b>Normal · 40 %</b></div><div><span>Nächstes Heimspiel</span><b>Spieltag 5 · Derby</b></div>
+   <a class="btn klein" href="finanzen-modern-18-11.html">Dauerkarten und Ereignisse: Finanzen · Arena &amp; Fans</a>`;
+}
+function freigabe(k){const v=V(),zu=pruefe(k),p=x=>Math.max(0,x/v.kasse*100);
+  return `<div class="frei"><h4>Vorstands-Freigabe <span class="tag ${Z.z==="spar"?"w":v.quote<90?"a":"g"}">Quote ${v.quote} %</span></h4>
+   <div class="bal"><b style="width:${p(v.aus)}%" title="schon ausgegeben"></b><em class="${zu?"zu":""}" style="width:${Math.min(p(k),100-p(v.aus))}%" title="dieser Ausbau"></em><u style="width:${100-p(v.topf)}%" title="nicht freigegeben"></u></div>
+   <p class="t">Investitionstopf ${C(v.topf)} von ${C(v.kasse)} Kasse · ausgegeben ${C(v.aus)} · frei <b style="color:var(--creme)">${C(frei())}</b>${k?` · danach <b style="color:${zu?"var(--warn)":"var(--creme)"}">${C(frei()-k)}</b>`:""}<br>${v.txt}. Das Geld bleibt auf dem Konto, nur der freie Teil darf für Ablösen und Gebäude ausgegeben werden. Transfers zahlen aus demselben Topf.</p></div>`}
+function blatt(){
+  const P=$("p-blatt"),ki=Z.z==="ki"?`<p class="meld a" style="margin:0">Gebäude sind an die KI delegiert. Sie baut nach denselben Regeln und lässt stehen, was du selbst setzt. <a href="einstellungen-modern-18-11.html" style="text-decoration:underline">Delegation ändern</a></p>`:"";
+  if(A[Z.sel]||Z.sel==="arena"){
+    const k=Object.keys(A).reduce((s,b)=>s+bau(b,A[b].plus),0),u=Object.keys(A).reduce((s,b)=>s+A[b].plus*A[b].unt,0),br=Object.keys(A).reduce((s,b)=>s+A[b].plus*A[b].schritt/1000*A[b].preis*10,0),zu=pruefe(k);
+    P.innerHTML=`<div class="bk"><em>Arena · Ausbau von Hand</em><h2>Ausbau planen</h2><p>Stehplätze und Sitzplätze in Schritten zu 1.000, Logen zu 100. Obergrenzen 15.000 / 10.000 / 1.200. Die Plätze zählen ab dem nächsten gebuchten Heimspiel. Kein Rückbau.</p></div>
+     <div class="bi">${ki}<div class="leiter"><div class="kopf"><span></span><span>Bereich</span><i>Schritte</i><i>Kosten</i></div>
+      ${Object.keys(A).map(b=>`<button class="${A[b].plus?"ziel":""}" data-b="${b}"><b style="color:${A[b].fb}">●</b><span>${A[b].n} <span class="leise t">${N(A[b].pl)} → ${N(A[b].pl+A[b].plus*A[b].schritt)}</span></span><i class="t">${A[b].plus}</i><i class="t">${A[b].plus?C(bau(b,A[b].plus)):"–"}</i></button>`).join("")}</div>
+      <div class="vn"><div><small>Kosten einmalig</small><strong class="t">${C(k)}</strong></div><div><small>Kasse danach</small><strong class="t"><s>${C(V().kasse)} →</s> ${C(V().kasse-k)}</strong></div>
+       <div><small>Unterhalt je Saison</small><strong class="t minus">+${C(u)}</strong></div><div><small>Bringt ca. je Saison</small><strong class="t plus">+${C(br)}</strong></div>
+       <div style="grid-column:1/-1"><small>Rechnet sich nach</small><strong class="t">${k&&br-u>0?(k/(br-u)).toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1})+" Saisons":"–"}</strong> <span class="leise" style="font-size:.86rem">bei voller Auslastung; neue Plätze füllen sich erst, wenn die Fanbasis wächst (höchstens +22 % je Saison)</span></div></div>
+      ${freigabe(k)}${zu?`<p class="meld w" style="margin:0">${zu}</p>`:""}</div>
+     <div class="bf"><button class="btn haupt" id="tun" ${!k||zu?"disabled":""}>${!k?"Erst Schritte wählen":Z.gepr?"Ausbau bestätigen · "+C(k):"Ausbau prüfen · "+C(k)}</button></div>`;return}
+  const g=G.find(x=>x.id===Z.sel),max=g.st>=5,k=Z.tab==="ausbau"?(max?0:g.L.slice(g.st,g.ziel).reduce((s,l)=>s+l[1],0)):Z.tab==="wartung"?g.wart:0,zu=Z.tab==="ausbau"?pruefe(k):Z.tab==="wartung"&&k>V().kasse?"Die Kasse reicht nicht.":null;
+  const nu=g.ziel?g.L[g.ziel-1][2]:0,ne=g.ziel?(g.L[g.ziel-1][3]||0):0,rueck=g.st?g.L[g.st-1][1]*.5:0,brauchtVar=g.var&&!g.st&&!Z.variante;
+  let mitte="";
+  if(Z.tab==="ausbau")mitte=`<div class="leiter"><div class="kopf"><span>Stufe</span><span>Wirkung</span><i>Ausbau</i><i>Unterhalt</i></div>
+    ${g.L.map((l,i)=>`<button data-ziel="${i+1}" class="${i+1<g.st?"da":i+1===g.st?"da jetzt":i+1<=g.ziel?"ziel":""}" ${i+1<=g.st?"disabled":""}><b class="t">${i+1}</b><span>${l[0]}</span><i class="t">${i+1<=g.st?"gebaut":C(l[1])}</i><i class="t">${C(l[2])}</i></button>`).join("")}</div>
+    ${g.var&&!g.st?`<label class="f" style="margin:0"><span>Variante (nach dem Bau nicht wechselbar)</span><select class="fd" id="variante"><option value="">Variante wählen</option>${["Power Gym","Agility Track","Mind Lab","Social Studio"].map(v=>`<option ${Z.variante===v?"selected":""}>${v}</option>`).join("")}</select></label>`:""}
+    ${max?`<p class="meld g" style="margin:0">Höchste Stufe erreicht, nichts mehr auszubauen.</p>`:`<div class="vn"><div><small>Dein Plan: Stufe ${g.st} → ${g.ziel}</small><strong class="t">${C(k)}</strong></div><div><small>Kasse danach</small><strong class="t"><s>${C(V().kasse)} →</s> ${C(V().kasse-k)}</strong></div>
+     <div><small>Unterhalt je Saison</small><strong class="t"><s>${C(unt(g))} →</s> ${C(nu)}</strong></div><div><small>Einnahmen je Saison</small><strong class="t ${ne?"plus":""}">${ne?`<s>${C(ein(g))} →</s> +${C(ne)}`:"keine"}</strong></div></div>`}`;
+  if(Z.tab==="wartung")mitte=g.st?`<div class="vn"><div><small>Zustand</small><strong class="t"><s>${g.zu} % →</s> 100 %</strong></div><div><small>Effizienz</small><strong class="t"><s>${g.eff} % →</s> 100 %</strong></div>
+     <div><small>Wartung kostet</small><strong class="t">${C(g.wart)}</strong></div><div><small>Kasse danach</small><strong class="t">${C(V().kasse-g.wart)}</strong></div></div>
+     <p class="leise" style="margin:0;font-size:.92rem;line-height:1.3">Wartung stellt den Zustand auf 100 %. Je schlechter der Zustand, desto weniger von der Wirkung kommt an (Effizienz) und desto teurer wird die Wartung. ${g.zu>=100?"Dieses Gebäude braucht gerade keine.":""}</p>`:`<p class="meld a" style="margin:0">Noch nicht gebaut.</p>`;
+  if(Z.tab==="rueck")mitte=g.st?`<div class="vn"><div><small>Stufe</small><strong class="t"><s>${g.st} →</s> ${g.st-1}</strong></div><div><small>Erstattung</small><strong class="t plus">+${C(rueck)}</strong></div>
+     <div><small>Unterhalt je Saison</small><strong class="t"><s>${C(unt(g))} →</s> ${C(g.st>1?g.L[g.st-2][2]:0)}</strong></div><div><small>Wirkung danach</small><strong style="font-size:1rem">${g.st>1?g.L[g.st-2][0]:"keine"}</strong></div></div>
+     <p class="meld a" style="margin:0">Rückbau senkt den Unterhalt und erstattet einen Teil der Baukosten. Die Erstattung landet in der Kasse, ausgebbar nach der Quote des Vorstands.</p>`:`<p class="meld a" style="margin:0">Noch nicht gebaut.</p>`;
+  const kn=Z.tab==="ausbau"?(max?"Höchste Stufe":brauchtVar?"Erst Variante wählen":(Z.gepr?"Ausbau bestätigen":"Ausbau prüfen")+` · Stufe ${g.ziel} · ${C(k)}`):Z.tab==="wartung"?(g.st&&g.zu<100?(Z.gepr?"Wartung bestätigen":"Wartung prüfen")+" · "+C(g.wart):"Keine Wartung nötig"):(g.st?(Z.gepr?"Rückbau bestätigen":"Rückbau prüfen")+" · +"+C(rueck):"Nichts zum Rückbauen");
+  const aus=/^(Höchste|Erst|Keine|Nichts)/.test(kn)||!!zu;
+  const top=G.filter(x=>x.st<5&&!pruefe(x.L[x.st][1])).map(x=>({x,w:x.L[x.st][3]?(x.L[x.st][3]-ein(x))/x.L[x.st][1]:.12/(x.st+1)})).sort((a,b)=>b.w-a.w).slice(0,3);
+  P.innerHTML=`<div class="bk"><em>${g.st?`Stufe ${g.st} von 5 · Zustand ${g.zu} %`:"Nicht gebaut"}</em><h2>${g.n}</h2><p>${g.d}</p></div>
+   <div class="tabs"><button data-tab="ausbau" class="${Z.tab==="ausbau"?"an":""}">Ausbau</button><button data-tab="wartung" class="${Z.tab==="wartung"?"an":""}" ${g.st?"":"disabled"}>Wartung${g.st&&g.zu<55?" !":""}</button><button data-tab="rueck" class="${Z.tab==="rueck"?"an":""}" ${g.st?"":"disabled"}>Rückbau</button></div>
+   <div class="bi">${ki}${mitte}${Z.tab==="ausbau"?freigabe(k):Z.tab==="wartung"&&g.st?`<p class="leise" style="margin:0;font-size:.88rem;line-height:1.3">Wartung zahlt aus der Kasse und läuft heute nicht durch die Vorstands-Freigabe (nur Bau und Ausbau werden geprüft).</p>`:""}${zu?`<p class="meld w" style="margin:0">${zu}</p>`:""}
+    <div><div class="gk" style="margin-bottom:.3rem">Investitions-Radar · beste nächste Ausbauten, die der Vorstand freigibt</div><div class="radar">${top.length?top.map(t=>`<button data-g="${t.x.id}"><strong>${t.x.n}</strong>Stufe ${t.x.st+1} · <span class="t">${C(t.x.L[t.x.st][1])}</span><br>${t.x.L[t.x.st][0]}</button>`).join(""):`<span class="leise">Derzeit gibt der Vorstand keinen Ausbau frei.</span>`}</div></div></div>
+   <div class="bf"><button class="btn haupt" id="tun" ${aus?"disabled":""}>${kn}</button></div>`;
+}
+function alles(){kopf();gebaeude();arena();blatt()}
+document.addEventListener("click",e=>{const t=e.target,c=s=>t.closest(s);let x;
+  if(x=c("[data-z]")){e.preventDefault();Z.z=x.dataset.z;Z.gepr=false;return alles()}
+  if(x=c("th[data-k]")){if(x.classList.contains("fix"))return;Z.ab=Z.sk===x.dataset.k?!Z.ab:true;Z.sk=x.dataset.k;return gebaeude()}
+  if(x=c("[data-f]")){Z.filter=Z.filter===x.dataset.f?"alle":x.dataset.f;return gebaeude()}
+  if(x=c("[data-a]")){Z.ansicht=x.dataset.a;document.querySelectorAll("#ansicht button").forEach(b=>b.classList.toggle("an",b===x));return gebaeude()}
+  if(x=c("[data-m]")){const[b,d]=x.dataset.m.split(":");A[b].plus=Math.max(0,Math.min((A[b].max-A[b].pl)/A[b].schritt,A[b].plus+ +d));Z.sel=b;Z.gepr=false;return alles()}
+  if(x=c("[data-ziel]")){G.find(g=>g.id===Z.sel).ziel=+x.dataset.ziel;Z.gepr=false;return alles()}
+  if(x=c("[data-tab]")){Z.tab=x.dataset.tab;Z.gepr=false;return blatt()}
+  if(x=c("[data-g]")){Z.sel=x.dataset.g;Z.tab="ausbau";Z.gepr=false;return alles()}
+  if(x=c("[data-b]")){Z.sel=x.dataset.b;Z.gepr=false;return alles()}
+  if(x=c("#tun")){if(!Z.gepr){Z.gepr=true;toast("Vorschau geprüft: Kosten, Freigabe und Kasse stimmen. Jetzt bestätigen.");return blatt()}
+    Z.gepr=false;toast("Gebucht aus dem Investitionstopf (im Mockup ohne Wirkung).");return blatt()}});
+document.addEventListener("change",e=>{if(e.target.id==="variante"){Z.variante=e.target.value;blatt()}});
+if(Q.get("plan")){A.steh.plus=2;A.sitz.plus=1}
+alles();
+</script>
+</body>
+</html>
