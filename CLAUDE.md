@@ -996,9 +996,9 @@ Zeitfahren nach der Punktesumme (fehlender Fahrer = 0, Zeiten nur Info), kein kg
 (Breaking). Stempel `seasonState.wertungEinMass` (`lib/resolve/wertung-ein-mass.ts`, Umschlag `formatByDisciplineId.einMass`): neues
 Spiel ab Saison 1, laufender Spielstand ab dem naechsten Spieltag (`OLY_WERTUNG_EIN_MASS_AB=saison` = erst naechste Saison), Rueckweg
 `OLY_WERTUNG_EIN_MASS=alt`. rho/Pp unveraendert (wert() bit-identisch). Fechten-E1-Anker nach Bahnen, alte unter `duellEinMassAlt`.
-**Stand 30.11. (Dauer beim vollen Kader, `docs/design/dauer-nach-kadergroesse-30-11.md`): GESAMT 11d3f4334011 (93 Eintraege)**; gegenueber `14f05085891d`
+**Stand 30.11. (Dauer beim vollen Kader, `docs/design/dauer-nach-kadergroesse-30-11.md`): GESAMT 8e4857a35a53 (93 Eintraege)**; gegenueber `4a6c6fb7e51f` (main mit Climbing-Route)
 bewegen sich NUR `spiele showcase|eiskunstlauf|tennis|fechten` und `spieleBuehneDuell fechten|tennis` (Speed-Schach bleibt, drei Partien); der Stand davor
-steht als `DAUER-ALT b387ed1c799b` (30 Zeilen) AUSSERHALB von GESAMT, `pruefe-wertung-fingerabdruck.mjs --node --dauer-alt` rechnet GESAMT wieder `14f05085891d`.
+steht als `DAUER-ALT b387ed1c799b` (30 Zeilen) AUSSERHALB von GESAMT, `pruefe-wertung-fingerabdruck.mjs --node --dauer-alt` rechnet GESAMT wieder `4a6c6fb7e51f`.
 Inhalt: feste Bloecke fuer jedes k (Showcase 4, Speed-Schach 3, Eiskunstlauf 3, Fechten 2, Tennis 3x4). Stempel `seasonState.dauerRegel`
 (`lib/resolve/dauer-nach-kadergroesse.ts`, Vorgabe "neu": neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel), Rueckweg
 `OLY_DAUER_REGEL=alt`, Messhebel `window.__arena.dauerBloecke("alt")`. PP-/E1-Anker lesen gemessene Quantil-Abbildungen (`data/generated/dauer-wert-faktor.json`,
