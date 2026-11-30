@@ -61895,6 +61895,27 @@
       return true; });
   }
   // Bild eines Gebiets-Satzes (Canyon/Eisfall/Halle); fehlt es (Halle ohne Wandfuss), nimmt der Canyon-Satz seinen Platz.
+  // Wandbilder bestehen aus zwei Kacheln (oben/unten) mit Stoss bei y=300: die Fuge wird gespiegelt ueberblendet (je Zeilenpaar um die Fuge
+  // mischen sich die Nachbarzeilen, Gewicht von 0,5 an der Fuge auf 0 nach R Zeilen). Reine Anzeige, Ergebnis je Bild zwischengespeichert.
+  const canyonWandGlattCache=new WeakMap();
+  function canyonWandGlatt(im){
+    if(!im)return im;
+    let c=canyonWandGlattCache.get(im); if(c)return c;
+    c=im;
+    try{
+      const w=im.naturalWidth, h=im.naturalHeight, N=300, R=16;
+      if(w>0&&h>=N+R&&typeof document!=="undefined"){
+        const cv=document.createElement("canvas"); cv.width=w; cv.height=h; const g=cv.getContext("2d"); g.drawImage(im,0,0);
+        const dat=g.getImageData(0,0,w,h), d=dat.data, o=new Uint8ClampedArray(d);
+        for(let r=0;r<R;r++){
+          const t=1-r/R, gew=.5*t*t*(3-2*t), ya=(N-1-r)*w*4, yb=(N+r)*w*4;
+          for(let i=0;i<w*4;i++){ o[ya+i]=d[ya+i]+(d[yb+i]-d[ya+i])*gew; o[yb+i]=d[yb+i]+(d[ya+i]-d[yb+i])*gew; }
+        }
+        dat.data.set(o); g.putImageData(dat,0,0); c=cv;
+      }
+    }catch(e){ c=im; }
+    canyonWandGlattCache.set(im,c); return c;
+  }
   const canyonSatzBild=(g,teil)=>{ const n=CANYON_SAETZE[g][teil]; return (n&&canyonDa(n))?canyonBild[n]:null; };
   // Requisit bodenbuendig mittig in Breite w (Hoehe im Seitenverhaeltnis) zeichnen
   const canyonProp=(im,cx,unten,w)=>{ if(!im||!im.naturalWidth)return; const h=im.naturalHeight*w/im.naturalWidth; ctx.drawImage(im,cx-w/2,unten-h,w,h); };
@@ -61968,7 +61989,7 @@
     ctx.translate(W/2-A.kam.x*z+Math.sin(uz*61)*wk,H/2-A.kam.y*z+Math.cos(uz*53)*wk); ctx.scale(z,z);
     const bg=ctx.createLinearGradient(0,FUSS-4,0,FUSS+160); bg.addColorStop(0,"#b8672f"); bg.addColorStop(.25,"#8f4a24"); bg.addColorStop(1,"#3d1c14");
     ctx.fillStyle=bg; ctx.fillRect(-900,FUSS-2,WB+1800,300);
-    for(let g=0;g<NG;g++){ const wim=canyonSatzBild(g,"wand")||(canyonDa("wand")?canyonBild.wand:null), ox=g*IX;
+    for(let g=0;g<NG;g++){ const wim=canyonWandGlatt(canyonWandGlatt(canyonSatzBild(g,"wand")||(canyonDa("wand")?canyonBild.wand:null))), ox=g*IX;
       if(wim)ctx.drawImage(wim,ox,0,CANYON_BILD.B,WH);
       else { ctx.fillStyle="#a8643a"; ctx.fillRect(ox,20,CANYON_BILD.B,WH-20); }
       const fim=canyonSatzBild(g,"fuss")||(g===0?null:null);
@@ -61977,7 +61998,7 @@
     }
     // FUGE zwischen den Waenden (lange Route): die Randstreifen beider Waende, gestreckt und nach innen abgedunkelt -- kein Panorama-Kasten in der Luecke
     for(let g=1;g<NG;g++){
-      const lw=canyonSatzBild(g-1,"wand")||(canyonDa("wand")?canyonBild.wand:null), rw=canyonSatzBild(g,"wand")||(canyonDa("wand")?canyonBild.wand:null);
+      const lw=canyonWandGlatt(canyonSatzBild(g-1,"wand")||(canyonDa("wand")?canyonBild.wand:null)), rw=canyonWandGlatt(canyonSatzBild(g,"wand")||(canyonDa("wand")?canyonBild.wand:null));
       const gx=(g-1)*IX+CANYON_BILD.B, gb=IX-CANYON_BILD.B;
       if(lw)ctx.drawImage(lw,CANYON_BILD.B-40,0,40,WH,gx,0,gb/2+1,WH);
       if(rw)ctx.drawImage(rw,0,0,40,WH,gx+gb/2,0,gb/2,WH);
@@ -61986,7 +62007,7 @@
     }
     // Weltenden (lange Route): Randstreifen der ersten und letzten Wand nach aussen gezogen und abgedunkelt
     if(LANG){
-      const w0=canyonSatzBild(0,"wand")||(canyonDa("wand")?canyonBild.wand:null), w1=canyonSatzBild(NG-1,"wand")||(canyonDa("wand")?canyonBild.wand:null);
+      const w0=canyonWandGlatt(canyonSatzBild(0,"wand")||(canyonDa("wand")?canyonBild.wand:null)), w1=canyonWandGlatt(canyonSatzBild(NG-1,"wand")||(canyonDa("wand")?canyonBild.wand:null));
       const e1=(NG-1)*IX+CANYON_BILD.B;
       if(w0){ ctx.drawImage(w0,0,0,40,WH,-160,0,160,WH); const g0=ctx.createLinearGradient(-160,0,0,0); g0.addColorStop(0,"rgba(18,10,16,.85)"); g0.addColorStop(1,"rgba(18,10,16,.1)"); ctx.fillStyle=g0; ctx.fillRect(-160,0,160,WH); }
       if(w1){ ctx.drawImage(w1,CANYON_BILD.B-40,0,40,WH,e1,0,160,WH); const g1=ctx.createLinearGradient(e1,0,e1+160,0); g1.addColorStop(0,"rgba(18,10,16,.1)"); g1.addColorStop(1,"rgba(18,10,16,.85)"); ctx.fillStyle=g1; ctx.fillRect(e1,0,160,WH); }
@@ -62133,7 +62154,7 @@
     ctx.fillStyle="rgba(9,12,18,.78)"; ctx.fillRect(ix-4,iy-4,iw+8,ih+8);
     ctx.fillStyle="#6f95c4"; ctx.fillRect(ix,iy,iw,ih);
     ctx.imageSmoothingEnabled=true;
-    for(let g=0;g<(bahnCanyonLang?CANYON_LANG.N:1);g++){ const wim=canyonSatzBild(g,"wand")||(canyonDa("wand")?canyonBild.wand:null); if(wim)ctx.drawImage(wim,ix+g*CANYON_LANG.IX*is,iy,CANYON_BILD.B*is,ih); }
+    for(let g=0;g<(bahnCanyonLang?CANYON_LANG.N:1);g++){ const wim=canyonWandGlatt(canyonSatzBild(g,"wand")||(canyonDa("wand")?canyonBild.wand:null)); if(wim)ctx.drawImage(wim,ix+g*CANYON_LANG.IX*is,iy,CANYON_BILD.B*is,ih); }
     ctx.fillStyle="rgba(9,12,18,.3)"; ctx.fillRect(ix,iy,iw,ih);
     ctx.lineWidth=1.2;
     const inset=(farbe,pkt)=>{ ctx.strokeStyle=farbe; ctx.beginPath(); pkt.forEach((q,i)=>{ const b=canyonBildPunkt(q[0],q[1]); i?ctx.lineTo(ix+b[0]*is,iy+b[1]*is):ctx.moveTo(ix+b[0]*is,iy+b[1]*is); }); ctx.stroke(); };
