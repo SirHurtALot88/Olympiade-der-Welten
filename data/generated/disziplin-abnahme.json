@@ -804,22 +804,22 @@
   },
   "takeshis-castle": {
    "chassis": "bahn",
-   "rhoJeSpiel": 0.869,
-   "rhoSpannweite": 0.092,
-   "rhoSaison": 0.944,
+   "rhoJeSpiel": 0.875,
+   "rhoSpannweite": 0.075,
+   "rhoSaison": 0.916,
    "rhoMessung": {
-    "befehl": "OLY_FORM_MODUS=echt node scripts/miss-alle-disziplinen.mjs --node 24 takeshis-castle -- langer Kurs (Stempel takeshiKurs, 29.11.)",
+    "befehl": "OLY_FORM_MODUS=echt node scripts/miss-alle-disziplinen.mjs --node 24 takeshis-castle -- Kurs weit (Stempel takeshiKurs, 30.11.)",
     "spiele": 24,
     "kaderVarianten": 5,
     "kaderQuelle": "data/generated/kaderfamilie-live-save.json",
     "statistik": "Median ueber die Kader-Familie"
    },
    "pp": [
-    21.0,
-    24.1
+    22.9,
+    22.0
    ],
    "ppMessung": {
-    "befehl": "OLY_FORM_MODUS=echt node scripts/messe-arena-einfluss.mjs takeshis-castle 96 --node (+ --saat-versatz=10000000) -- langer Kurs",
+    "befehl": "OLY_FORM_MODUS=echt node scripts/messe-arena-einfluss.mjs takeshis-castle 96 --node (+ --saat-versatz=10000000) -- Kurs weit",
     "laeufe": 96,
     "anhebung": 15,
     "mutatoren": "je-lauf",
@@ -828,11 +828,11 @@
      10000000
     ]
    },
-   "datum": "2026-11-29",
-   "commit": "616c4c935",
+   "datum": "2026-11-30",
+   "commit": "35672a0b4",
    "rhoFrisch": true,
    "ppFrisch": true,
-   "anmerkung": "TAKESHI-KURS (29.11., docs/design/spieldauer-runde2-29-11.md): Kopfwerte auf dem langen Kurs (Strecke x1,7, 24 Fallen, Nerven 0,75 je Sturz, Burgpunkte x14/24); der alte Kurs unter takeshiKurs.kursAltVorher. | VORHER: FORMKARTEN ECHT (18.11.): seit diesem Stand liest takeshis-castle die gespielte Formkarte statt der Ersatzkarte; Kopfwerte mit OLY_FORM_MODUS=echt gemessen, die Ersatzkarten-Werte stehen unter formkarten.ersatzVorher. Pp bei n=48 zuerst 17,4/26,3 -- der zweite Strom ueber 25; bei n=96 (Ersatz gleicher Lauf 19,2) 18,9/20,8, die 26,3 war Rauschen. | VORHER: NACHGEMESSEN 15.11. (Task #136): rho 0,898 -> 0,838 (Spannweite 0,143, deutlich breiter als vorher), Saison 0,986 -> 0,979 -- Bewegung 0,060, knapp innerhalb der alten Spannweite (0,062) -- die groesste Bewegung unter den bereits bestandenen Bahn-/Buehnen-Disziplinen dieser Runde, bei naechster Nachmessung im Auge behalten, aber (noch) kein belegter Regress. Pp nicht neu gemessen, 18,9/17,7 bleibt gueltig (kein Rezept-Code seit 16.10. angefasst). TASK #150, SAEULE 'SPEED' (16.11., UNTERSUCHT, REZEPT UNVERAENDERT): Speed sitzt nur in ANTRITT und misst 3,8 %/0,0 % gegen Matrix 4 -- ein Strom buchstaeblich null. ZWEI Reparaturversuche verworfen: (a) Speed zusaetzlich in ENDTEMPO -> 0,8 %/0,0 %, ein Strom blieb bei Null; (b) Speed zusaetzlich in WENDIGKEIT (einer von Takeshis fuenf Fallen-lesenden Sub-Skills) -> 2 %/0 %, der zweite Strom blieb WIEDER bei Null und der erste wurde schlechter (Gesamt-Pp 18,9 -> 20,3). Befund: welcher Sub-Skill es traegt, ist nicht die Ursache -- Speed hat schon vorher ein betraechtliches Rezept-Gewicht (28 in ANTRITT) bei winzigem Matrixgewicht (4), dieselbe Zaehler/Nenner-Selbstkuerzung in f=eigW/mean(w) (art.mengeAusEignung), die im alten Staffel-Speed/Spirit-Bug (Task #40) dokumentiert ist. Eine echte Schliessung braeuchte entweder Speed GANZ aus jedem Sub-Skill zu entfernen (dann nur ueber eigW, wie der Health-Fix bei Staffel -- aber ANTRITT/ENDTEMPO brauchen Speed fachlich) oder eine Aenderung an der f-Formel selbst, die alle Bahn-Rezepte beruehrt -- beides ausserhalb des Rahmens dieser Aufgabe. Pp/rho bewusst UNVERAENDERT gelassen (kein Code-Risiko eingegangen fuer einen nicht belegten Gewinn), volle Messreihe im PR-Bericht Task #150.",
+   "anmerkung": "TAKESHI-KURS WEIT (30.11., docs/design/takeshi-langer-kurs-30-11.md): Kopfwerte auf dem Kurs weit (zwei Abschnitte, Strecke x3,8, 64 Fallen, Nerven 0,44 je Sturz, Burgpunkte x14/64); der Kurs vom 29.11. unter takeshiKurs.kursLangVorher, der alte unter takeshiKurs.kursAltVorher. | TAKESHI-KURS (29.11., docs/design/spieldauer-runde2-29-11.md): Kopfwerte auf dem langen Kurs (Strecke x1,7, 24 Fallen, Nerven 0,75 je Sturz, Burgpunkte x14/24); der alte Kurs unter takeshiKurs.kursAltVorher. | VORHER: FORMKARTEN ECHT (18.11.): seit diesem Stand liest takeshis-castle die gespielte Formkarte statt der Ersatzkarte; Kopfwerte mit OLY_FORM_MODUS=echt gemessen, die Ersatzkarten-Werte stehen unter formkarten.ersatzVorher. Pp bei n=48 zuerst 17,4/26,3 -- der zweite Strom ueber 25; bei n=96 (Ersatz gleicher Lauf 19,2) 18,9/20,8, die 26,3 war Rauschen. | VORHER: NACHGEMESSEN 15.11. (Task #136): rho 0,898 -> 0,838 (Spannweite 0,143, deutlich breiter als vorher), Saison 0,986 -> 0,979 -- Bewegung 0,060, knapp innerhalb der alten Spannweite (0,062) -- die groesste Bewegung unter den bereits bestandenen Bahn-/Buehnen-Disziplinen dieser Runde, bei naechster Nachmessung im Auge behalten, aber (noch) kein belegter Regress. Pp nicht neu gemessen, 18,9/17,7 bleibt gueltig (kein Rezept-Code seit 16.10. angefasst). TASK #150, SAEULE 'SPEED' (16.11., UNTERSUCHT, REZEPT UNVERAENDERT): Speed sitzt nur in ANTRITT und misst 3,8 %/0,0 % gegen Matrix 4 -- ein Strom buchstaeblich null. ZWEI Reparaturversuche verworfen: (a) Speed zusaetzlich in ENDTEMPO -> 0,8 %/0,0 %, ein Strom blieb bei Null; (b) Speed zusaetzlich in WENDIGKEIT (einer von Takeshis fuenf Fallen-lesenden Sub-Skills) -> 2 %/0 %, der zweite Strom blieb WIEDER bei Null und der erste wurde schlechter (Gesamt-Pp 18,9 -> 20,3). Befund: welcher Sub-Skill es traegt, ist nicht die Ursache -- Speed hat schon vorher ein betraechtliches Rezept-Gewicht (28 in ANTRITT) bei winzigem Matrixgewicht (4), dieselbe Zaehler/Nenner-Selbstkuerzung in f=eigW/mean(w) (art.mengeAusEignung), die im alten Staffel-Speed/Spirit-Bug (Task #40) dokumentiert ist. Eine echte Schliessung braeuchte entweder Speed GANZ aus jedem Sub-Skill zu entfernen (dann nur ueber eigW, wie der Health-Fix bei Staffel -- aber ANTRITT/ENDTEMPO brauchen Speed fachlich) oder eine Aenderung an der f-Formel selbst, die alle Bahn-Rezepte beruehrt -- beides ausserhalb des Rahmens dieser Aufgabe. Pp/rho bewusst UNVERAENDERT gelassen (kein Code-Risiko eingegangen fuer einen nicht belegten Gewinn), volle Messreihe im PR-Bericht Task #150.",
    "formkarten": {
     "modus": "echt",
     "quelle": "docs/design/formkarten-alle-disziplinen-18-11.md",
@@ -903,6 +903,56 @@
       25.5,
       27.1
      ]
+    },
+    "kursLangVorher": {
+     "rhoJeSpiel": 0.869,
+     "rhoSpannweite": 0.092,
+     "rhoSaison": 0.944,
+     "pp": [
+      21.0,
+      24.1
+     ],
+     "datum": "2026-11-29",
+     "commit": "616c4c935"
+    },
+    "quelleWeit": "docs/design/takeshi-langer-kurs-30-11.md",
+    "podWeit": {
+     "befehl": "OLY_FORM_MODUS=echt node scripts/miss-bahn-pod-abnahme.mjs takeshis-castle 2 --node --je-seite=k",
+     "rhoJeRennen": {
+      "2": [
+       0.945,
+       0.952
+      ],
+      "4": [
+       0.927,
+       0.922
+      ],
+      "6": [
+       0.924,
+       0.92
+      ]
+     },
+     "ausgeschieden": {
+      "2": [
+       21.0,
+       21.8
+      ],
+      "4": [
+       27.5,
+       28.8
+      ],
+      "6": [
+       37.6,
+       39.0
+      ]
+     },
+     "dauerSek": {
+      "2": 222,
+      "3": 210,
+      "4": 224,
+      "5": 226,
+      "6": 228
+     }
     }
    }
   },

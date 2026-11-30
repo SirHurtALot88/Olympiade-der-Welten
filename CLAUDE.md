@@ -996,9 +996,15 @@ Zeitfahren nach der Punktesumme (fehlender Fahrer = 0, Zeiten nur Info), kein kg
 (Breaking). Stempel `seasonState.wertungEinMass` (`lib/resolve/wertung-ein-mass.ts`, Umschlag `formatByDisciplineId.einMass`): neues
 Spiel ab Saison 1, laufender Spielstand ab dem naechsten Spieltag (`OLY_WERTUNG_EIN_MASS_AB=saison` = erst naechste Saison), Rueckweg
 `OLY_WERTUNG_EIN_MASS=alt`. rho/Pp unveraendert (wert() bit-identisch). Fechten-E1-Anker nach Bahnen, alte unter `duellEinMassAlt`.
-**Stand 30.11. (Dauer beim vollen Kader, `docs/design/dauer-nach-kadergroesse-30-11.md`): GESAMT 8e4857a35a53 (93 Eintraege)**; gegenueber `4a6c6fb7e51f` (main mit Climbing-Route)
+**Stand 30.11. (Takeshi Kurs weit, `docs/design/takeshi-langer-kurs-30-11.md`): GESAMT 0e8a28ea52c3 (93 Eintraege)**; gegenueber main (mit Climbing-Route) `4a6c6fb7e51f` bewegen sich NUR
+`spiele takeshis-castle 1|7|42` und `spieleBahnPod takeshis-castle` (9a67274f6068/00be5da4e73d/4dabb33cf019/65fdcf5d2e43). Zwei Abschnitte in einer 2,2-fach breiten Welt
+(Midoriyama, dann der Burghof), Strecke x3,8, 64 Fallen, Nerven 0,44, keine Anzeige-Bremse mehr (k=6: 228 s, Ziel 240; Band seit 30.11.: 3 bis 5 min fuer den vollen Kader, kleinere k duerfen kuerzer sein). Der Kurs vom 29.11. steht als
+`TAKESHI-KURS-LANG 14609897220f`, der alte als `TAKESHI-KURS-ALT 1a566bff70bd`, beide AUSSERHALB von GESAMT. Stempel `seasonState.takeshiKurs` ("alt"|"lang"|"weit",
+`lib/resolve/takeshi-kurs.ts`; neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel), Rueckweg `OLY_TAKESHI_KURS=lang|alt`, Notbremse `aus-sofort`.
+rho je Spiel 0,875 (Pod je k 0,920 bis 0,952), Pp 22,9 / 22,0.
+**Stand 30.11. (Dauer beim vollen Kader, `docs/design/dauer-nach-kadergroesse-30-11.md`): GESAMT fe3e1dcce80a (93 Eintraege)**; gegenueber `0e8a28ea52c3` (main mit Takeshi Kurs weit)
 bewegen sich NUR `spiele showcase|eiskunstlauf|tennis|fechten` und `spieleBuehneDuell fechten|tennis` (Speed-Schach bleibt, drei Partien); der Stand davor
-steht als `DAUER-ALT b387ed1c799b` (30 Zeilen) AUSSERHALB von GESAMT, `pruefe-wertung-fingerabdruck.mjs --node --dauer-alt` rechnet GESAMT wieder `4a6c6fb7e51f`.
+steht als `DAUER-ALT b387ed1c799b` (30 Zeilen) AUSSERHALB von GESAMT, `pruefe-wertung-fingerabdruck.mjs --node --dauer-alt` rechnet GESAMT wieder `0e8a28ea52c3`.
 Inhalt: feste Bloecke fuer jedes k (Showcase 4, Speed-Schach 3, Eiskunstlauf 3, Fechten 2, Tennis 3x4). Stempel `seasonState.dauerRegel`
 (`lib/resolve/dauer-nach-kadergroesse.ts`, Vorgabe "neu": neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel), Rueckweg
 `OLY_DAUER_REGEL=alt`, Messhebel `window.__arena.dauerBloecke("alt")`. PP-/E1-Anker lesen gemessene Quantil-Abbildungen (`data/generated/dauer-wert-faktor.json`,

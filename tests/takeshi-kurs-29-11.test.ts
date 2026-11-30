@@ -56,6 +56,9 @@ const h = (x: unknown) => createHash("sha256").update(sicher(x)).digest("hex").s
 // Die GESAMT-Zeilen von Takeshi vor dem 29.11. (`eef83f8b7a61`, PR #1799), Saaten 1 / 7 / 42, und der Vier-Team-Pod.
 const ALT_SPIELE = ["805eb59fb17d", "d908e2967e81", "c2f0477dfcb8"];
 const ALT_POD = "a8854467ebc5";
+// Der Kurs vom 29.11. (1,7, 24 Fallen), bis zum 30.11. GESAMT, seitdem Rueckweg `lang` (Fingerabdruck `TAKESHI-KURS-LANG`).
+const LANG_SPIELE = ["c5f37a82eceb", "d10d4644811f", "05009ac2e412"];
+const LANG_POD = "b254561cc8f7";
 const SAATEN = [1, 7, 42];
 
 async function oeffne(umschlag?: Record<string, unknown>) {
@@ -77,7 +80,7 @@ function vierKader(): unknown[] {
   return [v[0].heim, v[0].gast, v[1].heim, v[1].gast];
 }
 
-function battleSave(opts: { seasonId: string; gebucht: string[]; stempel?: { seasonId: string; regel: "alt" | "lang" } }) {
+function battleSave(opts: { seasonId: string; gebucht: string[]; stempel?: { seasonId: string; regel: "alt" | "lang" | "weit" } }) {
   return {
     scenarioMeta: { gameMode: "battle" },
     season: { id: opts.seasonId, matchdayIds: ["md-1", "md-2"] },
@@ -99,15 +102,20 @@ describe("Takeshi-Kurs: Stempel je Saison", () => {
     if (altEnv.b === undefined) delete process.env.NEXT_PUBLIC_OLY_TAKESHI_KURS;
   });
 
-  it("neues Spiel lang, laufende Saison laeuft den alten Kurs zu Ende, naechste Saison lang", () => {
-    expect(takeshiKursFuer(battleSave({ seasonId: "season-1", gebucht: [] }))).toBe("lang");
+  it("neues Spiel weit, laufende Saison laeuft ihren Kurs zu Ende, naechste Saison weit (30.11.)", () => {
+    expect(takeshiKursFuer(battleSave({ seasonId: "season-1", gebucht: [] }))).toBe("weit");
     expect(takeshiKursFuer(battleSave({ seasonId: "season-2", gebucht: ["md-1", "md-2"] }))).toBe("alt");
     const gestempelt = stempleTakeshiKurs(battleSave({ seasonId: "season-2", gebucht: ["md-1"] })) as { seasonState: { takeshiKurs: unknown } };
     expect(gestempelt.seasonState.takeshiKurs).toEqual({ seasonId: "season-2", regel: "alt" });
     const save = battleSave({ seasonId: "season-2", gebucht: [], stempel: { seasonId: "season-2", regel: "lang" } });
     expect(takeshiKursFuer(save)).toBe("lang");
-    const naechste = battleSave({ seasonId: "season-3", gebucht: [], stempel: { seasonId: "season-2", regel: "alt" } });
+    // Eine Saison, die schon den Kurs lang gestempelt hat, behaelt ihn (gebuchte Spieltage behalten ihren Kurs); die naechste nimmt weit.
+    const lang1 = battleSave({ seasonId: "season-2", gebucht: ["md-1"], stempel: { seasonId: "season-2", regel: "lang" } });
+    expect(takeshiKursFuer(lang1)).toBe("lang");
+    const naechste = battleSave({ seasonId: "season-3", gebucht: [], stempel: { seasonId: "season-2", regel: "lang" } });
+    expect(takeshiKursStempelNachLaden(naechste)).toEqual({ seasonId: "season-3", regel: "weit" });
     expect(takeshiKursStempelNachLaden(naechste, "lang")).toEqual({ seasonId: "season-3", regel: "lang" });
+    expect(takeshiKursStempelNachLaden(naechste, "alt")).toEqual({ seasonId: "season-3", regel: "alt" });
   });
 
   it("idempotent und nur fuer Battle-Spielstaende", () => {
@@ -131,19 +139,23 @@ describe("Takeshi-Kurs: Stempel je Saison", () => {
   it("Kader-Umschlag, Bahn-Pod-Umschlag und Anker-Variante", () => {
     const lang = battleSave({ seasonId: "season-1", gebucht: [] });
     const alt = battleSave({ seasonId: "season-2", gebucht: ["md-1"] });
-    expect(arenaFormatByDisciplineId(lang, "md-1", "takeshis-castle")?.takeshiKurs).toBe("lang");
+    const lang29 = battleSave({ seasonId: "season-2", gebucht: ["md-1"], stempel: { seasonId: "season-2", regel: "lang" } });
+    expect(arenaFormatByDisciplineId(lang, "md-1", "takeshis-castle")?.takeshiKurs).toBe("weit");
+    expect(arenaFormatByDisciplineId(lang29, "md-2", "takeshis-castle")?.takeshiKurs).toBe("lang");
     expect(arenaFormatByDisciplineId(alt, "md-2", "takeshis-castle")?.takeshiKurs).toBe("alt");
-    expect(arenaFormatByDisciplineId(lang, "md-1", "alle")?.takeshiKurs).toBe("lang");
+    expect(arenaFormatByDisciplineId(lang, "md-1", "alle")?.takeshiKurs).toBe("weit");
     // Jede andere Disziplin traegt das Feld nicht (Umschlag Zeichen fuer Zeichen wie vorher).
     expect(arenaFormatByDisciplineId(lang, "md-1", "staffel")?.takeshiKurs).toBeUndefined();
     expect(arenaFormatByDisciplineId(lang, "md-1", "time-trial")?.takeshiKurs).toBeUndefined();
     expect(arenaFormatByDisciplineId(lang, "md-1", "football")).toBeUndefined();
     // Der Bahn-Pod-Runner (Liga-Buchung) bekommt denselben Wert; die Staffel bleibt ohne Umschlag.
     expect(bahnPodFormatUmschlag(alt, "takeshis-castle", "md-2")).toEqual({ takeshiKurs: "alt" });
-    expect(bahnPodFormatUmschlag(lang, "takeshis-castle", "md-1")).toEqual({ takeshiKurs: "lang" });
+    expect(bahnPodFormatUmschlag(lang, "takeshis-castle", "md-1")).toEqual({ takeshiKurs: "weit" });
+    expect(bahnPodFormatUmschlag(lang29, "takeshis-castle", "md-2")).toEqual({ takeshiKurs: "lang" });
     expect(bahnPodFormatUmschlag(lang, "staffel", "md-1")).toBeUndefined();
     expect(takeshiKursAnkerVariante(alt, "takeshis-castle")).toBe("kursAlt");
     expect(takeshiKursAnkerVariante(lang, "takeshis-castle")).toBeUndefined();
+    expect(takeshiKursAnkerVariante(lang29, "takeshis-castle")).toBe("kursLang");
     expect(takeshiKursAnkerVariante(alt, "staffel")).toBeUndefined();
   });
 });
@@ -164,6 +176,18 @@ describe("Takeshi-Kurs: Anker je Regel", () => {
     for (const k of [2, 3, 5]) {
       expect(ppSkalaAnker("takeshis-castle", k, "kursAlt")).not.toBeNull();
       expect(ergebnisSkalaAnker("takeshis-castle", "pod", k, "kursAlt")).not.toBeNull();
+      expect(ppSkalaAnker("takeshis-castle", k, "kursLang")).not.toBeNull();
+      expect(ergebnisSkalaAnker("takeshis-castle", "pod", k, "kursLang")).not.toBeNull();
+    }
+    // Der Kurs lang (29.11.) liest die Anker, die bis 30.11. ohne Suffix standen (Kopie unter `...KursLang`), der Kurs weit die neuen.
+    for (const k of [2, 3, 4, 5, 6]) {
+      expect(resolveBahnPodSpielerPpReferenz("takeshis-castle", k, "kursLang")).toMatchObject({
+        p50: kalib["takeshis-castleKursLang"].feldgroessen[String(k)].spieler.p50,
+        p995: kalib["takeshis-castleKursLang"].feldgroessen[String(k)].spieler.p995,
+      });
+      expect(resolveBahnPodSpielerPpReferenz("takeshis-castle", k)).toMatchObject({
+        p50: kalib["takeshis-castle"].feldgroessen[String(k)].spieler.p50,
+      });
     }
   });
 });
@@ -174,15 +198,25 @@ describe("Takeshi-Kurs im Motor", () => {
     ({ A } = await oeffne());
   }, 60_000);
 
-  it("Motor-Konstanten = TS-Quelle, Vorgabe lang", () => {
+  it("Motor-Konstanten = TS-Quelle, Vorgabe weit", () => {
     const { konstante } = A.takeshiKurs(null);
-    for (const r of ["alt", "lang"] as const) {
+    for (const r of ["alt", "lang", "weit"] as const) {
       expect(konstante[r]!.faktor).toBe(TAKESHI_KURS_PARAMETER[r].faktor);
       expect(konstante[r]!.fallen).toBe(TAKESHI_KURS_PARAMETER[r].fallen);
       expect(konstante[r]!.nervenNorm ?? 1).toBe(TAKESHI_KURS_PARAMETER[r].nervenNorm);
     }
-    expect(A.takeshiKursStand().waehlt.regel).toBe("lang");
+    expect(A.takeshiKursStand().waehlt.regel).toBe("weit");
   });
+
+  it("Rueckweg lang ueber den Messhebel bit-identisch zum Kurs vom 29.11.", () => {
+    A.takeshiKurs("lang");
+    try {
+      SAATEN.forEach((s, i) => expect(h(A.spiele("takeshis-castle", s))).toBe(LANG_SPIELE[i]));
+      expect(h(A.spieleBahnPod("takeshis-castle", vierKader(), "save:s1:md7:takeshis-castle", null, { formSaat: "save:s1:md7:takeshis-castle" }))).toBe(LANG_POD);
+    } finally {
+      A.takeshiKurs(null);
+    }
+  }, 120_000);
 
   it("Rueckweg ueber den Messhebel bit-identisch zum alten Kurs", () => {
     A.takeshiKurs("alt");
@@ -195,6 +229,7 @@ describe("Takeshi-Kurs im Motor", () => {
   }, 120_000);
 
   it("langer Kurs: 24 Fallen in derselben Dichte je Meter, Route so lang wie die Strecke, Burgpunkte auf der alten Skala", () => {
+    A.takeshiKurs("lang");
     const stand = A.takeshiKursStand();
     const p = TAKESHI_KURS_PARAMETER.lang;
     expect(stand.waehlt.regel).toBe("lang");
@@ -255,7 +290,7 @@ describe("Takeshi-Kurs im Motor", () => {
 });
 
 describe("Takeshi-Kurs ueber den Kader-Umschlag (gezeigt = gebucht)", () => {
-  it("Umschlag alt = alter Kurs, Umschlag lang = langer Kurs", async () => {
+  it("Umschlag alt = alter Kurs, Umschlag lang = Kurs vom 29.11., Umschlag weit = Kurs weit", async () => {
     const { A: alt, kontext: k1 } = await oeffne({ takeshiKurs: "alt" });
     try {
       expect(alt.takeshiKursStand().waehlt.regel).toBe("alt");
@@ -266,9 +301,16 @@ describe("Takeshi-Kurs ueber den Kader-Umschlag (gezeigt = gebucht)", () => {
     const { A: lang, kontext: k2 } = await oeffne({ takeshiKurs: "lang" });
     try {
       expect(lang.takeshiKursStand().waehlt.regel).toBe("lang");
-      expect(h(lang.spiele("takeshis-castle", 1))).not.toBe(ALT_SPIELE[0]);
+      expect(h(lang.spiele("takeshis-castle", 1))).toBe(LANG_SPIELE[0]);
     } finally {
       (k2 as { aufraeumen?: () => void }).aufraeumen?.();
+    }
+    const { A: weit, kontext: k3 } = await oeffne({ takeshiKurs: "weit" });
+    try {
+      expect(weit.takeshiKursStand().waehlt.regel).toBe("weit");
+      expect(h(weit.spiele("takeshis-castle", 1))).not.toBe(LANG_SPIELE[0]);
+    } finally {
+      (k3 as { aufraeumen?: () => void }).aufraeumen?.();
     }
   }, 120_000);
 });

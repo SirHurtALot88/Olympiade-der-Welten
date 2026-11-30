@@ -58,7 +58,7 @@ services:
         NEXT_PUBLIC_OLY_WERTUNG_EIN_MASS_AB: ${NEXT_PUBLIC_OLY_WERTUNG_EIN_MASS_AB:-${OLY_WERTUNG_EIN_MASS_AB:-}}
         # Wertungsmodus Team/Solo (28.11., lib/resolve/wertungs-modus.ts): derselbe Weg; leer = je Saison gewaehlt.
         NEXT_PUBLIC_OLY_WERTUNGSMODUS: ${NEXT_PUBLIC_OLY_WERTUNGSMODUS:-${OLY_WERTUNGSMODUS:-}}
-        # Takeshi-Kurs (29.11., lib/resolve/takeshi-kurs.ts): derselbe Weg; ohne eigenen Wert gilt OLY_TAKESHI_KURS. Leer = langer Kurs.
+        # Takeshi-Kurs (29.11., lib/resolve/takeshi-kurs.ts): derselbe Weg; ohne eigenen Wert gilt OLY_TAKESHI_KURS. Leer = Kurs weit (30.11.).
         NEXT_PUBLIC_OLY_TAKESHI_KURS: ${NEXT_PUBLIC_OLY_TAKESHI_KURS:-${OLY_TAKESHI_KURS:-}}
         # Climbing-Route (30.11., lib/resolve/climbing-route.ts): derselbe Weg; ohne eigenen Wert gilt OLY_CLIMBING_ROUTE. Leer = lange Route.
         NEXT_PUBLIC_OLY_CLIMBING_ROUTE: ${NEXT_PUBLIC_OLY_CLIMBING_ROUTE:-${OLY_CLIMBING_ROUTE:-}}
