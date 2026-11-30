@@ -54639,6 +54639,8 @@
   // BAHN_FLAGS.climbingFormat==="canyon" gebauten Climbing-Rennens true. `CANYON` haelt den ganzen
   // Format-Zustand (Kletterer-Zustand je Laeufer-id, Seilschaften, Ereignisse), s. baueCanyon().
   let bahnCanyonAktiv=false, CANYON=null;
+  // CLIMBING-ROUTE (30.11., docs/design/climbing-lange-route-30-11.md): true, wenn das Canyon-Rennen auf der langen Route (drei Gebiete) laeuft.
+  let bahnCanyonLang=false;
   // HALLENRUNDE (Hallenrunde-PR, Design-Dokument Abschnitt 6/7.2): die Wegtabelle der
   // Hallenrunde (Quellpixel-Koordinaten + Abschnittsliste), gebaut von `baueHyroxWeg()`
   // (s. dort) -- `null` solange sie nicht existiert (Vorher-Stand/Ansicht "bahn"). Haengt
@@ -55975,6 +55977,16 @@
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.climbing;
     return (f==="standard"||f==="canyon")?f:BAHN_FLAGS.climbingFormat;
   }
+  // CLIMBING-ROUTE JE SAISON (30.11., docs/design/climbing-lange-route-30-11.md): "lang" = drei Gebiete (Canyon, Eisfall, Halle) mit
+  // Seilbruecke und Abseilen dazwischen, "kurz" = die eine Canyon-Wand bis zum 30.11. (bit-gleich, Fingerabdruck `CLIMBING-ROUTE-KURZ`).
+  // Die Regel steht im Spielstand (`seasonState.climbingRoute`, lib/resolve/climbing-route.ts) und reist im Kader-Umschlag als
+  // `formatByDisciplineId.climbingRoute`; Messhebel `window.__arena.climbingRoute("kurz"|"lang"|null)` vor dem Umschlag vor der Vorgabe "lang".
+  let CANYON_ROUTE_EXPLIZIT=null;
+  function canyonRouteWaehlen(){
+    if(CANYON_ROUTE_EXPLIZIT)return CANYON_ROUTE_EXPLIZIT;
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.climbingRoute;
+    return f==="kurz"?"kurz":"lang";
+  }
   // ZEITFAHREN-STRECKE JE SAISON (28.11., docs/design/zeitfahren-laenger-28-11.md). Chris 27.11.: „beim time trial koennten die
   // strecken noch was laenger werden und die zeitabstaende wo die spieler starten damit man mehr fokus auf einzelne hat“.
   //   lang  die Strecke ist um `faktor` laenger (gleiches Profil, jede Zone um denselben Faktor gestreckt) und die Fahrer starten im
@@ -56064,7 +56076,7 @@
   // Streckenfaktor der Bahn, die gerade laeuft (1 fuer jede andere Bahn und den Grundkurs) -- ortliche Streckenanteile werden dadurch
   // geteilt, und die Messschleifen laufen bis 90 x Faktor Sim-s statt 90.
   const tkKursF=()=>BA().kursF||1;
-  const bahnMaxT=()=>90*tkKursF();
+  const bahnMaxT=()=>90*tkKursF()*(bahnCanyonLang?4:1);
   function bauSpurt(saat){
     // TAKESHI-KURS (29.11., s. TK_KURS_KONSTANTE): VOR dem ersten BA() dieses Rennens (Kurswahl, Stationen, Route lesen es schon).
     bahnTkKurs=bahnDisc==="takeshis-castle"?takeshiKursWaehlen():TK_KURS_KONSTANTE.alt;
@@ -56566,6 +56578,7 @@
     // Im Format "standard" bleibt `bahnCanyonAktiv` false und bauSpurt() endet hier bit-identisch zum Stand vor
     // dem Canyon-Bau (Fingerabdruck-Zeilen `spiele climbing/standard`).
     bahnCanyonAktiv=!!(art.climbing&&climbingFormatWaehlen()==="canyon");
+    bahnCanyonLang=bahnCanyonAktiv&&canyonRouteWaehlen()==="lang";
     CANYON=null;
     if(bahnCanyonAktiv)baueCanyon();
   }
@@ -58124,7 +58137,7 @@
     tempo:3.0,                 // Welt-Sekunden je Simulationssekunde
     sockel:0.25, spanne:1.30,  // v = basis * (sockel + spanne * Kanal/100); Spanne traegt die Rangtreue
     formStreu:0.03,            // Tagesform je Kletterer +-3 %
-    basis:{boden:60,wand:25,kamin:23,band:44,block:34,dach:31,lippe:28,grat:40,bruecke:26,leiter:36},
+    basis:{boden:60,wand:25,kamin:23,band:44,block:34,dach:31,lippe:28,grat:40,bruecke:26,leiter:36,abstieg:70},
     // TEMPO-STELLEN (boden, band, block, grat) tragen Zug/Umsetzen/Ausdauertempo; KLETTER-STELLEN
     // (wand, kamin, dach, lippe, leiter, bruecke) tragen Kraftausdauer/Griff/Kraftzug/Zaehigkeit/Kopf
     // und das Wegprofil -- Tempo zaehlt dort nicht (Chris 18.11.: "schnelligkeit und agilitaet hilft
@@ -58139,10 +58152,11 @@
       dach:   {WUCHT:.45, STEHEN:.3, ROBUST:.25},
       lippe:  {WUCHT:.5, STEHEN:.3, GLEICHGEWICHT:.2},
       bruecke:{GLEICHGEWICHT:.45, TECHNIK:.35, STEHEN:.2},
-      leiter: {STEHEN:.4, ROBUST:.4, GLEICHGEWICHT:.2}
+      leiter: {STEHEN:.4, ROBUST:.4, GLEICHGEWICHT:.2},
+      abstieg:{GLEICHGEWICHT:.4, ROBUST:.3, STEHEN:.3}   // nur die lange Route (Abseilen zwischen den Gebieten)
     },
     ausdauerMix:{ROBUST:.4, STEHEN:.35, ENDTEMPO:.25},   // Puste-Zehrung (1,5 - Ausdauer/100)
-    zehr:{boden:0,wand:.030,kamin:.012,band:.011,block:.03,dach:.062,lippe:.058,grat:.008,bruecke:.006,leiter:.030},
+    zehr:{boden:0,wand:.030,kamin:.012,band:.011,block:.03,dach:.062,lippe:.058,grat:.008,bruecke:.006,leiter:.030,abstieg:-.05},   // abstieg < 0: Abseilen erholt
     leerAb:0.3, leerBoden:0.5,                           // unter 30 % Puste langsamer, bis 50 %
     rastRate:0.135,
     rast:[{x:470,schwelle:.52,auf:.8},{x:1180,schwelle:.50,auf:.8,kraftSchwelle:.86,kraftAuf:.97}],
@@ -58179,49 +58193,76 @@
     if(o)Object.assign(s,o);
     return s;
   }
-  function canyonKopf(K){
-    const {BAND,BODEN}=CANYON_WELT, P=[];
-    if(K.kamin){
-      P.push(canyonSeg(K.sx,BODEN,342,BODEN,"boden"));
-      P.push(canyonSeg(342,BODEN,346,BAND,"kamin",{marke:"band",kaminStart:true}));
-      P.push(canyonSeg(346,BAND,720,BAND,"band"));
+  // LANGE ROUTE (30.11., docs/design/climbing-lange-route-30-11.md): drei Gebiete (Canyon, Eisfall, Halle) nebeneinander. Gebiet g liegt in
+  // der Motor-Welt um g*DX nach rechts, im Bild um g*IX (Wand 792 + Luecke 100). Zwischen den Gebieten: Seilbruecke oben ueber die Luecke,
+  // dann Abseilen an der linken Kante des naechsten Gebiets (erholt die Puste), dann Anlauf zur eigenen Linie. Gebiet 0 ist die
+  // Canyon-Wand wie bisher; die Gebiete 1 und 2 spiegeln ihren Aufbau (Band, Engstelle, Gabelung in drei Wege, Grat) auf eigener Wand.
+  const CANYON_LANG={DX:1700, IX:892, N:3, bruekLen:220, abseilLen:200, tempoG:1.2};
+  const CANYON_GEBIET_NAME=["Canyon","Eisfall","Halle"];
+  // Startlinie eines Kletterers in den Gebieten 2 und 3 (Motor-x im Gebiet): Kamin links, Wand rechts, jeder eine eigene Linie.
+  const canyonLaneSx=(K,kamin)=>kamin?228+K.laneIdx*Math.min(22,110/Math.max(1,K.laneN-1)):405+K.laneIdx*Math.min(30,300/Math.max(1,K.laneN-1));
+  function canyonKopf(K,g,weg){
+    g=g||0;
+    const {BAND,BODEN}=CANYON_WELT, P=[], mx=g*CANYON_LANG.DX, g1=g>0;
+    const mk=(n)=>g1?undefined:n, o=(x)=>Object.assign(x,g1?{gs:g}:{});
+    const kamin=g1?(CANYON_P.kaminStart&&weg==="technik"):K.kamin;
+    const sx=g1?canyonLaneSx(K,kamin):K.sx;
+    if(g1)P.push(canyonSeg(mx+200,BODEN,mx+(kamin?342:sx),BODEN,"boden",{ueb:1,gs:g}));
+    if(kamin){
+      if(!g1)P.push(canyonSeg(sx,BODEN,342,BODEN,"boden"));
+      P.push(canyonSeg(mx+342,BODEN,mx+346,BAND,"kamin",o({marke:mk("band"),kaminStart:true})));
+      P.push(canyonSeg(mx+346,BAND,mx+720,BAND,"band",o({})));
     } else {
-      P.push(canyonSeg(K.sx,BODEN,K.sx,BAND,"wand",{crux:.5,marke:"band"}));
-      P.push(canyonSeg(K.sx,BAND,720,BAND,"band"));
+      P.push(canyonSeg(mx+sx,BODEN,mx+sx,BAND,"wand",o({crux:.5,marke:mk("band")})));
+      P.push(canyonSeg(mx+sx,BAND,mx+720,BAND,"band",o({})));
     }
-    P.push(canyonSeg(720,BAND,762,318,"block",{eng:1}));
-    P.push(canyonSeg(762,318,802,BAND,"block",{marke:"eng"}));
-    P.push(canyonSeg(802,BAND,915,BAND,"band",{gabel:1}));
+    P.push(canyonSeg(mx+720,BAND,mx+762,318,"block",o({eng:g+1})));
+    P.push(canyonSeg(mx+762,318,mx+802,BAND,"block",o({marke:mk("eng")})));
+    P.push(canyonSeg(mx+802,BAND,mx+915,BAND,"band",o(g1?{}:{gabel:1})));
     return P;
   }
-  function canyonSchwanz(weg){
-    const {BAND,GIPFEL}=CANYON_WELT, P=[], w={weg};
+  function canyonSchwanzG(weg,g){
+    const {BAND,GIPFEL}=CANYON_WELT, P=[], mx=g*CANYON_LANG.DX, g1=g>0, w={weg};
+    const mk=(n)=>g1?undefined:n, o=(x)=>Object.assign(x,g1?{gs:g}:{});
+    const sg=(ax,ay,bx,by,typ,opt)=>canyonSeg(mx+ax,ay,mx+bx,by,typ,o(opt||{}));
     if(weg==="kraft"){
-      P.push(canyonSeg(915,BAND,1180,BAND,"band",{nische:1}));
-      P.push(canyonSeg(1180,BAND,1180,228,"wand",w));
-      P.push(canyonSeg(1180,228,1014,206,"dach",w));
-      P.push(canyonSeg(1014,206,998,150,"lippe",{probe:"lippe",weg}));
-      P.push(canyonSeg(998,150,1040,84,"lippe",w));
-      P.push(canyonSeg(1040,84,1075,60,"grat",{marke:"grat"}));
+      P.push(sg(915,BAND,1180,BAND,"band",g1?{}:{nische:1}));
+      P.push(sg(1180,BAND,1180,228,"wand",w));
+      P.push(sg(1180,228,1014,206,"dach",w));
+      P.push(sg(1014,206,998,150,"lippe",{probe:"lippe",weg}));
+      P.push(sg(998,150,1040,84,"lippe",w));
+      P.push(sg(1040,84,1075,60,"grat",{marke:mk("grat")}));
     } else if(weg==="technik"){
-      P.push(canyonSeg(915,BAND,911,205,"kamin",{schluessel:1,weg}));
-      P.push(canyonSeg(911,205,915,104,"kamin",w));
-      P.push(canyonSeg(915,104,886,52,"wand",w));
-      P.push(canyonSeg(886,52,1062,58,"bruecke",{probe:"bruecke",weg}));
-      P.push(canyonSeg(1062,58,1075,60,"grat",{marke:"grat"}));
+      P.push(sg(915,BAND,911,205,"kamin",g1?{weg}:{schluessel:1,weg}));
+      P.push(sg(911,205,915,104,"kamin",w));
+      P.push(sg(915,104,886,52,"wand",w));
+      P.push(sg(886,52,1062,58,"bruecke",{probe:"bruecke",weg}));
+      P.push(sg(1062,58,1075,60,"grat",{marke:mk("grat")}));
     } else {
-      P.push(canyonSeg(915,BAND,1512,BAND,"band"));
-      P.push(canyonSeg(1512,BAND,1516,186,"wand",{schluessel:1,weg}));
-      P.push(canyonSeg(1516,186,1512,64,"leiter",w));
-      P.push(canyonSeg(1512,64,1420,34,"grat",{marke:"grat"}));
-      P.push(canyonSeg(1420,34,GIPFEL.x+10,GIPFEL.y,"grat"));
+      P.push(sg(915,BAND,1512,BAND,"band"));
+      P.push(sg(1512,BAND,1516,186,"wand",g1?{weg}:{schluessel:1,weg}));
+      P.push(sg(1516,186,1512,64,"leiter",w));
+      P.push(sg(1512,64,1420,34,"grat",{marke:mk("grat")}));
+      P.push(sg(1420,34,GIPFEL.x+10,GIPFEL.y,"grat"));
     }
     if(weg!=="ausdauer"){
-      P.push(canyonSeg(1075,60,1200,46,"grat"));
-      P.push(canyonSeg(1200,46,GIPFEL.x-10,GIPFEL.y,"grat"));
+      P.push(sg(1075,60,1200,46,"grat"));
+      P.push(sg(1200,46,GIPFEL.x-10,GIPFEL.y,"grat"));
     }
     // Dach und Lippe sind die Schluesselstelle des Kraftwegs (fuer den Wegwechsel an der Gabel).
-    for(const s of P)if(weg==="kraft"&&(s.typ==="dach"||s.typ==="lippe"))s.schluessel=1;
+    if(!g1)for(const q of P)if(weg==="kraft"&&(q.typ==="dach"||q.typ==="lippe"))q.schluessel=1;
+    return P;
+  }
+  // Uebergang zum Gebiet g: Seilbruecke oben (Gleichgewichtsprobe), dann Abseilen an der linken Kante bis zum Boden.
+  function canyonUebergang(letzt,g){
+    const {BODEN}=CANYON_WELT, mx=g*CANYON_LANG.DX;
+    return [canyonSeg(letzt.bx,letzt.by,mx+200,40,"bruecke",{probe:"bruecke",ueb:1,reset:1,gs:g,len:CANYON_LANG.bruekLen,marke:"bruecke"+g}),
+      canyonSeg(mx+200,40,mx+200,BODEN,"abstieg",{ueb:1,gs:g,len:CANYON_LANG.abseilLen,marke:"geb"+(g+1)})];
+  }
+  function canyonSchwanz(weg,K){
+    let P=canyonSchwanzG(weg,0);
+    if(bahnCanyonLang&&K)for(let g=1;g<CANYON_LANG.N;g++)
+      P=P.concat(canyonUebergang(P[P.length-1],g),canyonKopf(K,g,weg),canyonSchwanzG(weg,g));
     return P;
   }
   function canyonVermessen(K){
@@ -58240,7 +58281,10 @@
   // fuer die Kletterer der Seite 0 an, um zu messen, wie stark er die Zeit traegt. Im Spiel nie gesetzt.
   const canyonSk=(u,k)=>(u[k]||0)+((CANYON_P.diagPlus&&u.seite===0&&CANYON_P.diagPlus[k])||0);
   const canyonKanal=(u,mix)=>{ let a=0; for(const k in mix)a+=mix[k]*canyonSk(u,k); return a; };
-  const canyonInBucht=(x)=>CANYON_P.buchten.some(b=>x>=b[0]&&x<=b[1]);
+  const canyonInBucht=(x)=>{ const lx=x>=CANYON_LANG.DX?x-Math.floor(x/CANYON_LANG.DX)*CANYON_LANG.DX:x; return CANYON_P.buchten.some(b=>lx>=b[0]&&lx<=b[1]); };
+  // Rastpunkte der Route: kurz = die zwei am Band; lang = diese zwei in jedem der drei Gebiete (Schluessel `ri` je Punkt und Gebiet).
+  const canyonRastListe=()=>{ const L=[], n=bahnCanyonLang?CANYON_LANG.N:1;
+    for(let g=0;g<n;g++)CANYON_P.rast.forEach((R,r)=>L.push({R,r,x:R.x+g*CANYON_LANG.DX,ri:g*2+r})); return L; };
 
   // SEILSCHAFTEN AUS DER EINSATZLISTE (Chris 18.11., Frage 9: "die slots in der einsatzliste"):
   // benachbarte Slots eines Teams bilden eine Seilschaft. 6 -> 2+2+2, 5 -> 3+2, 4 -> 2+2,
@@ -58298,6 +58342,8 @@
     const kaminAbst=Math.min(22,110/Math.max(1,kaminListe.length-1));
     wandListe.forEach((u,i)=>{ Z.K.set(u.id,{sx:405+i*wandAbst, kamin:false}); });
     kaminListe.forEach((u,i)=>{ Z.K.set(u.id,{sx:228+i*kaminAbst, kamin:true}); });
+    // Linie je Kletterer in den Gebieten 2 und 3 (lange Route): Reihenfolge der Startaufstellung
+    { const alleK=[...wandListe,...kaminListe]; alleK.forEach((u,i)=>{ const K=Z.K.get(u.id); K.laneIdx=i; K.laneN=alleK.length; }); }
     for(const S of Z.S)S.m.forEach((u,k)=>{
       const K=Z.K.get(u.id);
       Object.assign(K,{u, seil:S, weg:S.weg, eigen:wege.reduce((b,w)=>canyonKanal(u,P.wegProfil[w])>canyonKanal(u,P.wegProfil[b])?w:b,"ausdauer"),
@@ -58306,7 +58352,7 @@
         vorstieg:false, ziel:null, splits:{}, versuche:0, x:K.sx, y:BODEN, wartet:false, schritt:0, schub:0,
         schiebt:0, hilfeCd:0, zuege:0, rangelN:0, warteLauf:0, warteSumme:0, engWarte:0, gegner:null,
         nachRangel:null, rasten:{}, gegeben:0, bekommen:0, gewechselt:0, obenrum:false, wegStart:S.weg});
-      K.pfad=canyonKopf(K).concat(canyonSchwanz(K.weg)); canyonVermessen(K);
+      K.pfad=canyonKopf(K,0,K.weg).concat(canyonSchwanz(K.weg,K)); canyonVermessen(K);
     });
     for(const u of LAEUFER){ u.pos=0; u.hoch=0; }
   }
@@ -58321,7 +58367,7 @@
     const P=CANYON_P, u=K.u;
     const planT=canyonAnteil(K)>=(u.ab??0)?1:(u.tempo||1);
     let v=P.basis[s.typ]*(P.sockel+P.spanne*canyonKanal(u,P.mix[s.typ])/100)*K.form
-      *(s.weg?(P.wegFaktor[s.weg]||1):1)*(s.kaminStart?P.kaminFaktor:1)
+      *(s.weg?(P.wegFaktor[s.weg]||1):1)*(s.kaminStart?P.kaminFaktor:1)*((s.gs&&!s.ueb)?CANYON_LANG.tempoG:1)
       *(1+P.planGewicht*(planT-0.93));
     if(K.res<P.leerAb)v*=P.leerBoden+(1-P.leerBoden)*K.res/P.leerAb;
     return Math.max(1,v);
@@ -58338,9 +58384,9 @@
     } else feedRoutine(K.u.seite,text);
   }
   function canyonObenrum(K){
-    const {BAND}=CANYON_WELT;
-    K.pfad.splice(K.si+1,3,canyonSeg(720,BAND,738,296,"wand"),canyonSeg(738,296,808,296,"block"),
-      canyonSeg(808,296,828,BAND,"wand",{marke:"eng"}),canyonSeg(828,BAND,915,BAND,"band",{gabel:1}));
+    const {BAND}=CANYON_WELT, mx=K.pfad[K.si].bx-720, g1=mx>0, gx=g1?{gs:Math.round(mx/CANYON_LANG.DX)}:{};
+    K.pfad.splice(K.si+1,3,canyonSeg(mx+720,BAND,mx+738,296,"wand",gx),canyonSeg(mx+738,296,mx+808,296,"block",gx),
+      canyonSeg(mx+808,296,mx+828,BAND,"wand",g1?gx:{marke:"eng"}),canyonSeg(mx+828,BAND,mx+915,BAND,"band",g1?gx:{gabel:1}));
     canyonVermessen(K); K.obenrum=true; CANYON.zaehler.obenrum++;
   }
   function canyonUmplanen(K,weg,grund){
@@ -58352,12 +58398,12 @@
     for(const k of betroffen){
       if(grund==="leer"){
         // an der Nische: das Band laeuft zur Flanke weiter
-        k.pfad=k.pfad.slice(0,k.si).concat(canyonSchwanz("ausdauer"));
+        k.pfad=k.pfad.slice(0,k.si).concat(canyonSchwanz("ausdauer",k));
         k.pfad[k.si]=canyonSeg(k.x,CANYON_WELT.BAND,1512,CANYON_WELT.BAND,"band");
         k.d=0;
       } else {
         const gi=canyonGabelIdx(k);
-        k.pfad=k.pfad.slice(0,gi+1).concat(canyonSchwanz(weg));
+        k.pfad=k.pfad.slice(0,gi+1).concat(canyonSchwanz(weg,k));
       }
       canyonVermessen(k); k.weg=weg; k.gewechselt++;
     }
@@ -58432,7 +58478,7 @@
           K.aussen=null; K.aussenFrei=false; K.vorstieg=false;
         } else { if(!K.vorstieg)zehr*=2.4; v*=1.04; }
       }
-      if(s.typ==="grat"||s.typ==="boden")vorn=null;   // Tempo-Stellen ohne Stau (W5)
+      if(s.typ==="grat"||s.typ==="boden"||s.ueb||s.typ==="abstieg")vorn=null;   // Tempo-Stellen ohne Stau (W5); Uebergaenge der langen Route auch
       if(!K.aussen&&vorn&&luecke<P.folge){
         const vv=vorn.pause>0?0:canyonTempo(vorn,vorn.pfad[vorn.si]);
         const bucht=s.typ==="band"&&canyonInBucht(K.x)&&canyonInBucht(K.x+60);
@@ -58470,15 +58516,15 @@
       // ---- Rastnische: wer leer gepumpt ist, nimmt statt des Dachs das Band weiter (Wegwechsel) ----
       // (so leer, dass selbst die laengste Rast nicht ueber die Lippe reicht: Rast bringt hoechstens
       // 2,8 s x rastRate). Steht vor der Rast-Pruefung, damit er nicht erst rastet und dann wechselt.
-      if(s.nische&&K.weg==="kraft"&&K.res<P.wechselLeer&&!K.leerGewechselt&&K.x+v*dtw>=1170){
+      if(s.nische&&K.weg==="kraft"&&K.res<P.wechselLeer&&!K.leerGewechselt&&K.x+v*dtw>=s.bx-10){
         K.leerGewechselt=true; K.rasten[1]=true; canyonUmplanen(K,"ausdauer","leer"); canyonOrt(K); continue;
       }
       // ---- Rastpunkte am Band (W3: Rastende stehen neben der Linie) ----
-      if(s.typ==="band"&&!K.aussen)P.rast.forEach((R,r)=>{
+      if(s.typ==="band"&&!K.aussen)canyonRastListe().forEach(({R,r,x:rx,ri})=>{
         const kraft=r===1&&K.weg==="kraft"&&R.kraftSchwelle!=null;
         const sw=kraft?R.kraftSchwelle:R.schwelle;
-        if(K.x<R.x&&K.x+v*dtw>=R.x&&K.res<sw&&!K.rasten[r]&&K.pause<=0){
-          K.rasten[r]=true; Z.zaehler.rast++;
+        if(K.x<rx&&K.x+v*dtw>=rx&&K.res<sw&&!K.rasten[ri]&&K.pause<=0){
+          K.rasten[ri]=true; Z.zaehler.rast++;
           K.pause=Math.max(1.4,Math.min(2.8,((kraft?R.kraftAuf:R.auf)-K.res)/P.rastRate)); K.zustand="rast";
           canyonMelde("rast",K,K.u.n+" schüttelt am Rastpunkt aus");
         }
@@ -58514,7 +58560,7 @@
         if(n.eng&&!s.eng){
           let schlange=0;
           for(const o of alle){ if(o===K||o.ziel!=null)continue;
-            if(o.pfad[o.si].eng)frei=false; else if(o.wartet&&o.pfad[o.si].bx===720)schlange++; }
+            if(o.pfad[o.si].eng===n.eng)frei=false; else if(o.wartet&&o.pfad[o.si].bx===n.ax)schlange++; }
           if(!frei){
             K.engWarte+=dtw;
             if((K.engWarte>P.engDeckel||schlange>=1)&&K.res>.15){
@@ -58526,7 +58572,7 @@
         if(frei&&n.id!==s.id&&!n.eng){
           for(const o of alle){ if(o===K||o.ziel!=null)continue; const so=o.pfad[o.si]; if(so.id!==n.id)continue;
             if(n.typ==="band"){ if(Math.abs(o.x-n.ax)<P.eintrittBand&&!o.aussen)frei=false; }
-            else if(n.typ!=="grat"&&o.d<P.eintritt)frei=false; }
+            else if(n.typ!=="grat"&&!n.ueb&&o.d<P.eintritt)frei=false; }
         }
         if(frei&&s.gabel){
           // W4: ist die Schluesselstelle des eigenen Wegs belegt und steht dort jemand, wechselt
@@ -58539,6 +58585,7 @@
           }
           if(!K.splits.gabel){ K.splits.gabel=rennT; canyonMelde("weg",K,u.n+" nimmt den "+CANYON_WEG_NAME[K.weg]); }
         }
+        if(frei&&n.reset){ K.p_bruecke=false; K.p_lippe=false; K.versuche=0; K.cruxDurch=false; K.gestuerzt=false; K.wackel=false; }
         if(frei&&n.probe&&!K["p_"+n.probe]){
           if(n.probe==="lippe"){
             const pl=Math.max(.04,Math.min(.62,P.lippeBasis-canyonSk(u,"WUCHT")/150+(.42-K.res)*.7-K.versuche*.3));
@@ -58563,6 +58610,7 @@
       const aus=canyonKanal(u,P.ausdauerMix);
       const planZehr=Math.pow((canyonAnteil(K)>=(u.ab??0)?1:(u.tempo||1))/0.93,2);
       K.res=Math.max(.05,K.res-zehr*Math.max(.3,1.5-aus/100)*planZehr*dtw*(K.wartet?.25:1));
+      if(zehr<0&&K.res>1)K.res=1;
       if(!K.wartet)K.schritt+=v*dtw;
       if(K.wartet){ wj++; K.warteLauf+=dtw; K.warteSumme+=dtw; if(K.warteLauf>Z.laengste)Z.laengste=K.warteLauf;
         const ort=s.typ+"@"+Math.round(s.bx); Z.warteOrt[ort]=(Z.warteOrt[ort]||0)+dtw; }
@@ -58576,7 +58624,7 @@
       u.reserve=K.res*u.reserveMax; u.leer=K.res<P.leerAb;
     }
     Z.warteJetzt=wj; if(wj>Z.warteMax){ Z.warteMax=wj; Z.warteMaxT=rennT; Z.warteMaxOrte=alle.filter(K=>K.wartet).map(K=>{ const q=K.pfad[K.si]; return q.typ+"@"+Math.round(q.bx); }); } if(wj>=3)Z.warteDreiSek+=dt; if(wj>=4)Z.warteVierSek+=dt;
-    if(rennFertig.length>=LAEUFER.length||rennT>P.deckelSek){
+    if(rennFertig.length>=LAEUFER.length||rennT>P.deckelSek*(bahnCanyonLang?4:1)){
       for(const K of alle)if(K.ziel==null){
         // Sicherheitsdeckel: aus dem Fortschritt hochgerechnete Zielzeit (wie im Standard nach #1617)
         const u=K.u, p=Math.max(0.05,canyonAnteil(K));
@@ -60813,7 +60861,8 @@
     "1200,46":[586,20], "1328,14":[628,16], "1348,14":[652,16],   // Gipfelgrat zur Glocke
     "911,205":[401,196], "915,104":[399,96], "886,52":[384,56],   // Technikweg: Spalt zwischen den Tuermen
     "1062,58":[516,52],                                           // Seilbruecke
-    "1516,186":[771,206], "1512,64":[770,72], "1420,34":[724,24]  // Ausdauerweg: Flanke, Leiter, Grat
+    "1516,186":[771,206], "1512,64":[770,72], "1420,34":[724,24], // Ausdauerweg: Flanke, Leiter, Grat
+    "200,40":[100,36]                                              // lange Route: Bruecken-Ende / Abseil-Kopf an der linken Kante des Gebiets
   };
   const canyonBandX=(x)=>{
     const T=CANYON_BAND_X;
@@ -60822,11 +60871,16 @@
     return T[T.length-1][1];
   };
   function canyonBildPunkt(x,y){
-    if(y===CANYON_WELT.BAND)return [canyonBandX(x),CANYON_BILD.BAND];
-    if(y===CANYON_WELT.BODEN)return [canyonBandX(x),CANYON_BILD.FUSS];
+    // Gebiet g der langen Route: dieselbe Tabelle, um g*IX nach rechts (Motor-x ab DX*g)
+    let ix=0;
+    if(x>=CANYON_LANG.DX){ const g=Math.floor(x/CANYON_LANG.DX); x-=g*CANYON_LANG.DX; ix=g*CANYON_LANG.IX; }
+    if(y===CANYON_WELT.BAND)return [canyonBandX(x)+ix,CANYON_BILD.BAND];
+    if(y===CANYON_WELT.BODEN)return [canyonBandX(x)+ix,CANYON_BILD.FUSS];
     const a=CANYON_ANKER[Math.round(x)+","+Math.round(y)];
-    return a||[x/2,y*0.5];
+    return a?[a[0]+ix,a[1]]:[x/2+ix,y*0.5];
   }
+  // Breite der Bildwelt: eine Wand (kurz) oder drei Waende mit Luecke (lang)
+  const canyonWeltB=()=>bahnCanyonLang?CANYON_LANG.IX*(CANYON_LANG.N-1)+CANYON_BILD.B:CANYON_BILD.B;
   const canyonBildCache=new WeakMap();   // Kante -> [Bildanfang, Bildende] (nur Anzeige, kein Feld an der Kante)
   // gebuchter Ort einer Figur im Wandbild + Richtung der Kante (Bildpixel)
   function canyonBildOrt(K){
@@ -60840,6 +60894,22 @@
   const CANYON_REQUISITEN=["canyon_glocke","canyon_seilbruecke","canyon_strickleiter","canyon_rastpodest_schraeg","canyon_wegweiser",
     "canyon_startbogen","canyon_kiefer","canyon_griffe_rot","canyon_griffe_blau","canyon_griffe_gelb",
     "fx-climbing-kreide-lite","fx-climbing-steinschlag-lite","fx-climbing-glocke-lite"];
+  // Die drei Gebiete der langen Route: Canyon (Satz 0, die bisherigen Bilder), Eisfall, Halle. Nur vorhandene PixelLab-Kulissen und
+  // -Requisiten (30.11.: keine neuen Bestellungen); je Satz die Namen im canyonBild-Speicher, fehlende Teile fallen auf Satz 0 zurueck.
+  const CANYON_SAETZE=[
+    {name:"Canyon", wand:"wand", pano:"panorama", reihe:"reihe_e3", vorn:"vordergrund", fuss:"wandfuss", start:"canyon_startbogen", wegw:"canyon_wegweiser",
+      rast:"canyon_rastpodest_schraeg", leiter:"canyon_strickleiter", bruecke:"canyon_seilbruecke", baum:"canyon_kiefer",
+      griffe:{kraft:"canyon_griffe_rot",technik:"canyon_griffe_blau",ausdauer:"canyon_griffe_gelb"}},
+    {name:"Eisfall", wand:"e1_wand", pano:"e1_panorama", reihe:"e1_reihe_e3", vorn:"e1_vordergrund", fuss:"e1_wandfuss", start:"eisfall_startbogen", wegw:"eisfall_wegweiser",
+      rast:"eisfall_rastpodest", leiter:"eisfall_leiter", bruecke:"eisfall_aluleiter_bruecke", baum:"eisfall_tanne",
+      griffe:{kraft:"eisfall_griffe_rot",technik:"eisfall_griffe_blau",ausdauer:"eisfall_griffe_gelb"}},
+    {name:"Halle", wand:"h2_wand", pano:"h2_panorama", reihe:"h2_reihe_e3", vorn:"h2_vordergrund", fuss:null, start:"halle_startbogen", wegw:"halle_wegweiser",
+      rast:"halle_rastpodest", leiter:"halle_leiter", bruecke:"halle_haengebruecke", baum:null,
+      griffe:{kraft:"halle_griffe_rot",technik:"halle_griffe_blau",ausdauer:"halle_griffe_gelb"}}];
+  const CANYON_KULISSE_LANG=[["e1_","climbing-eisfall/"],["h2_","climbing-halle/"]];
+  const CANYON_REQUISITEN_LANG=["eisfall_startbogen","eisfall_wegweiser","eisfall_rastpodest","eisfall_leiter","eisfall_aluleiter_bruecke","eisfall_tanne",
+    "eisfall_griffe_rot","eisfall_griffe_blau","eisfall_griffe_gelb","halle_startbogen","halle_wegweiser","halle_rastpodest","halle_leiter","halle_haengebruecke",
+    "halle_griffe_rot","halle_griffe_blau","halle_griffe_gelb"];
   const canyonBild={};
   let canyonBilderGeladen=false;
   function canyonBilderLaden(){
@@ -60848,6 +60918,12 @@
     let k="/sprites/kulissen/climbing-canyon/", r="/sprites/arena/climbing/";
     try{ k=new URL("../sprites/kulissen/climbing-canyon/",ENGINE_BILD_BASIS).href; r=new URL("../sprites/arena/climbing/",ENGINE_BILD_BASIS).href; }catch(e){}
     for(const n of CANYON_KULISSE){ const im=new Image(); im.src=k+n+".png"; canyonBild[n]=im; }
+    for(const [pre,ordner] of CANYON_KULISSE_LANG){
+      let kk=k.replace("climbing-canyon/",ordner);
+      for(const n of CANYON_KULISSE){ const im=new Image(); im.src=kk+n+".png"; canyonBild[pre+n]=im; }
+      { const im=new Image(); im.src=kk+"wandfuss.png"; canyonBild[pre+"wandfuss"]=im; }
+    }
+    for(const n of CANYON_REQUISITEN_LANG){ const im=new Image(); im.src=r+n+".png"; canyonBild[n]=im; }
     for(const n of CANYON_REQUISITEN){ const im=new Image(); im.src=r+n+".png"; canyonBild[n]=im; }
   }
   const canyonDa=(n)=>{ const im=canyonBild[n]; return !!im&&im.complete&&im.naturalWidth>0; };
@@ -60869,6 +60945,8 @@
   }
   // Ziel-Aufstellung auf dem Grat: Reihenfolge der Glocke, links und rechts der Glocke
   const CANYON_GLOCKE=[640,16];
+  // Die Glocke steht auf dem Grat des letzten Gebiets (lange Route) bzw. der einen Wand (kurz).
+  const canyonGlocke=()=>[CANYON_GLOCKE[0]+(bahnCanyonLang?(CANYON_LANG.N-1)*CANYON_LANG.IX:0),CANYON_GLOCKE[1]];
   function canyonSicht(K,uz){
     const B=canyonBildOrt(K), s=B.s, ux=B.ux, uy=B.uy;
     // Weglaenge in Bildpixeln fuer den Ruck-Takt (der Motor zaehlt in Mockup-Pixeln)
@@ -60877,7 +60955,7 @@
     const id=K.u.id, w=Math.sin(uz*9+id);
     if(K.zustand==="ziel"){
       const k=(K.rang||1)-1, seite=k%2?1:-1, platz=Math.floor(k/2)+1;
-      o.x=CANYON_GLOCKE[0]+seite*(18+platz*17); o.y=CANYON_GLOCKE[1]+(seite<0?Math.min(14,platz*2.5):Math.min(10,platz*1.5));
+      const GL=canyonGlocke(); o.x=GL[0]+seite*(18+platz*17); o.y=GL[1]+(seite<0?Math.min(14,platz*2.5):Math.min(10,platz*1.5));
       o.bild="south"; o.dy=-Math.abs(Math.sin(uz*6+id))*4; o.hy=o.y-24; return o;
     }
     if(K.zustand==="rutsch"||K.zustand==="sturz"){
@@ -60900,6 +60978,9 @@
       case "boden": case "grat":
         o.bild="walk-east"; o.fr=Math.floor(K.schritt/4); o.spiegel=ux<0; o.dy=-1;
         o.rot=Math.atan2(uy,Math.abs(ux))*(ux<0?-1:1)*.5; break;
+      case "abstieg":
+        // Abseilen (lange Route): frontal am Seil, langsam pendelnd, Fuesse stossen sich von der Wand ab
+        o.bild="south"; o.rot=Math.sin(uz*3.2+id)*.07; o.dy=Math.abs(Math.sin(uz*5+id))*2-3; o.hang=true; o.hy=o.y-30; return o;
       case "bruecke": {
         o.bild="walk-east"; o.fr=Math.floor(K.schritt/5);
         o.y+=Math.sin(B.f*Math.PI)*8-2; o.dy=Math.sin(uz*8+id)*1.5;
@@ -60993,7 +61074,7 @@
       for(let q=0;q<2;q++){ const ox=mx+hx*(10+q*6+((uz*20)%6)); ctx.beginPath(); ctx.moveTo(ox,my+24); ctx.lineTo(ox-hx*4,my+20); ctx.lineTo(ox-hx*4,my+28); ctx.fill(); }
     }
   }
-  const canyonTotaleZ=()=>H/(CANYON_BILD.H+150);
+  const canyonTotaleZ=()=>bahnCanyonLang?Math.min(H/(CANYON_BILD.H+150),W/(canyonWeltB()+260)):H/(CANYON_BILD.H+150);
   function canyonKamZiel(A){
     // KAMERA-MODI (Canyon live, 18.11.): Totale und Folgen vor der Regie (s. canyonKam unten). Reine Anzeige.
     if(canyonKam.modus==="totale")return canyonTotaleZiel();
@@ -61003,11 +61084,13 @@
       const K=CANYON.K.get(E[i].id); const p=K?canyonBildOrt(K):{x:E[i].x/2,y:E[i].y/2};
       return {x:p.x,y:p.y-22,z:1.75};
     }
-    const offen=LAEUFER.map(u=>CANYON.K.get(u.id)).filter(K=>K&&K.ziel==null).sort((a,b)=>canyonAnteil(b)-canyonAnteil(a)).slice(0,4);
-    if(!offen.length)return {x:CANYON_GLOCKE[0],y:CANYON_GLOCKE[1]+30,z:1.6};
+    let offen=LAEUFER.map(u=>CANYON.K.get(u.id)).filter(K=>K&&K.ziel==null).sort((a,b)=>canyonAnteil(b)-canyonAnteil(a)).slice(0,4);
+    // Lange Route: die Kamera folgt der Spitze, nicht allen vieren quer durch die Gebiete -- nur wer nahe beim Fuehrenden ist, kommt ins Bild
+    if(bahnCanyonLang&&offen.length>1){ const p0=canyonBildOrt(offen[0]); offen=offen.filter(K=>{ const p=canyonBildOrt(K); return Math.abs(p.x-p0.x)<=W/1.5&&Math.abs(p.y-p0.y)<=H/1.6; }); }
+    if(!offen.length)return {x:canyonGlocke()[0],y:canyonGlocke()[1]+30,z:1.6};
     let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
     for(const K of offen){ const p=canyonBildOrt(K); x0=Math.min(x0,p.x); x1=Math.max(x1,p.x); y0=Math.min(y0,p.y); y1=Math.max(y1,p.y); }
-    const zz=Math.max(canyonTotaleZ(),Math.min(1.7,Math.min(W/(x1-x0+300),H/(y1-y0+150))));
+    const zz=Math.max(bahnCanyonLang?1.0:canyonTotaleZ(),Math.min(1.7,Math.min(W/(x1-x0+300),H/(y1-y0+150))));
     return {x:(x0+x1)/2,y:(y0+y1)/2-24,z:zz};
   }
   function canyonFxZeichnen(A,dt){
@@ -61019,10 +61102,29 @@
       ctx.drawImage(im,(fr%sp)*cw,Math.floor(fr/sp)*ch,cw,ch,e.x-cw/2,e.y-ch/2,cw,ch);
       return true; });
   }
+  // Bild eines Gebiets-Satzes (Canyon/Eisfall/Halle); fehlt es (Halle ohne Wandfuss), nimmt der Canyon-Satz seinen Platz.
+  const canyonSatzBild=(g,teil)=>{ const n=CANYON_SAETZE[g][teil]; return (n&&canyonDa(n))?canyonBild[n]:null; };
+  // Requisit bodenbuendig mittig in Breite w (Hoehe im Seitenverhaeltnis) zeichnen
+  const canyonProp=(im,cx,unten,w)=>{ if(!im||!im.naturalWidth)return; const h=im.naturalHeight*w/im.naturalWidth; ctx.drawImage(im,cx-w/2,unten-h,w,h); };
+  // Gebiets-Anzeige des Fuehrenden fuer die Phase im HUD
+  const canyonGebietVon=(K)=>{ const q=K.pfad[Math.min(K.si,K.pfad.length-1)]; return q&&q.gs?q.gs:0; };
+  // Uebergaenge der langen Route zeichnen: Seilbruecke oben ueber die Luecke, Strickleiter links am naechsten Gebiet
+  function canyonUebergaengeZeichnen(){
+    for(let g=1;g<CANYON_LANG.N;g++){
+      const x0=(g-1)*CANYON_LANG.IX+652, y0=16, x1=g*CANYON_LANG.IX+100, y1=36;
+      const br=canyonSatzBild(g,"bruecke"), len=Math.hypot(x1-x0,y1-y0), n=Math.max(1,Math.round(len/(br?br.naturalWidth:160))), w=len/n, h=br?br.naturalHeight*w/br.naturalWidth:24;
+      ctx.save(); ctx.translate(x0,y0+4); ctx.rotate(Math.atan2(y1-y0,x1-x0));
+      for(let i=0;i<n;i++){ if(br)ctx.drawImage(br,i*w,-h*.4,w,h); else { ctx.fillStyle="#6b4a2b"; ctx.fillRect(i*w,0,w,4); } }
+      ctx.restore();
+      const le=canyonSatzBild(g,"leiter"), lx=x1, top=y1+6, bot=CANYON_BILD.FUSS-4;
+      ctx.strokeStyle="rgba(40,24,18,.55)"; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(lx-11,top); ctx.lineTo(lx-11,bot); ctx.moveTo(lx+11,top); ctx.lineTo(lx+11,bot); ctx.stroke();
+      if(le){ const lh=le.naturalHeight*(30/le.naturalWidth), m=Math.max(1,Math.round((bot-top)/lh)), eh=(bot-top)/m; for(let i=0;i<m;i++)ctx.drawImage(le,lx-15,top+i*eh,30,eh+1); }
+    }
+  }
   function zeichneCanyon(){
     if(!CANYON){ zeichneSpurt(); return; }
     canyonBilderLaden();
-    const A=canyonAnzeigeFuer(), WB=CANYON_BILD.B, WH=CANYON_BILD.H, BAND=CANYON_BILD.BAND, FUSS=CANYON_BILD.FUSS;
+    const A=canyonAnzeigeFuer(), WB=canyonWeltB(), WH=CANYON_BILD.H, BAND=CANYON_BILD.BAND, FUSS=CANYON_BILD.FUSS, LANG=bahnCanyonLang, NG=LANG?CANYON_LANG.N:1, IX=CANYON_LANG.IX;
     const uz=rennT*zeitFaktor();
     const dt=A.letzteUz==null?0:Math.max(0,Math.min(.1,uz-A.letzteUz)); A.letzteUz=uz;
     const roh=A.letzteUzRoh==null?1e9:uz-A.letzteUzRoh; A.letzteUzRoh=uz;
@@ -61039,7 +61141,7 @@
       const e=CANYON.ereignisse[A.gelesen++], K=CANYON.K.get(e.id), p=K?canyonBildOrt(K):{x:e.x/2,y:e.y/2};
       if(e.typ==="rangel"){ A.wackelBis=uz+0.45; for(let i=0;i<12;i++)A.teilchen.push({x:p.x+(Math.random()-.5)*16,y:p.y-4,vx:(Math.random()-.5)*40,vy:-8-Math.random()*16,g:50,t:0,l:.8,r:2.4,a:.6,f:"190,140,90",wachs:1}); }
       if(e.typ==="rutsch"||e.typ==="sturz"||e.typ==="fehlgriff")A.fx.push({art:"stein",x:p.x,y:p.y+10,t:0});
-      if(e.typ==="ziel"){ A.glocke.schwung=1; A.glocke.t=uz; A.wellen.push({r:8,a:.9}); A.fx.push({art:"glocke",x:CANYON_GLOCKE[0],y:CANYON_GLOCKE[1]-26,t:0}); }
+      if(e.typ==="ziel"){ A.glocke.schwung=1; A.glocke.t=uz; A.wellen.push({r:8,a:.9}); A.fx.push({art:"glocke",x:canyonGlocke()[0],y:canyonGlocke()[1]-26,t:0}); }
     }
     const z=A.kam.z;
     ctx.save();
@@ -61049,18 +61151,23 @@
     hg.addColorStop(0,"#3f6fb4"); hg.addColorStop(.45,"#8fb4d9"); hg.addColorStop(.75,"#f1c9a0"); hg.addColorStop(1,"#e7a274");
     ctx.fillStyle=hg; ctx.fillRect(0,0,W,H);
     // E1 Fernpanorama ueber die ganze Breite, weich gezogen, Parallax 0,08
+    // Gebiet der Kamera (lange Route: weiche Ueberblendung zwischen den Gebieten, sonst immer der Canyon)
+    const gKam=LANG?Math.max(0,Math.min(NG-1,(A.kam.x-396)/IX)):0, gA=Math.floor(gKam), gT=gKam-gA;
+    const gSaetze=LANG?(gT>0.02&&gA+1<NG?[[gA,1-gT*.0],[gA+1,gT]]:[[gA+(gT>.5?1:0),1]]):[[0,1]];
     if(canyonDa("panorama")){
       ctx.imageSmoothingEnabled=true; const pw=Math.max(W*1.2,400*z*2.2), ph=pw*224/400;
-      ctx.drawImage(canyonBild.panorama,W/2-pw/2-(A.kam.x-WB/2)*.08*z,H*.42-ph/2-(A.kam.y-300)*.06*z,pw,ph);
-      ctx.imageSmoothingEnabled=false;
+      for(const [gi,al] of gSaetze){ const pim=canyonSatzBild(gi,"pano")||canyonBild.panorama; ctx.globalAlpha=al;
+        ctx.drawImage(pim,W/2-pw/2-(A.kam.x-WB/2)*.08*z,H*.42-ph/2-(A.kam.y-300)*.06*z,pw,ph); }
+      ctx.globalAlpha=1; ctx.imageSmoothingEnabled=false;
     }
     const dg=ctx.createLinearGradient(0,H*.35,0,H); dg.addColorStop(0,"rgba(255,214,170,0)"); dg.addColorStop(1,"rgba(255,206,160,.5)");
     ctx.fillStyle=dg; ctx.fillRect(0,0,W,H);
     // E3 zweite Felsreihe (reihe_e3, 792 x 300), Parallax 0,45, links und rechts weitergefuehrt
     if(canyonDa("reihe_e3")){
-      const fz=z*.8, fx=W/2-(A.kam.x-WB/2)*.45*z, fy=H/2+(-60-A.kam.y)*z*.9;
-      ctx.imageSmoothingEnabled=true; ctx.globalAlpha=.9;
-      for(const i of [-1,0,1]){ ctx.save(); ctx.translate(fx+i*WB*fz,fy); if(i!==0)ctx.scale(-1,1); ctx.drawImage(canyonBild.reihe_e3,-WB*fz/2,0,WB*fz,300*fz); ctx.restore(); }
+      const RB=CANYON_BILD.B, fz=z*.8, fx=W/2-(A.kam.x-WB/2)*.45*z, fy=H/2+(-60-A.kam.y)*z*.9;
+      ctx.imageSmoothingEnabled=true;
+      for(const [gi,al] of gSaetze){ const rim=canyonSatzBild(gi,"reihe")||canyonBild.reihe_e3; ctx.globalAlpha=.9*al;
+        for(const i of (LANG?[-3,-2,-1,0,1,2,3]:[-1,0,1])){ ctx.save(); ctx.translate(fx+i*RB*fz,fy); if(i%2!==0)ctx.scale(-1,1); ctx.drawImage(rim,-RB*fz/2,0,RB*fz,300*fz); ctx.restore(); } }
       ctx.globalAlpha=1; ctx.imageSmoothingEnabled=false;
     }
     // Welt (Wandpixel)
@@ -61069,43 +61176,61 @@
     ctx.translate(W/2-A.kam.x*z+Math.sin(uz*61)*wk,H/2-A.kam.y*z+Math.cos(uz*53)*wk); ctx.scale(z,z);
     const bg=ctx.createLinearGradient(0,FUSS-4,0,FUSS+160); bg.addColorStop(0,"#b8672f"); bg.addColorStop(.25,"#8f4a24"); bg.addColorStop(1,"#3d1c14");
     ctx.fillStyle=bg; ctx.fillRect(-900,FUSS-2,WB+1800,300);
-    if(canyonDa("wand"))ctx.drawImage(canyonBild.wand,0,0,WB,WH);
-    else { ctx.fillStyle="#a8643a"; ctx.fillRect(0,20,WB,WH-20); }
-    if(canyonDa("wandfuss")){ ctx.drawImage(canyonBild.wandfuss,150,FUSS-50,400,57); ctx.drawImage(canyonBild.wandfuss,420,FUSS-44,400,57); }
+    for(let g=0;g<NG;g++){ const wim=canyonSatzBild(g,"wand")||(canyonDa("wand")?canyonBild.wand:null), ox=g*IX;
+      if(wim)ctx.drawImage(wim,ox,0,CANYON_BILD.B,WH);
+      else { ctx.fillStyle="#a8643a"; ctx.fillRect(ox,20,CANYON_BILD.B,WH-20); }
+      const fim=canyonSatzBild(g,"fuss")||(g===0?null:null);
+      if(g===0){ if(canyonDa("wandfuss")){ ctx.drawImage(canyonBild.wandfuss,150,FUSS-50,400,57); ctx.drawImage(canyonBild.wandfuss,420,FUSS-44,400,57); } }
+      else if(fim){ ctx.drawImage(fim,ox+150,FUSS-50,400,57); ctx.drawImage(fim,ox+420,FUSS-44,400,57); }
+    }
     // Griffe: je Kletterer-Linie in der Farbe seines Weges (Einstiegswand), dazu Kraft-, Technik- und Ausdauerweg
     const griffLinie=(ax,ay,bx,by,n,blatt,saat)=>{ if(!canyonDa(blatt))return; let a=saat;
       for(let i=0;i<n;i++){ a=(Math.imul(a,1664525)+1013904223)>>>0; const q=(i+.5)/n, c=a%8;
         ctx.drawImage(canyonBild[blatt],(c%4)*32,Math.floor(c/4)*32,32,32,ax+(bx-ax)*q-6+((a>>>8)%7)-3,ay+(by-ay)*q-6,12,12); } };
     const alle=LAEUFER.map(u=>CANYON.K.get(u.id)).filter(Boolean);
-    for(const K of alle)if(!K.kamin)griffLinie(canyonBandX(K.sx),FUSS-14,canyonBandX(K.sx),BAND+10,6,CANYON_WEG_GRIFFE[K.wegStart],K.u.id*977+13);
-    griffLinie(620,290,620,212,3,"canyon_griffe_rot",5); griffLinie(612,198,512,190,5,"canyon_griffe_rot",7);
-    griffLinie(484,170,500,80,4,"canyon_griffe_rot",9); griffLinie(770,290,770,212,3,"canyon_griffe_gelb",11);
-    griffLinie(302,290,304,186,4,"canyon_griffe_blau",3);
+    for(let g=0;g<NG;g++){ const ox=g*IX, gr=CANYON_SAETZE[g].griffe, gl=(a,b,c,d,n,k,sa)=>griffLinie(a+ox,b,c+ox,d,n,gr[k]||CANYON_WEG_GRIFFE[k],sa+g*31);
+      if(g===0){ for(const K of alle)if(!K.kamin)griffLinie(canyonBandX(K.sx),FUSS-14,canyonBandX(K.sx),BAND+10,6,CANYON_WEG_GRIFFE[K.wegStart],K.u.id*977+13); }
+      else for(const K of alle){ const wg=K.weg; if(wg==="technik"&&CANYON_P.kaminStart)continue; const lx=canyonBandX(canyonLaneSx(K,false)); griffLinie(lx+ox,FUSS-14,lx+ox,BAND+10,6,gr[wg]||CANYON_WEG_GRIFFE[wg],K.u.id*977+13+g*57); }
+      gl(620,290,620,212,3,"kraft",5); gl(612,198,512,190,5,"kraft",7);
+      gl(484,170,500,80,4,"kraft",9); gl(770,290,770,212,3,"ausdauer",11);
+      gl(302,290,304,186,4,"technik",3);
+    }
     // Requisiten hinter den Figuren
     if(canyonDa("canyon_kiefer"))ctx.drawImage(canyonBild.canyon_kiefer,8,BAND-73,48,75);
     if(canyonDa("canyon_rastpodest_schraeg")){ const rx=canyonBandX(470); ctx.drawImage(canyonBild.canyon_rastpodest_schraeg,rx-30,BAND-40,60,43); }
     if(canyonDa("canyon_wegweiser"))ctx.drawImage(canyonBild.canyon_wegweiser,410,BAND-34,84,36);
     if(canyonDa("canyon_strickleiter"))ctx.drawImage(canyonBild.canyon_strickleiter,753,64,35,120);
     if(canyonDa("canyon_startbogen"))ctx.drawImage(canyonBild.canyon_startbogen,canyonBandX(555)-63,FUSS-80,126,80);
+    for(let g=1;g<NG;g++){ const ox=g*IX;   // Gebiete 2 und 3: dieselben Stellen, eigene Requisiten
+      canyonProp(canyonSatzBild(g,"baum"),ox+30,BAND+2,36);
+      canyonProp(canyonSatzBild(g,"rast"),ox+canyonBandX(470),BAND+3,60);
+      canyonProp(canyonSatzBild(g,"wegw"),ox+452,BAND+2,84);
+      canyonProp(canyonSatzBild(g,"leiter"),ox+770,184,32);
+      canyonProp(canyonSatzBild(g,"start"),ox+canyonBandX(555),FUSS,126);
+    }
     if(aDa("climbing_kreidebeutel"))ctx.drawImage(aBild.climbing_kreidebeutel,636,BAND-21,16,21);
     if(aDa("climbing_seilsack")){ ctx.drawImage(aBild.climbing_seilsack,120,FUSS-26,30,26); ctx.drawImage(aBild.climbing_seilsack,330,FUSS-26,30,26); }
     // Routen dezent in ihrer Farbe, Ueberholbuchten gold
     ctx.lineWidth=1.6; ctx.lineCap="round"; ctx.setLineDash([2,6]); ctx.globalAlpha=.5;
     const wegLinie=(farbe,pkt)=>{ ctx.strokeStyle=farbe; ctx.beginPath(); pkt.forEach((q,i)=>{ const b=canyonBildPunkt(q[0],q[1]); i?ctx.lineTo(b[0],b[1]-10):ctx.moveTo(b[0],b[1]-10); }); ctx.stroke(); };
-    wegLinie(CANYON_WEG_FARBE.kraft,[[915,352],[1180,352],[1180,228],[1014,206],[998,150],[1040,84],[1075,60],[1200,46],[1328,14]]);
-    wegLinie(CANYON_WEG_FARBE.technik,[[915,352],[911,205],[915,104],[886,52],[1062,58],[1075,60]]);
-    wegLinie(CANYON_WEG_FARBE.ausdauer,[[915,352],[1512,352],[1516,186],[1512,64],[1420,34],[1348,14]]);
-    wegLinie("#f0c35a",[[720,352],[738,296],[808,296],[828,352]]);
+    for(let g=0;g<NG;g++){ const dx=g*CANYON_LANG.DX, sh=(L)=>L.map(q=>[q[0]+dx,q[1]]);
+    wegLinie(CANYON_WEG_FARBE.kraft,sh([[915,352],[1180,352],[1180,228],[1014,206],[998,150],[1040,84],[1075,60],[1200,46],[1328,14]]));
+    wegLinie(CANYON_WEG_FARBE.technik,sh([[915,352],[911,205],[915,104],[886,52],[1062,58],[1075,60]]));
+    wegLinie(CANYON_WEG_FARBE.ausdauer,sh([[915,352],[1512,352],[1516,186],[1512,64],[1420,34],[1348,14]]));
+    wegLinie("#f0c35a",sh([[720,352],[738,296],[808,296],[828,352]])); }
     ctx.setLineDash([]); ctx.globalAlpha=1;
-    for(const b of CANYON_P.buchten){ const x0=canyonBandX(b[0]), x1=canyonBandX(b[1]); ctx.fillStyle="rgba(240,195,90,.25)"; ctx.fillRect(x0,BAND+2,x1-x0,3); }
+    for(let g=0;g<NG;g++)for(const b of CANYON_P.buchten){ const x0=canyonBandX(b[0])+g*IX, x1=canyonBandX(b[1])+g*IX; ctx.fillStyle="rgba(240,195,90,.25)"; ctx.fillRect(x0,BAND+2,x1-x0,3); }
+    if(LANG)canyonUebergaengeZeichnen();
     const sichten=new Map(alle.map(K=>[K,canyonSicht(K,uz)]));
     // Seile: vom Wandfuss ueber jeden passierten Knoten bis zur Huefte (zeichnet den Weg nach)
     ctx.lineWidth=1; ctx.lineJoin="round";
     for(const K of alle){
       const p=sichten.get(K);
       ctx.strokeStyle=K.u.seite===0?"rgba(250,180,90,.38)":(K.u.seite===1?"rgba(110,200,225,.38)":"rgba(200,200,200,.32)");
-      ctx.beginPath(); let [lx,ly]=canyonBildPunkt(K.sx,CANYON_WELT.BODEN); ctx.moveTo(lx,ly+2);
-      for(let i=0;i<Math.min(K.si,K.pfad.length);i++){ const s=K.pfad[i], b=canyonBildPunkt(s.bx,s.by);
+      // lange Route: das Seil beginnt am Fuss des Gebiets, in dem der Kletterer gerade ist
+      let i0=0; if(LANG){ const cg=canyonGebietVon(K); if(cg>0)i0=Math.max(0,K.pfad.findIndex(q=>q.gs===cg&&q.typ==="boden")); }
+      ctx.beginPath(); let [lx,ly]=i0?canyonBildPunkt(K.pfad[i0].ax,K.pfad[i0].ay):canyonBildPunkt(K.sx,CANYON_WELT.BODEN); ctx.moveTo(lx,ly+2);
+      for(let i=i0;i<Math.min(K.si,K.pfad.length);i++){ const s=K.pfad[i], b=canyonBildPunkt(s.bx,s.by);
         if(s.typ==="boden"){ ctx.moveTo(b[0],b[1]); lx=b[0]; ly=b[1]; continue; }
         ctx.quadraticCurveTo((lx+b[0])/2,(ly+b[1])/2+Math.min(6,Math.abs(b[0]-lx)*.04),b[0],b[1]-9); lx=b[0]; ly=b[1]-9; }
       ctx.quadraticCurveTo((lx+p.x)/2,(ly+p.hy)/2+4,p.x,p.hy); ctx.stroke();
@@ -61122,14 +61247,15 @@
       ctx.beginPath(); ctx.moveTo(pa.x,pa.hy); ctx.quadraticCurveTo((pa.x+pb.x)/2,(pa.hy+pb.hy)/2+hang,pb.x,pb.hy); ctx.stroke(); ctx.setLineDash([]);
     }
     if(canyonDa("canyon_seilbruecke"))ctx.drawImage(canyonBild.canyon_seilbruecke,374,40,150,26);
+    for(let g=1;g<NG;g++)canyonProp(canyonSatzBild(g,"bruecke"),g*IX+449,66,150);
     // Glocke
     A.glocke.schwung*=Math.exp(-dt*1.6);
-    ctx.save(); ctx.translate(CANYON_GLOCKE[0],CANYON_GLOCKE[1]-58); ctx.fillStyle="#3b2216"; ctx.fillRect(-2,6,4,56);
+    ctx.save(); ctx.translate(canyonGlocke()[0],canyonGlocke()[1]-58); ctx.fillStyle="#3b2216"; ctx.fillRect(-2,6,4,56);
     ctx.rotate(Math.sin((uz-A.glocke.t)*13)*A.glocke.schwung*.5);
     if(canyonDa("canyon_glocke"))ctx.drawImage(canyonBild.canyon_glocke,-17,-4,34,37); else { ctx.fillStyle="#d8a640"; ctx.beginPath(); ctx.arc(0,14,11,Math.PI,0); ctx.fill(); }
     ctx.restore();
     A.wellen=A.wellen.filter(w=>{ w.r+=dt*60; w.a-=dt*.9; if(w.a<=0)return false;
-      ctx.strokeStyle="rgba(255,225,130,"+w.a+")"; ctx.lineWidth=1.6; ctx.beginPath(); ctx.arc(CANYON_GLOCKE[0],CANYON_GLOCKE[1]-40,w.r,0,7); ctx.stroke(); return true; });
+      ctx.strokeStyle="rgba(255,225,130,"+w.a+")"; ctx.lineWidth=1.6; ctx.beginPath(); ctx.arc(canyonGlocke()[0],canyonGlocke()[1]-40,w.r,0,7); ctx.stroke(); return true; });
     // Figuren (von oben nach unten)
     for(const K of [...alle].sort((a,b)=>sichten.get(a).y-sichten.get(b).y))canyonFigur(K,sichten.get(K),A,uz);
     canyonFxZeichnen(A,dt);
@@ -61194,17 +61320,18 @@
     ctx.fillText("WARTEN "+CANYON.warteJetzt+(lang>0?" · "+(lang/CANYON_P.tempo*zeitFaktor()).toFixed(1)+" s":""),kx+kw-8,ob+11);
     }
     // Routen-Inset: ganze Wand, drei Wege, Punkt je Kletterer, Bildausschnitt
-    const ih=120, iw=ih*CANYON_BILD.B/CANYON_BILD.H, ix=W-iw-10, iy=H-ih-12, is=ih/CANYON_BILD.H;
+    const ih=bahnCanyonLang?84:120, iw=ih*canyonWeltB()/CANYON_BILD.H, ix=W-iw-10, iy=H-ih-12, is=ih/CANYON_BILD.H;
     ctx.fillStyle="rgba(9,12,18,.78)"; ctx.fillRect(ix-4,iy-4,iw+8,ih+8);
     ctx.fillStyle="#6f95c4"; ctx.fillRect(ix,iy,iw,ih);
     ctx.imageSmoothingEnabled=true;
-    if(canyonDa("wand"))ctx.drawImage(canyonBild.wand,ix,iy,iw,ih);
+    for(let g=0;g<(bahnCanyonLang?CANYON_LANG.N:1);g++){ const wim=canyonSatzBild(g,"wand")||(canyonDa("wand")?canyonBild.wand:null); if(wim)ctx.drawImage(wim,ix+g*CANYON_LANG.IX*is,iy,CANYON_BILD.B*is,ih); }
     ctx.fillStyle="rgba(9,12,18,.3)"; ctx.fillRect(ix,iy,iw,ih);
     ctx.lineWidth=1.2;
     const inset=(farbe,pkt)=>{ ctx.strokeStyle=farbe; ctx.beginPath(); pkt.forEach((q,i)=>{ const b=canyonBildPunkt(q[0],q[1]); i?ctx.lineTo(ix+b[0]*is,iy+b[1]*is):ctx.moveTo(ix+b[0]*is,iy+b[1]*is); }); ctx.stroke(); };
-    inset(CANYON_WEG_FARBE.kraft,[[915,352],[1180,352],[1180,228],[1014,206],[998,150],[1040,84],[1075,60],[1200,46],[1328,14]]);
-    inset(CANYON_WEG_FARBE.technik,[[915,352],[911,205],[915,104],[886,52],[1062,58],[1075,60]]);
-    inset(CANYON_WEG_FARBE.ausdauer,[[915,352],[1512,352],[1516,186],[1512,64],[1420,34],[1348,14]]);
+    for(let g=0;g<(bahnCanyonLang?CANYON_LANG.N:1);g++){ const dx=g*CANYON_LANG.DX, sh=(L)=>L.map(q=>[q[0]+dx,q[1]]);
+    inset(CANYON_WEG_FARBE.kraft,sh([[915,352],[1180,352],[1180,228],[1014,206],[998,150],[1040,84],[1075,60],[1200,46],[1328,14]]));
+    inset(CANYON_WEG_FARBE.technik,sh([[915,352],[911,205],[915,104],[886,52],[1062,58],[1075,60]]));
+    inset(CANYON_WEG_FARBE.ausdauer,sh([[915,352],[1512,352],[1516,186],[1512,64],[1420,34],[1348,14]])); }
     for(const K of alle){ const p=sichten.get(K); ctx.fillStyle="#0b0e14"; ctx.fillRect(ix+p.x*is-2.5,iy+p.y*is-5,5,5); ctx.fillStyle=bahnSeitenFarbe(K.u.seite); ctx.fillRect(ix+p.x*is-1.5,iy+p.y*is-4,3,3); }
     const hw=W/2/A.kam.z*is, hh=H/2/A.kam.z*is;
     ctx.strokeStyle="rgba(244,230,196,.95)"; ctx.lineWidth=1;
@@ -61254,18 +61381,18 @@
     return canyonKam.modus==="totale"?"Totale":"Regie";
   }
   // Totale: die ganze Wand mit Wandfuss und Grat, so gross, wie Breite UND Hoehe es zulassen.
-  const canyonTotaleZiel=()=>({x:CANYON_BILD.B/2, y:CANYON_BILD.H/2-15, z:Math.min(H/(CANYON_BILD.H+150),W/(CANYON_BILD.B+260))});
+  const canyonTotaleZiel=()=>({x:canyonWeltB()/2, y:CANYON_BILD.H/2-15, z:Math.min(H/(CANYON_BILD.H+150),W/(canyonWeltB()+260))});
   function canyonFolgenZiel(){
     const K=canyonKamFolgK(); if(!K)return null;
-    if(K.ziel!=null)return {x:CANYON_GLOCKE[0],y:CANYON_GLOCKE[1]+34,z:1.8};
+    if(K.ziel!=null)return {x:canyonGlocke()[0],y:canyonGlocke()[1]+34,z:1.8};
     const p=canyonBildOrt(K);
     return {x:p.x,y:p.y-24,z:1.9};
   }
 
   // ---------- HUD-Profil "climbing" (s. HUD_PROFIL.climbing) ----------
-  const CANYON_ORT_TXT={boden:"Anlauf",wand:"Wand",kamin:"Kamin",band:"Band",block:"Engstelle",dach:"Dach",lippe:"Lippe",grat:"Grat",bruecke:"Brücke",leiter:"Leiter"};
+  const CANYON_ORT_TXT={boden:"Anlauf",wand:"Wand",kamin:"Kamin",band:"Band",block:"Engstelle",dach:"Dach",lippe:"Lippe",grat:"Grat",bruecke:"Brücke",leiter:"Leiter",abstieg:"Abseilen"};
   const CANYON_ZUSTAND_TXT={rast:"Rast",rutsch:"Im Seil",sturz:"Im Seil",fehlgriff:"Fehlgriff",wackel:"Wankt",rangelt:"Rangelt",zieht:"Zieht",umplan:"Wechselt"};
-  const CANYON_PHASE_TXT={boden:"Einstieg",kamin:"Kamin",band:"Quergang am Band",block:"Engstelle",dach:"Überhang · Dach",lippe:"An der Lippe",grat:"Gipfelgrat",bruecke:"Seilbrücke",leiter:"Leiter"};
+  const CANYON_PHASE_TXT={boden:"Einstieg",kamin:"Kamin",band:"Quergang am Band",block:"Engstelle",dach:"Überhang · Dach",lippe:"An der Lippe",grat:"Gipfelgrat",bruecke:"Seilbrücke",leiter:"Leiter",abstieg:"Abseilen"};
   const CANYON_WEG_SATZ={
     kraft:"Kraftweg: unter dem Dach hangeln, an der Lippe eine Kraftprobe. Kürzer, zehrt aber am meisten Puste.",
     technik:"Technikweg: im Kamin stemmen (kostet kaum Puste), dann die Seilbrücke – eine Kopfprobe.",
@@ -61284,8 +61411,11 @@
     const f=canyonHudReihe().map(u=>CANYON.K.get(u.id)).find(K=>K&&K.ziel==null);
     if(!f)return "Glocke";
     const s=f.pfad[Math.min(f.si,f.pfad.length-1)];
-    if(s.typ==="wand")return f.si<2?"Einstiegswand":"Ausstieg";
-    return CANYON_PHASE_TXT[s.typ]||"Wand";
+    // lange Route: das Gebiet des Fuehrenden steht vorn ("Eisfall · Kamin"), auf den Uebergaengen "Zum Eisfall"
+    const gp=bahnCanyonLang?(s.ueb?"Zum "+CANYON_GEBIET_NAME[s.gs||0]:CANYON_GEBIET_NAME[s.gs||0]+" · "):"";
+    if(s.ueb)return gp+" · "+(CANYON_PHASE_TXT[s.typ]||"");
+    if(s.typ==="wand")return gp+(f.si<2||(s.gs&&f.pfad[f.si-1]&&f.pfad[f.si-1].typ==="boden")?"Einstiegswand":"Ausstieg");
+    return gp+(CANYON_PHASE_TXT[s.typ]||"Wand");
   }
   // Dieselbe Zeichenkette wie #clock (updateHudBahn), dazu die Phase im Periodenfeld.
   function canyonHudUhr(){ return {per:canyonHudPhase(), uhr:canyonUhrText(rennT*zeitFaktor())}; }
@@ -63967,7 +64097,7 @@
   // Band 1-3 Figurenhoehen/s (Median 0,44) -- der saubere Weg ist ein laengerer Kurs (Vorschlag 5.11 der Doku), dann zurueck auf 2.
   // SPIELDAUER RUNDE 2 (29.11., docs/design/spieldauer-runde2-29-11.md): Takeshi zurueck auf 2 -- die Dauer kommt seitdem aus dem
   // laengeren Kurs (Stempel `takeshiKurs`, s. TK_KURS_KONSTANTE), nicht mehr aus der Zeitlupe.
-  const ANZEIGE_BREMSE={"takeshis-castle":2, climbing:1.7};
+  const ANZEIGE_BREMSE={"takeshis-castle":2};   // Climbing-Bremse 1,7 entfaellt (30.11., Chris: keine Zeitlupe, die die Dauer fuellt)
   // Nur das Format, das gemessen wurde: Spurt klassisch (Hatz/HYROX haben eigene Dauer-Ziele, E2) und Climbing Canyon (das
   // alte Format bleibt wie es war). Battlefield bekommt keine Bremse: das Pod-Format (Ziel 3:30) laeuft unter derselben Disziplin.
   const anzeigeBremse=()=>{
@@ -64081,6 +64211,7 @@
   const BAHN_RESTRAFFER=3, BAHN_RESTRAFFER_NACH_SEK=4;
   let bahnRafferGemeldetFuer=null;
   function bahnRestRaffer(){
+    if(true)return 1;   // 30.11. (Chris): kein Zeitraffer nach dem ersten Ziel, man sieht allen bis oben zu
     if(done||!istBahn(disc)||!BA().climbing)return 1;
     let erstes=null;
     for(const u of LAEUFER)if(u.fertig!=null&&!u.raus&&(erstes==null||u.fertig<erstes))erstes=u.fertig;
@@ -73702,7 +73833,7 @@
       hyroxCamStationIdx, hyroxCamNaechsterSchnitt, hyroxCamGruppe,
       // HALLENRUNDE (Stufe 2, Design-Dokument 7.9): `hyroxCamZiel` und `HYROX_WEG`
       // mitnehmen -- dieselbe Begruendung wie bei den Hyrox-Feldern direkt darueber.
-      hyroxCamZiel, HYROX_WEG, bahnCanyonAktiv, CANYON,
+      hyroxCamZiel, HYROX_WEG, bahnCanyonAktiv, bahnCanyonLang, CANYON,
       // ZEITFAHREN-STRECKE (28.11.): die Regel des sichtbaren Rennens, sonst saehe es nach einem Messlauf die andere Strecke.
       bahnZfStrecke,
       // TAKESHI-KURS (29.11.): ebenso der Kurs des sichtbaren Rennens (Route, Fallen, Faktor).
@@ -73715,7 +73846,7 @@
     hyroxCamStationIdx=a.hyroxCamStationIdx??-1; hyroxCamNaechsterSchnitt=a.hyroxCamNaechsterSchnitt??0;
     hyroxCamGruppe=a.hyroxCamGruppe??null;
     hyroxCamZiel=a.hyroxCamZiel??null; HYROX_WEG=a.HYROX_WEG??HYROX_WEG;
-    bahnCanyonAktiv=!!a.bahnCanyonAktiv; CANYON=a.CANYON??null;
+    bahnCanyonAktiv=!!a.bahnCanyonAktiv; bahnCanyonLang=!!a.bahnCanyonLang; CANYON=a.CANYON??null;
     bahnZfStrecke=a.bahnZfStrecke||ZF_STRECKE_KONSTANTE.alt;
     bahnTkKurs=a.bahnTkKurs||TK_KURS_KONSTANTE.alt; bahnTkArt=a.bahnTkArt||null;
     fortschrittVerlauf=a.fortschrittVerlauf; letzterBuehneBahnGrossT=a.letzterBuehneBahnGrossT;
@@ -75641,6 +75772,11 @@
         tief(CANYON_P,neu);
       }
       return JSON.parse(JSON.stringify(CANYON_P));
+    },
+    climbingRoute:(r)=>{
+      const vorher=CANYON_ROUTE_EXPLIZIT;
+      CANYON_ROUTE_EXPLIZIT=(r==="kurz"||r==="lang")?r:null;
+      return vorher;
     },
     canyonMessung:()=>canyonLetzteMessung?JSON.parse(JSON.stringify(canyonLetzteMessung)):null,
     canyonZeitDehnung:()=>CANYON_ZEIT_DEHNUNG,

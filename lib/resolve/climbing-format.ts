@@ -44,6 +44,7 @@ import { WERTUNGS_MODUS_BEIDE, wertungsModusUmschlag, type WertungsModus } from 
 import { kampfRegelFuer, type KampfRegel } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeFuer, type ZeitfahrenStrecke } from "@/lib/resolve/zeitfahren-strecke";
 import { takeshiKursFuer, type TakeshiKurs } from "@/lib/resolve/takeshi-kurs";
+import { climbingRouteFuer, type ClimbingRoute } from "@/lib/resolve/climbing-route";
 import { buehneInhaltFuer, buehneInhaltUmschlagAlle, type BuehneInhaltRegel } from "@/lib/resolve/buehne-inhalt";
 
 export type ClimbingFormat = "standard" | "canyon";
@@ -186,6 +187,8 @@ export type ArenaFormatByDisciplineId = {
   kampf?: KampfRegel;
   /** ZEITFAHREN-STRECKE (28.11., lib/resolve/zeitfahren-strecke.ts): lange Strecke und groesserer Startabstand ("alt" | "lang"). */
   zeitfahrenStrecke?: ZeitfahrenStrecke;
+  /** CLIMBING-ROUTE (30.11., lib/resolve/climbing-route.ts): die lange Route in drei Gebieten oder die eine Canyon-Wand ("kurz" | "lang"). */
+  climbingRoute?: ClimbingRoute;
   /** TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): laengerer Parcours mit mehr Fallen ("alt" | "lang"). */
   takeshiKurs?: TakeshiKurs;
   /** BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): drei Auftrittsrunden ("neu") oder eine ("alt"). */
@@ -215,6 +218,7 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof kampfRegelFuer>[0] &
     Parameters<typeof zeitfahrenStreckeFuer>[0] &
     Parameters<typeof takeshiKursFuer>[0] &
+    Parameters<typeof climbingRouteFuer>[0] &
     Parameters<typeof buehneInhaltFuer>[0],
   matchdayId: string | null | undefined,
   disziplin: string | null | undefined,
@@ -231,7 +235,7 @@ function arenaFormatOhneModus(
   matchdayId: string | null | undefined,
   disziplin: string | null | undefined,
 ): ArenaFormatByDisciplineId | undefined {
-  if (disziplin === "climbing") return { climbing: climbingFormatFuer(gameState, matchdayId) };
+  if (disziplin === "climbing") return { climbing: climbingFormatFuer(gameState, matchdayId), climbingRoute: climbingRouteFuer(gameState, matchdayId) };
   if (disziplin === "tdm" || disziplin === "mini-dm") return { kampf: kampfRegelFuer(gameState, matchdayId) };
   if (disziplin === "hockey") return { hockey: hockeyFormatFuer(gameState, matchdayId), ...hockeyModusUmschlag(gameState, matchdayId) };
   if (disziplin === "basketball") return { basketball: basketballFormatFuer(gameState, matchdayId), ...basketballFormatUmschlag(gameState, matchdayId) };
@@ -253,6 +257,7 @@ function arenaFormatOhneModus(
   if (disziplin === "alle") {
     return {
       climbing: climbingFormatFuer(gameState, matchdayId),
+      climbingRoute: climbingRouteFuer(gameState, matchdayId),
       hockey: hockeyFormatFuer(gameState, matchdayId),
       ...hockeyModusUmschlag(gameState, matchdayId),
       basketball: basketballFormatFuer(gameState, matchdayId),

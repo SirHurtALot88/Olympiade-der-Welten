@@ -58,6 +58,7 @@ import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
 import { kampfAnkerVariante, kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeAnkerVariante } from "@/lib/resolve/zeitfahren-strecke";
 import { takeshiKursAnkerVariante } from "@/lib/resolve/takeshi-kurs";
+import { climbingRouteAnkerVariante } from "@/lib/resolve/climbing-route";
 import { buehneInhaltAnkerVariante } from "@/lib/resolve/buehne-inhalt";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { hockeyFormatFuer } from "@/lib/resolve/hockey-rollen";
@@ -1457,7 +1458,10 @@ export function buildLegacyMatchdayResolvePreview(
                       : // TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): Pod-Spieltag auf dem alten Kurs -> alte Anker.
                         takeshiKursAnkerVariante(base.gameState, disciplineId) === "kursAlt"
                         ? "kursAlt"
-                        : "standard",
+                        : // CLIMBING-ROUTE (30.11., lib/resolve/climbing-route.ts): Spieltag auf der kurzen Canyon-Wand -> alte Anker.
+                          climbingRouteAnkerVariante(base.gameState, disciplineId) === "routeKurz"
+                          ? "routeKurz"
+                          : "standard",
       });
     }
 
