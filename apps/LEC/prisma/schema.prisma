@@ -414,6 +414,19 @@ model ShopOrderItem {
   @@index([articleId])
 }
 
+/// Einkaufspreis einer Bestellposition von Hand (Chris, 30.11.): zum Beispiel Karten aus dem Display ohne eigenen Einkauf.
+/// Getrennt von ShopOrderItem, weil die Positionen bei jedem Billbee-Abruf neu geschrieben werden; Schluessel = Bestellnummer + Titel.
+model OrderEk {
+  id        String   @id @default(cuid())
+  orderRef  String
+  title     String
+  /// EK je Stueck in EUR, 0 erlaubt (kostet nichts).
+  ek        Float
+  createdAt DateTime @default(now())
+
+  @@unique([orderRef, title])
+}
+
 /// Kleine Einstellungen als Schluessel/Wert (JSON), zum Beispiel die eBay-Gebuehrenaktion.
 model AppSetting {
   key   String @id
