@@ -8,11 +8,11 @@
   300
  ],
  "pruefungen": {
-  "dauerSek": 216,
+  "dauerSek": 215,
   "imBand": true,
   "simProSekunde": 1,
   "zeitSpruenge": [],
-  "pausenSekunden": 31,
+  "pausenSekunden": 30,
   "zeigerBewegtInPause": 0,
   "uhrZaehltInPauseWeiter": true,
   "tafeln": [
@@ -81,7 +81,7 @@
   {
    "datei": "speed-schach-k6-1920-tafel-9.jpg",
    "tafel": "Brett 5 · nach Partie 1 von 3",
-   "v": 155
+   "v": 154
   },
   {
    "datei": "speed-schach-k6-1920-tafel-10.jpg",
@@ -91,12 +91,12 @@
   {
    "datei": "speed-schach-k6-1920-tafel-11.jpg",
    "tafel": "Brett 6 · nach Partie 1 von 3",
-   "v": 191
+   "v": 190
   },
   {
    "datei": "speed-schach-k6-1920-tafel-12.jpg",
    "tafel": "Brett 6 · nach Partie 2 von 3",
-   "v": 204
+   "v": 202
   },
   {
    "datei": "speed-schach-k6-1920-ende.jpg",

@@ -8,20 +8,11 @@
   300
  ],
  "pruefungen": {
-  "dauerSek": 241,
+  "dauerSek": 244,
   "imBand": true,
   "simProSekunde": 1,
-  "zeitSpruenge": [
-   {
-    "v": 1,
-    "dt": 1.68
-   },
-   {
-    "v": 121,
-    "dt": 1.6
-   }
-  ],
-  "pausenSekunden": 7,
+  "zeitSpruenge": [],
+  "pausenSekunden": 8,
   "zeigerBewegtInPause": 0,
   "uhrZaehltInPauseWeiter": true,
   "tafeln": [
@@ -41,17 +32,17 @@
   {
    "datei": "showcase-k6-1920-tafel-1.jpg",
    "tafel": "Zwischenstand nach Runde 1 von 4",
-   "v": 58
+   "v": 59
   },
   {
    "datei": "showcase-k6-1920-tafel-2.jpg",
    "tafel": "Zwischenstand nach Runde 2 von 4",
-   "v": 120
+   "v": 121
   },
   {
    "datei": "showcase-k6-1920-tafel-3.jpg",
    "tafel": "Zwischenstand nach Runde 3 von 4",
-   "v": 181
+   "v": 183
   },
   {
    "datei": "showcase-k6-1920-ende.jpg",

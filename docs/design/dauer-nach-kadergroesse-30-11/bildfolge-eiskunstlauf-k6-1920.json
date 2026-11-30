@@ -8,11 +8,11 @@
   300
  ],
  "pruefungen": {
-  "dauerSek": 256,
+  "dauerSek": 254,
   "imBand": true,
   "simProSekunde": 0.741,
   "zeitSpruenge": [],
-  "pausenSekunden": 7,
+  "pausenSekunden": 8,
   "zeigerBewegtInPause": 0,
   "uhrZaehltInPauseWeiter": true,
   "tafeln": [
@@ -36,7 +36,7 @@
   {
    "datei": "eiskunstlauf-k6-1920-tafel-2.jpg",
    "tafel": "Zwischenstand nach Programm 2 von 3",
-   "v": 170
+   "v": 168
   },
   {
    "datei": "eiskunstlauf-k6-1920-ende.jpg",
