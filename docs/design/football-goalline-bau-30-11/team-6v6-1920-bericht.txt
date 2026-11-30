@@ -1,2 +1,8 @@
-
+team-6v6-1920-stand.jpg  t=24.90  Stand 0 : 0  Uhr Serie 1 von 10 · 4. Versuch
+team-6v6-1920-touchdown.jpg  t=52.20  Stand 0 : 1  Uhr Serie 2 von 10 · 4. Versuch
+team-6v6-1920-aufstellen.jpg  t=63.60  Stand 0 : 1  Uhr Serie 3 von 10 · 2. Versuch
+team-6v6-1920-kontakt.jpg  t=65.00  Stand 0 : 1  Uhr Serie 3 von 10 · 2. Versuch
+team-6v6-1920-lauf.jpg  t=65.80  Stand 0 : 1  Uhr Serie 3 von 10 · 2. Versuch
+team-6v6-1920-wechsel.jpg  t=83.30  Stand 0 : 1  Uhr Serie 4 von 10 · 1. Versuch
+team-6v6-1920-ende.jpg  t=225.00  Stand 1 : 5  Uhr Goal-Line-Stand · Ende
 Seitenfehler: []

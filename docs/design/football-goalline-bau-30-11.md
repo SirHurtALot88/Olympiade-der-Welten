@@ -71,6 +71,7 @@ Ursachen und Korrekturen (alles reine Anzeige, **FOOTBALL-GOALLINE `3d63231f0fdf
 zwischen zwei Verteidiger-Lanes (halber Lane-Abstand zur Seite seiner Startlane). **Bewusster Kontaktversatz:** Block-Paare stehen im Kontakt 0,45 Yard (≈ 31 px) auseinander, Läufer und Tackler
 ebenso — sie berühren sich, stehen nie auf demselben Pixel. (3) **Mindestdauer 188 s** (`minDauer`): ist die Partie kürzer, wird die Pause beim Wechsel jeder Serie verlängert (reine Anzeigezeit,
 `rr()` und Wertung bleiben unberührt). Die Rolle ist sichtbar: Läufer mit gelbem Ring, Name mit „►“; Angreifer-Namen links, Verteidiger-Namen rechts der Figur.
+**Fläche (Chris-Rückmeldung 30.11.):** Torlinie bei 78 % der Breite, 1 Yard = 10 % der Breite (vorher 7 %; sichtbar sind rund 7,4 Yard vor der Linie plus Endzone), Figuren 1,15-fach, Läufer-Backfield 2,2 Yard, Gassen von 28 % bis 76 % der Höhe (oberer Rand frei vom Stand-Banner, unterer vom Steuerband). Danach Zittern 169 (1 bis 30 je Spiel), Stapel < 6 px 0,44 %. Bilder neu aufgenommen (1920 komplett, 2560, 1710, 2v2).
 Zahlen nachher: `bewegungs-sonde-nachher.json`, vorher: `bewegungs-sonde.json`.
 
 Mockup gibt es nicht (Konzept nur als Text); fehlt: PixelLab-Requisiten (Guthaben abgelaufen, Torstange und Linien sind Canvas), Regel-Blatt, Einsatzlisten-Hinweis.

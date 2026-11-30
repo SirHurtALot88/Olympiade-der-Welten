@@ -14576,9 +14576,9 @@
     return o;
   }
   // ---- Bildschirm: Angriff immer nach rechts, Torlinie bei GF_XG, ein Yard = GF_YPX Pixel. Seitenlinien unter dem HUD-Band.
-  const GF_XG=()=>W*0.80, GF_YPX=()=>W*0.07;
+  const GF_XG=()=>W*0.78, GF_YPX=()=>W*0.10;
   const gfXY=(yd)=>GF_XG()-yd*GF_YPX();            // Yards vor der Torlinie -> x
-  function gfLaneY(i,n){ const top=H*0.17, bot=H*0.76, dy=n>1?Math.min((bot-top)/(n-1),H*0.17):0; return (top+bot)/2+(i-(n-1)/2)*dy; }
+  function gfLaneY(i,n){ const top=H*0.28, bot=H*0.76, dy=n>1?Math.min((bot-top)/(n-1),H*0.17):0; return (top+bot)/2+(i-(n-1)/2)*dy; }
   const gfWeg=(u)=>{ let w=GF.wege.get(u); if(!w){ w=[{t:0,x:u.x,y:u.y}]; GF.wege.set(u,w); } return w; };
   function gfGehe(u,t0,t1,x,y){
     const w=gfWeg(u), l=w[w.length-1], a=Math.max(t0,l.t);
@@ -14729,7 +14729,7 @@
     v.form=[];
     for(let i=0;i<nO;i++){
       const u=v.O[i];
-      v.form.push({u,x:i===v.c?xb-yp*2.7:xb-yp*0.7,y:lO(i)});
+      v.form.push({u,x:i===v.c?xb-yp*2.2:xb-yp*0.7,y:lO(i)});
     }
     for(let j=0;j<nD;j++)v.form.push({u:v.D[j],x:xb+yp*(0.55+(j%2)*0.18),y:lD(j)});
     // Kontakt: Block-Gewinner schiebt (Angreifer nach vorn / Verteidiger zurueck), Verlierer weicht.
@@ -14747,7 +14747,7 @@
     const sp=nD>1?lD(1)-lD(0):0;
     let dir=lO(v.c)>=lD(v.g)?1:-1; if(v.g===nD-1)dir=-1; if(v.g===0)dir=1;
     const yEnd=lD(v.g)+dir*sp*0.5;
-    v.hand={x:xb-yp*0.9,y:lO(v.c)*0.35+yEnd*0.65};
+    v.hand={x:xb-yp*0.8,y:lO(v.c)*0.35+yEnd*0.65};
     const xEnd=v.td?gfXY(-1.2):xb+v.yard*yp;
     v.ziel={x:xEnd,y:yEnd};
     v.tackleZiel={x:v.td?gfXY(-0.4):xEnd+yp*0.45,y:yEnd};
@@ -14942,11 +14942,11 @@
       const farbe=u.side===0?css("--home"):css("--away");
       const imAngriff=v&&u.side===v.seite, laeufer=v&&v.O[v.c]===u&&tt>=v.t0;
       ctx.save(); ctx.globalAlpha=0.25; ctx.fillStyle="#000"; ctx.beginPath(); ctx.ellipse(u.x,u.y+20,13,4,0,0,Math.PI*2); ctx.fill(); ctx.restore();
-      if(laeufer){ ctx.save(); ctx.strokeStyle="#f2c94c"; ctx.lineWidth=2.5; ctx.globalAlpha=0.95; ctx.beginPath(); ctx.ellipse(u.x,u.y+20,17,6,0,0,Math.PI*2); ctx.stroke(); ctx.restore(); }
-      zeichneSprite(ctx,u,u.x,u.y,true);
+      if(laeufer){ ctx.save(); ctx.strokeStyle="#f2c94c"; ctx.lineWidth=2.5; ctx.globalAlpha=0.95; ctx.beginPath(); ctx.ellipse(u.x,u.y+24,22,8,0,0,Math.PI*2); ctx.stroke(); ctx.restore(); }
+      ctx.save(); ctx.translate(u.x,u.y); ctx.scale(1.15,1.15); ctx.translate(-u.x,-u.y); zeichneSprite(ctx,u,u.x,u.y,true); ctx.restore();
       // Name: Angreifer links der Figur (rechtsbuendig), Verteidiger rechts -- so ueberlappen die Schilder beider Linien nicht.
       const nm=u.n.length>13?u.n.slice(0,12)+"…":u.n;
-      hsText((laeufer?"► ":"")+nm,u.x+(imAngriff?-17:17),u.y+16,{px:8.5,haus:true,gewicht:"400",farbe:"#fff",ausrichtung:imAngriff?"right":"left",
+      hsText((laeufer?"► ":"")+nm,u.x+(imAngriff?-22:22),u.y+20,{px:8.5,haus:true,gewicht:"400",farbe:"#fff",ausrichtung:imAngriff?"right":"left",
         box:laeufer?"rgba(17,24,35,.9)":"rgba(17,24,35,.6)",rand:laeufer?farbe:null,pad:3});
     }
     if(ball)gfBall(ball.x,ball.y,5.5);
