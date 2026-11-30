@@ -50,6 +50,8 @@ const ZF_BILD = args.includes("--zf-bild");
 // Gemessen wird vom Anpfiff (erster Tick) bis anpfiffStatus().done; Countdown und Endstand-Nachlauf sind aus.
 const UHR = args.includes("--uhr");
 const HK_MODUS = (args.find((x) => x.startsWith("--hockey-modus=")) ?? "").slice("--hockey-modus=".length) || null;
+// --football-format=goalline|<json> (Football Goal-Line-Stand, 30.11.): Messhebel `footballFormat` (JSON z. B. {"jeSeite":4}).
+const FB_FORMAT = (args.find((x) => x.startsWith("--football-format=")) ?? "").slice("--football-format=".length) || null;
 const liste = args.filter((a) => !a.startsWith("--"));
 const ziele = liste.length ? liste : ALLE;
 const MAXTICKS = 60 * 1800;
@@ -103,6 +105,7 @@ async function neueSeite() {
   await seite.evaluate(() => { const A = window.__arena; A.endstandNachlauf && A.endstandNachlauf(false); A.anpfiffCountdown && A.anpfiffCountdown(false); });
   // --hockey-modus=shootout|<json> (Hockey-Shootout, 29.11.): Messhebel `hockeyModus` (JSON z. B. {"jeSeite":4} fuer die Kadergroesse).
   if (HK_MODUS) await seite.evaluate((m) => window.__arena.hockeyModus(m), HK_MODUS.startsWith("{") ? JSON.parse(HK_MODUS) : HK_MODUS);
+  if (FB_FORMAT) await seite.evaluate((m) => window.__arena.footballFormat(m), FB_FORMAT.startsWith("{") ? JSON.parse(FB_FORMAT) : FB_FORMAT);
   return seite;
 }
 

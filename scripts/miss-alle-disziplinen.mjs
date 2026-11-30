@@ -122,6 +122,10 @@ const HK_ROLLEN_SCHALTER = hkRollenArg ? hkRollenArg.slice("--hockey-rollen=".le
 // Kader-Umschlag (in der Messung: Feldspiel).
 const hkModusArg = roheArgs.find((a) => a.startsWith("--hockey-modus="));
 const HK_MODUS_SCHALTER = hkModusArg ? hkModusArg.slice("--hockey-modus=".length) : null;
+// --football-format=goalline|standard|<json> (Football Goal-Line-Stand, 30.11., additiv): Messhebel `footballFormat` des Motors ("goalline" = zweites
+// Football-Format, JSON = Konstanten-Ueberschreibung, `{"wertung":"solo"}` = Solo-Duelle). Ohne den Schalter der Kader-Umschlag (Messung: Football-Spiel).
+const fbFormatArg = roheArgs.find((a) => a.startsWith("--football-format="));
+const FB_FORMAT_SCHALTER = fbFormatArg ? fbFormatArg.slice("--football-format=".length) : null;
 const brFormatArg = roheArgs.find((a) => a.startsWith("--breaking-format="));
 const BR_FORMAT_SCHALTER = brFormatArg ? brFormatArg.slice("--breaking-format=".length) : null;
 // --zeitfahren-strecke=alt|lang|<json> (28.11., additiv): Messhebel `zeitfahrenStrecke` des Motors ("alt" = Strecke und Startabstand
@@ -138,7 +142,7 @@ const TK_KURS_SCHALTER = tkKursArg ? tkKursArg.slice("--takeshi-kurs=".length) :
 // gilt die Motor-Vorgabe "neu".
 const bInhaltArg = roheArgs.find((a) => a.startsWith("--buehne-inhalt="));
 const B_INHALT_SCHALTER = bInhaltArg ? bInhaltArg.slice("--buehne-inhalt=".length) : null;
-const rest = roheArgs.filter((a) => !a.startsWith("--takeshi-kurs=") && !a.startsWith("--buehne-inhalt=") && !a.startsWith("--zeitfahren-strecke=") && !a.startsWith("--basketball-puste=") && !a.startsWith("--basketball-regel=") && !a.startsWith("--hockey-rollen=") && !a.startsWith("--hockey-modus=") &&!a.startsWith("--breaking-format=") && a !== "--einzelkader" && a !== "--node" && a !== "--bootstrap-unsicherheit" && !a.startsWith("--je-seite=") && !a.startsWith("--mutatoren=") && !a.startsWith("--kulisse=") && !IST_BUEHNE_SCHALTER(a) && !IST_STAFFEL_PAAR_SCHALTER(a) && !IST_KONTAKT_SCHALTER(a) && !IST_STRATEGIE_SCHALTER(a));
+const rest = roheArgs.filter((a) => !a.startsWith("--takeshi-kurs=") && !a.startsWith("--buehne-inhalt=") && !a.startsWith("--zeitfahren-strecke=") && !a.startsWith("--basketball-puste=") && !a.startsWith("--basketball-regel=") && !a.startsWith("--hockey-rollen=") && !a.startsWith("--hockey-modus=") && !a.startsWith("--football-format=") &&!a.startsWith("--breaking-format=") && a !== "--einzelkader" && a !== "--node" && a !== "--bootstrap-unsicherheit" && !a.startsWith("--je-seite=") && !a.startsWith("--mutatoren=") && !a.startsWith("--kulisse=") && !IST_BUEHNE_SCHALTER(a) && !IST_STAFFEL_PAAR_SCHALTER(a) && !IST_KONTAKT_SCHALTER(a) && !IST_STRATEGIE_SCHALTER(a));
 const SPIELE = Number(rest[0] || 24);
 const NUR = rest.slice(1);
 
@@ -173,6 +177,7 @@ try {
   if (BB_REGEL_SCHALTER) await seite.evaluate((w) => window.__arena.basketballRegel(w), BB_REGEL_SCHALTER.startsWith("{") ? JSON.parse(BB_REGEL_SCHALTER) : BB_REGEL_SCHALTER);
   if (HK_ROLLEN_SCHALTER) await seite.evaluate((w) => window.__arena.hockeyRollen(w), HK_ROLLEN_SCHALTER.startsWith("{") ? JSON.parse(HK_ROLLEN_SCHALTER) : HK_ROLLEN_SCHALTER);
   if (HK_MODUS_SCHALTER) await seite.evaluate((w) => window.__arena.hockeyModus(w), HK_MODUS_SCHALTER.startsWith("{") ? JSON.parse(HK_MODUS_SCHALTER) : HK_MODUS_SCHALTER);
+  if (FB_FORMAT_SCHALTER) await seite.evaluate((w) => window.__arena.footballFormat(w), FB_FORMAT_SCHALTER.startsWith("{") ? JSON.parse(FB_FORMAT_SCHALTER) : FB_FORMAT_SCHALTER);
   if (BR_FORMAT_SCHALTER) await seite.evaluate((w) => window.__arena.breakingFormat(w), BR_FORMAT_SCHALTER.startsWith("{") ? JSON.parse(BR_FORMAT_SCHALTER) : BR_FORMAT_SCHALTER);
   if (ZF_STRECKE_SCHALTER) await seite.evaluate((w) => window.__arena.zeitfahrenStrecke(w), ZF_STRECKE_SCHALTER.startsWith("{") ? JSON.parse(ZF_STRECKE_SCHALTER) : ZF_STRECKE_SCHALTER);
   if (TK_KURS_SCHALTER) await seite.evaluate((w) => window.__arena.takeshiKurs(w), TK_KURS_SCHALTER.startsWith("{") ? JSON.parse(TK_KURS_SCHALTER) : TK_KURS_SCHALTER);

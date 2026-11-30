@@ -51,6 +51,8 @@ export type HudMotorSpieler = {
   } | null;
   /** Hockey-Shootout (29.11.): Tore, Schuesse, Schussqualitaet (xG) und Torwart-Zahlen auf dem gezeigten Stand. */
   hs?: { tore: number; schuesse: number; xg: number; paraden: number; gegentore: number; twSchuesse: number; dran: boolean } | null;
+  /** Football-Goal-Line-Stand (30.11.): Touchdowns, Laeufe, Yards, Blocks (gewonnen / alle) und Guete auf dem gezeigten Stand. */
+  gf?: { tds: number; laeufe: number; yards: number; bloecke: number; blockSiege: number; guete: number; dran: boolean } | null;
 };
 
 export type HudMotorDuell = {
@@ -93,6 +95,10 @@ export type HudMotorStand = {
   zeitMass?: boolean;
   /** Hockey (29.11.): "shootout", wenn der Spieltag als Shootout laeuft. */
   hockeyModus?: "shootout";
+  /** Football (30.11.): "goalline", wenn der Spieltag als Goal-Line-Stand laeuft. */
+  footballFormat?: "goalline";
+  /** Football-Goal-Line-Stand (30.11.): Serie, Versuch, Yards bis zur Linie, Laeufer, Touchdowns je Seite (nur im Format). */
+  goalline?: { serie: number; serien: number; versuch: number; versuche: number; seite: number; yards: number; laeufer: string; td: [number, number] } | null;
 };
 
 /** Regel fuer den Zustand (Chris' Mockup 28.11., Empfehlung uebernommen). */
@@ -330,7 +336,16 @@ export function hudWertungsMass(
   istPod: boolean,
   /** Hockey (29.11.): "shootout" -> der Satz des Shootouts (Mockup public/mockups/hockey-shootout-29-11.html). */
   hockeyModus?: "shootout" | null,
+  /** Football (30.11.): "goalline" -> der Satz des Goal-Line-Stands (Bau-Doku docs/design/football-goalline-bau-30-11.md). */
+  footballFormat?: "goalline" | null,
 ): HudWertungsMass {
+  if (disciplineId === "football" && footballFormat === "goalline") {
+    return modus === "solo"
+      ? { art: "duell", zeichen: "1v1", marke: "Solo-Duelle",
+          satz: "Goal-Line-Stand: Slot gegen Slot nach dem Impact über das ganze Spiel (Blocks, Schub, letzter Yard). Gleicher Impact = Unentschieden." }
+      : { art: "summe", zeichen: "Σ", marke: "Team-Score",
+          satz: "Goal-Line-Stand: alle Touchdowns zählen zusammen, vier Versuche je Serie von der 1- bis 5-Yard-Linie. Gleich viele Touchdowns = Unentschieden." };
+  }
   if (disciplineId === "hockey" && hockeyModus === "shootout") {
     return modus === "solo"
       ? { art: "duell", zeichen: "1v1", marke: "Solo-Duelle",

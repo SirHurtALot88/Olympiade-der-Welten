@@ -171,6 +171,8 @@ export type ArenaFormatByDisciplineId = {
   hockey?: HockeyFormat;
   /** HOCKEY-SHOOTOUT (29.11., lib/resolve/hockey-modus.ts): nur gesetzt, wenn der Spieltag als Shootout laeuft. */
   hockeyModus?: "shootout";
+  /** Football (30.11., docs/design/football-goalline-bau-30-11.md): "goalline", wenn der Spieltag als Goal-Line-Stand laeuft (App-Stempel folgt). */
+  footballFormat?: "goalline";
   /** Puste- und Defense-Regel in einem Wert (28.11., lib/resolve/basketball-regel.ts): "alt" | "neu" | "defense". */
   basketball?: BasketballFormat;
   breaking?: BreakingFormat;
