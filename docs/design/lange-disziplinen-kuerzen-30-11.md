@@ -87,7 +87,21 @@ BASKETBALL-DEFENSE-ALT, HOCKEY-ROLLEN-ALT, EIN-MASS-ALT, WERTUNGSMODUS-ANDERS) r
 
 ## 7. Bildfolge und automatische Prüfung
 
-BILDFOLGE_ERGEBNIS
+`scripts/pruefe-spielzeit-bildfolge.mjs` (Arena-Seite `battle-mode.html`, Kader-Umschlag k=6, Saat 7, virtuelle Uhr 60 Bilder/s, Tempo 1x, ein Bild alle 10 s, 1920×1080
+und 2560×1440; abgelegt ist jedes 5. bzw. 10. Bild neben `bildfolge.json` in `docs/design/lange-disziplinen-kuerzen-30-11/`). Automatisch geprüft, bei allen drei
+Disziplinen: die Sechzigstel laufen nie rückwärts, es gibt keine Sprünge (> 12 s Spielzeit je 10 s Wanduhr), in der Spielpause bewegt sich nichts.
+
+| Disziplin | Dauer Anpfiff bis Ende | Endstand Anzeige | Buchung (`scripts/pruefe-spielzeit-buchung.mjs`) |
+|---|---:|---|---|
+| Basketball | 250 s | 34 : 48 | [34, 48] gleich |
+| Gewichtheben | 290 s | 5 : 1 | [5, 1] gleich |
+| Spurt-Hatz | 270 s | Rangpunkte, kein Seitenstand der Sonde | |
+
+Selbst angesehen (1920er Bilder): Basketball „2. Viertel 0:06“ mit Dunk-Einblendung, Tafel und Ticker stimmen; Gewichtheben zeigt „Versuch 1/2“ und „je zwei Versuche“ (der
+Kopftext war nach dem ersten Lauf noch „je drei“ und ist behoben); Hatz läuft. **Auffällig bei Hatz:** weil die Figuren nicht schneller laufen
+sollen, legt das kürzere Rennen nur etwa ein Drittel der Bahn zurück (`HATZ_SPANNE` 0,31 statt 0,92); die Läufer bleiben im vorderen Drittel, der Zielbogen steht unerreicht.
+Ein Kamera- oder Kulissen-Zuschnitt auf die kürzere Strecke ist ein Folgeauftrag. Geprüft wurde nur die Arena-Seite, nicht die Next-App mit Spielstand-Kopie (Maschine knapp,
+Aufnahme-Sperre dauerhaft belegt).
 
 ## 8. Reproduzieren
 
