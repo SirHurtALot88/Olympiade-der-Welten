@@ -7,7 +7,7 @@ Alles Node-Messung (`--node`), Kaderfamilie live-save (fünf Paarungen), Stand `
 ## Empfehlung
 
 **Noch nicht freischalten.** „standard“ besteht die Abnahme formal (rho je Spiel in allen Feldgrößen über der
-harten Schranke 0,75, Pp ≤ 25), ist aber ohne Form durchgehend (im Mittel 0,837 gegen 0,867) und mit Form in der Mitte gleichauf mit dem Canyon (0,818 gegen 0,816), verfehlt das Ziel 0,80 mit
+harten Schranke 0,75, Pp ≤ 25), ist aber ohne Form im Mittel schwächer ( 0,837 gegen 0,867, nur bei k=4 besser) und mit Form gleichauf mit dem Canyon (0,818 gegen 0,816), verfehlt das Ziel 0,80 mit
 Form bei fünf je Seite (0,770), ist kürzer als alles im Zielband und sieht spürbar schlichter aus. Eine Variante
 soll die Disziplin abwechslungsreicher machen, nicht den Schnitt senken. Was für ein Ja fehlt, steht unten.
 Der bessere Kandidat für „zweite Fassung“ ist ohnehin die Eisfall-Variante des Canyons (Assets liegen schon
