@@ -51,6 +51,8 @@ export type HudMotorSpieler = {
   } | null;
   /** Hockey-Shootout (29.11.): Tore, Schuesse, Schussqualitaet (xG) und Torwart-Zahlen auf dem gezeigten Stand. */
   hs?: { tore: number; schuesse: number; xg: number; paraden: number; gegentore: number; twSchuesse: number; dran: boolean } | null;
+  /** Basketball-Dreier-Shootout (29.11.): Treffer-Punkte, Wuerfe, Treffer und Wurfguete (erwartete Punkte) auf dem gezeigten Stand. */
+  bd?: { punkte: number; wuerfe: number; treffer: number; guete: number; dran: boolean } | null;
 };
 
 export type HudMotorDuell = {
@@ -93,6 +95,8 @@ export type HudMotorStand = {
   zeitMass?: boolean;
   /** Hockey (29.11.): "shootout", wenn der Spieltag als Shootout laeuft. */
   hockeyModus?: "shootout";
+  /** Basketball (29.11.): "dreier", wenn der Spieltag als Dreier-Shootout laeuft. */
+  basketballFormat?: "dreier";
 };
 
 /** Regel fuer den Zustand (Chris' Mockup 28.11., Empfehlung uebernommen). */
@@ -330,7 +334,16 @@ export function hudWertungsMass(
   istPod: boolean,
   /** Hockey (29.11.): "shootout" -> der Satz des Shootouts (Mockup public/mockups/hockey-shootout-29-11.html). */
   hockeyModus?: "shootout" | null,
+  /** Basketball (29.11.): "dreier" -> der Satz des Dreier-Shootouts. */
+  basketballFormat?: "dreier" | null,
 ): HudWertungsMass {
+  if (disciplineId === "basketball" && basketballFormat === "dreier") {
+    return modus === "solo"
+      ? { art: "duell", zeichen: "1v1", marke: "Solo-Duelle",
+          satz: "Dreier-Shootout: Slot gegen Slot nach Treffer-Punkten in 30 Sekunden, über alle Durchgänge. Gleich viele gewonnene Duelle = Unentschieden." }
+      : { art: "summe", zeichen: "Σ", marke: "Team-Score",
+          satz: "Dreier-Shootout: alle Treffer-Punkte zählen zusammen (Ball 1, Moneyball 2, tiefer Ball 3). Die Wurfgüte zählt nicht fürs Ergebnis. Gleiche Summe = Unentschieden." };
+  }
   if (disciplineId === "hockey" && hockeyModus === "shootout") {
     return modus === "solo"
       ? { art: "duell", zeichen: "1v1", marke: "Solo-Duelle",
