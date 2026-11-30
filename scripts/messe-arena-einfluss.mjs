@@ -118,6 +118,8 @@ const HK_MODUS = (schalter.find((a) => a.startsWith("--hockey-modus=")) ?? "").s
 const BB_FORMAT = (schalter.find((a) => a.startsWith("--basketball-format=")) ?? "").slice("--basketball-format=".length) || null;
 // --gewichtheben-format=schicht|standard|<json> (Gewichtheben "Die Schicht", 29.11., additiv): Messhebel `gewichthebenFormat` des Motors.
 const GH_FORMAT = (schalter.find((a) => a.startsWith("--gewichtheben-format=")) ?? "").slice("--gewichtheben-format=".length) || null;
+// --football-format=goalline|standard|<json> (Football Goal-Line-Stand, 30.11., additiv): Messhebel `footballFormat` des Motors; ohne den Schalter das Football-Spiel.
+const FB_FORMAT = (schalter.find((a) => a.startsWith("--football-format=")) ?? "").slice("--football-format=".length) || null;
 const BB_REGEL = (schalter.find((a) => a.startsWith("--basketball-regel=")) ?? "").slice("--basketball-regel=".length) || null;
 // --zeitfahren-strecke=alt|lang|<json> (28.11., additiv): Messhebel `zeitfahrenStrecke` des Motors (docs/design/zeitfahren-laenger-28-11.md);
 // ohne den Schalter die Motor-Vorgabe "lang".
@@ -175,6 +177,8 @@ if (BB_FORMAT) await seite.evaluate((w) => window.__arena.basketballFormat(w), B
 if (BB_FORMAT) console.log(`Basketball-Format: ${BB_FORMAT}`);
 if (GH_FORMAT) await seite.evaluate((w) => window.__arena.gewichthebenFormat(w), GH_FORMAT.startsWith("{") ? JSON.parse(GH_FORMAT) : GH_FORMAT);
 if (GH_FORMAT) console.log(`Gewichtheben-Format: ${GH_FORMAT}`);
+if (FB_FORMAT) await seite.evaluate((w) => window.__arena.footballFormat(w), FB_FORMAT.startsWith("{") ? JSON.parse(FB_FORMAT) : FB_FORMAT);
+if (FB_FORMAT) console.log(`Football-Format: ${FB_FORMAT}`);
 if (ZF_STRECKE) await seite.evaluate((w) => window.__arena.zeitfahrenStrecke(w), ZF_STRECKE.startsWith("{") ? JSON.parse(ZF_STRECKE) : ZF_STRECKE);
 if (ZF_STRECKE) console.log(`Zeitfahren-Strecke: ${ZF_STRECKE}`);
 if (TK_KURS) await seite.evaluate((w) => window.__arena.takeshiKurs(w), TK_KURS.startsWith("{") ? JSON.parse(TK_KURS) : TK_KURS);

@@ -2053,6 +2053,266 @@
             "n": 16
           }
         }
+      },
+      "duellGoalline": {
+        "margeQuelle": "marge",
+        "knoten": [
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          3,
+          3,
+          4,
+          4,
+          5,
+          5,
+          5
+        ],
+        "lP5": 0.142,
+        "lP50": 1.386,
+        "lP95": 3.557,
+        "n": 1077,
+        "feldgroessen": {
+          "2": {
+            "knoten": [
+              1,
+              1,
+              1,
+              1,
+              2,
+              2,
+              3,
+              3,
+              4,
+              4,
+              5,
+              5,
+              5
+            ],
+            "n": 212,
+            "lP5": 0.35,
+            "lP50": 1.528,
+            "lP95": 3.512
+          },
+          "3": {
+            "knoten": [
+              1,
+              1,
+              1,
+              1,
+              2,
+              2,
+              3,
+              3,
+              4,
+              4,
+              5,
+              5,
+              5
+            ],
+            "n": 212,
+            "lP5": 0.142,
+            "lP50": 1.386,
+            "lP95": 3.557
+          },
+          "4": {
+            "knoten": [
+              1,
+              1,
+              1,
+              1,
+              2,
+              2,
+              3,
+              3,
+              4,
+              4,
+              5,
+              5,
+              5
+            ],
+            "n": 217,
+            "lP5": 0.142,
+            "lP50": 1.386,
+            "lP95": 3.557
+          },
+          "5": {
+            "knoten": [
+              1,
+              1,
+              1,
+              1,
+              2,
+              2,
+              3,
+              3,
+              3,
+              4,
+              5,
+              5,
+              5
+            ],
+            "n": 217,
+            "lP5": 0.031,
+            "lP50": 1.371,
+            "lP95": 3.493
+          },
+          "6": {
+            "knoten": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              2,
+              3,
+              3,
+              4,
+              4,
+              4.2,
+              5,
+              5
+            ],
+            "n": 219,
+            "lP5": 0.133,
+            "lP50": 1.163,
+            "lP95": 3.976
+          }
+        },
+        "abgeleitet": "30.11. Football Goal-Line-Stand (docs/design/football-goalline-bau-30-11.md): aus dem Motor gemessen, scripts/miss-football-goalline-anker.mjs 48 (Kader-Familie live-save, Saatstrom 500000, OLY_FORM_MODUS=echt): Touchdown-Marge (Team-Score); Leistungs-Anker lP5/lP50/lP95 aus duell (Football-Spiel) uebernommen, die C2-Anker legen die PP beider Formate auf dieselbe Skala"
+      },
+      "duellGoallineSolo": {
+        "margeQuelle": "marge",
+        "knoten": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "lP5": 0.142,
+        "lP50": 1.386,
+        "lP95": 3.557,
+        "n": 1108,
+        "feldgroessen": {
+          "2": {
+            "knoten": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "n": 191,
+            "lP5": 0.35,
+            "lP50": 1.528,
+            "lP95": 3.512
+          },
+          "3": {
+            "knoten": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3
+            ],
+            "n": 238,
+            "lP5": 0.142,
+            "lP50": 1.386,
+            "lP95": 3.557
+          },
+          "4": {
+            "knoten": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              4,
+              4,
+              4,
+              4,
+              4,
+              4,
+              4,
+              4
+            ],
+            "n": 219,
+            "lP5": 0.142,
+            "lP50": 1.386,
+            "lP95": 3.557
+          },
+          "5": {
+            "knoten": [
+              1,
+              1,
+              1,
+              3,
+              3,
+              5,
+              5,
+              5,
+              5,
+              5,
+              5,
+              5,
+              5
+            ],
+            "n": 237,
+            "lP5": 0.031,
+            "lP50": 1.371,
+            "lP95": 3.493
+          },
+          "6": {
+            "knoten": [
+              2,
+              2,
+              2,
+              4,
+              4,
+              4,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6
+            ],
+            "n": 223,
+            "lP5": 0.133,
+            "lP50": 1.163,
+            "lP95": 3.976
+          }
+        },
+        "abgeleitet": "30.11. Football Goal-Line-Stand (docs/design/football-goalline-bau-30-11.md): aus dem Motor gemessen, scripts/miss-football-goalline-anker.mjs 48 (Kader-Familie live-save, Saatstrom 500000, OLY_FORM_MODUS=echt): Marge in gewonnenen Duellen (Solo-Duelle); Leistungs-Anker lP5/lP50/lP95 aus duell (Football-Spiel) uebernommen, die C2-Anker legen die PP beider Formate auf dieselbe Skala"
       }
     },
     "gewichtheben": {
@@ -6219,5 +6479,8 @@
   "basketballQuellen": {
     "dreier": "29.11. Basketball-Dreier-Shootout (docs/design/basketball-dreier-bau-29-11.md): aus dem Motor gemessen, scripts/miss-basketball-dreier-anker.mjs 48 (Kader-Familie live-save, Saatstrom 500000, OLY_FORM_MODUS=echt)"
   },
-  "climbingRouteQuellen": "CLIMBING-ROUTE (30.11., docs/design/climbing-lange-route-30-11.md, lib/resolve/climbing-route.ts): Climbing bucht Rangpunkte N..1 (kein Margenanteil), die Werte je Spieler (p50, p99,5) und damit C2 (rTop, rMed) und die PP-Referenz sind auf der langen Route dieselben (gemessen 400 Saaten, Node-Motor: p50 6, p99,5 12 auf beiden Routen). Anders ist die Siegmarge: die relative Siegmarge |a-b|/(a+b) ist an den Lagen 0,3 bis 0,975 im Median um das 0,92-fache kleiner (Verhaeltnisse 0,87 0,87 0,89 1,00 1,00 1,00 0,91 0,92 1,00; kurz 0,205 0,205 0,231 0,231 0,256 0,256 0,282 0,308 0,308 gegen lang 0,179 0,179 0,205 0,231 0,256 0,256 0,256 0,282 0,308, Beispielkader k=6). `duell` (lange Route) = die frueheren Knoten x 0,92, `duellRouteKurz` = unveraenderte Kopie der frueheren Knoten fuer Spieltage auf der kurzen Canyon-Wand (gezeigt = gebucht). Proxy, keine Neuziehung aus Spielstaenden."
+  "climbingRouteQuellen": "CLIMBING-ROUTE (30.11., docs/design/climbing-lange-route-30-11.md, lib/resolve/climbing-route.ts): Climbing bucht Rangpunkte N..1 (kein Margenanteil), die Werte je Spieler (p50, p99,5) und damit C2 (rTop, rMed) und die PP-Referenz sind auf der langen Route dieselben (gemessen 400 Saaten, Node-Motor: p50 6, p99,5 12 auf beiden Routen). Anders ist die Siegmarge: die relative Siegmarge |a-b|/(a+b) ist an den Lagen 0,3 bis 0,975 im Median um das 0,92-fache kleiner (Verhaeltnisse 0,87 0,87 0,89 1,00 1,00 1,00 0,91 0,92 1,00; kurz 0,205 0,205 0,231 0,231 0,256 0,256 0,282 0,308 0,308 gegen lang 0,179 0,179 0,205 0,231 0,256 0,256 0,256 0,282 0,308, Beispielkader k=6). `duell` (lange Route) = die frueheren Knoten x 0,92, `duellRouteKurz` = unveraenderte Kopie der frueheren Knoten fuer Spieltage auf der kurzen Canyon-Wand (gezeigt = gebucht). Proxy, keine Neuziehung aus Spielstaenden.",
+  "footballQuellen": {
+    "goalline": "30.11. Football Goal-Line-Stand (docs/design/football-goalline-bau-30-11.md): aus dem Motor gemessen, scripts/miss-football-goalline-anker.mjs 48 (Kader-Familie live-save, Saatstrom 500000, OLY_FORM_MODUS=echt)"
+  }
 }

@@ -41,6 +41,9 @@
 // Motor ohne Umschlag die heutige Zuordnung rechnet. Der jeweils andere Modus der zehn Disziplinen mit beiden Modi steht als
 // `WERTUNGSMODUS-ANDERS` (30 Zeilen `<d>/modus-anders <saat>`), der heute ungeschuetzte gebuchte Seitenstand der Auftritt-Buehnen,
 // von Spurt und Climbing als `WERTUNGSMODUS-HEUTE` (18 Zeilen) -- beide AUSSERHALB von GESAMT.
+// FOOTBALL-GOAL-LINE-STAND (30.11., docs/design/football-goalline-bau-30-11.md): zweites Football-Format (Umschlag `footballFormat`). Der Motor
+// rechnet ohne Umschlag das Football-Spiel -- GESAMT bewegt sich nicht. Das Format steht als eigene Summe `FOOTBALL-GOALLINE` AUSSERHALB
+// von GESAMT: je Saat `spieleFeldspiel football/goalline` (Team-Score) und `spieleFeldspiel football/goalline-solo` (Solo-Duelle).
 // HOCKEY-SHOOTOUT (29.11., docs/design/hockey-shootout-bau-29-11.md): zweites Hockey-Format, je Saison aus dem Spielplan
 // (Stempel seasonState.hockeyModus). Der Motor rechnet ohne Umschlag das Feldspiel -- GESAMT bewegt sich nicht. Der Shootout
 // steht als eigene Summe `HOCKEY-SHOOTOUT` AUSSERHALB von GESAMT: je Saat `spieleFeldspiel hockey/shootout` (Team-Score) und
@@ -319,6 +322,13 @@ try {
       catch (e) { schicht.push([`spieleBuehneHeben gewichtheben/${name} ${s}`, "FEHLER " + String(e)]); }
       finally { A.gewichthebenFormat(null); }
     }
+    // FOOTBALL-GOAL-LINE-STAND (30.11.): eigene Eintraege AUSSERHALB von GESAMT (s. Kopf). Messhebel `footballFormat`, danach zurueck (null).
+    const goalline = [];
+    if (A.footballFormat) for (const s of SAATEN) for (const [name, m] of [["goalline", "goalline"], ["goalline-solo", { wertung: "solo" }]]) {
+      try { A.footballFormat(m); goalline.push([`spieleFeldspiel football/${name} ${s}`, A.spieleFeldspiel("football", s)]); }
+      catch (e) { goalline.push([`spieleFeldspiel football/${name} ${s}`, "FEHLER " + String(e)]); }
+      finally { A.footballFormat(null); }
+    }
     // BREAKING IM ALTEN FORMAT "GAUNTLET" (Rueckweg seit Tag-Team, 22.11., docs/design/breaking-tagteam-22-11.md): eigene Eintraege
     // AUSSERHALB von GESAMT; GESAMT rechnet Breaking im Tag-Team (Motor-Vorgabe). Der Gauntlet (Slot 1 gegen Slot 1, Sieger bleibt
     // stehen) muss die frueheren `spiele breaking`-Zeilen bitgleich treffen.
@@ -433,7 +443,7 @@ try {
         finally { A.buehneInhalt(null); }
       }
     }
-    return { aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, defenseAlt, rollenAlt, shootout, dreier, schicht, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kursAlt, inhaltAlt, routeKurz };
+    return { aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, defenseAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kursAlt, inhaltAlt, routeKurz };
   }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG });
   for (const [name, wert] of ergebnis.aus) console.log(`${h(wert)}  ${name}`);
   console.log(`GESAMT ${h(ergebnis.aus)} (${ergebnis.aus.length} Eintraege)`);
@@ -457,6 +467,8 @@ try {
   if (ergebnis.dreier?.length) console.log(`BASKETBALL-DREIER ${h(ergebnis.dreier)} (${ergebnis.dreier.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.schicht || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.schicht?.length) console.log(`GEWICHTHEBEN-SCHICHT ${h(ergebnis.schicht)} (${ergebnis.schicht.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.goalline || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.goalline?.length) console.log(`FOOTBALL-GOALLINE ${h(ergebnis.goalline)} (${ergebnis.goalline.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.gauntletAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.gauntletAlt?.length) console.log(`BREAKING-GAUNTLET ${h(ergebnis.gauntletAlt)} (${ergebnis.gauntletAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.einMassAlt || []) console.log(`${h(wert)}  ${name}`);
