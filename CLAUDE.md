@@ -429,6 +429,17 @@ Roboto Condensed/Arial Narrow); `--nl-display` und `--nl-sans` zeigen darauf, in
 Seiten tragen keine eigene Schrift (kein Georgia, kein `system-ui`) ein, sondern nutzen die Tokens. Ausgenommen ist die Arena
 (Canvas/SVG-Beschriftungen in `battle-mode.engine.js` und `discipline-stage/arena/`).
 
+## Spieldauer und Abspieltempo (Chris, 30.11.)
+
+**Ein Match dauert 3 bis 5 Minuten, Ziel etwa 4** — bei jeder Kadergröße k=2..6 und in jeder Format-Variante (Chris: „3-5 minuten
+ein guter sweet spot … Mach mal 4 statt 6 minuten sonst sind die viertel im basketball auch super lang und man spult doch vor“).
+**Die Abspielgeschwindigkeit ist überall gleich und natürlich:** keine Zeitlupe, um eine Disziplin auf Länge zu bringen („du sollst
+sachen nicht zwanghaft langsamer abspielen“). Erlaubt bleibt nur, was ein zu schnelles oder kriechendes Bild auf natürliches Tempo
+bringt (I-Spy/Eiskunstlauf gedehnt, Spurt/Zeitfahren gerafft; Maß Figurenhöhen je Sekunde, `scripts/miss-tempo-je-disziplin.mjs`).
+Zu kurz heißt mehr Inhalt, den man sieht (längere Route/Kurs, mehr Durchgänge nach k, die sich unterscheiden), zu lang heißt kürzere
+Abschnitte — beides mit Stempel und Neuabnahme (rho, Pp). Eine Spielpause (Viertel/Drittel/Halbzeit) hält das Spiel wirklich an.
+Messen mit `scripts/miss-spieldauer-gebucht.mjs` (gebuchtes Format, alle k); Stand: `docs/design/spieldauer-alle-formate-30-11.md`.
+
 ## Breaking ist Folter, nicht Breakdance — nicht mehr nachfragen
 
 Chris am 13.09., wörtlich: „breaking NICHT breakdance ist sondern ein foltern!!!! […] einer
