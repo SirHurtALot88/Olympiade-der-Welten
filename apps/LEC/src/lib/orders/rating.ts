@@ -61,6 +61,8 @@ export interface RatingItem {
   ek: number | null;
   /** Ersatz, wenn der EK fehlt: Marktwert je Artikel (Nachkauf zum Marktwert). Dann gilt der Gewinn als Naeherung. */
   ekEstimate?: number | null;
+  /** EK von Hand gesetzt: zaehlt auch mit 0 (zum Beispiel Karte aus dem Display) als bekannt. */
+  manual?: boolean;
 }
 
 export interface OrderRatingInput {
@@ -155,7 +157,7 @@ export function rateOrder(input: OrderRatingInput): OrderRating {
   const adRate = input.adRate && input.adRate > 0 ? input.adRate : 0;
   const units = items.reduce((s, i) => s + i.qty, 0);
   const revenue = items.reduce((s, i) => s + i.qty * i.unitPrice, 0);
-  const real = (i: RatingItem) => (i.ek !== null && i.ek > 0 ? i.ek : null);
+  const real = (i: RatingItem) => (i.ek !== null && (i.ek > 0 || (i.manual === true && i.ek >= 0)) ? i.ek : null);
   const est = (i: RatingItem) => (i.ekEstimate != null && i.ekEstimate > 0 ? i.ekEstimate : null);
   const knownEk = items.every((i) => real(i) !== null || est(i) !== null);
   const ekEstimated = items.some((i) => real(i) === null && est(i) !== null);

@@ -17,6 +17,8 @@ export interface OrderItemView {
   ek: number | null;
   /** Der EK ist nach dem Marktwert geschaetzt (in Billbee fehlt er). */
   ekEstimated: boolean;
+  /** EK von Hand gesetzt (Anpassung auf der Bestellseite). */
+  ekManual: boolean;
   marginPct: number | null;
   stock: number | null;
   /** Der Artikel hat ein Bild (Adresse: /api/article-image/<id>). */
@@ -52,7 +54,11 @@ export interface OrdersContext {
   settings: Awaited<ReturnType<typeof loadActiveCostSettings>>;
   /** Die Zeilen des Sortiments (dieselbe Rechnung wie die Sortiment-Seite), je Artikel: Marktwert, Reichweite, Nachbestell-Urteil. */
   rows: Map<string, SortimentRow>;
+  /** EK je Position von Hand, Schluessel `ekKey(ref, title)`. */
+  ekOverrides: Map<string, number>;
 }
+
+export const ekKey = (ref: string, title: string): string => `${ref}\u0001${title}`;
 
 export async function loadOrdersContext(prisma: PrismaClient): Promise<OrdersContext> {
   const settings = await loadActiveCostSettings(prisma);
@@ -60,7 +66,7 @@ export async function loadOrdersContext(prisma: PrismaClient): Promise<OrdersCon
   const volume = computeShopVolume(windows, settings);
   const { aggregates, costSettings } = await loadArticleAggregates(prisma, { includeHidden: true });
   const rows = new Map(buildFullSortiment(aggregates, classifyArticles(aggregates), costSettings).map((r) => [r.articleId, r]));
-  return { shop: volume.units365d > 0 ? volume : null, promo: await loadEbayPromo(prisma), adRate: await loadAdRate(prisma), shipping: await loadOrderShipping(prisma), settings, rows };
+  return { shop: volume.units365d > 0 ? volume : null, promo: await loadEbayPromo(prisma), adRate: await loadAdRate(prisma), shipping: await loadOrderShipping(prisma), settings, rows, ekOverrides: new Map((await prisma.orderEk.findMany()).map((e) => [ekKey(e.orderRef, e.title), e.ek])) };
 }
 
 type OrderRow = {
@@ -103,7 +109,8 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext): OrderView {
     const realEk = i.article?.currentEk != null && i.article.currentEk > 0 ? i.article.currentEk : null;
     // Fehlt der EK (neuer Artikel, erster Verkauf): Nachkauf zum Marktwert als Naeherung.
     const marketValue = row?.market?.value != null && row.market.value > 0 ? row.market.value : null;
-    const ek = realEk ?? marketValue;
+    const manualEk = ctx.ekOverrides.get(ekKey(o.ref, i.title)) ?? null;
+    const ek = manualEk ?? realEk ?? marketValue;
     let verdict: OrderItemView["verdict"] = null;
     if (row) {
       // Der Verkauf dieser Bestellung zaehlt mit, auch wenn die Fenster erst beim naechsten vollen Abruf nachziehen.
@@ -126,7 +133,9 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext): OrderView {
       });
       verdict = { answer: v.answer, label: LABEL[v.answer], reason: v.reason };
       // Neuer Artikel ohne EK (erster Verkauf): mit dem Marktwert als Naeherung eine brauchbare Aussage statt nur "EK fehlt".
-      if (v.answer === "unklar" && row.active && marketValue !== null && row.reorderedAt == null) {
+      if (v.answer === "unklar" && manualEk !== null) {
+        verdict = { answer: "abwarten", label: LABEL.abwarten, reason: `EK von Hand gesetzt (${eur(manualEk)}). Für ein Nachbestell-Urteil den EK im Artikel eintragen.` };
+      } else if (v.answer === "unklar" && row.active && marketValue !== null && row.reorderedAt == null) {
         const marge = i.unitPrice > 0 ? (i.unitPrice - marketValue) / i.unitPrice : null;
         const margeText = marge !== null ? ` Marge nach Marktwert (${eur(marketValue)}) ca. ${pct(marge)}.` : "";
         verdict =
@@ -142,7 +151,8 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext): OrderView {
       qty: i.qty,
       unitPrice: i.unitPrice,
       ek,
-      ekEstimated: realEk === null && marketValue !== null,
+      ekEstimated: manualEk === null && realEk === null && marketValue !== null,
+      ekManual: manualEk !== null,
       marginPct: ek !== null && i.unitPrice > 0 ? (i.unitPrice - ek) / i.unitPrice : null,
       stock: i.article?.stock ?? null,
       hasImage: !!i.article?.imageFile,
@@ -150,7 +160,7 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext): OrderView {
     };
   });
   const rating = rateOrder({
-    items: items.map((i) => ({ qty: i.qty, unitPrice: i.unitPrice, ek: i.ekEstimated ? null : i.ek, ekEstimate: i.ekEstimated ? i.ek : null })),
+    items: items.map((i) => ({ qty: i.qty, unitPrice: i.unitPrice, ek: i.ekEstimated ? null : i.ek, ekEstimate: i.ekEstimated ? i.ek : null, manual: i.ekManual })),
     settings: ctx.settings,
     shop: ctx.shop,
     placedAt: o.placedAt,

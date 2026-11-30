@@ -105,4 +105,15 @@ describe("rateOrder", () => {
     const gross = rateOrder({ items: [{ qty: 1, unitPrice: 32.93, ek: 9.4 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO, country: "DE" });
     expect(gross.postage).toBeCloseTo(1.1 + 2.35 * 0.99, 2);
   });
+  it("EK von Hand mit 0 zählt als bekannt (Karte aus dem Display)", () => {
+    const base = { settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO };
+    const ohne = rateOrder({ ...base, items: [{ qty: 1, unitPrice: 20, ek: 0 }] });
+    expect(ohne.complete).toBe(false);
+    const mit = rateOrder({ ...base, items: [{ qty: 1, unitPrice: 20, ek: 0, manual: true }] });
+    expect(mit.complete).toBe(true);
+    expect(mit.ekEstimated).toBe(false);
+    expect(mit.ek).toBe(0);
+    const teuer = rateOrder({ ...base, items: [{ qty: 1, unitPrice: 20, ek: 0, ekEstimate: 15 }] });
+    expect(mit.profit as number).toBeGreaterThan(teuer.profit as number);
+  });
 });

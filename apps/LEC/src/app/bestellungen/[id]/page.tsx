@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/shell/AppShell";
+import { OrderEkEditor } from "@/components/orders/OrderEkEditor";
 import { Stars } from "@/components/orders/Stars";
 import "@/components/orders/bestellungen.css";
 import { prisma } from "@/lib/db/client";
@@ -62,7 +63,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                   </span>
                   <br />
                   <span className="s">
-                    {i.ek !== null ? `EK ${i.ekEstimated ? "ca. " : ""}${eur(i.ek)}${i.ekEstimated ? " (Marktwert)" : ""}${i.marginPct !== null ? ` · Marge ${pct(i.marginPct)}` : ""}` : "EK fehlt"}
+                    {i.ek !== null ? `EK ${i.ekEstimated ? "ca. " : ""}${eur(i.ek)}${i.ekEstimated ? " (Marktwert)" : i.ekManual ? " (von Hand)" : ""}${i.marginPct !== null ? ` · Marge ${pct(i.marginPct)}` : ""}` : "EK fehlt"}
                     {i.stock !== null ? ` · Bestand ${i.stock}` : ""}
                   </span>
                   {i.verdict && (
@@ -76,12 +77,17 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                 <span className="bst-num">{eur(i.qty * i.unitPrice)}</span>
               </>
             );
-            return i.articleId ? (
-              <Link key={n} href={`/sortiment?artikel=${encodeURIComponent(i.articleId)}`} className="bst-pos">
-                {inner}
-              </Link>
-            ) : (
-              <div key={n} className="bst-pos">{inner}</div>
+            return (
+              <div key={n}>
+                {i.articleId ? (
+                  <Link href={`/sortiment?artikel=${encodeURIComponent(i.articleId)}`} className="bst-pos">
+                    {inner}
+                  </Link>
+                ) : (
+                  <div className="bst-pos">{inner}</div>
+                )}
+                <OrderEkEditor orderRef={o.ref} title={i.title} current={i.ek} manual={i.ekManual} />
+              </div>
             );
           })}
         </div>
