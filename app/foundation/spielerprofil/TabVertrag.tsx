@@ -4,6 +4,7 @@ import { useMemo } from "react";
 
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { SPIELTAGE_JE_SAISON, gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
+import { gehaltAusJahresplan } from "@/lib/foundation/player-economy-contract";
 import { Tafel, geld, zahl } from "./bausteine";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 
@@ -59,7 +60,7 @@ export function TabVertrag({
   const kader = useMemo(() => {
     const gameState = modell.gameState;
     if (!gameState || !data.teamId) return null;
-    const gehaelter = gameState.rosters.filter((eintrag) => eintrag.teamId === data.teamId).map((eintrag) => eintrag.salary).filter((wert) => Number.isFinite(wert));
+    const gehaelter = gameState.rosters.filter((eintrag) => eintrag.teamId === data.teamId).map((eintrag) => gehaltAusJahresplan(eintrag.yearlySalarySchedule, eintrag.salary)).filter((wert) => Number.isFinite(wert));
     if (gehaelter.length === 0 || data.salary == null) return null;
     const rang = gehaelter.filter((wert) => wert > (data.salary ?? 0)).length + 1;
     return { rang, von: gehaelter.length, mittel: gehaelter.reduce((summe, wert) => summe + wert, 0) / gehaelter.length };

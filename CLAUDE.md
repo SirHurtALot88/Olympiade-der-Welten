@@ -40,6 +40,8 @@ Die Spielstände der Olympiade selbst kommen weiter über GitHub, siehe unten.
 die behandelt `#` interaktiv nicht als Kommentar — eine Zeile wie `befehl   # erklaerung` scheitert
 mit `command not found: #`. Erklärungen gehören in den Fließtext, nicht in die Befehlszeile.
 
+**Gefundene Fehler sofort beheben oder in `docs/design/offene-punkte-backlog.md` eintragen (Chris, 30.11.).**
+
 ## Die Abnahme jeder Disziplin: ein Spiel, nicht eine Saison
 
 **Gilt für alle zwanzig Disziplinen, nicht nur für Hockey.** Chris am 02.09., wörtlich:
@@ -246,9 +248,10 @@ als bloßen Formabzug darstellen. Umsetzung und Messung: `docs/design/verletzung
   Transfers nur auf X % seines verfügbaren Budgets zugreifen.
 - **So wirkt die Freigabe (Chris, 18.11., „wie im Football Manager“):** Der Vorstand nimmt nichts weg — das Geld bleibt auf
   dem Konto, nur X % davon dürfen für Ablösen UND Gehälter (neue Verträge, Gehaltserhöhungen) ausgegeben werden. Die Sperre
-  ist **hart**: ein Kauf oder Vertrag über dem freien Betrag ist nicht möglich (Mensch und KI gleich). **Verkaufserlöse
-  unterliegen derselben Quote** — bei 70 % werden von 20 C Verkauf nur 14 C ausgebbar, der Rest bleibt als gewollter Puffer
-  auf dem Konto. Stufen nach Vertrauen (Chris, 18.11. abends): ab 7,5 → 100 %, Standard 90 % (ab 5), 80 % unter 5, 70 % unter 3, 50 % unter 1,5. Die Rücklage nach Finanzwert
+  ist **hart**: ein Kauf oder Vertrag über dem freien Betrag ist nicht möglich (Mensch und KI gleich). **Verkaufserlöse sind im
+  gemeinsamen Transferfenster voll frei** (Chris 18.11., Standard; `verkaufserloeseFreiAnteil` in
+  `lib/market/transferfenster-gemeinsam.ts`, die Quote gilt nur für die Kasse zu Fensterbeginn). Nur mit
+  `OLY_TRANSFERFENSTER_GEMEINSAM=0` gilt die alte Regel, dass auch die Erlöse unter die Quote fallen (bei 70 % von 20 C nur 14 C). Stufen nach Vertrauen (Chris, 18.11. abends): ab 7,5 → 100 %, Standard 90 % (ab 5), 80 % unter 5, 70 % unter 3, 50 % unter 1,5. Die Rücklage nach Finanzwert
   bleibt dagegen **weich** (Warnung, Vertrauensverlust).
 - **Zwei Budgets wie im FM (Chris, 18.11.: „optisch und inhaltlich so bauen“):** Transfer-/Investitionstopf und
   Gehaltstopf, Konzept `docs/design/finanzkonzept-v2-budgets-18-11.md` (Abschnitt 12 = Entscheidungen). Festgelegt:

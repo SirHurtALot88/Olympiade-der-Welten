@@ -61,6 +61,11 @@ type NegotiationPreviewInput = {
   contractLength: number;
   contractShape: ContractShape;
   offeredSalary: number | null;
+  /**
+   * MORAL-FAKTOR AUF DIE FORDERUNG (Chris 30.11., gezeigt = gebucht): die Moral wirkt auf die Forderung selbst. Mit Faktor traegt
+   * `expectedSalary` (und damit das Standardangebot) schon den moralbereinigten Wert, den die Verlaengerung bucht.
+   */
+  salaryDemandFactor?: number | null;
   scoutingLevel?: number | null;
   priorBadExperience?: boolean;
   /**
@@ -2071,6 +2076,10 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
   const appliedDefianceSurchargePct = clamp(input.priorDefianceSurchargePct ?? 0, 0, DEFIANCE_MAX_SURCHARGE);
   if (expectedSalary != null && appliedDefianceSurchargePct > 0) {
     expectedSalary = roundMoney(expectedSalary * (1 + appliedDefianceSurchargePct), 2);
+  }
+
+  if (expectedSalary != null && typeof input.salaryDemandFactor === "number" && Number.isFinite(input.salaryDemandFactor) && input.salaryDemandFactor > 0) {
+    expectedSalary = roundMoney(expectedSalary * input.salaryDemandFactor, 2);
   }
 
   offeredSalary = offeredSalary ?? expectedSalary ?? baseExpectedSalary;

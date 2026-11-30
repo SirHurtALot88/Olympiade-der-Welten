@@ -197,3 +197,42 @@ export function restlaufzeitInSaisons(contractLength: number | null | undefined)
 export function vertragLaeuftAus(contractLength: number | null | undefined): boolean {
   return restlaufzeitInSaisons(contractLength) === 0;
 }
+
+/**
+ * DIE ERSTE SAISON, DIE EINE NEUE UNTERSCHRIFT DECKT (Chris 30.11.): im Saisonende-Fenster die kommende, sonst die laufende.
+ * `null`, wenn der Spielstand keine Saisonnummer kennt.
+ */
+export function ersteGedeckteSaisonNummer(gameState: Pick<GameState, "season" | "gamePhase">): number | null {
+  const laufend = saisonNummerAus(gameState);
+  if (laufend == null) return null;
+  return isSeasonEndPhase(gameState.gamePhase) ? laufend + 1 : laufend;
+}
+
+/**
+ * BASIS FUER DIE BESCHRIFTUNG EINES NEUEN JAHRESPLANS: Zeile 1 traegt die erste GEDECKTE Saison, nicht die laufende. Vorher stand bei
+ * einer Verlaengerung im Saisonende-Fenster „Season 2/3/4" fuer einen Vertrag ueber Saison 3 bis 5.
+ */
+export function planBeschriftungsBasis(gameState: Pick<GameState, "season" | "gamePhase">): { seasonIdBase: string; seasonLabelBase: string } {
+  const erste = ersteGedeckteSaisonNummer(gameState);
+  if (erste == null) return { seasonIdBase: gameState.season.id, seasonLabelBase: gameState.season.name || gameState.season.id };
+  return { seasonIdBase: `season-${erste}`, seasonLabelBase: `Season ${erste}` };
+}
+
+/**
+ * LESEN STATT SPEICHERN: die Beschriftung eines gespeicherten Jahresplans wird aus der Endsaison des Vertrags abgeleitet — die letzte
+ * Zeile ist die Endsaison, davor zaehlt es rueckwaerts. So stimmen auch Bestandsvertraege mit alten Etiketten („Season 2/3/4" nach
+ * einer Verlaengerung) und Vertraege, die durch die Alterung Zeilen verloren haben. Ohne Endsaison oder Plan: unveraendert.
+ */
+export function jahresplanMitSaisonLabels<T extends { yearIndex: number; seasonOffset: number; label: string }>(
+  schedule: readonly T[] | null | undefined,
+  entry: Pick<RosterEntry, "contractLength" | "contractEndSeasonNumber">,
+  gameState: Pick<GameState, "season">,
+): T[] {
+  const plan = [...(schedule ?? [])];
+  if (plan.length === 0) return plan;
+  const ende = endSaisonNummer(entry, gameState);
+  if (ende == null) return plan;
+  const erste = ende - (plan.length - 1);
+  if (erste < 1) return plan;
+  return plan.map((row, index) => ({ ...row, yearIndex: index + 1, seasonOffset: index, label: `Season ${erste + index}` }));
+}

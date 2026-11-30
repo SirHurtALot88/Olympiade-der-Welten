@@ -30,7 +30,7 @@ import {
   normalizeContractLength,
   normalizeRosterContractStatus,
 } from "@/lib/contracts/roster-contract-status";
-import { endSaisonFuerNeuenVertrag } from "@/lib/contracts/vertragslaufzeit";
+import { endSaisonFuerNeuenVertrag, planBeschriftungsBasis } from "@/lib/contracts/vertragslaufzeit";
 import {
   gesamtSpieltage,
   gespielteSpieltage,
@@ -55,7 +55,7 @@ import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import type { PlayerRatingContractRow } from "@/lib/foundation/player-rating-contract";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
-import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
+import { gehaltAusJahresplan, resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import {
   buildContractNegotiationPreview,
   buildContractSalarySchedule,
@@ -236,10 +236,6 @@ type ContractExitValue = {
 
 function roundMoney(value: number | null | undefined, digits = 2) {
   return typeof value === "number" && Number.isFinite(value) ? Number(value.toFixed(digits)) : null;
-}
-
-function getSeasonLabel(gameState: GameState) {
-  return gameState.season.name || gameState.season.id;
 }
 
 // Die Regel selbst liegt in `roster-contract-status.ts` — der Aufloesungs-Dienst braucht sie
@@ -1081,6 +1077,7 @@ function buildNegotiationPreviewForRoster(input: {
   contractLength: number;
   offeredSalary: number | null;
   contractShape?: ContractShape;
+  salaryDemandFactor?: number | null;
 }) {
   const gameState = input.save.gameState;
   const teamIdentity = gameState.teamIdentities.find((identity) => identity.teamId === input.rosterEntry.teamId) ?? null;
@@ -1100,8 +1097,8 @@ function buildNegotiationPreviewForRoster(input: {
     contractLength: input.contractLength,
     contractShape: input.contractShape ?? "balanced",
     offeredSalary: input.offeredSalary,
-    seasonIdBase: gameState.season.id,
-    seasonLabelBase: getSeasonLabel(gameState),
+    salaryDemandFactor: input.salaryDemandFactor ?? null,
+    ...planBeschriftungsBasis(gameState),
   });
 }
 
@@ -1835,13 +1832,12 @@ export function computeSeasonEndContractTick(
           annualSalary: newSalary,
           contractLength: renewLength,
           shape: contractShape,
-          seasonIdBase: sourceState.season.id,
-          seasonLabelBase: getSeasonLabel(sourceState),
+          ...planBeschriftungsBasis(sourceState),
         }).yearlySalarySchedule;
         nextRosters.push({
           ...entry,
-          salary: newSalary,
-          upkeep: newSalary,
+          salary: gehaltAusJahresplan(nextContractSchedule, newSalary),
+          upkeep: gehaltAusJahresplan(nextContractSchedule, newSalary),
           // UNTERSCHRIFTSPFAD: KI-Verlaengerung. Das Verhandlungs-Benchmark ist das JAHRESGEHALT
           // des neuen Vertrags, nicht dessen erste Rate — `newSalary` ist genau die Zahl, aus der
           // `buildContractSalarySchedule` die Raten formt.
@@ -2131,8 +2127,9 @@ function baueErneuertenEintrag(
   const { newSalary, nextLength, shape, schedule, inSaison } = input;
   return {
         ...entry,
-        salary: newSalary ?? entry.salary,
-        upkeep: newSalary ?? entry.upkeep,
+        // Massgeblich ist der Jahresplan (30.11.): `salary` = Rate der laufenden Saison, das Jahresgehalt steht in `negotiatedAnnualSalary`.
+        salary: gehaltAusJahresplan(schedule, newSalary ?? entry.salary),
+        upkeep: gehaltAusJahresplan(schedule, newSalary ?? entry.upkeep),
         // UNTERSCHRIFTSPFAD: Verlaengerung ueber die Vertragsaktion (Mensch wie KI).
         negotiatedAnnualSalary: newSalary ?? entry.negotiatedAnnualSalary ?? entry.salary,
         contractLength: nextLength,
@@ -2190,8 +2187,7 @@ function baueInSaisonVorschau(input: {
     annualSalary: input.newSalary,
     contractLength: input.nextLength,
     shape: input.shape,
-    seasonIdBase: gameState.season.id,
-    seasonLabelBase: getSeasonLabel(gameState),
+    ...planBeschriftungsBasis(gameState),
   }).yearlySalarySchedule;
   const neuerEintrag = baueErneuertenEintrag(gameState, entry, {
     newSalary: input.newSalary,
@@ -2280,7 +2276,7 @@ export function previewContractRenewalAction(input: {
   // Dieselbe Vorgabe wie im Apply-Pfad — sonst rechnet die Vorschau eine andere Laufzeit vor, als
   // danach unterschrieben wird. Siehe die Begruendung an `nextLength`.
   const contractLength = Math.max(1, Math.min(5, normalizeLength(input.contractLength ?? STANDARD_VERTRAGSLAENGE)));
-  const negotiationPreview =
+  const baueVerhandlung = (salaryDemandFactor: number | null) =>
     input.action === "renew" && rosterEntry
       ? buildNegotiationPreviewForRoster({
           save: input.save,
@@ -2290,8 +2286,10 @@ export function previewContractRenewalAction(input: {
           contractLength,
           offeredSalary: input.offeredSalary ?? null,
           contractShape: input.contractShape ?? "balanced",
+          salaryDemandFactor,
         })
       : null;
+  let negotiationPreview = baueVerhandlung(null);
   const morale =
     input.action === "renew" && player && rosterEntry
       ? assessPlayerMorale({
@@ -2301,7 +2299,16 @@ export function previewContractRenewalAction(input: {
           renewalSalaryPreview: negotiationPreview?.expectedSalary ?? null,
         })
       : null;
-  const moraleAdjustedExpectedSalary = applyMoraleToSalary(negotiationPreview?.expectedSalary, morale);
+  /**
+   * GEZEIGT = GEBUCHT (Chris 30.11., Fall Calista: Vorschau 6,72, gebucht 7,19): die Moral wirkt auf die FORDERUNG. Sie steckt deshalb
+   * in `negotiationPreview.expectedSalary` selbst (und im Standardangebot, Verdikt inklusive), nicht erst beim Buchen oben drauf.
+   * Was der Dialog als Forderung zeigt, ist damit der Wert, den die Route ohne `offeredSalary` bucht.
+   */
+  const moraleFaktor = morale?.moraleSalaryModifier ?? 1;
+  if (negotiationPreview && moraleFaktor !== 1 && Number.isFinite(moraleFaktor) && moraleFaktor > 0) {
+    negotiationPreview = baueVerhandlung(moraleFaktor);
+  }
+  const moraleAdjustedExpectedSalary = negotiationPreview?.expectedSalary != null ? roundMoney(negotiationPreview.expectedSalary) : null;
   const moraleBlockingReasons = [
     morale?.moraleContractLengthLimit != null && contractLength > morale.moraleContractLengthLimit
       ? "morale_contract_length_limited"
@@ -2545,8 +2552,7 @@ export function applyContractRenewalAction(input: {
           annualSalary: newSalary,
           contractLength: nextLength,
           shape: nextContractShape,
-          seasonIdBase: input.save.gameState.season.id,
-          seasonLabelBase: getSeasonLabel(input.save.gameState),
+          ...planBeschriftungsBasis(input.save.gameState),
         }).yearlySalarySchedule
       : [];
   const player = input.save.gameState.players.find((candidate) => candidate.id === input.playerId) ?? null;

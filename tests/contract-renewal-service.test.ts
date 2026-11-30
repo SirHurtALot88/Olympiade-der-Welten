@@ -10,6 +10,7 @@ import {
   resolveContractRenewalTco,
 } from "@/lib/contracts/contract-renewal-service";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
+import { jahresplanMitSaisonLabels } from "@/lib/contracts/vertragslaufzeit";
 import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
 
 function createTeam(partial?: Partial<Team>): Team {
@@ -565,9 +566,9 @@ describe("contract renewal service", () => {
     expect(entry?.negotiatedAnnualSalary).toBe(9.5);
     // Die erste Rate liegt unter dem Benchmark — back_loaded. Genau das darf die Apron nicht sehen.
     expect(entry?.yearlySalarySchedule?.[0]?.salary).toBeLessThan(9.5);
-    // `entry.salary` traegt bei Unterschrift noch das Jahresgehalt — erst der naechste
-    // Saisonwechsel ueberschreibt es mit der Jahresrate. Genau darum ist es keine Steuerbasis.
-    expect(entry?.salary).toBe(9.5);
+    // Seit 30.11.: `entry.salary` traegt schon bei Unterschrift die Rate der laufenden Saison (Jahresplan ist maßgeblich,
+    // gezeigt = abgezogen). Die Steuerbasis bleibt `negotiatedAnnualSalary`.
+    expect(entry?.salary).toBe(entry?.yearlySalarySchedule?.[0]?.salary);
   });
 
   it("lets AI renew useful players that are already at contract length 0", () => {
@@ -999,9 +1000,86 @@ describe("contract renewal service", () => {
 
     expect(shortPreview.morale?.contractIntent).toBe("considering_exit");
     expect(shortPreview.morale?.salaryModifier).toBeGreaterThan(1);
-    expect(shortPreview.moraleAdjustedExpectedSalary).toBeGreaterThan(shortPreview.negotiationPreview?.expectedSalary ?? 0);
+    // Gezeigt = gebucht (30.11.): die Moral steckt in der gezeigten Forderung selbst, nicht erst beim Buchen oben drauf.
+    expect(shortPreview.moraleAdjustedExpectedSalary).toBe(shortPreview.negotiationPreview?.expectedSalary);
+    expect(shortPreview.negotiationPreview?.offeredSalary).toBe(shortPreview.negotiationPreview?.expectedSalary);
     expect(longPreview.ok).toBe(false);
     expect(longPreview.blockingReasons).toContain("morale_contract_length_limited");
+  });
+
+  it("bucht ohne offeredSalary genau die gezeigte Forderung (Moral steckt in ihr, Fall Calista)", () => {
+    const player = createPlayer("p1", { salaryDemand: 12, displaySalary: 12, traitsNegative: ["Lazy", "Diva", "Mercenary", "Renegade"], trainingMode: "hart" });
+    const save = createSave(
+      createGameState({ players: [player], rosters: [createRosterEntry("p1", { contractLength: 0, contractStatus: "renewal_pending", salary: 3 })] }),
+    );
+    const persistence = createPersistenceMock();
+    const preview = previewContractRenewalAction({ save, teamId: "A-A", playerId: "p1", action: "renew", contractLength: 1 });
+    expect(preview.morale?.salaryModifier).toBeGreaterThan(1);
+    const gezeigt = preview.negotiationPreview?.expectedSalary;
+    expect(gezeigt).toBeGreaterThan(0);
+    const result = applyContractRenewalAction({
+      save,
+      teamId: "A-A",
+      playerId: "p1",
+      action: "renew",
+      contractLength: 1,
+      confirmToken: preview.confirmToken,
+      persistence,
+      source: "manual_contract_renewal",
+    });
+    const gespeichert = vi.mocked(persistence.saveSingleplayerState).mock.calls[0]?.[1];
+    expect(result.applied).toBe(true);
+    expect(gespeichert?.rosters[0]?.salary).toBe(gezeigt);
+    expect(preview.moraleAdjustedExpectedSalary).toBe(gezeigt);
+  });
+
+  it("beschriftet den neuen Jahresplan ab der ersten gedeckten Saison und setzt salary auf die erste Rate (Fehler 2 und 3, 30.11.)", () => {
+    const player = createPlayer("p1");
+    const save = createSave(
+      createGameState({ players: [player], rosters: [createRosterEntry("p1", { contractLength: 0, contractStatus: "renewal_pending", salary: 6 })] }),
+    );
+    const persistence = createPersistenceMock();
+    const preview = previewContractRenewalAction({
+      save,
+      teamId: "A-A",
+      playerId: "p1",
+      action: "renew",
+      contractLength: 3,
+      offeredSalary: 6,
+      contractShape: "front_loaded",
+    });
+    applyContractRenewalAction({
+      save,
+      teamId: "A-A",
+      playerId: "p1",
+      action: "renew",
+      contractLength: 3,
+      offeredSalary: 6,
+      contractShape: "front_loaded",
+      confirmToken: preview.confirmToken,
+      persistence,
+      source: "manual_contract_renewal",
+    });
+    const eintrag = vi.mocked(persistence.saveSingleplayerState).mock.calls[0]?.[1]?.rosters[0];
+    // Saisonende-Fenster in Saison 2: der Vertrag deckt 3 bis 5.
+    expect(eintrag?.yearlySalarySchedule?.map((r) => r.label)).toEqual(["Season 3", "Season 4", "Season 5"]);
+    // Maßgeblich ist der Jahresplan: salary = Rate der laufenden Saison, das verhandelte Jahresgehalt bleibt getrennt.
+    expect(eintrag?.salary).toBe(eintrag?.yearlySalarySchedule?.[0]?.salary);
+    expect(eintrag?.salary).toBeGreaterThan(6);
+    expect(eintrag?.negotiatedAnnualSalary).toBe(6);
+    expect(eintrag?.upkeep).toBe(eintrag?.salary);
+  });
+
+  it("leitet beim Lesen die Saison-Beschriftung aus der Endsaison ab (Bestandsvertraege mit altem Etikett)", () => {
+    const alt = [
+      { yearIndex: 1, seasonOffset: 0, label: "Season 2", salary: 7 },
+      { yearIndex: 2, seasonOffset: 1, label: "Season 3", salary: 6 },
+      { yearIndex: 3, seasonOffset: 2, label: "Season 4", salary: 5 },
+    ];
+    const neu = jahresplanMitSaisonLabels(alt, { contractLength: 3, contractEndSeasonNumber: 5 }, { season: { id: "season-2", name: "Season 2" } as never });
+    expect(neu.map((r) => r.label)).toEqual(["Season 3", "Season 4", "Season 5"]);
+    expect(neu.map((r) => r.salary)).toEqual([7, 6, 5]);
+    expect(jahresplanMitSaisonLabels([], { contractLength: 1 }, { season: { id: "season-2" } as never })).toEqual([]);
   });
 
   it("blocks manual renewal when player refuses extension", () => {
