@@ -18,6 +18,7 @@ import {
   MAX_STUFE,
   PHASE_TEXT,
   beschreibeVariante,
+  wirksameVariante,
   einnahmeJetzt,
   einnahmeNachher,
   formatFacilityActionReason,
@@ -209,7 +210,7 @@ export default function GebaeudeBlatt(p: GebaeudeBlattProps) {
                 </select>
               </label>
             ) : null}
-            {row.id === "specialist_wing" && row.level > 0 ? <p className="geb-meld is-i">{beschreibeVariante(p.variante, row.level, row.efficiencyPct)}</p> : null}
+            {row.id === "specialist_wing" && row.level > 0 ? <p className="geb-meld is-i">{beschreibeVariante(wirksameVariante(row, p.variante), row.level, row.efficiencyPct)}</p> : null}
             {maxStufe ? (
               <p className="geb-meld is-g">Höchste Stufe erreicht, nichts mehr auszubauen.</p>
             ) : (
@@ -331,7 +332,7 @@ export default function GebaeudeBlatt(p: GebaeudeBlattProps) {
         {fehler && !serverGrund ? <p className="geb-meld is-w">{fehler}</p> : null}
         {erfolg ? (
           <p className="geb-meld is-g" role="status">
-            {erfolg.replaceAll(" Mio", " C")}
+            {erfolg}
           </p>
         ) : null}
         {bereit && !erfolg ? <p className="geb-meld is-g">Vorschau geprüft: Kosten, Freigabe und Kasse stimmen. Jetzt bestätigen.</p> : null}

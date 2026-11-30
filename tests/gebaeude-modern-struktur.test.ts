@@ -14,6 +14,7 @@ import {
   formatFacilityActionReason,
   rueckbauErstattung,
   zustandsTon,
+  wirksameVariante,
   berechnePortfolio,
   effektText,
 } from "@/app/foundation/facilities-v2/gebaeude-modell";
@@ -87,5 +88,22 @@ describe("Gebaeude modern: Rechenteil", () => {
   it("Sperrgruende stehen im Klartext", () => {
     expect(formatFacilityActionReason("vorstand_gebaeude_sparauflage")).toContain("Sparauflage");
     expect(formatFacilityActionReason("phase_blocked:facility_apply:season_active")).toBe(PHASE_TEXT);
+  });
+});
+
+describe("Gebaeude modern: Specialist Wing und Meldungen", () => {
+  it("ab Stufe 1 gilt die gebaute Variante, nicht der Entwurf", () => {
+    expect(wirksameVariante({ level: 2, variant: "mind_lab" }, "power_gym")).toBe("mind_lab");
+    expect(wirksameVariante({ level: 0, variant: null }, "power_gym")).toBe("power_gym");
+    expect(wirksameVariante({ level: 2, variant: "kaputt" }, "power_gym")).toBe("power_gym");
+  });
+
+  it("Zeilen tragen die gebaute Variante, die Vorschau nutzt sie, Meldungen sagen Stufe, Kasse und C", () => {
+    expect(lies("lib/foundation/tabs/use-foundation-cross-tab-training.ts")).toContain("state?.activeVariant");
+    const scope = lies("lib/foundation/tabs/use-foundation-shell-router-body-scope.tsx");
+    expect(scope).toContain("?.variant ?? specialistWingVariantDraft");
+    expect(scope).toContain("Stufe ${payload.summary.currentLevel}");
+    expect(scope).toContain("Kasse ${gebaeudeC(");
+    expect(lies("app/foundation/facilities-v2/GebaeudeBlatt.tsx")).not.toContain("replaceAll");
   });
 });

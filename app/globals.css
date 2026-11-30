@@ -450,8 +450,7 @@ body:has(.oly-auth-status-badge) .oly-bug-report-flag {
 
   .foundation-shell .market-v2-shell,
   .foundation-shell .season-v2-shell,
-  .foundation-shell .training-compact-shell,
-  .foundation-shell .facilities-v2-shell {
+  .foundation-shell .training-compact-shell {
     max-width: 1480px;
   }
 }
@@ -475,8 +474,7 @@ body:has(.oly-auth-status-badge) .oly-bug-report-flag {
 
   .foundation-shell .market-v2-shell,
   .foundation-shell .season-v2-shell,
-  .foundation-shell .training-compact-shell,
-  .foundation-shell .facilities-v2-shell {
+  .foundation-shell .training-compact-shell {
     max-width: 1800px;
   }
 }
@@ -49467,10 +49465,6 @@ button.foundation-team-portrait-card {
   font-weight: 700;
 }
 
-/* ============================================================
-   "Neuer Look" — Seite: Gebäude (.nl-facility) + Übersicht
-   Nur aktiv unterhalb von `.is-new-look` (Flag-gated, additiv).
-   ============================================================ */
 
 
 
@@ -49553,15 +49547,7 @@ button.foundation-team-portrait-card {
 
 
 
-@keyframes nl-facility-next-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--nl-accent) 45%, transparent);
-  }
-  50% {
-    box-shadow: 0 0 0 4px transparent;
-  }
-}
+
 
 
 
@@ -49592,7 +49578,6 @@ button.foundation-team-portrait-card {
 
 
 
-/* --- Gebäude-Übersicht (.nl-facility-overview) ------------------ */
 
 
 
@@ -52175,8 +52160,7 @@ button.foundation-team-portrait-card {
 
 .foundation-shell[data-view-width="cinema"] .market-v2-shell,
 .foundation-shell[data-view-width="cinema"] .season-v2-shell,
-.foundation-shell[data-view-width="cinema"] .training-compact-shell,
-.foundation-shell[data-view-width="cinema"] .facilities-v2-shell {
+.foundation-shell[data-view-width="cinema"] .training-compact-shell {
   max-width: min(2600px, calc(100vw - 380px));
 }
 
@@ -52184,8 +52168,7 @@ button.foundation-team-portrait-card {
   .foundation-shell[data-view-width="cinema"] .foundation-shell-main,
   .foundation-shell[data-view-width="cinema"] .market-v2-shell,
   .foundation-shell[data-view-width="cinema"] .season-v2-shell,
-  .foundation-shell[data-view-width="cinema"] .training-compact-shell,
-  .foundation-shell[data-view-width="cinema"] .facilities-v2-shell {
+  .foundation-shell[data-view-width="cinema"] .training-compact-shell {
     max-width: min(3200px, calc(100vw - 420px));
   }
 }
@@ -57734,8 +57717,6 @@ button.foundation-team-portrait-card {
 
 
 
-/* T7-Fix (Audit-Befund F1): siehe .nl-facility-card.is-unbuilt — dieselbe
-   Regel für die Listenansicht, gestrichelt statt risiko-rot. */
 
 
 
@@ -57791,12 +57772,6 @@ button.foundation-team-portrait-card {
 
 
 
-@starting-style {
-  .is-new-look .nl-facility-infotip:hover::after,
-  .is-new-look .nl-facility-infotip:focus::after {
-    opacity: 0;
-  }
-}
 
 /* In der sticky Aktionsleiste öffnet die Bubble nach oben. */
 

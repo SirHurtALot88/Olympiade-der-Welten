@@ -23,6 +23,8 @@ export type FacilityRowView = {
   sourceStatus: string;
   currentEffect: string;
   nextLevelEffect: string;
+  /** Gebaute Variante des Specialist Wing (nur ab Stufe 1), aus dem Facility-State; sonst `null`. */
+  variant?: string | null;
 };
 
 export type FacilityUpgradePreviewView = {
@@ -75,7 +77,6 @@ export type FacilitiesV2ClientProps = {
   onOpenTraining?: () => void;
   onOpenTeams?: () => void;
   facilityPanelTarget?: { facilityId: FacilityId; action: "upgrade" | "downgrade" | "maintenance" } | null;
-  onOpenFacilityPanel?: (facilityId: FacilityId, action: "upgrade" | "downgrade" | "maintenance") => void;
   onCloseFacilityPanel?: () => void;
   summary: {
     cashCurrent: number;

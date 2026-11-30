@@ -208,3 +208,4 @@
   .geb-bz { grid-template-columns: minmax(0, 1fr) auto; padding: calc(var(--u) * .5) calc(var(--u) * .7); }
   .geb-p-geb__in { overflow-x: auto; }
 }
+.geb-stufenchips { display: inline-flex; gap: calc(var(--u) * .3); margin-left: calc(var(--u) * .6); vertical-align: middle; }

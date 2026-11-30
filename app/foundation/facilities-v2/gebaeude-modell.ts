@@ -241,6 +241,11 @@ export function baueRadar(rows: readonly FacilityRowView[], f: FreigabeAnsicht, 
 // Specialist Wing
 // ---------------------------------------------------------------------------------------------------------------------
 
+/** Welche Variante des Specialist Wing gilt: ab Stufe 1 die gebaute (Server lehnt einen Wechsel ab), sonst der Entwurf der Auswahl. */
+export function wirksameVariante(row: Pick<FacilityRowView, "level" | "variant">, entwurf: SpecialistWingVariant): SpecialistWingVariant {
+  return row.level > 0 && row.variant && row.variant in SPECIALIST_WING_VARIANTS ? (row.variant as SpecialistWingVariant) : entwurf;
+}
+
 const ACHSE_LABEL = { pow: "POW", spe: "SPE", men: "MEN", soc: "SOC" } as const;
 
 /**

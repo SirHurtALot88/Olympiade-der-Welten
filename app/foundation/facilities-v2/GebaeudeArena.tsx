@@ -79,7 +79,7 @@ export function useArenaModell(gameState: GameState, teamId: string, f: Freigabe
       return;
     }
     setLaeuft(true);
-    const r = await onAktion({ aktion: "ausbau", schritte: plan });
+    const r = await onAktion({ aktion: "ausbau", schritte: plan, teamId });
     setLaeuft(false);
     setMeldung({ ok: r.ok, text: r.meldung });
     setGeprueft(false);

@@ -503,7 +503,6 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   gameInboxItems,
   navigateToPrizeFinanceViewFromRouting,
   navigateToTeamPicker,
-  openFacilityPanel,
   openFoundationViewCommand,
   openPlayerDrawerById,
   openPrizeFinanceView,
@@ -2213,7 +2212,6 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                       }
                     : null
                 }
-                onOpenFacilityPanel={(facilityId, action) => openFacilityPanel(facilityId, action)}
                 onCloseFacilityPanel={closeFacilityPanel}
                 summary={{
                   cashCurrent: selectedTeam.cash,

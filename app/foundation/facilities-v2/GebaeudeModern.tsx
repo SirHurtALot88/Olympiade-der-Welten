@@ -63,6 +63,8 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
     selectedTeamControlMode,
     seasonLabel,
     onOpenTraining,
+    onOpenTeams,
+    onCloseFacilityPanel,
     onOpenFinances,
     onArenaAktion,
     facilityPanelTarget = null,
@@ -129,6 +131,8 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
   );
 
   const waehle = (id: string, neuerTab: BlattTab = "ausbau") => {
+    // Ein Sprung-Ziel aus der Adresse soll nach einem Wechsel der Auswahl nicht wieder zurueckspringen.
+    if (facilityPanelTarget) onCloseFacilityPanel?.();
     setSel(id);
     setTab(neuerTab);
   };
@@ -146,6 +150,8 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
   const arenaSel = istArenaBereich(sel) ? sel : null;
   const wappen = getStaticTeamLogoUrl(teamId) ?? selectedTeam.logoPath ?? null;
   const spieltag = gameState.season?.currentMatchday;
+  const saisonNr = /(\d+)/.exec(gameState.season?.id ?? "")?.[1];
+  const saisonText = saisonNr ? `Saison ${saisonNr}` : seasonLabel.replace(/^Season/i, "Saison");
   const training = trainingFacilityEffectPreview;
   const topfZu = f.sparauflage;
 
@@ -156,7 +162,7 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
         wappenAlt={selectedTeam.name}
         dachzeile={
           <>
-            Gebäude · {seasonLabel}
+            Gebäude · {saisonText}
             {spieltag ? ` · Spieltag ${spieltag}` : ""}
           </>
         }
@@ -165,6 +171,12 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
           <>
             Gebäude: <b>{delegiert ? "an die KI delegiert" : "selbst gesteuert"}</b>
             {selectedTeamControlMode ? <> · {selectedTeamControlMode}</> : null}
+            {training ? (
+              <span className="geb-stufenchips">
+                <span className="geb-tag" title="Scouting-Genauigkeit">Scouting Stufe {training.scouting.level}</span>
+                <span className="geb-tag" title="Analytics-Stufe">Analytics Stufe {training.analytics.level}</span>
+              </span>
+            ) : null}
             {managementLockedReason ? <span className="geb-hinweis"> · {managementLockedReason}</span> : null}
           </>
         }
@@ -208,6 +220,11 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
             {onOpenTraining ? (
               <button type="button" className="bc-btn" onClick={onOpenTraining}>
                 Training
+              </button>
+            ) : null}
+            {onOpenTeams ? (
+              <button type="button" className="bc-btn" onClick={onOpenTeams}>
+                Teams
               </button>
             ) : null}
             {onOpenFinances ? (
