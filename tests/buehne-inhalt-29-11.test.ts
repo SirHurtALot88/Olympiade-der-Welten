@@ -161,7 +161,7 @@ describe("Buehne mehr Inhalt: Umschlag, Eingabe-Hash, Anker", () => {
     // (Der Wertungsmodus der Saison kann zusaetzlich mitreisen, s. lib/resolve/wertungs-modus.ts.)
     expect(arenaFormatByDisciplineId(neu, "md-1", "showcase")?.showcase).toBe("neu");
     expect(arenaFormatByDisciplineId(alt, "md-2", "wettessen")).toEqual({ wettessen: "alt" });
-    expect(arenaFormatByDisciplineId(neu, "md-1", "speed-schach")).toEqual({ speedSchach: "neu" });
+    expect(arenaFormatByDisciplineId(neu, "md-1", "speed-schach")).toMatchObject({ speedSchach: "neu" });
     const a = arenaFormatByDisciplineId(neu, "md-1", "alle");
     expect(a?.showcase).toBe("neu");
     expect(a?.wettessen).toBe("neu");
@@ -211,6 +211,9 @@ describe("Buehne mehr Inhalt im Motor", () => {
   }, 60_000);
 
   it("Motor-Konstanten = TS-Quelle, Vorgabe ohne Umschlag: drei Bloecke", () => {
+    // Die Dauer-Regel (30.11., Blockzahl nach k) hat eine eigene Pruefung (dauer-nach-kadergroesse-30-11.test.ts); hier der Stand davor.
+    (A as unknown as { dauerBloecke: (r: unknown) => void }).dauerBloecke("alt");
+    for (const d of BUEHNE_INHALT_DISZIPLINEN) A.spiele(d, 1);
     const st = A.buehneInhaltStand();
     for (const d of BUEHNE_INHALT_DISZIPLINEN) {
       expect(st[d]!.regel).toBe("neu");
@@ -221,6 +224,7 @@ describe("Buehne mehr Inhalt im Motor", () => {
     A.spiele("showcase", 1);
     expect(A.buehneInhaltStand().showcase!.rundenN).toBe(BUEHNE_INHALT_BLOCK_LAENGE.showcase);
     A.buehneInhalt(null);
+    (A as unknown as { dauerBloecke: (r: unknown) => void }).dauerBloecke(null);
   });
 
   it("Rueckweg ueber den Messhebel bit-identisch zum Einzelblock", () => {
@@ -237,6 +241,7 @@ describe("Buehne mehr Inhalt im Motor", () => {
   }, 120_000);
 
   it("drei Bloecke: jede Runde wird gezeigt, Summe = Seitenstand (Team-Score), zwei Zwischenstand-Pausen", () => {
+    (A as unknown as { dauerBloecke: (r: unknown) => void }).dauerBloecke("alt");
     for (const d of ["showcase", "wettessen"]) {
       const s = A.buehneInhaltSonde(d, 7);
       expect(s.done).toBe(true);

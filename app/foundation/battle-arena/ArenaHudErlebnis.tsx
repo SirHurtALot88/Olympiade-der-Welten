@@ -37,6 +37,7 @@ import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
+import { dauerWertFaktorFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { berechneDuellErgebnisE1 } from "@/lib/resolve/ergebnis-skala";
 import { hockeyRegelFuer } from "@/lib/resolve/hockey-modus";
 import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
@@ -433,23 +434,25 @@ export default function ArenaHudErlebnis({
     };
     return [karte(heimKader), karte(gastKader)] as const;
   }, [heimKader, gastKader]);
+  // DAUER NACH KADERGROESSE (30.11.): dieselben Anker-Faktoren wie die Buchung (gezeigt = gebucht).
+  const dauerFaktor = useMemo(() => dauerWertFaktorFuer(gameState, disc, playerCount, matchdayId), [gameState, disc, playerCount, matchdayId]);
   const ppAusWert = useCallback(
     (wert: number, torwart: boolean) =>
-      ppFuerArenaBoxscoreEintrag({ disciplineId: disc, wert, torwart, playerCount, ppSkala, regel, deckel: true }),
-    [disc, playerCount, ppSkala, regel],
+      ppFuerArenaBoxscoreEintrag({ disciplineId: disc, wert, torwart, playerCount, ppSkala, regel, deckel: true, ...(dauerFaktor ? { dauerFaktor } : {}) }),
+    [disc, playerCount, ppSkala, regel, dauerFaktor],
   );
   const erwartungCache = useRef(new Map<string, { pp: number; wert: number }>());
   useEffect(() => {
     erwartungCache.current.clear();
     verlaufRef.current.clear();
     gemeldetRef.current.clear();
-  }, [disc, playerCount, ppSkala, regel]);
+  }, [disc, playerCount, ppSkala, regel, dauerFaktor]);
   const erwartungFuer = useCallback(
     (eignung: number | null, torwart: boolean) => {
       const schluessel = `${eignung ?? "?"}|${torwart ? 1 : 0}`;
       const alt = erwartungCache.current.get(schluessel);
       if (alt) return alt;
-      const quantile = arenaPpsQuantile(disc, playerCount, arenaPpsRolle(disc, torwart, regel), regel === "alt" ? "alt" : regel === "shootout" ? "shootout" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : regel === "goalline" ? "goalline" : "neu");
+      const quantile = arenaPpsQuantile(disc, playerCount, arenaPpsRolle(disc, torwart, regel), regel === "alt" ? "alt" : regel === "shootout" ? "shootout" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : regel === "goalline" ? "goalline" : "neu", dauerFaktor);
       const lage = eignung == null ? 0.5 : eignungsLage(eignung, gruppe);
       const e = quantile
         ? erwartungAusEignung({ lage, rho: rangtreueFuer(disc), quantile, ppAusWert: (w) => ppAusWert(w, torwart) })
@@ -457,7 +460,7 @@ export default function ArenaHudErlebnis({
       erwartungCache.current.set(schluessel, e);
       return e;
     },
-    [disc, playerCount, regel, gruppe, ppAusWert],
+    [disc, playerCount, regel, gruppe, ppAusWert, dauerFaktor],
   );
 
   // ---------- Modell je Lesung ----------

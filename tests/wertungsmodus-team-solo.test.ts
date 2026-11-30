@@ -245,7 +245,7 @@ describe("(c) Saisonzuordnung", () => {
   it("laufender Spielstand (schon gebucht, kein Stempel): heutige Zuordnung bis zum Saisonwechsel", () => {
     const g = stempleWertungsModi(spielstand(1));
     for (const [d, m] of Object.entries(wertungsModiHeute())) expect(wertungsModusFuer(g, d)).toBe(m);
-    expect(arenaFormatByDisciplineId(g, "md-2", "fechten")).toEqual({ einMass: "neu" });
+    expect(arenaFormatByDisciplineId(g, "md-2", "fechten")).toMatchObject({ einMass: "neu" });
     // Saisonwechsel: ein Stempel der alten Saison zaehlt nicht, die neue Saison waehlt.
     const neu = { ...(g as object), season: { id: "s2", matchdayIds: [] }, seasonState: { ...(g as { seasonState: object }).seasonState, seasonId: "s2", matchdayResults: [] } } as never;
     for (const d of Object.keys(WERTUNGS_MODUS_TABELLE)) expect(wertungsModusFuer(neu, d)).toBe(waehleWertungsModi("s2")[d]);
@@ -330,6 +330,7 @@ describe("(d) Eine Quelle, Umschlag, heutige Zuordnung bit-gleich", () => {
       // BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): der Motor vor dem 28.11. kannte nur EINEN Block (Showcase,
       // Wettessen) -- wie im Fingerabdruck BUEHNE-INHALT-ALT. Mit drei Bloecken steht WERTUNGSMODUS-HEUTE im Fingerabdruck neu.
       a.buehneInhalt?.("alt");
+      (a as unknown as { dauerBloecke: (r: unknown) => void }).dauerBloecke("alt");
       // CLIMBING-ROUTE (30.11.): der Motor vor dem 30.11. kannte nur die eine Canyon-Wand.
       a.climbingRoute?.("kurz");
       const zeilen: Array<[string, unknown]> = [];

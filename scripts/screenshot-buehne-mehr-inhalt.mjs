@@ -5,7 +5,8 @@
 //
 // Aufruf (unter flock /tmp/oly-aufnahme.lock, ein Browser zugleich):
 //   node scripts/screenshot-buehne-mehr-inhalt.mjs <ordner> <praefix> <disziplin> [--viewport=1920x1080] [--start=12]
-//        [--nur-wechsel] [--regel=alt|neu]
+//        [--nur-wechsel] [--regel=alt|neu] [--k=2..6] [--dauer=alt|neu]
+//   (30.11., Dauer nach Kadergroesse: --k setzt die Kadergroesse, --dauer den Hebel `dauerBloecke`; auch fuer Eiskunstlauf, Fechten, Tennis)
 import { chromium } from "playwright";
 import { fileURLToPath } from "node:url";
 import { existsSync, mkdirSync, createReadStream, statSync, writeFileSync } from "node:fs";
@@ -27,6 +28,8 @@ const [VW, VH] = flag("viewport", "1920x1080").split("x").map(Number);
 const START = Number(flag("start", 12));
 const NUR_WECHSEL = args.includes("--nur-wechsel");
 const REGEL = flag("regel", null);
+const K = Number(flag("k", 0)) || null;
+const DAUER = flag("dauer", null);
 mkdirSync(aus, { recursive: true });
 
 const server = await new Promise((resolve) => {
@@ -43,7 +46,7 @@ const server = await new Promise((resolve) => {
 });
 
 const browser = await chromium.launch({ ...(FEST ? { executablePath: FEST } : {}), args: ["--no-sandbox"] });
-const protokoll = { disziplin, viewport: `${VW}x${VH}`, regel: REGEL, bilder: [], fehler: [] };
+const protokoll = { disziplin, viewport: `${VW}x${VH}`, regel: REGEL, k: K, dauer: DAUER, bilder: [], fehler: [] };
 try {
   const seite = await browser.newPage({ viewport: { width: VW, height: VH } });
   seite.on("pageerror", (e) => protokoll.fehler.push(String(e).slice(0, 300)));
@@ -51,10 +54,11 @@ try {
   await seite.goto(`http://127.0.0.1:${server.address().port}/mockups/battle-mode.html`, { waitUntil: "domcontentloaded" });
   await seite.waitForFunction(() => window.__arena && window.__arena.setDisc && window.__arena.buehneLaufStand, null, { timeout: 90000 });
   if (REGEL) await seite.evaluate((r) => window.__arena.buehneInhalt(r), REGEL);
+  if (DAUER) await seite.evaluate((r) => window.__arena.dauerBloecke(r), DAUER);
   // Deterministisch statt Wanduhr: window.__arena.sondenLauf(n) fuehrt genau das aus, was loop() je Sechzigstel bei Tempo 1x tut,
   // und zeichnet danach. So haengen die Bilder nicht an der Bildrate des (geteilten) Rechners.
-  await seite.evaluate((d) => { const A = window.__arena; A.endstandNachlauf && A.endstandNachlauf(false); A.anpfiffCountdown && A.anpfiffCountdown(false);
-    window.__olyArenaKader = window.__olyArenaKader || {}; A.setDisc(d); document.getElementById("t2").click(); }, disziplin);
+  await seite.evaluate(({ d, k }) => { const A = window.__arena; A.endstandNachlauf && A.endstandNachlauf(false); A.anpfiffCountdown && A.anpfiffCountdown(false);
+    window.__olyArenaKader = window.__olyArenaKader || {}; A.setDisc(d); if (k && A.buehneJeSeiteQa) A.buehneJeSeiteQa(k); document.getElementById("t2").click(); }, { d: disziplin, k: K });
   // Anpfiff wie in der App (die Vorstellungstafel verschwindet), dann sofort Pause: ab hier fuehrt sondenLauf() die Zeit.
   await sendungsrahmenAus(seite, { countdown: true, finale: true, nachlauf: false });
   await seite.evaluate(() => document.getElementById("play").click());

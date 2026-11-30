@@ -372,7 +372,7 @@
   },
   "showcase": {
    "chassis": "buehne",
-   "rhoJeSpiel": 0.881,
+   "rhoJeSpiel": 0.905,
    "rhoSpannweite": 0.147,
    "rhoSaison": 0.951,
    "rhoMessung": {
@@ -455,7 +455,7 @@
   },
   "eiskunstlauf": {
    "chassis": "buehne",
-   "rhoJeSpiel": 0.926,
+   "rhoJeSpiel": 0.944,
    "rhoSpannweite": 0.044,
    "rhoSaison": 0.972,
    "rhoMessung": {
@@ -657,7 +657,7 @@
   },
   "tennis": {
    "chassis": "buehne",
-   "rhoJeSpiel": 0.861,
+   "rhoJeSpiel": 0.887,
    "rhoSpannweite": 0.067,
    "rhoSaison": 0.965,
    "rhoMessung": {
@@ -705,7 +705,7 @@
   },
   "fechten": {
    "chassis": "buehne",
-   "rhoJeSpiel": 0.87,
+   "rhoJeSpiel": 0.917,
    "rhoSpannweite": 0.056,
    "rhoSaison": 0.958,
    "rhoMessung": {

@@ -4576,6 +4576,8 @@ export type SeasonState = {
   showcaseFormat?: { seasonId: string; regel: "alt" | "neu" } | null;
   /** BUEHNE MEHR INHALT (29.11.): Wettessen mit drei Gaengen ("neu") oder einem ("alt"), je Saison. */
   wettessenFormat?: { seasonId: string; regel: "alt" | "neu" } | null;
+  /** DAUER NACH KADERGROESSE (30.11., lib/resolve/dauer-nach-kadergroesse.ts): Bloecke nach k ("neu") oder wie vor dem 30.11. ("alt"), je Saison. */
+  dauerRegel?: { seasonId: string; regel: "alt" | "neu" } | null;
   /** BUEHNE MEHR INHALT (29.11.): Speed-Schach mit drei Partien je Brett ("neu") oder einer ("alt"), je Saison. */
   speedSchachFormat?: { seasonId: string; regel: "alt" | "neu" } | null;
   /**

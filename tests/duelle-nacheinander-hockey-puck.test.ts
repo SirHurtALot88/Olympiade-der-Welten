@@ -67,6 +67,10 @@ describe("(s) Duelle nacheinander: Tennis und Speed-Schach", () => {
   for (const d of ["tennis", "speed-schach"]) {
     it(`${d}: ein Duell nach dem anderen, Kamera folgt`, () => {
       expect(A.duellReihenfolge()).toBe("nacheinander");
+      // Je Block (Dauer-Regel 30.11.: Tennis spielt mehrere Bloecke, in jedem Block wieder Platz 1 zuerst) gilt dieselbe
+      // Reihenfolge; geprueft wird sie hier auf EINEM Block (Regel "alt"), die Bloecke selbst prueft dauer-nach-kadergroesse.
+      const hebel = A as unknown as { dauerBloecke: (r: unknown) => void };
+      hebel.dauerBloecke("alt");
       for (const feld of [6, 5, 4, 2]) {
         setzeKader(0, feld);
         for (const saat of [1, 7, 42]) {
@@ -91,7 +95,12 @@ describe("(s) Duelle nacheinander: Tennis und Speed-Schach", () => {
         expect(bloecke(alt.folge).length).toBeGreaterThan(20);
       } finally {
         A.duellReihenfolge("nacheinander");
+        hebel.dauerBloecke(null);
       }
+      // Neue Regel: jeder Block startet wieder bei Platz/Brett 1, die Folge bleibt "nacheinander".
+      setzeKader(0, 6);
+      const neu = A.duellEnthuellungsFolge(d, 1);
+      expect(neu.nacheinander).toBe(true);
     }, 240_000);
 
     it(`${d}: Wertung in beiden Reihenfolgen bit-gleich`, () => {

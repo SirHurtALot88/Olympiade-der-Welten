@@ -149,8 +149,11 @@ const TK_KURS_SCHALTER = tkKursArg ? tkKursArg.slice("--takeshi-kurs=".length) :
 // Runden/Gaengen/Partien = "neu", Einzelblock = "alt", JSON je Disziplin, docs/design/buehne-mehr-inhalt-29-11.md). Ohne den Schalter
 // gilt die Motor-Vorgabe "neu".
 const bInhaltArg = roheArgs.find((a) => a.startsWith("--buehne-inhalt="));
+// --dauer=alt|neu (30.11., additiv): Messhebel `dauerBloecke` des Motors (Bloecke nach Kadergroesse, docs/design/dauer-nach-kadergroesse-30-11.md).
+const dauerArg = roheArgs.find((a) => a.startsWith("--dauer="));
+const DAUER_SCHALTER = dauerArg ? dauerArg.slice("--dauer=".length) : null;
 const B_INHALT_SCHALTER = bInhaltArg ? bInhaltArg.slice("--buehne-inhalt=".length) : null;
-const rest = roheArgs.filter((a) => !a.startsWith("--basketball-format=") && !a.startsWith("--gewichtheben-format=") && !a.startsWith("--football-format=") && !a.startsWith("--takeshi-kurs=") && !a.startsWith("--buehne-inhalt=") && !a.startsWith("--zeitfahren-strecke=") && !a.startsWith("--basketball-puste=") && !a.startsWith("--basketball-regel=") && !a.startsWith("--hockey-rollen=") && !a.startsWith("--hockey-modus=") &&!a.startsWith("--breaking-format=") && a !== "--einzelkader" && a !== "--node" && a !== "--bootstrap-unsicherheit" && !a.startsWith("--je-seite=") && !a.startsWith("--mutatoren=") && !a.startsWith("--kulisse=") && !IST_BUEHNE_SCHALTER(a) && !IST_STAFFEL_PAAR_SCHALTER(a) && !IST_KONTAKT_SCHALTER(a) && !IST_STRATEGIE_SCHALTER(a));
+const rest = roheArgs.filter((a) => !a.startsWith("--dauer=") && !a.startsWith("--basketball-format=") && !a.startsWith("--gewichtheben-format=") && !a.startsWith("--football-format=") && !a.startsWith("--takeshi-kurs=") && !a.startsWith("--buehne-inhalt=") && !a.startsWith("--zeitfahren-strecke=") && !a.startsWith("--basketball-puste=") && !a.startsWith("--basketball-regel=") && !a.startsWith("--hockey-rollen=") && !a.startsWith("--hockey-modus=") &&!a.startsWith("--breaking-format=") && a !== "--einzelkader" && a !== "--node" && a !== "--bootstrap-unsicherheit" && !a.startsWith("--je-seite=") && !a.startsWith("--mutatoren=") && !a.startsWith("--kulisse=") && !IST_BUEHNE_SCHALTER(a) && !IST_STAFFEL_PAAR_SCHALTER(a) && !IST_KONTAKT_SCHALTER(a) && !IST_STRATEGIE_SCHALTER(a));
 const SPIELE = Number(rest[0] || 24);
 const NUR = rest.slice(1);
 
@@ -191,6 +194,7 @@ try {
   if (BR_FORMAT_SCHALTER) await seite.evaluate((w) => window.__arena.breakingFormat(w), BR_FORMAT_SCHALTER.startsWith("{") ? JSON.parse(BR_FORMAT_SCHALTER) : BR_FORMAT_SCHALTER);
   if (ZF_STRECKE_SCHALTER) await seite.evaluate((w) => window.__arena.zeitfahrenStrecke(w), ZF_STRECKE_SCHALTER.startsWith("{") ? JSON.parse(ZF_STRECKE_SCHALTER) : ZF_STRECKE_SCHALTER);
   if (TK_KURS_SCHALTER) await seite.evaluate((w) => window.__arena.takeshiKurs(w), TK_KURS_SCHALTER.startsWith("{") ? JSON.parse(TK_KURS_SCHALTER) : TK_KURS_SCHALTER);
+  if (DAUER_SCHALTER) await seite.evaluate((w) => window.__arena.dauerBloecke(w), DAUER_SCHALTER);
   if (B_INHALT_SCHALTER) await seite.evaluate((w) => window.__arena.buehneInhalt(w), B_INHALT_SCHALTER.startsWith("{") ? JSON.parse(B_INHALT_SCHALTER) : B_INHALT_SCHALTER);
   schalterGesetzt = await setzeBuehneSchalter(seite, BUEHNE_SCHALTER);
   staffelPaarGesetzt = await setzeStaffelPaarSonde(seite, STAFFEL_PAAR_SCHALTER);

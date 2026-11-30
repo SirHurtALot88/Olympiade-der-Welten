@@ -67,6 +67,8 @@ services:
         NEXT_PUBLIC_OLY_SHOWCASE_FORMAT: ${NEXT_PUBLIC_OLY_SHOWCASE_FORMAT:-${OLY_SHOWCASE_FORMAT:-}}
         NEXT_PUBLIC_OLY_WETTESSEN_FORMAT: ${NEXT_PUBLIC_OLY_WETTESSEN_FORMAT:-${OLY_WETTESSEN_FORMAT:-}}
         NEXT_PUBLIC_OLY_SPEED_SCHACH_FORMAT: ${NEXT_PUBLIC_OLY_SPEED_SCHACH_FORMAT:-${OLY_SPEED_SCHACH_FORMAT:-}}
+        # Dauer nach Kadergroesse (30.11., lib/resolve/dauer-nach-kadergroesse.ts): derselbe Weg, ohne eigenen Wert gilt OLY_DAUER_REGEL.
+        NEXT_PUBLIC_OLY_DAUER_REGEL: ${NEXT_PUBLIC_OLY_DAUER_REGEL:-${OLY_DAUER_REGEL:-}}
     restart: unless-stopped
     # E1 (docs/design/battle-arena-auto-run-anbindung-plan-16-10.md Abschnitt 4.1, Fund F11):
     # Chromium braucht beides, nicht nur eins von beiden.
@@ -232,6 +234,10 @@ services:
       OLY_SHOWCASE_FORMAT: ${OLY_SHOWCASE_FORMAT:-}
       OLY_WETTESSEN_FORMAT: ${OLY_WETTESSEN_FORMAT:-}
       OLY_SPEED_SCHACH_FORMAT: ${OLY_SPEED_SCHACH_FORMAT:-}
+      # Dauer nach Kadergroesse (30.11., docs/design/dauer-nach-kadergroesse-30-11.md): leer = neue Saisons mit Bloecken nach k
+      # (Showcase, Speed-Schach, Eiskunstlauf, Fechten, Tennis; jede Disziplin 3 bis 5 Minuten); "alt" = Rueckweg (neue Saisons wie vor
+      # dem 30.11., gestempelte Saisons behalten ihre Regel); "aus-sofort" = Notbremse. Die Regel steht im Spielstand (seasonState.dauerRegel).
+      OLY_DAUER_REGEL: ${OLY_DAUER_REGEL:-}
       # Form-Regel v2 (29.11., lib/resolve/form-regel.ts): leer = v2 ab dem naechsten Saisonwechsel, "aus" = v1 fuer neue Saisons,
       # "aus-sofort" = Notbremse. Nur Server; die Regel steht im Spielstand (seasonState.formRegel). Fund Saisonwechsel-E2E 29.11.:
       # ohne diese Durchreichung wirkte der Wert aus deploy/hetzner/.env nicht im Container.

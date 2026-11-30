@@ -24384,8 +24384,40 @@
   // Setzt rundenN/bloecke/blockN der Disziplin auf die Regel (einmal je bauBuehne(); M.zurueck() stellt den Stand wieder her).
   function buehneInhaltAnwenden(d,bloeckeVorgabe){
     const art=BUEHNE_ART[d]; if(!art||art.rundenNBasis==null)return;
-    const b=bloeckeVorgabe!=null?bloeckeVorgabe:BUEHNE_INHALT_BLOECKE[buehneInhaltRegel(d)];
-    art.bloecke=b; art.blockN=art.rundenNBasis; art.rundenN=art.rundenNBasis*b;
+    const dz=(bloeckeVorgabe!=null||(BUEHNE_INHALT_UMSCHLAG[d]&&buehneInhaltRegel(d)==='alt'))?null:dauerBloeckeFuer(d);
+    const b=bloeckeVorgabe!=null?bloeckeVorgabe:(dz?dz[0]:(BUEHNE_INHALT_BLOECKE[buehneInhaltRegel(d)]??1));
+    // Ein Block hat bei der Dauer-Regel ggf. weniger Durchgaenge als der Einzelblock (Block kuerzen statt ueber 300 s).
+    const bn=dz&&dz[1]?dz[1]:art.rundenNBasis;
+    art.bloecke=b; art.blockN=bn; art.rundenN=bn*b;
+  }
+  // ===== DAUER (30.11., docs/design/dauer-nach-kadergroesse-30-11.md) =====
+  // Chris 30.11.: jede Disziplin dauert beim VOLLEN Kader (6) 3 bis 5 Minuten (Ziel 4), bei natuerlicher Abspielgeschwindigkeit -- also mehr
+  // INHALT, keine Zeitlupe. Mit weniger Spielern ist ein Spiel entsprechend kuerzer und wird NICHT gestreckt (Korrektur 30.11.): die Blockzahl
+  // ist fuer jedes k die des vollen Kaders. Die Bloecke rechnen wie der Einzelblock (Budget je Attribut gleich, Pp wie vorher), gewertet wird
+  // die Summe; vor jedem neuen Block haelt die Buehne mit einer Zwischenstand-Tafel an.
+  //   neu  Bloecke nach DAUER_BLOECKE[d] (Standard fuer neue Saisons)
+  //   alt  Stand vor dem 30.11. (Bloecke nach BUEHNE_INHALT_BLOECKE bzw. ein Block, bit-gleich, Fingerabdruck `DAUER-ALT`)
+  // GEZEIGT = GEBUCHT: die Regel steht je Saison im Spielstand (`seasonState.dauerRegel`, lib/resolve/dauer-nach-kadergroesse.ts) und reist
+  // im Kader-Umschlag als `formatByDisciplineId.dauer` ("alt"|"neu"). Messhebel `window.__arena.dauerBloecke("alt"|"neu"|null)`.
+  const DAUER_BLOECKE=Object.freeze({
+    // Chris 30.11. (Korrektur): das Band 3-5 Minuten gilt beim VOLLEN Kader (6); mit weniger Spielern ist ein Spiel entsprechend kuerzer und
+    // wird NICHT gestreckt. Die Blockzahl ist deshalb fuer jedes k die des vollen Kaders: [Bloecke] bzw. [Bloecke, Durchgaenge je Block].
+    showcase:Object.freeze([4]),
+    "speed-schach":Object.freeze([3]),
+    eiskunstlauf:Object.freeze([3]),
+    fechten:Object.freeze([2]),
+    tennis:Object.freeze([3,4]),
+  });
+  let DAUER_EXPLIZIT=null;
+  function dauerRegel(){
+    if(DAUER_EXPLIZIT==="alt"||DAUER_EXPLIZIT==="neu")return DAUER_EXPLIZIT;
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.dauer;
+    return f==="alt"?"alt":"neu";
+  }
+  // [Bloecke(, Durchgaenge je Block)] der Disziplin bei Kadergroesse k nach der Dauer-Regel; `null` = Regel "alt" oder ohne Eintrag.
+  function dauerBloeckeFuer(d){
+    const t=DAUER_BLOECKE[d]; if(!t||dauerRegel()!=="neu")return null;
+    return t;
   }
   // Block-Hilfen: bei einem Block (alle anderen Buehnen, Regel "alt") genau die alten Groessen.
   const bnBloecke=(art)=>(art&&art.bloecke>1)?art.bloecke:1;
@@ -24394,13 +24426,14 @@
   const bnLokal=(art,ri)=>bnBloecke(art)>1?ri%art.blockN:ri;
   // Zwischenstand-Pause: Warteschlangen-Indizes, an denen ein neuer Block beginnt (ohne 0), und die laufende Einblendung.
   let buehneBlockGrenzen=null, buehneBlockPauseBis=-Infinity, buehneBlockPauseGedient=null, buehneZwischenstand=null;
-  for(const d of Object.keys(BUEHNE_INHALT_UMSCHLAG)){
+  for(const d of [...new Set([...Object.keys(BUEHNE_INHALT_UMSCHLAG),...Object.keys(DAUER_BLOECKE)])]){
     const a=BUEHNE_ART[d]; if(!a)continue;
     a.rundenNBasis=a.rundenN; a.bloecke=1; a.blockN=a.rundenN;
     buehneInhaltAnwenden(d);
   }
   // Wort fuer einen Block je Disziplin (Anzeige).
-  const bnBlockWort=(art)=>art.schach?"Partie":art.wettessen?"Gang":"Runde";
+  const bnBlockWort=(art)=>art.schach?"Partie":art.wettessen?"Gang":art.duett?"Programm":"Runde";
+  const bnBlockWortPl=(art)=>art.schach?"Partien":art.wettessen?"Gänge":art.duett?"Programme":"Runden";
   const WETTESSEN_GANG_NAMEN=["Vorspeise","Hauptgang","Nachtisch"];
   // WEG C (Stufe 2): Ergebnis der drei Sandsack-Laeufe, die bei BUEHNE_FLAGS.gewichthebenSandsack
   // die sechs Hantel-Duelle ersetzen. NULL bei Flag aus, ausserhalb von Gewichtheben und vor
@@ -25863,7 +25896,10 @@
           if(b)buehneQueue.push(b);
         }
       }
+      // DAUER NACH KADERGROESSE (30.11.): mehrere Bloecke laufen BLOCKWEISE (Runde 1 auf allen Bahnen, dann Runde 2), nicht Bahn fuer Bahn.
+      if(bnBloecke(art)>1)buehneQueue=duellQueueBlockweise(buehneQueue,art);
       duellQueueNacheinander=true;
+      buehneBlockGrenzenBauen(art);
       return;
     }
 
@@ -25988,52 +26024,56 @@
       // Sicherheitsnetz (heute unerreichbar, art.rundenN steht fest auf 12) -- faellt
       // `rundenN` je auf 1 oder 0, bleibt es beim alten Einzelblock, ohne dass unten ein
       // Sonderfall fuer "kein Kurzprogramm moeglich" noetig waere.
-      const kurzN=Math.min(EISKUNSTLAUF_KURZPROGRAMM_N,art.rundenN-1);
+      // DAUER NACH KADERGROESSE (30.11.): mehrere Programme. Jeder Block ist ein volles Programm (Kurzprogramm, dann Kuer) mit `NBk`
+      // Elementen; bei einem Block (Regel "alt") ist NBk=rundenN und alles bit-gleich zu vorher.
+      const NBk=bnBlockN(art), BLK=bnBloecke(art);
+      const kurzN=Math.min(EISKUNSTLAUF_KURZPROGRAMM_N,NBk-1);
       if(kurzN<1){
         const gruppenJeSeite=baueGruppenJeSeite();
         buehneQueue=[];
         const maxGrp=Math.max(gruppenJeSeite[0].length,gruppenJeSeite[1].length);
-        for(let gi=0;gi<maxGrp;gi++){
+        for(let blk=0;blk<BLK;blk++)for(let gi=0;gi<maxGrp;gi++){
           for(const seite of [0,1]){
             const grp=gruppenJeSeite[seite][gi];
             if(!grp)continue;
-            for(let r=0;r<art.rundenN;r++)for(const u of grp)buehneQueue.push(u);
+            for(let r=0;r<NBk;r++)for(const u of grp)buehneQueue.push(u);
           }
         }
+        buehneBlockGrenzenBauen(art);
         return;
       }
       // BLOCK 1, KURZPROGRAMM: Startreihenfolge wie bisher (schwaechste Eignung zuerst,
       // Seiten verzahnt) -- das ISU-Kurzprogramm selbst wird ausgelost/nach Eignung
       // gesetzt, nur die KUER-Reihenfolge wird im echten Sport verdient. Nur die ersten
-      // `kurzN` der `rundenN` Elemente je Paar.
+      // `kurzN` der `NBk` Elemente je Paar. ZWISCHENRANG und KUER: je Seite aufsteigend nach der Teilsumme des
+      // Kurzprogramms (die Besten laufen zuletzt, E-F1); nur die restlichen `NBk-kurzN` Elemente. Alles bereits
+      // vorberechnete `runden[]`, hier nur GELESEN -- kein rr().
       const gruppenKurz=baueGruppenJeSeite();
       buehneQueue=[];
-      const maxGrpKurz=Math.max(gruppenKurz[0].length,gruppenKurz[1].length);
-      for(let gi=0;gi<maxGrpKurz;gi++){
-        for(const seite of [0,1]){
-          const grp=gruppenKurz[seite][gi];
-          if(!grp)continue;
-          for(let r=0;r<kurzN;r++)for(const u of grp)buehneQueue.push(u);
+      for(let blk=0;blk<BLK;blk++){
+        const o=blk*NBk;
+        const maxGrpKurz=Math.max(gruppenKurz[0].length,gruppenKurz[1].length);
+        for(let gi=0;gi<maxGrpKurz;gi++){
+          for(const seite of [0,1]){
+            const grp=gruppenKurz[seite][gi];
+            if(!grp)continue;
+            for(let r=0;r<kurzN;r++)for(const u of grp)buehneQueue.push(u);
+          }
+        }
+        const zwischenSumme=(grp)=>grp.reduce((s,u)=>
+          s+u.runden.slice(o,o+kurzN).reduce((s2,r)=>s2+(r?r.punkte:0),0),0);
+        const gruppenKuer=[0,1].map(seite=>
+          gruppenKurz[seite].slice().sort((a,b)=>zwischenSumme(a)-zwischenSumme(b)));
+        const maxGrpKuer=Math.max(gruppenKuer[0].length,gruppenKuer[1].length);
+        for(let gi=0;gi<maxGrpKuer;gi++){
+          for(const seite of [0,1]){
+            const grp=gruppenKuer[seite][gi];
+            if(!grp)continue;
+            for(let r=kurzN;r<NBk;r++)for(const u of grp)buehneQueue.push(u);
+          }
         }
       }
-      // ZWISCHENRANG: Teilsumme der ersten `kurzN` Elemente je Paar -- bereits vollstaendig
-      // vorberechnet (s. "ALLE DURCHGAENGE SOFORT DURCHRECHNEN" oben in setz()), hier nur
-      // GELESEN, kein rr(). BLOCK 2, KUER: je Seite aufsteigend nach dieser Teilsumme neu
-      // geordnet (die Besten des Kurzprogramms laufen zuletzt, E-F1) statt nach der
-      // versteckten Gesamteignung -- derselbe Seiten-Verzahnungs-Rhythmus wie oben, nur mit
-      // der neuen Reihenfolge je Seite. Nur die restlichen `rundenN-kurzN` Elemente.
-      const zwischenSumme=(grp)=>grp.reduce((s,u)=>
-        s+u.runden.slice(0,kurzN).reduce((s2,r)=>s2+(r?r.punkte:0),0),0);
-      const gruppenKuer=[0,1].map(seite=>
-        gruppenKurz[seite].slice().sort((a,b)=>zwischenSumme(a)-zwischenSumme(b)));
-      const maxGrpKuer=Math.max(gruppenKuer[0].length,gruppenKuer[1].length);
-      for(let gi=0;gi<maxGrpKuer;gi++){
-        for(const seite of [0,1]){
-          const grp=gruppenKuer[seite][gi];
-          if(!grp)continue;
-          for(let r=kurzN;r<art.rundenN;r++)for(const u of grp)buehneQueue.push(u);
-        }
-      }
+      buehneBlockGrenzenBauen(art);
       return;
     }
 
@@ -26109,6 +26149,7 @@
     if(art.duell&&duellNacheinander){
       if(art.schach)schachRemisPlan=schachRemisVorab(art,buehneQueue);
       buehneQueue=duellQueueSortieren(buehneQueue);
+      if(art.tennis&&bnBloecke(art)>1)buehneQueue=duellQueueBlockweise(buehneQueue,art);
       duellQueueNacheinander=true;
     }
     // WETTESSEN: ALLE GLEICHZEITIG (Coney-Island-Tafel, S3, 23.09., docs/design/wettessen-
@@ -26142,12 +26183,12 @@
     } else {
       const st=buehneStand();
       const wort=art.wettessen?("nach "+(k===1?"der ":"dem ")+WETTESSEN_GANG_NAMEN[k-1]+" (Gang "+k+" von "+P+")")
-        :"nach Runde "+k+" von "+P;
+        :"nach "+bnBlockWort(art)+" "+k+" von "+P;
       titel="Zwischenstand "+wort;
       stand=st.text;
       namen=[VEREIN[0].name,VEREIN[1].name];
       unter=(art.wettessen?"Gleich: "+WETTESSEN_GANG_NAMEN[k]+" (Gang "+(k+1)+")"
-        :"Gleich: Runde "+(k+1)+" · die Führenden treten zuletzt auf")+" · "+buehneEinheitLabel(art);
+        :"Gleich: "+bnBlockWort(art)+" "+(k+1)+(art.showcase||art.duett?" · die Führenden treten zuletzt auf":""))+" · "+buehneEinheitLabel(art);
       // Nur Ticker (kein Banner): die Karte auf der Leinwand (zeichneBuehneZwischenstand) ist die Einblendung, ein Banner laege
       // genau darueber (Sichtpruefung 29.11.).
       feed(0,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+" ("+buehneEinheitLabel(art)+"). "+unter.split(" · ")[0]+".",
@@ -26162,6 +26203,31 @@
     // Unter der Bauchbinden-Zone (Banner oben in der Bildmitte), ueber der Buehnenmitte (Sichtpruefung 29.11.).
     // Schach: unter dem grossen Brett, ueber der Bedienleiste, Wettessen: zwischen Uhr und Tafel (die Esser bleiben frei).
     const art=BB(), mitte=art.schach?0.72:art.wettessen?0.35:0.56;
+    // KOMPAKT (30.11., Dauer nach Kadergroesse): Showcase, Eiskunstlauf, Fechten, Tennis -- die Karte sitzt klein unten links, damit sie weder die
+    // Spieler noch das Ereignis-Banner in der Mitte verdeckt (die Steuerleiste liegt rechts davon). Schach und Wettessen behalten ihre Karte.
+    if(!art.schach&&!art.wettessen){
+      const kw=Math.min(W*0.3,300), kh=62, kx=8, ky=H-kh-8;
+      ctx.save();
+      ctx.globalAlpha=al;
+      ctx.fillStyle="rgba(10,13,19,.9)";
+      ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(kx,ky,kw,kh,8); else ctx.rect(kx,ky,kw,kh); ctx.fill();
+      ctx.strokeStyle="rgba(246,199,80,.7)"; ctx.lineWidth=1.5; ctx.stroke();
+      ctx.textBaseline="middle"; ctx.textAlign="center";
+      ctx.fillStyle="#f6c750"; ctx.font="700 11px 'RaniraSeason',Georgia,'Times New Roman',serif";
+      let titel=z.titel.toUpperCase();
+      while(titel.length>8&&ctx.measureText(titel).width>kw-16)titel=titel.slice(0,-2);
+      ctx.fillText(titel,kx+kw/2,ky+14);
+      const teile=z.stand.split(":").map(t=>t.trim());
+      ctx.font="700 28px 'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif";
+      if(teile.length===2){
+        const mid=kx+kw/2, brDp=ctx.measureText(" : ").width/2;
+        ctx.textAlign="right"; ctx.fillStyle=css("--home")||"#6fb3ff"; ctx.fillText(teile[0],mid-brDp,ky+40);
+        ctx.textAlign="center"; ctx.fillStyle="#f3f5f8"; ctx.fillText(":",mid,ky+40);
+        ctx.textAlign="left"; ctx.fillStyle=css("--away")||"#ff8a6f"; ctx.fillText(teile[1],mid+brDp,ky+40);
+      } else { ctx.fillStyle="#f3f5f8"; ctx.fillText(z.stand,kx+kw/2,ky+40); }
+      ctx.restore();
+      return;
+    }
     const bw=Math.min(W*0.46,560), bh=112, x=W/2-bw/2, y=Math.min(H-bh-4,Math.max(4,H*mitte-bh/2));
     ctx.save();
     ctx.globalAlpha=al;
@@ -26196,7 +26262,7 @@
       if(!u)return;
       const idx=zaehler.get(u)||0; zaehler.set(u,idx+1);
       if(idx>0&&idx%N===0){
-        const k=idx/N, key=(art.duell&&duellQueueNacheinander)?(u.brett+"|"+k):String(k);
+        const k=idx/N, key=(art.duell&&duellQueueNacheinander&&!art.tennis&&!art.fechten)?(u.brett+"|"+k):String(k);
         if(!gesehen.has(key)){ gesehen.add(key); g.set(q,{block:k, brett:art.duell?(u.brett??null):null}); }
       }
     });
@@ -33271,7 +33337,7 @@
         const zier=ACT?ACT.text[r.ereignis===BB().erfolgWort?"erfolg":"fail"]:null;
         feed(u.side,u.n+" — "+(ACT?ACT.label+": "+zier:r.ereignis)
           +" ("+r.punkte+" Punkte, "+(bnBloecke(BB())>1
-            ?"Runde "+(bnBlockVon(BB(),u.aktuell)+1)+", Durchgang "+(bnLokal(BB(),u.aktuell)+1)+"/"+bnBlockN(BB())
+            ?bnBlockWort(BB())+" "+(bnBlockVon(BB(),u.aktuell)+1)+", Durchgang "+(bnLokal(BB(),u.aktuell)+1)+"/"+bnBlockN(BB())
             :"Durchgang "+(u.aktuell+1)+"/"+BB().rundenN)+").",
           !!showMoment,undefined,showMoment);
       } else if(BB().schatzsuche){
@@ -35011,6 +35077,12 @@
   }
   // Warteschlange Duell fuer Duell: stabil nach Duell-Schluessel (Rubber, sonst Brett) sortiert; Teilnehmer ohne Brett
   // (Unterzahl-Sicherheitsnetz) ans Ende. Dieselbe Menge, dieselbe Laenge, nur andere Reihenfolge.
+  // DAUER NACH KADERGROESSE (30.11.): die nach Duell sortierte Warteschlange stabil nach Block umordnen (Block 1 aller Duelle, dann Block 2).
+  function duellQueueBlockweise(queue,art){
+    const NB=bnBlockN(art), z=new Map();
+    return queue.map((u,i)=>{ const idx=u?(z.get(u)||0):0; if(u)z.set(u,idx+1); return {u,i,b:Math.floor(idx/NB)}; })
+      .sort((x,y)=>x.b-y.b||x.i-y.i).map(x=>x.u);
+  }
   function duellQueueSortieren(queue){
     const key=(u)=>{ const k=u?(u.rubberIdx??u.brett):null; return k==null?Infinity:k; };
     return queue.map((u,i)=>({u,i,k:key(u)})).sort((a,b)=>a.k-b.k||a.i-b.i).map(x=>x.u);
@@ -35972,14 +36044,19 @@
       // PERIODEN (Option 1, s. BUEHNE_ART.fechten-Kommentar): eigene Unterzeile statt
       // der generischen Duell-Zeile, nach demselben Muster wie Gewichthebens
       // "Reißen und Stoßen" direkt darueber — nur Text, keine eigene Uhr.
-      ? "3 Perioden zu je 3 Gängen — Trefferstand läuft mit"
+      ? (bnBloecke(BB())>1
+        // DAUER NACH KADERGROESSE (30.11.): gezeigt = gebucht -- Runden zu je einem Gefecht (3 Perioden zu je 3 Gaengen).
+        ? bnBloecke(BB())+" Runden zu je "+bnBlockN(BB())+" Gängen (3 Perioden) — Trefferstand läuft mit"
+        : "3 Perioden zu je 3 Gängen — Trefferstand läuft mit")
       : BB().duell
       // TENNIS SPRICHT KEIN SCHACH MEHR (30.09.): dieselbe generische Zeile schrieb
       // bisher "Züge je Brett — Vorteil läuft mit" auch fuer Tennis, obwohl Tennis
       // schon laengst eigene Woerter hat (zeichneTennis()s "Platz"/"Ballwechsel").
       // Speed-Schach bleibt bei der unveraenderten Original-Zeile.
       ? (BB().tennis
-        ? BB().rundenN+" Ballwechsel je Platz — Punkt läuft mit"
+        ? (bnBloecke(BB())>1
+          ? bnBloecke(BB())+" Runden zu je "+bnBlockN(BB())+" Ballwechseln je Platz — Punkt läuft mit"
+          : BB().rundenN+" Ballwechsel je Platz — Punkt läuft mit")
         // BUEHNE MEHR INHALT (29.11.): Match ueber drei Partien.
         : bnBloecke(BB())>1
         ? bnBloecke(BB())+" Partien zu je "+bnBlockN(BB())+" Zügen je Brett — Partiepunkte entscheiden"
@@ -35990,7 +36067,7 @@
       ? (ttBauteAktiv?"Tag-Team — ein Gang, zwei Phasen, dann verdeckter Wechsel":"Slot für Slot — der Sieger bleibt im Ring, mit seinem aktuellen HP-Stand")
       : bnBloecke(BB())>1
       ? (BB().wettessen?bnBloecke(BB())+" Gänge zu je "+bnBlockN(BB())+" Minuten — Summe zählt"
-        :bnBloecke(BB())+" Runden zu je "+bnBlockN(BB())+" Durchgängen — Summe zählt")
+        :bnBloecke(BB())+" "+bnBlockWortPl(BB())+" zu je "+bnBlockN(BB())+" Durchgängen — Summe zählt")
       : BB().rundenN+" Durchgänge — Punkte laufend enthüllt";
     // Nicht kumulativ ersetzen, s. Feldspiel-Pendant (updateHudFeldspiel): dataset.origHtml
     // haelt die Vorlage fest, damit ein Discipline-Wechsel hin und zurueck nicht ins Leere
@@ -40497,7 +40574,7 @@
       ctx.textAlign="center";
       // BUEHNE MEHR INHALT (29.11.): "Runde 2 · 3/5" statt "8/15".
       ctx.fillText(bnBloecke(art)>1
-        ?"Runde "+(bnBlockVon(art,aktiver.aktuell)+1)+" · "+(bnLokal(art,Math.max(0,aktiver.aktuell))+1)+"/"+bnBlockN(art)
+        ?bnBlockWort(art)+" "+(bnBlockVon(art,aktiver.aktuell)+1)+" · "+(bnLokal(art,Math.max(0,aktiver.aktuell))+1)+"/"+bnBlockN(art)
         :(aktiver.aktuell+1)+"/"+art.rundenN,x,y+92);
 
       // ---------- BUZZER/APPLAUS-REAKTION (Konzept Punkt 4, erweitert S-B1/S-B2) ----------
@@ -44888,12 +44965,12 @@
         if(plw)plw.textContent="Format";
       } else {
         k.appendChild(el("b",null,"Bewertung"));
-        k.appendChild(el("p",null,(bnBloecke(BB())>1?bnBloecke(BB())+" "+(BB().wettessen?"Gänge":"Runden")+" zu je "+bnBlockN(BB())+" Durchgängen":BB().rundenN+" Durchgänge")+" je Teilnehmer, abwechselnd zwischen "+
+        k.appendChild(el("p",null,(bnBloecke(BB())>1?bnBloecke(BB())+" "+bnBlockWortPl(BB())+" zu je "+bnBlockN(BB())+" Durchgängen":BB().rundenN+" Durchgänge")+" je Teilnehmer, abwechselnd zwischen "+
           "den Seiten. Jeder Durchgang: "+BB().erfolgWort+" oder "+BB().failWort+" — "+
           "entschieden durch Technik und Nerven, die Höhe durch Spitzenmoment und Wagnis."));
         box.appendChild(k);
         const apb=document.getElementById("arenaplan");
-        if(apb){apb.textContent=(bnBloecke(BB())>1?bnBloecke(BB())+" "+(BB().schach?"Partien":BB().wettessen?"Gänge":"Runden")+" à "+bnBlockN(BB()):BB().rundenN+" Durchgänge")+", "+jeSeiteVon(disc)+" gegen "+jeSeiteVon(disc)+"."; apb.title=apb.textContent;}
+        if(apb){apb.textContent=(bnBloecke(BB())>1?bnBloecke(BB())+" "+bnBlockWortPl(BB())+" à "+bnBlockN(BB()):BB().rundenN+" Durchgänge")+", "+jeSeiteVon(disc)+" gegen "+jeSeiteVon(disc)+"."; apb.title=apb.textContent;}
         const pl=document.querySelector(".planzeile b");
         if(pl)pl.textContent="Bewertung";
       }
@@ -77238,6 +77315,10 @@
       else BUEHNE_INHALT_EXPLIZIT=null;
       return vorher;
     },
+    // DAUER NACH KADERGROESSE (30.11., s. DAUER_BLOECKE) -- MESSHEBEL: dauerBloecke("alt"|"neu"|null): "alt" = Stand vor dem 30.11.
+    // (Bloecke wie BUEHNE_INHALT_BLOECKE bzw. ein Block), null = Umschlag/Vorgabe "neu". Wirkt ab dem naechsten gebauten Spiel.
+    dauerBloecke:(r)=>{ const vorher=DAUER_EXPLIZIT; DAUER_EXPLIZIT=(r==="alt"||r==="neu")?r:null; return vorher; },
+    dauerStand:()=>({regel:dauerRegel(), tabelle:JSON.parse(JSON.stringify(DAUER_BLOECKE))}),
     // SONDE (Tests, Doku): spielt ein Spiel der Disziplin wie MOTOREN[d].lauf() und liefert je Teilnehmer Runden, Summe und -- bei
     // Speed-Schach im Match -- Partien und Matchpunkte, dazu den Seitenstand (buehneStand()), die Sim-Zeit bis `done` und die Zahl
     // der Zwischenstand-Pausen. Rein lesend; der vorige Stand wird zurueckgesetzt.
