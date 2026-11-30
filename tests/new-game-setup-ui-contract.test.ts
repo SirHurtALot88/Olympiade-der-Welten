@@ -4,49 +4,43 @@ import { describe, expect, it } from "vitest";
 
 import { buildNewGameStateFromBaseline, previewNewGameSetup } from "@/lib/game/new-game-setup-service";
 
-// Einstellungen im neuen Stil (29.11.): der Neues-Spiel-Assistent und die Einstellungs-Oberfläche stehen in EinstellungenModern.tsx (alte Seite
-// FoundationTeamSettingsNewLook ist weg), die Handler/Zustände weiter in use-foundation-shell-router-body-scope.tsx / FoundationShellRouterBody.tsx.
-const teamSettingsNewLookPath = path.join(process.cwd(), "app/foundation/einstellungen-modern/EinstellungenModern.tsx");
+// Startseite im neuen Stil (30.11., Mockup public/mockups/neues-spiel-modern-30-11.html): der Anlege-Assistent ist die Ansicht „Neues Spiel“ der Startseite
+// (app/start-modern/NeuesSpielSicht.tsx, Zustand in use-neues-spiel.ts, Klub-Raster in KlubRaster.tsx). Die Einstellungen (EinstellungenModern.tsx) kennen ihn nicht
+// mehr. Die Shell (use-foundation-shell-router-body-scope.tsx / FoundationShellRouterBody.tsx) behaelt nur noch die Saison-Info nach dem Anlegen.
+const lesen = (relativ: string) => fs.readFileSync(path.join(process.cwd(), relativ), "utf8");
+const neuSichtPath = "app/start-modern/NeuesSpielSicht.tsx";
+const hookPath = "app/start-modern/use-neues-spiel.ts";
+const rasterPath = "app/start-modern/KlubRaster.tsx";
+const homePath = "app/HomePageClient.tsx";
+const modelPath = "app/start-modern/start-modern-model.ts";
 const shellRouterBodyScopePath = path.join(
   process.cwd(),
   "lib/foundation/tabs/use-foundation-shell-router-body-scope.tsx",
 );
 const shellRouterBodyPath = path.join(process.cwd(), "app/foundation/FoundationShellRouterBody.tsx");
-const pageStatePath = path.join(process.cwd(), "lib/foundation/tabs/use-foundation-page-state.ts");
-const foundationPageTypesPath = path.join(process.cwd(), "lib/foundation/tabs/foundation-page-types.ts");
 
 describe("new game setup UI contract", () => {
   it("exposes the New Game wizard with preview/confirm controls", () => {
-    const newLookSource = fs.readFileSync(teamSettingsNewLookPath, "utf8");
-    const scopeSource = fs.readFileSync(shellRouterBodyScopePath, "utf8");
-    const source = `${newLookSource}\n${scopeSource}`;
+    const source = `${lesen(neuSichtPath)}\n${lesen(hookPath)}\n${lesen(homePath)}`;
 
     expect(source).toContain('data-testid="new-game-setup-wizard"');
-    expect(source).toContain("der einzige Weg zu einem neuen Spielstand");
-    // "Setup pruefen" -> "Setup prüfen": ASCII placeholder replaced by the real umlaut.
     expect(source).toContain("Setup prüfen");
-    expect(source).toContain("Spiel anlegen");
+    expect(source).toContain("Neues Spiel anlegen");
     expect(source).toContain("Online 4v4");
     expect(source).toContain("/api/new-game");
-    expect(source).toContain("NEW_GAME_VISIBLE_PRESET_IDS");
+    // Die Schnellwahl legt die Klubs der Vorlagen aus den Konstanten des Hooks, nicht aus einem zweiten Raster.
+    expect(source).toContain("ONLINE_CHRIS_KLUBS");
     /*
-     * NACHGEZOGEN (P1 / „String nirgends"): hier stand
-     * `data-testid="new-game-solo-team-select"`. Nachgemessen: das war ein zweites,
-     * SEPARATES Einzel-Dropdown, das nur bei `newGamePresetId === "solo_1"` erschien; es ist
-     * in Commit `170b0b4b` mit dem Umbau auf den einheitlichen Klub-Raster entfallen. Die
-     * FÄHIGKEIT (genau ein Team selbst steuern) ist NICHT weg — sie steckt im Raster
-     * `new-game-ownership-picker` (`toggleNewGameTeam("chris", …)`, „Dieses Team steuerst du
-     * selbst (bis zu 4 Teams)"). Zwei Bedienelemente für dieselbe Auswahl wären zwei
-     * Zustandsquellen; die Konsolidierung ist die Reparatur, nicht der Verlust.
-     * Der Nachweis läuft unten am WERT statt an einer Zeichenkette.
+     * Genau ein Klub-Raster entscheidet, wem ein Team gehoert (`new-game-ownership-picker`); ein zweites Einzel-Dropdown gibt es nicht. Ein Klick geht durch
+     * `klubKlick(besitz, teamId, pinsel)`: dort steht die Obergrenze von vier Klubs je Mensch, zweiter Klick gibt den Klub an die KI zurueck.
      */
-    expect(source).toContain('data-testid="new-game-ownership-picker"');
-    // Besitzer-Knoepfe (C/F/R) je Klub rufen `toggleNewGameTeam(wer, teamId)`; kein zweiter Weg daneben.
-    expect(source).toContain("toggleNewGameTeam(wer, t.teamId)");
+    expect(lesen(rasterPath)).toContain('data-testid="new-game-ownership-picker"');
+    expect(lesen(hookPath)).toContain("klubKlick(besitz, teamId, pinsel)");
+    expect(lesen(modelPath)).toContain("export const MAX_KLUBS_JE_MENSCH = 4;");
   });
 
   it("ein Solo-Spielstand mit GENAU EINEM eigenen Team ist weiterhin möglich", () => {
-    // Der Wert-Nachweis zur Konsolidierung oben: der Aufbau akzeptiert eine Ein-Team-Auswahl,
+    // Der Wert-Nachweis: der Aufbau akzeptiert eine Ein-Team-Auswahl,
     // stellt genau ein Team unter eigene Steuerung und überlässt den Rest der KI.
     const vorschau = previewNewGameSetup({ presetId: "custom", chrisTeamIds: ["M-M"], frankyTeamIds: [] });
 
@@ -67,73 +61,48 @@ describe("new game setup UI contract", () => {
   });
 
   /**
-   * Dieser Fall hiess frueher „uses game mode as the single ownership UI" und pinnte damit den
-   * KI-Reiter als Ort der Zuordnung. Genau das ist nicht mehr wahr — und zwar auf Ansage.
-   *
-   * GEMELDET VON CHRIS: „ich will keine spielstände mehr reparieren, hau es raus mach mir nur
-   * einen sauber verknüpften weg für die zukunft damit ich sauber bin!"
-   *
-   * Wem ein Team gehoert, wird ab jetzt GENAU EINMAL entschieden: beim Anlegen des Spielstands
-   * unter „Spielstaende & Start". Der KI-Reiter zeigt es nur noch an. Siehe
-   * `tests/ein-weg-zum-neuen-spielstand.test.ts` fuer den vollstaendigen Vertrag.
+   * Wem ein Team gehoert, wird GENAU EINMAL entschieden: beim Anlegen des Spielstands. Chris: „ich will keine spielstände mehr reparieren, hau es raus mach mir nur
+   * einen sauber verknüpften weg für die zukunft damit ich sauber bin!“ Siehe `tests/ein-weg-zum-neuen-spielstand.test.ts` fuer den vollstaendigen Vertrag.
    */
-  it("entscheidet die Zuordnung nur noch beim Anlegen — der KI-Reiter zeigt sie an", () => {
-    const newLookSource = fs.readFileSync(teamSettingsNewLookPath, "utf8");
-    const scopeSource = fs.readFileSync(shellRouterBodyScopePath, "utf8");
-    const source = `${newLookSource}\n${scopeSource}`;
+  it("entscheidet die Zuordnung nur noch beim Anlegen — alles andere zeigt sie an", () => {
+    const einstellungen = lesen("app/foundation/einstellungen-modern/EinstellungenModern.tsx");
 
-    expect(source).not.toContain('data-testid="current-save-ownership-cards"');
-    expect(source).toContain('data-testid="foundation-active-game-mode"');
-    // Beide Bedienungen im KI-Reiter sind weg — Dropdown wie Raster.
-    expect(source).not.toContain('data-testid="solo-player-team-select"');
-    expect(source).not.toContain('data-testid="game-mode-ownership-picker"');
-    expect(source).not.toContain('data-testid="game-mode-ownership-panel"');
-    // Was bleibt: die Anzeige, und der Klub-Picker des einen Anlege-Wegs.
-    expect(newLookSource).toContain('data-testid="game-mode-ownership-readonly"');
-    expect(newLookSource).toContain("ein-kr");
+    expect(einstellungen).not.toContain('data-testid="current-save-ownership-cards"');
+    expect(einstellungen).not.toContain('data-testid="solo-player-team-select"');
+    expect(einstellungen).not.toContain('data-testid="game-mode-ownership-picker"');
+    expect(einstellungen).not.toContain('data-testid="game-mode-ownership-panel"');
+    expect(lesen("app/start-modern/SpielstaendeSicht.tsx")).toContain('data-testid="game-mode-ownership-readonly"');
   });
 
   /**
-   * Moduswahl im Anlege-Assistenten (docs/design/battle-mode-spielmodus-plan.md, Abschnitt 3.1 /
-   * Abschnitt 4 PR 4). Drei Aussagen, in genau der Reihenfolge, in der ein Nutzer sie erlebt:
-   * der Umschalter ist da, er steht auf Manager Mode, und die Wahl landet wirklich im Payload.
+   * Moduswahl im Anlege-Assistenten (docs/design/battle-mode-spielmodus-plan.md, Abschnitt 3.1 / Abschnitt 4 PR 4). Drei Aussagen, in genau der Reihenfolge, in der ein
+   * Nutzer sie erlebt: der Umschalter ist da, er steht VOR dem Klub-Raster, und die Wahl landet wirklich im Payload.
    */
-  it("bietet die Moduswahl an, startet auf Manager Mode und schickt den Wert mit", () => {
-    const newLookSource = fs.readFileSync(teamSettingsNewLookPath, "utf8");
-    const scopeSource = fs.readFileSync(shellRouterBodyScopePath, "utf8");
-    const pageStateSource = fs.readFileSync(pageStatePath, "utf8");
+  it("bietet die Moduswahl an, vor dem Klub-Raster, und schickt den Wert mit", () => {
+    const neu = lesen(neuSichtPath);
+    const hook = lesen(hookPath);
 
     // (a) Sichtbar: der Umschalter samt beider Kacheln, VOR dem Klub-Raster.
-    expect(newLookSource).toContain('data-testid="new-game-mode-picker"');
-    expect(newLookSource).toContain('"new-game-mode-manager"');
-    expect(newLookSource).toContain('"new-game-mode-battle"');
-    expect(newLookSource).toContain("Manager Mode");
-    expect(newLookSource).toContain("Battle Mode");
-    expect(newLookSource.indexOf('data-testid="new-game-mode-picker"')).toBeLessThan(
-      newLookSource.indexOf('data-testid="new-game-ownership-picker"'),
-    );
+    expect(neu).toContain('data-testid="new-game-mode-picker"');
+    expect(neu).toContain('"new-game-mode-manager"');
+    expect(neu).toContain('"new-game-mode-battle"');
+    expect(neu).toContain("Manager Mode");
+    expect(neu).toContain("Battle Mode");
+    expect(neu.indexOf('data-testid="new-game-mode-picker"')).toBeLessThan(neu.indexOf("<KlubRaster"));
 
-    // (b) Default: "manager" — ein neues Spiel ohne bewusste Wahl bleibt der heutige Standard.
-    expect(pageStateSource).toContain('const [newGameMode, setNewGameMode] = useState<GameMode>("manager");');
+    // (b) Die Auswahl aendert den Payload-Wert: EIN Aufruf an /api/new-game (Vorschau wie Anlegen laufen durch `rufeApi`), und dessen Body traegt `gameMode`.
+    //     Ein zweiter Aufruf-Ort waere die Stelle, an der Vorschau und Anlegen auseinanderlaufen koennten (Plan-Abschnitt 2.3).
+    expect(hook.match(/fetch\("\/api\/new-game"/g) ?? []).toHaveLength(1);
+    expect(hook).toContain("gameMode: modus,");
 
-    // (c) Die Auswahl aendert den Payload-Wert: EIN Aufruf an /api/new-game (Vorschau wie
-    //     Anlegen laufen durch `runNewGameSetup(dryRun)`), und dessen Body traegt `newGameMode`.
-    //     Ein zweiter Aufruf-Ort waere die Stelle, an der Vorschau und Anlegen auseinanderlaufen
-    //     koennten — deshalb wird hier auf genau einen gezaehlt (Plan-Abschnitt 2.3).
-    expect(scopeSource.match(/fetch\("\/api\/new-game"/g) ?? []).toHaveLength(1);
-    expect(scopeSource).toContain("gameMode: newGameMode,");
-    // Der Wechsel verwirft die geprüfte Vorschau — sonst legte der alte confirmToken ein Spiel
-    // im alten Modus an.
-    expect(scopeSource).toContain("function selectNewGameMode(mode: GameMode)");
-    expect(scopeSource).toMatch(/function selectNewGameMode[\s\S]*?setNewGamePreview\(null\);/);
+    // (c) Der Wechsel verwirft die geprüfte Vorschau — sonst legte der alte confirmToken ein Spiel im alten Modus an.
+    expect(hook).toMatch(/const setModus = \(m: GameMode\) => \{[\s\S]*?verwirfPruefung\(\);/);
   });
 
   it("die beiden Kachel-Werte legen wirklich unterschiedliche Spielstaende an", () => {
     /*
-     * Der Wert-Nachweis zu (c) oben, im Stil des Solo-Falls weiter oben: die beiden Zeichenketten,
-     * die die Kacheln senden ("manager"/"battle"), sind genau die, die der Aufbau versteht — ein
-     * Vertipper an der Kachel liefe sonst still als Manager Mode durch, weil `normalizeBody()` in
-     * app/api/new-game/route.ts alles ausser "battle" auf "manager" faellt.
+     * Der Wert-Nachweis zu (b) oben: die beiden Zeichenketten, die die Kacheln senden ("manager"/"battle"), sind genau die, die der Aufbau versteht — ein
+     * Vertipper an der Kachel liefe sonst still als Manager Mode durch, weil `normalizeBody()` in app/api/new-game/route.ts alles ausser "battle" auf "manager" faellt.
      * Der vollstaendige Nachweis am Spielstand steht in tests/new-game-setup-service.test.ts.
      */
     const manager = buildNewGameStateFromBaseline({ presetId: "custom", chrisTeamIds: ["M-M"], gameMode: "manager" });
@@ -149,32 +118,28 @@ describe("new game setup UI contract", () => {
   }, 120_000);
 
   it("keeps Online 4v4 ownership preset visible in the client", () => {
-    const source = fs.readFileSync(teamSettingsNewLookPath, "utf8");
-    const pageTypesSource = fs.readFileSync(foundationPageTypesPath, "utf8");
+    const hook = lesen(hookPath);
 
-    // Der Modus lebt jetzt im Anlege-Assistenten (dort werden die Klubs verteilt), nicht mehr im
-    // KI-Reiter — die Voreinstellungen selbst sind unveraendert.
-    expect(`${source}\n${pageTypesSource}`).toContain('online_4v4');
-    expect(pageTypesSource).toContain('["P-S", "D-P", "M-M", "V-W"]');
-    expect(pageTypesSource).toContain('["M-S", "P-C", "C-S", "G-G"]');
+    // Der Modus lebt im Anlege-Assistenten (dort werden die Klubs verteilt) — die Vorlage Online 4v4 bleibt in der Schnellwahl.
+    expect(`${lesen(neuSichtPath)}\n${hook}`).toContain("online_4v4");
+    expect(hook).toContain('export const ONLINE_CHRIS_KLUBS = ["P-S", "D-P", "M-M", "V-W"];');
+    expect(hook).toContain('export const ONLINE_FRANKY_KLUBS = ["M-S", "P-C", "C-S", "G-G"];');
   });
 
   /**
-   * 19.11. (Chris: „bitte im battle mode auch liga 2 auswählbar machen für spieler!"): das Klub-Raster
-   * zeigt im Battle-Mode-Schritt auch Liga-2-Klubs, und weder der Modus-Wechsel noch der Klick
-   * werfen Liga-2-Teams aus der Auswahl. Die Wert-Seite steht in tests/new-game-setup-service.test.ts.
+   * 19.11. (Chris: „bitte im battle mode auch liga 2 auswählbar machen für spieler!“): das Klub-Raster zeigt im Battle-Mode-Schritt auch Liga-2-Klubs, und weder der
+   * Modus-Wechsel noch der Klick werfen Liga-2-Teams aus der Auswahl. Die Wert-Seite steht in tests/new-game-setup-service.test.ts.
    */
   it("zeigt Liga-2-Klubs im Battle-Mode-Schritt als waehlbar", () => {
-    const newLookSource = fs.readFileSync(teamSettingsNewLookPath, "utf8");
-    const scopeSource = fs.readFileSync(shellRouterBodyScopePath, "utf8");
+    const raster = lesen(rasterPath);
+    const hook = lesen(hookPath);
 
-    expect(newLookSource).toContain("const isNewGameTeamSelectable = (_teamId: string) => true;");
-    expect(scopeSource).not.toMatch(/function selectNewGameMode[\s\S]*?isLiga2TeamId[\s\S]*?function toggleNewGameTeam/);
-    expect(scopeSource).not.toMatch(/function toggleNewGameTeam[\s\S]{0,600}?getNewGameLeagueAssignment\(\)\[teamId\] === "liga2"/);
+    // Beide Ligen stehen im Raster; kein Filter auf Liga 1, kein Klick-Verbot auf Liga 2.
+    expect(raster).toContain('(["liga1", "liga2"] as const).map');
+    expect(hook).not.toContain("isLiga2TeamId");
+    expect(hook).not.toContain("battle_mode_liga2_team_not_selectable");
     // Warnungen der Vorschau bleiben lesbar (formatCockpitReason), nicht als Rohcode.
-    expect(newLookSource).toMatch(
-      /newGamePreview\.warnings\.map\(\(reason: string\) => formatCockpitReason\(reason\)\)\.join\(" · "\)/,
-    );
+    expect(lesen(neuSichtPath)).toMatch(/vorschau\.warnings\.map\(\(w\) => formatCockpitReason\(w\)\)\.join\(" · "\)/);
   });
 
   it("lets the season briefing complete and continue the setup flow", () => {

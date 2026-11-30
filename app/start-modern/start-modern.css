@@ -22,8 +22,8 @@
   overflow: hidden;
 }
 .sm * {box-sizing:border-box}
-.sm button, .sm a, .sm input, .sm select {font:inherit;color:inherit}
-.sm button, .sm a {background:none;border:0;padding:0;cursor:pointer;text-align:inherit;text-decoration:none}
+:where(.sm) :where(button, a, input, select) {font:inherit;color:inherit}
+:where(.sm) :where(button, a) {background:none;border:0;padding:0;cursor:pointer;text-align:inherit;text-decoration:none}
 .sm button:focus-visible, .sm a:focus-visible, .sm input:focus-visible, .sm select:focus-visible {outline:2px solid var(--gold);outline-offset:2px;border-radius:4px}
 .sm svg.sm-i {width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.14em;flex:none}
 .sm-t {font-variant-numeric:tabular-nums}
@@ -48,7 +48,7 @@
 .sm-railknopf.sm-an::before {content:"";position:absolute;left:calc(-.6*var(--u));top:calc(.55*var(--u));bottom:calc(.55*var(--u));width:calc(.19*var(--u));border-radius:2px;background:var(--gold)}
 .sm-rail .sm-luecke {flex:1}
 .sm-main {display:flex;flex-direction:column;min-width:0;min-height:0}
-.sm-hero {position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:calc(1.6*var(--u));align-items:center;padding:calc(.9*var(--u)) calc(1.5*var(--u)) calc(.85*var(--u));border-bottom:1px solid var(--linie);overflow:hidden;isolation:isolate}
+.sm-hero {padding-right:calc(3.4*var(--u)) !important;position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:calc(1.6*var(--u));align-items:center;padding:calc(.9*var(--u)) calc(1.5*var(--u)) calc(.85*var(--u));border-bottom:1px solid var(--linie);overflow:hidden;isolation:isolate}
 .sm-hero::before {content:"";position:absolute;inset:0;z-index:-1;background:
   radial-gradient(calc(60*var(--u)) calc(14*var(--u)) at 18% -20%,rgba(240,195,90,.22),transparent 70%),
   radial-gradient(calc(50*var(--u)) calc(14*var(--u)) at 85% 120%,rgba(69,176,201,.16),transparent 70%),

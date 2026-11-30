@@ -278,6 +278,9 @@ export function createPersistenceService(): PersistenceService {
     listSaves() {
       return saveRepository.listSaves();
     },
+    countHumanTeamsBySave() {
+      return saveRepository.countHumanTeamsBySave();
+    },
     deleteSave(saveId) {
       return saveRepository.deleteSave(saveId);
     },

@@ -31,16 +31,22 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-const ANSICHT = readFileSync(
-  join(process.cwd(), "app/foundation/einstellungen-modern/EinstellungenModern.tsx"),
-  "utf8",
-);
+// Stand 30.11.: der Anlege-Weg ist die Ansicht „Neues Spiel“ der Startseite (`app/start-modern/`), nicht mehr ein Reiter der Einstellungen.
+const NEU = readFileSync(join(process.cwd(), "app/start-modern/NeuesSpielSicht.tsx"), "utf8");
+const HOOK = readFileSync(join(process.cwd(), "app/start-modern/use-neues-spiel.ts"), "utf8");
+const HOME = readFileSync(join(process.cwd(), "app/HomePageClient.tsx"), "utf8");
+const LISTE = readFileSync(join(process.cwd(), "app/start-modern/SpielstaendeSicht.tsx"), "utf8");
+const ANSICHT = `${NEU}\n${HOOK}\n${HOME}`;
+const EINSTELLUNGEN = readFileSync(join(process.cwd(), "app/foundation/einstellungen-modern/EinstellungenModern.tsx"), "utf8");
 
 describe("Neues Spiel · genau ein Weg", () => {
   it("kennt nur noch EINEN Knopf, der ein Spiel anlegt", () => {
-    // Der Knopf steht genau einmal — im Assistenten (Reiter „Neues Spiel“), data-testid `neues-spiel-anlegen`.
+    // Der Knopf steht genau einmal — im Dock des Assistenten (Ansicht „Neues Spiel“), data-testid `neues-spiel-anlegen`; die Einstellungen haben keinen mehr.
     expect(ANSICHT.match(/data-testid="neues-spiel-anlegen"/g) ?? []).toHaveLength(1);
-    expect(ANSICHT).toContain('{wartetAufAnlage ? "Prüft und legt an …" : newGameBusy ? "Arbeitet …" : "Spiel anlegen ›"}');
+    expect(EINSTELLUNGEN).not.toContain("neues-spiel-anlegen");
+    expect(NEU).toContain('{z.busy ? "Arbeitet …" : "Neues Spiel anlegen"}');
+    // Ein Aufruf-Ort fuer /api/new-game: Vorschau und Anlegen laufen durch dieselbe Funktion und sehen damit dieselbe Eingabe.
+    expect(HOOK.match(/fetch\("\/api\/new-game"/g) ?? []).toHaveLength(1);
   });
 
   it("hat den zweiten, rohen Anlege-Knopf nicht mehr", () => {
@@ -50,13 +56,15 @@ describe("Neues Spiel · genau ein Weg", () => {
 
   it("verweigert das Anlegen, solange kein eigener Klub angetippt ist", () => {
     // Der Riegel: ein Spielstand ohne eigenes Team macht einen zum Zuschauer der eigenen Liga.
-    expect(ANSICHT).toContain("newGameChrisTeamIds.length === 0");
+    expect(ANSICHT).toContain('teamIdsVon(besitz, "chris").length === 0');
+    expect(ANSICHT).toContain("z.zahlen.chris === 0");
     expect(ANSICHT).toContain('data-testid="new-game-needs-own-team"');
   });
 
   it("sagt beim gesperrten Knopf auch, WARUM er gesperrt ist", () => {
     // Ein grauer Knopf ohne Grund ist dasselbe Uebel wie ein roher Fehlercode.
     expect(ANSICHT).toContain("Noch kein eigener Klub gewählt.");
+    expect(NEU).toContain('title={keinKlub ? "Noch kein eigener Klub gewählt."');
   });
 });
 
@@ -75,21 +83,24 @@ describe("KI-Reiter · zeigt an, entscheidet nicht", () => {
   });
 
   it("hat auch das zweite Klub-Raster nicht mehr", () => {
-    expect(ANSICHT).not.toContain('data-testid="game-mode-ownership-picker"');
-    expect(ANSICHT).not.toContain('data-testid="game-mode-ownership-panel"');
+    for (const quelle of [ANSICHT, EINSTELLUNGEN]) {
+      expect(quelle).not.toContain('data-testid="game-mode-ownership-picker"');
+      expect(quelle).not.toContain('data-testid="game-mode-ownership-panel"');
+    }
   });
 
   it("zeigt die Zuordnung weiterhin — sehen ja, ändern nein", () => {
-    expect(ANSICHT).toContain('data-testid="game-mode-ownership-readonly"');
-    expect(ANSICHT).toContain("Wer steuert was");
+    // Der aktive Spielstand zeigt, wer welche Klubs steuert; der Anlege-Weg nennt es „Wer steuert was“.
+    expect(LISTE).toContain('data-testid="game-mode-ownership-readonly"');
+    expect(NEU).toContain("Wer steuert was");
   });
 
   it("verweist für eine andere Zuordnung auf den einen Weg", () => {
-    expect(ANSICHT).toContain("Festgelegt beim Anlegen des Spielstands unter „Neues Spiel“");
+    expect(LISTE).toContain("Festgelegt beim Anlegen des Spielstands unter „Neues Spiel“");
   });
 
   it("heißt jetzt nach dem, was es noch tut", () => {
-    expect(ANSICHT).toContain('{ id: "mitspieler", label: "Mitspieler und Delegation" }');
-    expect(ANSICHT).not.toContain('title="Spielmodus & Team-Zuordnung"');
+    expect(EINSTELLUNGEN).toContain('{ id: "mitspieler", label: "Mitspieler und Delegation" }');
+    expect(EINSTELLUNGEN).not.toContain('title="Spielmodus & Team-Zuordnung"');
   });
 });

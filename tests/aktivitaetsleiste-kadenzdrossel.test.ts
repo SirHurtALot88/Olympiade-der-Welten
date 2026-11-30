@@ -32,7 +32,6 @@ const IDLE = {
   seasonTransitionBusy: false,
   preSeasonWorkflowBusy: false,
   seasonStartResetBusy: false,
-  newGameBusy: false,
   rosterFillBusy: false,
   adminBalancingBusy: false,
   cockpitBusyKey: null,

@@ -35,7 +35,7 @@ function gleich(a: string[], b: string[]) {
 }
 
 export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) => void }) {
-  const [modus, setModusRoh] = useState<GameMode>("manager");
+  const [modus, setModusRoh] = useState<GameMode>("battle");
   const [name, setNameRoh] = useState("");
   const [sandbox, setSandboxRoh] = useState(false);
   const [nebelAus, setNebelAusRoh] = useState(false);
@@ -99,7 +99,7 @@ export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) =
   );
 
   /** Stille Vorschau: holt Klubs, Startkassen und Regelstand fuer den gewaehlten Modus, ohne die Pruefung zu "bestehen". */
-  const modusSchluessel = `${modus}|${nebelAus}`;
+  const modusSchluessel = modus;
   const letzterModusSchluessel = useRef<string | null>(null);
   useEffect(() => {
     if (letzterModusSchluessel.current === modusSchluessel) return;

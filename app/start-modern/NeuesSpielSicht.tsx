@@ -21,7 +21,7 @@ const MODI: Array<{ id: "manager" | "battle"; name: string; tag: string; text: s
   {
     id: "manager",
     name: "Manager Mode",
-    tag: "Standard",
+    tag: "32 Klubs",
     text: "Alle 32 Klubs in einem Rangraum: eine Tabelle, jede Disziplin über die Punkteformel.",
   },
   {
@@ -197,8 +197,8 @@ export function NeuesSpielSicht({ z, gesperrt }: { z: NeuesSpielZustand; gesperr
           <h2>4 · Klubs verteilen</h2>
           <small>
             {battle
-              ? "Farbe wählen, Klub antippen · ⇄ verschiebt in die andere Liga · auch Liga-2-Klubs sind wählbar"
-              : "Farbe wählen, Klub antippen · nicht gewählte Klubs übernimmt die KI"}
+              ? "Farbe wählen, Klub antippen · ⇄ wechselt die Liga"
+              : "Farbe wählen, Klub antippen · der Rest ist KI"}
           </small>
           <div className="sm-re">
             <Pinsel aktuell={z.pinsel} onWahl={z.setPinsel} wer={["chris", "franky", "ramona", "ki"]} />

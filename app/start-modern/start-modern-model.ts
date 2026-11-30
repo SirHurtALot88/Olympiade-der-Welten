@@ -72,8 +72,8 @@ export function saisonSpieltagText(s: SaveSummary, spieltagAnzahl?: number): str
 }
 
 /** Wie viele Teams stehen unter Menschen? Nur wenn der Spielstand es sagt (`humanControlledTeamCount`), sonst `null`: nicht raten. */
-export function menschenTeamAnzahl(s: SaveSummary): number | null {
-  const n = s.scenarioMeta?.humanControlledTeamCount;
+export function menschenTeamAnzahl(s: SaveSummary & { menschenTeams?: number }): number | null {
+  const n = s.menschenTeams ?? s.scenarioMeta?.humanControlledTeamCount;
   return typeof n === "number" && Number.isFinite(n) ? n : null;
 }
 
@@ -153,7 +153,7 @@ export function teamIdsVon(besitz: KlubBesitz, wer: Wer): string[] {
 /** Form der Antwort von `GET /api/singleplayer-state/uebersicht`. */
 export type Uebersicht = {
   activeSaveId: string | null;
-  saves: SaveSummary[];
+  saves: Array<SaveSummary & { menschenTeams?: number }>;
   aktiv: {
     saveId: string;
     chris: string[];

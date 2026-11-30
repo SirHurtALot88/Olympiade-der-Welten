@@ -126,6 +126,13 @@ body:has(.sm) .oly-auth-status-badge {
 }
 .sm-klubin {
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.sm-klubin > .sm-ligen {
+  flex: 1;
+  height: auto;
+  min-height: 0;
 }
 .sm-klubpan {
   min-width: 0;
@@ -189,7 +196,7 @@ body:has(.sm) .oly-auth-status-badge {
   margin-bottom: calc(0.5 * var(--u));
 }
 .sm-preset {
-  width: calc(17 * var(--u));
+  width: calc(22 * var(--u));
   height: calc(1.9 * var(--u));
 }
 .sm-raumtext {

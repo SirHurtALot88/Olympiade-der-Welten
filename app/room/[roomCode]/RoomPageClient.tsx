@@ -497,11 +497,11 @@ function RoomScreen({ roomCode }: { roomCode: string }) {
               <h2>Teams verteilen</h2>
               <small>
                 {isHost && matchdayInProgress
-                  ? "Team-Zuordnung ist gesperrt, solange ein Spieltag läuft. Zwischen zwei Spieltagen kannst du hier wieder umverteilen."
+                  ? "Gesperrt, solange ein Spieltag läuft. Zwischen zwei Spieltagen kannst du wieder umverteilen."
                   : canReassignTeams
                     ? isLobby
-                      ? `Nur der Host · höchstens ${MAX_TEAMS_PER_HUMAN} je Mitspieler · der Rest läuft über KI`
-                      : `Als Host zwischen den Spieltagen · höchstens ${MAX_TEAMS_PER_HUMAN} je Mitspieler`
+                      ? `Nur der Host · höchstens ${MAX_TEAMS_PER_HUMAN} je Mitspieler`
+                      : `Zwischen den Spieltagen · höchstens ${MAX_TEAMS_PER_HUMAN} je Mitspieler`
                     : "Der Host legt fest, wer welche Teams übernimmt."}
               </small>
               {canReassignTeams ? (

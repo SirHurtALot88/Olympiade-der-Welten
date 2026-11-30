@@ -375,14 +375,9 @@ body:has(.oly-auth-status-badge) .oly-bug-report-flag {
   color: var(--muted);
 }
 
-.lobby-grid,
 .room-grid {
   display: grid;
   gap: 20px;
-}
-
-.lobby-grid {
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
 }
 
 .room-grid {
@@ -689,46 +684,12 @@ body:has(.oly-auth-status-badge) .oly-bug-report-flag {
 /* Player-facing entry experience: login, start screen, room lobby. Small,
  * additive helpers layered on the existing app-shell/hero/panel/pill system
  * so those screens stay visually consistent with the rest of the app. */
-.oly-session-line {
-  color: var(--muted);
-  font-size: 0.95rem;
-}
 
-.oly-solo-card {
-  margin-bottom: 24px;
-  display: grid;
-  gap: 10px;
-  justify-items: start;
-}
 
-.oly-solo-actions {
-  display: grid;
-  gap: 14px;
-  width: 100%;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-}
 
-.oly-solo-choice {
-  display: grid;
-  gap: 6px;
-  justify-items: start;
-  align-content: start;
-}
 
-.oly-solo-choice .inline-button {
-  width: 100%;
-  text-align: center;
-}
 
-.oly-section-heading {
-  display: grid;
-  gap: 4px;
-  margin-bottom: 16px;
-}
 
-.oly-section-heading h2 {
-  font-size: 1.4rem;
-}
 
 .oly-login-shell {
   max-width: 520px;

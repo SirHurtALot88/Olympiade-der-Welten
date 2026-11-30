@@ -100,8 +100,6 @@ export {
 } from "@/lib/foundation/tabs/foundation-page-module-helpers";
 export { getTeamLogoModel } from "@/lib/data/mediaAssets";
 export {
-  NEW_GAME_PRESET_DEFAULTS,
-  NEW_GAME_VISIBLE_PRESET_IDS,
   teamIdentityFieldLabels,
   teamStrategyBiasFieldLabels,
   teamStrategyIdentityListFieldLabels,
@@ -160,7 +158,6 @@ export type {
   FoundationView,
   FoundationViewId,
   GameFlowView,
-  NewGamePresetId,
   PlayerProfileTabId,
   PlayerTableScope,
   SpecialistWingVariant,

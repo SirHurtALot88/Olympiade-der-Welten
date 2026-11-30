@@ -193,14 +193,15 @@ describe("ROOM_OWNERSHIP_PRESET_IDS -- eine Quelle fuer beide Oberflaechen (Eige
   // Zeichenkette in BEIDEN Quelltexten auftaucht -- ein kuenftiger siebter Preset, der nur in einer
   // der beiden Dateien beschriftet wird, laesst genau diesen Test rot werden.
   it("jeder Preset aus ROOM_OWNERSHIP_PRESET_IDS taucht in BEIDEN Oberflaechen auf", async () => {
-    const homeText = await fs.readFile(path.join(process.cwd(), "app/HomePageClient.tsx"), "utf8");
+    // Stand 30.11.: die Preset-Beschriftung der Startseite steht in der Karte `app/start-modern/OnlineRaumKarte.tsx`.
+    const homeText = await fs.readFile(path.join(process.cwd(), "app/start-modern/OnlineRaumKarte.tsx"), "utf8");
     const roomText = await fs.readFile(path.join(process.cwd(), "app/room/[roomCode]/RoomPageClient.tsx"), "utf8");
 
     for (const presetId of ROOM_OWNERSHIP_PRESET_IDS) {
       // Kein Quote-Zwang: als Objektschluessel (PRESET_LABELS) steht der Preset-Name unquotiert
       // im Quelltext (gueltiger JS-Identifier) -- reiner Teilstring-Nachweis genuegt hier, wie im
       // bestehenden tests/multiplayer-room-ui-contract.test.ts auch (`toContain("chris_1_rest_ai")`).
-      expect(homeText, `HomePageClient.tsx fehlt "${presetId}"`).toContain(presetId);
+      expect(homeText, `OnlineRaumKarte.tsx fehlt "${presetId}"`).toContain(presetId);
       expect(roomText, `RoomPageClient.tsx fehlt "${presetId}"`).toContain(presetId);
     }
 

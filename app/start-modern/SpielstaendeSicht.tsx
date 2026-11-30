@@ -73,6 +73,8 @@ function zeitText(iso: string): string {
   return formatGermanDateTime(iso);
 }
 
+const createdByLabel = (s: SaveSummary) => resolveOwnerDisplayLabel(s.createdBy);
+
 export function SpielstaendeSicht(p: SpielstaendeSichtProps) {
   const [bereich, setBereich] = useState<FoundationSaveMode>("all");
   const [spalte, setSpalte] = useState<SpielstandSpalte>("zeit");
@@ -82,7 +84,7 @@ export function SpielstaendeSicht(p: SpielstaendeSichtProps) {
   const [zeile, setZeile] = useState<string | null>(null);
   const [warnungenOffen, setWarnungenOffen] = useState(false);
 
-  const alle = p.uebersicht?.saves ?? [];
+  const alle = useMemo(() => p.uebersicht?.saves ?? [], [p.uebersicht]);
   const aktivId = p.uebersicht?.activeSaveId ?? null;
   const liste = useMemo(
     () => sortiereSpielstaende(filtereSpielstaende(alle, bereich), spalte, absteigend),
@@ -240,7 +242,10 @@ export function SpielstaendeSicht(p: SpielstaendeSichtProps) {
                         <td>
                           <span className="sm-nm">{s.name}</span> {akt ? <span className="sm-tag sm-g">Aktiv</span> : null}
                           <div className="sm-leise sm-zweit">
-                            {(FOUNDATION_SAVE_MODE_OPTIONS.find((o) => o.value === s.saveMode)?.label ?? "Custom")}{" "}
+                            {(FOUNDATION_SAVE_MODE_OPTIONS.find((o) => o.value === s.saveMode)?.label ?? "Custom")} ·{" "}
+                            <span title="Das ist die Urheberschaft — wer zuletzt gespeichert hat, steht in „Zuletzt gespeichert“.">
+                              angelegt von {createdByLabel(s) ?? "Urheber unbekannt"}
+                            </span>{" "}
                             {marken.map((m) => (
                               <span key={m.text} className={`sm-tag${m.art ? ` sm-${m.art}` : ""}`}>
                                 {m.text}
@@ -262,9 +267,7 @@ export function SpielstaendeSicht(p: SpielstaendeSichtProps) {
                             </span>
                           )}
                         </td>
-                        <td className="sm-t">
-                          {zeitText(s.updatedAt)} {s.createdBy ? <span className="sm-leise">· {resolveOwnerDisplayLabel(s.createdBy) ?? "—"}</span> : null}
-                        </td>
+                        <td className="sm-t">{zeitText(s.updatedAt)}</td>
                         <td className="sm-z">
                           {akt ? (
                             <button type="button" className="sm-btn sm-klein" onClick={p.onWeiter}>
@@ -343,7 +346,7 @@ export function SpielstaendeSicht(p: SpielstaendeSichtProps) {
                   <span>·</span>
                   <span className="sm-t">gespeichert {zeitText(aktiv.updatedAt)}</span>
                 </div>
-                <div className="sm-zl">
+                <div className="sm-zl" data-testid="game-mode-ownership-readonly">
                   <span className="sm-bes">
                     {(besitz ?? []).map((b) => (
                       <b key={b.k} className={`sm-${b.k}`}>
@@ -355,6 +358,7 @@ export function SpielstaendeSicht(p: SpielstaendeSichtProps) {
                     Server · SQLite
                   </span>
                 </div>
+                <p className="sm-leise sm-hinweis">Festgelegt beim Anlegen des Spielstands unter „Neues Spiel“. Die Delegation ändern die Einstellungen.</p>
                 <div className="sm-wz">
                   <button type="button" className="sm-btn sm-haupt sm-hoch" onClick={p.onWeiter} data-testid="solo-continue">
                     Weiterspielen <Ico name="weiter" />
@@ -457,7 +461,7 @@ export function SpielstaendeSicht(p: SpielstaendeSichtProps) {
         <section className="sm-pan">
           <header>
             <h2>Regelstand neuer Spiele</h2>
-            <small>ab Saison 1</small>
+            <small>ab Saison 1 · {p.regelstand?.modus === "manager" ? "Manager Mode" : "Battle Mode"}</small>
           </header>
           <div className="sm-in">
             <RegelstandListe regelstand={p.regelstand} kompakt />

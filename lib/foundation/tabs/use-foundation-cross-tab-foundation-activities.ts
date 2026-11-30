@@ -33,7 +33,6 @@ export function useFoundationCrossTabFoundationActivities(input: {
   seasonTransitionBusy: boolean;
   preSeasonWorkflowBusy: boolean;
   seasonStartResetBusy: boolean;
-  newGameBusy: boolean;
   rosterFillBusy: boolean;
   aiTeamsRefillBusy?: boolean;
   adminBalancingBusy: boolean;
@@ -85,7 +84,6 @@ export function useFoundationCrossTabFoundationActivities(input: {
         seasonTransitionBusy: input.seasonTransitionBusy,
         preSeasonWorkflowBusy: input.preSeasonWorkflowBusy,
         seasonStartResetBusy: input.seasonStartResetBusy,
-        newGameBusy: input.newGameBusy,
         rosterFillBusy: input.rosterFillBusy,
         aiTeamsRefillBusy: input.aiTeamsRefillBusy,
         adminBalancingBusy: input.adminBalancingBusy,
@@ -128,7 +126,6 @@ export function useFoundationCrossTabFoundationActivities(input: {
       input.marketAiPreviewBusy,
       input.marketBuyBusy,
       input.marketSellBusy,
-      input.newGameBusy,
       input.preseasonWindowOver,
       input.preSeasonWorkflowBusy,
       input.rosterFillBusy,

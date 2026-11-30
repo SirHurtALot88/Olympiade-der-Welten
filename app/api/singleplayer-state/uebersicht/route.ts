@@ -22,6 +22,7 @@ import { createPersistenceService } from "@/lib/persistence/persistence-service"
 export async function GET() {
   const ownerId = await resolveSessionOwnerId();
   const persistence = createPersistenceService();
+  const menschenJeSave = persistence.countHumanTeamsBySave?.() ?? {};
   const saves = persistence.listSaves().map((save) => ({
     saveId: save.saveId,
     name: save.name,
@@ -30,6 +31,7 @@ export async function GET() {
     updatedAt: save.updatedAt,
     createdBy: save.createdBy ?? null,
     scenarioMeta: save.scenarioMeta,
+    menschenTeams: menschenJeSave[save.saveId] ?? 0,
     saveMode: resolveFoundationSaveMode(save),
   }));
 

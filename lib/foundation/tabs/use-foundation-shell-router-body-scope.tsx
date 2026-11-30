@@ -544,12 +544,6 @@ import {
   MATCHDAY_AUTO_RUN_CONFIRM_TOKEN,
   MATCHDAY_MVP_SCORING_CONFIRM_TOKEN,
   MarketNegotiationOutcome,
-  NEW_GAME_PRESET_DEFAULTS,
-  NEW_GAME_VISIBLE_PRESET_IDS,
-  NewGamePresetId,
-  NewGameSetupApiResponse,
-  NewGameSetupPreview,
-  NewGameTeamPreview,
   PersistedFoundationTablePreferenceEntry,
   PersistedFoundationTablePreferences,
   PlayerTableScope,
@@ -1066,9 +1060,9 @@ export function useFoundationShellRouterBodyScope({
     setMarketMinSpe, marketMinMen, setMarketMinMen, marketMinSoc, setMarketMinSoc, marketShowAdvancedColumns, setMarketShowAdvancedColumns, marketShowAutoAnalysis, setMarketShowAutoAnalysis, marketShowTransferRecap,
     setMarketShowTransferRecap, marketRenderLimit, setMarketRenderLimit, marketLoadingMore, setMarketLoadingMore, historyLoadingMore, setHistoryLoadingMore, bootstrapError, setBootstrapError, persistenceError,
     setPersistenceError, saveSyncError, setSaveSyncError, marketReloadToken, setMarketReloadToken, marketFeed, setMarketFeed, marketBuyBusy, setMarketBuyBusy, marketBuyError,
-    setMarketBuyError, marketBuySuccess, setMarketBuySuccess, foundationActionFeedback, setFoundationActionFeedback, seasonBriefingOpen, setSeasonBriefingOpen, freshSeasonStartMessage, setFreshSeasonStartMessage, newGamePresetId,
-    setNewGamePresetId, newGameMode, setNewGameMode, newGameChrisTeamIds, setNewGameChrisTeamIds, newGameFrankyTeamIds, setNewGameFrankyTeamIds, newGameRamonaTeamIds, setNewGameRamonaTeamIds, newGameLeagueOverride, setNewGameLeagueOverride, newGameSandbox, setNewGameSandbox, newGameSaveName, setNewGameSaveName, newGamePreview,
-    setNewGamePreview, newGameBusy, setNewGameBusy, newGameError, setNewGameError, newGameSuccess, setNewGameSuccess, marketBuyPreview, setMarketBuyPreview, marketBuyPreviewContext,
+    setMarketBuyError, marketBuySuccess, setMarketBuySuccess, foundationActionFeedback, setFoundationActionFeedback, seasonBriefingOpen, setSeasonBriefingOpen, freshSeasonStartMessage, setFreshSeasonStartMessage, 
+    
+    marketBuyPreview, setMarketBuyPreview, marketBuyPreviewContext,
     setMarketBuyPreviewContext, marketNegotiationOutcome, setMarketNegotiationOutcome, marketPreviewPlayerId, setMarketPreviewPlayerId, marketPreviewPlayerSummary, setMarketPreviewPlayerSummary, marketBuySubject, setMarketBuySubject, marketSellBusy, setMarketSellBusy, marketSellError,
     setMarketSellError, marketSellSuccess, setMarketSellSuccess, marketSellPreview, setMarketSellPreview, marketSellPeekSubject, setMarketSellPeekSubject, marketSellPeekPreview, setMarketSellPeekPreview, marketSellPeekBusy, setMarketSellPeekBusy, marketSellPeekError, setMarketSellPeekError, contractRenewalBusy, setContractRenewalBusy, contractRenewalMessage, setContractRenewalMessage, contractRenewalError,
     setContractRenewalError, contractRenewalNegotiation, setContractRenewalNegotiation, sponsorChoiceBusy, setSponsorChoiceBusy, sponsorChoiceMessage, setSponsorChoiceMessage, sponsorUebernahmeBusy, setSponsorUebernahmeBusy, sponsorUebernahmeMessage, setSponsorUebernahmeMessage, marketSellSubject,
@@ -6584,239 +6578,6 @@ export function useFoundationShellRouterBodyScope({
       return false;
     } finally {
       setContractRenewalBusy(null);
-    }
-  }
-
-  function applyNewGamePreset(presetId: NewGamePresetId) {
-    const preset = NEW_GAME_PRESET_DEFAULTS[presetId];
-    setNewGamePresetId(presetId);
-    setNewGameChrisTeamIds(preset.chrisTeamIds);
-    setNewGameFrankyTeamIds(preset.frankyTeamIds);
-    setNewGameRamonaTeamIds([]);
-    setNewGamePreview(null);
-    setNewGameError(null);
-    setNewGameSuccess(null);
-  }
-
-  /**
-   * Moduswahl im Anlege-Assistenten (docs/design/battle-mode-spielmodus-plan.md, 3.1).
-   *
-   * Verwirft wie `applyNewGamePreset()` die vorhandene Vorschau: der Modus entscheidet, ob der
-   * neue Save mit Liga-Split (`leagueByTeamId`) angelegt wird, also beschreibt eine vor dem
-   * Wechsel geprüfte Vorschau danach ein anderes Spiel. Der `confirmToken` aus dieser Vorschau
-   * darf nicht in ein Anlegen mit dem neuen Modus durchrutschen.
-   *
-   * TASK #155 — beim Wechsel AUF Battle Mode werden bereits gewählte Liga-2-Teams aus Chris'/
-   * Frankys Auswahl geworfen: Liga 2 startet im Battle Mode unter KI-Kontrolle, ist im Anlege-
-   * Assistenten nicht wählbar. Die Klub-Raster blenden Liga-2-Klubs im Battle-Mode-Schritt zwar
-   * schon aus, aber eine Auswahl, die noch aus dem Manager-Mode-Schritt (oder einem Preset)
-   * stammt, muss hier bereinigt werden — sonst bliebe ein unsichtbar gewordenes Liga-2-Team in der
-   * Auswahl stehen.
-   *
-   * GILT NUR FÜR DIESEN ASSISTENTEN. Ein bereits laufender Battle-Mode-Save lässt ein Liga-2-Team
-   * weiterhin ganz normal auf Chris/Franky umstellen — das läuft über `toggleGameModeOwnershipTeam`
-   * / `applyGameModeOwnership` (`lib/foundation/team-control-settings.ts`) und kennt keine
-   * Liga-Sperre (Chris' Klarstellung zu Task #155: „es ist ja möglich dass jemand ein team aus
-   * liga 2 übernimmt … dann läuft es ganz normal").
-   */
-  /**
-   * Effektive Liga-1/2-Zuordnung fuer den Anlege-Assistenten (31.10., Chris: "alle teams in der 2.
-   * liga muss man bei erstellung auch wählen können"): die automatische Budget-Zuteilung, oder --
-   * sobald der Nutzer im Liga-Picker mindestens ein Team verschoben hat -- `newGameLeagueOverride`.
-   * Beide Stellen, die bisher direkt `buildInitialLeagueAssignment(gameState.teams)` lasen
-   * (`selectNewGameMode`, `toggleNewGameTeam`), lesen jetzt diese Funktion -- verschiebt der Wizard
-   * ein Team von Liga 2 nach Liga 1, wird es dadurch genauso waehlbar wie jedes andere Liga-1-Team.
-   */
-  function getNewGameLeagueAssignment(): Record<string, LeagueTier> {
-    return newGameLeagueOverride ?? buildInitialLeagueAssignment(gameState.teams);
-  }
-
-  /**
-   * Verschiebt EIN Team zwischen Liga 1 und Liga 2 im Liga-Picker des Anlege-Assistenten. Reiner
-   * Einzel-Umschalter (kein atomarer Tausch) -- die 16/16-Balance wird nicht hier erzwungen, sondern
-   * serverseitig geprueft (`isValidLeagueAssignment` in lib/season/league-split.ts): faellt sie
-   * unausgeglichen aus, faellt die Vorschau automatisch auf die Budget-Zuteilung zurueck und zeigt
-   * die Warnung `battle_mode_invalid_league_assignment_ignored` an (s.
-   * `lib/foundation/game-flow-blocker-labels.ts`) -- der Nutzer sieht sofort, dass die eigene
-   * Aufteilung noch nicht 16/16 ist. Verschiebt der Nutzer ein bereits als Chris-/Franky-Team
-   * gewaehltes Team nach Liga 2, wird es konsequent aus beiden Auswahllisten entfernt -- sonst
-   * bliebe ein inzwischen nicht mehr waehlbares Team in der Auswahl stehen (derselbe Fall wie beim
-   * Wechsel in den Battle Mode in `selectNewGameMode`).
-   */
-  function toggleNewGameTeamLeague(teamId: string) {
-    const current = getNewGameLeagueAssignment();
-    const nextTier: LeagueTier = current[teamId] === "liga2" ? "liga1" : "liga2";
-    setNewGameLeagueOverride({ ...current, [teamId]: nextTier });
-    setNewGamePreview(null);
-    setNewGameError(null);
-    setNewGameSuccess(null);
-  }
-
-  function selectNewGameMode(mode: GameMode) {
-    setNewGameMode(mode);
-    // Modus-Wechsel verwirft eine evtl. begonnene eigene Liga-Aufteilung -- sie bezieht sich auf
-    // den vorherigen Schritt und wuerde sonst unbeabsichtigt in einen neuen Battle-Mode-Einstieg
-    // durchrutschen.
-    setNewGameLeagueOverride(null);
-    setNewGamePreview(null);
-    setNewGameError(null);
-    setNewGameSuccess(null);
-  }
-
-  function setNewGameSoloTeam(teamId: string) {
-    setNewGameChrisTeamIds([teamId]);
-    setNewGameFrankyTeamIds([]);
-    setNewGameRamonaTeamIds([]);
-    setNewGamePreview(null);
-    setNewGameError(null);
-    setNewGameSuccess(null);
-  }
-
-  function toggleNewGameTeam(owner: "chris" | "franky" | "ramona", teamId: string) {
-    // 19.11.: Liga-2-Teams sind im Battle Mode wählbar (Chris), keine Sperre mehr.
-    const limits = getGameModeOwnershipLimits(newGamePresetId);
-    setNewGamePreview(null);
-    setNewGameError(null);
-    setNewGameSuccess(null);
-    if (owner === "chris") {
-      setNewGameChrisTeamIds((current) =>
-        current.includes(teamId)
-          ? current.filter((entry) => entry !== teamId)
-          : limits.chrisMax === 1
-            ? [teamId]
-            : current.length >= limits.chrisMax
-              ? current
-              : [...current.filter((entry) => entry !== teamId), teamId].filter(
-                  (entry) => !newGameFrankyTeamIds.includes(entry) && !newGameRamonaTeamIds.includes(entry),
-                ),
-      );
-      return;
-    }
-
-    if (owner === "ramona") {
-      // Ramona (dritte Spielerin, 18.11.): dieselben Rechte und dieselbe Obergrenze wie Franky.
-      setNewGameRamonaTeamIds((current) =>
-        current.includes(teamId)
-          ? current.filter((entry) => entry !== teamId)
-          : current.length >= limits.ramonaMax
-            ? current
-            : [...current.filter((entry) => entry !== teamId), teamId].filter(
-                (entry) => !newGameChrisTeamIds.includes(entry) && !newGameFrankyTeamIds.includes(entry),
-              ),
-      );
-      return;
-    }
-
-    setNewGameFrankyTeamIds((current) =>
-      current.includes(teamId)
-        ? current.filter((entry) => entry !== teamId)
-        : current.length >= limits.frankyMax
-          ? current
-          : [...current.filter((entry) => entry !== teamId), teamId].filter(
-              (entry) => !newGameChrisTeamIds.includes(entry) && !newGameRamonaTeamIds.includes(entry),
-            ),
-    );
-  }
-
-  async function runNewGameSetup(dryRun: boolean) {
-    if (readMeta.readOnly) {
-      showReadOnlyNotice();
-      return;
-    }
-
-    if (!dryRun && (!newGamePreview || newGamePreview.blockers.length > 0)) {
-      setNewGameError("Bitte erst ein gültiges New-Game-Setup prüfen.");
-      return;
-    }
-
-    if (!dryRun) {
-      const confirmed = window.confirm(
-        "Neuen lokalen Spielstand erstellen und aktivieren? Der aktuelle Save bleibt erhalten, aber die App wechselt danach auf den neuen Save.",
-      );
-      if (!confirmed) {
-        return;
-      }
-    }
-
-    setNewGameBusy(true);
-    setNewGameError(null);
-    setNewGameSuccess(null);
-
-    try {
-      const response = await fetch("/api/new-game", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          presetId: newGamePresetId,
-          // Vorschau (dryRun) und Anlegen laufen durch DENSELBEN Aufruf — beide sehen damit
-          // garantiert denselben Modus (Plan 2.3), es gibt keinen zweiten Payload-Bauplatz.
-          gameMode: newGameMode,
-          chrisTeamIds: newGameChrisTeamIds,
-          frankyTeamIds: newGameFrankyTeamIds,
-          // Ramona nur mitschicken, wenn sie Teams hat: der Payload bleibt sonst bytegleich.
-          ...(newGameRamonaTeamIds.length > 0 ? { ramonaTeamIds: newGameRamonaTeamIds } : {}),
-          // Nur gesetzt, sobald der Nutzer im Liga-Picker mindestens ein Team verschoben hat --
-          // sonst bleibt der Payload unveraendert und der Server faellt auf die automatische
-          // Budget-Zuteilung zurueck (s. Kommentar an `leagueByTeamId` in
-          // lib/game/new-game-setup-service.ts).
-          leagueByTeamId: newGameMode === "battle" ? newGameLeagueOverride ?? undefined : undefined,
-          sandbox: newGameSandbox,
-          saveName: newGameSaveName.trim() || undefined,
-          dryRun,
-          confirmToken: dryRun ? null : newGamePreview?.confirmToken,
-        }),
-      });
-      const payload = (await response.json()) as NewGameSetupApiResponse;
-      if (!response.ok || payload.error) {
-        setNewGameError(formatRoomWriteErrorCode(payload.error) ?? "New-Game-Setup konnte nicht ausgeführt werden.");
-        return;
-      }
-
-      if (dryRun && payload.preview) {
-        setNewGamePreview(payload.preview);
-        return;
-      }
-
-      if (payload.result?.save.saveId) {
-        const newSaveId = payload.result.save.saveId;
-        clearSaveScopedFeeds();
-        const nextSaveMode = normalizeFoundationSaveMode(payload.result.preview.presetId);
-        setFoundationSaveMode(nextSaveMode);
-        await loadSave(newSaveId, nextSaveMode);
-        // The new save is now active, so the "Neues Spiel"-intent that suppressed
-        // the PREVIOUS save's season briefing must end here — otherwise the intent
-        // refs stay latched for the whole session (they are never reset elsewhere)
-        // and leak onto the fresh save, permanently suppressing ITS season intro.
-        newGameIntentRef.current = false;
-        newGameIntentBaselineSaveIdRef.current = null;
-        // Pin the freshly created + activated save into the URL so a reload,
-        // new tab, or the homepage "Solo spielen" link loads exactly this
-        // save instead of falling back to the global active save row.
-        syncFoundationSaveIdInUrl(newSaveId);
-        const firstTeamId =
-          payload.result.preview.chrisTeamIds[0] ??
-          payload.result.preview.frankyTeamIds[0] ??
-          payload.result.preview.ramonaTeamIds?.[0] ??
-          null;
-        if (firstTeamId) {
-          // Scope the active-team preference to the NEW save id explicitly: the
-          // `activeSaveId` in this closure is still the previous save's id, so
-          // without the override the new team would be persisted under the old
-          // save and the previous save's team (e.g. P-S) could resurface.
-          setActiveManagerTeam(firstTeamId, "manual_select", newSaveId);
-        }
-        setNewGamePreview(payload.result.preview);
-        setNewGameSuccess(`Neuer Spielstand aktiv: ${payload.result.save.name}`);
-        setActiveView("home");
-        syncFoundationViewInUrl("home");
-        openSeasonBriefingPanel();
-      }
-    } catch {
-      setNewGameError("New-Game-Setup konnte nicht geladen werden.");
-    } finally {
-      setNewGameBusy(false);
     }
   }
 
@@ -12347,7 +12108,6 @@ export function useFoundationShellRouterBodyScope({
     seasonTransitionBusy,
     preSeasonWorkflowBusy,
     seasonStartResetBusy,
-    newGameBusy,
     rosterFillBusy,
     aiTeamsRefillBusy: bulkAiPicksRefillBusy,
     adminBalancingBusy,
@@ -13317,7 +13077,6 @@ export function useFoundationShellRouterBodyScope({
     adminSimulationSeasonCount,
     aiLineupApplyTeams,
     aiTeams,
-    applyNewGamePreset,
     bootstrapError,
     bulkAiPicksRefillBusy,
     bulkAiPicksRefillMessage,
@@ -13481,18 +13240,6 @@ export function useFoundationShellRouterBodyScope({
     navigateToInboxItem,
     navigateToPrizeFinanceViewFromRouting,
     navigateToTeamPicker,
-    newGameBusy,
-    newGameChrisTeamIds,
-    newGameError,
-    newGameFrankyTeamIds,
-    newGameRamonaTeamIds,
-    newGameLeagueOverride,
-    newGameMode,
-    newGamePresetId,
-    newGamePreview,
-    newGameSandbox,
-    newGameSaveName,
-    newGameSuccess,
     openContractRenewalNegotiation,
     runContractRenewalAction,
     openFacilityPanel,
@@ -13591,7 +13338,6 @@ export function useFoundationShellRouterBodyScope({
     runSeasonCompletion,
     runSeasonTransition,
     runFoundationCommand,
-    runNewGameSetup,
     runSaveAction,
     runSeasonStartReset,
     savePlayerGeneratorDrafts,
@@ -13650,7 +13396,6 @@ export function useFoundationShellRouterBodyScope({
     homeStartseiteModern,
     seasonV2Matchwinner,
     seasonV2TopPlayers,
-    selectNewGameMode,
     selectTeamSettingsTeam,
     selectedBoardConfidence,
     selectedEncyclopediaEntry,
@@ -13734,10 +13479,6 @@ export function useFoundationShellRouterBodyScope({
     setMatchdayAutoRunOverwriteExistingLineups,
     setMatchdayAutoRunStopOnTie,
     setMatchdayMvpForceReplaceExisting,
-    setNewGamePreview,
-    setNewGameSandbox,
-    setNewGameSaveName,
-    setNewGameSoloTeam,
     setPlayerClassFilter,
     setPlayerProfileData,
     setPlayerProfileTab,
@@ -13822,8 +13563,6 @@ export function useFoundationShellRouterBodyScope({
     teamSettingsSearch,
     teamStrategyMessage,
     toggleGameModeOwnershipTeam,
-    toggleNewGameTeam,
-    toggleNewGameTeamLeague,
     toggleScoutingWatch,
     toggleTableSort,
     toggleTransferSellMarker,
@@ -13891,8 +13630,6 @@ export {
   GAME_ENCYCLOPEDIA_ENTRIES,
   GameTerm,
   HISTORY_ALL_SEASONS_FILTER,
-  NEW_GAME_PRESET_DEFAULTS,
-  NEW_GAME_VISIBLE_PRESET_IDS,
   PLAYER_PROFILE_TABS,
   PROGRESSION_CLASS_ORDER,
   PlayerGeneratorPanel,
@@ -14007,7 +13744,6 @@ export type {
   FoundationView,
   FoundationViewId,
   GameFlowView,
-  NewGamePresetId,
   PlayerProfileTabId,
   PlayerTableScope,
   SpecialistWingVariant,

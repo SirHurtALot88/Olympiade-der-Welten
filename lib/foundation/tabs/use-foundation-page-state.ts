@@ -218,10 +218,6 @@ import type {
   FoundationView,
   FoundationWholeSeasonDryRunSummary,
   MarketNegotiationOutcome,
-  NewGamePresetId,
-  NewGameSetupApiResponse,
-  NewGameSetupPreview,
-  NewGameTeamPreview,
   PersistedFoundationTablePreferenceEntry,
   PersistedFoundationTablePreferences,
   PlayerTableScope,
@@ -270,8 +266,6 @@ import {
   FOUNDATION_TEAM_FILTER_STORAGE_KEY,
   MATCHDAY_AUTO_RUN_CONFIRM_TOKEN,
   MATCHDAY_MVP_SCORING_CONFIRM_TOKEN,
-  NEW_GAME_PRESET_DEFAULTS,
-  NEW_GAME_VISIBLE_PRESET_IDS,
   RESULT_APPLY_CONFIRM_TOKEN,
   SEASON_SETUP_STEP_IDS,
   SEASON_TRANSITION_STATIC_STEPS,
@@ -536,31 +530,6 @@ export function useFoundationPageState({
   } | null>(null);
   const [seasonBriefingOpen, setSeasonBriefingOpen] = useState<boolean>(false);
   const [freshSeasonStartMessage, setFreshSeasonStartMessage] = useState<string | null>(null);
-  const [newGamePresetId, setNewGamePresetId] = useState<NewGamePresetId>("solo_1");
-  /**
-   * Spielmodus des NEU anzulegenden Saves (docs/design/battle-mode-spielmodus-plan.md, 3.1).
-   * Default "manager" — bit-identisch zum Verhalten ohne Moduswahl; der Wert fliesst als
-   * `gameMode` in den `/api/new-game`-Payload (Vorschau UND Anlegen, derselbe Aufruf).
-   */
-  const [newGameMode, setNewGameMode] = useState<GameMode>("manager");
-  const [newGameChrisTeamIds, setNewGameChrisTeamIds] = useState<string[]>(NEW_GAME_PRESET_DEFAULTS.solo_1.chrisTeamIds);
-  const [newGameFrankyTeamIds, setNewGameFrankyTeamIds] = useState<string[]>(NEW_GAME_PRESET_DEFAULTS.solo_1.frankyTeamIds);
-  // Ramona, dritte Spielerin (18.11.): startet ohne Teams; ihre Teams laufen in der Halbautomatik.
-  const [newGameRamonaTeamIds, setNewGameRamonaTeamIds] = useState<string[]>([]);
-  /**
-   * Benutzerdefinierte Liga-1/2-Zuordnung fuer den Battle-Mode-Schritt (31.10., Chris: "alle teams
-   * in der 2. liga muss man bei erstellung auch wählen können"). `null` = automatische
-   * Budget-Zuteilung (`buildInitialLeagueAssignment`), unveraendertes Verhalten. Nur gesetzt,
-   * nachdem der Nutzer im zweispaltigen Liga-Picker mindestens ein Team verschoben hat — s.
-   * `FoundationTeamSettingsNewLook.tsx`.
-   */
-  const [newGameLeagueOverride, setNewGameLeagueOverride] = useState<Record<string, LeagueTier> | null>(null);
-  const [newGameSandbox, setNewGameSandbox] = useState<boolean>(false);
-  const [newGameSaveName, setNewGameSaveName] = useState<string>("");
-  const [newGamePreview, setNewGamePreview] = useState<NewGameSetupPreview | null>(null);
-  const [newGameBusy, setNewGameBusy] = useState<boolean>(false);
-  const [newGameError, setNewGameError] = useState<string | null>(null);
-  const [newGameSuccess, setNewGameSuccess] = useState<string | null>(null);
   const [marketBuyPreview, setMarketBuyPreview] = useState<TransfermarktBuySummary | null>(null);
   const [marketBuyPreviewContext, setMarketBuyPreviewContext] = useState<TransfermarktBuyRequestContext | null>(null);
   const [marketNegotiationOutcome, setMarketNegotiationOutcome] = useState<MarketNegotiationOutcome | null>(null);
@@ -953,30 +922,6 @@ export function useFoundationPageState({
     setSeasonBriefingOpen,
     freshSeasonStartMessage,
     setFreshSeasonStartMessage,
-    newGamePresetId,
-    setNewGamePresetId,
-    newGameMode,
-    setNewGameMode,
-    newGameChrisTeamIds,
-    setNewGameChrisTeamIds,
-    newGameFrankyTeamIds,
-    setNewGameFrankyTeamIds,
-    newGameRamonaTeamIds,
-    setNewGameRamonaTeamIds,
-    newGameLeagueOverride,
-    setNewGameLeagueOverride,
-    newGameSandbox,
-    setNewGameSandbox,
-    newGameSaveName,
-    setNewGameSaveName,
-    newGamePreview,
-    setNewGamePreview,
-    newGameBusy,
-    setNewGameBusy,
-    newGameError,
-    setNewGameError,
-    newGameSuccess,
-    setNewGameSuccess,
     marketBuyPreview,
     setMarketBuyPreview,
     marketBuyPreviewContext,

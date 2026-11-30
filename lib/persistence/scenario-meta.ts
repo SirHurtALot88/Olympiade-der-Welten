@@ -116,6 +116,13 @@ export function buildScenarioMeta(input: {
      * Liga-Split-/Battle-Mode-Stack blieb seit PR #689 faktisch nie erreichbar.
      */
     ...(input.gameState.scenarioMeta?.gameMode ? { gameMode: input.gameState.scenarioMeta.gameMode } : {}),
+    /**
+     * FOG OF WAR (Spielstand-Einstellung, 30.11.): `saveGameState` baut `scenarioMeta` bei JEDEM Schreiben aus genau dieser Liste neu --
+     * ein Feld, das hier fehlt, ist nach dem ersten Speichern weg. Gefunden beim Bau der neuen Startseite: der Schalter "Fog of War aus"
+     * (Einstellungen und neu: beim Anlegen) wurde gesetzt, gemeldet ("gespeichert") und beim naechsten Laden still vergessen, der Nebel war wieder an.
+     * Nur `true` wird gefuehrt; Standard (Nebel an) laesst das Feld weg, bestehende Spielstaende bleiben bytegleich.
+     */
+    ...(input.gameState.scenarioMeta?.scoutingNebelAus === true ? { scoutingNebelAus: true } : {}),
     isStableTestPoint: input.isStableTestPoint ?? input.gameState.scenarioMeta?.isStableTestPoint ?? false,
     allowTestWrites: input.allowTestWrites ?? input.gameState.scenarioMeta?.allowTestWrites ?? false,
     containsFinalStandings:

@@ -56,8 +56,8 @@ export type Regelstand = {
   gruppen: RegelstandGruppe[];
 };
 
-const ZEITFAHREN_TEXT = { alt: "Zeitfahren kurze Strecke", lang: "Zeitfahren lange Strecke" } as const;
-const TAKESHI_TEXT = { alt: "Takeshi alter Kurs", lang: "Takeshi langer Kurs", weit: "Takeshi weiter Kurs" } as const;
+const ZEITFAHREN_TEXT = { alt: "Zeitfahren kurz", lang: "Zeitfahren lang" } as const;
+const TAKESHI_TEXT = { alt: "Takeshi alt", lang: "Takeshi lang", weit: "Takeshi weit" } as const;
 
 /**
  * Setzt auf den frisch gebauten Stand dieselben Lade-Stempel, die der Server beim ersten Laden des Spielstands setzt
@@ -103,10 +103,6 @@ function mitLadeStempeln(gameState: GameState): GameState {
   );
 }
 
-function an(wert: boolean): string {
-  return wert ? "an" : "aus";
-}
-
 /** Liest den Regelstand aus einem frisch gebauten neuen Spiel (Saison 1, Spieltag 1). */
 export function baueRegelstand(gebaut: GameState): Regelstand {
   const g = mitLadeStempeln(gebaut);
@@ -121,7 +117,7 @@ export function baueRegelstand(gebaut: GameState): Regelstand {
       pp === "an" ? "PP-Skala C2" : pp === "roh" ? "PP roh" : "PP-Skala alt",
       ergebnisSkalaVersionFuer(g) === "e1" ? "Ergebnisskala E1 (0 bis 10 je Begegnung)" : "Ergebnisskala alt",
       ppTagesankerFuer(g) ? "PP-Tagesanker" : "ohne PP-Tagesanker",
-      ...(battle ? [wertungEinMassFuer(g) === "neu" ? "Wertung mit einem Maß (Fechten, Tennis, Zeitfahren, Gewichtheben, Breaking)" : "Wertung wie bisher"] : []),
+      ...(battle ? [wertungEinMassFuer(g) === "neu" ? "Wertung mit einem Maß" : "Wertung wie bisher"] : []),
     ],
   });
 
@@ -137,19 +133,19 @@ export function baueRegelstand(gebaut: GameState): Regelstand {
   // Format, Dauer, Spielzeit nur im Battle Mode gestempelt
   if (battle) {
     const formate: string[] = [];
-    formate.push(climbingFormatFuer(g) === "canyon" ? `Climbing Canyon, Route ${climbingRouteFuer(g) === "lang" ? "lang" : "kurz"}` : `Climbing Standard, Route ${climbingRouteFuer(g) === "lang" ? "lang" : "kurz"}`);
+    formate.push(climbingFormatFuer(g) === "canyon" ? `Climbing Canyon, ${climbingRouteFuer(g) === "lang" ? "lange" : "kurze"} Route` : `Climbing Standard, ${climbingRouteFuer(g) === "lang" ? "lange" : "kurze"} Route`);
     const bf = battlefieldFormatFuer(g);
-    formate.push(bf === "orte3" ? "Battlefield drei Orte" : bf === "domination5" ? "Battlefield Fünf Punkte" : "Battlefield Fünf Punkte, frei");
+    formate.push(bf === "orte3" ? "Battlefield drei Orte" : bf === "domination5" ? "Battlefield Fünf Punkte" : "Battlefield Fünf Punkte frei");
     formate.push(breakingFormatFuer(g) === "tagteam" ? "Breaking Tag-Team" : "Breaking Gauntlet");
-    formate.push(kampfRegelFuer(g) === "neu" ? "TDM und Mini-DM: Kampf bis zum Ende" : "TDM und Mini-DM wie bisher");
+    formate.push(kampfRegelFuer(g) === "neu" ? "TDM und Mini-DM bis zum Ende" : "TDM und Mini-DM wie bisher");
     const hockey = hockeyFormatFuer(g);
-    formate.push(hockey === "rollen" ? "Hockey mit Torwart-Regel und Rollen" : hockey === "neu" ? "Hockey mit Torwart-Regel" : "Hockey wie bisher");
+    formate.push(hockey === "rollen" ? "Hockey mit Torwart und Rollen" : hockey === "neu" ? "Hockey mit Torwart" : "Hockey wie bisher");
     const basket = basketballFormatFuer(g);
-    formate.push(basket === "defense" ? "Basketball mit Puste und Defense" : basket === "neu" ? "Basketball mit Puste" : "Basketball wie bisher");
+    formate.push(basket === "defense" ? "Basketball Puste und Defense" : basket === "neu" ? "Basketball Puste" : "Basketball wie bisher");
     formate.push(ZEITFAHREN_TEXT[zeitfahrenStreckeFuer(g)] ?? "Zeitfahren");
     formate.push(TAKESHI_TEXT[takeshiKursFuer(g)] ?? "Takeshi");
     const buehne = (["showcase", "wettessen", "speed-schach"] as const).filter((d) => buehneInhaltFuer(g, d) === "neu");
-    if (buehne.length > 0) formate.push(`Bühnen mit mehr Inhalt (${buehne.length} von 3)`);
+    if (buehne.length > 0) formate.push(`Bühnen mit mehr Inhalt`);
     gruppen.push({ titel: "Formate", punkte: formate });
 
     const stempel = (g.seasonState as { formatVarianten?: { quelle?: string; disziplinen?: string[] } | null } | undefined)?.formatVarianten;
@@ -157,9 +153,9 @@ export function baueRegelstand(gebaut: GameState): Regelstand {
     gruppen.push({
       titel: "Dauer",
       punkte: [
-        dauerRegelFuer(g) === "neu" ? "Spieldauer nach Kadergröße (3 bis 5 Minuten beim vollen Kader)" : "Spieldauer wie bisher",
-        spielzeitRegelFuer(g) === "kurz" ? `Kurze Spielzeit (${SPIELZEIT_DISZIPLINEN.length} Disziplinen)` : "Spielzeit wie bisher",
-        varianten.aktiv ? `Format-Varianten je Spiel in ${varianten.disziplinen} Disziplinen` : "ohne Format-Varianten je Spiel",
+        dauerRegelFuer(g) === "neu" ? "Spieldauer nach Kadergröße" : "Spieldauer wie bisher",
+        spielzeitRegelFuer(g) === "kurz" ? `Kurze Spielzeit in ${SPIELZEIT_DISZIPLINEN.length} Disziplinen` : "Spielzeit wie bisher",
+        varianten.aktiv ? `Format-Varianten in ${varianten.disziplinen} Disziplinen` : "ohne Format-Varianten",
       ],
     });
   }
@@ -168,7 +164,7 @@ export function baueRegelstand(gebaut: GameState): Regelstand {
   gruppen.push({
     titel: "Spieler",
     punkte: [
-      formRegelFuer(g) === "v2" ? "Form und Moral (Version 2)" : "Form und Moral (Version 1)",
+      formRegelFuer(g) === "v2" ? "Form und Moral v2" : "Form und Moral v1",
       `Entwicklung „${entwicklungsRegelFuer(g)}“ je Spieltag`,
       trainingsVorliebenAktivFuer(g) ? "Trainingsvorlieben" : "ohne Trainingsvorlieben",
       "verletzt = nicht einsetzbar",
@@ -183,13 +179,15 @@ export function baueRegelstand(gebaut: GameState): Regelstand {
     titel: "Geld",
     punkte: [
       staffel?.regel === "neu" ? "Startbudget-Staffel" : "ohne Startbudget-Staffel",
-      kaderStart > 0 ? `Startkasse +${kaderStart} C je Team (Kader-Regel „${kaderRegelFuer(g)}“, +${kaderPlus} Plätze)` : `Kader-Regel „${kaderRegelFuer(g)}“`,
+      kaderStart > 0 ? `+${kaderStart} C Startkasse (Kader-Regel „${kaderRegelFuer(g)}“, +${kaderPlus} Plätze)` : `Kader-Regel „${kaderRegelFuer(g)}“`,
       sponsorTopfAktiv(g) ? "Sponsor-Topf" : "Sponsoren wie bisher",
-      `Arena und Tickets ${an(arenaAktiv(g))}`,
-      `Medaillen ${an(medaillenAktiv(g))}`,
-      `Marketing ${an(marketingAktiv(g))}`,
-      `Awards ${an(awardsAktiv(g))}`,
-      `Kreditraten je Spieltag ${an(kreditRatenAktiv(g))}`,
+      ...[
+        ["Arena und Tickets", arenaAktiv(g)],
+        ["Medaillen", medaillenAktiv(g)],
+        ["Marketing", marketingAktiv(g)],
+        ["Awards", awardsAktiv(g)],
+        ["Kreditraten je Spieltag", kreditRatenAktiv(g)],
+      ].map(([name, aktiv]) => (aktiv ? String(name) : `${name} aus`)),
     ],
   });
 
