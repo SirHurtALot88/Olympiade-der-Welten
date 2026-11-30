@@ -18,11 +18,15 @@ async function main() {
   if (await zur.isVisible().catch(() => false)) await zur.click().catch(() => undefined);
   await page.waitForTimeout(5000);
   console.log("url", page.url());
-  const sel = page.getByTestId("arena-discipline-select");
-  console.log("select sichtbar", await sel.isVisible().catch(() => false));
-  console.log(await sel.evaluate((s: HTMLSelectElement) => [...s.options].map((o) => o.value + "|" + o.textContent)).catch((e) => String(e)));
+  const wei = page.getByRole("button", { name: /^WEITER$/i }).first();
+  console.log("weiter sichtbar", await wei.isVisible().catch(() => false));
+  for (let i = 0; i < Number(process.env.ERK_WEITER ?? 1); i += 1) {
+    await wei.click({ timeout: 20000 }).catch((e) => console.log("weiter:", String(e).split("\n")[0]));
+    await page.waitForTimeout(Number(process.env.ERK_WARTE ?? 20000));
+    console.log("--- nach weiter", i + 1, "---");
+    console.log((await page.locator("body").innerText()).slice(0, 1200));
+  }
   await page.screenshot({ path: "/tmp/claude-0/erkunde.png" });
-  console.log((await page.locator("body").innerText()).slice(0, 800));
   await browser.close();
 }
 void main();
