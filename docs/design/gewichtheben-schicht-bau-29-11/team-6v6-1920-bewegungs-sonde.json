@@ -1,0 +1,41 @@
+{
+ "jeSeite": 6,
+ "wertung": "team",
+ "schritte": 42944,
+ "spruenge": 0,
+ "maxSchrittPx": 13,
+ "stapelTicks": 593,
+ "laengsterStapelLaufSek": 2.65,
+ "stapelLaeufeUeber1s": 2,
+ "beispiele": [],
+ "stapelBsp": [
+  {
+   "t": 19.1,
+   "a": "Cherubino",
+   "b": "Enforcer",
+   "reihe": 0,
+   "d": 5
+  },
+  {
+   "t": 19.15,
+   "a": "Cherubino",
+   "b": "Enforcer",
+   "reihe": 0,
+   "d": 5
+  },
+  {
+   "t": 19.2,
+   "a": "Cherubino",
+   "b": "Enforcer",
+   "reihe": 0,
+   "d": 5
+  },
+  {
+   "t": 19.25,
+   "a": "Cherubino",
+   "b": "Enforcer",
+   "reihe": 0,
+   "d": 5
+  }
+ ]
+}

@@ -51,6 +51,12 @@ export type HudMotorSpieler = {
   } | null;
   /** Hockey-Shootout (29.11.): Tore, Schuesse, Schussqualitaet (xG) und Torwart-Zahlen auf dem gezeigten Stand. */
   hs?: { tore: number; schuesse: number; xg: number; paraden: number; gegentore: number; twSchuesse: number; dran: boolean } | null;
+  /** Basketball-Dreier-Shootout (29.11.): Treffer-Punkte, Wuerfe, Treffer und Wurfguete (erwartete Punkte) auf dem gezeigten Stand. */
+  bd?: { punkte: number; wuerfe: number; treffer: number; guete: number; dran: boolean } | null;
+  /** Gewichtheben „Die Schicht“ (29.11.): Beitrag zum Silo-kg (ganze kg, wie der Boxscore), Slot, Start- und Stationspfad, Wechsel, Saecke. */
+  gs?: { kg: number; slot: number | null; station: number | null; stationen: number[]; wechsel: number; saecke: number } | null;
+  /** Football-Goal-Line-Stand (30.11.): Touchdowns, Laeufe, Yards, Blocks (gewonnen / alle) und Guete auf dem gezeigten Stand. */
+  gf?: { tds: number; laeufe: number; yards: number; bloecke: number; blockSiege: number; guete: number; dran: boolean } | null;
 };
 
 export type HudMotorDuell = {
@@ -93,6 +99,18 @@ export type HudMotorStand = {
   zeitMass?: boolean;
   /** Hockey (29.11.): "shootout", wenn der Spieltag als Shootout laeuft. */
   hockeyModus?: "shootout";
+  /** Basketball (29.11.): "dreier", wenn der Spieltag als Dreier-Shootout laeuft. */
+  basketballFormat?: "dreier";
+  /** Dreier-Shootout (30.11.): Kopfzeile des laufenden Fensters aus dem Motor („Duell 2 von 4“ bzw. „Ohne Gegner · Name“), dieselbe
+   * Zaehlweise wie Canvas-Uhr und Duell-Leiste; `duellDurchgang` „2. Durchgang“, sobald es mehr als einen gibt. */
+  duellText?: string | null;
+  duellDurchgang?: string | null;
+  /** Gewichtheben (29.11.): "schicht", wenn der Spieltag als Sandsack-Schicht laeuft. */
+  gewichthebenFormat?: "schicht";
+  /** Football (30.11.): "goalline", wenn der Spieltag als Goal-Line-Stand laeuft. */
+  footballFormat?: "goalline";
+  /** Football-Goal-Line-Stand (30.11.): Serie, Versuch, Yards bis zur Linie, Laeufer, Touchdowns je Seite (nur im Format). */
+  goalline?: { serie: number; serien: number; versuch: number; versuche: number; seite: number; yards: number; laeufer: string; td: [number, number] } | null;
 };
 
 /** Regel fuer den Zustand (Chris' Mockup 28.11., Empfehlung uebernommen). */
@@ -140,7 +158,7 @@ export const HUD_RANGTREUE_JE_SPIEL: Readonly<Record<string, number>> = {
   "takeshis-castle": 0.875,
   "time-trial": 0.932,
   spurt: 0.89,
-  climbing: 0.815,
+  climbing: 0.901,
   football: 0.818,
   "i-spy": 0.831,
   battlefield: 0.882,
@@ -330,7 +348,30 @@ export function hudWertungsMass(
   istPod: boolean,
   /** Hockey (29.11.): "shootout" -> der Satz des Shootouts (Mockup public/mockups/hockey-shootout-29-11.html). */
   hockeyModus?: "shootout" | null,
+  /** Format-Variante des Spiels (29.11.): "dreier" (Basketball) bzw. "schicht" (Gewichtheben) -> der Satz dieses Formats. */
+  formatVariante?: "dreier" | "schicht" | "goalline" | null,
 ): HudWertungsMass {
+  if (disciplineId === "basketball" && formatVariante === "dreier") {
+    return modus === "solo"
+      ? { art: "duell", zeichen: "1v1", marke: "Solo-Duelle",
+          satz: "Dreier-Shootout: Slot gegen Slot nach Treffer-Punkten in 30 Sekunden, über alle Durchgänge. Gleich viele gewonnene Duelle = Unentschieden." }
+      : { art: "summe", zeichen: "Σ", marke: "Team-Score",
+          satz: "Dreier-Shootout: alle Treffer-Punkte zählen zusammen (Ball 1, Moneyball 2, tiefer Ball 3). Die Wurfgüte zählt nicht fürs Ergebnis. Gleiche Summe = Unentschieden." };
+  }
+  if (disciplineId === "gewichtheben" && formatVariante === "schicht") {
+    return modus === "team"
+      ? { art: "summe", zeichen: "Σ", marke: "Team-Score",
+          satz: "Die Schicht: alle gleichzeitig an drei Stationen, 150 Sekunden. Es zählt das Silo-kg des Teams, also die tatsächlich transportierten Kilogramm. Gleiche Summe = Unentschieden." }
+      : { art: "duell", zeichen: "1v1", marke: "Solo-Duelle",
+          satz: "Die Schicht: Slot gegen Slot nach dem eigenen Beitrag zum Silo-kg (ganze kg, wie im Boxscore). Gleich viele kg = Remis, ein Duell zählt dann ½." };
+  }
+  if (disciplineId === "football" && formatVariante === "goalline") {
+    return modus === "solo"
+      ? { art: "duell", zeichen: "1v1", marke: "Solo-Duelle",
+          satz: "Goal-Line-Stand: Slot gegen Slot nach dem Impact über das ganze Spiel (Blocks, Schub, letzter Yard). Gleicher Impact = Unentschieden." }
+      : { art: "summe", zeichen: "Σ", marke: "Team-Score",
+          satz: "Goal-Line-Stand: alle Touchdowns zählen zusammen, vier Versuche je Serie von der 1- bis 5-Yard-Linie. Gleich viele Touchdowns = Unentschieden." };
+  }
   if (disciplineId === "hockey" && hockeyModus === "shootout") {
     return modus === "solo"
       ? { art: "duell", zeichen: "1v1", marke: "Solo-Duelle",

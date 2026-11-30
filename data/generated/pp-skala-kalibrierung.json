@@ -1111,6 +1111,117 @@
       "zensiert": 0,
       "abgeleitet": "29.11. Hockey-Shootout (docs/design/hockey-shootout-bau-29-11.md): aus dem Motor gemessen, scripts/miss-hockey-shootout-anker.mjs 48 (Kader-Familie live-save, Saatstrom 500000, OLY_FORM_MODUS=echt): je Feldgroesse rTop = Median der Tagesbesten aus 16 Duellen, rMed = Median aller Einsaetze, Modus roh mit der Shootout-Referenz (hockey-pps-referenz.json feldgroessenShootout)"
     },
+    "basketballDreier": {
+      "feldgroessen": {
+        "2": {
+          "rTop": 5.4,
+          "rMed": 1.38,
+          "zellen": 1
+        },
+        "3": {
+          "rTop": 5.44,
+          "rMed": 1.38,
+          "zellen": 1
+        },
+        "4": {
+          "rTop": 5.49,
+          "rMed": 1.38,
+          "zellen": 1
+        },
+        "5": {
+          "rTop": 5.55,
+          "rMed": 1.38,
+          "zellen": 1
+        },
+        "6": {
+          "rTop": 5.54,
+          "rMed": 1.38,
+          "zellen": 1
+        }
+      },
+      "rTop": 5.49,
+      "rMed": 1.38,
+      "faktor": 0.9107,
+      "medianTagesbester": 5.49,
+      "zellen": 5,
+      "zellenRoh": 5,
+      "zensiert": 0,
+      "abgeleitet": "29.11. Basketball-Dreier-Shootout (docs/design/basketball-dreier-bau-29-11.md): aus dem Motor gemessen, scripts/miss-basketball-dreier-anker.mjs 48 (Kader-Familie live-save, Saatstrom 500000, OLY_FORM_MODUS=echt): je Feldgroesse rTop = Median der Tagesbesten aus 16 Duellen, rMed = Median aller Einsaetze, Modus roh mit der Dreier-Referenz (basketball-pps-referenz.json feldgroessenDreier)"
+    },
+    "gewichthebenSchicht": {
+      "feldgroessen": {
+        "2": {
+          "rTop": 4.91,
+          "rMed": 1.38,
+          "zellen": 1
+        },
+        "3": {
+          "rTop": 5.19,
+          "rMed": 1.38,
+          "zellen": 1
+        },
+        "4": {
+          "rTop": 5.5,
+          "rMed": 1.37,
+          "zellen": 1
+        },
+        "5": {
+          "rTop": 5.5,
+          "rMed": 1.37,
+          "zellen": 1
+        },
+        "6": {
+          "rTop": 5.51,
+          "rMed": 1.37,
+          "zellen": 1
+        }
+      },
+      "rTop": 5.5,
+      "rMed": 1.37,
+      "faktor": 0.9091,
+      "medianTagesbester": 5.5,
+      "zellen": 5,
+      "zellenRoh": 5,
+      "zensiert": 0,
+      "abgeleitet": "29.11. Gewichtheben Die Schicht (docs/design/gewichtheben-schicht-bau-29-11.md): aus dem Motor gemessen, scripts/miss-gewichtheben-schicht-anker.mjs 48 (Kader-Familie live-save, Saatstrom 500000, OLY_FORM_MODUS=echt): je Feldgroesse rTop = Median der Tagesbesten aus 16 Duellen, rMed = Median aller Einsaetze, Modus roh mit der Schicht-Referenz (gewichtheben-pps-referenz.json feldgroessenSchicht)"
+    },
+    "footballGoalline": {
+      "feldgroessen": {
+        "2": {
+          "rTop": 4.83,
+          "rMed": 1.38,
+          "zellen": 1
+        },
+        "3": {
+          "rTop": 5.35,
+          "rMed": 1.38,
+          "zellen": 1
+        },
+        "4": {
+          "rTop": 5.39,
+          "rMed": 1.38,
+          "zellen": 1
+        },
+        "5": {
+          "rTop": 5.13,
+          "rMed": 1.38,
+          "zellen": 1
+        },
+        "6": {
+          "rTop": 5.41,
+          "rMed": 1.38,
+          "zellen": 1
+        }
+      },
+      "rTop": 5.35,
+      "rMed": 1.38,
+      "faktor": 0.9346,
+      "medianTagesbester": 5.35,
+      "zellen": 5,
+      "zellenRoh": 5,
+      "zensiert": 0,
+      "abgeleitet": "30.11. Football Goal-Line-Stand (docs/design/football-goalline-bau-30-11.md): aus dem Motor gemessen, scripts/miss-football-goalline-anker.mjs 48 (Kader-Familie live-save, Saatstrom 500000, OLY_FORM_MODUS=echt): je Feldgroesse rTop = Median der Tagesbesten aus 16 Duellen, rMed = Median aller Einsaetze, Modus roh mit der Dreier-Referenz (football-pps-referenz.json feldgroessenGoalline)"
+    },
     "takeshis-castleKursLang": {
       "feldgroessen": {
         "2": {

@@ -9931,6 +9931,8 @@
       // MATRIX: spirit 22, intelligence 16, awareness 14, charisma 11, speed 10,
       // dexterity 8, power 7, stamina 6, torment 6.
       label:"Basketball", jeSeite:6, zuegeJeSeite:12, zugDauer:60/(12*2*2),
+      // BASKETBALL-DREIER-SHOOTOUT (29.11.): im Dreier-Shootout die eigene Tabelle (Wuerfe, Treffer, Guete), sonst der Feldspiel-Default.
+      wertungTabelle:(basis,art)=>BD?WERTUNG_BASKETBALL_DREIER():basis,
       punkteNah:2, punkteFern:3, fernAnteil:0.32,
       wortAbwehr:"Steal", wortBlock:"Block", wortRebound:"Rebound",
       // PUSTE (22.11., docs/design/basketball-puste-22-11.md): Rezept und Begruendung stehen an BB_PUSTE_KONSTANTE
@@ -10219,7 +10221,8 @@
       // WERTUNGSTABELLE, WELLE 2 (wertungstabelle-je-disziplin-plan-05-09.md Abschnitt 5):
       // ERSETZT den Feldspiel-Default komplett (Basketball-Woerter/-Zaehlung passen nicht),
       // s. WERTUNG_FOOTBALL() weiter unten bei den anderen WERTUNG_*-Bauern.
-      wertungTabelle:(basis,art)=>WERTUNG_FOOTBALL(art),
+      // FOOTBALL-GOAL-LINE-STAND (30.11.): im zweiten Format die eigene Tabelle (Blocks, Laeufe, Yards, Guete), sonst die Football-Tabelle.
+      wertungTabelle:(basis,art)=>GF?WERTUNG_FOOTBALL_GOALLINE():WERTUNG_FOOTBALL(art),
       // KURVE: Footballs EIGENE Erfolgskurve (Struktur wie Hockeys, s. dortiger
       // KURVE-Kommentar) — AUSDRUECKLICH KEIN KURVE_BASKETBALL-Erbe, das war Hockeys
       // eigener Anfangsfehler (docs/design/hockey-eigene-erfolgskurve.md) und soll sich
@@ -10853,6 +10856,29 @@
   // ENTKOPPELT von fsLive.viertelpause.dauer (der Rangtreue-kritischen Simulationspause),
   // sonst wuerde ein laenger sichtbares Overlay dieselbe Zufallskette verschieben.
   let vpSichtbarBis=0;
+  // PAUSE-FIX (30.11.): Anzeige-Timer, die in Wandzeit ablaufen (Callout-Banner, HUD-Einblender), halten mit dem Spiel an --
+  // sonst verschwand ein Banner waehrend der Leertasten-Pause von selbst. ptSet/ptClear ersetzen setTimeout/clearTimeout fuer genau diese
+  // Timer; loop() ruft ptPause(true/false) beim Wechsel von running. Reine Anzeige, ohne rr() und ohne Wertung.
+  const ptListe=new Set();
+  const ptJetzt=()=>(typeof performance!=="undefined"?performance.now():Date.now());
+  function ptScharf(rec){ rec.start=ptJetzt(); rec.id=setTimeout(()=>{ ptListe.delete(rec); rec.id=0; rec.fn(); },rec.rest); }
+  function ptSet(fn,ms){ const rec={fn,rest:ms,start:0,id:0}; ptListe.add(rec); ptScharf(rec); return rec; }
+  function ptClear(rec){ if(!rec)return; clearTimeout(rec.id); ptListe.delete(rec); }
+  function ptPause(an){
+    const jetzt=ptJetzt();
+    for(const rec of ptListe){
+      if(an&&rec.id){ clearTimeout(rec.id); rec.id=0; rec.rest=Math.max(0,rec.rest-(jetzt-rec.start)); }
+      else if(!an&&!rec.id)ptScharf(rec);
+    }
+    for(const id of ["hudEinblender","bbugcallout"]){ const e=document.getElementById(id); if(e&&e.style)e.style.animationPlayState=an?"paused":""; }
+  }
+  let anzeigeLief=false;
+  // PAUSE-FIX (30.11.): steht die Spielpausen-Tafel (Viertel/Drittel/Halbzeit) noch auf dem Schirm, haelt loop() die Anzeige-Zeit an.
+  function spielpauseHaelt(){
+    if(sondenAktiv||done||vpSichtbarBis<=jetztMs())return false;
+    const vp=document.getElementById("viertelpause");
+    return !!(vp&&!vp.hidden);
+  }
   // SCHIEDSRICHTER (Chris' Auftrag, 29.08.: "wir brauchen einen schiedsrichter der fouls
   // pfeifen kann"). Bewusst NICHT in FSTEAM: er ist kein Spieler, hat keine Sub-Skills,
   // keinen Slot, keine Deckung und darf in keiner der Spieler-Schleifen (zuordneDeckung,
@@ -12264,6 +12290,12 @@
     // HOCKEY-SHOOTOUT (29.11.): gilt das zweite Format fuer dieses Spiel? Sonst bleibt alles Zeichen fuer Zeichen das Feldspiel.
     HS=null; HS_SKILL=new WeakMap();
     const hsBau=feldspielDisc==="hockey"&&hsModusAn();
+    // BASKETBALL-DREIER-SHOOTOUT (29.11.): gilt das zweite Basketball-Format fuer dieses Spiel? Sonst bleibt alles das Feldspiel.
+    BD=null; BD_SKILL=new WeakMap();
+    const bdBau=feldspielDisc==="basketball"&&bdAn();
+    // FOOTBALL-GOAL-LINE-STAND (30.11.): gilt das zweite Football-Format fuer dieses Spiel? Sonst bleibt alles das Football-Spiel.
+    GF=null; GF_SKILL=new WeakMap();
+    const gfBau=feldspielDisc==="football"&&gfAn();
     // ENDSTAND-OVERLAY-WAECHTER (Broadcast-Audit Runde 2, Punkt 4, 30.09.): dasselbe
     // Einmal-Melden-Muster wie `buehneEndeGemeldet`/`bahnEndeGemeldet` (s. dort) -- ohne
     // diese Bremse wuerde updateHudFeldspiel() das #endstand-Overlay bei JEDEM Frame nach
@@ -12461,6 +12493,10 @@
       if(hkR)hkDef(spielerNeu).koerper=mische({a:attr},hkR.koerper)+(SKILL_HEBUNG&&SKILL_HEBUNG.wer===p.n&&SKILL_HEBUNG.skill==="KOERPER"?SKILL_HEBUNG.plus:0);
       // HOCKEY-SHOOTOUT (29.11.): die vier Kanaele des Budget-Rezepts auf denselben Attributen (inkl. Aufschlag), WeakMap.
       if(hsBau)HS_SKILL.set(spielerNeu,hsSkillVon(attr));
+      // BASKETBALL-DREIER-SHOOTOUT (29.11.): die vier Kanaele des Budget-Rezepts auf denselben Attributen, WeakMap.
+      if(bdBau)BD_SKILL.set(spielerNeu,bdSkillVon(attr));
+      // FOOTBALL-GOAL-LINE-STAND (30.11.): die fuenf Kanaele des Budget-Rezepts auf denselben Attributen, WeakMap.
+      if(gfBau)GF_SKILL.set(spielerNeu,gfSkillVon(attr));
       return spielerNeu;
     };
     FSTEAM=[mine.map((p,i)=>bauSpieler(p,0,i)), gegner.map((o,i)=>bauSpieler(o,1,i))];
@@ -12469,6 +12505,8 @@
     }));
     // HOCKEY-SHOOTOUT (29.11.): eigener Baupfad -- der ganze Ablauf steht danach fest, stepFeldspiel spielt ihn ab.
     if(hsBau){ hsBauen(); return; }
+    if(bdBau){ bdBauen(); return; } // BASKETBALL-DREIER-SHOOTOUT (29.11.)
+    if(gfBau){ gfBauen(); return; } // FOOTBALL-GOAL-LINE-STAND (30.11.)
 
     // FELDSPIEL LAEUFT AB HIER LIVE, wenn die Disziplin einen `live`-Block traegt (Chris'
     // Entscheidung: Feldspiel soll sich wie Kampf/Bahn anfuehlen — Ereignisse entstehen
@@ -14488,6 +14526,1087 @@
     }
     endstandNachlaufPruefen();
   }
+  // ===================================================================================
+  // BASKETBALL-DREIER-SHOOTOUT (29.11., Konzept docs/design/format-varianten-katalog-29-11.md Abschnitt 4, Bau und Messung
+  // docs/design/basketball-dreier-bau-29-11.md). Chris am 29.11.: „fuer Basketball z. B. ein 3-Point-Shootout als 1v1“; danach
+  // sollte der PM die besprochenen Varianten bauen. Baumuster: der Hockey-Shootout (Block „HOCKEY-SHOOTOUT“ oberhalb).
+  //
+  // ZWEITES BASKETBALL-FORMAT, EIGENER BAUPFAD. bauFeldspiel baut die Spieler wie immer (Slot, Form, Eignung, Rezept); gilt der
+  // Dreier-Shootout (Umschlag `formatByDisciplineId.basketballFormat = "dreier"`, Messhebel `basketballFormat("dreier")`),
+  // rechnet bdBauen() danach den ganzen Ablauf vorab durch (wie die Buehne, wie der Hockey-Shootout: der Stand steht fest, bevor
+  // die Enthuellung beginnt) und stepFeldspiel spielt ihn ab. Kein Live-Feldspiel (fsLive bleibt null). Ohne Umschlag-Feld ist das
+  // Basketball-Spiel Zeichen fuer Zeichen das Feldspiel (Wertungs-Fingerabdruck GESAMT unveraendert).
+  //
+  // ABLAUF: Slot gegen Slot (Spieler i der Heimseite gegen Spieler i der Gastseite). Beide werfen GLEICHZEITIG an ihrem eigenen
+  // Korb (Heim links, Gast rechts) ihre 30 Sekunden: fuenf Staender rund um die Dreierlinie (Ecke, Fluegel, Mitte, Fluegel, Ecke),
+  // je vier Baelle (drei zu 1 Punkt, der Moneyball zu 2), dazu zwei tiefe Baelle (3 Punkte) auf dem Weg zwischen Staender 2/3
+  // und 4/5. Hoechstwert 31. Durchgaenge je Feldgroesse (jeSeite 2: 3, 3 und 4: 2, 5 und 6: 1; der zweite Durchgang in umgekehrter
+  // Reihenfolge). Jeder Spieler wirft in jedem Durchgang -- kein Nicht-Teilnehmer.
+  // ZWEI WEGE (CLAUDE.md „mehrere Wege zum Erfolg“): SAUBER werfen (Primaerweg: Fuesse setzen, volle Trefferchance, kostet Zeit)
+  // oder SCHNELLFEUER (Nebenweg: kurze Ausloesezeit, schlechtere Chance). Die Figur waehlt je Staender den Weg, der mehr Punkte
+  // verspricht (reicht die Zeit im sauberen Takt fuer den Rest?). HEISSLAUFEN: nach zwei Treffern in Folge steigt die Chance, bei
+  // hohen Nerven staerker. KANAELE (Budget-Methode, Matrix nur gelesen): jede Attribut-Zeile verteilt genau ihr Matrixgewicht auf
+  // WURF / NERVEN / TEMPO / WEITE (health, will, determination wiegen im Basketball 0 und kommen nicht vor).
+  // EIN MASS: Team-Score = Summe der Treffer-Punkte (Ballwert 1 / 2 / 3, Konstanten `wertNormal|wertMoney|wertTief`; die Wurfguete
+  // zaehlt NIE gegen das Ergebnis); Solo-Duelle = Slot i gegen Slot i nach Punkten ueber alle Durchgaenge, Gleichstand = Remis.
+  // SPIELERWERT: ¼ Treffer-Punkte + ¾ Wurfguete (Summe der Trefferchance je Wurf x Ballwert) -- sonst traegt die Ereigniszahl
+  // die Rangtreue nicht (Katalog 4.4). Zufall: dieselbe Saat wie das Feldspiel (rr()); keine neuen Felder an Spielerobjekten
+  // (Kanaele, Zaehler und Wege in WeakMaps/BD, Fingerabdruck).
+  // ===================================================================================
+  const BD_KONSTANTE={
+    staender:5, baelle:4, tiefNach:[2,4], sek:30,
+    // Trefferchance (Logit-Mitte) normaler / tiefer Ball; Ballwerte (Punkte je Treffer).
+    pNormal:0.46, pTief:0.30, wertNormal:1, wertMoney:2, wertTief:3,
+    // Steilheiten je Kanalpunkt (wirken mit dem Kanalgewicht kanal/25), Moneyball-Druck, Heisslaufen, muede Beine.
+    // (Pp-Runde 29.11.: Tempo 0,024 -> 0,016, Weite 0,06 -> 0,085, Wurf 0,024 -> 0,026, Nerven 0,08 -> 0,09; Pp-Abweichung 19,5 -> 5,8)
+    wurfSteil:0.026, nervenSteil:0.09, weiteSteil:0.085, moneyDruck:-0.18,
+    heiss:0.16, heissSteil:0.025, beine:0.09, beineSteil:0.01,
+    // Zeit je Ball (Sekunden): sauber / Schnellfeuer, Weg zwischen zwei Staendern, Tempo-Steilheit, Malus des Schnellfeuers.
+    sauberZeit:1.22, schnellZeit:0.78, schnellMalus:-0.45, wegZeit:2.3, tempoSteil:0.016,
+    streuung:0.45,
+    // Spielerwert: Anteil der Treffer-Punkte (der Rest Wurfguete).
+    punkteAnteil:0.25,
+    kanal:{WURF:38,NERVEN:22,TEMPO:20,WEITE:20},
+    rezept:{
+      WURF:{intelligence:12,awareness:10,spirit:10,dexterity:6},
+      NERVEN:{charisma:11,spirit:8,torment:3},
+      TEMPO:{speed:10,stamina:4,awareness:4,dexterity:2},
+      WEITE:{power:7,intelligence:4,spirit:4,torment:3,stamina:2}
+    },
+    durchgaenge:{1:3,2:3,3:2,4:2,5:1,6:1},
+    // Ablauf (Sim-Sekunden): Vorlauf, Pause vor jedem weiteren Duell (Ansage, Wechsel), Nachlauf; Flugzeit des Balls.
+    vorlauf:3.0, pause:4.5, nachlauf:2.0, flug:0.8, nachWurf:1.4
+  };
+  const bdKopie=(r)=>JSON.parse(JSON.stringify(r));
+  let BD_REGEL=bdKopie(BD_KONSTANTE);
+  // Messhebel: null = Kader-Umschlag; "dreier"/"standard"; `BD_WM_EXPLIZIT` = Wertungsmodus fuer Messungen ("team"|"solo"|null).
+  let BD_EXPLIZIT=null, BD_WM_EXPLIZIT=null, BD_JE_SEITE_VORHER=null;
+  // Der Zustand des laufenden Dreier-Shootouts (null = Feldspiel). Mitgesichert in MOTOREN.basketball.sichern/zurueck.
+  let BD=null;
+  let BD_SKILL=new WeakMap();
+  function bdAn(){
+    if(BD_EXPLIZIT!=null)return BD_EXPLIZIT==="dreier";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.basketballFormat;
+    return f==="dreier";
+  }
+  // Wertungsmodus des Dreier-Shootouts: Team-Score (Standard) oder Solo-Duelle (Umschlag `formatByDisciplineId.wertungsModus.basketball`).
+  function bdWertungsModus(){
+    if(BD_WM_EXPLIZIT==="team"||BD_WM_EXPLIZIT==="solo")return BD_WM_EXPLIZIT;
+    if(WM_EXPLIZIT&&typeof WM_EXPLIZIT==="object"&&(WM_EXPLIZIT.basketball==="team"||WM_EXPLIZIT.basketball==="solo"))return WM_EXPLIZIT.basketball;
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.wertungsModus;
+    return f&&typeof f==="object"&&f.basketball==="solo"?"solo":"team";
+  }
+  // Kanaele eines Spielers aus seinen Attributen (inkl. Slot-/Form-Aufschlag), aufgerufen in bauSpieler.
+  function bdSkillVon(attr){
+    const R=BD_REGEL.rezept, o={};
+    for(const k of ["WURF","NERVEN","TEMPO","WEITE"])o[k]=mische({a:attr},R[k]);
+    return o;
+  }
+  // WELT (Meter, relativ zum EIGENEN Korb): wx = Abstand vom Ring in Richtung Spielfeldmitte, wy = quer (plus = unten).
+  // Heim wirft auf den linken Korb, Gast auf den rechten; bdPx() bildet auf die Leinwand ab (BK_FIBA-Massstab der Halle).
+  const BD_BOGEN=7.0, BD_TIEF=8.7;
+  // Winkel zur Ringachse: die Eckstaender liegen bei +-60 Grad (nicht in der Ecke selbst), damit die Figur dort nicht unter dem Mannschaftsschild
+  // der Leinwand verschwindet (Sichtpruefung 29.11.).
+  const BD_WINKEL=[-60,-30,0,30,60];
+  const bdStaender=(st)=>{ const a=BD_WINKEL[st]*Math.PI/180; return {wx:Math.cos(a)*BD_BOGEN,wy:Math.sin(a)*BD_BOGEN}; };
+  const bdTiefPunkt=(st)=>{ const a=(BD_WINKEL[st]+BD_WINKEL[st+1])/2*Math.PI/180; return {wx:Math.cos(a)*BD_TIEF,wy:Math.sin(a)*BD_TIEF}; };
+  const bdKorbX=(seite)=>seite===0?W*BK_KORB_X_ANTEIL:W*(1-BK_KORB_X_ANTEIL);
+  function bdPx(seite,wx,wy){ const F=BK_FIBA; return {x:bdKorbX(seite)+(seite===0?1:-1)*wx*F.mx, y:H/2+wy*F.my}; }
+  function bdBankPlatz(u){
+    const team=FSTEAM[u.side]||[], i=Math.max(0,team.indexOf(u));
+    // Bank an der oberen Seitenlinie, zwischen Mannschaftsschild (Ecke) und Spielstand-Band (Mitte) der Motor-Seite.
+    return {wx:4.6+i*0.85,wy:-8.1};
+  }
+  function bdWeg(u){ let w=BD.wege.get(u); if(!w){ const b=bdBankPlatz(u); w=[{t:0,wx:b.wx,wy:b.wy}]; BD.wege.set(u,w); } return w; }
+  function bdGehe(u,t0,t1,wx,wy){
+    const w=bdWeg(u), l=w[w.length-1];
+    const a=Math.max(t0,l.t);
+    if(Math.hypot(l.wx-wx,l.wy-wy)<1e-6)return;
+    if(a>l.t)w.push({t:a,wx:l.wx,wy:l.wy});
+    w.push({t:Math.max(t1,a+0.05),wx,wy});
+  }
+  function bdPos(u,t){
+    const w=BD.wege.get(u);
+    if(!w){ const b=bdBankPlatz(u); return {wx:b.wx,wy:b.wy,vx:0,vy:0}; }
+    if(t<=w[0].t)return {wx:w[0].wx,wy:w[0].wy,vx:0,vy:0};
+    for(let i=1;i<w.length;i++){
+      const a=w[i-1], b=w[i];
+      if(t<=b.t){ const dt=Math.max(1e-6,b.t-a.t), f=(t-a.t)/dt;
+        return {wx:a.wx+(b.wx-a.wx)*f, wy:a.wy+(b.wy-a.wy)*f, vx:(b.wx-a.wx)/dt, vy:(b.wy-a.wy)/dt}; }
+    }
+    const l=w[w.length-1]; return {wx:l.wx,wy:l.wy,vx:0,vy:0};
+  }
+  // EIN DURCHGANG eines Schuetzen im Fenster f, Start `start` (Sim-Zeit des Spiels). Schreibt Wuerfe (BD.wuerfe) und Wege.
+  // Ablauf und Konstanten wie das Zufallsmodell scripts/miss-basketball-dreier-modell.mjs, nur mit Zeitstempeln und Wegen.
+  function bdDurchgang(f,sch,start){
+    const R=BD_REGEL, sk=BD_SKILL.get(sch)||{WURF:50,NERVEN:50,TEMPO:50,WEITE:50};
+    const GW={WURF:R.kanal.WURF/25,NERVEN:R.kanal.NERVEN/25,TEMPO:R.kanal.TEMPO/25,WEITE:R.kanal.WEITE/25};
+    const tf=hsKl(1/Math.max(0.45,1+(sk.TEMPO-50)*R.tempoSteil*GW.TEMPO),0.5,2.2);
+    let zeit=0, serie=0, letzter=start;
+    const seite=sch.side;
+    const wurf=(art,st,idx,basisP,wert,extra,schnell,pos)=>{
+      const z=(schnell?R.schnellZeit:R.sauberZeit)*tf;
+      if(zeit+z>R.sek)return false;
+      const t0=start+zeit; zeit+=z;
+      const q=hsLogit(basisP)+(sk.WURF-50)*R.wurfSteil*GW.WURF+extra+(schnell?R.schnellMalus:0)
+        +(serie>=2?R.heiss+(sk.NERVEN-50)*R.heissSteil*GW.NERVEN:0)+hsNormal()*R.streuung;
+      const p=hsSigm(q), tor=rr()<p;
+      const tRel=t0+z*0.62, tAus=tRel+R.flug;
+      BD.wuerfe.push({fenster:f.nr,seite,schuetze:sch,art,stand:st,idx,wert,p,tor,schnell,heiss:serie>=2,t0,tRel,tAus,wx:pos.wx,wy:pos.wy});
+      serie=tor?serie+1:0;
+      letzter=Math.max(letzter,tAus);
+      return true;
+    };
+    // Position zum Zeitpunkt: wer wirft, steht am Staender (bzw. am tiefen Punkt).
+    const gehe=(t0,t1,p)=>bdGehe(sch,t0,t1,p.wx,p.wy);
+    const s0=bdStaender(0); gehe(start-R.pause*0.35,start,s0);
+    for(let st=0;st<R.staender;st++){
+      if(zeit>=R.sek)break;
+      const rest=(R.staender-st)*R.baelle+R.tiefNach.filter(x=>x>=st+1).length;
+      const restWege=(R.staender-st-1)*R.wegZeit*tf;
+      const schnell=zeit+rest*R.sauberZeit*tf+restWege>R.sek;
+      const beine=-st*hsKl(R.beine-(sk.WEITE-50)*R.beineSteil*GW.WEITE,0,0.3);
+      const sp=bdStaender(st);
+      for(let b=0;b<R.baelle;b++){
+        const money=b===R.baelle-1;
+        const t0=start+zeit;
+        const ok=wurf(money?"money":"normal",st,b,R.pNormal,money?R.wertMoney:R.wertNormal,
+          beine+(money?R.moneyDruck+(sk.NERVEN-50)*R.nervenSteil*GW.NERVEN:0),schnell,sp);
+        if(!ok)break;
+        gehe(Math.min(t0,start+zeit),start+zeit,sp);
+      }
+      if(st<R.staender-1){
+        const tiefHier=R.tiefNach.includes(st+1), tp=bdTiefPunkt(st), sn=bdStaender(st+1);
+        const wz=R.wegZeit*tf;
+        if(zeit+wz>R.sek)break;
+        if(tiefHier){
+          const ta=start+zeit; zeit+=wz/2; gehe(ta,start+zeit,tp);
+          const t0=start+zeit;
+          const ok=wurf("tief",st,R.baelle,R.pTief,R.wertTief,beine+(sk.WEITE-50)*R.weiteSteil*GW.WEITE,false,tp);
+          if(ok)gehe(t0,start+zeit,tp);
+          const tb=start+zeit; zeit+=wz/2; gehe(tb,start+zeit,sn);
+        } else { const ta=start+zeit; zeit+=wz; gehe(ta,start+zeit,sn); }
+      }
+    }
+    f.ende=Math.max(f.ende,Math.max(start+R.sek,letzter)+R.nachWurf);
+  }
+  function bdBauen(){
+    const R=BD_REGEL;
+    BD={wege:new Map(),wuerfe:[],fenster:[],zahl:new Map(),zeiger:0,dauer:0,
+      n:Math.max(FSTEAM[0].length,FSTEAM[1].length),wertung:bdWertungsModus(),punkte:[0,0]};
+    for(const team of FSTEAM)for(const u of team)BD.zahl.set(u,{wuerfe:0,treffer:0,punkte:0,xp:0,money:0,moneyT:0,tief:0,tiefT:0,schnell:0,serie:0});
+    const A=FSTEAM[0], B=FSTEAM[1];
+    const durch=R.durchgaenge[BD.n]!=null?R.durchgaenge[BD.n]:(BD.n<=2?3:BD.n<=4?2:1);
+    const maxS=Math.max(A.length,B.length);
+    let nr=0;
+    for(let d=0;d<durch;d++){
+      const reihe=[...Array(maxS).keys()]; if(d%2===1)reihe.reverse();
+      for(const i of reihe)BD.fenster.push({nr:nr++,durchgang:d,index:i,schuetzen:[A[i]||null,B[i]||null],start:0,ende:0,ansage:0});
+    }
+    // Zeitplan: vor jedem Duell eine Pause (Ansage, Wechsel); in ihr laufen die beiden Schuetzen an den ersten Staender, wer nicht
+    // dran ist, geht zur Bank -- jede Bewegung ist ein Weg, kein Sprung.
+    let cursor=0;
+    const alle=[...A,...B];
+    for(const u of alle)bdWeg(u);
+    const platziere=(t0,t1,f)=>{
+      for(const u of alle){
+        const dran=f&&f.schuetzen.includes(u);
+        const z=dran?bdStaender(0):bdBankPlatz(u);
+        bdGehe(u,t0,t1,z.wx,z.wy);
+      }
+    };
+    BD.fenster.forEach((f,j)=>{
+      const p=j===0?R.vorlauf:R.pause;
+      f.ansage=cursor; f.start=cursor+p; f.ende=f.start+R.sek;
+      platziere(cursor,cursor+p*0.9,f);
+      for(const s of f.schuetzen)if(s)bdDurchgang(f,s,f.start);
+      // zurueck zur Bank am Ende des Duells (die naechste Platzierung ueberschreibt das ohnehin; bdGehe haengt nur an)
+      cursor=f.ende;
+    });
+    platziere(cursor,cursor+R.nachlauf*0.9,null);
+    BD.dauer=cursor+R.nachlauf;
+    BD.wuerfe.sort((a,b)=>a.tAus-b.tAus||a.t0-b.t0);
+    fsPunkte=[0,0];
+    for(const u of alle){ const p=bdPos(u,0), px=bdPx(u.side,p.wx,p.wy); u.x=px.x; u.y=px.y; }
+  }
+  // Wuerfe bis zur Zeit t verbuchen (gezeigt = gebucht: Stand und Spielerwerte wachsen mit dem Abspielen).
+  function bdVerbucheBis(t){
+    while(BD.zeiger<BD.wuerfe.length&&BD.wuerfe[BD.zeiger].tAus<=t+1e-9){
+      const e=BD.wuerfe[BD.zeiger++];
+      const z=BD.zahl.get(e.schuetze);
+      if(z){
+        z.wuerfe++; z.xp+=e.p*e.wert; if(e.schnell)z.schnell++;
+        if(e.art==="money"){ z.money++; if(e.tor)z.moneyT++; }
+        if(e.art==="tief"){ z.tief++; if(e.tor)z.tiefT++; }
+        if(e.tor){ z.treffer++; z.punkte+=e.wert; }
+      }
+      if(e.tor){ fsPunkte[e.seite]+=e.wert; BD.punkte[e.seite]+=e.wert; }
+      if(!stumm&&e.tor&&e.art!=="normal"){
+        feed(e.seite,e.schuetze.n+(e.art==="money"?" trifft den Moneyball (+"+e.wert+")":" trifft den tiefen Ball (+"+e.wert+")")+(e.heiss?" — heiß gelaufen!":""),true,undefined,"tor");
+      }
+    }
+  }
+  // Der Spielerwert (Rohwert der Buchung; feldspielWert liest ihn): ¼ Treffer-Punkte + ¾ Wurfguete (Summe der Chancen x Ballwert).
+  function bdWertTeile(u){
+    const a=BD_REGEL.punkteAnteil, z=BD&&BD.zahl.get(u);
+    if(!z)return null;
+    return {punkte:z.punkte,guete:z.xp,wert:a*z.punkte+(1-a)*z.xp};
+  }
+  function bdWert(u){ const t=bdWertTeile(u); return t?t.wert:0; }
+  // Duelle: Slot i gegen Slot i, Summe der Punkte ueber alle Durchgaenge. Ueberzaehlige Schuetzen einer Seite haben keinen Gegner.
+  function bdDuelle(){
+    if(!BD)return [];
+    const A=FSTEAM[0], B=FSTEAM[1], aus=[], n=Math.min(A.length,B.length);
+    for(let i=0;i<n;i++){
+      const a=A[i], b=B[i], za=BD.zahl.get(a), zb=BD.zahl.get(b);
+      const fs=BD.fenster.filter(f=>f.index===i);
+      aus.push({art:"schuetze",i,a,b,stand:[za.punkte,zb.punkte],fertig:fs.length>0&&fs.every(f=>fsT>=f.ende),
+        begonnen:fs.some(f=>fsT>=f.start),dran:fs.some(f=>fsT>=f.ansage&&fsT<f.ende)});
+    }
+    return aus;
+  }
+  // Seitenstand des gewaehlten Masses (Kopf, Endstand UND Buchung: spieleFeldspiel `seiten`).
+  function bdSeiten(){
+    if(!BD)return [fsPunkte[0],fsPunkte[1]];
+    if(BD.wertung!=="solo")return [BD.punkte[0],BD.punkte[1]];
+    let pa=0,pb=0;
+    for(const d of bdDuelle()){
+      if(!done&&!d.fertig)continue;
+      const [x,y]=d.stand, r=x>y?1:x<y?0:0.5;
+      pa+=r; pb+=1-r;
+    }
+    return [pa,pb];
+  }
+  function stepDreier(dt){
+    if(done){ bdFigurenSetzen(); return; }
+    fsT+=dt;
+    bdVerbucheBis(fsT);
+    bdFigurenSetzen();
+    if(fsT>=BD.dauer){ bdVerbucheBis(Infinity); done=true; }
+  }
+  // Figuren stellen: Position aus dem Weg, Blickrichtung und Animation (walk/angriff) aus dem Ablauf. Nur Anzeige.
+  function bdFigurenSetzen(){
+    if(!BD)return;
+    const tt=fsT, F=BK_FIBA;
+    for(const team of FSTEAM)for(const u of team){
+      const p=bdPos(u,tt), px=bdPx(u.side,p.wx,p.wy), z=u.side===0?1:-1;
+      u.x=px.x; u.y=px.y;
+      const vx=p.vx*z*F.mx, vy=p.vy*F.my;
+      const geht=Math.abs(vx)+Math.abs(vy)>=3;
+      u.vx=geht?vx:-z*0.5; u.vy=geht?vy:0;
+      u.vizArt=null; u.vizArtProg=0;
+    }
+    for(const e of BD.wuerfe){
+      if(tt<e.tRel-0.3||tt>e.tRel+0.3)continue;
+      const s=e.schuetze, a0=e.tRel-0.3;
+      s.vizArt="angriff"; s.vizArtProg=hsKl((tt-a0)/0.6,0,1); s.vx=(s.side===0?-0.5:0.5); s.vy=0;
+    }
+  }
+
+  // ===================================================================================
+  // BASKETBALL-DREIER-SHOOTOUT -- ANZEIGE (29.11.). Reine Zeichnung aus BD (Wege, Wuerfe, Zaehler), kein rr(), kein Schreiben in
+  // die Wertung. Die Halle der Basketball-Arena (Parkett, Linien, Koerbe) mit zwei Halbfeldern: Heim wirft links, Gast rechts,
+  // beide gleichzeitig; die Baenke stehen an der oberen Seitenlinie. Ballstaender und Baelle sind Canvas-Zeichnung (keine
+  // PixelLab-Requisiten: Guthaben abgelaufen), Figuren nur mit den Basis-Animationen walk / angriff.
+  // ===================================================================================
+  // EINE ZAEHLWEISE (30.11.) fuer Canvas-Uhr, #clock und Host-Kopf (hudErlebnis `duellText`): Duell = Slot i gegen Slot i wie in der
+  // Duell-Leiste (bdDuelle, min der beiden Kader); ein Fenster ohne Gegenueber (ungleiche Kader) ist kein Duell, sondern "Ohne Gegner"
+  // -- der Schuetze wirft trotzdem und zaehlt fuer den Team-Score, nicht fuer ein Duell (wie Hockey-Shootout und Buehnen-Duelle).
+  function bdFensterText(f){
+    if(!BD||!f)return {kopf:"Dreier-Shootout",durchgang:""};
+    const nD=Math.min(FSTEAM[0].length,FSTEAM[1].length);
+    let dMax=0; for(const x of BD.fenster)if(x.durchgang>dMax)dMax=x.durchgang;
+    const allein=!f.schuetzen[0]||!f.schuetzen[1];
+    return {kopf:allein?"Ohne Gegner · "+(f.schuetzen[0]||f.schuetzen[1]).n:"Duell "+(f.index+1)+" von "+nD,
+      durchgang:dMax>0?(f.durchgang+1)+". Durchgang":""};
+  }
+  function bdFensterJetzt(t){
+    if(!BD||!BD.fenster.length)return null;
+    for(const f of BD.fenster)if(t<f.ende)return f;
+    return BD.fenster[BD.fenster.length-1];
+  }
+  function bdWuerfeVon(f){ return f?BD.wuerfe.filter(e=>e.fenster===f.nr):[]; }
+  function bdBall(x,y,r,gold){
+    ctx.save();
+    ctx.fillStyle=gold?"#f2c24a":"#e0701f"; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle=gold?"#8a6410":"#6d2f08"; ctx.lineWidth=Math.max(0.8,r*0.16);
+    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x-r,y); ctx.lineTo(x+r,y); ctx.moveTo(x,y-r); ctx.lineTo(x,y+r); ctx.stroke();
+    ctx.restore();
+  }
+  // Ballstaender: kleine Saeule mit den noch liegenden Baellen (drei normale, oben der Moneyball in Gold).
+  function bdStaenderZeichnen(seite,st,uebrig){
+    const sp=bdStaender(st), z=seite===0?1:-1;
+    const p=bdPx(seite,sp.wx+z*0+0.9*Math.cos(BD_WINKEL[st]*Math.PI/180),sp.wy+0.9*Math.sin(BD_WINKEL[st]*Math.PI/180));
+    ctx.save();
+    ctx.fillStyle="rgba(20,24,32,.55)"; ctx.beginPath(); ctx.ellipse(p.x,p.y+2,10,4,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="#2b3442"; ctx.fillRect(p.x-3,p.y-14,6,16);
+    ctx.fillStyle="#59677d"; ctx.fillRect(p.x-12,p.y-16,24,4);
+    ctx.restore();
+    for(let b=0;b<4;b++){
+      if(b>=uebrig)continue;
+      const money=b===3;
+      bdBall(p.x+(b%2?5.5:-5.5),p.y-23-(b>>1)*10,5,money);
+    }
+    if(uebrig>0)bdText(String(st+1),p.x,p.y+11,{px:8,farbe:"rgba(255,255,255,.85)",gewicht:"800"});
+  }
+  function bdTiefBall(seite,st,da){
+    const tp=bdTiefPunkt(st), ein=0.9, a=(BD_WINKEL[st]+BD_WINKEL[st+1])/2*Math.PI/180;
+    const p=bdPx(seite,tp.wx+ein*Math.cos(a),tp.wy+ein*Math.sin(a));
+    ctx.save();
+    ctx.fillStyle="rgba(20,24,32,.5)"; ctx.beginPath(); ctx.ellipse(p.x,p.y+2,8,3.2,0,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle="#59677d"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(p.x,p.y+1); ctx.lineTo(p.x,p.y-9); ctx.stroke();
+    ctx.restore();
+    if(da)bdBall(p.x,p.y-13,4.6,true);
+    bdText("3",p.x,p.y+10,{px:8,farbe:"#9ec9ff",gewicht:"800"});
+  }
+  function bdText(txt,x,y,o){
+    const k=o||{};
+    ctx.save();
+    ctx.font=(k.gewicht||"700")+" "+(k.px||11)+"px "+(k.haus?HS_SCHRIFT_HAUS:HS_SCHRIFT_ZAHL);
+    ctx.textAlign=k.ausrichtung||"center"; ctx.textBaseline=k.basis||"middle";
+    if(k.box){
+      const w=ctx.measureText(txt).width+(k.pad||8)*2, h=(k.px||11)+8;
+      const bx=k.ausrichtung==="left"?x-(k.pad||8):k.ausrichtung==="right"?x-w+(k.pad||8):x-w/2;
+      ctx.fillStyle=k.box; ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(bx,y-h/2,w,h,4); else ctx.rect(bx,y-h/2,w,h);
+      ctx.fill();
+      if(k.rand){ ctx.strokeStyle=k.rand; ctx.lineWidth=1.2; ctx.stroke(); }
+    }
+    ctx.fillStyle=k.farbe||"#fff"; ctx.fillText(txt,x,y);
+    ctx.restore();
+  }
+  // Ball im Flug / im Netz / am Ring, gezeichnet ueber den Figuren (Netz und Ring „vorne“ danach).
+  function bdBallFlug(e,tt){
+    const F=BK_FIBA, seite=e.seite, z=seite===0?1:-1, kx=bdKorbX(seite), my=H/2, ringZ=F.ringZ;
+    const hand=bdPx(seite,e.wx,e.wy);
+    if(tt>=e.tRel&&tt<e.tAus){
+      const ph=(tt-e.tRel)/Math.max(0.01,e.tAus-e.tRel);
+      const gx=hand.x+(kx-hand.x)*ph, gy=hand.y+(my-hand.y)*ph, zz=bkBogenZ(ph,52+Math.hypot(hand.x-kx,hand.y-my)*0.12);
+      bdBall(gx,gy-zz,F.ballD/2+0.5,e.art==="money");
+      return;
+    }
+    const d=tt-e.tAus;
+    if(d<0||d>0.7)return;
+    if(e.tor){
+      const zz=d<0.2?ringZ-(d/0.2)*(F.netzTiefe+6):Math.max(6,ringZ-F.netzTiefe-6-(d-0.2)*220);
+      bdBall(kx+z*Math.max(0,d-0.2)*14,my+Math.max(0,d-0.2)*10-zz,F.ballD/2+0.5,false);
+    } else {
+      const p=d/0.7, ab=z*(14+p*52), zz=Math.max(6,ringZ+4-p*p*(ringZ-6)+Math.sin(p*Math.PI)*18);
+      bdBall(kx+ab,my+p*18-zz,F.ballD/2+0.5,false);
+    }
+  }
+  function zeichneDreier(){
+    if(!BD)return;
+    const tt=fsT, f=bdFensterJetzt(tt), R=BD_REGEL, F=BK_FIBA;
+    bodenFeldspiel();
+    for(const links of [true,false])zeichneKorbAnlage(links,"hinten");
+    const wuerfe=f?bdWuerfeVon(f):[];
+    const imFenster=f&&tt>=f.ansage-0.01;
+    // Ballstaender und tiefe Baelle des laufenden Duells (je Seite mit Schuetze).
+    if(imFenster)for(const s of f.schuetzen){
+      if(!s)continue;
+      const mine=wuerfe.filter(e=>e.schuetze===s&&tt>=e.t0);
+      for(let st=0;st<R.staender;st++){
+        const n=mine.filter(e=>e.stand===st&&e.art!=="tief").length;
+        bdStaenderZeichnen(s.side,st,Math.max(0,R.baelle-n));
+        if(st<R.staender-1&&R.tiefNach.includes(st+1))bdTiefBall(s.side,st,!mine.some(e=>e.stand===st&&e.art==="tief"));
+      }
+    }
+    // Figuren nach Tiefe.
+    const alle=[...FSTEAM[0],...FSTEAM[1]].sort((a,b)=>a.y-b.y);
+    for(const u of alle){
+      const farbe=u.side===0?css("--home"):css("--away");
+      const istSch=f&&f.schuetzen.includes(u)&&tt>=f.ansage;
+      const amBank=u.y<H/2-F.my*7.6, versatz=amBank&&((FSTEAM[u.side]||[]).indexOf(u)%2===1)?13:0;
+      ctx.save(); ctx.globalAlpha=0.25; ctx.fillStyle="#000"; ctx.beginPath(); ctx.ellipse(u.x,u.y+20,13,4,0,0,Math.PI*2); ctx.fill(); ctx.restore();
+      if(istSch){ ctx.save(); ctx.strokeStyle=farbe; ctx.lineWidth=2; ctx.globalAlpha=0.85; ctx.beginPath(); ctx.ellipse(u.x,u.y+20,16,5.5,0,0,Math.PI*2); ctx.stroke(); ctx.restore(); }
+      zeichneSprite(ctx,u,u.x,u.y,true);
+      bdText(u.n,u.x,u.y+34+versatz,{px:8.5,haus:true,gewicht:"400",farbe:"#fff",box:istSch?"rgba(17,24,35,.86)":"rgba(17,24,35,.62)",rand:istSch?farbe:null,pad:4});
+    }
+    // Baelle im Flug (alle Wuerfe im Zeitfenster).
+    for(const e of BD.wuerfe){ if(tt>=e.tRel-0.01&&tt<e.tAus+0.7)bdBallFlug(e,tt); }
+    for(const links of [true,false])zeichneKorbAnlage(links,"vorne");
+    // Uhr ueber dem Schuetzen (Restzeit, die letzten 5 s rot) und Punkte-Ruf am Korb.
+    if(f&&tt>=f.start&&tt<f.ende){
+      const rest=f.start+R.sek-tt;
+      for(const s of f.schuetzen){
+        if(!s)continue;
+        // Oben am Rand (Eckstaender am Mannschaftsschild, Bank dahinter) steht die Uhr unter der Figur statt darueber.
+        bdText(rest>0?hsKomma(Math.max(0,rest))+" s":"letzter Ball",s.x,s.y<H*0.4?s.y+58:s.y-54,{px:12,box:rest>5?"rgba(17,24,35,.86)":"#b3261e",farbe:"#fff",gewicht:"800",pad:5});
+      }
+    }
+    for(const seite of [0,1]){
+      const ruf=BD.wuerfe.filter(e=>e.seite===seite&&tt>=e.tAus&&tt<e.tAus+0.9).slice(-1)[0];
+      if(!ruf)continue;
+      const kx=bdKorbX(seite);
+      bdText(ruf.tor?("+"+ruf.wert):(ruf.p>=0.5?"Ring":"daneben"),kx+(seite===0?1:-1)*50,H/2-F.ringZ-34,
+        {px:ruf.tor?19:13,haus:true,gewicht:"400",farbe:ruf.tor?"#ffd76b":"#fff",box:ruf.tor?(ruf.art==="normal"?"rgba(160,22,22,.92)":"rgba(188,120,12,.95)"):"rgba(17,24,35,.85)",pad:7});
+    }
+    bdZeichneHud(f,tt);
+  }
+  // HUD IN DER LEINWAND (unten): je Halbfeld ein Streifen mit allen 22 Baellen des laufenden Duells (Treffer gruen, Moneyball
+  // gold umrandet, tiefer Ball blau, Schnellfeuer mit Blitz), in der Mitte Uhr-Ring und Duellstand. Stand (Team-Score / Solo-Duelle),
+  // Duell-Leiste und Spielerkarten zeigt das Arena-HUD des Hosts darueber (ArenaHudErlebnis, Lesesonde hudErlebnis).
+  function bdZeichneHud(f,tt){
+    if(!f)return;
+    const R=BD_REGEL, y0=H-52, h=46;
+    const reihe=[]; for(let st=0;st<R.staender;st++){ for(let b=0;b<R.baelle;b++)reihe.push({st,b,art:b===R.baelle-1?"money":"normal"}); if(st<R.staender-1&&R.tiefNach.includes(st+1))reihe.push({st,b:R.baelle,art:"tief"}); }
+    const bw=11.5, gap=2, gesamt=reihe.length*(bw+gap)-gap+(R.staender-1)*5;
+    const wuerfe=bdWuerfeVon(f);
+    const lauft=tt>=f.start, rest=lauft?Math.max(0,f.start+R.sek-tt):R.sek;
+    for(const seite of [0,1]){
+      const s=f.schuetzen[seite]; if(!s)continue;
+      const bx0=seite===0?W*0.065:W*0.935-gesamt-24, bx1=bx0+gesamt+24;
+      ctx.save(); ctx.fillStyle="rgba(13,17,24,.88)";
+      if(ctx.roundRect){ ctx.beginPath(); ctx.roundRect(bx0,y0,bx1-bx0,h,7); ctx.fill(); } else ctx.fillRect(bx0,y0,bx1-bx0,h);
+      ctx.strokeStyle="rgba(255,255,255,.12)"; ctx.lineWidth=1; ctx.stroke(); ctx.restore();
+      const imD=wuerfe.filter(e=>e.schuetze===s&&tt>=e.tAus);
+      const pDuell=imD.reduce((a,e)=>a+(e.tor?e.wert:0),0);
+      bdText(s.n+"  ·  "+pDuell+" P  ·  "+imD.filter(e=>e.tor).length+"/"+imD.length+" Treffer",bx0+12,y0+10,{ausrichtung:"left",px:10.5,farbe:"#fff",gewicht:"700"});
+      let x=bx0+12, lastSt=0;
+      for(const c of reihe){
+        if(c.st!==lastSt){ x+=5; lastSt=c.st; }
+        const e=wuerfe.find(w=>w.schuetze===s&&w.stand===c.st&&((c.art==="tief"&&w.art==="tief")||(c.art!=="tief"&&w.art!=="tief"&&w.idx===c.b)));
+        const fertig=e&&tt>=e.tAus, unterwegs=e&&tt>=e.tRel&&!fertig;
+        ctx.save();
+        ctx.fillStyle=fertig?(e.tor?"rgba(46,160,67,.55)":"rgba(255,255,255,.10)"):unterwegs?"rgba(255,255,255,.30)":"rgba(255,255,255,.05)";
+        ctx.fillRect(x,y0+19,bw,20);
+        if(c.art==="money"){ ctx.strokeStyle="#f2c24a"; ctx.lineWidth=1.3; ctx.strokeRect(x+0.5,y0+19.5,bw-1,19); }
+        else if(c.art==="tief"){ ctx.strokeStyle="#6fb4ff"; ctx.lineWidth=1.3; ctx.strokeRect(x+0.5,y0+19.5,bw-1,19); }
+        ctx.restore();
+        if(fertig){
+          bdText(e.tor?(c.art==="normal"?"1":String(e.wert)):"×",x+bw/2,y0+26,{px:9,gewicht:"800",farbe:e.tor?"#7ee08a":"#9aa6b5"});
+          ctx.save(); ctx.fillStyle="#5fb3ff"; ctx.fillRect(x+1.5,y0+34,(bw-3)*Math.min(1,e.p/0.7),2.6); ctx.restore();
+          if(e.schnell){ ctx.save(); ctx.fillStyle="#f2c94c"; ctx.fillRect(x+bw-4.5,y0+20.5,3,3); ctx.restore(); }
+        }
+        x+=bw+gap;
+      }
+    }
+    // Mitte: Uhr-Ring, Duellstand
+    const cx=W/2, cy=y0+h/2, farbeUhr=rest>5?"#e8c25a":"#e2685f";
+    ctx.save();
+    ctx.fillStyle="rgba(13,17,24,.88)"; ctx.beginPath(); ctx.arc(cx,cy,25,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,.14)"; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(cx,cy,21,0,Math.PI*2); ctx.stroke();
+    ctx.strokeStyle=farbeUhr; ctx.beginPath(); ctx.arc(cx,cy,21,-Math.PI/2,-Math.PI/2+Math.PI*2*(rest/R.sek)); ctx.stroke();
+    ctx.restore();
+    bdText(hsKomma(rest,0),cx,cy-1,{px:15,gewicht:"800",farbe:"#fff"});
+    bdText("SEK",cx,cy+11,{px:6.5,farbe:"#9aa6b5"});
+    const ft=bdFensterText(f);
+    bdText((ft.kopf+(ft.durchgang?" · "+ft.durchgang:"")).toUpperCase(),cx,y0-9,{px:9,farbe:"#fff",gewicht:"800",box:"rgba(13,17,24,.8)",pad:6});
+  }
+  // Kopfzeile der Motor-Seite (#score/#clock/#phase) und Endstand. Gezeigt = gebucht: der Stand ist bdSeiten().
+  function bdUpdateHud(){
+    const f=bdFensterJetzt(fsT), R=BD_REGEL;
+    const clock=document.getElementById("clock");
+    if(clock){
+      const lauf=f&&fsT>=f.start&&fsT<f.ende;
+      clock.textContent=done?"Dreier-Shootout · Ende":f?(bdFensterText(f).kopf+(lauf?" · "+hsKomma(Math.max(0,f.start+R.sek-fsT))+" s":" · Ansage")):"Dreier-Shootout";
+    }
+    const ph=document.getElementById("phase"); if(ph)ph.textContent=done?"beendet":(running?"läuft":"bereit");
+    if(done){ const pl=document.getElementById("play"); if(pl)pl.textContent="Vorbei"; }
+    const st=fsStand();
+    const sc=document.getElementById("score");
+    if(sc)sc.textContent=st.text+(BD.wertung==="solo"?" (Punkte "+BD.punkte[0]+" : "+BD.punkte[1]+")":"");
+    const m=Math.max(1,st.a,st.b);
+    const tl=document.getElementById("thpL"), tr=document.getElementById("thpR");
+    if(tl)tl.style.width=(st.a/m*100)+"%"; if(tr)tr.style.width=(st.b/m*100)+"%";
+    const sd=document.querySelector(".hpbars .sd");
+    if(sd)sd.textContent="Basketball · Dreier-Shootout · "+WM_TEXT[BD.wertung];
+    const kls=document.getElementById("klsuffix"); if(kls)kls.textContent=BD.wertung==="solo"?"Duelle":"Punkte";
+    document.querySelectorAll(".scoreline .tname em").forEach(e=>{
+      if(e.dataset.origHtml===undefined)e.dataset.origHtml=e.innerHTML;
+      e.innerHTML=e.dataset.origHtml
+        .replace(/\s*·\s*<span id="alive[LR]">\d+<\/span>\s*im Kampf/,"")
+        .replace(/<span id="alive[LR]">\d+<\/span>\s*im Kampf\s*·\s*/,"");});
+    try{ renderWertungTabelle(); }catch(e){}
+    try{ renderKader(); }catch(e){}
+    try{ aktualisiereBbug(); }catch(e){}
+    if(done&&!fsEndeGemeldet){
+      fsEndeGemeldet=true;
+      endstandVormerken(renderEndstandFeldspiel,fsSieger());
+    }
+    endstandNachlaufPruefen();
+  }
+  // Live-Tabelle und Endstand: jede Zahl aus BD.zahl (dieselben Zaehler wie der Spielerwert, gezeigt = gebucht).
+  function WERTUNG_BASKETBALL_DREIER(){
+    const zeilen=()=>[...FSTEAM[0],...FSTEAM[1]].map(u=>({n:u.n,side:u.side,raus:false,eig:u.eig,u,torwart:false,
+      z:BD.zahl.get(u)||{},imp:feldspielWert(u,"basketball")}));
+    return {namen:"Spieler", zeilen, sortierung:(a,b)=>b.imp-a.imp,
+      spalten:[
+        {id:"pkt", kopf:"Pkt", top:true, titel:"Treffer-Punkte (Ballwert 1, Moneyball 2, tiefer Ball 3) -- das zählt für das Ergebnis", wert:z=>z.z.punkte||0},
+        {id:"wue", kopf:"Wü", titel:"Würfe", wert:z=>z.z.wuerfe||null},
+        {id:"tr", kopf:"Tr", titel:"Treffer", wert:z=>z.z.treffer||null},
+        {id:"trp", kopf:"Tr%", titel:"Trefferquote", wert:z=>z.z.wuerfe?Math.round(z.z.treffer/z.z.wuerfe*100):null, fmt:v=>v+"%"},
+        {id:"gue", kopf:"Güte", top:true, titel:"Wurfgüte: erwartete Punkte aus der Trefferchance jedes Wurfs (glatt durch / Ring / daneben) -- fließt in den Spielerwert, nicht ins Ergebnis", wert:z=>z.z.xp||null, fmt:v=>v.toFixed(1)},
+        {id:"mb", kopf:"MB", titel:"Moneyball: Treffer / Versuche", wert:z=>z.z.money?(z.z.moneyT+"/"+z.z.money):null},
+        {id:"tf", kopf:"3er", titel:"tiefe Bälle (3 Punkte): Treffer / Versuche", wert:z=>z.z.tief?(z.z.tiefT+"/"+z.z.tief):null},
+        {id:"sf", kopf:"SF", titel:"Schnellfeuer (Nebenweg): Würfe mit kurzer Auslösezeit", wert:z=>z.z.schnell||null},
+        {id:"imp", kopf:"Imp", titel:"Spielerwert der Buchung: ¼ Treffer-Punkte + ¾ Wurfgüte", wert:z=>z.imp||null, fmt:v=>v.toFixed(1)},
+        {id:"eig", kopf:"Eig", wert:z=>z.eig?Math.round(z.eig):null}],
+      fuss:"Dreier-Shootout: fünf Ständer, je vier Bälle (der letzte, der Moneyball, zählt 2), dazu zwei tiefe Bälle zu 3 Punkten, 30 Sekunden je Duell. Das Ergebnis zählt nur die Treffer-Punkte; „Imp“ = ¼ Treffer-Punkte + ¾ Wurfgüte."};
+  }
+
+
+  // FOOTBALL-GOAL-LINE-STAND (30.11., Konzept docs/design/format-varianten-katalog-29-11.md Abschnitte 1 und 3.2 Punkt 17, Bau und
+  // Messung docs/design/football-goalline-bau-30-11.md). Zweites Football-Format neben dem Football-Spiel, Baumuster: Hockey-Shootout
+  // und Basketball-Dreier-Shootout (Baupfad vorab, stepFeldspiel spielt ab, Umschlag-Feld, Messhebel).
+  //
+  // WARUM NEU, NICHT „HAI-GASSE“: die Matrix fuehrt Spirit 25, Torment 16, Health 14, Awareness 11, Will 10, Determination 8, Power 6,
+  // Stamina 6, Charisma 4 (Power nur 6). Ein Kraft-Drill wuerde bei Pp durchfallen. Der Goal-Line-Stand liest genau diese Attribute:
+  // Spirit = Zusammenspiel der Linie (Blocking-Schema, Wall) und Aufbaeumen, Torment = Haerte des Tackles, Health = Einstecken und
+  // Stand ueber vier Versuche, Awareness = den Spielzug lesen und die Luecke finden, Will = durchbeissen am letzten Yard.
+  //
+  // ABLAUF: je Serie hat eine Seite VIER Versuche (Downs) von der 1- bis 5-Yard-Linie der Gegenseite (Linie je Serie aus rr()). Die
+  // andere Seite verteidigt; danach Tausch. Fuenf Serien je Seite, abwechselnd, ZEHN Serien, EIN Feldbild (Angriff immer nach rechts,
+  // die Torlinie im Fokus). JEDER Spieler ist in JEDEM Versuch beteiligt: der Laeufer rotiert durch den ganzen Kader, die uebrigen
+  // Angreifer blocken (Slot i gegen Slot i), die Verteidiger halten ihre Luecke und tackeln. Ungleiche Kader: Slot-Zuordnung modulo.
+  // EIN VERSUCH in drei Stufen: (1) LINIE: je Block ein Duell (Spirit-Schema, Stand, Lesen) -> wer gewinnt, schiebt; (2) DURCHBRUCH:
+  // der Laeufer waehlt eine Luecke (Primaerweg: LESEN waehlt die schwaechste Luecke und die Wucht des Tackles bricht durch; Nebenweg:
+  // eine saubere Linie traegt ihn auch ohne Wucht), Yards aus Linie + Duell gegen den Tackler; (3) LETZTER YARD: bleibt er weniger als
+  // einen Yard vor der Linie stehen, entscheidet BEISSEN gegen den Stand der Wand. ERMUEDUNG: je Versuch einer Serie sinkt die
+  // wirksame Staerke aller, STAND (Health) und BEISSEN (Will) bremsen den Abfall.
+  // EIN MASS: Team-Score = erzielte Touchdowns, Gleichstand = Remis. Solo-Duelle = Slot i gegen Slot i nach dem eigenen Spielerwert
+  // (Impact, ueber das ganze Spiel, die Zahl steht in Tabelle und HUD), Gleichstand = Remis.
+  // SPIELERWERT: ¼ gebuchte Leistung + ¾ erwartete (Guete: Siegchance jedes Duells statt des Ausgangs) -- wie im Hockey-Shootout,
+  // sonst traegt die Ereigniszahl die Rangtreue nicht. Zufall: dieselbe Saat wie das Feldspiel (rr()), keine neuen Felder an
+  // Spielerobjekten (Kanaele und Zaehler in WeakMap/GF, Fingerabdruck).
+  // KANAELE (Budget-Methode, Matrix nur gelesen, kein Override; jede Attribut-Zeile verteilt genau ihr Matrixgewicht): LINIE, TACKLE,
+  // STAND, LESEN, BEISSEN.
+  // ===================================================================================
+  const GF_KONSTANTE={
+    serien:5, downs:4, linieMin:1, linieMax:5,
+    kanal:{LINIE:20,TACKLE:20,STAND:22,LESEN:18,BEISSEN:20},
+    rezept:{
+      LINIE:{spirit:14,power:4,charisma:2},
+      TACKLE:{torment:16,determination:2,power:2},
+      STAND:{health:14,stamina:6,determination:2},
+      LESEN:{awareness:11,spirit:5,charisma:2},
+      BEISSEN:{will:10,spirit:6,determination:4}
+    },
+    // Mischungen der Duelle (Summe je Zeile 1): Block (Phase 1), Schub von Laeufer/Tackler (Phase 2), Durchhalten/letzter Yard (Phase 3).
+    mixBlock:{LINIE:0.40,STAND:0.20,LESEN:0.25,BEISSEN:0.15},
+    mixLauf:{TACKLE:0.52,STAND:0.22,LESEN:0.12,BEISSEN:0.14},
+    mixTackle:{TACKLE:0.52,STAND:0.22,LESEN:0.12,BEISSEN:0.14},
+    mixBeisse:{BEISSEN:0.45,LINIE:0.25,STAND:0.30},
+    // Phasengewichte der Guete (Block, Schub, Durchhalten) und Steilheit der Referenz-Siegchance (gegen einen mittleren Gegner).
+    wBlock:0.4, wSchub:0.4, wDurch:0.2, refSteil:1.0, kreditSkala:2.5,
+    // Steilheiten: Block (je 20 Punkte Unterschied), Laeufer-Duell, Luecke, Linie als Ganzes, Basis der Yards, Streuung, Yards-Referenz.
+    blockSteil:1.1, duellSteil:0.55, lueckeSteil:0.45, linieSteil:0.55, muBasis:0.55, sd:1.0, yardNorm:2.3,
+    // Letzter Yard: Grenze (Yards), Basis (Logit), Steilheit.
+    bisGrenze:1.0, bisBasis:0.0, bisSteil:1.1,
+    // Lesen der Luecke: Rauschen der Wahl (kleiner = genauer) je 20 Punkte LESEN-Vorsprung.
+    leseRausch:0.9,
+    // Ermuedung je Versuch (Punkte), Bremse durch STAND/BEISSEN (je 100 Punkte Mittel).
+    mued:3.2, muedSteil:0.020,
+    // Realwert-Anteil, Bonus fuer den Touchdown des Laeufers und den Stand am letzten Versuch.
+    tdWert:1.5, stoppWert:1.0, punkteAnteil:0.25,
+    // Ablauf (Sim-Sekunden): Vorlauf, Aufstellen, Schnappen bis Ende des Laufs, Ergebnis stehen lassen, Wechsel der Serie, Nachlauf.
+    minDauer:188, vorlauf:3.0, aufstell:1.7, lauf:2.4, ergebnis:1.8, wechsel:4.0, nachlauf:2.5
+  };
+  const gfKopie=(r)=>JSON.parse(JSON.stringify(r));
+  let GF_REGEL=gfKopie(GF_KONSTANTE);
+  // Messhebel: null = Kader-Umschlag; "goalline"/"standard"; `GF_WM_EXPLIZIT` = Wertungsmodus fuer Messungen ("team"|"solo"|null).
+  let GF_EXPLIZIT=null, GF_WM_EXPLIZIT=null, GF_JE_SEITE_VORHER=null;
+  // Der Zustand des laufenden Goal-Line-Stands (null = Football-Spiel). Mitgesichert in MOTOREN.football.sichern/zurueck.
+  let GF=null;
+  let GF_SKILL=new WeakMap();
+  function gfAn(){
+    if(GF_EXPLIZIT!=null)return GF_EXPLIZIT==="goalline";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.footballFormat;
+    return f==="goalline";
+  }
+  function gfWertungsModus(){
+    if(GF_WM_EXPLIZIT==="team"||GF_WM_EXPLIZIT==="solo")return GF_WM_EXPLIZIT;
+    if(WM_EXPLIZIT&&typeof WM_EXPLIZIT==="object"&&(WM_EXPLIZIT.football==="team"||WM_EXPLIZIT.football==="solo"))return WM_EXPLIZIT.football;
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.wertungsModus;
+    return f&&typeof f==="object"&&f.football==="solo"?"solo":"team";
+  }
+  function gfSkillVon(attr){
+    const R=GF_REGEL.rezept, o={};
+    for(const k of ["LINIE","TACKLE","STAND","LESEN","BEISSEN"])o[k]=mische({a:attr},R[k]);
+    return o;
+  }
+  // ---- Bildschirm: Angriff immer nach rechts, Torlinie bei GF_XG, ein Yard = GF_YPX Pixel. Seitenlinien unter dem HUD-Band.
+  const GF_XG=()=>W*0.78, GF_YPX=()=>W*0.10;
+  const gfXY=(yd)=>GF_XG()-yd*GF_YPX();            // Yards vor der Torlinie -> x
+  function gfLaneY(i,n){ const top=H*0.28, bot=H*0.76, dy=n>1?Math.min((bot-top)/(n-1),H*0.17):0; return (top+bot)/2+(i-(n-1)/2)*dy; }
+  const gfWeg=(u)=>{ let w=GF.wege.get(u); if(!w){ w=[{t:0,x:u.x,y:u.y}]; GF.wege.set(u,w); } return w; };
+  function gfGehe(u,t0,t1,x,y){
+    const w=gfWeg(u), l=w[w.length-1], a=Math.max(t0,l.t);
+    if(Math.hypot(l.x-x,l.y-y)<0.5)return;
+    if(a>l.t)w.push({t:a,x:l.x,y:l.y});
+    // KEINE UMKEHR (Sichtpruefung 30.11.): wer nach einer Bewegung in die Gegenrichtung muss, geht erst seitlich (Ausweichpunkt
+    // von 16 px, 0,22 s), dann weiter -- sonst dreht die Figur im Block-Kontakt und beim Zurueckgehen auf der Stelle um (Zittern).
+    let vorher=null; for(let k=w.length-1;k>=1&&!vorher;k--){ const ex=w[k].x-w[k-1].x, ey=w[k].y-w[k-1].y; if(Math.hypot(ex,ey)>0.5)vorher={x:ex,y:ey}; }
+    if(vorher&&Math.hypot(vorher.x,vorher.y)>0.5&&t1-a>0.5){
+      const dx=x-l.x, dy=y-l.y, dl=Math.hypot(dx,dy), vl=Math.hypot(vorher.x,vorher.y);
+      if(dl>12&&(dx*vorher.x+dy*vorher.y)/(dl*vl)<-0.5){
+        const seite=l.y>H*0.5?-1:1, tz=a+0.22;
+        w.push({t:tz,x:l.x,y:l.y+seite*16});
+        w.push({t:Math.max(t1,tz+0.05),x,y});
+        return;
+      }
+    }
+    w.push({t:Math.max(t1,a+0.05),x,y});
+  }
+  function gfPos(u,t){
+    const w=GF.wege.get(u);
+    if(!w)return {x:u.x,y:u.y,vx:0,vy:0};
+    if(t<=w[0].t)return {x:w[0].x,y:w[0].y,vx:0,vy:0};
+    for(let i=1;i<w.length;i++){
+      const a=w[i-1], b=w[i];
+      if(t<=b.t){ const dt=Math.max(1e-6,b.t-a.t), f=(t-a.t)/dt;
+        return {x:a.x+(b.x-a.x)*f, y:a.y+(b.y-a.y)*f, vx:(b.x-a.x)/dt, vy:(b.y-a.y)/dt}; }
+    }
+    const l=w[w.length-1]; return {x:l.x,y:l.y,vx:0,vy:0};
+  }
+  // ---- Rechnung eines Versuchs. O = Angriff, D = Verteidigung (Arrays der Spieler), c = Laeufer-Index, rem = Yards bis zur Linie.
+  function gfEff(u,mix,belast){
+    const sk=GF_SKILL.get(u)||{LINIE:50,TACKLE:50,STAND:50,LESEN:50,BEISSEN:50};
+    let s=0; for(const k in mix)s+=sk[k]*mix[k];
+    return s-(belast.get(u)||0);
+  }
+  const gfRef=(S)=>hsSigm((S-50)/20*GF_REGEL.refSteil);
+  function gfVersuch(O,D,c,rem,down,belast){
+    const R=GF_REGEL, nO=O.length, nD=D.length;
+    const bl=[]; // Block-Duelle (Phase 1): Angreifer i gegen Verteidiger i % nD
+    const pro=new Array(nD).fill(null);
+    for(let i=0;i<nO;i++){
+      if(i===c)continue;
+      const j=i%nD, o=O[i], d=D[j];
+      const m=(gfEff(o,R.mixBlock,belast)-gfEff(d,R.mixBlock,belast))/20;
+      const p=hsSigm(m*R.blockSteil), gewinn=rr()<p;
+      const e={i,j,o,d,p,gewinn}; bl.push(e); if(!pro[j])pro[j]=e;
+    }
+    const lane=bl.length?bl.reduce((a,e)=>a+(2*e.p-1),0)/bl.length:0;
+    // Luecke waehlen: der Laeufer liest die Verteidiger -- Wert je Luecke = Block-Vorteil (kein Block: -1 = schwach) minus Tackler-Staerke.
+    const wert=[];
+    for(let g=0;g<nD;g++){
+      const e=pro[g], blockV=e?(2*e.p-1):-1;
+      wert.push(R.lueckeSteil*blockV-(gfEff(D[g],R.mixTackle,belast)-50)/50*R.duellSteil*0.5);
+    }
+    const lese=(gfEff(O[c],{LESEN:1},belast)-D.reduce((a,d)=>a+gfEff(d,{LESEN:1},belast),0)/nD)/20;
+    let g=0, best=-1e9;
+    for(let k=0;k<nD;k++){ const v=wert[k]+hsNormal()*R.leseRausch*Math.exp(-lese*0.9); if(v>best){ best=v; g=k; } }
+    const T=D[g];
+    // Phase 2, SCHUB: alle schieben (Laeufer und Tackler doppelt) -- der Haufen bewegt sich um den Unterschied der Mittelwerte.
+    const sO=O.map((u,i)=>gfEff(u,R.mixLauf,belast)), sD=D.map((u,j)=>gfEff(u,R.mixTackle,belast));
+    let a1=0,w1=0; sO.forEach((x,i)=>{ const w=i===c?2:1; a1+=w*(x-50); w1+=w; });
+    let a2=0,w2=0; sD.forEach((x,j)=>{ const w=j===g?2:1; a2+=w*(x-50); w2+=w; });
+    const dm=(a1/w1-a2/w2)/20;
+    const pg=pro[g]?pro[g].p:0;
+    const mu=R.muBasis+R.linieSteil*lane+R.lueckeSteil*(2*pg-1)*0.5+R.duellSteil*dm;
+    const y=mu+hsNormal()*R.sd;
+    const yard=Math.max(-0.8,y);
+    let rest=rem-yard, td=false, bisse=null;
+    const sDur=(u)=>gfEff(u,R.mixBeisse,belast);
+    if(rest<=0){ td=true; }
+    else if(rest<R.bisGrenze){
+      const sB=sDur(O[c]);
+      const sW=D.reduce((a,d)=>a+sDur(d),0)/nD;
+      const pB=hsSigm(R.bisBasis+((sB-sW)/20)*R.bisSteil), ok=rr()<pB;
+      bisse={p:pB,ok}; if(ok){ td=true; rest=0; }
+    }
+    // Kredit je Spieler und Versuch: Referenz-Siegchancen der drei Phasen gegen einen MITTLEREN Gegner (die eigene Qualitaet, nicht die
+    // des zugeteilten Gegners -- sonst entschiede die Auslosung des Gegners den Rang). Laeufer und Tackler zaehlen im Schub 1,5-fach.
+    const kredit=new Map();
+    const refVon=(u,schub,i1)=>{
+      const sb=gfEff(u,R.mixBlock,belast), sp=schub, sd=sDur(u);
+      return gfRef(sb)*R.wBlock+gfRef(sp)*R.wSchub*(i1?1.5:1)+gfRef(sd)*R.wDurch;
+    };
+    O.forEach((u,i)=>kredit.set(u,refVon(u,sO[i],i===c)*R.kreditSkala));
+    D.forEach((u,j)=>kredit.set(u,refVon(u,sD[j],j===g)*R.kreditSkala));
+    return {c,g,bl,pro,T,lane,mu,yard,rem,rest:td?0:Math.max(0.25,rest),td,bisse,down,pg,dm,kredit};
+  }
+  // ---- Bau: die ganze Partie vorab, mit Zeitstempeln und Wegen. Ereignisse (GF.ereignisse) buchen beim Abspielen (gezeigt = gebucht).
+  function gfBauen(){
+    const R=GF_REGEL;
+    GF={wege:new Map(),zahl:new Map(),serien:[],ereignisse:[],zeiger:0,dauer:0,
+      n:Math.max(FSTEAM[0].length,FSTEAM[1].length),wertung:gfWertungsModus(),td:[0,0]};
+    const A=FSTEAM[0], B=FSTEAM[1], alle=[...A,...B];
+    for(const u of alle){ GF.zahl.set(u,{versuche:0,bloecke:0,blockSiege:0,xBlock:0,laeufe:0,yards:0,xYards:0,tds:0,tackles:0,stopps:0,xStopp:0,
+      bisse:0,bisseOk:0,xBisse:0,wand:0,xWand:0,real:0,erw:0}); gfWeg(u); }
+    let t=0;
+    const belast=new Map();
+    const nSerien=R.serien*2;
+    for(let s=0;s<nSerien;s++){
+      const off=s%2, O=FSTEAM[off], D=FSTEAM[1-off];
+      const linie=R.linieMin+Math.floor(rr()*(R.linieMax-R.linieMin+1)); // 1..5 Yards bis zur Torlinie
+      const serie={nr:s,seite:off,linie,t0:t,versuche:[],td:false,ende:0};
+      belast.clear();
+      let rem=linie;
+      for(let d=1;d<=R.downs;d++){
+        const c=((Math.floor(s/2)*R.downs+d-1)+(off?1:0))%O.length; // Laeufer rotiert durch den ganzen Kader
+        const aufstell=d===1?(s===0?R.vorlauf:R.wechsel):R.aufstell;
+        const v=gfVersuch(O,D,c,rem,d,belast);
+        v.serie=s; v.seite=off; v.t0=t; v.tSnap=t+aufstell+0.35; v.tEnde=v.tSnap+R.lauf; v.tFertig=v.tEnde+R.ergebnis;
+        v.O=O; v.D=D; v.letzter=(d===R.downs)||v.td;
+        gfBahn(v);
+        serie.versuche.push(v); GF.ereignisse.push(v);
+        t=v.tFertig;
+        // Ermuedung: alle Beteiligten, je nach STAND/BEISSEN.
+        for(const u of [...O,...D]){
+          const sk=GF_SKILL.get(u)||{STAND:50,BEISSEN:50};
+          const fak=hsKl(1-(((sk.STAND-50)+(sk.BEISSEN-50))/2)*R.muedSteil*2,0.3,1.8);
+          belast.set(u,(belast.get(u)||0)+R.mued*fak);
+        }
+        if(v.td)serie.td=true;
+        if(v.letzter)break;
+        rem=v.rest;
+      }
+      serie.ende=t; GF.serien.push(serie);
+    }
+    // MINDESTDAUER (Spieldauer-Zielband mindestens 3 Minuten): ist die Partie kuerzer (viele fruehe Touchdowns), wird die Pause beim Wechsel
+    // jeder Serie verlaengert -- reine Anzeige-Zeit, die Rechnung (rr(), Wertung) bleibt unberuehrt.
+    if(t+R.nachlauf<R.minDauer&&GF.serien.length>1){
+      const extra=(R.minDauer-t-R.nachlauf)/(GF.serien.length-1);
+      let shift=0;
+      for(const se of GF.serien){
+        if(se.nr>0)shift+=extra;
+        se.t0+=shift; se.ende+=shift;
+        for(const v of se.versuche){ v.t0+=shift; v.tSnap+=shift; v.tEnde+=shift; v.tFertig+=shift; }
+      }
+      t+=shift;
+    }
+    gfZeitplanWege();
+    GF.dauer=t+R.nachlauf;
+    fsPunkte=[0,0];
+    for(const u of alle){ const p=gfPos(u,0); u.x=p.x; u.y=p.y; }
+  }
+  // Formation je Versuch: Positionen vor dem Schnappen, im Kontakt und am Ende des Laufs; die Wege legt gfZeitplanWege.
+  function gfBahn(v){
+    const nO=v.O.length, nD=v.D.length, xb=gfXY(v.rem), yp=GF_YPX();
+    const lO=(i)=>gfLaneY(i,nO), lD=(j)=>gfLaneY(j,nD);
+    v.form=[];
+    for(let i=0;i<nO;i++){
+      const u=v.O[i];
+      v.form.push({u,x:i===v.c?xb-yp*2.2:xb-yp*0.7,y:lO(i)});
+    }
+    for(let j=0;j<nD;j++)v.form.push({u:v.D[j],x:xb+yp*(0.55+(j%2)*0.18),y:lD(j)});
+    // Kontakt: Block-Gewinner schiebt (Angreifer nach vorn / Verteidiger zurueck), Verlierer weicht.
+    v.kontakt=[];
+    for(const e of v.bl){
+      const s=e.gewinn?1:-1;
+      v.kontakt.push({u:e.o,x:xb-yp*0.1+s*yp*0.22,y:lO(e.i)},{u:e.d,x:xb+yp*0.35+s*yp*0.22,y:lD(e.j)});
+    }
+    for(let j=0;j<nD;j++){
+      if(v.pro[j]||j===v.g)continue;
+      v.kontakt.push({u:v.D[j],x:xb+yp*0.45,y:lD(j)}); // wer nicht blockt, rueckt nach (Verfolger)
+    }
+    // LUECKE ZWISCHEN DEN LANES: der Laeufer laeuft zwischen zwei Verteidiger-Lanes durch (halber Lane-Abstand zur Seite seiner Startlane), nicht
+    // durch die Figuren der Lane selbst -- so steht er neben Block-Paar und Tackler, nie auf ihnen.
+    const sp=nD>1?lD(1)-lD(0):0;
+    let dir=lO(v.c)>=lD(v.g)?1:-1; if(v.g===nD-1)dir=-1; if(v.g===0)dir=1;
+    const yEnd=lD(v.g)+dir*sp*0.5;
+    v.hand={x:xb-yp*0.8,y:lO(v.c)*0.35+yEnd*0.65};
+    const xEnd=v.td?gfXY(-1.2):xb+v.yard*yp;
+    v.ziel={x:xEnd,y:yEnd};
+    v.tackleZiel={x:v.td?gfXY(-0.4):xEnd+yp*0.45,y:yEnd};
+    v.ballX0=xb; v.ballX1=xEnd;
+  }
+  // Wege: jeder Versuch legt fuer alle Spieler Segmente (Aufstellen, Kontakt, Lauf). Beim Wechsel der Serie laufen die Seiten ueber einen
+  // Zwischenpunkt aneinander vorbei (kein Durchlaufen).
+  function gfZeitplanWege(){
+    for(const serie of GF.serien){
+      serie.versuche.forEach((v,idx)=>{
+        const tA0=v.t0, tA1=v.tSnap-0.25;
+        for(const f of v.form){
+          if(idx===0){
+            const w=gfWeg(f.u), l=w[w.length-1];
+            const dy=(f.u.side===serie.seite?1:-1)*H*0.045;
+            const mx=(l.x+f.x)/2, tm=tA0+(tA1-tA0)*0.5;
+            gfGehe(f.u,tA0,tm,mx,Math.max(H*0.14,Math.min(H*0.93,(l.y+f.y)/2+dy)));
+            gfGehe(f.u,tm,tA1,f.x,f.y);
+          } else gfGehe(f.u,tA0,tA1,f.x,f.y);
+        }
+        for(const k of v.kontakt)gfGehe(k.u,v.tSnap,v.tSnap+0.55,k.x,k.y);
+        const cu=v.O[v.c];
+        gfGehe(cu,v.tSnap,v.tSnap+0.7,v.hand.x,v.hand.y);
+        gfGehe(cu,v.tSnap+0.7,v.tEnde,v.ziel.x,v.ziel.y);
+        gfGehe(v.T,v.tSnap+0.55,v.tEnde,v.tackleZiel.x,v.tackleZiel.y);
+      });
+    }
+  }
+  // ---- Buchung beim Abspielen: ein Versuch wird verbucht, wenn sein Ergebnis steht (tEnde).
+  function gfVerbucheBis(t){
+    while(GF.zeiger<GF.ereignisse.length&&GF.ereignisse[GF.zeiger].tEnde<=t+1e-9){
+      const v=GF.ereignisse[GF.zeiger++], R=GF_REGEL;
+      const yR=hsKl(v.yard/R.yardNorm,0,1);
+      const bisJa=v.bisse?(v.bisse.ok?1:0):0.5;
+      for(const u of [...v.O,...v.D]){ const z=GF.zahl.get(u); if(z){ z.versuche++; z.erw+=v.kredit.get(u)||0; } }
+      const matched=new Set();
+      for(const e of v.bl){
+        const a=GF.zahl.get(e.o), b=GF.zahl.get(e.d);
+        a.bloecke++; b.bloecke++; a.xBlock+=e.p; b.xBlock+=1-e.p; matched.add(e.o); matched.add(e.d);
+        if(e.gewinn)a.blockSiege++; else b.blockSiege++;
+        a.real+=R.wBlock*R.kreditSkala*(e.gewinn?1:0); b.real+=R.wBlock*R.kreditSkala*(e.gewinn?0:1);
+      }
+      for(const u of [...v.O,...v.D]){ if(!matched.has(u)){ const z=GF.zahl.get(u); z.real+=R.wBlock*R.kreditSkala*0.5; } }
+      // Schub und Durchhalten: realisierter Raumgewinn bzw. Ausgang des letzten Yards, gleich fuer alle einer Seite.
+      for(const u of v.O){ const z=GF.zahl.get(u); z.real+=R.kreditSkala*(R.wSchub*yR+R.wDurch*bisJa); }
+      for(const u of v.D){ const z=GF.zahl.get(u); z.real+=R.kreditSkala*(R.wSchub*(1-yR)+R.wDurch*(1-bisJa)); }
+      const cz=GF.zahl.get(v.O[v.c]), tz=GF.zahl.get(v.T);
+      cz.laeufe++; cz.yards+=v.yard; cz.xYards+=v.mu;
+      if(!v.td&&v.yard<1)tz.tackles++;
+      if(v.bisse){
+        cz.bisse++; cz.xBisse+=v.bisse.p; if(v.bisse.ok)cz.bisseOk++;
+        for(const d of v.D){ const z=GF.zahl.get(d); z.wand++; z.xWand+=(1-v.bisse.p); }
+      }
+      if(v.td){ cz.tds++; cz.real+=R.tdWert; GF.td[v.seite]++; fsPunkte[v.seite]++; }
+      else if(v.letzter){ tz.stopps++; tz.real+=R.stoppWert; }
+      if(!stumm){
+        const rest=v.rem-Math.max(0,v.yard);
+        if(v.td)feed(v.seite,v.O[v.c].n+" bricht durch — Touchdown!",true,undefined,"tor");
+        else if(v.letzter)feed(1-v.seite,"Goal-Line-Stand! "+v.T.n+" hält die Linie.",true,undefined,"tor");
+        else feedRoutine(v.seite,v.O[v.c].n+" kommt auf "+hsKomma(Math.max(0.25,rest))+" Yard heran ("+v.down+". Versuch).");
+      }
+    }
+  }
+  function gfWertTeile(u){
+    const z=GF&&GF.zahl.get(u);
+    if(!z)return null;
+    const a=GF_REGEL.punkteAnteil;
+    return {real:z.real,guete:z.erw,wert:a*z.real+(1-a)*z.erw};
+  }
+  function gfWert(u){ const t=gfWertTeile(u); return t?t.wert:0; }
+  // Duelle: Slot i gegen Slot i nach dem Impact (auf eine Nachkommastelle, wie in der Tabelle). Entschieden erst am Spielende.
+  function gfDuelle(){
+    if(!GF)return [];
+    const A=FSTEAM[0], B=FSTEAM[1], aus=[], n=Math.min(A.length,B.length);
+    for(let i=0;i<n;i++){
+      const a=A[i], b=B[i];
+      aus.push({art:"slot",i,a,b,stand:[Math.round(gfWert(a)*10)/10,Math.round(gfWert(b)*10)/10],fertig:done,begonnen:fsT>0,dran:false});
+    }
+    return aus;
+  }
+  function gfSeiten(){
+    if(!GF)return [fsPunkte[0],fsPunkte[1]];
+    if(GF.wertung!=="solo")return [GF.td[0],GF.td[1]];
+    let pa=0,pb=0;
+    for(const d of gfDuelle()){
+      if(!done&&!d.fertig)continue;
+      const [x,y]=d.stand, r=x>y?1:x<y?0:0.5;
+      pa+=r; pb+=1-r;
+    }
+    return [pa,pb];
+  }
+  function stepGoalline(dt){
+    if(done){ gfFigurenSetzen(); return; }
+    fsT+=dt;
+    gfVerbucheBis(fsT);
+    gfFigurenSetzen();
+    if(fsT>=GF.dauer){ gfVerbucheBis(Infinity); done=true; }
+  }
+  function gfVersuchJetzt(t){
+    if(!GF||!GF.ereignisse.length)return null;
+    for(const v of GF.ereignisse)if(t<v.tFertig)return v;
+    return GF.ereignisse[GF.ereignisse.length-1];
+  }
+  function gfFigurenSetzen(){
+    if(!GF)return;
+    const tt=fsT, v=gfVersuchJetzt(tt);
+    for(const team of FSTEAM)for(const u of team){
+      const p=gfPos(u,tt);
+      u.x=p.x; u.y=p.y;
+      const geht=Math.abs(p.vx)+Math.abs(p.vy)>=3;
+      const angriffTeam=v&&u.side===v.seite;
+      u.vx=geht?p.vx:(angriffTeam?0.5:-0.5); u.vy=geht?p.vy:0;
+      u.vizArt=null; u.vizArtProg=0;
+    }
+    if(!v)return;
+    const k0=v.tSnap+0.45, k1=v.tEnde;
+    if(tt>=k0&&tt<=k1+0.2){
+      const pr=hsKl((tt-k0)/(k1+0.2-k0),0,1);
+      for(const e of v.bl){ e.o.vizArt="angriff"; e.o.vizArtProg=pr; e.d.vizArt="angriff"; e.d.vizArtProg=pr; }
+      v.T.vizArt="angriff"; v.T.vizArtProg=hsKl((tt-(v.tEnde-0.7))/0.9,0,1);
+    }
+    if(!v.td&&tt>=v.tEnde&&tt<=v.tEnde+0.9){ const cu=v.O[v.c]; cu.vizArt="treffer"; cu.vizArtProg=hsKl((tt-v.tEnde)/0.9,0,1); }
+  }
+  
+  // ===================================================================================
+  // FOOTBALL-GOAL-LINE-STAND -- ANZEIGE (30.11.). Reine Zeichnung aus GF (Wege, Versuche, Zaehler), kein rr(), kein Schreiben in die
+  // Wertung. EIN festes Feldbild: die Torlinie rechts im Fokus, der Angriff laeuft immer nach rechts, die Verteidigung steht davor;
+  // die Seiten tauschen je Serie. Boden: die Football-Kulisse, darueber ein Rasenband mit Yard-Linien. Figuren nur mit den
+  // Basis-Animationen walk / angriff / treffer. HUD unten in der Leinwand (Serie, Versuche, Yards), Stand und Spielerkarten zeigt das
+  // Arena-HUD des Hosts (hudErlebnis).
+  // ===================================================================================
+  function gfSerieJetzt(t){
+    if(!GF||!GF.serien.length)return null;
+    for(const s of GF.serien)if(t<s.ende)return s;
+    return GF.serien[GF.serien.length-1];
+  }
+  function gfBall(x,y,r){
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.fillStyle="#8b4a1f"; ctx.beginPath(); ctx.ellipse(0,0,r*1.45,r*0.85,0,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle="#f3e6d3"; ctx.lineWidth=Math.max(1,r*0.2);
+    ctx.beginPath(); ctx.ellipse(0,0,r*1.45,r*0.85,0,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-r*0.5,0); ctx.lineTo(r*0.5,0); ctx.stroke();
+    ctx.restore();
+  }
+  function gfFeldZeichnen(v){
+    const xg=GF_XG(), yp=GF_YPX(), top=H*0.11, bot=H*0.80;
+    // Rasenband ueber der Kulisse (die Kulisse bleibt an den Raendern als Tribuene sichtbar).
+    ctx.save();
+    const g=ctx.createLinearGradient(0,top,0,bot); g.addColorStop(0,"#2c5a2a"); g.addColorStop(1,"#244c24");
+    ctx.fillStyle=g; ctx.fillRect(W*0.03,top,W*0.94,bot-top);
+    for(let i=-30;i<10;i++){ const x=xg+i*yp*2; if(i%2===0){ ctx.fillStyle="rgba(255,255,255,.035)"; ctx.fillRect(x,top,yp*2,bot-top); } }
+    // Endzone rechts in der Farbe der angreifenden Seite.
+    const farbe=v?(v.seite===0?css("--home"):css("--away")):"#3a5a8a";
+    ctx.globalAlpha=0.30; ctx.fillStyle=farbe; ctx.fillRect(xg,top,W*0.97-xg,bot-top); ctx.globalAlpha=1;
+    // Yard-Linien (jeder Yard dezent, 5 kraeftiger), Zahlen = Yards bis zur Torlinie.
+    ctx.strokeStyle="rgba(255,255,255,.16)"; ctx.lineWidth=1;
+    for(let y=1;y<=14;y++){ const x=xg-y*yp; if(x<W*0.03)break; ctx.beginPath(); ctx.moveTo(x,top); ctx.lineTo(x,bot); ctx.stroke(); }
+    ctx.strokeStyle="rgba(255,255,255,.42)"; ctx.lineWidth=2;
+    for(const y of [5,10]){ const x=xg-y*yp; ctx.beginPath(); ctx.moveTo(x,top); ctx.lineTo(x,bot); ctx.stroke(); }
+    // Torlinie.
+    ctx.strokeStyle="#fff"; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(xg,top); ctx.lineTo(xg,bot); ctx.stroke();
+    ctx.strokeStyle="rgba(255,255,255,.7)"; ctx.lineWidth=2; ctx.strokeRect(W*0.03,top,W*0.94,bot-top);
+    ctx.restore();
+    for(let y=1;y<=5;y++)hsText(String(y),xg-y*yp,bot+11,{px:11,farbe:"rgba(255,255,255,.7)",gewicht:"800"});
+    hsText("TORLINIE",xg,top-8,{px:8.5,farbe:"#fff",gewicht:"800"});
+    hsText("ENDZONE",xg+(W*0.97-xg)/2,(top+bot)/2,{px:22,haus:true,gewicht:"400",farbe:"rgba(255,255,255,.35)"});
+    // Torstange hinten in der Endzone.
+    ctx.save(); ctx.strokeStyle="#f2c94c"; ctx.lineWidth=4; const px=W*0.955, cy=(top+bot)/2;
+    ctx.beginPath(); ctx.moveTo(px,cy-34); ctx.lineTo(px,cy+34); ctx.moveTo(px,cy-34); ctx.lineTo(px+12,cy-58); ctx.moveTo(px,cy+34); ctx.lineTo(px+12,cy+58); ctx.stroke(); ctx.restore();
+  }
+  function zeichneGoalline(){
+    if(!GF)return;
+    const tt=fsT, v=gfVersuchJetzt(tt), serie=gfSerieJetzt(tt), R=GF_REGEL, yp=GF_YPX();
+    kulisseZeichnen();
+    gfFeldZeichnen(v);
+    // Ball und Linie des Schnappens (blau) -- der Ball liegt am Schnappen, folgt dem Laeufer, bleibt am Ende des Laufs liegen.
+    let ball=null;
+    if(v){
+      const tH=v.tSnap+0.7, cu=v.O[v.c];
+      const yMitte=gfLaneY((v.O.length-1)/2,v.O.length);
+      if(tt<v.tSnap)ball={x:v.ballX0,y:yMitte};
+      else if(tt<tH)ball={x:v.ballX0-yp*0.4,y:yMitte};
+      else if(tt<v.tEnde+0.01)ball={x:cu.x+8,y:cu.y+14};
+      else ball={x:v.ziel.x+6,y:v.ziel.y+14};
+      ctx.save(); ctx.strokeStyle="rgba(95,179,255,.85)"; ctx.lineWidth=3; ctx.setLineDash([7,5]);
+      ctx.beginPath(); ctx.moveTo(v.ballX0,H*0.11); ctx.lineTo(v.ballX0,H*0.80); ctx.stroke(); ctx.restore();
+    }
+    // Figuren nach Tiefe.
+    const alle=[...FSTEAM[0],...FSTEAM[1]].sort((a,b)=>a.y-b.y);
+    for(const u of alle){
+      const farbe=u.side===0?css("--home"):css("--away");
+      const imAngriff=v&&u.side===v.seite, laeufer=v&&v.O[v.c]===u&&tt>=v.t0;
+      ctx.save(); ctx.globalAlpha=0.25; ctx.fillStyle="#000"; ctx.beginPath(); ctx.ellipse(u.x,u.y+20,13,4,0,0,Math.PI*2); ctx.fill(); ctx.restore();
+      if(laeufer){ ctx.save(); ctx.strokeStyle="#f2c94c"; ctx.lineWidth=2.5; ctx.globalAlpha=0.95; ctx.beginPath(); ctx.ellipse(u.x,u.y+24,22,8,0,0,Math.PI*2); ctx.stroke(); ctx.restore(); }
+      ctx.save(); ctx.translate(u.x,u.y); ctx.scale(1.15,1.15); ctx.translate(-u.x,-u.y); zeichneSprite(ctx,u,u.x,u.y,true); ctx.restore();
+      // Name: Angreifer links der Figur (rechtsbuendig), Verteidiger rechts -- so ueberlappen die Schilder beider Linien nicht.
+      const nm=u.n.length>13?u.n.slice(0,12)+"…":u.n;
+      hsText((laeufer?"► ":"")+nm,u.x+(imAngriff?-22:22),u.y+20,{px:8.5,haus:true,gewicht:"400",farbe:"#fff",ausrichtung:imAngriff?"right":"left",
+        box:laeufer?"rgba(17,24,35,.9)":"rgba(17,24,35,.6)",rand:laeufer?farbe:null,pad:3});
+    }
+    if(ball)gfBall(ball.x,ball.y,5.5);
+    // Rufe: Raumgewinn nach dem Lauf, Touchdown, Stand.
+    if(v&&tt>=v.tEnde&&tt<v.tFertig){
+      const rest=v.rem-Math.max(0,v.yard);
+      let txt, box, farbeT="#fff";
+      if(v.td){ txt="TOUCHDOWN!"; box="rgba(160,22,22,.94)"; farbeT="#ffd76b"; }
+      else if(v.letzter){ txt="GOAL-LINE-STAND!"; box="rgba(38,86,182,.94)"; }
+      else { txt=v.yard>=0.05?"+"+hsKomma(v.yard)+" Yd":(v.yard<=-0.05?hsKomma(v.yard)+" Yd":"gestoppt"); box="rgba(17,24,35,.9)"; }
+      hsText(txt,W*0.30,H*0.46,{px:v.td||v.letzter?21:15,haus:true,gewicht:"400",farbe:farbeT,box,pad:9});
+    }
+    gfZeichneHud(v,serie,tt);
+  }
+  // HUD IN DER LEINWAND (unten): Serie n von 10, wer angreift, Versuchs-Punkte 1 bis 4, Yards bis zur Linie, Serienleiste mit allen
+  // zehn Serien (Touchdown gruen, Stand rot, offen grau), Laeufer und sein Weg. Gezeigt = gebucht: Serien-Ergebnisse stehen erst nach
+  // dem letzten Versuch der Serie in der Leiste.
+  function gfZeichneHud(v,serie,tt){
+    if(!v||!serie)return;
+    const R=GF_REGEL, y0=H-62, h=54, x0=W*0.06, x1=W*0.94;
+    ctx.save();
+    ctx.fillStyle="rgba(13,17,24,.88)";
+    if(ctx.roundRect){ ctx.beginPath(); ctx.roundRect(x0,y0,x1-x0,h,7); ctx.fill(); } else ctx.fillRect(x0,y0,x1-x0,h);
+    ctx.strokeStyle="rgba(255,255,255,.12)"; ctx.lineWidth=1; ctx.stroke();
+    ctx.restore();
+    const farbe=serie.seite===0?css("--home"):css("--away");
+    const teamName=(VEREIN[serie.seite]&&VEREIN[serie.seite].name)?VEREIN[serie.seite].name:(serie.seite===0?"Heim":"Gast");
+    const nS=GF.serien.length;
+    hsText("SERIE "+(serie.nr+1)+" VON "+nS+" · ANGRIFF",x0+14,y0+11,{ausrichtung:"left",px:8.5,farbe:farbe,gewicht:"800"});
+    hsText(teamName,x0+14,y0+28,{ausrichtung:"left",px:14,haus:true,gewicht:"400"});
+    // Versuchs-Punkte
+    for(let d=1;d<=R.downs;d++){
+      const dv=serie.versuche[d-1], x=x0+14+(d-1)*30, y=y0+43;
+      const fertig=dv&&tt>=dv.tEnde, aktiv=v===dv&&!fertig;
+      ctx.save(); ctx.beginPath(); ctx.arc(x+8,y,8,0,Math.PI*2);
+      ctx.fillStyle=fertig?(dv.td?"#2ea043":"rgba(255,255,255,.18)"):aktiv?farbe:"rgba(255,255,255,.07)"; ctx.fill();
+      ctx.strokeStyle="rgba(255,255,255,.35)"; ctx.lineWidth=1; ctx.stroke(); ctx.restore();
+      hsText(String(d),x+8,y,{px:9,gewicht:"800",farbe:fertig||aktiv?"#fff":"#7f8a99"});
+    }
+    // Yards bis zur Linie und Laeufer
+    const nach=tt>=v.tEnde?v.rest:v.rem;
+    const cx=x0+190;
+    hsText(v.letzter&&tt>=v.tEnde?(v.td?"TOUCHDOWN":"STAND"):v.down+". VERSUCH",cx,y0+11,{ausrichtung:"left",px:8.5,farbe:"#9aa6b5",gewicht:"800"});
+    hsText(v.td&&tt>=v.tEnde?"in der Endzone":hsKomma(nach)+" Yd zur Linie",cx,y0+28,{ausrichtung:"left",px:15,gewicht:"800",farbe:"#fff"});
+    const cu=v.O[v.c], zc=GF.zahl.get(cu)||{};
+    hsText("Läufer "+cu.n+" · "+(zc.yards>=0?"+":"")+hsKomma(zc.yards||0)+" Yd · "+(zc.tds||0)+" TD",cx,y0+44,{ausrichtung:"left",px:9.5,farbe:"#c3ccd8",gewicht:"600"});
+    // Serienleiste: ein Feld je Serie.
+    const sx0=x0+420, fw=Math.min(42,(x1-sx0-170)/nS-3);
+    hsText("SERIEN",sx0,y0+10,{ausrichtung:"left",px:7.5,farbe:"#9aa6b5",gewicht:"800"});
+    for(let i=0;i<nS;i++){
+      const s=GF.serien[i], x=sx0+i*(fw+3), fertig=tt>=s.ende, lauf=s===serie&&!fertig;
+      const sf=s.seite===0?css("--home"):css("--away");
+      ctx.save(); ctx.fillStyle=fertig?(s.td?"rgba(46,160,67,.55)":"rgba(226,104,95,.40)"):lauf?"rgba(255,255,255,.18)":"rgba(255,255,255,.05)";
+      ctx.fillRect(x,y0+16,fw,30); ctx.fillStyle=sf; ctx.fillRect(x,y0+16,fw,3); ctx.restore();
+      hsText(fertig?(s.td?"TD":"×"):String(s.linie)+"yd",x+fw/2,y0+34,{px:fertig?11:9,gewicht:"800",farbe:fertig?(s.td?"#7ee08a":"#f0a9a3"):"#9aa6b5"});
+    }
+    // Stand
+    const st=fsStand();
+    hsText(GF.td[0]+" : "+GF.td[1],x1-70,y0+20,{px:22,gewicht:"800",farbe:"#fff"});
+    hsText("TOUCHDOWNS",x1-70,y0+40,{px:7.5,farbe:"#9aa6b5",gewicht:"800"});
+  }
+  // Kopfzeile der Motor-Seite (#score/#clock/#phase) und Endstand. Gezeigt = gebucht: der Stand ist gfSeiten().
+  function gfUpdateHud(){
+    const v=gfVersuchJetzt(fsT), serie=gfSerieJetzt(fsT);
+    const clock=document.getElementById("clock");
+    if(clock)clock.textContent=done?"Goal-Line-Stand · Ende":serie&&v?("Serie "+(serie.nr+1)+" von "+GF.serien.length+" · "+v.down+". Versuch"):"Goal-Line-Stand";
+    const ph=document.getElementById("phase"); if(ph)ph.textContent=done?"beendet":(running?"läuft":"bereit");
+    if(done){ const pl=document.getElementById("play"); if(pl)pl.textContent="Vorbei"; }
+    const st=fsStand();
+    const sc=document.getElementById("score");
+    if(sc)sc.textContent=st.text+(GF.wertung==="solo"?" (Touchdowns "+GF.td[0]+" : "+GF.td[1]+")":"");
+    const m=Math.max(1,st.a,st.b);
+    const tl=document.getElementById("thpL"), tr=document.getElementById("thpR");
+    if(tl)tl.style.width=(st.a/m*100)+"%"; if(tr)tr.style.width=(st.b/m*100)+"%";
+    const sd=document.querySelector(".hpbars .sd");
+    if(sd)sd.textContent="Football · Goal-Line-Stand · "+WM_TEXT[GF.wertung];
+    const kls=document.getElementById("klsuffix"); if(kls)kls.textContent=GF.wertung==="solo"?"Duelle":"Touchdowns";
+    document.querySelectorAll(".scoreline .tname em").forEach(e=>{
+      if(e.dataset.origHtml===undefined)e.dataset.origHtml=e.innerHTML;
+      e.innerHTML=e.dataset.origHtml
+        .replace(/\s*·\s*<span id="alive[LR]">\d+<\/span>\s*im Kampf/,"")
+        .replace(/<span id="alive[LR]">\d+<\/span>\s*im Kampf\s*·\s*/,"");});
+    try{ renderWertungTabelle(); }catch(e){}
+    try{ renderKader(); }catch(e){}
+    try{ aktualisiereBbug(); }catch(e){}
+    if(done&&!fsEndeGemeldet){
+      fsEndeGemeldet=true;
+      endstandVormerken(renderEndstandFeldspiel,fsSieger());
+    }
+    endstandNachlaufPruefen();
+  }
+  // Live-Tabelle und Endstand: jede Zahl aus GF.zahl (dieselben Zaehler wie der Spielerwert, gezeigt = gebucht).
+  function WERTUNG_FOOTBALL_GOALLINE(){
+    const zeilen=()=>[...FSTEAM[0],...FSTEAM[1]].map(u=>({n:u.n,side:u.side,raus:false,eig:u.eig,u,torwart:false,
+      z:GF.zahl.get(u)||{},imp:feldspielWert(u,"football")}));
+    return {namen:"Spieler", zeilen, sortierung:(a,b)=>b.imp-a.imp,
+      spalten:[
+        {id:"td", kopf:"TD", top:true, titel:"Touchdowns als Läufer -- das zählt für das Ergebnis (Team-Score)", wert:z=>z.z.tds||0},
+        {id:"lf", kopf:"Lf", titel:"Läufe (Versuche als Ballträger)", wert:z=>z.z.laeufe||null},
+        {id:"yd", kopf:"Yd", titel:"Yards als Läufer (Raumgewinn, Verluste zählen negativ)", wert:z=>z.z.laeufe?z.z.yards:null, fmt:v=>v.toFixed(1)},
+        {id:"bl", kopf:"Bl", titel:"Blocks (Linie): gewonnene / alle Duelle, Angriff und Verteidigung", wert:z=>z.z.bloecke?(z.z.blockSiege+"/"+z.z.bloecke):null},
+        {id:"stp", kopf:"St", titel:"Stände: letzter Versuch der Serie gehalten (Tackle am letzten Down)", wert:z=>z.z.stopps||null},
+        {id:"bi", kopf:"Bi", titel:"Durchbeißen am letzten Yard (Läufer): geschafft / versucht; als Wand: gehalten", wert:z=>z.z.bisse?(z.z.bisseOk+"/"+z.z.bisse):null},
+        {id:"gue", kopf:"Güte", top:true, titel:"erwartete Leistung aus den Siegchancen jedes Duells (Block, Lauf, Tackle, letzter Yard) -- fließt in den Spielerwert, nicht ins Ergebnis", wert:z=>z.z.erw||null, fmt:v=>v.toFixed(1)},
+        {id:"imp", kopf:"Imp", titel:"Spielerwert der Buchung: ¼ gebuchte Leistung + ¾ Güte", wert:z=>z.imp||null, fmt:v=>v.toFixed(1)},
+        {id:"eig", kopf:"Eig", wert:z=>z.eig?Math.round(z.eig):null}],
+      fuss:"Goal-Line-Stand: zehn Serien zu vier Versuchen an der Torlinie (1 bis 5 Yards), jeder Spieler blockt, verteidigt oder läuft in jedem Versuch. Das Ergebnis zählt nur die Touchdowns; „Imp“ = ¼ gebuchte Leistung + ¾ Güte."};
+  }
   function hkWertTeile(u){
     if(!hkR||u.torwart)return null;
     const d=HK_DEF.get(u)||hkDef(u);
@@ -14573,6 +15692,9 @@
   // zwar VOR der naechsten Sondierung — sonst misst die Sondierung die Gewichte dieser
   // Formel statt die der Mechanik.
   function feldspielWert(u,dId){
+    // BASKETBALL-DREIER-SHOOTOUT (29.11.): eigener Spielerwert (¼ Treffer-Punkte + ¾ Wurfguete), s. bdWertTeile.
+    if(BD&&BD.zahl.has(u))return bdWert(u);
+    if(GF&&GF.zahl.has(u))return gfWert(u); // FOOTBALL-GOAL-LINE-STAND (30.11.)
     if((dId||feldspielDisc)==="football"){
       // ANGELEHNT AN STANDARD-FANTASY-FOOTBALL-SCORING (reale, breit zitierte Konvention,
       // nicht erfunden): ~1 Punkt je 10 Yards Lauf/Fang, ~1 Punkt je 25 Yards Pass, 6 je
@@ -19737,6 +20859,8 @@
 
   function stepFeldspiel(dt){
     if(HS)return stepHockeyShootout(dt); // HOCKEY-SHOOTOUT (29.11.)
+    if(BD)return stepDreier(dt); // BASKETBALL-DREIER-SHOOTOUT (29.11.)
+    if(GF)return stepGoalline(dt); // FOOTBALL-GOAL-LINE-STAND (30.11.)
     if(LIVE())return stepFeldspielLive(dt);
     if(done){fsLerpPositionen(dt);return;}
     fsT+=dt;
@@ -20189,6 +21313,8 @@
 
   function updateHudFeldspiel(){
     if(HS&&feldspielDisc==="hockey"){ hsUpdateHud(); return; } // HOCKEY-SHOOTOUT (29.11.)
+    if(BD&&feldspielDisc==="basketball"){ bdUpdateHud(); return; } // BASKETBALL-DREIER-SHOOTOUT (29.11.)
+    if(GF&&feldspielDisc==="football"){ gfUpdateHud(); return; } // FOOTBALL-GOAL-LINE-STAND (30.11.)
     // UHR-ANGLEICHUNG + EIN-UHR-REDUKTION (Broadcast-Audit Runde 2, Punkt 10, 30.09.): hier
     // stand bisher eine rohe, hochzaehlende `fsT`-Uhr, WAEHREND der Score-Bug direkt darunter
     // (aktualisiereBbug(), `feldspielRestzeitAbwaerts()`) bereits eine zweite, periodenbasierte
@@ -23207,6 +24333,26 @@
       for(const k of Object.keys(BUEHNE_FLAGS))
         if(Number.isFinite(Number(startFlags[k])))BUEHNE_FLAGS[k]=Number(startFlags[k]);
   }catch(e){}
+  // ===== GEWICHTHEBEN „DIE SCHICHT“ ALS ZWEITES FORMAT (29.11., docs/design/gewichtheben-schicht-bau-29-11.md) =====
+  // Chris 29.11.: die besprochenen Format-Varianten spielbar machen. Die Sandsack-Schicht (Flag 10, 05.10., Sichtbarkeit 06.10.) lag
+  // seit Oktober hinter BUEHNE_FLAGS.gewichthebenSandsack, den die App nie setzt. Jetzt waehlt sie der Kader-Umschlag
+  // `formatByDisciplineId.gewichthebenFormat = "schicht"` (Messhebel `window.__arena.gewichthebenFormat("schicht"|"standard"|obj|null)`).
+  // `ghSandsackFlag()` ist die EINE Stelle, die den wirksamen Flag-Wert liefert: ein gesetzter Messflag (BUEHNE_FLAGS, > 0) gilt
+  // wie bisher; sonst 10, wenn die Schicht gewaehlt ist; sonst 0 = sechs Hantel-Duelle, Zeichen fuer Zeichen wie vorher.
+  // Wertung (EIN MASS, Chris 28.11.): Team-Score = Silo-kg je Seite; Solo-Duelle = Slot i gegen Slot i nach dem eigenen Beitrag
+  // zum Silo-kg (der Boxscore-Spalte), Gleichstand = Remis. Modus aus `formatByDisciplineId.wertungsModus.gewichtheben` (fehlt er,
+  // gilt wie im Hantel-Duell der Modus von heute: solo), Messhebel `wertung:"team"|"solo"`.
+  let GH_FORMAT_EXPLIZIT=null, GH_WM_EXPLIZIT=null, GH_JE_SEITE_VORHER=null;
+  function ghSchichtGewaehlt(){
+    if(GH_FORMAT_EXPLIZIT!=null)return GH_FORMAT_EXPLIZIT==="schicht";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.gewichthebenFormat;
+    return f==="schicht";
+  }
+  function ghSandsackFlag(){
+    const f=BUEHNE_FLAGS.gewichthebenSandsack;
+    if(f>0)return f;
+    return ghSchichtGewaehlt()?10:0;
+  }
   // ===== BUEHNE MEHR INHALT (29.11., docs/design/buehne-mehr-inhalt-29-11.md) =====
   // Chris 29.11. („bau das, alles mit deinen Empfehlungen“): Showcase, Wettessen und Speed-Schach sind vom INHALT her zu kurz
   // (60-62 s bei 1x, Band 180-360 s). Mehr Inhalt statt Dehnung -- je Disziplin derselbe Block DREIMAL:
@@ -24153,8 +25299,8 @@
     // Spiel -- eine ueberlebende Instanz koennte sonst mitten im naechsten Spiel verspaetet
     // feuern.
     letzterBuehneBahnGrossT=-Infinity;
-    if(fechtPeriodenQuietT){clearTimeout(fechtPeriodenQuietT);fechtPeriodenQuietT=null;}
-    if(fechtPeriodenMaxT){clearTimeout(fechtPeriodenMaxT);fechtPeriodenMaxT=null;}
+    if(fechtPeriodenQuietT){ptClear(fechtPeriodenQuietT);fechtPeriodenQuietT=null;}
+    if(fechtPeriodenMaxT){ptClear(fechtPeriodenMaxT);fechtPeriodenMaxT=null;}
     fechtPeriodenBuendel=[];
     // `feldspielDisc` NICHT auf einem STALE Wert aus einem fruehen Feldspiel-Match belassen.
     // zeichneHeben() ruft zeichneSprite(...,true) — dieselbe Weiche, die istHockey()/
@@ -24410,9 +25556,11 @@
     // 6v6-vergleich-05-10.md), s. baueSandsack6v6(). 0 und 1 laufen unveraendert.
     // 6/7: Weg C PARALLEL (alle sechs gleichzeitig an drei Stationen), reine MESSVARIANTE
     // (docs/design/gewichtheben-sandsack-wegc-parallel-stationen-05-10.md), s. baueSandsackParallel().
-    if(art.heben&&BUEHNE_FLAGS.gewichthebenSandsack>=6){ baueSandsackParallel(art,mine,gegner,saat); return; }
-    if(art.heben&&BUEHNE_FLAGS.gewichthebenSandsack>=2){ baueSandsack6v6(art,mine,gegner,saat); return; }
-    if(art.heben&&BUEHNE_FLAGS.gewichthebenSandsack>=1){ baueSandsackWegC(art,mine,gegner,saat); return; }
+    // DIE SCHICHT (29.11.): Aufstellungs-Slot je Spieler fuer die Solo-Duelle (Slot i gegen Slot i), nur im Schicht-Format.
+    if(art.heben&&ghSandsackFlag()===10)[mineGeordnet,gegnerGeordnet].forEach((arr,side)=>arr.forEach((p,i)=>{ const t=TEILNEHMER.find(x=>x.side===side&&x.n===p.n); if(t)t.schichtSlot=i; }));
+    if(art.heben&&ghSandsackFlag()>=6){ baueSandsackParallel(art,mine,gegner,saat); return; }
+    if(art.heben&&ghSandsackFlag()>=2){ baueSandsack6v6(art,mine,gegner,saat); return; }
+    if(art.heben&&ghSandsackFlag()>=1){ baueSandsackWegC(art,mine,gegner,saat); return; }
     // baueHebenDuelle() PAART SELBST SCHON "UEBER DEN SLOT" (s. Kommentar dort) -- das setzt
     // aber voraus, dass Index i wirklich Rolle i ist, und genau das stimmte bisher nicht
     // (dieselbe Kaderlisten-statt-Slot-Luecke wie im `art.duell`-Block oben): `mineGeordnet`/
@@ -26169,7 +27317,7 @@
     return gewicht>0?summe/gewicht:null;
   }
   function baueSandsack6v6(art,mine,gegner,saat){
-    const V=SANDSACK_6V6_VARIANTEN[BUEHNE_FLAGS.gewichthebenSandsack]||SANDSACK_6V6_VARIANTEN[2];
+    const V=SANDSACK_6V6_VARIANTEN[ghSandsackFlag()]||SANDSACK_6V6_VARIANTEN[2];
     // Aufbau je Seite genau wie baueSandsackFinale(): Plan aus der Persoenlichkeit, Bahnen aus
     // sandsackZuteilung().
     const seitenDaten=[mine,gegner].map((spieler,side)=>{
@@ -26218,7 +27366,7 @@
       u.sandsack6v6Stationen=[...new Set(gs.map(g=>SANDSACK_STATIONEN[g.stationIdx].id))].join("+");
     }
     const seiten=[0,1].map(s=>laeufe.filter(L=>L.sieger===s).length);
-    SANDSACK_WEGC={format:"6v6", variante:BUEHNE_FLAGS.gewichthebenSandsack, laeufe, seiten,
+    SANDSACK_WEGC={format:"6v6", variante:ghSandsackFlag(), laeufe, seiten,
       sendezeitSim:+laeufe.reduce((a,L)=>a+L.ende,0).toFixed(2),
       sendezeitBeide:+laeufe.reduce((a,L)=>a+L.endeBeide,0).toFixed(2),
       abgeliefertKg:[0,1].map(s=>laeufe.reduce((a,L)=>a+L.abgeliefertKg[s],0))};
@@ -26504,9 +27652,9 @@
     return beste.zut;
   }
   function baueSandsackParallel(art,mine,gegner,saat){
-    if(BUEHNE_FLAGS.gewichthebenSandsack===10)return baueSandsackParallelFrei(art,mine,gegner,saat);
-    if(BUEHNE_FLAGS.gewichthebenSandsack===8||BUEHNE_FLAGS.gewichthebenSandsack===9)return baueSandsackParallelKette(art,mine,gegner,saat);
-    const modus=BUEHNE_FLAGS.gewichthebenSandsack===7?"formel":"last";
+    if(ghSandsackFlag()===10)return baueSandsackParallelFrei(art,mine,gegner,saat);
+    if(ghSandsackFlag()===8||ghSandsackFlag()===9)return baueSandsackParallelKette(art,mine,gegner,saat);
+    const modus=ghSandsackFlag()===7?"formel":"last";
     const st=sandsackParStationen(), T=SANDSACK_PAR_KONF.zeitfenster;
     for(const u of TEILNEHMER){
       u.runden=[]; u.summe=0; u.aktuell=-1;
@@ -26554,7 +27702,7 @@
       rutscher:[A.rutscher,B.rutscher], pausen:[A.pausen,B.pausen], doppelt:[A.doppelt,B.doppelt],
       stationen:seitenDaten.map(S=>S.traeger.map(t=>({n:t.u.n, station:t.station+1}))),
       traeger:seitenDaten.map(S=>S.traeger.filter(t=>t.gaenge.length).map(t=>t.u.n))};
-    SANDSACK_WEGC={format:"parallel", variante:BUEHNE_FLAGS.gewichthebenSandsack, zuteilung:modus,
+    SANDSACK_WEGC={format:"parallel", variante:ghSandsackFlag(), zuteilung:modus,
       laeufe:[lauf], seiten:[sieger===0?1:0, sieger===1?1:0],
       sendezeitSim:T, sendezeitBeide:T, abgeliefertKg:[A.kg,B.kg]};
     buehneQueue=[];
@@ -26879,7 +28027,7 @@
   // Die Sackklassen koennen sich damit strukturell nicht mischen; gemessen wird es trotzdem
   // (u.parSackKlassen, nur Flag 9, Doku ...-parallel-entscheidungen-05-10.md Abschnitt 10).
   function baueSandsackParallelKette(art,mine,gegner,saat){
-    const KO=SANDSACK_PAR_KONF, T=KO.zeitfenster, alleDrei=BUEHNE_FLAGS.gewichthebenSandsack===9;
+    const KO=SANDSACK_PAR_KONF, T=KO.zeitfenster, alleDrei=ghSandsackFlag()===9;
     const st=sandsackParStationen();
     if(alleDrei)st[2]={...st[2], ketteMarke:KO.ketteMarke3,
       ...(KO.ermuedungFaktorKette3>=0?{ermFaktor:KO.ermuedungFaktorKette3}:{}),
@@ -28422,7 +29570,9 @@
   // (Doku freie Stationswahl, Abschnitt 3 und 10.1 beschreiben die offene Frage von vor der
   // Entscheidung).
   // =====================================================================================
-  const SSP_AUFTAKT=3.0, SSP_AUFSTELLUNG=3.5, SSP_SCHLUSS=5.0;
+  // DIE SCHICHT (29.11.): Spieldauer-Zielband (Chris 29.11.: mindestens 3 Minuten, etwa 3 bis 5) -- Auftakt 3 -> 6 s, Aufstellung 3,5 -> 12 s
+  // (die Startaufstellung nach Kraft steht lesbar da), Schluss 5 -> 12,5 s (Endstand); die Schicht selbst (150 s) und damit jede Messzahl bleiben.
+  const SSP_AUFTAKT=6.0, SSP_AUFSTELLUNG=12.0, SSP_SCHLUSS=12.5;
   const SSP_FOKUS_HALTEN=3.0, SSP_FOKUS_VORSCHAU=2.0, SSP_FOKUS_RUNDGANG=9.0, SSP_FOKUS_BLENDE=0.6;
   // Reihenbereich: oben liegt die HTML-Spielstandleiste ueber der Leinwand (Paket-2-Fund:
   // H*0.08/0.14 war dort unleserlich), unten das Band mit Uhr, Silo-kg und Belegung.
@@ -28533,12 +29683,17 @@
   // Gewicht je Reihe (0..1) zur Schichtzeit tau; vor und nach der Schicht alle 0 (gleich gross).
   function sspFokusGewichte(sz){
     const w=[0,0,0];
-    if(!sz||sspAbschnitt(sz)!=="schicht")return {w, row:-1, grund:null};
-    const tau=sspTau(sz), P=sz.fokus;
+    const ab=sz?sspAbschnitt(sz):null;
+    if(!sz||(ab!=="schicht"&&ab!=="schluss"))return {w, row:-1, grund:null};
+    const tau=ab==="schluss"?sz.T:sspTau(sz), P=sz.fokus;
     let k=0; while(k+1<P.length&&P[k+1].t<=tau)k++;
     const b=sspGlatt((tau-P[k].t)/SSP_FOKUS_BLENDE);
     w[P[k].row]+=k===0?1:b;
     if(k>0)w[P[k-1].row]+=1-b;
+    // KEIN RUCK (29.11., Sichtpruefung: bis 35 px in einem Bild bei der Schlusshupe): beim Schichtbeginn ein-, nach der Hupe
+    // ausblenden statt von jetzt auf gleich zwischen gleich grossen Reihen und der Fokus-Reihe zu springen.
+    const an=ab==="schluss"?1-sspGlatt((sz.t-sz.schlussVon)/SSP_FOKUS_BLENDE):sspGlatt((sz.t-sz.laufVon)/SSP_FOKUS_BLENDE);
+    for(let i=0;i<3;i++)w[i]*=an;
     return {w, row:P[k].row, grund:P[k].grund, seit:P[k].t};
   }
   // REIHEN-LAYOUT aus den Fokus-Gewichten: Hoehe, Fusslinie, Figurenmassstab.
@@ -28566,22 +29721,13 @@
       // alle, die ihn getragen haben (Ablage und Direktuebergabe teilen einen Sack), gutgeschrieben
       // im Moment der Ablieferung. Die Summe je Team ist genau das Silo-kg der Mannschaftswertung.
       // `aw` (Arbeitswert) bleibt daneben erhalten, nur als Diagnosewert (s. sandsackFreiMass()).
-      const legs=new Map();
-      traeger.forEach(tr=>tr.spur.forEach(r=>{
-        if(r.typ==="trag"&&r.sack){ const l=legs.get(r.sack)||[]; l.push({i:tr.i, len:r.len}); legs.set(r.sack,l); } }));
-      const gutschrift=[];
-      traeger.forEach(tr=>tr.spur.forEach(r=>{
-        if(r.typ!=="wucht"||!(r.t1<=T)||!r.sack)return;
-        const aw=r.kg*F.sekJeKg[r.s], kg=r.kg, l=legs.get(r.sack)||[{i:tr.i,len:1}];
-        const sum=l.reduce((a,x)=>a+x.len,0)||1;
-        for(const x of l)gutschrift.push({t:r.t1, i:x.i, aw:aw*x.len/sum, kg:kg*x.len/sum});
-      }));
-      gutschrift.sort((a,b)=>a.t-b.t);
+      // (29.11.) dieselbe Rechnung wie die Buchung: sspGutschriftAus() (Wertung im einen Mass, ghSchichtStand()).
+      const gutschrift=sspGutschriftAus(S.spuren,T,F.sekJeKg);
       return {side:S.side, traeger, haufen:S.haufen, entsch:S.entsch, lieferungen:S.lieferungen,
         gutschrift, arbeitEnde:S.arbeit, kgEnde:S.kg};
     });
     const sz={t:0, gesamt, laufVon, schlussVon, T, Dmax, stationen:F.stationen, sekJeKg:F.sekJeKg,
-      sieger:F.sieger, wertung:F.wertung, fertig:false, seiten, ereignisse:[], fokus:null, hoehepunkte:null};
+      sieger:ghSchichtSieger(), wertung:F.wertung, fertig:false, seiten, ereignisse:[], fokus:null, hoehepunkte:null};
     sz.hoehepunkte=sspHoehepunkte(sz);
     sz.fokus=sspFokusPlan(sz);
     sspEreignisseBauen(sz);
@@ -28598,7 +29744,7 @@
     const T0=sz.laufVon, st=sz.stationen;
     const tr=(side,i)=>sz.seiten[side].traeger[i];
     add(0.2,()=>feed(0,"Sandsack-Schicht: "+sz.seiten[0].traeger.length+" gegen "+sz.seiten[1].traeger.length+
-      ", alle gleichzeitig an drei Stationen, "+Math.round(sz.T)+" Sekunden. Gewertet wird Silo-kg.",false,undefined,"aufstellung"));
+      ", alle gleichzeitig an drei Stationen, "+Math.round(sz.T)+" Sekunden. "+(ghSchichtModus()==="solo"?"Gewertet werden Solo-Duelle (Slot gegen Slot nach Beitrag zum Silo-kg).":"Gewertet wird der Team-Score: Silo-kg."),false,undefined,"aufstellung"));
     add(SSP_AUFTAKT+0.2,()=>sz.seiten.forEach(S=>{
       const teil=[2,1,0].map(s=>"Station "+(s+1)+": "+(S.traeger.filter(x=>x.start===s).map(x=>sspName(x.u)).join(" & ")||"—"));
       feed(S.side,sspTeam(S.side)+" — "+teil.join(" · ")+".",false,undefined,"aufstellung");
@@ -28629,18 +29775,73 @@
         }
       }
     }
-    for(let m=30;m<sz.T;m+=30)add(T0+m,()=>{ const st2=sspStand(); feed(0,"Zwischenstand nach "+sspZeit(m)+": Silo "+
+    for(let m=30;m<sz.T;m+=30)add(T0+m,()=>{ const st2=sspStand(), gs=ghSchichtStand(m); feed(0,"Zwischenstand nach "+sspZeit(m)+": "+(gs.modus==="solo"?"Duelle "+gs.text+", ":"")+"Silo "+
       Math.round(st2.kg[0])+" : "+Math.round(st2.kg[1])+" kg (Arbeitswert "+Math.round(st2.aw[0])+" : "+Math.round(st2.aw[1])+").",false,undefined,"zwischenstand"); });
     add(sz.schlussVon,()=>{
       sfx("gewichtheben","hupe");
-      const s=sz.sieger, st2=sspStand();
-      feed(s,"Schlusshupe — "+sspTeam(s)+" gewinnt die Schicht. Silo "+Math.round(st2.kg[0])+" : "+Math.round(st2.kg[1])+
+      const s=sz.sieger, st2=sspStand(), gs=ghSchichtStand(Infinity);
+      feed(s==null?0:s,"Schlusshupe — "+(s==null?"unentschieden"+(gs.modus==="solo"?" ("+gs.text+" Duelle)":""):sspTeam(s)+" gewinnt die Schicht"+(gs.modus==="solo"?" ("+gs.text+" Duelle)":""))+". Silo "+Math.round(st2.kg[0])+" : "+Math.round(st2.kg[1])+
         " kg (Arbeitswert "+Math.round(st2.aw[0])+" : "+Math.round(st2.aw[1])+").",false,undefined,"laufsieg");
       sfx("gewichtheben","laufsieg");
-      teamFeierAusloesen(s,"gross",null);
+      if(s!=null)teamFeierAusloesen(s,"gross",null);
     });
     E.sort((a,b)=>a.t-b.t);
   }
+
+  // ===== DIE SCHICHT: WERTUNG IM EINEN MASS (29.11., docs/design/gewichtheben-schicht-bau-29-11.md) =====
+  // Eine Quelle fuer Kopf (#score, #kmitte), Banner, Endstand UND Buchung (spieleBuehneHeben): ghSchichtStand(). Team-Score = Silo-kg
+  // je Seite (die abgelieferten Kilogramm); Solo-Duelle = Slot i gegen Slot i nach dem eigenen BEITRAG zum Silo-kg (jeder bis zur Hupe
+  // abgelieferte Sack verteilt sein Gewicht nach getragenen Metern auf alle, die ihn getragen haben, sspGutschriftAus()), verglichen
+  // auf ganze kg wie im Boxscore, Gleichstand = Remis (½ : ½, kein verdeckter Tiebreak). Die Summe der Beitraege je Seite ist das
+  // Silo-kg der Seite. `u.schichtSlot` (Aufstellungs-Slot, bauBuehne) steht NUR im Schicht-Format.
+  function ghSchichtModus(){
+    if(GH_WM_EXPLIZIT==="team"||GH_WM_EXPLIZIT==="solo")return GH_WM_EXPLIZIT;
+    return wertungsModusVon("gewichtheben")==="team"?"team":"solo";
+  }
+  function sspGutschriftAus(spuren,T,sekJeKg){
+    const sp=spuren.map(a=>(a||[]).slice().sort((x,y)=>x.t0-y.t0||x.t1-y.t1));
+    const legs=new Map();
+    sp.forEach((spur,i)=>spur.forEach(r=>{ if(r.typ==="trag"&&r.sack){ const l=legs.get(r.sack)||[]; l.push({i, len:r.len}); legs.set(r.sack,l); } }));
+    const gutschrift=[];
+    sp.forEach((spur,i)=>spur.forEach(r=>{
+      if(r.typ!=="wucht"||!(r.t1<=T)||!r.sack)return;
+      const aw=r.kg*sekJeKg[r.s], kg=r.kg, l=legs.get(r.sack)||[{i, len:1}];
+      const sum=l.reduce((a,x)=>a+x.len,0)||1;
+      for(const x of l)gutschrift.push({t:r.t1, i:x.i, aw:aw*x.len/sum, kg:kg*x.len/sum});
+    }));
+    gutschrift.sort((a,b)=>a.t-b.t);
+    return gutschrift;
+  }
+  let GH_GUTSCHRIFT_CACHE=null;
+  function ghSchichtGutschrift(F){
+    if(GH_GUTSCHRIFT_CACHE&&GH_GUTSCHRIFT_CACHE.F===F)return GH_GUTSCHRIFT_CACHE.G;
+    const G=F.seiten.map(S=>sspGutschriftAus(S.spuren,F.T,F.sekJeKg));
+    GH_GUTSCHRIFT_CACHE={F,G}; return G;
+  }
+  // tau: Schichtzeit (Sekunden); ab F.T der Endstand. Gibt null ohne Schicht.
+  function ghSchichtStand(tau){
+    const F=SANDSACK_PAR_FILM; if(!F)return null;
+    const T=F.T, ende=!(tau<T), t=ende?T:tau, modus=ghSchichtModus();
+    const G=ghSchichtGutschrift(F);
+    const jeTraeger=(side)=>{ const o=F.seiten[side].traeger.map(()=>0); for(const g of G[side])if(g.t<=t+1e-9)o[g.i]+=g.kg; return o; };
+    if(modus==="solo"){
+      const k=[0,1].map(jeTraeger);
+      const jeSlot=(side)=>{ const m=new Map(); F.seiten[side].traeger.forEach((tr,i)=>{ const sl=tr.u&&tr.u.schichtSlot; if(sl!=null)m.set(sl,Math.round(k[side][i])); }); return m; };
+      const A=jeSlot(0), B=jeSlot(1); let a=0, b=0; const paare=[];
+      for(const sl of [...A.keys()].sort((x,y)=>x-y)){
+        if(!B.has(sl))continue;
+        const va=A.get(sl), vb=B.get(sl);
+        if(!ende&&va===0&&vb===0)continue;
+        const r=va>vb?1:va<vb?0:0.5; a+=r; b+=1-r; paare.push([sl,va,vb,r]);
+      }
+      return {modus, a, b, text:fmtBrettpunkte(a)+" : "+fmtBrettpunkte(b), einheit:null, paare, kg:[0,1].map(sd=>Math.round(k[sd].reduce((x,y)=>x+y,0)))};
+    }
+    const kg=[0,1].map(side=>Math.round(ende?F.seiten[side].kg:F.seiten[side].lieferungen.filter(l=>l.t<=t+1e-9).reduce((x,l)=>x+l.kg,0)));
+    return {modus, a:kg[0], b:kg[1], text:kg[0]+" : "+kg[1], einheit:"kg", kg};
+  }
+  // Sieger der Schicht im gewaehlten Mass (null = Remis).
+  function ghSchichtSieger(){ const st=ghSchichtStand(Infinity); return !st||st.a===st.b?null:(st.a>st.b?0:1); }
+  function ghWertungWort(){ return ghSchichtModus()==="solo"?"Solo-Duelle":"Silo-kg · Team-Score"; }
 
   // STAND IM BILD: Arbeitswert, Silo-kg und Saecke je Seite bis zur gezeigten Schichtzeit (dieselben
   // Lieferungen, dieselbe Reihenfolge, dieselbe Rechnung wie die Mannschaftswertung).
@@ -28891,6 +30092,10 @@
         const platz=tr.i%3;
         fuss-=platz*4*sk;
         let x=sspX(geo,S.side,gM);
+        // KEIN STAPELN (29.11., Sichtpruefung): die Mitspieler derselben Startstation stehen am selben Stapel -- ohne seitlichen
+        // Versatz lagen zwei Figuren auf demselben Pixel. Fester Versatz je Traeger nach Rang in der Startgruppe (aendert sich nie, also
+        // kein Sprung); die Mechanik und der Film bleiben unberuehrt.
+        { const grp=S.traeger.filter(q=>q.start===tr.start), rg=grp.indexOf(tr); x+=(rg-(grp.length-1)/2)*24*sk; fuss-=(rg%2)*5*sk; }
         // DIREKTUEBERGABE: beide stehen am selben Meter. Im Bild steht der Geber einen halben
         // Schritt hinter, der Nehmer einen halben Schritt vor dem Uebergabeort, einander
         // zugewandt, bis der Sack die Hand gewechselt hat — die Hand-zu-Hand-Geste.
@@ -29020,7 +30225,7 @@
       const rest=abschnitt==="schicht"?sz.T-tauB:(abschnitt==="schluss"?0:sz.T);
       ctx.fillText((abschnitt==="schluss"?"Schichtende":"Schicht noch ")+(abschnitt==="schluss"?"":sspZeit(Math.ceil(rest-1e-9))),W/2,by-11);
       ctx.font="400 8px Georgia,'Times New Roman',serif"; ctx.fillStyle="rgba(200,206,218,.55)";
-      ctx.fillText("Wertung: Silo-kg (die tatsächlich transportierten Kilogramm)",W/2,by+12);
+      ctx.fillText(ghSchichtModus()==="solo"?"Wertung: Solo-Duelle "+ghSchichtStand(done?Infinity:tauB).text+" (Slot gegen Slot nach Beitrag zum Silo-kg)":"Wertung: Team-Score, Silo-kg (die tatsächlich transportierten Kilogramm)",W/2,by+12);
       [0,1].forEach(side=>{
         const x=side===0?16:W-16, al=side===0?"left":"right";
         ctx.textAlign=al; ctx.font="700 12px Georgia,'Times New Roman',serif"; ctx.fillStyle=sspFarbe(side);
@@ -29057,7 +30262,7 @@
       tafel([{text:"SANDSACK-SCHICHT",font:"700 13px 'RaniraSeason',Georgia,serif",farbe:"#d6ac36"},
         {text:"Alle gleichzeitig: je zwei an Station 1 (35 kg, 24 m), 2 (80 kg, 16 m) und 3 (115 kg, 8 m über die Rampe)."},
         {text:"Ablegen und kurz rasten, durchpowern oder direkt in die Hand geben — und jeder darf die Station wechseln."},
-        {text:Math.round(sz.T)+" Sekunden. Gewertet wird Silo-kg.",farbe:"rgba(200,206,218,.75)"}],ein(sz.t/SSP_AUFTAKT,0.12));
+        {text:Math.round(sz.T)+" Sekunden. "+(ghSchichtModus()==="solo"?"Gewertet werden Solo-Duelle: Slot gegen Slot nach dem Beitrag zum Silo-kg.":"Gewertet wird der Team-Score: Silo-kg."),farbe:"rgba(200,206,218,.75)"}],ein(sz.t/SSP_AUFTAKT,0.12));
     } else if(abschnitt==="aufstellung"){
       const z=[{text:"STARTAUFSTELLUNG — die Stärksten an Station 3",font:"700 12px 'RaniraSeason',Georgia,serif",farbe:"#d6ac36"}];
       sz.seiten.forEach(S=>z.push({text:sspTeam(S.side)+": "+[2,1,0].map(s=>"S"+(s+1)+" "+(S.traeger.filter(x=>x.start===s).map(x=>sspName(x.u)).join(" & ")||"—")).join(" · "),
@@ -29065,10 +30270,10 @@
       z.push({text:"Danach wählt jeder selbst — nach Gespür (Auffassungsgabe).",farbe:"rgba(200,206,218,.75)"});
       tafel(z,ein((sz.t-SSP_AUFTAKT)/SSP_AUFSTELLUNG,0.1));
     } else if(abschnitt==="schluss"){
-      const s=sz.sieger, p=(sz.t-sz.schlussVon)/SSP_SCHLUSS;
-      tafel([{text:"SCHICHTENDE — "+sspTeam(s).toUpperCase()+" GEWINNT",font:"700 13px 'RaniraSeason',Georgia,serif",farbe:sspFarbe(s)},
+      const s=sz.sieger, p=(sz.t-sz.schlussVon)/SSP_SCHLUSS, gs=ghSchichtStand(Infinity);
+      tafel([{text:s==null?"SCHICHTENDE — UNENTSCHIEDEN"+(gs.modus==="solo"?" · "+gs.text+" Duelle":""):"SCHICHTENDE — "+sspTeam(s).toUpperCase()+" GEWINNT"+(gs.modus==="solo"?" · "+gs.text+" Duelle":""),font:"700 13px 'RaniraSeason',Georgia,serif",farbe:s==null?"#e9edf5":sspFarbe(s)},
         {text:"Silo "+Math.round(stand.kg[0])+" : "+Math.round(stand.kg[1])+" kg  ·  Säcke "+stand.saecke[0]+" : "+stand.saecke[1]+"  ·  Arbeitswert "+Math.round(stand.aw[0])+" : "+Math.round(stand.aw[1])},
-        {text:"Wertung: Silo-kg — die tatsächlich transportierten Kilogramm (Chris' Entscheidung, Task #74).",farbe:"rgba(200,206,218,.7)"}],Math.min(1,p/0.1));
+        {text:gs.modus==="solo"?"Wertung: Solo-Duelle — Slot gegen Slot nach dem Beitrag zum Silo-kg, Gleichstand = Remis.":"Wertung: Team-Score — Silo-kg, die tatsächlich transportierten Kilogramm.",farbe:"rgba(200,206,218,.7)"}],Math.min(1,p/0.1));
     }
     teamFeierEffekte(side=>({x:side===0?geo.xSilo+SSP_SILO_B/2:W-geo.xSilo-SSP_SILO_B/2, y:SSP_REIHE_Y0+20}));
   }
@@ -34760,7 +35965,7 @@
     // WEG C PARALLEL (Stufe 3): eigene Unterzeile, nur mit gebauter Flag-10-Szene.
     const parHud=BB().heben&&!!SANDSACK_PAR_SZENE;
     if(sd)sd.textContent=parHud
-      ? "Alle gleichzeitig an drei Stationen, 150-s-Schicht — Silo-kg"
+      ? "Alle gleichzeitig an drei Stationen, 150-s-Schicht — "+(ghSchichtModus()==="solo"?"Solo-Duelle nach Silo-kg":"Silo-kg")
       : BB().heben
       ? "Reißen und Stoßen, je drei Versuche — Duell um Duell"
       : BB().fechten
@@ -34823,7 +36028,7 @@
     // Bauchbinde, Bug und Endstand die Einheit des Tages, nicht "Punkte" (die stehen nur noch in
     // der Wertungstabelle, Spalte Pkt).
     // WERTUNGSMODUS (28.11.): die Kopfzeile nennt den Modus wie der Banner (buehneEinheitLabel()).
-    document.getElementById("klsuffix").textContent=parHud?"Silo-kg":wmAnders(buehneDisc)?buehneEinheitLabel(BB())
+    document.getElementById("klsuffix").textContent=parHud?ghWertungWort():wmAnders(buehneDisc)?buehneEinheitLabel(BB())
       :wmMarke(buehneDisc,BB().gauntlet?"Verbliebene":BB().wettessen?wettessenMenuWahl.n:BB().duell?buehneEinheitBasis(BB()):"Punkte");
     // GENERALISIERT (22.09.): `u.runden.length` statt der festen `BB().rundenN` -- fuer jede
     // Nicht-Gauntlet-Disziplin ist das bit-identisch (`baueHebenDuelle()`/der generische
@@ -34890,8 +36095,8 @@
     } else if(parHud){
       // WEG C PARALLEL: SILO-KG im Bild (abgelieferte Kilogramm bis zur gezeigten Zeit) —
       // Chris' Entscheidung (Task #74): Silo-kg, nicht Arbeitswert.
-      const st=sspStand();
-      document.getElementById("score").textContent=Math.round(st.kg[0])+" : "+Math.round(st.kg[1]);
+      // DIE SCHICHT (29.11.): Stand im gewaehlten Mass (Team-Score = Silo-kg, Solo-Duelle = Slot gegen Slot), wie Banner und Buchung.
+      document.getElementById("score").textContent=ghSchichtStand(done?Infinity:Math.max(0,sspTau(SANDSACK_PAR_SZENE))).text;
     } else if(BB().heben){
       // Der Punktestand zaehlt GEWONNENE DUELLE, wie Chris es wollte — bei sechs Slots
       // also bis 6:0, und ein 3:3 ist moeglich. Entschieden wird es dann ueber die
@@ -43667,14 +44872,15 @@
         if(apb0){apb0.textContent="Gauntlet, "+jeSeiteVon(disc)+" gegen "+jeSeiteVon(disc)+"."; apb0.title=apb0.textContent;}
         const pl0=document.querySelector(".planzeile b");
         if(pl0)pl0.textContent="Gauntlet";
-      } else if(BB().heben&&BUEHNE_FLAGS.gewichthebenSandsack===10){
+      } else if(BB().heben&&ghSandsackFlag()===10){
         // WEG C PARALLEL (Stufe 3): die Sandsack-Schicht statt sechs Hantel-Duellen — eigener
         // Plantext, nur mit Flag 10.
         k.appendChild(el("b",null,"Sandsack-Schicht"));
         k.appendChild(el("p",null,"Alle gleichzeitig, 150 Sekunden: Station 1 trägt 35-kg-Säcke über 24 m, "+
           "Station 2 80 kg über 16 m, Station 3 115 kg über 8 m und die Rampe. Startaufstellung nach Kraft, "+
           "danach wählt jeder selbst (Gespür): ablegen und rasten, durchpowern, direkt übergeben oder die "+
-          "Station wechseln. Gewertet wird Silo-kg — die tatsächlich transportierten Kilogramm."));
+          "Station wechseln. "+(ghSchichtModus()==="solo"?"Gewertet werden Solo-Duelle: Slot gegen Slot nach dem Beitrag zum Silo-kg, Gleichstand ist Remis."
+            :"Gewertet wird der Team-Score: Silo-kg, die tatsächlich transportierten Kilogramm.")));
         box.appendChild(k);
         const apw=document.getElementById("arenaplan");
         if(apw){apw.textContent="Sandsack-Schicht, "+jeSeiteVon(disc)+" gegen "+jeSeiteVon(disc)+", drei Stationen."; apw.title=apw.textContent;}
@@ -44741,13 +45947,13 @@
       fechtPeriodenFlush();
       return;
     }
-    if(fechtPeriodenQuietT)clearTimeout(fechtPeriodenQuietT);
-    fechtPeriodenQuietT=setTimeout(fechtPeriodenFlush,FECHT_PERIODEN_RUHE_MS);
-    if(!fechtPeriodenMaxT)fechtPeriodenMaxT=setTimeout(fechtPeriodenFlush,FECHT_PERIODEN_MAX_MS);
+    if(fechtPeriodenQuietT)ptClear(fechtPeriodenQuietT);
+    fechtPeriodenQuietT=ptSet(fechtPeriodenFlush,FECHT_PERIODEN_RUHE_MS);
+    if(!fechtPeriodenMaxT)fechtPeriodenMaxT=ptSet(fechtPeriodenFlush,FECHT_PERIODEN_MAX_MS);
   }
   function fechtPeriodenFlush(){
-    if(fechtPeriodenQuietT){clearTimeout(fechtPeriodenQuietT);fechtPeriodenQuietT=null;}
-    if(fechtPeriodenMaxT){clearTimeout(fechtPeriodenMaxT);fechtPeriodenMaxT=null;}
+    if(fechtPeriodenQuietT){ptClear(fechtPeriodenQuietT);fechtPeriodenQuietT=null;}
+    if(fechtPeriodenMaxT){ptClear(fechtPeriodenMaxT);fechtPeriodenMaxT=null;}
     const buendel=fechtPeriodenBuendel; fechtPeriodenBuendel=[];
     if(!buendel.length)return;
     if(buendel.length===1){
@@ -54052,6 +55258,8 @@
   // BAHN_FLAGS.climbingFormat==="canyon" gebauten Climbing-Rennens true. `CANYON` haelt den ganzen
   // Format-Zustand (Kletterer-Zustand je Laeufer-id, Seilschaften, Ereignisse), s. baueCanyon().
   let bahnCanyonAktiv=false, CANYON=null;
+  // CLIMBING-ROUTE (30.11., docs/design/climbing-lange-route-30-11.md): true, wenn das Canyon-Rennen auf der langen Route (drei Gebiete) laeuft.
+  let bahnCanyonLang=false;
   // HALLENRUNDE (Hallenrunde-PR, Design-Dokument Abschnitt 6/7.2): die Wegtabelle der
   // Hallenrunde (Quellpixel-Koordinaten + Abschnittsliste), gebaut von `baueHyroxWeg()`
   // (s. dort) -- `null` solange sie nicht existiert (Vorher-Stand/Ansicht "bahn"). Haengt
@@ -55373,6 +56581,11 @@
     const echt=echterKader&&Array.isArray(echterKader.heim)&&echterKader.heim.length
       &&Array.isArray(echterKader.gast)&&echterKader.gast.length;
     if(!echt)return BAHN_FLAGS.spurtFormat;
+    // FORMAT-VARIANTEN JE SPIEL (29.11., lib/resolve/format-varianten.ts): in einer Saison mit Ziehung reicht der Host das
+    // zu Saisonbeginn gezogene Format im Kader-Umschlag herein (`formatByDisciplineId.spurtFormat`) -- dann gilt es statt des
+    // Hashes. Ohne das Feld (Saison ohne Ziehung, Messwerkzeuge) bleibt alles wie seit 16.11.
+    const fv=echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.spurtFormat;
+    if(fv&&SPURT_FORMATE.includes(fv))return fv;
     return SPURT_FORMATE[kulisseHash("spurt-format|"+(saat==null?"":String(saat)))%SPURT_FORMATE.length];
   }
   // CLIMBING-FORMAT DES GEBUCHTEN SPIELTAGS (live 18.11.): ausdruecklich gesetzt (bahnFlags/__olyBahnFlags)
@@ -55382,6 +56595,16 @@
     if(BAHN_FLAGS.climbingFormatExplizit)return BAHN_FLAGS.climbingFormat;
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.climbing;
     return (f==="standard"||f==="canyon")?f:BAHN_FLAGS.climbingFormat;
+  }
+  // CLIMBING-ROUTE JE SAISON (30.11., docs/design/climbing-lange-route-30-11.md): "lang" = drei Gebiete (Canyon, Eisfall, Halle) mit
+  // Seilbruecke und Abseilen dazwischen, "kurz" = die eine Canyon-Wand bis zum 30.11. (bit-gleich, Fingerabdruck `CLIMBING-ROUTE-KURZ`).
+  // Die Regel steht im Spielstand (`seasonState.climbingRoute`, lib/resolve/climbing-route.ts) und reist im Kader-Umschlag als
+  // `formatByDisciplineId.climbingRoute`; Messhebel `window.__arena.climbingRoute("kurz"|"lang"|null)` vor dem Umschlag vor der Vorgabe "lang".
+  let CANYON_ROUTE_EXPLIZIT=null;
+  function canyonRouteWaehlen(){
+    if(CANYON_ROUTE_EXPLIZIT)return CANYON_ROUTE_EXPLIZIT;
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.climbingRoute;
+    return f==="kurz"?"kurz":"lang";
   }
   // ZEITFAHREN-STRECKE JE SAISON (28.11., docs/design/zeitfahren-laenger-28-11.md). Chris 27.11.: „beim time trial koennten die
   // strecken noch was laenger werden und die zeitabstaende wo die spieler starten damit man mehr fokus auf einzelne hat“.
@@ -55492,7 +56715,7 @@
   const tkKursF=()=>BA().kursF||1;
   // Breite der Welt des Takeshi-Kurses (Kurs weit: 2,2 W; sonst W) -- Kamera-Klemme, Boden und Boden-Cache lesen sie.
   const tkWeltW=()=>W*(BA().weltF||1);
-  const bahnMaxT=()=>90*tkKursF();
+  const bahnMaxT=()=>90*tkKursF()*(bahnCanyonLang?4:1);
   function bauSpurt(saat){
     // TAKESHI-KURS (29.11., s. TK_KURS_KONSTANTE): VOR dem ersten BA() dieses Rennens (Kurswahl, Stationen, Route lesen es schon).
     bahnTkKurs=bahnDisc==="takeshis-castle"?takeshiKursWaehlen():TK_KURS_KONSTANTE.alt;
@@ -55994,6 +57217,7 @@
     // Im Format "standard" bleibt `bahnCanyonAktiv` false und bauSpurt() endet hier bit-identisch zum Stand vor
     // dem Canyon-Bau (Fingerabdruck-Zeilen `spiele climbing/standard`).
     bahnCanyonAktiv=!!(art.climbing&&climbingFormatWaehlen()==="canyon");
+    bahnCanyonLang=bahnCanyonAktiv&&canyonRouteWaehlen()==="lang";
     CANYON=null;
     if(bahnCanyonAktiv)baueCanyon();
   }
@@ -57552,7 +58776,7 @@
     tempo:3.0,                 // Welt-Sekunden je Simulationssekunde
     sockel:0.25, spanne:1.30,  // v = basis * (sockel + spanne * Kanal/100); Spanne traegt die Rangtreue
     formStreu:0.03,            // Tagesform je Kletterer +-3 %
-    basis:{boden:60,wand:25,kamin:23,band:44,block:34,dach:31,lippe:28,grat:40,bruecke:26,leiter:36},
+    basis:{boden:60,wand:25,kamin:23,band:44,block:34,dach:31,lippe:28,grat:40,bruecke:26,leiter:36,abstieg:40},
     // TEMPO-STELLEN (boden, band, block, grat) tragen Zug/Umsetzen/Ausdauertempo; KLETTER-STELLEN
     // (wand, kamin, dach, lippe, leiter, bruecke) tragen Kraftausdauer/Griff/Kraftzug/Zaehigkeit/Kopf
     // und das Wegprofil -- Tempo zaehlt dort nicht (Chris 18.11.: "schnelligkeit und agilitaet hilft
@@ -57567,10 +58791,11 @@
       dach:   {WUCHT:.45, STEHEN:.3, ROBUST:.25},
       lippe:  {WUCHT:.5, STEHEN:.3, GLEICHGEWICHT:.2},
       bruecke:{GLEICHGEWICHT:.45, TECHNIK:.35, STEHEN:.2},
-      leiter: {STEHEN:.4, ROBUST:.4, GLEICHGEWICHT:.2}
+      leiter: {STEHEN:.4, ROBUST:.4, GLEICHGEWICHT:.2},
+      abstieg:{GLEICHGEWICHT:.4, ROBUST:.3, STEHEN:.3}   // nur die lange Route (Abseilen zwischen den Gebieten)
     },
     ausdauerMix:{ROBUST:.4, STEHEN:.35, ENDTEMPO:.25},   // Puste-Zehrung (1,5 - Ausdauer/100)
-    zehr:{boden:0,wand:.030,kamin:.012,band:.011,block:.03,dach:.062,lippe:.058,grat:.008,bruecke:.006,leiter:.030},
+    zehr:{boden:0,wand:.030,kamin:.012,band:.011,block:.03,dach:.062,lippe:.058,grat:.008,bruecke:.006,leiter:.030,abstieg:-.05},   // abstieg < 0: Abseilen erholt
     leerAb:0.3, leerBoden:0.5,                           // unter 30 % Puste langsamer, bis 50 %
     rastRate:0.135,
     rast:[{x:470,schwelle:.52,auf:.8},{x:1180,schwelle:.50,auf:.8,kraftSchwelle:.86,kraftAuf:.97}],
@@ -57607,49 +58832,77 @@
     if(o)Object.assign(s,o);
     return s;
   }
-  function canyonKopf(K){
-    const {BAND,BODEN}=CANYON_WELT, P=[];
-    if(K.kamin){
-      P.push(canyonSeg(K.sx,BODEN,342,BODEN,"boden"));
-      P.push(canyonSeg(342,BODEN,346,BAND,"kamin",{marke:"band",kaminStart:true}));
-      P.push(canyonSeg(346,BAND,720,BAND,"band"));
+  // LANGE ROUTE (30.11., docs/design/climbing-lange-route-30-11.md): drei Gebiete (Canyon, Eisfall, Halle) nebeneinander. Gebiet g liegt in
+  // der Motor-Welt um g*DX nach rechts, im Bild um g*IX (Wand 792 + Luecke 100). Zwischen den Gebieten: Seilbruecke oben ueber die Luecke,
+  // dann Abseilen an der linken Kante des naechsten Gebiets (erholt die Puste), dann Anlauf zur eigenen Linie. Gebiet 0 ist die
+  // Canyon-Wand wie bisher; die Gebiete 1 und 2 spiegeln ihren Aufbau (Band, Engstelle, Gabelung in drei Wege, Grat) auf eigener Wand.
+  const CANYON_LANG={DX:1700, IX:892, N:3, bruekLen:330, abseilLen:440};
+  const CANYON_GEBIET_NAME=["Canyon","Eisfall","Halle"];
+  // Startlinie eines Kletterers in den Gebieten 2 und 3 (Motor-x im Gebiet): Kamin links, Wand rechts, jeder eine eigene Linie.
+  const canyonLaneSx=(K,kamin)=>kamin?228+K.laneIdx*Math.min(22,110/Math.max(1,K.laneN-1)):405+K.laneIdx*Math.min(30,300/Math.max(1,K.laneN-1));
+  function canyonKopf(K,g,weg){
+    g=g||0;
+    const {BAND,BODEN}=CANYON_WELT, P=[], mx=g*CANYON_LANG.DX, g1=g>0;
+    const mk=(n)=>g1?undefined:n, o=(x)=>Object.assign(x,g1?{gs:g}:{});
+    const kamin=g1?(CANYON_P.kaminStart&&weg==="technik"):K.kamin;
+    const sx=g1?canyonLaneSx(K,kamin):K.sx;
+    // Gebiete 2 und 3: Abseilen bis zum Boden, Anlauf zur eigenen Linie, Einstieg (Wand oder Kamin) wie im Canyon.
+    if(g1)P.push(canyonSeg(mx+200,BODEN,mx+(kamin?342:sx),BODEN,"boden",{ueb:1,gs:g}));
+    if(kamin){
+      if(!g1)P.push(canyonSeg(sx,BODEN,342,BODEN,"boden"));
+      P.push(canyonSeg(mx+342,BODEN,mx+346,BAND,"kamin",o({marke:mk("band"),kaminStart:true})));
+      P.push(canyonSeg(mx+346,BAND,mx+720,BAND,"band",o({})));
     } else {
-      P.push(canyonSeg(K.sx,BODEN,K.sx,BAND,"wand",{crux:.5,marke:"band"}));
-      P.push(canyonSeg(K.sx,BAND,720,BAND,"band"));
+      P.push(canyonSeg(mx+sx,BODEN,mx+sx,BAND,"wand",o({crux:.5,marke:mk("band")})));
+      P.push(canyonSeg(mx+sx,BAND,mx+720,BAND,"band",o({})));
     }
-    P.push(canyonSeg(720,BAND,762,318,"block",{eng:1}));
-    P.push(canyonSeg(762,318,802,BAND,"block",{marke:"eng"}));
-    P.push(canyonSeg(802,BAND,915,BAND,"band",{gabel:1}));
+    P.push(canyonSeg(mx+720,BAND,mx+762,318,"block",o({eng:g+1})));
+    P.push(canyonSeg(mx+762,318,mx+802,BAND,"block",o({marke:mk("eng")})));
+    P.push(canyonSeg(mx+802,BAND,mx+915,BAND,"band",o(g1?{}:{gabel:1})));
     return P;
   }
-  function canyonSchwanz(weg){
-    const {BAND,GIPFEL}=CANYON_WELT, P=[], w={weg};
+  function canyonSchwanzG(weg,g){
+    const {BAND,GIPFEL}=CANYON_WELT, P=[], mx=g*CANYON_LANG.DX, g1=g>0, w={weg};
+    const mk=(n)=>g1?undefined:n, o=(x)=>Object.assign(x,g1?{gs:g}:{});
+    const sg=(ax,ay,bx,by,typ,opt)=>canyonSeg(mx+ax,ay,mx+bx,by,typ,o(opt||{}));
     if(weg==="kraft"){
-      P.push(canyonSeg(915,BAND,1180,BAND,"band",{nische:1}));
-      P.push(canyonSeg(1180,BAND,1180,228,"wand",w));
-      P.push(canyonSeg(1180,228,1014,206,"dach",w));
-      P.push(canyonSeg(1014,206,998,150,"lippe",{probe:"lippe",weg}));
-      P.push(canyonSeg(998,150,1040,84,"lippe",w));
-      P.push(canyonSeg(1040,84,1075,60,"grat",{marke:"grat"}));
+      P.push(sg(915,BAND,1180,BAND,"band",g1?{}:{nische:1}));
+      P.push(sg(1180,BAND,1180,228,"wand",w));
+      P.push(sg(1180,228,1014,206,"dach",w));
+      P.push(sg(1014,206,998,150,"lippe",{probe:"lippe",weg}));
+      P.push(sg(998,150,1040,84,"lippe",w));
+      P.push(sg(1040,84,1075,60,"grat",{marke:mk("grat")}));
     } else if(weg==="technik"){
-      P.push(canyonSeg(915,BAND,911,205,"kamin",{schluessel:1,weg}));
-      P.push(canyonSeg(911,205,915,104,"kamin",w));
-      P.push(canyonSeg(915,104,886,52,"wand",w));
-      P.push(canyonSeg(886,52,1062,58,"bruecke",{probe:"bruecke",weg}));
-      P.push(canyonSeg(1062,58,1075,60,"grat",{marke:"grat"}));
+      P.push(sg(915,BAND,911,205,"kamin",g1?{weg}:{schluessel:1,weg}));
+      P.push(sg(911,205,915,104,"kamin",w));
+      P.push(sg(915,104,886,52,"wand",w));
+      P.push(sg(886,52,1062,58,"bruecke",{probe:"bruecke",weg}));
+      P.push(sg(1062,58,1075,60,"grat",{marke:mk("grat")}));
     } else {
-      P.push(canyonSeg(915,BAND,1512,BAND,"band"));
-      P.push(canyonSeg(1512,BAND,1516,186,"wand",{schluessel:1,weg}));
-      P.push(canyonSeg(1516,186,1512,64,"leiter",w));
-      P.push(canyonSeg(1512,64,1420,34,"grat",{marke:"grat"}));
-      P.push(canyonSeg(1420,34,GIPFEL.x+10,GIPFEL.y,"grat"));
+      P.push(sg(915,BAND,1512,BAND,"band"));
+      P.push(sg(1512,BAND,1516,186,"wand",g1?{weg}:{schluessel:1,weg}));
+      P.push(sg(1516,186,1512,64,"leiter",w));
+      P.push(sg(1512,64,1420,34,"grat",{marke:mk("grat")}));
+      P.push(sg(1420,34,GIPFEL.x+10,GIPFEL.y,"grat"));
     }
     if(weg!=="ausdauer"){
-      P.push(canyonSeg(1075,60,1200,46,"grat"));
-      P.push(canyonSeg(1200,46,GIPFEL.x-10,GIPFEL.y,"grat"));
+      P.push(sg(1075,60,1200,46,"grat"));
+      P.push(sg(1200,46,GIPFEL.x-10,GIPFEL.y,"grat"));
     }
     // Dach und Lippe sind die Schluesselstelle des Kraftwegs (fuer den Wegwechsel an der Gabel).
-    for(const s of P)if(weg==="kraft"&&(s.typ==="dach"||s.typ==="lippe"))s.schluessel=1;
+    if(!g1)for(const q of P)if(weg==="kraft"&&(q.typ==="dach"||q.typ==="lippe"))q.schluessel=1;
+    return P;
+  }
+  // Uebergang zum Gebiet g: Seilbruecke oben (Gleichgewichtsprobe), dann Abseilen an der linken Kante bis zum Boden.
+  function canyonUebergang(letzt,g){
+    const {BODEN}=CANYON_WELT, mx=g*CANYON_LANG.DX;
+    return [canyonSeg(letzt.bx,letzt.by,mx+200,40,"bruecke",{probe:"bruecke",ueb:1,reset:1,gs:g,len:CANYON_LANG.bruekLen,marke:"bruecke"+g}),
+      canyonSeg(mx+200,40,mx+200,BODEN,"abstieg",{ueb:1,gs:g,len:CANYON_LANG.abseilLen,marke:"geb"+(g+1)})];
+  }
+  function canyonSchwanz(weg,K){
+    let P=canyonSchwanzG(weg,0);
+    if(bahnCanyonLang&&K)for(let g=1;g<CANYON_LANG.N;g++)
+      P=P.concat(canyonUebergang(P[P.length-1],g),canyonKopf(K,g,weg),canyonSchwanzG(weg,g));
     return P;
   }
   function canyonVermessen(K){
@@ -57668,7 +58921,10 @@
   // fuer die Kletterer der Seite 0 an, um zu messen, wie stark er die Zeit traegt. Im Spiel nie gesetzt.
   const canyonSk=(u,k)=>(u[k]||0)+((CANYON_P.diagPlus&&u.seite===0&&CANYON_P.diagPlus[k])||0);
   const canyonKanal=(u,mix)=>{ let a=0; for(const k in mix)a+=mix[k]*canyonSk(u,k); return a; };
-  const canyonInBucht=(x)=>CANYON_P.buchten.some(b=>x>=b[0]&&x<=b[1]);
+  const canyonInBucht=(x)=>{ const lx=x>=CANYON_LANG.DX?x-Math.floor(x/CANYON_LANG.DX)*CANYON_LANG.DX:x; return CANYON_P.buchten.some(b=>lx>=b[0]&&lx<=b[1]); };
+  // Rastpunkte der Route: kurz = die zwei am Band; lang = diese zwei in jedem der drei Gebiete (Schluessel `ri` je Punkt und Gebiet).
+  const canyonRastListe=()=>{ const L=[], n=bahnCanyonLang?CANYON_LANG.N:1;
+    for(let g=0;g<n;g++)CANYON_P.rast.forEach((R,r)=>L.push({R,r,x:R.x+g*CANYON_LANG.DX,ri:g*2+r})); return L; };
 
   // SEILSCHAFTEN AUS DER EINSATZLISTE (Chris 18.11., Frage 9: "die slots in der einsatzliste"):
   // benachbarte Slots eines Teams bilden eine Seilschaft. 6 -> 2+2+2, 5 -> 3+2, 4 -> 2+2,
@@ -57726,6 +58982,8 @@
     const kaminAbst=Math.min(22,110/Math.max(1,kaminListe.length-1));
     wandListe.forEach((u,i)=>{ Z.K.set(u.id,{sx:405+i*wandAbst, kamin:false}); });
     kaminListe.forEach((u,i)=>{ Z.K.set(u.id,{sx:228+i*kaminAbst, kamin:true}); });
+    // Linie je Kletterer in den Gebieten 2 und 3 (lange Route): Reihenfolge der Startaufstellung
+    { const alleK=[...wandListe,...kaminListe]; alleK.forEach((u,i)=>{ const K=Z.K.get(u.id); K.laneIdx=i; K.laneN=alleK.length; }); }
     for(const S of Z.S)S.m.forEach((u,k)=>{
       const K=Z.K.get(u.id);
       Object.assign(K,{u, seil:S, weg:S.weg, eigen:wege.reduce((b,w)=>canyonKanal(u,P.wegProfil[w])>canyonKanal(u,P.wegProfil[b])?w:b,"ausdauer"),
@@ -57734,7 +58992,7 @@
         vorstieg:false, ziel:null, splits:{}, versuche:0, x:K.sx, y:BODEN, wartet:false, schritt:0, schub:0,
         schiebt:0, hilfeCd:0, zuege:0, rangelN:0, warteLauf:0, warteSumme:0, engWarte:0, gegner:null,
         nachRangel:null, rasten:{}, gegeben:0, bekommen:0, gewechselt:0, obenrum:false, wegStart:S.weg});
-      K.pfad=canyonKopf(K).concat(canyonSchwanz(K.weg)); canyonVermessen(K);
+      K.pfad=canyonKopf(K,0,K.weg).concat(canyonSchwanz(K.weg,K)); canyonVermessen(K);
     });
     for(const u of LAEUFER){ u.pos=0; u.hoch=0; }
   }
@@ -57766,9 +59024,9 @@
     } else feedRoutine(K.u.seite,text);
   }
   function canyonObenrum(K){
-    const {BAND}=CANYON_WELT;
-    K.pfad.splice(K.si+1,3,canyonSeg(720,BAND,738,296,"wand"),canyonSeg(738,296,808,296,"block"),
-      canyonSeg(808,296,828,BAND,"wand",{marke:"eng"}),canyonSeg(828,BAND,915,BAND,"band",{gabel:1}));
+    const {BAND}=CANYON_WELT, mx=K.pfad[K.si].bx-720, g1=mx>0, gx=g1?{gs:Math.round(mx/CANYON_LANG.DX)}:{};
+    K.pfad.splice(K.si+1,3,canyonSeg(mx+720,BAND,mx+738,296,"wand",gx),canyonSeg(mx+738,296,mx+808,296,"block",gx),
+      canyonSeg(mx+808,296,mx+828,BAND,"wand",g1?gx:{marke:"eng"}),canyonSeg(mx+828,BAND,mx+915,BAND,"band",g1?gx:{gabel:1}));
     canyonVermessen(K); K.obenrum=true; CANYON.zaehler.obenrum++;
   }
   function canyonUmplanen(K,weg,grund){
@@ -57780,12 +59038,12 @@
     for(const k of betroffen){
       if(grund==="leer"){
         // an der Nische: das Band laeuft zur Flanke weiter
-        k.pfad=k.pfad.slice(0,k.si).concat(canyonSchwanz("ausdauer"));
+        k.pfad=k.pfad.slice(0,k.si).concat(canyonSchwanz("ausdauer",k));
         k.pfad[k.si]=canyonSeg(k.x,CANYON_WELT.BAND,1512,CANYON_WELT.BAND,"band");
         k.d=0;
       } else {
         const gi=canyonGabelIdx(k);
-        k.pfad=k.pfad.slice(0,gi+1).concat(canyonSchwanz(weg));
+        k.pfad=k.pfad.slice(0,gi+1).concat(canyonSchwanz(weg,k));
       }
       canyonVermessen(k); k.weg=weg; k.gewechselt++;
     }
@@ -57860,7 +59118,7 @@
           K.aussen=null; K.aussenFrei=false; K.vorstieg=false;
         } else { if(!K.vorstieg)zehr*=2.4; v*=1.04; }
       }
-      if(s.typ==="grat"||s.typ==="boden")vorn=null;   // Tempo-Stellen ohne Stau (W5)
+      if(s.typ==="grat"||s.typ==="boden"||s.ueb||s.typ==="abstieg")vorn=null;   // Tempo-Stellen ohne Stau (W5); Uebergaenge der langen Route auch
       if(!K.aussen&&vorn&&luecke<P.folge){
         const vv=vorn.pause>0?0:canyonTempo(vorn,vorn.pfad[vorn.si]);
         const bucht=s.typ==="band"&&canyonInBucht(K.x)&&canyonInBucht(K.x+60);
@@ -57898,15 +59156,15 @@
       // ---- Rastnische: wer leer gepumpt ist, nimmt statt des Dachs das Band weiter (Wegwechsel) ----
       // (so leer, dass selbst die laengste Rast nicht ueber die Lippe reicht: Rast bringt hoechstens
       // 2,8 s x rastRate). Steht vor der Rast-Pruefung, damit er nicht erst rastet und dann wechselt.
-      if(s.nische&&K.weg==="kraft"&&K.res<P.wechselLeer&&!K.leerGewechselt&&K.x+v*dtw>=1170){
+      if(s.nische&&K.weg==="kraft"&&K.res<P.wechselLeer&&!K.leerGewechselt&&K.x+v*dtw>=s.bx-10){
         K.leerGewechselt=true; K.rasten[1]=true; canyonUmplanen(K,"ausdauer","leer"); canyonOrt(K); continue;
       }
       // ---- Rastpunkte am Band (W3: Rastende stehen neben der Linie) ----
-      if(s.typ==="band"&&!K.aussen)P.rast.forEach((R,r)=>{
+      if(s.typ==="band"&&!K.aussen)canyonRastListe().forEach(({R,r,x:rx,ri})=>{
         const kraft=r===1&&K.weg==="kraft"&&R.kraftSchwelle!=null;
         const sw=kraft?R.kraftSchwelle:R.schwelle;
-        if(K.x<R.x&&K.x+v*dtw>=R.x&&K.res<sw&&!K.rasten[r]&&K.pause<=0){
-          K.rasten[r]=true; Z.zaehler.rast++;
+        if(K.x<rx&&K.x+v*dtw>=rx&&K.res<sw&&!K.rasten[ri]&&K.pause<=0){
+          K.rasten[ri]=true; Z.zaehler.rast++;
           K.pause=Math.max(1.4,Math.min(2.8,((kraft?R.kraftAuf:R.auf)-K.res)/P.rastRate)); K.zustand="rast";
           canyonMelde("rast",K,K.u.n+" schüttelt am Rastpunkt aus");
         }
@@ -57942,7 +59200,7 @@
         if(n.eng&&!s.eng){
           let schlange=0;
           for(const o of alle){ if(o===K||o.ziel!=null)continue;
-            if(o.pfad[o.si].eng)frei=false; else if(o.wartet&&o.pfad[o.si].bx===720)schlange++; }
+            if(o.pfad[o.si].eng===n.eng)frei=false; else if(o.wartet&&o.pfad[o.si].bx===n.ax)schlange++; }
           if(!frei){
             K.engWarte+=dtw;
             if((K.engWarte>P.engDeckel||schlange>=1)&&K.res>.15){
@@ -57954,7 +59212,7 @@
         if(frei&&n.id!==s.id&&!n.eng){
           for(const o of alle){ if(o===K||o.ziel!=null)continue; const so=o.pfad[o.si]; if(so.id!==n.id)continue;
             if(n.typ==="band"){ if(Math.abs(o.x-n.ax)<P.eintrittBand&&!o.aussen)frei=false; }
-            else if(n.typ!=="grat"&&o.d<P.eintritt)frei=false; }
+            else if(n.typ!=="grat"&&!n.ueb&&o.d<P.eintritt)frei=false; }
         }
         if(frei&&s.gabel){
           // W4: ist die Schluesselstelle des eigenen Wegs belegt und steht dort jemand, wechselt
@@ -57967,6 +59225,7 @@
           }
           if(!K.splits.gabel){ K.splits.gabel=rennT; canyonMelde("weg",K,u.n+" nimmt den "+CANYON_WEG_NAME[K.weg]); }
         }
+        if(frei&&n.reset){ K.p_bruecke=false; K.p_lippe=false; K.versuche=0; K.cruxDurch=false; K.gestuerzt=false; K.wackel=false; }
         if(frei&&n.probe&&!K["p_"+n.probe]){
           if(n.probe==="lippe"){
             const pl=Math.max(.04,Math.min(.62,P.lippeBasis-canyonSk(u,"WUCHT")/150+(.42-K.res)*.7-K.versuche*.3));
@@ -57991,6 +59250,7 @@
       const aus=canyonKanal(u,P.ausdauerMix);
       const planZehr=Math.pow((canyonAnteil(K)>=(u.ab??0)?1:(u.tempo||1))/0.93,2);
       K.res=Math.max(.05,K.res-zehr*Math.max(.3,1.5-aus/100)*planZehr*dtw*(K.wartet?.25:1));
+      if(zehr<0&&K.res>1)K.res=1;
       if(!K.wartet)K.schritt+=v*dtw;
       if(K.wartet){ wj++; K.warteLauf+=dtw; K.warteSumme+=dtw; if(K.warteLauf>Z.laengste)Z.laengste=K.warteLauf;
         const ort=s.typ+"@"+Math.round(s.bx); Z.warteOrt[ort]=(Z.warteOrt[ort]||0)+dtw; }
@@ -58004,7 +59264,7 @@
       u.reserve=K.res*u.reserveMax; u.leer=K.res<P.leerAb;
     }
     Z.warteJetzt=wj; if(wj>Z.warteMax){ Z.warteMax=wj; Z.warteMaxT=rennT; Z.warteMaxOrte=alle.filter(K=>K.wartet).map(K=>{ const q=K.pfad[K.si]; return q.typ+"@"+Math.round(q.bx); }); } if(wj>=3)Z.warteDreiSek+=dt; if(wj>=4)Z.warteVierSek+=dt;
-    if(rennFertig.length>=LAEUFER.length||rennT>P.deckelSek){
+    if(rennFertig.length>=LAEUFER.length||rennT>P.deckelSek*(bahnCanyonLang?4:1)){
       for(const K of alle)if(K.ziel==null){
         // Sicherheitsdeckel: aus dem Fortschritt hochgerechnete Zielzeit (wie im Standard nach #1617)
         const u=K.u, p=Math.max(0.05,canyonAnteil(K));
@@ -60244,7 +61504,8 @@
     "1200,46":[586,20], "1328,14":[628,16], "1348,14":[652,16],   // Gipfelgrat zur Glocke
     "911,205":[401,196], "915,104":[399,96], "886,52":[384,56],   // Technikweg: Spalt zwischen den Tuermen
     "1062,58":[516,52],                                           // Seilbruecke
-    "1516,186":[771,206], "1512,64":[770,72], "1420,34":[724,24]  // Ausdauerweg: Flanke, Leiter, Grat
+    "1516,186":[771,206], "1512,64":[770,72], "1420,34":[724,24], // Ausdauerweg: Flanke, Leiter, Grat
+    "200,40":[100,36]                                              // lange Route: Bruecken-Ende / Abseil-Kopf an der linken Kante des Gebiets
   };
   const canyonBandX=(x)=>{
     const T=CANYON_BAND_X;
@@ -60253,11 +61514,16 @@
     return T[T.length-1][1];
   };
   function canyonBildPunkt(x,y){
-    if(y===CANYON_WELT.BAND)return [canyonBandX(x),CANYON_BILD.BAND];
-    if(y===CANYON_WELT.BODEN)return [canyonBandX(x),CANYON_BILD.FUSS];
+    // Gebiet g der langen Route: dieselbe Tabelle, um g*IX nach rechts (Motor-x ab DX*g)
+    let ix=0;
+    if(x>=CANYON_LANG.DX){ const g=Math.floor(x/CANYON_LANG.DX); x-=g*CANYON_LANG.DX; ix=g*CANYON_LANG.IX; }
+    if(y===CANYON_WELT.BAND)return [canyonBandX(x)+ix,CANYON_BILD.BAND];
+    if(y===CANYON_WELT.BODEN)return [canyonBandX(x)+ix,CANYON_BILD.FUSS];
     const a=CANYON_ANKER[Math.round(x)+","+Math.round(y)];
-    return a||[x/2,y*0.5];
+    return a?[a[0]+ix,a[1]]:[x/2+ix,y*0.5];
   }
+  // Breite der Bildwelt: eine Wand (kurz) oder drei Waende mit Luecke (lang)
+  const canyonWeltB=()=>bahnCanyonLang?CANYON_LANG.IX*(CANYON_LANG.N-1)+CANYON_BILD.B:CANYON_BILD.B;
   const canyonBildCache=new WeakMap();   // Kante -> [Bildanfang, Bildende] (nur Anzeige, kein Feld an der Kante)
   // gebuchter Ort einer Figur im Wandbild + Richtung der Kante (Bildpixel)
   function canyonBildOrt(K){
@@ -60271,6 +61537,22 @@
   const CANYON_REQUISITEN=["canyon_glocke","canyon_seilbruecke","canyon_strickleiter","canyon_rastpodest_schraeg","canyon_wegweiser",
     "canyon_startbogen","canyon_kiefer","canyon_griffe_rot","canyon_griffe_blau","canyon_griffe_gelb",
     "fx-climbing-kreide-lite","fx-climbing-steinschlag-lite","fx-climbing-glocke-lite"];
+  // Die drei Gebiete der langen Route: Canyon (Satz 0, die bisherigen Bilder), Eisfall, Halle. Nur vorhandene PixelLab-Kulissen und
+  // -Requisiten (30.11.: keine neuen Bestellungen); je Satz die Namen im canyonBild-Speicher, fehlende Teile fallen auf Satz 0 zurueck.
+  const CANYON_SAETZE=[
+    {name:"Canyon", wand:"wand", pano:"panorama", reihe:"reihe_e3", vorn:"vordergrund", fuss:"wandfuss", start:"canyon_startbogen", wegw:"canyon_wegweiser",
+      rast:"canyon_rastpodest_schraeg", leiter:"canyon_strickleiter", bruecke:"canyon_seilbruecke", baum:"canyon_kiefer",
+      griffe:{kraft:"canyon_griffe_rot",technik:"canyon_griffe_blau",ausdauer:"canyon_griffe_gelb"}},
+    {name:"Eisfall", wand:"e1_wand", pano:"e1_panorama", reihe:"e1_reihe_e3", vorn:"e1_vordergrund", fuss:"e1_wandfuss", start:"eisfall_startbogen", wegw:"eisfall_wegweiser",
+      rast:"eisfall_rastpodest", leiter:"eisfall_leiter", bruecke:"eisfall_aluleiter_bruecke", baum:"eisfall_tanne",
+      griffe:{kraft:"eisfall_griffe_rot",technik:"eisfall_griffe_blau",ausdauer:"eisfall_griffe_gelb"}},
+    {name:"Halle", wand:"h2_wand", pano:"h2_panorama", reihe:"h2_reihe_e3", vorn:"h2_vordergrund", fuss:null, start:"halle_startbogen", wegw:"halle_wegweiser",
+      rast:"halle_rastpodest", leiter:"halle_leiter", bruecke:"halle_haengebruecke", baum:null,
+      griffe:{kraft:"halle_griffe_rot",technik:"halle_griffe_blau",ausdauer:"halle_griffe_gelb"}}];
+  const CANYON_KULISSE_LANG=[["e1_","climbing-eisfall/"],["h2_","climbing-halle/"]];
+  const CANYON_REQUISITEN_LANG=["eisfall_startbogen","eisfall_wegweiser","eisfall_rastpodest","eisfall_leiter","eisfall_aluleiter_bruecke","eisfall_tanne",
+    "eisfall_griffe_rot","eisfall_griffe_blau","eisfall_griffe_gelb","halle_startbogen","halle_wegweiser","halle_rastpodest","halle_leiter","halle_haengebruecke",
+    "halle_griffe_rot","halle_griffe_blau","halle_griffe_gelb"];
   const canyonBild={};
   let canyonBilderGeladen=false;
   function canyonBilderLaden(){
@@ -60279,6 +61561,12 @@
     let k="/sprites/kulissen/climbing-canyon/", r="/sprites/arena/climbing/";
     try{ k=new URL("../sprites/kulissen/climbing-canyon/",ENGINE_BILD_BASIS).href; r=new URL("../sprites/arena/climbing/",ENGINE_BILD_BASIS).href; }catch(e){}
     for(const n of CANYON_KULISSE){ const im=new Image(); im.src=k+n+".png"; canyonBild[n]=im; }
+    for(const [pre,ordner] of CANYON_KULISSE_LANG){
+      let kk=k.replace("climbing-canyon/",ordner);
+      for(const n of CANYON_KULISSE){ const im=new Image(); im.src=kk+n+".png"; canyonBild[pre+n]=im; }
+      { const im=new Image(); im.src=kk+"wandfuss.png"; canyonBild[pre+"wandfuss"]=im; }
+    }
+    for(const n of CANYON_REQUISITEN_LANG){ const im=new Image(); im.src=r+n+".png"; canyonBild[n]=im; }
     for(const n of CANYON_REQUISITEN){ const im=new Image(); im.src=r+n+".png"; canyonBild[n]=im; }
   }
   const canyonDa=(n)=>{ const im=canyonBild[n]; return !!im&&im.complete&&im.naturalWidth>0; };
@@ -60300,6 +61588,8 @@
   }
   // Ziel-Aufstellung auf dem Grat: Reihenfolge der Glocke, links und rechts der Glocke
   const CANYON_GLOCKE=[640,16];
+  // Die Glocke steht auf dem Grat des letzten Gebiets (lange Route) bzw. der einen Wand (kurz).
+  const canyonGlocke=()=>[CANYON_GLOCKE[0]+(bahnCanyonLang?(CANYON_LANG.N-1)*CANYON_LANG.IX:0),CANYON_GLOCKE[1]];
   function canyonSicht(K,uz){
     const B=canyonBildOrt(K), s=B.s, ux=B.ux, uy=B.uy;
     // Weglaenge in Bildpixeln fuer den Ruck-Takt (der Motor zaehlt in Mockup-Pixeln)
@@ -60308,7 +61598,7 @@
     const id=K.u.id, w=Math.sin(uz*9+id);
     if(K.zustand==="ziel"){
       const k=(K.rang||1)-1, seite=k%2?1:-1, platz=Math.floor(k/2)+1;
-      o.x=CANYON_GLOCKE[0]+seite*(18+platz*17); o.y=CANYON_GLOCKE[1]+(seite<0?Math.min(14,platz*2.5):Math.min(10,platz*1.5));
+      const GL=canyonGlocke(); o.x=GL[0]+seite*(18+platz*17); o.y=GL[1]+(seite<0?Math.min(14,platz*2.5):Math.min(10,platz*1.5));
       o.bild="south"; o.dy=-Math.abs(Math.sin(uz*6+id))*4; o.hy=o.y-24; return o;
     }
     if(K.zustand==="rutsch"||K.zustand==="sturz"){
@@ -60331,6 +61621,9 @@
       case "boden": case "grat":
         o.bild="walk-east"; o.fr=Math.floor(K.schritt/4); o.spiegel=ux<0; o.dy=-1;
         o.rot=Math.atan2(uy,Math.abs(ux))*(ux<0?-1:1)*.5; break;
+      case "abstieg":
+        // Abseilen (lange Route): frontal am Seil, langsam pendelnd, Fuesse stossen sich von der Wand ab
+        o.bild="south"; o.rot=Math.sin(uz*3.2+id)*.07; o.dy=Math.abs(Math.sin(uz*5+id))*2-3; o.hang=true; o.hy=o.y-30; return o;
       case "bruecke": {
         o.bild="walk-east"; o.fr=Math.floor(K.schritt/5);
         o.y+=Math.sin(B.f*Math.PI)*8-2; o.dy=Math.sin(uz*8+id)*1.5;
@@ -60424,7 +61717,7 @@
       for(let q=0;q<2;q++){ const ox=mx+hx*(10+q*6+((uz*20)%6)); ctx.beginPath(); ctx.moveTo(ox,my+24); ctx.lineTo(ox-hx*4,my+20); ctx.lineTo(ox-hx*4,my+28); ctx.fill(); }
     }
   }
-  const canyonTotaleZ=()=>H/(CANYON_BILD.H+150);
+  const canyonTotaleZ=()=>bahnCanyonLang?Math.min(H/(CANYON_BILD.H+150),W/(canyonWeltB()+260)):H/(CANYON_BILD.H+150);
   function canyonKamZiel(A){
     // KAMERA-MODI (Canyon live, 18.11.): Totale und Folgen vor der Regie (s. canyonKam unten). Reine Anzeige.
     if(canyonKam.modus==="totale")return canyonTotaleZiel();
@@ -60434,11 +61727,13 @@
       const K=CANYON.K.get(E[i].id); const p=K?canyonBildOrt(K):{x:E[i].x/2,y:E[i].y/2};
       return {x:p.x,y:p.y-22,z:1.75};
     }
-    const offen=LAEUFER.map(u=>CANYON.K.get(u.id)).filter(K=>K&&K.ziel==null).sort((a,b)=>canyonAnteil(b)-canyonAnteil(a)).slice(0,4);
-    if(!offen.length)return {x:CANYON_GLOCKE[0],y:CANYON_GLOCKE[1]+30,z:1.6};
+    let offen=LAEUFER.map(u=>CANYON.K.get(u.id)).filter(K=>K&&K.ziel==null).sort((a,b)=>canyonAnteil(b)-canyonAnteil(a)).slice(0,4);
+    // Lange Route: die Kamera folgt der Spitze, nicht allen vieren quer durch die Gebiete -- nur wer nahe beim Fuehrenden ist, kommt ins Bild
+    if(bahnCanyonLang&&offen.length>1){ const p0=canyonBildOrt(offen[0]); offen=offen.filter(K=>{ const p=canyonBildOrt(K); return Math.abs(p.x-p0.x)<=W/1.5&&Math.abs(p.y-p0.y)<=H/1.6; }); }
+    if(!offen.length)return {x:canyonGlocke()[0],y:canyonGlocke()[1]+30,z:1.6};
     let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
     for(const K of offen){ const p=canyonBildOrt(K); x0=Math.min(x0,p.x); x1=Math.max(x1,p.x); y0=Math.min(y0,p.y); y1=Math.max(y1,p.y); }
-    const zz=Math.max(canyonTotaleZ(),Math.min(1.7,Math.min(W/(x1-x0+300),H/(y1-y0+150))));
+    const zz=Math.max(bahnCanyonLang?1.0:canyonTotaleZ(),Math.min(1.7,Math.min(W/(x1-x0+300),H/(y1-y0+150))));
     return {x:(x0+x1)/2,y:(y0+y1)/2-24,z:zz};
   }
   function canyonFxZeichnen(A,dt){
@@ -60450,10 +61745,29 @@
       ctx.drawImage(im,(fr%sp)*cw,Math.floor(fr/sp)*ch,cw,ch,e.x-cw/2,e.y-ch/2,cw,ch);
       return true; });
   }
+  // Bild eines Gebiets-Satzes (Canyon/Eisfall/Halle); fehlt es (Halle ohne Wandfuss), nimmt der Canyon-Satz seinen Platz.
+  const canyonSatzBild=(g,teil)=>{ const n=CANYON_SAETZE[g][teil]; return (n&&canyonDa(n))?canyonBild[n]:null; };
+  // Requisit bodenbuendig mittig in Breite w (Hoehe im Seitenverhaeltnis) zeichnen
+  const canyonProp=(im,cx,unten,w)=>{ if(!im||!im.naturalWidth)return; const h=im.naturalHeight*w/im.naturalWidth; ctx.drawImage(im,cx-w/2,unten-h,w,h); };
+  // Gebiets-Anzeige des Fuehrenden fuer die Phase im HUD
+  const canyonGebietVon=(K)=>{ const q=K.pfad[Math.min(K.si,K.pfad.length-1)]; return q&&q.gs?q.gs:0; };
+  // Uebergaenge der langen Route zeichnen: Seilbruecke oben ueber die Luecke, Strickleiter links am naechsten Gebiet
+  function canyonUebergaengeZeichnen(){
+    for(let g=1;g<CANYON_LANG.N;g++){
+      const x0=(g-1)*CANYON_LANG.IX+652, y0=16, x1=g*CANYON_LANG.IX+100, y1=36;
+      const br=canyonSatzBild(g,"bruecke"), len=Math.hypot(x1-x0,y1-y0), n=Math.max(1,Math.round(len/(br?br.naturalWidth:160))), w=len/n, h=br?br.naturalHeight*w/br.naturalWidth:24;
+      ctx.save(); ctx.translate(x0,y0+4); ctx.rotate(Math.atan2(y1-y0,x1-x0));
+      for(let i=0;i<n;i++){ if(br)ctx.drawImage(br,i*w,-h*.4,w,h); else { ctx.fillStyle="#6b4a2b"; ctx.fillRect(i*w,0,w,4); } }
+      ctx.restore();
+      const le=canyonSatzBild(g,"leiter"), lx=x1, top=y1+6, bot=CANYON_BILD.FUSS-4;
+      ctx.strokeStyle="rgba(40,24,18,.55)"; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(lx-11,top); ctx.lineTo(lx-11,bot); ctx.moveTo(lx+11,top); ctx.lineTo(lx+11,bot); ctx.stroke();
+      if(le){ const lh=le.naturalHeight*(30/le.naturalWidth), m=Math.max(1,Math.round((bot-top)/lh)), eh=(bot-top)/m; for(let i=0;i<m;i++)ctx.drawImage(le,lx-15,top+i*eh,30,eh+1); }
+    }
+  }
   function zeichneCanyon(){
     if(!CANYON){ zeichneSpurt(); return; }
     canyonBilderLaden();
-    const A=canyonAnzeigeFuer(), WB=CANYON_BILD.B, WH=CANYON_BILD.H, BAND=CANYON_BILD.BAND, FUSS=CANYON_BILD.FUSS;
+    const A=canyonAnzeigeFuer(), WB=canyonWeltB(), WH=CANYON_BILD.H, BAND=CANYON_BILD.BAND, FUSS=CANYON_BILD.FUSS, LANG=bahnCanyonLang, NG=LANG?CANYON_LANG.N:1, IX=CANYON_LANG.IX;
     const uz=rennT*zeitFaktor();
     const dt=A.letzteUz==null?0:Math.max(0,Math.min(.1,uz-A.letzteUz)); A.letzteUz=uz;
     const roh=A.letzteUzRoh==null?1e9:uz-A.letzteUzRoh; A.letzteUzRoh=uz;
@@ -60470,7 +61784,7 @@
       const e=CANYON.ereignisse[A.gelesen++], K=CANYON.K.get(e.id), p=K?canyonBildOrt(K):{x:e.x/2,y:e.y/2};
       if(e.typ==="rangel"){ A.wackelBis=uz+0.45; for(let i=0;i<12;i++)A.teilchen.push({x:p.x+(Math.random()-.5)*16,y:p.y-4,vx:(Math.random()-.5)*40,vy:-8-Math.random()*16,g:50,t:0,l:.8,r:2.4,a:.6,f:"190,140,90",wachs:1}); }
       if(e.typ==="rutsch"||e.typ==="sturz"||e.typ==="fehlgriff")A.fx.push({art:"stein",x:p.x,y:p.y+10,t:0});
-      if(e.typ==="ziel"){ A.glocke.schwung=1; A.glocke.t=uz; A.wellen.push({r:8,a:.9}); A.fx.push({art:"glocke",x:CANYON_GLOCKE[0],y:CANYON_GLOCKE[1]-26,t:0}); }
+      if(e.typ==="ziel"){ A.glocke.schwung=1; A.glocke.t=uz; A.wellen.push({r:8,a:.9}); A.fx.push({art:"glocke",x:canyonGlocke()[0],y:canyonGlocke()[1]-26,t:0}); }
     }
     const z=A.kam.z;
     ctx.save();
@@ -60480,18 +61794,23 @@
     hg.addColorStop(0,"#3f6fb4"); hg.addColorStop(.45,"#8fb4d9"); hg.addColorStop(.75,"#f1c9a0"); hg.addColorStop(1,"#e7a274");
     ctx.fillStyle=hg; ctx.fillRect(0,0,W,H);
     // E1 Fernpanorama ueber die ganze Breite, weich gezogen, Parallax 0,08
+    // Gebiet der Kamera (lange Route: weiche Ueberblendung zwischen den Gebieten, sonst immer der Canyon)
+    const gKam=LANG?Math.max(0,Math.min(NG-1,(A.kam.x-396)/IX)):0, gA=Math.floor(gKam), gT=gKam-gA;
+    const gSaetze=LANG?(gT>0.02&&gA+1<NG?[[gA,1-gT*.0],[gA+1,gT]]:[[gA+(gT>.5?1:0),1]]):[[0,1]];
     if(canyonDa("panorama")){
       ctx.imageSmoothingEnabled=true; const pw=Math.max(W*1.2,400*z*2.2), ph=pw*224/400;
-      ctx.drawImage(canyonBild.panorama,W/2-pw/2-(A.kam.x-WB/2)*.08*z,H*.42-ph/2-(A.kam.y-300)*.06*z,pw,ph);
-      ctx.imageSmoothingEnabled=false;
+      for(const [gi,al] of gSaetze){ const pim=canyonSatzBild(gi,"pano")||canyonBild.panorama; ctx.globalAlpha=al;
+        ctx.drawImage(pim,W/2-pw/2-(A.kam.x-WB/2)*.08*z,H*.42-ph/2-(A.kam.y-300)*.06*z,pw,ph); }
+      ctx.globalAlpha=1; ctx.imageSmoothingEnabled=false;
     }
     const dg=ctx.createLinearGradient(0,H*.35,0,H); dg.addColorStop(0,"rgba(255,214,170,0)"); dg.addColorStop(1,"rgba(255,206,160,.5)");
     ctx.fillStyle=dg; ctx.fillRect(0,0,W,H);
     // E3 zweite Felsreihe (reihe_e3, 792 x 300), Parallax 0,45, links und rechts weitergefuehrt
     if(canyonDa("reihe_e3")){
-      const fz=z*.8, fx=W/2-(A.kam.x-WB/2)*.45*z, fy=H/2+(-60-A.kam.y)*z*.9;
-      ctx.imageSmoothingEnabled=true; ctx.globalAlpha=.9;
-      for(const i of [-1,0,1]){ ctx.save(); ctx.translate(fx+i*WB*fz,fy); if(i!==0)ctx.scale(-1,1); ctx.drawImage(canyonBild.reihe_e3,-WB*fz/2,0,WB*fz,300*fz); ctx.restore(); }
+      const RB=CANYON_BILD.B, fz=z*.8, fx=W/2-(A.kam.x-WB/2)*.45*z, fy=H/2+(-60-A.kam.y)*z*.9;
+      ctx.imageSmoothingEnabled=true;
+      for(const [gi,al] of gSaetze){ const rim=canyonSatzBild(gi,"reihe")||canyonBild.reihe_e3; ctx.globalAlpha=.9*al;
+        for(const i of (LANG?[-3,-2,-1,0,1,2,3]:[-1,0,1])){ ctx.save(); ctx.translate(fx+i*RB*fz,fy); if(i%2!==0)ctx.scale(-1,1); ctx.drawImage(rim,-RB*fz/2,0,RB*fz,300*fz); ctx.restore(); } }
       ctx.globalAlpha=1; ctx.imageSmoothingEnabled=false;
     }
     // Welt (Wandpixel)
@@ -60500,43 +61819,77 @@
     ctx.translate(W/2-A.kam.x*z+Math.sin(uz*61)*wk,H/2-A.kam.y*z+Math.cos(uz*53)*wk); ctx.scale(z,z);
     const bg=ctx.createLinearGradient(0,FUSS-4,0,FUSS+160); bg.addColorStop(0,"#b8672f"); bg.addColorStop(.25,"#8f4a24"); bg.addColorStop(1,"#3d1c14");
     ctx.fillStyle=bg; ctx.fillRect(-900,FUSS-2,WB+1800,300);
-    if(canyonDa("wand"))ctx.drawImage(canyonBild.wand,0,0,WB,WH);
-    else { ctx.fillStyle="#a8643a"; ctx.fillRect(0,20,WB,WH-20); }
-    if(canyonDa("wandfuss")){ ctx.drawImage(canyonBild.wandfuss,150,FUSS-50,400,57); ctx.drawImage(canyonBild.wandfuss,420,FUSS-44,400,57); }
+    for(let g=0;g<NG;g++){ const wim=canyonSatzBild(g,"wand")||(canyonDa("wand")?canyonBild.wand:null), ox=g*IX;
+      if(wim)ctx.drawImage(wim,ox,0,CANYON_BILD.B,WH);
+      else { ctx.fillStyle="#a8643a"; ctx.fillRect(ox,20,CANYON_BILD.B,WH-20); }
+      const fim=canyonSatzBild(g,"fuss")||(g===0?null:null);
+      if(g===0){ if(canyonDa("wandfuss")){ ctx.drawImage(canyonBild.wandfuss,150,FUSS-50,400,57); ctx.drawImage(canyonBild.wandfuss,420,FUSS-44,400,57); } }
+      else if(fim){ ctx.drawImage(fim,ox+150,FUSS-50,400,57); ctx.drawImage(fim,ox+420,FUSS-44,400,57); }
+    }
+    // FUGE zwischen den Waenden (lange Route): die Randstreifen beider Waende, gestreckt und nach innen abgedunkelt -- kein Panorama-Kasten in der Luecke
+    for(let g=1;g<NG;g++){
+      const lw=canyonSatzBild(g-1,"wand")||(canyonDa("wand")?canyonBild.wand:null), rw=canyonSatzBild(g,"wand")||(canyonDa("wand")?canyonBild.wand:null);
+      const gx=(g-1)*IX+CANYON_BILD.B, gb=IX-CANYON_BILD.B;
+      if(lw)ctx.drawImage(lw,CANYON_BILD.B-40,0,40,WH,gx,0,gb/2+1,WH);
+      if(rw)ctx.drawImage(rw,0,0,40,WH,gx+gb/2,0,gb/2,WH);
+      const fg=ctx.createLinearGradient(gx,0,gx+gb,0); fg.addColorStop(0,"rgba(18,10,16,.15)"); fg.addColorStop(.5,"rgba(18,10,16,.72)"); fg.addColorStop(1,"rgba(18,10,16,.15)");
+      ctx.fillStyle=fg; ctx.fillRect(gx,0,gb,WH);
+    }
+    // Weltenden (lange Route): Randstreifen der ersten und letzten Wand nach aussen gezogen und abgedunkelt
+    if(LANG){
+      const w0=canyonSatzBild(0,"wand")||(canyonDa("wand")?canyonBild.wand:null), w1=canyonSatzBild(NG-1,"wand")||(canyonDa("wand")?canyonBild.wand:null);
+      const e1=(NG-1)*IX+CANYON_BILD.B;
+      if(w0){ ctx.drawImage(w0,0,0,40,WH,-160,0,160,WH); const g0=ctx.createLinearGradient(-160,0,0,0); g0.addColorStop(0,"rgba(18,10,16,.85)"); g0.addColorStop(1,"rgba(18,10,16,.1)"); ctx.fillStyle=g0; ctx.fillRect(-160,0,160,WH); }
+      if(w1){ ctx.drawImage(w1,CANYON_BILD.B-40,0,40,WH,e1,0,160,WH); const g1=ctx.createLinearGradient(e1,0,e1+160,0); g1.addColorStop(0,"rgba(18,10,16,.1)"); g1.addColorStop(1,"rgba(18,10,16,.85)"); ctx.fillStyle=g1; ctx.fillRect(e1,0,160,WH); }
+    }
     // Griffe: je Kletterer-Linie in der Farbe seines Weges (Einstiegswand), dazu Kraft-, Technik- und Ausdauerweg
     const griffLinie=(ax,ay,bx,by,n,blatt,saat)=>{ if(!canyonDa(blatt))return; let a=saat;
       for(let i=0;i<n;i++){ a=(Math.imul(a,1664525)+1013904223)>>>0; const q=(i+.5)/n, c=a%8;
         ctx.drawImage(canyonBild[blatt],(c%4)*32,Math.floor(c/4)*32,32,32,ax+(bx-ax)*q-6+((a>>>8)%7)-3,ay+(by-ay)*q-6,12,12); } };
     const alle=LAEUFER.map(u=>CANYON.K.get(u.id)).filter(Boolean);
-    for(const K of alle)if(!K.kamin)griffLinie(canyonBandX(K.sx),FUSS-14,canyonBandX(K.sx),BAND+10,6,CANYON_WEG_GRIFFE[K.wegStart],K.u.id*977+13);
-    griffLinie(620,290,620,212,3,"canyon_griffe_rot",5); griffLinie(612,198,512,190,5,"canyon_griffe_rot",7);
-    griffLinie(484,170,500,80,4,"canyon_griffe_rot",9); griffLinie(770,290,770,212,3,"canyon_griffe_gelb",11);
-    griffLinie(302,290,304,186,4,"canyon_griffe_blau",3);
+    for(let g=0;g<NG;g++){ const ox=g*IX, gr=CANYON_SAETZE[g].griffe, gl=(a,b,c,d,n,k,sa)=>griffLinie(a+ox,b,c+ox,d,n,gr[k]||CANYON_WEG_GRIFFE[k],sa+g*31);
+      if(g===0){ for(const K of alle)if(!K.kamin)griffLinie(canyonBandX(K.sx),FUSS-14,canyonBandX(K.sx),BAND+10,6,CANYON_WEG_GRIFFE[K.wegStart],K.u.id*977+13); }
+      gl(620,290,620,212,3,"kraft",5); gl(612,198,512,190,5,"kraft",7);
+      gl(484,170,500,80,4,"kraft",9); gl(770,290,770,212,3,"ausdauer",11);
+      gl(302,290,304,186,4,"technik",3);
+      if(g>0)for(const K of alle){ const wg=K.weg; if(wg==="technik"&&CANYON_P.kaminStart)continue; const lx=canyonBandX(canyonLaneSx(K,false)); griffLinie(lx+ox,FUSS-14,lx+ox,BAND+10,6,gr[wg]||CANYON_WEG_GRIFFE[wg],K.u.id*977+13+g*57); }
+    }
     // Requisiten hinter den Figuren
     if(canyonDa("canyon_kiefer"))ctx.drawImage(canyonBild.canyon_kiefer,8,BAND-73,48,75);
     if(canyonDa("canyon_rastpodest_schraeg")){ const rx=canyonBandX(470); ctx.drawImage(canyonBild.canyon_rastpodest_schraeg,rx-30,BAND-40,60,43); }
     if(canyonDa("canyon_wegweiser"))ctx.drawImage(canyonBild.canyon_wegweiser,410,BAND-34,84,36);
     if(canyonDa("canyon_strickleiter"))ctx.drawImage(canyonBild.canyon_strickleiter,753,64,35,120);
     if(canyonDa("canyon_startbogen"))ctx.drawImage(canyonBild.canyon_startbogen,canyonBandX(555)-63,FUSS-80,126,80);
+    for(let g=1;g<NG;g++){ const ox=g*IX;   // Gebiete 2 und 3: dieselben Stellen, eigene Requisiten
+      canyonProp(canyonSatzBild(g,"baum"),ox+30,BAND+2,36);
+      canyonProp(canyonSatzBild(g,"rast"),ox+canyonBandX(470),BAND+3,60);
+      canyonProp(canyonSatzBild(g,"wegw"),ox+452,BAND+2,84);
+      canyonProp(canyonSatzBild(g,"start"),ox+canyonBandX(555),FUSS,126);
+      canyonProp(canyonSatzBild(g,"leiter"),ox+770,184,32);
+    }
     if(aDa("climbing_kreidebeutel"))ctx.drawImage(aBild.climbing_kreidebeutel,636,BAND-21,16,21);
     if(aDa("climbing_seilsack")){ ctx.drawImage(aBild.climbing_seilsack,120,FUSS-26,30,26); ctx.drawImage(aBild.climbing_seilsack,330,FUSS-26,30,26); }
     // Routen dezent in ihrer Farbe, Ueberholbuchten gold
     ctx.lineWidth=1.6; ctx.lineCap="round"; ctx.setLineDash([2,6]); ctx.globalAlpha=.5;
     const wegLinie=(farbe,pkt)=>{ ctx.strokeStyle=farbe; ctx.beginPath(); pkt.forEach((q,i)=>{ const b=canyonBildPunkt(q[0],q[1]); i?ctx.lineTo(b[0],b[1]-10):ctx.moveTo(b[0],b[1]-10); }); ctx.stroke(); };
-    wegLinie(CANYON_WEG_FARBE.kraft,[[915,352],[1180,352],[1180,228],[1014,206],[998,150],[1040,84],[1075,60],[1200,46],[1328,14]]);
-    wegLinie(CANYON_WEG_FARBE.technik,[[915,352],[911,205],[915,104],[886,52],[1062,58],[1075,60]]);
-    wegLinie(CANYON_WEG_FARBE.ausdauer,[[915,352],[1512,352],[1516,186],[1512,64],[1420,34],[1348,14]]);
-    wegLinie("#f0c35a",[[720,352],[738,296],[808,296],[828,352]]);
+    for(let g=0;g<NG;g++){ const dx=g*CANYON_LANG.DX, sh=(L)=>L.map(q=>[q[0]+dx,q[1]]);
+    wegLinie(CANYON_WEG_FARBE.kraft,sh([[915,352],[1180,352],[1180,228],[1014,206],[998,150],[1040,84],[1075,60],[1200,46],[1328,14]]));
+    wegLinie(CANYON_WEG_FARBE.technik,sh([[915,352],[911,205],[915,104],[886,52],[1062,58],[1075,60]]));
+    wegLinie(CANYON_WEG_FARBE.ausdauer,sh([[915,352],[1512,352],[1516,186],[1512,64],[1420,34],[1348,14]]));
+    wegLinie("#f0c35a",sh([[720,352],[738,296],[808,296],[828,352]])); }
     ctx.setLineDash([]); ctx.globalAlpha=1;
-    for(const b of CANYON_P.buchten){ const x0=canyonBandX(b[0]), x1=canyonBandX(b[1]); ctx.fillStyle="rgba(240,195,90,.25)"; ctx.fillRect(x0,BAND+2,x1-x0,3); }
+    for(let g=0;g<NG;g++)for(const b of CANYON_P.buchten){ const x0=canyonBandX(b[0])+g*IX, x1=canyonBandX(b[1])+g*IX; ctx.fillStyle="rgba(240,195,90,.25)"; ctx.fillRect(x0,BAND+2,x1-x0,3); }
+    if(LANG)canyonUebergaengeZeichnen();
     const sichten=new Map(alle.map(K=>[K,canyonSicht(K,uz)]));
     // Seile: vom Wandfuss ueber jeden passierten Knoten bis zur Huefte (zeichnet den Weg nach)
     ctx.lineWidth=1; ctx.lineJoin="round";
     for(const K of alle){
       const p=sichten.get(K);
       ctx.strokeStyle=K.u.seite===0?"rgba(250,180,90,.38)":(K.u.seite===1?"rgba(110,200,225,.38)":"rgba(200,200,200,.32)");
-      ctx.beginPath(); let [lx,ly]=canyonBildPunkt(K.sx,CANYON_WELT.BODEN); ctx.moveTo(lx,ly+2);
-      for(let i=0;i<Math.min(K.si,K.pfad.length);i++){ const s=K.pfad[i], b=canyonBildPunkt(s.bx,s.by);
+      // lange Route: das Seil beginnt am Fuss des Gebiets, in dem der Kletterer gerade ist
+      let i0=0; if(LANG){ const cg=canyonGebietVon(K); if(cg>0){ const ia=K.pfad.findIndex(q=>q.gs===cg&&q.typ==="abstieg"); i0=K.si>=ia?ia:K.si; } }
+      ctx.beginPath(); let [lx,ly]=i0?canyonBildPunkt(K.pfad[i0].ax,K.pfad[i0].ay):canyonBildPunkt(K.sx,CANYON_WELT.BODEN); ctx.moveTo(lx,ly+2);
+      for(let i=i0;i<Math.min(K.si,K.pfad.length);i++){ const s=K.pfad[i], b=canyonBildPunkt(s.bx,s.by);
         if(s.typ==="boden"){ ctx.moveTo(b[0],b[1]); lx=b[0]; ly=b[1]; continue; }
         ctx.quadraticCurveTo((lx+b[0])/2,(ly+b[1])/2+Math.min(6,Math.abs(b[0]-lx)*.04),b[0],b[1]-9); lx=b[0]; ly=b[1]-9; }
       ctx.quadraticCurveTo((lx+p.x)/2,(ly+p.hy)/2+4,p.x,p.hy); ctx.stroke();
@@ -60547,20 +61900,22 @@
       if(!a||!b||(a.ziel!=null&&b.ziel!=null))continue;
       const pa=sichten.get(a), pb=sichten.get(b), hilft=a.zustand==="zieht"||b.zustand==="zieht"||a.schub>0||b.schub>0;
       const dd=Math.hypot(pa.x-pb.x,pa.hy-pb.hy), hang=hilft?1:Math.max(2,20-dd*.2);
+      if(LANG&&dd>170)continue;   // lange Route: Partner in verschiedenen Gebieten, kein Seil quer durchs Bild
       ctx.strokeStyle="rgba(12,8,14,.55)"; ctx.lineWidth=hilft?3:2.4;
       ctx.beginPath(); ctx.moveTo(pa.x,pa.hy); ctx.quadraticCurveTo((pa.x+pb.x)/2,(pa.hy+pb.hy)/2+hang,pb.x,pb.hy); ctx.stroke();
       ctx.strokeStyle=hilft?"#ffe08a":bahnSeitenFarbe(S.seite); ctx.lineWidth=hilft?1.8:1.3; ctx.setLineDash(hilft?[]:[4,2]);
       ctx.beginPath(); ctx.moveTo(pa.x,pa.hy); ctx.quadraticCurveTo((pa.x+pb.x)/2,(pa.hy+pb.hy)/2+hang,pb.x,pb.hy); ctx.stroke(); ctx.setLineDash([]);
     }
     if(canyonDa("canyon_seilbruecke"))ctx.drawImage(canyonBild.canyon_seilbruecke,374,40,150,26);
+    for(let g=1;g<NG;g++)canyonProp(canyonSatzBild(g,"bruecke"),g*IX+449,66,150);
     // Glocke
     A.glocke.schwung*=Math.exp(-dt*1.6);
-    ctx.save(); ctx.translate(CANYON_GLOCKE[0],CANYON_GLOCKE[1]-58); ctx.fillStyle="#3b2216"; ctx.fillRect(-2,6,4,56);
+    ctx.save(); ctx.translate(canyonGlocke()[0],canyonGlocke()[1]-58); ctx.fillStyle="#3b2216"; ctx.fillRect(-2,6,4,56);
     ctx.rotate(Math.sin((uz-A.glocke.t)*13)*A.glocke.schwung*.5);
     if(canyonDa("canyon_glocke"))ctx.drawImage(canyonBild.canyon_glocke,-17,-4,34,37); else { ctx.fillStyle="#d8a640"; ctx.beginPath(); ctx.arc(0,14,11,Math.PI,0); ctx.fill(); }
     ctx.restore();
     A.wellen=A.wellen.filter(w=>{ w.r+=dt*60; w.a-=dt*.9; if(w.a<=0)return false;
-      ctx.strokeStyle="rgba(255,225,130,"+w.a+")"; ctx.lineWidth=1.6; ctx.beginPath(); ctx.arc(CANYON_GLOCKE[0],CANYON_GLOCKE[1]-40,w.r,0,7); ctx.stroke(); return true; });
+      ctx.strokeStyle="rgba(255,225,130,"+w.a+")"; ctx.lineWidth=1.6; ctx.beginPath(); ctx.arc(canyonGlocke()[0],canyonGlocke()[1]-40,w.r,0,7); ctx.stroke(); return true; });
     // Figuren (von oben nach unten)
     for(const K of [...alle].sort((a,b)=>sichten.get(a).y-sichten.get(b).y))canyonFigur(K,sichten.get(K),A,uz);
     canyonFxZeichnen(A,dt);
@@ -60625,17 +61980,18 @@
     ctx.fillText("WARTEN "+CANYON.warteJetzt+(lang>0?" · "+(lang/CANYON_P.tempo*zeitFaktor()).toFixed(1)+" s":""),kx+kw-8,ob+11);
     }
     // Routen-Inset: ganze Wand, drei Wege, Punkt je Kletterer, Bildausschnitt
-    const ih=120, iw=ih*CANYON_BILD.B/CANYON_BILD.H, ix=W-iw-10, iy=H-ih-12, is=ih/CANYON_BILD.H;
+    const ih=bahnCanyonLang?84:120, iw=ih*canyonWeltB()/CANYON_BILD.H, ix=W-iw-10, iy=H-ih-12, is=ih/CANYON_BILD.H;
     ctx.fillStyle="rgba(9,12,18,.78)"; ctx.fillRect(ix-4,iy-4,iw+8,ih+8);
     ctx.fillStyle="#6f95c4"; ctx.fillRect(ix,iy,iw,ih);
     ctx.imageSmoothingEnabled=true;
-    if(canyonDa("wand"))ctx.drawImage(canyonBild.wand,ix,iy,iw,ih);
+    for(let g=0;g<(bahnCanyonLang?CANYON_LANG.N:1);g++){ const wim=canyonSatzBild(g,"wand")||(canyonDa("wand")?canyonBild.wand:null); if(wim)ctx.drawImage(wim,ix+g*CANYON_LANG.IX*is,iy,CANYON_BILD.B*is,ih); }
     ctx.fillStyle="rgba(9,12,18,.3)"; ctx.fillRect(ix,iy,iw,ih);
     ctx.lineWidth=1.2;
     const inset=(farbe,pkt)=>{ ctx.strokeStyle=farbe; ctx.beginPath(); pkt.forEach((q,i)=>{ const b=canyonBildPunkt(q[0],q[1]); i?ctx.lineTo(ix+b[0]*is,iy+b[1]*is):ctx.moveTo(ix+b[0]*is,iy+b[1]*is); }); ctx.stroke(); };
-    inset(CANYON_WEG_FARBE.kraft,[[915,352],[1180,352],[1180,228],[1014,206],[998,150],[1040,84],[1075,60],[1200,46],[1328,14]]);
-    inset(CANYON_WEG_FARBE.technik,[[915,352],[911,205],[915,104],[886,52],[1062,58],[1075,60]]);
-    inset(CANYON_WEG_FARBE.ausdauer,[[915,352],[1512,352],[1516,186],[1512,64],[1420,34],[1348,14]]);
+    for(let g=0;g<(bahnCanyonLang?CANYON_LANG.N:1);g++){ const dx=g*CANYON_LANG.DX, sh=(L)=>L.map(q=>[q[0]+dx,q[1]]);
+    inset(CANYON_WEG_FARBE.kraft,sh([[915,352],[1180,352],[1180,228],[1014,206],[998,150],[1040,84],[1075,60],[1200,46],[1328,14]]));
+    inset(CANYON_WEG_FARBE.technik,sh([[915,352],[911,205],[915,104],[886,52],[1062,58],[1075,60]]));
+    inset(CANYON_WEG_FARBE.ausdauer,sh([[915,352],[1512,352],[1516,186],[1512,64],[1420,34],[1348,14]])); }
     for(const K of alle){ const p=sichten.get(K); ctx.fillStyle="#0b0e14"; ctx.fillRect(ix+p.x*is-2.5,iy+p.y*is-5,5,5); ctx.fillStyle=bahnSeitenFarbe(K.u.seite); ctx.fillRect(ix+p.x*is-1.5,iy+p.y*is-4,3,3); }
     const hw=W/2/A.kam.z*is, hh=H/2/A.kam.z*is;
     ctx.strokeStyle="rgba(244,230,196,.95)"; ctx.lineWidth=1;
@@ -60685,18 +62041,18 @@
     return canyonKam.modus==="totale"?"Totale":"Regie";
   }
   // Totale: die ganze Wand mit Wandfuss und Grat, so gross, wie Breite UND Hoehe es zulassen.
-  const canyonTotaleZiel=()=>({x:CANYON_BILD.B/2, y:CANYON_BILD.H/2-15, z:Math.min(H/(CANYON_BILD.H+150),W/(CANYON_BILD.B+260))});
+  const canyonTotaleZiel=()=>({x:canyonWeltB()/2, y:CANYON_BILD.H/2-15, z:Math.min(H/(CANYON_BILD.H+150),W/(canyonWeltB()+260))});
   function canyonFolgenZiel(){
     const K=canyonKamFolgK(); if(!K)return null;
-    if(K.ziel!=null)return {x:CANYON_GLOCKE[0],y:CANYON_GLOCKE[1]+34,z:1.8};
+    if(K.ziel!=null)return {x:canyonGlocke()[0],y:canyonGlocke()[1]+34,z:1.8};
     const p=canyonBildOrt(K);
     return {x:p.x,y:p.y-24,z:1.9};
   }
 
   // ---------- HUD-Profil "climbing" (s. HUD_PROFIL.climbing) ----------
-  const CANYON_ORT_TXT={boden:"Anlauf",wand:"Wand",kamin:"Kamin",band:"Band",block:"Engstelle",dach:"Dach",lippe:"Lippe",grat:"Grat",bruecke:"Brücke",leiter:"Leiter"};
+  const CANYON_ORT_TXT={boden:"Anlauf",wand:"Wand",kamin:"Kamin",band:"Band",block:"Engstelle",dach:"Dach",lippe:"Lippe",grat:"Grat",bruecke:"Brücke",leiter:"Leiter",abstieg:"Abseilen"};
   const CANYON_ZUSTAND_TXT={rast:"Rast",rutsch:"Im Seil",sturz:"Im Seil",fehlgriff:"Fehlgriff",wackel:"Wankt",rangelt:"Rangelt",zieht:"Zieht",umplan:"Wechselt"};
-  const CANYON_PHASE_TXT={boden:"Einstieg",kamin:"Kamin",band:"Quergang am Band",block:"Engstelle",dach:"Überhang · Dach",lippe:"An der Lippe",grat:"Gipfelgrat",bruecke:"Seilbrücke",leiter:"Leiter"};
+  const CANYON_PHASE_TXT={boden:"Einstieg",kamin:"Kamin",band:"Quergang am Band",block:"Engstelle",dach:"Überhang · Dach",lippe:"An der Lippe",grat:"Gipfelgrat",bruecke:"Seilbrücke",leiter:"Leiter",abstieg:"Abseilen"};
   const CANYON_WEG_SATZ={
     kraft:"Kraftweg: unter dem Dach hangeln, an der Lippe eine Kraftprobe. Kürzer, zehrt aber am meisten Puste.",
     technik:"Technikweg: im Kamin stemmen (kostet kaum Puste), dann die Seilbrücke – eine Kopfprobe.",
@@ -60715,8 +62071,12 @@
     const f=canyonHudReihe().map(u=>CANYON.K.get(u.id)).find(K=>K&&K.ziel==null);
     if(!f)return "Glocke";
     const s=f.pfad[Math.min(f.si,f.pfad.length-1)];
-    if(s.typ==="wand")return f.si<2?"Einstiegswand":"Ausstieg";
-    return CANYON_PHASE_TXT[s.typ]||"Wand";
+    // lange Route: das Gebiet des Fuehrenden steht vorn ("Eisfall · Kamin"), auf den Uebergaengen "Zum Eisfall"
+    const ueb=s.ueb&&(s.typ==="bruecke"||s.typ==="abstieg");
+    const gp=bahnCanyonLang?(ueb?"Zum "+CANYON_GEBIET_NAME[s.gs||0]:CANYON_GEBIET_NAME[s.gs||0]+" · "):"";
+    if(ueb)return gp+" · "+(CANYON_PHASE_TXT[s.typ]||"");
+    if(s.typ==="wand")return gp+(f.si<2||(s.gs&&f.pfad[f.si-1]&&f.pfad[f.si-1].typ==="boden")?"Einstiegswand":"Ausstieg");
+    return gp+(CANYON_PHASE_TXT[s.typ]||"Wand");
   }
   // Dieselbe Zeichenkette wie #clock (updateHudBahn), dazu die Phase im Periodenfeld.
   function canyonHudUhr(){ return {per:canyonHudPhase(), uhr:canyonUhrText(rennT*zeitFaktor())}; }
@@ -62186,6 +63546,8 @@
     // TEAM-FEIER-WACKELN (Konzept team-publikum-feiermomente 2.5): mitTeamFeierWackeln() ruft
     // die Chassis-Zeichnung ohne laufende grosse Feier unveraendert direkt auf, s. dort.
     if(istFeldspiel(disc)&&HS&&feldspielDisc==="hockey"){mitTeamFeierWackeln(zeichneHockeyShootout);return;} // HOCKEY-SHOOTOUT (29.11.)
+    if(istFeldspiel(disc)&&BD&&feldspielDisc==="basketball"){mitTeamFeierWackeln(zeichneDreier);return;} // BASKETBALL-DREIER-SHOOTOUT (29.11.)
+    if(istFeldspiel(disc)&&GF&&feldspielDisc==="football"){mitTeamFeierWackeln(zeichneGoalline);return;} // FOOTBALL-GOAL-LINE-STAND (30.11.)
     if(istFeldspiel(disc)){mitTeamFeierWackeln(zeichneFeldspielMitKamera);return;} // KAMERA-MODUL (ohne kamera-Block: Totale)
     if(istBuehne(disc)){mitTeamFeierWackeln(zeichneBuehne); zeichneBuehneZwischenstand(); return;}
     if(istBahn(disc)){mitTeamFeierWackeln(bahnCanyonAktiv?zeichneCanyon:zeichneSpurt);return;}
@@ -62788,8 +64150,8 @@
     // beide sichtbar abspielen, statt an der schon aktiven opacity:1 haengen zu bleiben.
     void banner.offsetWidth;
     banner.classList.add("zu");
-    if(calloutTimer)clearTimeout(calloutTimer);
-    calloutTimer=setTimeout(()=>{
+    if(calloutTimer)ptClear(calloutTimer);
+    calloutTimer=ptSet(()=>{
       banner.classList.remove("zu");
       setTimeout(()=>{ if(!banner.classList.contains("zu"))banner.hidden=true; },380);
     },CALLOUT_DAUER_MS);
@@ -62800,7 +64162,7 @@
   // laeuft (bzw. im Vorspulen erst danach feuert). Wird beim Aufbau des Endstands einmal aufgeraeumt --
   // dieselben drei Handgriffe wie im Reset weiter unten. Reine DOM-Anzeige.
   function calloutAus(){
-    if(calloutTimer){ clearTimeout(calloutTimer); calloutTimer=null; }
+    if(calloutTimer){ ptClear(calloutTimer); calloutTimer=null; }
     const bc=document.getElementById("bbugcallout");
     if(bc){ bc.hidden=true; bc.classList.remove("zu"); }
   }
@@ -63397,7 +64759,7 @@
   // Band 1-3 Figurenhoehen/s (Median 0,44) -- der saubere Weg ist ein laengerer Kurs (Vorschlag 5.11 der Doku), dann zurueck auf 2.
   // SPIELDAUER RUNDE 2 (29.11., docs/design/spieldauer-runde2-29-11.md): Takeshi zurueck auf 2 -- die Dauer kommt seitdem aus dem
   // laengeren Kurs (Stempel `takeshiKurs`, s. TK_KURS_KONSTANTE), nicht mehr aus der Zeitlupe.
-  const ANZEIGE_BREMSE={climbing:1.7};
+  const ANZEIGE_BREMSE={};   // leer seit 30.11.: Takeshi (Kurs weit) und Climbing (lange Route) fuellen die Dauer mit Inhalt, keine Zeitlupe mehr
   // Nur das Format, das gemessen wurde: Spurt klassisch (Hatz/HYROX haben eigene Dauer-Ziele, E2) und Climbing Canyon (das
   // alte Format bleibt wie es war). Battlefield bekommt keine Bremse: das Pod-Format (Ziel 3:30) laeuft unter derselben Disziplin.
   const anzeigeBremse=()=>{
@@ -63415,7 +64777,7 @@
   // bleiben im Takt, der Endstand ist der gebuchte. Reine Anzeige, das Duell behaelt ZEIT_DEHNUNG.battlefield.
   const BF_POD_ZEIT_DEHNUNG=2.4;
   // HOCKEY-SHOOTOUT (29.11.): 20 s je Schuetze werden 20 s Zuschauzeit (die Dehnung 2 des Feldspiels gilt nicht).
-  const zeitFaktor=()=>(disc==="hockey"&&HS)?1:(SANDSACK_PAR_SZENE&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:(ZEIT_DEHNUNG[disc]||1)));
+  const zeitFaktor=()=>((disc==="hockey"&&HS)||(disc==="basketball"&&BD)||(disc==="football"&&GF))?1:(SANDSACK_PAR_SZENE&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:(ZEIT_DEHNUNG[disc]||1)));
 
   // SCHWEBETEXTE FORTSCHREIBEN — ausgelagert (A0.2), damit der Sonden-Modus (s.
   // window.__arena.sondenLauf() weiter unten) dieselbe Formel je TICK anwenden kann statt
@@ -63511,6 +64873,7 @@
   const BAHN_RESTRAFFER=3, BAHN_RESTRAFFER_NACH_SEK=4;
   let bahnRafferGemeldetFuer=null;
   function bahnRestRaffer(){
+    if(true)return 1;   // 30.11. (Chris): kein Zeitraffer nach dem ersten Ziel, man sieht allen bis oben zu
     if(done||!istBahn(disc)||!BA().climbing)return 1;
     let erstes=null;
     for(const u of LAEUFER)if(u.fertig!=null&&!u.raus&&(erstes==null||u.fertig<erstes))erstes=u.fertig;
@@ -63931,11 +65294,11 @@
     try{ tonLoopStop(); }catch{}
     try{ bkLoopStop(); }catch{}
     try{ if(figurenWarten){ clearInterval(figurenWarten); figurenWarten=null; } }catch{}
-    try{ if(calloutTimer){ clearTimeout(calloutTimer); calloutTimer=null; } }catch{}
+    try{ if(calloutTimer){ ptClear(calloutTimer); calloutTimer=null; } }catch{}
     try{ if(bbugWechselTimer){ clearTimeout(bbugWechselTimer); bbugWechselTimer=null; } }catch{}
-    try{ if(fechtPeriodenQuietT){ clearTimeout(fechtPeriodenQuietT); fechtPeriodenQuietT=null; } }catch{}
-    try{ if(fechtPeriodenMaxT){ clearTimeout(fechtPeriodenMaxT); fechtPeriodenMaxT=null; } }catch{}
-    try{ if(mdffaOffenbarungsTimer){ clearTimeout(mdffaOffenbarungsTimer); mdffaOffenbarungsTimer=null; } }catch{}
+    try{ if(fechtPeriodenQuietT){ ptClear(fechtPeriodenQuietT); fechtPeriodenQuietT=null; } }catch{}
+    try{ if(fechtPeriodenMaxT){ ptClear(fechtPeriodenMaxT); fechtPeriodenMaxT=null; } }catch{}
+    try{ if(mdffaOffenbarungsTimer){ clearTimeout(mdffaOffenbarungsTimer); mdffaOffenbarungsTimer=null; } mdffaPauseZuruecksetzen(); }catch{}
     try{ const tc=tonCtx; tonCtx=null; tonRauschPuffer=null; if(tc&&tc.state!=="closed")tc.close().catch(()=>{}); }catch{}
     return true;
   }
@@ -64800,7 +66163,7 @@
 
   function hudProfil(){
     // HOCKEY-SHOOTOUT (29.11.): eigenes HUD in der Leinwand (hsZeichneHud), das Feldspiel-Profil liest fsLive.
-    if(disc==="hockey"&&HS)return null;
+    if((disc==="hockey"&&HS)||(disc==="basketball"&&BD)||(disc==="football"&&GF))return null; // HOCKEY-SHOOTOUT / BASKETBALL-DREIER-SHOOTOUT / FOOTBALL-GOAL-LINE-STAND: eigenes HUD in der Leinwand
     const p=HUD_PROFIL[disc];
     // `nurWenn` (Climbing, 18.11.): ein Profil, das nur fuer EIN Format einer Disziplin gilt (Canyon) -- im
     // anderen Format behaelt die Disziplin ihr altes HUD.
@@ -65161,8 +66524,8 @@
     { const es=document.getElementById("endstand"); if(es&&!es.hidden)return true; }
     const s=seite===1?1:0;
     hudEinblenderOffen={nr:++hudEinblenderZaehler,seite:s,txt,caption,titel:titel||"",kind:kind||"",abIdx:fsZuege.length,bisMs:jetztMs()+3400,gezeichnet:""};
-    if(hudEinblenderTimer)clearTimeout(hudEinblenderTimer);
-    hudEinblenderTimer=setTimeout(()=>{ const e=document.getElementById("hudEinblender"); if(e){ e.classList.remove("an"); e.hidden=true; } hudEinblenderOffen=null; },3400);
+    if(hudEinblenderTimer)ptClear(hudEinblenderTimer);
+    hudEinblenderTimer=ptSet(()=>{ const e=document.getElementById("hudEinblender"); if(e){ e.classList.remove("an"); e.hidden=true; } hudEinblenderOffen=null; },3400);
     hudEinblenderTick(p);
     return true;
   }
@@ -65244,13 +66607,23 @@
     const z=ev.target, tag=z&&z.tagName;
     if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(z&&z.isContentEditable))return;
     const k=ev.key;
-    if(k===" "){ if(tag==="BUTTON"||ev.repeat)return; ev.preventDefault(); hudAktion("play"); }
+    // PAUSE-FIX (30.11.): die Leertaste gehoert der Pause, auch wenn ein ANDERER Knopf den Fokus hat (Tempo, Vollbild, Ton ...):
+    // sonst loeste der Browser dessen Klick aus und das Spiel lief weiter. Nur Knoepfe mit eigenem Aktionsziel behalten ihren Klick.
+    if(k===" "){ if(ev.repeat){ ev.preventDefault(); return; } ev.preventDefault(); hudAktion("play"); }
     else if((k==="t"||k==="T")&&!ev.repeat){ ev.preventDefault(); hudAktion("tempo"); }
     else if((k==="v"||k==="V")&&!ev.repeat){ ev.preventDefault(); hudAktion("filter"); } // 29.11.: F gehoert dem HUD (Vollbild), Filter liegt auf V
     else if((k==="k"||k==="K")&&!ev.repeat&&hudProfil().kamera){ ev.preventDefault(); hudAktion("kamera"); }
     else if(k==="ArrowLeft"){ ev.preventDefault(); hudKarteSchritt(-1); }
     else if(k==="ArrowRight"){ ev.preventDefault(); hudKarteSchritt(1); }
     else if(k==="Escape"&&hudKarteId!=null){ ev.preventDefault(); hudKarteOeffnen(null); }
+  }
+  // Leertaste LOS: der Browser klickt einen fokussierten Knopf erst beim Loslassen -- hudTaste hat die Pause schon gebucht, also den Klick abfangen.
+  function hudTasteHoch(ev){
+    if(instanzGestoppt||cv.isConnected===false){ try{document.removeEventListener("keyup",hudTasteHoch);}catch{} return; }
+    if(ev.key!==" "||!hudProfil()||!cv.offsetParent||ev.ctrlKey||ev.metaKey||ev.altKey)return;
+    const z=ev.target, tag=z&&z.tagName;
+    if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(z&&z.isContentEditable))return;
+    ev.preventDefault();
   }
   function hudSysInit(){
     if(hudSysInitDone)return; hudSysInitDone=true;
@@ -65263,7 +66636,7 @@
         if(t.dataset.hudAktion)hudAktion(t.dataset.hudAktion);
       };
       for(const id of ["hudDock","hudKarte","hudBedien"]){ const e=document.getElementById(id); if(e&&e.addEventListener)e.addEventListener("click",klick); }
-      if(document.addEventListener)document.addEventListener("keydown",hudTaste);
+      if(document.addEventListener){ document.addEventListener("keydown",hudTaste); document.addEventListener("keyup",hudTasteHoch); }
     }catch{}
   }
 
@@ -65396,6 +66769,32 @@
       basis.fortschritt=done?1:0;
       return basis;
     }
+    // FOOTBALL-GOAL-LINE-STAND (30.11.): Fortschritt je Spieler aus den Serien, Duell-Leiste (Slot i gegen Slot i nach dem Impact), Stand im
+    // Mass der Buchung (gfSeiten). Werte = gfWert auf dem gezeigten Stand (gezeigt = gebucht).
+    if(chassis==="feldspiel"&&disc==="football"&&GF){
+      const tt=fsT;
+      basis.fortschritt=done?1:kl01(tt/Math.max(1,GF.dauer));
+      basis.seiten=gfSeiten();
+      basis.wertungsModus=GF.wertung;
+      basis.footballFormat="goalline";
+      const sj=gfSerieJetzt(tt), vj=gfVersuchJetzt(tt);
+      basis.goalline=sj&&vj?{serie:sj.nr+1,serien:GF.serien.length,versuch:vj.down,versuche:GF_REGEL.downs,seite:sj.seite,yards:+(tt>=vj.tEnde?vj.rest:vj.rem).toFixed(2),laeufer:vj.O[vj.c].n,td:[GF.td[0],GF.td[1]]}:null;
+      const duelle=gfDuelle();
+      for(const s of [0,1])for(const u of (FSTEAM[s]||[])){
+        const z=GF.zahl.get(u)||{};
+        const brett=duelle.findIndex(d=>d.a===u||d.b===u);
+        basis.spieler.push({n:u.n, seite:s, wert:gfWert(u), fortschritt:done?1:kl01(tt/Math.max(1,GF.dauer)), art:"summe", torwart:false,
+          basis:0, brett:brett>=0?brett:null, live:null,
+          gf:{tds:z.tds||0,laeufe:z.laeufe||0,yards:+(z.yards||0).toFixed(2),bloecke:z.bloecke||0,blockSiege:z.blockSiege||0,guete:+(z.erw||0).toFixed(2),
+            dran:!!(gfVersuchJetzt(tt)&&!done)}});
+      }
+      basis.duelle=duelle.map((d,i)=>{
+        const r=d.stand[0]>d.stand[1]?1:d.stand[0]<d.stand[1]?0:0.5;
+        return {brett:i, a:[d.a.n], b:[d.b.n], status:d.fertig?"fertig":d.begonnen?"live":"offen", dran:false, stand:[d.stand[0],d.stand[1]],
+          punkte:d.fertig?r:null, label:"Slot "+(i+1)};
+      });
+      return basis;
+    }
     // HOCKEY-SHOOTOUT (29.11.): Fortschritt je Spieler aus seinen Fenstern, Duell-Leiste (Schuetze i gegen Schuetze i, Torwart
     // gegen Torwart), Stand im Mass der Buchung (hsSeiten). Werte = hsWert auf dem gezeigten Stand (gezeigt = gebucht).
     if(chassis==="feldspiel"&&disc==="hockey"&&HS){
@@ -65422,6 +66821,33 @@
       });
       return basis;
     }
+    // BASKETBALL-DREIER-SHOOTOUT (29.11.): Fortschritt je Spieler aus seinen Duellen, Duell-Leiste (Schuetze i gegen Schuetze i),
+    // Stand im Mass der Buchung (bdSeiten). Werte = bdWert auf dem gezeigten Stand (gezeigt = gebucht).
+    if(chassis==="feldspiel"&&disc==="basketball"&&BD){
+      const tt=fsT;
+      basis.fortschritt=done?1:kl01(tt/Math.max(1,BD.dauer));
+      basis.seiten=bdSeiten();
+      basis.wertungsModus=BD.wertung;
+      basis.basketballFormat="dreier";
+      { const ft=bdFensterText(bdFensterJetzt(tt)); basis.duellText=done?null:ft.kopf; basis.duellDurchgang=done?null:(ft.durchgang||null); }
+      const anteil=(fs)=>{ if(!fs.length)return 1; let a=0; for(const f of fs)a+=kl01((tt-f.start)/Math.max(0.1,f.ende-f.start)); return kl01(a/fs.length); };
+      const duelle=bdDuelle();
+      for(const s of [0,1])for(const u of (FSTEAM[s]||[])){
+        const z=BD.zahl.get(u)||{};
+        const eigene=BD.fenster.filter(f=>f.schuetzen.includes(u));
+        const brett=duelle.findIndex(d=>d.a===u||d.b===u);
+        basis.spieler.push({n:u.n, seite:s, wert:bdWert(u), fortschritt:done?1:anteil(eigene), art:"summe", torwart:false,
+          basis:0, brett:brett>=0?brett:null, live:null,
+          bd:{punkte:z.punkte||0,wuerfe:z.wuerfe||0,treffer:z.treffer||0,guete:+(z.xp||0).toFixed(2),
+            dran:BD.fenster.some(f=>f.schuetzen.includes(u)&&tt>=f.ansage&&tt<f.ende)}});
+      }
+      basis.duelle=duelle.map((d,i)=>{
+        const r=d.stand[0]>d.stand[1]?1:d.stand[0]<d.stand[1]?0:0.5;
+        return {brett:i, a:[d.a.n], b:[d.b.n], status:d.fertig?"fertig":d.begonnen?"live":"offen", dran:!!d.dran, stand:[d.stand[0],d.stand[1]],
+          punkte:d.begonnen||d.fertig?r:null, label:"Duell "+(i+1)};
+      });
+      return basis;
+    }
     if(chassis==="feldspiel"){
       const dauer=spieldauerVon(disc)||0;
       const p=done?1:(dauer>0?kl01(fsT/dauer):0);
@@ -65439,8 +66865,32 @@
       const p=done?1:(buehneQueue.length?kl01(buehneZeiger/buehneQueue.length):0);
       basis.fortschritt=p;
       { const bs=buehneStand(); basis.seiten=bs&&Number.isFinite(bs.a)&&Number.isFinite(bs.b)?[bs.a,bs.b]:null; }
+      // DIE SCHICHT (29.11.): Fortschritt = Schichtzeit, Wertungsmodus und Duelle (Slot gegen Slot) im Mass der Buchung (ghSchichtStand).
+      // Die Tragenote (`u.summe`) steht erst am Ende: bis dahin Fortschritt 0 und Art "stand" (das HUD zeigt die Erwartung), kein Spoiler.
+      const schicht=!!(art.heben&&SANDSACK_PAR_SZENE);
+      if(schicht){
+        const sz=SANDSACK_PAR_SZENE, tau=done?sz.T:Math.max(0,sspTau(sz));
+        basis.fortschritt=done?1:kl01(tau/Math.max(1,sz.T));
+        basis.gewichthebenFormat="schicht";
+        const gs=ghSchichtStand(done?Infinity:tau);
+        basis.wertungsModus=gs.modus;
+        if(gs.modus==="solo"){
+          const F=SANDSACK_PAR_FILM, G=ghSchichtGutschrift(F), slotKg=[0,1].map(sd=>{ const m=new Map(); F.seiten[sd].traeger.forEach((tr,i)=>{ const sl=tr.u&&tr.u.schichtSlot;
+            if(sl!=null)m.set(sl,{n:tr.u.n,kg:Math.round(G[sd].filter(g=>g.i===i&&(done||g.t<=tau+1e-9)).reduce((x,g)=>x+g.kg,0))}); }); return m; });
+          basis.duelle=[...slotKg[0].keys()].filter(k=>slotKg[1].has(k)).sort((x,y)=>x-y).map(k=>{
+            const A=slotKg[0].get(k), B=slotKg[1].get(k), r=A.kg>B.kg?1:A.kg<B.kg?0:0.5, begonnen=done||A.kg>0||B.kg>0;
+            return {brett:k, a:[A.n], b:[B.n], status:done?"fertig":begonnen?"live":"offen", dran:false, stand:[A.kg,B.kg], punkte:begonnen?r:null, label:"Slot "+(k+1)}; });
+        }
+      }
       for(const u of TEILNEHMER){
         const n=u.runden?u.runden.length:0, eigen=n>0?kl01(((u.aktuell??-1)+1)/n):p;
+        if(schicht){
+          const sv=sspSichtbar(u);
+          basis.spieler.push({n:u.n, seite:u.side, wert:done?(u.summe||0):0, fortschritt:done?1:0, art:"stand", brett:u.schichtSlot==null?null:u.schichtSlot, live:null,
+            gs:{kg:Math.round(sv.beitrag), slot:u.schichtSlot==null?null:u.schichtSlot, station:u.parStation==null?null:u.parStation,
+              stationen:(sv.stationen||[]).map(x=>x+1), wechsel:sv.wechsel||0, saecke:Math.round((sv.saecke||0)*10)/10}});
+          continue;
+        }
         // Gewichtheben: `u.summe` ist der fertige Zweikampf (in bauBuehne gerechnet) -- live zaehlt nur das Gezeigte.
         const wert=art.heben?(eigen>=1||done?(u.summe||0):hebenSichtbareSumme(u)):(u.summe||0);
         // Breaking (Tag-Team): der Peiniger punktet in den Runden des Gegners -- der Fortschritt ist der der Kette.
@@ -65560,9 +67010,16 @@
     let dt=Math.min(.2,(ts-last)/1000);last=ts;
     if(anpfiffLauf)anpfiffTick();
     stingerPruefen();
+    // PAUSE-FIX (30.11.): (a) Waehrend die Spielpause (Viertel/Drittel/Halbzeit) eingeblendet ist, steht das Spiel -- die
+    // Simulation selbst pausiert nur ~1 s Sendezeit (Rangtreue, s. FELDSPIEL_ART.live), die Tafel stand aber 2-3,6 s Wandzeit
+    // darueber, und dahinter lief die Partie weiter. Reine Anzeige-Haltung: `acc` waechst nicht, die Ticks bleiben dieselben.
+    // (b) Haelt der Mensch das Spiel an, steht auch die Restzeit der Tafel (sie laeuft in Wandzeit) und laeuft nach "Weiter" fort.
+    if(running!==anzeigeLief){ anzeigeLief=running; ptPause(!running); }
+    const spielpauseHalt=running&&spielpauseHaelt();
+    if(!running&&vpSichtbarBis>0&&!sondenAktiv)vpSichtbarBis+=dt*1000;
     if(running){
       // D7: `wirksamesTempo()` statt `speed` -- `speed` selbst bleibt der Wunschwert.
-      acc+=dt*wirksamesTempo()/anzeigeBremse();
+      if(!spielpauseHalt)acc+=dt*wirksamesTempo()/anzeigeBremse();
       const zf=zeitFaktor();
       // tickerSendeT: Sendezeit fuer das Ticker-Zeilenbudget (Punkt 8, s. feed()) -- eine
       // reine Anzeige-Uhr neben stepSim(), die stepSim() selbst nie liest. ANZEIGE-TREUE-
@@ -65571,7 +67028,7 @@
       // gesammelt hat -- `zf` bleibt deshalb unveraendert an jeden Aufruf weitergereicht.
       viSchnappAn=!schnelldurchAktiv;
       try{ while(acc>=1/60){anzeigeSechzigstel(zf);acc-=1/60;} } finally { viSchnappAn=false; }
-      stepFloats();
+      if(!spielpauseHalt)stepFloats();
       // stepSim ruft updateHud() selbst — das gilt aber nur fuer den Kampf. Auf der Bahn
       // laeuft die Anzeige hier mit, sonst steht ueber dem Rennen dauerhaft 0:00 und 0:0.
       if(istFeldspiel(disc))updateHudFeldspiel();
@@ -67038,6 +68495,14 @@
         :(istFeldspiel(disc)&&HS&&disc==="hockey")?FSTEAM[seite].map(x=>{ const z=HS.zahl.get(x)||{}, kmax=Math.max(1,...FSTEAM[0].concat(FSTEAM[1]).map(hsWert));
           return {n:x.n,down:false,id:x.id,hp:Math.max(0,hsWert(x)),max:kmax,
             leiste:{wert:Math.max(0,hsWert(x)),max:kmax,wort:"Impact",zusatz:x.torwart?(z.saves||0)+" P · "+(z.gegentore||0)+" GT":(z.tore||0)+" T · "+(z.schuesse||0)+" S"}}; })
+        // BASKETBALL-DREIER-SHOOTOUT (29.11.): Kachel = Spielerwert der Buchung (bdWert), Zeile Punkte/Treffer.
+        :(istFeldspiel(disc)&&BD&&disc==="basketball")?FSTEAM[seite].map(x=>{ const z=BD.zahl.get(x)||{}, kmax=Math.max(1,...FSTEAM[0].concat(FSTEAM[1]).map(bdWert));
+          return {n:x.n,down:false,id:x.id,hp:Math.max(0,bdWert(x)),max:kmax,
+            leiste:{wert:Math.max(0,bdWert(x)),max:kmax,wort:"Impact",zusatz:(z.punkte||0)+" P · "+(z.treffer||0)+"/"+(z.wuerfe||0)}}; })
+        // FOOTBALL-GOAL-LINE-STAND (30.11.): Kachel = Spielerwert der Buchung (gfWert), Zeile Touchdowns, Blocks.
+        :(istFeldspiel(disc)&&GF&&disc==="football")?FSTEAM[seite].map(x=>{ const z=GF.zahl.get(x)||{}, kmax=Math.max(1,...FSTEAM[0].concat(FSTEAM[1]).map(gfWert));
+          return {n:x.n,down:false,id:x.id,hp:Math.max(0,gfWert(x)),max:kmax,
+            leiste:{wert:Math.max(0,gfWert(x)),max:kmax,wort:"Impact",zusatz:(z.tds||0)+" TD · "+(z.blockSiege||0)+"/"+(z.bloecke||0)+" Bl"}}; })
         :istFeldspiel(disc)?FSTEAM[seite].map(x=>({n:x.n,down:false,id:x.id,
           hp:(fsStand.spieler.get(x.id)||{punkte:0}).punkte,
           max:Math.max(1,...FSTEAM[0].concat(FSTEAM[1]).map(y=>(fsStand.spieler.get(y.id)||{punkte:0}).punkte)),
@@ -67240,7 +68705,7 @@
         // WEG C PARALLEL (Stufe 3): Silo-kg im Bild (sspStand(), Chris' Entscheidung Task #74),
         // Praefix "kg".
         : (BB().heben&&SANDSACK_PAR_SZENE)
-        ? (()=>{ const st=sspStand(); return "kg "+Math.round(st.kg[0])+" : "+Math.round(st.kg[1]); })()
+        ? (()=>{ const st=ghSchichtStand(done?Infinity:Math.max(0,sspTau(SANDSACK_PAR_SZENE))); return (st.modus==="solo"?"Duelle ":"kg ")+st.text; })()
         : BB().heben
         ? ("KG "+Math.round(TEILNEHMER.filter(x=>x.side===0).reduce((a,x)=>a+hebenSichtbareSumme(x),0))+" : "+
            Math.round(TEILNEHMER.filter(x=>x.side===1).reduce((a,x)=>a+hebenSichtbareSumme(x),0)))
@@ -67262,7 +68727,7 @@
       // Football-Fix (Punkt 1, s. updateHudFeldspiel()-Kommentar): dieselbe Quelle wie die
       // Scoreline -- `fsPunkte` statt des um die Extra-Punkte hinterherhinkenden
       // `fsStand.team` (= fsBisher().team).
-      ? (HS&&disc==="hockey"?hsSeiten().map(hsZahl).join(" : "):(fsPunkte[0]+" : "+fsPunkte[1]))
+      ? (HS&&disc==="hockey"?hsSeiten().map(hsZahl).join(" : "):(BD&&disc==="basketball"?bdSeiten().map(hsZahl).join(" : "):(GF&&disc==="football"?gfSeiten().map(hsZahl).join(" : "):(fsPunkte[0]+" : "+fsPunkte[1]))))
       // S2 (TDM-Broadcast-Paket, 07.10., Plan Abschnitt 3/4): hier stand bisher "Lebende
       // nL:nR" -- dieselbe Reihenfolge wie die "Ueberzahl"-Zeile im Bug, aber eine ANDERE
       // Groesse als die Scoreline direkt darueber (#score zeigt Ausschaltungen). Unter Respawn
@@ -68029,9 +69494,10 @@
       // WEG C PARALLEL (Stufe 3): SILO-KG im Bild (Chris' Entscheidung, Task #74 — nicht mehr
       // Arbeitswert). Nach `done` der Sieger der Mechanik (Silo-kg, dann Saecke, dann Los) —
       // auch wenn die gerundeten Zahlen gleich aussehen.
-      const st=sspStand(), a=Math.round(st.kg[0]), b=Math.round(st.kg[1]);
-      const sieger=done?SANDSACK_PAR_SZENE.sieger:(st.kg[0]===st.kg[1]?null:(st.kg[0]>st.kg[1]?0:1));
-      return {a,b,sieger,text:a+" : "+b+(a===b&&done?" (knapp, "+(st.kg[0]-st.kg[1]).toFixed(1).replace(".",",")+")":"")};
+      // DIE SCHICHT (29.11., EIN MASS): Team-Score = Silo-kg, Solo-Duelle = Slot gegen Slot; Gleichstand = Remis (kein Los).
+      const st=ghSchichtStand(done?Infinity:Math.max(0,sspTau(SANDSACK_PAR_SZENE))), a=st.a, b=st.b;
+      const sieger=a===b?null:(a>b?0:1);
+      return {a,b,sieger,text:st.text};
     }
     if(art.heben){
       // Beide Duellanten fertig (hebenDuellEntschieden(), Konzept team-publikum-feiermomente
@@ -68063,7 +69529,7 @@
   // meinen -- dieselben vier Zweige, dieselben `art.*`-Flags, die buehneStand() zwei
   // Funktionen oberhalb schon kennt. Reiner Textbaustein fuer den Sieger-Banner.
   function buehneEinheitLabel(art){
-    if(art.heben&&SANDSACK_PAR_SZENE)return "Silo-kg";
+    if(art.heben&&SANDSACK_PAR_SZENE)return ghSchichtModus()==="solo"?WM_TEXT.solo:"Silo-kg";
     // WERTUNGSMODUS (28.11.): der Banner nennt den Modus ("3 : 3 · Solo-Duelle", "287 : 271 · kg · Team-Score").
     if(wmAnders(buehneDisc))return wmMarke(buehneDisc,wmBuehneStand().einheit);
     return wmMarke(buehneDisc,buehneEinheitBasis(art));
@@ -68071,10 +69537,10 @@
   // BANNER MIT MODUS (28.11.): "UNENTSCHIEDEN — 3 : 3 · Solo-Duelle" bzw. "… SIEGER — 2432 : 1803 kg · Team-Score". Ohne Modus
   // (Disziplin ausserhalb der Tabelle) wie bisher "Stand · Einheit".
   function wmBuehneBanner(sieger,stand){
-    const art=BB(), m=(art.heben&&SANDSACK_PAR_SZENE)?null:wertungsModusVon(buehneDisc);
+    const art=BB(), m=(art.heben&&SANDSACK_PAR_SZENE)?ghSchichtModus():wertungsModusVon(buehneDisc);
     if(!m)return siegerBannerText(sieger,stand.text,buehneEinheitLabel(art));
     if(m==="solo")return siegerBannerText(sieger,stand.text,WM_TEXT.solo);
-    const basis=wmAnders(buehneDisc)?wmBuehneStand().einheit:buehneEinheitBasis(art);
+    const basis=(art.heben&&SANDSACK_PAR_SZENE)?"kg":wmAnders(buehneDisc)?wmBuehneStand().einheit:buehneEinheitBasis(art);
     return siegerBannerText(sieger,stand.text+(basis?" "+basis:""),WM_TEXT.team);
   }
   function buehneEinheitBasis(art){
@@ -68168,18 +69634,20 @@
     // HOCKEY-SHOOTOUT (29.11.): der Stand im gewaehlten Mass (Team-Score = Tore, Solo-Duelle = gewonnene Duelle), dieselbe
     // Funktion wie die Buchung (hsSeiten -> spieleFeldspiel `seiten`).
     if(HS&&feldspielDisc==="hockey"){ const [a,b]=hsSeiten(); return {a,b,text:hsZahl(a)+" : "+hsZahl(b)}; }
+    if(BD&&feldspielDisc==="basketball"){ const [a,b]=bdSeiten(); return {a,b,text:hsZahl(a)+" : "+hsZahl(b)}; } // BASKETBALL-DREIER-SHOOTOUT (29.11.)
+    if(GF&&feldspielDisc==="football"){ const [a,b]=gfSeiten(); return {a,b,text:hsZahl(a)+" : "+hsZahl(b)}; } // FOOTBALL-GOAL-LINE-STAND (30.11.)
     return {a:fsPunkte[0], b:fsPunkte[1], text:fsPunkte[0]+" : "+fsPunkte[1]};
   }
   function fsSieger(){ const {a,b}=fsStand(); return a===b?null:(a>b?0:1); }
   // EINHEIT DES STANDS (Punkt 17): Hockey zaehlt Tore, Basketball/Football Punkte --
   // dieselben Disziplin-Flags, die der Rest der Feldspiel-Logik ohnehin schon liest.
-  function fsEinheitLabel(){ return istHockey()?(HS&&HS.wertung==="solo"?"Duelle":"Tore"):"Punkte"; }
+  function fsEinheitLabel(){ return istHockey()?(HS&&HS.wertung==="solo"?"Duelle":"Tore"):(GF&&feldspielDisc==="football"?(GF.wertung==="solo"?"Duelle":"Touchdowns"):(BD&&feldspielDisc==="basketball"&&BD.wertung==="solo"?"Duelle":"Punkte")); }
   function renderEndstandFeldspiel(){
     endstandPodAus();
     const sieger=fsSieger(), stand=fsStand();
     document.getElementById("esieger").textContent=
       // WERTUNGSMODUS (28.11.): Feldspiele sind fest Team-Score -- der Banner nennt es wie Buehne und Bahn ("87 : 79 Punkte · Team-Score").
-      (wertungsModusVon(feldspielDisc)?siegerBannerText(sieger,stand.text+" "+fsEinheitLabel(),WM_TEXT[HS&&feldspielDisc==="hockey"?HS.wertung:"team"])
+      (wertungsModusVon(feldspielDisc)?siegerBannerText(sieger,stand.text+" "+fsEinheitLabel(),WM_TEXT[HS&&feldspielDisc==="hockey"?HS.wertung:(BD&&feldspielDisc==="basketball"?BD.wertung:(GF&&feldspielDisc==="football"?GF.wertung:"team"))])
         :siegerBannerText(sieger,stand.text,fsEinheitLabel()));
     setzeEsiegerKlasse(sieger);
     const w=wertungVon(disc);
@@ -68291,6 +69759,43 @@
   // noch in der Temporal Dead Zone. Reines Timer-Housekeeping fuer die Anzeige — beruehrt
   // weder spieleMiniDmFfaEvent() noch dessen Rueckgabewert.
   let mdffaOffenbarungsTimer=null;
+  // PAUSE (30.11., Chris: "die Pausen haben auch nicht funktioniert"): die Rundenshow ist eine setTimeout-Kette, die Leertaste fand
+  // keinen Knopf (#mdffaStart ist nach dem Start gesperrt) und die Eckkarten-Buehne zaehlt in Wandzeit. Jetzt haelt `mdffaPauseUmschalten()`
+  // die Kette an (Restzeit des laufenden Schritts bleibt erhalten) und friert die Buehnenuhr ein. Reine Anzeige, keine Wertung.
+  let mdffaPausiertSeit=0, mdffaPausenSumme=0, mdffaTimerRec=null, mdffaGestartet=false;
+  const mdffaWand=()=>(typeof performance!=="undefined"?performance.now():Date.now());
+  function mdffaPlane(fn,ms){
+    const rec={fn,ms,start:mdffaWand(),rest:ms};
+    mdffaTimerRec=rec;
+    if(mdffaPausiertSeit)return null;
+    return setTimeout(()=>{ if(mdffaTimerRec===rec)mdffaTimerRec=null; fn(); },ms);
+  }
+  function mdffaPauseAnzeige(){
+    const b=document.getElementById("mdffaStart"), w=document.getElementById("minidmffa");
+    if(w&&w.classList)w.classList.toggle("mdffa-pausiert",!!mdffaPausiertSeit);
+    if(b&&mdffaGestartet&&mdffaNaechsteRunde)b.textContent=mdffaPausiertSeit?"Weiter":"Pause";
+  }
+  function mdffaPauseUmschalten(){
+    if(!mdffaGestartet||!mdffaNaechsteRunde)return false;
+    if(!mdffaPausiertSeit){
+      mdffaPausiertSeit=mdffaWand();
+      const rec=mdffaTimerRec;
+      if(rec)rec.rest=Math.max(0,rec.ms-(mdffaPausiertSeit-rec.start));
+      if(mdffaOffenbarungsTimer){ clearTimeout(mdffaOffenbarungsTimer); mdffaOffenbarungsTimer=null; }
+    }else{
+      mdffaPausenSumme+=mdffaWand()-mdffaPausiertSeit; mdffaPausiertSeit=0;
+      const rec=mdffaTimerRec;
+      if(rec)mdffaOffenbarungsTimer=setTimeout(()=>{ if(mdffaTimerRec===rec)mdffaTimerRec=null; rec.fn(); },rec.rest);
+    }
+    mdffaPauseAnzeige();
+    return true;
+  }
+  // Schau abgebrochen/neu aufgesetzt/zu Ende gezeigt: kein haengender Halt, keine verwaiste Restzeit.
+  function mdffaPauseZuruecksetzen(){
+    if(mdffaPausiertSeit){ mdffaPausenSumme+=mdffaWand()-mdffaPausiertSeit; mdffaPausiertSeit=0; }
+    mdffaTimerRec=null; mdffaGestartet=false;
+    try{ const w=document.getElementById("minidmffa"); if(w&&w.classList)w.classList.remove("mdffa-pausiert"); }catch(e){}
+  }
   // RUNDENSHOW-ZUSTAND (Broadcast-Paket C, "Mini-DM-Rundenshow", 06.10.): Start-/Alles-
   // zeigen-/Tempo-Knoepfe sitzen fest im Markup (battle-mode.html) und werden EINMAL beim
   // Laden verdrahtet, lange bevor renderMiniDmFfa() (weiter unten) je gelaufen ist -- genau
@@ -68331,7 +69836,7 @@
     const FARBE_HELL=["#F2A03D","#45B0C9","#8FCB5C","#C58CE0"];
     const FIG_H=86;
     let cv=null, cx=null, z=null, raf=0, scharf=null;
-    const jetzt=()=>(typeof performance!=="undefined"?performance.now():Date.now())/1000;
+    const jetzt=()=>((mdffaPausiertSeit||mdffaWand())-mdffaPausenSumme)/1000; // eingefroren, solange die Schau pausiert (30.11.)
     const tempo=()=>Math.max(1,mdffaTempo||1);
 
     function leinwand(){
@@ -68794,7 +70299,7 @@
     bbugLetztL=null; bbugLetztR=null; bbugLetztMitte=null;
     cssCache.clear();
     bbugWappenCache=[null,null];
-    if(calloutTimer){clearTimeout(calloutTimer);calloutTimer=null;}
+    if(calloutTimer){ptClear(calloutTimer);calloutTimer=null;}
     const bc=document.getElementById("bbugcallout");
     if(bc){bc.hidden=true;bc.classList.remove("zu");}
     bkLoopStop();
@@ -68969,6 +70474,7 @@
     // ansteuern koennen.
     else{
       if(mdffaOffenbarungsTimer){clearTimeout(mdffaOffenbarungsTimer);mdffaOffenbarungsTimer=null;}
+      mdffaPauseZuruecksetzen();
       mdffaNaechsteRunde=null; mdffaSpringeZumEnde=null;
       mdffaBuehne.abbau();
     }
@@ -72468,6 +73974,7 @@
     if(!teamsBox||!rundenBox||!endstandBox)return;
     if(tickerBox){tickerBox.textContent="";tickerBox.hidden=true;}
     if(mdffaOffenbarungsTimer){clearTimeout(mdffaOffenbarungsTimer);mdffaOffenbarungsTimer=null;}
+    mdffaPauseZuruecksetzen();
     mdffaNaechsteRunde=null; mdffaSpringeZumEnde=null;
     const eintraege=mdffaTeamEintraege();
     // GEZEIGT = GEBUCHT (PR 6, s. `gebuchteMiniDmFfaKontext()`-Kommentar oben): mit echtem
@@ -72921,6 +74428,7 @@
       tbl.appendChild(tbody);
       endstandBox.appendChild(tbl);
       mdffaOffenbarungsTimer=null;
+      mdffaPauseZuruecksetzen();
       mdffaNaechsteRunde=null; mdffaSpringeZumEnde=null;
     }
 
@@ -72934,7 +74442,7 @@
       if(i>=ereignis.runden.length){ zeigeEndstand(); return; }
       const runde=ereignis.runden[i];
       zeigeTitelkarte(i+1,mdffaRollenLabel(runde.slotId));
-      mdffaOffenbarungsTimer=setTimeout(()=>{
+      mdffaOffenbarungsTimer=mdffaPlane(()=>{
         if(titelkarte)titelkarte.hidden=true;
         setzeKaempfer(runde,i+1);
         spieleTakte(runde,0,()=>tafelUndSumme(runde,i));
@@ -72954,7 +74462,7 @@
       if(ti>=runde.takte.length){ fertig(); return; }
       // Mit Laufwegen (neue Kampf-Regel) dauert ein Takt so lange, wie die Buehne zum Laufen und Schlagen braucht.
       const buehne=zeigeTakt(runde,runde.takte[ti]);
-      mdffaOffenbarungsTimer=setTimeout(()=>spieleTakte(runde,ti+1,fertig),traegheitsarm?0:Math.max(ms(250),Math.round(buehne*1000)));
+      mdffaOffenbarungsTimer=mdffaPlane(()=>spieleTakte(runde,ti+1,fertig),traegheitsarm?0:Math.max(ms(250),Math.round(buehne*1000)));
     }
     function tafelUndSumme(runde,i){
       {
@@ -72974,15 +74482,15 @@
             aktualisiereHpBalken(runde);
             zeigeRundenbanner(runde,i+1);
             runde.teams.forEach(t=>{ laufendeSumme[t.side]+=t.rundenPunkte; });
-            mdffaOffenbarungsTimer=setTimeout(()=>{
+            mdffaOffenbarungsTimer=mdffaPlane(()=>{
               [0,1,2,3].forEach(side=>aktualisiereEckKarte(side,i+1));
               sortiereEckkartenUm();
-              mdffaOffenbarungsTimer=setTimeout(()=>naechsteRunde(i+1),ms(1500));
+              mdffaOffenbarungsTimer=mdffaPlane(()=>naechsteRunde(i+1),ms(1500));
             },ms(1600));
             return;
           }
           enthuelleRundenzeile(tbody,platzAbsteigend[idx]);
-          mdffaOffenbarungsTimer=setTimeout(()=>enthuelleSchritt(idx+1),ms(550));
+          mdffaOffenbarungsTimer=mdffaPlane(()=>enthuelleSchritt(idx+1),ms(550));
         }
         enthuelleSchritt(0);
       }
@@ -72993,6 +74501,7 @@
     // einen einzigen setTimeout dazwischen. Kein zweiter Berechnungspfad, keine neue Rundung.
     function alleRundenSofort(){
       if(mdffaOffenbarungsTimer){clearTimeout(mdffaOffenbarungsTimer);mdffaOffenbarungsTimer=null;}
+      mdffaPauseZuruecksetzen();
       if(titelkarte)titelkarte.hidden=true;
       rundenBox.textContent="";
       if(tickerBox){tickerBox.textContent="";}
@@ -73029,8 +74538,12 @@
   // `hidden`, s. reset()), ein Klick darauf also ausgeschlossen.
   document.getElementById("mdffaStart").addEventListener("click",()=>{
     const startBtn=document.getElementById("mdffaStart");
-    if(startBtn)startBtn.disabled=true;
-    if(mdffaNaechsteRunde)mdffaNaechsteRunde(0);
+    // PAUSE (30.11.): nach dem Start bleibt der Knopf bedienbar und schaltet Pause/Weiter (Leertaste), statt sich zu sperren.
+    if(mdffaGestartet){ mdffaPauseUmschalten(); return; }
+    if(!mdffaNaechsteRunde)return;
+    mdffaGestartet=true;
+    if(startBtn)startBtn.textContent="Pause";
+    mdffaNaechsteRunde(0);
   });
   document.getElementById("mdffaAlles").addEventListener("click",()=>{
     const startBtn=document.getElementById("mdffaStart");
@@ -73075,7 +74588,7 @@
       hyroxCamStationIdx, hyroxCamNaechsterSchnitt, hyroxCamGruppe,
       // HALLENRUNDE (Stufe 2, Design-Dokument 7.9): `hyroxCamZiel` und `HYROX_WEG`
       // mitnehmen -- dieselbe Begruendung wie bei den Hyrox-Feldern direkt darueber.
-      hyroxCamZiel, HYROX_WEG, bahnCanyonAktiv, CANYON,
+      hyroxCamZiel, HYROX_WEG, bahnCanyonAktiv, bahnCanyonLang, CANYON,
       // ZEITFAHREN-STRECKE (28.11.): die Regel des sichtbaren Rennens, sonst saehe es nach einem Messlauf die andere Strecke.
       bahnZfStrecke,
       // TAKESHI-KURS (29.11.): ebenso der Kurs des sichtbaren Rennens (Route, Fallen, Faktor).
@@ -73088,7 +74601,7 @@
     hyroxCamStationIdx=a.hyroxCamStationIdx??-1; hyroxCamNaechsterSchnitt=a.hyroxCamNaechsterSchnitt??0;
     hyroxCamGruppe=a.hyroxCamGruppe??null;
     hyroxCamZiel=a.hyroxCamZiel??null; HYROX_WEG=a.HYROX_WEG??HYROX_WEG;
-    bahnCanyonAktiv=!!a.bahnCanyonAktiv; CANYON=a.CANYON??null;
+    bahnCanyonAktiv=!!a.bahnCanyonAktiv; bahnCanyonLang=!!a.bahnCanyonLang; CANYON=a.CANYON??null;
     bahnZfStrecke=a.bahnZfStrecke||ZF_STRECKE_KONSTANTE.alt;
     bahnTkKurs=a.bahnTkKurs||TK_KURS_KONSTANTE.alt; bahnTkArt=a.bahnTkArt||null;
     fortschrittVerlauf=a.fortschrittVerlauf; letzterBuehneBahnGrossT=a.letzterBuehneBahnGrossT;
@@ -73418,11 +74931,11 @@
       // die drei Vorab-Disziplinen bleibt es null — kein Sonderfall im Motor, einfach
       // mitgesichert wie alles andere.
       // HS/HS_SKILL: der Zustand eines Hockey-Shootouts (29.11.), null im Feldspiel.
-      sichern:()=>({disc, feldspielDisc, FSTEAM, fsZuege, fsZeiger, fsAkt, fsT, fsPunkte, done, fsLive, fsSchiri, kontaktSeed, HS, HS_SKILL}),
+      sichern:()=>({disc, feldspielDisc, FSTEAM, fsZuege, fsZeiger, fsAkt, fsT, fsPunkte, done, fsLive, fsSchiri, kontaktSeed, HS, HS_SKILL, BD, BD_SKILL, GF, GF_SKILL}),
       zurueck:(a)=>{disc=a.disc; feldspielDisc=a.feldspielDisc; FSTEAM=a.FSTEAM; if(a.kontaktSeed!=null)kontaktSeed=a.kontaktSeed;
                     fsZuege=a.fsZuege; fsZeiger=a.fsZeiger; fsAkt=a.fsAkt; fsT=a.fsT;
                     fsPunkte=a.fsPunkte; done=a.done; fsLive=a.fsLive; fsSchiri=a.fsSchiri;
-                    HS=a.HS||null; HS_SKILL=a.HS_SKILL||new WeakMap();},
+                    HS=a.HS||null; HS_SKILL=a.HS_SKILL||new WeakMap(); BD=a.BD||null; BD_SKILL=a.BD_SKILL||new WeakMap(); GF=a.GF||null; GF_SKILL=a.GF_SKILL||new WeakMap();},
       vorher:()=>{disc=fd; feldspielDisc=fd;},
       bau:(saat)=>{feldspielDisc=fd; bauFeldspiel(saat);},
       // Opus-Review-Fund (30.08.): das Budget stand bei 120 — exakt SPIELDAUER_BASKETBALL,
@@ -73442,7 +74955,7 @@
       // Je Disziplin abgeleitet, nicht mehr fest aus Basketballs Konstante: Hockey faehrt
       // 240 s, Basketball 360 s, die Vorab-Disziplinen so lange wie ihre Zuege dauern.
       // Die 60 s Reserve fuer Standphasen bleiben unveraendert.
-      lauf:()=>{const budget=(HS?HS.dauer:(spieldauerVon(fd)||SPIELDAUER_BASKETBALL))+60; // HOCKEY-SHOOTOUT: eigene Dauer
+      lauf:()=>{const budget=(HS?HS.dauer:(BD?BD.dauer:(GF?GF.dauer:(spieldauerVon(fd)||SPIELDAUER_BASKETBALL))))+60; // HOCKEY-SHOOTOUT: eigene Dauer
                 let g=0; while(!done&&g<budget){ stepFeldspiel(1/60); g+=1/60; }},
       namen:()=>[...FSTEAM[0],...FSTEAM[1]].map(u=>u.n),
       wert:()=>{const o={}; for(const u of [...FSTEAM[0],...FSTEAM[1]])
@@ -75015,6 +76528,11 @@
       }
       return JSON.parse(JSON.stringify(CANYON_P));
     },
+    climbingRoute:(r)=>{
+      const vorher=CANYON_ROUTE_EXPLIZIT;
+      CANYON_ROUTE_EXPLIZIT=(r==="kurz"||r==="lang")?r:null;
+      return vorher;
+    },
     canyonMessung:()=>canyonLetzteMessung?JSON.parse(JSON.stringify(canyonLetzteMessung)):null,
     canyonZeitDehnung:()=>CANYON_ZEIT_DEHNUNG,
     // Zeitpunkte (Sim-s) der ersten Ereignisse je Art im gebuchten Lauf dieser Saat -- fuer Screenshots.
@@ -75899,8 +77417,10 @@
       const torwartNamen=new Set([...FSTEAM[0],...FSTEAM[1]].filter(u=>u.torwart).map(u=>u.n));
       const boxscore=namen.map(n=>({name:n,wert:wert[n]??0,...(torwartNamen.has(n)?{torwart:true}:{})}));
       // HOCKEY-SHOOTOUT (29.11.): der Stand im gewaehlten Mass (Team-Score = Tore, Solo-Duelle = gewonnene Duelle).
-      const seiten=HS?hsSeiten():[fsPunkte[0],fsPunkte[1]];
-      const hsInfo=HS?{hockeyModus:"shootout",wertungsModus:HS.wertung,tore:[HS.tore[0],HS.tore[1]]}:null;
+      const seiten=HS?hsSeiten():(BD?bdSeiten():(GF?gfSeiten():[fsPunkte[0],fsPunkte[1]]));
+      const hsInfo=HS?{hockeyModus:"shootout",wertungsModus:HS.wertung,tore:[HS.tore[0],HS.tore[1]]}
+        :BD?{basketballFormat:"dreier",wertungsModus:BD.wertung,punkte:[BD.punkte[0],BD.punkte[1]]}
+        :GF?{footballFormat:"goalline",wertungsModus:GF.wertung,touchdowns:[GF.td[0],GF.td[1]]}:null;
       // "SPIEL DES TAGES" (Task #31 Paket 1, Klasse A, s. Kommentar bei
       // berechneFeldspielMomente() oben): VOR M.zurueck(), das `fsZuege` auf den Stand vor
       // diesem Aufruf zuruecksetzt -- die Nachlese muss das Protokoll DIESES Laufs lesen.
@@ -76055,6 +77575,13 @@
       // dieser Zweig exakt das bisherige Ergebnis — SANDSACK_WEGC ist dann immer null.
       if(SANDSACK_WEGC){
         const wegc=SANDSACK_WEGC;
+        // DIE SCHICHT (29.11., Flag 10 bzw. Umschlag `gewichthebenFormat:"schicht"`): EIN MASS -- Team-Score = Silo-kg je Seite, Solo-Duelle =
+        // gewonnene Slot-Duelle; Gleichstand = Remis (kein Los, kein kg-Tiebreak). Dieselbe Funktion wie Kopf und Endstand (ghSchichtStand).
+        if(SANDSACK_PAR_FILM){
+          const st=ghSchichtStand(Infinity);
+          M.zurueck(g);
+          return {disziplin:bd, seiten:[st.a,st.b], boxscore, gewichthebenFormat:"schicht", wertungsModus:st.modus, kg:st.kg.slice(), sandsackWegC:wegc};
+        }
         M.zurueck(g);
         return {disziplin:bd, seiten:wegc.seiten.slice(), boxscore, gesamtKg:wegc.abgeliefertKg.slice(), sandsackWegC:wegc};
       }
@@ -76095,6 +77622,33 @@
     // NACHT-PAKET-SCHALTER (s. BUEHNE_FLAGS): setzt nur bekannte Schluessel mit Zahlenwert,
     // gibt den Stand zurueck; ohne Argument nur lesen. Gleiche Schnittstelle wie auf den
     // Speed-Schach-/Wettessen-Zweigen.
+    // DIE SCHICHT (29.11.) -- MESSHEBEL, Muster `basketballFormat`: `gewichthebenFormat("schicht"|"standard"|{wertung:"team"|"solo"}|null)`.
+    // "schicht" = die Sandsack-Schicht fuer jedes Gewichtheben-Spiel, "standard" = sechs Hantel-Duelle, Objekt = Schicht mit
+    // Wertungsmodus (`wertung`), null = Kader-Umschlag (`formatByDisciplineId.gewichthebenFormat`). Liefert den vorherigen Stand.
+    // Baut neu auf, wenn Gewichtheben gerade gezeigt wird (Sichtpruefung).
+    gewichthebenFormat:(m)=>{
+      const vorher={explizit:GH_FORMAT_EXPLIZIT,wertung:GH_WM_EXPLIZIT};
+      GH_WM_EXPLIZIT=null;
+      if(m==null){ GH_FORMAT_EXPLIZIT=null; if(GH_JE_SEITE_VORHER!=null){ BUEHNE_ART.gewichtheben.jeSeite=GH_JE_SEITE_VORHER; GH_JE_SEITE_VORHER=null; } }
+      else if(m==="standard"||m==="hantel"||m==="aus")GH_FORMAT_EXPLIZIT="standard";
+      else if(m==="schicht")GH_FORMAT_EXPLIZIT="schicht";
+      else if(typeof m==="object"){
+        GH_FORMAT_EXPLIZIT="schicht"; if(m.wertung==="team"||m.wertung==="solo")GH_WM_EXPLIZIT=m.wertung;
+        // `jeSeite`: Kadergroesse der Anzeige (Sichtpruefung), null/Aufruf mit null stellt sie zurueck.
+        if(m.jeSeite){ if(GH_JE_SEITE_VORHER==null)GH_JE_SEITE_VORHER=BUEHNE_ART.gewichtheben.jeSeite; BUEHNE_ART.gewichtheben.jeSeite=m.jeSeite; }
+      }
+      if(disc==="gewichtheben"&&!running&&!(typeof sondenAktiv!=="undefined"&&sondenAktiv)){ try{ reset(); }catch(e){} }
+      return vorher;
+    },
+    // Lesesonde (Tests, Sichtpruefung): der Stand der Schicht im gewaehlten Mass, Beitraege je Spieler. Read-only.
+    gewichthebenSchichtStand:()=>{
+      const F=SANDSACK_PAR_FILM; if(!F)return null;
+      const st=ghSchichtStand(Infinity), G=ghSchichtGutschrift(F);
+      return {modus:st.modus,seiten:[st.a,st.b],text:st.text,kg:st.kg,paare:st.paare||null,sieger:ghSchichtSieger(),
+        spieler:F.seiten.flatMap((S,side)=>S.traeger.map((tr,i)=>({n:tr.u.n,seite:side,slot:tr.u.schichtSlot??null,
+          kg:+G[side].filter(g=>g.i===i).reduce((a,g)=>a+g.kg,0).toFixed(3),station:tr.start+1,eig:tr.u.eig}))),
+        lieferungKg:F.seiten.map(S=>S.lieferungen.reduce((a,l)=>a+l.kg,0)),T:F.T};
+    },
     // KALIBRIERHEBEL Weg C (nur Messlaeufe): setzt bekannte Schluessel, gibt den Stand zurueck.
     sandsackWegCKalib:(neu)=>{
       if(neu&&typeof neu==="object")for(const k of Object.keys(SANDSACK_WEGC_KONF))
@@ -77642,6 +79196,113 @@
       return vorher;
     },
     hockeyModusKonstante:()=>hsKopie(HS_KONSTANTE),
+    // BASKETBALL-DREIER-SHOOTOUT (29.11.) -- MESSHEBEL, Muster `hockeyModus`: `basketballFormat("dreier"|"standard"|obj|null)`.
+    // "dreier" = der Dreier-Shootout fuer jedes Basketballspiel, "standard" = das Feldspiel, Objekt = Dreier-Shootout mit
+    // Konstanten-Ueberschreibung (flach; `rezept`, `kanal`, `durchgaenge` werden gemischt; `wertung:"team"|"solo"` waehlt den
+    // Wertungsmodus; `jeSeite` die Kadergroesse der Anzeige), null = Kader-Umschlag (`formatByDisciplineId.basketballFormat`).
+    // Liefert den vorherigen Stand zurueck. Baut neu auf, wenn Basketball gerade gezeigt wird (Sichtpruefung).
+    basketballFormat:(m)=>{
+      const vorher={explizit:BD_EXPLIZIT,wertung:BD_WM_EXPLIZIT,regel:bdKopie(BD_REGEL)};
+      const basis=bdKopie(BD_KONSTANTE);
+      BD_WM_EXPLIZIT=null;
+      if(m==null){ BD_EXPLIZIT=null; BD_REGEL=basis; if(BD_JE_SEITE_VORHER!=null){ FELDSPIEL_ART.basketball.jeSeite=BD_JE_SEITE_VORHER; BD_JE_SEITE_VORHER=null; } }
+      else if(m==="standard"||m==="feld"||m==="aus"){ BD_EXPLIZIT="standard"; BD_REGEL=basis; }
+      else if(m==="dreier"){ BD_EXPLIZIT="dreier"; BD_REGEL=basis; }
+      else if(typeof m==="object"){
+        BD_EXPLIZIT="dreier";
+        const o=bdKopie(m); const w=o.wertung; delete o.wertung;
+        if(o.jeSeite){ if(BD_JE_SEITE_VORHER==null)BD_JE_SEITE_VORHER=FELDSPIEL_ART.basketball.jeSeite; FELDSPIEL_ART.basketball.jeSeite=o.jeSeite; } delete o.jeSeite;
+        BD_REGEL={...basis,...o,rezept:{...basis.rezept,...(o.rezept||{})},kanal:{...basis.kanal,...(o.kanal||{})},durchgaenge:{...basis.durchgaenge,...(o.durchgaenge||{})}};
+        if(w==="team"||w==="solo")BD_WM_EXPLIZIT=w;
+      }
+      if(disc==="basketball"&&!running&&!(typeof sondenAktiv!=="undefined"&&sondenAktiv)){ try{ reset(); }catch(e){} }
+      return vorher;
+    },
+    basketballFormatKonstante:()=>bdKopie(BD_KONSTANTE),
+    // Lesesonde fuer Tests und Sichtpruefung: Duelle, Wuerfe, Zaehler, Stand (gezeigt = gebucht). Read-only.
+    basketballDreierStand:()=>BD?{dauer:BD.dauer,n:BD.n,wertung:BD.wertung,t:fsT,done,seiten:bdSeiten(),punkte:[BD.punkte[0],BD.punkte[1]],
+      fenster:BD.fenster.map(f=>({nr:f.nr,durchgang:f.durchgang,index:f.index,schuetzen:f.schuetzen.map(u=>u?u.n:null),ansage:+f.ansage.toFixed(3),start:+f.start.toFixed(3),ende:+f.ende.toFixed(3)})),
+      wuerfe:BD.wuerfe.map(e=>({fenster:e.fenster,seite:e.seite,schuetze:e.schuetze.n,art:e.art,stand:e.stand,idx:e.idx,wert:e.wert,p:+e.p.toFixed(4),tor:e.tor,schnell:e.schnell,heiss:e.heiss,tRel:+e.tRel.toFixed(3),tAus:+e.tAus.toFixed(3)})),
+      spieler:[...FSTEAM[0],...FSTEAM[1]].map(u=>({n:u.n,seite:u.side,eig:u.eig,...(BD.zahl.get(u)||{}),wert:bdWert(u),teile:bdWertTeile(u)})),
+      duelle:bdDuelle().map(d=>({art:d.art,i:d.i,a:d.a.n,b:d.b.n,stand:d.stand,fertig:d.fertig}))}:null,
+    // Bewegungs-Sonde (Sichtpruefung, Muster hockeyShootoutBewegung): spielt einen Dreier-Shootout und zaehlt Spruenge je Tick
+    // ueber `sprungPx`, Zittern (Richtungsumkehr > 150 Grad) und Stapeln (zwei Figuren naeher als 10 px). Read-only.
+    basketballDreierBewegung:(saat,jeSeite,sprungPx)=>{
+      const M=MOTOREN.basketball; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      const art=FELDSPIEL_ART.basketball, alt=art.jeSeite, exAlt=BD_EXPLIZIT;
+      try{
+        BD_EXPLIZIT="dreier"; feldspielDisc="basketball"; if(jeSeite)art.jeSeite=jeSeite; bauFeldspiel(saat||1337); art.jeSeite=alt;
+        const SP=sprungPx||14, alle=[...FSTEAM[0],...FSTEAM[1]];
+        const z=new Map(alle.map(u=>[u,{x:u.x,y:u.y,vx:0,vy:0,spruenge:0,maxSchritt:0,zittern:0}]));
+        let stapel=0, ticks=0, guard=0;
+        while(!done&&guard<80000){
+          stepFeldspiel(1/60); guard++; ticks++;
+          for(const u of alle){
+            const q=z.get(u), dx=u.x-q.x, dy=u.y-q.y, d=Math.hypot(dx,dy);
+            q.x=u.x; q.y=u.y;
+            if(d>SP)q.spruenge++; else if(d>q.maxSchritt)q.maxSchritt=d;
+            if(d>0.5&&Math.hypot(q.vx,q.vy)>0.5){ const c=(dx*q.vx+dy*q.vy)/(d*Math.hypot(q.vx,q.vy)); if(c<-0.866)q.zittern++; }
+            if(d>0.5){ q.vx=dx; q.vy=dy; }
+          }
+          for(let i=0;i<alle.length;i++)for(let j=i+1;j<alle.length;j++)if(Math.hypot(alle[i].x-alle[j].x,alle[i].y-alle[j].y)<10)stapel++;
+        }
+        return {ticks,dauer:+fsT.toFixed(2),stapel,spieler:alle.map(u=>({n:u.n,seite:u.side,...z.get(u),x:undefined,y:undefined,vx:undefined,vy:undefined}))};
+      } finally { BD_EXPLIZIT=exAlt; art.jeSeite=alt; M.zurueck(g); }
+    },
+    // FOOTBALL-GOAL-LINE-STAND (30.11.) -- MESSHEBEL, Muster `hockeyModus`: `footballFormat("goalline"|"standard"|obj|null)`. "goalline" =
+    // das zweite Format fuer jedes Footballspiel, "standard" = das Football-Spiel, Objekt = Goal-Line-Stand mit Konstanten-Ueberschreibung
+    // (flach; `rezept`, `kanal`, die Mischungen werden gemischt; `wertung:"team"|"solo"`, `jeSeite`), null = Kader-Umschlag.
+    footballFormat:(m)=>{
+      const vorher={explizit:GF_EXPLIZIT,wertung:GF_WM_EXPLIZIT,regel:gfKopie(GF_REGEL)};
+      const basis=gfKopie(GF_KONSTANTE);
+      GF_WM_EXPLIZIT=null;
+      if(m==null){ GF_EXPLIZIT=null; GF_REGEL=basis; if(GF_JE_SEITE_VORHER!=null){ FELDSPIEL_ART.football.jeSeite=GF_JE_SEITE_VORHER; GF_JE_SEITE_VORHER=null; } }
+      else if(m==="standard"||m==="feld"||m==="aus"){ GF_EXPLIZIT="standard"; GF_REGEL=basis; }
+      else if(m==="goalline"){ GF_EXPLIZIT="goalline"; GF_REGEL=basis; }
+      else if(typeof m==="object"){
+        GF_EXPLIZIT="goalline";
+        const o=gfKopie(m); const w=o.wertung; delete o.wertung;
+        if(o.jeSeite){ if(GF_JE_SEITE_VORHER==null)GF_JE_SEITE_VORHER=FELDSPIEL_ART.football.jeSeite; FELDSPIEL_ART.football.jeSeite=o.jeSeite; } delete o.jeSeite;
+        const mix=(k)=>({...basis[k],...(o[k]||{})});
+        GF_REGEL={...basis,...o,rezept:{...basis.rezept,...(o.rezept||{})},kanal:{...basis.kanal,...(o.kanal||{})},
+          mixBlock:mix("mixBlock"),mixLauf:mix("mixLauf"),mixTackle:mix("mixTackle"),mixBeisse:mix("mixBeisse")};
+        if(w==="team"||w==="solo")GF_WM_EXPLIZIT=w;
+      }
+      if(disc==="football"&&!running&&!(typeof sondenAktiv!=="undefined"&&sondenAktiv)){ try{ reset(); }catch(e){} }
+      return vorher;
+    },
+    footballFormatKonstante:()=>gfKopie(GF_KONSTANTE),
+    // Lesesonde (Tests, Sichtpruefung): Serien, Versuche, Zaehler, Stand. Read-only.
+    footballGoallineStand:()=>GF?{dauer:GF.dauer,n:GF.n,wertung:GF.wertung,t:fsT,done,seiten:gfSeiten(),td:[GF.td[0],GF.td[1]],
+      serien:GF.serien.map(s=>({nr:s.nr,seite:s.seite,linie:s.linie,td:s.td,t0:+s.t0.toFixed(3),ende:+s.ende.toFixed(3),
+        versuche:s.versuche.map(v=>({down:v.down,laeufer:v.O[v.c].n,tackler:v.T.n,rem:+v.rem.toFixed(3),yard:+v.yard.toFixed(3),mu:+v.mu.toFixed(3),rest:+v.rest.toFixed(3),td:v.td,bisse:v.bisse?{p:+v.bisse.p.toFixed(3),ok:v.bisse.ok}:null,
+          bloecke:v.bl.map(e=>({o:e.o.n,d:e.d.n,p:+e.p.toFixed(3),gewinn:e.gewinn})),tSnap:+v.tSnap.toFixed(3),tEnde:+v.tEnde.toFixed(3)}))})),
+      spieler:[...FSTEAM[0],...FSTEAM[1]].map(u=>({n:u.n,seite:u.side,eig:u.eig,...(GF.zahl.get(u)||{}),wert:gfWert(u),teile:gfWertTeile(u)})),
+      duelle:gfDuelle().map(d=>({art:d.art,i:d.i,a:d.a.n,b:d.b.n,stand:d.stand,fertig:d.fertig}))}:null,
+    footballGoallineBewegung:(saat,jeSeite,sprungPx)=>{
+      const M=MOTOREN.football; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      const art=FELDSPIEL_ART.football, alt=art.jeSeite, exAlt=GF_EXPLIZIT;
+      try{
+        GF_EXPLIZIT="goalline"; feldspielDisc="football"; if(jeSeite)art.jeSeite=jeSeite; bauFeldspiel(saat||1337); art.jeSeite=alt;
+        const SP=sprungPx||14, alle=[...FSTEAM[0],...FSTEAM[1]];
+        const z=new Map(alle.map(u=>[u,{x:u.x,y:u.y,vx:0,vy:0,spruenge:0,maxSchritt:0,zittern:0}]));
+        let stapel=0, stapel10=0, ticks=0, guard=0;
+        while(!done&&guard<80000){
+          stepFeldspiel(1/60); guard++; ticks++;
+          for(const u of alle){
+            const q=z.get(u), dx=u.x-q.x, dy=u.y-q.y, d=Math.hypot(dx,dy);
+            q.x=u.x; q.y=u.y;
+            if(d>SP)q.spruenge++; else if(d>q.maxSchritt)q.maxSchritt=d;
+            if(d>0.5&&Math.hypot(q.vx,q.vy)>0.5){ const c=(dx*q.vx+dy*q.vy)/(d*Math.hypot(q.vx,q.vy)); if(c<-0.866)q.zittern++; }
+            if(d>0.5){ q.vx=dx; q.vy=dy; }
+          }
+          for(let i=0;i<alle.length;i++)for(let j=i+1;j<alle.length;j++){ const dd=Math.hypot(alle[i].x-alle[j].x,alle[i].y-alle[j].y); if(dd<6)stapel++; if(dd<10)stapel10++; }
+        }
+        return {ticks,dauer:+fsT.toFixed(2),stapel,stapel10,spieler:alle.map(u=>({n:u.n,seite:u.side,...z.get(u),x:undefined,y:undefined,vx:undefined,vy:undefined}))};
+      } finally { GF_EXPLIZIT=exAlt; art.jeSeite=alt; M.zurueck(g); }
+    },
     // Lesesonde fuer Tests und Sichtpruefung: Fenster, Schuesse, Zaehler, Stand (gezeigt = gebucht). Read-only.
     hockeyShootoutStand:()=>HS?{dauer:HS.dauer,n:HS.n,wertung:HS.wertung,t:fsT,done,seiten:hsSeiten(),tore:[HS.tore[0],HS.tore[1]],
       fenster:HS.fenster.map(f=>({nr:f.nr,seite:f.seite,schuetze:f.schuetze.n,tw:f.tw?f.tw.n:null,start:+f.start.toFixed(3),ende:+f.ende.toFixed(3),schuesse:f.schussZahl,durchgang:f.durchgang})),
@@ -77983,9 +79644,16 @@
                   pusteMin:u.pusteMax>0?+((u.pusteMin/u.pusteMax).toFixed(3)):null,erzwungen:!!u._rolleErzwungen}; })()}:{}),
               // HOCKEY-ROLLEN-DIAGNOSE (28.11., nur mit `o.hockeyRollenDiag`): Rolle und Wertteile je Spieler.
               // HOCKEY-SHOOTOUT-DIAGNOSE (29.11., nur mit `o.hockeyShootoutDiag`): Wertteile und Zaehler je Spieler.
+              ...(o.goallineDiag&&dId==="football"&&GF?{gf:(()=>{ const t=gfWertTeile(u)||{}; const z=GF.zahl.get(u)||{};
+                return {real:+(t.real||0).toFixed(4),guete:+(t.guete||0).toFixed(4),tds:z.tds||0,yards:+(z.yards||0).toFixed(3),bloecke:z.bloecke||0,blockSiege:z.blockSiege||0,
+                  xBlock:+(z.xBlock||0).toFixed(3),bisse:z.bisse||0,wand:z.wand||0,stopps:z.stopps||0,laeufe:z.laeufe||0}; })()}:{}),
               ...(o.hockeyShootoutDiag&&dId==="hockey"&&HS?{hs:(()=>{ const t=hsWertTeile(u)||{}; const z=HS.zahl.get(u)||{};
                 return {feld:t.feld||0,verh:t.verh||0,tw:!!t.tw,beides:!!(z.twSchuesse&&!u.torwart),tore:z.tore||0,schuesse:z.schuesse||0,xg:+(z.xg||0).toFixed(4),
                   direkt:z.direkt||0,twSchuesse:z.twSchuesse||0,gegentore:z.gegentore||0,saves:z.saves||0}; })()}:{}),
+              // BASKETBALL-DREIER-DIAGNOSE (29.11., nur mit `o.dreierDiag`): Wertteile und Zaehler je Spieler.
+              ...(o.dreierDiag&&dId==="basketball"&&BD?{bd:(()=>{ const t=bdWertTeile(u)||{}; const z=BD.zahl.get(u)||{};
+                return {punkte:z.punkte||0,guete:+(z.xp||0).toFixed(4),wuerfe:z.wuerfe||0,treffer:z.treffer||0,schnell:z.schnell||0,
+                  money:z.money||0,moneyT:z.moneyT||0,tief:z.tief||0,tiefT:z.tiefT||0}; })()}:{}),
               ...(o.hockeyRollenDiag&&dId==="hockey"?{hk:(()=>{ const r=hkRolleRoh(u), t=hkWertTeile(u)||{};
                 return {rolle:u.torwart?"tor":r?r.fokus:null,off:t.off||0,def:t.def||0,minus:t.minus||0,xgv:t.xgv||0,xa:t.xa||0,
                   gest:t.gest||0,linie:t.linie||0,tore:u.punkte,schuesse:u.feldwuerfe,vorlagen:u.assists,steals:u.steals,
@@ -78012,6 +79680,8 @@
             ...(kapitaenName!=null?{kapitaen:kapitaenName}:{}),
             ...(bbDiagStand?{bbTeam:bbDiagStand.team,bbPunkte:[fsPunkte[0],fsPunkte[1]],bbRegel:bbR?"defense":"puste"}:{}),
             ...(o.hockeyRollenDiag&&dId==="hockey"?{hkTore:[fsPunkte[0],fsPunkte[1]],hkRegel:hkR?"rollen":"neu"}:{}),
+            ...(o.dreierDiag&&dId==="basketball"&&BD?{bdPunkte:[BD.punkte[0],BD.punkte[1]],bdSeiten:bdSeiten(),bdN:BD.n,bdWertung:BD.wertung,bdDauer:BD.dauer}:{}),
+            ...(o.goallineDiag&&dId==="football"&&GF?{gfTd:[GF.td[0],GF.td[1]],gfSeiten:gfSeiten(),gfN:GF.n,gfWertung:GF.wertung,gfDauer:GF.dauer}:{}),
             ...(o.hockeyShootoutDiag&&dId==="hockey"&&HS?{hsTore:[HS.tore[0],HS.tore[1]],hsSeiten:hsSeiten(),hsN:HS.n,hsWertung:HS.wertung,hsDauer:HS.dauer}:{}),
             // BUEHNEN-DIAGNOSE (04.10., additiv wie `zielDiag`): nur mit `o.buehneDiag` — die
             // Brett-/Haltungskennzahlen der Nachtkonzept-Mechaniken (s. buehneDiagVon()). Ohne
@@ -78019,7 +79689,7 @@
             ...(o.buehneDiag&&istBuehne(dId)?{buehne:buehneDiagVon(dId,o.haltungEV||0)}:{}),
             // SEITEN-DIAGNOSE (29.11., BUEHNE MEHR INHALT, Anker-Messung): der Mannschaftsstand nach Spielende, wie ihn die Arena
             // zeigt und spieleBuehne*() bucht (buehneStand(), im abweichenden Wertungsmodus wmBuehneStand()). Nur lesend.
-            ...(o.seitenDiag&&istBuehne(dId)?{seiten:(()=>{const st=buehneStand(); return [st.a,st.b];})()}:{}),
+            ...(o.seitenDiag&&istBuehne(dId)?{seiten:(()=>{ if(SANDSACK_PAR_FILM&&SANDSACK_WEGC){ const g=ghSchichtStand(Infinity); return [g.a,g.b]; } const st=buehneStand(); return [st.a,st.b];})()}:{}),
             // CLIMBING-CANYON (Bau 18.11.): Wartezeiten, Wege, Hilfen je Rennen -- nur mit
             // \`o.canyonDiag\`; ohne die Option fehlt das Feld (Rueckgabe byte-identisch).
             ...(o.canyonDiag&&bahnCanyonAktiv&&canyonLetzteMessung?{canyon:JSON.parse(JSON.stringify(canyonLetzteMessung))}:{}),
@@ -78042,6 +79712,8 @@
               ...(u.bb?{bb:u.bb}:{}),
               ...(u.hk?{hk:u.hk}:{}),
               ...(u.hs?{hs:u.hs}:{}),
+              ...(u.bd?{bd:u.bd}:{}),
+              ...(u.gf?{gf:u.gf}:{}),
               ...(u.kulisseOW!=null?{eigKulisse:Math.round(u.eigKulisse*100)/100,kulisse:u.kulisse,
                 kulisseOW:Math.round(u.kulisseOW*100)/100}:{}),
               // ZUGANGS-DIAGNOSE durchreichen (s. `feld` oben) — `zugang` ist immer eine

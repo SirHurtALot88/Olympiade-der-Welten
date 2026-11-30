@@ -64,7 +64,11 @@ import { ergebnisSkalaVersionFuer } from "@/lib/resolve/wertungs-skalen";
 import { wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
+import { climbingRouteFuer } from "@/lib/resolve/climbing-route";
 import { buehneInhaltFuer } from "@/lib/resolve/buehne-inhalt";
+import { formatVariantenRegieren, type FormatVariantenStempel } from "@/lib/resolve/format-varianten";
+import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
+import { hockeyModusFuer, hockeyWertungFuer } from "@/lib/resolve/hockey-modus";
 import { findLeagueMovementLog } from "@/lib/season/league-movement-service";
 import { getLeagueOf } from "@/lib/season/league-split";
 import { MATCHDAY_AUTO_RUN_CONFIRM_TOKEN, runLocalMatchdayAutoRun } from "@/lib/season/matchday-auto-run-service";
@@ -149,6 +153,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("formRegel", "formRegel", formRegelFuer(gs)),
     z("zeitfahrenStrecke", "zeitfahrenStrecke", zeitfahrenStreckeFuer(gs, md)),
     z("takeshiKurs", "takeshiKurs", takeshiKursFuer(gs, md)),
+    z("climbingRoute", "climbingRoute", climbingRouteFuer(gs, md)),
     // BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): je Disziplin ein Stempel.
     z("showcaseFormat", "showcaseFormat", buehneInhaltFuer(gs, "showcase", md)),
     z("wettessenFormat", "wettessenFormat", buehneInhaltFuer(gs, "wettessen", md)),
@@ -176,6 +181,17 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
       roh: rohM ? `${kurz({ seasonId: rohM.seasonId, regel: rohM.regel })} max=${String(rohM.teamAnteilMax ?? "–")}` : "–",
       geladen: ladM ? `${kurz({ seasonId: ladM.seasonId, regel: ladM.regel })} max=${String(ladM.teamAnteilMax ?? "–")}` : "–",
       abfrage: `aktiv=${marketingAktiv(gs)} max=${teamAnteilMaxFuer(gs)}`,
+    },
+    {
+      // FORMAT-VARIANTEN JE SPIEL (29.11., lib/resolve/format-varianten.ts): quelle, Zahl der gezogenen Spiele, Varianten.
+      regel: "formatVarianten",
+      roh: formatVariantenKurz(roh.formatVarianten as FormatVariantenStempel | undefined),
+      geladen: formatVariantenKurz(ss.formatVarianten as FormatVariantenStempel | undefined),
+      abfrage: (gs.season.matchdayIds ?? [])
+        .flatMap((id) => spieltagsPlan(gs, id).map((d) => [id, d] as const))
+        .map(([id, d]) => formatAnzeigeFuer(gs, d, id) ? `${id.replace(/^season-\d+-matchday-/, "md")}:${formatAnzeigeFuer(gs, d, id)!.marke}` : null)
+        .filter(Boolean)
+        .join(", ") || "–",
     },
     z("hockeyTorwart", "hockeyTorwart", hockeyTorwartFuer(gs, md)),
     z("breakingFormat", "breakingFormat", breakingFormatFuer(gs, md)),
@@ -207,6 +223,13 @@ function druckeStempel(saveId: string, out?: string) {
 }
 
 // ------------------------------------------------------------------------------------------------ Hilfen
+
+function formatVariantenKurz(s: FormatVariantenStempel | undefined | null): string {
+  if (!s) return "–";
+  const spiele = Object.values(s.ziehung ?? {}).flatMap((x) => Object.entries(x));
+  const varianten = spiele.filter(([d, f]) => f !== ({ spurt: "klassisch", hockey: "feld", breaking: "tagteam" } as Record<string, string>)[d]).length;
+  return `${s.seasonId.replace("season-", "S")} quelle=${s.quelle} spiele=${spiele.length} varianten=${varianten} wertung=${JSON.stringify(s.wertung ?? {})}${s.standardAb ? ` standardAb=${s.standardAb}` : ""}`;
+}
 
 /** Fingerabdruck der GEBUCHTEN Zeilen einer Saison (Spieltag-, Disziplin- und Spielerzeilen). */
 function gebuchtHash(gs: GameState, seasonId: string, nurSpieltag?: string): { hash: string; spieltage: number; disziplinZeilen: number; spielerZeilen: number } {
@@ -302,10 +325,49 @@ async function spieltage(saveId: string, anzahl: string) {
       eintraege.length === 0 || eintraege.every(([, e]) => e.status === "arena" && Boolean(e.eingabeHash)),
       `${matchdayId}: Vorlauf ${vorlauf?.status ?? "–"}, ${eintraege.map(([d, e]) => `${d}=${e.status}${e.eingabeHash ? "#" + e.eingabeHash.slice(0, 6) : ""}`).join(" ") || "keine Arena-Disziplin im Snapshot"}`,
     );
+    // FORMAT-VARIANTEN (29.11.): je Disziplin die Marke (Spielplan/Einsatzliste/Arena) gegen das, was gebucht und gereist ist.
+    const formate: Record<string, string> = {};
+    for (const d of plan) {
+      const a = formatAnzeigeFuer(nach, d, matchdayId);
+      if (!a) continue;
+      formate[d] = a.marke;
+      const u = umschlag[d] as Record<string, unknown> | null;
+      if (d === "spurt" && formatVariantenRegieren(nach, d, matchdayId)) ok(u?.spurtFormat === a.formatId, `${matchdayId} ${a.marke}: Umschlag spurtFormat=${String(u?.spurtFormat)}`);
+      if (d === "hockey") {
+        ok((u?.hockeyModus === "shootout") === (a.formatId === "shootout"), `${matchdayId} ${a.marke}: Umschlag hockeyModus=${String(u?.hockeyModus ?? "–")}`);
+        if (a.formatId === "shootout") {
+          const zeilen = (nach.seasonState.disciplineResults ?? []).filter((r) => r.matchdayResultId === mr?.id && r.disciplineId === "hockey");
+          const modi = new Set(zeilen.map((r) => (r as unknown as { wertungsModus?: string }).wertungsModus ?? "–"));
+          ok(modi.size === 1 && modi.has(hockeyWertungFuer(nach, matchdayId)), `${matchdayId} ${a.marke}: gebucht im Modus ${[...modi].join("/")} (Abfrage ${hockeyWertungFuer(nach, matchdayId)}), hockeyModusFuer=${hockeyModusFuer(nach, matchdayId)}`);
+        }
+      }
+      if (d === "breaking") ok(u?.breaking === a.formatId, `${matchdayId} ${a.marke}: Umschlag breaking=${String(u?.breaking)}`);
+      if (d === "gewichtheben") {
+        ok((u?.gewichthebenFormat === "schicht") === (a.formatId === "schicht"), `${matchdayId} ${a.marke}: Umschlag gewichthebenFormat=${String(u?.gewichthebenFormat ?? "–")}`);
+        if (a.formatId === "schicht") {
+          const zeilen = (nach.seasonState.disciplineResults ?? []).filter((r) => r.matchdayResultId === mr?.id && r.disciplineId === "gewichtheben");
+          const modi = new Set(zeilen.map((r) => (r as unknown as { wertungsModus?: string }).wertungsModus ?? "–"));
+          const erwartet = wertungsModusFuer(nach, "gewichtheben", matchdayId);
+          // Motor-Standard ist Solo: Team muss ausdruecklich im Umschlag stehen.
+          ok(erwartet !== "team" || u?.wertungsModus?.gewichtheben === "team", `${matchdayId} ${a.marke}: Team-Score im Umschlag (${JSON.stringify(u?.wertungsModus ?? null)})`);
+          ok(modi.size === 1 && modi.has(erwartet ?? "–"), `${matchdayId} ${a.marke}: gebucht im Modus ${[...modi].join("/")} (Abfrage ${erwartet})`);
+        }
+      }
+      if (d === "basketball") {
+        ok((u?.basketballFormat === "dreier") === (a.formatId === "dreier"), `${matchdayId} ${a.marke}: Umschlag basketballFormat=${String(u?.basketballFormat ?? "–")}`);
+        if (a.formatId === "dreier") {
+          const zeilen = (nach.seasonState.disciplineResults ?? []).filter((r) => r.matchdayResultId === mr?.id && r.disciplineId === "basketball");
+          const modi = new Set(zeilen.map((r) => (r as unknown as { wertungsModus?: string }).wertungsModus ?? "–"));
+          const erwartet = wertungsModusFuer(nach, "basketball", matchdayId);
+          ok(modi.size === 1 && modi.has(erwartet ?? "–"), `${matchdayId} ${a.marke}: gebucht im Modus ${[...modi].join("/")} (Abfrage ${erwartet}), Umschlag wertungsModus=${JSON.stringify(u?.wertungsModus ?? null)}`);
+        }
+      }
+    }
+    if (Object.keys(formate).length) log(`${matchdayId} Formate: ${Object.values(formate).join(" | ")}`);
     const umschlagNach = Object.fromEntries(plan.map((d) => [d, arenaFormatByDisciplineId(nach, matchdayId, d) ?? null]));
     ok(JSON.stringify(umschlag) === JSON.stringify(umschlagNach), `${matchdayId}: Umschlag vor/nach Buchung gleich ${JSON.stringify(umschlag)}`);
     pruefeNaN(nach, matchdayId);
-    protokoll.push({ matchdayId, plan, umschlag, quellen, vorlauf: vorlauf ? { status: vorlauf.status, disziplinen: Object.fromEntries(eintraege.map(([d, e]) => [d, { status: e.status, hash: e.eingabeHash ?? null }])) } : null, weg });
+    protokoll.push({ matchdayId, plan, umschlag, formate, quellen, vorlauf: vorlauf ? { status: vorlauf.status, disziplinen: Object.fromEntries(eintraege.map(([d, e]) => [d, { status: e.status, hash: e.eingabeHash ?? null }])) } : null, weg });
   }
   return protokoll;
 }
@@ -456,7 +518,7 @@ function hashProbe(saveId: string) {
     gewichtheben: w("wertungEinMass", { regel: "alt" }),
     breaking: w("breakingFormat", { format: "gauntlet" }),
     hockey: w("hockeyTorwart", { format: "alt" }),
-    climbing: w("climbingFormat", { format: "standard" }),
+    climbing: { ...w("climbingFormat", { format: "standard" }), climbingRoute: { seasonId: sid, regel: "kurz" } },
   };
   // Wertungsmodus: jede Disziplin, deren Modus diese Saison von der heutigen Zuordnung abweicht, gegen die heutige Zuordnung.
   const heuteModi = { wertungsModi: { seasonId: sid, quelle: "heute", modi: Object.fromEntries(WERTUNGS_MODUS_BEIDE.map((d) => [d, wertungsModusFuer({ ...g, seasonState: { ...g.seasonState, wertungsModi: null } } as GameState, d)])) } };

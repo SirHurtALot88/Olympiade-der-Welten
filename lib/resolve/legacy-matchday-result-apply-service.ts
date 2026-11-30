@@ -5,12 +5,14 @@ import { stempleBasketballPuste } from "@/lib/resolve/basketball-puste";
 import { stempleBasketballRegel } from "@/lib/resolve/basketball-regel";
 import { stempleHockeyRollen } from "@/lib/resolve/hockey-rollen";
 import { stempleHockeyModus } from "@/lib/resolve/hockey-modus";
+import { stempleFormatVarianten } from "@/lib/resolve/format-varianten";
 import { stempleBreakingFormat } from "@/lib/resolve/breaking-format";
 import { stempleWertungEinMass } from "@/lib/resolve/wertung-ein-mass";
 import { stempleWertungsModi } from "@/lib/resolve/wertungs-modus";
 import { stempleKampfRegel } from "@/lib/resolve/kampf-regel";
 import { stempleZeitfahrenStrecke } from "@/lib/resolve/zeitfahren-strecke";
 import { stempleTakeshiKurs } from "@/lib/resolve/takeshi-kurs";
+import { stempleClimbingRoute } from "@/lib/resolve/climbing-route";
 import { stempleKaderRegel } from "@/lib/resolve/kader-regel";
 import { stempleShowcaseFormat, stempleSpeedSchachFormat, stempleWettessenFormat } from "@/lib/resolve/buehne-inhalt";
 import { stempleAusruestungRegel } from "@/lib/ausruestung/ausruestung-regel";
@@ -925,7 +927,7 @@ export class LegacyMatchdayResultApplyService {
     // das Ergebnis gebucht wird. Ohne das haette ein Spielstand, der zwischen Saisonwechsel und Spieltag 3 nie neu geladen
     // wurde, beim ersten Neuladen "schon gebucht, kein Stempel -> altes Format" angenommen (Rueckfall der Lade-Migration)
     // und die im neuen Format gebuchten Spieltage rueckwirkend auf das alte Format gesetzt. Rein und idempotent.
-    const gameStateMitLinien = stempleKaderRegel(stempleSpeedSchachFormat(stempleWettessenFormat(stempleShowcaseFormat(stempleTakeshiKurs(stempleZeitfahrenStrecke(stempleKampfRegel(stempleAusruestungRegel(stempleWertungsModi(stempleWertungEinMass(stempleHockeyModus(stempleHockeyRollen(stempleBreakingFormat(stempleBasketballRegel(stempleBasketballPuste(stempleHockeyTorwart(stempleClimbingFormat(stempleBattlefieldFormat(sichereSponsorTopf(ensureSeasonApronLinesFrozen(save.gameState))))))))))))))))))));
+    const gameStateMitLinien = stempleKaderRegel(stempleSpeedSchachFormat(stempleWettessenFormat(stempleShowcaseFormat(stempleClimbingRoute(stempleTakeshiKurs(stempleZeitfahrenStrecke(stempleKampfRegel(stempleAusruestungRegel(stempleWertungsModi(stempleWertungEinMass(stempleHockeyModus(stempleFormatVarianten(stempleHockeyRollen(stempleBreakingFormat(stempleBasketballRegel(stempleBasketballPuste(stempleHockeyTorwart(stempleClimbingFormat(stempleBattlefieldFormat(sichereSponsorTopf(ensureSeasonApronLinesFrozen(save.gameState))))))))))))))))))))));
     const seasonState = gameStateMitLinien.seasonState;
     const nextGameStateOhnePraemien = {
       ...gameStateMitLinien,

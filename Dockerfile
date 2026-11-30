@@ -56,6 +56,9 @@ ENV NEXT_PUBLIC_OLY_HOCKEY_ROLLEN=$NEXT_PUBLIC_OLY_HOCKEY_ROLLEN
 # Hockey-Modus (29.11., lib/resolve/hockey-modus.ts): Feldspiel oder Shootout je Saison; Rueckweg/Notbremse auch im Browser.
 ARG NEXT_PUBLIC_OLY_HOCKEY_MODUS=""
 ENV NEXT_PUBLIC_OLY_HOCKEY_MODUS=$NEXT_PUBLIC_OLY_HOCKEY_MODUS
+# Format-Varianten je Spiel (29.11., lib/resolve/format-varianten.ts): leer = Ziehung je Spiel; Rueckweg/Notbremse auch im Browser.
+ARG NEXT_PUBLIC_OLY_FORMAT_VARIANTEN=""
+ENV NEXT_PUBLIC_OLY_FORMAT_VARIANTEN=$NEXT_PUBLIC_OLY_FORMAT_VARIANTEN
 # Breaking-Format (22.11., lib/resolve/breaking-format.ts): leer = Tag-Team, "alt"/"gauntlet" = Rueckweg.
 ARG NEXT_PUBLIC_OLY_BREAKING_FORMAT=""
 ENV NEXT_PUBLIC_OLY_BREAKING_FORMAT=$NEXT_PUBLIC_OLY_BREAKING_FORMAT
@@ -67,6 +70,9 @@ ENV NEXT_PUBLIC_OLY_WERTUNG_EIN_MASS_AB=$NEXT_PUBLIC_OLY_WERTUNG_EIN_MASS_AB
 # Takeshi-Kurs (29.11., lib/resolve/takeshi-kurs.ts): leer = langer Kurs, "alt" = Rueckweg (neue Saisons), "aus-sofort" = Notbremse.
 ARG NEXT_PUBLIC_OLY_TAKESHI_KURS=""
 ENV NEXT_PUBLIC_OLY_TAKESHI_KURS=$NEXT_PUBLIC_OLY_TAKESHI_KURS
+# Climbing-Route (30.11., lib/resolve/climbing-route.ts): leer = lange Route in drei Gebieten, "kurz" = Rueckweg (neue Saisons), "aus-sofort" = Notbremse.
+ARG NEXT_PUBLIC_OLY_CLIMBING_ROUTE=""
+ENV NEXT_PUBLIC_OLY_CLIMBING_ROUTE=$NEXT_PUBLIC_OLY_CLIMBING_ROUTE
 # Wertungsmodus Team-Score / Solo-Duelle (28.11., lib/resolve/wertungs-modus.ts): leer = je Saison gewaehlt, "aus" = heutige Zuordnung.
 ARG NEXT_PUBLIC_OLY_WERTUNGSMODUS=""
 ENV NEXT_PUBLIC_OLY_WERTUNGSMODUS=$NEXT_PUBLIC_OLY_WERTUNGSMODUS

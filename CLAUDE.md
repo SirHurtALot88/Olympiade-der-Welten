@@ -374,6 +374,26 @@ eine Figur also, sobald es sie gibt. Regel im Spielstand (`seasonState.feierRege
 Spielstand ab dem nächsten Saisonwechsel, Rückweg `OLY_FEIER=aus` / `aus-sofort`, nur Server. „Gesehen“ je Manager in `seasonState.feierGesehen[ownerId]`, geschrieben
 über `POST /api/season/feier-gesehen` hinter `authorizeServerRoomWrite`. Bau und Abgleich: `docs/design/saisonende-feier-bau-29-11.md`.
 
+## Format-Varianten je Spiel (Chris, 29.11.)
+
+Das Format einer Disziplin wird **je Spiel** gezogen, nicht je Saison: zu Saisonbeginn, deterministisch aus Saison-Id, Spieltag und
+Disziplin, alle Formate einer Disziplin gleich wahrscheinlich. Registry `FORMAT_VARIANTEN` (`lib/resolve/format-varianten.ts`): Spurt
+Hürdenlauf / Hatz / HYROX, Hockey Feldspiel / Shootout, Breaking Tag-Team / Gauntlet, Basketball Mannschaftsspiel / Dreier-Shootout,
+Gewichtheben Hantel-Duell / Die Schicht, Football Mannschaftsspiel / Goal-Line-Stand (Anschluss-Anleitung für weitere Formate in der Doku, Abschnitt 6). Stempel
+`seasonState.formatVarianten` (Ziehung je Spiel plus Saison-Modus der Formate mit Solo), Abfrage nur `formatVarianteFuer(gameState,
+disziplinId, matchdayId)` bzw. die Umschläge `spurtFormatUmschlag` / `basketballFormatUmschlag` / `footballFormatUmschlag` / `gewichthebenFormatUmschlag`; `hockeyModusFuer`, `breakingFormatFuer`
+und `wertungsModusFuer` lesen die Ziehung. Erlaubt das gezogene Format den Saison-Modus nicht, gilt Team-Score (`formatErlaubtModus`). Achtung Gewichtheben: der Motor nimmt
+ohne Eintrag Solo (`WM_HEUTE`), Team-Score reist deshalb ausdrücklich als `wertungsModus.gewichtheben`.
+Neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel (bis dahin `quelle: "standard"`, Umschlag und Eingabe-Hash
+unverändert). Rückweg `OLY_FORMAT_VARIANTEN=aus`, Notbremse `=aus-sofort` (compose, Dockerfile, GHCR-Workflow). **Eine Marke überall**
+(`formatAnzeigeFuer`, `lib/resolve/format-varianten-anzeige.ts`): Spielplan, Einsatzliste, Arena-Kopf, Endstand. **Ungleiche Kader** im
+Shootout-Format: wer keinen Gegenüber hat, wirft trotzdem und zählt für den Team-Score, nicht für ein Solo-Duell (wie Hockey-Shootout und
+Bühnen-Duelle); die Anzeige zählt „Duell i von n“ wie die Duell-Leiste, das Fenster ohne Gegner heißt „Ohne Gegner“. Doku:
+`docs/design/format-varianten-bau-29-11.md`.
+**Football Goal-Line-Stand (30.11.)** ist angeschlossen: Standard und Goal-Line 50/50, Solo-Duelle ueber den Saison-Modus des Stempels (wie Basketball-Dreier),
+Umschlag `formatByDisciplineId.footballFormat = "goalline"` (nur im Format), PP-Regel und E1-Anker `goalline`/`goallineSolo`, Marke „Football · Goal-Line-Stand“.
+Ein laufender Spielstand zieht Football erst ab dem naechsten Saisonwechsel mit. Doku `docs/design/football-goalline-bau-30-11.md` (Abschnitt 7).
+
 ## Trainingsvorlieben (Chris, 23.11.)
 
 Jeder Spieler hat je Saison zwei **Lieblings-Disziplinen** und eine **ungeliebte**. Training mit einem Liebling wirkt **×1,30**, mit der
@@ -428,6 +448,19 @@ hängt an zwei Tokens: `--schrift-haus` (RaniraSeason, Rückfall Georgia) und `-
 Roboto Condensed/Arial Narrow); `--nl-display` und `--nl-sans` zeigen darauf, in den Mockups heißen sie `--haus` und `--zahl`.
 Seiten tragen keine eigene Schrift (kein Georgia, kein `system-ui`) ein, sondern nutzen die Tokens. Ausgenommen ist die Arena
 (Canvas/SVG-Beschriftungen in `battle-mode.engine.js` und `discipline-stage/arena/`).
+
+## Spieldauer und Abspieltempo (Chris, 30.11.)
+
+**Ein Match dauert 3 bis 5 Minuten, Ziel etwa 4** — bei jeder Kadergröße k=2..6 und in jeder Format-Variante (Chris: „3-5 minuten
+ein guter sweet spot … Mach mal 4 statt 6 minuten sonst sind die viertel im basketball auch super lang und man spult doch vor“).
+**Die Abspielgeschwindigkeit ist überall gleich und natürlich:** keine Zeitlupe, um eine Disziplin auf Länge zu bringen („du sollst
+sachen nicht zwanghaft langsamer abspielen“). Erlaubt bleibt nur, was ein zu schnelles oder kriechendes Bild auf natürliches Tempo
+bringt (I-Spy/Eiskunstlauf gedehnt, Spurt/Zeitfahren gerafft; Maß Figurenhöhen je Sekunde, `scripts/miss-tempo-je-disziplin.mjs`).
+**Alle Disziplinen ähnlich lang** (um 4 Minuten), und die Figuren bewegen sich überall mit normaler Geschwindigkeit — schneller nur,
+wo sie logisch sprinten (Chris, 30.11.: „alle ähnlich lang machen, aber nicht künstlich verlangsamen oder beschleunigen“).
+Zu kurz heißt mehr Inhalt, den man sieht (längere Route/Kurs, mehr Durchgänge nach k, die sich unterscheiden), zu lang heißt kürzere
+Abschnitte — beides mit Stempel und Neuabnahme (rho, Pp). Eine Spielpause (Viertel/Drittel/Halbzeit) hält das Spiel wirklich an.
+Messen mit `scripts/miss-spieldauer-gebucht.mjs` (gebuchtes Format, alle k); Stand: `docs/design/spieldauer-alle-formate-30-11.md`.
 
 ## Breaking ist Folter, nicht Breakdance — nicht mehr nachfragen
 
@@ -836,6 +869,20 @@ gelaufen.
 
 `node scripts/pruefe-wertung-fingerabdruck.mjs` laesst die Wertung (alle Disziplinen, Spurt-Formate
 Hatz/HYROX mit Saaten 1/7/42) ueber den Node-Motor laufen und gibt eine Pruefsumme aus.
+**Climbing lange Route (30.11., `docs/design/climbing-lange-route-30-11.md`):** GESAMT `14f05085891d` -> **`4a6c6fb7e51f`** (93 Eintraege); es bewegen sich
+NUR `spiele climbing 1|7|42` (`310b216c1cc8`/`727f3c3d16ef`/`8f7923e36b5e` -> `3757bbd18c15`/`5ae866dc728b`/`56d379c981d5`), alle anderen Zeilen bleiben
+byte-gleich. Die eine Canyon-Wand steht als `CLIMBING-ROUTE-KURZ ebaad59f0229` (3 Zeilen `spiele climbing/route-kurz 1|7|42`, bit-identisch zu den
+frueheren Zeilen) AUSSERHALB von GESAMT. Stempel `seasonState.climbingRoute` (`lib/resolve/climbing-route.ts`), Rueckweg `OLY_CLIMBING_ROUTE=kurz`,
+Notbremse `aus-sofort`, Messhebel `window.__arena.climbingRoute("kurz")`. `WERTUNGSMODUS-ANDERS e61a20af68eb` -> `99b5faabf29d` und `WERTUNGSMODUS-HEUTE c60fd628636c` -> `cc954f9829a0` bewegen sich nur in ihren `climbing/modus-...`-Zeilen.
+**Basketball-Dreier-Shootout (29.11., `docs/design/basketball-dreier-bau-29-11.md`):** GESAMT bleibt `14f05085891d`; der Dreier steht als
+`BASKETBALL-DREIER bb0e7dace388` (6 Zeilen `spieleFeldspiel basketball/dreier|dreier-solo 1|7|42`) AUSSERHALB von GESAMT, daneben
+`HOCKEY-SHOOTOUT 11d1c2281f61`. Seit den Format-Varianten (29.11.) wird er je Spiel gezogen (Abschnitt „Format-Varianten je Spiel“).
+**Football Goal-Line-Stand (30.11., `docs/design/football-goalline-bau-30-11.md`):** GESAMT bleibt `14f05085891d`; der Goal-Line-Stand steht als
+`FOOTBALL-GOALLINE 3d63231f0fdf` (6 Zeilen `spieleFeldspiel football/goalline|goalline-solo 1|7|42`) AUSSERHALB von GESAMT; rho je Spiel 0,84–0,87, Pp 7,9/13,5.
+Je Spiel gezogen (Abschnitt „Format-Varianten je Spiel“), Messhebel `window.__arena.footballFormat("goalline"|"standard"|obj|null)`.
+**Gewichtheben „Die Schicht“ (29.11., `docs/design/gewichtheben-schicht-bau-29-11.md`):** GESAMT bleibt `14f05085891d`; die Sandsack-Schicht steht
+als `GEWICHTHEBEN-SCHICHT ad3970ea335a` (6 Zeilen `spieleBuehneHeben gewichtheben/schicht|schicht-solo 1|7|42`) AUSSERHALB von GESAMT; rho gegen die
+reine Eignung 0,805/0,908/0,852/0,873/0,886 (2–6 je Seite), Pp 8,9/9,5. Ebenfalls je Spiel gezogen.
 **Stand 29.11. (Hockey-Rollen mit Pp-Runde, `docs/design/hockey-rollen-bau-28-11.md`): GESAMT 14f05085891d (93)**; gegenueber main
 `04d6b45ae3ee` (Buehne mehr Inhalt) bewegen sich NUR `spiele hockey 1|7|42` (1e83d67c8161/86de5c3617bf/d7bf5303d471 -> 61abc6949cc7/0a5906b97aeb/
 90f40ebd443e); die Torwart-Regel vom 22.11. ohne Rollen steht als `HOCKEY-ROLLEN-ALT 9d5f54e16910` (3 Zeilen `spiele hockey/rollen-alt`,
@@ -949,7 +996,7 @@ Zeitfahren nach der Punktesumme (fehlender Fahrer = 0, Zeiten nur Info), kein kg
 (Breaking). Stempel `seasonState.wertungEinMass` (`lib/resolve/wertung-ein-mass.ts`, Umschlag `formatByDisciplineId.einMass`): neues
 Spiel ab Saison 1, laufender Spielstand ab dem naechsten Spieltag (`OLY_WERTUNG_EIN_MASS_AB=saison` = erst naechste Saison), Rueckweg
 `OLY_WERTUNG_EIN_MASS=alt`. rho/Pp unveraendert (wert() bit-identisch). Fechten-E1-Anker nach Bahnen, alte unter `duellEinMassAlt`.
-**Stand 30.11. (Takeshi Kurs weit, `docs/design/takeshi-langer-kurs-30-11.md`): GESAMT be606615a5bd (93 Eintraege)**; gegenueber main `14f05085891d` bewegen sich NUR
+**Stand 30.11. (Takeshi Kurs weit, `docs/design/takeshi-langer-kurs-30-11.md`): GESAMT 0e8a28ea52c3 (93 Eintraege)**; gegenueber main (mit Climbing-Route) `4a6c6fb7e51f` bewegen sich NUR
 `spiele takeshis-castle 1|7|42` und `spieleBahnPod takeshis-castle` (9a67274f6068/00be5da4e73d/4dabb33cf019/65fdcf5d2e43). Zwei Abschnitte in einer 2,2-fach breiten Welt
 (Midoriyama, dann der Burghof), Strecke x3,8, 64 Fallen, Nerven 0,44, keine Anzeige-Bremse mehr (k=6: 228 s, Ziel 240; Band seit 30.11.: 3 bis 5 min fuer den vollen Kader, kleinere k duerfen kuerzer sein). Der Kurs vom 29.11. steht als
 `TAKESHI-KURS-LANG 14609897220f`, der alte als `TAKESHI-KURS-ALT 1a566bff70bd`, beide AUSSERHALB von GESAMT. Stempel `seasonState.takeshiKurs` ("alt"|"lang"|"weit",
@@ -1027,6 +1074,13 @@ Kader-Umschlag (`formatByDisciplineId.climbing`) zu Host, Chromium-Runner und No
 Eingabe-Hash des Vorlaufs. `node scripts/pruefe-wertung-fingerabdruck.mjs --node` rechnet denselben Abgleich ueber den
 Node-Motor (ohne Chromium, ohne Aufnahme-Sperre); `scripts/miss-alle-disziplinen.mjs --node` ebenso fuer rho. Details:
 `docs/design/climbing-canyon-live-18-11.md`, `docs/design/climbing-canyon-bau-18-11.md`.
+
+**Climbing-Route „lang“ (Chris, 30.11.): keine Zeitlupe, das Klettern dauert laenger.** „Du sollst Sachen nicht zwanghaft langsamer abspielen! Die Geschwindigkeit
+vom Abspielen soll ueberall gleich sein, das Klettern muss dann laenger gehen.“ Die Canyon-Bremse 1,7 und der Zeitraffer nach dem ersten Ziel sind weg; die Route
+laeuft ueber **drei Gebiete (Canyon, Eisfall, Halle)** mit Seilbruecke und Abseilen dazwischen, die Kamera folgt der Spitze. Zielband der Spieldauer seit 30.11.:
+**3 bis 5 Minuten, Ziel etwa 4, Massstab der volle Kader k=6 bei etwa 240 s** (kleinere k duerfen kuerzer sein, werden nicht gestreckt; Tempo 1,0 in allen Gebieten, Gesamtlaenge ueber die Geometrie). Die Route steht im Spielstand (`seasonState.climbingRoute`, je Saison: neues Spiel
+„lang“, laufender Spielstand ab dem naechsten Saisonwechsel), reist im Kader-Umschlag (`formatByDisciplineId.climbingRoute`) und im Eingabe-Hash; Rueckweg
+`OLY_CLIMBING_ROUTE=kurz` / Notbremse `aus-sofort` (nur Server). Die E1-Anker der kurzen Route stehen unter `duellRouteKurz`. Doku `docs/design/climbing-lange-route-30-11.md`.
 
 ## CI-Weiche für Moosgrab / Kartenschmiede
 

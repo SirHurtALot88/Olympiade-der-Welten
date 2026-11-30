@@ -18,7 +18,7 @@ im natürlichen Band 1,6 bis 1,8 Figurenhöhen/s).
   0,95-mal so schnell wie auf dem Grundkurs (Kurs lang: 1,02-mal), Figurenhöhen/s im Band 1 bis 3.
 - **Abnahme:** rho je Spiel 0,875 (Kader-Familie, 24 Spiele), im Vierer-Pod 0,920 bis 0,952 (k = 6: 0,924 / 0,920); Pp-Abweichung **22,9 / 22,0** (Kurs lang
   21,0 / 24,1).
-- **Fingerabdruck:** GESAMT `14f05085891d` → **`be606615a5bd`**, bewegt sich nur durch die vier Takeshi-Zeilen; der Kurs vom 29.11. steht als
+- **Fingerabdruck:** GESAMT `4a6c6fb7e51f` (main mit Climbing-Route) → **`0e8a28ea52c3`**, bewegt sich nur durch die vier Takeshi-Zeilen; der Kurs vom 29.11. steht als
   `TAKESHI-KURS-LANG 14609897220f`, der alte als `TAKESHI-KURS-ALT 1a566bff70bd`, beide außerhalb von GESAMT und bit-gleich zu den früheren Werten.
 
 ## 2. Was sich ändert
@@ -134,7 +134,7 @@ Nach der ersten Saison mit „weit“ aus echten Spielständen neu ziehen (`zieh
 
 | | main (29.11.) | **30.11.** |
 |---|---|---|
-| GESAMT (93 Einträge) | `14f05085891d` | **`be606615a5bd`** |
+| GESAMT (93 Einträge) | `4a6c6fb7e51f` | **`0e8a28ea52c3`** |
 | `spiele takeshis-castle 1 / 7 / 42` | c5f37a82eceb / d10d4644811f / 05009ac2e412 | 9a67274f6068 / 00be5da4e73d / 4dabb33cf019 |
 | `spieleBahnPod takeshis-castle` | b254561cc8f7 | 65fdcf5d2e43 |
 | `TAKESHI-KURS-LANG` (4 Zeilen, neu, außerhalb) | – | **`14609897220f`** (je Zeile genau der bisherige GESAMT-Wert) |
