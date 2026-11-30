@@ -4569,7 +4569,7 @@ export type SeasonState = {
    */
   kaderRegel?: { seasonId: string; version: "alt" | "plus2" | "plus4"; startkasseGebucht?: boolean } | null;
   /** TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): laengerer Parcours mit mehr Fallen, je Saison. */
-  takeshiKurs?: { seasonId: string; regel: "alt" | "lang" } | null;
+  takeshiKurs?: { seasonId: string; regel: "alt" | "lang" | "weit" } | null;
   /** BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): Showcase mit drei Auftrittsrunden ("neu") oder einer ("alt"), je Saison. */
   showcaseFormat?: { seasonId: string; regel: "alt" | "neu" } | null;
   /** BUEHNE MEHR INHALT (29.11.): Wettessen mit drei Gaengen ("neu") oder einem ("alt"), je Saison. */

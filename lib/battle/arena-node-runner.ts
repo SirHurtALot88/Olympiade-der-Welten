@@ -116,7 +116,7 @@ type DuellAuftrag = {
     /** Strategie-Vorlage je Disziplin [Heim, Gast]; fehlt bei neutral/Flagge aus (s. `bereiteFixturesVor`). */
     strategieByDisciplineId?: Record<string, [string | null, string | null]>;
     /** Climbing-Format des Spieltags (Canyon live, 18.11.); nur fuer Climbing gesetzt (s. `bereiteFixturesVor`). */
-    formatByDisciplineId?: { climbing?: "standard" | "canyon"; hockey?: "alt" | "neu" | "rollen"; hockeyModus?: "shootout"; basketball?: "alt" | "neu" | "defense"; breaking?: "gauntlet" | "tagteam"; einMass?: "alt" | "neu"; wertungsModus?: Record<string, "team" | "solo">; kampf?: "alt" | "neu"; zeitfahrenStrecke?: "alt" | "lang"; takeshiKurs?: "alt" | "lang"; showcase?: "alt" | "neu"; wettessen?: "alt" | "neu"; speedSchach?: "alt" | "neu" };
+    formatByDisciplineId?: { climbing?: "standard" | "canyon"; hockey?: "alt" | "neu" | "rollen"; hockeyModus?: "shootout"; basketball?: "alt" | "neu" | "defense"; breaking?: "gauntlet" | "tagteam"; einMass?: "alt" | "neu"; wertungsModus?: Record<string, "team" | "solo">; kampf?: "alt" | "neu"; zeitfahrenStrecke?: "alt" | "lang"; takeshiKurs?: "alt" | "lang" | "weit" | "weit"; showcase?: "alt" | "neu"; wettessen?: "alt" | "neu"; speedSchach?: "alt" | "neu" };
   }>;
 };
 
@@ -132,7 +132,7 @@ type BahnPodAuftrag = {
   disziplin: string;
   mutatoren: string[];
   /** TAKESHI-KURS (29.11.): Umschlag des Spieltags, s. `bahnPodFormatUmschlag()`; fehlt fuer die Staffel. */
-  formatByDisciplineId?: { takeshiKurs?: "alt" | "lang" };
+  formatByDisciplineId?: { takeshiKurs?: "alt" | "lang" | "weit" | "weit" };
   bootstrap: { heim: unknown[]; gast: unknown[] };
   pods: Array<{ teams: unknown[][]; seed: number; platzJeTeam: unknown[]; optionen?: { formSaat?: number; k?: number } }>;
 };

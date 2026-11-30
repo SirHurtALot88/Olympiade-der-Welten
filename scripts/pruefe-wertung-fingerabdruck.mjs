@@ -17,6 +17,10 @@
 //     OLY_CLIMBING_FORMAT=standard) geschuetzt: drei Zeilen `spiele climbing/standard 1|7|42` mit eigener Summe
 //     `CLIMBING-STANDARD ...` AUSSERHALB von GESAMT, mit window.__arena.bahnFlags({climbingFormat:"standard"})
 //     ausdruecklich gesetzt und danach auf die Vorgabe zurueck. `--node` rechnet alles ueber den Node-Motor.
+// TAKESHI-KURS WEIT (30.11., docs/design/takeshi-langer-kurs-30-11.md): GESAMT `be606615a5bd` (93); gegenueber main `14f05085891d` bewegen sich NUR
+// `spiele takeshis-castle 1|7|42` und `spieleBahnPod takeshis-castle` (9a67274f6068 / 00be5da4e73d / 4dabb33cf019 / 65fdcf5d2e43). Der Kurs vom
+// 29.11. als `TAKESHI-KURS-LANG 14609897220f` (4 Zeilen, je Zeile der bisherige GESAMT-Wert), der alte als `TAKESHI-KURS-ALT 1a566bff70bd`, beide
+// AUSSERHALB von GESAMT.
 // TAKESHI-KURS (29.11., docs/design/spieldauer-runde2-29-11.md): GESAMT `cb73ac02bd42` (93); gegenueber main `eef83f8b7a61` bewegen sich
 // NUR `spiele takeshis-castle 1|7|42` und `spieleBahnPod takeshis-castle`. Der alte Kurs als `TAKESHI-KURS-ALT 1a566bff70bd` (4 Zeilen, je
 // Zeile der alte Wert) AUSSERHALB von GESAMT.
@@ -378,6 +382,20 @@ try {
       catch (e) { kursAlt.push(["spieleBahnPod takeshis-castle/kurs-alt", "FEHLER " + String(e)]); }
       finally { A.takeshiKurs(null); }
     }
+    // TAKESHI-KURS WEIT (30.11., docs/design/takeshi-langer-kurs-30-11.md): GESAMT rechnet seitdem den Kurs weit (Motor-Vorgabe). Der Kurs
+    // vom 29.11. (1,7, 24 Fallen; Rueckweg OLY_TAKESHI_KURS=lang) als `TAKESHI-KURS-LANG` AUSSERHALB von GESAMT -- die vier Zeilen muessen
+    // die GESAMT-Zeilen `spiele takeshis-castle 1|7|42` und `spieleBahnPod takeshis-castle` von main (29.11.) treffen.
+    const kursLang = [];
+    if (A.takeshiKurs) {
+      for (const s of SAATEN) {
+        try { A.takeshiKurs("lang"); kursLang.push([`spiele takeshis-castle/kurs-lang ${s}`, A.spiele("takeshis-castle", s)]); }
+        catch (e) { kursLang.push([`spiele takeshis-castle/kurs-lang ${s}`, "FEHLER " + String(e)]); }
+        finally { A.takeshiKurs(null); }
+      }
+      try { A.takeshiKurs("lang"); kursLang.push(["spieleBahnPod takeshis-castle/kurs-lang", A.spieleBahnPod("takeshis-castle", vierKader, "save:s1:md7:takeshis-castle", null, { formSaat: "save:s1:md7:takeshis-castle" })]); }
+      catch (e) { kursLang.push(["spieleBahnPod takeshis-castle/kurs-lang", "FEHLER " + String(e)]); }
+      finally { A.takeshiKurs(null); }
+    }
     // BUEHNE MEHR INHALT (29.11., docs/design/buehne-mehr-inhalt-29-11.md): GESAMT rechnet Showcase, Wettessen und Speed-Schach mit
     // drei Runden / Gaengen / Partien (Motor-Vorgabe "neu"). Der Einzelblock (Rueckweg OLY_<DISZI>_FORMAT=alt) als `BUEHNE-INHALT-ALT`
     // AUSSERHALB von GESAMT -- die 18 Zeilen muessen die frueheren Werte treffen (`spiele <d>`, `spieleBuehneDuell speed-schach`,
@@ -395,7 +413,7 @@ try {
         finally { A.buehneInhalt(null); }
       }
     }
-    return { aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, defenseAlt, rollenAlt, shootout, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kursAlt, inhaltAlt };
+    return { aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, defenseAlt, rollenAlt, shootout, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kursAlt, kursLang, inhaltAlt };
   }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG });
   for (const [name, wert] of ergebnis.aus) console.log(`${h(wert)}  ${name}`);
   console.log(`GESAMT ${h(ergebnis.aus)} (${ergebnis.aus.length} Eintraege)`);
@@ -435,6 +453,8 @@ try {
   if (ergebnis.streckeAlt?.length) console.log(`ZEITFAHREN-STRECKE-ALT ${h(ergebnis.streckeAlt)} (${ergebnis.streckeAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.kursAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.kursAlt?.length) console.log(`TAKESHI-KURS-ALT ${h(ergebnis.kursAlt)} (${ergebnis.kursAlt.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.kursLang || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.kursLang?.length) console.log(`TAKESHI-KURS-LANG ${h(ergebnis.kursLang)} (${ergebnis.kursLang.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.inhaltAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.inhaltAlt?.length) console.log(`BUEHNE-INHALT-ALT ${h(ergebnis.inhaltAlt)} (${ergebnis.inhaltAlt.length} Eintraege, nicht in GESAMT)`);
   // Nach GESAMT, damit ein diff der ersten 76 Zeilen gegen einen Lauf ohne Schalter direkt geht.

@@ -953,7 +953,7 @@ export function buildLegacyMatchdayResolvePreview(
             disciplineId,
             playerCount: legacyScorePlayerCountForThisDiscipline,
             // TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): Spieltag auf dem alten Kurs -> alte Marge-Referenz.
-            ...(base.gameState && takeshiKursAnkerVariante(base.gameState, disciplineId) === "kursAlt" ? { variante: "kursAlt" as const } : {}),
+            ...(base.gameState && takeshiKursAnkerVariante(base.gameState, disciplineId) ? { variante: takeshiKursAnkerVariante(base.gameState, disciplineId) as "kursAlt" | "kursLang" } : {}),
           })
         : null;
     const podsOhneBahnErgebnis = bahnPodOverridesForThisDiscipline?.size
@@ -1448,9 +1448,7 @@ export function buildLegacyMatchdayResolvePreview(
                       zeitfahrenStreckeAnkerVariante(base.gameState, disciplineId) === "streckeAlt"
                       ? "streckeAlt"
                       : // TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): Pod-Spieltag auf dem alten Kurs -> alte Anker.
-                        takeshiKursAnkerVariante(base.gameState, disciplineId) === "kursAlt"
-                        ? "kursAlt"
-                        : "standard",
+                        takeshiKursAnkerVariante(base.gameState, disciplineId) ?? "standard",
       });
     }
 

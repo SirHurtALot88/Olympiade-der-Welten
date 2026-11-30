@@ -949,6 +949,12 @@ Zeitfahren nach der Punktesumme (fehlender Fahrer = 0, Zeiten nur Info), kein kg
 (Breaking). Stempel `seasonState.wertungEinMass` (`lib/resolve/wertung-ein-mass.ts`, Umschlag `formatByDisciplineId.einMass`): neues
 Spiel ab Saison 1, laufender Spielstand ab dem naechsten Spieltag (`OLY_WERTUNG_EIN_MASS_AB=saison` = erst naechste Saison), Rueckweg
 `OLY_WERTUNG_EIN_MASS=alt`. rho/Pp unveraendert (wert() bit-identisch). Fechten-E1-Anker nach Bahnen, alte unter `duellEinMassAlt`.
+**Stand 30.11. (Takeshi Kurs weit, `docs/design/takeshi-langer-kurs-30-11.md`): GESAMT be606615a5bd (93 Eintraege)**; gegenueber main `14f05085891d` bewegen sich NUR
+`spiele takeshis-castle 1|7|42` und `spieleBahnPod takeshis-castle` (9a67274f6068/00be5da4e73d/4dabb33cf019/65fdcf5d2e43). Zwei Abschnitte in einer 2,2-fach breiten Welt
+(Midoriyama, dann der Burghof), Strecke x3,8, 64 Fallen, Nerven 0,44, keine Anzeige-Bremse mehr (k=6: 228 s, Ziel 240; Band seit 30.11.: 3 bis 5 min fuer den vollen Kader, kleinere k duerfen kuerzer sein). Der Kurs vom 29.11. steht als
+`TAKESHI-KURS-LANG 14609897220f`, der alte als `TAKESHI-KURS-ALT 1a566bff70bd`, beide AUSSERHALB von GESAMT. Stempel `seasonState.takeshiKurs` ("alt"|"lang"|"weit",
+`lib/resolve/takeshi-kurs.ts`; neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel), Rueckweg `OLY_TAKESHI_KURS=lang|alt`, Notbremse `aus-sofort`.
+rho je Spiel 0,875 (Pod je k 0,920 bis 0,952), Pp 22,9 / 22,0.
 **Stand 22.11. (Breaking Tag-Team-1v1, `docs/design/breaking-tagteam-22-11.md`): GESAMT fe1dc086d68d (75 Eintraege)**; gegenueber `ea36f666cc71`
 (Basketball-Puste) bewegen sich NUR `spiele breaking 1|7|42` (ed316124be88/0a689ade305e/c4bf3bd3603f -> 618a78380a90/9fcfb85a5f9a/ae3a91006f01); das alte Format (Gauntlet) steht
 als `BREAKING-GAUNTLET 031655024229` (3 Zeilen `spiele breaking/gauntlet`, bit-identisch zu den frueheren Breaking-Zeilen) AUSSERHALB von GESAMT, Rueckweg
