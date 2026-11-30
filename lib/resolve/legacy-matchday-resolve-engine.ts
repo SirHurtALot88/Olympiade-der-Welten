@@ -59,6 +59,7 @@ import { kampfAnkerVariante, kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeAnkerVariante } from "@/lib/resolve/zeitfahren-strecke";
 import { takeshiKursAnkerVariante } from "@/lib/resolve/takeshi-kurs";
 import { buehneInhaltAnkerVariante } from "@/lib/resolve/buehne-inhalt";
+import { dauerWertFaktorFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { hockeyFormatFuer } from "@/lib/resolve/hockey-rollen";
 import { hockeyModusFuer, hockeyWertungFuer } from "@/lib/resolve/hockey-modus";
@@ -1401,6 +1402,8 @@ export function buildLegacyMatchdayResolvePreview(
         spielerZeilen: rawPlayerEntries,
         disciplineId,
         playerCount: legacyScorePlayerCountForThisDiscipline,
+        // DAUER NACH KADERGROESSE (30.11.): Punkte-Margen der Blockzahl nach k auf die Anker der gezogenen Blockzahl zurueckfuehren.
+        margeFaktor: dauerWertFaktorFuer(base.gameState, disciplineId, legacyScorePlayerCountForThisDiscipline, base.matchdayId)?.marge ?? null,
         // PP-TAGESANKER: E1 rechnet auf den C2-PP VOR dem Tagesanker (so sind die Anker gezogen); ohne Eintrag
         // (kein Tagesanker, Rueckfall auf pps_duell) bleibt es bei `pointsAwarded`.
         ppVorAnkerByPlayerId: isBattleModeArenaEligible

@@ -23236,30 +23236,31 @@
     return f==="alt"?"alt":"neu";
   }
   // Setzt rundenN/bloecke/blockN der Disziplin auf die Regel (einmal je bauBuehne(); M.zurueck() stellt den Stand wieder her).
-  function buehneInhaltAnwenden(d,bloeckeVorgabe,kVorgabe){
+  function buehneInhaltAnwenden(d,bloeckeVorgabe){
     const art=BUEHNE_ART[d]; if(!art||art.rundenNBasis==null)return;
-    const dz=(bloeckeVorgabe!=null||(BUEHNE_INHALT_UMSCHLAG[d]&&buehneInhaltRegel(d)==='alt'))?null:dauerBloeckeFuer(d,kVorgabe||art.jeSeite);
+    const dz=(bloeckeVorgabe!=null||(BUEHNE_INHALT_UMSCHLAG[d]&&buehneInhaltRegel(d)==='alt'))?null:dauerBloeckeFuer(d);
     const b=bloeckeVorgabe!=null?bloeckeVorgabe:(dz?dz[0]:(BUEHNE_INHALT_BLOECKE[buehneInhaltRegel(d)]??1));
     // Ein Block hat bei der Dauer-Regel ggf. weniger Durchgaenge als der Einzelblock (Block kuerzen statt ueber 300 s).
     const bn=dz&&dz[1]?dz[1]:art.rundenNBasis;
     art.bloecke=b; art.blockN=bn; art.rundenN=bn*b;
   }
-  // ===== DAUER NACH KADERGROESSE (30.11., docs/design/dauer-nach-kadergroesse-30-11.md) =====
-  // Chris 30.11.: jede Disziplin dauert unabhaengig von der Kadergroesse k = 2..6 mindestens 3 Minuten (gut 3-5, hoechstens 6), bei
-  // natuerlicher Abspielgeschwindigkeit -- also mehr INHALT, keine Zeitlupe. Die Dauer waechst fast linear mit k (je Spieler ein
-  // Block), darum braucht ein kleines k mehr Bloecke: d(k)=ceil(180/D(k)). Die Bloecke rechnen wie der Einzelblock (Budget je Attribut
-  // gleich, Pp wie vorher), gewertet wird die Summe; vor jedem neuen Block haelt die Buehne mit einer Zwischenstand-Tafel an.
-  //   neu  Bloecke nach DAUER_BLOECKE[d][k] (Standard fuer neue Saisons)
+  // ===== DAUER (30.11., docs/design/dauer-nach-kadergroesse-30-11.md) =====
+  // Chris 30.11.: jede Disziplin dauert beim VOLLEN Kader (6) 3 bis 5 Minuten (Ziel 4), bei natuerlicher Abspielgeschwindigkeit -- also mehr
+  // INHALT, keine Zeitlupe. Mit weniger Spielern ist ein Spiel entsprechend kuerzer und wird NICHT gestreckt (Korrektur 30.11.): die Blockzahl
+  // ist fuer jedes k die des vollen Kaders. Die Bloecke rechnen wie der Einzelblock (Budget je Attribut gleich, Pp wie vorher), gewertet wird
+  // die Summe; vor jedem neuen Block haelt die Buehne mit einer Zwischenstand-Tafel an.
+  //   neu  Bloecke nach DAUER_BLOECKE[d] (Standard fuer neue Saisons)
   //   alt  Stand vor dem 30.11. (Bloecke nach BUEHNE_INHALT_BLOECKE bzw. ein Block, bit-gleich, Fingerabdruck `DAUER-ALT`)
   // GEZEIGT = GEBUCHT: die Regel steht je Saison im Spielstand (`seasonState.dauerRegel`, lib/resolve/dauer-nach-kadergroesse.ts) und reist
   // im Kader-Umschlag als `formatByDisciplineId.dauer` ("alt"|"neu"). Messhebel `window.__arena.dauerBloecke("alt"|"neu"|null)`.
   const DAUER_BLOECKE=Object.freeze({
-    // je k: [Bloecke] oder [Bloecke, Durchgaenge je Block]
-    showcase:Object.freeze({2:[11],3:[7],4:[6],5:[5],6:[4]}),
-    "speed-schach":Object.freeze({2:[10],3:[7],4:[5],5:[4],6:[3]}),
-    eiskunstlauf:Object.freeze({2:[9],3:[6],4:[4],5:[3],6:[3]}),
-    fechten:Object.freeze({2:[8],3:[5],4:[4],5:[3],6:[2]}),
-    tennis:Object.freeze({2:[3],3:[2],4:[2,8],5:[2,7],6:[3,4]}),
+    // Chris 30.11. (Korrektur): das Band 3-5 Minuten gilt beim VOLLEN Kader (6); mit weniger Spielern ist ein Spiel entsprechend kuerzer und
+    // wird NICHT gestreckt. Die Blockzahl ist deshalb fuer jedes k die des vollen Kaders: [Bloecke] bzw. [Bloecke, Durchgaenge je Block].
+    showcase:Object.freeze([4]),
+    "speed-schach":Object.freeze([3]),
+    eiskunstlauf:Object.freeze([3]),
+    fechten:Object.freeze([2]),
+    tennis:Object.freeze([3,4]),
   });
   let DAUER_EXPLIZIT=null;
   function dauerRegel(){
@@ -23268,9 +23269,9 @@
     return f==="alt"?"alt":"neu";
   }
   // [Bloecke(, Durchgaenge je Block)] der Disziplin bei Kadergroesse k nach der Dauer-Regel; `null` = Regel "alt" oder ohne Eintrag.
-  function dauerBloeckeFuer(d,k){
+  function dauerBloeckeFuer(d){
     const t=DAUER_BLOECKE[d]; if(!t||dauerRegel()!=="neu")return null;
-    return t[Math.max(2,Math.min(6,Math.round(k)||6))];
+    return t;
   }
   // Block-Hilfen: bei einem Block (alle anderen Buehnen, Regel "alt") genau die alten Groessen.
   const bnBloecke=(art)=>(art&&art.bloecke>1)?art.bloecke:1;
@@ -24214,8 +24215,6 @@
     // tatsaechlich gesetzten Aufstellung. Zeichen fuer Zeichen wie bauFeldspiel.
     const gastGesetzt=OPP.filter(p=>place[p.n]&&place[p.n].d===buehneDisc);
     const gegner=(gastGesetzt.length?gastGesetzt:OPP).slice(0,n);
-    // DAUER NACH KADERGROESSE (30.11.): die Blockzahl haengt an der wirklichen Kadergroesse k (Zahl der gesetzten Spieler je Seite).
-    buehneInhaltAnwenden(buehneDisc,null,Math.max(1,Math.min(mine.length,gegner.length)));
     const slotFuer=(p,i)=>(place[p.n]&&place[p.n].d===buehneDisc)?place[p.n].slot
                           :((slotListe[i%Math.max(1,slotListe.length)]||{}).id||null);
     // NACH SLOT GEORDNET, NICHT NACH KADERLISTE (Chris, 08.11.): `mine`/`gegner` stehen in
@@ -25056,6 +25055,31 @@
     // Unter der Bauchbinden-Zone (Banner oben in der Bildmitte), ueber der Buehnenmitte (Sichtpruefung 29.11.).
     // Schach: unter dem grossen Brett, ueber der Bedienleiste, Wettessen: zwischen Uhr und Tafel (die Esser bleiben frei).
     const art=BB(), mitte=art.schach?0.72:art.wettessen?0.35:0.56;
+    // KOMPAKT (30.11., Dauer nach Kadergroesse): Showcase, Eiskunstlauf, Fechten, Tennis -- die Karte sitzt klein unten links, damit sie weder die
+    // Spieler noch das Ereignis-Banner in der Mitte verdeckt (die Steuerleiste liegt rechts davon). Schach und Wettessen behalten ihre Karte.
+    if(!art.schach&&!art.wettessen){
+      const kw=Math.min(W*0.3,300), kh=62, kx=8, ky=H-kh-8;
+      ctx.save();
+      ctx.globalAlpha=al;
+      ctx.fillStyle="rgba(10,13,19,.9)";
+      ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(kx,ky,kw,kh,8); else ctx.rect(kx,ky,kw,kh); ctx.fill();
+      ctx.strokeStyle="rgba(246,199,80,.7)"; ctx.lineWidth=1.5; ctx.stroke();
+      ctx.textBaseline="middle"; ctx.textAlign="center";
+      ctx.fillStyle="#f6c750"; ctx.font="700 11px 'RaniraSeason',Georgia,'Times New Roman',serif";
+      let titel=z.titel.toUpperCase();
+      while(titel.length>8&&ctx.measureText(titel).width>kw-16)titel=titel.slice(0,-2);
+      ctx.fillText(titel,kx+kw/2,ky+14);
+      const teile=z.stand.split(":").map(t=>t.trim());
+      ctx.font="700 28px 'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif";
+      if(teile.length===2){
+        const mid=kx+kw/2, brDp=ctx.measureText(" : ").width/2;
+        ctx.textAlign="right"; ctx.fillStyle=css("--home")||"#6fb3ff"; ctx.fillText(teile[0],mid-brDp,ky+40);
+        ctx.textAlign="center"; ctx.fillStyle="#f3f5f8"; ctx.fillText(":",mid,ky+40);
+        ctx.textAlign="left"; ctx.fillStyle=css("--away")||"#ff8a6f"; ctx.fillText(teile[1],mid+brDp,ky+40);
+      } else { ctx.fillStyle="#f3f5f8"; ctx.fillText(z.stand,kx+kw/2,ky+40); }
+      ctx.restore();
+      return;
+    }
     const bw=Math.min(W*0.46,560), bh=112, x=W/2-bw/2, y=Math.min(H-bh-4,Math.max(4,H*mitte-bh/2));
     ctx.save();
     ctx.globalAlpha=al;
@@ -34815,14 +34839,19 @@
       // PERIODEN (Option 1, s. BUEHNE_ART.fechten-Kommentar): eigene Unterzeile statt
       // der generischen Duell-Zeile, nach demselben Muster wie Gewichthebens
       // "Reißen und Stoßen" direkt darueber — nur Text, keine eigene Uhr.
-      ? "3 Perioden zu je 3 Gängen — Trefferstand läuft mit"
+      ? (bnBloecke(BB())>1
+        // DAUER NACH KADERGROESSE (30.11.): gezeigt = gebucht -- Runden zu je einem Gefecht (3 Perioden zu je 3 Gaengen).
+        ? bnBloecke(BB())+" Runden zu je "+bnBlockN(BB())+" Gängen (3 Perioden) — Trefferstand läuft mit"
+        : "3 Perioden zu je 3 Gängen — Trefferstand läuft mit")
       : BB().duell
       // TENNIS SPRICHT KEIN SCHACH MEHR (30.09.): dieselbe generische Zeile schrieb
       // bisher "Züge je Brett — Vorteil läuft mit" auch fuer Tennis, obwohl Tennis
       // schon laengst eigene Woerter hat (zeichneTennis()s "Platz"/"Ballwechsel").
       // Speed-Schach bleibt bei der unveraenderten Original-Zeile.
       ? (BB().tennis
-        ? BB().rundenN+" Ballwechsel je Platz — Punkt läuft mit"
+        ? (bnBloecke(BB())>1
+          ? bnBloecke(BB())+" Runden zu je "+bnBlockN(BB())+" Ballwechseln je Platz — Punkt läuft mit"
+          : BB().rundenN+" Ballwechsel je Platz — Punkt läuft mit")
         // BUEHNE MEHR INHALT (29.11.): Match ueber drei Partien.
         : bnBloecke(BB())>1
         ? bnBloecke(BB())+" Partien zu je "+bnBlockN(BB())+" Zügen je Brett — Partiepunkte entscheiden"

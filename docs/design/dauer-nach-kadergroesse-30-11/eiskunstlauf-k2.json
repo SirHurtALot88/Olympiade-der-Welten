@@ -7,11 +7,11 @@
  "bilder": [
   {
    "name": "eiskunstlauf-k2-wechsel-0.jpg",
-   "t": 21.05,
+   "t": 21.09,
    "pause": true,
    "zwischenstand": {
-    "titel": "Zwischenstand nach Programm 1 von 9",
-    "stand": "1462 : 631",
+    "titel": "Zwischenstand nach Programm 1 von 3",
+    "stand": "1331 : 575",
     "unter": "Gleich: Programm 2 · die Führenden treten zuletzt auf · Punkte · Team-Score",
     "namen": [
      "Vigilante Wranglers",
@@ -21,15 +21,15 @@
     "bis": 24.35308641975226
    },
    "zeiger": 48,
-   "laenge": 432
+   "laenge": 144
   },
   {
    "name": "eiskunstlauf-k2-wechsel-1.jpg",
-   "t": 21.94,
+   "t": 21.98,
    "pause": true,
    "zwischenstand": {
-    "titel": "Zwischenstand nach Programm 1 von 9",
-    "stand": "1462 : 631",
+    "titel": "Zwischenstand nach Programm 1 von 3",
+    "stand": "1331 : 575",
     "unter": "Gleich: Programm 2 · die Führenden treten zuletzt auf · Punkte · Team-Score",
     "namen": [
      "Vigilante Wranglers",
@@ -39,15 +39,15 @@
     "bis": 24.35308641975226
    },
    "zeiger": 48,
-   "laenge": 432
+   "laenge": 144
   },
   {
    "name": "eiskunstlauf-k2-block2-0.jpg",
-   "t": 24.9,
+   "t": 24.94,
    "pause": false,
    "zwischenstand": null,
    "zeiger": 51,
-   "laenge": 432
+   "laenge": 144
   }
  ],
  "fehler": []

@@ -12,8 +12,12 @@ import {
   dauerBloeckeFuer,
   dauerRegelFuer,
   dauerStempelNachLaden,
+  dauerWertAufNeu,
+  dauerWertFaktor,
+  dauerWertFaktorFuer,
   stempleDauerRegel,
 } from "@/lib/resolve/dauer-nach-kadergroesse";
+import { arenaPpsQuantile, ppFuerArenaBoxscoreEintrag } from "@/lib/resolve/arena-pp-referenz";
 
 /**
  * DAUER NACH KADERGROESSE (30.11., docs/design/dauer-nach-kadergroesse-30-11.md): Blockzahl nach k, damit jede Disziplin bei jedem k
@@ -56,17 +60,15 @@ describe("Dauer nach Kadergroesse: Tabelle", () => {
     const m = /const DAUER_BLOECKE=Object\.freeze\(\{([\s\S]*?)\n  \}\);/.exec(ENGINE);
     expect(m).not.toBeNull();
     const text = m![1].replace(/Object\.freeze\(/g, "(").replace(/\/\/[^\n]*/g, "");
-    const engine = new Function(`return ({${text}})`)() as Record<string, Record<string, number[]>>;
+    const engine = new Function(`return ({${text}})`)() as Record<string, number[]>;
     expect(Object.keys(engine).sort()).toEqual([...DAUER_DISZIPLINEN].sort());
-    for (const d of DAUER_DISZIPLINEN) {
-      for (const k of [2, 3, 4, 5, 6]) expect(engine[d][k]).toEqual([...DAUER_BLOECKE[d][k]]);
-    }
+    for (const d of DAUER_DISZIPLINEN) expect(engine[d]).toEqual([...DAUER_BLOECKE[d]]);
   });
 
   it("Regel alt oder fremde Disziplin: keine Dauer-Bloecke", () => {
-    expect(dauerBloeckeFuer("alt", "showcase", 2)).toBeNull();
-    expect(dauerBloeckeFuer("neu", "hockey", 2)).toBeNull();
-    expect(dauerBloeckeFuer("neu", "showcase", 2)).toEqual([11]);
+    expect(dauerBloeckeFuer("alt", "showcase")).toBeNull();
+    expect(dauerBloeckeFuer("neu", "hockey")).toBeNull();
+    expect(dauerBloeckeFuer("neu", "showcase")).toEqual([4]);
   });
 });
 
@@ -119,7 +121,7 @@ describe("Dauer nach Kadergroesse: Motor", () => {
       for (const k of [2, 6]) {
         A.setDisc(d);
         A.buehneJeSeiteQa(k);
-        const erwartet = DAUER_BLOECKE[d][k];
+        const erwartet = DAUER_BLOECKE[d];
         const s = A.buehneInhaltSonde(d, 1);
         expect(s.bloecke, `${d} k=${k}`).toBe(erwartet[0]);
         expect(s.done, `${d} k=${k}`).toBe(true);
@@ -133,4 +135,42 @@ describe("Dauer nach Kadergroesse: Motor", () => {
     for (const d of ["eiskunstlauf", "fechten", "tennis"]) { A.setDisc(d); A.buehneJeSeiteQa(2); expect(A.buehneInhaltSonde(d, 1).bloecke, d).toBe(1); }
     for (const d of ["showcase", "speed-schach"]) { A.setDisc(d); A.buehneJeSeiteQa(2); expect(A.buehneInhaltSonde(d, 1).bloecke, d).toBe(3); }
   }, 120000);
+});
+
+describe("Dauer nach Kadergroesse: Anker (PP-Referenz, E1-Marge)", () => {
+  const gestempelt = (regel: "alt" | "neu") => battleSave("season-1", [], { seasonId: "season-1", regel });
+
+  it("Faktoren: gemessen fuer jede Disziplin und jedes k, Regel alt = kein Faktor, ein Block mehr = groesserer Wert", () => {
+    for (const d of DAUER_DISZIPLINEN) {
+      for (const k of [2, 3, 4, 5, 6]) {
+        const f = dauerWertFaktor(d, k);
+        expect(f, `${d} k=${k}`).not.toBeNull();
+        expect(f!.p50).toBeGreaterThan(0.9);
+        expect(f!.p995).toBeGreaterThan(0.9);
+        expect(dauerWertFaktorFuer(gestempelt("alt"), d, k)).toBeNull();
+        expect(dauerWertFaktorFuer(gestempelt("neu"), d, k)).not.toBeNull();
+      }
+    }
+    // Showcase k=6: vier statt der gezogenen drei Bloecke -> rund 4/3.
+    expect(dauerWertFaktor("showcase", 6)!.p50).toBeCloseTo(4 / 3, 1);
+    // Marge in Punkten nur fuer Showcase/Eiskunstlauf; Solo-Duelle und Brettpunkte bleiben bei 1.
+    expect(dauerWertFaktorFuer(gestempelt("neu"), "tennis", 2)!.marge).toBe(1);
+    expect(dauerWertFaktorFuer(gestempelt("neu"), "showcase", 2)!.marge).toBeGreaterThan(1);
+  });
+
+  it("ein Median-Spieler der neuen Blockzahl bekommt dieselben PP wie ein Median-Spieler der gezogenen Referenz", () => {
+    for (const d of DAUER_DISZIPLINEN) {
+      for (const k of [2, 4, 6]) {
+        const f = dauerWertFaktor(d, k)!;
+        const q = arenaPpsQuantile(d, k, "feld", "neu");
+        expect(q).not.toBeNull();
+        const p50 = q!.find(([p]) => p === 0.5)![1];
+        const alt = ppFuerArenaBoxscoreEintrag({ disciplineId: d, wert: p50, playerCount: k, ppSkala: "an", regel: "neu", deckel: true });
+        const neu = ppFuerArenaBoxscoreEintrag({ disciplineId: d, wert: dauerWertAufNeu(f, p50), playerCount: k, ppSkala: "an", regel: "neu", deckel: true, dauerFaktor: f });
+        expect(neu, `${d} k=${k}`).toBeCloseTo(alt, 6);
+        const skaliert = arenaPpsQuantile(d, k, "feld", "neu", f)!.find(([p]) => p === 0.5)![1];
+        expect(skaliert).toBeCloseTo(dauerWertAufNeu(f, p50), 6);
+      }
+    }
+  });
 });

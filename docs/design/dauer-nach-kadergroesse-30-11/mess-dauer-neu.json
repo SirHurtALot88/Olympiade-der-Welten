@@ -8,9 +8,6 @@
  ],
  "ks": [
   2,
-  3,
-  4,
-  5,
   6
  ],
  "faelle": {
@@ -21,62 +18,26 @@
    "bremse": 1,
    "je_k": {
     "2": {
-     "wandS": 245,
-     "wandMin": 245,
-     "wandMax": 245,
-     "s60S": 250,
+     "wandS": 88,
+     "wandMin": 88,
+     "wandMax": 88,
+     "s60S": 90,
      "wand": [
-      245
+      88
      ],
      "s60": [
-      250,
-      250,
-      250
-     ]
-    },
-    "3": {
-     "wandS": null,
-     "wandMin": null,
-     "wandMax": null,
-     "s60S": 228,
-     "wand": [],
-     "s60": [
-      228,
-      228,
-      228
-     ]
-    },
-    "4": {
-     "wandS": null,
-     "wandMin": null,
-     "wandMax": null,
-     "s60S": 256,
-     "wand": [],
-     "s60": [
-      256,
-      256,
-      256
-     ]
-    },
-    "5": {
-     "wandS": null,
-     "wandMin": null,
-     "wandMax": null,
-     "s60S": 262,
-     "wand": [],
-     "s60": [
-      262,
-      262,
-      262
+      90,
+      90,
+      90
      ]
     },
     "6": {
-     "wandS": 244,
-     "wandMin": 244,
-     "wandMax": 244,
+     "wandS": 248,
+     "wandMin": 248,
+     "wandMax": 248,
      "s60S": 250,
      "wand": [
-      244
+      248
      ],
      "s60": [
       250,
@@ -93,62 +54,26 @@
    "bremse": 1,
    "je_k": {
     "2": {
-     "wandS": 254,
-     "wandMin": 254,
-     "wandMax": 254,
-     "s60S": 262,
+     "wandS": 74,
+     "wandMin": 74,
+     "wandMax": 74,
+     "s60S": 74,
      "wand": [
-      254
+      74
      ],
      "s60": [
-      262,
-      262,
-      262
-     ]
-    },
-    "3": {
-     "wandS": null,
-     "wandMin": null,
-     "wandMax": null,
-     "s60S": 272,
-     "wand": [],
-     "s60": [
-      272,
-      272,
-      272
-     ]
-    },
-    "4": {
-     "wandS": null,
-     "wandMin": null,
-     "wandMax": null,
-     "s60S": 256,
-     "wand": [],
-     "s60": [
-      256,
-      256,
-      256
-     ]
-    },
-    "5": {
-     "wandS": null,
-     "wandMin": null,
-     "wandMax": null,
-     "s60S": 252,
-     "wand": [],
-     "s60": [
-      252,
-      252,
-      252
+      74,
+      74,
+      74
      ]
     },
     "6": {
-     "wandS": 221,
-     "wandMin": 221,
-     "wandMax": 221,
+     "wandS": 222,
+     "wandMin": 222,
+     "wandMax": 222,
      "s60S": 222,
      "wand": [
-      221
+      222
      ],
      "s60": [
       222,
@@ -165,62 +90,26 @@
    "bremse": 1,
    "je_k": {
     "2": {
-     "wandS": 283,
-     "wandMin": 283,
-     "wandMax": 283,
-     "s60S": 284,
+     "wandS": 92,
+     "wandMin": 92,
+     "wandMax": 92,
+     "s60S": 92,
      "wand": [
-      283
+      92
      ],
      "s60": [
-      284,
-      284,
-      284
-     ]
-    },
-    "3": {
-     "wandS": null,
-     "wandMin": null,
-     "wandMax": null,
-     "s60S": 272,
-     "wand": [],
-     "s60": [
-      272,
-      272,
-      272
-     ]
-    },
-    "4": {
-     "wandS": null,
-     "wandMin": null,
-     "wandMax": null,
-     "s60S": 236,
-     "wand": [],
-     "s60": [
-      236,
-      236,
-      236
-     ]
-    },
-    "5": {
-     "wandS": null,
-     "wandMin": null,
-     "wandMax": null,
-     "s60S": 218,
-     "wand": [],
-     "s60": [
-      218,
-      218,
-      218
+      92,
+      92,
+      92
      ]
     },
     "6": {
-     "wandS": 259,
-     "wandMin": 259,
-     "wandMax": 259,
+     "wandS": 260,
+     "wandMin": 260,
+     "wandMax": 260,
      "s60S": 260,
      "wand": [
-      259
+      260
      ],
      "s60": [
       260,
@@ -237,62 +126,26 @@
    "bremse": 1,
    "je_k": {
     "2": {
-     "wandS": 292,
-     "wandMin": 292,
-     "wandMax": 292,
-     "s60S": 294,
+     "wandS": 69,
+     "wandMin": 69,
+     "wandMax": 69,
+     "s60S": 70,
      "wand": [
-      292
+      69
      ],
      "s60": [
-      294,
-      294,
-      294
-     ]
-    },
-    "3": {
-     "wandS": null,
-     "wandMin": null,
-     "wandMax": null,
-     "s60S": 262,
-     "wand": [],
-     "s60": [
-      262,
-      262,
-      262
-     ]
-    },
-    "4": {
-     "wandS": null,
-     "wandMin": null,
-     "wandMax": null,
-     "s60S": 274,
-     "wand": [],
-     "s60": [
-      274,
-      274,
-      274
-     ]
-    },
-    "5": {
-     "wandS": null,
-     "wandMin": null,
-     "wandMax": null,
-     "s60S": 252,
-     "wand": [],
-     "s60": [
-      252,
-      252,
-      252
+      70,
+      70,
+      70
      ]
     },
     "6": {
-     "wandS": 198,
-     "wandMin": 198,
-     "wandMax": 198,
+     "wandS": 199,
+     "wandMin": 199,
+     "wandMax": 199,
      "s60S": 200,
      "wand": [
-      198
+      199
      ],
      "s60": [
       200,
@@ -309,53 +162,17 @@
    "bremse": 1,
    "je_k": {
     "2": {
-     "wandS": 198,
-     "wandMin": 198,
-     "wandMax": 198,
-     "s60S": 200,
+     "wandS": 90,
+     "wandMin": 90,
+     "wandMax": 90,
+     "s60S": 90,
      "wand": [
-      198
+      90
      ],
      "s60": [
-      200,
-      200,
-      200
-     ]
-    },
-    "3": {
-     "wandS": null,
-     "wandMin": null,
-     "wandMax": null,
-     "s60S": 190,
-     "wand": [],
-     "s60": [
-      190,
-      190,
-      190
-     ]
-    },
-    "4": {
-     "wandS": null,
-     "wandMin": null,
-     "wandMax": null,
-     "s60S": 202,
-     "wand": [],
-     "s60": [
-      202,
-      202,
-      202
-     ]
-    },
-    "5": {
-     "wandS": null,
-     "wandMin": null,
-     "wandMax": null,
-     "s60S": 220,
-     "wand": [],
-     "s60": [
-      220,
-      220,
-      220
+      90,
+      90,
+      90
      ]
     },
     "6": {
