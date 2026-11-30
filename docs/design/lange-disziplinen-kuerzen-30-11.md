@@ -81,7 +81,7 @@ bleibt `hockeyDauer` in der Regel „kurz“ auf 80 (Hebel vorhanden: `--spielze
 
 ## 5. Fingerabdruck
 
-`env -u NODE_OPTIONS node scripts/pruefe-wertung-fingerabdruck.mjs --node`: GESAMT `4a6c6fb7e51f` (main, Climbing lange Route; davor `14f05085891d`) → `f42817cba6c2` (93 Einträge). Es bewegen sich nur
+`env -u NODE_OPTIONS node scripts/pruefe-wertung-fingerabdruck.mjs --node`: GESAMT `4a6c6fb7e51f` (main, Climbing lange Route; davor `14f05085891d`) → `1bf6c274ec8c` (93 Einträge). Es bewegen sich nur
 `spiele basketball|gewichtheben 1|7|42`, `spiele spurt/hatz 1|7|42` und `spieleBuehneHeben gewichtheben 1|7|42`; `spiele hockey` ist byte-gleich (Hatz-Zeilen nach der Rang-Korrektur: 9f6e1cb3e5c5 / ade7c65b39cc / 97abc36c379c). Die alte Spielzeit steht als
 `SPIELZEIT-ALT adac32a8d9b9` (15 Zeilen, je Zeile der frühere Wert) außerhalb von GESAMT. Die geschützten Gruppen älterer Regeln (HOCKEY-TORWART-ALT, BASKETBALL-PUSTE-ALT,
 BASKETBALL-DEFENSE-ALT, HOCKEY-ROLLEN-ALT, EIN-MASS-ALT, WERTUNGSMODUS-ANDERS) rechnen mit der alten Spielzeit und behalten ihre Summen.

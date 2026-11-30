@@ -1001,7 +1001,7 @@ Zeitfahren nach der Punktesumme (fehlender Fahrer = 0, Zeiten nur Info), kein kg
 (Breaking). Stempel `seasonState.wertungEinMass` (`lib/resolve/wertung-ein-mass.ts`, Umschlag `formatByDisciplineId.einMass`): neues
 Spiel ab Saison 1, laufender Spielstand ab dem naechsten Spieltag (`OLY_WERTUNG_EIN_MASS_AB=saison` = erst naechste Saison), Rueckweg
 `OLY_WERTUNG_EIN_MASS=alt`. rho/Pp unveraendert (wert() bit-identisch). Fechten-E1-Anker nach Bahnen, alte unter `duellEinMassAlt`.
-**Stand 30.11. (Spielzeit-Regel, `docs/design/lange-disziplinen-kuerzen-30-11.md`): GESAMT f42817cba6c2 (93 Eintraege)**; gegenueber main `4a6c6fb7e51f` (Climbing lange Route) bewegen sich NUR
+**Stand 30.11. (Spielzeit-Regel, `docs/design/lange-disziplinen-kuerzen-30-11.md`): GESAMT 1bf6c274ec8c (93 Eintraege)**; gegenueber main `4a6c6fb7e51f` (Climbing lange Route) bewegen sich NUR
 `spiele basketball|gewichtheben 1|7|42`, `spiele spurt/hatz 1|7|42` und `spieleBuehneHeben gewichtheben 1|7|42` (Hockey byte-gleich). Die alte Spielzeit steht als
 `SPIELZEIT-ALT adac32a8d9b9` (15 Zeilen, je Zeile der fruehere Wert) AUSSERHALB von GESAMT; die geschuetzten Gruppen aelterer Regeln (HOCKEY-TORWART-ALT, BASKETBALL-PUSTE-ALT,
 BASKETBALL-DEFENSE-ALT, HOCKEY-ROLLEN-ALT, EIN-MASS-ALT, WERTUNGSMODUS-ANDERS) rechnen mit der alten Spielzeit und behalten ihre Summen. Rueckweg `OLY_SPIELZEIT=alt` (Stempel
