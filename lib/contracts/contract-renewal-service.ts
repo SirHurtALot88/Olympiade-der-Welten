@@ -1081,6 +1081,7 @@ function buildNegotiationPreviewForRoster(input: {
   contractLength: number;
   offeredSalary: number | null;
   contractShape?: ContractShape;
+  salaryDemandFactor?: number | null;
 }) {
   const gameState = input.save.gameState;
   const teamIdentity = gameState.teamIdentities.find((identity) => identity.teamId === input.rosterEntry.teamId) ?? null;
@@ -1100,6 +1101,7 @@ function buildNegotiationPreviewForRoster(input: {
     contractLength: input.contractLength,
     contractShape: input.contractShape ?? "balanced",
     offeredSalary: input.offeredSalary,
+    salaryDemandFactor: input.salaryDemandFactor ?? null,
     seasonIdBase: gameState.season.id,
     seasonLabelBase: getSeasonLabel(gameState),
   });
@@ -2280,7 +2282,7 @@ export function previewContractRenewalAction(input: {
   // Dieselbe Vorgabe wie im Apply-Pfad — sonst rechnet die Vorschau eine andere Laufzeit vor, als
   // danach unterschrieben wird. Siehe die Begruendung an `nextLength`.
   const contractLength = Math.max(1, Math.min(5, normalizeLength(input.contractLength ?? STANDARD_VERTRAGSLAENGE)));
-  const negotiationPreview =
+  const baueVerhandlung = (salaryDemandFactor: number | null) =>
     input.action === "renew" && rosterEntry
       ? buildNegotiationPreviewForRoster({
           save: input.save,
@@ -2290,8 +2292,10 @@ export function previewContractRenewalAction(input: {
           contractLength,
           offeredSalary: input.offeredSalary ?? null,
           contractShape: input.contractShape ?? "balanced",
+          salaryDemandFactor,
         })
       : null;
+  let negotiationPreview = baueVerhandlung(null);
   const morale =
     input.action === "renew" && player && rosterEntry
       ? assessPlayerMorale({
@@ -2301,7 +2305,16 @@ export function previewContractRenewalAction(input: {
           renewalSalaryPreview: negotiationPreview?.expectedSalary ?? null,
         })
       : null;
-  const moraleAdjustedExpectedSalary = applyMoraleToSalary(negotiationPreview?.expectedSalary, morale);
+  /**
+   * GEZEIGT = GEBUCHT (Chris 30.11., Fall Calista: Vorschau 6,72, gebucht 7,19): die Moral wirkt auf die FORDERUNG. Sie steckt deshalb
+   * in `negotiationPreview.expectedSalary` selbst (und im Standardangebot, Verdikt inklusive), nicht erst beim Buchen oben drauf.
+   * Was der Dialog als Forderung zeigt, ist damit der Wert, den die Route ohne `offeredSalary` bucht.
+   */
+  const moraleFaktor = morale?.moraleSalaryModifier ?? 1;
+  if (negotiationPreview && moraleFaktor !== 1 && Number.isFinite(moraleFaktor) && moraleFaktor > 0) {
+    negotiationPreview = baueVerhandlung(moraleFaktor);
+  }
+  const moraleAdjustedExpectedSalary = negotiationPreview?.expectedSalary != null ? roundMoney(negotiationPreview.expectedSalary) : null;
   const moraleBlockingReasons = [
     morale?.moraleContractLengthLimit != null && contractLength > morale.moraleContractLengthLimit
       ? "morale_contract_length_limited"

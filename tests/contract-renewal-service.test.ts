@@ -999,9 +999,37 @@ describe("contract renewal service", () => {
 
     expect(shortPreview.morale?.contractIntent).toBe("considering_exit");
     expect(shortPreview.morale?.salaryModifier).toBeGreaterThan(1);
-    expect(shortPreview.moraleAdjustedExpectedSalary).toBeGreaterThan(shortPreview.negotiationPreview?.expectedSalary ?? 0);
+    // Gezeigt = gebucht (30.11.): die Moral steckt in der gezeigten Forderung selbst, nicht erst beim Buchen oben drauf.
+    expect(shortPreview.moraleAdjustedExpectedSalary).toBe(shortPreview.negotiationPreview?.expectedSalary);
+    expect(shortPreview.negotiationPreview?.offeredSalary).toBe(shortPreview.negotiationPreview?.expectedSalary);
     expect(longPreview.ok).toBe(false);
     expect(longPreview.blockingReasons).toContain("morale_contract_length_limited");
+  });
+
+  it("bucht ohne offeredSalary genau die gezeigte Forderung (Moral steckt in ihr, Fall Calista)", () => {
+    const player = createPlayer("p1", { salaryDemand: 12, displaySalary: 12, traitsNegative: ["Lazy", "Diva", "Mercenary", "Renegade"], trainingMode: "hart" });
+    const save = createSave(
+      createGameState({ players: [player], rosters: [createRosterEntry("p1", { contractLength: 0, contractStatus: "renewal_pending", salary: 3 })] }),
+    );
+    const persistence = createPersistenceMock();
+    const preview = previewContractRenewalAction({ save, teamId: "A-A", playerId: "p1", action: "renew", contractLength: 1 });
+    expect(preview.morale?.salaryModifier).toBeGreaterThan(1);
+    const gezeigt = preview.negotiationPreview?.expectedSalary;
+    expect(gezeigt).toBeGreaterThan(0);
+    const result = applyContractRenewalAction({
+      save,
+      teamId: "A-A",
+      playerId: "p1",
+      action: "renew",
+      contractLength: 1,
+      confirmToken: preview.confirmToken,
+      persistence,
+      source: "manual_contract_renewal",
+    });
+    const gespeichert = vi.mocked(persistence.saveSingleplayerState).mock.calls[0]?.[1];
+    expect(result.applied).toBe(true);
+    expect(gespeichert?.rosters[0]?.salary).toBe(gezeigt);
+    expect(preview.moraleAdjustedExpectedSalary).toBe(gezeigt);
   });
 
   it("blocks manual renewal when player refuses extension", () => {
