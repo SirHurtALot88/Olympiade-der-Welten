@@ -36,7 +36,13 @@ export function wendeErgebnisSkalaE1An(input: {
    * `pointsAwarded`); die E1-Anker sind auf diese Werte gezogen, der Tagesfaktor darf das Niveau nicht verschieben.
    */
   ppVorAnkerByPlayerId?: ReadonlyMap<string, number> | null;
+  /**
+   * DAUER NACH KADERGROESSE (30.11., lib/resolve/dauer-nach-kadergroesse.ts): Verhaeltnis der Punkte-Marge gegenueber der gezogenen
+   * Blockzahl (gemessen); Marge und Seitenstand werden vor der Anker-Lesung durch diesen Faktor geteilt. Weglassen/1 = unveraendert.
+   */
+  margeFaktor?: number | null;
 }): void {
+  const mf = input.margeFaktor && input.margeFaktor > 0 ? input.margeFaktor : 1;
   const ppJeSeite = new Map<string, number[]>();
   for (const z of input.spielerZeilen) {
     const vorAnker = z.playerId ? input.ppVorAnkerByPlayerId?.get(z.playerId) : undefined;
@@ -62,8 +68,8 @@ export function wendeErgebnisSkalaE1An(input: {
       disciplineId: input.disciplineId,
       playerCount: input.playerCount,
       outcome,
-      marge: typeof zeile.marge === "number" ? zeile.marge : 0,
-      seiten: zeile.duellSeiten ?? null,
+      marge: (typeof zeile.marge === "number" ? zeile.marge : 0) / mf,
+      seiten: zeile.duellSeiten && mf !== 1 ? ([zeile.duellSeiten[0] / mf, zeile.duellSeiten[1] / mf] as const) : (zeile.duellSeiten ?? null),
       leistungEigen: leistung(zeile.teamId, zeile.disciplineSide),
       leistungGegner: gegner ? leistung(gegner.teamId, gegner.disciplineSide) : null,
       variante: input.podVariante,

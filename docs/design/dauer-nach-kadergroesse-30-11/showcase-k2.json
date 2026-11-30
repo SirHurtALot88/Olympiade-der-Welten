@@ -1,0 +1,87 @@
+{
+ "disziplin": "showcase",
+ "viewport": "1920x1080",
+ "regel": null,
+ "k": 2,
+ "dauer": null,
+ "bilder": [
+  {
+   "name": "showcase-k2-block1-0.jpg",
+   "t": 12.02,
+   "pause": false,
+   "zwischenstand": null,
+   "zeiger": 13,
+   "laenge": 220
+  },
+  {
+   "name": "showcase-k2-block1-1.jpg",
+   "t": 12.72,
+   "pause": false,
+   "zwischenstand": null,
+   "zeiger": 13,
+   "laenge": 220
+  },
+  {
+   "name": "showcase-k2-block1-2.jpg",
+   "t": 13.42,
+   "pause": false,
+   "zwischenstand": null,
+   "zeiger": 14,
+   "laenge": 220
+  },
+  {
+   "name": "showcase-k2-wechsel-0.jpg",
+   "t": 20.42,
+   "pause": true,
+   "zwischenstand": {
+    "titel": "Zwischenstand nach Runde 1 von 11",
+    "stand": "783 : 463",
+    "unter": "Gleich: Runde 2 · die Führenden treten zuletzt auf · Punkte · Team-Score",
+    "namen": [
+     "Vigilante Wranglers",
+     "Armageddon Aftermath"
+    ],
+    "seit": 20.01666666666681,
+    "bis": 23.616666666666813
+   },
+   "zeiger": 20,
+   "laenge": 220
+  },
+  {
+   "name": "showcase-k2-wechsel-1.jpg",
+   "t": 21.62,
+   "pause": true,
+   "zwischenstand": {
+    "titel": "Zwischenstand nach Runde 1 von 11",
+    "stand": "783 : 463",
+    "unter": "Gleich: Runde 2 · die Führenden treten zuletzt auf · Punkte · Team-Score",
+    "namen": [
+     "Vigilante Wranglers",
+     "Armageddon Aftermath"
+    ],
+    "seit": 20.01666666666681,
+    "bis": 23.616666666666813
+   },
+   "zeiger": 20,
+   "laenge": 220
+  },
+  {
+   "name": "showcase-k2-block2-0.jpg",
+   "t": 24.62,
+   "pause": false,
+   "zwischenstand": null,
+   "zeiger": 22,
+   "laenge": 220
+  },
+  {
+   "name": "showcase-k2-ende.jpg",
+   "t": 249.1,
+   "pause": false,
+   "zwischenstand": null,
+   "zeiger": 220,
+   "laenge": 220
+  }
+ ],
+ "fehler": [],
+ "dauerSim": 249.1
+}

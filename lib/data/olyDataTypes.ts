@@ -4569,13 +4569,15 @@ export type SeasonState = {
    */
   kaderRegel?: { seasonId: string; version: "alt" | "plus2" | "plus4"; startkasseGebucht?: boolean } | null;
   /** TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): laengerer Parcours mit mehr Fallen, je Saison. */
-  takeshiKurs?: { seasonId: string; regel: "alt" | "lang" } | null;
+  takeshiKurs?: { seasonId: string; regel: "alt" | "lang" | "weit" } | null;
   /** CLIMBING-ROUTE (30.11., lib/resolve/climbing-route.ts): lange Route in drei Gebieten oder die eine Canyon-Wand, je Saison. */
   climbingRoute?: { seasonId: string; regel: "kurz" | "lang" } | null;
   /** BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): Showcase mit drei Auftrittsrunden ("neu") oder einer ("alt"), je Saison. */
   showcaseFormat?: { seasonId: string; regel: "alt" | "neu" } | null;
   /** BUEHNE MEHR INHALT (29.11.): Wettessen mit drei Gaengen ("neu") oder einem ("alt"), je Saison. */
   wettessenFormat?: { seasonId: string; regel: "alt" | "neu" } | null;
+  /** DAUER NACH KADERGROESSE (30.11., lib/resolve/dauer-nach-kadergroesse.ts): Bloecke nach k ("neu") oder wie vor dem 30.11. ("alt"), je Saison. */
+  dauerRegel?: { seasonId: string; regel: "alt" | "neu" } | null;
   /** BUEHNE MEHR INHALT (29.11.): Speed-Schach mit drei Partien je Brett ("neu") oder einer ("alt"), je Saison. */
   speedSchachFormat?: { seasonId: string; regel: "alt" | "neu" } | null;
   /**

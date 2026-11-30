@@ -5129,6 +5129,185 @@
     "takeshis-castle": {
       "pod": {
         "knoten": [
+          14.433,
+          15.627,
+          17.989,
+          22.684,
+          27.043,
+          31.303,
+          36.355,
+          40.238,
+          42.735,
+          59.872,
+          80.179,
+          93.251,
+          98.728
+        ],
+        "lP5": 0,
+        "lP50": 1.449,
+        "lP95": 3.451,
+        "n": 48,
+        "feldgroessen": {
+          "2": {
+            "knoten": [
+              15.61,
+              16.7,
+              17.526,
+              18.428,
+              21.432,
+              23.535,
+              25.038,
+              28.243,
+              30.796,
+              32.95,
+              36.055,
+              39.735,
+              41.201
+            ],
+            "lP5": 0,
+            "lP50": 1.513,
+            "lP95": 4.45,
+            "n": 16
+          },
+          "3": {
+            "knoten": [
+              12.352,
+              13.379,
+              19.773,
+              25.672,
+              31.665,
+              38.318,
+              39.781,
+              41.15,
+              54.363,
+              64.273,
+              92.776,
+              96.504,
+              99.123
+            ],
+            "lP5": 0.194,
+            "lP50": 1.542,
+            "lP95": 3.021,
+            "n": 16
+          },
+          "5": {
+            "knoten": [
+              22.107,
+              22.218,
+              25.692,
+              34.89,
+              37.289,
+              38.289,
+              40.738,
+              48.886,
+              59.883,
+              72.979,
+              82.876,
+              88.4,
+              89.336
+            ],
+            "lP5": 0.06,
+            "lP50": 1.287,
+            "lP95": 2.812,
+            "n": 16
+          }
+        },
+        "takeshiKursFaktor": {
+          "2": 1.04,
+          "3": 0.974,
+          "4": 1.016,
+          "5": 1.017,
+          "6": 0.985
+        }
+      },
+      "podKursAlt": {
+        "knoten": [
+          14.57,
+          15.775,
+          18.16,
+          22.9,
+          27.3,
+          31.6,
+          36.7,
+          40.62,
+          43.14,
+          60.44,
+          80.94,
+          94.135,
+          99.665
+        ],
+        "lP5": 0,
+        "lP50": 1.449,
+        "lP95": 3.451,
+        "n": 48,
+        "feldgroessen": {
+          "2": {
+            "knoten": [
+              15.587,
+              16.675,
+              17.5,
+              18.4,
+              21.4,
+              23.5,
+              25,
+              28.2,
+              30.75,
+              32.9,
+              36,
+              39.675,
+              41.138
+            ],
+            "lP5": 0,
+            "lP50": 1.513,
+            "lP95": 4.45,
+            "n": 16
+          },
+          "3": {
+            "knoten": [
+              13.088,
+              14.175,
+              20.95,
+              27.2,
+              33.55,
+              40.6,
+              42.15,
+              43.6,
+              57.6,
+              68.1,
+              98.3,
+              102.25,
+              105.025
+            ],
+            "lP5": 0.194,
+            "lP50": 1.542,
+            "lP95": 3.021,
+            "n": 16
+          },
+          "5": {
+            "knoten": [
+              22.113,
+              22.225,
+              25.7,
+              34.9,
+              37.3,
+              38.3,
+              40.75,
+              48.9,
+              59.9,
+              73,
+              82.9,
+              88.425,
+              89.362
+            ],
+            "lP5": 0.06,
+            "lP50": 1.287,
+            "lP95": 2.812,
+            "n": 16
+          }
+        }
+      },
+      "podKursLang": {
+        "knoten": [
           14.206,
           15.381,
           17.706,
@@ -5218,92 +5397,6 @@
           "4": 0.975,
           "5": 0.983,
           "6": 0.984
-        }
-      },
-      "podKursAlt": {
-        "knoten": [
-          14.57,
-          15.775,
-          18.16,
-          22.9,
-          27.3,
-          31.6,
-          36.7,
-          40.62,
-          43.14,
-          60.44,
-          80.94,
-          94.135,
-          99.665
-        ],
-        "lP5": 0,
-        "lP50": 1.449,
-        "lP95": 3.451,
-        "n": 48,
-        "feldgroessen": {
-          "2": {
-            "knoten": [
-              15.587,
-              16.675,
-              17.5,
-              18.4,
-              21.4,
-              23.5,
-              25,
-              28.2,
-              30.75,
-              32.9,
-              36,
-              39.675,
-              41.138
-            ],
-            "lP5": 0,
-            "lP50": 1.513,
-            "lP95": 4.45,
-            "n": 16
-          },
-          "3": {
-            "knoten": [
-              13.088,
-              14.175,
-              20.95,
-              27.2,
-              33.55,
-              40.6,
-              42.15,
-              43.6,
-              57.6,
-              68.1,
-              98.3,
-              102.25,
-              105.025
-            ],
-            "lP5": 0.194,
-            "lP50": 1.542,
-            "lP95": 3.021,
-            "n": 16
-          },
-          "5": {
-            "knoten": [
-              22.113,
-              22.225,
-              25.7,
-              34.9,
-              37.3,
-              38.3,
-              40.75,
-              48.9,
-              59.9,
-              73,
-              82.9,
-              88.425,
-              89.362
-            ],
-            "lP5": 0.06,
-            "lP50": 1.287,
-            "lP95": 2.812,
-            "n": 16
-          }
         }
       }
     },
@@ -6670,7 +6763,7 @@
   },
   "kampfRegelQuellen": "KAMPF-REGEL (28.11., docs/design/kampf-tdm-minidm-28-11.md): `duellKampfAlt` (TDM) und `podKampfAlt` (Mini-DM) = die Anker vor der neuen Zielwahl. Die Anker der neuen Regel bleiben gleich: K.o.-Marge (TDM, p50/p90 je k=2..6) und Spanne der Rundenpunkte (Mini-DM, p50/p90 je k) sind neu wie alt gemessen gleich (Kader-Familie, Node-Motor).",
   "zeitfahrenStreckeQuellen": "ZEITFAHREN-STRECKE (28.11., docs/design/zeitfahren-laenger-28-11.md, lib/resolve/zeitfahren-strecke.ts): die lange Strecke (Faktor 1,4, Startabstand 2,2 Sim-s) rechnet je Meter wie die alte; gemessen auf der Kader-Familie (Node-Motor, OLY_FORM_MODUS=echt, 5 Paarungen x 40 Saaten, 2400 Spielerwerte je Regel): Rohwert (bahnTeamstand().punkte) p10..p99,5 neu/alt 1,000-1,001, Siegmarge p10..p99,5 0,997-1,000. Die Werte der langen Strecke sind deshalb die alten; `...StreckeAlt`/`feldgroessenAlt` sind Kopien fuer Spieltage auf der alten Strecke (gezeigt = gebucht).",
-  "takeshiKursQuellen": "TAKESHI-KURS (29.11., docs/design/spieldauer-runde2-29-11.md Abschnitt 4, lib/resolve/takeshi-kurs.ts): `takeshis-castleKursAlt` = die Werte vor dem langen Kurs, unveraendert (Spieltage auf dem alten Kurs, gezeigt = gebucht). `takeshis-castle` = langer Kurs: die bisherigen Werte x Verhaeltnis lang/alt aus dem Motor-Proxy scripts/miss-takeshi-anker-proxy.ts (Kader-Familie, 210 Vierergruppen x 2 Stroeme je k, OLY_FORM_MODUS=echt). E1: Spanne Platz 1-4 je Lage, Faktor je k = Median der Lagen-Verhaeltnisse; lP5/50/95 bleiben (stehen auf C2-PP).",
+  "takeshiKursQuellen": "TAKESHI-KURS (29.11., docs/design/spieldauer-runde2-29-11.md Abschnitt 4, lib/resolve/takeshi-kurs.ts): `takeshis-castleKursAlt` = die Werte vor dem langen Kurs, unveraendert (Spieltage auf dem alten Kurs, gezeigt = gebucht). `takeshis-castle` = langer Kurs: die bisherigen Werte x Verhaeltnis lang/alt aus dem Motor-Proxy scripts/miss-takeshi-anker-proxy.ts (Kader-Familie, 210 Vierergruppen x 2 Stroeme je k, OLY_FORM_MODUS=echt). E1: Spanne Platz 1-4 je Lage, Faktor je k = Median der Lagen-Verhaeltnisse; lP5/50/95 bleiben (stehen auf C2-PP). | 30.11.: `podKursLang` = Kurs vom 29.11. (Kopie), `pod` = Kurs weit (Knoten je k x Median der Lagen-Verhaeltnisse weit/lang, Proxy --von=lang --nach=weit).",
   "buehneInhaltQuellen": "BUEHNE MEHR INHALT (29.11., docs/design/buehne-mehr-inhalt-29-11.md, lib/resolve/buehne-inhalt.ts): `duell` gilt fuer drei Runden / Gaenge / Partien, `duellInhaltAlt` (und im anderen Wertungsmodus `duellModusAndersInhaltAlt`) sind die bisherigen Anker (ein Block). Showcase (Marge in Punkten) und Wettessen (relative Marge) je Lage mit dem gepoolten gemessenen Verhaeltnis neu/alt skaliert (Kader-Familie, Node-Motor, OLY_FORM_MODUS=echt, Feldgroessen 2-6 je 5 Paarungen x 40 Saaten, beide Regeln auf denselben Saaten); Speed-Schach (Brettpunkte) und die Solo-Duelle (gewonnene Paarungen) gemessen gleich -> unveraendert. Leistung lP5/lP50/lP95 unveraendert (C2-PP, ueber die je Regel gefuehrte Referenz normiert). Verhaeltnisse: {\"showcase\": {\"quelle\": \"marge\", \"verhaeltnisJeLage\": [4.3542, 3.2453, 3.3304, 2.8559, 2.8821, 3.0, 2.8293, 2.8906, 3.0585, 3.0546, 3.0924, 2.9737, 2.9478]}, \"wettessen\": {\"quelle\": \"relativ\", \"verhaeltnisJeLage\": [1.0857, 0.887, 0.9158, 0.8828, 0.9363, 0.9108, 0.9474, 0.9364, 0.9652, 0.9702, 0.9542, 0.9477, 0.9828]}, \"speed-schach\": \"unveraendert (Brettpunkte ganzzahlig/halb, Quantile neu = alt je Feldgroesse)\"}",
   "basketballQuellen": {
     "dreier": "29.11. Basketball-Dreier-Shootout (docs/design/basketball-dreier-bau-29-11.md): aus dem Motor gemessen, scripts/miss-basketball-dreier-anker.mjs 48 (Kader-Familie live-save, Saatstrom 500000, OLY_FORM_MODUS=echt)"

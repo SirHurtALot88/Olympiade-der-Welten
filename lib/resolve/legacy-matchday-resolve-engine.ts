@@ -61,6 +61,7 @@ import { takeshiKursAnkerVariante } from "@/lib/resolve/takeshi-kurs";
 import { climbingRouteAnkerVariante } from "@/lib/resolve/climbing-route";
 import { spielzeitAnkerVariante } from "@/lib/resolve/spielzeit-regel";
 import { buehneInhaltAnkerVariante } from "@/lib/resolve/buehne-inhalt";
+import { dauerWertFaktorFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { hockeyFormatFuer } from "@/lib/resolve/hockey-rollen";
 import { hockeyModusFuer, hockeyWertungFuer } from "@/lib/resolve/hockey-modus";
@@ -956,7 +957,7 @@ export function buildLegacyMatchdayResolvePreview(
             disciplineId,
             playerCount: legacyScorePlayerCountForThisDiscipline,
             // TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): Spieltag auf dem alten Kurs -> alte Marge-Referenz.
-            ...(base.gameState && takeshiKursAnkerVariante(base.gameState, disciplineId) === "kursAlt" ? { variante: "kursAlt" as const } : {}),
+            ...(base.gameState && takeshiKursAnkerVariante(base.gameState, disciplineId) ? { variante: takeshiKursAnkerVariante(base.gameState, disciplineId) as "kursAlt" | "kursLang" } : {}),
           })
         : null;
     const podsOhneBahnErgebnis = bahnPodOverridesForThisDiscipline?.size
@@ -1404,6 +1405,8 @@ export function buildLegacyMatchdayResolvePreview(
         spielerZeilen: rawPlayerEntries,
         disciplineId,
         playerCount: legacyScorePlayerCountForThisDiscipline,
+        // DAUER NACH KADERGROESSE (30.11.): Punkte-Margen der Blockzahl nach k auf die Anker der gezogenen Blockzahl zurueckfuehren.
+        margeFaktor: dauerWertFaktorFuer(base.gameState, disciplineId, legacyScorePlayerCountForThisDiscipline, base.matchdayId)?.marge ?? null,
         // PP-TAGESANKER: E1 rechnet auf den C2-PP VOR dem Tagesanker (so sind die Anker gezogen); ohne Eintrag
         // (kein Tagesanker, Rueckfall auf pps_duell) bleibt es bei `pointsAwarded`.
         ppVorAnkerByPlayerId: isBattleModeArenaEligible
@@ -1460,15 +1463,14 @@ export function buildLegacyMatchdayResolvePreview(
                       zeitfahrenStreckeAnkerVariante(base.gameState, disciplineId) === "streckeAlt"
                       ? "streckeAlt"
                       : // TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): Pod-Spieltag auf dem alten Kurs -> alte Anker.
-                        takeshiKursAnkerVariante(base.gameState, disciplineId) === "kursAlt"
-                        ? "kursAlt"
-                        : // CLIMBING-ROUTE (30.11., lib/resolve/climbing-route.ts): Spieltag auf der kurzen Canyon-Wand -> alte Anker.
-                          climbingRouteAnkerVariante(base.gameState, disciplineId) === "routeKurz"
+                        takeshiKursAnkerVariante(base.gameState, disciplineId) ??
+                        // CLIMBING-ROUTE (30.11., lib/resolve/climbing-route.ts): Spieltag auf der kurzen Canyon-Wand -> alte Anker.
+                        (climbingRouteAnkerVariante(base.gameState, disciplineId) === "routeKurz"
                           ? "routeKurz"
                           : // SPIELZEIT-REGEL (30.11., lib/resolve/spielzeit-regel.ts): Basketball/Gewichtheben-Spieltag mit der alten Spielzeit -> alte Anker.
                             spielzeitAnkerVariante(base.gameState, disciplineId) === "spielzeitAlt"
                             ? "spielzeitAlt"
-                            : "standard",
+                            : "standard"),
       });
     }
 

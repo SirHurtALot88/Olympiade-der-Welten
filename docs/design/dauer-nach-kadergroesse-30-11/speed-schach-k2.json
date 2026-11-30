@@ -1,0 +1,117 @@
+{
+ "disziplin": "speed-schach",
+ "viewport": "1920x1080",
+ "regel": null,
+ "k": 2,
+ "dauer": null,
+ "bilder": [
+  {
+   "name": "speed-schach-k2-block1-0.jpg",
+   "t": 12.07,
+   "pause": true,
+   "zwischenstand": {
+    "titel": "Brett 1 · nach Partie 1 von 10",
+    "stand": "0,5 : 0,5",
+    "unter": "Gleich: Partie 2 · Mannschaft 1 : 0 Solo-Duelle",
+    "namen": [
+     "Draco",
+     "Greenkraut"
+    ],
+    "seit": 10.350000000000094,
+    "bis": 13.950000000000093
+   },
+   "zeiger": 20,
+   "laenge": 400
+  },
+  {
+   "name": "speed-schach-k2-block1-1.jpg",
+   "t": 12.77,
+   "pause": true,
+   "zwischenstand": {
+    "titel": "Brett 1 · nach Partie 1 von 10",
+    "stand": "0,5 : 0,5",
+    "unter": "Gleich: Partie 2 · Mannschaft 1 : 0 Solo-Duelle",
+    "namen": [
+     "Draco",
+     "Greenkraut"
+    ],
+    "seit": 10.350000000000094,
+    "bis": 13.950000000000093
+   },
+   "zeiger": 20,
+   "laenge": 400
+  },
+  {
+   "name": "speed-schach-k2-block1-2.jpg",
+   "t": 13.47,
+   "pause": false,
+   "zwischenstand": {
+    "titel": "Brett 1 · nach Partie 1 von 10",
+    "stand": "0,5 : 0,5",
+    "unter": "Gleich: Partie 2 · Mannschaft 1 : 0 Solo-Duelle",
+    "namen": [
+     "Draco",
+     "Greenkraut"
+    ],
+    "seit": 10.350000000000094,
+    "bis": 13.950000000000093
+   },
+   "zeiger": 21,
+   "laenge": 400
+  },
+  {
+   "name": "speed-schach-k2-wechsel-0.jpg",
+   "t": 24.17,
+   "pause": true,
+   "zwischenstand": {
+    "titel": "Brett 1 · nach Partie 2 von 10",
+    "stand": "1,5 : 0,5",
+    "unter": "Gleich: Partie 3 · Mannschaft 1 : 0 Solo-Duelle",
+    "namen": [
+     "Draco",
+     "Greenkraut"
+    ],
+    "seit": 23.68333333333327,
+    "bis": 27.28333333333327
+   },
+   "zeiger": 40,
+   "laenge": 400
+  },
+  {
+   "name": "speed-schach-k2-wechsel-1.jpg",
+   "t": 25.37,
+   "pause": true,
+   "zwischenstand": {
+    "titel": "Brett 1 · nach Partie 2 von 10",
+    "stand": "1,5 : 0,5",
+    "unter": "Gleich: Partie 3 · Mannschaft 1 : 0 Solo-Duelle",
+    "namen": [
+     "Draco",
+     "Greenkraut"
+    ],
+    "seit": 23.68333333333327,
+    "bis": 27.28333333333327
+   },
+   "zeiger": 40,
+   "laenge": 400
+  },
+  {
+   "name": "speed-schach-k2-block2-0.jpg",
+   "t": 28.27,
+   "pause": false,
+   "zwischenstand": null,
+   "zeiger": 44,
+   "laenge": 400
+  },
+  {
+   "name": "speed-schach-k2-ende.jpg",
+   "t": 260.3,
+   "pause": false,
+   "zwischenstand": null,
+   "zeiger": 400,
+   "laenge": 400
+  }
+ ],
+ "fehler": [],
+ "dauerSim": 260.3
+}

@@ -177,6 +177,7 @@ import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
 import { spielzeitAnkerVariante } from "@/lib/resolve/spielzeit-regel";
+import { dauerWertFaktorFuer, type DauerWertFaktor } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { basketballFormatVarianteFuer, footballFormatVarianteFuer, gewichthebenFormatVarianteFuer } from "@/lib/resolve/format-varianten";
 import { hockeyRegelFuer } from "@/lib/resolve/hockey-modus";
@@ -444,6 +445,8 @@ export function computeIndividualBoxscorePpsFromFixtureResults(
   tagesanker: boolean = false,
   /** Nur mit Tagesanker: bekommt die C2-PP vor dem Anker (E1 liest sie, nicht die gebuchten PP). */
   vorAnkerAus?: { ppVorAnker?: Map<string, number> },
+  /** DAUER NACH KADERGROESSE (30.11.): Wert-Faktoren dieses Spieltags (`dauerWertFaktorFuer`), `null` bei Regel "alt". */
+  dauerFaktor: DauerWertFaktor | null = null,
 ): Map<string, number> {
   // Fail-fast wie bisher: ohne gueltige gezogene Referenz wirft schon dieser Aufruf (vor jedem Eintrag).
   // Die PPS-Referenz kennt nur alt/neu (Basketball "defense" teilt die Referenz, nur die C2-Anker unterscheiden sich).
@@ -469,6 +472,7 @@ export function computeIndividualBoxscorePpsFromFixtureResults(
             playerCount,
             ppSkala,
             regel,
+            ...(dauerFaktor ? { dauerFaktor } : {}),
             ...(tagesanker && ppSkala === "an" ? { deckel: false } : {}),
           }),
         );
@@ -477,7 +481,7 @@ export function computeIndividualBoxscorePpsFromFixtureResults(
       // Alte Saison: dieselbe Rechenstelle, Zweig "aus" (Torwart gegen seine Referenz, Spurt mit Stationsduell-Bonus).
       ppsByPlayerId.set(
         eintrag.playerId,
-        ppFuerArenaBoxscoreEintrag({ disciplineId, wert: eintrag.wert, torwart: eintrag.torwart, duelle: eintrag.duelle, playerCount, ppSkala, regel }),
+        ppFuerArenaBoxscoreEintrag({ disciplineId, wert: eintrag.wert, torwart: eintrag.torwart, duelle: eintrag.duelle, playerCount, ppSkala, regel, ...(dauerFaktor ? { dauerFaktor } : {}) }),
       );
     }
   }
@@ -849,6 +853,8 @@ export async function runBattleModeArenaMatchday(
                 : "neu",
     ppTagesankerFuer(gameState, matchdayId),
     vorAnkerAus,
+    // DAUER NACH KADERGROESSE (30.11.): die Anker der gezogenen Blockzahl auf die Blockzahl dieses Spieltags skalieren.
+    dauerWertFaktorFuer(gameState, disciplineId, fieldSizeGewuerfelt, matchdayId),
   );
 
   // Ein Team ohne Fixture an diesem Spieltag (z. B. unvollstaendige `leagueTeamIds`) bekommt

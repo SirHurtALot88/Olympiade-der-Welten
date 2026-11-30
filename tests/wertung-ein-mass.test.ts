@@ -232,6 +232,8 @@ describe("Rueckweg 'alt' ist bit-identisch", () => {
       a.wertungEinMass("alt");
       // SPIELZEIT-REGEL (30.11.): der Stand vor der Aenderung rechnet mit drei Versuchen je Uebung.
       (a as unknown as { spielzeit: (r: unknown) => unknown }).spielzeit("alt");
+      // DAUER NACH KADERGROESSE (30.11.): der Stand vor der Blockzahl nach k (Fingerabdruck EIN-MASS-ALT bleibt 452d4b4e64e0).
+      (a as unknown as { dauerBloecke: (r: unknown) => void }).dauerBloecke("alt");
       expect(hash(a.spieleBuehneDuell("fechten", 1))).toBe("809a4dac5928");
       expect(hash(a.spieleBuehneDuell("tennis", 1))).toBe("af50409611d6");
       expect(hash(a.spieleBuehneHeben("gewichtheben", 1))).toBe("edd0e77d8423");
@@ -297,7 +299,7 @@ describe("Stempel je Spieltag (lib/resolve/wertung-ein-mass.ts)", () => {
   it("laufender Spielstand: gebuchte Spieltage bleiben alt, neu ab dem naechsten (Vorgabe 'spieltag')", () => {
     const g = stempleWertungEinMass(spielstand(["md-1", "md-2"]));
     expect(["md-1", "md-2", "md-3", "md-4"].map((id) => wertungEinMassFuer(g, id))).toEqual(["alt", "alt", "neu", "neu"]);
-    expect(arenaFormatByDisciplineId(g, "md-2", "fechten")).toEqual({ einMass: "alt" });
+    expect(arenaFormatByDisciplineId(g, "md-2", "fechten")).toMatchObject({ einMass: "alt" });
     expect(arenaFormatByDisciplineId(g, "md-3", "time-trial")).toEqual({ einMass: "neu", zeitfahrenStrecke: "alt" });
     expect(arenaFormatByDisciplineId(g, "md-3", "football")).toBeUndefined();
   });

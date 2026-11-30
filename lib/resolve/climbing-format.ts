@@ -44,6 +44,7 @@ import { WERTUNGS_MODUS_BEIDE, wertungsModusUmschlag, type WertungsModus } from 
 import { kampfRegelFuer, type KampfRegel } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeFuer, type ZeitfahrenStrecke } from "@/lib/resolve/zeitfahren-strecke";
 import { takeshiKursFuer, type TakeshiKurs } from "@/lib/resolve/takeshi-kurs";
+import { dauerRegelFuer, istDauerDisziplin, type DauerRegel } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { climbingRouteFuer, type ClimbingRoute } from "@/lib/resolve/climbing-route";
 import { buehneInhaltFuer, buehneInhaltUmschlagAlle, type BuehneInhaltRegel } from "@/lib/resolve/buehne-inhalt";
 import { spielzeitRegelFuer, spielzeitUmschlag, spielzeitUmschlagAlle, type SpielzeitRegel } from "@/lib/resolve/spielzeit-regel";
@@ -202,6 +203,8 @@ export type ArenaFormatByDisciplineId = {
   speedSchach?: BuehneInhaltRegel;
   /** SPIELZEIT-REGEL (30.11., lib/resolve/spielzeit-regel.ts): gekuerzte Spielzeit ("kurz") oder wie bis 30.11. ("alt"); Hockey, Basketball, Gewichtheben, Spurt-Hatz. */
   spielzeit?: SpielzeitRegel;
+  /** DAUER NACH KADERGROESSE (30.11., lib/resolve/dauer-nach-kadergroesse.ts): Bloecke nach k ("neu") oder wie vor dem 30.11. ("alt"). */
+  dauer?: DauerRegel;
   /**
    * FORMAT-VARIANTEN (29.11., lib/resolve/format-varianten.ts): das gezogene Spurt-Format dieses Spiels. Fehlt in einer Saison
    * ohne Ziehung -- dann zieht der Motor wie seit 16.11. per Hash aus der Saat (byte-gleich).
@@ -225,11 +228,14 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof takeshiKursFuer>[0] &
     Parameters<typeof climbingRouteFuer>[0] &
     Parameters<typeof buehneInhaltFuer>[0] &
-    Parameters<typeof spielzeitRegelFuer>[0],
+    Parameters<typeof spielzeitRegelFuer>[0] &
+    Parameters<typeof dauerRegelFuer>[0],
   matchdayId: string | null | undefined,
   disziplin: string | null | undefined,
 ): ArenaFormatByDisciplineId | undefined {
-  const basis = arenaFormatOhneModus(gameState, matchdayId, disziplin);
+  const ohneDauer = arenaFormatOhneModus(gameState, matchdayId, disziplin);
+  // DAUER NACH KADERGROESSE (30.11.): die Regel reist fuer die betroffenen Disziplinen (und "alle") im Umschlag mit.
+  const basis = istDauerDisziplin(disziplin) || disziplin === "alle" ? { ...(ohneDauer ?? {}), dauer: dauerRegelFuer(gameState, matchdayId) } : ohneDauer;
   // WERTUNGSMODUS: nur ein abweichender Modus reist mit (s. Typ); sonst bleibt der Umschlag wie vorher.
   // HOCKEY-SHOOTOUT (29.11.): Hockey reist im Shootout mit "solo" mit, wenn die Saison Solo-Duelle spielt (wertungsModusFuer).
   const modus = disziplin ? wertungsModusUmschlag(gameState, disziplin === "alle" ? [...WERTUNGS_MODUS_BEIDE, "hockey", "basketball", "football"] : [disziplin], matchdayId) : undefined;

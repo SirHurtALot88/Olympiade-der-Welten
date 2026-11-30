@@ -1,0 +1,64 @@
+{
+ "disziplin": "tennis",
+ "viewport": "1920x1080",
+ "regel": null,
+ "k": 2,
+ "dauer": null,
+ "bilder": [
+  {
+   "name": "tennis-k2-wechsel-0.jpg",
+   "t": 8.25,
+   "pause": true,
+   "zwischenstand": {
+    "titel": "Zwischenstand nach Runde 1 von 3",
+    "stand": "0 : 0",
+    "unter": "Gleich: Runde 2 · Solo-Duelle",
+    "namen": [
+     "Vigilante Wranglers",
+     "Armageddon Aftermath"
+    ],
+    "seit": 8.094444444444433,
+    "bis": 11.694444444444432
+   },
+   "zeiger": 16,
+   "laenge": 48
+  },
+  {
+   "name": "tennis-k2-wechsel-1.jpg",
+   "t": 8.65,
+   "pause": true,
+   "zwischenstand": {
+    "titel": "Zwischenstand nach Runde 1 von 3",
+    "stand": "0 : 0",
+    "unter": "Gleich: Runde 2 · Solo-Duelle",
+    "namen": [
+     "Vigilante Wranglers",
+     "Armageddon Aftermath"
+    ],
+    "seit": 8.094444444444433,
+    "bis": 11.694444444444432
+   },
+   "zeiger": 16,
+   "laenge": 48
+  },
+  {
+   "name": "tennis-k2-block2-0.jpg",
+   "t": 11.62,
+   "pause": false,
+   "zwischenstand": {
+    "titel": "Zwischenstand nach Runde 1 von 3",
+    "stand": "0 : 0",
+    "unter": "Gleich: Runde 2 · Solo-Duelle",
+    "namen": [
+     "Vigilante Wranglers",
+     "Armageddon Aftermath"
+    ],
+    "seit": 8.094444444444433,
+    "bis": 11.694444444444432
+   },
+   "zeiger": 18,
+   "laenge": 48
+  }
+ ],
+ "fehler": []
+}

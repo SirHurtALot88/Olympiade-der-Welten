@@ -1,5 +1,5 @@
 {
- "stand": "29.11. (Runde 2)",
+ "stand": "30.11. (Takeshi Kurs weit)",
  "hinweis": "Dauer seit 29.11. mit scripts/miss-spieldauer.mjs: Sechzigstel bis vorbei() / 60 x ANZEIGE_BREMSE, Median der Saaten 1/7/42, Beispielkader der Motor-Seite; gegengeprueft mit der Playwright-Uhr (--uhr). Die Dauern vom 28.11. (Echtzeit, unter Last) waren teils zu lang. laufMittel = Mittel der Figurenhoehen/s aller Messfenster ueber 1,0 (miss-tempo-je-disziplin.mjs, 40 s Fenster). pods = Vierer-Pod mit der Kader-Familie (so zeigt die App Staffel, Takeshi und Battlefield). Doku: docs/design/spieldauer-angleichen-29-11.md. Runde 2 (29.11., docs/design/spieldauer-runde2-29-11.md): Basketball Dehnung 0,93 (Node-Sonde, gleiche Sechzigstel), Takeshi langer Kurs mit Bremse 2 und Battlefield-Pod mit Pod-Dehnung 2,4 (Browser, Saaten 1/7/42).",
  "band": {
   "dauerS": [
@@ -11,17 +11,15 @@
    3.0
   ]
  },
- "fingerabdruckGesamt": "cb73ac02bd42",
+ "fingerabdruckGesamt": "0e8a28ea52c3",
  "pods": {
   "staffel": {
    "dauerS": 206,
    "vorherS": 206
   },
   "takeshis-castle": {
-   "dauerS": 192,
-   "vorherS": 185,
-   "laufMittel": 1.27,
-   "median": 0.82
+   "dauerS": 228,
+   "vorherS": 192
   },
   "battlefield": {
    "dauerS": 218,
@@ -328,21 +326,22 @@
    }
   },
   "takeshis-castle": {
-   "faktor": 2,
-   "quelle": "bremse",
+   "faktor": 2.17,
+   "quelle": "dehnung",
    "vorher": {
-    "dauerS": 198,
+    "dauerS": 212,
     "dauerS28_11": 129,
-    "laufMittel": 0,
-    "median": 0.44,
-    "bremse": 3.3
+    "laufMittel": 1.34,
+    "median": 0.77,
+    "bremse": 2
    },
    "nachher": {
-    "dauerS": 212,
-    "laufMittel": 1.34,
-    "p95": 1.53,
-    "median": 0.77
-   }
+    "dauerS": 282,
+    "laufMittel": 1.67,
+    "p95": 2.36,
+    "median": 0.91
+   },
+   "hinweis30_11": "Takeshi ohne Anzeige-Bremse (30.11., docs/design/takeshi-langer-kurs-30-11.md): Kurs weit, Duell mit 12 Figuren 282 s, Figurentempo im Band; Dehnung 2,17 ist der Umrechner Sim -> Figurentempo."
   }
  }
 }

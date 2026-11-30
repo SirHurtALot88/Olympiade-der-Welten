@@ -21,6 +21,10 @@
 // `spiele climbing 1|7|42` (310b216c1cc8/727f3c3d16ef/8f7923e36b5e -> 3757bbd18c15/5ae866dc728b/56d379c981d5). Die eine Canyon-Wand als
 // `CLIMBING-ROUTE-KURZ ebaad59f0229` (3 Zeilen, je Zeile der alte Wert) AUSSERHALB von GESAMT; WERTUNGSMODUS-ANDERS -> `99b5faabf29d`,
 // WERTUNGSMODUS-HEUTE -> `cc954f9829a0` (nur die `climbing/modus-...`-Zeilen).
+// TAKESHI-KURS WEIT (30.11., docs/design/takeshi-langer-kurs-30-11.md): GESAMT `0e8a28ea52c3` (93); gegenueber main (mit Climbing-Route) `4a6c6fb7e51f` bewegen sich NUR
+// `spiele takeshis-castle 1|7|42` und `spieleBahnPod takeshis-castle` (9a67274f6068 / 00be5da4e73d / 4dabb33cf019 / 65fdcf5d2e43). Der Kurs vom
+// 29.11. als `TAKESHI-KURS-LANG 14609897220f` (4 Zeilen, je Zeile der bisherige GESAMT-Wert), der alte als `TAKESHI-KURS-ALT 1a566bff70bd`, beide
+// AUSSERHALB von GESAMT.
 // TAKESHI-KURS (29.11., docs/design/spieldauer-runde2-29-11.md): GESAMT `cb73ac02bd42` (93); gegenueber main `eef83f8b7a61` bewegen sich
 // NUR `spiele takeshis-castle 1|7|42` und `spieleBahnPod takeshis-castle`. Der alte Kurs als `TAKESHI-KURS-ALT 1a566bff70bd` (4 Zeilen, je
 // Zeile der alte Wert) AUSSERHALB von GESAMT.
@@ -150,6 +154,8 @@ const KONTAKT_FLAG = process.argv.slice(2).includes("--kontakt-flag");
 // scripts/lib/node-arena-seite.mjs) statt Chromium -- ohne Browser und ohne Aufnahme-Sperre; der Node-Motor
 // trifft die Chromium-Pruefsumme (s. docs/design/arena-start-ende-figuren-18-11.md).
 const NODE = process.argv.slice(2).includes("--node");
+// --dauer-alt (30.11., additiv): rechnet GESAMT mit dem Stand vor "Dauer nach Kadergroesse" (Messhebel `dauerBloecke("alt")`); Gegenprobe zu DAUER-ALT.
+const DAUER_ALT = process.argv.slice(2).includes("--dauer-alt");
 const KONTAKT_AUS = process.argv.slice(2).includes("--kontakt-aus");
 const KONTAKT_ZWANG = process.argv.slice(2).find((a) => a.startsWith("--kontakt-zwang="))?.split("=")[1] ?? null;
 if (KONTAKT_ZWANG !== null && !["draufgaenger", "opportunist", "duellant", "schleicher", "beschuetzer", "bollwerk"].includes(KONTAKT_ZWANG)) {
@@ -183,8 +189,9 @@ try {
     await seite.goto(SEITE);
     await seite.waitForFunction(() => window.__arena && window.__arena.spiele, null, { timeout: 60000 });
   }
-  const ergebnis = await seite.evaluate(({ DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG }) => {
+  const ergebnis = await seite.evaluate(({ DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG, DAUER_ALT }) => {
     const A = window.__arena;
+    if (DAUER_ALT && A.dauerBloecke) A.dauerBloecke("alt");
     if (KULISSEN_EFFEKT) A.kulissePin(KULISSEN_EFFEKT);
     if (KONTAKT_AUS) A.kontaktFlags(Object.fromEntries(DISZIPLINEN.map((d) => [d, null])));
     if (KONTAKT_FLAG) {
@@ -226,9 +233,9 @@ try {
     // der alten Strecke -- die Zeitfahren-Zeilen hier rechnen deshalb mit zeitfahrenStrecke("alt"); EIN-MASS-ALT bleibt 452d4b4e64e0.
     const einMassAlt = [];
     if (A.wertungEinMass) for (const [name, f] of seitenEintraege) for (const s of SAATEN) {
-      try { A.wertungEinMass("alt"); if (A.zeitfahrenStrecke) A.zeitfahrenStrecke("alt"); if (A.buehneInhalt) A.buehneInhalt("alt"); if (A.spielzeit) A.spielzeit("alt"); einMassAlt.push([`${name}/alt ${s}`, f(s)]); }
+      try { A.wertungEinMass("alt"); if (A.zeitfahrenStrecke) A.zeitfahrenStrecke("alt"); if (A.buehneInhalt) A.buehneInhalt("alt"); A.dauerBloecke("alt"); if (A.spielzeit) A.spielzeit("alt"); einMassAlt.push([`${name}/alt ${s}`, f(s)]); }
       catch (e) { einMassAlt.push([`${name}/alt ${s}`, "FEHLER " + String(e)]); }
-      finally { A.wertungEinMass(null); if (A.zeitfahrenStrecke) A.zeitfahrenStrecke(null); if (A.buehneInhalt) A.buehneInhalt(null); if (A.spielzeit) A.spielzeit(null); }
+      finally { A.wertungEinMass(null); if (A.zeitfahrenStrecke) A.zeitfahrenStrecke(null); if (A.buehneInhalt) A.buehneInhalt(null); A.dauerBloecke(DAUER_ALT ? "alt" : null); if (A.spielzeit) A.spielzeit(null); }
     }
     const kontakt = (KONTAKT_FLAG || KONTAKT_ZWANG) ? {
       flags: Object.keys(A.kontaktFlags()).length,
@@ -353,13 +360,14 @@ try {
     const wmAnders = [], wmHeute = [];
     if (A.wertungsModus) {
       for (const d of WM_BEIDE) for (const s of SAATEN) {
-        try { A.wertungsModus("anders"); wmAnders.push([`${d}/modus-anders ${s}`, sz(() => wmEinstieg(d)(d, s))]); }
+        try { A.wertungsModus("anders"); A.dauerBloecke("alt"); wmAnders.push([`${d}/modus-anders ${s}`, sz(() => wmEinstieg(d)(d, s))]); }
         catch (e) { wmAnders.push([`${d}/modus-anders ${s}`, "FEHLER " + String(e)]); }
-        finally { A.wertungsModus(null); }
+        finally { A.wertungsModus(null); A.dauerBloecke(DAUER_ALT ? "alt" : null); }
       }
       for (const d of ["showcase", "eiskunstlauf", "wettessen", "i-spy", "spurt", "climbing"]) for (const s of SAATEN) {
-        try { wmHeute.push([`${d}/modus-heute ${s}`, wmEinstieg(d)(d, s)]); }
+        try { A.dauerBloecke("alt"); wmHeute.push([`${d}/modus-heute ${s}`, wmEinstieg(d)(d, s)]); }
         catch (e) { wmHeute.push([`${d}/modus-heute ${s}`, "FEHLER " + String(e)]); }
+        finally { A.dauerBloecke(DAUER_ALT ? "alt" : null); }
       }
     }
     // KAMPF-ZIELWAHL (28.11., docs/design/kampf-tdm-minidm-28-11.md): TDM-GEFECHT rechnet die neue Regel (Motor-Vorgabe). Die alte
@@ -419,6 +427,20 @@ try {
       catch (e) { kursAlt.push(["spieleBahnPod takeshis-castle/kurs-alt", "FEHLER " + String(e)]); }
       finally { A.takeshiKurs(null); }
     }
+    // TAKESHI-KURS WEIT (30.11., docs/design/takeshi-langer-kurs-30-11.md): GESAMT rechnet seitdem den Kurs weit (Motor-Vorgabe). Der Kurs
+    // vom 29.11. (1,7, 24 Fallen; Rueckweg OLY_TAKESHI_KURS=lang) als `TAKESHI-KURS-LANG` AUSSERHALB von GESAMT -- die vier Zeilen muessen
+    // die GESAMT-Zeilen `spiele takeshis-castle 1|7|42` und `spieleBahnPod takeshis-castle` von main (29.11.) treffen.
+    const kursLang = [];
+    if (A.takeshiKurs) {
+      for (const s of SAATEN) {
+        try { A.takeshiKurs("lang"); kursLang.push([`spiele takeshis-castle/kurs-lang ${s}`, A.spiele("takeshis-castle", s)]); }
+        catch (e) { kursLang.push([`spiele takeshis-castle/kurs-lang ${s}`, "FEHLER " + String(e)]); }
+        finally { A.takeshiKurs(null); }
+      }
+      try { A.takeshiKurs("lang"); kursLang.push(["spieleBahnPod takeshis-castle/kurs-lang", A.spieleBahnPod("takeshis-castle", vierKader, "save:s1:md7:takeshis-castle", null, { formSaat: "save:s1:md7:takeshis-castle" })]); }
+      catch (e) { kursLang.push(["spieleBahnPod takeshis-castle/kurs-lang", "FEHLER " + String(e)]); }
+      finally { A.takeshiKurs(null); }
+    }
     // CLIMBING-ROUTE (30.11., docs/design/climbing-lange-route-30-11.md): GESAMT rechnet Climbing auf der langen Route (Motor-Vorgabe
     // "lang"). Die eine Canyon-Wand (Rueckweg OLY_CLIMBING_ROUTE=kurz) als `CLIMBING-ROUTE-KURZ` AUSSERHALB von GESAMT -- die drei Zeilen
     // muessen die frueheren GESAMT-Zeilen `spiele climbing 1|7|42` (310b216c1cc8/727f3c3d16ef/8f7923e36b5e) treffen.
@@ -462,8 +484,24 @@ try {
         catch (e) { spielzeitAlt.push([`${name}/spielzeit-alt ${s}`, "FEHLER " + String(e)]); }
       }
     }
-    return { spielzeitAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, defenseAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kursAlt, inhaltAlt, routeKurz };
-  }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG });
+    // DAUER NACH KADERGROESSE (30.11., docs/design/dauer-nach-kadergroesse-30-11.md): GESAMT rechnet Showcase, Speed-Schach, Eiskunstlauf,
+    // Fechten und Tennis mit den Bloecken nach k (bei k=6 der Standard-Einstiege). Der Stand davor (Rueckweg OLY_DAUER_REGEL=alt) als
+    // `DAUER-ALT` AUSSERHALB von GESAMT: dieselben Einstiege mit dauerBloecke("alt").
+    const dauerAlt = [];
+    if (A.dauerBloecke) {
+      const zeilen = [
+        ...["showcase", "speed-schach", "eiskunstlauf", "fechten", "tennis"].map((d) => [`spiele ${d}`, (s) => A.spiele(d, s)]),
+        ...["fechten", "tennis", "speed-schach"].map((d) => [`spieleBuehneDuell ${d}`, (s) => A.spieleBuehneDuell(d, s)]),
+        ...["showcase", "eiskunstlauf"].map((d) => [`spieleBuehneAuftritt ${d}`, (s) => A.spieleBuehneAuftritt(d, s)]),
+      ];
+      for (const [name, f] of zeilen) for (const s of SAATEN) {
+        try { A.dauerBloecke("alt"); dauerAlt.push([`${name}/dauer-alt ${s}`, f(s)]); }
+        catch (e) { dauerAlt.push([`${name}/dauer-alt ${s}`, "FEHLER " + String(e)]); }
+        finally { A.dauerBloecke(DAUER_ALT ? "alt" : null); }
+      }
+    }
+    return { spielzeitAlt, dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, defenseAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kursAlt, kursLang, inhaltAlt, routeKurz };
+  }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG, DAUER_ALT });
   for (const [name, wert] of ergebnis.aus) console.log(`${h(wert)}  ${name}`);
   console.log(`GESAMT ${h(ergebnis.aus)} (${ergebnis.aus.length} Eintraege)`);
   for (const [name, wert] of ergebnis.standard || []) console.log(`${h(wert)}  ${name}`);
@@ -508,8 +546,12 @@ try {
   if (ergebnis.streckeAlt?.length) console.log(`ZEITFAHREN-STRECKE-ALT ${h(ergebnis.streckeAlt)} (${ergebnis.streckeAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.kursAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.kursAlt?.length) console.log(`TAKESHI-KURS-ALT ${h(ergebnis.kursAlt)} (${ergebnis.kursAlt.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.kursLang || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.kursLang?.length) console.log(`TAKESHI-KURS-LANG ${h(ergebnis.kursLang)} (${ergebnis.kursLang.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.routeKurz || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.routeKurz?.length) console.log(`CLIMBING-ROUTE-KURZ ${h(ergebnis.routeKurz)} (${ergebnis.routeKurz.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.dauerAlt || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.dauerAlt?.length) console.log(`DAUER-ALT ${h(ergebnis.dauerAlt)} (${ergebnis.dauerAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.inhaltAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.inhaltAlt?.length) console.log(`BUEHNE-INHALT-ALT ${h(ergebnis.inhaltAlt)} (${ergebnis.inhaltAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.spielzeitAlt || []) console.log(`${h(wert)}  ${name}`);

@@ -451,14 +451,14 @@ Seiten tragen keine eigene Schrift (kein Georgia, kein `system-ui`) ein, sondern
 
 ## Spieldauer und Abspieltempo (Chris, 30.11.)
 
-**Ein Match dauert 3 bis 5 Minuten, Ziel etwa 4** — bei jeder Kadergröße k=2..6 und in jeder Format-Variante (Chris: „3-5 minuten
+**Ein Match dauert 3 bis 5 Minuten, Ziel etwa 4** — das Band gilt bei vollem Kader (6): mit weniger Spielern ist ein Spiel entsprechend kürzer und wird nicht gestreckt; in jeder Format-Variante (Chris: „3-5 minuten
 ein guter sweet spot … Mach mal 4 statt 6 minuten sonst sind die viertel im basketball auch super lang und man spult doch vor“).
 **Die Abspielgeschwindigkeit ist überall gleich und natürlich:** keine Zeitlupe, um eine Disziplin auf Länge zu bringen („du sollst
 sachen nicht zwanghaft langsamer abspielen“). Erlaubt bleibt nur, was ein zu schnelles oder kriechendes Bild auf natürliches Tempo
 bringt (I-Spy/Eiskunstlauf gedehnt, Spurt/Zeitfahren gerafft; Maß Figurenhöhen je Sekunde, `scripts/miss-tempo-je-disziplin.mjs`).
 **Alle Disziplinen ähnlich lang** (um 4 Minuten), und die Figuren bewegen sich überall mit normaler Geschwindigkeit — schneller nur,
 wo sie logisch sprinten (Chris, 30.11.: „alle ähnlich lang machen, aber nicht künstlich verlangsamen oder beschleunigen“).
-Zu kurz heißt mehr Inhalt, den man sieht (längere Route/Kurs, mehr Durchgänge nach k, die sich unterscheiden), zu lang heißt kürzere
+Zu kurz heißt mehr Inhalt, den man sieht (längere Route/Kurs, mehr Durchgänge, die sich unterscheiden), zu lang heißt kürzere
 Abschnitte — beides mit Stempel und Neuabnahme (rho, Pp). Eine Spielpause (Viertel/Drittel/Halbzeit) hält das Spiel wirklich an.
 Messen mit `scripts/miss-spieldauer-gebucht.mjs` (gebuchtes Format, alle k); Stand: `docs/design/spieldauer-alle-formate-30-11.md`.
 **Spielzeit-Regel (30.11., `docs/design/lange-disziplinen-kuerzen-30-11.md`):** Basketball (Viertel 90 → 60 Sim-s, k=6 244 s), Gewichtheben (zwei statt drei Versuche je
@@ -1001,11 +1001,24 @@ Zeitfahren nach der Punktesumme (fehlender Fahrer = 0, Zeiten nur Info), kein kg
 (Breaking). Stempel `seasonState.wertungEinMass` (`lib/resolve/wertung-ein-mass.ts`, Umschlag `formatByDisciplineId.einMass`): neues
 Spiel ab Saison 1, laufender Spielstand ab dem naechsten Spieltag (`OLY_WERTUNG_EIN_MASS_AB=saison` = erst naechste Saison), Rueckweg
 `OLY_WERTUNG_EIN_MASS=alt`. rho/Pp unveraendert (wert() bit-identisch). Fechten-E1-Anker nach Bahnen, alte unter `duellEinMassAlt`.
-**Stand 30.11. (Spielzeit-Regel, `docs/design/lange-disziplinen-kuerzen-30-11.md`): GESAMT 1bf6c274ec8c (93 Eintraege)**; gegenueber main `4a6c6fb7e51f` (Climbing lange Route) bewegen sich NUR
+**Stand 30.11. (Spielzeit-Regel, `docs/design/lange-disziplinen-kuerzen-30-11.md`): GESAMT 342399285fff (93 Eintraege)**; gegenueber main `fe3e1dcce80a` (Dauer beim vollen Kader) bewegen sich NUR
 `spiele basketball|gewichtheben 1|7|42`, `spiele spurt/hatz 1|7|42` und `spieleBuehneHeben gewichtheben 1|7|42` (Hockey byte-gleich). Die alte Spielzeit steht als
 `SPIELZEIT-ALT adac32a8d9b9` (15 Zeilen, je Zeile der fruehere Wert) AUSSERHALB von GESAMT; die geschuetzten Gruppen aelterer Regeln (HOCKEY-TORWART-ALT, BASKETBALL-PUSTE-ALT,
 BASKETBALL-DEFENSE-ALT, HOCKEY-ROLLEN-ALT, EIN-MASS-ALT, WERTUNGSMODUS-ANDERS) rechnen mit der alten Spielzeit und behalten ihre Summen. Rueckweg `OLY_SPIELZEIT=alt` (Stempel
 `seasonState.spielzeitRegel`, Messhebel `window.__arena.spielzeit("alt")`).
+**Stand 30.11. (Takeshi Kurs weit, `docs/design/takeshi-langer-kurs-30-11.md`): GESAMT 0e8a28ea52c3 (93 Eintraege)**; gegenueber main (mit Climbing-Route) `4a6c6fb7e51f` bewegen sich NUR
+`spiele takeshis-castle 1|7|42` und `spieleBahnPod takeshis-castle` (9a67274f6068/00be5da4e73d/4dabb33cf019/65fdcf5d2e43). Zwei Abschnitte in einer 2,2-fach breiten Welt
+(Midoriyama, dann der Burghof), Strecke x3,8, 64 Fallen, Nerven 0,44, keine Anzeige-Bremse mehr (k=6: 228 s, Ziel 240; Band seit 30.11.: 3 bis 5 min fuer den vollen Kader, kleinere k duerfen kuerzer sein). Der Kurs vom 29.11. steht als
+`TAKESHI-KURS-LANG 14609897220f`, der alte als `TAKESHI-KURS-ALT 1a566bff70bd`, beide AUSSERHALB von GESAMT. Stempel `seasonState.takeshiKurs` ("alt"|"lang"|"weit",
+`lib/resolve/takeshi-kurs.ts`; neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel), Rueckweg `OLY_TAKESHI_KURS=lang|alt`, Notbremse `aus-sofort`.
+rho je Spiel 0,875 (Pod je k 0,920 bis 0,952), Pp 22,9 / 22,0.
+**Stand 30.11. (Dauer beim vollen Kader, `docs/design/dauer-nach-kadergroesse-30-11.md`): GESAMT fe3e1dcce80a (93 Eintraege)**; gegenueber `0e8a28ea52c3` (main mit Takeshi Kurs weit)
+bewegen sich NUR `spiele showcase|eiskunstlauf|tennis|fechten` und `spieleBuehneDuell fechten|tennis` (Speed-Schach bleibt, drei Partien); der Stand davor
+steht als `DAUER-ALT b387ed1c799b` (30 Zeilen) AUSSERHALB von GESAMT, `pruefe-wertung-fingerabdruck.mjs --node --dauer-alt` rechnet GESAMT wieder `0e8a28ea52c3`.
+Inhalt: feste Bloecke fuer jedes k (Showcase 4, Speed-Schach 3, Eiskunstlauf 3, Fechten 2, Tennis 3x4). Stempel `seasonState.dauerRegel`
+(`lib/resolve/dauer-nach-kadergroesse.ts`, Vorgabe "neu": neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel), Rueckweg
+`OLY_DAUER_REGEL=alt`, Messhebel `window.__arena.dauerBloecke("alt")`. PP-/E1-Anker lesen gemessene Quantil-Abbildungen (`data/generated/dauer-wert-faktor.json`,
+`scripts/miss-dauer-wert-faktor.mjs`, Pruefung `scripts/pruefe-dauer-anker.ts`). Offen: Breaking, I-Spy, TDM.
 **Stand 22.11. (Breaking Tag-Team-1v1, `docs/design/breaking-tagteam-22-11.md`): GESAMT fe1dc086d68d (75 Eintraege)**; gegenueber `ea36f666cc71`
 (Basketball-Puste) bewegen sich NUR `spiele breaking 1|7|42` (ed316124be88/0a689ade305e/c4bf3bd3603f -> 618a78380a90/9fcfb85a5f9a/ae3a91006f01); das alte Format (Gauntlet) steht
 als `BREAKING-GAUNTLET 031655024229` (3 Zeilen `spiele breaking/gauntlet`, bit-identisch zu den frueheren Breaking-Zeilen) AUSSERHALB von GESAMT, Rueckweg

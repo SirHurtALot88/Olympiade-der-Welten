@@ -9,6 +9,7 @@
  * Inhalt Zeichen fuer Zeichen verschoben; neu ist nur `ppFuerArenaBoxscoreEintrag()` (der C2-Zweig der
  * Buchung je Spieler, vorher inline in `computeIndividualBoxscorePpsFromFixtureResults()`).
  */
+import { dauerWertAufAlt, dauerWertAufNeu, type DauerWertFaktor } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { ARENA_ANGESCHLOSSENE_DISCIPLINE_IDS } from "@/lib/battle/arena-resolved-disciplines";
 import { ppAusKurveSkaliert, type PpSkalaModus } from "@/lib/resolve/pp-skala";
 import basketballPpsReferenzJson from "@/data/generated/basketball-pps-referenz.json";
@@ -990,23 +991,31 @@ export function ppFuerArenaBoxscoreEintrag(input: {
    */
   regel?: "alt" | "neu" | "defense" | "rollen" | "shootout" | "dreier" | "schicht" | "goalline" | "spielzeitAlt";
   deckel?: boolean;
+  /**
+   * DAUER NACH KADERGROESSE (30.11., lib/resolve/dauer-nach-kadergroesse.ts): Spieltag mit der Blockzahl nach k -- die Roh-Summen sind
+   * gegenueber der gezogenen Referenz gewachsen; der Wert wird per gemessener Quantil-Abbildung auf die Skala der Referenz zurueckgefuehrt.
+   */
+  dauerFaktor?: DauerWertFaktor | null;
 }): number {
   const regel = input.regel ?? "neu";
   // HOCKEY-SHOOTOUT (29.11.): eigene Referenz und eigene C2-Anker (`hockeyShootout`).
   // BASKETBALL-DREIER-SHOOTOUT (29.11.): eigene Referenz (`feldgroessenDreier`) und eigene C2-Anker (`basketballDreier`).
   const refRegel: "alt" | "neu" | "shootout" | "dreier" | "schicht" | "goalline" | "spielzeitAlt" = regel === "alt" ? "alt" : regel === "spielzeitAlt" ? "spielzeitAlt" : regel === "shootout" && input.disciplineId === "hockey" ? "shootout" : regel === "dreier" && input.disciplineId === "basketball" ? "dreier" : regel === "schicht" && input.disciplineId === "gewichtheben" ? "schicht"  : regel === "goalline" && input.disciplineId === "football" ? "goalline" : "neu";
   const konfig = loeseArenaImpactKonfigAuf(input.disciplineId);
-  const referenz = resolveArenaPpsReferenz(input.disciplineId, input.playerCount, arenaPpsRolle(input.disciplineId, input.torwart, regel), refRegel).referenz;
+  const referenzRoh = resolveArenaPpsReferenz(input.disciplineId, input.playerCount, arenaPpsRolle(input.disciplineId, input.torwart, regel), refRegel).referenz;
+  const referenz = referenzRoh;
+  // DAUER NACH KADERGROESSE (30.11.): der Roh-Wert der neuen Blockzahl wird auf die Skala der Referenz abgebildet (gleiche Lage in der Verteilung).
+  const wertAnker = input.dauerFaktor ? dauerWertAufAlt(input.dauerFaktor, input.wert) : input.wert;
   if (input.ppSkala === "aus") {
     // Alte Saison (ohne C2-Stempel): die alte Kurve bis 5,5, Stationsduell-Bonus nur fuer Feldspieler (Spurt).
-    const basisPps = ppsAusArenaImpact(input.wert, referenz, konfig.max, konfig.anteilMitte);
+    const basisPps = ppsAusArenaImpact(wertAnker, referenz, konfig.max, konfig.anteilMitte);
     if (input.torwart) return basisPps;
     const duellPps = ppsAusStationsduellen(input.disciplineId, input.duelle);
     return duellPps > 0 ? roundPps(basisPps + duellPps) : basisPps;
   }
   return ppAusKurveSkaliert({
     disciplineId: input.disciplineId,
-    wert: input.wert,
+    wert: wertAnker,
     referenz: { p50: referenz.iMittel, p995: referenz.iKrass },
     max: konfig.max,
     anteilMitte: konfig.anteilMitte,
@@ -1110,6 +1119,8 @@ export function arenaPpsQuantile(
   playerCount: number | null,
   rolle: "feld" | "torwart" = "feld",
   regel: "alt" | "neu" | "shootout" | "dreier" | "schicht" | "goalline" | "spielzeitAlt" = "neu",
+  /** DAUER NACH KADERGROESSE (30.11.): gemessene Quantil-Abbildung alt -> neu, s. `ppFuerArenaBoxscoreEintrag`. */
+  dauerFaktor?: DauerWertFaktor | null,
 ): ArenaPpsQuantile | null {
   const json =
     disciplineId === "breaking" && regel === "alt"
@@ -1138,5 +1149,8 @@ export function arenaPpsQuantile(
   const punkte = QUANTIL_SCHLUESSEL.filter(([k]) => typeof q[k] === "number" && Number.isFinite(q[k])).map(
     ([k, p]) => [p, q[k]!] as const,
   );
-  return punkte.length >= 3 ? punkte : null;
+  if (punkte.length < 3) return null;
+  if (!dauerFaktor) return punkte;
+  // Die Quantile der Referenz gelten fuer die gezogene Blockzahl; hier die der Blockzahl nach k (Quantil-Abbildung alt -> neu).
+  return punkte.map(([p, v]) => [p, dauerWertAufNeu(dauerFaktor, v)] as const);
 }

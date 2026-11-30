@@ -1,0 +1,70 @@
+{
+ "stand": "30.11.",
+ "kurs": "weit",
+ "hinweis": "Spieldauer Takeshi im Vierer-Pod (Kader-Familie, Live-Kader) bei Tempo 1x, Sechzigstel bis vorbei() / 60 x Dehnung 2,17 ohne Anzeige-Bremse, Saaten 1/7/42 (scripts/miss-spieldauer-gebucht.mjs takeshi-pod --k=2,3,4,5,6). Band 180-300 s, Ziel 240 s fuer den vollen Kader k=6 (Chris 30.11.; kleinere k duerfen kuerzer sein und werden nicht gestreckt). Wanduhr (Playwright-Uhr, Anpfiff bis Endstand) in wand. Doku: docs/design/takeshi-langer-kurs-30-11.md.",
+ "band": [
+  180,
+  300
+ ],
+ "jeK": {
+  "2": {
+   "median": 222,
+   "min": 216,
+   "max": 222,
+   "saaten": [
+    216,
+    222,
+    222
+   ],
+   "vorherOhneBremse": 86
+  },
+  "3": {
+   "median": 210,
+   "min": 210,
+   "max": 222,
+   "saaten": [
+    210,
+    222,
+    210
+   ],
+   "vorherOhneBremse": 98
+  },
+  "4": {
+   "median": 224,
+   "min": 220,
+   "max": 232,
+   "saaten": [
+    232,
+    224,
+    220
+   ],
+   "vorherOhneBremse": 96
+  },
+  "5": {
+   "median": 226,
+   "min": 220,
+   "max": 230,
+   "saaten": [
+    220,
+    230,
+    226
+   ],
+   "vorherOhneBremse": 98
+  },
+  "6": {
+   "median": 228,
+   "min": 224,
+   "max": 236,
+   "saaten": [
+    228,
+    236,
+    224
+   ],
+   "vorherOhneBremse": 96
+  }
+ },
+ "wand": {
+  "2": 214,
+  "6": 219
+ }
+}

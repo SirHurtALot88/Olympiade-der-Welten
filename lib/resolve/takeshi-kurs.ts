@@ -28,7 +28,7 @@
  */
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 
-export type TakeshiKurs = "alt" | "lang";
+export type TakeshiKurs = "alt" | "lang" | "weit";
 
 export type TakeshiKursStempel = {
   /** Die Saison, fuer die der Stempel gilt. Ein Stempel einer anderen Saison zaehlt nicht. */
@@ -36,7 +36,7 @@ export type TakeshiKursStempel = {
   regel: TakeshiKurs;
 };
 
-export const TAKESHI_KURS_VORGABE: TakeshiKurs = "lang";
+export const TAKESHI_KURS_VORGABE: TakeshiKurs = "weit";
 
 /** Die Disziplin, deren Kurs die Regel bestimmt. */
 export const TAKESHI_KURS_DISZIPLIN = "takeshis-castle";
@@ -49,6 +49,7 @@ export const TAKESHI_KURS_DISZIPLIN = "takeshis-castle";
 export const TAKESHI_KURS_PARAMETER: Readonly<Record<TakeshiKurs, { faktor: number; fallen: number; nervenNorm: number }>> = {
   alt: { faktor: 1, fallen: 14, nervenNorm: 1 },
   lang: { faktor: 1.7, fallen: 24, nervenNorm: 0.75 },
+  weit: { faktor: 3.8, fallen: 64, nervenNorm: 0.44 },
 };
 
 export type TakeshiKursSchalter = TakeshiKurs | "aus-sofort";
@@ -58,7 +59,8 @@ function leseSchalter(wert: string | undefined): TakeshiKursSchalter | null {
   if (w === "") return null;
   if (w === "aus-sofort") return "aus-sofort";
   if (w === "alt" || w === "aus" || w === "0" || w === "false" || w === "nein" || w === "off") return "alt";
-  return "lang";
+  if (w === "lang") return "lang";
+  return "weit";
 }
 
 /** Was der Schalter verlangt. Browser-Variante zuerst, dann Server. */
@@ -86,7 +88,7 @@ function saisonIdVon(gameState: RegelQuelle): string | null {
 function gueltigerStempel(gameState: RegelQuelle): TakeshiKursStempel | null {
   const stempel = gameState?.seasonState?.takeshiKurs;
   const seasonId = saisonIdVon(gameState);
-  if (!stempel || !seasonId || stempel.seasonId !== seasonId || (stempel.regel !== "alt" && stempel.regel !== "lang")) return null;
+  if (!stempel || !seasonId || stempel.seasonId !== seasonId || (stempel.regel !== "alt" && stempel.regel !== "lang" && stempel.regel !== "weit")) return null;
   return stempel;
 }
 
@@ -104,8 +106,8 @@ export function takeshiKursStempelNachLaden(
   const vorhanden = gueltigerStempel(gameState);
   if (vorhanden) return vorhanden;
   const gebucht = (gameState?.seasonState?.matchdayResults ?? []).some((r) => r.seasonId === seasonId);
-  if (gebucht || schalter !== "lang") return { seasonId, regel: "alt" };
-  return { seasonId, regel: "lang" };
+  if (gebucht || schalter === "alt" || schalter === "aus-sofort") return { seasonId, regel: "alt" };
+  return { seasonId, regel: schalter };
 }
 
 /**
@@ -135,14 +137,18 @@ export function takeshiKursFuer(gameState: RegelQuelle, _matchdayId?: string | n
   const schalter = takeshiKursSchalter();
   if (schalter === "aus-sofort") return "alt";
   const stempel = gueltigerStempel(gameState) ?? takeshiKursStempelNachLaden(gameState, schalter);
-  return stempel?.regel ?? (schalter === "lang" ? "lang" : "alt");
+  return stempel?.regel ?? (schalter === "alt" ? "alt" : schalter);
 }
 
-/** Anker-Variante der PP-/E1-Anker fuer einen Spieltag dieser Disziplin: "kursAlt" fuer Takeshi auf dem alten Kurs. */
+/**
+ * Anker-Variante der PP-/E1-Anker fuer einen Spieltag dieser Disziplin: "kursAlt" fuer Takeshi auf dem alten Kurs, "kursLang" auf dem
+ * Kurs vom 29.11. (1,7, 24 Fallen); der Kurs weit (Standard seit 30.11.) liest die Anker ohne Suffix.
+ */
 export function takeshiKursAnkerVariante(
   gameState: RegelQuelle,
   disciplineId: string | null | undefined,
-): "kursAlt" | undefined {
+): "kursAlt" | "kursLang" | undefined {
   if (disciplineId !== TAKESHI_KURS_DISZIPLIN) return undefined;
-  return takeshiKursFuer(gameState) === "alt" ? "kursAlt" : undefined;
+  const regel = takeshiKursFuer(gameState);
+  return regel === "alt" ? "kursAlt" : regel === "lang" ? "kursLang" : undefined;
 }

@@ -24419,8 +24419,40 @@
   // Setzt rundenN/bloecke/blockN der Disziplin auf die Regel (einmal je bauBuehne(); M.zurueck() stellt den Stand wieder her).
   function buehneInhaltAnwenden(d,bloeckeVorgabe){
     const art=BUEHNE_ART[d]; if(!art||art.rundenNBasis==null)return;
-    const b=bloeckeVorgabe!=null?bloeckeVorgabe:BUEHNE_INHALT_BLOECKE[buehneInhaltRegel(d)];
-    art.bloecke=b; art.blockN=art.rundenNBasis; art.rundenN=art.rundenNBasis*b;
+    const dz=(bloeckeVorgabe!=null||(BUEHNE_INHALT_UMSCHLAG[d]&&buehneInhaltRegel(d)==='alt'))?null:dauerBloeckeFuer(d);
+    const b=bloeckeVorgabe!=null?bloeckeVorgabe:(dz?dz[0]:(BUEHNE_INHALT_BLOECKE[buehneInhaltRegel(d)]??1));
+    // Ein Block hat bei der Dauer-Regel ggf. weniger Durchgaenge als der Einzelblock (Block kuerzen statt ueber 300 s).
+    const bn=dz&&dz[1]?dz[1]:art.rundenNBasis;
+    art.bloecke=b; art.blockN=bn; art.rundenN=bn*b;
+  }
+  // ===== DAUER (30.11., docs/design/dauer-nach-kadergroesse-30-11.md) =====
+  // Chris 30.11.: jede Disziplin dauert beim VOLLEN Kader (6) 3 bis 5 Minuten (Ziel 4), bei natuerlicher Abspielgeschwindigkeit -- also mehr
+  // INHALT, keine Zeitlupe. Mit weniger Spielern ist ein Spiel entsprechend kuerzer und wird NICHT gestreckt (Korrektur 30.11.): die Blockzahl
+  // ist fuer jedes k die des vollen Kaders. Die Bloecke rechnen wie der Einzelblock (Budget je Attribut gleich, Pp wie vorher), gewertet wird
+  // die Summe; vor jedem neuen Block haelt die Buehne mit einer Zwischenstand-Tafel an.
+  //   neu  Bloecke nach DAUER_BLOECKE[d] (Standard fuer neue Saisons)
+  //   alt  Stand vor dem 30.11. (Bloecke nach BUEHNE_INHALT_BLOECKE bzw. ein Block, bit-gleich, Fingerabdruck `DAUER-ALT`)
+  // GEZEIGT = GEBUCHT: die Regel steht je Saison im Spielstand (`seasonState.dauerRegel`, lib/resolve/dauer-nach-kadergroesse.ts) und reist
+  // im Kader-Umschlag als `formatByDisciplineId.dauer` ("alt"|"neu"). Messhebel `window.__arena.dauerBloecke("alt"|"neu"|null)`.
+  const DAUER_BLOECKE=Object.freeze({
+    // Chris 30.11. (Korrektur): das Band 3-5 Minuten gilt beim VOLLEN Kader (6); mit weniger Spielern ist ein Spiel entsprechend kuerzer und
+    // wird NICHT gestreckt. Die Blockzahl ist deshalb fuer jedes k die des vollen Kaders: [Bloecke] bzw. [Bloecke, Durchgaenge je Block].
+    showcase:Object.freeze([4]),
+    "speed-schach":Object.freeze([3]),
+    eiskunstlauf:Object.freeze([3]),
+    fechten:Object.freeze([2]),
+    tennis:Object.freeze([3,4]),
+  });
+  let DAUER_EXPLIZIT=null;
+  function dauerRegel(){
+    if(DAUER_EXPLIZIT==="alt"||DAUER_EXPLIZIT==="neu")return DAUER_EXPLIZIT;
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.dauer;
+    return f==="alt"?"alt":"neu";
+  }
+  // [Bloecke(, Durchgaenge je Block)] der Disziplin bei Kadergroesse k nach der Dauer-Regel; `null` = Regel "alt" oder ohne Eintrag.
+  function dauerBloeckeFuer(d){
+    const t=DAUER_BLOECKE[d]; if(!t||dauerRegel()!=="neu")return null;
+    return t;
   }
   // Block-Hilfen: bei einem Block (alle anderen Buehnen, Regel "alt") genau die alten Groessen.
   const bnBloecke=(art)=>(art&&art.bloecke>1)?art.bloecke:1;
@@ -24429,13 +24461,14 @@
   const bnLokal=(art,ri)=>bnBloecke(art)>1?ri%art.blockN:ri;
   // Zwischenstand-Pause: Warteschlangen-Indizes, an denen ein neuer Block beginnt (ohne 0), und die laufende Einblendung.
   let buehneBlockGrenzen=null, buehneBlockPauseBis=-Infinity, buehneBlockPauseGedient=null, buehneZwischenstand=null;
-  for(const d of Object.keys(BUEHNE_INHALT_UMSCHLAG)){
+  for(const d of [...new Set([...Object.keys(BUEHNE_INHALT_UMSCHLAG),...Object.keys(DAUER_BLOECKE)])]){
     const a=BUEHNE_ART[d]; if(!a)continue;
     a.rundenNBasis=a.rundenN; a.bloecke=1; a.blockN=a.rundenN;
     buehneInhaltAnwenden(d);
   }
   // Wort fuer einen Block je Disziplin (Anzeige).
-  const bnBlockWort=(art)=>art.schach?"Partie":art.wettessen?"Gang":"Runde";
+  const bnBlockWort=(art)=>art.schach?"Partie":art.wettessen?"Gang":art.duett?"Programm":"Runde";
+  const bnBlockWortPl=(art)=>art.schach?"Partien":art.wettessen?"Gänge":art.duett?"Programme":"Runden";
   const WETTESSEN_GANG_NAMEN=["Vorspeise","Hauptgang","Nachtisch"];
   // WEG C (Stufe 2): Ergebnis der drei Sandsack-Laeufe, die bei BUEHNE_FLAGS.gewichthebenSandsack
   // die sechs Hantel-Duelle ersetzen. NULL bei Flag aus, ausserhalb von Gewichtheben und vor
@@ -25906,7 +25939,10 @@
           if(b)buehneQueue.push(b);
         }
       }
+      // DAUER NACH KADERGROESSE (30.11.): mehrere Bloecke laufen BLOCKWEISE (Runde 1 auf allen Bahnen, dann Runde 2), nicht Bahn fuer Bahn.
+      if(bnBloecke(art)>1)buehneQueue=duellQueueBlockweise(buehneQueue,art);
       duellQueueNacheinander=true;
+      buehneBlockGrenzenBauen(art);
       return;
     }
 
@@ -26031,52 +26067,56 @@
       // Sicherheitsnetz (heute unerreichbar, art.rundenN steht fest auf 12) -- faellt
       // `rundenN` je auf 1 oder 0, bleibt es beim alten Einzelblock, ohne dass unten ein
       // Sonderfall fuer "kein Kurzprogramm moeglich" noetig waere.
-      const kurzN=Math.min(EISKUNSTLAUF_KURZPROGRAMM_N,art.rundenN-1);
+      // DAUER NACH KADERGROESSE (30.11.): mehrere Programme. Jeder Block ist ein volles Programm (Kurzprogramm, dann Kuer) mit `NBk`
+      // Elementen; bei einem Block (Regel "alt") ist NBk=rundenN und alles bit-gleich zu vorher.
+      const NBk=bnBlockN(art), BLK=bnBloecke(art);
+      const kurzN=Math.min(EISKUNSTLAUF_KURZPROGRAMM_N,NBk-1);
       if(kurzN<1){
         const gruppenJeSeite=baueGruppenJeSeite();
         buehneQueue=[];
         const maxGrp=Math.max(gruppenJeSeite[0].length,gruppenJeSeite[1].length);
-        for(let gi=0;gi<maxGrp;gi++){
+        for(let blk=0;blk<BLK;blk++)for(let gi=0;gi<maxGrp;gi++){
           for(const seite of [0,1]){
             const grp=gruppenJeSeite[seite][gi];
             if(!grp)continue;
-            for(let r=0;r<art.rundenN;r++)for(const u of grp)buehneQueue.push(u);
+            for(let r=0;r<NBk;r++)for(const u of grp)buehneQueue.push(u);
           }
         }
+        buehneBlockGrenzenBauen(art);
         return;
       }
       // BLOCK 1, KURZPROGRAMM: Startreihenfolge wie bisher (schwaechste Eignung zuerst,
       // Seiten verzahnt) -- das ISU-Kurzprogramm selbst wird ausgelost/nach Eignung
       // gesetzt, nur die KUER-Reihenfolge wird im echten Sport verdient. Nur die ersten
-      // `kurzN` der `rundenN` Elemente je Paar.
+      // `kurzN` der `NBk` Elemente je Paar. ZWISCHENRANG und KUER: je Seite aufsteigend nach der Teilsumme des
+      // Kurzprogramms (die Besten laufen zuletzt, E-F1); nur die restlichen `NBk-kurzN` Elemente. Alles bereits
+      // vorberechnete `runden[]`, hier nur GELESEN -- kein rr().
       const gruppenKurz=baueGruppenJeSeite();
       buehneQueue=[];
-      const maxGrpKurz=Math.max(gruppenKurz[0].length,gruppenKurz[1].length);
-      for(let gi=0;gi<maxGrpKurz;gi++){
-        for(const seite of [0,1]){
-          const grp=gruppenKurz[seite][gi];
-          if(!grp)continue;
-          for(let r=0;r<kurzN;r++)for(const u of grp)buehneQueue.push(u);
+      for(let blk=0;blk<BLK;blk++){
+        const o=blk*NBk;
+        const maxGrpKurz=Math.max(gruppenKurz[0].length,gruppenKurz[1].length);
+        for(let gi=0;gi<maxGrpKurz;gi++){
+          for(const seite of [0,1]){
+            const grp=gruppenKurz[seite][gi];
+            if(!grp)continue;
+            for(let r=0;r<kurzN;r++)for(const u of grp)buehneQueue.push(u);
+          }
+        }
+        const zwischenSumme=(grp)=>grp.reduce((s,u)=>
+          s+u.runden.slice(o,o+kurzN).reduce((s2,r)=>s2+(r?r.punkte:0),0),0);
+        const gruppenKuer=[0,1].map(seite=>
+          gruppenKurz[seite].slice().sort((a,b)=>zwischenSumme(a)-zwischenSumme(b)));
+        const maxGrpKuer=Math.max(gruppenKuer[0].length,gruppenKuer[1].length);
+        for(let gi=0;gi<maxGrpKuer;gi++){
+          for(const seite of [0,1]){
+            const grp=gruppenKuer[seite][gi];
+            if(!grp)continue;
+            for(let r=kurzN;r<NBk;r++)for(const u of grp)buehneQueue.push(u);
+          }
         }
       }
-      // ZWISCHENRANG: Teilsumme der ersten `kurzN` Elemente je Paar -- bereits vollstaendig
-      // vorberechnet (s. "ALLE DURCHGAENGE SOFORT DURCHRECHNEN" oben in setz()), hier nur
-      // GELESEN, kein rr(). BLOCK 2, KUER: je Seite aufsteigend nach dieser Teilsumme neu
-      // geordnet (die Besten des Kurzprogramms laufen zuletzt, E-F1) statt nach der
-      // versteckten Gesamteignung -- derselbe Seiten-Verzahnungs-Rhythmus wie oben, nur mit
-      // der neuen Reihenfolge je Seite. Nur die restlichen `rundenN-kurzN` Elemente.
-      const zwischenSumme=(grp)=>grp.reduce((s,u)=>
-        s+u.runden.slice(0,kurzN).reduce((s2,r)=>s2+(r?r.punkte:0),0),0);
-      const gruppenKuer=[0,1].map(seite=>
-        gruppenKurz[seite].slice().sort((a,b)=>zwischenSumme(a)-zwischenSumme(b)));
-      const maxGrpKuer=Math.max(gruppenKuer[0].length,gruppenKuer[1].length);
-      for(let gi=0;gi<maxGrpKuer;gi++){
-        for(const seite of [0,1]){
-          const grp=gruppenKuer[seite][gi];
-          if(!grp)continue;
-          for(let r=kurzN;r<art.rundenN;r++)for(const u of grp)buehneQueue.push(u);
-        }
-      }
+      buehneBlockGrenzenBauen(art);
       return;
     }
 
@@ -26152,6 +26192,7 @@
     if(art.duell&&duellNacheinander){
       if(art.schach)schachRemisPlan=schachRemisVorab(art,buehneQueue);
       buehneQueue=duellQueueSortieren(buehneQueue);
+      if(art.tennis&&bnBloecke(art)>1)buehneQueue=duellQueueBlockweise(buehneQueue,art);
       duellQueueNacheinander=true;
     }
     // WETTESSEN: ALLE GLEICHZEITIG (Coney-Island-Tafel, S3, 23.09., docs/design/wettessen-
@@ -26185,12 +26226,12 @@
     } else {
       const st=buehneStand();
       const wort=art.wettessen?("nach "+(k===1?"der ":"dem ")+WETTESSEN_GANG_NAMEN[k-1]+" (Gang "+k+" von "+P+")")
-        :"nach Runde "+k+" von "+P;
+        :"nach "+bnBlockWort(art)+" "+k+" von "+P;
       titel="Zwischenstand "+wort;
       stand=st.text;
       namen=[VEREIN[0].name,VEREIN[1].name];
       unter=(art.wettessen?"Gleich: "+WETTESSEN_GANG_NAMEN[k]+" (Gang "+(k+1)+")"
-        :"Gleich: Runde "+(k+1)+" · die Führenden treten zuletzt auf")+" · "+buehneEinheitLabel(art);
+        :"Gleich: "+bnBlockWort(art)+" "+(k+1)+(art.showcase||art.duett?" · die Führenden treten zuletzt auf":""))+" · "+buehneEinheitLabel(art);
       // Nur Ticker (kein Banner): die Karte auf der Leinwand (zeichneBuehneZwischenstand) ist die Einblendung, ein Banner laege
       // genau darueber (Sichtpruefung 29.11.).
       feed(0,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+" ("+buehneEinheitLabel(art)+"). "+unter.split(" · ")[0]+".",
@@ -26205,6 +26246,31 @@
     // Unter der Bauchbinden-Zone (Banner oben in der Bildmitte), ueber der Buehnenmitte (Sichtpruefung 29.11.).
     // Schach: unter dem grossen Brett, ueber der Bedienleiste, Wettessen: zwischen Uhr und Tafel (die Esser bleiben frei).
     const art=BB(), mitte=art.schach?0.72:art.wettessen?0.35:0.56;
+    // KOMPAKT (30.11., Dauer nach Kadergroesse): Showcase, Eiskunstlauf, Fechten, Tennis -- die Karte sitzt klein unten links, damit sie weder die
+    // Spieler noch das Ereignis-Banner in der Mitte verdeckt (die Steuerleiste liegt rechts davon). Schach und Wettessen behalten ihre Karte.
+    if(!art.schach&&!art.wettessen){
+      const kw=Math.min(W*0.3,300), kh=62, kx=8, ky=H-kh-8;
+      ctx.save();
+      ctx.globalAlpha=al;
+      ctx.fillStyle="rgba(10,13,19,.9)";
+      ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(kx,ky,kw,kh,8); else ctx.rect(kx,ky,kw,kh); ctx.fill();
+      ctx.strokeStyle="rgba(246,199,80,.7)"; ctx.lineWidth=1.5; ctx.stroke();
+      ctx.textBaseline="middle"; ctx.textAlign="center";
+      ctx.fillStyle="#f6c750"; ctx.font="700 11px 'RaniraSeason',Georgia,'Times New Roman',serif";
+      let titel=z.titel.toUpperCase();
+      while(titel.length>8&&ctx.measureText(titel).width>kw-16)titel=titel.slice(0,-2);
+      ctx.fillText(titel,kx+kw/2,ky+14);
+      const teile=z.stand.split(":").map(t=>t.trim());
+      ctx.font="700 28px 'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif";
+      if(teile.length===2){
+        const mid=kx+kw/2, brDp=ctx.measureText(" : ").width/2;
+        ctx.textAlign="right"; ctx.fillStyle=css("--home")||"#6fb3ff"; ctx.fillText(teile[0],mid-brDp,ky+40);
+        ctx.textAlign="center"; ctx.fillStyle="#f3f5f8"; ctx.fillText(":",mid,ky+40);
+        ctx.textAlign="left"; ctx.fillStyle=css("--away")||"#ff8a6f"; ctx.fillText(teile[1],mid+brDp,ky+40);
+      } else { ctx.fillStyle="#f3f5f8"; ctx.fillText(z.stand,kx+kw/2,ky+40); }
+      ctx.restore();
+      return;
+    }
     const bw=Math.min(W*0.46,560), bh=112, x=W/2-bw/2, y=Math.min(H-bh-4,Math.max(4,H*mitte-bh/2));
     ctx.save();
     ctx.globalAlpha=al;
@@ -26239,7 +26305,7 @@
       if(!u)return;
       const idx=zaehler.get(u)||0; zaehler.set(u,idx+1);
       if(idx>0&&idx%N===0){
-        const k=idx/N, key=(art.duell&&duellQueueNacheinander)?(u.brett+"|"+k):String(k);
+        const k=idx/N, key=(art.duell&&duellQueueNacheinander&&!art.tennis&&!art.fechten)?(u.brett+"|"+k):String(k);
         if(!gesehen.has(key)){ gesehen.add(key); g.set(q,{block:k, brett:art.duell?(u.brett??null):null}); }
       }
     });
@@ -33322,7 +33388,7 @@
         const zier=ACT?ACT.text[r.ereignis===BB().erfolgWort?"erfolg":"fail"]:null;
         feed(u.side,u.n+" — "+(ACT?ACT.label+": "+zier:r.ereignis)
           +" ("+r.punkte+" Punkte, "+(bnBloecke(BB())>1
-            ?"Runde "+(bnBlockVon(BB(),u.aktuell)+1)+", Durchgang "+(bnLokal(BB(),u.aktuell)+1)+"/"+bnBlockN(BB())
+            ?bnBlockWort(BB())+" "+(bnBlockVon(BB(),u.aktuell)+1)+", Durchgang "+(bnLokal(BB(),u.aktuell)+1)+"/"+bnBlockN(BB())
             :"Durchgang "+(u.aktuell+1)+"/"+BB().rundenN)+").",
           !!showMoment,undefined,showMoment);
       } else if(BB().schatzsuche){
@@ -35062,6 +35128,12 @@
   }
   // Warteschlange Duell fuer Duell: stabil nach Duell-Schluessel (Rubber, sonst Brett) sortiert; Teilnehmer ohne Brett
   // (Unterzahl-Sicherheitsnetz) ans Ende. Dieselbe Menge, dieselbe Laenge, nur andere Reihenfolge.
+  // DAUER NACH KADERGROESSE (30.11.): die nach Duell sortierte Warteschlange stabil nach Block umordnen (Block 1 aller Duelle, dann Block 2).
+  function duellQueueBlockweise(queue,art){
+    const NB=bnBlockN(art), z=new Map();
+    return queue.map((u,i)=>{ const idx=u?(z.get(u)||0):0; if(u)z.set(u,idx+1); return {u,i,b:Math.floor(idx/NB)}; })
+      .sort((x,y)=>x.b-y.b||x.i-y.i).map(x=>x.u);
+  }
   function duellQueueSortieren(queue){
     const key=(u)=>{ const k=u?(u.rubberIdx??u.brett):null; return k==null?Infinity:k; };
     return queue.map((u,i)=>({u,i,k:key(u)})).sort((a,b)=>a.k-b.k||a.i-b.i).map(x=>x.u);
@@ -36023,14 +36095,19 @@
       // PERIODEN (Option 1, s. BUEHNE_ART.fechten-Kommentar): eigene Unterzeile statt
       // der generischen Duell-Zeile, nach demselben Muster wie Gewichthebens
       // "Reißen und Stoßen" direkt darueber — nur Text, keine eigene Uhr.
-      ? "3 Perioden zu je 3 Gängen — Trefferstand läuft mit"
+      ? (bnBloecke(BB())>1
+        // DAUER NACH KADERGROESSE (30.11.): gezeigt = gebucht -- Runden zu je einem Gefecht (3 Perioden zu je 3 Gaengen).
+        ? bnBloecke(BB())+" Runden zu je "+bnBlockN(BB())+" Gängen (3 Perioden) — Trefferstand läuft mit"
+        : "3 Perioden zu je 3 Gängen — Trefferstand läuft mit")
       : BB().duell
       // TENNIS SPRICHT KEIN SCHACH MEHR (30.09.): dieselbe generische Zeile schrieb
       // bisher "Züge je Brett — Vorteil läuft mit" auch fuer Tennis, obwohl Tennis
       // schon laengst eigene Woerter hat (zeichneTennis()s "Platz"/"Ballwechsel").
       // Speed-Schach bleibt bei der unveraenderten Original-Zeile.
       ? (BB().tennis
-        ? BB().rundenN+" Ballwechsel je Platz — Punkt läuft mit"
+        ? (bnBloecke(BB())>1
+          ? bnBloecke(BB())+" Runden zu je "+bnBlockN(BB())+" Ballwechseln je Platz — Punkt läuft mit"
+          : BB().rundenN+" Ballwechsel je Platz — Punkt läuft mit")
         // BUEHNE MEHR INHALT (29.11.): Match ueber drei Partien.
         : bnBloecke(BB())>1
         ? bnBloecke(BB())+" Partien zu je "+bnBlockN(BB())+" Zügen je Brett — Partiepunkte entscheiden"
@@ -36041,7 +36118,7 @@
       ? (ttBauteAktiv?"Tag-Team — ein Gang, zwei Phasen, dann verdeckter Wechsel":"Slot für Slot — der Sieger bleibt im Ring, mit seinem aktuellen HP-Stand")
       : bnBloecke(BB())>1
       ? (BB().wettessen?bnBloecke(BB())+" Gänge zu je "+bnBlockN(BB())+" Minuten — Summe zählt"
-        :bnBloecke(BB())+" Runden zu je "+bnBlockN(BB())+" Durchgängen — Summe zählt")
+        :bnBloecke(BB())+" "+bnBlockWortPl(BB())+" zu je "+bnBlockN(BB())+" Durchgängen — Summe zählt")
       : BB().rundenN+" Durchgänge — Punkte laufend enthüllt";
     // Nicht kumulativ ersetzen, s. Feldspiel-Pendant (updateHudFeldspiel): dataset.origHtml
     // haelt die Vorlage fest, damit ein Discipline-Wechsel hin und zurueck nicht ins Leere
@@ -40548,7 +40625,7 @@
       ctx.textAlign="center";
       // BUEHNE MEHR INHALT (29.11.): "Runde 2 · 3/5" statt "8/15".
       ctx.fillText(bnBloecke(art)>1
-        ?"Runde "+(bnBlockVon(art,aktiver.aktuell)+1)+" · "+(bnLokal(art,Math.max(0,aktiver.aktuell))+1)+"/"+bnBlockN(art)
+        ?bnBlockWort(art)+" "+(bnBlockVon(art,aktiver.aktuell)+1)+" · "+(bnLokal(art,Math.max(0,aktiver.aktuell))+1)+"/"+bnBlockN(art)
         :(aktiver.aktuell+1)+"/"+art.rundenN,x,y+92);
 
       // ---------- BUZZER/APPLAUS-REAKTION (Konzept Punkt 4, erweitert S-B1/S-B2) ----------
@@ -44939,12 +45016,12 @@
         if(plw)plw.textContent="Format";
       } else {
         k.appendChild(el("b",null,"Bewertung"));
-        k.appendChild(el("p",null,(bnBloecke(BB())>1?bnBloecke(BB())+" "+(BB().wettessen?"Gänge":"Runden")+" zu je "+bnBlockN(BB())+" Durchgängen":BB().rundenN+" Durchgänge")+" je Teilnehmer, abwechselnd zwischen "+
+        k.appendChild(el("p",null,(bnBloecke(BB())>1?bnBloecke(BB())+" "+bnBlockWortPl(BB())+" zu je "+bnBlockN(BB())+" Durchgängen":BB().rundenN+" Durchgänge")+" je Teilnehmer, abwechselnd zwischen "+
           "den Seiten. Jeder Durchgang: "+BB().erfolgWort+" oder "+BB().failWort+" — "+
           "entschieden durch Technik und Nerven, die Höhe durch Spitzenmoment und Wagnis."));
         box.appendChild(k);
         const apb=document.getElementById("arenaplan");
-        if(apb){apb.textContent=(bnBloecke(BB())>1?bnBloecke(BB())+" "+(BB().schach?"Partien":BB().wettessen?"Gänge":"Runden")+" à "+bnBlockN(BB()):BB().rundenN+" Durchgänge")+", "+jeSeiteVon(disc)+" gegen "+jeSeiteVon(disc)+"."; apb.title=apb.textContent;}
+        if(apb){apb.textContent=(bnBloecke(BB())>1?bnBloecke(BB())+" "+bnBlockWortPl(BB())+" à "+bnBlockN(BB()):BB().rundenN+" Durchgänge")+", "+jeSeiteVon(disc)+" gegen "+jeSeiteVon(disc)+"."; apb.title=apb.textContent;}
         const pl=document.querySelector(".planzeile b");
         if(pl)pl.textContent="Bewertung";
       }
@@ -51137,7 +51214,7 @@
       const ok=c&&c.R===R&&c.breite===breite&&c.Z===Z&&c.geladen===geladen&&c.W===W&&c.H===H&&c.S>=brauch;
       if(!ok){
         const S=Math.max(brauch,c&&c.R===R?c.S:0,2);
-        const x0=-W*0.03, y0=-H*0.03, bw=W*1.06, bh=H*1.06;
+        const x0=-W*0.03, y0=-H*0.03, bw=tkWeltW()+W*0.06, bh=H*1.06;
         const lw=document.createElement("canvas"); lw.width=Math.ceil(bw*S); lw.height=Math.ceil(bh*S);
         const g=lw.getContext("2d");
         if(!g){ bodenCacheT=false; return false; }
@@ -51202,14 +51279,15 @@
     // 1. GRUNDFLAECHE: Wiese. Midoriyama heisst "Gruener Berg" — offenes, huegeliges
     //    Gelaende, kein Studio-Parcours. Grosszuegig ueber den Weltausschnitt hinaus, weil
     //    die Kamera bei Zoom 1 die ganze Karte zeigt und an den Raendern nichts fehlen darf.
-    ctx.fillStyle=M("boden_wiese","#2f6b2a"); ctx.fillRect(-W,-H,3*W,3*H);
+    const WW=W*(BA().weltF||1);
+    ctx.fillStyle=M("boden_wiese","#2f6b2a"); ctx.fillRect(-W,-H,WW+2*W,3*H);
     // 1b. BLUMENFLECKEN UND TRAMPELPFADE (Kulissen-QS 08.11., Rang 1 des Audits
     //     docs/design/kulissen-qualitaets-audit-08-11.md: "70% einfarbige Wiesenkachel mit
     //     sichtbarem Raster"). Keine neue Kachel -- nur eine saatfeste Deckschicht UEBER dem
     //     bestehenden createPattern-Fill, die das Raster bricht: Bluetenflecken (drei bis sechs
     //     Tupfen je Fleck) und ein paar helle Trampelpfad-Striche abseits der eigentlichen Route.
     //     Rein dekorativ, liest nichts aus BA()/routeXY() ausser der Weltgroesse.
-    for(let i=0;i<46;i++){ const x=(bodenSaat(i+2000)*3-1)*W, y=(bodenSaat(i+2010)*3-1)*H;
+    for(let i=0;i<46*(WW/W);i++){ const x=(bodenSaat(i+2000)*(WW/W+2)-1)*W, y=(bodenSaat(i+2010)*3-1)*H;
       const n=3+Math.floor(bodenSaat(i+2020)*4), farbe=["#e8d9e0","#f2e37a","#d8eaa0"][Math.floor(bodenSaat(i+2030)*3)];
       ctx.globalAlpha=0.45; ctx.fillStyle=farbe;
       for(let k=0;k<n;k++){ const dx=(bodenSaat(i*7+k+2100)-0.5)*20, dy=(bodenSaat(i*7+k+2140)-0.5)*14;
@@ -51227,6 +51305,15 @@
     ctx.beginPath(); ctx.ellipse(W*0.15,H*1.02,W*0.30,H*0.22,0,0,6.283); ctx.fill();
     if(huellePfad("huegel",84)){ ctx.fillStyle=M("boden_hang","#7a5a2a"); ctx.fill(); }
     ell(hHof,M("boden_pflaster","#a08050"));
+    // KURS WEIT: der BURGHOF als Kopfsteinpflaster-Flaeche hinter dem Aussentor (x ab 1,0 W) bis zum Ostwall, unter der Zinnenmauer.
+    if(BA().innenhof){ const hx0=W*0.78, hy0=H*0.36;   // ab dem linken Burgfluegel (x = 1,10 W - 370 px), sonst bleibt unter der Mauer ein Wiesenstreifen
+      ctx.fillStyle=M("boden_pflaster","#a08050"); ctx.fillRect(hx0,hy0,WW-hx0+W,H*1.2);
+      ctx.strokeStyle="rgba(50,32,16,.22)"; ctx.lineWidth=1; ctx.beginPath();
+      for(let x=hx0+40;x<WW+W;x+=72){ ctx.moveTo(x,hy0); ctx.lineTo(x,H+90); }
+      for(let y=hy0+30;y<H+90;y+=44){ ctx.moveTo(hx0,y); ctx.lineTo(WW+W,y); }
+      ctx.stroke();
+      ctx.fillStyle="rgba(0,0,0,.28)"; ctx.fillRect(hx0-7,hy0,7,H*1.2);
+      ctx.fillStyle=M("boden_wald","#1f3a2a"); ctx.beginPath(); ctx.ellipse(W*1.62,-H*0.02,W*0.75,H*0.26,0,0,6.283); ctx.fill(); }
     if(hSee){
       ell(hSee,M("boden_schlamm","#5a3b22"),0,0,1.14); ell(hSee,M("boden_see","#2d6d8a"));
       if(mitWellen){
@@ -51324,7 +51411,7 @@
       for(let i=0;i<210;i++){ const x=bodenSaat(i+700)*W, y=bodenSaat(i+760)*H;
         const d=Math.min(nahe(x,y),nahe(x,y-30));
         if(d<breite*0.5+22)continue;
-        if(x>W*0.42&&y<H*0.36)continue;                                   // Platz fuer die Burg
+        if(!BA().innenhof&&x>W*0.42&&y<H*0.36)continue;                   // Platz fuer die Burg (Kurs weit: die Burg steht im Hof)
         if(inEll(hSee,x,y,1.2)||inEll(hSee,x,y-30,1.2)||inEll(hHof,x,y,1.05)||inEll(hHof,x,y-30,1.05))continue;
         if((BA().tuempel||[]).some(([fx,fy,rx,ry])=>Math.hypot((x-fx*W)/(rx+12),(y-fy*H)/(ry+12))<1
           ||Math.hypot((x-fx*W)/(rx+12),(y-30-fy*H)/(ry+12))<1))continue;
@@ -51363,6 +51450,22 @@
       const zl=routeXY(0.985); ctx.setLineDash([6,6]); ctx.lineWidth=3; ctx.strokeStyle="#fff";
       ctx.beginPath(); ctx.moveTo(zl.x-zl.nx*breite/2,zl.y-zl.ny*breite/2);
       ctx.lineTo(zl.x+zl.nx*breite/2,zl.y+zl.ny*breite/2); ctx.stroke(); ctx.setLineDash([]);
+      // KURS WEIT: die Zinnenmauer des Hofs laeuft von den Burgfluegeln nach Osten bis zum Ostwall, Tuerme und Banner alle 480 px;
+      // am Aussentor (Uebergang von Abschnitt 1 zu 2) stehen Turm, Torbalken und Banner.
+      if(BA().innenhof){
+        for(let x=bx+48+320;x<WW+W*0.1;x+=160)ctx.drawImage(mw,Math.round(x),top+86);
+        for(let x=bx+48+320+480;x<WW+40;x+=480){ ctx.drawImage(tw,Math.round(x-48),top-8);
+          if(aDa("deko_banner")){const bn=aBild.deko_banner; ctx.drawImage(bn,0,0,96,80,Math.round(x-48),top+60,96,80);} }
+        ctx.drawImage(tw,Math.round(WW-70),top-8);
+        let gs=0.40; for(let q=0.30;q<0.6;q+=0.002){ if(routeXY(q).x>=W){ gs=q; break; } }
+        const g=routeXY(gs), gx=Math.round(g.x), gy=Math.round(g.y);
+        ctx.drawImage(tw,gx-48,gy-34-150);
+        ctx.strokeStyle="#4a3320"; ctx.lineWidth=6; ctx.lineCap="square";
+        ctx.beginPath(); ctx.moveTo(gx,gy-34); ctx.lineTo(gx,gy+breite/2+6); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(gx-6,gy-breite/2-4); ctx.lineTo(gx-6,gy+breite/2+6); ctx.stroke();
+        ctx.lineWidth=3; ctx.strokeStyle="#e8c23a"; ctx.setLineDash([5,5]); ctx.beginPath(); ctx.moveTo(gx-3,gy-breite/2); ctx.lineTo(gx-3,gy+breite/2); ctx.stroke(); ctx.setLineDash([]);
+        if(aDa("deko_banner")){const bn=aBild.deko_banner; ctx.drawImage(bn,0,0,96,80,gx-78,gy-130,96,80);}
+      }
     }
     };
     // WELLEN auf dem See: einzige zeitabhaengige Zeichnung des Bodens, deshalb ausserhalb des Caches.
@@ -51409,7 +51512,7 @@
     //     oder Wertungscode. Platzierung meidet die Seezone (0,36..0,60), damit kein Block auf
     //     dem Wasser steht.
     if(aDa("takeshi_tribuene")){ const tb=aBild.takeshi_tribuene;
-      for(const [s,sg] of [[0.20,-1],[0.68,1],[0.90,-1]]){ const r=routeXY(s), d=breite/2+54;
+      for(const [s,sg] of (BA().tribuenen||[[0.20,-1],[0.68,1],[0.90,-1]])){ const r=routeXY(s), d=breite/2+54;
         const x=r.x+sg*r.nx*d, y=r.y+sg*r.ny*d;
         ctx.globalAlpha=0.22; ctx.fillStyle="#0a0e08"; ctx.beginPath();
         ctx.ellipse(x+6,y+4,tb.naturalWidth*0.42,tb.naturalHeight*0.16,0,0,6.283); ctx.fill(); ctx.globalAlpha=1;
@@ -56560,13 +56663,13 @@
       const kf=tkKursF();
       nimm(routeXY(Math.min(1,maxP+0.10/kf))); nimm(routeXY(Math.max(0,minP-0.04/kf)));
       const z0=cam.zoom||1, bw=(x1-x0)+breite+90/z0, bh=(y1-y0)+breite+130/z0;   // Namen ueber dem Kopf, Balken darunter
-      const zielZoom=Math.max(1,Math.min(3.4,Math.min(W/bw,H/bh)));
+      const zielZoom=Math.max(kf>2?0.85:1,Math.min(3.4,Math.min(W/bw,H/bh)));   // Kurs weit: bis 0,85, das Feld zieht sich ueber den Hof auseinander
       const hw=W/2/zielZoom, hh=H/2/zielZoom;
       // TAKESHI-KURS lang (29.11., Sichtpruefung): die lange Route knickt oft nach unten weg; mit der Kastenmitte standen die Laeufer
       // dann am oberen Bildrand unter der Anzeigetafel. Auf dem langen Kurs zielt die Kamera deshalb zu 60 % auf die Laufenden und nur
       // zu 40 % auf die Kastenmitte (der Vorlauf bleibt im Bild angeschnitten). Reine Anzeige; der Grundkurs bleibt wie er war.
       const mx=kf!==1?lx*0.6+(x0+x1)/2*0.4:(x0+x1)/2, my=kf!==1?ly*0.6+(y0+y1)/2*0.4:(y0+y1)/2;
-      const cx=Math.max(hw,Math.min(W-hw,mx)), cy=Math.max(hh,Math.min(H-hh,my));
+      const cx=Math.max(hw,Math.min(tkWeltW()-hw,mx)), cy=2*hh>H?H/2:Math.max(hh,Math.min(H-hh,my));
       const t=Math.min(1,dt*1.8);               // weich nachziehen, derselbe Faktor wie unten
       cam.zoom+=(zielZoom-cam.zoom)*t; camR.x+=(cx-camR.x)*t; camR.y+=(cy-camR.y)*t;
       return;
@@ -56687,18 +56790,35 @@
   const TK_ZONEN_LANG=Object.freeze([{bis:0.10,boden:"pfad",um:"wiese"},{bis:0.42,boden:"kies",um:"waelle"},
     {bis:0.73,boden:"planken",um:"see"},{bis:0.90,boden:"pfad",um:"huegel"},{bis:1.00,boden:"pflaster",um:"hof"}]);
   const TK_TUEMPEL_LANG=Object.freeze([[0.56,0.66,60,20]]);
+  // KURS "WEIT" (30.11., docs/design/takeshi-langer-kurs-30-11.md): Chris: keine Zeitlupe, die Dauer kommt aus mehr Inhalt; Ziel 3-5 min (240 s).
+  // ZWEI ABSCHNITTE in einer 2,2-fach breiten Welt (`weltF`; die Kamera folgt, Zoom 1 zeigt nur ein Fenster davon):
+  //   1. Midoriyama wie der Kurs lang (Torii, Wald, Holzbauten, See und Steg an der unteren Kante), bis zum AUSSENTOR bei x = 1,0 W;
+  //   2. der BURGHOF hinter dem Tor, ein Kopfsteinpflaster-Hof mit Zinnenmauer, Tuermen und Bannern: ein Zinnengang nach rechts (untere
+  //      Bahn), die Kehre am Ostwall, der Rueckweg nach links (mittlere Bahn) und der letzte Anstieg ins Haupttor der Burg.
+  // 5010 px Route = 3,6 Grundkurse; bei Faktor 3,8 laufen die Figuren damit in Pixeln 0,95-mal so schnell wie auf dem Grundkurs (Verhaeltnis
+  // 1,23 gegen 1,30; Faktor 3,8 und 64 Fallen bringen k=6 auf ~230 s, Ziel 240). Kein Abschnitt kommt einem anderen naeher als 126 px, keiner kreuzt. Nur vorhandene Bilder (Fallen, Torii, Burg, Tribuenen, Baeume).
+  const TK_ROUTE_WEIT=Object.freeze([[0.05,0.33],[0.20,0.27],[0.34,0.31],[0.41,0.46],[0.28,0.60],[0.12,0.60],[0.06,0.76],[0.16,0.91],
+    [0.32,0.86],[0.48,0.92],[0.64,0.86],[0.78,0.92],[0.92,0.88],[1.06,0.88],[1.30,0.91],[1.60,0.85],[1.90,0.91],[2.10,0.84],[2.16,0.70],
+    [2.06,0.58],[1.85,0.60],[1.60,0.54],[1.38,0.60],[1.22,0.52],[1.13,0.43],[1.10,0.36]]);
+  const TK_ZONEN_WEIT=Object.freeze([{bis:0.06,boden:"pfad",um:"wiese"},{bis:0.20,boden:"kies",um:"waelle"},
+    {bis:0.40,boden:"planken",um:"see"},{bis:0.44,boden:"pfad",um:"huegel"},{bis:1.00,boden:"pflaster",um:"hof"}]);
+  // Tribuenen (Bogenlaenge, Seite): im Hof an den Kehren, nicht auf dem Wasser.
+  const TK_TRIBUENEN_WEIT=Object.freeze([[0.12,-1],[0.30,-1],[0.50,-1],[0.66,1],[0.80,-1]]);
   const TK_KURS_KONSTANTE=Object.freeze({
     alt:Object.freeze({regel:"alt", faktor:1, fallen:14}),
     // nervenNorm 0,75: auf 24 statt 14 Fallen faellt man oefter; jeder Sturz kostet 0,75 der Nerven, damit wie auf dem Grundkurs
     // rund ein Viertel ausscheidet (gemessen 25-27 % gegen 24-25 %; mit vollen Kosten 45 %, mit 14/24 nur 12 %).
-    lang:Object.freeze({regel:"lang", faktor:1.7, fallen:24, nervenNorm:0.75})
+    lang:Object.freeze({regel:"lang", faktor:1.7, fallen:24, nervenNorm:0.75}),
+    // weit (30.11.): Faktor 3,8, 64 Fallen (Dichte 16,8 je Grundkurs gegen 14,1 beim Kurs lang: der Hof ist dichter bestueckt), Nerven 0,44.
+    weit:Object.freeze({regel:"weit", faktor:3.8, fallen:64, nervenNorm:0.44, weltF:2.2, innenhof:true,
+      route:TK_ROUTE_WEIT, zonen:TK_ZONEN_WEIT, tribuenen:TK_TRIBUENEN_WEIT})
   });
   let TK_KURS_EXPLIZIT=null;
   let bahnTkKurs=TK_KURS_KONSTANTE.alt;
   function takeshiKursWaehlen(){
     if(TK_KURS_EXPLIZIT)return TK_KURS_EXPLIZIT;
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.takeshiKurs;
-    return f==="alt"?TK_KURS_KONSTANTE.alt:TK_KURS_KONSTANTE.lang;
+    return f==="alt"?TK_KURS_KONSTANTE.alt:(f==="lang"?TK_KURS_KONSTANTE.lang:TK_KURS_KONSTANTE.weit);
   }
   // Das abgeleitete Rezept des langen Kurses, je Parametersatz einmal gebaut (dieselbe Route bleibt dasselbe Objekt, routeCache haelt).
   const tkArtCache=new Map();
@@ -56713,6 +56833,7 @@
     // die Pod-Sonden und -Messungen voruebergehend auf BAHN_ART["takeshis-castle"] umschreiben (bahnPodSonde, bahnPodEinfluss, ...).
     const art=Object.freeze(Object.assign(Object.create(g), {kursF:F, fallenNorm:14/n, hindernisse, pusteJeRennen:p.pusteJeRennen!==false,
       route:p.route||TK_ROUTE_LANG, zonen:p.zonen||TK_ZONEN_LANG, tuempel:p.tuempel||TK_TUEMPEL_LANG,
+      ...(p.weltF?{weltF:p.weltF}:{}), ...(p.innenhof?{innenhof:true}:{}), ...(p.tribuenen?{tribuenen:p.tribuenen}:{}),
       tackleFenster:g.tackleFenster/F, gedraenge:{...g.gedraenge, radius:(g.gedraenge.radius??0.025)/F},
       ...(p.nervenNorm!=null?{nervenKosten:g.nervenKosten*(p.nervenNorm===true?14/n:p.nervenNorm)}:{})}));
     tkArtCache.set(schl,art); return art;
@@ -56720,6 +56841,8 @@
   // Streckenfaktor der Bahn, die gerade laeuft (1 fuer jede andere Bahn und den Grundkurs) -- ortliche Streckenanteile werden dadurch
   // geteilt, und die Messschleifen laufen bis 90 x Faktor Sim-s statt 90.
   const tkKursF=()=>BA().kursF||1;
+  // Breite der Welt des Takeshi-Kurses (Kurs weit: 2,2 W; sonst W) -- Kamera-Klemme, Boden und Boden-Cache lesen sie.
+  const tkWeltW=()=>W*(BA().weltF||1);
   const bahnMaxT=()=>90*tkKursF()*(bahnCanyonLang?4:1);
   function bauSpurt(saat){
     // TAKESHI-KURS (29.11., s. TK_KURS_KONSTANTE): VOR dem ersten BA() dieses Rennens (Kurswahl, Stationen, Route lesen es schon).
@@ -60628,13 +60751,16 @@
     // Platz und damit PPs hat; die Reihenfolge entspricht der alten Ordnung nach Strecke/Hoehe.
     // Die Staffel wird als Team gewertet und bleibt unberuehrt (dort setzt nur der Schlusslaeufer
     // die Zeit aller sechs).
-    if(rennFertig.length>=LAEUFER.length||rennT>BAHN_DECKEL_SEK){
+    if(rennFertig.length>=LAEUFER.length||rennT>bahnDeckelSek()){
       if(!BA().staffel)for(const u of LAEUFER)if(u.fertig==null)bahnZeitHochrechnen(u);
       done=true;
     }
   }
   // Sicherheitsdeckel jeder Bahn in Sim-Sekunden (s. Kommentar am Rennende in stepSpurt()).
   const BAHN_DECKEL_SEK=60;
+  // TAKESHI-KURS WEIT (30.11.): der Deckel waechst mit dem Streckenfaktor, sobald der Kurs laenger als 2 Grundkurse ist (der Kurs lang, 1,7,
+  // und alle anderen Bahnen behalten die 60 s, bit-gleich).
+  const bahnDeckelSek=()=>{ const f=tkKursF(); return f>2?BAHN_DECKEL_SEK*f:BAHN_DECKEL_SEK; };
   // HOCHGERECHNETE ZIELZEIT beim Sicherheitsdeckel: dieselbe Projektion wie bahnHochrechnung()
   // (eigene Laufzeit / Fortschritt), bei Climbing auf der Hoechstmarke `u.hoch` (die zaehlt, s.
   // bahnRangliste()). Ein Laeufer ohne jeden Fortschritt wird auf das Zwanzigfache gedeckelt statt
@@ -64772,7 +64898,7 @@
   // Band 1-3 Figurenhoehen/s (Median 0,44) -- der saubere Weg ist ein laengerer Kurs (Vorschlag 5.11 der Doku), dann zurueck auf 2.
   // SPIELDAUER RUNDE 2 (29.11., docs/design/spieldauer-runde2-29-11.md): Takeshi zurueck auf 2 -- die Dauer kommt seitdem aus dem
   // laengeren Kurs (Stempel `takeshiKurs`, s. TK_KURS_KONSTANTE), nicht mehr aus der Zeitlupe.
-  const ANZEIGE_BREMSE={"takeshis-castle":2};   // Climbing-Bremse 1,7 entfaellt (30.11., Chris: keine Zeitlupe, die die Dauer fuellt)
+  const ANZEIGE_BREMSE={};   // leer seit 30.11.: Takeshi (Kurs weit) und Climbing (lange Route) fuellen die Dauer mit Inhalt, keine Zeitlupe mehr
   // Nur das Format, das gemessen wurde: Spurt klassisch (Hatz/HYROX haben eigene Dauer-Ziele, E2) und Climbing Canyon (das
   // alte Format bleibt wie es war). Battlefield bekommt keine Bremse: das Pod-Format (Ziel 3:30) laeuft unter derselben Disziplin.
   const anzeigeBremse=()=>{
@@ -77253,6 +77379,10 @@
       else BUEHNE_INHALT_EXPLIZIT=null;
       return vorher;
     },
+    // DAUER NACH KADERGROESSE (30.11., s. DAUER_BLOECKE) -- MESSHEBEL: dauerBloecke("alt"|"neu"|null): "alt" = Stand vor dem 30.11.
+    // (Bloecke wie BUEHNE_INHALT_BLOECKE bzw. ein Block), null = Umschlag/Vorgabe "neu". Wirkt ab dem naechsten gebauten Spiel.
+    dauerBloecke:(r)=>{ const vorher=DAUER_EXPLIZIT; DAUER_EXPLIZIT=(r==="alt"||r==="neu")?r:null; return vorher; },
+    dauerStand:()=>({regel:dauerRegel(), tabelle:JSON.parse(JSON.stringify(DAUER_BLOECKE))}),
     // SONDE (Tests, Doku): spielt ein Spiel der Disziplin wie MOTOREN[d].lauf() und liefert je Teilnehmer Runden, Summe und -- bei
     // Speed-Schach im Match -- Partien und Matchpunkte, dazu den Seitenstand (buehneStand()), die Sim-Zeit bis `done` und die Zahl
     // der Zwischenstand-Pausen. Rein lesend; der vorige Stand wird zurueckgesetzt.
@@ -77304,7 +77434,8 @@
       const vorher={explizit:TK_KURS_EXPLIZIT?{...TK_KURS_EXPLIZIT}:null, konstante:JSON.parse(JSON.stringify(TK_KURS_KONSTANTE))};
       if(r==="alt")TK_KURS_EXPLIZIT=TK_KURS_KONSTANTE.alt;
       else if(r==="lang")TK_KURS_EXPLIZIT=TK_KURS_KONSTANTE.lang;
-      else if(r&&typeof r==="object")TK_KURS_EXPLIZIT={...TK_KURS_KONSTANTE.lang,...r,regel:"lang"};
+      else if(r==="weit")TK_KURS_EXPLIZIT=TK_KURS_KONSTANTE.weit;
+      else if(r&&typeof r==="object")TK_KURS_EXPLIZIT={...(r.weltF?TK_KURS_KONSTANTE.weit:TK_KURS_KONSTANTE.lang),...r,regel:r.weltF?"weit":"lang"};
       else TK_KURS_EXPLIZIT=null;
       return vorher;
     },
