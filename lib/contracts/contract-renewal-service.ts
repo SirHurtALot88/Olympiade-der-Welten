@@ -238,10 +238,6 @@ function roundMoney(value: number | null | undefined, digits = 2) {
   return typeof value === "number" && Number.isFinite(value) ? Number(value.toFixed(digits)) : null;
 }
 
-function getSeasonLabel(gameState: GameState) {
-  return gameState.season.name || gameState.season.id;
-}
-
 // Die Regel selbst liegt in `roster-contract-status.ts` — der Aufloesungs-Dienst braucht sie
 // ebenfalls und duerfte sie hier nicht importieren (Kreis ueber die KI-Aufloesung).
 /**
