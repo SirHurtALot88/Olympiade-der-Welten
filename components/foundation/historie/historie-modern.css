@@ -9,7 +9,7 @@
   --linie:var(--bc-linie,rgba(244,230,196,.13)); --linie-2:var(--bc-linie-2,rgba(244,230,196,.3));
   --creme:var(--bc-creme,#f4e6c4); --gold:var(--bc-gold,#f0c35a); --tinte:var(--bc-tinte,#eef2f8); --leise:var(--bc-leise,#9aa7ba); --stumm:#7a869c;
   --heim:var(--bc-heim,#f2a03d); --gast:var(--bc-gast,#45b0c9); --gut:var(--bc-gut,#62d394); --warn:var(--bc-warn,#ff6058); --acht:var(--bc-acht,#f3b54a);
-  --haus:var(--bc-haus,"RaniraSeason",Georgia,serif); --zahl:var(--bc-zahl,"Barlow Condensed","Arial Narrow",sans-serif); --r:.625rem;
+  --haus:var(--schrift-haus,var(--bc-haus,"RaniraSeason",Georgia,serif)); --zahl:var(--schrift-zahl,var(--bc-zahl,"Barlow Condensed","Arial Narrow",sans-serif)); --r:.625rem;
   --chris:#F2A03D; --franky:#45B0C9; --ramona:#c9a7ff; --ki:#66738a;
   --pow:#e2574c; --spe:#5fc27a; --men:#5aa2e6; --soc:#e8c34a; --l1:#f0c35a; --l2:#45B0C9;
   font-family:var(--zahl); color:var(--tinte);
@@ -300,7 +300,7 @@
   --linie:rgba(244,230,196,.13); --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
   --gut:#62d394; --warn:#ff6058;
   display:flex;align-items:center;justify-content:center;gap:.4em;min-width:0;max-width:100%;
-  font-family:"Barlow Condensed","Roboto Condensed","Arial Narrow",Arial,sans-serif;font-variant-numeric:tabular-nums;
+  font-family:var(--schrift-zahl,"Barlow Condensed","Roboto Condensed","Arial Narrow",sans-serif);font-variant-numeric:tabular-nums;
 }
 .hi-bk{min-width:0;padding:.28em 1em .32em 1.05em;background:rgba(14,19,29,.82);border:1px solid var(--linie);clip-path:polygon(.7em 0,100% 0,calc(100% - .7em) 100%,0 100%);color:var(--tinte)}
 .hi-bk .hi-gk{display:block;font-size:.62em;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:600}
