@@ -57,7 +57,7 @@ seasonState.formatVarianten = {
 | Hockey | Feldspiel (`feld`) | Shootout (`shootout`) | Feld T, Shootout T+S | ja | `formatByDisciplineId.hockeyModus = "shootout"` (seit 29.11.) |
 | Breaking | Tag-Team (`tagteam`) | Gauntlet (`gauntlet`) | T | ja | `formatByDisciplineId.breaking` (seit 22.11.) |
 | Basketball | Mannschaftsspiel (`spiel`) | Dreier-Shootout (`dreier`, Kurzform „Dreier“) | Spiel T, Dreier T+S | ja (29.11. abends, nach Merge von `claude/basketball-dreier-shootout-29-11`) | `formatByDisciplineId.basketballFormat = "dreier"`, Solo über `wertungsModus.basketball` |
-| Gewichtheben | Hantel-Duell (`hantel`) | Die Schicht (`schicht`) | T+S | **nein** | vorgesehen `formatByDisciplineId.gewichthebenFormat` |
+| Gewichtheben | Hantel-Duell (`hantel`, Kurzform „Hantel“) | Die Schicht (`schicht`, Kurzform „Schicht“) | T+S | ja (30.11., nach Merge von `claude/gewichtheben-schicht-29-11`) | `formatByDisciplineId.gewichthebenFormat = "schicht"`, Team ausdrücklich über `wertungsModus.gewichtheben` |
 
 ### Wie die Disziplinen die Ziehung lesen
 
@@ -103,9 +103,17 @@ Der Stempel ist ligaweit. KI-Aufstellung und delegierte Bereiche brauchen nichts
 Matrix-Zahl ist in jedem Format dieselbe), der Shootout wählt seinen Torwart im Motor (`bestimmeTorwaerter`: Torwart-Slot, sonst bester
 PARADE-Wert), der Gauntlet nutzt die Slot-Reihenfolge. Die Einsatzliste jedes Menschen zeigt das Format des Spieltags.
 
-## 6. Anschluss-Anleitung (Muster: Basketball „Dreier-Shootout“, angeschlossen 29.11.; offen: Gewichtheben „Die Schicht“)
+## 6. Anschluss-Anleitung (Muster: Basketball „Dreier-Shootout“ und Gewichtheben „Die Schicht“, beide angeschlossen 29./30.11.)
 
-Der Basketball-Dreier ist genau nach dieser Liste angeschlossen worden; für Gewichtheben gilt sie unverändert.
+Der Basketball-Dreier und die Gewichtheben-Schicht sind genau nach dieser Liste angeschlossen worden; sie gilt für jedes weitere Format.
+
+**Gewichtheben „Die Schicht“ (30.11., Merge von `claude/gewichtheben-schicht-29-11`):** Registry `hantel` / `schicht` freigegeben (je 50 %),
+Kurzformen „Hantel“ / „Schicht“. `gewichthebenFormatVarianteFuer(gs, md)` (`"schicht"` oder `null`) ist die eine Abfrage für Umschlag
+(`gewichthebenFormat: "schicht"`, neben `einMass`), Eingabe-Hash (nur in der Schicht), PP-Regel `"schicht"` (Referenz `feldgroessenSchicht`,
+Anker `gewichthebenSchicht`), E1-Variante `schicht` / `schichtSolo` (vor `modusAnders`) und HUD-Regel (statt der Motor-Lesesonde). Beide
+Formate kennen Team und Solo, der Modus kommt aus dem Saison-Stempel `wertungsModi`; weil der Motor ohne Eintrag Solo nimmt, reist Team-Score
+ausdrücklich als `wertungsModus.gewichtheben` (Test und Prüflauf prüfen das). `hudWertungsMass` hat dafür einen gemeinsamen Parameter
+`formatVariante` ("dreier" | "schicht").
 
 1. **Motor:** das Format über einen eigenen Umschlag-Schlüssel lesen — vorgesehen `formatByDisciplineId.basketballFormat =
    "dreier-shootout"` bzw. `formatByDisciplineId.gewichthebenFormat = "schicht"`. Ohne Schlüssel bleibt der Standard Zeichen für Zeichen

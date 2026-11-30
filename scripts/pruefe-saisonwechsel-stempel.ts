@@ -340,6 +340,17 @@ async function spieltage(saveId: string, anzahl: string) {
         }
       }
       if (d === "breaking") ok(u?.breaking === a.formatId, `${matchdayId} ${a.marke}: Umschlag breaking=${String(u?.breaking)}`);
+      if (d === "gewichtheben") {
+        ok((u?.gewichthebenFormat === "schicht") === (a.formatId === "schicht"), `${matchdayId} ${a.marke}: Umschlag gewichthebenFormat=${String(u?.gewichthebenFormat ?? "–")}`);
+        if (a.formatId === "schicht") {
+          const zeilen = (nach.seasonState.disciplineResults ?? []).filter((r) => r.matchdayResultId === mr?.id && r.disciplineId === "gewichtheben");
+          const modi = new Set(zeilen.map((r) => (r as unknown as { wertungsModus?: string }).wertungsModus ?? "–"));
+          const erwartet = wertungsModusFuer(nach, "gewichtheben", matchdayId);
+          // Motor-Standard ist Solo: Team muss ausdruecklich im Umschlag stehen.
+          ok(erwartet !== "team" || u?.wertungsModus?.gewichtheben === "team", `${matchdayId} ${a.marke}: Team-Score im Umschlag (${JSON.stringify(u?.wertungsModus ?? null)})`);
+          ok(modi.size === 1 && modi.has(erwartet ?? "–"), `${matchdayId} ${a.marke}: gebucht im Modus ${[...modi].join("/")} (Abfrage ${erwartet})`);
+        }
+      }
       if (d === "basketball") {
         ok((u?.basketballFormat === "dreier") === (a.formatId === "dreier"), `${matchdayId} ${a.marke}: Umschlag basketballFormat=${String(u?.basketballFormat ?? "–")}`);
         if (a.formatId === "dreier") {
