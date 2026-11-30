@@ -11,7 +11,9 @@
 //     Kadergroesse = beide Ligen) Tagesbester und Median aller Einsaetze, Median ueber die Spieltage.
 // Kader: alle 210 Vierergruppen der Kader-Familie, zwei Saatstroeme, spieleBahnPod mit formSaat und k wie im Liga-Vorlauf.
 //
-//   OLY_FORM_MODUS=echt npx tsx scripts/miss-takeshi-anker-proxy.ts [--n=1] [--json=<datei>]
+//   OLY_FORM_MODUS=echt npx tsx scripts/miss-takeshi-anker-proxy.ts [--n=1] [--json=<datei>] [--von=alt|lang] [--nach=lang|weit]
+// 30.11. (docs/design/takeshi-langer-kurs-30-11.md): `--von=lang --nach=weit` -- die Werte des Kurses weit = die Werte des Kurses lang
+// (`takeshis-castleKursLang`) x Verhaeltnis weit/lang. Ohne die Schalter wie am 29.11. (alt -> lang).
 // ===================================================================================
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -25,6 +27,9 @@ const args = process.argv.slice(2);
 const wert = (n: string) => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? null;
 const N = Number(wert("n") ?? 1);
 const JSON_AUS = wert("json");
+const VON = wert("von") ?? "alt";
+const NACH = wert("nach") ?? "lang";
+const VON_SCHLUESSEL = VON === "alt" ? "takeshis-castleKursAlt" : VON === "lang" ? "takeshis-castleKursLang" : "takeshis-castle";
 const PODS_JE_TAG = 8;
 const D = "takeshis-castle";
 
@@ -104,11 +109,11 @@ async function main() {
   const seite = await oeffneNodeSeite(path.resolve("public/mockups"));
   if (process.env.OLY_FORM_MODUS) await seite.evaluate((m: string) => (window as any).__arena.formModusMessung(m), process.env.OLY_FORM_MODUS);
   const aus: Record<string, unknown> = { n: N, gruppen: GRUPPEN.length, feldgroessen: {} };
-  console.log(`Anker-Proxy Takeshi alt -> lang, ${GRUPPEN.length} Gruppen x ${N} x 2 Stroeme je Kadergroesse${process.env.OLY_FORM_MODUS ? ", Form " + process.env.OLY_FORM_MODUS : ""}`);
+  console.log(`Anker-Proxy Takeshi ${VON} -> ${NACH}, ${GRUPPEN.length} Gruppen x ${N} x 2 Stroeme je Kadergroesse${process.env.OLY_FORM_MODUS ? ", Form " + process.env.OLY_FORM_MODUS : ""}`);
   for (const k of [2, 3, 4, 5, 6]) {
-    const refAlt = referenzDatei.disziplinen[D]!.feldgroessen[String(k)]!.spieler;
-    const podsAlt = await laeufe(seite, "alt", k);
-    const podsLang = await laeufe(seite, "lang", k);
+    const refAlt = referenzDatei.disziplinen[VON_SCHLUESSEL]!.feldgroessen[String(k)]!.spieler;
+    const podsAlt = await laeufe(seite, VON, k);
+    const podsLang = await laeufe(seite, NACH, k);
     // Pod-Referenz des langen Kurses = gespeicherte Referenz x Verhaeltnis der frisch gemessenen p50/p99,5; damit rechnet C2 "lang".
     const a0 = kennzahlen(podsAlt, k, refAlt);
     const b0 = kennzahlen(podsLang, k, refAlt);

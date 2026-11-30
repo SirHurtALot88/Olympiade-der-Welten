@@ -70,7 +70,7 @@ const BAHN_POD_REFERENZ = bahnPodReferenzJson as unknown as BahnPodReferenzJson;
  * Anker-Variante eines Bahn-Pod-Spieltags: "kursAlt" = Takeshi auf dem alten Kurs (29.11., lib/resolve/takeshi-kurs.ts) -> die Referenz
  * unter `disziplinen["takeshis-castleKursAlt"]` (gezeigt = gebucht). Ohne Variante bzw. ohne Eintrag die Referenz der Disziplin.
  */
-export type BahnPodAnkerVariante = "kursAlt";
+export type BahnPodAnkerVariante = "kursAlt" | "kursLang";
 
 function resolveNaechsteBahnPodFeldgroesse(
   disciplineId: string,
@@ -79,7 +79,7 @@ function resolveNaechsteBahnPodFeldgroesse(
   variante?: BahnPodAnkerVariante,
 ): BahnPodReferenzFeldgroesse | null {
   const feldgroessen =
-    (variante === "kursAlt" ? BAHN_POD_REFERENZ.disziplinen?.[`${disciplineId}KursAlt`]?.feldgroessen : undefined) ??
+    (variante === "kursAlt" ? BAHN_POD_REFERENZ.disziplinen?.[`${disciplineId}KursAlt`]?.feldgroessen : variante === "kursLang" ? BAHN_POD_REFERENZ.disziplinen?.[`${disciplineId}KursLang`]?.feldgroessen : undefined) ??
     BAHN_POD_REFERENZ.disziplinen?.[disciplineId]?.feldgroessen;
   if (!feldgroessen) return null;
   const gueltig = Object.entries(feldgroessen)

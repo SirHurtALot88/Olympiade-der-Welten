@@ -71,10 +71,9 @@ describe("Tempo je Disziplin", () => {
   });
 
   it("neu angepasste Disziplinen laufen nicht mehr schneller als vorher geplant (kein stiller Rueckfall)", () => {
-    // Bremse nur noch Takeshi (Climbing seit 30.11. ohne; der Spurt-Raffer ist seit 29.11. zurueck); eine dritte Bremse ohne neue Messung faellt
-    // hier auf. Dehnung neu fuer Tennis (29.11.), I-Spy/Eiskunstlauf seit 28.11.
-    // Climbing-Bremse 1,7 ist seit 30.11. weg (Chris: keine Zeitlupe, die Dauer fuellt; Dauer kommt aus der langen Route, Stempel climbingRoute).
-    expect(Object.keys(bremse).sort()).toEqual(["takeshis-castle"]);
+    // Keine Anzeige-Bremse mehr (Takeshi und Climbing seit 30.11. ohne: die Dauer kommt aus Kurs weit bzw. langer Route; der Spurt-Raffer ist seit
+    // 29.11. zurueck); eine neue Bremse ohne Messung faellt hier auf. Dehnung neu fuer Tennis (29.11.), I-Spy/Eiskunstlauf seit 28.11.
+    expect(Object.keys(bremse).sort()).toEqual([]);
     expect(Object.keys(dehnung).filter((k) => ["i-spy", "eiskunstlauf", "tennis"].includes(k)).sort()).toEqual(["eiskunstlauf", "i-spy", "tennis"]);
   });
 
@@ -126,9 +125,10 @@ describe("Tempo je Disziplin", () => {
     expect(ENGINE).not.toMatch(/tempoG/);
   });
 
-  it("Takeshi ohne Zeitlupe: Bremse wieder 2, die Dauer kommt aus dem langen Kurs (Stempel takeshiKurs)", () => {
-    expect(bremse["takeshis-castle"]).toBe(2);
+  it("Takeshi ohne Zeitlupe: keine Bremse, die Dauer kommt aus dem Kurs weit (Stempel takeshiKurs, 30.11.)", () => {
+    expect(bremse["takeshis-castle"]).toBeUndefined();
     expect(ENGINE).toMatch(/lang:Object\.freeze\(\{regel:"lang", faktor:1\.7, fallen:24/);
+    expect(ENGINE).toMatch(/weit:Object\.freeze\(\{regel:"weit", faktor:3\.8, fallen:64/);
   });
 
   it("Anzeige-Dauer bei 1x im Band, Ausnahmen sind begruendet", () => {

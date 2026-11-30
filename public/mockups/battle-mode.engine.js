@@ -51086,7 +51086,7 @@
       const ok=c&&c.R===R&&c.breite===breite&&c.Z===Z&&c.geladen===geladen&&c.W===W&&c.H===H&&c.S>=brauch;
       if(!ok){
         const S=Math.max(brauch,c&&c.R===R?c.S:0,2);
-        const x0=-W*0.03, y0=-H*0.03, bw=W*1.06, bh=H*1.06;
+        const x0=-W*0.03, y0=-H*0.03, bw=tkWeltW()+W*0.06, bh=H*1.06;
         const lw=document.createElement("canvas"); lw.width=Math.ceil(bw*S); lw.height=Math.ceil(bh*S);
         const g=lw.getContext("2d");
         if(!g){ bodenCacheT=false; return false; }
@@ -51151,14 +51151,15 @@
     // 1. GRUNDFLAECHE: Wiese. Midoriyama heisst "Gruener Berg" — offenes, huegeliges
     //    Gelaende, kein Studio-Parcours. Grosszuegig ueber den Weltausschnitt hinaus, weil
     //    die Kamera bei Zoom 1 die ganze Karte zeigt und an den Raendern nichts fehlen darf.
-    ctx.fillStyle=M("boden_wiese","#2f6b2a"); ctx.fillRect(-W,-H,3*W,3*H);
+    const WW=W*(BA().weltF||1);
+    ctx.fillStyle=M("boden_wiese","#2f6b2a"); ctx.fillRect(-W,-H,WW+2*W,3*H);
     // 1b. BLUMENFLECKEN UND TRAMPELPFADE (Kulissen-QS 08.11., Rang 1 des Audits
     //     docs/design/kulissen-qualitaets-audit-08-11.md: "70% einfarbige Wiesenkachel mit
     //     sichtbarem Raster"). Keine neue Kachel -- nur eine saatfeste Deckschicht UEBER dem
     //     bestehenden createPattern-Fill, die das Raster bricht: Bluetenflecken (drei bis sechs
     //     Tupfen je Fleck) und ein paar helle Trampelpfad-Striche abseits der eigentlichen Route.
     //     Rein dekorativ, liest nichts aus BA()/routeXY() ausser der Weltgroesse.
-    for(let i=0;i<46;i++){ const x=(bodenSaat(i+2000)*3-1)*W, y=(bodenSaat(i+2010)*3-1)*H;
+    for(let i=0;i<46*(WW/W);i++){ const x=(bodenSaat(i+2000)*(WW/W+2)-1)*W, y=(bodenSaat(i+2010)*3-1)*H;
       const n=3+Math.floor(bodenSaat(i+2020)*4), farbe=["#e8d9e0","#f2e37a","#d8eaa0"][Math.floor(bodenSaat(i+2030)*3)];
       ctx.globalAlpha=0.45; ctx.fillStyle=farbe;
       for(let k=0;k<n;k++){ const dx=(bodenSaat(i*7+k+2100)-0.5)*20, dy=(bodenSaat(i*7+k+2140)-0.5)*14;
@@ -51176,6 +51177,15 @@
     ctx.beginPath(); ctx.ellipse(W*0.15,H*1.02,W*0.30,H*0.22,0,0,6.283); ctx.fill();
     if(huellePfad("huegel",84)){ ctx.fillStyle=M("boden_hang","#7a5a2a"); ctx.fill(); }
     ell(hHof,M("boden_pflaster","#a08050"));
+    // KURS WEIT: der BURGHOF als Kopfsteinpflaster-Flaeche hinter dem Aussentor (x ab 1,0 W) bis zum Ostwall, unter der Zinnenmauer.
+    if(BA().innenhof){ const hx0=W*0.78, hy0=H*0.36;   // ab dem linken Burgfluegel (x = 1,10 W - 370 px), sonst bleibt unter der Mauer ein Wiesenstreifen
+      ctx.fillStyle=M("boden_pflaster","#a08050"); ctx.fillRect(hx0,hy0,WW-hx0+W,H*1.2);
+      ctx.strokeStyle="rgba(50,32,16,.22)"; ctx.lineWidth=1; ctx.beginPath();
+      for(let x=hx0+40;x<WW+W;x+=72){ ctx.moveTo(x,hy0); ctx.lineTo(x,H+90); }
+      for(let y=hy0+30;y<H+90;y+=44){ ctx.moveTo(hx0,y); ctx.lineTo(WW+W,y); }
+      ctx.stroke();
+      ctx.fillStyle="rgba(0,0,0,.28)"; ctx.fillRect(hx0-7,hy0,7,H*1.2);
+      ctx.fillStyle=M("boden_wald","#1f3a2a"); ctx.beginPath(); ctx.ellipse(W*1.62,-H*0.02,W*0.75,H*0.26,0,0,6.283); ctx.fill(); }
     if(hSee){
       ell(hSee,M("boden_schlamm","#5a3b22"),0,0,1.14); ell(hSee,M("boden_see","#2d6d8a"));
       if(mitWellen){
@@ -51273,7 +51283,7 @@
       for(let i=0;i<210;i++){ const x=bodenSaat(i+700)*W, y=bodenSaat(i+760)*H;
         const d=Math.min(nahe(x,y),nahe(x,y-30));
         if(d<breite*0.5+22)continue;
-        if(x>W*0.42&&y<H*0.36)continue;                                   // Platz fuer die Burg
+        if(!BA().innenhof&&x>W*0.42&&y<H*0.36)continue;                   // Platz fuer die Burg (Kurs weit: die Burg steht im Hof)
         if(inEll(hSee,x,y,1.2)||inEll(hSee,x,y-30,1.2)||inEll(hHof,x,y,1.05)||inEll(hHof,x,y-30,1.05))continue;
         if((BA().tuempel||[]).some(([fx,fy,rx,ry])=>Math.hypot((x-fx*W)/(rx+12),(y-fy*H)/(ry+12))<1
           ||Math.hypot((x-fx*W)/(rx+12),(y-30-fy*H)/(ry+12))<1))continue;
@@ -51312,6 +51322,22 @@
       const zl=routeXY(0.985); ctx.setLineDash([6,6]); ctx.lineWidth=3; ctx.strokeStyle="#fff";
       ctx.beginPath(); ctx.moveTo(zl.x-zl.nx*breite/2,zl.y-zl.ny*breite/2);
       ctx.lineTo(zl.x+zl.nx*breite/2,zl.y+zl.ny*breite/2); ctx.stroke(); ctx.setLineDash([]);
+      // KURS WEIT: die Zinnenmauer des Hofs laeuft von den Burgfluegeln nach Osten bis zum Ostwall, Tuerme und Banner alle 480 px;
+      // am Aussentor (Uebergang von Abschnitt 1 zu 2) stehen Turm, Torbalken und Banner.
+      if(BA().innenhof){
+        for(let x=bx+48+320;x<WW+W*0.1;x+=160)ctx.drawImage(mw,Math.round(x),top+86);
+        for(let x=bx+48+320+480;x<WW+40;x+=480){ ctx.drawImage(tw,Math.round(x-48),top-8);
+          if(aDa("deko_banner")){const bn=aBild.deko_banner; ctx.drawImage(bn,0,0,96,80,Math.round(x-48),top+60,96,80);} }
+        ctx.drawImage(tw,Math.round(WW-70),top-8);
+        let gs=0.40; for(let q=0.30;q<0.6;q+=0.002){ if(routeXY(q).x>=W){ gs=q; break; } }
+        const g=routeXY(gs), gx=Math.round(g.x), gy=Math.round(g.y);
+        ctx.drawImage(tw,gx-48,gy-34-150);
+        ctx.strokeStyle="#4a3320"; ctx.lineWidth=6; ctx.lineCap="square";
+        ctx.beginPath(); ctx.moveTo(gx,gy-34); ctx.lineTo(gx,gy+breite/2+6); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(gx-6,gy-breite/2-4); ctx.lineTo(gx-6,gy+breite/2+6); ctx.stroke();
+        ctx.lineWidth=3; ctx.strokeStyle="#e8c23a"; ctx.setLineDash([5,5]); ctx.beginPath(); ctx.moveTo(gx-3,gy-breite/2); ctx.lineTo(gx-3,gy+breite/2); ctx.stroke(); ctx.setLineDash([]);
+        if(aDa("deko_banner")){const bn=aBild.deko_banner; ctx.drawImage(bn,0,0,96,80,gx-78,gy-130,96,80);}
+      }
     }
     };
     // WELLEN auf dem See: einzige zeitabhaengige Zeichnung des Bodens, deshalb ausserhalb des Caches.
@@ -51358,7 +51384,7 @@
     //     oder Wertungscode. Platzierung meidet die Seezone (0,36..0,60), damit kein Block auf
     //     dem Wasser steht.
     if(aDa("takeshi_tribuene")){ const tb=aBild.takeshi_tribuene;
-      for(const [s,sg] of [[0.20,-1],[0.68,1],[0.90,-1]]){ const r=routeXY(s), d=breite/2+54;
+      for(const [s,sg] of (BA().tribuenen||[[0.20,-1],[0.68,1],[0.90,-1]])){ const r=routeXY(s), d=breite/2+54;
         const x=r.x+sg*r.nx*d, y=r.y+sg*r.ny*d;
         ctx.globalAlpha=0.22; ctx.fillStyle="#0a0e08"; ctx.beginPath();
         ctx.ellipse(x+6,y+4,tb.naturalWidth*0.42,tb.naturalHeight*0.16,0,0,6.283); ctx.fill(); ctx.globalAlpha=1;
@@ -56509,13 +56535,13 @@
       const kf=tkKursF();
       nimm(routeXY(Math.min(1,maxP+0.10/kf))); nimm(routeXY(Math.max(0,minP-0.04/kf)));
       const z0=cam.zoom||1, bw=(x1-x0)+breite+90/z0, bh=(y1-y0)+breite+130/z0;   // Namen ueber dem Kopf, Balken darunter
-      const zielZoom=Math.max(1,Math.min(3.4,Math.min(W/bw,H/bh)));
+      const zielZoom=Math.max(kf>2?0.85:1,Math.min(3.4,Math.min(W/bw,H/bh)));   // Kurs weit: bis 0,85, das Feld zieht sich ueber den Hof auseinander
       const hw=W/2/zielZoom, hh=H/2/zielZoom;
       // TAKESHI-KURS lang (29.11., Sichtpruefung): die lange Route knickt oft nach unten weg; mit der Kastenmitte standen die Laeufer
       // dann am oberen Bildrand unter der Anzeigetafel. Auf dem langen Kurs zielt die Kamera deshalb zu 60 % auf die Laufenden und nur
       // zu 40 % auf die Kastenmitte (der Vorlauf bleibt im Bild angeschnitten). Reine Anzeige; der Grundkurs bleibt wie er war.
       const mx=kf!==1?lx*0.6+(x0+x1)/2*0.4:(x0+x1)/2, my=kf!==1?ly*0.6+(y0+y1)/2*0.4:(y0+y1)/2;
-      const cx=Math.max(hw,Math.min(W-hw,mx)), cy=Math.max(hh,Math.min(H-hh,my));
+      const cx=Math.max(hw,Math.min(tkWeltW()-hw,mx)), cy=2*hh>H?H/2:Math.max(hh,Math.min(H-hh,my));
       const t=Math.min(1,dt*1.8);               // weich nachziehen, derselbe Faktor wie unten
       cam.zoom+=(zielZoom-cam.zoom)*t; camR.x+=(cx-camR.x)*t; camR.y+=(cy-camR.y)*t;
       return;
@@ -56636,18 +56662,35 @@
   const TK_ZONEN_LANG=Object.freeze([{bis:0.10,boden:"pfad",um:"wiese"},{bis:0.42,boden:"kies",um:"waelle"},
     {bis:0.73,boden:"planken",um:"see"},{bis:0.90,boden:"pfad",um:"huegel"},{bis:1.00,boden:"pflaster",um:"hof"}]);
   const TK_TUEMPEL_LANG=Object.freeze([[0.56,0.66,60,20]]);
+  // KURS "WEIT" (30.11., docs/design/takeshi-langer-kurs-30-11.md): Chris: keine Zeitlupe, die Dauer kommt aus mehr Inhalt; Ziel 3-5 min (240 s).
+  // ZWEI ABSCHNITTE in einer 2,2-fach breiten Welt (`weltF`; die Kamera folgt, Zoom 1 zeigt nur ein Fenster davon):
+  //   1. Midoriyama wie der Kurs lang (Torii, Wald, Holzbauten, See und Steg an der unteren Kante), bis zum AUSSENTOR bei x = 1,0 W;
+  //   2. der BURGHOF hinter dem Tor, ein Kopfsteinpflaster-Hof mit Zinnenmauer, Tuermen und Bannern: ein Zinnengang nach rechts (untere
+  //      Bahn), die Kehre am Ostwall, der Rueckweg nach links (mittlere Bahn) und der letzte Anstieg ins Haupttor der Burg.
+  // 5010 px Route = 3,6 Grundkurse; bei Faktor 3,8 laufen die Figuren damit in Pixeln 0,95-mal so schnell wie auf dem Grundkurs (Verhaeltnis
+  // 1,23 gegen 1,30; Faktor 3,8 und 64 Fallen bringen k=6 auf ~230 s, Ziel 240). Kein Abschnitt kommt einem anderen naeher als 126 px, keiner kreuzt. Nur vorhandene Bilder (Fallen, Torii, Burg, Tribuenen, Baeume).
+  const TK_ROUTE_WEIT=Object.freeze([[0.05,0.33],[0.20,0.27],[0.34,0.31],[0.41,0.46],[0.28,0.60],[0.12,0.60],[0.06,0.76],[0.16,0.91],
+    [0.32,0.86],[0.48,0.92],[0.64,0.86],[0.78,0.92],[0.92,0.88],[1.06,0.88],[1.30,0.91],[1.60,0.85],[1.90,0.91],[2.10,0.84],[2.16,0.70],
+    [2.06,0.58],[1.85,0.60],[1.60,0.54],[1.38,0.60],[1.22,0.52],[1.13,0.43],[1.10,0.36]]);
+  const TK_ZONEN_WEIT=Object.freeze([{bis:0.06,boden:"pfad",um:"wiese"},{bis:0.20,boden:"kies",um:"waelle"},
+    {bis:0.40,boden:"planken",um:"see"},{bis:0.44,boden:"pfad",um:"huegel"},{bis:1.00,boden:"pflaster",um:"hof"}]);
+  // Tribuenen (Bogenlaenge, Seite): im Hof an den Kehren, nicht auf dem Wasser.
+  const TK_TRIBUENEN_WEIT=Object.freeze([[0.12,-1],[0.30,-1],[0.50,-1],[0.66,1],[0.80,-1]]);
   const TK_KURS_KONSTANTE=Object.freeze({
     alt:Object.freeze({regel:"alt", faktor:1, fallen:14}),
     // nervenNorm 0,75: auf 24 statt 14 Fallen faellt man oefter; jeder Sturz kostet 0,75 der Nerven, damit wie auf dem Grundkurs
     // rund ein Viertel ausscheidet (gemessen 25-27 % gegen 24-25 %; mit vollen Kosten 45 %, mit 14/24 nur 12 %).
-    lang:Object.freeze({regel:"lang", faktor:1.7, fallen:24, nervenNorm:0.75})
+    lang:Object.freeze({regel:"lang", faktor:1.7, fallen:24, nervenNorm:0.75}),
+    // weit (30.11.): Faktor 3,8, 64 Fallen (Dichte 16,8 je Grundkurs gegen 14,1 beim Kurs lang: der Hof ist dichter bestueckt), Nerven 0,44.
+    weit:Object.freeze({regel:"weit", faktor:3.8, fallen:64, nervenNorm:0.44, weltF:2.2, innenhof:true,
+      route:TK_ROUTE_WEIT, zonen:TK_ZONEN_WEIT, tribuenen:TK_TRIBUENEN_WEIT})
   });
   let TK_KURS_EXPLIZIT=null;
   let bahnTkKurs=TK_KURS_KONSTANTE.alt;
   function takeshiKursWaehlen(){
     if(TK_KURS_EXPLIZIT)return TK_KURS_EXPLIZIT;
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.takeshiKurs;
-    return f==="alt"?TK_KURS_KONSTANTE.alt:TK_KURS_KONSTANTE.lang;
+    return f==="alt"?TK_KURS_KONSTANTE.alt:(f==="lang"?TK_KURS_KONSTANTE.lang:TK_KURS_KONSTANTE.weit);
   }
   // Das abgeleitete Rezept des langen Kurses, je Parametersatz einmal gebaut (dieselbe Route bleibt dasselbe Objekt, routeCache haelt).
   const tkArtCache=new Map();
@@ -56662,6 +56705,7 @@
     // die Pod-Sonden und -Messungen voruebergehend auf BAHN_ART["takeshis-castle"] umschreiben (bahnPodSonde, bahnPodEinfluss, ...).
     const art=Object.freeze(Object.assign(Object.create(g), {kursF:F, fallenNorm:14/n, hindernisse, pusteJeRennen:p.pusteJeRennen!==false,
       route:p.route||TK_ROUTE_LANG, zonen:p.zonen||TK_ZONEN_LANG, tuempel:p.tuempel||TK_TUEMPEL_LANG,
+      ...(p.weltF?{weltF:p.weltF}:{}), ...(p.innenhof?{innenhof:true}:{}), ...(p.tribuenen?{tribuenen:p.tribuenen}:{}),
       tackleFenster:g.tackleFenster/F, gedraenge:{...g.gedraenge, radius:(g.gedraenge.radius??0.025)/F},
       ...(p.nervenNorm!=null?{nervenKosten:g.nervenKosten*(p.nervenNorm===true?14/n:p.nervenNorm)}:{})}));
     tkArtCache.set(schl,art); return art;
@@ -56669,6 +56713,8 @@
   // Streckenfaktor der Bahn, die gerade laeuft (1 fuer jede andere Bahn und den Grundkurs) -- ortliche Streckenanteile werden dadurch
   // geteilt, und die Messschleifen laufen bis 90 x Faktor Sim-s statt 90.
   const tkKursF=()=>BA().kursF||1;
+  // Breite der Welt des Takeshi-Kurses (Kurs weit: 2,2 W; sonst W) -- Kamera-Klemme, Boden und Boden-Cache lesen sie.
+  const tkWeltW=()=>W*(BA().weltF||1);
   const bahnMaxT=()=>90*tkKursF()*(bahnCanyonLang?4:1);
   function bauSpurt(saat){
     // TAKESHI-KURS (29.11., s. TK_KURS_KONSTANTE): VOR dem ersten BA() dieses Rennens (Kurswahl, Stationen, Route lesen es schon).
@@ -60566,13 +60612,16 @@
     // Platz und damit PPs hat; die Reihenfolge entspricht der alten Ordnung nach Strecke/Hoehe.
     // Die Staffel wird als Team gewertet und bleibt unberuehrt (dort setzt nur der Schlusslaeufer
     // die Zeit aller sechs).
-    if(rennFertig.length>=LAEUFER.length||rennT>BAHN_DECKEL_SEK){
+    if(rennFertig.length>=LAEUFER.length||rennT>bahnDeckelSek()){
       if(!BA().staffel)for(const u of LAEUFER)if(u.fertig==null)bahnZeitHochrechnen(u);
       done=true;
     }
   }
   // Sicherheitsdeckel jeder Bahn in Sim-Sekunden (s. Kommentar am Rennende in stepSpurt()).
   const BAHN_DECKEL_SEK=60;
+  // TAKESHI-KURS WEIT (30.11.): der Deckel waechst mit dem Streckenfaktor, sobald der Kurs laenger als 2 Grundkurse ist (der Kurs lang, 1,7,
+  // und alle anderen Bahnen behalten die 60 s, bit-gleich).
+  const bahnDeckelSek=()=>{ const f=tkKursF(); return f>2?BAHN_DECKEL_SEK*f:BAHN_DECKEL_SEK; };
   // HOCHGERECHNETE ZIELZEIT beim Sicherheitsdeckel: dieselbe Projektion wie bahnHochrechnung()
   // (eigene Laufzeit / Fortschritt), bei Climbing auf der Hoechstmarke `u.hoch` (die zaehlt, s.
   // bahnRangliste()). Ein Laeufer ohne jeden Fortschritt wird auf das Zwanzigfache gedeckelt statt
@@ -64710,7 +64759,7 @@
   // Band 1-3 Figurenhoehen/s (Median 0,44) -- der saubere Weg ist ein laengerer Kurs (Vorschlag 5.11 der Doku), dann zurueck auf 2.
   // SPIELDAUER RUNDE 2 (29.11., docs/design/spieldauer-runde2-29-11.md): Takeshi zurueck auf 2 -- die Dauer kommt seitdem aus dem
   // laengeren Kurs (Stempel `takeshiKurs`, s. TK_KURS_KONSTANTE), nicht mehr aus der Zeitlupe.
-  const ANZEIGE_BREMSE={"takeshis-castle":2};   // Climbing-Bremse 1,7 entfaellt (30.11., Chris: keine Zeitlupe, die die Dauer fuellt)
+  const ANZEIGE_BREMSE={};   // leer seit 30.11.: Takeshi (Kurs weit) und Climbing (lange Route) fuellen die Dauer mit Inhalt, keine Zeitlupe mehr
   // Nur das Format, das gemessen wurde: Spurt klassisch (Hatz/HYROX haben eigene Dauer-Ziele, E2) und Climbing Canyon (das
   // alte Format bleibt wie es war). Battlefield bekommt keine Bremse: das Pod-Format (Ziel 3:30) laeuft unter derselben Disziplin.
   const anzeigeBremse=()=>{
@@ -77227,7 +77276,8 @@
       const vorher={explizit:TK_KURS_EXPLIZIT?{...TK_KURS_EXPLIZIT}:null, konstante:JSON.parse(JSON.stringify(TK_KURS_KONSTANTE))};
       if(r==="alt")TK_KURS_EXPLIZIT=TK_KURS_KONSTANTE.alt;
       else if(r==="lang")TK_KURS_EXPLIZIT=TK_KURS_KONSTANTE.lang;
-      else if(r&&typeof r==="object")TK_KURS_EXPLIZIT={...TK_KURS_KONSTANTE.lang,...r,regel:"lang"};
+      else if(r==="weit")TK_KURS_EXPLIZIT=TK_KURS_KONSTANTE.weit;
+      else if(r&&typeof r==="object")TK_KURS_EXPLIZIT={...(r.weltF?TK_KURS_KONSTANTE.weit:TK_KURS_KONSTANTE.lang),...r,regel:r.weltF?"weit":"lang"};
       else TK_KURS_EXPLIZIT=null;
       return vorher;
     },

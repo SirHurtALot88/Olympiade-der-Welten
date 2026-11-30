@@ -653,25 +653,25 @@
     "takeshis-castle": {
       "feldgroessen": {
         "2": {
-          "rTop": 3.34,
+          "rTop": 3.447,
           "rMed": 0.507,
           "zellen": 4
         },
         "3": {
-          "rTop": 3.637,
-          "rMed": 1.391,
+          "rTop": 3.728,
+          "rMed": 1.452,
           "zellen": 4
         },
         "5": {
           "rTop": 4.9,
-          "rMed": 0.719,
+          "rMed": 0.725,
           "zellen": 4
         }
       },
-      "rTop": 4.795,
-      "rMed": 0.908,
-      "faktor": 1.0428,
-      "medianTagesbester": 4.795,
+      "rTop": 4.886,
+      "rMed": 0.924,
+      "faktor": 1.0233,
+      "medianTagesbester": 4.886,
       "zellen": 12,
       "zellenRoh": 12,
       "zensiert": 0
@@ -1221,6 +1221,32 @@
       "zellenRoh": 5,
       "zensiert": 0,
       "abgeleitet": "30.11. Football Goal-Line-Stand (docs/design/football-goalline-bau-30-11.md): aus dem Motor gemessen, scripts/miss-football-goalline-anker.mjs 48 (Kader-Familie live-save, Saatstrom 500000, OLY_FORM_MODUS=echt): je Feldgroesse rTop = Median der Tagesbesten aus 16 Duellen, rMed = Median aller Einsaetze, Modus roh mit der Dreier-Referenz (football-pps-referenz.json feldgroessenGoalline)"
+    },
+    "takeshis-castleKursLang": {
+      "feldgroessen": {
+        "2": {
+          "rTop": 3.34,
+          "rMed": 0.507,
+          "zellen": 4
+        },
+        "3": {
+          "rTop": 3.637,
+          "rMed": 1.391,
+          "zellen": 4
+        },
+        "5": {
+          "rTop": 4.9,
+          "rMed": 0.719,
+          "zellen": 4
+        }
+      },
+      "rTop": 4.795,
+      "rMed": 0.908,
+      "faktor": 1.0428,
+      "medianTagesbester": 4.795,
+      "zellen": 12,
+      "zellenRoh": 12,
+      "zensiert": 0
     }
   },
   "battlefieldQuellen": {
@@ -1263,6 +1289,6 @@
   },
   "kampfRegelQuellen": "KAMPF-REGEL (28.11., docs/design/kampf-tdm-minidm-28-11.md): `tdmKampfAlt`/`mini-dmKampfAlt` = die Anker vor der neuen Zielwahl (alte Regel, gezeigt = gebucht). `tdm`/`mini-dm` bleiben: die C2-Kurve liest den Rohwert durch die je Regel gefuehrte Referenz (p50/p99,5, neu/alt nachgezogen), die normierte Verteilung ist dieselbe.",
   "zeitfahrenStreckeQuellen": "ZEITFAHREN-STRECKE (28.11., docs/design/zeitfahren-laenger-28-11.md, lib/resolve/zeitfahren-strecke.ts): die lange Strecke (Faktor 1,4, Startabstand 2,2 Sim-s) rechnet je Meter wie die alte; gemessen auf der Kader-Familie (Node-Motor, OLY_FORM_MODUS=echt, 5 Paarungen x 40 Saaten, 2400 Spielerwerte je Regel): Rohwert (bahnTeamstand().punkte) p10..p99,5 neu/alt 1,000-1,001, Siegmarge p10..p99,5 0,997-1,000. Die Werte der langen Strecke sind deshalb die alten; `...StreckeAlt`/`feldgroessenAlt` sind Kopien fuer Spieltage auf der alten Strecke (gezeigt = gebucht).",
-  "takeshiKursQuellen": "TAKESHI-KURS (29.11., docs/design/spieldauer-runde2-29-11.md Abschnitt 4, lib/resolve/takeshi-kurs.ts): `takeshis-castleKursAlt` = die Werte vor dem langen Kurs, unveraendert (Spieltage auf dem alten Kurs, gezeigt = gebucht). `takeshis-castle` = langer Kurs: die bisherigen Werte x Verhaeltnis lang/alt aus dem Motor-Proxy scripts/miss-takeshi-anker-proxy.ts (Kader-Familie, 210 Vierergruppen x 2 Stroeme je k, OLY_FORM_MODUS=echt). C2: Tagesbester und Median der rohen Spieler-PP (Pod-Referenz der Regel), 8 Pods je Spieltag.",
+  "takeshiKursQuellen": "TAKESHI-KURS (29.11., docs/design/spieldauer-runde2-29-11.md Abschnitt 4, lib/resolve/takeshi-kurs.ts): `takeshis-castleKursAlt` = die Werte vor dem langen Kurs, unveraendert (Spieltage auf dem alten Kurs, gezeigt = gebucht). `takeshis-castle` = langer Kurs: die bisherigen Werte x Verhaeltnis lang/alt aus dem Motor-Proxy scripts/miss-takeshi-anker-proxy.ts (Kader-Familie, 210 Vierergruppen x 2 Stroeme je k, OLY_FORM_MODUS=echt). C2: Tagesbester und Median der rohen Spieler-PP (Pod-Referenz der Regel), 8 Pods je Spieltag. | 30.11.: `takeshis-castleKursLang` = Kurs vom 29.11. (Kopie), `takeshis-castle` = Kurs weit (Werte lang x Verhaeltnis weit/lang, Proxy --von=lang --nach=weit).",
   "buehneInhaltQuellen": "BUEHNE MEHR INHALT (29.11., docs/design/buehne-mehr-inhalt-29-11.md, lib/resolve/buehne-inhalt.ts): die C2-Kurve liest den Rohwert durch die je Regel gefuehrte PP-Referenz (`feldgroessen` neu, `feldgroessenAlt` ein Block, je Quantil mit dem gemessenen Verhaeltnis skaliert); die normierte Verteilung ist dieselbe, die Anker bleiben. `<d>InhaltAlt` sind Kopien fuer Spieltage mit einem Block (gezeigt = gebucht)."
 }
