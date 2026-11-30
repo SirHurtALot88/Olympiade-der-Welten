@@ -77,15 +77,17 @@ export type ErgebnisSkalaFormat = "duell" | "pod";
  * Standardformat. Gezeigt = gebucht: ein im alten Format gebuchter Spieltag rechnet mit den alten Knoten weiter.
  * `podD5` (28.11.): Battlefield-Pod im Format "domination5" (Stand 22.11.); `pod` ist seitdem "domination5frei".
  */
-type AnkerSchluessel = ErgebnisSkalaFormat | "podOrte3" | "podD5" | "duellTorwartAlt" | "duellRollenAlt" | "duellShootout" | "duellShootoutSolo" | "duellDreier" | "duellDreierSolo" | "duellPusteAlt" | "duellDefenseAlt" | "duellGauntletAlt" | "duellEinMassAlt" | "duellModusAnders" | "duellKampfAlt" | "podKampfAlt" | "duellStreckeAlt" | "podKursAlt" | "duellInhaltAlt" | "duellModusAndersInhaltAlt";
+type AnkerSchluessel = ErgebnisSkalaFormat | "podOrte3" | "podD5" | "duellTorwartAlt" | "duellRollenAlt" | "duellShootout" | "duellShootoutSolo" | "duellDreier" | "duellDreierSolo" | "duellSchicht" | "duellSchichtSolo" | "duellPusteAlt" | "duellDefenseAlt" | "duellGauntletAlt" | "duellEinMassAlt" | "duellModusAnders" | "duellKampfAlt" | "podKampfAlt" | "duellStreckeAlt" | "podKursAlt" | "duellInhaltAlt" | "duellModusAndersInhaltAlt";
 /** Das Battlefield-Format eines Spieltags, soweit es die Pod-Anker betrifft. Andere Disziplinen kennen nur eine Variante. */
-export type PodAnkerVariante = "standard" | "orte3" | "d5" | "torwartAlt" | "rollenAlt" | "shootout" | "shootoutSolo" | "dreier" | "dreierSolo" | "pusteAlt" | "defenseAlt" | "gauntletAlt" | "einMassAlt" | "modusAnders" | "kampfAlt" | "streckeAlt" | "kursAlt" | "inhaltAlt" | "modusAndersInhaltAlt";
+export type PodAnkerVariante = "standard" | "orte3" | "d5" | "torwartAlt" | "rollenAlt" | "shootout" | "shootoutSolo" | "dreier" | "dreierSolo" | "schicht" | "schichtSolo" | "pusteAlt" | "defenseAlt" | "gauntletAlt" | "einMassAlt" | "modusAnders" | "kampfAlt" | "streckeAlt" | "kursAlt" | "inhaltAlt" | "modusAndersInhaltAlt";
 /* `torwartAlt` (Hockey, 22.11.): Duell-Anker eines Spieltags, der mit der alten Torwart-Regel gebucht wurde (`duellTorwartAlt`).
    `rollenAlt` (Hockey, 28.11.): Torwart-Regel ohne Rollen (`duellRollenAlt`); `duell` ist seitdem die Regel "rollen".
    `shootout` / `shootoutSolo` (Hockey, 29.11.): Spieltag im Shootout, Team-Score (Tor-Marge, `duellShootout`) bzw. Solo-Duelle
    (Marge in gewonnenen Duellen, `duellShootoutSolo`), aus dem Motor gemessen (scripts/miss-hockey-shootout-anker.mjs).
    `dreier` / `dreierSolo` (Basketball, 29.11.): Spieltag im Dreier-Shootout, Team-Score (Punkte-Marge, `duellDreier`) bzw. Solo-Duelle
    (Marge in gewonnenen Duellen, `duellDreierSolo`), aus dem Motor gemessen (scripts/miss-basketball-dreier-anker.mjs).
+   `schicht` / `schichtSolo` (Gewichtheben, 29.11.): Spieltag in der Sandsack-Schicht, Team-Score (Silo-kg-Marge, `duellSchicht`) bzw.
+   Solo-Duelle (Marge in gewonnenen Slot-Duellen, `duellSchichtSolo`), aus dem Motor gemessen (scripts/miss-gewichtheben-schicht-anker.mjs).
    `pusteAlt` (Basketball, 22.11.): dasselbe fuer die alte Puste-Regel (`duellPusteAlt`).
    `defenseAlt` (Basketball, 28.11.): Puste-Regel ohne Defense (`duellDefenseAlt`); `duell` ist seitdem die Regel "defense".
    `gauntletAlt` (Breaking, 22.11.): dasselbe fuer das alte Gauntlet-Format (`duellGauntletAlt`).
@@ -142,7 +144,9 @@ export function ergebnisSkalaAnker(
   const eintraege = KALIBRIERUNG.disziplinen?.[disciplineId];
   const alt =
     format === "pod" && podVariante === "orte3" ? eintraege?.podOrte3 : format === "pod" && podVariante === "d5" ? eintraege?.podD5 : format === "duell" && podVariante === "torwartAlt" ? eintraege?.duellTorwartAlt : format === "duell" && podVariante === "rollenAlt" ? eintraege?.duellRollenAlt : format === "duell" && podVariante === "shootout" ? eintraege?.duellShootout : format === "duell" && podVariante === "shootoutSolo" ? eintraege?.duellShootoutSolo : format === "duell" && podVariante === "dreier" ? eintraege?.duellDreier : format === "duell" && podVariante === "dreierSolo" ? eintraege?.duellDreierSolo : format === "duell" && podVariante === "pusteAlt" ? eintraege?.duellPusteAlt : format === "duell" && podVariante === "defenseAlt" ? eintraege?.duellDefenseAlt : format === "duell" && podVariante === "gauntletAlt" ? eintraege?.duellGauntletAlt : format === "duell" && podVariante === "einMassAlt" ? eintraege?.duellEinMassAlt : format === "duell" && podVariante === "modusAnders" ? eintraege?.duellModusAnders :  format === "duell" && podVariante === "kampfAlt" ? eintraege?.duellKampfAlt : format === "pod" && podVariante === "kampfAlt" ? eintraege?.podKampfAlt : format === "duell" && podVariante === "streckeAlt" ? eintraege?.duellStreckeAlt : format === "pod" && podVariante === "kursAlt" ? eintraege?.podKursAlt : format === "duell" && podVariante === "inhaltAlt" ? eintraege?.duellInhaltAlt : format === "duell" && podVariante === "modusAndersInhaltAlt" ? eintraege?.duellModusAndersInhaltAlt : undefined;
-  const eintrag = alt ?? eintraege?.[format];
+  // GEWICHTHEBEN „DIE SCHICHT“ (29.11.): eigene Duell-Anker je Wertungsmodus (docs/design/gewichtheben-schicht-bau-29-11.md).
+  const schicht = format === "duell" && podVariante === "schicht" ? eintraege?.duellSchicht : format === "duell" && podVariante === "schichtSolo" ? eintraege?.duellSchichtSolo : undefined;
+  const eintrag = schicht ?? alt ?? eintraege?.[format];
   if (!eintrag) return null;
   if (typeof playerCount === "number" && Number.isFinite(playerCount)) {
     const exakt = baueAnker(eintrag.feldgroessen?.[String(Math.round(playerCount))], eintrag);

@@ -45,6 +45,11 @@
 // das Feldspiel -- GESAMT bewegt sich nicht. Der Dreier-Shootout steht als eigene Summe `BASKETBALL-DREIER` AUSSERHALB von GESAMT: je Saat
 // `spieleFeldspiel basketball/dreier` (Team-Score) und `spieleFeldspiel basketball/dreier-solo` (Solo-Duelle) -- Seitenstand, Boxscore
 // (Spielerwerte) und Treffer-Punkte.
+//
+// GEWICHTHEBEN „DIE SCHICHT“ (29.11., docs/design/gewichtheben-schicht-bau-29-11.md): zweites Gewichtheben-Format (Sandsack-Schicht, Flag 10).
+// Der Motor rechnet ohne Umschlag-Feld `gewichthebenFormat` die sechs Hantel-Duelle -- GESAMT bewegt sich nicht. Die Schicht steht als eigene
+// Summe `GEWICHTHEBEN-SCHICHT` AUSSERHALB von GESAMT: je Saat `spieleBuehneHeben gewichtheben/schicht` (Team-Score = Silo-kg) und
+// `.../schicht-solo` (Solo-Duelle, Slot gegen Slot) -- Seitenstand, Boxscore (Tragenoten), Silo-kg je Seite.
 // GESAMT-STAND (29.11., Hockey-Rollen mit Pp-Runde, docs/design/hockey-rollen-bau-28-11.md): `GESAMT 14f05085891d (93)` auf main mit der
 // Buehnen-Runde `04d6b45ae3ee`; es aendern sich NUR `spiele hockey 1|7|42` (-> 61abc6949cc7/0a5906b97aeb/90f40ebd443e), HOCKEY-ROLLEN-ALT bleibt.
 // Davor (28.11., Hockey-Rollen ohne Rezept der Regel): `GESAMT e69419d0a7aa (93 Eintraege)` auf main mit der
@@ -303,6 +308,13 @@ try {
       catch (e) { dreier.push([`spieleFeldspiel basketball/${name} ${s}`, "FEHLER " + String(e)]); }
       finally { A.basketballFormat(null); }
     }
+    // GEWICHTHEBEN „DIE SCHICHT“ (29.11.): eigene Eintraege AUSSERHALB von GESAMT (s. Kopf). Messhebel `gewichthebenFormat`, danach zurueck (null).
+    const schicht = [];
+    if (A.gewichthebenFormat) for (const s of SAATEN) for (const [name, m] of [["schicht", { wertung: "team" }], ["schicht-solo", { wertung: "solo" }]]) {
+      try { A.gewichthebenFormat(m); schicht.push([`spieleBuehneHeben gewichtheben/${name} ${s}`, A.spieleBuehneHeben("gewichtheben", s)]); }
+      catch (e) { schicht.push([`spieleBuehneHeben gewichtheben/${name} ${s}`, "FEHLER " + String(e)]); }
+      finally { A.gewichthebenFormat(null); }
+    }
     // BREAKING IM ALTEN FORMAT "GAUNTLET" (Rueckweg seit Tag-Team, 22.11., docs/design/breaking-tagteam-22-11.md): eigene Eintraege
     // AUSSERHALB von GESAMT; GESAMT rechnet Breaking im Tag-Team (Motor-Vorgabe). Der Gauntlet (Slot 1 gegen Slot 1, Sieger bleibt
     // stehen) muss die frueheren `spiele breaking`-Zeilen bitgleich treffen.
@@ -406,7 +418,7 @@ try {
         finally { A.buehneInhalt(null); }
       }
     }
-    return { aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, defenseAlt, rollenAlt, shootout, dreier, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kursAlt, inhaltAlt };
+    return { aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, defenseAlt, rollenAlt, shootout, dreier, schicht, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kursAlt, inhaltAlt };
   }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG });
   for (const [name, wert] of ergebnis.aus) console.log(`${h(wert)}  ${name}`);
   console.log(`GESAMT ${h(ergebnis.aus)} (${ergebnis.aus.length} Eintraege)`);
@@ -428,6 +440,8 @@ try {
   if (ergebnis.shootout?.length) console.log(`HOCKEY-SHOOTOUT ${h(ergebnis.shootout)} (${ergebnis.shootout.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.dreier || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.dreier?.length) console.log(`BASKETBALL-DREIER ${h(ergebnis.dreier)} (${ergebnis.dreier.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.schicht || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.schicht?.length) console.log(`GEWICHTHEBEN-SCHICHT ${h(ergebnis.schicht)} (${ergebnis.schicht.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.gauntletAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.gauntletAlt?.length) console.log(`BREAKING-GAUNTLET ${h(ergebnis.gauntletAlt)} (${ergebnis.gauntletAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.einMassAlt || []) console.log(`${h(wert)}  ${name}`);

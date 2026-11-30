@@ -32,7 +32,7 @@ import { wertungsModusFuer } from "@/lib/resolve/wertungs-modus";
 const IDS = Array.from({ length: 20 }, (_, i) => `md-${i + 1}`);
 /** Spielplan: jede der drei Disziplinen zweimal (Spieltag i und i + 10), daneben eine Disziplin ohne Formate. */
 function plan(seasonId: string) {
-  const d = ["spurt", "hockey", "breaking", "basketball"];
+  const d = ["spurt", "hockey", "breaking", "basketball", "gewichtheben"];
   return IDS.map((matchdayId, i) => ({
     seasonId,
     matchdayId,
@@ -65,10 +65,10 @@ afterEach(() => {
 const stempelVon = (g: unknown) => (g as { seasonState: { formatVarianten: FormatVariantenStempel } }).seasonState.formatVarianten;
 
 describe("Registry", () => {
-  it("freigegeben sind Spurt, Hockey, Breaking, Basketball; Gewichtheben hat einen Platz, nimmt aber nicht teil", () => {
-    expect(freigegebeneFormatDisziplinen().sort()).toEqual(["basketball", "breaking", "hockey", "spurt"]);
+  it("freigegeben sind Spurt, Hockey, Breaking, Basketball, Gewichtheben", () => {
+    expect(freigegebeneFormatDisziplinen().sort()).toEqual(["basketball", "breaking", "gewichtheben", "hockey", "spurt"]);
     expect(FORMAT_VARIANTEN.basketball!.formate.map((f) => f.id)).toEqual(["spiel", "dreier"]);
-    expect(FORMAT_VARIANTEN.gewichtheben!.freigegeben).toBe(false);
+    expect(FORMAT_VARIANTEN.gewichtheben!.formate.map((f) => f.id)).toEqual(["hantel", "schicht"]);
     for (const [, e] of Object.entries(FORMAT_VARIANTEN)) expect(e.formate[0]!.id).toBe(e.standard);
     expect(FORMAT_VARIANTEN.spurt!.formate.map((f) => f.id)).toEqual(["klassisch", "hatz", "hyrox"]);
     expect(FORMAT_VARIANTEN.hockey!.formate.map((f) => f.id)).toEqual(["feld", "shootout"]);
@@ -96,7 +96,7 @@ describe("Ziehung je Spiel", () => {
       return n;
     };
     const gesamt = 400 * IDS.length;
-    for (const [d, k] of [["spurt", 3], ["hockey", 2], ["breaking", 2], ["basketball", 2]] as const) {
+    for (const [d, k] of [["spurt", 3], ["hockey", 2], ["breaking", 2], ["basketball", 2], ["gewichtheben", 2]] as const) {
       const n = zaehle(d);
       expect(Object.keys(n)).toHaveLength(k);
       for (const anzahl of Object.values(n)) expect(Math.abs(anzahl / gesamt - 1 / k)).toBeLessThan(0.02);
@@ -120,10 +120,10 @@ describe("Stempel", () => {
     const g = stempleFormatVarianten(spielstand("season-5"));
     const s = stempelVon(g);
     expect(s.quelle).toBe("spiel");
-    expect(s.disziplinen.sort()).toEqual(["basketball", "breaking", "hockey", "spurt"]);
+    expect(s.disziplinen.sort()).toEqual(["basketball", "breaking", "gewichtheben", "hockey", "spurt"]);
     expect(s.ziehung["md-1"]).toEqual({ spurt: zieheFormat("season-5", "md-1", "spurt") });
     expect(s.ziehung["md-12"]).toEqual({ hockey: zieheFormat("season-5", "md-12", "hockey") });
-    expect(Object.keys(s.ziehung)).toHaveLength(8);
+    expect(Object.keys(s.ziehung)).toHaveLength(10);
     expect(stempleFormatVarianten(g)).toBe(g);
     for (const md of ["md-1", "md-11"]) expect(formatVarianteFuer(g, "spurt", md)).toBe(s.ziehung[md]!.spurt);
     // Disziplin ohne Formate: kein Format; Manager-Spielstand: kein Stempel.
@@ -218,6 +218,25 @@ describe("Disziplinen lesen die Ziehung", () => {
     for (let n = 1; n < 400 && !sid; n += 1) if (zieheFormatWertung(`season-${n}`, "basketball") === "solo" && zieheFormat(`season-${n}`, "md-4", "basketball") === "dreier") sid = `season-${n}`;
     const solo = stempleFormatVarianten(spielstand(sid));
     expect(arenaFormatByDisciplineId(solo as never, "md-4", "basketball")).toMatchObject({ basketballFormat: "dreier", wertungsModus: { basketball: "solo" } });
+  });
+
+  it("Gewichtheben: Schicht reist als gewichthebenFormat, Team ausdruecklich als wertungsModus (Motor-Standard ist Solo)", () => {
+    for (const md of ["md-5", "md-15"]) {
+      const f = s.ziehung[md]!.gewichtheben!;
+      const u = arenaFormatByDisciplineId(g as never, md, "gewichtheben")!;
+      expect(u.gewichthebenFormat).toBe(f === "schicht" ? "schicht" : undefined);
+      expect(formatAnzeigeFuer(g, "gewichtheben", md, "Gewichtheben")!.marke).toBe(f === "schicht" ? "Gewichtheben · Die Schicht" : "Gewichtheben · Hantel-Duell");
+    }
+    // Saison mit Schicht an md-5: Team-Score muss im Umschlag stehen, Solo darf fehlen (WM_HEUTE des Motors ist Solo).
+    let sid = "";
+    for (let n = 1; n < 400 && !sid; n += 1) if (zieheFormat(`season-${n}`, "md-5", "gewichtheben") === "schicht") sid = `season-${n}`;
+    for (const modus of ["team", "solo"] as const) {
+      const gs = stempleFormatVarianten(spielstand(sid, [], { wertungsModi: { seasonId: sid, quelle: "saison", modi: { gewichtheben: modus } } }));
+      const u = arenaFormatByDisciplineId(gs as never, "md-5", "gewichtheben")!;
+      expect(u.gewichthebenFormat).toBe("schicht");
+      expect(wertungsModusFuer(gs, "gewichtheben", "md-5")).toBe(modus);
+      expect(u.wertungsModus?.gewichtheben).toBe(modus === "team" ? "team" : undefined);
+    }
   });
 
   it("Wertungsmodus: erlaubt das Format den Saison-Modus nicht, gilt Team-Score", () => {

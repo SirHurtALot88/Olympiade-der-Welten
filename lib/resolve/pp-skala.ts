@@ -90,7 +90,7 @@ export function ppSkalaAktiv(gameState?: Parameters<typeof ppSkalaVersionFuer>[0
  * Einsaetze je Zelle, die Disziplin-weiten Anker mitteln ueber alle Feldgroessen.
  */
 /** Anker-Variante eines Spieltags (Format bzw. Regel, nach der er gebucht wurde). */
-export type PpSkalaAnkerVariante = "orte3" | "d5" | "torwartAlt" | "rollenAlt" | "shootout" | "dreier" | "pusteAlt" | "defenseAlt" | "gauntletAlt" | "kampfAlt" | "streckeAlt" | "kursAlt" | "inhaltAlt";
+export type PpSkalaAnkerVariante = "orte3" | "d5" | "torwartAlt" | "rollenAlt" | "shootout" | "dreier" | "schicht" | "pusteAlt" | "defenseAlt" | "gauntletAlt" | "kampfAlt" | "streckeAlt" | "kursAlt" | "inhaltAlt";
 
 export function ppSkalaAnker(
   disciplineId: string | null | undefined,
@@ -102,6 +102,7 @@ export function ppSkalaAnker(
    * "rollenAlt": Hockey-Spieltag mit der Torwart-Regel ohne Rollen (Anker unter `hockeyRollenAlt`, 28.11.);
    * "shootout": Hockey-Spieltag im Shootout (Anker unter `hockeyShootout`, 29.11., lib/resolve/hockey-modus.ts);
    * "dreier": Basketball-Spieltag im Dreier-Shootout (Anker unter `basketballDreier`, 29.11., docs/design/basketball-dreier-bau-29-11.md);
+   * "schicht": Gewichtheben-Spieltag in der Sandsack-Schicht (Anker unter `gewichthebenSchicht`, 29.11., docs/design/gewichtheben-schicht-bau-29-11.md);
    * "pusteAlt": Basketball-Spieltag mit der alten Puste-Regel (Anker unter `basketballPusteAlt`, 22.11.);
    * "defenseAlt": Basketball-Spieltag mit der Puste-Regel ohne Defense (Anker unter `basketballDefenseAlt`, 28.11.);
    * "gauntletAlt": Breaking-Spieltag im alten Gauntlet-Format (Anker unter `breakingGauntletAlt`, 22.11.);
@@ -116,7 +117,7 @@ export function ppSkalaAnker(
   variante?: PpSkalaAnkerVariante,
 ): PpSkalaAnker | null {
   if (!disciplineId) return null;
-  const suffix = variante === "orte3" ? "Orte3" : variante === "d5" ? "D5" : variante === "torwartAlt" ? "Alt" : variante === "rollenAlt" ? "RollenAlt" : variante === "shootout" ? "Shootout" : variante === "dreier" ? "Dreier" : variante === "pusteAlt" ? "PusteAlt" : variante === "defenseAlt" ? "DefenseAlt" : variante === "gauntletAlt" ? "GauntletAlt" : variante === "kampfAlt" ? "KampfAlt" : variante === "streckeAlt" ? "StreckeAlt" : variante === "kursAlt" ? "KursAlt" : variante === "inhaltAlt" ? "InhaltAlt" : null;
+  const suffix = variante === "orte3" ? "Orte3" : variante === "d5" ? "D5" : variante === "torwartAlt" ? "Alt" : variante === "rollenAlt" ? "RollenAlt" : variante === "shootout" ? "Shootout" : variante === "dreier" ? "Dreier" : variante === "schicht" ? "Schicht" : variante === "pusteAlt" ? "PusteAlt" : variante === "defenseAlt" ? "DefenseAlt" : variante === "gauntletAlt" ? "GauntletAlt" : variante === "kampfAlt" ? "KampfAlt" : variante === "streckeAlt" ? "StreckeAlt" : variante === "kursAlt" ? "KursAlt" : variante === "inhaltAlt" ? "InhaltAlt" : null;
   const eintrag = (suffix ? ANKER_JE_DISZIPLIN.get(`${disciplineId}${suffix}`) : undefined) ?? ANKER_JE_DISZIPLIN.get(disciplineId);
   if (!eintrag) return null;
   if (typeof playerCount === "number" && Number.isFinite(playerCount)) {

@@ -18,6 +18,7 @@ import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import {
   FORMAT_VARIANTEN,
   basketballFormatVarianteFuer,
+  gewichthebenFormatVarianteFuer,
   formatEintrag,
   formatVariantenRegieren,
   spurtFormatUmschlag,
@@ -65,7 +66,8 @@ function wirksamesFormat(gameState: Quelle, disziplinId: string, matchdayId: str
   if (disziplinId === "breaking") return breakingFormatFuer(gameState, matchdayId);
   if (disziplinId === "spurt") return spurtFormatUmschlag(gameState, matchdayId).spurtFormat ?? null;
   if (disziplinId === "basketball") return basketballFormatVarianteFuer(gameState, matchdayId) ?? "spiel";
-  // Noch nicht freigegebene Formate (Gewichtheben): kein Weg in den Motor, also keine Anzeige.
+  if (disziplinId === "gewichtheben") return gewichthebenFormatVarianteFuer(gameState, matchdayId) ?? "hantel";
+  // Noch nicht freigegebene Formate: kein Weg in den Motor, also keine Anzeige.
   return null;
 }
 

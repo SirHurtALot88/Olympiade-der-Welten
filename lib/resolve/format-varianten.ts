@@ -114,13 +114,19 @@ export const FORMAT_VARIANTEN: Readonly<Record<string, FormatDisziplin>> = {
     ],
   },
   // NOCH NICHT FREIGEGEBEN: Platz in der Registry, keine Ziehung, kein Umschlag (Anschluss-Anleitung in der Bau-Doku).
+  // GEWICHTHEBEN „DIE SCHICHT“ (29.11., docs/design/gewichtheben-schicht-bau-29-11.md, rho gegen reine Eignung 0,81-0,91, Pp 8,9/9,5):
+  // Umschlag `formatByDisciplineId.gewichthebenFormat = "schicht"` (nur in der Schicht). Beide Formate kennen Team und Solo, der Modus
+  // kommt aus dem Saison-Stempel `wertungsModi` (Gewichtheben heute Solo: Team reist ausdruecklich als `wertungsModus.gewichtheben`).
   gewichtheben: {
     standard: "hantel",
-    freigegeben: false,
+    freigegeben: true,
     umschlag: "formatByDisciplineId.gewichthebenFormat",
     formate: [
-      { id: "hantel", name: "Hantel-Duell", modi: ["solo", "team"], kurz: "Zweikampf an der Hantel." },
-      { id: "schicht", name: "Die Schicht", modi: ["team", "solo"], kurz: "Sandsack-Schicht an drei Stationen." },
+      { id: "hantel", name: "Hantel-Duell", kurzName: "Hantel", modi: ["solo", "team"], kurz: "Zweikampf an der Hantel." },
+      {
+        id: "schicht", name: "Die Schicht", kurzName: "Schicht", modi: ["team", "solo"],
+        kurz: "Sandsack-Schicht: alle gleichzeitig an drei Stationen, 150 Sekunden; es zählt das Silo-kg.",
+      },
     ],
   },
 };
@@ -433,4 +439,16 @@ export function basketballFormatVarianteFuer(gameState: StempelQuelle, matchdayI
 /** Der Umschlag-Teil: `{ basketballFormat: "dreier" }` nur im Dreier-Shootout -- ein Standard-Umschlag bleibt byte-gleich. */
 export function basketballFormatUmschlag(gameState: StempelQuelle, matchdayId?: string | null): { basketballFormat?: "dreier" } {
   return basketballFormatVarianteFuer(gameState, matchdayId) ? { basketballFormat: "dreier" } : {};
+}
+
+/** GEWICHTHEBEN: "schicht", wenn dieses Spiel als Sandsack-Schicht gezogen ist (und der Stempel es regiert), sonst `null`. */
+export function gewichthebenFormatVarianteFuer(gameState: StempelQuelle, matchdayId?: string | null): "schicht" | null {
+  return formatVariantenRegieren(gameState, "gewichtheben", matchdayId) && formatVarianteFuer(gameState, "gewichtheben", matchdayId) === "schicht"
+    ? "schicht"
+    : null;
+}
+
+/** Der Umschlag-Teil: `{ gewichthebenFormat: "schicht" }` nur in der Schicht -- ein Hantel-Umschlag bleibt byte-gleich. */
+export function gewichthebenFormatUmschlag(gameState: StempelQuelle, matchdayId?: string | null): { gewichthebenFormat?: "schicht" } {
+  return gewichthebenFormatVarianteFuer(gameState, matchdayId) ? { gewichthebenFormat: "schicht" } : {};
 }
