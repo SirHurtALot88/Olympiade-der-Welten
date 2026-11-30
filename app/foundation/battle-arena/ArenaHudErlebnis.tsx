@@ -660,6 +660,11 @@ export default function ArenaHudErlebnis({
           setBlatt("leistung");
           setTabHalt(true);
         }
+      } else if (k === " ") {
+        // Pause-Fix 30.11.: die Leertaste gehoert der Pause, auch wenn ein anderer Knopf (Tempo, Vollbild, Ton ...) den Fokus hat.
+        // Frueher liess `danach` Knoepfe aus, der Browser klickte den fokussierten Knopf, und das Spiel lief weiter.
+        nimm();
+        if (!ev.repeat) ziele?.wurzel.querySelector<HTMLElement>(stand?.pod?.art === "mini-dm" ? "#mdffaStart" : "#play")?.click();
       } else if (k === "?" && !ev.repeat) {
         nimm();
         setHilfe((v) => !v);
@@ -678,17 +683,18 @@ export default function ArenaHudErlebnis({
     };
     const hoch = (ev: KeyboardEvent) => {
       if (ev.key === "Tab") tabLos();
+      // Ein fokussierter Knopf klickt erst beim Loslassen der Leertaste: der Druck war schon die Pause, also den Klick abfangen.
+      else if (ev.key === " " && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !imEingabefeld(ev)) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+      }
     };
     const wechsel = () => {
       if (document.visibilityState === "hidden") tabLos();
     };
     const danach = (ev: KeyboardEvent) => {
       if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey || imEingabefeld(ev) || ev.repeat) return;
-      const z = ev.target as HTMLElement | null;
-      if (ev.key === " " && z?.tagName !== "BUTTON") {
-        ev.preventDefault();
-        ziele?.wurzel.querySelector<HTMLElement>(stand?.pod?.art === "mini-dm" ? "#mdffaStart" : "#play")?.click();
-      } else if (ev.key === "t" || ev.key === "T") {
+      if (ev.key === "t" || ev.key === "T") {
         ev.preventDefault();
         ziele?.wurzel.querySelector<HTMLElement>(stand?.pod?.art === "mini-dm" ? "#mdffaSpeedBtn" : "#spd")?.click();
       }
