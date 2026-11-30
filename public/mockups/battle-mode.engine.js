@@ -10855,6 +10855,29 @@
   // ENTKOPPELT von fsLive.viertelpause.dauer (der Rangtreue-kritischen Simulationspause),
   // sonst wuerde ein laenger sichtbares Overlay dieselbe Zufallskette verschieben.
   let vpSichtbarBis=0;
+  // PAUSE-FIX (30.11.): Anzeige-Timer, die in Wandzeit ablaufen (Callout-Banner, HUD-Einblender), halten mit dem Spiel an --
+  // sonst verschwand ein Banner waehrend der Leertasten-Pause von selbst. ptSet/ptClear ersetzen setTimeout/clearTimeout fuer genau diese
+  // Timer; loop() ruft ptPause(true/false) beim Wechsel von running. Reine Anzeige, ohne rr() und ohne Wertung.
+  const ptListe=new Set();
+  const ptJetzt=()=>(typeof performance!=="undefined"?performance.now():Date.now());
+  function ptScharf(rec){ rec.start=ptJetzt(); rec.id=setTimeout(()=>{ ptListe.delete(rec); rec.id=0; rec.fn(); },rec.rest); }
+  function ptSet(fn,ms){ const rec={fn,rest:ms,start:0,id:0}; ptListe.add(rec); ptScharf(rec); return rec; }
+  function ptClear(rec){ if(!rec)return; clearTimeout(rec.id); ptListe.delete(rec); }
+  function ptPause(an){
+    const jetzt=ptJetzt();
+    for(const rec of ptListe){
+      if(an&&rec.id){ clearTimeout(rec.id); rec.id=0; rec.rest=Math.max(0,rec.rest-(jetzt-rec.start)); }
+      else if(!an&&!rec.id)ptScharf(rec);
+    }
+    for(const id of ["hudEinblender","bbugcallout"]){ const e=document.getElementById(id); if(e&&e.style)e.style.animationPlayState=an?"paused":""; }
+  }
+  let anzeigeLief=false;
+  // PAUSE-FIX (30.11.): steht die Spielpausen-Tafel (Viertel/Drittel/Halbzeit) noch auf dem Schirm, haelt loop() die Anzeige-Zeit an.
+  function spielpauseHaelt(){
+    if(sondenAktiv||done||vpSichtbarBis<=jetztMs())return false;
+    const vp=document.getElementById("viertelpause");
+    return !!(vp&&!vp.hidden);
+  }
   // SCHIEDSRICHTER (Chris' Auftrag, 29.08.: "wir brauchen einen schiedsrichter der fouls
   // pfeifen kann"). Bewusst NICHT in FSTEAM: er ist kein Spieler, hat keine Sub-Skills,
   // keinen Slot, keine Deckung und darf in keiner der Spieler-Schleifen (zuordneDeckung,
@@ -24706,8 +24729,8 @@
     // Spiel -- eine ueberlebende Instanz koennte sonst mitten im naechsten Spiel verspaetet
     // feuern.
     letzterBuehneBahnGrossT=-Infinity;
-    if(fechtPeriodenQuietT){clearTimeout(fechtPeriodenQuietT);fechtPeriodenQuietT=null;}
-    if(fechtPeriodenMaxT){clearTimeout(fechtPeriodenMaxT);fechtPeriodenMaxT=null;}
+    if(fechtPeriodenQuietT){ptClear(fechtPeriodenQuietT);fechtPeriodenQuietT=null;}
+    if(fechtPeriodenMaxT){ptClear(fechtPeriodenMaxT);fechtPeriodenMaxT=null;}
     fechtPeriodenBuendel=[];
     // `feldspielDisc` NICHT auf einem STALE Wert aus einem fruehen Feldspiel-Match belassen.
     // zeichneHeben() ruft zeichneSprite(...,true) — dieselbe Weiche, die istHockey()/
@@ -45354,13 +45377,13 @@
       fechtPeriodenFlush();
       return;
     }
-    if(fechtPeriodenQuietT)clearTimeout(fechtPeriodenQuietT);
-    fechtPeriodenQuietT=setTimeout(fechtPeriodenFlush,FECHT_PERIODEN_RUHE_MS);
-    if(!fechtPeriodenMaxT)fechtPeriodenMaxT=setTimeout(fechtPeriodenFlush,FECHT_PERIODEN_MAX_MS);
+    if(fechtPeriodenQuietT)ptClear(fechtPeriodenQuietT);
+    fechtPeriodenQuietT=ptSet(fechtPeriodenFlush,FECHT_PERIODEN_RUHE_MS);
+    if(!fechtPeriodenMaxT)fechtPeriodenMaxT=ptSet(fechtPeriodenFlush,FECHT_PERIODEN_MAX_MS);
   }
   function fechtPeriodenFlush(){
-    if(fechtPeriodenQuietT){clearTimeout(fechtPeriodenQuietT);fechtPeriodenQuietT=null;}
-    if(fechtPeriodenMaxT){clearTimeout(fechtPeriodenMaxT);fechtPeriodenMaxT=null;}
+    if(fechtPeriodenQuietT){ptClear(fechtPeriodenQuietT);fechtPeriodenQuietT=null;}
+    if(fechtPeriodenMaxT){ptClear(fechtPeriodenMaxT);fechtPeriodenMaxT=null;}
     const buendel=fechtPeriodenBuendel; fechtPeriodenBuendel=[];
     if(!buendel.length)return;
     if(buendel.length===1){
@@ -63489,8 +63512,8 @@
     // beide sichtbar abspielen, statt an der schon aktiven opacity:1 haengen zu bleiben.
     void banner.offsetWidth;
     banner.classList.add("zu");
-    if(calloutTimer)clearTimeout(calloutTimer);
-    calloutTimer=setTimeout(()=>{
+    if(calloutTimer)ptClear(calloutTimer);
+    calloutTimer=ptSet(()=>{
       banner.classList.remove("zu");
       setTimeout(()=>{ if(!banner.classList.contains("zu"))banner.hidden=true; },380);
     },CALLOUT_DAUER_MS);
@@ -63501,7 +63524,7 @@
   // laeuft (bzw. im Vorspulen erst danach feuert). Wird beim Aufbau des Endstands einmal aufgeraeumt --
   // dieselben drei Handgriffe wie im Reset weiter unten. Reine DOM-Anzeige.
   function calloutAus(){
-    if(calloutTimer){ clearTimeout(calloutTimer); calloutTimer=null; }
+    if(calloutTimer){ ptClear(calloutTimer); calloutTimer=null; }
     const bc=document.getElementById("bbugcallout");
     if(bc){ bc.hidden=true; bc.classList.remove("zu"); }
   }
@@ -64633,11 +64656,11 @@
     try{ tonLoopStop(); }catch{}
     try{ bkLoopStop(); }catch{}
     try{ if(figurenWarten){ clearInterval(figurenWarten); figurenWarten=null; } }catch{}
-    try{ if(calloutTimer){ clearTimeout(calloutTimer); calloutTimer=null; } }catch{}
+    try{ if(calloutTimer){ ptClear(calloutTimer); calloutTimer=null; } }catch{}
     try{ if(bbugWechselTimer){ clearTimeout(bbugWechselTimer); bbugWechselTimer=null; } }catch{}
-    try{ if(fechtPeriodenQuietT){ clearTimeout(fechtPeriodenQuietT); fechtPeriodenQuietT=null; } }catch{}
-    try{ if(fechtPeriodenMaxT){ clearTimeout(fechtPeriodenMaxT); fechtPeriodenMaxT=null; } }catch{}
-    try{ if(mdffaOffenbarungsTimer){ clearTimeout(mdffaOffenbarungsTimer); mdffaOffenbarungsTimer=null; } }catch{}
+    try{ if(fechtPeriodenQuietT){ ptClear(fechtPeriodenQuietT); fechtPeriodenQuietT=null; } }catch{}
+    try{ if(fechtPeriodenMaxT){ ptClear(fechtPeriodenMaxT); fechtPeriodenMaxT=null; } }catch{}
+    try{ if(mdffaOffenbarungsTimer){ clearTimeout(mdffaOffenbarungsTimer); mdffaOffenbarungsTimer=null; } mdffaPauseZuruecksetzen(); }catch{}
     try{ const tc=tonCtx; tonCtx=null; tonRauschPuffer=null; if(tc&&tc.state!=="closed")tc.close().catch(()=>{}); }catch{}
     return true;
   }
@@ -65863,8 +65886,8 @@
     { const es=document.getElementById("endstand"); if(es&&!es.hidden)return true; }
     const s=seite===1?1:0;
     hudEinblenderOffen={nr:++hudEinblenderZaehler,seite:s,txt,caption,titel:titel||"",kind:kind||"",abIdx:fsZuege.length,bisMs:jetztMs()+3400,gezeichnet:""};
-    if(hudEinblenderTimer)clearTimeout(hudEinblenderTimer);
-    hudEinblenderTimer=setTimeout(()=>{ const e=document.getElementById("hudEinblender"); if(e){ e.classList.remove("an"); e.hidden=true; } hudEinblenderOffen=null; },3400);
+    if(hudEinblenderTimer)ptClear(hudEinblenderTimer);
+    hudEinblenderTimer=ptSet(()=>{ const e=document.getElementById("hudEinblender"); if(e){ e.classList.remove("an"); e.hidden=true; } hudEinblenderOffen=null; },3400);
     hudEinblenderTick(p);
     return true;
   }
@@ -65946,13 +65969,23 @@
     const z=ev.target, tag=z&&z.tagName;
     if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(z&&z.isContentEditable))return;
     const k=ev.key;
-    if(k===" "){ if(tag==="BUTTON"||ev.repeat)return; ev.preventDefault(); hudAktion("play"); }
+    // PAUSE-FIX (30.11.): die Leertaste gehoert der Pause, auch wenn ein ANDERER Knopf den Fokus hat (Tempo, Vollbild, Ton ...):
+    // sonst loeste der Browser dessen Klick aus und das Spiel lief weiter. Nur Knoepfe mit eigenem Aktionsziel behalten ihren Klick.
+    if(k===" "){ if(ev.repeat){ ev.preventDefault(); return; } ev.preventDefault(); hudAktion("play"); }
     else if((k==="t"||k==="T")&&!ev.repeat){ ev.preventDefault(); hudAktion("tempo"); }
     else if((k==="v"||k==="V")&&!ev.repeat){ ev.preventDefault(); hudAktion("filter"); } // 29.11.: F gehoert dem HUD (Vollbild), Filter liegt auf V
     else if((k==="k"||k==="K")&&!ev.repeat&&hudProfil().kamera){ ev.preventDefault(); hudAktion("kamera"); }
     else if(k==="ArrowLeft"){ ev.preventDefault(); hudKarteSchritt(-1); }
     else if(k==="ArrowRight"){ ev.preventDefault(); hudKarteSchritt(1); }
     else if(k==="Escape"&&hudKarteId!=null){ ev.preventDefault(); hudKarteOeffnen(null); }
+  }
+  // Leertaste LOS: der Browser klickt einen fokussierten Knopf erst beim Loslassen -- hudTaste hat die Pause schon gebucht, also den Klick abfangen.
+  function hudTasteHoch(ev){
+    if(instanzGestoppt||cv.isConnected===false){ try{document.removeEventListener("keyup",hudTasteHoch);}catch{} return; }
+    if(ev.key!==" "||!hudProfil()||!cv.offsetParent||ev.ctrlKey||ev.metaKey||ev.altKey)return;
+    const z=ev.target, tag=z&&z.tagName;
+    if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(z&&z.isContentEditable))return;
+    ev.preventDefault();
   }
   function hudSysInit(){
     if(hudSysInitDone)return; hudSysInitDone=true;
@@ -65965,7 +65998,7 @@
         if(t.dataset.hudAktion)hudAktion(t.dataset.hudAktion);
       };
       for(const id of ["hudDock","hudKarte","hudBedien"]){ const e=document.getElementById(id); if(e&&e.addEventListener)e.addEventListener("click",klick); }
-      if(document.addEventListener)document.addEventListener("keydown",hudTaste);
+      if(document.addEventListener){ document.addEventListener("keydown",hudTaste); document.addEventListener("keyup",hudTasteHoch); }
     }catch{}
   }
 
@@ -66313,9 +66346,16 @@
     let dt=Math.min(.2,(ts-last)/1000);last=ts;
     if(anpfiffLauf)anpfiffTick();
     stingerPruefen();
+    // PAUSE-FIX (30.11.): (a) Waehrend die Spielpause (Viertel/Drittel/Halbzeit) eingeblendet ist, steht das Spiel -- die
+    // Simulation selbst pausiert nur ~1 s Sendezeit (Rangtreue, s. FELDSPIEL_ART.live), die Tafel stand aber 2-3,6 s Wandzeit
+    // darueber, und dahinter lief die Partie weiter. Reine Anzeige-Haltung: `acc` waechst nicht, die Ticks bleiben dieselben.
+    // (b) Haelt der Mensch das Spiel an, steht auch die Restzeit der Tafel (sie laeuft in Wandzeit) und laeuft nach "Weiter" fort.
+    if(running!==anzeigeLief){ anzeigeLief=running; ptPause(!running); }
+    const spielpauseHalt=running&&spielpauseHaelt();
+    if(!running&&vpSichtbarBis>0&&!sondenAktiv)vpSichtbarBis+=dt*1000;
     if(running){
       // D7: `wirksamesTempo()` statt `speed` -- `speed` selbst bleibt der Wunschwert.
-      acc+=dt*wirksamesTempo()/anzeigeBremse();
+      if(!spielpauseHalt)acc+=dt*wirksamesTempo()/anzeigeBremse();
       const zf=zeitFaktor();
       // tickerSendeT: Sendezeit fuer das Ticker-Zeilenbudget (Punkt 8, s. feed()) -- eine
       // reine Anzeige-Uhr neben stepSim(), die stepSim() selbst nie liest. ANZEIGE-TREUE-
@@ -66324,7 +66364,7 @@
       // gesammelt hat -- `zf` bleibt deshalb unveraendert an jeden Aufruf weitergereicht.
       viSchnappAn=!schnelldurchAktiv;
       try{ while(acc>=1/60){anzeigeSechzigstel(zf);acc-=1/60;} } finally { viSchnappAn=false; }
-      stepFloats();
+      if(!spielpauseHalt)stepFloats();
       // stepSim ruft updateHud() selbst — das gilt aber nur fuer den Kampf. Auf der Bahn
       // laeuft die Anzeige hier mit, sonst steht ueber dem Rennen dauerhaft 0:00 und 0:0.
       if(istFeldspiel(disc))updateHudFeldspiel();
@@ -69050,6 +69090,43 @@
   // noch in der Temporal Dead Zone. Reines Timer-Housekeeping fuer die Anzeige — beruehrt
   // weder spieleMiniDmFfaEvent() noch dessen Rueckgabewert.
   let mdffaOffenbarungsTimer=null;
+  // PAUSE (30.11., Chris: "die Pausen haben auch nicht funktioniert"): die Rundenshow ist eine setTimeout-Kette, die Leertaste fand
+  // keinen Knopf (#mdffaStart ist nach dem Start gesperrt) und die Eckkarten-Buehne zaehlt in Wandzeit. Jetzt haelt `mdffaPauseUmschalten()`
+  // die Kette an (Restzeit des laufenden Schritts bleibt erhalten) und friert die Buehnenuhr ein. Reine Anzeige, keine Wertung.
+  let mdffaPausiertSeit=0, mdffaPausenSumme=0, mdffaTimerRec=null, mdffaGestartet=false;
+  const mdffaWand=()=>(typeof performance!=="undefined"?performance.now():Date.now());
+  function mdffaPlane(fn,ms){
+    const rec={fn,ms,start:mdffaWand(),rest:ms};
+    mdffaTimerRec=rec;
+    if(mdffaPausiertSeit)return null;
+    return setTimeout(()=>{ if(mdffaTimerRec===rec)mdffaTimerRec=null; fn(); },ms);
+  }
+  function mdffaPauseAnzeige(){
+    const b=document.getElementById("mdffaStart"), w=document.getElementById("minidmffa");
+    if(w&&w.classList)w.classList.toggle("mdffa-pausiert",!!mdffaPausiertSeit);
+    if(b&&mdffaGestartet&&mdffaNaechsteRunde)b.textContent=mdffaPausiertSeit?"Weiter":"Pause";
+  }
+  function mdffaPauseUmschalten(){
+    if(!mdffaGestartet||!mdffaNaechsteRunde)return false;
+    if(!mdffaPausiertSeit){
+      mdffaPausiertSeit=mdffaWand();
+      const rec=mdffaTimerRec;
+      if(rec)rec.rest=Math.max(0,rec.ms-(mdffaPausiertSeit-rec.start));
+      if(mdffaOffenbarungsTimer){ clearTimeout(mdffaOffenbarungsTimer); mdffaOffenbarungsTimer=null; }
+    }else{
+      mdffaPausenSumme+=mdffaWand()-mdffaPausiertSeit; mdffaPausiertSeit=0;
+      const rec=mdffaTimerRec;
+      if(rec)mdffaOffenbarungsTimer=setTimeout(()=>{ if(mdffaTimerRec===rec)mdffaTimerRec=null; rec.fn(); },rec.rest);
+    }
+    mdffaPauseAnzeige();
+    return true;
+  }
+  // Schau abgebrochen/neu aufgesetzt/zu Ende gezeigt: kein haengender Halt, keine verwaiste Restzeit.
+  function mdffaPauseZuruecksetzen(){
+    if(mdffaPausiertSeit){ mdffaPausenSumme+=mdffaWand()-mdffaPausiertSeit; mdffaPausiertSeit=0; }
+    mdffaTimerRec=null; mdffaGestartet=false;
+    try{ const w=document.getElementById("minidmffa"); if(w&&w.classList)w.classList.remove("mdffa-pausiert"); }catch(e){}
+  }
   // RUNDENSHOW-ZUSTAND (Broadcast-Paket C, "Mini-DM-Rundenshow", 06.10.): Start-/Alles-
   // zeigen-/Tempo-Knoepfe sitzen fest im Markup (battle-mode.html) und werden EINMAL beim
   // Laden verdrahtet, lange bevor renderMiniDmFfa() (weiter unten) je gelaufen ist -- genau
@@ -69090,7 +69167,7 @@
     const FARBE_HELL=["#F2A03D","#45B0C9","#8FCB5C","#C58CE0"];
     const FIG_H=86;
     let cv=null, cx=null, z=null, raf=0, scharf=null;
-    const jetzt=()=>(typeof performance!=="undefined"?performance.now():Date.now())/1000;
+    const jetzt=()=>((mdffaPausiertSeit||mdffaWand())-mdffaPausenSumme)/1000; // eingefroren, solange die Schau pausiert (30.11.)
     const tempo=()=>Math.max(1,mdffaTempo||1);
 
     function leinwand(){
@@ -69553,7 +69630,7 @@
     bbugLetztL=null; bbugLetztR=null; bbugLetztMitte=null;
     cssCache.clear();
     bbugWappenCache=[null,null];
-    if(calloutTimer){clearTimeout(calloutTimer);calloutTimer=null;}
+    if(calloutTimer){ptClear(calloutTimer);calloutTimer=null;}
     const bc=document.getElementById("bbugcallout");
     if(bc){bc.hidden=true;bc.classList.remove("zu");}
     bkLoopStop();
@@ -69728,6 +69805,7 @@
     // ansteuern koennen.
     else{
       if(mdffaOffenbarungsTimer){clearTimeout(mdffaOffenbarungsTimer);mdffaOffenbarungsTimer=null;}
+      mdffaPauseZuruecksetzen();
       mdffaNaechsteRunde=null; mdffaSpringeZumEnde=null;
       mdffaBuehne.abbau();
     }
@@ -73227,6 +73305,7 @@
     if(!teamsBox||!rundenBox||!endstandBox)return;
     if(tickerBox){tickerBox.textContent="";tickerBox.hidden=true;}
     if(mdffaOffenbarungsTimer){clearTimeout(mdffaOffenbarungsTimer);mdffaOffenbarungsTimer=null;}
+    mdffaPauseZuruecksetzen();
     mdffaNaechsteRunde=null; mdffaSpringeZumEnde=null;
     const eintraege=mdffaTeamEintraege();
     // GEZEIGT = GEBUCHT (PR 6, s. `gebuchteMiniDmFfaKontext()`-Kommentar oben): mit echtem
@@ -73680,6 +73759,7 @@
       tbl.appendChild(tbody);
       endstandBox.appendChild(tbl);
       mdffaOffenbarungsTimer=null;
+      mdffaPauseZuruecksetzen();
       mdffaNaechsteRunde=null; mdffaSpringeZumEnde=null;
     }
 
@@ -73693,7 +73773,7 @@
       if(i>=ereignis.runden.length){ zeigeEndstand(); return; }
       const runde=ereignis.runden[i];
       zeigeTitelkarte(i+1,mdffaRollenLabel(runde.slotId));
-      mdffaOffenbarungsTimer=setTimeout(()=>{
+      mdffaOffenbarungsTimer=mdffaPlane(()=>{
         if(titelkarte)titelkarte.hidden=true;
         setzeKaempfer(runde,i+1);
         spieleTakte(runde,0,()=>tafelUndSumme(runde,i));
@@ -73713,7 +73793,7 @@
       if(ti>=runde.takte.length){ fertig(); return; }
       // Mit Laufwegen (neue Kampf-Regel) dauert ein Takt so lange, wie die Buehne zum Laufen und Schlagen braucht.
       const buehne=zeigeTakt(runde,runde.takte[ti]);
-      mdffaOffenbarungsTimer=setTimeout(()=>spieleTakte(runde,ti+1,fertig),traegheitsarm?0:Math.max(ms(250),Math.round(buehne*1000)));
+      mdffaOffenbarungsTimer=mdffaPlane(()=>spieleTakte(runde,ti+1,fertig),traegheitsarm?0:Math.max(ms(250),Math.round(buehne*1000)));
     }
     function tafelUndSumme(runde,i){
       {
@@ -73733,15 +73813,15 @@
             aktualisiereHpBalken(runde);
             zeigeRundenbanner(runde,i+1);
             runde.teams.forEach(t=>{ laufendeSumme[t.side]+=t.rundenPunkte; });
-            mdffaOffenbarungsTimer=setTimeout(()=>{
+            mdffaOffenbarungsTimer=mdffaPlane(()=>{
               [0,1,2,3].forEach(side=>aktualisiereEckKarte(side,i+1));
               sortiereEckkartenUm();
-              mdffaOffenbarungsTimer=setTimeout(()=>naechsteRunde(i+1),ms(1500));
+              mdffaOffenbarungsTimer=mdffaPlane(()=>naechsteRunde(i+1),ms(1500));
             },ms(1600));
             return;
           }
           enthuelleRundenzeile(tbody,platzAbsteigend[idx]);
-          mdffaOffenbarungsTimer=setTimeout(()=>enthuelleSchritt(idx+1),ms(550));
+          mdffaOffenbarungsTimer=mdffaPlane(()=>enthuelleSchritt(idx+1),ms(550));
         }
         enthuelleSchritt(0);
       }
@@ -73752,6 +73832,7 @@
     // einen einzigen setTimeout dazwischen. Kein zweiter Berechnungspfad, keine neue Rundung.
     function alleRundenSofort(){
       if(mdffaOffenbarungsTimer){clearTimeout(mdffaOffenbarungsTimer);mdffaOffenbarungsTimer=null;}
+      mdffaPauseZuruecksetzen();
       if(titelkarte)titelkarte.hidden=true;
       rundenBox.textContent="";
       if(tickerBox){tickerBox.textContent="";}
@@ -73788,8 +73869,12 @@
   // `hidden`, s. reset()), ein Klick darauf also ausgeschlossen.
   document.getElementById("mdffaStart").addEventListener("click",()=>{
     const startBtn=document.getElementById("mdffaStart");
-    if(startBtn)startBtn.disabled=true;
-    if(mdffaNaechsteRunde)mdffaNaechsteRunde(0);
+    // PAUSE (30.11.): nach dem Start bleibt der Knopf bedienbar und schaltet Pause/Weiter (Leertaste), statt sich zu sperren.
+    if(mdffaGestartet){ mdffaPauseUmschalten(); return; }
+    if(!mdffaNaechsteRunde)return;
+    mdffaGestartet=true;
+    if(startBtn)startBtn.textContent="Pause";
+    mdffaNaechsteRunde(0);
   });
   document.getElementById("mdffaAlles").addEventListener("click",()=>{
     const startBtn=document.getElementById("mdffaStart");
