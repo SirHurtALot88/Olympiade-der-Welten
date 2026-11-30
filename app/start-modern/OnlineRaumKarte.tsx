@@ -54,17 +54,13 @@ export function OnlineRaumKarte(p: OnlineRaumProps) {
         </small>
       </header>
       <div className="sm-in">
-        <label className="sm-f">
-          <span>Dein Anzeigename</span>
-          <input
-            className="sm-fd"
-            value={p.anzeigename}
-            onChange={(e) => p.onAnzeigename(e.target.value)}
-            readOnly={p.anzeigenameFest}
-            title={p.anzeigenameFest ? `Angemeldet als ${p.anzeigename}` : undefined}
-            data-testid="room-create-display-name"
-          />
-        </label>
+        {/* Mit Login kommt der Name aus dem Konto (Mockup: "Name aus dem Login"); ohne Login bleibt das Feld frei. */}
+        {p.anzeigenameFest ? null : (
+          <label className="sm-f">
+            <span>Dein Anzeigename</span>
+            <input className="sm-fd" value={p.anzeigename} onChange={(e) => p.onAnzeigename(e.target.value)} data-testid="room-create-display-name" />
+          </label>
+        )}
         <div className="sm-zwei">
           <div>
             <label className="sm-f">
@@ -98,7 +94,7 @@ export function OnlineRaumKarte(p: OnlineRaumProps) {
             </button>
           </div>
         </div>
-        <p className="sm-leise sm-hinweis">Der Name kommt aus dem Login · der Raum nimmt den aktiven Spielstand mit.</p>
+        <p className="sm-leise sm-hinweis">{p.anzeigenameFest ? `Name aus dem Login (${p.anzeigename})` : "Ohne Login gilt der Name oben"} · der Raum nimmt den aktiven Spielstand mit.</p>
       </div>
     </section>
   );
