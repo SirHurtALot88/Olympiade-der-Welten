@@ -1,3 +1,4 @@
+import { rarityFromTitle } from "../market/rarity";
 import type { PrismaClient } from "@prisma/client";
 import { loadActiveCostSettings, loadArticleAggregates } from "../dashboard/queries";
 import { reorderVerdict, type VerdictAnswer } from "../dashboard/reorderVerdict";
@@ -77,6 +78,20 @@ export function shortTitle(title: string): string {
   t = t.replace(/^[A-Z0-9]{2,5}-(?:DE|EN)[A-Z]?\d{2,3}\s+/i, "");
   t = t.replace(/\s+(?:Ultra Rare|Super Rare|Secret Rare|Ultimate Rare|Quarter Century Secret Rare|Collector'?s Rare|Starlight Rare|Rare|Common|UR|SR|ScR|StR|QCSR|PScR|NM|LP|GD|EX|PL)\b.*$/i, "");
   return t.trim() || title;
+}
+
+/** "LEDD-DEA04 · Robe des Magiers · Common": Set-Code, Kurzname, Seltenheit (Chris, 30.11.). */
+export function itemLabel(title: string): string {
+  const code = title.match(/\b[A-Z0-9]{2,5}-(?:DE|EN)[A-Z]?\d{2,3}\b/i)?.[0]?.toUpperCase() ?? null;
+  const rarity = rarityFromTitle(title);
+  return [code, shortTitle(title), rarity].filter(Boolean).join(" · ");
+}
+
+/** Hat die Bestellung genau eine Position, steht sie in der Liste mit Namen (mit Menge, wenn mehr als eins). */
+export function singleItemLabel(items: Pick<OrderItemView, "title" | "qty">[]): string | null {
+  if (items.length !== 1) return null;
+  const l = itemLabel(items[0].title);
+  return items[0].qty > 1 ? `${items[0].qty}× ${l}` : l;
 }
 
 const LABEL: Record<VerdictAnswer, string> = { ja: "Nachbestellen", abwarten: "Bestand reicht", nein: "Nicht nachbestellen", unklar: "EK fehlt" };

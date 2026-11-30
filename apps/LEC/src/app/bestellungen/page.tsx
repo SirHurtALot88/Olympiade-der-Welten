@@ -5,7 +5,7 @@ import { Stars } from "@/components/orders/Stars";
 import "@/components/orders/bestellungen.css";
 import { prisma } from "@/lib/db/client";
 import { dayLabel, groupByDay } from "@/lib/orders/days";
-import { eur, loadOrderList, pct } from "@/lib/orders/view";
+import { eur, loadOrderList, pct, singleItemLabel } from "@/lib/orders/view";
 
 export const dynamic = "force-dynamic";
 
@@ -59,6 +59,7 @@ export default async function Page() {
                         {!o.rating.complete && <span className="bst-pill mkt">unvollständig</span>}
                         {o.rating.complete && o.rating.ekEstimated && <span className="bst-pill mkt" title="EK nach Marktwert geschätzt">geschätzt</span>}
                       </span>
+                      {singleItemLabel(o.items) && <span className="bst-name">{singleItemLabel(o.items)}</span>}
                       <span className="bst-sub">
                         {o.rating.units} Artikel · {eur(o.rating.revenue)}
                       </span>

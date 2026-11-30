@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shortTitle, todoFor, type OrderItemView } from "./view";
+import { itemLabel, shortTitle, singleItemLabel, todoFor, type OrderItemView } from "./view";
 
 const item = (title: string, answer: "ja" | "nein" | "abwarten" | "unklar"): OrderItemView => ({
   articleId: "a", title, shortTitle: shortTitle(title), qty: 1, unitPrice: 5, ek: 1, ekEstimated: false, marginPct: 0.5, stock: 1, hasImage: false, verdict: { answer, label: answer, reason: "" },
@@ -30,5 +30,17 @@ describe("todoFor", () => {
   it("nennt einen verkauften Ladenhueter beim Namen", () => {
     const it1 = { ...item("Yu-Gi-Oh! OLD-DE005 Ladenhüter der Zeit Rare NM 1st", "nein"), verdict: { answer: "nein" as const, label: "n", reason: "Ladenhüter: seit über 36 Monaten eingestellt." } };
     expect(todoFor([it1])).toEqual({ kind: "nichts", text: "Ladenhüter verkauft (Ladenhüter der Zeit), nicht nachbestellen" });
+  });
+});
+
+describe("itemLabel", () => {
+  it("Set-Code, Kurzname und Seltenheit", () => {
+    expect(itemLabel("3x Yu-Gi-Oh! LEDD-DEA04 Robe des Magiers Common NM")).toBe("LEDD-DEA04 · Robe des Magiers · Common");
+    expect(itemLabel("Yu-Gi-Oh! MZMI-DE014 Clorless Chaoskönig der Finsteren Welt Super Rare NM 1st")).toBe("MZMI-DE014 · Clorless Chaoskönig der Finsteren Welt · Super Rare");
+  });
+  it("nur bei genau einer Position, mit Menge", () => {
+    expect(singleItemLabel([{ title: "Yu-Gi-Oh! MZMI-DE014 Clorless Super Rare NM", qty: 1 }])).toMatch(/^MZMI-DE014/);
+    expect(singleItemLabel([{ title: "Yu-Gi-Oh! MZMI-DE014 Clorless Super Rare NM", qty: 2 }])).toMatch(/^2× /);
+    expect(singleItemLabel([{ title: "a", qty: 1 }, { title: "b", qty: 1 }])).toBeNull();
   });
 });
