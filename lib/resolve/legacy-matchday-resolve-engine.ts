@@ -58,12 +58,13 @@ import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
 import { kampfAnkerVariante, kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeAnkerVariante } from "@/lib/resolve/zeitfahren-strecke";
 import { takeshiKursAnkerVariante } from "@/lib/resolve/takeshi-kurs";
+import { climbingRouteAnkerVariante } from "@/lib/resolve/climbing-route";
 import { buehneInhaltAnkerVariante } from "@/lib/resolve/buehne-inhalt";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { hockeyFormatFuer } from "@/lib/resolve/hockey-rollen";
 import { hockeyModusFuer, hockeyWertungFuer } from "@/lib/resolve/hockey-modus";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
-import { basketballFormatVarianteFuer, gewichthebenFormatVarianteFuer } from "@/lib/resolve/format-varianten";
+import { basketballFormatVarianteFuer, footballFormatVarianteFuer, gewichthebenFormatVarianteFuer } from "@/lib/resolve/format-varianten";
 import { wertungEinMassFuer } from "@/lib/resolve/wertung-ein-mass";
 import { wertungsModusAnders, wertungsModusFuer } from "@/lib/resolve/wertungs-modus";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -1420,6 +1421,9 @@ export function buildLegacyMatchdayResolvePreview(
             : // FORMAT-VARIANTEN (29.11., lib/resolve/format-varianten.ts): Basketball-Dreier-Shootout -> Margen des Dreiers.
               disciplineId === "basketball" && basketballFormatVarianteFuer(base.gameState, base.matchdayId) === "dreier"
               ? wertungsModusFuer(base.gameState, disciplineId, base.matchdayId) === "solo" ? "dreierSolo" : "dreier"
+            : // FORMAT-VARIANTEN (30.11.): Football-Goal-Line-Stand -> Margen des Goal-Line-Stands (Touchdowns bzw. gewonnene Duelle).
+              disciplineId === "football" && footballFormatVarianteFuer(base.gameState, base.matchdayId) === "goalline"
+              ? wertungsModusFuer(base.gameState, disciplineId, base.matchdayId) === "solo" ? "goallineSolo" : "goalline"
             : // FORMAT-VARIANTEN (29.11.): Gewichtheben-Schicht -> Margen der Schicht (Silo-kg bzw. Slot-Duelle), vor `modusAnders`.
               disciplineId === "gewichtheben" && gewichthebenFormatVarianteFuer(base.gameState, base.matchdayId) === "schicht"
               ? wertungsModusFuer(base.gameState, disciplineId, base.matchdayId) === "solo" ? "schichtSolo" : "schicht"
@@ -1457,7 +1461,10 @@ export function buildLegacyMatchdayResolvePreview(
                       : // TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): Pod-Spieltag auf dem alten Kurs -> alte Anker.
                         takeshiKursAnkerVariante(base.gameState, disciplineId) === "kursAlt"
                         ? "kursAlt"
-                        : "standard",
+                        : // CLIMBING-ROUTE (30.11., lib/resolve/climbing-route.ts): Spieltag auf der kurzen Canyon-Wand -> alte Anker.
+                          climbingRouteAnkerVariante(base.gameState, disciplineId) === "routeKurz"
+                          ? "routeKurz"
+                          : "standard",
       });
     }
 
