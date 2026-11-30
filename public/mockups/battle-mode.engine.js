@@ -10812,6 +10812,38 @@
   // einmal gescheitert, s. SPIELDAUER_BASKETBALL-Kommentar unten).
   const spieldauerVon=(id)=>{const L=liveVon(id); return L?L.perioden*L.periodenDauer:null;};
   const istFeldspiel=(d)=>!!FELDSPIEL_ART[d];
+  // ===== SPIELZEIT-REGEL (30.11., docs/design/lange-disziplinen-kuerzen-30-11.md) =====
+  // Chris 30.11.: „Ein Match dauert 3-5 Minuten, Ziel etwa 4 ... Mach mal 4 statt 6 Minuten, sonst sind die Viertel im Basketball auch
+  // super lang und man spult doch vor.“ Vier Disziplinen waren zu lang (Hockey 484 s, Basketball 358 s, Gewichtheben 442 s bei k=6,
+  // Spurt-Hatz 804 s). Gekuerzt wird der INHALT, nie ueber einen schnelleren Abspielfaktor (ZEIT_DEHNUNG bleibt je Disziplin wie sie ist):
+  //   hockey       Drittel zu `hockeyDauer` Sim-s statt 80 (drei Drittel bleiben).
+  //   basketball   Viertel zu `basketballDauer` Sim-s statt 90 (vier Viertel bleiben).
+  //   gewichtheben `hebenVersuche` Versuche je Uebung und Heber statt 3 (Hantel-Duell; die Schicht bleibt unberuehrt). Bei zwei Versuchen
+  //                sind es Eroeffnung und Entscheidungsversuch: derselbe Gewichtsweg in EINEM Sprung, der Entscheidungsversuch traegt die
+  //                Schwierigkeit und die Duellreaktion des alten dritten Versuchs.
+  //   hatz         `hatzZwischenwellen` Zwischenwellen: die erste scheidet alle bis auf vier aus (statt je zwei), danach die Finalwelle
+  //                der Vier; Wellendauer und Neuordnung kuerzer.
+  //   alt          wie bis zum 30.11. (bit-gleich, Fingerabdruck `SPIELZEIT-ALT`).
+  // GEZEIGT = GEBUCHT: die Regel steht je Saison im Spielstand (`seasonState.spielzeitRegel`, lib/resolve/spielzeit-regel.ts) und reist im
+  // Kader-Umschlag als `formatByDisciplineId.spielzeit` ("alt" | "kurz") zu Host, Chromium-Runner und Node-Motor. Ohne Umschlag "kurz".
+  // Messhebel `window.__arena.spielzeit("alt"|"kurz"|{...}|null)`.
+  const SPIELZEIT_KONSTANTE=Object.freeze({
+    alt:Object.freeze({regel:"alt", hockeyDauer:80, basketballDauer:90, hebenVersuche:3, hatzZwischenwellen:0, hatzWellenDauer:12, hatzNeuordnung:3}),
+    kurz:Object.freeze({regel:"kurz", hockeyDauer:40, basketballDauer:60, hebenVersuche:2, hatzZwischenwellen:1, hatzWellenDauer:11, hatzNeuordnung:2.5})
+  });
+  let SPIELZEIT_EXPLIZIT=null;
+  function spielzeitRegel(){
+    if(SPIELZEIT_EXPLIZIT)return SPIELZEIT_EXPLIZIT;
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.spielzeit;
+    return f==="alt"?SPIELZEIT_KONSTANTE.alt:SPIELZEIT_KONSTANTE.kurz;
+  }
+  const hebenVersucheAnzahl=()=>spielzeitRegel().hebenVersuche;
+  // Setzt die Periodendauer der beiden Feldspiele auf die Regel dieses Spiels (einmal je bauFeldspiel()).
+  function spielzeitFeldAnwenden(){
+    const R=spielzeitRegel();
+    if(FELDSPIEL_ART.hockey&&FELDSPIEL_ART.hockey.live)FELDSPIEL_ART.hockey.live.periodenDauer=R.hockeyDauer;
+    if(FELDSPIEL_ART.basketball&&FELDSPIEL_ART.basketball.live)FELDSPIEL_ART.basketball.live.periodenDauer=R.basketballDauer;
+  }
 
   let FSTEAM=[[],[]], fsZuege=[], fsZeiger=0, fsAkt=0, fsAktMax=1, fsT=0, fsPunkte=[0,0];
   // LINESCORE (Broadcast-Paket A, Punkt 4, 06.10.): reiner Anzeige-Merker, EIN Eintrag je
@@ -12276,6 +12308,7 @@
   };
   function bauFeldspiel(saat){
     bkNachlauf=null;
+    spielzeitFeldAnwenden(); // SPIELZEIT-REGEL (30.11.): Periodendauer von Hockey/Basketball
     seed=normalisiereSaat(saat); kontaktStromSaeen(saat);
     // Eigener Kickoff-Saatstrom, fester Versatz auf denselben Spiel-Seed (s. Kommentar bei
     // `kickoffRr` oben) -- deterministisch reproduzierbar, aber unkorreliert zu `seed`/`rr`.
@@ -24692,6 +24725,13 @@
   // der normalen Klasse-B-Messrunde.
   // Variante des zuletzt gebauten Buehnen-Spiels (null ohne Kulissen-Profil) -- reine Anzeige.
   let buehneKulisseId=null;
+  // SPIELZEIT-REGEL (30.11.): Zahl der Versuche des Hantel-Duells (rundenN = Reissen + Stossen). Die Schicht (Sandsack) rechnet unberuehrt.
+  function spielzeitHebenAnwenden(d,versucheVorgabe){
+    const art=BUEHNE_ART[d]; if(d!=="gewichtheben"||!art||!art.heben)return;
+    if(art.rundenNAlt==null)art.rundenNAlt=art.rundenN;
+    const N=versucheVorgabe!=null?versucheVorgabe:(ghSandsackFlag()>0?3:hebenVersucheAnzahl());
+    art.rundenN=2*N;
+  }
   function bauBuehne(saat){
     seed=normalisiereSaat(saat); kontaktStromSaeen(saat); buehneT=0; done=false; TEILNEHMER=[]; buehneZeiger=0; buehneAkt=0;
     buehneGruppenGroesse=1;
@@ -24718,6 +24758,7 @@
     duellQueueNacheinander=false; schachRemisPlan=null;
     // BUEHNE MEHR INHALT (29.11.): Bloecke der Regel dieses Spiels setzen, Zwischenstand-Pause zuruecksetzen.
     buehneInhaltAnwenden(buehneDisc);
+    spielzeitHebenAnwenden(buehneDisc);
     buehneBlockGrenzen=null; buehneBlockPauseBis=-Infinity; buehneBlockPauseGedient=null; buehneZwischenstand=null;
     wettessenMauerBannerSeite={0:false,1:false};
     schachMattGehoert=false;
@@ -29983,19 +30024,24 @@
       // Die Last steigt nie und geht nie abwaerts unter die schon gehobene.
       return Math.max(kg,Math.round(beste(u))+ (beste(u)>0?1:0));
     };
-    for(let v=0;v<3;v++){
+    // SPIELZEIT-REGEL (30.11.): `NV` Versuche je Uebung (3 = alt). Bei 2 ist der zweite der ENTSCHEIDUNGSVERSUCH und rechnet wie der alte
+    // dritte (Quote BASIS[2], Reaktion auf den Duellstand, NERVEN-Zuschlag); der Sprung dorthin ist die Summe beider alten Spruenge.
+    const NV=hebenVersucheAnzahl();
+    for(let v=0;v<NV;v++){
+      const vi=(NV===2&&v===1)?2:v; // Index der alten Versuchsstufe
+      const letzter=v===NV-1;
       // Erster und zweiter Versuch: Reihenfolge ohne Folgen, niemand reagiert. Dritter
       // Versuch: die leichtere Ansage zuerst (IWF), gleiche Ansage per Los — s. Kopfkommentar.
       // Wer als Zweiter hebt, rechnet seine Last unten NEU (lastFuer liest den frischen
       // Stand) und zieht damit ggf. auf den Ausgang des Ersten nach; nur aufwaerts, weil
       // lastFuer nie unter die geplante Ansage geht.
       let reihe=[a,b];
-      if(v===2){
-        const ka=lastFuer(a,v), kb=lastFuer(b,v);
+      if(letzter){
+        const ka=lastFuer(a,vi), kb=lastFuer(b,vi);
         reihe=ka<kb?[a,b]:kb<ka?[b,a]:(rr()<0.5?[a,b]:[b,a]);
       }
       for(const u of reihe){
-        const kg=lastFuer(u,v);
+        const kg=lastFuer(u,vi);
         // KUEHNER VERSUCH: der ZULETZT (also fuer DIESEN Versuch) berechnete Stand von
         // kuehnFlag — der obige lastFuer(u,v)-Aufruf hat ihn gerade neu gesetzt.
         const kuehn=!!kuehnFlag[u.id];
@@ -30007,10 +30053,10 @@
         // automatisch — dieselbe -ueber*HEBEN_WAGNIS_K-Gerade bewertet jeden Versuch,
         // ob Eroeffnung, Sprung oder kuehner Ausgleichsversuch (Recherche Abschnitt 2.3).
         const p=Math.max(0.05,Math.min(0.97,
-          HEBEN_BASIS[uebung][v]
+          HEBEN_BASIS[uebung][vi]
           +(u.TECHNIK-50)*HEBEN_TECHNIK_K
           +(u.NERVEN-50)*HEBEN_NERVEN_K
-          +(v===2?(u.NERVEN-50)*HEBEN_NERVEN_K_DRITT:0)
+          +(vi===2?(u.NERVEN-50)*HEBEN_NERVEN_K_DRITT:0)
           // WIEDERHOLUNG IST LEICHTER ALS EINE NEUE ANSAGE. Die Quoten aus der Studie
           // gelten fuer den PLANMAESSIGEN Versuchsaufbau; ein wiederholtes Gewicht ist
           // dagegen eine Last, die der Heber schon einmal angegriffen hat und die unter
@@ -30057,9 +30103,11 @@
         }
         if(gueltig){
           setzeBeste(u,kg);
-          u.versucheBis+=v+1;
+          u.versucheBis+=vi+1;
           // Naechste Ansage: geplanter Sprung, groesser bei hoher ANSAGE.
-          const basisSprung=(v===0?plan.sprung1:plan.sprung2)*(1+(u.ANSAGE-50)*HEBEN_ANSAGE_SPRUNG);
+          const sprungF=1+(u.ANSAGE-50)*HEBEN_ANSAGE_SPRUNG;
+          const basisSprung=NV===2?((1+plan.sprung1*sprungF)*(1+plan.sprung2*sprungF)-1)
+            :(v===0?plan.sprung1:plan.sprung2)*sprungF;
           // Nachskalierung aus (B): sie haelt das geplante Zielgewicht trotz verschobener
           // Eroeffnung fest (s. sprungFaktor oben). Faktor 1 = unveraendert. Der Boden
           // Math.max(kg+1,...) bleibt die reale IWF-Mindeststeigerung von 1 kg.
@@ -32211,7 +32259,7 @@
       // verdient denselben Ausrufezeichen-Moment wie ein dritter-Versuch-Erfolg (s. Kommentar
       // bei HEBEN_WAGNIS_MAX_KG oben), also einfach hier mit ODER angehaengt statt einer
       // zweiten Bedingung.
-      const versuchBig=BB().heben?((r.gueltig&&r.versuch===3)||r.kuehn):(r.punkte>=60);
+      const versuchBig=BB().heben?((r.gueltig&&r.versuch===hebenVersucheAnzahl())||r.kuehn):(r.punkte>=60);
       // GEWICHTHEBEN, FOLGEFUND ZU PR #1091 ("Ein moeglicher Folgepunkt, wenn das einheitlich
       // sein soll", PR-Beschreibung Abschnitt "Begruendete Entscheidungen"): der kg/X-Schweber
       // hier an der ENTHUELLUNG las `r.gueltig` direkt -- derselbe Fehlertyp wie `u.summe` in
@@ -34188,7 +34236,7 @@
     letzterHebenLampenZug={u,r};
     if(stumm)return;
     const zeigeKg=sinclairAnzeige(r.kg,u.groesse);
-    const versuchBig=(r.gueltig&&r.versuch===3)||r.kuehn;
+    const versuchBig=(r.gueltig&&r.versuch===hebenVersucheAnzahl())||r.kuehn;
     schwebe({x:0,y:0,txt:r.gueltig?r.kg+" kg":"X",life:1,
       crit:versuchBig,_def:!r.gueltig,_teilnehmer:u.id});
     if(r.punktesieg)schwebe({x:0,y:0,txt:"PUNKTESIEG!",life:1.3,crit:true,_teilnehmer:u.id});
@@ -37107,7 +37155,7 @@
     ctx.fillStyle="#f2c34d";
     ctx.fillText(zug?(zug.r.uebung==="reissen"?"REISSEN":"STOSSEN"):"—",tafelX+10,tafelY+16);
     ctx.font="400 9px 'RaniraSeason',Georgia,'Times New Roman',serif";ctx.fillStyle="#c7ccd6";
-    ctx.fillText(zug?("Versuch "+zug.r.versuch+"/3"):"wartet",tafelX+10,tafelY+32);
+    ctx.fillText(zug?("Versuch "+zug.r.versuch+"/"+hebenVersucheAnzahl()):"wartet",tafelX+10,tafelY+32);
     ctx.font="700 16px 'RaniraSeason',Georgia,'Times New Roman',serif";ctx.fillStyle="#e8e2d0";
     ctx.fillText(zug?(sinclairAnzeige(zug.r.kg,zug.u.groesse)+" kg"):"—",tafelX+10,tafelY+46);
     // VERSUCHSUHR ALS TAFEL-ZEILE (Broadcast-Sendungsrhythmus Paket B, B1, 06.10.): zog
@@ -41213,8 +41261,8 @@
       const zu=letzterHebenZug.u, zr=letzterHebenZug.r;
       if(zr && zr.uebung==="stossen" && zu.duellNr===aktivNr){
         const gegner=zu===a?b:a;
-        const gegnerFertig=gegner.aktuell>=5; // alle sechs Versuche enthuellt
-        if(gegnerFertig||zr.versuch===3){
+        const gegnerFertig=gegner.aktuell>=2*hebenVersucheAnzahl()-1; // alle Versuche enthuellt (sechs, in der Regel "kurz" vier)
+        if(gegnerFertig||zr.versuch===hebenVersucheAnzahl()){
           const eigenReissen=bestBisher(zu,"reissen"), eigenStossen=bestBisher(zu,"stossen");
           const gegnerReissen=bestBisher(gegner,"reissen"), gegnerStossen=bestBisher(gegner,"stossen");
           // Nullwertung auf einer Seite: der Zweikampf ist fuer sie schon entschieden (s.
@@ -57352,7 +57400,10 @@
   // EINDEUTIGEN Rang 1..N zuweist (`u.hatzRang`) und `stepSpurtHatz()` genau diesen Rang
   // als `u.fertig` eintraegt, reproduziert der bestehende, unveraenderte Zweig exakt die
   // Ausscheidereihenfolge -- kein eigener wert()-Zweig fuer "hatz" noetig.
-  const HATZ_WELLEN_DAUER=12, HATZ_NEUORDNUNG_DAUER=3;
+  // SPIELZEIT-REGEL (30.11.): Wellendauer und Neuordnung kommen aus der Regel dieses Rennens (alt 12 / 3, kurz 11 / 2,5); `HATZ_SPANNE` ist der
+  // Streckenanteil, den das ganze Rennen abdeckt (alt 0,92). In der kurzen Regel sinkt er im Verhaeltnis der Renndauern, damit die Figuren
+  // NICHT schneller laufen als vorher (Chris 30.11.: gekuerzt wird der Inhalt, nie das Tempo).
+  let HATZ_WELLEN_DAUER=12, HATZ_NEUORDNUNG_DAUER=3, HATZ_SPANNE=0.92;
   // KOMBINATIONSGEWICHTE (Kalibrierweg: docs/design/spurt-format-die-hatz-08-11.md).
   // ZWEI KOMBINATIONS-PROFILE, nicht eines: eine fruehe Welle entscheidet nur 2 von N
   // Raengen (Gedraenge, viel Chaos/Rauschen passt dazu) -- die letzte Welle entscheidet
@@ -57386,12 +57437,20 @@
          + wurf((u.WUCHT||0)*W.wucht) + wurf((u.ROBUST||0)*W.robust) + wurf((u.STEHEN||0)*W.stehen);
   }
   function baueHatz(){
+    const SZ=spielzeitRegel();
+    HATZ_WELLEN_DAUER=SZ.hatzWellenDauer; HATZ_NEUORDNUNG_DAUER=SZ.hatzNeuordnung; HATZ_SPANNE=0.92;
     let aktiv=[...LAEUFER], naechsterRang=aktiv.length, welleIdx=0, letzteBleibt=null, t=0;
     HATZ_WELLEN=[];
+    // Renndauer der alten Regel (Wellen zu je 12 s plus 3 s Neuordnung) fuer dieses Feld, fuer die Streckenspanne.
+    if(SZ.hatzZwischenwellen>0&&aktiv.length>4){
+      const mAlt=Math.ceil((aktiv.length-4)/2);
+      HATZ_SPANNE=0.92*Math.min(1,((SZ.hatzZwischenwellen+1)*SZ.hatzWellenDauer+SZ.hatzZwischenwellen*SZ.hatzNeuordnung)/((mAlt+1)*12+mAlt*3));
+    }
     while(aktiv.length>2){
       const finale=aktiv.length<=4;
       const bewertet=aktiv.map(u=>({u,score:hatzWelleScore(u,finale)})).sort((a,b)=>a.score-b.score);
-      const rausN=finale?(aktiv.length-2):Math.min(2,aktiv.length-2);
+      // SPIELZEIT "kurz": die (einzige) Zwischenwelle scheidet alle bis auf vier aus statt je zwei.
+      const rausN=finale?(aktiv.length-2):(SZ.hatzZwischenwellen>0?aktiv.length-4:Math.min(2,aktiv.length-2));
       const raus=bewertet.slice(0,rausN), bleibt=bewertet.slice(rausN);
       // Innerhalb der Rausgruppe: der schwaechste (Index 0, Note am niedrigsten) bekommt den
       // schlechtesten noch freien Rang.
@@ -57449,7 +57508,7 @@
       const frac=w?Math.max(0,Math.min(1,(rennT-localStart)/HATZ_WELLEN_DAUER)):1;
       const basis=w?(w.welle+frac)/gesamtWellen:1;
       const jitter=((u.id*53)%37)/37*0.015;
-      u.pos=Math.max(0,Math.min(0.97, basis*0.92+jitter));
+      u.pos=Math.max(0,Math.min(0.97, basis*HATZ_SPANNE+jitter));
       u.bahn=u.bahnZ;
     }
     if(rennT>=letzte.ende+0.05||rennFertig.length>=LAEUFER.length)done=true;
@@ -57469,7 +57528,7 @@
     // Streckenanteile HINTER der Welle, bis er sie im letzten Fuenftel der Welle einholt.
     const n=Math.max(1,BAHNEN_N());
     const y0=bahnY(0)-26, y1=bahnY(n-1)+26;
-    const welleZielPos=Math.min(0.95,((w.welle+1)/Math.max(1,HATZ_WELLEN.length))*0.92);
+    const welleZielPos=Math.min(0.95,((w.welle+1)/Math.max(1,HATZ_WELLEN.length))*HATZ_SPANNE);
     const armPos=Math.max(0,welleZielPos-0.06+frac*0.06);
     const xPos=camX(armPos);
     ctx.save();
@@ -74086,9 +74145,11 @@
       // ein Live-Spiel nach einer Mess-Sonde mit der Blockzahl des Messlaufs da.
       sichern:()=>({disc, buehneDisc, TEILNEHMER, buehneT, buehneZeiger, buehneQueue, buehneAkt, done, LASTEN_FINALE, SANDSACK_WEGC, SANDSACK_PAR_FILM, SANDSACK_PAR_SZENE, kontaktSeed,
         inhaltBloecke:BUEHNE_ART[buehneDisc]&&BUEHNE_ART[buehneDisc].rundenNBasis!=null?BUEHNE_ART[buehneDisc].bloecke:null,
+        hebenVersuche:buehneDisc==="gewichtheben"&&BUEHNE_ART[buehneDisc]?BUEHNE_ART[buehneDisc].rundenN/2:null,
         blockZustand:{buehneBlockGrenzen, buehneBlockPauseBis, buehneBlockPauseGedient, buehneZwischenstand}}),
       zurueck:(a)=>{disc=a.disc; buehneDisc=a.buehneDisc; TEILNEHMER=a.TEILNEHMER; if(a.kontaktSeed!=null)kontaktSeed=a.kontaktSeed;
                     if(a.inhaltBloecke!=null)buehneInhaltAnwenden(a.buehneDisc,a.inhaltBloecke);
+                    if(a.hebenVersuche!=null)spielzeitHebenAnwenden(a.buehneDisc,a.hebenVersuche);
                     if(a.blockZustand){ buehneBlockGrenzen=a.blockZustand.buehneBlockGrenzen; buehneBlockPauseBis=a.blockZustand.buehneBlockPauseBis;
                       buehneBlockPauseGedient=a.blockZustand.buehneBlockPauseGedient; buehneZwischenstand=a.blockZustand.buehneZwischenstand; }
                     buehneT=a.buehneT; buehneZeiger=a.buehneZeiger; buehneQueue=a.buehneQueue;
@@ -76457,6 +76518,19 @@
     buehneLaufStand:()=>({t:buehneT, done, zeiger:buehneZeiger, laenge:buehneQueue.length,
       pause:buehneT<buehneBlockPauseBis, zwischenstand:buehneZwischenstand&&buehneT<buehneZwischenstand.bis?{...buehneZwischenstand}:null,
       grenzen:buehneBlockGrenzen?[...buehneBlockGrenzen.keys()]:[]}),
+    // SPIELZEIT-REGEL (30.11., s. SPIELZEIT_KONSTANTE) -- MESSHEBEL: spielzeit("alt"|"kurz") setzt die Regel ausdruecklich (vor dem Kader-Umschlag),
+    // ein Objekt ueberschreibt einzelne Felder der Regel "kurz" ({hockeyDauer, basketballDauer, hebenVersuche, hatzZwischenwellen, ...}), null =
+    // Umschlag/Vorgabe "kurz". Wirkt ab dem naechsten gebauten Spiel. Liefert den vorherigen Hebel zurueck.
+    spielzeit:(r)=>{
+      const vorher={explizit:SPIELZEIT_EXPLIZIT?{...SPIELZEIT_EXPLIZIT}:null};
+      if(r==="alt")SPIELZEIT_EXPLIZIT=SPIELZEIT_KONSTANTE.alt;
+      else if(r==="kurz")SPIELZEIT_EXPLIZIT=SPIELZEIT_KONSTANTE.kurz;
+      else if(r&&typeof r==="object")SPIELZEIT_EXPLIZIT={...SPIELZEIT_KONSTANTE.kurz,...r};
+      else SPIELZEIT_EXPLIZIT=null;
+      return vorher;
+    },
+    spielzeitStand:()=>({regel:{...spielzeitRegel()}, hockeyDauer:FELDSPIEL_ART.hockey.live.periodenDauer, basketballDauer:FELDSPIEL_ART.basketball.live.periodenDauer,
+      hebenRundenN:BUEHNE_ART.gewichtheben.rundenN, hatzWellenDauer:HATZ_WELLEN_DAUER, hatzSpanne:HATZ_SPANNE}),
     buehneInhaltStand:()=>{
       const o={}; for(const d of Object.keys(BUEHNE_INHALT_UMSCHLAG))o[d]={regel:buehneInhaltRegel(d), bloecke:BUEHNE_ART[d].bloecke, rundenN:BUEHNE_ART[d].rundenN};
       return o;

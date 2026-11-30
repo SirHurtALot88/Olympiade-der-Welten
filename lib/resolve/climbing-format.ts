@@ -45,6 +45,7 @@ import { kampfRegelFuer, type KampfRegel } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeFuer, type ZeitfahrenStrecke } from "@/lib/resolve/zeitfahren-strecke";
 import { takeshiKursFuer, type TakeshiKurs } from "@/lib/resolve/takeshi-kurs";
 import { buehneInhaltFuer, buehneInhaltUmschlagAlle, type BuehneInhaltRegel } from "@/lib/resolve/buehne-inhalt";
+import { spielzeitRegelFuer, spielzeitUmschlag, spielzeitUmschlagAlle, type SpielzeitRegel } from "@/lib/resolve/spielzeit-regel";
 
 export type ClimbingFormat = "standard" | "canyon";
 
@@ -194,6 +195,8 @@ export type ArenaFormatByDisciplineId = {
   wettessen?: BuehneInhaltRegel;
   /** BUEHNE MEHR INHALT (29.11.): drei Partien je Brett ("neu") oder eine ("alt"). */
   speedSchach?: BuehneInhaltRegel;
+  /** SPIELZEIT-REGEL (30.11., lib/resolve/spielzeit-regel.ts): gekuerzte Spielzeit ("kurz") oder wie bis 30.11. ("alt"); Hockey, Basketball, Gewichtheben, Spurt-Hatz. */
+  spielzeit?: SpielzeitRegel;
   /**
    * FORMAT-VARIANTEN (29.11., lib/resolve/format-varianten.ts): das gezogene Spurt-Format dieses Spiels. Fehlt in einer Saison
    * ohne Ziehung -- dann zieht der Motor wie seit 16.11. per Hash aus der Saat (byte-gleich).
@@ -215,7 +218,8 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof kampfRegelFuer>[0] &
     Parameters<typeof zeitfahrenStreckeFuer>[0] &
     Parameters<typeof takeshiKursFuer>[0] &
-    Parameters<typeof buehneInhaltFuer>[0],
+    Parameters<typeof buehneInhaltFuer>[0] &
+    Parameters<typeof spielzeitRegelFuer>[0],
   matchdayId: string | null | undefined,
   disziplin: string | null | undefined,
 ): ArenaFormatByDisciplineId | undefined {
@@ -233,8 +237,8 @@ function arenaFormatOhneModus(
 ): ArenaFormatByDisciplineId | undefined {
   if (disziplin === "climbing") return { climbing: climbingFormatFuer(gameState, matchdayId) };
   if (disziplin === "tdm" || disziplin === "mini-dm") return { kampf: kampfRegelFuer(gameState, matchdayId) };
-  if (disziplin === "hockey") return { hockey: hockeyFormatFuer(gameState, matchdayId), ...hockeyModusUmschlag(gameState, matchdayId) };
-  if (disziplin === "basketball") return { basketball: basketballFormatFuer(gameState, matchdayId), ...basketballFormatUmschlag(gameState, matchdayId) };
+  if (disziplin === "hockey") return { hockey: hockeyFormatFuer(gameState, matchdayId), ...hockeyModusUmschlag(gameState, matchdayId), ...spielzeitUmschlag(gameState, matchdayId, disziplin) };
+  if (disziplin === "basketball") return { basketball: basketballFormatFuer(gameState, matchdayId), ...basketballFormatUmschlag(gameState, matchdayId), ...spielzeitUmschlag(gameState, matchdayId, disziplin) };
   if (disziplin === "breaking") return { breaking: breakingFormatFuer(gameState, matchdayId), einMass: wertungEinMassFuer(gameState, matchdayId) };
   if (disziplin === "time-trial")
     return { einMass: wertungEinMassFuer(gameState, matchdayId), zeitfahrenStrecke: zeitfahrenStreckeFuer(gameState, matchdayId) };
@@ -242,13 +246,14 @@ function arenaFormatOhneModus(
   if (disziplin === "showcase") return { showcase: buehneInhaltFuer(gameState, "showcase", matchdayId) };
   if (disziplin === "wettessen") return { wettessen: buehneInhaltFuer(gameState, "wettessen", matchdayId) };
   if (disziplin === "speed-schach") return { speedSchach: buehneInhaltFuer(gameState, "speed-schach", matchdayId) };
-  if (disziplin === "gewichtheben") return { einMass: wertungEinMassFuer(gameState, matchdayId), ...gewichthebenFormatUmschlag(gameState, matchdayId) };
+  if (disziplin === "gewichtheben") return { einMass: wertungEinMassFuer(gameState, matchdayId), ...gewichthebenFormatUmschlag(gameState, matchdayId), ...spielzeitUmschlag(gameState, matchdayId, disziplin) };
   if (disziplin && WERTUNG_EIN_MASS_DISZIPLINEN.has(disziplin)) return { einMass: wertungEinMassFuer(gameState, matchdayId) };
   if (disziplin === "takeshis-castle") return { takeshiKurs: takeshiKursFuer(gameState, matchdayId) };
   // FORMAT-VARIANTEN (29.11.): Spurt nur in einer Saison mit Ziehung (sonst bleibt der Umschlag wie vorher: kein Eintrag).
   if (disziplin === "spurt") {
     const spurt = spurtFormatUmschlag(gameState, matchdayId);
-    return spurt.spurtFormat ? spurt : undefined;
+    // SPIELZEIT-REGEL (30.11.): Hatz haengt an der Regel, auch wenn der Motor das Format ohne Ziehung per Hash waehlt -- sie reist immer mit.
+    return { ...(spurt.spurtFormat ? spurt : {}), ...spielzeitUmschlag(gameState, matchdayId, disziplin) };
   }
   if (disziplin === "alle") {
     return {
@@ -264,6 +269,7 @@ function arenaFormatOhneModus(
       zeitfahrenStrecke: zeitfahrenStreckeFuer(gameState, matchdayId),
       takeshiKurs: takeshiKursFuer(gameState, matchdayId),
       ...buehneInhaltUmschlagAlle(gameState, matchdayId),
+      ...spielzeitUmschlagAlle(gameState, matchdayId),
       ...spurtFormatUmschlag(gameState, matchdayId),
     };
   }

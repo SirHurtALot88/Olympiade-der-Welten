@@ -4577,6 +4577,11 @@ export type SeasonState = {
   /** BUEHNE MEHR INHALT (29.11.): Speed-Schach mit drei Partien je Brett ("neu") oder einer ("alt"), je Saison. */
   speedSchachFormat?: { seasonId: string; regel: "alt" | "neu" } | null;
   /**
+   * SPIELZEIT-REGEL (30.11., lib/resolve/spielzeit-regel.ts): Hockey (Drittel), Basketball (Viertel), Gewichtheben (Versuche) und Spurt-Hatz (Wellen) in
+   * der gekuerzten Spielzeit ("kurz") oder wie bis zum 30.11. ("alt"), je Saison.
+   */
+  spielzeitRegel?: { seasonId: string; regel: "alt" | "kurz" } | null;
+  /**
    * AUSRUESTUNGS-REGEL DIESER SAISON (22.11., lib/ausruestung/ausruestung-regel.ts): Wechselliste (Besitz, Wirkung, Schmiede, Effekte)
    * je Spieltag, gesetzt beim Laden. Gebuchte Spieltage behalten ihre Stufe. Phase 1a: nur Besitz, Wirkung "keine".
    */
