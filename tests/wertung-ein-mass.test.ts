@@ -230,6 +230,8 @@ describe("Rueckweg 'alt' ist bit-identisch", () => {
     try {
       const a = await arenaVon(k);
       a.wertungEinMass("alt");
+      // SPIELZEIT-REGEL (30.11.): der Stand vor der Aenderung rechnet mit drei Versuchen je Uebung.
+      (a as unknown as { spielzeit: (r: unknown) => unknown }).spielzeit("alt");
       expect(hash(a.spieleBuehneDuell("fechten", 1))).toBe("809a4dac5928");
       expect(hash(a.spieleBuehneDuell("tennis", 1))).toBe("af50409611d6");
       expect(hash(a.spieleBuehneHeben("gewichtheben", 1))).toBe("edd0e77d8423");
@@ -238,6 +240,7 @@ describe("Rueckweg 'alt' ist bit-identisch", () => {
       a.zeitfahrenStrecke("alt");
       expect(hash(a.spieleBahn("time-trial", 1))).toBe("651782ae1bd7");
       a.zeitfahrenStrecke(null);
+      (a as unknown as { spielzeit: (r: unknown) => unknown }).spielzeit(null);
       a.wertungEinMass(null);
       expect(a.wertungEinMassAktiv()).toBe(true);
     } finally { k.aufraeumen(); }

@@ -101,14 +101,14 @@ describe("Hockey-Modus je Saison (Stempel)", () => {
 
   it("Umschlag und Wertungsmodus: hockeyModus nur im Shootout, Solo ueber wertungsModus.hockey", () => {
     expect(hockeyModusUmschlag(spielstand("season-1"))).toEqual({});
-    expect(arenaFormatByDisciplineId(spielstand("season-1"), "md-1", "hockey")).toEqual({ hockey: "rollen" });
-    expect(arenaFormatByDisciplineId(spielstand("season-2"), "md-1", "hockey")).toEqual({ hockey: "rollen", hockeyModus: "shootout" });
+    expect(arenaFormatByDisciplineId(spielstand("season-1"), "md-1", "hockey")).toEqual({ hockey: "rollen", spielzeit: "kurz" });
+    expect(arenaFormatByDisciplineId(spielstand("season-2"), "md-1", "hockey")).toEqual({ hockey: "rollen", hockeyModus: "shootout", spielzeit: "kurz" });
     expect(wertungsModusFuer(spielstand("season-2"), "hockey")).toBe("team");
     const solo = spielstand("season-7");
     expect(hockeyWertungFuer(solo)).toBe("solo");
     expect(wertungsModusFuer(solo, "hockey")).toBe("solo");
     expect(wertungsModusUmschlag(solo, ["hockey"])).toEqual({ hockey: "solo" });
-    expect(arenaFormatByDisciplineId(solo, "md-1", "hockey")).toEqual({ hockey: "rollen", hockeyModus: "shootout", wertungsModus: { hockey: "solo" } });
+    expect(arenaFormatByDisciplineId(solo, "md-1", "hockey")).toEqual({ hockey: "rollen", hockeyModus: "shootout", spielzeit: "kurz", wertungsModus: { hockey: "solo" } });
     expect(hockeyRegelFuer(solo, "md-1")).toBe("shootout");
     expect(hockeyRegelFuer(spielstand("season-1"), "md-1")).toBe("rollen");
   });

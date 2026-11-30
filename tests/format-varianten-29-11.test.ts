@@ -140,7 +140,7 @@ describe("Stempel", () => {
     expect(formatVariantenRegieren(g, "spurt", "md-11")).toBe(false);
     expect(formatVarianteFuer(g, "hockey", "md-12")).toBe("feld");
     expect(spurtFormatUmschlag(g, "md-11")).toEqual({});
-    expect(arenaFormatByDisciplineId(g as never, "md-11", "spurt")).toBeUndefined();
+    expect(arenaFormatByDisciplineId(g as never, "md-11", "spurt")).toEqual({ spielzeit: "alt" });
     // Der Saisonwechsel bringt die Ziehung: neue Saison-Id, nichts gebucht.
     const naechste = stempleFormatVarianten({ ...(g as object), season: { id: "season-6", matchdayIds: IDS }, seasonState: { ...(g as { seasonState: object }).seasonState, seasonId: "season-6", matchdayResults: [], disciplineSchedule: plan("season-6") } } as never);
     expect(stempelVon(naechste).quelle).toBe("spiel");
