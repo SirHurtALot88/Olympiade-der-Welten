@@ -57,7 +57,6 @@ import {
 import type { LegacyMatchdayResolvePreview } from "@/lib/resolve/legacy-matchday-resolve-types";
 import {
   FACILITY_CATALOG,
-  getFacilityLevelDefinition,
   SPECIALIST_WING_VARIANTS,
   type FacilityId,
   type SpecialistWingVariant,
@@ -812,6 +811,7 @@ import {
 } from "@/lib/foundation/tabs/use-cockpit-panel-derivations";
 import type { VorstandAktionEingabe } from "@/lib/finance/vorstand-aktion-typen";
 import type { AusruestungAktion } from "@/lib/ausruestung/ausruestung-aktionen";
+import { C as gebaeudeC, effektText } from "@/app/foundation/facilities-v2/gebaeude-modell";
 import type { ArenaAktionEingabe } from "@/lib/arena/arena-aktion-typen";
 import type { MarketingAktionEingabe } from "@/lib/marketing/marketing-aktion-typen";
 import {
@@ -872,10 +872,6 @@ const FoundationHomeV2Panel = dynamic(() => import("@/app/foundation/home-v2/Fou
   ssr: false,
   loading: () => <FoundationPanelSkeleton variant="homeV2" label="Home wird geladen…" />,
 });
-const FacilitiesOverviewV2Client = dynamic(
-  () => import("@/app/foundation/facilities-overview-v2/FacilitiesOverviewV2Client"),
-  { ssr: false },
-);
 const ScoutingModern = dynamic(() => import("@/app/foundation/scouting-modern/ScoutingModern"), {
   ssr: false,
 });
@@ -4624,7 +4620,7 @@ export function useFoundationShellRouterBodyScope({
           saveId: activeSaveId,
           teamId: selectedTeam.teamId,
           facilityId,
-          variant: facilityId === "specialist_wing" ? specialistWingVariantDraft : null,
+          variant: facilityId === "specialist_wing" ? (trainingFacilityRows.find((r) => r.id === facilityId)?.variant ?? specialistWingVariantDraft) : null,
           action,
           dryRun: true,
         })),
@@ -4697,20 +4693,20 @@ export function useFoundationShellRouterBodyScope({
         return;
       }
       setFacilityUpgradeSuccess(
-        `${payload.summary.facility?.label ?? "Facility"} aktualisiert: Level ${payload.summary.currentLevel} → ${
+        `${payload.summary.facility?.label ?? "Gebäude"} aktualisiert: Stufe ${payload.summary.currentLevel} → ${
           payload.summary.nextLevel ?? payload.summary.currentLevel
-        } · Cash ${formatTransfermarktCurrency(payload.summary.cashBefore)} → ${formatTransfermarktCurrency(payload.summary.cashAfter)} · ${
-          payload.summary.nextEffect ?? payload.summary.currentEffect
-        }.`,
+        } · Kasse ${gebaeudeC(payload.summary.cashBefore)} → ${gebaeudeC(payload.summary.cashAfter)} · ${effektText(
+          payload.summary.nextEffect ?? payload.summary.currentEffect,
+        )}.`,
       );
       setFoundationActionFeedback({
         tone: "success",
         title: payload.summary.action === "downgrade" ? "Gebäude gedowngradet" : "Gebäude aktualisiert",
-        detail: `${payload.summary.facility?.label ?? "Facility"}: Level ${payload.summary.currentLevel} → ${
+        detail: `${payload.summary.facility?.label ?? "Gebäude"}: Stufe ${payload.summary.currentLevel} → ${
           payload.summary.nextLevel ?? payload.summary.currentLevel
-        } · Cash ${formatTransfermarktCurrency(payload.summary.cashBefore)} → ${formatTransfermarktCurrency(payload.summary.cashAfter)} · ${
-          payload.summary.nextEffect ?? payload.summary.currentEffect
-        }.`,
+        } · Kasse ${gebaeudeC(payload.summary.cashBefore)} → ${gebaeudeC(payload.summary.cashAfter)} · ${effektText(
+          payload.summary.nextEffect ?? payload.summary.currentEffect,
+        )}.`,
       });
       await Promise.all([loadSave(activeSaveId), reloadPrizePreviewFeed(), reloadStandingsPreviewFeed()]);
       setMarketReloadToken((current) => current + 1);
@@ -6378,11 +6374,12 @@ export function useFoundationShellRouterBodyScope({
    * Immer das aktive Team des Managers, nie ein fremdes; der Server prueft den Besitz ueber `authorizeServerRoomWrite` und liest frisch.
    */
   async function arenaAktion(input: ArenaAktionEingabe): Promise<{ ok: boolean; reason: string | null; meldung: string }> {
-    if (!activeManagerTeamId || readMeta.readOnly || readMeta.source === "prisma") {
+    const zielTeamId = input.teamId ?? activeManagerTeamId;
+    if (!zielTeamId || readMeta.readOnly || readMeta.source === "prisma") {
       showReadOnlyNotice();
       return { ok: false, reason: "not_available", meldung: "Nur lesbar." };
     }
-    if (!canManageTeamId(activeManagerTeamId)) {
+    if (!canManageTeamId(zielTeamId)) {
       showTeamManagementLockedNotice();
       return { ok: false, reason: "not_available", meldung: "Dieses Team gehoert dir nicht." };
     }
@@ -6393,8 +6390,8 @@ export function useFoundationShellRouterBodyScope({
         body: JSON.stringify(withRoomBody({
           saveId: activeSaveId,
           seasonId: gameState.season.id,
-          teamId: activeManagerTeamId,
           ...input,
+          teamId: zielTeamId,
           source: readMeta.source,
         })),
       });
@@ -11138,23 +11135,6 @@ export function useFoundationShellRouterBodyScope({
         severity: item.severity,
       })),
     [homeTasks],
-  );
-  const facilitiesOverviewV2Snapshots = useMemo(
-    () =>
-      FACILITY_CATALOG.map((catalogEntry) => {
-        const level = getFacilityLevel(selectedTeamFacilityState, catalogEntry.facilityId);
-        const levelDefinition = getFacilityLevelDefinition(catalogEntry.facilityId, level);
-        return {
-          facilityId: catalogEntry.facilityId,
-          label: catalogEntry.label,
-          description: catalogEntry.description,
-          level,
-          maxLevel: catalogEntry.maxLevel,
-          upkeep: levelDefinition?.seasonUpkeep ?? null,
-          effectDescription: levelDefinition?.effectDescription ?? catalogEntry.effectDescription,
-        };
-      }),
-    [selectedTeamFacilityState],
   );
   // EIN Filtersystem (Audit I1): die Kategorie filtert nur noch in der Ansicht selbst
   // (`PostfachModern`, Absender-Filter mit echten Zählern). Hier wird deshalb NICHT mehr nach Kategorie

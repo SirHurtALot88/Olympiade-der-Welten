@@ -397,6 +397,7 @@ export function useFoundationCrossTabTraining(input: {
         sourceStatus: state?.disabledReason ?? (level > 0 ? "save_state" : "not_built"),
         currentEffect: currentLevel?.effectDescription ?? "Level 0: kein Effekt",
         nextLevelEffect: nextLevelDefinition?.effectDescription ?? "Max Level erreicht",
+        variant: facility.facilityId === "specialist_wing" && level > 0 ? (state?.activeVariant ?? null) : null,
       };
     });
   }, [input.gameState, input.readMeta.readOnly, input.readMeta.source, input.selectedTeam.teamId, input.selectedTeamFacilityState, shouldBuildTrainingFacilitiesDerivations]);

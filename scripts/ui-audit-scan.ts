@@ -53,7 +53,7 @@ const VIEW_DIR_MAP: Record<string, string[]> = {
   "market (Legacy-Lab)": ["app/foundation/transfermarkt-lab"],
   trainingCompact: ["app/foundation/training-compact"],
   trainingV2: ["app/foundation/training-facilities-v2", "app/foundation/facilities-v2"],
-  facilitiesOverviewV2: ["app/foundation/facilities-overview-v2"],
+  facilitiesOverviewV2: ["app/foundation/facilities-v2"],
   seasonV2: ["app/foundation/season-v2"],
   seasonPreview: ["app/foundation/season-preview-v2"],
   historyV2: ["app/foundation/transfer-history-v2"],

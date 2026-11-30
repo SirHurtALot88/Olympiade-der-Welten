@@ -15,7 +15,7 @@ const foundationPageTypesPath = path.join(process.cwd(), "lib/foundation/tabs/fo
 const moduleHelpersPath = path.join(process.cwd(), "lib/foundation/tabs/foundation-page-module-helpers.tsx");
 // FacilitiesV2Client.tsx / TrainingCompactClient.tsx are now thin wrappers;
 // the actual markup lives in their *NewLook.tsx successors.
-const facilitiesV2Path = path.join(process.cwd(), "app/foundation/facilities-v2/FacilitiesV2NewLook.tsx");
+const facilitiesV2Path = path.join(process.cwd(), "app/foundation/facilities-v2/GebaeudeModern.tsx");
 const trainingCompactPath = path.join(process.cwd(), "app/foundation/training-compact/TrainingCompactNewLook.tsx");
 const trainingViewSharedPath = path.join(process.cwd(), "app/foundation/training-facilities-v2/training-view-shared.tsx");
 const globalsPath = path.join(process.cwd(), "app/globals.css");
@@ -49,22 +49,12 @@ describe("foundation training and facilities ui contract", () => {
   });
 
   it("keeps the facilities grid focused on upgrades, maintenance and level strips", async () => {
-    const [fileText, gridText] = await Promise.all([
-      fs.readFile(facilitiesV2Path, "utf8"),
-      fs.readFile(
-        // FacilityGridCard.tsx wurde nirgends gerendert und ist entfernt — die
-        // Level-Leiste lebt in der geteilten Facility-UI, die tatsächlich benutzt wird.
-        path.join(process.cwd(), "app/foundation/facilities-v2/facility-ui-shared.tsx"),
-        "utf8",
-      ),
-    ]);
+    const fileText = await fs.readFile(path.join(process.cwd(), "app/foundation/facilities-v2/GebaeudeBlatt.tsx"), "utf8");
 
-    expect(fileText).toContain("Gebäude");
-    expect(fileText).toContain("facilities-v2-grid");
-    expect(gridText).toContain("FacilityLevelStrip");
-    expect(fileText).toContain("Upgrade");
+    expect(fileText).toContain("Ausbau");
     expect(fileText).toContain("Wartung");
-    expect(fileText).toContain("FacilityDecisionModal");
+    expect(fileText).toContain("Rückbau");
+    expect(fileText).toContain("gebaeude-stufe-");
     expect(fileText).not.toContain("TrainingPlayerLane");
   });
 
@@ -124,10 +114,6 @@ describe("foundation training and facilities ui contract", () => {
     expect(cssText).toContain(".training-compact-shell");
     expect(cssText).toContain(".training-v2-lane");
     expect(cssText).toContain(".training-v2-rider-card");
-    expect(cssText).toContain(".facilities-v2-grid");
-    expect(cssText).toContain(".facilities-v2-card");
-    expect(cssText).toContain(".facilities-v2-level-strip");
-    expect(cssText).toContain(".facilities-v2-action-bar");
   });
 
   // Frueher prueften diese Assertions `TrainingPlayerLane` in
@@ -155,15 +141,9 @@ describe("foundation training and facilities ui contract", () => {
   });
 
   it("exposes sprint K global mode chips, upgrade strip, why disclosure, and facility maintenance preview", async () => {
-    const [trainingCompactText, trainingSharedText, facilitiesOverviewText, cssText] = await Promise.all([
+    const [trainingCompactText, trainingSharedText, cssText] = await Promise.all([
       fs.readFile(trainingCompactPath, "utf8"),
       fs.readFile(trainingViewSharedPath, "utf8"),
-      // FacilitiesOverviewV2Client.tsx is now a thin wrapper; the actual markup
-      // lives in FacilitiesOverviewV2NewLook.tsx.
-      fs.readFile(
-        path.join(process.cwd(), "app/foundation/facilities-overview-v2/FacilitiesOverviewV2NewLook.tsx"),
-        "utf8",
-      ),
       fs.readFile(globalsPath, "utf8"),
     ]);
 
@@ -193,13 +173,6 @@ describe("foundation training and facilities ui contract", () => {
     expect(trainingSharedText).not.toContain("is-compare-active");
     expect(trainingCompactText).not.toContain("is-compare-active");
 
-    // NOTE: class names were migrated to the "nl-facility-overview-*" prefix
-    // convention (facilities-overview-v2-maintenance-card -> nl-facility-overview-card,
-    // facilities-overview-v2-upgrade-preview -> nl-facility-overview-upgrade),
-    // consistent with the rest of the v2 redesign.
-    expect(facilitiesOverviewText).toContain("nl-facility-overview-card");
-    expect(facilitiesOverviewText).toContain("nl-facility-overview-upgrade");
-
     expect(cssText).toContain(".training-v2-global-mode-chips");
     // XP-System abgeschafft: .training-v2-upgrade-strip / -tile CSS entfernt.
     // NOTE: scoped to an actual rule definition rather than any substring,
@@ -207,10 +180,5 @@ describe("foundation training and facilities ui contract", () => {
     // removal that would otherwise trip a bare .not.toContain(selector) check.
     expect(cssText).not.toContain(".training-v2-upgrade-strip {");
     expect(cssText).toContain(".training-v2-rider-card.is-compare-active");
-    // NOTE: the New Look facility-overview card has no bespoke
-    // ".facilities-overview-v2-maintenance-card"-equivalent CSS rule anymore —
-    // it's styled generically via the shared NlCard component instead of a
-    // dedicated selector, so there's nothing meaningful to redirect this to.
-    expect(cssText).toContain(".facilities-overview-v2-maintenance-card");
   });
 });

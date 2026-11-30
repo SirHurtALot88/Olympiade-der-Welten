@@ -1,4 +1,5 @@
-import type { Team } from "@/lib/data/olyDataTypes";
+import type { GameState, Team } from "@/lib/data/olyDataTypes";
+import type { ArenaAktionFn } from "@/lib/arena/arena-aktion-typen";
 import type { FacilityId, SpecialistWingVariant } from "@/lib/facilities/facility-catalog";
 
 export type FacilityRowView = {
@@ -22,6 +23,8 @@ export type FacilityRowView = {
   sourceStatus: string;
   currentEffect: string;
   nextLevelEffect: string;
+  /** Gebaute Variante des Specialist Wing (nur ab Stufe 1), aus dem Facility-State; sonst `null`. */
+  variant?: string | null;
 };
 
 export type FacilityUpgradePreviewView = {
@@ -58,12 +61,13 @@ export type FacilityMaintenancePreviewView = {
   blockingReasons: string[];
 } | null;
 
-export type FacilityDialogState = {
-  facilityId: FacilityId;
-  action: "upgrade" | "downgrade" | "maintenance";
-} | null;
-
 export type FacilitiesV2ClientProps = {
+  /** Spielstand: Vorstands-Freigabe, Arena-Stand und Delegation werden daraus gelesen (nie geschrieben). */
+  gameState: GameState;
+  /** Schreibweg der Arena (`POST /api/arena`), derselbe wie auf der Finanzseite. */
+  onArenaAktion?: ArenaAktionFn;
+  /** Sprung zur Finanzseite (Dauerkarten, Ereignisse, „Alles auf eine Karte“). */
+  onOpenFinances?: () => void;
   source: "sqlite" | "prisma";
   managementLocked?: boolean;
   managementLockedReason?: string | null;
@@ -73,7 +77,6 @@ export type FacilitiesV2ClientProps = {
   onOpenTraining?: () => void;
   onOpenTeams?: () => void;
   facilityPanelTarget?: { facilityId: FacilityId; action: "upgrade" | "downgrade" | "maintenance" } | null;
-  onOpenFacilityPanel?: (facilityId: FacilityId, action: "upgrade" | "downgrade" | "maintenance") => void;
   onCloseFacilityPanel?: () => void;
   summary: {
     cashCurrent: number;

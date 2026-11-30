@@ -13,7 +13,6 @@ const moduleHelpersPath = path.join(root, "lib/foundation/tabs/foundation-page-m
 const homeV2Path = path.join(root, "app/foundation/home-v2/HomeV2Client.tsx");
 const navConfigPath = path.join(root, "lib/foundation/foundation-nav-config.ts");
 const viewRoutingPath = path.join(root, "lib/foundation/foundation-view-routing.ts");
-const facilitiesOverviewV2Path = path.join(root, "app/foundation/facilities-overview-v2/FacilitiesOverviewV2Client.tsx");
 const scoutingModernPath = path.join(root, "app/foundation/scouting-modern/ScoutingModern.tsx");
 const inboxV2Path = path.join(root, "app/foundation/inbox-v2/PostfachModern.tsx");
 const globalsPath = path.join(root, "app/globals.css");
@@ -22,10 +21,6 @@ const globalsPath = path.join(root, "app/globals.css");
 // their *NewLook.tsx sibling (the actual UI/markup). Contract assertions read the
 // wrapper + NewLook concatenated so a token is found wherever it now lives.
 const homeV2NewLookPath = path.join(root, "app/foundation/home-v2/HomeModern.tsx");
-const facilitiesOverviewV2NewLookPath = path.join(
-  root,
-  "app/foundation/facilities-overview-v2/FacilitiesOverviewV2NewLook.tsx",
-);
 
 async function readConcat(...paths: string[]) {
   const parts = await Promise.all(paths.map((p) => fs.readFile(p, "utf8")));
@@ -160,15 +155,6 @@ describe("foundation ui v2 roadmap contract", () => {
     expect(navText).toContain('{ id: "inboxV2", label: "Inbox"');
     expect(moduleHelpersText).toContain('label: "Scouting Hub"');
     expect(scopeText).toContain("getTransfermarktScoutingVisibilityBuckets");
-  });
-
-  it("keeps facilities overview v2 read-only without classic training jump links", async () => {
-    const fileText = await readConcat(facilitiesOverviewV2Path, facilitiesOverviewV2NewLookPath);
-
-    expect(fileText).toContain("Gebäude");
-    expect(fileText).not.toContain("onOpenClassicTraining");
-    expect(fileText).toContain("nl-facility-overview-grid");
-    expect(fileText).toContain('data-testid="foundation-facilities-overview-v2"');
   });
 
   it("keeps scouting hub v2 as transfermarkt summary, not standalone center", async () => {
