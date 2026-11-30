@@ -24,7 +24,7 @@ import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { hockeyFormatFuer } from "@/lib/resolve/hockey-rollen";
 import { hockeyModusFuer } from "@/lib/resolve/hockey-modus";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
-import { spurtFormatUmschlag } from "@/lib/resolve/format-varianten";
+import { basketballFormatUmschlag, spurtFormatUmschlag } from "@/lib/resolve/format-varianten";
 import { WERTUNG_EIN_MASS_DISZIPLINEN, wertungEinMassFuer } from "@/lib/resolve/wertung-ein-mass";
 import { wertungsModusAnders, wertungsModusFuer } from "@/lib/resolve/wertungs-modus";
 
@@ -146,6 +146,8 @@ export function berechneArenaEingabeHash(input: {
       // FORMAT-VARIANTEN (29.11., lib/resolve/format-varianten.ts): Spurt nur in einer Saison mit Ziehung -- ohne Ziehung behaelt
       // der Spurt-Vorlauf seinen Hash (der Motor zieht dann per Saat, wie vorher). Hockey und Breaking laufen ueber ihre Felder.
       ...(input.disciplineId === "spurt" ? spurtFormatUmschlag(input.gameState, input.matchdayId) : {}),
+      // BASKETBALL-DREIER (29.11.): nur im Dreier-Shootout -- ein Standard-Vorlauf behaelt seinen Hash.
+      ...(input.disciplineId === "basketball" ? basketballFormatUmschlag(input.gameState, input.matchdayId) : {}),
       // BREAKING-FORMAT (22.11., lib/resolve/breaking-format.ts): nur fuer Breaking, aus demselben Grund.
       ...(input.disciplineId === "breaking" ? { breakingFormat: breakingFormatFuer(input.gameState, input.matchdayId) } : {}),
       // WERTUNG EIN MASS (0b/0h, 28.11., lib/resolve/wertung-ein-mass.ts): nur fuer die betroffenen Disziplinen; jede andere

@@ -40,6 +40,7 @@ import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne
 import { berechneDuellErgebnisE1 } from "@/lib/resolve/ergebnis-skala";
 import { hockeyRegelFuer } from "@/lib/resolve/hockey-modus";
 import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
+import { basketballFormatVarianteFuer } from "@/lib/resolve/format-varianten";
 import { ppSkalaModus } from "@/lib/resolve/pp-skala";
 import { wertungsModusFuer, WERTUNGS_MODUS_TABELLE } from "@/lib/resolve/wertungs-modus";
 import { nebelStufeFuer } from "@/lib/training/trainings-vorlieben-sicht";
@@ -393,7 +394,8 @@ export default function ArenaHudErlebnis({
   const regel = useMemo((): "alt" | "neu" | "defense" | "rollen" | "shootout" | "dreier" => {
     // HOCKEY-SHOOTOUT (29.11., lib/resolve/hockey-modus.ts): eigene Referenz, eigene Anker.
     if (disc === "hockey") return hockeyRegelFuer(gameState, matchdayId);
-    if (disc === "basketball") return basketballFormatFuer(gameState, matchdayId);
+    // FORMAT-VARIANTEN (29.11.): als Dreier-Shootout gezogenes Spiel -> Referenz und Anker des Dreiers.
+    if (disc === "basketball") return basketballFormatVarianteFuer(gameState, matchdayId) ?? basketballFormatFuer(gameState, matchdayId);
     if (disc === "breaking") return breakingFormatFuer(gameState, matchdayId) === "gauntlet" ? "alt" : "neu";
     // KAMPF-REGEL (28.11., lib/resolve/kampf-regel.ts): TDM-Gefecht mit der alten Zielwahl -> alte Referenz und Anker.
     if (disc === "tdm" || disc === "mini-dm") return kampfRegelFuer(gameState, matchdayId);

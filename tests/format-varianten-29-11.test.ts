@@ -32,7 +32,7 @@ import { wertungsModusFuer } from "@/lib/resolve/wertungs-modus";
 const IDS = Array.from({ length: 20 }, (_, i) => `md-${i + 1}`);
 /** Spielplan: jede der drei Disziplinen zweimal (Spieltag i und i + 10), daneben eine Disziplin ohne Formate. */
 function plan(seasonId: string) {
-  const d = ["spurt", "hockey", "breaking"];
+  const d = ["spurt", "hockey", "breaking", "basketball"];
   return IDS.map((matchdayId, i) => ({
     seasonId,
     matchdayId,
@@ -65,9 +65,9 @@ afterEach(() => {
 const stempelVon = (g: unknown) => (g as { seasonState: { formatVarianten: FormatVariantenStempel } }).seasonState.formatVarianten;
 
 describe("Registry", () => {
-  it("freigegeben sind Spurt, Hockey, Breaking; Basketball und Gewichtheben haben einen Platz, nehmen aber nicht teil", () => {
-    expect(freigegebeneFormatDisziplinen().sort()).toEqual(["breaking", "hockey", "spurt"]);
-    expect(FORMAT_VARIANTEN.basketball!.freigegeben).toBe(false);
+  it("freigegeben sind Spurt, Hockey, Breaking, Basketball; Gewichtheben hat einen Platz, nimmt aber nicht teil", () => {
+    expect(freigegebeneFormatDisziplinen().sort()).toEqual(["basketball", "breaking", "hockey", "spurt"]);
+    expect(FORMAT_VARIANTEN.basketball!.formate.map((f) => f.id)).toEqual(["spiel", "dreier"]);
     expect(FORMAT_VARIANTEN.gewichtheben!.freigegeben).toBe(false);
     for (const [, e] of Object.entries(FORMAT_VARIANTEN)) expect(e.formate[0]!.id).toBe(e.standard);
     expect(FORMAT_VARIANTEN.spurt!.formate.map((f) => f.id)).toEqual(["klassisch", "hatz", "hyrox"]);
@@ -96,7 +96,7 @@ describe("Ziehung je Spiel", () => {
       return n;
     };
     const gesamt = 400 * IDS.length;
-    for (const [d, k] of [["spurt", 3], ["hockey", 2], ["breaking", 2]] as const) {
+    for (const [d, k] of [["spurt", 3], ["hockey", 2], ["breaking", 2], ["basketball", 2]] as const) {
       const n = zaehle(d);
       expect(Object.keys(n)).toHaveLength(k);
       for (const anzahl of Object.values(n)) expect(Math.abs(anzahl / gesamt - 1 / k)).toBeLessThan(0.02);
@@ -120,10 +120,10 @@ describe("Stempel", () => {
     const g = stempleFormatVarianten(spielstand("season-5"));
     const s = stempelVon(g);
     expect(s.quelle).toBe("spiel");
-    expect(s.disziplinen.sort()).toEqual(["breaking", "hockey", "spurt"]);
+    expect(s.disziplinen.sort()).toEqual(["basketball", "breaking", "hockey", "spurt"]);
     expect(s.ziehung["md-1"]).toEqual({ spurt: zieheFormat("season-5", "md-1", "spurt") });
     expect(s.ziehung["md-12"]).toEqual({ hockey: zieheFormat("season-5", "md-12", "hockey") });
-    expect(Object.keys(s.ziehung)).toHaveLength(6);
+    expect(Object.keys(s.ziehung)).toHaveLength(8);
     expect(stempleFormatVarianten(g)).toBe(g);
     for (const md of ["md-1", "md-11"]) expect(formatVarianteFuer(g, "spurt", md)).toBe(s.ziehung[md]!.spurt);
     // Disziplin ohne Formate: kein Format; Manager-Spielstand: kein Stempel.
@@ -203,6 +203,21 @@ describe("Disziplinen lesen die Ziehung", () => {
       expect(spurtFormatUmschlag(g, md)).toEqual({ spurtFormat: s.ziehung[md]!.spurt });
       expect(arenaFormatByDisciplineId(g as never, md, "spurt")).toMatchObject({ spurtFormat: s.ziehung[md]!.spurt });
     }
+  });
+
+  it("Basketball: Dreier-Shootout reist als basketballFormat, Solo-Duelle ueber den Saison-Modus des Stempels", () => {
+    for (const md of ["md-4", "md-14"]) {
+      const f = s.ziehung[md]!.basketball!;
+      const u = arenaFormatByDisciplineId(g as never, md, "basketball")!;
+      expect(u.basketballFormat).toBe(f === "dreier" ? "dreier" : undefined);
+      expect(wertungsModusFuer(g, "basketball", md)).toBe(f === "dreier" ? s.wertung.basketball : "team");
+      expect(formatAnzeigeFuer(g, "basketball", md, "Basketball")!.marke).toBe(f === "dreier" ? "Basketball · Dreier-Shootout" : "Basketball · Mannschaftsspiel");
+    }
+    // Eine Saison mit Dreier und Solo-Duellen: der Umschlag traegt wertungsModus.basketball = "solo".
+    let sid = "";
+    for (let n = 1; n < 400 && !sid; n += 1) if (zieheFormatWertung(`season-${n}`, "basketball") === "solo" && zieheFormat(`season-${n}`, "md-4", "basketball") === "dreier") sid = `season-${n}`;
+    const solo = stempleFormatVarianten(spielstand(sid));
+    expect(arenaFormatByDisciplineId(solo as never, "md-4", "basketball")).toMatchObject({ basketballFormat: "dreier", wertungsModus: { basketball: "solo" } });
   });
 
   it("Wertungsmodus: erlaubt das Format den Saison-Modus nicht, gilt Team-Score", () => {

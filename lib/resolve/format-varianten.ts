@@ -42,6 +42,8 @@ export type FormatEintrag = {
   modi: readonly FormatWertungsModus[];
   /** Eine Zeile fuer Tooltips: was in diesem Format passiert. */
   kurz: string;
+  /** Kurzform fuer enge Stellen (Einsatzliste-Reiter), sonst `name`. */
+  kurzName?: string;
 };
 
 export type FormatDisziplin = {
@@ -96,18 +98,22 @@ export const FORMAT_VARIANTEN: Readonly<Record<string, FormatDisziplin>> = {
       { id: "gauntlet", name: "Gauntlet", modi: ["team"], kurz: "K.o.-Kette: der Sieger bleibt stehen, der nächste kommt." },
     ],
   },
-  // NOCH NICHT FREIGEGEBEN (baut ein anderer Agent, Branch claude/basketball-dreier-shootout-29-11): Platz in der Registry,
-  // keine Ziehung, kein Umschlag. Freischalten = `freigegeben: true` plus Motor-/Anker-Anschluss (Doku Abschnitt 6).
+  // BASKETBALL DREIER-SHOOTOUT (29.11., docs/design/basketball-dreier-bau-29-11.md, Abnahme rho 0,92-0,95, Pp 5,3/10,4):
+  // Umschlag `formatByDisciplineId.basketballFormat = "dreier"` (nur im Dreier), Solo ueber `wertungsModus.basketball`.
   basketball: {
     standard: "spiel",
-    freigegeben: false,
+    freigegeben: true,
     umschlag: "formatByDisciplineId.basketballFormat",
     soloAnteil: 1 / 3,
     formate: [
-      { id: "spiel", name: "Basketball-Spiel", modi: ["team"], kurz: "Mannschaftsspiel mit einer Anzeigetafel." },
-      { id: "dreier-shootout", name: "Dreier-Shootout", modi: ["team", "solo"], kurz: "1 gegen 1, Slot gegen Slot, Würfe von der Dreierlinie." },
+      { id: "spiel", name: "Mannschaftsspiel", kurzName: "Spiel", modi: ["team"], kurz: "Mannschaftsspiel mit einer Anzeigetafel." },
+      {
+        id: "dreier", name: "Dreier-Shootout", kurzName: "Dreier", modi: ["team", "solo"],
+        kurz: "Slot gegen Slot, 30 Sekunden je Duell: fünf Ständer, Moneyball und tiefe Bälle von der Dreierlinie.",
+      },
     ],
   },
+  // NOCH NICHT FREIGEGEBEN: Platz in der Registry, keine Ziehung, kein Umschlag (Anschluss-Anleitung in der Bau-Doku).
   gewichtheben: {
     standard: "hantel",
     freigegeben: false,
@@ -415,4 +421,16 @@ export function spurtFormatUmschlag(gameState: StempelQuelle, matchdayId?: strin
   if (!s || s.quelle !== "spiel" || !s.disziplinen.includes("spurt")) return {};
   const f = formatVarianteFuer(gameState, "spurt", matchdayId);
   return f === "klassisch" || f === "hatz" || f === "hyrox" ? { spurtFormat: f } : {};
+}
+
+/** BASKETBALL: "dreier", wenn dieses Spiel als Dreier-Shootout gezogen ist (und der Stempel es regiert), sonst `null`. */
+export function basketballFormatVarianteFuer(gameState: StempelQuelle, matchdayId?: string | null): "dreier" | null {
+  return formatVariantenRegieren(gameState, "basketball", matchdayId) && formatVarianteFuer(gameState, "basketball", matchdayId) === "dreier"
+    ? "dreier"
+    : null;
+}
+
+/** Der Umschlag-Teil: `{ basketballFormat: "dreier" }` nur im Dreier-Shootout -- ein Standard-Umschlag bleibt byte-gleich. */
+export function basketballFormatUmschlag(gameState: StempelQuelle, matchdayId?: string | null): { basketballFormat?: "dreier" } {
+  return basketballFormatVarianteFuer(gameState, matchdayId) ? { basketballFormat: "dreier" } : {};
 }

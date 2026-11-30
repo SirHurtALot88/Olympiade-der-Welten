@@ -17,6 +17,7 @@
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import {
   FORMAT_VARIANTEN,
+  basketballFormatVarianteFuer,
   formatEintrag,
   formatVariantenRegieren,
   spurtFormatUmschlag,
@@ -42,6 +43,8 @@ export type FormatAnzeige = {
   formatId: string;
   /** „Shootout“, „Hatz“, „Hürdenlauf“ ... */
   formatName: string;
+  /** Kurzform fuer enge Stellen („Dreier“), sonst wie `formatName`. */
+  kurzName: string;
   /** „Hockey · Shootout“ */
   marke: string;
   /** Eine Zeile: was in diesem Format passiert. */
@@ -54,14 +57,15 @@ export type FormatAnzeige = {
   tipp: string;
 };
 
-type Quelle = Parameters<typeof formatVarianteFuer>[0] & Parameters<typeof hockeyModusFuer>[0] & Parameters<typeof breakingFormatFuer>[0];
+type Quelle = Parameters<typeof formatVariantenRegieren>[0] & Parameters<typeof hockeyModusFuer>[0] & Parameters<typeof breakingFormatFuer>[0];
 
 /** Das wirksame Format eines Spiels (dieselben Abfragen wie der Umschlag); `null`, wenn die App es nicht kennt. */
 function wirksamesFormat(gameState: Quelle, disziplinId: string, matchdayId: string | null | undefined): string | null {
   if (disziplinId === "hockey") return hockeyModusFuer(gameState, matchdayId) === "shootout" ? "shootout" : "feld";
   if (disziplinId === "breaking") return breakingFormatFuer(gameState, matchdayId);
   if (disziplinId === "spurt") return spurtFormatUmschlag(gameState, matchdayId).spurtFormat ?? null;
-  // Noch nicht freigegebene Formate (Basketball, Gewichtheben): kein Weg in den Motor, also keine Anzeige.
+  if (disziplinId === "basketball") return basketballFormatVarianteFuer(gameState, matchdayId) ?? "spiel";
+  // Noch nicht freigegebene Formate (Gewichtheben): kein Weg in den Motor, also keine Anzeige.
   return null;
 }
 
@@ -91,6 +95,7 @@ export function formatAnzeigeFuer(
     disziplinId,
     formatId: f.id,
     formatName: f.name,
+    kurzName: f.kurzName ?? f.name,
     marke: formatMarke(name, f.name),
     kurz: f.kurz,
     variante,

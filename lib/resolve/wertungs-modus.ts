@@ -31,7 +31,14 @@
  */
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import { hockeyWertungFuer } from "@/lib/resolve/hockey-modus";
-import { formatErlaubtModus, formatVarianteFuer, formatVariantenRegieren } from "@/lib/resolve/format-varianten";
+import {
+  FORMAT_VARIANTEN,
+  formatEintrag,
+  formatErlaubtModus,
+  formatSaisonWertung,
+  formatVarianteFuer,
+  formatVariantenRegieren,
+} from "@/lib/resolve/format-varianten";
 
 export type WertungsModus = "team" | "solo";
 
@@ -236,12 +243,18 @@ export function wertungsModusFuer(
   if (disciplineId === "hockey") return hockeyWertungFuer(gameState as Parameters<typeof hockeyWertungFuer>[0], matchdayId);
   const stempel = gueltigerStempel(gameState) ?? wertungsModiStempelNachLaden(gameState);
   const m = stempel?.modi?.[disciplineId];
-  const saison = m === "team" || m === "solo" ? (WERTUNGS_MODUS_TABELLE[disciplineId]!.zulaessig.includes(m) ? m : heute) : heute;
+  let saison = m === "team" || m === "solo" ? (WERTUNGS_MODUS_TABELLE[disciplineId]!.zulaessig.includes(m) ? m : heute) : heute;
   // FORMAT-VARIANTEN (29.11., lib/resolve/format-varianten.ts): der Modus bleibt je Saison; erlaubt das gezogene Format dieses
-  // Spiels ihn nicht, gilt Team-Score (eine Stelle: `formatErlaubtModus`).
+  // Spiels ihn nicht, gilt Team-Score (eine Stelle: `formatErlaubtModus`). Bringt das Format MEHR Modi mit als die Disziplin im
+  // Standard (Basketball-Dreier: Team und Solo), gilt der Saison-Modus aus dem Format-Stempel (wie beim Hockey-Shootout).
   const fq = gameState as Parameters<typeof formatVariantenRegieren>[0];
   if (!formatVariantenRegieren(fq, disciplineId, matchdayId)) return saison;
-  return formatErlaubtModus(disciplineId, formatVarianteFuer(fq, disciplineId, matchdayId), saison);
+  const format = formatVarianteFuer(fq, disciplineId, matchdayId);
+  const eintrag = formatEintrag(disciplineId, format);
+  if (eintrag && FORMAT_VARIANTEN[disciplineId]?.soloAnteil && eintrag.modi.length > WERTUNGS_MODUS_TABELLE[disciplineId]!.zulaessig.length) {
+    saison = formatSaisonWertung(fq, disciplineId);
+  }
+  return formatErlaubtModus(disciplineId, format, saison);
 }
 
 /**

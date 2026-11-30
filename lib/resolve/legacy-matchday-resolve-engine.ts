@@ -63,6 +63,7 @@ import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { hockeyFormatFuer } from "@/lib/resolve/hockey-rollen";
 import { hockeyModusFuer, hockeyWertungFuer } from "@/lib/resolve/hockey-modus";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
+import { basketballFormatVarianteFuer } from "@/lib/resolve/format-varianten";
 import { wertungEinMassFuer } from "@/lib/resolve/wertung-ein-mass";
 import { wertungsModusAnders, wertungsModusFuer } from "@/lib/resolve/wertungs-modus";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -1416,6 +1417,9 @@ export function buildLegacyMatchdayResolvePreview(
             : // HOCKEY-SHOOTOUT (29.11., lib/resolve/hockey-modus.ts): Shootout-Spieltag -> Margen des Shootouts (Tore bzw. Duelle).
               disciplineId === "hockey" && hockeyModusFuer(base.gameState, base.matchdayId) === "shootout"
               ? hockeyWertungFuer(base.gameState, base.matchdayId) === "solo" ? "shootoutSolo" : "shootout"
+            : // FORMAT-VARIANTEN (29.11., lib/resolve/format-varianten.ts): Basketball-Dreier-Shootout -> Margen des Dreiers.
+              disciplineId === "basketball" && basketballFormatVarianteFuer(base.gameState, base.matchdayId) === "dreier"
+              ? wertungsModusFuer(base.gameState, disciplineId, base.matchdayId) === "solo" ? "dreierSolo" : "dreier"
             : disciplineId === "hockey" && hockeyTorwartFuer(base.gameState, base.matchdayId) === "alt"
               ? "torwartAlt"
               : // HOCKEY-ROLLEN (28.11.): Torwart-Regel ohne Rollen -> die Anker von vor der Rollen-Regel (`duellRollenAlt`).

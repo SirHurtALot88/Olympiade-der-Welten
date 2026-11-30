@@ -1740,8 +1740,9 @@ export default function EinsatzlisteModern(props: Props) {
               eyebrow={<RangEyebrow seite={s} rang={s === "d1" ? diszRangD1 : diszRangD2} fallback={(s === "d1" ? d1Rank : d2Rank) ?? null} gegner={gegnerRaengeJeSeite[s]} />}
               titel={
                 formatJeSeite[s] ? (
-                  <span data-testid={`elm-format-${s}`} className={formatJeSeite[s]!.variante ? "elm-fv is-v" : "elm-fv"}>
-                    {formatJeSeite[s]!.marke}
+                  // Eng im Reiter: Disziplinname plus Format als Marke (Kurzform), die volle Marke steht im Tooltip.
+                  <span data-testid={`elm-format-${s}`} data-marke={formatJeSeite[s]!.marke}>
+                    {d.displayName} <small className={formatJeSeite[s]!.variante ? "elm-fv is-v" : "elm-fv"}>{formatJeSeite[s]!.kurzName}</small>
                   </span>
                 ) : (
                   d.displayName

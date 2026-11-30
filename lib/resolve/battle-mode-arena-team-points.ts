@@ -177,6 +177,7 @@ import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
+import { basketballFormatVarianteFuer } from "@/lib/resolve/format-varianten";
 import { hockeyRegelFuer } from "@/lib/resolve/hockey-modus";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { ppSkalaModus, type PpSkalaModus } from "@/lib/resolve/pp-skala";
@@ -818,7 +819,8 @@ export async function runBattleModeArenaMatchday(
     disciplineId === "hockey"
       ? hockeyRegelFuer(gameState, matchdayId)
       : disciplineId === "basketball"
-        ? basketballFormatFuer(gameState, matchdayId)
+        ? // FORMAT-VARIANTEN (29.11.): Dreier-Shootout -> eigene Referenz (`feldgroessenDreier`) und Anker (`basketballDreier`).
+          basketballFormatVarianteFuer(gameState, matchdayId) ?? basketballFormatFuer(gameState, matchdayId)
         : disciplineId === "breaking"
           ? breakingFormatFuer(gameState, matchdayId) === "gauntlet"
             ? "alt"
