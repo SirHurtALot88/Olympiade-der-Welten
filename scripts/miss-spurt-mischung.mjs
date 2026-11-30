@@ -38,7 +38,7 @@ const SEITE = pathToFileURL(process.env.OLY_SEITE
   : path.join(WURZEL, "public/mockups/battle-mode.html")).href;
 const KADERFAMILIE_PFAD = process.env.OLY_KADER_FAMILIE
   || path.join(WURZEL, "data/generated/kaderfamilie-live-save.json");
-const fest = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
+const fest = ["/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"].find(existsSync) ?? "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
 const FORM_MODUS = process.env.OLY_FORM_MODUS || "echt";
 
 const args = process.argv.slice(2);

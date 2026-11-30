@@ -127,6 +127,8 @@ const ZF_STRECKE = (schalter.find((a) => a.startsWith("--zeitfahren-strecke=")) 
 const TK_KURS = (schalter.find((a) => a.startsWith("--takeshi-kurs=")) ?? "").slice("--takeshi-kurs=".length) || null;
 // --buehne-inhalt=alt|neu|<json> (29.11., additiv): Messhebel `buehneInhalt` des Motors (docs/design/buehne-mehr-inhalt-29-11.md);
 // ohne den Schalter die Motor-Vorgabe "neu" (drei Runden/Gaenge/Partien).
+// --spielzeit=alt|kurz|<json> (30.11., additiv): Messhebel `spielzeit` des Motors (docs/design/lange-disziplinen-kuerzen-30-11.md).
+const SPIELZEIT = (schalter.find((a) => a.startsWith("--spielzeit=")) ?? "").slice("--spielzeit=".length) || null;
 const B_INHALT = (schalter.find((a) => a.startsWith("--buehne-inhalt=")) ?? "").slice("--buehne-inhalt=".length) || null;
 let nodeSeite = null;
 const browser = NODE ? {
@@ -181,6 +183,8 @@ if (TK_KURS) await seite.evaluate((w) => window.__arena.takeshiKurs(w), TK_KURS.
 if (TK_KURS) console.log(`Takeshi-Kurs: ${TK_KURS}`);
 if (B_INHALT) await seite.evaluate((w) => window.__arena.buehneInhalt(w), B_INHALT.startsWith("{") ? JSON.parse(B_INHALT) : B_INHALT);
 if (B_INHALT) console.log(`Buehne-Inhalt: ${B_INHALT}`);
+if (SPIELZEIT) await seite.evaluate((w) => window.__arena.spielzeit(w), SPIELZEIT.startsWith("{") ? JSON.parse(SPIELZEIT) : SPIELZEIT);
+if (SPIELZEIT) console.log(`Spielzeit: ${SPIELZEIT}`);
 if (NODE || BB_REGEL) console.log([NODE ? "Motor: Node (--node)" : null, BB_REGEL ? `Basketball-Regel: ${BB_REGEL}` : null].filter(Boolean).join(", "));
 const schalterGesetzt = await setzeBuehneSchalter(seite, BUEHNE_SCHALTER);
 const staffelPaarGesetzt = await setzeStaffelPaarSonde(seite, STAFFEL_PAAR_SCHALTER);

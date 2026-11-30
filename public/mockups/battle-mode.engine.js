@@ -10816,11 +10816,13 @@
   // Chris 30.11.: „Ein Match dauert 3-5 Minuten, Ziel etwa 4 ... Mach mal 4 statt 6 Minuten, sonst sind die Viertel im Basketball auch
   // super lang und man spult doch vor.“ Vier Disziplinen waren zu lang (Hockey 484 s, Basketball 358 s, Gewichtheben 442 s bei k=6,
   // Spurt-Hatz 804 s). Gekuerzt wird der INHALT, nie ueber einen schnelleren Abspielfaktor (ZEIT_DEHNUNG bleibt je Disziplin wie sie ist):
-  //   hockey       Drittel zu `hockeyDauer` Sim-s statt 80 (drei Drittel bleiben).
+  //   hockey       Drittel zu `hockeyDauer` Sim-s (drei Drittel bleiben). OFFEN: rho je Spiel faellt bei 40-52 Sim-s auf 0,71-0,72 (unter der
+  //                Mindestschranke 0,75; 64 -> 0,776, 80 -> 0,795), deshalb steht der Hebel auf 80 (= alt), s. docs/design/lange-disziplinen-kuerzen-30-11.md.
   //   basketball   Viertel zu `basketballDauer` Sim-s statt 90 (vier Viertel bleiben).
   //   gewichtheben `hebenVersuche` Versuche je Uebung und Heber statt 3 (Hantel-Duell; die Schicht bleibt unberuehrt). Bei zwei Versuchen
-  //                sind es Eroeffnung und Entscheidungsversuch: derselbe Gewichtsweg in EINEM Sprung, der Entscheidungsversuch traegt die
-  //                Schwierigkeit und die Duellreaktion des alten dritten Versuchs.
+  //                sind es Eroeffnung und Entscheidungsversuch: derselbe Gewichtsweg in EINEM Sprung; der Entscheidungsversuch hat den
+  //                Gewichtsweg des alten dritten Versuchs und dessen Duellreaktion, aber die Erfolgsquote des alten zweiten (`hebenFinalStufe` 1;
+  //                mit Stufe 2 fiel rho je Spiel auf 0,775, mit Stufe 1 bleibt es bei 0,887).
   //   hatz         `hatzZwischenwellen` Zwischenwellen: die erste scheidet alle bis auf vier aus (statt je zwei), danach die Finalwelle
   //                der Vier; Wellendauer und Neuordnung kuerzer.
   //   alt          wie bis zum 30.11. (bit-gleich, Fingerabdruck `SPIELZEIT-ALT`).
@@ -10828,8 +10830,8 @@
   // Kader-Umschlag als `formatByDisciplineId.spielzeit` ("alt" | "kurz") zu Host, Chromium-Runner und Node-Motor. Ohne Umschlag "kurz".
   // Messhebel `window.__arena.spielzeit("alt"|"kurz"|{...}|null)`.
   const SPIELZEIT_KONSTANTE=Object.freeze({
-    alt:Object.freeze({regel:"alt", hockeyDauer:80, basketballDauer:90, hebenVersuche:3, hatzZwischenwellen:0, hatzWellenDauer:12, hatzNeuordnung:3}),
-    kurz:Object.freeze({regel:"kurz", hockeyDauer:40, basketballDauer:60, hebenVersuche:2, hatzZwischenwellen:1, hatzWellenDauer:11, hatzNeuordnung:2.5})
+    alt:Object.freeze({regel:"alt", hockeySchussuhr:8, hebenFinalStufe:2, hockeyDauer:80, basketballDauer:90, hebenVersuche:3, hatzZwischenwellen:0, hatzWellenDauer:12, hatzNeuordnung:3}),
+    kurz:Object.freeze({regel:"kurz", hockeySchussuhr:8, hebenFinalStufe:1, hockeyDauer:80, basketballDauer:60, hebenVersuche:2, hatzZwischenwellen:1, hatzWellenDauer:11, hatzNeuordnung:2.5})
   });
   let SPIELZEIT_EXPLIZIT=null;
   function spielzeitRegel(){
@@ -10841,7 +10843,7 @@
   // Setzt die Periodendauer der beiden Feldspiele auf die Regel dieses Spiels (einmal je bauFeldspiel()).
   function spielzeitFeldAnwenden(){
     const R=spielzeitRegel();
-    if(FELDSPIEL_ART.hockey&&FELDSPIEL_ART.hockey.live)FELDSPIEL_ART.hockey.live.periodenDauer=R.hockeyDauer;
+    if(FELDSPIEL_ART.hockey&&FELDSPIEL_ART.hockey.live){ FELDSPIEL_ART.hockey.live.periodenDauer=R.hockeyDauer; FELDSPIEL_ART.hockey.live.schussuhr=R.hockeySchussuhr; }
     if(FELDSPIEL_ART.basketball&&FELDSPIEL_ART.basketball.live)FELDSPIEL_ART.basketball.live.periodenDauer=R.basketballDauer;
   }
 
@@ -30028,7 +30030,7 @@
     // dritte (Quote BASIS[2], Reaktion auf den Duellstand, NERVEN-Zuschlag); der Sprung dorthin ist die Summe beider alten Spruenge.
     const NV=hebenVersucheAnzahl();
     for(let v=0;v<NV;v++){
-      const vi=(NV===2&&v===1)?2:v; // Index der alten Versuchsstufe
+      const vi=(NV===2&&v===1)?(spielzeitRegel().hebenFinalStufe??2):v; // Index der alten Versuchsstufe
       const letzter=v===NV-1;
       // Erster und zweiter Versuch: Reihenfolge ohne Folgen, niemand reagiert. Dritter
       // Versuch: die leichtere Ansage zuerst (IWF), gleiche Ansage per Los — s. Kopfkommentar.
@@ -30106,8 +30108,9 @@
           u.versucheBis+=vi+1;
           // Naechste Ansage: geplanter Sprung, groesser bei hoher ANSAGE.
           const sprungF=1+(u.ANSAGE-50)*HEBEN_ANSAGE_SPRUNG;
-          const basisSprung=NV===2?((1+plan.sprung1*sprungF)*(1+plan.sprung2*sprungF)-1)
+          let basisSprung=NV===2?((1+plan.sprung1*sprungF)*(1+plan.sprung2*sprungF)-1)
             :(v===0?plan.sprung1:plan.sprung2)*sprungF;
+          if(NV===2&&spielzeitRegel().hebenSprungK!=null)basisSprung=(1+basisSprung)**spielzeitRegel().hebenSprungK-1;
           // Nachskalierung aus (B): sie haelt das geplante Zielgewicht trotz verschobener
           // Eroeffnung fest (s. sprungFaktor oben). Faktor 1 = unveraendert. Der Boden
           // Math.max(kg+1,...) bleibt die reale IWF-Mindeststeigerung von 1 kg.
