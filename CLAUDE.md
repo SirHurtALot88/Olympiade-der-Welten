@@ -458,6 +458,11 @@ wo sie logisch sprinten (Chris, 30.11.: „alle ähnlich lang machen, aber nicht
 Zu kurz heißt mehr Inhalt, den man sieht (längere Route/Kurs, mehr Durchgänge nach k, die sich unterscheiden), zu lang heißt kürzere
 Abschnitte — beides mit Stempel und Neuabnahme (rho, Pp). Eine Spielpause (Viertel/Drittel/Halbzeit) hält das Spiel wirklich an.
 Messen mit `scripts/miss-spieldauer-gebucht.mjs` (gebuchtes Format, alle k); Stand: `docs/design/spieldauer-alle-formate-30-11.md`.
+**Spielzeit-Regel (30.11., `docs/design/lange-disziplinen-kuerzen-30-11.md`):** Basketball (Viertel 90 → 60 Sim-s, k=6 244 s), Gewichtheben (zwei statt drei Versuche je
+Übung, k=6 292 s) und Spurt-Hatz (eine Zwischenwelle, k≥3 274 s) sind gekürzt; Stempel `seasonState.spielzeitRegel` (`lib/resolve/spielzeit-regel.ts`, Abfrage nur
+`spielzeitRegelFuer`), neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel, Rückweg `OLY_SPIELZEIT=alt` / `aus-sofort`, Messhebel
+`window.__arena.spielzeit(...)`. **Hockey ist OFFEN:** kürzere Drittel drücken rho je Spiel auf 0,71 bis 0,72 (unter 0,75), deshalb bleibt es bei 3 × 80 (484 s); die PP-/E1-Anker
+für Basketball und Gewichtheben sind in „kurz“ noch nicht neu gezogen (Doku Abschnitt 6).
 
 ## Breaking ist Folter, nicht Breakdance — nicht mehr nachfragen
 
@@ -985,6 +990,11 @@ Zeitfahren nach der Punktesumme (fehlender Fahrer = 0, Zeiten nur Info), kein kg
 (Breaking). Stempel `seasonState.wertungEinMass` (`lib/resolve/wertung-ein-mass.ts`, Umschlag `formatByDisciplineId.einMass`): neues
 Spiel ab Saison 1, laufender Spielstand ab dem naechsten Spieltag (`OLY_WERTUNG_EIN_MASS_AB=saison` = erst naechste Saison), Rueckweg
 `OLY_WERTUNG_EIN_MASS=alt`. rho/Pp unveraendert (wert() bit-identisch). Fechten-E1-Anker nach Bahnen, alte unter `duellEinMassAlt`.
+**Stand 30.11. (Spielzeit-Regel, `docs/design/lange-disziplinen-kuerzen-30-11.md`): GESAMT 2943890d5b9b (93 Eintraege)**; gegenueber `14f05085891d` bewegen sich NUR
+`spiele basketball|gewichtheben 1|7|42`, `spiele spurt/hatz 1|7|42` und `spieleBuehneHeben gewichtheben 1|7|42` (Hockey byte-gleich). Die alte Spielzeit steht als
+`SPIELZEIT-ALT adac32a8d9b9` (15 Zeilen, je Zeile der fruehere Wert) AUSSERHALB von GESAMT; die geschuetzten Gruppen aelterer Regeln (HOCKEY-TORWART-ALT, BASKETBALL-PUSTE-ALT,
+BASKETBALL-DEFENSE-ALT, HOCKEY-ROLLEN-ALT, EIN-MASS-ALT, WERTUNGSMODUS-ANDERS) rechnen mit der alten Spielzeit und behalten ihre Summen. Rueckweg `OLY_SPIELZEIT=alt` (Stempel
+`seasonState.spielzeitRegel`, Messhebel `window.__arena.spielzeit("alt")`).
 **Stand 22.11. (Breaking Tag-Team-1v1, `docs/design/breaking-tagteam-22-11.md`): GESAMT fe1dc086d68d (75 Eintraege)**; gegenueber `ea36f666cc71`
 (Basketball-Puste) bewegen sich NUR `spiele breaking 1|7|42` (ed316124be88/0a689ade305e/c4bf3bd3603f -> 618a78380a90/9fcfb85a5f9a/ae3a91006f01); das alte Format (Gauntlet) steht
 als `BREAKING-GAUNTLET 031655024229` (3 Zeilen `spiele breaking/gauntlet`, bit-identisch zu den frueheren Breaking-Zeilen) AUSSERHALB von GESAMT, Rueckweg

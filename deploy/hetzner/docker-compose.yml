@@ -65,6 +65,8 @@ services:
         NEXT_PUBLIC_OLY_SHOWCASE_FORMAT: ${NEXT_PUBLIC_OLY_SHOWCASE_FORMAT:-${OLY_SHOWCASE_FORMAT:-}}
         NEXT_PUBLIC_OLY_WETTESSEN_FORMAT: ${NEXT_PUBLIC_OLY_WETTESSEN_FORMAT:-${OLY_WETTESSEN_FORMAT:-}}
         NEXT_PUBLIC_OLY_SPEED_SCHACH_FORMAT: ${NEXT_PUBLIC_OLY_SPEED_SCHACH_FORMAT:-${OLY_SPEED_SCHACH_FORMAT:-}}
+        # Spielzeit-Regel (30.11., lib/resolve/spielzeit-regel.ts): derselbe Weg, ohne eigenen Wert gilt OLY_SPIELZEIT. Leer = gekuerzte Spielzeit.
+        NEXT_PUBLIC_OLY_SPIELZEIT: ${NEXT_PUBLIC_OLY_SPIELZEIT:-${OLY_SPIELZEIT:-}}
     restart: unless-stopped
     # E1 (docs/design/battle-arena-auto-run-anbindung-plan-16-10.md Abschnitt 4.1, Fund F11):
     # Chromium braucht beides, nicht nur eins von beiden.
@@ -225,6 +227,7 @@ services:
       # (Showcase), drei Gaengen (Wettessen) bzw. drei Partien je Brett (Speed-Schach); "alt" = Rueckweg (neue Saisons wieder
       # mit einem Block, gestempelte Saisons behalten ihre Regel); "aus-sofort" = Notbremse (sofort ein Block).
       OLY_SHOWCASE_FORMAT: ${OLY_SHOWCASE_FORMAT:-}
+      OLY_SPIELZEIT: ${OLY_SPIELZEIT:-}
       OLY_WETTESSEN_FORMAT: ${OLY_WETTESSEN_FORMAT:-}
       OLY_SPEED_SCHACH_FORMAT: ${OLY_SPEED_SCHACH_FORMAT:-}
       # Form-Regel v2 (29.11., lib/resolve/form-regel.ts): leer = v2 ab dem naechsten Saisonwechsel, "aus" = v1 fuer neue Saisons,

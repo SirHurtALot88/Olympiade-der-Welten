@@ -1,0 +1,89 @@
+# Lange Disziplinen kürzen: Basketball, Gewichtheben, Hatz (Hockey offen), 30.11.
+
+Auftrag (Chris, 30.11.): ein Match dauert 3 bis 5 Minuten, Ziel etwa 4, gemessen bei k=6; „Mach mal 4 statt 6 Minuten, sonst sind die Viertel im
+Basketball auch super lang und man spult doch vor.“ Die Abspielgeschwindigkeit bleibt überall gleich: gekürzt wird der Inhalt, nie über einen
+Abspielfaktor (`ZEIT_DEHNUNG` je Disziplin ist unverändert). Messgrundlage: `docs/design/spieldauer-alle-formate-30-11.md`.
+
+## 1. Was gebaut ist
+
+Ein gemeinsamer Stempel `seasonState.spielzeitRegel = { seasonId, regel: "alt" | "kurz" }` (`lib/resolve/spielzeit-regel.ts`, Abfrage nur über
+`spielzeitRegelFuer`). Neues Spiel ab Saison 1 „kurz“, laufender Spielstand ab dem nächsten Saisonwechsel (die begonnene Saison spielt „alt“ zu Ende,
+gebuchte Spieltage bleiben). Rückweg `OLY_SPIELZEIT=alt`, Notbremse `aus-sofort`, nur auf dem Server (`NEXT_PUBLIC_`-Spiegel für den Browser).
+Die Regel reist im Kader-Umschlag als `formatByDisciplineId.spielzeit` zu Host, Chromium-Runner und Node-Motor und steht im Eingabe-Hash
+(nur Hockey, Basketball, Gewichtheben, Spurt). Messhebel im Motor: `window.__arena.spielzeit("alt"|"kurz"|{…}|null)`, Messskripte `--spielzeit=`.
+
+| Disziplin | alt | kurz | Wirkung |
+|---|---|---|---|
+| Basketball | 4 Viertel zu 90 Sim-s | 4 Viertel zu 60 Sim-s | Viertel kürzer, vier bleiben |
+| Gewichtheben (Hantel) | 3 Versuche je Übung | 2 Versuche je Übung: Eröffnung und Entscheidungsversuch | Gewichtsweg des alten dritten Versuchs in einem Sprung, Duellreaktion bleibt, Quote des alten zweiten Versuchs (`hebenFinalStufe` 1); die Schicht (Sandsack) ist unberührt |
+| Spurt-Hatz | Wellen zu 12 s, je 2 scheiden aus, 3 s Neuordnung | eine Zwischenwelle scheidet alle bis auf vier aus, dann die Finalwelle; Wellen zu 11 s, 2,5 s Neuordnung | die Streckenspanne des Rennens sinkt im Verhältnis der Renndauern (`HATZ_SPANNE`), die Figuren laufen nicht schneller als vorher |
+| Hockey | 3 Drittel zu 80 Sim-s | **unverändert (offen)** | siehe Abschnitt 4 |
+
+## 2. Dauer bei 1x (Wanduhr/Sechzigstel, Median der Saaten 1/7/42; `scripts/miss-spieldauer-gebucht.mjs`)
+
+| Disziplin | k=2 / 3 / 4 / 5 / 6 vorher | k=2 / 3 / 4 / 5 / 6 nachher | Wand k=6 nachher |
+|---|---|---|---:|
+| Basketball | 370 / 360 / 366 / 350 / 358 | 250 / 238 / 242 / 244 / 242 | 244 s |
+| Gewichtheben | 144 / 218 / 294 / 368 / 442 | 94 / 144 / 194 / 244 / 294 | 292 s |
+| Spurt-Hatz | 134 / 302 / 470 / 636 / 804 | 124 / 274 / 274 / 274 / 274 | siehe Tabelle unten |
+| Hockey | 484 (alle k) | 484 (alle k, offen) | |
+
+Gewichtheben k=6 liegt mit 292 s knapp über dem Wunschband 220 bis 280 s, aber unter 300 s (Chris: 3 bis 5 Minuten). Weniger als zwei Versuche je Übung gäbe
+es nicht (Eröffnung und Entscheidungsversuch). Kleineres k ist kürzer und wird nicht gestreckt (k=2: 94 s).
+
+## 3. Abnahme (rho je Spiel, Median der Kader-Familie, `OLY_FORM_MODUS=echt`, 24 Spiele; Pp nach `messe-arena-einfluss.mjs`, n=48, zwei Saatstämme)
+
+| Disziplin | rho vorher | rho nachher | Saison vorher → nachher | Pp vorher | Pp nachher |
+|---|---:|---:|---|---|---|
+| Basketball | 0,853 | 0,833 | 0,895 → 0,874 | 14,3 / 18,6 | PP_BASKETBALL |
+| Gewichtheben | 0,887 | 0,887 | 0,930 → 0,937 | 7,9 / 5,2 | 11,7 / 13,7 |
+| Spurt-Hatz | 0,823 | HATZ_RHO | | 22,5 bis 26,1 | HATZ_PP |
+| Hockey | 0,815 | (unverändert) | | 17,3 / 19,9 | |
+
+Wie das Gewichtheben zum Ziel kam: mit der Erfolgsquote des alten dritten Versuchs auch im Entscheidungsversuch fiel rho auf 0,775 (Saison 0,916); das Rezept ist
+dann zu würfellastig (zwei Versuche, einer davon mit 0,59). Mit der Quote des alten zweiten Versuchs (0,79 plus Technik/Nerven) bleibt rho bei 0,887 (Spannweite 0,089).
+Gemessen wurde zusätzlich die Dehnung des Sprungs (Exponent 0,5: 0,777, kein Gewinn). Die Validität war also der Hebel, nicht die Uhr.
+
+## 4. Hockey: offen, weil rho unter die Mindestschranke fällt
+
+Die Drittel von 80 auf 40 bis 52 Sim-s zu kürzen (Dauer dann 244 bis 284 s) drückt rho unter 0,75 (n=48, Median der Kader-Familie):
+
+| Drittel (Sim-s) | Dauer k=6 | rho je Spiel | Saison | nur Feldspieler |
+|---|---:|---:|---:|---:|
+| 80 (alt) | 484 s | 0,795 | 0,860 | 0,790 |
+| 64 | ~390 s | 0,776 | 0,909 | 0,758 |
+| 52 | ~320 s | 0,714 | 0,839 | 0,752 |
+| 40 | ~250 s | 0,715 | 0,839 | 0,685 |
+
+Die Schussuhr (8 auf 6 bzw. 5 s) ändert rho nicht (0,733 → 0,733). Wer es ins Band bringen will, braucht Validität (Rezept, Torwart-Wert, xG-Anteil am
+Imp), nicht Spielzeit; ein schnellerer Abspielfaktor (ZEIT_DEHNUNG.hockey 2 auf etwa 1,5) wäre die andere Hälfte der Lösung und ist ausdrücklich nicht freigegeben. Bis dahin
+bleibt `hockeyDauer` in der Regel „kurz“ auf 80 (Hebel vorhanden: `--spielzeit={"hockeyDauer":N}`).
+
+## 5. Fingerabdruck
+
+`env -u NODE_OPTIONS node scripts/pruefe-wertung-fingerabdruck.mjs --node`: GESAMT `14f05085891d` → `2943890d5b9b` (93 Einträge). Es bewegen sich nur
+`spiele basketball|gewichtheben 1|7|42`, `spiele spurt/hatz 1|7|42` und `spieleBuehneHeben gewichtheben 1|7|42`; `spiele hockey` ist byte-gleich. Die alte Spielzeit steht als
+`SPIELZEIT-ALT adac32a8d9b9` (15 Zeilen, je Zeile der frühere Wert) außerhalb von GESAMT. Die geschützten Gruppen älterer Regeln (HOCKEY-TORWART-ALT, BASKETBALL-PUSTE-ALT,
+BASKETBALL-DEFENSE-ALT, HOCKEY-ROLLEN-ALT, EIN-MASS-ALT, WERTUNGSMODUS-ANDERS) rechnen mit der alten Spielzeit und behalten ihre Summen.
+
+## 6. Offen
+
+- **Hockey** (Abschnitt 4).
+- **PP-Anker (C2) und E1-Anker für Basketball und Gewichtheben in „kurz“ sind nicht neu gezogen.** Es gelten die bisherigen Anker; die Rohwerte von Basketball
+  (Punkte je Spiel etwa −30 %) liegen niedriger, die Top-Spieler-PP also etwas unter 5. Vorgehen wie `docs/design/basketball-puste-22-11.md` Abschnitt 5: Variante
+  `spielzeitAlt` (Anker, Referenz) in `pp-skala.ts`/`ergebnis-skala.ts`/`arena-pp-referenz.ts` anlegen (`spielzeitAnkerVariante` liefert sie schon), neue Anker mit
+  `miss-basketball-anker-proxy.mjs`-Muster ziehen. Gewichtheben: kg-Verteilung praktisch gleich, Anker voraussichtlich ausreichend.
+- Abgleich im echten Spiel (Dev-Server auf einer Spielstand-Kopie) fehlt; die Bildfolge läuft über die Arena-Seite (`scripts/pruefe-spielzeit-bildfolge.mjs`), Ergebnis unten.
+
+## 7. Bildfolge und automatische Prüfung
+
+BILDFOLGE_ERGEBNIS
+
+## 8. Reproduzieren
+
+    OLY_FORM_MODUS=echt env -u NODE_OPTIONS node scripts/miss-alle-disziplinen.mjs --node 24 basketball gewichtheben   (alt: --spielzeit=alt)
+    OLY_FORM_MODUS=echt env -u NODE_OPTIONS node scripts/messe-arena-einfluss.mjs gewichtheben 48 --node [--saat-versatz=10000000]
+    flock /tmp/oly-aufnahme.lock node scripts/miss-spieldauer-gebucht.mjs basketball gewichtheben spurt-hatz --uhr-k=6
+    env -u NODE_OPTIONS node scripts/pruefe-wertung-fingerabdruck.mjs --node
+    flock /tmp/oly-aufnahme.lock node scripts/pruefe-spielzeit-bildfolge.mjs docs/design/lange-disziplinen-kuerzen-30-11 basketball,gewichtheben,spurt-hatz --gross
+    flock /tmp/oly-aufnahme.lock env OLY_FORM_MODUS=echt node scripts/miss-spurt-mischung.mjs 24 --je-format
