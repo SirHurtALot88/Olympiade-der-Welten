@@ -442,3 +442,33 @@ body:has(.oly-arena-buehne[data-voll="1"]) .foundation-action-feedback.is-toast 
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-team{
   flex-wrap:nowrap;white-space:nowrap;overflow:hidden;min-width:0}
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 #mdffaTeams .mdffa-name{overflow:hidden;text-overflow:ellipsis;min-width:0;margin:0}
+
+/* ===== VIERERGRUPPEN (Staffel, Takeshi; 29.11., docs/design/arena-pods-hud-29-11.md) =====
+   Die Teams standen dreimal im Bild: HUD-Zeile, Kacheln des Motors (#bahnPodLeiste) und Tafel auf der Leinwand (der Motor zeichnet sie im
+   HUD-Modus nicht mehr). Jetzt gibt es EINE Zeile im HUD: Platz, Name, Stand, "N im Ziel", Streckenbalken in der Teamfarbe. */
+.oly-hud-erlebnis .podt.mitbalken{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto auto;height:auto;gap:calc(.05*var(--r)) calc(.5*var(--r));
+  padding:calc(.3*var(--r)) calc(.6*var(--r)) calc(.35*var(--r));align-items:baseline;border-left:calc(.3*var(--r)) solid var(--pod-farbe,var(--linie))}
+.oly-hud-erlebnis .podt.mitbalken .pz{grid-column:1/-1;font-size:calc(.62*var(--r));letter-spacing:.1em;text-transform:uppercase;color:var(--leise);white-space:nowrap}
+.oly-hud-erlebnis .podt.mitbalken .pz em{font-style:normal;color:var(--gold);font-weight:700;margin-left:calc(.6*var(--r))}
+.oly-hud-erlebnis .podt.mitbalken .pb{grid-column:1/-1;display:block;height:calc(.28*var(--r));background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden;text-decoration:none}
+.oly-hud-erlebnis .podt.mitbalken .pb s{display:block;height:100%;background:var(--pod-farbe,var(--creme));text-decoration:none}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="bahn"] #p2 #bahnPodLeiste{display:none!important}
+/* Battlefield: Orte als Kaestchen, Lebende als Punkte und Respawn in der zweiten Zeile der EINEN Teamzeile (die Tafel im Bild entfaellt). */
+.oly-hud-erlebnis .podt.mitbalken .pz.bf{display:flex;align-items:center;gap:calc(.6*var(--r));text-transform:none;letter-spacing:.02em;font-size:calc(.72*var(--r))}
+.oly-hud-erlebnis .podt .orte{display:inline-flex;gap:calc(.2*var(--r));flex:none}
+.oly-hud-erlebnis .podt .orte i{display:inline-block;width:calc(.8*var(--r));height:calc(.8*var(--r));border:1px solid var(--pod-farbe,var(--creme));box-sizing:border-box;font:700 calc(.55*var(--r))/calc(.8*var(--r)) var(--zahl);text-align:center;color:var(--leise)}
+.oly-hud-erlebnis .podt .orte i.mein{background:var(--pod-farbe,var(--creme));color:#10131a}
+.oly-hud-erlebnis .podt .orte i.dopp{width:calc(1.6*var(--r))}
+.oly-hud-erlebnis .podt .orte i.gefahr{border-color:#ff5a4e;box-shadow:0 0 0 1px #ff5a4e}
+.oly-hud-erlebnis .podt .info{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tinte)}
+.oly-hud-erlebnis .podt .leb{display:inline-flex;gap:calc(.2*var(--r));flex:none}
+.oly-hud-erlebnis .podt .leb i{width:calc(.5*var(--r));height:calc(.5*var(--r));border-radius:50%;background:rgba(255,255,255,.22)}
+.oly-hud-erlebnis .podt .leb i.an{background:var(--pod-farbe,var(--creme))}
+.oly-hud-erlebnis .podt.raus{opacity:.55}
+/* Mittelfeld des Stands: lange Phasenzeile (Takeshi "läuft · Zeitlupe ×½ · 4-Team-Rennen · Burgpunkte · vorläufig") lief ueber den Rang und "live". */
+.oly-hud-erlebnis .mi{min-width:0;overflow:hidden}
+.oly-hud-erlebnis .mi small{max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:0 calc(.5*var(--r))}
+.oly-hud-erlebnis .podt.mitbalken:has(.leb){grid-template-columns:auto minmax(0,1fr) auto auto}
+.oly-hud-erlebnis .podt.mitbalken .leb{align-self:center}
+.oly-hud-erlebnis .podt.eigen{box-shadow:inset 0 calc(-.18*var(--r)) 0 rgba(255,255,255,.5)}
+.oly-hud-erlebnis .sbz.pod{grid-template-columns:minmax(0,1fr) auto calc(18*var(--r)) auto minmax(0,1fr)}
