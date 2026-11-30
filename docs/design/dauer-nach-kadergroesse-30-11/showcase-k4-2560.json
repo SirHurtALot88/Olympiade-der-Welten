@@ -1,0 +1,54 @@
+{
+ "disziplin": "showcase",
+ "viewport": "2560x1440",
+ "regel": null,
+ "k": 4,
+ "dauer": null,
+ "bilder": [
+  {
+   "name": "showcase-k4-2560-wechsel-0.jpg",
+   "t": 40.45,
+   "pause": true,
+   "zwischenstand": {
+    "titel": "Zwischenstand nach Runde 1 von 6",
+    "stand": "1488 : 1124",
+    "unter": "Gleich: Runde 2 · die Führenden treten zuletzt auf · Punkte · Team-Score",
+    "namen": [
+     "Vigilante Wranglers",
+     "Armageddon Aftermath"
+    ],
+    "seit": 40.01666666666568,
+    "bis": 43.61666666666568
+   },
+   "zeiger": 40,
+   "laenge": 240
+  },
+  {
+   "name": "showcase-k4-2560-wechsel-1.jpg",
+   "t": 41.65,
+   "pause": true,
+   "zwischenstand": {
+    "titel": "Zwischenstand nach Runde 1 von 6",
+    "stand": "1488 : 1124",
+    "unter": "Gleich: Runde 2 · die Führenden treten zuletzt auf · Punkte · Team-Score",
+    "namen": [
+     "Vigilante Wranglers",
+     "Armageddon Aftermath"
+    ],
+    "seit": 40.01666666666568,
+    "bis": 43.61666666666568
+   },
+   "zeiger": 40,
+   "laenge": 240
+  },
+  {
+   "name": "showcase-k4-2560-block2-0.jpg",
+   "t": 44.55,
+   "pause": false,
+   "zwischenstand": null,
+   "zeiger": 42,
+   "laenge": 240
+  }
+ ],
+ "fehler": []
+}

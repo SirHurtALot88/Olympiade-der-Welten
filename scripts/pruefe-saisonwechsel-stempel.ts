@@ -65,6 +65,7 @@ import { wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { buehneInhaltFuer } from "@/lib/resolve/buehne-inhalt";
+import { dauerRegelFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { findLeagueMovementLog } from "@/lib/season/league-movement-service";
 import { getLeagueOf } from "@/lib/season/league-split";
 import { MATCHDAY_AUTO_RUN_CONFIRM_TOKEN, runLocalMatchdayAutoRun } from "@/lib/season/matchday-auto-run-service";
@@ -153,6 +154,8 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("showcaseFormat", "showcaseFormat", buehneInhaltFuer(gs, "showcase", md)),
     z("wettessenFormat", "wettessenFormat", buehneInhaltFuer(gs, "wettessen", md)),
     z("speedSchachFormat", "speedSchachFormat", buehneInhaltFuer(gs, "speed-schach", md)),
+    // DAUER NACH KADERGROESSE (30.11., lib/resolve/dauer-nach-kadergroesse.ts): ein Stempel fuer Showcase, Speed-Schach, Eiskunstlauf, Fechten, Tennis.
+    z("dauerRegel", "dauerRegel", dauerRegelFuer(gs, md)),
     {
       regel: "wirtschaftsRegeln.laufzeitForderung",
       roh: rohW ? `${kurz({ seasonId: rohW.seasonId })} ${String(rohW.laufzeitForderung ?? "–")}` : "–",

@@ -949,6 +949,13 @@ Zeitfahren nach der Punktesumme (fehlender Fahrer = 0, Zeiten nur Info), kein kg
 (Breaking). Stempel `seasonState.wertungEinMass` (`lib/resolve/wertung-ein-mass.ts`, Umschlag `formatByDisciplineId.einMass`): neues
 Spiel ab Saison 1, laufender Spielstand ab dem naechsten Spieltag (`OLY_WERTUNG_EIN_MASS_AB=saison` = erst naechste Saison), Rueckweg
 `OLY_WERTUNG_EIN_MASS=alt`. rho/Pp unveraendert (wert() bit-identisch). Fechten-E1-Anker nach Bahnen, alte unter `duellEinMassAlt`.
+**Stand 30.11. (Dauer nach Kadergroesse, `docs/design/dauer-nach-kadergroesse-30-11.md`): GESAMT 11d3f4334011 (93 Eintraege)**; gegenueber `14f05085891d`
+bewegen sich NUR `spiele showcase|eiskunstlauf|tennis|fechten` und `spieleBuehneDuell fechten|tennis` (Speed-Schach bleibt bei k=6 gleich, drei Partien);
+der Stand davor steht als `DAUER-ALT b387ed1c799b` (30 Zeilen) AUSSERHALB von GESAMT, `pruefe-wertung-fingerabdruck.mjs --node --dauer-alt` rechnet
+GESAMT wieder `14f05085891d`; alle anderen Schutzsummen unveraendert. Inhalt: Bloecke nach Kadergroesse k (Showcase 11/7/6/5/4, Speed-Schach 10/7/5/4/3,
+Eiskunstlauf 9/6/4/3/3, Fechten 8/5/4/3/2, Tennis 3/2/2x8/2x7/3x4), Zielband 180-300 s (Chris 30.11.). Stempel `seasonState.dauerRegel`
+(`lib/resolve/dauer-nach-kadergroesse.ts`), Rueckweg `OLY_DAUER_REGEL=alt`, **Vorgabe ohne Schalter bleibt "alt", bis die PP-/E1-Anker der neuen
+Blockzahlen abgeleitet sind**; Messhebel `window.__arena.dauerBloecke("alt")`. Offen: Breaking, I-Spy, TDM.
 **Stand 22.11. (Breaking Tag-Team-1v1, `docs/design/breaking-tagteam-22-11.md`): GESAMT fe1dc086d68d (75 Eintraege)**; gegenueber `ea36f666cc71`
 (Basketball-Puste) bewegen sich NUR `spiele breaking 1|7|42` (ed316124be88/0a689ade305e/c4bf3bd3603f -> 618a78380a90/9fcfb85a5f9a/ae3a91006f01); das alte Format (Gauntlet) steht
 als `BREAKING-GAUNTLET 031655024229` (3 Zeilen `spiele breaking/gauntlet`, bit-identisch zu den frueheren Breaking-Zeilen) AUSSERHALB von GESAMT, Rueckweg
