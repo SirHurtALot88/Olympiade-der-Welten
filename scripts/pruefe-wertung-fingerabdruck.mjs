@@ -376,7 +376,7 @@ try {
     // Regel (Ziel gleichverteilt, keine Orte) als `TDM-GEFECHT-ALT` -- muss die frueheren `spieleTdmGefecht`-Zeilen treffen. Dazu
     // erstmals das gebuchte Mini-DM-FFA (`miniDmFfaEvent`, vier Teams, k=4 und k=6): `MINI-DM-FFA` (neue Regel) und `MINI-DM-FFA-ALT`
     // (alte Regel) -- alles AUSSERHALB von GESAMT und als LETZTES gerechnet (`spiele mini-dm`/`disziplinProbe mini-dm` rechnen das alte 4-gegen-4).
-    const tdmGefechtAlt = [], miniDmFfa = [], miniDmFfaAlt = [];
+    const tdmGefechtAlt = [], miniDmFfa = [], miniDmFfaAlt = [], miniDmFfaEinzel = [];
     if (A.kampfRegel) {
       for (const s of SAATEN) {
         try { A.kampfRegel("alt"); tdmGefechtAlt.push([`spieleTdmGefecht/alt ${s}`, A.spieleTdmGefecht("tdm", s)]); }
@@ -400,6 +400,13 @@ try {
         try { A.kampfRegel("alt"); miniDmFfaAlt.push([`miniDmFfaEvent/alt k${k} ${s}`, mdffa(s, k)]); }
         catch (e) { miniDmFfaAlt.push([`miniDmFfaEvent/alt k${k} ${s}`, "FEHLER " + String(e)]); }
         finally { A.kampfRegel(null); }
+        // DAUER-REGEL "neu2" (01.12., docs/design/dauer-minidm-01-12.md): `MINI-DM-FFA` rechnet seitdem die langen Rollenrunden mit Finale (Motor-Vorgabe).
+        // Der Stand davor (Stufe "neu"/"alt", kurze Runden, kein Finale, Rueckweg OLY_DAUER_REGEL=neu) als `MINI-DM-FFA-EINZEL`: jede Zeile muss ihren frueheren Wert treffen.
+        if (A.dauerBloecke) {
+          try { A.dauerBloecke("neu"); miniDmFfaEinzel.push([`miniDmFfaEvent/einzel k${k} ${s}`, mdffa(s, k)]); }
+          catch (e) { miniDmFfaEinzel.push([`miniDmFfaEvent/einzel k${k} ${s}`, "FEHLER " + String(e)]); }
+          finally { A.dauerBloecke(DAUER_FEST); }
+        }
       }
     }
     // ZEITFAHREN-STRECKE (28.11., docs/design/zeitfahren-laenger-28-11.md): GESAMT rechnet die lange Strecke (Motor-Vorgabe "lang").
@@ -521,7 +528,7 @@ try {
       catch (e) { tdmEinzel.push(["disziplinProbe tdm/einzel", "FEHLER " + String(e)]); }
       finally { A.dauerBloecke(DAUER_FEST); }
     }
-    return { tdmEinzel, spielzeitAlt, dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, defenseAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kursAlt, kursLang, inhaltAlt, routeKurz };
+    return { tdmEinzel, spielzeitAlt, dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, miniDmFfaEinzel, torwartAlt, pusteAlt, defenseAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kursAlt, kursLang, inhaltAlt, routeKurz };
   }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG, DAUER_FEST });
   for (const [name, wert] of ergebnis.aus) console.log(`${h(wert)}  ${name}`);
   console.log(`GESAMT ${h(ergebnis.aus)} (${ergebnis.aus.length} Eintraege)`);
@@ -565,6 +572,8 @@ try {
   if (ergebnis.miniDmFfa?.length) console.log(`MINI-DM-FFA ${h(ergebnis.miniDmFfa)} (${ergebnis.miniDmFfa.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.miniDmFfaAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.miniDmFfaAlt?.length) console.log(`MINI-DM-FFA-ALT ${h(ergebnis.miniDmFfaAlt)} (${ergebnis.miniDmFfaAlt.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.miniDmFfaEinzel || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.miniDmFfaEinzel?.length) console.log(`MINI-DM-FFA-EINZEL ${h(ergebnis.miniDmFfaEinzel)} (${ergebnis.miniDmFfaEinzel.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.streckeAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.streckeAlt?.length) console.log(`ZEITFAHREN-STRECKE-ALT ${h(ergebnis.streckeAlt)} (${ergebnis.streckeAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.kursAlt || []) console.log(`${h(wert)}  ${name}`);

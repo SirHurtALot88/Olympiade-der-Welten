@@ -107,7 +107,7 @@ describe("TDM-Serie: Stempel (Stufe neu2)", () => {
 
   it("die Serie gibt es nur in neu2 und mit der neuen Kampf-Regel; Anker-Variante und Faktor folgen", () => {
     delete process.env.OLY_DAUER_REGEL;
-    expect([...DAUER_NEU2_DISZIPLINEN]).toEqual(["tdm"]);
+    expect([...DAUER_NEU2_DISZIPLINEN]).toEqual(["tdm", "mini-dm"]);
     const neu2 = battleSave("season-1", [], { seasonId: "season-1", regel: "neu2" }, "neu");
     expect(dauerWirksam(neu2, "tdm")).toBe(true);
     expect(dauerAnkerVariante(neu2, "tdm")).toBe("serie");
@@ -121,7 +121,8 @@ describe("TDM-Serie: Stempel (Stufe neu2)", () => {
     expect(dauerWirksam(battleSave("season-1", [], { seasonId: "season-1", regel: "neu2" }, "alt"), "tdm")).toBe(false);
     // Andere Disziplinen sind von der Stufe nicht betroffen.
     expect(dauerWirksam(neu2, "hockey")).toBe(false);
-    expect(dauerWirksam(neu2, "mini-dm")).toBe(false);
+    // Mini-DM hat seit dem 01.12. (Finale) dieselbe Stufe, s. tests/dauer-minidm-01-12.test.ts.
+    expect(dauerWirksam(neu2, "mini-dm")).toBe(true);
   });
 
   it("der Umschlag traegt die Regel fuer TDM (immer, damit der Motor nie auf seine Vorgabe fallen muss)", () => {

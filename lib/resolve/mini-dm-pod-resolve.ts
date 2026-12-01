@@ -447,6 +447,12 @@ export type MiniDmFfaPodRohdaten = {
   /** k = `playerCount` des Spielplan-Slots, 2..6 seit PR 1. */
   playerCount: number;
   runden: readonly MiniDmFfaRundeRohdaten[];
+  /**
+   * FINALE (Dauer-Regel "neu2", 01.12., docs/design/dauer-minidm-01-12.md): die besten zwei Teams nach den Rollenrunden spielen ein Duell, das NUR Platz 1 und 2
+   * entscheidet (Platz 3 und 4 bleiben nach den Rundenpunkten). Fehlt in "alt"/"neu". Wirkt nur, wenn beide Finalisten wirklich die zwei besten der Rollenrunden
+   * sind (sonst verworfen, Warnung `mini_dm_ffa_finale_verworfen`): das Finale ersetzt nie die Rundenpunkte der Teams, die nicht dabei waren.
+   */
+  finale?: { teamIds: readonly [string, string]; siegerTeamId: string };
 };
 
 /**
@@ -539,8 +545,9 @@ function sortierePodTeamsFfa(
   pod: Pick<MiniDmPod, "teamIds">,
   akkumulatoren: ReadonlyMap<string, MiniDmFfaTeamAkkumulator>,
   ppsScoreByTeamId: ReadonlyMap<string, number>,
-): Array<{ teamId: string; r: number; b: number; ppsScore: number }> {
-  return pod.teamIds
+  finale?: MiniDmFfaPodRohdaten["finale"],
+): { sortiert: Array<{ teamId: string; r: number; b: number; ppsScore: number }>; finaleAngewandt: boolean } {
+  const nachRunden = pod.teamIds
     .map((teamId) => {
       const akkumulator = akkumulatoren.get(teamId)!;
       return {
@@ -556,6 +563,17 @@ function sortierePodTeamsFfa(
       if (b.ppsScore !== a.ppsScore) return b.ppsScore - a.ppsScore;
       return a.teamId.localeCompare(b.teamId);
     });
+  // FINALE: gilt nur, wenn die zwei Finalisten genau die zwei besten der Rollenrunden sind; der Sieger ist Erster, der Verlierer Zweiter.
+  if (finale && nachRunden.length >= 2) {
+    const topZwei = new Set([nachRunden[0]!.teamId, nachRunden[1]!.teamId]);
+    const [fa, fb] = finale.teamIds;
+    const sieger = nachRunden.find((t) => t.teamId === finale.siegerTeamId);
+    const verlierer = nachRunden.find((t) => t.teamId === (finale.siegerTeamId === fa ? fb : fa));
+    if (topZwei.has(fa) && topZwei.has(fb) && fa !== fb && sieger && verlierer && (sieger.teamId === fa || sieger.teamId === fb)) {
+      return { sortiert: [sieger, verlierer, ...nachRunden.slice(2)], finaleAngewandt: true };
+    }
+  }
+  return { sortiert: nachRunden, finaleAngewandt: false };
 }
 
 type MiniDmFfaReferenzFeldgroesse = { m90?: number; spieler?: { p50: number; p995: number } };
@@ -666,7 +684,7 @@ export function berechneMiniDmFfaPodOverride(input: {
 
   const k = input.rohdaten.playerCount;
   const akkumulatoren = berechneMiniDmFfaRundenAkkumulation(input.pod, input.rohdaten);
-  const sortiertRoh = sortierePodTeamsFfa(input.pod, akkumulatoren, input.ppsScoreByTeamId);
+  const { sortiert: sortiertRoh, finaleAngewandt } = sortierePodTeamsFfa(input.pod, akkumulatoren, input.ppsScoreByTeamId, input.rohdaten.finale);
 
   const niveauReferenz = resolveNiveauReferenz("pps", input.disciplineId, input.playerCount);
   const margeReferenz = resolveMiniDmFfaMargeReferenz(k, input.kampfRegel ?? "neu");
@@ -706,6 +724,7 @@ export function berechneMiniDmFfaPodOverride(input: {
     const vorheriger = sortiertRoh[index - 1];
     const warnings: string[] = [];
     if (referenzFehlt) warnings.push(`mini_dm_ffa_referenz_fehlt:${k}`);
+    if (input.rohdaten.finale && !finaleAngewandt) warnings.push("mini_dm_ffa_finale_verworfen");
     if (!akkumulator.irgendTeilnahme) warnings.push("mini_dm_ffa_team_ohne_aufstellung");
     overrides.set(team.teamId, {
       teamId: team.teamId,

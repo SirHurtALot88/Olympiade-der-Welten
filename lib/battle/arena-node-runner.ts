@@ -387,7 +387,7 @@ export async function runMiniDmFfaPodFixturesNode(
         teams: pod.kaderJeTeam,
         seed: pod.seed,
         platzJeTeam: pod.platzJeTeam,
-        optionen: { ...(options.k != null ? { k: options.k } : {}), formSaat: pod.seed, kampf: pod.kampf },
+        optionen: { ...(options.k != null ? { k: options.k } : {}), formSaat: pod.seed, kampf: pod.kampf, dauer: pod.dauer },
       })),
     },
     options.nodeTimeoutMs ?? resolveArenaNodeTimeoutMs(),

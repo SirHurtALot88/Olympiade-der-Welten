@@ -19,7 +19,7 @@ import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
-import { dauerRegelFuer, istDauerDisziplin } from "@/lib/resolve/dauer-nach-kadergroesse";
+import { dauerRegelFuer, istDauerDisziplin, istDauerNeu2Disziplin } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { climbingRouteFuer } from "@/lib/resolve/climbing-route";
 import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
 import { istSpielzeitDisziplin, spielzeitRegelFuer } from "@/lib/resolve/spielzeit-regel";
@@ -177,8 +177,8 @@ export function berechneArenaEingabeHash(input: {
       ...(istSpielzeitDisziplin(input.disciplineId) ? { spielzeitRegel: spielzeitRegelFuer(input.gameState, input.matchdayId) } : {}),
       // DAUER NACH KADERGROESSE (30.11., lib/resolve/dauer-nach-kadergroesse.ts): nur die betroffenen Disziplinen; jede andere behaelt ihren Hash.
       ...(istDauerDisziplin(input.disciplineId) ? { dauerRegel: dauerRegelFuer(input.gameState, input.matchdayId) } : {}),
-      // BEST OF 3 (01.12.): TDM nur in der Stufe "neu2" (die Serie); in "alt"/"neu" rechnet TDM wie vorher und behaelt seinen Hash.
-      ...(input.disciplineId === "tdm" && dauerRegelFuer(input.gameState, input.matchdayId) === "neu2" ? { dauerRegel: "neu2" } : {}) }))
+      // BEST OF 3 (01.12.): TDM und Mini-DM nur in der Stufe "neu2" (Serie bzw. lange Runden mit Finale); in "alt"/"neu" rechnen sie wie vorher und behalten ihren Hash.
+      ...(istDauerNeu2Disziplin(input.disciplineId) && dauerRegelFuer(input.gameState, input.matchdayId) === "neu2" ? { dauerRegel: "neu2" } : {}) }))
     .digest("hex");
 }
 
