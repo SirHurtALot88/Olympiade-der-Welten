@@ -110,7 +110,26 @@ stamina), AUFBAU (spirit/stamina/speed/health). TODO Ergebnis.
 **Spielbild** (k=6, je Spiel, beide Teams, n=240): Tore 6,3 → 4,3 (je Team 2,2; nur gekürzt wären es 3,1), Schüsse 82 → 40, Fangquote 0,908 → 0,874 (die
 Schützen sind geschärft, PARADE nicht), Steals 18 → 11, Checks 11 → 6, Abpraller 71 → 34. Je Sim-Sekunde so dicht wie vorher, halb so lang.
 
-**Anker:** TODO.
+**Anker** (Muster `spielzeitAlt` vom 30.11.; `OLY_FORM_MODUS=echt node scripts/miss-spielzeit-anker-proxy.mjs hockey 48 400 2,3,4,5,6 --json=…`, dann
+`node scripts/schreibe-spielzeit-anker.mjs <json>`; beide Skripte kennen Hockey jetzt: Werte aus `disziplinProbe`, Torwart und Feldspieler in einem Topf wie
+unter der Regel „rollen“, Siegmarge = Tore aus der Rollen-Diagnose; die Sonde liest als Basis immer die Referenz der alten Spielzeit). Aus dem Motor abgeleitet,
+nicht aus Battle-Saves:
+
+| je Seite | Referenz iMittel / iKrass alt → kurz | rTop alt → kurz (neue Referenz) | rMed | Tor-Siegmarge (Median) |
+|---|---|---|---|---|
+| 2 | 34,42 / 88,66 → 21,48 / 60,46 | 5,16 → 5,26 | 1,50 → 1,49 | 7 → 4 (×0,57) |
+| 3 | 22,40 / 72,33 → 12,22 / 45,31 | 4,26 → 4,67 | 1,63 → 1,60 | 5 → 3 (×0,60) |
+| 4 | 12,63 / 44,81 → 6,73 / 32,02 | 5,62 → 5,13 | 1,63 → 1,58 | 4 → 3 (×0,75) |
+| 5 | 8,53 / 40,92 → 4,62 / 26,77 | 4,72 → 5,14 | 1,70 → 1,66 | 3 → 3 (×1,00) |
+| 6 | 6,84 / 42,56 → 3,75 / 30,68 | 4,61 → 4,72 | 1,66 → 1,62 | 4 → 3 (×0,75) |
+
+Mit der neuen Referenz liegt der Tagesbeste je Feldgröße wieder auf dem Stand von vorher (rTop −9 % bis +10 %), also um 5 PP (mit der alten Referenz wäre er
+auf 2,6–3,6 gefallen). Geschrieben: `hockey-pps-referenz.json` (`feldgroessen` = kurz, `feldgroessenSpielzeitAlt` = bisher), `pp-skala-kalibrierung.json`
+(`hockey` rTop 5,70 → 5,86, rMed 1,64 → 1,61, faktor 0,8532; `hockeySpielzeitAlt` = bisher), `ergebnis-skala-kalibrierung.json` (`hockey.duell` Margen-Knoten mal
+Verhältnis der Siegmarge je Feldgröße, Disziplin-weit ×0,73; `duellSpielzeitAlt` = bisher; Leistungs-Anker lP5/lP50/lP95 unverändert).
+Gewählt wird über `spielzeitAnkerVariante(gameState, "hockey", matchdayId)`: „spielzeitAlt“ nur für das Feldspiel der Regel „rollen“ mit der alten Spielzeit
+(`battle-mode-arena-team-points.ts`, `ArenaHudErlebnis.tsx`, E1-Kette in `legacy-matchday-resolve-engine.ts`, `arena-pp-referenz.ts`; der Torwart liest
+dort wie unter „rollen“ die Feldspieler-Referenz). Torwart-alt („alt“), Rollen-alt („neu“) und Shootout behalten ihre eigenen Anker.
 
 ## 6. Abnahme in der echten App
 
@@ -121,3 +140,16 @@ TODO.
 - **2 gegen 2** liegt mit 0,778 über der Mindestschranke, aber unter dem Ziel (heute 0,768). Ursache ist die Rollen-Schieflage der Defensiven im 2 gegen 2 (auch heute),
   nicht die Uhr.
 - Star in den ersten zwei: 73–75 % statt 80 % bei 80 Sim-s (Rang 1 dagegen 53–55 % statt 50 %).
+
+## 8. Stand beim Abbruch (Budget, 01.12. ~09:40) — NICHT mergefähig
+
+- **Pp des Pakets mit Torwart-Basis 10 (Commit 8f86f4a08): gepoolt 34,0** (Ströme 36,4 / 45,1 / 30,4; health +10,4, awareness +6,2, power −6,6) — über 25.
+  Ursache laut Teilwert-Sonde (`sondiere-hockey-subskill-einfluss.mjs --spielzeit=…`): PARADE-Gewinn 2,3 (sonst 0,1–0,4) — bei 40 Sim-s ist der Torwart
+  (Basis 10) doppelt so viel wert wie ein Feldspieler (5,0); +15 health/awareness macht den Zweitbesten zum Torwart (Torwartwahl nach PARADE im Rundlauf).
+- **Jetzt im Motor (dieser Commit): Schärfe 2,5, Torwart-Basis bei 5 Feldspielern 7,5.** Teilwert-Modell: PARADE-Gewinn 0,9–1,3, Modell-Pp ~25 (Modell lag beim
+  Vorgänger ×1,5 über der Messung). rho (miss-alle): k=6 0,797 (n=24) / 0,796 (n=48), k=2..5 0,758/0,783/0,844/0,850; Star Rang 1 45–49 %, erste zwei 75 %,
+  Paartreue ≥15 92,5 %. **Echte Pp-Messung dafür lief noch** (`/tmp/claude-0/hk/pp/mockups-paket4`, Saatversatz 0/1e7/2e7), nicht ausgewertet.
+- Offen bis zum Merge: Pp gepoolt (zwei Pools) für diesen Stand; Fingerabdruck neu (letzter gemessener Stand 8f86f4a08: GESAMT af219b5d62c3, nur `spiele hockey`);
+  Anker neu ableiten (die committeten Anker gehören zu Basis 10 / Schärfe 2); `disziplin-abnahme.json` + `HUD_RANGTREUE_JE_SPIEL` nachziehen; App-Abnahme
+  (Spielstand vorbereitet: Kopie `/tmp/claude-0/hk/app/kopie.sqlite`, Save `new-game-1796111987729-yd60bn`, Hockey k=6 an Spieltag 15 noch ungebucht;
+  `HK_SAVE_ID=… scripts/hockey-kuerzer-app-vorbereiten.ts`, dann `scripts/spielzeit-app-lauf.sh`). Abschnitte 2–5 oben beschreiben teils noch den Stand Basis 10 / Schärfe 2.

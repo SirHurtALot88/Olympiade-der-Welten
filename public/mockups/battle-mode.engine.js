@@ -10841,9 +10841,9 @@
   const SPIELZEIT_KONSTANTE=Object.freeze({
     alt:Object.freeze({regel:"alt", hockeySchussuhr:8, hebenFinalStufe:2, hockeyDauer:80, basketballDauer:90, hebenVersuche:3, hatzZwischenwellen:0, hatzWellenDauer:12, hatzNeuordnung:3}),
     kurz:Object.freeze({regel:"kurz", hatzW:Object.freeze({haupt:0.40, technik:0.14, wendig:0.06, wucht:0.02, robust:0.09, stehen:0.26}), hockeySchussuhr:8, hebenFinalStufe:1, hockeyDauer:40, basketballDauer:60, hebenVersuche:2, hatzZwischenwellen:1, hatzWellenDauer:11, hatzNeuordnung:2.5,
-      hk:Object.freeze({schaerfe:2, mitte:55, knie:0, unten:1, oben:115, ohne:Object.freeze(["LAUFTEMPO","AUSDAUER"]),
+      hk:Object.freeze({schaerfe:2.5, mitte:55, knie:0, unten:1, oben:115, ohne:Object.freeze(["LAUFTEMPO","AUSDAUER"]),
         nur:Object.freeze(["ABSCHLUSS","SCHUSS_FERN","TEAMGEIST","ABWEHR","AUFBAU"]),
-        wert:Object.freeze({punkte:0.75, xg:2.25, xa:1.5, fw:0.2, reb:0.2}), twBasisJe:Object.freeze({2:18, 3:14})})})
+        wert:Object.freeze({punkte:0.75, xg:2.25, xa:1.5, fw:0.2, reb:0.2}), twBasisJe:Object.freeze({2:18, 3:14, 5:7.5})})})
   });
   let SPIELZEIT_EXPLIZIT=null;
   function spielzeitRegel(){
@@ -12450,7 +12450,8 @@
       if(hkK&&hkK.schaerfe&&hkK.schaerfe!==1)hkSchaerfen(R2);
       // SUB-SKILL-SONDE (Hockey-Rollen Pp-Runde 28.11., nur Messung): hebt EINEN Sub-Skill eines benannten Spielers direkt an
       // (s. subskillEinflussVon). Ohne Sonde (null) kein Unterschied.
-      if(SKILL_HEBUNG&&SKILL_HEBUNG.wer===p.n&&R2[SKILL_HEBUNG.skill]!=null)R2[SKILL_HEBUNG.skill]=Math.min(99,R2[SKILL_HEBUNG.skill]+SKILL_HEBUNG.plus);
+      // HOCKEY KUERZER (01.12.): unter der Zweikampf-Schaerfe liegt die Obergrenze bei `hkK.oben` (sonst klebte die Sonde an 99).
+      if(SKILL_HEBUNG&&SKILL_HEBUNG.wer===p.n&&R2[SKILL_HEBUNG.skill]!=null)R2[SKILL_HEBUNG.skill]=Math.min(hkK&&hkK.oben>99?hkK.oben:99,R2[SKILL_HEBUNG.skill]+SKILL_HEBUNG.plus);
       // Positions-Modifier (Aufgabe 3, s. BASKETBALL_POS_MOD oben) — nur fuer Basketball
       // und nur, wenn ein Slot gesetzt ist (jede Seite bekommt einen, s. `sl` oben).
       if(feldspielDisc==="basketball"&&sl&&BASKETBALL_POS_MOD[sl]){
