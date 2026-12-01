@@ -12,7 +12,7 @@
 //   env -u NODE_OPTIONS OLY_FORM_MODUS=echt node scripts/miss-dauer-wert-faktor.mjs [spiele=24] [--schreibe]
 // ===================================================================================
 import { fileURLToPath } from "node:url";
-import { writeFileSync, existsSync } from "node:fs";
+import { writeFileSync, existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { ladeKaderFamilieAusDatei } from "./lib/rangtreue-messung.mjs";
 import { oeffneNodeSeite } from "./lib/node-arena-seite.mjs";
@@ -21,7 +21,13 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
 const SPIELE = Number(args.find((a) => !a.startsWith("--")) ?? 24);
 const SCHREIBE = args.includes("--schreibe");
-const DISZ = ["showcase", "speed-schach", "eiskunstlauf", "fechten", "tennis"];
+// 01.12. (docs/design/dauer-breaking-ispy-01-12.md): dazu i-spy, breaking (Tag-Team) und breaking-gauntlet. Fuer sie heisst "alt" die Regel "neu" (Stand 30.11.),
+// "neu" die Regel "neu2". `--nur=a,b` misst nur diese Schluessel und mischt sie in die vorhandene Datei (die anderen Eintraege bleiben unveraendert).
+const NUR_ARG = args.find((a) => a.startsWith("--nur="));
+const ALLE = ["showcase", "speed-schach", "eiskunstlauf", "fechten", "tennis", "i-spy", "breaking", "breaking-gauntlet"];
+const DISZ = NUR_ARG ? NUR_ARG.slice(6).split(",") : ALLE;
+const NEU2 = { "i-spy": 1, breaking: 1, "breaking-gauntlet": 1 };
+const DATEI = path.join(WURZEL, "data/generated/dauer-wert-faktor.json");
 const KS = [2, 3, 4, 5, 6];
 const fam = ladeKaderFamilieAusDatei(process.env.OLY_KADER_FAMILIE ?? path.join(WURZEL, "data/generated/kaderfamilie-live-save.json"));
 if (!fam) throw new Error("Kader-Familie fehlt");
@@ -31,9 +37,11 @@ if (process.env.OLY_FORM_MODUS) await seite.evaluate((m) => window.__arena.formM
 const quantil = (arr, p) => { const s = [...arr].sort((a, b) => a - b); const i = (s.length - 1) * p; const lo = Math.floor(i); return s[lo] + (s[Math.min(lo + 1, s.length - 1)] - s[lo]) * (i - lo); };
 const runde = (x) => Math.round(x * 1000) / 1000;
 
-async function messe(d, k, regel) {
-  return seite.evaluate(({ d, k, regel, n, familie }) => {
-    const A = window.__arena; A.dauerBloecke(regel);
+async function messe(schluessel, k, regelAlt) {
+  const d = schluessel === "breaking-gauntlet" ? "breaking" : schluessel;
+  const regel = NEU2[schluessel] ? (regelAlt === "alt" ? "neu" : "neu2") : regelAlt;
+  return seite.evaluate(({ d, k, regel, n, familie, gauntlet }) => {
+    const A = window.__arena; A.dauerBloecke(regel); if (gauntlet) A.breakingFormat("gauntlet");
     try {
       const x = A.disziplinProbe(d, { n, kaderFamilie: familie, jeSeite: k, seitenDiag: true });
       const alle = x.varianten ? x.varianten.flatMap((v) => v.spiele) : x.spiele;
@@ -41,11 +49,14 @@ async function messe(d, k, regel) {
         werte: alle.flatMap((s) => s.teilnehmer.map((t) => t.wert)),
         margen: alle.map((s) => Math.abs(s.seiten[0] - s.seiten[1])),
       };
-    } finally { A.dauerBloecke(null); }
-  }, { d, k, regel, n: SPIELE, familie: fam.familie });
+    } finally { A.dauerBloecke(null); if (gauntlet) A.breakingFormat(null); }
+  }, { d, k, regel, n: SPIELE, familie: fam.familie, gauntlet: schluessel === "breaking-gauntlet" });
 }
 
-const ergebnis = { gemessen: new Date().toISOString().slice(0, 10), spiele: SPIELE, kaderFamilie: fam.quelle, faktoren: {} };
+const ergebnis = NUR_ARG && existsSync(DATEI)
+  ? JSON.parse(readFileSync(DATEI, "utf8"))
+  : { gemessen: new Date().toISOString().slice(0, 10), spiele: SPIELE, kaderFamilie: fam.quelle, faktoren: {} };
+if (NUR_ARG) ergebnis.gemessen2 = new Date().toISOString().slice(0, 10);
 for (const d of DISZ) {
   ergebnis.faktoren[d] = {};
   for (const k of KS) {
@@ -64,6 +75,6 @@ for (const d of DISZ) {
 }
 seite.schliessen();
 if (SCHREIBE) {
-  writeFileSync(path.join(WURZEL, "data/generated/dauer-wert-faktor.json"), JSON.stringify(ergebnis, null, 1) + "\n");
+  writeFileSync(DATEI, JSON.stringify(ergebnis, null, 1) + "\n");
   console.log("geschrieben: data/generated/dauer-wert-faktor.json");
 }

@@ -32223,6 +32223,11 @@
   // nicht mehr Kaderlisten-Reihenfolge.
   // DAUER (01.12.): unter "neu2" laengere Duelle (HP 1000 statt 400), Notbremse mitgezogen.
   let gauntletEigeneGrenzen=null, gauntletAnzeigeRunde=0;
+  // ZWEI RUNDEN (01.12.): Lebende je Seite ueber alle Runden (Buchung) bzw. aus den schon gezeigten Runden (Anzeige). Mit einer Runde: Stand wie bisher.
+  const gauntletLebendeEnde=(s)=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.rausRunden&&u.rausRunden.length?u.rausRunden.filter(x=>!x).length:(u.raus?0:1)),0);
+  const gauntletGesamtEnde=(s)=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.rausRunden&&u.rausRunden.length?u.rausRunden.length:1),0);
+  const gauntletLebendeFrueher=(s,gebrochen)=>gauntletAnzeigeRunde<=0?0:TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>
+    a+(u.rausRunden||[]).slice(0,gauntletAnzeigeRunde).filter(x=>gebrochen?x:!x).length,0);
   const gauntletHpMax=()=>dauerRegel()==="neu2"?DAUER_BREAKING_GAUNTLET.hpMax:GAUNTLET_HP_MAX;
   // Die Skalen laufen mit der Duell-Laenge (HP-Faktor 900/400): Ermuedung und Geraete-Leiter strecken sich mit.
   const gauntletErmuedN=()=>dauerRegel()==="neu2"?Math.round(GAUNTLET_ERMUED_ANSCHLAEGE*DAUER_BREAKING_GAUNTLET.hpMax/GAUNTLET_HP_MAX):GAUNTLET_ERMUED_ANSCHLAEGE;
@@ -32234,7 +32239,7 @@
     const B=gegner.map(p=>TEILNEHMER.find(x=>x.side===1&&x.n===p.n)).filter(Boolean);
     for(const u of A.concat(B)){
       u.runden=[]; u.summe=0; u.aktuell=-1;
-      u.hpMax=gauntletHpMax(); u.hp=u.hpMax; u.raus=false;
+      u.hpMax=gauntletHpMax(); u.hp=u.hpMax; u.raus=false; u.rausRunden=[];
       u.bout=0; u.gegnerN=null;
     }
     // KETTENLEISTE (B1): feste Kampfreihenfolge je Team, rein strukturell (kein rr()) --
@@ -32303,7 +32308,7 @@
       // Endzustand rekonstruieren.
       ertragende.runden.push({punkte:r.punkte,ereignis:r.ereignis,
         gegnerN:peiniger.n,bout:ertragende.bout,hpVor,hpNach:ertragende.hp,hpMax:ertragende.hpMax,
-        stufe,familie:geraet.familie,provoziert,schaden,runde});
+        stufe,familie:geraet.familie,provoziert,schaden,...(RUNDEN>1?{runde}:{})});
       buehneQueue.push(ertragende);
       if(ertragende.hp<=0){
         ertragende.raus=true;
@@ -32327,6 +32332,7 @@
         ertragenderIstX=!ertragenderIstX;
       }
     }
+    for(const u of A.concat(B))u.rausRunden[runde]=!!u.raus;
     }
     if(RUNDEN>1){
       gauntletEigeneGrenzen=new Map();
@@ -32429,7 +32435,7 @@
     const alle=A.concat(B);
     for(const u of alle){
       u.runden=[]; u.summe=0; u.aktuell=-1;
-      u.hpMax=Math.round(TT.hpBasis+TT.hpNerven*u.NERVEN); u.hp=u.hpMax; u.raus=false;
+      u.hpMax=Math.round(TT.hpBasis+TT.hpNerven*u.NERVEN); u.hp=u.hpMax; u.raus=false; u.rausRunden=null;
       u.bout=0; u.gegnerN=null;
       ttSt.set(u,{einsaetze:0,gaenge:0,stand:0,erh:0});
     }
@@ -32920,8 +32926,9 @@
       buehneBlockPauseGedient=buehneZeiger; buehneBlockPauseBis=buehneT+BUEHNE_BLOCK_PAUSE;
       const gInfo=buehneBlockGrenzen.get(buehneZeiger);
       if(BB().schatzsuche&&gInfo)ispyHalleWechseln(gInfo.block);
-      if(BB().gauntlet&&gInfo&&gInfo.gauntlet)gauntletAnzeigeRunde=gInfo.block;
       buehneZwischenstandStarten(gInfo);
+      // Gauntlet: der Tafelstand (Lebende nach Runde k) ist gerechnet; erst jetzt zeigt die Buehne die naechste Runde (alle wieder bei vollen HP).
+      if(BB().gauntlet&&gInfo&&gInfo.gauntlet)gauntletAnzeigeRunde=gInfo.block;
     }
     if(buehneAkt<=0 && buehneZeiger<buehneQueue.length && buehneT>=buehneBlockPauseBis){
       // WETTESSEN: ALLE GLEICHZEITIG (Coney-Island-Tafel, S3, 23.09.). `buehneGruppenGroesse`
@@ -36294,7 +36301,7 @@
     const fertig=parHud
       ? (s)=>{ const sz=SANDSACK_PAR_SZENE; return sz&&sspAbschnitt(sz)!=="auftakt"?(sz.seiten[s]?sz.seiten[s].traeger.length:0):0; }
       : BB().gauntlet
-      ?(s)=>TEILNEHMER.filter(u=>u.side===s&&gauntletRausJetzt(u)).length
+      ?(s)=>gauntletLebendeFrueher(s,true)+TEILNEHMER.filter(u=>u.side===s&&gauntletRausJetzt(u)).length
       // WETTESSEN (Uebersichts-Paket 03.11., PR 1, Befund 1.2 Punkt 1): "0 am Tisch" zaehlte die
       // FERTIGEN Esser, die bis Minute 10 immer 0 sind -- der Zuschauer las "niemand am Tisch",
       // waehrend sechs sassen. Alle essen gleichzeitig, also zaehlt, wer sitzt.
@@ -36366,7 +36373,7 @@
       // `u.raus` (das steht am Ende von baueGauntlet() schon auf dem FERTIGEN Endstand der
       // ganzen Kette -- ungegated wuerde die Anzeige das Endergebnis zeigen, bevor auch nur
       // ein Ticker-Zug gelaufen ist, s. gauntletRausJetzt()-Kommentar).
-      const alive=(s)=>TEILNEHMER.filter(u=>u.side===s&&!gauntletRausJetzt(u)).length;
+      const alive=(s)=>gauntletLebendeFrueher(s,false)+TEILNEHMER.filter(u=>u.side===s&&!gauntletRausJetzt(u)).length;
       document.getElementById("score").textContent=alive(0)+" : "+alive(1);
     } else if(BB().wettessen){
       // W-B1 (Broadcast-Optik Buehne-Auftritt 27.09.), KONSISTENZ: derselbe stetig
@@ -69802,7 +69809,7 @@
       const a=bretter(0),b=bretter(1); return {a,b,text:fmtBrettpunkte(a)+" : "+fmtBrettpunkte(b)};
     }
     if(art.gauntlet){
-      const alive=(s)=>TEILNEHMER.filter(u=>u.side===s&&!gauntletRausJetzt(u)).length;
+      const alive=(s)=>gauntletLebendeFrueher(s,false)+TEILNEHMER.filter(u=>u.side===s&&!gauntletRausJetzt(u)).length;
       const a=alive(0),b=alive(1); return {a,b,text:a+" : "+b};
     }
     const summe=(s)=>TEILNEHMER.filter(u=>u.side===s).reduce((acc,u)=>acc+u.summe,0);
@@ -75153,7 +75160,9 @@
   // drei Runden/Gaenge/Partien plus Zwischenstand-Pausen) richten sich nach der Warteschlange, sonst fehlte der Rest in u.summe.
   function buehneLaufGrenze(bd){
     const art=BUEHNE_ART[bd]; if(!art)return 120;
-    if(ttBauteAktiv&&bd==="breaking")return Math.max(120,buehneQueue.length*art.rundenDauer*1.1+5);
+    // DAUER (01.12.): Tafel-Pausen des Tag-Teams und die zweite Kette des Gauntlets zaehlen mit.
+    if(ttBauteAktiv&&bd==="breaking")return Math.max(120,buehneQueue.length*art.rundenDauer*1.1+(buehneBlockGrenzen?buehneBlockGrenzen.size:0)*BUEHNE_BLOCK_PAUSE+5);
+    if(bd==="breaking"&&gauntletRundenN()>1)return Math.max(120,buehneQueue.length*art.rundenDauer*1.1+(buehneBlockGrenzen?buehneBlockGrenzen.size:0)*BUEHNE_BLOCK_PAUSE+30);
     if(bnBloecke(art)>1)return Math.max(120,buehneQueue.length*art.rundenDauer*1.1
       +(buehneBlockGrenzen?buehneBlockGrenzen.size:0)*BUEHNE_BLOCK_PAUSE+30);
     return 120;
@@ -78260,13 +78269,13 @@
       const wert=M.wert();
       const namen=M.namen();
       const boxscore=namen.map(n=>({name:n,wert:wert[n]??0}));
-      const alive=(s)=>TEILNEHMER.filter(u=>u.side===s&&!u.raus).length;
+      const alive=(s)=>gauntletLebendeEnde(s);
       // EIN MASS (0b, 28.11.): der Rest-HP-Zuschlag bei der Notbremse (+0,5) war ein verdeckter Tiebreak -- die Arena zeigt
       // nur die Verbliebenen. Gleichstand bleibt Remis; Rueckweg "alt" mit Zuschlag.
       const seiten=ttBauteAktiv&&!einMassNeu()?[alive(0)+ttSeitenZusatz[0],alive(1)+ttSeitenZusatz[1]]:[alive(0),alive(1)];
       // ANZEIGE-ZAHL (21.11., Spieltagswertung): besiegte Gegner je Seite (Chris: Breaking zaehlt besiegte Gegner, nicht
       // 1 : 0). Seite A besiegt die ausgeschiedenen Spieler von B und umgekehrt. Nur Nachlese.
-      const gesamt=(s)=>TEILNEHMER.filter(u=>u.side===s).length;
+      const gesamt=(s)=>gauntletGesamtEnde(s);
       const anzeige={art:"besiegt",werte:[gesamt(1)-alive(1),gesamt(0)-alive(0)]};
       M.zurueck(g);
       return {disziplin:bd, seiten, boxscore, anzeige};

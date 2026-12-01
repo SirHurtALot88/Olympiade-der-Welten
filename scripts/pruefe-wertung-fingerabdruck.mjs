@@ -345,9 +345,18 @@ try {
     // stehen) muss die frueheren `spiele breaking`-Zeilen bitgleich treffen.
     const gauntletAlt = [];
     if (A.breakingFormat) for (const s of SAATEN) {
-      try { A.breakingFormat("gauntlet"); gauntletAlt.push([`spiele breaking/gauntlet ${s}`, A.spiele("breaking", s)]); }
+      // DAUER BREAKING/I-SPY (01.12.): der alte Gauntlet (eine Kette, HP 400) rechnet mit dauerBloecke("neu") -- Stand vor "neu2"; die Summe bleibt 031655024229.
+      try { A.breakingFormat("gauntlet"); A.dauerBloecke("neu"); gauntletAlt.push([`spiele breaking/gauntlet ${s}`, A.spiele("breaking", s)]); }
       catch (e) { gauntletAlt.push([`spiele breaking/gauntlet ${s}`, "FEHLER " + String(e)]); }
-      finally { A.breakingFormat(null); }
+      finally { A.breakingFormat(null); A.dauerBloecke(DAUER_ALT ? "alt" : null); }
+    }
+    // DAUER BREAKING/I-SPY (01.12., docs/design/dauer-breaking-ispy-01-12.md): der Gauntlet unter "neu2" (zwei Ketten, HP 450) als eigene Summe
+    // AUSSERHALB von GESAMT; GESAMT rechnet Breaking im Tag-Team.
+    const gauntletNeu2 = [];
+    if (A.breakingFormat) for (const s of SAATEN) {
+      try { A.breakingFormat("gauntlet"); A.dauerBloecke("neu2"); gauntletNeu2.push([`spiele breaking/gauntlet-neu2 ${s}`, A.spiele("breaking", s)]); }
+      catch (e) { gauntletNeu2.push([`spiele breaking/gauntlet-neu2 ${s}`, "FEHLER " + String(e)]); }
+      finally { A.breakingFormat(null); A.dauerBloecke(DAUER_ALT ? "alt" : null); }
     }
     // WERTUNGSMODUS TEAM / SOLO (28.11., docs/design/wertungsmodus-team-solo-28-11.md): GESAMT rechnet die HEUTIGE Zuordnung
     // (Motor-Vorgabe ohne Umschlag). Fuer jede Disziplin mit beiden Modi der GEBUCHTE Seitenstand im jeweils ANDEREN Modus
@@ -500,7 +509,18 @@ try {
         finally { A.dauerBloecke(DAUER_ALT ? "alt" : null); }
       }
     }
-    return { spielzeitAlt, dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, defenseAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kursAlt, kursLang, inhaltAlt, routeKurz };
+    // DAUER BREAKING/I-SPY (01.12.): Breaking (Tag-Team) und I-Spy mit dem Stand vor "neu2" (Regel "neu"): ein Kampf mit HP-Basis 200, eine Halle mit
+    // 32 Zuegen. `DAUER-NEU` AUSSERHALB von GESAMT; GESAMT rechnet beide mit "neu2".
+    const dauerNeu = [];
+    if (A.dauerBloecke) {
+      const zeilen = [["spiele breaking", (s) => A.spiele("breaking", s)], ["spieleBuehneGauntlet breaking", (s) => A.spieleBuehneGauntlet("breaking", s)], ["spiele i-spy", (s) => A.spiele("i-spy", s)]];
+      for (const [name, f] of zeilen) for (const s of SAATEN) {
+        try { A.dauerBloecke("neu"); dauerNeu.push([`${name}/dauer-neu ${s}`, f(s)]); }
+        catch (e) { dauerNeu.push([`${name}/dauer-neu ${s}`, "FEHLER " + String(e)]); }
+        finally { A.dauerBloecke(DAUER_ALT ? "alt" : null); }
+      }
+    }
+    return { dauerNeu, gauntletNeu2, spielzeitAlt, dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, defenseAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kursAlt, kursLang, inhaltAlt, routeKurz };
   }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG, DAUER_ALT });
   for (const [name, wert] of ergebnis.aus) console.log(`${h(wert)}  ${name}`);
   console.log(`GESAMT ${h(ergebnis.aus)} (${ergebnis.aus.length} Eintraege)`);
@@ -550,6 +570,10 @@ try {
   if (ergebnis.kursLang?.length) console.log(`TAKESHI-KURS-LANG ${h(ergebnis.kursLang)} (${ergebnis.kursLang.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.routeKurz || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.routeKurz?.length) console.log(`CLIMBING-ROUTE-KURZ ${h(ergebnis.routeKurz)} (${ergebnis.routeKurz.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.dauerNeu || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.dauerNeu?.length) console.log(`DAUER-NEU ${h(ergebnis.dauerNeu)} (${ergebnis.dauerNeu.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.gauntletNeu2 || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.gauntletNeu2?.length) console.log(`BREAKING-GAUNTLET-NEU2 ${h(ergebnis.gauntletNeu2)} (${ergebnis.gauntletNeu2.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.dauerAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.dauerAlt?.length) console.log(`DAUER-ALT ${h(ergebnis.dauerAlt)} (${ergebnis.dauerAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.inhaltAlt || []) console.log(`${h(wert)}  ${name}`);

@@ -6,13 +6,16 @@
  * die Blockzahl ist fuer jedes k die des vollen Kaders. Tabelle im Motor: `DAUER_BLOECKE`
  * (public/mockups/battle-mode.engine.js), hier gespiegelt; ein Waechter-Test vergleicht beide.
  *
- * ZWEI REGELN: "neu" Bloecke nach k, "alt" Stand vor dem 30.11. (bit-gleich, Fingerabdruck `DAUER-ALT`).
+ * DREI REGELN: "neu2" (Vorgabe seit 01.12.) = "neu" plus I-Spy (zwei Hallen) und Breaking (Tag-Team: mehr Umlaeufe bei weiter steigender Eskalation, Gauntlet: zwei Ketten,
+ * docs/design/dauer-breaking-ispy-01-12.md); "neu" = der Stand vom 30.11. (fuenf Disziplinen; Saisons, die so gestempelt sind, behalten ihn: gebuchte Spieltage
+ * bleiben unveraendert, Fingerabdruck `DAUER-NEU`); "alt" = Stand vor dem 30.11. (bit-gleich, Fingerabdruck `DAUER-ALT`).
  * EIN STEMPEL im Spielstand (`seasonState.dauerRegel`, `{ seasonId, regel }`), gesetzt beim Anlegen eines Spiels und beim Saisonwechsel
  * (`stempleDauerRegel`). Neues Spiel ab Saison 1, laufender Spielstand ab dem NAECHSTEN Saisonwechsel, gebuchte Spieltage behalten ihre
  * Regel. Host, Chromium-Runner und Node-Motor lesen `dauerRegelFuer()` und reichen sie im Kader-Umschlag als `formatByDisciplineId.dauer`.
  *
  * SCHALTER (nur Server; im Browser `NEXT_PUBLIC_OLY_DAUER_REGEL`):
- *   OLY_DAUER_REGEL nicht gesetzt | "neu" | "an"   neue Saisons mit Bloecken nach k (Vorgabe)
+ *   OLY_DAUER_REGEL nicht gesetzt | "neu2" | "an"  neue Saisons mit Bloecken nach k inkl. Breaking und I-Spy (Vorgabe)
+ *   "neu"                                          neue Saisons mit dem Stand vom 30.11. (fuenf Disziplinen)
  *   "alt" | "aus" | "0" | "false"                  neue Saisons wie vor dem 30.11.
  *   "aus-sofort"                                   Notbremse: jeder Rechenweg rechnet sofort "alt"
  *
@@ -20,21 +23,24 @@
  */
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
+import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import dauerWertFaktorJson from "@/data/generated/dauer-wert-faktor.json";
 
-export type DauerRegel = "alt" | "neu";
+export type DauerRegel = "alt" | "neu" | "neu2";
 export type DauerSchalter = DauerRegel | "aus-sofort";
 export type DauerStempel = { seasonId: string; regel: DauerRegel };
 
 /** Die Disziplinen, die ihre Blockzahl nach k richten (Spiegel von `DAUER_BLOECKE` im Motor). */
 export const DAUER_DISZIPLINEN = ["showcase", "speed-schach", "eiskunstlauf", "fechten", "tennis"] as const;
-export type DauerDisziplin = (typeof DAUER_DISZIPLINEN)[number];
+/** Dazu kommen unter der Regel "neu2" (01.12.) I-Spy (zwei Hallen) und Breaking (Tag-Team bzw. Gauntlet): eigene Kennung, weil sie nicht ueber Bloecke nach k laufen. */
+export const DAUER_DISZIPLINEN_NEU2 = [...DAUER_DISZIPLINEN, "i-spy", "breaking"] as const;
+export type DauerDisziplin = (typeof DAUER_DISZIPLINEN_NEU2)[number];
 
 /**
  * [Bloecke] bzw. [Bloecke, Durchgaenge je Block] -- fuer JEDE Kadergroesse dieselbe Zahl (Chris 30.11.: das Band gilt beim vollen Kader; mit
  * weniger Spielern ist ein Spiel entsprechend kuerzer und wird nicht gestreckt).
  */
-export const DAUER_BLOECKE: Readonly<Record<DauerDisziplin, readonly number[]>> = {
+export const DAUER_BLOECKE: Readonly<Record<(typeof DAUER_DISZIPLINEN)[number], readonly number[]>> = {
   showcase: [4],
   "speed-schach": [3],
   eiskunstlauf: [3],
@@ -42,22 +48,34 @@ export const DAUER_BLOECKE: Readonly<Record<DauerDisziplin, readonly number[]>> 
   tennis: [3, 4],
 };
 
+/** Regel "neu2" (01.12.): dieselbe Tabelle plus I-Spy mit zwei Hallen zu je 20 Zuegen (Spiegel von `DAUER_BLOECKE_NEU2` im Motor). Breaking hat keine Bloecke (s. Motor `DAUER_BREAKING_*`). */
+export const DAUER_BLOECKE_NEU2: Readonly<Record<string, readonly number[]>> = { ...DAUER_BLOECKE, "i-spy": [2, 20] };
+
+/** Gehoert die Disziplin zu irgendeiner Dauer-Regel (fuenf vom 30.11. oder I-Spy/Breaking vom 01.12.)? Fuer Umschlag, Hash und Anker. */
 export function istDauerDisziplin(d: string | null | undefined): d is DauerDisziplin {
-  return !!d && (DAUER_DISZIPLINEN as readonly string[]).includes(d);
+  return !!d && (DAUER_DISZIPLINEN_NEU2 as readonly string[]).includes(d);
+}
+
+/** Wirkt die Regel auf diese Disziplin? "neu" auf die fuenf vom 30.11., "neu2" auf alle sieben, "alt" auf keine. */
+export function dauerBetrifft(regel: DauerRegel, d: string | null | undefined): boolean {
+  if (!d || regel === "alt") return false;
+  if ((DAUER_DISZIPLINEN as readonly string[]).includes(d)) return true;
+  return regel === "neu2" && (d === "i-spy" || d === "breaking");
 }
 
 /**
  * Vorgabe ohne Schalter: "neu" (Chris 30.11.: 3 bis 5 Minuten, Ziel 4). Die PP-/E1-Anker lesen dazu die gemessenen Wert-Faktoren
  * (`dauerWertFaktor`, data/generated/dauer-wert-faktor.json, Skript scripts/miss-dauer-wert-faktor.mjs).
  */
-export const DAUER_REGEL_VORGABE: DauerRegel = "neu";
+export const DAUER_REGEL_VORGABE: DauerRegel = "neu2";
 
 function leseSchalter(wert: string | undefined): DauerSchalter | null {
   const w = (wert ?? "").trim().toLowerCase();
   if (w === "") return null;
   if (w === "aus-sofort") return "aus-sofort";
   if (w === "alt" || w === "aus" || w === "0" || w === "false" || w === "nein" || w === "off") return "alt";
-  return "neu";
+  if (w === "neu") return "neu";
+  return "neu2";
 }
 
 export function dauerSchalter(): DauerSchalter {
@@ -78,18 +96,25 @@ const saisonIdVon = (g: RegelQuelle): string | null => g?.seasonState?.seasonId 
 function gueltigerStempel(g: RegelQuelle): DauerStempel | null {
   const s = g?.seasonState?.dauerRegel;
   const id = saisonIdVon(g);
-  if (!s || !id || s.seasonId !== id || (s.regel !== "alt" && s.regel !== "neu")) return null;
+  if (!s || !id || s.seasonId !== id || (s.regel !== "alt" && s.regel !== "neu" && s.regel !== "neu2")) return null;
   return s;
 }
 
-/** Stempel nach dem Laden: ein gueltiger bleibt; neue Saison (nichts gewertet) -> Regel des Schalters; begonnene Saison ohne Stempel -> "alt". */
+/**
+ * Stempel nach dem Laden: ein gueltiger bleibt; neue Saison (nichts gewertet) -> Regel des Schalters; begonnene Saison ohne Stempel -> "alt".
+ * ERWEITERUNG 01.12. ("neu" -> "neu2"): eine Saison, die mit "neu" gestempelt wurde, behaelt "neu", sobald ein Spieltag gebucht ist (gebuchte Spieltage
+ * bleiben unveraendert, die Erweiterung greift ab dem naechsten Saisonwechsel); ohne gebuchten Spieltag zieht sie auf "neu2" nach.
+ */
 export function dauerStempelNachLaden(g: RegelQuelle, schalter: DauerSchalter = dauerSchalter()): DauerStempel | null {
   const seasonId = saisonIdVon(g);
   if (!seasonId) return null;
   const vorhanden = gueltigerStempel(g);
-  if (vorhanden) return vorhanden;
   const gebucht = (g?.seasonState?.matchdayResults ?? []).some((r) => r.seasonId === seasonId);
-  return { seasonId, regel: gebucht || schalter !== "neu" ? "alt" : "neu" };
+  if (vorhanden) {
+    if (vorhanden.regel === "neu" && !gebucht && schalter === "neu2") return { seasonId, regel: "neu2" };
+    return vorhanden;
+  }
+  return { seasonId, regel: gebucht || schalter === "alt" || schalter === "aus-sofort" ? "alt" : schalter };
 }
 
 type Stempelbar = Pick<GameState, "seasonState" | "season"> & { scenarioMeta?: { gameMode?: string | null } | null };
@@ -111,14 +136,14 @@ export function dauerRegelFuer(gameState: RegelQuelle, _matchdayId?: string | nu
   if (schalter === "aus-sofort") return "alt";
   const gueltig = gueltigerStempel(gameState);
   if (gueltig) return gueltig.regel;
-  if (gameState?.scenarioMeta?.gameMode !== "battle") return schalter === "neu" ? "neu" : "alt";
-  return dauerStempelNachLaden(gameState, schalter)?.regel ?? (schalter === "neu" ? "neu" : "alt");
+  if (gameState?.scenarioMeta?.gameMode !== "battle") return schalter;
+  return dauerStempelNachLaden(gameState, schalter)?.regel ?? schalter;
 }
 
 /** Bloecke (und ggf. Durchgaenge je Block) einer Disziplin nach der Regel; `null` bei "alt" oder fremder Disziplin. */
 export function dauerBloeckeFuer(regel: DauerRegel, d: string): readonly number[] | null {
-  if (regel !== "neu" || !istDauerDisziplin(d)) return null;
-  return DAUER_BLOECKE[d];
+  if (regel === "alt") return null;
+  return (regel === "neu2" ? DAUER_BLOECKE_NEU2 : (DAUER_BLOECKE as Readonly<Record<string, readonly number[]>>))[d] ?? null;
 }
 
 /**
@@ -127,7 +152,7 @@ export function dauerBloeckeFuer(regel: DauerRegel, d: string): readonly number[
  */
 export function dauerWirksam(gameState: Parameters<typeof dauerRegelFuer>[0] & Parameters<typeof buehneInhaltFuer>[0], d: string | null | undefined, matchdayId?: string | null): boolean {
   if (!istDauerDisziplin(d)) return false;
-  if (dauerRegelFuer(gameState, matchdayId) !== "neu") return false;
+  if (!dauerBetrifft(dauerRegelFuer(gameState, matchdayId), d)) return false;
   return !(istBuehneInhaltDisziplin(d) && buehneInhaltFuer(gameState, d, matchdayId) === "alt");
 }
 
@@ -142,14 +167,23 @@ export type DauerWertFaktor = {
 };
 const FAKTOREN = (dauerWertFaktorJson as { faktoren: Record<string, Record<string, DauerWertFaktor>> }).faktoren;
 
+/**
+ * Schluessel der Faktoren-Tabelle: Disziplin, bei Breaking dazu das Format (Tag-Team = "breaking", Gauntlet = "breaking-gauntlet": eigene Referenz, eigene Anker).
+ * "alt" gilt hier fuer den Stand der Referenz (bei I-Spy/Breaking: die Regel "neu" vom 30.11.), "neu" fuer die Regel "neu2".
+ */
+export const DAUER_FAKTOR_SCHLUESSEL = [...DAUER_DISZIPLINEN, "i-spy", "breaking", "breaking-gauntlet"] as const;
+
 /** Die Faktoren, mit denen die Anker der alten Blockzahl auf die Blockzahl nach k skaliert werden; `null` = nichts zu skalieren. */
 export function dauerWertFaktor(d: string, k: number | null | undefined): DauerWertFaktor | null {
-  if (!istDauerDisziplin(d)) return null;
+  if (!(DAUER_FAKTOR_SCHLUESSEL as readonly string[]).includes(d)) return null;
   const kk = Math.max(2, Math.min(6, Math.round(k ?? 6) || 6));
   return FAKTOREN[d]?.[String(kk)] ?? null;
 }
 
-/** Wirksamer Faktor eines Spieltags (`null` bei Regel "alt"). E1-Margen skalieren nur dort, wo die Marge in Punkten steht (Showcase, Eiskunstlauf). */
+/**
+ * Wirksamer Faktor eines Spieltags (`null`, wo die Regel die Disziplin nicht betrifft). E1-Margen skalieren nur dort, wo die Marge in Punkten steht
+ * (Showcase, Eiskunstlauf, I-Spy) bzw. in Lebenden ueber mehrere Runden (Breaking-Gauntlet: zwei Ketten, die Marge waechst).
+ */
 export function dauerWertFaktorFuer(
   gameState: Parameters<typeof dauerWirksam>[0],
   d: string | null | undefined,
@@ -157,9 +191,10 @@ export function dauerWertFaktorFuer(
   matchdayId?: string | null,
 ): DauerWertFaktor | null {
   if (!d || !dauerWirksam(gameState, d, matchdayId)) return null;
-  const f = dauerWertFaktor(d, k);
+  const schluessel = d === "breaking" && breakingFormatFuer(gameState as Parameters<typeof breakingFormatFuer>[0], matchdayId) === "gauntlet" ? "breaking-gauntlet" : d;
+  const f = dauerWertFaktor(schluessel, k);
   if (!f) return null;
-  return d === "showcase" || d === "eiskunstlauf" ? f : { ...f, marge: 1 };
+  return schluessel === "showcase" || schluessel === "eiskunstlauf" || schluessel === "i-spy" || schluessel === "breaking-gauntlet" ? f : { ...f, marge: 1 };
 }
 
 /** Stueckweise lineare Abbildung `von` -> `nach` (beide aufsteigend); ausserhalb linear mit der Steigung des Randstuecks, nie unter 0. */
