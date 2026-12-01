@@ -45,7 +45,7 @@ export function KpiRow({ vm }: { vm: CockpitViewModel }) {
         tone="warn"
         value={gap.missingActive.toLocaleString("de-DE")}
         unit="Artikel"
-        sub={`${pct(gap.shareOfActive)} der ${gap.activeTotal.toLocaleString("de-DE")} aktiven · ${pct(gap.shareOfRevenue90)} des 90-T-Umsatzes (${eur(gap.revenue90Missing)})`}
+        sub={`${pct(gap.shareOfActive)} der ${gap.activeTotal.toLocaleString("de-DE")} aktiven · ${pct(gap.shareOfRevenue90)} des 90-T-Umsatzes (${eur(gap.revenue90Missing)})${gap.neverBoughtActive > 0 ? ` · ohne ${gap.neverBoughtActive.toLocaleString("de-DE")} noch nie eingekaufte` : ""}`}
       >
         <div className="ck-sub" style={{ marginTop: 8 }}>
           {gap.missingActiveWithSales90.toLocaleString("de-DE")} davon in 90 T verkauft — dort ist jede Marge eine Phantomzahl.

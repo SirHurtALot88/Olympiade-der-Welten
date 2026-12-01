@@ -90,3 +90,7 @@ Daraus:
 - eBay-Versandetiketten gibt es, aber sehr selten; das Porto kommt praktisch immer von der Deutschen Post.
 - Einkäufe 2026: **8.061 € bis 31.10.** bei 753 Belegen (Ø 10,71 € je Einkauf, 2025: 8,94 €).
 - Die eBay-Verkaufskosten enthalten das Shop-Abo (1.140 €). Modell (Provision + Anzeigen + Fixgebühr) plus Shop-Abo liegt 2024 und 2025 innerhalb von etwa einem Prozentpunkt (siehe Einstellungen, Karte „Betriebszahlen je Jahr“).
+
+## „Noch nie eingekauft“ ist nicht „EK fehlt“ (Chris, 01.12.2026)
+
+Ein Artikel ohne EK-Anhaltspunkt, der **nie verkauft** wurde und **keinen Bestand** hat, wurde schlicht noch nie eingekauft: es liegen keine Werte vor, das ist keine fehlende Eingabe. LEC zeigt ihn als „noch nie eingekauft“ (neutral, nicht gelb) und zählt ihn nicht als EK-Lücke (Kennzahl „EK fehlt“ im Cockpit, Empfehlung „EK pflegen“). Mit Bestand oder Verkauf bleibt es „EK fehlt“: die Ware war da, der Preis wurde nicht gepflegt. Code: `isNeverBought` (`viewModel.ts`), Zeilenfeld `neverBought`, Pille `statusPill`, Verteilung `nie_eingekauft`.

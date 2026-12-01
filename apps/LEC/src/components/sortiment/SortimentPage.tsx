@@ -27,7 +27,7 @@ import { KARTENART_FARBE, ORDNER, type Kartenart } from "@/lib/market/kartenart"
 import { BOARD_SORT_LABEL, findDuplicateGroups, sortBoard, type BoardSortKey } from "@/lib/dashboard/board";
 import { useColumnWidths, type ColumnDef } from "@/components/table/useColumnWidths";
 import { ResizableColgroup, ResizableThead, ResetColumnsButton } from "@/components/table/ResizableTable";
-import { MicroVelocity, Corridor, STATUS_PILL } from "@/components/dashboard/SortimentTable";
+import { MicroVelocity, Corridor, STATUS_PILL, statusPill } from "@/components/dashboard/SortimentTable";
 
 const WINDOW_ORDER: { key: SaleWindowKey; label: string }[] = [
   { key: "30", label: "30 T" },
@@ -691,7 +691,7 @@ export function SortimentPage({ rows, totalCount, activeCount, discontinuedCount
           </button>
         ))}
         <span className="fsep" />
-        <span className="flabel" title="Marge deines VK am eigenen EK (Billbee). „EK fehlt“ = ohne Einkaufspreis keine Rechnung möglich. Das Preis-Urteil oben (zu günstig / zu teuer) rechnet mit dem Marktwert.">
+        <span className="flabel" title="Marge deines VK am eigenen EK (Billbee). „EK fehlt“ = ohne Einkaufspreis keine Rechnung möglich. „Noch nie eingekauft“ (nie verkauft, kein Bestand) hat schlicht keine Werte. Das Preis-Urteil oben (zu günstig / zu teuer) rechnet mit dem Marktwert.">
           Marge am eigenen EK
         </span>
         {STATUS_ORDER.map((status) => (
@@ -935,7 +935,7 @@ export function SortimentPage({ rows, totalCount, activeCount, discontinuedCount
             />
             <tbody>
               {visible.map((row) => {
-                const pill = STATUS_PILL[row.priceStatus];
+                const pill = statusPill(row);
                 const w = row.windows[selectedWindow];
                 // Gleiche Vergleichsbasis wie der Ampel-Status: aktueller Listen-VK,
                 // Fallback realisierter Ø-VK, wenn kein Artikelstamm-Preis vorliegt.
