@@ -442,3 +442,32 @@ model PushSubscription {
   userAgent String?
   createdAt DateTime @default(now())
 }
+
+/// Echte EÜR je Monat (Lexoffice, Anlage EÜR), Basis Betriebseinnahmen. Grundlage des Forecasts (Reiter "Forecast", 01.12.2026).
+/// `gebuehren` = Zeile 60 (übrige Betriebsausgaben inkl. eBay-Gebühren), `betriebskosten` = alle übrigen Zeilen ohne Waren (Z27) und Zeile 60.
+model EuerMonat {
+  id             String   @id @default(cuid())
+  jahr           Int
+  /// 0 = Januar ... 11 = Dezember
+  monat          Int
+  umsatz         Float
+  wareneinkauf   Float
+  gebuehren      Float
+  betriebskosten Float
+  /// "ist" (echte EÜR), "vorlaeufig" (Auszahlungen + eBay-Kosten), "abgeleitet" (aus der Jahressumme)
+  status         String   @default("ist")
+  notiz          String?
+  updatedAt      DateTime @updatedAt
+
+  @@unique([jahr, monat])
+}
+
+/// Forecast-Szenario: Stellschrauben und Anpassungen als JSON, dazu das festgeschriebene Budget (JSON je Jahr).
+model ForecastSzenario {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  settings    String
+  adjustments String
+  budget      String?
+  updatedAt   DateTime @updatedAt
+}

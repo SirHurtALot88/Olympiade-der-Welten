@@ -1,6 +1,8 @@
 # LEC Forecast: Konzept und Mockup (01.12.2026)
 
-Mockup (klickbar, rechnet live): `mockups/forecast-01-12.html`. Aufnahmen: `abgleich-01-12/forecast-1920.png`, `forecast-2560.png`, `forecast-2027.png`, `forecast-mobil.png`. Daten: `daten/euer-2025-2026.json`. **Noch nicht gebaut**, erst nach Chris' OK zum Mockup.
+Mockup (klickbar, rechnet live): `mockups/forecast-01-12.html`. Aufnahmen: `abgleich-01-12/forecast-1920.png`, `forecast-2560.png`, `forecast-2027.png`, `forecast-mobil.png`. Daten: `daten/euer-2025-2026.json`.
+
+**Gebaut (01.12.2026, Chris: „bau das erstmal soweit“):** Reiter `/forecast`, Rechenmodell `src/lib/forecast/model.ts`, Warnungen `warnings.ts`, Speicher `store.ts` (Tabellen `EuerMonat`, `ForecastSzenario`), Schnittstellen `/api/forecast/szenario|budget|euer`. Das Budget kommt **nicht** aus dem Pandabudget (Chris: LEC-EÜR und Pandabudget sind verschiedene Dinge), sondern ist ein Vorschlag (Ziel nach Vorjahresmuster) oder der festgeschriebene Forecast. EÜR-Monate lassen sich auf der Seite von Hand eintragen; Import des Lexoffice-Exports und Schnittstelle folgen. Aufnahmen aus der App: `abgleich-01-12/app-forecast-*.png`.
 
 ## Ziel (Chris, 01.12.)
 Chris ist das Management: ein Dashboard, das Ist, Forecast (FC), Vorjahr (PY) und Budget zeigt, Stellschrauben zum Drehen hat, Werte per Anpassung absolut oder in Prozent verschiebt (der FC rechnet sich automatisch neu) und warnt, wenn das Ist vom FC oder vom PY abweicht.
