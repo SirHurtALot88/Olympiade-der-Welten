@@ -1,0 +1,26 @@
+# Forecast v2: schnell, mit dem Daumen, Jahr → Quartal → Monat (01.12.2026)
+
+Anlass (Chris, 01.12.): „Ich will, dass es wirklich eingängig ist, dass er mit ein paar Klicks erledigt ist, dass ich das vielleicht sogar vom Handy aus machen kann und dann relativ schnell sehen kann, wie sich die Werte ändern, dass man eine Jahresübersicht hat, die man auf Quartale und Monate ausklappen kann. […] Es muss komfortabel zu handhaben sein, weil man es sonst nicht benutzt.“
+
+Mockup (klickbar): `mockups/forecast-v2-01-12.html`. Aufnahmen: `abgleich-01-12/forecast-v2-mobil-2.png`, `forecast-v2-mobil-3.png`, `forecast-v2-1920.png`. Der gebaute Reiter (#1835) ist die technische Grundlage, v2 ändert nur die Bedienung.
+
+## Was gängige Werkzeuge und Fachquellen tun
+- **Wenige Treiber statt vieler Regler.** Treiberbasierte Forecasts leben von einer kleinen Zahl messbarer Annahmen; dadurch lassen sich Szenarien schnell durchspielen ([Jirav](https://www.jirav.com/blog/what-is-driver-based-modeling), [insightsoftware](https://www.insightsoftware.com/blog/driver-based-forecasting-how-to-build-reliable-data-driven-forecasts/), [Software Advice](https://www.softwareadvice.com/resources/driver-based-revenue-forecasting)). Folge für LEC: drei Hebel je Jahr sichtbar, der Rest unter „Mehr Hebel“.
+- **Szenarien als Schalter.** Float, Jirav und Fathom werben mit „Was wäre wenn“-Szenarien auf Treibern, Fathom in Monats-, Quartals- und Jahresschritten ([Float bei GetApp](https://www.getapp.com/finance-accounting-software/a/float-cash-flow), [Fathom](https://www.fathomhq.com/blog/the-best-cash-flow-forecasting-software)). Folge: drei Voreinstellungen „Vorsichtig / Plan / Ehrgeizig“ mit einem Tipp.
+- **Oben zusammenfassen, darunter aufklappen.** Dashboards für Plan gegen Ist zeigen erst die Antwort und bieten Details einen Klick tiefer, typisch Jahr → Quartal → Monat ([FanRuan](https://fanruan.com/en/blog/p-l-dashboard), [Qlik Community](https://community.qlik.com/t5/Visualization-and-Usability/Finance-Dashboard-Visualisations-What-Are-Your-Go-To-Charts-in/td-p/2514781)). Folge: Jahresübersicht als aufklappbarer Baum.
+- **Abweichung lesbar machen.** (Ist − Plan) / Plan, grün günstig, rot ungünstig, nur Kennzahlen zeigen, die eine Entscheidung tragen ([Metabase](https://www.metabase.com/dashboards/budget-vs-actuals), [Power-BI-Hinweise](https://dev.to/stephen_hawkins_08016935e/budget-vs-actual-analysis-using-power-bi-finance-dashboard-1c6)).
+- **Einschränkung:** Zur Handy-Bedienung dieser Werkzeuge habe ich keine belastbaren Quellen gefunden. Die Handy-Entscheidungen unten sind deshalb eigene Gestaltung, keine Übernahme.
+
+## Entscheidungen für LEC
+1. **Handy zuerst.** Eine Spalte, Daumenhöhe (44 px) für alle Tippflächen, feste Leiste unten („Zurück auf gespeichert“, „Als Budget festschreiben“). Auf dem Desktop zwei Spalten: links Hebel und Anpassungen, rechts Übersicht.
+2. **Kopfzeile bleibt sichtbar:** Umsatz und Ergebnis 2026, Umsatz 2027/28, Abweichung gegen gespeichert, Abstand zur 25.000-€-Schwelle. Jede Änderung zeigt dort sofort, was sie bewirkt.
+3. **Hebel mit + und −** statt Schieberegler (am Handy treffsicher). Unter jedem Hebel steht die Wirkung eines Schritts in Euro Ergebnis („+78 € Ergebnis 2027 je +1 Pkt“), damit man ohne Rechnen weiß, wo es sich lohnt.
+4. **Szenarien:** Vorsichtig, Plan, Ehrgeizig setzen die Hebel gebündelt.
+5. **Schnell-Anpassungen** sind Kacheln zum An- und Ausschalten (Nachbuchung der 27 Rechnungen, Einkauf −3 %, Urlaub im Dezember, Aktion Sommer, Preise +3 %). Eigene Anpassungen mit freiem Wert und Zeitraum bleiben als Zeile darunter („+ eigene“).
+6. **Jahresübersicht als Baum:** 2026, 2027 und 2028 als Zeilen, antippen klappt auf Quartale, noch einmal auf Monate; „Alles aufklappen“ für den Überblick. Handy: Umsatz und Ergebnis, ab 700 px zusätzlich Δ Vorjahr und Marge.
+7. **Warnungen** kompakt unter der Übersicht, die gelben und roten zuerst.
+
+## Offen
+- Soll v2 den heutigen Reiter ersetzen (Empfehlung) oder daneben liegen?
+- Sind die drei Hebel je Jahr richtig (Wachstum, Wareneinkauf-Quote, Gebühren und Übrige)?
+- Szenarien Vorsichtig und Ehrgeizig: Werte im Mockup sind Vorschläge (Wachstum 5 % / 12 %, Wareneinkauf-Quote 38 % / 34 %).
