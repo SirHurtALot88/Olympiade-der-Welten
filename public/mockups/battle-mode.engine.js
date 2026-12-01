@@ -10833,7 +10833,7 @@
   const SPIELZEIT_KONSTANTE=Object.freeze({
     alt:Object.freeze({regel:"alt", hockeySchussuhr:8, hebenFinalStufe:2, hockeyDauer:80, basketballDauer:90, hebenVersuche:3, hatzZwischenwellen:0, hatzWellenDauer:12, hatzNeuordnung:3}),
     kurz:Object.freeze({regel:"kurz", hatzW:Object.freeze({haupt:0.40, technik:0.14, wendig:0.06, wucht:0.02, robust:0.09, stehen:0.26}), hockeySchussuhr:8, hebenFinalStufe:1, hockeyDauer:40, basketballDauer:60, hebenVersuche:2, hatzZwischenwellen:1, hatzWellenDauer:11, hatzNeuordnung:2.5,
-      hk:Object.freeze({schaerfe:2, mitte:55, knie:0, ohne:Object.freeze(["LAUFTEMPO","AUSDAUER"]),
+      hk:Object.freeze({schaerfe:2, mitte:55, knie:0, unten:1, oben:115, ohne:Object.freeze(["LAUFTEMPO","AUSDAUER"]),
         wert:Object.freeze({punkte:0.75, xg:2.25, xa:1.5, fw:0.2, reb:0.2}), twBasisJe:Object.freeze({2:18, 3:14})})})
   });
   let SPIELZEIT_EXPLIZIT=null;
