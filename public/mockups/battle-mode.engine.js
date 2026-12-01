@@ -10841,6 +10841,7 @@
     alt:Object.freeze({regel:"alt", hockeySchussuhr:8, hebenFinalStufe:2, hockeyDauer:80, basketballDauer:90, hebenVersuche:3, hatzZwischenwellen:0, hatzWellenDauer:12, hatzNeuordnung:3}),
     kurz:Object.freeze({regel:"kurz", hatzW:Object.freeze({haupt:0.40, technik:0.14, wendig:0.06, wucht:0.02, robust:0.09, stehen:0.26}), hockeySchussuhr:8, hebenFinalStufe:1, hockeyDauer:40, basketballDauer:60, hebenVersuche:2, hatzZwischenwellen:1, hatzWellenDauer:11, hatzNeuordnung:2.5,
       hk:Object.freeze({schaerfe:2, mitte:55, knie:0, unten:1, oben:115, ohne:Object.freeze(["LAUFTEMPO","AUSDAUER"]),
+        nur:Object.freeze(["ABSCHLUSS","SCHUSS_FERN","TEAMGEIST","ABWEHR","AUFBAU"]),
         wert:Object.freeze({punkte:0.75, xg:2.25, xa:1.5, fw:0.2, reb:0.2}), twBasisJe:Object.freeze({2:18, 3:14})})})
   });
   let SPIELZEIT_EXPLIZIT=null;
@@ -13857,9 +13858,9 @@
   let hkK=null;
   // ZWEIKAMPF-SCHAERFE: die Teilwerte des Spiels um `mitte` gespreizt (Faktor `schaerfe`, weich begrenzt ueber `knie`), ausser `ohne`.
   function hkSchaerfen(R2){
-    const f=hkK.schaerfe, m=hkK.mitte, kn=hkK.knie||0, ohne=hkK.ohne||[];
+    const f=hkK.schaerfe, m=hkK.mitte, kn=hkK.knie||0, ohne=hkK.ohne||[], nur=hkK.nur||null;
     for(const k in R2){
-      if(ohne.indexOf(k)>=0||typeof R2[k]!=="number")continue;
+      if(ohne.indexOf(k)>=0||(nur&&nur.indexOf(k)<0)||typeof R2[k]!=="number")continue;
       const d=R2[k]-m;
       const v=kn>0?m+kn*Math.tanh(f*d/kn):m+f*d;
       R2[k]=Math.max(hkK.unten!=null?hkK.unten:1,Math.min(hkK.oben!=null?hkK.oben:99,Math.round(v)));

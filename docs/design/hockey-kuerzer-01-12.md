@@ -89,7 +89,25 @@ vorher 484 s), Shootout unverändert 244 s (k=6). `ZEIT_DEHNUNG.hockey` unverän
 **Spielbild** (k=6, je Spiel, beide Teams): Tore 6,3 → 3,6 (je Team 1,8), Schüsse 82 → 39, Fangquote 0,908 → 0,893, Steals 18 → 10, Checks 11 → 6, Rebounds 71 → 34.
 Je Sim-Sekunde ist das Spiel so dicht wie vorher; es dauert halb so lang. Die Schärfe hebt die Torquote leicht (3,1 → 3,6 Tore bei gleicher Schusszahl).
 
-**Anker** (Muster `spielzeitAlt`, `scripts/miss-spielzeit-anker-proxy.mjs hockey`, `scripts/schreibe-spielzeit-anker.mjs`): TODO.
+**Anker** (Muster `spielzeitAlt` vom 30.11.; `OLY_FORM_MODUS=echt node scripts/miss-spielzeit-anker-proxy.mjs hockey 48 400 2,3,4,5,6 --json=…`, dann
+`node scripts/schreibe-spielzeit-anker.mjs <json>`; beide Skripte kennen Hockey jetzt: Werte aus `disziplinProbe`, Torwart und Feldspieler in einem Topf wie
+unter der Regel „rollen“, Siegmarge = Tore aus der Rollen-Diagnose). Aus dem Motor abgeleitet, nicht aus Battle-Saves:
+
+| je Seite | Referenz iMittel / iKrass alt → kurz | rTop alt → kurz (neue Referenz) | rMed | Tor-Siegmarge (Median) |
+|---|---|---|---|---|
+| 2 | 34,42 / 88,66 → 21,91 / 62,90 | 5,16 → 5,02 | 1,50 → 1,49 | 7 → 4 (×0,57) |
+| 3 | 22,40 / 72,33 → 12,26 / 44,03 | 4,26 → 4,58 | 1,63 → 1,61 | 5 → 3 (×0,60) |
+| 4 | 12,63 / 44,81 → 6,70 / 31,25 | 5,62 → 5,46 | 1,63 → 1,58 | 4 → 2 (×0,50) |
+| 5 | 8,53 / 40,92 → 4,40 / 26,75 | 4,72 → 5,15 | 1,70 → 1,65 | 3 → 2 (×0,67) |
+| 6 | 6,84 / 42,56 → 3,55 / 28,22 | 4,61 → 4,64 | 1,66 → 1,63 | 4 → 3 (×0,75) |
+
+Mit der neuen Referenz liegt der Tagesbeste je Feldgröße wieder auf dem Stand von vorher (rTop −3 % bis +9 %), also um 5 PP (ohne neue Referenz wäre er auf
+3,0–3,7 gefallen). Geschrieben: `hockey-pps-referenz.json` (`feldgroessen` = kurz, `feldgroessenSpielzeitAlt` = bisher), `pp-skala-kalibrierung.json`
+(`hockey` rTop 5,70 → 5,84, rMed 1,64 → 1,61, faktor 0,8562; `hockeySpielzeitAlt` = bisher), `ergebnis-skala-kalibrierung.json` (`hockey.duell` Margen-Knoten mal
+Verhältnis der Siegmarge, im Mittel ×0,62; `duellSpielzeitAlt` = bisher; Leistungs-Anker lP5/lP50/lP95 unverändert).
+Gewählt wird über `spielzeitAnkerVariante(gameState, "hockey", matchdayId)`: „spielzeitAlt“ nur für das Feldspiel der Regel „rollen“ mit der alten Spielzeit
+(`battle-mode-arena-team-points.ts`, `ArenaHudErlebnis.tsx`, E1-Kette in `legacy-matchday-resolve-engine.ts`, `arena-pp-referenz.ts`; der Torwart liest
+dort wie unter „rollen“ die Feldspieler-Referenz). Torwart-alt („alt“), Rollen-alt („neu“) und Shootout behalten ihre eigenen Anker.
 
 ## 6. Abnahme in der echten App
 

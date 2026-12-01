@@ -6,7 +6,7 @@
  * am ersten Spieltag an, dessen Plan Hockey im Feldspiel (nicht Shootout) enthaelt: dieser Spieltag wird gebucht, aber NICHT
  * weitergeschaltet -- die Arena spielt danach das gebuchte Spiel ab (gezeigt = gebucht, Bildfolge: scripts/spielzeit-app-lauf.sh).
  *
- *   OLY_APP_SQLITE_PATH=<kopie> npx tsx scripts/hockey-kuerzer-app-vorbereiten.ts
+ *   OLY_APP_SQLITE_PATH=<kopie> [HK_VOR_HOCKEY=1] [HK_SAVE_ID=<saveId>] npx tsx scripts/hockey-kuerzer-app-vorbereiten.ts
  */
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { applyNewGameSetup, previewNewGameSetup } from "@/lib/game/new-game-setup-service";
@@ -44,6 +44,8 @@ async function main() {
     const plan = (gs.seasonState.disciplineSchedule ?? []).find((e) => e.matchdayId === matchdayId);
     const disz = [plan?.discipline1, plan?.discipline2].filter(Boolean).map((d) => d!.disciplineId);
     const hockeyFeld = disz.includes("hockey") && hockeyModusFuer(gs, matchdayId) === "feld";
+    // HK_VOR_HOCKEY=1: vor dem Hockey-Spieltag anhalten (nicht buchen) -- gebucht wird erst mit dem endgueltigen Motor (zweiter Aufruf mit HK_SAVE_ID).
+    if (hockeyFeld && process.env.HK_VOR_HOCKEY === "1") { console.log(`VOR HOCKEY-SPIELTAG ${matchdayId}, nicht gebucht. saveId=${saveId}`); process.exit(0); }
     const buche = (arenaModus: "quick-sim" | "inline") => runLocalMatchdayAutoRun(
       {
         saveId, seasonId: gs.season.id, matchdayId, source: "sqlite", execute: true, dryRun: false, confirmToken: MATCHDAY_AUTO_RUN_CONFIRM_TOKEN,
