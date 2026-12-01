@@ -1,0 +1,108 @@
+/* Reiter Forecast (01.12.2026). Aus dem Mockup docs/enterich-cards/mockups/forecast-01-12.html, alles unter .fc. */
+.fc :root[data-theme="dark"] {--bg:#131019; --panel:#1d1726; --panel2:#241d30; --ink:#ece7f3; --muted:#a79eb7; --faint:#746b86;
+    --border:#2f2540; --line:#271e35;
+    --accent:#d8ab45; --accent-ink:#e7c877; --accent-soft:#372c18;
+    --good:#43c188; --good-bg:#152820; --warn:#e2a13f; --warn-bg:#2b2312; --crit:#e46a6a; --crit-bg:#2c1a1d;
+    --market:#63a0e6; --market-bg:#152234;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px -14px rgba(0,0,0,.6);}
+.fc .seg {display:inline-flex;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:3px;gap:2px;box-shadow:var(--shadow)}
+.fc .seg button {border:0;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:7px;cursor:pointer}
+.fc .seg button.on {background:var(--accent-soft);color:var(--accent-ink)}
+.fc .btn {border:1px solid var(--border);background:var(--panel);color:var(--ink);border-radius:10px;padding:7px 13px;font:inherit;font-weight:600;font-size:12.5px;cursor:pointer;box-shadow:var(--shadow)}
+.fc .btn:hover {border-color:var(--accent)}
+.fc .btn.pri {background:var(--accent-soft);color:var(--accent-ink);border-color:var(--accent)}
+.fc .card {background:var(--panel);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);min-width:0}
+.fc .card h3 {margin:0;font-size:13.5px;font-weight:700;padding:14px 16px 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fc .card h3 .r {margin-left:auto;font-weight:600;font-size:11.5px;color:var(--faint)}
+.fc .pad {padding:0 16px 14px}
+.fc .grid-kpi {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.fc .kpi {padding:14px 16px 12px}
+.fc .kpi .lab {font-size:11.5px;color:var(--muted);font-weight:600}
+.fc .kpi .val {font-size:25px;font-weight:750;letter-spacing:-.5px;margin-top:3px}
+.fc .kpi .val small {font-size:14px;color:var(--muted);font-weight:600;margin-left:2px}
+.fc .chips {display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.fc .pill {display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px;line-height:1.2;background:var(--panel2);color:var(--muted);white-space:nowrap}
+.fc .p-good {background:var(--good-bg);color:var(--good)}
+.fc .p-warn {background:var(--warn-bg);color:var(--warn)}
+.fc .p-crit {background:var(--crit-bg);color:var(--crit)}
+.fc .p-mkt {background:var(--market-bg);color:var(--market)}
+.fc .row2 {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;margin-bottom:16px}
+.fc .row3 {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;margin-bottom:16px}
+.fc .row5 {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-bottom:16px}
+.fc svg text {font-family:var(--fs-sans)}
+.fc .legend {display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);padding:0 16px 12px}
+.fc .legend i {display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.fc .warns {display:flex;flex-direction:column;gap:8px;padding:0 12px 12px;max-height:430px;overflow:auto}
+.fc .w {border:1px solid var(--border);border-left-width:4px;border-radius:10px;padding:9px 11px;background:var(--panel2)}
+.fc .w.crit {border-left-color:var(--crit)}
+.fc .w.warn {border-left-color:var(--warn)}
+.fc .w.info {border-left-color:var(--market)}
+.fc .w.ok {border-left-color:var(--good)}
+.fc .w b {font-size:12.8px;display:block}
+.fc .w p {margin:3px 0 0;font-size:12px;color:var(--muted)}
+.fc .w .chips {margin-top:6px}
+.fc .w.done {opacity:.5}
+.fc .w.done b {text-decoration:line-through}
+.fc .w .acts {display:flex;gap:6px;margin-top:7px}
+.fc .mini {border:1px solid var(--border);background:var(--panel);color:var(--ink);border-radius:8px;padding:3px 9px;font:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
+.fc .sl {display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(90px,1.4fr) 62px;gap:10px;align-items:center;padding:5px 0}
+.fc .sl label {font-size:12.3px;color:var(--muted)}
+.fc .sl output {text-align:right;font-weight:700;font-size:12.5px}
+.fc .sl .hint {grid-column:1/-1;font-size:11px;color:var(--faint);margin-top:-3px}
+.fc input[type=range] {width:100%;accent-color:var(--accent)}
+.fc .grp {font-size:10.7px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:700;margin:10px 0 2px}
+.fc .tablewrap {overflow-x:auto}
+.fc table {width:100%;border-collapse:collapse;font-size:12.5px}
+.fc th {font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);font-weight:600;padding:9px 8px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+.fc td {padding:8px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+.fc th.r, .fc td.r {text-align:right}
+.fc tbody tr:hover {background:var(--panel2)}
+.fc tr.tot td {font-weight:700;border-top:2px solid var(--border);border-bottom:0}
+.fc .neg {color:var(--crit)}
+.fc .pos {color:var(--good)}
+.fc .adj select, .fc .adj input[type=number], .fc .adj input[type=month], .fc .adj input[type=text] {font:inherit;font-size:12px;color:var(--ink);background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:4px 6px;max-width:100%}
+.fc .adj input[type=number] {width:64px;text-align:right}
+.fc .adj input[type=month] {width:122px}
+.fc .adj td {white-space:normal}
+.fc .eff {margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.fc .eff h4 {margin:0 0 6px;font-size:12.5px}
+.fc .adj input[type=text] {width:100%;min-width:130px}
+.fc .adj tr.off td {opacity:.45}
+.fc .goal {margin:10px 0 14px}
+.fc .goal .top {display:flex;justify-content:space-between;gap:10px;font-size:12.5px;font-weight:600;flex-wrap:wrap}
+.fc .goal .bar {position:relative;height:12px;border-radius:7px;background:var(--line);margin-top:6px;overflow:visible}
+.fc .goal .bar i {display:block;height:100%;border-radius:7px;background:var(--accent)}
+.fc .goal .bar s {position:absolute;top:-4px;width:2px;height:20px;background:var(--ink);opacity:.5}
+.fc .goal small {display:block;color:var(--faint);font-size:11px;margin-top:4px}
+.fc .goal input {font:inherit;width:84px;text-align:right;background:var(--panel2);color:var(--ink);border:1px solid var(--border);border-radius:8px;padding:2px 6px}
+.fc .src {display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:12.3px;padding:7px 0;border-bottom:1px solid var(--line)}
+.fc .src:last-child {border-bottom:0}
+.fc .src span {color:var(--muted)}
+.fc .topright { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.fc .savestate { font-size: 11.5px; color: var(--faint); }
+@media (max-width: 1280px) { .fc .grid-kpi { grid-template-columns: repeat(3, minmax(0, 1fr)); } .fc .row2, .fc .row3, .fc .row5 { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 820px) { .fc .grid-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.fc .fc-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+.fc .spacer { flex: 1; }
+.fc .adj-actions { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.fc .note, .fc .faint { font-size: 11.5px; color: var(--faint); }
+.fc .hintcell { color: var(--faint); }
+.fc .full { grid-column: 1 / -1; }
+.fc .euer-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 6px; }
+.fc .euer-form label { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: var(--muted); }
+.fc .euer-form input, .fc .euer-form select { font: inherit; font-size: 12.5px; color: var(--ink); background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 5px 7px; min-width: 0; }
+.fc .btn:disabled { opacity: .55; cursor: default; }
+
+/* Korrekturen nach Abgleich mit dem Mockup (01.12.): globale Tabellen-Mindestbreite aufheben, Warnliste an die Höhe des Diagramms binden. */
+.fc table { min-width: 0; }
+.fc .adj table { min-width: 760px; }
+.fc .row3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
+.fc .adj input[type=month] { width: 142px; }
+.fc .adj input[type=text] { min-width: 110px; }
+.fc .row2 .wcard { display: grid; grid-template-rows: auto minmax(0, 1fr); contain: size; overflow: hidden; min-height: 320px; }
+.fc .row2 .wcard .warns { max-height: none; overflow: auto; min-height: 0; }
+@media (max-width: 1280px) {
+  .fc .row3 { grid-template-columns: minmax(0, 1fr); }
+  .fc .row2 .wcard { contain: none; }
+  .fc .row2 .wcard .warns { max-height: 420px; }
+}

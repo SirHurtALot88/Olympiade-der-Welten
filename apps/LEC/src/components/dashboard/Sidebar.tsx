@@ -8,6 +8,7 @@ import { UpdateButton } from "./UpdateButton";
 type NavKey =
   | "dashboard"
   | "cockpit"
+  | "forecast"
   | "sortiment"
   | "bestellungen"
   | "topflop"
@@ -24,12 +25,14 @@ const NAV_ITEMS: { key: NavKey; label: string; href: string }[] = [
   { key: "sortiment", label: "Sortiment", href: "/sortiment" },
   { key: "bestellungen", label: "Bestellungen", href: "/bestellungen" },
   { key: "cockpit", label: "Finanzen", href: "/cockpit" },
+  { key: "forecast", label: "Forecast", href: "/forecast" },
 ];
 
 /** Ordnet die aktuelle Route dem Sidebar-Eintrag zu (aktiver Zustand aus der Route). */
 function navKeyForPath(pathname: string): NavKey {
   if (pathname === "/") return "dashboard";
   if (pathname.startsWith("/cockpit")) return "cockpit";
+  if (pathname.startsWith("/forecast")) return "forecast";
   if (pathname.startsWith("/sortiment")) return "sortiment";
   if (pathname.startsWith("/bestellungen")) return "bestellungen";
   if (pathname.startsWith("/top-flop")) return "topflop";

@@ -1,0 +1,61 @@
+import type { PrismaClient } from "@prisma/client";
+import { DEFAULT_ADJUSTMENTS, DEFAULT_SETTINGS, SEED_EUER } from "./defaults";
+import { POSTEN, type Adjustment, type BudgetYear, type EuerMonat, type Settings } from "./model";
+
+export const SZENARIO = "Basis";
+
+export interface ForecastData {
+  euer: (EuerMonat & { notiz: string | null })[];
+  settings: Settings;
+  adjustments: Adjustment[];
+  budget: BudgetYear | null;
+}
+
+/** Spielt fehlende EÜR-Monate aus den Startdaten ein. Vorhandene Monate (auch von Hand geänderte) bleiben unangetastet. */
+export async function seedEuer(prisma: PrismaClient): Promise<void> {
+  const have = await prisma.euerMonat.findMany({ select: { jahr: true, monat: true } });
+  const key = new Set(have.map((h) => `${h.jahr}-${h.monat}`));
+  const fresh = SEED_EUER.filter((e) => !key.has(`${e.jahr}-${e.monat}`));
+  if (fresh.length) await prisma.euerMonat.createMany({ data: fresh });
+}
+
+function parse<T>(raw: string | null | undefined, fallback: T): T {
+  if (!raw) return fallback;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+/** Stellschrauben aus der Datenbank, fehlende oder ungültige Werte fallen auf die Vorgaben zurück. */
+export function cleanSettings(raw: unknown): Settings {
+  const out = { ...DEFAULT_SETTINGS } as Record<string, number>;
+  if (raw && typeof raw === "object") for (const k of Object.keys(DEFAULT_SETTINGS)) if (isNum((raw as Record<string, unknown>)[k])) out[k] = (raw as Record<string, number>)[k];
+  return out as unknown as Settings;
+}
+
+export function cleanAdjustments(raw: unknown): Adjustment[] | null {
+  if (!Array.isArray(raw) || raw.length > 200) return null;
+  const out: Adjustment[] = [];
+  for (const a of raw as Record<string, unknown>[]) {
+    if (!a || typeof a !== "object") return null;
+    const month = (v: unknown) => typeof v === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
+    if (typeof a.on !== "boolean" || !POSTEN.includes(a.t as never) || (a.mode !== "abs" && a.mode !== "pct") || !isNum(a.v) || !month(a.from) || !month(a.to)) return null;
+    out.push({ on: a.on, t: a.t as Adjustment["t"], mode: a.mode, v: a.v, from: a.from as string, to: a.to as string, note: typeof a.note === "string" ? a.note.slice(0, 200) : "" });
+  }
+  return out;
+}
+
+export async function loadForecast(prisma: PrismaClient): Promise<ForecastData> {
+  await seedEuer(prisma);
+  const [euer, sz] = await Promise.all([prisma.euerMonat.findMany({ orderBy: [{ jahr: "asc" }, { monat: "asc" }] }), prisma.forecastSzenario.findUnique({ where: { name: SZENARIO } })]);
+  return {
+    euer: euer.map((e) => ({ jahr: e.jahr, monat: e.monat, umsatz: e.umsatz, wareneinkauf: e.wareneinkauf, gebuehren: e.gebuehren, betriebskosten: e.betriebskosten, status: e.status, notiz: e.notiz })),
+    settings: cleanSettings(parse<unknown>(sz?.settings, null)),
+    adjustments: cleanAdjustments(parse<unknown>(sz?.adjustments, null)) ?? DEFAULT_ADJUSTMENTS,
+    budget: parse<BudgetYear | null>(sz?.budget, null),
+  };
+}
