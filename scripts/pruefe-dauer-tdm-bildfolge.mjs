@@ -63,7 +63,7 @@ try {
   await seite.evaluate(() => {
     const A = window.__arena;
     A.anpfiffCountdown && A.anpfiffCountdown(false); A.endstandNachlauf && A.endstandNachlauf(false); A.figurenWarten && A.figurenWarten(false);
-    A.setDisc("tdm"); document.getElementById("play").click();
+    A.setDisc("tdm"); document.getElementById("t2").click(); document.getElementById("play").click();
   });
   const stand = () => seite.evaluate(() => {
     const A = window.__arena, r = A.tdmReplayStand();

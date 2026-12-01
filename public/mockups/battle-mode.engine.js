@@ -69291,8 +69291,9 @@
     } else if(disc==="tdm"){
       const scoreL=U.filter(u=>u.side===0).reduce((s,u)=>s+u.st.ko,0);
       const scoreR=U.filter(u=>u.side===1).reduce((s,u)=>s+u.st.ko,0);
-      standText=scoreL+" : "+scoreR;
-      zusatz="Ausschaltungen";
+      // BEST OF 3 (01.12.): der Banner nennt den Gefechtstand (wie die grosse Zahl und die Buchung), die Ausschaltungen als Zusatz.
+      if(tdmReplay&&tdmReplay.serie){ standText=tdmReplay.siege[0]+" : "+tdmReplay.siege[1]; zusatz="Gefechte · "+scoreL+" : "+scoreR+" Ausschaltungen"; }
+      else { standText=scoreL+" : "+scoreR; zusatz="Ausschaltungen"; }
     } else {
       const nL=U.filter(u=>u.side===0).length,nR=U.filter(u=>u.side===1).length;
       standText=(nR-live(1).length)+" : "+(nL-live(0).length);
@@ -71124,7 +71125,9 @@
       zurueck:(a)=>{disc=a.disc;U=a.U;pfeile=a.pfeile;t=a.t;done=a.done;seed=a.seed;freigabe=a.freigabe;KP=a.KP;if(a.kontaktSeed!=null)kontaktSeed=a.kontaktSeed;},
       vorher:()=>{disc=ad;},
       bau:(saat)=>{disc=ad; build(saat);},
-      lauf:()=>{let g=0; while(!done&&g<120){ stepSimStumm(1/60); g+=1/60; }},
+      // BEST OF 3 (01.12.): die TDM-Serie dauert in Sim-Sekunden (drei Gefechte plus Tafeln) mehr als die 120 s, nach denen der Messlauf sonst abbricht; ohne den
+      // hoeheren Deckel waere die Serie in disziplinProbe/einflussVon abgeschnitten. Ein einzelnes Gefecht (~45 s) erreicht den Deckel nie: bit-gleich zu vorher.
+      lauf:()=>{let g=0; const deckel=ad==="tdm"?400:120; while(!done&&g<deckel){ stepSimStumm(1/60); g+=1/60; }},
       namen:()=>U.map(u=>u.n),
       wert:()=>{const g=U.reduce((a,x)=>a+beitragVon(x),0)||1,o={};
         for(const u of U)o[u.n]=beitragVon(u)/g*100; return o;}
@@ -72759,7 +72762,7 @@
   // summiert den Beitrag ueber alle gespielten Gefechte. Regel "alt"/"neu" (Dauer) und alte Kampf-Regel: EIN Gefecht, bit-gleich zu vorher.
   // `dehnung`: Sim-Sekunden -> Zuschauer-Sekunden in der Serie (ein einzelnes Gefecht laeuft weiter mit ZEIT_DEHNUNG.tdm 1,88). Die Serie stellt drei Gefechte
   // in ~4 Minuten, deshalb weniger Dehnung (mehr Tempo, die Figuren laufen schneller Richtung natuerlich); nur Anzeige, keine Wertung.
-  const TDM_SERIE=Object.freeze({gefechte:3, frueh:false, saatSchritt:104729, tafelWand:3, dehnung:1.3, starts:Object.freeze(["Linien","Weite Linien","Keil"])});
+  const TDM_SERIE=Object.freeze({gefechte:3, frueh:false, saatSchritt:104729, tafelWand:3, dehnung:1.5, starts:Object.freeze(["Linien","Weite Linien","Keil"])});
   let TDM_SERIE_EXPLIZIT=null; // Messhebel `window.__arena.tdmSerie(true|false|null)`
   function tdmSerieAktiv(){
     if(TDM_SERIE_EXPLIZIT!=null)return !!TDM_SERIE_EXPLIZIT&&kampfZwNeu();
@@ -72966,8 +72969,8 @@
     const G=R.serie.gefechte.length, nr=R.idx+1;
     R.tafelMax=R.tafel=TDM_SERIE.tafelWand/zeitFaktor();
     const naechster=TDM_SERIE.starts[(R.idx+1)%TDM_SERIE.starts.length];
-    R.tafelInfo={titel:"Zwischenstand nach Gefecht "+nr+" von "+G, stand:R.siege[0]+" : "+R.siege[1], namen:[VEREIN[0].name,VEREIN[1].name],
-      unter:"Gleich: Gefecht "+(nr+1)+" von "+G+" · Aufstellung "+naechster};
+    R.tafelInfo={titel:"Nach Gefecht "+nr+" von "+G, stand:R.siege[0]+" : "+R.siege[1], namen:[VEREIN[0].name,VEREIN[1].name],
+      unter:"Gleich: Gefecht "+(nr+1)+" · "+naechster};
     feed(R.letzterSieger,VEREIN[R.letzterSieger].name+" gewinnt Gefecht "+nr+" ("+R.siege[0]+" : "+R.siege[1]+"). Gleich: Gefecht "+(nr+1)+" auf der Aufstellung "+naechster+".",
       false,undefined,"zwischenstand");
   }
@@ -72985,25 +72988,28 @@
     const R=tdmReplay, z=R&&R.tafel>0?R.tafelInfo:null;
     if(!z||done)return;
     const gesamt=R.tafelMax||1, ein=Math.min(1,(gesamt-R.tafel)*zeitFaktor()/0.25), aus=Math.min(1,R.tafel*zeitFaktor()/0.35), al=Math.max(0,Math.min(ein,aus));
-    const bw=Math.min(W*0.46,560), bh=112, x=W/2-bw/2, y=Math.max(4,H*0.3-bh/2);
+    // KOMPAKT wie die Zwischenstand-Karten der Buehnen (30.11.): klein unten links, damit sie weder die Kaempfer noch das Entscheidungs-Banner in der Mitte verdeckt
+    // (die Bedienleiste liegt rechts davon); Titel, Stand in Heim-/Gastfarbe, darunter die naechste Aufstellung.
+    const kw=Math.min(W*0.3,300), kh=74, kx=8, ky=H-kh-8;
     ctx.save();
     ctx.globalAlpha=al;
-    ctx.fillStyle="rgba(10,13,19,.88)";
-    ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(x,y,bw,bh,10); else ctx.rect(x,y,bw,bh); ctx.fill();
+    ctx.fillStyle="rgba(10,13,19,.9)";
+    ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(kx,ky,kw,kh,8); else ctx.rect(kx,ky,kw,kh); ctx.fill();
     ctx.strokeStyle="rgba(246,199,80,.7)"; ctx.lineWidth=1.5; ctx.stroke();
-    ctx.textAlign="center"; ctx.textBaseline="middle";
-    ctx.fillStyle="#f6c750"; ctx.font="700 14px 'RaniraSeason',Georgia,'Times New Roman',serif";
-    ctx.fillText(z.titel.toUpperCase(),W/2,y+20);
-    ctx.font="700 36px 'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif"; ctx.fillStyle="#f3f5f8";
-    ctx.fillText(z.stand,W/2,y+56);
-    const halbStand=ctx.measureText(z.stand).width/2+18;
-    ctx.font="700 14px 'RaniraSeason',Georgia,'Times New Roman',serif";
-    const platz=bw/2-halbStand-14;
-    const kuerze=(tx)=>{ let q=tx; while(q.length>3&&ctx.measureText(q).width>platz)q=q.slice(0,-2); return q===tx?tx:q+"…"; };
-    ctx.textAlign="right"; ctx.fillStyle=css("--home")||"#6fb3ff"; ctx.fillText(kuerze(z.namen[0]),W/2-halbStand,y+56);
-    ctx.textAlign="left"; ctx.fillStyle=css("--away")||"#ff8a6f"; ctx.fillText(kuerze(z.namen[1]),W/2+halbStand,y+56);
-    ctx.textAlign="center"; ctx.fillStyle="#aeb7c4"; ctx.font="600 13px 'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif";
-    ctx.fillText(z.unter,W/2,y+92);
+    ctx.textBaseline="middle"; ctx.textAlign="center";
+    ctx.fillStyle="#f6c750"; ctx.font="700 11px 'RaniraSeason',Georgia,'Times New Roman',serif";
+    let titel=z.titel.toUpperCase();
+    while(titel.length>8&&ctx.measureText(titel).width>kw-16)titel=titel.slice(0,-2);
+    ctx.fillText(titel,kx+kw/2,ky+14);
+    ctx.font="700 28px 'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif";
+    const teile=z.stand.split(":").map(q=>q.trim()), mid=kx+kw/2, brDp=ctx.measureText(" : ").width/2;
+    ctx.textAlign="right"; ctx.fillStyle=css("--home")||"#6fb3ff"; ctx.fillText(teile[0],mid-brDp,ky+40);
+    ctx.textAlign="center"; ctx.fillStyle="#f3f5f8"; ctx.fillText(":",mid,ky+40);
+    ctx.textAlign="left"; ctx.fillStyle=css("--away")||"#ff8a6f"; ctx.fillText(teile[1],mid+brDp,ky+40);
+    ctx.textAlign="center"; ctx.fillStyle="#aeb7c4"; ctx.font="600 12px 'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif";
+    let unter=z.unter;
+    while(unter.length>8&&ctx.measureText(unter).width>kw-14)unter=unter.slice(0,-2);
+    ctx.fillText(unter,kx+kw/2,ky+62);
     ctx.restore();
   }
   const tdmReplayAktiv=()=>disc==="tdm"&&!!tdmReplay;
@@ -73021,7 +73027,8 @@
     // ANDERS ALS schalteAus()s `disc!=="tdm"`-Ausschluss: im neuen, respawnfreien Protokoll
     // IST "Seite ohne Stehende" ein echter, endgueltiger Zustand (nicht mehr ein Zufallsbild
     // zwischen zwei Respawns) -- "entscheidend" gilt deshalb hier bewusst auch fuer TDM.
-    const entscheidend=live(tg.side).length===0;
+    // BEST OF 3: "spielentscheidend" ist nur das letzte Gefecht der Serie; die ersten beiden melden Tafel und Ticker.
+    const entscheidend=live(tg.side).length===0&&(!tdmReplay||!tdmReplay.serie||tdmReplay.idx>=tdmReplay.serie.gefechte.length-1);
     const big=kampfGrossDrosseln(ersteAusschaltung||entscheidend, ersteAusschaltung||entscheidend);
     const kind=kampfKoKind(entscheidend,false,false,ersteAusschaltung);
     feed(tg.side,tg.n+" fällt.",big,waehleCaption(CAPTION_KO,tg.n),kind,undefined,von?von.n:undefined,"ereignis");
