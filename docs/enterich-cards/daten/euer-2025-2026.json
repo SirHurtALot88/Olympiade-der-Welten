@@ -1,0 +1,135 @@
+{
+ "_info": "Echte EÜR (Lexoffice, Anlage EÜR) je Monat, Basis Betriebseinnahmen. Rest = übrige Betriebsausgaben ohne Wareneinkauf (Z27) und Übrige/eBay-Gebühren (Z60): AfA, Nebenkosten, Telefon, Buchführung, Arbeitsmittel, Verpackung, Werbung, Zinsen. Stand 01.12.2026.",
+ "2026": {
+  "status": "Januar bis Oktober echt, November vorläufig (Einnahmen = Auszahlungen 1.575,90 + eBay-Kosten 729; Z60 = 104,67 + 729)",
+  "monate": {
+   "U": [
+    1354.49,
+    1620.91,
+    1921.56,
+    1975.22,
+    2676.53,
+    2343.17,
+    2429.69,
+    2337.77,
+    1498.97,
+    2123.73,
+    2304.9
+   ],
+   "WE": [
+    881.87,
+    876.88,
+    337.13,
+    879.5,
+    1432.07,
+    755.97,
+    750.84,
+    692.94,
+    431.06,
+    1023.71,
+    664.63
+   ],
+   "Z60": [
+    416.65,
+    575.68,
+    814.98,
+    813.47,
+    386.67,
+    802.08,
+    1082.75,
+    781.62,
+    372.27,
+    819.74,
+    833.67
+   ],
+   "Rest": [
+    567.59,
+    514.01,
+    312.99,
+    851.31,
+    355.95,
+    397.36,
+    682.07,
+    241.53,
+    132.58,
+    364.78,
+    271.64
+   ]
+  }
+ },
+ "2025": {
+  "status": "Januar bis November echt, Dezember aus den Jahressummen abgeleitet (Einnahmen 24.181,19; Ausgaben 23.743,16; Gewinn 438,03)",
+  "monate": {
+   "U": [
+    5109.91,
+    2550.71,
+    2066.19,
+    2163.14,
+    1973.29,
+    1422.5,
+    1577.91,
+    1029.12,
+    1176.9,
+    2170.81,
+    1307.08,
+    1633.63
+   ],
+   "WE": [
+    1191.34,
+    1124.56,
+    871.11,
+    1114.63,
+    964.6,
+    542.49,
+    843.58,
+    339.69,
+    416.76,
+    332.29,
+    491.07,
+    424.08
+   ],
+   "Z60": [
+    1868.05,
+    710.1,
+    171.95,
+    719.57,
+    532.16,
+    352.93,
+    562.54,
+    466.8,
+    599.01,
+    960.97,
+    477.68,
+    803.08
+   ],
+   "Rest": [
+    1420.0,
+    555.52,
+    554.28,
+    295.26,
+    403.24,
+    438.59,
+    65.64,
+    247.64,
+    379.59,
+    306.89,
+    1781.02,
+    414.45
+   ]
+  }
+ },
+ "einmaleffekte": [
+  "2025-11: AfA 1.166,87 (Anschaffung)",
+  "2025-12: Nebenkosten Q4 komplett im Dezember",
+  "2026-01/04/07: Nebenkosten und Miete je Quartal gebucht",
+  "2026-10: Display-Kauf (Erstattung im November)",
+  "2026-12: 27 Bestellungen ohne Rechnung nachbuchen (+548 Umsatz und Gebühren)"
+ ],
+ "ziele": {
+  "umsatzEuer": {
+   "2026": 25000,
+   "2027": 27500,
+   "2028": 30000
+  }
+ }
+}
