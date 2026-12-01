@@ -43,6 +43,9 @@
 .bst-name { grid-column: 1 / -1; font-size: 0.92rem; font-weight: 600; overflow-wrap: anywhere; }
 .bst-ek { padding: 0 0 10px 48px; border-bottom: 1px solid var(--line); }
 .bst-ek-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.85rem; }
+.bst-reorder { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-bottom: 0; padding-bottom: 8px; font-size: 0.85rem; }
+.bst-reorder select { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel2); color: inherit; font: inherit; }
+.bst-btn.pri { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }
 .bst-sync { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .bst-btn { border: 1px solid var(--border); background: var(--panel2); color: var(--ink); border-radius: 10px; padding: 7px 14px; font: inherit; font-weight: 600; font-size: 0.88rem; cursor: pointer; }
 .bst-btn:disabled { opacity: 0.6; cursor: default; }

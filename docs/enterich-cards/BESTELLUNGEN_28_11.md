@@ -108,3 +108,13 @@ Hat eine Bestellung genau eine Position, steht sie in der Liste mit Namen: Set-C
 ## EK je Position von Hand (30.11.2026)
 
 Auf der Bestellseite hat jede Position „EK anpassen“: EK je Stück eintragen, „0 € (kostenlos)“ (zum Beispiel Karte aus dem Display ohne eigenen Einkauf) oder zurücksetzen. Der Wert gilt nur für diese Bestellposition und rechnet Gewinn, Marge und Sterne dieser Bestellung neu; er ersetzt den Marktwert-Ersatz („EK geschätzt“) und den Billbee-EK. Gespeichert in `OrderEk` (Bestellnummer + Titel), nicht an der Position, weil Billbee-Abrufe die Positionen neu schreiben. `POST /api/order-ek`. Der EK des Artikels im Sortiment bleibt unberührt (dort weiter in Billbee pflegen). Bilder: `abgleich-30-11/bestellung-ek-anpassen.png`, `bestellung-ek-gesetzt.png`.
+
+## Nachbestellen direkt an der Position (01.12.2026)
+
+Bei jeder Position mit dem Urteil „Nachbestellen“ (und solange „nachbestellt“ gilt) steht unter der Zeile ein Block mit drei Dingen, damit man den Artikel nicht erst öffnen muss (Chris, 01.12.):
+
+- **Bei Cardmarket nachbestellen ↗**: derselbe Link wie im Artikel-Fenster (Direktlink auf die Seltenheit bei RA01 bis RA05, sonst die Cardmarket-Suche, nur Deutsch ab NM). Bei Sammlungen und Mystery-Packs gibt es keinen Link.
+- **Menge** (Vorgabe: Empfehlung aus dem Sortiment, sonst 3) und **Nachbestellt**: setzt dieselbe Markierung wie im Artikel (`/api/article-reordered/<id>`). Danach wechselt das Urteil auf „Bestand reicht“, die Seite zeigt „nachbestellt am TT.MM. · n Stk“.
+- **Zurücknehmen**, falls versehentlich gesetzt.
+
+Code: `OrderReorder.tsx`, Felder `cardmarketUrl`, `reorderQty`, `reorderedAt`, `reorderedQty` an `OrderItemView`. Bildpaar (Handy, vorher/nachher): `abgleich-01-12/nachbestellen-1.png` und `nachbestellen-2.png`.
