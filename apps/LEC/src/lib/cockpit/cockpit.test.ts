@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ArticleAggregate, WindowAggregate } from "../dashboard/viewModel";
-import { buildDashboardViewModel } from "../dashboard/viewModel";
+import { buildDashboardViewModel, isNeverBought } from "../dashboard/viewModel";
 import { DEFAULT_COST_SETTINGS } from "../pricing/costSettings";
 import { computeRunRateBands } from "./bands";
 import { buildBridge } from "./bridge";
@@ -125,6 +125,20 @@ describe("ekGap", () => {
     expect(g.revenue90Missing).toBeCloseTo(15);
     expect(g.shareOfRevenue90).toBeCloseTo(15 / 121);
     expect(g.missingActiveWithSales90).toBe(1);
+  });
+});
+
+describe("noch nie eingekauft", () => {
+  const never = article("9", { all: win(0, 0, 0) }, { active: true, stock: 0 });
+  it("ist keine EK-Luecke: kein EK, nie verkauft, kein Bestand", () => {
+    expect(isNeverBought(never)).toBe(true);
+    const g = computeEkGap([...ARTICLES, never]);
+    expect(g.neverBoughtActive).toBe(1);
+    expect(g.missingActive).toBe(1);
+  });
+  it("bleibt EK fehlt, sobald Bestand da ist oder verkauft wurde", () => {
+    expect(isNeverBought({ ...never, stock: 2 })).toBe(false);
+    expect(isNeverBought(ARTICLES[1])).toBe(false);
   });
 });
 

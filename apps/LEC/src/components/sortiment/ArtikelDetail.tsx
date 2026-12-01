@@ -261,13 +261,13 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
               {!row.active && <span className="bd-rar">ausgelaufen</span>}
               {detail?.billbeeId && (
                 <a
-                  className={`bd-rar bd-billbee${row.ekMissing ? " bd-billbee-ek" : ""}`}
+                  className={`bd-rar bd-billbee${row.ekMissing && !row.neverBought ? " bd-billbee-ek" : ""}`}
                   href={`https://app.billbee.io/app_v2/article/edit/${encodeURIComponent(detail.billbeeId)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   title="Artikel in Billbee bearbeiten (Preise, Einkauf, Bestand) – öffnet in neuem Tab"
                 >
-                  {row.ekMissing ? "EK in Billbee eintragen ↗" : "In Billbee öffnen ↗"}
+                  {row.ekMissing && !row.neverBought ? "EK in Billbee eintragen ↗" : "In Billbee öffnen ↗"}
                 </a>
               )}
             </div>
@@ -427,7 +427,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
                 )}
               </b>
             </div>
-            <div className="bd-kurz-kv"><span>Dein EK</span><b>{row.ekMissing ? "fehlt" : eur(row.currentEk)}</b></div>
+            <div className="bd-kurz-kv"><span>Dein EK</span><b>{row.neverBought ? "noch nie eingekauft" : row.ekMissing ? "fehlt" : eur(row.currentEk)}</b></div>
             <div className="bd-kurz-kv" title="Darunter bleibt nach eBay-Gebühr, Porto, Verpackung und Einkauf nichts übrig (ohne Fixkosten).">
               <span>Niedrigster Preis ohne Verlust</span>
               <b>{row.today?.breakEvenVk != null ? eur(Math.ceil(row.today.breakEvenVk * 100) / 100) : "—"}</b>
@@ -512,11 +512,11 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
             info={`Bestand geteilt durch Verkaufstempo.${row.minStock ? ` Mindestbestand ${row.minStock}${row.desiredStock ? `, Soll ${row.desiredStock}` : ""} laut Billbee.` : ""}`}
           />
           <Stat
-            tone={row.ekMissing ? "warn" : undefined}
+            tone={row.ekMissing && !row.neverBought ? "warn" : undefined}
             label="Ø EK"
-            value={row.ekMissing ? "fehlt" : eur(row.ek)}
+            value={row.neverBought ? "noch nie eingekauft" : row.ekMissing ? "fehlt" : eur(row.ek)}
             sub={row.lastEkAt ? `seit ${Math.max(0, Math.floor((Date.now() - Date.parse(row.lastEkAt)) / 86_400_000))} T unverändert` : undefined}
-            info={row.ekMissing ? "Kein EK hinterlegt, Gewinn und Marge können nicht gerechnet werden." : `Durchschnittlicher Einkaufspreis je Stück.${row.currentEk != null ? ` EK laut Billbee-Liste: ${eur(row.currentEk)}.` : ""}${row.lastEkAt ? ` Zuletzt vor ${Math.max(0, Math.floor((Date.now() - Date.parse(row.lastEkAt)) / 86_400_000))} Tagen geändert oder gekauft.` : ""}`}
+            info={row.neverBought ? "Noch nie eingekauft und nie verkauft, kein Bestand: es liegen keine Werte vor. Das ist keine fehlende Eingabe." : row.ekMissing ? "Kein EK hinterlegt, Gewinn und Marge können nicht gerechnet werden." : `Durchschnittlicher Einkaufspreis je Stück.${row.currentEk != null ? ` EK laut Billbee-Liste: ${eur(row.currentEk)}.` : ""}${row.lastEkAt ? ` Zuletzt vor ${Math.max(0, Math.floor((Date.now() - Date.parse(row.lastEkAt)) / 86_400_000))} Tagen geändert oder gekauft.` : ""}`}
           />
         </section>
         {failed && <p className="bd-none">Details konnten nicht geladen werden.</p>}

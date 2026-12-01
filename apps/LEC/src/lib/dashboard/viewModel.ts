@@ -200,6 +200,8 @@ export interface SortimentRow {
    * (FIX 1, KONZEPT §7.3/§8) -- betrifft laut Chris 747 aktive Artikel. Ohne diesen Flag
    * wuerde die App Phantom-Margen (dbI = Umsatz − 0) als echte Marge behandeln. */
   ekMissing: boolean;
+  /** Noch nie eingekauft (kein EK, nie verkauft, kein Bestand): keine Werte vorhanden, nicht "EK fehlt" (Chris, 01.12.). */
+  neverBought: boolean;
   /** Rank/Verkaeufe/Umsatz/Ø-Preis je Fenster (30/90/365/all) fuer die Dashboard-Spalten. */
   windows: Partial<Record<SaleWindowKey, SortimentWindowMetrics>>;
   /** true = im aktuellen Billbee-Artikelstamm-Katalog (nicht ausgelaufen). */
@@ -567,6 +569,17 @@ export function hasNoEkData(a: ArticleAggregate): boolean {
 }
 
 /**
+ * Noch nie eingekauft (Chris, 01.12.): kein EK-Anhaltspunkt, nie verkauft und kein Bestand. Dort liegen schlicht keine
+ * Werte vor, das ist etwas anderes als ein nicht eingetragener EK und darf nicht als "EK fehlt" gelten.
+ * Mit Bestand oder Verkauf bleibt es "EK fehlt": die Ware war da, der Preis wurde nicht gepflegt.
+ */
+export function isNeverBought(a: ArticleAggregate): boolean {
+  if (!hasNoEkData(a)) return false;
+  const sold = (Object.keys(a.windows) as SaleWindowKey[]).some((key) => (a.windows[key]?.qty ?? 0) > 0);
+  return !sold && a.lastSoldAt == null && (a.active ? a.stock : 0) <= 0;
+}
+
+/**
  * FIX 2 (KONZEPT §5.4/§8): gebundenes Kapital eines Artikels = Bestand (Stk) x EK/Stk --
  * NICHT der Lebenszeit-EK bereits VERKAUFTER Stuecke (das zaehlt Wareneinsatz von Stuecken,
  * die nicht mehr im Regal liegen, siehe Bug in topFlop.ts/viewModel.ts vor diesem Fix).
@@ -770,6 +783,7 @@ export function buildSortimentRow(
     dbIIIPerUnit,
     dbIIIPercent,
     ekMissing,
+    neverBought: isNeverBought(a),
     windows: windowMetrics,
     active: a.active,
     hidden: a.hidden === true,
@@ -960,7 +974,7 @@ export function buildRecommendations(
   // 90-Tage-Velocity: dort verzerrt der fehlende EK am meisten (die Karte VERKAUFT sich
   // gerade auf Basis eines unbekannten Einkaufspreises).
   const ekMissingActive = classified
-    .filter((c) => c.article.active && hasNoEkData(c.article))
+    .filter((c) => c.article.active && hasNoEkData(c.article) && !isNeverBought(c.article))
     .sort((a, b) => (b.article.windows["90"]?.qty ?? 0) - (a.article.windows["90"]?.qty ?? 0));
   if (ekMissingActive.length > 0) {
     const top = ekMissingActive[0].article;
