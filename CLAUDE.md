@@ -424,6 +424,16 @@ Motor-Seite `public/mockups/battle-mode.html`, selbst angesehen, mit Korrektursc
 Stapeln, Rolle sichtbar, HUD verdeckt nichts). Befund und Korrekturen gehören in die Bau-Doku; ohne Sichtprüfung kein Merge. Aufnahmen laufen unter
 `flock /tmp/oly-aufnahme.lock` (Rechner hat 15 GB RAM, ein Browser zugleich).
 
+## Sichtprüfung immer am aktuellen Spielstand (Chris, 01.12.)
+
+Jede Abnahme einer Seite oder Arena-Änderung im Bild läuft auf dem **aktuellen echten Spielstand** (Chris' Spiel mit Death Peaches),
+nicht auf einem frisch angelegten Testspiel: neuestes Abbild aus `live-save` holen (siehe „An die Spielstände kommen“), den
+Code-Stand von `main` nach dem Merge bzw. Deploy darauf starten und die Seiten als Chris' aktives Team ansehen. Das Abbild ist
+dieselbe Datenbank wie auf dem Server (Cron alle ~30 min), nur eben eine Kopie: so sieht man genau, was Chris sieht, ohne seinen
+Spielstand anzufassen. Ein frisches Testspiel nur zusätzlich, wenn ein Zustand im echten Spielstand gerade nicht vorkommt.
+Prüfliste je Seite: Layout hält mit den echten Daten (viele/wenige/leere Einträge), Platz genutzt, Plus grün / Minus rot /
+Rang 1 = bester, kein abgeschnittener Text, kein Seitenscroll, Zahlen passen zur Legende, Knöpfe tun, was draufsteht.
+
 ## Training und Entwicklung: je Spieltag (Chris, 18.11.)
 
 Mockup `public/mockups/training-modern-18-11.html`, Konzept `docs/design/training-modern-18-11.md` (Abschnitt 7a),
