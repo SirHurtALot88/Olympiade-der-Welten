@@ -33,3 +33,10 @@ Der Reiter `/forecast` ist nach diesem Mockup umgebaut (ersetzt die erste Fassun
 - Wer einen Monat hochzieht, nimmt den anderen Monaten anteilig etwas weg: **die Jahressumme bleibt gleich**, das Verhältnis der übrigen Monate zueinander auch.
 - Voreinstellungen: Vorjahresmuster, Gleichmäßig, **Starker Start** (Glättung 40 %, Januar bis Juni +10 %), Zurücksetzen.
 - Gewichtung je Jahr getrennt (2027 und 2028), gespeichert im Szenario („Basis“, JSON in `settings.faktoren`, keine neue Tabelle). Tests: `forecast.test.ts`, Block „Monatsgewichtung und Glättung“.
+
+## Benchmarks an den Hebeln (Chris, 01.12.2026)
+Chris: „Mir fehlen die Benchmarks bei Wareneinkauf-Quote und Gebühren im Vergleich zum Vorjahr, damit ich besser einschätzen kann, ob das möglich ist.“ Unter jedem Hebel stehen jetzt die Vergleichswerte aus der echten EÜR und eine Einschätzung (**vorsichtig / machbar / ambitioniert**), Code `src/lib/forecast/benchmarks.ts` (Tests in `forecast.test.ts`):
+- **Wareneinkauf-Quote und Gebühren/Übrige:** 2025, 2026 bis jetzt, letzte 6 Ist-Monate (bei den Dezember-Hebeln zusätzlich Dezember 2025). Einschätzung gegen den Mittelwert aus „2026 bis jetzt“ und „letzte 6 Monate“: mehr als 2,5 Pkt darunter = ambitioniert, bis 0,5 Pkt darüber = machbar, sonst vorsichtig.
+- **Umsatzwachstum:** 2026 gegen 2025 (bis November), 2025 gegen 2024, 2024 gegen 2023, bei 2027 zusätzlich der Lauf der letzten 6 Monate hochgerechnet. Ambitioniert, wenn mehr als 3 Pkt über dem besten der letzten zwei Jahre bzw. dem Lauf.
+- **Umsatz je Forecast-Monat:** Dezember 2025, Ø Monat 2026, Ø letzte 6 Monate.
+Umsatz 2023 und 2024 stehen als Konstanten in `HIST_UMSATZ` (Quelle `STEUER_UND_UMSATZGRENZE.md`).
