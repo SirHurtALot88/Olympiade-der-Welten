@@ -2,14 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { DEFAULT_ADJUSTMENTS, DEFAULT_SETTINGS } from "@/lib/forecast/defaults";
+import { DEFAULT_ADJUSTMENTS, DEFAULT_SETTINGS, QUICK_TILES, SCENARIOS } from "@/lib/forecast/defaults";
 import { eur0, MONTHS, pct1, signed } from "@/lib/forecast/format";
-import { POSTEN, YEARS, adjustmentEffect, budgetRows, buildModel, defaultBudget, freezeBudget, metricValue, totals, type Adjustment, type BudgetYear, type Metric, type Row, type Settings, type Year } from "@/lib/forecast/model";
+import { FACTOR_MAX, FACTOR_MIN, POSTEN, YEARS, adjustmentEffect, budgetRows, buildModel, defaultBudget, flatFactors, freezeBudget, metricValue, monthShares, totals, type Adjustment, type BudgetYear, type Factors, type Metric, type Row, type Settings, type Year } from "@/lib/forecast/model";
 import type { ForecastData } from "@/lib/forecast/store";
 import { buildWarnings } from "@/lib/forecast/warnings";
 
 const sgn1 = (n: number) => signed(n, (v) => v.toFixed(1).replace(".", ","));
-const cls = (n: number) => (n > 0.0001 ? "pos" : n < -0.0001 ? "neg" : "");
+const cls = (n: number) => (n > 0.5 ? "pos" : n < -0.5 ? "neg" : "");
+const r2 = (n: number) => Math.round(n * 100) / 100;
 const METRICS: [Metric, string][] = [
   ["U", "Umsatz"],
   ["E", "Ergebnis"],
@@ -17,26 +18,30 @@ const METRICS: [Metric, string][] = [
   ["Q", "Waren-Quote"],
 ];
 
-type SliderDef = { group: string } | { key: keyof Settings; label: string; min: number; max: number; step: number; fmt: (n: number) => string; hint?: string };
-const SLIDERS: SliderDef[] = [
-  { group: "Forecast-Monate 2026" },
-  { key: "u26", label: "Umsatz je Forecast-Monat", min: 1000, max: 3500, step: 50, fmt: eur0, hint: "Dezember: Chris hofft auf 2.000 €, Vorjahr 1.634 €" },
-  { key: "qWE26", label: "Wareneinkauf", min: 10, max: 45, step: 0.5, fmt: pct1, hint: "Dezember ohne Pack, ca. 400 €" },
-  { key: "qZ26", label: "Gebühren und Übrige", min: 20, max: 40, step: 0.5, fmt: pct1, hint: "Januar bis November Ist: 34 %" },
-  { group: "2027" },
-  { key: "g27", label: "Umsatzwachstum 2027", min: 0, max: 20, step: 0.1, fmt: pct1 },
-  { key: "qWE27", label: "Wareneinkauf-Quote 2027", min: 30, max: 45, step: 0.5, fmt: pct1, hint: "Juni bis November 2026: 33 %" },
-  { key: "qZ27", label: "Gebühren und Übrige 2027", min: 30, max: 38, step: 0.5, fmt: pct1, hint: "Januar bis November 2026: 34 %" },
-  { key: "ust27", label: "Umsatzsteuer-Quote 2027", min: 0, max: 10, step: 0.1, fmt: pct1, hint: "von Umsatz minus Gebühren" },
-  { group: "2028" },
-  { key: "g28", label: "Umsatzwachstum 2028", min: 0, max: 20, step: 0.1, fmt: pct1 },
-  { key: "qWE28", label: "Wareneinkauf-Quote 2028", min: 30, max: 45, step: 0.5, fmt: pct1, hint: "Ziel Marge 31 %" },
-  { key: "qZ28", label: "Gebühren und Übrige 2028", min: 30, max: 38, step: 0.5, fmt: pct1 },
-  { key: "ust28", label: "Umsatzsteuer-Quote 2028", min: 0, max: 10, step: 0.1, fmt: pct1 },
-  { group: "Kosten" },
-  { key: "auf", label: "Nebenkosten-Aufschlag je Jahr", min: 0, max: 400, step: 10, fmt: eur0, hint: "Annahme, mit dem Haushaltsbudget abgleichen" },
-  { key: "aktion", label: "eBay-Aktion: Ersparnis je Monat", min: 0, max: 300, step: 5, fmt: eur0, hint: "Dezember bis März" },
-  { key: "aktionM", label: "Aktionsmonate in 2027", min: 0, max: 6, step: 1, fmt: (n) => `${n} Mon.`, hint: "Januar bis März" },
+type Lever = { key: keyof Settings; label: string; step: number; min: number; max: number; fmt: (n: number) => string; unit: string };
+const LEVERS: Record<Year, Lever[]> = {
+  2026: [
+    { key: "u26", label: "Umsatz je Forecast-Monat", step: 100, min: 500, max: 4000, fmt: eur0, unit: "+100 €" },
+    { key: "qWE26", label: "Wareneinkauf Dezember", step: 1, min: 5, max: 50, fmt: pct1, unit: "+1 Pkt" },
+    { key: "qZ26", label: "Gebühren und Übrige Dezember", step: 1, min: 15, max: 45, fmt: pct1, unit: "+1 Pkt" },
+  ],
+  2027: [
+    { key: "g27", label: "Umsatzwachstum", step: 1, min: 0, max: 25, fmt: pct1, unit: "+1 Pkt" },
+    { key: "qWE27", label: "Wareneinkauf-Quote", step: 1, min: 25, max: 50, fmt: pct1, unit: "+1 Pkt" },
+    { key: "qZ27", label: "Gebühren und Übrige", step: 0.5, min: 25, max: 42, fmt: pct1, unit: "+0,5 Pkt" },
+  ],
+  2028: [
+    { key: "g28", label: "Umsatzwachstum", step: 1, min: 0, max: 25, fmt: pct1, unit: "+1 Pkt" },
+    { key: "qWE28", label: "Wareneinkauf-Quote", step: 1, min: 25, max: 50, fmt: pct1, unit: "+1 Pkt" },
+    { key: "qZ28", label: "Gebühren und Übrige", step: 0.5, min: 25, max: 42, fmt: pct1, unit: "+0,5 Pkt" },
+  ],
+};
+const MORE: Lever[] = [
+  { key: "ust27", label: "Umsatzsteuer-Quote 2027", step: 0.5, min: 0, max: 12, fmt: pct1, unit: "" },
+  { key: "ust28", label: "Umsatzsteuer-Quote 2028", step: 0.5, min: 0, max: 12, fmt: pct1, unit: "" },
+  { key: "auf", label: "Nebenkosten-Aufschlag je Jahr", step: 10, min: 0, max: 500, fmt: eur0, unit: "" },
+  { key: "aktion", label: "eBay-Aktion: Ersparnis je Monat", step: 5, min: 0, max: 400, fmt: eur0, unit: "" },
+  { key: "aktionM", label: "Aktionsmonate in 2027", step: 1, min: 0, max: 6, fmt: (n) => `${n} Mon.`, unit: "" },
 ];
 
 function delta(label: string, now: number, ref: number, higherGood: boolean) {
@@ -113,12 +118,16 @@ export function ForecastPage({ data }: { data: ForecastData }) {
   const router = useRouter();
   const [settings, setSettings] = useState<Settings>(data.settings);
   const [adj, setAdj] = useState<Adjustment[]>(data.adjustments);
+  const [fak, setFak] = useState<Factors>(data.faktoren);
   const [budget, setBudget] = useState<BudgetYear | null>(data.budget);
-  const [year, setYear] = useState<Year>(2026);
+  const [year, setYear] = useState<Year>(2027);
   const [metric, setMetric] = useState<Metric>("U");
   const [done, setDone] = useState<Set<string>>(new Set());
+  const [open, setOpen] = useState<Set<string>>(new Set());
   const [save, setSave] = useState<"" | "speichert" | "gespeichert" | "fehler">("");
   const first = useRef(true);
+  /** Stand beim Öffnen der Seite: Vergleichswert für „gegen Stand beim Öffnen“ und Ziel von „Änderungen verwerfen“. */
+  const [start] = useState(() => ({ settings: data.settings, adj: data.adjustments, fak: data.faktoren }));
 
   useEffect(() => {
     try {
@@ -143,8 +152,15 @@ export function ForecastPage({ data }: { data: ForecastData }) {
       return next;
     });
   }
+  const toggleOpen = (id: string) =>
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
-  // Stellschrauben und Anpassungen speichern, kurz nach der letzten Änderung.
+  // Stellschrauben, Monatsgewichtung und Anpassungen speichern, kurz nach der letzten Änderung.
   useEffect(() => {
     if (first.current) {
       first.current = false;
@@ -153,35 +169,73 @@ export function ForecastPage({ data }: { data: ForecastData }) {
     setSave("speichert");
     const t = setTimeout(async () => {
       try {
-        const r = await fetch("/api/forecast/szenario", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ settings, adjustments: adj }) });
+        const r = await fetch("/api/forecast/szenario", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ settings, adjustments: adj, faktoren: fak }) });
         setSave(r.ok ? "gespeichert" : "fehler");
       } catch {
         setSave("fehler");
       }
     }, 700);
     return () => clearTimeout(t);
-  }, [settings, adj]);
+  }, [settings, adj, fak]);
 
-  const model = useMemo(() => buildModel(data.euer, settings, adj), [data.euer, settings, adj]);
+  const model = useMemo(() => buildModel(data.euer, settings, adj, fak), [data.euer, settings, adj, fak]);
+  const baseModel = useMemo(() => buildModel(data.euer, start.settings, start.adj, start.fak), [data.euer, start]);
   const bud = useMemo(() => budget ?? defaultBudget(model.py[2026], settings.ziel26, model.baseFix), [budget, model, settings.ziel26]);
   const plan = useMemo(() => budgetRows(bud), [bud]);
-  const effect = useMemo(() => adjustmentEffect(data.euer, settings, adj), [data.euer, settings, adj]);
+  const effect = useMemo(() => adjustmentEffect(data.euer, settings, adj, fak), [data.euer, settings, adj, fak]);
   const quality = useMemo(() => {
     const name = (e: { jahr: number; monat: number }) => `${MONTHS[e.monat]} ${e.jahr}`;
     return { vorlaeufig: data.euer.filter((e) => e.status === "vorlaeufig").map(name), abgeleitet: data.euer.filter((e) => e.status === "abgeleitet").map(name) };
   }, [data.euer]);
   const warns = useMemo(() => buildWarnings(model, bud, settings, quality), [model, bud, settings, quality]);
 
+  const T26 = totals(model.rows[2026]);
+  const T27 = totals(model.rows[2027]);
+  const T28 = totals(model.rows[2028]);
+  const dStart27 = T27.E - totals(baseModel.rows[2027]).E;
+  const changed = JSON.stringify([settings, adj, fak]) !== JSON.stringify([start.settings, start.adj, start.fak]);
   const cur = model.rows[year];
   const pyc = model.py[year];
   const T = totals(cur);
   const P = totals(pyc);
-  const PL = year === 2026 ? totals(plan) : null;
-  const ziel = year === 2026 ? settings.ziel26 : year === 2027 ? settings.ziel27 : settings.ziel28;
-  const open = warns.filter((w) => (w.sev === "crit" || w.sev === "warn") && !done.has(w.id)).length;
+  const open2 = warns.filter((w) => (w.sev === "crit" || w.sev === "warn") && !done.has(w.id)).length;
 
-  const setNum = (k: keyof Settings, v: number) => setSettings((s) => ({ ...s, [k]: v }));
+  const setNum = (k: keyof Settings, v: number) => setSettings((s) => ({ ...s, [k]: r2(v) }));
+  const stepLever = (l: Lever, dir: 1 | -1) => setNum(l.key, Math.min(l.max, Math.max(l.min, settings[l.key] + dir * l.step)));
+  const stepEffect = (l: Lever): number => {
+    const up = buildModel(data.euer, { ...settings, [l.key]: settings[l.key] + l.step }, adj, fak);
+    return totals(up.rows[year]).E - T.E;
+  };
   const patchAdj = (i: number, p: Partial<Adjustment>) => setAdj((a) => a.map((x, n) => (n === i ? { ...x, ...p } : x)));
+  const tileOn = (tag: string) => adj.some((a) => a.tag === tag && a.on);
+  function toggleTile(tag: string) {
+    setAdj((list) => {
+      const mine = list.filter((a) => a.tag === tag);
+      if (!mine.length) return [...list, ...DEFAULT_ADJUSTMENTS.filter((a) => a.tag === tag).map((a) => ({ ...a, on: true }))];
+      const on = !mine.some((a) => a.on);
+      return list.map((a) => (a.tag === tag ? { ...a, on } : a));
+    });
+  }
+  function scenario(name: keyof typeof SCENARIOS) {
+    setSettings((s) => ({ ...s, ...SCENARIOS[name] }));
+  }
+  const activeScenario = (["vorsichtig", "plan", "ehrgeizig"] as const).find((n) => Object.entries(SCENARIOS[n]).every(([k, v]) => settings[k as keyof Settings] === v)) ?? null;
+
+  const glKey: "gl27" | "gl28" = year === 2028 ? "gl28" : "gl27";
+  const setFactor = (m: number, f: number) => {
+    if (year === 2026) return;
+    setFak((x) => ({ ...x, [year]: x[year].map((v, i) => (i === m ? r2(Math.min(FACTOR_MAX, Math.max(FACTOR_MIN, f)) * 1000) / 1000 : v)) }));
+  };
+  const resetWeights = () => {
+    if (year === 2026) return;
+    setFak((x) => ({ ...x, [year]: Array(12).fill(1) }));
+    setSettings((s) => ({ ...s, [glKey]: 0 }));
+  };
+  const weightPreset = (kind: "muster" | "gleich" | "start") => {
+    if (year === 2026) return;
+    setSettings((s) => ({ ...s, [glKey]: kind === "gleich" ? 100 : kind === "start" ? 40 : 0 }));
+    setFak((x) => ({ ...x, [year]: Array.from({ length: 12 }, (_, m) => (kind === "start" && m < 6 ? 1.1 : 1)) }));
+  };
 
   async function post(url: string, body: unknown): Promise<boolean> {
     try {
@@ -198,14 +252,23 @@ export function ForecastPage({ data }: { data: ForecastData }) {
   async function unfreeze() {
     if (await post("/api/forecast/budget", { budget: null })) setBudget(null);
   }
+  function discard() {
+    setSettings(start.settings);
+    setAdj(start.adj.map((a) => ({ ...a })));
+    setFak({ 2027: [...start.fak[2027]], 2028: [...start.fak[2028]] });
+  }
   function reset() {
     setSettings(DEFAULT_SETTINGS);
     setAdj(DEFAULT_ADJUSTMENTS.map((a) => ({ ...a })));
+    setFak(flatFactors());
   }
 
-  const hint = (r: Row): string => {
+  const baseUs = useMemo(() => Array.from({ length: 12 }, (_, m) => data.euer.find((e) => e.jahr === 2026 && e.monat === m)?.umsatz ?? settings.u26), [data.euer, settings.u26]);
+  const shares = year === 2026 ? [] : monthShares(baseUs, settings[glKey], fak[year]);
+
+  const hint = (r: Row, y: Year): string => {
     const h: string[] = [];
-    if (year === 2026) {
+    if (y === 2026) {
       if (r.m === 0) h.push("Nebenkosten Q1");
       if (r.m === 3) h.push("Nebenkosten Q2");
       if (r.m === 6) h.push("Miete");
@@ -213,156 +276,229 @@ export function ForecastPage({ data }: { data: ForecastData }) {
       if (r.m === 10) h.push("vorläufig, Display-Erstattung");
       if (r.m === 11) h.push("Q4-Nebenkosten offen");
     }
-    if (year === 2027 && r.m < settings.aktionM) h.push("eBay-Aktion");
+    if (y === 2027 && r.m < settings.aktionM) h.push("eBay-Aktion");
     return h.join(" · ");
   };
 
+  const agg = (rows: Row[]) => ({ U: rows.reduce((a, r) => a + r.U, 0), WE: rows.reduce((a, r) => a + r.WE, 0), Z: rows.reduce((a, r) => a + r.Z, 0), E: rows.reduce((a, r) => a + r.E, 0), ist: rows.every((r) => r.ist) });
+  type Line = { id: string; label: string; hint?: string; kind: "y" | "q" | "m"; U: number; E: number; M: number; dPy: number; dBud: number | null; ist: boolean };
+  const lines: Line[] = [];
+  for (const y of YEARS) {
+    const a = model.rows[y];
+    const b = model.py[y];
+    const mk = (id: string, label: string, kind: Line["kind"], x: ReturnType<typeof agg>, p: ReturnType<typeof agg>, pl: ReturnType<typeof agg> | null): Line => ({ id, label, kind, U: x.U, E: x.E, M: x.U ? ((x.U - x.WE - x.Z) / x.U) * 100 : 0, dPy: p.U ? ((x.U - p.U) / p.U) * 100 : 0, dBud: pl && pl.U ? ((x.U - pl.U) / pl.U) * 100 : null, ist: x.ist });
+    lines.push(mk(`y${y}`, y === 2026 ? "2026 (Ist bis Nov)" : `${y} (Forecast)`, "y", agg(a), agg(b), y === 2026 ? agg(plan) : null));
+    if (!open.has(`y${y}`)) continue;
+    for (let q = 0; q < 4; q++) {
+      lines.push(mk(`q${y}${q}`, `Q${q + 1}`, "q", agg(a.slice(q * 3, q * 3 + 3)), agg(b.slice(q * 3, q * 3 + 3)), y === 2026 ? agg(plan.slice(q * 3, q * 3 + 3)) : null));
+      if (!open.has(`q${y}${q}`)) continue;
+      for (let i = 0; i < 3; i++) lines.push({ ...mk(`m${y}${q * 3 + i}`, MONTHS[q * 3 + i], "m", agg([a[q * 3 + i]]), agg([b[q * 3 + i]]), y === 2026 ? agg([plan[q * 3 + i]]) : null), hint: hint(a[q * 3 + i], y) });
+    }
+  }
+  const allIds = YEARS.flatMap((y) => [`y${y}`, ...[0, 1, 2, 3].map((q) => `q${y}${q}`)]);
+  const allOpen = allIds.every((id) => open.has(id));
+
   return (
     <div className="fc">
-      <div className="fc-bar">
-        <div className="seg" role="tablist" aria-label="Jahr">
-          {YEARS.map((y) => <button key={y} type="button" className={y === year ? "on" : ""} onClick={() => setYear(y)}>{y}</button>)}
+      <div className="sticky">
+        <div className="row nowrap">
+          <span className="savestate" aria-live="polite">{save === "speichert" ? "speichert …" : save === "gespeichert" ? "gespeichert" : save === "fehler" ? "Speichern fehlgeschlagen" : ""}</span>
+          <div className="spacer" />
+          <div className="seg" role="group" aria-label="Szenario">
+            {(["vorsichtig", "plan", "ehrgeizig"] as const).map((n) => <button key={n} type="button" className={activeScenario === n ? "on" : ""} onClick={() => scenario(n)}>{n === "vorsichtig" ? "Vorsichtig" : n === "plan" ? "Plan" : "Ehrgeizig"}</button>)}
+          </div>
         </div>
-        <div className="spacer" />
-        <span className="savestate" aria-live="polite">{save === "speichert" ? "speichert …" : save === "gespeichert" ? "gespeichert" : save === "fehler" ? "Speichern fehlgeschlagen" : ""}</span>
-        <button type="button" className="btn" onClick={reset}>Zurücksetzen</button>
-        {budget && <button type="button" className="btn" onClick={unfreeze} title="Zurück zum Vorschlag (Ziel nach Vorjahresmuster).">Budget zurücksetzen</button>}
-        <button type="button" className="btn pri" onClick={freeze} title="Friert den aktuellen Forecast 2026 als Budget ein, gegen das die Ist-Monate verglichen werden.">{budget ? "Budget neu festschreiben" : "Forecast 2026 als Budget festschreiben"}</button>
+        <div className="sum">
+          <span><small>Umsatz 2026</small><b className="num">{eur0(T26.U)}</b></span>
+          <span><small>Ergebnis</small><b className={`num ${cls(T26.E)}`}>{eur0(T26.E)}</b></span>
+          <span><small>2027 / 28</small><b className="num">{eur0(T27.U)} / {eur0(T28.U)}</b></span>
+          {changed && <span className={`pill ${dStart27 >= 0 ? "p-good" : "p-crit"}`}>{signed(dStart27, eur0)} Ergebnis 2027 gegen Stand beim Öffnen</span>}
+          <span className={`pill ${T26.U >= settings.ziel26 ? "p-good" : "p-warn"}`}>Ziel {eur0(settings.ziel26)} {signed(T26.U - settings.ziel26, eur0)}</span>
+        </div>
       </div>
 
-      <section className="grid-kpi">
-        <div className="card kpi"><div className="lab">Umsatz {year}</div><div className="val num">{eur0(T.U)}</div>
-          <div className="chips">{delta("vs Vorjahr", T.U, P.U, true)}<span className={`pill ${T.U >= ziel ? "p-good" : "p-warn"}`}>Ziel {eur0(ziel)} · {signed(T.U - ziel, eur0)}</span></div></div>
-        <div className="card kpi"><div className="lab">Ergebnis vor Umsatzsteuer</div><div className="val num">{eur0(T.E)}</div>
-          <div className="chips">{delta("vs Vorjahr", T.E, P.E, true)}{PL ? delta("vs Budget", T.E, PL.E, true) : <span className="pill">{pct1(T.U ? (T.E / T.U) * 100 : 0)} vom Umsatz</span>}</div></div>
-        <div className="card kpi"><div className="lab">Marge (Umsatz − Waren − Gebühren)</div><div className="val num">{pct1(T.mar)}</div>
-          <div className="chips">{dpp("vs Vorjahr", T.mar, P.mar, true)}{PL ? dpp("vs Budget", T.mar, PL.mar, true) : <span className="pill">Ziel 2028: 31 %</span>}</div></div>
-        <div className="card kpi"><div className="lab">Wareneinkauf-Quote</div><div className="val num">{pct1(T.weq)}</div>
-          <div className="chips">{dpp("vs Vorjahr", T.weq, P.weq, false)}{PL && dpp("vs Budget", T.weq, PL.weq, false)}</div></div>
-        <div className="card kpi"><div className="lab">Ergebnis nach Umsatzsteuer</div><div className="val num">{eur0(T.En)}</div>
-          <div className="chips"><span className={`pill ${T.Zl > 0 ? "p-mkt" : ""}`}>Zahllast {eur0(T.Zl)}</span>{year === 2026 ? <span className="pill">Kleinunternehmer, keine USt</span> : <span className="pill">Rücklage ca. {eur0(T.Zl / 12)} im Monat</span>}</div></div>
-      </section>
-
-      <section className="row2">
-        <div className="card">
-          <h3>Monatsverlauf <span className="r"><span className="seg" style={{ boxShadow: "none" }}>{METRICS.map(([k, l]) => <button key={k} type="button" className={k === metric ? "on" : ""} onClick={() => setMetric(k)}>{l}</button>)}</span></span></h3>
-          <div className="pad" style={{ paddingBottom: 4 }}><Chart cur={cur} py={pyc} plan={year === 2026 ? plan : null} metric={metric} year={year} /></div>
-        </div>
-        <div className="card wcard">
-          <h3>Warnungen <span className="r">{open} offen</span></h3>
-          <div className="warns">
-            {warns.map((w) => (
-              <div key={w.id} className={`w ${w.sev}${done.has(w.id) ? " done" : ""}`}>
-                <b>{w.title}</b>
-                <p>{w.detail}</p>
-                <div className="chips">{w.chips.map((c) => <span key={c} className="pill">{c}</span>)}</div>
-                {w.sev !== "ok" && <div className="acts"><button type="button" className="mini" onClick={() => toggleDone(w.id)}>{done.has(w.id) ? "Wieder öffnen" : "Abgeglichen"}</button></div>}
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="row3">
-        <div className="card">
-          <h3>Stellschrauben <span className="r">der Forecast rechnet sofort neu</span></h3>
-          <div className="pad">
-            {SLIDERS.map((s, i) =>
-              "group" in s ? (
-                <div key={i} className="grp">{s.group}</div>
-              ) : (
-                <div key={s.key} className="sl">
-                  <label htmlFor={`fc-${s.key}`}>{s.label}</label>
-                  <input id={`fc-${s.key}`} type="range" min={s.min} max={s.max} step={s.step} value={settings[s.key]} onChange={(e) => setNum(s.key, Number(e.target.value))} />
-                  <output>{s.fmt(settings[s.key])}</output>
-                  {s.hint && <div className="hint">{s.hint}</div>}
+      <div className="grid">
+        <div className="left">
+          <div className="card">
+            <h3>Hebel <span className="r">für {year}</span></h3>
+            <div className="chiprow" role="group" aria-label="Jahr">
+              {YEARS.map((y) => <button key={y} type="button" className={`chip${y === year ? " on" : ""}`} onClick={() => setYear(y)}>{y}</button>)}
+            </div>
+            {LEVERS[year].map((l) => {
+              const e = stepEffect(l);
+              return (
+                <div key={l.key} className="lever">
+                  <div className="nm">{l.label}</div>
+                  <div className="ef"><b className={cls(e)}>{signed(e, eur0)}</b> Ergebnis {year} je {l.unit}</div>
+                  <div className="step">
+                    <button type="button" aria-label={`${l.label} weniger`} onClick={() => stepLever(l, -1)}>−</button>
+                    <output>{l.fmt(settings[l.key])}</output>
+                    <button type="button" aria-label={`${l.label} mehr`} onClick={() => stepLever(l, 1)}>+</button>
+                  </div>
                 </div>
-              )
+              );
+            })}
+            <details className="more">
+              <summary>Mehr Hebel (Steuer, Nebenkosten, Aktion)</summary>
+              {MORE.map((l) => (
+                <div key={l.key} className="lever">
+                  <div className="nm">{l.label}</div>
+                  <div className="step">
+                    <button type="button" aria-label={`${l.label} weniger`} onClick={() => stepLever(l, -1)}>−</button>
+                    <output>{l.fmt(settings[l.key])}</output>
+                    <button type="button" aria-label={`${l.label} mehr`} onClick={() => stepLever(l, 1)}>+</button>
+                  </div>
+                </div>
+              ))}
+            </details>
+            <div className="btnrow">
+              <button type="button" className="btn" disabled={!changed} onClick={discard}>Änderungen verwerfen</button>
+              <button type="button" className="btn" onClick={reset} title="Alle Hebel, Anpassungen und die Monatsgewichtung auf die Vorgaben">Vorgaben</button>
+              <button type="button" className="btn pri" onClick={freeze} title="Friert den aktuellen Forecast 2026 als Budget ein, gegen das die Ist-Monate verglichen werden.">{budget ? "Budget neu festschreiben" : "Als Budget festschreiben"}</button>
+              {budget && <button type="button" className="btn" onClick={unfreeze} title="Zurück zum Vorschlag (Ziel nach Vorjahresmuster).">Budget zurücksetzen</button>}
+            </div>
+          </div>
+
+          <div className="card">
+            <h3>Monatsgewichtung <span className="r">{year === 2026 ? "nur 2027 und 2028" : `Jahressumme ${year} bleibt gleich`}</span></h3>
+            {year === 2026 ? (
+              <p className="note pad">2026 ist bis November Ist. Wähle oben 2027 oder 2028, um die Monate anders zu gewichten.</p>
+            ) : (
+              <div className="pad">
+                <div className="quick">
+                  <button type="button" className="chip" onClick={() => weightPreset("muster")}>Vorjahresmuster</button>
+                  <button type="button" className="chip" onClick={() => weightPreset("gleich")}>Gleichmäßig</button>
+                  <button type="button" className="chip" onClick={() => weightPreset("start")} title="Glättung 40 % und die ersten sechs Monate 10 % stärker">Starker Start</button>
+                  <button type="button" className="chip" onClick={resetWeights}>Zurücksetzen</button>
+                </div>
+                <div className="lever flat">
+                  <div className="nm">Glättung</div>
+                  <div className="ef">0 % = Muster von 2026, 100 % = alle Monate gleich. Hebt die schwachen ersten Monate an, senkt die starken.</div>
+                  <div className="step">
+                    <button type="button" aria-label="Glättung weniger" onClick={() => setNum(glKey, Math.max(0, settings[glKey] - 10))}>−</button>
+                    <output>{Math.round(settings[glKey])} %</output>
+                    <button type="button" aria-label="Glättung mehr" onClick={() => setNum(glKey, Math.min(100, settings[glKey] + 10))}>+</button>
+                  </div>
+                </div>
+                <div className="gw">
+                  {cur.map((r, m) => {
+                    const f = fak[year][m];
+                    const maxU = Math.max(...cur.map((x) => x.U), 1);
+                    return (
+                      <div key={m} className={`gm${Math.abs(f - 1) > 0.001 ? " mod" : ""}`}>
+                        <div className="gbar"><i style={{ height: `${Math.max(4, (r.U / maxU) * 100)}%` }} /></div>
+                        <b>{MONTHS[m]}</b>
+                        <span className="num">{eur0(r.U)}</span>
+                        <small className="num">{pct1(shares[m] * 100)}{Math.abs(f - 1) > 0.001 ? ` · ${signed((f - 1) * 100, (v) => v.toFixed(0))} %` : ""}</small>
+                        <div className="gbtn">
+                          <button type="button" aria-label={`${MONTHS[m]} schwächer`} onClick={() => setFactor(m, f / 1.05)}>▼</button>
+                          <button type="button" aria-label={`${MONTHS[m]} stärker`} onClick={() => setFactor(m, f * 1.05)}>▲</button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <p className="note">▲ und ▼ ändern einen Monat um 5 %. Die anderen Monate gleichen anteilig aus, die Jahressumme ändert sich nicht.</p>
+              </div>
             )}
           </div>
+
+          <div className="card adj">
+            <h3>Schnell-Anpassungen <span className="r">ein Tipp = an oder aus</span></h3>
+            <div className="quick">
+              {QUICK_TILES.map((q) => <button key={q.tag} type="button" className={`chip${tileOn(q.tag) ? " on" : ""}`} title={q.desc} onClick={() => toggleTile(q.tag)}>{tileOn(q.tag) ? "✓ " : ""}{q.title}</button>)}
+            </div>
+            {QUICK_TILES.filter((q) => tileOn(q.tag)).map((q) => <div key={q.tag} className="adjline"><span className="st ist" /><div>{q.title}<small>{q.desc}</small></div></div>)}
+            <details className="more">
+              <summary>Alle Anpassungen bearbeiten ({adj.length})</summary>
+              <div className="pad">
+                <div className="tablewrap">
+                  <table>
+                    <thead><tr><th>An</th><th>Treiber</th><th>Art</th><th className="r">Wert</th><th>von</th><th>bis</th><th>Notiz</th><th /></tr></thead>
+                    <tbody>
+                      {adj.map((a, i) => (
+                        <tr key={i} className={a.on ? "" : "off"}>
+                          <td><input type="checkbox" checked={a.on} aria-label="aktiv" onChange={(e) => patchAdj(i, { on: e.target.checked })} /></td>
+                          <td><select value={a.t} aria-label="Treiber" onChange={(e) => patchAdj(i, { t: e.target.value as Adjustment["t"] })}>{POSTEN.map((p) => <option key={p}>{p}</option>)}</select></td>
+                          <td><select value={a.mode} aria-label="Art" onChange={(e) => patchAdj(i, { mode: e.target.value as Adjustment["mode"] })}><option value="abs">€ je Monat</option><option value="pct">Prozent</option></select></td>
+                          <td className="r"><input type="number" step="1" value={a.v} aria-label="Wert" onChange={(e) => patchAdj(i, { v: Number(e.target.value) })} /></td>
+                          <td><input type="month" value={a.from} aria-label="von" onChange={(e) => e.target.value && patchAdj(i, { from: e.target.value })} /></td>
+                          <td><input type="month" value={a.to} aria-label="bis" onChange={(e) => e.target.value && patchAdj(i, { to: e.target.value })} /></td>
+                          <td><input type="text" value={a.note} aria-label="Notiz" maxLength={200} onChange={(e) => patchAdj(i, { note: e.target.value })} /></td>
+                          <td><button type="button" className="mini" onClick={() => setAdj((x) => x.filter((_, n) => n !== i))}>Löschen</button></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="adj-actions">
+                  <button type="button" className="btn" onClick={() => setAdj((x) => [...x, { on: true, t: "Umsatz", mode: "pct", v: 5, from: "2027-01", to: "2027-12", note: "neue Anpassung" }])}>+ eigene Anpassung</button>
+                  <span className="note">Ist-Monate sind gesperrt. „€ je Monat“ addiert, „Prozent“ verändert den Monatswert.</span>
+                </div>
+                <div className="eff">
+                  <h4>Wirkung der aktiven Anpassungen</h4>
+                  <div className="tablewrap">
+                    <table>
+                      <thead><tr><th>Jahr</th><th className="r">Umsatz</th><th className="r">Ergebnis</th><th className="r">Ergebnis gesamt</th></tr></thead>
+                      <tbody>
+                        {YEARS.map((y) => (
+                          <tr key={y}><td><b>{y}</b></td><td className={`r num ${cls(effect[y].dU)}`}>{signed(effect[y].dU, eur0)}</td><td className={`r num ${cls(effect[y].dE)}`}>{signed(effect[y].dE, eur0)}</td><td className="r num">{eur0(effect[y].E)}</td></tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </details>
+          </div>
         </div>
-        <div className="card adj">
-          <h3>Anpassungen (Adjustments) <span className="r">absolut oder in Prozent, je Zeitraum</span></h3>
-          <div className="pad">
+
+        <div className="right">
+          <div className="card">
+            <h3>Jahresübersicht <span className="r"><button type="button" className="chip small" onClick={() => setOpen(allOpen ? new Set() : new Set(allIds))}>{allOpen ? "Alles zuklappen" : "Alles aufklappen"}</button></span></h3>
+            <div className="kpis">
+              <div><small>Umsatz {year}</small><b className="num">{eur0(T.U)}</b>{delta("Vorjahr", T.U, P.U, true)}</div>
+              <div><small>Ergebnis</small><b className={`num ${cls(T.E)}`}>{eur0(T.E)}</b>{delta("Vorjahr", T.E, P.E, true)}</div>
+              <div><small>Marge</small><b className="num">{pct1(T.mar)}</b>{dpp("Vorjahr", T.mar, P.mar, true)}</div>
+              <div><small>Waren-Quote</small><b className="num">{pct1(T.weq)}</b>{dpp("Vorjahr", T.weq, P.weq, false)}</div>
+              <div><small>Nach Umsatzsteuer</small><b className="num">{eur0(T.En)}</b><span className="pill">{T.Zl > 0 ? `Zahllast ${eur0(T.Zl)}` : "keine USt"}</span></div>
+            </div>
+            <div className="seg segmetric" role="group" aria-label="Kennzahl im Diagramm">{METRICS.map(([k, l]) => <button key={k} type="button" className={k === metric ? "on" : ""} onClick={() => setMetric(k)}>{l}</button>)}</div>
+            <div className="pad" style={{ paddingBottom: 4 }}><Chart cur={cur} py={pyc} plan={year === 2026 ? plan : null} metric={metric} year={year} /></div>
             <div className="tablewrap">
-              <table>
-                <thead><tr><th>An</th><th>Treiber</th><th>Art</th><th className="r">Wert</th><th>von</th><th>bis</th><th>Notiz</th><th /></tr></thead>
+              <table className="tree">
+                <thead><tr><th>Zeitraum</th><th className="r">Umsatz</th><th className="r hide-s">Δ Vorjahr</th><th className="r hide-s">Δ Budget</th><th className="r">Ergebnis</th><th className="r hide-s">Marge</th></tr></thead>
                 <tbody>
-                  {adj.map((a, i) => (
-                    <tr key={i} className={a.on ? "" : "off"}>
-                      <td><input type="checkbox" checked={a.on} aria-label="aktiv" onChange={(e) => patchAdj(i, { on: e.target.checked })} /></td>
-                      <td><select value={a.t} aria-label="Treiber" onChange={(e) => patchAdj(i, { t: e.target.value as Adjustment["t"] })}>{POSTEN.map((p) => <option key={p}>{p}</option>)}</select></td>
-                      <td><select value={a.mode} aria-label="Art" onChange={(e) => patchAdj(i, { mode: e.target.value as Adjustment["mode"] })}><option value="abs">€ je Monat</option><option value="pct">Prozent</option></select></td>
-                      <td className="r"><input type="number" step="1" value={a.v} aria-label="Wert" onChange={(e) => patchAdj(i, { v: Number(e.target.value) })} /></td>
-                      <td><input type="month" value={a.from} aria-label="von" onChange={(e) => e.target.value && patchAdj(i, { from: e.target.value })} /></td>
-                      <td><input type="month" value={a.to} aria-label="bis" onChange={(e) => e.target.value && patchAdj(i, { to: e.target.value })} /></td>
-                      <td><input type="text" value={a.note} aria-label="Notiz" maxLength={200} onChange={(e) => patchAdj(i, { note: e.target.value })} /></td>
-                      <td><button type="button" className="mini" onClick={() => setAdj((x) => x.filter((_, n) => n !== i))}>Löschen</button></td>
+                  {lines.map((l) => (
+                    <tr key={l.id} className={`${l.kind}${l.kind !== "m" ? " tap" : ""}${open.has(l.id) ? " open" : ""}`} onClick={l.kind !== "m" ? () => toggleOpen(l.id) : undefined}>
+                      <td>{l.kind !== "m" ? <span className="caret" aria-hidden="true">▶</span> : <span className={`st ${l.ist ? "ist" : ""}`} />}{l.label}{l.hint ? <small className="hintx"> {l.hint}</small> : null}</td>
+                      <td className="r num">{eur0(l.U)}</td>
+                      <td className={`r num hide-s ${cls(l.dPy)}`}>{signed(l.dPy, (v) => v.toFixed(0))} %</td>
+                      <td className={`r num hide-s ${l.dBud === null ? "" : cls(l.dBud)}`}>{l.dBud === null ? "–" : `${signed(l.dBud, (v) => v.toFixed(0))} %`}</td>
+                      <td className={`r num ${cls(l.E)}`}>{eur0(l.E)}</td>
+                      <td className="r num hide-s">{pct1(l.M)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <div className="adj-actions">
-              <button type="button" className="btn" onClick={() => setAdj((x) => [...x, { on: true, t: "Umsatz", mode: "pct", v: 5, from: "2027-01", to: "2027-12", note: "neue Anpassung" }])}>+ Anpassung</button>
-              <span className="note">Ist-Monate sind gesperrt. Anpassungen wirken nur auf Forecast-Monate. „€ je Monat“ addiert, „Prozent“ verändert den Monatswert.</span>
-            </div>
-            <div className="eff">
-              <h4>Wirkung der aktiven Anpassungen</h4>
-              <div className="tablewrap">
-                <table>
-                  <thead><tr><th>Jahr</th><th className="r">Umsatz</th><th className="r">Ergebnis</th><th className="r">Ergebnis gesamt</th></tr></thead>
-                  <tbody>
-                    {YEARS.map((y) => (
-                      <tr key={y}><td><b>{y}</b></td><td className={`r num ${cls(effect[y].dU)}`}>{signed(effect[y].dU, eur0)}</td><td className={`r num ${cls(effect[y].dE)}`}>{signed(effect[y].dE, eur0)}</td><td className="r num">{eur0(effect[y].E)}</td></tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
           </div>
-        </div>
-      </section>
 
-      <section className="card" style={{ marginBottom: 16 }}>
-        <h3>Monate {year}</h3>
-        <div className="pad">
-          <div className="tablewrap">
-            <table>
-              <thead>
-                <tr><th>Monat</th><th>Status</th><th className="r">Umsatz</th><th className="r">Δ Vorjahr</th>{year === 2026 && <th className="r">Δ Budget</th>}<th className="r">Wareneinkauf</th><th className="r">Quote</th><th className="r">Gebühren/Übrige</th><th className="r">Betriebskosten</th><th className="r">Ergebnis</th><th className="r">Marge</th><th>Hinweis</th></tr>
-              </thead>
-              <tbody>
-                {cur.map((r, m) => {
-                  const p = pyc[m];
-                  const d = p.U ? ((r.U - p.U) / p.U) * 100 : 0;
-                  const db = year === 2026 && plan[m].U ? ((r.U - plan[m].U) / plan[m].U) * 100 : 0;
-                  return (
-                    <tr key={m}>
-                      <td><b>{MONTHS[m]}</b></td>
-                      <td><span className={`pill ${r.ist ? "p-good" : ""}`}>{r.ist ? "Ist" : "Forecast"}</span></td>
-                      <td className="r num">{eur0(r.U)}</td>
-                      <td className={`r num ${cls(d)}`}>{signed(d, (v) => v.toFixed(0))} %</td>
-                      {year === 2026 && <td className={`r num ${cls(db)}`}>{signed(db, (v) => v.toFixed(0))} %</td>}
-                      <td className="r num">{eur0(r.WE)}</td>
-                      <td className="r num">{pct1(r.U ? (r.WE / r.U) * 100 : 0)}</td>
-                      <td className="r num">{eur0(r.Z)}</td>
-                      <td className="r num">{eur0(r.R)}</td>
-                      <td className={`r num ${cls(r.E)}`}><b>{eur0(r.E)}</b></td>
-                      <td className="r num">{pct1(metricValue(r, "M"))}</td>
-                      <td className="hintcell">{hint(r)}</td>
-                    </tr>
-                  );
-                })}
-                <tr className="tot">
-                  <td>Summe</td><td /><td className="r num">{eur0(T.U)}</td><td className={`r num ${cls(P.U ? T.U - P.U : 0)}`}>{sgn1(P.U ? ((T.U - P.U) / P.U) * 100 : 0)} %</td>{year === 2026 && <td />}
-                  <td className="r num">{eur0(T.WE)}</td><td className="r num">{pct1(T.weq)}</td><td className="r num">{eur0(T.Z)}</td><td className="r num">{eur0(T.R)}</td><td className={`r num ${cls(T.E)}`}>{eur0(T.E)}</td><td className="r num">{pct1(T.mar)}</td><td />
-                </tr>
-              </tbody>
-            </table>
+          <div className="card">
+            <h3>Warnungen <span className="r">{open2} offen</span></h3>
+            <div className="warns">
+              {warns.map((w) => (
+                <div key={w.id} className={`w ${w.sev}${done.has(w.id) ? " done" : ""}`}>
+                  <b>{w.title}</b>
+                  <p>{w.detail}</p>
+                  <div className="chips">{w.chips.map((c) => <span key={c} className="pill">{c}</span>)}</div>
+                  {w.sev !== "ok" && <div className="acts"><button type="button" className="mini" onClick={() => toggleDone(w.id)}>{done.has(w.id) ? "Wieder öffnen" : "Abgeglichen"}</button></div>}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
-      </section>
+      </div>
 
       <section className="row5">
         <div className="card">

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_ADJUSTMENTS, DEFAULT_SETTINGS, SEED_EUER } from "./defaults";
-import { cleanAdjustments, cleanSettings } from "./store";
-import { adjusted, adjustmentEffect, budgetRows, buildModel, defaultBudget, freezeBudget, totals } from "./model";
+import { cleanAdjustments, cleanFactors, cleanSettings } from "./store";
+import { adjusted, adjustmentEffect, budgetRows, buildModel, defaultBudget, flatFactors, freezeBudget, monthShares, totals } from "./model";
 import { buildWarnings } from "./warnings";
 
 const model = () => buildModel(SEED_EUER, DEFAULT_SETTINGS, DEFAULT_ADJUSTMENTS);
@@ -114,5 +114,55 @@ describe("Prüfung der gespeicherten Werte", () => {
     expect(cleanAdjustments([{ ...DEFAULT_ADJUSTMENTS[0], from: "2026-13" }])).toBeNull();
     expect(cleanAdjustments([{ ...DEFAULT_ADJUSTMENTS[0], mode: "x" }])).toBeNull();
     expect(cleanAdjustments("nope")).toBeNull();
+  });
+});
+
+describe("Monatsgewichtung und Glättung", () => {
+  const base = [1354, 1621, 1922, 1975, 2677, 2343, 2430, 2338, 1499, 2124, 2305, 2548];
+  const flat = Array(12).fill(1);
+
+  it("die Anteile ergeben immer 1", () => {
+    const f = [...flat];
+    f[0] = 1.4;
+    for (const gl of [0, 30, 100]) expect(monthShares(base, gl, f).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9);
+  });
+
+  it("Glättung 100 % verteilt alle Monate gleich, 0 % behält das Muster", () => {
+    expect(monthShares(base, 100, flat).every((x) => Math.abs(x - 1 / 12) < 1e-9)).toBe(true);
+    const keep = monthShares(base, 0, flat);
+    expect(keep[4] / keep[0]).toBeCloseTo(base[4] / base[0], 6);
+  });
+
+  it("ein hochgezogener Monat nimmt den anderen anteilig etwas weg, die Jahressumme bleibt", () => {
+    const m0 = buildModel(SEED_EUER, DEFAULT_SETTINGS, [], flatFactors());
+    const f = flatFactors();
+    f[2027][0] = 1.3;
+    const m1 = buildModel(SEED_EUER, DEFAULT_SETTINGS, [], f);
+    expect(m1.rows[2027][0].U).toBeGreaterThan(m0.rows[2027][0].U);
+    expect(m1.rows[2027][5].U).toBeLessThan(m0.rows[2027][5].U);
+    expect(totals(m1.rows[2027]).U).toBeCloseTo(totals(m0.rows[2027]).U, 4);
+    // die anderen Monate bleiben im Verhältnis zueinander
+    expect(m1.rows[2027][5].U / m1.rows[2027][6].U).toBeCloseTo(m0.rows[2027][5].U / m0.rows[2027][6].U, 6);
+    // 2028 ist von der Gewichtung 2027 unabhängig
+    expect(m1.rows[2028][0].U / totals(m1.rows[2028]).U).toBeCloseTo(m0.rows[2028][0].U / totals(m0.rows[2028]).U, 6);
+  });
+
+  it("Glättung hebt die schwachen ersten Monate an", () => {
+    const m0 = buildModel(SEED_EUER, DEFAULT_SETTINGS, [], flatFactors());
+    const m1 = buildModel(SEED_EUER, { ...DEFAULT_SETTINGS, gl27: 60 }, [], flatFactors());
+    expect(m1.rows[2027][0].U).toBeGreaterThan(m0.rows[2027][0].U);
+    expect(m1.rows[2027][4].U).toBeLessThan(m0.rows[2027][4].U);
+  });
+
+  it("cleanFactors verlangt zwölf Werte je Jahr im erlaubten Bereich", () => {
+    expect(cleanFactors({ 2027: flat, 2028: flat })).not.toBeNull();
+    expect(cleanFactors({ 2027: flat })).toBeNull();
+    expect(cleanFactors({ 2027: [...flat.slice(0, 11), 9], 2028: flat })).toBeNull();
+    expect(cleanFactors({ 2027: flat.slice(0, 11), 2028: flat })).toBeNull();
+  });
+
+  it("Anpassungen mit Tag bleiben beim Prüfen erhalten", () => {
+    const a = cleanAdjustments(DEFAULT_ADJUSTMENTS)!;
+    expect(a.filter((x) => x.tag === "nach")).toHaveLength(2);
   });
 });

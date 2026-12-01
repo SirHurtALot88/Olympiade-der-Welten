@@ -24,3 +24,12 @@ Mockup (klickbar): `mockups/forecast-v2-01-12.html`. Aufnahmen: `abgleich-01-12/
 - Soll v2 den heutigen Reiter ersetzen (Empfehlung) oder daneben liegen?
 - Sind die drei Hebel je Jahr richtig (Wachstum, Wareneinkauf-Quote, Gebühren und Übrige)?
 - Szenarien Vorsichtig und Ehrgeizig: Werte im Mockup sind Vorschläge (Wachstum 5 % / 12 %, Wareneinkauf-Quote 38 % / 34 %).
+
+## Gebaut (01.12.2026, Chris: „ja bau alle Verbesserungen bitte ein“)
+Der Reiter `/forecast` ist nach diesem Mockup umgebaut (ersetzt die erste Fassung): Kopfzeile mit Szenario-Umschalter, Hebel mit + und −, Schnell-Anpassungen als Kacheln (alle Zeilen bleiben unter „Alle Anpassungen bearbeiten“ editierbar), Jahresübersicht als Baum Jahr → Quartal → Monat, „Änderungen verwerfen“ gegen den Stand beim Öffnen. Aufnahmen aus der App: `abgleich-01-12/app-v2-*.png`.
+
+**Neu: Monatsgewichtung** (Chris: Monate anders gewichten und automatisch glätten, weil die erste Jahreshälfte 2026 schwächer war und 2027 besser starten soll).
+- Die Verteilung des Jahresumsatzes auf die Monate kommt aus dem Muster von 2026, gemischt mit einer gleichmäßigen Verteilung (**Glättung** 0 bis 100 %, `gl27`/`gl28`), danach je Monat gewichtet (**Faktor**, ▲ und ▼ je 5 %, Bereich 0,2 bis 3) und auf 1 normiert (`monthShares`).
+- Wer einen Monat hochzieht, nimmt den anderen Monaten anteilig etwas weg: **die Jahressumme bleibt gleich**, das Verhältnis der übrigen Monate zueinander auch.
+- Voreinstellungen: Vorjahresmuster, Gleichmäßig, **Starker Start** (Glättung 40 %, Januar bis Juni +10 %), Zurücksetzen.
+- Gewichtung je Jahr getrennt (2027 und 2028), gespeichert im Szenario („Basis“, JSON in `settings.faktoren`, keine neue Tabelle). Tests: `forecast.test.ts`, Block „Monatsgewichtung und Glättung“.

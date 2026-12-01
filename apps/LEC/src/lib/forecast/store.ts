@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { DEFAULT_ADJUSTMENTS, DEFAULT_SETTINGS, SEED_EUER } from "./defaults";
-import { POSTEN, type Adjustment, type BudgetYear, type EuerMonat, type Settings } from "./model";
+import { FACTOR_MAX, FACTOR_MIN, POSTEN, flatFactors, type Adjustment, type BudgetYear, type EuerMonat, type Factors, type Settings } from "./model";
 
 export const SZENARIO = "Basis";
 
@@ -9,6 +9,8 @@ export interface ForecastData {
   settings: Settings;
   adjustments: Adjustment[];
   budget: BudgetYear | null;
+  /** Gewichtung der Monate 2027 und 2028 (1 = unverändert). */
+  faktoren: Factors;
 }
 
 /** Spielt fehlende EÜR-Monate aus den Startdaten ein. Vorhandene Monate (auch von Hand geänderte) bleiben unangetastet. */
@@ -44,15 +46,26 @@ export function cleanAdjustments(raw: unknown): Adjustment[] | null {
     if (!a || typeof a !== "object") return null;
     const month = (v: unknown) => typeof v === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
     if (typeof a.on !== "boolean" || !POSTEN.includes(a.t as never) || (a.mode !== "abs" && a.mode !== "pct") || !isNum(a.v) || !month(a.from) || !month(a.to)) return null;
-    out.push({ on: a.on, t: a.t as Adjustment["t"], mode: a.mode, v: a.v, from: a.from as string, to: a.to as string, note: typeof a.note === "string" ? a.note.slice(0, 200) : "" });
+    out.push({ on: a.on, t: a.t as Adjustment["t"], mode: a.mode, v: a.v, from: a.from as string, to: a.to as string, note: typeof a.note === "string" ? a.note.slice(0, 200) : "", ...(typeof a.tag === "string" && a.tag.length <= 20 ? { tag: a.tag } : {}) });
   }
   return out;
+}
+
+/** Monatsfaktoren prüfen: je Jahr genau zwölf Zahlen im erlaubten Bereich, sonst null (ungültig). */
+export function cleanFactors(raw: unknown): Factors | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const ok = (a: unknown): a is number[] => Array.isArray(a) && a.length === 12 && a.every((x) => isNum(x) && x >= FACTOR_MIN && x <= FACTOR_MAX);
+  if (!ok(r["2027"]) || !ok(r["2028"])) return null;
+  return { 2027: r["2027"].map((x) => Math.round(x * 1000) / 1000), 2028: r["2028"].map((x) => Math.round(x * 1000) / 1000) };
 }
 
 export async function loadForecast(prisma: PrismaClient): Promise<ForecastData> {
   await seedEuer(prisma);
   const [euer, sz] = await Promise.all([prisma.euerMonat.findMany({ orderBy: [{ jahr: "asc" }, { monat: "asc" }] }), prisma.forecastSzenario.findUnique({ where: { name: SZENARIO } })]);
+  const settingsRaw = parse<Record<string, unknown> | null>(sz?.settings, null);
   return {
+    faktoren: cleanFactors(settingsRaw?.faktoren) ?? flatFactors(),
     euer: euer.map((e) => ({ jahr: e.jahr, monat: e.monat, umsatz: e.umsatz, wareneinkauf: e.wareneinkauf, gebuehren: e.gebuehren, betriebskosten: e.betriebskosten, status: e.status, notiz: e.notiz })),
     settings: cleanSettings(parse<unknown>(sz?.settings, null)),
     adjustments: cleanAdjustments(parse<unknown>(sz?.adjustments, null)) ?? DEFAULT_ADJUSTMENTS,

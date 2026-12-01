@@ -17,6 +17,8 @@ export interface Adjustment {
   from: string;
   to: string;
   note: string;
+  /** Schnell-Anpassung, zu der diese Zeile gehört (Kachel an/aus), sonst eigene Anpassung. */
+  tag?: string;
 }
 
 export interface Settings {
@@ -37,6 +39,9 @@ export interface Settings {
   aktionM: number;
   ust27: number;
   ust28: number;
+  /** Glättung der Monatsverteilung 2027/2028 in Prozent: 0 = Vorjahresmuster, 100 = alle Monate gleich. */
+  gl27: number;
+  gl28: number;
   ziel26: number;
   ziel27: number;
   ziel28: number;
@@ -96,6 +101,28 @@ export interface Totals {
 
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 
+/** Gewichtung je Monat (Faktor, 1 = unverändert) für 2027 und 2028. */
+export interface Factors {
+  2027: number[];
+  2028: number[];
+}
+export const flatFactors = (): Factors => ({ 2027: Array(12).fill(1), 2028: Array(12).fill(1) });
+export const FACTOR_MIN = 0.2;
+export const FACTOR_MAX = 3;
+
+/**
+ * Anteil jedes Monats am Jahresumsatz (Summe 1). Basis ist das Muster des Ist-Jahres, gemischt mit einer gleichmäßigen Verteilung
+ * (Glättung in Prozent), danach mit dem Monatsfaktor gewichtet und neu auf 1 gerechnet: wer einen Monat hochzieht, nimmt den anderen
+ * Monaten anteilig etwas weg, die Jahressumme bleibt gleich.
+ */
+export function monthShares(baseU: number[], glaettung: number, factors: number[]): number[] {
+  const tot = sum(baseU) || 1;
+  const g = Math.min(100, Math.max(0, glaettung)) / 100;
+  const raw = baseU.map((u, m) => ((1 - g) * (u / tot) + g / 12) * (factors[m] ?? 1));
+  const sr = sum(raw) || 1;
+  return raw.map((x) => x / sr);
+}
+
 export function makeRow(y: number, m: number, ist: boolean, U: number, WE: number, Z: number, R: number, Zl = 0): Row {
   const E = U - WE - Z - R;
   return { y, m, ist, U, WE, Z, R, Zl, E, En: E - Zl };
@@ -134,7 +161,7 @@ export function metricValue(r: Row, k: Metric): number {
   return r.U ? (r.WE / r.U) * 100 : 0;
 }
 
-export function buildModel(euer: EuerMonat[], s: Settings, adj: Adjustment[]): Model {
+export function buildModel(euer: EuerMonat[], s: Settings, adj: Adjustment[], factors: Factors = flatFactors()): Model {
   const by = (y: number) => {
     const map = new Map<number, EuerMonat>();
     for (const e of euer) if (e.jahr === y) map.set(e.monat, e);
@@ -145,8 +172,8 @@ export function buildModel(euer: EuerMonat[], s: Settings, adj: Adjustment[]): M
   const ist26 = [...e26.values()];
   const baseFix = ist26.length ? sum(ist26.map((e) => e.betriebskosten)) / ist26.length : 0;
   const baseU = Array.from({ length: 12 }, (_, m) => e26.get(m)?.umsatz ?? s.u26);
-  const sb = sum(baseU) || 1;
-  const share = baseU.map((x) => x / sb);
+  const share27 = monthShares(baseU, s.gl27, factors[2027]);
+  const share28 = monthShares(baseU, s.gl28, factors[2028]);
 
   const r26: Row[] = [];
   for (let m = 0; m < 12; m++) {
@@ -176,6 +203,7 @@ export function buildModel(euer: EuerMonat[], s: Settings, adj: Adjustment[]): M
     const qZ = y === 2027 ? s.qZ27 : s.qZ28;
     const ust = y === 2027 ? s.ust27 : s.ust28;
     const arr: Row[] = [];
+    const share = y === 2027 ? share27 : share28;
     for (let m = 0; m < 12; m++) {
       const ub = prev * share[m] * (1 + g);
       const U = adjusted(adj, "Umsatz", y, m, ub);
@@ -220,9 +248,9 @@ export function freezeBudget(rows: Row[]): BudgetYear {
 }
 
 /** Wirkung der aktiven Anpassungen: Differenz zu einem Lauf ohne Anpassungen, je Jahr. */
-export function adjustmentEffect(euer: EuerMonat[], s: Settings, adj: Adjustment[]): Record<Year, { dU: number; dE: number; E: number }> {
-  const withAdj = buildModel(euer, s, adj);
-  const without = buildModel(euer, s, []);
+export function adjustmentEffect(euer: EuerMonat[], s: Settings, adj: Adjustment[], factors: Factors = flatFactors()): Record<Year, { dU: number; dE: number; E: number }> {
+  const withAdj = buildModel(euer, s, adj, factors);
+  const without = buildModel(euer, s, [], factors);
   const out = {} as Record<Year, { dU: number; dE: number; E: number }>;
   for (const y of YEARS) {
     const a = totals(withAdj.rows[y]);
