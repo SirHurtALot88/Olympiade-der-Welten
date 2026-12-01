@@ -20,7 +20,9 @@ const SPIELE = Number(args[1] || 48);
 const TAGE = Number(args[2] || 400);
 const GROESSEN = String(args[3] || "2,3,4,5,6").split(",").map(Number);
 const refDatei = { basketball: "basketball-pps-referenz.json", gewichtheben: "gewichtheben-pps-referenz.json", hockey: "hockey-pps-referenz.json" }[D];
-const ref = JSON.parse(readFileSync(path.join(WURZEL, "data/generated", refDatei), "utf8")).feldgroessen;
+// Basis ist immer die Referenz der ALTEN Spielzeit: nach einem ersten Schreiben (schreibe-spielzeit-anker.mjs) steht sie unter `feldgroessenSpielzeitAlt`.
+const refRoh = JSON.parse(readFileSync(path.join(WURZEL, "data/generated", refDatei), "utf8"));
+const ref = refRoh.feldgroessenSpielzeitAlt ?? refRoh.feldgroessen;
 const kader = ladeKaderFamilieAusDatei(path.join(WURZEL, "data/generated/kaderfamilie-live-save.json"));
 const seite = await oeffneNodeSeite(path.join(WURZEL, "public/mockups"));
 if (process.env.OLY_FORM_MODUS) await seite.evaluate((m) => window.__arena.formModusMessung(m), process.env.OLY_FORM_MODUS);

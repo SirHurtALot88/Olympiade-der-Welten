@@ -359,30 +359,30 @@
     "hockey": {
       "feldgroessen": {
         "2": {
-          "rTop": 3.73,
+          "rTop": 3.91,
           "rMed": 1.11,
           "zellen": 2
         },
         "3": {
-          "rTop": 5.57,
-          "rMed": 1.58,
+          "rTop": 5.67,
+          "rMed": 1.57,
           "zellen": 4
         },
         "4": {
-          "rTop": 3.97,
+          "rTop": 3.73,
           "rMed": 1.62,
           "zellen": 2
         },
         "6": {
-          "rTop": 5.76,
+          "rTop": 5.86,
           "rMed": 2.05,
           "zellen": 2
         }
       },
-      "rTop": 5.84,
+      "rTop": 5.86,
       "rMed": 1.61,
-      "faktor": 0.8562,
-      "medianTagesbester": 5.84,
+      "faktor": 0.8532,
+      "medianTagesbester": 5.86,
       "zellen": 10,
       "zellenRoh": 10,
       "zensiert": 0,
@@ -1419,17 +1419,17 @@
   "hockeySpielzeitQuellen": {
     "gemessenAm": "2026-12-01",
     "verhaeltnisTop": {
-      "2": 0.97,
-      "3": 1.08,
-      "4": 0.97,
+      "2": 1.02,
+      "3": 1.1,
+      "4": 0.91,
       "5": 1.09,
-      "6": 1.01
+      "6": 1.02
     },
     "verhaeltnisMed": {
       "2": 0.99,
-      "3": 0.99,
+      "3": 0.98,
       "4": 0.97,
-      "5": 0.97,
+      "5": 0.98,
       "6": 0.98
     }
   }
