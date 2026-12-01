@@ -5,8 +5,8 @@ kein Raffer). Hockey dauerte 484 s (3 Drittel zu 80 Sim-s), der Hebel `hockeyDau
 rho je Spiel unter die Mindestschranke drückten (`lange-disziplinen-kuerzen-30-11.md` Abschnitt 4). Ziel dieses Baus: k=6 auf 220 bis 280 s, weiter
 drei Drittel, rho je Spiel ≥ 0,80 (mindestens 0,75), Pp ≤ 25 — über die **Validität**, nicht über die Uhr.
 
-**Ergebnis:** 3 × 40 Sim-s, **k=6 245 s** (Wanduhr, Tempo 1×; vorher 484 s), **rho je Spiel 0,831** (miss-alle, n=48; nur gekürzt 0,715, heute bei 80 Sim-s
-0,795/0,815), Saison 0,909, alle Feldgrößen über 0,75. Pp siehe Abschnitt 4. Matrix und `battle-mode.rezepte.js` unverändert, kein Override.
+**Ergebnis:** 3 × 40 Sim-s, **k=6 245 s** (Wanduhr, Tempo 1×; vorher 484 s), **rho je Spiel 0,826** (miss-alle n=24; n=48: 0,814; nur gekürzt 0,715, heute bei
+80 Sim-s 0,815), Saison 0,902–0,916, alle Feldgrößen über 0,75 (2 je Seite knapp: 0,75). Pp siehe Abschnitt 4. Matrix und `battle-mode.rezepte.js` unverändert, kein Override.
 
 ## 1. Was gebaut ist
 
@@ -44,15 +44,17 @@ Die Kürzung kostet Verlässlichkeit (0,85 → 0,73, halb so viele Ereignisse), 
 jedes Ereignis aussagekräftiger (mehr Signal je Ereignis, nicht mehr Ereignisse), die Wertgewichte nehmen Rauschen heraus (Tore sind das lauteste
 Einzelposten: ICC 0,23 je Spiel gegen 0,48 für xG) und die Rollen-Schieflage, die Torwart-Basis die Feldgrößen-Schieflage.
 
-Offizielle Abnahme `miss-alle-disziplinen.mjs --node`:
+Offizielle Abnahme `OLY_FORM_MODUS=echt node scripts/miss-alle-disziplinen.mjs --node <n> hockey [--je-seite=k]` (Median über die Kader-Familie):
 
 | Feldgröße (je Seite) | 2 | 3 | 4 | 5 | 6 |
 |---|---:|---:|---:|---:|---:|
-| heute (80 Sim-s, Rollen-Doku n=96) | 0,768 | 0,814 | 0,796 | 0,814 | 0,789 |
-| nur gekürzt (40, n=48) | 0,717 | 0,708 | – | – | 0,715 |
-| **Paket (40, n=48)** | 0,753 (n=4×96: 0,731–0,760, Mittel 0,750) | 0,794 | (Deckel 99: 0,837) | (Deckel 99: 0,849) | **0,831** (Saison 0,909; nur Feld 0,779) |
+| heute, 80 Sim-s (Rollen-Doku, `miss-hockey-rollen.mjs`, n=96) | 0,768 | 0,814 | 0,796 | 0,814 | 0,789 (miss-alle n=24: 0,815) |
+| nur gekürzt, 40 Sim-s (n=48) | 0,717 | 0,708 | – | – | 0,715 |
+| **Paket, 40 Sim-s (n=48)** | **0,753** (vier Saatstämme à 96: 0,731–0,760, Mittel 0,750) | **0,795** | **0,852** | **0,836** | **0,814** (n=24: **0,826**) |
+| Paket, nur Feldspieler | 0,753 | 0,799 | 0,808 | 0,750 | 0,765 (n=24: 0,776) |
+| Paket, rho Saison | 1,000 | 0,943 | 0,905 | 0,903 | 0,916 (n=24: 0,902) |
 
-TODO-Platzhalter werden unten ersetzt.
+`miss-rangtreue-nach-rolle.mjs hockey 48 --node` (Demokader, Saison, Saat 1337): alle / nur Feld 0,937 / 0,927 — gleich wie bei 80 Sim-s (`--spielzeit=alt`: 0,937 / 0,927).
 
 ## 3. Was getragen hat und was nicht (alle bei 40 Sim-s, k=6, n=48)
 
