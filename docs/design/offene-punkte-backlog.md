@@ -25,3 +25,17 @@ sobald es behoben ist.
 | „Manuell sichern“ machte die Sicherung zum aktiven Spielstand (Server aktiviert jeden Klon) | Spielstände | erledigt 30.11. (Startseite aktiviert den bisherigen wieder) | `app/HomePageClient.tsx` |
 | `?newGame=1`-Absicht (`newGameIntentRef`) in der Shell hat keinen Absender mehr | Shell | offen | `lib/foundation/tabs/use-foundation-shell-router-body-scope.tsx` |
 | Seitenscroll der Arena-Seite in der App: Gesamthöhe 1947 px bei Viewport 1080 (2221 bei 1440), schon vor dem Kampfstart gemessen (Aufnahmen 01.12., Spielstand-Kopie), Arena füllt nicht das Fenster ohne Scroll | Arena, App-Seite | offen | `scripts/dauer-tdm-app-aufnahmen.mjs` (Feld `scroll` in `docs/design/dauer-tdm-minidm-01-12/app-messung.jsonl`) |
+
+## Für Samstag 05.12. (Meldungen von Chris ab 01.12.)
+
+**Auftrag Samstag:** Sichtprüfung JEDER neuen Seite einzeln auf einer Kopie des aktuellen Spielstands, 1920 und 2560, mit Prüfliste: Layout hält mit echten Daten (viele/wenige/leere Einträge), Platz genutzt (keine leeren Flächen), Plus grün / Minus rot / Rang 1 = bester, kein abgeschnittener Text, kein Seitenscroll, Zahlen passen zur Legende, Knöpfe tun, was draufsteht. Fehler sofort beheben, Bildpaare vorher/nachher, PM sieht jedes Paar selbst an.
+
+| Punkt | Bereich | Stand | Quelle |
+|---|---|---|---|
+| Team › Verträge: Layout aus den Fugen – nur ein Spieler sichtbar, die Laufzeit-Zelle („1 S läuft aus“) füllt die ganze Tabellenhöhe; vermutlich erst mit vielen auslaufenden Verträgen (6 von 11) | Team-Seite | offen | Chris 01.12., Screenshot; `app/foundation/team-modern/TeamVertraege.tsx`, `team-ansichten.css` |
+| Team › Kader: MW-Differenz „(+4,8)“/„(−4,3)“ nicht grün/rot. Die Karten setzen `bc-plus`/`bc-minus`, die Farben stehen in `components/foundation/broadcast/broadcast.css` und greifen auf der Team-Seite nicht (nicht geladen oder überschrieben). Gleiche Klassen auch in der Legende und bei „VK − MW“ im Kopf prüfen | Team-Seite | offen | Chris 01.12.; `TeamModern.tsx:518/624/704/947` |
+| Team › Kader: Platz nicht optimal genutzt – „Freier Platz“-Kachel, leerer Rand unten bei 1920/2560 | Team-Seite | offen | Chris 01.12., Screenshot |
+| TDM: Team-Text „Gefechte/Serie“ auch an Spieltagen mit Dauer-Regel alt/neu (nur Einzelgefecht) | Arena-Texte | offen | Review #1831, `lib/resolve/wertungs-modus.ts` |
+| Breaking/I-Spy (Branch `claude/dauer-breaking-ispy-01-12`): fertig, aber 7 Konflikte mit main (TDM-`neu2`) auflösen, App-Aufnahme Breaking und korrigierte I-Spy-Tafel | Arena, Spieldauer | offen | Branch |
+| Hockey kürzer (Branch `claude/hockey-kuerzer-01-12`): Pp, Fingerabdruck, Anker, Abnahme-JSON für den letzten Stand nachziehen, App-Abnahme | Arena, Spieldauer | offen | Branch, `docs/design/hockey-kuerzer-01-12.md` Abschnitt 8 |
+| Mini-DM (Branch `claude/dauer-minidm-01-12`): Zwischenstand, Tests/Messung/Anker/App fehlen | Arena, Spieldauer | offen | Branch |
