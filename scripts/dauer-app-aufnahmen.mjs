@@ -67,11 +67,11 @@ async function main() {
     };
     await page.goto(url, { waitUntil: "domcontentloaded", timeout: 600_000 });
     await weg(page);
+    // Auf einer KI-Mannschaft (Ansicht ohne Besitzer) laedt die Arena ohne den Knopf "Zur Battle Arena"; mit Knopf wird er geklickt.
     const zur = page.getByText(/Zur Battle Arena/).first();
-    await zur.waitFor({ state: "visible", timeout: 240_000 }).catch(() => console.log("  kein 'Zur Battle Arena'"));
-    await zur.click().catch(() => undefined);
     const st = page.getByTestId("arena-vorstellung-start");
-    await st.waitFor({ state: "visible", timeout: 300_000 }).catch(() => console.log("  keine Vorstellung"));
+    if (await zur.isVisible({ timeout: 20_000 }).catch(() => false)) await zur.click().catch(() => undefined);
+    await st.waitFor({ state: "visible", timeout: 420_000 }).catch(() => console.log("  keine Vorstellung"));
     await page.waitForTimeout(1500);
     await page.getByTestId("arena-discipline-select").selectOption({ index: INDEX }).catch((e) => console.log("  Auswahl gescheitert", String(e).slice(0, 100)));
     await page.waitForTimeout(3000);

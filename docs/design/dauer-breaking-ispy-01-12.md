@@ -97,7 +97,8 @@ Bewegt sind nur `spiele breaking`, `spieleBuehneGauntlet breaking` und `spiele i
 
 ## 8. Abgleich im echten Spiel
 
-APP_ABGLEICH_PLATZHALTER
+**Motor-Seite (virtuelle Uhr, Tempo 1x, k=6, 1920x1080, `scripts/pruefe-dauer-bildfolge.mjs`):** Echtzeit I-Spy 238 s, Tag-Team 237 s, Gauntlet 222 s (alle im Band 220-280); die Tafel haelt an (Zeiger steht), Endstand im Kopf = Sonde (3145 : 3492, 6 : 0, 2 : 0). Bilder in `dauer-breaking-ispy-01-12/`.
+**Echte Foundation-App (neues Spiel, 32 KI-Teams, Spieltag 5, I-Spy, k=3, 1920x1080, `scripts/dauer-sicht-vorbereiten.ts` + `dauer-app-aufnahmen.mjs`):** Umschlag `dauer: neu2`, Halle 1 -> Tafel (Zeiger steht) -> Halle 2 mit anderer Kulisse und Karte, Endstand 2440 : 2018 = Sonde. Die Echtzeit (400 s) ist NICHT aussagekraeftig: auf dem ausgelasteten Rechner lief die Seite mit rund einem Drittel der Bildrate. Die Tafel lag dort auf dem Zug-Verlaufsstreifen und ist danach hochgesetzt worden (nicht erneut aufgenommen). Breaking in der App und die grosse Tafel-Karte des Breaking sind NICHT in der App aufgenommen (Rechnerspeicher, Budget).
 
 ## 9. Offen / nicht gemacht
 
