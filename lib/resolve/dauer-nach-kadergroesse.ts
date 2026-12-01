@@ -182,7 +182,7 @@ export function dauerWertFaktor(d: string, k: number | null | undefined): DauerW
 
 /**
  * Wirksamer Faktor eines Spieltags (`null`, wo die Regel die Disziplin nicht betrifft). E1-Margen skalieren nur dort, wo die Marge in Punkten steht
- * (Showcase, Eiskunstlauf, I-Spy) bzw. in Lebenden ueber mehrere Runden (Breaking-Gauntlet: zwei Ketten, die Marge waechst).
+ * (Showcase, Eiskunstlauf, I-Spy) bzw. in Lebenden ueber zwei Runden (Breaking, beide Formate: der Seitenstand ist die Summe zweier Kaempfe, die Marge waechst).
  */
 export function dauerWertFaktorFuer(
   gameState: Parameters<typeof dauerWirksam>[0],
@@ -194,7 +194,7 @@ export function dauerWertFaktorFuer(
   const schluessel = d === "breaking" && breakingFormatFuer(gameState as Parameters<typeof breakingFormatFuer>[0], matchdayId) === "gauntlet" ? "breaking-gauntlet" : d;
   const f = dauerWertFaktor(schluessel, k);
   if (!f) return null;
-  return schluessel === "showcase" || schluessel === "eiskunstlauf" || schluessel === "i-spy" || schluessel === "breaking-gauntlet" ? f : { ...f, marge: 1 };
+  return schluessel === "showcase" || schluessel === "eiskunstlauf" || schluessel === "i-spy" || schluessel === "breaking" || schluessel === "breaking-gauntlet" ? f : { ...f, marge: 1 };
 }
 
 /** Stueckweise lineare Abbildung `von` -> `nach` (beide aufsteigend); ausserhalb linear mit der Steigung des Randstuecks, nie unter 0. */

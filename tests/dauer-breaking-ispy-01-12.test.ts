@@ -47,7 +47,7 @@ type Arena = {
   } | null;
   spieleBuehneGauntlet: (d: string, saat: number) => { seiten: [number, number]; anzeige: { werte: [number, number] } } | null;
   spieleBuehneAuftritt: (d: string, saat: number) => { seiten: [number, number] } | null;
-  breakingEnde: () => { art: string; gaenge: number; anschlaege: number; lebende: [number, number] } | null;
+  breakingEnde: () => { art: string; gaenge: number; anschlaege: number; lebende: [number, number]; runden?: unknown[] } | null;
   breakingProtokoll: () => Array<{ art: string; umlauf?: number }>;
   breakingFormat: (r: unknown) => unknown;
   buehneJeSeiteQa: (n: number) => number | null;
@@ -174,29 +174,34 @@ describe("Dauer Breaking/I-Spy: Motor", () => {
     }
   }, 120000);
 
-  it("Breaking Tag-Team: mehr Umlaeufe und Anschlaege als unter neu, Eskalation laeuft weiter, Tafeln zwischen den Umlaeufen", async () => {
+  it("Breaking Tag-Team: zwei Kaempfe, in Runde 2 beginnt die Eskalation hoeher, eine Tafel dazwischen, Stand = Lebende beider Kaempfe", async () => {
     const A2 = await oeffne({ dauer: "neu2", breaking: "tagteam" });
     A2.setDisc("breaking");
     A2.buehneJeSeiteQa(6);
     const s2 = A2.buehneInhaltSonde("breaking", 1)!;
     const e2 = A2.breakingEnde()!;
-    const umlaeufe2 = Math.max(...A2.breakingProtokoll().filter((p) => p.art === "anschlag").map((p) => p.umlauf ?? 0));
+    const anschlaege = A2.breakingProtokoll().filter((p) => p.art === "anschlag");
     expect(s2.done).toBe(true);
+    expect(s2.grenzen).toBe(1);
+    expect(s2.pausen).toBe(1);
+    expect(e2.runden?.length).toBe(2);
     expect(e2.art).toBe("aufgabe");
-    expect(umlaeufe2).toBeGreaterThanOrEqual(6);
-    expect(s2.grenzen).toBeGreaterThanOrEqual(2);
-    expect(s2.pausen).toBe(s2.grenzen);
+    // Umlauf 1 der Runde 2 spielt mit dem Schaden des dritten Umlaufs: die Eskalation laeuft ueber die Runden weiter
+    expect(Math.max(...anschlaege.map((p) => p.umlauf ?? 0))).toBeGreaterThanOrEqual(3);
     const A1 = await oeffne({ dauer: "neu", breaking: "tagteam" });
     A1.setDisc("breaking");
     A1.buehneJeSeiteQa(6);
-    A1.buehneInhaltSonde("breaking", 1);
+    const s1 = A1.buehneInhaltSonde("breaking", 1)!;
     const e1 = A1.breakingEnde()!;
-    const umlaeufe1 = Math.max(...A1.breakingProtokoll().filter((p) => p.art === "anschlag").map((p) => p.umlauf ?? 0));
+    expect(s1.grenzen).toBe(0);
+    expect(e1.runden).toBeUndefined();
     expect(e1.anschlaege).toBeLessThan(450);
     expect(e2.anschlaege).toBeGreaterThan(e1.anschlaege * 1.5);
-    expect(umlaeufe2).toBeGreaterThan(umlaeufe1);
-    // gezeigt = gebucht: Lebende am Ende = gebuchter Seitenstand
-    expect(s2.seiten).toEqual(A2.spieleBuehneGauntlet("breaking", 1)!.seiten);
+    // gezeigt = gebucht: Lebende ueber beide Kaempfe = gebuchter Seitenstand
+    const gebucht = A2.spieleBuehneGauntlet("breaking", 1)!;
+    expect(s2.seiten).toEqual(gebucht.seiten);
+    expect(gebucht.seiten[0] + gebucht.seiten[1]).toBeGreaterThanOrEqual(2);
+    expect(gebucht.seiten[0] + gebucht.seiten[1]).toBeLessThanOrEqual(12);
   }, 120000);
 
   it("Breaking Gauntlet: zwei Ketten, Stand = Lebende ueber beide Runden (gezeigt = gebucht); neu bleibt eine Kette", async () => {
@@ -237,9 +242,10 @@ describe("Dauer Breaking/I-Spy: Anker", () => {
       expect(dauerWertFaktorFuer(g("alt") as never, d, 6, "md-1")).toBeNull();
       expect(dauerWertFaktorFuer(g("neu2") as never, d, 6, "md-1")).not.toBeNull();
     }
-    // I-Spy: die Summe zweier Hallen ist groesser -> die E1-Marge waechst; Tag-Team zaehlt Lebende wie vorher
+    // I-Spy: die Summe zweier Hallen ist groesser, Breaking zaehlt die Lebenden zweier Kaempfe -> die E1-Marge waechst
     expect(dauerWertFaktorFuer(g("neu2") as never, "i-spy", 6, "md-1")!.marge).toBeGreaterThan(1);
-    expect(dauerWertFaktorFuer(g("neu2") as never, "breaking", 6, "md-1")!.marge).toBe(1);
+    expect(dauerWertFaktorFuer(g("neu2") as never, "breaking", 6, "md-1")!.marge).toBeGreaterThan(1);
+    expect(dauerWertFaktorFuer(g("neu2") as never, "tennis", 6, "md-1")!.marge).toBe(1);
     // Gauntlet: eigener Schluessel (eigene Referenz), zwei Ketten -> die Marge in Lebenden waechst
     const gauntlet = battleSave("season-1", [], { seasonId: "season-1", regel: "neu2" }, true);
     const fg = dauerWertFaktorFuer(gauntlet as never, "breaking", 6, "md-1")!;
