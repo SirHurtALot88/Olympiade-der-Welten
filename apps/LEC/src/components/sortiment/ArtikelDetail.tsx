@@ -6,6 +6,7 @@ import { SORTIMENT_LABEL } from "@/lib/dashboard/lifecycle";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { SortimentRow } from "@/lib/dashboard/viewModel";
+import { classifyStockLog } from "@/lib/dashboard/stockMoves";
 import { boardVk, cardmarketDirektLink, cardmarketHint, cardmarketLink, cleanTitle, ebayLinks } from "@/lib/dashboard/board";
 import { CopyCode } from "./CopyCode";
 import { rarityFromTitle } from "@/lib/market/rarity";
@@ -23,6 +24,8 @@ interface Detail {
   lossCost: number;
   purchases: { date: string; qty: number; unitEk: number; buyShipping: number; source: string }[];
   sales: { soldAt: string; qty: number; unitPrice: number }[];
+  /** Positionen der Billbee-Bestellungen dieses Artikels (erklären Bestandsabgänge als Verkauf). */
+  orderSales?: { soldAt: string; qty: number; ref: string }[];
   reports: { from: string; to: string; qtySold: number; revenue: number; avgPrice: number }[];
   priceLog: { at: string; before: number; after: number }[];
   stockLog: { at: string; before: number; after: number }[];
@@ -41,7 +44,7 @@ const WINDOWS = [
   { key: "all", label: "Gesamt" },
 ] as const;
 const PRICE_VERDICT: Record<PriceEffect["verdict"], string> = { schneller: "seitdem schneller", langsamer: "seitdem langsamer", unveraendert: "ohne Wirkung", zu_wenig_daten: "zu wenig Daten" };
-const MOVE_KIND = { zugang: "Zugang", abgang: "Abgang ungeklärt", abgleich: "Abgleich", einkauf: "Einkauf" } as const;
+const MOVE_KIND = { zugang: "Zugang", abgang: "Abgang ungeklärt", abgleich: "Abgleich", einkauf: "Einkauf", verkauf: "Verkauf" } as const;
 
 export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; imageSrc: string | null; onClose: () => void }) {
   const [detail, setDetail] = useState<Detail | null>(null);
@@ -179,30 +182,19 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
   const noSale90 = row.stock > 0 && w90 === 0;
   const pattern = salesPattern(sales);
 
-  // Lagerbewegungen ohne Verkaeufe: Zugaenge, Einkaeufe, nicht durch Verkaeufe erklaerte Abgaenge (Zuordnung: 3 Tage davor bis 1 Tag danach)
-  const consumed = new Map<object, number>();
+  // Lagerbewegungen: Zugänge, Einkäufe, Verkäufe (Bestandsabgang mit passendem Verkauf oder passender Bestellung, 3 Tage davor bis 1 Tag danach)
+  // und nur der Rest als ungeklärter Abgang. Neueste oben, damit der aktuelle Bestand zuerst steht (Chris, 01.12.2026).
   type Move = { at: string; kind: (typeof MOVE_KIND)[keyof typeof MOVE_KIND]; delta: number; note: string; tip: string };
   const moves: Move[] = detail
     ? [
         ...detail.purchases.map((p): Move => ({ at: p.date, kind: MOVE_KIND.einkauf, delta: p.qty, note: `${eur(p.unitEk)} · ${p.source}`, tip: "Importierter Einkauf: EK je Stück und Quelle." })),
-        ...detail.stockLog
-          .map((s): Move | null => {
-            const delta = s.after - s.before;
-            if (delta === 0) return { at: s.at, kind: MOVE_KIND.abgleich, delta, note: `${s.before} → ${s.after}`, tip: "Billbee-Abgleich ohne Mengenänderung." };
-            if (delta > 0) return { at: s.at, kind: MOVE_KIND.zugang, delta, note: `${s.before} → ${s.after}`, tip: `Bestand laut Billbee gestiegen (Einkauf oder Korrektur)${row.currentEk != null ? `, ca. ${eur(delta * row.currentEk)} zum aktuellen EK` : ""}.` };
-            const at = new Date(s.at).getTime();
-            let rest = -delta;
-            for (const x of detail.sales) {
-              if (rest <= 0) break;
-              const t = new Date(x.soldAt).getTime();
-              if (t > at + 86_400_000 || t < at - 3 * 86_400_000 || consumed.get(x) === x.qty) continue;
-              const take = Math.min(rest, x.qty - (consumed.get(x) ?? 0));
-              consumed.set(x, (consumed.get(x) ?? 0) + take);
-              rest -= take;
-            }
-            return rest > 0 ? { at: s.at, kind: MOVE_KIND.abgang, delta: -rest, note: `${s.before} → ${s.after}`, tip: "Bestand laut Billbee gesunken, ohne passenden Verkauf (3 Tage davor bis 1 Tag danach)." } : null;
-          })
-          .filter((x): x is Move => x !== null),
+        ...classifyStockLog(detail.stockLog, [...detail.sales, ...(detail.orderSales ?? [])], row.stock).map((m): Move => {
+          const note = `${m.before} → ${m.after}`;
+          if (m.kind === "abgleich") return { at: m.at, kind: MOVE_KIND.abgleich, delta: 0, note, tip: "Billbee-Abgleich ohne Mengenänderung." };
+          if (m.kind === "zugang") return { at: m.at, kind: MOVE_KIND.zugang, delta: m.delta, note, tip: `Bestand laut Billbee gestiegen (Einkauf oder Korrektur)${row.currentEk != null ? `, ca. ${eur(m.delta * row.currentEk)} zum aktuellen EK` : ""}.` };
+          if (m.kind === "verkauf") return { at: m.at, kind: MOVE_KIND.verkauf, delta: m.delta, note, tip: "Bestand laut Billbee gesunken, dazu gibt es einen Verkauf oder eine Bestellung (3 Tage davor bis 1 Tag danach)." };
+          return { at: m.at, kind: MOVE_KIND.abgang, delta: m.delta, note, tip: "Bestand laut Billbee gesunken, ohne passenden Verkauf (3 Tage davor bis 1 Tag danach)." };
+        }),
       ]
         .sort((a, b) => b.at.localeCompare(a.at))
         .slice(0, 25)
