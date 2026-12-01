@@ -52,7 +52,7 @@ export const SPIELZEIT_KONSTANTE: Readonly<
   >
 > = {
   alt: { hockeyDauer: 80, basketballDauer: 90, hebenVersuche: 3, hatzZwischenwellen: 0, hatzWellenDauer: 12, hatzNeuordnung: 3 },
-  kurz: { hockeyDauer: 80, basketballDauer: 60, hebenVersuche: 2, hatzZwischenwellen: 1, hatzWellenDauer: 11, hatzNeuordnung: 2.5 },
+  kurz: { hockeyDauer: 40, basketballDauer: 60, hebenVersuche: 2, hatzZwischenwellen: 1, hatzWellenDauer: 11, hatzNeuordnung: 2.5 },
 };
 
 export function istSpielzeitDisziplin(d: string | null | undefined): boolean {
