@@ -15,17 +15,37 @@ export const DEFAULT_SETTINGS: Settings = {
   aktionM: 3,
   ust27: 6.5,
   ust28: 6.7,
+  gl27: 0,
+  gl28: 0,
   ziel26: 25000,
   ziel27: 27500,
   ziel28: 30000,
 };
 
 export const DEFAULT_ADJUSTMENTS: Adjustment[] = [
-  { on: true, t: "Umsatz", mode: "abs", v: 548, from: "2026-12", to: "2026-12", note: "27 Bestellungen ohne Rechnung nachbuchen (Umsatz und Gebühren +548)" },
-  { on: true, t: "Gebühren/Übrige", mode: "abs", v: 548, from: "2026-12", to: "2026-12", note: "Gebühren zu den nachgebuchten Rechnungen" },
-  { on: true, t: "Wareneinkauf", mode: "pct", v: -3, from: "2027-01", to: "2028-12", note: "Einkauf verbessern (Ziel −2 bis −3 %)" },
-  { on: false, t: "Umsatz", mode: "pct", v: -45, from: "2026-12", to: "2026-12", note: "Beispiel: zwei Wochen Urlaub im Dezember" },
+  { on: true, tag: "nach", t: "Umsatz", mode: "abs", v: 548, from: "2026-12", to: "2026-12", note: "27 Bestellungen ohne Rechnung nachbuchen (Umsatz und Gebühren +548)" },
+  { on: true, tag: "nach", t: "Gebühren/Übrige", mode: "abs", v: 548, from: "2026-12", to: "2026-12", note: "Gebühren zu den nachgebuchten Rechnungen" },
+  { on: true, tag: "einkauf", t: "Wareneinkauf", mode: "pct", v: -3, from: "2027-01", to: "2028-12", note: "Einkauf verbessern (Ziel −2 bis −3 %)" },
+  { on: false, tag: "urlaub", t: "Umsatz", mode: "pct", v: -45, from: "2026-12", to: "2026-12", note: "Urlaub im Dezember (zwei Wochen)" },
+  { on: false, tag: "sale", t: "Umsatz", mode: "pct", v: 15, from: "2027-06", to: "2027-08", note: "Aktion im Sommer 2027" },
+  { on: false, tag: "preis", t: "Umsatz", mode: "pct", v: 3, from: "2027-01", to: "2028-12", note: "Preise +3 %" },
 ];
+
+/** Kacheln für Schnell-Anpassungen: Tag, Titel, Kurzbeschreibung. Die zugehörigen Zeilen stehen in DEFAULT_ADJUSTMENTS. */
+export const QUICK_TILES: { tag: string; title: string; desc: string }[] = [
+  { tag: "nach", title: "Nachbuchung 27 Rechnungen", desc: "Dezember: Umsatz und Gebühren je +548 €" },
+  { tag: "einkauf", title: "Einkauf −3 %", desc: "Wareneinkauf 2027 und 2028 um 3 % günstiger" },
+  { tag: "urlaub", title: "Urlaub Dezember", desc: "Dezember-Umsatz −45 % (zwei Wochen)" },
+  { tag: "sale", title: "Aktion Sommer", desc: "Juni bis August 2027: Umsatz +15 %" },
+  { tag: "preis", title: "Preise +3 %", desc: "Ab 2027 Umsatz +3 %" },
+];
+
+/** Szenarien: setzen mehrere Stellschrauben auf einmal. "plan" entspricht den Vorgaben. */
+export const SCENARIOS: Record<"vorsichtig" | "plan" | "ehrgeizig", Partial<Settings>> = {
+  vorsichtig: { u26: 1700, g27: 5, g28: 5, qWE27: 38, qWE28: 37 },
+  plan: { u26: 2000, g27: 9.4, g28: 9.1, qWE27: 36, qWE28: 35 },
+  ehrgeizig: { u26: 2400, g27: 12, g28: 10, qWE27: 34, qWE28: 32 },
+};
 
 type Seed = Omit<EuerMonat, "jahr" | "monat">;
 const mk = (jahr: number, monat: number, status: string, umsatz: number, wareneinkauf: number, gebuehren: number, betriebskosten: number): EuerMonat => ({ jahr, monat, status, umsatz, wareneinkauf, gebuehren, betriebskosten });
