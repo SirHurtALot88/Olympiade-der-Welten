@@ -24444,14 +24444,16 @@
     tennis:Object.freeze([3,4]),
   });
   let DAUER_EXPLIZIT=null;
+  // DREI STUFEN (01.12., docs/design/dauer-tdm-minidm-01-12.md): "alt" Stand vor dem 30.11.; "neu" die fuenf Buehnen-Disziplinen (Stand 30.11., TDM/Mini-DM
+  // unveraendert); "neu2" = "neu" plus TDM (Best of 3 Gefechte, `TDM_SERIE`) -- Vorgabe ohne Umschlag. Wer nur "es gilt ueberhaupt eine neue Regel" fragt, nimmt `!=="alt"`.
   function dauerRegel(){
-    if(DAUER_EXPLIZIT==="alt"||DAUER_EXPLIZIT==="neu")return DAUER_EXPLIZIT;
+    if(DAUER_EXPLIZIT==="alt"||DAUER_EXPLIZIT==="neu"||DAUER_EXPLIZIT==="neu2")return DAUER_EXPLIZIT;
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.dauer;
-    return f==="alt"?"alt":"neu";
+    return f==="alt"?"alt":f==="neu"?"neu":"neu2";
   }
   // [Bloecke(, Durchgaenge je Block)] der Disziplin bei Kadergroesse k nach der Dauer-Regel; `null` = Regel "alt" oder ohne Eintrag.
   function dauerBloeckeFuer(d){
-    const t=DAUER_BLOECKE[d]; if(!t||dauerRegel()!=="neu")return null;
+    const t=DAUER_BLOECKE[d]; if(!t||dauerRegel()==="alt")return null;
     return t;
   }
   // Block-Hilfen: bei einem Block (alle anderen Buehnen, Regel "alt") genau die alten Groessen.
@@ -46798,6 +46800,8 @@
     if(disc==="tdm"){
       const scoreL=U.filter(u=>u.side===0).reduce((s,u)=>s+u.st.ko,0);
       const scoreR=U.filter(u=>u.side===1).reduce((s,u)=>s+u.st.ko,0);
+      // BEST OF 3: erst die gewonnenen Gefechte, bei Gleichstand die K.o.-Bilanz (wie tdmSerie()).
+      if(tdmReplay&&tdmReplay.serie&&tdmReplay.siege[0]!==tdmReplay.siege[1])return tdmReplay.siege[0]>tdmReplay.siege[1]?0:1;
       return scoreL===scoreR?null:(scoreL>scoreR?0:1);
     }
     const nL=U.filter(u=>u.side===0).length,nR=U.filter(u=>u.side===1).length;
@@ -46820,6 +46824,8 @@
     // POD (02.11.): Kontrollpunkt-Punkte aller N Teams in Seitenreihenfolge ("120 · 80 · 40 · 10").
     if(bfPodAktiv())return KP.punkte.map(p=>Math.round(p)).join(" · ");
     const nL=U.filter(u=>u.side===0).length,nR=U.filter(u=>u.side===1).length;
+    // BEST OF 3 (01.12.): die grosse Zahl ist der Gefechtstand (gewonnene Gefechte), wie `seiten` der Buchung.
+    if(disc==="tdm"&&tdmReplay&&tdmReplay.serie)return tdmReplay.siege[0]+" : "+tdmReplay.siege[1];
     return disc==="tdm"
       ?U.filter(u=>u.side===0).reduce((s,u)=>s+u.st.ko,0)+" : "+U.filter(u=>u.side===1).reduce((s,u)=>s+u.st.ko,0)
       :(nR-live(1).length)+" : "+(nL-live(0).length);
@@ -49735,7 +49741,7 @@
     document.getElementById("clock").textContent=Math.floor(klSek/60)+":"+String(klSek%60).padStart(2,"0");
     // "BEREIT" VOR DEM ANPFIFF (Broadcast-Audit Runde 2, Punkt 12, 30.09.): dieselbe
     // Ergaenzung wie in den anderen drei updateHud*()-Funktionen.
-    document.getElementById("phase").textContent=done?"beendet":!running?"bereit":(t>KAMPF_SUDDEN_DEATH_T&&!tdmReplayAktiv()?"Sudden Death":"läuft"+anzeigeBremseWort());
+    document.getElementById("phase").textContent=done?"beendet":!running?"bereit":(t>KAMPF_SUDDEN_DEATH_T&&!tdmReplayAktiv()?"Sudden Death":"läuft"+tdmSerieWort()+anzeigeBremseWort());
     // Regressionsfund beim Fable-Basketball-Fix (25.08.): Feldspiel/Buehne/Bahn ersetzen
     // ".sd" und die "im Kampf"-Beschriftung fuer ihren eigenen Kontext, stellen sie aber
     // nie zurueck — der Discipline-Umschalter (renderDbar) wechselt disc auf demselben DOM
@@ -49776,7 +49782,7 @@
     // Saisonwertung vergibt 2/1/0 Punkte je Spiel (battle-mode-arena-team-points.ts), nicht die
     // Ausschaltungszahl. Endstand-Banner und Ticker nennen dieselbe Groesse schon "Ausschaltungen"
     // (renderEndstand()/finish()); jetzt heisst sie ueberall gleich.
-    document.getElementById("klsuffix").textContent="Ausschaltungen";
+    document.getElementById("klsuffix").textContent=(disc==="tdm"&&tdmReplay&&tdmReplay.serie)?"Gefechte":"Ausschaltungen";
     const kpzeile=document.getElementById("kpzeile");
     if(kpzeile){
       if(KP){
@@ -64118,6 +64124,7 @@
     }
     if(bfPodAktiv()){ if(bfPodReplayAktiv())zeichneBfPodSpuren(); if(KP&&KP.pod&&bfIstD5(KP.pod.format))bfd5ZeichneOrtNamen(); zeichneBfPodTafel(); }
     if(tdmReplayAktiv()&&tdmReplay.mitOrt)zeichneTdmZiele();
+    if(tdmReplayAktiv()&&tdmReplay.tafel>0)zeichneTdmTafel();
   }
   // ZIELWAHL SICHTBAR (TDM, neue Kampf-Regel 28.11.): je Stehendem eine feine gestrichelte Linie in Teamfarbe zu seinem Ziel
   // dieses Taktes -- man sieht, wen er sich ausgesucht hat (Fokusfeuer: mehrere Linien auf denselben Gegner). Reine Zeichnung.
@@ -64734,7 +64741,8 @@
       const scoreL=U.filter(u=>u.side===0).reduce((s,u)=>s+u.st.ko,0);
       const scoreR=U.filter(u=>u.side===1).reduce((s,u)=>s+u.st.ko,0);
       const sieger=kampfSieger();
-      feed(0,(sieger===0?VEREIN[0].name+" gewinnt ":sieger===1?VEREIN[1].name+" gewinnt ":"Unentschieden ")+scoreL+":"+scoreR+" Ausschaltungen",true,undefined,"endstand");
+      const serieText=(tdmReplay&&tdmReplay.serie)?tdmReplay.siege[0]+":"+tdmReplay.siege[1]+" Gefechte, ":"";
+      feed(0,(sieger===0?VEREIN[0].name+" gewinnt ":sieger===1?VEREIN[1].name+" gewinnt ":"Unentschieden ")+serieText+scoreL+":"+scoreR+" Ausschaltungen",true,undefined,"endstand");
       // OFF-BY-ONE-FIX (s. Kommentar im Domination-Zweig oben): dieselbe Sieg-Zeile-fehlt-
       // im-Snapshot-Luecke, hier fuer TDM.
       renderHighlights();
@@ -64947,7 +64955,7 @@
   // bleiben im Takt, der Endstand ist der gebuchte. Reine Anzeige, das Duell behaelt ZEIT_DEHNUNG.battlefield.
   const BF_POD_ZEIT_DEHNUNG=2.4;
   // HOCKEY-SHOOTOUT (29.11.): 20 s je Schuetze werden 20 s Zuschauzeit (die Dehnung 2 des Feldspiels gilt nicht).
-  const zeitFaktor=()=>((disc==="hockey"&&HS)||(disc==="basketball"&&BD)||(disc==="football"&&GF))?1:(SANDSACK_PAR_SZENE&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:(ZEIT_DEHNUNG[disc]||1)));
+  const zeitFaktor=()=>((disc==="hockey"&&HS)||(disc==="basketball"&&BD)||(disc==="football"&&GF))?1:(SANDSACK_PAR_SZENE&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:((disc==="tdm"&&tdmReplay&&tdmReplay.serie)?TDM_SERIE.dehnung:(ZEIT_DEHNUNG[disc]||1))));
 
   // SCHWEBETEXTE FORTSCHREIBEN — ausgelagert (A0.2), damit der Sonden-Modus (s.
   // window.__arena.sondenLauf() weiter unten) dieselbe Formel je TICK anwenden kann statt
@@ -67130,8 +67138,8 @@
     if(disc==="tdm"&&tdmReplay){
       const L=tdmLiveStand(tdmReplay);
       basis.fortschritt=done?1:L.fortschritt;
-      basis.seiten=[L.ko[0],L.ko[1]];
-      tdmReplay.g.kaempfer.forEach((k,i)=>basis.spieler.push({n:k.n, seite:k.side, wert:done?k.wert:L.anteil[i],
+      basis.seiten=tdmReplay.serie?[tdmReplay.siege[0],tdmReplay.siege[1]]:[L.ko[0],L.ko[1]];
+      (tdmReplay.serie||tdmReplay.g).kaempfer.forEach((k,i)=>basis.spieler.push({n:k.n, seite:k.side, wert:done?k.wert:L.anteil[i],
         fortschritt:done?1:L.fortschritt, art:"stand", live:null}));
       return basis;
     }
@@ -67142,11 +67150,18 @@
   // Der gezeigte Stand des TDM-Gefechts: Anteil je Kaempfer und K.o.s je Seite bis zum laufenden Takt (nur fertig gezeigte
   // Takte zaehlen), aus denselben Ereignissen, die die Anzeige abspielt. Reine Anzeige, je Takt zwischengespeichert.
   function tdmLiveStand(R){
-    const g=R.g, gf=g.gefecht, D=TDM_GEFECHT.taktSek;
-    const takt=t<TDM_REPLAY_ANMARSCH?0:Math.min(gf.gespielt,Math.floor((t-TDM_REPLAY_ANMARSCH)/D));
-    if(R.liveCache&&R.liveCache.takt===takt)return R.liveCache;
+    const g=R.g, gf=g.gefecht, D=TDM_GEFECHT.taktSek, tl=t-(R.tStart||0);
+    const takt=tl<TDM_REPLAY_ANMARSCH?0:Math.min(gf.gespielt,Math.floor((tl-TDM_REPLAY_ANMARSCH)/D));
+    if(R.liveCache&&R.liveCache.takt===takt&&R.liveCache.idx===R.idx&&R.liveCache.gez===R.gezaehlt)return R.liveCache;
     const n=g.kaempfer.length, roh=new Array(n).fill(0), ko=[0,0];
-    for(let i=0;i<takt;i++){
+    // BEST OF 3: was frueher gespielte Gefechte beigetragen haben, zaehlt mit (R.vorRoh/vorKo werden beim Gefechtende verbucht).
+    // Ist das laufende Gefecht schon verbucht (Tafel/Ende), steht sein Beitrag in vorRoh -- dann nicht doppelt zaehlen.
+    const verbucht=!!R.gezaehlt;
+    if(R.vorRoh){
+      for(let j=0;j<n;j++)roh[j]=R.vorRoh[j]-(verbucht?g.kaempfer[j].roh:0);
+      ko[0]=R.vorKo[0]-(verbucht?g.teams[0].punkte:0); ko[1]=R.vorKo[1]-(verbucht?g.teams[1].punkte:0);
+    }
+    for(let i=0;i<(verbucht?0:takt);i++){
       const tk=gf.takte[i];
       for(const e of tk.ereignisse){
         if((e.typ==="treffer"||e.typ==="schwachstelle")&&e.wer!=null)roh[e.wer]+=e.wucht||0;
@@ -67154,8 +67169,10 @@
       }
       tk.k.forEach((x,j)=>{ if(!x.raus)roh[j]+=TDM_GEFECHT.wertung.takt; });
     }
+    if(verbucht){ for(let j=0;j<n;j++)roh[j]+=g.kaempfer[j].roh; ko[0]+=g.teams[0].punkte; ko[1]+=g.teams[1].punkte; }
     const summe=roh.reduce((a,x)=>a+Math.max(0,x),0)||1;
-    R.liveCache={takt, fortschritt:Math.max(0,Math.min(1,takt/Math.max(1,gf.gespielt))), ko,
+    const G=R.serie?R.serie.gefechte.length:1;
+    R.liveCache={takt, idx:R.idx, gez:R.gezaehlt, fortschritt:Math.max(0,Math.min(1,((R.idx||0)+takt/Math.max(1,gf.gespielt))/G)), ko,
       anteil:roh.map(x=>Math.round(Math.max(0,x)/summe*100*1000)/1000)};
     return R.liveCache;
   }
@@ -69274,8 +69291,9 @@
     } else if(disc==="tdm"){
       const scoreL=U.filter(u=>u.side===0).reduce((s,u)=>s+u.st.ko,0);
       const scoreR=U.filter(u=>u.side===1).reduce((s,u)=>s+u.st.ko,0);
-      standText=scoreL+" : "+scoreR;
-      zusatz="Ausschaltungen";
+      // BEST OF 3 (01.12.): der Banner nennt den Gefechtstand (wie die grosse Zahl und die Buchung), die Ausschaltungen als Zusatz.
+      if(tdmReplay&&tdmReplay.serie){ standText=tdmReplay.siege[0]+" : "+tdmReplay.siege[1]; zusatz="Gefechte · "+scoreL+" : "+scoreR+" Ausschaltungen"; }
+      else { standText=scoreL+" : "+scoreR; zusatz="Ausschaltungen"; }
     } else {
       const nL=U.filter(u=>u.side===0).length,nR=U.filter(u=>u.side===1).length;
       standText=(nR-live(1).length)+" : "+(nL-live(0).length);
@@ -71107,7 +71125,9 @@
       zurueck:(a)=>{disc=a.disc;U=a.U;pfeile=a.pfeile;t=a.t;done=a.done;seed=a.seed;freigabe=a.freigabe;KP=a.KP;if(a.kontaktSeed!=null)kontaktSeed=a.kontaktSeed;},
       vorher:()=>{disc=ad;},
       bau:(saat)=>{disc=ad; build(saat);},
-      lauf:()=>{let g=0; while(!done&&g<120){ stepSimStumm(1/60); g+=1/60; }},
+      // BEST OF 3 (01.12.): die TDM-Serie dauert in Sim-Sekunden (drei Gefechte plus Tafeln) mehr als die 120 s, nach denen der Messlauf sonst abbricht; ohne den
+      // hoeheren Deckel waere die Serie in disziplinProbe/einflussVon abgeschnitten. Ein einzelnes Gefecht (~45 s) erreicht den Deckel nie: bit-gleich zu vorher.
+      lauf:()=>{let g=0; const deckel=ad==="tdm"?400:120; while(!done&&g<deckel){ stepSimStumm(1/60); g+=1/60; }},
       namen:()=>U.map(u=>u.n),
       wert:()=>{const g=U.reduce((a,x)=>a+beitragVon(x),0)||1,o={};
         for(const u of U)o[u.n]=beitragVon(u)/g*100; return o;}
@@ -72396,14 +72416,24 @@
   }
   // Startaufstellung. TDM: zwei Linien, die sich auf Armlaenge gegenueberstehen (der Anmarsch dorthin ist Anzeige, s.
   // tdmReplayStarten); Mini-DM: vier Plaetze auf einem Kreis (oben, rechts, unten, links wie die Buehne).
-  function kzwStartTdm(kaempfer,N){
-    const MITTE_X=KZW.tdm.feld.mitteX, MITTE_Y=KZW.tdm.feld.mitteY;
+  // `variante` (01.12., Best of 3, TDM_SERIE): 0 = Linien (die Startaufstellung seit 28.11., bit-gleich), 1 = Weite Linien (mehr Anlauf, breiter
+  // gefaechert), 2 = Keil (die Mitte vorn, die Aussen zurueck). Beide Seiten stellen sich gleich auf.
+  function kzwStartTdm(kaempfer,N,variante){
+    const MITTE_X=KZW.tdm.feld.mitteX, MITTE_Y=KZW.tdm.feld.mitteY, v=variante|0;
     for(let s=0;s<N;s++){
       const eigene=kaempfer.filter(k=>k.side===s), n=eigene.length, reihen=Math.ceil(n/2);
       const richtung=s%2===0?-1:1;
       eigene.forEach((k,i)=>{
-        const spalte=i%2, reihe=Math.floor(i/2), versatz=(reihe-(reihen-1)/2)*96+spalte*30-15;
-        k.x=MITTE_X+richtung*(90+spalte*90); k.y=kzwKlemme(MITTE_Y+versatz,KZW.tdm.feld.y0,KZW.tdm.feld.y1);
+        if(v===1){
+          const spalte=i%2, reihe=Math.floor(i/2), versatz=(reihe-(reihen-1)/2)*118+spalte*34-17;
+          k.x=MITTE_X+richtung*(210+spalte*100); k.y=kzwKlemme(MITTE_Y+versatz,KZW.tdm.feld.y0,KZW.tdm.feld.y1);
+        }else if(v===2){
+          const m=i-(n-1)/2;
+          k.x=MITTE_X+richtung*(90+Math.abs(m)*58+(i%2)*14); k.y=kzwKlemme(MITTE_Y+m*72,KZW.tdm.feld.y0,KZW.tdm.feld.y1);
+        }else{
+          const spalte=i%2, reihe=Math.floor(i/2), versatz=(reihe-(reihen-1)/2)*96+spalte*30-15;
+          k.x=MITTE_X+richtung*(90+spalte*90); k.y=kzwKlemme(MITTE_Y+versatz,KZW.tdm.feld.y0,KZW.tdm.feld.y1);
+        }
       });
     }
   }
@@ -72596,7 +72626,7 @@
   // gleichverteilt unter allen lebenden Gegnern JEDER anderen Seite — bei den zwei Seiten, die
   // ein echtes TDM-Spiel hat, einfach "der Gegner"), gleichzeitige Schlaege, K.o. mit einmaligem
   // letzten Atem (Determination), Seiten-Ausscheiden. Rueckgabe wie bfffaGefecht, ohne `orte`.
-  function tdmSchlagwechsel(kaempfer,saat,N,neu){
+  function tdmSchlagwechsel(kaempfer,saat,N,neu,variante){
     const P=TDM_GEFECHT, Z=TDM_ZWECK, wurf=(wer,takt,zweck)=>mdffaZufall(saat,wer,takt,zweck);
     const punkte=new Array(N).fill(0), rausTakt=new Array(N).fill(null);
     const takte=[];
@@ -72604,7 +72634,7 @@
     const lebendeSeiten=()=>{const s=new Set(); for(const k of kaempfer)if(!k.raus)s.add(k.side); return s;};
     // NEUE REGEL (KZW, 28.11.): der Stand traegt zusaetzlich Ort, Ziel und laufende Wertung je Kaempfer (Anzeige und HUD);
     // die alte Regel bleibt Zeichen fuer Zeichen beim bisherigen Schnappschuss.
-    if(neu)kzwStartTdm(kaempfer,N);
+    if(neu)kzwStartTdm(kaempfer,N,variante);
     const schnapp=neu
       ?()=>({k:kaempfer.map(k=>({stand:Math.round(k.stand*10)/10, raus:k.raus, x:Math.round(k.x), y:Math.round(k.y),
           ziel:k.kzwZiel, wert:Math.round(k.wert*10)/10})), punkte:punkte.slice(), rausTakt:rausTakt.slice()})
@@ -72691,6 +72721,10 @@
   // wie bfPodLauf()s "gefecht"-Zweig (ohne die Battlefield-eigenen Felder besitz/erob/amOrt/
   // wechsel/besucht, die TDM nicht hat), damit Mess-Sonden sie identisch lesen koennen.
   function tdmGefecht(seiten,saat,jeSeite){
+    // BEST OF 3 (01.12.): ab Dauer-Regel "neu2" (und neuer Kampf-Regel) rechnet jede Buchung, Sonde und Anzeige die Serie; sonst EIN Gefecht wie bisher.
+    return tdmSerieAktiv()?tdmSerie(seiten,saat,jeSeite):tdmGefechtEinzel(seiten,saat,jeSeite,0);
+  }
+  function tdmGefechtEinzel(seiten,saat,jeSeite,variante){
     const N=seiten.length;
     if(N<2)throw new Error("tdmGefecht: braucht mindestens zwei Seiten, bekam "+N+".");
     const k=jeSeite||seiten[0].length||ARENA_ART.tdm.jeSeite;
@@ -72704,7 +72738,7 @@
         kaempfer.push(tdmKaempfer(p,side,slotId,SLOTVON[slotId],idx++));
       });
     });
-    const g=tdmSchlagwechsel(kaempfer,saatN,N,kampfZwNeu());
+    const g=tdmSchlagwechsel(kaempfer,saatN,N,kampfZwNeu(),variante);
     const lebend=Array.from({length:N},(_,s)=>kaempfer.filter(x=>x.side===s&&!x.raus).length);
     const teamWert=Array.from({length:N},(_,s)=>kaempfer.filter(x=>x.side===s).reduce((a,x)=>a+x.wert,0));
     const pl=bfPodPlatzierungAus(N,g.punkte,lebend,g.rausTakt,teamWert);
@@ -72716,6 +72750,56 @@
       kaempfer:kaempfer.map(x=>({n:x.n, side:x.side, slot:x.slot, eig:x.eigOhneMutator,
         wert:+(Math.max(0,x.wert)/summe*100).toFixed(3), roh:+x.wert.toFixed(3), ko:x.st.kos, down:!!x.raus})),
       gefecht:g};
+  }
+
+  // ===================================================================================
+  // BEST OF 3 (01.12., docs/design/dauer-tdm-minidm-01-12.md). Chris 30.11./01.12.: ein Match dauert beim vollen Kader (6) 3 bis 5 Minuten, Ziel etwa 4,
+  // bei natuerlichem Tempo. Ein TDM-Gefecht dauert bei k=6 rund 96 s (Wand), also werden es DREI Gefechte auf verschiedenen Startaufstellungen
+  // ("Linien", "Weite Linien", "Keil", mit Anmarsch und eigener Saat je Gefecht); nach jedem Gefecht steht eine Zwischenstand-Tafel, die Uhr steht dabei.
+  // GEWERTET wird nach gewonnenen Gefechten, bei Gleichstand nach der K.o.-Bilanz. Alle drei Gefechte werden gespielt (`frueh:false`; mit `frueh:true` entfiele
+  // das dritte nach 2:0 -- gemessen im Mittel nur 2,1 Gefechte, ~200 s bei k=6, zu kurz). Mit weniger Spielern ist ein Gefecht kuerzer, nichts wird gestreckt.
+  // Der Seitenstand der Buchung ist die Zahl der gewonnenen Gefechte (`seiten` von spieleTdmGefecht); der Wert je Kaempfer (Anteil am Gesamtbeitrag)
+  // summiert den Beitrag ueber alle gespielten Gefechte. Regel "alt"/"neu" (Dauer) und alte Kampf-Regel: EIN Gefecht, bit-gleich zu vorher.
+  // `dehnung`: Sim-Sekunden -> Zuschauer-Sekunden in der Serie (ein einzelnes Gefecht laeuft weiter mit ZEIT_DEHNUNG.tdm 1,88). Die Serie stellt drei Gefechte
+  // in ~4 Minuten, deshalb weniger Dehnung (mehr Tempo, die Figuren laufen schneller Richtung natuerlich); nur Anzeige, keine Wertung.
+  const TDM_SERIE=Object.freeze({gefechte:3, maxGefechte:5, minTakte:60, frueh:false, saatSchritt:104729, tafelWand:3, dehnung:1.5, starts:Object.freeze(["Linien","Weite Linien","Keil"])});
+  let TDM_SERIE_EXPLIZIT=null; // Messhebel `window.__arena.tdmSerie(true|false|null)`
+  function tdmSerieAktiv(){
+    if(TDM_SERIE_EXPLIZIT!=null)return !!TDM_SERIE_EXPLIZIT&&kampfZwNeu();
+    return dauerRegel()==="neu2"&&kampfZwNeu();
+  }
+  function tdmSerie(seiten,saat,jeSeite){
+    const S=TDM_SERIE, saatN=normalisiereSaat(saat), N=seiten.length;
+    const gefechte=[], siege=new Array(N).fill(0);
+    // 3 bis 5 GEFECHTE (01.12.): ab dem dritten folgt ein weiteres, solange die Serie unter `minTakte` Takten liegt (Kantersiege dauern sonst unter drei Minuten)
+    // oder der Gefechtstand gleich ist (bei 2:2 entscheidet das fuenfte; die Seitenstand-Gleichheit der Buchung kommt so nie vor).
+    let taktSumme=0;
+    for(let i=0;i<S.maxGefechte;i++){
+      if(i>=S.gefechte&&taktSumme>=S.minTakte&&!(N===2&&siege[0]===siege[1]))break;
+      const g=tdmGefechtEinzel(seiten,(saatN+i*S.saatSchritt)>>>0,jeSeite,i%S.starts.length);
+      gefechte.push(g); taktSumme+=g.takte;
+      let sieger=0;
+      g.teams.forEach((tm,s)=>{ if(tm.eventPlatz<g.teams[sieger].eventPlatz)sieger=s; });
+      siege[sieger]++;
+    }
+    const n=gefechte[0].kaempfer.length;
+    const roh=new Array(n).fill(0), kos=new Array(n).fill(0), kosSeite=new Array(N).fill(0);
+    gefechte.forEach(g=>{
+      g.kaempfer.forEach((k,j)=>{ roh[j]+=k.roh; kos[j]+=k.ko; });
+      g.teams.forEach((tm,s)=>{ kosSeite[s]+=tm.punkte; });
+    });
+    const summe=roh.reduce((a,x)=>a+Math.max(0,x),0)||1;
+    // Wertung: gewonnene Gefechte, bei Gleichstand K.o.-Bilanz; gleich auch dort -> Unentschieden (beide Platz 1).
+    const reihenfolge=Array.from({length:N},(_,s)=>s).sort((a,b)=>siege[b]-siege[a]||kosSeite[b]-kosSeite[a]||a-b);
+    const top=reihenfolge[0], platz=Array.from({length:N},(_,s)=>(siege[s]===siege[top]&&kosSeite[s]===kosSeite[top])?1:2);
+    const letztes=gefechte[gefechte.length-1];
+    return {disziplin:"tdm", saat:saatN, format:"serie", ende:letztes.ende, takte:gefechte.reduce((a,g)=>a+g.takte,0),
+      teams:Array.from({length:N},(_,s)=>({side:s, punkte:siege[s], kos:kosSeite[s],
+        lebend:letztes.teams[s].lebend, rausT:letztes.teams[s].rausT, eventPlatz:platz[s], ligaPunkte:letztes.teams[s].ligaPunkte,
+        wertung:+gefechte.reduce((a,g)=>a+g.teams[s].wertung,0).toFixed(3)})),
+      kaempfer:gefechte[0].kaempfer.map((k,j)=>({n:k.n, side:k.side, slot:k.slot, eig:k.eig,
+        wert:+(Math.max(0,roh[j])/summe*100).toFixed(3), roh:+roh[j].toFixed(3), ko:kos[j], down:letztes.kaempfer[j].down})),
+      gefecht:gefechte[0].gefecht, gefechte, siege:siege.slice()};
   }
 
   // RANGTREUE-SONDE, dieselbe Bauart wie battlefieldPodSonde(): `kader` Liste von Team-Kadern,
@@ -72736,7 +72820,7 @@
           MUTATOREN=(o.mutatoren||"je-spiel")==="aus"?[]
             :zieheMutatorenWieSpiel((20260823+versatz+gi*7919+i*15485863)>>>0);
           const r=tdmGefecht(teams,saat,o.jeSeite);
-          events.push({gruppe:gi, i, saat, teamsIx:gr, dauer:r.takte, ende:r.ende, teams:r.teams,
+          events.push({gruppe:gi, i, saat, teamsIx:gr, dauer:r.takte, gefechte:r.gefechte?r.gefechte.length:1, ende:r.ende, teams:r.teams,
             teilnehmer:r.kaempfer.map(u=>({n:u.n, side:u.side, slot:u.slot, eig:Math.round(u.eig*100)/100,
               wert:Math.round(u.wert*1000)/1000, ko:u.ko, down:u.down}))});
         }
@@ -72865,9 +72949,71 @@
   function tdmReplayStarten(g){
     // NEUE KAMPF-REGEL (28.11., KZW): das Protokoll traegt Orte -- die Figuren laufen sie ab (Anmarsch vom Aufbauplatz zur
     // Startlinie, je Takt zum neuen Ort). Ohne Orte (alte Regel) bleibt alles wie vorher.
-    const mitOrt=!!(g.gefecht.start&&g.gefecht.start.k&&g.gefecht.start.k[0]&&g.gefecht.start.k[0].x!=null);
-    tdmReplay={g, erledigt:new Set(), ende:TDM_REPLAY_ANMARSCH+g.gefecht.gespielt*TDM_GEFECHT.taktSek,
+    // BEST OF 3 (01.12.): bei einer Serie ist `g` das Serien-Ergebnis (`gefechte`); `tdmReplay.g` ist dann das LAUFENDE Gefecht, `tdmReplay.serie` die Serie
+    // (Wert je Kaempfer, Siege). Die Uhr (`t`) laeuft ueber die ganze Serie, `tStart` ist der Beginn des laufenden Gefechts.
+    const serie=g.gefechte&&g.gefechte.length?g:null, g0=serie?serie.gefechte[0]:g;
+    const mitOrt=!!(g0.gefecht.start&&g0.gefecht.start.k&&g0.gefecht.start.k[0]&&g0.gefecht.start.k[0].x!=null);
+    tdmReplay={g:g0, serie, idx:0, tStart:0, tafel:0, tafelMax:0, siege:[0,0], vorRoh:g0.kaempfer.map(()=>0), vorKo:[0,0], gezaehlt:false,
+      erledigt:new Set(), ende:TDM_REPLAY_ANMARSCH+g0.gefecht.gespielt*TDM_GEFECHT.taktSek,
       mitOrt, aufbau:U.map(u=>({x:u.x,y:u.y}))};
+  }
+  // BEST OF 3: das Gefecht, das gerade endet, in Siege/Beitrag/K.o. verbuchen (einmal je Gefecht), Tafel starten.
+  function tdmReplayGefechtZaehlen(R){
+    if(R.gezaehlt)return; R.gezaehlt=true;
+    const g=R.g;
+    let w=0; g.teams.forEach((tm,s)=>{ if(tm.eventPlatz<g.teams[w].eventPlatz)w=s; });
+    if(w<2)R.siege[w]++;
+    g.kaempfer.forEach((k,j)=>{ R.vorRoh[j]+=k.roh; });
+    g.teams.forEach((tm,s)=>{ if(s<2)R.vorKo[s]+=tm.punkte; });
+    R.letzterSieger=w;
+  }
+  function tdmReplayGefechtEnde(R){
+    tdmReplayGefechtZaehlen(R);
+    const G=R.serie.gefechte.length, nr=R.idx+1;
+    R.tafelMax=R.tafel=TDM_SERIE.tafelWand/zeitFaktor();
+    const naechster=TDM_SERIE.starts[(R.idx+1)%TDM_SERIE.starts.length];
+    R.tafelInfo={titel:"Nach Gefecht "+nr, stand:R.siege[0]+" : "+R.siege[1], namen:[VEREIN[0].name,VEREIN[1].name],
+      unter:"Gleich: Gefecht "+(nr+1)+" · "+naechster};
+    feed(R.letzterSieger,VEREIN[R.letzterSieger].name+" gewinnt Gefecht "+nr+" ("+R.siege[0]+" : "+R.siege[1]+"). Gleich: Gefecht "+(nr+1)+" auf der Aufstellung "+naechster+".",
+      false,undefined,"zwischenstand");
+  }
+  function tdmReplayNaechstesGefecht(R){
+    R.idx++; R.g=R.serie.gefechte[R.idx]; R.tStart=t; R.erledigt=new Set(); R.liveCache=null; R.gezaehlt=false; R.tafel=0; R.tafelInfo=null;
+    R.ende=TDM_REPLAY_ANMARSCH+R.g.gefecht.gespielt*TDM_GEFECHT.taktSek;
+    U.forEach((u,i)=>{ u.hp=u.max; u.down=false; u.lunge=0; u.tgt=null; u.vx=0; u.vy=0; u.x=R.aufbau[i].x; u.y=R.aufbau[i].y; });
+    ersteAusschaltungVergeben=false;
+  }
+  // Wort fuer Phase/Ticker: "Gefecht 2 von 3" bei einer Serie, sonst leer.
+  function tdmSerieWort(){
+    const R=tdmReplay; return (disc==="tdm"&&R&&R.serie)?" · Gefecht "+(R.idx+1)+(R.idx<2?" (3 bis 5)":""):"";
+  }
+  function zeichneTdmTafel(){
+    const R=tdmReplay, z=R&&R.tafel>0?R.tafelInfo:null;
+    if(!z||done)return;
+    const gesamt=R.tafelMax||1, ein=Math.min(1,(gesamt-R.tafel)*zeitFaktor()/0.25), aus=Math.min(1,R.tafel*zeitFaktor()/0.35), al=Math.max(0,Math.min(ein,aus));
+    // KOMPAKT wie die Zwischenstand-Karten der Buehnen (30.11.): klein unten links, damit sie weder die Kaempfer noch das Entscheidungs-Banner in der Mitte verdeckt
+    // (die Bedienleiste liegt rechts davon); Titel, Stand in Heim-/Gastfarbe, darunter die naechste Aufstellung.
+    const kw=Math.min(W*0.3,300), kh=74, kx=8, ky=H-kh-8;
+    ctx.save();
+    ctx.globalAlpha=al;
+    ctx.fillStyle="rgba(10,13,19,.9)";
+    ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(kx,ky,kw,kh,8); else ctx.rect(kx,ky,kw,kh); ctx.fill();
+    ctx.strokeStyle="rgba(246,199,80,.7)"; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.textBaseline="middle"; ctx.textAlign="center";
+    ctx.fillStyle="#f6c750"; ctx.font="700 11px 'RaniraSeason',Georgia,'Times New Roman',serif";
+    let titel=z.titel.toUpperCase();
+    while(titel.length>8&&ctx.measureText(titel).width>kw-16)titel=titel.slice(0,-2);
+    ctx.fillText(titel,kx+kw/2,ky+14);
+    ctx.font="700 28px 'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif";
+    const teile=z.stand.split(":").map(q=>q.trim()), mid=kx+kw/2, brDp=ctx.measureText(" : ").width/2;
+    ctx.textAlign="right"; ctx.fillStyle=css("--home")||"#6fb3ff"; ctx.fillText(teile[0],mid-brDp,ky+40);
+    ctx.textAlign="center"; ctx.fillStyle="#f3f5f8"; ctx.fillText(":",mid,ky+40);
+    ctx.textAlign="left"; ctx.fillStyle=css("--away")||"#ff8a6f"; ctx.fillText(teile[1],mid+brDp,ky+40);
+    ctx.textAlign="center"; ctx.fillStyle="#aeb7c4"; ctx.font="600 12px 'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif";
+    let unter=z.unter;
+    while(unter.length>8&&ctx.measureText(unter).width>kw-14)unter=unter.slice(0,-2);
+    ctx.fillText(unter,kx+kw/2,ky+62);
+    ctx.restore();
   }
   const tdmReplayAktiv=()=>disc==="tdm"&&!!tdmReplay;
 
@@ -72884,7 +73030,8 @@
     // ANDERS ALS schalteAus()s `disc!=="tdm"`-Ausschluss: im neuen, respawnfreien Protokoll
     // IST "Seite ohne Stehende" ein echter, endgueltiger Zustand (nicht mehr ein Zufallsbild
     // zwischen zwei Respawns) -- "entscheidend" gilt deshalb hier bewusst auch fuer TDM.
-    const entscheidend=live(tg.side).length===0;
+    // BEST OF 3: "spielentscheidend" ist nur das letzte Gefecht der Serie; die ersten beiden melden Tafel und Ticker.
+    const entscheidend=live(tg.side).length===0&&(!tdmReplay||!tdmReplay.serie||tdmReplay.idx>=tdmReplay.serie.gefechte.length-1);
     const big=kampfGrossDrosseln(ersteAusschaltung||entscheidend, ersteAusschaltung||entscheidend);
     const kind=kampfKoKind(entscheidend,false,false,ersteAusschaltung);
     feed(tg.side,tg.n+" fällt.",big,waehleCaption(CAPTION_KO,tg.n),kind,undefined,von?von.n:undefined,"ereignis");
@@ -72933,7 +73080,7 @@
       if(u.down){ u.vx=0; u.vy=0; return; }
       let ort, ziel=null, laeuft=false;
       if(takt<1){
-        const p=kzwGlatt(t/Math.max(0.01,TDM_REPLAY_ANMARSCH*0.85));
+        const p=kzwGlatt((t-(R.tStart||0))/Math.max(0.01,TDM_REPLAY_ANMARSCH*0.85));
         ort=kzwAnzeigeOrt(R.aufbau[i],start.k[i],p); laeuft=p<1;
         // Blick beim Anmarsch: zum Gegner (Mitte des Feldes).
       }else{
@@ -72954,11 +73101,19 @@
     });
   }
   function tdmReplaySchritt(dt){
+    // BEST OF 3: waehrend der Zwischenstand-Tafel steht alles, auch die Uhr (`t` laeuft nicht), danach beginnt das naechste Gefecht.
+    if(tdmReplay.tafel>0){
+      tdmReplay.tafel-=dt;
+      if(tdmReplay.tafel<=0)tdmReplayNaechstesGefecht(tdmReplay);
+      updateHud();
+      return;
+    }
     t+=dt;
     const R=tdmReplay, g=R.g, D=TDM_GEFECHT.taktSek, takte=g.gefecht.takte, gespielt=g.gefecht.gespielt;
-    const takt=t<TDM_REPLAY_ANMARSCH?0:Math.min(gespielt,1+Math.floor((t-TDM_REPLAY_ANMARSCH)/D));
+    const tl=t-R.tStart;
+    const takt=tl<TDM_REPLAY_ANMARSCH?0:Math.min(gespielt,1+Math.floor((tl-TDM_REPLAY_ANMARSCH)/D));
     const imTakt=takt>=1?takte[takt-1]:null;
-    const taktStart=TDM_REPLAY_ANMARSCH+(takt-1)*D, anteilTakt=takt>=1?Math.max(0,Math.min(1,(t-taktStart)/D)):0;
+    const taktStart=TDM_REPLAY_ANMARSCH+(takt-1)*D, anteilTakt=takt>=1?Math.max(0,Math.min(1,(tl-taktStart)/D)):0;
     for(const u of U)u.lunge=Math.max(0,(u.lunge||0)-dt);
     if(R.mitOrt)tdmReplayLaufen(R,takt,anteilTakt,dt);
     if(imTakt){
@@ -72974,11 +73129,13 @@
         tdmReplayEreignis(e,false);
       });
     }
-    if(t>=R.ende){
+    if(tl>=R.ende){
       takte.forEach((tk,ti)=>tk.ereignisse.forEach((e,ei)=>{
         const schl=(ti+1)+":"+ei;
         if(!R.erledigt.has(schl)){ R.erledigt.add(schl); tdmReplayEreignis(e,true); }
       }));
+      if(R.serie&&R.idx<R.serie.gefechte.length-1){ tdmReplayGefechtEnde(R); updateHud(); return; }
+      tdmReplayGefechtZaehlen(R);
       finish();
     }
     updateHud();
@@ -77412,7 +77569,12 @@
     },
     // DAUER NACH KADERGROESSE (30.11., s. DAUER_BLOECKE) -- MESSHEBEL: dauerBloecke("alt"|"neu"|null): "alt" = Stand vor dem 30.11.
     // (Bloecke wie BUEHNE_INHALT_BLOECKE bzw. ein Block), null = Umschlag/Vorgabe "neu". Wirkt ab dem naechsten gebauten Spiel.
-    dauerBloecke:(r)=>{ const vorher=DAUER_EXPLIZIT; DAUER_EXPLIZIT=(r==="alt"||r==="neu")?r:null; return vorher; },
+    dauerBloecke:(r)=>{ const vorher=DAUER_EXPLIZIT; DAUER_EXPLIZIT=(r==="alt"||r==="neu"||r==="neu2")?r:null; return vorher; },
+    // BEST OF 3 (01.12.): Messhebel `tdmSerie(true|false|null)` schaltet die TDM-Serie unabhaengig von der Dauer-Regel (null = Regel gilt); gibt den Stand davor zurueck.
+    tdmSerie:(v)=>{ const vorher=TDM_SERIE_EXPLIZIT; TDM_SERIE_EXPLIZIT=(v===true||v===false)?v:null; return vorher; },
+    // BEST OF 3 (01.12.): Stand der laufenden/letzten TDM-Wiedergabe (Siege, Gefecht, Tafel, Uhr) -- fuer Tests und die Bildfolge.
+    tdmReplayStand:()=>tdmReplay?{serie:!!tdmReplay.serie, gefechte:tdmReplay.serie?tdmReplay.serie.gefechte.length:1, idx:tdmReplay.idx, siege:tdmReplay.siege.slice(),
+      ko:tdmReplay.vorKo.slice(), tafel:tdmReplay.tafel>0, t, dehnung:zeitFaktor(), done}:null,
     dauerStand:()=>({regel:dauerRegel(), tabelle:JSON.parse(JSON.stringify(DAUER_BLOECKE))}),
     // SONDE (Tests, Doku): spielt ein Spiel der Disziplin wie MOTOREN[d].lauf() und liefert je Teilnehmer Runden, Summe und -- bei
     // Speed-Schach im Match -- Partien und Matchpunkte, dazu den Seitenstand (buehneStand()), die Sim-Zeit bis `done` und die Zahl

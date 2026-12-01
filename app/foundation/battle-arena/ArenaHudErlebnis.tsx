@@ -38,7 +38,7 @@ import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
 import { spielzeitAnkerVariante } from "@/lib/resolve/spielzeit-regel";
-import { dauerWertFaktorFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
+import { dauerAnkerVariante, dauerWertFaktorFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { berechneDuellErgebnisE1 } from "@/lib/resolve/ergebnis-skala";
 import { hockeyRegelFuer } from "@/lib/resolve/hockey-modus";
 import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
@@ -629,6 +629,8 @@ export default function ArenaHudErlebnis({
       const schicht = disc === "gewichtheben" && (stand.gewichthebenFormat === "schicht" || regel === "schicht");
       // FOOTBALL-GOAL-LINE-STAND (30.11.): Margen des Goal-Line-Stands (Touchdowns bzw. gewonnene Duelle).
       const goalline = disc === "football" && (stand.footballFormat === "goalline" || (regel as string) === "goalline");
+      // BEST OF 3 (01.12.): TDM-Serie -> Anker `duellSerie` (Seitenstand = gewonnene Gefechte, E1 aus dem Leistungsabstand), wie die Buchung.
+      const tdmSerie = disc === "tdm" && dauerAnkerVariante(gameState, disc, matchdayId) === "serie";
       e1 = berechneDuellErgebnisE1({
         disciplineId: disc,
         playerCount,
@@ -637,7 +639,7 @@ export default function ArenaHudErlebnis({
         seiten: [a, b],
         leistungEigen: mittel(0),
         leistungGegner: mittel(1),
-        variante: goalline ? ((stand.wertungsModus ?? modus) === "solo" ? "goallineSolo" : "goalline") : schicht ? ((stand.wertungsModus ?? modus) === "solo" ? "schichtSolo" : "schicht") : dreier ? ((stand.wertungsModus ?? modus) === "solo" ? "dreierSolo" : "dreier") : shootout ? ((stand.wertungsModus ?? modus) === "solo" ? "shootoutSolo" : "shootout") : anders ? "modusAnders" : undefined,
+        variante: tdmSerie ? "serie" : goalline ? ((stand.wertungsModus ?? modus) === "solo" ? "goallineSolo" : "goalline") : schicht ? ((stand.wertungsModus ?? modus) === "solo" ? "schichtSolo" : "schicht") : dreier ? ((stand.wertungsModus ?? modus) === "solo" ? "dreierSolo" : "dreier") : shootout ? ((stand.wertungsModus ?? modus) === "solo" ? "shootoutSolo" : "shootout") : anders ? "modusAnders" : undefined,
       }).ergebnis;
     }
     // Am Ende steht das gebuchte Ergebnis da (gezeigt = gebucht), sobald es vorliegt.
@@ -647,7 +649,7 @@ export default function ArenaHudErlebnis({
       e1 = eigen.heimTeamId === heimTeamId ? [gebuchtesE1[0], gebuchtesE1[1]] : [gebuchtesE1[1], gebuchtesE1[0]];
     }
     return { spieler, alle, zahlen, mass, e1, istPod };
-  }, [stand, namenJeSeite, playersById, disc, heimTeamId, gastTeamId, ownTeamId, gameState, erwartungFuer, kontext, ppAusWert, modus, playerCount, regel]);
+  }, [stand, namenJeSeite, playersById, disc, heimTeamId, gastTeamId, ownTeamId, gameState, erwartungFuer, kontext, ppAusWert, modus, playerCount, regel, matchdayId]);
 
   // ---------- Einblender: On Fire / laeuft nicht im Moment des Wechsels ----------
   useEffect(() => {
