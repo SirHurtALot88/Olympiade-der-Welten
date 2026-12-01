@@ -24446,7 +24446,7 @@
   // DAUER BREAKING UND I-SPY (01.12., docs/design/dauer-breaking-ispy-01-12.md): Regel "neu2" = "neu" (die fuenf Disziplinen oben) plus I-Spy
   // (zwei Hallen zu je 20 Zuegen) sowie Breaking (Tag-Team: mehr Umlaeufe bei weiter steigender Eskalation, Gauntlet: laengere Duelle).
   // "neu" bleibt fuer Saisons, die vor dem 01.12. so gestempelt wurden (gebuchte Spieltage bleiben unveraendert).
-  const DAUER_BLOECKE_NEU2=Object.freeze({...DAUER_BLOECKE, "i-spy":Object.freeze([2,20])});
+  const DAUER_BLOECKE_NEU2=Object.freeze({...DAUER_BLOECKE, "i-spy":Object.freeze([2,22])});
   // Breaking unter "neu2" (01.12.): zwei Runden. Tag-Team: zwei volle Kaempfe hintereinander (alle wieder bei vollen HP), in Runde 2 sind Schaden und
   // Gutschrift je Anschlag um 20 % hoeher (`eskalFaktor`: die Geraete schlagen haerter zu); gewertet wird die Summe, der Seitenstand sind die Lebenden
   // beider Kaempfe. Gauntlet: zwei Ketten (alle wieder bei vollen HP, Runde 2 legt die Geraete-Leiter drei Stufen hoeher an), HP 400 -> 450.
@@ -26266,10 +26266,11 @@
     const ein=Math.min(1,(buehneT-z.seit)/0.25), aus=Math.min(1,(z.bis-buehneT)/0.35), al=Math.max(0,Math.min(ein,aus));
     // Unter der Bauchbinden-Zone (Banner oben in der Bildmitte), ueber der Buehnenmitte (Sichtpruefung 29.11.).
     // Schach: unter dem grossen Brett, ueber der Bedienleiste, Wettessen: zwischen Uhr und Tafel (die Esser bleiben frei).
-    const art=BB(), mitte=art.schach?0.72:art.wettessen?0.35:0.56;
+    const art=BB(), mitte=art.schach?0.72:art.wettessen?0.35:art.gauntlet?0.5:0.56;
     // KOMPAKT (30.11., Dauer nach Kadergroesse): Showcase, Eiskunstlauf, Fechten, Tennis -- die Karte sitzt klein unten links, damit sie weder die
     // Spieler noch das Ereignis-Banner in der Mitte verdeckt (die Steuerleiste liegt rechts davon). Schach und Wettessen behalten ihre Karte.
-    if(!art.schach&&!art.wettessen){
+    // Breaking (01.12.): die grosse Karte in der Mitte -- unten links liegt das Geraete-Feld, in der Pause bewegt sich nichts.
+    if(!art.schach&&!art.wettessen&&!art.gauntlet){
       const kw=Math.min(W*0.3,300), kh=62, kx=8, ky=H-kh-8;
       ctx.save();
       ctx.globalAlpha=al;

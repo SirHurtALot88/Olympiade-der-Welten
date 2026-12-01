@@ -1,0 +1,54 @@
+{
+ "disziplin": "breaking",
+ "k": 6,
+ "viewport": "1920x1080",
+ "saat": 1,
+ "band": [
+  220,
+  280
+ ],
+ "pruefungen": {
+  "dauerSek": 237,
+  "imBand": true,
+  "simProSekunde": 1.017,
+  "zeitSpruenge": [
+   {
+    "v": 151,
+    "dt": 1.58
+   },
+   {
+    "v": 235,
+    "dt": 2
+   },
+   {
+    "v": 236,
+    "dt": 1.97
+   }
+  ],
+  "pausenSekunden": 3,
+  "zeigerBewegtInPause": 0,
+  "uhrZaehltInPauseWeiter": false,
+  "tafeln": [
+   "Zwischenstand nach Runde 1 von 2"
+  ],
+  "endstandKopf": "6 : 0",
+  "endstandSonde": [
+   6,
+   0
+  ],
+  "bloecke": 1,
+  "endstandGleich": true
+ },
+ "bilder": [
+  {
+   "datei": "breaking-k6-1920-tafel-1.jpg",
+   "tafel": "Zwischenstand nach Runde 1 von 2",
+   "v": 129
+  },
+  {
+   "datei": "breaking-k6-1920-ende.jpg",
+   "kopf": "6 : 0"
+  }
+ ],
+ "fehler": []
+}

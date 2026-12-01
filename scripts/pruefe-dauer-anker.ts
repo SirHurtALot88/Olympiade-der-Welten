@@ -30,8 +30,7 @@ async function main() {
     for (const k of [2, 3, 4, 5, 6]) {
       const werte = async (regelRoh: string) => {
         const regel = neu2 ? (regelRoh === "alt" ? "neu" : "neu2") : regelRoh;
-        return
-        (await seite.evaluate(({ d, k, regel, n, familie, gauntlet }: { d: string; k: number; regel: string; n: number; familie: unknown; gauntlet: boolean }) => {
+        return (await seite.evaluate(({ d, k, regel, n, familie, gauntlet }: { d: string; k: number; regel: string; n: number; familie: unknown; gauntlet: boolean }) => {
           const A = (window as never as { __arena: { dauerBloecke: (r: unknown) => void; disziplinProbe: (d: string, o: unknown) => { varianten?: Array<{ spiele: Array<{ teilnehmer: Array<{ wert: number }> }> }>; spiele: Array<{ teilnehmer: Array<{ wert: number }> }> } } }).__arena;
           A.dauerBloecke(regel);
           if (gauntlet) (A as never as { breakingFormat: (x: unknown) => void }).breakingFormat("gauntlet");

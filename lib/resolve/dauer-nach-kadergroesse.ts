@@ -49,7 +49,7 @@ export const DAUER_BLOECKE: Readonly<Record<(typeof DAUER_DISZIPLINEN)[number], 
 };
 
 /** Regel "neu2" (01.12.): dieselbe Tabelle plus I-Spy mit zwei Hallen zu je 20 Zuegen (Spiegel von `DAUER_BLOECKE_NEU2` im Motor). Breaking hat keine Bloecke (s. Motor `DAUER_BREAKING_*`). */
-export const DAUER_BLOECKE_NEU2: Readonly<Record<string, readonly number[]>> = { ...DAUER_BLOECKE, "i-spy": [2, 20] };
+export const DAUER_BLOECKE_NEU2: Readonly<Record<string, readonly number[]>> = { ...DAUER_BLOECKE, "i-spy": [2, 22] };
 
 /** Gehoert die Disziplin zu irgendeiner Dauer-Regel (fuenf vom 30.11. oder I-Spy/Breaking vom 01.12.)? Fuer Umschlag, Hash und Anker. */
 export function istDauerDisziplin(d: string | null | undefined): d is DauerDisziplin {

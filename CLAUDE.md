@@ -469,8 +469,8 @@ Messen mit `scripts/miss-spieldauer-gebucht.mjs` (gebuchtes Format, alle k); Sta
 `spielzeitRegelFuer`), neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel, Rückweg `OLY_SPIELZEIT=alt` / `aus-sofort`, Messhebel
 `window.__arena.spielzeit(...)`. **Hockey ist OFFEN:** kürzere Drittel drücken rho je Spiel auf 0,71 bis 0,72 (unter 0,75), deshalb bleibt es bei 3 × 80 (484 s); PP-Referenz, C2- und E1-Anker für Basketball und Gewichtheben sind für „kurz“
 neu abgeleitet (Variante `spielzeitAlt` hält die alten, Doku Abschnitt 6); Hatz zielt wieder am Bahnende.
-**Dauer Breaking und I-Spy (01.12., `docs/design/dauer-breaking-ispy-01-12.md`):** I-Spy 186 → 242 s (zwei Hallen zu je 20 Zügen), Breaking Tag-Team 122 → 250 s (zwei Kämpfe, Runde 2
-mit 20 % mehr Schaden), Gauntlet 106 → 236 s (zwei Ketten), jeweils k=6; rho 0,853 / 0,927 / 0,879, Pp 22,0/18,8 (I-Spy), 10,6/13,4 (Tag-Team), 13,8/13,8 (Gauntlet). Erweiterung der Regel `dauerRegel` um die Version
+**Dauer Breaking und I-Spy (01.12., `docs/design/dauer-breaking-ispy-01-12.md`):** I-Spy 186 → 264 s (zwei Hallen zu je 22 Zügen), Breaking Tag-Team 122 → 250 s (zwei Kämpfe, Runde 2
+mit 20 % mehr Schaden), Gauntlet 106 → 236 s (zwei Ketten), jeweils k=6 (Sonde; Echtzeit bei Tempo 1x: 238 / 237 / 222 s); rho 0,848 / 0,927 / 0,879, Pp 19,1/16,3 (I-Spy), 10,6/13,4 (Tag-Team), 13,8/13,8 (Gauntlet). Erweiterung der Regel `dauerRegel` um die Version
 „neu2“ (gebuchte Spieltage bleiben bei „neu“), Anker über die Quantil-Abbildung (`dauer-wert-faktor.json`: `i-spy`, `breaking`, `breaking-gauntlet`).
 
 ## Breaking ist Folter, nicht Breakdance — nicht mehr nachfragen
@@ -880,12 +880,12 @@ gelaufen.
 
 `node scripts/pruefe-wertung-fingerabdruck.mjs` laesst die Wertung (alle Disziplinen, Spurt-Formate
 Hatz/HYROX mit Saaten 1/7/42) ueber den Node-Motor laufen und gibt eine Pruefsumme aus.
-**Stand 01.12. (Dauer Breaking/I-Spy, `docs/design/dauer-breaking-ispy-01-12.md`): GESAMT 4937d4392f3f (93 Eintraege)**; gegenueber main `342399285fff` bewegen sich NUR
+**Stand 01.12. (Dauer Breaking/I-Spy, `docs/design/dauer-breaking-ispy-01-12.md`): GESAMT 26c837519980 (93 Eintraege)**; gegenueber main `342399285fff` bewegen sich NUR
 `spiele breaking 1|7|42`, `spieleBuehneGauntlet breaking 1|7|42` (Tag-Team in zwei Kaempfen) und `spiele i-spy 1|7|42` (zwei Hallen); der Stand davor steht als
 `DAUER-NEU 73f23fb9e64f` (9 Zeilen `.../dauer-neu`, je Zeile der fruehere Wert) AUSSERHALB von GESAMT. Der alte Gauntlet bleibt `BREAKING-GAUNTLET 031655024229`
 (rechnet mit `dauerBloecke("neu")`), der neue (zwei Ketten) steht als `BREAKING-GAUNTLET-NEU2 910f1b54f9aa` ausserhalb. Alle uebrigen Schutzsummen sind unveraendert.
 Regel `dauerRegel: "neu2"` (Vorgabe seit 01.12., Stempel erweitert um die Version, keine neue Variable): "neu" = Stand vom 30.11. (Saisons mit gebuchten Spieltagen
-behalten ihn), "neu2" = dazu I-Spy (zwei Hallen zu je 20 Zuegen, Tafel dazwischen, Raum und Kulisse wechseln) und Breaking (Tag-Team und Gauntlet je zwei
+behalten ihn), "neu2" = dazu I-Spy (zwei Hallen zu je 22 Zuegen, Tafel dazwischen, Raum und Kulisse wechseln) und Breaking (Tag-Team und Gauntlet je zwei
 Runden/Ketten, Runde 2 +20 % Schaden bzw. Geraete-Leiter +3). Messhebel `window.__arena.dauerBloecke("alt"|"neu"|"neu2")`, Rueckweg `OLY_DAUER_REGEL=neu` bzw. `alt`.
 **Climbing lange Route (30.11., `docs/design/climbing-lange-route-30-11.md`):** GESAMT `14f05085891d` -> **`4a6c6fb7e51f`** (93 Eintraege); es bewegen sich
 NUR `spiele climbing 1|7|42` (`310b216c1cc8`/`727f3c3d16ef`/`8f7923e36b5e` -> `3757bbd18c15`/`5ae866dc728b`/`56d379c981d5`), alle anderen Zeilen bleiben

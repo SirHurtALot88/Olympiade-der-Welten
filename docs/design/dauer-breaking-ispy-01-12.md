@@ -10,22 +10,22 @@ Muster und Vorarbeit: `docs/design/dauer-nach-kadergroesse-30-11.md` (fünf Disz
 |---|---|---|---|
 | Breaking Tag-Team | 122 (118/122/134) → 250 (248/250/250) | 0,915 → 0,927 | 10,0 / 13,9 → 10,6 / 13,4 |
 | Breaking Gauntlet | 106 (108/106/104) → 236 (232/238/236) | 0,856 → 0,879 | (nicht gemessen) → 13,8 / 13,8 |
-| I-Spy | 186 (186/186/186) → 242 (242/242/242) | 0,840 → 0,853 | 23,7 / 15,1 → 22,0 / 18,8 |
+| I-Spy | 186 (186/186/186) → 264 (264/264/264) | 0,840 → 0,848 | 23,7 / 15,1 → 19,1 / 16,3 |
 
-Stichprobe k=2 (nicht gestreckt, kürzer): Tag-Team 34 → 68 s, Gauntlet 32 → 78 s, I-Spy 62 → 86 s; k=4: Tag-Team 172 s, I-Spy 164 s. rho k=2 (4 Teilnehmer, Median über die Kader-Familie):
-Tag-Team 0,679 → 0,721, Gauntlet 0,729 → 0,783, I-Spy 0,720 → 0,729. **Tag-Team und I-Spy bleiben bei k=2 unter 0,75**, wie schon vor dieser Runde (bekannte Schwäche der Feldgröße 2,
-Spannweite 0,39 bis 0,61 bei vier Teilnehmern); sie ist nicht schlechter, sondern besser geworden. Offen, siehe Abschnitt 8.
+Stichprobe k=2 (nicht gestreckt, kürzer): Tag-Team 34 → 68 s, Gauntlet 32 → 78 s, I-Spy 62 → 94 s; k=4: Tag-Team 172 s, I-Spy 180 s. rho k=2 (4 Teilnehmer, Median über die Kader-Familie):
+Tag-Team 0,679 → 0,721, Gauntlet 0,729 → 0,783, I-Spy 0,720 → 0,704. **Tag-Team und I-Spy bleiben bei k=2 unter 0,75**, wie schon vor dieser Runde (bekannte Schwäche der Feldgröße 2,
+Spannweite 0,39 bis 0,61 bei vier Teilnehmern); sie ist bei Tag-Team und Gauntlet besser geworden, bei I-Spy innerhalb des Rauschens (Spannweite 0,41) leicht schlechter. Offen, siehe Abschnitt 8.
 (rho für „vorher“ ist mit `--dauer=neu` nachgemessen; `disziplin-abnahme.json` führte I-Spy bis dahin mit 0,831.)
 
 ## 2. Was gebaut ist
 
 `DAUER_BLOECKE_NEU2` im Motor (`public/mockups/battle-mode.engine.js`), gespiegelt in `lib/resolve/dauer-nach-kadergroesse.ts` (Wächter-Test `tests/dauer-breaking-ispy-01-12.test.ts`):
 
-- **I-Spy: zwei Hallen zu je 20 Zügen** (`DAUER_BLOECKE_NEU2["i-spy"] = [2, 20]`). Jede Halle ist ein Block: eigene Truhen, eigener Raum (Werkstatt → Archiv → Salon je Seite), eine andere
+- **I-Spy: zwei Hallen zu je 22 Zügen** (`DAUER_BLOECKE_NEU2["i-spy"] = [2, 22]`). Jede Halle ist ein Block: eigene Truhen, eigener Raum (Werkstatt → Archiv → Salon je Seite), eine andere
   Karte (Layout-Variante, aus der Saat, ohne `rr()`), eine andere PixelLab-Kulisse aus den vorhandenen vier (`kulissen/i-spy`: Ruinengarten, Aztekentempel, Lost Place, Horror; bestellt wird nichts).
-  Ermüdung, Balken, Kontakt-Schonfristen sind block-lokal (`artH = {...art, rundenN: 20}`, `ispyV2Start` je Halle); die Funde-Zähler laufen über beide Hallen. Gewertet wird die Summe.
+  Ermüdung, Balken, Kontakt-Schonfristen sind block-lokal (`artH = {...art, rundenN: 22}`, `ispyV2Start` je Halle); die Funde-Zähler laufen über beide Hallen. Gewertet wird die Summe.
   Zwischen den Hallen hält die Bühne mit der Zwischenstand-Tafel („Zwischenstand nach Halle 1 von 2“, Uhr steht, `buehneUhrAbzug`-Muster); die Halle wechselt mit der Tafel
-  (`ispyHalleWechseln`: Karte, Raumart, Fallakte, Kulisse). Zug-Uhr: „Halle 2 · Zug 5 / 20“. Truhenzustand und Fallakte zählen nur die gezeigte Halle.
+  (`ispyHalleWechseln`: Karte, Raumart, Fallakte, Kulisse). Zug-Uhr: „Halle 2 · Zug 5 / 22“. Truhenzustand und Fallakte zählen nur die gezeigte Halle.
 - **Breaking Tag-Team: zwei Kämpfe hintereinander** (`DAUER_BREAKING_TAGTEAM = {runden: 2, hpFaktor: 1,05, eskalFaktor: 1,2}`). Vor Kampf 2 stehen alle wieder bei vollen HP; in Kampf 2 sind Schaden und
   Gutschrift je Anschlag um 20 % höher, die Geräte schlagen härter zu. Seitenstand = Lebende beider Kämpfe (`u.rausRunden`, gezeigt = gebucht), Header „RUNDE 2 · GANG n · UMLAUF m“.
   Eine Tafel vor Runde 2 („Zwischenstand nach Runde 1 von 2 … die Geräte werden härter“).
@@ -67,7 +67,7 @@ Schalter nur auf dem Server: `OLY_DAUER_REGEL` leer / `neu2` / `an` = Vorgabe, `
 
 Wie am 30.11.: der Roh-Wert der neuen Länge wird über eine gemessene Quantil-Abbildung auf die Skala der Referenz zurückgeführt (`data/generated/dauer-wert-faktor.json`, Skript
 `scripts/miss-dauer-wert-faktor.mjs --nur=i-spy,breaking,breaking-gauntlet --schreibe`, die fünf alten Einträge bleiben unverändert). Schlüssel `i-spy`, `breaking` (Tag-Team) und `breaking-gauntlet`
-(eigene Referenz und eigene C2-/E1-Anker). „alt“ meint dort den Stand der Referenz (Regel `neu`), „neu“ die Regel `neu2`. p50 k=6: I-Spy × 1,24, Tag-Team × 1,98, Gauntlet × 2,25.
+(eigene Referenz und eigene C2-/E1-Anker). „alt“ meint dort den Stand der Referenz (Regel `neu`), „neu“ die Regel `neu2`. p50 k=6: I-Spy × 1,36, Tag-Team × 1,98, Gauntlet × 2,25.
 E1: die Punkte-Marge wird für I-Spy, Breaking und Breaking-Gauntlet durch das gemessene Margenverhältnis geteilt (der Seitenstand ist die Summe zweier Hallen bzw. die Lebenden zweier Kämpfe).
 Die Marge ist nur über Medianverhältnisse abgeleitet und bei kleinen ganzzahligen Ständen grob (Breaking k=5 × 1,75, k=6 × 2); nicht gegen einen Ligalauf geprüft.
 Prüfung `scripts/pruefe-dauer-anker.ts` kennt die drei neuen Schlüssel.
@@ -79,7 +79,7 @@ gab es dieselbe Rechnung über den Node-Motor (bitgleich zu Chromium: die Vorher
 
 ## 6. Pp (Matrix gelesen, nicht verändert)
 
-`node scripts/messe-arena-einfluss.mjs <diszi> 48 --node [--saat-versatz=10000000]`, `OLY_FORM_MODUS=echt`. Tag-Team 10,6 / 13,4, I-Spy 22,0 / 18,8 (Pflichtschranke 25, I-Spy lag schon vorher bei 23,7).
+`node scripts/messe-arena-einfluss.mjs <diszi> 48 --node [--saat-versatz=10000000]`, `OLY_FORM_MODUS=echt`. Tag-Team 10,6 / 13,4, I-Spy 19,1 / 16,3 (Pflichtschranke 25; vorher 23,7 / 15,1).
 Gauntlet (Rückweg-Format, `--breaking-format=gauntlet`) mit zwei Ketten 13,8 / 13,8; vor dieser Runde war es nicht neu gemessen.
 
 ## 7. Fingerabdruck
@@ -87,7 +87,7 @@ Gauntlet (Rückweg-Format, `--breaking-format=gauntlet`) mit zwei Ketten 13,8 / 
 | | Wert |
 |---|---|
 | GESAMT main (Spielzeit-Regel) | `342399285fff` |
-| **GESAMT nachher** | **`4937d4392f3f`** (93 Einträge) |
+| **GESAMT nachher** | **`26c837519980`** (93 Einträge) |
 | `DAUER-NEU` (9 Zeilen, außerhalb von GESAMT, die früheren Werte) | `73f23fb9e64f` |
 | `BREAKING-GAUNTLET` (alter Gauntlet, unverändert) | `031655024229` |
 | `BREAKING-GAUNTLET-NEU2` (zwei Ketten, außerhalb von GESAMT) | `910f1b54f9aa` |

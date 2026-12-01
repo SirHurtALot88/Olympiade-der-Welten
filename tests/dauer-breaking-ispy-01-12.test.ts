@@ -93,7 +93,7 @@ describe("Dauer Breaking/I-Spy: Tabelle und Betroffenheit", () => {
     for (const d of DAUER_DISZIPLINEN) { expect(dauerBetrifft("neu", d)).toBe(true); expect(dauerBetrifft("neu2", d)).toBe(true); expect(dauerBetrifft("alt", d)).toBe(false); }
     for (const d of ["i-spy", "breaking"]) { expect(dauerBetrifft("neu", d)).toBe(false); expect(dauerBetrifft("neu2", d)).toBe(true); expect(dauerBetrifft("alt", d)).toBe(false); }
     expect(dauerBetrifft("neu2", "hockey")).toBe(false);
-    expect(dauerBloeckeFuer("neu2", "i-spy")).toEqual([2, 20]);
+    expect(dauerBloeckeFuer("neu2", "i-spy")).toEqual([2, 22]);
     expect(dauerBloeckeFuer("neu", "i-spy")).toBeNull();
     expect(dauerBloeckeFuer("alt", "i-spy")).toBeNull();
   });
@@ -156,10 +156,10 @@ describe("Dauer Breaking/I-Spy: Motor", () => {
     A2.buehneJeSeiteQa(6);
     const s = A2.buehneInhaltSonde("i-spy", 1)!;
     expect(s.bloecke).toBe(2);
-    expect(s.rundenN).toBe(40);
+    expect(s.rundenN).toBe(44);
     expect(s.done).toBe(true);
     expect(s.pausen).toBe(1);
-    for (const t of s.teilnehmer) { expect(t.runden).toBe(40); expect(t.gezeigt).toBe(40); }
+    for (const t of s.teilnehmer) { expect(t.runden).toBe(44); expect(t.gezeigt).toBe(44); }
     // gezeigt = gebucht: die Summe der Hallen ist der Stand, den die Buchung liest
     const gebucht = A2.spieleBuehneAuftritt("i-spy", 1)!;
     expect(s.seiten).toEqual(gebucht.seiten);
