@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/shell/AppShell";
 import { OrderEkEditor } from "@/components/orders/OrderEkEditor";
+import { OrderReorder } from "@/components/orders/OrderReorder";
 import { Stars } from "@/components/orders/Stars";
 import "@/components/orders/bestellungen.css";
 import { prisma } from "@/lib/db/client";
@@ -85,6 +86,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                   </Link>
                 ) : (
                   <div className="bst-pos">{inner}</div>
+                )}
+                {i.articleId && (i.verdict?.answer === "ja" || i.reorderedAt) && (
+                  <OrderReorder articleId={i.articleId} suggestedQty={i.reorderQty} cardmarketUrl={i.cardmarketUrl} reorderedAt={i.reorderedAt} reorderedQty={i.reorderedQty} />
                 )}
                 <OrderEkEditor orderRef={o.ref} title={i.title} current={i.ek} manual={i.ekManual} />
               </div>

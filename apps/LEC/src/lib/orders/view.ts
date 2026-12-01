@@ -1,6 +1,8 @@
 import { rarityFromTitle } from "../market/rarity";
+import { cardmarketDirektPfad } from "../market/cardmarketDirekt";
 import type { PrismaClient } from "@prisma/client";
 import { loadActiveCostSettings, loadArticleAggregates } from "../dashboard/queries";
+import { cardmarketDirektLink, cardmarketLink, cleanTitle } from "../dashboard/board";
 import { reorderVerdict, type VerdictAnswer } from "../dashboard/reorderVerdict";
 import { buildFullSortiment, classifyArticles, type SortimentRow } from "../dashboard/viewModel";
 import { computeShopVolume, type ShopVolume } from "../pricing/costEngine";
@@ -25,6 +27,13 @@ export interface OrderItemView {
   hasImage: boolean;
   /** Was ist mit diesem Artikel zu tun? Nachbestellen, abwarten, nicht nachbestellen oder unklar. */
   verdict: { answer: VerdictAnswer; label: string; reason: string } | null;
+  /** Cardmarket-Seite zum Nachbestellen (Direktlink auf die Seltenheit, sonst Suche), null bei Sammlungen und ohne Artikel. */
+  cardmarketUrl: string | null;
+  /** Empfohlene Nachbestell-Menge (Fehlmenge bis zum Soll), null = keine Empfehlung. */
+  reorderQty: number | null;
+  /** "Gerade nachbestellt" (ISO) und Menge, solange der Hinweis aus ist. */
+  reorderedAt: string | null;
+  reorderedQty: number | null;
 }
 
 /** Was der Haendler bei dieser Bestellung tun muss, auf einen Blick. */
@@ -144,6 +153,9 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext): OrderView {
             : { answer: "abwarten", label: LABEL.abwarten, reason: `Neuer Artikel (erster Verkauf), Bestand ${row.stock}.${margeText} EK in Billbee eintragen, dann rechnet LEC genau.` };
       }
     }
+    const pack = row ? cleanTitle(row.nameRaw).pack : 1;
+    const pfad = row ? cardmarketDirektPfad(row.setCode, rarityFromTitle(row.nameRaw)) : null;
+    const cardmarketUrl = row ? (pfad ? cardmarketDirektLink(row, pfad, pack) : cardmarketLink(row, pack)) : null;
     return {
       articleId: i.articleId,
       title: i.title,
@@ -157,6 +169,10 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext): OrderView {
       stock: i.article?.stock ?? null,
       hasImage: !!i.article?.imageFile,
       verdict,
+      cardmarketUrl,
+      reorderQty: row?.reorderQty ?? null,
+      reorderedAt: row?.reorderedAt ? new Date(row.reorderedAt).toISOString() : null,
+      reorderedQty: row?.reorderedQty ?? null,
     };
   });
   const rating = rateOrder({

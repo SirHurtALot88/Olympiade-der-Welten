@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { itemLabel, shortTitle, singleItemLabel, todoFor, type OrderItemView } from "./view";
 
 const item = (title: string, answer: "ja" | "nein" | "abwarten" | "unklar"): OrderItemView => ({
-  articleId: "a", title, shortTitle: shortTitle(title), qty: 1, unitPrice: 5, ek: 1, ekEstimated: false, ekManual: false, marginPct: 0.5, stock: 1, hasImage: false, verdict: { answer, label: answer, reason: "" },
+  articleId: "a", title, shortTitle: shortTitle(title), qty: 1, unitPrice: 5, ek: 1, ekEstimated: false, ekManual: false, marginPct: 0.5, stock: 1, hasImage: false, verdict: { answer, label: answer, reason: "" }, cardmarketUrl: null, reorderQty: null, reorderedAt: null, reorderedQty: null,
 });
 
 describe("shortTitle", () => {
