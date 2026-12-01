@@ -1,0 +1,67 @@
+{
+ "disziplin": "tdm",
+ "k": 6,
+ "viewport": "1920x1080",
+ "saat": 1,
+ "band": [
+  220,
+  300
+ ],
+ "pruefungen": {
+  "dauerSek": 254,
+  "imBand": true,
+  "tafelSekundenGemessen": 3,
+  "uhrBewegtInTafel": 0,
+  "tafeln": [
+   "nach Gefecht 1: 1:0",
+   "nach Gefecht 2: 2:0"
+  ],
+  "endstandKopf": "3 : 0",
+  "endstandReplay": [
+   3,
+   0
+  ],
+  "endstandBuchung": [
+   3,
+   0
+  ],
+  "endstandGleich": true
+ },
+ "bilder": [
+  {
+   "datei": "tdm-k6-s1-1920-tafel-1.jpg",
+   "tafelNach": 1,
+   "v": 68,
+   "siege": [
+    1,
+    0
+   ],
+   "kopf": "1 : 0"
+  },
+  {
+   "datei": "tdm-k6-s1-1920-gefecht-2-anmarsch.jpg",
+   "gefecht": 2,
+   "v": 71
+  },
+  {
+   "datei": "tdm-k6-s1-1920-tafel-2.jpg",
+   "tafelNach": 2,
+   "v": 170,
+   "siege": [
+    2,
+    0
+   ],
+   "kopf": "2 : 0"
+  },
+  {
+   "datei": "tdm-k6-s1-1920-gefecht-3-anmarsch.jpg",
+   "gefecht": 3,
+   "v": 172
+  },
+  {
+   "datei": "tdm-k6-s1-1920-ende.jpg",
+   "kopf": "3 : 0"
+  }
+ ],
+ "fehler": []
+}

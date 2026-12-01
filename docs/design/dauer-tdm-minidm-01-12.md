@@ -130,23 +130,23 @@ Es bewegen sich NUR die TDM-Zeilen in GESAMT (`spiele tdm 1|7|42`, `disziplinPro
 
 `scripts/pruefe-dauer-tdm-bildfolge.mjs` (Motor-Seite `public/mockups/battle-mode.html`, dieselbe Engine wie die App; virtuelle Uhr, Tempo 1x, Anpfiff bis Ende, k=6, 1920×1080). Bilder und Bericht in `docs/design/dauer-tdm-minidm-01-12/`.
 
-Ergebnis (`bildfolge-tdm-k6-s1-1920.json`, Bilder `tdm-k6-s1-1920-*.jpg`): BILDFOLGE_ZAHLEN
+Ergebnis (`bildfolge-tdm-k6-s1-1920.json`, Bilder `tdm-k6-s1-1920-*.jpg`): Dauer **254 s** (Spielzeit ab Anpfiff bis `done`, Band 220 bis 300; die Wanduhr-Messung `miss-spieldauer-gebucht.mjs` derselben Paarung gibt 276 s, sie zählt Anpfiff und Nachlauf mit), zwei Tafeln („nach Gefecht 1: 1:0“, „nach Gefecht 2: 2:0“), **Uhr bewegt sich in der Tafel nicht** (0 von 3 gemessenen Tafelsekunden), Endstand Kopfzeile `3 : 0` = Replay `[3, 0]` = Buchung `[3, 0]` (`spieleTdmGefecht`).
 
 Gelesene Bilder: `tdm-k6-s1-1920-tafel-1.jpg` / `-tafel-2.jpg` (Tafel unten links, kompakt wie bei den Bühnen), `-gefecht-2-anmarsch.jpg` / `-gefecht-3-anmarsch.jpg` (beide Teams wieder vollzählig, Lebensbalken voll, Spielerkarten zählen K/T/B weiter),
 `-ende.jpg` (grosse Zahl und Banner „… Gefechte · a : b Ausschaltungen“).
 
 **In der echten Foundation-App** (`scripts/dauer-tdm-app-aufnahmen.mjs`): Dev-Server auf einer Kopie des Live-Abbilds (`origin/live-save`, Spielstand `new-game-1795092009146-liasqn`, neues Spiel Saison 1 mit 32 Teams, Stempel `dauerRegel neu2` und `kampfRegel neu` beim Laden gesetzt),
-Spieltag 1 mit TDM (`arena-alle-disziplinen-vorbereiten.ts`) und per Node-Quick-Sim gebucht (`format-varianten-sicht-vorbereiten.ts`): Nunchuck Ninjas (Team des Menschen) gegen Hell Raisers, gebucht `[0, 3]`, E1 `0 : 10`. Aufnahmen 1920×1080: `app-tdm-*-1920.png`, Messung `app-messung.jsonl`.
+Spieltag 1 mit TDM (`arena-alle-disziplinen-vorbereiten.ts`) und per Node-Quick-Sim gebucht (`format-varianten-sicht-vorbereiten.ts`): Nunchuck Ninjas (Team des Menschen) gegen Hell Raisers, gebucht `[0, 3]`, E1 `0 : 10`. Aufnahmen 1920×1080 und 2560×1440: `app-tdm-*-1920.png` / `-2560.png` (Tafeln, Anmarsch Gefecht 2/3, Ende), Messung `app-messung.jsonl`.
 
 | Prüfung | Ergebnis |
 |---|---|
-| Serie aktiv (Stempel → Umschlag → Motor) | ja: `tdmReplayStand` meldet `serie: true, gefechte: 3, dehnung: 1,3 (Stand des Laufs, jetzt 1,5)`; Phase „läuft · Gefecht 2 von 3“ |
-| Tafel hält das Spiel an | ja: 5 von 5 Messungen, `t` steht (`uhrSteht: true`), Karte „NACH GEFECHT 1 VON 3 · 0 : 1 · Gleich: Gefecht 2 · Weite Linien“ unten links, nichts verdeckt |
+| Serie aktiv (Stempel → Umschlag → Motor) | ja: `tdmReplayStand` meldet `serie: true, gefechte: 3, dehnung: 1,5`; Phase „läuft · Gefecht 2 von 3“ |
+| Tafel hält das Spiel an | ja: 1920 4 von 4, 2560 5 von 5 Messungen, `t` steht (`uhrSteht: true`), Karte „NACH GEFECHT 1 VON 3 · 0 : 1 · Gleich: Gefecht 2 · Weite Linien“ unten links, nichts verdeckt |
 | TEAM-SCORE-Text | war „Gefecht bis ein Team ausgeschaltet ist“ und ist jetzt „gewonnene Gefechte (Serie aus drei Gefechten, jedes bis ein Team ausgeschaltet ist)“ (Tabelle `WERTUNGS_MODUS_TABELLE.tdm`, Fund dieses Abgleichs) |
 | „Stand als Ergebnis“ im HUD | rechnet mit den Serien-Ankern (`variante: "serie"`, Fund dieses Abgleichs); Endwert `0 : 10` = gebucht |
 | Endstand = Buchung | ja: grosse Zahl `0 : 3`, Gefechtstand pro Tafel `0:1`, `0:2`, `0:3`; gebucht `duellSeiten [0, 3]`, `ergebnisNormiert [0, 10]` |
 | Banner am Ende | war „HELL RAISERS SIEGER — 0 : 15 · AUSSCHALTUNGEN“ (K.o.-Summe neben der Zahl 0 : 3) und ist jetzt „… 0 : 3 · Gefechte · 0 : 15 Ausschaltungen“ (Fund dieses Abgleichs) |
-| Wanduhr der App | nicht verwertbar: der Rechner war mit anderen Läufen ausgelastet, die App lief mit niedriger Bildrate und damit in Sendezeit langsamer (der Motor deckelt `dt` je Bild); dieses Spiel war zudem ein Kantersieg (Eignung 22 bis 34 gegen 34 bis 89, Gefechte à 5 bis 6 Takte, Uhr 0:42). Die Dauer steht deshalb aus der virtuellen Uhr (Abschnitt 4) |
+| Wanduhr der App | nicht verwertbar: der Rechner war mit anderen Läufen ausgelastet, die App lief mit niedriger Bildrate und damit in Sendezeit langsamer (der Motor deckelt `dt` je Bild); dieses Spiel war zudem ein Kantersieg (Eignung 22 bis 34 gegen 34 bis 89, Gefechte à 5 bis 6 Takte, Uhr 0:49, Wanduhr 169 s bei 1920 und 198 s bei 2560). Kein Spielfeld-Überlauf (`ausserhalb: 0`); der Seitenscroll der App-Seite (Höhe 1947 bei 1080) besteht schon vor dem Start. Die Dauer steht deshalb aus der virtuellen Uhr (Abschnitt 4) |
 
 
 ## 7. Tests
