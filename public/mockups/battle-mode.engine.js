@@ -24443,15 +24443,24 @@
     fechten:Object.freeze([2]),
     tennis:Object.freeze([3,4]),
   });
+  // DAUER BREAKING UND I-SPY (01.12., docs/design/dauer-breaking-ispy-01-12.md): Regel "neu2" = "neu" (die fuenf Disziplinen oben) plus I-Spy
+  // (zwei Hallen zu je 20 Zuegen) sowie Breaking (Tag-Team: mehr Umlaeufe bei weiter steigender Eskalation, Gauntlet: laengere Duelle).
+  // "neu" bleibt fuer Saisons, die vor dem 01.12. so gestempelt wurden (gebuchte Spieltage bleiben unveraendert).
+  const DAUER_BLOECKE_NEU2=Object.freeze({...DAUER_BLOECKE, "i-spy":Object.freeze([2,20])});
+  // Breaking unter "neu2". Gauntlet: zwei Runden (zwei volle Ketten, alle wieder bei vollen HP; Runde 2 legt die Geraete-Leiter drei Stufen hoeher an), HP 400 -> 450. Tag-Team: HP x2,5 (500 + 3,75 x NERVEN statt 200 + 1,5 x NERVEN), die Eskalation laeuft ueber Umlauf 5 hinaus weiter
+  // (x5 / x6,2 / x7,6 / x9,2 / x11, vorher bei x4 gedeckelt), Umlauf-Obergrenze 11, Notbremsen mitgezogen. 
+  const DAUER_BREAKING_TAGTEAM=Object.freeze({hpBasis:500, hpNerven:3.75, eskal:Object.freeze([1,1.5,2.2,3,4,5,6.2,7.6,9.2,11]), umlaufMax:11, anschlagMax:1500, gangMax:300});
+  const DAUER_BREAKING_GAUNTLET=Object.freeze({hpMax:450, maxAnschlaege:600, runden:2, rundeHaerter:3});
   let DAUER_EXPLIZIT=null;
   function dauerRegel(){
-    if(DAUER_EXPLIZIT==="alt"||DAUER_EXPLIZIT==="neu")return DAUER_EXPLIZIT;
+    if(DAUER_EXPLIZIT==="alt"||DAUER_EXPLIZIT==="neu"||DAUER_EXPLIZIT==="neu2")return DAUER_EXPLIZIT;
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.dauer;
-    return f==="alt"?"alt":"neu";
+    return f==="alt"?"alt":(f==="neu"?"neu":"neu2");
   }
   // [Bloecke(, Durchgaenge je Block)] der Disziplin bei Kadergroesse k nach der Dauer-Regel; `null` = Regel "alt" oder ohne Eintrag.
   function dauerBloeckeFuer(d){
-    const t=DAUER_BLOECKE[d]; if(!t||dauerRegel()!=="neu")return null;
+    const r=dauerRegel(); if(r==="alt")return null;
+    const t=(r==="neu2"?DAUER_BLOECKE_NEU2:DAUER_BLOECKE)[d]; if(!t)return null;
     return t;
   }
   // Block-Hilfen: bei einem Block (alle anderen Buehnen, Regel "alt") genau die alten Groessen.
@@ -24461,14 +24470,14 @@
   const bnLokal=(art,ri)=>bnBloecke(art)>1?ri%art.blockN:ri;
   // Zwischenstand-Pause: Warteschlangen-Indizes, an denen ein neuer Block beginnt (ohne 0), und die laufende Einblendung.
   let buehneBlockGrenzen=null, buehneBlockPauseBis=-Infinity, buehneBlockPauseGedient=null, buehneZwischenstand=null;
-  for(const d of [...new Set([...Object.keys(BUEHNE_INHALT_UMSCHLAG),...Object.keys(DAUER_BLOECKE)])]){
+  for(const d of [...new Set([...Object.keys(BUEHNE_INHALT_UMSCHLAG),...Object.keys(DAUER_BLOECKE_NEU2)])]){
     const a=BUEHNE_ART[d]; if(!a)continue;
     a.rundenNBasis=a.rundenN; a.bloecke=1; a.blockN=a.rundenN;
     buehneInhaltAnwenden(d);
   }
   // Wort fuer einen Block je Disziplin (Anzeige).
-  const bnBlockWort=(art)=>art.schach?"Partie":art.wettessen?"Gang":art.duett?"Programm":"Runde";
-  const bnBlockWortPl=(art)=>art.schach?"Partien":art.wettessen?"Gänge":art.duett?"Programme":"Runden";
+  const bnBlockWort=(art)=>art.schach?"Partie":art.wettessen?"Gang":art.duett?"Programm":art.schatzsuche?"Halle":"Runde";
+  const bnBlockWortPl=(art)=>art.schach?"Partien":art.wettessen?"Gänge":art.duett?"Programme":art.schatzsuche?"Hallen":"Runden";
   const WETTESSEN_GANG_NAMEN=["Vorspeise","Hauptgang","Nachtisch"];
   // WEG C (Stufe 2): Ergebnis der drei Sandsack-Laeufe, die bei BUEHNE_FLAGS.gewichthebenSandsack
   // die sechs Hantel-Duelle ersetzen. NULL bei Flag aus, ausserhalb von Gewichtheben und vor
@@ -25352,7 +25361,7 @@
     wettessenMenuWahl=(buehneDisc==="wettessen")
       ?WETTESSEN_MENU[cypherHash(seed,733)%WETTESSEN_MENU.length]
       :WETTESSEN_MENU[0];
-    floats.length=0; letzterHebenZug=null; letzterHebenLampenZug=null; hebenTeamBannerGezeigt.clear(); letzterGauntletZug=null; letzterGauntletBruch=null; gauntletBoutStartT=null; gauntletReihen=null; ttGezeigt=null; ttBauteAktiv=false; gauntletHerzPhase=0; schachFokus=0; schachPin=null; schachMiniRects=[]; schachFokusRect=null;
+    floats.length=0; letzterHebenZug=null; letzterHebenLampenZug=null; hebenTeamBannerGezeigt.clear(); letzterGauntletZug=null; letzterGauntletBruch=null; gauntletBoutStartT=null; gauntletAnzeigeRunde=0; gauntletReihen=null; ttGezeigt=null; ttBauteAktiv=false; gauntletHerzPhase=0; schachFokus=0; schachPin=null; schachMiniRects=[]; schachFokusRect=null;
     // PAKET B (06.10.): B2/B3/B4-Zustand mit zurueckgesetzt, sonst ueberlebte er ein
     // naechstes Spiel (gleiches Muster wie hebenTeamBannerGezeigt.clear() direkt davor).
     hebenLetzteAktivNr=null; hebenBauchbindeSeitMs=0; hebenBauchbindeBisMs=0;
@@ -26216,7 +26225,15 @@
     const art=BB(); if(!info)return;
     const k=info.block, P=bnBloecke(art);
     let titel, stand, unter, namen=null;
-    if(art.schach){
+    if(info.umlauf||info.gauntlet){
+      // BREAKING (01.12., Dauer-Regel "neu2"): Tag-Team nach Umlauf n (die Geraete werden haerter), Gauntlet nach Runde k von R. Stand = Lebende je Seite.
+      const st=buehneStand();
+      titel=info.umlauf?"Zwischenstand nach Umlauf "+k:"Zwischenstand nach Runde "+k+" von "+info.runden;
+      stand=st.text; namen=[VEREIN[0].name,VEREIN[1].name];
+      unter=info.umlauf?"Gleich: Umlauf "+(k+1)+" · die Geräte werden härter · Lebende"
+        :"Gleich: Runde "+(k+1)+" · alle wieder bei vollen HP · Lebende";
+      feed(0,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+" (Lebende). "+unter.split(" · ")[0]+".",false,undefined,"zwischenstand");
+    } else if(art.schach){
       const a=TEILNEHMER.find(u=>u.side===0&&u.brett===info.brett), b=TEILNEHMER.find(u=>u.side===1&&u.brett===info.brett);
       const st=a?schachMatchStandLaufend(art,a):{pa:0,pb:0};
       titel="Brett "+((info.brett??0)+1)+" · nach Partie "+k+" von "+P;
@@ -31804,6 +31821,30 @@
   // Sonden-Haken fuer window.__arena.ispyNachfuellSonde (s. dort) — null im normalen Spiel,
   // rein additiv, kein rr()-Verbrauch (s. Kommentar in der Tick-Schleife unten).
   let ISPY_NACHFUELL_SONDE=null;
+  // ===== I-SPY: ZWEI HALLEN (01.12., Dauer-Regel "neu2", docs/design/dauer-breaking-ispy-01-12.md) =====
+  // Eine Halle = ein Block (art.blockN Zuege): eigene Truhen, eigener Raum (Werkstatt -> Archiv -> Salon), andere Karte (Layout-Variante) und
+  // eine andere PixelLab-Kulisse. Gewertet wird die Summe; zwischen den Hallen haelt die Buehne mit der Zwischenstand-Tafel. ISPY_HALLEN[b] haelt
+  // je Halle Layout und Raumwahl fuer die Anzeige; `ispyAnzeigeBlock` ist die Halle, die gerade gezeigt wird (wechselt mit der Tafel).
+  const ISPY_RAUM_FOLGE=["werkstatt","archiv","salon"];
+  let ISPY_HALLEN=null, ispyAnzeigeBlock=0;
+  function ispyHalleAnwenden(){
+    const h=ISPY_HALLEN&&ISPY_HALLEN[Math.min(ispyAnzeigeBlock,ISPY_HALLEN.length-1)];
+    if(h){ ISPY_VISUELLES_LAYOUT=h.layout; ISPY_RAUM_AKTIV=h.raum; }
+  }
+  // Wechselt die gezeigte Halle (bei Beginn der Zwischenstand-Tafel): Karte, Raumart, Fallakte und -- ohne gepinnte Kulisse -- das Hintergrundbild.
+  function ispyHalleWechseln(blk){
+    if(!ISPY_HALLEN||blk===ispyAnzeigeBlock||blk<0||blk>=ISPY_HALLEN.length)return;
+    ispyAnzeigeBlock=blk; ispyHalleAnwenden();
+    const h=ISPY_HALLEN[blk];
+    ispyFallakte={0:{gefunden:new Set(),kategorien:{},gesamt:h.gesamt[0]},1:{gefunden:new Set(),kategorien:{},gesamt:h.gesamt[1]}};
+    const liste=KULISSEN[disc];
+    if(!kulisseQaId&&Array.isArray(liste)&&liste.length>1&&kulisseAktiv&&kulisseAktiv.disc===disc){
+      const i=liste.findIndex(k=>k.id===(h.kulisse0||kulisseAktiv.id));
+      const v=liste[((i<0?0:i)+blk)%liste.length];
+      kulisseAktiv={disc,id:v.id,label:v.label,bild:v.bild,dunkel:Number.isFinite(v.dunkel)?v.dunkel:0.25,rand:Number.isFinite(v.rand)?v.rand:1};
+      if(!kulisseBilder[v.bild]){ const im=new Image(); im.src=v.bild; kulisseBilder[v.bild]=im; }
+    }
+  }
   function baueSchatzsuche(art,mine,gegner){
     // SPAWN-ORT-RANDOMIZER (s. Kommentar bei ISPY_LAYOUT_VARIANTEN oben): reines Lesen von
     // `seed`, KEIN rr()-Aufruf. Liest bewusst weiterhin `art.fundorte` (den unveraenderten
@@ -31815,6 +31856,9 @@
     // Zeichen-Verbraucher (bodenSchatzsuche()/stepSchatzsuche()).
     const layoutVariante=ispyWaehleLayoutVariante(seed);
     ISPY_VISUELLES_LAYOUT=art.fundorte.map(f=>layoutVariante.transform(f));
+    // ZWEI HALLEN (01.12.): Block-Zahl und Zuege je Halle; mit einem Block (Regel "alt"/"neu") bleibt alles wie bisher (ISPY_HALLEN null).
+    const BL=bnBloecke(art), NBH=bnBlockN(art);
+    ISPY_HALLEN=null; ispyAnzeigeBlock=0;
     if(window.__ISPY_LAYOUT_DEBUG)console.log("ISPY_LAYOUT_DEBUG",layoutVariante.name,seed);
     const mineT=mine.map(p=>TEILNEHMER.find(x=>x.side===0&&x.n===p.n)).filter(Boolean);
     const gegnerT=gegner.map(p=>TEILNEHMER.find(x=>x.side===1&&x.n===p.n)).filter(Boolean);
@@ -31828,6 +31872,8 @@
     ISPY_RAUM_AKTIV={0:mineRaumName,1:gegnerRaumName};
     const mineRaum=ispyBaueRaum({...art,fundorte:ISPY_RAEUME[mineRaumName]},mineT);
     const gegnerRaum=ispyBaueRaum({...art,fundorte:ISPY_RAEUME[gegnerRaumName]},gegnerT);
+    if(BL>1)ISPY_HALLEN=[{layout:ISPY_VISUELLES_LAYOUT,raum:{...ISPY_RAUM_AKTIV},gesamt:[mineRaum.length,gegnerRaum.length],
+      kulisse0:kulisseAktiv&&kulisseAktiv.disc===disc?kulisseAktiv.id:null}];
     // ANSAGE (I-1, "UI/Anzeige" solange es keine Vorspiel-Lineup-UI gibt, s.
     // docs/design/i-spy-raumwahl-i1-15-10.md): nur bei VERSCHIEDENEN Raeumen je Seite
     // ueberhaupt erwaehnenswert -- bei "beide Werkstatt" (der heutige Normalfall) bliebe die
@@ -31860,16 +31906,34 @@
     // KNACK-MOTOR V2 (17.11., s. Kopfkommentar bei ISPY_V2): Waehlen beider Seiten, dann
     // Schubsen am Doppelmoebel, dann Fortschritt -- weiterhin aus dem VORHERIGEN Tick reagiert.
     if(ISPY_MOTOR!=="alt"){
-      ispyV2Start(mineT,mine); ispyV2Start(gegnerT,gegner);
-      for(let tick=0;tick<art.rundenN;tick++){
-        if(ISPY_NACHFUELL_SONDE)ISPY_NACHFUELL_SONDE(tick,mineRaum,gegnerRaum);
-        const planM=ispyV2Waehle(art,mineT,mineRaum,tick,sichtbarFuerMine,mineTeamgeist);
-        const planG=ispyV2Waehle(art,gegnerT,gegnerRaum,tick,sichtbarFuerGegner,gegnerTeamgeist);
-        ispyV2Kontakt(art,planM,planG,tick);
-        const eigeneFuerGegner=ispyV2Fortschritt(art,planM,mineRaum);
-        const eigeneFuerMine=ispyV2Fortschritt(art,planG,gegnerRaum);
-        sichtbarFuerMine=eigeneFuerMine;
-        sichtbarFuerGegner=eigeneFuerGegner;
+      // Eine Halle = ein Durchlauf von NBH Zuegen mit eigenem Raum (Block-lokal: Ermuedung, Truhen, Balken, Kontakt-Schonfristen). Bei einem Block
+      // ist `artH===art`, `halle===0` und der Ablauf Zeichen fuer Zeichen der bisherige.
+      const artH=BL>1?{...art,rundenN:NBH}:art;
+      for(let halle=0;halle<BL;halle++){
+        let raumM=mineRaum, raumG=gegnerRaum;
+        if(halle>0){
+          const funde=new Map(); for(const u of mineT.concat(gegnerT))funde.set(u,{f:{...u.funde},r:u.reaktionen});
+          // Naechster Raum der Folge je Seite, andere Karte (Layout-Variante) als in der vorigen Halle.
+          const rn=[0,1].map(sd=>ISPY_RAUM_FOLGE[(ISPY_RAUM_FOLGE.indexOf(ISPY_HALLEN[0].raum[sd])+halle)%ISPY_RAUM_FOLGE.length]);
+          let lv=ispyWaehleLayoutVariante(seed+halle*7919), vers=0;
+          while(lv.name===layoutVariante.name&&vers<8){ vers++; lv=ispyWaehleLayoutVariante(seed+halle*7919+vers*104729); }
+          raumM=ispyBaueRaum({...art,fundorte:ISPY_RAEUME[rn[0]]},mineT);
+          raumG=ispyBaueRaum({...art,fundorte:ISPY_RAEUME[rn[1]]},gegnerT);
+          for(const [u,v] of funde){ u.funde={1:u.funde[1]+v.f[1],2:u.funde[2]+v.f[2],3:u.funde[3]+v.f[3]}; u.reaktionen+=v.r; }
+          ISPY_HALLEN.push({layout:art.fundorte.map(f=>lv.transform(f)),raum:{0:rn[0],1:rn[1]},gesamt:[raumM.length,raumG.length],kulisse0:ISPY_HALLEN[0].kulisse0});
+          sichtbarFuerMine=[]; sichtbarFuerGegner=[];
+        }
+        ispyV2Start(mineT,mine); ispyV2Start(gegnerT,gegner);
+        for(let tick=0;tick<artH.rundenN;tick++){
+          if(ISPY_NACHFUELL_SONDE)ISPY_NACHFUELL_SONDE(tick,raumM,raumG);
+          const planM=ispyV2Waehle(artH,mineT,raumM,tick,sichtbarFuerMine,mineTeamgeist);
+          const planG=ispyV2Waehle(artH,gegnerT,raumG,tick,sichtbarFuerGegner,gegnerTeamgeist);
+          ispyV2Kontakt(artH,planM,planG,tick);
+          const eigeneFuerGegner=ispyV2Fortschritt(artH,planM,raumM);
+          const eigeneFuerMine=ispyV2Fortschritt(artH,planG,raumG);
+          sichtbarFuerMine=eigeneFuerMine;
+          sichtbarFuerGegner=eigeneFuerGegner;
+        }
       }
       return;
     }
@@ -32127,7 +32191,7 @@
   // Argument (sollte es ihn je geben) auf das alte Verhalten (familienlos, stufe 0)
   // zurueckfaellt, statt zu crashen.
   function gauntletRunde(L,ri,art,geraet){
-    const ermued=1-Math.max(0,(60-L.AUSDAUER))*0.0035*Math.min(1,ri/GAUNTLET_ERMUED_ANSCHLAEGE);
+    const ermued=1-Math.max(0,(60-L.AUSDAUER))*0.0035*Math.min(1,ri/gauntletErmuedN());
     const basis=(20+L.GRUNDLAGE*0.7)*Math.max(0.4,ermued);
     const stufe=geraet&&geraet.stufe!=null?geraet.stufe:0;
     const familienKanal=!geraet?0
@@ -32157,12 +32221,20 @@
   // geordneten Kopien (`mineGeordnet`/`gegnerGeordnet`, s. Aufrufstelle und Kommentar bei
   // ihrer Definition in bauBuehne()) -- Team-Slot 1..n in echter Aufstellungsreihenfolge,
   // nicht mehr Kaderlisten-Reihenfolge.
+  // DAUER (01.12.): unter "neu2" laengere Duelle (HP 1000 statt 400), Notbremse mitgezogen.
+  let gauntletEigeneGrenzen=null, gauntletAnzeigeRunde=0;
+  const gauntletHpMax=()=>dauerRegel()==="neu2"?DAUER_BREAKING_GAUNTLET.hpMax:GAUNTLET_HP_MAX;
+  // Die Skalen laufen mit der Duell-Laenge (HP-Faktor 900/400): Ermuedung und Geraete-Leiter strecken sich mit.
+  const gauntletErmuedN=()=>dauerRegel()==="neu2"?Math.round(GAUNTLET_ERMUED_ANSCHLAEGE*DAUER_BREAKING_GAUNTLET.hpMax/GAUNTLET_HP_MAX):GAUNTLET_ERMUED_ANSCHLAEGE;
+  const gauntletStufenN=(art)=>dauerRegel()==="neu2"?Math.round(art.rundenN*DAUER_BREAKING_GAUNTLET.hpMax/GAUNTLET_HP_MAX):art.rundenN;
+  const gauntletMaxAnschlaege=()=>dauerRegel()==="neu2"?DAUER_BREAKING_GAUNTLET.maxAnschlaege:GAUNTLET_MAX_ANSCHLAEGE;
+  const gauntletRundenN=()=>dauerRegel()==="neu2"?DAUER_BREAKING_GAUNTLET.runden:1;
   function baueGauntlet(art,mine,gegner){
     const A=mine.map(p=>TEILNEHMER.find(x=>x.side===0&&x.n===p.n)).filter(Boolean);
     const B=gegner.map(p=>TEILNEHMER.find(x=>x.side===1&&x.n===p.n)).filter(Boolean);
     for(const u of A.concat(B)){
       u.runden=[]; u.summe=0; u.aktuell=-1;
-      u.hpMax=GAUNTLET_HP_MAX; u.hp=GAUNTLET_HP_MAX; u.raus=false;
+      u.hpMax=gauntletHpMax(); u.hp=u.hpMax; u.raus=false;
       u.bout=0; u.gegnerN=null;
     }
     // KETTENLEISTE (B1): feste Kampfreihenfolge je Team, rein strukturell (kein rr()) --
@@ -32174,7 +32246,18 @@
     gauntletReihen={0:A,1:B};
     buehneQueue=[];
     if(!A.length||!B.length)return; // Ein leeres Team: niemand tritt an -- leere Kette.
-    let ai=0, bi=0, x=A[0], y=B[0], bout=1;
+    // ZWEI RUNDEN (01.12., Dauer-Regel "neu2"): eine Runde = eine ganze Kette bis ein Team aufgebraucht ist. Vor Runde 2 stehen alle wieder bei
+    // vollen HP; die Geraete-Leiter beginnt drei Stufen hoeher (haerter). `rec.runde` markiert die Runde jedes Anschlags (Anzeige, Zwischenstand).
+    const RUNDEN=gauntletRundenN(), rundenStart=[];
+    gauntletEigeneGrenzen=null; gauntletAnzeigeRunde=0;
+    let ai=0, bi=0, x=A[0], y=B[0], bout=0;
+    for(let runde=0;runde<RUNDEN;runde++){
+    if(runde>0){
+      for(const u of A.concat(B)){ u.hp=u.hpMax; u.raus=false; }
+      ai=0; bi=0; x=A[0]; y=B[0];
+      rundenStart.push(buehneQueue.length);
+    }
+    bout++;
     x.bout=bout; y.bout=bout;
     // WER ERTRAEGT ZUERST? Team Heim (x) eroeffnet als Peiniger -- dieselbe leichte, seed-
     // neutrale Konvention wie der generische Block ("Heim vor Gast", s. `mine.forEach`/
@@ -32182,7 +32265,8 @@
     // als Ertragender: der Sieger behaelt die Peiniger-Rolle, mit der er gerade gewonnen hat,
     // ins naechste Duell hinein -- sein Schwung setzt sich fort.
     let ertragenderIstX=false;
-    for(let anschlag=0;anschlag<GAUNTLET_MAX_ANSCHLAEGE;anschlag++){
+    const rundeStufePlus=runde>0?DAUER_BREAKING_GAUNTLET.rundeHaerter:0;
+    for(let anschlag=0;anschlag<gauntletMaxAnschlaege();anschlag++){
       const ertragende=ertragenderIstX?x:y, peiniger=ertragenderIstX?y:x;
       ertragende.gegnerN=peiniger.n; peiniger.gegnerN=ertragende.n;
       const ri=ertragende.runden.length;
@@ -32196,7 +32280,7 @@
       // naechsten Zug -- "gib mir die Saege".
       let zugImBout=0;
       for(let j=ertragende.runden.length-1;j>=0&&ertragende.runden[j].bout===ertragende.bout;j--)zugImBout++;
-      const stufeGrund=folterStufe(zugImBout,art.rundenN);
+      const stufeGrund=Math.min(FOLTER_GERAETE.length-1,folterStufe(zugImBout,gauntletStufenN(art))+rundeStufePlus);
       const provoziert=ertragende.WAGNIS>=GAUNTLET_PROVOKATION_SCHWELLE;
       const stufe=provoziert?Math.min(FOLTER_GERAETE.length-1,stufeGrund+1):stufeGrund;
       const geraet={stufe,familie:FOLTER_GERAETE[stufe].familie,provoziert};
@@ -32219,7 +32303,7 @@
       // Endzustand rekonstruieren.
       ertragende.runden.push({punkte:r.punkte,ereignis:r.ereignis,
         gegnerN:peiniger.n,bout:ertragende.bout,hpVor,hpNach:ertragende.hp,hpMax:ertragende.hpMax,
-        stufe,familie:geraet.familie,provoziert,schaden});
+        stufe,familie:geraet.familie,provoziert,schaden,runde});
       buehneQueue.push(ertragende);
       if(ertragende.hp<=0){
         ertragende.raus=true;
@@ -32242,6 +32326,12 @@
       } else {
         ertragenderIstX=!ertragenderIstX;
       }
+    }
+    }
+    if(RUNDEN>1){
+      gauntletEigeneGrenzen=new Map();
+      rundenStart.forEach((q,i)=>gauntletEigeneGrenzen.set(q,{block:i+1,brett:null,gauntlet:true,runden:RUNDEN}));
+      buehneBlockGrenzen=gauntletEigeneGrenzen;
     }
   }
 
@@ -32297,7 +32387,7 @@
   // Zustand je Teilnehmer in einer WeakMap (kein neues Feld am Spielerobjekt): einsaetze, gaenge (eigene Gaenge, Index der
   // Waffenfolge), stand (Gaenge am Stueck), erh (erholbarer Schaden).
   const ttSt=new WeakMap();
-  let ttSeitenZusatz=[0,0], ttEnde=null, ttGezeigt=null, ttBauteAktiv=false, ttProtokoll=[];
+  let ttSeitenZusatz=[0,0], ttEnde=null, ttGezeigt=null, ttBauteAktiv=false, ttProtokoll=[], ttQueueRec=[];
   function ttSchadenFaktor(p){
     const pw=0.6*p.TECHNIK+0.4*p.SPITZENMOMENT;
     return Math.max(1-TT.peinigerDeckel,Math.min(1+TT.peinigerDeckel,1+TT.peinigerSteil*(pw-50)/100));
@@ -32323,8 +32413,16 @@
     }
     return {id:ttWaffeKI(zu),quelle:"ki"};
   }
+  // DAUER (01.12.): unter "neu2" rechnet der Kampf mit den Dauer-Werten (mehr HP, Eskalation ueber Umlauf 5 hinaus, hoehere Notbremsen); ein per
+  // Messhebel gesetztes Regel-Objekt (breakingFormat({...})) bleibt unangetastet. Nur waehrend des Baus, die Anzeige liest TT.standzeit/TT.waffen.
+  let TT_OBJ_HEBEL=false;
   function baueTagTeam(art,mine,gegner){
-    ttBauteAktiv=true; ttVerlauf=[]; ttFenster=null;
+    const vorher=TT;
+    if(dauerRegel()==="neu2"&&!TT_OBJ_HEBEL)TT={...TT,...DAUER_BREAKING_TAGTEAM};
+    try{ baueTagTeamKern(art,mine,gegner); } finally { TT=vorher; }
+  }
+  function baueTagTeamKern(art,mine,gegner){
+    ttBauteAktiv=true; ttVerlauf=[]; ttFenster=null; ttQueueRec=[];
     mine.concat(gegner).forEach(p=>{ const tu=TEILNEHMER.find(x=>x.n===p.n); if(tu)ttKlasse.set(tu,TT_KLASSEN_FARBE[p.c]||"#9aa7ba"); });
     const A=mine.map(p=>TEILNEHMER.find(x=>x.side===0&&x.n===p.n)).filter(Boolean);
     const B=gegner.map(p=>TEILNEHMER.find(x=>x.side===1&&x.n===p.n)).filter(Boolean);
@@ -32384,7 +32482,7 @@
         if(z.hp<=0){ z.raus=true; }
         rec.snap=snapDe({umlauf,gang,phase:phaseNr,peiniger:pT,ertrager:zT,haelt:r.haelt});
         if(wechselNotiz.length){ rec.wechsel=wechselNotiz; wechselNotiz=[]; }
-        buehneQueue.push(z);
+        buehneQueue.push(z); ttQueueRec.push(rec);
         ttProtokoll.push({art:"anschlag",gang,phase:phaseNr,umlauf,peiniger:p.n,peinigerSide:pT,ertragender:z.n,waffe:w.id,quelle:wahl.quelle,schaden:echt,haelt:r.haelt,hpNach:z.hp,gut,punkte:r.punkte});
         if(z.hp<=0){
           // Bruch-Bonus: wer den Gegner mitten in der Phase bricht, bekommt die Gutschrift der restlichen Anschlaege der Phase dazu
@@ -32467,6 +32565,14 @@
       if(Math.abs(a0-a1)>1e-9)ttSeitenZusatz=a0>a1?[0.5,0]:[0,0.5];
     }
     ttEnde={art:ende,lebende,anteil:[anteil(0),anteil(1)],gaenge:gang,anschlaege};
+    ttBlockGrenzenBauen();
+  }
+  // ZWISCHENSTAND (01.12.): bei Umlauf 3, 5, 7, ... eine Tafel (nach Umlauf 2, 4, 6, ...), nur unter "neu2"; reine Anzeige-Taktung.
+  function ttBlockGrenzenBauen(){
+    if(dauerRegel()!=="neu2")return;
+    const g=new Map(); let letzte=1;
+    ttQueueRec.forEach((rec,q)=>{ if(rec.umlauf>letzte){ letzte=rec.umlauf; if(rec.umlauf>=3&&rec.umlauf%2===1)g.set(q,{block:rec.umlauf-1,brett:null,umlauf:true}); } });
+    buehneBlockGrenzen=g.size?g:null;
   }
   // GEZEIGT: Schnappschuss des zuletzt enthuellten Anschlags (reveal-gegatet, kein Spoiler).
   function ttHpJetzt(u){
@@ -32567,7 +32673,7 @@
     const mx=px(1240)/2-mitteW/2;
     ttFlaeche(mx,kopfY,mitteW,kopfH,"rgba(244,230,196,.34)");
     const gebrochen=[0,1].map(s=>(gauntletReihen[1-s]||[]).filter(u=>gauntletRausJetzt(u)).length);
-    ttText("GANG "+(r?r.gang:1)+" · UMLAUF "+(r?Math.min(3,r.umlauf):1),px(1240)/2,kopfY+px(13),px(11),"#f0c35a","center");
+    ttText("GANG "+(r?r.gang:1)+" · UMLAUF "+(r?r.umlauf:1),px(1240)/2,kopfY+px(13),px(11),"#f0c35a","center");
     ttText(String(gebrochen[0]),px(1240)/2-px(32),kopfY+px(41),px(30),farbe[0],"center");
     ttText(":",px(1240)/2,kopfY+px(38),px(20),"#66738a","center");
     ttText(String(gebrochen[1]),px(1240)/2+px(32),kopfY+px(41),px(30),farbe[1],"center");
@@ -32698,7 +32804,8 @@
   function gauntletHpJetzt(u){
     if(ttBauteAktiv)return ttHpJetzt(u);
     const r=u.aktuell>=0?u.runden[u.aktuell]:null;
-    if(r&&r.hpNach!=null)return r.hpNach;
+    // ZWEI RUNDEN (01.12.): ein Zug aus einer frueheren Runde zaehlt nicht mehr, sobald die naechste Runde gezeigt wird (alle wieder bei vollen HP).
+    if(r&&r.hpNach!=null&&(r.runde||0)>=gauntletAnzeigeRunde)return r.hpNach;
     return u.hpMax!=null?u.hpMax:GAUNTLET_HP_MAX;
   }
   // DIESELBE ENTHUELLUNGS-GRENZE, ZWEIMAL GEBRAUCHT: `u.bout`/`u.raus` stehen am Ende von
@@ -32783,7 +32890,7 @@
   }
   function gauntletRausJetzt(u){
     const r=gauntletZugJetzt(u);
-    return !!(r&&r.hpNach<=0);
+    return !!(r&&r.hpNach<=0&&(r.runde||0)>=gauntletAnzeigeRunde);
   }
 
   function stepBuehne(dt){
@@ -32811,7 +32918,10 @@
     if(buehneAkt<=0&&buehneBlockGrenzen&&buehneZeiger<buehneQueue.length&&buehneBlockGrenzen.has(buehneZeiger)
       &&buehneBlockPauseGedient!==buehneZeiger){
       buehneBlockPauseGedient=buehneZeiger; buehneBlockPauseBis=buehneT+BUEHNE_BLOCK_PAUSE;
-      buehneZwischenstandStarten(buehneBlockGrenzen.get(buehneZeiger));
+      const gInfo=buehneBlockGrenzen.get(buehneZeiger);
+      if(BB().schatzsuche&&gInfo)ispyHalleWechseln(gInfo.block);
+      if(BB().gauntlet&&gInfo&&gInfo.gauntlet)gauntletAnzeigeRunde=gInfo.block;
+      buehneZwischenstandStarten(gInfo);
     }
     if(buehneAkt<=0 && buehneZeiger<buehneQueue.length && buehneT>=buehneBlockPauseBis){
       // WETTESSEN: ALLE GLEICHZEITIG (Coney-Island-Tafel, S3, 23.09.). `buehneGruppenGroesse`
@@ -35593,6 +35703,7 @@
   }
   function stepSchatzsuche(dt,art){
     if(!TEILNEHMER.length)return;
+    ispyHalleAnwenden();
     // ERKENNUNG "FRISCH ENTHUELLT" (Vorbild: stepFechten()s/stepTennis()s
     // u.vizFechtAktuell-/u.vizSchlagAktuell-Vergleich). I-Spy hat kein Brett und keinen
     // Ballwechsel-Partner — jeder Teilnehmer laeuft fuer sich, deshalb eine Schleife ueber
@@ -35942,7 +36053,10 @@
     const aktuelleRunde=Math.min(art.rundenN-1,rundenFertig);
     const zugNr=done?art.rundenN:aktuelleRunde+1;
     const zugText=document.getElementById("ispyZugText");
-    if(zugText)zugText.textContent="Zug "+zugNr+" / "+art.rundenN;
+    // ZWEI HALLEN (01.12.): "Halle 2 · Zug 5 / 20" statt einer durchlaufenden Zahl bis 40.
+    if(zugText)zugText.textContent=bnBloecke(art)>1
+      ?"Halle "+(bnBlockVon(art,zugNr-1)+1)+" · Zug "+(bnLokal(art,zugNr-1)+1)+" / "+bnBlockN(art)
+      :"Zug "+zugNr+" / "+art.rundenN;
     const zugBar=document.getElementById("ispyZugBarFill");
     if(zugBar)zugBar.style.width=(zugFortschritt*100)+"%";
     const letzterZug=!done&&aktuelleRunde>=art.rundenN-1;
@@ -37332,6 +37446,7 @@
   // buehneZeiger/buehneAkt/TEILNEHMER, schreibt ausser diesem einen Flag nichts zurueck.
   let ispyLetzterZugAlarmiert=false;
   function bodenSchatzsuche(){
+    ispyHalleAnwenden();
     if(hebenPublikumAn){ tonLoopStop(); hebenPublikumAn=false; }
     if(schachPublikumAn){ tonLoopStop(); schachPublikumAn=false; }
     if(eiskunstlaufPublikumAn){ tonLoopStop(); eiskunstlaufPublikumAn=false; }
@@ -37542,7 +37657,9 @@
     for(const u of TEILNEHMER){
       if(u.side!==seite||!u.runden)continue;
       const bisAktuell=Math.min(u.aktuell,u.runden.length-1);
-      for(let ri=0;ri<=bisAktuell;ri++){
+      // ZWEI HALLEN (01.12.): nur die Zuege der gezeigten Halle (jede Halle hat eigene Truhen).
+      const ab=bnBloecke(art)>1?ispyAnzeigeBlock*art.blockN:0;
+      for(let ri=ab;ri<=bisAktuell;ri++){
         const r=u.runden[ri];
         if(!r||r.fundort==null)continue;
         const bisher=zustand.get(r.fundort);
@@ -39136,6 +39253,7 @@
   }
   function zeichneSchatzsuche(art){
     if(!TEILNEHMER.length)return;
+    ispyHalleAnwenden();
     const posMap=new Map();
     // SICHTBARE WEGE (Chris 16.11.: "man soll sehen, wohin jeder Spieler laeuft"). Eigener
     // Durchgang VOR allen Figuren, damit keine Linie ueber einem Kopf liegt. Waehrend "gehen":
@@ -41710,7 +41828,7 @@
         // wie WERTUNG_HEBEN() mit `bestBisher()`/`paarFertig()` direkt unten.
         ...(art.gauntlet?[
           {id:"hp",   kopf:"HP",   titel:"aktueller HP-Stand (0 = ausgeschieden)",
-            wert:z=>Math.max(0,gauntletHpJetzt(z.u)), fmt:v=>ttBauteAktiv?String(v):v+"/"+GAUNTLET_HP_MAX,
+            wert:z=>Math.max(0,gauntletHpJetzt(z.u)), fmt:v=>ttBauteAktiv?String(v):v+"/"+gauntletHpMax(),
             farbe:v=>v<=0?"var(--crit)":null},
           {id:"kampf",kopf:ttBauteAktiv?"Gang":"Kampf", titel:ttBauteAktiv?"laufende Gang-Nummer":"laufende Kampf-Nummer in der Kette",
             wert:z=>z.r.length?z.r[z.r.length-1].bout:null},
@@ -70580,7 +70698,7 @@
     // Reiner Aufraeum-Reflex, kein Sicherheitsnetz: baueSchatzsuche() ueberschreibt
     // ISPY_VISUELLES_LAYOUT bei JEDEM I-Spy-Spiel unbedingt neu (s. Kommentar bei
     // ISPY_LAYOUT_VARIANTEN), bevor bodenSchatzsuche()/stepSchatzsuche() es lesen koennen.
-    ISPY_VISUELLES_LAYOUT=null;
+    ISPY_VISUELLES_LAYOUT=null; ISPY_HALLEN=null; ispyAnzeigeBlock=0;
     // DASSELBE N1-MUSTER FUER DIE TEAM-FEIER (Konzept team-publikum-feiermomente 2.1): ohne
     // diese Zeile liefe eine Feier des VORIGEN Spiels im neuen weiter (bzw. stuende mit einem
     // seitMs aus der alten Sonden-Uhr in der Liste), und die cypherHash-Saat teamFeierNr waere
@@ -77412,8 +77530,8 @@
     },
     // DAUER NACH KADERGROESSE (30.11., s. DAUER_BLOECKE) -- MESSHEBEL: dauerBloecke("alt"|"neu"|null): "alt" = Stand vor dem 30.11.
     // (Bloecke wie BUEHNE_INHALT_BLOECKE bzw. ein Block), null = Umschlag/Vorgabe "neu". Wirkt ab dem naechsten gebauten Spiel.
-    dauerBloecke:(r)=>{ const vorher=DAUER_EXPLIZIT; DAUER_EXPLIZIT=(r==="alt"||r==="neu")?r:null; return vorher; },
-    dauerStand:()=>({regel:dauerRegel(), tabelle:JSON.parse(JSON.stringify(DAUER_BLOECKE))}),
+    dauerBloecke:(r)=>{ const vorher=DAUER_EXPLIZIT; DAUER_EXPLIZIT=(r==="alt"||r==="neu"||r==="neu2")?r:null; return vorher; },
+    dauerStand:()=>({regel:dauerRegel(), tabelle:JSON.parse(JSON.stringify(dauerRegel()==='neu2'?DAUER_BLOECKE_NEU2:DAUER_BLOECKE))}),
     // SONDE (Tests, Doku): spielt ein Spiel der Disziplin wie MOTOREN[d].lauf() und liefert je Teilnehmer Runden, Summe und -- bei
     // Speed-Schach im Match -- Partien und Matchpunkte, dazu den Seitenstand (buehneStand()), die Sim-Zeit bis `done` und die Zahl
     // der Zwischenstand-Pausen. Rein lesend; der vorige Stand wird zurueckgesetzt.
@@ -79583,7 +79701,7 @@
     // Messung/Rueckweg um und liefert den vorherigen Stand ({an, regel}) zurueck; null = Spielkonstante / Umschlag.
     breakingFormat:(r)=>{
       const vorher={an:TT_EXPLIZIT?TT_AN_HEBEL:null,regel:TT};
-      TT_EXPLIZIT=r!=null; TT_AN_HEBEL=true;
+      TT_EXPLIZIT=r!=null; TT_AN_HEBEL=true; TT_OBJ_HEBEL=!!(r&&typeof r==="object");
       if(r==="gauntlet"){ TT_AN_HEBEL=false; }
       else if(r&&typeof r==="object"){ TT={...TT_KONSTANTE,waffen:{...TT_WAFFEN_KONSTANTE},...r}; }
       else if(r==null){ TT={...TT_KONSTANTE,waffen:{...TT_WAFFEN_KONSTANTE}}; }
