@@ -7,6 +7,7 @@ import { eur0, MONTHS, pct1, signed } from "@/lib/forecast/format";
 import { FACTOR_MAX, FACTOR_MIN, POSTEN, YEARS, adjustmentEffect, budgetRows, buildModel, defaultBudget, flatFactors, freezeBudget, metricValue, monthShares, totals, type Adjustment, type BudgetYear, type Factors, type Metric, type Row, type Settings, type Year } from "@/lib/forecast/model";
 import type { ForecastData } from "@/lib/forecast/store";
 import { buildWarnings } from "@/lib/forecast/warnings";
+import { leverBench } from "@/lib/forecast/benchmarks";
 
 const sgn1 = (n: number) => signed(n, (v) => v.toFixed(1).replace(".", ","));
 const cls = (n: number) => (n > 0.5 ? "pos" : n < -0.5 ? "neg" : "");
@@ -326,6 +327,7 @@ export function ForecastPage({ data }: { data: ForecastData }) {
             </div>
             {LEVERS[year].map((l) => {
               const e = stepEffect(l);
+              const bn = leverBench(model, settings, l.key, year);
               return (
                 <div key={l.key} className="lever">
                   <div className="nm">{l.label}</div>
@@ -335,6 +337,13 @@ export function ForecastPage({ data }: { data: ForecastData }) {
                     <output>{l.fmt(settings[l.key])}</output>
                     <button type="button" aria-label={`${l.label} mehr`} onClick={() => stepLever(l, 1)}>+</button>
                   </div>
+                  {bn && (
+                    <div className="bench" title={bn.note}>
+                      {bn.refs.map((r) => <span key={r.label} className="pill">{r.label} {r.text}</span>)}
+                      {bn.verdict && <span className={`pill ${bn.verdict === "machbar" ? "p-good" : bn.verdict === "ambitioniert" ? "p-warn" : "p-mkt"}`}>{bn.verdict}</span>}
+                      <span className="benchnote">{bn.note}</span>
+                    </div>
+                  )}
                 </div>
               );
             })}
