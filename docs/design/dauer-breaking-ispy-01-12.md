@@ -1,0 +1,107 @@
+# Dauer Breaking und I-Spy (01.12.)
+
+Chris, 30.11.: jedes Match dauert beim vollen Kader (6) 3 bis 5 Minuten, Ziel etwa 4; mit weniger Spielern ist es kürzer und wird nicht gestreckt; das Tempo bleibt natürlich.
+Ausgangslage bei k=6 (`scripts/miss-spieldauer-gebucht.mjs`): Breaking Tag-Team 122 s, Breaking Gauntlet 106 s, I-Spy 186 s. Ziel etwa 240 s, Band 220 bis 280.
+Muster und Vorarbeit: `docs/design/dauer-nach-kadergroesse-30-11.md` (fünf Disziplinen mit Blockzahl). Diese Runde erweitert **dieselbe Regel** `dauerRegel`, kein neuer Stempel.
+
+## 1. Ergebnis
+
+| k=6 | Dauer vorher → nachher (s) | rho je Spiel vorher → nachher | Pp (A / B) vorher → nachher |
+|---|---|---|---|
+| Breaking Tag-Team | 122 (118/122/134) → 250 (248/250/250) | 0,915 → 0,927 | 10,0 / 13,9 → 10,6 / 13,4 |
+| Breaking Gauntlet | 106 (108/106/104) → 236 (232/238/236) | 0,856 → 0,879 | (nicht gemessen) → 13,8 / 13,8 |
+| I-Spy | 186 (186/186/186) → 242 (242/242/242) | 0,840 → 0,853 | 23,7 / 15,1 → 22,0 / 18,8 |
+
+Stichprobe k=2 (nicht gestreckt, kürzer): Tag-Team 34 → 68 s, Gauntlet 32 → 78 s, I-Spy 62 → 86 s; k=4: Tag-Team 172 s, I-Spy 164 s. rho k=2 (4 Teilnehmer, Median über die Kader-Familie):
+Tag-Team 0,679 → 0,721, Gauntlet 0,729 → 0,783, I-Spy 0,720 → 0,729. **Tag-Team und I-Spy bleiben bei k=2 unter 0,75**, wie schon vor dieser Runde (bekannte Schwäche der Feldgröße 2,
+Spannweite 0,39 bis 0,61 bei vier Teilnehmern); sie ist nicht schlechter, sondern besser geworden. Offen, siehe Abschnitt 8.
+(rho für „vorher“ ist mit `--dauer=neu` nachgemessen; `disziplin-abnahme.json` führte I-Spy bis dahin mit 0,831.)
+
+## 2. Was gebaut ist
+
+`DAUER_BLOECKE_NEU2` im Motor (`public/mockups/battle-mode.engine.js`), gespiegelt in `lib/resolve/dauer-nach-kadergroesse.ts` (Wächter-Test `tests/dauer-breaking-ispy-01-12.test.ts`):
+
+- **I-Spy: zwei Hallen zu je 20 Zügen** (`DAUER_BLOECKE_NEU2["i-spy"] = [2, 20]`). Jede Halle ist ein Block: eigene Truhen, eigener Raum (Werkstatt → Archiv → Salon je Seite), eine andere
+  Karte (Layout-Variante, aus der Saat, ohne `rr()`), eine andere PixelLab-Kulisse aus den vorhandenen vier (`kulissen/i-spy`: Ruinengarten, Aztekentempel, Lost Place, Horror; bestellt wird nichts).
+  Ermüdung, Balken, Kontakt-Schonfristen sind block-lokal (`artH = {...art, rundenN: 20}`, `ispyV2Start` je Halle); die Funde-Zähler laufen über beide Hallen. Gewertet wird die Summe.
+  Zwischen den Hallen hält die Bühne mit der Zwischenstand-Tafel („Zwischenstand nach Halle 1 von 2“, Uhr steht, `buehneUhrAbzug`-Muster); die Halle wechselt mit der Tafel
+  (`ispyHalleWechseln`: Karte, Raumart, Fallakte, Kulisse). Zug-Uhr: „Halle 2 · Zug 5 / 20“. Truhenzustand und Fallakte zählen nur die gezeigte Halle.
+- **Breaking Tag-Team: zwei Kämpfe hintereinander** (`DAUER_BREAKING_TAGTEAM = {runden: 2, hpFaktor: 1,05, eskalFaktor: 1,2}`). Vor Kampf 2 stehen alle wieder bei vollen HP; in Kampf 2 sind Schaden und
+  Gutschrift je Anschlag um 20 % höher, die Geräte schlagen härter zu. Seitenstand = Lebende beider Kämpfe (`u.rausRunden`, gezeigt = gebucht), Header „RUNDE 2 · GANG n · UMLAUF m“.
+  Eine Tafel vor Runde 2 („Zwischenstand nach Runde 1 von 2 … die Geräte werden härter“).
+- **Breaking Gauntlet: zwei Ketten** (`DAUER_BREAKING_GAUNTLET = {hpMax: 450, runden: 2, rundeHaerter: 3}`): Kette 2 mit vollen HP, die Geräte-Leiter beginnt drei Stufen höher. Dieselbe Tafel,
+  Seitenstand = Lebende beider Ketten. HP 400 → 450, Ermüdungs- und Leiterskala laufen mit.
+
+Mit einer Runde (Regel „neu“ oder „alt“) ist jede Zeile bitgleich zum Stand davor (Fingerabdruck, Abschnitt 7).
+
+### Was verworfen wurde (gemessen, nicht geraten)
+
+Der Vorschlag aus der Messung war „mehr Umläufe, die Eskalation läuft weiter“. Gemessen (Node-Motor, 48 Spiele, zwei Saatströme):
+
+| Weg | Dauer k=6 | rho | Pp |
+|---|---|---|---|
+| Tag-Team, ein Kampf mit HP × 2,5 und Eskalation bis × 11 (11 Umläufe) | 242 s | 0,934 | 21,2 / 18,0 |
+| derselbe mit gedeckelter Eskalation (× 4), HP × 2,6 (Anschläge je Kampf 726 bei HP × 2,8) | – | – | 20,2 |
+| Tag-Team, zwei Kämpfe, Runde 2 mit zwei Eskalationsstufen Versatz, HP × 1,3 | 240 s | 0,913 | 31,6 / 29,9 (über 25) |
+| Tag-Team, zwei Kämpfe, Versatz 1, HP × 1,15 | 248 s | – | 21,2 |
+| Tag-Team, zwei Kämpfe, kein Versatz, Runde 2 mit + 0 % | 246–264 s | – | 11,1 |
+| **zwei Kämpfe, Runde 2 mit + 20 % Schaden (gewählt)** | **250 s** | **0,927** | **10,6 / 13,4** |
+| Gauntlet, ein Kampf mit HP 900 | 232 s | 0,700 (Schranke 0,75 verfehlt) | – |
+| Gauntlet, HP 500 / 650 / 800 | – | 0,809 / 0,771 / 0,701 | – |
+| **Gauntlet, zwei Ketten mit HP 450 (gewählt)** | **236 s** | **0,879** | **13,8 / 13,8** |
+
+Ein längerer Einzelkampf verschiebt das Budget je Attribut (Ausdauer und Gesundheit tragen weniger, Entschlossenheit und Qual mehr), beim Gauntlet sinkt rho monoton mit der HP-Zahl.
+Zwei Durchläufe mit derselben Mechanik halten das Budget (Pp 10,6); die Verschärfung in Runde 2 muss gleichmäßig sein (eine Verschiebung der Stufen hebt die Pp auf 21 bis 32).
+„Härter“ heißt deshalb hier: derselbe Schaden-Verlauf wie in Runde 1, gleichmäßig 20 % mehr (Pp 13), nicht dieselben Umläufe unverändert.
+
+## 3. Stempel und Rückweg
+
+`seasonState.dauerRegel = { seasonId, regel }` kennt jetzt drei Werte: `alt` (vor dem 30.11.), `neu` (Stand 30.11., fünf Disziplinen), `neu2` (dazu I-Spy und Breaking). Vorgabe für neue Spiele und neue Saisons: `neu2`.
+**Gebuchte Spieltage bleiben unverändert:** ein gültiger Stempel bleibt, solange die Saison läuft; eine mit `neu` gestempelte Saison zieht nur dann auf `neu2` nach, wenn **noch kein Spieltag
+gebucht** ist (`dauerStempelNachLaden`), sonst greift `neu2` ab dem nächsten Saisonwechsel. Der Kader-Umschlag trägt `formatByDisciplineId.dauer` jetzt auch für Breaking und I-Spy (`"alt" | "neu" | "neu2"`);
+fehlt er, rechnet der Motor `neu2` (Vorgabe). Der Eingabe-Hash trägt `dauerRegel` für Breaking und I-Spy **nur unter `neu2`** (unter `alt`/`neu` bleibt der Hash des Vorlaufs derselbe).
+Schalter nur auf dem Server: `OLY_DAUER_REGEL` leer / `neu2` / `an` = Vorgabe, `neu` = Stand vom 30.11., `alt` = vor dem 30.11., `aus-sofort` = Notbremse. Kein neuer Build-Arg
+(`NEXT_PUBLIC_OLY_DAUER_REGEL` besteht, Dockerfile, compose, `.env.example` und `oly-image.yml` bleiben unverändert). Messhebel `window.__arena.dauerBloecke("alt"|"neu"|"neu2"|null)`.
+
+## 4. Anker (PP, C2, E1)
+
+Wie am 30.11.: der Roh-Wert der neuen Länge wird über eine gemessene Quantil-Abbildung auf die Skala der Referenz zurückgeführt (`data/generated/dauer-wert-faktor.json`, Skript
+`scripts/miss-dauer-wert-faktor.mjs --nur=i-spy,breaking,breaking-gauntlet --schreibe`, die fünf alten Einträge bleiben unverändert). Schlüssel `i-spy`, `breaking` (Tag-Team) und `breaking-gauntlet`
+(eigene Referenz und eigene C2-/E1-Anker). „alt“ meint dort den Stand der Referenz (Regel `neu`), „neu“ die Regel `neu2`. p50 k=6: I-Spy × 1,24, Tag-Team × 1,98, Gauntlet × 2,25.
+E1: die Punkte-Marge wird für I-Spy, Breaking und Breaking-Gauntlet durch das gemessene Margenverhältnis geteilt (der Seitenstand ist die Summe zweier Hallen bzw. die Lebenden zweier Kämpfe).
+Die Marge ist nur über Medianverhältnisse abgeleitet und bei kleinen ganzzahligen Ständen grob (Breaking k=5 × 1,75, k=6 × 2); nicht gegen einen Ligalauf geprüft.
+Prüfung `scripts/pruefe-dauer-anker.ts` kennt die drei neuen Schlüssel.
+
+## 5. Dauer
+
+`node scripts/miss-spieldauer-gebucht.mjs breaking breaking-gauntlet i-spy --k=2,4,6` (Sechzigstel im gebuchten Format; die Tafel-Pausen zählen mit). Für schnelle Wiederholungen ohne Browser
+gab es dieselbe Rechnung über den Node-Motor (bitgleich zu Chromium: die Vorher-Werte 118/122/134 und 108/106/104 kamen identisch heraus).
+
+## 6. Pp (Matrix gelesen, nicht verändert)
+
+`node scripts/messe-arena-einfluss.mjs <diszi> 48 --node [--saat-versatz=10000000]`, `OLY_FORM_MODUS=echt`. Tag-Team 10,6 / 13,4, I-Spy 22,0 / 18,8 (Pflichtschranke 25, I-Spy lag schon vorher bei 23,7).
+Gauntlet (Rückweg-Format, `--breaking-format=gauntlet`) mit zwei Ketten 13,8 / 13,8; vor dieser Runde war es nicht neu gemessen.
+
+## 7. Fingerabdruck
+
+| | Wert |
+|---|---|
+| GESAMT main (Spielzeit-Regel) | `342399285fff` |
+| **GESAMT nachher** | **`4937d4392f3f`** (93 Einträge) |
+| `DAUER-NEU` (9 Zeilen, außerhalb von GESAMT, die früheren Werte) | `73f23fb9e64f` |
+| `BREAKING-GAUNTLET` (alter Gauntlet, unverändert) | `031655024229` |
+| `BREAKING-GAUNTLET-NEU2` (zwei Ketten, außerhalb von GESAMT) | `910f1b54f9aa` |
+
+Bewegt sind nur `spiele breaking`, `spieleBuehneGauntlet breaking` und `spiele i-spy` (je Saat 1/7/42). Alle anderen Schutzsummen sind unverändert (`DAUER-ALT`, `EIN-MASS-ALT`,
+`WERTUNGSMODUS-ANDERS/-HEUTE`, `BUEHNE-INHALT-ALT`, `SPIELZEIT-ALT` …). Die `DAUER-NEU`-Zeilen treffen die früheren GESAMT-Werte byte-genau.
+
+## 8. Abgleich im echten Spiel
+
+APP_ABGLEICH_PLATZHALTER
+
+## 9. Offen / nicht gemacht
+
+- k=2: Tag-Team 0,721 und I-Spy 0,729 liegen unter der Mindestschranke 0,75 (vorher 0,679 / 0,720). Das ist die bekannte Schwäche der Feldgröße 2 (vier Teilnehmer); gelöst ist sie nicht.
+- Die Pp-Messung ist nicht gepoolt (zwei Ströme einzeln, kein `poole-arena-einfluss.mjs`).
+- E1-Marge: nur über Medianverhältnisse, nicht gegen einen Ligalauf geprüft.
+- `pps-referenz-frische` bleibt wie auf main (jede Motoränderung macht alle Referenzen „veraltet“, continue-on-error).

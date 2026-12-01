@@ -26,7 +26,14 @@ async function main() {
     const treffer = heute.filter((d) => ZIELE.includes(d));
     console.log(`${gs.season.id} ${matchdayId}: ${heute.join(" + ")}${treffer.length ? "  <- Ziel" : ""}`);
     const ziel = treffer.length > 0;
-    const lauf = await runLocalMatchdayAutoRun(
+    // Schon gebucht (Fortsetzung auf einer Kopie, die ein frueherer Lauf bis zu einem Zielspieltag gebracht hat): nicht noch einmal rechnen.
+    const gebucht = (gs.seasonState.matchdayResults ?? []).some((r) => r.seasonId === gs.season.id && r.matchdayId === matchdayId);
+    if (gebucht && ziel && i === 0) {
+      console.log(`bereits gebucht: ${matchdayId} (${treffer.join(", ")})`);
+      console.log(`SPIELTAG=${matchdayId} TEAM=${gs.teams[0]!.teamId} SAISON=${gs.season.id}`);
+      process.exit(0);
+    }
+    const lauf = gebucht ? { ok: true, blockingReasons: [] as string[] } : await runLocalMatchdayAutoRun(
       {
         saveId: saveId!, seasonId: gs.season.id, matchdayId, source: "sqlite", execute: true, dryRun: false, confirmToken: MATCHDAY_AUTO_RUN_CONFIRM_TOKEN,
         options: { includeWarningLineups: true, overwriteExistingLineups: true, stopOnTie: false, advanceAfterCashApply: false, arenaModus: "quick-sim" },
