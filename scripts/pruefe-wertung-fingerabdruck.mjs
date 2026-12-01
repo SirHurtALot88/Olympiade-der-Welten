@@ -156,6 +156,8 @@ const KONTAKT_FLAG = process.argv.slice(2).includes("--kontakt-flag");
 const NODE = process.argv.slice(2).includes("--node");
 // --dauer-alt (30.11., additiv): rechnet GESAMT mit dem Stand vor "Dauer nach Kadergroesse" (Messhebel `dauerBloecke("alt")`); Gegenprobe zu DAUER-ALT.
 const DAUER_ALT = process.argv.slice(2).includes("--dauer-alt");
+// --dauer-neu (01.12., additiv): rechnet GESAMT mit der Stufe "neu" (Stand vom 30.11., TDM ohne Serie); Gegenprobe: GESAMT = der Wert vor der TDM-Serie.
+const DAUER_FEST = DAUER_ALT ? "alt" : process.argv.slice(2).includes("--dauer-neu") ? "neu" : null;
 const KONTAKT_AUS = process.argv.slice(2).includes("--kontakt-aus");
 const KONTAKT_ZWANG = process.argv.slice(2).find((a) => a.startsWith("--kontakt-zwang="))?.split("=")[1] ?? null;
 if (KONTAKT_ZWANG !== null && !["draufgaenger", "opportunist", "duellant", "schleicher", "beschuetzer", "bollwerk"].includes(KONTAKT_ZWANG)) {
@@ -189,9 +191,9 @@ try {
     await seite.goto(SEITE);
     await seite.waitForFunction(() => window.__arena && window.__arena.spiele, null, { timeout: 60000 });
   }
-  const ergebnis = await seite.evaluate(({ DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG, DAUER_ALT }) => {
+  const ergebnis = await seite.evaluate(({ DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG, DAUER_FEST }) => {
     const A = window.__arena;
-    if (DAUER_ALT && A.dauerBloecke) A.dauerBloecke("alt");
+    if (DAUER_FEST && A.dauerBloecke) A.dauerBloecke(DAUER_FEST);
     if (KULISSEN_EFFEKT) A.kulissePin(KULISSEN_EFFEKT);
     if (KONTAKT_AUS) A.kontaktFlags(Object.fromEntries(DISZIPLINEN.map((d) => [d, null])));
     if (KONTAKT_FLAG) {
@@ -235,7 +237,7 @@ try {
     if (A.wertungEinMass) for (const [name, f] of seitenEintraege) for (const s of SAATEN) {
       try { A.wertungEinMass("alt"); if (A.zeitfahrenStrecke) A.zeitfahrenStrecke("alt"); if (A.buehneInhalt) A.buehneInhalt("alt"); A.dauerBloecke("alt"); if (A.spielzeit) A.spielzeit("alt"); einMassAlt.push([`${name}/alt ${s}`, f(s)]); }
       catch (e) { einMassAlt.push([`${name}/alt ${s}`, "FEHLER " + String(e)]); }
-      finally { A.wertungEinMass(null); if (A.zeitfahrenStrecke) A.zeitfahrenStrecke(null); if (A.buehneInhalt) A.buehneInhalt(null); A.dauerBloecke(DAUER_ALT ? "alt" : null); if (A.spielzeit) A.spielzeit(null); }
+      finally { A.wertungEinMass(null); if (A.zeitfahrenStrecke) A.zeitfahrenStrecke(null); if (A.buehneInhalt) A.buehneInhalt(null); A.dauerBloecke(DAUER_FEST); if (A.spielzeit) A.spielzeit(null); }
     }
     const kontakt = (KONTAKT_FLAG || KONTAKT_ZWANG) ? {
       flags: Object.keys(A.kontaktFlags()).length,
@@ -362,12 +364,12 @@ try {
       for (const d of WM_BEIDE) for (const s of SAATEN) {
         try { A.wertungsModus("anders"); A.dauerBloecke("alt"); wmAnders.push([`${d}/modus-anders ${s}`, sz(() => wmEinstieg(d)(d, s))]); }
         catch (e) { wmAnders.push([`${d}/modus-anders ${s}`, "FEHLER " + String(e)]); }
-        finally { A.wertungsModus(null); A.dauerBloecke(DAUER_ALT ? "alt" : null); }
+        finally { A.wertungsModus(null); A.dauerBloecke(DAUER_FEST); }
       }
       for (const d of ["showcase", "eiskunstlauf", "wettessen", "i-spy", "spurt", "climbing"]) for (const s of SAATEN) {
         try { A.dauerBloecke("alt"); wmHeute.push([`${d}/modus-heute ${s}`, wmEinstieg(d)(d, s)]); }
         catch (e) { wmHeute.push([`${d}/modus-heute ${s}`, "FEHLER " + String(e)]); }
-        finally { A.dauerBloecke(DAUER_ALT ? "alt" : null); }
+        finally { A.dauerBloecke(DAUER_FEST); }
       }
     }
     // KAMPF-ZIELWAHL (28.11., docs/design/kampf-tdm-minidm-28-11.md): TDM-GEFECHT rechnet die neue Regel (Motor-Vorgabe). Die alte
@@ -497,11 +499,30 @@ try {
       for (const [name, f] of zeilen) for (const s of SAATEN) {
         try { A.dauerBloecke("alt"); dauerAlt.push([`${name}/dauer-alt ${s}`, f(s)]); }
         catch (e) { dauerAlt.push([`${name}/dauer-alt ${s}`, "FEHLER " + String(e)]); }
-        finally { A.dauerBloecke(DAUER_ALT ? "alt" : null); }
+        finally { A.dauerBloecke(DAUER_FEST); }
       }
     }
-    return { spielzeitAlt, dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, defenseAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kursAlt, kursLang, inhaltAlt, routeKurz };
-  }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG, DAUER_ALT });
+    // BEST OF 3 (01.12., docs/design/dauer-tdm-minidm-01-12.md): GESAMT rechnet TDM als Serie aus drei Gefechten (Stufe "neu2", Motor-Vorgabe); `TDM-GEFECHT` ist
+    // seitdem ebenfalls die Serie. Der Stand davor (Stufe "neu"/"alt", EIN Gefecht, Rueckweg OLY_DAUER_REGEL=neu) als `TDM-EINZEL` AUSSERHALB von GESAMT:
+    // `spieleTdmGefecht`, `spiele tdm` und `disziplinProbe tdm` mit dauerBloecke("neu"); jede Zeile muss ihren frueheren Wert treffen.
+    const tdmEinzel = [];
+    if (A.dauerBloecke && A.spieleTdmGefecht) {
+      for (const s of SAATEN) {
+        try { A.dauerBloecke("neu"); tdmEinzel.push([`spieleTdmGefecht/einzel ${s}`, A.spieleTdmGefecht("tdm", s)]); }
+        catch (e) { tdmEinzel.push([`spieleTdmGefecht/einzel ${s}`, "FEHLER " + String(e)]); }
+        finally { A.dauerBloecke(DAUER_FEST); }
+      }
+      for (const s of SAATEN) {
+        try { A.dauerBloecke("neu"); tdmEinzel.push([`spiele tdm/einzel ${s}`, A.spiele("tdm", s)]); }
+        catch (e) { tdmEinzel.push([`spiele tdm/einzel ${s}`, "FEHLER " + String(e)]); }
+        finally { A.dauerBloecke(DAUER_FEST); }
+      }
+      try { A.dauerBloecke("neu"); tdmEinzel.push(["disziplinProbe tdm/einzel", A.disziplinProbe("tdm", { n: 6 })]); }
+      catch (e) { tdmEinzel.push(["disziplinProbe tdm/einzel", "FEHLER " + String(e)]); }
+      finally { A.dauerBloecke(DAUER_FEST); }
+    }
+    return { tdmEinzel, spielzeitAlt, dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, defenseAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kursAlt, kursLang, inhaltAlt, routeKurz };
+  }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG, DAUER_FEST });
   for (const [name, wert] of ergebnis.aus) console.log(`${h(wert)}  ${name}`);
   console.log(`GESAMT ${h(ergebnis.aus)} (${ergebnis.aus.length} Eintraege)`);
   for (const [name, wert] of ergebnis.standard || []) console.log(`${h(wert)}  ${name}`);
@@ -536,6 +557,8 @@ try {
   if (ergebnis.wmHeute?.length) console.log(`WERTUNGSMODUS-HEUTE ${h(ergebnis.wmHeute)} (${ergebnis.wmHeute.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.tdmGefecht || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.tdmGefecht?.length) console.log(`TDM-GEFECHT ${h(ergebnis.tdmGefecht)} (${ergebnis.tdmGefecht.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.tdmEinzel || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.tdmEinzel?.length) console.log(`TDM-EINZEL ${h(ergebnis.tdmEinzel)} (${ergebnis.tdmEinzel.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.tdmGefechtAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.tdmGefechtAlt?.length) console.log(`TDM-GEFECHT-ALT ${h(ergebnis.tdmGefechtAlt)} (${ergebnis.tdmGefechtAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.miniDmFfa || []) console.log(`${h(wert)}  ${name}`);

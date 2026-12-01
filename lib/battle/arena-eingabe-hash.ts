@@ -176,7 +176,9 @@ export function berechneArenaEingabeHash(input: {
       // SPIELZEIT-REGEL (30.11., lib/resolve/spielzeit-regel.ts): nur Hockey, Basketball, Gewichtheben, Spurt; jede andere Disziplin behaelt ihren Hash.
       ...(istSpielzeitDisziplin(input.disciplineId) ? { spielzeitRegel: spielzeitRegelFuer(input.gameState, input.matchdayId) } : {}),
       // DAUER NACH KADERGROESSE (30.11., lib/resolve/dauer-nach-kadergroesse.ts): nur die betroffenen Disziplinen; jede andere behaelt ihren Hash.
-      ...(istDauerDisziplin(input.disciplineId) ? { dauerRegel: dauerRegelFuer(input.gameState, input.matchdayId) } : {}) }))
+      ...(istDauerDisziplin(input.disciplineId) ? { dauerRegel: dauerRegelFuer(input.gameState, input.matchdayId) } : {}),
+      // BEST OF 3 (01.12.): TDM nur in der Stufe "neu2" (die Serie); in "alt"/"neu" rechnet TDM wie vorher und behaelt seinen Hash.
+      ...(input.disciplineId === "tdm" && dauerRegelFuer(input.gameState, input.matchdayId) === "neu2" ? { dauerRegel: "neu2" } : {}) }))
     .digest("hex");
 }
 
