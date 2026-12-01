@@ -39,3 +39,40 @@ sobald es behoben ist.
 | Breaking/I-Spy (Branch `claude/dauer-breaking-ispy-01-12`): fertig, aber 7 Konflikte mit main (TDM-`neu2`) auflösen, App-Aufnahme Breaking und korrigierte I-Spy-Tafel | Arena, Spieldauer | offen | Branch |
 | Hockey kürzer (Branch `claude/hockey-kuerzer-01-12`): Pp, Fingerabdruck, Anker, Abnahme-JSON für den letzten Stand nachziehen, App-Abnahme | Arena, Spieldauer | offen | Branch, `docs/design/hockey-kuerzer-01-12.md` Abschnitt 8 |
 | Mini-DM (Branch `claude/dauer-minidm-01-12`): Zwischenstand, Tests/Messung/Anker/App fehlen | Arena, Spieldauer | offen | Branch |
+
+### Reihenfolge für Samstag (PM-Plan)
+
+1. **Sichtprüfung aller neuen Seiten am aktuellen Spielstand** (Regel in CLAUDE.md, „Sichtprüfung immer am aktuellen Spielstand“) – je Seitengruppe ein Agent, Fehler sofort beheben, PM sieht jedes Bildpaar an. Zuerst die Team-Seite (Verträge, Kader, siehe oben).
+2. **Arena-Spieldauer abschließen:** Breaking/I-Spy (Konflikte lösen, App-Aufnahme), Hockey (Pp, Fingerabdruck, Anker), Mini-DM (fertig bauen) – je mit Review und Bildfolge am echten Spielstand.
+3. **Arena-Seite scrollt** (1947 px bei 1080) – Vollbild-Regel.
+4. **Restliche alte Seiten:** Merkliste, Lexikon, Changelog, Login (Mockup zuerst, wo nötig).
+5. **Altlasten vom letzten Mal** (Tabelle unten).
+6. **PixelLab** – nur wenn Chris den Account wieder aktiviert hat (Erinnerung an Chris am Samstag, Liste unten).
+
+### Altlasten vom letzten Mal
+
+| Punkt | Bereich | Stand | Quelle |
+|---|---|---|---|
+| Fremde Kasse serverseitig im Scouting-Nebel vergröbern (heute nur in der Anzeige) | Nebel, Sicherheit | offen | Liste 29.11. |
+| Concurrency-Kommentar in `.github/workflows/oly-image.yml` nachziehen | CI | offen | Liste 29.11. |
+| Takeshi-/Zeitfahren-Format für Nicht-Battle-Spielstände ableiten | Arena-Formate | offen | Liste 29.11. |
+| `FoundationMarketSellShellHost.tsx` entfernen (durch Verkaufstisch ersetzt) | Aufräumen | offen | Liste 29.11. |
+| Verkaufs-Einschätzung noch im alten Stil | Transfermarkt | offen | Liste 29.11. |
+| Verhandlungstisch: Lücken gegenüber dem Mockup | Transfermarkt | offen | Liste 29.11. |
+| Hockey-Rollen „bringt/kostet“ aus dem Mockup fehlt | Einsatzliste | offen | Liste 29.11. |
+| Shootout-HUD: Lücken gegenüber dem Mockup | Arena-HUD | offen | Liste 29.11. |
+| PP-Referenzen nach der ersten vollen Saison aus echten Spielständen neu ziehen (Climbing-Route, Takeshi weit, Spielzeit, Dauer, TDM-Serie) | Wertung | offen, nach Saisonende | Bau-Dokumente 30.11./01.12. |
+| Porträt „Lakshmi Ekelemann“ fehlt (404) | Bilder | offen | Liste 29.11. |
+| Takeshi Pp ~22 (Optimum < 15 nur mit neuem Rezept: `fallenKoennen`, Technik-Anteil) | Arena, Matrix-Treue | offen | `docs/design/takeshi-langer-kurs-30-11.md` |
+| TDM: extreme Kantersiege bleiben auch mit 5 Gefechten kurz (~80 s Uhr) | Arena, Spieldauer | offen | `docs/design/dauer-tdm-minidm-01-12.md` |
+
+### PixelLab (wartet auf Chris: Account wieder aktivieren)
+
+Requisiten/Kulissen, keine neuen Charaktere oder Animationen:
+
+| Wofür | Was | Quelle |
+|---|---|---|
+| Climbing, Gebiete 2 und 3 | eigenes Gelände für Eisfall und Halle (heute Canyon-Aufbau auf anderer Wand), Sprites für Seilbrücke und Abseilstelle | `docs/design/climbing-lange-route-30-11.md` |
+| Takeshi, Burghof | Brunnen, Galerie, Fackeln, echtes Doppelflügel-Tor, Hof-Boden | `docs/design/takeshi-langer-kurs-30-11.md` |
+| I-Spy, zweite Halle | prüfen, ob die vorhandenen Hallen reichen oder eine eigene zweite Halle nötig ist | `docs/design/dauer-breaking-ispy-01-12.md` (Branch) |
+| Breaking, Runde 2 | optional: Eskalations-Requisiten für den zweiten Kampf | Branch Breaking/I-Spy |
