@@ -25,27 +25,29 @@ async function main() {
   const paare: number[][] = [];
   for (let a = 0; a < teamIds.length; a++) for (let b = a + 1; b < teamIds.length; b += 2) paare.push([a, b]);
   const seite = await oeffneNodeSeite(path.resolve(__dirname, "../public/mockups"));
-  const messe = async (serie: boolean) =>
+  const messe = async (serie: boolean): Promise<number[][]> =>
     (await seite.evaluate(
       ({ kader, paare, k, serie }: { kader: unknown; paare: number[][]; k: number; serie: boolean }) => {
         const A = (window as never as { __arena: { tdmSerie: (v: unknown) => unknown; tdmGefechtSonde: (a: unknown, b: unknown) => { events: Array<{ dauer: number }> } } }).__arena;
         const st = window.setTimeout;
         (window as never as { setTimeout: unknown }).setTimeout = () => 0;
         const vorher = A.tdmSerie(serie);
-        try { return A.tdmGefechtSonde(kader, { gruppen: paare, n: 2, versatz: 0, jeSeite: k }).events.map((e) => e.dauer); }
+        try { return A.tdmGefechtSonde(kader, { gruppen: paare, n: 2, versatz: 0, jeSeite: k }).events.map((e) => [e.dauer, e.gefechte]); }
         finally { A.tdmSerie(vorher); window.setTimeout = st; }
       },
       { kader, paare, k: K, serie },
-    )) as number[];
+    )) as number[][];
   const eins = await messe(false);
   const serie = await messe(true);
   seite.schliessen();
   console.log(`Liga ${saveId}: ${teamIds.length} Teams, ${paare.length} Paarungen x 2 Wiederholungen, k=${K}, Dehnung ${DEHNUNG}`);
   const zeile = (name: string, a: number[]) => console.log(`${name.padEnd(12)} Takte p10 ${q(a, 0.1)} p25 ${q(a, 0.25)} p50 ${q(a, 0.5)} p75 ${q(a, 0.75)} p90 ${q(a, 0.9)} Mittel ${mittel(a).toFixed(1)}`);
-  zeile("1 Gefecht", eins);
-  zeile("Serie", serie);
-  const dauer = serie.map((t) => DEHNUNG * (3 * 3 + 1.7 * t) + 2 * 3);
-  const dauer1 = eins.map((t) => 1.88 * (3 + 1.7 * t));
+  zeile("1 Gefecht", eins.map((x) => x[0]!));
+  zeile("Serie", serie.map((x) => x[0]!));
+  const anteil = (n: number) => ((100 * serie.filter((x) => x[1] === n).length) / serie.length).toFixed(0);
+  console.log(`Gefechte je Serie: 3 = ${anteil(3)} %, 4 = ${anteil(4)} %, 5 = ${anteil(5)} %`);
+  const dauer = serie.map(([t, n]) => DEHNUNG * (3 * n! + 1.7 * t!) + 3 * (n! - 1));
+  const dauer1 = eins.map(([t]) => 1.88 * (3 + 1.7 * t!));
   console.log(`Dauer 1 Gefecht (Dehnung 1,88)   p10 ${q(dauer1, 0.1).toFixed(0)} p50 ${q(dauer1, 0.5).toFixed(0)} p90 ${q(dauer1, 0.9).toFixed(0)} Mittel ${mittel(dauer1).toFixed(0)} s`);
   console.log(`Dauer Serie (Dehnung ${DEHNUNG})        p10 ${q(dauer, 0.1).toFixed(0)} p25 ${q(dauer, 0.25).toFixed(0)} p50 ${q(dauer, 0.5).toFixed(0)} p75 ${q(dauer, 0.75).toFixed(0)} p90 ${q(dauer, 0.9).toFixed(0)} Mittel ${mittel(dauer).toFixed(0)} s,  im Band 180 bis 300: ${((100 * dauer.filter((x) => x >= 180 && x <= 300).length) / dauer.length).toFixed(0)} %`);
   process.exit(0);

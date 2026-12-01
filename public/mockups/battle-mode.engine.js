@@ -72762,7 +72762,7 @@
   // summiert den Beitrag ueber alle gespielten Gefechte. Regel "alt"/"neu" (Dauer) und alte Kampf-Regel: EIN Gefecht, bit-gleich zu vorher.
   // `dehnung`: Sim-Sekunden -> Zuschauer-Sekunden in der Serie (ein einzelnes Gefecht laeuft weiter mit ZEIT_DEHNUNG.tdm 1,88). Die Serie stellt drei Gefechte
   // in ~4 Minuten, deshalb weniger Dehnung (mehr Tempo, die Figuren laufen schneller Richtung natuerlich); nur Anzeige, keine Wertung.
-  const TDM_SERIE=Object.freeze({gefechte:3, frueh:false, saatSchritt:104729, tafelWand:3, dehnung:1.5, starts:Object.freeze(["Linien","Weite Linien","Keil"])});
+  const TDM_SERIE=Object.freeze({gefechte:3, maxGefechte:5, minTakte:60, frueh:false, saatSchritt:104729, tafelWand:3, dehnung:1.5, starts:Object.freeze(["Linien","Weite Linien","Keil"])});
   let TDM_SERIE_EXPLIZIT=null; // Messhebel `window.__arena.tdmSerie(true|false|null)`
   function tdmSerieAktiv(){
     if(TDM_SERIE_EXPLIZIT!=null)return !!TDM_SERIE_EXPLIZIT&&kampfZwNeu();
@@ -72771,13 +72771,16 @@
   function tdmSerie(seiten,saat,jeSeite){
     const S=TDM_SERIE, saatN=normalisiereSaat(saat), N=seiten.length;
     const gefechte=[], siege=new Array(N).fill(0);
-    for(let i=0;i<S.gefechte;i++){
+    // 3 bis 5 GEFECHTE (01.12.): ab dem dritten folgt ein weiteres, solange die Serie unter `minTakte` Takten liegt (Kantersiege dauern sonst unter drei Minuten)
+    // oder der Gefechtstand gleich ist (bei 2:2 entscheidet das fuenfte; die Seitenstand-Gleichheit der Buchung kommt so nie vor).
+    let taktSumme=0;
+    for(let i=0;i<S.maxGefechte;i++){
+      if(i>=S.gefechte&&taktSumme>=S.minTakte&&!(N===2&&siege[0]===siege[1]))break;
       const g=tdmGefechtEinzel(seiten,(saatN+i*S.saatSchritt)>>>0,jeSeite,i%S.starts.length);
-      gefechte.push(g);
+      gefechte.push(g); taktSumme+=g.takte;
       let sieger=0;
       g.teams.forEach((tm,s)=>{ if(tm.eventPlatz<g.teams[sieger].eventPlatz)sieger=s; });
       siege[sieger]++;
-      if(S.frueh&&siege.some(x=>x*2>S.gefechte))break;
     }
     const n=gefechte[0].kaempfer.length;
     const roh=new Array(n).fill(0), kos=new Array(n).fill(0), kosSeite=new Array(N).fill(0);
@@ -72817,7 +72820,7 @@
           MUTATOREN=(o.mutatoren||"je-spiel")==="aus"?[]
             :zieheMutatorenWieSpiel((20260823+versatz+gi*7919+i*15485863)>>>0);
           const r=tdmGefecht(teams,saat,o.jeSeite);
-          events.push({gruppe:gi, i, saat, teamsIx:gr, dauer:r.takte, ende:r.ende, teams:r.teams,
+          events.push({gruppe:gi, i, saat, teamsIx:gr, dauer:r.takte, gefechte:r.gefechte?r.gefechte.length:1, ende:r.ende, teams:r.teams,
             teilnehmer:r.kaempfer.map(u=>({n:u.n, side:u.side, slot:u.slot, eig:Math.round(u.eig*100)/100,
               wert:Math.round(u.wert*1000)/1000, ko:u.ko, down:u.down}))});
         }
@@ -72969,7 +72972,7 @@
     const G=R.serie.gefechte.length, nr=R.idx+1;
     R.tafelMax=R.tafel=TDM_SERIE.tafelWand/zeitFaktor();
     const naechster=TDM_SERIE.starts[(R.idx+1)%TDM_SERIE.starts.length];
-    R.tafelInfo={titel:"Nach Gefecht "+nr+" von "+G, stand:R.siege[0]+" : "+R.siege[1], namen:[VEREIN[0].name,VEREIN[1].name],
+    R.tafelInfo={titel:"Nach Gefecht "+nr, stand:R.siege[0]+" : "+R.siege[1], namen:[VEREIN[0].name,VEREIN[1].name],
       unter:"Gleich: Gefecht "+(nr+1)+" · "+naechster};
     feed(R.letzterSieger,VEREIN[R.letzterSieger].name+" gewinnt Gefecht "+nr+" ("+R.siege[0]+" : "+R.siege[1]+"). Gleich: Gefecht "+(nr+1)+" auf der Aufstellung "+naechster+".",
       false,undefined,"zwischenstand");
@@ -72982,7 +72985,7 @@
   }
   // Wort fuer Phase/Ticker: "Gefecht 2 von 3" bei einer Serie, sonst leer.
   function tdmSerieWort(){
-    const R=tdmReplay; return (disc==="tdm"&&R&&R.serie)?" · Gefecht "+(R.idx+1)+" von "+R.serie.gefechte.length:"";
+    const R=tdmReplay; return (disc==="tdm"&&R&&R.serie)?" · Gefecht "+(R.idx+1)+(R.idx<2?" (3 bis 5)":""):"";
   }
   function zeichneTdmTafel(){
     const R=tdmReplay, z=R&&R.tafel>0?R.tafelInfo:null;

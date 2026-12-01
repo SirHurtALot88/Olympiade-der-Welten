@@ -156,14 +156,16 @@ describe("TDM-Serie: Anker", () => {
 
 describe("TDM-Serie: Motor", () => {
   it("Tabelle: drei Gefechte, Start-Aufstellungen und Dehnung stehen im Motor", () => {
-    expect(ENGINE).toMatch(/const TDM_SERIE=Object\.freeze\(\{gefechte:3, frueh:false,/);
+    expect(ENGINE).toMatch(/const TDM_SERIE=Object\.freeze\(\{gefechte:3, maxGefechte:5, minTakte:60, frueh:false,/);
     expect(ENGINE).toContain('starts:Object.freeze(["Linien","Weite Linien","Keil"])');
   });
 
-  it("Regel neu2: drei Gefechte, Seitenstand = gewonnene Gefechte, Wert je Kaempfer summiert sich auf 100", async () => {
+  it("Regel neu2: drei bis fuenf Gefechte, Seitenstand = gewonnene Gefechte, Wert je Kaempfer summiert sich auf 100", async () => {
     const A = await oeffne({ dauer: "neu2", kampf: "neu" });
     const r = A.spieleTdmGefecht("tdm", 7);
-    expect(r.seiten[0] + r.seiten[1]).toBe(3);
+    expect(r.seiten[0] + r.seiten[1]).toBeGreaterThanOrEqual(3);
+    expect(r.seiten[0] + r.seiten[1]).toBeLessThanOrEqual(5);
+    expect(r.seiten[0]).not.toBe(r.seiten[1]);
     expect(r.boxscore.reduce((a, x) => a + x.wert, 0)).toBeGreaterThan(99.9);
     expect(r.boxscore.reduce((a, x) => a + x.wert, 0)).toBeLessThan(100.1);
   });
@@ -184,7 +186,7 @@ describe("TDM-Serie: Motor", () => {
     expect(JSON.stringify(gesamt)).toBe(JSON.stringify(einzelAlt.spieleTdmGefecht("tdm", 7)));
   });
 
-  it("die Serie spielt drei Gefechte (Takte etwa dreimal so viele wie eins) und verbessert die Rangtreue nicht nach unten", async () => {
+  it("die Serie spielt drei bis fuenf Gefechte (Takte drei- bis vierfach) und verbessert die Rangtreue nicht nach unten", async () => {
     const familie = JSON.parse(readFileSync(path.join(process.cwd(), "data/generated/kaderfamilie-live-save.json"), "utf8")).varianten as Array<{ heim: unknown[]; gast: unknown[] }>;
     const kader = [familie[0]!.heim, familie[0]!.gast, familie[1]!.heim, familie[1]!.gast];
     const A = await oeffne({ dauer: "neu2", kampf: "neu" });
@@ -196,9 +198,14 @@ describe("TDM-Serie: Motor", () => {
     };
     const eins = messe(false), drei = messe(true);
     const mittel = (e: typeof eins) => e.reduce((a, x) => a + x.dauer, 0) / e.length;
-    expect(mittel(drei) / mittel(eins)).toBeGreaterThan(2.4);
-    expect(mittel(drei) / mittel(eins)).toBeLessThan(3.6);
-    for (const e of drei) expect(e.teams[0]!.punkte + e.teams[1]!.punkte).toBe(3);
+    expect(mittel(drei) / mittel(eins)).toBeGreaterThan(2.6);
+    expect(mittel(drei) / mittel(eins)).toBeLessThan(5.2);
+    for (const e of drei) {
+      const n = e.teams[0]!.punkte + e.teams[1]!.punkte;
+      expect(n).toBeGreaterThanOrEqual(3);
+      expect(n).toBeLessThanOrEqual(5);
+      expect(e.teams[0]!.punkte).not.toBe(e.teams[1]!.punkte);
+    }
     // Mindestens ein Sieger je Serie; kein Platz-1-Gleichstand ohne Grund.
     for (const e of drei) expect(e.teams.filter((t) => t.eventPlatz === 1).length).toBe(1);
   }, 60000);
@@ -210,8 +217,9 @@ describe("TDM-Serie: Motor", () => {
       A.spiele("tdm", saat);
       const stand = A.tdmReplayStand()!;
       expect(stand.serie).toBe(true);
-      expect(stand.gefechte).toBe(3);
-      expect(stand.idx).toBe(2);
+      expect(stand.gefechte).toBeGreaterThanOrEqual(3);
+      expect(stand.gefechte).toBeLessThanOrEqual(5);
+      expect(stand.idx).toBe(stand.gefechte - 1);
       expect(stand.siege).toEqual(gebucht.seiten);
     }
   }, 120000);

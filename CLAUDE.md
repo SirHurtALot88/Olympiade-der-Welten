@@ -469,8 +469,8 @@ Messen mit `scripts/miss-spieldauer-gebucht.mjs` (gebuchtes Format, alle k); Sta
 `spielzeitRegelFuer`), neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel, Rückweg `OLY_SPIELZEIT=alt` / `aus-sofort`, Messhebel
 `window.__arena.spielzeit(...)`. **Hockey ist OFFEN:** kürzere Drittel drücken rho je Spiel auf 0,71 bis 0,72 (unter 0,75), deshalb bleibt es bei 3 × 80 (484 s); PP-Referenz, C2- und E1-Anker für Basketball und Gewichtheben sind für „kurz“
 neu abgeleitet (Variante `spielzeitAlt` hält die alten, Doku Abschnitt 6); Hatz zielt wieder am Bahnende.
-**Dauer-Regel Stufe `neu2` (01.12., `docs/design/dauer-tdm-minidm-01-12.md`): TDM ist eine Serie aus DREI Gefechten** (Startaufstellungen Linien / Weite Linien / Keil, Zwischenstand-Tafel mit stehender Uhr,
-gewertet nach gewonnenen Gefechten, bei Gleichstand K.o.-Bilanz; `seiten` der Buchung = Gefechtstand 3:0 / 2:1), k=6 **276 s** (Messpaarung; vorher 95), k=2 186 s, Liga-Mittel 206 s bei Streuung 129 bis 295 s (Stärkeabstand der Paarung, Doku Abschnitt 4); rho je Spiel 0,929 (vorher 0,910), Pp 12,2 bis 14,6.
+**Dauer-Regel Stufe `neu2` (01.12., `docs/design/dauer-tdm-minidm-01-12.md`): TDM ist eine Serie aus DREI BIS FÜNF Gefechten** (Startaufstellungen Linien / Weite Linien / Keil, Zwischenstand-Tafel mit stehender Uhr,
+gewertet nach gewonnenen Gefechten, bei Gleichstand K.o.-Bilanz; `seiten` der Buchung = Gefechtstand 3:0 / 2:1), k=6 **280 s** (Messpaarung; vorher 95), k=2 186 s, Liga-Mittel 230 s (p10 183, p90 295; 3 bis 5 Gefechte, Schwelle 60 Takte) (Stärkeabstand der Paarung, Doku Abschnitt 4); rho je Spiel 0,930 (vorher 0,910), Pp 12,5 bis 15,2.
 Der Stempel `seasonState.dauerRegel` kennt jetzt `alt` / `neu` (Stand 30.11., TDM ein Gefecht) / `neu2` (plus TDM-Serie); ein gültiger Stempel `neu` bleibt bis zum nächsten Saisonwechsel, neue Saisons und neue Spiele bekommen `neu2`.
 Weitere Disziplinen derselben Stufe tragen sich in `DAUER_NEU2_DISZIPLINEN` ein (`lib/resolve/dauer-nach-kadergroesse.ts`); Rückweg `OLY_DAUER_REGEL=neu` (neue Saisons ohne TDM-Serie) / `alt` / `aus-sofort`, Messhebel
 `window.__arena.dauerBloecke("alt"|"neu"|"neu2")` und `tdmSerie(true|false)`. **Mini-DM ist OFFEN** (Rundenshow k=6 71 s; Rundenlänge ≤ 12 Takte, ein Takt ~1 s; ohne Zeitlupe nicht auf 4 Minuten zu bringen, Vorschlag in Abschnitt 8 der Doku).
@@ -1027,11 +1027,11 @@ Inhalt: feste Bloecke fuer jedes k (Showcase 4, Speed-Schach 3, Eiskunstlauf 3, 
 (`lib/resolve/dauer-nach-kadergroesse.ts`, Vorgabe "neu": neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel), Rueckweg
 `OLY_DAUER_REGEL=alt`, Messhebel `window.__arena.dauerBloecke("alt")`. PP-/E1-Anker lesen gemessene Quantil-Abbildungen (`data/generated/dauer-wert-faktor.json`,
 `scripts/miss-dauer-wert-faktor.mjs`, Pruefung `scripts/pruefe-dauer-anker.ts`). Offen: Breaking, I-Spy, TDM.
-**Stand 01.12. (TDM als Serie aus drei Gefechten, Dauer-Regel `neu2`, `docs/design/dauer-tdm-minidm-01-12.md`): GESAMT `342399285fff` -> `a894bd776e12` (93 Eintraege)**; es bewegen sich NUR `spiele tdm 1|7|42` und
-`disziplinProbe tdm`, dazu `TDM-GEFECHT ef62259074e6` -> `2a6da45e86dd` (3 Zeilen `spieleTdmGefecht`, die Serie). Der Stand davor (ein Gefecht) steht als `TDM-EINZEL 28fd8f6b616d` (7 Zeilen `spieleTdmGefecht/einzel`, `spiele tdm/einzel`,
+**Stand 01.12. (TDM als Serie aus drei bis fünf Gefechten, Dauer-Regel `neu2`, `docs/design/dauer-tdm-minidm-01-12.md`): GESAMT `342399285fff` -> `126b919516b6` (93 Eintraege)**; es bewegen sich NUR `spiele tdm 1|7|42` und
+`disziplinProbe tdm`, dazu `TDM-GEFECHT ef62259074e6` -> `c717bd8d50f2` (3 Zeilen `spieleTdmGefecht`, die Serie). Der Stand davor (ein Gefecht) steht als `TDM-EINZEL 28fd8f6b616d` (7 Zeilen `spieleTdmGefecht/einzel`, `spiele tdm/einzel`,
 `disziplinProbe tdm/einzel` mit `dauerBloecke("neu")`, jede Zeile trifft ihren frueheren Wert) AUSSERHALB von GESAMT; `pruefe-wertung-fingerabdruck.mjs --node --dauer-neu` rechnet GESAMT wieder `342399285fff`.
 `TDM-GEFECHT-ALT b24619940356`, `MINI-DM-FFA a05faa31770d`, `MINI-DM-FFA-ALT 52822fb92c43`, `DAUER-ALT b387ed1c799b` und alle uebrigen Schutzsummen sind unveraendert. Messlauf-Deckel fuer TDM in `MOTOREN.tdm.lauf` 120 -> 400 s
-(die Serie dauert ~140 Sim-s; ein einzelnes Gefecht erreicht 120 nie).
+(die Serie dauert bis ~220 Sim-s; ein einzelnes Gefecht erreicht 120 nie).
 **Stand 22.11. (Breaking Tag-Team-1v1, `docs/design/breaking-tagteam-22-11.md`): GESAMT fe1dc086d68d (75 Eintraege)**; gegenueber `ea36f666cc71`
 (Basketball-Puste) bewegen sich NUR `spiele breaking 1|7|42` (ed316124be88/0a689ade305e/c4bf3bd3603f -> 618a78380a90/9fcfb85a5f9a/ae3a91006f01); das alte Format (Gauntlet) steht
 als `BREAKING-GAUNTLET 031655024229` (3 Zeilen `spiele breaking/gauntlet`, bit-identisch zu den frueheren Breaking-Zeilen) AUSSERHALB von GESAMT, Rueckweg
