@@ -467,8 +467,11 @@ Messen mit `scripts/miss-spieldauer-gebucht.mjs` (gebuchtes Format, alle k); Sta
 **Spielzeit-Regel (30.11., `docs/design/lange-disziplinen-kuerzen-30-11.md`):** Basketball (Viertel 90 → 60 Sim-s, k=6 244 s), Gewichtheben (zwei statt drei Versuche je
 Übung, k=6 292 s) und Spurt-Hatz (eine Zwischenwelle, k≥3 274 s, rho 0,868) sind gekürzt; Stempel `seasonState.spielzeitRegel` (`lib/resolve/spielzeit-regel.ts`, Abfrage nur
 `spielzeitRegelFuer`), neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel, Rückweg `OLY_SPIELZEIT=alt` / `aus-sofort`, Messhebel
-`window.__arena.spielzeit(...)`. **Hockey ist OFFEN:** kürzere Drittel drücken rho je Spiel auf 0,71 bis 0,72 (unter 0,75), deshalb bleibt es bei 3 × 80 (484 s); PP-Referenz, C2- und E1-Anker für Basketball und Gewichtheben sind für „kurz“
-neu abgeleitet (Variante `spielzeitAlt` hält die alten, Doku Abschnitt 6); Hatz zielt wieder am Bahnende.
+`window.__arena.spielzeit(...)`. **Hockey seit 01.12. gekürzt** (`docs/design/hockey-kuerzer-01-12.md`): 3 × 40 statt 3 × 80 Sim-s (k=6 245 s statt 484 s), dazu das
+Paket `SPIELZEIT_KONSTANTE.kurz.hk` (Zweikampf-Schärfe der Teilwerte ×2 um 55, Spielerwert Tore ¼ / xG ¾, xA ×1,5, Torwart-Basis je Feldgröße); rho je Spiel 0,715 (nur
+gekürzt) → 0,81–0,83 (k=6), alle Feldgrößen über 0,75 (k=2 knapp, um 0,75). Nur im Feldspiel der Regel „rollen“; Torwart-alt, Rollen-alt und der Shootout spielen unverändert
+(auch mit 80-s-Dritteln). PP-Referenz, C2- und E1-Anker für Basketball, Gewichtheben und Hockey sind für „kurz“ neu abgeleitet (Variante `spielzeitAlt` hält die alten, Doku Abschnitt 6
+bzw. Hockey-Doku Abschnitt 5); Hatz zielt wieder am Bahnende.
 
 ## Breaking ist Folter, nicht Breakdance — nicht mehr nachfragen
 
@@ -877,6 +880,10 @@ gelaufen.
 
 `node scripts/pruefe-wertung-fingerabdruck.mjs` laesst die Wertung (alle Disziplinen, Spurt-Formate
 Hatz/HYROX mit Saaten 1/7/42) ueber den Node-Motor laufen und gibt eine Pruefsumme aus.
+**Hockey kuerzer (01.12., `docs/design/hockey-kuerzer-01-12.md`):** GESAMT `342399285fff` -> **`21bc2749d0d5`** (93 Eintraege); es bewegen sich NUR
+`spiele hockey 1|7|42` (`61abc6949cc7`/`0a5906b97aeb`/`90f40ebd443e` -> `4c581f992b7c`/`68e993b4a1d7`/`4cde70ebc619`): Spielzeit-Regel „kurz“ jetzt mit
+Hockey-Dritteln zu 40 Sim-s und dem Paket `SPIELZEIT_KONSTANTE.kurz.hk` (nur Feldspiel „rollen“). SPIELZEIT-ALT `adac32a8d9b9` (traegt die alten
+Hockey-Zeilen), HOCKEY-SHOOTOUT, HOCKEY-ROLLEN-ALT, HOCKEY-TORWART-ALT und alle anderen Schutzsummen unveraendert.
 **Climbing lange Route (30.11., `docs/design/climbing-lange-route-30-11.md`):** GESAMT `14f05085891d` -> **`4a6c6fb7e51f`** (93 Eintraege); es bewegen sich
 NUR `spiele climbing 1|7|42` (`310b216c1cc8`/`727f3c3d16ef`/`8f7923e36b5e` -> `3757bbd18c15`/`5ae866dc728b`/`56d379c981d5`), alle anderen Zeilen bleiben
 byte-gleich. Die eine Canyon-Wand steht als `CLIMBING-ROUTE-KURZ ebaad59f0229` (3 Zeilen `spiele climbing/route-kurz 1|7|42`, bit-identisch zu den

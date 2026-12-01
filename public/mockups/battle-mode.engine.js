@@ -10817,8 +10817,15 @@
   // Chris 30.11.: „Ein Match dauert 3-5 Minuten, Ziel etwa 4 ... Mach mal 4 statt 6 Minuten, sonst sind die Viertel im Basketball auch
   // super lang und man spult doch vor.“ Vier Disziplinen waren zu lang (Hockey 484 s, Basketball 358 s, Gewichtheben 442 s bei k=6,
   // Spurt-Hatz 804 s). Gekuerzt wird der INHALT, nie ueber einen schnelleren Abspielfaktor (ZEIT_DEHNUNG bleibt je Disziplin wie sie ist):
-  //   hockey       Drittel zu `hockeyDauer` Sim-s (drei Drittel bleiben). OFFEN: rho je Spiel faellt bei 40-52 Sim-s auf 0,71-0,72 (unter der
-  //                Mindestschranke 0,75; 64 -> 0,776, 80 -> 0,795), deshalb steht der Hebel auf 80 (= alt), s. docs/design/lange-disziplinen-kuerzen-30-11.md.
+  //   hockey       Drittel zu `hockeyDauer` Sim-s (drei Drittel bleiben): 40 statt 80 (01.12., docs/design/hockey-kuerzer-01-12.md, k=6 245 s). Allein
+  //                gekuerzt fiel rho je Spiel auf 0,715 (Verlaesslichkeit 0,73 statt 0,86); das Paket `hk` hebt die Validitaet, nur im Feldspiel der
+  //                Regel "rollen" (Torwart-alt, Rollen-alt und der Shootout spielen unveraendert, auch mit 80-s-Dritteln):
+  //                  schaerfe/mitte/unten/oben/ohne  ZWEIKAMPF-SCHAERFE: jeder Teilwert des Spiels (ausser LAUFTEMPO und AUSDAUER -- Figurentempo
+  //                                und Puste bleiben) wird um 55 doppelt gespreizt, Grenzen 1..115; ein Duell, ein Schuss, ein Pass entscheidet sich
+  //                                im kurzen Spiel deutlicher nach dem Abstand der Teilwerte (Matrix und Rezept unveraendert).
+  //                  wert          Spielerwert: Tore 1/4 und xG 3/4 (wie im Shootout), erwartete Vorlagen x1,5, Schussvolumen 0,2 statt 0,3.
+  //                  twBasisJe     Torwart-Basis je Feldspielerzahl (2: 18 statt 30, 3: 14 statt 17,5) -- im kuerzeren Spiel waechst der
+  //                                Feldspieler-Wert langsamer, bei 3 und 4 je Seite stand der Torwart sonst strukturell oben.
   //   basketball   Viertel zu `basketballDauer` Sim-s statt 90 (vier Viertel bleiben).
   //   gewichtheben `hebenVersuche` Versuche je Uebung und Heber statt 3 (Hantel-Duell; die Schicht bleibt unberuehrt). Bei zwei Versuchen
   //                sind es Eroeffnung und Entscheidungsversuch: derselbe Gewichtsweg in EINEM Sprung; der Entscheidungsversuch hat den
