@@ -1,0 +1,60 @@
+# LEC Forecast: Konzept und Mockup (01.12.2026)
+
+Mockup (klickbar, rechnet live): `mockups/forecast-01-12.html`. Aufnahmen: `abgleich-01-12/forecast-1920.png`, `forecast-2560.png`, `forecast-2027.png`, `forecast-mobil.png`. Daten: `daten/euer-2025-2026.json`. **Noch nicht gebaut**, erst nach Chris' OK zum Mockup.
+
+## Ziel (Chris, 01.12.)
+Chris ist das Management: ein Dashboard, das Ist, Forecast (FC), Vorjahr (PY) und Budget zeigt, Stellschrauben zum Drehen hat, Werte per Anpassung absolut oder in Prozent verschiebt (der FC rechnet sich automatisch neu) und warnt, wenn das Ist vom FC oder vom PY abweicht.
+
+**Maßstab ist immer der EÜR-Umsatz** (Betriebseinnahmen, Zeile 12, Lexoffice). Ziele: 2026 etwas über 25.000 €, 2027 27.500 €, 2028 30.000 €, also 5 bis 10 % Wachstum je Jahr.
+
+## Wo: Reiter „Forecast“
+Neuer Hauptreiter `/forecast` in der Navigation (Sidebar und Handy-Leiste), zwischen „Finanzen“ und „Einstellungen“. Alles im bestehenden LEC-Stil (Tokens aus `design-reference.html`).
+
+## Aufbau der Seite
+1. **Kennzahlen** (Jahr wählbar 2026/2027/2028): Umsatz, Ergebnis vor Umsatzsteuer, Marge (Umsatz − Wareneinkauf − Gebühren), Wareneinkauf-Quote, Ergebnis nach Umsatzsteuer, je mit Abweichung zu PY und Budget.
+2. **Monatsverlauf** (Umsatz, Ergebnis, Marge, Waren-Quote): Ist als Balken, FC schraffiert, PY und Budget als Linie.
+3. **Warnungen** (Ist gegen FC, Budget und PY), jede mit Zahlen und „Abgeglichen“.
+4. **Stellschrauben**: Schieberegler für Dezember-Umsatz, Wachstum je Jahr, Wareneinkauf-Quote, Gebühren-Quote, Nebenkosten-Aufschlag, eBay-Aktion, Umsatzsteuer-Quote.
+5. **Anpassungen (Adjustments)**: Zeilen mit Treiber (Umsatz, Wareneinkauf, Gebühren/Übrige, Fixkosten), Art (absolut je Monat oder Prozent), Wert, Zeitraum, Notiz, an/aus. Ist-Monate sind gesperrt. Darunter die Wirkung auf Umsatz und Ergebnis je Jahr.
+6. **Monatstabelle** mit Δ Vorjahr, Δ Budget, Hinweisen zu Einmaleffekten.
+7. **Ziele** (editierbar, mit nötigem Wachstum) und **Datenquellen und Qualität**.
+
+## Rechenmodell (je Monat, nur FC-Monate)
+- Umsatz: Vorjahresumsatz des Jahres × Saison-Anteil des Monats × (1 + Wachstum). Dezember 2026 ist ein eigener Eingabewert.
+- Wareneinkauf = Umsatz × Quote, Gebühren/Übrige (Z60) = Umsatz × Quote, Betriebskosten = Fixkosten je Monat (Ø 2026 ohne Gebühren ca. 427 €) + Nebenkosten-Aufschlag − eBay-Aktion.
+- Umsatzsteuer ab 2027: (Umsatz − Gebühren) × Quote (6,5 % 2027, 6,7 % 2028, nach Chris' Plan), Rücklage monatlich.
+- Anpassung: erst Treiberwert, dann Anpassungen der Reihe nach (Prozent multipliziert, absolut addiert). Der Saison-Anteil für Folgejahre wird ohne Einmaleffekte gebildet.
+- Ergebnis = Umsatz − Wareneinkauf − Gebühren/Übrige − Betriebskosten (EBT vor Umsatzsteuer).
+
+## Warnregeln (Stufen rot, gelb, blau, grün)
+| Regel | Auslöser |
+|---|---|
+| Monate im Minus | ab 3 Ist-Monate im Minus gelb, Ziel: jeder Monat im Plus |
+| Wareneinkauf-Quote | letzte 3 Ist-Monate über Budget + 5 Punkte: gelb |
+| Umsatz Ist gegen Budget und PY | unter Budget −2 % gelb, −5 % rot |
+| 25.000-€-Schwelle 2026 | unter Ziel rot, unter 500 € Luft gelb (Regelbesteuerung ab 2027 ist gewollt) |
+| Forecast gegen Ziel 2027/2028 | unter 98 % des Ziels gelb |
+| Wareneinkauf-Quote Jahr gegen PY | über PY + 1 Punkt gelb |
+| Einmaleffekte | blau: PY-Abschreibung November, Nebenkosten Q4 im Dezember, Display |
+| Datenqualität | gelb: Nebenkosten Q4 noch nicht gebucht, Lücke EÜR zu eBay-Tabelle (Privatverkäufe 927, Rechnungen 548, Erstattungen ca. 250, Verschiebung ca. 300; Stand 23.11., siehe `STEUER_UND_UMSATZGRENZE.md`), vorläufige Monate |
+
+## Einmaleffekte (wichtig für den Vorjahresvergleich)
+2025: November mit 1.166,87 € Abschreibung, Nebenkosten Q4 komplett im Dezember. 2026: Nebenkosten und Miete im Januar, April und Juli gebucht, Display im Oktober (Erstattung im November). Monatliche Betriebskosten gegen 2025 nur bereinigt vergleichen; die Seite markiert solche Monate.
+
+## Daten und Lexoffice
+- **Phase 1:** EÜR-Export aus Lexoffice (Seite EÜR, „Herunterladen“) in LEC hochladen, wie bei der Traffic-CSV. Pro Monat eine Zeile je EÜR-Zeile, in einer neuen Tabelle (Jahr, Monat, Zeile, Betrag, Quelle, Stand).
+- **Phase 2:** Lexoffice-Schnittstelle (Lexware Public API, REST, API-Schlüssel, laut Lexware nur im XL-Tarif, prüfen). Sie liefert Belege, Rechnungen und Kontakte; eine fertige EÜR-Auswertung ist nicht dokumentiert, die Zuordnung Beleg-Kategorie zu EÜR-Zeile müsste LEC selbst machen und gegen den EÜR-Export prüfen.
+- Budget: „Als Budget festschreiben“ speichert den aktuellen FC als eingefrorene Version; die Ist-Monate werden danach dagegen verglichen.
+- Anpassungen und Stellschrauben werden je Szenario gespeichert (Name, Datum), Standard „Basis“.
+
+## Phasen
+1. Mockup abnehmen (Chris).
+2. Bau: Tabelle, Import des EÜR-Exports, Rechenmodul mit Tests (reine Funktionen, wie im Mockup), Seite `/forecast`, Navigation.
+3. Abgleich mit dem Mockup (Bildpaare), Stichproben 1920, 2560, Handy.
+4. Lexoffice-Schnittstelle, wenn Tarif und Aufwand passen.
+
+## Offene Fragen
+- Echte Einnahmen Januar bis November 2026 (kommen von Chris am 02.12.): ersetzen den vorläufigen November.
+- EÜR Dezember 2025 echt (bisher abgeleitet).
+- Ist das Budget 2026 aus dem Mockup (Ziel 25.000 verteilt nach Vorjahr, Waren 38 %, Gebühren 34 %) so gewollt, oder gibt es ein eigenes Budget aus dem Pandabudget?
+- Reihenfolge im Menü: nach „Finanzen“ gewünscht?
