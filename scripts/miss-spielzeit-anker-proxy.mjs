@@ -5,7 +5,7 @@
 //   2. C2-ANKER: rohe PP (Kurve aus lib/resolve/pp-skala.ts, Modus "roh"), je Tag der Beste (16 Duelle), Median -> rTop; Median aller Einsaetze -> rMed;
 //      alt mit der alten, kurz mit der NEUEN Referenz. Verhaeltnis kurz/alt = Faktor auf die bisherigen Anker.
 //   3. E1: Quantile der Siegmarge der Seitenstaende (Basketball: Punkte, Gewichtheben: gewonnene Duelle).
-// Aufruf: OLY_FORM_MODUS=echt node scripts/miss-spielzeit-anker-proxy.mjs <basketball|gewichtheben> [spiele=48] [tage=400] [groessen=2,3,4,5,6] [--json=datei]
+// Aufruf: OLY_FORM_MODUS=echt node scripts/miss-spielzeit-anker-proxy.mjs <basketball|gewichtheben|hockey> [spiele=48] [tage=400] [groessen=2,3,4,5,6] [--json=datei]
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,7 +19,7 @@ const D = args[0] || "basketball";
 const SPIELE = Number(args[1] || 48);
 const TAGE = Number(args[2] || 400);
 const GROESSEN = String(args[3] || "2,3,4,5,6").split(",").map(Number);
-const refDatei = { basketball: "basketball-pps-referenz.json", gewichtheben: "gewichtheben-pps-referenz.json" }[D];
+const refDatei = { basketball: "basketball-pps-referenz.json", gewichtheben: "gewichtheben-pps-referenz.json", hockey: "hockey-pps-referenz.json" }[D];
 const ref = JSON.parse(readFileSync(path.join(WURZEL, "data/generated", refDatei), "utf8")).feldgroessen;
 const kader = ladeKaderFamilieAusDatei(path.join(WURZEL, "data/generated/kaderfamilie-live-save.json"));
 const seite = await oeffneNodeSeite(path.join(WURZEL, "public/mockups"));
@@ -53,10 +53,13 @@ for (const g of GROESSEN) {
   const roh = {}, margen = {};
   for (const regel of ["alt", "kurz"]) {
     await seite.evaluate((r) => window.__arena.spielzeit(r), regel);
-    const x = await seite.evaluate(([d, n, fam, j]) => window.__arena.disziplinProbe(d, { n, kaderFamilie: fam, jeSeite: j }), [D, SPIELE, kader.familie, g]);
+    // HOCKEY (01.12., docs/design/hockey-kuerzer-01-12.md): Torwart und Feldspieler lesen unter der Regel "rollen" dieselbe Referenz; die
+    // Siegmarge sind die Tore (`hkTore` der Rollen-Diagnose), wie in scripts/miss-hockey-rollen-anker.mjs.
+    const x = await seite.evaluate(([d, n, fam, j]) => window.__arena.disziplinProbe(d, { n, kaderFamilie: fam, jeSeite: j, ...(d === "hockey" ? { hockeyRollenDiag: true } : {}) }), [D, SPIELE, kader.familie, g]);
     roh[regel] = [];
     for (const v of x.varianten) for (const s of v.spiele) roh[regel].push(s.teilnehmer.map((t) => t.wert));
     margen[regel] = [];
+    if (D === "hockey") { for (const v of x.varianten) for (const s of v.spiele) margen[regel].push(Math.abs(s.hkTore[0] - s.hkTore[1])); continue; }
     for (const v of kader.familie) {
       const s2 = await oeffneNodeSeite(path.join(WURZEL, "public/mockups"), { kader: D === "gewichtheben" ? { heim: v.heim.slice(0, g), gast: v.gast.slice(0, g) } : v });
       if (process.env.OLY_FORM_MODUS) await s2.evaluate((m) => window.__arena.formModusMessung(m), process.env.OLY_FORM_MODUS);

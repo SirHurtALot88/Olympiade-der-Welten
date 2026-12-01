@@ -822,7 +822,8 @@ export async function runBattleModeArenaMatchday(
     disciplineId,
     ppSkalaModus(gameState, matchdayId),
     disciplineId === "hockey"
-      ? hockeyRegelFuer(gameState, matchdayId)
+      ? // HOCKEY KUERZER (01.12.): Feldspiel "rollen" mit der alten Spielzeit -> die Anker davor (`hockeySpielzeitAlt`).
+        spielzeitAnkerVariante(gameState, "hockey", matchdayId) ?? hockeyRegelFuer(gameState, matchdayId)
       : disciplineId === "basketball"
         ? // FORMAT-VARIANTEN (29.11.): Dreier-Shootout -> eigene Referenz (`feldgroessenDreier`) und Anker (`basketballDreier`).
           // SPIELZEIT-REGEL (30.11.): die aktuelle Regel "defense" mit alter Spielzeit -> die Anker davor (`basketballSpielzeitAlt`).

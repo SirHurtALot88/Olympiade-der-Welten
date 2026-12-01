@@ -71,7 +71,7 @@ for (const datei of process.argv.slice(2)) {
   const e = e1.disziplinen[d];
   if (e?.duell) {
     if (!e.duellSpielzeitAlt) e.duellSpielzeitAlt = JSON.parse(JSON.stringify(e.duell));
-    if (d === "basketball") {
+    if (d === "basketball" || d === "hockey") {
       const margen = alle.map((n) => g[n].verhaeltnisMarge).filter((x) => x != null);
       const gm = mittel(margen);
       const dn = JSON.parse(JSON.stringify(e.duellSpielzeitAlt));
