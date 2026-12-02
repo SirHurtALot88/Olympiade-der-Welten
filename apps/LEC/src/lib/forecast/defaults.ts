@@ -17,6 +17,8 @@ export const DEFAULT_SETTINGS: Settings = {
   ust28: 6.7,
   gl27: 0,
   gl28: 0,
+  musterJan: 1800,
+  musterSep: 2230,
   ziel26: 25000,
   ziel27: 27500,
   ziel28: 30000,

@@ -40,3 +40,7 @@ Chris: „Mir fehlen die Benchmarks bei Wareneinkauf-Quote und Gebühren im Verg
 - **Umsatzwachstum:** 2026 gegen 2025 (bis November), 2025 gegen 2024, 2024 gegen 2023, bei 2027 zusätzlich der Lauf der letzten 6 Monate hochgerechnet. Ambitioniert, wenn mehr als 3 Pkt über dem besten der letzten zwei Jahre bzw. dem Lauf.
 - **Umsatz je Forecast-Monat:** Dezember 2025, Ø Monat 2026, Ø letzte 6 Monate.
 Umsatz 2023 und 2024 stehen als Konstanten in `HIST_UMSATZ` (Quelle `STEUER_UND_UMSATZGRENZE.md`).
+
+## Muster bereinigen (02.12.)
+
+Das Monatsmuster für 2027 und 2028 kommt aus 2026. Der Januar 2026 (1.354 €) war schwach, im September (1.499 €) waren zwei Wochen Urlaub. Beide Monate ersetzt das Muster jetzt durch einstellbare Normalwerte (`musterJan` 1.800 €, `musterSep` 2.230 € = Mittel aus August und Oktober; 0 = echter Wert). Die Jahressumme bleibt gleich, die anderen Monate gleichen anteilig aus. Wirkung 2027: Januar 1.482 → 1.879 €, September 1.640 → 2.328 €. Die 2026er Ist-Zahlen bleiben unverändert.

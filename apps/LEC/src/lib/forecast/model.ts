@@ -42,6 +42,9 @@ export interface Settings {
   /** Glättung der Monatsverteilung 2027/2028 in Prozent: 0 = Vorjahresmuster, 100 = alle Monate gleich. */
   gl27: number;
   gl28: number;
+  /** Normalwerte für das Monatsmuster: Januar und September 2026 (Urlaub) gelten für 2027/2028 nicht als Vorbild. 0 = echter Wert. */
+  musterJan: number;
+  musterSep: number;
   ziel26: number;
   ziel27: number;
   ziel28: number;
@@ -161,6 +164,11 @@ export function metricValue(r: Row, k: Metric): number {
   return r.U ? (r.WE / r.U) * 100 : 0;
 }
 
+/** Basis für das Monatsmuster 2027/2028: der schwache Januar und der September mit Urlaub werden durch Normalwerte ersetzt (0 = Ist). */
+export function patternBase(baseU: number[], s: Pick<Settings, "musterJan" | "musterSep">): number[] {
+  return baseU.map((u, m) => (m === 0 && s.musterJan > 0 ? s.musterJan : m === 8 && s.musterSep > 0 ? s.musterSep : u));
+}
+
 export function buildModel(euer: EuerMonat[], s: Settings, adj: Adjustment[], factors: Factors = flatFactors()): Model {
   const by = (y: number) => {
     const map = new Map<number, EuerMonat>();
@@ -172,8 +180,8 @@ export function buildModel(euer: EuerMonat[], s: Settings, adj: Adjustment[], fa
   const ist26 = [...e26.values()];
   const baseFix = ist26.length ? sum(ist26.map((e) => e.betriebskosten)) / ist26.length : 0;
   const baseU = Array.from({ length: 12 }, (_, m) => e26.get(m)?.umsatz ?? s.u26);
-  const share27 = monthShares(baseU, s.gl27, factors[2027]);
-  const share28 = monthShares(baseU, s.gl28, factors[2028]);
+  const share27 = monthShares(patternBase(baseU, s), s.gl27, factors[2027]);
+  const share28 = monthShares(patternBase(baseU, s), s.gl28, factors[2028]);
 
   const r26: Row[] = [];
   for (let m = 0; m < 12; m++) {

@@ -208,3 +208,15 @@ describe("Benchmarks zu den Hebeln", () => {
     expect(leverBench(m, DEFAULT_SETTINGS, "ust27", 2027)).toBeNull();
   });
 });
+
+describe("Muster bereinigen", () => {
+  it("ersetzt Januar und September im Muster, Jahressumme bleibt", () => {
+    const euer = SEED_EUER;
+    const mit = buildModel(euer, { ...DEFAULT_SETTINGS }, []);
+    const ohne = buildModel(euer, { ...DEFAULT_SETTINGS, musterJan: 0, musterSep: 0 }, []);
+    expect(mit.rows[2027][0].U).toBeGreaterThan(ohne.rows[2027][0].U);
+    expect(mit.rows[2027][8].U).toBeGreaterThan(ohne.rows[2027][8].U);
+    const t = (m: typeof mit) => m.rows[2027].reduce((a, r) => a + r.U, 0);
+    expect(t(mit)).toBeCloseTo(t(ohne), 6);
+  });
+});
