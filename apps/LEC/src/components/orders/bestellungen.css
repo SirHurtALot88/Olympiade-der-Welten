@@ -75,3 +75,5 @@ a.bst-btn { display: inline-block; text-decoration: none; }
 .bst-chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
 .bst-more-btn { text-align: center; min-height: 44px; line-height: 28px; }
 .bst-neg { color: var(--crit); }
+
+.bst-perday { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--muted, #9a94b0); }

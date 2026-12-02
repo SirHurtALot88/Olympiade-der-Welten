@@ -70,6 +70,8 @@ describe("Woche, Monat und Tagesbeginn", () => {
     expect(month.count).toBe(2);
     expect(month.revenue).toBe(20);
     expect(month.margin).toBeCloseTo(0.3, 5);
+    expect(week.days).toBe(3);
+    expect(month.days).toBe(2);
   });
   it("Beginn des Berliner Tages, im Winter und im Sommer", () => {
     expect(startOfBerlinDay("2026-12-02").toISOString()).toBe("2026-12-01T23:00:00.000Z");
