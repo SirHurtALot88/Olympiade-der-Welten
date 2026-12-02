@@ -186,18 +186,25 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
   // und nur der Rest als ungeklärter Abgang. Neueste oben, damit der aktuelle Bestand zuerst steht (Chris, 01.12.2026).
   type Move = { at: string; kind: (typeof MOVE_KIND)[keyof typeof MOVE_KIND]; delta: number; note: string; tip: string };
   const moves: Move[] = detail
-    ? [
-        ...detail.purchases.map((p): Move => ({ at: p.date, kind: MOVE_KIND.einkauf, delta: p.qty, note: `${eur(p.unitEk)} · ${p.source}`, tip: "Importierter Einkauf: EK je Stück und Quelle." })),
-        ...classifyStockLog(detail.stockLog, [...detail.sales, ...(detail.orderSales ?? [])], row.stock).map((m): Move => {
+    ? (() => {
+        const stock = classifyStockLog(detail.stockLog, [...detail.sales, ...(detail.orderSales ?? [])], row.stock).map((m): Move => {
           const note = `${m.before} → ${m.after}`;
           if (m.kind === "abgleich") return { at: m.at, kind: MOVE_KIND.abgleich, delta: 0, note, tip: "Billbee-Abgleich ohne Mengenänderung." };
           if (m.kind === "zugang") return { at: m.at, kind: MOVE_KIND.zugang, delta: m.delta, note, tip: `Bestand laut Billbee gestiegen (Einkauf oder Korrektur)${row.currentEk != null ? `, ca. ${eur(m.delta * row.currentEk)} zum aktuellen EK` : ""}.` };
           if (m.kind === "verkauf") return { at: m.at, kind: MOVE_KIND.verkauf, delta: m.delta, note, tip: "Bestand laut Billbee gesunken, dazu gibt es einen Verkauf oder eine Bestellung (3 Tage davor bis 1 Tag danach)." };
           return { at: m.at, kind: MOVE_KIND.abgang, delta: m.delta, note, tip: "Bestand laut Billbee gesunken, ohne passenden Verkauf (3 Tage davor bis 1 Tag danach)." };
-        }),
-      ]
-        .sort((a, b) => b.at.localeCompare(a.at))
-        .slice(0, 25)
+        });
+        // Ein erkannter Einkauf ist derselbe Vorgang wie der Zugang am selben Tag mit derselben Menge: eine Zeile statt zwei (Chris, 02.12.2026).
+        const extra: Move[] = [];
+        for (const p of detail.purchases) {
+          const z = stock.find((m) => m.kind === MOVE_KIND.zugang && m.at.slice(0, 10) === p.date.slice(0, 10) && m.delta === p.qty);
+          if (z) Object.assign(z, { kind: MOVE_KIND.einkauf, note: `${z.note} · ${eur(p.unitEk)} · ${p.source}`, tip: "Bestand laut Billbee gestiegen, als Einkauf erkannt: EK je Stück und Quelle." });
+          else extra.push({ at: p.date, kind: MOVE_KIND.einkauf, delta: p.qty, note: `${eur(p.unitEk)} · ${p.source}`, tip: "Importierter Einkauf: EK je Stück und Quelle." });
+        }
+        return [...extra, ...stock]
+          .sort((a, b) => b.at.localeCompare(a.at))
+          .slice(0, 25);
+      })()
     : [];
   const bought = detail?.purchases.reduce((s, p) => s + p.qty, 0) ?? 0;
   const boughtCost = detail?.purchases.reduce((s, p) => s + p.qty * p.unitEk, 0) ?? 0;
