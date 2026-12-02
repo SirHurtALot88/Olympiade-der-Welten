@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { dayKey, dayLabel, groupByDay, periodSums, startOfBerlinDay, weekStartKey } from "./days";
 import type { OrderView } from "./view";
 
-const o = (id: string, placedAt: string, revenue: number, profit: number | null, ekEstimated = false) =>
-  ({ id, placedAt, rating: { revenue, profit, ekEstimated } }) as unknown as OrderView;
+const o = (id: string, placedAt: string, revenue: number, profit: number | null, ekEstimated = false, ek = revenue * 0.4) =>
+  ({ id, placedAt, rating: { revenue, profit, ekEstimated, ek } }) as unknown as OrderView;
 
 describe("groupByDay", () => {
   const orders = [
@@ -71,6 +71,8 @@ describe("Woche, Monat und Tagesbeginn", () => {
     expect(month.revenue).toBe(20);
     expect(month.margin).toBeCloseTo(0.3, 5);
     expect(week.days).toBe(3);
+    // Rohertrag (DB I) nur über Bestellungen mit Gewinn/EK: a (10 − 4) + b (10 − 4)
+    expect(week.gross).toBeCloseTo(12, 5);
     expect(month.days).toBe(2);
   });
   it("Beginn des Berliner Tages, im Winter und im Sommer", () => {

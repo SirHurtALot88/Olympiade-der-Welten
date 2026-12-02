@@ -8,6 +8,8 @@ export interface DayGroup {
   count: number;
   /** Artikelumsatz (ohne Versand, den der Käufer zahlt) – dieselbe Basis wie die Marge je Bestellung. */
   revenue: number;
+  /** Rohertrag (DB I) der Bestellungen mit EK. */
+  gross: number | null;
   /** Summe der Gewinne aller Bestellungen mit Gewinn; null, wenn keine einen hat. */
   profit: number | null;
   /** Gewinn / Umsatz der Bestellungen mit Gewinn; null ohne Umsatz. */
@@ -28,6 +30,8 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 export interface OrderSums {
   count: number;
   revenue: number;
+  /** Rohertrag (DB I): Umsatz minus Einkauf, nur Bestellungen mit EK. */
+  gross: number | null;
   profit: number | null;
   margin: number | null;
   estimated: boolean;
@@ -37,6 +41,7 @@ export interface OrderSums {
 export function sumOrders(list: OrderView[]): OrderSums {
   let revenue = 0;
   let profit = 0;
+  let gross = 0;
   let profitRevenue = 0;
   let withProfit = 0;
   let estimated = false;
@@ -46,12 +51,13 @@ export function sumOrders(list: OrderView[]): OrderSums {
     if (o.rating.profit === null) open++;
     else {
       profit += o.rating.profit;
+      gross += o.rating.revenue - o.rating.ek;
       profitRevenue += o.rating.revenue;
       withProfit++;
       if (o.rating.ekEstimated) estimated = true;
     }
   }
-  return { count: list.length, revenue: r2(revenue), profit: withProfit > 0 ? r2(profit) : null, margin: withProfit > 0 && profitRevenue > 0 ? profit / profitRevenue : null, estimated, open };
+  return { count: list.length, revenue: r2(revenue), gross: withProfit > 0 ? r2(gross) : null, profit: withProfit > 0 ? r2(profit) : null, margin: withProfit > 0 && profitRevenue > 0 ? profit / profitRevenue : null, estimated, open };
 }
 
 /** Gruppiert nach Tag, neueste zuerst (die Reihenfolge der Eingabe bleibt je Tag erhalten). */
