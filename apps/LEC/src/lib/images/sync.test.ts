@@ -20,7 +20,7 @@ afterEach(async () => {
 
 const tile = (itemId: string, title: string, guid: string, price: string) =>
   `<article data-testid=ig-${itemId}><a href=https://www.ebay.de/itm/${itemId}?x=1 aria-label="${title}" class=l>` +
-  `<img imageId=${guid} src=x><span>EUR ${price}</span><span>EUR 99,99</span></a></article>`;
+  `<img imageId=${guid} src=x><span>EUR ${price}</span></a></article>`;
 
 /** Fake-eBay: Shopseite 1 mit den Kacheln, danach leer; Bilder als JPEG-Bytes. */
 function fakeFetch(tiles: string[], failImages = false): typeof fetch {
@@ -56,6 +56,23 @@ describe("syncArticleImages: aktueller VK live aus dem eBay-Shop", () => {
     expect(row?.ebayPrice).toBeCloseTo(7.49);
     const { aggregates } = await loadArticleAggregates(db.prisma);
     expect(aggregates.find((x) => x.articleId === a.id)?.currentVk).toBeCloseTo(7.49);
+  });
+
+  it("Aktion: der Originalpreis wird der Preis, der Aktionspreis steht extra und erzeugt keine Preisänderung", async () => {
+    const a = await article("Yu-Gi-Oh! TST-DE009 Aktionskarte NM");
+    const saleTile = (price: string, original: string) =>
+      `<article data-testid=ig-999999999><a href=https://www.ebay.de/itm/999999999?x=1 aria-label="Yu-Gi-Oh! TST-DE009 Aktionskarte NM" class=l><img imageId=GGGGGGGGGG src=x><span>EUR ${price}</span><span class=STRIKETHROUGH>EUR ${original}</span></a></article>`;
+    await db.prisma.article.update({ where: { id: a.id }, data: { ebayPrice: 5.99, ebayPriceAt: new Date() } });
+    await syncArticleImages(db.prisma, opts(fakeFetch([saleTile("5,09", "5,99")])));
+    let row = await db.prisma.article.findUnique({ where: { id: a.id } });
+    expect(row?.ebayPrice).toBeCloseTo(5.99);
+    expect(row?.ebaySalePrice).toBeCloseTo(5.09);
+    expect(await db.prisma.priceChange.count({ where: { articleId: a.id } })).toBe(0);
+    // Aktion vorbei: der Aktionspreis verschwindet, der Normalpreis bleibt
+    await syncArticleImages(db.prisma, opts(fakeFetch([tile("999999999", "Yu-Gi-Oh! TST-DE009 Aktionskarte NM", "GGGGGGGGGG", "5,99")])));
+    row = await db.prisma.article.findUnique({ where: { id: a.id } });
+    expect(row?.ebayPrice).toBeCloseTo(5.99);
+    expect(row?.ebaySalePrice).toBeNull();
   });
 
   it("der Preis wird auch gesetzt, wenn der Bilder-Abruf scheitert", async () => {

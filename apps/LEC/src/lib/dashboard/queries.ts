@@ -194,6 +194,7 @@ export async function loadArticleAggregates(
       ebayEndedAt: article.ebayEndedAt,
       cardType: article.cardType,
       ebayListed: article.ebayPrice !== null,
+      ebaySalePrice: article.ebayPrice !== null ? article.ebaySalePrice : null,
       delistMarkedAt: article.delistMarkedAt,
       lastSoldAt: lastSoldByArticle.get(article.id) ?? null,
       lastPriceChangeAt: lastPriceChangeByArticle.get(article.id) ?? null,

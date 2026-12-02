@@ -82,8 +82,10 @@ interface Job {
   url: string;
   matchedBy: ImageSourceKind;
   ebayItemId: string | null;
-  /** Aktueller Angebotspreis laut Shopseite (nur eBay-Jobs). */
+  /** Normalpreis laut Shopseite, bei einer Aktion der Originalpreis (nur eBay-Jobs). */
   price: number | null;
+  /** Aktionspreis, wenn eine Aktion läuft, sonst null. */
+  salePrice?: number | null;
 }
 
 /** Kurzbeschreibung dessen, was eBay geliefert hat, damit ein Fehler seine Ursache verrät (Sperre, Fehlerseite oder neues Layout). */
@@ -165,6 +167,7 @@ export async function syncArticleImages(prisma: PrismaClient, options: SyncOptio
     matchedBy: a.matchedBy,
     ebayItemId: a.listing.itemId,
     price: a.listing.price,
+    salePrice: a.listing.salePrice,
   }));
 
   // --- 2. YGOPRODeck fuer den Rest -------------------------------------------
@@ -224,7 +227,7 @@ export async function syncArticleImages(prisma: PrismaClient, options: SyncOptio
     }
     await prisma.article.update({
       where: { id: job.articleId },
-      data: { ebayItemId: job.ebayItemId, ebayPrice: job.price, ebayPriceAt: now, ebayEndedAt: null },
+      data: { ebayItemId: job.ebayItemId, ebayPrice: job.price, ebaySalePrice: job.salePrice ?? null, ebayPriceAt: now, ebayEndedAt: null },
     });
   });
   // Nicht mehr gelistet (und der Abruf war vollstaendig): kein aktueller eBay-Preis mehr.
@@ -233,7 +236,7 @@ export async function syncArticleImages(prisma: PrismaClient, options: SyncOptio
   if (emptyPages.length === 0 && priced.length > 0) {
     const res = await prisma.article.updateMany({
       where: { ebayPrice: { not: null }, id: { notIn: priced.map((j) => j.articleId) } },
-      data: { ebayPrice: null, ebayPriceAt: null },
+      data: { ebayPrice: null, ebaySalePrice: null, ebayPriceAt: null },
     });
     delisted = res.count;
   }

@@ -58,6 +58,8 @@ export interface ArticleAggregate {
   cardType?: string | null;
   /** Der eBay-Shop-Abruf hat dieses Angebot zuletzt gesehen (eBay-Preis gesetzt). */
   ebayListed?: boolean;
+  /** Aktionspreis bei eBay (der Normalpreis steht im VK), null ohne Aktion. */
+  ebaySalePrice?: number | null;
   /** Von Chris zum Auslisten markiert. */
   delistMarkedAt?: Date | null;
   /** Zeitpunkt des letzten Einzelverkaufs (Billbee), null ohne Verkauf. */
@@ -215,6 +217,8 @@ export interface SortimentRow {
   /** ISO: zum Auslisten markiert (Drawer-Knopf), null = nicht markiert. */
   delistMarkedAt?: string | null;
   ebayListed?: boolean;
+  /** Aktionspreis bei eBay, null ohne Aktion: der VK bleibt der Normalpreis. */
+  salePrice?: number | null;
   rarity?: string | null;
   kartenart?: Kartenart | null;
   ordner?: Ordner | null;
@@ -798,6 +802,7 @@ export function buildSortimentRow(
     delistMarkedAt: a.delistMarkedAt ? a.delistMarkedAt.toISOString() : null,
     traffic: assessTraffic({ views: a.trafficViews ?? null, impressions: a.trafficImpressions ?? null, sold: a.trafficSold ?? null, at: a.trafficAt ?? null, now: new Date(), active: a.active, stock: a.stock, listedDays: a.listedDays ?? null, vk: vkForCorridor ?? null, marketValue: marketInfo?.value ?? null }),
     ebayListed: a.ebayListed === true,
+    salePrice: a.ebaySalePrice != null && a.ebaySalePrice > 0 ? a.ebaySalePrice : null,
     ...kartenFelder(a.nameRaw, a.cardType),
     ...lebenszyklusFelder(a, vkForCorridor, today?.profitPerUnit ?? (referenceAgg && referenceAgg.qty > 0 ? dbIIPerUnit : null)),
     ...reorderFields(a, stockMonthsCover, today?.profitPerUnit ?? (referenceAgg && referenceAgg.qty > 0 ? dbIIPerUnit : null), paceMonth),

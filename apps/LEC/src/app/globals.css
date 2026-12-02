@@ -715,6 +715,7 @@ a.mover .meta, a.mover .meta span { color: var(--muted); }
 /* Stand-Zeile in der Seitenleiste */
 .stand { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 8px; font-size: 11px; color: var(--faint); }
 .stand-i { display: inline-flex; align-items: center; gap: 4px; }
+.stand-version { flex-basis: 100%; font-variant-numeric: tabular-nums; }
 .stand-i i { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); display: inline-block; }
 .stand-ok i { background: var(--good, #3fb97a); }
 .stand-warn i { background: var(--warn, #e0b341); }
