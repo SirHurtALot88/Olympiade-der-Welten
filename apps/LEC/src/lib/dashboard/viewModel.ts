@@ -41,6 +41,8 @@ export interface WindowAggregate {
 
 export interface ArticleAggregate {
   articleId: string;
+  /** true = ein längeres Verkaufsfenster war kleiner als ein kürzeres und wurde durch das kürzere ersetzt (unstimmige Fenster, siehe queries.ts). */
+  windowsFixed?: boolean;
   nameRaw: string;
   setCode: string | null;
   packQty: number;
@@ -228,6 +230,8 @@ export interface SortimentRow {
   ebayActive?: boolean | null;
   /** Aktionspreis bei eBay, null ohne Aktion: der VK bleibt der Normalpreis. */
   salePrice?: number | null;
+  /** Unstimmige Verkaufsfenster: ein längeres Fenster wurde durch das kürzere ersetzt (Zuordnungsfehler möglich). */
+  windowsFixed?: boolean;
   rarity?: string | null;
   kartenart?: Kartenart | null;
   ordner?: Ordner | null;
@@ -270,7 +274,7 @@ export interface SortimentRow {
     marge: number | null;
     gewinnMonat: number | null;
   };
-  today?: { profitPerUnit: number; marginPct: number; perMonth: number | null; inStock: number | null; maxEk25: number | null; capitalBound: number | null; breakEvenVk: number | null };
+  today?: { atSale?: { price: number; profitPerUnit: number; marginPct: number; belowMin: boolean } | null; profitPerUnit: number; marginPct: number; perMonth: number | null; inStock: number | null; maxEk25: number | null; capitalBound: number | null; breakEvenVk: number | null };
   /** Verkaeufe je Monat (aus 90 Tagen) -- Basis fuer Gewinn je Monat. */
   perMonth?: number;
   /** Lagerbestand -- 0 solange kein Bestandsimport lief (PAGES_CONCEPT §B). */
@@ -723,7 +727,17 @@ export function buildSortimentRow(
     // Werbesatz MIN wie die 25-%-Linie des Korridors, damit Block und Board dieselbe Grenze meinen.
     const fees = computeEbayFees(vkForCorridor, costSettings.adFeeRateMin, costSettings).total;
     const profit = vkForCorridor - fees - varNonEk - ekNow;
+    // Läuft eine Aktion, verkauft Chris zum Aktionspreis: dieselbe Rechnung noch einmal mit diesem Preis (nur Gebühr und Gewinn ändern sich).
+    const salePrice = a.ebaySalePrice != null && a.ebaySalePrice > 0 ? a.ebaySalePrice : null;
+    let atSale: NonNullable<SortimentRow["today"]>["atSale"] = null;
+    if (salePrice !== null) {
+      const feesSale = computeEbayFees(salePrice, costSettings.adFeeRateMin, costSettings).total;
+      const profitSale = salePrice - feesSale - varNonEk - ekNow;
+      const marginSale = profitSale / salePrice;
+      atSale = { price: salePrice, profitPerUnit: profitSale, marginPct: marginSale, belowMin: profitSale < 0 || marginSale < DB_MARGIN_MIN };
+    }
     today = {
+      atSale,
       profitPerUnit: profit,
       marginPct: profit / vkForCorridor,
       perMonth: paceMonth > 0 ? profit * paceMonth : null,
@@ -812,6 +826,7 @@ export function buildSortimentRow(
     traffic: assessTraffic({ views: a.trafficViews ?? null, impressions: a.trafficImpressions ?? null, sold: soldWithOwnSales(a.trafficSold, a.windows["90"]?.qty), at: a.trafficAt ?? null, now: new Date(), active: a.active, stock: a.stock, listedDays: a.listedDays ?? null, vk: vkForCorridor ?? null, marketValue: marketInfo?.value ?? null, ads: a.adClicks != null ? { impressions: a.adImpressions ?? 0, clicks: a.adClicks, sold: a.adSold ?? 0, revenue: a.adRevenue ?? 0, fees: a.adFees ?? 0 } : null }),
     ebayListed: a.ebayListed === true,
     ebayActive: a.ebayActive ?? null,
+    windowsFixed: a.windowsFixed === true,
     salePrice: a.ebaySalePrice != null && a.ebaySalePrice > 0 ? a.ebaySalePrice : null,
     ...kartenFelder(a.nameRaw, a.cardType),
     ...lebenszyklusFelder(a, vkForCorridor, today?.profitPerUnit ?? (referenceAgg && referenceAgg.qty > 0 ? dbIIPerUnit : null)),

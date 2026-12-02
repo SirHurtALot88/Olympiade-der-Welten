@@ -439,6 +439,11 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
             label="Gewinn/Stück"
             value={row.today ? `${eur(row.today.profitPerUnit)} · ${formatPercent(row.today.marginPct)} %` : "—"}
             sub="vor Fixkosten"
+            extra={
+              row.today?.atSale
+                ? { text: `bei Aktionspreis ${eur(row.today.atSale.price)}: Gewinn ${eur(row.today.atSale.profitPerUnit)}, Marge ${formatPercent(row.today.atSale.marginPct)} %${row.today.atSale.belowMin ? " · Aktion unter Mindestmarge" : ""}`, warn: row.today.atSale.belowMin }
+                : undefined
+            }
             info={`Heutiger VK minus eBay-Gebühren, Versand und Verpackung minus aktueller EK.${row.today && !row.listingVk ? " Gerechnet mit dem Ø-VK, weil kein Listenpreis vorliegt." : ""}`}
           />
           <Stat
@@ -839,7 +844,7 @@ function RankTag({ n, total }: { n?: number | null; total?: number }) {
 type Tone = "good" | "warn" | "crit" | "info" | undefined;
 
 /** Kachel: Titel, Zahl, kurzer Untertext. `info` steht im Hover, auf Geraeten ohne Maus hinter dem kleinen "?". */
-function Stat({ label, value, sub, info, tone }: { label: string; value: string; sub?: string; info?: string; tone?: Tone }) {
+function Stat({ label, value, sub, info, tone, extra }: { label: string; value: string; sub?: string; info?: string; tone?: Tone; extra?: { text: string; warn: boolean } }) {
   const [open, setOpen] = useState(false);
   return (
     <div className={`bd-dt-stat${tone ? ` ${tone}` : ""}`} title={info}>
@@ -853,6 +858,7 @@ function Stat({ label, value, sub, info, tone }: { label: string; value: string;
       </span>
       <b>{value}</b>
       {sub && <small>{sub}</small>}
+      {extra && <small className="bd-atsale" style={extra.warn ? { color: "var(--crit)", fontWeight: 600 } : undefined}>{extra.text}</small>}
       {open && info && <em className="bd-info-text">{info}</em>}
     </div>
   );

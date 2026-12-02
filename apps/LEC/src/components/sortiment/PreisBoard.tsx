@@ -165,6 +165,27 @@ export function trafficTier(top: number | null | undefined): 1 | 2 | 3 | 4 | 5 |
   return top <= 25 ? 1 : top <= 50 ? 2 : top <= 75 ? 3 : top <= 90 ? 4 : 5;
 }
 
+/**
+ * Schwächster der vier Traffic-Werte (größtes „Top x %“) als Ampel für die Handy-Ansicht. Die Conversion zählt erst ab 10 Aufrufen.
+ * rot = schwächster Wert schlechter als Top 75 %, gelb = bis Top 75 %, grün = alle bis Top 50 %.
+ */
+export function weakestTraffic(t: SortimentRow["traffic"]): { label: string; text: string; tone: "good" | "warn" | "crit"; top: number } | null {
+  const r = t?.ranks;
+  if (!t || !r) return null;
+  const parts: { label: string; top: number | undefined }[] = [
+    { label: "Impr.", top: r.impressions?.top },
+    { label: "Aufrufe", top: r.views?.top },
+    { label: "Klickrate", top: r.ctr?.top },
+    { label: "Conv.", top: t.views >= 10 ? r.conv?.top : undefined },
+  ];
+  let worst: { label: string; top: number } | null = null;
+  for (const p of parts) if (p.top != null && (!worst || p.top > worst.top)) worst = { label: p.label, top: p.top };
+  if (!worst) return null;
+  if (worst.top > 75) return { label: worst.label, text: `${worst.label} schwach`, tone: "crit", top: worst.top };
+  if (worst.top > 50) return { label: worst.label, text: `${worst.label} mittel`, tone: "warn", top: worst.top };
+  return { label: worst.label, text: "Traffic gut", tone: "good", top: worst.top };
+}
+
 const nf = new Intl.NumberFormat("de-DE");
 const pf = (n: number) => `${n.toFixed(n < 10 ? 2 : 1).replace(".", ",")} %`;
 
@@ -182,8 +203,11 @@ function TrafficCell({ t }: { t: SortimentRow["traffic"] }) {
     </span>
   );
   const stars = t.stars;
+  const weak = weakestTraffic(t);
   return (
     <span className="bd-trw">
+    {/* Handy (bis 760 px, Kartenansicht): nur Ampel des schwächsten Werts statt vier Zahlen; die Zahlen stehen im Artikel */}
+    {weak && <span className={`bd-trm bd-trm-${weak.tone}`}>{weak.text}</span>}
     <span className="bd-trc">
       {part("Impressions", nf.format(t.impressions), r?.impressions)}
       {part("Aufrufe", nf.format(t.views), r?.views)}
@@ -286,6 +310,7 @@ export function PreisBoard({ rows, dupGroups, sortKey, reversed, onSort, imageVe
                         {viewedButRarelyBought(row.traffic, row.active, row.stock) && (
                           <span className="bd-rar" style={{ color: "var(--warn)" }} title={`Viele Aufrufe (Top ${row.traffic?.ranks?.views?.top} %), aber eine schwache Conversion (Top ${row.traffic?.ranks?.conv?.top} %): der Preis oder das Foto ist wahrscheinlich zu hoch.`}>viel angesehen, kaum gekauft</span>
                         )}
+                        {row.today?.atSale?.belowMin && <span className="bd-rar" style={{ color: "var(--crit)" }} title={`Bei Aktionspreis ${eur(row.today.atSale.price)}: Gewinn ${eur(row.today.atSale.profitPerUnit)}, Marge ${formatPercent(row.today.atSale.marginPct)} % (Grenze 25 %).`}>Aktion unter Mindestmarge</span>}
                         {row.salePrice != null && <span className="bd-rar" style={{ color: "var(--warn)" }} title={`Aktion bei eBay: ${eur(row.salePrice)}${row.listingVk != null ? ` statt ${eur(row.listingVk)}` : ""}. Der Normalpreis zählt für alle Berechnungen.`}>Aktion{row.listingVk ? ` −${Math.round((1 - row.salePrice / row.listingVk) * 100)} %` : ""}</span>}
                         {dupGroups?.has(row.articleId) && (
                           <span className="bd-rar" title={row.nameRaw}>

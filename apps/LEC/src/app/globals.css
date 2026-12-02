@@ -811,3 +811,16 @@ a.mover .meta, a.mover .meta span { color: var(--muted); }
 .bd-tr-ads > span { display: inline-block; margin-right: 6px; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
 .bd-tr-ads b { color: var(--text, inherit); font-weight: 600; font-variant-numeric: tabular-nums; }
 
+
+/* Traffic am Handy (Kartenansicht bis 760 px): Sterne und Ampel des schwächsten Werts statt vier Zahlen */
+.bd-trm { display: none; }
+@media (max-width: 760px) {
+  .bd-trw { flex-direction: row-reverse; align-items: center; gap: 10px; }
+  .bd-trw .bd-trc { display: none; }
+  .bd-stars { font-size: 13px; }
+  .bd-trm { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .bd-trm::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+  .bd-trm-good { color: var(--good, #3fb97a); }
+  .bd-trm-warn { color: var(--warn, #e0b341); }
+  .bd-trm-crit { color: var(--crit, #e5604d); }
+}
