@@ -286,7 +286,7 @@ export function PreisBoard({ rows, dupGroups, sortKey, reversed, onSort, imageVe
                         {viewedButRarelyBought(row.traffic, row.active, row.stock) && (
                           <span className="bd-rar" style={{ color: "var(--warn)" }} title={`Viele Aufrufe (Top ${row.traffic?.ranks?.views?.top} %), aber eine schwache Conversion (Top ${row.traffic?.ranks?.conv?.top} %): der Preis oder das Foto ist wahrscheinlich zu hoch.`}>viel angesehen, kaum gekauft</span>
                         )}
-                        {row.salePrice != null && <span className="bd-rar" style={{ color: "var(--warn)" }} title={`Aktion bei eBay: ${eur(row.salePrice)}${row.listingVk != null ? ` statt ${eur(row.listingVk)}` : ""}. Der Normalpreis zählt für alle Berechnungen.`}>Aktion {eur(row.salePrice)}</span>}
+                        {row.salePrice != null && <span className="bd-rar" style={{ color: "var(--warn)" }} title={`Aktion bei eBay: ${eur(row.salePrice)}${row.listingVk != null ? ` statt ${eur(row.listingVk)}` : ""}. Der Normalpreis zählt für alle Berechnungen.`}>Aktion{row.listingVk ? ` −${Math.round((1 - row.salePrice / row.listingVk) * 100)} %` : ""}</span>}
                         {dupGroups?.has(row.articleId) && (
                           <span className="bd-rar" title={row.nameRaw}>
                             Doppelt? · Bestand {row.stock} · eBay {row.ebayItemId ?? "–"} · {row.lastSoldAt ? `letzter Verkauf vor ${daysSince(row.lastSoldAt)} T` : "nie verkauft"}
@@ -360,6 +360,11 @@ export function PreisBoard({ rows, dupGroups, sortKey, reversed, onSort, imageVe
                   {boardVk(row) > 0 ? eur(boardVk(row)) : "—"}
                   {row.listingVkSource === "ebay" && <span className="vksrc" />}
                   <EbayLink row={row} />
+                  {row.salePrice != null && boardVk(row) > 0 && (
+                    <small style={{ display: "block", color: "var(--warn)" }} title="Aktionspreis bei eBay; der Normalpreis zählt für alle Berechnungen.">
+                      Aktion {eur(row.salePrice)} · −{Math.round((1 - row.salePrice / boardVk(row)) * 100)} %
+                    </small>
+                  )}
                   {(() => {
                     // Letzte Preisanpassung: nur wenn aufgezeichnet (Billbee- und eBay-Shop-Abgleich), farbig in Tagen
                     const d = daysSince(row.lastPriceChangeAt);
