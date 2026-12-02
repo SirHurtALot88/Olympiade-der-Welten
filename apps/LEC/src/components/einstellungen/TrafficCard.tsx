@@ -267,7 +267,7 @@ export function TrafficCard() {
               {done.relisted ? ` ${done.relisted} wieder gelistet.` : ""}
               {(done.unmatchedActive ?? 0) > 0 && (
                 <details style={{ marginTop: 6 }}>
-                  <summary style={{ cursor: "pointer" }}>{done.unmatchedActive} aktive Angebote ohne passenden Artikel in LEC (Packs und andere Spiele stehen nicht im Bericht)</summary>
+                  <summary style={{ cursor: "pointer" }}>{done.unmatchedActive} aktive Angebote im Bericht ohne passenden Artikel in LEC (Titel passt zu keinem Billbee-Artikel, z. B. neu eingestellt oder nicht in Billbee angelegt; sie werden nicht getrackt)</summary>
                   <ul style={{ margin: "6px 0 0", paddingLeft: 16, maxHeight: 220, overflow: "auto" }}>
                     {(done.unmatchedTitles ?? []).map((t, i) => (
                       <li key={i}>{t}</li>
