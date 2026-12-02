@@ -19,11 +19,11 @@ describe("Forecast-Modell", () => {
   it("Umsatz 2026 = Ist + Dezember + Nachbuchung (25.135 €), Jahresergebnis rechnet nach", () => {
     const t = totals(model().rows[2026]);
     expect(t.U).toBeCloseTo(22586.94 + 2000 + 548, 2);
-    // Dezember: Umsatz 2.548, Waren 20 % von 2.000, Gebühren 30 % von 2.000 + 548, Fixkosten Ø 426,53 - 175
+    // Dezember: Umsatz 2.548, Waren 20 % von 2.000, Gebühren 30 % von 2.000 + 548 minus eBay-Aktion 175 (Zeile 60), Fixkosten Ø 426,53
     const dez = model().rows[2026][11];
     expect(dez.WE).toBeCloseTo(400, 2);
-    expect(dez.Z).toBeCloseTo(600 + 548, 2);
-    expect(dez.R).toBeCloseTo(model().baseFix - 175, 2);
+    expect(dez.Z).toBeCloseTo(600 + 548 - 175, 2);
+    expect(dez.R).toBeCloseTo(model().baseFix, 2);
   });
 
   it("2027 und 2028 wachsen aus dem Vorjahr, mit Umsatzsteuer ab 2027", () => {
