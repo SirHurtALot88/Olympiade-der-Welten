@@ -25,7 +25,7 @@ export const CAMPAIGN_MIN_ROWS = 100;
  */
 export async function applyCampaignReport(prisma: PrismaClient, report: CampaignReport, now: Date = new Date()): Promise<CampaignApplyResult> {
   const at = report.periodEnd ?? now;
-  const articles = await prisma.article.findMany({ where: { ebayItemId: { in: report.rows.map((r) => r.itemId) } }, select: { id: true, ebayItemId: true, ebayEndedAt: true, hidden: true } });
+  const articles = await prisma.article.findMany({ where: { ebayItemId: { in: report.rows.map((r) => r.itemId) } }, select: { id: true, ebayItemId: true, ebayEndedAt: true, hidden: true, currentVk: true } });
   const byItem = new Map<string, typeof articles>();
   for (const a of articles) if (a.ebayItemId) byItem.set(a.ebayItemId, [...(byItem.get(a.ebayItemId) ?? []), a]);
   const enough = report.rows.length >= CAMPAIGN_MIN_ROWS;
@@ -55,6 +55,13 @@ export async function applyCampaignReport(prisma: PrismaClient, report: Campaign
         },
       })
     );
+    // Aktionspreis: der Bericht nennt den aktuellen Angebotspreis. Liegt er unter dem Normalpreis (Billbee), ist es die Aktion; sonst keine.
+    if (r.active) {
+      for (const a of list) {
+        const sale = r.price != null && r.price > 0 && a.currentVk != null && a.currentVk > 0 && r.price < a.currentVk * 0.99 ? Math.round(r.price * 100) / 100 : null;
+        ops.push(prisma.article.update({ where: { id: a.id }, data: { ebaySalePrice: sale } }));
+      }
+    }
     if (!enough) continue;
     for (const a of list) {
       if (!r.active && a.ebayEndedAt === null) endedIds.push(a.id);
