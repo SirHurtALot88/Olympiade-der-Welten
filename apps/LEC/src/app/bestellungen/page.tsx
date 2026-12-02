@@ -5,22 +5,22 @@ import { Stars } from "@/components/orders/Stars";
 import "@/components/orders/bestellungen.css";
 import { prisma } from "@/lib/db/client";
 import { dayLabel, groupByDay, periodSums, type OrderSums } from "@/lib/orders/days";
-import { matchesFilters, ORDER_FILTER_LABEL, ORDER_FILTERS, ORDER_WINDOW_STEP, parseFilters, parseWindowDays, type OrderFilter } from "@/lib/orders/filter";
+import { ORDER_WINDOW_STEP, parseWindowDays } from "@/lib/orders/filter";
 import { eur, loadOrderList, pct, singleItemLabel } from "@/lib/orders/view";
 
 export const dynamic = "force-dynamic";
 
 const timeFmt = new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" });
 
-function href(filters: OrderFilter[], tage: number): string {
+function href(tage: number): string {
   const q = new URLSearchParams();
-  if (filters.length > 0) q.set("f", filters.join(","));
   if (tage > ORDER_WINDOW_STEP) q.set("tage", String(tage));
   const t = q.toString();
   return t ? `/bestellungen?${t}` : "/bestellungen";
 }
 
-function SumCard({ title, s }: { title: string; s: OrderSums }) {
+function SumCard({ title, s }: { title: string; s: OrderSums & { days: number } }) {
+  const perDay = (v: number) => <small className="bst-perday">Ø {eur(v / Math.max(1, s.days))} je Tag</small>;
   return (
     <div className="bst-card bst-sumcard">
       <h3>
@@ -31,10 +31,12 @@ function SumCard({ title, s }: { title: string; s: OrderSums }) {
         <div>
           <span>Umsatz</span>
           <b>{eur(s.revenue)}</b>
+          {perDay(s.revenue)}
         </div>
         <div>
           <span>Gewinn</span>
           <b className={s.profit !== null && s.profit < 0 ? "neg" : undefined}>{s.profit !== null ? `${s.estimated ? "ca. " : ""}${eur(s.profit)}` : "offen"}</b>
+          {s.profit !== null && perDay(s.profit)}
         </div>
         <div>
           <span>Marge</span>
@@ -48,14 +50,12 @@ function SumCard({ title, s }: { title: string; s: OrderSums }) {
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
-  const filters = parseFilters(sp.f);
   const tage = parseWindowDays(sp.tage);
   const { orders: all, ctx, older } = await loadOrderList(prisma, tage);
   const promo = ctx.promo;
   const now = new Date();
-  // Die Summenleiste zaehlt immer alle Bestellungen, der Filter betrifft nur die Liste darunter.
   const sums = periodSums(all, now);
-  const orders = all.filter((o) => matchesFilters(o, filters));
+  const orders = all;
   const days = groupByDay(orders);
   return (
     <AppShell title="Bestellungen" subtitle="Gewinn und Sterne je Bestellung" topbarRight={<OrdersSyncButton />}>
@@ -66,24 +66,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <SumCard title="Diese Woche" s={sums.week} />
               <SumCard title="Dieser Monat" s={sums.month} />
             </div>
-            <nav className="bst-chips" aria-label="Filter">
-              <Link className={`bst-chip${filters.length === 0 ? " on" : ""}`} href={href([], tage)}>Alle</Link>
-              {ORDER_FILTERS.map((f) => {
-                const on = filters.includes(f);
-                return (
-                  <Link key={f} className={`bst-chip${on ? " on" : ""}`} href={href(on ? filters.filter((x) => x !== f) : [...filters, f], tage)} aria-pressed={on}>
-                    {ORDER_FILTER_LABEL[f]}
-                  </Link>
-                );
-              })}
-            </nav>
-            {filters.length > 0 && <p className="bst-foot">Filter aktiv: {orders.length} von {all.length} Bestellungen, die Tagessummen zählen nur diese.</p>}
           </>
         )}
         {all.length === 0 && older === 0 ? (
           <p className="bst-empty">Noch keine Bestellungen gespeichert. Der nächste Billbee-Abruf legt sie an („Jetzt prüfen“ oder in den Einstellungen).</p>
         ) : orders.length === 0 ? (
-          <p className="bst-empty">Keine Bestellung in diesem Zeitraum{filters.length > 0 ? " mit diesem Filter" : ""}.</p>
+          <p className="bst-empty">Keine Bestellung in diesem Zeitraum.</p>
         ) : (
           <div className="bst-days">
             {days.map((d, i) => (
@@ -145,7 +133,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           </div>
         )}
         {older > 0 && (
-          <Link className="bst-btn bst-more-btn" href={href(filters, Math.min(tage + ORDER_WINDOW_STEP, 400))}>
+          <Link className="bst-btn bst-more-btn" href={href(Math.min(tage + ORDER_WINDOW_STEP, 400))}>
             Ältere laden ({older} weitere)
           </Link>
         )}

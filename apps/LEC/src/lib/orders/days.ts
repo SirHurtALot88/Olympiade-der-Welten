@@ -72,13 +72,15 @@ export function weekStartKey(key: string): string {
 }
 
 /** Summen dieser Woche (Montag bis jetzt) und dieses Monats (Berliner Zeit). Die Eingabe muss mindestens bis zum Monatsanfang reichen. */
-export function periodSums(orders: OrderView[], now: Date = new Date()): { week: OrderSums; month: OrderSums } {
+/** Summen dieser Woche und dieses Monats; `days` = angebrochene Kalendertage bis heute (für den Schnitt je Tag). */
+export function periodSums(orders: OrderView[], now: Date = new Date()): { week: OrderSums & { days: number }; month: OrderSums & { days: number } } {
   const today = dayKey(now.toISOString());
   const wk = weekStartKey(today);
   const month = today.slice(0, 7);
+  const daysBetween = (from: string) => Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000) + 1;
   return {
-    week: sumOrders(orders.filter((o) => dayKey(o.placedAt) >= wk)),
-    month: sumOrders(orders.filter((o) => dayKey(o.placedAt).startsWith(month))),
+    week: { ...sumOrders(orders.filter((o) => dayKey(o.placedAt) >= wk)), days: daysBetween(wk) },
+    month: { ...sumOrders(orders.filter((o) => dayKey(o.placedAt).startsWith(month))), days: daysBetween(`${month}-01`) },
   };
 }
 
