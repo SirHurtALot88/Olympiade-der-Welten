@@ -58,6 +58,8 @@ export interface ArticleAggregate {
   cardType?: string | null;
   /** Der eBay-Shop-Abruf hat dieses Angebot zuletzt gesehen (eBay-Preis gesetzt). */
   ebayListed?: boolean;
+  /** Laut Kampagnenbericht bei eBay aktiv (true), beendet (false) oder unbekannt (null). */
+  ebayActive?: boolean | null;
   /** Aktionspreis bei eBay (der Normalpreis steht im VK), null ohne Aktion. */
   ebaySalePrice?: number | null;
   /** Von Chris zum Auslisten markiert. */
@@ -222,6 +224,8 @@ export interface SortimentRow {
   /** ISO: zum Auslisten markiert (Drawer-Knopf), null = nicht markiert. */
   delistMarkedAt?: string | null;
   ebayListed?: boolean;
+  /** Laut Kampagnenbericht bei eBay aktiv (true), beendet (false) oder unbekannt (null). */
+  ebayActive?: boolean | null;
   /** Aktionspreis bei eBay, null ohne Aktion: der VK bleibt der Normalpreis. */
   salePrice?: number | null;
   rarity?: string | null;
@@ -807,6 +811,7 @@ export function buildSortimentRow(
     delistMarkedAt: a.delistMarkedAt ? a.delistMarkedAt.toISOString() : null,
     traffic: assessTraffic({ views: a.trafficViews ?? null, impressions: a.trafficImpressions ?? null, sold: soldWithOwnSales(a.trafficSold, a.windows["90"]?.qty), at: a.trafficAt ?? null, now: new Date(), active: a.active, stock: a.stock, listedDays: a.listedDays ?? null, vk: vkForCorridor ?? null, marketValue: marketInfo?.value ?? null, ads: a.adClicks != null ? { impressions: a.adImpressions ?? 0, clicks: a.adClicks, sold: a.adSold ?? 0, revenue: a.adRevenue ?? 0, fees: a.adFees ?? 0 } : null }),
     ebayListed: a.ebayListed === true,
+    ebayActive: a.ebayActive ?? null,
     salePrice: a.ebaySalePrice != null && a.ebaySalePrice > 0 ? a.ebaySalePrice : null,
     ...kartenFelder(a.nameRaw, a.cardType),
     ...lebenszyklusFelder(a, vkForCorridor, today?.profitPerUnit ?? (referenceAgg && referenceAgg.qty > 0 ? dbIIPerUnit : null)),
