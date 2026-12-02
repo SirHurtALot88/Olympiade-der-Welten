@@ -66,7 +66,12 @@ export async function applyCampaignReport(prisma: PrismaClient, report: Campaign
   const activeIds = new Set<string>();
   const inactiveIds = new Set<string>();
   const seenIds = new Set<string>();
-  for (const r of report.rows) for (const a of byItem.get(r.itemId) ?? []) (seenIds.add(a.id), (r.active ? activeIds : inactiveIds).add(a.id));
+  for (const r of report.rows) {
+    for (const a of byItem.get(r.itemId) ?? []) {
+      seenIds.add(a.id);
+      (r.active ? activeIds : inactiveIds).add(a.id);
+    }
+  }
   if (enough) {
     await prisma.article.updateMany({ where: { ebayActive: { not: null }, id: { notIn: [...seenIds] } }, data: { ebayActive: null } });
     if (activeIds.size > 0) await prisma.article.updateMany({ where: { id: { in: [...activeIds] } }, data: { ebayActive: true } });
