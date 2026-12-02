@@ -346,7 +346,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
           </div>
         </section>
 
-        {m && (m.check || ovOpen) && (
+        {m && m.check && (
           <section className="bd-kurz" aria-label="Markt prüfen">
             <div className="bd-kurz-card">
               <h4>Markt prüfen</h4>
@@ -359,28 +359,6 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
               {m.check?.move && (
                 <div className="bd-kurz-why">
                   Der Trend liegt {Math.round(Math.abs(m.check.move.pct) * 100)} % {m.check.move.dir === "up" ? "über" : "unter"} dem Ø 30 Tage: der Preis bewegt sich.
-                </div>
-              )}
-              {ovOpen && (
-                <div className="bd-kurz-why" style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-                  <label>
-                    Marktwert je Artikel (€){" "}
-                    <input
-                      inputMode="decimal"
-                      value={ovInput}
-                      onChange={(e) => setOvInput(e.target.value)}
-                      placeholder={m?.value != null ? String(m.value.toFixed(2)).replace(".", ",") : ""}
-                      style={{ width: 90, padding: "4px 8px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit" }}
-                    />
-                  </label>
-                  <button type="button" disabled={busy || !(Number(ovInput.replace(",", ".")) > 0)} onClick={() => saveOverride(Number(ovInput.replace(",", ".")))} style={{ padding: "5px 10px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit", fontWeight: 600, cursor: "pointer" }}>
-                    Setzen (14 Tage)
-                  </button>
-                  {m?.check?.override && (
-                    <button type="button" disabled={busy} onClick={() => saveOverride(null)} style={{ padding: "5px 10px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit", fontWeight: 600, cursor: "pointer" }}>
-                      Zurücksetzen
-                    </button>
-                  )}
                 </div>
               )}
               {cmLink && (
@@ -541,6 +519,28 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
                 )}
               </b>
             </div>
+    {ovOpen && (
+      <div className="bd-kurz-why bd-ov-form" style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", gridColumn: "1 / -1" }}>
+        <label>
+          Marktwert je Artikel (€){" "}
+          <input
+            inputMode="decimal"
+            value={ovInput}
+            onChange={(e) => setOvInput(e.target.value)}
+            placeholder={m?.value != null ? String(m.value.toFixed(2)).replace(".", ",") : ""}
+            style={{ width: 90, padding: "4px 8px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit" }}
+          />
+        </label>
+        <button type="button" disabled={busy || !(Number(ovInput.replace(",", ".")) > 0)} onClick={() => saveOverride(Number(ovInput.replace(",", ".")))} style={{ padding: "5px 10px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit", fontWeight: 600, cursor: "pointer" }}>
+          Setzen (14 Tage)
+        </button>
+        {m?.check?.override && (
+          <button type="button" disabled={busy} onClick={() => saveOverride(null)} style={{ padding: "5px 10px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit", fontWeight: 600, cursor: "pointer" }}>
+            Zurücksetzen
+          </button>
+        )}
+      </div>
+    )}
             <div className="bd-kurz-kv"><span>Dein EK</span><b>{row.neverBought ? "noch nie eingekauft" : row.ekMissing ? "fehlt" : eur(row.currentEk)}</b></div>
             <div className="bd-kurz-kv" title="Darunter bleibt nach eBay-Gebühr, Porto, Verpackung und Einkauf nichts übrig (ohne Fixkosten).">
               <span>Niedrigster Preis ohne Verlust</span>
