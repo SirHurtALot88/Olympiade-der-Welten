@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/client";
 import { parseTrafficReport } from "@/lib/traffic/parse";
 import { detectEnded } from "@/lib/traffic/ended";
+import { applyEnded, markEndedDone } from "@/lib/traffic/endedApply";
 
 export const dynamic = "force-dynamic";
 
@@ -34,11 +35,7 @@ export async function POST(req: Request) {
   // Beendete Angebote: Artikelnummer in LEC, aber nicht im frischen Bericht (der Shop-Abruf scheitert mit HTTP 403). Sie werden ausgeblendet (Chris, 13.11. und 02.12.).
   const withItem = await prisma.article.findMany({ where: { ebayItemId: { not: null } }, select: { id: true, ebayItemId: true, createdAt: true, ebayEndedAt: true } });
   const detected = detectEnded(new Set(report.rows.map((r) => r.itemId)), withItem, at);
-  const now = new Date();
-  if (detected.ended.length > 0) {
-    await prisma.article.updateMany({ where: { id: { in: detected.ended } }, data: { ebayEndedAt: now } });
-    await prisma.article.updateMany({ where: { id: { in: detected.ended }, hidden: false }, data: { hidden: true } });
-  }
-  if (detected.relisted.length > 0) await prisma.article.updateMany({ where: { id: { in: detected.relisted } }, data: { ebayEndedAt: null } });
+  await applyEnded(prisma, detected);
+  await markEndedDone(prisma, at, `${detected.ended.length} beendet, ${detected.relisted.length} wieder gelistet${detected.skipped ? `; ${detected.skipped}` : ""}`);
   return NextResponse.json({ total: report.rows.length, matched, unmatched: report.rows.length - matched, at: at.toISOString(), ended: detected.ended.length, relisted: detected.relisted.length, endedSkipped: detected.skipped });
 }
