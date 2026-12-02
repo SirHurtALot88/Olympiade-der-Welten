@@ -33,7 +33,7 @@ export function boardGap(row: SortimentRow): BoardGap | null {
   return { euro: 0, percent: 0, target: null };
 }
 
-export type BoardSortKey = "abweichung" | "marktwert" | "vk" | "marge" | "verkaeufe" | "bestand" | "gewinnMonat" | "kapital" | "reichweite" | "letzterVerkauf" | "ek" | "avgvk" | "traffic" | "name";
+export type BoardSortKey = "abweichung" | "marktwert" | "vk" | "marge" | "verkaeufe" | "bestand" | "gewinnMonat" | "kapital" | "reichweite" | "letzterVerkauf" | "ek" | "avgvk" | "traffic" | "sterne" | "name";
 
 /** Standardsortierung des Sortiments (Chris, 02.12.2026): der zuletzt verkaufte Artikel steht oben. */
 export const DEFAULT_BOARD_SORT: BoardSortKey = "letzterVerkauf";
@@ -52,6 +52,7 @@ export const BOARD_SORT_LABEL: Record<BoardSortKey, string> = {
   ek: "Ø EK",
   avgvk: "Ø VK",
   traffic: "eBay-Traffic (Aufrufe)",
+  sterne: "Traffic-Sterne (beste zuerst)",
   name: "Name",
 };
 
@@ -124,6 +125,9 @@ export function sortBoard(rows: readonly SortimentRow[], key: BoardSortKey, reve
       case "traffic":
         // meiste Aufrufe zuerst, dann Impressions; ohne Traffic-Bericht ganz hinten
         return (b.traffic?.views ?? -1) - (a.traffic?.views ?? -1) || (b.traffic?.impressions ?? -1) - (a.traffic?.impressions ?? -1) || byName(a, b);
+      case "sterne":
+        // beste zuerst, ohne Sterne ganz hinten
+        return (b.traffic?.stars?.score ?? -1) - (a.traffic?.stars?.score ?? -1) || byName(a, b);
       case "name":
         return byName(a, b);
     }

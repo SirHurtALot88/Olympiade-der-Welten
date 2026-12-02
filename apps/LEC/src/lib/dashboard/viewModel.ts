@@ -89,6 +89,11 @@ export interface ArticleAggregate {
   trafficImpressions?: number | null;
   trafficSold?: number | null;
   trafficAt?: Date | null;
+  adImpressions?: number | null;
+  adClicks?: number | null;
+  adSold?: number | null;
+  adRevenue?: number | null;
+  adFees?: number | null;
   /** Marktwert von Hand (je Artikel) und Zeitpunkt, siehe src/lib/market/marketCheck.ts. */
   marketOverride?: number | null;
   marketOverrideAt?: Date | null;
@@ -800,7 +805,7 @@ export function buildSortimentRow(
     minStock: a.minStock ?? null,
     desiredStock: a.desiredStock ?? null,
     delistMarkedAt: a.delistMarkedAt ? a.delistMarkedAt.toISOString() : null,
-    traffic: assessTraffic({ views: a.trafficViews ?? null, impressions: a.trafficImpressions ?? null, sold: soldWithOwnSales(a.trafficSold, a.windows["90"]?.qty), at: a.trafficAt ?? null, now: new Date(), active: a.active, stock: a.stock, listedDays: a.listedDays ?? null, vk: vkForCorridor ?? null, marketValue: marketInfo?.value ?? null }),
+    traffic: assessTraffic({ views: a.trafficViews ?? null, impressions: a.trafficImpressions ?? null, sold: soldWithOwnSales(a.trafficSold, a.windows["90"]?.qty), at: a.trafficAt ?? null, now: new Date(), active: a.active, stock: a.stock, listedDays: a.listedDays ?? null, vk: vkForCorridor ?? null, marketValue: marketInfo?.value ?? null, ads: a.adClicks != null ? { impressions: a.adImpressions ?? 0, clicks: a.adClicks, sold: a.adSold ?? 0, revenue: a.adRevenue ?? 0, fees: a.adFees ?? 0 } : null }),
     ebayListed: a.ebayListed === true,
     salePrice: a.ebaySalePrice != null && a.ebaySalePrice > 0 ? a.ebaySalePrice : null,
     ...kartenFelder(a.nameRaw, a.cardType),

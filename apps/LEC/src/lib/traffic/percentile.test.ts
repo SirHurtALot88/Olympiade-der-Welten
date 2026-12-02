@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TrafficInfo } from "./assess";
-import { attachTrafficRanks } from "./percentile";
+import { attachTrafficRanks, starsFromRanks } from "./percentile";
 
 const info = (impressions: number, views: number, sold: number): TrafficInfo => ({
   impressions, views, sold, at: "2026-11-29", kind: "laeuft", action: false, text: "",
@@ -44,5 +44,29 @@ describe("attachTrafficRanks", () => {
     const rows = [row(info(100, 10, 1))];
     attachTrafficRanks(rows);
     expect(rows[0].traffic!.ranks).toBeUndefined();
+  });
+});
+
+describe("starsFromRanks", () => {
+  const pos = (top: number) => ({ rank: top, of: 100, top });
+  it("Klickrate 40 %, Conversion 60 %: Top 5 % und Top 10 % ergeben fünf Sterne", () => {
+    expect(starsFromRanks({ ctr: pos(5), conv: pos(10) })).toEqual({ value: 5, score: 92 });
+  });
+  it("die Stufen: ab 80, 60, 40, 20 Punkten", () => {
+    expect(starsFromRanks({ ctr: pos(20), conv: pos(20) })?.value).toBe(5);
+    expect(starsFromRanks({ ctr: pos(40), conv: pos(40) })?.value).toBe(4);
+    expect(starsFromRanks({ ctr: pos(60), conv: pos(60) })?.value).toBe(3);
+    expect(starsFromRanks({ ctr: pos(80), conv: pos(80) })?.value).toBe(2);
+    expect(starsFromRanks({ ctr: pos(95), conv: pos(99) })?.value).toBe(1);
+  });
+  it("gute Conversion wiegt mehr als gute Klickrate", () => {
+    const a = starsFromRanks({ ctr: pos(90), conv: pos(10) }) as { score: number };
+    const b = starsFromRanks({ ctr: pos(10), conv: pos(90) }) as { score: number };
+    expect(a.score).toBeGreaterThan(b.score);
+  });
+  it("ohne Klickrate oder Conversion keine Sterne", () => {
+    expect(starsFromRanks({ ctr: pos(5), conv: null })).toBeNull();
+    expect(starsFromRanks({ ctr: null, conv: pos(5) })).toBeNull();
+    expect(starsFromRanks(undefined)).toBeNull();
   });
 });

@@ -181,12 +181,21 @@ function TrafficCell({ t }: { t: SortimentRow["traffic"] }) {
       {rank ? <>{rank.top}<i className="bd-pc"> %</i></> : "–"}
     </span>
   );
+  const stars = t.stars;
   return (
+    <span className="bd-trw">
     <span className="bd-trc">
       {part("Impressions", nf.format(t.impressions), r?.impressions)}
       {part("Aufrufe", nf.format(t.views), r?.views)}
       {part("Klickrate", t.ctr != null ? pf(t.ctr) : "–", r?.ctr)}
       {part("Conversion", t.views >= 10 && t.conv != null ? pf(t.conv) : "– (unter 10 Aufrufen nicht aussagekräftig)", t.views >= 10 ? r?.conv : null)}
+    </span>
+    {stars ? (
+      <span className="bd-stars" title={`Traffic-Sterne ${stars.value} von 5 (Punktzahl ${stars.score}): Klickrate Top ${r?.ctr?.top} % (40 %) und Conversion Top ${r?.conv?.top} % (60 %) gegen alle anderen aktiven Artikel`}>
+        {"★".repeat(stars.value)}
+        <i>{"★".repeat(5 - stars.value)}</i>
+      </span>
+    ) : null}
     </span>
   );
 }

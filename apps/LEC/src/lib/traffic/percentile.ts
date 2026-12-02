@@ -13,6 +13,18 @@ export interface RankPos {
   /** „Top x %“: Platz geteilt durch Anzahl, auf ganze Prozent gerundet (1 bis 100). */
   top: number;
 }
+/**
+ * Sterne je Artikel (Chris, 02.12.2026): aus Klickrate (40 %) und Conversion (60 %), jeweils als Platz gegen alle anderen aktiven Artikel.
+ * Wert = Mittel aus (100 minus Top-Prozent), 0 bis 99. Ab 80 fünf Sterne, ab 60 vier, ab 40 drei, ab 20 zwei, sonst einer.
+ * Ohne Klickrate oder Conversion (zu wenige Aufrufe) gibt es keine Sterne.
+ */
+export function starsFromRanks(r: { ctr: RankPos | null; conv: RankPos | null } | undefined): { value: 1 | 2 | 3 | 4 | 5; score: number } | null {
+  if (!r?.ctr || !r.conv) return null;
+  const score = Math.round((0.4 * (100 - r.ctr.top) + 0.6 * (100 - r.conv.top)) * 10) / 10;
+  const value = score >= 80 ? 5 : score >= 60 ? 4 : score >= 40 ? 3 : score >= 20 ? 2 : 1;
+  return { value, score };
+}
+
 export interface TrafficRanks {
   impressions: RankPos | null;
   views: RankPos | null;
@@ -64,14 +76,12 @@ export function attachTrafficRanks<T extends { active: boolean; traffic?: Traffi
   const conv = makeRanker(pool.filter((r) => r.traffic.views >= CONV_MIN_VIEWS && r.traffic.conv != null).map((r) => r.traffic.conv as number));
   for (const r of pool) {
     const t = r.traffic;
-    r.traffic = {
-      ...t,
-      ranks: {
-        impressions: imp(t.impressions),
-        views: views(t.views),
-        ctr: t.ctr != null ? ctr(t.ctr) : null,
-        conv: t.views >= CONV_MIN_VIEWS && t.conv != null ? conv(t.conv) : null,
-      },
+    const ranks = {
+      impressions: imp(t.impressions),
+      views: views(t.views),
+      ctr: t.ctr != null ? ctr(t.ctr) : null,
+      conv: t.views >= CONV_MIN_VIEWS && t.conv != null ? conv(t.conv) : null,
     };
+    r.traffic = { ...t, ranks, stars: starsFromRanks(ranks) };
   }
 }

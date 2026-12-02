@@ -72,6 +72,12 @@ model Article {
   trafficImpressions Int?
   trafficSold        Int?
   trafficAt          DateTime?
+  /// Anzeigen laut Kampagnenbericht (Chris, 02.12.2026), Zeitraum wie trafficAt; null, solange nur der Traffic-Bericht gelesen wurde.
+  adImpressions      Int?
+  adClicks           Int?
+  adSold             Int?
+  adRevenue          Float?
+  adFees             Float?
   /// Marktwert von Hand (je Artikel, EUR), gilt 14 Tage lang vor der Preisliste (Chris, 30.11.); null = keiner.
   marketOverride     Float?
   marketOverrideAt   DateTime?
