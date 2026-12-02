@@ -801,3 +801,13 @@ a.mover .meta, a.mover .meta span { color: var(--muted); }
   .bd-th-sub.bd-trc > span:nth-child(n + 2) { margin-left: 5px; }
   .bd-th-sub.bd-trc > span:nth-child(n + 2)::before { display: none; }
 }
+/* Sterne und Anzeigenzeile (Chris, 02.12.2026) */
+.bd-trw { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.bd-stars { color: #e0b341; font-size: 10px; letter-spacing: 1px; line-height: 1; white-space: nowrap; }
+.bd-stars i { font-style: normal; color: var(--faint, #6b6678); opacity: 0.45; }
+.bd-stars-none { color: var(--faint); letter-spacing: 0; }
+.bd-tr h4 .bd-stars { margin-left: 10px; font-size: 12px; }
+.bd-tr-ads { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line, rgba(255,255,255,0.08)); font-size: 12px; line-height: 1.55; color: var(--muted, inherit); }
+.bd-tr-ads > span { display: inline-block; margin-right: 6px; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
+.bd-tr-ads b { color: var(--text, inherit); font-weight: 600; font-variant-numeric: tabular-nums; }
+

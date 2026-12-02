@@ -20,6 +20,8 @@ export interface TrafficInput {
   listedDays: number | null;
   vk: number | null;
   marketValue: number | null;
+  /** Anzeigendaten aus dem Kampagnenbericht (null, wenn nur der Traffic-Bericht gelesen wurde). */
+  ads?: { impressions: number; clicks: number; sold: number; revenue: number; fees: number } | null;
 }
 
 export interface TrafficInfo {
@@ -39,6 +41,31 @@ export interface TrafficInfo {
   conv?: number | null;
   /** Einordnung gegen alle aktiven Artikel mit Traffic-Bericht (siehe percentile.ts). */
   ranks?: TrafficRanks;
+  /** Sterne (1 bis 5) aus Klickrate und Conversion gegen alle anderen, null ohne genug Daten (siehe percentile.ts). */
+  stars?: { value: 1 | 2 | 3 | 4 | 5; score: number } | null;
+  /** Anzeigen laut Kampagnenbericht: Zahlen und abgeleitete Raten. */
+  ads?: AdInfo | null;
+}
+
+export interface AdInfo {
+  impressions: number;
+  clicks: number;
+  /** Verkauft mit Anzeigen (Stück). */
+  sold: number;
+  /** Organisch verkauft: alle Verkäufe minus die mit Anzeigen. */
+  organicSold: number;
+  revenue: number;
+  fees: number;
+  /** Klickrate der Anzeigen in Prozent, null ohne Impressions. */
+  ctr: number | null;
+  /** Conversion der Anzeigenklicks in Prozent, null ohne Klicks. */
+  conv: number | null;
+  /** Umsatz je Euro Anzeigengebühr, null ohne Gebühren. */
+  roas: number | null;
+  /** Gebühr je Anzeigenverkauf in Euro, null ohne Verkauf. */
+  feePerSale: number | null;
+  /** Anzeigengebühr in Prozent vom Anzeigenumsatz (der gezahlte Satz), null ohne Umsatz. */
+  rate: number | null;
 }
 
 export const TRAFFIC_MAX_AGE_DAYS = 100;
@@ -51,7 +78,8 @@ export function assessTraffic(i: TrafficInput): TrafficInfo | null {
   if (i.views === null || i.sold === null || !i.at) return null;
   if ((i.now.getTime() - i.at.getTime()) / 86_400_000 > TRAFFIC_MAX_AGE_DAYS) return null;
   const imp = i.impressions ?? 0;
-  const base = { views: i.views, impressions: imp, sold: i.sold, at: i.at.toISOString().slice(0, 10), ctr: imp > 0 ? Math.round((i.views / imp) * 10000) / 100 : null, conv: i.views > 0 ? Math.round((i.sold / i.views) * 1000) / 10 : null };
+  const adInfo: AdInfo | null = i.ads ? buildAdInfo(i.ads, i.sold ?? 0) : null;
+  const base = { ads: adInfo, views: i.views, impressions: imp, sold: i.sold, at: i.at.toISOString().slice(0, 10), ctr: imp > 0 ? Math.round((i.views / imp) * 10000) / 100 : null, conv: i.views > 0 ? Math.round((i.sold / i.views) * 1000) / 10 : null };
   const actionable = i.active && i.stock > 0;
   if (i.views === 0) {
     if (i.listedDays !== null && i.listedDays >= TRAFFIC_MIN_LISTED_DAYS) {
@@ -91,5 +119,23 @@ export function viewedButRarelyBought(t: Pick<TrafficInfo, "views" | "kind" | "r
   const r = t.ranks;
   if (!r?.views || !r.conv) return false;
   return r.views.top <= 30 && r.conv.top >= 70;
+}
+
+const r1 = (n: number) => Math.round(n * 10) / 10;
+
+export function buildAdInfo(a: { impressions: number; clicks: number; sold: number; revenue: number; fees: number }, totalSold: number): AdInfo {
+  return {
+    impressions: a.impressions,
+    clicks: a.clicks,
+    sold: a.sold,
+    organicSold: Math.max(0, totalSold - a.sold),
+    revenue: a.revenue,
+    fees: a.fees,
+    ctr: a.impressions > 0 ? Math.round((a.clicks / a.impressions) * 10000) / 100 : null,
+    conv: a.clicks > 0 ? r1((a.sold / a.clicks) * 100) : null,
+    roas: a.fees > 0 ? Math.round((a.revenue / a.fees) * 10) / 10 : null,
+    feePerSale: a.sold > 0 ? Math.round((a.fees / a.sold) * 100) / 100 : null,
+    rate: a.revenue > 0 ? r1((a.fees / a.revenue) * 100) : null,
+  };
 }
 

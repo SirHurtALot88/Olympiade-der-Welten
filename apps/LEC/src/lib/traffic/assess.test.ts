@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assessTraffic, soldWithOwnSales, viewedButRarelyBought, type TrafficInput } from "./assess";
+import { assessTraffic, buildAdInfo, soldWithOwnSales, viewedButRarelyBought, type TrafficInput } from "./assess";
 
 const NOW = new Date("2026-12-01T12:00:00Z");
 const base: TrafficInput = { views: 50, impressions: 1000, sold: 0, at: new Date("2026-11-29T12:00:00Z"), now: NOW, active: true, stock: 2, listedDays: 200, vk: 9.99, marketValue: 6 };
@@ -82,3 +82,14 @@ describe("viewedButRarelyBought", () => {
   });
 });
 
+
+describe("buildAdInfo", () => {
+  it("rechnet Klickrate, Conversion, ROAS, Gebühr je Verkauf und Satz", () => {
+    const a = buildAdInfo({ impressions: 11860, clicks: 40, sold: 4, revenue: 80, fees: 8 }, 5);
+    expect(a).toMatchObject({ ctr: 0.34, conv: 10, roas: 10, feePerSale: 2, rate: 10, organicSold: 1 });
+  });
+  it("ohne Impressions, Klicks, Gebühren oder Verkauf bleibt es null", () => {
+    const a = buildAdInfo({ impressions: 0, clicks: 0, sold: 0, revenue: 0, fees: 0 }, 0);
+    expect(a).toMatchObject({ ctr: null, conv: null, roas: null, feePerSale: null, rate: null, organicSold: 0 });
+  });
+});

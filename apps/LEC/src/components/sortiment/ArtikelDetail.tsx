@@ -788,6 +788,12 @@ function TrafficCard({ t }: { t: NonNullable<SortimentRow["traffic"]> }) {
     <div className="bd-kurz-card bd-tr">
       <h4>
         eBay-Traffic · 90 Tage <small>Stand {day(t.at)}</small>
+        {t.stars && (
+          <span className="bd-stars" title={`Traffic-Sterne: Klickrate Top ${r?.ctr?.top} % (40 %) und Conversion Top ${r?.conv?.top} % (60 %) gegen alle anderen aktiven Artikel, Punktzahl ${t.stars.score} von 100`}>
+            {"★".repeat(t.stars.value)}
+            <i>{"★".repeat(5 - t.stars.value)}</i>
+          </span>
+        )}
       </h4>
       <div className="bd-tr-grid">
         <TrafficStat label="Impressions" value={t.impressions.toLocaleString("de-DE")} rank={r?.impressions} />
@@ -795,7 +801,28 @@ function TrafficCard({ t }: { t: NonNullable<SortimentRow["traffic"]> }) {
         <TrafficStat label="Klickrate" value={t.ctr != null ? f1(t.ctr) : "—"} rank={r?.ctr} sub="Aufrufe je Impression" />
         <TrafficStat label="Conversion" value={t.conv != null ? f1(t.conv) : "—"} rank={r?.conv} short={t.views < 10 ? "zu wenig Aufrufe" : ""} sub={`${t.sold} Stk aus ${t.views.toLocaleString("de-DE")} Aufrufen`} />
       </div>
+      {t.ads && <AdLine a={t.ads} />}
       <div className="bd-kurz-why">{t.text}</div>
+    </div>
+  );
+}
+
+/** Anzeigen laut Kampagnenbericht: Klicks, Verkäufe mit Anzeigen und organisch, Gebühr und ROAS (Chris, 02.12.2026). */
+function AdLine({ a }: { a: NonNullable<NonNullable<SortimentRow["traffic"]>["ads"]> }) {
+  const pc = (n: number | null) => (n === null ? "—" : `${n.toFixed(n < 10 ? 2 : 1).replace(".", ",")} %`);
+  const eur2 = (n: number) => `${n.toFixed(2).replace(".", ",")} €`;
+  if (a.impressions === 0 && a.clicks === 0 && a.fees === 0) return <div className="bd-tr-ads"><span>Anzeigen</span> keine Impressions in diesem Zeitraum.</div>;
+  return (
+    <div className="bd-tr-ads" title="Zahlen aus dem eBay-Kampagnenbericht (Kampagne für Alle), gleicher Zeitraum wie der Traffic">
+      <span>Anzeigen</span>
+      <b>{a.impressions.toLocaleString("de-DE")}</b> Impressions · <b>{a.clicks.toLocaleString("de-DE")}</b> Klicks ({pc(a.ctr)}) · <b>{a.sold}</b> verkauft ({pc(a.conv)} der Klicks), organisch <b>{a.organicSold}</b>
+      {a.fees > 0 && (
+        <>
+          {" "}· Gebühr <b>{eur2(a.fees)}</b>
+          {a.rate !== null ? ` (${pc(a.rate)} vom Anzeigenumsatz${a.feePerSale !== null ? `, ${eur2(a.feePerSale)} je Verkauf` : ""})` : ""}
+          {a.roas !== null ? ` · ROAS ${a.roas.toLocaleString("de-DE")}` : ""}
+        </>
+      )}
     </div>
   );
 }
