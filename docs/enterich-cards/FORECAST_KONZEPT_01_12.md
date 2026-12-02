@@ -60,3 +60,15 @@ Neuer Hauptreiter `/forecast` in der Navigation (Sidebar und Handy-Leiste), zwis
 - EÜR Dezember 2025 echt (bisher abgeleitet).
 - Ist das Budget 2026 aus dem Mockup (Ziel 25.000 verteilt nach Vorjahr, Waren 38 %, Gebühren 34 %) so gewollt, oder gibt es ein eigenes Budget aus dem Pandabudget?
 - Reihenfolge im Menü: nach „Finanzen“ gewünscht?
+
+## Wie die EÜR-Zahlen in Lexoffice entstehen (Chris, 02.12.)
+
+Chris bucht in Lexoffice **nur die eBay-Auszahlungen gegen die Rechnungen, die er selbst erstellt hat**. Die Rechnungen tragen den vollen Verkaufsbetrag, deshalb kommt dort ein hoher Umsatz heraus. Der Betrag der Rechnungen minus die Auszahlung ergibt den „eBay-Rechnungsbetrag“, den Lexoffice in Zeile 60 als Ausgabe führt. Die Buchungstexte `P.<Nummer>` sind die eBay-Auszahlungs-IDs.
+
+Daraus folgt:
+
+- **Einnahmen = Auszahlung + dieser Differenzbetrag.** Nachgerechnet Oktober 2026: 1.385,95 + 733,08 = 2.119,03 (gebucht 2.123,73). November 2026: 1.575,90 + 1.322,64 = 2.898,54 (gebucht genau so).
+- **Der Differenzbetrag ist kein echter eBay-Kostenbeleg**, sondern der Unterschied zwischen den Rechnungen und der Auszahlung. Er enthält neben den Gebühren auch Zeitversatz (Rechnung und Auszahlung in verschiedenen Monaten), Rückerstattungen, Stornos und alles, was nicht zu den Rechnungen einer Auszahlung passt.
+- **Einnahmen und Zeile 60 steigen und fallen gemeinsam.** Ein zu hoher Differenzbetrag bläht beide Seiten um denselben Betrag auf, das Ergebnis bleibt gleich. Verzerrt werden nur der Umsatz und die Gebührenquote.
+- **Prüfstein ist der eBay-Bericht des Monats.** November 2026: eBay-Kosten 635,00 € (Einnahmenbericht) bzw. 729,24 € inkl. Versand (Umsatzbericht), in Lexoffice stehen 1.322,64 €. Die Buchung vom 27.11. über 663,00 € (Beleg 2026-11 4) ist doppelt so groß wie die üblichen und noch ungeklärt: nachsehen, welche Rechnungen mit dieser Auszahlung (P.7864431325) verrechnet wurden.
+- Die Gebührenquote von 34 % (2025 und 2026) ist plausibel: eBay-eigene Quote etwa 30 % plus rund 4 % feste Kosten (Billbee, Lexware, Konto).
