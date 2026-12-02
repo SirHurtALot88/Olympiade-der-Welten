@@ -824,3 +824,4 @@ a.mover .meta, a.mover .meta span { color: var(--muted); }
   .bd-trm-warn { color: var(--warn, #e0b341); }
   .bd-trm-crit { color: var(--crit, #e5604d); }
 }
+.bd-dt-stat small.bd-atsale { white-space: normal; overflow: visible; text-overflow: clip; margin-top: 2px; }
