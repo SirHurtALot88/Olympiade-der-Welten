@@ -113,7 +113,7 @@ export function singleItemLabel(items: Pick<OrderItemView, "title" | "qty">[]): 
   return items[0].qty > 1 ? `${items[0].qty}× ${l}` : l;
 }
 
-const LABEL: Record<VerdictAnswer, string> = { ja: "Nachbestellen", abwarten: "Bestand reicht", nein: "Nicht nachbestellen", unklar: "EK fehlt" };
+const LABEL: Record<VerdictAnswer, string> = { ja: "Nachbestellen", abwarten: "Bestand reicht", nein: "Nicht nachbestellen", unklar: "EK fehlt", beendet: "Bei eBay beendet" };
 
 export function viewOrder(o: OrderRow, ctx: OrdersContext): OrderView {
   const placed = o.placedAt.getTime();
@@ -144,6 +144,7 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext): OrderView {
         reorderedAt: row.reorderedAt ?? null,
         reorderedQty: row.reorderedQty ?? null,
         listedDays: row.listedDays ?? null,
+        ebayActive: row.ebayActive ?? null,
       };
       verdictInputs.set(idx, vIn);
       const v = reorderVerdict(vIn);

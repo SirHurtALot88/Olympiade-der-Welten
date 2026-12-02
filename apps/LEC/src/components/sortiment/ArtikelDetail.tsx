@@ -390,8 +390,9 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
               reorderDue: !!row.reorderDue,
               reorderedAt: row.reorderedAt ?? null,
               reorderedQty: row.reorderedQty ?? null,
+              ebayActive: row.ebayActive ?? null,
             });
-            const word = { ja: "Ja", nein: "Nein", abwarten: "Abwarten", unklar: "Unklar" }[v.answer];
+            const word = { ja: "Ja", nein: "Nein", abwarten: "Abwarten", unklar: "Unklar", beendet: "Beendet" }[v.answer];
             const tone = v.answer === "ja" ? "good" : v.answer === "nein" ? "crit" : "warn";
             return (
               <div className="bd-kurz-card">
