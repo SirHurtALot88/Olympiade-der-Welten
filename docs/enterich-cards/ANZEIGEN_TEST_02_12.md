@@ -1,6 +1,13 @@
 # Anzeigen-Test: Deckel von 10 % auf 9 % (Start 02.12.2026)
 
-**Entscheidung (Chris, 02.12.2026):** Der Anzeigen-Deckel (dynamischer Anzeigentarif der Angebote, bisher 9 bis 10 %, de facto bei 10 %) wird **heute auf 9 %** gesenkt. Die Werte unten sind die Ausgangslage (Basis) für den späteren Vergleich. Sie stammen aus dem eBay Seller Hub, Stand 02.12.2026.
+**Entscheidung (Chris, 02.12.2026):** Der dynamische Anzeigentarif wird **heute** umgestellt, und zwar beide Stellschrauben zugleich:
+
+| | alle Anzeigen | Maximum |
+|---|---:|---:|
+| **alte Einstellung** (bis 02.12.2026) | **+1 %** | **10 %** |
+| **neue Einstellung** (ab 02.12.2026) | **+0 %** | **9 %** |
+
+Das heißt: Der Satz folgt weiter dem von eBay vorgeschlagenen Satz, aber ohne den Aufschlag von einem Punkt und mit dem Deckel bei 9 %. Hing ein Angebot bisher am Deckel von 10 %, zahlt es künftig höchstens 9 %. Lag der Vorschlag von eBay darunter, sinkt der Satz um den ganzen Aufschlag (1 Punkt). Der durchschnittliche Satz fällt dadurch um **mindestens einen Punkt**, wahrscheinlich etwas mehr als bei einem reinen Deckel. Die Basis (Durchschnitt 10,00 %) legt nahe, dass fast alle Angebote bisher am Deckel von 10 % hingen. Die Werte unten sind die Ausgangslage (Basis) für den späteren Vergleich. Sie stammen aus dem eBay Seller Hub, Stand 02.12.2026.
 
 **Anmerkung von Chris:** Die Conversion liegt zeitweise bei 4 %. Der ROAS hält sich mit den 10 % Anzeigensatz in der Regel bei etwa 10.
 
@@ -47,6 +54,7 @@ Woher die Impressions kamen:
 
 ## 4. Auswertung des Tests
 
+- **Zu notieren beim Start:** Welchen Durchschnittssatz die Kampagnen-Performance in der ersten Woche zeigt (Anzeigengebühren ÷ Umsatz). Erwartet wird etwa 9 % oder etwas darunter. Weicht er stärker ab, hängt das an den Angeboten, bei denen der Vorschlag von eBay unter dem Deckel lag.
 - **Zeitraum:** 4 Wochen ab 02.12.2026, also bis 30.12.2026 (Weihnachten und Jahreswechsel verzerren, deshalb Vorjahr und die Tage vor dem 24.12. getrennt ansehen).
 - **Kennzahlen, die wöchentlich zu notieren sind** (Seller Hub, Marketing, Kampagnen-Performance und Performance, Traffic prüfen): Verkaufte Stückzahl gesamt, Verkaufte Stückzahl über Anzeigen, Umsatz über Anzeigen, Anzeigengebühren, Klicks, Impressions (Anzeigen und organisch), ROAS, Konversionsrate.
 - **Entscheidungsregel:** Bleibt das Verkaufstempo über Anzeigen bei mindestens **98 % der Basis** (7,2 Stück je Tag, 72 € Umsatz je Tag), bleibt es bei 9 %. Danach 8 % für weitere vier Wochen testen. Fällt es darunter, zurück auf 10 %.
@@ -56,5 +64,5 @@ Woher die Impressions kamen:
 
 | Datum | Verkäufe gesamt | Verkäufe über Anzeigen | Umsatz Anzeigen | Anzeigengebühren | Klicks | Impressions Anzeigen | ROAS | Anmerkung |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
-| 02.12.2026 (Basis, 31 Tage) | 243 (30 Tage) | 228 | 2.275,38 € | 227,62 € | 3.649 | 3.724.583 (30 Tage) | 10,00 | Satz 10 %, Test startet mit 9 % |
+| 02.12.2026 (Basis, 31 Tage) | 243 (30 Tage) | 228 | 2.275,38 € | 227,62 € | 3.649 | 3.724.583 (30 Tage) | 10,00 | alte Einstellung: alle Anzeigen +1 %, Maximum 10 %; Test startet mit +0 % und 9 % |
 | | | | | | | | | |
