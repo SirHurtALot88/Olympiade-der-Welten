@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
-import { DEFAULT_ADJUSTMENTS, DEFAULT_SETTINGS, SEED_EUER } from "./defaults";
+import { DEFAULT_ADJUSTMENTS, DEFAULT_SETTINGS, NOV_VORLAEUFIG, SEED_EUER } from "./defaults";
 import { FACTOR_MAX, FACTOR_MIN, POSTEN, flatFactors, type Adjustment, type BudgetYear, type EuerMonat, type Factors, type Settings } from "./model";
 
 export const SZENARIO = "Basis";
@@ -19,6 +19,25 @@ export async function seedEuer(prisma: PrismaClient): Promise<void> {
   const key = new Set(have.map((h) => `${h.jahr}-${h.monat}`));
   const fresh = SEED_EUER.filter((e) => !key.has(`${e.jahr}-${e.monat}`));
   if (fresh.length) await prisma.euerMonat.createMany({ data: fresh });
+  await korrigiereNovember(prisma);
+}
+
+/**
+ * Einmalig: ein noch unveränderter vorläufiger November 2026 bekommt die echten Zahlen aus Lexoffice. Die nachgebuchten Rechnungen sind darin
+ * schon enthalten, deshalb wird die Dezember-Anpassung "Nachbuchung" im gespeicherten Szenario ausgeschaltet. Danach greift die Bedingung nicht mehr.
+ */
+export async function korrigiereNovember(prisma: PrismaClient): Promise<void> {
+  const nov = SEED_EUER.find((e) => e.jahr === 2026 && e.monat === 10);
+  if (!nov) return;
+  const cur = await prisma.euerMonat.findFirst({ where: { jahr: 2026, monat: 10 } });
+  if (!cur || cur.status !== "vorlaeufig" || cur.umsatz !== NOV_VORLAEUFIG.umsatz || cur.gebuehren !== NOV_VORLAEUFIG.gebuehren) return;
+  await prisma.euerMonat.update({ where: { id: cur.id }, data: { umsatz: nov.umsatz, gebuehren: nov.gebuehren } });
+  const sz = await prisma.forecastSzenario.findUnique({ where: { name: SZENARIO } });
+  const adj = cleanAdjustments(parse<unknown>(sz?.adjustments, null));
+  if (sz && adj?.some((a) => a.tag === "nach" && a.on)) {
+    const neu = adj.map((a) => (a.tag === "nach" && a.on ? { ...a, on: false } : a));
+    await prisma.forecastSzenario.update({ where: { name: SZENARIO }, data: { adjustments: JSON.stringify(neu) } });
+  }
 }
 
 function parse<T>(raw: string | null | undefined, fallback: T): T {

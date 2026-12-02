@@ -72,3 +72,13 @@ Daraus folgt:
 - **Einnahmen und Zeile 60 steigen und fallen gemeinsam.** Ein zu hoher Differenzbetrag bläht beide Seiten um denselben Betrag auf, das Ergebnis bleibt gleich. Verzerrt werden nur der Umsatz und die Gebührenquote.
 - **Prüfstein ist der eBay-Bericht des Monats.** November 2026: eBay-Kosten 635,00 € (Einnahmenbericht) bzw. 729,24 € inkl. Versand (Umsatzbericht), in Lexoffice stehen 1.322,64 €. Die Buchung vom 27.11. über 663,00 € (Beleg 2026-11 4) ist doppelt so groß wie die üblichen und noch ungeklärt: nachsehen, welche Rechnungen mit dieser Auszahlung (P.7864431325) verrechnet wurden.
 - Die Gebührenquote von 34 % (2025 und 2026) ist plausibel: eBay-eigene Quote etwa 30 % plus rund 4 % feste Kosten (Billbee, Lexware, Konto).
+
+### Auflösung November 2026 (Chris, 02.12.)
+
+Die Differenz von rund 593 € im November (Einnahmen und Zeile 60 je höher als mein vorläufiger Wert) sind die **nachgebuchten Rechnungen** (ca. 5xx €, geschätzt waren 548 € für 27 Bestellungen). Sie sind schon im November gelandet, nicht erst im Dezember. Umsatz und Gebühren sind dadurch beide höher, das Ergebnis bleibt gleich.
+
+Folgen im Forecast:
+
+- November 2026 trägt jetzt die Lexoffice-Zahlen: Umsatz 2.898,54 €, Zeile 60 1.427,31 €. Wareneinkauf (664,63 €) und Betriebskosten (271,64 €) bleiben vorläufig, bis die echten Zahlen da sind. Der Wareneinkauf passt dadurch noch nicht zum höheren Umsatz (Quote 22,9 % im November), die Benchmarks zur Wareneinkauf-Quote sind bis dahin verzerrt.
+- Die Dezember-Anpassung „Nachbuchung 27 Rechnungen“ (+548 € Umsatz und Gebühren) ist ausgeschaltet, sonst würde sie doppelt zählen. Das passiert einmalig beim ersten Laden (`korrigiereNovember` in `store.ts`), nur wenn der vorläufige November noch unverändert ist; von Hand geänderte Monate und Anpassungen bleiben unangetastet.
+- 2026 liegt damit bei 23.180,58 € (Januar bis November) plus Dezember 2.000 € = 25.180,58 € Umsatz.

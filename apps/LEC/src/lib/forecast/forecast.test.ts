@@ -5,7 +5,11 @@ import { adjusted, adjustmentEffect, budgetRows, buildModel, defaultBudget, flat
 import { buildWarnings } from "./warnings";
 import { leverBench } from "./benchmarks";
 
-const model = () => buildModel(SEED_EUER, DEFAULT_SETTINGS, DEFAULT_ADJUSTMENTS);
+/** Die Tests rechnen mit dem Stand vom 01.12. (vorläufiger November, Nachbuchung im Dezember); der aktuelle Stand wird unten geprüft. */
+const SEED_ALT = SEED_EUER.map((e) => (e.jahr === 2026 && e.monat === 10 ? { ...e, umsatz: 2304.9, gebuehren: 833.67 } : e));
+const ADJ_ALT = DEFAULT_ADJUSTMENTS.map((a) => (a.tag === "nach" ? { ...a, on: true } : a));
+
+const model = () => buildModel(SEED_ALT, DEFAULT_SETTINGS, ADJ_ALT);
 
 describe("Forecast-Modell", () => {
   it("Ist-Monate kommen unverändert aus der EÜR, Dezember 2026 ist Forecast", () => {
@@ -51,13 +55,13 @@ describe("Forecast-Modell", () => {
 
   it("Ist-Monate bleiben bei Anpassungen gesperrt", () => {
     const adj = [{ on: true, t: "Umsatz", mode: "pct", v: 50, from: "2026-01", to: "2026-12", note: "" }] as const;
-    const m = buildModel(SEED_EUER, DEFAULT_SETTINGS, [...adj]);
+    const m = buildModel(SEED_ALT, DEFAULT_SETTINGS, [...adj]);
     expect(m.rows[2026][0].U).toBeCloseTo(1354.49, 2);
     expect(m.rows[2026][11].U).toBeCloseTo(3000, 2);
   });
 
   it("Wirkung der Anpassungen zeigt die Differenz zu einem Lauf ohne", () => {
-    const e = adjustmentEffect(SEED_EUER, DEFAULT_SETTINGS, DEFAULT_ADJUSTMENTS);
+    const e = adjustmentEffect(SEED_ALT, DEFAULT_SETTINGS, ADJ_ALT);
     expect(e[2026].dU).toBeCloseTo(548, 2);
     expect(e[2026].dE).toBeCloseTo(0, 2);
     expect(e[2027].dE).toBeGreaterThan(0);
@@ -92,7 +96,7 @@ describe("Warnungen", () => {
 
   it("warnt bei knapper Luft über der Schwelle und wird rot darunter", () => {
     expect(w.find((a) => a.id === "schwelle")!.sev).toBe("warn");
-    const low = buildModel(SEED_EUER, { ...DEFAULT_SETTINGS, u26: 1000 }, []);
+    const low = buildModel(SEED_ALT, { ...DEFAULT_SETTINGS, u26: 1000 }, []);
     expect(buildWarnings(low, b, DEFAULT_SETTINGS, { vorlaeufig: [], abgeleitet: [] }).find((a) => a.id === "schwelle")!.sev).toBe("crit");
   });
 
@@ -110,10 +114,10 @@ describe("Prüfung der gespeicherten Werte", () => {
     expect(s.g27).toBe(DEFAULT_SETTINGS.g27);
   });
   it("cleanAdjustments lehnt falsche Posten, Monate und Arten ab", () => {
-    expect(cleanAdjustments(DEFAULT_ADJUSTMENTS)).toHaveLength(DEFAULT_ADJUSTMENTS.length);
-    expect(cleanAdjustments([{ ...DEFAULT_ADJUSTMENTS[0], t: "Sonstiges" }])).toBeNull();
-    expect(cleanAdjustments([{ ...DEFAULT_ADJUSTMENTS[0], from: "2026-13" }])).toBeNull();
-    expect(cleanAdjustments([{ ...DEFAULT_ADJUSTMENTS[0], mode: "x" }])).toBeNull();
+    expect(cleanAdjustments(ADJ_ALT)).toHaveLength(ADJ_ALT.length);
+    expect(cleanAdjustments([{ ...ADJ_ALT[0], t: "Sonstiges" }])).toBeNull();
+    expect(cleanAdjustments([{ ...ADJ_ALT[0], from: "2026-13" }])).toBeNull();
+    expect(cleanAdjustments([{ ...ADJ_ALT[0], mode: "x" }])).toBeNull();
     expect(cleanAdjustments("nope")).toBeNull();
   });
 });
@@ -135,10 +139,10 @@ describe("Monatsgewichtung und Glättung", () => {
   });
 
   it("ein hochgezogener Monat nimmt den anderen anteilig etwas weg, die Jahressumme bleibt", () => {
-    const m0 = buildModel(SEED_EUER, DEFAULT_SETTINGS, [], flatFactors());
+    const m0 = buildModel(SEED_ALT, DEFAULT_SETTINGS, [], flatFactors());
     const f = flatFactors();
     f[2027][0] = 1.3;
-    const m1 = buildModel(SEED_EUER, DEFAULT_SETTINGS, [], f);
+    const m1 = buildModel(SEED_ALT, DEFAULT_SETTINGS, [], f);
     expect(m1.rows[2027][0].U).toBeGreaterThan(m0.rows[2027][0].U);
     expect(m1.rows[2027][5].U).toBeLessThan(m0.rows[2027][5].U);
     expect(totals(m1.rows[2027]).U).toBeCloseTo(totals(m0.rows[2027]).U, 4);
@@ -149,8 +153,8 @@ describe("Monatsgewichtung und Glättung", () => {
   });
 
   it("Glättung hebt die schwachen ersten Monate an", () => {
-    const m0 = buildModel(SEED_EUER, DEFAULT_SETTINGS, [], flatFactors());
-    const m1 = buildModel(SEED_EUER, { ...DEFAULT_SETTINGS, gl27: 60 }, [], flatFactors());
+    const m0 = buildModel(SEED_ALT, DEFAULT_SETTINGS, [], flatFactors());
+    const m1 = buildModel(SEED_ALT, { ...DEFAULT_SETTINGS, gl27: 60 }, [], flatFactors());
     expect(m1.rows[2027][0].U).toBeGreaterThan(m0.rows[2027][0].U);
     expect(m1.rows[2027][4].U).toBeLessThan(m0.rows[2027][4].U);
   });
@@ -163,7 +167,7 @@ describe("Monatsgewichtung und Glättung", () => {
   });
 
   it("Anpassungen mit Tag bleiben beim Prüfen erhalten", () => {
-    const a = cleanAdjustments(DEFAULT_ADJUSTMENTS)!;
+    const a = cleanAdjustments(ADJ_ALT)!;
     expect(a.filter((x) => x.tag === "nach")).toHaveLength(2);
   });
 });
@@ -211,7 +215,7 @@ describe("Benchmarks zu den Hebeln", () => {
 
 describe("Muster bereinigen", () => {
   it("ersetzt Januar und September im Muster, Jahressumme bleibt", () => {
-    const euer = SEED_EUER;
+    const euer = SEED_ALT;
     const mit = buildModel(euer, { ...DEFAULT_SETTINGS, musterJan: 1800, musterSep: 2230 }, []);
     const ohne = buildModel(euer, { ...DEFAULT_SETTINGS, musterJan: 0, musterSep: 0 }, []);
     expect(mit.rows[2027][0].U).toBeGreaterThan(ohne.rows[2027][0].U);
@@ -220,5 +224,17 @@ describe("Muster bereinigen", () => {
     expect(aus.rows[2027].map((r) => r.U)).toEqual(ohne.rows[2027].map((r) => r.U));
     const t = (m: typeof mit) => m.rows[2027].reduce((a, r) => a + r.U, 0);
     expect(t(mit)).toBeCloseTo(t(ohne), 6);
+  });
+});
+
+
+describe("Stand 02.12.: November echt, Nachbuchung schon enthalten", () => {
+  it("November hat die Lexoffice-Zahlen, die Dezember-Nachbuchung ist aus", () => {
+    const nov = SEED_EUER.find((e) => e.jahr === 2026 && e.monat === 10)!;
+    expect(nov.umsatz).toBeCloseTo(2898.54, 2);
+    expect(nov.gebuehren).toBeCloseTo(1427.31, 2);
+    expect(DEFAULT_ADJUSTMENTS.filter((a) => a.tag === "nach").every((a) => !a.on)).toBe(true);
+    const m = buildModel(SEED_EUER, DEFAULT_SETTINGS, DEFAULT_ADJUSTMENTS);
+    expect(totals(m.rows[2026]).U).toBeCloseTo(23180.58 + 2000, 2);
   });
 });
