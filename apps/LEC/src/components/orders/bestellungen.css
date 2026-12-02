@@ -77,3 +77,12 @@ a.bst-btn { display: inline-block; text-decoration: none; }
 .bst-neg { color: var(--crit); }
 
 .bst-perday { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--muted, #9a94b0); }
+.bst-four { grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 900px) { .bst-four { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 640px) and (max-width: 899px) { .bst-four { grid-template-columns: repeat(2, 1fr); } }
+.bst-daysum > div[title] { cursor: help; }
+.bst-legend { font-size: 0.85rem; color: var(--muted); }
+.bst-legend summary { cursor: pointer; }
+.bst-legend ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.bst-legend b { color: var(--text, inherit); }
+.bst-kv.sub { color: var(--muted); font-size: 0.9em; }

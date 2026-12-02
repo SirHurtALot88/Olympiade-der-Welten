@@ -19,42 +19,63 @@ function href(tage: number): string {
   return t ? `/bestellungen?${t}` : "/bestellungen";
 }
 
-/**
- * Marge nach Fixkosten: Deckungsbeitrag minus Fixkosten der Tage (Fixkosten aus den Einstellungen, Jahr ÷ 365), geteilt durch den Umsatz.
- * Der Deckungsbeitrag zieht nur die direkten Kosten je Bestellung ab (Einkauf, eBay-Gebühr, Anzeigen, Porto, Verpackung).
- */
-function netMargin(revenue: number, db: number | null, days: number, fixedPerDay: number): number | null {
-  return db !== null && revenue > 0 ? (db - fixedPerDay * days) / revenue : null;
+/** Begriffe der Bestellseiten (Chris, 02.12.2026): dieselben Stufen wie im Sortiment (DB I, DB II, DB III). */
+const TIP = {
+  umsatz: "Umsatz: Verkaufspreis der Bestellungen (ohne Versand vom Käufer).",
+  roh: "Rohertrag (DB I) = Umsatz − Einkauf (EK der verkauften Karten). Nur Bestellungen mit EK.",
+  db: "Deckungsbeitrag (DB II) = Rohertrag − direkte Kosten je Bestellung: eBay-Gebühr, Anzeigen, Porto und Verpackung (Kostenmodell, geschätzt).",
+  gewinn: "Kalkulatorischer Gewinn (DB III) = Deckungsbeitrag − Fixkosten der Tage (Einstellungen: eBay-Shop-Abo, Billbee, Lexoffice, Verpackungslizenz, Sonstige; je Tag Jahr ÷ 365). Nicht drin: Abschreibungen, Steuern, Lagerbestand und nicht verkaufte Ware – die stehen in EÜR und Forecast.",
+} as const;
+
+function Tile({ label, tip, value, neg, sub }: { label: string; tip: string; value: string; neg?: boolean; sub?: (string | null)[] }) {
+  return (
+    <div title={tip}>
+      <span>{label}</span>
+      <b className={neg ? "neg" : undefined}>{value}</b>
+      {(sub ?? []).filter(Boolean).map((t) => <small key={t} className="bst-perday">{t}</small>)}
+    </div>
+  );
+}
+
+/** Kennzahlen eines Zeitraums: Rohertrag, Deckungsbeitrag, kalkulatorischer Gewinn (Fixkosten je Tag × Tage). */
+function figures(s: OrderSums, days: number, fixedPerDay: number) {
+  const ca = s.estimated ? "ca. " : "";
+  const q = (v: number | null) => (v !== null && s.revenue > 0 ? pct(v / s.revenue) : null);
+  const gewinn = s.profit !== null ? s.profit - fixedPerDay * days : null;
+  return { ca, q, gewinn };
 }
 
 function SumCard({ title, s, fixedPerDay }: { title: string; s: OrderSums & { days: number }; fixedPerDay: number }) {
-  const nm = netMargin(s.revenue, s.profit, s.days, fixedPerDay);
-  const perDay = (v: number) => <small className="bst-perday">Ø {eur(v / Math.max(1, s.days))} je Tag</small>;
+  const { ca, q, gewinn } = figures(s, s.days, fixedPerDay);
+  const perDay = (v: number | null) => (v !== null ? `Ø ${eur(v / Math.max(1, s.days))} je Tag` : null);
   return (
     <div className="bst-card bst-sumcard">
       <h3>
         {title}
-        <span className="bst-daycount"> · {s.count} {s.count === 1 ? "Bestellung" : "Bestellungen"}</span>
+        <span className="bst-daycount"> · {s.count} {s.count === 1 ? "Bestellung" : "Bestellungen"} · {s.days} {s.days === 1 ? "Tag" : "Tage"}</span>
       </h3>
-      <div className="bst-daysum">
-        <div>
-          <span>Umsatz</span>
-          <b>{eur(s.revenue)}</b>
-          {perDay(s.revenue)}
-        </div>
-        <div>
-          <span>Deckungsbeitrag</span>
-          <b className={s.profit !== null && s.profit < 0 ? "neg" : undefined}>{s.profit !== null ? `${s.estimated ? "ca. " : ""}${eur(s.profit)}` : "offen"}</b>
-          {s.profit !== null && perDay(s.profit)}
-        </div>
-        <div>
-          <span>DB-Quote</span>
-          <b>{s.margin !== null ? `${s.estimated ? "ca. " : ""}${pct(s.margin)}` : "–"}</b>
-          {nm !== null && <small className="bst-perday" title="Deckungsbeitrag minus anteilige Fixkosten (Einstellungen: eBay-Shop, Billbee, Lexoffice, Lizenz, Sonstige), geteilt durch den Umsatz">Marge nach Fixkosten {pct(nm)}</small>}
-        </div>
+      <div className="bst-daysum bst-four">
+        <Tile label="Umsatz" tip={TIP.umsatz} value={eur(s.revenue)} sub={[perDay(s.revenue)]} />
+        <Tile label="Rohertrag" tip={TIP.roh} value={s.gross !== null ? `${ca}${eur(s.gross)}` : "offen"} sub={[q(s.gross)]} />
+        <Tile label="Deckungsbeitrag" tip={TIP.db} value={s.profit !== null ? `${ca}${eur(s.profit)}` : "offen"} neg={s.profit !== null && s.profit < 0} sub={[q(s.profit), perDay(s.profit)]} />
+        <Tile label="Kalk. Gewinn" tip={TIP.gewinn} value={gewinn !== null ? `${ca}${eur(gewinn)}` : "offen"} neg={gewinn !== null && gewinn < 0} sub={[q(gewinn), perDay(gewinn)]} />
       </div>
-      {s.open > 0 && <div className="bst-dayopen">{s.open} ohne EK, nicht im Deckungsbeitrag.</div>}
+      {s.open > 0 && <div className="bst-dayopen">{s.open} ohne EK, nicht in Rohertrag, Deckungsbeitrag und Gewinn.</div>}
     </div>
+  );
+}
+
+function Legend({ fixedPerDay }: { fixedPerDay: number }) {
+  return (
+    <details className="bst-legend">
+      <summary>Was steckt in Rohertrag, Deckungsbeitrag und Gewinn?</summary>
+      <ul>
+        <li><b>Rohertrag (DB I)</b> = Umsatz − Einkauf.</li>
+        <li><b>Deckungsbeitrag (DB II)</b> = Rohertrag − eBay-Gebühr − Anzeigen − Porto und Verpackung (direkte Kosten je Bestellung, geschätzt).</li>
+        <li><b>Kalkulatorischer Gewinn (DB III)</b> = Deckungsbeitrag − Fixkosten ({eur(fixedPerDay * 30)} im Monat laut Einstellungen: eBay-Shop-Abo, Billbee, Lexoffice, Verpackungslizenz, Sonstige).</li>
+        <li>Nicht drin: Abschreibungen, Steuern, Ware, die gekauft, aber noch nicht verkauft ist. Deshalb liegt die EÜR darunter; der Abgleich kommt mit der EÜR-Sicht im Forecast.</li>
+      </ul>
+    </details>
   );
 }
 
@@ -70,7 +91,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const orders = all;
   const days = groupByDay(orders);
   return (
-    <AppShell title="Bestellungen" subtitle="Deckungsbeitrag und Sterne je Bestellung" topbarRight={<OrdersSyncButton />}>
+    <AppShell title="Bestellungen" subtitle="Rohertrag, Deckungsbeitrag und Gewinn je Bestellung" topbarRight={<OrdersSyncButton />}>
       <div className="bst">
         {all.length > 0 && (
           <>
@@ -78,6 +99,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <SumCard title="Diese Woche" s={sums.week} fixedPerDay={fixedPerDay} />
               <SumCard title="Dieser Monat" s={sums.month} fixedPerDay={fixedPerDay} />
             </div>
+            <Legend fixedPerDay={fixedPerDay} />
           </>
         )}
         {all.length === 0 && older === 0 ? (
@@ -93,25 +115,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     {dayLabel(d.key, now)}
                     <span className="bst-daycount">{d.count} {d.count === 1 ? "Bestellung" : "Bestellungen"}</span>
                   </div>
-                  <div className="bst-daysum">
-                    <div>
-                      <span>Umsatz</span>
-                      <b>{eur(d.revenue)}</b>
-                    </div>
-                    <div>
-                      <span>Deckungsbeitrag</span>
-                      <b className={d.profit !== null && d.profit < 0 ? "neg" : undefined}>{d.profit !== null ? `${d.estimated ? "ca. " : ""}${eur(d.profit)}` : "offen"}</b>
-                    </div>
-                    <div>
-                      <span>DB-Quote</span>
-                      <b>{d.margin !== null ? `${d.estimated ? "ca. " : ""}${pct(d.margin)}` : "–"}</b>
-                      {(() => {
-                        const nm = netMargin(d.revenue, d.profit, 1, fixedPerDay);
-                        return nm !== null ? <small className="bst-perday">Marge nach Fixkosten {pct(nm)}</small> : null;
-                      })()}
-                    </div>
-                  </div>
-                  {d.open > 0 && <div className="bst-dayopen">{d.open} Bestellung{d.open === 1 ? "" : "en"} ohne Deckungsbeitrag (EK fehlt), nicht in den Summen.</div>}
+                  {(() => {
+                    const { ca, q, gewinn } = figures(d, 1, fixedPerDay);
+                    return (
+                      <div className="bst-daysum">
+                        <Tile label="Umsatz" tip={TIP.umsatz} value={eur(d.revenue)} />
+                        <Tile label="Deckungsbeitrag" tip={TIP.db} value={d.profit !== null ? `${ca}${eur(d.profit)}` : "offen"} neg={d.profit !== null && d.profit < 0} sub={[q(d.profit)]} />
+                        <Tile label="Kalk. Gewinn" tip={TIP.gewinn} value={gewinn !== null ? `${ca}${eur(gewinn)}` : "offen"} neg={gewinn !== null && gewinn < 0} sub={[q(gewinn)]} />
+                      </div>
+                    );
+                  })()}
+                  {d.open > 0 && <div className="bst-dayopen">{d.open} Bestellung{d.open === 1 ? "" : "en"} ohne EK, nicht in Deckungsbeitrag und Gewinn.</div>}
                 </header>
                 <div className="bst-list">
                   {d.orders.map((o) => (
@@ -139,7 +153,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                       <span className="bst-sub">
                         {o.rating.units} Artikel · {eur(o.rating.revenue)}
                       </span>
-                      <span className="r bst-sub bst-num">{o.rating.profit !== null ? `${o.rating.ekEstimated ? "ca. " : ""}DB ${eur(o.rating.profit)}` : "DB offen"}</span>
+                      <span className="r bst-sub bst-num">{o.rating.profit !== null ? `${o.rating.ekEstimated ? "ca. " : ""}DB II ${eur(o.rating.profit)}` : "DB II offen"}</span>
                       <span className={`bst-todo ${o.todo.kind}`}>{o.todo.text}</span>
                     </Link>
                   ))}
@@ -154,7 +168,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           </Link>
         )}
         <p className="bst-foot">
-          Deckungsbeitrag (DB) = Verkauf − Einkauf − eBay-Gebühr − Anzeigen − Porto und Verpackung (direkte Kosten, Kostenmodell, geschätzt). DB-Quote = DB ÷ Umsatz. Marge nach Fixkosten zieht zusätzlich die Fixkosten aus den Einstellungen ab ({eur(fixedPerDay * 30)} im Monat); Steuern und Abschreibungen stecken erst im Forecast.
+          Rohertrag (DB I) = Verkauf − Einkauf. Deckungsbeitrag (DB II) = Rohertrag − eBay-Gebühr − Anzeigen − Porto und Verpackung (Kostenmodell, geschätzt). Kalkulatorischer Gewinn (DB III) = Deckungsbeitrag − Fixkosten ({eur(fixedPerDay * 30)} im Monat laut Einstellungen).
           {promo ? ` eBay-Gebührenaktion ${(promo.rate * 100).toFixed(1).replace(".", ",")} % + ${eur(promo.fixedPerOrder)}${promo.until ? ` bis ${promo.until}` : ""}.` : " Normale eBay-Gebühren."}
         </p>
       </div>
