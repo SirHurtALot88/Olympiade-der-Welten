@@ -90,3 +90,7 @@ Die Auszahlung P.7864431325 vom 27.11.2026 hat 51 Zuordnungen, darunter viele Re
 - August 2026 laut Lexoffice: Einnahmen 2.337,77 €, Zeile 60 781,62 €. eBay selbst weist für August „Betrag inkl. Kosten“ 2.694,56 € und Kosten 765,79 € aus (Einnahmen-Lücke rund 357 €).
 - Das ist eine **Verschiebung zwischen Monaten**, die Jahressumme 2026 bleibt gleich. Die Monatswerte August (zu niedrig) und November (zu hoch) sind für das Monatsmuster 2027/2028 mit Vorsicht zu lesen.
 - **Telefon steht in EÜR-Zeile 43** (Telekommunikation), im August 44,99 €, nicht in Zeile 60. Eine Telefon-Ersparnis 2027 gehört deshalb zu den Betriebskosten.
+
+### Telefon ab April 2027 (Chris, 02.12.)
+
+Das Telefon kostet ab April 2027 nur noch **11,99 €** statt 44,99 € je Monat (Zeile 43, Betriebskosten). Im Forecast als Anpassung „Telefon günstiger“ (Fixkosten −33 € je Monat von 2027-04 bis 2028-12): Ersparnis 297 € in 2027, 396 € in 2028. Die Anpassung wird einmalig ins gespeicherte Szenario übernommen (zusammen mit der November-Korrektur) und lässt sich in den Schnell-Anpassungen ausschalten.

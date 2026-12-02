@@ -1,5 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { DEFAULT_ADJUSTMENTS, DEFAULT_SETTINGS, NOV_VORLAEUFIG, SEED_EUER } from "./defaults";
+
+const TELEFON = DEFAULT_ADJUSTMENTS.find((a) => a.tag === "telefon")!;
 import { FACTOR_MAX, FACTOR_MIN, POSTEN, flatFactors, type Adjustment, type BudgetYear, type EuerMonat, type Factors, type Settings } from "./model";
 
 export const SZENARIO = "Basis";
@@ -24,7 +26,7 @@ export async function seedEuer(prisma: PrismaClient): Promise<void> {
 
 /**
  * Einmalig: ein noch unveränderter vorläufiger November 2026 bekommt die echten Zahlen aus Lexoffice. Die nachgebuchten Rechnungen sind darin
- * schon enthalten, deshalb wird die Dezember-Anpassung "Nachbuchung" im gespeicherten Szenario ausgeschaltet. Danach greift die Bedingung nicht mehr.
+ * schon enthalten, deshalb wird die Dezember-Anpassung "Nachbuchung" im gespeicherten Szenario ausgeschaltet und die Telefon-Anpassung ergänzt. Danach greift die Bedingung nicht mehr.
  */
 export async function korrigiereNovember(prisma: PrismaClient): Promise<void> {
   const nov = SEED_EUER.find((e) => e.jahr === 2026 && e.monat === 10);
@@ -34,8 +36,10 @@ export async function korrigiereNovember(prisma: PrismaClient): Promise<void> {
   await prisma.euerMonat.update({ where: { id: cur.id }, data: { umsatz: nov.umsatz, gebuehren: nov.gebuehren } });
   const sz = await prisma.forecastSzenario.findUnique({ where: { name: SZENARIO } });
   const adj = cleanAdjustments(parse<unknown>(sz?.adjustments, null));
-  if (sz && adj?.some((a) => a.tag === "nach" && a.on)) {
+  if (sz && adj) {
+    // Gleichzeitig einmalig: Telefon ab April 2027 günstiger (Chris, 02.12.), falls noch nicht im gespeicherten Szenario.
     const neu = adj.map((a) => (a.tag === "nach" && a.on ? { ...a, on: false } : a));
+    if (!neu.some((a) => a.tag === "telefon")) neu.push({ ...TELEFON });
     await prisma.forecastSzenario.update({ where: { name: SZENARIO }, data: { adjustments: JSON.stringify(neu) } });
   }
 }

@@ -28,6 +28,7 @@ export const DEFAULT_ADJUSTMENTS: Adjustment[] = [
   { on: false, tag: "nach", t: "Umsatz", mode: "abs", v: 548, from: "2026-12", to: "2026-12", note: "27 Bestellungen ohne Rechnung nachbuchen (Umsatz und Gebühren +548). Schon im November gebucht, deshalb aus." },
   { on: false, tag: "nach", t: "Gebühren/Übrige", mode: "abs", v: 548, from: "2026-12", to: "2026-12", note: "Gebühren zu den nachgebuchten Rechnungen" },
   { on: true, tag: "einkauf", t: "Wareneinkauf", mode: "pct", v: -3, from: "2027-01", to: "2028-12", note: "Einkauf verbessern (Ziel −2 bis −3 %)" },
+  { on: true, tag: "telefon", t: "Fixkosten", mode: "abs", v: -33, from: "2027-04", to: "2028-12", note: "Telefon ab April 2027 günstiger: 44,99 € auf 11,99 € je Monat (Zeile 43)" },
   { on: false, tag: "urlaub", t: "Umsatz", mode: "pct", v: -45, from: "2026-12", to: "2026-12", note: "Urlaub im Dezember (zwei Wochen)" },
   { on: false, tag: "sale", t: "Umsatz", mode: "pct", v: 15, from: "2027-06", to: "2027-08", note: "Aktion im Sommer 2027" },
   { on: false, tag: "preis", t: "Umsatz", mode: "pct", v: 3, from: "2027-01", to: "2028-12", note: "Preise +3 %" },
@@ -37,6 +38,7 @@ export const DEFAULT_ADJUSTMENTS: Adjustment[] = [
 export const QUICK_TILES: { tag: string; title: string; desc: string }[] = [
   { tag: "nach", title: "Nachbuchung 27 Rechnungen", desc: "Dezember: Umsatz und Gebühren je +548 € (schon im November gebucht)" },
   { tag: "einkauf", title: "Einkauf −3 %", desc: "Wareneinkauf 2027 und 2028 um 3 % günstiger" },
+  { tag: "telefon", title: "Telefon günstiger", desc: "Ab April 2027 −33 € je Monat (44,99 € → 11,99 €)" },
   { tag: "urlaub", title: "Urlaub Dezember", desc: "Dezember-Umsatz −45 % (zwei Wochen)" },
   { tag: "sale", title: "Aktion Sommer", desc: "Juni bis August 2027: Umsatz +15 %" },
   { tag: "preis", title: "Preise +3 %", desc: "Ab 2027 Umsatz +3 %" },

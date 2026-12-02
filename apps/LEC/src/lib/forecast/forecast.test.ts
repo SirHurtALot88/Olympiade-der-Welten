@@ -238,3 +238,14 @@ describe("Stand 02.12.: November echt, Nachbuchung schon enthalten", () => {
     expect(totals(m.rows[2026]).U).toBeCloseTo(23180.58 + 2000, 2);
   });
 });
+
+describe("Telefon ab April 2027", () => {
+  it("spart 33 € je Monat: 297 € in 2027 (9 Monate), 396 € in 2028", () => {
+    const tel = DEFAULT_ADJUSTMENTS.filter((a) => a.tag === "telefon");
+    expect(tel).toHaveLength(1);
+    const mit = buildModel(SEED_EUER, DEFAULT_SETTINGS, tel);
+    const ohne = buildModel(SEED_EUER, DEFAULT_SETTINGS, []);
+    expect(totals(ohne.rows[2027]).R - totals(mit.rows[2027]).R).toBeCloseTo(297, 2);
+    expect(totals(ohne.rows[2028]).R - totals(mit.rows[2028]).R).toBeCloseTo(396, 2);
+  });
+});
