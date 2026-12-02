@@ -169,10 +169,22 @@ export function patternBase(baseU: number[], s: Pick<Settings, "musterJan" | "mu
   return baseU.map((u, m) => (m === 0 && s.musterJan > 0 ? s.musterJan : m === 8 && s.musterSep > 0 ? s.musterSep : u));
 }
 
-export function buildModel(euer: EuerMonat[], s: Settings, adj: Adjustment[], factors: Factors = flatFactors()): Model {
+/**
+ * Ein vorläufiger Ist-Wert des LAUFENDEN Monats ist ein Zwischenstand: Umsatz, Wareneinkauf und Gebühren werden auf den ganzen Monat
+ * hochgerechnet (Tage im Monat ÷ Tage bisher), die Betriebskosten bleiben (fallen nicht gleichmäßig an). Andere Monate bleiben, wie sie sind.
+ */
+export function hochrechnen(e: EuerMonat, now: Date | null): EuerMonat {
+  if (!now || e.status !== "vorlaeufig" || e.jahr !== now.getFullYear() || e.monat !== now.getMonth()) return e;
+  const tage = new Date(e.jahr, e.monat + 1, 0).getDate();
+  const f = tage / Math.max(1, now.getDate());
+  if (f <= 1) return e;
+  return { ...e, umsatz: e.umsatz * f, wareneinkauf: e.wareneinkauf * f, gebuehren: e.gebuehren * f };
+}
+
+export function buildModel(euer: EuerMonat[], s: Settings, adj: Adjustment[], factors: Factors = flatFactors(), now: Date | null = null): Model {
   const by = (y: number) => {
     const map = new Map<number, EuerMonat>();
-    for (const e of euer) if (e.jahr === y) map.set(e.monat, e);
+    for (const e0 of euer) if (e0.jahr === y) map.set(e0.monat, hochrechnen(e0, now));
     return map;
   };
   const e26 = by(2026);
@@ -256,9 +268,9 @@ export function freezeBudget(rows: Row[]): BudgetYear {
 }
 
 /** Wirkung der aktiven Anpassungen: Differenz zu einem Lauf ohne Anpassungen, je Jahr. */
-export function adjustmentEffect(euer: EuerMonat[], s: Settings, adj: Adjustment[], factors: Factors = flatFactors()): Record<Year, { dU: number; dE: number; E: number }> {
-  const withAdj = buildModel(euer, s, adj, factors);
-  const without = buildModel(euer, s, [], factors);
+export function adjustmentEffect(euer: EuerMonat[], s: Settings, adj: Adjustment[], factors: Factors = flatFactors(), now: Date | null = null): Record<Year, { dU: number; dE: number; E: number }> {
+  const withAdj = buildModel(euer, s, adj, factors, now);
+  const without = buildModel(euer, s, [], factors, now);
   const out = {} as Record<Year, { dU: number; dE: number; E: number }>;
   for (const y of YEARS) {
     const a = totals(withAdj.rows[y]);

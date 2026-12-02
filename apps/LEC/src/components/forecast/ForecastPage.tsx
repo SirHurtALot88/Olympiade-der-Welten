@@ -179,11 +179,11 @@ export function ForecastPage({ data }: { data: ForecastData }) {
     return () => clearTimeout(t);
   }, [settings, adj, fak]);
 
-  const model = useMemo(() => buildModel(data.euer, settings, adj, fak), [data.euer, settings, adj, fak]);
-  const baseModel = useMemo(() => buildModel(data.euer, start.settings, start.adj, start.fak), [data.euer, start]);
+  const model = useMemo(() => buildModel(data.euer, settings, adj, fak, new Date()), [data.euer, settings, adj, fak]);
+  const baseModel = useMemo(() => buildModel(data.euer, start.settings, start.adj, start.fak, new Date()), [data.euer, start]);
   const bud = useMemo(() => budget ?? defaultBudget(model.py[2026], settings.ziel26, model.baseFix), [budget, model, settings.ziel26]);
   const plan = useMemo(() => budgetRows(bud), [bud]);
-  const effect = useMemo(() => adjustmentEffect(data.euer, settings, adj, fak), [data.euer, settings, adj, fak]);
+  const effect = useMemo(() => adjustmentEffect(data.euer, settings, adj, fak, new Date()), [data.euer, settings, adj, fak]);
   const quality = useMemo(() => {
     const name = (e: { jahr: number; monat: number }) => `${MONTHS[e.monat]} ${e.jahr}`;
     return { vorlaeufig: data.euer.filter((e) => e.status === "vorlaeufig").map(name), abgeleitet: data.euer.filter((e) => e.status === "abgeleitet").map(name) };
@@ -204,7 +204,7 @@ export function ForecastPage({ data }: { data: ForecastData }) {
   const setNum = (k: keyof Settings, v: number) => setSettings((s) => ({ ...s, [k]: r2(v) }));
   const stepLever = (l: Lever, dir: 1 | -1) => setNum(l.key, Math.min(l.max, Math.max(l.min, settings[l.key] + dir * l.step)));
   const stepEffect = (l: Lever): number => {
-    const up = buildModel(data.euer, { ...settings, [l.key]: settings[l.key] + l.step }, adj, fak);
+    const up = buildModel(data.euer, { ...settings, [l.key]: settings[l.key] + l.step }, adj, fak, new Date());
     return totals(up.rows[year]).E - T.E;
   };
   const patchAdj = (i: number, p: Partial<Adjustment>) => setAdj((a) => a.map((x, n) => (n === i ? { ...x, ...p } : x)));
@@ -349,16 +349,21 @@ export function ForecastPage({ data }: { data: ForecastData }) {
             })}
             <details className="more">
               <summary>Mehr Hebel (Steuer, Nebenkosten, Aktion)</summary>
-              {MORE.map((l) => (
-                <div key={l.key} className="lever">
-                  <div className="nm">{l.label}</div>
-                  <div className="step">
-                    <button type="button" aria-label={`${l.label} weniger`} onClick={() => stepLever(l, -1)}>−</button>
-                    <output>{l.fmt(settings[l.key])}</output>
-                    <button type="button" aria-label={`${l.label} mehr`} onClick={() => stepLever(l, 1)}>+</button>
+              {MORE.map((l) => {
+                // Aktionsmonate kommen aus dem Aktionsende in den Einstellungen (eine Quelle mit den Bestellungen), Regler nur ohne Enddatum.
+                const fest = l.key === "aktionM" && data.aktionMAusEinstellung !== null;
+                return (
+                  <div key={l.key} className="lever">
+                    <div className="nm">{l.label}</div>
+                    <div className="step">
+                      <button type="button" aria-label={`${l.label} weniger`} disabled={fest} onClick={() => stepLever(l, -1)}>−</button>
+                      <output>{l.fmt(settings[l.key])}</output>
+                      <button type="button" aria-label={`${l.label} mehr`} disabled={fest} onClick={() => stepLever(l, 1)}>+</button>
+                    </div>
+                    {fest && <div className="benchnote">aus dem Aktionsende in den Einstellungen (Karte „eBay-Gebühren: Aktion und Anzeigen“)</div>}
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </details>
             <div className="btnrow">
               <button type="button" className="btn" disabled={!changed} onClick={discard}>Änderungen verwerfen</button>

@@ -281,3 +281,24 @@ describe("Mid-Fall als Vorgabe (02.12.)", () => {
     expect(t.E).toBeCloseTo(3333, -1);
   });
 });
+
+describe("Review F2/F3", () => {
+  it("F3: vorläufiger laufender Monat wird auf den ganzen Monat hochgerechnet, andere Monate nicht", async () => {
+    const { hochrechnen } = await import("./model");
+    const e = { jahr: 2026, monat: 11, umsatz: 1000, wareneinkauf: 300, gebuehren: 200, betriebskosten: 100, status: "vorlaeufig" };
+    const h = hochrechnen(e, new Date(2026, 11, 10));
+    expect(h.umsatz).toBeCloseTo(3100);
+    expect(h.wareneinkauf).toBeCloseTo(930);
+    expect(h.betriebskosten).toBe(100);
+    expect(hochrechnen({ ...e, status: "ist" }, new Date(2026, 11, 10)).umsatz).toBe(1000);
+    expect(hochrechnen(e, new Date(2027, 0, 5)).umsatz).toBe(1000);
+    expect(hochrechnen(e, null).umsatz).toBe(1000);
+  });
+  it("F2: Aktionsmonate 2027 aus dem Aktionsende", async () => {
+    const { aktionMonate2027 } = await import("./store");
+    expect(aktionMonate2027(null)).toBe(0);
+    expect(aktionMonate2027({ rate: 0.049, fixedPerOrder: 0.1, until: null })).toBeNull();
+    expect(aktionMonate2027({ rate: 0.049, fixedPerOrder: 0.1, until: "2027-03-31" })).toBe(3);
+    expect(aktionMonate2027({ rate: 0.049, fixedPerOrder: 0.1, until: "2026-12-31" })).toBe(0);
+  });
+});

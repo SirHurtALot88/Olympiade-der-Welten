@@ -1,4 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
+import { loadEbayPromo } from "../orders/ebayPromo";
+import type { EbayPromo } from "../orders/rating";
 import { DEFAULT_ADJUSTMENTS, DEFAULT_SETTINGS, MID_FALL, NOV_VORLAEUFIG, SEED_EUER } from "./defaults";
 
 const TELEFON = DEFAULT_ADJUSTMENTS.find((a) => a.tag === "telefon")!;
@@ -6,11 +8,26 @@ import { FACTOR_MAX, FACTOR_MIN, POSTEN, flatFactors, type Adjustment, type Budg
 
 export const SZENARIO = "Basis";
 
+/**
+ * Aktionsmonate 2027 aus dem Aktionsende in den Einstellungen (Bestellungen), damit der Forecast nicht mit einem eigenen Wert danebenliegt
+ * (Review F2). null = kein Enddatum bekannt (dann gilt der Regler im Forecast), 0 = Aktion aus oder vor 2027 beendet.
+ */
+export function aktionMonate2027(promo: EbayPromo | null): number | null {
+  if (promo === null) return 0;
+  if (!promo.until) return null;
+  const [y, m] = promo.until.split("-").map(Number);
+  if (y < 2027) return 0;
+  if (y > 2027) return 12;
+  return m;
+}
+
 export interface ForecastData {
   euer: (EuerMonat & { notiz: string | null })[];
   settings: Settings;
   adjustments: Adjustment[];
   budget: BudgetYear | null;
+  /** Aktionsmonate 2027 aus den Einstellungen (Aktionsende), null = Regler gilt. */
+  aktionMAusEinstellung: number | null;
   /** Gewichtung der Monate 2027 und 2028 (1 = unverändert). */
   faktoren: Factors;
 }
@@ -88,10 +105,14 @@ export async function loadForecast(prisma: PrismaClient): Promise<ForecastData> 
   await seedEuer(prisma);
   const [euer, sz] = await Promise.all([prisma.euerMonat.findMany({ orderBy: [{ jahr: "asc" }, { monat: "asc" }] }), prisma.forecastSzenario.findUnique({ where: { name: SZENARIO } })]);
   const settingsRaw = parse<Record<string, unknown> | null>(sz?.settings, null);
+  const aktionMAusEinstellung = aktionMonate2027(await loadEbayPromo(prisma));
+  const settings = cleanSettings(parse<unknown>(sz?.settings, null));
+  if (aktionMAusEinstellung !== null) settings.aktionM = aktionMAusEinstellung;
   return {
+    aktionMAusEinstellung,
     faktoren: cleanFactors(settingsRaw?.faktoren) ?? flatFactors(),
     euer: euer.map((e) => ({ jahr: e.jahr, monat: e.monat, umsatz: e.umsatz, wareneinkauf: e.wareneinkauf, gebuehren: e.gebuehren, betriebskosten: e.betriebskosten, status: e.status, notiz: e.notiz })),
-    settings: cleanSettings(parse<unknown>(sz?.settings, null)),
+    settings,
     adjustments: cleanAdjustments(parse<unknown>(sz?.adjustments, null)) ?? DEFAULT_ADJUSTMENTS,
     budget: parse<BudgetYear | null>(sz?.budget, null),
   };
