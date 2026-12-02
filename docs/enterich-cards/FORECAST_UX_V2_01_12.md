@@ -43,4 +43,4 @@ Umsatz 2023 und 2024 stehen als Konstanten in `HIST_UMSATZ` (Quelle `STEUER_UND_
 
 ## Muster bereinigen (02.12.)
 
-Das Monatsmuster für 2027 und 2028 kommt aus 2026. Der Januar 2026 (1.354 €) war schwach, im September (1.499 €) waren zwei Wochen Urlaub. Beide Monate ersetzt das Muster jetzt durch einstellbare Normalwerte (`musterJan` 1.800 €, `musterSep` 2.230 € = Mittel aus August und Oktober; 0 = echter Wert). Die Jahressumme bleibt gleich, die anderen Monate gleichen anteilig aus. Wirkung 2027: Januar 1.482 → 1.879 €, September 1.640 → 2.328 €. Die 2026er Ist-Zahlen bleiben unverändert.
+Das Monatsmuster für 2027 und 2028 kommt aus 2026. Der Januar 2026 (1.354 €) war schwach, im September (1.499 €) waren zwei Wochen Urlaub. Beide Monate ersetzt das Muster jetzt durch einstellbare Normalwerte (`musterJan`, `musterSep`; Standard 0 = echter Wert, also unverändert. Vorschlag: Januar 1.800 €, September 2.230 € = Mittel aus August und Oktober). Die Jahressumme bleibt gleich, die anderen Monate gleichen anteilig aus. Wirkung 2027 mit diesem Vorschlag: Januar 1.482 → 1.879 €, September 1.640 → 2.328 €. Die 2026er Ist-Zahlen bleiben unverändert.

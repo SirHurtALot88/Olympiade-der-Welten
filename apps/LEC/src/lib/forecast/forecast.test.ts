@@ -212,10 +212,12 @@ describe("Benchmarks zu den Hebeln", () => {
 describe("Muster bereinigen", () => {
   it("ersetzt Januar und September im Muster, Jahressumme bleibt", () => {
     const euer = SEED_EUER;
-    const mit = buildModel(euer, { ...DEFAULT_SETTINGS }, []);
+    const mit = buildModel(euer, { ...DEFAULT_SETTINGS, musterJan: 1800, musterSep: 2230 }, []);
     const ohne = buildModel(euer, { ...DEFAULT_SETTINGS, musterJan: 0, musterSep: 0 }, []);
     expect(mit.rows[2027][0].U).toBeGreaterThan(ohne.rows[2027][0].U);
     expect(mit.rows[2027][8].U).toBeGreaterThan(ohne.rows[2027][8].U);
+    const aus = buildModel(euer, { ...DEFAULT_SETTINGS }, []);
+    expect(aus.rows[2027].map((r) => r.U)).toEqual(ohne.rows[2027].map((r) => r.U));
     const t = (m: typeof mit) => m.rows[2027].reduce((a, r) => a + r.U, 0);
     expect(t(mit)).toBeCloseTo(t(ohne), 6);
   });
