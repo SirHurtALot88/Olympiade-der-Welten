@@ -82,3 +82,11 @@ Folgen im Forecast:
 - November 2026 trägt jetzt die Lexoffice-Zahlen: Umsatz 2.898,54 €, Zeile 60 1.427,31 €. Wareneinkauf (664,63 €) und Betriebskosten (271,64 €) bleiben vorläufig, bis die echten Zahlen da sind. Der Wareneinkauf passt dadurch noch nicht zum höheren Umsatz (Quote 22,9 % im November), die Benchmarks zur Wareneinkauf-Quote sind bis dahin verzerrt.
 - Die Dezember-Anpassung „Nachbuchung 27 Rechnungen“ (+548 € Umsatz und Gebühren) ist ausgeschaltet, sonst würde sie doppelt zählen. Das passiert einmalig beim ersten Laden (`korrigiereNovember` in `store.ts`), nur wenn der vorläufige November noch unverändert ist; von Hand geänderte Monate und Anpassungen bleiben unangetastet.
 - 2026 liegt damit bei 23.180,58 € (Januar bis November) plus Dezember 2.000 € = 25.180,58 € Umsatz.
+
+### Monatsverschiebung August → November (Chris, 02.12.)
+
+Die Auszahlung P.7864431325 vom 27.11.2026 hat 51 Zuordnungen, darunter viele Rechnungen mit Bestelldatum im **August** (Beispiel: Rechnung 2026-3374, Bestelldatum 21.08., Rechnungsdatum 23.11.). Sie wurden erst im November erstellt und gegen die Auszahlung gebucht. Deshalb steht dort im November zu viel Umsatz und Gebühr, und im **August fehlen Umsatz und Gebühren zum Teil**.
+
+- August 2026 laut Lexoffice: Einnahmen 2.337,77 €, Zeile 60 781,62 €. eBay selbst weist für August „Betrag inkl. Kosten“ 2.694,56 € und Kosten 765,79 € aus (Einnahmen-Lücke rund 357 €).
+- Das ist eine **Verschiebung zwischen Monaten**, die Jahressumme 2026 bleibt gleich. Die Monatswerte August (zu niedrig) und November (zu hoch) sind für das Monatsmuster 2027/2028 mit Vorsicht zu lesen.
+- **Telefon steht in EÜR-Zeile 43** (Telekommunikation), im August 44,99 €, nicht in Zeile 60. Eine Telefon-Ersparnis 2027 gehört deshalb zu den Betriebskosten.
