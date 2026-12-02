@@ -19,7 +19,16 @@ function href(tage: number): string {
   return t ? `/bestellungen?${t}` : "/bestellungen";
 }
 
-function SumCard({ title, s }: { title: string; s: OrderSums & { days: number } }) {
+/**
+ * Marge nach Fixkosten: Deckungsbeitrag minus Fixkosten der Tage (Fixkosten aus den Einstellungen, Jahr ÷ 365), geteilt durch den Umsatz.
+ * Der Deckungsbeitrag zieht nur die direkten Kosten je Bestellung ab (Einkauf, eBay-Gebühr, Anzeigen, Porto, Verpackung).
+ */
+function netMargin(revenue: number, db: number | null, days: number, fixedPerDay: number): number | null {
+  return db !== null && revenue > 0 ? (db - fixedPerDay * days) / revenue : null;
+}
+
+function SumCard({ title, s, fixedPerDay }: { title: string; s: OrderSums & { days: number }; fixedPerDay: number }) {
+  const nm = netMargin(s.revenue, s.profit, s.days, fixedPerDay);
   const perDay = (v: number) => <small className="bst-perday">Ø {eur(v / Math.max(1, s.days))} je Tag</small>;
   return (
     <div className="bst-card bst-sumcard">
@@ -34,16 +43,17 @@ function SumCard({ title, s }: { title: string; s: OrderSums & { days: number } 
           {perDay(s.revenue)}
         </div>
         <div>
-          <span>Gewinn</span>
+          <span>Deckungsbeitrag</span>
           <b className={s.profit !== null && s.profit < 0 ? "neg" : undefined}>{s.profit !== null ? `${s.estimated ? "ca. " : ""}${eur(s.profit)}` : "offen"}</b>
           {s.profit !== null && perDay(s.profit)}
         </div>
         <div>
-          <span>Marge</span>
+          <span>DB-Quote</span>
           <b>{s.margin !== null ? `${s.estimated ? "ca. " : ""}${pct(s.margin)}` : "–"}</b>
+          {nm !== null && <small className="bst-perday" title="Deckungsbeitrag minus anteilige Fixkosten (Einstellungen: eBay-Shop, Billbee, Lexoffice, Lizenz, Sonstige), geteilt durch den Umsatz">Marge nach Fixkosten {pct(nm)}</small>}
         </div>
       </div>
-      {s.open > 0 && <div className="bst-dayopen">{s.open} ohne EK, nicht in Gewinn und Marge.</div>}
+      {s.open > 0 && <div className="bst-dayopen">{s.open} ohne EK, nicht im Deckungsbeitrag.</div>}
     </div>
   );
 }
@@ -55,16 +65,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const promo = ctx.promo;
   const now = new Date();
   const sums = periodSums(all, now);
+  const cs = ctx.settings;
+  const fixedPerDay = (cs.fixedYearlyEbayShop + cs.fixedYearlyBillbee + cs.fixedYearlyLexoffice + cs.fixedYearlyPackagingLicense + cs.fixedYearlyOther) / 365;
   const orders = all;
   const days = groupByDay(orders);
   return (
-    <AppShell title="Bestellungen" subtitle="Gewinn und Sterne je Bestellung" topbarRight={<OrdersSyncButton />}>
+    <AppShell title="Bestellungen" subtitle="Deckungsbeitrag und Sterne je Bestellung" topbarRight={<OrdersSyncButton />}>
       <div className="bst">
         {all.length > 0 && (
           <>
             <div className="bst-sums">
-              <SumCard title="Diese Woche" s={sums.week} />
-              <SumCard title="Dieser Monat" s={sums.month} />
+              <SumCard title="Diese Woche" s={sums.week} fixedPerDay={fixedPerDay} />
+              <SumCard title="Dieser Monat" s={sums.month} fixedPerDay={fixedPerDay} />
             </div>
           </>
         )}
@@ -87,15 +99,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                       <b>{eur(d.revenue)}</b>
                     </div>
                     <div>
-                      <span>Gewinn</span>
+                      <span>Deckungsbeitrag</span>
                       <b className={d.profit !== null && d.profit < 0 ? "neg" : undefined}>{d.profit !== null ? `${d.estimated ? "ca. " : ""}${eur(d.profit)}` : "offen"}</b>
                     </div>
                     <div>
-                      <span>Marge</span>
+                      <span>DB-Quote</span>
                       <b>{d.margin !== null ? `${d.estimated ? "ca. " : ""}${pct(d.margin)}` : "–"}</b>
+                      {(() => {
+                        const nm = netMargin(d.revenue, d.profit, 1, fixedPerDay);
+                        return nm !== null ? <small className="bst-perday">Marge nach Fixkosten {pct(nm)}</small> : null;
+                      })()}
                     </div>
                   </div>
-                  {d.open > 0 && <div className="bst-dayopen">{d.open} Bestellung{d.open === 1 ? "" : "en"} ohne Gewinn (EK fehlt), nicht in Gewinn und Marge.</div>}
+                  {d.open > 0 && <div className="bst-dayopen">{d.open} Bestellung{d.open === 1 ? "" : "en"} ohne Deckungsbeitrag (EK fehlt), nicht in den Summen.</div>}
                 </header>
                 <div className="bst-list">
                   {d.orders.map((o) => (
@@ -123,7 +139,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                       <span className="bst-sub">
                         {o.rating.units} Artikel · {eur(o.rating.revenue)}
                       </span>
-                      <span className="r bst-sub bst-num">{o.rating.profit !== null ? `${o.rating.ekEstimated ? "ca. " : ""}Gewinn ${eur(o.rating.profit)}` : "Gewinn offen"}</span>
+                      <span className="r bst-sub bst-num">{o.rating.profit !== null ? `${o.rating.ekEstimated ? "ca. " : ""}DB ${eur(o.rating.profit)}` : "DB offen"}</span>
                       <span className={`bst-todo ${o.todo.kind}`}>{o.todo.text}</span>
                     </Link>
                   ))}
@@ -138,7 +154,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           </Link>
         )}
         <p className="bst-foot">
-          Gewinn = Verkauf − Einkauf − eBay-Gebühr − Porto und Verpackung (Kostenmodell, geschätzt).
+          Deckungsbeitrag (DB) = Verkauf − Einkauf − eBay-Gebühr − Anzeigen − Porto und Verpackung (direkte Kosten, Kostenmodell, geschätzt). DB-Quote = DB ÷ Umsatz. Marge nach Fixkosten zieht zusätzlich die Fixkosten aus den Einstellungen ab ({eur(fixedPerDay * 30)} im Monat); Steuern und Abschreibungen stecken erst im Forecast.
           {promo ? ` eBay-Gebührenaktion ${(promo.rate * 100).toFixed(1).replace(".", ",")} % + ${eur(promo.fixedPerOrder)}${promo.until ? ` bis ${promo.until}` : ""}.` : " Normale eBay-Gebühren."}
         </p>
       </div>
