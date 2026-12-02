@@ -26,9 +26,9 @@ export function TrafficCard() {
     setMsg(null);
     try {
       const r = await fetch("/api/traffic-import", { method: "POST", headers: { "content-type": "text/plain" }, body: await file.text() });
-      const d = (await r.json().catch(() => null)) as { error?: string; matched?: number; unmatched?: number; total?: number } | null;
+      const d = (await r.json().catch(() => null)) as { error?: string; matched?: number; unmatched?: number; total?: number; ended?: number; relisted?: number; endedSkipped?: string | null } | null;
       if (r.ok && d) {
-        setMsg(`${d.matched} von ${d.total} Angeboten zugeordnet${d.unmatched ? `, ${d.unmatched} ohne passende eBay-Artikelnummer in LEC` : ""}.`);
+        setMsg(`${d.matched} von ${d.total} Angeboten zugeordnet${d.unmatched ? `, ${d.unmatched} ohne passende eBay-Artikelnummer in LEC` : ""}.${d.ended ? ` ${d.ended} beendete Angebote erkannt und ausgeblendet.` : ""}${d.relisted ? ` ${d.relisted} wieder gelistet.` : ""}${d.endedSkipped ? ` ${d.endedSkipped}.` : ""}`);
         load();
       } else setMsg(d?.error ?? "Datei nicht gelesen.");
     } catch {
