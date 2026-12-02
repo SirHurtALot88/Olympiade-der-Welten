@@ -240,6 +240,7 @@ export function PreisBoard({ rows, dupGroups, sortKey, reversed, onSort, imageVe
                         {clean.edition && <span className="bd-ed">{clean.edition}</span>}
                         {!row.active && <span className="bd-rar">ausgelaufen</span>}
                         {row.ebayEndedAt && <span className="bd-rar" title={`Seit ${row.ebayEndedAt.slice(0, 10)} nicht mehr im eBay-Shop`}>bei eBay beendet</span>}
+                        {row.salePrice != null && <span className="bd-rar" style={{ color: "var(--warn)" }} title={`Aktion bei eBay: ${eur(row.salePrice)}${row.listingVk != null ? ` statt ${eur(row.listingVk)}` : ""}. Der Normalpreis zählt für alle Berechnungen.`}>Aktion {eur(row.salePrice)}</span>}
                         {dupGroups?.has(row.articleId) && (
                           <span className="bd-rar" title={row.nameRaw}>
                             Doppelt? · Bestand {row.stock} · eBay {row.ebayItemId ?? "–"} · {row.lastSoldAt ? `letzter Verkauf vor ${daysSince(row.lastSoldAt)} T` : "nie verkauft"}

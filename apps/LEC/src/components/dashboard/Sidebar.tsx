@@ -73,6 +73,15 @@ function StandZeile() {
           {i.label} {agoShort(i.at)}
         </span>
       ))}
+      {stand.version && (
+        <span
+          className="stand-i stand-version"
+          title={`Laufende Version: ${stand.version.commit ?? "unbekannt (älterer Build)"}${stand.version.builtAt ? `\nGebaut: ${new Date(stand.version.builtAt).toLocaleString("de-DE")}` : ""}\nServer gestartet: ${new Date(stand.version.startedAt).toLocaleString("de-DE")}`}
+        >
+          Version {stand.version.commit ?? "?"} · seit{" "}
+          {new Date(stand.version.builtAt ?? stand.version.startedAt).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+        </span>
+      )}
       {stand.marktAbdeckung != null && (
         <span className="stand-i" title={`${stand.withMarkt} von ${stand.withStock} Artikeln mit Bestand haben einen Cardmarket-Marktwert`}>
           Marktwert {Math.round(stand.marktAbdeckung * 100)} %

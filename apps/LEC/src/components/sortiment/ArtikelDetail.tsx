@@ -407,7 +407,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
           <Stat
             label="Dein VK"
             value={vk > 0 ? eur(vk) : "—"}
-            sub={row.listingVkSource === "ebay" ? "aus eBay" : row.listingVkSource === "billbee" ? "aus Billbee" : undefined}
+            sub={`${row.listingVkSource === "ebay" ? "aus eBay" : row.listingVkSource === "billbee" ? "aus Billbee" : ""}${row.salePrice ? `${row.listingVkSource ? " · " : ""}Aktion bei eBay ${eur(row.salePrice)}` : ""}` || undefined}
             info={row.listingVkSource === "ebay" ? "Preis aus eBay, Stand des letzten Shop-Abrufs." : row.listingVkSource === "billbee" ? "Preis aus dem Billbee-Artikelstamm." : undefined}
           />
           <Stat

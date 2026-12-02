@@ -16,8 +16,10 @@ export interface StoreListing {
   itemId: string;
   title: string;
   imageGuid: string;
-  /** Erster Preis der Kachel (aktueller Angebotspreis), null wenn nicht lesbar. */
+  /** Normalpreis des Angebots (bei einer Aktion der durchgestrichene Originalpreis), null wenn nicht lesbar. */
   price: number | null;
+  /** Aktionspreis, wenn die Kachel einen durchgestrichenen Originalpreis zeigt, sonst null (Chris, 02.12.: Aktionspreise nie als Preis übernehmen). */
+  salePrice?: number | null;
 }
 
 const TILE_START = /<article\b[^>]*\bdata-testid=["']?ig-(\d{6,})/g;
@@ -47,6 +49,32 @@ export function ebayImageUrl(guid: string, size = 500): string {
   return `https://i.ebayimg.com/images/g/${guid}/s-l${size}.jpg`;
 }
 
+const toNumber = (s: string): number => parseFloat(s.replace(/\./g, "").replace(",", "."));
+const STRUCK = /(?:STRIKETHROUGH|line-through|<(?:s|del|strike)\b)[^>]*>[^<]*?EUR\s*([\d.]+,\d{2})/i;
+const TWO_PRICES = /EUR\s*([\d.]+,\d{2})\s+EUR\s*([\d.]+,\d{2})/;
+
+/**
+ * Preise einer Kachel. Zeigt sie neben dem aktuellen Preis einen durchgestrichenen Originalpreis, läuft eine Aktion:
+ * dann ist `price` der Originalpreis und `salePrice` der Aktionspreis. Ohne durchgestrichenen Preis gilt der erste Preis der Kachel.
+ * Versandkosten ("+ EUR 1,50 Versand") zählen nicht als Originalpreis, weil zwischen den Preisen Text steht.
+ */
+export function parseTilePrices(tileHtml: string): { price: number | null; salePrice: number | null } {
+  const text = tileHtml.replace(/<[^>]+>/g, " ");
+  const first = text.match(PRICE);
+  const current = first ? toNumber(first[1]) : null;
+  if (current === null) return { price: null, salePrice: null };
+  const struck = tileHtml.match(STRUCK);
+  const original = struck ? toNumber(struck[1]) : null;
+  if (original !== null && original > current + 0.004) return { price: original, salePrice: current };
+  const two = text.match(TWO_PRICES);
+  if (two) {
+    const a = toNumber(two[1]);
+    const b = toNumber(two[2]);
+    if (b > a + 0.004) return { price: b, salePrice: a };
+  }
+  return { price: current, salePrice: null };
+}
+
 export function parseStorePage(html: string): StoreListing[] {
   const starts: { itemId: string; index: number }[] = [];
   for (const m of html.matchAll(TILE_START)) {
@@ -68,11 +96,10 @@ export function parseStorePage(html: string): StoreListing[] {
     const title = decodeEntities(label[1] ?? label[2] ?? "").trim();
     if (!title) continue;
 
-    const priceMatch = tile.replace(/<[^>]+>/g, " ").match(PRICE);
-    const price = priceMatch ? parseFloat(priceMatch[1].replace(/\./g, "").replace(",", ".")) : null;
+    const { price, salePrice } = parseTilePrices(tile);
 
     seen.add(itemId);
-    listings.push({ itemId, title, imageGuid: guid[1], price });
+    listings.push({ itemId, title, imageGuid: guid[1], price, salePrice });
   }
   return listings;
 }
