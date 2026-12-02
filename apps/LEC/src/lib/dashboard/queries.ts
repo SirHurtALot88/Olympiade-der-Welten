@@ -181,6 +181,15 @@ export async function loadArticleAggregates(
       }
     }
 
+    // Ein längeres Fenster enthält immer das kürzere: fehlt es (zum Beispiel weil der Artikel dort unter anderem Namen zugeordnet wurde)
+    // oder zählt es weniger, gilt das kürzere. Sonst steht "nicht verkauft" neben einem Verkauf der letzten 30 Tage.
+    const order: SaleWindowKey[] = ["30", "90", "365", "all"];
+    for (let i = 1; i < order.length; i++) {
+      const shorter = windows[order[i - 1]];
+      const longer = windows[order[i]];
+      if (shorter && (!longer || longer.qty < shorter.qty)) windows[order[i]] = { ...shorter, rank: null };
+    }
+
     const billbeeVk = article.currentVk !== null && article.currentVk > 0;
 
     return {
