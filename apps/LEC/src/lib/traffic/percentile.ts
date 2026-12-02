@@ -66,9 +66,13 @@ function makeRanker(values: number[]): (v: number) => RankPos | null {
   };
 }
 
-/** Hängt die Einordnung an den Traffic jeder aktiven Zeile. Verändert die Zeilen (frisch gebaut, nicht geteilt). */
-export function attachTrafficRanks<T extends { active: boolean; traffic?: TrafficInfo | null }>(rows: T[]): void {
-  const pool = rows.filter((r): r is T & { traffic: TrafficInfo } => r.active && !!r.traffic);
+/**
+ * Hängt die Einordnung an den Traffic jeder AKTIVEN Zeile. Verändert die Zeilen (frisch gebaut, nicht geteilt).
+ * Verglichen wird nur gegen Angebote, die bei eBay wirklich laufen (Chris, 02.12.2026: „nur aktive Angebote tracken“, Seller Hub 1.669):
+ * beendete und ausgeblendete Artikel stehen nicht im Vergleich und bekommen keine Einordnung und keine Sterne.
+ */
+export function attachTrafficRanks<T extends { active: boolean; hidden?: boolean; ebayEndedAt?: string | null; traffic?: TrafficInfo | null }>(rows: T[]): void {
+  const pool = rows.filter((r): r is T & { traffic: TrafficInfo } => r.active && r.hidden !== true && !r.ebayEndedAt && !!r.traffic);
   if (pool.length < 2) return;
   const imp = makeRanker(pool.map((r) => r.traffic.impressions));
   const views = makeRanker(pool.map((r) => r.traffic.views));

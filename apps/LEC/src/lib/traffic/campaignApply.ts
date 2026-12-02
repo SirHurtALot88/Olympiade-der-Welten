@@ -38,7 +38,8 @@ export async function applyCampaignReport(prisma: PrismaClient, report: Campaign
     if (!list) continue;
     matched++;
     const ids = list.map((a) => a.id);
-    ops.push(
+    // Nur aktive Angebote werden getrackt (Chris, 02.12.2026): von beendeten Angeboten zählt allein der Status, nicht ihre Zahlen.
+    if (r.active) ops.push(
       prisma.article.updateMany({
         where: { id: { in: ids } },
         data: {

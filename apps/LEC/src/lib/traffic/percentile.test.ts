@@ -70,3 +70,21 @@ describe("starsFromRanks", () => {
     expect(starsFromRanks(undefined)).toBeNull();
   });
 });
+
+describe("attachTrafficRanks: nur aktive Angebote im Vergleich", () => {
+  const t = (views: number, impressions: number) => ({ views, impressions, sold: 0, at: "2026-12-02", kind: "laeuft", action: false, text: "", ctr: Math.round((views / impressions) * 10000) / 100, conv: 0 }) as unknown as TrafficInfo;
+  it("beendete und ausgeblendete Artikel zählen nicht und bekommen keine Einordnung", () => {
+    const rows = [
+      { active: true, traffic: t(50, 1000) },
+      { active: true, traffic: t(20, 1000) },
+      { active: true, traffic: t(900, 1000), ebayEndedAt: "2026-11-30" },
+      { active: true, traffic: t(900, 1000), hidden: true },
+    ] as { active: boolean; hidden?: boolean; ebayEndedAt?: string | null; traffic?: TrafficInfo }[];
+    attachTrafficRanks(rows);
+    expect(rows[0].traffic?.ranks?.views).toMatchObject({ rank: 1, of: 2, top: 50 });
+    expect(rows[1].traffic?.ranks?.views).toMatchObject({ rank: 2, of: 2 });
+    expect(rows[2].traffic?.ranks).toBeUndefined();
+    expect(rows[3].traffic?.ranks).toBeUndefined();
+  });
+});
+
