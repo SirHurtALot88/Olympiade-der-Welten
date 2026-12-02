@@ -153,3 +153,30 @@ describe("Auslandsporto: ohne Tracking unter 20 € (Chris, 02.12.2026)", () => 
     expect((at.profit ?? 0) - (mt.profit ?? 0)).toBeCloseTo(3.5, 2);
   });
 });
+
+describe("Versandart und Positionsrechnung (Review 02.12., B1/B2)", () => {
+  it("meldet Standardbrief, Einschreiben und Ausland in `registered`", () => {
+    const klein = rateOrder({ items: [{ qty: 1, unitPrice: 5, ek: 1 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
+    expect(klein.registered).toBe(false);
+    expect(klein.postage).toBeCloseTo(0.95, 2);
+    const gross = rateOrder({ items: [{ qty: 1, unitPrice: 35, ek: 1 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
+    expect(gross.registered).toBe(true);
+    const aus = rateOrder({ items: [{ qty: 1, unitPrice: 35, ek: 1 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO, country: "FR" });
+    expect(aus.registered).toBe(false);
+    expect(aus.foreign).toBe(true);
+  });
+  it("verteilt die Kosten nach Umsatzanteil, die Positionen ergeben die Rechnung", () => {
+    const r = rateOrder({ items: [{ qty: 1, unitPrice: 5.94, ek: 1 }, { qty: 2, unitPrice: 13.5, ek: 8.4 }, { qty: 1, unitPrice: 1.01, ek: 0.3 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO, adRate: 0.1, country: "AT" });
+    expect(r.lines).toHaveLength(3);
+    const sum = (f: (l: { revenue: number; ek: number; cost: number; profit: number }) => number) => r.lines!.reduce((a, l) => a + f(l), 0);
+    expect(sum((l) => l.revenue)).toBeCloseTo(r.revenue, 2);
+    expect(sum((l) => l.cost)).toBeCloseTo(r.fee + r.adFee + r.shippingPackaging - r.shippingIncome, 2);
+    expect(sum((l) => l.profit)).toBeCloseTo(r.profit!, 1);
+    // groesserer Umsatz traegt mehr Kosten
+    expect(r.lines![1].cost).toBeGreaterThan(r.lines![0].cost);
+  });
+  it("gibt ohne EK keine Positionsrechnung", () => {
+    const r = rateOrder({ items: [{ qty: 1, unitPrice: 3.82, ek: null }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
+    expect(r.lines).toBeNull();
+  });
+});

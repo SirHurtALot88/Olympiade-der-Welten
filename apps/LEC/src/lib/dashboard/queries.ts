@@ -183,11 +183,16 @@ export async function loadArticleAggregates(
 
     // Ein längeres Fenster enthält immer das kürzere: fehlt es (zum Beispiel weil der Artikel dort unter anderem Namen zugeordnet wurde)
     // oder zählt es weniger, gilt das kürzere. Sonst steht "nicht verkauft" neben einem Verkauf der letzten 30 Tage.
+    // Die Korrektur bleibt, wird aber gemerkt (windowsFixed): sie überdeckt sonst stumm, dass Verkäufe unter einem anderen Namen gezählt wurden.
     const order: SaleWindowKey[] = ["30", "90", "365", "all"];
+    let windowsFixed = false;
     for (let i = 1; i < order.length; i++) {
       const shorter = windows[order[i - 1]];
       const longer = windows[order[i]];
-      if (shorter && (!longer || longer.qty < shorter.qty)) windows[order[i]] = { ...shorter, rank: null };
+      if (shorter && (!longer || longer.qty < shorter.qty)) {
+        windows[order[i]] = { ...shorter, rank: null };
+        windowsFixed = true;
+      }
     }
 
     const billbeeVk = article.currentVk !== null && article.currentVk > 0;
@@ -234,6 +239,14 @@ export async function loadArticleAggregates(
       trafficImpressions: article.trafficImpressions,
       trafficSold: article.trafficSold,
       trafficAt: article.trafficAt,
+      trafficFrom: article.trafficFrom,
+      organicClicks: article.organicClicks,
+      organicImpressions: article.organicImpressions,
+      organicSold: article.organicSold,
+      // Eigene Verkäufe über denselben Zeitraum wie der Bericht (ab Berichtsbeginn bis heute: ein Verkauf nach dem Berichtstag zählt mit).
+      ownSoldInReport: article.trafficFrom
+        ? (salesByArticle.get(article.id) ?? []).filter((x) => x.soldAt.getTime() >= article.trafficFrom!.getTime() - 12 * 3_600_000).reduce((n, x) => n + x.qty, 0)
+        : null,
       adImpressions: article.adImpressions,
       adClicks: article.adClicks,
       adSold: article.adSold,
@@ -255,6 +268,7 @@ export async function loadArticleAggregates(
       latestMarketTrend: quote ? marketValueOf(quote, article.packQty, article.currentEk) : null,
       marketQuote: quote ?? null,
       windows,
+      windowsFixed,
     };
   });
 

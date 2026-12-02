@@ -3,7 +3,7 @@ import type { TrafficInfo } from "./assess";
 import { attachTrafficRanks, starsFromRanks } from "./percentile";
 
 const info = (impressions: number, views: number, sold: number): TrafficInfo => ({
-  impressions, views, sold, at: "2026-11-29", kind: "laeuft", action: false, text: "",
+  impressions, views, sold, at: "2026-11-29", from: null, days: 90, kind: "laeuft", action: false, text: "",
   ctr: impressions > 0 ? Math.round((views / impressions) * 10000) / 100 : null,
   conv: views > 0 ? Math.round((sold / views) * 1000) / 10 : null,
 });
@@ -85,6 +85,38 @@ describe("attachTrafficRanks: nur aktive Angebote im Vergleich", () => {
     expect(rows[1].traffic?.ranks?.views).toMatchObject({ rank: 2, of: 2 });
     expect(rows[2].traffic?.ranks).toBeUndefined();
     expect(rows[3].traffic?.ranks).toBeUndefined();
+  });
+
+  it("Rang und Sterne nutzen die organische Klickrate, wenn der Bericht sie kennt (T6)", () => {
+    // Zeile 0: viele Anzeigen-Impressions, gemischte Klickrate niedrig, organisch aber die beste; Zeile 1 umgekehrt
+    const a = { ...info(10000, 20, 1), orgCtr: 2 };
+    const b = { ...info(100, 20, 1), orgCtr: 0.1 };
+    const rows = [row(a), row(b)];
+    attachTrafficRanks(rows);
+    expect(rows[0].traffic!.ranks!.ctr!.rank).toBe(1);
+    expect(rows[1].traffic!.ranks!.ctr!.rank).toBe(2);
+    // die Zelle zeigt weiter den Gesamtwert
+    expect(rows[0].traffic!.ctr).toBe(0.2);
+  });
+  it("ohne organische Zahlen gilt die Gesamtklickrate", () => {
+    const rows = [row(info(1000, 50, 1)), row(info(1000, 10, 1))];
+    attachTrafficRanks(rows);
+    expect(rows[0].traffic!.ranks!.ctr!.rank).toBe(1);
+  });
+  it("nur Zeilen aus dem jüngsten Bericht werden verglichen, ältere gelten als nicht im aktuellen Bericht (T7)", () => {
+    const old = { ...info(5000, 400, 40), at: "2026-11-02" };
+    const rows = [row(info(100, 10, 1)), row(info(200, 20, 2)), row(old)];
+    attachTrafficRanks(rows);
+    expect(rows[0].traffic!.ranks!.impressions!.of).toBe(2);
+    expect(rows[2].traffic!.stale).toBe(true);
+    expect(rows[2].traffic!.ranks).toBeUndefined();
+    expect(rows[2].traffic!.stars).toBeUndefined();
+  });
+  it("ein bei eBay beendeter Artikel (ebayActive false) zählt nicht im Vergleich", () => {
+    const rows = [row(info(100, 10, 1)), row(info(200, 20, 2)), { ...row(info(900, 90, 9)), ebayActive: false }];
+    attachTrafficRanks(rows);
+    expect(rows[0].traffic!.ranks!.impressions!.of).toBe(2);
+    expect(rows[2].traffic!.ranks).toBeUndefined();
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assessTraffic, buildAdInfo, soldWithOwnSales, viewedButRarelyBought, type TrafficInput } from "./assess";
+import { assessTraffic, buildAdInfo, minViewsFor, soldWithOwnSales, viewedButRarelyBought, type TrafficInput } from "./assess";
 
 const NOW = new Date("2026-12-01T12:00:00Z");
 const base: TrafficInput = { views: 50, impressions: 1000, sold: 0, at: new Date("2026-11-29T12:00:00Z"), now: NOW, active: true, stock: 2, listedDays: 200, vk: 9.99, marketValue: 6 };
@@ -92,4 +92,30 @@ describe("buildAdInfo", () => {
     const a = buildAdInfo({ impressions: 0, clicks: 0, sold: 0, revenue: 0, fees: 0 }, 0);
     expect(a).toMatchObject({ ctr: null, conv: null, roas: null, feePerSale: null, rate: null, organicSold: 0 });
   });
+
+describe("Berichtslänge (T5)", () => {
+  it("Texte nennen die echte Länge, 90 Tage bleiben der Standard", () => {
+    expect(assessTraffic({ ...base, views: 0 })!.text).toContain("In 90 Tagen");
+    const r = assessTraffic({ ...base, views: 0, days: 60 })!;
+    expect(r.days).toBe(60);
+    expect(r.text).toContain("In 60 Tagen");
+    expect(assessTraffic({ ...base, days: 60, views: 25 })!.text).toContain("kein Verkauf in 60 Tagen");
+  });
+  it("die Schwelle für „angesehen, nicht gekauft“ ist anteilig: 30 bei 90 Tagen, 20 bei 60, 60 bei 180", () => {
+    expect(minViewsFor(90)).toBe(30);
+    expect(minViewsFor(60)).toBe(20);
+    expect(minViewsFor(180)).toBe(60);
+    expect(minViewsFor(null)).toBe(30);
+    expect(assessTraffic({ ...base, days: 60, views: 25 })!.kind).toBe("angesehen");
+    expect(assessTraffic({ ...base, days: 90, views: 25 })!.kind).toBe("laeuft");
+    expect(assessTraffic({ ...base, days: 180, views: 40 })!.kind).toBe("laeuft");
+  });
+  it("organische Zahlen: Klickrate organisch und organisch verkaufte Stück aus dem Bericht", () => {
+    const r = assessTraffic({ ...base, sold: 5, organic: { clicks: 4, impressions: 800, sold: 3 }, ads: { impressions: 9000, clicks: 40, sold: 2, revenue: 10, fees: 1 } })!;
+    expect(r.orgCtr).toBe(0.5);
+    expect(r.ads!.organicSold).toBe(3);
+    expect(assessTraffic({ ...base })!.orgCtr).toBeUndefined();
+    expect(assessTraffic({ ...base, organic: { clicks: 0, impressions: 0, sold: 0 } })!.orgCtr).toBeNull();
+  });
+});
 });

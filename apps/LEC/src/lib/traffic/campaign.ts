@@ -39,11 +39,87 @@ export function parseCampaignDate(s: string | undefined): Date | null {
   return mon === undefined ? null : new Date(Date.UTC(Number(m[3]), mon, Number(m[1]), 12));
 }
 
-/** "4.99 €" -> 4.99, "898" -> 898, "50.00%" -> 50; leer oder unlesbar -> 0. */
+/**
+ * "4.99 €" -> 4.99, "898" -> 898, "50.00%" -> 50; leer oder unlesbar -> 0.
+ * Erkennt auch das deutsche Zahlenformat (Review 02.12., T10): "4,99 €" -> 4.99 und "1.234,56" -> 1234.56. Ein Komma vor genau drei Ziffern
+ * ("1,234" oder "1,234.56") ist ein Tausendertrenner, wie im bisherigen Export.
+ */
 export function campaignNumber(s: string | undefined): number {
-  const t = (s ?? "").replace(/[€%\s]/g, "").replace(/,/g, "");
+  let t = (s ?? "").replace(/[€%\s]/g, "");
+  if (/^-?\d{1,3}(\.\d{3})+,\d{1,2}$/.test(t)) t = t.replace(/\./g, "").replace(",", ".");
+  else if (/^-?\d*,\d{1,2}$/.test(t)) t = t.replace(",", ".");
+  else t = t.replace(/,/g, "");
   const n = Number(t);
   return Number.isFinite(n) ? n : 0;
+}
+
+/** Berichtslänge in Tagen (Start und Ende zählen mit: 04. Sep bis 02. Dec = 90); null, wenn ein Datum fehlt. */
+export function campaignDays(report: Pick<CampaignReport, "periodStart" | "periodEnd">): number | null {
+  if (!report.periodStart || !report.periodEnd) return null;
+  const d = Math.round((report.periodEnd.getTime() - report.periodStart.getTime()) / 86_400_000) + 1;
+  return d >= 1 ? d : null;
+}
+
+/** Berichte unter so vielen Tagen sind Kurzberichte (Anzeigen-Test): sie überschreiben die Traffic-Zahlen nicht. */
+export const CAMPAIGN_MIN_DAYS = 60;
+
+/** Obergrenze für Anzeigengebühr geteilt durch Anzeigenumsatz; darüber stimmt die Datei nicht (Zahlenformat?). */
+export const CAMPAIGN_MAX_FEE_SHARE = 0.5;
+
+/** Kennzahlen des ganzen Berichts (alle Zeilen, auch beendete: die Gebühren sind angefallen). */
+export interface CampaignSummary {
+  rows: number;
+  activeRows: number;
+  adImpressions: number;
+  adClicks: number;
+  adSold: number;
+  organicSold: number;
+  adRevenue: number;
+  adFees: number;
+  /** Organische Stück mal Angebotspreis (Näherung für den organischen Umsatz). */
+  organicRevenue: number;
+  /** Gebühr je Euro Anzeigenumsatz (Bruch), null ohne Umsatz. */
+  adFeeShare: number | null;
+  /** Gemessener Anzeigensatz: Σ Gebühren ÷ (Anzeigenumsatz + organische Stück × Preis) als Bruch, null ohne Umsatz. */
+  measuredAdRate: number | null;
+}
+
+export function summarizeCampaign(report: CampaignReport): CampaignSummary {
+  let adImpressions = 0, adClicks = 0, adSold = 0, organicSold = 0, adRevenue = 0, adFees = 0, organicRevenue = 0, activeRows = 0;
+  for (const r of report.rows) {
+    if (r.active) activeRows++;
+    adImpressions += r.adImpressions;
+    adClicks += r.adClicks;
+    adSold += r.adSold;
+    organicSold += r.organicSold;
+    adRevenue += r.adRevenue;
+    adFees += r.adFees;
+    if (r.price != null && r.price > 0) organicRevenue += r.organicSold * r.price;
+  }
+  const base = adRevenue + organicRevenue;
+  return {
+    rows: report.rows.length,
+    activeRows,
+    adImpressions,
+    adClicks,
+    adSold,
+    organicSold,
+    adRevenue: Math.round(adRevenue * 100) / 100,
+    adFees: Math.round(adFees * 100) / 100,
+    organicRevenue: Math.round(organicRevenue * 100) / 100,
+    adFeeShare: adRevenue > 0 ? adFees / adRevenue : null,
+    measuredAdRate: base > 0 ? Math.round((adFees / base) * 10000) / 10000 : null,
+  };
+}
+
+/** Plausibilitätsprüfung (Review 02.12., T10): Meldung, wenn die Gebühren mehr als die Hälfte des Anzeigenumsatzes ausmachen, sonst null. */
+export function campaignImplausible(report: CampaignReport): string | null {
+  const sum = summarizeCampaign(report);
+  if (sum.adFeeShare !== null && sum.adFeeShare > CAMPAIGN_MAX_FEE_SHARE) {
+    const pct = Math.round(sum.adFeeShare * 100);
+    return `Import abgebrochen: Die Anzeigengebühren (${sum.adFees.toFixed(2).replace(".", ",")} €) liegen bei ${pct} % des Anzeigenumsatzes (${sum.adRevenue.toFixed(2).replace(".", ",")} €). Das ist unplausibel, vermutlich stimmt das Zahlenformat der Datei nicht. Es wurde nichts gespeichert.`;
+  }
+  return null;
 }
 
 function splitLine(line: string): string[] {

@@ -64,3 +64,14 @@ a.bst-btn { display: inline-block; text-decoration: none; }
 .bst-thumbs { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; }
 .bst-thumbs .bst-thumb { width: 34px; height: 47px; flex: none; }
 .bst-more { color: var(--muted, #9a94b0); font-size: 13px; }
+
+.bst-sums { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 640px) { .bst-sums { grid-template-columns: 1fr 1fr; } }
+.bst-sumcard { display: grid; gap: 8px; }
+.bst-sumcard h3 { margin: 0; }
+.bst-sumcard .bst-daycount { text-transform: none; letter-spacing: 0; font-weight: 500; }
+.bst-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.bst-chip { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: 99px; background: var(--panel2); color: var(--ink); font-size: 0.86rem; font-weight: 600; text-decoration: none; }
+.bst-chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+.bst-more-btn { text-align: center; min-height: 44px; line-height: 28px; }
+.bst-neg { color: var(--crit); }

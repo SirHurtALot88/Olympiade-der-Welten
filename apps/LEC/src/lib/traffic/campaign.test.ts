@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { campaignNumber, isCampaignReport, parseCampaignDate, parseCampaignReport } from "./campaign";
+import { campaignDays, campaignImplausible, campaignNumber, isCampaignReport, parseCampaignDate, parseCampaignReport, summarizeCampaign } from "./campaign";
 
 const HEAD = "Startdatum;Enddatum;Name der Kampagne;Kampagnen-ID;Startdatum der Kampagne;Enddatum der Kampagne;Status  ;Artikelnr.;Titel;Angebotsformat;Preis (aktueller oder zuletzt angegebener);Verfügbare Stückzahl;Angebotsstart;Angebotsende;Anzeigen-Impressions (über Platzierungen bei eBay);Anzeigen-Klicks insgesamt;Verkauft mit Anzeigen - Gesamtstückzahl;Organisch verkauft - Stückzahl;Anzeigen-Konversionsrate (Verkauft mit Anzeigen - Stückzahl/Anzeigen-Klicks);Anzeigen-Verteilung (Verkauft mit Anzeigen - Stückzahl/Verkauft - Gesamtstückzahl);Gesamtumsatz mit Anzeigen;Anzeigengebühren (ohne MwSt.);Rentabilität der Anzeigenkosten (Umsatz/Anzeigengebühren (ohne MwSt.));Durchschn. Kosten pro Verkauf;Anzeigen-Klicks (über Platzierungen bei eBay);Anzeigen-Klicks (über externe Platzierungen);Mit Anzeigen verkaufte Stückzahl (über Platzierungen bei eBay);Mit Anzeigen verkaufte Stückzahl (über externe Platzierungen);Anzeigen-Umsatz (über Platzierungen bei eBay);Anzeigen-Umsatz (über externe Platzierungen);Anzeigengebühren ohne MwSt. (über Platzierungen bei eBay);Anzeigengebühren ohne MwSt. (über externe Platzierungen);Anzeigen-Konversionsrate (über Platzierungen bei eBay);Anzeigen-Konversionsrate (über externe Platzierungen);Organische Klicks;Organische Impressions";
 const CSV = [
@@ -36,5 +36,30 @@ describe("Kampagnenbericht", () => {
   });
   it("ohne Kopfzeile keine Zeilen", () => {
     expect(parseCampaignReport("irgendwas").rows).toEqual([]);
+  });
+  it("Dezimalkomma wird erkannt, Tausender bleiben Tausender (T10)", () => {
+    expect(campaignNumber("4,99 €")).toBeCloseTo(4.99);
+    expect(campaignNumber("1.234,56 €")).toBeCloseTo(1234.56);
+    expect(campaignNumber("12,5")).toBeCloseTo(12.5);
+    expect(campaignNumber("1,234")).toBe(1234);
+    expect(campaignNumber("1,234.56 €")).toBeCloseTo(1234.56);
+    expect(campaignNumber("4.99 €")).toBeCloseTo(4.99);
+  });
+  it("Länge in Tagen: 04. Sep bis 02. Dec sind 90 Tage", () => {
+    expect(campaignDays(parseCampaignReport(CSV))).toBe(90);
+    expect(campaignDays({ periodStart: null, periodEnd: new Date() })).toBeNull();
+  });
+  it("Kennzahlen und gemessener Anzeigensatz: Gebühren durch Anzeigenumsatz plus organische Stück mal Preis (T8)", () => {
+    const r = parseCampaignReport(CSV);
+    const s = summarizeCampaign(r);
+    expect(s).toMatchObject({ rows: 3, activeRows: 2, adSold: 2, organicSold: 0, adRevenue: 28.47, adFees: 2.85 });
+    expect(s.measuredAdRate).toBeCloseTo(2.85 / 28.47, 3);
+    r.rows[0].organicSold = 2; // 2 x 4,99 organisch
+    expect(summarizeCampaign(r).measuredAdRate).toBeCloseTo(2.85 / (28.47 + 9.98), 3);
+  });
+  it("Plausibilität: Gebühren über 50 % des Anzeigenumsatzes brechen ab (T10)", () => {
+    expect(campaignImplausible(parseCampaignReport(CSV))).toBeNull();
+    const bad = parseCampaignReport(CSV.replace("4.99 €;0.50 €", "4.99 €;499.00 €"));
+    expect(campaignImplausible(bad)).toContain("Import abgebrochen");
   });
 });

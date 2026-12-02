@@ -67,11 +67,19 @@ export async function persistShopOrders(
     byRef.set(s.orderRef, list);
   }
   const existing = new Set((await prisma.shopOrder.findMany({ where: { ref: { in: [...byRef.keys()] } }, select: { ref: true } })).map((o) => o.ref));
+  // EK zum Verkaufszeitpunkt: beim ersten Speichern aus dem Artikel, danach nie mehr ueberschreiben.
+  const articleIds = [...new Set([...byRef.values()].flatMap((l) => l.map((x) => x.articleId).filter((a): a is string => !!a)))];
+  const ekByArticle = new Map((await prisma.article.findMany({ where: { id: { in: articleIds } }, select: { id: true, currentEk: true } })).map((a) => [a.id, a.currentEk != null && a.currentEk > 0 ? a.currentEk : null]));
   const newRefs: string[] = [];
   let updated = 0;
   for (const [ref, lines] of byRef) {
     const placedAt = new Date(Math.min(...lines.map((l) => l.soldAt.getTime())));
-    const items = lines.map((l) => ({ articleId: l.articleId, title: l.nameRaw, qty: l.qty, unitPrice: l.unitPrice }));
+    const frozen = new Map<string, number>();
+    if (existing.has(ref)) {
+      const old = await prisma.shopOrderItem.findMany({ where: { order: { ref }, ekAtSale: { not: null } }, select: { title: true, ekAtSale: true } });
+      for (const o of old) if (!frozen.has(o.title)) frozen.set(o.title, o.ekAtSale as number);
+    }
+    const items = lines.map((l) => ({ articleId: l.articleId, title: l.nameRaw, qty: l.qty, unitPrice: l.unitPrice, ekAtSale: frozen.get(l.nameRaw) ?? (l.articleId ? ekByArticle.get(l.articleId) ?? null : null) }));
     const m = opts.meta?.get(ref);
     const extra = m ? { country: m.country, shippingPaid: m.shippingPaid } : {};
     if (existing.has(ref)) {

@@ -114,6 +114,18 @@ describe("Sortiment-Zeile: eBay-Live-VK und Cardmarket-Marktwert kommen an", () 
     const agg = aggregates.find((x) => x.articleId === a.id)!;
     expect(agg.windows["365"]?.qty).toBe(1);
     expect(agg.windows["all"]?.qty).toBe(1);
+    // …aber die Korrektur wird gemerkt, damit unstimmige Fenster auffallen
+    expect(agg.windowsFixed).toBe(true);
+  });
+
+  it("stimmige Fenster bleiben unmarkiert (windowsFixed false)", async () => {
+    const a = await seed();
+    const t = new Date("2026-12-02T00:00:00Z");
+    for (const w of ["30", "90", "365", "all"]) {
+      await db.prisma.saleWindow.create({ data: { articleId: a.id, window: w, windowFrom: new Date("2026-06-01T00:00:00Z"), windowTo: t, qty: 2, revenue: 25.99, ek: 0, margeBillbee: 0, dbI: 0, dbII: 0, avgPrice: 12.99 } });
+    }
+    const { aggregates } = await loadArticleAggregates(db.prisma);
+    expect(aggregates.find((x) => x.articleId === a.id)!.windowsFixed).toBe(false);
   });
 
   it("hat Billbee einen VK, gilt er vor dem (evtl. veralteten) eBay-Preis", async () => {
