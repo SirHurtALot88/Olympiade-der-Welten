@@ -94,3 +94,7 @@ Die Auszahlung P.7864431325 vom 27.11.2026 hat 51 Zuordnungen, darunter viele Re
 ### Telefon ab April 2027 (Chris, 02.12.)
 
 Das Telefon kostet ab April 2027 nur noch **11,99 €** statt 44,99 € je Monat (Zeile 43, Betriebskosten). Im Forecast als Anpassung „Telefon günstiger“ (Fixkosten −33 € je Monat von 2027-04 bis 2028-12): Ersparnis 297 € in 2027, 396 € in 2028. Die Anpassung wird einmalig ins gespeicherte Szenario übernommen (zusammen mit der November-Korrektur) und lässt sich in den Schnell-Anpassungen ausschalten.
+
+### Benchmark-Fenster: zwölf statt sechs Monate (Chris, 02.12.)
+
+Die „letzten 6 Monate“ (Juni bis November) sind verzerrt: Im August fehlen Umsatz und Gebühren (Rechnungen zu spät gebucht), der November trägt sie nach, und der September hat Urlaub. Für die Quoten (Wareneinkauf, Gebühren und Übrige) gilt deshalb jetzt ein Jahresfenster **Dezember 2025 bis jetzt („letzte 12 Monate“)**; die Einschätzung (vorsichtig, machbar, ambitioniert) vergleicht mit dem Mittel aus „2026 bis jetzt“ und diesem Fenster. Stand 02.12.: Wareneinkauf 37,6 % (2026 bis jetzt) und 36,9 % (12 Monate), Gebühren und Übrige 35,8 % und 36,7 %. Der Wachstums-Lauf der letzten 6 Monate und der Ø-Monat bleiben vorerst bei 6 Monaten, sind aber aus demselben Grund mit Vorsicht zu lesen.

@@ -4,11 +4,11 @@ export const DEFAULT_SETTINGS: Settings = {
   u26: 2000,
   qWE26: 20,
   qZ26: 30,
-  g27: 9.4,
+  g27: 6.4,
   g28: 9.1,
-  qWE27: 36,
+  qWE27: 37,
   qWE28: 35,
-  qZ27: 34,
+  qZ27: 35,
   qZ28: 34,
   auf: 170,
   aktion: 175,
@@ -46,10 +46,14 @@ export const QUICK_TILES: { tag: string; title: string; desc: string }[] = [
 
 /** Szenarien: setzen mehrere Stellschrauben auf einmal. "plan" entspricht den Vorgaben. */
 export const SCENARIOS: Record<"vorsichtig" | "plan" | "ehrgeizig", Partial<Settings>> = {
-  vorsichtig: { u26: 1700, g27: 5, g28: 5, qWE27: 38, qWE28: 37 },
-  plan: { u26: 2000, g27: 9.4, g28: 9.1, qWE27: 36, qWE28: 35 },
-  ehrgeizig: { u26: 2400, g27: 12, g28: 10, qWE27: 34, qWE28: 32 },
+  // Worst, Mid, Best laut FORECAST_CONTROLLING_02_12.md (Dezember 2026 und Jahr 2027; 2028 wie bisher). Der Einkaufsvorsatz bleibt eine eigene Anpassung.
+  vorsichtig: { u26: 1600, qWE26: 26, qZ26: 34, g27: 0, qWE27: 38, qZ27: 36, g28: 5, qWE28: 37 },
+  plan: { u26: 2000, qWE26: 20, qZ26: 30, g27: 6.4, qWE27: 37, qZ27: 35, g28: 9.1, qWE28: 35 },
+  ehrgeizig: { u26: 2400, qWE26: 18, qZ26: 28, g27: 12, qWE27: 36, qZ27: 34, g28: 10, qWE28: 34 },
 };
+
+/** Mid-Fall (Chris, 02.12.): wird einmalig ins gespeicherte Szenario übernommen, solange die 2027er Quoten noch die alten Vorgaben (36 % und 34 %) tragen. */
+export const MID_FALL: Partial<Settings> = { u26: 2000, qWE26: 20, qZ26: 30, g27: 6.4, qWE27: 37, qZ27: 35 };
 
 type Seed = Omit<EuerMonat, "jahr" | "monat">;
 const mk = (jahr: number, monat: number, status: string, umsatz: number, wareneinkauf: number, gebuehren: number, betriebskosten: number): EuerMonat => ({ jahr, monat, status, umsatz, wareneinkauf, gebuehren, betriebskosten });

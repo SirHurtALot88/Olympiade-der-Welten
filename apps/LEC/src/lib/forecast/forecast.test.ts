@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_ADJUSTMENTS, DEFAULT_SETTINGS, SEED_EUER } from "./defaults";
+import { DEFAULT_ADJUSTMENTS, DEFAULT_SETTINGS as DEFAULT_SETTINGS_NEU, MID_FALL, SCENARIOS, SEED_EUER } from "./defaults";
 import { cleanAdjustments, cleanFactors, cleanSettings } from "./store";
 import { adjusted, adjustmentEffect, budgetRows, buildModel, defaultBudget, flatFactors, freezeBudget, monthShares, totals } from "./model";
 import { buildWarnings } from "./warnings";
 import { leverBench } from "./benchmarks";
+
+/** Die Tests rechnen mit dem Plan vom 01.12. (Wachstum 9,4 %, Wareneinkauf 36 %, Gebühren 34 %); der Mid-Fall steht unten. */
+const DEFAULT_SETTINGS = { ...DEFAULT_SETTINGS_NEU, g27: 9.4, qWE27: 36, qZ27: 34 };
 
 /** Die Tests rechnen mit dem Stand vom 01.12. (vorläufiger November, Nachbuchung im Dezember); der aktuelle Stand wird unten geprüft. */
 const SEED_ALT = SEED_EUER.map((e) => (e.jahr === 2026 && e.monat === 10 ? { ...e, umsatz: 2304.9, gebuehren: 833.67 } : e));
@@ -111,7 +114,7 @@ describe("Prüfung der gespeicherten Werte", () => {
   it("cleanSettings füllt fehlende oder falsche Felder mit den Vorgaben", () => {
     const s = cleanSettings({ u26: 2500, g27: "x" });
     expect(s.u26).toBe(2500);
-    expect(s.g27).toBe(DEFAULT_SETTINGS.g27);
+    expect(s.g27).toBe(DEFAULT_SETTINGS_NEU.g27);
   });
   it("cleanAdjustments lehnt falsche Posten, Monate und Arten ab", () => {
     expect(cleanAdjustments(ADJ_ALT)).toHaveLength(ADJ_ALT.length);
@@ -176,17 +179,17 @@ describe("Benchmarks zu den Hebeln", () => {
   const m = model();
   const text = (key: keyof typeof DEFAULT_SETTINGS, y: 2026 | 2027 | 2028, s = DEFAULT_SETTINGS) => leverBench(m, s, key, y)!;
 
-  it("Wareneinkauf-Quote: Vorjahr 35,8 %, 2026 bis jetzt 38,6 %, letzte 6 Monate 33,1 %", () => {
+  it("Wareneinkauf-Quote: Vorjahr 35,8 %, 2026 bis jetzt 38,6 %, letzte 12 Monate", () => {
     const refs = Object.fromEntries(text("qWE27", 2027).refs.map((r) => [r.label, r.text]));
     expect(refs["2025"]).toBe("35,8 %");
     expect(refs["2026 bis jetzt"]).toBe("38,6 %");
-    expect(refs["letzte 6 Monate"]).toBe("33,1 %");
+    expect(refs["letzte 12 Monate"]).toBe("37,8 %");
   });
 
-  it("Gebühren und Übrige: Vorjahr 34,0 %, letzte 6 Monate 36,0 %", () => {
+  it("Gebühren und Übrige: Vorjahr 34,0 %, letzte 12 Monate", () => {
     const refs = Object.fromEntries(text("qZ27", 2027).refs.map((r) => [r.label, r.text]));
     expect(refs["2025"]).toBe("34,0 %");
-    expect(refs["letzte 6 Monate"]).toBe("36,0 %");
+    expect(refs["letzte 12 Monate"]).toBe("35,1 %");
   });
 
   it("Einschätzung der Wareneinkauf-Quote: 36 % machbar, 30 % ambitioniert, 40 % vorsichtig", () => {
@@ -247,5 +250,34 @@ describe("Telefon ab April 2027", () => {
     const ohne = buildModel(SEED_EUER, DEFAULT_SETTINGS, []);
     expect(totals(ohne.rows[2027]).R - totals(mit.rows[2027]).R).toBeCloseTo(297, 2);
     expect(totals(ohne.rows[2028]).R - totals(mit.rows[2028]).R).toBeCloseTo(396, 2);
+  });
+});
+
+describe("Benchmarks mit dem Stand 02.12. (November echt)", () => {
+  it("Quoten gegen das Jahresfenster: Wareneinkauf 37,6 % / 36,9 %, Gebühren 35,8 % / 36,7 %", () => {
+    const m = buildModel(SEED_EUER, DEFAULT_SETTINGS, DEFAULT_ADJUSTMENTS);
+    const refs = (k: keyof typeof DEFAULT_SETTINGS) => Object.fromEntries(leverBench(m, DEFAULT_SETTINGS, k, 2027)!.refs.map((r) => [r.label, r.text]));
+    expect(refs("qWE27")["2026 bis jetzt"]).toBe("37,6 %");
+    expect(refs("qWE27")["letzte 12 Monate"]).toBe("36,9 %");
+    expect(refs("qZ27")["2026 bis jetzt"]).toBe("35,8 %");
+    expect(refs("qZ27")["letzte 12 Monate"]).toBe("36,7 %");
+  });
+});
+
+
+describe("Mid-Fall als Vorgabe (02.12.)", () => {
+  it("Vorgaben und Szenario Mid sind gleich: Wachstum 6,4 %, Wareneinkauf 37 %, Gebühren 35 %", () => {
+    expect(DEFAULT_SETTINGS_NEU.g27).toBe(6.4);
+    expect(DEFAULT_SETTINGS_NEU.qWE27).toBe(37);
+    expect(DEFAULT_SETTINGS_NEU.qZ27).toBe(35);
+    for (const [k, v] of Object.entries(MID_FALL)) expect(DEFAULT_SETTINGS_NEU[k as keyof typeof DEFAULT_SETTINGS_NEU]).toBe(v);
+    for (const [k, v] of Object.entries(SCENARIOS.plan)) expect(DEFAULT_SETTINGS_NEU[k as keyof typeof DEFAULT_SETTINGS_NEU]).toBe(v);
+  });
+
+  it("Mid-Fall 2027: Umsatz 26.792 €, Ergebnis vor Umsatzsteuer 3.333 €", () => {
+    const m = buildModel(SEED_EUER, DEFAULT_SETTINGS_NEU, DEFAULT_ADJUSTMENTS);
+    const t = totals(m.rows[2027]);
+    expect(t.U).toBeCloseTo(26792, -1);
+    expect(t.E).toBeCloseTo(3333, -1);
   });
 });
