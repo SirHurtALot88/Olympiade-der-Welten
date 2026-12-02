@@ -291,6 +291,10 @@ services:
     build:
       context: ../../apps/LEC
       dockerfile: Dockerfile
+      # Version fuer die Anzeige in LEC (Seitenleiste, /api/health); auto-deploy.sh setzt beides vor dem Bauen.
+      args:
+        LEC_COMMIT: ${LEC_COMMIT:-}
+        LEC_BUILT_AT: ${LEC_BUILT_AT:-}
     restart: unless-stopped
     environment:
       NODE_ENV: production
