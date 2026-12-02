@@ -46,6 +46,12 @@ sobald es behoben ist.
 
 ### Reihenfolge für Samstag (PM-Plan)
 
+0. **Effizienz zuerst (Chris, 02.12.: „wir müssen deutlich an der Effizienz arbeiten“)** – macht jeden späteren Auftrag billiger, deshalb vorne:
+   - **CLAUDE.md nach Kategorien aufteilen:** oben bleibt nur, was jeder Auftrag braucht (Server, Abnahme rho/Pp, Matrix-Sperre, Mehrspieler, Stil, Sichtprüfung, Git/Merge). Fachregeln wandern in Unterordner-CLAUDE.md (werden nur geladen, wenn dort gearbeitet wird: z. B. `lib/finance/`, `lib/resolve/`, `public/mockups/` für Arena) bzw. in `docs/regeln/<thema>.md` mit Verweis, **ohne @-Import** (der würde sie wieder immer laden). Veraltetes und Verlauf (Fingerabdruck-Historie, alte Stände) in `docs/CLAUDE-ALT.md` – zum Nachschlagen, nie automatisch geladen. Pflege-Regel in CLAUDE.md: Neues ersetzt Altes, Altes wandert ins Archiv.
+   - **Fingerabdruck als Soll-Datei** (Audit Punkt 4) – gleich mit der CLAUDE.md-Aufteilung.
+   - **`docs/` aus dem Server-Image** (Audit Punkt 1).
+   - **Arena-Engine aufteilen** (Audit Punkt 12, Chris 02.12.: „ggf. in einzelne Disziplinen und einen Main für UI“): Quellen unter `arena-engine/` (Kern/Uhr/Zufall, UI/HUD/Zeichnen, je Disziplin ein Modul), ein Bauskript setzt daraus `public/mockups/battle-mode.engine.js` **bytegleich** zusammen (Fingerabdruck unverändert als Abnahme), ~100 Skripte lesen weiter die zusammengesetzte Datei. Offene Entscheidung beim Bau: zusammengesetzte Datei generieren statt einchecken (sonst wandern die Konflikte nur), dann `postinstall`/`predev`/CI erzeugen sie. Erst Konzept + Probeschnitt, dann schrittweise je Disziplin. Opus-Agent (heikler Eingriff).
+   - **CI verkürzen** (Audit Punkt 8): Tests nach betroffenen Dateien auswählen, Spiel-Smoke (~16 min) aufteilen bzw. nur bei Arena-Änderungen voll.
 1. **Sichtprüfung aller neuen Seiten am aktuellen Spielstand** (Regel in CLAUDE.md, „Sichtprüfung immer am aktuellen Spielstand“) – je Seitengruppe ein Agent, Fehler sofort beheben, PM sieht jedes Bildpaar an. Zuerst die Team-Seite (Verträge, Kader, siehe oben).
 2. **Arena-Spieldauer abschließen:** Breaking/I-Spy (Konflikte lösen, App-Aufnahme), Hockey (Pp, Fingerabdruck, Anker), Mini-DM (fertig bauen) – je mit Review und Bildfolge am echten Spielstand.
 3. **Arena-Seite scrollt** (1947 px bei 1080) – Vollbild-Regel.
