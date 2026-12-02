@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SortimentMarket, SortimentRow } from "./viewModel";
-import { boardGap, boardVk, cleanTitle, sortBoard, cardmarketCode, cardmarketLink, ebayLinks, formatQty } from "./board";
+import { DEFAULT_BOARD_SORT, boardGap, boardVk, cleanTitle, sortBoard, cardmarketCode, cardmarketLink, ebayLinks, formatQty } from "./board";
 
 function market(over: Partial<SortimentMarket> = {}): SortimentMarket {
   return {
@@ -259,5 +259,22 @@ describe("cardmarketHint", () => {
   });
   it("ohne Marktdaten", () => {
     expect(cardmarketHint({ nameRaw: "Yu-Gi-Oh! XYZ-DE001 Test Common NM", market: null as never }).multi).toBe(false);
+  });
+});
+
+describe("sortBoard: Traffic", () => {
+  const row = (id: string, views: number | null, impressions = 0) => ({ articleId: id, nameRaw: id, traffic: views === null ? null : { views, impressions } } as unknown as Parameters<typeof sortBoard>[0][number]);
+  it("meiste Aufrufe zuerst, ohne Bericht ganz hinten", () => {
+    const out = sortBoard([row("a", 5), row("b", null), row("c", 90), row("d", 5, 10)], "traffic").map((r) => r.articleId);
+    expect(out).toEqual(["c", "d", "a", "b"]);
+  });
+});
+
+describe("Standardsortierung", () => {
+  it("der zuletzt verkaufte Artikel steht oben, nie Verkaufte hinten", () => {
+    expect(DEFAULT_BOARD_SORT).toBe("letzterVerkauf");
+    const r = (id: string, last: string | null) => ({ articleId: id, nameRaw: id, lastSoldAt: last }) as unknown as Parameters<typeof sortBoard>[0][number];
+    const out = sortBoard([r("alt", "2026-01-05T10:00:00Z"), r("nie", null), r("neu", "2026-12-02T09:00:00Z")], DEFAULT_BOARD_SORT).map((x) => x.articleId);
+    expect(out).toEqual(["neu", "alt", "nie"]);
   });
 });

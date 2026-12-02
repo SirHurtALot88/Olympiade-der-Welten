@@ -31,3 +31,5 @@ Von Chris am 13.11. zur Umsetzung am 14.11. freigegeben (Budget). Reihenfolge wi
 ## E. Ab 2027
 
 - **Rechnungen per E-Mail über Billbee versenden (Chris, 02.12.):** neues Mail-Konto für LEC anlegen und in Billbee als SMTP-Versand hinterlegen, damit Mails über das neue Konto rausgehen. Einstellungen: Port 587 mit STARTTLS (oder 465 mit SSL/TLS, nicht gemischt), Benutzername die volle Adresse, bei Zwei-Faktor ein App-Passwort. **Kein Testkauf:** Chris will nur das Setup grob vorbereiten und den Versand über das neue Konto möglich machen. Ob eBay die Mails mit PDF an die anonymisierte Käuferadresse weiterleitet, bleibt, wie es ist (Community-Berichte: teils blockiert, nicht verlässlich bestätigt). Kein Versand per Post.
+
+- **Version in der Seitenleiste (Chris, 02.12.):** unten steht „Version <Kurz-Commit> · seit <Datum Uhrzeit>“, dieselben Angaben liefert `/api/health` (`version`, `builtAt`, `startedAt`). Die Bauzeit wird beim Bauen eingesetzt; der Kurz-Commit kommt aus `auto-deploy.sh` (Build-Argument `LEC_COMMIT`) und erscheint ab dem ersten LEC-Bau nach diesem Stand, weil ein laufendes `auto-deploy.sh` noch aus der alten Datei liest.

@@ -118,3 +118,6 @@ Bei jeder Position mit dem Urteil „Nachbestellen“ (und solange „nachbestel
 - **Zurücknehmen**, falls versehentlich gesetzt.
 
 Code: `OrderReorder.tsx`, Felder `cardmarketUrl`, `reorderQty`, `reorderedAt`, `reorderedQty` an `OrderItemView`. Bildpaar (Handy, vorher/nachher): `abgleich-01-12/nachbestellen-1.png` und `nachbestellen-2.png`.
+
+## Auslandsporto ohne Tracking unter 20 € (Chris, 02.12.2026)
+Eine Auslandsbestellung in **EU und Schweiz** mit einem **Artikelwert unter 20 €** geht nur mit der **180er Marke ohne Tracking** raus (Porto 1,80 € statt 5,30 € mit Tracking). Ab 20 € und in allen anderen Ländern (USA, Großbritannien und so weiter) bleibt es bei Brief plus Tracking. **Sonderfall Malta:** dorthin geht jede Sendung mit Tracking, weil Chris mit dem Land wenig Erfahrung hat (`ALWAYS_TRACKED_CODES` in `src/lib/orders/rating.ts`). Die Schwelle steht in den Einstellungen unter Porto („Ausland: ohne Tracking unter einem Artikelwert von“, Vorgabe 20 €). Die Rechnung der Bestellung nennt die Variante („Porto Ausland (180er Marke, ohne Tracking)“ oder „(Brief + Tracking)“). Das Land wird als ISO-Code gelesen; ein unbekannter Code zählt vorsichtshalber als „mit Tracking“.

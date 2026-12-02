@@ -26,7 +26,7 @@ describe("eBay-Gebuehrenaktion", () => {
   });
   it("Porto: Inland 0,95 bzw. ab 30 € 1,10 + 2,35 (99 %), Ausland 1,80 + 3,50; speicherbar", async () => {
     const d = await loadOrderShipping(db.prisma);
-    expect(d).toEqual({ domesticLetter: 0.95, domesticRegisteredFrom: 30, domesticStamp: 1.1, domesticRegistered: 2.35, domesticRegisteredShare: 0.99, foreignLetter: 1.8, foreignTracking: 3.5, foreignBuyerPays: 6.99 });
+    expect(d).toEqual({ domesticLetter: 0.95, domesticRegisteredFrom: 30, domesticStamp: 1.1, domesticRegistered: 2.35, domesticRegisteredShare: 0.99, foreignLetter: 1.8, foreignTracking: 3.5, foreignBuyerPays: 6.99, foreignUntrackedBelow: 20 });
     await saveOrderShipping(db.prisma, { ...d, domesticStamp: 1.25 });
     expect((await loadOrderShipping(db.prisma)).domesticStamp).toBe(1.25);
   });

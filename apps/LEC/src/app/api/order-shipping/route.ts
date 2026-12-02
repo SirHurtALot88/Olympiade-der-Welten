@@ -10,8 +10,8 @@ export async function GET() {
   return NextResponse.json({ shipping: await loadOrderShipping(prisma) });
 }
 
-const FIELDS = ["domesticLetter", "domesticRegisteredFrom", "domesticStamp", "domesticRegistered", "domesticRegisteredShare", "foreignLetter", "foreignTracking", "foreignBuyerPays"] as const;
-const MAX = { domesticLetter: 20, domesticRegisteredFrom: 1000, domesticStamp: 20, domesticRegistered: 20, domesticRegisteredShare: 1, foreignLetter: 30, foreignTracking: 30, foreignBuyerPays: 50 } as const;
+const FIELDS = ["domesticLetter", "domesticRegisteredFrom", "domesticStamp", "domesticRegistered", "domesticRegisteredShare", "foreignLetter", "foreignTracking", "foreignBuyerPays", "foreignUntrackedBelow"] as const;
+const MAX = { domesticLetter: 20, domesticRegisteredFrom: 1000, domesticStamp: 20, domesticRegistered: 20, domesticRegisteredShare: 1, foreignLetter: 30, foreignTracking: 30, foreignBuyerPays: 50, foreignUntrackedBelow: 1000 } as const;
 
 /** Porto je Bestellung speichern (alle sechs Werte als Zahlen, EUR; Anteil 0 bis 1). */
 export async function POST(req: NextRequest) {

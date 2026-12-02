@@ -158,6 +158,33 @@ export function daysSince(iso: string | null | undefined, now = Date.now()): num
 
 const DEV_ARROW: Record<VkTrend, string> = { hoch: "▲", hoch_leicht: "↗", gleich: "≈", runter_leicht: "↘", runter: "▼" };
 
+/** Farbstufe nach „Top x %“: 1 grün (bis 25), 2 neutral (bis 50), 3 gelb (bis 75), 4 orange (bis 90), 5 rot. */
+export function trafficTier(top: number | null | undefined): 1 | 2 | 3 | 4 | 5 | 0 {
+  if (top == null) return 0;
+  return top <= 25 ? 1 : top <= 50 ? 2 : top <= 75 ? 3 : top <= 90 ? 4 : 5;
+}
+
+const nf = new Intl.NumberFormat("de-DE");
+const pf = (n: number) => `${n.toFixed(n < 10 ? 1 : 0).replace(".", ",")} %`;
+
+/** Kompakte Traffic-Zelle: Impressions · Aufrufe · Conversion, jede Zahl nach ihrem Platz gegen alle anderen Artikel gefärbt. */
+function TrafficCell({ t }: { t: SortimentRow["traffic"] }) {
+  if (!t) return <span className="bd-none">—</span>;
+  const r = t.ranks;
+  const part = (label: string, text: string, rank: { rank: number; of: number; top: number } | null | undefined) => (
+    <span className={`bd-tr-n bd-tr-t${trafficTier(rank?.top)}`} title={rank ? `${label}: ${text} · Top ${rank.top} % (Platz ${rank.rank} von ${rank.of.toLocaleString("de-DE")})` : `${label}: ${text}`}>
+      {text}
+    </span>
+  );
+  return (
+    <span className="bd-trc">
+      {part("Impressions", nf.format(t.impressions), r?.impressions)}
+      {part("Aufrufe", nf.format(t.views), r?.views)}
+      {part("Conversion", t.views >= 10 && t.conv != null ? pf(t.conv) : "–", t.views >= 10 ? r?.conv : null)}
+    </span>
+  );
+}
+
 export function PreisBoard({ rows, dupGroups, sortKey, reversed, onSort, imageVersions, imageSrc, onPreview, onOpen, task = "alle", selected, onToggleSelect, onToggleAll, marked, onMark, busyMark }: Props) {
   const withTask = task !== "alle";
   // In den Aufgaben-Reitern ohne Preisfrage entfaellt der Marktwert, damit die Spalte "Aktion" Platz hat
@@ -186,6 +213,7 @@ export function PreisBoard({ rows, dupGroups, sortKey, reversed, onSort, imageVe
             {head("bestand", "Bestand", "r", "Lagerbestand in Stück")}
             {head("verkaeufe", "Verkäufe", "r", "Verkaufte Stück in 365 Tagen (darunter 90 Tage), darunter wann zuletzt verkauft (grün bis 90 Tage, gelb bis 365, rot älter)")}
             {showLast && head("letzterVerkauf", "Letzter Verkauf", "r", "Datum des letzten Verkaufs (grün bis 90 Tage, gelb bis 365, rot älter). Nie verkauft: Mindestalter des eBay-Angebots")}
+            {head("traffic", <>Traffic<small className="bd-th-sub">Impr. · Aufr. · Conv.</small></>, "r bd-th-tr", "eBay-Traffic der letzten 90 Tage: Impressions, Seitenaufrufe, Conversion (Verkäufe je Aufruf). Farbe = Platz gegen alle anderen aktiven Artikel: grün Top 25 %, gelb ab Top 50 %, orange ab Top 75 %, rot ab Top 90 %")}
             {head("vk", "Dein VK", "r")}
             {showAvg && head("avgvk", "Ø VK", "r", "Durchschnittlicher Verkaufspreis je Stück über die ganze Verkaufszeit des Artikels. Darunter: wie weit dein heutiger VK davon abweicht (grün = darüber, rot = darunter)")}
             {head("abweichung", "Empfohlener VK", undefined, "Sortiert nach der größten Abweichung deines VK von der Zielspanne")}
@@ -307,6 +335,9 @@ export function PreisBoard({ rows, dupGroups, sortKey, reversed, onSort, imageVe
                     })()}
                   </td>
                 )}
+                <td data-label="Traffic" className="r bd-c-tr">
+                  <TrafficCell t={row.traffic} />
+                </td>
                 <td data-label="Dein VK" className="r bd-vk bd-c-vk" title={row.listingVkSource === "ebay" ? "eBay-Shoppreis (Rückfall, wenn Billbee keinen VK hat)" : row.listingVkSource === "billbee" ? "Aus dem Billbee-Artikelstamm" : undefined}>
                   {boardVk(row) > 0 ? eur(boardVk(row)) : "—"}
                   {row.listingVkSource === "ebay" && <span className="vksrc" />}

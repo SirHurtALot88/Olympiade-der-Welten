@@ -40,6 +40,8 @@ export interface OrderShippingSettings {
   foreignTracking: number;
   /** Versand, den Auslandskaeufer zahlen, falls Billbee keinen Wert liefert (6,99 oder 9,99), EUR. */
   foreignBuyerPays: number;
+  /** Ausland (EU und Schweiz) unter diesem Artikelwert (EUR) geht ohne Tracking nur mit der 180er Marke raus (Chris, 02.12.), ausser nach Malta. */
+  foreignUntrackedBelow: number;
 }
 
 export const DEFAULT_ORDER_SHIPPING: OrderShippingSettings = {
@@ -51,6 +53,7 @@ export const DEFAULT_ORDER_SHIPPING: OrderShippingSettings = {
   foreignLetter: 1.8,
   foreignTracking: 3.5,
   foreignBuyerPays: 6.99,
+  foreignUntrackedBelow: 20,
 };
 
 export interface RatingItem {
@@ -101,6 +104,8 @@ export interface OrderRating {
   shippingIncome: number;
   /** Auslandsbestellung. */
   foreign: boolean;
+  /** Auslandsbestellung mit Tracking (sonst nur die 180er Marke); im Inland false. */
+  tracked: boolean;
   postage: number;
   packaging: number;
   /** Gewinn nach allen Posten, null bei unvollstaendiger Bestellung. */
@@ -139,17 +144,31 @@ export function orderFee(revenue: number, settings: CostSettingsValues, placedAt
   return { fee: settings.ebayCommissionFixed + revenue * settings.ebayCommissionRate * vat, kind: "normal" };
 }
 
+/** EU-Länder und die Schweiz (ISO-Code): hierhin geht eine kleine Bestellung ohne Tracking (Chris, 02.12.2026). */
+export const EU_CH_CODES: ReadonlySet<string> = new Set(["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "CH"]);
+/** Länder, die immer mit Tracking rausgehen, weil Chris dort wenig Erfahrung hat (Malta). */
+export const ALWAYS_TRACKED_CODES: ReadonlySet<string> = new Set(["MT"]);
+
+/** Geht die Auslandsbestellung mit Tracking raus? Nein nur bei einem Artikelwert unter der Schwelle in EU und Schweiz, nie nach Malta. */
+export function isTrackedForeign(country: string | null | undefined, revenue: number, shipping: Pick<OrderShippingSettings, "foreignUntrackedBelow">): boolean {
+  const code = (country ?? "").trim().toUpperCase();
+  if (ALWAYS_TRACKED_CODES.has(code)) return true;
+  if (!EU_CH_CODES.has(code)) return true;
+  return !(revenue < shipping.foreignUntrackedBelow);
+}
+
 export const isForeign = (country: string | null | undefined): boolean => !!country && country.trim().toUpperCase() !== "DE" && !/^(deutschland|germany)$/i.test(country.trim());
 
 /** Porto je Bestellung nach Inland/Ausland plus Verpackung je Stueck. */
-export function orderShipping(units: number, foreign: boolean, shipping: OrderShippingSettings, settings: CostSettingsValues, shop: ShopVolume | null, revenue = 0): { postage: number; packaging: number } {
+export function orderShipping(units: number, foreign: boolean, shipping: OrderShippingSettings, settings: CostSettingsValues, shop: ShopVolume | null, revenue = 0, country: string | null = null): { postage: number; packaging: number; tracked: boolean } {
   const registered = !foreign && revenue >= shipping.domesticRegisteredFrom;
+  const tracked = foreign ? isTrackedForeign(country, revenue, shipping) : false;
   const postage = foreign
-    ? shipping.foreignLetter + shipping.foreignTracking
+    ? shipping.foreignLetter + (tracked ? shipping.foreignTracking : 0)
     : registered
       ? shipping.domesticStamp + shipping.domesticRegistered * shipping.domesticRegisteredShare
       : shipping.domesticLetter;
-  return { postage, packaging: packagingPerUnit("single", shop, settings) * units };
+  return { postage, packaging: packagingPerUnit("single", shop, settings) * units, tracked };
 }
 
 export function rateOrder(input: OrderRatingInput): OrderRating {
@@ -167,14 +186,14 @@ export function rateOrder(input: OrderRatingInput): OrderRating {
   const adFee = revenue * adRate * (1 + settings.ebayCommissionVat);
   const foreign = isForeign(input.country);
   const shipSettings = input.shipping ?? DEFAULT_ORDER_SHIPPING;
-  const { postage, packaging } = orderShipping(units, foreign, shipSettings, settings, shop, revenue);
+  const { postage, packaging, tracked } = orderShipping(units, foreign, shipSettings, settings, shop, revenue, input.country);
   // Versand, den der Kaeufer zahlt: Wert aus Billbee, sonst bei Ausland der uebliche Satz, im Inland nichts.
   const shippingIncome = input.shippingPaid != null && input.shippingPaid >= 0 ? input.shippingPaid : foreign ? shipSettings.foreignBuyerPays : 0;
   const shippingPackaging = postage + packaging;
 
   if (!knownEk || items.length === 0) {
     return {
-      complete: false, ekEstimated: false, units, revenue: r2(revenue), ek: r2(ek), fee: r2(fee), adFee: r2(adFee), shippingPackaging: r2(shippingPackaging), shippingIncome: r2(shippingIncome), foreign, postage: r2(postage), packaging: r2(packaging),
+      complete: false, ekEstimated: false, units, revenue: r2(revenue), ek: r2(ek), fee: r2(fee), adFee: r2(adFee), shippingPackaging: r2(shippingPackaging), shippingIncome: r2(shippingIncome), foreign, tracked, postage: r2(postage), packaging: r2(packaging),
       profit: null, marginPct: null, stars: null, loss: false, feeKind: kind, hint: "Einkaufspreis fehlt bei mindestens einem Artikel und es gibt keinen Marktwert zum Schätzen, darum noch keine Sterne.",
     };
   }
@@ -188,7 +207,7 @@ export function rateOrder(input: OrderRatingInput): OrderRating {
   if (loss) hint = "Verlust: Einkauf, Gebühren, Porto und Verpackung kosten mehr, als die Bestellung bringt.";
   else if (!ekEstimated && revenue > 0 && (shippingPackaging - shippingIncome) / revenue > 0.2 && units === 1) hint = `Porto und Verpackung (${shippingPackaging.toFixed(2).replace(".", ",")} €) kosten mehr als ein Fünftel des Verkaufspreises. Ein zweiter Artikel in der Bestellung würde den Gewinn deutlich heben.`;
   return {
-    complete: true, ekEstimated, units, revenue: r2(revenue), ek: r2(ek), fee: r2(fee), adFee: r2(adFee), shippingPackaging: r2(shippingPackaging), shippingIncome: r2(shippingIncome), foreign, postage: r2(postage), packaging: r2(packaging),
+    complete: true, ekEstimated, units, revenue: r2(revenue), ek: r2(ek), fee: r2(fee), adFee: r2(adFee), shippingPackaging: r2(shippingPackaging), shippingIncome: r2(shippingIncome), foreign, tracked, postage: r2(postage), packaging: r2(packaging),
     profit: r2(profit), marginPct, stars, loss, feeKind: kind, hint,
   };
 }

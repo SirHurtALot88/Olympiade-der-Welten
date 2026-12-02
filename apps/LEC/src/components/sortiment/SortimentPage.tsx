@@ -24,7 +24,7 @@ import { ArtikelDetail } from "./ArtikelDetail";
 import { daysSince } from "./PreisBoard";
 import { PreisUeberblick, type BandPoint, type ClassPick } from "./PreisUeberblick";
 import { KARTENART_FARBE, ORDNER, type Kartenart } from "@/lib/market/kartenart";
-import { BOARD_SORT_LABEL, findDuplicateGroups, sortBoard, type BoardSortKey } from "@/lib/dashboard/board";
+import { BOARD_SORT_LABEL, DEFAULT_BOARD_SORT, findDuplicateGroups, sortBoard, type BoardSortKey } from "@/lib/dashboard/board";
 import { useColumnWidths, type ColumnDef } from "@/components/table/useColumnWidths";
 import { ResizableColgroup, ResizableThead, ResetColumnsButton } from "@/components/table/ResizableTable";
 import { MicroVelocity, Corridor, STATUS_PILL, statusPill } from "@/components/dashboard/SortimentTable";
@@ -316,7 +316,7 @@ export function SortimentPage({ rows, totalCount, activeCount, discontinuedCount
   const [onlyNameCheck, setOnlyNameCheck] = useState(initialFlags.has("namecheck"));
   // Ansicht: "kompakt" = Preis-Board (eine Frage je Zeile), "alles" = alle Spalten wie bisher.
   const [view, setView] = useState<"kompakt" | "alles">(searchParams.get("ansicht") === "alles" ? "alles" : "kompakt");
-  const [boardSort, setBoardSort] = useState<BoardSortKey>(((searchParams.get("sort") as BoardSortKey | null) && (searchParams.get("sort") as string) in BOARD_SORT_LABEL ? searchParams.get("sort") : "abweichung") as BoardSortKey);
+  const [boardSort, setBoardSort] = useState<BoardSortKey>(((searchParams.get("sort") as BoardSortKey | null) && (searchParams.get("sort") as string) in BOARD_SORT_LABEL ? searchParams.get("sort") : DEFAULT_BOARD_SORT) as BoardSortKey);
   // Standardmaessig nur AKTIVE Artikel zeigen (Billbee-Artikelstamm-Katalog);
   // ausgelaufene (nur in der Verkaufshistorie bekannte) Artikel sind ein
   // expliziter Opt-in, sonst dominieren tote Alt-Artikel die Liste.
@@ -355,7 +355,7 @@ export function SortimentPage({ rows, totalCount, activeCount, discontinuedCount
     if (marketFilter.size > 0) params.set("markt", Array.from(marketFilter).join(","));
     if (task !== "alle") params.set("aufgabe", task);
     if (view === "alles") params.set("ansicht", "alles");
-    if (boardSort !== "abweichung") params.set("sort", boardSort);
+    if (boardSort !== DEFAULT_BOARD_SORT) params.set("sort", boardSort);
     if (boardReverse) params.set("rev", "1");
     if (stockBand) params.set("bestand", stockBand);
     const flags = [
