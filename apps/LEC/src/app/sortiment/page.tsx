@@ -11,8 +11,9 @@ export default async function Page() {
   // "Aktiv" = im Billbee-Artikelstamm-Katalog vorhanden (Chris' Ergaenzung:
   // die reine Verkaufshistorie enthaelt auch laengst ausgelaufene Artikel).
   const shown = rows.filter((r) => !r.hidden); // Ausgeblendete zaehlen in keiner Anzeige-Zahl
-  const activeCount = shown.filter((r) => r.active).length;
-  const discontinuedCount = shown.length - activeCount;
+  // „aktiv“ = Billbee führt ihn und eBay meldet ihn nicht als beendet (eBay ist die Wahrheit, Chris 02.12.2026).
+  const activeCount = shown.filter((r) => r.active && r.ebayActive !== false).length;
+  const discontinuedCount = shown.filter((r) => !r.active).length;
   const ladenhueterCount = shown.filter((r) => r.articleClass === "ladenhueter").length;
 
   return (

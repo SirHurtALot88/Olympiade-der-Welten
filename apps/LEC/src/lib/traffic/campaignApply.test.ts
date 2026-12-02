@@ -74,7 +74,7 @@ describe("applyCampaignReport", () => {
 });
 
 describe("eBay ist die Wahrheit für aktiv", () => {
-  it("Billbee führt den Artikel, eBay hat ihn beendet: nicht aktiv; nicht im Bericht: Billbee gilt weiter", async () => {
+  it("Billbee führt den Artikel, eBay hat ihn beendet: ebayActive false, Billbee-aktiv bleibt (Nachbestellen, Aufräumen); nicht im Bericht: unbekannt", async () => {
     await seed(120);
     await db.prisma.article.updateMany({ data: { active: true } });
     // Artikel 119 steht NICHT im Bericht (z. B. ein Pack), Artikel 3 ist bei eBay beendet
@@ -82,7 +82,9 @@ describe("eBay ist die Wahrheit für aktiv", () => {
     await applyCampaignReport(db.prisma, parseCampaignReport(csv(rows)));
     const { aggregates } = await loadArticleAggregates(db.prisma, { includeHidden: true });
     const byName = new Map(aggregates.map((a) => [a.nameRaw, a]));
-    expect(byName.get("Karte 3")?.active).toBe(false);
+    expect(byName.get("Karte 3")?.active).toBe(true);
+    expect(byName.get("Karte 3")?.ebayActive).toBe(false);
+    expect(byName.get("Karte 3")?.ebayEndedAt).not.toBeNull();
     expect(byName.get("Karte 4")?.active).toBe(true);
     expect(byName.get("Karte 119")?.active).toBe(true);
     expect(byName.get("Karte 119")?.ebayActive).toBeNull();
