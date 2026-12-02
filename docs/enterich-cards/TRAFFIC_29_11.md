@@ -15,3 +15,6 @@ Ein Bericht, der älter als 100 Tage ist, wird nicht mehr verwendet. Die Anzeige
 Code: `src/lib/traffic/` (parse, assess, Tests), `/api/traffic-import`, `TrafficCard.tsx`, `tasks.ts`, `PreisBoard.tsx` (`TrafficPill`), `ArtikelDetail.tsx`. Bildabgleich: `abgleich-29-11/`.
 
 Erster echter Bericht (bis 29.11.2026): 1.670 Angebote, 22.393 Aufrufe, 555 verkaufte Stück, 247 Angebote ohne Aufruf, 73 mit mindestens 30 Aufrufen und ohne Verkauf.
+
+## Einordnung gegen die anderen Artikel (Chris, 02.12.2026)
+Im Artikel-Fenster stehen Impressions, Aufrufe, Klickrate (Aufrufe je Impression) und Conversion (Verkäufe je Aufruf) jeweils mit „Top x %“ gegen alle aktiven Artikel mit frischem Traffic-Bericht (`src/lib/traffic/percentile.ts`; Platz 1 = beste; bei gleichen Werten die Mitte der Gruppe, damit viele Nullen niemanden nach oben schieben; Conversion erst ab 10 Aufrufen). Grün bis Top 25 %, gelb ab Top 75 %. Der Block steht kompakt dort, wo vorher „Für Preisvorschläge“ war; die Preisvorschläge sind unter die Verkäufe gewandert.

@@ -4,6 +4,8 @@
  *  - angesehen, aber nicht gekauft: mindestens 30 Aufrufe, null Verkaeufe -> meist der Preis, sonst Foto/Zustand/Titel.
  * Ein Bericht, der aelter als 100 Tage ist, sagt nichts mehr ueber heute.
  */
+import type { TrafficRanks } from "./percentile";
+
 export type TrafficKind = "unsichtbar" | "angesehen" | "laeuft" | "ruhig";
 
 export interface TrafficInput {
@@ -30,6 +32,12 @@ export interface TrafficInfo {
   action: boolean;
   /** Eine Zeile, die sagt, was zu tun ist (oder wie es laeuft). */
   text: string;
+  /** Klickrate in Prozent (Aufrufe je Impression), null ohne Impressions. */
+  ctr?: number | null;
+  /** Conversion in Prozent (Verkäufe je Aufruf), null ohne Aufrufe. */
+  conv?: number | null;
+  /** Einordnung gegen alle aktiven Artikel mit Traffic-Bericht (siehe percentile.ts). */
+  ranks?: TrafficRanks;
 }
 
 export const TRAFFIC_MAX_AGE_DAYS = 100;
@@ -41,7 +49,8 @@ const eur = (n: number) => `${n.toFixed(2).replace(".", ",")} €`;
 export function assessTraffic(i: TrafficInput): TrafficInfo | null {
   if (i.views === null || i.sold === null || !i.at) return null;
   if ((i.now.getTime() - i.at.getTime()) / 86_400_000 > TRAFFIC_MAX_AGE_DAYS) return null;
-  const base = { views: i.views, impressions: i.impressions ?? 0, sold: i.sold, at: i.at.toISOString().slice(0, 10) };
+  const imp = i.impressions ?? 0;
+  const base = { views: i.views, impressions: imp, sold: i.sold, at: i.at.toISOString().slice(0, 10), ctr: imp > 0 ? Math.round((i.views / imp) * 10000) / 100 : null, conv: i.views > 0 ? Math.round((i.sold / i.views) * 1000) / 10 : null };
   const actionable = i.active && i.stock > 0;
   if (i.views === 0) {
     if (i.listedDays !== null && i.listedDays >= TRAFFIC_MIN_LISTED_DAYS) {
