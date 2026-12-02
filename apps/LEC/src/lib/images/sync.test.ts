@@ -5,7 +5,7 @@ import fs from "node:fs";
 import { createTestDb, type TestDb } from "../pipeline/testDb";
 import { loadArticleAggregates } from "../dashboard/queries";
 import { normalizedNameKey } from "../parsing/name";
-import { syncArticleImages } from "./sync";
+import { describeStorePage, syncArticleImages } from "./sync";
 
 let db: TestDb;
 let dir: string;
@@ -113,5 +113,21 @@ describe("syncArticleImages: aktueller VK live aus dem eBay-Shop", () => {
     // gleicher Preis bei erneutem Abruf: keine zweite Zeile
     await syncArticleImages(db.prisma, opts(fakeFetch([tile("666666666", "Yu-Gi-Oh! TST-DE010 Preisaenderung NM", "EEEEEEEEEE", "6,99")])));
     expect(await db.prisma.priceChange.count({ where: { articleId: a.id } })).toBe(1);
+  });
+});
+
+describe("describeStorePage", () => {
+  it("erkennt eine Sperrseite", () => {
+    const t = describeStorePage(200, "<html><head><title>Error Page | eBay</title></head><body></body></html>");
+    expect(t).toContain("Titel „Error Page | eBay“");
+    expect(t).toContain("0 Kachel-Marker");
+    expect(t).toContain("sieht nach Sperrseite aus");
+  });
+  it("zählt Kacheln und Angebotslinks", () => {
+    const html = '<title>Shop</title><article data-testid="ig-123456789012"><a href="/itm/123456789012">x</a></article>';
+    const t = describeStorePage(200, html);
+    expect(t).toContain("1 Kachel-Marker");
+    expect(t).toContain("1 Angebotslinks");
+    expect(t).not.toContain("Sperrseite");
   });
 });
