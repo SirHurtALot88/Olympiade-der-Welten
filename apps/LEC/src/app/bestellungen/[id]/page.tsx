@@ -29,7 +29,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           </div>
           <div className="bst-row" style={{ marginTop: 8 }}>
             <Stars count={r.stars} />
-            {r.profit !== null && <span className={`bst-pill ${tone}`}>{r.ekEstimated ? "ca. " : ""}Gewinn {eur(r.profit)}</span>}
+            {r.profit !== null && <span className={`bst-pill ${tone}`}>{r.ekEstimated ? "ca. " : ""}DB {eur(r.profit)}</span>}
             {r.complete && r.ekEstimated && <span className="bst-pill mkt">EK geschätzt</span>}
             {r.foreign && <span className="bst-pill mkt">Ausland{o.country ? ` ${o.country}` : ""}</span>}
             {r.loss && <span className="bst-pill crit">Verlust</span>}
@@ -71,7 +71,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                     <>
                       <br />
                       <span className="s">
-                        Umsatz {eur(i.line.revenue)} − EK {eur(i.line.ek)} − Kosten anteilig {eur(i.line.cost)} = <b className={i.line.profit < 0 ? "bst-neg" : undefined}>Gewinn {eur(i.line.profit)}</b>
+                        Umsatz {eur(i.line.revenue)} − EK {eur(i.line.ek)} − Kosten anteilig {eur(i.line.cost)} = <b className={i.line.profit < 0 ? "bst-neg" : undefined}>DB {eur(i.line.profit)}</b>
                       </span>
                     </>
                   )}
@@ -112,8 +112,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <div className="bst-kv"><span>eBay-Gebühr{r.feeKind === "aktion" ? " (Aktion)" : ""}</span><span className="bst-num">− {eur(r.fee)}</span></div>
           {r.adFee > 0 && <div className="bst-kv"><span>Anzeigen (geschätzt)</span><span className="bst-num">− {eur(r.adFee)}</span></div>}
           <div className="bst-kv"><span>{r.foreign ? (r.tracked ? "Porto Ausland (Brief + Tracking) + Verpackung" : "Porto Ausland (180er Marke, ohne Tracking) + Verpackung") : r.registered ? "Porto (Einschreiben + Marke) + Verpackung" : "Porto (Standardbrief) + Verpackung"}</span><span className="bst-num">− {eur(r.shippingPackaging)}</span></div>
-          <div className="bst-kv total"><span>Gewinn</span><span className="bst-num">{r.profit !== null ? eur(r.profit) : "offen"}</span></div>
-          <p className="bst-foot" style={{ marginTop: 8 }}>Gebühren, Porto und Verpackung sind nach dem Kostenmodell geschätzt, nicht die echten Beträge dieser Bestellung. In den Positionen sind sie nach Umsatzanteil verteilt (abzüglich Versand vom Käufer), die Gewinne der Positionen ergeben zusammen den Gewinn hier. Die Rohmarge einer Position rechnet nur Verkauf minus Einkauf.</p>
+          <div className="bst-kv total"><span>Deckungsbeitrag</span><span className="bst-num">{r.profit !== null ? eur(r.profit) : "offen"}</span></div>
+          <p className="bst-foot" style={{ marginTop: 8 }}>Gebühren, Porto und Verpackung sind nach dem Kostenmodell geschätzt, nicht die echten Beträge dieser Bestellung. In den Positionen sind sie nach Umsatzanteil verteilt (abzüglich Versand vom Käufer), die Deckungsbeiträge der Positionen ergeben zusammen den Deckungsbeitrag hier. Er zieht nur die direkten Kosten dieser Bestellung ab; Fixkosten (Shop-Abo, Billbee, Lexoffice …) stehen in der Bestellliste unter „Marge nach Fixkosten“ und im Forecast. Die Rohmarge einer Position rechnet nur Verkauf minus Einkauf.</p>
         </div>
       </div>
     </AppShell>
