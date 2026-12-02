@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DEFAULT_ADJUSTMENTS, DEFAULT_SETTINGS, QUICK_TILES, SCENARIOS } from "@/lib/forecast/defaults";
 import { eur0, MONTHS, pct1, signed } from "@/lib/forecast/format";
-import { FACTOR_MAX, FACTOR_MIN, POSTEN, YEARS, adjustmentEffect, budgetRows, buildModel, defaultBudget, flatFactors, freezeBudget, metricValue, monthShares, totals, type Adjustment, type BudgetYear, type Factors, type Metric, type Row, type Settings, type Year } from "@/lib/forecast/model";
+import { FACTOR_MAX, FACTOR_MIN, POSTEN, YEARS, adjustmentEffect, budgetRows, buildModel, defaultBudget, flatFactors, freezeBudget, metricValue, monthShares, patternBase, totals, type Adjustment, type BudgetYear, type Factors, type Metric, type Row, type Settings, type Year } from "@/lib/forecast/model";
 import type { ForecastData } from "@/lib/forecast/store";
 import { buildWarnings } from "@/lib/forecast/warnings";
 import { leverBench } from "@/lib/forecast/benchmarks";
@@ -265,7 +265,7 @@ export function ForecastPage({ data }: { data: ForecastData }) {
   }
 
   const baseUs = useMemo(() => Array.from({ length: 12 }, (_, m) => data.euer.find((e) => e.jahr === 2026 && e.monat === m)?.umsatz ?? settings.u26), [data.euer, settings.u26]);
-  const shares = year === 2026 ? [] : monthShares(baseUs, settings[glKey], fak[year]);
+  const shares = year === 2026 ? [] : monthShares(patternBase(baseUs, settings), settings[glKey], fak[year]);
 
   const hint = (r: Row, y: Year): string => {
     const h: string[] = [];
@@ -387,6 +387,22 @@ export function ForecastPage({ data }: { data: ForecastData }) {
                     <button type="button" aria-label="Glättung weniger" onClick={() => setNum(glKey, Math.max(0, settings[glKey] - 10))}>−</button>
                     <output>{Math.round(settings[glKey])} %</output>
                     <button type="button" aria-label="Glättung mehr" onClick={() => setNum(glKey, Math.min(100, settings[glKey] + 10))}>+</button>
+                  </div>
+                </div>
+                <div className="lever flat">
+                  <div className="nm">Muster bereinigen</div>
+                  <div className="ef">Der Januar 2026 war schwach, im September waren zwei Wochen Urlaub. Als Vorbild für {year} gilt hier ein Normalwert (0 = echter Wert).</div>
+                  <div className="step">
+                    <span>Jan</span>
+                    <button type="button" aria-label="Januar-Normalwert weniger" onClick={() => setNum("musterJan", Math.max(0, settings.musterJan - 100))}>−</button>
+                    <output>{eur0(settings.musterJan)}</output>
+                    <button type="button" aria-label="Januar-Normalwert mehr" onClick={() => setNum("musterJan", settings.musterJan + 100)}>+</button>
+                  </div>
+                  <div className="step">
+                    <span>Sep</span>
+                    <button type="button" aria-label="September-Normalwert weniger" onClick={() => setNum("musterSep", Math.max(0, settings.musterSep - 100))}>−</button>
+                    <output>{eur0(settings.musterSep)}</output>
+                    <button type="button" aria-label="September-Normalwert mehr" onClick={() => setNum("musterSep", settings.musterSep + 100)}>+</button>
                   </div>
                 </div>
                 <div className="gw">
