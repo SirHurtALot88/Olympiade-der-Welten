@@ -50,35 +50,41 @@ Nummern = Punkte aus „Verbesserungen (Audit 02.12.)“ und „PM-Nachmessung�
 (Chris 02.12.). Innerhalb einer Stufe von oben nach unten; eine Stufe beginnt erst, wenn die vorige erledigt oder bewusst
 geparkt ist. Jeder Punkt = eigene PR, Abnahme wie in CLAUDE.md (Fingerabdruck, Tests, Sichtprüfung am Spielstand).
 
-**Stufe 1 – klein, großer Hebel, macht alles Weitere billiger (Samstag zuerst)**
+**Stufe 1 – Effizienz beim Coden: TOP-PRIO (Chris, 02.12.: „als allererstes die Sachen, die unsere Effizienz steigern, damit du weniger
+Kontext lesen und verarbeiten musst … wenn immer die gleichen Schritte nochmal neu gemacht werden müssen“).** Alles andere wartet, bis
+diese Stufe durch ist. Maßstab je Punkt: weniger Kontext je Auftrag, weniger wiederholte Handgriffe, kürzere Wartezeit.
 1. Backlog-Branch `claude/backlog-samstag-05-12` als PR mergen (enthält die CLAUDE.md-Regel „Sichtprüfung am aktuellen Spielstand“).
-2. **#1** `docs/` aus dem Server-Image (`.dockerignore`) – Einzeiler, spart 1,8 GB je Build.
-3. **#22** Server-Alarm (Deploy hängt, Healthcheck, Spiegel alt, Platte voll → Push-Nachricht an Chris).
-4. **#2 + #4** CLAUDE.md nach Kategorien aufteilen, Verlauf/Veraltetes nach `docs/CLAUDE-ALT.md`, Fingerabdruck als Soll-Datei.
-5. **#21** Lint-Regeln für prüfbare CLAUDE.md-Regeln (zuerst: Env nur in `lib/resolve/`, Mehrspieler-Verbote, keine Browser-Dialoge).
+2. **#2 + #4** CLAUDE.md nach Kategorien aufteilen (Kern oben, Fachregeln in Unterordner-CLAUDE.md, Verlauf/Veraltetes nach
+   `docs/CLAUDE-ALT.md`, nie automatisch geladen), Fingerabdruck als Soll-Datei. Vorher/Nachher-Größe festhalten.
+3. **#1** `docs/` aus dem Server-Image (Einzeiler).
+4. **#21** Lint-Regeln für prüfbare CLAUDE.md-Regeln – was eine Maschine prüft, muss nicht mehr jeder Agent lesen.
+5. **#7** Vorlage/Generator für Regel-Stempel (Resolver, Env, Build-Args, Umschlag, Tests in einem Schritt statt 10 Handgriffen).
+6. **#8 + #19** CI verkürzen (nur betroffene Tests, Spiel-Smoke nur bei Arena-Änderung) und toten Code/alte Seiten mit ihren Tests entfernen.
+7. **#12** Arena-Engine aufteilen (Kern/UI + je Disziplin ein Modul, bytegleich zusammengesetzt) – ein Arena-Auftrag liest dann nur
+   noch sein Modul statt 80.000 Zeilen. Probeschnitt zuerst, Opus-Review.
+8. **#24** Messcache je Disziplin (rho/Pp/Fingerabdruck nur neu, wenn sich der Abschnitt geändert hat).
+
+Danach, weiter klein: **#22** Server-Alarm.
 
 **Stufe 2 – Fehler, die Chris sieht (Qualität vor seinem Testlauf)**
-6. **#6** Plus/Minus- und Zahl-Baustein (behebt die ungefärbten Differenzen an der Wurzel).
-7. Sichtprüfung aller neuen Seiten am aktuellen Spielstand + Fixes aus der Tabelle oben (Team › Verträge/Kader, Ausrüstung-Verlauf, TDM-Text).
-8. **#3** Seiten-Wächter als Skript, gleich aus der Sichtprüfung heraus gebaut (Scroll, Überlauf, Farben, rohe IDs) – danach in CI.
-9. Arena-Seite scrollt (1947 px bei 1080).
-10. Arena-Spieldauer abschließen: Breaking/I-Spy → Hockey → Mini-DM (je Review + App-Bildfolge).
+9. **#6** Plus/Minus- und Zahl-Baustein (behebt die ungefärbten Differenzen an der Wurzel).
+10. Sichtprüfung aller neuen Seiten am aktuellen Spielstand + Fixes aus der Tabelle oben (Team › Verträge/Kader, Ausrüstung-Verlauf, TDM-Text).
+11. **#3** Seiten-Wächter als Skript, gleich aus der Sichtprüfung heraus gebaut (Scroll, Überlauf, Farben, rohe IDs) – danach in CI.
+12. Arena-Seite scrollt (1947 px bei 1080).
+13. Arena-Spieldauer abschließen: Breaking/I-Spy → Hockey → Mini-DM (je Review + App-Bildfolge).
 
 **Stufe 3 – Spielinhalt (Chris' Entscheidungen 02.12.)**
-11. Ruhm-Regel 2: Mockup + Erklärung → Chris → Bau (inkl. Ausrüstung-Bugs).
-12. Ausrüstung Phase 2 (Ausrüsten + Wirkung als On-top-Effekt).
+14. Ruhm-Regel 2: Mockup + Erklärung → Chris → Bau (inkl. Ausrüstung-Bugs).
+15. Ausrüstung Phase 2 (Ausrüsten + Wirkung als On-top-Effekt).
 
 **Stufe 4 – Tempo der App und der Entwicklung (mittel)**
-13. **#18** Paketgrößen messen → **#17** Spielerdaten aus dem Browser-Paket → **#5** Icons verkleinern.
-14. **#8** CI verkürzen zusammen mit **#19** toter Code (knip) – weniger Code, weniger Tests.
-15. **#23** Fehlerprotokoll der App nach `bug-reports`.
-16. **#26** Aufräumregel Sicherungen/alte Spielstände.
-17. **#28** Abhängigkeiten wöchentlich (Renovate/Dependabot).
+16. **#18** Paketgrößen messen → **#17** Spielerdaten aus dem Browser-Paket → **#5** Icons verkleinern.
+17. **#23** Fehlerprotokoll der App nach `bug-reports`.
+18. **#26** Aufräumregel Sicherungen/alte Spielstände.
+19. **#28** Abhängigkeiten wöchentlich (Renovate/Dependabot).
 
 **Stufe 5 – große Umbauten (je PR-Serie, Opus-Review, Fingerabdruck als Abnahme)**
-18. **#16** Spielstand-Blob zerlegen (bis 17 MB je Schreibvorgang; #15 geht darin auf).
-19. **#12** Arena-Engine aufteilen (Kern/UI + je Disziplin, bytegleich zusammengesetzt) → danach **#24** Messcache je Disziplin.
-20. **#7** Vorlage für Regel-Stempel (ein Generator statt 10 Handgriffe).
+20. **#16** Spielstand-Blob zerlegen (bis 17 MB je Schreibvorgang; #15 geht darin auf).
 21. **#25** Spieltag-Auflösung parallel (erst messen, ob es nötig ist).
 
 **Stufe 6 – nach Gelegenheit, immer beim ohnehin anstehenden Seitenumbau**
@@ -86,7 +92,7 @@ geparkt ist. Jeder Punkt = eigene PR, Abnahme wie in CLAUDE.md (Fingerabdruck, T
 - Restliche alte Seiten (Merkliste, Lexikon, Changelog, Login), Altlasten (Tabelle unten).
 - **#20** alte Szenen und PixelLab-Liste – sobald Chris den Account wieder aktiviert (Erinnerung Samstag).
 
-Realistisch für Samstag: Stufe 1 und 2, Beginn Stufe 3 (Ruhm-Mockup).
+Realistisch für Samstag: Stufe 1 (Punkte 1–6 sicher, Engine-Aufteilung und Messcache begonnen), danach Stufe 2 so weit es reicht.
 
 ### Altlasten vom letzten Mal
 
