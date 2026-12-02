@@ -85,6 +85,15 @@ export interface OrderRatingInput {
   shippingPaid?: number | null;
 }
 
+/** Eine Position der Rechnung: Umsatz, EK, anteilige Kosten und Gewinn (EUR, auf Cent). */
+export interface OrderLineRating {
+  revenue: number;
+  ek: number;
+  /** Anteil an Gebuehr, Anzeigen, Porto und Verpackung, abzueglich Versand vom Kaeufer. */
+  cost: number;
+  profit: number;
+}
+
 export type StarCount = 1 | 2 | 3 | 4 | 5;
 
 export interface OrderRating {
@@ -106,6 +115,13 @@ export interface OrderRating {
   foreign: boolean;
   /** Auslandsbestellung mit Tracking (sonst nur die 180er Marke); im Inland false. */
   tracked: boolean;
+  /** Inland mit Einschreiben + Marke (ab dem Warenkorb-Schwellwert), sonst Standardbrief; im Ausland false. */
+  registered: boolean;
+  /**
+   * Die Rechnung je Position (gleiche Reihenfolge wie `items`), null bei unvollstaendiger Bestellung. Gebuehr, Anzeigen, Porto und Verpackung
+   * (abzueglich des Kaeufer-Versands) sind nach Umsatzanteil verteilt; die Summe der Positionen ergibt die Rechnung (`profit`).
+   */
+  lines: OrderLineRating[] | null;
   postage: number;
   packaging: number;
   /** Gewinn nach allen Posten, null bei unvollstaendiger Bestellung. */
@@ -160,7 +176,7 @@ export function isTrackedForeign(country: string | null | undefined, revenue: nu
 export const isForeign = (country: string | null | undefined): boolean => !!country && country.trim().toUpperCase() !== "DE" && !/^(deutschland|germany)$/i.test(country.trim());
 
 /** Porto je Bestellung nach Inland/Ausland plus Verpackung je Stueck. */
-export function orderShipping(units: number, foreign: boolean, shipping: OrderShippingSettings, settings: CostSettingsValues, shop: ShopVolume | null, revenue = 0, country: string | null = null): { postage: number; packaging: number; tracked: boolean } {
+export function orderShipping(units: number, foreign: boolean, shipping: OrderShippingSettings, settings: CostSettingsValues, shop: ShopVolume | null, revenue = 0, country: string | null = null): { postage: number; packaging: number; tracked: boolean; registered: boolean } {
   const registered = !foreign && revenue >= shipping.domesticRegisteredFrom;
   const tracked = foreign ? isTrackedForeign(country, revenue, shipping) : false;
   const postage = foreign
@@ -168,7 +184,20 @@ export function orderShipping(units: number, foreign: boolean, shipping: OrderSh
     : registered
       ? shipping.domesticStamp + shipping.domesticRegistered * shipping.domesticRegisteredShare
       : shipping.domesticLetter;
-  return { postage, packaging: packagingPerUnit("single", shop, settings) * units, tracked };
+  return { postage, packaging: packagingPerUnit("single", shop, settings) * units, tracked, registered };
+}
+
+/** Verteilt die Kosten der Bestellung nach Umsatzanteil auf die Positionen; der Rest (Cent-Rundung) geht an die letzte, damit die Summe stimmt. */
+function splitLines(items: RatingItem[], real: (i: RatingItem) => number | null, est: (i: RatingItem) => number | null, revenue: number, totalCost: number): OrderLineRating[] {
+  const cost = r2(totalCost);
+  let given = 0;
+  return items.map((i, n) => {
+    const rev = r2(i.qty * i.unitPrice);
+    const c = n === items.length - 1 ? r2(cost - given) : r2(revenue > 0 ? (cost * (i.qty * i.unitPrice)) / revenue : cost / items.length);
+    given += c;
+    const ek = r2(i.qty * (real(i) ?? est(i) ?? 0));
+    return { revenue: rev, ek, cost: c, profit: r2(rev - ek - c) };
+  });
 }
 
 export function rateOrder(input: OrderRatingInput): OrderRating {
@@ -186,14 +215,14 @@ export function rateOrder(input: OrderRatingInput): OrderRating {
   const adFee = revenue * adRate * (1 + settings.ebayCommissionVat);
   const foreign = isForeign(input.country);
   const shipSettings = input.shipping ?? DEFAULT_ORDER_SHIPPING;
-  const { postage, packaging, tracked } = orderShipping(units, foreign, shipSettings, settings, shop, revenue, input.country);
+  const { postage, packaging, tracked, registered } = orderShipping(units, foreign, shipSettings, settings, shop, revenue, input.country);
   // Versand, den der Kaeufer zahlt: Wert aus Billbee, sonst bei Ausland der uebliche Satz, im Inland nichts.
   const shippingIncome = input.shippingPaid != null && input.shippingPaid >= 0 ? input.shippingPaid : foreign ? shipSettings.foreignBuyerPays : 0;
   const shippingPackaging = postage + packaging;
 
   if (!knownEk || items.length === 0) {
     return {
-      complete: false, ekEstimated: false, units, revenue: r2(revenue), ek: r2(ek), fee: r2(fee), adFee: r2(adFee), shippingPackaging: r2(shippingPackaging), shippingIncome: r2(shippingIncome), foreign, tracked, postage: r2(postage), packaging: r2(packaging),
+      complete: false, ekEstimated: false, units, revenue: r2(revenue), ek: r2(ek), fee: r2(fee), adFee: r2(adFee), shippingPackaging: r2(shippingPackaging), shippingIncome: r2(shippingIncome), foreign, tracked, registered, lines: null, postage: r2(postage), packaging: r2(packaging),
       profit: null, marginPct: null, stars: null, loss: false, feeKind: kind, hint: "Einkaufspreis fehlt bei mindestens einem Artikel und es gibt keinen Marktwert zum Schätzen, darum noch keine Sterne.",
     };
   }
@@ -207,7 +236,7 @@ export function rateOrder(input: OrderRatingInput): OrderRating {
   if (loss) hint = "Verlust: Einkauf, Gebühren, Porto und Verpackung kosten mehr, als die Bestellung bringt.";
   else if (!ekEstimated && revenue > 0 && (shippingPackaging - shippingIncome) / revenue > 0.2 && units === 1) hint = `Porto und Verpackung (${shippingPackaging.toFixed(2).replace(".", ",")} €) kosten mehr als ein Fünftel des Verkaufspreises. Ein zweiter Artikel in der Bestellung würde den Gewinn deutlich heben.`;
   return {
-    complete: true, ekEstimated, units, revenue: r2(revenue), ek: r2(ek), fee: r2(fee), adFee: r2(adFee), shippingPackaging: r2(shippingPackaging), shippingIncome: r2(shippingIncome), foreign, tracked, postage: r2(postage), packaging: r2(packaging),
+    complete: true, ekEstimated, units, revenue: r2(revenue), ek: r2(ek), fee: r2(fee), adFee: r2(adFee), shippingPackaging: r2(shippingPackaging), shippingIncome: r2(shippingIncome), foreign, tracked, registered, lines: splitLines(items, real, est, revenue, fee + adFee + shippingPackaging - shippingIncome), postage: r2(postage), packaging: r2(packaging),
     profit: r2(profit), marginPct, stars, loss, feeKind: kind, hint,
   };
 }
