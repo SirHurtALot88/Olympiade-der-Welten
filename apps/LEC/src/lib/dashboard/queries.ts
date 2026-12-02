@@ -199,7 +199,8 @@ export async function loadArticleAggregates(
       packQty: article.packQty,
       stock: article.stock,
       // eBay ist die Wahrheit (Chris, 02.12.2026): ein Artikel, den der Kampagnenbericht als beendet führt, ist nicht aktiv, auch wenn Billbee ihn noch führt.
-      active: article.active && article.ebayActive !== false,
+      // "active" bleibt der Billbee-Stamm (Nachbestellen, Kapital, Aufräumen hängen daran); eBay-Status steht getrennt in ebayActive.
+      active: article.active,
       ebayActive: article.ebayActive,
       hidden: article.hidden,
       ebayEndedAt: article.ebayEndedAt,
