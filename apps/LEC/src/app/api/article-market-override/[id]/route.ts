@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * Marktwert von Hand (Chris, 30.11.): `value` in EUR je Artikel setzt ihn (gilt 14 Tage, dann zählt wieder die Preisliste),
+ * Marktwert von Hand (Chris, 30.11.): `value` in EUR je Artikel setzt ihn (gilt 180 Tage, dann zählt wieder die Preisliste; ab 30 Tagen Hinweis, wenn die Preisliste ≥ 10 % abweicht),
  * `value: null` nimmt ihn zurück.
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

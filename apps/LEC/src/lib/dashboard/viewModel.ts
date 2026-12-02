@@ -1,6 +1,6 @@
 import { assessTraffic, type TrafficInfo } from "@/lib/traffic/assess";
 import { attachTrafficRanks } from "@/lib/traffic/percentile";
-import { activeOverride, assessVolatility, priceMove } from "@/lib/market/marketCheck";
+import { activeOverride, assessVolatility, overrideHint, priceMove } from "@/lib/market/marketCheck";
 import type { SaleWindowKey } from "../parsing/date";
 import { cleanTitle } from "./board";
 import { kartenartOf, ordnerOf, type Kartenart, type Ordner } from "../market/kartenart";
@@ -283,7 +283,7 @@ export interface SortimentRow {
 export interface MarketCheck {
   volatileText: string | null;
   move: { pct: number; dir: "up" | "down" } | null;
-  override: { value: number; at: string; until: string } | null;
+  override: { value: number; at: string; until: string; hint: string | null } | null;
 }
 
 export interface SortimentMarket {
@@ -755,7 +755,7 @@ export function buildSortimentRow(
         const vol = assessVolatility(a.marketQuote, a.packQty);
         const move = priceMove(a.marketQuote, a.packQty);
         const ov = activeOverride(a.marketOverride, a.marketOverrideAt);
-        return vol || move || ov ? { volatileText: vol?.text ?? null, move, override: ov ? { value: ov.value, at: ov.at.toISOString(), until: ov.until.toISOString() } : null } : null;
+        return vol || move || ov ? { volatileText: vol?.text ?? null, move, override: ov ? { value: ov.value, at: ov.at.toISOString(), until: ov.until.toISOString(), hint: overrideHint(ov.value, ov.at, m.listValue) } : null } : null;
       })(),
       fetchedAt: m.fetchedAt.toISOString(),
       trend7vs30: a.marketQuote.priceAvg7 != null && a.marketQuote.priceAvg30 != null && a.marketQuote.priceAvg30 > 0 ? a.marketQuote.priceAvg7 / a.marketQuote.priceAvg30 - 1 : null,

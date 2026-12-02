@@ -4,7 +4,11 @@ import type { LatestQuote } from "../dashboard/marketComparison";
  * "Markt prüfen" (Chris, 30.11.): die Cardmarket-Preisliste gilt für alle Sprachen und Zustände zusammen. Wo ihre Werte weit
  * auseinanderliegen oder sich schnell bewegen, sollte der Marktwert von Hand gegen die deutschen NM-Angebote geprüft werden.
  */
-export const OVERRIDE_DAYS = 14;
+export const OVERRIDE_DAYS = 180;
+/** Ab diesem Alter prüft LEC, ob die Preisliste vom Handwert abweicht (Hinweis „prüfen“). */
+export const OVERRIDE_HINT_AFTER_DAYS = 30;
+/** Abweichung der Preisliste vom Handwert, ab der der Hinweis erscheint. */
+export const OVERRIDE_HINT_DRIFT = 0.1;
 export const MOVE_THRESHOLD = 0.25;
 /** Unter diesen Beträgen (je Artikel) sind Abweichungen Pfennigfuchserei und keine Meldung wert. */
 export const MIN_DIFF_EUR = 1;
@@ -52,9 +56,23 @@ export function priceMove(q: LatestQuote, packQty: number): PriceMove | null {
   return { pct, dir: pct > 0 ? "up" : "down" };
 }
 
-/** Marktwert von Hand: gilt 14 Tage, danach fällt LEC auf die Preisliste zurück. */
+/** Marktwert von Hand: gilt 180 Tage (Chris, 02.12.: stimmt er nicht mehr, aktualisiert er ihn), danach fällt LEC auf die Preisliste zurück. */
 export function activeOverride(value: number | null | undefined, at: Date | null | undefined, now: Date = new Date()): { value: number; at: Date; until: Date } | null {
   if (value == null || !(value > 0) || !at) return null;
   const until = new Date(at.getTime() + OVERRIDE_DAYS * 86_400_000);
   return until.getTime() >= now.getTime() ? { value, at, until } : null;
+}
+
+/**
+ * Hinweis zum Handwert: ab 30 Tagen, wenn die Preisliste inzwischen um mindestens 10 % anders liegt (Chris, 02.12.: „mit Hinweis“).
+ * `listValue` ist der Marktwert, den die Preisliste allein ergäbe.
+ */
+export function overrideHint(value: number, at: Date, listValue: number | null | undefined, now: Date = new Date()): string | null {
+  if (!(value > 0) || listValue == null || !(listValue > 0)) return null;
+  const days = Math.floor((now.getTime() - at.getTime()) / 86_400_000);
+  if (days < OVERRIDE_HINT_AFTER_DAYS) return null;
+  const drift = listValue / value - 1;
+  if (Math.abs(drift) < OVERRIDE_HINT_DRIFT) return null;
+  const pct = Math.round(Math.abs(drift) * 100);
+  return `Handwert seit ${days} Tagen, die Preisliste liegt inzwischen ${pct} % ${drift > 0 ? "darüber" : "darunter"}: prüfen?`;
 }
