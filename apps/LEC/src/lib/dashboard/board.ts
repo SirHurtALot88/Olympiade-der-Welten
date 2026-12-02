@@ -35,6 +35,9 @@ export function boardGap(row: SortimentRow): BoardGap | null {
 
 export type BoardSortKey = "abweichung" | "marktwert" | "vk" | "marge" | "verkaeufe" | "bestand" | "gewinnMonat" | "kapital" | "reichweite" | "letzterVerkauf" | "ek" | "avgvk" | "traffic" | "name";
 
+/** Standardsortierung des Sortiments (Chris, 02.12.2026): der zuletzt verkaufte Artikel steht oben. */
+export const DEFAULT_BOARD_SORT: BoardSortKey = "letzterVerkauf";
+
 export const BOARD_SORT_LABEL: Record<BoardSortKey, string> = {
   abweichung: "Größte Abweichung",
   marktwert: "Marktwert",
