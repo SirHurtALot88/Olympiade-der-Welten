@@ -44,3 +44,7 @@ Umsatz 2023 und 2024 stehen als Konstanten in `HIST_UMSATZ` (Quelle `STEUER_UND_
 ## Muster bereinigen (02.12.)
 
 Das Monatsmuster für 2027 und 2028 kommt aus 2026. Der Januar 2026 (1.354 €) war schwach, im September (1.499 €) waren zwei Wochen Urlaub. Beide Monate ersetzt das Muster jetzt durch einstellbare Normalwerte (`musterJan`, `musterSep`; Standard 0 = echter Wert, also unverändert. Vorschlag: Januar 1.800 €, September 2.230 € = Mittel aus August und Oktober). Die Jahressumme bleibt gleich, die anderen Monate gleichen anteilig aus. Wirkung 2027 mit diesem Vorschlag: Januar 1.482 → 1.879 €, September 1.640 → 2.328 €. Die 2026er Ist-Zahlen bleiben unverändert.
+
+## eBay-Aktion bei den Gebühren (02.12.)
+
+Die Ersparnis durch die geringeren eBay-Gebühren (175 € im Dezember 2026 und in den ersten drei Monaten 2027) wird jetzt von Gebühren/Übrige (EÜR-Zeile 60) abgezogen, nicht mehr von den Betriebskosten. Der Oktober 2026 belegt: Zeile 60 besteht zu 89 % aus eBay-Gebühren, der Rest ist Billbee, Lexware und Kontogebühr; das Telefon liegt bei den Betriebskosten. Das Ergebnis bleibt gleich, nur die Aufteilung stimmt jetzt: Gebührenquote 2027 effektiv 32,1 % (Basis 34 % minus 525 € Aktion), Betriebskosten 2027 5.288 € statt 4.763 €.

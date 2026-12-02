@@ -34,7 +34,7 @@ export interface Settings {
   qZ28: number;
   /** Nebenkosten-Aufschlag je Jahr (EUR). */
   auf: number;
-  /** eBay-Aktion: Ersparnis je Monat (EUR), im Dezember 2026 und in den ersten aktionM Monaten 2027. */
+  /** eBay-Aktion: Ersparnis je Monat (EUR) bei den eBay-Gebühren (Zeile 60), im Dezember 2026 und in den ersten aktionM Monaten 2027. */
   aktion: number;
   aktionM: number;
   ust27: number;
@@ -198,8 +198,8 @@ export function buildModel(euer: EuerMonat[], s: Settings, adj: Adjustment[], fa
         false,
         adjusted(adj, "Umsatz", 2026, m, ub),
         adjusted(adj, "Wareneinkauf", 2026, m, (ub * s.qWE26) / 100),
-        adjusted(adj, "Gebühren/Übrige", 2026, m, (ub * s.qZ26) / 100),
-        adjusted(adj, "Fixkosten", 2026, m, baseFix - (m === 11 ? s.aktion : 0))
+        adjusted(adj, "Gebühren/Übrige", 2026, m, Math.max(0, (ub * s.qZ26) / 100 - (m === 11 ? s.aktion : 0))),
+        adjusted(adj, "Fixkosten", 2026, m, baseFix)
       )
     );
   }
@@ -216,8 +216,8 @@ export function buildModel(euer: EuerMonat[], s: Settings, adj: Adjustment[], fa
       const ub = prev * share[m] * (1 + g);
       const U = adjusted(adj, "Umsatz", y, m, ub);
       const WE = adjusted(adj, "Wareneinkauf", y, m, (ub * qWE) / 100);
-      const Z = adjusted(adj, "Gebühren/Übrige", y, m, (ub * qZ) / 100);
-      const R = adjusted(adj, "Fixkosten", y, m, baseFix + (s.auf / 12) * (y - 2026) - (y === 2027 && m < s.aktionM ? s.aktion : 0));
+      const Z = adjusted(adj, "Gebühren/Übrige", y, m, Math.max(0, (ub * qZ) / 100 - (y === 2027 && m < s.aktionM ? s.aktion : 0)));
+      const R = adjusted(adj, "Fixkosten", y, m, baseFix + (s.auf / 12) * (y - 2026));
       arr.push(makeRow(y, m, false, U, WE, Z, R, Math.max(0, ((U - Z) * ust) / 100)));
     }
     rows[y] = arr;
