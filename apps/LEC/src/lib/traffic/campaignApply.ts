@@ -62,6 +62,21 @@ export async function applyCampaignReport(prisma: PrismaClient, report: Campaign
     }
   }
   await prisma.$transaction(ops);
+  // eBay ist die Wahrheit für „aktiv“: Aktiv im Bericht = true, beendet = false; Artikel, deren Nummer nicht (mehr) im Bericht steht, sind unbekannt (null).
+  const activeIds = new Set<string>();
+  const inactiveIds = new Set<string>();
+  const seenIds = new Set<string>();
+  for (const r of report.rows) {
+    for (const a of byItem.get(r.itemId) ?? []) {
+      seenIds.add(a.id);
+      (r.active ? activeIds : inactiveIds).add(a.id);
+    }
+  }
+  if (enough) {
+    await prisma.article.updateMany({ where: { ebayActive: { not: null }, id: { notIn: [...seenIds] } }, data: { ebayActive: null } });
+    if (activeIds.size > 0) await prisma.article.updateMany({ where: { id: { in: [...activeIds] } }, data: { ebayActive: true } });
+    if (inactiveIds.size > 0) await prisma.article.updateMany({ where: { id: { in: [...inactiveIds] } }, data: { ebayActive: false } });
+  }
   if (endedIds.length > 0) {
     await prisma.article.updateMany({ where: { id: { in: endedIds } }, data: { ebayEndedAt: now } });
     await prisma.article.updateMany({ where: { id: { in: endedIds }, hidden: false }, data: { hidden: true } });

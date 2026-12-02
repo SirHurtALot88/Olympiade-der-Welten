@@ -252,7 +252,13 @@ export function SortimentPage({ rows, totalCount, activeCount, discontinuedCount
   const [onlyNoShop, setOnlyNoShop] = useState(initialFlags.has("nichtimshop"));
   // Nur sinnvoll, wenn der eBay-Shop-Abruf schon gelaufen ist (mindestens ein Artikel hat einen bestaetigten Shop-Preis)
   const shopSynced = useMemo(() => rows.some((r) => r.ebayListed), [rows]);
-  const noShopCount = useMemo(() => rows.filter((r) => shopSynced && r.active && !r.hidden && !r.ebayListed && !r.ebayEndedAt).length, [rows, shopSynced]);
+  // Nach einem Kampagnenbericht ist eBay die Wahrheit (Chris, 02.12.2026): „nicht aktiv bei eBay“ = Billbee führt den Artikel, der Bericht aber nicht als aktives Angebot
+  const campaignSynced = useMemo(() => rows.some((r) => r.ebayActive === true), [rows]);
+  const notAtEbay = useMemo(
+    () => (r: (typeof rows)[number]) => (campaignSynced ? r.active && !r.hidden && r.ebayActive !== true && !r.ebayEndedAt : shopSynced && r.active && !r.hidden && !r.ebayListed && !r.ebayEndedAt),
+    [campaignSynced, shopSynced]
+  );
+  const noShopCount = useMemo(() => rows.filter(notAtEbay).length, [rows, notAtEbay]);
   const [onlyMarked, setOnlyMarked] = useState(initialFlags.has("auslistenmarkiert"));
   const markedCount = useMemo(() => rows.filter((r) => !!r.delistMarkedAt && !r.hidden).length, [rows]);
   const [onlyDup, setOnlyDup] = useState(initialFlags.has("doppelt"));
@@ -472,7 +478,7 @@ export function SortimentPage({ rows, totalCount, activeCount, discontinuedCount
       result = result.filter((r) => !!r.delistMarkedAt);
     }
     if (onlyNoShop) {
-      result = result.filter((r) => r.active && !r.ebayListed && !r.ebayEndedAt);
+      result = result.filter((r) => notAtEbay({ ...r, hidden: false }));
     }
     if (onlySoldOut) {
       result = result.filter((r) => r.stock <= 0 && r.active && r.velocity[1] > 0);
@@ -740,9 +746,13 @@ export function SortimentPage({ rows, totalCount, activeCount, discontinuedCount
               setOnlyNoShop((v) => !v);
               setVisibleCount(PAGE_SIZE);
             }}
-            title="Aktive Artikel, die der eBay-Shop-Abruf nicht findet: das Angebot ist beendet oder der Artikel nie eingestellt, oder der Titel passt nicht zum Billbee-Namen. Prüfen und bei Bedarf ausblenden/auslisten."
+            title={
+              campaignSynced
+                ? "Artikel, die Billbee als aktiv führt, die der eBay-Kampagnenbericht aber nicht als aktives Angebot kennt: Packs und andere Spiele, die nicht in der Kampagne laufen, oder Angebote, die du bei eBay beendet hast und Billbee noch führt. eBay ist die Wahrheit: prüfen und bei Bedarf ausblenden."
+                : "Aktive Artikel, die der eBay-Shop-Abruf nicht findet: das Angebot ist beendet oder der Artikel nie eingestellt, oder der Titel passt nicht zum Billbee-Namen. Prüfen und bei Bedarf ausblenden/auslisten."
+            }
           >
-            Nicht im eBay-Shop gefunden ({noShopCount})
+            {campaignSynced ? "Nicht aktiv bei eBay" : "Nicht im eBay-Shop gefunden"} ({noShopCount})
           </button>
         )}
         {markedCount > 0 && (

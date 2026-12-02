@@ -189,7 +189,9 @@ export async function loadArticleAggregates(
       setCode: article.setCode,
       packQty: article.packQty,
       stock: article.stock,
-      active: article.active,
+      // eBay ist die Wahrheit (Chris, 02.12.2026): ein Artikel, den der Kampagnenbericht als beendet führt, ist nicht aktiv, auch wenn Billbee ihn noch führt.
+      active: article.active && article.ebayActive !== false,
+      ebayActive: article.ebayActive,
       hidden: article.hidden,
       ebayEndedAt: article.ebayEndedAt,
       cardType: article.cardType,

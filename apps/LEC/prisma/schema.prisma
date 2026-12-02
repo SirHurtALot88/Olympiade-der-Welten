@@ -78,6 +78,8 @@ model Article {
   adSold             Int?
   adRevenue          Float?
   adFees             Float?
+  /// Ist das Angebot laut eBay-Kampagnenbericht aktiv (true), beendet (false) oder unbekannt (null, nicht im Bericht)? eBay ist die Wahrheit (Chris, 02.12.2026), Billbee wird dort nicht synchronisiert.
+  ebayActive         Boolean?
   /// Marktwert von Hand (je Artikel, EUR), gilt 14 Tage lang vor der Preisliste (Chris, 30.11.); null = keiner.
   marketOverride     Float?
   marketOverrideAt   DateTime?

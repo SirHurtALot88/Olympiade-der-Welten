@@ -4,6 +4,7 @@ import { parseCampaignReport } from "./campaign";
 import { applyCampaignReport } from "./campaignApply";
 import { applyEndedFromStoredReport } from "./endedApply";
 import { getReportKind } from "./reportKind";
+import { loadArticleAggregates } from "../dashboard/queries";
 
 let db: TestDb;
 beforeEach(async () => {
@@ -32,11 +33,12 @@ describe("applyCampaignReport", () => {
     expect(a0).toMatchObject({ trafficViews: 6, trafficImpressions: 1217, trafficSold: 2, adImpressions: 898, adClicks: 2, adSold: 1, adRevenue: 4.99, adFees: 0.5 });
     expect(a0?.trafficAt?.toISOString().slice(0, 10)).toBe("2026-12-02");
     const a5 = await db.prisma.article.findFirst({ where: { nameNormalized: "karte-5" } });
-    expect(a5).toMatchObject({ hidden: true, trafficViews: null, adClicks: null });
+    expect(a5).toMatchObject({ hidden: true, trafficViews: null, adClicks: null, ebayActive: false });
+    expect(a0).toMatchObject({ ebayActive: true });
     expect(a5?.ebayEndedAt).not.toBeNull();
     // Packs/andere Spiele (nicht im Bericht) bleiben unberührt
     const a125 = await db.prisma.article.findFirst({ where: { nameNormalized: "karte-125" } });
-    expect(a125).toMatchObject({ hidden: false, ebayEndedAt: null });
+    expect(a125).toMatchObject({ hidden: false, ebayEndedAt: null, ebayActive: null });
     expect(await getReportKind(db.prisma)).toBe("kampagne");
     // Die Auswertung des gespeicherten Berichts (Fehlen = beendet) läuft nach einem Kampagnenbericht nicht
     expect(await applyEndedFromStoredReport(db.prisma)).toBeNull();
@@ -61,3 +63,27 @@ describe("applyCampaignReport", () => {
     expect((await db.prisma.article.findFirst({ where: { nameNormalized: "karte-3" } }))?.trafficAt).not.toBeNull();
   });
 });
+
+describe("eBay ist die Wahrheit für aktiv", () => {
+  it("Billbee führt den Artikel, eBay hat ihn beendet: nicht aktiv; nicht im Bericht: Billbee gilt weiter", async () => {
+    await seed(120);
+    await db.prisma.article.updateMany({ data: { active: true } });
+    // Artikel 119 steht NICHT im Bericht (z. B. ein Pack), Artikel 3 ist bei eBay beendet
+    const rows = Array.from({ length: 119 }, (_, i) => row(String(300000000 + i), i === 3 ? "Beendet/Entfernt" : "Aktiv"));
+    await applyCampaignReport(db.prisma, parseCampaignReport(csv(rows)));
+    const { aggregates } = await loadArticleAggregates(db.prisma, { includeHidden: true });
+    const byName = new Map(aggregates.map((a) => [a.nameRaw, a]));
+    expect(byName.get("Karte 3")?.active).toBe(false);
+    expect(byName.get("Karte 4")?.active).toBe(true);
+    expect(byName.get("Karte 119")?.active).toBe(true);
+    expect(byName.get("Karte 119")?.ebayActive).toBeNull();
+  });
+  it("ein Artikel, der im neuen Bericht fehlt, verliert den alten Stand (unbekannt)", async () => {
+    await seed(120);
+    await db.prisma.article.updateMany({ where: { nameNormalized: "karte-9" }, data: { ebayActive: true } });
+    const rows = Array.from({ length: 119 }, (_, i) => row(String(300000000 + (i >= 9 ? i + 1 : i)), "Aktiv")); // 9 fehlt
+    await applyCampaignReport(db.prisma, parseCampaignReport(csv(rows)));
+    expect((await db.prisma.article.findFirst({ where: { nameNormalized: "karte-9" } }))?.ebayActive).toBeNull();
+  });
+});
+
