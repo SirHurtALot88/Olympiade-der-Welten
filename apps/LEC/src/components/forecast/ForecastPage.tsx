@@ -306,7 +306,7 @@ export function ForecastPage({ data }: { data: ForecastData }) {
           <span className="savestate" aria-live="polite">{save === "speichert" ? "speichert …" : save === "gespeichert" ? "gespeichert" : save === "fehler" ? "Speichern fehlgeschlagen" : ""}</span>
           <div className="spacer" />
           <div className="seg" role="group" aria-label="Szenario">
-            {(["vorsichtig", "plan", "ehrgeizig"] as const).map((n) => <button key={n} type="button" className={activeScenario === n ? "on" : ""} onClick={() => scenario(n)}>{n === "vorsichtig" ? "Vorsichtig" : n === "plan" ? "Plan" : "Ehrgeizig"}</button>)}
+            {(["vorsichtig", "plan", "ehrgeizig"] as const).map((n) => <button key={n} type="button" className={activeScenario === n ? "on" : ""} onClick={() => scenario(n)}>{n === "vorsichtig" ? "Worst" : n === "plan" ? "Mid" : "Best"}</button>)}
           </div>
         </div>
         <div className="sum">

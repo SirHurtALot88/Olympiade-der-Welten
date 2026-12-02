@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
-import { DEFAULT_ADJUSTMENTS, DEFAULT_SETTINGS, NOV_VORLAEUFIG, SEED_EUER } from "./defaults";
+import { DEFAULT_ADJUSTMENTS, DEFAULT_SETTINGS, MID_FALL, NOV_VORLAEUFIG, SEED_EUER } from "./defaults";
 
 const TELEFON = DEFAULT_ADJUSTMENTS.find((a) => a.tag === "telefon")!;
 import { FACTOR_MAX, FACTOR_MIN, POSTEN, flatFactors, type Adjustment, type BudgetYear, type EuerMonat, type Factors, type Settings } from "./model";
@@ -22,6 +22,7 @@ export async function seedEuer(prisma: PrismaClient): Promise<void> {
   const fresh = SEED_EUER.filter((e) => !key.has(`${e.jahr}-${e.monat}`));
   if (fresh.length) await prisma.euerMonat.createMany({ data: fresh });
   await korrigiereNovember(prisma);
+  await stelleMidFallEin(prisma);
 }
 
 /**
@@ -94,4 +95,15 @@ export async function loadForecast(prisma: PrismaClient): Promise<ForecastData> 
     adjustments: cleanAdjustments(parse<unknown>(sz?.adjustments, null)) ?? DEFAULT_ADJUSTMENTS,
     budget: parse<BudgetYear | null>(sz?.budget, null),
   };
+}
+
+/**
+ * Einmalig: stellt den Mid-Fall ein (Chris, 02.12.), aber nur, solange das gespeicherte Szenario noch die alten 2027er Quoten trägt
+ * (Wareneinkauf 36 %, Gebühren 34 %). Von Hand angepasste Quoten bleiben unberührt; Monatsfaktoren und der Rest des Szenarios bleiben erhalten.
+ */
+export async function stelleMidFallEin(prisma: PrismaClient): Promise<void> {
+  const sz = await prisma.forecastSzenario.findUnique({ where: { name: SZENARIO } });
+  const raw = parse<Record<string, unknown> | null>(sz?.settings, null);
+  if (!sz || !raw || raw.qWE27 !== 36 || raw.qZ27 !== 34) return;
+  await prisma.forecastSzenario.update({ where: { name: SZENARIO }, data: { settings: JSON.stringify({ ...raw, ...MID_FALL }) } });
 }

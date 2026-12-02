@@ -128,3 +128,9 @@ Gemessen auf **rollierend drei Monate** und **Jahr bis jetzt**, nie auf einen Ei
 - Monatlich nach dem Lexoffice-Abschluss: Monatswerte eintragen, die Ampel in Abschnitt 6 prüfen, Mid-Szenario nur nach zwei Monaten Rot anpassen.
 - Der eBay-Traffic-Bericht wird monatlich zum 29. neu eingelesen (Erinnerung eingerichtet).
 - Vor dem 31.12.2026 die Dezember-Entscheidung zur Regelbesteuerung (Mindestumsatz, Preisanhebung 3 bis 4 %) mit dem Steuerberater abstimmen.
+
+## 9. Mid-Fall ist im Forecast eingestellt (Chris, 02.12.)
+
+Die Vorgaben und das Szenario „Mid“ (vorher „Plan“) tragen jetzt: Dezember-Umsatz 2.000 €, Dezember Wareneinkauf 20 % und Gebühren 30 %, Wachstum 2027 6,4 %, Wareneinkauf-Quote 37 %, Gebühren-Quote 35 %. Die Szenario-Knöpfe heißen „Worst“, „Mid“ und „Best“ und setzen die Werte aus Abschnitt 3. Der Einkaufsvorsatz −3 %, die eBay-Aktion und das Telefon bleiben eigene Anpassungen und sind in allen Fällen an (im Worst-Fall des Dokuments war der Einkaufsvorsatz aus; im Knopf „Worst“ bleibt er an).
+
+Ins gespeicherte Szenario wird der Mid-Fall einmalig übernommen, aber nur, solange dort noch Wareneinkauf 36 % und Gebühren 34 % für 2027 stehen (`stelleMidFallEin` in `store.ts`). Von Hand geänderte Quoten, Glättung und Monatsfaktoren bleiben unangetastet; steht etwas anderes, wählt man „Mid“ per Knopf. 2028 bleibt unverändert.
