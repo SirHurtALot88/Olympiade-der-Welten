@@ -261,3 +261,11 @@ describe("cardmarketHint", () => {
     expect(cardmarketHint({ nameRaw: "Yu-Gi-Oh! XYZ-DE001 Test Common NM", market: null as never }).multi).toBe(false);
   });
 });
+
+describe("sortBoard: Traffic", () => {
+  const row = (id: string, views: number | null, impressions = 0) => ({ articleId: id, nameRaw: id, traffic: views === null ? null : { views, impressions } } as unknown as Parameters<typeof sortBoard>[0][number]);
+  it("meiste Aufrufe zuerst, ohne Bericht ganz hinten", () => {
+    const out = sortBoard([row("a", 5), row("b", null), row("c", 90), row("d", 5, 10)], "traffic").map((r) => r.articleId);
+    expect(out).toEqual(["c", "d", "a", "b"]);
+  });
+});
