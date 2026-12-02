@@ -44,20 +44,49 @@ sobald es behoben ist.
 | Ausrüstung › Verlauf zeigt rohe IDs („Spieltag matchday-20: +2 Ruhm“) und passt nicht zur Überschrift („Spieltag 9“) – Spieltag-Nummer und Text aus derselben Quelle | Ausrüstung | offen | Chris 02.12., Screenshot; `app/foundation/ausruestung/AusruestungModern.tsx` |
 | **Ruhm/Truhen-Rework (Konzept zuerst, Mockup + Erklärung, dann Chris entscheidet):** Ruhm hängt heute an Duellpunkten, schwache Teams kommen nie an Truhen (Death Peaches nach halber Saison 18 Ruhm, Eisen kostet 20, Gold 45; Holz nur über den ersten Disziplinsieg), Crafting kaum nutzbar, manche Truhen gar nicht erreichbar. Ideen Chris: Truhen an Awards binden, über Sponsoren, kaufbar. Brainstorm PM: siehe Antwort 02.12. (Grundertrag je Spieltag, Leistung über Erwartung, Underdog-Bonus, Mitleidszähler, Saison-Aufgaben, Award-/Medaillen-Truhen, Sach-Sponsor, Kauf aus dem Investitionstopf, Holz→Eisen-Crafting) | Ausrüstung, Balance | Konzept fertig 02.12. (`docs/design/ruhm-truhen-rework-konzept-02-12.md`, Modell „Ruhm-Regel 2“), Chris hat am 02.12. entschieden (Abschnitt „Entscheidungen“ im Konzept: ab nächstem Spieltag, Kauf nur mit Ruhm, Episches ja, Phase 2 direkt danach, Antritt 3); Samstag: Mockup, dann Bau | Chris 02.12. |
 
-### Reihenfolge für Samstag (PM-Plan)
+### Abarbeitungsplan (PM, 02.12., nach Wichtigkeit × Wirkung)
 
-0. **Effizienz zuerst (Chris, 02.12.: „wir müssen deutlich an der Effizienz arbeiten“)** – macht jeden späteren Auftrag billiger, deshalb vorne:
-   - **CLAUDE.md nach Kategorien aufteilen:** oben bleibt nur, was jeder Auftrag braucht (Server, Abnahme rho/Pp, Matrix-Sperre, Mehrspieler, Stil, Sichtprüfung, Git/Merge). Fachregeln wandern in Unterordner-CLAUDE.md (werden nur geladen, wenn dort gearbeitet wird: z. B. `lib/finance/`, `lib/resolve/`, `public/mockups/` für Arena) bzw. in `docs/regeln/<thema>.md` mit Verweis, **ohne @-Import** (der würde sie wieder immer laden). Veraltetes und Verlauf (Fingerabdruck-Historie, alte Stände) in `docs/CLAUDE-ALT.md` – zum Nachschlagen, nie automatisch geladen. Pflege-Regel in CLAUDE.md: Neues ersetzt Altes, Altes wandert ins Archiv.
-   - **Fingerabdruck als Soll-Datei** (Audit Punkt 4) – gleich mit der CLAUDE.md-Aufteilung.
-   - **`docs/` aus dem Server-Image** (Audit Punkt 1).
-   - **Arena-Engine aufteilen** (Audit Punkt 12, Chris 02.12.: „ggf. in einzelne Disziplinen und einen Main für UI“): Quellen unter `arena-engine/` (Kern/Uhr/Zufall, UI/HUD/Zeichnen, je Disziplin ein Modul), ein Bauskript setzt daraus `public/mockups/battle-mode.engine.js` **bytegleich** zusammen (Fingerabdruck unverändert als Abnahme), ~100 Skripte lesen weiter die zusammengesetzte Datei. Offene Entscheidung beim Bau: zusammengesetzte Datei generieren statt einchecken (sonst wandern die Konflikte nur), dann `postinstall`/`predev`/CI erzeugen sie. Erst Konzept + Probeschnitt, dann schrittweise je Disziplin. Opus-Agent (heikler Eingriff).
-   - **CI verkürzen** (Audit Punkt 8): Tests nach betroffenen Dateien auswählen, Spiel-Smoke (~16 min) aufteilen bzw. nur bei Arena-Änderungen voll.
-1. **Sichtprüfung aller neuen Seiten am aktuellen Spielstand** (Regel in CLAUDE.md, „Sichtprüfung immer am aktuellen Spielstand“) – je Seitengruppe ein Agent, Fehler sofort beheben, PM sieht jedes Bildpaar an. Zuerst die Team-Seite (Verträge, Kader, siehe oben).
-2. **Arena-Spieldauer abschließen:** Breaking/I-Spy (Konflikte lösen, App-Aufnahme), Hockey (Pp, Fingerabdruck, Anker), Mini-DM (fertig bauen) – je mit Review und Bildfolge am echten Spielstand.
-3. **Arena-Seite scrollt** (1947 px bei 1080) – Vollbild-Regel.
-4. **Restliche alte Seiten:** Merkliste, Lexikon, Changelog, Login (Mockup zuerst, wo nötig).
-5. **Altlasten vom letzten Mal** (Tabelle unten).
-6. **PixelLab** – nur wenn Chris den Account wieder aktiviert hat (Erinnerung an Chris am Samstag, Liste unten).
+Nummern = Punkte aus „Verbesserungen (Audit 02.12.)“ und „PM-Nachmessung“ unten. Punkt 27 (Probe-Server) ist verworfen
+(Chris 02.12.). Innerhalb einer Stufe von oben nach unten; eine Stufe beginnt erst, wenn die vorige erledigt oder bewusst
+geparkt ist. Jeder Punkt = eigene PR, Abnahme wie in CLAUDE.md (Fingerabdruck, Tests, Sichtprüfung am Spielstand).
+
+**Stufe 1 – klein, großer Hebel, macht alles Weitere billiger (Samstag zuerst)**
+1. Backlog-Branch `claude/backlog-samstag-05-12` als PR mergen (enthält die CLAUDE.md-Regel „Sichtprüfung am aktuellen Spielstand“).
+2. **#1** `docs/` aus dem Server-Image (`.dockerignore`) – Einzeiler, spart 1,8 GB je Build.
+3. **#22** Server-Alarm (Deploy hängt, Healthcheck, Spiegel alt, Platte voll → Push-Nachricht an Chris).
+4. **#2 + #4** CLAUDE.md nach Kategorien aufteilen, Verlauf/Veraltetes nach `docs/CLAUDE-ALT.md`, Fingerabdruck als Soll-Datei.
+5. **#21** Lint-Regeln für prüfbare CLAUDE.md-Regeln (zuerst: Env nur in `lib/resolve/`, Mehrspieler-Verbote, keine Browser-Dialoge).
+
+**Stufe 2 – Fehler, die Chris sieht (Qualität vor seinem Testlauf)**
+6. **#6** Plus/Minus- und Zahl-Baustein (behebt die ungefärbten Differenzen an der Wurzel).
+7. Sichtprüfung aller neuen Seiten am aktuellen Spielstand + Fixes aus der Tabelle oben (Team › Verträge/Kader, Ausrüstung-Verlauf, TDM-Text).
+8. **#3** Seiten-Wächter als Skript, gleich aus der Sichtprüfung heraus gebaut (Scroll, Überlauf, Farben, rohe IDs) – danach in CI.
+9. Arena-Seite scrollt (1947 px bei 1080).
+10. Arena-Spieldauer abschließen: Breaking/I-Spy → Hockey → Mini-DM (je Review + App-Bildfolge).
+
+**Stufe 3 – Spielinhalt (Chris' Entscheidungen 02.12.)**
+11. Ruhm-Regel 2: Mockup + Erklärung → Chris → Bau (inkl. Ausrüstung-Bugs).
+12. Ausrüstung Phase 2 (Ausrüsten + Wirkung als On-top-Effekt).
+
+**Stufe 4 – Tempo der App und der Entwicklung (mittel)**
+13. **#18** Paketgrößen messen → **#17** Spielerdaten aus dem Browser-Paket → **#5** Icons verkleinern.
+14. **#8** CI verkürzen zusammen mit **#19** toter Code (knip) – weniger Code, weniger Tests.
+15. **#23** Fehlerprotokoll der App nach `bug-reports`.
+16. **#26** Aufräumregel Sicherungen/alte Spielstände.
+17. **#28** Abhängigkeiten wöchentlich (Renovate/Dependabot).
+
+**Stufe 5 – große Umbauten (je PR-Serie, Opus-Review, Fingerabdruck als Abnahme)**
+18. **#16** Spielstand-Blob zerlegen (bis 17 MB je Schreibvorgang; #15 geht darin auf).
+19. **#12** Arena-Engine aufteilen (Kern/UI + je Disziplin, bytegleich zusammengesetzt) → danach **#24** Messcache je Disziplin.
+20. **#7** Vorlage für Regel-Stempel (ein Generator statt 10 Handgriffe).
+21. **#25** Spieltag-Auflösung parallel (erst messen, ob es nötig ist).
+
+**Stufe 6 – nach Gelegenheit, immer beim ohnehin anstehenden Seitenumbau**
+- **#9** Navigation, **#10** Rückfragen im neuen Stil, **#14** Tabellen über `BcTable`, **#11** `globals.css` entrümpeln, **#13** Shell entlasten.
+- Restliche alte Seiten (Merkliste, Lexikon, Changelog, Login), Altlasten (Tabelle unten).
+- **#20** alte Szenen und PixelLab-Liste – sobald Chris den Account wieder aktiviert (Erinnerung Samstag).
+
+Realistisch für Samstag: Stufe 1 und 2, Beginn Stufe 3 (Ruhm-Mockup).
 
 ### Altlasten vom letzten Mal
 
@@ -125,5 +154,5 @@ Volle Liste mit Belegen, Aufwand, Risiko und erstem Schritt: `docs/design/verbes
 | 24. **Messergebnisse zwischenspeichern:** rho-/Pp-/Fingerabdruck-Messungen laufen bei jedem Auftrag neu (Minuten bis Stunden). Ergebnis je Disziplin unter dem Hash von Engine-Abschnitt + Kader ablegen und nur neu messen, wenn sich der Hash ändert – passt zur Engine-Aufteilung (12). | – | M | offen |
 | 25. **Spieltag-Auflösung parallel:** Die Disziplinen eines Spieltags laufen im Node-Motor; unter Last war `OLY_ARENA_NODE_TIMEOUT_MS=400000` nötig. Prüfen, ob sie nacheinander laufen, und auf mehrere Worker verteilen. | Auflösung messen | M | offen (erst messen) |
 | 26. **Alte Spielstände und Sicherungen aufräumen:** Abbild 240 MB bei 6 Spielständen; `/root/oly-save-sicherungen/` wächst ohne Grenze. Aufbewahrungsregel (z. B. letzte 10 Sicherungen + je Saisonende eine) und Archiv-Knopf für alte Spielstände. | Abbild 02.12. | S | offen |
-| 27. **Probe-Server vor dem Live-Deploy:** Jeder Merge geht sofort live. Ein zweiter Container (`oly-probe`) auf dem Server baut `main` zuerst gegen eine Kopie des Spielstands und fährt einen kurzen Spieltag-Smoke; erst grün → live. Fängt Fehler ab, die nur mit echtem Spielstand auftreten. RAM des Servers vorher prüfen. | – | M | offen |
+| 27. **Probe-Server vor dem Live-Deploy:** Jeder Merge geht sofort live. Ein zweiter Container (`oly-probe`) auf dem Server baut `main` zuerst gegen eine Kopie des Spielstands und fährt einen kurzen Spieltag-Smoke; erst grün → live. Fängt Fehler ab, die nur mit echtem Spielstand auftreten. RAM des Servers vorher prüfen. | – | M | verworfen (Chris 02.12.) |
 | 28. **Abhängigkeiten aktuell halten:** Renovate/Dependabot für Sicherheits-Updates (Next 16, React 19, Vitest 4), gebündelt einmal je Woche, damit kein großer Versionssprung auf einmal anfällt. | `package.json` | S | offen |
