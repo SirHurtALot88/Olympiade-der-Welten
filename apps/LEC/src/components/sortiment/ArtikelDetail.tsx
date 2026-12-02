@@ -346,18 +346,6 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
           </div>
         </section>
 
-        {row.traffic && (
-          <section className="bd-kurz" aria-label="eBay-Traffic">
-            <div className="bd-kurz-card">
-              <h4>eBay-Traffic (90 Tage, Stand {day(row.traffic.at)})</h4>
-              <div className="bd-kurz-kv"><span>Impressions</span><b>{row.traffic.impressions.toLocaleString("de-DE")}</b></div>
-              <div className="bd-kurz-kv"><span>Aufrufe</span><b>{row.traffic.views.toLocaleString("de-DE")}</b></div>
-              <div className="bd-kurz-kv"><span>Verkauft</span><b>{row.traffic.sold} Stk</b></div>
-              <div className="bd-kurz-why">{row.traffic.text}</div>
-            </div>
-          </section>
-        )}
-
         {m && (m.check || ovOpen) && (
           <section className="bd-kurz" aria-label="Markt prüfen">
             <div className="bd-kurz-card">
@@ -405,26 +393,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
         )}
 
         <section className="bd-kurz" aria-label="Für Preisvorschläge und Nachbestellen">
-          <div className="bd-kurz-card">
-            <h4>Für Preisvorschläge</h4>
-            <div className="bd-kurz-kv"><span>Dein VK</span><b>{eur(row.listingVk)}</b></div>
-            <div className="bd-kurz-kv">
-              <span>Marktwert</span>
-              <b>
-                {eur(m?.value)}
-                {m && (
-                  <button type="button" className="bd-link-btn" onClick={() => setOvOpen((o) => !o)} style={{ marginLeft: 8, fontWeight: 600, fontSize: 11.5, background: "none", border: 0, color: "var(--accent)", cursor: "pointer" }}>
-                    {ovOpen ? "schließen" : "von Hand setzen"}
-                  </button>
-                )}
-              </b>
-            </div>
-            <div className="bd-kurz-kv"><span>Dein EK</span><b>{row.neverBought ? "noch nie eingekauft" : row.ekMissing ? "fehlt" : eur(row.currentEk)}</b></div>
-            <div className="bd-kurz-kv" title="Darunter bleibt nach eBay-Gebühr, Porto, Verpackung und Einkauf nichts übrig (ohne Fixkosten).">
-              <span>Niedrigster Preis ohne Verlust</span>
-              <b>{row.today?.breakEvenVk != null ? eur(Math.ceil(row.today.breakEvenVk * 100) / 100) : "—"}</b>
-            </div>
-          </div>
+          {row.traffic && <TrafficCard t={row.traffic} />}
           {(() => {
             const v = reorderVerdict({
               active: row.active,
@@ -557,6 +526,28 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
               })}
             </tbody>
           </table>
+          <div className="bd-kurz-card bd-pv-card">
+            <h4>Für Preisvorschläge</h4>
+            <div className="bd-pv">
+            <div className="bd-kurz-kv"><span>Dein VK</span><b>{eur(row.listingVk)}</b></div>
+            <div className="bd-kurz-kv">
+              <span>Marktwert</span>
+              <b>
+                {eur(m?.value)}
+                {m && (
+                  <button type="button" className="bd-link-btn" onClick={() => setOvOpen((o) => !o)} style={{ marginLeft: 8, fontWeight: 600, fontSize: 11.5, background: "none", border: 0, color: "var(--accent)", cursor: "pointer" }}>
+                    {ovOpen ? "schließen" : "von Hand setzen"}
+                  </button>
+                )}
+              </b>
+            </div>
+            <div className="bd-kurz-kv"><span>Dein EK</span><b>{row.neverBought ? "noch nie eingekauft" : row.ekMissing ? "fehlt" : eur(row.currentEk)}</b></div>
+            <div className="bd-kurz-kv" title="Darunter bleibt nach eBay-Gebühr, Porto, Verpackung und Einkauf nichts übrig (ohne Fixkosten).">
+              <span>Niedrigster Preis ohne Verlust</span>
+              <b>{row.today?.breakEvenVk != null ? eur(Math.ceil(row.today.breakEvenVk * 100) / 100) : "—"}</b>
+            </div>
+                      </div>
+          </div>
           {detail && (
             <table className="bd-dt-t">
               <tbody>
@@ -765,6 +756,45 @@ function Group({ id, title, info, extra, defaultOpen = true, children }: { id: s
 }
 
 /** Platz unter allen aktiven Artikeln, klein neben der Zahl: #359. */
+/** Eine Kennzahl des eBay-Traffics mit Einordnung gegen die anderen Artikel ("Top 12 %"). */
+function TrafficStat({ label, value, rank, sub, short }: { label: string; value: string; rank?: { rank: number; of: number; top: number } | null; sub?: string; short?: string }) {
+  const tone = rank ? (rank.top <= 25 ? "good" : rank.top >= 75 ? "warn" : "") : "";
+  return (
+    <div className="bd-tr-stat">
+      <span>{label}</span>
+      <b>{value}</b>
+      {rank ? (
+        <small className={`bd-tr-top${tone ? ` ${tone}` : ""}`} title={`Platz ${rank.rank} von ${rank.of.toLocaleString("de-DE")} aktiven Artikeln mit Traffic-Bericht. Top 10 % = unter den besten zehn Prozent.`}>
+          Top {rank.top} %
+        </small>
+      ) : (
+        <small className="bd-tr-top">{short ?? ""}</small>
+      )}
+      {sub && <em>{sub}</em>}
+    </div>
+  );
+}
+
+/** Kompakter eBay-Traffic-Block: Impressions, Aufrufe, Klickrate und Conversion, jeweils im Verhältnis zu allen anderen Artikeln (Chris, 02.12.2026). */
+function TrafficCard({ t }: { t: NonNullable<SortimentRow["traffic"]> }) {
+  const r = t.ranks;
+  const f1 = (n: number) => `${n.toFixed(n < 10 ? 2 : 1).replace(".", ",")} %`;
+  return (
+    <div className="bd-kurz-card bd-tr">
+      <h4>
+        eBay-Traffic · 90 Tage <small>Stand {day(t.at)}</small>
+      </h4>
+      <div className="bd-tr-grid">
+        <TrafficStat label="Impressions" value={t.impressions.toLocaleString("de-DE")} rank={r?.impressions} />
+        <TrafficStat label="Aufrufe" value={t.views.toLocaleString("de-DE")} rank={r?.views} />
+        <TrafficStat label="Klickrate" value={t.ctr != null ? f1(t.ctr) : "—"} rank={r?.ctr} sub="Aufrufe je Impression" />
+        <TrafficStat label="Conversion" value={t.conv != null ? f1(t.conv) : "—"} rank={r?.conv} short={t.views < 10 ? "zu wenig Aufrufe" : ""} sub={`${t.sold} Stk aus ${t.views.toLocaleString("de-DE")} Aufrufen`} />
+      </div>
+      <div className="bd-kurz-why">{t.text}</div>
+    </div>
+  );
+}
+
 function RankTag({ n, total }: { n?: number | null; total?: number }) {
   if (!n || !total) return null;
   return (

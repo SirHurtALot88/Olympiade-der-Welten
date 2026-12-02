@@ -1,4 +1,5 @@
 import { assessTraffic, type TrafficInfo } from "@/lib/traffic/assess";
+import { attachTrafficRanks } from "@/lib/traffic/percentile";
 import { activeOverride, assessVolatility, priceMove } from "@/lib/market/marketCheck";
 import type { SaleWindowKey } from "../parsing/date";
 import { cleanTitle } from "./board";
@@ -835,7 +836,7 @@ export function buildFullSortiment(
 ): SortimentRow[] {
   const classByArticle = new Map(classified.map((c) => [c.article, c.articleClass]));
   const shop = shopVolumeFromAggregates(shopArticles ?? articles, costSettings);
-  return [...articles]
+  const rows = [...articles]
     .sort((a, b) => {
       const qty90Diff = (b.windows["90"]?.qty ?? 0) - (a.windows["90"]?.qty ?? 0);
       if (qty90Diff !== 0) return qty90Diff;
@@ -848,6 +849,8 @@ export function buildFullSortiment(
     })
     .map((a) => buildSortimentRow(a, classByArticle.get(a) ?? "beobachten", costSettings, shop))
     .map(withRanks);
+  attachTrafficRanks(rows);
+  return rows;
 }
 
 /** Tage seit einem Zeitpunkt (null ohne Zeitpunkt). */

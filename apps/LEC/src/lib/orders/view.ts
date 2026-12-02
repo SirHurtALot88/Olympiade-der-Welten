@@ -1,10 +1,11 @@
 import { rarityFromTitle } from "../market/rarity";
 import { cardmarketDirektPfad } from "../market/cardmarketDirekt";
 import type { PrismaClient } from "@prisma/client";
-import { loadActiveCostSettings, loadArticleAggregates } from "../dashboard/queries";
+import { loadActiveCostSettings } from "../dashboard/queries";
+import { loadSortimentCached } from "../dashboard/sortimentCache";
 import { cardmarketDirektLink, cardmarketLink, cleanTitle } from "../dashboard/board";
 import { reorderVerdict, type VerdictAnswer } from "../dashboard/reorderVerdict";
-import { buildFullSortiment, classifyArticles, type SortimentRow } from "../dashboard/viewModel";
+import type { SortimentRow } from "../dashboard/viewModel";
 import { computeShopVolume, type ShopVolume } from "../pricing/costEngine";
 import { loadAdRate, loadEbayPromo, loadOrderShipping } from "./ebayPromo";
 import { rateOrder, type EbayPromo, type OrderRating, type OrderShippingSettings } from "./rating";
@@ -73,8 +74,8 @@ export async function loadOrdersContext(prisma: PrismaClient): Promise<OrdersCon
   const settings = await loadActiveCostSettings(prisma);
   const windows = await prisma.saleWindow.findMany({ where: { window: "365" }, select: { qty: true, avgPrice: true } });
   const volume = computeShopVolume(windows, settings);
-  const { aggregates, costSettings } = await loadArticleAggregates(prisma, { includeHidden: true });
-  const rows = new Map(buildFullSortiment(aggregates, classifyArticles(aggregates), costSettings).map((r) => [r.articleId, r]));
+  const { rows: allRows } = await loadSortimentCached(prisma);
+  const rows = new Map(allRows.map((r) => [r.articleId, r]));
   return { shop: volume.units365d > 0 ? volume : null, promo: await loadEbayPromo(prisma), adRate: await loadAdRate(prisma), shipping: await loadOrderShipping(prisma), settings, rows, ekOverrides: new Map((await prisma.orderEk.findMany()).map((e) => [ekKey(e.orderRef, e.title), e.ek])) };
 }
 

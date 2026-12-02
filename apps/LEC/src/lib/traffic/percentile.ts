@@ -1,0 +1,77 @@
+import type { TrafficInfo } from "./assess";
+
+/**
+ * Einordnung des Traffics gegen die anderen Artikel (Chris, 02.12.2026): „Top 10 %“ oder „nur 63 %“ im Verhältnis zu allen anderen,
+ * damit man sieht, ob ein Artikel kaum angesehen wird. Verglichen werden alle aktiven Artikel mit frischem Traffic-Bericht.
+ * Platz 1 ist der beste; bei gleichen Werten gilt die Mitte der Gruppe, damit viele Nullen niemanden nach oben schieben.
+ */
+export interface RankPos {
+  /** Platz (1 = bester). */
+  rank: number;
+  /** Anzahl der verglichenen Artikel. */
+  of: number;
+  /** „Top x %“: Platz geteilt durch Anzahl, auf ganze Prozent gerundet (1 bis 100). */
+  top: number;
+}
+export interface TrafficRanks {
+  impressions: RankPos | null;
+  views: RankPos | null;
+  ctr: RankPos | null;
+  conv: RankPos | null;
+}
+
+/** Conversion zählt erst ab so vielen Aufrufen, darunter ist sie Zufall. */
+export const CONV_MIN_VIEWS = 10;
+
+/** Absteigend sortiert: wie viele Werte sind größer, wie viele gleich. */
+function countsDesc(sorted: number[], v: number): { better: number; equal: number } {
+  let lo = 0;
+  let hi = sorted.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (sorted[mid] > v) lo = mid + 1;
+    else hi = mid;
+  }
+  const better = lo;
+  hi = sorted.length;
+  let l2 = lo;
+  while (l2 < hi) {
+    const mid = (l2 + hi) >> 1;
+    if (sorted[mid] >= v) l2 = mid + 1;
+    else hi = mid;
+  }
+  return { better, equal: l2 - lo };
+}
+
+function makeRanker(values: number[]): (v: number) => RankPos | null {
+  const sorted = [...values].sort((a, b) => b - a);
+  const of = sorted.length;
+  if (of < 2) return () => null;
+  return (v) => {
+    const { better, equal } = countsDesc(sorted, v);
+    const rank = better + (Math.max(equal, 1) + 1) / 2;
+    return { rank: Math.round(rank), of, top: Math.min(100, Math.max(1, Math.round((rank / of) * 100))) };
+  };
+}
+
+/** Hängt die Einordnung an den Traffic jeder aktiven Zeile. Verändert die Zeilen (frisch gebaut, nicht geteilt). */
+export function attachTrafficRanks<T extends { active: boolean; traffic?: TrafficInfo | null }>(rows: T[]): void {
+  const pool = rows.filter((r): r is T & { traffic: TrafficInfo } => r.active && !!r.traffic);
+  if (pool.length < 2) return;
+  const imp = makeRanker(pool.map((r) => r.traffic.impressions));
+  const views = makeRanker(pool.map((r) => r.traffic.views));
+  const ctr = makeRanker(pool.filter((r) => r.traffic.ctr != null).map((r) => r.traffic.ctr as number));
+  const conv = makeRanker(pool.filter((r) => r.traffic.views >= CONV_MIN_VIEWS && r.traffic.conv != null).map((r) => r.traffic.conv as number));
+  for (const r of pool) {
+    const t = r.traffic;
+    r.traffic = {
+      ...t,
+      ranks: {
+        impressions: imp(t.impressions),
+        views: views(t.views),
+        ctr: t.ctr != null ? ctr(t.ctr) : null,
+        conv: t.views >= CONV_MIN_VIEWS && t.conv != null ? conv(t.conv) : null,
+      },
+    };
+  }
+}
