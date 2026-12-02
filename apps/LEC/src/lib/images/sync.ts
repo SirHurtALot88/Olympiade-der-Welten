@@ -86,6 +86,15 @@ interface Job {
   price: number | null;
 }
 
+/** Kurzbeschreibung dessen, was eBay geliefert hat, damit ein Fehler seine Ursache verrät (Sperre, Fehlerseite oder neues Layout). */
+export function describeStorePage(status: number, html: string): string {
+  const title = (/<title[^>]*>([^<]{0,80})/i.exec(html)?.[1] ?? "").trim();
+  const tiles = (html.match(/data-testid=["']?ig-\d{6,}/g) ?? []).length;
+  const items = new Set(html.match(/\/itm\/\d{9,}/g) ?? []).size;
+  const blocked = /Error Page|Access Denied|captcha|Pardon|robot/i.test(html);
+  return `HTTP ${status}, ${html.length} Zeichen, Titel „${title || "ohne"}“, ${tiles} Kachel-Marker, ${items} Angebotslinks${blocked ? ", sieht nach Sperrseite aus" : ""}`;
+}
+
 export async function crawlStore(
   fetchFn: typeof fetch,
   maxPages: number,
@@ -101,11 +110,16 @@ export async function crawlStore(
     // (HTTP 200!). Eine leere Seite heisst deshalb nicht "Ende", sondern: warten,
     // nochmal. Das Ende steht fest, sobald Seite 1 die Gesamtzahl verraten hat.
     let found: StoreListing[] = [];
+    let lastInfo = "";
     for (let attempt = 0; attempt < 4; attempt++) {
       if (attempt > 0) await sleep(pageDelayMs * 4 * 2 ** attempt);
       const res = await fetchFn(storePageUrl(page), { headers: BROWSER_HEADERS });
-      if (!res.ok) continue;
+      if (!res.ok) {
+        lastInfo = `HTTP ${res.status}`;
+        continue;
+      }
       const html = await res.text();
+      lastInfo = describeStorePage(res.status, html);
       if (page === 1 && lastPage === maxPages) {
         const total = parseTotalListings(html);
         if (total) lastPage = Math.min(maxPages, Math.ceil(total / STORE_PAGE_SIZE));
@@ -115,7 +129,7 @@ export async function crawlStore(
     }
     pages++;
     if (found.length === 0) {
-      if (page === 1) throw new Error("Auf der eBay-Shopseite wurden keine Angebote erkannt (gesperrt oder Seitenaufbau geändert?).");
+      if (page === 1) throw new Error(`Auf der eBay-Shopseite wurden keine Angebote erkannt (gesperrt oder Seitenaufbau geändert?). eBay lieferte: ${lastInfo || "keine Antwort"}.`);
       emptyPages.push(page);
       continue;
     }
