@@ -146,3 +146,11 @@ Death Peaches hätte nach denselben zehn Spieltagen statt 18 Ruhm 48 gehabt: zwe
 3. **Episches schon jetzt in die Truhen?** Solange nur Standard und Selten fallen, sind Eisen und Gold je Ruhm schlechter als Holz. *Empfehlung:* Episch mit dieser Regel freigeben (Eisen 12 %, Gold 28 % je Fund), Legendär bleibt an den Effekten hängen. Ohne Wirkung auf die Wertung ist das gefahrlos.
 4. **Reihenfolge danach:** Gegenstände wirken heute nicht und lassen sich nicht anlegen. *Empfehlung:* direkt nach diesem Rework Phase 2 (Ausrüsten und Wirkung auf die Attribute), erst dann die Schmiede; sonst sammelt man weiter für die Vitrine.
 5. **Höhe des Antritts:** 3 Ruhm je Spieltag (eine Holztruhe alle zwei bis drei Spieltage, mit Punkten). *Empfehlung:* 3; die Alternative 2 hielte die Summe kleiner (rund 85 statt 105 Ruhm je Saison), verfehlt aber das Ziel von 8 bis 12 Teilen für die schwachen Teams.
+
+## Entscheidungen Chris (02.12.)
+
+1. **Laufender Spielstand:** Die Regel gilt schon ab dem nächsten Spieltag, nicht erst zum Saisonwechsel (wie C2, gebuchte Spieltage bleiben).
+2. **Kaufen heißt: mit Ruhm kaufen, nicht mit Geld.** Der Kauf für C aus dem Investitionstopf entfällt. Stattdessen ist jede Truhenart mit Ruhm kaufbar, auch Holz (heute nur per Gutschein): Holz 10, Eisen 20, Gold 45 Ruhm. Die Regel „Kisten nie für Geld“ vom 22.11. bleibt bestehen.
+3. **Epische Funde** gibt es schon jetzt.
+4. **Phase 2** (Ausrüsten und Wirkung als On-top-Effekt) folgt direkt nach dem Ruhm-Rework.
+5. **Antritt:** 3 Ruhm je Spieltag.
