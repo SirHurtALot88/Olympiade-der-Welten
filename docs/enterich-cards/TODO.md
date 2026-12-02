@@ -27,3 +27,7 @@ Von Chris am 13.11. zur Umsetzung am 14.11. freigegeben (Budget). Reihenfolge wi
 - Status „Abverkauf“ für Artikel ohne EK (ab 90 Tagen stärkerer Abschlag, höchstens 50 %, nie unter Marktwert): Chris hat noch nicht geantwortet.
 - Auslisten-Button auch in der Listenzeile oder umbenennen: Chris hat noch nicht geantwortet.
 - Obergrenze von etwa 50 Kandidaten für Auslisten ist noch nicht gebaut.
+
+## E. Ab 2027
+
+- **Rechnungen per E-Mail über Billbee versenden (Chris, 02.12.):** neues Mail-Konto für LEC anlegen und in Billbee als SMTP-Versand hinterlegen, damit Mails über das neue Konto rausgehen. Einstellungen: Port 587 mit STARTTLS (oder 465 mit SSL/TLS, nicht gemischt), Benutzername die volle Adresse, bei Zwei-Faktor ein App-Passwort. **Kein Testkauf:** Chris will nur das Setup grob vorbereiten und den Versand über das neue Konto möglich machen. Ob eBay die Mails mit PDF an die anonymisierte Käuferadresse weiterleitet, bleibt, wie es ist (Community-Berichte: teils blockiert, nicht verlässlich bestätigt). Kein Versand per Post.
