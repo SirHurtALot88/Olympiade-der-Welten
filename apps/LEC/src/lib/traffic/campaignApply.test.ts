@@ -44,6 +44,15 @@ describe("applyCampaignReport", () => {
     expect(await applyEndedFromStoredReport(db.prisma)).toBeNull();
     expect((await db.prisma.article.findFirst({ where: { nameNormalized: "karte-125" } }))?.hidden).toBe(false);
   });
+  it("Aktionspreis: liegt der Preis im Bericht unter dem Normalpreis, wird er als Aktion gespeichert", async () => {
+    await seed(120);
+    await db.prisma.article.updateMany({ where: { nameNormalized: "karte-1" }, data: { currentVk: 7.99, ebaySalePrice: 1 } });
+    await db.prisma.article.updateMany({ where: { nameNormalized: "karte-2" }, data: { currentVk: 5.99, ebaySalePrice: 1 } });
+    const rows = Array.from({ length: 120 }, (_, i) => row(String(300000000 + i), "Aktiv"));
+    await applyCampaignReport(db.prisma, parseCampaignReport(csv(rows)));
+    expect((await db.prisma.article.findFirst({ where: { nameNormalized: "karte-1" } }))?.ebaySalePrice).toBe(5.99);
+    expect((await db.prisma.article.findFirst({ where: { nameNormalized: "karte-2" } }))?.ebaySalePrice).toBeNull();
+  });
   it("ein wieder aktives Angebot verliert die Beendet-Markierung", async () => {
     await seed(120);
     await db.prisma.article.updateMany({ where: { nameNormalized: "karte-7" }, data: { ebayEndedAt: new Date("2026-11-10T00:00:00Z"), hidden: true } });
