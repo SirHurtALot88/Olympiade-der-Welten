@@ -72,6 +72,12 @@ model Article {
   trafficImpressions Int?
   trafficSold        Int?
   trafficAt          DateTime?
+  /// Beginn des Berichtszeitraums (Kampagnenbericht); null = unbekannt (aelterer Traffic-Bericht, gilt als 90 Tage).
+  trafficFrom        DateTime?
+  /// Organische Zahlen laut Kampagnenbericht (ohne Anzeigen), getrennt gespeichert: Rang und Sterne nutzen die organische Klickrate.
+  organicClicks      Int?
+  organicImpressions Int?
+  organicSold        Int?
   /// Anzeigen laut Kampagnenbericht (Chris, 02.12.2026), Zeitraum wie trafficAt; null, solange nur der Traffic-Bericht gelesen wurde.
   adImpressions      Int?
   adClicks           Int?
