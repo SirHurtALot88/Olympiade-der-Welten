@@ -4,7 +4,7 @@ import type { Model, Row, Settings, Year } from "./model";
 /**
  * Vergleichswerte zu den Hebeln (Chris, 01.12.2026: „mir fehlen die Benchmarks bei Wareneinkauf-Quote und Gebühren im Vergleich zum Vorjahr,
  * damit ich besser einschätzen kann, ob das möglich ist“). Zu jedem Hebel kommen Referenzen aus der echten EÜR (Vorjahr, 2026 bis jetzt,
- * letzte sechs Ist-Monate) und eine Einschätzung: vorsichtig, machbar oder ambitioniert.
+ * letzte zwölf Monate) und eine Einschätzung: vorsichtig, machbar oder ambitioniert.
  */
 export interface Ref {
   label: string;
@@ -36,20 +36,22 @@ export function leverBench(model: Model, s: Settings, key: keyof Settings, year:
   const ist = model.rows[2026].filter((r) => r.ist);
   const last6 = ist.slice(-6);
   const py25 = model.py[2026];
+  // Für die Quoten gilt ein Jahresfenster (Dezember 2025 bis jetzt): der August (Rechnungen zu spät gebucht) und der November (nachgebucht) gleichen sich darin aus.
+  const last12 = [py25[11], ...ist].slice(-12);
   if (!ist.length) return null;
 
   if (key in QUOTA) {
     const k = QUOTA[key as QuotaKey];
     const refs: { label: string; v: number }[] = [];
     if (year === 2026) refs.push({ label: "Dezember 2025", v: quote([py25[11]], k) });
-    refs.push({ label: "2025", v: quote(py25, k) }, { label: "2026 bis jetzt", v: quote(ist, k) }, { label: "letzte 6 Monate", v: quote(last6, k) });
+    refs.push({ label: "2025", v: quote(py25, k) }, { label: "2026 bis jetzt", v: quote(ist, k) }, { label: "letzte 12 Monate", v: quote(last12, k) });
     const v = s[key];
-    const mid = (quote(ist, k) + quote(last6, k)) / 2;
+    const mid = (quote(ist, k) + quote(last12, k)) / 2;
     const diff = v - mid;
     const verdict: Verdict = diff < -2.5 ? "ambitioniert" : diff <= 0.5 ? "machbar" : "vorsichtig";
-    const l6 = quote(last6, k);
+    const l6 = quote(last12, k);
     const what = k === "WE" ? "Wareneinkauf" : "Gebühren und Übrige";
-    const note = `${what} ${pct1(v)}: ${Math.abs(v - l6).toFixed(1).replace(".", ",")} Pkt ${v <= l6 ? "unter" : "über"} den letzten 6 Monaten (${pct1(l6)}), ${Math.abs(v - quote(ist, k)).toFixed(1).replace(".", ",")} Pkt ${v <= quote(ist, k) ? "unter" : "über"} dem Schnitt 2026 (${pct1(quote(ist, k))}).`;
+    const note = `${what} ${pct1(v)}: ${Math.abs(v - l6).toFixed(1).replace(".", ",")} Pkt ${v <= l6 ? "unter" : "über"} den letzten 12 Monaten (${pct1(l6)}), ${Math.abs(v - quote(ist, k)).toFixed(1).replace(".", ",")} Pkt ${v <= quote(ist, k) ? "unter" : "über"} dem Schnitt 2026 (${pct1(quote(ist, k))}).`;
     return { refs: refs.map((r) => ({ label: r.label, text: pct1(r.v) })), verdict, note };
   }
 

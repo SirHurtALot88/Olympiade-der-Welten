@@ -176,17 +176,17 @@ describe("Benchmarks zu den Hebeln", () => {
   const m = model();
   const text = (key: keyof typeof DEFAULT_SETTINGS, y: 2026 | 2027 | 2028, s = DEFAULT_SETTINGS) => leverBench(m, s, key, y)!;
 
-  it("Wareneinkauf-Quote: Vorjahr 35,8 %, 2026 bis jetzt 38,6 %, letzte 6 Monate 33,1 %", () => {
+  it("Wareneinkauf-Quote: Vorjahr 35,8 %, 2026 bis jetzt 38,6 %, letzte 12 Monate", () => {
     const refs = Object.fromEntries(text("qWE27", 2027).refs.map((r) => [r.label, r.text]));
     expect(refs["2025"]).toBe("35,8 %");
     expect(refs["2026 bis jetzt"]).toBe("38,6 %");
-    expect(refs["letzte 6 Monate"]).toBe("33,1 %");
+    expect(refs["letzte 12 Monate"]).toBe("37,8 %");
   });
 
-  it("Gebühren und Übrige: Vorjahr 34,0 %, letzte 6 Monate 36,0 %", () => {
+  it("Gebühren und Übrige: Vorjahr 34,0 %, letzte 12 Monate", () => {
     const refs = Object.fromEntries(text("qZ27", 2027).refs.map((r) => [r.label, r.text]));
     expect(refs["2025"]).toBe("34,0 %");
-    expect(refs["letzte 6 Monate"]).toBe("36,0 %");
+    expect(refs["letzte 12 Monate"]).toBe("35,1 %");
   });
 
   it("Einschätzung der Wareneinkauf-Quote: 36 % machbar, 30 % ambitioniert, 40 % vorsichtig", () => {
@@ -247,5 +247,16 @@ describe("Telefon ab April 2027", () => {
     const ohne = buildModel(SEED_EUER, DEFAULT_SETTINGS, []);
     expect(totals(ohne.rows[2027]).R - totals(mit.rows[2027]).R).toBeCloseTo(297, 2);
     expect(totals(ohne.rows[2028]).R - totals(mit.rows[2028]).R).toBeCloseTo(396, 2);
+  });
+});
+
+describe("Benchmarks mit dem Stand 02.12. (November echt)", () => {
+  it("Quoten gegen das Jahresfenster: Wareneinkauf 37,6 % / 36,9 %, Gebühren 35,8 % / 36,7 %", () => {
+    const m = buildModel(SEED_EUER, DEFAULT_SETTINGS, DEFAULT_ADJUSTMENTS);
+    const refs = (k: keyof typeof DEFAULT_SETTINGS) => Object.fromEntries(leverBench(m, DEFAULT_SETTINGS, k, 2027)!.refs.map((r) => [r.label, r.text]));
+    expect(refs("qWE27")["2026 bis jetzt"]).toBe("37,6 %");
+    expect(refs("qWE27")["letzte 12 Monate"]).toBe("36,9 %");
+    expect(refs("qZ27")["2026 bis jetzt"]).toBe("35,8 %");
+    expect(refs("qZ27")["letzte 12 Monate"]).toBe("36,7 %");
   });
 });
