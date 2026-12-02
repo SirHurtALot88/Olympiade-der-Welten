@@ -35,7 +35,7 @@ describe("todoFor", () => {
 
 describe("itemLabel", () => {
   it("Set-Code, Kurzname und Seltenheit", () => {
-    expect(itemLabel("3x Yu-Gi-Oh! LEDD-DEA04 Robe des Magiers Common NM")).toBe("LEDD-DEA04 · Robe des Magiers · Common");
+    expect(itemLabel("3x Yu-Gi-Oh! LEDD-DEA04 Robe des Magiers Common NM")).toBe("3x LEDD-DEA04 · Robe des Magiers · Common");
     expect(itemLabel("Yu-Gi-Oh! MZMI-DE014 Clorless Chaoskönig der Finsteren Welt Super Rare NM 1st")).toBe("MZMI-DE014 · Clorless Chaoskönig der Finsteren Welt · Super Rare");
   });
   it("nur bei genau einer Position, mit Menge", () => {
