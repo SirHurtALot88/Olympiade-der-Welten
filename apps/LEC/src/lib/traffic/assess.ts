@@ -8,6 +8,7 @@ import type { TrafficRanks } from "./percentile";
 
 export type TrafficKind = "unsichtbar" | "angesehen" | "laeuft" | "ruhig";
 
+/** `sold` ist das Größere aus dem Bericht und den eigenen Verkäufen der letzten 90 Tage (Chris, 02.12.2026: der Bericht endet am Berichtstag, ein Verkauf danach fehlt sonst, und es stand „0 Verkäufe“ bei einem Artikel, der gestern verkauft wurde). */
 export interface TrafficInput {
   views: number | null;
   impressions: number | null;
@@ -69,3 +70,26 @@ export function assessTraffic(i: TrafficInput): TrafficInfo | null {
   const cr = i.views > 0 ? Math.round((i.sold / i.views) * 1000) / 10 : 0;
   return { ...base, kind: "laeuft", action: false, text: `${i.sold} Verkauf${i.sold === 1 ? "" : "e"} aus ${i.views} Aufrufen (${String(cr).replace(".", ",")} %).` };
 }
+
+/**
+ * Verkaufte Stück für die Traffic-Bewertung: das Größere aus dem Bericht und den eigenen Verkäufen der letzten 90 Tage. Der Bericht endet am
+ * Berichtstag; ein Verkauf danach fehlt dort, und Conversion und Hinweis zeigten „0 Verkäufe“ bei einem verkauften Artikel (Chris, 02.12.2026).
+ * Ohne Bericht (null) bleibt es null.
+ */
+export function soldWithOwnSales(reportSold: number | null | undefined, own90: number | null | undefined): number | null {
+  if (reportSold === null || reportSold === undefined) return null;
+  return Math.max(reportSold, own90 ?? 0);
+}
+
+/**
+ * Tag „viel angesehen, kaum gekauft“ (Chris, 02.12.2026): viele Aufrufe, aber eine Conversion im schwächsten Drittel aller Artikel. Dann ist der Preis
+ * (oder das Foto) wahrscheinlich zu hoch. Nur für aktive Artikel mit Bestand und genug Aufrufen; wer ohnehin keinen einzigen Verkauf hat,
+ * trägt schon die Marke „N Aufrufe, 0 Verkäufe“.
+ */
+export function viewedButRarelyBought(t: Pick<TrafficInfo, "views" | "kind" | "ranks"> | null | undefined, active: boolean, stock: number): boolean {
+  if (!t || !active || stock <= 0 || t.views < TRAFFIC_MIN_VIEWS || t.kind === "angesehen") return false;
+  const r = t.ranks;
+  if (!r?.views || !r.conv) return false;
+  return r.views.top <= 30 && r.conv.top >= 70;
+}
+

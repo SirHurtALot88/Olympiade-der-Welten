@@ -1,4 +1,4 @@
-import { assessTraffic, type TrafficInfo } from "@/lib/traffic/assess";
+import { assessTraffic, soldWithOwnSales, type TrafficInfo } from "@/lib/traffic/assess";
 import { attachTrafficRanks } from "@/lib/traffic/percentile";
 import { activeOverride, assessVolatility, overrideHint, priceMove } from "@/lib/market/marketCheck";
 import type { SaleWindowKey } from "../parsing/date";
@@ -800,7 +800,7 @@ export function buildSortimentRow(
     minStock: a.minStock ?? null,
     desiredStock: a.desiredStock ?? null,
     delistMarkedAt: a.delistMarkedAt ? a.delistMarkedAt.toISOString() : null,
-    traffic: assessTraffic({ views: a.trafficViews ?? null, impressions: a.trafficImpressions ?? null, sold: a.trafficSold ?? null, at: a.trafficAt ?? null, now: new Date(), active: a.active, stock: a.stock, listedDays: a.listedDays ?? null, vk: vkForCorridor ?? null, marketValue: marketInfo?.value ?? null }),
+    traffic: assessTraffic({ views: a.trafficViews ?? null, impressions: a.trafficImpressions ?? null, sold: soldWithOwnSales(a.trafficSold, a.windows["90"]?.qty), at: a.trafficAt ?? null, now: new Date(), active: a.active, stock: a.stock, listedDays: a.listedDays ?? null, vk: vkForCorridor ?? null, marketValue: marketInfo?.value ?? null }),
     ebayListed: a.ebayListed === true,
     salePrice: a.ebaySalePrice != null && a.ebaySalePrice > 0 ? a.ebaySalePrice : null,
     ...kartenFelder(a.nameRaw, a.cardType),
