@@ -100,7 +100,10 @@ export function shortTitle(title: string): string {
 export function itemLabel(title: string): string {
   const code = title.match(/\b[A-Z0-9]{2,5}-(?:DE|EN)[A-Z]?\d{2,3}\b/i)?.[0]?.toUpperCase() ?? null;
   const rarity = rarityFromTitle(title);
-  return [code, shortTitle(title), rarity].filter(Boolean).join(" · ");
+  // "3x" vor dem Titel (Pack aus drei Karten) bleibt stehen (Chris, 02.12.2026).
+  const mult = title.match(/^\s*(\d+)\s*x\s+/i)?.[1];
+  const label = [code, shortTitle(title), rarity].filter(Boolean).join(" · ");
+  return mult && Number(mult) > 1 ? `${mult}x ${label}` : label;
 }
 
 /** Hat die Bestellung genau eine Position, steht sie in der Liste mit Namen (mit Menge, wenn mehr als eins). */

@@ -60,3 +60,7 @@ a.bst-btn { display: inline-block; text-decoration: none; }
 .bst-todo.pruefen { color: var(--market); }
 .bst-todo.nichts { color: var(--good); }
 .bst-todo.big { margin-top: 10px; font-size: 0.95rem; }
+
+.bst-thumbs { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; }
+.bst-thumbs .bst-thumb { width: 34px; height: 47px; flex: none; }
+.bst-more { color: var(--muted, #9a94b0); font-size: 13px; }

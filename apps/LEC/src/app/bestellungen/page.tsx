@@ -59,6 +59,17 @@ export default async function Page() {
                         {!o.rating.complete && <span className="bst-pill mkt">unvollständig</span>}
                         {o.rating.complete && o.rating.ekEstimated && <span className="bst-pill mkt" title="EK nach Marktwert geschätzt">geschätzt</span>}
                       </span>
+                      <span className="bst-thumbs" aria-hidden="true">
+                        {o.items.slice(0, 5).map((it, n) =>
+                          it.hasImage && it.articleId ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img key={n} className="bst-thumb" src={`/api/article-image/${encodeURIComponent(it.articleId)}`} alt="" loading="lazy" />
+                          ) : (
+                            <span key={n} className="bst-thumb" />
+                          )
+                        )}
+                        {o.items.length > 5 && <span className="bst-more">+{o.items.length - 5}</span>}
+                      </span>
                       {singleItemLabel(o.items) && <span className="bst-name">{singleItemLabel(o.items)}</span>}
                       <span className="bst-sub">
                         {o.rating.units} Artikel · {eur(o.rating.revenue)}
