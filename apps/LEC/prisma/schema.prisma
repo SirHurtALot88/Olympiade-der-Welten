@@ -425,6 +425,8 @@ model ShopOrderItem {
   title     String
   qty       Float
   unitPrice Float
+  /// EK je Stueck zum Verkaufszeitpunkt (beim ersten Speichern aus dem Artikel festgeschrieben, spaetere Abrufe aendern ihn nicht).
+  ekAtSale  Float?
 
   @@index([orderId])
   @@index([articleId])
