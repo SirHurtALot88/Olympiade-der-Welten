@@ -1,0 +1,130 @@
+# Forecast-Controlling: Kennzahlen, Szenarien und Guard Rails (Stand 02.12.2026)
+
+Angefordert von Chris am 02.12.2026: den Forecast als Controller prüfen, alle relevanten Kennzahlen darlegen und Best, Mid und Worst Case als Leitplanken für die Zukunft festlegen. Berücksichtigt bleiben die zwei bekannten Effekte: **Dezember senkt die Wareneinkaufs-Quote**, und **Dezember bis März senkt die eBay-Gebühren** durch das Angebot.
+
+Basis ist die EÜR aus Lexoffice (Januar bis November 2026 echt), gerechnet mit dem Forecast-Modell (`apps/LEC/src/lib/forecast/`). Alle Beträge in Euro, EÜR-Umsatz (Einnahmen brutto, Kleinunternehmer bis 2026).
+
+## 1. Ausgangslage 2026 (Ist Januar bis November)
+
+| Kennzahl | Wert | Bemerkung |
+|---|---:|---|
+| EÜR-Umsatz | 23.180,58 € | Vorjahr gleicher Zeitraum +0,2 %, ohne den Ausreißer Januar 2025 etwa +22 % |
+| Wareneinkauf (Zeile 27) | 8.726,60 € = **37,6 %** | 2025 gesamt 35,8 % |
+| Gebühren und Übrige (Zeile 60) | 8.322,85 € = **35,9 %** | 2025 gesamt 34,0 % |
+| Betriebskosten sonst | 4.691,81 € = 426,53 € je Monat | AfA, Miete, Telefon, Verpackung, Beratung, Zinsen |
+| Gewinn laut Lexoffice | **1.439,32 €** | positiv |
+| Rohertrag (Umsatz minus Wareneinkauf) | 14.454 € = 62,4 % | |
+| Marge nach Wareneinkauf und Gebühren | 26,5 % | Deckungsbeitrag-Quote |
+
+**Verzerrungen, die jede Monatszahl betreffen** (siehe FORECAST_KONZEPT_01_12.md): August zu niedrig (Rechnungen zu spät gebucht), November zu hoch (Nachbuchung, auch aus dem August), September mit zwei Wochen Urlaub. Verlässlich sind deshalb nur die Summen über mehrere Monate. Quoten vergleiche ich gegen das Jahresfenster (Dezember 2025 bis jetzt): Wareneinkauf 36,9 %, Gebühren und Übrige 36,7 %.
+
+## 2. Die Kennzahlen, die der Forecast braucht
+
+| Kennzahl | Formel | Wofür |
+|---|---|---|
+| EÜR-Umsatz | Summe der Betriebseinnahmen (Zeile 23) | Ziel 25.000 € in 2026, Wachstum danach |
+| Wachstum | Umsatz Jahr / Vorjahr − 1 | Hauptsteuergröße 2027 |
+| Wareneinkauf-Quote | Zeile 27 / Umsatz | größter Kostenblock, Hebel Einkauf |
+| Rohertrag | Umsatz − Wareneinkauf | Spanne des Handels |
+| Gebühren-Quote | Zeile 60 / Umsatz | eBay, Billbee, Lexware, Konto |
+| Marge (Deckungsbeitrag-Quote) | (Umsatz − Wareneinkauf − Gebühren) / Umsatz | Wirkung eines Mehrumsatzes |
+| Betriebskosten | Ausgaben ohne Zeile 27 und 60 | fast fix, etwa 427 € je Monat |
+| Ergebnis vor Umsatzsteuer | Umsatz − Wareneinkauf − Gebühren − Betriebskosten | = Gewinn laut EÜR vor der Zahllast |
+| Umsatzsteuer-Zahllast (ab 2027) | Modell: (Umsatz − Gebühren) × 6,5 % | Betriebsausgabe, mindert den Gewinn |
+| Ergebnis nach Umsatzsteuer | Ergebnis − Zahllast | relevanter Gewinn für die Totalgewinnprognose |
+| Break-even-Umsatz | Betriebskosten / Marge | Umsatz, ab dem das Jahr nicht mehr im Minus ist |
+| Sicherheitsabstand | 1 − Break-even / Umsatz | Puffer gegen Umsatzeinbruch |
+| Dezember-Mindestumsatz 2026 | 25.000 − 23.180,58 = **1.819,42 €** | Grenze für den Wechsel in die Regelbesteuerung 2027 |
+
+## 3. Annahmen je Fall
+
+| Parameter | Worst | Mid | Best | Beleg |
+|---|---:|---:|---:|---|
+| Dezember 2026 Umsatz | 1.600 € | 2.000 € | 2.400 € | Dezember 2025: 1.634 € |
+| Dezember Wareneinkauf-Quote | 26 % | 20 % | 18 % | Dezember 2025: 26 %, Dezember senkt die Quote (Chris) |
+| Dezember Gebühren-Quote (vor Aktion) | 34 % | 30 % | 28 % | Aktion 175 € zusätzlich |
+| Wachstum 2027 | 0 % | 6,4 % | 12 % | Lauf letzte 6 Monate +2 % (ohne November) bis +8 % (mit dem aufgeblähten November), ohne Ausreißer Januar +22 % |
+| Wareneinkauf-Quote 2027 (Eingabe) | 38 % | 37 % | 36 % | 2026 bis jetzt 37,6 %, Jahresfenster 36,9 % |
+| Einkaufsvorsatz −3 % relativ | aus | an | an | Effektiv 35,9 % im Mid, 34,9 % im Best |
+| Gebühren-Quote 2027 (Eingabe) | 36 % | 35 % | 34 % | 2026 bis jetzt 35,9 %, Jahresfenster 36,7 % |
+| eBay-Angebot Dezember bis März | 175 € je Monat | 175 € | 175 € | feststehend, als Abzug bei Zeile 60 |
+| Telefon ab April 2027 | −33 € je Monat | −33 € | −33 € | 44,99 € auf 11,99 €, feststehend |
+| Betriebskosten-Aufschlag 2027 | 170 € | 170 € | 170 € | Nebenkosten, Planwert |
+
+## 4. Ergebnis der drei Fälle
+
+| | Worst | Mid | Best |
+|---|---:|---:|---:|
+| **2026** Umsatz | 24.781 € | 25.181 € | 25.581 € |
+| 2026 Ergebnis (Gewinn, Kleinunternehmer) | 1.857 € | 2.217 € | 2.513 € |
+| 2026 Ziel 25.000 € erreicht? | **nein** (−219 €) | ja | ja |
+| **2027** Umsatz | 24.781 € | 26.792 € | 28.650 € |
+| Wareneinkauf (Quote effektiv) | 9.417 € (38,0 %) | 9.616 € (35,9 %) | 10.005 € (34,9 %) |
+| Gebühren und Übrige (Quote effektiv) | 8.396 € (33,9 %) | 8.852 € (33,0 %) | 9.216 € (32,2 %) |
+| Betriebskosten | 4.991 € | 4.991 € | 4.991 € |
+| Rohertrag | 15.364 € (62,0 %) | 17.176 € (64,1 %) | 18.646 € (65,1 %) |
+| Marge nach Wareneinkauf und Gebühren | 28,1 % | 31,1 % | 32,9 % |
+| **Ergebnis vor Umsatzsteuer** | **1.977 €** | **3.333 €** | **4.438 €** |
+| Umsatzsteuer-Zahllast (Modell) | 1.065 € | 1.166 € | 1.263 € |
+| **Ergebnis nach Umsatzsteuer** | **912 €** | **2.167 €** | **3.175 €** |
+| Break-even-Umsatz (vor Umsatzsteuer) | 17.751 € | 16.065 € | 15.166 € |
+| Sicherheitsabstand | 28 % | 40 % | 47 % |
+
+Die effektiven Quoten sind niedriger als die Eingaben, weil die eBay-Aktion (525 € in vier Monaten, Dezember bis März) die Gebühren senkt und der Einkaufsvorsatz −3 % auf den Wareneinkauf wirkt.
+
+**Aussage:** In allen drei Fällen bleibt das Ergebnis positiv, auch nach Umsatzsteuer. Das ist die Grundlage für die Totalgewinnprognose (relevant ist der Gewinn vor Einkommensteuer, nach Umsatzsteuer). Realistisch (Mid) sind **26.800 € Umsatz und rund 2.200 € Gewinn nach Umsatzsteuer**. Die 27.500 € aus dem Plan sind erreichbar, liegen aber zwischen Mid und Best.
+
+### Dezember bis März (Effekte Wareneinkauf und Angebot)
+
+Mid-Fall, erwartete Gebühren-Quote (Zeile 60) in den Angebotsmonaten: Dezember 21 %, Januar 23 %, Februar 25 %, März 26 %, danach 35 %. Mid-Fall Wareneinkauf-Quote im Dezember 20 % statt 37 %.
+
+- **Dezember** trägt etwa 750 € Ergebnis (Mid) und senkt die Jahresquote Wareneinkauf von 37,6 % (Januar bis November) auf 36,2 %.
+- **Januar bis März** sparen durch das Angebot je 175 € Gebühren. Ohne das Angebot lägen sie im Mid-Fall bei 35 %.
+- **Nach März** gilt wieder die volle Quote. Das ist das Risiko: Wer die Quote aus den Angebotsmonaten hochrechnet, plant zu gut. Quoten für Planung und Ampel immer **ohne Angebotsmonate** lesen.
+
+## 5. Sensitivitäten (Mid-Fall 2027, je Änderung)
+
+| Änderung | Wirkung auf das Ergebnis |
+|---|---:|
+| Wareneinkauf-Quote +1 Prozentpunkt | −260 € |
+| Gebühren-Quote +1 Prozentpunkt | −268 € |
+| Wachstum +1 Prozentpunkt (= +252 € Umsatz) | +73 € (Grenzmarge etwa 29 % nach Umsatzsteuer) |
+| Betriebskosten +100 € | −100 € |
+| Einkaufsvorsatz −3 % relativ (etwa −1,1 Prozentpunkte) | +290 € |
+
+Die **Quoten sind die größten Hebel**: ein Punkt bei Wareneinkauf oder Gebühren wiegt so viel wie vier Prozent Wachstum. Deshalb hängen die Guard Rails vor allem an den Quoten.
+
+## 6. Guard Rails (Ampel)
+
+Gemessen auf **rollierend drei Monate** und **Jahr bis jetzt**, nie auf einen Einzelmonat (Verschiebungen durch späte Rechnungen). Gelb heißt prüfen, Rot heißt Gegenmaßnahme beschließen.
+
+| Kennzahl | Grün | Gelb | Rot |
+|---|---|---|---|
+| Umsatz, rollierend 3 Monate gegen Plan (Mid) | ≥ 95 % | 85 bis 95 % | < 85 % |
+| Umsatz Jahr gegen Worst-Case | über Mid | zwischen Worst und Mid | unter Worst (24.800 €) |
+| Wareneinkauf-Quote | ≤ 36 % | 36 bis 38 % | > 38 % |
+| Gebühren-Quote (ohne Angebotsmonate) | ≤ 35 % | 35 bis 36,5 % | > 36,5 % |
+| Gebühren-Quote in den Angebotsmonaten Dezember bis März | ≤ 26 % | 26 bis 30 % | > 30 % (Angebot wirkt nicht) |
+| Marge nach Wareneinkauf und Gebühren | ≥ 31 % | 28 bis 31 % | < 28 % |
+| Betriebskosten je Monat (Ø) | ≤ 420 € | 420 bis 480 € | > 480 € |
+| Break-even-Sicherheitsabstand | ≥ 35 % | 25 bis 35 % | < 25 % |
+| Ergebnis nach Umsatzsteuer, Jahr hochgerechnet | ≥ 2.100 € | 900 bis 2.100 € | < 900 € |
+
+**Gegenmaßnahmen bei Gelb oder Rot** (Reihenfolge nach Wirkung): 1. Einkaufspreise und Einkaufsquellen prüfen (Wareneinkauf-Quote). 2. Preise anheben, je 1 % Preis etwa +250 € Umsatz ohne Mehrkosten. 3. Artikel mit hohen eBay-Gebühren und niedriger Marge auslisten oder auf Cardmarket verlagern. 4. Fixkosten durchgehen (Abos, Verpackung). 5. Bei Rot zwei Monate in Folge das Szenario neu bewerten (Mid anpassen).
+
+**Sonderprüfung Dezember 2026:** Mindestumsatz **1.819 €**, sonst bleibt 2026 unter 25.000 € und 2027 würde weiterhin als Kleinunternehmer laufen. Der Worst-Case (1.600 €) verfehlt das.
+
+## 7. Prüfergebnis des Modells (Controller-Befunde)
+
+1. **Umsatzsteuer-Zahllast ist eine Näherung.** 6,5 % von (Umsatz − Gebühren) ist kalibriert an etwa 1.000 € je Jahr aus der Berechnung in `WECHSEL_REGELBESTEUERUNG_CHECKLISTE.md`. Sachlich richtig wäre bei Differenzbesteuerung 19/119 × (Verkauf − Einkauf) minus Vorsteuer auf Betriebskosten. Die Spanne 0,9 bis 1,5 Tsd. € je Jahr ist mit dem Steuerberater zu klären (offene Fragen dort: Sammelkarten unter § 25a, negative Differenz, Versandanteil, Lexoffice und Billbee). Jede Abweichung von 300 € verschiebt das Ergebnis nach Umsatzsteuer um 300 €.
+2. **Betriebskosten sind gleichmäßig verteilt**, real aber klumpig (Raumkosten bisher im Januar, April und Juli gebucht, im Oktober nichts). Im Dezember wird eine Quartalszahlung von 300 bis 400 € erwartet, im Modell steht nur der Monatsdurchschnitt; der Dezember ist damit um etwa 200 bis 300 € zu gut. Jahressumme stimmt, der einzelne Monat nicht.
+3. **Das Wachstum 2026 ist nicht übertragbar.** Der Januar 2025 (5.110 €) verfälscht den Jahresvergleich, ohne ihn sind es +22 %. Die Laufrate der letzten 6 Monate liegt bei +2 % (Ø 2.173 € je Monat, Stand vor der November-Korrektur) bis +8 % (Ø 2.272 € mit dem aufgeblähten November, der Nachbuchungen aus früheren Monaten trägt). Mid 6,4 % liegt in dieser Spanne.
+4. **Quoten-Benchmarks** laufen jetzt auf das Jahresfenster (zwölf Monate), nicht mehr auf die letzten sechs Monate.
+5. **Zeile 60 enthält 29,63 € weniger als Lexoffice** (ein Monat von Januar bis September, ein Lexware-Beleg). Auswirkung 2026: Gewinn laut Forecast 29,63 € zu hoch.
+6. **Keine Liquiditäts- und Lagerdaten** im Forecast. Ein vollständiges Controlling bräuchte zusätzlich den Kontostand und den Lagerbestand zu Einkaufspreisen, vor allem für die Umsatzsteuer-Vorauszahlungen ab 2027 (Rücklage monatlich etwa 100 €).
+
+## 8. Fortschreibung
+
+- Monatlich nach dem Lexoffice-Abschluss: Monatswerte eintragen, die Ampel in Abschnitt 6 prüfen, Mid-Szenario nur nach zwei Monaten Rot anpassen.
+- Der eBay-Traffic-Bericht wird monatlich zum 29. neu eingelesen (Erinnerung eingerichtet).
+- Vor dem 31.12.2026 die Dezember-Entscheidung zur Regelbesteuerung (Mindestumsatz, Preisanhebung 3 bis 4 %) mit dem Steuerberater abstimmen.
