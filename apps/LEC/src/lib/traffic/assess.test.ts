@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assessTraffic, type TrafficInput } from "./assess";
+import { assessTraffic, soldWithOwnSales, viewedButRarelyBought, type TrafficInput } from "./assess";
 
 const NOW = new Date("2026-12-01T12:00:00Z");
 const base: TrafficInput = { views: 50, impressions: 1000, sold: 0, at: new Date("2026-11-29T12:00:00Z"), now: NOW, active: true, stock: 2, listedDays: 200, vk: 9.99, marketValue: 6 };
@@ -39,3 +39,46 @@ describe("assessTraffic", () => {
     expect(assessTraffic({ ...base, views: null })).toBeNull();
   });
 });
+
+describe("soldWithOwnSales", () => {
+  it("nimmt das Größere aus Bericht und eigenen Verkäufen der letzten 90 Tage", () => {
+    expect(soldWithOwnSales(0, 1)).toBe(1);
+    expect(soldWithOwnSales(3, 1)).toBe(3);
+    expect(soldWithOwnSales(0, 0)).toBe(0);
+    expect(soldWithOwnSales(0, undefined)).toBe(0);
+  });
+  it("ohne Bericht bleibt es null", () => {
+    expect(soldWithOwnSales(null, 5)).toBeNull();
+    expect(soldWithOwnSales(undefined, 5)).toBeNull();
+  });
+  it("mit dem Verkauf nach dem Berichtstag ist die Conversion nicht mehr 0", () => {
+    const sold = soldWithOwnSales(0, 1) as number;
+    const t = assessTraffic({ views: 46, impressions: 38415, sold, at: new Date("2026-11-29T12:00:00Z"), now: new Date("2026-12-02T12:00:00Z"), active: true, stock: 6, listedDays: 200, vk: 8.99, marketValue: 7.9 });
+    expect(t?.conv).toBeCloseTo(2.2, 1);
+    expect(t?.kind).toBe("laeuft");
+  });
+});
+
+describe("viewedButRarelyBought", () => {
+  const rank = (top: number) => ({ rank: top, of: 100, top });
+  const t = (views: number, vTop: number | null, cTop: number | null, kind: "angesehen" | "laeuft" = "laeuft") =>
+    ({ views, kind, ranks: { impressions: null, views: vTop === null ? null : rank(vTop), ctr: null, conv: cTop === null ? null : rank(cTop) } }) as Parameters<typeof viewedButRarelyBought>[0];
+  it("viele Aufrufe und schwächste Conversion: Tag", () => {
+    expect(viewedButRarelyBought(t(80, 20, 85), true, 3)).toBe(true);
+  });
+  it("kein Tag bei guter Conversion, wenigen Aufrufen, ohne Bestand oder ausgelaufen", () => {
+    expect(viewedButRarelyBought(t(80, 20, 40), true, 3)).toBe(false);
+    expect(viewedButRarelyBought(t(80, 60, 90), true, 3)).toBe(false);
+    expect(viewedButRarelyBought(t(10, 5, 90), true, 3)).toBe(false);
+    expect(viewedButRarelyBought(t(80, 20, 85), true, 0)).toBe(false);
+    expect(viewedButRarelyBought(t(80, 20, 85), false, 3)).toBe(false);
+  });
+  it("wer schon die Marke „0 Verkäufe“ trägt, bekommt kein zweites Tag", () => {
+    expect(viewedButRarelyBought(t(80, 20, 85, "angesehen"), true, 3)).toBe(false);
+  });
+  it("ohne Einordnung kein Tag", () => {
+    expect(viewedButRarelyBought(t(80, null, 85), true, 3)).toBe(false);
+    expect(viewedButRarelyBought(null, true, 3)).toBe(false);
+  });
+});
+

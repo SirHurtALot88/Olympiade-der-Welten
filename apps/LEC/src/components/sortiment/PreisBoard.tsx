@@ -7,6 +7,7 @@ import { boardGap, boardVk, cleanTitle, ebayLinks, formatQty, lifetimeAvgVk, to9
 import type { TaskKey } from "@/lib/dashboard/tasks";
 import { CopyCode } from "./CopyCode";
 import { rarityFromTitle } from "@/lib/market/rarity";
+import { viewedButRarelyBought } from "@/lib/traffic/assess";
 import { formatEuroCents, formatPercent } from "@/lib/format";
 
 /**
@@ -165,22 +166,27 @@ export function trafficTier(top: number | null | undefined): 1 | 2 | 3 | 4 | 5 |
 }
 
 const nf = new Intl.NumberFormat("de-DE");
-const pf = (n: number) => `${n.toFixed(n < 10 ? 1 : 0).replace(".", ",")} %`;
+const pf = (n: number) => `${n.toFixed(n < 10 ? 2 : 1).replace(".", ",")} %`;
 
-/** Kompakte Traffic-Zelle: Impressions · Aufrufe · Conversion, jede Zahl nach ihrem Platz gegen alle anderen Artikel gefärbt. */
+/**
+ * Kompakte Traffic-Zelle (Chris, 02.12.2026: „die vier wichtigen Kennzahlen in Prozent reichen für eine Entscheidung“):
+ * Impressions, Aufrufe, Klickrate und Conversion jeweils als „Top x %“ gegen alle anderen aktiven Artikel, nach Platz gefärbt.
+ * Die echten Werte stehen im Hinweis beim Darüberfahren und im Artikel.
+ */
 function TrafficCell({ t }: { t: SortimentRow["traffic"] }) {
   if (!t) return <span className="bd-none">—</span>;
   const r = t.ranks;
-  const part = (label: string, text: string, rank: { rank: number; of: number; top: number } | null | undefined) => (
-    <span className={`bd-tr-n bd-tr-t${trafficTier(rank?.top)}`} title={rank ? `${label}: ${text} · Top ${rank.top} % (Platz ${rank.rank} von ${rank.of.toLocaleString("de-DE")})` : `${label}: ${text}`}>
-      {text}
+  const part = (label: string, value: string, rank: { rank: number; of: number; top: number } | null | undefined) => (
+    <span className={`bd-tr-n bd-tr-t${trafficTier(rank?.top)}`} title={rank ? `${label}: ${value} · Top ${rank.top} % (Platz ${rank.rank} von ${rank.of.toLocaleString("de-DE")} aktiven Artikeln)` : `${label}: ${value} (kein Vergleich)`}>
+      {rank ? <>{rank.top}<i className="bd-pc"> %</i></> : "–"}
     </span>
   );
   return (
     <span className="bd-trc">
       {part("Impressions", nf.format(t.impressions), r?.impressions)}
       {part("Aufrufe", nf.format(t.views), r?.views)}
-      {part("Conversion", t.views >= 10 && t.conv != null ? pf(t.conv) : "–", t.views >= 10 ? r?.conv : null)}
+      {part("Klickrate", t.ctr != null ? pf(t.ctr) : "–", r?.ctr)}
+      {part("Conversion", t.views >= 10 && t.conv != null ? pf(t.conv) : "– (unter 10 Aufrufen nicht aussagekräftig)", t.views >= 10 ? r?.conv : null)}
     </span>
   );
 }
@@ -213,7 +219,7 @@ export function PreisBoard({ rows, dupGroups, sortKey, reversed, onSort, imageVe
             {head("bestand", "Bestand", "r", "Lagerbestand in Stück")}
             {head("verkaeufe", "Verkäufe", "r", "Verkaufte Stück in 365 Tagen (darunter 90 Tage), darunter wann zuletzt verkauft (grün bis 90 Tage, gelb bis 365, rot älter)")}
             {showLast && head("letzterVerkauf", "Letzter Verkauf", "r", "Datum des letzten Verkaufs (grün bis 90 Tage, gelb bis 365, rot älter). Nie verkauft: Mindestalter des eBay-Angebots")}
-            {head("traffic", <>Traffic<small className="bd-th-sub">Impr. · Aufr. · Conv.</small></>, "r bd-th-tr", "eBay-Traffic der letzten 90 Tage: Impressions, Seitenaufrufe, Conversion (Verkäufe je Aufruf). Farbe = Platz gegen alle anderen aktiven Artikel: grün Top 25 %, gelb ab Top 50 %, orange ab Top 75 %, rot ab Top 90 %")}
+            {head("traffic", <>Traffic %<small className="bd-th-sub bd-trc"><span><b>Impr.</b><i>I</i></span><span><b>Aufr.</b><i>A</i></span><span><b>Klick</b><i>K</i></span><span><b>Conv.</b><i>C</i></span></small></>, "r bd-th-tr", "eBay-Traffic der letzten 90 Tage, je Kennzahl als Platz gegen alle anderen aktiven Artikel: Impressions, Seitenaufrufe, Klickrate (Aufrufe je Impression) und Conversion (Verkäufe je Aufruf). Top 10 % = unter den besten zehn Prozent, kleiner ist besser. Farbe: grün bis Top 25 %, neutral bis 50 %, gelb bis 75 %, orange bis 90 %, rot darüber. Die echten Werte stehen im Hinweis und im Artikel.")}
             {head("vk", "Dein VK", "r")}
             {showAvg && head("avgvk", "Ø VK", "r", "Durchschnittlicher Verkaufspreis je Stück über die ganze Verkaufszeit des Artikels. Darunter: wie weit dein heutiger VK davon abweicht (grün = darüber, rot = darunter)")}
             {head("abweichung", "Empfohlener VK", undefined, "Sortiert nach der größten Abweichung deines VK von der Zielspanne")}
@@ -268,6 +274,9 @@ export function PreisBoard({ rows, dupGroups, sortKey, reversed, onSort, imageVe
                         {clean.edition && <span className="bd-ed">{clean.edition}</span>}
                         {!row.active && <span className="bd-rar">ausgelaufen</span>}
                         {row.ebayEndedAt && <span className="bd-rar" title={`Seit ${row.ebayEndedAt.slice(0, 10)} nicht mehr im eBay-Shop`}>bei eBay beendet</span>}
+                        {viewedButRarelyBought(row.traffic, row.active, row.stock) && (
+                          <span className="bd-rar" style={{ color: "var(--warn)" }} title={`Viele Aufrufe (Top ${row.traffic?.ranks?.views?.top} %), aber eine schwache Conversion (Top ${row.traffic?.ranks?.conv?.top} %): der Preis oder das Foto ist wahrscheinlich zu hoch.`}>viel angesehen, kaum gekauft</span>
+                        )}
                         {row.salePrice != null && <span className="bd-rar" style={{ color: "var(--warn)" }} title={`Aktion bei eBay: ${eur(row.salePrice)}${row.listingVk != null ? ` statt ${eur(row.listingVk)}` : ""}. Der Normalpreis zählt für alle Berechnungen.`}>Aktion {eur(row.salePrice)}</span>}
                         {dupGroups?.has(row.articleId) && (
                           <span className="bd-rar" title={row.nameRaw}>
