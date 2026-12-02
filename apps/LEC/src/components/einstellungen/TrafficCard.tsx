@@ -28,7 +28,7 @@ export function TrafficCard() {
       const r = await fetch("/api/traffic-import", { method: "POST", headers: { "content-type": "text/plain" }, body: await file.text() });
       const d = (await r.json().catch(() => null)) as { error?: string; format?: string; matched?: number; unmatched?: number; total?: number; ended?: number; relisted?: number; activeRows?: number; endedSkipped?: string | null } | null;
       if (r.ok && d) {
-        setMsg(`${d.format === "kampagne" ? "Kampagnenbericht: " : ""}${d.matched} von ${d.total} Angeboten zugeordnet${d.unmatched ? `, ${d.unmatched} ohne passende eBay-Artikelnummer in LEC (Packs und andere Spiele stehen nicht im Bericht)` : ""}.${d.ended ? ` ${d.ended} beendete Angebote erkannt und ausgeblendet.` : ""}${d.relisted ? ` ${d.relisted} wieder gelistet.` : ""}${d.endedSkipped ? ` ${d.endedSkipped}.` : ""}`);
+        setMsg(`${d.format === "kampagne" ? `Kampagnenbericht: ${d.activeRows ?? 0} aktive Angebote (nur diese werden getrackt), ` : ""}${d.matched} von ${d.total} Angeboten zugeordnet${d.unmatched ? `, ${d.unmatched} ohne passende eBay-Artikelnummer in LEC (Packs und andere Spiele stehen nicht im Bericht)` : ""}.${d.ended ? ` ${d.ended} beendete Angebote erkannt und ausgeblendet.` : ""}${d.relisted ? ` ${d.relisted} wieder gelistet.` : ""}${d.endedSkipped ? ` ${d.endedSkipped}.` : ""}`);
         load();
       } else setMsg(d?.error ?? "Datei nicht gelesen.");
     } catch {

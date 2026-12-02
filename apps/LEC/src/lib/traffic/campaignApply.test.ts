@@ -32,7 +32,7 @@ describe("applyCampaignReport", () => {
     expect(a0).toMatchObject({ trafficViews: 6, trafficImpressions: 1217, trafficSold: 2, adImpressions: 898, adClicks: 2, adSold: 1, adRevenue: 4.99, adFees: 0.5 });
     expect(a0?.trafficAt?.toISOString().slice(0, 10)).toBe("2026-12-02");
     const a5 = await db.prisma.article.findFirst({ where: { nameNormalized: "karte-5" } });
-    expect(a5).toMatchObject({ hidden: true });
+    expect(a5).toMatchObject({ hidden: true, trafficViews: null, adClicks: null });
     expect(a5?.ebayEndedAt).not.toBeNull();
     // Packs/andere Spiele (nicht im Bericht) bleiben unberührt
     const a125 = await db.prisma.article.findFirst({ where: { nameNormalized: "karte-125" } });
