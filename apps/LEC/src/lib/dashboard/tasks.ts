@@ -17,6 +17,27 @@ export const TASKS: { key: TaskKey; label: string; hint: string }[] = [
   { key: "aufraeumen", label: "Aufräumen", hint: "Bei eBay beendet, aber in Billbee noch geführt; doppelt angelegt; Name passt nicht zum Set-Code." },
 ];
 
+/** Ab so vielen Tagen Berichtsalter erscheint der Hinweis „Kampagnenbericht neu hochladen“ in der Aufgabenleiste (Review 02.12., U3). */
+export const REPORT_HINT_DAYS = 35;
+
+export interface ReportHint {
+  days: number;
+  text: string;
+  /** Die Karte in den Einstellungen. */
+  href: string;
+}
+
+/** Hinweis auf einen veralteten Kampagnenbericht; `reportAt` ist das Berichtsende (ISO-Datum), null ohne Bericht. */
+export function reportAgeHint(reportAt: string | null | undefined, now: Date): ReportHint | null {
+  if (!reportAt) return null;
+  const at = new Date(reportAt);
+  if (Number.isNaN(at.getTime())) return null;
+  const days = Math.floor((now.getTime() - at.getTime()) / 86_400_000);
+  if (days < REPORT_HINT_DAYS) return null;
+  const d = `${reportAt.slice(8, 10)}.${reportAt.slice(5, 7)}.`;
+  return { days, text: `Kampagnenbericht vom ${d}, bitte neu hochladen (${days} Tage alt)`, href: "/einstellungen#traffic-bericht" };
+}
+
 export const isTaskKey = (v: string | null | undefined): v is TaskKey => TASKS.some((t) => t.key === v);
 
 type TaskRow = Pick<SortimentRow, "articleId" | "active" | "hidden" | "stock" | "reorderDue" | "market" | "lifecycle" | "delistMarkedAt" | "ebayEndedAt" | "codeName" | "traffic"> & Partial<Pick<SortimentRow, "ekMissing" | "ek" | "dbIIPercent" | "windows">>;

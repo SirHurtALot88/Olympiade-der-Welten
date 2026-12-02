@@ -738,7 +738,7 @@ export function buildSortimentRow(
     const fees = computeEbayFees(vkForCorridor, costSettings.adFeeRateMin, costSettings).total;
     const profit = vkForCorridor - fees - varNonEk - ekNow;
     // Läuft eine Aktion, verkauft Chris zum Aktionspreis: dieselbe Rechnung noch einmal mit diesem Preis (nur Gebühr und Gewinn ändern sich).
-    const salePrice = a.ebaySalePrice != null && a.ebaySalePrice > 0 ? a.ebaySalePrice : null;
+    const salePrice = a.ebaySalePrice != null && a.ebaySalePrice > 0 && a.ebaySalePrice < vkForCorridor ? a.ebaySalePrice : null;
     let atSale: NonNullable<SortimentRow["today"]>["atSale"] = null;
     if (salePrice !== null) {
       const feesSale = computeEbayFees(salePrice, costSettings.adFeeRateMin, costSettings).total;

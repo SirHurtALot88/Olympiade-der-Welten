@@ -18,7 +18,7 @@ import {
 import { formatEuro, formatEuroCents, formatPercent } from "@/lib/format";
 import { AppShell } from "@/components/shell/AppShell";
 import { PreisBoard } from "./PreisBoard";
-import { TASKS, isTaskKey, matchesTask, taskCounts, type TaskKey } from "@/lib/dashboard/tasks";
+import { TASKS, isTaskKey, matchesTask, taskCounts, type ReportHint, type TaskKey } from "@/lib/dashboard/tasks";
 import { KapitalPanel } from "./KapitalPanel";
 import type { SortimentCounts } from "@/lib/dashboard/sortimentSplit";
 import { ArtikelDetail } from "./ArtikelDetail";
@@ -162,6 +162,8 @@ interface Props {
   imageVersions: Record<string, string>;
   /** Zielband (25–33 %) an log-verteilten Marktwerten, fuer die Grafik. */
   band: BandPoint[];
+  /** Hinweis, wenn der Kampagnenbericht veraltet ist (ab 35 Tagen), sonst null. */
+  reportHint?: ReportHint | null;
 }
 
 function imageSrc(articleId: string, version: string): string {
@@ -218,7 +220,7 @@ function sortValue(row: SortimentRow, colId: ColId, window: SaleWindowKey): numb
   }
 }
 
-export function SortimentPage({ rows: visibleRows, serverCounts, totalCount, activeCount, discontinuedCount, ladenhueterCount, imageVersions, band }: Props) {
+export function SortimentPage({ rows: visibleRows, serverCounts, totalCount, activeCount, discontinuedCount, ladenhueterCount, imageVersions, band, reportHint }: Props) {
   const [preview, setPreview] = useState<{ src: string; x: number; y: number } | null>(null);
   const searchParams0 = useSearchParams();
   // Weitere Filter stehen als kommagetrennte Flags in der Adresse, damit Neuladen und Zurueck sie behalten.
@@ -631,6 +633,11 @@ export function SortimentPage({ rows: visibleRows, serverCounts, totalCount, act
             <span className="bd-task-n">{counts[t.key].toLocaleString("de-DE")}</span>
           </button>
         ))}
+        {reportHint && (
+          <a className="bd-task has" href={reportHint.href} role="presentation" title="Der Kampagnenbericht soll einmal im Monat neu eingelesen werden: Aktionspreise, eBay-Status und Sterne im Sortiment kommen daraus." style={{ marginLeft: "auto", color: "var(--warn)", textDecoration: "none" }}>
+            {reportHint.text} →
+          </a>
+        )}
       </div>
       <div className="bd-cards" role="group" aria-label="VK gegen Marktwert">
         {(

@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db/client";
 import { loadSortimentCached } from "@/lib/dashboard/sortimentCache";
 import { splitSortimentForClient } from "@/lib/dashboard/sortimentSplit";
 import { SortimentPage } from "@/components/sortiment/SortimentPage";
+import { reportAgeHint } from "@/lib/dashboard/tasks";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,10 @@ export default async function Page() {
   // „Aktiv“ = Billbee führt ihn und eBay meldet ihn nicht als beendet (eBay ist die Wahrheit, Chris 02.12.2026).
   const { visible, counts } = splitSortimentForClient(rows);
 
+  // Hinweis in der Aufgabenleiste, wenn der Kampagnenbericht älter als 35 Tage ist (Review 02.12., U3)
+  const reportAt = (await prisma.article.aggregate({ _max: { trafficAt: true } }))._max.trafficAt;
+  const reportHint = reportAgeHint(reportAt ? reportAt.toISOString().slice(0, 10) : null, new Date());
+
   return (
     <SortimentPage
       rows={visible}
@@ -23,6 +28,7 @@ export default async function Page() {
       serverCounts={counts}
       imageVersions={imageVersions}
       band={band}
+      reportHint={reportHint}
     />
   );
 }
