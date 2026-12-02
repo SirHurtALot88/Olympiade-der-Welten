@@ -114,7 +114,8 @@ const LABEL: Record<VerdictAnswer, string> = { ja: "Nachbestellen", abwarten: "B
 
 export function viewOrder(o: OrderRow, ctx: OrdersContext): OrderView {
   const placed = o.placedAt.getTime();
-  const items: OrderItemView[] = o.items.map((i) => {
+  const verdictInputs = new Map<number, Parameters<typeof reorderVerdict>[0]>();
+  const items: OrderItemView[] = o.items.map((i, idx) => {
     const row = i.articleId ? ctx.rows.get(i.articleId) : undefined;
     const realEk = i.article?.currentEk != null && i.article.currentEk > 0 ? i.article.currentEk : null;
     // Fehlt der EK (neuer Artikel, erster Verkauf): Nachkauf zum Marktwert als Naeherung.
@@ -127,7 +128,7 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext): OrderView {
       const ageDays = (Date.now() - placed) / 86_400_000;
       const u90 = Math.max(row.windows["90"]?.qty ?? 0, ageDays <= 90 ? i.qty : 0);
       const u365 = Math.max(row.windows["365"]?.qty ?? 0, ageDays <= 365 ? i.qty : 0);
-      const v = reorderVerdict({
+      const vIn = {
         active: row.active,
         ekMissing: row.ekMissing,
         stock: row.stock,
@@ -140,7 +141,9 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext): OrderView {
         reorderedAt: row.reorderedAt ?? null,
         reorderedQty: row.reorderedQty ?? null,
         listedDays: row.listedDays ?? null,
-      });
+      };
+      verdictInputs.set(idx, vIn);
+      const v = reorderVerdict(vIn);
       verdict = { answer: v.answer, label: LABEL[v.answer], reason: v.reason };
       // Neuer Artikel ohne EK (erster Verkauf): mit dem Marktwert als Naeherung eine brauchbare Aussage statt nur "EK fehlt".
       if (v.answer === "unklar" && manualEk !== null) {
@@ -187,6 +190,15 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext): OrderView {
     country: o.country ?? null,
     shippingPaid: o.shippingPaid ?? null,
   });
+  // Gewinn im Positionstext = Gewinn der Rechnung dieser Bestellung (Aktionsgebuehr, echtes Porto), nicht das allgemeine Artikelmodell.
+  if (items.length === 1 && rating.profit !== null && items[0].qty > 0 && rating.revenue > 0) {
+    const vIn = verdictInputs.get(0);
+    const v0 = items[0].verdict;
+    if (vIn && v0 && v0.reason.includes(" je Stück")) {
+      const v = reorderVerdict({ ...vIn, profitPerUnit: rating.profit / items[0].qty, marginPct: rating.profit / rating.revenue });
+      if (v.answer === v0.answer) items[0].verdict = { ...v0, reason: v.reason };
+    }
+  }
   return { id: o.id, ref: o.ref, placedAt: o.placedAt.toISOString(), items, rating, todo: todoFor(items), country: o.country ?? null };
 }
 
