@@ -80,3 +80,26 @@ Requisiten/Kulissen, keine neuen Charaktere oder Animationen:
 | Takeshi, Burghof | Brunnen, Galerie, Fackeln, echtes Doppelflügel-Tor, Hof-Boden | `docs/design/takeshi-langer-kurs-30-11.md` |
 | I-Spy, zweite Halle | prüfen, ob die vorhandenen Hallen reichen oder eine eigene zweite Halle nötig ist | `docs/design/dauer-breaking-ispy-01-12.md` (Branch) |
 | Breaking, Runde 2 | optional: Eskalations-Requisiten für den zweiten Kampf | Branch Breaking/I-Spy |
+
+## Verbesserungen (Audit 02.12.)
+
+Volle Liste mit Belegen, Aufwand, Risiko und erstem Schritt: `docs/design/verbesserungen-audit-02-12.md`. Empfohlene Reihenfolge:
+1 → 2+4 → 3, danach nach Gelegenheit. Kein Punkt ändert die Wertung; 12 (Engine schneiden) nur bytegleich (Fingerabdruck unverändert).
+
+| Punkt | Bereich | Aufwand | Stand |
+|---|---|---|---|
+| 1. `docs/` (1,8 GB, ~4.000 Abnahme-Bilder) aus dem Server-Image: `.dockerignore` schließt `docs` nicht aus, `COPY . .` nimmt alles mit (nachgeprüft 02.12.) | Deploy, Platte | S | offen |
+| 2. CLAUDE.md kürzen (108 KB, 29 % Fingerabdruck-Verlauf), Details in Doku/Unterordner-CLAUDE.md | Kosten je Auftrag | S | offen |
+| 3. Seiten-Wächter: ein Skript über alle Ansichten am Spielstand-Abbild (Scroll, abgeschnittener Text, ungefärbtes Plus/Minus, rohe IDs) | Qualitätssicherung | M | offen |
+| 4. Fingerabdruck als Soll-Datei je Disziplin statt Prosa in CLAUDE.md | Konflikte | S | offen |
+| 5. Disziplin-/Klassen-/Rassen-Icons verkleinern (82 PNGs, 69 MB, bis 1382 px) | Ladezeit | S | offen |
+| 6. Plus/Minus und Zahlen aus einem Baustein | UX | S | offen |
+| 7. Vorlage für Regel-Stempel (30 Stempel, 24 Build-Args je dreifach) | Entwicklungstempo | M | offen |
+| 8. CI: nur betroffene Tests, Spiel-Smoke (~16 min) entlasten | Entwicklungstempo | M | offen |
+| 9. Navigation: einheitliche Namen, Testwerkzeuge raus | UX | S | offen |
+| 10. Rückfragen im neuen Stil statt 23 Browser-Dialogen | UX | M | offen |
+| 11. `globals.css` (1,7 MB, auf jeder Seite) entrümpeln, ~900 tote `.nl-`-Klassen | Ladezeit | M | offen |
+| 12. Arena-Engine (80.000 Zeilen) in Abschnitte schneiden, bytegleich zusammensetzen | Konflikte | L | offen |
+| 13. Shell entlasten: neue Seiten holen ihre Daten selbst (eine Funktion mit 12.700 Zeilen) | Konflikte, Tempo | L | offen |
+| 14. Tabellen über `BcTable` (Regel „alle sortierbar“) | UX | M | offen |
+| 15. Spielstand schlank halten | Serverlast | S | offen |
