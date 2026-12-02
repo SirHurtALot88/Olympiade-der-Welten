@@ -408,7 +408,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
           <Stat
             label="Dein VK"
             value={vk > 0 ? eur(vk) : "—"}
-            sub={`${row.listingVkSource === "ebay" ? "aus eBay" : row.listingVkSource === "billbee" ? "aus Billbee" : ""}${row.salePrice ? `${row.listingVkSource ? " · " : ""}Aktion bei eBay ${eur(row.salePrice)}${vk > 0 ? ` (−${Math.round((1 - row.salePrice / vk) * 100)} %)` : ""}` : ""}` || undefined}
+            sub={`${row.listingVkSource === "ebay" ? "aus eBay" : row.listingVkSource === "billbee" ? "aus Billbee" : ""}${row.salePrice ? `${row.listingVkSource ? " · " : ""}Aktion bei eBay ${eur(row.salePrice)}${vk > 0 ? ` (−${Math.round((1 - row.salePrice / vk) * 100)} %)` : ""}${row.salePriceAt ? `, laut Bericht vom ${day(row.salePriceAt).slice(0, 6)}` : ""}` : ""}` || undefined}
             info={row.listingVkSource === "ebay" ? "Preis aus eBay, Stand des letzten Shop-Abrufs." : row.listingVkSource === "billbee" ? "Preis aus dem Billbee-Artikelstamm." : undefined}
           />
           <Stat
@@ -793,9 +793,12 @@ function TrafficCard({ t }: { t: NonNullable<SortimentRow["traffic"]> }) {
   return (
     <div className="bd-kurz-card bd-tr">
       <h4>
-        eBay-Traffic · 90 Tage <small>Stand {day(t.at)}</small>
+        eBay-Traffic · {t.days} Tage{" "}
+        <small title={t.from ? `Berichtszeitraum ${day(t.from)} bis ${day(t.at)}` : undefined}>
+          {t.stale ? `Stand ${day(t.at)}, nicht im aktuellen Bericht` : `Stand ${day(t.at)}`}
+        </small>
         {t.stars && (
-          <span className="bd-stars" title={`Traffic-Sterne: Klickrate Top ${r?.ctr?.top} % (40 %) und Conversion Top ${r?.conv?.top} % (60 %) gegen alle anderen aktiven Artikel, Punktzahl ${t.stars.score} von 100`}>
+          <span className="bd-stars" title={`Traffic-Sterne: organische Klickrate Top ${r?.ctr?.top} % (40 %) und Conversion Top ${r?.conv?.top} % (60 %) gegen alle anderen aktiven Artikel, Punktzahl ${t.stars.score} von 100`}>
             {"★".repeat(t.stars.value)}
             <i>{"★".repeat(5 - t.stars.value)}</i>
           </span>
@@ -804,7 +807,7 @@ function TrafficCard({ t }: { t: NonNullable<SortimentRow["traffic"]> }) {
       <div className="bd-tr-grid">
         <TrafficStat label="Impressions" value={t.impressions.toLocaleString("de-DE")} rank={r?.impressions} />
         <TrafficStat label="Aufrufe" value={t.views.toLocaleString("de-DE")} rank={r?.views} />
-        <TrafficStat label="Klickrate" value={t.ctr != null ? f1(t.ctr) : "—"} rank={r?.ctr} sub="Aufrufe je Impression" />
+        <TrafficStat label="Klickrate" value={t.ctr != null ? f1(t.ctr) : "—"} rank={r?.ctr} sub={t.orgCtr != null ? `Aufrufe je Impression · organisch ${f1(t.orgCtr)} (zählt für den Rang)` : "Aufrufe je Impression"} />
         <TrafficStat label="Conversion" value={t.conv != null ? f1(t.conv) : "—"} rank={r?.conv} short={t.views < 10 ? "zu wenig Aufrufe" : ""} sub={`${t.sold} Stk aus ${t.views.toLocaleString("de-DE")} Aufrufen`} />
       </div>
       {t.ads && <AdLine a={t.ads} />}

@@ -14,7 +14,7 @@ export interface RankPos {
   top: number;
 }
 /**
- * Sterne je Artikel (Chris, 02.12.2026): aus Klickrate (40 %) und Conversion (60 %), jeweils als Platz gegen alle anderen aktiven Artikel.
+ * Sterne je Artikel (Chris, 02.12.2026): aus der (organischen) Klickrate (40 %) und Conversion (60 %), jeweils als Platz gegen alle anderen aktiven Artikel.
  * Wert = Mittel aus (100 minus Top-Prozent), 0 bis 99. Ab 80 fünf Sterne, ab 60 vier, ab 40 drei, ab 20 zwei, sonst einer.
  * Ohne Klickrate oder Conversion (zu wenige Aufrufe) gibt es keine Sterne.
  */
@@ -67,23 +67,37 @@ function makeRanker(values: number[]): (v: number) => RankPos | null {
 }
 
 /**
+ * Klickrate für Rang und Sterne (Review 02.12., T6): die organische. Die gemischte Klickrate misst vor allem, wie stark eBay ein Angebot über Anzeigen
+ * ausspielt (84 % der Impressions sind Anzeigen, Klickrate 0,10 % gegen 0,51 % organisch). Ohne organische Zahlen (älterer Bericht) gilt die Gesamtrate.
+ */
+export function rankCtr(t: Pick<TrafficInfo, "ctr" | "orgCtr">): number | null {
+  return t.orgCtr !== undefined ? t.orgCtr : (t.ctr ?? null);
+}
+
+/**
  * Hängt die Einordnung an den Traffic jeder AKTIVEN Zeile. Verändert die Zeilen (frisch gebaut, nicht geteilt).
  * Verglichen wird nur gegen Angebote, die bei eBay wirklich laufen (Chris, 02.12.2026: „nur aktive Angebote tracken“, Seller Hub 1.669):
  * beendete und ausgeblendete Artikel stehen nicht im Vergleich und bekommen keine Einordnung und keine Sterne.
+ * Nur Zeilen aus dem jüngsten Bericht (Berichtsende gleich dem neuesten) gehen in den Vergleich (T7); Zahlen aus einem älteren Bericht, in dem der
+ * Artikel im neuen fehlt, bekommen `stale` und keinen Rang: andere Zeiträume und Zählweisen lassen sich nicht mit den neuen ranken.
  */
-export function attachTrafficRanks<T extends { active: boolean; hidden?: boolean; ebayEndedAt?: string | null; traffic?: TrafficInfo | null }>(rows: T[]): void {
-  const pool = rows.filter((r): r is T & { traffic: TrafficInfo } => r.active && r.hidden !== true && !r.ebayEndedAt && !!r.traffic);
+export function attachTrafficRanks<T extends { active: boolean; hidden?: boolean; ebayEndedAt?: string | null; ebayActive?: boolean | null; traffic?: TrafficInfo | null }>(rows: T[]): void {
+  let latest = "";
+  for (const r of rows) if (r.traffic && r.traffic.at > latest) latest = r.traffic.at;
+  for (const r of rows) if (r.traffic && r.traffic.at < latest) r.traffic = { ...r.traffic, stale: true };
+  const pool = rows.filter((r): r is T & { traffic: TrafficInfo } => r.active && r.ebayActive !== false && r.hidden !== true && !r.ebayEndedAt && !!r.traffic && !r.traffic.stale);
   if (pool.length < 2) return;
   const imp = makeRanker(pool.map((r) => r.traffic.impressions));
   const views = makeRanker(pool.map((r) => r.traffic.views));
-  const ctr = makeRanker(pool.filter((r) => r.traffic.ctr != null).map((r) => r.traffic.ctr as number));
+  const ctr = makeRanker(pool.map((r) => rankCtr(r.traffic)).filter((v): v is number => v != null));
   const conv = makeRanker(pool.filter((r) => r.traffic.views >= CONV_MIN_VIEWS && r.traffic.conv != null).map((r) => r.traffic.conv as number));
   for (const r of pool) {
     const t = r.traffic;
+    const c = rankCtr(t);
     const ranks = {
       impressions: imp(t.impressions),
       views: views(t.views),
-      ctr: t.ctr != null ? ctr(t.ctr) : null,
+      ctr: c != null ? ctr(c) : null,
       conv: t.views >= CONV_MIN_VIEWS && t.conv != null ? conv(t.conv) : null,
     };
     r.traffic = { ...t, ranks, stars: starsFromRanks(ranks) };

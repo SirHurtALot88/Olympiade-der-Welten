@@ -239,6 +239,14 @@ export async function loadArticleAggregates(
       trafficImpressions: article.trafficImpressions,
       trafficSold: article.trafficSold,
       trafficAt: article.trafficAt,
+      trafficFrom: article.trafficFrom,
+      organicClicks: article.organicClicks,
+      organicImpressions: article.organicImpressions,
+      organicSold: article.organicSold,
+      // Eigene Verkäufe über denselben Zeitraum wie der Bericht (ab Berichtsbeginn bis heute: ein Verkauf nach dem Berichtstag zählt mit).
+      ownSoldInReport: article.trafficFrom
+        ? (salesByArticle.get(article.id) ?? []).filter((x) => x.soldAt.getTime() >= article.trafficFrom!.getTime() - 12 * 3_600_000).reduce((n, x) => n + x.qty, 0)
+        : null,
       adImpressions: article.adImpressions,
       adClicks: article.adClicks,
       adSold: article.adSold,

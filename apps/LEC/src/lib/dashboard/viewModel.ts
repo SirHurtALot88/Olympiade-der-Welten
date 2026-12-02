@@ -93,6 +93,14 @@ export interface ArticleAggregate {
   trafficImpressions?: number | null;
   trafficSold?: number | null;
   trafficAt?: Date | null;
+  /** Beginn des Berichtszeitraums; null = unbekannt (gilt als 90 Tage). */
+  trafficFrom?: Date | null;
+  /** Organische Zahlen laut Kampagnenbericht. */
+  organicClicks?: number | null;
+  organicImpressions?: number | null;
+  organicSold?: number | null;
+  /** Eigene Verkäufe (Sale-Tabelle) seit Berichtsbeginn; null ohne bekannten Beginn. */
+  ownSoldInReport?: number | null;
   adImpressions?: number | null;
   adClicks?: number | null;
   adSold?: number | null;
@@ -232,6 +240,8 @@ export interface SortimentRow {
   salePrice?: number | null;
   /** Unstimmige Verkaufsfenster: ein längeres Fenster wurde durch das kürzere ersetzt (Zuordnungsfehler möglich). */
   windowsFixed?: boolean;
+  /** Stand der Aktionspreis-Angabe (ISO-Tag des Berichtsendes), null = unbekannt. */
+  salePriceAt?: string | null;
   rarity?: string | null;
   kartenart?: Kartenart | null;
   ordner?: Ordner | null;
@@ -823,11 +833,13 @@ export function buildSortimentRow(
     minStock: a.minStock ?? null,
     desiredStock: a.desiredStock ?? null,
     delistMarkedAt: a.delistMarkedAt ? a.delistMarkedAt.toISOString() : null,
-    traffic: assessTraffic({ views: a.trafficViews ?? null, impressions: a.trafficImpressions ?? null, sold: soldWithOwnSales(a.trafficSold, a.windows["90"]?.qty), at: a.trafficAt ?? null, now: new Date(), active: a.active, stock: a.stock, listedDays: a.listedDays ?? null, vk: vkForCorridor ?? null, marketValue: marketInfo?.value ?? null, ads: a.adClicks != null ? { impressions: a.adImpressions ?? 0, clicks: a.adClicks, sold: a.adSold ?? 0, revenue: a.adRevenue ?? 0, fees: a.adFees ?? 0 } : null }),
+    traffic: assessTraffic({ views: a.trafficViews ?? null, impressions: a.trafficImpressions ?? null, sold: soldWithOwnSales(a.trafficSold, a.ownSoldInReport ?? a.windows["90"]?.qty), at: a.trafficAt ?? null, from: a.trafficFrom ?? null, days: a.trafficFrom && a.trafficAt ? Math.max(1, Math.round((a.trafficAt.getTime() - a.trafficFrom.getTime()) / 86_400_000) + 1) : null, organic: a.organicClicks != null ? { clicks: a.organicClicks, impressions: a.organicImpressions ?? 0, sold: a.organicSold ?? 0 } : null, now: new Date(), active: a.active, stock: a.stock, listedDays: a.listedDays ?? null, vk: vkForCorridor ?? null, marketValue: marketInfo?.value ?? null, ads: a.adClicks != null ? { impressions: a.adImpressions ?? 0, clicks: a.adClicks, sold: a.adSold ?? 0, revenue: a.adRevenue ?? 0, fees: a.adFees ?? 0 } : null }),
     ebayListed: a.ebayListed === true,
     ebayActive: a.ebayActive ?? null,
     windowsFixed: a.windowsFixed === true,
-    salePrice: a.ebaySalePrice != null && a.ebaySalePrice > 0 ? a.ebaySalePrice : null,
+    // Aktion nur, solange der Aktionspreis unter dem heutigen VK liegt (Review 02.12., T4): ein später gesenkter VK macht daraus keine „negative“ Aktion.
+    salePrice: a.ebaySalePrice != null && a.ebaySalePrice > 0 && vkForCorridor > 0 && a.ebaySalePrice < vkForCorridor ? a.ebaySalePrice : null,
+    salePriceAt: a.trafficAt ? a.trafficAt.toISOString().slice(0, 10) : null,
     ...kartenFelder(a.nameRaw, a.cardType),
     ...lebenszyklusFelder(a, vkForCorridor, today?.profitPerUnit ?? (referenceAgg && referenceAgg.qty > 0 ? dbIIPerUnit : null)),
     ...reorderFields(a, stockMonthsCover, today?.profitPerUnit ?? (referenceAgg && referenceAgg.qty > 0 ? dbIIPerUnit : null), paceMonth),
