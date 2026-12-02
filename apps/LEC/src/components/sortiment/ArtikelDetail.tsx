@@ -355,6 +355,11 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
                   Marktwert von Hand: <b>{eur(m.check.override.value)}</b> (gesetzt am {day(m.check.override.at)}, gilt bis {day(m.check.override.until)}; danach zählt wieder die Preisliste).
                 </div>
               )}
+              {m.check?.override?.hint && (
+                <div className="bd-kurz-why" style={{ color: "var(--warn, #d9a441)" }}>
+                  {m.check.override.hint}
+                </div>
+              )}
               {m.check?.volatileText && <div className="bd-kurz-why">{m.check.volatileText}</div>}
               {m.check?.move && (
                 <div className="bd-kurz-why">
@@ -532,7 +537,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
           />
         </label>
         <button type="button" disabled={busy || !(Number(ovInput.replace(",", ".")) > 0)} onClick={() => saveOverride(Number(ovInput.replace(",", ".")))} style={{ padding: "5px 10px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit", fontWeight: 600, cursor: "pointer" }}>
-          Setzen (14 Tage)
+          Setzen (180 Tage)
         </button>
         {m?.check?.override && (
           <button type="button" disabled={busy} onClick={() => saveOverride(null)} style={{ padding: "5px 10px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit", fontWeight: 600, cursor: "pointer" }}>
