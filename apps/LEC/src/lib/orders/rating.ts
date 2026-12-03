@@ -230,7 +230,7 @@ export function rateOrder(input: OrderRatingInput): OrderRating {
   const profit = revenue + shippingIncome - ek - fee - adFee - shippingPackaging;
   const stars = starsForProfit(profit);
   const loss = profit < 0;
-  const marginPct = revenue > 0 ? profit / revenue : null;
+  const marginPct = revenue + shippingIncome > 0 ? profit / (revenue + shippingIncome) : null;
   let hint: string | null = null;
   if (ekEstimated) hint = "Einkaufspreis fehlt bei mindestens einem Artikel und ist nach dem Marktwert geschätzt (Nachkauf zum Marktwert). Gewinn und Sterne sind eine Näherung.";
   if (loss) hint = "Verlust: Einkauf, Gebühren, Porto und Verpackung kosten mehr, als die Bestellung bringt.";

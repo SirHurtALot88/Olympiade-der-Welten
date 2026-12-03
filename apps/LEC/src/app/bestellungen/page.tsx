@@ -23,7 +23,7 @@ function href(tage: number): string {
 
 /** Begriffe der Bestellseiten (Chris, 02.12.2026): dieselben Stufen wie im Sortiment (DB I, DB II, DB III). */
 const TIP = {
-  umsatz: "Umsatz: Verkaufspreis der Bestellungen (ohne Versand vom Käufer).",
+  umsatz: "Umsatz: Verkaufspreis der Bestellungen inklusive Versand, den der Käufer zahlt (wie bei eBay und in der EÜR).",
   roh: "Rohertrag (DB I) = Umsatz − Einkauf (EK der verkauften Karten). Nur Bestellungen mit EK.",
   db: "Deckungsbeitrag (DB II) = Rohertrag − direkte Kosten je Bestellung: eBay-Gebühr, Anzeigen, Porto und Verpackung (Kostenmodell, geschätzt).",
   gewinn: "Kalkulatorischer Gewinn (DB III) = Deckungsbeitrag − Fixkosten der Tage (Einstellungen: eBay-Shop-Abo, Billbee, Lexoffice, Verpackungslizenz, Sonstige; je Tag Jahr ÷ 365). Nicht drin: Abschreibungen, Steuern, Lagerbestand und nicht verkaufte Ware – die stehen in EÜR und Forecast.",
@@ -185,7 +185,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                       </span>
                       {singleItemLabel(o.items) && <span className="bst-name">{singleItemLabel(o.items)}</span>}
                       <span className="bst-sub">
-                        {o.rating.units} Artikel · {eur(o.rating.revenue)}
+                        {o.rating.units} Artikel · {eur(o.rating.revenue + o.rating.shippingIncome)}{o.rating.shippingIncome > 0 ? ` (inkl. ${eur(o.rating.shippingIncome)} Versand)` : ""}
                       </span>
                       <span className="r bst-sub bst-num">{o.rating.profit !== null ? `${o.rating.ekEstimated ? "ca. " : ""}DB II ${eur(o.rating.profit)}` : "DB II offen"}</span>
                       <span className={`bst-todo ${o.todo.kind}`}>{o.todo.text}</span>

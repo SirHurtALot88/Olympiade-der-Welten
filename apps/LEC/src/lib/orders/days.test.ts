@@ -80,3 +80,14 @@ describe("Woche, Monat und Tagesbeginn", () => {
     expect(startOfBerlinDay("2026-07-15").toISOString()).toBe("2026-07-14T22:00:00.000Z");
   });
 });
+
+describe("Umsatz inklusive Versand vom Käufer", () => {
+  it("zählt den Versand, den der Käufer zahlt, zum Umsatz (wie eBay und EÜR)", async () => {
+    const { sumOrders } = await import("./days");
+    const withShip = { id: "s", placedAt: "2026-12-03T17:31:00Z", rating: { revenue: 25.49, shippingIncome: 6.49, profit: 10.85, ek: 8, ekEstimated: false } } as unknown as OrderView;
+    const s = sumOrders([withShip]);
+    expect(s.revenue).toBeCloseTo(31.98, 2);
+    expect(s.gross).toBeCloseTo(23.98, 2);
+    expect(s.margin).toBeCloseTo(10.85 / 31.98, 5);
+  });
+});
