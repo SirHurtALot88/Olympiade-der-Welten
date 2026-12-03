@@ -14,6 +14,7 @@ import { MeldungenCard } from "./MeldungenCard";
 import { AktualisierenCard } from "./AktualisierenCard";
 import { EbayAktionCard } from "./EbayAktionCard";
 import { PortoCard } from "./PortoCard";
+import { EinkaufTabelleCard } from "./EinkaufTabelleCard";
 import { TrafficCard } from "./TrafficCard";
 import type { FeeCheckBand } from "@/lib/pricing/feeCheck";
 
@@ -380,6 +381,7 @@ export function EinstellungenPage({ costSettings, importBatches, authEnabled, sh
           <EbayAktionCard />
 
           <PortoCard />
+          <EinkaufTabelleCard />
           <TrafficCard />
 
           <ImageSyncCard />
