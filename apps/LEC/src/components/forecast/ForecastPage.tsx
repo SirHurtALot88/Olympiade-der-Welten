@@ -14,8 +14,8 @@ const cls = (n: number) => (n > 0.5 ? "pos" : n < -0.5 ? "neg" : "");
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const METRICS: [Metric, string][] = [
   ["U", "Umsatz"],
-  ["E", "Ergebnis"],
-  ["M", "Marge"],
+  ["E", "Gewinn"],
+  ["M", "DB-II-Quote"],
   ["Q", "Waren-Quote"],
 ];
 
@@ -311,9 +311,9 @@ export function ForecastPage({ data }: { data: ForecastData }) {
         </div>
         <div className="sum">
           <span><small>Umsatz 2026</small><b className="num">{eur0(T26.U)}</b></span>
-          <span><small>Ergebnis</small><b className={`num ${cls(T26.E)}`}>{eur0(T26.E)}</b></span>
+          <span><small>Gewinn</small><b className={`num ${cls(T26.E)}`}>{eur0(T26.E)}</b></span>
           <span><small>2027 / 28</small><b className="num">{eur0(T27.U)} / {eur0(T28.U)}</b></span>
-          {changed && <span className={`pill ${dStart27 >= 0 ? "p-good" : "p-crit"}`}>{signed(dStart27, eur0)} Ergebnis 2027 gegen Stand beim Öffnen</span>}
+          {changed && <span className={`pill ${dStart27 >= 0 ? "p-good" : "p-crit"}`}>{signed(dStart27, eur0)} Gewinn 2027 gegen Stand beim Öffnen</span>}
           <span className={`pill ${T26.U >= settings.ziel26 ? "p-good" : "p-warn"}`}>Ziel {eur0(settings.ziel26)} {signed(T26.U - settings.ziel26, eur0)}</span>
         </div>
       </div>
@@ -331,7 +331,7 @@ export function ForecastPage({ data }: { data: ForecastData }) {
               return (
                 <div key={l.key} className="lever">
                   <div className="nm">{l.label}</div>
-                  <div className="ef"><b className={cls(e)}>{signed(e, eur0)}</b> Ergebnis {year} je {l.unit}</div>
+                  <div className="ef"><b className={cls(e)}>{signed(e, eur0)}</b> Gewinn {year} je {l.unit}</div>
                   <div className="step">
                     <button type="button" aria-label={`${l.label} weniger`} onClick={() => stepLever(l, -1)}>−</button>
                     <output>{l.fmt(settings[l.key])}</output>
@@ -469,7 +469,7 @@ export function ForecastPage({ data }: { data: ForecastData }) {
                   <h4>Wirkung der aktiven Anpassungen</h4>
                   <div className="tablewrap">
                     <table>
-                      <thead><tr><th>Jahr</th><th className="r">Umsatz</th><th className="r">Ergebnis</th><th className="r">Ergebnis gesamt</th></tr></thead>
+                      <thead><tr><th>Jahr</th><th className="r">Umsatz</th><th className="r">Gewinn</th><th className="r">Gewinn gesamt</th></tr></thead>
                       <tbody>
                         {YEARS.map((y) => (
                           <tr key={y}><td><b>{y}</b></td><td className={`r num ${cls(effect[y].dU)}`}>{signed(effect[y].dU, eur0)}</td><td className={`r num ${cls(effect[y].dE)}`}>{signed(effect[y].dE, eur0)}</td><td className="r num">{eur0(effect[y].E)}</td></tr>
@@ -488,16 +488,28 @@ export function ForecastPage({ data }: { data: ForecastData }) {
             <h3>Jahresübersicht <span className="r"><button type="button" className="chip small" onClick={() => setOpen(allOpen ? new Set() : new Set(allIds))}>{allOpen ? "Alles zuklappen" : "Alles aufklappen"}</button></span></h3>
             <div className="kpis">
               <div><small>Umsatz {year}</small><b className="num">{eur0(T.U)}</b>{delta("Vorjahr", T.U, P.U, true)}</div>
-              <div><small>Ergebnis</small><b className={`num ${cls(T.E)}`}>{eur0(T.E)}</b>{delta("Vorjahr", T.E, P.E, true)}</div>
-              <div><small>Marge</small><b className="num">{pct1(T.mar)}</b>{dpp("Vorjahr", T.mar, P.mar, true)}</div>
-              <div><small>Waren-Quote</small><b className="num">{pct1(T.weq)}</b>{dpp("Vorjahr", T.weq, P.weq, false)}</div>
-              <div><small>Nach Umsatzsteuer</small><b className="num">{eur0(T.En)}</b><span className="pill">{T.Zl > 0 ? `Zahllast ${eur0(T.Zl)}` : "keine USt"}</span></div>
+              <div title="Rohertrag (DB I) = Umsatz − Wareneinkauf (Zeile 27). Darunter die Waren-Quote: Wareneinkauf ÷ Umsatz.">
+                <small>Rohertrag (DB I)</small>
+                <b className="num">{eur0(T.U - T.WE)}</b>
+                {dpp(`${pct1(100 - T.weq)} · Vorjahr`, 100 - T.weq, 100 - P.weq, true)}
+              </div>
+              <div title="Deckungsbeitrag (DB II) = Rohertrag − Gebühren und Übrige (Zeile 60: eBay-Gebühren, Anzeigen, Billbee, Lexware, Konto). Porto und Verpackung stehen in der EÜR bei den Betriebskosten, in den Bestellungen schon im DB II.">
+                <small>Deckungsbeitrag (DB II)</small>
+                <b className="num">{eur0(T.U - T.WE - T.Z)}</b>
+                {dpp(`${pct1(T.mar)} · Vorjahr`, T.mar, P.mar, true)}
+              </div>
+              <div title="Gewinn (Ergebnis vor Umsatzsteuer) = DB II − Betriebskosten (Raum, Telefon, Versicherung, Porto/Verpackung, AfA, Beratung, Zinsen).">
+                <small>Gewinn</small>
+                <b className={`num ${cls(T.E)}`}>{eur0(T.E)}</b>
+                {delta("Vorjahr", T.E, P.E, true)}
+              </div>
+              <div title="Gewinn nach der Umsatzsteuer-Zahllast (ab 2027)."><small>Gewinn nach USt</small><b className="num">{eur0(T.En)}</b><span className="pill">{T.Zl > 0 ? `Zahllast ${eur0(T.Zl)}` : "keine USt"}</span></div>
             </div>
             <div className="seg segmetric" role="group" aria-label="Kennzahl im Diagramm">{METRICS.map(([k, l]) => <button key={k} type="button" className={k === metric ? "on" : ""} onClick={() => setMetric(k)}>{l}</button>)}</div>
             <div className="pad" style={{ paddingBottom: 4 }}><Chart cur={cur} py={pyc} plan={year === 2026 ? plan : null} metric={metric} year={year} /></div>
             <div className="tablewrap">
               <table className="tree">
-                <thead><tr><th>Zeitraum</th><th className="r">Umsatz</th><th className="r hide-s">Δ Vorjahr</th><th className="r hide-s">Δ Budget</th><th className="r">Ergebnis</th><th className="r hide-s">Marge</th></tr></thead>
+                <thead><tr><th>Zeitraum</th><th className="r">Umsatz</th><th className="r hide-s">Δ Vorjahr</th><th className="r hide-s">Δ Budget</th><th className="r" title="Gewinn vor Umsatzsteuer">Gewinn</th><th className="r hide-s" title="Deckungsbeitrag (DB II) ÷ Umsatz">DB II %</th></tr></thead>
                 <tbody>
                   {lines.map((l) => (
                     <tr key={l.id} className={`${l.kind}${l.kind !== "m" ? " tap" : ""}${open.has(l.id) ? " open" : ""}`} onClick={l.kind !== "m" ? () => toggleOpen(l.id) : undefined}>
