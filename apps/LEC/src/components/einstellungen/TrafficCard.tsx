@@ -70,6 +70,13 @@ function MeasuredRate({ rate, current, onApply }: { rate: number; current: numbe
   );
 }
 
+function serverFehler(status: number): string {
+  if (status === 502 || status === 503 || status === 504) return `Der Server war gerade nicht erreichbar (HTTP ${status}), meist ein laufendes Update. In ein, zwei Minuten noch einmal versuchen.`;
+  if (status === 413) return "Die Datei ist zu groß für den Server (HTTP 413).";
+  if (status === 401 || status === 403) return `Nicht angemeldet (HTTP ${status}). Seite neu laden und anmelden.`;
+  return `Der Server hat die Datei nicht verarbeitet (HTTP ${status}). Bitte noch einmal versuchen; bleibt es so, Bescheid geben.`;
+}
+
 /** eBay-Kampagnenbericht (oder der ältere Traffic-Bericht) einlesen: erst Vorschau, dann Übernehmen; Aufrufe, Verkäufe und Anzeigenkosten je Angebot, beendete Angebote und die Sterne im Sortiment. */
 export function TrafficCard() {
   const [state, setState] = useState<State | null>(null);
@@ -90,7 +97,10 @@ export function TrafficCard() {
 
   async function post(step: string, body: string): Promise<{ ok: boolean; d: Reply | null }> {
     const r = await fetch(`/api/traffic-import?step=${step}`, { method: "POST", headers: { "content-type": "text/plain" }, body });
-    return { ok: r.ok, d: (await r.json().catch(() => null)) as Reply | null };
+    const d = (await r.json().catch(() => null)) as Reply | null;
+    // Keine JSON-Antwort (zum Beispiel 502 während eines Updates oder 413): den Grund nennen statt nur „nicht gelesen“.
+    if (!d) return { ok: false, d: { error: serverFehler(r.status) } as Reply };
+    return { ok: r.ok, d };
   }
 
   async function choose(file: File) {
@@ -108,7 +118,7 @@ export function TrafficCard() {
         if (!d.short) setText(body);
       }
     } catch {
-      setMsg("Datei nicht gelesen.");
+      setMsg("Keine Verbindung zum Server. Netz prüfen und noch einmal versuchen.");
     } finally {
       setBusy(false);
     }
