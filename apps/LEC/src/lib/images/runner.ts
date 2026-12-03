@@ -39,8 +39,9 @@ export function startImageSync(prisma: PrismaClient, imageDir: string, opts: { f
   h.state = { ...h.state, running: true, startedAt: new Date().toISOString(), lastError: null };
   h.promise = syncArticleImages(prisma, { imageDir, force: opts.force })
     .then(async (report) => {
-      h.state = { ...h.state, running: false, lastReport: report };
-      await rememberRun(prisma, "ebay", { finishedAt: report.finishedAt, error: null, detail: imageRunDetail(report) });
+      const error = report.storeError ? `${report.storeError} Kartenbilder für neue Artikel kamen trotzdem von YGOPRODeck; eBay-Fotos und Angebotspreise blieben auf dem alten Stand.` : null;
+      h.state = { ...h.state, running: false, lastReport: report, lastError: error };
+      await rememberRun(prisma, "ebay", { finishedAt: report.finishedAt, error, detail: imageRunDetail(report) });
     })
     .catch(async (e: unknown) => {
       const error = e instanceof Error ? e.message : String(e);

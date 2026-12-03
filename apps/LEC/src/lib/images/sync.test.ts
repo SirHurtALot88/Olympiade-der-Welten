@@ -148,3 +148,22 @@ describe("describeStorePage", () => {
     expect(t).not.toContain("Sperrseite");
   });
 });
+
+describe("syncArticleImages: eBay-Shopseite gesperrt", () => {
+  it("bricht nicht ab: neue Karten bekommen trotzdem das YGOPRODeck-Bild, der Sperrgrund steht im Bericht", async () => {
+    const a = await db.prisma.article.create({ data: { nameNormalized: "betb-de090 engelechy", nameRaw: "Yu-Gi-Oh! BETB-DE090 Engelechy Schlossvogt Ultra Rare NM 1st", setCode: "BETB-DE090" } });
+    const f = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("ebay.de/str/")) return new Response("<html>Access Denied</html>", { status: 403 });
+      if (url.includes("cardinfo.php")) return new Response(JSON.stringify({ data: [{ card_sets: [{ set_code: "BETB-EN090" }], card_images: [{ id: 50284408 }] }] }), { status: 200 });
+      if (url.includes("images.ygoprodeck.com")) return new Response(new Uint8Array([0xff, 0xd8, 0xff]), { status: 200, headers: { "content-type": "image/jpeg" } });
+      return new Response("{}", { status: 404 });
+    }) as typeof fetch;
+    const report = await syncArticleImages(db.prisma, { imageDir: dir, fetchFn: f, pageDelayMs: 0 });
+    expect(report.storeError).toMatch(/HTTP 403/);
+    expect(report.listings).toBe(0);
+    const after = await db.prisma.article.findUnique({ where: { id: a.id } });
+    expect(after?.imageGuid).toBe("ygo:50284408");
+    expect(after?.imageMatchedBy).toBe("set_code");
+  });
+});
