@@ -53,6 +53,17 @@ describe("applyCampaignReport", () => {
     expect((await db.prisma.article.findFirst({ where: { nameNormalized: "karte-1" } }))?.ebaySalePrice).toBe(5.99);
     expect((await db.prisma.article.findFirst({ where: { nameNormalized: "karte-2" } }))?.ebaySalePrice).toBeNull();
   });
+  it("Angebotsstart aus dem Bericht ist das Einstelldatum (listedDays exakt statt Schätzung über Artikelnummern)", async () => {
+    await seed(120);
+    const rows = Array.from({ length: 120 }, (_, i) => row(String(300000000 + i), "Aktiv"));
+    await applyCampaignReport(db.prisma, parseCampaignReport(csv(rows)));
+    const a = await db.prisma.article.findFirst({ where: { nameNormalized: "karte-3" } });
+    expect(a?.ebayListedAt?.toISOString().slice(0, 10)).toBe("2025-02-24");
+    const { aggregates } = await loadArticleAggregates(db.prisma, { includeHidden: true });
+    const agg = aggregates.find((x) => x.articleId === a!.id)!;
+    const expected = Math.floor((Date.now() - a!.ebayListedAt!.getTime()) / 86_400_000);
+    expect(agg.listedDays).toBe(expected);
+  });
   it("ein wieder aktives Angebot verliert die Beendet-Markierung", async () => {
     await seed(120);
     await db.prisma.article.updateMany({ where: { nameNormalized: "karte-7" }, data: { ebayEndedAt: new Date("2026-11-10T00:00:00Z"), hidden: true } });
