@@ -262,7 +262,7 @@ export async function applyCampaignReport(prisma: PrismaClient, report: Campaign
         },
       })
     );
-    for (const a of articles) ops.push(prisma.article.update({ where: { id: a.id }, data: { ebaySalePrice: w.sale.get(a.id) ?? null } }));
+    for (const a of articles) ops.push(prisma.article.update({ where: { id: a.id }, data: { ebaySalePrice: w.sale.get(a.id) ?? null, ...(r.listedAt ? { ebayListedAt: r.listedAt } : {}) } }));
   }
   await prisma.$transaction(ops);
   // eBay ist die Wahrheit für „aktiv“: Aktiv im Bericht = true, beendet = false; Artikel, deren Nummer nicht (mehr) im Bericht steht, sind unbekannt (null).

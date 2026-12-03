@@ -111,7 +111,9 @@ export async function loadArticleAggregates(
   const listedSamples: ListedSample[] = [];
   for (const a of articles) {
     const itemId = a.ebayItemId ?? factItemByArticle.get(a.id) ?? null;
-    const first = firstSoldByArticle.get(a.id);
+    // Bekannter Angebotsstart ist die bessere Stütze: der erste Verkauf des ARTIKELS kann vor einem neu eingestellten Angebot liegen und
+    // schob die Schätzung für alle kleineren Nummern um Jahre zurück.
+    const first = a.ebayListedAt ?? firstSoldByArticle.get(a.id);
     if (itemId && ITEM_ID_RE.test(itemId) && first) listedSamples.push({ itemId: Number(itemId), firstSoldAt: first });
   }
   const listedIndex = buildListedIndex(listedSamples);
@@ -226,7 +228,9 @@ export async function loadArticleAggregates(
       lastEkAt: lastEkAtByArticle.get(article.id) ?? null,
       // Mindestalter: erst aus der eBay-Nummer, sonst Tage seit der ersten Erfassung in LEC (Opus 14.11.). Unterschaetzt
       // alte Ladenhueter, solange die DB jung ist, erfindet aber kein Alter.
+      // Echtes Einstelldatum aus dem Kampagnenbericht (Angebotsstart) vor der Schätzung über die Artikelnummern (Chris 03.12.: BETB „seit 43 Monaten“).
       listedDays:
+        (article.ebayListedAt ? Math.max(0, Math.floor((Date.now() - article.ebayListedAt.getTime()) / 86_400_000)) : null) ??
         listedDaysAtLeast(listedIndex, article.ebayItemId ?? factItemByArticle.get(article.id) ?? null, firstSoldByArticle.get(article.id) ?? null) ??
         Math.max(0, Math.floor((Date.now() - article.createdAt.getTime()) / 86_400_000)),
       paceMonth: salesByArticle.has(article.id) ? weightedMonthlyPace(salesByArticle.get(article.id)!, nowForPace) : null,

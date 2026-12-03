@@ -20,6 +20,8 @@ export interface CampaignRow {
   organicImpressions: number;
   adRevenue: number;
   adFees: number;
+  /** Angebotsstart (Spalte „Angebotsstart“): echtes Einstelldatum des Angebots, null wenn nicht lesbar. */
+  listedAt?: Date | null;
 }
 
 export interface CampaignReport {
@@ -163,6 +165,7 @@ export function parseCampaignReport(text: string): CampaignReport {
     fee: idx("Anzeigengebühren (ohne MwSt.)"),
     orgClk: idx("Organische Klicks"),
     orgImp: idx("Organische Impressions"),
+    start: idx("Angebotsstart"),
   };
   const rows: CampaignRow[] = [];
   let periodStart: Date | null = null;
@@ -193,6 +196,7 @@ export function parseCampaignReport(text: string): CampaignReport {
       organicImpressions: n(c.orgImp),
       adRevenue: n(c.rev),
       adFees: n(c.fee),
+      listedAt: c.start >= 0 ? parseCampaignDate(f[c.start]) : null,
     });
   }
   return { periodStart, periodEnd, rows };
