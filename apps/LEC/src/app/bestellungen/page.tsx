@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AppShell } from "@/components/shell/AppShell";
 import { OrdersSyncButton } from "@/components/orders/OrdersSyncButton";
 import { Stars } from "@/components/orders/Stars";
+import { Collapsible } from "@/components/orders/Collapsible";
 import "@/components/orders/bestellungen.css";
 import { prisma } from "@/lib/db/client";
 import { dayLabel, groupByDay, periodSums, type OrderSums } from "@/lib/orders/days";
@@ -95,11 +96,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <div className="bst">
         {all.length > 0 && (
           <>
-            <div className="bst-sums">
-              <SumCard title="Diese Woche" s={sums.week} fixedPerDay={fixedPerDay} />
-              <SumCard title="Dieser Monat" s={sums.month} fixedPerDay={fixedPerDay} />
-            </div>
-            <Legend fixedPerDay={fixedPerDay} />
+            <Collapsible storageKey="lec.bestellungen.summen" title={<>Woche und Monat <span className="bst-daycount">· kalk. Gewinn im Monat {sums.month.profit !== null ? eur(sums.month.profit - fixedPerDay * sums.month.days) : "offen"}</span></>}>
+              <div className="bst-sums">
+                <SumCard title="Diese Woche" s={sums.week} fixedPerDay={fixedPerDay} />
+                <SumCard title="Dieser Monat" s={sums.month} fixedPerDay={fixedPerDay} />
+              </div>
+              <Legend fixedPerDay={fixedPerDay} />
+            </Collapsible>
           </>
         )}
         {all.length === 0 && older === 0 ? (
@@ -120,8 +123,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     return (
                       <div className="bst-daysum">
                         <Tile label="Umsatz" tip={TIP.umsatz} value={eur(d.revenue)} />
-                        <Tile label="Deckungsbeitrag" tip={TIP.db} value={d.profit !== null ? `${ca}${eur(d.profit)}` : "offen"} neg={d.profit !== null && d.profit < 0} sub={[q(d.profit)]} />
-                        <Tile label="Kalk. Gewinn" tip={TIP.gewinn} value={gewinn !== null ? `${ca}${eur(gewinn)}` : "offen"} neg={gewinn !== null && gewinn < 0} sub={[q(gewinn)]} />
+                        <Tile label="DB II" tip={TIP.db} value={d.profit !== null ? `${ca}${eur(d.profit)}` : "offen"} neg={d.profit !== null && d.profit < 0} sub={[q(d.profit)]} />
+                        <Tile label="Gewinn" tip={TIP.gewinn} value={gewinn !== null ? `${ca}${eur(gewinn)}` : "offen"} neg={gewinn !== null && gewinn < 0} sub={[q(gewinn)]} />
                       </div>
                     );
                   })()}
