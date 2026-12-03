@@ -32,6 +32,31 @@ export async function loadMonthPlan(prisma: PrismaClient, now: Date = new Date()
   return { source: useBudget ? "budget" : "forecast", revenue: row.U, purchase: row.WE, share: day / daysInMonth, day, daysInMonth };
 }
 
+/** Plan-Umsatz für einzelne Tage (JJJJ-MM-TT): Monatsplan ÷ Tage des Monats, auch über einen Monatswechsel (Woche über den 1.). */
+export async function planRevenueForDays(prisma: PrismaClient, days: string[], now: Date = new Date()): Promise<number | null> {
+  if (days.length === 0) return 0;
+  const data = await loadForecast(prisma);
+  const model = buildModel(data.euer, data.settings, data.adjustments, data.faktoren, now);
+  const budget = data.budget ? budgetRows(data.budget) : null;
+  let sum = 0;
+  for (const d of days) {
+    const year = Number(d.slice(0, 4));
+    const month = Number(d.slice(5, 7)) - 1;
+    if (!YEARS.includes(year as Year)) return null;
+    const row = year === 2026 && budget ? budget[month] : model.rows[year as Year][month];
+    if (!row) return null;
+    sum += row.U / new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  }
+  return sum;
+}
+
+/** Tage (JJJJ-MM-TT) von `from` bis `to` einschließlich. */
+export function daysFromTo(from: string, to: string): string[] {
+  const out: string[] = [];
+  for (let t = Date.parse(`${from}T12:00:00Z`); t <= Date.parse(`${to}T12:00:00Z`); t += 86_400_000) out.push(new Date(t).toISOString().slice(0, 10));
+  return out;
+}
+
 /** Wareneinkauf des laufenden Monats laut LEC (erkannte Einkäufe: Billbee-Bestandszugänge und Cardmarket), EK plus Einkaufsversand. */
 export async function purchasesThisMonth(prisma: PrismaClient, now: Date = new Date()): Promise<number> {
   const key = dayKey(now.toISOString());

@@ -8,7 +8,9 @@ import { prisma } from "@/lib/db/client";
 import { dayLabel, groupByDay, periodSums, type OrderSums } from "@/lib/orders/days";
 import { ORDER_WINDOW_STEP, parseWindowDays } from "@/lib/orders/filter";
 import { eur, loadOrderList, pct, singleItemLabel } from "@/lib/orders/view";
-import { loadDb2Target, loadMonthPlan, purchasesThisMonth, purchaseTone, type MonthPlan } from "@/lib/orders/plan";
+import { daysFromTo, loadDb2Target, loadMonthPlan, planRevenueForDays, purchasesThisMonth, purchaseTone } from "@/lib/orders/plan";
+import { sheetPurchaseForMonth } from "@/lib/orders/purchaseSheet";
+import { dayKey, weekStartKey } from "@/lib/orders/days";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +49,7 @@ function figures(s: OrderSums, days: number, fixedPerDay: number) {
   return { ca, q, gewinn };
 }
 
-function SumCard({ title, s, fixedPerDay }: { title: string; s: OrderSums & { days: number }; fixedPerDay: number }) {
+function SumCard({ title, s, fixedPerDay, vs }: { title: string; s: OrderSums & { days: number }; fixedPerDay: number; vs?: VsPlan | null }) {
   const { ca, q, gewinn } = figures(s, s.days, fixedPerDay);
   const perDay = (v: number | null) => (v !== null ? `Ø ${eur(v / Math.max(1, s.days))} je Tag` : null);
   return (
@@ -62,35 +64,49 @@ function SumCard({ title, s, fixedPerDay }: { title: string; s: OrderSums & { da
         <Tile label="Deckungsbeitrag" tip={TIP.db} value={s.profit !== null ? `${ca}${eur(s.profit)}` : "offen"} neg={s.profit !== null && s.profit < 0} sub={[q(s.profit), perDay(s.profit)]} />
         <Tile label="Kalk. Gewinn" tip={TIP.gewinn} value={gewinn !== null ? `${ca}${eur(gewinn)}` : "offen"} neg={gewinn !== null && gewinn < 0} sub={[q(gewinn), perDay(gewinn)]} />
       </div>
+      {vs && <VsTiles s={s} vs={vs} />}
       {s.open > 0 && <div className="bst-dayopen">{s.open} ohne EK, nicht in Rohertrag, Deckungsbeitrag und Gewinn.</div>}
     </div>
   );
 }
 
-/** Monat gegen Plan: gespeicherter Forecast (oder festgeschriebenes Budget) anteilig bis heute, tagesgenau (Chris, 03.12.2026). */
-function PlanCard({ plan, s, spent, db2Target }: { plan: MonthPlan; s: OrderSums; spent: number; db2Target: number }) {
-  const revPlan = plan.revenue * plan.share;
-  const dRev = revPlan > 0 ? (s.revenue - revPlan) / revPlan : 0;
-  const planRoh = 1 - plan.purchase / plan.revenue;
-  const roh = s.gross !== null && s.revenue > 0 ? s.gross / s.revenue : null;
-  const db2 = s.margin;
-  const budget = plan.purchase * plan.share;
-  const left = budget - spent;
-  const tone = purchaseTone(spent, budget);
+/** Ist gegen Plan je Zeitraum (Chris, 03.12.2026): kleine Kacheln unter Woche und Monat, aus dem gespeicherten Forecast bzw. Budget. */
+interface VsPlan {
+  revenuePlan: number | null;
+  db2Target: number;
+  source: string;
+  /** Nur im Monat: Einkauf (Tabelle oder erkannte Zugänge) gegen den geplanten Wareneinkauf anteilig. */
+  purchase?: { spent: number; budget: number; planQuote: number; fromSheet: boolean };
+}
+
+function VsTiles({ s, vs }: { s: OrderSums; vs: VsPlan }) {
   const pp = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v * 100).toFixed(1).replace(".", ",")} Pkt`;
-  const src = plan.source === "budget" ? "festgeschriebenes Budget" : "gespeicherter Forecast";
+  const dRev = vs.revenuePlan && vs.revenuePlan > 0 ? (s.revenue - vs.revenuePlan) / vs.revenuePlan : null;
+  const p = vs.purchase;
+  const tone = p ? purchaseTone(p.spent, p.budget) : null;
   return (
-    <div className="bst-card bst-sumcard">
-      <h3>
-        Monat gegen Plan
-        <span className="bst-daycount"> · Tag {plan.day} von {plan.daysInMonth} · {src}</span>
-      </h3>
-      <div className="bst-daysum bst-four">
-        <Tile label="Umsatz" tip={`Umsatz der Bestellungen dieses Monats gegen den Plan anteilig bis heute (${src}: ${eur(plan.revenue)} im Monat).`} value={`${dRev >= 0 ? "+" : "−"}${Math.abs(dRev * 100).toFixed(0)} %`} neg={dRev < -0.05} sub={[`${eur(s.revenue)} von ${eur(revPlan)} bis heute`]} />
-        <Tile label="Rohertrag (DB I)" tip="Rohertrags-Quote der Bestellungen (Umsatz − EK) gegen die geplante (1 − Waren-Quote des Forecasts). Gleich, wenn du nur nachkaufst, was du verkaufst." value={roh !== null ? pct(roh) : "offen"} neg={roh !== null && roh < planRoh} sub={[roh !== null ? `${pp(roh - planRoh)} gegen Plan ${pct(planRoh)}` : null]} />
-        <Tile label="Einkaufsbudget" tip={`Erkannte Einkäufe dieses Monats (Billbee-Bestandszugänge, Cardmarket; EK plus Einkaufsversand) gegen den geplanten Wareneinkauf anteilig bis heute (${eur(plan.purchase)} im Monat). Grün: Nachkaufen ok. Gelb: fast aufgebraucht. Rot: lieber nicht nachkaufen, Ladenhüter auslisten.`} value={left >= 0 ? `${eur(left)} frei` : `${eur(-left)} drüber`} neg={tone === "crit"} sub={[`eingekauft ${eur(spent)} von ${eur(budget)}`, tone === "good" ? "Nachkaufen ok" : tone === "warn" ? "fast aufgebraucht" : "sparsam sein"]} />
-        <Tile label="DB II" tip={`Deckungsbeitrags-Quote der Bestellungen gegen das Ziel (${pct(db2Target)}: deckt Fixkosten, Umsatzsteuer und rund 600 € Gewinn im Monat bei etwa 2.230 € Umsatz).`} value={db2 !== null ? pct(db2) : "offen"} neg={db2 !== null && db2 < db2Target} sub={[db2 !== null ? `${pp(db2 - db2Target)} gegen Ziel ${pct(db2Target)}` : null]} />
-      </div>
+    <div className="bst-vs" aria-label="Ist gegen Plan">
+      <span className="bst-vs-h">Ist vs. Plan</span>
+      {dRev !== null && (
+        <span className={`bst-vs-t ${dRev < -0.05 ? "crit" : dRev < 0 ? "warn" : "good"}`} title={`Umsatz gegen den Plan bis heute (${vs.source}: ${eur(vs.revenuePlan!)}).`}>
+          Umsatz <b>{dRev >= 0 ? "+" : "−"}{Math.abs(dRev * 100).toFixed(0)} %</b>
+        </span>
+      )}
+      {s.margin !== null && (
+        <span className={`bst-vs-t ${s.margin >= vs.db2Target ? "good" : s.margin >= vs.db2Target - 0.05 ? "warn" : "crit"}`} title={`DB-II-Quote gegen das Ziel ${pct(vs.db2Target)} (deckt Fixkosten, Umsatzsteuer und rund 600 € Gewinn im Monat bei etwa 2.230 € Umsatz).`}>
+          DB II <b>{pp(s.margin - vs.db2Target)}</b>
+        </span>
+      )}
+      {p && s.revenue > 0 && (
+        <span className={`bst-vs-t ${p.spent / s.revenue <= p.planQuote ? "good" : "crit"}`} title={`Einkauf ${p.fromSheet ? "laut deiner Tabelle (EK Cardmarket)" : "laut LEC (erkannte Bestandszugänge)"} ÷ Umsatz gegen die Waren-Quote des Plans (${pct(p.planQuote)}). Umsatz nötig für die bisherigen Einkäufe: ${eur(p.spent / p.planQuote)}.`}>
+          Material <b>{pct(p.spent / s.revenue)}</b> / {pct(p.planQuote)}
+        </span>
+      )}
+      {p && tone && (
+        <span className={`bst-vs-t ${tone}`} title={`Einkauf ${eur(p.spent)} gegen geplanten Wareneinkauf bis heute ${eur(p.budget)}. Grün: Nachkaufen ok, gelb: fast aufgebraucht, rot: sparsam sein und lieber auslisten.`}>
+          Einkauf <b>{p.budget - p.spent >= 0 ? `${eur(p.budget - p.spent)} frei` : `${eur(p.spent - p.budget)} drüber`}</b>
+        </span>
+      )}
     </div>
   );
 }
@@ -116,7 +132,21 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const promo = ctx.promo;
   const now = new Date();
   const sums = periodSums(all, now);
-  const [plan, spent, db2Target] = await Promise.all([loadMonthPlan(prisma, now).catch(() => null), purchasesThisMonth(prisma, now), loadDb2Target(prisma)]);
+  const [plan, lecSpent, sheetSpent, db2Target] = await Promise.all([
+    loadMonthPlan(prisma, now).catch(() => null),
+    purchasesThisMonth(prisma, now),
+    sheetPurchaseForMonth(prisma, dayKey(now.toISOString()).slice(0, 7)),
+    loadDb2Target(prisma),
+  ]);
+  // Echter Einkauf aus Chris' Tabelle (Spalte EK Cardmarket), sonst die von LEC erkannten Bestandszugänge.
+  const spent = sheetSpent ?? lecSpent;
+  const today = dayKey(now.toISOString());
+  const src = plan ? (plan.source === "budget" ? "festgeschriebenes Budget" : "gespeicherter Forecast") : "";
+  const weekPlan = plan ? await planRevenueForDays(prisma, daysFromTo(weekStartKey(today), today), now).catch(() => null) : null;
+  const monthVs: VsPlan | null = plan
+    ? { revenuePlan: plan.revenue * plan.share, db2Target, source: src, purchase: { spent, budget: plan.purchase * plan.share, planQuote: plan.purchase / plan.revenue, fromSheet: sheetSpent !== null } }
+    : null;
+  const weekVs: VsPlan | null = plan ? { revenuePlan: weekPlan, db2Target, source: src } : null;
   const cs = ctx.settings;
   const fixedPerDay = (cs.fixedYearlyEbayShop + cs.fixedYearlyBillbee + cs.fixedYearlyLexoffice + cs.fixedYearlyPackagingLicense + cs.fixedYearlyOther) / 365;
   const orders = all;
@@ -128,10 +158,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           <>
             <Collapsible storageKey="lec.bestellungen.summen" title={<>Woche und Monat <span className="bst-daycount">· kalk. Gewinn im Monat {sums.month.profit !== null ? eur(sums.month.profit - fixedPerDay * sums.month.days) : "offen"}</span></>}>
               <div className="bst-sums">
-                <SumCard title="Diese Woche" s={sums.week} fixedPerDay={fixedPerDay} />
-                <SumCard title="Dieser Monat" s={sums.month} fixedPerDay={fixedPerDay} />
+                <SumCard title="Diese Woche" s={sums.week} fixedPerDay={fixedPerDay} vs={weekVs} />
+                <SumCard title="Dieser Monat" s={sums.month} fixedPerDay={fixedPerDay} vs={monthVs} />
               </div>
-              {plan && <PlanCard plan={plan} s={sums.month} spent={spent} db2Target={db2Target} />}
             <Legend fixedPerDay={fixedPerDay} />
             </Collapsible>
           </>
