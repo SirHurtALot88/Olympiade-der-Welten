@@ -66,6 +66,8 @@ export interface SyncReport {
   fallbackMissCount: number;
   articlesWithImage: number;
   articlesTotal: number;
+  /** eBay-Shopseite nicht lesbar (Grund); die Kartenbilder kamen dann nur von YGOPRODeck, Preise blieben unverändert. */
+  storeError?: string | null;
   startedAt: string;
   finishedAt: string;
 }
@@ -150,7 +152,17 @@ export async function syncArticleImages(prisma: PrismaClient, options: SyncOptio
   const current = new Map(articles.map((a) => [a.id, a]));
 
   // --- 1. eBay ---------------------------------------------------------------
-  const { listings, pages, emptyPages } = await crawlStore(fetchFn, options.maxPages ?? 100, options.pageDelayMs ?? 1000);
+  // Sperrt eBay die Shopseite (HTTP 403), läuft der Rest trotzdem: sonst bekamen neue Karten auch kein YGOPRODeck-Bild (Chris, 03.12.2026).
+  // Ohne Shop-Angebote bleiben Preise, „nicht mehr gelistet“ und „beendet“ unangetastet (die Wächter unten greifen bei 0 Angeboten).
+  let storeError: string | null = null;
+  let crawl: { listings: StoreListing[]; pages: number; emptyPages: number[] };
+  try {
+    crawl = await crawlStore(fetchFn, options.maxPages ?? 100, options.pageDelayMs ?? 1000);
+  } catch (e) {
+    storeError = e instanceof Error ? e.message : String(e);
+    crawl = { listings: [], pages: 0, emptyPages: [] };
+  }
+  const { listings, pages, emptyPages } = crawl;
   const facts = await prisma.ebayListingFact.findMany({
     where: { articleId: { not: null } },
     select: { ebayItemId: true, articleId: true },
@@ -318,6 +330,7 @@ export async function syncArticleImages(prisma: PrismaClient, options: SyncOptio
   const articlesWithImage = await prisma.article.count({ where: { imageFile: { not: null } } });
 
   return {
+    storeError,
     pages,
     emptyPages,
     listings: listings.length,
