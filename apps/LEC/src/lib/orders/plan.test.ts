@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../pipeline/testDb";
-import { loadMonthPlan, purchasesThisMonth, purchaseTone, loadDb2Target, DEFAULT_DB2_TARGET } from "./plan";
+import { daysFromTo, loadMonthPlan, purchasesThisMonth, purchaseTone, loadDb2Target, DEFAULT_DB2_TARGET } from "./plan";
 
 let db: TestDb;
 beforeEach(async () => {
@@ -36,5 +36,12 @@ describe("Monat gegen Plan", () => {
     expect(p!.revenue).toBeGreaterThan(0);
     expect(p!.purchase).toBeGreaterThan(0);
     expect(await loadDb2Target(db.prisma)).toBe(DEFAULT_DB2_TARGET);
+  });
+});
+
+describe("daysFromTo", () => {
+  it("zählt Tage einschließlich, auch über den Monatswechsel", () => {
+    expect(daysFromTo("2026-11-30", "2026-12-02")).toEqual(["2026-11-30", "2026-12-01", "2026-12-02"]);
+    expect(daysFromTo("2026-12-03", "2026-12-03")).toEqual(["2026-12-03"]);
   });
 });
