@@ -86,3 +86,6 @@ a.bst-btn { display: inline-block; text-decoration: none; }
 .bst-legend ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
 .bst-legend b { color: var(--text, inherit); }
 .bst-kv.sub { color: var(--muted); font-size: 0.9em; }
+.bst-collapse-head { display: flex; gap: 8px; align-items: baseline; width: 100%; background: none; border: 0; padding: 4px 0; color: inherit; font: inherit; font-weight: 650; text-align: left; cursor: pointer; }
+.bst-collapse-arrow { width: 1em; color: var(--muted); }
+.bst-collapse-body { display: grid; gap: 10px; margin-top: 6px; }
