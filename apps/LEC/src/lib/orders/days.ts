@@ -47,12 +47,14 @@ export function sumOrders(list: OrderView[]): OrderSums {
   let estimated = false;
   let open = 0;
   for (const o of list) {
-    revenue += o.rating.revenue;
+    // Umsatz wie bei eBay und in der EÜR: inklusive Versand, den der Käufer zahlt (Chris, 03.12.2026: 88,92 € statt 82,43 €).
+    const total = o.rating.revenue + (o.rating.shippingIncome ?? 0);
+    revenue += total;
     if (o.rating.profit === null) open++;
     else {
       profit += o.rating.profit;
-      gross += o.rating.revenue - o.rating.ek;
-      profitRevenue += o.rating.revenue;
+      gross += total - o.rating.ek;
+      profitRevenue += total;
       withProfit++;
       if (o.rating.ekEstimated) estimated = true;
     }
