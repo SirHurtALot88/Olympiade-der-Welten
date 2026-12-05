@@ -20,6 +20,7 @@ import {
   LAGER_PLAETZE,
   MATERIAL_LABEL,
   RUHM_ANTRITT,
+  SELTENHEIT_LABEL,
   TRUHEN,
 } from "@/lib/ausruestung/ausruestung-katalog";
 import type {
