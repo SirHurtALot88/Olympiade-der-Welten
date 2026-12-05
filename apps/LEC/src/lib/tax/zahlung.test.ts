@@ -124,7 +124,7 @@ describe("Meldetexte", () => {
   const plan = zahlplanAb("2027-01-01", l, STANDARD_UST_REGEL, 8);
   it("am 1. des Monats: Rücklage für den Vormonat", () => {
     const r = taxReminders("2027-05-01", { monthGross: { "2027-04": 12_500 }, plan });
-    expect(r).toEqual([{ kind: "ruecklage", betrag: 1000, text: "Rücklage für April 2027: 1.000 €" }]);
+    expect(r).toEqual([{ kind: "ruecklage", month: "2027-04", betrag: 1000, text: "Rücklage für April 2027: 1.000 €" }]);
     expect(taxReminders("2027-05-02", { monthGross: { "2027-04": 12_500 }, plan })).toEqual([]);
   });
   it("kein Rücklage-Hinweis für Monate vor der Regelbesteuerung", () => {

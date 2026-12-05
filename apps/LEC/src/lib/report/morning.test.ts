@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyReportToState, buildMorningReport, cleanCalendar, cleanSettings, DEFAULT_CALENDAR, EMPTY_STATE, rennerEntries, type MorningInput, type RennerArticle } from "./morning";
+import { applyReportToState, buildMorningReport, catchUpDays, cleanCalendar, cleanDone, cleanSettings, cleanState, DEFAULT_CALENDAR, EMPTY_STATE, isDone, rennerEntries, type MorningInput, type RennerArticle } from "./morning";
 import { pickPriceMoves, type PriceMoveRow } from "../market/priceAlert";
 import { taxReminders } from "../tax/reminders";
 
@@ -97,7 +97,7 @@ describe("leerer Bericht, Merker, Einstellungen", () => {
   it("Merker nach dem Versand: Renner und Hinweis, Tag des Laufs", () => {
     const rep = buildMorningReport(input({ articles: [art()], reportAt: "2026-10-01" }), TODAY);
     const s = applyReportToState(EMPTY_STATE, rep, TODAY);
-    expect(s).toEqual({ lastRunDay: TODAY, rennerShown: { a1: TODAY }, kampagneShown: TODAY });
+    expect(s).toEqual({ lastRunDay: TODAY, rennerShown: { a1: TODAY }, kampagneShown: TODAY, offen: {} });
     expect(buildMorningReport(input({ articles: [art()], reportAt: "2026-10-01", state: s }), "2026-12-08").entries).toHaveLength(0);
     expect(buildMorningReport(input({ articles: [art()], reportAt: "2026-10-01", state: s }), "2026-12-14").entries.map((e) => e.kind).sort()).toEqual(["kampagne", "renner"]);
   });
@@ -106,5 +106,73 @@ describe("leerer Bericht, Merker, Einstellungen", () => {
     expect(cleanSettings({ hour: 6, marketAlertsInReport: false })).toEqual({ hour: 6, marketAlertsInReport: false });
     expect(cleanSettings({ hour: 25 })).toMatchObject({ hour: 8 });
     expect(cleanSettings({ hour: 0 })).toMatchObject({ hour: 0 });
+  });
+});
+
+describe("Häkchen, Nachholen, offen bis abgehakt", () => {
+  const plan = [{ key: "2027-Q1", label: "Voranmeldung 1. Quartal 2027", due: "2027-04-12", betrag: 900 }];
+  const testEnde = { id: "t1", name: "Kleinpreis", kind: "kleinpreis", status: "laufend", endDay: "2027-02-01" };
+
+  it("Nachholtage: seit dem letzten Lauf, höchstens 7", () => {
+    expect(catchUpDays(null, "2027-02-03")).toEqual(["2027-02-03"]);
+    expect(catchUpDays("2027-02-03", "2027-02-03")).toEqual(["2027-02-03"]);
+    expect(catchUpDays("2027-02-01", "2027-02-03")).toEqual(["2027-02-02", "2027-02-03"]);
+    expect(catchUpDays("2027-01-01", "2027-02-03")).toHaveLength(7);
+  });
+  it("fiel der Bericht am Tag nach dem Testende aus, kommt der Test am Tag darauf", () => {
+    expect(buildMorningReport(input({ tests: [testEnde] }), "2027-02-03").entries).toHaveLength(0);
+    const r = buildMorningReport(input({ tests: [testEnde], days: catchUpDays("2027-02-01", "2027-02-03") }), "2027-02-03");
+    expect(r.entries.map((e) => e.key)).toEqual(["test:t1"]);
+  });
+  it("Termin und Frist an einem ausgefallenen Tag werden nachgeholt", () => {
+    const days = catchUpDays("2027-03-28", "2027-03-30");
+    const tax = days.flatMap((d) => taxReminders(d, { plan }));
+    const r = buildMorningReport(input({ tax, days, calendar: [{ day: "2027-03-29", text: "Messe" }] }), "2027-03-30");
+    expect(r.entries.map((e) => e.title)).toEqual(["Voranmeldung fällig", "Termin am 29.03.2027"]);
+    expect(r.summary).toBe("Voranmeldung in 13 Tagen (etwa 900 €) · 1 Termin");
+  });
+  it("einmalige Einträge bleiben offen, bis sie abgehakt sind", () => {
+    const r1 = buildMorningReport(input({ tests: [testEnde] }), "2027-02-02");
+    const s1 = applyReportToState(EMPTY_STATE, r1, "2027-02-02");
+    expect(Object.keys(s1.offen)).toEqual(["test:t1"]);
+    const r2 = buildMorningReport(input({ tests: [testEnde], state: s1 }), "2027-02-05");
+    expect(r2.entries[0]).toMatchObject({ key: "test:t1", since: "2027-02-02" });
+    const r3 = buildMorningReport(input({ tests: [testEnde], state: s1, done: { "test:t1": { day: "2027-02-05", title: "Kleinpreis", kind: "test" } } }), "2027-02-05");
+    expect(r3.entries).toHaveLength(0);
+    expect(applyReportToState(s1, r3, "2027-02-05").offen).toEqual({});
+    // nach Ablauf (14 Tage nach Ende) fällt er auch ungehakt weg
+    expect(buildMorningReport(input({ state: s1 }), "2027-02-17").entries).toHaveLength(0);
+  });
+  it("Frist: 14 und 3 Tage vorher derselbe Eintrag; abgehakt = beide weg", () => {
+    const t14 = buildMorningReport(input({ tax: taxReminders("2027-03-29", { plan }) }), "2027-03-29");
+    const s = applyReportToState(EMPTY_STATE, t14, "2027-03-29");
+    const t3 = buildMorningReport(input({ tax: taxReminders("2027-04-09", { plan }), state: s }), "2027-04-09");
+    expect(t3.entries).toHaveLength(1);
+    expect(t3.entries[0]).toMatchObject({ key: "steuer:frist:2027-Q1", since: "2027-03-29" });
+    expect(t3.summary).toBe("Voranmeldung in 3 Tagen (etwa 900 €)");
+    const done = { "steuer:frist:2027-Q1": { day: "2027-04-01", title: "x", kind: "steuer" as const } };
+    expect(buildMorningReport(input({ tax: taxReminders("2027-04-09", { plan }), state: s, done }), "2027-04-09").entries).toHaveLength(0);
+  });
+  it("wiederkehrende Einträge: Renner 30 Tage Ruhe nach dem Abhaken", () => {
+    const done = { "renner:a1": { day: TODAY, title: "x", kind: "renner" as const } };
+    expect(buildMorningReport(input({ articles: [art()], done }), "2027-01-05").entries).toHaveLength(0); // 29 Tage
+    expect(buildMorningReport(input({ articles: [art()], done }), "2027-01-06").entries).toHaveLength(1); // 30 Tage
+    expect(isDone({ key: "kampagne-abruf", kind: "kampagne" }, { "kampagne-abruf": { day: TODAY, title: "", kind: "kampagne" } }, "2026-12-10")).toBe(false);
+  });
+  it("Zurückstellen gilt bis zur Uhrzeit, nicht bis zum UTC-Tag", () => {
+    const a = art({ snoozeUntil: "2026-12-07T20:00:00.000Z" });
+    expect(rennerEntries([a], {}, TODAY, "2026-12-07T07:00:00.000Z")).toHaveLength(0);
+    expect(rennerEntries([a], {}, "2026-12-08", "2026-12-08T07:00:00.000Z")).toHaveLength(1);
+  });
+  it("eine Quelle fällt aus: Hinweis statt leerem Bericht", () => {
+    const r = buildMorningReport(input({ articles: [art()], fehler: ["Marktwerte"] }), TODAY);
+    expect(r.entries.map((e) => e.kind)).toEqual(["renner", "fehler"]);
+    expect(r.summary).toBe("1 Renner ausverkauft · Daten teils nicht geladen");
+  });
+  it("gespeicherte Merker und Häkchen werden sauber gelesen", () => {
+    expect(cleanState({ offen: { "test:t1": { kind: "test", title: "T", detail: "d", href: "/tests", until: "2027-02-15", since: "2027-02-02" }, kaputt: { kind: "renner" } } }).offen).toEqual({
+      "test:t1": { kind: "test", key: "test:t1", title: "T", detail: "d", href: "/tests", until: "2027-02-15", since: "2027-02-02", due: undefined, amount: undefined },
+    });
+    expect(cleanDone({ a: { day: "2026-08-01", title: "alt", kind: "test" }, b: { day: "2026-12-01", title: "neu", kind: "test" } }, TODAY)).toEqual({ b: { day: "2026-12-01", title: "neu", kind: "test" } });
   });
 });

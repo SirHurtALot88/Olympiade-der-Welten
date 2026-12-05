@@ -160,7 +160,7 @@ describe("Morgenbericht: Test ist fertig", () => {
     expect(testEntries([test], "2027-03-15")).toHaveLength(0);
     const e = testEntries([test], "2027-03-16");
     expect(e).toHaveLength(1);
-    expect(e[0]!.detail).toBe("Test Kleinpreis 4,99 → 5,99 ist fertig – Ergebnis ansehen");
+    expect(e[0]!.detail).toBe("Test ist fertig – Ergebnis ansehen");
     expect(e[0]!.href).toBe("/tests#t1");
     expect(testEntries([test], "2027-03-17")).toHaveLength(0);
   });

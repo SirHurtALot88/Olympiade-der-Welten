@@ -15,6 +15,10 @@ export interface TaxReminder {
   key?: string;
   /** Betrag in € (Rücklage bzw. Zahllast), für die Zusammenfassung im Morgenbericht. */
   betrag?: number;
+  /** Frist: Fälligkeitstag (JJJJ-MM-TT). */
+  due?: string;
+  /** Rücklage: Monat ("JJJJ-MM"), für den zurückgelegt wird. */
+  month?: string;
 }
 
 export const FRIST_VORLAUF_TAGE = [14, 3] as const;
@@ -40,13 +44,13 @@ export function taxReminders(today: string, input: ReminderInput): TaxReminder[]
     const idx = Number(today.slice(0, 4)) * 12 + Number(today.slice(5, 7)) - 2;
     const key = `${Math.floor(idx / 12)}-${String((idx % 12) + 1).padStart(2, "0")}`;
     const gross = input.monthGross?.[key];
-    if (gross !== undefined && `${key}-01` >= REGEL_START) out.push({ kind: "ruecklage", betrag: sollRuecklage(gross), text: `Rücklage für ${MONTH_NAMES[idx % 12]} ${Math.floor(idx / 12)}: ${eurText(sollRuecklage(gross))}` });
+    if (gross !== undefined && `${key}-01` >= REGEL_START) out.push({ kind: "ruecklage", month: key, betrag: sollRuecklage(gross), text: `Rücklage für ${MONTH_NAMES[idx % 12]} ${Math.floor(idx / 12)}: ${eurText(sollRuecklage(gross))}` });
   }
   for (const p of input.plan ?? []) {
     if (input.filed?.[p.key]) continue;
     const tage = daysBetween(today, p.due);
     if (!(FRIST_VORLAUF_TAGE as readonly number[]).includes(tage)) continue;
-    out.push({ kind: "frist", tage, key: p.key, betrag: p.betrag, text: `${p.label} fällig am ${dmy(p.due)}, Zahllast etwa ${eurText(p.betrag)}` });
+    out.push({ kind: "frist", tage, key: p.key, due: p.due, betrag: p.betrag, text: `${p.label} fällig am ${dmy(p.due)}, Zahllast etwa ${eurText(p.betrag)}` });
   }
   return out;
 }

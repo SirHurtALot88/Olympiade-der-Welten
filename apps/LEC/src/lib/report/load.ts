@@ -7,10 +7,10 @@ import { quarterOfDay, quarterRange, REGEL_START } from "../tax/quarter";
 import { taxReminders, FRIST_VORLAUF_TAGE, type TaxReminder } from "../tax/reminders";
 import { ustLiquiditaet, zahlplanAb, type ZahlplanEintrag } from "../tax/zahlung";
 import { loadFiled, loadQuarterTax, loadTaxOrders } from "../tax/load";
-import { buildMorningReport, type MorningInput, type MorningReport, type MorningState, type RennerArticle, EMPTY_STATE, RENNER_MIN_STUECK, RENNER_MAX_BESTAND } from "./morning";
+import { buildMorningReport, catchUpDays, type MorningInput, type MorningReport, type MorningState, type RennerArticle, EMPTY_STATE, RENNER_MIN_STUECK, RENNER_MAX_BESTAND } from "./morning";
 import { loadTestsForReport } from "../experiments/testsStore";
 import { isEbayConnected, loadAdsSync } from "../ebay/adsSync";
-import { loadMorningCalendar, loadMorningSettings, loadMorningState } from "./store";
+import { loadMorningCalendar, loadMorningDone, loadMorningSettings, loadMorningState } from "./store";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86_400_000);
@@ -42,40 +42,42 @@ export async function loadRennerArticles(prisma: PrismaClient, now: Date): Promi
   });
 }
 
-/** Erinnerungen zur Umsatzsteuer für einen Tag: Rücklage am Monatsersten, Fristen 14 und 3 Tage vorher. */
-export async function loadTaxReminders(prisma: PrismaClient, today: string, now: Date): Promise<TaxReminder[]> {
-  if (today < "2026-12-01") return [];
+/** Erinnerungen zur Umsatzsteuer für die Tage `days` (seit dem letzten Lauf): Rücklage am Monatsersten, Fristen 14 und 3 Tage vorher. */
+export async function loadTaxReminders(prisma: PrismaClient, days: string[], now: Date): Promise<TaxReminder[]> {
+  const relevant = days.filter((d) => d >= "2026-12-01");
+  if (relevant.length === 0) return [];
   const filed = await loadFiled(prisma);
-  // Rücklage: Bruttoumsatz des Vormonats (wie `loadTaxOrders`, inklusive Käufer-Versand).
+  // Rücklage: Bruttoumsatz des Vormonats (wie `loadTaxOrders`, inklusive Käufer-Versand), nur wenn ein Monatserster dabei ist.
   const monthGross: Record<string, number> = {};
-  if (today.slice(8, 10) === "01") {
-    const idx = Number(today.slice(0, 4)) * 12 + Number(today.slice(5, 7)) - 2;
+  for (const d of relevant.filter((x) => x.slice(8, 10) === "01")) {
+    const idx = Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7)) - 2;
     const y = Math.floor(idx / 12);
     const m = String((idx % 12) + 1).padStart(2, "0");
     const last = new Date(Date.UTC(y, (idx % 12) + 1, 0)).getUTCDate();
     const orders = await loadTaxOrders(prisma, `${y}-${m}-01`, `${y}-${m}-${last}`);
     monthGross[`${y}-${m}`] = r2(orders.reduce((s, o) => s + o.revenue + o.shipping, 0));
   }
-  // Zahlplan wie auf der Steuerseite (Forecast-Schätzung).
+  // Zahlplan wie auf der Steuerseite (Forecast-Schätzung), ab dem ersten der Tage.
   let plan: ZahlplanEintrag[] = [];
   try {
     const fc = await loadForecast(prisma);
     const model = buildModel(fc.euer, fc.settings, fc.adjustments, fc.faktoren, now);
     const liq = ustLiquiditaet({ 2026: model.rows[2026].map((r) => r.Zl), 2027: model.rows[2027].map((r) => r.Zl), 2028: model.rows[2028].map((r) => r.Zl) }, fc.ustRegel);
-    plan = zahlplanAb(today, liq, fc.ustRegel, 8);
+    plan = zahlplanAb(relevant[0], liq, fc.ustRegel, 8);
   } catch {
     plan = [];
   }
+  const today = relevant[relevant.length - 1];
   // Ist das Quartal der Frist schon vorbei, ist die echte Zahllast genauer als die Schätzung.
   plan = await Promise.all(
     plan.map(async (p) => {
       const tage = daysBetween(today, p.due);
-      if (!(FRIST_VORLAUF_TAGE as readonly number[]).includes(tage) || p.label.includes("Sondervorauszahlung")) return p;
+      if (tage < 0 || tage > Math.max(...FRIST_VORLAUF_TAGE) || p.label.includes("Sondervorauszahlung")) return p;
       const real = await realZahllast(prisma, p.key, today);
       return real === null ? p : { ...p, betrag: real };
     }),
   );
-  return taxReminders(today, { monthGross, plan, filed });
+  return relevant.flatMap((d) => taxReminders(d, { monthGross, plan, filed }));
 }
 
 /** Echte Zahllast zu einem Zahlplan-Schlüssel ("2027-Q1" oder "2027-M03"), nur wenn der Zeitraum abgeschlossen ist. */
@@ -99,32 +101,55 @@ async function realZahllast(prisma: PrismaClient, key: string, today: string): P
 }
 
 export interface LoadOptions {
-  /** Merker („schon gemeldet“) beachten? Der Versand ja, die Live-Ansicht „Stand jetzt“ nein. */
+  /** Merker („schon gemeldet“) beachten? Der Versand ja, die Live-Ansicht „Heute zu tun“ nein. */
   useState: boolean;
-  /** Fenster für Marktwert-Angebote in Stunden (der Versand um 8 Uhr schaut auf den Lauf von 0 Uhr). */
+  /** Fenster für Marktwert-Angebote in Stunden. Großzügig: je Artikel gibt es ohnehin nur die Zeile des letzten Marktlaufs, Doppelmeldungen verhindert die 7-Tage-Sperre. */
   marketSinceHours?: number;
+}
+
+/** Eine Quelle laden; scheitert sie, bleibt der Rest des Berichts stehen und die Quelle wird als Hinweis genannt. */
+async function safe<T>(name: string, fehler: string[], p: () => Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await p();
+  } catch (err) {
+    console.error(`[morgenbericht] ${name}:`, err);
+    fehler.push(name);
+    return fallback;
+  }
 }
 
 export async function loadMorningInput(prisma: PrismaClient, now: Date, opts: LoadOptions): Promise<{ input: MorningInput; today: string; state: MorningState }> {
   const today = dayKey(now.toISOString());
-  const [settings, state, calendar, articles, tax, reportAt, tests] = await Promise.all([
-    loadMorningSettings(prisma),
-    loadMorningState(prisma),
-    loadMorningCalendar(prisma),
-    loadRennerArticles(prisma, now),
-    loadTaxReminders(prisma, today, now).catch(() => [] as TaxReminder[]),
-    prisma.article.aggregate({ _max: { trafficAt: true } }).then((r) => r._max.trafficAt),
-    loadTestsForReport(prisma).catch(() => []),
+  const fehler: string[] = [];
+  const [settings, state, calendar, done] = await Promise.all([
+    safe("Einstellungen", fehler, () => loadMorningSettings(prisma), { hour: 8, marketAlertsInReport: true }),
+    safe("Merker", fehler, () => loadMorningState(prisma), { ...EMPTY_STATE, rennerShown: {}, offen: {} }),
+    safe("Termine", fehler, () => loadMorningCalendar(prisma), []),
+    safe("Häkchen", fehler, () => loadMorningDone(prisma, today), {}),
   ]);
-  const priceMoves = settings.marketAlertsInReport ? await loadPriceMoves(prisma, now, opts.marketSinceHours ?? 30) : [];
-  // Automatischer Abruf der Anzeigenzahlen (P8b)
-  const adsSync = await loadAdsSync(prisma);
-  const autoAds = { connected: await isEbayConnected(prisma, now), attempted: !!adsSync.lastAttemptAt, error: adsSync.lastError };
-  const use = opts.useState ? state : { ...EMPTY_STATE, lastRunDay: state.lastRunDay };
-  return { today, state, input: { articles, priceMoves, tax, calendar, reportAt: reportAt ? reportAt.toISOString().slice(0, 10) : null, autoAds, state: use, tests } };
+  // Versand: alle Tage seit dem letzten Lauf (nichts geht verloren, wenn ein Bericht ausfiel); Ansicht: nur heute.
+  const days = opts.useState ? catchUpDays(state.lastRunDay, today) : [today];
+  const [articles, tax, reportAt, tests, priceMoves, autoAds] = await Promise.all([
+    safe("Renner", fehler, () => loadRennerArticles(prisma, now), [] as RennerArticle[]),
+    safe("Steuer", fehler, () => loadTaxReminders(prisma, days, now), [] as TaxReminder[]),
+    safe("Kampagnenbericht", fehler, () => prisma.article.aggregate({ _max: { trafficAt: true } }).then((r) => r._max.trafficAt), null),
+    safe("Tests", fehler, () => loadTestsForReport(prisma), []),
+    settings.marketAlertsInReport ? safe("Marktwerte", fehler, () => loadPriceMoves(prisma, now, opts.marketSinceHours ?? 7 * 24, !opts.useState), []) : Promise.resolve([]),
+    // Automatischer Abruf der Anzeigenzahlen (P8b)
+    safe("eBay-Abruf", fehler, async () => {
+      const adsSync = await loadAdsSync(prisma);
+      return { connected: await isEbayConnected(prisma, now), attempted: !!adsSync.lastAttemptAt, error: adsSync.lastError };
+    }, null),
+  ]);
+  const use: MorningState = opts.useState ? state : { ...EMPTY_STATE, rennerShown: {}, lastRunDay: state.lastRunDay, offen: state.offen };
+  return {
+    today,
+    state,
+    input: { articles, priceMoves, tax, calendar, reportAt: reportAt ? reportAt.toISOString().slice(0, 10) : null, autoAds, state: use, tests, days, done, now: now.toISOString(), fehler },
+  };
 }
 
-/** „Stand jetzt“ für die Seite: dieselbe Rechnung wie der Versand, aber ohne Merker. */
+/** „Heute zu tun“ für die Seite: dieselbe Rechnung wie der Bericht, aber ohne „schon gemeldet“; Abgehaktes fehlt. */
 export async function liveMorningReport(prisma: PrismaClient, now: Date = new Date()): Promise<MorningReport> {
   const { input, today } = await loadMorningInput(prisma, now, { useState: false });
   return buildMorningReport(input, today);

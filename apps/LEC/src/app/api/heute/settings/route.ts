@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db/client";
 import { cleanSettings } from "@/lib/report/morning";
 import { loadMorningSettings, saveMorningSettings } from "@/lib/report/store";
+import { notifyPriceMoves } from "@/lib/market/priceAlert";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,8 +19,11 @@ export async function POST(req: NextRequest) {
     cur.hour = h;
   }
   if (typeof b.marketAlertsInReport === "boolean") cur.marketAlertsInReport = b.marketAlertsInReport;
+  const wasInReport = (await loadMorningSettings(prisma)).marketAlertsInReport;
   const next = cleanSettings(cur);
   await saveMorningSettings(prisma, next);
+  // Von „im Bericht“ auf „eigene Meldung“: Bewegungen der letzten Tage, die noch in keinem Bericht standen, jetzt einmal als Meldung schicken.
+  if (wasInReport && !next.marketAlertsInReport) await notifyPriceMoves(prisma, new Date(), undefined, false, 7 * 24).catch(() => undefined);
   revalidatePath("/heute");
   return NextResponse.json({ ok: true, settings: next });
 }

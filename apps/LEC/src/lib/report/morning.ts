@@ -15,7 +15,7 @@ export const RENNER_PAUSE_TAGE = 7;
 /** Der Hinweis „Kampagnenbericht neu hochladen“ höchstens einmal je Woche. */
 export const KAMPAGNE_PAUSE_TAGE = 7;
 
-export type EntryKind = "renner" | "markt" | "steuer" | "kalender" | "kampagne" | "test";
+export type EntryKind = "renner" | "markt" | "steuer" | "kalender" | "kampagne" | "test" | "fehler";
 
 export const KIND_LABEL: Record<EntryKind, string> = {
   renner: "Renner ausverkauft",
@@ -24,15 +24,41 @@ export const KIND_LABEL: Record<EntryKind, string> = {
   kalender: "Termine",
   kampagne: "Anzeigen",
   test: "Tests",
+  fehler: "Hinweise von LEC",
 };
+
+/** Reihenfolge der Gruppen auf der Seite „Heute“. */
+export const KIND_ORDER: EntryKind[] = ["fehler", "steuer", "kalender", "renner", "markt", "test", "kampagne"];
+
+/**
+ * Häkchen (Chris, 05.12.2026): Einmalige Einträge (Steuer, Termin, Test) bleiben offen, bis sie abgehakt sind
+ * (höchstens bis `until`). Wiederkehrende (Renner, Marktwert, Kampagne) verschwinden nach dem Abhaken für eine Weile
+ * und kommen wieder, wenn die Lage dann noch besteht.
+ */
+export const EINMALIG: EntryKind[] = ["steuer", "kalender", "test"];
+/** Abgehakt: so viele Tage ausgeblendet (wiederkehrende Einträge). */
+export const ERLEDIGT_TAGE: Partial<Record<EntryKind, number>> = { renner: 30, markt: 7, kampagne: 14, fehler: 1 };
+/** Der Fehler beim automatischen Abruf: nach dem Abhaken nur 3 Tage Ruhe. */
+const ERLEDIGT_TAGE_ABRUF = 3;
+/** Nach einem Ausfall holt der Bericht verpasste Tage nach, höchstens so viele. */
+export const NACHHOL_TAGE = 7;
+
+/** Abgehakte Einträge: Schlüssel → Tag des Abhakens, Titel und Art (für die Liste „Erledigt“). */
+export type DoneMap = Record<string, { day: string; title: string; kind: EntryKind }>;
 
 export interface MorningEntry {
   kind: EntryKind;
   title: string;
   detail: string;
   href: string;
-  /** Stabiler Schlüssel (Merker für „höchstens alle 7 Tage“). */
+  /** Stabiler Schlüssel (Merker für „höchstens alle 7 Tage“ und für das Häkchen). */
   key: string;
+  /** Einmalige Einträge: Tag, an dem der Eintrag zuerst kam, und letzter Tag, an dem er offen bleibt. */
+  since?: string;
+  until?: string;
+  /** Frist: Fälligkeitstag; Steuer: Betrag (für die Zusammenfassung). */
+  due?: string;
+  amount?: number;
 }
 
 export interface MorningReport {
@@ -68,9 +94,11 @@ export interface MorningState {
   rennerShown: Record<string, string>;
   /** Tag, an dem der Hinweis zum Kampagnenbericht zuletzt im Bericht stand. */
   kampagneShown: string | null;
+  /** Offene einmalige Einträge (noch nicht abgehakt), Schlüssel → Eintrag mit `since`/`until`. */
+  offen: Record<string, MorningEntry>;
 }
 
-export const EMPTY_STATE: MorningState = { lastRunDay: null, rennerShown: {}, kampagneShown: null };
+export const EMPTY_STATE: MorningState = { lastRunDay: null, rennerShown: {}, kampagneShown: null, offen: {} };
 
 export interface MorningSettings {
   /** Berliner Stunde (0 bis 23), zu der der Bericht verschickt wird. */
@@ -94,6 +122,14 @@ export interface MorningInput {
   state: MorningState;
   /** Laufende und beendete Tests (Seite „Tests“); fehlt = keine. */
   tests?: TestEnde[];
+  /** Tage, deren Termine gemeldet werden (seit dem letzten Lauf, einschließlich heute); fehlt = nur heute. */
+  days?: string[];
+  /** Abgehakte Einträge; fehlt = keine. */
+  done?: DoneMap;
+  /** Jetzt (ISO), für die genaue Prüfung von „Erstmal nicht nachbestellen“. */
+  now?: string;
+  /** Quellen, die nicht geladen werden konnten (der Rest des Berichts kommt trotzdem). */
+  fehler?: string[];
 }
 
 /** Ein Test mit seinem Endtag (Berliner Tag), für den Eintrag „Test X ist fertig“. */
@@ -121,6 +157,23 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86_400_000);
 const dmy = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}`;
 const eurText = (n: number) => `${Math.round(n).toLocaleString("de-DE")} €`;
+const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+/** Die Tage seit dem letzten Lauf bis heute (höchstens `NACHHOL_TAGE`), damit ein ausgefallener Bericht nichts verliert. */
+export function catchUpDays(lastRunDay: string | null, today: string): string[] {
+  const out: string[] = [today];
+  if (!lastRunDay || lastRunDay >= today) return out;
+  for (let d = addDays(today, -1); d > lastRunDay && out.length < NACHHOL_TAGE; d = addDays(d, -1)) out.unshift(d);
+  return out;
+}
+
+/** Ist der Eintrag abgehakt (und das Abhaken noch wirksam)? */
+export function isDone(e: Pick<MorningEntry, "key" | "kind">, done: DoneMap | undefined, today: string): boolean {
+  const d = done?.[e.key];
+  if (!d) return false;
+  const tage = e.key === "kampagne-abruf" ? ERLEDIGT_TAGE_ABRUF : ERLEDIGT_TAGE[e.kind];
+  return tage === undefined || daysBetween(d.day, today) < tage;
+}
 const pctText = (p: number) => `${p > 0 ? "+" : "−"}${Math.round(Math.abs(p) * 100)} %`;
 
 export function cleanSettings(raw: unknown): MorningSettings {
@@ -143,18 +196,43 @@ export function cleanState(raw: unknown): MorningState {
   const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const shown: Record<string, string> = {};
   if (r.rennerShown && typeof r.rennerShown === "object") for (const [k, v] of Object.entries(r.rennerShown)) if (typeof v === "string" && DAY.test(v)) shown[k] = v;
+  const offen: Record<string, MorningEntry> = {};
+  if (r.offen && typeof r.offen === "object") {
+    for (const [k, v] of Object.entries(r.offen)) {
+      const e = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+      if (typeof e.kind === "string" && (EINMALIG as string[]).includes(e.kind) && typeof e.title === "string" && typeof e.detail === "string" && typeof e.href === "string" && typeof e.until === "string" && DAY.test(e.until)) {
+        offen[k] = { kind: e.kind as EntryKind, key: k, title: e.title, detail: e.detail, href: e.href, until: e.until, since: typeof e.since === "string" ? e.since : undefined, due: typeof e.due === "string" ? e.due : undefined, amount: typeof e.amount === "number" ? e.amount : undefined };
+      }
+    }
+  }
   return {
     lastRunDay: typeof r.lastRunDay === "string" && DAY.test(r.lastRunDay) ? r.lastRunDay : null,
     rennerShown: shown,
     kampagneShown: typeof r.kampagneShown === "string" && DAY.test(r.kampagneShown) ? r.kampagneShown : null,
+    offen,
   };
 }
 
+/** Abgehakte Einträge aus dem gespeicherten JSON; Einträge über 90 Tage fallen weg. */
+export function cleanDone(raw: unknown, today: string): DoneMap {
+  const out: DoneMap = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const [k, v] of Object.entries(raw)) {
+    const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+    if (typeof o.day === "string" && DAY.test(o.day) && daysBetween(o.day, today) <= 90 && typeof o.kind === "string" && o.kind in KIND_LABEL) {
+      out[k] = { day: o.day, title: typeof o.title === "string" ? o.title : k, kind: o.kind as EntryKind };
+    }
+  }
+  return out;
+}
+
 /** Renner ausverkauft: Bedingung und Pause je Artikel. */
-export function rennerEntries(articles: RennerArticle[], shown: Record<string, string>, today: string): MorningEntry[] {
+export function rennerEntries(articles: RennerArticle[], shown: Record<string, string>, today: string, now?: string): MorningEntry[] {
+  // Zurückgestellt: genau wie die Sortiment-Seite gegen den Zeitpunkt prüfen (nicht gegen den UTC-Tag).
+  const nowMs = now ? Date.parse(now) : Date.parse(`${today}T12:00:00Z`);
   return articles
     .filter((a) => a.active && !a.hidden && a.units365 >= RENNER_MIN_STUECK && a.stock <= RENNER_MAX_BESTAND)
-    .filter((a) => !(a.snoozeUntil && a.snoozeUntil.slice(0, 10) > today) && !a.reorderedAt)
+    .filter((a) => !(a.snoozeUntil && Date.parse(a.snoozeUntil) > nowMs) && !a.reorderedAt)
     .filter((a) => {
       const last = shown[a.id];
       return !last || daysBetween(last, today) >= RENNER_PAUSE_TAGE;
@@ -169,56 +247,78 @@ export function rennerEntries(articles: RennerArticle[], shown: Record<string, s
     }));
 }
 
-/** „Test X ist fertig – Ergebnis ansehen“ am Tag nach dem Ende (laufend oder beendet; Prüfpunkte ohne Auswertung nie). */
-export function testEntries(tests: TestEnde[], today: string): MorningEntry[] {
+/** „Test X ist fertig – Ergebnis ansehen“ am Tag nach dem Ende (laufend oder beendet; Prüfpunkte ohne Auswertung nie); bleibt 14 Tage offen. */
+export function testEntries(tests: TestEnde[], today: string, days: string[] = [today]): MorningEntry[] {
   return tests
-    .filter((t) => (t.status === "laufend" || t.status === "beendet") && t.kind !== "pruefpunkte" && daysBetween(t.endDay, today) === 1)
-    .map((t) => ({ kind: "test" as const, key: `test:${t.id}`, title: t.name, detail: `Test ${t.name} ist fertig – Ergebnis ansehen`, href: `/tests#${t.id}` }));
+    .filter((t) => (t.status === "laufend" || t.status === "beendet") && t.kind !== "pruefpunkte" && days.includes(addDays(t.endDay, 1)))
+    .map((t) => ({ kind: "test" as const, key: `test:${t.id}`, title: t.name, detail: "Test ist fertig – Ergebnis ansehen", href: `/tests#${t.id}`, until: addDays(t.endDay, 15) }));
 }
 
 export function buildMorningReport(input: MorningInput, today: string): MorningReport {
-  const entries: MorningEntry[] = [];
+  const days = input.days && input.days.length ? input.days : [today];
+  const fresh: MorningEntry[] = [];
 
   for (const t of input.tax) {
-    entries.push({ kind: "steuer", key: t.kind === "frist" ? `steuer:${t.key}:${t.tage}` : "steuer:ruecklage", title: t.kind === "frist" ? "Voranmeldung fällig" : "Rücklage", detail: t.text, href: "/steuer" });
+    if (t.kind === "frist") fresh.push({ kind: "steuer", key: `steuer:frist:${t.key}`, title: "Voranmeldung fällig", detail: t.text, href: "/steuer", due: t.due, amount: t.betrag, until: t.due ?? addDays(today, 3) });
+    else fresh.push({ kind: "steuer", key: `steuer:ruecklage:${t.month ?? today.slice(0, 7)}`, title: "Rücklage", detail: t.text, href: "/steuer", amount: t.betrag, until: addDays(today, 10) });
   }
   for (const c of input.calendar) {
-    if (c.day === today) entries.push({ kind: "kalender", key: `kalender:${c.day}`, title: "Termin heute", detail: c.text, href: "/heute" });
+    if (days.includes(c.day)) fresh.push({ kind: "kalender", key: `kalender:${c.day}:${c.text}`, title: c.day === today ? "Termin heute" : `Termin am ${dmy(c.day)}`, detail: c.text, href: "/heute", until: addDays(c.day, 7) });
   }
-  entries.push(...rennerEntries(input.articles, input.state.rennerShown, today));
+  fresh.push(...rennerEntries(input.articles, input.state.rennerShown, today, input.now));
   for (const m of input.priceMoves) {
-    entries.push({ kind: "markt", key: `markt:${m.id}`, title: m.name, detail: `Trend ${pctText(m.pct)} gegen Ø 30 Tage`, href: `/sortiment?artikel=${encodeURIComponent(m.id)}` });
+    fresh.push({ kind: "markt", key: `markt:${m.id}`, title: m.name, detail: `Trend ${pctText(m.pct)} gegen Ø 30 Tage`, href: `/sortiment?artikel=${encodeURIComponent(m.id)}` });
   }
-  entries.push(...testEntries(input.tests ?? [], today));
+  fresh.push(...testEntries(input.tests ?? [], today, days));
   const auto = input.autoAds;
   const hint = reportAgeHint(input.reportAt, new Date(`${today}T12:00:00Z`));
   const lastHint = input.state.kampagneShown;
   if (auto?.connected && auto.attempted && auto.error) {
     // Automatischer Abruf (P8b): scheitert er, steht das täglich im Bericht; läuft er, entfällt der Hinweis zum Hochladen.
-    entries.push({ kind: "kampagne", key: "kampagne-abruf", title: `Automatischer Abruf der Anzeigenzahlen fehlgeschlagen: ${auto.error}`, detail: "Bis es klappt, den Kampagnenbericht von Hand hochladen.", href: "/einstellungen" });
+    fresh.push({ kind: "kampagne", key: "kampagne-abruf", title: `Automatischer Abruf der Anzeigenzahlen fehlgeschlagen: ${auto.error}`, detail: "Bis es klappt, den Kampagnenbericht von Hand hochladen.", href: "/einstellungen" });
   } else if (auto?.connected && auto.attempted) {
     // nichts: Zahlen kommen von selbst
   } else if (hint && (!lastHint || daysBetween(lastHint, today) >= KAMPAGNE_PAUSE_TAGE)) {
-    entries.push({ kind: "kampagne", key: "kampagne", title: "Kampagnenbericht neu hochladen", detail: `${hint.text}. Die Anzeigensteuerung braucht frische Zahlen.`, href: hint.href });
+    fresh.push({ kind: "kampagne", key: "kampagne", title: "Kampagnenbericht neu hochladen", detail: `${hint.text}. Die Anzeigensteuerung braucht frische Zahlen.`, href: hint.href });
   }
+  for (const f of input.fehler ?? []) fresh.push({ kind: "fehler", key: `fehler:${f}`, title: `${f} konnte nicht geladen werden`, detail: "Der Rest des Berichts ist vollständig; morgen versucht LEC es wieder.", href: "/heute" });
 
-  return { entries, summary: summarize(entries, input.tax) };
+  // Einmalige Einträge behalten ihren ersten Tag; offene aus früheren Berichten bleiben bis zum Abhaken (höchstens bis `until`).
+  const offen = input.state.offen ?? {};
+  const entries: MorningEntry[] = [];
+  const seen = new Set<string>();
+  for (const e of fresh) {
+    if (seen.has(e.key)) continue;
+    seen.add(e.key);
+    entries.push(EINMALIG.includes(e.kind) ? { ...e, since: offen[e.key]?.since ?? e.since ?? today } : e);
+  }
+  for (const e of Object.values(offen)) {
+    if (seen.has(e.key) || !e.until || e.until < today) continue;
+    seen.add(e.key);
+    entries.push(e);
+  }
+  const open = entries.filter((e) => !isDone(e, input.done, today));
+  return { entries: open, summary: summarize(open, today) };
 }
 
 /** Eine Zeile, zum Beispiel „2 Renner ausverkauft · 3 Marktwerte bewegt · Rücklage 140 €“. */
-export function summarize(entries: MorningEntry[], tax: TaxReminder[]): string {
+export function summarize(entries: MorningEntry[], today: string): string {
   const n = (k: EntryKind) => entries.filter((e) => e.kind === k).length;
   const parts: string[] = [];
   const renner = n("renner");
   if (renner) parts.push(`${renner} Renner ausverkauft`);
   const markt = n("markt");
   if (markt) parts.push(`${markt} ${markt === 1 ? "Marktwert" : "Marktwerte"} bewegt`);
-  const ruecklage = tax.find((t) => t.kind === "ruecklage");
-  if (ruecklage) parts.push(ruecklage.betrag !== undefined ? `Rücklage ${eurText(ruecklage.betrag)}` : "Rücklage fällig");
-  const fristen = tax.filter((t) => t.kind === "frist");
+  const ruecklage = entries.filter((e) => e.key.startsWith("steuer:ruecklage:"));
+  if (ruecklage.length) {
+    const sum = ruecklage.reduce((a, e) => a + (e.amount ?? 0), 0);
+    parts.push(ruecklage.some((e) => e.amount !== undefined) ? `Rücklage ${eurText(sum)}` : "Rücklage fällig");
+  }
+  const fristen = entries.filter((e) => e.key.startsWith("steuer:frist:") && e.due);
   if (fristen.length) {
-    const f = fristen.reduce((a, b) => ((a.tage ?? 99) <= (b.tage ?? 99) ? a : b));
-    parts.push(`Voranmeldung in ${f.tage} Tagen${f.betrag !== undefined ? ` (etwa ${eurText(f.betrag)})` : ""}`);
+    const f = fristen.reduce((a, b) => (a.due! <= b.due! ? a : b));
+    const tage = daysBetween(today, f.due!);
+    parts.push(`Voranmeldung ${tage <= 0 ? "heute fällig" : tage === 1 ? "morgen fällig" : `in ${tage} Tagen`}${f.amount !== undefined ? ` (etwa ${eurText(f.amount)})` : ""}`);
   }
   const termine = n("kalender");
   if (termine) parts.push(`${termine} ${termine === 1 ? "Termin" : "Termine"}`);
@@ -226,6 +326,7 @@ export function summarize(entries: MorningEntry[], tax: TaxReminder[]): string {
   if (tests) parts.push(`${tests} ${tests === 1 ? "Test" : "Tests"} fertig`);
   if (entries.some((e) => e.key === "kampagne-abruf")) parts.push("Anzeigen-Abruf fehlgeschlagen");
   else if (n("kampagne")) parts.push("Kampagnenbericht zu alt");
+  if (n("fehler")) parts.push("Daten teils nicht geladen");
   return parts.length ? parts.join(" · ") : "Heute nichts Neues";
 }
 
@@ -234,5 +335,7 @@ export function applyReportToState(state: MorningState, report: MorningReport, t
   const shown: Record<string, string> = {};
   for (const [id, day] of Object.entries(state.rennerShown)) if (daysBetween(day, today) < 60) shown[id] = day;
   for (const e of report.entries) if (e.kind === "renner") shown[e.key.slice("renner:".length)] = today;
-  return { lastRunDay: today, rennerShown: shown, kampagneShown: report.entries.some((e) => e.key === "kampagne") ? today : state.kampagneShown };
+  const offen: Record<string, MorningEntry> = {};
+  for (const e of report.entries) if (EINMALIG.includes(e.kind) && e.until && e.until >= today) offen[e.key] = e;
+  return { lastRunDay: today, rennerShown: shown, kampagneShown: report.entries.some((e) => e.key === "kampagne") ? today : state.kampagneShown, offen };
 }
