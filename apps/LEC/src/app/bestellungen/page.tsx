@@ -4,6 +4,8 @@ import { OrdersSyncButton } from "@/components/orders/OrdersSyncButton";
 import { Stars } from "@/components/orders/Stars";
 import { Collapsible } from "@/components/orders/Collapsible";
 import "@/components/orders/bestellungen.css";
+import "@/components/tax/tax.css";
+import { TaxDueBanner } from "@/components/tax/TaxDueBanner";
 import { prisma } from "@/lib/db/client";
 import { dayLabel, groupByDay, periodSums, type OrderSums } from "@/lib/orders/days";
 import { ORDER_WINDOW_STEP, parseWindowDays } from "@/lib/orders/filter";
@@ -154,6 +156,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return (
     <AppShell title="Bestellungen" subtitle="Rohertrag, Deckungsbeitrag und Gewinn je Bestellung" topbarRight={<OrdersSyncButton />}>
       <div className="bst">
+        <TaxDueBanner />
         {all.length > 0 && (
           <>
             <Collapsible storageKey="lec.bestellungen.summen" title={<>Woche und Monat <span className="bst-daycount">· kalk. Gewinn im Monat {sums.month.profit !== null ? eur(sums.month.profit - fixedPerDay * sums.month.days) : "offen"}</span></>}>

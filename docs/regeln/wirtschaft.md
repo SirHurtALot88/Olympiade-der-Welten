@@ -1,0 +1,113 @@
+# Wirtschaft: Finanzen, KI-Kauf, Verträge, Sponsoren, Marketing, Arena-Einnahmen, Feier
+
+Fachregeln aus der Wurzel-`CLAUDE.md`, wörtlich übernommen (Auslagerung 05.12.). Lesen: bei Änderungen an Geld, Käufen, Verträgen, Vorstand, Sponsoren, Marketing, Tickets, Medaillen, Saisonende-Feier.
+Überholtes und Verlauf stehen in `docs/CLAUDE-ALT.md`.
+
+## Finanzen und KI-Kaufverhalten: feste Vorgaben (Chris, 18.11.)
+
+- **Rücklage nach Finanzwert, nicht nach Geld.** „Reiche Teams behalten 15–25 %“ meint den **Finanzwert des Teams in der
+  Team-Matrix (1–10)**: hoher Finanzwert behält auch in Saison 1 15–25 % des Budgets als Cash, niedriger 5–10 %.
+- **Der alte Gehaltsdeckel (`OLY_SALARY_CEILING_V2`) bleibt aus** — „da haben die Teams dann nur Mist gekauft“. Kein
+  neuer harter Gehaltsdeckel; die Orientierung am gepickten Sponsor läuft weich (Forecast mit Sponsor, Rücklage, Vorstand).
+- **Der Vorstand verhängt keine Geldstrafen.** Bei ausbleibendem Erfolg gibt er weniger Budget frei: das Team darf bei
+  Transfers nur auf X % seines verfügbaren Budgets zugreifen.
+- **So wirkt die Freigabe (Chris, 18.11., „wie im Football Manager“):** Der Vorstand nimmt nichts weg — das Geld bleibt auf
+  dem Konto, nur X % davon dürfen für Ablösen UND Gehälter (neue Verträge, Gehaltserhöhungen) ausgegeben werden. Die Sperre
+  ist **hart**: ein Kauf oder Vertrag über dem freien Betrag ist nicht möglich (Mensch und KI gleich). **Verkaufserlöse sind im
+  gemeinsamen Transferfenster voll frei** (Chris 18.11., Standard; `verkaufserloeseFreiAnteil` in
+  `lib/market/transferfenster-gemeinsam.ts`, die Quote gilt nur für die Kasse zu Fensterbeginn). Nur mit
+  `OLY_TRANSFERFENSTER_GEMEINSAM=0` gilt die alte Regel, dass auch die Erlöse unter die Quote fallen (bei 70 % von 20 C nur 14 C). Stufen nach Vertrauen (Chris, 18.11. abends): ab 7,5 → 100 %, Standard 90 % (ab 5), 80 % unter 5, 70 % unter 3, 50 % unter 1,5. Die Rücklage nach Finanzwert
+  bleibt dagegen **weich** (Warnung, Vertrauensverlust).
+- **Zwei Budgets wie im FM (Chris, 18.11.: „optisch und inhaltlich so bauen“):** Transfer-/Investitionstopf und
+  Gehaltstopf, Konzept `docs/design/finanzkonzept-v2-budgets-18-11.md` (Abschnitt 12 = Entscheidungen). Festgelegt:
+  - **Ab Saison 2 Rücklage nach Gehaltskosten (Chris, 18.11.):** `q(Finanzwert) x Jahresgehalt des Kaders auf Soll-Größe` statt Startbudget/Kasse + Kaderwert. Der Pflichtkader 8 ist nie gesperrt (Mensch und KI), Planer und Sperre rechnen mit derselben Zahl (`kaufRahmen`).
+  - **Saison 1 (Stand 23.11., Stempel `toepfeS1`):** ab Saison 1 gelten beide Töpfe und die Vertrauensquote des Vorstands, Untergrenze
+    **80 %** (`S1_QUOTE_UNTERGRENZE`, `lib/finance/vorstand-budgetfreigabe.ts`); die frühere Zeile „Quote für alle 100 %“ gilt nur noch für
+    Spielstände ohne den Stempel. Die Draft-Rücklage nach Finanzwert ist **halb so hoch** wie üblich (mehr Spielraum beim Draft), voll erst ab
+    Saison 2. Startbudgets und Sponsoren bleiben unverändert (Zusatzkasse der Kader-Regel: nächster Punkt).
+  - **Kadergröße +2 (Chris, 29.11.: „ok dann mach +2 und +40 mio zum standard für alle teams das passt dann“):** Pflichtkader 8 → **10**, Team-Opt
+    **+2**, Maximum 14 → **16**, Liga-Draft 18 Runden / 16 Picks / Mindestkader 10, dazu **+40 C Startkasse je Team** (nur die Kasse, nicht
+    `team.budget`) und die Auffüll-Regel (der KI-Kaderplan füllt bis zum neuen Opt auf, nur aus Kasse über der Notrücklage; Planer und harte
+    Sperre über dieselbe Zahl `kaufRahmen`). **Kein Ausgleich** des laufenden Fehlbetrags (ca. 12 C je Team und Saison), ausdrücklich nicht
+    gewünscht. „Verkaufen ist immer erlaubt“ bleibt: keine Größenbremse auf Verkäufe. Regel im Spielstand (`seasonState.kaderRegel`,
+    `lib/resolve/kader-regel.ts`, Abfrage nur `kaderRegelFuer`/`kaderPlusFuer`/`pflichtKaderFuer`): neues Spiel ab Saison 1, laufender
+    Spielstand ab dem nächsten Saisonwechsel (dann einmalig +40 C je Team, Teams unter dem neuen Minimum kaufen im Fenster nach). Wo kein
+    Spielstand zur Hand ist, steht die abgeleitete Kopie `kaderPlus` an Team und Identität (`withNormalizedTeamIdentityOverrides`).
+    Rückweg `OLY_KADER_REGEL=alt` (neue Saisons), Notbremse `=aus-sofort`, nur Server; Messung: `OLY_MESS_KADER_PLUS=0|2|4` durch dieselbe
+    Funktion. Doku `docs/design/kader-plus2-regel-29-11.md`.
+  - **Gehaltstopf:** der Vorstand kürzt ihn höchstens auf **75 %** (nie 50 %); frei werdendes Gehalt eines verkauften
+    Spielers fließt zu **100 %** in den Gehaltstopf zurück. Nur der Verkaufserlös unterliegt der Transfer-Quote.
+  - **Gebäude** zahlen aus dem Transfer-/Investitionstopf, kein dritter Topf.
+  - **„Alles auf eine Karte“** (gebaut, Finanzseite 18.11.): beantragt vom Menschen, gewollt von einem Top-Team oder vom
+    Vorstand als Ziel gefordert — dann darf bis auf **5 % Puffer** alles ausgegeben werden. Dazu „Rücklage anzapfen“ (kostet
+    Vertrauen). Regeln und Entscheidungen: `docs/design/finanzen-v2-seite-18-11.md`.
+  - **Die Finanzseite** (`app/foundation/finances/FinanzenModern.tsx`, Mockup `public/mockups/finanzen-modern-18-11.html`) ist neu
+    gebaut, die alte `FoundationFinancesNewLook` samt `.nl-fin-*` ist raus. **Gehälter stehen groß je Saison und klein je
+    Spieltag** (Chris, 18.11.), Einheit C. Gebäude (Bau und Ausbau) zahlen aus dem Investitionstopf, Gehaltserhöhungen bei
+    Verlängerungen aus dem Gehaltstopf, beides hart und für Mensch und KI gleich (`pruefeGebaeudeGegenVorstandFreigabe`,
+    `pruefeVerlaengerungGegenVorstandFreigabe` in `lib/finance/vorstand-budgetfreigabe.ts`). Geschrieben wird nur über
+    `POST /api/finance/vorstand` hinter `authorizeServerRoomWrite`.
+- **Verkaufen ist immer erlaubt — keine Kadergrößen-Bremse (Chris, 24.11., „für immer“).** Ob ein Spieler geht (Verkauf,
+  Vertragsende, Auflösung), entscheidet allein der Wert, nie Opt, Soll, Minimum oder Pflichtkader als Grenze; die Kadergröße
+  steuert nur, wie viel danach nachgekauft wird. Wer unter das Minimum verkauft, kauft im selben Fenster nach. Kein Agent baut
+  wieder eine Größenbremse auf Verkäufe ein. **Ob verkauft wird, ist eine Kosten-Nutzen-Abwägung** (Angebot, Leistung, Ersatz,
+  Gehalt, Kadertiefe als Belastung, Finanzierung), **kein fester Preisfaktor; Verkäufe unter Marktwert sind erlaubt** (Chris,
+  24.11.; `verkaufsAbwaegung` in `lib/ai/organic-squad/utility.ts`, Stempel `wirtschaftsRegeln.verkaufSchwellen`, Doku
+  `docs/design/verkauf-restgehalt-24-11.md` Abschnitte 8 bis 10). **Team-Blick (Chris, 25.11.): Verkauf und Nachkauf sind ein Plan**
+  (Bilanz der Runde, Umbau „teuer verkaufen, mit dem Kaufplaner nachkaufen“ gegen Halten, Cash-Verkauf wenn knapp bei Kasse); **Kredit
+  nach Risikobereitschaft** — wer das Geld hat, leiht nicht; fehlt es und verbessert der Kauf das Team, leihen mutige Teams eher,
+  auch fuer einen Qualitaetstausch auf dem Ziel (Staerke-Gewinn in C groesser als die Zinsen, Doku Abschnitt 10.5).
+- **Vertragswert und Laufzeit (Chris, 25.11.):** Kaufen, Verlängern, Halten, Verkaufen und Vertragsauflösung fragen eine Zahl, den
+  Vertragswert W (`lib/contracts/vertragswert.ts`, Spielstand `vertragswert-spielstand.ts`): Nutzen minus Gehalt **nach echtem Jahresplan**
+  (nicht linear) plus Fortsetzung, gewichtet nach der Erwartung besser/gleich/schlechter; er ersetzt die 0,9-Sperre. **Laufzeit 1–5 für
+  jeden Spieler**, keine Sperre nach Rolle oder Rang; die **Formkarte zählt** (fehlende Klassenfarbe im Kader = Nutzen). **Restgehalt
+  zahlt der Verkäufer**, außer der Spieler bietet die Vertragsauflösung an. **Kein vorzeitiges Verlängern.** **Keine Rollen-Etiketten**
+  („Stammspieler/Nachwuchs“ ist raus, kein Ersatz). Rabatt nach Wunschlaufzeit unverändert. Stempel `wirtschaftsRegeln.vertragsPlan`,
+  Rückweg `OLY_KI_VERTRAGSPLAN=aus` / `aus-sofort`. Doku `docs/design/vertragswert-bau-25-11.md`.
+- **Kaderstärke** wird überall über die **besten 6** gerechnet, nicht über die Einsatzplätze — sonst zu genau, sie würde das
+  Ergebnis spoilern (Chris, 18.11.).
+
+- **Test- und Messläufe ohne menschliches Team:** 32 KI-Teams von Anfang an, nicht ein Preset mit menschlichem Team, das
+  nachträglich auf KI umgestellt wird (sonst fehlt diesem Team z. B. der Sponsor, Messung 18.11.).
+- **Gehaltsanzeige (Chris, 18.11.):** Wo ein Gehalt in Saison- und Spieltagswert gezeigt wird, steht **groß das Gehalt je
+  Saison, klein darunter das je Spieltag.** Nie umgekehrt, nie gleich groß nebeneinander.
+- Gesamtkonzept: `docs/design/finanzkonzept-v2-18-11.md` (Chris: „gefällt mir sehr gut … genau so einbauen, nicht integrieren“).
+
+## Arena-Einnahmen und Medaillen (Chris, 22.11.)
+
+Platzarten Steh/Sitz/Loge (Grundarena 4.000), Tageskasse je Heimspiel, Dauerkarten (Rabatt 25 %), Ausbau von Hand (Steh +1.000, Sitz +1.000, Loge +100;
+Obergrenzen 15.000 / 10.000 / 1.200) aus dem Investitionstopf, harte Vorstands-Freigabe, KI nach denselben Regeln. Disziplin-Medaillen und Farb-Meister am Saisonende,
+bezahlt aus dem Rangprämien-Topf. Regeln im Spielstand (`seasonState.arenaRegel`, `medaillenRegel`; Abfrage nur `arenaAktiv` / `medaillenAktiv`), Rückweg `OLY_ARENA=aus` /
+`OLY_MEDAILLEN=aus` (`aus-sofort` = Notbremse), nur Server. Bau, Messung, Abbildung des alten Gebäudes: `docs/design/arena-tickets-medaillen-22-11.md`.
+
+## Sponsoren: Liga-Topf und Saisonfaktor (Chris, 22./23.11., gebaut 24.11.)
+
+Der Sponsor-Topf wird aus den Kosten der Liga gerechnet, nicht fest vorgegeben: `Topf = Saisonfaktor × (Betriebsteil + Kader-Ersatz)`
+mit Bremse ±15 %, Übertrag und Liga-Wert-Korrektur. **Abnahme (Chris): bei Faktor 1,00 und allen Teams auf Erwartungsrang bleibt
+der Liga-Wert (Σ Kasse + Σ Kaderwert) je Saison innerhalb ±3 %.** Tickets, Marketing und Medaillen verdrängen den Topf. Verteilt wird
+nach dem eingefrorenen Erwartungsrang (derselbe Anker wie beim Vorstand) plus Passung 0,95–1,05 (Beliebtheit, Treue in Saisons; keine
+Seltenheitsstufen mehr), dazu ein Leistungsteil mit Liga-Summe 0, drei Vertragsarten (Fest/Leistung/Prämie), zwei Farb-Partner (ersetzen
+den Farb-Meister) und höchstens zwei Sponsorentermine je Saison (unbeantwortet entscheidet die KI). Konstanten in
+`lib/sponsors/sponsor-topf-modell.ts` (`SPONSOR_TOPF`), Regel im Spielstand `seasonState.sponsorRegel` (Abfrage nur über
+`sponsorRegelFuer`/`sponsorTopfAktiv`, `lib/resolve/sponsor-regel.ts`): neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten
+Saisonwechsel. Rückweg `OLY_SPONSOR_REGEL=aus` / `aus-sofort` (Chris 24.11.: bewusst nicht in compose eingetragen). Vorstands-Freigabe und
+Kreditprüfung lesen die reine Sponsor-Erwartung, nur die KI-Kaufplanung rechnet die verdrängten Einnahmen mit. Anzeige
+`app/foundation/sponsors-v2/` über `baueSponsorUebersicht` (gezeigt = gebucht; fremde Erwartungsränge und Kosten im Scouting-Nebel,
+schon auf dem Server vergröbert). Doku: `docs/design/sponsoren-rework-22-11.md`, `docs/design/sponsoren-rework-bau-24-11.md`,
+`docs/design/sponsoren-seite-24-11.md`.
+
+## Marketing (Chris, 22.11.)
+
+Werbegeld je Spieler, dynamischer Team-Anteil und Teammarke in der Kasse (Posten "Marketing"), Spieler-Anteil hebt die Moral; wirkt nie auf Wertung,
+Marktwert oder Sponsor. Regel im Spielstand (`seasonState.marketingRegel`, Abfrage nur `marketingAktiv(gameState)`), Rückweg `OLY_MARKETING=aus` / `aus-sofort`, nur
+Server. Eine Rechenstelle: `lib/marketing/marketing-team.ts`. Bau, Messung, Folgeaufträge: `docs/design/marketing-bau-22-11.md`.
+
+## Saisonende-Feier und Erinnerungsfotos (Chris, 29.11.)
+
+Nach dem letzten Spieltag öffnet sich die Feier **einmal je menschlichem Manager von selbst** (überspringbar, danach im Album unter Historie ›
+Erinnerungsfotos). Jeder **Meister** (beide Ligen) bekommt sein Foto (Siegerehrung mit Pokal bzw. Schale), jedes **menschliche Team** zusätzlich sein
+Mannschaftsfoto. **Fehlende Figuren werden nicht nachbestellt**: wer keine PixelLab-Figur hat, steht als Porträt-Aufsteller im Bild. Gespeichert wird ein
+**Datensatz, kein Bild** (`seasonSnapshots[].erinnerungsfotos`, Slugs, Plätze, Ränge, Punkte); beim Zeichnen gilt der aktuelle Figuren-Index, ein altes Foto zeigt
+eine Figur also, sobald es sie gibt. Regel im Spielstand (`seasonState.feierRegel`, Abfrage nur `feierAktiv`; `lib/feier/`): neues Spiel ab Saison 1, laufender
+Spielstand ab dem nächsten Saisonwechsel, Rückweg `OLY_FEIER=aus` / `aus-sofort`, nur Server. „Gesehen“ je Manager in `seasonState.feierGesehen[ownerId]`, geschrieben
+über `POST /api/season/feier-gesehen` hinter `authorizeServerRoomWrite`. Bau und Abgleich: `docs/design/saisonende-feier-bau-29-11.md`.

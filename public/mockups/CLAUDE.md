@@ -1,8 +1,9 @@
-# public/mockups
+# Mockups und Arena-Engine
 
-## battle-mode.engine.js wird zusammengesetzt (seit 05.12.)
+**`battle-mode.engine.js` nie direkt bearbeiten** (seit 05.12.): das passende Modul unter `arena-engine/` ändern, dann
+`node scripts/engine-zusammensetzen.mjs` und Modul plus Gesamtdatei committen. Welches Modul was enthält und wie alte Branches
+nachgezogen werden: `arena-engine/CLAUDE.md`. Wächter: `tests/engine-module-konsistent.test.ts`.
 
-**Die Engine nie direkt bearbeiten**, sondern das passende Modul unter `arena-engine/`; danach
-`node scripts/engine-zusammensetzen.mjs` und Modul plus Gesamtdatei committen. Welches Modul was enthält und wie
-alte Branches nachgezogen werden: `arena-engine/CLAUDE.md`. Der Wächter `tests/engine-module-konsistent.test.ts`
-prüft, dass beide Byte für Byte übereinstimmen.
+Bevor du hier etwas änderst, lies `docs/regeln/ui-stil.md`, `docs/regeln/abnahme-arena.md`. Wichtigste Verbote:
+- Die Engine ist die Wertung: reine Anzeige (Zeichnen, HUD, Kamera, Effekte) darf `data/generated/wertung-fingerabdruck-soll.json` nicht bewegen; neue Felder an Läufer-/Spielerobjekten nur in WeakMap bzw. modulweiten Arrays.
+- Neuer Stil wie die Mockups vom 17.11., nach dem Bau Abgleich Mockup gegen App; nur PixelLab-Assets, keine neuen Figuren oder Animationen ohne Freigabe; keine Zeitlupe.

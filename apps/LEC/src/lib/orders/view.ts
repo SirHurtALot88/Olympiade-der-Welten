@@ -237,7 +237,7 @@ export function todoFor(items: OrderItemView[]): OrderTodo {
   return { kind: "nichts", text: "Nichts zu tun, Bestand reicht" };
 }
 
-const INCLUDE = { items: { include: { article: { select: { currentEk: true, stock: true, imageFile: true, imageGuid: true } } } } } as const;
+export const ORDER_INCLUDE = { items: { include: { article: { select: { currentEk: true, stock: true, imageFile: true, imageGuid: true } } } } } as const;
 
 /**
  * Die Bestellliste der letzten `days` Tage (ab Beginn des Berliner Kalendertags, damit der aelteste Tag vollstaendig ist), neueste zuerst.
@@ -246,13 +246,13 @@ const INCLUDE = { items: { include: { article: { select: { currentEk: true, stoc
 export async function loadOrderList(prisma: PrismaClient, days = 31, now: Date = new Date()): Promise<{ orders: OrderView[]; ctx: OrdersContext; older: number }> {
   const ctx = await loadOrdersContext(prisma);
   const since = startOfBerlinDay(dayKey(new Date(now.getTime() - days * 86_400_000).toISOString()));
-  const rows = await prisma.shopOrder.findMany({ where: { placedAt: { gte: since } }, orderBy: { placedAt: "desc" }, include: INCLUDE });
+  const rows = await prisma.shopOrder.findMany({ where: { placedAt: { gte: since } }, orderBy: { placedAt: "desc" }, include: ORDER_INCLUDE });
   const older = await prisma.shopOrder.count({ where: { placedAt: { lt: since } } });
   return { orders: rows.map((r) => viewOrder(r, ctx)), ctx, older };
 }
 
 export async function loadOrder(prisma: PrismaClient, id: string): Promise<{ order: OrderView; ctx: OrdersContext } | null> {
-  const row = await prisma.shopOrder.findUnique({ where: { id }, include: INCLUDE });
+  const row = await prisma.shopOrder.findUnique({ where: { id }, include: ORDER_INCLUDE });
   if (!row) return null;
   const ctx = await loadOrdersContext(prisma);
   return { order: viewOrder(row, ctx), ctx };
