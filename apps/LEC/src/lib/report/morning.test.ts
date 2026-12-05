@@ -88,6 +88,20 @@ describe("Kalender, Kampagnenbericht, Steuer", () => {
   });
 });
 
+describe("Einkaufskorb im Bericht", () => {
+  it("Eintrag mit Positionen, Summe und Grund; ohne Korb kein Eintrag", () => {
+    expect(buildMorningReport(input(), TODAY).entries).toHaveLength(0);
+    const r = buildMorningReport(input({ korb: { positionen: 6, summe: 23.5, grund: "6 Positionen, 23,50 €" } }), TODAY);
+    expect(r.entries[0]).toMatchObject({ kind: "einkauf", title: "Einkaufskorb bestellen", detail: "6 Positionen, 23,50 € (6 Positionen, 23,50 €)", href: "/einkauf" });
+    expect(r.summary).toBe("Einkaufskorb bestellen");
+  });
+  it("abgehakt: 3 Tage Ruhe, dann wieder", () => {
+    const e = { key: "einkauf:korb", kind: "einkauf" as const };
+    expect(isDone(e, { "einkauf:korb": { day: "2026-12-05", title: "x", kind: "einkauf" } }, "2026-12-07")).toBe(true);
+    expect(isDone(e, { "einkauf:korb": { day: "2026-12-04", title: "x", kind: "einkauf" } }, "2026-12-07")).toBe(false);
+  });
+});
+
 describe("leerer Bericht, Merker, Einstellungen", () => {
   it("ohne Einträge: leere Liste", () => {
     const r = buildMorningReport(input(), TODAY);

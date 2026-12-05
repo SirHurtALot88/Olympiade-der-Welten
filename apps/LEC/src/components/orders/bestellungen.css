@@ -198,3 +198,8 @@ a.bst-btn { display: inline-block; text-decoration: none; }
   .bst-orders .bst-item .bst-thumbs { overflow: hidden; }
   .bst-orders .bst-item .bst-todo { font-size: 0.78rem; }
 }
+
+/* Einkaufskorb: Spaltenkopf als Sortierknopf */
+.bst-sortbtn { background: transparent; border: 0; padding: 0; font: inherit; font-size: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer; white-space: nowrap; }
+.bst-sortbtn:hover { color: var(--accent-ink); }
+.tax-table th.num { text-align: right; }
