@@ -1,6 +1,7 @@
 import type { SortimentRow } from "./viewModel";
 import { RARITY_NAMES, rarityKey, rarityFromTitle } from "../market/rarity";
 import { buildCardmarketSearchUrl, buildCardmarketUrl } from "../pricing/marketPrice";
+import { roundToStep99 } from "../pricing/dynamicVk";
 
 /**
  * Preis-Board (Sortiment, Ansicht "Kompakt"): was ist zu tun, und wie gross ist der Hebel?
@@ -308,7 +309,5 @@ export function findDuplicateGroups(rows: Pick<SortimentRow, "articleId" | "setC
  * (nie unter 4,99). Nur Anzeige in LEC; der Preis wird bei eBay von Hand geaendert (Chris: Preise enden auf ,99).
  */
 export function to99(price: number, direction: "up" | "down"): number {
-  const cents = Math.round(price * 100);
-  const k = direction === "up" ? Math.ceil((cents + 1) / 100) : Math.floor((cents + 1) / 100);
-  return Math.max(4.99, (100 * Math.max(1, k) - 1) / 100);
+  return roundToStep99(price, direction);
 }

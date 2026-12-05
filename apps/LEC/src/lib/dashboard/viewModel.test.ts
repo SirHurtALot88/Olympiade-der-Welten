@@ -397,9 +397,9 @@ describe("Kostenmodell im Sortiment (Fixkosten, Einschreiben, Korridor-Linien)",
     const shop = shopVolumeFromAggregates([card, filler()], DEFAULT_COST_SETTINGS)!;
     const mitShop = buildSortimentRow(card, "beobachten", DEFAULT_COST_SETTINGS, shop);
     expect(withShop.corridor.min).toBeCloseTo(mitShop.corridor.min, 8);
-    // Einschreiben-Anteil je Stueck (100 Marken x 2,35 € auf 3.410 Stueck) / 0,512 (25 % + Gebuehren)
+    // Einschreiben-Anteil je Stueck (100 Marken x 2,35 € auf 3.410 Stueck) / 0,50962 (25 % + Gebuehren inkl. 9,2 % Anzeigen)
     const einschreiben = registeredRateBelowThreshold(shop, DEFAULT_COST_SETTINGS);
-    expect(mitShop.corridor.min - noShop.corridor.min).toBeCloseTo(einschreiben / 0.512, 5);
+    expect(mitShop.corridor.min - noShop.corridor.min).toBeCloseTo(einschreiben / 0.50962, 5);
     // Die 4.229 € Fixkosten stecken weder in der Spanne noch in der Deckungsbeitrags-Grenze.
     expect(mitShop.corridor.contribution - noShop.corridor.contribution).toBeLessThan(0.1);
   });

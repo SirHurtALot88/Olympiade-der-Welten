@@ -19,7 +19,8 @@ afterAll(() => vi.useRealTimers());
 
 const NAME = "Yu-Gi-Oh! TST-DE901 Jahreswechselkarte";
 const KEY = normalizeArticleName(NAME).normalized;
-const FEE = new Map([[KEY, 2.38]]);
+// 2,38 € je Stueck: die Fenstergebuehr haengt an der Stueckzahl des Artikels (wie aus den Einzelverkaeufen gerechnet).
+const feeFor = (rows: BillbeeRow[]) => new Map([["365" as const, new Map([[KEY, rows.reduce((a, r) => a + r.qty, 0) * 2.38]])]]);
 
 function row(overrides: Partial<BillbeeRow> = {}): BillbeeRow {
   const { normalized, packQty } = normalizeArticleName(NAME);
@@ -33,7 +34,7 @@ const fill = (n: number): BillbeeRow => {
   return { sku: null, nameRaw: FILL, nameNormalized: normalized, packQty, setCode: extractSetCode(FILL), isCard: true, qty: n, revenue: n * 4, ek: n, marge: n * 3 };
 };
 const plan = (rows: BillbeeRow[], extra: Parameters<typeof buildImportPlan>[3] = {}) =>
-  buildImportPlan(fenster([...rows, fill(1000 - rows.reduce((a, r) => a + r.qty, 0))]), null, DEFAULT_COST_SETTINGS, { knownFeePerUnit: FEE, ...extra }).saleWindows.find((s) => s.nameNormalized === KEY)!;
+  buildImportPlan(fenster([...rows, fill(1000 - rows.reduce((a, r) => a + r.qty, 0))]), null, DEFAULT_COST_SETTINGS, { windowFees: feeFor(rows), ...extra }).saleWindows.find((s) => s.nameNormalized === KEY)!;
 
 describe("Fenster ueber den Jahreswechsel: Steuer-Regel je Verkauf", () => {
   // 6 Stueck Dezember 2026 (ohne USt) und 4 Stueck Januar 2027 (mit USt), 10 EUR je Stueck, EK 4 je Stueck

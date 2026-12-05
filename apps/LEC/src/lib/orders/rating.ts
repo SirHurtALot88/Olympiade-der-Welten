@@ -1,6 +1,11 @@
 import { withUmsatzsteuer, type CostSettingsValues } from "../pricing/costSettings";
-import { ekNetto, packagingPerUnit, type ShopVolume } from "../pricing/costEngine";
+import { buyShippingShare, ekNetto, packagingPerUnit, type ShopVolume } from "../pricing/costEngine";
+import { orderFee, promoApplies, DEFAULT_EBAY_PROMO, type EbayPromo } from "../pricing/ebayFees";
 import { umsatzsteuerAm, ustAnteil } from "../tax/regime";
+
+/** Gebuehrenaktion und Orders-Gebuehr stehen im Kostenkern (`pricing/ebayFees.ts`); hier nur weitergereicht, damit die Bestellseiten ihre Importe behalten. */
+export { orderFee, promoApplies, DEFAULT_EBAY_PROMO };
+export type { EbayPromo };
 
 /**
  * Steuer-Regel je Bestellung: nach dem BESTELLDATUM (`placedAt`, Berliner Tag), unabhaengig von `settings.umsatzsteuer`. Bis 31.12.2026
@@ -13,18 +18,6 @@ import { umsatzsteuerAm, ustAnteil } from "../tax/regime";
  * Reine Rechnung ohne Datenbank, damit sie getestet und ueberall gleich benutzt werden kann.
  */
 
-/** Gebuehrenaktion von eBay (Chris, 24.11.): Provision und Fixbetrag je Bestellung, jeweils netto; die Umsatzsteuer kommt obendrauf. */
-export interface EbayPromo {
-  /** Variabler Satz auf den Verkaufspreis, zum Beispiel 0.049. */
-  rate: number;
-  /** Fixbetrag je Bestellung (netto), zum Beispiel 0.10. */
-  fixedPerOrder: number;
-  /** Letzter Tag der Aktion (YYYY-MM-DD) oder null, solange das Ende nicht bekannt ist. */
-  until: string | null;
-}
-
-export const DEFAULT_EBAY_PROMO: EbayPromo = { rate: 0.049, fixedPerOrder: 0.1, until: "2027-03-31" };
-
 /**
  * Porto je Bestellung (Chris, 28.11.): Inland kleine Bestellungen als Standardbrief (95 Cent), ab einem Warenkorb von 30 € Einschreiben Einwurf
  * plus 110er Briefmarke (zu 99 %); Ausland Brief kompakt international plus Tracking.
@@ -32,6 +25,10 @@ export const DEFAULT_EBAY_PROMO: EbayPromo = { rate: 0.049, fixedPerOrder: 0.1, 
 export interface OrderShippingSettings {
   /** Inland unter der Schwelle: Standardbrief, EUR. */
   domesticLetter: number;
+  /** Inland unter der Schwelle: groesserer Brief bei mehr Karten (Chris: "0,95 ueberwiegend oder 1,10"), EUR. */
+  domesticLetterHigh: number;
+  /** Anteil der kleinen Inland-Sendungen mit dem groesseren Brief (0..1), Vorgabe 15 % (aus den Kostensaetzen). */
+  domesticHighShare: number;
   /** Ab diesem Warenkorb (EUR) geht Inland mit Einschreiben raus. */
   domesticRegisteredFrom: number;
   /** Briefmarke Inland (110er) bei Einschreiben, EUR. */
@@ -52,6 +49,8 @@ export interface OrderShippingSettings {
 
 export const DEFAULT_ORDER_SHIPPING: OrderShippingSettings = {
   domesticLetter: 0.95,
+  domesticLetterHigh: 1.1,
+  domesticHighShare: 0.15,
   domesticRegisteredFrom: 30,
   domesticStamp: 1.1,
   domesticRegistered: 2.35,
@@ -68,6 +67,8 @@ export interface RatingItem {
   unitPrice: number;
   /** Einkaufspreis je Stueck; null/0 = unbekannt. */
   ek: number | null;
+  /** Effektiver Anzeigensatz dieses Angebots (Anteil, `effectiveAdRate` aus dem Satz je Angebot); ohne Angabe der Satz der Bestellung. */
+  adRate?: number | null;
   /** Ersatz, wenn der EK fehlt: Marktwert je Artikel (Nachkauf zum Marktwert). Dann gilt der Gewinn als Naeherung. */
   ekEstimate?: number | null;
   /** EK von Hand gesetzt: zaehlt auch mit 0 (zum Beispiel Karte aus dem Display) als bekannt. */
@@ -81,7 +82,10 @@ export interface OrderRatingInput {
   /** Zeitpunkt der Bestellung: nach dem Ende der Aktion gelten die normalen Gebuehren. */
   placedAt: Date;
   promo?: EbayPromo | null;
-  /** Anzeigengebuehr (Basis-Anzeigen) als Satz auf den Verkaufspreis, netto, im Schnitt aller Bestellungen (zum Beispiel 0.10). 0/leer = keine Anzeigen. */
+  /**
+   * Anzeigengebuehr (Basis-Anzeigen) als Satz auf den Verkaufspreis, netto. Ohne Angabe der EINE globale Satz `settings.adFeeRate`
+   * (Vorgabe 9,2 %); je Position geht ein Satz je Angebot (`RatingItem.adRate`) vor. 0 = keine Anzeigen.
+   */
   adRate?: number | null;
   /** Porto-Einstellungen, Standard siehe DEFAULT_ORDER_SHIPPING. */
   shipping?: OrderShippingSettings | null;
@@ -121,6 +125,8 @@ export interface OrderRating {
   vatRegime: "klein" | "regel";
   /** Porto + Verpackung zusammen (Verpackung bei Regelbesteuerung netto). */
   shippingPackaging: number;
+  /** Einkaufs-Versand anteilig (Einkaufsbestellungen x 1,15 € / verkaufte Stueck x Stueck der Bestellung), ohne Umsatzsteuer; wie im Sortiment. */
+  buyShipping: number;
   /** Versand, den der Kaeufer zahlt (Einnahme), 0 wenn keiner. */
   shippingIncome: number;
   /** Auslandsbestellung. */
@@ -148,14 +154,6 @@ export interface OrderRating {
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
-/** Gilt die Aktion fuer diese Bestellung? Bis einschliesslich "until" (Ende des Tages, Berliner Zeit grob ueber UTC-Tag). */
-export function promoApplies(promo: EbayPromo | null | undefined, placedAt: Date): promo is EbayPromo {
-  if (!promo) return false;
-  if (!promo.until) return true;
-  const end = Date.parse(`${promo.until}T23:59:59+01:00`);
-  return Number.isFinite(end) ? placedAt.getTime() <= end : true;
-}
-
 export function starsForProfit(profit: number): StarCount | null {
   if (profit < 0) return null;
   if (profit >= 6) return 5;
@@ -163,18 +161,6 @@ export function starsForProfit(profit: number): StarCount | null {
   if (profit >= 2) return 3;
   if (profit >= 0.5) return 2;
   return 1;
-}
-
-/**
- * eBay-Gebuehr der ganzen Bestellung. Bis 31.12.2026 brutto (mit Umsatzsteuer-Aufschlag, wie das Kostenmodell sie fuer Kleinunternehmer
- * rechnet), ab 01.01.2027 (nach `placedAt`) NETTO: der Fixbetrag 0,45 gilt als brutto und wird /1,19 genommen, die Aktion ist schon netto.
- */
-export function orderFee(revenue: number, settings: CostSettingsValues, placedAt: Date, promo?: EbayPromo | null): { fee: number; kind: "aktion" | "normal" } {
-  const regel = umsatzsteuerAm(placedAt) !== null;
-  const vat = 1 + settings.ebayCommissionVat;
-  if (promoApplies(promo, placedAt)) return { fee: regel ? promo.fixedPerOrder + revenue * promo.rate : (promo.fixedPerOrder + revenue * promo.rate) * vat, kind: "aktion" };
-  if (regel) return { fee: settings.ebayCommissionFixed / vat + revenue * settings.ebayCommissionRate, kind: "normal" };
-  return { fee: settings.ebayCommissionFixed + revenue * settings.ebayCommissionRate * vat, kind: "normal" };
 }
 
 /** EU-Länder und die Schweiz (ISO-Code): hierhin geht eine kleine Bestellung ohne Tracking (Chris, 02.12.2026). */
@@ -200,7 +186,7 @@ export function orderShipping(units: number, foreign: boolean, shipping: OrderSh
     ? shipping.foreignLetter + (tracked ? shipping.foreignTracking : 0)
     : registered
       ? shipping.domesticStamp + shipping.domesticRegistered * shipping.domesticRegisteredShare
-      : shipping.domesticLetter;
+      : shipping.domesticLetter * (1 - shipping.domesticHighShare) + shipping.domesticLetterHigh * shipping.domesticHighShare;
   return { postage, packaging: packagingPerUnit("single", shop, settings) * units, tracked, registered };
 }
 
@@ -223,7 +209,7 @@ export function rateOrder(input: OrderRatingInput): OrderRating {
   const u = umsatzsteuerAm(placedAt);
   const vatRegime: "klein" | "regel" = u ? "regel" : "klein";
   const ks = withUmsatzsteuer(settings, u);
-  const adRate = input.adRate && input.adRate > 0 ? input.adRate : 0;
+  const orderAdRate = Math.max(0, input.adRate ?? settings.adFeeRate);
   const units = items.reduce((s, i) => s + i.qty, 0);
   const revenue = items.reduce((s, i) => s + i.qty * i.unitPrice, 0);
   const real = (i: RatingItem) => (i.ek !== null && (i.ek > 0 || (i.manual === true && i.ek >= 0)) ? i.ek : null);
@@ -235,7 +221,10 @@ export function rateOrder(input: OrderRatingInput): OrderRating {
   const ek = items.reduce((s, i) => s + i.qty * ekOf(i), 0);
   const { fee, kind } = orderFee(revenue, settings, placedAt, promo);
   // Basis-Anzeigen: Satz auf den Artikelpreis. Kleinunternehmer: Umsatzsteuer obendrauf (Beleg 25-15458-91573: 10 % x 1,19 = 11,9 % je Artikel); Regelbesteuerung: netto.
-  const adFee = u ? revenue * adRate : revenue * adRate * (1 + settings.ebayCommissionVat);
+  const adNet = items.reduce((sum, i) => sum + i.qty * i.unitPrice * Math.max(0, i.adRate ?? orderAdRate), 0);
+  const adFee = u ? adNet : adNet * (1 + settings.ebayCommissionVat);
+  // Einkaufs-Versand wie im Sortiment (dieselbe Funktion): Porto aller Einkaufsbestellungen / verkaufte Stueck, je verkauftem Stueck dieser Bestellung. Ohne USt.
+  const buyShipping = units * buyShippingShare({ shop }, settings);
   const foreign = isForeign(input.country);
   const shipSettings = input.shipping ?? DEFAULT_ORDER_SHIPPING;
   const shipping = orderShipping(units, foreign, shipSettings, settings, shop, revenue, input.country);
@@ -251,12 +240,12 @@ export function rateOrder(input: OrderRatingInput): OrderRating {
 
   if (!knownEk || items.length === 0) {
     return {
-      complete: false, ekEstimated: false, units, revenue: r2(revenue), ek: r2(ek), fee: r2(fee), adFee: r2(adFee), ust: r2(ust), vatRegime, shippingPackaging: r2(shippingPackaging), shippingIncome: r2(shippingIncome), foreign, tracked, registered, lines: null, postage: r2(postage), packaging: r2(packaging),
+      complete: false, ekEstimated: false, units, revenue: r2(revenue), ek: r2(ek), fee: r2(fee), adFee: r2(adFee), ust: r2(ust), vatRegime, shippingPackaging: r2(shippingPackaging), shippingIncome: r2(shippingIncome), foreign, tracked, registered, lines: null, postage: r2(postage), packaging: r2(packaging), buyShipping: r2(buyShipping),
       profit: null, marginPct: null, stars: null, loss: false, feeKind: kind, hint: "Einkaufspreis fehlt bei mindestens einem Artikel und es gibt keinen Marktwert zum Schätzen, darum noch keine Sterne.",
     };
   }
 
-  const profit = revenue + shippingIncome - ust - ek - fee - adFee - shippingPackaging;
+  const profit = revenue + shippingIncome - ust - ek - fee - adFee - shippingPackaging - buyShipping;
   const stars = starsForProfit(profit);
   const loss = profit < 0;
   const marginPct = revenue + shippingIncome > 0 ? profit / ((revenue + shippingIncome) * netFactor) : null;
@@ -266,7 +255,7 @@ export function rateOrder(input: OrderRatingInput): OrderRating {
   if (loss) hint = `Verlust: Einkauf, Gebühren${nachUst}, Porto und Verpackung kosten mehr, als die Bestellung bringt.`;
   else if (!ekEstimated && revenue > 0 && (shippingPackaging - shippingIncome) / revenue > 0.2 && units === 1) hint = `Porto und Verpackung (${shippingPackaging.toFixed(2).replace(".", ",")} €) kosten mehr als ein Fünftel des Verkaufspreises. Ein zweiter Artikel in der Bestellung würde den Gewinn deutlich heben.`;
   return {
-    complete: true, ekEstimated, units, revenue: r2(revenue), ek: r2(ek), fee: r2(fee), adFee: r2(adFee), ust: r2(ust), vatRegime, shippingPackaging: r2(shippingPackaging), shippingIncome: r2(shippingIncome), foreign, tracked, registered, lines: splitLines(items, ekOf, revenue, fee + adFee + ust + shippingPackaging - shippingIncome), postage: r2(postage), packaging: r2(packaging),
+    complete: true, ekEstimated, units, revenue: r2(revenue), ek: r2(ek), fee: r2(fee), adFee: r2(adFee), ust: r2(ust), vatRegime, shippingPackaging: r2(shippingPackaging), shippingIncome: r2(shippingIncome), foreign, tracked, registered, lines: splitLines(items, ekOf, revenue, fee + adFee + ust + shippingPackaging + buyShipping - shippingIncome), postage: r2(postage), packaging: r2(packaging), buyShipping: r2(buyShipping),
     profit: r2(profit), marginPct, stars, loss, feeKind: kind, hint,
   };
 }

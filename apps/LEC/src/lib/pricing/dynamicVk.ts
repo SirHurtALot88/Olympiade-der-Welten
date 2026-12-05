@@ -60,9 +60,12 @@ export function dynamicMargin(s: DynSignals): DynResult {
   return { margin, parts: { tempo, reichweite, markt, beweis }, note: bits.length ? `Zielmarge ${Math.round(margin * 100)} % (28 % ${bits.join(", ")})` : `Zielmarge ${Math.round(margin * 100)} % (kein Signal)` };
 }
 
-/** Preisstufen auf .99: unter 10 € in 1-€-, bis 30 € in 2-€-, darueber in 5-€-Schritten. */
-export function roundToStep99(price: number): number {
-  const step = price < 10 ? 1 : price < 30 ? 2 : 5;
-  const stepped = Math.round((price + 0.01) / step) * step - 0.01;
-  return Math.max(4.99, Math.round(stepped * 100) / 100);
+/**
+ * Preis auf eine ,99-Stufe, immer in 1-€-Schritten (Chris: Preise nur x,99): "down" (Standard) auf die naechste ,99 darunter oder gleich,
+ * "up" auf die naechste ,99 darueber oder gleich; nie unter 4,99. EINE Funktion fuer den dynamischen VK und die Preis-Anzeige (`to99` im Board).
+ */
+export function roundToStep99(price: number, direction: "up" | "down" = "down"): number {
+  const cents = Math.round(price * 100);
+  const k = direction === "up" ? Math.ceil((cents + 1) / 100) : Math.floor((cents + 1) / 100);
+  return Math.max(4.99, (100 * Math.max(1, k) - 1) / 100);
 }

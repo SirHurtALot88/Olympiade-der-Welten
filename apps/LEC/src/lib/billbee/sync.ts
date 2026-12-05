@@ -5,6 +5,9 @@ import { persistImportPlan } from "../pipeline/persist";
 import { deactivateMissing, persistMasters } from "./masters";
 import { recordPurchases } from "./purchases";
 import { loadActiveCostSettings } from "../dashboard/queries";
+import { currentRate, loadRateHistory } from "../ads/rates";
+import { loadAdRate, loadEbayPromo } from "../orders/ebayPromo";
+import { effectiveAdRate, saleFees, windowFeeTotals, type FeeSale } from "../pricing/ebayFees";
 import { persistShopOrders, resolveSalesToArticles } from "../orders/persist";
 import { BillbeeClient, type BillbeeConfig } from "./client";
 import { loadBillbeeConfig } from "./credentials";
@@ -119,7 +122,13 @@ export async function syncBillbee(prisma: PrismaClient, opts: BillbeeSyncOptions
   // 3. Plan + Schreiben ueber die bestehende Pipeline
   const costSettings = await loadActiveCostSettings(prisma);
   const aliases = await loadAliasMap(prisma);
-  const plan = buildImportPlan(results, null, costSettings, { aliases, knownFeePerUnit: await knownFeePerUnit(prisma) });
+  // Einzelverkaeufe (Datum, Menge, Preis): Grundlage der Fenster-Gebuehr UND (unten) der gespeicherten Verkaeufe.
+  const excludeStates = opts.excludeStates ?? excludeStatesFromEnv();
+  const rawSales = extractSales(orders, { excludeStates, canonical });
+  // Gebuehr der Fenster aus denselben Verkaeufen und mit derselben Rechnung wie die Bestellseiten (Festbetrag je Bestellung, Aktion nach Datum,
+  // Anzeigen: Satz je Angebot, sonst der globale Satz); Kern in pricing/ebayFees.ts.
+  const windowFees = await feesPerWindow(prisma, results, rawSales, costSettings);
+  const plan = buildImportPlan(results, null, costSettings, { aliases, windowFees });
   progress(78, "Verkaufszahlen speichern …");
   await persistImportPlan(prisma, plan);
   progress(86, "Artikel und Bestand speichern …");
@@ -127,10 +136,8 @@ export async function syncBillbee(prisma: PrismaClient, opts: BillbeeSyncOptions
 
   progress(93, "Einzelverkäufe speichern …");
   // Einzelverkaeufe (Datum, Menge, Preis): ersetzt bei jedem Abruf alle.
-  const excludeStates = opts.excludeStates ?? excludeStatesFromEnv();
   const articleRows = await prisma.article.findMany({ select: { id: true, nameNormalized: true, nameRaw: true } });
   const idByName = new Map(articleRows.map((a) => [a.nameNormalized, a.id]));
-  const rawSales = extractSales(orders, { excludeStates, canonical });
   const { rows: resolved, matchedBySetCode } = await resolveSalesToArticles(prisma, rawSales);
   const saleRows = resolved.flatMap((r) => (r.articleId ? [{ articleId: r.articleId, soldAt: r.soldAt, qty: r.qty, unitPrice: r.unitPrice, orderRef: r.orderRef, source: "billbee-api" }] : []));
   await prisma.sale.deleteMany({ where: { source: "billbee-api" } });
@@ -184,22 +191,27 @@ export async function syncBillbee(prisma: PrismaClient, opts: BillbeeSyncOptions
 }
 
 /**
- * ECHTE eBay-Gebuehr je Stueck aus den eBay-Verkaufsberichten (EbayListingFact). Bewusst NICHT aus den
- * gespeicherten Fenstern: dort stehen inzwischen auch geschaetzte Gebuehren, die sich sonst beim naechsten
- * Lauf als "echt" festschreiben wuerden.
+ * eBay-Gebuehr (Provision + Anzeigen) je Fenster und Artikel aus den Einzelverkaeufen: gleiche Rechnung wie die Bestellseiten (`saleFees`).
+ * Satz je Angebot (`AdRate`, neuester Eintrag) wo vorhanden, sonst der EINE globale Satz der kostensaetze.
  */
-async function knownFeePerUnit(prisma: PrismaClient): Promise<Map<string, number>> {
-  const rows = await prisma.ebayListingFact.findMany({
-    where: { articleId: { not: null }, qtySold: { gt: 0 }, totalSellingCosts: { gt: 0 } },
-    select: { qtySold: true, totalSellingCosts: true, article: { select: { nameNormalized: true } } },
-  });
-  const sums = new Map<string, { fee: number; qty: number }>();
-  for (const r of rows) {
-    if (!r.article) continue;
-    const s = sums.get(r.article.nameNormalized) ?? { fee: 0, qty: 0 };
-    s.fee += r.totalSellingCosts;
-    s.qty += r.qtySold;
-    sums.set(r.article.nameNormalized, s);
-  }
-  return new Map([...sums].map(([k, v]) => [k, v.fee / v.qty]));
+async function feesPerWindow(
+  prisma: PrismaClient,
+  results: ReturnType<typeof mapOrders>,
+  rawSales: ReturnType<typeof extractSales>,
+  costSettings: Awaited<ReturnType<typeof loadActiveCostSettings>>
+) {
+  const [promo, global, history, articles] = await Promise.all([
+    loadEbayPromo(prisma),
+    loadAdRate(prisma),
+    loadRateHistory(prisma),
+    prisma.article.findMany({ select: { id: true, nameNormalized: true } }),
+  ]);
+  const idByName = new Map(articles.map((a) => [a.nameNormalized, a.id]));
+  const offerPercent = (name: string): number | null => {
+    const id = idByName.get(name);
+    const entry = id ? currentRate(history.get(id)).entry : null;
+    return entry ? entry.rate : null;
+  };
+  const sales: FeeSale[] = rawSales.map((r) => ({ key: r.nameNormalized, soldAt: r.soldAt, qty: r.qty, unitPrice: r.unitPrice, orderRef: r.orderRef, adRate: effectiveAdRate(offerPercent(r.nameNormalized), global) }));
+  return windowFeeTotals(results, sales, saleFees(sales, costSettings, promo));
 }

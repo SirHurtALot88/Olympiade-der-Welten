@@ -102,6 +102,9 @@ describe("syncBillbee", () => {
 
     const w30 = await db.prisma.saleWindow.findFirst({ where: { articleId: a.id, window: "30" } });
     expect(w30).toMatchObject({ qty: 2, revenue: 11, ek: 5, dbI: 6 });
+    // Fenster-Gebuehr = dieselbe Rechnung wie die Bestellseiten: Bestellung 11 € am 05.10.2026 in der Aktion (0,10 € + 4,9 %) mit 19 % Aufschlag
+    // plus globale Anzeigen 9,2 % x 1,19: 0,7604 + 1,2043 = 1,9647 (Festbetrag einmal je Bestellung, nicht je Stueck)
+    expect(w30!.ebayFeeTotal).toBeCloseTo((0.1 + 11 * 0.049) * 1.19 + 11 * 0.092 * 1.19, 4);
 
     // Einzelverkaeufe: eine Bestellposition = ein Datensatz, mit Datum und Preis je Stueck
     expect(report.sales).toBe(1);

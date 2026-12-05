@@ -26,9 +26,9 @@ export function BetriebszahlenCard({ settings }: { settings: CostSettingsValues 
     { label: "Stück", hint: "Verkaufte Stückzahl laut eBay. 2023 zurückgerechnet.", cell: (f) => num(f.pieces) },
     { label: "Ø Warenkorb", hint: "Billbee-Umsatz geteilt durch Bestellungen.", cell: (_f, m) => eur2(m.basket) },
     { label: "Artikel je Bestellung", hint: "Stück (eBay) geteilt durch Bestellungen (Billbee).", cell: (_f, m) => dec(m.itemsPerOrder) },
-    { label: "Verpackung + Versand", hint: "Lexoffice „Kosten für Verpackung und Transport“ (Porto, Ausland, Einschreiben, Taschen, Toploader). 2026 bis 14.10. plus 65 € Taschen.", cell: (f) => eur0(f.packagingShipping) },
-    { label: "… je Bestellung", hint: "Verpackung und Versand geteilt durch Verkaufsbestellungen.", cell: (_f, m) => eur2(m.packagingPerOrder) },
-    { label: "… in % vom Umsatz", hint: "Verpackung und Versand geteilt durch eBay-Umsatz.", cell: (_f, m) => pct(m.packagingQuote) },
+    { label: "Verpackung + Versand", hint: "Lexoffice „Kosten für Verpackung und Transport“ (Porto, Ausland, Einschreiben, Taschen, Toploader). 2026 bis 14.10.", cell: (f) => eur0(f.packagingShipping) },
+    { label: "… je Bestellung", hint: "Verpackung und Versand geteilt durch Verkaufsbestellungen. 2026: Bestellungen auf denselben Stichtag (14.10.) gekürzt.", cell: (_f, m) => eur2(m.packagingPerOrder) },
+    { label: "… in % vom Umsatz", hint: "Verpackung und Versand geteilt durch eBay-Umsatz. 2026: Umsatz auf denselben Stichtag (14.10.) gekürzt.", cell: (_f, m) => pct(m.packagingQuote) },
     { label: "Rest nach Kosten", hint: "eBay-Umsatz minus eBay-Verkaufskosten, Einkäufe, Verpackung und Versand. Grob: ohne übrige Fixkosten, Lager und Privatverkäufe.", cell: (_f, m) => eur0(m.rest), bold: true },
   ];
   // Netto-Sicht "ab 2027": Rechenbeispiel, als hätte das Jahr schon Regelbesteuerung gehabt. Die Zeilen oben bleiben brutto (eBay-Rechnung).
@@ -47,7 +47,7 @@ export function BetriebszahlenCard({ settings }: { settings: CostSettingsValues 
             <tr>
               <th />
               {metrics.map(({ f }) => (
-                <th key={f.year} className="r" title={f.partialUntil ? `Teiljahr, Verkauf bis ${f.partialUntil}${f.purchaseUntil ? `, Einkauf bis ${f.purchaseUntil}` : ""}` : f.derived ? "teilweise zurückgerechnet" : undefined}>
+                <th key={f.year} className="r" title={f.partialUntil ? `Teiljahr, Verkauf bis ${f.partialUntil}${f.purchaseUntil ? `, Einkauf bis ${f.purchaseUntil}` : ""}${f.packagingUntil ? `, Verpackung bis ${f.packagingUntil}` : ""}` : f.derived ? "teilweise zurückgerechnet" : undefined}>
                   {f.year}
                   {f.partialUntil ? "*" : f.derived ? "°" : ""}
                 </th>

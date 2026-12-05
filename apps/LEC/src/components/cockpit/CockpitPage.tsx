@@ -1,6 +1,6 @@
 import type { CockpitViewModel } from "@/lib/cockpit/viewModel";
 import type { CostSettingsValues } from "@/lib/pricing/costSettings";
-import { BetriebszahlenCard } from "@/components/einstellungen/BetriebszahlenCard";
+import { BetriebszahlenCard } from "./BetriebszahlenCard";
 import { AppShell } from "@/components/shell/AppShell";
 import { WindowSwitch } from "./WindowSwitch";
 import { KpiRow } from "./KpiRow";

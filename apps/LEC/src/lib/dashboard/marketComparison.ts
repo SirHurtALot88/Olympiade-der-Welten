@@ -269,7 +269,9 @@ export function buildMarketComparisonRow(
       if (staleDiscount > 0 && target) p = Math.min(p, target.opt);
       if (soldAtVk && (trend7vs30 ?? 0) > -0.15 && ownVk > 0) p = Math.max(p, ownVk);
       p = Math.max(p, corridor.vkContribution);
+      // Abrunden auf die naechste ,99 darf die Verlustgrenze (Deckungsbeitrag) nie unterschreiten: dann die ,99 darueber.
       dynamicVk = roundToStep99(p);
+      if (dynamicVk < corridor.vkContribution) dynamicVk = roundToStep99(p, "up");
       dynamicNote = dyn.note;
     }
   }
