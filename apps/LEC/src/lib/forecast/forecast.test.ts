@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_ADJUSTMENTS, DEFAULT_SETTINGS as DEFAULT_SETTINGS_NEU, MID_FALL, SCENARIOS, SEED_EUER } from "./defaults";
 import { cleanAdjustments, cleanFactors, cleanSettings } from "./store";
-import { adjusted, adjustmentEffect, budgetRows, buildModel, defaultBudget, flatFactors, freezeBudget, monthShares, totals } from "./model";
+import { adjusted, adjustmentEffect, budgetRows, buildModel, defaultBudget, flatFactors, freezeBudget, monthShares, totals, zahllast } from "./model";
 import { buildWarnings } from "./warnings";
 import { leverBench } from "./benchmarks";
 
@@ -212,7 +212,7 @@ describe("Benchmarks zu den Hebeln", () => {
   });
 
   it("Hebel ohne Benchmark liefern null", () => {
-    expect(leverBench(m, DEFAULT_SETTINGS, "ust27", 2027)).toBeNull();
+    expect(leverBench(m, DEFAULT_SETTINGS, "vstZ", 2027)).toBeNull();
   });
 });
 
@@ -300,5 +300,22 @@ describe("Review F2/F3", () => {
     expect(aktionMonate2027({ rate: 0.049, fixedPerOrder: 0.1, until: null })).toBeNull();
     expect(aktionMonate2027({ rate: 0.049, fixedPerOrder: 0.1, until: "2027-03-31" })).toBe(3);
     expect(aktionMonate2027({ rate: 0.049, fixedPerOrder: 0.1, until: "2026-12-31" })).toBe(0);
+  });
+});
+
+describe("Umsatzsteuer ab 2027 (19 % auf alles)", () => {
+  const s = { vstWE: 50, vstZ: 85, vstR: 40, entnahme: 0 };
+  it("19/119 aus dem Umsatz minus Vorsteuer je Posten nach Anteil mit Rechnung", () => {
+    // 2.380 € Umsatz → 380 € USt; Vorsteuer 19/119 × (800 × 50 % + 714 × 85 % + 476 × 40 %) = 19/119 × 1.197,3
+    expect(zahllast(2380, 800, 714, 476, s)).toBeCloseTo(380 - (19 / 119) * 1197.3, 6);
+  });
+  it("Entnahmen kosten 19 % auf den Nettowert, eine Erstattung bleibt negativ", () => {
+    expect(zahllast(0, 0, 0, 0, { ...s, entnahme: 100 })).toBeCloseTo(19, 6);
+    expect(zahllast(0, 1190, 0, 0, { ...s, vstWE: 100 })).toBeCloseTo(-190, 6);
+  });
+  it("Forecast 2027: Zahllast etwa 7 bis 9 % vom Umsatz", () => {
+    const t = totals(model().rows[2027]);
+    expect(t.Zl / t.U).toBeGreaterThan(0.07);
+    expect(t.Zl / t.U).toBeLessThan(0.09);
   });
 });

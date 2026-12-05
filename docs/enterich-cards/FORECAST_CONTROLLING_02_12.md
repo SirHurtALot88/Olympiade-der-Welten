@@ -30,7 +30,7 @@ Basis ist die EÜR aus Lexoffice (Januar bis November 2026 echt), gerechnet mit 
 | Marge (Deckungsbeitrag-Quote) | (Umsatz − Wareneinkauf − Gebühren) / Umsatz | Wirkung eines Mehrumsatzes |
 | Betriebskosten | Ausgaben ohne Zeile 27 und 60 | fast fix, etwa 427 € je Monat |
 | Ergebnis vor Umsatzsteuer | Umsatz − Wareneinkauf − Gebühren − Betriebskosten | = Gewinn laut EÜR vor der Zahllast |
-| Umsatzsteuer-Zahllast (ab 2027) | Modell: (Umsatz − Gebühren) × 6,5 % | Betriebsausgabe, mindert den Gewinn |
+| Umsatzsteuer-Zahllast (ab 2027) | Seit 05.12.: 19/119 × Umsatz + 19 % auf Entnahmen − 19/119 × (Einkauf × 50 % + Gebühren × 85 % + Betriebskosten × 40 %), Anteile mit Rechnung als Regler | Betriebsausgabe, mindert den Gewinn |
 | Ergebnis nach Umsatzsteuer | Ergebnis − Zahllast | relevanter Gewinn für die Totalgewinnprognose |
 | Break-even-Umsatz | Betriebskosten / Marge | Umsatz, ab dem das Jahr nicht mehr im Minus ist |
 | Sicherheitsabstand | 1 − Break-even / Umsatz | Puffer gegen Umsatzeinbruch |
@@ -116,7 +116,7 @@ Gemessen auf **rollierend drei Monate** und **Jahr bis jetzt**, nie auf einen Ei
 
 ## 7. Prüfergebnis des Modells (Controller-Befunde)
 
-1. **Umsatzsteuer-Zahllast ist eine Näherung.** 6,5 % von (Umsatz − Gebühren) ist kalibriert an etwa 1.000 € je Jahr aus der Berechnung in `WECHSEL_REGELBESTEUERUNG_CHECKLISTE.md`. Sachlich richtig wäre bei Differenzbesteuerung 19/119 × (Verkauf − Einkauf) minus Vorsteuer auf Betriebskosten. Die Spanne 0,9 bis 1,5 Tsd. € je Jahr ist mit dem Steuerberater zu klären (offene Fragen dort: Sammelkarten unter § 25a, negative Differenz, Versandanteil, Lexoffice und Billbee). Jede Abweichung von 300 € verschiebt das Ergebnis nach Umsatzsteuer um 300 €.
+1. **Stand 05.12.2026: Regelbesteuerung mit 19 % auf alles (Chris), keine Differenzbesteuerung.** Die Zahllast steht jetzt ausdrücklich im Modell (siehe Tabelle oben) und liegt 2027 bei etwa 7,4 % vom Umsatz (rund 2.000 € statt 1.170 €; Rücklage etwa 165 € je Monat). Der folgende Absatz ist der alte Stand. **Umsatzsteuer-Zahllast ist eine Näherung.** 6,5 % von (Umsatz − Gebühren) ist kalibriert an etwa 1.000 € je Jahr aus der Berechnung in `WECHSEL_REGELBESTEUERUNG_CHECKLISTE.md`. Sachlich richtig wäre bei Differenzbesteuerung 19/119 × (Verkauf − Einkauf) minus Vorsteuer auf Betriebskosten. Die Spanne 0,9 bis 1,5 Tsd. € je Jahr ist mit dem Steuerberater zu klären (offene Fragen dort: Sammelkarten unter § 25a, negative Differenz, Versandanteil, Lexoffice und Billbee). Jede Abweichung von 300 € verschiebt das Ergebnis nach Umsatzsteuer um 300 €.
 2. **Betriebskosten sind gleichmäßig verteilt**, real aber klumpig (Raumkosten bisher im Januar, April und Juli gebucht, im Oktober nichts). Im Dezember wird eine Quartalszahlung von 300 bis 400 € erwartet, im Modell steht nur der Monatsdurchschnitt; der Dezember ist damit um etwa 200 bis 300 € zu gut. Jahressumme stimmt, der einzelne Monat nicht.
 3. **Das Wachstum 2026 ist nicht übertragbar.** Der Januar 2025 (5.110 €) verfälscht den Jahresvergleich, ohne ihn sind es +22 %. Die Laufrate der letzten 6 Monate liegt bei +2 % (Ø 2.173 € je Monat, Stand vor der November-Korrektur) bis +8 % (Ø 2.272 € mit dem aufgeblähten November, der Nachbuchungen aus früheren Monaten trägt). Mid 6,4 % liegt in dieser Spanne.
 4. **Quoten-Benchmarks** laufen jetzt auf das Jahresfenster (zwölf Monate), nicht mehr auf die letzten sechs Monate.

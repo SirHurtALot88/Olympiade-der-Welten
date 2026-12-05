@@ -38,8 +38,10 @@ const LEVERS: Record<Year, Lever[]> = {
   ],
 };
 const MORE: Lever[] = [
-  { key: "ust27", label: "Umsatzsteuer-Quote 2027", step: 0.5, min: 0, max: 12, fmt: pct1, unit: "" },
-  { key: "ust28", label: "Umsatzsteuer-Quote 2028", step: 0.5, min: 0, max: 12, fmt: pct1, unit: "" },
+  { key: "vstWE", label: "USt ab 2027: Einkauf mit Rechnung (Händler, Displays)", step: 5, min: 0, max: 100, fmt: pct1, unit: "" },
+  { key: "vstZ", label: "USt ab 2027: Gebühren mit Vorsteuer (eBay, Billbee, Lexware)", step: 5, min: 0, max: 100, fmt: pct1, unit: "" },
+  { key: "vstR", label: "USt ab 2027: Betriebskosten mit Vorsteuer", step: 5, min: 0, max: 100, fmt: pct1, unit: "" },
+  { key: "entnahme", label: "USt ab 2027: Entnahmen je Monat (Sammlung, netto)", step: 10, min: 0, max: 500, fmt: eur0, unit: "" },
   { key: "auf", label: "Nebenkosten-Aufschlag je Jahr", step: 10, min: 0, max: 500, fmt: eur0, unit: "" },
   { key: "aktion", label: "eBay-Aktion: Ersparnis je Monat", step: 5, min: 0, max: 400, fmt: eur0, unit: "" },
   { key: "aktionM", label: "Aktionsmonate in 2027", step: 1, min: 0, max: 6, fmt: (n) => `${n} Mon.`, unit: "" },
