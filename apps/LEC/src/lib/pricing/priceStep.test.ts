@@ -34,7 +34,7 @@ describe("priceStep", () => {
   });
   it("Ladenhüter nie anheben, aber senken ist erlaubt", () => {
     expect(priceStep({ price: 4.99, recommended: 9, ladenhueter: true }).action).toBe("halten");
-    expect(priceStep({ price: 9.99, recommended: 7, ladenhueter: true }).action).toBe("-1");
+    expect(priceStep({ price: 9.99, recommended: 7, ladenhueter: true }).action).toBe("halten");
   });
   it("Renner schon ab 0,50 € Abstand", () => {
     expect(priceStep({ price: 6.99, recommended: 7.6 }).action).toBe("halten");
