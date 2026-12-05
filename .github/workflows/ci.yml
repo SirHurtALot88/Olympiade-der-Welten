@@ -146,6 +146,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Set CI SQLite path
         run: echo "OLY_APP_SQLITE_PATH=${RUNNER_TEMP}/ci-oly.sqlite" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/npm-install
       - run: npm run ci:import-exists
       - run: npm run ci:flow-smoke
       # DIE QUELLTEXT-WAECHTER, und sie stehen hier aus einem gemessenen Grund.

@@ -102,6 +102,16 @@ describe("scripts/ci-pr-testauswahl.ts", () => {
 });
 
 describe("ci.yml haelt die Schalter ein", () => {
+  it("jeder Job, der Node-Skripte fährt, installiert die Abhängigkeiten (Fund im ersten PR-Lauf: tsx not found)", () => {
+    for (const name of ["test-and-smoke", "build", "browser-smokes", "full-test-suite", "arena-chromium-tests", "persistenz-suiten", "pps-referenz-frische"]) {
+      const anfang = ci.indexOf(`\n  ${name}:\n`);
+      expect(anfang, name).toBeGreaterThan(-1);
+      const naechster = ci.slice(anfang + 1).search(/\n  [a-z-]+:\n/);
+      const job = ci.slice(anfang, naechster > 0 ? anfang + 1 + naechster : undefined);
+      expect(job, name).toContain("uses: ./.github/actions/npm-install");
+    }
+  });
+
   it("die Weiche liefert die drei Umfang-Ausgaben", () => {
     for (const name of ["volle_suite", "arena_laufen", "docker_laufen"]) {
       expect(ci).toContain(`${name}: \${{ steps.umfang.outputs.${name} }}`);
