@@ -42,6 +42,28 @@ Abschnitt ist der wichtigste im ganzen Dokument.
             └── „abgelehnt"   →  bleibt dokumentiert liegen
 ```
 
+### Auto-Meldungen unterscheiden (Fehlerprotokoll, Audit-Punkt 23)
+
+Neben der Flagge landen unerwartete Fehler **automatisch** im selben Kanal (`data/bug-reports/` -> Branch `bug-reports`).
+Erkennbar am Feld `quelle`: fehlt es (oder `flagge`), hat ein Mensch gemeldet; `auto-browser` kommt von
+`window.onerror`, `unhandledrejection` oder einer React-Fehlergrenze, `auto-server` von einer API-Route
+(`koopSchreibkonfliktAntwort` und `instrumentation.ts`). Auto-Meldungen tragen zusätzlich `fehler`
+(`art`, `name`, `message`, `stack` gekürzt, `schluessel`, bei Server `methode`/`route`); `note` beginnt mit `[auto-browser]`
+bzw. `[auto-server]`. Seite, Spielstand (`game.saveId`, Saison, Spieltag), `userAgent` und `viewport` stehen wie bei der Flagge
+da, der Absender kommt aus der Sitzung.
+
+Flutschutz: gleicher Schlüssel höchstens 1 je Stunde, höchstens 50 Auto-Meldungen je Tag (UTC), bekanntes Harmloses
+(Abbruch beim Seitenwechsel, `ResizeObserver loop`, Chunk-Fehler, Browser-Erweiterungen) wird verworfen, Passwörter, Token und
+Cookies werden geschwärzt. Nur im Produktionsbau aktiv; `OLY_FEHLERPROTOKOLL=aus` schaltet es ab, `=an` erzwingt es lokal.
+
+```sh
+npx tsx scripts/lies-fehlermeldungen.ts --tage 7
+```
+
+Das Skript gruppiert die Auto-Meldungen nach Häufigkeit (`--alle` nimmt die Flagge dazu, `--lokal` liest `data/bug-reports/`).
+Ein Fehler mit vielen Treffern vor einem mit einer Chris-Meldung zu behandeln ist kein Fehler, aber eine Chris-Meldung hat
+immer einen Menschen, der etwas gesehen hat.
+
 ### Das Leck, das dabei aufgefallen ist
 
 Auf dem Hetzner-Server war `data/bug-reports/` **kein Volume**. Die Flagge schrieb nach
