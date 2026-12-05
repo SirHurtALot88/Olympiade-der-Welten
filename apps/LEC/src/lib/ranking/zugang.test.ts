@@ -11,16 +11,25 @@ describe("Game-Ranking: Claude-Link", () => {
       feedback: "weg",
       archiv: true,
       report: { fazit: "neu" },
-      claude: { f: { wert: 18, warum: "x" } },
+      claude: { p: { wert: 18, warum: "x" } },
     });
     expect(p).toEqual({
       report: { fazit: "neu" },
-      claude: { f: { wert: 18, warum: "x" } },
-      ent: { p: null, w: null, g: null, x: null },
+      claude: { p: { wert: 18, warum: "x" } },
+      ent: { p: null },
       scoutWunsch: false,
     });
     expect(claudePatch({ chris: { f: 20 } })).toBeNull();
     expect(claudePatch({ steam: { appid: 1 } })).toEqual({ steam: { appid: 1 } });
+  });
+
+  it("setzt Entscheidungen nur zurück, wo sich Claudes Wert ändert", () => {
+    const aktuell = { claude: { p: { wert: 18, warum: "kurz" }, w: { wert: 15, warum: "kurz" } } };
+    const p = claudePatch({ claude: { p: { wert: 18, warum: "ausführlich" }, w: { wert: 16, warum: "neu" } } }, aktuell);
+    expect(p?.ent).toEqual({ w: null });
+    const nurText = claudePatch({ claude: { p: { wert: 18, warum: "länger" } } }, aktuell);
+    expect(nurText?.ent).toBeUndefined();
+    expect(claudePatch({ chatNotizen: [{ text: "x" }] })).toEqual({ chatNotizen: [{ text: "x" }] });
   });
 
   it("vergleicht Schlüssel sicher", () => {

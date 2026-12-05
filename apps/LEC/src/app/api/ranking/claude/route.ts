@@ -42,7 +42,8 @@ export async function POST(req: NextRequest) {
   let ok = 0;
   for (const u of updates) {
     const id = (u as { id?: unknown })?.id;
-    const patch = claudePatch(u);
+    const aktuell = typeof id === "string" ? await getDoc(prisma, `spiele/${id}`).catch(() => null) : null;
+    const patch = claudePatch(u, aktuell?.data ?? null);
     if (typeof id !== "string" || !patch) {
       fehler.push({ id: id ?? null, grund: "keine id oder keine erlaubten Felder" });
       continue;
