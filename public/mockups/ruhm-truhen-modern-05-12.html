@@ -1,0 +1,870 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ausrüstung: Ruhm und Truhen, Regel 2 (Mockup 05.12.)</title>
+<!--
+  RUHM UND TRUHEN, REGEL 2 (Mockup 05.12.). Weiterentwicklung der echten Seite app/foundation/ausruestung/AusruestungModern.tsx
+  (Kopf mit Reitern, Lager, Truhen, Familien, Verlauf) nach docs/design/ruhm-truhen-rework-konzept-02-12.md samt
+  "Entscheidungen Chris (02.12.)". Gleiche Tokens, Schiene, Hero-Kopf und Tafeln wie einsatzliste-modern-17-11.html,
+  oly-start-modern-17-11.html und finanzen-modern-18-11.html. Kein App-Code, kein PixelLab, alles CSS/SVG.
+
+  ECHT (Abbild live-save vom 05.12., Spielstand "19.11.2026, 19:51", Team Death Peaches):
+    die zehn gewerteten Spieltage seit Start der Ausruestung (Saison 1 Spieltag 12 bis 20, Saison 2 Spieltag 1) mit Disziplinen,
+    Gegnern und Punkten; Ruhm heute 18, ein Holz-Gutschein, Lager leer, 0 Teile; Tabellenplatz 13 von 16 in Liga 1 und
+    Erwartung Platz 15 (Vorstandsziel Saison 2); Punkte von Black Panthers (14) und Golden Gladiators (25) im selben Zeitraum;
+    Truhenpreise und Fundchancen aus lib/ausruestung/ausruestung-katalog.ts; Familien, Beinamen, Zerlege-Werte ebenda.
+  NACHGERECHNET: die neue Regel auf diesen Zahlen (Antritt 3, 1 je Punkt). Die Favoritensiege (Black Panthers 5, die anderen 0)
+    stammen aus der Messung des Konzepts (Abschnitt 3.3), weil der eingefrorene Erwartungsrang der Saison 1 im Abbild nicht mehr steht.
+  ERFUNDEN: die Funde in den Truhen (Namen nach dem echten Muster, Zufall mit fester Saat), die drei "Demo-Spieltage" 2 bis 4,
+    der gesamte Reiter "Ausruesten" (Ausblick auf Phase 2, noch kein Bau).
+
+  URL: ?ansicht=ruhm|lager|familien|phase2  &regel=neu|alt  &still=1 (ohne Mockup-Leiste)  &offen=holz|eisen|gold (Truhe offen)
+       &teile=<n>  &tage=<0..3> (Demo-Spieltage gebucht)
+-->
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --grund:#06080c; --flaeche:rgba(9,12,18,.90); --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --heim:#F2A03D; --gast:#45B0C9; --gut:#62d394; --warn:#ff6058; --acht:#f3b54a;
+  --holz:#c98a4b; --eisen:#9fb0c8;
+  --s-standard:#9aa7ba; --s-selten:#5aa2f0; --s-episch:#ac8af2; --s-legendaer:#f0c35a; --s-material:#e8dcc0;
+  --q-antritt:#62a0f4; --q-punkte:#f0c35a; --q-favorit:#62d394;
+  --haus:"RaniraSeason",Georgia,"Times New Roman",serif;
+  --zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --r:1rem; --r-s:.6rem;
+}
+/* 1rem = 10px bei 1920 Breite; die ganze Seite waechst mit dem Fenster (2560 -> 13,3px), nichts hat feste Pixelbreiten. */
+html{font-size:max(7.4px,calc(100vw / 192))}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#020305;color:var(--tinte);font-family:var(--zahl);-webkit-font-smoothing:antialiased;overflow:hidden}
+body{font-size:1.6rem}
+button,a{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit;text-decoration:none}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:.4rem}
+svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.14em;flex:none}
+.t{font-variant-numeric:tabular-nums}
+.gk{font-size:1.15rem;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:600}
+img{display:block}
+.plus{color:var(--gut)} .minus{color:var(--warn)} .null{color:var(--stumm)}
+
+/* ---------- Mockup-Steuerung (gehoert NICHT zum UI) ---------- */
+.demo{height:38px;display:flex;align-items:center;gap:8px;padding:0 14px;background:#0d1016;border-bottom:1px solid #222a38;font-size:14px;color:var(--leise);white-space:nowrap;overflow:hidden}
+.demo b{color:var(--creme);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:12px;margin-right:4px}
+.demo button{padding:3px 10px;border:1px solid #2b3445;border-radius:999px;color:var(--tinte);font-weight:600}
+.demo button:hover{border-color:var(--gold)} .demo button[aria-pressed=true]{background:var(--gold);color:#17120a;border-color:var(--gold)}
+.demo button[disabled]{opacity:.4;cursor:default}
+.demo i{width:1px;height:18px;background:#2b3445;margin:0 4px}
+.demo .welle{margin-left:auto;color:var(--gold);font-weight:600;overflow:hidden;text-overflow:ellipsis}
+body.still .demo{display:none}
+
+/* ---------- Geruest ---------- */
+.app{display:grid;grid-template-columns:6.4rem minmax(0,1fr);height:calc(100vh - 38px);background:var(--grund)}
+body.still .app{height:100vh}
+.rail{display:flex;flex-direction:column;align-items:center;gap:.4rem;padding:1rem 0;background:#080b11;border-right:1px solid var(--linie)}
+.rail .logo{width:4rem;height:4rem;border-radius:.9rem;overflow:hidden;border:1px solid var(--linie-2);margin-bottom:1rem}
+.rail .logo img{width:100%;height:100%;object-fit:cover}
+.rail a{position:relative;width:4.4rem;height:4.4rem;border-radius:.9rem;display:grid;place-items:center;font-size:2rem;color:var(--stumm)}
+.rail a:hover{background:var(--flaeche-2);color:var(--tinte)}
+.rail a.an{background:linear-gradient(180deg,rgba(240,195,90,.2),rgba(240,195,90,.06));color:var(--gold)}
+.rail a.an::before{content:"";position:absolute;left:-1rem;top:.9rem;bottom:.9rem;width:.3rem;border-radius:.2rem;background:var(--gold)}
+.rail .luecke{flex:1}
+main{display:flex;flex-direction:column;min-width:0;min-height:0}
+
+[data-tip]{position:relative}
+[data-tip]:hover::after,[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;z-index:90;left:50%;top:calc(100% + .7rem);transform:translateX(-50%);width:max-content;max-width:34rem;white-space:pre-line;
+  padding:.6rem .9rem;border-radius:.6rem;background:#020305;border:1px solid var(--linie-2);color:var(--tinte);font:500 1.35rem/1.3 var(--zahl);letter-spacing:0;text-transform:none;text-align:left;pointer-events:none;box-shadow:0 .8rem 2.2rem rgba(0,0,0,.6)}
+[data-tip].tr::after{left:calc(100% + .8rem);top:50%;transform:translateY(-50%)}
+[data-tip].tl::after{left:auto;right:0;transform:none}
+[data-tip].tll::after{left:0;transform:none}
+[data-tip].to::after{top:auto;bottom:calc(100% + .7rem)}
+
+/* ---------- Hero-Kopf ---------- */
+.hero{position:relative;flex:none;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:stretch;gap:2.2rem;padding:1.4rem 2rem 0;border-bottom:1px solid var(--linie);overflow:hidden;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:
+  radial-gradient(60rem 22rem at 18% 0%,rgba(201,138,75,.26),transparent 70%),
+  radial-gradient(50rem 20rem at 62% 10%,rgba(240,195,90,.16),transparent 70%),
+  radial-gradient(40rem 18rem at 96% 0%,rgba(172,138,242,.14),transparent 70%),
+  linear-gradient(180deg,#0e131c 0%,var(--grund) 100%)}
+.hk{display:flex;align-items:center;gap:1.4rem;padding-bottom:1.4rem}
+.hk .crest{width:6.2rem;height:6.2rem;border-radius:1rem;overflow:hidden;border:2px solid var(--heim);box-shadow:0 .6rem 1.8rem rgba(0,0,0,.5);flex:none}
+.hk .crest img{width:100%;height:100%;object-fit:cover}
+.hk h1{margin:0;font:400 3.4rem/1 var(--haus);color:#fff;letter-spacing:.01em}
+.hk .dach{font-size:1.25rem;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--gold);margin-bottom:.5rem;white-space:nowrap}
+.hk .sub{margin-top:.5rem;font-size:1.5rem;color:var(--leise);font-weight:500;white-space:nowrap}
+.hk .sub b{color:var(--creme);font-weight:600}
+.tabs{display:flex;align-items:flex-end;gap:1rem;min-width:0}
+.dtab{position:relative;flex:1 1 0;min-width:0;max-width:40rem;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:1rem;padding:1.1rem 2rem 1.2rem 1.8rem;
+  background:rgba(18,24,36,.72);border:1px solid var(--linie);border-bottom:0;clip-path:polygon(1.4rem 0,100% 0,calc(100% - 1.4rem) 100%,0 100%);color:var(--leise);transition:background .15s}
+.dtab:hover{background:rgba(26,34,49,.9)}
+.dtab.an{background:linear-gradient(180deg,rgba(240,195,90,.2),rgba(18,24,36,.92) 70%);color:var(--tinte)}
+.dtab.an::after{content:"";position:absolute;left:0;right:0;top:0;height:.3rem;background:var(--gold)}
+.dtab .ic{width:3.8rem;height:3.8rem;border-radius:.8rem;display:grid;place-items:center;font-size:2.2rem;background:rgba(0,0,0,.35);border:1px solid var(--linie);color:var(--creme)}
+.dtab.an .ic{color:var(--gold);border-color:rgba(240,195,90,.5)}
+.dtab em{display:block;font-style:normal;font-size:1.15rem;letter-spacing:.08em;text-transform:uppercase;font-weight:600;color:var(--stumm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dtab b{display:block;font:400 2rem/1.1 var(--haus);color:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dtab .erw{text-align:right}
+.dtab .erw strong{display:block;font-size:2.8rem;line-height:1;font-weight:700;color:var(--creme)}
+.dtab .erw span{font-size:1.2rem;color:var(--stumm);letter-spacing:.06em;white-space:nowrap}
+.dtab .mein{position:absolute;right:2rem;top:-1px;height:1.5rem;padding:0 .6rem;background:var(--s-episch);color:#fff;font-size:1.05rem;font-weight:700;letter-spacing:.1em;border-radius:0 0 .3rem .3rem}
+.hr{display:none}
+.kachel{min-width:8.4rem;padding:.7rem 1.2rem;border:1px solid var(--linie);border-radius:.8rem;background:rgba(12,16,23,.8);text-align:center}
+.kachel strong{display:block;font-size:2.8rem;line-height:1;font-weight:700;color:var(--creme)}
+.kachel span{font-size:1.15rem;letter-spacing:.12em;text-transform:uppercase;color:var(--stumm);font-weight:600;white-space:nowrap}
+.kachel.gold strong{color:var(--gold)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.7rem;height:3.6rem;padding:0 1.3rem;border-radius:.7rem;border:1px solid var(--linie-2);background:var(--flaeche-2);font-weight:600;font-size:1.5rem;letter-spacing:.02em;white-space:nowrap}
+.btn:hover{background:var(--flaeche-3);border-color:var(--creme)}
+.btn.klein{height:3rem;padding:0 1rem;font-size:1.4rem}
+.btn.ja{background:var(--gold);border-color:var(--gold);color:#17120a} .btn.ja:hover{background:#ffd578}
+.btn[disabled]{opacity:.4;cursor:default}
+.btn[disabled]:hover{background:var(--flaeche-2);border-color:var(--linie-2)}
+.btn.ja[disabled]:hover{background:var(--gold);border-color:var(--gold)}
+
+/* ---------- Arbeitsflaeche ---------- */
+.work{flex:1;min-height:0;display:grid;gap:1.2rem;padding:1.2rem 1.4rem}
+.work.ruhm{grid-template-columns:minmax(0,1.02fr) minmax(0,1.38fr) minmax(0,.92fr)}
+.work.lager{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.work.familien{grid-template-columns:minmax(0,1fr)}
+.work.phase2{grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr) minmax(0,1fr)}
+.sp-col{display:flex;flex-direction:column;gap:1.2rem;min-height:0;min-width:0}
+.pan{min-height:0;min-width:0;display:flex;flex-direction:column;background:var(--flaeche-1);border:1px solid var(--linie);border-radius:var(--r);overflow:hidden}
+.pan.fest{flex:none} .pan.rest{flex:1}
+.pk{flex:none;display:flex;align-items:center;gap:.8rem;padding:.9rem 1.2rem;border-bottom:1px solid var(--linie);min-height:4.4rem}
+.pk h2{margin:0;font:400 1.9rem/1 var(--haus);color:var(--creme);white-space:nowrap}
+.pk .sp{flex:1}
+.pk .hin{font-size:1.35rem;color:var(--stumm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kb{flex:1;overflow-y:auto;min-height:0;padding:1.2rem}
+.kf{flex:none;padding:.7rem 1.2rem;border-top:1px solid var(--linie);font-size:1.3rem;color:var(--stumm);display:flex;gap:1.4rem;align-items:center;white-space:nowrap;overflow:hidden}
+.kf b{color:var(--creme);font-weight:600} .kf .sp{flex:1}
+.kf i.q{display:inline-block;width:1rem;height:1rem;border-radius:.2rem;margin-right:.5rem;vertical-align:-.1rem}
+.marke{display:inline-flex;align-items:center;height:1.6rem;padding:0 .5rem;border-radius:.3rem;font-size:1.1rem;font-weight:700;letter-spacing:.06em;color:#0b0d12;background:var(--pc,var(--leise));flex:none;white-space:nowrap;text-transform:uppercase}
+.marke.neu{background:var(--gut)} .marke.gold{background:var(--gold)} .marke.leer{background:none;border:1px solid var(--linie-2);color:var(--leise)}
+.marke.demo{background:none;border:1px dashed var(--stumm);color:var(--stumm)} .marke.aus{background:var(--s-episch);color:#fff}
+.seg{display:inline-flex;border:1px solid var(--linie-2);border-radius:.7rem;overflow:hidden;flex:none}
+.seg button{text-align:center;height:3rem;padding:0 1.1rem;font-weight:600;font-size:1.4rem;color:var(--leise);border-right:1px solid var(--linie);white-space:nowrap}
+.seg button:last-child{border-right:0}
+.seg button:hover{background:var(--flaeche-2);color:var(--tinte)}
+.seg button[aria-pressed=true]{background:var(--creme);color:#17120a}
+
+/* ---------- Ruhm-Konto ---------- */
+.konto{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1.6rem;align-items:center;padding:1.3rem 1.4rem .9rem}
+.konto .gross{text-align:center;min-width:12rem}
+.konto .gross strong{display:block;font-size:7.4rem;line-height:.9;font-weight:700;color:var(--gold)}
+.konto .gross span{font-size:1.2rem;letter-spacing:.16em;text-transform:uppercase;color:var(--leise);font-weight:600}
+.konto .verg{font-size:1.5rem;color:var(--leise);line-height:1.35}
+.konto .verg b{color:var(--creme);font-weight:600} .konto .verg strong{font-size:2rem;color:var(--tinte)}
+.stapel{display:flex;height:1.6rem;border-radius:.4rem;overflow:hidden;background:var(--flaeche-3);margin-top:.8rem}
+.stapel i{display:block;height:100%}
+.quellen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--linie);border-top:1px solid var(--linie)}
+.quelle{background:var(--flaeche-1);padding:.8rem 1rem .9rem;min-width:0}
+.quelle .kopf{display:flex;align-items:baseline;gap:.6rem}
+.quelle .kopf i{width:.4rem;height:1.5rem;border-radius:.2rem;align-self:center;flex:none}
+.quelle .kopf b{font-size:1.5rem;font-weight:600;color:var(--tinte);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quelle .kopf strong{margin-left:auto;font-size:2.6rem;line-height:1;font-weight:700;color:var(--creme)}
+.quelle small{display:block;margin-top:.3rem;font-size:1.3rem;line-height:1.25;color:var(--stumm)}
+.quelle.aus{opacity:.45}
+
+/* ---------- Tabellen (Zeilen-Raster) ---------- */
+.tl{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column}
+.th,.tz{display:grid;gap:1rem;align-items:center;padding:0 1.4rem 0 1.2rem;width:100%}
+.bil .th,.bil .tz{grid-template-columns:9.2rem minmax(0,1fr) 4.8rem 4.6rem 4.8rem 4.6rem}
+.th{flex:none;height:2.8rem;border-bottom:1px solid var(--linie);font-size:1.1rem;letter-spacing:.12em;text-transform:uppercase;color:var(--stumm);font-weight:600;position:sticky;top:0;background:var(--flaeche-1);z-index:5;text-align:right}
+.th button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;text-align:inherit;white-space:nowrap}
+.th button:hover{color:var(--tinte)} .th button.an{color:var(--gold)}
+.th .li{text-align:left}
+.tz{position:relative;flex:1 1 0;min-height:3.3rem;max-height:5.6rem;border-bottom:1px solid rgba(244,230,196,.06);font-size:1.6rem;text-align:right}
+.tz:hover{background:var(--flaeche-2)}
+.tz .tag{text-align:left;white-space:nowrap;font-weight:600;color:var(--tinte)}
+.tz .tag small{display:block;font-size:1.15rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--stumm);line-height:1}
+.tz .dis{text-align:left;display:flex;gap:.6rem;min-width:0}
+.chip{display:inline-flex;align-items:center;gap:.5rem;height:2.4rem;padding:0 .7rem;flex:0 1 auto;border-radius:.5rem;background:var(--flaeche-2);border:1px solid var(--linie);font-size:1.4rem;font-weight:500;color:var(--leise);white-space:nowrap;min-width:0}
+.chip b{font-weight:700;flex:none} .chip span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.chip.s{color:var(--tinte);border-color:rgba(98,211,148,.45)} .chip.s b{color:var(--gut)}
+.chip.r{color:var(--tinte)} .chip.r b{color:var(--acht)}
+.chip.n b{color:var(--stumm)}
+.tz .z{font-size:1.7rem;font-weight:600} .tz .z.null{font-weight:500}
+.tz .su{font-size:1.9rem;font-weight:700;color:var(--creme)}
+.tz.summe{flex:none;height:3.8rem;background:var(--flaeche-2);border-bottom:0;border-top:1px solid var(--linie)}
+.tz.summe .su{color:var(--gold);font-size:2.2rem}
+.tz.kommt{color:var(--stumm);background:linear-gradient(90deg,rgba(240,195,90,.10),transparent 60%)}
+.tz.kommt .tag,.tz.kommt .su{color:var(--gold)}
+.tz.demo-z{background:linear-gradient(90deg,rgba(98,211,148,.10),transparent 60%)}
+
+/* ---------- Truhen-Shop ---------- */
+.shop{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2rem;padding:1.2rem}
+.truhe{position:relative;display:flex;flex-direction:column;min-height:0;border:1px solid var(--linie);border-radius:1rem;background:
+  radial-gradient(22rem 14rem at 50% 12%,color-mix(in srgb,var(--tf) 26%,transparent),transparent 70%),var(--flaeche-2);overflow:hidden}
+.truhe::before{content:"";position:absolute;left:0;right:0;top:0;height:.3rem;background:var(--tf)}
+.truhe .bild{flex:1 1 0;min-height:7rem;display:grid;place-items:center;padding:1rem 0 0}
+.truhe .bild svg{height:100%;max-height:13rem;width:auto;filter:drop-shadow(0 1rem 1.6rem rgba(0,0,0,.55))}
+.truhe h3{margin:.6rem 0 0;text-align:center;font:400 2.3rem/1 var(--haus);color:#fff}
+.truhe .preis{display:flex;align-items:baseline;justify-content:center;gap:.6rem;margin-top:.5rem}
+.truhe .preis strong{font-size:4.6rem;line-height:.95;font-weight:700;color:var(--tf)}
+.truhe .preis span{font-size:1.4rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--leise)}
+.truhe .fehlt{height:2rem;text-align:center;font-size:1.4rem;color:var(--stumm);white-space:nowrap}
+.truhe .fehlt b{color:var(--gut);font-weight:600} .truhe .fehlt em{font-style:normal;color:var(--acht)}
+.chancen{margin:.7rem 1.2rem 0;display:grid;gap:.35rem}
+.chancen .cz{display:grid;grid-template-columns:7.6rem minmax(0,1fr) 3.8rem;gap:.8rem;align-items:center;font-size:1.4rem;color:var(--leise)}
+.chancen .cz i{display:block;height:.7rem;border-radius:.35rem;background:var(--sf)}
+.chancen .cz .bahn{height:.7rem;border-radius:.35rem;background:rgba(255,255,255,.07);overflow:hidden}
+.chancen .cz b{text-align:right;font-weight:600;color:var(--tinte)}
+.chancen .cz.spaeter{color:var(--stumm)} .chancen .cz.spaeter b{color:var(--stumm);font-weight:500}
+.truhe .akt{display:grid;gap:.7rem;padding:1rem 1.2rem 1.2rem}
+.truhe .akt .btn{width:100%;height:4.2rem;font-size:1.7rem}
+.aufw{display:flex;align-items:center;gap:.8rem;width:100%;height:3.6rem;padding:0 1rem;border-radius:.7rem;border:1px dashed var(--linie-2);font-size:1.4rem;color:var(--leise);white-space:nowrap;overflow:hidden}
+.aufw:hover{border-color:var(--creme);color:var(--tinte)}
+.aufw .kaestchen{width:1.8rem;height:1.8rem;border-radius:.4rem;border:1px solid var(--linie-2);display:grid;place-items:center;flex:none;font-size:1.4rem;color:transparent}
+.aufw[aria-pressed=true]{border-style:solid;border-color:var(--gut);background:rgba(98,211,148,.10);color:var(--tinte)}
+.aufw[aria-pressed=true] .kaestchen{background:var(--gut);border-color:var(--gut);color:#06120b}
+.aufw[disabled]{opacity:.45;cursor:default} .aufw[disabled]:hover{border-color:var(--linie-2);color:var(--leise)}
+.aufw b{color:var(--creme);font-weight:600} .aufw .sp{flex:1}
+.aufw.leer{border:0;justify-content:center;color:var(--stumm);cursor:default}
+.nurneu.aus{opacity:.32;pointer-events:none}
+
+/* ---------- Teile-Aufwertung ---------- */
+.teile{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1.8rem;align-items:center;padding:1.1rem 1.4rem}
+.teile .gross{text-align:center;min-width:9rem}
+.teile .gross strong{display:block;font-size:5.2rem;line-height:.9;font-weight:700;color:var(--creme)}
+.teile .gross span{font-size:1.2rem;letter-spacing:.16em;text-transform:uppercase;color:var(--leise);font-weight:600}
+.stufen{display:grid;gap:.9rem}
+.stufe{display:grid;grid-template-columns:19rem minmax(0,1fr) 9rem;gap:1.2rem;align-items:center;font-size:1.5rem}
+.stufe .weg{display:flex;align-items:center;gap:.7rem;white-space:nowrap;font-weight:600}
+.stufe .weg i{width:1.3rem;height:1.3rem;border-radius:.3rem;display:inline-block}
+.stufe .bahn{height:1.2rem;border-radius:.6rem;background:var(--flaeche-3);overflow:hidden}
+.stufe .bahn i{display:block;height:100%;border-radius:.6rem;background:linear-gradient(90deg,var(--von),var(--zu))}
+.stufe .st{text-align:right;color:var(--leise);white-space:nowrap} .stufe .st b{color:var(--gut)}
+.teile p{grid-column:1/-1;margin:0;font-size:1.4rem;line-height:1.35;color:var(--stumm)}
+.teile p b{color:var(--creme);font-weight:600}
+
+/* ---------- Lager-Leiste ---------- */
+.plaetze{flex:none;display:grid;grid-template-columns:repeat(16,minmax(0,1fr));grid-auto-rows:6.4rem;gap:.7rem;padding:1rem 1.2rem}
+.platz{min-height:0;min-width:0;border:1px dashed var(--linie);border-radius:.7rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;padding:.3rem;color:var(--stumm);font-size:1.2rem;overflow:hidden}
+.platz.voll{border:1px solid color-mix(in srgb,var(--sf) 55%,transparent);background:color-mix(in srgb,var(--sf) 10%,var(--flaeche-2));color:var(--tinte)}
+.platz svg{width:2.8rem;height:2.8rem;fill:none;stroke:var(--sf);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.platz span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.platz .mat{font-size:2rem;font-weight:700;color:var(--s-material);line-height:1}
+
+/* ---------- Gutscheine und Kalender ---------- */
+.guts{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--linie);border-bottom:1px solid var(--linie)}
+.gut{background:var(--flaeche-1);display:flex;align-items:center;gap:.9rem;padding:.8rem 1.1rem;min-width:0}
+.gut svg{width:3.6rem;height:3rem;flex:none}
+.gut strong{font-size:2.8rem;line-height:1;font-weight:700;color:var(--tf)}
+.gut span{font-size:1.25rem;line-height:1.15;color:var(--leise);font-weight:600}
+.gut.null strong{color:var(--stumm)}
+.kal{flex:1;min-height:0;overflow-y:auto}
+.kz{display:grid;grid-template-columns:3.4rem minmax(0,1fr) auto;gap:1rem;align-items:center;padding:.75rem 1.2rem;border-bottom:1px solid rgba(244,230,196,.06)}
+.kz:last-child{border-bottom:0}
+.kz .ic{width:3.4rem;height:3.4rem;border-radius:.8rem;display:grid;place-items:center;font-size:1.9rem;background:var(--flaeche-2);border:1px solid var(--linie);color:var(--creme)}
+.kz b{display:flex;align-items:center;gap:.6rem;font-size:1.6rem;font-weight:600;color:var(--tinte);white-space:nowrap}
+.kz small{display:block;font-size:1.35rem;line-height:1.25;color:var(--leise)}
+.kz small em{font-style:normal;color:var(--gut);font-weight:600} .kz small u{text-decoration:none;color:var(--acht);font-weight:600}
+.kz .lohn{display:flex;gap:.4rem;align-items:center}
+.kz .lohn i{width:1.5rem;height:1.5rem;border-radius:.35rem;display:inline-block;border:1px solid rgba(0,0,0,.4)}
+.kz .lohn span{font-size:1.3rem;color:var(--stumm);font-weight:600;white-space:nowrap}
+.kz.aus{opacity:.3}
+.ueber{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.45rem}
+.ueber span{display:inline-flex;align-items:center;gap:.5rem;height:2.2rem;padding:0 .7rem;border-radius:.5rem;background:var(--flaeche-2);border:1px solid var(--linie);font-size:1.3rem;color:var(--leise);white-space:nowrap}
+.ueber span b{color:var(--gut);font-weight:700;font-size:1.3rem;display:inline}
+.ueber span.wir{border-color:var(--heim);color:var(--tinte)}
+.ueber span.raus{opacity:.5}
+
+/* ---------- Verlauf ---------- */
+.vl{flex:1;min-height:0;overflow-y:auto}
+.vz{display:grid;grid-template-columns:.4rem 15.5rem minmax(0,1fr) auto;gap:1rem;align-items:center;padding:.45rem 1.2rem .45rem .9rem;border-bottom:1px solid rgba(244,230,196,.06)}
+.vz i{width:.4rem;height:1.9rem;border-radius:.2rem;background:var(--vf,var(--stumm))}
+.vz small{display:block;white-space:nowrap;font-size:1.15rem;letter-spacing:.1em;text-transform:uppercase;font-weight:600;color:var(--stumm)}
+.vz div{font-size:1.5rem;line-height:1.2;color:var(--tinte);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vz strong{font-size:1.6rem;font-weight:700;white-space:nowrap}
+
+/* ---------- Drei Teams ---------- */
+.drei{display:grid;gap:.75rem;padding:1rem 1.2rem}
+.dz{display:grid;grid-template-columns:3.2rem minmax(0,1fr);gap:1rem;align-items:center}
+.dz img{width:3.2rem;height:3.2rem;border-radius:.6rem;object-fit:cover;border:1px solid var(--linie-2)}
+.dz.wir img{border-color:var(--heim)}
+.dz .kopf{display:flex;align-items:baseline;gap:.7rem;white-space:nowrap}
+.dz .kopf b{font-weight:600;font-size:1.6rem} .dz .kopf small{font-size:1.3rem;color:var(--stumm);overflow:hidden;text-overflow:ellipsis}
+.dz .kopf .sp{flex:1}
+.dz .kopf strong{font-size:1.9rem;font-weight:700;color:var(--gold)} .dz .kopf s{text-decoration:none;font-size:1.5rem;color:var(--stumm);font-weight:600}
+.dz .bal{position:relative;height:1.1rem;border-radius:.3rem;background:var(--flaeche-3);overflow:hidden;display:flex;margin-top:.3rem}
+.dz .bal i{display:block;height:100%}
+.dz .bal.alt{height:.5rem;margin-top:.25rem} .dz .bal.alt i{background:var(--stumm)}
+
+/* ---------- Lager-Ansicht, Familien, Phase 2 ---------- */
+.lz{display:grid;grid-template-columns:4.4rem minmax(0,1fr) auto;gap:1.2rem;align-items:center;padding:.8rem 1.4rem;border-bottom:1px solid rgba(244,230,196,.06);width:100%}
+button.lz:hover{background:var(--flaeche-2)} .lz.gew{box-shadow:inset 0 0 0 2px var(--gold);background:rgba(240,195,90,.08)}
+.ico{width:4.4rem;height:4.4rem;border-radius:.9rem;display:grid;place-items:center;background:color-mix(in srgb,var(--sf) 14%,var(--flaeche-2));border:1px solid color-mix(in srgb,var(--sf) 60%,transparent)}
+.ico svg{width:2.8rem;height:2.8rem;fill:none;stroke:var(--sf);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ico.mat{font-size:1.8rem;font-weight:700;color:var(--s-material)}
+.lz b{display:block;font:400 1.9rem/1.15 var(--haus);color:var(--sf,var(--tinte))}
+.lz small{font-size:1.4rem;color:var(--leise)}
+.leerh{padding:2.4rem 2rem;text-align:center;color:var(--stumm);font-size:1.7rem;line-height:1.4}
+.leerh b{color:var(--creme);font-weight:600}
+.affix{font-size:1.6rem;line-height:1.5} .affix b{color:var(--gut);font-weight:600} .affix small{color:var(--stumm);font-size:1.35rem}
+.famg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:1.2rem;padding:1.2rem}
+.fam{border:1px solid var(--linie);border-radius:1rem;background:var(--flaeche-2);padding:1.4rem 1.6rem;display:flex;flex-direction:column;gap:1rem;min-height:0;overflow:hidden}
+.fam header{display:flex;align-items:center;gap:1.2rem}
+.fam h3{margin:0;font:400 2.4rem/1 var(--haus);color:#fff}
+.fam header small{font-size:1.4rem;color:var(--leise)}
+.fam .st4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;flex:1;min-height:0}
+.fam .st4 div{border:1px solid color-mix(in srgb,var(--sf) 45%,transparent);border-radius:.7rem;padding:.6rem .9rem;background:color-mix(in srgb,var(--sf) 7%,transparent);min-width:0}
+.fam .st4 b{display:block;font-size:1.6rem;font-weight:600;color:var(--sf);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fam .st4 small{font-size:1.3rem;color:var(--stumm);white-space:nowrap}
+.banner{flex:none;display:flex;gap:1.2rem;align-items:center;padding:.9rem 1.4rem;border-bottom:1px solid var(--linie);font-size:1.5rem;color:var(--leise);background:linear-gradient(90deg,rgba(172,138,242,.20),transparent)}
+.banner b{color:var(--creme);font-weight:600}
+.sz{display:grid;grid-template-columns:4rem minmax(0,1fr);gap:1rem;align-items:center;padding:.5rem 1.2rem;width:100%;border-bottom:1px solid rgba(244,230,196,.06);flex:1 1 0;min-height:0}
+.sz img{width:4rem;height:4rem;border-radius:.7rem;object-fit:cover;object-position:top}
+.sz b{font:400 1.8rem/1 var(--haus)} .sz small{display:block;font-size:1.3rem;color:var(--stumm)}
+button.sz:hover{background:var(--flaeche-2)} .sz.gew{box-shadow:inset 0 0 0 2px var(--gold);background:rgba(240,195,90,.08)}
+.puppe{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr);gap:1.4rem;padding:1.6rem;align-items:stretch}
+.puppe .mitte{position:relative;border-radius:1.2rem;overflow:hidden;border:1px solid var(--linie-2);min-height:0}
+.puppe .mitte img{width:100%;height:100%;object-fit:cover;object-position:top}
+.puppe .mitte .nm{position:absolute;left:0;right:0;bottom:0;padding:3rem 1.4rem 1.2rem;background:linear-gradient(180deg,transparent,rgba(2,3,5,.92));font:400 3rem/1 var(--haus);color:#fff}
+.puppe .mitte .nm small{display:block;margin-top:.5rem;font:600 1.4rem/1.2 var(--zahl);color:var(--gut)}
+.puppe .seite{display:grid;grid-auto-rows:minmax(0,1fr);gap:1.2rem;min-height:0}
+.slot{display:flex;flex-direction:column;justify-content:center;gap:.5rem;border:1px dashed var(--linie-2);border-radius:1rem;padding:1rem 1.2rem;min-height:0;overflow:hidden;width:100%}
+.slot:hover{border-color:var(--creme)}
+.slot .ort{font-size:1.15rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--stumm)}
+.slot .was{display:flex;align-items:center;gap:1rem}
+.slot .was b{font:400 1.7rem/1.15 var(--haus);color:var(--stumm)}
+.slot .aff{font-size:1.45rem;color:var(--stumm)}
+.slot.an{border:1px solid color-mix(in srgb,var(--sf) 70%,transparent);background:color-mix(in srgb,var(--sf) 10%,var(--flaeche-2))}
+.slot.an .was b{color:var(--sf)} .slot.an .aff{color:var(--gut);font-weight:600}
+.slot .ico{width:3.6rem;height:3.6rem} .slot .ico svg{width:2.3rem;height:2.3rem}
+.kette{display:grid;gap:.7rem;padding:1.4rem}
+.glied{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1rem;align-items:center;padding:.9rem 1.2rem;border-radius:.8rem;border:1px solid var(--linie);background:var(--flaeche-2);font-size:1.6rem}
+.glied small{display:block;font-size:1.35rem;color:var(--stumm);line-height:1.25}
+.glied strong{font-size:2rem;font-weight:700;color:var(--creme);white-space:nowrap}
+.glied.fest{border-color:var(--linie-2)} .glied.neu{border-color:var(--s-episch);background:rgba(172,138,242,.12)} .glied.neu strong{color:var(--gut)}
+.kette .plusz{text-align:center;color:var(--stumm);font-size:1.6rem;line-height:.6}
+.offen{padding:0 1.4rem 1.4rem;font-size:1.5rem;line-height:1.4;color:var(--leise)}
+.offen h4{margin:0 0 .5rem;font:600 1.15rem/1 var(--zahl);letter-spacing:.14em;text-transform:uppercase;color:var(--stumm)}
+.offen ul{margin:0;padding-left:1.8rem} .offen li{margin:.2rem 0}
+
+/* ---------- Truhe offen (Blatt) ---------- */
+#schleier{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:rgba(2,3,5,.78);backdrop-filter:blur(3px)}
+#schleier.an{display:grid}
+.blatt{width:min(118rem,92vw);background:var(--flaeche-1);border:1px solid var(--linie-2);border-radius:1.4rem;box-shadow:0 3rem 8rem rgba(0,0,0,.7);overflow:hidden}
+.blatt .pk{min-height:5.4rem} .blatt .pk h2{font-size:2.4rem}
+.funde{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.4rem;padding:1.8rem}
+.fund{display:flex;flex-direction:column;align-items:center;gap:.8rem;padding:1.8rem 1.6rem 1.6rem;border-radius:1.2rem;border:1px solid color-mix(in srgb,var(--sf) 60%,transparent);
+  background:radial-gradient(26rem 16rem at 50% 0%,color-mix(in srgb,var(--sf) 24%,transparent),transparent 70%),var(--flaeche-2);text-align:center;animation:auf .45s ease both}
+.fund:nth-child(2){animation-delay:.12s} .fund:nth-child(3){animation-delay:.24s}
+@keyframes auf{from{opacity:0;transform:translateY(1.6rem) scale(.96)}to{opacity:1;transform:none}}
+.fund:hover{border-color:var(--sf);box-shadow:0 0 0 2px color-mix(in srgb,var(--sf) 60%,transparent)}
+.fund .ico{width:7rem;height:7rem;border-radius:1.4rem} .fund .ico svg{width:4.4rem;height:4.4rem} .fund .ico.mat{font-size:3rem}
+.fund em{font-style:normal;font-size:1.2rem;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--sf)}
+.fund b{font:400 2.3rem/1.15 var(--haus);color:#fff}
+.fund .affix{min-height:7.4rem}
+.fund .nimm{margin-top:auto;font-size:1.4rem;color:var(--stumm)} .fund .nimm strong{color:var(--creme)}
+.blatt .kf{font-size:1.45rem;padding:1.1rem 1.6rem;white-space:normal}
+#toast{position:fixed;left:50%;bottom:3rem;transform:translate(-50%,2rem);z-index:95;padding:1rem 1.8rem;border-radius:.9rem;background:#020305;border:1px solid var(--gold);color:var(--tinte);font-size:1.7rem;font-weight:600;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}
+#toast.an{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></symbol>
+  <symbol id="i-post" viewBox="0 0 24 24"><path d="M3 6h18v12H3z"/><path d="M3 7l9 6 9-6"/></symbol>
+  <symbol id="i-liste" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+  <symbol id="i-arena" viewBox="0 0 24 24"><path d="M4 20L20 4M14 4h6v6M4 4l16 16M4 10V4h6"/></symbol>
+  <symbol id="i-tab" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-team" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6"/><circle cx="18" cy="9" r="2.5"/><path d="M17 14c3 0 5 2 5 5"/></symbol>
+  <symbol id="i-train" viewBox="0 0 24 24"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></symbol>
+  <symbol id="i-markt" viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></symbol>
+  <symbol id="i-geld" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9c-1-1.5-5-1.5-5 .8 0 2.6 5 1.400 5 4.200 0 2.200-4.200 2.200-5.400.4M12 6v12"/></symbol>
+  <symbol id="i-truhe" viewBox="0 0 24 24"><path d="M3 11V8a4 4 0 014-4h10a4 4 0 014 4v3M3 11h18v8H3zM10 11v3h4v-3"/></symbol>
+  <symbol id="i-ruhm" viewBox="0 0 24 24"><path d="M12 3l2.600 5.600 6.100.700-4.500 4.200 1.200 6-5.400-3-5.400 3 1.200-6L3.300 9.300l6.100-.7z"/></symbol>
+  <symbol id="i-lager" viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v11H3zM3 8l9 5 9-5M12 13v6"/></symbol>
+  <symbol id="i-fam" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-puppe" viewBox="0 0 24 24"><circle cx="12" cy="6" r="3"/><path d="M5 21v-5l3-5h8l3 5v5M9 21v-5M15 21v-5"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h13l-3 4.500 3 4.500H5"/></symbol>
+  <symbol id="i-pokal" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4c0 3 1 5 3.500 5M17 6h3c0 3-1 5-3.500 5M12 14v4M8 21h8M9 18h6"/></symbol>
+  <symbol id="i-auf" viewBox="0 0 24 24"><path d="M12 20V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M3 12l4-4 4 3 3-3 7 5-4 5-4-2-3 2z"/></symbol>
+  <symbol id="i-kal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7"/></symbol>
+  <!-- Familien-Glyphen der echten Seite (AusruestungModern.tsx, GLYPHE) -->
+  <symbol id="g-lederruestung" viewBox="0 0 24 24"><path d="M8 4l-5 3 2 4 3-1v10h8V10l3 1 2-4-5-3c-1 2-2 3-4 3S9 6 8 4z"/></symbol>
+  <symbol id="g-plattenpanzer" viewBox="0 0 24 24"><path d="M6 4h12l2 5-3 2v9H7v-9L4 9z"/><path d="M12 6v14M8 11h8"/></symbol>
+  <symbol id="g-robe" viewBox="0 0 24 24"><path d="M9 3h6l2 6-1 12H8L7 9zM9 9h6"/></symbol>
+  <symbol id="g-handschuhe" viewBox="0 0 24 24"><path d="M8 21v-6L5 12V8l2 1V5l2 1V4l2 1V4l2 1v6l2-1v4l-3 5z"/></symbol>
+  <symbol id="g-schuhe" viewBox="0 0 24 24"><path d="M4 17c0-3 1-5 3-6l2-4h5l1 4c3 0 5 2 5 6v2H4z"/></symbol>
+  <symbol id="g-helm" viewBox="0 0 24 24"><path d="M4 15a8 8 0 0116 0v3H4zM4 15h16M12 7v5"/></symbol>
+  <symbol id="g-umhang" viewBox="0 0 24 24"><path d="M8 3h8l3 7-3 11-4-3-4 3-3-11z"/></symbol>
+  <symbol id="g-amulett" viewBox="0 0 24 24"><path d="M6 3l6 8 6-8"/><circle cx="12" cy="16" r="4"/></symbol>
+  <!-- Truhe als reine SVG-Zeichnung; --tf faerbt sie (Holz, Eisen, Gold) -->
+  <symbol id="truhe" viewBox="0 0 120 100">
+    <path d="M14 46 Q14 14 60 14 Q106 14 106 46 Z" fill="var(--tf)"/>
+    <path d="M14 46 Q14 14 60 14 Q106 14 106 46 Z" fill="url(#glanz)"/>
+    <rect x="14" y="46" width="92" height="42" rx="3" fill="var(--tf)"/>
+    <rect x="14" y="46" width="92" height="42" rx="3" fill="rgba(0,0,0,.28)"/>
+    <rect x="12" y="42" width="96" height="8" rx="2" fill="rgba(0,0,0,.55)"/>
+    <path d="M30 18.500V88M90 18.500V88" stroke="rgba(0,0,0,.5)" stroke-width="7"/>
+    <path d="M30 18.500V88M90 18.500V88" stroke="rgba(255,255,255,.22)" stroke-width="1.500"/>
+    <rect x="52" y="38" width="16" height="20" rx="3" fill="#10141c" stroke="rgba(255,255,255,.4)" stroke-width="1.500"/>
+    <circle cx="60" cy="46" r="2.600" fill="var(--tf)"/><path d="M60 47v6" stroke="var(--tf)" stroke-width="2"/>
+    <rect x="14" y="84" width="92" height="5" rx="2" fill="rgba(0,0,0,.45)"/>
+  </symbol>
+  <linearGradient id="glanz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,255,255,.34)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></linearGradient>
+</svg>
+
+<div class="demo" id="demo"></div>
+<div class="app">
+  <nav class="rail" aria-label="Hauptnavigation">
+    <div class="logo"><img src="../team-logos/D-P.jpg" alt=""></div>
+    <a class="tr" data-tip="Start" href="oly-start-modern-17-11.html"><svg class="i"><use href="#i-home"/></svg></a>
+    <a class="tr" data-tip="Inbox" href="#"><svg class="i"><use href="#i-post"/></svg></a>
+    <a class="tr" data-tip="Einsatzliste" href="einsatzliste-modern-17-11.html"><svg class="i"><use href="#i-liste"/></svg></a>
+    <a class="tr" data-tip="Arena" href="#"><svg class="i"><use href="#i-arena"/></svg></a>
+    <a class="tr" data-tip="Saisonstand" href="#"><svg class="i"><use href="#i-tab"/></svg></a>
+    <a class="tr" data-tip="Kader" href="#"><svg class="i"><use href="#i-team"/></svg></a>
+    <a class="an tr" data-tip="Ausrüstung" href="#"><svg class="i"><use href="#i-truhe"/></svg></a>
+    <a class="tr" data-tip="Training" href="#"><svg class="i"><use href="#i-train"/></svg></a>
+    <a class="tr" data-tip="Transfermarkt" href="#"><svg class="i"><use href="#i-markt"/></svg></a>
+    <span class="luecke"></span>
+    <a class="tr" data-tip="Finanzen" href="finanzen-modern-18-11.html"><svg class="i"><use href="#i-geld"/></svg></a>
+  </nav>
+  <main>
+    <header class="hero">
+      <div class="hk" id="hk"></div>
+      <div class="tabs" id="tabs" role="tablist" aria-label="Bereich"></div>
+      <div class="hr" id="hr"></div>
+    </header>
+    <div class="work" id="work"></div>
+  </main>
+</div>
+<div id="schleier"></div>
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ================= Daten ================= */
+const Q = new URLSearchParams(location.search);
+const TRUHEN = {
+  holz:  { name:"Holztruhe",  ruhm:10, farbe:"var(--holz)",  ch:{material:45,standard:40,selten:13,episch:2},  spaeter:0,  menge:2 },
+  eisen: { name:"Eisentruhe", ruhm:20, farbe:"var(--eisen)", ch:{material:30,standard:28,selten:28,episch:12}, spaeter:2,  menge:2 },
+  gold:  { name:"Goldtruhe",  ruhm:45, farbe:"var(--gold)",  ch:{material:15,standard:10,selten:35,episch:28}, spaeter:12, menge:3 },
+};
+const ARTEN = ["holz","eisen","gold"];
+const AUFWERTEN = { holz:{zu:"eisen",teile:8}, eisen:{zu:"gold",teile:16} };
+const GOLD_ABSTAND = 5, LAGER_PLAETZE = 16;
+const STUFEN = { standard:{label:"Standard",affixe:1,min:2,max:3,zerlegen:1}, selten:{label:"Selten",affixe:2,min:3,max:5,zerlegen:2}, episch:{label:"Episch",affixe:3,min:4,max:6,zerlegen:4}, legendaer:{label:"Legendär",affixe:4,min:5,max:8,zerlegen:8} };
+const ATTR = { power:["Power","des Bären"], health:["Health","des Ochsen"], determination:["Determination","des Dachses"], stamina:["Stamina","des Wolfs"], speed:["Speed","des Falken"], dexterity:["Dexterity","der Katze"],
+  awareness:["Awareness","des Luchses"], intelligence:["Intelligence","der Eule"], will:["Will","des Mönchs"], charisma:["Charisma","des Pfaus"], spirit:["Spirit","des Phönix"], torment:["Torment","des Henkers"] };
+const FAMILIEN = [
+  { id:"lederruestung", name:"Lederrüstung", bev:["dexterity","speed"], mat:"Leder", wort:{standard:"Einfache",selten:"Verstärkte",episch:"Verzierte",legendaer:"Schattenhaut"} },
+  { id:"plattenpanzer", name:"Plattenpanzer", bev:["health","power"], mat:"Eisen", wort:{standard:"Einfacher",selten:"Verstärkter",episch:"Verzierter",legendaer:"Bollwerk"} },
+  { id:"robe", name:"Robe", bev:["intelligence","will"], mat:"Rauchkraut", wort:{standard:"Einfache",selten:"Verstärkte",episch:"Verzierte",legendaer:"Sternenrobe"} },
+  { id:"handschuhe", name:"Handschuhe", bev:["power","dexterity"], mat:"Leder", wort:{standard:"Einfache",selten:"Verstärkte",episch:"Verzierte",legendaer:"Titanenfäuste"} },
+  { id:"schuhe", name:"Schuhe", bev:["speed","stamina"], mat:"Feder", wort:{standard:"Einfache",selten:"Verstärkte",episch:"Verzierte",legendaer:"Siebenmeiler"} },
+  { id:"helm", name:"Helm", bev:["awareness","determination"], mat:"Linse", wort:{standard:"Einfacher",selten:"Verstärkter",episch:"Verzierter",legendaer:"Krone der Wachsamkeit"} },
+  { id:"umhang", name:"Umhang", bev:["charisma","spirit"], mat:"Banner", wort:{standard:"Einfacher",selten:"Verstärkter",episch:"Verzierter",legendaer:"Mantel des Phönix"} },
+  { id:"amulett", name:"Amulett", bev:["will","torment"], mat:"Kristall", wort:{standard:"Einfaches",selten:"Verstärktes",episch:"Verziertes",legendaer:"Herz der Qual"} },
+];
+const MATERIAL = ["Seil","Eisen","Feder","Linse","Rauchkraut","Kristall","Banner","Leder"];
+
+/* Die zehn echten Spieltage von Death Peaches seit Start der Ausruestung. e: [Disziplin, Ergebnis-Kuerzel, Punkte, Erklaerung, Art] */
+const TAGE = [
+  { s:1, n:12, e:[["Mini DM","4.",0,"Vierer-Runde, Platz 4","n"],["Basketball","S",2,"Sieg gegen Stronghold Crusaders (5:3)","s"]] },
+  { s:1, n:13, e:[["Schach","N",0,"Niederlage gegen Dire Legion (4:6)","n"],["TDM","N",0,"Niederlage gegen Dire Legion (0:10)","n"]] },
+  { s:1, n:14, e:[["Battlefield","1.",2,"Vierer-Runde, Platz 1","s"],["Wettessen","N",0,"Niederlage gegen Armageddon Aftermath (0:8)","n"]] },
+  { s:1, n:15, e:[["Staffel","1.",2,"Vierer-Runde, Platz 1","s"],["Time Trial","S",2,"Sieg gegen Vigorous Vikings (10:0)","s"]] },
+  { s:1, n:16, e:[["Tennis","S",2,"Sieg gegen The Chantry (6:4)","s"],["Takeshi","1.",2,"Vierer-Runde, Platz 1, dazu Tagesbester der Liga","s"]], holz:"Takeshi" },
+  { s:1, n:17, e:[["Hockey","S",2,"Sieg gegen Cash Creators (5:3)","s"],["Showcase","S",2,"Sieg gegen Cash Creators (6:4)","s"]] },
+  { s:1, n:18, e:[["Fechten","N",0,"Niederlage gegen Lost Kingdom (3:4)","n"],["Spurt","N",0,"Niederlage gegen Lost Kingdom (1:6)","n"]] },
+  { s:1, n:19, e:[["Gewichtheben","N",0,"Niederlage gegen Mortal Sin (0:8)","n"],["I Spy","N",0,"Niederlage gegen Mortal Sin (6:9)","n"]] },
+  { s:1, n:20, e:[["Climbing","S",2,"Sieg gegen Vigilante Wranglers (10:0)","s"],["Football","N",0,"Niederlage gegen Vigilante Wranglers (2:7)","n"]], eisen:"Platz 3 der Liga 2" },
+  { s:2, n:1,  e:[["Basketball","N",0,"Niederlage gegen Wicked Wizards (3:10)","n"],["Time Trial","N",0,"Niederlage gegen Wicked Wizards (4:5)","n"]] },
+];
+/* ERFUNDEN: drei Demo-Spieltage, damit man die Regel laufen sieht. Disziplinen stimmen mit dem Spielplan der Saison 2. */
+const DEMO_TAGE = [
+  { s:2, n:2, demo:true, fav:1, e:[["Gewichtheben","N",0,"Niederlage gegen Silver Soldiers","n"],["Schach","S",2,"Sieg gegen Silver Soldiers (Erwartung Platz 3, du Platz 15): Favorit geschlagen","s"]] },
+  { s:2, n:3, demo:true, fav:1, e:[["Takeshi","2.",1,"Vierer-Runde, Platz 2, vor einem Favoriten","r"],["Battlefield","3.",0,"Vierer-Runde, Platz 3","n"]] },
+  { s:2, n:4, demo:true, fav:2, e:[["Breaking","S",2,"Sieg gegen Hell Raisers (Erwartung Platz 10): Favorit geschlagen","s"],["Staffel","1.",2,"Vierer-Runde, Platz 1, vor zwei Favoriten","s"]] },
+];
+const KOMMT = [["Gewichtheben","Schach"],["Takeshi","Battlefield"],["Breaking","Staffel"],["TDM","Wettessen"]];
+const ANTRITT = 3;
+/* Drei Teams im selben Zeitraum (10 Spieltage). Punkte echt aus dem Abbild, Favoritensiege aus der Messung des Konzepts. */
+const DREI = [
+  { id:"B-P", name:"Black Panthers", lage:"schwach · Letzter der Liga 1 (Saison 1)", punkte:14, fav:5, saison:[26,95] },
+  { id:"D-P", name:"Death Peaches", lage:"dein Team · Platz 3 der Liga 2 (Saison 1)", punkte:18, fav:0, saison:[45,105], wir:true },
+  { id:"G-G", name:"Golden Gladiators", lage:"stark · Meister der Liga 1 (Saison 1)", punkte:25, fav:0, saison:[48,108] },
+];
+/* Ueberflieger Liga 1, Saison 2 nach Spieltag 1: Erwartung (Vorstandsziel) gegen Tabellenplatz, ohne Platz 1 bis 3. */
+const UEBER = [["Wicked Wizards",4,false],["Natures Wrath",3,false],["Death Peaches",2,true],["Royal Court",1,false],["Undercover Agents",1,false]];
+const KADER = [["Calista","calista"],["Zynara","zynara"],["Akali","akali"],["Brightpaw","brightpaw"],["Emilia","emilia"],["Blood Cook Brutta","blood-cook-brutta"],["Lilithara","lilithara"],["Zyra","zyra"],["Camille","camille"],["Conan","conan"],["Amarie","amarie"]];
+const SLOTS = [
+  { ort:"Kopf", fam:"helm", st:"selten", name:"Verstärkter Helm des Luchses", aff:[["awareness",4],["determination",3]] },
+  { ort:"Körper", fam:"lederruestung", st:"episch", name:"Verzierte Lederrüstung der Katze", aff:[["dexterity",6],["speed",5],["will",4]] },
+  { ort:"Hände", fam:"handschuhe", st:"selten", name:"Verstärkte Handschuhe des Bären", aff:[["power",5],["dexterity",5]] },
+  { ort:"Rücken", fam:"umhang", st:"standard", name:"Einfacher Umhang des Pfaus", aff:[["charisma",3]] },
+  { ort:"Hals", fam:"amulett", st:"standard", name:"Einfaches Amulett des Mönchs", aff:[["will",2]] },
+  { ort:"Füße", fam:"schuhe", st:"selten", name:"Verstärkte Schuhe des Falken", aff:[["speed",4],["stamina",3]] },
+];
+
+/* ================= Zustand ================= */
+const Z = {
+  ansicht: ["ruhm","lager","familien","phase2"].includes(Q.get("ansicht")) ? Q.get("ansicht") : "ruhm",
+  regel: Q.get("regel") === "alt" ? "alt" : "neu",
+  demoTage: 0, ausgegeben: 0, teile: 0, kisten: 0, letztesGold: null,
+  gut: { holz:1, eisen:1, gold:0 }, auf: { holz:false, eisen:false },
+  lager: [], offen: null, sort: { sp:"tag", ab:true }, gew: 0, spieler: 0, slots: [false,true,false,false,false,true], ereignisse: [],
+};
+const neu = () => Z.regel === "neu";
+const tage = () => TAGE.concat(DEMO_TAGE.slice(0, Z.demoTage));
+const punkteVon = (t) => t.e.reduce((a, x) => a + x[2], 0);
+const ruhmVon = (t) => (neu() ? ANTRITT + (t.fav || 0) : 0) + punkteVon(t);
+const verdient = () => tage().reduce((a, t) => a + ruhmVon(t), 0);
+const ruhm = () => verdient() - Z.ausgegeben;
+const gutscheine = () => ({ holz: Z.gut.holz, eisen: neu() ? Z.gut.eisen : 0, gold: Z.gut.gold });
+const spieltagNr = () => TAGE.length + Z.demoTage;
+const tagName = (t, kurz) => kurz ? `Spieltag ${t.n}` : `Saison ${t.s} · Spieltag ${t.n}`;
+
+/* Zufall mit fester Saat: dieselbe Kiste liefert immer dieselben Funde (wie im Spiel). */
+function saat(n){ let a = (n + 1) * 2654435761 >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function wuerfle(art, nr){
+  const z = saat(nr * 7 + ARTEN.indexOf(art) * 131), T = TRUHEN[art], summe = Object.values(T.ch).reduce((a, b) => a + b, 0);
+  const stufe = (ohneMaterial) => { let r = z() * (ohneMaterial ? summe - T.ch.material : summe); for (const [k, v] of Object.entries(T.ch)) { if (ohneMaterial && k === "material") continue; if ((r -= v) < 0) return k; } return "standard"; };
+  const teil = (st) => {
+    const f = FAMILIEN[Math.floor(z() * FAMILIEN.length)], S = STUFEN[st], keys = Object.keys(ATTR), aff = [];
+    const n = Math.max(1, S.affixe - (z() < .3 ? 1 : 0));
+    while (aff.length < n) { const a = z() < .6 ? f.bev[Math.floor(z() * 2)] : keys[Math.floor(z() * keys.length)]; if (!aff.some((x) => x[0] === a)) aff.push([a, S.min + Math.floor(z() * (S.max - S.min + 1))]); }
+    const top = aff.slice().sort((a, b) => b[1] - a[1])[0][0];
+    return { art:"teil", st, fam:f.id, name:`${f.wort[st]} ${f.name} ${ATTR[top][1]}`, aff, id:`k${nr}-${Math.floor(z() * 1e6)}` };
+  };
+  const funde = [0,1,2].map(() => { const st = stufe(false); return st === "material" ? { art:"material", mat:MATERIAL[Math.floor(z() * 8)], anzahl:T.menge } : teil(st); });
+  if (!funde.some((f) => f.art === "teil")) funde[2] = teil(stufe(true));
+  return funde;
+}
+const fundFarbe = (f) => f.art === "teil" ? `var(--s-${f.st})` : "var(--s-material)";
+const fundName = (f) => f.art === "teil" ? f.name : `${f.anzahl}× ${f.mat}`;
+const zerfall = (f) => f.art === "teil" ? STUFEN[f.st].zerlegen : 1;
+const belegt = () => Z.lager.length;
+
+/* ================= Truhen-Logik ================= */
+function status(art){
+  const g = gutscheine()[art], auf = neu() && AUFWERTEN[art] && Z.auf[art] ? AUFWERTEN[art] : null, ziel = auf ? auf.zu : art;
+  const r = { art, ziel, auf, moeglich:true, zahlt: g > 0 ? "gutschein" : "ruhm", fehlt:0, grund:"" };
+  if (g === 0 && ruhm() < TRUHEN[art].ruhm) { r.moeglich = false; r.fehlt = TRUHEN[art].ruhm - ruhm(); r.grund = "ruhm"; }
+  const goldFuerRuhm = (art === "gold" && g === 0) || ziel === "gold" && art !== "gold";
+  if (r.moeglich && goldFuerRuhm && Z.letztesGold !== null && spieltagNr() - Z.letztesGold < GOLD_ABSTAND) { r.moeglich = false; r.grund = "abstand"; r.noch = GOLD_ABSTAND - (spieltagNr() - Z.letztesGold); }
+  return r;
+}
+function oeffne(art){
+  const s = status(art); if (!s.moeglich || Z.offen) return;
+  if (s.zahlt === "gutschein") Z.gut[art]--; else Z.ausgegeben += TRUHEN[art].ruhm;
+  if (s.auf) { Z.teile -= s.auf.teile; Z.auf[art] = false; }
+  if (s.ziel === "gold" && (s.zahlt === "ruhm" || s.auf)) Z.letztesGold = spieltagNr();
+  Z.offen = { art:s.ziel, von:art, zahlt:s.zahlt, auf:!!s.auf, funde:wuerfle(s.ziel, Z.kisten) };
+  Z.kisten++;
+  Z.ereignisse.unshift({ wann:jetztLabel(), text:`${TRUHEN[s.ziel].name} geöffnet${s.auf ? ` (aus ${TRUHEN[art].name} aufgewertet, ${s.auf.teile} Teile)` : ""}`, wert: s.zahlt === "gutschein" ? "Gutschein" : `−${TRUHEN[art].ruhm} Ruhm`, farbe:TRUHEN[s.ziel].farbe, minus:s.zahlt !== "gutschein" });
+  zeichne();
+}
+function nimm(i){
+  const k = Z.offen; if (!k) return;
+  let teile = 0, text;
+  if (i === null) { teile = k.funde.reduce((a, f) => a + zerfall(f), 0); text = `Alle drei Funde zerlegt: +${teile} Teile`; }
+  else {
+    const f = k.funde[i];
+    if (f.art === "material") { const st = Z.lager.find((p) => p.art === "material" && p.mat === f.mat); if (st) st.anzahl = Math.min(10, st.anzahl + f.anzahl); else if (belegt() < LAGER_PLAETZE) Z.lager.push({ ...f }); }
+    else if (belegt() < LAGER_PLAETZE) Z.lager.push(f);
+    teile = k.funde.reduce((a, x, j) => a + (j === i ? 0 : zerfall(x)), 0);
+    text = `${fundName(f)} ins Lager, die anderen zwei: +${teile} Teile`;
+    Z.gew = Z.lager.length - 1;
+  }
+  Z.teile += teile; Z.offen = null;
+  Z.ereignisse.unshift({ wann:jetztLabel(), text, wert:`+${teile} Teile`, farbe:"var(--creme)" });
+  zeichne(); toast(text);
+}
+function zerlege(i){ const f = Z.lager[i]; if (!f || f.art !== "teil") return; Z.lager.splice(i, 1); Z.teile += STUFEN[f.st].zerlegen; Z.gew = 0; Z.ereignisse.unshift({ wann:jetztLabel(), text:`${f.name} zerlegt`, wert:`+${STUFEN[f.st].zerlegen} Teile`, farbe:"var(--creme)" }); zeichne(); toast(`${f.name} zerlegt: +${STUFEN[f.st].zerlegen} Teile`); }
+const jetztLabel = () => `Saison 2 · vor Spieltag ${2 + Z.demoTage}`;
+function toast(t){ const el = document.getElementById("toast"); el.textContent = t; el.classList.add("an"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("an"), 2600); }
+
+/* ================= Bausteine ================= */
+const ic = (n) => `<svg class="i"><use href="#i-${n}"/></svg>`;
+const truheSvg = (art) => `<svg viewBox="0 0 120 100" style="--tf:${TRUHEN[art].farbe}" aria-hidden="true"><use href="#truhe"/></svg>`;
+const ico = (f) => f.art === "teil" ? `<span class="ico" style="--sf:${fundFarbe(f)}"><svg><use href="#g-${f.fam}"/></svg></span>` : `<span class="ico mat" style="--sf:var(--s-material)">${f.mat.slice(0, 2)}</span>`;
+const affixe = (aff) => `<div class="affix">${aff.map(([a, w]) => `<div><b>+${w}</b> ${ATTR[a][0]}</div>`).join("")}</div>`;
+
+function zeichneDemo(){
+  document.getElementById("demo").innerHTML = `<b>Mockup</b>
+    <button data-regel="neu" aria-pressed="${neu()}">Regel 2 (neu)</button><button data-regel="alt" aria-pressed="${!neu()}">Heute (alte Regel)</button><i></i>
+    <button data-demo="tag" ${Z.demoTage >= DEMO_TAGE.length || !neu() ? "disabled" : ""}>Spieltag ${2 + Z.demoTage} buchen (erfunden)</button>
+    <button data-demo="teile" ${neu() ? "" : "disabled"}>+8 Teile</button>
+    <button data-demo="neu">Zurücksetzen</button>
+    <span class="welle">Zahlen: echter Spielstand Death Peaches, 10 gewertete Spieltage · Funde und Demo-Spieltage erfunden</span>`;
+}
+function zeichneKopf(){
+  const g = gutscheine(), gs = g.holz + g.eisen + g.gold;
+  document.getElementById("hk").innerHTML = `<div class="crest"><img src="../team-logos/D-P.jpg" alt="Death Peaches"></div>
+    <div><div class="dach">Kader · Ausrüstung · Saison 2 · Spieltag ${Math.min(20, 2 + Z.demoTage)} von 20</div><h1>Ausrüstung</h1>
+    <div class="sub">Death Peaches · <b>${neu() ? "Ruhm-Regel 2" : "Regel von heute"}</b></div></div>`;
+  const tab = (id, eyebrow, titel, symbol, wert, note, mein, fl) => `<button style="flex-grow:${fl || 1}" class="dtab${Z.ansicht === id ? " an" : ""}" role="tab" aria-selected="${Z.ansicht === id}" data-ansicht="${id}">
+    <span class="ic">${ic(symbol)}</span><span><em>${eyebrow}</em><b>${titel}</b></span><span class="erw"><strong class="t">${wert}</strong><span>${note}</span></span>${mein ? `<span class="mein">${mein}</span>` : ""}</button>`;
+  document.getElementById("tabs").innerHTML =
+    tab("ruhm", "Konto und Shop", "Ruhm und Truhen", "ruhm", ruhm(), "Ruhm", null, 1.3) +
+    tab("lager", "Besitz", "Lager", "lager", belegt(), `von ${LAGER_PLAETZE} · ${Z.teile} Teile`) +
+    tab("familien", "Katalog", "Familien", "fam", "8 × 4", "Stufen") +
+    tab("phase2", "Phase 2", "Ausrüsten", "puppe", "On-top", "Wirkung", "AUSBLICK");
+  document.getElementById("hr").innerHTML = "";
+}
+
+/* ---------- Ansicht: Ruhm und Truhen ---------- */
+function panKonto(){
+  const T = tage(), ant = neu() ? T.length * ANTRITT : 0, pkt = T.reduce((a, t) => a + punkteVon(t), 0), fav = neu() ? T.reduce((a, t) => a + (t.fav || 0), 0) : 0, v = ant + pkt + fav;
+  const heute = TAGE.reduce((a, t) => a + punkteVon(t), 0);
+  const br = (x) => `${(x / Math.max(1, v) * 100).toFixed(1)}%`;
+  return `<section class="pan fest" aria-label="Ruhm-Konto">
+    <div class="pk"><h2>Ruhm-Konto</h2><span class="hin">woher dein Ruhm kommt</span><span class="sp"></span>${neu() ? `<span class="marke neu">Regel 2</span>` : `<span class="marke leer">heute</span>`}</div>
+    <div class="konto">
+      <div class="gross"><strong class="t">${ruhm()}</strong><span>Ruhm auf dem Konto</span></div>
+      <div class="verg">
+        ${neu() ? `In ${T.length} Spieltagen <strong class="t">${v}</strong> Ruhm verdient${Z.ausgegeben ? `, <b>${Z.ausgegeben}</b> ausgegeben` : ""}.<br>Nach der heutigen Regel wären es <b>${pkt}</b>: <span class="plus">+${v - pkt} mehr</span> aus denselben Spielen.`
+          : `In ${T.length} Spieltagen <strong class="t">${v}</strong> Ruhm verdient.<br>Mit Regel 2 wären es aus denselben Spielen <b>${TAGE.length * ANTRITT + heute}</b>.`}
+        <div class="stapel" role="img" aria-label="Ruhm nach Herkunft"><i style="width:${br(ant)};background:var(--q-antritt)"></i><i style="width:${br(pkt)};background:var(--q-punkte)"></i><i style="width:${br(fav)};background:var(--q-favorit)"></i></div>
+      </div>
+    </div>
+    <div class="quellen">
+      <div class="quelle${neu() ? "" : " aus"}"><div class="kopf"><i style="background:var(--q-antritt)"></i><b>Antritt</b><strong class="t">${ant}</strong></div><small>${neu() ? `+${ANTRITT} je Spieltag, auch bei null Punkten` : "gibt es heute nicht"}</small></div>
+      <div class="quelle"><div class="kopf"><i style="background:var(--q-punkte)"></i><b>Duellpunkte</b><strong class="t">${pkt}</strong></div><small>1 je Punkt: Sieg 2, Remis 1</small></div>
+      <div class="quelle${neu() ? "" : " aus"}"><div class="kopf"><i style="background:var(--q-favorit)"></i><b>Favoritensieg</b><strong class="t">${fav}</strong></div><small>${neu() ? "+1, wenn der Gegner 4 Plätze besser erwartet war" : "gibt es heute nicht"}</small></div>
+    </div></section>`;
+}
+function panBilanz(){
+  const T = tage().map((t, i) => ({ t, i, ant: neu() ? ANTRITT : 0, pkt: punkteVon(t), fav: neu() ? (t.fav || 0) : 0, su: ruhmVon(t) }));
+  const wert = { tag:(x) => x.i, ant:(x) => x.ant, pkt:(x) => x.pkt, fav:(x) => x.fav, su:(x) => x.su }[Z.sort.sp];
+  T.sort((a, b) => (wert(a) - wert(b)) * (Z.sort.ab ? -1 : 1) || b.i - a.i);
+  const kopf = (sp, label, kl) => `<button class="${kl || ""}${Z.sort.sp === sp ? " an" : ""}" data-sort="${sp}">${label}${Z.sort.sp === sp ? (Z.sort.ab ? " ▾" : " ▴") : ""}</button>`;
+  const chip = (e) => `<span class="chip ${e[4]} to tll" data-tip="${e[3]}"><span>${e[0]}</span><b>${e[1]}</b></span>`;
+  const null0 = (n, plus) => n ? `<span class="z t">${plus ? "+" : ""}${n}</span>` : `<span class="z null t">0</span>`;
+  const k = KOMMT[Z.demoTage];
+  const kommt = Z.demoTage < DEMO_TAGE.length + 1 && Z.sort.sp === "tag" && Z.sort.ab ? `<div class="tz kommt"><span class="tag"><small>Saison 2 · kommt</small>Spieltag ${2 + Z.demoTage}</span>
+      <span class="dis"><span class="chip"><span>${k[0]}</span></span><span class="chip"><span>${k[1]}</span></span></span>
+      <span class="z t">${neu() ? "+3" : "–"}</span><span class="z null">?</span><span class="z null">${neu() ? "?" : "–"}</span><span class="su t">${neu() ? "≥ 3" : "?"}</span></div>` : "";
+  const sum = T.reduce((a, x) => ({ ant:a.ant + x.ant, pkt:a.pkt + x.pkt, fav:a.fav + x.fav, su:a.su + x.su }), { ant:0, pkt:0, fav:0, su:0 });
+  return `<section class="pan rest bil" aria-label="Ruhm je Spieltag">
+    <div class="pk"><h2>Ruhm je Spieltag</h2><span class="hin">${T.length} gewertete Spieltage seit Start der Ausrüstung</span></div>
+    <div class="tl">
+      <div class="th">${kopf("tag", "Spieltag", "li")}<span class="li">Disziplinen</span>${kopf("ant", "Antritt")}${kopf("pkt", "Punkte")}${kopf("fav", "Favorit")}${kopf("su", "Ruhm")}</div>
+      ${kommt}
+      ${T.map((x) => `<div class="tz${x.t.demo ? " demo-z" : ""}"><span class="tag"><small>Saison ${x.t.s}${x.t.demo ? " · Demo" : ""}</small>${tagName(x.t, true)}</span>
+        <span class="dis">${x.t.e.map(chip).join("")}</span>${neu() ? null0(x.ant, true) : `<span class="z null">–</span>`}${null0(x.pkt, true)}${neu() ? null0(x.fav, true) : `<span class="z null">–</span>`}<span class="su t">+${x.su}</span></div>`).join("")}
+      <div class="tz summe"><span class="tag">Summe</span><span class="dis"></span><span class="z t">${neu() ? sum.ant : "–"}</span><span class="z t">${sum.pkt}</span><span class="z t">${neu() ? sum.fav : "–"}</span><span class="su t">${sum.su}</span></div>
+    </div>
+    <div class="kf"><span><i class="q" style="background:var(--gut)"></i><b>S</b> Sieg</span><span><b>N</b> Niederlage</span><span><b>1.</b> Platz in der Vierer-Runde</span><span class="sp"></span><span>Spalten zum Sortieren anklicken</span></div>
+  </section>`;
+}
+function panShop(){
+  const g = gutscheine();
+  const karte = (art) => {
+    const T = TRUHEN[art], s = status(art), a = AUFWERTEN[art];
+    const cz = (k, label) => `<div class="cz"><span>${label}</span><span class="bahn"><i style="width:${T.ch[k]}%;--sf:var(--s-${k})"></i></span><b class="t">${T.ch[k]} %</b></div>`;
+    const info = g[art] > 0 ? `<b>${g[art]} Gutschein${g[art] > 1 ? "e" : ""}</b> liegt bereit`
+      : s.grund === "ruhm" ? `noch <em>${s.fehlt} Ruhm</em>${neu() ? `, sicher in ${Math.ceil(s.fehlt / ANTRITT)} Spieltag${Math.ceil(s.fehlt / ANTRITT) > 1 ? "en" : ""}` : ""}`
+      : s.grund === "abstand" ? `Gold für Ruhm wieder in <em>${s.noch} Spieltagen</em>` : `<b>reicht</b>: du hast ${ruhm()} Ruhm`;
+    const knopf = s.zahlt === "gutschein" ? `Gutschein einlösen${s.auf ? ` + ${s.auf.teile} Teile` : ""}` : `Für ${T.ruhm} Ruhm${s.auf ? ` + ${s.auf.teile} Teile` : ""} öffnen`;
+    const auf = a ? `<button class="aufw nurneu${neu() ? "" : " aus"}" data-auf="${art}" aria-pressed="${Z.auf[art]}" ${Z.teile < a.teile ? "disabled" : ""}>
+        <span class="kaestchen">✓</span><span>Aufwerten zu <b>${TRUHEN[a.zu].name.replace("truhe", "")}</b></span><span class="sp"></span><span class="t">${Math.min(Z.teile, a.teile)} / ${a.teile} Teile</span></button>`
+      : `<span class="aufw leer">für Ruhm alle ${GOLD_ABSTAND} Spieltage</span>`;
+    return `<article class="truhe" style="--tf:${T.farbe}">
+      <div class="bild">${truheSvg(s.auf ? s.ziel : art)}</div>
+      <h3>${T.name}</h3>
+      <div class="preis"><strong class="t">${T.ruhm}</strong><span>Ruhm</span></div>
+      <div class="fehlt">${info}</div>
+      <div class="chancen">${cz("material", "Material")}${cz("standard", "Standard")}${cz("selten", "Selten")}${cz("episch", "Episch")}
+</div>
+      <div class="akt">${auf}<button class="btn ja" data-oeffne="${art}" ${s.moeglich ? "" : "disabled"}>${knopf}</button></div>
+    </article>`;
+  };
+  return `<section class="pan rest" aria-label="Truhen-Shop">
+    <div class="pk"><h2>Truhen</h2><span class="hin">drei Funde, einer bleibt · Chance je Fund${neu() ? " · Episch fällt ab sofort, Legendär später" : " · Episch fällt heute noch nicht"}</span><span class="sp"></span><span class="marke gold">nur für Ruhm · nie für Geld</span></div>
+    <div class="shop">${ARTEN.map(karte).join("")}</div>
+  </section>`;
+}
+function panTeile(){
+  const st = (von, zu, n) => `<div class="stufe"><span class="weg"><i style="background:${TRUHEN[von].farbe}"></i>${TRUHEN[von].name.replace("truhe", "")} <span class="null">wird</span> <i style="background:${TRUHEN[zu].farbe}"></i>${TRUHEN[zu].name.replace("truhe", "")}</span>
+    <span class="bahn"><i style="width:${Math.min(100, Z.teile / n * 100)}%;--von:${TRUHEN[von].farbe};--zu:${TRUHEN[zu].farbe}"></i></span>
+    <span class="st t">${Z.teile >= n ? `<b>bereit</b> · ${n} Teile` : `${Z.teile} von ${n} Teilen`}</span></div>`;
+  return `<section class="pan fest nurneu${neu() ? "" : " aus"}" aria-label="Teile">
+    <div class="pk"><h2>Teile: Truhe aufwerten</h2><span class="hin">erste Verwendung der Teile</span><span class="sp"></span><span class="marke neu">neu</span></div>
+    <div class="teile"><div class="gross"><strong class="t">${Z.teile}</strong><span>Teile</span></div>
+      <div class="stufen">${st("holz", "eisen", 8)}${st("eisen", "gold", 16)}</div>
+      <p>Teile kommen aus den zwei Funden, die du nicht nimmst (<b>1 bis 4</b> je Fund), und vom Zerlegen. Beim Öffnen dazuzahlen: bessere Truhe zum Preis der kleineren.</p></div>
+  </section>`;
+}
+function panLagerLeiste(){
+  const pl = Array.from({ length: LAGER_PLAETZE }, (_, i) => Z.lager[i]);
+  return `<section class="pan fest" aria-label="Lager">
+    <div class="pk"><h2>Lager · ${belegt()} von ${LAGER_PLAETZE}</h2><span class="hin">${belegt() ? "anklicken für Details" : "noch leer: Death Peaches hat bisher keine Truhe geöffnet"}</span><span class="sp"></span><button class="btn klein" data-ansicht="lager">Zum Lager</button></div>
+    <div class="plaetze">${pl.map((f, i) => !f ? `<div class="platz"></div>` : f.art === "teil"
+      ? `<button class="platz voll" style="--sf:${fundFarbe(f)}" data-lager="${i}"><svg><use href="#g-${f.fam}"/></svg></button>`
+      : `<button class="platz voll" style="--sf:var(--s-material)" data-lager="${i}"><span class="mat">×${f.anzahl}</span><span>${f.mat.slice(0, 5)}</span></button>`).join("")}</div>
+  </section>`;
+}
+function panGutscheine(){
+  const g = gutscheine();
+  const gut = (art, text) => `<div class="gut${g[art] ? "" : " null"}" style="--tf:${TRUHEN[art].farbe}">${truheSvg(art)}<strong class="t">${g[art]}</strong><span>${text}</span></div>`;
+  const lohn = (...a) => `<span class="lohn">${a.map((x) => typeof x === "string" && TRUHEN[x] ? `<i style="background:${TRUHEN[x].farbe}" title="${TRUHEN[x].name}"></i>` : `<span>${x}</span>`).join("")}</span>`;
+  const z = (icon, titel, text, l, marke, kl) => `<div class="kz ${kl || ""}"><span class="ic">${ic(icon)}</span><div><b>${titel}${marke ? ` <span class="marke ${marke[1]}">${marke[0]}</span>` : ""}</b><small>${text}</small></div>${l}</div>`;
+  const ueber = `<div class="ueber">${UEBER.map(([n, p, wir], i) => `<span class="${wir ? "wir" : ""}${i > 2 ? " raus" : ""}">${i + 1}. ${n} <b>+${p}</b></span>`).slice(0, 3).join("")}</div>`;
+  const zeilen = neu() ? [
+    z("flag", "Halbzeit und Saisonende · je Liga", `Platz 1 Gold, Platz 2 und 3 Eisen. Du: <u>Platz 13 von 16</u>, Halbzeit in ${9 - Z.demoTage} Spieltagen.`, lohn("gold", "eisen", "eisen")),
+    z("auf", "Überflieger · Halbzeit und Saisonende", `Die 3 Teams je Liga mit dem größten Plus zur Erwartung. Du: erwartet 15., aktuell 13., <em>derzeit dabei</em>.${ueber}`, lohn("eisen", "× 3"), ["neu", "neu"]),
+    z("pokal", "Saison-Award", "Jeder der 12 Awards bringt dem Team des Gewinners eine Eisentruhe, höchstens eine je Team.", lohn("eisen"), ["neu", "neu"]),
+    z("hand", "Sponsorentermin · 2 je Saison", "Neue Antwort: Eisentruhe statt 1,5 C. Kein Kauf, der Sponsor zahlt in Ware.", lohn("eisen"), ["neu", "neu"]),
+    z("ruhm", "Tagesbester einer Disziplin", "Bester der Liga in einer Disziplin des Spieltags, höchstens einer je Spieltag.", lohn("holz")),
+  ] : [
+    z("flag", "Halbzeit und Saisonende", "Gold für die besten drei von allen 32 Teams, beide Ligen gemischt: 6 Goldtruhen je Saison für die ganze Welt.", lohn("gold", "gold", "gold")),
+    z("ruhm", "„Erster Disziplinsieg“", "Gebucht wird in Wahrheit der Tagesbeste der Liga. Neun Siege brachten Death Peaches einen Gutschein.", lohn("holz")),
+    z("auf", "Überflieger", "gibt es heute nicht", lohn("–"), null, "aus"),
+    z("pokal", "Saison-Award", "gibt es heute nicht", lohn("–"), null, "aus"),
+    z("hand", "Sponsorentermin", "heute nur Geld", lohn("–"), null, "aus"),
+  ];
+  return `<section class="pan fest" aria-label="Gutscheine">
+    <div class="pk"><h2>Gutscheine</h2><span class="hin">Truhen, die du dir erspielst</span></div>
+    <div class="guts">${gut("holz", "Holz<br>Tagesbester Takeshi")}${gut("eisen", neu() ? "Eisen<br>Platz 3, Saison 1" : "Eisen<br>heute nicht vergeben")}${gut("gold", "Gold<br>Platz 1 der Liga")}</div>
+    <div class="kal">${zeilen.join("")}</div>
+  </section>`;
+}
+function verlaufZeilen(){
+  const z = [];
+  tage().forEach((t) => {
+    const p = punkteVon(t), teile = [neu() ? `Antritt ${ANTRITT}` : null, p ? `Punkte ${p}` : (neu() ? null : "keine Punkte"), neu() && t.fav ? `Favorit ${t.fav}` : null].filter(Boolean).join(" · ");
+    if (ruhmVon(t) || neu()) z.push({ wann:tagName(t), text:teile, wert:`+${ruhmVon(t)} Ruhm`, farbe:"var(--gold)" });
+    if (t.holz) z.push({ wann:tagName(t), text:`Holz-Gutschein: Tagesbester in ${t.holz}`, wert:"Gutschein", farbe:"var(--holz)" });
+    if (t.eisen && neu()) z.push({ wann:"Saison 1 · Saisonende", text:`Eisen-Gutschein: ${t.eisen}`, wert:"Gutschein", farbe:"var(--eisen)" });
+  });
+  return Z.ereignisse.concat(z.reverse());
+}
+function panVerlauf(){
+  const v = verlaufZeilen();
+  return `<section class="pan rest" aria-label="Verlauf">
+    <div class="pk"><h2>Verlauf</h2><span class="hin">Spieltage beim Namen, das Neueste oben</span></div>
+    <div class="vl">${v.map((e) => `<div class="vz" style="--vf:${e.farbe}"><i></i><small>${e.wann}</small><div>${e.text}</div><strong class="t ${e.minus ? "minus" : ""}" style="${e.minus ? "" : `color:${e.farbe}`}">${e.wert}</strong></div>`).join("")}</div>
+  </section>`;
+}
+function panDrei(){
+  const max = 60;
+  const z = (d) => { const ant = TAGE.length * ANTRITT, n = ant + d.punkte + d.fav, w = (x) => `${x / max * 100}%`;
+    return `<div class="dz${d.wir ? " wir" : ""}" data-tip="Ganze Saison 1 nachgerechnet: ${d.saison[0]} Ruhm heute, ${d.saison[1]} mit Regel 2" ><img src="../team-logos/${d.id}.jpg" alt="">
+      <div><div class="kopf"><b>${d.name}</b><small>${d.lage}</small><span class="sp"></span><s class="t">${d.punkte}</s><span class="null">wird</span><strong class="t">${n}</strong></div>
+      <div class="bal"><i style="width:${w(ant)};background:var(--q-antritt)"></i><i style="width:${w(d.punkte)};background:var(--q-punkte)"></i><i style="width:${w(d.fav)};background:var(--q-favorit)"></i></div>
+      <div class="bal alt"><i style="width:${w(d.punkte)}"></i></div></div></div>`; };
+  return `<section class="pan fest" aria-label="Drei Teams im Vergleich">
+    <div class="pk"><h2>Drei Teams, dieselben 10 Spieltage</h2><span class="sp"></span><span class="hin">heute · Regel 2</span></div>
+    <div class="drei to">${DREI.map(z).join("")}</div>
+    <div class="kf"><span><i class="q" style="background:var(--q-antritt)"></i>Antritt</span><span><i class="q" style="background:var(--q-punkte)"></i>Punkte</span><span><i class="q" style="background:var(--q-favorit)"></i>Favorit</span><span class="sp"></span><span>stark zu schwach: <b>1,8</b> wird <b>1,1</b></span></div>
+  </section>`;
+}
+
+/* ---------- Ansicht: Lager ---------- */
+function ansichtLager(){
+  const f = Z.lager[Z.gew] || Z.lager[0] || null;
+  const liste = Z.lager.length ? Z.lager.map((x, i) => `<button class="lz${x === f ? " gew" : ""}" data-lager="${i}" style="--sf:${fundFarbe(x)}">${ico(x)}<span><b>${fundName(x)}</b><small>${x.art === "teil" ? x.aff.map(([a, w]) => `+${w} ${ATTR[a][0]}`).join(" · ") : `Stapel ${x.anzahl} von 10 · ein Lagerplatz`}</small></span><span class="marke" style="--pc:${fundFarbe(x)}">${x.art === "teil" ? STUFEN[x.st].label : "Material"}</span></button>`).join("")
+    : `<div class="leerh">Das Lager ist leer.<br><b>Death Peaches hat in zehn Spieltagen keine Truhe geöffnet</b>: 18 Ruhm und ein Holz-Gutschein lagen ungenutzt.<br>Mit Regel 2 reichen 48 Ruhm für zwei Eisentruhen oder eine Goldtruhe.<br><br><button class="btn ja" data-ansicht="ruhm">Zu den Truhen</button></div>`;
+  const detail = f ? (f.art === "teil" ? `<div class="kb"><div class="lz" style="--sf:${fundFarbe(f)};padding:0 0 1.2rem;border:0">${ico(f)}<span><b>${f.name}</b><small>${STUFEN[f.st].label} · ${FAMILIEN.find((x) => x.id === f.fam).name}</small></span></div>${affixe(f.aff)}
+      <p style="color:var(--stumm);font-size:1.45rem;line-height:1.4">Noch ohne Wirkung: Ausrüsten am Spieler kommt mit Phase 2 (Reiter „Ausrüsten“).</p>
+      <button class="btn" data-zerlege="${Z.lager.indexOf(f)}">Zerlegen: +${STUFEN[f.st].zerlegen} Teil${STUFEN[f.st].zerlegen > 1 ? "e" : ""}</button></div>`
+      : `<div class="kb"><div class="lz" style="--sf:var(--s-material);padding:0 0 1.2rem;border:0">${ico(f)}<span><b>${f.mat}</b><small>Material · Stapel ${f.anzahl} von 10</small></span></div><p style="color:var(--stumm);font-size:1.45rem;line-height:1.4">Material braucht später die Schmiede. Der elfte Fund derselben Sorte wird zu einem Teil.</p></div>`)
+    : `<div class="leerh">Wähle links einen Gegenstand.</div>`;
+  return `<section class="pan"><div class="pk"><h2>Lager · ${belegt()} von ${LAGER_PLAETZE}</h2><span class="hin">${LAGER_PLAETZE - belegt()} Plätze frei · Teile zählen nicht als Platz</span><span class="sp"></span><span class="hin">${Z.teile} Teile</span></div><div class="tl">${liste}</div>
+      <div class="kf"><span>Ein Lager für alles: Materialien stapeln bis 10</span><span class="sp"></span><span>bleibt wie heute</span></div></section>
+    <section class="pan"><div class="pk"><h2>Gegenstand</h2></div>${detail}</section>`;
+}
+/* ---------- Ansicht: Familien ---------- */
+function ansichtFamilien(){
+  return `<section class="pan"><div class="pk"><h2>Die acht Familien</h2><span class="hin">bleibt wie heute · neu: Episch fällt jetzt aus Truhen, Legendär folgt mit den Effekten</span></div>
+    <div class="famg">${FAMILIEN.map((f) => `<article class="fam"><header><span class="ico" style="--sf:var(--creme)"><svg><use href="#g-${f.id}"/></svg></span><div><h3>${f.name}</h3><small>bevorzugt ${ATTR[f.bev[0]][0]} und ${ATTR[f.bev[1]][0]} · Material ${f.mat}</small></div></header>
+      <div class="st4">${Object.keys(STUFEN).map((s) => `<div style="--sf:var(--s-${s})"><b>${f.wort[s]}</b><small>${s === "legendaer" ? "noch nicht in Truhen" : `${STUFEN[s].label} · ${STUFEN[s].affixe} Affix${STUFEN[s].affixe > 1 ? "e" : ""} · +${STUFEN[s].min} bis +${STUFEN[s].max}`}</small></div>`).join("")}</div></article>`).join("")}</div>
+    <div class="kf"><span>Bevorzugt heißt: 60 % der Affixe fallen auf diese zwei Attribute, 40 % auf die übrigen zehn</span></div></section>`;
+}
+/* ---------- Ansicht: Phase 2 (Ausblick) ---------- */
+function ansichtPhase2(){
+  const sp = KADER[Z.spieler], an = SLOTS.filter((_, i) => Z.slots[i]), sum = {};
+  an.forEach((s) => s.aff.forEach(([a, w]) => { sum[a] = (sum[a] || 0) + w; }));
+  const sumText = Object.entries(sum).sort((a, b) => b[1] - a[1]).map(([a, w]) => `+${w} ${ATTR[a][0]}`).join(" · ") || "nichts angelegt";
+  const slot = (i) => { const s = SLOTS[i]; return `<button class="slot${Z.slots[i] ? " an" : ""}" data-slot="${i}" style="--sf:var(--s-${s.st})"><span class="ort">${s.ort} · ${Z.slots[i] ? "angelegt" : "frei, anklicken"}</span>
+    <span class="was"><span class="ico" style="--sf:${Z.slots[i] ? `var(--s-${s.st})` : "var(--stumm)"}"><svg><use href="#g-${s.fam}"/></svg></span><b>${s.name}</b></span>
+    <span class="aff">${s.aff.map(([a, w]) => `+${w} ${ATTR[a][0]}`).join(" · ")}</span></button>`; };
+  return `<section class="pan"><div class="pk"><h2>Kader</h2><span class="hin">Death Peaches</span></div>
+      <div class="tl">${KADER.map(([n, slug], i) => `<button class="sz${i === Z.spieler ? " gew" : ""}" data-spieler="${i}"><img src="../portraits/${slug}.jpg" alt=""><span><b>${n}</b><small>${i === Z.spieler ? `${an.length} von 6 Plätzen belegt` : "nichts angelegt"}</small></span></button>`).join("")}</div></section>
+    <section class="pan"><div class="banner"><span class="marke aus">Ausblick</span><span><b>Phase 2 folgt direkt nach dem Ruhm-Umbau.</b> Diese Ansicht ist eine Skizze: Plätze, Namen und Zahlen sind Beispiele, gebaut wird sie erst nach eigenem Mockup.</span></div>
+      <div class="puppe"><div class="seite">${slot(0)}${slot(1)}${slot(2)}</div>
+        <div class="mitte"><img src="../portraits/${sp[1]}.jpg" alt="${sp[0]}"><div class="nm">${sp[0]}<small>On-top aus Ausrüstung: ${sumText}</small></div></div>
+        <div class="seite">${slot(3)}${slot(4)}${slot(5)}</div></div>
+      <div class="kf"><span>Platz anklicken: Gegenstand anlegen oder ablegen</span><span class="sp"></span><span>Beispiel-Gegenstände nach dem echten Namensmuster</span></div></section>
+    <section class="pan"><div class="pk"><h2>So soll es wirken</h2><span class="hin">obendrauf, wie Form und Formkarte</span></div>
+      <div class="kb" style="padding:0"><div class="kette">
+        <div class="glied fest"><span>Eignung des Spielers<small>aus der Matrix, bleibt gesperrt. Dagegen wird die Rangtreue gemessen (mindestens 0,75).</small></span><strong>Basis</strong></div>
+        <div class="plusz">+</div>
+        <div class="glied"><span>Form, Moral, Formkarte<small>gibt es schon</small></span><strong>On-top</strong></div>
+        <div class="plusz">+</div>
+        <div class="glied neu"><span>Ausrüstung<small>${sumText}</small></span><strong>On-top · neu</strong></div>
+        <div class="plusz">=</div>
+        <div class="glied fest"><span>Leistung im Spiel<small>Ein schwächerer Spieler mit guter Ausrüstung darf einen stärkeren schlagen.</small></span><strong>gezeigt = gebucht</strong></div>
+      </div>
+      <div class="offen"><h4>Entscheidet erst das Mockup zu Phase 2</h4><ul><li>Wie viele Plätze je Spieler (hier sechs als Beispiel)</li><li>Obergrenze für den Gesamtbonus</li><li>Ob Gegenstände zwischen Spielern wandern dürfen</li><li>Was die KI-Teams anlegen</li></ul></div></div></section>`;
+}
+
+/* ---------- Blatt: Truhe offen ---------- */
+function zeichneBlatt(){
+  const el = document.getElementById("schleier"), k = Z.offen;
+  el.classList.toggle("an", !!k);
+  if (!k) { el.innerHTML = ""; return; }
+  const voll = belegt() >= LAGER_PLAETZE;
+  el.innerHTML = `<div class="blatt" role="dialog" aria-label="${TRUHEN[k.art].name} offen" style="--tf:${TRUHEN[k.art].farbe}">
+    <div class="pk"><svg viewBox="0 0 120 100" style="width:5rem;height:4.2rem;--tf:${TRUHEN[k.art].farbe}"><use href="#truhe"/></svg><h2>${TRUHEN[k.art].name}</h2><span class="hin">${k.auf ? `aufgewertet aus ${TRUHEN[k.von].name} · ` : ""}einen Fund wählen, die anderen zwei zerfallen zu Teilen</span><span class="sp"></span><button class="btn klein" data-nimm="alle">Alle drei zu Teilen</button></div>
+    <div class="funde">${k.funde.map((f, i) => { const rest = k.funde.reduce((a, x, j) => a + (j === i ? 0 : zerfall(x)), 0);
+      return `<button class="fund" data-nimm="${i}" style="--sf:${fundFarbe(f)}" ${voll && f.art === "teil" ? "disabled" : ""}>${ico(f)}<em>${f.art === "teil" ? STUFEN[f.st].label : "Material"}</em><b>${fundName(f)}</b>
+        ${f.art === "teil" ? affixe(f.aff) : `<div class="affix"><small>Stapelt bis 10 je Sorte.<br>Braucht später die Schmiede.</small></div>`}
+        <span class="nimm"><strong>Nehmen</strong> · die anderen bringen +${rest} Teile</span></button>`; }).join("")}</div>
+    <div class="kf"><span>Die Funde stehen fest, sobald die Truhe offen ist: Neuladen ändert nichts.</span><span class="sp"></span><span>Mockup: Funde erfunden, Namen nach dem echten Muster</span></div></div>`;
+}
+
+/* ================= Zeichnen und Klicks ================= */
+function zeichne(){
+  document.body.classList.toggle("still", Q.get("still") === "1");
+  zeichneDemo(); zeichneKopf();
+  const w = document.getElementById("work");
+  w.className = `work ${Z.ansicht}`;
+  w.innerHTML = Z.ansicht === "ruhm" ? `<div class="sp-col">${panKonto()}${panBilanz()}</div><div class="sp-col">${panShop()}${panTeile()}${panLagerLeiste()}</div><div class="sp-col">${panGutscheine()}${panVerlauf()}${panDrei()}</div>`
+    : Z.ansicht === "lager" ? ansichtLager() : Z.ansicht === "familien" ? ansichtFamilien() : ansichtPhase2();
+  zeichneBlatt();
+}
+function zuruecksetzen(){ Object.assign(Z, { demoTage:0, ausgegeben:0, teile:0, kisten:0, letztesGold:null, gut:{ holz:1, eisen:1, gold:0 }, auf:{ holz:false, eisen:false }, lager:[], offen:null, gew:0, ereignisse:[] }); }
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest("button,[data-lager]"); if (!b || b.disabled) return;
+  const d = b.dataset;
+  if (d.regel) { Z.regel = d.regel; zuruecksetzen(); }
+  else if (d.demo === "tag") { Z.demoTage++; const t = DEMO_TAGE[Z.demoTage - 1]; toast(`${tagName(t)} gebucht: +${ruhmVon(t)} Ruhm`); }
+  else if (d.demo === "teile") Z.teile += 8;
+  else if (d.demo === "neu") zuruecksetzen();
+  else if (d.ansicht) Z.ansicht = d.ansicht;
+  else if (d.sort) Z.sort = { sp:d.sort, ab: Z.sort.sp === d.sort ? !Z.sort.ab : true };
+  else if (d.auf) Z.auf[d.auf] = !Z.auf[d.auf];
+  else if (d.oeffne) return oeffne(d.oeffne);
+  else if (d.nimm) return nimm(d.nimm === "alle" ? null : Number(d.nimm));
+  else if (d.lager) { Z.gew = Number(d.lager); Z.ansicht = "lager"; }
+  else if (d.zerlege) return zerlege(Number(d.zerlege));
+  else if (d.spieler) Z.spieler = Number(d.spieler);
+  else if (d.slot) Z.slots[Number(d.slot)] = !Z.slots[Number(d.slot)];
+  else return;
+  zeichne();
+});
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && Z.offen) nimm(null); });
+
+/* URL-Zustaende fuer Aufnahmen */
+Z.demoTage = Math.max(0, Math.min(DEMO_TAGE.length, Number(Q.get("tage")) || 0));
+Z.teile = Math.max(0, Number(Q.get("teile")) || 0);
+if (Q.get("auf") && AUFWERTEN[Q.get("auf")]) Z.auf[Q.get("auf")] = true;
+zeichne();
+if (TRUHEN[Q.get("offen")]) oeffne(Q.get("offen"));
+</script>
+</body>
+</html>
