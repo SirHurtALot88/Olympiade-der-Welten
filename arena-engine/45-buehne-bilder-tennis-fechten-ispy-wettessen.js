@@ -638,7 +638,7 @@
     // Zeilen (Teamname fett + "X am Tisch" klein) in Wirklichkeit bis ~61px hoch, nicht nur
     // 30px. Bei y0=48 ueberlappte die erste Schildzeile sichtbar mit der unteren Kante des
     // Bugs (Sicht-QA 01.10., Crop-Screenshot). y0=66 laesst durchgehend ~5px Luft.
-    const x0=10,y0=66,bw=96,bh=30;
+    const x0=10,bw=96,bh=30, y0=(SEITEN_RAND_L>x0)?Math.min(H*0.45,Math.max(66,SEITEN_UNTEN_L+4)):66; // SEITENRAND (05.12.): unter den linken Kartenstapel
     ctx.fillStyle="rgba(20,10,6,.75)"; ctx.fillRect(x0,y0,bw,bh);
     ctx.strokeStyle="rgba(242,193,78,.6)"; ctx.lineWidth=1; ctx.strokeRect(x0,y0,bw,bh);
     ctx.textAlign="center"; ctx.textBaseline="middle";

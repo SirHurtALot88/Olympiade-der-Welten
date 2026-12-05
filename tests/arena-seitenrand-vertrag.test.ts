@@ -36,6 +36,8 @@ describe("Arena-Seitenrand: Host meldet, Buehnen-Zeichner halten frei", () => {
     ["Gewichtheben (Anzeigetafel rechts)", "arena-engine/45-buehne-bilder-tennis-fechten-ispy-wettessen.js", [/SEITEN_RAND_R>0&&tafelX\+tafelW>W-SEITEN_RAND_R/, /SEITEN_UNTEN_R\+4/]],
     ["Eiskunstlauf (Zwischenstand links)", "arena-engine/46-buehne-bilder-showcase-eis-heben-schach-breaking.js", [/SEITEN_RAND_L>x0/, /SEITEN_UNTEN_L\+4/]],
     ["Eiskunstlauf (Wiederholungs-PIP rechts)", "arena-engine/46-buehne-bilder-showcase-eis-heben-schach-breaking.js", [/SEITEN_RAND_R>10/, /SEITEN_UNTEN_R\+14/]],
+    ["Showcase (Top-3-Tafel links, Applaus-Meter rechts)", "arena-engine/46-buehne-bilder-showcase-eis-heben-schach-breaking.js", [/SEITEN_RAND_L>x0\)\?Math\.min\(H\*0\.55/, /SEITEN_RAND_R>W-mx0/]],
+    ["Wettessen (Menue-Plakette links)", "arena-engine/45-buehne-bilder-tennis-fechten-ispy-wettessen.js", [/SEITEN_RAND_L>x0\)\?Math\.min\(H\*0\.45/]],
   ];
   for (const [name, datei, muster] of zeichner) {
     it(`${name} nutzt den Seitenrand`, () => {
