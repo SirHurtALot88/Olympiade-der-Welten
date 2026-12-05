@@ -6,9 +6,10 @@
  * die Blockzahl ist fuer jedes k die des vollen Kaders. Tabelle im Motor: `DAUER_BLOECKE`
  * (public/mockups/battle-mode.engine.js), hier gespiegelt; ein Waechter-Test vergleicht beide.
  *
- * DREI REGELN: "neu2" (Vorgabe seit 01.12.) = "neu" plus I-Spy (zwei Hallen) und Breaking (Tag-Team: mehr Umlaeufe bei weiter steigender Eskalation, Gauntlet: zwei Ketten,
- * docs/design/dauer-breaking-ispy-01-12.md); "neu" = der Stand vom 30.11. (fuenf Disziplinen; Saisons, die so gestempelt sind, behalten ihn: gebuchte Spieltage
- * bleiben unveraendert, Fingerabdruck `DAUER-NEU`); "alt" = Stand vor dem 30.11. (bit-gleich, Fingerabdruck `DAUER-ALT`).
+ * VIER STUFEN: "neu2" (Vorgabe seit 01.12.) = "neu" plus TDM als Best of 3 Gefechte (docs/design/dauer-tdm-minidm-01-12.md), I-Spy (zwei Hallen) und Breaking (Tag-Team: mehr Umlaeufe
+ * bei weiter steigender Eskalation, Gauntlet: zwei Ketten, docs/design/dauer-breaking-ispy-01-12.md); "neu" = der Stand vom 30.11. (fuenf Buehnen-Disziplinen; Saisons, die so
+ * gestempelt sind, behalten ihn: gebuchte Spieltage bleiben unveraendert, Fingerabdruck `DAUER-NEU`/`TDM-EINZEL`); "alt" = Stand vor dem 30.11. (bit-gleich, `DAUER-ALT`).
+ * Ein Spielstand, der schon "neu" gestempelt ist, behaelt es bis zum naechsten Saisonwechsel (gebuchte Spieltage bleiben); danach "neu2".
  * EIN STEMPEL im Spielstand (`seasonState.dauerRegel`, `{ seasonId, regel }`), gesetzt beim Anlegen eines Spiels und beim Saisonwechsel
  * (`stempleDauerRegel`). Neues Spiel ab Saison 1, laufender Spielstand ab dem NAECHSTEN Saisonwechsel, gebuchte Spieltage behalten ihre
  * Regel. Host, Chromium-Runner und Node-Motor lesen `dauerRegelFuer()` und reichen sie im Kader-Umschlag als `formatByDisciplineId.dauer`.
@@ -24,6 +25,7 @@
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
+import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import dauerWertFaktorJson from "@/data/generated/dauer-wert-faktor.json";
 
 export type DauerRegel = "alt" | "neu" | "neu2";
@@ -64,7 +66,21 @@ export function dauerBetrifft(regel: DauerRegel, d: string | null | undefined): 
 }
 
 /**
- * Vorgabe ohne Schalter: "neu" (Chris 30.11.: 3 bis 5 Minuten, Ziel 4). Die PP-/E1-Anker lesen dazu die gemessenen Wert-Faktoren
+ * Die Disziplinen, die erst ab der Stufe "neu2" (01.12.) eine neue Dauer haben. TDM: Best of 3 Gefechte (Motor `TDM_SERIE`), nur zusammen mit der neuen
+ * Kampf-Regel (die alte Zielwahl rechnet ein Gefecht). Weitere Disziplinen der Stufe "neu2" tragen sich hier ein.
+ */
+export const DAUER_NEU2_DISZIPLINEN = ["tdm"] as const;
+export type DauerNeu2Disziplin = (typeof DAUER_NEU2_DISZIPLINEN)[number];
+export function istDauerNeu2Disziplin(d: string | null | undefined): d is DauerNeu2Disziplin {
+  return !!d && (DAUER_NEU2_DISZIPLINEN as readonly string[]).includes(d);
+}
+/** Eine Disziplin, an der die Dauer-Regel im Umschlag mitreist (Stufe "neu" oder "neu2"). */
+export function hatDauerRegel(d: string | null | undefined): boolean {
+  return istDauerDisziplin(d) || istDauerNeu2Disziplin(d);
+}
+
+/**
+ * Vorgabe ohne Schalter: "neu2" (Chris 30.11./01.12.: 3 bis 5 Minuten, Ziel 4). Die PP-/E1-Anker lesen dazu die gemessenen Wert-Faktoren
  * (`dauerWertFaktor`, data/generated/dauer-wert-faktor.json, Skript scripts/miss-dauer-wert-faktor.mjs).
  */
 export const DAUER_REGEL_VORGABE: DauerRegel = "neu2";
@@ -150,7 +166,15 @@ export function dauerBloeckeFuer(regel: DauerRegel, d: string): readonly number[
  * Wirkt die Dauer-Regel an diesem Spieltag fuer diese Disziplin? Regel "neu" UND (bei Showcase/Speed-Schach) nicht der aeltere Stempel
  * `buehneInhalt` auf "alt" (ein Block gewinnt, wie im Motor).
  */
-export function dauerWirksam(gameState: Parameters<typeof dauerRegelFuer>[0] & Parameters<typeof buehneInhaltFuer>[0], d: string | null | undefined, matchdayId?: string | null): boolean {
+export function dauerWirksam(
+  gameState: Parameters<typeof dauerRegelFuer>[0] & Parameters<typeof buehneInhaltFuer>[0] & Parameters<typeof kampfRegelFuer>[0],
+  d: string | null | undefined,
+  matchdayId?: string | null,
+): boolean {
+  const regel = dauerRegelFuer(gameState, matchdayId);
+  if (regel === "alt") return false;
+  // TDM-Serie: nur in der Stufe "neu2" und mit der neuen Kampf-Regel (die alte Zielwahl rechnet ein Gefecht, wie der Motor `tdmSerieAktiv`).
+  if (istDauerNeu2Disziplin(d)) return regel === "neu2" && kampfRegelFuer(gameState, matchdayId) === "neu";
   if (!istDauerDisziplin(d)) return false;
   if (!dauerBetrifft(dauerRegelFuer(gameState, matchdayId), d)) return false;
   return !(istBuehneInhaltDisziplin(d) && buehneInhaltFuer(gameState, d, matchdayId) === "alt");
@@ -175,7 +199,7 @@ export const DAUER_FAKTOR_SCHLUESSEL = [...DAUER_DISZIPLINEN, "i-spy", "breaking
 
 /** Die Faktoren, mit denen die Anker der alten Blockzahl auf die Blockzahl nach k skaliert werden; `null` = nichts zu skalieren. */
 export function dauerWertFaktor(d: string, k: number | null | undefined): DauerWertFaktor | null {
-  if (!(DAUER_FAKTOR_SCHLUESSEL as readonly string[]).includes(d)) return null;
+  if (!(DAUER_FAKTOR_SCHLUESSEL as readonly string[]).includes(d) && !hatDauerRegel(d)) return null;
   const kk = Math.max(2, Math.min(6, Math.round(k ?? 6) || 6));
   return FAKTOREN[d]?.[String(kk)] ?? null;
 }
@@ -225,4 +249,16 @@ export function dauerWertAufAlt(f: DauerWertFaktor, wert: number): number {
 /** Umkehrung (fuer die HUD-Quantile der Referenz): ein Wert der alten Skala als Wert der neuen Blockzahl. */
 export function dauerWertAufNeu(f: DauerWertFaktor, wertAlt: number): number {
   return f.qAlt && f.qNeu ? abbilden(wertAlt, f.qAlt, f.qNeu) : wertAlt * f.p50;
+}
+
+/**
+ * E1-Anker-Variante (01.12.): ein TDM-Spieltag mit der Best-of-3-Serie rechnet mit den Margen der Serie (Differenz gewonnener Gefechte, Anker
+ * `duellSerie`); alle anderen Spieltage behalten ihre Anker. Gezeigt = gebucht, wie die Regel des Spieltags.
+ */
+export function dauerAnkerVariante(
+  gameState: Parameters<typeof dauerWirksam>[0],
+  d: string | null | undefined,
+  matchdayId?: string | null,
+): "serie" | undefined {
+  return d === "tdm" && dauerWirksam(gameState, d, matchdayId) ? "serie" : undefined;
 }

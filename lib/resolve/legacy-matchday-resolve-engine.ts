@@ -61,7 +61,7 @@ import { takeshiKursAnkerVariante } from "@/lib/resolve/takeshi-kurs";
 import { climbingRouteAnkerVariante } from "@/lib/resolve/climbing-route";
 import { spielzeitAnkerVariante } from "@/lib/resolve/spielzeit-regel";
 import { buehneInhaltAnkerVariante } from "@/lib/resolve/buehne-inhalt";
-import { dauerWertFaktorFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
+import { dauerAnkerVariante, dauerWertFaktorFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { hockeyFormatFuer } from "@/lib/resolve/hockey-rollen";
 import { hockeyModusFuer, hockeyWertungFuer } from "@/lib/resolve/hockey-modus";
@@ -1443,6 +1443,9 @@ export function buildLegacyMatchdayResolvePreview(
                   ? "defenseAlt"
                 : disciplineId === "breaking" && breakingFormatFuer(base.gameState, base.matchdayId) === "gauntlet"
                   ? "gauntletAlt"
+                  : // BEST OF 3 (01.12., lib/resolve/dauer-nach-kadergroesse.ts): TDM-Spieltag mit der Serie -> Margen in gewonnenen Gefechten.
+                    dauerAnkerVariante(base.gameState, disciplineId, base.matchdayId) === "serie"
+                    ? "serie"
                   : // KAMPF-REGEL (28.11., lib/resolve/kampf-regel.ts): TDM-Duell bzw. Mini-DM-Pod mit der alten Zielwahl -> alte Anker.
                     kampfAnkerVariante(base.gameState, disciplineId) === "kampfAlt"
                     ? "kampfAlt"

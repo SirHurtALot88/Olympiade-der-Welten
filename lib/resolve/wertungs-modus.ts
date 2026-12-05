@@ -68,8 +68,9 @@ export type WertungsModusEintrag = {
  */
 export const WERTUNGS_MODUS_TABELLE: Readonly<Record<string, WertungsModusEintrag>> = {
   tdm: {
-    heute: "team", zulaessig: ["team"], teamEinheit: "Gefecht", teamMass: "Gefecht bis ein Team ausgeschaltet ist", soloPaarung: "platz", soloMass: "—",
-    ausschluss: "Ein gemeinsames Gefecht ohne Einzelwertung: das Ergebnis ist, welches Team uebrig bleibt. Paarungen nach Schaden widersprächen dem sichtbaren Ausgang.",
+    // BEST OF 3 (01.12., Dauer-Regel neu2): drei bis fünf Gefechte, gewertet nach gewonnenen Gefechten (bei Gleichstand K.o.-Bilanz); ein Spieltag mit der aelteren Regel spielt ein Gefecht.
+    heute: "team", zulaessig: ["team"], teamEinheit: "Gefechte", teamMass: "gewonnene Gefechte (Serie aus drei bis fünf Gefechten, jedes bis ein Team ausgeschaltet ist)", soloPaarung: "platz", soloMass: "—",
+    ausschluss: "Eine Serie gemeinsamer Gefechte ohne Einzelwertung: das Ergebnis ist, welches Team mehr Gefechte gewinnt (bei Gleichstand die Ausschaltungen). Paarungen nach Schaden widersprächen dem sichtbaren Ausgang.",
   },
   basketball: {
     heute: "team", zulaessig: ["team"], teamEinheit: "Punkte", teamMass: "Punkte", soloPaarung: "platz", soloMass: "—",

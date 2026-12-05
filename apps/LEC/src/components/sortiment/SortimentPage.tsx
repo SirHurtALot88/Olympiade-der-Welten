@@ -18,16 +18,17 @@ import {
 import { formatEuro, formatEuroCents, formatPercent } from "@/lib/format";
 import { AppShell } from "@/components/shell/AppShell";
 import { PreisBoard } from "./PreisBoard";
-import { TASKS, isTaskKey, matchesTask, taskCounts, type TaskKey } from "@/lib/dashboard/tasks";
+import { TASKS, isTaskKey, matchesTask, taskCounts, type ReportHint, type TaskKey } from "@/lib/dashboard/tasks";
 import { KapitalPanel } from "./KapitalPanel";
+import type { SortimentCounts } from "@/lib/dashboard/sortimentSplit";
 import { ArtikelDetail } from "./ArtikelDetail";
 import { daysSince } from "./PreisBoard";
 import { PreisUeberblick, type BandPoint, type ClassPick } from "./PreisUeberblick";
 import { KARTENART_FARBE, ORDNER, type Kartenart } from "@/lib/market/kartenart";
-import { BOARD_SORT_LABEL, findDuplicateGroups, sortBoard, type BoardSortKey } from "@/lib/dashboard/board";
+import { BOARD_SORT_LABEL, DEFAULT_BOARD_SORT, findDuplicateGroups, sortBoard, type BoardSortKey } from "@/lib/dashboard/board";
 import { useColumnWidths, type ColumnDef } from "@/components/table/useColumnWidths";
 import { ResizableColgroup, ResizableThead, ResetColumnsButton } from "@/components/table/ResizableTable";
-import { MicroVelocity, Corridor, STATUS_PILL } from "@/components/dashboard/SortimentTable";
+import { MicroVelocity, Corridor, STATUS_PILL, statusPill } from "@/components/dashboard/SortimentTable";
 
 const WINDOW_ORDER: { key: SaleWindowKey; label: string }[] = [
   { key: "30", label: "30 T" },
@@ -149,7 +150,10 @@ const STORAGE_KEY = "lec.sortimentPage.colWidths.v2";
 const PAGE_SIZE = 100;
 
 interface Props {
+  /** Nur nicht ausgeblendete Zeilen; die ausgeblendeten holt die Seite bei Bedarf über /api/sortiment-hidden nach (U2). */
   rows: SortimentRow[];
+  /** Zähler, die früher im Browser über ALLE Zeilen gebildet wurden (jetzt auf dem Server, damit sie gleich bleiben). */
+  serverCounts: SortimentCounts;
   totalCount: number;
   activeCount: number;
   discontinuedCount: number;
@@ -158,6 +162,8 @@ interface Props {
   imageVersions: Record<string, string>;
   /** Zielband (25–33 %) an log-verteilten Marktwerten, fuer die Grafik. */
   band: BandPoint[];
+  /** Hinweis, wenn der Kampagnenbericht veraltet ist (ab 35 Tagen), sonst null. */
+  reportHint?: ReportHint | null;
 }
 
 function imageSrc(articleId: string, version: string): string {
@@ -214,12 +220,23 @@ function sortValue(row: SortimentRow, colId: ColId, window: SaleWindowKey): numb
   }
 }
 
-export function SortimentPage({ rows, totalCount, activeCount, discontinuedCount, ladenhueterCount, imageVersions, band }: Props) {
+export function SortimentPage({ rows: visibleRows, serverCounts, totalCount, activeCount, discontinuedCount, ladenhueterCount, imageVersions, band, reportHint }: Props) {
   const [preview, setPreview] = useState<{ src: string; x: number; y: number } | null>(null);
   const searchParams0 = useSearchParams();
   // Weitere Filter stehen als kommagetrennte Flags in der Adresse, damit Neuladen und Zurueck sie behalten.
   const initialFlags = new Set((searchParams0.get("flags") ?? "").split(",").filter(Boolean));
   const [detailId, setDetailId] = useState<string | null>(searchParams0.get("artikel"));
+  // Ausgeblendete Zeilen werden erst geladen, wenn sie gebraucht werden (Ausgeblendete, Bei eBay beendet, Direktlink auf einen ausgeblendeten Artikel).
+  // Das Ergebnis gehört zu genau der sichtbaren Liste, zu der es geladen wurde: ändert sich diese (Ein-/Ausblenden, neuer Import), ist es veraltet.
+  const [hiddenLoaded, setHiddenLoaded] = useState<{ base: SortimentRow[]; rows: SortimentRow[] | null; error: boolean } | null>(null);
+  const hiddenCurrent = hiddenLoaded && hiddenLoaded.base === visibleRows ? hiddenLoaded : null;
+  const hiddenRows = hiddenCurrent?.rows ?? null;
+  const hiddenError = hiddenCurrent?.error ?? false;
+  const rows = useMemo(() => {
+    if (!hiddenRows) return visibleRows;
+    const have = new Set(visibleRows.map((r) => r.articleId));
+    return [...visibleRows, ...hiddenRows.filter((r) => !have.has(r.articleId))];
+  }, [visibleRows, hiddenRows]);
   const detailRow = useMemo(() => (detailId ? rows.find((r) => r.articleId === detailId) ?? null : null), [detailId, rows]);
   const router = useRouter();
   const pathname = usePathname();
@@ -246,16 +263,25 @@ export function SortimentPage({ rows, totalCount, activeCount, discontinuedCount
   const [onlySoldOut, setOnlySoldOut] = useState(initialFlags.has("ausverkauft"));
   const [onlyReorder, setOnlyReorder] = useState(initialFlags.has("nachbestellen"));
   const [onlyEnded, setOnlyEnded] = useState(initialFlags.has("ebaybeendet"));
-  const endedCount = useMemo(() => rows.filter((r) => !!r.ebayEndedAt && r.active).length, [rows]);
+  const endedCount = serverCounts.ended;
   const [onlyLife, setOnlyLife] = useState(initialFlags.has("lebenszyklus"));
-  const lifeCount = useMemo(() => rows.filter((r) => !!r.lifecycle).length, [rows]);
+  const lifeCount = serverCounts.life;
   const [onlyNoShop, setOnlyNoShop] = useState(initialFlags.has("nichtimshop"));
   // Nur sinnvoll, wenn der eBay-Shop-Abruf schon gelaufen ist (mindestens ein Artikel hat einen bestaetigten Shop-Preis)
-  const shopSynced = useMemo(() => rows.some((r) => r.ebayListed), [rows]);
-  const noShopCount = useMemo(() => rows.filter((r) => shopSynced && r.active && !r.hidden && !r.ebayListed && !r.ebayEndedAt).length, [rows, shopSynced]);
+  const shopSynced = serverCounts.shopSynced;
+  // Nach einem Kampagnenbericht ist eBay die Wahrheit (Chris, 02.12.2026): „nicht aktiv bei eBay“ = Billbee führt den Artikel, der Bericht aber nicht als aktives Angebot
+  const campaignSynced = serverCounts.campaignSynced;
+  const notAtEbay = useMemo(
+    () => (r: (typeof rows)[number]) => (campaignSynced ? r.active && !r.hidden && r.ebayActive !== true && !r.ebayEndedAt : shopSynced && r.active && !r.hidden && !r.ebayListed && !r.ebayEndedAt),
+    [campaignSynced, shopSynced]
+  );
+  const noShopCount = useMemo(() => rows.filter(notAtEbay).length, [rows, notAtEbay]);
   const [onlyMarked, setOnlyMarked] = useState(initialFlags.has("auslistenmarkiert"));
   const markedCount = useMemo(() => rows.filter((r) => !!r.delistMarkedAt && !r.hidden).length, [rows]);
   const [onlyDup, setOnlyDup] = useState(initialFlags.has("doppelt"));
+  // Unstimmige Verkaufsfenster (S3): ein längeres Fenster war kleiner als ein kürzeres und wurde durch das kürzere ersetzt – Spur zu Zuordnungsfehlern.
+  const [onlyWindowsFixed, setOnlyWindowsFixed] = useState(initialFlags.has("fensterfix"));
+  const windowsFixedCount = useMemo(() => rows.filter((r) => r.windowsFixed === true && !r.hidden).length, [rows]);
   const dupGroups = useMemo(() => findDuplicateGroups(rows), [rows]);
   // Aufgaben-Reiter (Tagesgeschaeft): fester Filter mit Zaehler, per ?aufgabe=... aufrufbar
   const [task, setTask] = useState<TaskKey>(() => {
@@ -316,7 +342,7 @@ export function SortimentPage({ rows, totalCount, activeCount, discontinuedCount
   const [onlyNameCheck, setOnlyNameCheck] = useState(initialFlags.has("namecheck"));
   // Ansicht: "kompakt" = Preis-Board (eine Frage je Zeile), "alles" = alle Spalten wie bisher.
   const [view, setView] = useState<"kompakt" | "alles">(searchParams.get("ansicht") === "alles" ? "alles" : "kompakt");
-  const [boardSort, setBoardSort] = useState<BoardSortKey>(((searchParams.get("sort") as BoardSortKey | null) && (searchParams.get("sort") as string) in BOARD_SORT_LABEL ? searchParams.get("sort") : "abweichung") as BoardSortKey);
+  const [boardSort, setBoardSort] = useState<BoardSortKey>(((searchParams.get("sort") as BoardSortKey | null) && (searchParams.get("sort") as string) in BOARD_SORT_LABEL ? searchParams.get("sort") : DEFAULT_BOARD_SORT) as BoardSortKey);
   // Standardmaessig nur AKTIVE Artikel zeigen (Billbee-Artikelstamm-Katalog);
   // ausgelaufene (nur in der Verkaufshistorie bekannte) Artikel sind ein
   // expliziter Opt-in, sonst dominieren tote Alt-Artikel die Liste.
@@ -332,11 +358,24 @@ export function SortimentPage({ rows, totalCount, activeCount, discontinuedCount
     }
     return { art, ordner };
   }, [rows]);
-  const hiddenCount = useMemo(() => rows.filter((r) => r.hidden).length, [rows]);
+  const hiddenCount = serverCounts.hidden;
+  const needHidden = showHidden || onlyEnded || (detailId !== null && !visibleRows.some((r) => r.articleId === detailId));
+  useEffect(() => {
+    if (!needHidden || hiddenRows !== null || hiddenError) return;
+    let alive = true;
+    fetch("/api/sortiment-hidden")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((d: { rows: SortimentRow[] }) => alive && setHiddenLoaded({ base: visibleRows, rows: d.rows, error: false }))
+      .catch(() => alive && setHiddenLoaded({ base: visibleRows, rows: null, error: true }));
+    return () => {
+      alive = false;
+    };
+  }, [needHidden, hiddenRows, hiddenError, visibleRows]);
+  const hiddenLoading = needHidden && hiddenRows === null && !hiddenError;
   // Standard: nur Artikel mit Bestand (Chris, 14.10.). Ist im ganzen Sortiment gar kein Bestand bekannt
   // (Artikelstamm nicht importiert), wird nicht gefiltert, sonst bliebe die Liste leer.
   const [showNoStock, setShowNoStock] = useState(initialFlags.has("ohnebestand"));
-  const stockKnown = useMemo(() => rows.some((r) => r.stock > 0), [rows]);
+  const stockKnown = serverCounts.stockKnown;
   const stockFilter = !showNoStock && stockKnown;
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [sort, setSort] = useState<{ colId: ColId; dir: "asc" | "desc" }>({ colId: "verkaeufe", dir: "desc" });
@@ -355,7 +394,7 @@ export function SortimentPage({ rows, totalCount, activeCount, discontinuedCount
     if (marketFilter.size > 0) params.set("markt", Array.from(marketFilter).join(","));
     if (task !== "alle") params.set("aufgabe", task);
     if (view === "alles") params.set("ansicht", "alles");
-    if (boardSort !== "abweichung") params.set("sort", boardSort);
+    if (boardSort !== DEFAULT_BOARD_SORT) params.set("sort", boardSort);
     if (boardReverse) params.set("rev", "1");
     if (stockBand) params.set("bestand", stockBand);
     const flags = [
@@ -363,6 +402,7 @@ export function SortimentPage({ rows, totalCount, activeCount, discontinuedCount
       onlySoldOut && "ausverkauft",
       onlyReorder && "nachbestellen",
       onlyDup && "doppelt",
+      onlyWindowsFixed && "fensterfix",
       onlyMarked && "auslistenmarkiert",
       onlyNoShop && "nichtimshop",
       onlyLife && "lebenszyklus",
@@ -377,7 +417,7 @@ export function SortimentPage({ rows, totalCount, activeCount, discontinuedCount
     const qs = params.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, selectedWindow, classFilter, ordnerFilter, artFilter, marketFilter, task, view, boardSort, boardReverse, stockBand, onlyLadenhueter, onlySoldOut, onlyReorder, onlyDup, onlyLife, onlyMarked, onlyNoShop, onlyEnded, onlyMarketFalling, onlyNameCheck, showNoStock, showDiscontinued, showHidden]);
+  }, [query, selectedWindow, classFilter, ordnerFilter, artFilter, marketFilter, task, view, boardSort, boardReverse, stockBand, onlyLadenhueter, onlySoldOut, onlyReorder, onlyDup, onlyWindowsFixed, onlyLife, onlyMarked, onlyNoShop, onlyEnded, onlyMarketFalling, onlyNameCheck, showNoStock, showDiscontinued, showHidden]);
 
   function toggleClass(cls: ArticleClass) {
     setClassFilter((prev) => {
@@ -465,6 +505,9 @@ export function SortimentPage({ rows, totalCount, activeCount, discontinuedCount
     if (onlyDup) {
       result = result.filter((r) => dupGroups.has(r.articleId));
     }
+    if (onlyWindowsFixed) {
+      result = result.filter((r) => r.windowsFixed === true);
+    }
     if (onlyLife) {
       result = result.filter((r) => !!r.lifecycle);
     }
@@ -472,7 +515,7 @@ export function SortimentPage({ rows, totalCount, activeCount, discontinuedCount
       result = result.filter((r) => !!r.delistMarkedAt);
     }
     if (onlyNoShop) {
-      result = result.filter((r) => r.active && !r.ebayListed && !r.ebayEndedAt);
+      result = result.filter((r) => notAtEbay({ ...r, hidden: false }));
     }
     if (onlySoldOut) {
       result = result.filter((r) => r.stock <= 0 && r.active && r.velocity[1] > 0);
@@ -490,13 +533,13 @@ export function SortimentPage({ rows, totalCount, activeCount, discontinuedCount
     if (task !== "alle") {
       result = result.filter((r) => matchesTask(task, r, dupIds));
     }
-    if (task === "alle" && stockFilter && !showHidden && !normalizedQuery && !onlySoldOut && !onlyReorder && !onlyDup && !onlyLife && !onlyMarked && !onlyNoShop && !onlyEnded && !stockBand) {
+    if (task === "alle" && stockFilter && !showHidden && !normalizedQuery && !onlySoldOut && !onlyReorder && !onlyDup && !onlyWindowsFixed && !onlyLife && !onlyMarked && !onlyNoShop && !onlyEnded && !stockBand) {
       // Ohne Bestand bleiben aktive Artikel sichtbar, die man nachbestellen will: fällig, zurückgestellt oder im letzten Jahr verkauft (Chris, 13.11.).
       const yearAgo = Date.now() - 365 * 86_400_000;
       result = result.filter((r) => r.stock > 0 || (r.active && (r.reorderDue || !!r.reorderSnoozedUntil || (!!r.lastSoldAt && new Date(r.lastSoldAt).getTime() >= yearAgo))));
     }
     return result;
-  }, [rows, query, task, dupIds, classFilter, ordnerFilter, artFilter, statusFilter, marketFilter, valueRange, onlyNameCheck, onlyLadenhueter, onlySoldOut, onlyReorder, onlyDup, onlyLife, onlyMarked, onlyNoShop, onlyEnded, dupGroups, onlyMarketFalling, stockBand, showDiscontinued, showHidden, stockFilter]);
+  }, [rows, query, task, dupIds, classFilter, ordnerFilter, artFilter, statusFilter, marketFilter, valueRange, onlyNameCheck, onlyLadenhueter, onlySoldOut, onlyReorder, onlyDup, onlyWindowsFixed, onlyLife, onlyMarked, onlyNoShop, onlyEnded, dupGroups, onlyMarketFalling, stockBand, showDiscontinued, showHidden, stockFilter]);
 
   const sorted = useMemo(() => {
     const copy = [...filtered];
@@ -530,7 +573,7 @@ export function SortimentPage({ rows, totalCount, activeCount, discontinuedCount
   if (showHidden) activeChips.push({ key: "hidden", label: "Ausgeblendete", off: () => setShowHidden(false) });
   if (showDiscontinued) activeChips.push({ key: "ausgelaufen", label: "Ausgelaufene", off: () => setShowDiscontinued(false) });
   if (query.trim()) activeChips.push({ key: "q", label: `Suche „${query.trim()}“`, off: () => setQuery("") });
-  const extraFiltersActive = ordnerFilter !== "" || artFilter !== "" || showNoStock || onlyNameCheck || classFilter.size > 0 || statusFilter.size > 0 || onlyLadenhueter || onlySoldOut || onlyReorder || onlyDup || onlyLife || onlyMarked || onlyNoShop || onlyEnded || onlyMarketFalling || stockBand !== null || showDiscontinued || showHidden || marketFilter.has("ek_ueber");
+  const extraFiltersActive = ordnerFilter !== "" || artFilter !== "" || showNoStock || onlyNameCheck || classFilter.size > 0 || statusFilter.size > 0 || onlyLadenhueter || onlySoldOut || onlyReorder || onlyDup || onlyWindowsFixed || onlyLife || onlyMarked || onlyNoShop || onlyEnded || onlyMarketFalling || stockBand !== null || showDiscontinued || showHidden || marketFilter.has("ek_ueber");
   const maxVelocity = Math.max(1, ...visible.flatMap((r) => r.velocity));
   const { widths, total, startResize, resetWidths } = columnWidths;
 
@@ -590,6 +633,11 @@ export function SortimentPage({ rows, totalCount, activeCount, discontinuedCount
             <span className="bd-task-n">{counts[t.key].toLocaleString("de-DE")}</span>
           </button>
         ))}
+        {reportHint && (
+          <a className="bd-task has" href={reportHint.href} role="presentation" title="Der Kampagnenbericht soll einmal im Monat neu eingelesen werden: Aktionspreise, eBay-Status und Sterne im Sortiment kommen daraus." style={{ marginLeft: "auto", color: "var(--warn)", textDecoration: "none" }}>
+            {reportHint.text} →
+          </a>
+        )}
       </div>
       <div className="bd-cards" role="group" aria-label="VK gegen Marktwert">
         {(
@@ -691,7 +739,7 @@ export function SortimentPage({ rows, totalCount, activeCount, discontinuedCount
           </button>
         ))}
         <span className="fsep" />
-        <span className="flabel" title="Marge deines VK am eigenen EK (Billbee). „EK fehlt“ = ohne Einkaufspreis keine Rechnung möglich. Das Preis-Urteil oben (zu günstig / zu teuer) rechnet mit dem Marktwert.">
+        <span className="flabel" title="Marge deines VK am eigenen EK (Billbee). „EK fehlt“ = ohne Einkaufspreis keine Rechnung möglich. „Noch nie eingekauft“ (nie verkauft, kein Bestand) hat schlicht keine Werte. Das Preis-Urteil oben (zu günstig / zu teuer) rechnet mit dem Marktwert.">
           Marge am eigenen EK
         </span>
         {STATUS_ORDER.map((status) => (
@@ -740,9 +788,13 @@ export function SortimentPage({ rows, totalCount, activeCount, discontinuedCount
               setOnlyNoShop((v) => !v);
               setVisibleCount(PAGE_SIZE);
             }}
-            title="Aktive Artikel, die der eBay-Shop-Abruf nicht findet: das Angebot ist beendet oder der Artikel nie eingestellt, oder der Titel passt nicht zum Billbee-Namen. Prüfen und bei Bedarf ausblenden/auslisten."
+            title={
+              campaignSynced
+                ? "Artikel, die Billbee als aktiv führt, die der eBay-Kampagnenbericht aber nicht als aktives Angebot kennt: Packs und andere Spiele, die nicht in der Kampagne laufen, oder Angebote, die du bei eBay beendet hast und Billbee noch führt. eBay ist die Wahrheit: prüfen und bei Bedarf ausblenden."
+                : "Aktive Artikel, die der eBay-Shop-Abruf nicht findet: das Angebot ist beendet oder der Artikel nie eingestellt, oder der Titel passt nicht zum Billbee-Namen. Prüfen und bei Bedarf ausblenden/auslisten."
+            }
           >
-            Nicht im eBay-Shop gefunden ({noShopCount})
+            {campaignSynced ? "Nicht aktiv bei eBay" : "Nicht im eBay-Shop gefunden"} ({noShopCount})
           </button>
         )}
         {markedCount > 0 && (
@@ -795,6 +847,19 @@ export function SortimentPage({ rows, totalCount, activeCount, discontinuedCount
             title="Gleicher Set-Code, gleiche Seltenheit und Auflage, aber verschiedene Namen: meist derselbe Artikel doppelt angelegt. Bestand, eBay-Nummer und letzter Verkauf stehen nebeneinander."
           >
             Mögliche Doppelte ({dupGroups.size})
+          </button>
+        )}
+        {(windowsFixedCount > 0 || onlyWindowsFixed) && (
+          <button
+            type="button"
+            className={`chip${onlyWindowsFixed ? " on" : ""}`}
+            onClick={() => {
+              setOnlyWindowsFixed((v) => !v);
+              setVisibleCount(PAGE_SIZE);
+            }}
+            title="Ein längeres Verkaufsfenster (z. B. 365 Tage) zählte weniger als ein kürzeres (z. B. 30 Tage) und wurde durch das kürzere ersetzt. Meist wurden Verkäufe unter einem anderen Artikelnamen gezählt. Ø-VK und EK je Stück stammen dann nur aus dem kürzeren Fenster."
+          >
+            {windowsFixedCount.toLocaleString("de-DE")} Artikel mit unstimmigen Verkaufsfenstern
           </button>
         )}
         {reorderCount > 0 && (
@@ -909,6 +974,13 @@ export function SortimentPage({ rows, totalCount, activeCount, discontinuedCount
               <i className="bd-lg-band" /> Zielspanne<i className="bd-lg-me" /> dein VK<i className="bd-lg-mk" /> Marktwert
             </span>
           </div>
+          {hiddenLoading && <p className="muted" role="status" style={{ margin: "0 0 8px", fontSize: 12.5 }}>Ausgeblendete Artikel werden geladen …</p>}
+          {hiddenError && (
+            <p className="muted" role="alert" style={{ margin: "0 0 8px", fontSize: 12.5, color: "var(--crit)" }}>
+              Die ausgeblendeten Artikel konnten nicht geladen werden.{" "}
+              <button type="button" className="chip" onClick={() => setHiddenLoaded(null)}>Erneut versuchen</button>
+            </p>
+          )}
           <PreisBoard dupGroups={onlyDup ? dupGroups : undefined} rows={boardRows} sortKey={boardSort} reversed={boardReverse} onSort={(k) => { if (k === boardSort) setBoardReverse((r) => !r); else { setBoardSort(k); setBoardReverse(false); } }} imageVersions={imageVersions} imageSrc={imageSrc} onPreview={setPreview} onOpen={setDetailId} task={task} selected={selected} onToggleSelect={toggleSelect} onToggleAll={toggleAll} marked={markedLocal} onMark={(id, on) => void markMany([id], on)} busyMark={markBusy} />
           {filtered.length > boardRows.length && (
             <div className="bd-more-rows">
@@ -935,7 +1007,7 @@ export function SortimentPage({ rows, totalCount, activeCount, discontinuedCount
             />
             <tbody>
               {visible.map((row) => {
-                const pill = STATUS_PILL[row.priceStatus];
+                const pill = statusPill(row);
                 const w = row.windows[selectedWindow];
                 // Gleiche Vergleichsbasis wie der Ampel-Status: aktueller Listen-VK,
                 // Fallback realisierter Ø-VK, wenn kein Artikelstamm-Preis vorliegt.

@@ -6,6 +6,7 @@ import { SORTIMENT_LABEL } from "@/lib/dashboard/lifecycle";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { SortimentRow } from "@/lib/dashboard/viewModel";
+import { classifyStockLog } from "@/lib/dashboard/stockMoves";
 import { boardVk, cardmarketDirektLink, cardmarketHint, cardmarketLink, cleanTitle, ebayLinks } from "@/lib/dashboard/board";
 import { CopyCode } from "./CopyCode";
 import { rarityFromTitle } from "@/lib/market/rarity";
@@ -23,6 +24,8 @@ interface Detail {
   lossCost: number;
   purchases: { date: string; qty: number; unitEk: number; buyShipping: number; source: string }[];
   sales: { soldAt: string; qty: number; unitPrice: number }[];
+  /** Positionen der Billbee-Bestellungen dieses Artikels (erklären Bestandsabgänge als Verkauf). */
+  orderSales?: { soldAt: string; qty: number; ref: string }[];
   reports: { from: string; to: string; qtySold: number; revenue: number; avgPrice: number }[];
   priceLog: { at: string; before: number; after: number }[];
   stockLog: { at: string; before: number; after: number }[];
@@ -41,7 +44,7 @@ const WINDOWS = [
   { key: "all", label: "Gesamt" },
 ] as const;
 const PRICE_VERDICT: Record<PriceEffect["verdict"], string> = { schneller: "seitdem schneller", langsamer: "seitdem langsamer", unveraendert: "ohne Wirkung", zu_wenig_daten: "zu wenig Daten" };
-const MOVE_KIND = { zugang: "Zugang", abgang: "Abgang ungeklärt", abgleich: "Abgleich", einkauf: "Einkauf" } as const;
+const MOVE_KIND = { zugang: "Zugang", abgang: "Abgang ungeklärt", abgleich: "Abgleich", einkauf: "Einkauf", verkauf: "Verkauf" } as const;
 
 export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; imageSrc: string | null; onClose: () => void }) {
   const [detail, setDetail] = useState<Detail | null>(null);
@@ -179,33 +182,29 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
   const noSale90 = row.stock > 0 && w90 === 0;
   const pattern = salesPattern(sales);
 
-  // Lagerbewegungen ohne Verkaeufe: Zugaenge, Einkaeufe, nicht durch Verkaeufe erklaerte Abgaenge (Zuordnung: 3 Tage davor bis 1 Tag danach)
-  const consumed = new Map<object, number>();
+  // Lagerbewegungen: Zugänge, Einkäufe, Verkäufe (Bestandsabgang mit passendem Verkauf oder passender Bestellung, 3 Tage davor bis 1 Tag danach)
+  // und nur der Rest als ungeklärter Abgang. Neueste oben, damit der aktuelle Bestand zuerst steht (Chris, 01.12.2026).
   type Move = { at: string; kind: (typeof MOVE_KIND)[keyof typeof MOVE_KIND]; delta: number; note: string; tip: string };
   const moves: Move[] = detail
-    ? [
-        ...detail.purchases.map((p): Move => ({ at: p.date, kind: MOVE_KIND.einkauf, delta: p.qty, note: `${eur(p.unitEk)} · ${p.source}`, tip: "Importierter Einkauf: EK je Stück und Quelle." })),
-        ...detail.stockLog
-          .map((s): Move | null => {
-            const delta = s.after - s.before;
-            if (delta === 0) return { at: s.at, kind: MOVE_KIND.abgleich, delta, note: `${s.before} → ${s.after}`, tip: "Billbee-Abgleich ohne Mengenänderung." };
-            if (delta > 0) return { at: s.at, kind: MOVE_KIND.zugang, delta, note: `${s.before} → ${s.after}`, tip: `Bestand laut Billbee gestiegen (Einkauf oder Korrektur)${row.currentEk != null ? `, ca. ${eur(delta * row.currentEk)} zum aktuellen EK` : ""}.` };
-            const at = new Date(s.at).getTime();
-            let rest = -delta;
-            for (const x of detail.sales) {
-              if (rest <= 0) break;
-              const t = new Date(x.soldAt).getTime();
-              if (t > at + 86_400_000 || t < at - 3 * 86_400_000 || consumed.get(x) === x.qty) continue;
-              const take = Math.min(rest, x.qty - (consumed.get(x) ?? 0));
-              consumed.set(x, (consumed.get(x) ?? 0) + take);
-              rest -= take;
-            }
-            return rest > 0 ? { at: s.at, kind: MOVE_KIND.abgang, delta: -rest, note: `${s.before} → ${s.after}`, tip: "Bestand laut Billbee gesunken, ohne passenden Verkauf (3 Tage davor bis 1 Tag danach)." } : null;
-          })
-          .filter((x): x is Move => x !== null),
-      ]
-        .sort((a, b) => b.at.localeCompare(a.at))
-        .slice(0, 25)
+    ? (() => {
+        const stock = classifyStockLog(detail.stockLog, [...detail.sales, ...(detail.orderSales ?? [])], row.stock).map((m): Move => {
+          const note = `${m.before} → ${m.after}`;
+          if (m.kind === "abgleich") return { at: m.at, kind: MOVE_KIND.abgleich, delta: 0, note, tip: "Billbee-Abgleich ohne Mengenänderung." };
+          if (m.kind === "zugang") return { at: m.at, kind: MOVE_KIND.zugang, delta: m.delta, note, tip: `Bestand laut Billbee gestiegen (Einkauf oder Korrektur)${row.currentEk != null ? `, ca. ${eur(m.delta * row.currentEk)} zum aktuellen EK` : ""}.` };
+          if (m.kind === "verkauf") return { at: m.at, kind: MOVE_KIND.verkauf, delta: m.delta, note, tip: "Bestand laut Billbee gesunken, dazu gibt es einen Verkauf oder eine Bestellung (3 Tage davor bis 1 Tag danach)." };
+          return { at: m.at, kind: MOVE_KIND.abgang, delta: m.delta, note, tip: "Bestand laut Billbee gesunken, ohne passenden Verkauf (3 Tage davor bis 1 Tag danach)." };
+        });
+        // Ein erkannter Einkauf ist derselbe Vorgang wie der Zugang am selben Tag mit derselben Menge: eine Zeile statt zwei (Chris, 02.12.2026).
+        const extra: Move[] = [];
+        for (const p of detail.purchases) {
+          const z = stock.find((m) => m.kind === MOVE_KIND.zugang && m.at.slice(0, 10) === p.date.slice(0, 10) && m.delta === p.qty);
+          if (z) Object.assign(z, { kind: MOVE_KIND.einkauf, note: `${z.note} · ${eur(p.unitEk)} · ${p.source}`, tip: "Bestand laut Billbee gestiegen, als Einkauf erkannt: EK je Stück und Quelle." });
+          else extra.push({ at: p.date, kind: MOVE_KIND.einkauf, delta: p.qty, note: `${eur(p.unitEk)} · ${p.source}`, tip: "Importierter Einkauf: EK je Stück und Quelle." });
+        }
+        return [...extra, ...stock]
+          .sort((a, b) => b.at.localeCompare(a.at))
+          .slice(0, 25);
+      })()
     : [];
   const bought = detail?.purchases.reduce((s, p) => s + p.qty, 0) ?? 0;
   const boughtCost = detail?.purchases.reduce((s, p) => s + p.qty * p.unitEk, 0) ?? 0;
@@ -261,13 +260,13 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
               {!row.active && <span className="bd-rar">ausgelaufen</span>}
               {detail?.billbeeId && (
                 <a
-                  className={`bd-rar bd-billbee${row.ekMissing ? " bd-billbee-ek" : ""}`}
+                  className={`bd-rar bd-billbee${row.ekMissing && !row.neverBought ? " bd-billbee-ek" : ""}`}
                   href={`https://app.billbee.io/app_v2/article/edit/${encodeURIComponent(detail.billbeeId)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   title="Artikel in Billbee bearbeiten (Preise, Einkauf, Bestand) – öffnet in neuem Tab"
                 >
-                  {row.ekMissing ? "EK in Billbee eintragen ↗" : "In Billbee öffnen ↗"}
+                  {row.ekMissing && !row.neverBought ? "EK in Billbee eintragen ↗" : "In Billbee öffnen ↗"}
                 </a>
               )}
             </div>
@@ -354,19 +353,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
           </div>
         </section>
 
-        {row.traffic && (
-          <section className="bd-kurz" aria-label="eBay-Traffic">
-            <div className="bd-kurz-card">
-              <h4>eBay-Traffic (90 Tage, Stand {day(row.traffic.at)})</h4>
-              <div className="bd-kurz-kv"><span>Impressions</span><b>{row.traffic.impressions.toLocaleString("de-DE")}</b></div>
-              <div className="bd-kurz-kv"><span>Aufrufe</span><b>{row.traffic.views.toLocaleString("de-DE")}</b></div>
-              <div className="bd-kurz-kv"><span>Verkauft</span><b>{row.traffic.sold} Stk</b></div>
-              <div className="bd-kurz-why">{row.traffic.text}</div>
-            </div>
-          </section>
-        )}
-
-        {m && (m.check || ovOpen) && (
+        {m && m.check && (
           <section className="bd-kurz" aria-label="Markt prüfen">
             <div className="bd-kurz-card">
               <h4>Markt prüfen</h4>
@@ -375,32 +362,15 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
                   Marktwert von Hand: <b>{eur(m.check.override.value)}</b> (gesetzt am {day(m.check.override.at)}, gilt bis {day(m.check.override.until)}; danach zählt wieder die Preisliste).
                 </div>
               )}
+              {m.check?.override?.hint && (
+                <div className="bd-kurz-why" style={{ color: "var(--warn, #d9a441)" }}>
+                  {m.check.override.hint}
+                </div>
+              )}
               {m.check?.volatileText && <div className="bd-kurz-why">{m.check.volatileText}</div>}
               {m.check?.move && (
                 <div className="bd-kurz-why">
                   Der Trend liegt {Math.round(Math.abs(m.check.move.pct) * 100)} % {m.check.move.dir === "up" ? "über" : "unter"} dem Ø 30 Tage: der Preis bewegt sich.
-                </div>
-              )}
-              {ovOpen && (
-                <div className="bd-kurz-why" style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-                  <label>
-                    Marktwert je Artikel (€){" "}
-                    <input
-                      inputMode="decimal"
-                      value={ovInput}
-                      onChange={(e) => setOvInput(e.target.value)}
-                      placeholder={m?.value != null ? String(m.value.toFixed(2)).replace(".", ",") : ""}
-                      style={{ width: 90, padding: "4px 8px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit" }}
-                    />
-                  </label>
-                  <button type="button" disabled={busy || !(Number(ovInput.replace(",", ".")) > 0)} onClick={() => saveOverride(Number(ovInput.replace(",", ".")))} style={{ padding: "5px 10px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit", fontWeight: 600, cursor: "pointer" }}>
-                    Setzen (14 Tage)
-                  </button>
-                  {m?.check?.override && (
-                    <button type="button" disabled={busy} onClick={() => saveOverride(null)} style={{ padding: "5px 10px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit", fontWeight: 600, cursor: "pointer" }}>
-                      Zurücksetzen
-                    </button>
-                  )}
                 </div>
               )}
               {cmLink && (
@@ -413,26 +383,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
         )}
 
         <section className="bd-kurz" aria-label="Für Preisvorschläge und Nachbestellen">
-          <div className="bd-kurz-card">
-            <h4>Für Preisvorschläge</h4>
-            <div className="bd-kurz-kv"><span>Dein VK</span><b>{eur(row.listingVk)}</b></div>
-            <div className="bd-kurz-kv">
-              <span>Marktwert</span>
-              <b>
-                {eur(m?.value)}
-                {m && (
-                  <button type="button" className="bd-link-btn" onClick={() => setOvOpen((o) => !o)} style={{ marginLeft: 8, fontWeight: 600, fontSize: 11.5, background: "none", border: 0, color: "var(--accent)", cursor: "pointer" }}>
-                    {ovOpen ? "schließen" : "von Hand setzen"}
-                  </button>
-                )}
-              </b>
-            </div>
-            <div className="bd-kurz-kv"><span>Dein EK</span><b>{row.ekMissing ? "fehlt" : eur(row.currentEk)}</b></div>
-            <div className="bd-kurz-kv" title="Darunter bleibt nach eBay-Gebühr, Porto, Verpackung und Einkauf nichts übrig (ohne Fixkosten).">
-              <span>Niedrigster Preis ohne Verlust</span>
-              <b>{row.today?.breakEvenVk != null ? eur(Math.ceil(row.today.breakEvenVk * 100) / 100) : "—"}</b>
-            </div>
-          </div>
+          {row.traffic && <TrafficCard t={row.traffic} />}
           {(() => {
             const v = reorderVerdict({
               active: row.active,
@@ -446,8 +397,9 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
               reorderDue: !!row.reorderDue,
               reorderedAt: row.reorderedAt ?? null,
               reorderedQty: row.reorderedQty ?? null,
+              ebayActive: row.ebayActive ?? null,
             });
-            const word = { ja: "Ja", nein: "Nein", abwarten: "Abwarten", unklar: "Unklar" }[v.answer];
+            const word = { ja: "Ja", nein: "Nein", abwarten: "Abwarten", unklar: "Unklar", beendet: "Beendet" }[v.answer];
             const tone = v.answer === "ja" ? "good" : v.answer === "nein" ? "crit" : "warn";
             return (
               <div className="bd-kurz-card">
@@ -463,7 +415,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
           <Stat
             label="Dein VK"
             value={vk > 0 ? eur(vk) : "—"}
-            sub={row.listingVkSource === "ebay" ? "aus eBay" : row.listingVkSource === "billbee" ? "aus Billbee" : undefined}
+            sub={`${row.listingVkSource === "ebay" ? "aus eBay" : row.listingVkSource === "billbee" ? "aus Billbee" : ""}${row.salePrice ? `${row.listingVkSource ? " · " : ""}Aktion bei eBay ${eur(row.salePrice)}${vk > 0 ? ` (−${Math.round((1 - row.salePrice / vk) * 100)} %)` : ""}${row.salePriceAt ? `, laut Bericht vom ${day(row.salePriceAt).slice(0, 6)}` : ""}` : ""}` || undefined}
             info={row.listingVkSource === "ebay" ? "Preis aus eBay, Stand des letzten Shop-Abrufs." : row.listingVkSource === "billbee" ? "Preis aus dem Billbee-Artikelstamm." : undefined}
           />
           <Stat
@@ -495,6 +447,11 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
             label="Gewinn/Stück"
             value={row.today ? `${eur(row.today.profitPerUnit)} · ${formatPercent(row.today.marginPct)} %` : "—"}
             sub="vor Fixkosten"
+            extra={
+              row.today?.atSale
+                ? { text: `bei Aktionspreis ${eur(row.today.atSale.price)}: Gewinn ${eur(row.today.atSale.profitPerUnit)}, Marge ${formatPercent(row.today.atSale.marginPct)} %${row.today.atSale.belowMin ? " · Aktion unter Mindestmarge" : ""}`, warn: row.today.atSale.belowMin }
+                : undefined
+            }
             info={`Heutiger VK minus eBay-Gebühren, Versand und Verpackung minus aktueller EK.${row.today && !row.listingVk ? " Gerechnet mit dem Ø-VK, weil kein Listenpreis vorliegt." : ""}`}
           />
           <Stat
@@ -512,11 +469,11 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
             info={`Bestand geteilt durch Verkaufstempo.${row.minStock ? ` Mindestbestand ${row.minStock}${row.desiredStock ? `, Soll ${row.desiredStock}` : ""} laut Billbee.` : ""}`}
           />
           <Stat
-            tone={row.ekMissing ? "warn" : undefined}
+            tone={row.ekMissing && !row.neverBought ? "warn" : undefined}
             label="Ø EK"
-            value={row.ekMissing ? "fehlt" : eur(row.ek)}
+            value={row.neverBought ? "noch nie eingekauft" : row.ekMissing ? "fehlt" : eur(row.ek)}
             sub={row.lastEkAt ? `seit ${Math.max(0, Math.floor((Date.now() - Date.parse(row.lastEkAt)) / 86_400_000))} T unverändert` : undefined}
-            info={row.ekMissing ? "Kein EK hinterlegt, Gewinn und Marge können nicht gerechnet werden." : `Durchschnittlicher Einkaufspreis je Stück.${row.currentEk != null ? ` EK laut Billbee-Liste: ${eur(row.currentEk)}.` : ""}${row.lastEkAt ? ` Zuletzt vor ${Math.max(0, Math.floor((Date.now() - Date.parse(row.lastEkAt)) / 86_400_000))} Tagen geändert oder gekauft.` : ""}`}
+            info={row.neverBought ? "Noch nie eingekauft und nie verkauft, kein Bestand: es liegen keine Werte vor. Das ist keine fehlende Eingabe." : row.ekMissing ? "Kein EK hinterlegt, Gewinn und Marge können nicht gerechnet werden." : `Durchschnittlicher Einkaufspreis je Stück.${row.currentEk != null ? ` EK laut Billbee-Liste: ${eur(row.currentEk)}.` : ""}${row.lastEkAt ? ` Zuletzt vor ${Math.max(0, Math.floor((Date.now() - Date.parse(row.lastEkAt)) / 86_400_000))} Tagen geändert oder gekauft.` : ""}`}
           />
         </section>
         {failed && <p className="bd-none">Details konnten nicht geladen werden.</p>}
@@ -565,6 +522,50 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
               })}
             </tbody>
           </table>
+          <div className="bd-kurz-card bd-pv-card">
+            <h4>Für Preisvorschläge</h4>
+            <div className="bd-pv">
+            <div className="bd-kurz-kv"><span>Dein VK</span><b>{eur(row.listingVk)}</b></div>
+            <div className="bd-kurz-kv">
+              <span>Marktwert</span>
+              <b>
+                {eur(m?.value)}
+                {m && (
+                  <button type="button" className="bd-link-btn" onClick={() => setOvOpen((o) => !o)} style={{ marginLeft: 8, fontWeight: 600, fontSize: 11.5, background: "none", border: 0, color: "var(--accent)", cursor: "pointer" }}>
+                    {ovOpen ? "schließen" : "von Hand setzen"}
+                  </button>
+                )}
+              </b>
+            </div>
+    {ovOpen && (
+      <div className="bd-kurz-why bd-ov-form" style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", gridColumn: "1 / -1" }}>
+        <label>
+          Marktwert je Artikel (€){" "}
+          <input
+            inputMode="decimal"
+            value={ovInput}
+            onChange={(e) => setOvInput(e.target.value)}
+            placeholder={m?.value != null ? String(m.value.toFixed(2)).replace(".", ",") : ""}
+            style={{ width: 90, padding: "4px 8px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit" }}
+          />
+        </label>
+        <button type="button" disabled={busy || !(Number(ovInput.replace(",", ".")) > 0)} onClick={() => saveOverride(Number(ovInput.replace(",", ".")))} style={{ padding: "5px 10px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit", fontWeight: 600, cursor: "pointer" }}>
+          Setzen (180 Tage)
+        </button>
+        {m?.check?.override && (
+          <button type="button" disabled={busy} onClick={() => saveOverride(null)} style={{ padding: "5px 10px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit", fontWeight: 600, cursor: "pointer" }}>
+            Zurücksetzen
+          </button>
+        )}
+      </div>
+    )}
+            <div className="bd-kurz-kv"><span>Dein EK</span><b>{row.neverBought ? "noch nie eingekauft" : row.ekMissing ? "fehlt" : eur(row.currentEk)}</b></div>
+            <div className="bd-kurz-kv" title="Darunter bleibt nach eBay-Gebühr, Porto, Verpackung und Einkauf nichts übrig (ohne Fixkosten).">
+              <span>Niedrigster Preis ohne Verlust</span>
+              <b>{row.today?.breakEvenVk != null ? eur(Math.ceil(row.today.breakEvenVk * 100) / 100) : "—"}</b>
+            </div>
+                      </div>
+          </div>
           {detail && (
             <table className="bd-dt-t">
               <tbody>
@@ -773,6 +774,75 @@ function Group({ id, title, info, extra, defaultOpen = true, children }: { id: s
 }
 
 /** Platz unter allen aktiven Artikeln, klein neben der Zahl: #359. */
+/** Eine Kennzahl des eBay-Traffics mit Einordnung gegen die anderen Artikel ("Top 12 %"). */
+function TrafficStat({ label, value, rank, sub, short }: { label: string; value: string; rank?: { rank: number; of: number; top: number } | null; sub?: string; short?: string }) {
+  const tone = rank ? (rank.top <= 25 ? "good" : rank.top >= 75 ? "warn" : "") : "";
+  return (
+    <div className="bd-tr-stat">
+      <span>{label}</span>
+      <b>{value}</b>
+      {rank ? (
+        <small className={`bd-tr-top${tone ? ` ${tone}` : ""}`} title={`Platz ${rank.rank} von ${rank.of.toLocaleString("de-DE")} aktiven Artikeln mit Traffic-Bericht. Top 10 % = unter den besten zehn Prozent.`}>
+          Top {rank.top} %
+        </small>
+      ) : (
+        <small className="bd-tr-top">{short ?? ""}</small>
+      )}
+      {sub && <em>{sub}</em>}
+    </div>
+  );
+}
+
+/** Kompakter eBay-Traffic-Block: Impressions, Aufrufe, Klickrate und Conversion, jeweils im Verhältnis zu allen anderen Artikeln (Chris, 02.12.2026). */
+function TrafficCard({ t }: { t: NonNullable<SortimentRow["traffic"]> }) {
+  const r = t.ranks;
+  const f1 = (n: number) => `${n.toFixed(n < 10 ? 2 : 1).replace(".", ",")} %`;
+  return (
+    <div className="bd-kurz-card bd-tr">
+      <h4>
+        eBay-Traffic · {t.days} Tage{" "}
+        <small title={t.from ? `Berichtszeitraum ${day(t.from)} bis ${day(t.at)}` : undefined}>
+          {t.stale ? `Stand ${day(t.at)}, nicht im aktuellen Bericht` : `Stand ${day(t.at)}`}
+        </small>
+        {t.stars && (
+          <span className="bd-stars" title={`Traffic-Sterne: organische Klickrate Top ${r?.ctr?.top} % (40 %) und Conversion Top ${r?.conv?.top} % (60 %) gegen alle anderen aktiven Artikel, Punktzahl ${t.stars.score} von 100`}>
+            {"★".repeat(t.stars.value)}
+            <i>{"★".repeat(5 - t.stars.value)}</i>
+          </span>
+        )}
+      </h4>
+      <div className="bd-tr-grid">
+        <TrafficStat label="Impressions" value={t.impressions.toLocaleString("de-DE")} rank={r?.impressions} />
+        <TrafficStat label="Aufrufe" value={t.views.toLocaleString("de-DE")} rank={r?.views} />
+        <TrafficStat label="Klickrate" value={t.ctr != null ? f1(t.ctr) : "—"} rank={r?.ctr} sub={t.orgCtr != null ? `Aufrufe je Impression · organisch ${f1(t.orgCtr)} (zählt für den Rang)` : "Aufrufe je Impression"} />
+        <TrafficStat label="Conversion" value={t.conv != null ? f1(t.conv) : "—"} rank={r?.conv} short={t.views < 10 ? "zu wenig Aufrufe" : ""} sub={`${t.sold} Stk aus ${t.views.toLocaleString("de-DE")} Aufrufen`} />
+      </div>
+      {t.ads && <AdLine a={t.ads} />}
+      <div className="bd-kurz-why">{t.text}</div>
+    </div>
+  );
+}
+
+/** Anzeigen laut Kampagnenbericht: Klicks, Verkäufe mit Anzeigen und organisch, Gebühr und ROAS (Chris, 02.12.2026). */
+function AdLine({ a }: { a: NonNullable<NonNullable<SortimentRow["traffic"]>["ads"]> }) {
+  const pc = (n: number | null) => (n === null ? "—" : `${n.toFixed(n < 10 ? 2 : 1).replace(".", ",")} %`);
+  const eur2 = (n: number) => `${n.toFixed(2).replace(".", ",")} €`;
+  if (a.impressions === 0 && a.clicks === 0 && a.fees === 0) return <div className="bd-tr-ads"><span>Anzeigen</span> keine Impressions in diesem Zeitraum.</div>;
+  return (
+    <div className="bd-tr-ads" title="Zahlen aus dem eBay-Kampagnenbericht (Kampagne für Alle), gleicher Zeitraum wie der Traffic">
+      <span>Anzeigen</span>
+      <b>{a.impressions.toLocaleString("de-DE")}</b> Impressions · <b>{a.clicks.toLocaleString("de-DE")}</b> Klicks ({pc(a.ctr)}) · <b>{a.sold}</b> verkauft ({pc(a.conv)} der Klicks), organisch <b>{a.organicSold}</b>
+      {a.fees > 0 && (
+        <>
+          {" "}· Gebühr <b>{eur2(a.fees)}</b>
+          {a.rate !== null ? ` (${pc(a.rate)} vom Anzeigenumsatz${a.feePerSale !== null ? `, ${eur2(a.feePerSale)} je Verkauf` : ""})` : ""}
+          {a.roas !== null ? ` · ROAS ${a.roas.toLocaleString("de-DE")}` : ""}
+        </>
+      )}
+    </div>
+  );
+}
+
 function RankTag({ n, total }: { n?: number | null; total?: number }) {
   if (!n || !total) return null;
   return (
@@ -785,7 +855,7 @@ function RankTag({ n, total }: { n?: number | null; total?: number }) {
 type Tone = "good" | "warn" | "crit" | "info" | undefined;
 
 /** Kachel: Titel, Zahl, kurzer Untertext. `info` steht im Hover, auf Geraeten ohne Maus hinter dem kleinen "?". */
-function Stat({ label, value, sub, info, tone }: { label: string; value: string; sub?: string; info?: string; tone?: Tone }) {
+function Stat({ label, value, sub, info, tone, extra }: { label: string; value: string; sub?: string; info?: string; tone?: Tone; extra?: { text: string; warn: boolean } }) {
   const [open, setOpen] = useState(false);
   return (
     <div className={`bd-dt-stat${tone ? ` ${tone}` : ""}`} title={info}>
@@ -799,6 +869,7 @@ function Stat({ label, value, sub, info, tone }: { label: string; value: string;
       </span>
       <b>{value}</b>
       {sub && <small>{sub}</small>}
+      {extra && <small className="bd-atsale" style={extra.warn ? { color: "var(--crit)", fontWeight: 600 } : undefined}>{extra.text}</small>}
       {open && info && <em className="bd-info-text">{info}</em>}
     </div>
   );

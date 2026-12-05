@@ -23,6 +23,7 @@
 //
 //   node scripts/miss-tdm-gefecht-abnahme.mjs [Gefechte je Paar] [--je-seite=2..6]
 //        [--node] (Node-Motor statt Chromium, s. scripts/lib/node-arena-seite.mjs, 28.11.)
+//        [--serie=aus|an] (Best of 3, 01.12.: aus = ein Gefecht wie bis 30.11., Vorgabe = Serie, window.__arena.tdmSerie)
 //        [--kampf=alt|neu] (Kampf-Zielwahl, window.__arena.kampfRegel, docs/design/kampf-tdm-minidm-28-11.md)
 //        [--paare=<Anzahl, Standard 30 von 45>] [--kontrolle] [--stroeme=0,10000000]
 //        [--pp[=24]] [--pp-je-seite=k|2..6] [--nur-pp] [--json=<Datei>]
@@ -148,6 +149,8 @@ try {
     await seite.waitForFunction(() => window.__arena && window.__arena.tdmGefechtSonde, null, { timeout: 60000 });
   }
   if (KAMPF) await seite.evaluate((k) => window.__arena.kampfRegel(k), KAMPF);
+  // BEST OF 3 (01.12.): `--serie=aus` rechnet EIN Gefecht (Stand bis 30.11.), `--serie=an` die Serie; ohne Angabe gilt die Dauer-Regel des Motors (Vorgabe "neu2" = Serie).
+  if (wert("serie")) await seite.evaluate((v) => window.__arena.tdmSerie(v !== "aus"), wert("serie"));
   // P4 (18.11.): OLY_FORM_MODUS=echt misst mit einem Einsatzlisten-Szenario je Team statt der Ersatzkarte
   // (mdffaFormkartenFuer() in battle-mode.engine.js). Ohne die Variable unveraendert.
   if (process.env.OLY_FORM_MODUS) await seite.evaluate((m) => window.__arena.formModusMessung(m), process.env.OLY_FORM_MODUS);

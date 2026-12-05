@@ -515,3 +515,39 @@ describe("Nachbestellen faellig (Mindestbestand aus Billbee)", () => {
     expect(r(0, null)).toMatchObject({ reorderDue: true, reorderReason: "ausverkauft" });
   });
 });
+
+describe("Gewinn bei Aktionspreis (S1)", () => {
+  const base = { stock: 3, currentVk: 5.99, currentEk: 2, windows: { "365": agg({ qty: 6, revenue: 36 }) } };
+  it("ohne Aktion gibt es keine Zeile atSale", () => {
+    const row = buildSortimentRow(article("Ohne", base), "beobachten", DEFAULT_COST_SETTINGS, null);
+    expect(row.today).toBeDefined();
+    expect(row.today?.atSale ?? null).toBeNull();
+  });
+
+  it("mit Aktion rechnet atSale wie der Normalfall, aber mit dem Aktionspreis", () => {
+    const normal = buildSortimentRow(article("Normal", base), "beobachten", DEFAULT_COST_SETTINGS, null).today!;
+    const sale = buildSortimentRow(article("Aktion", { ...base, ebaySalePrice: 4.79 }), "beobachten", DEFAULT_COST_SETTINGS, null).today!;
+    // der Normalpreis-Block bleibt unverändert
+    expect(sale.profitPerUnit).toBeCloseTo(normal.profitPerUnit, 6);
+    const at = sale.atSale!;
+    expect(at.price).toBe(4.79);
+    expect(at.profitPerUnit).toBeLessThan(normal.profitPerUnit);
+    expect(at.profitPerUnit).toBeGreaterThan(normal.profitPerUnit - (5.99 - 4.79));
+    expect(at.marginPct).toBeCloseTo(at.profitPerUnit / 4.79, 6);
+  });
+
+  it("belowMin: Marge unter 25 % oder Gewinn unter 0", () => {
+    const hoch = buildSortimentRow(article("Hoch", { ...base, currentVk: 20, ebaySalePrice: 19 }), "beobachten", DEFAULT_COST_SETTINGS, null).today!;
+    expect(hoch.atSale!.belowMin).toBe(false);
+    const knapp = buildSortimentRow(article("Knapp", { ...base, ebaySalePrice: 4.79 }), "beobachten", DEFAULT_COST_SETTINGS, null).today!;
+    expect(knapp.atSale!.belowMin).toBe(knapp.atSale!.profitPerUnit < 0 || knapp.atSale!.marginPct < 0.25);
+    const verlust = buildSortimentRow(article("Verlust", { ...base, ebaySalePrice: 2.5 }), "beobachten", DEFAULT_COST_SETTINGS, null).today!;
+    expect(verlust.atSale!.profitPerUnit).toBeLessThan(0);
+    expect(verlust.atSale!.belowMin).toBe(true);
+  });
+
+  it("windowsFixed wandert aus dem Aggregat in die Zeile", () => {
+    expect(buildSortimentRow(article("F", { ...base, windowsFixed: true }), "beobachten", DEFAULT_COST_SETTINGS, null).windowsFixed).toBe(true);
+    expect(buildSortimentRow(article("G", base), "beobachten", DEFAULT_COST_SETTINGS, null).windowsFixed).toBe(false);
+  });
+});

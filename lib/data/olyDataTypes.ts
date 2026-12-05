@@ -4576,7 +4576,8 @@ export type SeasonState = {
   showcaseFormat?: { seasonId: string; regel: "alt" | "neu" } | null;
   /** BUEHNE MEHR INHALT (29.11.): Wettessen mit drei Gaengen ("neu") oder einem ("alt"), je Saison. */
   wettessenFormat?: { seasonId: string; regel: "alt" | "neu" } | null;
-  /** DAUER NACH KADERGROESSE (30.11., lib/resolve/dauer-nach-kadergroesse.ts): Bloecke nach k ("neu", Stand 30.11.), dazu Breaking und I-Spy ("neu2", seit 01.12.) oder wie vor dem 30.11. ("alt"), je Saison. */
+  /** DAUER NACH KADERGROESSE (30.11., lib/resolve/dauer-nach-kadergroesse.ts): Bloecke nach k ("neu", Stand 30.11.), dazu TDM-Serie, Breaking und I-Spy ("neu2", seit 01.12.) oder wie vor dem 30.11. ("alt"), je Saison. */
+
   dauerRegel?: { seasonId: string; regel: "alt" | "neu" | "neu2" } | null;
   /** BUEHNE MEHR INHALT (29.11.): Speed-Schach mit drei Partien je Brett ("neu") oder einer ("alt"), je Saison. */
   speedSchachFormat?: { seasonId: string; regel: "alt" | "neu" } | null;

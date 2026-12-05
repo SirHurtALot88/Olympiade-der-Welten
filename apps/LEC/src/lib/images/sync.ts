@@ -66,6 +66,8 @@ export interface SyncReport {
   fallbackMissCount: number;
   articlesWithImage: number;
   articlesTotal: number;
+  /** eBay-Shopseite nicht lesbar (Grund); die Kartenbilder kamen dann nur von YGOPRODeck, Preise blieben unverändert. */
+  storeError?: string | null;
   startedAt: string;
   finishedAt: string;
 }
@@ -82,8 +84,19 @@ interface Job {
   url: string;
   matchedBy: ImageSourceKind;
   ebayItemId: string | null;
-  /** Aktueller Angebotspreis laut Shopseite (nur eBay-Jobs). */
+  /** Normalpreis laut Shopseite, bei einer Aktion der Originalpreis (nur eBay-Jobs). */
   price: number | null;
+  /** Aktionspreis, wenn eine Aktion läuft, sonst null. */
+  salePrice?: number | null;
+}
+
+/** Kurzbeschreibung dessen, was eBay geliefert hat, damit ein Fehler seine Ursache verrät (Sperre, Fehlerseite oder neues Layout). */
+export function describeStorePage(status: number, html: string): string {
+  const title = (/<title[^>]*>([^<]{0,80})/i.exec(html)?.[1] ?? "").trim();
+  const tiles = (html.match(/data-testid=["']?ig-\d{6,}/g) ?? []).length;
+  const items = new Set(html.match(/\/itm\/\d{9,}/g) ?? []).size;
+  const blocked = /Error Page|Access Denied|captcha|Pardon|robot/i.test(html);
+  return `HTTP ${status}, ${html.length} Zeichen, Titel „${title || "ohne"}“, ${tiles} Kachel-Marker, ${items} Angebotslinks${blocked ? ", sieht nach Sperrseite aus" : ""}`;
 }
 
 export async function crawlStore(
@@ -101,11 +114,16 @@ export async function crawlStore(
     // (HTTP 200!). Eine leere Seite heisst deshalb nicht "Ende", sondern: warten,
     // nochmal. Das Ende steht fest, sobald Seite 1 die Gesamtzahl verraten hat.
     let found: StoreListing[] = [];
+    let lastInfo = "";
     for (let attempt = 0; attempt < 4; attempt++) {
       if (attempt > 0) await sleep(pageDelayMs * 4 * 2 ** attempt);
       const res = await fetchFn(storePageUrl(page), { headers: BROWSER_HEADERS });
-      if (!res.ok) continue;
+      if (!res.ok) {
+        lastInfo = `HTTP ${res.status}`;
+        continue;
+      }
       const html = await res.text();
+      lastInfo = describeStorePage(res.status, html);
       if (page === 1 && lastPage === maxPages) {
         const total = parseTotalListings(html);
         if (total) lastPage = Math.min(maxPages, Math.ceil(total / STORE_PAGE_SIZE));
@@ -115,7 +133,7 @@ export async function crawlStore(
     }
     pages++;
     if (found.length === 0) {
-      if (page === 1) throw new Error("Auf der eBay-Shopseite wurden keine Angebote erkannt (gesperrt oder Seitenaufbau geändert?).");
+      if (page === 1) throw new Error(`Auf der eBay-Shopseite wurden keine Angebote erkannt (gesperrt oder Seitenaufbau geändert?). eBay lieferte: ${lastInfo || "keine Antwort"}.`);
       emptyPages.push(page);
       continue;
     }
@@ -134,7 +152,17 @@ export async function syncArticleImages(prisma: PrismaClient, options: SyncOptio
   const current = new Map(articles.map((a) => [a.id, a]));
 
   // --- 1. eBay ---------------------------------------------------------------
-  const { listings, pages, emptyPages } = await crawlStore(fetchFn, options.maxPages ?? 100, options.pageDelayMs ?? 1000);
+  // Sperrt eBay die Shopseite (HTTP 403), läuft der Rest trotzdem: sonst bekamen neue Karten auch kein YGOPRODeck-Bild (Chris, 03.12.2026).
+  // Ohne Shop-Angebote bleiben Preise, „nicht mehr gelistet“ und „beendet“ unangetastet (die Wächter unten greifen bei 0 Angeboten).
+  let storeError: string | null = null;
+  let crawl: { listings: StoreListing[]; pages: number; emptyPages: number[] };
+  try {
+    crawl = await crawlStore(fetchFn, options.maxPages ?? 100, options.pageDelayMs ?? 1000);
+  } catch (e) {
+    storeError = e instanceof Error ? e.message : String(e);
+    crawl = { listings: [], pages: 0, emptyPages: [] };
+  }
+  const { listings, pages, emptyPages } = crawl;
   const facts = await prisma.ebayListingFact.findMany({
     where: { articleId: { not: null } },
     select: { ebayItemId: true, articleId: true },
@@ -151,6 +179,7 @@ export async function syncArticleImages(prisma: PrismaClient, options: SyncOptio
     matchedBy: a.matchedBy,
     ebayItemId: a.listing.itemId,
     price: a.listing.price,
+    salePrice: a.listing.salePrice,
   }));
 
   // --- 2. YGOPRODeck fuer den Rest -------------------------------------------
@@ -210,7 +239,7 @@ export async function syncArticleImages(prisma: PrismaClient, options: SyncOptio
     }
     await prisma.article.update({
       where: { id: job.articleId },
-      data: { ebayItemId: job.ebayItemId, ebayPrice: job.price, ebayPriceAt: now, ebayEndedAt: null },
+      data: { ebayItemId: job.ebayItemId, ebayPrice: job.price, ebaySalePrice: job.salePrice ?? null, ebayPriceAt: now, ebayEndedAt: null },
     });
   });
   // Nicht mehr gelistet (und der Abruf war vollstaendig): kein aktueller eBay-Preis mehr.
@@ -219,7 +248,7 @@ export async function syncArticleImages(prisma: PrismaClient, options: SyncOptio
   if (emptyPages.length === 0 && priced.length > 0) {
     const res = await prisma.article.updateMany({
       where: { ebayPrice: { not: null }, id: { notIn: priced.map((j) => j.articleId) } },
-      data: { ebayPrice: null, ebayPriceAt: null },
+      data: { ebayPrice: null, ebaySalePrice: null, ebayPriceAt: null },
     });
     delisted = res.count;
   }
@@ -301,6 +330,7 @@ export async function syncArticleImages(prisma: PrismaClient, options: SyncOptio
   const articlesWithImage = await prisma.article.count({ where: { imageFile: { not: null } } });
 
   return {
+    storeError,
     pages,
     emptyPages,
     listings: listings.length,

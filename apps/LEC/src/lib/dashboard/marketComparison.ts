@@ -92,6 +92,8 @@ export interface MarketComparisonRow {
   marketTrend: number | null;
   /** Marktwert des ARTIKELS = Mittelwert aus Trend, Ø 1, 7, 30 Tage (x Pack-Menge) und letztem EK. Null wenn mehrdeutig. */
   marketValue: number | null;
+  /** Marktwert allein aus der Preisliste (auch wenn ein Handwert gilt). */
+  listValue: number | null;
   /** Mehrdeutig: Spanne des Artikel-Marktwerts (billigste..teuerste Variante, x Pack). */
   marketRange: { min: number; max: number; variants: number } | null;
   /**
@@ -178,9 +180,10 @@ export function buildMarketComparisonRow(
   // Cardmarket-Preise gelten je Karte, der VK je Artikel (3er-Pack = 3 Karten).
   const condition = conditionOf(a.nameRaw);
   const condFactor = conditionFactor(a.nameRaw);
-  // Marktwert von Hand (14 Tage) geht vor der Preisliste (Chris, 30.11.).
+  // Marktwert von Hand (180 Tage) geht vor der Preisliste (Chris, 30.11., Dauer 02.12.).
   const override = activeOverride(a.marketOverride, a.marketOverrideAt);
-  const marketValue = override ? override.value : marketValueOf(quote, pack, a.currentEk, condFactor, realizedEk > 0 ? realizedEk : null);
+  const listValue = marketValueOf(quote, pack, a.currentEk, condFactor, realizedEk > 0 ? realizedEk : null);
+  const marketValue = override ? override.value : listValue;
   const marketRange = marketRangeOf(quote, pack, condFactor);
 
   const rangeFor = (marketPerUnit: number): MarketTargetRange =>
@@ -307,6 +310,7 @@ export function buildMarketComparisonRow(
     marketFrom: quote.priceFrom,
     marketTrend: quote.priceTrend,
     marketValue,
+    listValue,
     marketRange,
     targetMin: target ? target.min : null,
     targetOpt: target ? target.opt : null,

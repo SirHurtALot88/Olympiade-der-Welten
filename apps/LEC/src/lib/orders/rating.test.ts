@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LIVE_COST_SETTINGS } from "../pricing/costSettings";
-import { DEFAULT_EBAY_PROMO, orderFee, promoApplies, rateOrder, starsForProfit } from "./rating";
+import { DEFAULT_EBAY_PROMO, DEFAULT_ORDER_SHIPPING, isTrackedForeign, orderFee, orderShipping, promoApplies, rateOrder, starsForProfit } from "./rating";
 
 const S = LIVE_COST_SETTINGS;
 const SHOP = { units365d: 2850, unitsAtOrAboveThreshold: 20 };
@@ -89,7 +89,7 @@ describe("rateOrder", () => {
   });
   it("Ausland: Brief kompakt international plus Tracking als Porto, Versand vom Kaeufer als Einnahme", () => {
     const base = { items: [{ qty: 1, unitPrice: 8, ek: 2 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO };
-    const ausland = rateOrder({ ...base, country: "CH", shippingPaid: 6.99 });
+    const ausland = rateOrder({ ...base, country: "US", shippingPaid: 6.99 });
     expect(ausland.foreign).toBe(true);
     expect(ausland.postage).toBeCloseTo(1.8 + 3.5, 2);
     expect(ausland.shippingIncome).toBeCloseTo(6.99, 2);
@@ -115,5 +115,68 @@ describe("rateOrder", () => {
     expect(mit.ek).toBe(0);
     const teuer = rateOrder({ ...base, items: [{ qty: 1, unitPrice: 20, ek: 0, ekEstimate: 15 }] });
     expect(mit.profit as number).toBeGreaterThan(teuer.profit as number);
+  });
+});
+
+describe("Auslandsporto: ohne Tracking unter 20 € (Chris, 02.12.2026)", () => {
+  const SH = DEFAULT_ORDER_SHIPPING;
+  it("EU und Schweiz unter 20 € Artikelwert: ohne Tracking", () => {
+    for (const c of ["AT", "IT", "FR", "CH", "se"]) expect(isTrackedForeign(c, 12.59, SH)).toBe(false);
+  });
+  it("ab 20 € oder außerhalb von EU und Schweiz: mit Tracking", () => {
+    expect(isTrackedForeign("AT", 20, SH)).toBe(true);
+    expect(isTrackedForeign("AT", 35, SH)).toBe(true);
+    expect(isTrackedForeign("US", 5, SH)).toBe(true);
+    expect(isTrackedForeign("GB", 5, SH)).toBe(true);
+    expect(isTrackedForeign(null, 5, SH)).toBe(true);
+  });
+  it("Malta geht immer mit Tracking raus", () => {
+    expect(isTrackedForeign("MT", 5, SH)).toBe(true);
+    expect(isTrackedForeign("mt", 12.59, SH)).toBe(true);
+  });
+  it("das Porto: 1,80 € ohne Tracking, 5,30 € mit Tracking", () => {
+    const klein = orderShipping(1, true, SH, S, SHOP, 12.59, "AT");
+    expect(klein.postage).toBeCloseTo(1.8);
+    expect(klein.tracked).toBe(false);
+    const malta = orderShipping(1, true, SH, S, SHOP, 12.59, "MT");
+    expect(malta.postage).toBeCloseTo(5.3);
+    expect(malta.tracked).toBe(true);
+    const inland = orderShipping(1, false, SH, S, SHOP, 12.59, "DE");
+    expect(inland.tracked).toBe(false);
+  });
+  it("die Bestellung zeigt den Unterschied im Gewinn", () => {
+    const base = { items: [{ qty: 1, unitPrice: 12.59, ek: 5.02, ekEstimate: null, title: "x" }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO, shippingPaid: 6.49 } as unknown as Parameters<typeof rateOrder>[0];
+    const at = rateOrder({ ...base, country: "AT" });
+    const mt = rateOrder({ ...base, country: "MT" });
+    expect(at.tracked).toBe(false);
+    expect(mt.tracked).toBe(true);
+    expect((at.profit ?? 0) - (mt.profit ?? 0)).toBeCloseTo(3.5, 2);
+  });
+});
+
+describe("Versandart und Positionsrechnung (Review 02.12., B1/B2)", () => {
+  it("meldet Standardbrief, Einschreiben und Ausland in `registered`", () => {
+    const klein = rateOrder({ items: [{ qty: 1, unitPrice: 5, ek: 1 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
+    expect(klein.registered).toBe(false);
+    expect(klein.postage).toBeCloseTo(0.95, 2);
+    const gross = rateOrder({ items: [{ qty: 1, unitPrice: 35, ek: 1 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
+    expect(gross.registered).toBe(true);
+    const aus = rateOrder({ items: [{ qty: 1, unitPrice: 35, ek: 1 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO, country: "FR" });
+    expect(aus.registered).toBe(false);
+    expect(aus.foreign).toBe(true);
+  });
+  it("verteilt die Kosten nach Umsatzanteil, die Positionen ergeben die Rechnung", () => {
+    const r = rateOrder({ items: [{ qty: 1, unitPrice: 5.94, ek: 1 }, { qty: 2, unitPrice: 13.5, ek: 8.4 }, { qty: 1, unitPrice: 1.01, ek: 0.3 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO, adRate: 0.1, country: "AT" });
+    expect(r.lines).toHaveLength(3);
+    const sum = (f: (l: { revenue: number; ek: number; cost: number; profit: number }) => number) => r.lines!.reduce((a, l) => a + f(l), 0);
+    expect(sum((l) => l.revenue)).toBeCloseTo(r.revenue, 2);
+    expect(sum((l) => l.cost)).toBeCloseTo(r.fee + r.adFee + r.shippingPackaging - r.shippingIncome, 2);
+    expect(sum((l) => l.profit)).toBeCloseTo(r.profit!, 1);
+    // groesserer Umsatz traegt mehr Kosten
+    expect(r.lines![1].cost).toBeGreaterThan(r.lines![0].cost);
+  });
+  it("gibt ohne EK keine Positionsrechnung", () => {
+    const r = rateOrder({ items: [{ qty: 1, unitPrice: 3.82, ek: null }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
+    expect(r.lines).toBeNull();
   });
 });

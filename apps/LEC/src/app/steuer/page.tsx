@@ -1,0 +1,141 @@
+import Link from "next/link";
+import { AppShell } from "@/components/shell/AppShell";
+import { DeleteVoucher, FiledButton, VoucherForm } from "@/components/tax/TaxActions";
+import { TaxDueBanner } from "@/components/tax/TaxDueBanner";
+import "@/components/orders/bestellungen.css";
+import "@/components/tax/tax.css";
+import { prisma } from "@/lib/db/client";
+import { dayKey } from "@/lib/orders/days";
+import { eur } from "@/lib/orders/view";
+import { dueDay, EU_THRESHOLD, nextQuarter, parseQuarter, prevQuarter, projectQuarter, quarterKey, quarterLabel, quarterRange, REGEL_START, VOUCHER_KINDS } from "@/lib/tax/quarter";
+import { currentQuarter, euYearGross, loadFiled, loadQuarterTax } from "@/lib/tax/load";
+
+export const dynamic = "force-dynamic";
+
+const dmy = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}`;
+const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+const kindLabel = (k: string) => VOUCHER_KINDS.find((v) => v.kind === k)?.label ?? k;
+
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const now = new Date();
+  const today = dayKey(now.toISOString());
+  const id = parseQuarter(typeof sp.q === "string" ? sp.q : null) ?? currentQuarter(now);
+  const { from, to } = quarterRange(id);
+  const [t, filed, vouchers, euYear] = await Promise.all([
+    loadQuarterTax(prisma, id),
+    loadFiled(prisma),
+    prisma.taxVoucher.findMany({ where: { day: { gte: from, lte: to } }, orderBy: [{ day: "desc" }, { createdAt: "desc" }] }),
+    euYearGross(prisma, id.year),
+  ]);
+  const key = quarterKey(id);
+  const due = dueDay(id);
+  const proj = projectQuarter(t, today);
+  const ended = today > to;
+  const filedOn = filed[key];
+
+  return (
+    <AppShell title="Steuer" subtitle="Umsatzsteuer je Quartal: was sich ansammelt, welche Vorsteuer zurückkommt, was ans Finanzamt geht">
+      <div className="bst tax">
+        <TaxDueBanner />
+        <nav className="tax-nav" aria-label="Quartal wählen">
+          <Link className="bst-btn" href={`/steuer?q=${quarterKey(prevQuarter(id))}`}>‹</Link>
+          <b>{quarterLabel(id)}</b>
+          <Link className="bst-btn" href={`/steuer?q=${quarterKey(nextQuarter(id))}`}>›</Link>
+          <span className="bst-sub">{dmy(from)} bis {dmy(to)} · Voranmeldung fällig bis {dmy(due)}</span>
+        </nav>
+
+        {!t.regel && (
+          <div className="bst-note">
+            Probelauf: Bis 31.12.2026 bist du Kleinunternehmer, es fällt keine Umsatzsteuer an. Die Zahlen zeigen, was in diesem Quartal mit 19 % angefallen wäre. Ab {dmy(REGEL_START)} gilt es.
+          </div>
+        )}
+
+        <section className="bst-card">
+          <h3>Zahllast {quarterLabel(id)}{proj ? " bis heute" : ""}</h3>
+          <div className="bst-daysum bst-four">
+            <div title="19/119 aus Umsatz inklusive Käufer-Versand, dazu 19 % auf Entnahmen."><span>Umsatzsteuer</span><b>{eur(t.ust)}</b><small className="bst-perday">aus {t.gross.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € Umsatz · {t.orders} Bestellungen</small></div>
+            <div title="Steuer aus Eingangsrechnungen (Displays, Händler, eBay, Verpackung)."><span>Vorsteuer</span><b>{eur(t.kz66)}</b></div>
+            <div title="Umsatzsteuer minus Vorsteuer: das geht ans Finanzamt."><span>Zahllast</span><b className={t.zahllast < 0 ? "neg" : undefined}>{eur(t.zahllast)}</b>{t.gross > 0 && <small className="bst-perday">{((t.zahllast / t.gross) * 100).toFixed(1).replace(".", ",")} % vom Umsatz</small>}</div>
+            <div title="Lineare Hochrechnung der Zahllast aufs ganze Quartal: so viel zurücklegen."><span>{proj ? "Rücklage fürs Quartal" : "Rücklage"}</span><b>{eur(proj ? proj.zahllast : t.zahllast)}</b>{proj && <small className="bst-perday">hochgerechnet</small>}</div>
+          </div>
+          <div className="tax-kz">
+            <div><span>Kz 81</span> Umsätze 19 %, Bemessungsgrundlage (volle Euro) <b>{t.kz81.toLocaleString("de-DE")} €</b> · Steuer <b>{eur(t.ust)}</b>{t.entnahmeBase > 0 && <> · darin Entnahmen {eur(t.entnahmeBase)}</>}</div>
+            <div><span>Kz 66</span> Vorsteuer aus Rechnungen <b>{eur(t.kz66)}</b></div>
+            <div><span>Kz 83</span> Vorauszahlung <b>{eur(t.zahllast)}</b></div>
+          </div>
+          {t.regel && ended && (
+            <div className="tax-filed">
+              {filedOn ? <span className="bst-pill good">abgegeben am {dmy(filedOn)}</span> : <span className={`bst-pill ${today > due ? "crit" : "warn"}`}>noch nicht abgegeben · fällig {dmy(due)}</span>}
+              <FiledButton quarter={key} filed={!!filedOn} />
+            </div>
+          )}
+          <p className="bst-foot">Lexware Office erstellt die Voranmeldung aus deinen Buchungen. LEC ist die Kontrolle daneben und zeigt die Rücklage schon während des Quartals. Weichen die Zahlen ab, fehlt meist ein Beleg auf einer der beiden Seiten.</p>
+        </section>
+
+        <section className="bst-card">
+          <h3>Monate</h3>
+          <div className="tax-scroll"><table className="tax-table">
+            <thead><tr><th>Monat</th><th className="num">Bestellungen</th><th className="num">Umsatz</th><th className="num">Umsatzsteuer</th><th className="num">Vorsteuer</th><th className="num">Zahllast</th></tr></thead>
+            <tbody>
+              {t.months.map((m) => (
+                <tr key={m.month}>
+                  <td>{MONTHS[Number(m.month.slice(5, 7)) - 1]}</td>
+                  <td className="num">{m.orders}</td>
+                  <td className="num">{eur(m.gross)}</td>
+                  <td className="num">{eur(m.ust)}</td>
+                  <td className="num">{eur(m.vorsteuer)}{m.ebayEstimated && <span className="tax-est" title="eBay-Gebühren aus den Bestellungen geschätzt; mit der eBay-Monatsrechnung als Beleg wird es genau."> *</span>}</td>
+                  <td className="num">{eur(m.ust - m.vorsteuer)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+        </section>
+
+        <section className="bst-card">
+          <h3>Vorsteuer nach Herkunft</h3>
+          {t.vorsteuer.length === 0 ? <p className="bst-sub">Noch keine Vorsteuer in diesem Quartal.</p> : t.vorsteuer.map((v) => (
+            <div key={v.kind} className="bst-kv"><span>{v.label}</span><b className="bst-num">{eur(v.amount)}</b></div>
+          ))}
+          <p className="bst-foot">Vorsteuer gibt es nur mit Rechnung, auf der die Umsatzsteuer ausgewiesen ist (bis 250 € reicht eine Kleinbetragsrechnung mit Steuersatz). Käufe von Privatleuten, Kleinunternehmern und differenzbesteuerten Händlern bringen keine. Faustregel beim Einkauf: Händler lohnt sich, solange sein Preis höchstens Privatpreis × 1,19 ist.</p>
+        </section>
+
+        <section className="bst-card">
+          <h3>Belege {quarterLabel(id)}</h3>
+          <VoucherForm />
+          {vouchers.length > 0 && (
+            <div className="tax-scroll"><table className="tax-table">
+              <thead><tr><th>Datum</th><th>Art</th><th>Lieferant / Notiz</th><th className="num">Betrag</th><th className="num">Satz</th><th className="num">Steuer</th><th></th></tr></thead>
+              <tbody>
+                {vouchers.map((v) => {
+                  const tax = v.kind === "entnahme" ? v.amount * (v.rate / 100) : (v.amount * (v.rate / 100)) / (1 + v.rate / 100);
+                  return (
+                    <tr key={v.id}>
+                      <td>{dmy(v.day)}</td>
+                      <td>{kindLabel(v.kind)}</td>
+                      <td>{v.supplier ?? ""}</td>
+                      <td className="num">{eur(v.amount)}{v.kind === "entnahme" ? " netto" : ""}</td>
+                      <td className="num">{v.rate} %</td>
+                      <td className="num">{v.kind === "entnahme" ? "+" : "−"}{eur(tax)}</td>
+                      <td><DeleteVoucher id={v.id} /></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table></div>
+          )}
+        </section>
+
+        <section className="bst-card">
+          <h3>Ausland</h3>
+          <div className="bst-kv"><span>EU-Privatkunden {id.year} bis heute (Lieferschwelle {EU_THRESHOLD.toLocaleString("de-DE")} €)</span><b className="bst-num">{eur(euYear)}</b></div>
+          <div className="bst-kv"><span>EU in diesem Quartal</span><b className="bst-num">{t.eu.orders} · {eur(t.eu.gross)}</b></div>
+          <div className="bst-kv"><span>Außerhalb der EU (z. B. Schweiz) in diesem Quartal</span><b className="bst-num">{t.drittland.orders} · {eur(t.drittland.gross)}</b></div>
+          <p className="bst-foot">
+            Unter der Schwelle von 10.000 € im Jahr gilt für EU-Privatkunden die deutsche Umsatzsteuer, darüber die des Ziellands (OSS). Lieferungen außerhalb der EU sind nur mit Ausfuhrnachweis steuerfrei; LEC rechnet sie sicherheitshalber mit 19 %. Beides mit dem Steuerberater klären.
+          </p>
+        </section>
+      </div>
+    </AppShell>
+  );
+}

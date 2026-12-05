@@ -28,6 +28,12 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
 ENV LEC_SQLITE_PATH=/app/data/lec.sqlite
 
+# Version fuer die Anzeige in der Seitenleiste und /api/health (setzt auto-deploy.sh beim Bauen; spaet im Build, damit der Cache bleibt).
+ARG LEC_COMMIT=
+ARG LEC_BUILT_AT=
+ENV LEC_COMMIT=$LEC_COMMIT
+ENV LEC_BUILT_AT=$LEC_BUILT_AT
+
 RUN apt-get update \
   && apt-get install -y --no-install-recommends openssl curl \
   && rm -rf /var/lib/apt/lists/* \

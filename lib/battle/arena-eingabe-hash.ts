@@ -180,7 +180,9 @@ export function berechneArenaEingabeHash(input: {
       ...(istDauerDisziplin(input.disciplineId) &&
       ((DAUER_DISZIPLINEN as readonly string[]).includes(input.disciplineId) || dauerRegelFuer(input.gameState, input.matchdayId) === "neu2")
         ? { dauerRegel: dauerRegelFuer(input.gameState, input.matchdayId) }
-        : {}) }))
+        : {}),
+      ...(input.disciplineId === "tdm" && dauerRegelFuer(input.gameState, input.matchdayId) === "neu2" ? { dauerRegel: "neu2" } : {}) }))
+
     .digest("hex");
 }
 

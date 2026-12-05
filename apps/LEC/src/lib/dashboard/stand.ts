@@ -10,6 +10,8 @@ export interface StandItem {
 }
 
 export interface StandInfo {
+  /** Laufende Version und Serverstart, setzt die Route /api/stand dazu. */
+  version?: { commit: string | null; builtAt: string | null; startedAt: string };
   items: StandItem[];
   /** Anteil der Artikel mit Bestand, fuer die ein Marktwert vorliegt (0..1); null = keine Artikel mit Bestand. */
   marktAbdeckung: number | null;

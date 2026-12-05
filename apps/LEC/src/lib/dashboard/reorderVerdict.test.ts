@@ -33,4 +33,17 @@ describe("reorderVerdict", () => {
     expect(v.reason).toContain("Ladenhüter");
     expect(v.reason).toContain("Gut, dass er weg ist");
   });
+  it("bei eBay beendet und ausverkauft: eigene Frage statt des normalen Urteils", () => {
+    const v = reorderVerdict({ ...base, ebayActive: false, stock: 0 });
+    expect(v.answer).toBe("beendet");
+    expect(v.reason).toBe("Bei eBay beendet (ausverkauft): nachbestellen und neu einstellen?");
+  });
+  it("bei eBay beendet, aber noch Bestand (oder eBay aktiv/unbekannt): normales Urteil", () => {
+    expect(reorderVerdict({ ...base, ebayActive: false, stock: 2 }).answer).toBe("ja");
+    expect(reorderVerdict({ ...base, ebayActive: true, stock: 0 }).answer).toBe("ja");
+    expect(reorderVerdict({ ...base, ebayActive: null, stock: 0 }).answer).toBe("ja");
+  });
+  it("nicht mehr im Billbee-Stamm bleibt ein Nein, auch wenn bei eBay beendet", () => {
+    expect(reorderVerdict({ ...base, active: false, ebayActive: false, stock: 0 }).answer).toBe("nein");
+  });
 });

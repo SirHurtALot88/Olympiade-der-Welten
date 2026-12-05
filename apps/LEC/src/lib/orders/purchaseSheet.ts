@@ -1,0 +1,105 @@
+import type { PrismaClient } from "@prisma/client";
+import ExcelJS from "exceljs";
+
+/**
+ * Chris' eigene Verkaufs-Tabelle (Dropbox, „Yu Gi Oh Verkäufe.xlsx“, Blatt „eBay Verkäufe“): je Monat eine Zeile („2026-12“), in Spalte
+ * „EK Cardmarket“ (Q) trägt er den echten Wareneinkauf ein (Chris, 03.12.2026). LEC liest daraus den Einkauf des laufenden Monats statt
+ * Bestandszugänge zu schätzen. Der Link steht in den Einstellungen (AppSetting), nie im Repo.
+ */
+const KEY = "purchaseSheet";
+const SHEET = "eBay Verkäufe";
+const COLUMN = "EK Cardmarket";
+const CACHE_MS = 30 * 60_000;
+
+export async function loadPurchaseSheetUrl(prisma: PrismaClient): Promise<string | null> {
+  const row = await prisma.appSetting.findUnique({ where: { key: KEY } });
+  if (!row) return null;
+  try {
+    const v = JSON.parse(row.value) as { url?: unknown };
+    return typeof v.url === "string" && v.url ? v.url : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Nur öffentliche Dropbox-Links; dl=1 erzwingt den Download der Datei statt der Vorschau-Seite. */
+export function normalizeDropboxUrl(raw: string): string | null {
+  let u: URL;
+  try {
+    u = new URL(raw.trim());
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "https:" || !/(^|\.)dropbox\.com$|(^|\.)dropboxusercontent\.com$/.test(u.hostname)) return null;
+  const keep = new URL(`${u.origin}${u.pathname}`);
+  const rlkey = u.searchParams.get("rlkey");
+  if (rlkey) keep.searchParams.set("rlkey", rlkey);
+  keep.searchParams.set("dl", "1");
+  return keep.toString();
+}
+
+export async function savePurchaseSheetUrl(prisma: PrismaClient, url: string | null): Promise<void> {
+  const value = JSON.stringify({ url });
+  await prisma.appSetting.upsert({ where: { key: KEY }, create: { key: KEY, value }, update: { value } });
+  cache = null;
+}
+
+function cellValue(v: ExcelJS.CellValue): unknown {
+  if (v && typeof v === "object" && !(v instanceof Date)) {
+    const o = v as { result?: unknown; richText?: { text: string }[] };
+    if (o.result !== undefined) return o.result;
+    if (o.richText) return o.richText.map((r) => r.text).join("");
+  }
+  return v;
+}
+
+function monthOf(v: unknown): string | null {
+  if (v instanceof Date) return `${v.getUTCFullYear()}-${String(v.getUTCMonth() + 1).padStart(2, "0")}`;
+  if (typeof v === "string" && /^\d{4}-\d{2}/.test(v.trim())) return v.trim().slice(0, 7);
+  return null;
+}
+
+/** Monat ("JJJJ-MM") → Einkauf laut Spalte „EK Cardmarket“. */
+export async function parsePurchaseSheet(buf: ArrayBuffer): Promise<Map<string, number>> {
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(buf);
+  const ws = wb.getWorksheet(SHEET);
+  const out = new Map<string, number>();
+  if (!ws) return out;
+  let headRow = -1;
+  let col = -1;
+  for (let r = 1; r <= Math.min(20, ws.rowCount) && col < 0; r++) {
+    ws.getRow(r).eachCell((c, n) => {
+      if (col < 0 && String(cellValue(c.value) ?? "").trim().startsWith(COLUMN)) {
+        col = n;
+        headRow = r;
+      }
+    });
+  }
+  if (col < 0) return out;
+  for (let r = headRow + 1; r <= ws.rowCount; r++) {
+    const row = ws.getRow(r);
+    const m = monthOf(cellValue(row.getCell(1).value));
+    const v = cellValue(row.getCell(col).value);
+    if (m && typeof v === "number" && Number.isFinite(v)) out.set(m, v);
+  }
+  return out;
+}
+
+let cache: { at: number; url: string; data: Map<string, number> } | null = null;
+
+/** Einkauf des Monats laut Tabelle; null ohne Link, bei Fehler oder fehlender Zeile. Lädt höchstens alle 30 Minuten neu. */
+export async function sheetPurchaseForMonth(prisma: PrismaClient, month: string, fetchFn: typeof fetch = fetch): Promise<number | null> {
+  const url = await loadPurchaseSheetUrl(prisma);
+  if (!url) return null;
+  try {
+    if (!cache || cache.url !== url || Date.now() - cache.at > CACHE_MS) {
+      const res = await fetchFn(url, { redirect: "follow" });
+      if (!res.ok) return null;
+      cache = { at: Date.now(), url, data: await parsePurchaseSheet(await res.arrayBuffer()) };
+    }
+    return cache.data.get(month) ?? null;
+  } catch {
+    return null;
+  }
+}

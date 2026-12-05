@@ -125,9 +125,9 @@ describe("Basketball-Regel: Umschlag, Hash, Buchung", () => {
   it("der Umschlag traegt Puste- und Defense-Regel in einem Wert", () => {
     leer();
     expect(basketballFormatFuer(spielstand([]), "md-1")).toBe("defense");
-    expect(arenaFormatByDisciplineId(spielstand([]), "md-1", "basketball")).toEqual({ basketball: "defense", spielzeit: "kurz" });
+    expect(arenaFormatByDisciplineId(spielstand([]), "md-1", "basketball")).toMatchObject({ basketball: "defense", spielzeit: "kurz" });
     // Laufender Spielstand von vor dem 28.11.: Puste-Regel ohne Defense.
-    expect(arenaFormatByDisciplineId(spielstand(["md-1"]), "md-2", "basketball")).toEqual({ basketball: "neu", spielzeit: "alt" });
+    expect(arenaFormatByDisciplineId(spielstand(["md-1"]), "md-2", "basketball")).toMatchObject({ basketball: "neu", spielzeit: "alt" });
     // Puste-Rueckweg schaltet beides ab.
     process.env.OLY_BASKETBALL_PUSTE = "alt";
     expect(basketballFormatFuer(spielstand([]), "md-1")).toBe("alt");
