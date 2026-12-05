@@ -242,6 +242,17 @@ export function daysToFirstSale(firstSeen: Date, sales: SaleLite[], now: Date = 
 // 1) Kapitalbindung und Umschlag je Gruppe
 // ---------------------------------------------------------------------------------------------
 
+/**
+ * EK je Stück für die Kapitalbindung (Chris, 03.12.2026: „CM ist ja unser Einkauf“): aktueller EK aus Billbee, sonst realisierter EK; fehlt er, der
+ * Cardmarket-Marktwert (`estimated` = nach Marktwert). Eine Regel für Sortiment und Finanzen.
+ */
+export function ekOrMarketOf(r: { currentEk: number | null; ek: number; market?: { value: number | null } | null }): { ek: number; estimated: boolean } {
+  if (r.currentEk != null && r.currentEk > 0) return { ek: r.currentEk, estimated: false };
+  if (r.ek > 0) return { ek: r.ek, estimated: false };
+  const m = r.market?.value ?? 0;
+  return { ek: m > 0 ? m : 0, estimated: m > 0 };
+}
+
 export interface CapitalRowInput {
   active: boolean;
   hidden?: boolean;

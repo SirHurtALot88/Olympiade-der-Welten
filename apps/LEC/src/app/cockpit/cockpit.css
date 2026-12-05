@@ -72,7 +72,6 @@
 .ck-body { padding: 6px 16px 14px; min-width: 0; }
 .ck-note { font-size: 11.5px; color: var(--muted); line-height: 1.45; margin-top: 10px; }
 .ck-note b { color: var(--ink); font-weight: 600; }
-.ck-plan { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); border: 1px solid var(--border); border-radius: 5px; padding: 1px 5px; margin-left: 6px; vertical-align: middle; }
 .ck-empty { border: 1px dashed var(--border); border-radius: 10px; padding: 14px; color: var(--muted); font-size: 12.5px; text-align: center; }
 
 /* ---------- KPI-Kacheln ---------- */
@@ -85,11 +84,6 @@
 .ck-tile.ck-crit .ck-val { color: var(--crit); }
 .ck-tile.ck-warn { border-color: var(--warn); }
 .ck-tile.ck-warn .ck-lab { color: var(--warn); }
-.ck-bands { display: flex; align-items: flex-end; gap: 4px; height: 30px; margin-top: 8px; }
-.ck-bands i { flex: 1; display: block; border-radius: 3px 3px 0 0; background: var(--ck-track); min-height: 2px; }
-.ck-bands i.ck-now { background: var(--ck-s1); }
-.ck-bandlab { display: flex; justify-content: space-between; font-size: 10px; color: var(--faint); font-variant-numeric: tabular-nums; margin-top: 3px; }
-
 /* ---------- Waterfall (Bruecke) ---------- */
 .ck-body { display: flex; flex-direction: column; flex: 1; }
 .ck-body > .ck-note { margin-top: auto; padding-top: 10px; }
@@ -131,26 +125,10 @@
 .ck-bullet .ck-bl i { display: inline-block; width: 2px; height: 9px; background: var(--ck-marker); opacity: 0.7; margin-right: 4px; vertical-align: -1px; }
 .ck-bullet .ck-basis { font-size: 11px; color: var(--muted); line-height: 1.4; }
 
-/* ---------- 100 %-Stapel ---------- */
-.ck-stack { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
-.ck-stack .ck-sl { font-size: 11px; color: var(--muted); font-weight: 600; display: flex; justify-content: space-between; }
-.ck-stack .ck-sb { display: flex; height: 22px; gap: 2px; border-radius: 5px; overflow: hidden; }
-.ck-stack .ck-sb i { display: block; height: 100%; min-width: 0; }
 .ck-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 11.5px; color: var(--muted); }
 .ck-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .ck-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 .ck-legend b { color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; }
-.ck-k-champion { background: var(--ck-s3); }
-.ck-k-solide { background: var(--ck-s2); }
-.ck-k-beobachten { background: var(--faint); }
-.ck-k-faellt_ab { background: var(--warn); }
-.ck-k-low_runner { background: var(--crit); }
-.ck-k-ladenhueter { background: #7a2e2e; }
-.ck-p-ueber_gut { background: var(--faint); }
-.ck-p-im_korridor { background: var(--ck-s3); }
-.ck-p-ziel_unerreichbar { background: var(--warn); }
-.ck-p-unter_min { background: var(--warn); }
-.ck-p-kein_ek { background: var(--faint); }
 
 /* ---------- Saeulen (Tempo) ---------- */
 .ck-cols { width: 100%; height: auto; display: block; }
@@ -160,25 +138,6 @@
 .ck-cols .ck-lbl { fill: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .ck-cols .ck-cat { fill: var(--muted); }
 
-/* ---------- Mover-Listen ---------- */
-.ck-mv { display: flex; flex-direction: column; }
-.ck-mvr { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 2px 10px; align-items: start; padding: 8px 4px; border-bottom: 1px solid var(--line); }
-.ck-mvr:last-child { border-bottom: 0; }
-.ck-img { grid-row: span 3; width: 40px; height: 56px; border-radius: 5px; overflow: hidden; background: var(--panel2); border: 1px solid var(--line); display: grid; place-items: center; }
-.ck-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.ck-img span { font-size: 8px; font-family: var(--fs-mono); color: var(--faint); text-align: center; line-height: 1.2; padding: 2px; word-break: break-all; }
-.ck-mvr .ck-nm { font-size: 12.5px; font-weight: 550; overflow-wrap: anywhere; }
-.ck-mvr .ck-nm a { text-decoration: none; }
-.ck-mvr .ck-nm a:hover { text-decoration: underline; }
-.ck-mvr .ck-rv { font-weight: 700; font-size: 13px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.ck-mvr .ck-mt { grid-column: 2 / 4; font-size: 11px; color: var(--faint); display: flex; gap: 10px; flex-wrap: wrap; }
-.ck-mvr .ck-mb { grid-column: 2 / 4; height: 4px; border-radius: 3px; background: var(--ck-track); overflow: hidden; }
-.ck-mvr .ck-mb i { display: block; height: 100%; border-radius: 3px; background: var(--ck-s1); }
-.ck-mvr .ck-mb i.ck-neg { background: var(--crit); }
-.ck-mvr .ck-mb i.ck-warn { background: var(--warn); }
-.ck-sect { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); font-weight: 700; padding: 10px 4px 2px; display: flex; gap: 8px; align-items: center; }
-.ck-sect i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-
 /* ---------- Kapital & Tempo ---------- */
 .ck-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .ck-fact { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
@@ -186,7 +145,7 @@
 .ck-fact .ck-fv { font-size: 20px; font-weight: 700; letter-spacing: -0.4px; margin-top: 2px; }
 .ck-fact .ck-fv small { font-size: 12px; color: var(--muted); font-weight: 600; margin-left: 3px; }
 .ck-fact .ck-fs { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
-.ck-tempo { display: grid; grid-template-columns: 120px minmax(0, 1fr) 90px; gap: 6px 10px; align-items: center; margin-top: 14px; font-size: 12px; }
+.ck-tempo { display: grid; grid-template-columns: 210px minmax(0, 1fr) 150px; gap: 6px 10px; align-items: center; margin-top: 14px; font-size: 12px; }
 .ck-tempo .ck-tt { position: relative; height: 14px; background: var(--ck-track); border-radius: 4px; overflow: hidden; }
 .ck-tempo .ck-tt i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0; }
 .ck-tempo .ck-tv { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--fs-mono); white-space: nowrap; }
@@ -218,7 +177,7 @@
   .ck-h .ck-scope { white-space: normal; margin-left: 0; flex-basis: 100%; }
   .ck-seg a { flex: 1; text-align: center; padding: 7px 4px; }
   .ck-wf { grid-template-columns: 110px minmax(0, 1fr) 76px; column-gap: 6px; }
-  .ck-tempo { grid-template-columns: 96px minmax(0, 1fr) 72px; }
+  .ck-tempo { grid-template-columns: 120px minmax(0, 1fr) 100px; font-size: 11px; }
   :root { --ck-hero: 26px; }
   main { padding: 16px 16px 32px; }
 }

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_ADJUSTMENTS, DEFAULT_SETTINGS as DEFAULT_SETTINGS_NEU, MID_FALL, SCENARIOS, SEED_EUER } from "./defaults";
-import { cleanAdjustments, cleanFactors, cleanSettings } from "./store";
-import { adjusted, adjustmentEffect, budgetRows, buildModel, defaultBudget, flatFactors, freezeBudget, monthShares, totals, zahllast } from "./model";
+import { aktionImDezember2026, cleanAdjustments, cleanFactors, cleanSettings, wendeSeedKorrekturenAn } from "./store";
+import { adjusted, adjustmentEffect, berlinYmd, budgetRows, buildModel, dampfeAusreisser, defaultBudget, flatFactors, freezeBudget, istAnteil, monthShares, totals, zahllast, type EuerMonat } from "./model";
 import { buildWarnings } from "./warnings";
 import { leverBench } from "./benchmarks";
+import { euerStand } from "./format";
 
 /** Die Tests rechnen mit dem Plan vom 01.12. (Wachstum 9,4 %, Wareneinkauf 36 %, Gebühren 34 %); der Mid-Fall steht unten. */
 const DEFAULT_SETTINGS = { ...DEFAULT_SETTINGS_NEU, g27: 9.4, qWE27: 36, qZ27: 34 };
@@ -26,11 +27,12 @@ describe("Forecast-Modell", () => {
   it("Umsatz 2026 = Ist + Dezember + Nachbuchung (25.135 €), Jahresergebnis rechnet nach", () => {
     const t = totals(model().rows[2026]);
     expect(t.U).toBeCloseTo(22586.94 + 2000 + 548, 2);
-    // Dezember: Umsatz 2.548, Waren 20 % von 2.000, Gebühren 30 % von 2.000 + 548 minus eBay-Aktion 175 (Zeile 60), Betriebskosten = Fixanteil + 10,7 % Porto/Verpackung vom Umsatz
+    // Dezember (F1: Einkauf und Gebühren folgen dem angepassten Umsatz 2.548 über die Quoten): Waren 20 %, Gebühren 30 % minus eBay-Aktion 175
+    // plus die abgeschriebene Nachbuchung 548 (Zeile 60), Betriebskosten = Fixanteil + 11,5 % Porto/Verpackung vom Umsatz
     const dez = model().rows[2026][11];
-    expect(dez.WE).toBeCloseTo(400, 2);
-    expect(dez.Z).toBeCloseTo(600 + 548 - 175, 2);
-    expect(dez.R).toBeCloseTo(model().baseFix + 0.107 * 2548, 2);
+    expect(dez.WE).toBeCloseTo(0.2 * 2548, 2);
+    expect(dez.Z).toBeCloseTo(0.3 * 2548 - 175 + 548, 2);
+    expect(dez.R).toBeCloseTo(model().baseFix + (DEFAULT_SETTINGS.qPV / 100) * 2548, 2);
   });
 
   it("2027 und 2028 wachsen aus dem Vorjahr, mit Umsatzsteuer ab 2027", () => {
@@ -66,8 +68,8 @@ describe("Forecast-Modell", () => {
   it("Wirkung der Anpassungen zeigt die Differenz zu einem Lauf ohne", () => {
     const e = adjustmentEffect(SEED_ALT, DEFAULT_SETTINGS, ADJ_ALT);
     expect(e[2026].dU).toBeCloseTo(548, 2);
-    // Die nachgebuchten 548 € Umsatz tragen jetzt 10,7 % Porto/Verpackung (vorher war R fest), Umsatz und Gebühren heben sich sonst auf.
-    expect(e[2026].dE).toBeCloseTo(-548 * 0.107, 2);
+    // F1: die 548 € Umsatz tragen jetzt auch 20 % Einkauf, 30 % Gebühren (zusätzlich zu den +548 Gebühren der Anpassung) und 11,5 % Porto/Verpackung.
+    expect(e[2026].dE).toBeCloseTo(548 * (1 - 0.2 - 0.3 - DEFAULT_SETTINGS.qPV / 100) - 548, 2);
     expect(e[2027].dE).toBeGreaterThan(0);
   });
 
@@ -275,27 +277,16 @@ describe("Mid-Fall als Vorgabe (02.12.)", () => {
     for (const [k, v] of Object.entries(SCENARIOS.plan)) expect(DEFAULT_SETTINGS_NEU[k as keyof typeof DEFAULT_SETTINGS_NEU]).toBe(v);
   });
 
-  it("Mid-Fall 2027: Umsatz 26.792 €, Ergebnis vor Umsatzsteuer 3.172 € (Porto als Quote)", () => {
+  it("Mid-Fall 2027: Umsatz 26.792 €, Ergebnis vor Umsatzsteuer 3.160 € (Porto als Quote, 11,5 %)", () => {
     const m = buildModel(SEED_EUER, DEFAULT_SETTINGS_NEU, DEFAULT_ADJUSTMENTS);
     const t = totals(m.rows[2027]);
     expect(t.U).toBeCloseTo(26792, -1);
-    // Mit Porto als Quote (Hebel 5, 05.12.): 3.172 € statt 3.333 € mit festen Betriebskosten.
-    expect(t.E).toBeCloseTo(3172, -1);
+    // Mit Porto als Quote (Hebel 5, 05.12.): 3.172 € statt 3.333 € mit festen Betriebskosten; mit der EÜR-Basis 11,5 % (statt 10,7 %) 3.160 €.
+    expect(t.E).toBeCloseTo(3160, -1);
   });
 });
 
-describe("Review F2/F3", () => {
-  it("F3: vorläufiger laufender Monat wird auf den ganzen Monat hochgerechnet, andere Monate nicht", async () => {
-    const { hochrechnen } = await import("./model");
-    const e = { jahr: 2026, monat: 11, umsatz: 1000, wareneinkauf: 300, gebuehren: 200, betriebskosten: 100, status: "vorlaeufig" };
-    const h = hochrechnen(e, new Date(2026, 11, 10));
-    expect(h.umsatz).toBeCloseTo(3100);
-    expect(h.wareneinkauf).toBeCloseTo(930);
-    expect(h.betriebskosten).toBe(100);
-    expect(hochrechnen({ ...e, status: "ist" }, new Date(2026, 11, 10)).umsatz).toBe(1000);
-    expect(hochrechnen(e, new Date(2027, 0, 5)).umsatz).toBe(1000);
-    expect(hochrechnen(e, null).umsatz).toBe(1000);
-  });
+describe("Review F8: Aktionsmonate", () => {
   it("F2: Aktionsmonate 2027 aus dem Aktionsende", async () => {
     const { aktionMonate2027 } = await import("./store");
     expect(aktionMonate2027(null)).toBe(0);
@@ -328,7 +319,7 @@ describe("Porto und Verpackung als Quote (Hebel 5)", () => {
 
   it("Fixanteil = Schnitt der Ist-Monate von (Betriebskosten − Quote × Umsatz), nie negativ", () => {
     const ist = SEED_EUER.filter((e) => e.jahr === 2026);
-    const erwartet = ist.reduce((a, e) => a + e.betriebskosten - 0.107 * e.umsatz, 0) / ist.length;
+    const erwartet = ist.reduce((a, e) => a + e.betriebskosten - 0.115 * e.umsatz, 0) / ist.length;
     expect(m().baseFix).toBeCloseTo(erwartet, 6);
     expect(m({ ...S, qPV: 90 }).baseFix).toBe(0);
   });
@@ -339,7 +330,7 @@ describe("Porto und Verpackung als Quote (Hebel 5)", () => {
     const b = buildModel(SEED_EUER, S, adj2, flatFactors(), null).rows[2027][5];
     expect(b.U).toBeCloseTo(2 * a.U, 6);
     expect(b.PV).toBeCloseTo(2 * a.PV, 6);
-    expect(b.PV).toBeCloseTo(0.107 * b.U, 6);
+    expect(b.PV).toBeCloseTo(0.115 * b.U, 6);
     const aufM = (S.auf / 12) * 1;
     expect(a.R - a.PV).toBeCloseTo(m().baseFix + aufM, 6);
     expect(b.R - b.PV).toBeCloseTo(a.R - a.PV, 6);
@@ -353,19 +344,19 @@ describe("Porto und Verpackung als Quote (Hebel 5)", () => {
     }
   });
 
-  it("Grenzmarge des Umsatzes sinkt von etwa 29 % auf etwa 18 % (+1 Pkt Wachstum 2027)", () => {
+  it("Grenzmarge des Umsatzes sinkt von etwa 29 % auf etwa 16,5 % (+1 Pkt Wachstum 2027, Porto 11,5 %)", () => {
     const e = (g: number) => totals(m({ ...S, g27: 6.4 + g }).rows[2027]);
     const dE = e(1).E - e(0).E;
     const dU = e(1).U - e(0).U;
-    expect((dE / dU) * 100).toBeGreaterThan(17);
-    expect((dE / dU) * 100).toBeLessThan(20);
+    expect((dE / dU) * 100).toBeGreaterThan(15.5);
+    expect((dE / dU) * 100).toBeLessThan(18);
   });
 
-  it("alte gespeicherte Stände ohne qPV laden mit 10,7", () => {
+  it("alte gespeicherte Stände ohne qPV laden mit 11,5 (EÜR-Basis)", () => {
     const alt: Record<string, number> = { ...DEFAULT_SETTINGS_NEU, g27: 3 };
     delete (alt as Record<string, number | undefined>).qPV;
     const s = cleanSettings(alt);
-    expect(s.qPV).toBe(10.7);
+    expect(s.qPV).toBe(11.5);
     expect(s.g27).toBe(3);
   });
 
@@ -376,7 +367,185 @@ describe("Porto und Verpackung als Quote (Hebel 5)", () => {
 
   it("Budget: Betriebskosten je Monat = Fixanteil + Quote × Budget-Umsatz", () => {
     const mm = m();
-    const b = defaultBudget(mm.py[2026], 25000, mm.baseFix, 10.7);
-    b.U.forEach((u, i) => expect(b.R[i]).toBeCloseTo(mm.baseFix + 0.107 * u, 6));
+    const b = defaultBudget(mm.py[2026], 25000, mm.baseFix, 11.5);
+    b.U.forEach((u, i) => expect(b.R[i]).toBeCloseTo(mm.baseFix + 0.115 * u, 6));
+  });
+});
+
+const AKTUELL = { ...DEFAULT_SETTINGS_NEU };
+/** Mittag UTC, damit die Berliner Tageszählung in jeder Zeitzone des Testrechners gleich ausfällt. */
+const tag = (y: number, m: number, d: number) => new Date(Date.UTC(y, m, d, 12));
+
+describe("F1: Einkauf und Gebühren folgen der Umsatz-Anpassung über die Quoten", () => {
+  it("Urlaub Dezember (−45 %): Umsatz 2.000 → 1.100, Einkauf 20 % = 220 (vorher blieben 400), Gebühren 30 % − Aktion 175 = 155 (vorher 425)", () => {
+    const urlaub = DEFAULT_ADJUSTMENTS.filter((a) => a.tag === "urlaub").map((a) => ({ ...a, on: true }));
+    const dez = buildModel(SEED_EUER, AKTUELL, urlaub).rows[2026][11];
+    expect(dez.U).toBeCloseTo(1100, 6);
+    expect(dez.WE).toBeCloseTo(220, 6);
+    expect(dez.Z).toBeCloseTo(155, 6);
+    const ohne = buildModel(SEED_EUER, AKTUELL, []).rows[2026][11];
+    // Der Urlaub kostet 900 € Umsatz, davon bleiben nach Einkauf, Gebühren und Porto (20 + 30 + 11,5 %) nur 38,5 % als Gewinnverlust.
+    expect(ohne.E - dez.E).toBeCloseTo(900 * (1 - 0.2 - 0.3 - 0.115), 6);
+  });
+  it("Aktion Sommer 2027 (+15 %): die Grenzmarge liegt bei etwa 16 %, nicht bei 89 %", () => {
+    const sale = DEFAULT_ADJUSTMENTS.filter((a) => a.tag === "sale").map((a) => ({ ...a, on: true }));
+    const e = adjustmentEffect(SEED_EUER, AKTUELL, sale);
+    expect(e[2027].dU).toBeGreaterThan(900);
+    expect((e[2027].dE / e[2027].dU) * 100).toBeGreaterThan(14);
+    expect((e[2027].dE / e[2027].dU) * 100).toBeLessThan(19);
+  });
+});
+
+describe("F2: laufender vorläufiger Monat = Ist bis heute plus Plan für den Rest", () => {
+  const dez: EuerMonat = { jahr: 2026, monat: 11, umsatz: 400, wareneinkauf: 300, gebuehren: 150, betriebskosten: 50, status: "vorlaeufig" };
+  const euer = [...SEED_EUER, dez];
+  const now = tag(2026, 11, 5);
+  it("istAnteil: Tag ÷ Tage im Monat, nur für den laufenden vorläufigen Monat", () => {
+    expect(istAnteil(dez, now)).toBeCloseTo(5 / 31, 10);
+    expect(istAnteil({ ...dez, status: "ist" }, now)).toBeNull();
+    expect(istAnteil(dez, tag(2027, 0, 5))).toBeNull();
+    expect(istAnteil(dez, null)).toBeNull();
+    expect(istAnteil(dez, tag(2026, 11, 31))).toBe(1);
+  });
+  it("Berliner Zeit: 31.12. 23:30 UTC ist in Berlin schon der 1.1.", () => {
+    expect(berlinYmd(new Date(Date.UTC(2026, 11, 31, 23, 30)))).toEqual({ y: 2027, m: 0, d: 1 });
+  });
+  it("05.12.: Umsatz 400 + 26/31 × Plan 2.000 = 2.077 (statt 2.480 mit Faktor 6,2); Betriebskosten Ist 50 plus Plan-Rest; kein volles Ist", () => {
+    const m = buildModel(euer, AKTUELL, [], flatFactors(), now);
+    const r = m.rows[2026][11];
+    const rest = 26 / 31;
+    expect(r.U).toBeCloseTo(400 + rest * 2000, 6);
+    expect(r.WE).toBeCloseTo(300 + rest * 400, 6);
+    expect(r.Z).toBeCloseTo(150 + rest * (600 - 175), 6);
+    expect(r.R).toBeCloseTo(50 + rest * (m.baseFix + 0.115 * 2000), 6);
+    expect(r.ist).toBe(false);
+    expect(r.laufend).toBe(true);
+    // Der Fixanteil kommt nur aus vollständigen Monaten, der Zwischenstand verfälscht ihn nicht.
+    expect(m.baseFix).toBeCloseTo(buildModel(SEED_EUER, AKTUELL, [], flatFactors(), now).baseFix, 10);
+  });
+  it("ohne Datum bleibt der vorläufige Monat ein Ist-Monat, wie eingetragen", () => {
+    const r = buildModel(euer, AKTUELL, []).rows[2026][11];
+    expect(r.ist).toBe(true);
+    expect(r.U).toBe(400);
+  });
+});
+
+describe("F6: Seed-Korrekturen einmalig und nur bei altem Seed-Wert", () => {
+  type Zeile = { id: string; jahr: number; monat: number; umsatz: number; wareneinkauf: number; gebuehren: number; betriebskosten: number; status: string };
+  const neuePrisma = (gebuehren: number, qPV: number) => {
+    const state = {
+      euer: [{ id: "e1", jahr: 2026, monat: 10, umsatz: 2898.54, wareneinkauf: 664.63, gebuehren, betriebskosten: 271.64, status: "vorlaeufig" } as Zeile],
+      app: new Map<string, string>(),
+      sz: { name: "Basis", settings: JSON.stringify({ ...DEFAULT_SETTINGS_NEU, qPV, g27: 3 }) },
+    };
+    const prisma = {
+      euerMonat: {
+        findFirst: async ({ where }: { where: { jahr: number; monat: number } }) => state.euer.find((e) => e.jahr === where.jahr && e.monat === where.monat) ?? null,
+        update: async ({ where, data }: { where: { id: string }; data: Partial<Zeile> }) => Object.assign(state.euer.find((e) => e.id === where.id)!, data),
+      },
+      appSetting: {
+        findUnique: async ({ where }: { where: { key: string } }) => (state.app.has(where.key) ? { key: where.key, value: state.app.get(where.key)! } : null),
+        upsert: async ({ where, create }: { where: { key: string }; create: { value: string } }) => void state.app.set(where.key, create.value),
+      },
+      forecastSzenario: {
+        findUnique: async () => state.sz,
+        update: async ({ data }: { data: { settings: string } }) => void (state.sz.settings = data.settings),
+      },
+    };
+    return { state, prisma: prisma as never };
+  };
+  it("November Zeile 60: 1.427,31 (alter Seed) wird 1.659,57, qPV 10,7 wird 11,5, andere Werte bleiben", async () => {
+    const { state, prisma } = neuePrisma(1427.31, 10.7);
+    await wendeSeedKorrekturenAn(prisma);
+    expect(state.euer[0].gebuehren).toBe(1659.57);
+    const set = JSON.parse(state.sz.settings);
+    expect(set.qPV).toBe(11.5);
+    expect(set.g27).toBe(3);
+    expect(state.app.get("forecast.seedVersion")).toBe("2");
+  });
+  it("Handeintrag (1.500 €) und eigener Porto-Wert (12 %) werden nie überschrieben", async () => {
+    const { state, prisma } = neuePrisma(1500, 12);
+    await wendeSeedKorrekturenAn(prisma);
+    expect(state.euer[0].gebuehren).toBe(1500);
+    expect(JSON.parse(state.sz.settings).qPV).toBe(12);
+  });
+  it("läuft nur einmal: ein später wieder eingetragener alter Wert bleibt stehen", async () => {
+    const { state, prisma } = neuePrisma(1427.31, 10.7);
+    await wendeSeedKorrekturenAn(prisma);
+    state.euer[0].gebuehren = 1427.31;
+    await wendeSeedKorrekturenAn(prisma);
+    expect(state.euer[0].gebuehren).toBe(1427.31);
+  });
+});
+
+describe("F7: Ausreißer Januar 2025 im Budget-Muster", () => {
+  it("Median der 2025er Monate 1.804 €, Januar wird auf 1,5 × Median = 2.706 € gekappt, Summe bleibt das Ziel", () => {
+    const m = buildModel(SEED_EUER, AKTUELL, []);
+    const roh = m.py[2026].map((r) => r.U);
+    const gedaempft = dampfeAusreisser(roh);
+    expect(gedaempft[0]).toBeCloseTo(2705.6, 0);
+    expect(gedaempft.slice(1)).toEqual(roh.slice(1));
+    const b = defaultBudget(m.py[2026], 25000, m.baseFix, AKTUELL.qPV);
+    expect(totals(budgetRows(b)).U).toBeCloseTo(25000, 6);
+    // vorher 5.283 € (21 % des Ziels), jetzt etwa 3.100 €
+    expect(b.U[0]).toBeGreaterThan(2900);
+    expect(b.U[0]).toBeLessThan(3300);
+  });
+});
+
+describe("F8: eBay-Aktion im Dezember 2026 nur, wenn sie an ist", () => {
+  it("aktionImDezember2026: aus, vorher beendet, ohne Ende, bis Dezember", () => {
+    expect(aktionImDezember2026(null)).toBe(false);
+    expect(aktionImDezember2026({ rate: 0.049, fixedPerOrder: 0.1, until: "2026-11-30" })).toBe(false);
+    expect(aktionImDezember2026({ rate: 0.049, fixedPerOrder: 0.1, until: null })).toBe(true);
+    expect(aktionImDezember2026({ rate: 0.049, fixedPerOrder: 0.1, until: "2027-03-31" })).toBe(true);
+  });
+  it("Aktion aus: Dezember-Gebühren 30 % × 2.000 = 600 ohne Abzug von 175", () => {
+    expect(buildModel(SEED_EUER, { ...AKTUELL, aktionDez26: 0 }, []).rows[2026][11].Z).toBeCloseTo(600, 6);
+    expect(buildModel(SEED_EUER, { ...AKTUELL, aktionDez26: 1 }, []).rows[2026][11].Z).toBeCloseTo(425, 6);
+  });
+});
+
+describe("Ist-Monate 2027: das Modell liest Ist je Jahr", () => {
+  const jan27: EuerMonat = { jahr: 2027, monat: 0, umsatz: 2000, wareneinkauf: 700, gebuehren: 600, betriebskosten: 300, status: "ist" };
+  it("Januar 2027 ist Ist, die übrigen Monate bleiben Forecast, 2028 wächst aus dem Jahr mit Ist", () => {
+    const ohne = buildModel(SEED_EUER, AKTUELL, []);
+    const mit = buildModel([...SEED_EUER, jan27], AKTUELL, []);
+    expect(mit.rows[2027][0].ist).toBe(true);
+    expect(mit.rows[2027][0].U).toBe(2000);
+    expect(mit.rows[2027][0].E).toBeCloseTo(2000 - 700 - 600 - 300, 6);
+    expect(mit.rows[2027][0].Zl).toBeGreaterThan(0);
+    expect(mit.rows[2027][1].ist).toBe(false);
+    expect(mit.rows[2027][1].U).toBeCloseTo(ohne.rows[2027][1].U, 6);
+    expect(totals(mit.rows[2028]).U).not.toBeCloseTo(totals(ohne.rows[2028]).U, 2);
+    expect(mit.baseU).toEqual(ohne.baseU);
+  });
+});
+
+describe("Warnungen aus den Daten", () => {
+  const m = buildModel(SEED_EUER, AKTUELL, []);
+  const b = defaultBudget(m.py[2026], 25000, m.baseFix, AKTUELL.qPV);
+  const q = { vorlaeufig: [], abgeleitet: [] };
+  it("Quoten rollierend über die letzten drei Ist-Monate (Sep–Nov), nicht je Einzelmonat", () => {
+    const w = buildWarnings(m, b, AKTUELL, q);
+    const l3 = totals(m.rows[2026].filter((r) => r.ist).slice(-3));
+    expect(w.find((x) => x.id === "we-quote-3m")!.title).toContain(`${l3.weq.toFixed(1).replace(".", ",")} %`);
+    expect(w.find((x) => x.id === "z-quote-3m")).toBeDefined();
+    expect(w.find((x) => x.id === "we-quote-monat")).toBeUndefined();
+  });
+  it("Die festen Gelb-Hinweise (Q4-Nebenkosten, Lücke zur eBay-Tabelle) entfallen, sobald der Dezember 2026 Ist ist", () => {
+    expect(buildWarnings(m, b, AKTUELL, q).map((x) => x.id)).toEqual(expect.arrayContaining(["nk-q4", "luecke"]));
+    const dezIst: EuerMonat = { jahr: 2026, monat: 11, umsatz: 2100, wareneinkauf: 500, gebuehren: 700, betriebskosten: 600, status: "ist" };
+    const m2 = buildModel([...SEED_EUER, dezIst], AKTUELL, []);
+    const ids = buildWarnings(m2, b, AKTUELL, q).map((x) => x.id);
+    expect(ids).not.toContain("nk-q4");
+    expect(ids).not.toContain("luecke");
+  });
+  it("Texte aus den Daten: „Ist bis Nov“ und der Datenstand je Jahr", () => {
+    expect(euerStand(SEED_EUER, 2026)).toBe("Jan–Okt echt, Nov vorläufig");
+    expect(euerStand(SEED_EUER, 2025)).toBe("Jan–Nov echt, Dez abgeleitet");
+    expect(euerStand(SEED_EUER, 2027)).toBe("noch keine Monate");
+    const refs = Object.fromEntries(leverBench(m, AKTUELL, "g27", 2027)!.refs.map((r) => [r.label, r.text]));
+    expect(Object.keys(refs)).toContain("2026 gegen 2025 (bis Nov)");
   });
 });
