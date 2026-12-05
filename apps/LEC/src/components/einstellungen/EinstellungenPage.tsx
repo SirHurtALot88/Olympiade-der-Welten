@@ -10,6 +10,7 @@ import { AppShell } from "@/components/shell/AppShell";
 import { ImportHistoryCard, type ImportBatchRow } from "./ImportHistoryCard";
 import { ImageSyncCard } from "./ImageSyncCard";
 import { BillbeeSyncCard } from "./BillbeeSyncCard";
+import { EbayApiCard } from "./EbayApiCard";
 import { MeldungenCard } from "./MeldungenCard";
 import { AktualisierenCard } from "./AktualisierenCard";
 import { EbayAktionCard } from "./EbayAktionCard";
@@ -410,6 +411,8 @@ export function EinstellungenPage({ costSettings, importBatches, authEnabled, sh
           <ImportHistoryCard batches={importBatches} />
 
           <BillbeeSyncCard />
+
+          <EbayApiCard />
 
           <AktualisierenCard />
 
