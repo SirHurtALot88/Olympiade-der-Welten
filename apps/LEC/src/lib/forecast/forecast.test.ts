@@ -231,11 +231,11 @@ describe("Muster bereinigen", () => {
 });
 
 
-describe("Stand 02.12.: November echt, Nachbuchung schon enthalten", () => {
+describe("Stand 05.12.: November echt (mit Claude-Beleg 107,10 € in Zeile 60), Nachbuchung schon enthalten", () => {
   it("November hat die Lexoffice-Zahlen, die Dezember-Nachbuchung ist aus", () => {
     const nov = SEED_EUER.find((e) => e.jahr === 2026 && e.monat === 10)!;
     expect(nov.umsatz).toBeCloseTo(2898.54, 2);
-    expect(nov.gebuehren).toBeCloseTo(1427.31, 2);
+    expect(nov.gebuehren).toBeCloseTo(1534.41, 2);
     expect(DEFAULT_ADJUSTMENTS.filter((a) => a.tag === "nach").every((a) => !a.on)).toBe(true);
     const m = buildModel(SEED_EUER, DEFAULT_SETTINGS, DEFAULT_ADJUSTMENTS);
     expect(totals(m.rows[2026]).U).toBeCloseTo(23180.58 + 2000, 2);
@@ -254,13 +254,13 @@ describe("Telefon ab April 2027", () => {
 });
 
 describe("Benchmarks mit dem Stand 02.12. (November echt)", () => {
-  it("Quoten gegen das Jahresfenster: Wareneinkauf 37,6 % / 36,9 %, Gebühren 35,8 % / 36,7 %", () => {
+  it("Quoten gegen das Jahresfenster: Wareneinkauf 37,6 % / 36,9 %, Gebühren 36,2 % / 37,1 % (mit Claude-Beleg)", () => {
     const m = buildModel(SEED_EUER, DEFAULT_SETTINGS, DEFAULT_ADJUSTMENTS);
     const refs = (k: keyof typeof DEFAULT_SETTINGS) => Object.fromEntries(leverBench(m, DEFAULT_SETTINGS, k, 2027)!.refs.map((r) => [r.label, r.text]));
     expect(refs("qWE27")["2026 bis jetzt"]).toBe("37,6 %");
     expect(refs("qWE27")["letzte 12 Monate"]).toBe("36,9 %");
-    expect(refs("qZ27")["2026 bis jetzt"]).toBe("35,8 %");
-    expect(refs("qZ27")["letzte 12 Monate"]).toBe("36,7 %");
+    expect(refs("qZ27")["2026 bis jetzt"]).toBe("36,2 %");
+    expect(refs("qZ27")["letzte 12 Monate"]).toBe("37,1 %");
   });
 });
 
