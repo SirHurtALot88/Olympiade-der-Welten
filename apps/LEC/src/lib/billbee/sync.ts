@@ -5,6 +5,7 @@ import { persistImportPlan } from "../pipeline/persist";
 import { deactivateMissing, persistMasters } from "./masters";
 import { recordPurchases } from "./purchases";
 import { loadActiveCostSettings } from "../dashboard/queries";
+import { umsatzsteuerAm } from "../tax/regime";
 import { persistShopOrders, resolveSalesToArticles } from "../orders/persist";
 import { BillbeeClient, type BillbeeConfig } from "./client";
 import { loadBillbeeConfig } from "./credentials";
@@ -119,7 +120,7 @@ export async function syncBillbee(prisma: PrismaClient, opts: BillbeeSyncOptions
   // 3. Plan + Schreiben ueber die bestehende Pipeline
   const costSettings = await loadActiveCostSettings(prisma);
   const aliases = await loadAliasMap(prisma);
-  const plan = buildImportPlan(results, null, costSettings, { aliases, knownFeePerUnit: await knownFeePerUnit(prisma) });
+  const plan = buildImportPlan(results, null, costSettings, { aliases, knownFeePerUnit: await knownFeePerUnit(prisma), umsatzsteuer: umsatzsteuerAm(now) });
   progress(78, "Verkaufszahlen speichern …");
   await persistImportPlan(prisma, plan);
   progress(86, "Artikel und Bestand speichern …");

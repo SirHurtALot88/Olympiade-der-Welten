@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { computeEbayFees } from "./costEngine";
-import type { CostSettingsValues } from "./costSettings";
+import { withUmsatzsteuer, type CostSettingsValues } from "./costSettings";
 
 export interface FeeCheckBand {
   label: string;
@@ -35,7 +35,8 @@ export function feeCheckBands(
       units,
       revenue,
       actualRate: revenue > 0 ? fees / revenue : null,
-      modelRate: computeEbayFees(meanPrice, settings.adFeeRateGood, settings).total / meanPrice,
+      // Echte Gebuehren aus den eBay-Berichten sind brutto (Kleinunternehmer): Vergleich bewusst im Brutto-Modell, auch wenn `settings` eine Umsatzsteuer-Regel traegt.
+      modelRate: computeEbayFees(meanPrice, settings.adFeeRateGood, withUmsatzsteuer(settings, null)).total / meanPrice,
     };
   });
 }

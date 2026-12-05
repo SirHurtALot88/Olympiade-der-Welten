@@ -1,5 +1,5 @@
 import { computeEbayFees } from "./costEngine";
-import type { CostSettingsValues } from "./costSettings";
+import { withUmsatzsteuer, type CostSettingsValues } from "./costSettings";
 
 /**
  * Betriebszahlen je Jahr, von Chris genannt (Billbee-Bericht "Verkaeufe pro Tag", eBay "Pruefen Sie Ihren Umsatz", Lexoffice-Belege).
@@ -107,7 +107,8 @@ export function feeYearChecks(facts: YearFacts[], settings: CostSettingsValues):
     if (f.revenueEbay === null || f.ebayCosts === null || f.salesOrders === null) continue;
     // Provision/Anzeigen als Anteil vom Umsatz, Fixgebuehr je Bestellung: computeEbayFees mit Mittelwert-Preis je Bestellung
     const basket = f.revenueEbay / f.salesOrders;
-    const perOrder = computeEbayFees(basket, settings.adFeeRateSingle, settings).total;
+    // Die Jahresberichte sind brutto (Kleinunternehmer bis 2026): Vergleich bewusst im Brutto-Modell, auch mit Umsatzsteuer-Regel in `settings`.
+    const perOrder = computeEbayFees(basket, settings.adFeeRateSingle, withUmsatzsteuer(settings, null)).total;
     const modelFees = perOrder * f.salesOrders;
     const shopFee = settings.fixedYearlyEbayShop;
     const modelTotal = modelFees + shopFee;

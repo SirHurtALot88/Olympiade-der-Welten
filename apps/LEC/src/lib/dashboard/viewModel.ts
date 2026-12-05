@@ -18,11 +18,15 @@ import {
   computePriceCorridor,
   classifyPriceStatus,
   computeShopVolume,
+  ekNetto,
   fixedCostPerUnit,
+  linearFeeModel,
+  nettoFaktor,
   type ItemKind,
   type ShopVolume,
 } from "../pricing/costEngine";
 import type { CostSettingsValues } from "../pricing/costSettings";
+import { ustAnteil } from "../tax/regime";
 
 export interface WindowAggregate {
   qty: number;
@@ -733,31 +737,38 @@ export function buildSortimentRow(
   let today: SortimentRow["today"];
   if (vkForCorridor > 0 && !ekMissing && (a.currentEk ?? 0) + ekPerUnit > 0) {
     const ekNow = a.currentEk !== null && a.currentEk > 0 ? a.currentEk : ekPerUnit;
+    // Regelbesteuerung (ab 2027): Gewinn nach USt, EK ohne Vorsteuer, Marge relativ zum Nettoumsatz (costEngine.ts); sonst alles wie bisher.
+    const u = costSettings.umsatzsteuer;
+    const ustA = u ? ustAnteil(u) : 0;
+    const nf = nettoFaktor(costSettings);
+    const ekNowNet = ekNetto(ekNow, costSettings);
     const varNonEk = Math.max(0, hk.total - hk.ek - hk.fixedCostShare);
     // Werbesatz MIN wie die 25-%-Linie des Korridors, damit Block und Board dieselbe Grenze meinen.
     const fees = computeEbayFees(vkForCorridor, costSettings.adFeeRateMin, costSettings).total;
-    const profit = vkForCorridor - fees - varNonEk - ekNow;
+    const profit = vkForCorridor - fees - vkForCorridor * ustA - varNonEk - ekNowNet;
     // Läuft eine Aktion, verkauft Chris zum Aktionspreis: dieselbe Rechnung noch einmal mit diesem Preis (nur Gebühr und Gewinn ändern sich).
     const salePrice = a.ebaySalePrice != null && a.ebaySalePrice > 0 && a.ebaySalePrice < vkForCorridor ? a.ebaySalePrice : null;
     let atSale: NonNullable<SortimentRow["today"]>["atSale"] = null;
     if (salePrice !== null) {
       const feesSale = computeEbayFees(salePrice, costSettings.adFeeRateMin, costSettings).total;
-      const profitSale = salePrice - feesSale - varNonEk - ekNow;
-      const marginSale = profitSale / salePrice;
+      const profitSale = salePrice - feesSale - salePrice * ustA - varNonEk - ekNowNet;
+      const marginSale = profitSale / (salePrice * nf);
       atSale = { price: salePrice, profitPerUnit: profitSale, marginPct: marginSale, belowMin: profitSale < 0 || marginSale < DB_MARGIN_MIN };
     }
     today = {
       atSale,
       profitPerUnit: profit,
-      marginPct: profit / vkForCorridor,
+      marginPct: profit / (vkForCorridor * nf),
       perMonth: paceMonth > 0 ? profit * paceMonth : null,
       inStock: a.stock > 0 ? profit * a.stock : null,
-      maxEk25: Math.max(0, vkForCorridor * (1 - DB_MARGIN_MIN) - fees - varNonEk),
+      // Mit Regel: hoechster NETTO-EK, dann zurueck auf den gezahlten Brutto-EK (nur der Rechnungsanteil hat Vorsteuer).
+      maxEk25: Math.max(0, (vkForCorridor * (1 - ustA - DB_MARGIN_MIN * nf) - fees - varNonEk) / (u ? 1 - u.ekMitRechnung * ustA : 1)),
       capitalBound: a.active && a.stock > 0 ? a.stock * ekNow : null,
-      // Niedrigster Preis ohne Verlust (nach Gebuehr, Porto, Verpackung und EK, ohne Fixkosten): vk - fix - vk*(rate+ad)*(1+ust) - var - ek = 0.
+      // Niedrigster Preis ohne Verlust (nach Gebuehr, Porto, Verpackung und EK, ohne Fixkosten): vk - fix - vk*share - var - ek = 0.
+      // Kleinunternehmer: share = (rate+ad)*(1+ust-auf-Gebuehren); Regelbesteuerung: netto plus eigene USt (linearFeeModel).
       breakEvenVk: (() => {
-        const share = (costSettings.ebayCommissionRate + costSettings.adFeeRateMin) * (1 + costSettings.ebayCommissionVat);
-        return share < 1 ? (costSettings.ebayCommissionFixed + varNonEk + ekNow) / (1 - share) : null;
+        const { feeFixed, feeRate: share } = linearFeeModel(costSettings, costSettings.adFeeRateMin);
+        return share < 1 ? (feeFixed + varNonEk + ekNowNet) / (1 - share) : null;
       })(),
     };
   }
