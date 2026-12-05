@@ -48,6 +48,13 @@ export interface Settings {
   vstWE: number;
   vstZ: number;
   vstR: number;
+  /**
+   * Porto und Verpackung als Quote (Chris, 05.12.2026, Hebel 5): fallen je Sendung an und wachsen mit dem Umsatz, deshalb nicht Teil der festen Betriebskosten.
+   * qPV: in % vom Umsatz, Voreinstellung 10,7 (BETRIEBSZAHLEN: 2026 ca. 2.880 € = 10,7 %, 2025 2.870 € bei 24.181 € = 11,9 %).
+   * Umsatzsteuer: vstR bleibt der Anteil mit Vorsteuer an ALLEN Betriebskosten (Porto eingeschlossen; so wurden die 40 % geeicht, Briefporto ist
+   * frei). Deshalb keine eigene Vorsteuerquote für Porto, sonst würde der porto-freie Anteil doppelt abgezogen.
+   */
+  qPV: number;
   entnahme: number;
   /** Glättung der Monatsverteilung 2027/2028 in Prozent: 0 = Vorjahresmuster, 100 = alle Monate gleich. */
   gl27: number;
@@ -79,6 +86,8 @@ export interface Row {
   WE: number;
   Z: number;
   R: number;
+  /** Davon Porto und Verpackung (nur Forecast-Monate, Quote × Umsatz; in Ist-Monaten 0, dort steckt es ungetrennt in R). */
+  PV: number;
   /** Umsatzsteuer-Zahllast (ab 2027). */
   Zl: number;
   /** Ergebnis vor Umsatzsteuer. */
@@ -94,7 +103,7 @@ export interface Model {
   rows: Record<Year, Row[]>;
   /** Vorjahr je Jahr (2025 echt, 2027 gegen 2026 usw.). */
   py: Record<Year, Row[]>;
-  /** Betriebskosten je Monat im Schnitt der Ist-Monate 2026. */
+  /** Fixanteil der Betriebskosten je Monat: Schnitt der Ist-Monate 2026 von (Betriebskosten − Porto-und-Verpackung-Quote × Umsatz), nie negativ. */
   baseFix: number;
 }
 
@@ -103,6 +112,7 @@ export interface Totals {
   WE: number;
   Z: number;
   R: number;
+  PV: number;
   Zl: number;
   E: number;
   En: number;
@@ -140,16 +150,19 @@ export function monthShares(baseU: number[], glaettung: number, factors: number[
 export const UST_SATZ = 0.19;
 export const UST_IN_BRUTTO = UST_SATZ / (1 + UST_SATZ);
 
-/** Umsatzsteuer-Zahllast eines Monats bei Regelbesteuerung (alle Beträge brutto, wie in der EÜR). Negativ = Erstattung. */
+/**
+ * Umsatzsteuer-Zahllast eines Monats bei Regelbesteuerung (alle Beträge brutto, wie in der EÜR). Negativ = Erstattung.
+ * R sind alle Betriebskosten (Fixanteil plus Porto und Verpackung); vstR ist der Anteil mit Vorsteuer an allen zusammen.
+ */
 export function zahllast(U: number, WE: number, Z: number, R: number, s: Pick<Settings, "vstWE" | "vstZ" | "vstR" | "entnahme">): number {
   const ust = U * UST_IN_BRUTTO + s.entnahme * UST_SATZ;
   const vst = UST_IN_BRUTTO * ((WE * s.vstWE) / 100 + (Z * s.vstZ) / 100 + (R * s.vstR) / 100);
   return ust - vst;
 }
 
-export function makeRow(y: number, m: number, ist: boolean, U: number, WE: number, Z: number, R: number, Zl = 0): Row {
+export function makeRow(y: number, m: number, ist: boolean, U: number, WE: number, Z: number, R: number, Zl = 0, PV = 0): Row {
   const E = U - WE - Z - R;
-  return { y, m, ist, U, WE, Z, R, Zl, E, En: E - Zl };
+  return { y, m, ist, U, WE, Z, R, PV, Zl, E, En: E - Zl };
 }
 
 function monthKey(s: string): number {
@@ -173,7 +186,7 @@ export function totals(rows: Row[]): Totals {
   const U = sum(rows.map((r) => r.U));
   const WE = sum(rows.map((r) => r.WE));
   const Z = sum(rows.map((r) => r.Z));
-  return { U, WE, Z, R: sum(rows.map((r) => r.R)), Zl: sum(rows.map((r) => r.Zl)), E: sum(rows.map((r) => r.E)), En: sum(rows.map((r) => r.En)), mar: U ? ((U - WE - Z) / U) * 100 : 0, weq: U ? (WE / U) * 100 : 0 };
+  return { U, WE, Z, R: sum(rows.map((r) => r.R)), PV: sum(rows.map((r) => r.PV)), Zl: sum(rows.map((r) => r.Zl)), E: sum(rows.map((r) => r.E)), En: sum(rows.map((r) => r.En)), mar: U ? ((U - WE - Z) / U) * 100 : 0, weq: U ? (WE / U) * 100 : 0 };
 }
 
 export type Metric = "U" | "E" | "M" | "Q";
@@ -211,7 +224,8 @@ export function buildModel(euer: EuerMonat[], s: Settings, adj: Adjustment[], fa
   const e26 = by(2026);
   const e25 = by(2025);
   const ist26 = [...e26.values()];
-  const baseFix = ist26.length ? sum(ist26.map((e) => e.betriebskosten)) / ist26.length : 0;
+  // Fixanteil: Ist-Betriebskosten ohne den Porto-und-Verpackung-Anteil (Quote × Umsatz des Monats), nie negativ.
+  const baseFix = ist26.length ? Math.max(0, sum(ist26.map((e) => e.betriebskosten - (s.qPV / 100) * e.umsatz)) / ist26.length) : 0;
   const baseU = Array.from({ length: 12 }, (_, m) => e26.get(m)?.umsatz ?? s.u26);
   const share27 = monthShares(patternBase(baseU, s), s.gl27, factors[2027]);
   const share28 = monthShares(patternBase(baseU, s), s.gl28, factors[2028]);
@@ -224,15 +238,19 @@ export function buildModel(euer: EuerMonat[], s: Settings, adj: Adjustment[], fa
       continue;
     }
     const ub = baseU[m];
+    const U = adjusted(adj, "Umsatz", 2026, m, ub);
+    const PV = (U * s.qPV) / 100;
     r26.push(
       makeRow(
         2026,
         m,
         false,
-        adjusted(adj, "Umsatz", 2026, m, ub),
+        U,
         adjusted(adj, "Wareneinkauf", 2026, m, (ub * s.qWE26) / 100),
         adjusted(adj, "Gebühren/Übrige", 2026, m, Math.max(0, (ub * s.qZ26) / 100 - (m === 11 ? s.aktion : 0))),
-        adjusted(adj, "Fixkosten", 2026, m, baseFix)
+        adjusted(adj, "Fixkosten", 2026, m, baseFix + PV),
+        0,
+        PV
       )
     );
   }
@@ -249,8 +267,10 @@ export function buildModel(euer: EuerMonat[], s: Settings, adj: Adjustment[], fa
       const U = adjusted(adj, "Umsatz", y, m, ub);
       const WE = adjusted(adj, "Wareneinkauf", y, m, (ub * qWE) / 100);
       const Z = adjusted(adj, "Gebühren/Übrige", y, m, Math.max(0, (ub * qZ) / 100 - (y === 2027 && m < s.aktionM ? s.aktion : 0)));
-      const R = adjusted(adj, "Fixkosten", y, m, baseFix + (s.auf / 12) * (y - 2026));
-      arr.push(makeRow(y, m, false, U, WE, Z, R, zahllast(U, WE, Z, R, s)));
+      // Betriebskosten = Fixanteil (+ Nebenkosten-Aufschlag) + Porto und Verpackung als Quote vom Umsatz des Monats.
+      const PV = (U * s.qPV) / 100;
+      const R = adjusted(adj, "Fixkosten", y, m, baseFix + (s.auf / 12) * (y - 2026) + PV);
+      arr.push(makeRow(y, m, false, U, WE, Z, R, zahllast(U, WE, Z, R, s), PV));
     }
     rows[y] = arr;
     prev = sum(arr.map((r) => r.U));
@@ -262,7 +282,7 @@ export function buildModel(euer: EuerMonat[], s: Settings, adj: Adjustment[], fa
   return { rows, py: { 2026: py25, 2027: rows[2026], 2028: rows[2027] }, baseFix };
 }
 
-/** Budget 2026 je Monat (festgeschrieben oder Vorschlag): Ziel nach Vorjahresmuster, Wareneinkauf 38 %, Gebühren/Übrige 34 %. */
+/** Budget 2026 je Monat (festgeschrieben oder Vorschlag): Ziel nach Vorjahresmuster, Wareneinkauf 38 %, Gebühren/Übrige 34 %, Betriebskosten = Fixanteil + Porto-Quote × Budget-Umsatz. */
 export interface BudgetYear {
   U: number[];
   WE: number[];
@@ -272,10 +292,10 @@ export interface BudgetYear {
 export const BUDGET_QWE = 38;
 export const BUDGET_QZ = 34;
 
-export function defaultBudget(py25: Row[], ziel26: number, baseFix: number): BudgetYear {
+export function defaultBudget(py25: Row[], ziel26: number, baseFix: number, qPV: number): BudgetYear {
   const tot = sum(py25.map((r) => r.U)) || 1;
   const U = py25.map((r) => (r.U * ziel26) / tot);
-  return { U, WE: U.map((u) => (u * BUDGET_QWE) / 100), Z: U.map((u) => (u * BUDGET_QZ) / 100), R: U.map(() => baseFix) };
+  return { U, WE: U.map((u) => (u * BUDGET_QWE) / 100), Z: U.map((u) => (u * BUDGET_QZ) / 100), R: U.map((u) => baseFix + (u * qPV) / 100) };
 }
 
 export function budgetRows(b: BudgetYear): Row[] {

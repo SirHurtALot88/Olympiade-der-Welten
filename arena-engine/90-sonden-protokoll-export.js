@@ -1692,7 +1692,7 @@
     // BEST OF 3 (01.12.): Stand der laufenden/letzten TDM-Wiedergabe (Siege, Gefecht, Tafel, Uhr) -- fuer Tests und die Bildfolge.
     tdmReplayStand:()=>tdmReplay?{serie:!!tdmReplay.serie, gefechte:tdmReplay.serie?tdmReplay.serie.gefechte.length:1, idx:tdmReplay.idx, siege:tdmReplay.siege.slice(),
       ko:tdmReplay.vorKo.slice(), tafel:tdmReplay.tafel>0, t, dehnung:zeitFaktor(), done}:null,
-    dauerStand:()=>({regel:dauerRegel(), tabelle:JSON.parse(JSON.stringify(DAUER_BLOECKE))}),
+    dauerStand:()=>({regel:dauerRegel(), tabelle:JSON.parse(JSON.stringify(dauerRegel()==='neu2'?DAUER_BLOECKE_NEU2:DAUER_BLOECKE))}),
     // SONDE (Tests, Doku): spielt ein Spiel der Disziplin wie MOTOREN[d].lauf() und liefert je Teilnehmer Runden, Summe und -- bei
     // Speed-Schach im Match -- Partien und Matchpunkte, dazu den Seitenstand (buehneStand()), die Sim-Zeit bis `done` und die Zahl
     // der Zwischenstand-Pausen. Rein lesend; der vorige Stand wird zurueckgesetzt.
@@ -2422,13 +2422,13 @@
       const wert=M.wert();
       const namen=M.namen();
       const boxscore=namen.map(n=>({name:n,wert:wert[n]??0}));
-      const alive=(s)=>TEILNEHMER.filter(u=>u.side===s&&!u.raus).length;
+      const alive=(s)=>gauntletLebendeEnde(s);
       // EIN MASS (0b, 28.11.): der Rest-HP-Zuschlag bei der Notbremse (+0,5) war ein verdeckter Tiebreak -- die Arena zeigt
       // nur die Verbliebenen. Gleichstand bleibt Remis; Rueckweg "alt" mit Zuschlag.
       const seiten=ttBauteAktiv&&!einMassNeu()?[alive(0)+ttSeitenZusatz[0],alive(1)+ttSeitenZusatz[1]]:[alive(0),alive(1)];
       // ANZEIGE-ZAHL (21.11., Spieltagswertung): besiegte Gegner je Seite (Chris: Breaking zaehlt besiegte Gegner, nicht
       // 1 : 0). Seite A besiegt die ausgeschiedenen Spieler von B und umgekehrt. Nur Nachlese.
-      const gesamt=(s)=>TEILNEHMER.filter(u=>u.side===s).length;
+      const gesamt=(s)=>gauntletGesamtEnde(s);
       const anzeige={art:"besiegt",werte:[gesamt(1)-alive(1),gesamt(0)-alive(0)]};
       M.zurueck(g);
       return {disziplin:bd, seiten, boxscore, anzeige};
@@ -3863,7 +3863,7 @@
     // Messung/Rueckweg um und liefert den vorherigen Stand ({an, regel}) zurueck; null = Spielkonstante / Umschlag.
     breakingFormat:(r)=>{
       const vorher={an:TT_EXPLIZIT?TT_AN_HEBEL:null,regel:TT};
-      TT_EXPLIZIT=r!=null; TT_AN_HEBEL=true;
+      TT_EXPLIZIT=r!=null; TT_AN_HEBEL=true; TT_OBJ_HEBEL=!!(r&&typeof r==="object");
       if(r==="gauntlet"){ TT_AN_HEBEL=false; }
       else if(r&&typeof r==="object"){ TT={...TT_KONSTANTE,waffen:{...TT_WAFFEN_KONSTANTE},...r}; }
       else if(r==null){ TT={...TT_KONSTANTE,waffen:{...TT_WAFFEN_KONSTANTE}}; }

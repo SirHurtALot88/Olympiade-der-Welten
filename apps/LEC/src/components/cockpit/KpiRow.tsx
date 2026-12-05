@@ -10,9 +10,9 @@ import { eur, eurCents, pct, compact } from "./format";
 export function KpiRow({ vm }: { vm: CockpitViewModel }) {
   const w = vm.current;
   const isAll = vm.window === "all";
-  const dbIIPct = w.revenue > 0 ? w.dbII / w.revenue : 0;
-  const dbIPct = w.revenue > 0 ? w.dbI / w.revenue : 0;
-  const dbIIIPct = w.revenue > 0 ? w.dbIII / w.revenue : 0;
+  const dbIIPct = w.revenueNetto > 0 ? w.dbII / w.revenueNetto : 0;
+  const dbIPct = w.revenueNetto > 0 ? w.dbI / w.revenueNetto : 0;
+  const dbIIIPct = w.revenueNetto > 0 ? w.dbIII / w.revenueNetto : 0;
   const gap = vm.ekGap;
 
   return (

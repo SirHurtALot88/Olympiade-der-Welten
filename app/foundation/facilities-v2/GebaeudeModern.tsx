@@ -11,6 +11,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { BcHero, BcPanel } from "@/components/foundation/broadcast";
+import { Delta } from "@/components/foundation/broadcast/Delta";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { arenaUnterhaltDerSaison } from "@/lib/arena/arena-gebaeude";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
@@ -191,18 +192,15 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
               <small>Investitionstopf frei · Quote {f.quotePct} %</small>
             </div>
             <div className="geb-kpi">
-              <strong className={`bc-t ${portfolio.einnahmen >= 0.05 ? "bc-plus" : ""}`}>{portfolio.einnahmen >= 0.05 ? "+" : ""}{C(portfolio.einnahmen)}</strong>
+              <strong className="bc-t"><Delta wert={portfolio.einnahmen} nk={1} suffix="C" /></strong>
               <small>Gebäude-Einnahmen je Saison</small>
             </div>
             <div className="geb-kpi">
-              <strong className={`bc-t ${portfolio.unterhalt >= 0.05 ? "bc-minus" : ""}`}>{portfolio.unterhalt >= 0.05 ? "−" : ""}{C(portfolio.unterhalt)}</strong>
+              <strong className="bc-t"><Delta wert={-portfolio.unterhalt} nk={1} suffix="C" /></strong>
               <small>Unterhalt je Saison{arenaAn ? " (inkl. Arena)" : ""}</small>
             </div>
             <div className="geb-kpi">
-              <strong className={`bc-t ${Math.abs(portfolio.netto) < 0.05 ? "" : portfolio.netto >= 0 ? "bc-plus" : "bc-minus"}`}>
-                {Math.abs(portfolio.netto) < 0.05 ? "" : portfolio.netto >= 0 ? "+" : "−"}
-                {C(Math.abs(portfolio.netto))}
-              </strong>
+              <strong className="bc-t"><Delta wert={portfolio.netto} nk={1} suffix="C" /></strong>
               <small>Netto je Saison{arenaAn ? " (ohne Tickets)" : ""}</small>
             </div>
             {training ? (
@@ -367,7 +365,7 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
                           {r.upgradeCost != null ? <b className={gesperrt ? "geb-rot" : "geb-creme"} title={gesperrt ? (sperrGrund(f, r.upgradeCost) ?? undefined) : undefined}>{C(r.upgradeCost)}</b> : "–"}
                         </td>
                         <td className="bc-r bc-t">{r.level > 0 ? C(r.currentUpkeep) : "–"}</td>
-                        <td className={`bc-r bc-t ${einn > 0 ? "bc-plus" : "geb-leise"}`}>{einn > 0 ? `+${C(einn)}` : "–"}</td>
+                        <td className={`bc-r bc-t ${einn > 0 ? "" : "geb-leise"}`}>{einn > 0 ? <Delta wert={einn} nk={1} suffix="C" /> : "–"}</td>
                         <td>
                           {r.level > 0 ? (
                             <>

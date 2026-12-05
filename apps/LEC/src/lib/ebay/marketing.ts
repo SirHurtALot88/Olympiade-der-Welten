@@ -1,0 +1,186 @@
+import { gunzipSync } from "node:zlib";
+import { EbayError } from "./oauth";
+
+/**
+ * Marketing API (nur lesend): Anzeigenbericht je Angebot ueber `ad_report_task`.
+ * Ablauf: Bericht anlegen (POST) -> Status abfragen (GET) bis fertig -> Datei laden (GET, TSV, meist gzip).
+ *
+ * PRUEFEN MIT DEM ERSTEN ECHTEN LAUF: Die Namen der Kennzahlen und der Spalten in der Datei sind nach der eBay-Doku
+ * (Marketing API v1, Berichtsarten) und bestem Wissen gesetzt; die Doku-Seite war nur teilweise lesbar. Der Parser sucht
+ * die Spalten ueber die Kopfzeile mit mehreren Schreibweisen, damit kleine Abweichungen nicht stoeren.
+ */
+
+export const MARKETING_BASE = "https://api.ebay.com/sell/marketing/v1";
+export const REPORT_TYPE = "LISTING_PERFORMANCE_REPORT";
+export const MARKETPLACE = "EBAY_DE";
+/** Basis-Anzeigen (Kosten nur beim Verkauf), wie in P4 beschrieben. */
+export const FUNDING_MODEL = "COST_PER_SALE";
+/** Dimension: eine Zeile je Angebot (listing_id). */
+export const DIMENSION_KEY = "listing_id";
+/** Kennzahlen: Impressionen, Klicks, Verkaeufe, Anzeigenumsatz, Anzeigengebuehr (in Euro, Marktplatzwaehrung). */
+export const METRIC_KEYS = ["impressions", "clicks", "sales", "sale_amount_listingsite_currency", "ad_fees_listingsite_currency"] as const;
+export const REPORT_FORMAT = "TSV_GZIP";
+
+type FetchFn = typeof fetch;
+
+export interface AdListingRow {
+  itemId: string;
+  impressions: number;
+  clicks: number;
+  sold: number;
+  revenue: number;
+  fees: number;
+}
+
+export interface ReportTaskStatus {
+  id: string;
+  status: string;
+  /** Adresse der fertigen Datei, falls eBay sie nennt. */
+  reportHref: string | null;
+}
+
+const dayOnly = (d: Date) => d.toISOString().slice(0, 10);
+
+/** Anfragekoerper fuer den Bericht; Zeitraum von 00:00 des ersten bis 23:59:59 des letzten Tages (UTC). */
+export function buildReportTaskBody(from: Date, to: Date): Record<string, unknown> {
+  return {
+    reportType: REPORT_TYPE,
+    marketplaceId: MARKETPLACE,
+    fundingModels: [FUNDING_MODEL],
+    dateFrom: `${dayOnly(from)}T00:00:00.000Z`,
+    dateTo: `${dayOnly(to)}T23:59:59.000Z`,
+    dimensions: [{ dimensionKey: DIMENSION_KEY }],
+    metricKeys: [...METRIC_KEYS],
+    reportFormat: REPORT_FORMAT,
+  };
+}
+
+function authHeaders(token: string): Record<string, string> {
+  return { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "X-EBAY-C-MARKETPLACE-ID": MARKETPLACE };
+}
+
+/** Deutsche Meldung zu einer Fehlantwort der Marketing API. */
+export function marketingErrorMessage(status: number, body: string): string {
+  let detail = "";
+  try {
+    const j = JSON.parse(body) as { errors?: { message?: string; errorId?: number }[] };
+    const e = j.errors?.[0];
+    if (e?.message) detail = ` (${e.message}${e.errorId ? `, ${e.errorId}` : ""})`;
+  } catch {
+    /* kein JSON */
+  }
+  if (status === 401 || status === 403) return `eBay verweigert den Zugriff auf die Anzeigenberichte (${status})${detail}. Fehlt die Berechtigung „Marketing“? Bitte neu mit eBay verbinden.`;
+  if (status === 429) return `Das Aufruflimit von eBay ist erreicht${detail}. Später noch einmal versuchen.`;
+  if (status >= 500) return `eBay ist gerade nicht erreichbar (${status}). Später noch einmal versuchen.`;
+  return `eBay lehnt die Anfrage an die Anzeigenberichte ab (${status})${detail}.`;
+}
+
+async function call(fetchFn: FetchFn, url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetchFn(url, init);
+  } catch (e) {
+    throw new EbayError(`Verbindung zu eBay fehlgeschlagen: ${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
+/** Legt den Bericht an; eBay antwortet 201 mit der Adresse der Aufgabe im Header `Location`. Gibt die Aufgaben-ID zurueck. */
+export async function createAdReportTask(token: string, from: Date, to: Date, fetchFn: FetchFn = fetch): Promise<string> {
+  const res = await call(fetchFn, `${MARKETING_BASE}/ad_report_task`, { method: "POST", headers: authHeaders(token), body: JSON.stringify(buildReportTaskBody(from, to)) });
+  if (!res.ok) throw new EbayError(marketingErrorMessage(res.status, await res.text()), res.status);
+  const loc = res.headers.get("Location") ?? res.headers.get("location");
+  const id = loc ? loc.split("/").filter(Boolean).pop() : null;
+  if (!id) throw new EbayError("eBay hat den Anzeigenbericht angenommen, aber keine Aufgaben-Nummer genannt.");
+  return id;
+}
+
+export async function getAdReportTask(token: string, taskId: string, fetchFn: FetchFn = fetch): Promise<ReportTaskStatus> {
+  const res = await call(fetchFn, `${MARKETING_BASE}/ad_report_task/${encodeURIComponent(taskId)}`, { headers: authHeaders(token) });
+  const text = await res.text();
+  if (!res.ok) throw new EbayError(marketingErrorMessage(res.status, text), res.status);
+  let j: { reportTaskId?: string; reportTaskStatus?: string; reportHref?: string; reportTaskStatusMessage?: string } = {};
+  try {
+    j = JSON.parse(text);
+  } catch {
+    throw new EbayError("eBay hat den Stand des Anzeigenberichts unlesbar beantwortet.");
+  }
+  const status = (j.reportTaskStatus ?? "").toUpperCase();
+  if (status === "FAILED") throw new EbayError(`eBay konnte den Anzeigenbericht nicht erstellen${j.reportTaskStatusMessage ? ` (${j.reportTaskStatusMessage})` : ""}.`);
+  return { id: j.reportTaskId ?? taskId, status, reportHref: j.reportHref ?? null };
+}
+
+/** Datei laden: Adresse aus der Aufgabe, sonst `/ad_report/{id}`. Gzip wird erkannt (Magic 1f 8b) und entpackt. */
+export async function downloadAdReport(token: string, task: ReportTaskStatus, fetchFn: FetchFn = fetch): Promise<string> {
+  const url = task.reportHref && /^https?:\/\//.test(task.reportHref) ? task.reportHref : `${MARKETING_BASE}/ad_report/${encodeURIComponent(task.id)}`;
+  const res = await call(fetchFn, url, { headers: { Authorization: `Bearer ${token}`, "X-EBAY-C-MARKETPLACE-ID": MARKETPLACE } });
+  if (!res.ok) throw new EbayError(marketingErrorMessage(res.status, await res.text()), res.status);
+  const buf = Buffer.from(await res.arrayBuffer());
+  const raw = buf.length > 2 && buf[0] === 0x1f && buf[1] === 0x8b ? gunzipSync(buf) : buf;
+  return raw.toString("utf8");
+}
+
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+const COLS = {
+  itemId: ["listingid", "itemid", "ebayitemid", "listing"],
+  impressions: ["impressions", "adimpressions", "cpsimpressions"],
+  clicks: ["clicks", "adclicks", "cpsclicks"],
+  sold: ["sales", "attributedsales", "adsales", "unitssold", "cpsattributedsales", "quantitysold"],
+  revenue: ["saleamountlistingsitecurrency", "saleamount", "salesamount", "adrevenue", "cpssaleamountlistingsitecurrency"],
+  fees: ["adfeeslistingsitecurrency", "adfees", "adfee", "cpsadfeeslistingsitecurrency", "adfeespayoutcurrency"],
+} as const;
+
+function number(s: string | undefined): number {
+  const t = (s ?? "").replace(/[€\s]/g, "").replace(/,(?=\d{3}(\D|$))/g, "").replace(",", ".");
+  const n = Number(t);
+  return Number.isFinite(n) ? n : 0;
+}
+
+/** Wertet die TSV-Datei aus. Spalten werden ueber die Kopfzeile gefunden (Reihenfolge egal); ohne Angebotsspalte Fehler. Gleiche Angebote werden addiert. */
+export function parseAdReportTsv(text: string): AdListingRow[] {
+  const lines = text.replace(/^﻿/, "").split(/\r?\n/).filter((l) => l.trim() !== "");
+  if (lines.length === 0) return [];
+  const head = lines[0].split("\t").map(norm);
+  const find = (names: readonly string[]) => {
+    for (const n of names) {
+      const i = head.indexOf(n);
+      if (i >= 0) return i;
+    }
+    return -1;
+  };
+  const idx = { itemId: find(COLS.itemId), impressions: find(COLS.impressions), clicks: find(COLS.clicks), sold: find(COLS.sold), revenue: find(COLS.revenue), fees: find(COLS.fees) };
+  if (idx.itemId < 0) throw new EbayError(`Der Anzeigenbericht hat keine Angebotsspalte (gefunden: ${lines[0].split("\t").join(", ").slice(0, 200)}).`);
+  const out = new Map<string, AdListingRow>();
+  for (const line of lines.slice(1)) {
+    const c = line.split("\t");
+    const itemId = (c[idx.itemId] ?? "").trim();
+    if (!/^\d{6,}$/.test(itemId)) continue;
+    const at = (i: number) => (i >= 0 ? number(c[i]) : 0);
+    const cur = out.get(itemId) ?? { itemId, impressions: 0, clicks: 0, sold: 0, revenue: 0, fees: 0 };
+    cur.impressions += at(idx.impressions);
+    cur.clicks += at(idx.clicks);
+    cur.sold += at(idx.sold);
+    cur.revenue += at(idx.revenue);
+    cur.fees += at(idx.fees);
+    out.set(itemId, cur);
+  }
+  return [...out.values()];
+}
+
+/** Gesamtablauf: anlegen, warten (Abfrage alle `pollMs`, hoechstens `maxPolls` Mal), laden, auswerten. */
+export async function fetchAdListingReport(
+  token: string,
+  from: Date,
+  to: Date,
+  fetchFn: FetchFn = fetch,
+  opts: { pollMs?: number; maxPolls?: number; sleep?: (ms: number) => Promise<void> } = {}
+): Promise<AdListingRow[]> {
+  const pollMs = opts.pollMs ?? 5000;
+  const maxPolls = opts.maxPolls ?? 60;
+  const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const id = await createAdReportTask(token, from, to, fetchFn);
+  for (let i = 0; i < maxPolls; i++) {
+    const t = await getAdReportTask(token, id, fetchFn);
+    if (t.status === "SUCCESS") return parseAdReportTsv(await downloadAdReport(token, t, fetchFn));
+    await sleep(pollMs);
+  }
+  throw new EbayError("Der Anzeigenbericht ist bei eBay nach fünf Minuten noch nicht fertig. Später noch einmal versuchen.");
+}

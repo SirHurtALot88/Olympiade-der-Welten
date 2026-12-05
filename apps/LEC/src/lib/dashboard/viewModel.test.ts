@@ -9,7 +9,8 @@ import {
   type ArticleAggregate,
   type WindowAggregate,
 } from "./viewModel";
-import { DEFAULT_COST_SETTINGS } from "../pricing/costSettings";
+import { DEFAULT_COST_SETTINGS, withUmsatzsteuer } from "../pricing/costSettings";
+import { REGEL_UST } from "../tax/regime";
 
 function agg(overrides: Partial<WindowAggregate> = {}): WindowAggregate {
   return {
@@ -549,5 +550,32 @@ describe("Gewinn bei Aktionspreis (S1)", () => {
   it("windowsFixed wandert aus dem Aggregat in die Zeile", () => {
     expect(buildSortimentRow(article("F", { ...base, windowsFixed: true }), "beobachten", DEFAULT_COST_SETTINGS, null).windowsFixed).toBe(true);
     expect(buildSortimentRow(article("G", base), "beobachten", DEFAULT_COST_SETTINGS, null).windowsFixed).toBe(false);
+  });
+});
+
+describe("Gewinn heute mit Regelbesteuerung (ab 2027)", () => {
+  const base = { stock: 3, currentVk: 9.99, currentEk: 3, windows: { "365": agg({ qty: 6, revenue: 60 }) } };
+  const klein = () => buildSortimentRow(article("Klein", base), "beobachten", DEFAULT_COST_SETTINGS, null).today!;
+  const regel = () => buildSortimentRow(article("Regel", base), "beobachten", withUmsatzsteuer(DEFAULT_COST_SETTINGS, REGEL_UST), null).today!;
+  it("Gewinn nach USt, Marge auf den Nettoumsatz, Break-even hoeher", () => {
+    const k = klein();
+    const r = regel();
+    expect(r.profitPerUnit).toBeLessThan(k.profitPerUnit);
+    expect(r.marginPct).toBeCloseTo(r.profitPerUnit / (9.99 / 1.19), 8);
+    expect(k.marginPct).toBeCloseTo(k.profitPerUnit / 9.99, 8);
+    // Break-even: bei genau diesem VK ist der Gewinn ohne Fixkosten 0
+    const be = Math.round(r.breakEvenVk! * 10000) / 10000;
+    const atBe = buildSortimentRow(article("BE", { ...base, currentVk: be }), "beobachten", withUmsatzsteuer(DEFAULT_COST_SETTINGS, REGEL_UST), null).today!;
+    expect(atBe.profitPerUnit).toBeCloseTo(0, 1);
+  });
+  it("hoechster EK fuer 25 % Marge: bei diesem EK ist die Marge genau 25 %", () => {
+    const r = regel();
+    const mit = buildSortimentRow(article("Max", { ...base, currentEk: r.maxEk25! }), "beobachten", withUmsatzsteuer(DEFAULT_COST_SETTINGS, REGEL_UST), null).today!;
+    expect(mit.marginPct).toBeCloseTo(0.25, 2);
+  });
+  it("ohne Regel unveraendert (maxEk25 wie bisher)", () => {
+    const k = klein();
+    const mit = buildSortimentRow(article("MaxK", { ...base, currentEk: k.maxEk25! }), "beobachten", DEFAULT_COST_SETTINGS, null).today!;
+    expect(mit.marginPct).toBeCloseTo(0.25, 2);
   });
 });

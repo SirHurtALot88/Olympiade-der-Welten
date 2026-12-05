@@ -13,7 +13,8 @@ import {
   type PriceStatus,
   type ShopVolume,
 } from "./costEngine";
-import type { CostSettingsValues } from "./costSettings";
+import { withUmsatzsteuer, type CostSettingsValues } from "./costSettings";
+import { PREISKALKULATION_UST, ustAnteil, type Umsatzsteuer } from "../tax/regime";
 
 /**
  * Rechenkern der Live-Vorschau auf /einstellungen. Bewusst KEIN eigener Rechenweg:
@@ -71,6 +72,48 @@ export function buildCostPreview(
     fullMargin: fullCostMarginAt(example.vk, corridor),
     status: classifyPriceStatus(example.vk, corridor),
   };
+}
+
+/** Eine Zeile des Vergleichs "heute brutto" gegen "ab 2027 netto". */
+export interface NettoSichtRow {
+  label: string;
+  brutto: number;
+  netto: number;
+  /** "eur" = Betrag, "pct" = Anteil (0.22 = 22 %). */
+  unit: "eur" | "pct";
+}
+
+export interface NettoSicht {
+  example: PreviewExample;
+  rows: NettoSichtRow[];
+  brutto: CostPreview;
+  netto: CostPreview;
+}
+
+/**
+ * Netto-Sicht "ab 2027" neben der Brutto-Sicht (Kleinunternehmer, bis 31.12.2026). Die Brutto-Spalte bleibt fuer den Abgleich mit der
+ * eBay-Rechnung; die Netto-Spalte rechnet dasselbe Beispiel mit Regelbesteuerung (Gebuehren, Verpackung, EK ohne Vorsteuer, Umsatzsteuer
+ * auf den VK). Gleiche Engine wie `buildCostPreview`, nur mit gesetzter Regel. `null` ohne Regel (`PREISKALKULATION_UST` = null).
+ */
+export function buildNettoSicht(
+  example: PreviewExample,
+  settings: CostSettingsValues,
+  shop: ShopVolume | null,
+  regel: Umsatzsteuer | null = PREISKALKULATION_UST
+): NettoSicht | null {
+  if (!regel) return null;
+  const brutto = buildCostPreview(example, withUmsatzsteuer(settings, null), shop);
+  const netto = buildCostPreview(example, withUmsatzsteuer(settings, regel), shop);
+  const rows: NettoSichtRow[] = [
+    { label: "HK Vollkosten", brutto: brutto.hk.total, netto: netto.hk.total, unit: "eur" },
+    { label: "eBay-Kosten bei diesem VK", brutto: brutto.corridor.currentVkFees.total, netto: netto.corridor.currentVkFees.total, unit: "eur" },
+    { label: "Umsatzsteuer im VK", brutto: 0, netto: example.vk * ustAnteil(regel), unit: "eur" },
+    { label: "Marge vor Fixkosten", brutto: brutto.contributionMargin, netto: netto.contributionMargin, unit: "pct" },
+    { label: "Marge nach Fixkosten", brutto: brutto.fullMargin, netto: netto.fullMargin, unit: "pct" },
+    { label: "VK-Preis MIN", brutto: brutto.corridor.vkMin, netto: netto.corridor.vkMin, unit: "eur" },
+    { label: "VK-Preis GUT", brutto: brutto.corridor.vkGood, netto: netto.corridor.vkGood, unit: "eur" },
+  ];
+  return { example, rows, brutto, netto };
 }
 
 /** Abgeleitete Kennzahlen: die Zahlen, die Chris zum Gegenrechnen braucht. */

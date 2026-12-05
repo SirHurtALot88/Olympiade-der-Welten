@@ -119,7 +119,7 @@
   // Argument (sollte es ihn je geben) auf das alte Verhalten (familienlos, stufe 0)
   // zurueckfaellt, statt zu crashen.
   function gauntletRunde(L,ri,art,geraet){
-    const ermued=1-Math.max(0,(60-L.AUSDAUER))*0.0035*Math.min(1,ri/GAUNTLET_ERMUED_ANSCHLAEGE);
+    const ermued=1-Math.max(0,(60-L.AUSDAUER))*0.0035*Math.min(1,ri/gauntletErmuedN());
     const basis=(20+L.GRUNDLAGE*0.7)*Math.max(0.4,ermued);
     const stufe=geraet&&geraet.stufe!=null?geraet.stufe:0;
     const familienKanal=!geraet?0
@@ -149,12 +149,25 @@
   // geordneten Kopien (`mineGeordnet`/`gegnerGeordnet`, s. Aufrufstelle und Kommentar bei
   // ihrer Definition in bauBuehne()) -- Team-Slot 1..n in echter Aufstellungsreihenfolge,
   // nicht mehr Kaderlisten-Reihenfolge.
+  // DAUER (01.12.): unter "neu2" laengere Duelle (HP 1000 statt 400), Notbremse mitgezogen.
+  let gauntletEigeneGrenzen=null, gauntletAnzeigeRunde=0;
+  // ZWEI RUNDEN (01.12.): Lebende je Seite ueber alle Runden (Buchung) bzw. aus den schon gezeigten Runden (Anzeige). Mit einer Runde: Stand wie bisher.
+  const gauntletLebendeEnde=(s)=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.rausRunden&&u.rausRunden.length?u.rausRunden.filter(x=>!x).length:(u.raus?0:1)),0);
+  const gauntletGesamtEnde=(s)=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.rausRunden&&u.rausRunden.length?u.rausRunden.length:1),0);
+  const gauntletLebendeFrueher=(s,gebrochen)=>gauntletAnzeigeRunde<=0?0:TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>
+    a+(u.rausRunden||[]).slice(0,gauntletAnzeigeRunde).filter(x=>gebrochen?x:!x).length,0);
+  const gauntletHpMax=()=>dauerRegel()==="neu2"?DAUER_BREAKING_GAUNTLET.hpMax:GAUNTLET_HP_MAX;
+  // Die Skalen laufen mit der Duell-Laenge (HP-Faktor 900/400): Ermuedung und Geraete-Leiter strecken sich mit.
+  const gauntletErmuedN=()=>dauerRegel()==="neu2"?Math.round(GAUNTLET_ERMUED_ANSCHLAEGE*DAUER_BREAKING_GAUNTLET.hpMax/GAUNTLET_HP_MAX):GAUNTLET_ERMUED_ANSCHLAEGE;
+  const gauntletStufenN=(art)=>dauerRegel()==="neu2"?Math.round(art.rundenN*DAUER_BREAKING_GAUNTLET.hpMax/GAUNTLET_HP_MAX):art.rundenN;
+  const gauntletMaxAnschlaege=()=>dauerRegel()==="neu2"?DAUER_BREAKING_GAUNTLET.maxAnschlaege:GAUNTLET_MAX_ANSCHLAEGE;
+  const gauntletRundenN=()=>dauerRegel()==="neu2"?DAUER_BREAKING_GAUNTLET.runden:1;
   function baueGauntlet(art,mine,gegner){
     const A=mine.map(p=>TEILNEHMER.find(x=>x.side===0&&x.n===p.n)).filter(Boolean);
     const B=gegner.map(p=>TEILNEHMER.find(x=>x.side===1&&x.n===p.n)).filter(Boolean);
     for(const u of A.concat(B)){
       u.runden=[]; u.summe=0; u.aktuell=-1;
-      u.hpMax=GAUNTLET_HP_MAX; u.hp=GAUNTLET_HP_MAX; u.raus=false;
+      u.hpMax=gauntletHpMax(); u.hp=u.hpMax; u.raus=false; u.rausRunden=[];
       u.bout=0; u.gegnerN=null;
     }
     // KETTENLEISTE (B1): feste Kampfreihenfolge je Team, rein strukturell (kein rr()) --
@@ -166,7 +179,18 @@
     gauntletReihen={0:A,1:B};
     buehneQueue=[];
     if(!A.length||!B.length)return; // Ein leeres Team: niemand tritt an -- leere Kette.
-    let ai=0, bi=0, x=A[0], y=B[0], bout=1;
+    // ZWEI RUNDEN (01.12., Dauer-Regel "neu2"): eine Runde = eine ganze Kette bis ein Team aufgebraucht ist. Vor Runde 2 stehen alle wieder bei
+    // vollen HP; die Geraete-Leiter beginnt drei Stufen hoeher (haerter). `rec.runde` markiert die Runde jedes Anschlags (Anzeige, Zwischenstand).
+    const RUNDEN=gauntletRundenN(), rundenStart=[];
+    gauntletEigeneGrenzen=null; gauntletAnzeigeRunde=0;
+    let ai=0, bi=0, x=A[0], y=B[0], bout=0;
+    for(let runde=0;runde<RUNDEN;runde++){
+    if(runde>0){
+      for(const u of A.concat(B)){ u.hp=u.hpMax; u.raus=false; }
+      ai=0; bi=0; x=A[0]; y=B[0];
+      rundenStart.push(buehneQueue.length);
+    }
+    bout++;
     x.bout=bout; y.bout=bout;
     // WER ERTRAEGT ZUERST? Team Heim (x) eroeffnet als Peiniger -- dieselbe leichte, seed-
     // neutrale Konvention wie der generische Block ("Heim vor Gast", s. `mine.forEach`/
@@ -174,7 +198,8 @@
     // als Ertragender: der Sieger behaelt die Peiniger-Rolle, mit der er gerade gewonnen hat,
     // ins naechste Duell hinein -- sein Schwung setzt sich fort.
     let ertragenderIstX=false;
-    for(let anschlag=0;anschlag<GAUNTLET_MAX_ANSCHLAEGE;anschlag++){
+    const rundeStufePlus=runde>0?DAUER_BREAKING_GAUNTLET.rundeHaerter:0;
+    for(let anschlag=0;anschlag<gauntletMaxAnschlaege();anschlag++){
       const ertragende=ertragenderIstX?x:y, peiniger=ertragenderIstX?y:x;
       ertragende.gegnerN=peiniger.n; peiniger.gegnerN=ertragende.n;
       const ri=ertragende.runden.length;
@@ -188,7 +213,7 @@
       // naechsten Zug -- "gib mir die Saege".
       let zugImBout=0;
       for(let j=ertragende.runden.length-1;j>=0&&ertragende.runden[j].bout===ertragende.bout;j--)zugImBout++;
-      const stufeGrund=folterStufe(zugImBout,art.rundenN);
+      const stufeGrund=Math.min(FOLTER_GERAETE.length-1,folterStufe(zugImBout,gauntletStufenN(art))+rundeStufePlus);
       const provoziert=ertragende.WAGNIS>=GAUNTLET_PROVOKATION_SCHWELLE;
       const stufe=provoziert?Math.min(FOLTER_GERAETE.length-1,stufeGrund+1):stufeGrund;
       const geraet={stufe,familie:FOLTER_GERAETE[stufe].familie,provoziert};
@@ -211,7 +236,7 @@
       // Endzustand rekonstruieren.
       ertragende.runden.push({punkte:r.punkte,ereignis:r.ereignis,
         gegnerN:peiniger.n,bout:ertragende.bout,hpVor,hpNach:ertragende.hp,hpMax:ertragende.hpMax,
-        stufe,familie:geraet.familie,provoziert,schaden});
+        stufe,familie:geraet.familie,provoziert,schaden,...(RUNDEN>1?{runde}:{})});
       buehneQueue.push(ertragende);
       if(ertragende.hp<=0){
         ertragende.raus=true;
@@ -234,6 +259,13 @@
       } else {
         ertragenderIstX=!ertragenderIstX;
       }
+    }
+    for(const u of A.concat(B))u.rausRunden[runde]=!!u.raus;
+    }
+    if(RUNDEN>1){
+      gauntletEigeneGrenzen=new Map();
+      rundenStart.forEach((q,i)=>gauntletEigeneGrenzen.set(q,{block:i+1,brett:null,gauntlet:true,runden:RUNDEN}));
+      buehneBlockGrenzen=gauntletEigeneGrenzen;
     }
   }
 
@@ -289,7 +321,7 @@
   // Zustand je Teilnehmer in einer WeakMap (kein neues Feld am Spielerobjekt): einsaetze, gaenge (eigene Gaenge, Index der
   // Waffenfolge), stand (Gaenge am Stueck), erh (erholbarer Schaden).
   const ttSt=new WeakMap();
-  let ttSeitenZusatz=[0,0], ttEnde=null, ttGezeigt=null, ttBauteAktiv=false, ttProtokoll=[];
+  let ttRundenN=1, ttSeitenZusatz=[0,0], ttEnde=null, ttGezeigt=null, ttBauteAktiv=false, ttProtokoll=[], ttQueueRec=[];
   function ttSchadenFaktor(p){
     const pw=0.6*p.TECHNIK+0.4*p.SPITZENMOMENT;
     return Math.max(1-TT.peinigerDeckel,Math.min(1+TT.peinigerDeckel,1+TT.peinigerSteil*(pw-50)/100));
@@ -315,15 +347,23 @@
     }
     return {id:ttWaffeKI(zu),quelle:"ki"};
   }
+  // DAUER (01.12.): unter "neu2" rechnet der Kampf mit den Dauer-Werten (mehr HP, Eskalation ueber Umlauf 5 hinaus, hoehere Notbremsen); ein per
+  // Messhebel gesetztes Regel-Objekt (breakingFormat({...})) bleibt unangetastet. Nur waehrend des Baus, die Anzeige liest TT.standzeit/TT.waffen.
+  let TT_OBJ_HEBEL=false;
   function baueTagTeam(art,mine,gegner){
-    ttBauteAktiv=true; ttVerlauf=[]; ttFenster=null;
+    const vorher=TT;
+    if(dauerRegel()==="neu2"&&!TT_OBJ_HEBEL)TT={...TT,...DAUER_BREAKING_TAGTEAM};
+    try{ baueTagTeamKern(art,mine,gegner); } finally { TT=vorher; }
+  }
+  function baueTagTeamKern(art,mine,gegner){
+    ttBauteAktiv=true; ttVerlauf=[]; ttFenster=null; ttQueueRec=[]; ttRundenN=1;
     mine.concat(gegner).forEach(p=>{ const tu=TEILNEHMER.find(x=>x.n===p.n); if(tu)ttKlasse.set(tu,TT_KLASSEN_FARBE[p.c]||"#9aa7ba"); });
     const A=mine.map(p=>TEILNEHMER.find(x=>x.side===0&&x.n===p.n)).filter(Boolean);
     const B=gegner.map(p=>TEILNEHMER.find(x=>x.side===1&&x.n===p.n)).filter(Boolean);
     const alle=A.concat(B);
     for(const u of alle){
       u.runden=[]; u.summe=0; u.aktuell=-1;
-      u.hpMax=Math.round(TT.hpBasis+TT.hpNerven*u.NERVEN); u.hp=u.hpMax; u.raus=false;
+      u.hpMax=Math.round((TT.hpBasis+TT.hpNerven*u.NERVEN)*(TT.hpFaktor||1)); u.hp=u.hpMax; u.raus=false; u.rausRunden=TT.runden>1?[]:null;
       u.bout=0; u.gegnerN=null;
       ttSt.set(u,{einsaetze:0,gaenge:0,stand:0,erh:0});
     }
@@ -350,9 +390,10 @@
       u.hp+=h; st.erh-=h;
     };
     // EINE PHASE: `p` peinigt `z` mit Waffe `w`, bis die Anschlaege durch sind oder z bricht.
+    let versatz=0, rundeNr=0, eskalMal=1;
     const phase=(p,z,wahl,umlauf,phaseNr)=>{
       const w=TT.waffen[wahl.id], pT=p.side, zT=z.side;
-      const stufeUm=Math.min(TT.eskal.length-1,umlauf-1);
+      const stufeUm=Math.min(TT.eskal.length-1,umlauf-1+versatz);
       for(let i=0;i<w.n;i++){
         z.gegnerN=p.n; p.gegnerN=z.n;
         const ri=z.runden.length;
@@ -360,28 +401,28 @@
         const stufe=Math.min(FOLTER_GERAETE.length-1,Math.min(2,stufeUm)*TT.stufeJeUmlauf+(provoziert?1:0));
         const r=gauntletRunde(z,ri,art,{stufe,familie:w.id,provoziert});
         const hpVor=z.hp;
-        const schaden=Math.max(1,Math.round((r.haelt?w.halt:w.bricht)*TT.eskal[stufeUm]*ttSchadenFaktor(p)));
+        const schaden=Math.max(1,Math.round((r.haelt?w.halt:w.bricht)*(TT.eskal[stufeUm]*eskalMal)*ttSchadenFaktor(p)));
         z.hp=Math.max(0,z.hp-schaden);
         const echt=hpVor-z.hp, stz=ttSt.get(z);
         stz.erh=Math.min(stz.erh+echt*w.erh,z.hpMax-z.hp);
         // GUTSCHRIFT des Peinigers: aus SEINEM Schlag (erwarteter Schaden dieses Anschlags x Peinigerfaktor x Eskalation), nicht aus dem
         // Ausgang des Haltewurfs des Gegners -- sonst traegt jeder Treffer das Rauschen eines fremden Wurfs in den eigenen Wert.
-        const gut=TT.gutErwartet?Math.round(TT.k*0.5*(w.halt+w.bricht)*TT.eskal[stufeUm]*ttGutFaktor(p)):Math.round(TT.k*echt);
+        const gut=TT.gutErwartet?Math.round(TT.k*0.5*(w.halt+w.bricht)*(TT.eskal[stufeUm]*eskalMal)*ttGutFaktor(p)):Math.round(TT.k*echt);
         anschlaege++;
         const rec={punkte:r.punkte,ereignis:r.ereignis,gegnerN:p.n,bout:gang,hpVor,hpNach:z.hp,hpMax:z.hpMax,
           stufe:w.geraete[Math.min(2,stufeUm)],familie:w.id,provoziert,schaden:echt,
           tt:true,gut,peinigerN:p.n,peinigerSide:pT,waffe:w.id,waffeQuelle:wahl.quelle,umlauf,gang,phase:phaseNr,
-          anschlagNr:i+1,phasenN:w.n,wechsel:null,snap:null};
+          anschlagNr:i+1,phasenN:w.n,wechsel:null,snap:null,...(TT.runden>1?{runde:rundeNr}:{})};
         z.runden.push(rec);
         if(z.hp<=0){ z.raus=true; }
         rec.snap=snapDe({umlauf,gang,phase:phaseNr,peiniger:pT,ertrager:zT,haelt:r.haelt});
         if(wechselNotiz.length){ rec.wechsel=wechselNotiz; wechselNotiz=[]; }
-        buehneQueue.push(z);
+        buehneQueue.push(z); ttQueueRec.push(rec);
         ttProtokoll.push({art:"anschlag",gang,phase:phaseNr,umlauf,peiniger:p.n,peinigerSide:pT,ertragender:z.n,waffe:w.id,quelle:wahl.quelle,schaden:echt,haelt:r.haelt,hpNach:z.hp,gut,punkte:r.punkte});
         if(z.hp<=0){
           // Bruch-Bonus: wer den Gegner mitten in der Phase bricht, bekommt die Gutschrift der restlichen Anschlaege der Phase dazu
           // (sonst wuerde fruehes Brechen bestraft). Wird mit diesem Anschlag enthuellt.
-          if(TT.gutErwartet&&TT.bruchBonus&&i<w.n-1)rec.gut+=Math.round(TT.bruchBonus*(w.n-1-i)*TT.k*0.5*(w.halt+w.bricht)*TT.eskal[stufeUm]*ttGutFaktor(p));
+          if(TT.gutErwartet&&TT.bruchBonus&&i<w.n-1)rec.gut+=Math.round(TT.bruchBonus*(w.n-1-i)*TT.k*0.5*(w.halt+w.bricht)*(TT.eskal[stufeUm]*eskalMal)*ttGutFaktor(p));
           return true;
         }
       }
@@ -410,8 +451,18 @@
       }
       return {rein:best.gauntletIdx,grund};
     };
+    // ZWEI RUNDEN (01.12., Regel "neu2"): derselbe Kampf noch einmal mit vollen HP, in Runde 2 beginnt die Eskalation `eskalVersatz` Stufen hoeher.
+    // Mit einer Runde (TT.runden fehlt) ist alles unten Zeichen fuer Zeichen der bisherige Ablauf.
+    const RN=TT.runden||1, ergebnisse=[]; ttRundenN=RN;
+    for(let runde=0;runde<RN;runde++){
+    rundeNr=runde; versatz=runde>0?(TT.eskalVersatz||0):0; eskalMal=runde>0?(TT.eskalFaktor||1):1;
+    if(runde>0){
+      for(const u of alle){ u.hp=u.hpMax; u.raus=false; ttSt.set(u,{einsaetze:0,gaenge:0,stand:0,erh:0}); }
+      akt[0]=0; akt[1]=0; ttSt.get(A[0]).einsaetze=1; ttSt.get(B[0]).einsaetze=1; ersteSeite=0; wechselNotiz=[];
+    }
+    const gang0=gang, anschlag0=anschlaege; ende="aufgabe";
     for(;;){
-      if(gang>=TT.gangMax||anschlaege>=TT.anschlagMax){ ende="notbremse"; break; }
+      if(gang-gang0>=TT.gangMax||anschlaege-anschlag0>=TT.anschlagMax){ ende="notbremse"; break; }
       const um=Math.max(umlaufRoh(0),umlaufRoh(1));
       if(um>TT.umlaufMax){ ende="notbremse"; break; }
       gang++;
@@ -431,7 +482,7 @@
       for(const u of bankZuvor)erholung(u);
       const tot=[T[0].every(u=>!lebt(u)),T[1].every(u=>!lebt(u))];
       if(tot[0]||tot[1]){ ende="aufgabe"; break; }
-      if(anschlaege>=TT.anschlagMax){ ende="notbremse"; break; }
+      if(anschlaege-anschlag0>=TT.anschlagMax){ ende="notbremse"; break; }
       // Verschnaufen des Ueberlebenden nach einem Bruch (nur erholbarer Teil)
       if(bruch){
         const sieger=bruch===p1?p0:p1, ss=ttSt.get(sieger);
@@ -456,9 +507,21 @@
     const anteil=(t)=>{ const s=T[t].reduce((a,u)=>a+Math.max(0,u.hp),0), m=T[t].reduce((a,u)=>a+u.hpMax,0); return m>0?s/m:0; };
     if(ende==="notbremse"&&lebende[0]===lebende[1]){
       const a0=anteil(0), a1=anteil(1);
-      if(Math.abs(a0-a1)>1e-9)ttSeitenZusatz=a0>a1?[0.5,0]:[0,0.5];
+      if(Math.abs(a0-a1)>1e-9)ttSeitenZusatz=a0>a1?[ttSeitenZusatz[0]+0.5,ttSeitenZusatz[1]]:[ttSeitenZusatz[0],ttSeitenZusatz[1]+0.5];
     }
-    ttEnde={art:ende,lebende,anteil:[anteil(0),anteil(1)],gaenge:gang,anschlaege};
+    for(const u of alle)if(u.rausRunden)u.rausRunden[runde]=!!u.raus;
+    ergebnisse.push({art:ende,lebende,anteil:[anteil(0),anteil(1)]});
+    }
+    const letzteR=ergebnisse[ergebnisse.length-1];
+    ttEnde={art:ergebnisse.some(e=>e.art==="notbremse")?"notbremse":"aufgabe",lebende:ergebnisse.length>1?[ergebnisse.reduce((a,e)=>a+e.lebende[0],0),ergebnisse.reduce((a,e)=>a+e.lebende[1],0)]:letzteR.lebende,
+      anteil:letzteR.anteil,gaenge:gang,anschlaege,...(RN>1?{runden:ergebnisse}:{})};
+    ttBlockGrenzenBauen();
+  }
+  // ZWISCHENSTAND (01.12.): bei zwei Runden eine Tafel vor Runde 2 (Lebende nach Runde 1); reine Anzeige-Taktung, kein rr().
+  function ttBlockGrenzenBauen(){
+    if(!(ttRundenN>1))return;
+    const q=ttQueueRec.findIndex(rec=>rec.runde>0);
+    buehneBlockGrenzen=q>0?new Map([[q,{block:1,brett:null,gauntlet:true,runden:ttRundenN,haerter:true}]]):null;
   }
   // GEZEIGT: Schnappschuss des zuletzt enthuellten Anschlags (reveal-gegatet, kein Spoiler).
   function ttHpJetzt(u){
@@ -476,6 +539,8 @@
   const TT_WAFFEN_FARBE={wucht:"#ff5a5a",hieb:"#ff9a4a",zermuerbung:"#8db3ff"};
   const ttKlasse=new WeakMap();
   let ttFenster=null, ttVerlauf=[];
+  // ANZEIGE (05.12.): solange die Zwischentafel steht, zeichnet der Tag-Team-Schirm keine Ereignis-Banner darunter (Geraete-Plakette, WECHSEL, Aufgabe/GEBROCHEN): kein Durchscheinen.
+  const ttTafelSteht=()=>!!(buehneZwischenstand&&buehneT<buehneZwischenstand.bis);
   function ttIdx(u){ return (u.side===0?0:(gauntletReihen[0]||[]).length)+u.gauntletIdx; }
   function ttErhJetzt(u){ return ttGezeigt?(ttGezeigt.snap.erh[ttIdx(u)]||0):0; }
   function ttAktive(){
@@ -559,7 +624,7 @@
     const mx=px(1240)/2-mitteW/2;
     ttFlaeche(mx,kopfY,mitteW,kopfH,"rgba(244,230,196,.34)");
     const gebrochen=[0,1].map(s=>(gauntletReihen[1-s]||[]).filter(u=>gauntletRausJetzt(u)).length);
-    ttText("GANG "+(r?r.gang:1)+" · UMLAUF "+(r?Math.min(3,r.umlauf):1),px(1240)/2,kopfY+px(13),px(11),"#f0c35a","center");
+    ttText((ttRundenN>1?"RUNDE "+((r&&r.runde||0)+1)+" · ":"")+"GANG "+(r?r.gang:1)+" · UMLAUF "+(r?r.umlauf:1),px(1240)/2,kopfY+px(13),px(11),"#f0c35a","center");
     ttText(String(gebrochen[0]),px(1240)/2-px(32),kopfY+px(41),px(30),farbe[0],"center");
     ttText(":",px(1240)/2,kopfY+px(38),px(20),"#66738a","center");
     ttText(String(gebrochen[1]),px(1240)/2+px(32),kopfY+px(41),px(30),farbe[1],"center");
@@ -574,7 +639,7 @@
         ttFlaeche(x,bankY,kW,kH);
         ctx.fillStyle=ttKlasse.get(u)||"#9aa7ba"; ctx.fillRect(x,bankY,px(3),kH);
         ttText(u.n.length>13?u.n.slice(0,12)+"…":u.n,x+px(8),bankY+px(12),px(12),"#f4e6c4","left");
-        const war=u.aktuell>=0&&u.runden.length>0, erholt=ttErhJetzt(u)>0&&ttHpJetzt(u)<u.hpMax;
+        const war=u.aktuell>=0&&u.runden.slice(0,u.aktuell+1).some(q=>(q.runde||0)===gauntletAnzeigeRunde), erholt=ttErhJetzt(u)>0&&ttHpJetzt(u)<u.hpMax;
         const txt=tot?"GEBROCHEN":erholt?"erholt sich":war?"war dran":"wartet";
         ttText(txt,x+px(8),bankY+px(22),px(10),tot?"#66738a":erholt?"#62d394":"#9aa7ba","left");
         ttHpBalken(x+px(6),bankY+kH-px(7),kW-px(12),px(4),u,t===1);
@@ -590,7 +655,7 @@
       ctx.restore();
     }
     // Geraete-Plakette ueber dem Ring
-    if(r){
+    if(r&&!ttTafelSteht()){
       const w=TT.waffen[r.waffe], dev=FOLTER_GERAETE[r.stufe], pw=px(330), ph=px(34), gx=px(620)-pw/2, gy=bankY+kH+px(14);
       ttFlaeche(gx,gy,pw,ph,TT_WAFFEN_FARBE[r.waffe]);
       ctx.fillStyle=TT_WAFFEN_FARBE[r.waffe]; ctx.fillRect(gx,gy,px(4),ph);
@@ -636,7 +701,9 @@
     ttText("VERLAUF",vx+px(10),fy+px(17),px(11),"#f0c35a","left");
     ttVerlauf.slice().reverse().slice(0,5).forEach((e,i)=>ttText(e.txt,vx+px(10),fy+px(38)+i*px(17),px(12),e.haelt?"#eef2f8":"#ff8a7c","left"));
     // ---- Wechselfenster: zwischen den beiden Ring-Spielern, damit die Figuren frei bleiben ----
-    if(ttFenster&&buehneT<ttFenster.bis){
+    // Beim Ende (Aufgabe-Stempel) steht genau EIN Banner: das WECHSEL-Fenster des letzten Gangs entfaellt dann ganz, auch nach dem Stempel.
+    if(ttFenster&&done&&letzterGauntletBruch&&buehneT-letzterGauntletBruch.bruchT<2.2)ttFenster.weg=true;
+    if(ttFenster&&!ttFenster.weg&&buehneT<ttFenster.bis&&!ttTafelSteht()){
       const fw=px(300), fh2=px(86), x=px(620)-fw/2, y=px(214);
       ttFlaeche(x,y,fw,fh2,"#f0c35a");
       ttText("WECHSEL · GANG "+(ttFenster.gang-1)+" → "+ttFenster.gang,px(620),y+px(21),px(17),"#f0c35a","center",true);
@@ -649,7 +716,7 @@
       ttText("NOTBREMSE · Entscheidung: Zahl der Lebenden, dann Rest-HP",px(620),px(262),px(16),"#f0c35a","center");
     }
     // ---- Aufgabe ----
-    if(letzterGauntletBruch){
+    if(letzterGauntletBruch&&!ttTafelSteht()){
       const seit=buehneT-letzterGauntletBruch.bruchT;
       if(seit>=0&&seit<2.2){
         ctx.globalAlpha=Math.min(1,(2.2-seit)*1.5);
@@ -690,7 +757,8 @@
   function gauntletHpJetzt(u){
     if(ttBauteAktiv)return ttHpJetzt(u);
     const r=u.aktuell>=0?u.runden[u.aktuell]:null;
-    if(r&&r.hpNach!=null)return r.hpNach;
+    // ZWEI RUNDEN (01.12.): ein Zug aus einer frueheren Runde zaehlt nicht mehr, sobald die naechste Runde gezeigt wird (alle wieder bei vollen HP).
+    if(r&&r.hpNach!=null&&(r.runde||0)>=gauntletAnzeigeRunde)return r.hpNach;
     return u.hpMax!=null?u.hpMax:GAUNTLET_HP_MAX;
   }
   // DIESELBE ENTHUELLUNGS-GRENZE, ZWEIMAL GEBRAUCHT: `u.bout`/`u.raus` stehen am Ende von
@@ -775,6 +843,6 @@
   }
   function gauntletRausJetzt(u){
     const r=gauntletZugJetzt(u);
-    return !!(r&&r.hpNach<=0);
+    return !!(r&&r.hpNach<=0&&(r.runde||0)>=gauntletAnzeigeRunde);
   }
 

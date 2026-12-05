@@ -465,6 +465,8 @@ export default function FoundationBattleArenaHost({
   // deterministisch aus Saat und Spielstand) — ein heute Verletzter tritt auch auf der Buehne mit 50 %
   // seiner Eignung an, ein aus einem Vorspieltag Gesperrter gar nicht. Gezeigt = gebucht.
   // Je Spieltag einmal gerechnet (Pods koennen einen Vorschau-Spieltag zeigen, s. unten).
+  // Absicht: Merkspeicher je Spieltag innerhalb der memoisierten Funktion (bestand vor der Oly-Lint-Stufe 05.12.).
+  // eslint-disable-next-line react-hooks/immutability
   const verletzungsstandFuer = useMemo(() => {
     const cache = new Map<string, ArenaVerletzungsstand>();
     const seasonId = gameState.season?.id;

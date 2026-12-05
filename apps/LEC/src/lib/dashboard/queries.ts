@@ -5,7 +5,9 @@ import { buildDashboardViewModel, type ArticleAggregate, type DashboardViewModel
 import { marketValueOf, type LatestQuote } from "./marketComparison";
 import { weightedMonthlyPace } from "./pace";
 import { orderStats } from "./orderStats";
-import { LIVE_COST_SETTINGS, type CostSettingsValues } from "../pricing/costSettings";
+import { LIVE_COST_SETTINGS, withUmsatzsteuer, type CostSettingsValues } from "../pricing/costSettings";
+import { PREISKALKULATION_UST } from "../tax/regime";
+import { loadAngebotErledigt } from "../traffic/angebotErledigt";
 
 export interface ArticleAggregatesResult {
   aggregates: ArticleAggregate[];
@@ -67,7 +69,7 @@ export async function loadArticleAggregates(
   prisma: PrismaClient,
   opts: { includeHidden?: boolean } = {}
 ): Promise<ArticleAggregatesResult> {
-  const [articles, latestMarketPrices, costSettings, itemFacts, lastSales, recentSales, lastPriceChanges, lastEkChanges, lastPurchases, firstSales] = await Promise.all([
+  const [articles, latestMarketPrices, costSettings, itemFacts, lastSales, recentSales, lastPriceChanges, lastEkChanges, lastPurchases, firstSales, angebotErledigt] = await Promise.all([
     prisma.article.findMany({
       where: { isCard: true },
       include: { saleWindows: true },
@@ -79,7 +81,7 @@ export async function loadArticleAggregates(
     // eBay-Artikelnummern aus den Verkaufsberichten: Rueckfall, wenn der Shop-Abruf sie nicht geliefert hat.
     prisma.ebayListingFact.findMany({
       where: { articleId: { not: null } },
-      select: { articleId: true, ebayItemId: true },
+      select: { articleId: true, ebayItemId: true, titleRaw: true },
       orderBy: { reportTo: "desc" },
     }),
     // Letzter Einzelverkauf je Artikel (Spalte "Letzter Verkauf")
@@ -93,6 +95,8 @@ export async function loadArticleAggregates(
     prisma.purchase.groupBy({ by: ["articleId"], _max: { date: true } }),
     // Erster Einzelverkauf je Artikel: Grundlage fuer das geschaetzte Mindestalter des eBay-Angebots (listedAge.ts)
     prisma.sale.groupBy({ by: ["articleId"], _min: { soldAt: true } }),
+    // Erledigt-Haken des Angebots-Checks (AppSetting, siehe traffic/angebotErledigt.ts)
+    loadAngebotErledigt(prisma),
   ]);
   const lastEkAtByArticle = new Map<string, Date>();
   for (const c of lastEkChanges) if (c._max.at) lastEkAtByArticle.set(c.articleId, c._max.at);
@@ -108,6 +112,9 @@ export async function loadArticleAggregates(
   const firstSoldByArticle = new Map(firstSales.map((s) => [s.articleId, s._min.soldAt]));
   const factItemByArticle = new Map<string, string>();
   for (const f of itemFacts) if (f.articleId && f.ebayItemId && !factItemByArticle.has(f.articleId)) factItemByArticle.set(f.articleId, f.ebayItemId);
+  // Jüngster eBay-Titel je Artikel aus den Verkaufsberichten (Angebots-Check: Titelprüfung); die Liste ist nach Berichtsende absteigend.
+  const factTitleByArticle = new Map<string, string>();
+  for (const f of itemFacts) if (f.articleId && f.titleRaw && !factTitleByArticle.has(f.articleId)) factTitleByArticle.set(f.articleId, f.titleRaw);
   const listedSamples: ListedSample[] = [];
   for (const a of articles) {
     const itemId = a.ebayItemId ?? factItemByArticle.get(a.id) ?? null;
@@ -159,6 +166,7 @@ export async function loadArticleAggregates(
         // Constraint kaum vorkommen) -- konservativ aufsummieren.
         existing.qty += sw.qty;
         existing.revenue += sw.revenue;
+        existing.revenueNetto = (existing.revenueNetto ?? existing.revenue - sw.revenue) + (sw.revenueNetto ?? sw.revenue);
         existing.ek += sw.ek;
         existing.ebayFeeTotal += sw.ebayFeeTotal;
         existing.shippingCost += sw.shippingCost;
@@ -171,6 +179,7 @@ export async function loadArticleAggregates(
         windows[key] = {
           qty: sw.qty,
           revenue: sw.revenue,
+          revenueNetto: sw.revenueNetto ?? sw.revenue,
           ek: sw.ek,
           ebayFeeTotal: sw.ebayFeeTotal,
           shippingCost: sw.shippingCost,
@@ -265,6 +274,8 @@ export async function loadArticleAggregates(
       vkAt: !billbeeVk && article.ebayPrice !== null ? article.ebayPriceAt : null,
       currentEk: article.currentEk,
       ebayItemId: article.ebayItemId ?? factItemByArticle.get(article.id) ?? null,
+      ebayTitle: factTitleByArticle.get(article.id) ?? null,
+      angebotErledigt: angebotErledigt[article.id] ?? null,
       codeNameEn: article.codeNameEn,
       codeNameDe: article.codeNameDe,
       codeHint: article.codeHint,
@@ -278,7 +289,9 @@ export async function loadArticleAggregates(
 
   // Artikel je Bestellung aus den echten Billbee-Verkaeufen (365 Tage); ersetzt den Standardwert, sobald genug Bestellungen vorliegen.
   const measured = orderStats(recentSales.filter((s) => s.soldAt >= new Date(nowForPace.getTime() - 365 * 86_400_000)));
-  const effectiveSettings: CostSettingsValues = measured.itemsPerOrder ? { ...costSettings, itemsPerOrder: measured.itemsPerOrder } : costSettings;
+  const measuredSettings: CostSettingsValues = measured.itemsPerOrder ? { ...costSettings, itemsPerOrder: measured.itemsPerOrder } : costSettings;
+  // Artikel-Sicht ist vorausschauend: Preise, die jetzt gesetzt werden, gelten fuer Verkaeufe ab 2027 -> Regelbesteuerung (tax/regime.ts).
+  const effectiveSettings = withUmsatzsteuer(measuredSettings, PREISKALKULATION_UST);
   return { aggregates: opts.includeHidden ? aggregates : aggregates.filter((a) => !a.hidden), allAggregates: aggregates, costSettings: effectiveSettings };
 }
 
@@ -293,9 +306,12 @@ export async function saveCostSettings(
 ): Promise<CostSettingsValues & { id: string; version: number; active: boolean; createdAt: Date }> {
   const maxVersion = await prisma.costSettings.aggregate({ _max: { version: true } });
   const nextVersion = (maxVersion._max.version ?? 0) + 1;
+  // `umsatzsteuer` ist eine Laufzeit-Regel, kein Prisma-Feld: nie in die Datenbank schreiben.
+  const { umsatzsteuer: _umsatzsteuer, ...stored } = values;
+  void _umsatzsteuer;
 
   await prisma.costSettings.updateMany({ where: { active: true }, data: { active: false } });
-  return prisma.costSettings.create({ data: { ...values, version: nextVersion, active: true } });
+  return prisma.costSettings.create({ data: { ...stored, version: nextVersion, active: true } });
 }
 
 export interface ImportBatchInfo {

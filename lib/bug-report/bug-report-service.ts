@@ -41,6 +41,25 @@ export type BugReportInput = {
   clientTime?: string | null;
   /** Wer gemeldet hat. Kommt aus dem Session-Cookie und wird NUR von der Route gesetzt. */
   reporter?: BugReportReporter | null;
+  /**
+   * Woher die Meldung kommt. Fehlt das Feld, ist es die Flagge (Chris/Franky/Ramona von Hand);
+   * `auto-browser` und `auto-server` sind automatische Fehlerprotokolle (Audit-Punkt 23).
+   */
+  quelle?: "flagge" | "auto-browser" | "auto-server" | null;
+  /** Nur bei Auto-Meldungen: der Fehler selbst (Meldung und Stack sind gekuerzt und geschwaerzt). */
+  fehler?: BugReportFehler | null;
+};
+
+export type BugReportFehler = {
+  art: string;
+  name: string | null;
+  message: string;
+  stack: string | null;
+  /** Entprell-Schluessel (siehe `fehlerSchluessel`) — damit die Bremse nach einem Neustart weitermacht. */
+  schluessel: string;
+  /** Server: Methode und Route, in der der Fehler auftrat. */
+  methode?: string | null;
+  route?: string | null;
 };
 
 /**

@@ -139,7 +139,7 @@ export const HUD_ZUSTAND_TEXT: Readonly<Record<HudZustand, string>> = {
 };
 
 /**
- * Gemessene Rangtreue je Spiel (rho, `data/generated/disziplin-abnahme.json` -> `rhoJeSpiel`, Stand 29.11.: Showcase/Wettessen/Speed-Schach mit drei Bloecken). Waechter
+ * Gemessene Rangtreue je Spiel (rho, `data/generated/disziplin-abnahme.json` -> `rhoJeSpiel`, Stand 01.12.: Breaking in zwei Kaempfen, I-Spy mit zwei Hallen). Waechter
  * tests/arena-hud-erlebnis.test.ts haelt sie gleich. Wie gut die Eignung ein einzelnes Spiel vorhersagt -- daraus die
  * Streuung um die Erwartung.
  */
@@ -150,7 +150,7 @@ export const HUD_RANGTREUE_JE_SPIEL: Readonly<Record<string, number>> = {
   "speed-schach": 0.949,
   showcase: 0.905,
   eiskunstlauf: 0.944,
-  breaking: 0.915,
+  breaking: 0.927,
   wettessen: 0.95,
   tennis: 0.887,
   fechten: 0.917,
@@ -160,7 +160,7 @@ export const HUD_RANGTREUE_JE_SPIEL: Readonly<Record<string, number>> = {
   spurt: 0.89,
   climbing: 0.901,
   football: 0.818,
-  "i-spy": 0.831,
+  "i-spy": 0.848,
   battlefield: 0.882,
   tdm: 0.93,
   "mini-dm": 0.8,
@@ -350,6 +350,8 @@ export function hudWertungsMass(
   hockeyModus?: "shootout" | null,
   /** Format-Variante des Spiels (29.11.): "dreier" (Basketball) bzw. "schicht" (Gewichtheben) -> der Satz dieses Formats. */
   formatVariante?: "dreier" | "schicht" | "goalline" | null,
+  /** TDM (05.12.): `false` = Einzelgefecht statt Serie (`tdmSerieFuer`). */
+  tdmSerie?: boolean | null,
 ): HudWertungsMass {
   if (disciplineId === "basketball" && formatVariante === "dreier") {
     return modus === "solo"
@@ -383,7 +385,7 @@ export function hudWertungsMass(
     return { art: "pod", zeichen: "4", marke: "Vierergruppe", satz: "Vier Teams im selben Wettkampf. Gewertet wird die Platzierung in der Gruppe." };
   }
   const m = modus ?? WERTUNGS_MODUS_TABELLE[disciplineId]?.heute ?? null;
-  const anzeige = wertungsModusAnzeige(disciplineId, m, playerCount);
+  const anzeige = wertungsModusAnzeige(disciplineId, m, playerCount, tdmSerie);
   if (!anzeige) return { art: "summe", zeichen: "Σ", marke: "Team-Score", satz: "Es zählt die Summe des Teams." };
   return {
     art: anzeige.modus === "solo" ? "duell" : "summe",

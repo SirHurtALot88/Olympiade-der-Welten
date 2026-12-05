@@ -62,6 +62,13 @@ export type WertungsModusEintrag = {
   ausschluss?: string;
 };
 
+/** TDM an einem Spieltag ohne Serie (Dauer-Regel alt/neu): ein Gefecht, gewertet nach dem Ausgang dieses Gefechts. */
+const TDM_EINZELGEFECHT = {
+  teamEinheit: "Gefecht",
+  teamMass: "Ausgang des Gefechts (gespielt wird, bis ein Team ausgeschaltet ist)",
+  ausschluss: "Ein gemeinsames Gefecht ohne Einzelwertung: das Ergebnis ist, welches Team das Gefecht gewinnt. Paarungen nach Schaden widersprächen dem sichtbaren Ausgang.",
+} as const;
+
 /**
  * Die sechzehn Disziplinen ausserhalb der Vierer-Pods (Mini-DM, Battlefield, Staffel, Takeshi's Castle laufen als Gruppe mit
  * Platzierung und kennen weder Team-Score noch Solo-Duelle gegen EINEN Gegner).
@@ -303,8 +310,11 @@ export function wertungsModusAnzeige(
   disciplineId: string | null | undefined,
   modus: WertungsModus | null | undefined,
   playerCount?: number | null,
+  /** TDM (05.12.): `false` = dieser Spieltag spielt nur ein Einzelgefecht (Dauer-Regel alt/neu), nicht die Serie (`tdmSerieFuer`). */
+  tdmSerie?: boolean | null,
 ): WertungsModusAnzeige | null {
-  const e = disciplineId ? WERTUNGS_MODUS_TABELLE[disciplineId] : undefined;
+  const eTabelle = disciplineId ? WERTUNGS_MODUS_TABELLE[disciplineId] : undefined;
+  const e = eTabelle && disciplineId === "tdm" && tdmSerie === false ? { ...eTabelle, ...TDM_EINZELGEFECHT } : eTabelle;
   if (!e || !modus) return null;
   const marke = WERTUNGS_MODUS_MARKE[modus];
   const n = typeof playerCount === "number" && Number.isFinite(playerCount) && playerCount > 0 ? Math.round(playerCount) : null;

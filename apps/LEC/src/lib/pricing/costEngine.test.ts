@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_COST_SETTINGS } from "./costSettings";
+import { DEFAULT_COST_SETTINGS, withUmsatzsteuer } from "./costSettings";
+import { REGEL_UST, ustAnteil } from "../tax/regime";
 import {
   buyShippingShare,
   classifyPriceStatus,
@@ -12,6 +13,9 @@ import {
   computePriceCorridor,
   computeShopVolume,
   contributionMarginAt,
+  ekNetto,
+  linearFeeModel,
+  targetPriceForMargin,
   fixedCostPerUnit,
   fullCostMarginAt,
   registeredCostPerUnit,
@@ -404,5 +408,134 @@ describe("Kosten nach Volumen (volumeBasedCosts, 14.11.2026)", () => {
     expect(hk.shipping).toBeCloseTo(shippingPerUnit("single", V), 8);
     expect(hk.packaging).toBeCloseTo(217 / 2850, 8);
     expect(hk.buyShipping).toBeCloseTo((904 * 1.15) / 2850, 8);
+  });
+});
+
+describe("Regelbesteuerung ab 2027 (settings.umsatzsteuer gesetzt)", () => {
+  const U = withUmsatzsteuer(S, REGEL_UST);
+  const A = ustAnteil(REGEL_UST); // 19/119
+  const NF = 1 / 1.19;
+
+  /*
+   * Beispielrechnung (Karte 4,99 EUR, EK 1,00 EUR, Anzeigen 10 %, alte Festwerte, ohne Shop-Volumen):
+   *   USt            = 4,99 x 19/119                        = 0,7967
+   *   Provision      = 0,45 / 1,19 + 4,99 x 11 %            = 0,3782 + 0,5489 = 0,9271
+   *   Anzeigen       = 4,99 x 10 %                          = 0,4990   (Gebuehren netto = 1,4261)
+   *   EK netto       = 1,00 x (1 - 50 % x 19/119)           = 0,9202
+   *   Einkaufs-Porto = 1,15 x 50 %                          = 0,5750   (keine USt)
+   *   Versand        = 0,67 (Briefmarke, keine USt)
+   *   Verpackung     = 0,053 / 1,19                         = 0,0445
+   *   HK netto       = 2,2097
+   *   Gewinn         = 4,99 - 1,4261 - 0,7967 - 2,2097      = 0,5575
+   *   Marge          = 0,5575 / (4,99 / 1,19 = 4,1933)      = 13,3 %
+   * Zum Vergleich Kleinunternehmer (brutto): Gebuehren 1,6969, HK 2,2980, Gewinn 0,9951, Marge 19,9 %.
+   */
+  it("ohne Regel bleibt alles wie bisher (Gegenprobe, Brutto-Modell)", () => {
+    const hk = computeHk({ ek: 1, kind: "single", fixedCostPerUnit: 0, vk: 4.99, shop: null }, S);
+    const m = computeMargin(4.99, hk.total, 0.1, S);
+    expect(m.ust).toBe(0);
+    expect(hk.ekVorsteuer).toBeUndefined();
+    expect(m.ebayFees.total).toBeCloseTo(0.45 + 4.99 * 0.11 * 1.19 + 4.99 * 0.1 * 1.19, 8);
+    expect(m.marginPct).toBeCloseTo(m.profit / 4.99, 10);
+    expect(m.marginPct).toBeCloseTo(0.199, 2);
+  });
+
+  it("computeHk: EK ohne Vorsteuer des Rechnungsanteils, Verpackung netto, Porto unveraendert", () => {
+    const hk = computeHk({ ek: 1, kind: "single", fixedCostPerUnit: 0, vk: 4.99, shop: null }, U);
+    expect(hk.ek).toBeCloseTo(1 - 0.5 * A, 10);
+    expect(hk.ekVorsteuer).toBeCloseTo(0.5 * A, 10);
+    expect(hk.ek + hk.ekVorsteuer!).toBeCloseTo(1, 10);
+    expect(hk.buyShipping).toBeCloseTo(0.575, 10);
+    expect(hk.shipping).toBeCloseTo(0.67, 10);
+    expect(hk.registeredMail).toBe(0);
+    expect(hk.packaging).toBeCloseTo(0.053 / 1.19, 10);
+    expect(hk.total).toBeCloseTo(2.2097, 3);
+    expect(ekNetto(10, U)).toBeCloseTo(10 - 5 * A, 10);
+    expect(ekNetto(10, S)).toBe(10);
+  });
+
+  it("computeEbayFees: netto, ohne USt-Aufschlag; USt steht NICHT in total", () => {
+    const f = computeEbayFees(4.99, 0.1, U);
+    expect(f.commission).toBeCloseTo(0.45 / 1.19 + 4.99 * 0.11, 10);
+    expect(f.adFee).toBeCloseTo(0.499, 10);
+    expect(f.total).toBeCloseTo(1.4261, 3);
+  });
+
+  it("computeMargin: eigener Posten ust, Gewinn nach USt, Marge auf den Nettoumsatz", () => {
+    const hk = computeHk({ ek: 1, kind: "single", fixedCostPerUnit: 0, vk: 4.99, shop: null }, U);
+    const m = computeMargin(4.99, hk.total, 0.1, U);
+    expect(m.ust).toBeCloseTo(4.99 * A, 10);
+    expect(m.ust).toBeCloseTo(0.7967, 3);
+    expect(m.profit).toBeCloseTo(4.99 - m.ebayFees.total - m.ust - hk.total, 10);
+    expect(m.profit).toBeCloseTo(0.5575, 3);
+    expect(m.marginPct).toBeCloseTo(m.profit / (4.99 * NF), 10);
+    expect(m.marginPct).toBeCloseTo(0.133, 3);
+  });
+
+  it("fixedCostPerUnit / totalFixedYearly: Abos und Lizenz netto, Sonstige unveraendert", () => {
+    const abos = 1140 + 840 + 360 + 50;
+    expect(totalFixedYearly(U)).toBeCloseTo(abos / 1.19 + 1839, 8);
+    expect(totalFixedYearly(S)).toBe(abos + 1839);
+    expect(fixedCostPerUnit(3000, U)).toBeCloseTo((abos / 1.19 + 1839) / 3000, 10);
+    expect(fixedCostPerUnit(3000, U)).toBeLessThan(fixedCostPerUnit(3000, S));
+  });
+
+  it("linearFeeModel: feeRate enthaelt den USt-Anteil, feeFixed ist netto", () => {
+    const k = linearFeeModel(S, 0.1);
+    expect(k.feeFixed).toBe(0.45);
+    expect(k.feeRate).toBeCloseTo(0.21 * 1.19, 10);
+    const r = linearFeeModel(U, 0.1);
+    expect(r.feeFixed).toBeCloseTo(0.45 / 1.19, 10);
+    expect(r.feeRate).toBeCloseTo(0.21 + A, 10);
+  });
+
+  it("targetPriceForMargin: Gegenprobe, die Marge am Zielpreis ist genau m (Marge vor Fixkosten, auf Nettoumsatz)", () => {
+    const input = { ek: 3, kind: "single" as const, shop: null };
+    for (const m of [0.25, 0.33]) {
+      const vk = targetPriceForMargin(input, m, 0.1, U)!;
+      expect(vk).toBeGreaterThan(0);
+      expect(contributionMarginForPrice(vk, input, 0.1, U)).toBeCloseTo(m, 3);
+      // Gegenprobe ueber computeMargin (ohne Fixkosten im HK)
+      const hk = computeHk({ ...input, fixedCostPerUnit: 0, vk }, U);
+      expect(computeMargin(vk, hk.total, 0.1, U).marginPct).toBeCloseTo(m, 3);
+    }
+    // Netto-Marge verlangt einen hoeheren VK als dieselbe Marge im Brutto-Modell
+    expect(targetPriceForMargin(input, 0.25, 0.1, U)!).toBeGreaterThan(targetPriceForMargin(input, 0.25, 0.1, S)!);
+  });
+
+  it("targetPriceForMargin: null, wenn Gebuehren + USt + Marge den VK uebersteigen", () => {
+    expect(targetPriceForMargin({ ek: 1, kind: "single", shop: null }, 0.9, 0.1, U)).toBeNull();
+  });
+
+  it("Preis-Korridor: contributionMarginAt/fullCostMarginAt passen zu computeMargin und zum Zielpreis", () => {
+    const shop: ShopVolume = { units365d: 3000, unitsAtOrAboveThreshold: 50 };
+    const ctx = { kind: "single" as const, shop };
+    const hk = computeHk({ ek: 3, kind: "single", fixedCostPerUnit: fixedCostPerUnit(3000, U), vk: 9.99, shop }, U);
+    const c = computePriceCorridor(hk, 9.99, U, ctx);
+    expect(c.netFactor).toBeCloseTo(NF, 12);
+    expect(c.feeRate).toBeCloseTo(0.11 + 0.1 + A, 10);
+    // Vollkosten-Marge des Korridors = computeMargin im selben Modell
+    const m = computeMargin(9.99, hk.total, U.adFeeRateGood, U);
+    expect(fullCostMarginAt(9.99, c)).toBeCloseTo(m.marginPct, 10);
+    // Deckungsbeitrag: genau 25 % am VK-MIN bzw. 33 % am VK-GUT (gleicher Anzeigen-Satz, VK unter der Einschreiben-Schwelle, nicht auf 4,99 gedeckelt)
+    const G = withUmsatzsteuer({ ...S, adFeeRateMin: 0.1, adFeeRateGood: 0.1 }, REGEL_UST);
+    const hk3 = computeHk({ ek: 3, kind: "single", fixedCostPerUnit: 0, vk: 10, shop }, G);
+    const wide = computePriceCorridor(hk3, 10, G, ctx);
+    expect(wide.vkMin).toBeGreaterThan(5);
+    expect(wide.vkGood).toBeLessThan(30);
+    expect(contributionMarginAt(wide.vkMin, wide)).toBeCloseTo(0.25, 3);
+    expect(contributionMarginAt(wide.vkGood, wide)).toBeCloseTo(0.33, 3);
+    // vkContribution: Gewinn vor Fixkosten = 0
+    expect(contributionMarginAt(wide.vkContribution, wide)).toBeCloseTo(0, 8);
+    // EK im Korridor ist der Brutto-EK (nicht doppelt netto gerechnet)
+    expect(wide.vkMin).toBeCloseTo(targetPriceForMargin({ ek: 3, kind: "single", shop }, 0.25, 0.1, G)!, 8);
+  });
+
+  it("Ohne Regel liefert der Korridor netFactor 1 und die alten Werte", () => {
+    const hk = computeHk({ ek: 3, kind: "single", fixedCostPerUnit: 0, vk: 9.99, shop: null }, S);
+    const c = computePriceCorridor(hk, 9.99, S, { kind: "single", shop: null });
+    expect(c.netFactor).toBe(1);
+    expect(c.feeFixed).toBe(0.45);
+    expect(c.feeRate).toBeCloseTo(0.21 * 1.19, 12);
   });
 });

@@ -26,6 +26,10 @@
  */
 import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 import nextTypescript from "eslint-config-next/typescript";
+import olyRegeln from "./eslint-regeln/oly-regeln.mjs";
+import altlasten from "./eslint-altlasten.mjs";
+
+const TESTS_SKRIPTE = ["**/*.test.*", "**/__tests__/**", "tests/**", "scripts/**"];
 
 export default [
   {
@@ -76,4 +80,48 @@ export default [
       "@next/next/no-assign-module-variable": "warn", // 1×
     },
   },
+  // ── Projektregeln aus der CLAUDE.md (docs/regeln/lint-regeln.md) ─────────
+  // Bestehende Verstöße stehen in eslint-altlasten.mjs und sind dort pro Regel ausgenommen.
+  {
+    name: "oly/spielregel-env",
+    plugins: { oly: olyRegeln },
+    files: ["app/**/*.{ts,tsx,js,jsx,mjs}", "lib/**/*.{ts,tsx,js,jsx,mjs}", "components/**/*.{ts,tsx,js,jsx,mjs}"],
+    ignores: [...TESTS_SKRIPTE, "lib/resolve/**"],
+    rules: { "oly/spielregel-env": "error" },
+  },
+  {
+    name: "oly/mehrspieler",
+    plugins: { oly: olyRegeln },
+    files: ["app/**/*.{ts,tsx,js,jsx,mjs}", "lib/**/*.{ts,tsx,js,jsx,mjs}"],
+    ignores: [...TESTS_SKRIPTE],
+    rules: {
+      "oly/kein-teams-null": "error",
+      "oly/kein-user-local": "error",
+      "oly/kein-online-4v4-vergleich": "error",
+    },
+  },
+  {
+    // Die Stellen, die „user_local“ bzw. „online_4v4“ definieren.
+    name: "oly/mehrspieler-definitionen",
+    files: ["lib/foundation/team-control-settings.ts", "lib/persistence/foundation-save-mode.ts"],
+    rules: { "oly/kein-user-local": "off", "oly/kein-online-4v4-vergleich": "off" },
+  },
+  {
+    name: "oly/browser-dialoge",
+    plugins: { oly: olyRegeln },
+    files: ["app/**/*.{ts,tsx,js,jsx}", "components/**/*.{ts,tsx,js,jsx}"],
+    ignores: [...TESTS_SKRIPTE],
+    rules: { "oly/kein-browser-dialog": "error" },
+  },
+  {
+    name: "oly/determinismus",
+    plugins: { oly: olyRegeln },
+    files: ["lib/resolve/**/*.{ts,tsx,js,mjs}"],
+    ignores: [...TESTS_SKRIPTE],
+    rules: { "oly/determinismus": "error" },
+  },
+  // Altlasten zuletzt, damit sie die Regeln oben für genau diese Dateien abschalten.
+  ...Object.entries(altlasten)
+    .filter(([, dateien]) => dateien.length > 0 && !process.env.ESLINT_OHNE_ALTLASTEN)
+    .map(([regel, dateien]) => ({ name: `oly/altlast/${regel}`, files: dateien.map((d) => d.replace(/[\[\]()]/g, "\\$&")), rules: { [regel]: "off" } })),
 ];

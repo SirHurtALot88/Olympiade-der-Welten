@@ -180,3 +180,17 @@ Umzugsskripte (alle: ohne Argument nur Bericht, `--apply` zieht um, `--zurueck` 
 `deploy/hetzner/save-sicherungen-auf-volume-umziehen.sh` (`/root/oly-save-sicherungen/` wird dort per Symlink aufs Volume gelegt, wächst unbegrenzt).
 `.git` auf dem Server räumt `deploy/hetzner/git-repo-aufraeumen.sh` wöchentlich (sonntags 04:10, dritter Cron neben den Push-Crons, `install-live-save-cron.sh`)
 per `git gc --prune=now`, weil `push-live-save.sh`/`push-bug-reports.sh` bewusst elternlose Commits per Force-Push bauen.
+
+## Server-Stand prüfen, Sicherungen aufräumen, Dependabot (05.12., Backlog #22, #26, #28)
+
+**Server-Stand prüfen (Agenten, per HTTPS).** Ein Push-Alarm (ntfy-Wächter) wurde verworfen (Chris, 05.12.); stattdessen prüft die Projektleitung den Server hin und wieder selbst und notiert das Ergebnis im Chat. Der SessionStart-Hook fährt die Prüfung bei jedem Start mit. Von Hand:
+
+```sh
+npx tsx scripts/pruefe-server-stand.ts
+```
+
+`/api/health` meldet dafür zusätzlich `commit` (kurzer Hash des laufenden Builds) und `gebautAm`; beides kommt aus dem Build-Stempel `NEXT_PUBLIC_OLY_BUILD_SHA`/`_DATE` (Image-Workflow: `github.sha`), ohne Stempel `null`. Das Skript zeigt Status, `database.ok`, `activeSaveId`, vergleicht den Commit mit `origin/main` („live = main“ / „live hinkt N Commits / X min hinter main“; ein Deploy braucht bis etwa 30 Minuten / „commit unbekannt (alter Build)“) und das Spiegel-Alter von `live-save` und `bug-reports`. Endet immer mit 0. Plattenplatz sieht man so nicht; dafür bleibt `df -h /mnt/HC_Volume_106761772` auf dem Server.
+
+**Sicherungen aufräumen (`deploy/hetzner/sicherungen-aufraeumen.sh`, sonntags 04:30, Log `/var/log/oly-sicherungen-aufraeumen.log`).** `/root/oly-save-sicherungen/` (nach `save-sicherungen-auf-volume-umziehen.sh` ein Symlink aufs Volume, das Skript löst ihn auf) behält die neuesten 10 Sicherungen plus die jeweils neueste je Kalendermonat; nur `*.sqlite` und `*.sqlite.gz` werden angefasst. Ohne Schalter nur Bericht, `--apply` löscht (der Cron nutzt `--apply`).
+
+**Dependabot (`.github/dependabot.yml`).** npm wöchentlich (montags), gebündelt, nur Minor und Patch; Sicherheitsupdates einzeln; GitHub Actions monatlich; kein Major-Sprung (Next, React, Vitest bleiben, bis jemand sie bewusst hebt). `apps/LEC` ist mit eigener Gruppe aufgenommen (eigene `package.json`, eigener CI-Job `lec`); `apps/kartenschmiede` hat keine eigene `package.json` und fehlt bewusst. Eine Änderung an `package.json`/`package-lock.json` der Wurzel fährt über `scripts/ci-umfang.sh` die volle Suite samt Arena und Image-Probe (gewollt, `tests/ci-umfang-pr.test.ts`); `apps/LEC/package*.json` löst nur den Job `lec` aus.

@@ -8,6 +8,7 @@ import type { TaskKey } from "@/lib/dashboard/tasks";
 import { CopyCode } from "./CopyCode";
 import { rarityFromTitle } from "@/lib/market/rarity";
 import { reportDaysOf, viewedButRarelyBought } from "@/lib/traffic/assess";
+import { angebotIsTask } from "@/lib/traffic/angebotCheck";
 import { formatEuroCents, formatPercent } from "@/lib/format";
 
 /**
@@ -313,6 +314,12 @@ export function PreisBoard({ rows, dupGroups, sortKey, reversed, onSort, imageVe
                         {row.ebayEndedAt && <span className="bd-rar" title={`Seit ${row.ebayEndedAt.slice(0, 10)} nicht mehr im eBay-Shop`}>bei eBay beendet</span>}
                         {viewedButRarelyBought(row.traffic, row.active, row.stock) && (
                           <span className="bd-rar" style={{ color: "var(--warn)" }} title={`Viele Aufrufe (Top ${row.traffic?.ranks?.views?.top} %), aber eine schwache Conversion (Top ${row.traffic?.ranks?.conv?.top} %): der Preis oder das Foto ist wahrscheinlich zu hoch.`}>viel angesehen, kaum gekauft</span>
+                        )}
+                        {angebotIsTask(row.angebot) && row.angebot && (
+                          <span className="bd-rar" style={{ color: "var(--warn)" }} title={`${row.angebot.reasons.map((x) => x.text).join(" ")}${row.angebot.title ? ` Titel: ${row.angebot.title.check.missing.length ? `es fehlt ${row.angebot.title.check.missingText}` : "alle Merkmale vorhanden"}, ${row.angebot.title.check.free} Zeichen frei.` : ""}`}>
+                            Angebot prüfen: {row.angebot.reasons.map((x) => x.label).join(", ")}
+                            {row.angebot.title && row.angebot.title.check.missing.length > 0 ? ` · es fehlt ${row.angebot.title.check.missingText}` : ""}
+                          </span>
                         )}
                         {row.today?.atSale?.belowMin && <span className="bd-rar" style={{ color: "var(--crit)" }} title={`Bei Aktionspreis ${eur(row.today.atSale.price)}: Gewinn ${eur(row.today.atSale.profitPerUnit)}, Marge ${formatPercent(row.today.atSale.marginPct)} % (Grenze 25 %).`}>Aktion unter Mindestmarge</span>}
                         {dupGroups?.has(row.articleId) && (

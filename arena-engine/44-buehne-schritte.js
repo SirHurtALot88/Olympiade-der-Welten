@@ -23,7 +23,11 @@
     if(buehneAkt<=0&&buehneBlockGrenzen&&buehneZeiger<buehneQueue.length&&buehneBlockGrenzen.has(buehneZeiger)
       &&buehneBlockPauseGedient!==buehneZeiger){
       buehneBlockPauseGedient=buehneZeiger; buehneBlockPauseBis=buehneT+BUEHNE_BLOCK_PAUSE;
-      buehneZwischenstandStarten(buehneBlockGrenzen.get(buehneZeiger));
+      const gInfo=buehneBlockGrenzen.get(buehneZeiger);
+      if(BB().schatzsuche&&gInfo)ispyHalleWechseln(gInfo.block);
+      buehneZwischenstandStarten(gInfo);
+      // Gauntlet: der Tafelstand (Lebende nach Runde k) ist gerechnet; erst jetzt zeigt die Buehne die naechste Runde (alle wieder bei vollen HP).
+      if(BB().gauntlet&&gInfo&&gInfo.gauntlet)gauntletAnzeigeRunde=gInfo.block;
     }
     if(buehneAkt<=0 && buehneZeiger<buehneQueue.length && buehneT>=buehneBlockPauseBis){
       // WETTESSEN: ALLE GLEICHZEITIG (Coney-Island-Tafel, S3, 23.09.). `buehneGruppenGroesse`
@@ -2805,6 +2809,7 @@
   }
   function stepSchatzsuche(dt,art){
     if(!TEILNEHMER.length)return;
+    ispyHalleAnwenden();
     // ERKENNUNG "FRISCH ENTHUELLT" (Vorbild: stepFechten()s/stepTennis()s
     // u.vizFechtAktuell-/u.vizSchlagAktuell-Vergleich). I-Spy hat kein Brett und keinen
     // Ballwechsel-Partner — jeder Teilnehmer laeuft fuer sich, deshalb eine Schleife ueber
@@ -3154,7 +3159,10 @@
     const aktuelleRunde=Math.min(art.rundenN-1,rundenFertig);
     const zugNr=done?art.rundenN:aktuelleRunde+1;
     const zugText=document.getElementById("ispyZugText");
-    if(zugText)zugText.textContent="Zug "+zugNr+" / "+art.rundenN;
+    // ZWEI HALLEN (01.12.): "Halle 2 · Zug 5 / 20" statt einer durchlaufenden Zahl bis 40.
+    if(zugText)zugText.textContent=bnBloecke(art)>1
+      ?"Halle "+(bnBlockVon(art,zugNr-1)+1)+" · Zug "+(bnLokal(art,zugNr-1)+1)+" / "+bnBlockN(art)
+      :"Zug "+zugNr+" / "+art.rundenN;
     const zugBar=document.getElementById("ispyZugBarFill");
     if(zugBar)zugBar.style.width=(zugFortschritt*100)+"%";
     const letzterZug=!done&&aktuelleRunde>=art.rundenN-1;
@@ -3392,7 +3400,7 @@
     const fertig=parHud
       ? (s)=>{ const sz=SANDSACK_PAR_SZENE; return sz&&sspAbschnitt(sz)!=="auftakt"?(sz.seiten[s]?sz.seiten[s].traeger.length:0):0; }
       : BB().gauntlet
-      ?(s)=>TEILNEHMER.filter(u=>u.side===s&&gauntletRausJetzt(u)).length
+      ?(s)=>gauntletLebendeFrueher(s,true)+TEILNEHMER.filter(u=>u.side===s&&gauntletRausJetzt(u)).length
       // WETTESSEN (Uebersichts-Paket 03.11., PR 1, Befund 1.2 Punkt 1): "0 am Tisch" zaehlte die
       // FERTIGEN Esser, die bis Minute 10 immer 0 sind -- der Zuschauer las "niemand am Tisch",
       // waehrend sechs sassen. Alle essen gleichzeitig, also zaehlt, wer sitzt.
@@ -3464,7 +3472,7 @@
       // `u.raus` (das steht am Ende von baueGauntlet() schon auf dem FERTIGEN Endstand der
       // ganzen Kette -- ungegated wuerde die Anzeige das Endergebnis zeigen, bevor auch nur
       // ein Ticker-Zug gelaufen ist, s. gauntletRausJetzt()-Kommentar).
-      const alive=(s)=>TEILNEHMER.filter(u=>u.side===s&&!gauntletRausJetzt(u)).length;
+      const alive=(s)=>gauntletLebendeFrueher(s,false)+TEILNEHMER.filter(u=>u.side===s&&!gauntletRausJetzt(u)).length;
       document.getElementById("score").textContent=alive(0)+" : "+alive(1);
     } else if(BB().wettessen){
       // W-B1 (Broadcast-Optik Buehne-Auftritt 27.09.), KONSISTENZ: derselbe stetig

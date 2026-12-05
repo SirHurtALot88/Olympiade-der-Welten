@@ -139,6 +139,7 @@ describe("Breaking-Format: Stempel beim Laden", () => {
     expect(arenaFormatByDisciplineId(spielstand([]), "md-1", "football")).toBeUndefined();
     expect(arenaFormatByDisciplineId(spielstand(["md-1"]), "md-1", "breaking")).toMatchObject({ breaking: "gauntlet", einMass: "alt" });
     expect(arenaFormatByDisciplineId(spielstand(["md-1"]), "md-2", "breaking")).toMatchObject({ breaking: "tagteam", einMass: "neu" });
+
     expect(arenaFormatByDisciplineId(spielstand(["md-1"]), "md-2", "alle")).toMatchObject({ climbing: "canyon", climbingRoute: "kurz", hockey: "neu", basketball: "neu", breaking: "tagteam", einMass: "neu", kampf: "alt", zeitfahrenStrecke: "alt", takeshiKurs: "alt", showcase: "alt", wettessen: "alt", speedSchach: "alt", spielzeit: "alt" });
   });
 });

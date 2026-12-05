@@ -6,6 +6,7 @@ import { DEFAULT_ADJUSTMENTS, DEFAULT_SETTINGS, QUICK_TILES, SCENARIOS } from "@
 import { eur0, MONTHS, pct1, signed } from "@/lib/forecast/format";
 import { FACTOR_MAX, FACTOR_MIN, POSTEN, YEARS, adjustmentEffect, budgetRows, buildModel, defaultBudget, flatFactors, freezeBudget, metricValue, monthShares, patternBase, totals, type Adjustment, type BudgetYear, type Factors, type Metric, type Row, type Settings, type Year } from "@/lib/forecast/model";
 import type { ForecastData } from "@/lib/forecast/store";
+import { ustLiquiditaet, type UstRegel } from "@/lib/tax/zahlung";
 import { buildWarnings } from "@/lib/forecast/warnings";
 import { leverBench } from "@/lib/forecast/benchmarks";
 
@@ -19,28 +20,32 @@ const METRICS: [Metric, string][] = [
   ["Q", "Waren-Quote"],
 ];
 
-type Lever = { key: keyof Settings; label: string; step: number; min: number; max: number; fmt: (n: number) => string; unit: string };
+type Lever = { key: keyof Settings; label: string; step: number; min: number; max: number; fmt: (n: number) => string; unit: string; hint?: string };
+const PV_LEVER: Lever = { key: "qPV", label: "Porto und Verpackung (% vom Umsatz)", step: 0.5, min: 5, max: 20, fmt: pct1, unit: "+0,5 Pkt", hint: "fällt je Sendung an, wächst mit dem Umsatz" };
 const LEVERS: Record<Year, Lever[]> = {
   2026: [
     { key: "u26", label: "Umsatz je Forecast-Monat", step: 100, min: 500, max: 4000, fmt: eur0, unit: "+100 €" },
     { key: "qWE26", label: "Wareneinkauf Dezember", step: 1, min: 5, max: 50, fmt: pct1, unit: "+1 Pkt" },
     { key: "qZ26", label: "Gebühren und Übrige Dezember", step: 1, min: 15, max: 45, fmt: pct1, unit: "+1 Pkt" },
+    PV_LEVER,
   ],
   2027: [
     { key: "g27", label: "Umsatzwachstum", step: 1, min: 0, max: 25, fmt: pct1, unit: "+1 Pkt" },
     { key: "qWE27", label: "Wareneinkauf-Quote", step: 1, min: 25, max: 50, fmt: pct1, unit: "+1 Pkt" },
     { key: "qZ27", label: "Gebühren und Übrige", step: 0.5, min: 25, max: 42, fmt: pct1, unit: "+0,5 Pkt" },
+    PV_LEVER,
   ],
   2028: [
     { key: "g28", label: "Umsatzwachstum", step: 1, min: 0, max: 25, fmt: pct1, unit: "+1 Pkt" },
     { key: "qWE28", label: "Wareneinkauf-Quote", step: 1, min: 25, max: 50, fmt: pct1, unit: "+1 Pkt" },
     { key: "qZ28", label: "Gebühren und Übrige", step: 0.5, min: 25, max: 42, fmt: pct1, unit: "+0,5 Pkt" },
+    PV_LEVER,
   ],
 };
 const MORE: Lever[] = [
   { key: "vstWE", label: "USt ab 2027: Einkauf mit Rechnung (Händler, Displays)", step: 5, min: 0, max: 100, fmt: pct1, unit: "" },
   { key: "vstZ", label: "USt ab 2027: Gebühren mit Vorsteuer (eBay, Billbee, Lexware)", step: 5, min: 0, max: 100, fmt: pct1, unit: "" },
-  { key: "vstR", label: "USt ab 2027: Betriebskosten mit Vorsteuer", step: 5, min: 0, max: 100, fmt: pct1, unit: "" },
+  { key: "vstR", label: "USt ab 2027: Betriebskosten (ohne Porto) mit Vorsteuer", step: 5, min: 0, max: 100, fmt: pct1, unit: "" },
   { key: "entnahme", label: "USt ab 2027: Entnahmen je Monat (Sammlung, netto)", step: 10, min: 0, max: 500, fmt: eur0, unit: "" },
   { key: "auf", label: "Nebenkosten-Aufschlag je Jahr", step: 10, min: 0, max: 500, fmt: eur0, unit: "" },
   { key: "aktion", label: "eBay-Aktion: Ersparnis je Monat", step: 5, min: 0, max: 400, fmt: eur0, unit: "" },
@@ -122,6 +127,7 @@ export function ForecastPage({ data }: { data: ForecastData }) {
   const [settings, setSettings] = useState<Settings>(data.settings);
   const [adj, setAdj] = useState<Adjustment[]>(data.adjustments);
   const [fak, setFak] = useState<Factors>(data.faktoren);
+  const [ustRegel, setUstRegel] = useState<UstRegel>(data.ustRegel);
   const [budget, setBudget] = useState<BudgetYear | null>(data.budget);
   const [year, setYear] = useState<Year>(2027);
   const [metric, setMetric] = useState<Metric>("U");
@@ -130,7 +136,7 @@ export function ForecastPage({ data }: { data: ForecastData }) {
   const [save, setSave] = useState<"" | "speichert" | "gespeichert" | "fehler">("");
   const first = useRef(true);
   /** Stand beim Öffnen der Seite: Vergleichswert für „gegen Stand beim Öffnen“ und Ziel von „Änderungen verwerfen“. */
-  const [start] = useState(() => ({ settings: data.settings, adj: data.adjustments, fak: data.faktoren }));
+  const [start] = useState(() => ({ settings: data.settings, adj: data.adjustments, fak: data.faktoren, ust: data.ustRegel }));
 
   useEffect(() => {
     try {
@@ -172,31 +178,33 @@ export function ForecastPage({ data }: { data: ForecastData }) {
     setSave("speichert");
     const t = setTimeout(async () => {
       try {
-        const r = await fetch("/api/forecast/szenario", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ settings, adjustments: adj, faktoren: fak }) });
+        const r = await fetch("/api/forecast/szenario", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ settings, adjustments: adj, faktoren: fak, ustZahlung: ustRegel }) });
         setSave(r.ok ? "gespeichert" : "fehler");
       } catch {
         setSave("fehler");
       }
     }, 700);
     return () => clearTimeout(t);
-  }, [settings, adj, fak]);
+  }, [settings, adj, fak, ustRegel]);
 
   const model = useMemo(() => buildModel(data.euer, settings, adj, fak, new Date()), [data.euer, settings, adj, fak]);
   const baseModel = useMemo(() => buildModel(data.euer, start.settings, start.adj, start.fak, new Date()), [data.euer, start]);
-  const bud = useMemo(() => budget ?? defaultBudget(model.py[2026], settings.ziel26, model.baseFix), [budget, model, settings.ziel26]);
+  const bud = useMemo(() => budget ?? defaultBudget(model.py[2026], settings.ziel26, model.baseFix, settings.qPV), [budget, model, settings.ziel26, settings.qPV]);
   const plan = useMemo(() => budgetRows(bud), [bud]);
   const effect = useMemo(() => adjustmentEffect(data.euer, settings, adj, fak, new Date()), [data.euer, settings, adj, fak]);
   const quality = useMemo(() => {
     const name = (e: { jahr: number; monat: number }) => `${MONTHS[e.monat]} ${e.jahr}`;
     return { vorlaeufig: data.euer.filter((e) => e.status === "vorlaeufig").map(name), abgeleitet: data.euer.filter((e) => e.status === "abgeleitet").map(name) };
   }, [data.euer]);
+  // Zahlung der Umsatzsteuer im Fälligkeitsmonat (Liquidität); die Ergebnisrechnung bleibt nach Entstehung.
+  const liq = useMemo(() => ustLiquiditaet({ 2026: model.rows[2026].map((r) => r.Zl), 2027: model.rows[2027].map((r) => r.Zl), 2028: model.rows[2028].map((r) => r.Zl) }, ustRegel), [model, ustRegel]);
   const warns = useMemo(() => buildWarnings(model, bud, settings, quality), [model, bud, settings, quality]);
 
   const T26 = totals(model.rows[2026]);
   const T27 = totals(model.rows[2027]);
   const T28 = totals(model.rows[2028]);
   const dStart27 = T27.E - totals(baseModel.rows[2027]).E;
-  const changed = JSON.stringify([settings, adj, fak]) !== JSON.stringify([start.settings, start.adj, start.fak]);
+  const changed = JSON.stringify([settings, adj, fak, ustRegel]) !== JSON.stringify([start.settings, start.adj, start.fak, start.ust]);
   const cur = model.rows[year];
   const pyc = model.py[year];
   const T = totals(cur);
@@ -259,11 +267,13 @@ export function ForecastPage({ data }: { data: ForecastData }) {
     setSettings(start.settings);
     setAdj(start.adj.map((a) => ({ ...a })));
     setFak({ 2027: [...start.fak[2027]], 2028: [...start.fak[2028]] });
+    setUstRegel(start.ust);
   }
   function reset() {
     setSettings(DEFAULT_SETTINGS);
     setAdj(DEFAULT_ADJUSTMENTS.map((a) => ({ ...a })));
     setFak(flatFactors());
+    setUstRegel(data.ustRegel);
   }
 
   const baseUs = useMemo(() => Array.from({ length: 12 }, (_, m) => data.euer.find((e) => e.jahr === 2026 && e.monat === m)?.umsatz ?? settings.u26), [data.euer, settings.u26]);
@@ -339,6 +349,7 @@ export function ForecastPage({ data }: { data: ForecastData }) {
                     <output>{l.fmt(settings[l.key])}</output>
                     <button type="button" aria-label={`${l.label} mehr`} onClick={() => stepLever(l, 1)}>+</button>
                   </div>
+                  {l.hint && <div className="bench"><span className="benchnote">{l.hint}</span></div>}
                   {bn && (
                     <div className="bench" title={bn.note}>
                       {bn.refs.map((r) => <span key={r.label} className="pill">{r.label} {r.text}</span>)}
@@ -451,7 +462,7 @@ export function ForecastPage({ data }: { data: ForecastData }) {
                       {adj.map((a, i) => (
                         <tr key={i} className={a.on ? "" : "off"}>
                           <td><input type="checkbox" checked={a.on} aria-label="aktiv" onChange={(e) => patchAdj(i, { on: e.target.checked })} /></td>
-                          <td><select value={a.t} aria-label="Treiber" onChange={(e) => patchAdj(i, { t: e.target.value as Adjustment["t"] })}>{POSTEN.map((p) => <option key={p}>{p}</option>)}</select></td>
+                          <td><select value={a.t} aria-label="Treiber" onChange={(e) => patchAdj(i, { t: e.target.value as Adjustment["t"] })}>{POSTEN.map((p) => <option key={p} value={p}>{p === "Fixkosten" ? "Betriebskosten" : p}</option>)}</select></td>
                           <td><select value={a.mode} aria-label="Art" onChange={(e) => patchAdj(i, { mode: e.target.value as Adjustment["mode"] })}><option value="abs">€ je Monat</option><option value="pct">Prozent</option></select></td>
                           <td className="r"><input type="number" step="1" value={a.v} aria-label="Wert" onChange={(e) => patchAdj(i, { v: Number(e.target.value) })} /></td>
                           <td><input type="month" value={a.from} aria-label="von" onChange={(e) => e.target.value && patchAdj(i, { from: e.target.value })} /></td>
@@ -500,7 +511,7 @@ export function ForecastPage({ data }: { data: ForecastData }) {
                 <b className="num">{eur0(T.U - T.WE - T.Z)}</b>
                 {dpp(`${pct1(T.mar)} · Vorjahr`, T.mar, P.mar, true)}
               </div>
-              <div title="Gewinn (Ergebnis vor Umsatzsteuer) = DB II − Betriebskosten (Raum, Telefon, Versicherung, Porto/Verpackung, AfA, Beratung, Zinsen).">
+              <div title={`Gewinn (Ergebnis vor Umsatzsteuer) = DB II − Betriebskosten (Raum, Telefon, Versicherung, Porto/Verpackung, AfA, Beratung, Zinsen).${T.PV > 0 ? ` In den Forecast-Monaten davon Porto und Verpackung ${eur0(T.PV)} (${pct1(settings.qPV)} vom Umsatz, wächst mit dem Umsatz).` : ""}`}>
                 <small>Gewinn</small>
                 <b className={`num ${cls(T.E)}`}>{eur0(T.E)}</b>
                 {delta("Vorjahr", T.E, P.E, true)}
@@ -526,6 +537,34 @@ export function ForecastPage({ data }: { data: ForecastData }) {
                 </tbody>
               </table>
             </div>
+          </div>
+
+          <div className="card">
+            <h3>Umsatzsteuer: Zahlung und offene Schuld <span className="r">{year}</span></h3>
+            <div className="chiprow">
+              <div className="seg" role="group" aria-label="Voranmeldung">
+                <button type="button" className={ustRegel.modus === "quartal" ? "on" : ""} onClick={() => setUstRegel((x) => ({ ...x, modus: "quartal" }))}>vierteljährlich</button>
+                <button type="button" className={ustRegel.modus === "monat" ? "on" : ""} onClick={() => setUstRegel((x) => ({ ...x, modus: "monat" }))}>monatlich</button>
+              </div>
+              <button type="button" className={`chip${ustRegel.dfv ? " on" : ""}`} title="Dauerfristverlängerung: jede Voranmeldung einen Monat später fällig. Bei monatlicher Voranmeldung mit Sondervorauszahlung (1/11 der Jahreszahllast im Februar, im Dezember verrechnet)." onClick={() => setUstRegel((x) => ({ ...x, dfv: !x.dfv }))}>{ustRegel.dfv ? "✓ " : ""}Dauerfristverlängerung</button>
+            </div>
+            <div className="tablewrap">
+              <table className="tree">
+                <thead><tr><th>Monat</th><th className="r" title="Zahllast nach Entstehung (Monat des Umsatzes), wie in Gewinn nach USt.">Zahllast entstanden</th><th className="r" title="Was im Monat tatsächlich ans Finanzamt geht.">USt-Zahlung</th><th className="r" title="Seit Anfang 2027 entstanden minus gezahlt: das Geld, das noch auf dem Konto liegen muss.">Noch offen</th></tr></thead>
+                <tbody>
+                  {MONTHS.map((mn, m) => (
+                    <tr key={mn}>
+                      <td>{mn}</td>
+                      <td className="r num">{eur0(liq.entstanden[year][m])}</td>
+                      <td className={`r num ${liq.zahlung[year][m] ? "neg" : ""}`}>{liq.zahlung[year][m] ? eur0(liq.zahlung[year][m]) : "–"}</td>
+                      <td className="r num">{eur0(liq.offen[year][m])}</td>
+                    </tr>
+                  ))}
+                  <tr className="y"><td><b>{year}</b></td><td className="r num"><b>{eur0(liq.entstanden[year].reduce((a, b) => a + b, 0))}</b></td><td className="r num"><b>{eur0(liq.zahlung[year].reduce((a, b) => a + b, 0))}</b></td><td className="r num"><b>{eur0(liq.offen[year][11])}</b></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p className="note pad">{year === 2026 ? "Bis 31.12.2026 Kleinunternehmer, keine Umsatzsteuer." : year === 2028 && liq.ueberhang ? `Die Zahlung für das 4. Quartal 2028 (${eur0(liq.ueberhang)}) fällt erst 2029 an. ` : ""}Der Kontostand ist hier nicht geführt: „Noch offen“ ist die Steuer, die schon entstanden, aber noch nicht gezahlt ist.</p>
           </div>
 
           <div className="card">

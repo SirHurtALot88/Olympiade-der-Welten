@@ -31,7 +31,11 @@ const [VW, VH] = flag("viewport", "1920x1080").split("x").map(Number);
 const SAAT = Number(flag("saat", 1));
 const BILDER = flag("bilder", `/tmp/bildfolge-${disziplin}-k${K}`);
 const [BAND_VON, BAND_BIS] = flag("band", "180,300").split(",").map(Number);
-const PRAEFIX = `${disziplin}-k${K}-${VW}`;
+// --breaking=gauntlet (01.12.): Breaking im alten Format (Messhebel `breakingFormat`); Tag-Team ist die Vorgabe.
+const BR_FORMAT = flag("breaking", "");
+// --dauer=alt|neu|neu2 (01.12.): Messhebel `dauerBloecke` (Vorgabe des Motors: neu2); "neu" = Stand vom 30.11. als Vergleich.
+const DAUER = flag("dauer", "");
+const PRAEFIX = `${disziplin}-k${K}-${VW}${BR_FORMAT ? "-" + BR_FORMAT : ""}${DAUER ? "-" + DAUER : ""}`;
 mkdirSync(AUS, { recursive: true }); mkdirSync(BILDER, { recursive: true });
 
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg",
@@ -62,11 +66,13 @@ try {
   }, { heim: fam[0].heim.slice(0, K), gast: fam[0].gast.slice(0, K), saat: SAAT, d: disziplin });
   await seite.goto(`http://127.0.0.1:${server.address().port}/mockups/battle-mode.html`, { waitUntil: "domcontentloaded" });
   for (let i = 0; i < 600 && !(await seite.evaluate(() => !!(window.__arena && window.__arena.setDisc))); i++) await seite.clock.runFor(100);
-  await seite.evaluate((d) => {
+  await seite.evaluate(({ d, fmt, dauer }) => {
     const A = window.__arena;
+    if (fmt) A.breakingFormat(fmt);
+    if (dauer) A.dauerBloecke(dauer);
     A.anpfiffCountdown && A.anpfiffCountdown(false); A.endstandNachlauf && A.endstandNachlauf(false); A.figurenWarten && A.figurenWarten(false);
     A.setDisc(d); document.getElementById("t2").click(); document.getElementById("play").click();
-  }, disziplin);
+  }, { d: disziplin, fmt: BR_FORMAT, dauer: DAUER });
   const stand = () => seite.evaluate(() => {
     const A = window.__arena, s = A.buehneLaufStand(), st = A.anpfiffStatus();
     // Kopfzeile: erstes Element, dessen Text genau "<zahl> : <zahl>" ist (grosse Spielstandanzeige der Seite).

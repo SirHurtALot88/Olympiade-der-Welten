@@ -3,13 +3,14 @@
 import { useMemo, useState } from "react";
 import type { CostSettingsValues } from "@/lib/pricing/costSettings";
 import { DB_MARGIN_MIN, DB_MARGIN_OPT, totalFixedYearly, type PriceStatus, type ShopVolume } from "@/lib/pricing/costEngine";
-import { PREVIEW_EXAMPLES, buildCostPreview, compareCostModels, deriveCostFacts, type CostPreview } from "@/lib/pricing/costPreview";
+import { PREVIEW_EXAMPLES, buildCostPreview, buildNettoSicht, compareCostModels, deriveCostFacts, type CostPreview } from "@/lib/pricing/costPreview";
 import { formatEuroCents } from "@/lib/format";
 import { STATUS_PILL } from "@/components/dashboard/SortimentTable";
 import { AppShell } from "@/components/shell/AppShell";
 import { ImportHistoryCard, type ImportBatchRow } from "./ImportHistoryCard";
 import { ImageSyncCard } from "./ImageSyncCard";
 import { BillbeeSyncCard } from "./BillbeeSyncCard";
+import { EbayApiCard } from "./EbayApiCard";
 import { MeldungenCard } from "./MeldungenCard";
 import { AktualisierenCard } from "./AktualisierenCard";
 import { EbayAktionCard } from "./EbayAktionCard";
@@ -36,7 +37,7 @@ interface Group {
 }
 
 /** Nur die Zahlenfelder der Kostensaetze (die Anzeige hier rechnet mit Zahlen, nicht mit dem Schalter volumeBasedCosts). */
-type NumKey = { [K in keyof CostSettingsValues]: CostSettingsValues[K] extends number ? K : never }[keyof CostSettingsValues];
+type NumKey = { [K in keyof CostSettingsValues]-?: CostSettingsValues[K] extends number ? K : never }[keyof CostSettingsValues];
 
 const eur = (v: number) => `${formatEuroCents(v)} €`;
 
@@ -191,6 +192,10 @@ export function EinstellungenPage({ costSettings, importBatches, authEnabled, sh
     () => PREVIEW_EXAMPLES.map((ex) => buildCostPreview(ex, parsed, shopVolume)),
     [parsed, shopVolume]
   );
+  const nettoSichten = useMemo(
+    () => PREVIEW_EXAMPLES.map((ex) => buildNettoSicht(ex, parsed, shopVolume)).filter((n): n is NonNullable<typeof n> => n !== null),
+    [parsed, shopVolume]
+  );
   const facts = useMemo(() => deriveCostFacts(parsed, shopVolume), [parsed, shopVolume]);
   const comparison = useMemo(() => (shopVolume ? compareCostModels(PREVIEW_EXAMPLES[0], parsed, shopVolume) : null), [parsed, shopVolume]);
 
@@ -301,8 +306,41 @@ export function EinstellungenPage({ costSettings, importBatches, authEnabled, sh
             </div>
             <div style={{ margin: "0 16px 16px", fontSize: 11, color: "var(--faint)" }}>
               Gleiche Rechnung wie Dashboard und Sortiment: shopweite Fixkosten, Einschreiben nach VK,
-              Korridor inkl. Deckungsbeitrags-Grenze.
+              Korridor inkl. Deckungsbeitrags-Grenze. Diese Vorschau ist brutto wie die eBay-Rechnung (bis 31.12.2026).
             </div>
+            {nettoSichten.length > 0 && (
+              <div style={{ margin: "0 16px 16px" }}>
+                <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 4 }}>Ab 2027 netto (19 % Umsatzsteuer)</div>
+                <div style={{ fontSize: 11, color: "var(--muted)", marginBottom: 8 }}>
+                  Gleiche Beispiele mit Regelbesteuerung: Gebühren, Verpackung und Einkauf ohne Vorsteuer, Marge auf den Nettoumsatz. Links brutto zum Abgleich mit eBay.
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                  {nettoSichten.map((n) => (
+                    <table key={n.example.label} className="bd-dt-t" style={{ minWidth: 0, fontSize: 12 }}>
+                      <thead>
+                        <tr>
+                          <th>{n.example.label} (VK {eur(n.example.vk)})</th>
+                          <th className="r">brutto</th>
+                          <th className="r">ab 2027 netto</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {n.rows.map((r) => {
+                          const f = (v: number) => (r.unit === "pct" ? `${(v * 100).toFixed(1).replace(".", ",")} %` : eur(v));
+                          return (
+                            <tr key={r.label}>
+                              <td>{r.label}</td>
+                              <td className="r">{r.label === "Umsatzsteuer im VK" ? "—" : f(r.brutto)}</td>
+                              <td className="r">{f(r.netto)}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="card" style={{ padding: "15px 16px 16px" }}>
@@ -373,6 +411,8 @@ export function EinstellungenPage({ costSettings, importBatches, authEnabled, sh
           <ImportHistoryCard batches={importBatches} />
 
           <BillbeeSyncCard />
+
+          <EbayApiCard />
 
           <AktualisierenCard />
 

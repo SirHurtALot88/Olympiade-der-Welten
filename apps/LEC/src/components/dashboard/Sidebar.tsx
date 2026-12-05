@@ -7,11 +7,15 @@ import { UpdateButton } from "./UpdateButton";
 
 type NavKey =
   | "dashboard"
+  | "heute"
   | "cockpit"
   | "forecast"
   | "steuer"
+  | "anzeigen"
+  | "tests"
   | "sortiment"
   | "bestellungen"
+  | "einkauf"
   | "topflop"
   | "marktpreise"
   | "empfehlungen"
@@ -23,21 +27,29 @@ type NavKey =
 // Datenstand) liegt als kleiner Link unten.
 const NAV_ITEMS: { key: NavKey; label: string; href: string }[] = [
   { key: "dashboard", label: "Dashboard", href: "/" },
+  { key: "heute", label: "Heute", href: "/heute" },
   { key: "sortiment", label: "Sortiment", href: "/sortiment" },
   { key: "bestellungen", label: "Bestellungen", href: "/bestellungen" },
+  { key: "einkauf", label: "Einkauf", href: "/einkauf" },
   { key: "cockpit", label: "Finanzen", href: "/cockpit" },
   { key: "forecast", label: "Forecast", href: "/forecast" },
   { key: "steuer", label: "Steuer", href: "/steuer" },
+  { key: "anzeigen", label: "Anzeigen", href: "/anzeigen" },
+  { key: "tests", label: "Tests", href: "/tests" },
 ];
 
 /** Ordnet die aktuelle Route dem Sidebar-Eintrag zu (aktiver Zustand aus der Route). */
 function navKeyForPath(pathname: string): NavKey {
   if (pathname === "/") return "dashboard";
+  if (pathname.startsWith("/heute")) return "heute";
   if (pathname.startsWith("/cockpit")) return "cockpit";
   if (pathname.startsWith("/forecast")) return "forecast";
   if (pathname.startsWith("/steuer")) return "steuer";
+  if (pathname.startsWith("/anzeigen")) return "anzeigen";
+  if (pathname.startsWith("/tests")) return "tests";
   if (pathname.startsWith("/sortiment")) return "sortiment";
   if (pathname.startsWith("/bestellungen")) return "bestellungen";
+  if (pathname.startsWith("/einkauf")) return "einkauf";
   if (pathname.startsWith("/top-flop")) return "topflop";
   if (pathname.startsWith("/marktpreise")) return "marktpreise";
   if (pathname.startsWith("/empfehlungen")) return "empfehlungen";

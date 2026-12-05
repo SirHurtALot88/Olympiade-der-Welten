@@ -9,6 +9,8 @@ import type { SortimentRow } from "../dashboard/viewModel";
 import { computeShopVolume, type ShopVolume } from "../pricing/costEngine";
 import { loadAdRate, loadEbayPromo, loadOrderShipping } from "./ebayPromo";
 import { dayKey, startOfBerlinDay } from "./days";
+import { rowPriceStep } from "../dashboard/rowPriceStep";
+import { stepLine } from "../pricing/priceStep";
 import { rateOrder, type EbayPromo, type OrderLineRating, type OrderRating, type OrderShippingSettings } from "./rating";
 
 export interface OrderItemView {
@@ -41,6 +43,8 @@ export interface OrderItemView {
   /** "Gerade nachbestellt" (ISO) und Menge, solange der Hinweis aus ist. */
   reorderedAt: string | null;
   reorderedQty: number | null;
+  /** „Preis beim Nachkauf: 5,99 € (+1 €) – Grund“, null = Preis halten (Plan P6: immer genau ein 1-€-Schritt). */
+  priceStepLine: string | null;
 }
 
 /** Was der Haendler bei dieser Bestellung tun muss, auf einen Blick. */
@@ -170,6 +174,7 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext): OrderView {
             : { answer: "abwarten", label: LABEL.abwarten, reason: `Neuer Artikel (erster Verkauf), Bestand ${row.stock}.${margeText} EK in Billbee eintragen, dann rechnet LEC genau.` };
       }
     }
+    const ps = row ? rowPriceStep(row) : null;
     const pack = row ? cleanTitle(row.nameRaw).pack : 1;
     const pfad = row ? cardmarketDirektPfad(row.setCode, rarityFromTitle(row.nameRaw)) : null;
     const cardmarketUrl = row ? (pfad ? cardmarketDirektLink(row, pfad, pack) : cardmarketLink(row, pack)) : null;
@@ -192,6 +197,7 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext): OrderView {
       reorderQty: row?.reorderQty ?? null,
       reorderedAt: row?.reorderedAt ? new Date(row.reorderedAt).toISOString() : null,
       reorderedQty: row?.reorderedQty ?? null,
+      priceStepLine: ps ? stepLine(ps.step, ps.price) : null,
     };
   });
   const rating = rateOrder({

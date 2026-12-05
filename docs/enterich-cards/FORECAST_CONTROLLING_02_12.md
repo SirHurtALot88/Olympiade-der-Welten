@@ -134,3 +134,22 @@ Gemessen auf **rollierend drei Monate** und **Jahr bis jetzt**, nie auf einen Ei
 Die Vorgaben und das Szenario „Mid“ (vorher „Plan“) tragen jetzt: Dezember-Umsatz 2.000 €, Dezember Wareneinkauf 20 % und Gebühren 30 %, Wachstum 2027 6,4 %, Wareneinkauf-Quote 37 %, Gebühren-Quote 35 %. Die Szenario-Knöpfe heißen „Worst“, „Mid“ und „Best“ und setzen die Werte aus Abschnitt 3. Der Einkaufsvorsatz −3 %, die eBay-Aktion und das Telefon bleiben eigene Anpassungen und sind in allen Fällen an (im Worst-Fall des Dokuments war der Einkaufsvorsatz aus; im Knopf „Worst“ bleibt er an).
 
 Ins gespeicherte Szenario wird der Mid-Fall einmalig übernommen, aber nur, solange dort noch Wareneinkauf 36 % und Gebühren 34 % für 2027 stehen (`stelleMidFallEin` in `store.ts`). Von Hand geänderte Quoten, Glättung und Monatsfaktoren bleiben unangetastet; steht etwas anderes, wählt man „Mid“ per Knopf. 2028 bleibt unverändert.
+
+## 10. Nachtrag 05.12.: Porto als Quote
+
+Porto und Verpackung (Deutsche Post, Versandtaschen, Toploader, Einschreiben) standen im Modell bisher in den festen Betriebskosten. Sie fallen aber je Sendung an. Neue Stellschraube `qPV` = Porto und Verpackung in % vom Umsatz, Voreinstellung 10,7 (BETRIEBSZAHLEN: 2026 ca. 2.880 €). In Forecast-Monaten gilt: Betriebskosten = Fixanteil (+ Nebenkosten-Aufschlag) + `qPV` × Umsatz des Monats. Der Fixanteil ist der Schnitt der Ist-Monate 2026 von (Betriebskosten − `qPV` × Umsatz), nie negativ (mit den Vorgaben 201 € statt 427 € je Monat). Ist-Monate bleiben die echte EÜR. Das Budget rechnet je Monat Fixanteil + `qPV` × Budget-Umsatz.
+
+Vorsteuer: `vstR` (40 %) bleibt der Anteil mit Vorsteuer an allen Betriebskosten, Porto eingeschlossen. So wurden die 40 % geeicht (Briefporto ist umsatzsteuerfrei und steckt im porto-freien Rest); eine eigene Porto-Quote würde den freien Anteil doppelt abziehen.
+
+Nachgerechnet im Mid-Fall (Vorgaben, Einkaufsvorsatz und Telefon an), 2027 bei einem Umsatz von 26.792 €:
+
+| | vorher (fest) | nachher (Quote) |
+|---|---|---|
+| Betriebskosten 2027 | 4.991 € | 5.152 € |
+| Ergebnis vor USt 2027 | 3.333 € | 3.172 € |
+| Zahllast 2027 | 1.990 € | 1.980 € |
+| Ergebnis nach USt 2027 | 1.343 € | 1.192 € |
+| Ergebnis je +1 Punkt Wachstum 2027 (+252 € Umsatz) | +73 € (Grenzmarge 29,1 %) | +46 € (Grenzmarge 18,4 %) |
+| Ergebnis nach USt je +1 Punkt Wachstum | +52 € (20,6 %) | +27 € (10,7 %) |
+
+Mehr Umsatz lohnt also deutlich weniger als bisher gezeigt: Ein Punkt Wachstum bringt nach Umsatzsteuer etwa 27 € statt 52 €. Die Zahllast bleibt fast gleich (−10 €, etwas mehr Vorsteuer auf die höheren Betriebskosten). Worst- und Best-Fall liegen dadurch enger beieinander.

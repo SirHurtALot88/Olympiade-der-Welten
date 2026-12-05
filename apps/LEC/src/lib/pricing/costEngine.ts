@@ -1,4 +1,37 @@
 import type { CostSettingsValues } from "./costSettings";
+import { ustAnteil } from "../tax/regime";
+
+/**
+ * Steuer-Modus der Engine: `settings.umsatzsteuer` gesetzt = Regelbesteuerung (ab 01.01.2027), dann rechnet alles NETTO:
+ * Gebuehren, Verpackung, Abos und der Einkauf mit Rechnung ohne Vorsteuer, die Umsatzsteuer steht als eigener Posten (`ust`),
+ * die Marge bezieht sich auf den Nettoumsatz. Ohne Regel (null/undefined) bleibt es das Kleinunternehmer-Brutto-Modell wie bisher.
+ */
+
+/** Faktor Brutto -> Netto-Umsatz: 1/(1+Satz) bei Regelbesteuerung, sonst 1. */
+export function nettoFaktor(settings: CostSettingsValues): number {
+  const u = settings.umsatzsteuer;
+  return u ? 1 / (1 + u.satz) : 1;
+}
+
+/** Einkaufspreis ohne Vorsteuer: nur der Teil mit Rechnung und ausgewiesener USt wird um den USt-Anteil gekuerzt. Ohne Regel unveraendert. */
+export function ekNetto(ek: number, settings: CostSettingsValues): number {
+  const u = settings.umsatzsteuer;
+  return u ? ek * (1 - u.ekMitRechnung * ustAnteil(u)) : ek;
+}
+
+/**
+ * Lineares Gebuehrenmodell: Gebuehr + USt (VK) = feeFixed + VK x feeRate. Ohne Regel brutto wie bisher
+ * (feeFixed = 0,45; feeRate = (Provision + Anzeigen) x 1,19). Mit Regel netto: feeFixed = 0,45 / 1,19, feeRate = Provision + Anzeigen
+ * PLUS Umsatzsteuer-Anteil 19/119 (die USt ist ein Abzug vom VK wie eine Gebuehr).
+ */
+export function linearFeeModel(settings: CostSettingsValues, adRate: number): { feeFixed: number; feeRate: number } {
+  const u = settings.umsatzsteuer;
+  if (!u) return { feeFixed: settings.ebayCommissionFixed, feeRate: (settings.ebayCommissionRate + adRate) * (1 + settings.ebayCommissionVat) };
+  return {
+    feeFixed: settings.ebayCommissionFixed / (1 + settings.ebayCommissionVat),
+    feeRate: settings.ebayCommissionRate + adRate + ustAnteil(u),
+  };
+}
 
 export type ItemKind = "single" | "pack";
 
@@ -126,15 +159,14 @@ export function registeredCostPerUnit(
   return registeredRateBelowThreshold(shop, settings);
 }
 
-/** Summe ALLER Jahres-Fixkostenfelder (eBay-Shop + Billbee + Lexoffice + Verpackungslizenz + Sonstige), EUR/Jahr. */
+/**
+ * Summe ALLER Jahres-Fixkostenfelder (eBay-Shop + Billbee + Lexoffice + Verpackungslizenz + Sonstige), EUR/Jahr.
+ * Mit Umsatzsteuer-Regel sind die vier Abo-/Lizenzposten netto (/1,19, Vorsteuer); `fixedYearlyOther` bleibt unveraendert.
+ */
 export function totalFixedYearly(settings: CostSettingsValues): number {
-  return (
-    settings.fixedYearlyEbayShop +
-    settings.fixedYearlyBillbee +
-    settings.fixedYearlyLexoffice +
-    settings.fixedYearlyPackagingLicense +
-    settings.fixedYearlyOther
-  );
+  const mitUst = settings.fixedYearlyEbayShop + settings.fixedYearlyBillbee + settings.fixedYearlyLexoffice + settings.fixedYearlyPackagingLicense;
+  const u = settings.umsatzsteuer;
+  return (u ? mitUst / (1 + u.satz) : mitUst) + settings.fixedYearlyOther;
 }
 
 /**
@@ -150,7 +182,10 @@ export function fixedCostPerUnit(totalShopUnitsSold365d: number, settings: CostS
 }
 
 export interface HkBreakdown {
+  /** Einkaufspreis; mit Umsatzsteuer-Regel NETTO (ohne Vorsteuer), siehe `ekVorsteuer`. */
   ek: number;
+  /** Nur mit Umsatzsteuer-Regel: die herausgerechnete Vorsteuer auf den Einkauf je Einheit (brutto-EK = ek + ekVorsteuer). */
+  ekVorsteuer?: number;
   buyShipping: number;
   shipping: number;
   registeredMail: number;
@@ -177,19 +212,26 @@ export function packagingPerUnit(kind: ItemKind, shop: ShopVolume | null, settin
   return kind === "pack" ? perUnit * (settings.packagingPack / settings.packagingSingle) : perUnit;
 }
 
-/** Selbstkosten HK (KONZEPT §7.3), ohne eBay-Verkaufsgebuehr. */
+/**
+ * Selbstkosten HK (KONZEPT §7.3), ohne eBay-Verkaufsgebuehr.
+ * Mit Umsatzsteuer-Regel netto: EK ohne die Vorsteuer des Rechnungsanteils, Verpackung /(1 + Satz); Einkaufs-Porto, Versand und
+ * Einschreiben (Briefmarken) haben keine USt und bleiben. `input.fixedCostPerUnit` kommt aus `fixedCostPerUnit()` (dort schon netto).
+ */
 export function computeHk(input: HkInput, settings: CostSettingsValues): HkBreakdown {
-  const isPack = input.kind === "pack";
+  const u = settings.umsatzsteuer;
   const buyShipping = buyShippingShare(input, settings);
   const shipping = shippingPerUnit(input.kind, settings);
   const registeredMail = registeredCostPerUnit(input.vk, input.shop, settings);
-  const packaging = packagingPerUnit(input.kind, input.shop, settings);
+  const packagingGross = packagingPerUnit(input.kind, input.shop, settings);
+  const packaging = u ? packagingGross / (1 + u.satz) : packagingGross;
   const fixed = input.fixedCostPerUnit;
+  const ek = ekNetto(input.ek, settings);
 
-  const total = input.ek + buyShipping + shipping + registeredMail + packaging + fixed;
+  const total = ek + buyShipping + shipping + registeredMail + packaging + fixed;
 
   return {
-    ek: input.ek,
+    ek,
+    ...(u ? { ekVorsteuer: input.ek - ek } : {}),
     buyShipping,
     shipping,
     registeredMail,
@@ -209,12 +251,19 @@ export interface EbayFeeBreakdown {
  * eBay-Verkaufsgebuehren fuer einen VK-Preis (KONZEPT §7.3):
  * Provision = 0,45 EUR + VK x 11% x 1,19 (Provision inkl. 19% USt-Aufschlag)
  * Anzeigen  = VK x Ad-Rate x 1,19
+ * Mit Umsatzsteuer-Regel NETTO (Vorsteuer wird verrechnet): Provision = 0,45 / 1,19 + VK x 11 %, Anzeigen = VK x Ad-Rate. Die eigene
+ * Umsatzsteuer auf den Verkauf steht NICHT in `total`, sondern in `MarginResult.ust`.
  */
 export function computeEbayFees(
   vk: number,
   adRate: number,
   settings: CostSettingsValues
 ): EbayFeeBreakdown {
+  if (settings.umsatzsteuer) {
+    const commission = settings.ebayCommissionFixed / (1 + settings.ebayCommissionVat) + vk * settings.ebayCommissionRate;
+    const adFee = vk * adRate;
+    return { commission, adFee, total: commission + adFee };
+  }
   const commission =
     settings.ebayCommissionFixed + vk * settings.ebayCommissionRate * (1 + settings.ebayCommissionVat);
   const adFee = vk * adRate * (1 + settings.ebayCommissionVat);
@@ -224,12 +273,18 @@ export function computeEbayFees(
 export interface MarginResult {
   vk: number;
   ebayFees: EbayFeeBreakdown;
+  /** Umsatzsteuer auf den Verkauf (VK x 19/119), 0 ohne Umsatzsteuer-Regel. */
+  ust: number;
   hk: number;
   profit: number;
+  /** Gewinn relativ zum VK (Kleinunternehmer) bzw. zum Nettoumsatz VK/(1+Satz) (Regelbesteuerung). */
   marginPct: number;
 }
 
-/** Gewinn/Gewinnmarge fuer einen konkreten VK (KONZEPT §7.3): Gewinn = VK - VK-Kosten - HK. */
+/**
+ * Gewinn/Gewinnmarge fuer einen konkreten VK (KONZEPT §7.3): Gewinn = VK - VK-Kosten - USt - HK.
+ * Mit Umsatzsteuer-Regel: Gebuehren und HK netto, Marge relativ zum Nettoumsatz.
+ */
 export function computeMargin(
   vk: number,
   hk: number,
@@ -237,9 +292,11 @@ export function computeMargin(
   settings: CostSettingsValues
 ): MarginResult {
   const ebayFees = computeEbayFees(vk, adRate, settings);
-  const profit = vk - ebayFees.total - hk;
-  const marginPct = vk === 0 ? 0 : profit / vk;
-  return { vk, ebayFees, hk, profit, marginPct };
+  const u = settings.umsatzsteuer;
+  const ust = u ? vk * ustAnteil(u) : 0;
+  const profit = vk - ebayFees.total - ust - hk;
+  const marginPct = vk === 0 ? 0 : profit / (vk * nettoFaktor(settings));
+  return { vk, ebayFees, ust, hk, profit, marginPct };
 }
 
 /**
@@ -292,7 +349,10 @@ export interface PriceCorridor {
   targetMargin: number;
   /** Lineares Gebuehrenmodell fuer den Korridor-Ad-Satz: Gebuehr(VK) = feeFixed + VK x feeRate. */
   feeFixed: number;
+  /** Mit Umsatzsteuer-Regel inklusive Umsatzsteuer-Anteil (19/119), siehe `linearFeeModel`. */
   feeRate: number;
+  /** Faktor Brutto -> Nettoumsatz (1/(1+Satz) bei Regelbesteuerung, sonst 1): Margen beziehen sich auf VK x netFactor. */
+  netFactor: number;
 }
 
 /**
@@ -374,10 +434,10 @@ export function computePriceCorridor(
   ctx: TargetContext
 ): PriceCorridor {
   const currentVkFees = computeEbayFees(currentVk, settings.adFeeRateGood, settings);
-  const feeRate = (settings.ebayCommissionRate + settings.adFeeRateGood) * (1 + settings.ebayCommissionVat);
-  const feeFixed = settings.ebayCommissionFixed;
+  const { feeFixed, feeRate } = linearFeeModel(settings, settings.adFeeRateGood);
   const hkContribution = hk.total - hk.fixedCostShare;
-  const range = computeTargetRange(hk.ek, ctx, settings);
+  // computeTargetRange rechnet den EK selbst netto: hier den Brutto-EK uebergeben (hk.ek ist mit Regel schon netto).
+  const range = computeTargetRange(hk.ek + (hk.ekVorsteuer ?? 0), ctx, settings);
   return {
     hk: hk.total,
     currentVkFees,
@@ -388,23 +448,25 @@ export function computePriceCorridor(
     targetMargin: DB_MARGIN_MIN,
     feeFixed,
     feeRate,
+    netFactor: nettoFaktor(settings),
   };
 }
 
 /**
  * Marge VOR Fixkosten (Deckungsbeitrags-Marge) bei einem VK: (VK - Gebuehren - HK ohne
  * Fixkosten) / VK. Das ist die Obergrenze der erreichbaren Vollkosten-Marge bei diesem VK —
- * mehr geht auch mit null Fixkosten nicht.
+ * mehr geht auch mit null Fixkosten nicht. Mit Umsatzsteuer-Regel steckt die USt in `feeRate`
+ * und die Marge bezieht sich auf den Nettoumsatz VK x netFactor.
  */
 export function contributionMarginAt(vk: number, corridor: PriceCorridor): number {
   if (vk <= 0) return 0;
-  return (vk - corridor.feeFixed - vk * corridor.feeRate - corridor.hkContribution) / vk;
+  return (vk - corridor.feeFixed - vk * corridor.feeRate - corridor.hkContribution) / (vk * (corridor.netFactor ?? 1));
 }
 
 /** Vollkosten-Marge (nach Fixkosten) bei einem VK, im selben Gebuehrenmodell wie der Korridor. */
 export function fullCostMarginAt(vk: number, corridor: PriceCorridor): number {
   if (vk <= 0) return 0;
-  return (vk - corridor.feeFixed - vk * corridor.feeRate - corridor.hk) / vk;
+  return (vk - corridor.feeFixed - vk * corridor.feeRate - corridor.hk) / (vk * (corridor.netFactor ?? 1));
 }
 
 export type PriceStatus = "unter_min" | "im_korridor" | "ueber_gut";
@@ -429,6 +491,8 @@ export function classifyPriceStatus(vk: number, corridor: PriceCorridor): PriceS
  * Geschlossene Form statt Schaetzung zum aktuellen VK (die Gebuehren haengen am
  * Zielpreis selbst):
  *   VK x (1 - Gebuehrensatz - m) = Fixgebuehr + HK ohne Fixkosten
+ * Mit Umsatzsteuer-Regel: Gebuehrensatz enthaelt den USt-Anteil, die Marge gilt auf den Nettoumsatz:
+ *   VK x (1 - feeRateNetto - ustAnteil - m/(1+Satz)) = Fixgebuehr netto + HK netto ohne Fixkosten
  * Das Einschreiben haengt ebenfalls am VK (ab Schwelle voller Satz); deshalb wird
  * es bis zur Konsistenz iteriert (hoechstens vier Schritte).
  *
@@ -441,15 +505,15 @@ export function targetPriceForMargin(
   adRate: number,
   settings: CostSettingsValues
 ): number | null {
-  const feeRate = (settings.ebayCommissionRate + adRate) * (1 + settings.ebayCommissionVat);
-  const denom = 1 - feeRate - margin;
+  const { feeFixed, feeRate } = linearFeeModel(settings, adRate);
+  const denom = 1 - feeRate - margin * nettoFaktor(settings);
   if (!(denom > 0)) return null;
 
   let vk: number | null = null;
   let guess: number | null = null;
   for (let i = 0; i < 4; i++) {
     const hk = computeHk({ ...input, fixedCostPerUnit: 0, vk: guess }, settings);
-    const next = (settings.ebayCommissionFixed + hk.total) / denom;
+    const next = (feeFixed + hk.total) / denom;
     if (vk !== null && Math.abs(next - vk) < 0.005) {
       vk = next;
       break;
@@ -470,5 +534,7 @@ export function contributionMarginForPrice(
   if (!(vk > 0)) return 0;
   const hk = computeHk({ ...input, fixedCostPerUnit: 0, vk }, settings);
   const fees = computeEbayFees(vk, adRate, settings);
-  return (vk - fees.total - hk.total) / vk;
+  const u = settings.umsatzsteuer;
+  const ust = u ? vk * ustAnteil(u) : 0;
+  return (vk - fees.total - ust - hk.total) / (vk * nettoFaktor(settings));
 }

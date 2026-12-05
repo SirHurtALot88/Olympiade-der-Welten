@@ -1,5 +1,6 @@
 import { computeEbayFees } from "./costEngine";
-import type { CostSettingsValues } from "./costSettings";
+import { withUmsatzsteuer, type CostSettingsValues } from "./costSettings";
+import { PREISKALKULATION_UST, ustAnteil, type Umsatzsteuer } from "../tax/regime";
 
 /**
  * Betriebszahlen je Jahr, von Chris genannt (Billbee-Bericht "Verkaeufe pro Tag", eBay "Pruefen Sie Ihren Umsatz", Lexoffice-Belege).
@@ -83,6 +84,36 @@ export function yearMetrics(f: YearFacts): YearMetrics {
   };
 }
 
+export interface YearNetto {
+  year: number;
+  /** eBay-Umsatz ohne Umsatzsteuer (so, als haette das Jahr schon unter Regelbesteuerung gelegen). */
+  revenueNetto: number | null;
+  /** eBay-Verkaufskosten ohne Vorsteuer (die Gebuehren stehen in der eBay-Rechnung mit 19 %). */
+  ebayCostsNetto: number | null;
+  /** Einkaufssumme ohne Vorsteuer (nur der Anteil mit Rechnung und ausgewiesener USt). */
+  purchaseNetto: number | null;
+  /** Rest nach Kosten wie oben, aber netto. Verpackung und Versand bleiben unveraendert (Porto hat keine USt, Taschen sind nicht getrennt erfasst: vorsichtig). */
+  restNetto: number | null;
+}
+
+/**
+ * Netto-Sicht der Jahreszahlen "ab 2027": dieselben Zahlen, als haette Chris schon damals Regelbesteuerung gehabt (Umsatz /1,19, Gebuehren
+ * /1,19, Einkauf ohne Vorsteuer auf den Rechnungsanteil). Die Brutto-Zahlen bleiben die Zahlen der eBay-Rechnung; diese Sicht ist ein
+ * Rechenbeispiel zum Planen. Ohne Regel (`null`) gibt es keine Netto-Sicht.
+ */
+export function yearNetto(f: YearFacts, u: Umsatzsteuer | null = PREISKALKULATION_UST): YearNetto | null {
+  if (!u) return null;
+  const a = ustAnteil(u);
+  const revenueNetto = f.revenueEbay !== null ? f.revenueEbay * (1 - a) : null;
+  const ebayCostsNetto = f.ebayCosts !== null ? f.ebayCosts * (1 - a) : null;
+  const purchaseNetto = f.purchaseSum !== null ? f.purchaseSum * (1 - u.ekMitRechnung * a) : null;
+  const restNetto =
+    revenueNetto !== null && ebayCostsNetto !== null && purchaseNetto !== null && f.packagingShipping !== null
+      ? revenueNetto - ebayCostsNetto - purchaseNetto - f.packagingShipping
+      : null;
+  return { year: f.year, revenueNetto, ebayCostsNetto, purchaseNetto, restNetto };
+}
+
 export interface FeeYearCheck {
   year: number;
   revenue: number;
@@ -94,6 +125,8 @@ export interface FeeYearCheck {
   actual: number;
   /** Modell inkl. Shop-Abo minus eBay-Wert (EUR). */
   diff: number;
+  /** Dasselbe Modell netto (Regelbesteuerung ab 2027, ohne Vorsteuer), null ohne Regel. Zum Planen, nicht zum Abgleich mit eBay. */
+  modelTotalNetto: number | null;
 }
 
 /**
@@ -107,11 +140,16 @@ export function feeYearChecks(facts: YearFacts[], settings: CostSettingsValues):
     if (f.revenueEbay === null || f.ebayCosts === null || f.salesOrders === null) continue;
     // Provision/Anzeigen als Anteil vom Umsatz, Fixgebuehr je Bestellung: computeEbayFees mit Mittelwert-Preis je Bestellung
     const basket = f.revenueEbay / f.salesOrders;
-    const perOrder = computeEbayFees(basket, settings.adFeeRateSingle, settings).total;
+    // Die Jahresberichte sind brutto (Kleinunternehmer bis 2026): Vergleich bewusst im Brutto-Modell, auch mit Umsatzsteuer-Regel in `settings`.
+    const perOrder = computeEbayFees(basket, settings.adFeeRateSingle, withUmsatzsteuer(settings, null)).total;
     const modelFees = perOrder * f.salesOrders;
     const shopFee = settings.fixedYearlyEbayShop;
     const modelTotal = modelFees + shopFee;
-    out.push({ year: f.year, revenue: f.revenueEbay, orders: f.salesOrders, modelFees, shopFee, modelTotal, actual: f.ebayCosts, diff: modelTotal - f.ebayCosts });
+    const regel = PREISKALKULATION_UST;
+    const modelTotalNetto = regel
+      ? computeEbayFees(basket, settings.adFeeRateSingle, withUmsatzsteuer(settings, regel)).total * f.salesOrders + shopFee / (1 + regel.satz)
+      : null;
+    out.push({ year: f.year, revenue: f.revenueEbay, orders: f.salesOrders, modelFees, shopFee, modelTotal, actual: f.ebayCosts, diff: modelTotal - f.ebayCosts, modelTotalNetto });
   }
   return out;
 }

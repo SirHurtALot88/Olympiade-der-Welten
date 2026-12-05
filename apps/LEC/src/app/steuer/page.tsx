@@ -7,8 +7,12 @@ import "@/components/tax/tax.css";
 import { prisma } from "@/lib/db/client";
 import { dayKey } from "@/lib/orders/days";
 import { eur } from "@/lib/orders/view";
-import { dueDay, EU_THRESHOLD, nextQuarter, parseQuarter, prevQuarter, projectQuarter, quarterKey, quarterLabel, quarterRange, REGEL_START, VOUCHER_KINDS } from "@/lib/tax/quarter";
-import { currentQuarter, euYearGross, loadFiled, loadQuarterTax } from "@/lib/tax/load";
+import { dueDay, EU_THRESHOLD, nextQuarter, parseQuarter, prevQuarter, projectQuarter, projectQuarterMuster, RUECKLAGE_SATZ, sollRuecklage, quarterKey, quarterLabel, quarterRange, REGEL_START, VOUCHER_KINDS } from "@/lib/tax/quarter";
+import { loadForecast } from "@/lib/forecast/store";
+import { buildModel } from "@/lib/forecast/model";
+import { ustLiquiditaet, zahlplanAb } from "@/lib/tax/zahlung";
+import { currentQuarter, euYearGross, loadBelegquote, loadDifferenzJahr, loadFiled, loadQuarterTax } from "@/lib/tax/load";
+import { annahmeHinweis, BELEGQUOTE, euroProPunkt } from "@/lib/tax/belegquote";
 
 export const dynamic = "force-dynamic";
 
@@ -22,15 +26,36 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const today = dayKey(now.toISOString());
   const id = parseQuarter(typeof sp.q === "string" ? sp.q : null) ?? currentQuarter(now);
   const { from, to } = quarterRange(id);
-  const [t, filed, vouchers, euYear] = await Promise.all([
+  const [t, filed, vouchers, euYear, quote] = await Promise.all([
     loadQuarterTax(prisma, id),
     loadFiled(prisma),
     prisma.taxVoucher.findMany({ where: { day: { gte: from, lte: to } }, orderBy: [{ day: "desc" }, { createdAt: "desc" }] }),
     euYearGross(prisma, id.year),
+    loadBelegquote(prisma, id.year),
   ]);
+  const quoteMonths = quote.rows.filter((r) => r.quote !== null);
+  const quoteHint = annahmeHinweis(quote.rows);
+  const proPunkt = euroProPunkt(quote.wareneinkaufVorjahr);
+  // Forecast laden: Monatsmuster für die Hochrechnung und Zahlplan der nächsten Quartale (gleiche Rechnung wie im Forecast-Reiter).
+  const fc = await loadForecast(prisma).catch(() => null);
+  const model = fc ? buildModel(fc.euer, fc.settings, fc.adjustments, fc.faktoren, now) : null;
+  const regel = fc?.ustRegel ?? { modus: "quartal" as const, dfv: false };
+  const liq = model ? ustLiquiditaet({ 2026: model.rows[2026].map((r) => r.Zl), 2027: model.rows[2027].map((r) => r.Zl), 2028: model.rows[2028].map((r) => r.Zl) }, regel) : null;
+  const plan = liq ? zahlplanAb(today, liq, regel, 4) : [];
+  const rowsOfYear = model ? model.rows[id.year as 2026 | 2027 | 2028] : undefined;
+  const monthU = rowsOfYear ? rowsOfYear.slice((id.q - 1) * 3, id.q * 3).map((r) => r.U) : [];
+  // Schattenrechnung Differenzbesteuerung (nur Anzeige): Wareneinkauf aus dem Forecast ersetzt Monate ohne EÜR-Eintrag.
+  const forecastWare = rowsOfYear ? rowsOfYear.map((r) => r.WE) : [];
+  const diff = await loadDifferenzJahr(prisma, id.year, forecastWare, fc?.settings.vstWE ?? 50, (qt) => {
+    const mu = rowsOfYear ? rowsOfYear.slice((qt.id.q - 1) * 3, qt.id.q * 3).map((r) => r.U) : [];
+    return (projectQuarterMuster(qt, today, mu) ?? projectQuarter(qt, today))?.factor ?? 1;
+  });
   const key = quarterKey(id);
-  const due = dueDay(id);
-  const proj = projectQuarter(t, today);
+  const due = dueDay(id, regel.dfv);
+  const linear = projectQuarter(t, today);
+  const muster = projectQuarterMuster(t, today, monthU);
+  const proj = muster ?? linear;
+  const soll = sollRuecklage(t.gross);
   const ended = today > to;
   const filedOn = filed[key];
 
@@ -70,7 +95,23 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <FiledButton quarter={key} filed={!!filedOn} />
             </div>
           )}
+          <div className="tax-kz">
+            <div><span>Soll-Rücklage</span> {Math.round(RUECKLAGE_SATZ * 100)} % vom Bruttoumsatz seit Quartalsbeginn <b>{eur(soll)}</b></div>
+            {proj && <div><span>Hochrechnung</span> Zahllast fürs ganze Quartal {muster ? "nach dem Monatsmuster des Forecasts" : "linear nach Tagen"} <b>{eur(proj.zahllast)}</b>{muster && linear && <> · linear {eur(linear.zahllast)}</>} · Soll-Rücklage {proj.zahllast - soll > 0.5 ? "reicht nicht, es fehlen" : "reicht, Puffer"} <b>{eur(Math.abs(proj.zahllast - soll))}</b></div>}
+            <div><span>Frist</span> {quarterLabel(id)}: fällig bis <b>{dmy(due)}</b>{regel.dfv ? " (mit Dauerfristverlängerung)" : " (ohne Dauerfristverlängerung)"}{regel.modus === "monat" ? " · Forecast rechnet mit monatlicher Voranmeldung" : ""} · Einstellung im <Link href="/forecast">Forecast</Link></div>
+          </div>
           <p className="bst-foot">Lexware Office erstellt die Voranmeldung aus deinen Buchungen. LEC ist die Kontrolle daneben und zeigt die Rücklage schon während des Quartals. Weichen die Zahlen ab, fehlt meist ein Beleg auf einer der beiden Seiten.</p>
+        </section>
+
+        <section className="bst-card">
+          <h3>Zahlplan der nächsten Zahlungen</h3>
+          {plan.length === 0 ? <p className="bst-sub">Keine anstehenden Zahlungen im Forecast.</p> : (
+            <div className="tax-scroll"><table className="tax-table">
+              <thead><tr><th>Voranmeldung</th><th>Fällig am</th><th className="num">Geschätzt (Forecast)</th></tr></thead>
+              <tbody>{plan.map((p) => <tr key={p.key}><td>{p.label}</td><td>{dmy(p.due)}</td><td className="num">{eur(p.betrag)}</td></tr>)}</tbody>
+            </table></div>
+          )}
+          <p className="bst-foot">Betrag aus der Zahllast des Forecasts, im Fälligkeitsmonat gebucht. Voranmeldung {regel.modus === "quartal" ? "vierteljährlich" : "monatlich"}, {regel.dfv ? "mit" : "ohne"} Dauerfristverlängerung (Einstellung im Forecast-Reiter).</p>
         </section>
 
         <section className="bst-card">
@@ -101,6 +142,29 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         </section>
 
         <section className="bst-card">
+          <h3>Belegquote {id.year}</h3>
+          <p className="bst-sub">Anteil des Wareneinkaufs, für den du eine Rechnung mit ausgewiesener Umsatzsteuer hast (Belege „Händlerkarten“ gegen den Wareneinkauf der EÜR). Ziel: mindestens {Math.round(BELEGQUOTE.ziel * 100)} %.</p>
+          {id.year < 2027 ? <p className="bst-sub">Die Belegquote zählt ab 2027, vorher gibt es keine Vorsteuer.</p> : (
+            <div className="tax-scroll"><table className="tax-table">
+              <thead><tr><th>Monat</th><th className="num">Händlerbelege</th><th className="num">Wareneinkauf</th><th className="num">Belegquote</th></tr></thead>
+              <tbody>
+                {quote.rows.map((r) => (
+                  <tr key={r.month}>
+                    <td>{MONTHS[Number(r.month.slice(5, 7)) - 1]}</td>
+                    <td className="num">{eur(r.haendler)}</td>
+                    <td className="num">{r.wareneinkauf !== null ? eur(r.wareneinkauf) : "–"}</td>
+                    <td className="num">{r.quote !== null ? <span className={`bst-pill ${r.tone}`}>{Math.round(r.quote * 100)} %</span> : "–"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table></div>
+          )}
+          {id.year >= 2027 && quoteMonths.length === 0 && <p className="bst-sub">Noch kein Monat mit Wareneinkauf in der EÜR.</p>}
+          {proPunkt > 0 && <p className="bst-foot">Jeder Punkt mehr Belegquote senkt die Zahllast um etwa {eur(proPunkt)} im Jahr (Wareneinkauf des Vorjahres × 19/119 × 1 %).</p>}
+          {quoteHint && <div className="bst-note">{quoteHint.text} Die Kalkulation ändert sich nicht von selbst; der Wert steht in <code>src/lib/tax/regime.ts</code> (<code>ekMitRechnung</code>).</div>}
+        </section>
+
+        <section className="bst-card">
           <h3>Belege {quarterLabel(id)}</h3>
           <VoucherForm />
           {vouchers.length > 0 && (
@@ -124,6 +188,37 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               </tbody>
             </table></div>
           )}
+        </section>
+
+        <section className="bst-card">
+          <h3>Vergleich: Differenzbesteuerung (nur Rechnung, nicht gebucht) {id.year}</h3>
+          {diff.mitDaten === 0 ? <p className="bst-sub">Für {id.year} liegen noch keine Umsätze oder Wareneinkäufe vor.</p> : (
+            <div className="tax-scroll"><table className="tax-table">
+              <thead><tr><th>Quartal</th><th className="num">Echte Zahllast{id.year < 2027 ? " (Probelauf)" : ""}</th><th className="num">Mit Differenzbesteuerung (Schätzung)</th><th className="num">Unterschied</th><th className="num">Belegquote</th></tr></thead>
+              <tbody>
+                {diff.quartale.filter((d) => d.hatDaten).map((d) => (
+                  <tr key={quarterKey(d.id)}>
+                    <td>{quarterLabel(d.id)}{d.faktor !== 1 ? " (hochgerechnet)" : ""}</td>
+                    <td className="num">{eur(d.echtHoch)}</td>
+                    <td className="num">{eur(d.schattenHoch)}</td>
+                    <td className={`num${d.schattenHoch - d.echtHoch < 0 ? " neg" : ""}`}>{d.schattenHoch - d.echtHoch > 0 ? "+" : ""}{eur(Math.round((d.schattenHoch - d.echtHoch) * 100) / 100)}</td>
+                    <td className="num" title={d.qQuelle === "belege" ? "Händler- und Display-Belege gegen den Wareneinkauf der EÜR" : "Annahme aus dem Forecast, es liegen noch keine Wareneinkäufe der EÜR vor"}>{Math.round(d.schatten.q * 100)} %{d.qQuelle === "annahme" ? " (Annahme)" : ""}</td>
+                  </tr>
+                ))}
+                <tr>
+                  <td><b>Summe {id.year}</b></td>
+                  <td className="num"><b>{eur(diff.echtSumme)}</b></td>
+                  <td className="num"><b>{eur(diff.schattenSumme)}</b></td>
+                  <td className={`num${diff.unterschied < 0 ? " neg" : ""}`}><b>{diff.unterschied > 0 ? "+" : ""}{eur(diff.unterschied)}</b></td>
+                  <td />
+                </tr>
+              </tbody>
+            </table></div>
+          )}
+          <p className="bst-foot">
+            Schätzung: Was die Zahllast mit Differenzbesteuerung (§ 25a UStG, Gesamtdifferenz) gewesen wäre. Minus beim Unterschied heißt: günstiger als die Regelbesteuerung. Entscheidung zur Wiedervorlage am 14.06.2027.
+            Annahmen: Ware mit USt-Rechnung (Belegquote) bleibt regulär besteuert, der Rest des Einkaufs (Privat, Kleinunternehmer) wird als Differenz je Quartal gerechnet, negative Differenzen verfallen; die Verkäufe verteilen sich wie der Einkauf; Gebühren und übrige Vorsteuer wie in der echten Rechnung. Fehlen EÜR-Werte, gelten Wareneinkauf und Belegquote aus dem Forecast. Keine Steuerberatung; die Antwort des Finanzamts zu Sammelkarten steht aus.
+          </p>
         </section>
 
         <section className="bst-card">

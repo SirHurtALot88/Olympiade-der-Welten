@@ -1,8 +1,9 @@
 import type { BillbeeImportResult, BillbeeRow } from "../importers/billbee";
 import type { EbayImportResult } from "../importers/ebay";
 import { matchBillbeeToEbay, type AliasMap } from "../matching/engine";
-import { computeEbayFees, computeHk, computeShopVolume, fixedCostPerUnit, type ItemKind, type ShopVolume } from "../pricing/costEngine";
-import type { CostSettingsValues } from "../pricing/costSettings";
+import { computeEbayFees, computeHk, computeShopVolume, ekNetto, fixedCostPerUnit, type ItemKind, type ShopVolume } from "../pricing/costEngine";
+import { withUmsatzsteuer, type CostSettingsValues } from "../pricing/costSettings";
+import { REGEL_UST, umsatzsteuerAm, ustAnteil, type Umsatzsteuer } from "../tax/regime";
 import type { SaleWindowKey } from "../parsing/date";
 
 /**
@@ -34,6 +35,8 @@ export interface PlannedSaleWindow {
   windowTo: Date;
   qty: number;
   revenue: number;
+  /** Nettoumsatz: Umsatz abzueglich Umsatzsteuer fuer die Verkaeufe ab 01.01.2027 (bis dahin = revenue). Nenner fuer DB-Prozentwerte. */
+  revenueNetto: number;
   ek: number;
   margeBillbee: number;
   ebayFeeTotal: number;
@@ -94,14 +97,59 @@ export interface BuildImportPlanOptions {
    * Lauf keinen eBay-Report mitbringt (z. B. Billbee-API), damit DB II die Gebuehren nicht verliert.
    */
   knownFeePerUnit?: Map<string, number>;
+  /**
+   * Steuer-Regel dieses Laufs als UEBERSCHREIBUNG (Tests, Sonderlaeufe). Standard (nicht gesetzt): JE VERKAUF nach dem Verkaufsdatum.
+   * Zeilen mit `BillbeeRow.regel` (Billbee-API, Verkaeufe mit Datum) werden in den Teil bis 31.12.2026 (Kleinunternehmer, brutto) und
+   * den Teil ab 01.01.2027 (Regelbesteuerung) geteilt und getrennt gerechnet; ein 365-Tage-Fenster im Februar 2027 belastet also nur
+   * die Verkaeufe ab Januar mit 19 %. Zeilen ohne Verkaufsdaten (Datei-Import, Billbee-Auswertung je Artikel) folgen dem IMPORTDATUM
+   * (`umsatzsteuerAm(new Date())`). Mit Regel sind DB I/II netto: Umsatz nach USt, EK ohne Vorsteuer, eBay-Gebuehr (die echte Gebuehr
+   * aus dem Report ist brutto) durch 1,19, Verpackung netto. `null` = Kleinunternehmer fuer alles (der Wert in `costSettings.umsatzsteuer`
+   * wird ignoriert); eine gesetzte Regel gilt fuer alle Zeilen.
+   */
+  umsatzsteuer?: Umsatzsteuer | null;
+}
+
+interface SteuerTeil {
+  /** Regel dieses Teils (null = Kleinunternehmer, brutto). */
+  u: Umsatzsteuer | null;
+  qty: number;
+  revenue: number;
+  ek: number;
+}
+
+/**
+ * Teilt eine Billbee-Zeile nach Steuer-Regel. Mit Ueberschreibung oder ohne Verkaufsdaten (`row.regel` fehlt): ein Teil mit der
+ * Import-Regel. Sonst bis 31.12.2026 (Rest der Zeile, Kleinunternehmer) und ab 01.01.2027 (`row.regel`, Regelbesteuerung).
+ * Die Teile summieren sich exakt auf Menge, Umsatz und EK der Zeile; leere Teile entfallen.
+ */
+export function steuerTeile(row: BillbeeRow, ueberschreibung: Umsatzsteuer | null | undefined, importRegel: Umsatzsteuer | null): SteuerTeil[] {
+  const r = row.regel;
+  const ganz = (u: Umsatzsteuer | null): SteuerTeil[] => [{ u, qty: row.qty, revenue: row.revenue, ek: row.ek }];
+  if (ueberschreibung !== undefined || !r) return ganz(importRegel);
+  if (!(r.qty > 0)) return ganz(null); // Verkaeufe mit Datum, alle vor 2027
+  const rest = { qty: row.qty - r.qty, revenue: row.revenue - r.revenue, ek: row.ek - r.ek };
+  if (!(rest.qty > 1e-9)) return ganz(REGEL_UST); // alle ab 2027
+  return [
+    { u: null, ...rest },
+    { u: REGEL_UST, qty: r.qty, revenue: r.revenue, ek: r.ek },
+  ];
 }
 
 export function buildImportPlan(
   rawBillbeeResults: BillbeeImportResult[],
   ebayResult: EbayImportResult | null,
-  costSettings: CostSettingsValues,
+  costSettingsIn: CostSettingsValues,
   options: BuildImportPlanOptions = {}
 ): ImportPlan {
+  // Regel je Verkauf (nicht nach den uebergebenen Kostensaetzen): `ueberschreibung` setzt sie fuer alles, sonst Verkaufsdatum
+  // (Zeilen mit `regel`) bzw. Importdatum (Zeilen ohne Verkaufsdaten). Kostensaetze und Fixkosten-Umlage je Regel getrennt.
+  const ueberschreibung = options.umsatzsteuer;
+  const importRegel = ueberschreibung !== undefined ? ueberschreibung : umsatzsteuerAm(new Date());
+  const costSettingsKlein = withUmsatzsteuer(costSettingsIn, null);
+  const costSettingsRegel = withUmsatzsteuer(costSettingsIn, REGEL_UST);
+  const settingsFor = (u: Umsatzsteuer | null) => (u ? withUmsatzsteuer(costSettingsIn, u) : costSettingsKlein);
+  // Fuer Schwellen (Einschreiben ab VK) und den Gebuehren-Rueckfall genuegt ein Satz; beide sind von der Regel unabhaengig.
+  const costSettings = costSettingsKlein;
   const defaultPurchaseQty = options.defaultPurchaseQty ?? 3;
   const aliases = options.aliases ?? new Map<string, string>();
 
@@ -149,7 +197,8 @@ export function buildImportPlan(
         )
       : { units365d: options.knownShopUnits365d ?? 0, unitsAtOrAboveThreshold: null };
   const totalShopUnits365d = shopVolume.units365d;
-  const shopFixedCostPerUnit = fixedCostPerUnit(totalShopUnits365d, costSettings);
+  const fixedPerUnitKlein = fixedCostPerUnit(totalShopUnits365d, costSettingsKlein);
+  const fixedPerUnitRegel = fixedCostPerUnit(totalShopUnits365d, costSettingsRegel);
 
   // 1. Artikel-Katalog: union aller Billbee-Fenster, dedupliziert nach nameNormalized.
   //    "all"/"365" bevorzugt als Quelle der Identitaetsfelder (vollstaendigste Historie).
@@ -215,42 +264,57 @@ export function buildImportPlan(
     const b = bandOf(unitPrice);
     if (bandRev[b] >= 300) return (bandFee[b] / bandRev[b]) * unitPrice; // genug Vergleichsumsatz im Preisband
     if (totalRate !== null) return totalRate * unitPrice;
-    return computeEbayFees(unitPrice, costSettings.adFeeRateGood, costSettings).total;
+    // Formel-Rueckfall rechnet mit Regel schon netto (computeEbayFees), die bandFee/totalRate-Zweige oben sind brutto und werden unten netto gemacht.
+    return computeEbayFees(unitPrice, costSettings.adFeeRateGood, withUmsatzsteuer(costSettings, null)).total;
   };
 
-  // 3. Fenster-Snapshots inkl. DB I / DB II serverseitig neu berechnen.
+  // 3. Fenster-Snapshots inkl. DB I / DB II serverseitig neu berechnen. Eine Zeile wird je Steuer-Regel in Teile geteilt
+  //    (Verkaeufe bis 31.12.2026 / ab 01.01.2027), jeder Teil mit seiner Regel gerechnet, die Teile addiert.
   const saleWindows: PlannedSaleWindow[] = [];
   for (const result of billbeeResults) {
     for (const row of result.rows) {
       if (!row.isCard) continue; // Privatverkaeufe fliessen nicht in die Karten-Analytics ein.
 
       const knownFee = feeFor(row.nameNormalized);
-      const feePerUnit = knownFee > 0 ? knownFee : row.qty > 0 && row.revenue > 0 ? estimateFee(row.revenue / row.qty) : 0;
-      const ebayFeeTotal = feePerUnit * row.qty;
-
+      const feePerUnitGross = knownFee > 0 ? knownFee : row.qty > 0 && row.revenue > 0 ? estimateFee(row.revenue / row.qty) : 0;
       const kind: ItemKind = row.packQty > 1 ? "pack" : "single";
-      const hk = computeHk(
-        {
-          ek: 0, // EK ist in dbI bereits aus revenue-ek beruecksichtigt; hier nur variable Nebenkosten/Stueck.
-          kind,
-          purchaseQty: defaultPurchaseQty,
-          packSize: row.packQty,
-          fixedCostPerUnit: shopFixedCostPerUnit,
-          // Einschreiben haengt am VK: Ø-VK der Zeile (Umsatz/Stueck) entscheidet ueber die Schwelle.
-          vk: row.qty > 0 ? row.revenue / row.qty : null,
-          shop: shopVolume,
-        },
-        costSettings
-      );
-      // DB II ist ein DECKUNGSBEITRAG: nur VARIABLE Nebenkosten, OHNE Fixkostenanteil
-      // (KONZEPT: "DB II = DB I - variable Kosten"). Der Fixkostenanteil wird separat
-      // als fixedCostShare gefuehrt; das Vollkosten-Ergebnis ist dbII - fixedCostShare.
-      // Beides zu mischen hatte zwei Folgen: DB II war in Wahrheit schon ein
-      // Vollkosten-Wert, und wer fixedCostShare zusaetzlich abzog, zaehlte doppelt.
-      const variableCostPerUnit = hk.total - hk.ek - hk.fixedCostShare;
-      const shippingCost = variableCostPerUnit * row.qty;
 
-      const dbI = row.revenue - row.ek;
+      let ebayFeeTotal = 0;
+      let shippingCost = 0;
+      let fixedCostShare = 0;
+      let dbI = 0;
+      let revenueNetto = 0;
+      for (const t of steuerTeile(row, ueberschreibung, importRegel)) {
+        const u = t.u;
+        const settings = settingsFor(u);
+        // Echte Gebuehren aus dem eBay-Report sind brutto (inkl. USt auf Gebuehren, Kleinunternehmer): bei Regel netto.
+        const feePerUnit = u ? feePerUnitGross / (1 + settings.ebayCommissionVat) : feePerUnitGross;
+        const hk = computeHk(
+          {
+            ek: 0, // EK ist in dbI bereits aus revenue-ek beruecksichtigt; hier nur variable Nebenkosten/Stueck.
+            kind,
+            purchaseQty: defaultPurchaseQty,
+            packSize: row.packQty,
+            fixedCostPerUnit: u ? fixedPerUnitRegel : fixedPerUnitKlein,
+            // Einschreiben haengt am VK: Ø-VK des Teils (Umsatz/Stueck) entscheidet ueber die Schwelle.
+            vk: t.qty > 0 ? t.revenue / t.qty : null,
+            shop: shopVolume,
+          },
+          settings
+        );
+        // DB II ist ein DECKUNGSBEITRAG: nur VARIABLE Nebenkosten, OHNE Fixkostenanteil
+        // (KONZEPT: "DB II = DB I - variable Kosten"). Der Fixkostenanteil wird separat
+        // als fixedCostShare gefuehrt; das Vollkosten-Ergebnis ist dbII - fixedCostShare.
+        // Beides zu mischen hatte zwei Folgen: DB II war in Wahrheit schon ein
+        // Vollkosten-Wert, und wer fixedCostShare zusaetzlich abzog, zaehlte doppelt.
+        const variableCostPerUnit = hk.total - hk.ek - hk.fixedCostShare;
+        ebayFeeTotal += feePerUnit * t.qty;
+        shippingCost += variableCostPerUnit * t.qty;
+        fixedCostShare += hk.fixedCostShare * t.qty;
+        // Mit Regel: Umsatz nach USt (19/119), EK ohne Vorsteuer auf den Rechnungsanteil (Billbee-EK ist brutto).
+        revenueNetto += u ? t.revenue - t.revenue * ustAnteil(u) : t.revenue;
+        dbI += u ? t.revenue - t.revenue * ustAnteil(u) - ekNetto(t.ek, settings) : t.revenue - t.ek;
+      }
       const dbII = dbI - ebayFeeTotal - shippingCost;
 
       saleWindows.push({
@@ -260,11 +324,12 @@ export function buildImportPlan(
         windowTo: result.windowTo,
         qty: row.qty,
         revenue: row.revenue,
+        revenueNetto,
         ek: row.ek,
         margeBillbee: row.marge,
         ebayFeeTotal,
         shippingCost,
-        fixedCostShare: hk.fixedCostShare * row.qty,
+        fixedCostShare,
         dbI,
         dbII,
         avgPrice: row.qty > 0 ? row.revenue / row.qty : 0,

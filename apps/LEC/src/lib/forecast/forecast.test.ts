@@ -26,11 +26,11 @@ describe("Forecast-Modell", () => {
   it("Umsatz 2026 = Ist + Dezember + Nachbuchung (25.135 €), Jahresergebnis rechnet nach", () => {
     const t = totals(model().rows[2026]);
     expect(t.U).toBeCloseTo(22586.94 + 2000 + 548, 2);
-    // Dezember: Umsatz 2.548, Waren 20 % von 2.000, Gebühren 30 % von 2.000 + 548 minus eBay-Aktion 175 (Zeile 60), Fixkosten Ø 426,53
+    // Dezember: Umsatz 2.548, Waren 20 % von 2.000, Gebühren 30 % von 2.000 + 548 minus eBay-Aktion 175 (Zeile 60), Betriebskosten = Fixanteil + 10,7 % Porto/Verpackung vom Umsatz
     const dez = model().rows[2026][11];
     expect(dez.WE).toBeCloseTo(400, 2);
     expect(dez.Z).toBeCloseTo(600 + 548 - 175, 2);
-    expect(dez.R).toBeCloseTo(model().baseFix, 2);
+    expect(dez.R).toBeCloseTo(model().baseFix + 0.107 * 2548, 2);
   });
 
   it("2027 und 2028 wachsen aus dem Vorjahr, mit Umsatzsteuer ab 2027", () => {
@@ -66,7 +66,8 @@ describe("Forecast-Modell", () => {
   it("Wirkung der Anpassungen zeigt die Differenz zu einem Lauf ohne", () => {
     const e = adjustmentEffect(SEED_ALT, DEFAULT_SETTINGS, ADJ_ALT);
     expect(e[2026].dU).toBeCloseTo(548, 2);
-    expect(e[2026].dE).toBeCloseTo(0, 2);
+    // Die nachgebuchten 548 € Umsatz tragen jetzt 10,7 % Porto/Verpackung (vorher war R fest), Umsatz und Gebühren heben sich sonst auf.
+    expect(e[2026].dE).toBeCloseTo(-548 * 0.107, 2);
     expect(e[2027].dE).toBeGreaterThan(0);
   });
 
@@ -79,7 +80,7 @@ describe("Forecast-Modell", () => {
 
   it("Budget: Vorschlag trifft das Ziel, festgeschrieben ist der Forecast", () => {
     const m = model();
-    const b = defaultBudget(m.py[2026], 25000, m.baseFix);
+    const b = defaultBudget(m.py[2026], 25000, m.baseFix, DEFAULT_SETTINGS.qPV);
     expect(totals(budgetRows(b)).U).toBeCloseTo(25000, 2);
     const f = freezeBudget(m.rows[2026]);
     expect(totals(budgetRows(f)).U).toBeCloseTo(totals(m.rows[2026]).U, 6);
@@ -88,7 +89,7 @@ describe("Forecast-Modell", () => {
 
 describe("Warnungen", () => {
   const m = model();
-  const b = defaultBudget(m.py[2026], 25000, m.baseFix);
+  const b = defaultBudget(m.py[2026], 25000, m.baseFix, DEFAULT_SETTINGS.qPV);
   const w = buildWarnings(m, b, DEFAULT_SETTINGS, { vorlaeufig: ["Nov 2026"], abgeleitet: ["Dez 2025"] });
 
   it("zählt die Monate im Minus (Jan, Feb, Apr, Jul, Okt)", () => {
@@ -231,11 +232,11 @@ describe("Muster bereinigen", () => {
 });
 
 
-describe("Stand 02.12.: November echt, Nachbuchung schon enthalten", () => {
+describe("Stand 05.12.: November echt (mit beiden Claude-Belegen 107,10 € und 125,16 € in Zeile 60), Nachbuchung schon enthalten", () => {
   it("November hat die Lexoffice-Zahlen, die Dezember-Nachbuchung ist aus", () => {
     const nov = SEED_EUER.find((e) => e.jahr === 2026 && e.monat === 10)!;
     expect(nov.umsatz).toBeCloseTo(2898.54, 2);
-    expect(nov.gebuehren).toBeCloseTo(1427.31, 2);
+    expect(nov.gebuehren).toBeCloseTo(1659.57, 2);
     expect(DEFAULT_ADJUSTMENTS.filter((a) => a.tag === "nach").every((a) => !a.on)).toBe(true);
     const m = buildModel(SEED_EUER, DEFAULT_SETTINGS, DEFAULT_ADJUSTMENTS);
     expect(totals(m.rows[2026]).U).toBeCloseTo(23180.58 + 2000, 2);
@@ -254,13 +255,13 @@ describe("Telefon ab April 2027", () => {
 });
 
 describe("Benchmarks mit dem Stand 02.12. (November echt)", () => {
-  it("Quoten gegen das Jahresfenster: Wareneinkauf 37,6 % / 36,9 %, Gebühren 35,8 % / 36,7 %", () => {
+  it("Quoten gegen das Jahresfenster: Wareneinkauf 37,6 % / 36,9 %, Gebühren 36,8 % / 37,6 % (mit Claude-Belegen)", () => {
     const m = buildModel(SEED_EUER, DEFAULT_SETTINGS, DEFAULT_ADJUSTMENTS);
     const refs = (k: keyof typeof DEFAULT_SETTINGS) => Object.fromEntries(leverBench(m, DEFAULT_SETTINGS, k, 2027)!.refs.map((r) => [r.label, r.text]));
     expect(refs("qWE27")["2026 bis jetzt"]).toBe("37,6 %");
     expect(refs("qWE27")["letzte 12 Monate"]).toBe("36,9 %");
-    expect(refs("qZ27")["2026 bis jetzt"]).toBe("35,8 %");
-    expect(refs("qZ27")["letzte 12 Monate"]).toBe("36,7 %");
+    expect(refs("qZ27")["2026 bis jetzt"]).toBe("36,8 %");
+    expect(refs("qZ27")["letzte 12 Monate"]).toBe("37,6 %");
   });
 });
 
@@ -274,11 +275,12 @@ describe("Mid-Fall als Vorgabe (02.12.)", () => {
     for (const [k, v] of Object.entries(SCENARIOS.plan)) expect(DEFAULT_SETTINGS_NEU[k as keyof typeof DEFAULT_SETTINGS_NEU]).toBe(v);
   });
 
-  it("Mid-Fall 2027: Umsatz 26.792 €, Ergebnis vor Umsatzsteuer 3.333 €", () => {
+  it("Mid-Fall 2027: Umsatz 26.792 €, Ergebnis vor Umsatzsteuer 3.172 € (Porto als Quote)", () => {
     const m = buildModel(SEED_EUER, DEFAULT_SETTINGS_NEU, DEFAULT_ADJUSTMENTS);
     const t = totals(m.rows[2027]);
     expect(t.U).toBeCloseTo(26792, -1);
-    expect(t.E).toBeCloseTo(3333, -1);
+    // Mit Porto als Quote (Hebel 5, 05.12.): 3.172 € statt 3.333 € mit festen Betriebskosten.
+    expect(t.E).toBeCloseTo(3172, -1);
   });
 });
 
@@ -317,5 +319,64 @@ describe("Umsatzsteuer ab 2027 (19 % auf alles)", () => {
     const t = totals(model().rows[2027]);
     expect(t.Zl / t.U).toBeGreaterThan(0.07);
     expect(t.Zl / t.U).toBeLessThan(0.09);
+  });
+});
+
+describe("Porto und Verpackung als Quote (Hebel 5)", () => {
+  const S = { ...DEFAULT_SETTINGS_NEU, ...MID_FALL };
+  const m = (s = S) => buildModel(SEED_EUER, s, [], flatFactors(), null);
+
+  it("Fixanteil = Schnitt der Ist-Monate von (Betriebskosten − Quote × Umsatz), nie negativ", () => {
+    const ist = SEED_EUER.filter((e) => e.jahr === 2026);
+    const erwartet = ist.reduce((a, e) => a + e.betriebskosten - 0.107 * e.umsatz, 0) / ist.length;
+    expect(m().baseFix).toBeCloseTo(erwartet, 6);
+    expect(m({ ...S, qPV: 90 }).baseFix).toBe(0);
+  });
+
+  it("Betriebskosten wachsen mit dem Umsatz: doppelter Umsatz gibt doppelten Porto-Anteil, gleicher Fixanteil", () => {
+    const a = m().rows[2027][5];
+    const adj2 = [{ on: true, t: "Umsatz" as const, mode: "pct" as const, v: 100, from: "2027-06", to: "2027-06", note: "" }];
+    const b = buildModel(SEED_EUER, S, adj2, flatFactors(), null).rows[2027][5];
+    expect(b.U).toBeCloseTo(2 * a.U, 6);
+    expect(b.PV).toBeCloseTo(2 * a.PV, 6);
+    expect(b.PV).toBeCloseTo(0.107 * b.U, 6);
+    const aufM = (S.auf / 12) * 1;
+    expect(a.R - a.PV).toBeCloseTo(m().baseFix + aufM, 6);
+    expect(b.R - b.PV).toBeCloseTo(a.R - a.PV, 6);
+  });
+
+  it("Ist-Monate bleiben die echte EÜR, ohne Porto-Aufteilung", () => {
+    const r = m().rows[2026];
+    for (let i = 0; i < 11; i++) {
+      expect(r[i].R).toBe(SEED_EUER.find((e) => e.jahr === 2026 && e.monat === i)!.betriebskosten);
+      expect(r[i].PV).toBe(0);
+    }
+  });
+
+  it("Grenzmarge des Umsatzes sinkt von etwa 29 % auf etwa 18 % (+1 Pkt Wachstum 2027)", () => {
+    const e = (g: number) => totals(m({ ...S, g27: 6.4 + g }).rows[2027]);
+    const dE = e(1).E - e(0).E;
+    const dU = e(1).U - e(0).U;
+    expect((dE / dU) * 100).toBeGreaterThan(17);
+    expect((dE / dU) * 100).toBeLessThan(20);
+  });
+
+  it("alte gespeicherte Stände ohne qPV laden mit 10,7", () => {
+    const alt: Record<string, number> = { ...DEFAULT_SETTINGS_NEU, g27: 3 };
+    delete (alt as Record<string, number | undefined>).qPV;
+    const s = cleanSettings(alt);
+    expect(s.qPV).toBe(10.7);
+    expect(s.g27).toBe(3);
+  });
+
+  it("Vorsteuer: vstR auf alle Betriebskosten (Porto eingeschlossen, so geeicht)", () => {
+    const s = { vstWE: 0, vstZ: 0, vstR: 40, entnahme: 0 };
+    expect(zahllast(0, 0, 0, 1000, s)).toBeCloseTo(-(19 / 119) * 400, 6);
+  });
+
+  it("Budget: Betriebskosten je Monat = Fixanteil + Quote × Budget-Umsatz", () => {
+    const mm = m();
+    const b = defaultBudget(mm.py[2026], 25000, mm.baseFix, 10.7);
+    b.U.forEach((u, i) => expect(b.R[i]).toBeCloseTo(mm.baseFix + 0.107 * u, 6));
   });
 });

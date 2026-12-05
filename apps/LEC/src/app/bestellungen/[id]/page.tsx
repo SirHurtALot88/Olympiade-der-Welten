@@ -7,6 +7,7 @@ import { Stars } from "@/components/orders/Stars";
 import "@/components/orders/bestellungen.css";
 import { prisma } from "@/lib/db/client";
 import { eur, loadOrder, pct } from "@/lib/orders/view";
+import { REGEL_UST } from "@/lib/tax/regime";
 
 export const dynamic = "force-dynamic";
 
@@ -96,7 +97,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                   <div className="bst-pos">{inner}</div>
                 )}
                 {i.articleId && (i.verdict?.answer === "ja" || i.reorderedAt) && (
-                  <OrderReorder articleId={i.articleId} suggestedQty={i.reorderQty} cardmarketUrl={i.cardmarketUrl} reorderedAt={i.reorderedAt} reorderedQty={i.reorderedQty} />
+                  <OrderReorder articleId={i.articleId} suggestedQty={i.reorderQty} cardmarketUrl={i.cardmarketUrl} reorderedAt={i.reorderedAt} reorderedQty={i.reorderedQty} priceStepLine={i.priceStepLine} haendlerPreis={i.ekEstimated ? null : i.ek} />
                 )}
                 <OrderEkEditor orderRef={o.ref} title={i.title} current={i.ek} manual={i.ekManual} />
               </div>
@@ -108,12 +109,14 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <h3>Rechnung</h3>
           <div className="bst-kv"><span>Verkauf</span><span className="bst-num">{eur(r.revenue)}</span></div>
           {r.shippingIncome > 0 && <div className="bst-kv"><span>Versand vom Käufer</span><span className="bst-num">+ {eur(r.shippingIncome)}</span></div>}
-          <div className="bst-kv"><span>Einkauf</span><span className="bst-num">{r.complete ? `− ${eur(r.ek)}` : "offen"}</span></div>
-          {r.complete && <div className="bst-kv sub" title="Rohertrag (DB I) = Verkauf − Einkauf"><span>= Rohertrag (DB I)</span><span className="bst-num">{eur(r.revenue - r.ek)}</span></div>}
+          {r.ust > 0 && <div className="bst-kv"><span>Umsatzsteuer ({Math.round(REGEL_UST.satz * 100)} %)</span><span className="bst-num">− {eur(r.ust)}</span></div>}
+          <div className="bst-kv"><span>Einkauf{r.ust > 0 ? " (netto)" : ""}</span><span className="bst-num">{r.complete ? `− ${eur(r.ek)}` : "offen"}</span></div>
+          {r.complete && (r.ust === 0 || r.shippingIncome === 0) && <div className="bst-kv sub" title={r.ust > 0 ? "Rohertrag (DB I) = Verkauf − Umsatzsteuer − Einkauf (netto)" : "Rohertrag (DB I) = Verkauf − Einkauf"}><span>= Rohertrag (DB I)</span><span className="bst-num">{eur(r.revenue - r.ust - r.ek)}</span></div>}
           <div className="bst-kv"><span>eBay-Gebühr{r.feeKind === "aktion" ? " (Aktion)" : ""}</span><span className="bst-num">− {eur(r.fee)}</span></div>
           {r.adFee > 0 && <div className="bst-kv"><span>Anzeigen (geschätzt)</span><span className="bst-num">− {eur(r.adFee)}</span></div>}
           <div className="bst-kv"><span>{r.foreign ? (r.tracked ? "Porto Ausland (Brief + Tracking) + Verpackung" : "Porto Ausland (180er Marke, ohne Tracking) + Verpackung") : r.registered ? "Porto (Einschreiben + Marke) + Verpackung" : "Porto (Standardbrief) + Verpackung"}</span><span className="bst-num">− {eur(r.shippingPackaging)}</span></div>
           <div className="bst-kv total" title="Deckungsbeitrag (DB II) = Rohertrag − eBay-Gebühr − Anzeigen − Porto und Verpackung (direkte Kosten dieser Bestellung)"><span>= Deckungsbeitrag (DB II)</span><span className="bst-num">{r.profit !== null ? eur(r.profit) : "offen"}</span></div>
+          {r.vatRegime === "regel" && <p className="bst-foot" style={{ marginTop: 8 }}>Gebühren netto, Vorsteuer verrechnet: ab 2027 zahlst du auf jede Bestellung (auch auf den Versand vom Käufer) Umsatzsteuer; eBay-Gebühren, Anzeigen und Verpackung zählen ohne Umsatzsteuer, vom Einkauf nur der Teil mit Rechnung ohne Vorsteuer. Die Marge bezieht sich auf den Umsatz nach Umsatzsteuer.</p>}
           <p className="bst-foot" style={{ marginTop: 8 }}>Gebühren, Porto und Verpackung sind nach dem Kostenmodell geschätzt, nicht die echten Beträge dieser Bestellung. In den Positionen sind sie nach Umsatzanteil verteilt (abzüglich Versand vom Käufer), die Deckungsbeiträge der Positionen ergeben zusammen den Deckungsbeitrag hier. Er zieht nur die direkten Kosten dieser Bestellung ab; Fixkosten (Shop-Abo, Billbee, Lexoffice …) zieht erst der kalkulatorische Gewinn (DB III) in der Bestellliste ab. Die Rohmarge einer Position rechnet nur Verkauf minus Einkauf.</p>
         </div>
       </div>

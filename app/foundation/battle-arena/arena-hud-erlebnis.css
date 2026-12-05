@@ -472,3 +472,12 @@ body:has(.oly-arena-buehne[data-voll="1"]) .foundation-action-feedback.is-toast 
 .oly-hud-erlebnis .podt.mitbalken .leb{align-self:center}
 .oly-hud-erlebnis .podt.eigen{box-shadow:inset 0 calc(-.18*var(--r)) 0 rgba(255,255,255,.5)}
 .oly-hud-erlebnis .sbz.pod{grid-template-columns:minmax(0,1fr) auto calc(18*var(--r)) auto minmax(0,1fr)}
+
+/* ===== KEIN SEITENSCROLL IN DER VOLLFLAECHE (05.12., docs/design/arena-seite-vollbild-05-12/) =====
+   Die Buehne liegt als position:fixed ueber dem Fenster, die Seite dahinter (App-Kopf, Statuskarten, Spieltags-Panel) bleibt aber im Fluss und
+   baute die Dokumenthoehe auf (Messung 01.12.: 1947 px bei 1080, 2221 px bei 1440; Mini-DM 1865 px bei 1112). html steht schon auf overflow:hidden
+   (ArenaVollflaecheBuehne), das verhindert das Scrollen, aber nicht die Hoehe. Jetzt ist der Fluss auf genau die Fensterhoehe gekappt:
+   document.scrollingElement.scrollHeight == innerHeight, auch bei programmatischem scrollTo. Wirkt nur, solange die Vollflaeche aktiv ist. */
+html:has(.oly-arena-buehne[data-voll="1"]),
+body:has(.oly-arena-buehne[data-voll="1"]){height:100dvh;max-height:100dvh;overflow:hidden}
+body:has(.oly-arena-buehne[data-voll="1"])>*:not(.oly-arena-buehne){max-height:100dvh;overflow:hidden}
