@@ -111,11 +111,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/npm-install
       - name: ESLint app/lib/components
         run: NODE_OPTIONS=--max-old-space-size=6144 npx eslint app lib components --quiet
 
