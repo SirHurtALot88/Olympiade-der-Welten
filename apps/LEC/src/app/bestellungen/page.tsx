@@ -3,6 +3,7 @@ import { AppShell } from "@/components/shell/AppShell";
 import { OrdersSyncButton } from "@/components/orders/OrdersSyncButton";
 import { Stars } from "@/components/orders/Stars";
 import { Collapsible } from "@/components/orders/Collapsible";
+import { MonthChart } from "@/components/orders/MonthChart";
 import "@/components/orders/bestellungen.css";
 import "@/components/tax/tax.css";
 import { TaxDueBanner } from "@/components/tax/TaxDueBanner";
@@ -13,10 +14,18 @@ import { eur, loadOrderList, pct, singleItemLabel } from "@/lib/orders/view";
 import { daysFromTo, loadDb2Target, loadMonthPlan, planRevenueForDays, purchasesThisMonth, purchaseTone } from "@/lib/orders/plan";
 import { sheetPurchaseForMonth } from "@/lib/orders/purchaseSheet";
 import { dayKey, weekStartKey } from "@/lib/orders/days";
+import { monthSeries, todoEntries, topSellersThisWeek } from "@/lib/orders/overview";
 
 export const dynamic = "force-dynamic";
 
 const timeFmt = new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" });
+const dateFmt = new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "numeric", timeZone: "UTC" });
+
+/** "Heute, Samstag, 5.12." statt nur "Heute" (Entwurf Desktop 05.12.2026); ältere Tage bleiben "Sa., 28.11.". */
+function dayTitle(key: string, now: Date): string {
+  const base = dayLabel(key, now);
+  return base === "Heute" || base === "Gestern" ? `${base}, ${dateFmt.format(new Date(`${key}T12:00:00Z`))}` : base;
+}
 
 function href(tage: number): string {
   const q = new URLSearchParams();
@@ -90,8 +99,8 @@ function VsTiles({ s, vs }: { s: OrderSums; vs: VsPlan }) {
     <div className="bst-vs" aria-label="Ist gegen Plan">
       <span className="bst-vs-h">Ist vs. Plan</span>
       {dRev !== null && (
-        <span className={`bst-vs-t ${dRev < -0.05 ? "crit" : dRev < 0 ? "warn" : "good"}`} title={`Umsatz gegen den Plan bis heute (${vs.source}: ${eur(vs.revenuePlan!)}).`}>
-          Umsatz <b>{dRev >= 0 ? "+" : "−"}{Math.abs(dRev * 100).toFixed(0)} %</b>
+        <span className={`bst-vs-t ${dRev < -0.05 ? "crit" : Math.round(dRev * 100) < 0 ? "warn" : "good"}`} title={`Umsatz gegen den Plan bis heute (${vs.source}: ${eur(vs.revenuePlan!)}).`}>
+          Umsatz <b>{Math.round(dRev * 100) >= 0 ? "+" : "−"}{Math.abs(Math.round(dRev * 100))} %</b>
         </span>
       )}
       {s.margin !== null && (
@@ -127,6 +136,15 @@ function Legend({ fixedPerDay }: { fixedPerDay: number }) {
   );
 }
 
+function FootText({ fixedPerDay, promo }: { fixedPerDay: number; promo: { rate: number; fixedPerOrder: number; until?: string | null } | null }) {
+  return (
+    <>
+      Rohertrag (DB I) = Verkauf − Einkauf. Deckungsbeitrag (DB II) = Rohertrag − eBay-Gebühr − Anzeigen − Porto und Verpackung (Kostenmodell, geschätzt). Kalkulatorischer Gewinn (DB III) = Deckungsbeitrag − Fixkosten ({eur(fixedPerDay * 30)} im Monat laut Einstellungen).
+      {promo ? ` eBay-Gebührenaktion ${(promo.rate * 100).toFixed(1).replace(".", ",")} % + ${eur(promo.fixedPerOrder)}${promo.until ? ` bis ${promo.until}` : ""}.` : " Normale eBay-Gebühren."}
+    </>
+  );
+}
+
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const tage = parseWindowDays(sp.tage);
@@ -153,9 +171,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const fixedPerDay = (cs.fixedYearlyEbayShop + cs.fixedYearlyBillbee + cs.fixedYearlyLexoffice + cs.fixedYearlyPackagingLicense + cs.fixedYearlyOther) / 365;
   const orders = all;
   const days = groupByDay(orders);
+  // Desktop-Blöcke (ab 1280 px sichtbar): Monatsverlauf, offene Aufgaben, Meistverkauft.
+  const series = monthSeries(days, today, fixedPerDay);
+  const planPerDay = plan ? plan.revenue / plan.daysInMonth : null;
+  const todos = todoEntries(orders, today);
+  const top = topSellersThisWeek(orders, today);
   return (
     <AppShell title="Bestellungen" subtitle="Rohertrag, Deckungsbeitrag und Gewinn je Bestellung" topbarRight={<OrdersSyncButton />}>
-      <div className="bst">
+      <div className="bst bst-orders">
         <TaxDueBanner />
         {all.length > 0 && (
           <>
@@ -163,6 +186,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <div className="bst-sums">
                 <SumCard title="Diese Woche" s={sums.week} fixedPerDay={fixedPerDay} vs={weekVs} />
                 <SumCard title="Dieser Monat" s={sums.month} fixedPerDay={fixedPerDay} vs={monthVs} />
+                <div className="bst-card bst-chartcard bst-desk">
+                  <h3>Monatsverlauf <span className="bst-daycount">· Umsatz und kalk. Gewinn je Tag</span></h3>
+                  <MonthChart days={series} planPerDay={planPerDay} />
+                  <div className="bst-chartlegend">
+                    <span><i className="bc-bar" />Umsatz</span>
+                    <span><i className="bc-gew" />kalk. Gewinn</span>
+                    {planPerDay !== null && <span><i className="bc-plan" />Plan je Tag {eur(planPerDay)}</span>}
+                  </div>
+                </div>
               </div>
             <Legend fixedPerDay={fixedPerDay} />
             </Collapsible>
@@ -173,12 +205,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         ) : orders.length === 0 ? (
           <p className="bst-empty">Keine Bestellung in diesem Zeitraum.</p>
         ) : (
+          <div className="bst-body">
           <div className="bst-days">
             {days.map((d, i) => (
               <section key={d.key} className="bst-day" aria-label={dayLabel(d.key, now)}>
                 <header className={`bst-dayhead${i === 0 ? " first" : ""}`}>
                   <div className="bst-dayname">
-                    {dayLabel(d.key, now)}
+                    {dayTitle(d.key, now)}
                     <span className="bst-daycount">{d.count} {d.count === 1 ? "Bestellung" : "Bestellungen"}</span>
                   </div>
                   {(() => {
@@ -194,10 +227,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   {d.open > 0 && <div className="bst-dayopen">{d.open} Bestellung{d.open === 1 ? "" : "en"} ohne EK, nicht in Deckungsbeitrag und Gewinn.</div>}
                 </header>
                 <div className="bst-list">
+                  <div className="bst-thead bst-desk" aria-hidden="true">
+                    <span>Zeit</span><span>Karten</span><span>Artikel</span><span className="r">Umsatz</span><span className="r">DB II</span><span>Bewertung</span><span>Hinweis</span>
+                  </div>
                   {d.orders.map((o) => (
                     <Link key={o.id} href={`/bestellungen/${o.id}`} className="bst-item">
-                      <span className="t">{timeFmt.format(new Date(o.placedAt))} Uhr</span>
-                      <span className="r">
+                      <span className="t">{timeFmt.format(new Date(o.placedAt))}<span className="bst-m"> Uhr</span></span>
+                      <span className="r bst-c-rate">
                         <Stars count={o.rating.stars} />
                         {o.rating.loss && <span className="bst-pill crit">Verlust</span>}
                         {o.rating.foreign && <span className="bst-pill mkt">Ausland</span>}
@@ -215,17 +251,49 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                         )}
                         {o.items.length > 5 && <span className="bst-more">+{o.items.length - 5}</span>}
                       </span>
-                      {singleItemLabel(o.items) && <span className="bst-name">{singleItemLabel(o.items)}</span>}
-                      <span className="bst-sub">
-                        {o.rating.units} Artikel · {eur(o.rating.revenue + o.rating.shippingIncome)}{o.rating.shippingIncome > 0 ? ` (inkl. ${eur(o.rating.shippingIncome)} Versand)` : ""}
+                      {singleItemLabel(o.items) ? (
+                        <span className="bst-name" title={singleItemLabel(o.items)!}>{singleItemLabel(o.items)}</span>
+                      ) : (
+                        <span className="bst-name bst-name-multi" title={o.items.map((it) => `${it.qty}× ${it.shortTitle}`).join("\n")}>
+                          {o.items.length} Artikel · {o.items.map((it) => it.shortTitle).join(", ")}
+                        </span>
+                      )}
+                      <span className="bst-sub bst-c-rev" title={o.rating.shippingIncome > 0 ? `inkl. ${eur(o.rating.shippingIncome)} Versand` : undefined}>
+                        <span className="bst-m">{o.rating.units} Artikel · </span>{eur(o.rating.revenue + o.rating.shippingIncome)}<span className="bst-m">{o.rating.shippingIncome > 0 ? ` (inkl. ${eur(o.rating.shippingIncome)} Versand)` : ""}</span>
                       </span>
-                      <span className="r bst-sub bst-num">{o.rating.profit !== null ? `${o.rating.ekEstimated ? "ca. " : ""}DB II ${eur(o.rating.profit)}` : "DB II offen"}</span>
-                      <span className={`bst-todo ${o.todo.kind}`}>{o.todo.text}</span>
+                      <span className={`r bst-sub bst-num bst-c-db${o.rating.profit !== null && o.rating.profit < 0 ? " neg" : ""}`}>
+                        {o.rating.profit !== null && o.rating.ekEstimated ? "ca. " : ""}<span className="bst-m">DB II </span>{o.rating.profit !== null ? eur(o.rating.profit) : "offen"}
+                      </span>
+                      <span className={`bst-todo ${o.todo.kind}`} title={o.todo.text}>{o.todo.text}</span>
                     </Link>
                   ))}
                 </div>
               </section>
             ))}
+          </div>
+          <aside className="bst-side bst-desk" aria-label="Überblick">
+            <div className="bst-card">
+              <h3>Zu tun aus den Bestellungen</h3>
+              {todos.length === 0 ? <p className="bst-sub">Nichts offen.</p> : (
+                <>
+                  {todos.slice(0, 10).map((t) => (
+                    <Link key={`${t.kind}-${t.href}-${t.label}`} href={t.href} className={`bst-li ${t.kind}`} title={`${t.label}: ${t.note}`}><span>{t.label}</span><em>{t.note}</em></Link>
+                  ))}
+                  {todos.length > 10 && <p className="bst-sub">und {todos.length - 10} weitere in der Liste</p>}
+                </>
+              )}
+            </div>
+            <div className="bst-card">
+              <h3>Meistverkauft diese Woche</h3>
+              {top.length === 0 ? <p className="bst-sub">Diese Woche noch nichts verkauft.</p> : top.map((t) => (
+                <div key={t.key} className="bst-li"><span>{t.label}</span><em>{t.qty} Stück · {eur(t.revenue)}</em></div>
+              ))}
+            </div>
+            <div className="bst-card">
+              <h3>Erklärung</h3>
+              <p className="bst-sub bst-explain"><FootText fixedPerDay={fixedPerDay} promo={promo} /></p>
+            </div>
+          </aside>
           </div>
         )}
         {older > 0 && (
@@ -233,9 +301,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             Ältere laden ({older} weitere)
           </Link>
         )}
-        <p className="bst-foot">
-          Rohertrag (DB I) = Verkauf − Einkauf. Deckungsbeitrag (DB II) = Rohertrag − eBay-Gebühr − Anzeigen − Porto und Verpackung (Kostenmodell, geschätzt). Kalkulatorischer Gewinn (DB III) = Deckungsbeitrag − Fixkosten ({eur(fixedPerDay * 30)} im Monat laut Einstellungen).
-          {promo ? ` eBay-Gebührenaktion ${(promo.rate * 100).toFixed(1).replace(".", ",")} % + ${eur(promo.fixedPerOrder)}${promo.until ? ` bis ${promo.until}` : ""}.` : " Normale eBay-Gebühren."}
+        <p className="bst-foot bst-mob">
+          <FootText fixedPerDay={fixedPerDay} promo={promo} />
         </p>
       </div>
     </AppShell>
