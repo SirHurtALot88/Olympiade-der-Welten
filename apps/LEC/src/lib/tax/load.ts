@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { dayKey, startOfBerlinDay } from "../orders/days";
 import { loadOrdersContext, viewOrder, ORDER_INCLUDE } from "../orders/view";
+import { quoteRow, type QuoteRow } from "./belegquote";
 import { computeQuarter, quarterOfDay, regionOf, quarterRange, type QuarterId, type QuarterTax, type TaxOrder } from "./quarter";
 
 const FILED_KEY = "taxFiled";
@@ -48,3 +49,19 @@ export async function euYearGross(prisma: PrismaClient, year: number): Promise<n
 }
 
 export const currentQuarter = (now: Date = new Date()): QuarterId => quarterOfDay(dayKey(now.toISOString()));
+
+/** Belegquote je Monat eines Jahres: Händler-Belege (brutto) gegen den Wareneinkauf der EÜR, dazu der Wareneinkauf des Vorjahres. */
+export async function loadBelegquote(prisma: PrismaClient, year: number): Promise<{ rows: QuoteRow[]; wareneinkaufVorjahr: number }> {
+  const [vouchers, euer, euerVorjahr] = await Promise.all([
+    prisma.taxVoucher.findMany({ where: { kind: "haendler", day: { gte: `${year}-01-01`, lte: `${year}-12-31` } }, select: { day: true, amount: true } }),
+    prisma.euerMonat.findMany({ where: { jahr: year }, select: { monat: true, wareneinkauf: true } }),
+    prisma.euerMonat.findMany({ where: { jahr: year - 1 }, select: { wareneinkauf: true } }),
+  ]);
+  const rows = Array.from({ length: 12 }, (_, m) => {
+    const month = `${year}-${String(m + 1).padStart(2, "0")}`;
+    const haendler = vouchers.filter((v) => v.day.startsWith(month)).reduce((s, v) => s + v.amount, 0);
+    const ware = euer.find((e) => e.monat === m)?.wareneinkauf;
+    return quoteRow({ month, haendler: Math.round(haendler * 100) / 100, wareneinkauf: ware ?? null });
+  });
+  return { rows, wareneinkaufVorjahr: euerVorjahr.reduce((s, e) => s + e.wareneinkauf, 0) };
+}

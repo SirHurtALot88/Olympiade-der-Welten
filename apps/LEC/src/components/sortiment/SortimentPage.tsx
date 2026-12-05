@@ -633,6 +633,12 @@ export function SortimentPage({ rows: visibleRows, serverCounts, totalCount, act
             <span className="bd-task-n">{counts[t.key].toLocaleString("de-DE")}</span>
           </button>
         ))}
+        <a className="bd-task" href="/sortiment/preisrunde" role="presentation" title="Preise in 1-€-Schritten: je Artikel ein Schritt, als Liste zum Abarbeiten mit CSV-Export.">
+          Preisrunde →
+        </a>
+        <a className="bd-task" href="/sortiment/abverkauf" role="presentation" title="Karten mit Bestand, die nie oder seit über einem Jahr nicht verkauft wurden: gebundenes Geld und Vorschlag je Karte.">
+          Abverkauf Ladenhüter →
+        </a>
         {reportHint && (
           <a className="bd-task has" href={reportHint.href} role="presentation" title="Der Kampagnenbericht soll einmal im Monat neu eingelesen werden: Aktionspreise, eBay-Status und Sterne im Sortiment kommen daraus." style={{ marginLeft: "auto", color: "var(--warn)", textDecoration: "none" }}>
             {reportHint.text} →

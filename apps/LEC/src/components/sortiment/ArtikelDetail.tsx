@@ -9,6 +9,9 @@ import type { SortimentRow } from "@/lib/dashboard/viewModel";
 import { classifyStockLog } from "@/lib/dashboard/stockMoves";
 import { boardVk, cardmarketDirektLink, cardmarketHint, cardmarketLink, cleanTitle, ebayLinks } from "@/lib/dashboard/board";
 import { CopyCode } from "./CopyCode";
+import { NachkaufHinweis } from "@/components/orders/NachkaufHinweis";
+import { rowPriceStep } from "@/lib/dashboard/rowPriceStep";
+import { stepLine } from "@/lib/pricing/priceStep";
 import { rarityFromTitle } from "@/lib/market/rarity";
 import { conditionOf } from "@/lib/market/condition";
 import { formatEuroCents, formatPercent } from "@/lib/format";
@@ -352,6 +355,17 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
             <b>{row.sortiment ? SORTIMENT_LABEL[row.sortiment.status] : "—"}</b>
           </div>
         </section>
+        {(() => {
+          // Preis beim Nachkauf (ein 1-€-Schritt) und Faustregel „privat lohnt bis“: dieselbe Rechnung wie Nachbestellen und Preisrunde.
+          const ps = rowPriceStep(row);
+          const line = ps ? stepLine(ps.step, ps.price) : null;
+          const haendler = row.currentEk != null && row.currentEk > 0 ? row.currentEk : null;
+          return (line || haendler !== null) && row.active ? (
+            <div className="bd-nachkauf">
+              <NachkaufHinweis priceStepLine={line} haendlerPreis={haendler} />
+            </div>
+          ) : null;
+        })()}
 
         {m && m.check && (
           <section className="bd-kurz" aria-label="Markt prüfen">
