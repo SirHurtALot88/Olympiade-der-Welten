@@ -10,6 +10,7 @@ type NavKey =
   | "cockpit"
   | "forecast"
   | "steuer"
+  | "anzeigen"
   | "sortiment"
   | "bestellungen"
   | "topflop"
@@ -28,6 +29,7 @@ const NAV_ITEMS: { key: NavKey; label: string; href: string }[] = [
   { key: "cockpit", label: "Finanzen", href: "/cockpit" },
   { key: "forecast", label: "Forecast", href: "/forecast" },
   { key: "steuer", label: "Steuer", href: "/steuer" },
+  { key: "anzeigen", label: "Anzeigen", href: "/anzeigen" },
 ];
 
 /** Ordnet die aktuelle Route dem Sidebar-Eintrag zu (aktiver Zustand aus der Route). */
@@ -36,6 +38,7 @@ function navKeyForPath(pathname: string): NavKey {
   if (pathname.startsWith("/cockpit")) return "cockpit";
   if (pathname.startsWith("/forecast")) return "forecast";
   if (pathname.startsWith("/steuer")) return "steuer";
+  if (pathname.startsWith("/anzeigen")) return "anzeigen";
   if (pathname.startsWith("/sortiment")) return "sortiment";
   if (pathname.startsWith("/bestellungen")) return "bestellungen";
   if (pathname.startsWith("/top-flop")) return "topflop";

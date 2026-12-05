@@ -510,3 +510,84 @@ model TaxVoucher {
 
   @@index([day])
 }
+
+/// Schnappschuss je importiertem Kampagnenbericht (Anzeigen, Chris 05.12.2026): Grundlage für ROAS-Verlauf und die Schritt-Regel.
+/// Gleicher Zeitraum erneut importiert = ersetzt. Kurzberichte (unter 60 Tagen) werden auch gespeichert.
+model AdReport {
+  id                 String        @id @default(cuid())
+  periodStart        DateTime
+  periodEnd          DateTime
+  importedAt         DateTime      @default(now())
+  adImpressions      Int
+  adClicks           Int
+  adSold             Int
+  organicSold        Int
+  adRevenue          Float
+  adFees             Float
+  organicImpressions Int
+  /// Gemessener Anzeigensatz als Bruch (Gebühren ÷ (Anzeigenumsatz + organische Stück × Preis)), null ohne Umsatz.
+  measuredAdRate     Float?
+  /// Anzeigenumsatz ÷ Anzeigengebühr, null ohne Gebühr.
+  roas               Float?
+  rows               AdReportRow[]
+
+  @@index([periodEnd])
+}
+
+/// Eine Berichtszeile je Angebot im Schnappschuss.
+model AdReportRow {
+  id                 String   @id @default(cuid())
+  reportId           String
+  report             AdReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  itemId             String
+  articleId          String?
+  price              Float?
+  stock              Int?
+  active             Boolean
+  adImpressions      Int
+  adClicks           Int
+  adSold             Int
+  organicSold        Int
+  organicImpressions Int
+  organicClicks      Int
+  adRevenue          Float
+  adFees             Float
+
+  @@index([reportId])
+  @@index([itemId])
+  @@index([articleId])
+}
+
+/// Verlauf des eingestellten Anzeigensatzes je Angebot (Artikel). Aktueller Satz = neuester Eintrag; ohne Eintrag gilt der Startsatz 9 %.
+/// source: start | regel | hand | test. `batch` gruppiert eine Übernahme ("Vorschläge übernehmen"), damit sie zurückgenommen werden kann.
+model AdRate {
+  id        String   @id @default(cuid())
+  articleId String
+  /// Satz in Prozent mit einer Nachkommastelle (2 bis 10).
+  rate      Float
+  since     DateTime @default(now())
+  reason    String?
+  prevRate  Float?
+  source    String
+  batch     String?
+
+  @@index([articleId, since])
+  @@index([batch])
+}
+
+/// Test (Ehrlichkeitsprobe und spätere): Los-Aufteilung in zwei Gruppen mit festem Saatwert, Auswertung gegen die Vergleichsgruppe und die Wochen davor.
+/// status: laufend | beendet. groupA/groupB: JSON-Liste der Artikel-IDs; params und result: JSON.
+model Experiment {
+  id        String    @id @default(cuid())
+  name      String
+  kind      String
+  startedAt DateTime  @default(now())
+  endsAt    DateTime
+  status    String    @default("laufend")
+  groupA    String
+  groupB    String
+  params    String
+  result    String?
+
+  @@index([kind, status])
+}
