@@ -2,6 +2,7 @@
 
 Auftrag (Chris, 05.12.2026): „überprüfe, wie du mir zur Seite stehen kannst beim Verarbeiten und Tracken der Steuer, mit Forecast, Bestellungen usw. … als Plan für wenn das eBay-Entwicklerkonto bereitsteht … wir müssen das Konto echt boosten.“
 Grundlage: zwei Agenten-Berichte (eBay-Schnittstellen mit Quellen, Wachstumsideen aus den LEC-Dokumenten) und der Code von LEC. **Schätzungen sind als solche markiert.** Nichts davon ist gebaut, außer wo „gebaut“ steht.
+**Umsetzung vorbereitet:** `UMSETZUNG_VERBESSERUNGEN_05_12.md` (Pakete P1 bis P9, je mit Dateien, Prüfung und offener Entscheidung).
 
 ## 0. Kurzfassung
 
