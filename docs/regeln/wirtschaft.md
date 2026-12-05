@@ -96,6 +96,22 @@ Kreditprüfung lesen die reine Sponsor-Erwartung, nur die KI-Kaufplanung rechnet
 schon auf dem Server vergröbert). Doku: `docs/design/sponsoren-rework-22-11.md`, `docs/design/sponsoren-rework-bau-24-11.md`,
 `docs/design/sponsoren-seite-24-11.md`.
 
+## Ruhm und Truhen, Regel 2 (Chris, 02./05.12.)
+
+Chris, 05.12.: „bau das Ruhm-Mockup, Gold-Sperre streichen“. Ruhm ist eine eigene Währung (Ausrüstung, `lib/ausruestung/`); **Truhen nur für Ruhm, nie für Geld** (22.11. bleibt). Regel im Spielstand
+(`seasonState.ruhmRegel`, Abfrage nur `ruhmRegelFuer` / `ruhmRegel2Aktiv`, `lib/resolve/ruhm-regel.ts`): neues Spiel ab Saison 1, laufender Spielstand **ab dem nächsten gewerteten Spieltag**, gebuchte
+Spieltage bleiben. Rückweg `OLY_RUHM_REGEL=aus` (ab dem nächsten Spieltag), Notbremse `aus-sofort`; nur Server. Ruhm berührt die Wertung nicht.
+
+- **Quellen:** Antritt +3 je gewertetem Spieltag (auch bei null Punkten), 1 Ruhm je Duellpunkt (Sieg 2, Remis 1), +1 für einen Sieg gegen einen Favoriten (Erwartungsrang mindestens 4 Plätze besser, derselbe
+  eingefrorene Anker wie Vorstand und Sponsor; Duell: Sieg, Pod: bessere Platzierung; höchstens einmal je Disziplin).
+- **Preise:** Holz 10, Eisen 20, Gold 45 Ruhm. **Keine Gold-Sperre.** Mensch und KI kaufen nach denselben Regeln. Epische Funde fallen ab sofort (Holz 2 %, Eisen 12 %, Gold 28 % je Fund).
+- **Gutscheine je Liga** zur Halbzeit und zum Saisonende: Platz 1 Gold, Platz 2 und 3 Eisen, dazu die 3 Überflieger (größtes Plus gegenüber dem Erwartungsrang, ohne Platz 1 bis 3) mit Eisen. Ein Award bringt dem Team des
+  Gewinners eine Eisentruhe, höchstens eine je Team und Saison. Der Sponsortermin bietet „Eisentruhe statt 1,5 C“ (Sachleistung, gleiche Form-Kosten). Der Holz-Gutschein heißt ehrlich **Tagesbester** (Rang 1 der Liga-Tageswertung einer Disziplin, höchstens einer je Team und Spieltag).
+- **Teile werten auf:** 8 Teile machen aus Holz Eisen, 16 aus Eisen Gold; bezahlt wird die Ausgangstruhe.
+- **KI** spart statt die erstbeste Truhe zu öffnen: Gutscheine zuerst (mit Teilen aufgewertet), ab 45 Gold, ab 20 Eisen (Mutige, Risikobereitschaft ab 7, sparen auf Gold, wenn es vor Saisonende erreichbar ist), Holz nur mit weniger als vier Ausrüstungsteilen im Lager.
+- **Gezeigt = gebucht:** Seite (`baueRuhmSicht`) und Buchung lesen dieselbe Zerlegung (`zerlegeRuhmSeite`, `truhenStatus`); die Ruhm-Tafel liest die beim Buchen gespeicherten `ruhmTage`.
+Bau, Messung, Beispielrechnung: `docs/design/ruhm-regel-2-bau-05-12.md`; Konzept `docs/design/ruhm-truhen-rework-konzept-02-12.md`.
+
 ## Marketing (Chris, 22.11.)
 
 Werbegeld je Spieler, dynamischer Team-Anteil und Teammarke in der Kasse (Posten "Marketing"), Spieler-Anteil hebt die Moral; wirkt nie auf Wertung,

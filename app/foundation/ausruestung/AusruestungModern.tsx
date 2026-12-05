@@ -310,7 +310,7 @@ export default function AusruestungModern({
               aktiv={ansicht === "ruhm"}
               onClick={() => setAnsicht("ruhm")}
               eyebrow="Konto und Shop"
-              titel="Ruhm und Truhen"
+              titel="Ruhm & Truhen"
               symbol={<BcIcon name="karte" />}
               wert={`${team.ruhm}`}
               wertNote="Ruhm"

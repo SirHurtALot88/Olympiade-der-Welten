@@ -61,7 +61,7 @@ const ICONS: Record<string, ReactElement> = {
 
 function Ic({ name }: { name: string }) {
   return (
-    <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
+    <svg className="i" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       {ICONS[name]}
     </svg>
   );
@@ -659,7 +659,7 @@ export default function RuhmTruhenAnsicht({
                   onClick={onZumLager}
                   title={`${p.teil.name}: ${teilKurzzeile(p.teil)}`}
                 >
-                  <span>{p.teil.name.split(" ")[0]}</span>
+                  <span>{SELTENHEIT_LABEL[p.teil.seltenheit]}</span>
                 </button>
               ) : (
                 <button
