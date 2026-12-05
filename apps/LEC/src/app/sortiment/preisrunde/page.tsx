@@ -68,6 +68,7 @@ export default async function Page() {
           <p className="bst-sub">
             {groups.test.length} Karten gehen per Los auf {de2(SMALL_PRICE_TEST.testPrice)} €, {groups.control.length} gleich viele bleiben bei 4,99 € (aus {groups.eligible} infrage kommenden, Saatwert {SMALL_PRICE_TEST.seed}, bei jedem Aufruf dieselben Gruppen).
             Nach etwa {SMALL_PRICE_TEST.weeks} Wochen den Deckungsbeitrag je Tag beider Gruppen vergleichen. Das ist nur die Auswahl; ob der Test läuft, entscheidest du.
+            Anlegen, „umgestellt am …“ eintragen und auswerten: <Link href="/tests">Seite „Tests“</Link>.
           </p>
           <SortierListe spalten={TEST_SPALTEN} zeilen={testZeilen} csvName="kleinpreis-test.csv" leer="Zu wenige Karten zu 4,99 € mit Verkäufen für einen Test." />
         </section>

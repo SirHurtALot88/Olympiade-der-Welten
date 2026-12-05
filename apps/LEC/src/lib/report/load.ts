@@ -8,6 +8,7 @@ import { taxReminders, FRIST_VORLAUF_TAGE, type TaxReminder } from "../tax/remin
 import { ustLiquiditaet, zahlplanAb, type ZahlplanEintrag } from "../tax/zahlung";
 import { loadFiled, loadQuarterTax, loadTaxOrders } from "../tax/load";
 import { buildMorningReport, type MorningInput, type MorningReport, type MorningState, type RennerArticle, EMPTY_STATE, RENNER_MIN_STUECK, RENNER_MAX_BESTAND } from "./morning";
+import { loadTestsForReport } from "../experiments/testsStore";
 import { loadMorningCalendar, loadMorningSettings, loadMorningState } from "./store";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -105,17 +106,18 @@ export interface LoadOptions {
 
 export async function loadMorningInput(prisma: PrismaClient, now: Date, opts: LoadOptions): Promise<{ input: MorningInput; today: string; state: MorningState }> {
   const today = dayKey(now.toISOString());
-  const [settings, state, calendar, articles, tax, reportAt] = await Promise.all([
+  const [settings, state, calendar, articles, tax, reportAt, tests] = await Promise.all([
     loadMorningSettings(prisma),
     loadMorningState(prisma),
     loadMorningCalendar(prisma),
     loadRennerArticles(prisma, now),
     loadTaxReminders(prisma, today, now).catch(() => [] as TaxReminder[]),
     prisma.article.aggregate({ _max: { trafficAt: true } }).then((r) => r._max.trafficAt),
+    loadTestsForReport(prisma).catch(() => []),
   ]);
   const priceMoves = settings.marketAlertsInReport ? await loadPriceMoves(prisma, now, opts.marketSinceHours ?? 30) : [];
   const use = opts.useState ? state : { ...EMPTY_STATE, lastRunDay: state.lastRunDay };
-  return { today, state, input: { articles, priceMoves, tax, calendar, reportAt: reportAt ? reportAt.toISOString().slice(0, 10) : null, state: use } };
+  return { today, state, input: { articles, priceMoves, tax, calendar, reportAt: reportAt ? reportAt.toISOString().slice(0, 10) : null, state: use, tests } };
 }
 
 /** „Stand jetzt“ für die Seite: dieselbe Rechnung wie der Versand, aber ohne Merker. */
