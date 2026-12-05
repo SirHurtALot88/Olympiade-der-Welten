@@ -106,3 +106,14 @@ Bewegt sind nur `spiele breaking`, `spieleBuehneGauntlet breaking` und `spiele i
 - Die Pp-Messung ist nicht gepoolt (zwei Ströme einzeln, kein `poole-arena-einfluss.mjs`).
 - E1-Marge: nur über Medianverhältnisse, nicht gegen einen Ligalauf geprüft.
 - `pps-referenz-frische` bleibt wie auf main (jede Motoränderung macht alle Referenzen „veraltet“, continue-on-error).
+
+## 10. Abnahme nach dem Merge mit main (05.12.)
+
+Merge von `origin/main` (Engine in Modulen `arena-engine/`, TDM-Serie): `dauerRegel "neu2"` = TDM-Serie + Breaking + I-Spy, eine Stufe (kein `neu3`; im Abbild trägt kein Spielstand einen `dauerRegel`-Stempel).
+**Fingerabdruck** (`--node --soll-pruefen`): GESAMT `126b919516b6` -> `5ead8b38384c` (93 Einträge); bewegt sich NUR `spiele breaking 1|7|42` (`618a78380a90`/`9fcfb85a5f9a`/`ae3a91006f01` -> `90207a2a62cf`/`0a6bad2a1bc2`/`07bee019fed3`),
+`spieleBuehneGauntlet breaking 1|7|42` (`65abaf6eb16d`/`690023b8a354`/`f27b0c7c420d` -> `54d24d0c2463`/`57751b1b0b4e`/`bebeeeb0374b`) und `spiele i-spy 1|7|42` (`1bc2c9096773`/`2eda83dcc23c`/`a9caf1fa6ad7` -> `b936c3e16cbc`/`f6899bfa5e7e`/`0acaf2fe3e90`).
+Rückweg: `DAUER-NEU 73f23fb9e64f` (9 Zeilen, = die früheren Werte) und `BREAKING-GAUNTLET-NEU2 910f1b54f9aa`, beide ausserhalb von GESAMT, jeweils identisch zum Branch-Stand vor dem Merge; alle anderen Schutzsummen (u. a. `TDM-EINZEL`, `TDM-GEFECHT`, `DAUER-ALT`) unverändert zu main.
+**rho je Spiel k=6** (`miss-alle-disziplinen.mjs 24 breaking i-spy --node`, 24 Spiele, 5 Kader-Varianten): Breaking 0,930, I-Spy 0,840 (Branch: 0,927 / 0,848, innerhalb des Rauschens); `HUD_RANGTREUE_JE_SPIEL` unverändert.
+**App (Spielstand-Kopie, neues Spiel Spieltag 8, I-Spy + Breaking, k=3, 1920x1080, Echtzeit 1x):** `app-i-spy-merge-*.jpg` (Halle 1 -> Tafel -> Halle 2 „Zug 1/22“ -> Ende 44/44, 263 s im Band, Endstand im Kopf = Sonde, Umschlag `neu2`) und `app-breaking-*.jpg`
+(Tag-Team: Runde 1 -> Tafel „Zwischenstand nach Runde 1 von 2, 3 : 0, Gleich: Runde 2 · alle wieder bei vollen HP · die Geräte werden härter“ -> „RUNDE 2 · GANG 25“ -> Ende 5 : 0 = Sonde, 156 s bei k=3, das Band gilt für k=6). Keine Zeitlupe (Tempo 1x, Uhr = Echtzeit).
+Auffälligkeit: unter der Breaking-Tafel scheinen Reste des Banners „GEBROCHEN / WECHSEL“ durch (Banner und Tafel überlagern sich kurz), gleiches beim Endbanner „GIBT AUF“; optisch, nicht Wertung, nicht behoben.
