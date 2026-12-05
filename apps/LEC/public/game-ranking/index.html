@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game Ranking</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow-condensed@5.0.14/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow-condensed@5.0.14/700.css">
+<style>
+:root{
+  --bg:#0a0d13; --panel:#121722; --panel2:#19202e; --panel3:#212a3b; --line:#273044; --line2:#3a465e;
+  --ink:#e9edf5; --mut:#93a0b8; --dim:#66728a;
+  --gold:#f6b93b; --blue:#4da3ff; --green:#3ddc97; --red:#ff6473; --violet:#b58cff;
+  --r:12px; --disp:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background-image:radial-gradient(900px 400px at 85% -120px,rgba(77,163,255,.10),transparent 70%),radial-gradient(700px 360px at 5% -140px,rgba(246,185,59,.09),transparent 70%);background-repeat:no-repeat}
+a{color:var(--blue);text-decoration:none} a:hover{text-decoration:underline}
+button,select,textarea,input{font:inherit;color:inherit}
+.app{max-width:1440px;margin:0 auto;padding:0 20px 70px}
+/* Kopf */
+.top{display:flex;align-items:center;gap:16px;padding:18px 0 12px;flex-wrap:wrap}
+.logo{font:700 30px/1 var(--disp);letter-spacing:.5px;text-transform:uppercase}
+.logo b{color:var(--gold)}
+.logo small{font:600 12px/1 system-ui;color:var(--bg);background:var(--gold);border-radius:4px;padding:3px 6px;margin-left:8px;vertical-align:6px;letter-spacing:.3px}
+.top .meta{margin-left:auto;color:var(--mut);font-size:12.5px;text-align:right}
+.top .meta button{margin-left:8px}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(10,13,19,.94);backdrop-filter:blur(6px);z-index:20;margin:0 -20px;padding:0 20px;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:12px 14px 10px;cursor:pointer;color:var(--mut);font:600 17px/1 var(--disp);letter-spacing:.6px;text-transform:uppercase;white-space:nowrap;display:flex;gap:7px;align-items:center}
+nav.tabs button:hover{color:var(--ink)}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--gold)}
+.cnt{font:700 11px/1 system-ui;background:var(--blue);color:#04121f;border-radius:999px;padding:3px 6px;letter-spacing:0}
+main{padding-top:18px}
+h2{font:700 22px/1.1 var(--disp);letter-spacing:.5px;text-transform:uppercase;margin:0 0 4px}
+h3{font:700 16px/1.1 var(--disp);letter-spacing:.5px;text-transform:uppercase;margin:0 0 8px;color:var(--mut)}
+.sub{color:var(--mut);font-size:13px;margin:0 0 12px;max-width:900px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.g2e{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mt{margin-top:14px}
+@media(max-width:1020px){.g2,.g2e,.g3{grid-template-columns:minmax(0,1fr)}}
+.btn{background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:6px 12px;cursor:pointer;white-space:nowrap;font-size:13px}
+.btn:hover{border-color:var(--mut);background:var(--panel3)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#04121f;font-weight:650}
+.btn.pri:hover{filter:brightness(1.1)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#1c1300;font-weight:650}
+.btn.sm{padding:3px 9px;font-size:12.5px}
+.btn:focus-visible,nav.tabs button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible,tr[tabindex]:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chips>span.l{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.7px;margin-right:2px}
+.chip{background:var(--panel2);border:1px solid var(--line2);border-radius:999px;padding:4px 12px;cursor:pointer;font-size:13px;color:var(--mut)}
+.chip:hover{color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#0a0d13;font-weight:650}
+select,input[type=search],textarea{background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:6px 10px}
+textarea{width:100%;min-height:70px;resize:vertical}
+.controls{display:flex;gap:10px 20px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:11px 14px}
+.kpi .l{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.7px}
+.kpi .v{font:700 30px/1.1 var(--disp);margin-top:2px}
+.kpi .s{font-size:12px;color:var(--mut)}
+/* Podium */
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+@media(max-width:820px){.podium{grid-template-columns:1fr}}
+.pod{background:linear-gradient(150deg,var(--panel3),var(--panel));border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:flex;gap:14px;align-items:center;cursor:pointer;text-align:left;width:100%}
+.pod:hover{border-color:var(--line2)}
+.pod .n{font:700 52px/1 var(--disp);color:var(--dim);min-width:34px}
+.pod.p1{border-color:rgba(246,185,59,.7)} .pod.p1 .n{color:var(--gold)}
+.pod .t{font-weight:650;font-size:15.5px}
+.pod .m{color:var(--mut);font-size:12.5px}
+.pod .sc{margin-left:auto;font:700 32px/1 var(--disp);text-align:right}
+.pod .sc small{display:block;font:400 11px/1.2 system-ui;color:var(--mut)}
+/* Tabellen */
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 9px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+thead th{font-size:11px;color:var(--mut);font-weight:600;white-space:nowrap;background:var(--panel2);text-transform:uppercase;letter-spacing:.5px}
+thead th.s{cursor:pointer;user-select:none} thead th.s:hover{color:var(--ink)}
+thead th.on{color:var(--gold)}
+td.n,th.n{text-align:right} td.c,th.c{text-align:center}
+tbody tr.row{cursor:pointer} tbody tr.row:hover{background:var(--panel2)}
+tr.prov td{color:var(--mut)}
+.rank{font:700 22px/1 var(--disp);width:34px}
+.small{font-size:12px;color:var(--mut)}
+.title{font-weight:650;white-space:nowrap}
+.tags{display:flex;gap:4px;margin-top:3px;flex-wrap:wrap}
+.tag{font-size:10.5px;border:1px solid var(--line2);color:var(--mut);border-radius:4px;padding:0 5px;white-space:nowrap}
+.tag.warn{border-color:var(--gold);color:var(--gold)}
+.tag.koop{border-color:var(--violet);color:var(--violet)}
+.tag.ex{border-style:dashed}
+td .tags .tag,.card>.tags .tag{white-space:normal}
+.cell{display:inline-block;min-width:30px;text-align:center;border-radius:6px;padding:2px 0;font-weight:650;position:relative}
+.cell.flag::after{content:"";position:absolute;top:-3px;right:-3px;width:8px;height:8px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 2px var(--panel)}
+.tot{font:700 22px/1 var(--disp);white-space:nowrap}
+.tbar{height:4px;background:var(--panel3);border-radius:2px;margin-top:4px;width:84px}
+.tbar i{display:block;height:4px;border-radius:2px;background:var(--gold)}
+.tier{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;font:700 17px/1 var(--disp);color:#0a0d13}
+.tier.S{background:var(--gold)} .tier.A{background:var(--green)} .tier.B{background:var(--blue)} .tier.C{background:#8a96ad} .tier.D{background:#5b6477;color:var(--ink)} .tier.q{background:none;border:1px dashed var(--line2);color:var(--mut)}
+.fit{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.fit i{display:block;width:44px;height:6px;border-radius:3px;background:var(--panel3);overflow:hidden}
+.fit i b{display:block;height:6px;background:var(--green)}
+.div{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.divbar{position:relative;width:90px;height:8px;flex:none}
+.divbar::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--line2)}
+.divbar i{position:absolute;top:0;height:8px;border-radius:0 4px 4px 0}
+.divbar i.neg{border-radius:4px 0 0 4px}
+.legend{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:10px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+/* Detail */
+.dhead{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.dhead .big{font:700 64px/0.9 var(--disp)}
+.dhead .big small{font:600 16px/1 var(--disp);color:var(--mut);display:block;letter-spacing:.5px;margin-top:6px}
+.dhead h2{font-size:34px}
+.dstats{display:flex;gap:8px 22px;flex-wrap:wrap;margin-left:auto}
+.dstat .l{font-size:10.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.7px}
+.dstat .v{font:700 24px/1.1 var(--disp)}
+.catrow{border-top:1px solid var(--line);padding:12px 0}
+.catrow:first-of-type{border-top:0}
+.cathead{display:grid;grid-template-columns:150px auto minmax(120px,1fr) auto;gap:10px 14px;align-items:center}
+@media(max-width:640px){.cathead{grid-template-columns:1fr auto}.cathead .track{grid-column:1/-1}}
+.catname{font-weight:650}
+.catname small{display:block;color:var(--mut);font-weight:400;font-size:11.5px}
+.step{display:inline-flex;align-items:center;border:1px solid var(--line2);border-radius:8px;overflow:hidden;background:var(--panel2)}
+.step button{background:none;border:0;width:28px;height:30px;cursor:pointer;font-size:16px;color:var(--mut)}
+.step button:hover{background:var(--panel3);color:var(--ink)}
+.step b{min-width:34px;text-align:center;font:700 22px/1 var(--disp);color:var(--gold)}
+.track{position:relative;height:26px}
+.track .base{position:absolute;left:0;right:0;top:10px;height:6px;background:var(--panel3);border-radius:3px}
+.track .fill{position:absolute;left:0;top:10px;height:6px;background:var(--gold);border-radius:3px}
+.track .o{position:absolute;top:8px;width:2px;height:10px;background:var(--dim);opacity:.8;transform:translateX(-1px)}
+.track .cl{position:absolute;top:2px;width:0;height:0;border:6px solid transparent;border-top:8px solid var(--blue);transform:translateX(-6px)}
+.track .cl::after{content:"";position:absolute;left:-1px;top:-2px;width:2px;height:16px;background:var(--blue)}
+.clv{font:700 22px/1 var(--disp);color:var(--blue);white-space:nowrap;text-align:right}
+.clv small{font:400 11px/1 system-ui;color:var(--mut);display:block;margin-top:2px}
+.why{font-size:12.5px;color:var(--mut);margin:7px 0 0}
+.why b{color:var(--ink);font-weight:600}
+.st{display:inline-block;font-size:11px;border-radius:4px;padding:1px 6px;border:1px solid var(--line2);color:var(--mut);white-space:nowrap}
+.st.offen{border-color:var(--blue);color:var(--blue)} .st.stark{background:var(--blue);border-color:var(--blue);color:#04121f;font-weight:650}
+.st.ok{border-color:var(--green);color:var(--green)} .st.keep{border-color:var(--gold);color:var(--gold)}
+.hint{margin-top:9px;background:rgba(77,163,255,.09);border:1px solid rgba(77,163,255,.5);border-left:4px solid var(--blue);border-radius:8px;padding:10px 12px}
+.hint p{margin:0 0 8px}
+.hint .who{font:700 13px/1 var(--disp);letter-spacing:.6px;text-transform:uppercase;color:var(--blue);margin-bottom:5px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+/* Scout-Report */
+.scout{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--panel)}
+.scout .sh{display:flex;gap:10px;align-items:center;justify-content:space-between;background:linear-gradient(90deg,rgba(77,163,255,.18),transparent);padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.scout .sh b{font:700 18px/1 var(--disp);letter-spacing:.6px;text-transform:uppercase}
+.scout .sb{padding:12px 14px}
+.pm{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.pm{grid-template-columns:1fr}}
+.pm ul{list-style:none;margin:0;padding:0}
+.pm li{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+.ic{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;line-height:1;margin-top:1px}
+.ic.p{background:rgba(61,220,151,.16);color:var(--green);border:1px solid var(--green)}
+.ic.m{background:rgba(255,100,115,.14);color:var(--red);border:1px solid var(--red)}
+.fazit{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.srcs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.src{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-width:92px}
+.src .l{font-size:10.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px}
+.src .v{font:700 22px/1.1 var(--disp)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:13px}
+.kv dt{color:var(--mut)} .kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+/* Modell */
+.wbar{display:flex;height:38px;border-radius:9px;overflow:hidden;gap:2px;margin:8px 0}
+.wbar div{display:grid;place-items:center;font:700 15px/1 var(--disp);letter-spacing:.4px;color:#0a0d13;white-space:nowrap;overflow:hidden}
+.ladder td{vertical-align:top}
+.ladder .lv{font:700 20px/1 var(--disp);color:var(--mut)}
+.anchor{font-weight:600}
+.anchor small{color:var(--mut);font-weight:400}
+.free{color:var(--dim);font-style:italic}
+.sug{border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;background:var(--panel);margin-bottom:10px}
+.sug.strong{border-color:rgba(77,163,255,.55)}
+.sug .h{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.sug .h .g{font-weight:650;cursor:pointer}
+.sug .h .g:hover{text-decoration:underline}
+.vs{font:700 22px/1 var(--disp);white-space:nowrap}
+.vs .a{color:var(--gold)} .vs .b{color:var(--blue)}
+/* Profil */
+.pitem{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.pitem:first-of-type{border-top:0}
+.pbar{height:8px;background:var(--panel3);border-radius:4px;overflow:hidden}
+.pbar i{display:block;height:8px;border-radius:4px}
+.delta{font-size:11px;font-weight:700;margin-left:4px}
+.ins{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+.ins:first-child{border-top:0}
+.ins .num{font:700 24px/1 var(--disp);min-width:62px;text-align:right}
+.log{max-height:300px;overflow:auto}
+.log div{padding:6px 0;border-top:1px solid var(--line);font-size:12.5px}
+.log div:first-child{border-top:0}
+.pos{color:var(--green)} .neg{color:var(--red)} .mut{color:var(--mut)}
+svg text{fill:var(--mut);font-size:11px}
+svg text.lbl{fill:var(--ink);font-size:11.5px}
+#tip{position:fixed;pointer-events:none;background:#05070b;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;font-size:12.5px;display:none;z-index:50;max-width:260px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--panel3);border:1px solid var(--blue);border-radius:10px;padding:10px 16px;z-index:60;display:none;max-width:min(92vw,640px);box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.note{background:var(--panel2);border:1px dashed var(--line2);border-radius:var(--r);padding:9px 12px;font-size:12.5px;color:var(--mut)}
+.note b{color:var(--ink)}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line2);border-radius:var(--r);max-width:680px;padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog li{margin:6px 0}
+</style>
+<style>
+a.gname{color:var(--ink);font-weight:650;white-space:nowrap}
+a.gname:hover{color:var(--blue);text-decoration:none}
+a.gname .ext{font-size:11px;color:var(--dim);margin-left:4px}
+a.gname:hover .ext{color:var(--blue)}
+.links{display:flex;gap:6px;flex-wrap:wrap}
+.links a{border:1px solid var(--line2);border-radius:7px;padding:4px 9px;font-size:12.5px;background:var(--panel2);color:var(--ink)}
+.links a:hover{border-color:var(--blue);text-decoration:none}
+.form{display:grid;grid-template-columns:170px minmax(0,1fr);gap:10px 14px;align-items:center;max-width:760px}
+.form label{color:var(--mut);font-size:13px}
+.form input[type=text],.form input[type=number]{background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:6px 10px;width:100%}
+.form .row5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.form .row5 div{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--mut)}
+@media(max-width:640px){.form{grid-template-columns:1fr}.form .row5{grid-template-columns:repeat(3,1fr)}}
+.banner{margin:12px 0 0;padding:9px 12px;border-radius:var(--r);border:1px solid var(--gold);color:var(--gold);background:rgba(246,185,59,.08);font-size:13px}
+.busy{opacity:.6;pointer-events:none}
+.loading{padding:60px 0;text-align:center;color:var(--mut)}
+.edit{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 12px;align-items:center;font-size:13px}
+.edit label{color:var(--mut)}
+.edit input{background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:5px 9px;width:100%}
+.pager{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="logo">Game <b>Ranking</b></div>
+    <a class="btn sm" id="lecLink" href="/" style="display:none">← LEC</a>
+    <div class="meta"><span id="save">lädt …</span> · Steam-Daten vom <span id="stand">–</span>
+      <button class="btn sm gold" data-act="tab" data-v="neu">+ Spiel</button>
+      <button class="btn sm" data-act="info">So funktioniert's</button>
+    </div>
+  </header>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+  <div id="banner"></div>
+  <main id="main"><div class="loading">Lade deine Spiele …</div></main>
+</div>
+<div id="tip"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="dlg"></dialog>
+
+<script>
+/* ============================ KONFIGURATION ============================ */
+const CFG = {
+ meta:{besitzer:'Chris', koopPartner:'Ramona'},
+ modell:{
+  skala:20,
+  kategorien:[
+   {k:'f',name:'Fun',kurz:'Fun',gewicht:30,wer:'chris',frage:'Wie viel Spaß hatte ich wirklich? Bauchgefühl, nur von dir.'},
+   {k:'g',name:'Gameplay',kurz:'Game',gewicht:30,wer:'beide',frage:'Wie gut sind Kernschleife, Mechanik und Tiefe, gemessen am Genre?'},
+   {k:'p',name:'Präsentation',kurz:'Präs',gewicht:15,wer:'beide',frage:'Grafik, Sound, Musik und Inszenierung aus heutiger Sicht, gemessen am Genre.'},
+   {k:'w',name:'Welt & Story',kurz:'Welt',gewicht:15,wer:'beide',frage:'Wie sehr ziehen mich Geschichte, Welt und Figuren hinein? Auch Stats und Karriere zählen.'},
+   {k:'x',name:'Feinschliff',kurz:'Fein',gewicht:10,wer:'beide',frage:'Bedienung, Technik, Komfort und Eigenständigkeit.'}
+  ],
+  finished:{max:5,schritt:0.5,text:'Kommt auf die Basis obendrauf. Vergibt nur Chris.'},
+  schwellen:{hinweis:4,leicht:2},
+  stufen:[{ab:95,k:'S'},{ab:85,k:'A'},{ab:75,k:'B'},{ab:60,k:'C'},{ab:0,k:'D'}],
+  koop:{gewichte:{koopFun:50,koopDesign:30,gameplay:20},regel:'Nur Online-Koop zählt. Koop-Fun vergeben Chris und Ramona gemeinsam.'},
+  ankerStufen:[5,10,15,20], ankerToleranz:2
+ },
+ genres:{
+  rpg:{name:'RPG',auslegung:{f:'Bauchgefühl über den ganzen Durchgang.',g:'Kampfsystem, Charakterentwicklung, Quest-Design, Loot.',p:'Inszenierung, Vertonung, Art Direction.',w:'Erzählung, Begleiter, Entscheidungen, Glaubwürdigkeit der Welt.',x:'Menüs, Komfort, Technik, eigene Ideen.'}},
+  act:{name:'Action',auslegung:{f:'Spaß pro Session.',g:'Spielgefühl, Trefferwirkung, Fortschritt.',p:'Wucht von Bild und Ton.',w:'Setting, Atmosphäre, Inszenierung der Geschichte.',x:'Technik, Steuerung, Matchmaking, Komfort.'}},
+  str:{name:'Strategie & Taktik',auslegung:{f:'Der „noch ein Run / noch eine Runde“-Faktor.',g:'Taktische Tiefe, Build-Vielfalt, Kernschleife.',p:'Lesbarkeit, Stil, Sound.',w:'Thema, Atmosphäre, Kampagne oder Lore; bei Grand Strategy die Geschichten, die entstehen.',x:'Bedienung, Tempo, Balance, eigene Ideen.'}},
+  man:{name:'Manager & Simulation',auslegung:{f:'Der „nur noch eine Saison“-Faktor.',g:'Systemtiefe, Scouting, Wirtschaft, Entscheidungen mit Folgen.',p:'Lesbarkeit, Darstellung von Spieltag oder Karte, Sound.',w:'Die Geschichte, die die eigene Karriere oder Stadt schreibt, und wie glaubwürdig die Welt simuliert ist.',x:'Menüführung, Tempo, Tabellen und Filter, Technik.'}},
+  spo:{name:'Sport & Racing',auslegung:{f:'Spaß pro Saison oder Rennen.',g:'Fahr- bzw. Spielgefühl, Karrieremodus, Tiefe.',p:'Grafik, Lizenzen, Atmosphäre im Stadion oder auf der Strecke.',w:'Karriere- und Story-Modi, Ligen, Sog über die Saison.',x:'Technik, Menüs, Fairness (Mikrotransaktionen), Komfort.'}},
+  adv:{name:'Adventure & Story',auslegung:{f:'Wie sehr hat es dich gepackt?',g:'Rätsel, Entscheidungen, Erkundung, Mechaniken.',p:'Inszenierung, Vertonung, Art Direction.',w:'Geschichte, Figuren, Entscheidungen.',x:'Tempo, Bedienung, Technik.'}}
+ },
+ profilStart:{
+  vorlieben:[
+   {k:'begleiter',name:'Story-RPG mit Party und guten Begleitern',gewicht:14},
+   {k:'rundentaktik',name:'Taktische Rundenkämpfe',gewicht:12},
+   {k:'manager',name:'Manager: scouten, entwickeln, günstig kaufen, teuer verkaufen',gewicht:14},
+   {k:'builds',name:'Charakterentwicklung und Build-Vielfalt',gewicht:8},
+   {k:'direktkampf',name:'Direktes Kampfsystem im Action-RPG',gewicht:8},
+   {k:'stats',name:'Stats und Tabellen',gewicht:6}],
+  dealbreaker:[
+   {k:'novoice',name:'Viel Text ohne Sprachausgabe',gewicht:12},
+   {k:'emptyworld',name:'Leere Open World',gewicht:10},
+   {k:'pixel',name:'Pixel-Optik oder zu niedlicher Look',gewicht:12},
+   {k:'rhythmus',name:'Rhythmus-Spiele',gewicht:20},
+   {k:'pvp',name:'PvP gegen Menschen',gewicht:18},
+   {k:'lang',name:'Sehr lange RPGs (Ermüdung ab 60–70 h)',gewicht:8},
+   {k:'sandbox',name:'Sandbox ohne roten Faden',gewicht:10},
+   {k:'crunch',name:'System-Crunch, der die Story begräbt',gewicht:8}],
+  fit:{basis:55,steamSchwelle:70,steamAbzug:10},
+  lernregeln:[
+   {kat:'p',merkmal:'pixel',richtung:-1,text:'Präsentation bei Pixel- oder niedlicher Optik'},
+   {kat:'w',merkmal:'begleiter',richtung:1,text:'Welt & Story bei Spielen mit starken Begleitern'},
+   {kat:'g',merkmal:'rundentaktik',richtung:1,text:'Gameplay bei Rundentaktik'},
+   {kat:'g',merkmal:'direktkampf',richtung:1,text:'Gameplay bei direktem Kampfsystem'},
+   {kat:'g',merkmal:'sandbox',richtung:-1,text:'Gameplay bei Sandbox ohne roten Faden'},
+   {kat:'w',merkmal:'novoice',richtung:-1,text:'Welt & Story ohne Sprachausgabe'}],
+  gelernt:{}
+ }
+};
+const MERKMALE=[...CFG.profilStart.vorlieben,...CFG.profilStart.dealbreaker].map(x=>x.k);
+
+/* ============================ ZUSTAND ============================ */
+let D={spiele:[], profil:JSON.parse(JSON.stringify(CFG.profilStart)), log:[], stand:'–', version:''};
+let DB=null, SAMPLE=null, READONLY=false, SERVER=false;
+const BASE=location.pathname.startsWith('/game-ranking')?'/game-ranking/':'';
+/* Server-Fassung (LEC, /game-ranking): derselbe Speicher-Aufbau wie in Claude, nur über /api/ranking/db. */
+function serverDb(){
+  const call=async body=>{const r=await fetch('/api/ranking/db',{method:'POST',headers:{'content-type':'application/json'},credentials:'same-origin',body:JSON.stringify(body)});
+    if(r.status===401){location.href='/login?next='+encodeURIComponent(location.pathname);throw {code:'unauthenticated',message:'nicht angemeldet'};}
+    const j=await r.json().catch(()=>({}));if(!r.ok)throw {code:r.status===400?'invalid_argument':'unavailable',message:j.error||('HTTP '+r.status)};return j;};
+  const snap=d=>({id:d.id,exists:true,data:()=>d.data});
+  const doc=path=>({id:path.split('/').pop(),path,
+    async get(){const j=await call({op:'get',path});return j.doc?snap(j.doc):{id:path.split('/').pop(),exists:false,data:()=>undefined};},
+    set:data=>call({op:'set',path,data}).then(()=>{}),update:data=>call({op:'update',path,data}).then(()=>{}),delete:()=>call({op:'delete',path}).then(()=>{})});
+  const coll=(path,o={})=>({path,doc:id=>doc(path+'/'+(id||Math.random().toString(36).slice(2))),limit:n=>coll(path,Object.assign({},o,{limit:n})),orderBy:(f,d)=>coll(path,Object.assign({},o,{orderBy:f,dir:d})),
+    async get(){const j=await call(Object.assign({op:'list',path},o));const docs=j.docs.map(snap);return {docs,size:docs.length,empty:!docs.length};}});
+  return {doc,collection:p=>coll(p)};}
+const state={tab:'ranking', game:null, genre:'all', status:'aktiv', suche:'', sort:{k:'total',dir:-1}, inbox:'stark', kalGenre:'rpg',
+  steamSort:{k:'pct',dir:-1}, edit:null, page:0, busy:{}};
+
+/* ============================ RECHNEN ============================ */
+const CATS=()=>CFG.modell.kategorien, CL_CATS=()=>CATS().filter(c=>c.wer!=='chris'), cat=k=>CATS().find(c=>c.k===k);
+const game=id=>D.spiele.find(g=>g.id===id);
+const aktiv=()=>D.spiele.filter(g=>!g.archiv);
+const gname=g=>g.serie?`${g.serie.name} (${g.serie.version})`:g.name;
+const prov=g=>g.chris.f==null;
+const hasCl=g=>!!(g.claude&&g.claude.p);
+function basis(g){let s=0,w=0;for(const c of CATS()){const v=g.chris[c.k];if(v==null)continue;s+=c.gewicht*v/CFG.modell.skala;w+=c.gewicht;}return w?s/w*100:0;}
+const total=g=>basis(g)+(prov(g)?0:(g.finished||0));
+const pct=s=>s&&(s.positiv+s.negativ)?s.positiv/(s.positiv+s.negativ)*100:null;
+const nrev=s=>s?(s.positiv||0)+(s.negativ||0):null;
+const stufe=t=>CFG.modell.stufen.find(s=>t>=s.ab).k;
+function fit(o){const P=D.profil;let v=P.fit.basis;const plus=[],minus=[];const m=o.merkmale||[];
+  for(const x of P.vorlieben)if(m.includes(x.k)){v+=x.gewicht;plus.push(x);}
+  for(const x of P.dealbreaker)if(m.includes(x.k)){v-=x.gewicht;minus.push(x);}
+  const p=pct(o.steam);let steamWarn=false;if(p!=null&&nrev(o.steam)>=20&&p<P.fit.steamSchwelle){v-=P.fit.steamAbzug;steamWarn=true;}
+  return {v:Math.max(0,Math.min(100,Math.round(v))),plus,minus,steamWarn};}
+const diff=(g,k)=>(g.chris[k]??0)-g.claude[k].wert;
+function status(g,k){if(!hasCl(g)||g.chris[k]==null)return 'keiner';const e=(g.ent||{})[k];if(e)return e;const d=Math.abs(diff(g,k));
+  return d>=CFG.modell.schwellen.hinweis?'stark':d>=CFG.modell.schwellen.leicht?'offen':'einig';}
+const isOpen=s=>s==='stark'||s==='offen';
+function offene(){const o=[];for(const g of aktiv())if(hasCl(g))for(const c of CL_CATS()){const s=status(g,c.k);if(s!=='keiner')o.push({g,k:c.k,s,d:diff(g,c.k)});}return o;}
+function compute(){const A=aktiv();
+  const done=A.filter(g=>!prov(g)).sort((a,b)=>total(b)-total(a)||b.chris.f-a.chris.f||(b.chris.g??0)-(a.chris.g??0));
+  done.forEach((g,i)=>g._rank=i+1);
+  for(const k in CFG.genres)done.filter(g=>g.genre===k).forEach((g,i,arr)=>{g._gr=i+1;g._gn=arr.length;});
+  done.filter(g=>g.steam&&nrev(g.steam)).sort((a,b)=>pct(b.steam)-pct(a.steam)).forEach((g,i)=>g._crank=i+1);
+  done.filter(g=>g.steam&&nrev(g.steam)).forEach((g,i)=>g._srank=i+1);
+  for(const g of D.spiele)if(g.archiv||prov(g)){g._rank=null;g._gr=null;g._crank=null;g._srank=null;}
+  return done.concat(A.filter(prov).sort((a,b)=>basis(b)-basis(a)));}
+function anker(genre,k){const tol=CFG.modell.ankerToleranz;
+  return CFG.modell.ankerStufen.map(lv=>{const c=aktiv().filter(g=>g.genre===genre&&g.chris[k]!=null&&Math.abs(g.chris[k]-lv)<=tol)
+   .sort((a,b)=>Math.abs(a.chris[k]-lv)-Math.abs(b.chris[k]-lv)||(prov(a)-prov(b))||(nrev(b.steam)||0)-(nrev(a.steam)||0));
+   return {lv,g:c[0]||null,mehr:c.length-1};});}
+function vergleich(g,k){const cl=g.claude[k].wert;let pool=aktiv().filter(o=>o.id!==g.id&&o.genre===g.genre&&o.chris[k]!=null),fremd=false;
+  if(pool.length<2){pool=aktiv().filter(o=>o.id!==g.id&&o.chris[k]!=null);fremd=true;}
+  pool=pool.slice().sort((a,b)=>Math.abs(a.chris[k]-cl)-Math.abs(b.chris[k]-cl)||(prov(a)-prov(b))||(nrev(b.steam)||0)-(nrev(a.steam)||0));
+  return pool[0]?{g:pool[0],v:pool[0].chris[k],fremd}:null;}
+function nachbarn(g,k){if(!hasCl(g))return[];const cl=g.claude[k].wert;const pool=aktiv().filter(o=>o.id!==g.id&&o.genre===g.genre&&o.chris[k]!=null&&!prov(o));
+  const lo=pool.filter(o=>o.chris[k]<=cl).sort((a,b)=>b.chris[k]-a.chris[k]||(nrev(b.steam)||0)-(nrev(a.steam)||0))[0],
+        hi=pool.filter(o=>o.chris[k]>cl).sort((a,b)=>a.chris[k]-b.chris[k]||(nrev(b.steam)||0)-(nrev(a.steam)||0))[0];
+  return [lo,hi].filter(Boolean).map(o=>`${gname(o)} ${o.chris[k]}`);}
+function hinweisText(g,k){const ch=g.chris[k],cl=g.claude[k].wert,v=vergleich(g,k),c=cat(k).name;
+  const cmp=v?` Bei ${gname(v.g)} hast du für ${c} ${v.v} gegeben${v.fremd?' (anderes Genre)':''}.`:'';
+  return ch<cl?`Überleg mal: ${g.claude[k].warum}.${cmp} Willst du wirklich nur ${ch}? Ich hätte ${cl} gegeben.`
+             :`Überleg mal: ${g.claude[k].warum}.${cmp} Willst du wirklich ${ch} geben? Ich hätte ${cl} gegeben.`;}
+function koopScore(g){const k=g.koop;if(!k||k.modus!=='online')return null;const w=CFG.modell.koop.gewichte,sk=CFG.modell.skala;const gp=g.chris.g??0,ds=k.design??0;
+  if(k.fun==null){const ws=w.koopDesign+w.gameplay;return {prov:true,v:(w.koopDesign*ds/sk+w.gameplay*gp/sk)/ws*100};}
+  return {prov:false,v:w.koopFun*k.fun/sk+w.koopDesign*ds/sk+w.gameplay*gp/sk};}
+const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
+function pearson(xs,ys){const n=xs.length;if(n<3)return null;const mx=mean(xs),my=mean(ys);let a=0,b=0,c=0;
+  for(let i=0;i<n;i++){a+=(xs[i]-mx)*(ys[i]-my);b+=(xs[i]-mx)**2;c+=(ys[i]-my)**2;}return b&&c?a/Math.sqrt(b*c):null;}
+
+/* ============================ SPEICHERN ============================ */
+const wq=new Map();
+function setSave(t){const el=$('#save');if(el)el.textContent=t;}
+function persist(id,patch){
+  if(READONLY||!DB){toastOnce('Nur Ansicht: Änderungen werden hier nicht gespeichert.');return Promise.resolve();}
+  setSave('speichert …');
+  const p=(wq.get(id)||Promise.resolve()).then(()=>withRetry(()=>DB.doc('spiele/'+id).update(patch)))
+    .then(()=>setSave('gespeichert'),e=>{setSave('Fehler beim Speichern');toast('Speichern fehlgeschlagen: '+esc(e&&e.message||e));});
+  wq.set(id,p);return p;}
+let profT=null;
+function persistProfil(){if(READONLY||!DB)return;clearTimeout(profT);profT=setTimeout(()=>{setSave('speichert …');
+  withRetry(()=>DB.doc('meta/profil').set(JSON.parse(JSON.stringify(D.profil)))).then(()=>setSave('gespeichert'),()=>setSave('Fehler beim Speichern'));},600);}
+async function withRetry(fn){for(let i=0;i<5;i++){try{return await fn();}catch(e){const c=e&&e.code;
+  if((c==='resource_exhausted'||c==='unavailable')&&i<4){await sleep(1500*(i+1)+Math.random()*500);continue;}throw e;}}}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function logEntry(e){e.ts=Date.now();D.log.unshift(e);if(READONLY||!DB)return;withRetry(()=>DB.collection('log').doc('l'+e.ts).set(e)).catch(()=>{});}
+
+/* ============================ LERNEN ============================ */
+function lerne(g,k,aktion,dVorher){const key=g.id+'.'+k;const texte=[];const G=D.profil.gelernt||(D.profil.gelernt={});
+  const alle=[...D.profil.vorlieben,...D.profil.dealbreaker];
+  for(const u of (G[key]||[])){const it=alle.find(x=>x.k===u.k);if(it)it.gewicht-=u.delta;}
+  G[key]=[];
+  for(const r of D.profil.lernregeln){if(r.kat!==k||!(g.merkmale||[]).includes(r.merkmal))continue;if(Math.sign(dVorher)!==r.richtung)continue;
+    const item=alle.find(x=>x.k===r.merkmal);if(!item)continue;
+    const bleibt=aktion!=='übernommen'&&Math.sign(diff(g,k))===r.richtung;const delta=bleibt?1:-1;
+    item.gewicht=Math.max(0,item.gewicht+delta);G[key].push({k:item.k,delta});
+    texte.push(`${r.text}: Gewicht „${item.name}“ ${delta>0?'+1 (bestätigt)':'−1 (abgeschwächt)'}`);}
+  if(!G[key].length)delete G[key];
+  persistProfil();return texte;}
+function entscheide(id,k,aktion,neu){const g=game(id),alt=g.chris[k],cl=g.claude[k].wert,dV=alt-cl;
+  if(aktion==='übernommen')g.chris[k]=cl;if(aktion==='angepasst'){g.chris[k]=neu;if(neu===cl)aktion='übernommen';}
+  g.ent=g.ent||{};g.ent[k]=aktion;const gel=lerne(g,k,aktion,dV);
+  persist(id,{chris:{[k]:g.chris[k]},ent:{[k]:aktion}});
+  logEntry({id,k,aktion,alt,neu:g.chris[k],cl,gel});
+  const txt={übernommen:`Vorschlag übernommen: ${cat(k).name} ${alt} → ${g.chris[k]}`,behalten:`Dein Wert bleibt: ${cat(k).name} ${alt}`,angepasst:`Angepasst: ${cat(k).name} ${alt} → ${g.chris[k]}`}[aktion];
+  toast(`<b>${esc(gname(g))}</b> · ${txt}${gel.length?`<br><span class="small">Profil lernt: ${esc(gel.join(' · '))}</span>`:''}`);
+  state.edit=null;render();}
+function setzeWert(id,k,neu){const g=game(id);const alt=g.chris[k];if(neu===alt)return;
+  if(hasCl(g)){entscheide(id,k,'angepasst',neu);return;}
+  g.chris[k]=neu;persist(id,{chris:{[k]:neu}});logEntry({id,k,aktion:'geändert',alt,neu,cl:null,gel:[]});render();}
+
+/* ============================ CLAUDE-VORSCHLÄGE ============================ */
+function ankerText(g){const out=[];for(const c of CL_CATS()){const pool=aktiv().filter(o=>o.id!==g.id&&o.genre===g.genre&&o.chris[c.k]!=null&&!prov(o))
+    .sort((a,b)=>b.chris[c.k]-a.chris[c.k]);if(!pool.length)continue;const pick=[];const n=Math.min(7,pool.length);
+    for(let i=0;i<n;i++)pick.push(pool[Math.round(i*(pool.length-1)/Math.max(1,n-1))]);
+    out.push(`${c.name}: `+[...new Set(pick)].map(o=>`${o.name} ${o.chris[c.k]}`).join(', '));}return out.join('\n');}
+function promptFor(g){const G=CFG.genres[g.genre],s=g.steam,p=pct(s);
+  return `Du bist Claude und hilfst Chris, seine persönliche Spiele-Rangliste zu kalibrieren. Antworte NUR mit JSON, ohne Text davor oder danach.
+
+Spiel: ${g.name}${g.testjahr?` (gespielt/getestet ${g.testjahr})`:''}
+Genre in Chris' Liste: ${G.name}
+Tags: ${(g.tags||[]).concat(s&&s.steamTags||[]).slice(0,12).join(', ')||'–'}
+Steam: ${s&&nrev(s)?`${Math.round(p)} % positiv bei ${nrev(s)} Reviews${s.reviewBasis==='en'?' (englische Reviews)':''}, Release ${s.release||'?'}${s.earlyAccess?', Early Access':''}`:'keine Steam-Daten'}${s&&s.metacritic?`, ${s.metacritic.quelle==='OpenCritic'?'OpenCritic':'Metacritic'} ${s.metacritic.wert}`:''}
+
+Kategorien (je 0–20 Punkte, im Genre ausgelegt):
+- p Präsentation: ${G.auslegung.p} Aus heutiger Sicht.
+- w Welt & Story: ${G.auslegung.w}
+- g Gameplay: ${G.auslegung.g}
+- x Feinschliff: ${G.auslegung.x}
+
+So wertet Chris andere Spiele im selben Genre (zur Kalibrierung seiner Skala):
+${ankerText(g)||'noch keine Vergleichsspiele'}
+
+Chris mag: ${D.profil.vorlieben.map(x=>x.name).join('; ')}.
+Chris mag nicht: ${D.profil.dealbreaker.map(x=>x.name).join('; ')}.
+
+Aufgabe: Schlage für p, w, g, x je einen Wert vor, der dem Konsens aus Kritiken und Steam-Reviews entspricht, eingeordnet in Chris' Skala im Genre (nicht in Chris' Geschmack). Begründe jeden Wert in einem kurzen deutschen Satz ohne Punkt am Ende. Schreibe dazu einen Scout-Report: 2–4 Stärken und 2–4 Schwächen als kurze Stichpunkte (max. 8 Wörter) und ein Fazit in 1–2 Sätzen, das Chris direkt mit „du“ anspricht und sagt, wie gut das Spiel zu seinem Profil passt. Wähle aus dieser Liste die Merkmale, die klar zutreffen: ${MERKMALE.join(', ')}. Wenn du das Spiel nicht sicher kennst, setze "unsicher": true und stütze dich nur auf die Steam-Daten.
+
+Format:
+{"p":{"wert":0,"warum":""},"w":{"wert":0,"warum":""},"g":{"wert":0,"warum":""},"x":{"wert":0,"warum":""},"plus":[""],"minus":[""],"fazit":"","merkmale":[""],"unsicher":false}`;}
+function clampInt(v){v=Math.round(Number(v));return Number.isFinite(v)?Math.max(0,Math.min(20,v)):null;}
+const txt=(v,n)=>typeof v==='string'?v.trim().replace(/\.$/,'').slice(0,n):'';
+async function holeVorschlag(id,still){const g=game(id);if(!SAMPLE){toast('Claude-Vorschläge sind in dieser Ansicht nicht verfügbar.');return false;}
+  state.busy[id]=true;if(!still)render();
+  try{const r=await SAMPLE.json(promptFor(g),{modelTier:'default'});
+    const cl={};for(const k of ['p','w','g','x']){const w=clampInt(r&&r[k]&&r[k].wert);if(w==null)throw new Error('Antwort ohne Wert für '+k);cl[k]={wert:w,warum:txt(r[k].warum,220)||'ohne Begründung'};}
+    const report={basis:r.unsicher?'unsicher':'claude',quellen:`Claude-Wissen und Steam-Zahlen vom ${g.steam?g.steam.stand:D.stand}`,
+      plus:(Array.isArray(r.plus)?r.plus:[]).map(x=>txt(x,90)).filter(Boolean).slice(0,4),minus:(Array.isArray(r.minus)?r.minus:[]).map(x=>txt(x,90)).filter(Boolean).slice(0,4),
+      fazit:typeof r.fazit==='string'?r.fazit.trim().slice(0,400):''};
+    const mk=[...new Set([...(g.merkmale||[]),...(Array.isArray(r.merkmale)?r.merkmale:[]).filter(x=>MERKMALE.includes(x))])];
+    g.claude=cl;g.report=report;g.merkmale=mk;g.claudeQuelle='Claude in der App, '+new Date().toLocaleDateString('de-DE');g.ent={};
+    await persist(id,{claude:cl,report,merkmale:mk,claudeQuelle:g.claudeQuelle,ent:{p:null,w:null,g:null,x:null}});
+    return true;
+  }catch(e){if(e&&e.code==='not_granted'){SAMPLE=null;toast('Claude-Vorschläge wurden nicht freigegeben.');}
+    else if(e&&e.code==='rate_limited')toast('Claude ist gerade ausgelastet, bitte gleich nochmal.');
+    else toast(`<b>${esc(g.name)}</b>: kein Vorschlag (${esc(e&&e.message||'Fehler')})`);return false;}
+  finally{delete state.busy[id];if(!still)render();}}
+async function holeMehrere(list){let ok=0;state.busy._bulk=`0 / ${list.length}`;render();
+  for(const [i,g] of list.entries()){state.busy._bulk=`${i+1} / ${list.length}: ${g.name}`;render();const r=await holeVorschlag(g.id,true);if(!r)break;ok++;}
+  delete state.busy._bulk;render();toast(`${ok} Vorschläge von Claude geholt`);}
+
+/* ============================ HELFER ============================ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f1=x=>Number(x||0).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1});
+const f0=x=>Math.round(x).toLocaleString('de-DE');
+const fi=x=>Number(x||0).toLocaleString('de-DE');
+const sg=(x,d=1)=>(x>0.049?'+':x<-0.049?'−':'±')+Math.abs(x).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const heat=(v,rgb='246,185,59')=>v==null?'transparent':`rgba(${rgb},${(0.05+Math.pow(v/20,2.2)*0.5).toFixed(2)})`;
+const CATCOL={f:'#f6b93b',g:'#3ddc97',p:'#4da3ff',w:'#b58cff',x:'#8a96ad'};
+let toastT;function toast(h){const t=$('#toast');t.innerHTML=h;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',4600);}
+const shown=new Set();function toastOnce(h){if(shown.has(h))return;shown.add(h);toast(h);}
+const steamUrl=g=>g.steam&&g.steam.appid?`https://store.steampowered.com/app/${Number(g.steam.appid)}/`:null;
+const q=s=>encodeURIComponent(s);
+function nameLink(g){const u=steamUrl(g);return u?`<a class="gname" href="${u}" target="_blank" rel="noopener" title="Steam-Seite öffnen">${esc(gname(g))}<span class="ext">↗</span></a>`:`<span class="title">${esc(gname(g))}</span>`;}
+function tierBadge(g){return prov(g)?'<span class="tier q" title="vorläufig">?</span>':`<span class="tier ${stufe(total(g))}">${stufe(total(g))}</span>`;}
+function tags(g){let t='';
+  if(g.archiv)t+='<span class="tag">Archiv</span>';
+  if(g.doppelt&&!g.archiv)t+='<span class="tag warn">Doppelt?</span>';
+  if(g.serie)t+=`<span class="tag">Serie · ${esc(g.serie.version)}</span>`;
+  if(g.pruefen)t+='<span class="tag warn">Werte prüfen</span>';
+  if(prov(g)&&!g.archiv)t+='<span class="tag warn">vorläufig · Fun fehlt</span>';
+  if(g.steam&&g.steam.earlyAccess)t+='<span class="tag">Early Access</span>';
+  if(g.koop&&g.koop.modus==='online')t+='<span class="tag koop">Koop online</span>';
+  if(g.plattform)t+=`<span class="tag">${esc(g.plattform)}</span>`;
+  return t?`<div class="tags">${t}</div>`:'';}
+function divbar(d,max){const w=Math.min(50,Math.abs(d)/max*50);return `<span class="divbar"><i class="${d<0?'neg':''}" style="${d<0?'right:50%':'left:50%'};width:${w}%;background:${d<0?'var(--red)':'var(--green)'}"></i></span>`;}
+function fitCell(o){const f=fit(o);return `<span class="fit" title="Passt zu Chris: ${f.v} von 100"><i><b style="width:${f.v}%;background:${f.v>=70?'var(--green)':f.v>=50?'var(--gold)':'var(--red)'}"></b></i>${f.v}</span>`;}
+function chips(id,label,opts,cur,act){return `<div class="chips" id="${id}"><span class="l">${label}</span>${opts.map(([v,t])=>`<button class="chip" aria-pressed="${v===cur}" data-act="${act}" data-v="${v}">${t}</button>`).join('')}</div>`;}
+function stBadge(s){return {stark:'<span class="st stark">Starke Abweichung</span>',offen:'<span class="st offen">Abweichung offen</span>',einig:'<span class="st">einig</span>',keiner:'<span class="st">noch kein Vorschlag</span>',
+  'übernommen':'<span class="st ok">übernommen</span>',behalten:'<span class="st keep">behalten</span>',angepasst:'<span class="st keep">angepasst</span>'}[s]||'';}
+const revLabel=s=>s&&s.reviewBasis==='en'?' (englisch)':'';
+function genreSelect(attr,cur){return `<select ${attr}>${Object.entries(CFG.genres).map(([k,v])=>`<option value="${k}" ${k===cur?'selected':''}>${esc(v.name)}</option>`).join('')}</select>`;}
+function slug(n){return n.normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,50)||'spiel';}
+const parseAppId=v=>{const m=String(v||'').match(/app\/(\d+)/)||String(v||'').trim().match(/^(\d{2,9})$/);return m?Number(m[1]):null;};
+
+/* ============================ TABS ============================ */
+const TABS=[['ranking','Ranking'],['detail','Spiel-Report'],['kalib','Kalibrierung & Vorschläge'],['profil','Dein Profil'],['koop','Koop'],['steam','Steam & Community'],['neu','+ Spiel']];
+function renderTabs(){const n=offene().filter(o=>o.s==='stark').length;
+  $('#tabs').innerHTML=TABS.map(([k,t])=>`<button role="tab" id="tab-${k}" aria-selected="${state.tab===k}" data-act="tab" data-v="${k}">${t}${k==='kalib'&&n?`<span class="cnt" title="Vorschläge mit starker Abweichung">${n}</span>`:''}</button>`).join('');}
+function go(tab,id){state.tab=tab;if(id)state.game=id;render();window.scrollTo({top:0});}
+
+/* ============================ RANKING ============================ */
+function renderRanking(){const list=compute();const done=list.filter(g=>!prov(g));const off=offene();
+  const stark=off.filter(o=>o.s==='stark').length,offen=off.filter(o=>isOpen(o.s)).length;
+  const withS=done.filter(g=>g.steam&&nrev(g.steam)>=50);const dv=withS.map(g=>({g,d:total(g)-pct(g.steam)})).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d))[0];
+  const kp=[['Spiele im Ranking',done.length,`${list.length-done.length} vorläufig ohne Fun`],
+    ['Ø Gesamt',f1(mean(done.map(total))),`Ø Fun ${f1(mean(done.map(g=>g.chris.f)))} von 20`],
+    ['Offene Vorschläge',offen,`davon ${stark} mit starker Abweichung`],
+    ['Claude-Vorschläge',aktiv().filter(hasCl).length,`von ${aktiv().length} Spielen`],
+    ['Größte Abweichung',dv?sg(dv.d):'–',dv?`${gname(dv.g)} gegen Steam`:'']];
+  const pod=done.slice(0,3).map((g,i)=>`<button class="pod p${i+1}" data-act="open" data-id="${esc(g.id)}"><div class="n">${i+1}</div><div><div class="t">${esc(gname(g))}</div><div class="m">${esc(CFG.genres[g.genre].name)} · Fun ${g.chris.f} · Bonus ${f1(g.finished)}</div></div><div class="sc">${f1(total(g))}<small>Basis ${f1(basis(g))}</small></div></button>`).join('');
+  const nd=D.spiele.filter(g=>g.doppelt&&!g.archiv).length, na=D.spiele.filter(g=>g.archiv).length;
+  $('#main').innerHTML=`
+  <div class="kpis">${kp.map(k=>`<div class="kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}</div><div class="s">${esc(k[2])}</div></div>`).join('')}</div>
+  <div class="podium">${pod}</div>
+  <div class="controls">
+    ${chips('fGenre','Genre',[['all','Alle'],...Object.entries(CFG.genres).map(([k,v])=>[k,v.name])],state.genre,'genre')}
+    ${chips('fStatus','Status',[['aktiv','Alle'],['rank','Gerankt'],['prov','Vorläufig'],['hint','Mit Hinweis'],['koop','Online-Koop'],...(nd?[['doppelt',`Doppelt (${nd})`]]:[]),['archiv',`Archiv (${na})`]],state.status,'status')}
+    <input type="search" id="suche" placeholder="Spiel suchen" aria-label="Spiel suchen" value="${esc(state.suche)}">
+  </div>
+  <div class="scroll"><table id="rtbl"></table></div>
+  <div class="pager" id="pager"></div>
+  <div class="legend"><span><span class="dot" style="background:var(--gold)"></span>Werte von Chris</span><span><span class="dot" style="background:var(--blue)"></span>blauer Punkt: Claude weicht um ${CFG.modell.schwellen.hinweis}+ Punkte ab</span><span>Gesamt = Basis (0–100) + Finished-Bonus (0–5)</span><span>Spielname ↗ öffnet Steam, der Rest der Zeile den Report</span></div>`;
+  renderRankTable();}
+function rankRows(){const list=state.status==='archiv'?D.spiele.filter(g=>g.archiv):compute();const qq=state.suche.trim().toLowerCase();
+  let rows=list.filter(g=>(state.genre==='all'||g.genre===state.genre)&&(!qq||gname(g).toLowerCase().includes(qq)||g.name.toLowerCase().includes(qq))&&
+    (state.status==='aktiv'||state.status==='archiv'||(state.status==='rank'&&!prov(g))||(state.status==='prov'&&prov(g))||(state.status==='koop'&&g.koop&&g.koop.modus==='online')||
+     (state.status==='doppelt'&&g.doppelt)||(state.status==='hint'&&CL_CATS().some(c=>status(g,c.k)==='stark'))));
+  const k=state.sort.k,dir=state.sort.dir;
+  const val=g=>k==='total'?(prov(g)?-1+basis(g)/1000:total(g)):k==='name'?gname(g):k==='basis'?basis(g):k==='fin'?(g.finished||0):k==='fit'?fit(g).v:k==='steam'?(pct(g.steam)??-1):k==='delta'?(prov(g)||!nrev(g.steam)?-999:total(g)-pct(g.steam)):k==='genre'?CFG.genres[g.genre].name:(g.chris[k]??-1);
+  rows.sort((a,b)=>{const x=val(a),y=val(b);return (typeof x==='string'?x.localeCompare(y,'de'):x-y)*dir||(a._rank??999)-(b._rank??999);});
+  return rows;}
+const PAGE=60;
+function renderRankTable(){const all=rankRows();const pages=Math.max(1,Math.ceil(all.length/PAGE));if(state.page>=pages)state.page=pages-1;
+  const rows=all.slice(state.page*PAGE,(state.page+1)*PAGE);
+  const th=(k,t,cls='',ti='')=>`<th class="s ${cls} ${state.sort.k===k?'on':''}" data-act="sort" data-v="${k}" title="${ti}">${t}${state.sort.k===k?(state.sort.dir<0?' ▾':' ▴'):''}</th>`;
+  const head=`<thead><tr>${th('total','Platz')}<th>Genre-Platz</th>${th('name','Spiel')}${th('genre','Genre')}<th class="c">Stufe</th>${th('total','Gesamt')}${th('basis','Basis','n')}${th('fin','Bonus','n','Finished-Bonus, nur Chris')}${CATS().map(c=>th(c.k,c.kurz,'c',`${c.name} · Gewicht ${c.gewicht} %`)).join('')}${th('fit','Passt','','Passt zu Chris, 0–100')}${th('steam','Steam','n','Anteil positiver Steam-Reviews')}${th('delta','vs. Community','','Chris-Gesamt minus Steam-%')}</tr></thead>`;
+  const body=rows.map(g=>{const t=total(g),p=pct(g.steam),d=p!=null&&!prov(g)?t-p:null;
+    return `<tr class="row ${prov(g)||g.archiv?'prov':''}" data-act="open" data-id="${esc(g.id)}" tabindex="0"><td class="rank">${g._rank??'–'}</td><td class="small">${g._gr?`${g._gr} von ${g._gn}`:'–'}</td><td>${nameLink(g)}${tags(g)}</td><td class="small">${esc(CFG.genres[g.genre].name)}</td><td class="c">${tierBadge(g)}</td>
+    <td><div class="tot">${prov(g)?'~':''}${f1(t)}</div><div class="tbar"><i style="width:${Math.min(100,t/1.05)}%"></i></div></td><td class="n">${f1(basis(g))}</td><td class="n">${prov(g)?'–':'+'+f1(g.finished)}</td>
+    ${CATS().map(c=>{const v=g.chris[c.k];const h=c.wer!=='chris'&&status(g,c.k)==='stark';return `<td class="c"><span class="cell ${h?'flag':''}" style="background:${heat(v)}" title="${c.name}${c.wer!=='chris'?(hasCl(g)?` · Claude ${g.claude[c.k].wert}`:' · noch kein Claude-Vorschlag'):' · nur Chris'}">${v??'–'}</span></td>`;}).join('')}
+    <td>${fitCell(g)}</td><td class="n">${p!=null?`${f0(p)} %`:'<span class="small">–</span>'}</td><td>${d!=null?`<div class="div">${divbar(d,45)}<span>${sg(d)}</span></div>`:'<span class="small">–</span>'}</td></tr>`;}).join('');
+  $('#rtbl').innerHTML=head+`<tbody>${body||'<tr><td colspan="16" class="small">Kein Spiel passt zum Filter.</td></tr>'}</tbody>`;
+  $('#pager').innerHTML=pages>1?`<button class="btn sm" data-act="page" data-v="-1" ${state.page===0?'disabled':''}>‹ Zurück</button><span class="small">Seite ${state.page+1} von ${pages} · ${all.length} Spiele</span><button class="btn sm" data-act="page" data-v="1" ${state.page>=pages-1?'disabled':''}>Weiter ›</button>`:`<span class="small">${all.length} Spiele</span>`;}
+
+/* ============================ SPIEL-REPORT ============================ */
+function linkList(g){const s=g.steam,id=s&&s.appid?Number(s.appid):null;const L=[];
+  if(id){L.push(['Steam',`https://store.steampowered.com/app/${id}/`],['SteamDB',`https://steamdb.info/app/${id}/`],['SteamDB Charts',`https://steamdb.info/app/${id}/charts/`],['Steam-Reviews',`https://steamcommunity.com/app/${id}/reviews/`],['ProtonDB · Steam Deck',`https://www.protondb.com/app/${id}`]);}
+  else L.push(['Steam-Suche',`https://store.steampowered.com/search/?term=${q(g.name)}`]);
+  L.push(['Metacritic',`https://www.metacritic.com/search/${q(g.name)}/`],['OpenCritic',`https://opencritic.com/search?criteria=${q(g.name)}`],['HowLongToBeat',`https://howlongtobeat.com/?q=${q(g.name)}`],['YouTube',`https://www.youtube.com/results?search_query=${q(g.name+' review')}`]);
+  return `<div class="links">${L.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t} ↗</a>`).join('')}</div>`;}
+function catRow(g,c){const k=c.k,sk=CFG.modell.skala;
+  const others=aktiv().filter(o=>o.genre===g.genre&&o.id!==g.id&&o.chris[k]!=null);
+  const ticks=others.map(o=>`<i class="o" style="left:${o.chris[k]/sk*100}%" data-tip="${esc(gname(o))}: ${o.chris[k]}"></i>`).join('');
+  if(c.wer==='chris'){const v=g.chris.f;
+    return `<div class="catrow"><div class="cathead"><div class="catname">${c.name} <small>${c.gewicht} % · nur Chris</small></div>
+      <select data-chg="fun" aria-label="Fun-Wert">${['',...Array.from({length:21},(_,i)=>20-i)].map(x=>`<option value="${x}" ${String(v??'')===String(x)?'selected':''}>${x===''?'– offen –':x}</option>`).join('')}</select>
+      <div class="track"><div class="base"></div>${ticks}<div class="fill" style="width:${(v??0)/sk*100}%"></div></div><div class="clv" style="color:var(--mut)">–<small>Claude wertet Fun nie</small></div></div>
+      <p class="why">${esc(CFG.genres[g.genre].auslegung.f)} ${v==null?'<b>Ohne Fun bleibt das Spiel vorläufig und bekommt keinen Platz.</b>':''}</p></div>`;}
+  const ch=g.chris[k],has=hasCl(g),cl=has?g.claude[k].wert:null,s=status(g,k),d=has&&ch!=null?ch-cl:0,nb=nachbarn(g,k);
+  return `<div class="catrow" id="cr-${k}"><div class="cathead"><div class="catname">${c.name} <small>${c.gewicht} % · ${stBadge(s)}</small></div>
+    <div class="step"><button data-act="step" data-k="${k}" data-v="-1" aria-label="${c.name} verringern">−</button><b>${ch??'–'}</b><button data-act="step" data-k="${k}" data-v="1" aria-label="${c.name} erhöhen">+</button></div>
+    <div class="track" title="Striche: andere Spiele im Genre"><div class="base"></div><div class="fill" style="width:${(ch??0)/sk*100}%"></div>${ticks}${has?`<i class="cl" style="left:${cl/sk*100}%" data-tip="Claude: ${cl}"></i>`:''}</div>
+    <div class="clv">${has?cl:'–'}<small>${has?`Claude · ${d===0?'gleich':sg(d,0)+' bei dir'}`:'kein Vorschlag'}</small></div></div>
+    <p class="why">${has?`<b>Claude:</b> ${esc(g.claude[k].warum)}.`:esc(CFG.genres[g.genre].auslegung[k])}${nb.length?` <b>Vergleich in deiner Liste:</b> ${esc(nb.join(' · '))}.`:''}</p>
+    ${s==='stark'?`<div class="hint"><div class="who">Claude fragt nach</div><p>${esc(hinweisText(g,k))}</p><div class="acts"><button class="btn pri sm" data-act="accept" data-id="${esc(g.id)}" data-k="${k}">${cl} übernehmen</button><button class="btn sm" data-act="keep" data-id="${esc(g.id)}" data-k="${k}">Bei ${ch} bleiben</button><span class="small">oder mit − / + anpassen</span></div></div>`
+     :s==='offen'?`<div class="acts" style="margin-top:8px"><button class="btn sm" data-act="accept" data-id="${esc(g.id)}" data-k="${k}">${cl} übernehmen</button><button class="btn sm" data-act="keep" data-id="${esc(g.id)}" data-k="${k}">Bei ${ch} bleiben</button></div>`:''}
+  </div>`;}
+function scout(g){const r=g.report,s=g.steam,p=pct(s);const mc=s?s.metacritic:g.kritik;const busy=state.busy[g.id];
+  const head=`<div class="sh"><b>Claude · Scout-Report</b>`;
+  if(!r)return `<div class="scout">${head}</div><div class="sb"><p class="sub" style="margin:0 0 10px">Für dieses Spiel gibt es noch keinen Scout-Report und keine Vorschlagswerte.</p>
+    ${SAMPLE?`<button class="btn pri" data-act="claude" data-id="${esc(g.id)}" ${busy?'disabled':''}>${busy?'Claude denkt nach …':'Vorschlag und Scout-Report von Claude holen'}</button><p class="small" style="margin:8px 0 0">Claude ordnet das Spiel anhand von Reviews, Steam-Zahlen und deinen Werten im Genre ein. Deine Werte ändert Claude nicht.</p>`:'<p class="small">Sag mir im Chat Bescheid, dann ergänze ich ihn.</p>'}
+    ${srcs(g,p,mc,s)}</div></div>`;
+  const lab={abgerufen:'Tests abgerufen','bekannte Tendenz':'bekannte Review-Tendenz',claude:'Claude-Wissen + Steam-Zahlen',unsicher:'Claude kennt das Spiel kaum'}[r.basis]||r.basis;
+  return `<div class="scout">${head}<span class="tag ${r.basis==='abgerufen'?'':'ex'}">${esc(lab)}</span></div><div class="sb">
+    <div class="pm"><div><h3 style="color:var(--green)">Stärken</h3><ul>${(r.plus||[]).map(x=>`<li><span class="ic p" aria-hidden="true">+</span><span>${esc(x)}</span></li>`).join('')}</ul></div>
+    <div><h3 style="color:var(--red)">Schwächen</h3><ul>${(r.minus||[]).map(x=>`<li><span class="ic m" aria-hidden="true">−</span><span>${esc(x)}</span></li>`).join('')}</ul></div></div>
+    <div class="fazit"><h3>Fazit</h3>${esc(r.fazit)}</div>${srcs(g,p,mc,s)}
+    <p class="small" style="margin:10px 0 0">Quellen: ${esc(r.quellen)}${g.claudeQuelle?` · Vorschläge: ${esc(g.claudeQuelle)}`:''}${SAMPLE?` · <a href="#" data-act="claude" data-id="${esc(g.id)}">${busy?'Claude denkt nach …':'neu einschätzen lassen'}</a>`:''}</p></div></div>`;}
+function srcs(g,p,mc,s){return `<div class="srcs">
+      <div class="src"><div class="l">Steam${revLabel(s)}</div><div class="v">${p!=null?f0(p)+' %':'–'}</div><div class="small">${s?fi(nrev(s))+' Reviews':'nicht auf Steam'}</div></div>
+      <div class="src"><div class="l">${mc&&mc.quelle==='OpenCritic'?'OpenCritic':'Metacritic'}</div><div class="v">${mc?mc.wert:'–'}</div><div class="small">${mc?(mc.quelle==='ungeprüft'?'ungeprüft':'Quelle: '+esc(mc.quelle)):'kein Wert'}</div></div>
+      <div class="src"><div class="l">Chris</div><div class="v" style="color:var(--gold)">${prov(g)?'~':''}${f1(total(g))}</div><div class="small">${g.archiv?'Archiv':prov(g)?'vorläufig':'Platz '+g._rank}</div></div>
+      <div class="src"><div class="l">Passt zu Chris</div><div class="v">${fit(g).v}</div><div class="small">aus dem Profil</div></div></div>`;}
+function renderDetail(){const ord=compute();if(!state.game||!game(state.game))state.game=ord[0]&&ord[0].id;const g=game(state.game);if(!g){$('#main').innerHTML='<p class="note">Noch keine Spiele.</p>';return;}
+  const s=g.steam,p=pct(s),f=fit(g);const i=ord.findIndex(o=>o.id===g.id);
+  const sel=`<select data-chg="game" aria-label="Spiel wählen">${(g.archiv?[g]:[]).concat(ord).map(o=>`<option value="${esc(o.id)}" ${o.id===g.id?'selected':''}>${o._rank?o._rank+'. ':'– '}${esc(gname(o))}</option>`).join('')}</select>`;
+  const prev=ord[(i-1+ord.length)%ord.length],next=ord[(i+1)%ord.length];const k=g.koop,ks=koopScore(g);
+  const dups=g.doppelt?D.spiele.filter(o=>o.doppelt===g.doppelt&&o.id!==g.id&&!o.archiv):[];
+  $('#main').innerHTML=`
+  <div class="controls"><button class="btn sm" data-act="open" data-id="${esc(prev.id)}">‹ Vorheriges</button>${sel}<button class="btn sm" data-act="open" data-id="${esc(next.id)}">Nächstes ›</button><button class="btn sm" data-act="tab" data-v="ranking">Zurück zum Ranking</button></div>
+  ${g.archiv?`<p class="banner">Im Archiv: ${esc(g.archiv.grund||'')} <button class="btn sm" data-act="restore" data-id="${esc(g.id)}">Wiederherstellen</button></p>`:''}
+  ${dups.length?`<p class="banner">Dieses Spiel steht ${dups.length+1}× in deiner Liste. Die andere Zeile hat ${dups.map(o=>`Präs ${o.chris.p} · Welt ${o.chris.w} · Game ${o.chris.g} · Fein ${o.chris.x} · Fun ${o.chris.f??'–'} · Bonus ${f1(o.finished)}`).join(' / ')}. <button class="btn sm gold" data-act="keepdup" data-id="${esc(g.id)}">Diese Zeile behalten, andere ins Archiv</button></p>`:''}
+  <div class="card dhead">
+    <div class="big" style="color:var(--gold)">${prov(g)?'~':''}${f1(total(g))}<small>${prov(g)?'VORLÄUFIG':'GESAMT'}</small></div>
+    <div><h2>${esc(gname(g))}</h2><div class="small">${esc(CFG.genres[g.genre].name)}${g.testjahr?` · getestet ${g.testjahr}`:''}${g.serie?' · Serien-Regel: nur die aktuellste Version zählt':''}</div>${tags(g)}</div>
+    <div class="dstats">
+      <div class="dstat"><div class="l">Platz</div><div class="v">${g._rank??'–'}</div></div>
+      <div class="dstat"><div class="l">Im Genre</div><div class="v">${g._gr?`${g._gr}/${g._gn}`:'–'}</div></div>
+      <div class="dstat"><div class="l">Stufe</div><div class="v">${tierBadge(g)}</div></div>
+      <div class="dstat"><div class="l">Basis</div><div class="v">${f1(basis(g))}</div></div>
+      <div class="dstat"><div class="l">Finished-Bonus</div><div class="v">+${f1(prov(g)?0:g.finished)}</div></div>
+      <div class="dstat"><div class="l">Steam</div><div class="v">${p!=null?f0(p)+' %':'–'}</div></div>
+      <div class="dstat"><div class="l">Passt zu Chris</div><div class="v">${f.v}</div></div>
+      <div class="dstat"><div class="l">Altes System</div><div class="v">${g.altSystem&&g.altSystem.gesamt!=null?f1(g.altSystem.gesamt):'–'}</div></div>
+    </div>
+  </div>
+  <div class="card mt"><h3 style="margin-bottom:8px">Links</h3>${linkList(g)}</div>
+  <div class="grid g2 mt">
+    <div>
+      <div class="card"><h2>Wertung</h2><p class="sub">Gold ist dein Wert, das blaue Dreieck Claudes Vorschlag, die grauen Striche sind die anderen Spiele im Genre ${esc(CFG.genres[g.genre].name)}.</p>
+        ${CATS().map(c=>catRow(g,c)).join('')}
+        <div class="catrow"><div class="cathead"><div class="catname">Finished-Bonus <small>0–5 · nur Chris · kommt obendrauf</small></div>
+          <select data-chg="fin" aria-label="Finished-Bonus">${Array.from({length:11},(_,i)=>5-i*0.5).map(x=>`<option value="${x}" ${Number(g.finished||0)===x?'selected':''}>${f1(x)}</option>`).join('')}</select>
+          <div class="track"><div class="base"></div><div class="fill" style="width:${(g.finished||0)/5*100}%"></div></div><div class="clv" style="color:var(--gold)">+${f1(g.finished)}</div></div>
+          ${prov(g)?'<p class="why">Der Bonus zählt erst, sobald Fun eingetragen ist.</p>':''}</div>
+      </div>
+      <div class="card mt"><h2>Kommentar von Chris</h2><textarea data-chg="komm" placeholder="Dein Kommentar zum Spiel" aria-label="Kommentar von Chris">${esc(g.kommentar)}</textarea><p class="small" style="margin:6px 0 0">Wird automatisch gespeichert.</p></div>
+      <div class="card mt"><h2>Bearbeiten</h2><div class="edit">
+        <label>Genre</label>${genreSelect('data-chg="genre" aria-label="Genre"',g.genre)}
+        <label>Getestet</label><input type="number" data-chg="testjahr" value="${g.testjahr??''}" min="1990" max="2100" aria-label="Testjahr">
+        <label>Steam-Link oder App-ID</label><input type="text" data-chg="appid" value="${s&&s.appid?esc(s.appid):''}" placeholder="https://store.steampowered.com/app/…" aria-label="Steam-App-ID">
+        <label>Koop</label><select data-chg="koopmodus" aria-label="Koop">${[['','kein Koop'],['online','Online-Koop'],['lokal','nur lokal']].map(([v,t])=>`<option value="${v}" ${(k&&k.modus||'')===v?'selected':''}>${t}</option>`).join('')}</select>
+      </div><div class="acts mt">${g.archiv?`<button class="btn sm" data-act="restore" data-id="${esc(g.id)}">Wiederherstellen</button>`:`<button class="btn sm" data-act="archive" data-id="${esc(g.id)}">Ins Archiv</button>`}${g.pruefen?`<button class="btn gold sm" data-act="geprueft" data-id="${esc(g.id)}">Werte ${g.serie?'für '+esc(g.serie.version)+' ':''}bestätigen</button>`:''}</div>
+      <p class="small" style="margin:8px 0 0">Archivierte Spiele zählen nicht im Ranking und lassen sich jederzeit wiederherstellen.${g.altSystem&&g.altSystem.korrektur?` Altes System: Auf-/Abwertung ${g.altSystem.korrektur>0?'+':''}${g.altSystem.korrektur} (im neuen Modell nicht mehr enthalten).`:''}</p></div>
+    </div>
+    <div>
+      ${scout(g)}
+      <div class="card mt"><h2>Steam</h2>${s?`<dl class="kv">
+        <dt>App-ID</dt><dd>${esc(s.appid)}</dd><dt>Positiv${revLabel(s)}</dt><dd>${p!=null?`${f1(p)} % von ${fi(nrev(s))} Reviews`:'noch keine Daten'}</dd>
+        <dt>${s.metacritic&&s.metacritic.quelle==='OpenCritic'?'OpenCritic':'Metacritic'}</dt><dd>${s.metacritic?esc(s.metacritic.wert):'–'}</dd>
+        <dt>Release</dt><dd>${esc(s.release||'–')}</dd><dt>Early Access</dt><dd>${s.earlyAccess?'ja':'nein'}</dd>
+        <dt>Preis</dt><dd>${esc(s.preis??'–')}${s.rabatt?` (−${esc(s.rabatt)} %)`:''}</dd><dt>Peak gestern</dt><dd>${s.spielerJetzt?fi(s.spielerJetzt):'–'}</dd>
+        ${s.besitzer?`<dt>Besitzer (SteamSpy)</dt><dd>${esc(s.besitzer)}</dd>`:''}
+        <dt>Chris vs. Community</dt><dd>${prov(g)||p==null?'–':sg(total(g)-p)}</dd><dt>Stand</dt><dd>${esc(s.stand||'–')}</dd></dl>
+        ${s.steamTags&&s.steamTags.length?`<div class="tags" style="margin-top:10px">${s.steamTags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>`:''}
+        ${p!=null&&nrev(s)>=20&&p<D.profil.fit.steamSchwelle?`<p class="note" style="margin:10px 0 0"><b>Unter ${D.profil.fit.steamSchwelle} % auf Steam.</b> Als Empfehlung würdest du das nicht ernst nehmen.</p>`:''}
+        ${s.reviewBasis==='en'?'<p class="small" style="margin:8px 0 0">Für neuere Spiele zählt Steam hier nur die englischen Reviews.</p>':''}`
+        :`<p class="sub" style="margin:0">Nicht auf Steam${g.plattform?` (${esc(g.plattform)})`:''}. Trag oben unter „Bearbeiten“ einen Steam-Link ein, dann ergänze ich die Zahlen.</p>`}</div>
+      <div class="card mt"><h2>Passt zu Chris: ${f.v}</h2><div class="tags">${f.plus.map(x=>`<span class="tag" style="border-color:var(--green);color:var(--green)">+${x.gewicht} ${esc(x.name)}</span>`).join('')}${f.minus.map(x=>`<span class="tag" style="border-color:var(--red);color:var(--red)">−${x.gewicht} ${esc(x.name)}</span>`).join('')}${f.steamWarn?`<span class="tag" style="border-color:var(--red);color:var(--red)">−${D.profil.fit.steamAbzug} Steam unter ${D.profil.fit.steamSchwelle} %</span>`:''}${!f.plus.length&&!f.minus.length&&!f.steamWarn?'<span class="small">Kein Profil-Merkmal trifft zu.</span>':''}</div></div>
+      ${g.serie?`<div class="card mt"><h2>Serie: ${esc(g.serie.name)}</h2><p class="sub">Eine Zeile pro Serie, gewertet wird die aktuellste Version.</p><dl class="kv"><dt>Aktuell</dt><dd>${esc(g.serie.version)}</dd>${(g.serie.historie||[]).map(h=>`<dt>Vorher</dt><dd>${esc(h.version)}${h.hinweis?' · '+esc(h.hinweis):''}</dd>`).join('')}</dl></div>`:''}
+      ${k&&k.modus?`<div class="card mt"><h2>Koop mit ${CFG.meta.koopPartner}</h2>${k.modus==='online'?`<dl class="kv"><dt>Koop-Wertung</dt><dd>${ks.prov?'~':''}${f1(ks.v)}</dd><dt>Koop-Fun</dt><dd>${k.fun??'offen'}</dd><dt>Koop-Design</dt><dd>${k.design??'offen'}</dd></dl><p class="small" style="margin:8px 0 0">${esc(k.notiz||'')} <a href="#" data-act="tab" data-v="koop">Zum Koop-Ranking</a></p>`:`<p class="sub" style="margin:0">${esc(k.notiz||'Nur lokaler Koop.')} Zählt nicht, weil nur Online-Koop gewertet wird.</p>`}</div>`:''}
+    </div>
+  </div>`;}
+
+/* ============================ KALIBRIERUNG ============================ */
+function sugCard(o){const {g,k,s}=o,c=cat(k),ch=g.chris[k],cl=g.claude[k].wert,key=g.id+'.'+k,ed=state.edit&&state.edit.key===key;
+  const t=s==='stark'?hinweisText(g,k):`${g.claude[k].warum}. ${nachbarn(g,k).length?'Vergleich in deiner Liste: '+nachbarn(g,k).join(' · ')+'.':''}`;
+  return `<div class="sug ${s==='stark'?'strong':''}"><div class="h"><span class="g" data-act="open" data-id="${esc(g.id)}">${esc(gname(g))}</span><span class="tag">${c.name}</span>${stBadge(s)}
+    <span class="vs" style="margin-left:auto"><span class="a" title="Chris">${ch}</span> <span class="small">Chris</span> · <span class="b" title="Claude">${cl}</span> <span class="small">Claude</span></span></div>
+    <p style="margin:0 0 9px">${esc(t)}</p>
+    ${ed?`<div class="acts"><div class="step"><button data-act="edstep" data-v="-1" aria-label="verringern">−</button><b>${state.edit.v}</b><button data-act="edstep" data-v="1" aria-label="erhöhen">+</button></div><button class="btn gold sm" data-act="edsave">${state.edit.v} speichern</button><button class="btn sm" data-act="edcancel">Abbrechen</button></div>`
+     :isOpen(s)?`<div class="acts"><button class="btn pri sm" data-act="accept" data-id="${esc(g.id)}" data-k="${k}">${cl} übernehmen</button><button class="btn sm" data-act="keep" data-id="${esc(g.id)}" data-k="${k}">Bei ${ch} bleiben</button><button class="btn sm" data-act="edit" data-id="${esc(g.id)}" data-k="${k}">Anpassen</button></div>`
+     :`<div class="acts"><button class="btn sm" data-act="edit" data-id="${esc(g.id)}" data-k="${k}">Neu anpassen</button></div>`}
+  </div>`;}
+function ohneVorschlag(genre){return aktiv().filter(g=>(genre==='all'||g.genre===genre)&&!hasCl(g)).sort((a,b)=>(prov(a)-prov(b))||total(b)-total(a));}
+function renderKalib(){const all=offene();const open=all.filter(o=>isOpen(o.s)).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d));const done=all.filter(o=>['übernommen','behalten','angepasst'].includes(o.s));
+  const lists={offen:open,stark:open.filter(o=>o.s==='stark'),fertig:done,einig:all.filter(o=>o.s==='einig')};const cur=lists[state.inbox];
+  const G=CFG.genres[state.kalGenre];const nG=aktiv().filter(g=>g.genre===state.kalGenre).length;const ov=ohneVorschlag(state.kalGenre),ovAll=ohneVorschlag('all');
+  $('#main').innerHTML=`
+  <div class="grid g2">
+    <div class="card"><h2>Das Modell</h2><p class="sub">Fünf Kategorien, überall gleich gewichtet, je 0–${CFG.modell.skala} Punkte. Vergleichbar wird es über Anker-Spiele je Genre, nicht über wechselnde Gewichte.</p>
+      <div class="wbar">${CATS().map(c=>`<div style="flex:${c.gewicht};background:${CATCOL[c.k]}" title="${c.name}: ${c.gewicht} %">${c.kurz} ${c.gewicht}</div>`).join('')}</div>
+      <table><tbody>${CATS().map(c=>`<tr><td><span class="dot" style="background:${CATCOL[c.k]}"></span><b>${c.name}</b></td><td class="n">${c.gewicht} %</td><td class="small">${c.wer==='chris'?'nur Chris':'Chris, mit Vorschlag von Claude'}</td><td class="small">${esc(c.frage)}</td></tr>`).join('')}
+      <tr><td><b>Finished-Bonus</b></td><td class="n">+0 bis ${CFG.modell.finished.max}</td><td class="small">nur Chris</td><td class="small">${esc(CFG.modell.finished.text)} Anzeige immer mit einer Nachkommastelle.</td></tr></tbody></table>
+      <p class="note mt"><b>Gesamt</b> = Basis + Finished-Bonus. Basis = Summe aus Gewicht × Punkte ÷ ${CFG.modell.skala}, also 0–100. Maximal sind 105 möglich. Fehlt Fun, ist das Spiel „vorläufig“ und hat keinen Platz.</p></div>
+    <div class="card"><h2>So entstehen Vorschläge</h2>
+      <ol style="margin:0;padding-left:20px"><li>Claude ordnet das Spiel je Kategorie zwischen die Anker deines Genres ein, auf Basis von Reviews und Steam-Zahlen.</li><li>Ab ${CFG.modell.schwellen.leicht} Punkten Abstand steht der Vorschlag hier, ab ${CFG.modell.schwellen.hinweis} Punkten fragt Claude aktiv nach.</li><li>Du übernimmst, bleibst oder passt an. Jede Entscheidung landet im Lernprotokoll und verschiebt die Gewichte in deinem Profil.</li></ol>
+      <p class="note mt">Claude ändert nie selbst einen Wert. Fun und Finished-Bonus schlägt Claude nicht vor.</p>
+      <div class="kpis" style="margin:12px 0 0"><div class="kpi"><div class="l">Offen</div><div class="v">${open.length}</div></div><div class="kpi"><div class="l">Stark</div><div class="v" style="color:var(--blue)">${lists.stark.length}</div></div><div class="kpi"><div class="l">Entschieden</div><div class="v">${done.length}</div></div><div class="kpi"><div class="l">Ohne Vorschlag</div><div class="v">${ovAll.length}</div></div></div>
+      ${SAMPLE?`<div class="acts mt ${state.busy._bulk?'busy':''}"><button class="btn pri sm" data-act="bulk" data-v="all">Vorschläge für die nächsten 8 Spiele holen</button><span class="small">${state.busy._bulk?'Läuft: '+esc(state.busy._bulk):'gerankte Spiele zuerst'}</span></div>`:''}</div>
+  </div>
+  <div class="card mt"><h2>Kalibrier-Leitern</h2><p class="sub">Für jede Kategorie zeigt die Leiter, welches Spiel aus deiner Liste im Genre ungefähr für 5, 10, 15 und 20 Punkte steht. Die Anker werden live aus deinen Werten bestimmt.</p>
+    ${chips('kGenre','Genre',Object.entries(CFG.genres).map(([k,v])=>[k,`${v.name} (${aktiv().filter(g=>g.genre===k).length})`]),state.kalGenre,'kalgenre')}
+    ${nG<3?`<p class="note mt"><b>Zu wenige Spiele.</b> Bis mehr gewertet sind, vergleicht Claude genreübergreifend.</p>`:''}
+    <div class="scroll mt"><table class="ladder"><thead><tr><th>Kategorie</th><th>So wird sie im Genre ausgelegt</th>${CFG.modell.ankerStufen.map(l=>`<th>${l} Punkte</th>`).join('')}</tr></thead><tbody>
+    ${CATS().map(c=>`<tr><td><span class="dot" style="background:${CATCOL[c.k]}"></span><b>${c.name}</b><div class="small">${c.gewicht} %</div></td><td class="small" style="min-width:210px">${esc(G.auslegung[c.k])}</td>${anker(state.kalGenre,c.k).map(a=>`<td style="min-width:150px">${a.g?`<div class="anchor"><a href="#" data-act="open" data-id="${esc(a.g.id)}">${esc(gname(a.g))}</a> <small>(${a.g.chris[c.k]})</small></div>${a.mehr>0?`<div class="small">+${a.mehr} weitere in der Nähe</div>`:''}`:'<span class="free">noch kein Anker</span>'}</td>`).join('')}</tr>`).join('')}
+    </tbody></table></div>
+    ${SAMPLE&&ov.length?`<div class="acts mt ${state.busy._bulk?'busy':''}"><button class="btn sm" data-act="bulk" data-v="${state.kalGenre}">Vorschläge für 8 Spiele aus ${esc(G.name)} holen</button><span class="small">${ov.length} Spiele in diesem Genre noch ohne Vorschlag</span></div>`:''}</div>
+  <div class="mt"><h2>Claude-Vorschläge</h2><p class="sub">Sortiert nach Größe der Abweichung. Der Spielname öffnet den Report.</p>
+    <div class="controls">${chips('fInbox','Anzeigen',[['offen',`Offen (${open.length})`],['stark',`Starke Abweichung (${lists.stark.length})`],['fertig',`Entschieden (${done.length})`],['einig',`Einig (${lists.einig.length})`]],state.inbox,'inbox')}</div>
+    <div class="grid g2e" id="inbox" style="gap:0 14px">${cur.length?cur.slice(0,80).map(sugCard).join(''):'<p class="note">Hier ist gerade nichts.</p>'}</div>${cur.length>80?`<p class="small">${cur.length-80} weitere, erst diese abarbeiten.</p>`:''}</div>`;}
+
+/* ============================ PROFIL ============================ */
+function einsichten(){const done=aktiv().filter(g=>!prov(g)),out=[];const wc=aktiv().filter(hasCl);
+  const px=wc.filter(g=>(g.merkmale||[]).includes('pixel')&&g.chris.p!=null),dpx=mean(px.map(g=>diff(g,'p')));
+  if(px.length)out.push([dpx,`Du wertest <b>Präsentation bei Pixel- oder niedlicher Optik</b> im Schnitt ${f1(Math.abs(dpx))} Punkte ${dpx<0?'unter':'über'} dem Review-Konsens. Grundlage: ${px.length} Spiele.`]);
+  for(const c of CL_CATS()){const l=wc.filter(g=>g.chris[c.k]!=null);if(!l.length)continue;const m=mean(l.map(g=>diff(g,c.k)));out.push([m,`<b>${c.name}:</b> im Schnitt ${f1(Math.abs(m))} Punkte ${m<0?'strenger':'großzügiger'} als Claude (${l.length} Spiele mit Vorschlag).`]);}
+  const ws=done.filter(g=>g.steam&&nrev(g.steam)>=50),dc=mean(ws.map(g=>total(g)-pct(g.steam)));
+  if(ws.length)out.push([dc,`<b>Gegen die Steam-Community:</b> dein Gesamtwert liegt im Schnitt ${f1(Math.abs(dc))} Punkte ${dc<0?'unter':'über'} dem Anteil positiver Reviews (${ws.length} Spiele).`]);
+  for(const [k,v] of Object.entries(CFG.genres)){const l=ws.filter(g=>g.genre===k);if(l.length<3)continue;const m=mean(l.map(g=>total(g)-pct(g.steam)));
+    out.push([m,`<b>${esc(v.name)}:</b> ${f1(Math.abs(m))} Punkte ${m<0?'unter':'über'} der Community (${l.length} Spiele).`]);}
+  const sb=done.filter(g=>(g.merkmale||[]).includes('sandbox')),nsb=done.filter(g=>!(g.merkmale||[]).includes('sandbox'));
+  if(sb.length>=2){const m=mean(sb.map(g=>g.chris.f))-mean(nsb.map(g=>g.chris.f));out.push([m,`<b>Sandbox ohne roten Faden:</b> Fun im Schnitt ${f1(mean(sb.map(g=>g.chris.f)))} gegenüber ${f1(mean(nsb.map(g=>g.chris.f)))} beim Rest.`]);}
+  return out;}
+function renderProfil(){compute();const P=D.profil,done=aktiv().filter(g=>!prov(g));const base=CFG.profilStart;
+  const b0=k=>([...base.vorlieben,...base.dealbreaker].find(x=>x.k===k)||{gewicht:0}).gewicht;
+  const item=(x,col)=>{const d=x.gewicht-b0(x.k);const n=aktiv().filter(g=>(g.merkmale||[]).includes(x.k));const fm=mean(n.filter(g=>!prov(g)).map(g=>g.chris.f));
+    return `<div class="pitem"><div>${esc(x.name)}<div class="small">${n.length?`${n.length} Spiele in deiner Liste${fm!=null?`, Ø Fun ${f1(fm)}`:''}`:'noch kein Spiel in deiner Liste'}</div></div><div class="pbar"><i style="width:${Math.min(100,x.gewicht/20*100)}%;background:${col}"></i></div><div class="n" style="text-align:right;font-weight:700">${x.gewicht}${d?`<span class="delta ${d>0?'pos':'neg'}">${sg(d,0)}</span>`:''}</div></div>`;};
+  const r=pearson(done.map(g=>fit(g).v),done.map(g=>g.chris.f));const cnt=a=>D.log.filter(l=>l.aktion===a).length;
+  const cands=aktiv().filter(prov).map(g=>({g,f:fit(g),p:pct(g.steam)})).sort((a,b)=>b.f.v-a.f.v||(b.p??0)-(a.p??0)).slice(0,15);
+  const top=done.slice().sort((a,b)=>total(b)-total(a)).slice(0,3);
+  $('#main').innerHTML=`
+  <div class="card dhead"><div class="big" style="color:var(--gold)">${done.length}<small>GEWERTETE SPIELE</small></div>
+    <div><h2>Dein Profil, ${CFG.meta.besitzer}</h2><div class="small">Was dir wichtig ist, wo du anders wertest und was Claude daraus für Empfehlungen lernt.</div>
+    <div class="tags" style="margin-top:8px">${top.map(g=>`<span class="tag" style="border-color:var(--gold);color:var(--gold);cursor:pointer" data-act="open" data-id="${esc(g.id)}">Top · ${esc(gname(g))} ${f1(total(g))}</span>`).join('')}</div></div>
+    <div class="dstats"><div class="dstat"><div class="l">Entscheidungen</div><div class="v">${D.log.filter(l=>l.cl!=null).length}</div></div><div class="dstat"><div class="l">Übernommen</div><div class="v">${cnt('übernommen')}</div></div><div class="dstat"><div class="l">Behalten / angepasst</div><div class="v">${cnt('behalten')+cnt('angepasst')}</div></div><div class="dstat"><div class="l">Profil trifft Fun</div><div class="v" title="Korrelation zwischen „Passt zu Chris“ und deinem Fun-Wert">${r==null?'–':'r = '+r.toLocaleString('de-DE',{maximumFractionDigits:2})}</div></div></div></div>
+  <div class="grid g3 mt">
+    <div class="card"><h2 style="color:var(--green)">Das liebst du</h2><p class="sub">Gewicht = Pluspunkte beim Wert „Passt zu Chris“.</p>${P.vorlieben.map(x=>item(x,'var(--green)')).join('')}</div>
+    <div class="card"><h2 style="color:var(--red)">Dealbreaker</h2><p class="sub">Gewicht = Abzug. Steam unter ${P.fit.steamSchwelle} % kostet zusätzlich ${P.fit.steamAbzug} Punkte.</p>${P.dealbreaker.map(x=>item(x,'var(--red)')).join('')}</div>
+    <div class="card"><h2>So weichst du ab</h2><p class="sub">Live aus deinen Werten berechnet.</p>${einsichten().map(([n,t])=>`<div class="ins"><div class="num ${n<0?'neg':'pos'}">${sg(n)}</div><div>${t}</div></div>`).join('')||'<p class="note">Sobald Claude-Vorschläge da sind, steht hier mehr.</p>'}</div>
+  </div>
+  <div class="grid g2 mt">
+    <div class="card"><h2>Was du als Nächstes spielen könntest</h2><p class="sub">Spiele aus deiner Liste ohne Fun-Wert, sortiert nach „Passt zu Chris“ (${P.fit.basis} Grundpunkte plus Vorlieben minus Dealbreaker). Merkmale stammen aus Steam-Tags und Claude-Einschätzungen.</p>
+      <div class="scroll"><table><thead><tr><th>Spiel</th><th>Passt</th><th class="n">Steam</th><th>Warum</th></tr></thead><tbody>${cands.map(({g,f,p})=>`<tr class="row" data-act="open" data-id="${esc(g.id)}"><td>${nameLink(g)}<div class="small">${esc(CFG.genres[g.genre].name)}</div></td><td>${fitCell(g)}</td><td class="n">${p!=null?f0(p)+' %':'–'}<div class="small">${g.steam?fi(nrev(g.steam)):''}</div></td><td><div class="tags">${f.plus.map(x=>`<span class="tag" style="border-color:var(--green);color:var(--green)">+${x.gewicht} ${esc(x.name)}</span>`).join('')}${f.minus.map(x=>`<span class="tag" style="border-color:var(--red);color:var(--red)">−${x.gewicht} ${esc(x.name)}</span>`).join('')}${f.steamWarn?`<span class="tag" style="border-color:var(--red);color:var(--red)">Steam unter ${P.fit.steamSchwelle} %</span>`:''}</div></td></tr>`).join('')}</tbody></table></div></div>
+    <div class="card"><h2>Lernprotokoll</h2><p class="sub">Jede Entscheidung steht hier. Trifft eine Lernregel zu, ändert sich das Gewicht links und damit jede Empfehlung.</p>
+      <div class="log">${D.log.length?D.log.slice(0,150).map(l=>{const g=game(l.id);return `<div><b>${esc(g?gname(g):l.id)}</b> · ${esc(cat(l.k)?cat(l.k).name:l.k)}: ${esc(l.aktion)} (${esc(l.alt??'–')}${l.neu!==l.alt?' → '+esc(l.neu??'–'):''}${l.cl!=null?`, Claude ${esc(l.cl)}`:''})${l.gel&&l.gel.length?`<br><span class="pos">Gelernt:</span> ${esc(l.gel.join(' · '))}`:''}</div>`}).join(''):'<p class="note">Noch keine Entscheidung. Öffne „Kalibrierung &amp; Vorschläge“ und nimm einen Vorschlag an oder lehne ihn ab.</p>'}</div>
+      <h3 class="mt">Lernregeln</h3><ul style="margin:0;padding-left:18px" class="small">${P.lernregeln.map(r=>`<li>${esc(r.text)}: wertest du ${r.richtung<0?'niedriger':'höher'} als Claude und bleibst dabei, steigt das Gewicht; übernimmst du Claudes Wert, sinkt es.</li>`).join('')}</ul></div>
+  </div>`;}
+
+/* ============================ KOOP ============================ */
+function renderKoop(){compute();const w=CFG.modell.koop.gewichte;const on=aktiv().filter(g=>g.koop&&g.koop.modus==='online').map(g=>({g,s:koopScore(g)}));
+  const done=on.filter(o=>!o.s.prov).sort((a,b)=>b.s.v-a.s.v),pv=on.filter(o=>o.s.prov).sort((a,b)=>b.s.v-a.s.v),lokal=aktiv().filter(g=>g.koop&&g.koop.modus==='lokal');
+  const sel=(id,act,v,lab)=>`<select data-chg="${act}" data-id="${esc(id)}" aria-label="${lab}">${['',...Array.from({length:21},(_,i)=>20-i)].map(x=>`<option value="${x}" ${String(v??'')===String(x)?'selected':''}>${x===''?'offen':x}</option>`).join('')}</select>`;
+  const row=(o,i)=>{const {g,s}=o,k=g.koop;return `<tr class="${s.prov?'prov':''}"><td class="rank">${s.prov?'–':i+1}</td><td><div class="title"><a href="#" data-act="open" data-id="${esc(g.id)}">${esc(gname(g))}</a></div>${s.prov?'<div class="tags"><span class="tag warn">vorläufig · Koop-Fun fehlt</span></div>':''}</td>
+    <td><div class="tot" style="color:var(--violet)">${s.prov?'~':''}${f1(s.v)}</div><div class="tbar"><i style="width:${s.v}%;background:var(--violet)"></i></div></td>
+    <td class="c">${sel(g.id,'koopfun',k.fun,'Koop-Fun für '+esc(gname(g)))}</td><td class="c">${sel(g.id,'koopdesign',k.design,'Koop-Design für '+esc(gname(g)))}</td><td class="c"><span class="cell" style="background:${heat(g.chris.g)}">${g.chris.g??'–'}</span></td>
+    <td class="n">${g._rank?`Platz ${g._rank}`:'vorläufig'}</td><td class="small" style="min-width:200px">${esc(k.notiz||'')}</td></tr>`;};
+  $('#main').innerHTML=`
+  <div class="card dhead"><div class="big" style="color:var(--violet)">${done.length}<small>KOOP-SPIELE GERANKT</small></div><div><h2>Koop mit ${CFG.meta.koopPartner}</h2><div class="small">${esc(CFG.modell.koop.regel)} Ein Spiel kommt hierher, wenn du im Report unter „Bearbeiten“ Online-Koop wählst.</div></div>
+    <div class="dstats"><div class="dstat"><div class="l">Koop-Fun</div><div class="v">${w.koopFun} %</div></div><div class="dstat"><div class="l">Koop-Design</div><div class="v">${w.koopDesign} %</div></div><div class="dstat"><div class="l">Gameplay</div><div class="v">${w.gameplay} %</div></div></div></div>
+  <div class="scroll mt"><table><thead><tr><th>Platz</th><th>Spiel</th><th>Koop-Wertung</th><th class="c">Koop-Fun<div style="text-transform:none;letter-spacing:0;font-weight:400">Chris &amp; ${CFG.meta.koopPartner}</div></th><th class="c">Koop-Design<div style="text-transform:none;letter-spacing:0;font-weight:400">wie gut zu zweit</div></th><th class="c">Gameplay</th><th class="n">Solo</th><th>Notiz</th></tr></thead><tbody>${done.map(row).join('')}${pv.map(row).join('')||''}${!on.length?'<tr><td colspan="8" class="small">Noch kein Spiel mit Online-Koop markiert.</td></tr>':''}</tbody></table></div>
+  <div class="grid g2e mt"><div class="card"><h2>Zählt nicht</h2><p class="sub">Koop vorhanden, aber nur lokal.</p>${lokal.map(g=>`<div class="ins"><div><b>${esc(gname(g))}</b><div class="small">${esc(g.koop.notiz||'')}</div></div></div>`).join('')||'<p class="small">keins</p>'}</div>
+  <div class="card"><h2>So wird gerechnet</h2><p class="sub" style="margin:0">Koop-Wertung = ${w.koopFun} % Koop-Fun + ${w.koopDesign} % Koop-Design + ${w.gameplay} % Gameplay, jeweils von 20 Punkten auf 100 hochgerechnet. Koop-Design beschreibt, wie gut das Spiel zu zweit funktioniert (Sitzungslänge, Rollen, Wartezeiten). Ohne Koop-Fun bleibt das Spiel vorläufig.</p></div></div>`;}
+
+/* ============================ STEAM ============================ */
+function scatter(pts){const W=600,H=380,m={l:44,r:14,t:12,b:38},x0=40,x1=100,y0=30,y1=105;
+  const x=v=>m.l+(Math.max(x0,v)-x0)/(x1-x0)*(W-m.l-m.r),y=v=>H-m.b-(Math.max(y0,v)-y0)/(y1-y0)*(H-m.t-m.b);
+  let s='';for(let v=40;v<=100;v+=10)s+=`<line x1="${x(v)}" x2="${x(v)}" y1="${m.t}" y2="${H-m.b}" stroke="#273044"/><text x="${x(v)}" y="${H-m.b+15}" text-anchor="middle">${v} %</text>`;
+  for(let v=30;v<=100;v+=10)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="#273044"/><text x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+  s+=`<line x1="${x(40)}" y1="${y(40)}" x2="${x(100)}" y2="${y(100)}" stroke="#66728a" stroke-dasharray="4 4"/>`;
+  s+=`<text x="${(W+m.l)/2}" y="${H-4}" text-anchor="middle">Steam: Anteil positiver Reviews</text><text transform="translate(12,${H/2}) rotate(-90)" text-anchor="middle">Chris: Gesamt</text>`;
+  const lab=pts.slice().sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,6).map(p=>p.g.id);
+  for(const p of pts){const cx=x(p.p),cy=y(p.t);s+=`<circle cx="${cx}" cy="${cy}" r="5" fill="${p.d<0?'#ff6473':'#3ddc97'}" fill-opacity=".8" stroke="#0a0d13" stroke-width="1.2" style="cursor:pointer" data-act="open" data-id="${esc(p.g.id)}" data-tip="${esc(gname(p.g))}: Chris ${f1(p.t)} · Steam ${f0(p.p)} % · ${sg(p.d)}"></circle>`;
+    if(lab.includes(p.g.id))s+=`<text class="lbl" x="${cx>W-150?cx-9:cx+9}" y="${cy+4}" text-anchor="${cx>W-150?'end':'start'}">${esc(p.g.serie?p.g.serie.version:p.g.name.split(':')[0])}</text>`;}
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Streudiagramm: Chris-Gesamt gegen Steam-Prozent">${s}</svg>`;}
+function renderSteam(){compute();const all=aktiv().filter(g=>g.steam&&nrev(g.steam));const done=all.filter(g=>!prov(g));
+  const pts=done.filter(g=>nrev(g.steam)>=50).map(g=>({g,p:pct(g.steam),t:total(g),d:total(g)-pct(g.steam)}));const srt=pts.slice().sort((a,b)=>b.d-a.d);
+  const sum=all.reduce((s,g)=>s+nrev(g.steam),0);const low=all.filter(g=>nrev(g.steam)>=50&&pct(g.steam)<D.profil.fit.steamSchwelle);
+  const r=pearson(pts.map(p=>p.p),pts.map(p=>p.t));
+  const k=state.steamSort.k,dir=state.steamSort.dir;const val=g=>k==='name'?gname(g):k==='pct'?pct(g.steam):k==='n'?nrev(g.steam):k==='mc'?(g.steam.metacritic?g.steam.metacritic.wert:-1):k==='peak'?(g.steam.spielerJetzt||-1):k==='chris'?(prov(g)?-1:total(g)):k==='delta'?(prov(g)?-999:total(g)-pct(g.steam)):k==='appid'?g.steam.appid:0;
+  const rows=all.slice().sort((a,b)=>{const x=val(a),y=val(b);return (typeof x==='string'?x.localeCompare(y,'de'):x-y)*dir;});
+  const th=(key,t,cls='')=>`<th class="s ${cls} ${k===key?'on':''}" data-act="ssort" data-v="${key}">${t}${k===key?(dir<0?' ▾':' ▴'):''}</th>`;
+  const none=aktiv().filter(g=>!g.steam);
+  $('#main').innerHTML=`
+  <div class="kpis">
+    <div class="kpi"><div class="l">Spiele mit Steam-Daten</div><div class="v">${all.length}</div><div class="s">${none.length} ohne Steam-Version</div></div>
+    <div class="kpi"><div class="l">Reviews gesamt</div><div class="v">${(sum/1e6).toLocaleString('de-DE',{maximumFractionDigits:2})} Mio.</div><div class="s">über alle Spiele</div></div>
+    <div class="kpi"><div class="l">Ø Steam positiv</div><div class="v">${f1(mean(all.map(g=>pct(g.steam))))} %</div><div class="s">Ø Chris ${f1(mean(done.map(total)))}</div></div>
+    <div class="kpi"><div class="l">Unter ${D.profil.fit.steamSchwelle} % auf Steam</div><div class="v">${low.length}</div><div class="s">${esc(low.slice(0,5).map(g=>g.name.split(':')[0]).join(', '))}${low.length>5?' …':''}</div></div>
+    <div class="kpi"><div class="l">Gleichlauf mit Steam</div><div class="v">${r==null?'–':'r = '+r.toLocaleString('de-DE',{maximumFractionDigits:2})}</div><div class="s">Korrelation Gesamt gegen Steam-%</div></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h2>Chris vs. Community</h2><p class="sub">Jeder Punkt ist ein geranktes Spiel mit mindestens 50 Reviews. Grün: du wertest höher als der Anteil positiver Steam-Reviews, rot: niedriger.</p>${scatter(pts)}</div>
+    <div class="card"><h2>Abweichung je Spiel</h2><p class="sub">Chris-Gesamt minus Steam-%. Oben: du liebst es mehr, unten: die Community liebt es mehr.</p>
+      <div style="max-height:420px;overflow:auto"><table><tbody>${srt.map(p=>`<tr class="row" data-act="open" data-id="${esc(p.g.id)}"><td>${esc(gname(p.g))}</td><td class="n small">${f1(p.t)} / ${f0(p.p)} %</td><td><div class="div">${divbar(p.d,45)}<span>${sg(p.d)}</span></div></td></tr>`).join('')}</tbody></table></div></div>
+  </div>
+  <div class="mt"><h2>Steam-Stats</h2><p class="sub">Steam-Store (Preis, Release, Metacritic) und SteamSpy (Reviews über alle Sprachen, Peak vom Vortag). Bei neueren Spielen, die SteamSpy noch nicht kennt, zählen die englischen Reviews (markiert mit „en“). Spaltenköpfe sortieren.</p>
+  <div class="scroll"><table><thead><tr>${th('name','Spiel')}${th('appid','App-ID','n')}${th('pct','Positiv','n')}${th('n','Reviews','n')}${th('mc','Kritik','n')}<th>Release</th><th class="c">EA</th><th class="n">Preis</th>${th('peak','Peak gestern','n')}${th('chris','Chris','n')}${th('delta','Δ','n')}<th>Links</th></tr></thead><tbody>
+  ${rows.map(g=>{const s=g.steam,p=pct(s),mc=s.metacritic;return `<tr><td>${nameLink(g)}</td><td class="n small">${esc(s.appid)}</td><td class="n" style="font-weight:700;color:${p<D.profil.fit.steamSchwelle?'var(--red)':'inherit'}">${f1(p)} %${s.reviewBasis==='en'?'<span class="small"> en</span>':''}</td><td class="n">${fi(nrev(s))}</td>
+    <td class="n">${mc?esc(mc.wert)+(mc.quelle==='OpenCritic'?'<span class="small"> OC</span>':''):'–'}</td><td class="small" style="white-space:nowrap">${esc(s.release||'')}</td><td class="c">${s.earlyAccess?'<span class="tag">ja</span>':''}</td><td class="n" style="white-space:nowrap">${esc(s.preis??'–')}${s.rabatt?`<span class="small"> −${esc(s.rabatt)} %</span>`:''}</td><td class="n">${s.spielerJetzt?fi(s.spielerJetzt):'–'}</td>
+    <td class="n" style="color:var(--gold);font-weight:700">${prov(g)?'~'+f1(total(g)):f1(total(g))}</td><td class="n">${prov(g)?'–':sg(total(g)-p)}</td><td class="small" style="white-space:nowrap"><a href="https://steamdb.info/app/${Number(s.appid)}/" target="_blank" rel="noopener">SteamDB ↗</a></td></tr>`}).join('')}
+  </tbody></table></div>
+  ${none.length?`<p class="note mt"><b>Ohne Steam-Daten:</b> ${none.map(g=>`${esc(g.name)}${g.plattform?` (${esc(g.plattform)})`:''}`).join(' · ')}</p>`:''}</div>`;}
+
+/* ============================ NEUES SPIEL ============================ */
+function renderNeu(){const num=(id,lab)=>`<div>${lab}<input type="number" id="${id}" min="0" max="20" step="1" placeholder="–"></div>`;
+  $('#main').innerHTML=`<div class="card"><h2>Neues Spiel hinzufügen</h2><p class="sub">Nur der Name ist Pflicht. Werte kannst du auch später im Report setzen. Steam-Zahlen ergänze ich, sobald du im Chat „Steam-Daten aktualisieren“ sagst; einen Claude-Vorschlag kannst du direkt im Report holen.</p>
+  <div class="form">
+    <label for="nName">Name *</label><input type="text" id="nName" placeholder="z. B. Football Manager 28">
+    <label for="nSteam">Steam-Link oder App-ID</label><input type="text" id="nSteam" placeholder="https://store.steampowered.com/app/…">
+    <label for="nGenre">Genre</label>${genreSelect('id="nGenre"','rpg')}
+    <label for="nJahr">Getestet</label><input type="number" id="nJahr" value="${new Date().getFullYear()}" min="1990" max="2100">
+    <label for="nPlat">Plattform (falls nicht Steam)</label><input type="text" id="nPlat" placeholder="z. B. Switch, PS5, Battle.net">
+    <label>Deine Werte (0–20)</label><div class="row5">${num('nF','Fun')}${num('nG','Gameplay')}${num('nP','Präsentation')}${num('nW','Welt & Story')}${num('nX','Feinschliff')}</div>
+    <label for="nFin">Finished-Bonus</label><select id="nFin">${Array.from({length:11},(_,i)=>i*0.5).map(x=>`<option value="${x}">${f1(x)}</option>`).join('')}</select>
+    <label for="nKoop">Koop</label><select id="nKoop"><option value="">kein Koop</option><option value="online">Online-Koop</option><option value="lokal">nur lokal</option></select>
+    <label for="nKomm">Kommentar</label><textarea id="nKomm"></textarea>
+    <span></span><div class="acts"><button class="btn gold" data-act="neu-save">Spiel speichern</button>${SAMPLE?'<label class="small"><input type="checkbox" id="nClaude" checked> danach Claude-Vorschlag holen</label>':''}</div>
+  </div></div>
+  <div class="card mt"><h2>Serien-Regel</h2><p class="sub" style="margin:0">Bei Serien wie Football Manager, NBA 2K oder Pro Cycling Manager zählt nur die aktuellste Version. Kommt ein neuer Teil dazu: alten Teil im Report ins Archiv legen und den neuen hier anlegen, oder sag mir im Chat Bescheid, dann übernehme ich die Werte.</p></div>`;}
+async function speichereNeu(){const name=$('#nName').value.trim();if(!name){toast('Bitte einen Namen eingeben.');return;}
+  if(D.spiele.some(g=>!g.archiv&&g.name.toLowerCase()===name.toLowerCase())){toast(`<b>${esc(name)}</b> steht schon in deiner Liste.`);return;}
+  const n=id=>{const v=$(id).value;return v===''?null:Math.max(0,Math.min(20,Math.round(Number(v))));};
+  const appid=parseAppId($('#nSteam').value);let id=slug(name);while(game(id))id=slug(name)+'-'+Math.random().toString(36).slice(2,6);
+  const k=$('#nKoop').value;
+  const g={id,name,genre:$('#nGenre').value,genreAlt:null,tags:[],testjahr:Number($('#nJahr').value)||null,
+    chris:{f:n('#nF'),g:n('#nG'),p:n('#nP'),w:n('#nW'),x:n('#nX')},finished:Number($('#nFin').value)||0,kommentar:$('#nKomm').value.trim(),
+    altSystem:null,claude:null,report:null,koop:k?{modus:k,fun:null,design:null,notiz:''}:null,archiv:null,doppelt:null,serie:null,
+    plattform:$('#nPlat').value.trim()||null,steam:appid?{appid,positiv:0,negativ:0,stand:'ausstehend'}:null,merkmale:[],neu:new Date().toISOString(),steamOffen:true};
+  for(const c of ['g','p','w','x'])if(g.chris[c]==null)g.chris[c]=null;
+  if(!READONLY&&DB){try{setSave('speichert …');await withRetry(()=>DB.doc('spiele/'+id).set(g));setSave('gespeichert');}catch(e){toast('Speichern fehlgeschlagen: '+esc(e&&e.message||e));return;}}
+  D.spiele.push(g);toast(`<b>${esc(name)}</b> gespeichert.`);const wantCl=$('#nClaude')&&$('#nClaude').checked;go('detail',id);
+  if(wantCl&&SAMPLE)holeVorschlag(id);}
+
+/* ============================ RAHMEN ============================ */
+function render(){renderTabs();if(!D.spiele.length&&!READONLY&&!booted){return;}
+  ({ranking:renderRanking,detail:renderDetail,kalib:renderKalib,profil:renderProfil,koop:renderKoop,steam:renderSteam,neu:renderNeu})[state.tab]();}
+function info(){const d=$('#dlg');d.innerHTML=`<h2>So funktioniert's</h2><ul>
+  <li><b>Speichern:</b> Jede Änderung (Werte, Fun, Bonus, Kommentar, Entscheidungen) wird sofort dauerhaft gespeichert${SERVER?', in der LEC-Datenbank auf deinem Server':''}, und ist auf jedem Gerät gleich.</li>
+  <li><b>Neue Spiele:</b> Oben auf „+ Spiel“. Oder schreib mir im Chat, z. B. „Füg Football Manager 28 hinzu, Fun 18“, dann trage ich es ein.</li>
+  <li><b>Steam-Daten:</b> Sag im Chat „Steam-Daten aktualisieren“. Ich hole Reviews, Preis, Spielerzahlen und Metacritic neu, auch für neu angelegte Spiele. SteamDB selbst blockt automatische Abrufe, die Zahlen kommen direkt von Steam und SteamSpy; im Report führen Links zu SteamDB.</li>
+  <li><b>Claude-Vorschläge:</b> ${SERVER?'Sag Claude im Chat, für welche Spiele du Vorschlagswerte und Scout-Reports willst („Vorschläge für alle RPGs“). Sie kommen mit dem nächsten Datenupdate hier an.':'Im Report oder unter „Kalibrierung“ holst du Vorschlagswerte und einen Scout-Report.'} Claude nutzt dafür Wissen über das Spiel, die Steam-Zahlen und deine Werte im Genre. Deine Werte ändert Claude nie.</li>
+  <li><b>Herkunft:</b> Werte, Fun und Finished-Bonus kommen aus deiner Excel-Tabelle (Stand ${esc(D.stand)}). Innovation/Bedienung heißt jetzt Feinschliff. Die alte Auf-/Abwertung gibt es nicht mehr; wo sie gesetzt war, steht der Grund im Kommentar.</li>
+  <li><b>Archiv:</b> Doppelte Zeilen und alte Serienteile liegen im Archiv und lassen sich wiederherstellen.</li></ul><div class="acts"><button class="btn pri" data-act="dlgclose">Schließen</button></div>`;d.showModal();}
+document.addEventListener('click',e=>{const a0=e.target.closest('a[href^="https://"]');if(a0)return;
+  const el=e.target.closest('[data-act]');if(!el||el.disabled)return;const a=el.dataset.act,v=el.dataset.v,id=el.dataset.id,k=el.dataset.k;
+  if(el.tagName==='A')e.preventDefault();
+  if(a==='tab')go(v);
+  else if(a==='open')go('detail',id);
+  else if(a==='genre'){state.genre=v;state.page=0;render();}
+  else if(a==='status'){state.status=v;state.page=0;render();}
+  else if(a==='page'){state.page+=Number(v);renderRankTable();window.scrollTo({top:$('#rtbl').offsetTop-80});}
+  else if(a==='sort'){state.sort=state.sort.k===v?{k:v,dir:-state.sort.dir}:{k:v,dir:v==='name'||v==='genre'?1:-1};state.page=0;renderRankTable();}
+  else if(a==='ssort'){state.steamSort=state.steamSort.k===v?{k:v,dir:-state.steamSort.dir}:{k:v,dir:v==='name'?1:-1};render();}
+  else if(a==='inbox'){state.inbox=v;state.edit=null;render();}
+  else if(a==='kalgenre'){state.kalGenre=v;render();}
+  else if(a==='accept')entscheide(id,k,'übernommen');
+  else if(a==='keep')entscheide(id,k,'behalten');
+  else if(a==='step'){const g=game(state.game);const cur=g.chris[k]??(hasCl(g)?g.claude[k].wert:10);const n=Math.max(0,Math.min(CFG.modell.skala,(g.chris[k]==null?cur:cur+Number(v))));if(g.chris[k]==null||n!==g.chris[k])setzeWert(g.id,k,n);}
+  else if(a==='edit'){state.edit={key:id+'.'+k,id,k,v:game(id).chris[k]};render();}
+  else if(a==='edstep'){state.edit.v=Math.max(0,Math.min(CFG.modell.skala,state.edit.v+Number(v)));render();}
+  else if(a==='edsave'){const ed=state.edit;if(ed.v===game(ed.id).chris[ed.k])entscheide(ed.id,ed.k,'behalten');else entscheide(ed.id,ed.k,'angepasst',ed.v);}
+  else if(a==='edcancel'){state.edit=null;render();}
+  else if(a==='geprueft'){const g=game(id);g.pruefen=false;persist(id,{pruefen:false});toast(`<b>${esc(gname(g))}</b> · Werte bestätigt`);render();}
+  else if(a==='archive'){const g=game(id);g.archiv={grund:'von Chris archiviert',am:new Date().toISOString()};persist(id,{archiv:g.archiv});toast(`<b>${esc(g.name)}</b> liegt im Archiv`);render();}
+  else if(a==='restore'){const g=game(id);g.archiv=null;persist(id,{archiv:null});toast(`<b>${esc(g.name)}</b> ist wieder im Ranking`);render();}
+  else if(a==='keepdup'){const g=game(id);for(const o of D.spiele.filter(o=>o.doppelt===g.doppelt&&o.id!==g.id&&!o.archiv)){o.archiv={grund:'Doppelte Zeile, die andere wurde behalten',am:new Date().toISOString()};persist(o.id,{archiv:o.archiv});}
+    g.doppelt=null;persist(id,{doppelt:null});toast(`<b>${esc(g.name)}</b>: diese Zeile zählt, die andere liegt im Archiv`);render();}
+  else if(a==='claude')holeVorschlag(id);
+  else if(a==='bulk'){if(state.busy._bulk)return;const l=ohneVorschlag(v).filter(g=>!state.busy[g.id]).slice(0,8);if(!l.length){toast('Alle Spiele haben schon einen Vorschlag.');return;}holeMehrere(l);}
+  else if(a==='neu-save')speichereNeu();
+  else if(a==='info')info();
+  else if(a==='dlgclose')$('#dlg').close();
+});
+document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');if(!el)return;const c=el.dataset.chg;if(c==='game'){go('detail',el.value);return;}
+  const g=game(el.dataset.id||state.game);if(!g)return;
+  if(c==='fun'){const alt=g.chris.f;g.chris.f=el.value===''?null:Number(el.value);persist(g.id,{chris:{f:g.chris.f}});logEntry({id:g.id,k:'f',aktion:'Fun gesetzt',alt,neu:g.chris.f,cl:null,gel:[]});toast(`<b>${esc(gname(g))}</b> · Fun ${g.chris.f??'offen'}${g.chris.f==null?' · Spiel ist jetzt vorläufig':''}`);render();}
+  else if(c==='fin'){g.finished=Number(el.value);persist(g.id,{finished:g.finished});toast(`<b>${esc(gname(g))}</b> · Finished-Bonus ${f1(g.finished)}`);render();}
+  else if(c==='koopfun'){g.koop.fun=el.value===''?null:Number(el.value);persist(g.id,{koop:{fun:g.koop.fun}});render();}
+  else if(c==='koopdesign'){g.koop.design=el.value===''?null:Number(el.value);persist(g.id,{koop:{design:g.koop.design}});render();}
+  else if(c==='koopmodus'){const m=el.value;g.koop=m?Object.assign({fun:null,design:null,notiz:''},g.koop||{},{modus:m}):null;persist(g.id,{koop:g.koop});render();}
+  else if(c==='genre'){g.genre=el.value;persist(g.id,{genre:g.genre});render();}
+  else if(c==='testjahr'){g.testjahr=el.value?Number(el.value):null;persist(g.id,{testjahr:g.testjahr});}
+  else if(c==='appid'){const idn=parseAppId(el.value);if(el.value&&!idn){toast('Das sieht nicht nach einem Steam-Link aus.');return;}
+    if(!idn){g.steam=null;persist(g.id,{steam:null});}else if(!g.steam||g.steam.appid!==idn){g.steam={appid:idn,positiv:0,negativ:0,stand:'ausstehend'};g.steamOffen=true;persist(g.id,{steam:g.steam,steamOffen:true});toast('Steam-Link gespeichert. Die Zahlen ergänze ich beim nächsten „Steam-Daten aktualisieren“.');}render();}
+});
+let kommT=null;
+document.addEventListener('input',e=>{if(e.target.id==='suche'){state.suche=e.target.value;state.page=0;renderRankTable();}
+  else if(e.target.dataset.chg==='komm'){const g=game(state.game);g.kommentar=e.target.value;clearTimeout(kommT);const id=g.id;kommT=setTimeout(()=>persist(id,{kommentar:game(id).kommentar}),900);}});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr.row')){e.preventDefault();go('detail',e.target.dataset.id);}});
+const tip=$('#tip');
+document.addEventListener('mousemove',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');if(!el){tip.style.display='none';return;}tip.textContent=el.dataset.tip;tip.style.display='block';
+  tip.style.left=Math.min(window.innerWidth-270,e.clientX+14)+'px';tip.style.top=(e.clientY+16)+'px';});
+
+/* ============================ START ============================ */
+let booted=false;
+const CLAUDE_OWNED=['steam','merkmale','tags','genreAlt','altSystem','plattform'];
+async function sync(file,have){
+  // neue Spiele anlegen, bei bestehenden nur Claude-Felder (Steam-Daten usw.) aktualisieren – Chris' Werte bleiben unberührt
+  const todo=[];
+  for(const f of file.spiele){const cur=have.get(f.id);
+    if(!cur){todo.push(['set',f]);continue;}
+    const patch={};
+    if(f.steam&&JSON.stringify(f.steam)!==JSON.stringify(cur.steam)){patch.steam=f.steam;if(cur.steamOffen)patch.steamOffen=false;}
+    if(f.merkmale&&!(cur.merkmale||[]).length)patch.merkmale=f.merkmale;
+    if(f.claude&&!cur.claude){patch.claude=f.claude;patch.claudeQuelle=f.claudeQuelle||'Claude';}
+    if(f.report&&!cur.report)patch.report=f.report;
+    if(f.claudeNeu){patch.claude=f.claude;patch.report=f.report;patch.claudeQuelle=f.claudeQuelle||'Claude';patch.ent={p:null,w:null,g:null,x:null};}
+    if(Object.keys(patch).length)todo.push(['update',f,patch]);}
+  let n=0;
+  for(const [op,f,patch] of todo){n++;if(n%10===0||n===todo.length)setSave(`übernimmt Daten ${n}/${todo.length} …`);
+    if(op==='set'){await withRetry(()=>DB.doc('spiele/'+f.id).set(f));have.set(f.id,JSON.parse(JSON.stringify(f)));}
+    else{await withRetry(()=>DB.doc('spiele/'+f.id).update(patch));Object.assign(have.get(f.id),patch);}}
+  await withRetry(()=>DB.doc('meta/sync').set({version:file.version,stand:file.stand,am:new Date().toISOString()}));
+  return todo.length;}
+async function boot(){
+  let file=null;
+  try{const r=await fetch(BASE+'daten.json',{cache:'no-store'});if(r.ok)file=await r.json();}catch(e){}
+  if(window.claude&&window.claude.use){
+    try{DB=await window.claude.use('db');}catch(e){DB=null;}
+    try{SAMPLE=await window.claude.use('sample');}catch(e){SAMPLE=null;}
+  }else if(BASE){DB=serverDb();SERVER=true;$('#lecLink').style.display='';}
+  if(!DB){READONLY=true;if(file){D.spiele=file.spiele;D.stand=file.stand;}
+    $('#banner').innerHTML='<p class="banner">Nur Ansicht: Hier kann nicht gespeichert werden. Öffne das Ranking in Claude, angemeldet, um zu werten.</p>';
+    setSave('nur Ansicht');booted=true;$('#stand').textContent=D.stand;render();return;}
+  const slow=setTimeout(()=>{setSave('Daten sind noch nicht erreichbar …');},10000);
+  try{
+    const [gs,prof,sy,lg]=await Promise.all([DB.collection('spiele').limit(1000).get(),DB.doc('meta/profil').get(),DB.doc('meta/sync').get(),DB.collection('log').orderBy('ts','desc').limit(300).get()]);
+    clearTimeout(slow);
+    const have=new Map(gs.docs.map(d=>[d.id,JSON.parse(JSON.stringify(d.data()))]));
+    if(prof.exists){const p=JSON.parse(JSON.stringify(prof.data()));D.profil=Object.assign(JSON.parse(JSON.stringify(CFG.profilStart)),p);}
+    D.log=lg.docs.map(d=>d.data());
+    const sv=sy.exists?sy.data():null;
+    if(file&&(!sv||String(sv.version)<String(file.version))){
+      if(file.profil&&!prof.exists){await withRetry(()=>DB.doc('meta/profil').set(file.profil));D.profil=Object.assign(JSON.parse(JSON.stringify(CFG.profilStart)),file.profil);}
+      if(Array.isArray(file.log)&&!D.log.length){for(const e of file.log){await withRetry(()=>DB.collection('log').doc('l'+e.ts).set(e));}D.log=file.log.slice().sort((a,b)=>b.ts-a.ts);}
+      if(!have.size){$('#main').innerHTML='<div class="loading">Erster Start: übernehme deine Spiele aus der Excel-Tabelle …</div>';}
+      const n=await sync(file,have);if(n)toast(`${n} Spiele übernommen bzw. aktualisiert (Datenstand ${esc(file.stand)})`);
+      D.stand=file.stand;
+    }else D.stand=sv?sv.stand:(file?file.stand:'–');
+    D.spiele=[...have.values()];
+    for(const g of D.spiele){g.chris=g.chris||{};g.finished=g.finished||0;}
+    setSave('gespeichert');
+  }catch(e){clearTimeout(slow);setSave('Fehler beim Laden');
+    $('#banner').innerHTML=`<p class="banner">Die gespeicherten Daten konnten nicht geladen werden (${esc(e&&e.code||e&&e.message||e)}). Lade die Seite später neu.</p>`;
+    if(file){D.spiele=file.spiele;D.stand=file.stand;}READONLY=true;}
+  booted=true;$('#stand').textContent=D.stand;render();}
+renderTabs();boot();
+</script>
+</body>
+</html>

@@ -593,3 +593,11 @@ model Experiment {
 
   @@index([kind, status])
 }
+
+/// Game Ranking (Reiter „Game Ranking“, Chris 05.12.2026): schlichter Dokumentenspeicher fuer die Spiele-Rangliste.
+/// path: "spiele/<id>", "meta/profil", "meta/sync", "log/<id>"; data: JSON des Dokuments. Logik in src/lib/ranking/store.ts.
+model RankingDoc {
+  path      String   @id
+  data      String
+  updatedAt DateTime @updatedAt
+}

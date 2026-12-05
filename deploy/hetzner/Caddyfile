@@ -11,3 +11,11 @@
 	reverse_proxy lec-app:3000
 }
 
+
+# Game Ranking (Chris 05.12.2026): Chris' Spiele-Rangliste, ein Reiter der LEC-App (/game-ranking).
+# Eigene Subdomain, gleicher Login wie LEC; die Startseite fuehrt direkt zum Reiter.
+{$GAMES_DOMAIN:game-rankings.duckdns.org} {
+	@start path /
+	redir @start /game-ranking 302
+	reverse_proxy lec-app:3000
+}
