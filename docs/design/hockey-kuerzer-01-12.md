@@ -5,7 +5,12 @@ kein Raffer). Hockey dauerte 484 s (3 Drittel zu 80 Sim-s); der Hebel `hockeyDau
 rho je Spiel unter die Mindestschranke drückten (`lange-disziplinen-kuerzen-30-11.md` Abschnitt 4). Ziel: k=6 auf 220 bis 280 s, weiter drei Drittel,
 rho je Spiel ≥ 0,80 (mindestens 0,75), Pp ≤ 25 — über die **Validität**, nicht über die Uhr.
 
-**Ergebnis:** 3 × 40 Sim-s, **k=6 245 s** (Wanduhr, Tempo 1×; vorher 484 s). **rho je Spiel 0,813** (miss-alle n=24; n=48: 0,808; nur gekürzt 0,715; heute bei
+**Endstand 05.12. (Abschnitt 9, gilt vor den Abschnitten 1–8):** 3 × 40 Sim-s, k=6 245 s. **rho je Spiel 0,829** (miss-alle n=24; n=48: 0,832), Saison 0,902,
+jede Feldgröße über 0,75 (2 bis 6 je Seite 0,761 / 0,823 / 0,861 / 0,830 / 0,832). **Pp gepoolt 15,8 / 23,3** (zwei Pools aus je drei Strömen; Ströme
+16,1 / 26,1 / 14,8 und 33,6 / 29,5 / 29,7). Matrix und `battle-mode.rezepte.js` unverändert, kein Override. Neu gegenüber dem Stand vom 01.12.: stetige Torwart-Basis,
+Torwartwahl im Rundlauf nach der Torwart-Güte, drei Rezeptzeilen der Regel „kurz“, TECHNIK geschärft.
+
+**Ergebnis 01.12. (überholt):** 3 × 40 Sim-s, **k=6 245 s** (Wanduhr, Tempo 1×; vorher 484 s). **rho je Spiel 0,813** (miss-alle n=24; n=48: 0,808; nur gekürzt 0,715; heute bei
 80 Sim-s 0,815), Saison 0,923, jede Feldgröße über 0,75 (2 je Seite 0,778, 3–5 je Seite 0,84–0,88). Pp: Abschnitt 4. Matrix und `battle-mode.rezepte.js`
 unverändert, kein Override.
 
@@ -141,7 +146,7 @@ TODO.
   nicht die Uhr.
 - Star in den ersten zwei: 73–75 % statt 80 % bei 80 Sim-s (Rang 1 dagegen 53–55 % statt 50 %).
 
-## 8. Stand beim Abbruch (Budget, 01.12. ~09:40) — NICHT mergefähig
+## 8. Stand beim Abbruch (Budget, 01.12. ~09:40) — überholt durch Abschnitt 9
 
 - **Pp des Pakets mit Torwart-Basis 10 (Commit 8f86f4a08): gepoolt 34,0** (Ströme 36,4 / 45,1 / 30,4; health +10,4, awareness +6,2, power −6,6) — über 25.
   Ursache laut Teilwert-Sonde (`sondiere-hockey-subskill-einfluss.mjs --spielzeit=…`): PARADE-Gewinn 2,3 (sonst 0,1–0,4) — bei 40 Sim-s ist der Torwart
@@ -171,3 +176,105 @@ health/awareness über die Matrix. Senkt man die Basis, fällt health sauber auf
 (aus den geschärften Teilwerten ABWEHR, ABSCHLUSS, TEAMGEIST, AUFBAU). **Beide Anläufe verfehlen die Pflichtschranke 25**; Stand 7,5 bleibt im Motor, Basis 7 ist nicht übernommen.
 Nächster Hebel (nicht versucht): Rezept-/Schärfe-Gewichte für ABWEHR/TEAMGEIST (speed, spirit) bzw. ein Torwart-Wert, der nicht an einer Schwelle springt. Matrix gesperrt.
 Offen bleiben Fingerabdruck, Anker, `disziplin-abnahme.json`/`HUD_RANGTREUE_JE_SPIEL`, App-Abnahme.
+
+
+## 9. Endstand 05.12.: stetige Torwart-Basis, Torwartwahl nach Güte, Rezept der Regel „kurz“
+
+Gilt vor den Abschnitten 1–8. Alles hängt weiter am Paket `SPIELZEIT_KONSTANTE.kurz.hk` (nur Feldspiel der Regel „rollen“, Spielzeit „kurz“); Matrix,
+`battle-mode.rezepte.js`, Torwart-alt, Rollen-alt, Shootout und die alte Spielzeit sind unberührt.
+
+### 9.1 Der Mechanismus
+
+Ohne gesetzten Torwart-Slot (Rundlauf, Messung) stand der Spieler mit dem höchsten PARADE-Teilwert im Tor, und der Torwart bekam eine **feste Basis** je
+Feldgröße. Wer durch +15 auf health oder awareness (PARADE: health 45, awareness 28) über diese Schwelle rückte, sprang von seinem Feldwert auf die feste
+Basis. Die Teilwert-Sonde zeigt das als PARADE-Gewinn 0,89 bei Basis 7,5, sonst 0,1 bis 0,26 je Teilwert. Der Sprung ist am größten bei Spielern mit hohem
+PARADE und **niedriger** Eignung. Im Demo-Kader der Pp-Messung ist das „Seraph-11“: Eignung 41, PARADE 65, Feldwert 1,7.
+
+Daneben hob die Zweikampf-Schärfe speed und spirit über die Matrix. Die Quellen sind ABWEHR, AUFBAU, ABSCHLUSS und TEAMGEIST. dexterity, determination
+und will lagen dagegen fast bei 0, weil kein geschärfter Teilwert sie trug.
+
+### 9.2 Die Lösung
+
+| Baustein | Konstante | Wirkung |
+|---|---|---|
+| **Stetige Torwart-Basis** | `hk.twEig` = `{ref:64, je:{2:[16,39, 0,280], 3:[11,70, 0,232], 4:[9,71, 0,161], 5:[8,79, 0,101]}}` | Basis = B + s × (Eignung − 64) je Feldspielerzahl. Sie ist die Gerade „Feldspieler-Wert gegen Eignung“ (Kader-Familie, k=3..6). s ist die Feldspieler-Steigung minus der Steigung, die der Torwart über GSAA schon hat. Die Eignung ist die gespielte (`HK_TW_EIG`, WeakMap: Attribute samt Messhebel/Mutator, matrixgewichtet). `twBasisJe` bleibt als Rückfall stehen, wird aber nicht mehr gelesen. |
+| Güte liest dieselbe Eignung | `hk.twGueteEig` | Der Eignungs-Nebenweg von `torwartGuete` (60 %) liest `HK_TW_EIG` statt `tw.eig`. |
+| **Torwartwahl nach Güte** | `hk.twWahlGuete` | `bestimmeTorwaerter` wählt ohne gesetzten Slot nach `torwartGuete` (40 % PARADE, 60 % Eignung, die Größe, mit der er hält) statt nach rohem PARADE. Ein gesetzter Torwart-Slot gilt wie bisher. |
+| Rezept der Regel „kurz“ | `hk.rezept` | AUFBAU `{spirit 15, stamina 24, speed 10, health 12, awareness 15, dexterity 14, determination 10}`, SCHUSS_FERN `{power 52, speed 10, awareness 28, dexterity 10}`, ABSCHLUSS `{power 74, spirit 16, dexterity 10}`. Gemischt wird nur innerhalb der Hockey-Matrix, die Matrix bleibt unangetastet. ABWEHR und TEAMGEIST bleiben, weil jede Umschichtung dort 2 gegen 2 auf 0,65–0,70 drückte. |
+| TECHNIK geschärft | `hk.nur` + TECHNIK | Ab hier gibt es awareness-, determination- und dexterity-Masse. rho 2 gegen 2 steigt dadurch 0,736 → 0,761, nur Feldspieler bei k=6 0,786 → 0,801 (gemessen vor der Güte-Wahl). |
+
+Warum die Stetigkeit allein nicht reichte: Eine Gerade mit Feldspieler-Steigung minus GSAA-Steigung liegt bei niedriger Eignung über dem Feldwert. Ein
+Spieler mit hohem PARADE und Eignung 41 gewann im Tor weiter rund +4. Erster Kandidat ohne Güte-Wahl: PARADE-Gewinn 1,35, Pp gepoolt **28,0**
+(health +7,0, awareness +5,5). Erst die Wahl nach der Güte bringt ins Tor, wer dort auch hält. Damit fällt der PARADE-Gewinn auf 0,34 (Vergleich: Basis 7,5
+0,89, Basis 6 0,15).
+
+Gemessen mit `scripts/sondiere-hockey-subskill-einfluss.mjs` und dem neuen Vorfilter `einflussVon(…, {attribute:[…]})`. Der Vorfilter nutzt dieselben gepaarten
+Saaten wie die Pp-Messung, die Kontrolle reproduziert den Strom bit-genau. Die Teilwert-Sonde kann jetzt auch vor der Schärfe heben (`--vor`).
+
+### 9.3 Zahlen
+
+**Pp** (`OLY_FORM_MODUS=echt`, Node-Motor, eingefrorene Kopie, je n=48, `poole-arena-einfluss.mjs`):
+
+| Pool | Ströme | **gepoolt** | über der Matrix | unter der Matrix |
+|---|---|---:|---|---|
+| 1 (Saat 0 / 1e7 / 2e7) | 16,1 / **26,1** / 14,8 | **15,8** | power +2,9, dexterity +2,7, stamina +1,8, awareness +0,5 | will −2,5, health −1,8, speed −1,6, spirit −1,1 |
+| 2 (Saat 3e7 / 4e7 / 5e7, Bestätigung) | 33,6 / 29,5 / 29,7 | **23,3** | awareness +6,1, dexterity +2,6, power +2,3, stamina +0,6 | will −3,6, torment −3,3, speed −1,7, spirit −1,6 |
+
+Beide Pools liegen unter der Pflichtschranke 25, aber nur Pool 1 unter dem Optimum 15. Einzelne Ströme liegen darüber (26,1 im ersten Pool, alle drei im
+zweiten). Das ist der bekannte Rauschboden eines Hockey-Einzelstroms (`hockey-pp-messbasis-10-11.md`). In Pool 2 sticht awareness heraus (+6,1, 4,5 SE):
+TECHNIK und SCHUSS_FERN tragen jetzt awareness. Nächster Hebel, falls nachgeschärft wird: awareness in SCHUSS_FERN 28 → 20.
+
+**rho je Spiel** (`miss-alle-disziplinen.mjs --node`, Kader-Familie live-save, Median über 5 Kader):
+
+| je Seite | 2 | 3 | 4 | 5 | 6 |
+|---|---:|---:|---:|---:|---:|
+| Endstand n=48 | 0,761 | 0,823 | 0,861 | 0,830 | **0,832** (n=24: **0,829**, Saison 0,902) |
+| Stand 01.12. (Schärfe 2,5, Basis 7,5) | 0,758 | 0,783 | 0,844 | 0,850 | 0,797 |
+| nur Feldspieler, Endstand | – | 0,692 | 0,776 | 0,785 | 0,738 (n=24: 0,756) |
+
+„Nur Feldspieler“ sinkt bei k=6, weil der Rundlauf jetzt den Spieler mit der besten Güte ins Tor stellt. Das ist oft einer der Eignungsbesten (Rang 2,35
+von 12 statt 3,45), und ihm fehlt danach die Feldspitze. Die Abnahmezahl (alle Spieler) steigt.
+
+**Fingerabdruck** (`pruefe-wertung-fingerabdruck.mjs --node --soll-pruefen` auf main mit Breaking/I-Spy #1907): GESAMT **5ead8b38384c → d5b9466877ec**. Es bewegen
+sich nur `spiele hockey 1|7|42` (61abc6949cc7 / 0a5906b97aeb / 90f40ebd443e → b5372d57a7b5 / e0e31bb6ec50 / 475de687d442). `SPIELZEIT-ALT adac32a8d9b9` und
+alle anderen Schutzsummen sind unverändert. Soll mit `--soll-schreiben` geschrieben.
+
+**Anker** (Muster Abschnitt 5: `miss-spielzeit-anker-proxy.mjs hockey 48 400 2,3,4,5,6`, dann `schreibe-spielzeit-anker.mjs`, nur Hockey, Alt-Varianten unverändert):
+- Referenz iMittel je Seite 2..6: 20,39 / 10,94 / 6,32 / 4,21 / 3,50.
+- C2 `hockey` rTop 5,86 → 5,80, rMed 1,61 → 1,60.
+- E1-Siegmarge unverändert (×0,57 / 0,60 / 0,75 / 1,00 / 0,75).
+- `HUD_RANGTREUE_JE_SPIEL.hockey` und `disziplin-abnahme.json` stehen auf 0,829.
+
+Die Aufgabe nannte `werte-pp-skala-aus.mjs` und `werte-ergebnisskala-aus.ts`. Die brauchen Saison-Abzüge über alle Disziplinen. Der Hockey-Weg der Spielzeit-Regel
+ist der Motor-Proxy oben (wie am 01.12.).
+
+**Dauer:** Die Uhr ist unverändert 3 × 40 Sim-s, also k=6 245 s laut Abschnitt 5. Die Messung in der App steht in 9.4.
+
+### 9.4 App-Abnahme
+
+Die Abnahme lief auf einer Kopie des aktuellen Spielstands (`origin/live-save` vom 05.12., 21:20). Mit `scripts/hockey-kuerzer-app-vorbereiten.ts` entstand
+darin ein neues Battle-Spiel mit 32 KI-Teams, Save `new-game-1796506908412-pn6qg0`. Gebucht wurde mit dem Endstand-Motor bis Spieltag 12 (Hockey-Feldspiel,
+Spielzeit-Regel „kurz“). Danach hat `scripts/hockey-kuerzer-app-team.ts` (neu) in der Kopie Team A-A dem lokalen Menschen gegeben. Sonst lehnt der Server
+den Flow-Schritt der Foundation-Seite mit 403 ab, und die Seite bleibt weiß. Die Buchung bleibt dabei unberührt.
+
+Die Aufnahme lief über `scripts/spielzeit-app-aufnahmen.mjs` unter flock, 1920×1080, Tempo 1×. Die Arena hat das gebuchte Spiel abgespielt, Armageddon Aftermath
+gegen Royal Court, **4 gegen 4**: Team A-A hat an diesem Spieltag vier gesetzt, k=6 war in diesem Spielstand nicht gebucht.
+
+| Bild | Datei | Befund |
+|---|---|---|
+| Anpfiff (erstes Bild, 10 s nach dem Bully) | `hockey-kuerzer-01-12/app-hockey-anpfiff-05-12.png` | 1. Drittel 1:11, Tempo 1×. Torhüter nach gesetztem Slot (Waechterbot, Quarris), Schiedsrichter auf dem Eis |
+| Drittelpause | `hockey-kuerzer-01-12/app-hockey-drittelpause-05-12.png` | „PAUSE – Ende 1. Drittel – Stand 0:0“ mit Countdown, Uhr steht auf 2. Drittel 0:00, Feld abgedunkelt: **die Pause hält das Spiel an** |
+| Ende | `hockey-kuerzer-01-12/app-hockey-ende-05-12.png` | „UNENTSCHIEDEN — 0 : 0 TORE · TEAM-SCORE“, Uhr „Ende“, Leiste „Vorbei“ |
+
+**Dauer in der App: 258 s** (Wanduhr, Tempo 1×, ohne Vorstellung, k=4, beide Drittelpausen eingeschlossen). Die Uhr läuft gleichmäßig, je 10 s Wanduhr
+etwa 10–11 s Spieluhr, siehe Verlauf `app-hockey-05-12.jsonl`. Die Bildfolge enthält kein Bild aus dem ersten Bully selbst, weil das erste Bild 10 s nach
+dem Start entsteht.
+
+Auffällig, nicht durch diese Änderung verursacht:
+- Das Spiel endete 0:0. Die Tafel zeigt am Ende „Stand als Ergebnis 2 : 4“, also die E1-Ergebnisskala aus der Leistung. Die E1-Knoten für Hockey haben sich
+  in diesem Bau nicht bewegt (Siegmarge-Verhältnisse gleich).
+- Die Impact-Karten links und rechts liegen über den Ecken der Eisfläche. Das ist das bestehende HUD.
+
+**Umgebung:** Der Dev-Server lief im Worktree nur mit Webpack (`IS_WEBPACK_TEST=1`) und mit vorübergehend beiseitegelegter `instrumentation.ts`. Unter Webpack
+zieht ihr Edge-Build `better-sqlite3` herein (`Module not found: fs`). Turbopack nimmt im Worktree das Elternrepo als Wurzel und lief mit 13 GB in den
+OOM-Killer. `instrumentation.ts` ist wiederhergestellt und nicht verändert.
