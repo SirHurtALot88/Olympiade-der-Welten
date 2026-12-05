@@ -3116,7 +3116,7 @@
             "n": 16
           }
         },
-        "abgeleitet": "2026-12-01 Spielzeit-Regel kurz: Margen-Knoten der alten Spielzeit mal Verhaeltnis der Siegmarge (Median) je Feldgroesse, scripts/miss-spielzeit-anker-proxy.mjs"
+        "abgeleitet": "2026-12-05 Spielzeit-Regel kurz: Margen-Knoten der alten Spielzeit mal Verhaeltnis der Siegmarge (Median) je Feldgroesse, scripts/miss-spielzeit-anker-proxy.mjs"
       },
       "duellTorwartAlt": {
         "margeQuelle": "marge",
@@ -7021,7 +7021,7 @@
     }
   },
   "hockeySpielzeitQuellen": {
-    "gemessenAm": "2026-12-01",
+    "gemessenAm": "2026-12-05",
     "verhaeltnisMarge": {
       "2": 0.57,
       "3": 0.6,

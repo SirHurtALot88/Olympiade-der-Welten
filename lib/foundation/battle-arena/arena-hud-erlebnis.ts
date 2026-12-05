@@ -145,7 +145,7 @@ export const HUD_ZUSTAND_TEXT: Readonly<Record<HudZustand, string>> = {
  */
 export const HUD_RANGTREUE_JE_SPIEL: Readonly<Record<string, number>> = {
   basketball: 0.833,
-  hockey: 0.815,
+  hockey: 0.829,
   gewichtheben: 0.887,
   "speed-schach": 0.949,
   showcase: 0.905,

@@ -359,34 +359,34 @@
     "hockey": {
       "feldgroessen": {
         "2": {
-          "rTop": 3.91,
+          "rTop": 3.79,
           "rMed": 1.11,
           "zellen": 2
         },
         "3": {
-          "rTop": 5.67,
-          "rMed": 1.57,
+          "rTop": 5.4,
+          "rMed": 1.56,
           "zellen": 4
         },
         "4": {
-          "rTop": 3.73,
-          "rMed": 1.62,
+          "rTop": 4.01,
+          "rMed": 1.61,
           "zellen": 2
         },
         "6": {
-          "rTop": 5.86,
-          "rMed": 2.05,
+          "rTop": 5.6,
+          "rMed": 2.04,
           "zellen": 2
         }
       },
-      "rTop": 5.86,
-      "rMed": 1.61,
-      "faktor": 0.8532,
-      "medianTagesbester": 5.86,
+      "rTop": 5.8,
+      "rMed": 1.6,
+      "faktor": 0.8621,
+      "medianTagesbester": 5.8,
       "zellen": 10,
       "zellenRoh": 10,
       "zensiert": 0,
-      "abgeleitet": "2026-12-01 Spielzeit-Regel kurz: aus hockeySpielzeitAlt mit den Motor-Verhaeltnissen je Feldgroesse (scripts/miss-spielzeit-anker-proxy.mjs, 48 Spiele je Kader-Variante, 400 Tage), docs/design/hockey-kuerzer-01-12.md"
+      "abgeleitet": "2026-12-05 Spielzeit-Regel kurz: aus hockeySpielzeitAlt mit den Motor-Verhaeltnissen je Feldgroesse (scripts/miss-spielzeit-anker-proxy.mjs, 48 Spiele je Kader-Variante, 400 Tage), docs/design/hockey-kuerzer-01-12.md"
     },
     "hockeyRollenAlt": {
       "feldgroessen": {
@@ -1417,20 +1417,20 @@
     }
   },
   "hockeySpielzeitQuellen": {
-    "gemessenAm": "2026-12-01",
+    "gemessenAm": "2026-12-05",
     "verhaeltnisTop": {
-      "2": 1.02,
-      "3": 1.1,
-      "4": 0.91,
-      "5": 1.09,
-      "6": 1.02
+      "2": 0.99,
+      "3": 1.05,
+      "4": 0.98,
+      "5": 1.1,
+      "6": 0.98
     },
     "verhaeltnisMed": {
       "2": 0.99,
       "3": 0.98,
       "4": 0.97,
-      "5": 0.98,
-      "6": 0.98
+      "5": 0.96,
+      "6": 0.97
     }
   }
 }
