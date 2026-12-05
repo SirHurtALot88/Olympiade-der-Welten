@@ -102,6 +102,9 @@ describe("syncBillbee", () => {
 
     const w30 = await db.prisma.saleWindow.findFirst({ where: { articleId: a.id, window: "30" } });
     expect(w30).toMatchObject({ qty: 2, revenue: 11, ek: 5, dbI: 6 });
+    // Fenster-Gebuehr = dieselbe Rechnung wie die Bestellseiten: Bestellung 11 € am 05.10.2026 in der Aktion (0,10 € + 4,9 %) mit 19 % Aufschlag
+    // plus globale Anzeigen 9,2 % x 1,19: 0,7604 + 1,2043 = 1,9647 (Festbetrag einmal je Bestellung, nicht je Stueck)
+    expect(w30!.ebayFeeTotal).toBeCloseTo((0.1 + 11 * 0.049) * 1.19 + 11 * 0.092 * 1.19, 4);
 
     // Einzelverkaeufe: eine Bestellposition = ein Datensatz, mit Datum und Preis je Stueck
     expect(report.sales).toBe(1);
@@ -135,5 +138,24 @@ describe("syncBillbee", () => {
 
     expect(productCalls).toBe(2);
     expect((await db.prisma.article.findFirst({ where: { nameRaw: A } }))!.stock).toBe(0);
+  });
+
+  it("entfernt beim vollen Abruf auch spaet stornierte Bestellungen und speichert den Status der uebrigen (R3)", async () => {
+    // N2 wurde frueher gemeldet und ist inzwischen in Billbee storniert (Status 8)
+    await db.prisma.shopOrder.create({ data: { ref: "N2", placedAt: new Date("2026-10-01T10:00:00Z"), items: { create: [{ title: A, qty: 1, unitPrice: 5 }] } } });
+    const fetchFn = (async (url: URL) => {
+      const p = new URL(String(url)).pathname;
+      if (p.endsWith("/products")) return json({ Paging: { TotalPages: 1 }, Data: [{ Id: 1, SKU: "A", Title: A, Price: 6.99, CostPrice: 2.5, StockCurrent: 4 }] });
+      return json({
+        Paging: { TotalPages: 1 },
+        Data: [
+          { CreatedAt: "2026-10-05T10:00:00Z", State: 4, OrderNumber: "N1", OrderItems: [{ Quantity: 1, TotalPrice: 5, Product: { Title: A, SKU: "A" } }] },
+          { CreatedAt: "2026-10-01T10:00:00Z", State: 8, OrderNumber: "N2", OrderItems: [{ Quantity: 1, TotalPrice: 5, Product: { Title: A, SKU: "A" } }] },
+        ],
+      });
+    }) as unknown as typeof fetch;
+    await syncBillbee(db.prisma, { config: CONFIG, now: NOW, minGapMs: 0, sleep: async () => {}, fetchFn });
+    expect(await db.prisma.shopOrder.count({ where: { ref: "N2" } })).toBe(0);
+    expect(await db.prisma.shopOrder.findUnique({ where: { ref: "N1" } })).toMatchObject({ state: 4, excluded: false });
   });
 });

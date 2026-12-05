@@ -12,7 +12,7 @@ export function EbayAktionCard() {
   const [ratePercent, setRatePercent] = useState("4,9");
   const [fixed, setFixed] = useState("0,10");
   const [until, setUntil] = useState("");
-  const [adPercent, setAdPercent] = useState("8,5");
+  const [adPercent, setAdPercent] = useState("9,2");
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -80,9 +80,9 @@ export function EbayAktionCard() {
           </>
         )}
         <label>
-          Anzeigen (Basis-Anzeigen), % vom Verkaufspreis, netto, im Schnitt aller Bestellungen
+          Anzeigen (Basis-Anzeigen), globaler Satz: % vom Verkaufspreis, netto, im Schnitt aller Bestellungen
           <input style={inputStyle} inputMode="decimal" value={adPercent} onChange={(e) => setAdPercent(e.target.value)} />
-          <span style={{ color: "var(--muted)" }}>Anzeigen sind auf 10 % netto gedeckelt (mit Umsatzsteuer 11,9 %, Beleg vom 27.11.). Nicht jede Bestellung läuft über Anzeigen, darum gilt der Durchschnitt, Standard 8,5 %.</span>
+          <span style={{ color: "var(--muted)" }}>Anzeigen sind auf 10 % netto gedeckelt (mit Umsatzsteuer 11,9 %, Beleg vom 27.11.). Das ist der EINE Satz für alle Rechnungen (Sortiment, Bestellungen, Verkaufsfenster). Hat ein Angebot einen eigenen Anzeigen-Satz, gilt dessen Satz. Nicht jede Bestellung läuft über Anzeigen (rund 92 %), darum gilt der Durchschnitt: gemessen 9,96 % × 92 % = rund 9,2 % (Standard).</span>
         </label>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <button type="button" style={btn} disabled={busy || !loaded} onClick={() => void save()}>

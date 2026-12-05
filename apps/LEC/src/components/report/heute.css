@@ -20,3 +20,9 @@
 .heute-done { margin-top: 14px; }
 .heute-done summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; }
 .heute-last summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; margin-top: 6px; }
+.heute-cal .heute-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.heute-cal .heute-list li.is-past { opacity: 0.55; }
+.heute-cal-form { grid-template-columns: repeat(auto-fit, minmax(160px, auto)); align-items: end; margin-top: 12px; }
+.heute-cal-form label { display: grid; gap: 3px; font-size: 0.76rem; color: var(--muted); }
+.heute-cal-form input { padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel2); color: var(--ink); font: inherit; font-size: 0.9rem; min-width: 0; }
+.heute-cal-text { grid-column: span 2; }

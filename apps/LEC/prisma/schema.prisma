@@ -50,6 +50,8 @@ model Article {
   desiredStock   Int?
   /// "Erstmal nicht nachbestellen": bis zu diesem Zeitpunkt gilt der Artikel nicht als faellig (Chris, 13.11.).
   reorderSnoozeUntil DateTime?
+  /// "Ausgelaufen, nicht mehr nachbestellen" (Einkauf, Chris 05.12.2026): abgehakt; ein spaeterer Verkauf macht den Artikel wieder normal.
+  discontinuedAt DateTime?
   /// Aktueller Angebotspreis aus Chris' eBay-Shop (Shopseite, siehe src/lib/images/sync.ts).
   /// Hat Vorrang vor currentVk (Billbee-Artikelstamm); null = aktuell nicht im Shop gelistet.
   ebayPrice      Float?
@@ -405,6 +407,8 @@ model ShopOrder {
   ref        String          @unique
   billbeeId  String?
   placedAt   DateTime
+  /// Versanddatum laut Billbee (ShippedAt), null = noch nicht versandt oder unbekannt; Grundlage des Steuertags (Lieferdatum).
+  shippedAt  DateTime?
   state      Int?
   /// Status zaehlt nicht als Verkauf (zum Beispiel storniert).
   excluded   Boolean         @default(false)
@@ -590,4 +594,12 @@ model Experiment {
   result    String?
 
   @@index([kind, status])
+}
+
+/// Game Ranking (Reiter „Game Ranking“, Chris 05.12.2026): schlichter Dokumentenspeicher fuer die Spiele-Rangliste.
+/// path: "spiele/<id>", "meta/profil", "meta/sync", "log/<id>"; data: JSON des Dokuments. Logik in src/lib/ranking/store.ts.
+model RankingDoc {
+  path      String   @id
+  data      String
+  updatedAt DateTime @updatedAt
 }

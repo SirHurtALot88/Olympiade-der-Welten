@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { buildImportPlan } from "./importPlan";
-import type { BillbeeImportResult, BillbeeRow } from "../importers/billbee";
-import type { EbayImportResult, EbayRow } from "../importers/ebay";
+import type { BillbeeImportResult, BillbeeRow } from "./rows";
 import { normalizeArticleName } from "../parsing/name";
 import { extractSetCode } from "../parsing/setCode";
 import { DEFAULT_COST_SETTINGS } from "../pricing/costSettings";
@@ -47,39 +46,6 @@ function billbeeResult(
   };
 }
 
-function ebayRow(titleRaw: string, overrides: Partial<EbayRow> = {}): EbayRow {
-  const { normalized } = normalizeArticleName(titleRaw);
-  return {
-    titleRaw,
-    titleNormalized: normalized,
-    setCode: extractSetCode(titleRaw),
-    isCard: true,
-    ebayItemId: "1",
-    shopCategoryL1: "Sonstiges",
-    shopCategoryL2: null,
-    qtySold: 1,
-    totalRevenueGross: 10,
-    revenueNetShipping: 9,
-    shippingPaidByBuyer: 1,
-    totalSellingCosts: 2,
-    listingFees: 0,
-    optionalFees: 0,
-    salesCommission: 1,
-    adFeesBasic: 1,
-    adFeesPremium: 0,
-    adFeesExpress: 0,
-    adFeesExternal: 0,
-    internationalFees: 0,
-    otherFees: 0,
-    depositFees: 0,
-    feeCredits: 0,
-    shippingLabelCost: 0,
-    revenueAfterCosts: 8,
-    avgSellingPrice: 10,
-    ...overrides,
-  };
-}
-
 describe("buildImportPlan", () => {
   it("baut den Artikel-Katalog dedupliziert ueber mehrere Fenster", () => {
     const name = "Yu-Gi-Oh! TST-DE001 Testkarte Ultra Rare";
@@ -88,7 +54,6 @@ describe("buildImportPlan", () => {
         billbeeResult("30", [billbeeRow(name, { qty: 2, revenue: 20, ek: 6, marge: 14 })]),
         billbeeResult("365", [billbeeRow(name, { qty: 8, revenue: 80, ek: 24, marge: 56 })]),
       ],
-      null,
       DEFAULT_COST_SETTINGS
     );
     expect(plan.articles).toHaveLength(1);
@@ -98,7 +63,6 @@ describe("buildImportPlan", () => {
   it("berechnet DB I = Umsatz - EK unabhaengig von eBay-Daten", () => {
     const plan = buildImportPlan(
       [billbeeResult("30", [billbeeRow("Yu-Gi-Oh! TST-DE002 Karte", { qty: 3, revenue: 30, ek: 9 })])],
-      null,
       DEFAULT_COST_SETTINGS
     );
     expect(plan.saleWindows[0].dbI).toBeCloseTo(21);
@@ -121,7 +85,6 @@ describe("buildImportPlan", () => {
           billbeeRow(rennerArtikel, { qty: 59, revenue: 590, ek: 177 }),
         ]),
       ],
-      null,
       DEFAULT_COST_SETTINGS
     );
     const sw30 = plan.saleWindows.find((s) => s.window === "30")!;
@@ -143,7 +106,6 @@ describe("buildImportPlan", () => {
           billbeeRow(teuer, { qty: 10, revenue: 350, ek: 180 }),
         ]),
       ],
-      null,
       DEFAULT_COST_SETTINGS
     );
     const sGuenstig = plan.saleWindows.find((s) => s.nameNormalized.includes("billigkarte"))!;
@@ -167,7 +129,6 @@ describe("buildImportPlan", () => {
     const name = "Yu-Gi-Oh! TST-DE803 Dreistufig";
     const plan = buildImportPlan(
       [billbeeResult("365", [billbeeRow(name, { qty: 10, revenue: 100, ek: 40 })])],
-      null,
       DEFAULT_COST_SETTINGS
     );
     const sw = plan.saleWindows[0];
@@ -179,96 +140,43 @@ describe("buildImportPlan", () => {
     expect(sw.dbII).toBeGreaterThan(sw.dbII - sw.fixedCostShare);
   });
 
-  it("verteilt eBay-Gebuehren aus gematchten Zeilen auf DB II", () => {
-    const name = "Yu-Gi-Oh! TST-DE003 Karte";
-    const ebay: EbayImportResult = {
-      reportFrom: null,
-      reportTo: null,
-      subscriptionFee: null,
-      rows: [ebayRow(name, { qtySold: 3, totalSellingCosts: 6 })],
-    };
-    const plan = buildImportPlan(
-      [billbeeResult("30", [billbeeRow(name, { qty: 3, revenue: 30, ek: 9 })])],
-      ebay,
-      DEFAULT_COST_SETTINGS
-    );
-    const sw = plan.saleWindows[0];
-    // 6 EUR Gebuehren / 3 Stk = 2 EUR/Stk -> bei 3 verkauften Stk = 6 EUR eBay-Gebuehr total.
-    expect(sw.ebayFeeTotal).toBeCloseTo(6);
-    expect(sw.dbII).toBeLessThan(sw.dbI);
-    expect(sw.dbII).toBeCloseTo(sw.dbI - sw.ebayFeeTotal - sw.shippingCost, 5);
-  });
-
-  it("filtert Privatverkaeufe aus den Fenster-Snapshots und der Review-Liste", () => {
+  it("filtert Privatverkaeufe aus den Fenster-Snapshots", () => {
     const plan = buildImportPlan(
       [
         billbeeResult("30", [
           billbeeRow("Schmuck Konvolut Testring", { isCard: false, setCode: null }),
         ]),
       ],
-      null,
       DEFAULT_COST_SETTINGS
     );
     expect(plan.saleWindows).toHaveLength(0);
-    expect(plan.reviewItems).toHaveLength(0);
   });
 
-  it("legt ungematchte Kartenartikel in die Review-Liste (Billbee- und eBay-Seite)", () => {
-    const ebay: EbayImportResult = {
-      reportFrom: null,
-      reportTo: null,
-      subscriptionFee: null,
-      rows: [ebayRow("Yu-Gi-Oh! ANDERS-DE999 Voellig anderer Titel")],
-    };
-    const plan = buildImportPlan(
-      [billbeeResult("30", [billbeeRow("Yu-Gi-Oh! TST-DE004 Unmatched Karte")])],
-      ebay,
-      DEFAULT_COST_SETTINGS
-    );
-    expect(plan.reviewItems).toHaveLength(2);
-    expect(plan.stats.unmatchedBillbeeArticles).toBe(1);
-    expect(plan.stats.unmatchedEbayListings).toBe(1);
-  });
-
-  it("erreicht eine hohe exakte Match-Rate bei ueberwiegend identischen Namen", () => {
-    const names = Array.from({ length: 20 }, (_, i) => `Yu-Gi-Oh! TST-DE${100 + i} Karte ${i}`);
-    const billbeeRows = names.map((n) => billbeeRow(n));
-    const ebayRows = names.map((n) => ebayRow(n));
-    const plan = buildImportPlan(
-      [billbeeResult("30", billbeeRows)],
-      { reportFrom: null, reportTo: null, subscriptionFee: null, rows: ebayRows },
-      DEFAULT_COST_SETTINGS
-    );
-    expect(plan.stats.exactMatchRate).toBe(1);
-  });
 });
 
-describe("Gebuehren-Rueckfall fuer Artikel ohne eBay-Report", () => {
-  it("nimmt den Satz aehnlicher Artikel (Preisband) statt 0", () => {
-    const known = new Map<string, number>();
-    const a = billbeeRow("Yu-Gi-Oh! AAA-DE001 Bekannt Ultra Rare NM", { qty: 20, revenue: 400, ek: 100 }); // 20 € je Stück
-    const b = billbeeRow("Yu-Gi-Oh! BBB-DE002 Unbekannt Ultra Rare NM", { qty: 2, revenue: 44, ek: 10 }); // 22 € je Stück
-    known.set(a.nameNormalized, 3); // 3 € je Stück = 15 % Satz bei 20 €
-    const plan = buildImportPlan([billbeeResult("365", [a, b])], null, DEFAULT_COST_SETTINGS, { knownFeePerUnit: known });
-    const wb = plan.saleWindows.find((w) => w.nameNormalized === b.nameNormalized)!;
-    expect(wb.ebayFeeTotal).toBeCloseTo(0.15 * 44, 2);
-    expect(wb.dbII).toBeLessThan(wb.dbI);
-  });
-  it("ohne jede Vergleichsgebuehr gilt die Formel aus den Kostensaetzen", () => {
+describe("Gebuehren je Fenster: Einzelverkaeufe, sonst Formel", () => {
+  it("ohne jede Vergleichsgebuehr gilt die Formel aus den Kostensaetzen (Festbetrag je Bestellung / Artikel je Bestellung)", () => {
     const b = billbeeRow("Yu-Gi-Oh! BBB-DE002 Unbekannt Ultra Rare NM", { qty: 1, revenue: 10, ek: 3 });
-    const plan = buildImportPlan([billbeeResult("365", [b])], null, DEFAULT_COST_SETTINGS);
-    expect(plan.saleWindows[0].ebayFeeTotal).toBeGreaterThan(1);
+    const plan = buildImportPlan([billbeeResult("365", [b])], DEFAULT_COST_SETTINGS);
+    // 0,45 / 1,5 + 10 x (0,11 + 0,092) x 1,19
+    expect(plan.saleWindows[0].ebayFeeTotal).toBeCloseTo(0.3 + 10 * (0.11 + 0.092) * 1.19, 6);
+  });
+  it("windowFees aus den Einzelverkaeufen (gleiche Rechnung wie die Bestellseiten) gehen unveraendert ins Fenster", () => {
+    const b = billbeeRow("Yu-Gi-Oh! BBB-DE002 Unbekannt Ultra Rare NM", { qty: 4, revenue: 40, ek: 12 });
+    const plan = buildImportPlan([billbeeResult("365", [b])], DEFAULT_COST_SETTINGS, {
+      windowFees: new Map([["365", new Map([[b.nameNormalized, 6.5]])]]),
+    });
+    expect(plan.saleWindows[0].ebayFeeTotal).toBeCloseTo(6.5, 8);
   });
 });
 
 describe("buildImportPlan: Steuer-Regel nach Importdatum", () => {
   const name = "Yu-Gi-Oh! TST-DE900 Steuerkarte";
-  const build = (umsatzsteuer: typeof REGEL_UST | null | undefined, extra: Parameters<typeof buildImportPlan>[3] = {}) =>
+  const build = (umsatzsteuer: typeof REGEL_UST | null | undefined, extra: Parameters<typeof buildImportPlan>[2] = {}) =>
     buildImportPlan(
       [billbeeResult("365", [billbeeRow(name, { qty: 10, revenue: 100, ek: 40 })])],
-      null,
       DEFAULT_COST_SETTINGS,
-      { knownFeePerUnit: new Map([[normalizeArticleName(name).normalized, 2.38]]), umsatzsteuer, ...extra }
+      { windowFees: new Map([["365", new Map([[normalizeArticleName(name).normalized, 23.8]])]]), umsatzsteuer, ...extra }
     ).saleWindows[0];
 
   it("Kleinunternehmer (null): DB I = Umsatz - EK, Gebuehr brutto wie bisher", () => {
@@ -305,7 +213,7 @@ describe("buildImportPlan: Steuer-Regel nach Importdatum", () => {
   });
 
   it("die Regel kommt aus dem Importdatum, nicht aus costSettings.umsatzsteuer", () => {
-    const w = buildImportPlan([billbeeResult("365", [billbeeRow(name, { qty: 10, revenue: 100, ek: 40 })])], null, { ...DEFAULT_COST_SETTINGS, umsatzsteuer: REGEL_UST }, { umsatzsteuer: null }).saleWindows[0];
+    const w = buildImportPlan([billbeeResult("365", [billbeeRow(name, { qty: 10, revenue: 100, ek: 40 })])], { ...DEFAULT_COST_SETTINGS, umsatzsteuer: REGEL_UST }, { umsatzsteuer: null }).saleWindows[0];
     expect(w.dbI).toBeCloseTo(60, 8);
   });
 });

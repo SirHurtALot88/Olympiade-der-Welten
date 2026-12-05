@@ -4,6 +4,8 @@
  * und Betriebskosten (alle übrigen Zeilen). Ist-Monate stammen aus der EÜR, alle anderen Monate rechnet das Modell aus den Stellschrauben
  * und den Anpassungen.
  */
+import { UST_IN_BRUTTO, UST_SATZ } from "../tax/regime";
+
 export const POSTEN = ["Umsatz", "Wareneinkauf", "Gebühren/Übrige", "Fixkosten"] as const;
 export type Posten = (typeof POSTEN)[number];
 
@@ -38,6 +40,11 @@ export interface Settings {
   aktion: number;
   aktionM: number;
   /**
+   * 1 = die eBay-Aktion läuft im Dezember 2026 (Ersparnis `aktion` bei den Gebühren), 0 = aus oder vorher beendet. Wird beim Laden aus den Einstellungen
+   * (Karte „eBay-Gebühren: Aktion und Anzeigen“) gesetzt, ist kein Regler (Review F8).
+   */
+  aktionDez26: number;
+  /**
    * Umsatzsteuer ab 2027 (Chris, 05.12.2026: Regelbesteuerung, 19 % auf alles, keine Differenzbesteuerung):
    * Zahllast = 19/119 × Umsatz + 19 % auf Entnahmen − Vorsteuer. Vorsteuer = 19/119 × Anteil mit Rechnung je Posten.
    * vstWE: Anteil des Wareneinkaufs mit USt-Rechnung (Händler, Displays) in %, der Rest privat oder von Kleinunternehmern.
@@ -50,7 +57,8 @@ export interface Settings {
   vstR: number;
   /**
    * Porto und Verpackung als Quote (Chris, 05.12.2026, Hebel 5): fallen je Sendung an und wachsen mit dem Umsatz, deshalb nicht Teil der festen Betriebskosten.
-   * qPV: in % vom Umsatz, Voreinstellung 10,7 (BETRIEBSZAHLEN: 2026 ca. 2.880 € = 10,7 %, 2025 2.870 € bei 24.181 € = 11,9 %).
+   * qPV: in % vom EÜR-Umsatz (nicht vom eBay-Umsatz, denn das Modell wendet sie auf den EÜR-Umsatz an), Voreinstellung 11,5
+   * (BETRIEBSZAHLEN: 2026 ca. 2.880 € gegen EÜR-Umsatz von ca. 25.181 € = 11,4 %, 2025 2.870,60 € bei 24.181 € = 11,9 %; die 10,7 % der Tabelle beziehen sich auf den eBay-Festpreis-Umsatz).
    * Umsatzsteuer: vstR bleibt der Anteil mit Vorsteuer an ALLEN Betriebskosten (Porto eingeschlossen; so wurden die 40 % geeicht, Briefporto ist
    * frei). Deshalb keine eigene Vorsteuerquote für Porto, sonst würde der porto-freie Anteil doppelt abgezogen.
    */
@@ -94,6 +102,10 @@ export interface Row {
   E: number;
   /** Ergebnis nach Umsatzsteuer. */
   En: number;
+  /** Der EÜR-Status des Monats ist „vorläufig“ (auch beim laufenden Monat). */
+  vorlaeufig?: boolean;
+  /** Laufender Monat: Ist bis heute plus Plan für den Rest des Monats. Zählt nicht als volles Ist (`ist` = false). */
+  laufend?: boolean;
 }
 
 export type Year = 2026 | 2027 | 2028;
@@ -105,6 +117,8 @@ export interface Model {
   py: Record<Year, Row[]>;
   /** Fixanteil der Betriebskosten je Monat: Schnitt der Ist-Monate 2026 von (Betriebskosten − Porto-und-Verpackung-Quote × Umsatz), nie negativ. */
   baseFix: number;
+  /** Umsatz je Monat des Basisjahres 2026, auf dem das Monatsmuster 2027/2028 beruht (Ist bzw. laufender Monat, sonst `u26`). */
+  baseU: number[];
 }
 
 export interface Totals {
@@ -146,9 +160,7 @@ export function monthShares(baseU: number[], glaettung: number, factors: number[
   return raw.map((x) => x / sr);
 }
 
-/** Umsatzsteuersatz ab 2027 und der darin steckende Anteil eines Bruttobetrags. */
-export const UST_SATZ = 0.19;
-export const UST_IN_BRUTTO = UST_SATZ / (1 + UST_SATZ);
+// Umsatzsteuersatz und Brutto-Anteil kommen aus tax/regime.ts (eine Quelle).
 
 /**
  * Umsatzsteuer-Zahllast eines Monats bei Regelbesteuerung (alle Beträge brutto, wie in der EÜR). Negativ = Erstattung.
@@ -203,86 +215,132 @@ export function patternBase(baseU: number[], s: Pick<Settings, "musterJan" | "mu
   return baseU.map((u, m) => (m === 0 && s.musterJan > 0 ? s.musterJan : m === 8 && s.musterSep > 0 ? s.musterSep : u));
 }
 
+const berlinParts = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" });
+/** Jahr, Monat (0 = Januar) und Tag des Monats in Berliner Zeit (der Server läuft in UTC). */
+export function berlinYmd(now: Date): { y: number; m: number; d: number } {
+  const p = Object.fromEntries(berlinParts.formatToParts(now).map((x) => [x.type, x.value]));
+  return { y: Number(p.year), m: Number(p.month) - 1, d: Number(p.day) };
+}
+
 /**
- * Ein vorläufiger Ist-Wert des LAUFENDEN Monats ist ein Zwischenstand: Umsatz, Wareneinkauf und Gebühren werden auf den ganzen Monat
- * hochgerechnet (Tage im Monat ÷ Tage bisher), die Betriebskosten bleiben (fallen nicht gleichmäßig an). Andere Monate bleiben, wie sie sind.
+ * Anteil des Monats, der beim LAUFENDEN vorläufigen Monat schon vorbei ist (Tag ÷ Tage im Monat, Berliner Zeit), sonst null.
+ * Ein vorläufiger Zwischenstand wird nicht mit dem Tage-Faktor hochgerechnet (Review F2: am Monatsanfang riesiger Faktor, ein einzelner
+ * Einkauf wird versechsfacht, die Betriebskosten fehlen). Stattdessen gilt: Ist bis heute plus der Plan für den Rest des Monats.
  */
-export function hochrechnen(e: EuerMonat, now: Date | null): EuerMonat {
-  if (!now || e.status !== "vorlaeufig" || e.jahr !== now.getFullYear() || e.monat !== now.getMonth()) return e;
-  const tage = new Date(e.jahr, e.monat + 1, 0).getDate();
-  const f = tage / Math.max(1, now.getDate());
-  if (f <= 1) return e;
-  return { ...e, umsatz: e.umsatz * f, wareneinkauf: e.wareneinkauf * f, gebuehren: e.gebuehren * f };
+export function istAnteil(e: Pick<EuerMonat, "jahr" | "monat" | "status">, now: Date | null): number | null {
+  if (!now || e.status !== "vorlaeufig") return null;
+  const t = berlinYmd(now);
+  if (e.jahr !== t.y || e.monat !== t.m) return null;
+  const tage = new Date(Date.UTC(e.jahr, e.monat + 1, 0)).getUTCDate();
+  return Math.min(1, Math.max(1 / tage, t.d / tage));
+}
+
+interface Plan {
+  U: number;
+  WE: number;
+  Z: number;
+  R: number;
+  PV: number;
 }
 
 export function buildModel(euer: EuerMonat[], s: Settings, adj: Adjustment[], factors: Factors = flatFactors(), now: Date | null = null): Model {
   const by = (y: number) => {
     const map = new Map<number, EuerMonat>();
-    for (const e0 of euer) if (e0.jahr === y) map.set(e0.monat, hochrechnen(e0, now));
+    for (const e of euer) if (e.jahr === y) map.set(e.monat, e);
     return map;
   };
-  const e26 = by(2026);
   const e25 = by(2025);
-  const ist26 = [...e26.values()];
-  // Fixanteil: Ist-Betriebskosten ohne den Porto-und-Verpackung-Anteil (Quote × Umsatz des Monats), nie negativ.
-  const baseFix = ist26.length ? Math.max(0, sum(ist26.map((e) => e.betriebskosten - (s.qPV / 100) * e.umsatz)) / ist26.length) : 0;
-  const baseU = Array.from({ length: 12 }, (_, m) => e26.get(m)?.umsatz ?? s.u26);
+  const e26 = by(2026);
+  // Fixanteil: Ist-Betriebskosten ohne den Porto-und-Verpackung-Anteil (Quote × Umsatz des Monats), nie negativ. Der laufende, noch unvollständige Monat zählt nicht mit.
+  const fixMonate = [...e26.values()].filter((e) => istAnteil(e, now) === null);
+  const baseFix = fixMonate.length ? Math.max(0, sum(fixMonate.map((e) => e.betriebskosten - (s.qPV / 100) * e.umsatz)) / fixMonate.length) : 0;
+
+  /** Plan eines Monats aus den Stellschrauben und Anpassungen. Wareneinkauf und Gebühren folgen dem angepassten Umsatz über die Quoten (Review F1). */
+  // Preis-Anpassungen (tag "preis") heben den Umsatz bei gleicher Stückzahl: Gebühren wachsen mit, Einkauf und Porto nicht.
+  const mengenAdj = adj.filter((a) => a.tag !== "preis");
+  const plan = (y: Year, m: number, ub: number): Plan => {
+    const U = adjusted(adj, "Umsatz", y, m, ub);
+    const Umenge = adjusted(mengenAdj, "Umsatz", y, m, ub);
+    const qWE = y === 2026 ? s.qWE26 : y === 2027 ? s.qWE27 : s.qWE28;
+    const qZ = y === 2026 ? s.qZ26 : y === 2027 ? s.qZ27 : s.qZ28;
+    // eBay-Aktion: Dezember 2026 nur, wenn sie laut Einstellungen läuft (Review F8); 2027 in den ersten aktionM Monaten.
+    const aktion = y === 2026 ? (m === 11 && s.aktionDez26 >= 0.5 ? s.aktion : 0) : y === 2027 && m < s.aktionM ? s.aktion : 0;
+    const WE = adjusted(adj, "Wareneinkauf", y, m, (Umenge * qWE) / 100);
+    const Z = adjusted(adj, "Gebühren/Übrige", y, m, Math.max(0, (U * qZ) / 100 - aktion));
+    // Betriebskosten = Fixanteil (+ Nebenkosten-Aufschlag) + Porto und Verpackung als Quote vom Umsatz des Monats.
+    const PV = (Umenge * s.qPV) / 100;
+    const R = adjusted(adj, "Fixkosten", y, m, baseFix + (s.auf / 12) * (y - 2026) + PV);
+    return { U, WE, Z, R, PV };
+  };
+
+  /** Zeile eines Monats: Ist aus der EÜR, laufender vorläufiger Monat gemischt, sonst Plan. */
+  const zeile = (y: Year, m: number, e: EuerMonat | undefined, ub: number): Row => {
+    const nachUst = (U: number, WE: number, Z: number, R: number) => (y >= 2027 ? zahllast(U, WE, Z, R, s) : 0);
+    if (!e) {
+      const p = plan(y, m, ub);
+      return makeRow(y, m, false, p.U, p.WE, p.Z, p.R, nachUst(p.U, p.WE, p.Z, p.R), p.PV);
+    }
+    const w = istAnteil(e, now);
+    const vorl = e.status === "vorlaeufig";
+    if (w === null) {
+      const r = makeRow(y, m, true, e.umsatz, e.wareneinkauf, e.gebuehren, e.betriebskosten, nachUst(e.umsatz, e.wareneinkauf, e.gebuehren, e.betriebskosten));
+      return vorl ? { ...r, vorlaeufig: true } : r;
+    }
+    const p = plan(y, m, ub);
+    const rest = 1 - w;
+    const U = e.umsatz + rest * p.U;
+    const WE = e.wareneinkauf + rest * p.WE;
+    const Z = e.gebuehren + rest * p.Z;
+    const R = e.betriebskosten + rest * p.R;
+    return { ...makeRow(y, m, false, U, WE, Z, R, nachUst(U, WE, Z, R), rest * p.PV), vorlaeufig: true, laufend: true };
+  };
+
+  const r26: Row[] = [];
+  const baseU: number[] = [];
+  for (let m = 0; m < 12; m++) {
+    const e = e26.get(m);
+    const row = zeile(2026, m, e, s.u26);
+    r26.push(row);
+    baseU.push(e ? row.U : s.u26);
+  }
   const share27 = monthShares(patternBase(baseU, s), s.gl27, factors[2027]);
   const share28 = monthShares(patternBase(baseU, s), s.gl28, factors[2028]);
 
-  const r26: Row[] = [];
-  for (let m = 0; m < 12; m++) {
-    const e = e26.get(m);
-    if (e) {
-      r26.push(makeRow(2026, m, true, e.umsatz, e.wareneinkauf, e.gebuehren, e.betriebskosten));
-      continue;
-    }
-    const ub = baseU[m];
-    const U = adjusted(adj, "Umsatz", 2026, m, ub);
-    const PV = (U * s.qPV) / 100;
-    r26.push(
-      makeRow(
-        2026,
-        m,
-        false,
-        U,
-        adjusted(adj, "Wareneinkauf", 2026, m, (ub * s.qWE26) / 100),
-        adjusted(adj, "Gebühren/Übrige", 2026, m, Math.max(0, (ub * s.qZ26) / 100 - (m === 11 ? s.aktion : 0))),
-        adjusted(adj, "Fixkosten", 2026, m, baseFix + PV),
-        0,
-        PV
-      )
-    );
-  }
   const rows = { 2026: r26, 2027: [] as Row[], 2028: [] as Row[] } as Record<Year, Row[]>;
   let prev = sum(r26.map((r) => r.U));
   for (const y of [2027, 2028] as const) {
     const g = (y === 2027 ? s.g27 : s.g28) / 100;
-    const qWE = y === 2027 ? s.qWE27 : s.qWE28;
-    const qZ = y === 2027 ? s.qZ27 : s.qZ28;
-    const arr: Row[] = [];
+    const ey = by(y);
     const share = y === 2027 ? share27 : share28;
-    for (let m = 0; m < 12; m++) {
-      const ub = prev * share[m] * (1 + g);
-      const U = adjusted(adj, "Umsatz", y, m, ub);
-      const WE = adjusted(adj, "Wareneinkauf", y, m, (ub * qWE) / 100);
-      const Z = adjusted(adj, "Gebühren/Übrige", y, m, Math.max(0, (ub * qZ) / 100 - (y === 2027 && m < s.aktionM ? s.aktion : 0)));
-      // Betriebskosten = Fixanteil (+ Nebenkosten-Aufschlag) + Porto und Verpackung als Quote vom Umsatz des Monats.
-      const PV = (U * s.qPV) / 100;
-      const R = adjusted(adj, "Fixkosten", y, m, baseFix + (s.auf / 12) * (y - 2026) + PV);
-      arr.push(makeRow(y, m, false, U, WE, Z, R, zahllast(U, WE, Z, R, s), PV));
-    }
-    rows[y] = arr;
-    prev = sum(arr.map((r) => r.U));
+    // Ist-Monate des Jahres ersetzen den Plan, der Rest rechnet weiter aus dem Vorjahresmuster.
+    rows[y] = Array.from({ length: 12 }, (_, m) => zeile(y, m, ey.get(m), prev * share[m] * (1 + g)));
+    prev = sum(rows[y].map((r) => r.U));
   }
   const py25: Row[] = Array.from({ length: 12 }, (_, m) => {
     const e = e25.get(m);
     return e ? makeRow(2025, m, true, e.umsatz, e.wareneinkauf, e.gebuehren, e.betriebskosten) : makeRow(2025, m, true, 0, 0, 0, 0);
   });
-  return { rows, py: { 2026: py25, 2027: rows[2026], 2028: rows[2027] }, baseFix };
+  return { rows, py: { 2026: py25, 2027: rows[2026], 2028: rows[2027] }, baseFix, baseU };
 }
 
-/** Budget 2026 je Monat (festgeschrieben oder Vorschlag): Ziel nach Vorjahresmuster, Wareneinkauf 38 %, Gebühren/Übrige 34 %, Betriebskosten = Fixanteil + Porto-Quote × Budget-Umsatz. */
+/** Obergrenze für einen Monat im Budget-Muster: das 1,5-Fache des Medians der Monate. */
+export const BUDGET_AUSREISSER = 1.5;
+
+/**
+ * Dämpft Ausreißer nach oben im Monatsmuster des Budgets (Review F7): jeder Monat über dem 1,5-Fachen des Medians wird auf diese Grenze
+ * gekappt. Der Januar 2025 (5.110 € bei einem Median von etwa 1.800 €) trug Auszahlungen aus dem Dezember 2024 (Zuflussprinzip) und hätte sonst
+ * 21 % des Jahresziels als Januar-Budget bekommen. Die Summe wird danach wieder auf das Ziel skaliert.
+ */
+export function dampfeAusreisser(v: number[], faktor = BUDGET_AUSREISSER): number[] {
+  const sorted = v.filter((x) => x > 0).sort((a, b) => a - b);
+  if (!sorted.length) return v;
+  const mid = sorted.length / 2;
+  const median = sorted.length % 2 ? sorted[Math.floor(mid)] : (sorted[mid - 1] + sorted[mid]) / 2;
+  const cap = median * faktor;
+  return v.map((x) => Math.min(x, cap));
+}
+
+/** Budget 2026 je Monat (festgeschrieben oder Vorschlag): Ziel nach Vorjahresmuster (Ausreißer gedämpft), Wareneinkauf 38 %, Gebühren/Übrige 34 %, Betriebskosten = Fixanteil + Porto-Quote × Budget-Umsatz. */
 export interface BudgetYear {
   U: number[];
   WE: number[];
@@ -293,8 +351,9 @@ export const BUDGET_QWE = 38;
 export const BUDGET_QZ = 34;
 
 export function defaultBudget(py25: Row[], ziel26: number, baseFix: number, qPV: number): BudgetYear {
-  const tot = sum(py25.map((r) => r.U)) || 1;
-  const U = py25.map((r) => (r.U * ziel26) / tot);
+  const muster = dampfeAusreisser(py25.map((r) => r.U));
+  const tot = sum(muster) || 1;
+  const U = muster.map((u) => (u * ziel26) / tot);
   return { U, WE: U.map((u) => (u * BUDGET_QWE) / 100), Z: U.map((u) => (u * BUDGET_QZ) / 100), R: U.map((u) => baseFix + (u * qPV) / 100) };
 }
 

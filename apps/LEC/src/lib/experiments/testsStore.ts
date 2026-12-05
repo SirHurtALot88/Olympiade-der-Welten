@@ -4,6 +4,8 @@ import { loadArticleAggregates } from "../dashboard/queries";
 import { loadSortimentCached } from "../dashboard/sortimentCache";
 import { shopVolumeFromAggregates } from "../dashboard/viewModel";
 import { dayKey } from "../orders/days";
+import { loadOrderShipping } from "../orders/ebayPromo";
+import { isTrackedForeign, type OrderShippingSettings } from "../orders/rating";
 import { SMALL_PRICE_TEST, pickSmallPriceGroups } from "../pricing/smallPriceTest";
 import type { TestEnde } from "../report/morning";
 import { kandidatenOhneDeutsch } from "../traffic/angebotCheck";
@@ -216,13 +218,29 @@ export async function evaluateGruppenTest(prisma: PrismaClient, t: TestView, now
   return evaluateTest(sales, t.groupA, t.groupB, t.startedAt, to, (s) => dbPerSale(s));
 }
 
-/** Bestellungen aus Österreich und der Schweiz mit Umsatz (Artikel plus Versand, den der Käufer zahlt). */
+/**
+ * Bestellungen aus Österreich und der Schweiz: Artikelumsatz OHNE das Porto vom Käufer (R10) und der Versand-Saldo
+ * (Käuferporto minus Portokosten nach den Porto-Einstellungen, mit Tracking, wo es nötig ist).
+ */
 export async function loadPortoOrders(prisma: PrismaClient, from: Date, to: Date): Promise<PortoOrder[]> {
-  const rows = await prisma.shopOrder.findMany({
-    where: { excluded: false, country: { not: null }, placedAt: { gte: from, lt: to } },
-    select: { placedAt: true, country: true, shippingPaid: true, items: { select: { qty: true, unitPrice: true } } },
+  const [rows, shipping] = await Promise.all([
+    prisma.shopOrder.findMany({
+      where: { excluded: false, country: { not: null }, placedAt: { gte: from, lt: to } },
+      select: { placedAt: true, country: true, shippingPaid: true, items: { select: { qty: true, unitPrice: true } } },
+    }),
+    loadOrderShipping(prisma),
+  ]);
+  return rows.map((o) => {
+    const revenue = o.items.reduce((s, i) => s + i.qty * i.unitPrice, 0);
+    return { day: dayKey(o.placedAt.toISOString()), country: o.country, revenue, versand: versandSaldo(o.shippingPaid, o.country, revenue, shipping) };
   });
-  return rows.map((o) => ({ day: dayKey(o.placedAt.toISOString()), country: o.country, revenue: o.items.reduce((s, i) => s + i.qty * i.unitPrice, 0) + (o.shippingPaid ?? 0) }));
+}
+
+/** Porto vom Käufer minus Portokosten einer Auslandsbestellung (Brief, plus Tracking ab der Schwelle); ohne Käuferporto-Angabe 0. */
+export function versandSaldo(shippingPaid: number | null, country: string | null, revenue: number, shipping: OrderShippingSettings): number {
+  const tracked = isTrackedForeign(country, revenue, shipping);
+  const kosten = shipping.foreignLetter + (tracked ? shipping.foreignTracking : 0);
+  return Math.round(((shippingPaid ?? shipping.foreignBuyerPays) - kosten) * 100) / 100;
 }
 
 export async function auslandsportoLive(prisma: PrismaClient, t: TestView, now: Date = new Date()): Promise<PortoVergleich> {

@@ -5,7 +5,9 @@ import { buildDashboardViewModel, type ArticleAggregate, type DashboardViewModel
 import { marketValueOf, type LatestQuote } from "./marketComparison";
 import { weightedMonthlyPace } from "./pace";
 import { orderStats } from "./orderStats";
-import { LIVE_COST_SETTINGS, withUmsatzsteuer, type CostSettingsValues } from "../pricing/costSettings";
+import { LIVE_COST_SETTINGS, applyOrderShipping, withUmsatzsteuer, type CostSettingsValues } from "../pricing/costSettings";
+import { loadAdRate, loadEbayPromo, loadOrderShipping } from "../orders/ebayPromo";
+import type { EbayPromo } from "../pricing/ebayFees";
 import { PREISKALKULATION_UST } from "../tax/regime";
 import { loadAngebotErledigt } from "../traffic/angebotErledigt";
 
@@ -14,14 +16,26 @@ export interface ArticleAggregatesResult {
   /** Alle Artikel, auch manuell ausgeblendete: Grundlage fuer Shop-Summen (Umsatz, Stueck), die nicht schrumpfen duerfen. */
   allAggregates: ArticleAggregate[];
   costSettings: CostSettingsValues;
+  /** Laufende eBay-Gebuehrenaktion (Einstellung), fuer "Gewinn heute" im Sortiment; null = keine. */
+  promo: EbayPromo | null;
 }
 
 /**
  * Laedt die aktive (`active=true`) `CostSettings`-Version aus der DB, sonst
  * die Konzept-Defaults (KONZEPT §7.3). Wiederverwendet von allen Seiten, die
  * mit den Kostensaetzen rechnen, sowie von `/einstellungen` (aktueller Stand).
+ *
+ * Zwei Werte kommen NICHT aus der Kostensatz-Tabelle, damit es je Zahl nur eine Quelle gibt: der globale Anzeigensatz (Einstellung `ebayAds`,
+ * Karte "eBay-Gebuehren") und das Porto (Einstellung `orderShipping`, Karte "Porto je Bestellung"). Die alten Spalten adFeeRate* und die
+ * doppelten Porto-Spalten der Tabelle werden nicht mehr gelesen.
  */
 export async function loadActiveCostSettings(prisma: PrismaClient): Promise<CostSettingsValues> {
+  const [base, adFeeRate, shipping] = await Promise.all([loadCostSettingsRow(prisma), loadAdRate(prisma), loadOrderShipping(prisma)]);
+  // adFeeRateSingle/Min/Good: veraltete Felder, die Aufrufer ausserhalb des Kostenkerns noch lesen; sie zeigen auf denselben einen Satz.
+  return applyOrderShipping({ ...base, adFeeRate, adFeeRateSingle: adFeeRate, adFeeRateMin: adFeeRate, adFeeRateGood: adFeeRate }, shipping);
+}
+
+async function loadCostSettingsRow(prisma: PrismaClient): Promise<CostSettingsValues> {
   const active = await prisma.costSettings.findFirst({
     where: { active: true },
     orderBy: { version: "desc" },
@@ -29,7 +43,6 @@ export async function loadActiveCostSettings(prisma: PrismaClient): Promise<Cost
   if (!active) return LIVE_COST_SETTINGS;
   return {
     buyShippingUnderFive: active.buyShippingUnderFive,
-    buyShippingFive: active.buyShippingFive,
     buyShippingShareFactor: active.buyShippingShareFactor,
     shippingSingle: active.shippingSingle,
     shippingPack: active.shippingPack,
@@ -46,9 +59,10 @@ export async function loadActiveCostSettings(prisma: PrismaClient): Promise<Cost
     ebayCommissionRate: active.ebayCommissionRate,
     ebayCommissionVat: active.ebayCommissionVat,
     ebayCommissionFixed: active.ebayCommissionFixed,
-    adFeeRateSingle: active.adFeeRateSingle,
-    adFeeRateMin: active.adFeeRateMin,
-    adFeeRateGood: active.adFeeRateGood,
+    adFeeRate: LIVE_COST_SETTINGS.adFeeRate,
+    adFeeRateSingle: LIVE_COST_SETTINGS.adFeeRate,
+    adFeeRateMin: LIVE_COST_SETTINGS.adFeeRate,
+    adFeeRateGood: LIVE_COST_SETTINGS.adFeeRate,
     volumeBasedCosts: active.volumeBasedCosts,
     shippingDomesticLow: active.shippingDomesticLow,
     shippingDomesticHigh: active.shippingDomesticHigh,
@@ -62,14 +76,14 @@ export async function loadActiveCostSettings(prisma: PrismaClient): Promise<Cost
 /**
  * Gemeinsamer Loader (PAGES_CONCEPT Vorarbeit): Prisma -> `ArticleAggregate[]`
  * + `CostSettingsValues`. Basis fuer den Dashboard-View-Model UND alle
- * eigenstaendigen Seiten (/sortiment, /top-flop, /empfehlungen, …), damit
+ * eigenstaendigen Seiten (/sortiment, …), damit
  * nicht jede Seite ihre eigene Prisma-Query schreibt.
  */
 export async function loadArticleAggregates(
   prisma: PrismaClient,
   opts: { includeHidden?: boolean } = {}
 ): Promise<ArticleAggregatesResult> {
-  const [articles, latestMarketPrices, costSettings, itemFacts, lastSales, recentSales, lastPriceChanges, lastEkChanges, lastPurchases, firstSales, angebotErledigt] = await Promise.all([
+  const [articles, latestMarketPrices, costSettings, itemFacts, lastSales, recentSales, lastPriceChanges, lastEkChanges, lastPurchases, firstSales, angebotErledigt, promo] = await Promise.all([
     prisma.article.findMany({
       where: { isCard: true },
       include: { saleWindows: true },
@@ -97,6 +111,7 @@ export async function loadArticleAggregates(
     prisma.sale.groupBy({ by: ["articleId"], _min: { soldAt: true } }),
     // Erledigt-Haken des Angebots-Checks (AppSetting, siehe traffic/angebotErledigt.ts)
     loadAngebotErledigt(prisma),
+    loadEbayPromo(prisma),
   ]);
   const lastEkAtByArticle = new Map<string, Date>();
   for (const c of lastEkChanges) if (c._max.at) lastEkAtByArticle.set(c.articleId, c._max.at);
@@ -246,6 +261,7 @@ export async function loadArticleAggregates(
       minStock: article.minStock,
       desiredStock: article.desiredStock,
       reorderSnoozeUntil: article.reorderSnoozeUntil,
+      discontinuedAt: article.discontinuedAt,
       reorderedAt: article.reorderedAt,
       reorderedQty: article.reorderedQty,
       trafficViews: article.trafficViews,
@@ -292,7 +308,7 @@ export async function loadArticleAggregates(
   const measuredSettings: CostSettingsValues = measured.itemsPerOrder ? { ...costSettings, itemsPerOrder: measured.itemsPerOrder } : costSettings;
   // Artikel-Sicht ist vorausschauend: Preise, die jetzt gesetzt werden, gelten fuer Verkaeufe ab 2027 -> Regelbesteuerung (tax/regime.ts).
   const effectiveSettings = withUmsatzsteuer(measuredSettings, PREISKALKULATION_UST);
-  return { aggregates: opts.includeHidden ? aggregates : aggregates.filter((a) => !a.hidden), allAggregates: aggregates, costSettings: effectiveSettings };
+  return { aggregates: opts.includeHidden ? aggregates : aggregates.filter((a) => !a.hidden), allAggregates: aggregates, costSettings: effectiveSettings, promo };
 }
 
 /**
@@ -306,12 +322,13 @@ export async function saveCostSettings(
 ): Promise<CostSettingsValues & { id: string; version: number; active: boolean; createdAt: Date }> {
   const maxVersion = await prisma.costSettings.aggregate({ _max: { version: true } });
   const nextVersion = (maxVersion._max.version ?? 0) + 1;
-  // `umsatzsteuer` ist eine Laufzeit-Regel, kein Prisma-Feld: nie in die Datenbank schreiben.
-  const { umsatzsteuer: _umsatzsteuer, ...stored } = values;
+  // `umsatzsteuer` (Laufzeit-Regel) und `adFeeRate` (Einstellung `ebayAds`) sind keine Prisma-Felder: nie in die Datenbank schreiben.
+  const { umsatzsteuer: _umsatzsteuer, adFeeRate, ...stored } = values;
   void _umsatzsteuer;
 
   await prisma.costSettings.updateMany({ where: { active: true }, data: { active: false } });
-  return prisma.costSettings.create({ data: { ...stored, version: nextVersion, active: true } });
+  const row = await prisma.costSettings.create({ data: { ...stored, version: nextVersion, active: true } });
+  return { ...row, adFeeRate };
 }
 
 export interface ImportBatchInfo {
@@ -337,6 +354,6 @@ export async function listRecentImportBatches(prisma: PrismaClient, limit = 20):
 
 /** Laedt alle Artikel + Fenster-Snapshots aus der DB und baut das Dashboard-View-Model. */
 export async function loadDashboardViewModel(prisma: PrismaClient): Promise<DashboardViewModel> {
-  const { aggregates, allAggregates, costSettings } = await loadArticleAggregates(prisma);
-  return buildDashboardViewModel(aggregates, costSettings, allAggregates);
+  const { aggregates, allAggregates, costSettings, promo } = await loadArticleAggregates(prisma);
+  return buildDashboardViewModel(aggregates, costSettings, allAggregates, promo);
 }

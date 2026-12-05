@@ -77,3 +77,37 @@ export function FiledButton({ quarter, filed }: { quarter: string; filed: boolea
     }}>{filed ? "Vermerk „abgegeben“ zurücknehmen" : "Als abgegeben markieren"}</button>
   );
 }
+
+/** Turnus der Umsatzsteuer-Voranmeldung und Dauerfristverlängerung (eine Einstellung für Steuer, Banner, Bericht und Forecast). */
+export function UstRegelForm({ modus, dfv }: { modus: "quartal" | "monat"; dfv: boolean }) {
+  const router = useRouter();
+  const [m, setM] = useState(modus);
+  const [d, setD] = useState(dfv);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  async function save() {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await fetch("/api/tax/regel", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ modus: m, dfv: d }) });
+      const b = (await r.json().catch(() => null)) as { error?: string } | null;
+      if (!r.ok) setMsg(b?.error ?? "Nicht gespeichert.");
+      else {
+        setMsg("Gespeichert.");
+        router.refresh();
+      }
+    } catch {
+      setMsg("Keine Verbindung.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="tax-form">
+      <label>Voranmeldung<select value={m} onChange={(e) => setM(e.target.value as "quartal" | "monat")}><option value="quartal">vierteljährlich</option><option value="monat">monatlich</option></select></label>
+      <label className="tax-filed-item"><input type="checkbox" checked={d} onChange={(e) => setD(e.target.checked)} /> Dauerfristverlängerung (einen Monat später)</label>
+      <button className="bst-btn pri" disabled={busy || (m === modus && d === dfv)} onClick={save}>Speichern</button>
+      {msg && <small className="tax-msg">{msg}</small>}
+    </div>
+  );
+}

@@ -1,5 +1,6 @@
 import type { CostSettingsValues } from "./costSettings";
 import { ustAnteil } from "../tax/regime";
+import { ebayCommission, promoApplies, type EbayPromo } from "./ebayFees";
 
 /**
  * Steuer-Modus der Engine: `settings.umsatzsteuer` gesetzt = Regelbesteuerung (ab 01.01.2027), dann rechnet alles NETTO:
@@ -20,15 +21,25 @@ export function ekNetto(ek: number, settings: CostSettingsValues): number {
 }
 
 /**
+ * Anteil des eBay-Festbetrags je Stueck: eBay berechnet ihn je BESTELLUNG (Beleg 28.11.: 0,10 € einmal fuer eine Bestellung mit 2 Stueck),
+ * im Stueckpreis also geteilt durch die Artikel je Bestellung (gemessen, Vorgabe 1,5).
+ */
+export function fixedFeeShare(settings: CostSettingsValues): number {
+  return 1 / Math.max(1, settings.itemsPerOrder);
+}
+
+/**
  * Lineares Gebuehrenmodell: Gebuehr + USt (VK) = feeFixed + VK x feeRate. Ohne Regel brutto wie bisher
- * (feeFixed = 0,45; feeRate = (Provision + Anzeigen) x 1,19). Mit Regel netto: feeFixed = 0,45 / 1,19, feeRate = Provision + Anzeigen
- * PLUS Umsatzsteuer-Anteil 19/119 (die USt ist ein Abzug vom VK wie eine Gebuehr).
+ * (feeFixed = 0,45 je Bestellung / Artikel je Bestellung; feeRate = (Provision + Anzeigen) x 1,19). Mit Regel netto: feeFixed = (0,45 / 1,19)
+ * je Bestellung / Artikel je Bestellung, feeRate = Provision + Anzeigen PLUS Umsatzsteuer-Anteil 19/119 (die USt ist ein Abzug vom VK wie
+ * eine Gebuehr).
  */
 export function linearFeeModel(settings: CostSettingsValues, adRate: number): { feeFixed: number; feeRate: number } {
   const u = settings.umsatzsteuer;
-  if (!u) return { feeFixed: settings.ebayCommissionFixed, feeRate: (settings.ebayCommissionRate + adRate) * (1 + settings.ebayCommissionVat) };
+  const share = fixedFeeShare(settings);
+  if (!u) return { feeFixed: settings.ebayCommissionFixed * share, feeRate: (settings.ebayCommissionRate + adRate) * (1 + settings.ebayCommissionVat) };
   return {
-    feeFixed: settings.ebayCommissionFixed / (1 + settings.ebayCommissionVat),
+    feeFixed: (settings.ebayCommissionFixed / (1 + settings.ebayCommissionVat)) * share,
     feeRate: settings.ebayCommissionRate + adRate + ustAnteil(u),
   };
 }
@@ -73,7 +84,7 @@ export interface HkInput {
   /** Einkaufspreis der Verkaufseinheit (bei Pack bereits der Pack-EK). */
   ek: number;
   kind: ItemKind;
-  /** Menge des Cardmarket-Einkaufs (fuer die Einkauf-Versand-Staffel <5/sonst). Nur fuer "single" relevant. */
+  /** @deprecated Ohne Wirkung (die Einkaufs-Porto-Staffel ab 5 Stueck ist entfallen); bleibt nur, damit Aufrufer ausserhalb des Kostenkerns uebersetzen. */
   purchaseQty?: number;
   /** Pack-Groesse (z. B. 3 bei "3x"). Nur fuer "pack" relevant. */
   packSize?: number;
@@ -98,26 +109,16 @@ export interface HkInput {
 }
 
 /**
- * Einkaufs-Versand-Anteil (KONZEPT §7.3, korrigiert nach Chris' Vorgabe):
- * Das Porto faellt je BESTELLUNG an, nicht je Stueck. Chris: "ich kalkuliere
- * beim einkauf den versand zu 50% ein" -> Anteil = Bestellporto x
- * `buyShippingShareFactor` (Default 0,5). Ein 3er-Pack gilt als EINE Einheit
- * (NICHT x Packgroesse). Die Portowerte selbst bleiben als nachpruefbare
- * Rechnungswerte stehen: <5 Stk -> 1,15, ab 5 Stk -> 1,30.
- *
- * Hinweis zur Staffel: `purchaseQty` wird im Code nirgends >= 5 uebergeben
- * (importPlan.ts setzt defaultPurchaseQty = 3). Der Zweig "ab 5 Stk" (1,30)
- * ist damit derzeit toter Code. Bewusst NICHT entfernt: sobald die echte
- * Bestellmenge bekannt ist (Einkaufs-Import), greift er wieder.
+ * Einkaufs-Versand je verkaufter Einheit: das Porto faellt je Einkaufsbestellung an (1,15 €), nicht je Stueck. Mit Kalkulation nach Volumen:
+ * Einkaufsbestellungen im Jahr x 1,15 € / verkaufte Stueck (904 x 1,15 / 2.850 = 0,365 €, BETRIEBSZAHLEN.md). Ohne Volumen der Rueckfall
+ * "Bestellporto x `buyShippingShareFactor`" (Chris: "ich kalkuliere beim einkauf den versand zu 50% ein"). Ein 3er-Pack gilt als EINE Einheit.
+ * EINE Funktion fuer Sortiment (`computeHk`) und Bestellungen (`rateOrder`).
  */
-export function buyShippingShare(input: HkInput, settings: CostSettingsValues): number {
-  // Neu (volumeBasedCosts): Porto aller Einkaufsbestellungen im Jahr / verkaufte Stueck, statt "Bestellporto x 50 %" je Stueck.
+export function buyShippingShare(input: Pick<HkInput, "shop">, settings: CostSettingsValues): number {
   if (settings.volumeBasedCosts && input.shop && input.shop.units365d > 0) {
     return (settings.buyOrdersPerYear * settings.buyShippingUnderFive) / input.shop.units365d;
   }
-  const qty = input.purchaseQty ?? 1;
-  const orderPostage = qty < 5 ? settings.buyShippingUnderFive : settings.buyShippingFive;
-  return orderPostage * settings.buyShippingShareFactor;
+  return settings.buyShippingUnderFive * settings.buyShippingShareFactor;
 }
 
 /**
@@ -247,26 +248,34 @@ export interface EbayFeeBreakdown {
   total: number;
 }
 
+export interface EbayFeeOptions {
+  /** Gebuehrenaktion (4,9 % + 0,10 € je Bestellung). Greift nur zusammen mit `at` und nur bis zum Ende der Aktion. Ohne: normale Provision. */
+  promo?: EbayPromo | null;
+  /** Zeitpunkt des Verkaufs fuer die Aktionspruefung. */
+  at?: Date;
+  /** Artikel je Bestellung fuer den Festbetrag je Stueck; Standard `settings.itemsPerOrder`. */
+  itemsPerOrder?: number;
+}
+
 /**
  * eBay-Verkaufsgebuehren fuer einen VK-Preis (KONZEPT §7.3):
- * Provision = 0,45 EUR + VK x 11% x 1,19 (Provision inkl. 19% USt-Aufschlag)
+ * Provision = (0,45 EUR je BESTELLUNG / Artikel je Bestellung) + VK x 11% x 1,19 (Provision inkl. 19% USt-Aufschlag)
  * Anzeigen  = VK x Ad-Rate x 1,19
- * Mit Umsatzsteuer-Regel NETTO (Vorsteuer wird verrechnet): Provision = 0,45 / 1,19 + VK x 11 %, Anzeigen = VK x Ad-Rate. Die eigene
- * Umsatzsteuer auf den Verkauf steht NICHT in `total`, sondern in `MarginResult.ust`.
+ * Mit Umsatzsteuer-Regel NETTO (Vorsteuer wird verrechnet): Provision = 0,45 / 1,19 / Artikel je Bestellung + VK x 11 %, Anzeigen = VK x Ad-Rate.
+ * Die eigene Umsatzsteuer auf den Verkauf steht NICHT in `total`, sondern in `MarginResult.ust`. Dieselbe Provisionsrechnung (`ebayCommission`)
+ * rechnet die Bestellseiten; hier nur der Festbetrag anteilig je Stueck.
  */
 export function computeEbayFees(
   vk: number,
   adRate: number,
-  settings: CostSettingsValues
+  settings: CostSettingsValues,
+  opts: EbayFeeOptions = {}
 ): EbayFeeBreakdown {
-  if (settings.umsatzsteuer) {
-    const commission = settings.ebayCommissionFixed / (1 + settings.ebayCommissionVat) + vk * settings.ebayCommissionRate;
-    const adFee = vk * adRate;
-    return { commission, adFee, total: commission + adFee };
-  }
-  const commission =
-    settings.ebayCommissionFixed + vk * settings.ebayCommissionRate * (1 + settings.ebayCommissionVat);
-  const adFee = vk * adRate * (1 + settings.ebayCommissionVat);
+  const regel = !!settings.umsatzsteuer;
+  const fixedShare = 1 / Math.max(1, opts.itemsPerOrder ?? settings.itemsPerOrder);
+  const promo = opts.promo && opts.at && promoApplies(opts.promo, opts.at) ? opts.promo : null;
+  const commission = ebayCommission(vk, settings, { regel, fixedShare, promo }).fee;
+  const adFee = regel ? vk * adRate : vk * adRate * (1 + settings.ebayCommissionVat);
   return { commission, adFee, total: commission + adFee };
 }
 
@@ -321,6 +330,8 @@ export interface TargetContext {
   packSize?: number;
   /** Shopweite Mengen fuer den Einschreiben-Satz. `null` = unbekannt. */
   shop: ShopVolume | null;
+  /** Effektiver Anzeigensatz dieses Angebots (`effectiveAdRate`); ohne Angabe der globale Satz `settings.adFeeRate`. */
+  adRate?: number;
 }
 
 export interface TargetRange {
@@ -357,13 +368,14 @@ export interface PriceCorridor {
 
 /**
  * Zielspanne zu einem EK der Verkaufseinheit: VK fuer 25 % bis 33 % Deckungsbeitrags-Marge
- * (Anzeigen-Satz MIN bzw. GUT), mindestens PRICE_FLOOR. Eine Quelle fuer Sortiment-Korridor
+ * (mit dem EINEN Anzeigensatz, siehe `TargetContext.adRate`), mindestens PRICE_FLOOR. Eine Quelle fuer Sortiment-Korridor
  * (EK = eigener EK) und Marktpreise/Cockpit (EK = Cardmarket-Marktwert).
  */
 export function computeTargetRange(ek: number, ctx: TargetContext, settings: CostSettingsValues): TargetRange {
   const input = { ek, kind: ctx.kind, packSize: ctx.packSize, shop: ctx.shop };
-  const min = targetPriceForMargin(input, DB_MARGIN_MIN, settings.adFeeRateMin, settings);
-  const opt = targetPriceForMargin(input, DB_MARGIN_OPT, settings.adFeeRateGood, settings);
+  const adRate = ctx.adRate ?? settings.adFeeRate;
+  const min = targetPriceForMargin(input, DB_MARGIN_MIN, adRate, settings);
+  const opt = targetPriceForMargin(input, DB_MARGIN_OPT, adRate, settings);
   return { min: Math.max(PRICE_FLOOR, min ?? PRICE_FLOOR), opt: Math.max(PRICE_FLOOR, opt ?? PRICE_FLOOR) };
 }
 
@@ -433,8 +445,9 @@ export function computePriceCorridor(
   settings: CostSettingsValues,
   ctx: TargetContext
 ): PriceCorridor {
-  const currentVkFees = computeEbayFees(currentVk, settings.adFeeRateGood, settings);
-  const { feeFixed, feeRate } = linearFeeModel(settings, settings.adFeeRateGood);
+  const adRate = ctx.adRate ?? settings.adFeeRate;
+  const currentVkFees = computeEbayFees(currentVk, adRate, settings);
+  const { feeFixed, feeRate } = linearFeeModel(settings, adRate);
   const hkContribution = hk.total - hk.fixedCostShare;
   // computeTargetRange rechnet den EK selbst netto: hier den Brutto-EK uebergeben (hk.ek ist mit Regel schon netto).
   const range = computeTargetRange(hk.ek + (hk.ekVorsteuer ?? 0), ctx, settings);
@@ -503,7 +516,8 @@ export function targetPriceForMargin(
   input: Omit<HkInput, "vk" | "fixedCostPerUnit">,
   margin: number,
   adRate: number,
-  settings: CostSettingsValues
+  settings: CostSettingsValues,
+  fixedCostPerUnit = 0
 ): number | null {
   const { feeFixed, feeRate } = linearFeeModel(settings, adRate);
   const denom = 1 - feeRate - margin * nettoFaktor(settings);
@@ -512,7 +526,7 @@ export function targetPriceForMargin(
   let vk: number | null = null;
   let guess: number | null = null;
   for (let i = 0; i < 4; i++) {
-    const hk = computeHk({ ...input, fixedCostPerUnit: 0, vk: guess }, settings);
+    const hk = computeHk({ ...input, fixedCostPerUnit, vk: guess }, settings);
     const next = (feeFixed + hk.total) / denom;
     if (vk !== null && Math.abs(next - vk) < 0.005) {
       vk = next;
@@ -537,4 +551,44 @@ export function contributionMarginForPrice(
   const u = settings.umsatzsteuer;
   const ust = u ? vk * ustAnteil(u) : 0;
   return (vk - fees.total - ust - hk.total) / (vk * nettoFaktor(settings));
+}
+
+/** EK-Basis fuer jede Verlustrechnung: der aktuelle Einkaufspreis (current) hat Vorrang vor dem realisierten Durchschnitts-EK. `null` = kein EK bekannt. */
+export function ekBasis(currentEk: number | null | undefined, realisedEk: number | null | undefined): number | null {
+  if (currentEk != null && currentEk > 0) return currentEk;
+  if (realisedEk != null && realisedEk > 0) return realisedEk;
+  return null;
+}
+
+export interface VerlustgrenzeInput {
+  /** Aktueller Einkaufspreis der Verkaufseinheit (bei Pack der Pack-EK); hat Vorrang. */
+  currentEk?: number | null;
+  /** Realisierter Durchschnitts-EK aus den Verkaeufen; nur, wenn kein aktueller EK vorliegt. */
+  realisedEk?: number | null;
+  kind: ItemKind;
+  packSize?: number;
+  /** Shopweite Mengen (Einschreiben-Satz, Verpackung, Einkaufs-Versand nach Volumen). */
+  shop: ShopVolume | null;
+  /** Effektiver Anzeigensatz dieses Angebots (`effectiveAdRate`); ohne Angabe der globale Satz `settings.adFeeRate`. */
+  adRate?: number;
+  /** Fixkostenanteil je Stueck (`fixedCostPerUnit`) mitrechnen = Vollkosten-Grenze. Ohne: Deckungsbeitrags-Grenze (vor Fixkosten). */
+  fixedCostPerUnit?: number;
+}
+
+/**
+ * EINE Verlustgrenze (Break-even-VK) fuer den ganzen Shop: der Preis, bei dem der Gewinn nach EK, Einkaufs-Versand, Versand, Verpackung,
+ * Einschreiben, eBay-Gebuehren (Festbetrag je Bestellung, Anzeigen) und - mit Regelbesteuerung - Umsatzsteuer genau 0 ist. Alle Posten
+ * kommen aus dem Kern; der EK ist current vor realisiert (`ekBasis`). Geschlossene Form wie `targetPriceForMargin` mit Marge 0.
+ * `null`, wenn kein EK bekannt ist oder die Gebuehren 100 % des Preises auffressen. Ungerundet und ohne Preisboden: Aufrufer runden auf x,99.
+ */
+export function verlustgrenzeVk(input: VerlustgrenzeInput, settings: CostSettingsValues): number | null {
+  const ek = ekBasis(input.currentEk, input.realisedEk);
+  if (ek === null) return null;
+  return targetPriceForMargin(
+    { ek, kind: input.kind, packSize: input.packSize, shop: input.shop },
+    0,
+    input.adRate ?? settings.adFeeRate,
+    settings,
+    input.fixedCostPerUnit ?? 0
+  );
 }

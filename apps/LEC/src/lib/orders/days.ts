@@ -6,14 +6,16 @@ export interface DayGroup {
   key: string;
   orders: OrderView[];
   count: number;
-  /** Artikelumsatz (ohne Versand, den der Käufer zahlt) – dieselbe Basis wie die Marge je Bestellung. */
+  /** Umsatz inklusive Versand, den der Käufer zahlt (wie bei eBay und in der EÜR; ab 2027 brutto mit Umsatzsteuer). */
   revenue: number;
-  /** Rohertrag (DB I) der Bestellungen mit EK. */
+  /** Rohertrag (DB I) der Bestellungen mit EK, ab 2027 nach Umsatzsteuer (wie das Detail). */
   gross: number | null;
   /** Summe der Gewinne aller Bestellungen mit Gewinn; null, wenn keine einen hat. */
   profit: number | null;
-  /** Gewinn / Umsatz der Bestellungen mit Gewinn; null ohne Umsatz. */
+  /** Gewinn / Nettoumsatz der Bestellungen mit Gewinn; null ohne Umsatz. */
   margin: number | null;
+  /** Umsatz der Bestellungen mit Gewinn nach Umsatzsteuer: der EINE Nenner aller Quoten (DB I, DB II, DB III). */
+  profitRevenue: number;
   /** Mindestens ein Gewinn ist mit geschätztem EK gerechnet. */
   estimated: boolean;
   /** Bestellungen ohne Gewinn (EK fehlt, kein Marktwert): fehlen in Gewinn und Marge. */
@@ -30,10 +32,12 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 export interface OrderSums {
   count: number;
   revenue: number;
-  /** Rohertrag (DB I): Umsatz minus Einkauf, nur Bestellungen mit EK. */
+  /** Rohertrag (DB I): Umsatz minus Umsatzsteuer (ab 2027) minus Einkauf, nur Bestellungen mit EK; dieselbe Rechnung wie das Detail. */
   gross: number | null;
   profit: number | null;
   margin: number | null;
+  /** Umsatz der Bestellungen mit Gewinn nach Umsatzsteuer (Nenner aller Quoten, R6/R7). */
+  profitRevenue: number;
   estimated: boolean;
   open: number;
 }
@@ -49,17 +53,20 @@ export function sumOrders(list: OrderView[]): OrderSums {
   for (const o of list) {
     // Umsatz wie bei eBay und in der EÜR: inklusive Versand, den der Käufer zahlt (Chris, 03.12.2026: 88,92 € statt 82,43 €).
     const total = o.rating.revenue + (o.rating.shippingIncome ?? 0);
+    // Ab 01.01.2027 steckt in diesem Betrag Umsatzsteuer: Rohertrag und alle Quoten rechnen mit dem Betrag NACH Umsatzsteuer, damit Liste, Detail und
+    // DB II (schon nach Umsatzsteuer) auf derselben Basis stehen (R6/R7). Bis Ende 2026 ist die Umsatzsteuer 0.
+    const net = total - (o.rating.ust ?? 0);
     revenue += total;
     if (o.rating.profit === null) open++;
     else {
       profit += o.rating.profit;
-      gross += total - o.rating.ek;
-      profitRevenue += total;
+      gross += net - o.rating.ek;
+      profitRevenue += net;
       withProfit++;
       if (o.rating.ekEstimated) estimated = true;
     }
   }
-  return { count: list.length, revenue: r2(revenue), gross: withProfit > 0 ? r2(gross) : null, profit: withProfit > 0 ? r2(profit) : null, margin: withProfit > 0 && profitRevenue > 0 ? profit / profitRevenue : null, estimated, open };
+  return { count: list.length, revenue: r2(revenue), gross: withProfit > 0 ? r2(gross) : null, profit: withProfit > 0 ? r2(profit) : null, margin: withProfit > 0 && profitRevenue > 0 ? profit / profitRevenue : null, profitRevenue: r2(profitRevenue), estimated, open };
 }
 
 /** Gruppiert nach Tag, neueste zuerst (die Reihenfolge der Eingabe bleibt je Tag erhalten). */
@@ -79,16 +86,15 @@ export function weekStartKey(key: string): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** Summen dieser Woche (Montag bis jetzt) und dieses Monats (Berliner Zeit). Die Eingabe muss mindestens bis zum Monatsanfang reichen. */
-/** Summen dieser Woche und dieses Monats; `days` = angebrochene Kalendertage bis heute (für den Schnitt je Tag). */
-export function periodSums(orders: OrderView[], now: Date = new Date()): { week: OrderSums & { days: number }; month: OrderSums & { days: number } } {
+/** Summen dieser Woche (Montag bis jetzt) und dieses Monats (Berliner Zeit); `days` = angebrochene Kalendertage bis heute (für den Schnitt je Tag), `from` = erster Tag. Die Eingabe muss mindestens bis zum Monatsanfang reichen. */
+export function periodSums(orders: OrderView[], now: Date = new Date()): { week: OrderSums & { days: number; from: string }; month: OrderSums & { days: number; from: string } } {
   const today = dayKey(now.toISOString());
   const wk = weekStartKey(today);
   const month = today.slice(0, 7);
   const daysBetween = (from: string) => Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000) + 1;
   return {
-    week: { ...sumOrders(orders.filter((o) => dayKey(o.placedAt) >= wk)), days: daysBetween(wk) },
-    month: { ...sumOrders(orders.filter((o) => dayKey(o.placedAt).startsWith(month))), days: daysBetween(`${month}-01`) },
+    week: { ...sumOrders(orders.filter((o) => dayKey(o.placedAt) >= wk)), days: daysBetween(wk), from: wk },
+    month: { ...sumOrders(orders.filter((o) => dayKey(o.placedAt).startsWith(month))), days: daysBetween(`${month}-01`), from: `${month}-01` },
   };
 }
 

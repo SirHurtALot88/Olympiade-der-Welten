@@ -1,19 +1,19 @@
 import { AppShell } from "@/components/shell/AppShell";
-import { EinkaufskorbPage } from "@/components/einkauf/EinkaufskorbPage";
-import "@/components/orders/bestellungen.css";
-import "@/components/tax/tax.css";
+import { EinkaufPage } from "@/components/einkauf/EinkaufPage";
 import { prisma } from "@/lib/db/client";
-import { loadKorb } from "@/lib/reorder/load";
+import { loadRadar } from "@/lib/reorder/load";
+import { radarRegelTexte } from "@/lib/reorder/radar";
 
 export const dynamic = "force-dynamic";
 
-/** Einkaufskorb: fällige Nachkäufe sammeln und gebündelt bestellen (Hebel 1). */
+/** Einkauf-Radar: welche Renner leer sind, welche bald leer werden, welche ausgelaufen sind; dazu die Top-Renner mit Lagerstatus. */
 export default async function Page() {
-  const korb = await loadKorb(prisma);
-  const n = korb.kennzahlen.positionen;
+  const radar = await loadRadar(prisma);
+  const k = radar.kennzahlen;
+  const subtitle = k.leer === 0 && k.baldLeer === 0 ? "Alle Renner vorrätig" : `${k.leer} Renner leer · ${k.baldLeer} bald leer`;
   return (
-    <AppShell title="Einkaufskorb" subtitle={n === 0 ? "Nichts fällig" : `${n} ${n === 1 ? "Position" : "Positionen"} fällig`}>
-      <EinkaufskorbPage korb={korb} />
+    <AppShell title="Einkauf" subtitle={subtitle}>
+      <EinkaufPage radar={radar} regeln={radarRegelTexte()} />
     </AppShell>
   );
 }

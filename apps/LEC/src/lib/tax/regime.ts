@@ -16,7 +16,11 @@ export interface Umsatzsteuer {
 /** Erster Tag der Regelbesteuerung (Berliner Kalendertag). */
 export const REGELBESTEUERUNG_AB = "2027-01-01";
 
-/** Regel ab 2027: 19 % USt, Vorsteuer auf die Haelfte des Wareneinkaufs (Annahme Chris/Opus, 05.12.2026). */
+/**
+ * Regel ab 2027: 19 % USt, Vorsteuer auf die Haelfte des Wareneinkaufs (Annahme Chris/Opus, 05.12.2026).
+ * `ekMitRechnung` ist die EINE Belegquote-Annahme der App (Preiskalkulation, Hinweis auf /steuer, Fallback der Differenz-Rechnung).
+ * Der Forecast-Regler `vstWE` (Prozent) bleibt eine eigene Stellschraube des Forecasts, die Steuer-Seite liest ihn nicht mehr.
+ */
 export const REGEL_UST: Umsatzsteuer = { satz: 0.19, ekMitRechnung: 0.5 };
 
 /**
@@ -33,3 +37,7 @@ export function umsatzsteuerAm(date: Date): Umsatzsteuer | null {
 
 /** Anteil der USt am Bruttobetrag (19/119). */
 export const ustAnteil = (u: Umsatzsteuer): number => u.satz / (1 + u.satz);
+
+/** Umsatzsteuersatz ab 2027 und der darin steckende Anteil eines Bruttobetrags: die EINE Quelle fuer Steuer-Reiter und Forecast. */
+export const UST_SATZ = REGEL_UST.satz;
+export const UST_IN_BRUTTO = ustAnteil(REGEL_UST);

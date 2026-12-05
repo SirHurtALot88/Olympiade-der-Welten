@@ -3,7 +3,8 @@
  * Die Zahllast entsteht im Monat des Umsatzes (Ergebnisrechnung, `forecast/model.ts`); bezahlt wird sie erst zur Frist der Voranmeldung.
  * Reine Rechnung ohne Datenbank. Die Regel (vierteljährlich oder monatlich, mit oder ohne Dauerfristverlängerung) liegt im Forecast-Szenario.
  */
-import { nextWorkday, quarterKey, quarterLabel, REGEL_START } from "./quarter";
+import { nextWorkday, quarterKey, quarterLabel } from "./quarter";
+import { REGELBESTEUERUNG_AB } from "./regime";
 
 export type UstModus = "quartal" | "monat";
 
@@ -84,6 +85,14 @@ export function ustLiquiditaet(zl: Record<number, number[]>, regel: UstRegel): U
   return { entstanden: zl, zahlung, offen, ueberhang: r2(ueberhang) };
 }
 
+/**
+ * Die EINE Rechnung vom Forecast-Modell zur Liquidität: Zahllast je Monat (`Row.Zl`) für 2026 bis 2028 in `ustLiquiditaet`.
+ * Steuer-Reiter, Morgenbericht (`loadZahlplan`) und Forecast-Reiter nutzen genau diese Funktion.
+ */
+export function liquiditaetAusModell(rows: { 2026: { Zl: number }[]; 2027: { Zl: number }[]; 2028: { Zl: number }[] }, regel: UstRegel): UstLiquiditaet {
+  return ustLiquiditaet({ 2026: rows[2026].map((r) => r.Zl), 2027: rows[2027].map((r) => r.Zl), 2028: rows[2028].map((r) => r.Zl) }, regel);
+}
+
 export interface ZahlplanEintrag {
   /** Quartal ("2027-Q1") oder Monat ("2027-M01") der Voranmeldung (Entstehung). */
   key: string;
@@ -91,6 +100,8 @@ export interface ZahlplanEintrag {
   /** Fälligkeitstag (Werktag). */
   due: string;
   betrag: number;
+  /** Woher der Betrag kommt: gebuchte Ist-Werte (Zeitraum vorbei), Hochrechnung (laufendes Quartal) oder Forecast-Schätzung. */
+  quelle?: "ist" | "hochrechnung" | "forecast";
 }
 
 const MONTH_NAMES = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
@@ -109,7 +120,7 @@ export function zahlplanAb(today: string, liq: UstLiquiditaet, regel: UstRegel, 
       if (due < today) continue;
       // Entstehungsmonat, dessen Voranmeldung in diesem Monat fällig ist (Quartal: das Quartalsende, monatlich: der Vormonat).
       const e = y * 12 + m - 1 - off;
-      if (e < Number(REGEL_START.slice(0, 4)) * 12) continue; // vor der Regelbesteuerung gibt es nichts zu zahlen
+      if (e < Number(REGELBESTEUERUNG_AB.slice(0, 4)) * 12) continue; // vor der Regelbesteuerung gibt es nichts zu zahlen
       const ey = Math.floor(e / 12);
       const em = ((e % 12) + 12) % 12;
       if (regel.modus === "quartal") {

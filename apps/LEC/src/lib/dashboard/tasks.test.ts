@@ -39,8 +39,11 @@ describe("Daten pruefen", () => {
     expect(matchesTask("daten", { ...base, ekMissing: true, stock: 0, windows: w(2) }, none)).toBe(true);
     expect(matchesTask("daten", { ...base, ekMissing: false, windows: w(3), dbIIPercent: -0.1 }, none)).toBe(true);
     expect(matchesTask("daten", { ...base, ekMissing: false, windows: w(2), dbIIPercent: -0.1 }, none)).toBe(false);
-    expect(matchesTask("daten", { ...base, ekMissing: false, ek: 16, market: { value: 10 } as never }, none)).toBe(true);
-    expect(matchesTask("daten", { ...base, ekMissing: false, ek: 14, market: { value: 10 } as never }, none)).toBe(false);
+    // Kein zirkulaerer EK-ueber-Markt-Vergleich mehr in der Aufgabe: das macht der Filter "VK vs. Markt".
+    expect(matchesTask("daten", { ...base, ekMissing: false, ek: 16, market: { value: 10 } as never } as never, none)).toBe(false);
+    // neverBought-Regel (01.12.): noch nie eingekauft ist nicht "EK fehlt"; bei einem frueheren Verkauf (nicht in 365 Tagen) schon.
+    expect(matchesTask("daten", { ...base, ekMissing: true, neverBought: true, stock: 0 }, none)).toBe(false);
+    expect(matchesTask("daten", { ...base, ekMissing: true, neverBought: false, stock: 0 }, none)).toBe(true);
   });
   it("Aufraeumen hat Vorrang vor Daten pruefen", () => {
     expect(matchesTask("daten", { ...base, ekMissing: true, ebayEndedAt: "2026-11-01" }, none)).toBe(false);
@@ -94,7 +97,7 @@ describe("reportAgeHint (U3)", () => {
     const h = reportAgeHint("2026-10-28", now)!;
     expect(h.days).toBe(35);
     expect(h.text).toBe("Kampagnenbericht vom 28.10., bitte neu hochladen (35 Tage alt)");
-    expect(h.href).toBe("/einstellungen#traffic-bericht");
+    expect(h.href).toBe("/anzeigen#traffic-bericht");
     expect(reportAgeHint("2026-08-01", now)!.days).toBeGreaterThan(100);
   });
 });

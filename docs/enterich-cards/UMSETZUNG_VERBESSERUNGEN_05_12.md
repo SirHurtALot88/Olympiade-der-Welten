@@ -12,6 +12,7 @@ Pakete mit neuer Oberfläche (P3, P5) bekommen vor dem Bau einen Entwurf zum Ans
 - **Basis-Anzeigen kosten nur beim Verkauf, nicht je Klick.** Angebote, die sich nicht verkaufen, aus der Werbung zu nehmen, spart also nichts und kostet Sichtbarkeit. Darum: kein Pausieren von Ladenhütern.
 - **ROAS mittracken** (je Bericht und über die Zeit), zusammen mit dem gemessenen Satz und dem Anteil der Anzeigenverkäufe.
 - **Premium-Anzeigen (je Klick)** lohnten sich fast nie: kein eigener Baustein, nur die Kosten im Blick behalten. **Externe Anzeigen** liefen mal gut, mal schlecht: Kosten je Bericht mittracken.
+- **Keine Extrakosten durch LEC** (Chris, 05.12.2026: „wir dürfen keine extra kosten generieren!“): keine kostenpflichtigen APIs oder Dienste, insbesondere kein Claude-Knopf über die Anthropic-API (Mockup `mockups/claude-knopf-05-12.html` verworfen). Nur kostenlose Quellen (Billbee, eBay-Lese-APIs, öffentliche Cardmarket-Dateien) und Rechnungen in LEC selbst.
 - **Preise nur in Schritten von 1 €** ändern (x,99 bleibt x,99). Chris passt Preise ohnehin spätestens beim Nachkauf an, deshalb kommen die Preisvorschläge dort hin, wo er nachkauft.
 
 ## Übersicht

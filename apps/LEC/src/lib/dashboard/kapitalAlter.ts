@@ -1,7 +1,8 @@
+import { istLadenhueter, tageSeitVerkaufVonZeile } from "./ladenhueter";
 import type { SortimentRow } from "./viewModel";
 
 /**
- * Gebundenes Kapital nach Alter (KENNZAHLEN_RECHERCHE.md, Entscheidungen 14.11.): EINE Definition fuer "Ladenhueter" und Co.
+ * Gebundenes Kapital nach Alter (KENNZAHLEN_RECHERCHE.md, Entscheidungen 14.11.): die Gruppe "Ladenhueter" ist die EINE Definition aus `ladenhueter.ts`.
  * Gezaehlt werden aktive, nicht ausgeblendete Artikel mit Bestand und bekanntem EK; Wert = Bestand x aktueller EK.
  * Alter = Tage seit dem letzten Verkauf; bei nie verkauften das aus der eBay-Nummer geschaetzte Mindestalter des Angebots
  * (listedDays). Ohne beides ist das Alter unbekannt und der Artikel steht separat.
@@ -15,7 +16,7 @@ export const AGE_GROUPS: { key: AgeGroupKey; label: string; range: string; maxDa
   { key: "ladenhueter", label: "Ladenhüter", range: "über 365 T", maxDays: Infinity },
 ];
 
-type AgeRow = Pick<SortimentRow, "articleId" | "active" | "hidden" | "stock" | "lastSoldAt" | "listedDays" | "ekMissing" | "today">;
+type AgeRow = Pick<SortimentRow, "articleId" | "active" | "hidden" | "stock" | "lastSoldAt" | "listedDays" | "ekMissing" | "today"> & Partial<Pick<SortimentRow, "windows">>;
 
 export interface AgeItem {
   articleId: string;
@@ -63,7 +64,9 @@ export function capitalByAge(rows: ReadonlyArray<AgeRow>, now: number = Date.now
       unknownAge.capital += capital;
       continue;
     }
-    const group = groupOfDays(days);
+    // Ladenhueter nur nach der einen Definition (nie verkauft: erst ab 365 Tagen gelistet, nicht schon bei 365 < Alter); sonst hoechstens "langsam".
+    const lade = istLadenhueter({ daysSinceSale: tageSeitVerkaufVonZeile({ lastSoldAt: r.lastSoldAt, windows: r.windows ?? {} }, new Date(now)), listedDays: r.listedDays ?? null });
+    const group: AgeGroupKey = lade ? "ladenhueter" : groupOfDays(Math.min(days, 365));
     const g = acc.get(group)!;
     g.articles++;
     g.capital += capital;

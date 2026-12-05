@@ -1,3 +1,5 @@
+import { istLadenhueter, tageSeitVerkauf } from "../dashboard/ladenhueter";
+
 /**
  * Regelbasiertes Scoring (KONZEPT.md §8, Stufe 1) -- deterministisch, ohne LLM.
  * Klassifiziert einen Artikel anhand Velocity (30/90/365d), Momentum
@@ -31,6 +33,9 @@ export interface ClassificationInput {
    * kennt (Chris: "wenn EK falsch, ist VK falsch").
    */
   ekMissing: boolean;
+  /** Tage seit dem letzten Einzelverkauf (null = unbekannt/nie) und geschaetztes Mindestalter des Angebots (null = unbekannt): fuer die EINE Ladenhueter-Definition. */
+  lastSoldDays?: number | null;
+  listedDays?: number | null;
 }
 
 export interface ClassificationResult {
@@ -39,12 +44,13 @@ export interface ClassificationResult {
   reason: string;
 }
 
-const LABELS: Record<ArticleClass, string> = {
+/** Die EINEN deutschen Klassen-Labels (Filter-Chips, Spalte "Klasse", Klassifikation). */
+export const LABELS_DE: Record<ArticleClass, string> = {
   champion: "Champion",
   solide: "Solide",
   beobachten: "Beobachten",
   faellt_ab: "Fällt ab",
-  low_runner: "Low-Runner",
+  low_runner: "Streichkandidat",
   ladenhueter: "Ladenhüter",
 };
 
@@ -57,21 +63,19 @@ export const HIGH_SELLER_QTY_365 = 10;
 export function classifyArticle(input: ClassificationInput): ClassificationResult {
   const { qty30d, qty90d, qty365d, qtyAllTime, dbIIPercent, stock, ekMissing } = input;
 
-  // Ladenhueter (FIX 3, KONZEPT §8 "Bestand > 0, 0 Verkäufe in 365 T"): entweder
-  // Verkaufshistorie vorhanden, aber seit 365 Tagen tot -- ODER Lagerware, die sich
-  // noch NIE verkauft hat (qtyAllTime === 0, aber stock > 0). Beides ist totes
-  // Kapital und gehoert in dieselbe Klasse, nicht nach "beobachten".
-  // Keine Kollision mit "faellt_ab"/"low_runner" weiter unten: qty365d === 0
-  // impliziert (verschachtelte Fenster) qty30d === 0 und qty90d === 0, beide
-  // Regeln unten verlangen aber qty365d > 0 bzw. positive juengere Verkaeufe.
-  if (qty365d === 0 && (qtyAllTime > 0 || stock > 0)) {
+  // Ladenhueter nach der EINEN Definition (dashboard/ladenhueter.ts, Plan P6): letzter Verkauf vor ueber 365 Tagen, ODER nie verkauft UND seit
+  // mindestens 365 Tagen gelistet. Ein frisch gelisteter, nie verkaufter Artikel mit Bestand ist KEIN Ladenhueter, sondern "beobachten".
+  // Keine Kollision mit "faellt_ab"/"low_runner" weiter unten: qty365d === 0 impliziert (verschachtelte Fenster) qty30d === 0 und qty90d === 0,
+  // beide Regeln unten verlangen aber qty365d > 0 bzw. positive juengere Verkaeufe.
+  const daysSinceSale = tageSeitVerkauf({ lastSoldDays: input.lastSoldDays ?? null, qty365: qty365d, qtyAll: qtyAllTime });
+  if (qty365d === 0 && (qtyAllTime > 0 || stock > 0) && istLadenhueter({ daysSinceSale, listedDays: input.listedDays ?? null })) {
     return {
       articleClass: "ladenhueter",
-      label: LABELS.ladenhueter,
+      label: LABELS_DE.ladenhueter,
       reason:
         qtyAllTime > 0
-          ? "0 Verkäufe in 365 Tagen trotz vorhandener Verkaufshistorie."
-          : `0 Verkäufe in 365 Tagen bei ${stock} Stk Bestand -- noch nie verkauft.`,
+          ? "Letzter Verkauf vor über 365 Tagen."
+          : `Nie verkauft, seit mindestens 365 Tagen gelistet (${stock} Stk Bestand).`,
     };
   }
 
@@ -81,7 +85,7 @@ export function classifyArticle(input: ClassificationInput): ClassificationResul
   if (dbIIPercent < 0 && qty365d >= HIGH_SELLER_QTY_365) {
     return {
       articleClass: "beobachten",
-      label: LABELS.beobachten,
+      label: LABELS_DE.beobachten,
       reason: `Verkauft sich gut (${qty365d} Stk in 365 T), aber DB II ${(dbIIPercent * 100).toFixed(1)} % — Preis oder EK prüfen, nicht auslisten.`,
     };
   }
@@ -90,7 +94,7 @@ export function classifyArticle(input: ClassificationInput): ClassificationResul
   if (dbIIPercent < 0) {
     return {
       articleClass: "low_runner",
-      label: LABELS.low_runner,
+      label: LABELS_DE.low_runner,
       reason: `DB II ${(dbIIPercent * 100).toFixed(1)} % — Verlust je Verkauf.`,
     };
   }
@@ -103,7 +107,7 @@ export function classifyArticle(input: ClassificationInput): ClassificationResul
   if (qty365d >= 4 && momentumRatio < 0.5 && qty30d === 0) {
     return {
       articleClass: "faellt_ab",
-      label: LABELS.faellt_ab,
+      label: LABELS_DE.faellt_ab,
       reason: "Verkaufsgeschwindigkeit eingebrochen (90d-Run-Rate deutlich unter 365d-Schnitt).",
     };
   }
@@ -117,7 +121,7 @@ export function classifyArticle(input: ClassificationInput): ClassificationResul
   if (dbIIPercent >= 0.25 && qty30d >= 2 && !ekMissing) {
     return {
       articleClass: "champion",
-      label: LABELS.champion,
+      label: LABELS_DE.champion,
       reason: `Hohe Velocity (30T: ${qty30d}) bei guter Marge (DB II ${(dbIIPercent * 100).toFixed(0)}%).`,
     };
   }
@@ -125,14 +129,14 @@ export function classifyArticle(input: ClassificationInput): ClassificationResul
   if (qty30d >= 1 || qty90d >= 2) {
     return {
       articleClass: "solide",
-      label: LABELS.solide,
+      label: LABELS_DE.solide,
       reason: "Regelmäßige Verkäufe, positive Marge.",
     };
   }
 
   return {
     articleClass: "beobachten",
-    label: LABELS.beobachten,
+    label: LABELS_DE.beobachten,
     reason: "Wenig Verkaufsdaten — weiter beobachten.",
   };
 }

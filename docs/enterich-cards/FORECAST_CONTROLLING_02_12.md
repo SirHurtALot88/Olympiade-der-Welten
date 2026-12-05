@@ -137,11 +137,11 @@ Ins gespeicherte Szenario wird der Mid-Fall einmalig übernommen, aber nur, sola
 
 ## 10. Nachtrag 05.12.: Porto als Quote
 
-Porto und Verpackung (Deutsche Post, Versandtaschen, Toploader, Einschreiben) standen im Modell bisher in den festen Betriebskosten. Sie fallen aber je Sendung an. Neue Stellschraube `qPV` = Porto und Verpackung in % vom Umsatz, Voreinstellung 10,7 (BETRIEBSZAHLEN: 2026 ca. 2.880 €). In Forecast-Monaten gilt: Betriebskosten = Fixanteil (+ Nebenkosten-Aufschlag) + `qPV` × Umsatz des Monats. Der Fixanteil ist der Schnitt der Ist-Monate 2026 von (Betriebskosten − `qPV` × Umsatz), nie negativ (mit den Vorgaben 201 € statt 427 € je Monat). Ist-Monate bleiben die echte EÜR. Das Budget rechnet je Monat Fixanteil + `qPV` × Budget-Umsatz.
+Porto und Verpackung (Deutsche Post, Versandtaschen, Toploader, Einschreiben) standen im Modell bisher in den festen Betriebskosten. Sie fallen aber je Sendung an. Neue Stellschraube `qPV` = Porto und Verpackung in % vom Umsatz, Voreinstellung 11,5 (Stand 05.12. nach Prüfung der Basis, Herleitung unten; der erste Wert war 10,7). In Forecast-Monaten gilt: Betriebskosten = Fixanteil (+ Nebenkosten-Aufschlag) + `qPV` × Umsatz des Monats. Der Fixanteil ist der Schnitt der Ist-Monate 2026 von (Betriebskosten − `qPV` × Umsatz), nie negativ (mit den Vorgaben 184 € statt 427 € je Monat, vorher mit 10,7 % 201 €). Ist-Monate bleiben die echte EÜR. Das Budget rechnet je Monat Fixanteil + `qPV` × Budget-Umsatz.
 
 Vorsteuer: `vstR` (40 %) bleibt der Anteil mit Vorsteuer an allen Betriebskosten, Porto eingeschlossen. So wurden die 40 % geeicht (Briefporto ist umsatzsteuerfrei und steckt im porto-freien Rest); eine eigene Porto-Quote würde den freien Anteil doppelt abziehen.
 
-Nachgerechnet im Mid-Fall (Vorgaben, Einkaufsvorsatz und Telefon an), 2027 bei einem Umsatz von 26.792 €:
+Nachgerechnet im Mid-Fall (Vorgaben, Einkaufsvorsatz und Telefon an), 2027 bei einem Umsatz von 26.792 € (Stand erste Fassung mit 10,7 %; die Zahlen mit 11,5 % stehen im Nachtrag unten):
 
 | | vorher (fest) | nachher (Quote) |
 |---|---|---|
@@ -153,3 +153,26 @@ Nachgerechnet im Mid-Fall (Vorgaben, Einkaufsvorsatz und Telefon an), 2027 bei e
 | Ergebnis nach USt je +1 Punkt Wachstum | +52 € (20,6 %) | +27 € (10,7 %) |
 
 Mehr Umsatz lohnt also deutlich weniger als bisher gezeigt: Ein Punkt Wachstum bringt nach Umsatzsteuer etwa 27 € statt 52 €. Die Zahllast bleibt fast gleich (−10 €, etwas mehr Vorsteuer auf die höheren Betriebskosten). Worst- und Best-Fall liegen dadurch enger beieinander.
+
+### Nachtrag 05.12. (Prüfung): Basis der Porto-Quote und Rechenkorrekturen
+
+**Basis von `qPV`.** Das Modell wendet `qPV` auf den EÜR-Umsatz an (Betriebseinnahmen, Zuflussprinzip). Die 10,7 % aus BETRIEBSZAHLEN sind aber 2.880 € geteilt durch den **eBay-Festpreis-Umsatz** des Jahres 2026 hochgerechnet (23.448,70 € × 365/318 ≈ 26.915 €). Auf EÜR-Basis ergibt dieselbe Herleitung:
+
+| Jahr | Verpackung + Versand | EÜR-Umsatz | Quote auf EÜR-Basis |
+|---|---:|---:|---:|
+| 2025 | 2.870,60 € | 24.181,19 € | 11,9 % |
+| 2026 bis Oktober | 2.474,48 € | 20.282,04 € | 12,2 % |
+| 2026 hochgerechnet | ca. 2.880 € | ca. 25.181 € (Jan bis Nov Ist 23.180,58 € + Dezember 2.000 €) | 11,4 % |
+
+Die Vorgabe steht deshalb auf **11,5 %** (11,4 % gerundet auf die Reglerstufe von 0,5 Punkten). Wer gegen den eBay-Umsatz rechnet, nimmt weiter 10,7 %; im Modell gilt die EÜR-Basis. Wirkung: Fixanteil 184 € statt 201 € je Monat, Ergebnis 2027 3.160 € statt 3.172 € (das Niveau bleibt fast gleich, weil der Fixanteil mitkalibriert wird), Grenzmarge des Umsatzes 17,6 % statt 18,4 %, Ergebnis nach USt je +1 Punkt Wachstum +25 € statt +27 €. In einer vorhandenen Datenbank wird ein noch unveränderter Wert 10,7 einmalig auf 11,5 gesetzt (`SETTING_KORREKTUREN`, Version 2); ein von Hand geänderter Wert bleibt stehen.
+
+**Stand der Rechnung nach der Prüfung (Mid-Fall, Einkaufsvorsatz und Telefon an):** Umsatz 2027 26.792 €, Betriebskosten 5.164 €, Ergebnis vor USt 3.160 €, Zahllast 1.979 €, Ergebnis nach USt 1.181 €; Umsatz 2026 25.181 €, Ergebnis 2026 1.998 €.
+
+**Rechenkorrekturen:**
+- **F1** Wareneinkauf und Gebühren folgen dem angepassten Umsatz über die Quoten (vorher nur Porto). Urlaub Dezember (−45 %): Einkauf 220 € statt 400 €, Gebühren 155 € statt 425 €. Aktion Sommer (+15 %): Grenzmarge etwa 16 bis 18 % statt 89 %. „Preise +3 %“ rechnet wie Mehrumsatz (Einkauf und Gebühren wachsen mit); eine reine Preisänderung ohne Mehreinkauf bildet das Modell nicht ab.
+- **F2** Der laufende vorläufige Monat wird nicht mehr mit Tage-Faktor hochgerechnet. Er besteht aus dem Ist bis heute plus dem Plan für den Rest des Monats (Anteil = Tag ÷ Tage, Berliner Zeit), für alle vier Posten; er zählt nicht als volles Ist. Am 05.12. mit Ist-Umsatz 400 € ergibt das 400 € + 26/31 × 2.000 € = 2.077 € statt 2.480 €.
+- **F6** Korrekturen der Startdaten werden versioniert (`forecast.seedVersion`) und nur eingespielt, wenn der gespeicherte Wert noch der alte Seed-Wert ist: November 2026 Zeile 60 von 1.427,31 € (oder 1.534,41 €) auf 1.659,57 €.
+- **F7** Das Budget-Muster dämpft Ausreißer nach oben: jeder Monat über dem 1,5-Fachen des Medians (2025: 1.804 €, Grenze 2.706 €) wird gekappt, danach auf das Ziel skaliert. Der Januar 2025 (5.110 €) trug Auszahlungen aus dem Dezember 2024; das Januar-Budget 2026 sinkt von 5.283 € auf etwa 3.100 €.
+- **F8** Die eBay-Aktion mindert die Gebühren im Dezember 2026 nur, wenn sie in den Einstellungen an ist und nicht vor Dezember endet (`aktionDez26`).
+- **Ist-Monate je Jahr:** Das Modell liest Ist-Monate auch für 2027 und 2028; sie ersetzen dort den Plan, die übrigen Monate rechnen weiter aus dem Vorjahresmuster. Die Beträge werden wie in der EÜR brutto eingetragen, die Umsatzsteuer-Zahllast der Ist-Monate rechnet mit denselben Anteilen wie der Plan.
+- **Bezeichnung:** Im Forecast heißt die Kennzahl „Marge nach Einkauf und Gebühren“ (Umsatz − Zeile 27 − Zeile 60) und nicht mehr „DB II“. Der DB II in Dashboard und Bestellungen ist eine andere Größe (Porto abgezogen, Billbee/Lexware/Konto nicht).

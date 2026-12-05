@@ -8,10 +8,8 @@
  * Reine Rechnung ohne Datenbank, damit sie testbar ist; Laden in ./load.ts.
  */
 
-export const REGEL_START = "2027-01-01";
-export const RATE = 0.19;
-/** Steueranteil in einem Bruttobetrag mit 19 %: 19/119. */
-export const IN_GROSS = RATE / (1 + RATE);
+import { REGELBESTEUERUNG_AB, UST_IN_BRUTTO, UST_SATZ } from "./regime";
+import type { UstRegel } from "./zahlung";
 
 export interface QuarterId {
   year: number;
@@ -92,19 +90,33 @@ export function dueDay(id: QuarterId, dfv = false): string {
 }
 
 /** Liegt das Quartal ganz oder teilweise in der Regelbesteuerung? Davor ist alles nur ein Probelauf. */
-export const isRegel = (id: QuarterId): boolean => quarterRange(id).to >= REGEL_START;
+export const isRegel = (id: QuarterId): boolean => quarterRange(id).to >= REGELBESTEUERUNG_AB;
 
 /** Eine Bestellung, wie die Steuer sie braucht (aus der Bestellansicht). */
 export interface TaxOrder {
+  /** Steuertag (Berliner Tag): Lieferdatum, wo Billbee eines liefert, sonst das Bestelldatum (Stichtag 01.01.2027, Plan 1.7). */
   day: string;
   /** Artikel brutto, ohne Versand. */
   revenue: number;
   /** Versand, den der Käufer zahlt (gehört zum Entgelt). */
   shipping: number;
-  /** eBay-Gebühr und Anzeigen, brutto mit 19 % (Schätzung aus dem Kostenmodell). */
+  /** eBay-Gebühr und Anzeigen aus dem Kostenmodell: bis 2026 brutto mit 19 %, ab 2027 netto (siehe `ebayVst`). */
   ebayFees: number;
+  /**
+   * Vorsteuer auf diese Gebühren, schon richtig gerechnet (ab 2027: netto × 19 %, davor brutto × 19/119). Fehlt sie,
+   * gilt `ebayFees` als Bruttobetrag (nur für Tests und Altaufrufe).
+   */
+  ebayVst?: number;
   country: string | null;
 }
+
+/** Vorsteuer auf die geschätzten eBay-Gebühren einer Bestellung: `fees` netto (Regelbesteuerung) oder brutto (Probelauf). */
+export const ebayVorsteuer = (fees: number, netto: boolean): number => (netto ? fees * UST_SATZ : fees * UST_IN_BRUTTO);
+
+/** Vorsteuer, die ohne eBay-Monatsrechnung für das Shop-Abo (Jahresbetrag brutto) je Monat anfällt. */
+export const shopAboVstMonat = (jahresBrutto: number): number => (Math.max(0, jahresBrutto) / 12) * UST_IN_BRUTTO;
+
+const ebayVstOf = (o: TaxOrder): number => o.ebayVst ?? o.ebayFees * UST_IN_BRUTTO;
 
 export type VoucherKind = "display" | "haendler" | "ebay" | "verpackung" | "sonstiges" | "entnahme";
 
@@ -141,6 +153,18 @@ export function regionOf(country: string | null): Region {
 /** EU-weite Lieferschwelle für Fernverkäufe an Privatkunden (§ 3c UStG): darüber gilt die Steuer des Ziellands (OSS). */
 export const EU_THRESHOLD = 10_000;
 
+/**
+ * Lieferschwelle (§ 3c UStG): 10.000 € Entgelt NETTO, gilt für das Vorjahr UND das laufende Jahr. Brutto-Beträge aus den Bestellungen werden ab 2027
+ * durch 1,19 geteilt (2026 gab es als Kleinunternehmer keine Umsatzsteuer im Preis, brutto = netto).
+ */
+export function euSchwelle(grossYear: number, grossPrevYear: number, year: number): { netto: number; nettoVorjahr: number; ueber: boolean; vorjahrUeber: boolean } {
+  const netto = (g: number, y: number) => r2(y >= REGELBESTEUERUNG_AB_JAHR ? g / (1 + UST_SATZ) : g);
+  const n = netto(grossYear, year);
+  const nv = netto(grossPrevYear, year - 1);
+  return { netto: n, nettoVorjahr: nv, ueber: n > EU_THRESHOLD, vorjahrUeber: nv > EU_THRESHOLD };
+}
+const REGELBESTEUERUNG_AB_JAHR = Number(REGELBESTEUERUNG_AB.slice(0, 4));
+
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
 export interface MonthTax {
@@ -166,8 +190,20 @@ export interface QuarterTax {
   entnahmeBase: number;
   /** Kz 66: abziehbare Vorsteuer. */
   kz66: number;
-  vorsteuer: { kind: VoucherKind | "ebay-schaetzung"; label: string; amount: number }[];
+  vorsteuer: { kind: VoucherKind | "ebay-schaetzung" | "abo-schaetzung"; label: string; amount: number }[];
   zahllast: number;
+  /** Umsatzsteuer aus Umsätzen (ohne Entnahmen): wächst mit dem Umsatz. */
+  ustUmsatz: number;
+  /** Umsatzsteuer auf Entnahmen (einmalig). */
+  entnahmeUst: number;
+  /** Geschätzte Vorsteuer auf eBay-Gebühren aus den Bestellungen: wächst mit dem Umsatz. */
+  ebayVst: number;
+  /** Vorsteuer aus Belegen (alle Arten, auch eBay-Monatsrechnungen): einmalig, wird nicht hochgerechnet. */
+  belegVst: number;
+  /** Geschätzte Vorsteuer aufs Shop-Abo für die Monate bis heute ohne eBay-Rechnung. */
+  aboVst: number;
+  /** Dasselbe für alle drei Monate des Quartals (fest, für die Hochrechnung). */
+  aboVstQuartal: number;
   /** Umsätze in Drittländer (mit 19 % gerechnet, steuerfrei nur mit Ausfuhrnachweis). */
   drittland: { orders: number; gross: number };
   /** EU-Privatkunden in diesem Quartal (Summe fürs Jahr in `euYear`). */
@@ -175,7 +211,14 @@ export interface QuarterTax {
   months: MonthTax[];
 }
 
-export function computeQuarter(id: QuarterId, orders: TaxOrder[], vouchers: TaxVoucherInput[]): QuarterTax {
+export interface QuarterOptions {
+  /** Shop-Abo, Jahresbetrag brutto (Einstellungen, 1.140 €): ohne eBay-Rechnung eines Monats fällt dessen Vorsteuer als Schätzung an. */
+  shopAboJahr?: number;
+  /** Heute (JJJJ-MM-TT): Monate, die noch nicht begonnen haben, zählen für das Abo nicht. Ohne Angabe zählen alle drei Monate. */
+  today?: string;
+}
+
+export function computeQuarter(id: QuarterId, orders: TaxOrder[], vouchers: TaxVoucherInput[], opts: QuarterOptions = {}): QuarterTax {
   const { from, to } = quarterRange(id);
   const inQ = (d: string) => d >= from && d <= to;
   const os = orders.filter((o) => inQ(o.day));
@@ -193,16 +236,24 @@ export function computeQuarter(id: QuarterId, orders: TaxOrder[], vouchers: TaxV
       entnahmeUst += v.amount * (v.rate / 100);
     } else byKind.set(v.kind, (byKind.get(v.kind) ?? 0) + vstOf(v));
   }
-  // eBay-Gebühren: aus der echten Monatsrechnung, sonst aus den Bestellungen geschätzt.
+  // eBay-Gebühren: aus der echten Monatsrechnung, sonst aus den Bestellungen geschätzt (R1: ab 2027 netto × 19 %).
   let ebayEstimate = 0;
-  for (const o of os) if (!ebayVoucherMonths.has(o.day.slice(0, 7))) ebayEstimate += o.ebayFees * IN_GROSS;
+  for (const o of os) if (!ebayVoucherMonths.has(o.day.slice(0, 7))) ebayEstimate += ebayVstOf(o);
+  // Shop-Abo: dieselbe Logik, ein Monat mit eBay-Rechnung braucht keine Schätzung (die Rechnung enthält das Abo).
+  const aboMonat = shopAboVstMonat(opts.shopAboJahr ?? 0);
+  const aboMonths = months.filter((m) => !ebayVoucherMonths.has(m));
+  const aboVstQuartal = aboMonat * aboMonths.length;
+  const aboVst = aboMonat * aboMonths.filter((m) => `${m}-01` <= (opts.today ?? "9999-12-31")).length;
 
   const gross = os.reduce((s, o) => s + o.revenue + o.shipping, 0);
-  const salesNet = gross / (1 + RATE);
-  const ust = gross * IN_GROSS + entnahmeUst;
+  const salesNet = gross / (1 + UST_SATZ);
+  const ustUmsatz = gross * UST_IN_BRUTTO;
+  const ust = ustUmsatz + entnahmeUst;
+  const belegVst = [...byKind.values()].reduce((s, v) => s + v, 0);
   const vorsteuer = [
     ...VOUCHER_KINDS.filter((k) => k.kind !== "entnahme" && (byKind.get(k.kind) ?? 0) > 0).map((k) => ({ kind: k.kind, label: k.label, amount: r2(byKind.get(k.kind)!) })),
     ...(ebayEstimate > 0 ? [{ kind: "ebay-schaetzung" as const, label: "eBay-Gebühren (geschätzt aus den Bestellungen)", amount: r2(ebayEstimate) }] : []),
+    ...(aboVst > 0 ? [{ kind: "abo-schaetzung" as const, label: "eBay-Shop-Abo (geschätzt, ohne eBay-Rechnung)", amount: r2(aboVst) }] : []),
   ];
   const kz66 = r2(vorsteuer.reduce((s, v) => s + v.amount, 0));
   const region = (o: TaxOrder) => regionOf(o.country);
@@ -219,18 +270,34 @@ export function computeQuarter(id: QuarterId, orders: TaxOrder[], vouchers: TaxV
     kz66,
     vorsteuer,
     zahllast: r2(ust - kz66),
+    ustUmsatz: r2(ustUmsatz),
+    entnahmeUst: r2(entnahmeUst),
+    ebayVst: r2(ebayEstimate),
+    belegVst: r2(belegVst),
+    aboVst: r2(aboVst),
+    aboVstQuartal: r2(aboVstQuartal),
     drittland: sumOf(os.filter((o) => region(o) === "drittland")),
     eu: sumOf(os.filter((o) => region(o) === "eu")),
     months: months.map((m) => {
       const mo = os.filter((o) => o.day.startsWith(m));
       const mv = vs.filter((v) => v.day.startsWith(m));
       const g = mo.reduce((s, o) => s + o.revenue + o.shipping, 0);
-      const est = ebayVoucherMonths.has(m) ? 0 : mo.reduce((s, o) => s + o.ebayFees * IN_GROSS, 0);
-      const vst = mv.filter((v) => v.kind !== "entnahme").reduce((s, v) => s + vstOf(v), 0) + est;
+      const est = ebayVoucherMonths.has(m) ? 0 : mo.reduce((s, o) => s + ebayVstOf(o), 0);
+      const abo = ebayVoucherMonths.has(m) || `${m}-01` > (opts.today ?? "9999-12-31") ? 0 : aboMonat;
+      const vst = mv.filter((v) => v.kind !== "entnahme").reduce((s, v) => s + vstOf(v), 0) + est + abo;
       const eUst = mv.filter((v) => v.kind === "entnahme").reduce((s, v) => s + v.amount * (v.rate / 100), 0);
-      return { month: m, orders: mo.length, gross: r2(g), ust: r2(g * IN_GROSS + eUst), vorsteuer: r2(vst), ebayEstimated: est > 0 };
+      return { month: m, orders: mo.length, gross: r2(g), ust: r2(g * UST_IN_BRUTTO + eUst), vorsteuer: r2(vst), ebayEstimated: est + abo > 0 };
     }),
   };
+}
+
+/**
+ * Zahllast aufs ganze Quartal bei einem Hochrechnungsfaktor (R2): hochgerechnet wird nur, was mit dem Umsatz wächst
+ * (Umsatzsteuer, geschätzte eBay-Vorsteuer). Einmalige Belege (Displays, Händler, Verpackung), Entnahmen und das Shop-Abo bleiben, wie gebucht.
+ * Beispiel: 10 von 90 Tagen, 80 € Umsatz je Tag, ein Display 1.190 € brutto: (127,73 × 9) − 190 = 959,57 € statt −560,43 €.
+ */
+export function hochgerechneteZahllast(t: QuarterTax, factor: number): number {
+  return r2((t.ustUmsatz - t.ebayVst) * factor + t.entnahmeUst - t.belegVst - t.aboVstQuartal);
 }
 
 /** Lineare Hochrechnung aufs ganze Quartal (nach vergangenen Tagen), für die Rücklage im laufenden Quartal. */
@@ -240,18 +307,53 @@ export function projectQuarter(t: QuarterTax, today: string): { factor: number; 
   const total = (Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000 + 1;
   const passed = (Date.parse(`${today}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000 + 1;
   const factor = total / Math.max(1, passed);
-  return { factor, zahllast: r2(t.zahllast * factor) };
+  return { factor, zahllast: hochgerechneteZahllast(t, factor) };
 }
 
-/** Offene Voranmeldungen: abgelaufene Regel-Quartale ohne „abgegeben“-Vermerk, mit Fälligkeit. */
-export function openFilings(today: string, filed: Record<string, string>, dfv = false): { id: QuarterId; due: string; overdue: boolean }[] {
-  const out: { id: QuarterId; due: string; overdue: boolean }[] = [];
-  let id = quarterOfDay(REGEL_START);
+const MONTH_NAMES = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+
+/** Eine Voranmeldung: je Quartal ("2027-Q1") oder je Monat ("2027-M01"), je nach Turnus. */
+export interface Filing {
+  key: string;
+  label: string;
+  /** Quartal, in dem der Zeitraum liegt (bei monatlicher Voranmeldung das des Monats). */
+  id: QuarterId;
+  due: string;
+}
+
+const asRegel = (r: UstRegel | boolean): UstRegel => (typeof r === "boolean" ? { modus: "quartal", dfv: r } : r);
+
+/** Fälligkeit einer Monats-Voranmeldung: 10. des Folgemonats (mit Dauerfristverlängerung des übernächsten), auf den nächsten Werktag. */
+export function monthDueDay(month: string, dfv = false): string {
+  const idx = Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1 + 1 + (dfv ? 1 : 0);
+  return nextWorkday(`${Math.floor(idx / 12)}-${pad((idx % 12) + 1)}-10`);
+}
+
+/** Letzter Tag des Zeitraums einer Voranmeldung ("2027-Q1" oder "2027-M01"). */
+export function filingEnd(key: string): string {
+  const q = parseQuarter(key.includes("-Q") ? key : null);
+  if (q) return quarterRange(q).to;
+  const y = Number(key.slice(0, 4));
+  const m = Number(key.slice(6, 8));
+  return `${y}-${pad(m)}-${pad(new Date(Date.UTC(y, m, 0)).getUTCDate())}`;
+}
+
+/** Die Voranmeldungen, die zu einem Quartal gehören: eine bei quartalsweisem, drei bei monatlichem Turnus (R5). */
+export function quarterFilings(id: QuarterId, regel: UstRegel | boolean = false): Filing[] {
+  const r = asRegel(regel);
+  if (r.modus === "quartal") return [{ key: quarterKey(id), label: quarterLabel(id), id, due: dueDay(id, r.dfv) }];
+  return quarterMonths(id).map((m) => ({ key: `${m.slice(0, 4)}-M${m.slice(5, 7)}`, label: `${MONTH_NAMES[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`, id, due: monthDueDay(m, r.dfv) }));
+}
+
+/** Offene Voranmeldungen: abgelaufene Zeiträume der Regelbesteuerung ohne „abgegeben“-Vermerk, mit Fälligkeit (je nach Turnus Quartale oder Monate). */
+export function openFilings(today: string, filed: Record<string, string>, regel: UstRegel | boolean = false): (Filing & { overdue: boolean })[] {
+  const out: (Filing & { overdue: boolean })[] = [];
+  let id = quarterOfDay(REGELBESTEUERUNG_AB);
   const current = quarterOfDay(today);
-  while (id.year < current.year || (id.year === current.year && id.q < current.q)) {
-    if (!filed[quarterKey(id)]) {
-      const due = dueDay(id, dfv);
-      out.push({ id, due, overdue: today > due });
+  while (id.year < current.year || (id.year === current.year && id.q <= current.q)) {
+    for (const f of quarterFilings(id, regel)) {
+      if (filingEnd(f.key) >= today || filed[f.key]) continue;
+      out.push({ ...f, overdue: today > f.due });
     }
     id = nextQuarter(id);
   }
@@ -282,5 +384,5 @@ export function projectQuarterMuster(t: QuarterTax, today: string, monthU: numbe
   done += Math.max(0, monthU[cur]) * (Number(today.slice(8, 10)) / dim);
   if (!(done > 0)) return null;
   const factor = total / done;
-  return { factor, zahllast: r2(t.zahllast * factor) };
+  return { factor, zahllast: hochgerechneteZahllast(t, factor) };
 }

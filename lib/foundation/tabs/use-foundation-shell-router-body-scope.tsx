@@ -6070,7 +6070,7 @@ export function useFoundationShellRouterBodyScope({
    * KI geben). Die Zusage aendert Kasse, Sponsor-Ereignisse und die Form eines Spielers; der Server schreibt sie, danach liest die Seite den
    * Spielstand frisch (ein Patch einzelner Felder wuerde die Form-Aenderung verfehlen).
    */
-  async function answerSponsorTermin(terminId: string, antwort: "zusagen" | "absagen" | "ki") {
+  async function answerSponsorTermin(terminId: string, antwort: "zusagen" | "absagen" | "truhe" | "ki") {
     if (!selectedTeam || readMeta.readOnly || readMeta.source === "prisma") {
       showReadOnlyNotice();
       return;

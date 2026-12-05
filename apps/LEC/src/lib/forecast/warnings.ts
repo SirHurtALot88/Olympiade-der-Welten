@@ -1,6 +1,6 @@
 import { DATA_NOTES } from "./defaults";
 import { eur0, MONTHS, pct1, signed } from "./format";
-import { budgetRows, totals, type BudgetYear, type Model, type Settings, type Year } from "./model";
+import { BUDGET_QZ, budgetRows, totals, type BudgetYear, type Model, type Settings, type Year } from "./model";
 
 export type Severity = "crit" | "warn" | "info" | "ok";
 export interface Warning {
@@ -35,15 +35,26 @@ export function buildWarnings(model: Model, budget: BudgetYear, s: Settings, qua
     chips: [`Ist ${neg.length}`, `Vorjahr ${pneg}`, "Budget 0"],
   });
 
-  const last = ist.slice(-3).map((r) => ({ m: MONTHS[r.m], q: r.U ? (r.WE / r.U) * 100 : 0 }));
+  // Quoten rollierend über die letzten drei Ist-Monate, nie ein Einzelmonat (späte Rechnungen verschieben einzelne Monate, FORECAST_CONTROLLING_02_12.md §6).
+  const last3 = ist.slice(-3);
+  const l3 = totals(last3);
+  const lastNames = last3.map((r) => MONTHS[r.m]).join(", ");
   const bq = totals(bud).weq;
-  const over = last.filter((x) => x.q > bq + 5);
+  const wq = l3.weq;
   w.push({
-    id: "we-quote-monat",
-    sev: over.length ? "warn" : "ok",
-    title: over.length ? `Wareneinkauf-Quote über Budget: ${over.map((x) => `${x.m} ${pct1(x.q)}`).join(", ")}` : "Wareneinkauf-Quote der letzten 3 Monate im Rahmen",
-    detail: `Budget ${pct1(bq)}. Letzte Ist-Monate: ${last.map((x) => `${x.m} ${pct1(x.q)}`).join(" · ")}.`,
+    id: "we-quote-3m",
+    sev: last3.length && wq > bq + 3 ? "warn" : "ok",
+    title: last3.length ? `Wareneinkauf-Quote letzte 3 Monate: ${pct1(wq)}` : "Wareneinkauf-Quote: noch keine Ist-Monate",
+    detail: `Budget ${pct1(bq)}, Grenze Gelb ab ${pct1(bq + 3)}. Gemessen über ${lastNames || "–"} zusammen.`,
     chips: [`Budget ${pct1(bq)}`],
+  });
+  const zq = l3.U ? (l3.Z / l3.U) * 100 : 0;
+  w.push({
+    id: "z-quote-3m",
+    sev: last3.length && zq > BUDGET_QZ + 2.5 ? "warn" : "ok",
+    title: last3.length ? `Gebühren-Quote letzte 3 Monate: ${pct1(zq)}` : "Gebühren-Quote: noch keine Ist-Monate",
+    detail: `Budget ${pct1(BUDGET_QZ)}, Grenze Gelb ab ${pct1(BUDGET_QZ + 2.5)} (Controlling: bis 35 % grün). In Angebotsmonaten (eBay-Aktion) liegt die Quote niedriger. Gemessen über ${lastNames || "–"}.`,
+    chips: [`Budget ${pct1(BUDGET_QZ)}`],
   });
 
   const tI = totals(ist);
@@ -84,7 +95,7 @@ export function buildWarnings(model: Model, budget: BudgetYear, s: Settings, qua
 
   const wy = tI.U ? (tI.WE / tI.U) * 100 : 0;
   const wp = tP.U ? (tP.WE / tP.U) * 100 : 0;
-  const h2 = ist.slice(5);
+  const h2 = ist.slice(5); // ab Juni
   const h2u = h2.reduce((a, r) => a + r.U, 0);
   const h2q = h2u ? (h2.reduce((a, r) => a + r.WE, 0) / h2u) * 100 : 0;
   w.push({
@@ -95,9 +106,15 @@ export function buildWarnings(model: Model, budget: BudgetYear, s: Settings, qua
     chips: [`Ist ${pct1(wy)}`, `Vorjahr ${pct1(wp)}`],
   });
 
-  w.push({ id: "einmal", sev: "info", title: "Einmaleffekte beim Vorjahresvergleich", detail: DATA_NOTES.einmal, chips: ["bereinigen"] });
-  w.push({ id: "nk-q4", sev: "warn", title: "Nebenkosten Q4 2026 noch nicht gebucht", detail: DATA_NOTES.nebenkostenQ4, chips: ["Dezember ca. −350 €"] });
-  w.push({ id: "luecke", sev: "warn", title: "Lücke EÜR gegen eBay-Tabelle", detail: DATA_NOTES.luecke, chips: ["Abgleich je Monat"] });
+  // Feste Hinweise nur, solange die Daten sie tragen: nach dem Eintrag des Dezembers 2026 (Ist) entfallen die Gelb-Warnungen, der Hinweis zum
+  // Vorjahresvergleich bleibt, bis 2027 vollständig als Ist vorliegt.
+  const dez26Offen = !cur[11]?.ist;
+  const ist27 = model.rows[2027].filter((r) => r.ist).length;
+  if (ist27 < 12) w.push({ id: "einmal", sev: "info", title: "Einmaleffekte beim Vorjahresvergleich", detail: DATA_NOTES.einmal, chips: ["bereinigen"] });
+  if (dez26Offen) {
+    w.push({ id: "nk-q4", sev: "warn", title: "Nebenkosten Q4 2026 noch nicht gebucht", detail: DATA_NOTES.nebenkostenQ4, chips: ["Dezember ca. −350 €"] });
+    w.push({ id: "luecke", sev: "warn", title: "Lücke EÜR gegen eBay-Tabelle", detail: DATA_NOTES.luecke, chips: ["Abgleich je Monat"] });
+  }
   if (quality.vorlaeufig.length) w.push({ id: "vorlaeufig", sev: "info", title: `Vorläufig: ${quality.vorlaeufig.join(", ")}`, detail: "Einnahmen = Auszahlungen + eBay-Kosten. Die echten Zahlen aus Lexoffice ersetzen sie (Monat bearbeiten).", chips: ["bis die EÜR steht"] });
   if (quality.abgeleitet.length) w.push({ id: "abgeleitet", sev: "info", title: `Abgeleitet: ${quality.abgeleitet.join(", ")}`, detail: "Aus den Jahressummen berechnet, nicht aus der EÜR des Monats.", chips: ["Vorjahr"] });
 

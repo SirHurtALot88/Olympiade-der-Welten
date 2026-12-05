@@ -17,6 +17,15 @@ describe("Preisrunde", () => {
     expect(buildPreisrunde([row("a", { lifecycle: "auslisten" })], new Map())).toHaveLength(0);
     expect(rowPriceStep(row("a", { lifecycle: "preis_senken" }))?.step.action).toBe("halten");
   });
+  it("Ladenhüter: Anheben gesperrt, Senken erlaubt (F10)", () => {
+    const senken = row("a", { listingVk: 9.99, market: market(7.5), lifecycle: "preis_senken" });
+    expect(rowPriceStep(senken)?.step).toMatchObject({ action: "-1", newPrice: 8.99 });
+    expect(buildPreisrunde([senken], new Map())).toHaveLength(1);
+  });
+  it("Ladenhüter nach der einen Definition (nie verkauft, 400 Tage gelistet) darf nicht angehoben werden", () => {
+    expect(rowPriceStep(row("a", { listedDays: 400, lastSoldAt: null, windows: {} }))?.step.action).toBe("halten");
+    expect(rowPriceStep(row("a", { listedDays: 100, lastSoldAt: null, windows: {} }))?.step.action).toBe("+1");
+  });
   it("Senken bis höchstens 4,99", () => {
     const out = buildPreisrunde([row("a", { listingVk: 7.99, market: market(5) })], new Map());
     expect(out[0]).toMatchObject({ action: "-1", neu: 6.99 });

@@ -28,7 +28,7 @@ import { KARTENART_FARBE, ORDNER, type Kartenart } from "@/lib/market/kartenart"
 import { BOARD_SORT_LABEL, DEFAULT_BOARD_SORT, findDuplicateGroups, sortBoard, type BoardSortKey } from "@/lib/dashboard/board";
 import { useColumnWidths, type ColumnDef } from "@/components/table/useColumnWidths";
 import { ResizableColgroup, ResizableThead, ResetColumnsButton } from "@/components/table/ResizableTable";
-import { MicroVelocity, Corridor, STATUS_PILL, statusPill } from "@/components/dashboard/SortimentTable";
+import { MicroVelocity, Corridor, STATUS_PILL, statusPill } from "@/components/sortiment/preisAnzeige";
 
 const WINDOW_ORDER: { key: SaleWindowKey; label: string }[] = [
   { key: "30", label: "30 T" },
@@ -58,12 +58,10 @@ function marketHow(m: SortimentMarket): string {
 
 type ColId =
   | "artikel"
-  | "rank"
   | "verkaeufe"
   | "letzterverkauf"
   | "umsatz"
   | "avgpreis"
-  | "avgvk"
   | "listingvk"
   | "marktwert"
   | "zielspanne"
@@ -86,12 +84,10 @@ type ColId =
 
 const COLS: ColumnDef<ColId>[] = [
   { id: "artikel", label: "Artikel", def: 276, min: 170 },
-  { id: "rank", label: "Rank", def: 62, min: 50, align: "r" },
   { id: "verkaeufe", label: "Verkäufe", def: 84, min: 60, align: "r" },
   { id: "letzterverkauf", label: "Letzter Verkauf", def: 120, min: 90, align: "r" },
   { id: "umsatz", label: "Umsatz", def: 96, min: 70, align: "r" },
-  { id: "avgpreis", label: "Ø Preis", def: 84, min: 65, align: "r" },
-  { id: "avgvk", label: "Ø-VK (real.)", def: 96, min: 70, align: "r" },
+  { id: "avgpreis", label: "Ø Preis (Fenster)", def: 84, min: 65, align: "r" },
   // Aktueller VK = Preis aus dem Billbee-Artikelstamm; der eBay-Shop-Preis ist nur Rückfall.
   { id: "listingvk", label: "Akt. VK", def: 104, min: 80, align: "r" },
   // Cardmarket-Block: was kostet die Karte heute (Marktwert), wo sollte der VK stehen (25-33 %
@@ -124,12 +120,10 @@ const COLS: ColumnDef<ColId>[] = [
 ];
 
 const SORTABLE_COLS: ColId[] = [
-  "rank",
   "verkaeufe",
   "letzterverkauf",
   "umsatz",
   "avgpreis",
-  "avgvk",
   "listingvk",
   "marktwert",
   "zielspanne",
@@ -146,7 +140,7 @@ const SORTABLE_COLS: ColId[] = [
   "stockcover",
 ];
 
-const STORAGE_KEY = "lec.sortimentPage.colWidths.v2";
+const STORAGE_KEY = "lec.sortimentPage.colWidths.v3";
 const PAGE_SIZE = 100;
 
 interface Props {
@@ -173,8 +167,6 @@ function imageSrc(articleId: string, version: string): string {
 function sortValue(row: SortimentRow, colId: ColId, window: SaleWindowKey): number {
   const w = row.windows[window];
   switch (colId) {
-    case "rank":
-      return w?.rank ?? Number.POSITIVE_INFINITY;
     case "verkaeufe":
       return w?.qty ?? 0;
     case "letzterverkauf":
@@ -184,8 +176,6 @@ function sortValue(row: SortimentRow, colId: ColId, window: SaleWindowKey): numb
       return w?.revenue ?? 0;
     case "avgpreis":
       return w?.avgPrice ?? 0;
-    case "avgvk":
-      return row.avgVkRealized;
     case "listingvk":
       return row.listingVk ?? -1;
     case "ek":
@@ -248,7 +238,10 @@ export function SortimentPage({ rows: visibleRows, serverCounts, totalCount, act
   );
   const [classFilter, setClassFilter] = useState<Set<ArticleClass>>(() => {
     const raw = searchParams.get("klasse");
-    return raw ? new Set(raw.split(",").filter((c): c is ArticleClass => CLASS_ORDER.includes(c as ArticleClass))) : new Set();
+    const set = new Set<ArticleClass>(raw ? raw.split(",").filter((c): c is ArticleClass => CLASS_ORDER.includes(c as ArticleClass)) : []);
+    // Alter Link (?flags=ladenhueter): der Klassen-Filter "Ladenhüter" ist derselbe Filter.
+    if (initialFlags.has("ladenhueter")) set.add("ladenhueter");
+    return set;
   });
   const [ordnerFilter, setOrdnerFilter] = useState<string>(searchParams.get("ordner") ?? "");
   const [artFilter, setArtFilter] = useState<string>(searchParams.get("art") ?? "");
@@ -259,9 +252,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, totalCount, act
   });
   // Eingrenzung aus dem Balkendiagramm: Marktwert-Klasse.
   const [valueRange, setValueRange] = useState<{ lo: number; hi: number; label: string } | null>(null);
-  const [onlyLadenhueter, setOnlyLadenhueter] = useState(initialFlags.has("ladenhueter"));
   const [onlySoldOut, setOnlySoldOut] = useState(initialFlags.has("ausverkauft"));
-  const [onlyReorder, setOnlyReorder] = useState(initialFlags.has("nachbestellen"));
   const [onlyEnded, setOnlyEnded] = useState(initialFlags.has("ebaybeendet"));
   const endedCount = serverCounts.ended;
   const [onlyLife, setOnlyLife] = useState(initialFlags.has("lebenszyklus"));
@@ -286,7 +277,8 @@ export function SortimentPage({ rows: visibleRows, serverCounts, totalCount, act
   // Aufgaben-Reiter (Tagesgeschaeft): fester Filter mit Zaehler, per ?aufgabe=... aufrufbar
   const [task, setTask] = useState<TaskKey>(() => {
     const v = searchParams0.get("aufgabe");
-    return isTaskKey(v) ? v : "alle";
+    // Alter Link (?flags=nachbestellen): die Aufgabe "Nachbestellen" zeigt dieselbe Menge.
+    return isTaskKey(v) ? v : initialFlags.has("nachbestellen") ? "nachbestellen" : "alle";
   });
   const dupIds = useMemo(() => new Set(dupGroups.keys()), [dupGroups]);
   const counts = useMemo(() => taskCounts(rows, dupIds), [rows, dupIds]);
@@ -331,7 +323,6 @@ export function SortimentPage({ rows: visibleRows, serverCounts, totalCount, act
       return next;
     });
   const toggleAll = (ids: string[], on: boolean) => setSelected(on ? new Set(ids) : new Set());
-  const reorderCount = useMemo(() => rows.filter((r) => r.reorderDue && !r.hidden).length, [rows]);
   // Bestandsfilter: nur Artikel mit genau dieser Menge (zählt als "mit Bestand", auch ohne den Standardfilter)
   const [stockBand, setStockBand] = useState<"1" | "2-3" | "4-9" | "10+" | null>(() => {
     const v = searchParams0.get("bestand");
@@ -398,9 +389,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, totalCount, act
     if (boardReverse) params.set("rev", "1");
     if (stockBand) params.set("bestand", stockBand);
     const flags = [
-      onlyLadenhueter && "ladenhueter",
       onlySoldOut && "ausverkauft",
-      onlyReorder && "nachbestellen",
       onlyDup && "doppelt",
       onlyWindowsFixed && "fensterfix",
       onlyMarked && "auslistenmarkiert",
@@ -417,7 +406,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, totalCount, act
     const qs = params.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, selectedWindow, classFilter, ordnerFilter, artFilter, marketFilter, task, view, boardSort, boardReverse, stockBand, onlyLadenhueter, onlySoldOut, onlyReorder, onlyDup, onlyWindowsFixed, onlyLife, onlyMarked, onlyNoShop, onlyEnded, onlyMarketFalling, onlyNameCheck, showNoStock, showDiscontinued, showHidden]);
+  }, [query, selectedWindow, classFilter, ordnerFilter, artFilter, marketFilter, task, view, boardSort, boardReverse, stockBand, onlySoldOut, onlyDup, onlyWindowsFixed, onlyLife, onlyMarked, onlyNoShop, onlyEnded, onlyMarketFalling, onlyNameCheck, showNoStock, showDiscontinued, showHidden]);
 
   function toggleClass(cls: ArticleClass) {
     setClassFilter((prev) => {
@@ -499,9 +488,6 @@ export function SortimentPage({ rows: visibleRows, serverCounts, totalCount, act
       const [lo, hi] = stockBand === "10+" ? [10, Infinity] : stockBand.split("-").map(Number).concat(stockBand.includes("-") ? [] : [Number(stockBand)]);
       result = result.filter((r) => r.stock >= lo && r.stock <= (hi ?? lo));
     }
-    if (onlyReorder) {
-      result = result.filter((r) => r.reorderDue);
-    }
     if (onlyDup) {
       result = result.filter((r) => dupGroups.has(r.articleId));
     }
@@ -523,9 +509,6 @@ export function SortimentPage({ rows: visibleRows, serverCounts, totalCount, act
     if (onlyMarketFalling) {
       result = result.filter((r) => r.stock > 0 && r.market?.trend7vs30 != null && r.market.trend7vs30 < -0.05);
     }
-    if (onlyLadenhueter) {
-      result = result.filter((r) => r.articleClass === "ladenhueter");
-    }
     if (!showDiscontinued && !showHidden && !onlyEnded) {
       result = result.filter((r) => r.active);
     }
@@ -533,13 +516,13 @@ export function SortimentPage({ rows: visibleRows, serverCounts, totalCount, act
     if (task !== "alle") {
       result = result.filter((r) => matchesTask(task, r, dupIds));
     }
-    if (task === "alle" && stockFilter && !showHidden && !normalizedQuery && !onlySoldOut && !onlyReorder && !onlyDup && !onlyWindowsFixed && !onlyLife && !onlyMarked && !onlyNoShop && !onlyEnded && !stockBand) {
+    if (task === "alle" && stockFilter && !showHidden && !normalizedQuery && !onlySoldOut && !onlyDup && !onlyWindowsFixed && !onlyLife && !onlyMarked && !onlyNoShop && !onlyEnded && !stockBand) {
       // Ohne Bestand bleiben aktive Artikel sichtbar, die man nachbestellen will: fällig, zurückgestellt oder im letzten Jahr verkauft (Chris, 13.11.).
       const yearAgo = Date.now() - 365 * 86_400_000;
       result = result.filter((r) => r.stock > 0 || (r.active && (r.reorderDue || !!r.reorderSnoozedUntil || (!!r.lastSoldAt && new Date(r.lastSoldAt).getTime() >= yearAgo))));
     }
     return result;
-  }, [rows, query, task, dupIds, classFilter, ordnerFilter, artFilter, statusFilter, marketFilter, valueRange, onlyNameCheck, onlyLadenhueter, onlySoldOut, onlyReorder, onlyDup, onlyWindowsFixed, onlyLife, onlyMarked, onlyNoShop, onlyEnded, dupGroups, onlyMarketFalling, stockBand, showDiscontinued, showHidden, stockFilter]);
+  }, [rows, query, task, dupIds, classFilter, ordnerFilter, artFilter, statusFilter, marketFilter, valueRange, onlyNameCheck, onlySoldOut, onlyDup, onlyWindowsFixed, onlyLife, onlyMarked, onlyNoShop, onlyEnded, dupGroups, onlyMarketFalling, stockBand, showDiscontinued, showHidden, stockFilter]);
 
   const sorted = useMemo(() => {
     const copy = [...filtered];
@@ -568,12 +551,11 @@ export function SortimentPage({ rows: visibleRows, serverCounts, totalCount, act
   marketFilter.forEach((f) => activeChips.push({ key: `markt-${f}`, label: MARKET_FILTER_LABEL[f], off: () => toggleMarket(f) }));
   if (stockBand) activeChips.push({ key: "bestand", label: `Bestand ${stockBand}`, off: () => setStockBand(null) });
   if (valueRange) activeChips.push({ key: "wert", label: `Marktwert ${valueRange.label}`, off: () => setValueRange(null) });
-  if (onlyLadenhueter) activeChips.push({ key: "lh", label: "nur Ladenhüter", off: () => setOnlyLadenhueter(false) });
   if (showNoStock) activeChips.push({ key: "ohnebestand", label: "ohne Bestand", off: () => setShowNoStock(false) });
   if (showHidden) activeChips.push({ key: "hidden", label: "Ausgeblendete", off: () => setShowHidden(false) });
   if (showDiscontinued) activeChips.push({ key: "ausgelaufen", label: "Ausgelaufene", off: () => setShowDiscontinued(false) });
   if (query.trim()) activeChips.push({ key: "q", label: `Suche „${query.trim()}“`, off: () => setQuery("") });
-  const extraFiltersActive = ordnerFilter !== "" || artFilter !== "" || showNoStock || onlyNameCheck || classFilter.size > 0 || statusFilter.size > 0 || onlyLadenhueter || onlySoldOut || onlyReorder || onlyDup || onlyWindowsFixed || onlyLife || onlyMarked || onlyNoShop || onlyEnded || onlyMarketFalling || stockBand !== null || showDiscontinued || showHidden || marketFilter.has("ek_ueber");
+  const extraFiltersActive = ordnerFilter !== "" || artFilter !== "" || showNoStock || onlyNameCheck || classFilter.size > 0 || statusFilter.size > 0 || onlySoldOut || onlyDup || onlyWindowsFixed || onlyLife || onlyMarked || onlyNoShop || onlyEnded || onlyMarketFalling || stockBand !== null || showDiscontinued || showHidden || marketFilter.has("ek_ueber");
   const maxVelocity = Math.max(1, ...visible.flatMap((r) => r.velocity));
   const { widths, total, startResize, resetWidths } = columnWidths;
 
@@ -759,17 +741,6 @@ export function SortimentPage({ rows: visibleRows, serverCounts, totalCount, act
           </button>
         ))}
         <span className="fsep" />
-        <button
-          type="button"
-          className={`chip${onlyLadenhueter ? " on" : ""}`}
-          onClick={() => {
-            setOnlyLadenhueter((v) => !v);
-            setVisibleCount(PAGE_SIZE);
-          }}
-        >
-          nur Ladenhüter
-        </button>
-        <span className="fsep" />
         <span style={{ fontSize: 11, color: "var(--faint)", fontWeight: 700, letterSpacing: ".05em" }}>BESTAND</span>
         {(["1", "2-3", "4-9", "10+"] as const).map((b) => (
           <button
@@ -866,19 +837,6 @@ export function SortimentPage({ rows: visibleRows, serverCounts, totalCount, act
             title="Ein längeres Verkaufsfenster (z. B. 365 Tage) zählte weniger als ein kürzeres (z. B. 30 Tage) und wurde durch das kürzere ersetzt. Meist wurden Verkäufe unter einem anderen Artikelnamen gezählt. Ø-VK und EK je Stück stammen dann nur aus dem kürzeren Fenster."
           >
             {windowsFixedCount.toLocaleString("de-DE")} Artikel mit unstimmigen Verkaufsfenstern
-          </button>
-        )}
-        {reorderCount > 0 && (
-          <button
-            type="button"
-            className={`chip${onlyReorder ? " on" : ""}`}
-            onClick={() => {
-              setOnlyReorder((v) => !v);
-              setVisibleCount(PAGE_SIZE);
-            }}
-            title="Bestand liegt auf oder unter dem Mindestbestand aus Billbee"
-          >
-            Nachbestellen fällig ({reorderCount})
           </button>
         )}
         <button
@@ -1006,7 +964,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, totalCount, act
           <table className="resizable" style={{ tableLayout: "fixed", width: total, minWidth: total }}>
             <ResizableColgroup cols={COLS} widths={widths} />
             <ResizableThead
-              cols={COLS}
+              cols={COLS.map((c) => (c.id === "avgpreis" ? { ...c, label: `Ø Preis ${WINDOW_ORDER.find((x) => x.key === selectedWindow)?.label ?? ""}` } : c))}
               startResize={startResize}
               sort={{ colId: sort.colId, dir: sort.dir, onSort: (id) => handleSort(id) }}
               sortableCols={SORTABLE_COLS}
@@ -1052,7 +1010,6 @@ export function SortimentPage({ rows: visibleRows, serverCounts, totalCount, act
                         </div>
                       </div>
                     </td>
-                    <td className="r num">{w?.rank ?? "—"}</td>
                     <td className="r">
                       <MicroVelocity values={row.velocity} max={maxVelocity} />
                     </td>
@@ -1065,7 +1022,6 @@ export function SortimentPage({ rows: visibleRows, serverCounts, totalCount, act
                     </td>
                     <td className="r num">€ {formatEuro(w?.revenue ?? 0)}</td>
                     <td className="r num">{w && w.qty > 0 ? `${formatEuroCents(w.avgPrice)} €` : "—"}</td>
-                    <td className="r num">{row.avgVkRealized > 0 ? `${formatEuroCents(row.avgVkRealized)} €` : "—"}</td>
                     <td
                       className="r num"
                       title={
@@ -1135,7 +1091,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, totalCount, act
                         good={row.corridor.good}
                         contribution={row.corridor.contribution}
                         vk={vkForCorridor}
-                        marketValue={row.priceTrend}
+                        marketValue={row.market?.value ?? null}
                       />
                     </td>
                     <td className="r num">{row.ek > 0 ? `${formatEuroCents(row.ek)} €` : "—"}</td>

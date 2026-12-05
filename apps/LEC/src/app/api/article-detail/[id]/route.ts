@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db/client";
 import { cardmarketDirektPfad } from "@/lib/market/cardmarketDirekt";
 import { rarityFromTitle } from "@/lib/market/rarity";
+import { conditionFactor } from "@/lib/market/condition";
 import { daysToFirstSale, outOfStock, priceEffects, saleVsMarket } from "@/lib/dashboard/kennzahlen";
 
 export const runtime = "nodejs";
@@ -20,7 +21,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     prisma.sale.findMany({ where: { articleId: id }, orderBy: { soldAt: "desc" }, take: 200 }),
     prisma.stockMovement.findMany({ where: { articleId: id }, orderBy: [{ at: "desc" }, { id: "desc" }], take: 40 }),
     prisma.priceChange.findMany({ where: { articleId: id }, orderBy: { at: "desc" }, take: 10 }),
-    prisma.article.findUnique({ where: { id }, select: { createdAt: true, stock: true, currentEk: true, billbeeId: true, nameRaw: true, setCode: true } }),
+    prisma.article.findUnique({ where: { id }, select: { createdAt: true, stock: true, currentEk: true, billbeeId: true, nameRaw: true, setCode: true, packQty: true } }),
     prisma.marketPriceHistory.findMany({ where: { articleId: id }, orderBy: { at: "asc" }, select: { at: true, priceAvg7: true, priceTrend: true } }),
     prisma.stockLoss.findMany({ where: { articleId: id }, orderBy: { at: "desc" }, take: 50 }),
     prisma.stockMovement.findMany({ where: { articleId: id }, orderBy: { at: "asc" }, select: { at: true, before: true, after: true } }),
@@ -32,7 +33,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const now = new Date();
   const kennzahlen = article
     ? {
-        saleVsMarket: saleVsMarket(sales, history),
+        saleVsMarket: saleVsMarket(sales, history, 14, { packQty: article.packQty, conditionFactor: conditionFactor(article.nameRaw) }),
         priceEffects: priceEffects(allPrice, sales, now),
         outOfStock: outOfStock(allStock, article.stock, sales, article.createdAt, now),
         firstSale: daysToFirstSale(article.createdAt, sales, now),

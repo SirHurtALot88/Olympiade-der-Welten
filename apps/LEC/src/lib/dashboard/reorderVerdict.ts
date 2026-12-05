@@ -1,3 +1,4 @@
+import { istLadenhueter } from "./ladenhueter";
 import { REORDER_RULES } from "./reorder";
 
 /**
@@ -22,6 +23,8 @@ export interface VerdictInput {
   reorderedQty: number | null;
   /** Mindestens so viele Tage bei eBay eingestellt (Schaetzung), null = unbekannt. */
   listedDays?: number | null;
+  /** Tage seit dem letzten Verkauf (null = nie verkauft). Fehlt die Angabe, gilt: Verkauf im Jahr = heute, sonst unbekannt (nie/vor ueber einem Jahr). */
+  daysSinceSale?: number | null;
   /** Laut Kampagnenbericht bei eBay aktiv (true), beendet (false) oder unbekannt (null/fehlt). */
   ebayActive?: boolean | null;
 }
@@ -47,9 +50,11 @@ export function reorderVerdict(i: VerdictInput): Verdict {
   if (i.reorderedAt) {
     return { answer: "abwarten", reason: `Schon nachbestellt am ${day(i.reorderedAt)}${i.reorderedQty ? ` (${i.reorderedQty} Stück)` : ""}. Der Hinweis kommt wieder, wenn die Ware da ist und wieder knapp wird.` };
   }
-  // Ladenhueter: lange eingestellt und kaum verkauft. Das gilt auch ohne EK; ein Verkauf ist dann gut, nachbestellt wird nicht.
-  if (i.listedDays != null && i.listedDays >= 300 && i.units365 <= 1) {
-    return { answer: "nein", reason: `Ladenhüter: seit über ${Math.round(i.listedDays / 30)} Monaten eingestellt und kaum verkauft. Gut, dass er weg ist, nicht nachbestellen.` };
+  // Ladenhueter nach der EINEN Definition (ladenhueter.ts): nie verkauft und seit 365 Tagen gelistet, oder letzter Verkauf vor ueber 365 Tagen. Gilt auch ohne EK.
+  const daysSinceSale = i.daysSinceSale !== undefined ? i.daysSinceSale : i.units365 > 0 ? 0 : null;
+  if (istLadenhueter({ daysSinceSale, listedDays: i.listedDays ?? null })) {
+    const was = daysSinceSale === null ? `seit ${Math.round((i.listedDays ?? 365) / 30)} Monaten eingestellt und nie verkauft` : `der letzte Verkauf ist ${Math.round(daysSinceSale / 30)} Monate her`;
+    return { answer: "nein", reason: `Ladenhüter: ${was}. Nicht nachbestellen.` };
   }
   if (i.ekMissing) return { answer: "unklar", reason: "Der Einkaufspreis fehlt, darum lässt sich die Marge nicht rechnen. Erst EK in Billbee eintragen." };
   if (i.units365 <= 0) return { answer: "nein", reason: "In den letzten 365 Tagen nicht verkauft." };

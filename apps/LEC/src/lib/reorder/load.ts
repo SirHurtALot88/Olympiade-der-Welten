@@ -1,39 +1,65 @@
 import type { PrismaClient } from "@prisma/client";
-import { cardmarketLink } from "../dashboard/board";
+import { cardmarketKaufLink } from "./link";
 import { loadSortimentCached } from "../dashboard/sortimentCache";
-import { rowPriceStep } from "../dashboard/rowPriceStep";
-import { baueKorb, leerSeitTagen, type Korb, type KorbArtikel } from "./basket";
+import { baueRadar, bestandTage, leerSeitTagen, RADAR_REGELN, type Radar, type RadarArtikel, type RadarVerkauf } from "./radar";
+
+const TAG = 86_400_000;
 
 /**
- * Der Einkaufskorb aus den fälligen Nachkäufen: dieselben Zeilen wie die Nachbestell-Liste im Sortiment
- * (`reorderDue` aus `assessReorder`, zurückgestellte und „gerade nachbestellte“ sind schon draußen).
+ * Das Einkauf-Radar aus den Sortimentszeilen (Gewinn je Stück, EK, Bestand, Marker), den Einzelverkäufen der letzten 16 Monate
+ * (365 Tage plus das Vorfenster der Regel „Ausgelaufen“) und den Bestandsbewegungen des letzten Jahres.
  */
-export async function loadKorb(prisma: PrismaClient, now: Date = new Date()): Promise<Korb> {
-  const { rows, aggregates } = await loadSortimentCached(prisma);
-  const agg = new Map(aggregates.map((a) => [a.articleId, a]));
-  const faellig = rows.filter((r) => r.reorderDue && r.reorderReason && r.active && r.hidden !== true && !r.reorderedAt);
-  // Bestandsbewegungen nur für ausverkaufte Artikel (Tage ohne Bestand).
-  const leer = faellig.filter((r) => r.stock <= 0).map((r) => r.articleId);
-  const moves = leer.length ? await prisma.stockMovement.findMany({ where: { articleId: { in: leer } }, select: { articleId: true, at: true, before: true, after: true } }) : [];
-  const movesBy = new Map<string, { at: Date; before: number; after: number }[]>();
-  for (const m of moves) movesBy.set(m.articleId, [...(movesBy.get(m.articleId) ?? []), m]);
+export async function loadRadar(prisma: PrismaClient, now: Date = new Date()): Promise<Radar> {
+  const { rows } = await loadSortimentCached(prisma);
+  const vonVerkauf = new Date(now.getTime() - (RADAR_REGELN.jahrTage + RADAR_REGELN.ausgelaufenFruehTage + 10) * TAG);
+  const vonBewegung = new Date(now.getTime() - (RADAR_REGELN.jahrTage + 5) * TAG);
+  const [verkaeufe, bewegungen, abgehakt] = await Promise.all([
+    prisma.sale.findMany({ where: { soldAt: { gte: vonVerkauf } }, select: { articleId: true, soldAt: true, qty: true } }),
+    prisma.stockMovement.findMany({ where: { at: { gte: vonBewegung } }, select: { articleId: true, at: true, before: true, after: true } }),
+    prisma.article.findMany({ where: { discontinuedAt: { not: null } }, select: { id: true, discontinuedAt: true } }),
+  ]);
+  const verkaufBy = new Map<string, RadarVerkauf[]>();
+  for (const s of verkaeufe) {
+    const l = verkaufBy.get(s.articleId);
+    if (l) l.push({ soldAt: s.soldAt, qty: s.qty });
+    else verkaufBy.set(s.articleId, [{ soldAt: s.soldAt, qty: s.qty }]);
+  }
+  const moveBy = new Map<string, { at: Date; before: number; after: number }[]>();
+  for (const m of bewegungen) {
+    const l = moveBy.get(m.articleId);
+    if (l) l.push(m);
+    else moveBy.set(m.articleId, [m]);
+  }
+  const abgehaktBy = new Map(abgehakt.map((a) => [a.id, a.discontinuedAt as Date]));
 
-  const artikel: KorbArtikel[] = faellig.map((r) => {
-    const a = agg.get(r.articleId);
-    const step = rowPriceStep(r);
-    return {
-      id: r.articleId,
-      nameRaw: r.nameRaw,
-      setCode: r.setCode,
-      qty: r.reorderQty ?? 1,
-      ek: r.currentEk !== null && r.currentEk > 0 ? r.currentEk : null,
-      grund: r.reorderReason!,
-      units365: a?.windows["365"]?.qty ?? r.velocity[2] ?? 0,
-      stock: r.stock,
-      leerSeitTagen: leerSeitTagen(r.stock, movesBy.get(r.articleId) ?? [], a?.lastSoldAt ?? r.lastSoldAt ?? null, now),
-      cardmarketUrl: cardmarketLink(r),
-      nachkaufPreis: step ? step.step.newPrice : null,
-    };
-  });
-  return baueKorb(artikel);
+  const artikel: RadarArtikel[] = rows
+    .filter((r) => r.active && r.hidden !== true)
+    .map((r) => {
+      const vk = verkaufBy.get(r.articleId) ?? [];
+      const moves = moveBy.get(r.articleId) ?? [];
+      const letzter = vk.length ? new Date(Math.max(...vk.map((v) => v.soldAt.getTime()))) : r.lastSoldAt ? new Date(r.lastSoldAt) : null;
+      const ref = r.windows["365"] ?? r.windows.all;
+      return {
+        id: r.articleId,
+        nameRaw: r.nameRaw,
+        setCode: r.setCode,
+        stock: r.stock,
+        active: r.active,
+        hidden: r.hidden === true,
+        unitProfit: r.today?.profitPerUnit ?? (ref && ref.qty > 0 ? r.dbIIPerUnit : null),
+        ek: r.currentEk !== null && r.currentEk > 0 ? r.currentEk : null,
+        verkaeufe: vk,
+        bestandTage365: bestandTage(r.stock, moves, letzter, now, RADAR_REGELN.jahrTage),
+        bestandTage120: bestandTage(r.stock, moves, letzter, now, RADAR_REGELN.ausgelaufenTage),
+        leerSeitTage: leerSeitTagen(r.stock, moves, letzter, now),
+        reorderedAt: r.reorderedAt ? new Date(r.reorderedAt) : null,
+        reorderedQty: r.reorderedQty ?? null,
+        snoozeUntil: r.reorderSnoozedUntil ? new Date(r.reorderSnoozedUntil) : null,
+        discontinuedAt: abgehaktBy.get(r.articleId) ?? null,
+        desiredStock: r.desiredStock ?? null,
+        minStock: r.minStock ?? null,
+        cardmarketUrl: cardmarketKaufLink(r),
+      };
+    });
+  return baueRadar(artikel, now);
 }

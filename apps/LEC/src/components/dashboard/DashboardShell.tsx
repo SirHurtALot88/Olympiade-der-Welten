@@ -1,12 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { DashboardViewModel } from "@/lib/dashboard/viewModel";
-import type { SaleWindowKey } from "@/lib/parsing/date";
 import { AppShell } from "@/components/shell/AppShell";
-import { KpiRow } from "./KpiRow";
 import { DashboardBlocks } from "./DashboardBlocks";
-import { OperatingQuotas } from "./OperatingQuotas";
 import { TASKS, taskCounts } from "@/lib/dashboard/tasks";
 import { capitalByAge } from "@/lib/dashboard/kapitalAlter";
 import { findDuplicateGroups } from "@/lib/dashboard/board";
@@ -17,14 +14,13 @@ interface Props {
 
 
 export function DashboardShell({ viewModel }: Props) {
-  const [selectedWindow, setSelectedWindow] = useState<SaleWindowKey>("90");
   const age = useMemo(() => capitalByAge(viewModel.sortiment), [viewModel.sortiment]);
   const counts = useMemo(() => taskCounts(viewModel.sortiment, new Set(findDuplicateGroups(viewModel.sortiment).keys())), [viewModel.sortiment]);
 
   return (
     <AppShell
       title="Dashboard"
-      subtitle="Was läuft — und was Kapital bindet"
+      subtitle="Was heute zu tun ist, was läuft und was Kapital bindet"
       footer={
         <>
           <span>
@@ -44,25 +40,7 @@ export function DashboardShell({ viewModel }: Props) {
         ))}
       </nav>
 
-      <KpiRow
-        windows={viewModel.windows}
-        selected={selectedWindow}
-        onSelect={setSelectedWindow}
-        age={age}
-      />
-
       <DashboardBlocks rows={viewModel.sortiment} moversBad={viewModel.moversBad} age={age} />
-
-      <section className="grid-2">
-        <OperatingQuotas quotas={viewModel.quotas} />
-        <div className="card" style={{ padding: "15px 16px" }}>
-          <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 6 }}>Weiter</div>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <a className="chip" href="/sortiment" title="Alle Artikel mit Preis-Urteil, Bestand und Verkäufen.">Sortiment ({viewModel.sortiment.length}) →</a>
-            <a className="chip" href="/cockpit" title="Finanzen: Marge, Kapital, Tempo.">Finanzen →</a>
-          </div>
-        </div>
-      </section>
     </AppShell>
   );
 }

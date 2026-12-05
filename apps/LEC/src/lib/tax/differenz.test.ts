@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { differenzQuartal, schattenZahllast, summiereJahr } from "./differenz";
-import { computeQuarter, IN_GROSS } from "./quarter";
+import { computeQuarter } from "./quarter";
+import { UST_IN_BRUTTO as IN_GROSS } from "./regime";
 
 const base = { umsatz: 1190, wareneinkauf: 595, uebrigeVorsteuer: 0, entnahmeUst: 0, echteZahllast: 0 };
 
@@ -49,7 +50,7 @@ describe("Quartalszeile", () => {
   ];
   const echt = computeQuarter(id, orders, vouchers);
   const vstBelege = (595 * 19) / 119;
-  const roh = { id, echt, euerWare: [400, 195, null], forecastWare: [0, 0, 0], belegeMitRechnung: [400, 195, 0], vorsteuerAusBelegen: vstBelege, vstWE: 50, faktor: 1 };
+  const roh = { id, echt, euerWare: [(400 * 100) / 119, (195 * 100) / 119, null], forecastWare: [0, 0, 0], belegeMitRechnung: [400, 195, 0], vorsteuerAusBelegen: vstBelege, qAnnahme: 0.5, faktor: 1 };
 
   it("bei q = 1 und ohne Privatware gleich der echten Zahllast", () => {
     const z = differenzQuartal(roh);
@@ -79,7 +80,23 @@ describe("Quartalszeile", () => {
     const c = differenzQuartal({ ...roh, id: { year: 2027, q: 3 }, echt: leer, euerWare: [null, null, null], belegeMitRechnung: [0, 0, 0], vorsteuerAusBelegen: 0 });
     const j = summiereJahr([a, b, c]);
     expect(j.mitDaten).toBe(2);
-    expect(j.schattenSumme).toBeCloseTo(a.schatten.zahllast * 3, 1);
-    expect(j.echtSumme).toBeCloseTo(echt.zahllast * 3, 1);
+    // R2: einmalige Beleg-Vorsteuer wird nicht mit hochgerechnet, daher Summe der Quartals-Hochrechnungen statt „Zahllast × 3“
+    expect(j.schattenSumme).toBeCloseTo(a.schattenHoch + b.schattenHoch, 1);
+    expect(j.echtSumme).toBeCloseTo(a.echtHoch + b.echtHoch, 1);
+    expect(j.jahresVerrechnung).toBeCloseTo(0, 2);
+  });
+});
+
+describe("R8: Verrechnung der Gesamtdifferenz über das Jahr", () => {
+  const mk = (id: { year: number; q: number }, umsatz: number, ware: number) => {
+    const echt = computeQuarter(id, [], []);
+    return differenzQuartal({ id, echt: { ...echt, gross: umsatz, ustUmsatz: 0 }, euerWare: [ware / 1.19, null, null], forecastWare: [0, 0, 0], belegeMitRechnung: [0, 0, 0], vorsteuerAusBelegen: 0, qAnnahme: 0, faktor: 1 });
+  };
+  it("ein Verlust-Quartal mindert die Differenz des Jahres, die Karte spart gegenüber der Quartalssumme", () => {
+    const a = mk({ year: 2027, q: 1 }, 1190, 595); // Differenz +595
+    const b = mk({ year: 2027, q: 2 }, 100, 495); // Differenz −395
+    const j = summiereJahr([a, b]);
+    expect(j.jahresVerrechnung).toBeLessThan(0);
+    expect(j.schattenSumme).toBeLessThan(j.quartale.reduce((s, q) => s + q.schattenHoch, 0));
   });
 });

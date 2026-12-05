@@ -4,12 +4,12 @@ import { buildDashboardViewModel, isNeverBought } from "../dashboard/viewModel";
 import { DEFAULT_COST_SETTINGS } from "../pricing/costSettings";
 import { computeRunRateBands } from "./bands";
 import { buildBridge } from "./bridge";
-import { computeCapital } from "./capital";
-import { classDistribution, priceStatusDistribution } from "./distribution";
+import { computeCapital, purchaseFacts, NO_PURCHASES } from "./capital";
 import { computeEkGap } from "./ekGap";
 import { buildGuardrails } from "./guardrails";
-import { buildMovers, imageUrlFor } from "./movers";
-import { PLANWERTE } from "./planwerte";
+import { euerEinkaufSchnitt, euerQuoten } from "../forecast/ampel";
+import { SEED_EUER } from "../forecast/defaults";
+import type { EuerMonat } from "../forecast/model";
 import { buildCockpitViewModel, parseWindowParam } from "./viewModel";
 import { sumAllWindows, sumWindow } from "./windowSums";
 
@@ -142,84 +142,96 @@ describe("noch nie eingekauft", () => {
   });
 });
 
-describe("distribution", () => {
-  it("haelt die ordinale Klassenreihenfolge und summiert Anteile auf 1", () => {
-    const vm = buildDashboardViewModel(ARTICLES, DEFAULT_COST_SETTINGS);
-    const d = classDistribution(vm.sortiment);
-    expect(d.segments.map((s) => s.key)).toEqual(["champion", "solide", "beobachten", "faellt_ab", "low_runner", "ladenhueter"]);
-    expect(d.total).toBe(4);
-    expect(d.segments.reduce((s, x) => s + x.countShare, 0)).toBeCloseTo(1);
-    expect(d.segments.find((s) => s.key === "ladenhueter")!.count).toBe(1);
-    expect(d.segments.find((s) => s.key === "low_runner")!.count).toBe(1);
+describe("Controlling-Ampel aus der EÜR (ersetzt die Planwert-Leitplanken)", () => {
+  const m = (jahr: number, monat: number, umsatz: number, we: number, z: number, status = "ist"): EuerMonat => ({ jahr, monat, umsatz, wareneinkauf: we, gebuehren: z, betriebskosten: 0, status });
+  const jetzt = new Date(Date.UTC(2026, 11, 5, 12));
+
+  it("Quoten über die letzten drei abgeschlossenen Monate zusammen, nicht je Monat; der laufende Monat und abgeleitete Monate zählen nicht", () => {
+    const euer = [m(2026, 6, 1000, 400, 300), m(2026, 7, 1000, 300, 400), m(2026, 8, 2000, 700, 700), m(2026, 9, 1000, 400, 350), m(2026, 11, 500, 400, 0, "vorlaeufig"), m(2025, 11, 9999, 1, 1, "abgeleitet")];
+    const q = euerQuoten(euer, jetzt)!;
+    // Aug, Sep, Okt: Umsatz 4.000, Einkauf 1.400 = 35 %, Gebühren 1.450 = 36,25 %
+    expect(q.weMonate).toBe("Aug, Sep, Okt");
+    expect(q.weQuote).toBeCloseTo(35, 6);
+    expect(q.zQuote).toBeCloseTo(36.25, 6);
   });
 
-  it("Preis-Ampel nur ueber aktive Artikel, 'kein EK' als eigener Anteil", () => {
-    const vm = buildDashboardViewModel(ARTICLES, DEFAULT_COST_SETTINGS);
-    const d = priceStatusDistribution(vm.sortiment);
-    expect(d.total).toBe(3);
-    expect(d.segments.find((s) => s.key === "kein_ek")!.count).toBe(1);
-  });
-});
-
-describe("movers", () => {
-  it("Laeuft = Top-Umsatz mit positivem DB II, Bremst = negativster DB II, Bild-URL defensiv", () => {
-    const vm = buildDashboardViewModel(ARTICLES, DEFAULT_COST_SETTINGS);
-    void vm;
-    const images = new Map([["1", { imageFile: "a.jpg", imageGuid: "g1" }]]);
-    const classified = ARTICLES.map((a) => ({ article: a, articleClass: "solide" as const, label: "Solide", reason: "" }));
-    const m = buildMovers(ARTICLES, classified, "90", images);
-    expect(m.running[0].articleId).toBe("1");
-    expect(m.running[0].relative).toBe(1);
-    expect(m.running[0].imageUrl).toBe("/api/article-image/1?v=g1");
-    expect(m.running.some((e) => e.articleId === "3")).toBe(false);
-    expect(m.braking[0].articleId).toBe("3");
-    expect(m.braking[0].imageUrl).toBeNull();
-    expect(imageUrlFor("zzz", images)).toBeNull();
-  });
-});
-
-describe("guardrails", () => {
-  const sums365 = sumWindow(ARTICLES, "365");
-
-  it("Umsatz-Bullet bewertet gegen Arbeits- und Kleinunternehmergrenze", () => {
-    const [umsatz] = buildGuardrails(sums365, { spentInBudgetMonths: null, spentLast90d: null, recordCount: 0 }, PLANWERTE);
-    expect(umsatz.value).toBeCloseTo(345);
-    expect(umsatz.tone).toBe("good");
-    expect(umsatz.markers.map((m) => m.value)).toEqual([24000, 25000]);
-    const big = buildGuardrails({ ...sums365, revenue: 24500 }, { spentInBudgetMonths: null, spentLast90d: null, recordCount: 0 }, PLANWERTE)[0];
-    expect(big.tone).toBe("warn");
+  it("Gebühren-Quote ohne die Angebotsmonate Dezember bis März", () => {
+    const euer = [m(2026, 9, 1000, 300, 350), m(2026, 10, 1000, 300, 350), m(2026, 11, 1000, 300, 100), m(2027, 0, 1000, 300, 100)];
+    const q = euerQuoten(euer, new Date(Date.UTC(2027, 1, 10, 12)))!;
+    expect(q.weMonate).toBe("Nov, Dez, Jan");
+    expect(q.zMonate).toBe("Okt, Nov");
+    expect(q.zQuote).toBeCloseTo(35, 6);
   });
 
-  it("Ergebnis-Bullet nutzt DB III und den Zielkorridor", () => {
-    const g = buildGuardrails({ ...sums365, dbIII: 1700 }, { spentInBudgetMonths: null, spentLast90d: null, recordCount: 0 }, PLANWERTE)[1];
-    expect(g.tone).toBe("good");
-    const loss = buildGuardrails({ ...sums365, dbIII: -200 }, { spentInBudgetMonths: null, spentLast90d: null, recordCount: 0 }, PLANWERTE)[1];
-    expect(loss.tone).toBe("crit");
-    expect(loss.axisMin).toBeLessThan(0);
+  it("Ø Wareneinkauf je Monat laut EÜR ersetzt den festen Planwert 782 €: Jan–Nov 2026 = 793 €", () => {
+    const e = euerEinkaufSchnitt(SEED_EUER, jetzt)!;
+    expect(e.label).toBe("Jan–Nov 2026");
+    expect(e.proMonat).toBeCloseTo(8726.6 / 11, 1);
   });
 
-  it("Warenbudget ohne Einkaufsdaten ist ein leerer Zustand, nie eine erfundene Zahl", () => {
-    const g = buildGuardrails(sums365, { spentInBudgetMonths: null, spentLast90d: null, recordCount: 0 }, PLANWERTE)[2];
-    expect(g.value).toBeNull();
-    expect(g.tone).toBe("neutral");
-    const withData = buildGuardrails(sums365, { spentInBudgetMonths: 1000, spentLast90d: 1500, recordCount: 12 }, PLANWERTE)[2];
-    expect(withData.tone).toBe("crit");
+  it("Ampel: Wareneinkauf 35 % grün, 37 % gelb, 39 % rot; Gebühren 36,25 % gelb", () => {
+    const quoten = (we: number) => ({ weMonate: "Aug, Sep, Okt", weQuote: we, zMonate: "Aug, Sep, Okt", zQuote: 36.25 });
+    const g = (we: number) => buildGuardrails({ quoten: quoten(we), einkaufMonat: null });
+    expect(g(35)[0].tone).toBe("good");
+    expect(g(37)[0].tone).toBe("warn");
+    expect(g(39)[0].tone).toBe("crit");
+    expect(g(35)[1].tone).toBe("warn");
+  });
+
+  it("Einkauf des Monats gegen den anteiligen Forecast-Plan; ohne Einkaufsdaten ein leerer Zustand, nie eine erfundene Zahl", () => {
+    const plan = { source: "forecast" as const, revenue: 3100, purchase: 1000, share: 0.5, day: 15, daysInMonth: 30 };
+    const leer = buildGuardrails({ quoten: null, einkaufMonat: { spent: 0, plan, recordCount: 0 } })[2];
+    expect(leer.value).toBeNull();
+    expect(leer.tone).toBe("neutral");
+    // Plan bis heute 500 €: 600 € sind 120 % und damit rot, 480 € sind 96 % und damit gelb.
+    expect(buildGuardrails({ quoten: null, einkaufMonat: { spent: 600, plan, recordCount: 4 } })[2].tone).toBe("crit");
+    expect(buildGuardrails({ quoten: null, einkaufMonat: { spent: 480, plan, recordCount: 4 } })[2].tone).toBe("warn");
+    expect(buildGuardrails({ quoten: null, einkaufMonat: { spent: 300, plan, recordCount: 4 } })[2].tone).toBe("good");
   });
 });
 
 describe("capital", () => {
-  it("gebundenes Kapital nur aus Artikeln mit bekanntem EK, Luecke separat ausgewiesen", () => {
-    const bands = computeRunRateBands(sumAllWindows(ARTICLES));
-    const c = computeCapital(ARTICLES, bands, { spentInBudgetMonths: null, spentLast90d: 300, recordCount: 3 });
+  const sortiment = () => buildDashboardViewModel(ARTICLES, DEFAULT_COST_SETTINGS).sortiment;
+  const tag = (y: number, m: number, d: number) => new Date(Date.UTC(y, m, d, 12));
+
+  it("gebundenes Kapital über capitalByGroup mit EK-oder-Marktwert-Regel, Lücke separat ausgewiesen", () => {
+    const c = computeCapital(ARTICLES, sortiment(), NO_PURCHASES);
     expect(c.boundCapitalEk).toBeCloseTo(10 * 3 + 4 * 3);
     expect(c.articlesWithKnownCapital).toBe(2);
     expect(c.articlesStockWithoutEk).toBe(1);
     expect(c.stockUnitsWithoutEk).toBe(5);
+    expect(c.capitalEstimatedByMarket).toBe(0);
     expect(c.potentialRevenueVk).toBeCloseTo(100 + 25 + 36);
-    expect(c.purchasePerMonth90).toBeCloseTo(100);
     expect(c.reachMonths).not.toBeNull();
-    expect(c.salesWithoutEkRevenueShare === null || c.salesWithoutEkRevenueShare >= 0).toBe(true);
     expect(c.gmroi === null || Number.isFinite(c.gmroi)).toBe(true);
+  });
+
+  it("fehlt der EK, zählt der Cardmarket-Marktwert (Chris, 03.12.) und wird als geschätzt ausgewiesen", () => {
+    const rows = sortiment().map((r) => (r.articleId === "2" ? { ...r, market: { ...(r.market ?? {}), value: 2 } as NonNullable<typeof r.market> } : r));
+    const c = computeCapital(ARTICLES, rows, NO_PURCHASES);
+    expect(c.boundCapitalEk).toBeCloseTo(42 + 5 * 2);
+    expect(c.capitalEstimatedByMarket).toBeCloseTo(10);
+    expect(c.articlesStockWithoutEk).toBe(0);
+  });
+
+  it("F5: Einkaufstempo teilt nur durch den erfassten Zeitraum: 400 € in 14 Tagen = 869 € je Monat, nicht 133 €", () => {
+    const now = tag(2026, 11, 5);
+    const f = purchaseFacts([{ date: tag(2026, 10, 21), qty: 1, unitEk: 400, buyShipping: 0 }], now);
+    expect(f.spentLast90d).toBe(400);
+    expect(f.coverageDays).toBe(14);
+    const c = computeCapital(ARTICLES, sortiment(), f);
+    expect(c.purchasePerMonth).toBeCloseTo((400 / 14) * 30.4, 6);
+    expect(c.purchaseCoverageDays).toBe(14);
+  });
+
+  it("F5: nach 90 Tagen Erfassung gilt das volle Fenster, unter sieben Tagen gibt es keine Monatsrate", () => {
+    const now = tag(2027, 2, 1);
+    const alt = purchaseFacts([{ date: tag(2026, 10, 21), qty: 2, unitEk: 450, buyShipping: 0 }, { date: tag(2027, 1, 10), qty: 1, unitEk: 300, buyShipping: 0 }], now);
+    expect(alt.coverageDays).toBe(90);
+    expect(alt.spentLast90d).toBe(300);
+    const kurz = purchaseFacts([{ date: tag(2027, 1, 27), qty: 1, unitEk: 100, buyShipping: 0 }], now);
+    expect(computeCapital(ARTICLES, sortiment(), kurz).purchasePerMonth).toBeNull();
+    expect(computeCapital(ARTICLES, sortiment(), purchaseFacts([], now)).purchasePerMonth).toBeNull();
   });
 });
 
@@ -233,13 +245,11 @@ describe("viewModel", () => {
 
   it("baut das Cockpit auf dem Dashboard-View-Model auf -- gleiche Zahlen", () => {
     const vm = buildCockpitViewModel({ aggregates: ARTICLES, costSettings: DEFAULT_COST_SETTINGS, window: "30" });
-    expect(vm.current.revenue).toBeCloseTo(vm.dashboard.windows["30"].revenue);
+    expect(vm.current.revenue).toBeCloseTo(buildDashboardViewModel(ARTICLES, DEFAULT_COST_SETTINGS).windows["30"].revenue);
     expect(vm.bridge.revenue).toBeCloseTo(45);
     expect(vm.totals).toEqual({ articles: 4, active: 3 });
     expect(vm.guardrails).toHaveLength(3);
     expect(vm.fixedYearly).toBeCloseTo(4229);
-    // Preis-Ampel-Maßstab = MIN/GUT-Korridor aus den Kostensaetzen (1,33 -> ~25 % Marge).
-    expect(vm.corridor.minMargin).toBe(0.25);
-    expect(vm.corridor.goodMargin).toBe(0.33);
+    expect(vm.unterMindestmarge).toBeGreaterThanOrEqual(0);
   });
 });

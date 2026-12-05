@@ -1,7 +1,8 @@
-import { REGEL_UST, REGELBESTEUERUNG_AB, ustAnteil } from "./regime";
+import { REGEL_UST, REGELBESTEUERUNG_AB, UST_IN_BRUTTO, ustAnteil } from "./regime";
 
 /**
- * Belegquote (Plan P7): Wie viel vom Wareneinkauf kommt mit Umsatzsteuer-Rechnung (Belege „Händlerkarten“)? Nur dafür gibt es ab 2027
+ * Belegquote (Plan P7): Wie viel vom Wareneinkauf kommt mit Umsatzsteuer-Rechnung (Belege „Händlerkarten“ UND „Display“, R6: eine Definition
+ * für die Tabelle und den Differenz-Vergleich)? Nur dafür gibt es ab 2027
  * Vorsteuer. Ziel: mindestens 75 %. Jeder Punkt mehr senkt die Zahllast. Die Annahme der Kalkulation (REGEL_UST.ekMitRechnung = 50 %)
  * wird nie automatisch geändert, nach drei Monaten kommt nur ein Hinweis.
  */
@@ -12,10 +13,19 @@ export type QuoteTone = "good" | "warn" | "crit";
 export interface QuoteMonth {
   /** JJJJ-MM */
   month: string;
-  /** Summe der Händler-Belege (brutto, mit USt-Rechnung). */
+  /** Summe der Händler- und Display-Belege (brutto, mit USt-Rechnung). */
   haendler: number;
-  /** Wareneinkauf gesamt laut EÜR des Monats; null = noch keiner eingetragen. */
+  /** Wareneinkauf gesamt laut EÜR des Monats; null = noch keiner eingetragen. Ab 2027 netto (siehe `wareneinkaufBrutto`). */
   wareneinkauf: number | null;
+}
+
+/**
+ * Wareneinkauf des Monats auf BRUTTO-Basis, damit er zu den Brutto-Belegen passt (R7). Bis 2026 steht die EÜR brutto (Kleinunternehmer).
+ * Ab 2027 steht sie netto, die Vorsteuer in einer eigenen Zeile: Händlerware ist dann netto eingetragen, Privatware unverändert.
+ * Brutto = EÜR netto + Belege brutto × 19/119 (Beispiel: 595 € Händler brutto + 500 € privat → EÜR 1.000 € netto → 1.095 € brutto).
+ */
+export function wareneinkaufBrutto(month: string, euerWare: number, belegeBrutto: number): number {
+  return `${month}-01` >= REGELBESTEUERUNG_AB ? euerWare + Math.max(0, belegeBrutto) * UST_IN_BRUTTO : euerWare;
 }
 
 export interface QuoteRow extends QuoteMonth {
@@ -31,13 +41,21 @@ export const quoteTone = (q: number): QuoteTone => (q >= BELEGQUOTE.ziel ? "good
 /** Quote eines Monats; nur ab Regelbesteuerung (Monate vor 2027 haben keine Vorsteuer, null). */
 export function quoteRow(m: QuoteMonth): QuoteRow {
   const inRegel = `${m.month}-01` >= REGELBESTEUERUNG_AB;
-  const quote = inRegel && m.wareneinkauf !== null && m.wareneinkauf > 0 ? Math.min(1, m.haendler / m.wareneinkauf) : null;
+  const basis = m.wareneinkauf !== null && m.wareneinkauf > 0 ? wareneinkaufBrutto(m.month, m.wareneinkauf, m.haendler) : 0;
+  const quote = inRegel && basis > 0 ? Math.min(1, m.haendler / basis) : null;
   return { ...m, quote, tone: quote === null ? null : quoteTone(quote) };
 }
 
 /** Was ein Prozentpunkt mehr Belegquote im Jahr an Zahllast spart: Wareneinkauf des Vorjahres × 19/119 × 1 %. */
 export function euroProPunkt(wareneinkaufVorjahr: number): number {
   return r2(Math.max(0, wareneinkaufVorjahr) * ustAnteil(REGEL_UST) * 0.01);
+}
+
+/** Ersparnis pro Jahr, wenn die Belegquote von `istQuote` (0..1) auf das Ziel (75 %) steigt: fehlende Punkte × Euro je Punkt. */
+export function ersparnisBeiZiel(istQuote: number, wareneinkaufVorjahr: number): { istProzent: number; punkte: number; euro: number } {
+  const ist = Math.min(1, Math.max(0, istQuote)) * 100;
+  const punkte = Math.max(0, BELEGQUOTE.ziel * 100 - ist);
+  return { istProzent: ist, punkte, euro: r2(punkte * euroProPunkt(wareneinkaufVorjahr)) };
 }
 
 export interface QuoteHint {
@@ -52,7 +70,7 @@ export function annahmeHinweis(rows: QuoteRow[]): QuoteHint | null {
   const have = rows.filter((r) => r.quote !== null);
   if (have.length < BELEGQUOTE.monateFuerHinweis) return null;
   const haendler = have.reduce((s, r) => s + r.haendler, 0);
-  const ware = have.reduce((s, r) => s + (r.wareneinkauf ?? 0), 0);
+  const ware = have.reduce((s, r) => s + wareneinkaufBrutto(r.month, r.wareneinkauf ?? 0, r.haendler), 0);
   if (!(ware > 0)) return null;
   const ist = Math.min(1, haendler / ware);
   const annahme = REGEL_UST.ekMitRechnung;

@@ -42,7 +42,7 @@ describe("POST /api/traffic-import", () => {
     const ap = await (await post("apply", csv(many()))).json();
     expect(ap).toMatchObject({ step: "apply", matched: 120 });
     const state = await GET().then((r) => r.json());
-    expect(state).toMatchObject({ days: 90, articles: 120, adPercent: 8.5 });
+    expect(state).toMatchObject({ days: 90, articles: 120, adPercent: 9.2 });
     expect(state.at.slice(0, 10)).toBe("2026-12-02");
     expect(state.lastImport).toMatchObject({ undone: false });
 

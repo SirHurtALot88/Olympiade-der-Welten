@@ -34,14 +34,16 @@ describe("CostSettings-Schema", () => {
     const custom = {
       ...DEFAULT_COST_SETTINGS,
       buyShippingShareFactor: 0.4,
-      registeredCostPerShipment: 2.5,
-      registeredThreshold: 25,
       registeredStampsPerYear: 120,
       fixedYearlyPackagingLicense: 60,
       fixedYearlyOther: 2000,
     };
-    await saveCostSettings(db.prisma, custom);
-    expect(await loadActiveCostSettings(db.prisma)).toEqual(custom);
+    await saveCostSettings(db.prisma, { ...custom, registeredCostPerShipment: 9, registeredThreshold: 99 });
+    const loaded = await loadActiveCostSettings(db.prisma);
+    expect(loaded).toMatchObject(custom);
+    // Porto: EINE Quelle (orderShipping in den Einstellungen), die Porto-Felder der Kostensaetze werden nicht mehr gelesen
+    expect(loaded.registeredThreshold).toBe(30);
+    expect(loaded.registeredCostPerShipment).toBe(2.35);
   });
 });
 
@@ -143,7 +145,7 @@ describe("Sortiment-Zeile: eBay-Live-VK und Cardmarket-Marktwert kommen an", () 
     expect(agg.vkSource).toBe("billbee");
   });
 
-  it("Zeile: VK-Quelle, Marktwert, Zielspanne (handgerechnet 7,32 € bis 8,92 €), Urteil und Marge bei Nachkauf", async () => {
+  it("Zeile: VK-Quelle, Marktwert, Zielspanne (handgerechnet 7,06 € bis 8,37 €), Urteil und Marge bei Nachkauf", async () => {
     const a = await seed();
     const { aggregates, costSettings } = await loadArticleAggregates(db.prisma);
     // Handrechnung im Kleinunternehmer-Modell (Regel null); die Regelbesteuerung prueft der Test darunter.
@@ -151,12 +153,11 @@ describe("Sortiment-Zeile: eBay-Live-VK und Cardmarket-Marktwert kommen an", () 
     expect(row.listingVk).toBe(8);
     expect(row.listingVkSource).toBe("ebay");
     expect(row.listingVkAt).toBe("2026-10-13T12:00:00.000Z");
-    expect(row.priceTrend).toBeCloseTo(2);
     expect(row.market).toMatchObject({ value: 2, quality: "eindeutig", how: "seltenheit", status: "im_korridor", rated: true });
-    expect(row.market?.targetMin).toBeCloseTo(7.3203, 2);
-    expect(row.market?.targetOpt).toBeCloseTo(8.9217, 2);
-    // VK 8,00 bei Nachkauf zum Marktwert: (8 - 2,449 - 3,298) / 8
-    expect(row.market?.margin).toBeCloseTo(0.2816, 3);
+    expect(row.market?.targetMin).toBeCloseTo(7.0602, 2);
+    expect(row.market?.targetOpt).toBeCloseTo(8.3748, 2);
+    // VK 8,00 bei Nachkauf zum Marktwert: (8 - 2,223 - 3,298) / 8, Festgebuehr 0,30 und 9,2 % Anzeigen
+    expect(row.market?.margin).toBeCloseTo(0.3099, 3);
   });
 
   it("Artikel-Sicht rechnet vorausschauend mit der Regelbesteuerung (PREISKALKULATION_UST), gespeichert wird sie nicht", async () => {
@@ -196,7 +197,6 @@ describe("Sortiment-Zeile: eBay-Live-VK und Cardmarket-Marktwert kommen an", () 
     const { aggregates, costSettings } = await loadArticleAggregates(db.prisma);
     const row = buildSortimentRow(aggregates.find((x) => x.articleId === lone.id)!, "beobachten", costSettings, null);
     expect(row.market).toBeNull();
-    expect(row.priceTrend).toBeNull();
     expect(row.listingVkSource).toBe("billbee");
   });
 });

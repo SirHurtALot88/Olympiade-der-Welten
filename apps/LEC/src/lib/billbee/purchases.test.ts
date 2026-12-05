@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../pipeline/testDb";
-import { purchasedQty, PURCHASE_SOURCE } from "./purchases";
+import { purchasedQty, PURCHASE_SOURCE, recordPurchases } from "./purchases";
 import { syncBillbee } from "./sync";
 
 const CONFIG = { apiKey: "K", user: "u", password: "p", baseUrl: "https://example.test/api/v1" };
@@ -66,6 +66,24 @@ describe("Einkaeufe aus dem Billbee-Abgleich", () => {
     await run(db, fake(prod(4, 2.5), "2026-10-05T10:00:00Z"));
     // Bestellung (2 Stueck) liegt nach dem ersten Abgleich: Bestand 4 -> 8 heisst 6 gekauft, nicht 4
     await run(db, fake(prod(8, 2.5), "2099-01-01T10:00:00Z"));
+    expect(await db.prisma.purchase.findFirstOrThrow()).toMatchObject({ qty: 6 });
+  });
+
+  it("Einkaufsversand: je erkanntem Stueck wie im Kostenkern (R5), mit Chris' Jahresvolumen", async () => {
+    const a = await db.prisma.article.create({ data: { nameRaw: A, nameNormalized: "abcd-de001 alpha rare", stock: 10 } });
+    // 2.850 Stueck im Jahr (BETRIEBSZAHLEN): 904 Einkaufsbestellungen x 1,15 € / 2.850 = 0,3648 € je Stueck
+    await db.prisma.saleWindow.create({ data: { articleId: a.id, window: "365", windowFrom: new Date("2025-12-01"), windowTo: new Date("2026-12-01"), qty: 2850, revenue: 14250, ek: 0, margeBillbee: 0, dbI: 0, dbII: 0, avgPrice: 5 } });
+    expect(await recordPurchases(db.prisma, [{ articleId: a.id, before: 4, after: 10, ek: 3, since: null }], null, NOW)).toBe(1);
+    // 6 Stueck x 0,3648 € = 2,19 €
+    expect((await db.prisma.purchase.findFirstOrThrow()).buyShipping).toBeCloseTo(2.19, 2);
+  });
+
+  it("zaehlt Verkaeufe nicht doppelt, die der kompakte Abruf schon im Bestand verbucht hat", async () => {
+    await run(db, fake(prod(4, 2.5), "2099-01-01T10:00:00Z"));
+    // Verkauf von 2 Stueck (2099-01-01) steckt schon im Bestand 4: der kompakte Abruf hat ihn spaeter nachgezogen (Bewegung 2099-06-01)
+    const a = await db.prisma.article.findFirstOrThrow();
+    await db.prisma.stockMovement.create({ data: { articleId: a.id, before: 6, after: 4, at: new Date("2099-06-01T00:00:00Z") } });
+    await run(db, fake(prod(10, 2.5), "2099-01-01T10:00:00Z"));
     expect(await db.prisma.purchase.findFirstOrThrow()).toMatchObject({ qty: 6 });
   });
 });

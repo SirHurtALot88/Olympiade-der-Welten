@@ -76,7 +76,8 @@ export type SponsorTermin = {
   teamId: string;
   /** Spieltag-Index (1..N), nach dem der Termin ansteht. */
   nachSpieltag: number;
-  status: "offen" | "zugesagt" | "abgesagt";
+  /** "truhe" (Ruhm-Regel 2, 05.12.): statt der 1,5 C eine Eisentruhe als Sachleistung, gleiche Form-Kosten. */
+  status: "offen" | "zugesagt" | "abgesagt" | "truhe";
   /** Benannter Spieler, der bei Zusage am naechsten Spieltag Form -1 hat. */
   spielerId: string | null;
   betrag: number;

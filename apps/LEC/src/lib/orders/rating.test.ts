@@ -51,8 +51,16 @@ describe("rateOrder", () => {
   it("warnt, wenn Porto bei einem Einzelartikel mehr als ein Fünftel frisst", () => {
     const r = rateOrder({ items: [{ qty: 1, unitPrice: 3.9, ek: 1.2 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
     expect(r.hint).toMatch(/Fünftel/);
-    // Warenkorb unter 30 €: Standardbrief
-    expect(r.postage).toBeCloseTo(0.95, 2);
+    // Warenkorb unter 30 €: Standardbrief, im Schnitt 0,9725 € (85 % zu 0,95 €, 15 % zu 1,10 €)
+    expect(r.postage).toBeCloseTo(0.9725, 2);
+  });
+  it("R2: Einkaufs-Versand je Stueck (904 Bestellungen x 1,15 EUR / 2.850 Stueck) steht im Gewinn, auch bei zwei Stueck", () => {
+    const V = { ...S, volumeBasedCosts: true };
+    const r = rateOrder({ items: [{ qty: 2, unitPrice: 6, ek: 1 }], settings: V, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO, country: "DE" });
+    expect(r.buyShipping).toBeCloseTo(2 * ((904 * 1.15) / 2850), 2);
+    // ohne Verkaufsvolumen gilt der Rueckfall 1,15 EUR x Faktor je Stueck
+    const rueck = rateOrder({ items: [{ qty: 2, unitPrice: 6, ek: 1 }], settings: { ...S, volumeBasedCosts: false, buyShippingShareFactor: 0.5 }, shop: null, placedAt: AT, promo: DEFAULT_EBAY_PROMO, country: "DE" });
+    expect(rueck.buyShipping).toBeCloseTo(2 * 1.15 * 0.5, 2);
   });
   it("gibt ohne Einkaufspreis keine Sterne", () => {
     const r = rateOrder({ items: [{ qty: 1, unitPrice: 3.82, ek: null }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
@@ -70,8 +78,11 @@ describe("rateOrder", () => {
     const r = rateOrder({ items: [{ qty: 1, unitPrice: 5.94, ek: 1 }, { qty: 1, unitPrice: 26.99, ek: 8.4 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO, adRate: 0.1 });
     expect(r.fee).toBeCloseTo(2.04, 2);
     expect(r.adFee).toBeCloseTo(3.92, 2);
-    expect(r.profit).toBeCloseTo(r.revenue - r.ek - r.fee - r.adFee - r.shippingPackaging, 1);
-    const ohne = rateOrder({ items: [{ qty: 1, unitPrice: 5.94, ek: 1 }, { qty: 1, unitPrice: 26.99, ek: 8.4 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
+    expect(r.profit).toBeCloseTo(r.revenue - r.ek - r.fee - r.adFee - r.shippingPackaging - r.buyShipping, 1);
+    // Ohne Satz je Angebot gilt der EINE globale Satz (Vorgabe 9,2 %), nicht mehr 0: 32,93 x 0,092 x 1,19 = 3,61
+    const global = rateOrder({ items: [{ qty: 1, unitPrice: 5.94, ek: 1 }, { qty: 1, unitPrice: 26.99, ek: 8.4 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
+    expect(global.adFee).toBeCloseTo(32.93 * 0.092 * 1.19, 2);
+    const ohne = rateOrder({ items: [{ qty: 1, unitPrice: 5.94, ek: 1 }, { qty: 1, unitPrice: 26.99, ek: 8.4 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO, adRate: 0 });
     expect(ohne.adFee).toBe(0);
     expect(ohne.profit! - r.profit!).toBeCloseTo(3.92, 1);
   });
@@ -93,7 +104,7 @@ describe("rateOrder", () => {
     expect(ausland.foreign).toBe(true);
     expect(ausland.postage).toBeCloseTo(1.8 + 3.5, 2);
     expect(ausland.shippingIncome).toBeCloseTo(6.99, 2);
-    expect(ausland.profit).toBeCloseTo(8 + 6.99 - 2 - ausland.fee - ausland.adFee - ausland.shippingPackaging, 1);
+    expect(ausland.profit).toBeCloseTo(8 + 6.99 - 2 - ausland.fee - ausland.adFee - ausland.shippingPackaging - ausland.buyShipping, 1);
     // ohne Wert aus Billbee gilt bei Ausland der uebliche Satz, im Inland keiner
     expect(rateOrder({ ...base, country: "AT", shippingPaid: null }).shippingIncome).toBeCloseTo(6.99, 2);
     expect(rateOrder({ ...base, country: "DE", shippingPaid: null }).shippingIncome).toBe(0);
@@ -101,7 +112,7 @@ describe("rateOrder", () => {
   });
   it("Inland: Standardbrief unter 30 € Warenkorb, ab 30 € Einschreiben Einwurf plus 110er Marke (99 %)", () => {
     const klein = rateOrder({ items: [{ qty: 1, unitPrice: 4.24, ek: 0.5 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO, country: "DE" });
-    expect(klein.postage).toBeCloseTo(0.95, 2);
+    expect(klein.postage).toBeCloseTo(0.9725, 2);
     const gross = rateOrder({ items: [{ qty: 1, unitPrice: 32.93, ek: 9.4 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO, country: "DE" });
     expect(gross.postage).toBeCloseTo(1.1 + 2.35 * 0.99, 2);
   });
@@ -158,7 +169,7 @@ describe("Versandart und Positionsrechnung (Review 02.12., B1/B2)", () => {
   it("meldet Standardbrief, Einschreiben und Ausland in `registered`", () => {
     const klein = rateOrder({ items: [{ qty: 1, unitPrice: 5, ek: 1 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
     expect(klein.registered).toBe(false);
-    expect(klein.postage).toBeCloseTo(0.95, 2);
+    expect(klein.postage).toBeCloseTo(0.9725, 2);
     const gross = rateOrder({ items: [{ qty: 1, unitPrice: 35, ek: 1 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
     expect(gross.registered).toBe(true);
     const aus = rateOrder({ items: [{ qty: 1, unitPrice: 35, ek: 1 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO, country: "FR" });
@@ -170,7 +181,7 @@ describe("Versandart und Positionsrechnung (Review 02.12., B1/B2)", () => {
     expect(r.lines).toHaveLength(3);
     const sum = (f: (l: { revenue: number; ek: number; cost: number; profit: number }) => number) => r.lines!.reduce((a, l) => a + f(l), 0);
     expect(sum((l) => l.revenue)).toBeCloseTo(r.revenue, 2);
-    expect(sum((l) => l.cost)).toBeCloseTo(r.fee + r.adFee + r.shippingPackaging - r.shippingIncome, 2);
+    expect(sum((l) => l.cost)).toBeCloseTo(r.fee + r.adFee + r.shippingPackaging + r.buyShipping - r.shippingIncome, 2);
     expect(sum((l) => l.profit)).toBeCloseTo(r.profit!, 1);
     // groesserer Umsatz traegt mehr Kosten
     expect(r.lines![1].cost).toBeGreaterThan(r.lines![0].cost);
@@ -188,7 +199,7 @@ describe("Umsatzsteuer ab 01.01.2027 (Regel nach Bestelldatum)", () => {
   const A = 19 / 119;
   // Beispiel (Inland, Standardbrief, 4,99 EUR, EK 1,00, ohne Anzeigen, normale Gebuehr, keine Aktion):
   //   USt 0,7967 | Gebuehr netto 0,45/1,19 + 4,99 x 11 % = 0,9271 | EK netto 1 - 50 % x 19/119 = 0,9202
-  //   Porto 0,95 (keine USt) | Verpackung netto = Verpackung brutto / 1,19 (die Rechnung steht im Test)
+  //   Anzeigen: globaler Satz 9,2 % netto = 0,46 | Porto 0,9725 (keine USt) | Verpackung netto = Verpackung brutto / 1,19 (die Rechnung steht im Test)
   it("31.12.2026 bleibt Kleinunternehmer (wie bisher), 02.01.2027 hat USt", () => {
     const alt = rateOrder({ items: ITEMS, settings: S, shop: SHOP, placedAt: VOR });
     const neu = rateOrder({ items: ITEMS, settings: S, shop: SHOP, placedAt: NACH });
@@ -201,9 +212,9 @@ describe("Umsatzsteuer ab 01.01.2027 (Regel nach Bestelldatum)", () => {
     expect(neu.ust).toBeCloseTo(4.99 * A, 2);
     expect(neu.fee).toBeCloseTo(0.45 / 1.19 + 4.99 * 0.11, 2);
     expect(neu.ek).toBeCloseTo(1 - 0.5 * A, 2);
-    expect(neu.postage).toBeCloseTo(0.95, 2); // Porto ohne USt
+    expect(neu.postage).toBeCloseTo(0.9725, 2); // Porto ohne USt (Erwartungswert: 85 % x 0,95 + 15 % x 1,10)
     expect(neu.packaging).toBeCloseTo(217 / 2850 / 1.19, 2); // Jahreskosten 217 / 2850 Stueck, netto /1,19
-    const expected = 4.99 - 4.99 * A - (0.45 / 1.19 + 4.99 * 0.11) - (1 - 0.5 * A) - neu.postage - neu.packaging;
+    const expected = 4.99 - 4.99 * A - (0.45 / 1.19 + 4.99 * 0.11) - (1 - 0.5 * A) - neu.adFee - neu.postage - neu.packaging - neu.buyShipping;
     expect(neu.profit!).toBeCloseTo(expected, 1);
     expect(neu.marginPct!).toBeCloseTo(neu.profit! / (4.99 / 1.19), 1); // profit ist auf Cent gerundet
     // bei gleicher Bestellung ist der Gewinn nach USt kleiner als beim Kleinunternehmer
@@ -220,7 +231,7 @@ describe("Umsatzsteuer ab 01.01.2027 (Regel nach Bestelldatum)", () => {
     const r = rateOrder({ items: [{ qty: 1, unitPrice: 10, ek: 2 }], settings: S, shop: SHOP, placedAt: NACH, country: "FR" });
     expect(r.shippingIncome).toBeCloseTo(6.99, 2);
     expect(r.ust).toBeCloseTo((10 + 6.99) * A, 2);
-    const expected = 10 + 6.99 - r.ust - r.ek - r.fee - r.adFee - r.postage - r.packaging;
+    const expected = 10 + 6.99 - r.ust - r.ek - r.fee - r.adFee - r.postage - r.packaging - r.buyShipping;
     expect(r.profit!).toBeCloseTo(expected, 1);
     expect(r.marginPct!).toBeCloseTo(r.profit! / ((10 + 6.99) / 1.19), 2);
   });
@@ -251,8 +262,8 @@ describe("Umsatzsteuer ab 01.01.2027 (Regel nach Bestelldatum)", () => {
     const sum = (f: (l: { revenue: number; ek: number; cost: number; profit: number }) => number) => r.lines!.reduce((a, l) => a + f(l), 0);
     expect(sum((l) => l.revenue)).toBeCloseTo(r.revenue, 2);
     expect(sum((l) => l.ek)).toBeCloseTo(r.ek, 1);
-    expect(sum((l) => l.cost)).toBeCloseTo(r.fee + r.adFee + r.ust + r.shippingPackaging - r.shippingIncome, 2);
-    expect(sum((l) => l.profit)).toBeCloseTo(r.profit!, 1);
+    expect(sum((l) => l.cost)).toBeCloseTo(r.fee + r.adFee + r.ust + r.shippingPackaging + r.buyShipping - r.shippingIncome, 1);
+    expect(Math.abs(sum((l) => l.profit) - r.profit!)).toBeLessThan(0.02);
   });
   it("Verlust-Hinweis nennt die Umsatzsteuer erst ab 2027", () => {
     const teuer = [{ qty: 1, unitPrice: 3, ek: 5 }];

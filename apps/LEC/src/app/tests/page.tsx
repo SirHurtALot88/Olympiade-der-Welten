@@ -9,7 +9,8 @@ import { dayKey } from "@/lib/orders/days";
 import { eur } from "@/lib/orders/view";
 import { ergebnisFuer, listTests, type TestView } from "@/lib/experiments/testsStore";
 import { belastbarkeit, KIND_NAME, STATUS_NAME, type PortoVergleich, type Pruefpunkt } from "@/lib/experiments/tests";
-import type { Delta, TestEvaluation } from "@/lib/experiments/evaluate";
+import { effektMitBereich, type Delta, type TestEvaluation } from "@/lib/experiments/evaluate";
+import { EbayTestliste } from "@/components/tests/EbayTestliste";
 
 export const dynamic = "force-dynamic";
 
@@ -58,6 +59,8 @@ function GruppenTabelle({ t, ev }: { t: TestView; ev: TestEvaluation }) {
     </tr>
   );
   const b = belastbarkeit(ev.during.days, ev.during.a.pieces, ev.during.b.pieces);
+  const eff = effektMitBereich(ev);
+  const pct = (x: number) => `${x >= 0 ? "+" : "−"}${num(Math.abs(x) * 100, 0)} %`;
   return (
     <div className="tax-scroll">
       <table className="tax-table">
@@ -74,6 +77,11 @@ function GruppenTabelle({ t, ev }: { t: TestView; ev: TestEvaluation }) {
         Schon vorher lag A gegenüber B bei Stück {signed(ev.aVsB.before.pieces)} und DB {signed(ev.aVsB.before.db)}: nur der Unterschied dieser beiden Zahlen ist der Effekt des Tests.
       </p>
       <p className={b.belastbar ? "bst-foot" : "bst-note"}>{b.text}</p>
+      <p className="bst-foot">
+        {eff
+          ? <>Effekt auf die Stückzahl (A gegen B, verglichen mit davor): <b>{pct(eff.effekt)}</b>, 95-%-Bereich {pct(eff.low)} bis {pct(eff.high)}. {eff.erkennbar ? "Der Bereich schließt 0 aus: der Effekt ist vom Zufall zu unterscheiden." : "Der Bereich schließt 0 ein: noch kein erkennbarer Effekt, nur größere Unterschiede oder mehr Verkäufe zeigen ihn."}</>
+          : "Effekt auf die Stückzahl: noch nicht zu schätzen, eine der vier Zahlen (A/B, Test/davor) ist 0."}
+      </p>
     </div>
   );
 }
@@ -84,7 +92,7 @@ function PortoTabelle({ v }: { v: PortoVergleich }) {
     <div className="tax-scroll">
       <table className="tax-table">
         <thead>
-          <tr><th>Woche</th><th className="num">Bestellungen nachher</th><th className="num">Umsatz nachher</th><th className="num">Bestellungen davor</th><th className="num">Umsatz davor</th></tr>
+          <tr><th>Woche</th><th className="num">Bestellungen nachher</th><th className="num">Artikelumsatz nachher</th><th className="num">Versand-Saldo nachher</th><th className="num">Bestellungen davor</th><th className="num">Artikelumsatz davor</th><th className="num">Versand-Saldo davor</th></tr>
         </thead>
         <tbody>
           {v.after.perWeek.map((w, i) => {
@@ -94,8 +102,10 @@ function PortoTabelle({ v }: { v: PortoVergleich }) {
                 <td>{w.week}. Woche ab {dmy(w.from)} <span className="bst-sub">(gegen {dmy(vorher.from)})</span></td>
                 <td className="num">{w.orders}</td>
                 <td className="num">{eur(w.revenue)}</td>
+                <td className="num">{eur(w.versand)}</td>
                 <td className="num">{vorher.orders}</td>
                 <td className="num">{eur(vorher.revenue)}</td>
+                <td className="num">{eur(vorher.versand)}</td>
               </tr>
             );
           })}
@@ -103,8 +113,10 @@ function PortoTabelle({ v }: { v: PortoVergleich }) {
             <td><b>Summe {v.weeks} Wochen</b></td>
             <td className="num"><b>{v.after.orders}</b> ({signed(v.deltaOrders)})</td>
             <td className="num"><b>{eur(v.after.revenue)}</b> ({signed(v.deltaRevenue)})</td>
+            <td className="num"><b>{eur(v.after.versand)}</b></td>
             <td className="num"><b>{v.before.orders}</b></td>
             <td className="num"><b>{eur(v.before.revenue)}</b></td>
+            <td className="num"><b>{eur(v.before.versand)}</b></td>
           </tr>
         </tbody>
       </table>
@@ -112,6 +124,8 @@ function PortoTabelle({ v }: { v: PortoVergleich }) {
         Österreich nachher {v.after.byCountry.AT.orders} Bestellungen ({eur(v.after.byCountry.AT.revenue)}), Schweiz {v.after.byCountry.CH.orders} ({eur(v.after.byCountry.CH.revenue)});
         davor Österreich {v.before.byCountry.AT.orders} ({eur(v.before.byCountry.AT.revenue)}), Schweiz {v.before.byCountry.CH.orders} ({eur(v.before.byCountry.CH.revenue)}).
         Verglichen werden nur ganze Wochen, jeweils gleich viele vor und nach dem Stichtag.
+        Der Umsatz ist der Artikelumsatz ohne das Porto vom Käufer (sonst sänke er mit dem Porto allein); der Versand-Saldo ist Käuferporto minus Portokosten.
+        Artikelumsatz plus Versand-Saldo: {signed(v.deltaGesamt)} gegenüber davor. Entscheidend sind Bestellungen und diese Summe.
       </p>
       <p className={v.belastbarkeit.belastbar ? "bst-foot" : "bst-note"}>{v.belastbarkeit.text}</p>
     </div>
@@ -228,6 +242,10 @@ export default async function Page() {
         <h2 className="bst-sub" style={{ margin: "16px 0 4px" }}>Abgeschlossene Tests ({fertig.length})</h2>
         {fertig.length === 0 && <p className="bst-sub">Noch kein Test abgeschlossen.</p>}
         {fertig.map((t) => <TestKarte key={t.id} t={t} ev={ergebnisse.get(t.id) ?? null} art={art} />)}
+        <section className="bst-card" id="ebay-tests">
+          <h3>eBay-Prüfpunkte T1 bis T10</h3>
+          <EbayTestliste />
+        </section>
         <p className="bst-foot">Test-Typen: {Object.values(KIND_NAME).join(", ")}.</p>
       </div>
     </AppShell>

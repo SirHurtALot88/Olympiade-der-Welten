@@ -1,7 +1,9 @@
+import Link from "next/link";
 import { AppShell } from "@/components/shell/AppShell";
 import { AdsTable, type AdsRowView } from "@/components/ads/AdsTable";
 import { HonestyActions } from "@/components/ads/HonestyActions";
 import { AdsSyncActions } from "@/components/ads/AdsSyncActions";
+import { TrafficCard } from "@/components/ads/TrafficCard";
 import { isEbayConnected, loadAdsSync, loadCsvComparison } from "@/lib/ebay/adsSync";
 import "@/components/orders/bestellungen.css";
 import "@/components/tax/tax.css";
@@ -10,9 +12,9 @@ import { prisma } from "@/lib/db/client";
 import { loadAdsPage } from "@/lib/ads/load";
 import { dayKey } from "@/lib/orders/days";
 import { eur } from "@/lib/orders/view";
-import { evaluateExperiment, listExperiments } from "@/lib/experiments/store";
+import { listExperiments } from "@/lib/experiments/store";
+import { wirkungJe30Tage, wirkungSumme } from "@/lib/ads/wirkung";
 import { HONESTY_COUNT, HONESTY_KIND, HONESTY_RATE_A, HONESTY_RECOMMENDED_FROM, HONESTY_WEEKS, honestyRecommended } from "@/lib/experiments/honesty";
-import type { Delta, TestEvaluation } from "@/lib/experiments/evaluate";
 
 export const dynamic = "force-dynamic";
 
@@ -22,38 +24,6 @@ const dmy = (d: Date) => {
 };
 const num = (n: number, d = 1) => n.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
 const pctOf = (n: number | null) => (n === null ? "–" : `${num(n * 100, 1)} %`);
-const signed = (n: number | null) => (n === null ? "–" : `${n >= 0 ? "+" : "−"}${num(Math.abs(n) * 100, 0)} %`);
-
-function TestTable({ ev }: { ev: TestEvaluation }) {
-  const row = (label: string, g: "a" | "b", d: Delta) => (
-    <tr>
-      <td>{label}</td>
-      <td className="num">{num(ev.during[g].piecesPerDay, 2)}</td>
-      <td className="num">{num(ev.before[g].piecesPerDay, 2)}</td>
-      <td className="num">{signed(d.pieces)}</td>
-      <td className="num">{eur(ev.during[g].revenuePerDay)}</td>
-      <td className="num">{signed(d.revenue)}</td>
-      <td className="num">{eur(ev.during[g].dbPerDay)}</td>
-      <td className="num">{signed(d.db)}</td>
-    </tr>
-  );
-  return (
-    <div className="tax-scroll">
-      <table className="tax-table">
-        <thead>
-          <tr><th>Gruppe</th><th className="num">Stück/Tag Test</th><th className="num">Stück/Tag davor</th><th className="num">Änderung</th><th className="num">Umsatz/Tag</th><th className="num">Änderung</th><th className="num">DB/Tag</th><th className="num">Änderung</th></tr>
-        </thead>
-        <tbody>
-          {row(`A (${HONESTY_RATE_A} %)`, "a", ev.vsBefore.a)}
-          {row("B (normal)", "b", ev.vsBefore.b)}
-        </tbody>
-      </table>
-      <p className="bst-foot">
-        A gegen B im Test: Stück {signed(ev.aVsB.during.pieces)}, DB {signed(ev.aVsB.during.db)}. Schon vorher lag A gegenüber B bei Stück {signed(ev.aVsB.before.pieces)}: nur der Unterschied dieser beiden Zahlen ist der Effekt der Anzeigen.
-      </p>
-    </div>
-  );
-}
 
 export default async function Page() {
   const now = new Date();
@@ -62,11 +32,11 @@ export default async function Page() {
   const running = experiments.find((e) => e.status === "laufend");
   const lastDone = experiments.find((e) => e.status === "beendet");
   const shown = running ?? lastDone ?? null;
-  const evaluation = shown ? (shown.status === "laufend" ? await evaluateExperiment(prisma, shown, now) : shown.result) : null;
   const rows: AdsRowView[] = data.rows.map((r) => ({
     articleId: r.articleId, name: r.name, itemId: r.itemId, price: r.price, stock: r.stock, db: r.db, cap: r.cap, rate: r.rate, source: r.rateSource,
-    action: r.action, newRate: r.newRate, reason: r.reason, sold: r.sold, impressions: r.impressions,
+    action: r.action, newRate: r.newRate, reason: r.reason, sold: r.sold, impressions: r.impressions, wirkung: wirkungJe30Tage(r),
   }));
+  const wirkung = wirkungSumme(data.rows);
 
   return (
     <AppShell title="Anzeigen" subtitle="Anzeigensatz je Angebot in Schritten von einem Punkt: so niedrig wie möglich, ohne Verkäufe zu verlieren">
@@ -105,22 +75,21 @@ export default async function Page() {
         </section>
 
         <section className="bst-card">
-          <h3>ROAS-Verlauf je Bericht</h3>
-          {data.roas.length === 0 ? (
-            <p className="bst-sub">Noch kein Kampagnenbericht gespeichert. Den Bericht im Import-Fenster einlesen (auch ein Kurzbericht über zwei Wochen zählt), dann erscheint hier der Verlauf.</p>
+          <h3>Berichte im Verlauf</h3>
+          {data.reports.length === 0 ? (
+            <p className="bst-sub">Noch kein Kampagnenbericht gespeichert. Den Bericht unten bei „Kampagnenbericht“ einlesen (auch ein Kurzbericht über zwei Wochen zählt), dann erscheint hier der Verlauf.</p>
           ) : (
             <div className="tax-scroll">
               <table className="tax-table">
                 <thead>
-                  <tr><th>Zeitraum</th><th className="num">Anzeigenumsatz</th><th className="num">Gebühr</th><th className="num">ROAS</th><th className="num">Gemessener Satz</th><th className="num">Anteil Anzeigenverkäufe</th><th className="num">Impressionen Anzeige</th><th className="num">Impressionen organisch</th><th className="num">Anzeigenverkäufe/Tag</th><th className="num">Premium</th><th className="num">Extern</th></tr>
+                  <tr><th>Zeitraum</th><th className="num">Anzeigenumsatz</th><th className="num">Gebühr</th><th className="num">Gemessener Satz</th><th className="num">Anteil Anzeigenverkäufe</th><th className="num">Impressionen Anzeige</th><th className="num">Impressionen organisch</th><th className="num">Anzeigenverkäufe/Tag</th><th className="num">Premium</th><th className="num">Extern</th></tr>
                 </thead>
                 <tbody>
-                  {data.roas.map((r) => (
+                  {data.reports.map((r) => (
                     <tr key={r.id}>
                       <td>{dmy(r.periodStart)} bis {dmy(r.periodEnd)} <span className="bst-sub">({r.days} Tage)</span></td>
                       <td className="num">{eur(r.adRevenue)}</td>
                       <td className="num">{eur(r.adFees)}</td>
-                      <td className="num">{r.roas === null ? "–" : num(r.roas, 1)}</td>
                       <td className="num">{r.measuredAdRate === null ? "–" : pctOf(r.measuredAdRate)}</td>
                       <td className="num">{pctOf(r.adShare)}</td>
                       <td className="num">{r.adImpressions.toLocaleString("de-DE")}</td>
@@ -135,7 +104,7 @@ export default async function Page() {
             </div>
           )}
           <p className="bst-foot">
-            ROAS ist bei Basis-Anzeigen fast 100 ÷ Satz; aussagekräftiger ist das Tempo bei sinkendem Satz. Premium-Anzeigen (je Klick) lohnten fast nie, externe Anzeigen mal so, mal so: ihre Kosten stehen hier nur zum Mitverfolgen und kommen aus dem Verkaufsbericht (Zeitraum kann vom Kampagnenbericht abweichen).
+            Aussagekräftig ist das Tempo bei sinkendem Satz (der ROAS wäre bei Basis-Anzeigen nur 100 ÷ Satz). Premium-Anzeigen (je Klick) lohnten fast nie, externe Anzeigen mal so, mal so: ihre Kosten stehen hier nur zum Mitverfolgen und kommen aus dem Verkaufsbericht (Zeitraum kann vom Kampagnenbericht abweichen).
           </p>
         </section>
 
@@ -143,16 +112,25 @@ export default async function Page() {
           <h3>Satz je Angebot</h3>
           <p className="bst-sub">
             Basis-Anzeigen kosten nur beim Verkauf, nicht je Klick: kein Angebot wird aus der Werbung genommen. Der Satz geht in Schritten von einem Punkt, höchstens 10 %, mindestens 2 %.
-            Obergrenze je Angebot: die Gebühr darf höchstens 35 % des Gewinns (DB II vor Anzeigen, nach Umsatzsteuer) auffressen. Neue Sätze werden frühestens 14 Tage nach der letzten Änderung bewertet,
+            Obergrenze je Angebot: die Gebühr (Satz × Bruttopreis) darf höchstens 35 % des Gewinns (DB II vor Anzeigen, nach Umsatzsteuer) auffressen. Neue Sätze werden frühestens 14 Tage nach der letzten Änderung bewertet,
             und nur mit einem Bericht, der nach der Änderung beginnt.
           </p>
           <div className="bst-note">
             Export für den Seller Hub: Die CSV (<code>Artikelnummer;Anzeigensatz</code>) funktioniert nur mit einer Kampagne mit Satz je Angebot (nicht dynamisch). Das Spaltenformat ist einmal gegen die Vorlage im Seller Hub zu prüfen, bevor die erste Datei hochgeladen wird.
           </div>
           {!data.hasReports ? (
-            <p className="bst-sub">Ohne gespeicherten Kampagnenbericht gibt es keine Vorschläge. Bericht im Import-Fenster einlesen.</p>
+            <p className="bst-sub">Ohne gespeicherten Kampagnenbericht gibt es keine Vorschläge. Bericht unten einlesen.</p>
           ) : (
-            <AdsTable rows={rows} />
+            <>
+              {wirkung.mitVorschlag > 0 && (
+                <p className="bst-sub">
+                  Alle {wirkung.mitVorschlag} Vorschläge zusammen: Anzeigengebühr {wirkung.gebuehrDelta > 0 ? "+" : wirkung.gebuehrDelta < 0 ? "−" : ""}{eur(Math.abs(wirkung.gebuehrDelta))} je 30 Tage
+                  {wirkung.mitZahl < wirkung.mitVorschlag ? ` (für ${wirkung.mitZahl} von ${wirkung.mitVorschlag} mit Anzeigenumsatz im Bericht)` : ""}.
+                  {wirkung.schnittJetzt !== null && wirkung.schnittDanach !== null && <> Umsatzgewichteter Durchschnittssatz: {num(wirkung.schnittJetzt, 2)} % heute, {num(wirkung.schnittDanach, 2)} % nach Übernahme (Ziel: ein bis zwei Punkte weniger).</>}
+                </p>
+              )}
+              <AdsTable rows={rows} />
+            </>
           )}
         </section>
 
@@ -160,7 +138,7 @@ export default async function Page() {
           <h3>Ehrlichkeitsprobe</h3>
           <p className="bst-sub">
             Bringen die Anzeigen etwas, oder kaufen die Leute die Renner sowieso? {HONESTY_COUNT} Renner (die meistverkauften Artikel der letzten 90 Tage mit Bestand und aktivem Angebot) werden per Los in zwei Gruppen geteilt:
-            Gruppe A läuft {HONESTY_WEEKS} Wochen mit {HONESTY_RATE_A} %, Gruppe B normal. Danach geht A auf den alten Satz zurück. LEC vergleicht Stück, Umsatz und DB je Tag mit der anderen Gruppe und mit den {HONESTY_WEEKS} Wochen davor.
+            Gruppe A läuft {HONESTY_WEEKS} Wochen mit {HONESTY_RATE_A} %, Gruppe B normal. Danach geht A auf den alten Satz zurück. LEC vergleicht Stück, Umsatz und DB je Tag mit der anderen Gruppe und mit den {HONESTY_WEEKS} Wochen davor (Auswertung auf der Seite Tests).
             Während des Tests fasst die Schritt-Regel diese Angebote nicht an.
           </p>
           {!honestyRecommended(data.today) && !running && (
@@ -168,13 +146,16 @@ export default async function Page() {
           )}
           <HonestyActions running={!!running} id={running?.id} recommended={honestyRecommended(data.today)} />
           {shown && (
-            <>
-              <p className="bst-sub">
-                {shown.status === "laufend" ? "Läuft" : "Beendet"}: {dmy(shown.startedAt)} bis {dmy(shown.endsAt)} · Gruppe A {shown.groupA.length} Karten, Gruppe B {shown.groupB.length} Karten.
-              </p>
-              {evaluation && <TestTable ev={evaluation} />}
-            </>
+            <p className="bst-sub">
+              {shown.status === "laufend" ? "Läuft" : "Beendet"}: {dmy(shown.startedAt)} bis {dmy(shown.endsAt)} · Gruppe A {shown.groupA.length} Karten, Gruppe B {shown.groupB.length} Karten.{" "}
+              Die Auswertung (Stück, Umsatz, DB je Tag, Belastbarkeit) steht auf der Seite <Link href={`/tests#${shown.id}`}>Tests</Link>.
+            </p>
           )}
+        </section>
+
+        <section className="bst-card">
+          <h3>Kampagnenbericht einlesen</h3>
+          <TrafficCard />
         </section>
       </div>
     </AppShell>

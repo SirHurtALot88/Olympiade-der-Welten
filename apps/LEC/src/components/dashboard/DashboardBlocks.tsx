@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import type { MoverItem, SortimentRow } from "@/lib/dashboard/viewModel";
 import { cleanTitle } from "@/lib/dashboard/board";
-import { AGE_GROUPS, capitalByAge, type CapitalAge } from "@/lib/dashboard/kapitalAlter";
+import { AGE_GROUPS, type CapitalAge } from "@/lib/dashboard/kapitalAlter";
 import { formatEuro, formatEuroCents, formatPercent } from "@/lib/format";
 
 const nameOf = (r: { nameRaw: string }) => cleanTitle(r.nameRaw).name || r.nameRaw;
@@ -44,7 +44,7 @@ export function DashboardBlocks({ rows, moversBad, age }: { rows: SortimentRow[]
       <div className="card dash-go">
         <h3>
           <span className="hdot" style={{ background: "var(--good)" }} />
-          Läuft gut <span className="r" title="Verkauf in den letzten 30 Tagen, Marge nicht negativ, nach Gewinn (Gewinn je Stück bei heutigem VK und EK mal Stück in 30 Tagen).">Gewinn · 30 Tage</span>
+          Läuft gut <span className="r" title="Verkauf in den letzten 30 Tagen, Marge nicht negativ. Sortiert nach Gewinn zum heutigen Preis: Gewinn je Stück bei heutigem VK und EK (Regeln ab 2027, mit Umsatzsteuer) mal Stück in 30 Tagen. Das ist nicht der erzielte Gewinn.">Gewinn zum heutigen Preis · Stück 30 T</span>
         </h3>
         <div className="dash-sub" title="Klassen Champion und Solide, Anteil am Umsatz der letzten 365 Tage.">
           {data.top} Artikel (Champion + Solide) tragen {formatPercent(data.topShare)} % vom Umsatz 365 T
@@ -153,4 +153,3 @@ export function DashboardBlocks({ rows, moversBad, age }: { rows: SortimentRow[]
   );
 }
 
-export { capitalByAge };

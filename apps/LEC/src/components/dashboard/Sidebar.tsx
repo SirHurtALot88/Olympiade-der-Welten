@@ -16,11 +16,8 @@ type NavKey =
   | "sortiment"
   | "bestellungen"
   | "einkauf"
-  | "topflop"
-  | "marktpreise"
-  | "empfehlungen"
-  | "import"
-  | "einstellungen";
+  | "einstellungen"
+  | "ranking";
 
 // Nur zwei Seiten: Dashboard (das Wichtigste) und Sortiment (alle Details). Die uebrigen Seiten bleiben
 // per Adresse erreichbar, stehen aber nicht mehr in der Navigation. Einstellungen (Billbee-Zugang,
@@ -36,6 +33,8 @@ const NAV_ITEMS: { key: NavKey; label: string; href: string }[] = [
   { key: "steuer", label: "Steuer", href: "/steuer" },
   { key: "anzeigen", label: "Anzeigen", href: "/anzeigen" },
   { key: "tests", label: "Tests", href: "/tests" },
+  // Game Ranking (Chris 05.12.2026): eigene Seite unter public/game-ranking/, gleiche Anmeldung wie LEC.
+  { key: "ranking", label: "Game Ranking", href: "/game-ranking" },
 ];
 
 /** Ordnet die aktuelle Route dem Sidebar-Eintrag zu (aktiver Zustand aus der Route). */
@@ -50,11 +49,8 @@ function navKeyForPath(pathname: string): NavKey {
   if (pathname.startsWith("/sortiment")) return "sortiment";
   if (pathname.startsWith("/bestellungen")) return "bestellungen";
   if (pathname.startsWith("/einkauf")) return "einkauf";
-  if (pathname.startsWith("/top-flop")) return "topflop";
-  if (pathname.startsWith("/marktpreise")) return "marktpreise";
-  if (pathname.startsWith("/empfehlungen")) return "empfehlungen";
-  if (pathname.startsWith("/import")) return "import";
   if (pathname.startsWith("/einstellungen")) return "einstellungen";
+  if (pathname.startsWith("/game-ranking")) return "ranking";
   return "dashboard";
 }
 

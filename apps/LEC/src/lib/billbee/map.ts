@@ -1,5 +1,4 @@
-import type { BillbeeArtikelRow } from "../importers/billbeeArtikel";
-import type { BillbeeImportResult, BillbeeRow } from "../importers/billbee";
+import type { BillbeeArtikelRow, BillbeeImportResult, BillbeeRow } from "../pipeline/rows";
 import type { SaleWindowKey } from "../parsing/date";
 import { normalizeArticleName } from "../parsing/name";
 import { extractSetCode } from "../parsing/setCode";
@@ -357,6 +356,17 @@ export interface OrderMeta {
   country: string | null;
   /** Versandkosten, die der Kaeufer gezahlt hat (Billbee ShippingCost), null = nicht geliefert. */
   shippingPaid: number | null;
+  /** Billbee-Bestellstatus (zum Beispiel 4 = versendet), null = nicht geliefert. */
+  state: number | null;
+  /** Versanddatum (Billbee ShippedAt), null = nicht versandt oder nicht geliefert. */
+  shippedAt: Date | null;
+}
+
+/** Datum aus einem Billbee-Feld (ISO-Text); ungueltig oder leer = null. */
+function dateOf(v: unknown): Date | null {
+  if (typeof v !== "string" || !v.trim()) return null;
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? null : d;
 }
 
 /** Lieferland und Kaeufer-Versand je Bestellung (Schluessel wie `SaleRow.orderRef`: Bestellnummer, sonst Billbee-Id). */
@@ -369,7 +379,23 @@ export function extractOrderMeta(orders: Json[]): Map<string, OrderMeta> {
     const iso = typeof addr.CountryISO2 === "string" && addr.CountryISO2.trim() ? addr.CountryISO2.trim().toUpperCase() : null;
     const name = typeof addr.Country === "string" && addr.Country.trim() ? addr.Country.trim() : null;
     const country = iso ?? (name && /^(deutschland|germany)$/i.test(name) ? "DE" : name);
-    out.set(String(ref), { country, shippingPaid: num(order.ShippingCost) });
+    out.set(String(ref), { country, shippingPaid: num(order.ShippingCost), state: num(order.State ?? order.OrderStateId), shippedAt: dateOf(order.ShippedAt) });
+  }
+  return out;
+}
+
+/**
+ * Bestellnummern der Bestellungen, deren Status nicht zaehlt (zum Beispiel 8 = storniert). Schluessel wie `SaleRow.orderRef`. Der volle Abruf
+ * entfernt sie aus den Bestellseiten: eine Bestellung, die Billbee erst nach Tagen storniert, bliebe sonst fuer immer in Umsatz und USt-Basis (R3).
+ */
+export function cancelledOrderRefs(orders: Json[], excludeStates: number[]): string[] {
+  const exclude = new Set(excludeStates);
+  const out: string[] = [];
+  for (const order of orders) {
+    const state = num(order.State ?? order.OrderStateId);
+    if (state === null || !exclude.has(state)) continue;
+    const ref = order.OrderNumber ?? order.BillBeeOrderId;
+    if (ref !== undefined && ref !== null) out.push(String(ref));
   }
   return out;
 }

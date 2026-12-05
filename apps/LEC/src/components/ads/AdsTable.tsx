@@ -19,9 +19,11 @@ export interface AdsRowView {
   reason: string;
   sold: number | null;
   impressions: number | null;
+  /** Änderung der Anzeigengebühr je 30 Tage durch den Vorschlag in Euro (negativ = spart); null = keine Änderung oder keine Zahl. */
+  wirkung: number | null;
 }
 
-type SortKey = "name" | "price" | "stock" | "db" | "cap" | "rate" | "action" | "newRate" | "sold";
+type SortKey = "name" | "price" | "stock" | "db" | "cap" | "rate" | "action" | "newRate" | "sold" | "wirkung";
 
 const fmt = (n: number, d = 2) => n.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
 const pct = (n: number) => `${n.toFixed(1).replace(".", ",")} %`;
@@ -34,6 +36,7 @@ function sortValue(r: AdsRowView, k: SortKey): number | string {
     case "action": return ACTION_ORDER[r.action];
     case "db": return r.db ?? -Infinity;
     case "sold": return r.sold ?? -1;
+    case "wirkung": return r.wirkung ?? Infinity;
     default: return r[k];
   }
 }
@@ -114,6 +117,7 @@ export function AdsTable({ rows }: { rows: AdsRowView[] }) {
               {th("rate", "Satz", true)}
               {th("action", "Vorschlag")}
               {th("newRate", "Neuer Satz", true)}
+              {th("wirkung", "Wirkung €/30 T", true)}
               <th>Grund</th>
               {th("sold", "Verkäufe / Impr.", true)}
               <th>Satz von Hand</th>
@@ -130,6 +134,7 @@ export function AdsTable({ rows }: { rows: AdsRowView[] }) {
                 <td className="num" title={SOURCES[r.source] ?? r.source}>{pct(r.rate)}</td>
                 <td><span className={`bst-pill ${r.action === "+1" ? "warn" : r.action === "-1" ? "good" : ""}`}>{r.action === "+1" ? "+1 Punkt" : r.action === "-1" ? "−1 Punkt" : r.action === "warten" ? "warten" : "halten"}</span></td>
                 <td className="num">{r.action === "+1" || r.action === "-1" ? pct(r.newRate) : "–"}</td>
+                <td className="num" title="Satzänderung × Anzeigenumsatz des Angebots im neuesten Bericht, auf 30 Tage umgerechnet. Minus = weniger Gebühr.">{r.wirkung === null ? "–" : `${r.wirkung > 0 ? "+" : r.wirkung < 0 ? "−" : ""}${fmt(Math.abs(r.wirkung))} €`}</td>
                 <td className="ads-reason">{r.reason}</td>
                 <td className="num">{r.sold === null ? "–" : `${r.sold} / ${r.impressions ?? 0}`}</td>
                 <td className="ads-hand">
@@ -151,7 +156,7 @@ export function AdsTable({ rows }: { rows: AdsRowView[] }) {
               </tr>
             ))}
             {sorted.length === 0 && (
-              <tr><td colSpan={11} className="bst-sub">Keine Angebote in dieser Ansicht.</td></tr>
+              <tr><td colSpan={12} className="bst-sub">Keine Angebote in dieser Ansicht.</td></tr>
             )}
           </tbody>
         </table>

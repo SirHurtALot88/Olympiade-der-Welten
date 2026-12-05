@@ -1,16 +1,13 @@
 import { rarityFromTitle } from "../market/rarity";
-import { cardmarketDirektPfad } from "../market/cardmarketDirekt";
 import type { PrismaClient } from "@prisma/client";
 import { loadActiveCostSettings } from "../dashboard/queries";
 import { loadSortimentCached } from "../dashboard/sortimentCache";
-import { cardmarketDirektLink, cardmarketLink, cleanTitle } from "../dashboard/board";
 import { reorderVerdict, type VerdictAnswer } from "../dashboard/reorderVerdict";
 import type { SortimentRow } from "../dashboard/viewModel";
 import { computeShopVolume, type ShopVolume } from "../pricing/costEngine";
 import { loadAdRate, loadEbayPromo, loadOrderShipping } from "./ebayPromo";
 import { dayKey, startOfBerlinDay } from "./days";
-import { rowPriceStep } from "../dashboard/rowPriceStep";
-import { stepLine } from "../pricing/priceStep";
+import { REGELBESTEUERUNG_AB } from "../tax/regime";
 import { rateOrder, type EbayPromo, type OrderLineRating, type OrderRating, type OrderShippingSettings } from "./rating";
 
 export interface OrderItemView {
@@ -36,15 +33,9 @@ export interface OrderItemView {
   imageVersion: string;
   /** Was ist mit diesem Artikel zu tun? Nachbestellen, abwarten, nicht nachbestellen oder unklar. */
   verdict: { answer: VerdictAnswer; label: string; reason: string } | null;
-  /** Cardmarket-Seite zum Nachbestellen (Direktlink auf die Seltenheit, sonst Suche), null bei Sammlungen und ohne Artikel. */
-  cardmarketUrl: string | null;
-  /** Empfohlene Nachbestell-Menge (Fehlmenge bis zum Soll), null = keine Empfehlung. */
-  reorderQty: number | null;
   /** "Gerade nachbestellt" (ISO) und Menge, solange der Hinweis aus ist. */
   reorderedAt: string | null;
   reorderedQty: number | null;
-  /** „Preis beim Nachkauf: 5,99 € (+1 €) – Grund“, null = Preis halten (Plan P6: immer genau ein 1-€-Schritt). */
-  priceStepLine: string | null;
 }
 
 /** Was der Haendler bei dieser Bestellung tun muss, auf einen Blick. */
@@ -57,6 +48,8 @@ export interface OrderView {
   id: string;
   ref: string;
   placedAt: string;
+  /** Versanddatum (ISO) laut Billbee, null = unbekannt. */
+  shippedAt: string | null;
   items: OrderItemView[];
   rating: OrderRating;
   todo: OrderTodo;
@@ -93,6 +86,7 @@ type OrderRow = {
   id: string;
   ref: string;
   placedAt: Date;
+  shippedAt?: Date | null;
   country?: string | null;
   shippingPaid?: number | null;
   items: { articleId: string | null; title: string; qty: number; unitPrice: number; ekAtSale?: number | null; article: { currentEk: number | null; stock: number; imageFile: string | null; imageGuid?: string | null } | null }[];
@@ -125,7 +119,20 @@ export function singleItemLabel(items: Pick<OrderItemView, "title" | "qty">[]): 
 
 const LABEL: Record<VerdictAnswer, string> = { ja: "Nachbestellen", abwarten: "Bestand reicht", nein: "Nicht nachbestellen", unklar: "EK fehlt", beendet: "Bei eBay beendet" };
 
-export function viewOrder(o: OrderRow, ctx: OrdersContext): OrderView {
+/**
+ * Ab diesem Berliner Tag wird nachgekauft, was erst unter der Regelbesteuerung verkauft wird (Lieferzeit und Lagerdauer): das Nachbestell-Urteil rechnet dann
+ * mit der Regel 2027, wie Sortiment und Einkauf (`PREISKALKULATION_UST`). Die Rechnung der Bestellung selbst bleibt nach ihrem Bestelldatum.
+ */
+export const NACHKAUF_REGEL_AB = "2026-12-01";
+
+/** Zeitpunkt, nach dessen Steuer-Regel das Urteil einer Bestellung gerechnet wird: spaetestens der erste Tag der Regelbesteuerung, sobald Nachkaeufe unter ihr verkauft werden. */
+function verdictPlacedAt(placedAt: Date, now: Date): Date {
+  if (dayKey(now.toISOString()) < NACHKAUF_REGEL_AB) return placedAt;
+  const regel = startOfBerlinDay(REGELBESTEUERUNG_AB);
+  return placedAt.getTime() >= regel.getTime() ? placedAt : regel;
+}
+
+export function viewOrder(o: OrderRow, ctx: OrdersContext, now: Date = new Date()): OrderView {
   const placed = o.placedAt.getTime();
   const verdictInputs = new Map<number, Parameters<typeof reorderVerdict>[0]>();
   const items: OrderItemView[] = o.items.map((i, idx) => {
@@ -140,7 +147,7 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext): OrderView {
     let verdict: OrderItemView["verdict"] = null;
     if (row) {
       // Der Verkauf dieser Bestellung zaehlt mit, auch wenn die Fenster erst beim naechsten vollen Abruf nachziehen.
-      const ageDays = (Date.now() - placed) / 86_400_000;
+      const ageDays = (now.getTime() - placed) / 86_400_000;
       const u90 = Math.max(row.windows["90"]?.qty ?? 0, ageDays <= 90 ? i.qty : 0);
       const u365 = Math.max(row.windows["365"]?.qty ?? 0, ageDays <= 365 ? i.qty : 0);
       const vIn = {
@@ -174,10 +181,6 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext): OrderView {
             : { answer: "abwarten", label: LABEL.abwarten, reason: `Neuer Artikel (erster Verkauf), Bestand ${row.stock}.${margeText} EK in Billbee eintragen, dann rechnet LEC genau.` };
       }
     }
-    const ps = row ? rowPriceStep(row) : null;
-    const pack = row ? cleanTitle(row.nameRaw).pack : 1;
-    const pfad = row ? cardmarketDirektPfad(row.setCode, rarityFromTitle(row.nameRaw)) : null;
-    const cardmarketUrl = row ? (pfad ? cardmarketDirektLink(row, pfad, pack) : cardmarketLink(row, pack)) : null;
     return {
       articleId: i.articleId,
       title: i.title,
@@ -193,14 +196,11 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext): OrderView {
       hasImage: !!i.article?.imageFile,
       imageVersion: i.article?.imageGuid ?? "1",
       verdict,
-      cardmarketUrl,
-      reorderQty: row?.reorderQty ?? null,
       reorderedAt: row?.reorderedAt ? new Date(row.reorderedAt).toISOString() : null,
       reorderedQty: row?.reorderedQty ?? null,
-      priceStepLine: ps ? stepLine(ps.step, ps.price) : null,
     };
   });
-  const rating = rateOrder({
+  const ratingInput = {
     items: items.map((i) => ({ qty: i.qty, unitPrice: i.unitPrice, ek: i.ekEstimated ? null : i.ek, ekEstimate: i.ekEstimated ? i.ek : null, manual: i.ekManual })),
     settings: ctx.settings,
     shop: ctx.shop,
@@ -210,19 +210,23 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext): OrderView {
     shipping: ctx.shipping,
     country: o.country ?? null,
     shippingPaid: o.shippingPaid ?? null,
-  });
+  };
+  const rating = rateOrder(ratingInput);
   // Positionsrechnung: Gebuehren, Porto und Verpackung nach Umsatzanteil verteilt (Summe der Positionen = Rechnung).
   if (rating.lines) rating.lines.forEach((l, idx) => (items[idx].line = l));
   // Das Urteil mit dem Gewinn dieser Position aus der Bestellung neu rechnen (Aktionsgebuehr, echtes Porto, anteilig) und uebernehmen, auch wenn es kippt.
+  // Gerechnet wird mit der Steuer-Regel, unter der der Nachkauf verkauft wird (R8), nicht mit der des Bestelldatums.
+  const vPlaced = verdictPlacedAt(o.placedAt, now);
+  const vLines = vPlaced.getTime() === o.placedAt.getTime() ? rating.lines : rateOrder({ ...ratingInput, placedAt: vPlaced }).lines;
   items.forEach((it, idx) => {
     const vIn = verdictInputs.get(idx);
     const v0 = it.verdict;
-    const l = it.line;
+    const l = vLines?.[idx] ?? null;
     if (!vIn || !v0 || !l || it.qty <= 0 || l.revenue <= 0) return;
     const v = reorderVerdict({ ...vIn, profitPerUnit: l.profit / it.qty, marginPct: l.profit / l.revenue });
     it.verdict = { answer: v.answer, label: LABEL[v.answer], reason: v.reason };
   });
-  return { id: o.id, ref: o.ref, placedAt: o.placedAt.toISOString(), items, rating, todo: todoFor(items), country: o.country ?? null };
+  return { id: o.id, ref: o.ref, placedAt: o.placedAt.toISOString(), shippedAt: o.shippedAt ? o.shippedAt.toISOString() : null, items, rating, todo: todoFor(items), country: o.country ?? null };
 }
 
 function names(list: OrderItemView[]): string {
@@ -233,7 +237,7 @@ function names(list: OrderItemView[]): string {
 /** Auf einen Blick: nachbestellen, pruefen oder nichts zu tun. */
 export function todoFor(items: OrderItemView[]): OrderTodo {
   const ja = items.filter((i) => i.verdict?.answer === "ja");
-  if (ja.length > 0) return { kind: "nachbestellen", text: `Nachbestellen: ${names(ja)}` };
+  if (ja.length > 0) return { kind: "nachbestellen", text: `Einkauf: ${names(ja)}` };
   const unklar = items.filter((i) => i.verdict?.answer === "unklar");
   if (unklar.length > 0) return { kind: "pruefen", text: `EK eintragen: ${names(unklar)}` };
   const nein = items.filter((i) => i.verdict?.answer === "nein");
@@ -247,14 +251,14 @@ export const ORDER_INCLUDE = { items: { include: { article: { select: { currentE
 
 /**
  * Die Bestellliste der letzten `days` Tage (ab Beginn des Berliner Kalendertags, damit der aelteste Tag vollstaendig ist), neueste zuerst.
- * `older` = Anzahl noch aelterer Bestellungen ("Aeltere laden").
+ * `older` = Anzahl noch aelterer Bestellungen, `since` der Fensteranfang (davor: Monatssummen, `archive.ts`).
  */
-export async function loadOrderList(prisma: PrismaClient, days = 31, now: Date = new Date()): Promise<{ orders: OrderView[]; ctx: OrdersContext; older: number }> {
+export async function loadOrderList(prisma: PrismaClient, days = 31, now: Date = new Date()): Promise<{ orders: OrderView[]; ctx: OrdersContext; older: number; since: Date }> {
   const ctx = await loadOrdersContext(prisma);
   const since = startOfBerlinDay(dayKey(new Date(now.getTime() - days * 86_400_000).toISOString()));
   const rows = await prisma.shopOrder.findMany({ where: { placedAt: { gte: since } }, orderBy: { placedAt: "desc" }, include: ORDER_INCLUDE });
   const older = await prisma.shopOrder.count({ where: { placedAt: { lt: since } } });
-  return { orders: rows.map((r) => viewOrder(r, ctx)), ctx, older };
+  return { orders: rows.map((r) => viewOrder(r, ctx, now)), ctx, older, since };
 }
 
 export async function loadOrder(prisma: PrismaClient, id: string): Promise<{ order: OrderView; ctx: OrdersContext } | null> {

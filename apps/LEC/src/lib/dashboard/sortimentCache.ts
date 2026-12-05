@@ -25,8 +25,8 @@ export interface SortimentData {
 export const MAX_AGE_MS = 5 * 60_000;
 
 export async function computeSortimentData(prisma: PrismaClient): Promise<SortimentData> {
-  const { aggregates, costSettings } = await loadArticleAggregates(prisma, { includeHidden: true });
-  const rows = buildFullSortiment(aggregates, classifyArticles(aggregates), costSettings);
+  const { aggregates, costSettings, promo } = await loadArticleAggregates(prisma, { includeHidden: true });
+  const rows = buildFullSortiment(aggregates, classifyArticles(aggregates), costSettings, undefined, promo);
 
   // Zielband für das Streudiagramm: dieselbe Rechnung wie in jeder Zeile, an log-verteilten Marktwerten.
   const shop = shopVolumeFromAggregates(aggregates, costSettings);

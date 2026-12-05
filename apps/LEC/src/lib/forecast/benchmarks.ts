@@ -1,4 +1,4 @@
-import { eur0, pct1, signed } from "./format";
+import { eur0, MONTHS, pct1, signed } from "./format";
 import type { Model, Row, Settings, Year } from "./model";
 
 /**
@@ -61,7 +61,7 @@ export function leverBench(model: Model, s: Settings, key: keyof Settings, year:
     const g25 = growth(sumU(py25), HIST_UMSATZ[2024]);
     const g24 = growth(HIST_UMSATZ[2024], HIST_UMSATZ[2023]);
     const refs: { label: string; v: number }[] = [
-      { label: "2026 gegen 2025 (bis Nov)", v: g26 },
+      { label: `2026 gegen 2025 (bis ${MONTHS[ist.length - 1]})`, v: g26 },
       { label: "2025 gegen 2024", v: g25 },
       { label: "2024 gegen 2023", v: g24 },
     ];

@@ -1,16 +1,13 @@
 import { PRICE_FLOOR } from "../pricing/costEngine";
+import { istLadenhueter } from "./ladenhueter";
 
 /**
- * Abverkauf der Ladenhüter im 1. Quartal 2027 (Plan P6): Karten mit Bestand, die nie verkauft wurden oder seit über einem Jahr nicht,
- * mit dem Geld, das im Regal steckt, und einem Vorschlag je Karte. Das frei werdende Geld fließt in die Nachbestell-Liste.
+ * Abverkauf der Ladenhüter im 1. Quartal 2027 (Plan P6): Karten mit Bestand, die laut der EINEN Ladenhüter-Definition (`ladenhueter.ts`: nie verkauft und
+ * seit mindestens 365 Tagen gelistet, oder letzter Verkauf vor über 365 Tagen) Ladenhüter sind, mit dem Geld, das im Regal steckt, und einem Vorschlag je Karte. Das frei werdende Geld fließt in die Nachbestell-Liste.
  */
 export const CLEARANCE = {
-  /** Letzter Verkauf länger her als so viele Tage (oder nie verkauft) = Ladenhüter für den Abverkauf. */
-  staleDays: 365,
   /** Unter diesem Marktwert (€) lohnt keine Einzelaktion mehr: Karten bündeln. */
   bundleBelowMarket: 3,
-  /** Ende der eBay-Gebührenaktion (4,9 % + 0,10 €). */
-  feePromoUntil: "2027-03-31",
 } as const;
 
 export type ClearanceAction = "aktion" | "buendel" | "auslisten" | "pruefen";
@@ -34,6 +31,8 @@ export interface ClearanceInput {
   marketValue: number | null;
   /** Tage seit dem letzten Verkauf, null = nie verkauft. */
   daysSinceSale: number | null;
+  /** Geschätztes Mindestalter des Angebots in Tagen, null = unbekannt (nur für nie verkaufte). */
+  listedDays?: number | null;
 }
 
 export interface ClearanceItem {
@@ -50,10 +49,10 @@ export interface ClearanceItem {
 const eur = (v: number) => `${v.toFixed(2).replace(".", ",")} €`;
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
-/** Gehört die Karte in die Abverkaufsliste? Bestand da, aktiv, nie verkauft oder seit über 365 Tagen nicht. */
-export function isClearanceCandidate(i: Pick<ClearanceInput, "active" | "hidden" | "stock" | "daysSinceSale">): boolean {
+/** Gehört die Karte in die Abverkaufsliste? Bestand da, aktiv und Ladenhüter nach der einen Definition (`istLadenhueter`). */
+export function isClearanceCandidate(i: Pick<ClearanceInput, "active" | "hidden" | "stock" | "daysSinceSale" | "listedDays">): boolean {
   if (!i.active || i.hidden || i.stock <= 0) return false;
-  return i.daysSinceSale === null || i.daysSinceSale > CLEARANCE.staleDays;
+  return istLadenhueter({ daysSinceSale: i.daysSinceSale, listedDays: i.listedDays ?? null });
 }
 
 export function assessClearance(i: ClearanceInput): ClearanceItem | null {

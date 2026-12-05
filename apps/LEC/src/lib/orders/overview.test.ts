@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { groupByDay } from "./days";
-import { monthSeries, todoEntries, topSellersThisWeek } from "./overview";
+import { basketStats, monthSeries, todoEntries, topSellersThisWeek } from "./overview";
 import type { OrderView } from "./view";
 
 type It = { articleId: string | null; title: string; shortTitle: string; qty: number; unitPrice: number; stock: number | null; verdict: { answer: string } | null; line: { revenue: number } | null };
@@ -20,6 +20,11 @@ describe("monthSeries", () => {
     expect(s[0]).toMatchObject({ revenue: 0, profit: 0, gewinn: -2 });
     expect(s[2]).toMatchObject({ revenue: 10, profit: null, gewinn: null });
   });
+  it("Fixkosten je Tag als Funktion (ab 2027 netto)", () => {
+    const f = monthSeries(groupByDay([]), "2026-12-05", (k) => (k === "2026-12-01" ? 5 : 1));
+    expect(f[0].gewinn).toBe(-5);
+    expect(f[1].gewinn).toBe(-1);
+  });
   it("Vormonat zählt nicht", () => {
     expect(s.reduce((a, d) => a + d.revenue, 0)).toBe(30);
   });
@@ -35,13 +40,11 @@ describe("todoEntries", () => {
     order("o4", "2026-11-20T09:00:00Z", [item({ title: "X-DE001 Alt" })], { loss: true, profit: -1 }),
     order("o5", "2026-12-01T09:00:00Z", [item({ title: "Y-DE001 Offen" })], { complete: false, profit: null }),
   ];
-  const t = todoEntries(orders, "2026-12-05");
-  it("Nachbestellen je Artikel einmal, aus der neuesten Bestellung, mit Bestand", () => {
+  const t = todoEntries(orders, "2026-12-05", 4);
+  it("Nachbestellen steht nur als ein Einkauf-Eintrag da, ohne Renner gar nicht", () => {
     const n = t.filter((e) => e.kind === "nachbestellen");
-    expect(n.map((e) => e.href)).toEqual(["/bestellungen/o1", "/bestellungen/o2"]);
-    expect(n[0].label).toBe("Ash Blossom RA03");
-    expect(n[0].note).toBe("nachbestellen · letztes Stück");
-    expect(n[1].note).toBe("nachbestellen · 0 im Lager");
+    expect(n).toEqual([{ kind: "nachbestellen", label: "Einkauf: 4 Renner leer oder bald leer", note: "nachbestellen", href: "/einkauf" }]);
+    expect(todoEntries(orders, "2026-12-05").some((e) => e.kind === "nachbestellen")).toBe(false);
   });
   it("Verluste nur der letzten sieben Tage, dazu die Bestellungen ohne EK", () => {
     expect(t.filter((e) => e.kind === "verlust").map((e) => e.href)).toEqual(["/bestellungen/o3"]);
@@ -60,5 +63,16 @@ describe("topSellersThisWeek", () => {
     const top = topSellersThisWeek(orders, "2026-12-05");
     expect(top.map((x) => x.key)).toEqual(["ash", "m"]);
     expect(top[1]).toMatchObject({ qty: 3, revenue: 13.5, orders: 2 });
+  });
+});
+
+describe("basketStats", () => {
+  it("Ø Warenkorb, Artikel je Bestellung, Anteil unter 5 €", () => {
+    const o = (revenue: number, units: number) => ({ rating: { revenue, units } }) as unknown as OrderView;
+    expect(basketStats([])).toBeNull();
+    const s = basketStats([o(4, 1), o(20, 3), o(6, 2), o(10, 2)])!;
+    expect(s.avgBasket).toBe(10);
+    expect(s.avgItems).toBe(2);
+    expect(s.shareUnder5).toBe(0.25);
   });
 });

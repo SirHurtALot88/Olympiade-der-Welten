@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeQuarter, dueDay, openFilings, parseQuarter, projectQuarter, quarterOfDay, quarterRange, regionOf } from "./quarter";
+import { computeQuarter, dueDay, ebayVorsteuer, hochgerechneteZahllast, shopAboVstMonat, openFilings, parseQuarter, projectQuarter, quarterOfDay, quarterRange, regionOf } from "./quarter";
 
 describe("Quartale", () => {
   it("Bereich, Zuordnung und Eingabe", () => {
@@ -20,10 +20,17 @@ describe("Quartale", () => {
 
   it("offene Voranmeldungen erst nach Quartalsende, abgegebene fallen raus", () => {
     expect(openFilings("2027-03-31", {})).toEqual([]);
-    expect(openFilings("2027-04-01", {})).toEqual([{ id: { year: 2027, q: 1 }, due: "2027-04-12", overdue: false }]);
+    expect(openFilings("2027-04-01", {})).toMatchObject([{ id: { year: 2027, q: 1 }, due: "2027-04-12", overdue: false }]);
     expect(openFilings("2027-04-13", {})[0].overdue).toBe(true);
-    expect(openFilings("2027-07-02", { "2027-Q1": "2027-04-08" })).toEqual([{ id: { year: 2027, q: 2 }, due: "2027-07-12", overdue: false }]);
+    expect(openFilings("2027-07-02", { "2027-Q1": "2027-04-08" })).toMatchObject([{ id: { year: 2027, q: 2 }, due: "2027-07-12", overdue: false }]);
     expect(openFilings("2026-12-05", {})).toEqual([]);
+  });
+
+  it("R5: monatliche Voranmeldung, Schlüssel je Monat, Frist 10. des Folgemonats", () => {
+    const o = openFilings("2027-02-02", {}, { modus: "monat", dfv: false });
+    expect(o).toMatchObject([{ key: "2027-M01", due: "2027-02-10", overdue: false }]);
+    expect(openFilings("2027-02-02", { "2027-M01": "2027-02-01" }, { modus: "monat", dfv: false })).toEqual([]);
+    expect(openFilings("2027-02-12", {}, { modus: "monat", dfv: true })).toMatchObject([{ key: "2027-M01", due: "2027-03-10", overdue: false }]);
   });
 
   it("Länder", () => {
@@ -70,5 +77,35 @@ describe("computeQuarter", () => {
     const p = projectQuarter(t, "2026-11-15");
     expect(p!.factor).toBeCloseTo(92 / 46, 5);
     expect(projectQuarter(t, "2027-01-02")).toBeNull();
+  });
+});
+
+describe("R1: Vorsteuer auf eBay-Gebühren", () => {
+  it("ab 2027 sind die Gebühren netto, Vorsteuer = netto × 19 % (nicht × 19/119)", () => {
+    expect(ebayVorsteuer(100, true)).toBeCloseTo(19, 4);
+    expect(ebayVorsteuer(119, false)).toBeCloseTo(19, 4);
+    // 13,29-€-Bestellung: Gebühr netto 3,04 € → 0,58 € statt 0,49 €
+    expect(ebayVorsteuer(3.04, true)).toBeCloseTo(0.5776, 4);
+    expect(ebayVorsteuer(3.04, false)).toBeCloseTo(0.4854, 3);
+  });
+  it("Shop-Abo 1.140 € brutto im Jahr: rund 15,17 € Vorsteuer je Monat", () => {
+    expect(shopAboVstMonat(1140)).toBeCloseTo(15.17, 2);
+  });
+  it("ohne eBay-Rechnung des Monats zählt die Abo-Schätzung, mit Rechnung nicht doppelt", () => {
+    const id = { year: 2027, q: 1 };
+    const ohne = computeQuarter(id, [], [], { shopAboJahr: 1140 });
+    expect(ohne.aboVstQuartal).toBeCloseTo(45.5, 1);
+    const mit = computeQuarter(id, [], [{ day: "2027-01-31", kind: "ebay", amount: 119, rate: 19 }], { shopAboJahr: 1140 });
+    expect(mit.aboVstQuartal).toBeCloseTo(30.34, 1);
+  });
+});
+
+describe("R2: einmalige Beleg-Vorsteuer wird nicht hochgerechnet", () => {
+  it("Umsatz wächst mit dem Faktor, die Display-Vorsteuer bleibt einmal", () => {
+    const id = { year: 2027, q: 1 };
+    const t = computeQuarter(id, [{ day: "2027-01-05", revenue: 1190, shipping: 0, ebayFees: 0, country: "DE" }], [{ day: "2027-01-06", kind: "display", amount: 1190, rate: 19 }]);
+    // Zahllast jetzt 190 − 190 = 0; auf das Quartal (Faktor 3) wächst die Umsatzsteuer auf 570, die Vorsteuer bleibt 190
+    expect(hochgerechneteZahllast(t, 1)).toBeCloseTo(0, 2);
+    expect(hochgerechneteZahllast(t, 3)).toBeCloseTo(380, 2);
   });
 });
