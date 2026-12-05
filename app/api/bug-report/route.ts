@@ -2,32 +2,13 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 
-import { isAuthEnabled } from "@/lib/auth/config";
-import { getSessionUser } from "@/lib/auth/session";
-import { listBugReports, saveBugReport, type BugReportReporter } from "@/lib/bug-report/bug-report-service";
+import { meldeAutoFehler } from "@/lib/bug-report/auto-meldung";
+import { resolveReporter } from "@/lib/bug-report/bug-report-reporter";
+import { listBugReports, saveBugReport } from "@/lib/bug-report/bug-report-service";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 
 /** Obergrenze fuer den Freitext — genug fuer eine Beschreibung, zu wenig zum Zumuellen. */
 const MAX_NOTE_LENGTH = 4000;
-
-/**
- * Wer meldet. Bewusst NUR serverseitig aus dem signierten Session-Cookie — wuerde die Flagge den
- * Namen mitschicken, koennte ihn jeder Request frei behaupten, und die Zuordnung "wer hat das
- * gesehen" waere wertlos.
- *
- * Der Login ist optional (`OLY_AUTH_ENABLED`). Ist er aus, gibt es keinen Benutzer — das ist etwas
- * anderes als "niemand angemeldet" und wird deshalb unterschieden statt beides als leer zu fuehren.
- */
-async function resolveReporter(): Promise<BugReportReporter> {
-  if (!isAuthEnabled()) {
-    return { username: null, displayName: null, ownerId: null, source: "auth_disabled" };
-  }
-  const user = await getSessionUser();
-  if (!user) {
-    return { username: null, displayName: null, ownerId: null, source: "not_logged_in" };
-  }
-  return { username: user.username, displayName: user.displayName, ownerId: user.ownerId, source: "session" };
-}
 
 export async function POST(request: Request) {
   try {
@@ -40,6 +21,29 @@ export async function POST(request: Request) {
             height: Number((body.viewport as Record<string, unknown>).height) || 0,
           }
         : null;
+
+    // Automatisches Browser-Protokoll: gleicher Eingang, eigener Zweig mit Filter, Entprellung und
+    // Kappe. Der Absender kommt auch hier aus der Sitzung (`resolveReporter`), nie vom Client.
+    if (body.quelle === "auto-browser") {
+      const fehler = (body.fehler && typeof body.fehler === "object" ? body.fehler : {}) as Record<string, unknown>;
+      const text = (wert: unknown, max: number) => (typeof wert === "string" ? wert.slice(0, max) : null);
+      const ergebnis = await meldeAutoFehler({
+        quelle: "auto-browser",
+        art: text(fehler.art, 40) ?? "error",
+        name: text(fehler.name, 80),
+        message: text(fehler.message, 2000),
+        stack: text(fehler.stack, 8000),
+        url: text(body.url, 1000),
+        view: text(body.view, 100),
+        path: text(body.path, 300),
+        tab: text(body.tab, 100),
+        pageTitle: text(body.pageTitle, 300),
+        userAgent: request.headers.get("user-agent"),
+        viewport: viewport,
+        clientTime: text(body.clientTime, 40),
+      });
+      return NextResponse.json({ ok: true, ...ergebnis });
+    }
 
     const result = saveBugReport({
       note,

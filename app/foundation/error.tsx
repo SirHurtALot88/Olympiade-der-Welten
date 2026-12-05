@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 
+import { meldeBrowserFehler } from "@/lib/bug-report/auto-meldung-client";
+
 /**
  * Route-Error-Boundary für den gesamten Foundation-Shell-Baum. Fängt Render-Fehler
  * einzelner Views (statt die ganze Seite auf die Browser-Fehlerseite "This page
@@ -41,6 +43,8 @@ export default function FoundationError({
     if (typeof console !== "undefined") {
       console.error("[foundation] view crash", error);
     }
+    // Automatisches Fehlerprotokoll; Chunk-Fehler filtert der Filter selbst (Stale-Deploy).
+    meldeBrowserFehler(error, "react-boundary");
     if (!isChunkLoadError(error)) {
       return;
     }

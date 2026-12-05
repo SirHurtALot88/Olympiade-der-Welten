@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 
 import "./globals.css";
 import { AuthStatusBadge } from "@/components/auth/AuthStatusBadge";
+import { FehlerFaenger } from "@/components/feedback/FehlerFaenger";
 import { BugReportFlag } from "@/components/feedback/BugReportFlag";
 import { isAuthEnabled } from "@/lib/auth/config";
 
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {/* Immer erreichbar, unabhaengig vom Login: melden koennen soll man auch auf einer
             Seite, die gerade halb kaputt ist. */}
         <BugReportFlag />
+        <FehlerFaenger />
         {children}
       </body>
     </html>
