@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { angeboteAusSeite, normName, waehleProdukt } from "./keypreis";
+import { angeboteAusSeite, normName, suchVariante, waehleProdukt } from "./keypreis";
 
 describe("Key-Preise", () => {
   it("vergleicht Namen ohne Satz- und Markenzeichen", () => {
     expect(normName("Warhammer 40,000: Rogue Trader™")).toBe("warhammer 40k rogue trader");
     expect(normName("Warhammer 40 000 Dawn of War IV")).toBe(normName("Warhammer 40K: Dawn of War IV"));
     expect(normName("Baldur's Gate 3")).toBe("baldur s gate 3");
+  });
+
+  it("behandelt römische Ziffern wie Zahlen", () => {
+    expect(normName("Total War: WARHAMMER III")).toBe(normName("Total War Warhammer 3"));
+    expect(normName("Kingdom Come: Deliverance II")).toBe("kingdom come deliverance 2");
+    expect(suchVariante("Total War: WARHAMMER III")).toBe("Total War WARHAMMER 3");
   });
 
   it("wählt das PC-Spiel, nicht Konsole, Account oder Upgrade", () => {

@@ -60,6 +60,19 @@ export function normName(s: string): string {
     .replace(/(\d+)[ ,.]?000\b/g, "$1k")
     .replace(/&/g, " and ")
     .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\b(ii|iii|iv|vi|vii|viii|ix)\b/g, (r) => String(ROEMISCH[r]))
+    .trim();
+}
+
+const ROEMISCH: Record<string, number> = { ii: 2, iii: 3, iv: 4, vi: 6, vii: 7, viii: 8, ix: 9 };
+
+/** Zweiter Suchversuch: römische Ziffern als Zahl, ohne Satzzeichen („Total War: WARHAMMER III“ → „Total War WARHAMMER 3“). */
+export function suchVariante(name: string): string {
+  return name
+    .replace(/[™®©]/g, "")
+    .replace(/\b(II|III|IV|VI|VII|VIII|IX)\b/g, (r) => String(ROEMISCH[r.toLowerCase()]))
+    .replace(/[:\-–]+/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
@@ -102,10 +115,21 @@ const minVon = (l: KeyAngebot[], rx: RegExp) => {
   return p.length ? Math.min(...p) : null;
 };
 
+const warte = (ms: number) => new Promise((r) => setTimeout(r, ms));
+let letzter = 0;
+
+/** KeyForSteam blockt schnelle Serien mit 503/429: höchstens ein Abruf pro Sekunde, bei Block zweimal mit Pause nachfassen. */
 async function hole(url: string): Promise<Response> {
-  const r = await fetch(url, { headers: UA, cache: "no-store", signal: AbortSignal.timeout(20000) });
-  if (!r.ok) throw new Error(`KeyForSteam antwortet ${r.status}`);
-  return r;
+  for (const pause of [0, 3000, 8000]) {
+    if (pause) await warte(pause);
+    const luecke = letzter + 1000 - Date.now();
+    letzter = Math.max(Date.now(), letzter + 1000);
+    if (luecke > 0) await warte(luecke);
+    const r = await fetch(url, { headers: UA, cache: "no-store", signal: AbortSignal.timeout(20000) });
+    if (r.ok) return r;
+    if (r.status !== 503 && r.status !== 429) throw new Error(`KeyForSteam antwortet ${r.status}`);
+  }
+  throw new Error("KeyForSteam bremst gerade, bitte in ein paar Minuten nochmal");
 }
 
 const cache = new Map<string, { am: number; erg: KeyPreis }>();
@@ -115,19 +139,23 @@ export async function keyPreis(name: string, voll: boolean): Promise<KeyPreis> {
   const c = cache.get(key);
   if (c && Date.now() - c.am < TTL_MS) return c.erg;
 
-  const q = new URLSearchParams({
-    action: "CatalogV2",
-    locale: "de",
-    currency: "EUR",
-    price_mode: "price_card",
-    search_name: name.slice(0, 120),
-    sort_field: "popularity",
-    sort_order: "desc",
-    per_page: "12",
-    fields: FELDER,
-  });
-  const j = (await (await hole(`${KATALOG}?${q}`)).json()) as { products?: Produkt[] };
-  const w = waehleProdukt(j.products ?? [], name);
+  const suche = async (n: string) => {
+    const q = new URLSearchParams({
+      action: "CatalogV2",
+      locale: "de",
+      currency: "EUR",
+      price_mode: "price_card",
+      search_name: n.slice(0, 120),
+      sort_field: "popularity",
+      sort_order: "desc",
+      per_page: "12",
+      fields: FELDER,
+    });
+    return ((await (await hole(`${KATALOG}?${q}`)).json()) as { products?: Produkt[] }).products ?? [];
+  };
+  let w = waehleProdukt(await suche(name), name);
+  const v = suchVariante(name);
+  if (!w && v !== name) w = waehleProdukt(await suche(v), name);
   const leer: KeyPreis = { gefunden: false, name: null, unsicher: false, link: null, bester: null, tiefst: null, loaded: null, steam: null, instantGaming: null, angebote: 0, stand: new Date().toISOString() };
   let erg = leer;
   if (w) {
