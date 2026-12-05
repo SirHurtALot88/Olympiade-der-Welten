@@ -1,7 +1,7 @@
 {
   "_hinweis": "Sollwerte des Wertungs-Fingerabdrucks (node scripts/pruefe-wertung-fingerabdruck.mjs --node). Absichtlich neu schreiben mit --soll-schreiben und im PR die geaenderten Zeilen nennen.",
   "gesamt": {
-    "hash": "5ead8b38384c",
+    "hash": "d5b9466877ec",
     "eintraege": 93
   },
   "schutzsummen": {
@@ -138,9 +138,9 @@
     "spiele football 1": "d0737860e9c3",
     "spiele football 7": "98f1313650e5",
     "spiele football 42": "f21967b5042d",
-    "spiele hockey 1": "61abc6949cc7",
-    "spiele hockey 7": "0a5906b97aeb",
-    "spiele hockey 42": "90f40ebd443e",
+    "spiele hockey 1": "b5372d57a7b5",
+    "spiele hockey 7": "e0e31bb6ec50",
+    "spiele hockey 42": "475de687d442",
     "spiele gewichtheben 1": "313ea7492851",
     "spiele gewichtheben 7": "8d01bae33752",
     "spiele gewichtheben 42": "b4ddf738e15b",
