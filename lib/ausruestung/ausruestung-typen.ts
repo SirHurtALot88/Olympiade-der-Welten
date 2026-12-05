@@ -61,6 +61,8 @@ export type OffeneKiste = {
   funde: [Fund, Fund, Fund];
   /** Wie die Kiste bezahlt wurde: Ruhm oder Gutschein (nur fuer die Anzeige). */
   bezahlt: "ruhm" | "gutschein";
+  /** Ruhm-Regel 2: die Truhe, die bezahlt und mit Teilen zu `truhe` aufgewertet wurde (nur Anzeige und Verlauf). */
+  aufgewertetVon?: TruhenArt;
 };
 
 export type TruhenGutscheine = Record<TruhenArt, number>;
@@ -70,6 +72,33 @@ export type AusruestungVerlauf = {
   spieltag: number;
   text: string;
 };
+
+/** Ein Ergebnis einer Disziplin an einem Spieltag, wie es in der Ruhm-Tafel steht (gespeichert beim Buchen: gezeigt = gebucht). */
+export type RuhmTagSeite = {
+  disziplin: string;
+  seite: "d1" | "d2";
+  ergebnis: "sieg" | "remis" | "niederlage" | "platz";
+  /** Nur bei `platz` (Pod): 1 bis 4. */
+  platz?: number;
+  punkte: number;
+  favorit: boolean;
+};
+
+/** Ruhm eines Spieltags nach Quellen (nur fuer Teams von Menschen gespeichert, hoechstens `VERLAUF_MAX` Tage). */
+export type RuhmTag = {
+  seasonId: string;
+  matchdayId: string;
+  /** Nummer in der Saison (1-basiert), `null`, wenn die ID nicht in der Saison steht. */
+  nr: number | null;
+  antritt: number;
+  punkte: number;
+  favorit: number;
+  /** Holz-Gutschein fuer den Liga-Tagesbesten einer Disziplin. */
+  tagesbester: boolean;
+  seiten: RuhmTagSeite[];
+};
+
+export type RuhmHerkunft = { antritt: number; punkte: number; favorit: number };
 
 export type TeamAusruestung = {
   ruhm: number;
@@ -83,6 +112,10 @@ export type TeamAusruestung = {
   /** Spieltag-Zaehler des letzten Ruhm-Golds; `null` = noch nie. */
   letztesRuhmGold: number | null;
   verlauf: AusruestungVerlauf[];
+  /** Ruhm-Regel 2 (05.12.): Ruhm je Spieltag nach Quellen, nur fuer Menschen. Alte Spielstaende haben das Feld nicht. */
+  ruhmTage?: RuhmTag[];
+  /** Ruhm-Regel 2: insgesamt verdienter Ruhm nach Quelle (alle Teams). */
+  ruhmHerkunft?: RuhmHerkunft;
 };
 
 export type AusruestungSpielstand = {

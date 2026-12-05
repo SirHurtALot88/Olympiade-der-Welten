@@ -31,6 +31,7 @@ loadEnvConfig(process.cwd());
 import { fuehreKiPreseasonLaufAus } from "@/lib/ai/ai-preseason-background-service";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { ausruestungRegelFuer } from "@/lib/ausruestung/ausruestung-regel";
+import { ruhmRegelFuer } from "@/lib/resolve/ruhm-regel";
 import { berechneArenaEingabeHash } from "@/lib/battle/arena-eingabe-hash";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -212,6 +213,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("belastungsRegel", "belastungsRegel", belastungsRegelFuer(gs)),
     z("finanzenJeSpieltag", "finanzenJeSpieltag", ""),
     z("ausruestungRegel", "ausruestungRegel", JSON.stringify(ausruestungRegelFuer(gs, md))),
+    z("ruhmRegel", "ruhmRegel", ruhmRegelFuer(gs, md)),
   ];
   return { saison: gs.season.id, spieltag: md ?? "–", zeilen };
 }

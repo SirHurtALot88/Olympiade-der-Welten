@@ -31,7 +31,7 @@ export type FoundationSponsorsPanelProps = {
     wahl?: { vertragsart?: SponsorVertragsart; laufzeit?: 1 | 2 | 3; farben?: SponsorFarbe[] },
   ) => void | Promise<void>;
   /** Sponsorentermin beantworten (`POST /api/sponsor/event`); fehlt der Schreibweg, sind die Knöpfe gesperrt. */
-  answerSponsorTermin?: (terminId: string, antwort: "zusagen" | "absagen" | "ki") => void | Promise<void>;
+  answerSponsorTermin?: (terminId: string, antwort: "zusagen" | "absagen" | "truhe" | "ki") => void | Promise<void>;
   /** Status/Meldung für ein laufendes Übernahme-Annehmen/Ablehnen — eigener Kanal, keine Angebotswahl. */
   sponsorUebernahmeMessage: string | null;
   /** `facilityId` des Angebots, das gerade bearbeitet wird — nicht die `offerId` wie bei `sponsorChoiceBusy`. */
