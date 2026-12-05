@@ -9,7 +9,8 @@ import { COOKIE_NAME, verifySessionToken } from "./lib/auth/session";
  * gelistete) Subdomain nicht versehentlich indexiert wird.
  */
 // Webhook von Billbee (Token im Pfad), Service Worker, Manifest und Symbole der Handy-App muessen ohne Login erreichbar sein.
-const PUBLIC_PATHS = ["/login", "/api/auth/login", "/api/health", "/api/billbee/webhook", "/sw.js", "/manifest.webmanifest", "/icons"];
+// /api/ranking/claude: Game-Ranking-Link fuer Claude, geschuetzt durch den geheimen Schluessel (?t=), den Chris im Profil erzeugt.
+const PUBLIC_PATHS = ["/login", "/api/auth/login", "/api/health", "/api/billbee/webhook", "/api/ranking/claude", "/sw.js", "/manifest.webmanifest", "/icons"];
 
 function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
