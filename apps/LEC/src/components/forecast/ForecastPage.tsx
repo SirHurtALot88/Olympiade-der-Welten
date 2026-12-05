@@ -6,6 +6,7 @@ import { DEFAULT_ADJUSTMENTS, DEFAULT_SETTINGS, QUICK_TILES, SCENARIOS } from "@
 import { eur0, MONTHS, pct1, signed } from "@/lib/forecast/format";
 import { FACTOR_MAX, FACTOR_MIN, POSTEN, YEARS, adjustmentEffect, budgetRows, buildModel, defaultBudget, flatFactors, freezeBudget, metricValue, monthShares, patternBase, totals, type Adjustment, type BudgetYear, type Factors, type Metric, type Row, type Settings, type Year } from "@/lib/forecast/model";
 import type { ForecastData } from "@/lib/forecast/store";
+import { ustLiquiditaet, type UstRegel } from "@/lib/tax/zahlung";
 import { buildWarnings } from "@/lib/forecast/warnings";
 import { leverBench } from "@/lib/forecast/benchmarks";
 
@@ -122,6 +123,7 @@ export function ForecastPage({ data }: { data: ForecastData }) {
   const [settings, setSettings] = useState<Settings>(data.settings);
   const [adj, setAdj] = useState<Adjustment[]>(data.adjustments);
   const [fak, setFak] = useState<Factors>(data.faktoren);
+  const [ustRegel, setUstRegel] = useState<UstRegel>(data.ustRegel);
   const [budget, setBudget] = useState<BudgetYear | null>(data.budget);
   const [year, setYear] = useState<Year>(2027);
   const [metric, setMetric] = useState<Metric>("U");
@@ -130,7 +132,7 @@ export function ForecastPage({ data }: { data: ForecastData }) {
   const [save, setSave] = useState<"" | "speichert" | "gespeichert" | "fehler">("");
   const first = useRef(true);
   /** Stand beim Öffnen der Seite: Vergleichswert für „gegen Stand beim Öffnen“ und Ziel von „Änderungen verwerfen“. */
-  const [start] = useState(() => ({ settings: data.settings, adj: data.adjustments, fak: data.faktoren }));
+  const [start] = useState(() => ({ settings: data.settings, adj: data.adjustments, fak: data.faktoren, ust: data.ustRegel }));
 
   useEffect(() => {
     try {
@@ -172,14 +174,14 @@ export function ForecastPage({ data }: { data: ForecastData }) {
     setSave("speichert");
     const t = setTimeout(async () => {
       try {
-        const r = await fetch("/api/forecast/szenario", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ settings, adjustments: adj, faktoren: fak }) });
+        const r = await fetch("/api/forecast/szenario", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ settings, adjustments: adj, faktoren: fak, ustZahlung: ustRegel }) });
         setSave(r.ok ? "gespeichert" : "fehler");
       } catch {
         setSave("fehler");
       }
     }, 700);
     return () => clearTimeout(t);
-  }, [settings, adj, fak]);
+  }, [settings, adj, fak, ustRegel]);
 
   const model = useMemo(() => buildModel(data.euer, settings, adj, fak, new Date()), [data.euer, settings, adj, fak]);
   const baseModel = useMemo(() => buildModel(data.euer, start.settings, start.adj, start.fak, new Date()), [data.euer, start]);
@@ -190,13 +192,15 @@ export function ForecastPage({ data }: { data: ForecastData }) {
     const name = (e: { jahr: number; monat: number }) => `${MONTHS[e.monat]} ${e.jahr}`;
     return { vorlaeufig: data.euer.filter((e) => e.status === "vorlaeufig").map(name), abgeleitet: data.euer.filter((e) => e.status === "abgeleitet").map(name) };
   }, [data.euer]);
+  // Zahlung der Umsatzsteuer im Fälligkeitsmonat (Liquidität); die Ergebnisrechnung bleibt nach Entstehung.
+  const liq = useMemo(() => ustLiquiditaet({ 2026: model.rows[2026].map((r) => r.Zl), 2027: model.rows[2027].map((r) => r.Zl), 2028: model.rows[2028].map((r) => r.Zl) }, ustRegel), [model, ustRegel]);
   const warns = useMemo(() => buildWarnings(model, bud, settings, quality), [model, bud, settings, quality]);
 
   const T26 = totals(model.rows[2026]);
   const T27 = totals(model.rows[2027]);
   const T28 = totals(model.rows[2028]);
   const dStart27 = T27.E - totals(baseModel.rows[2027]).E;
-  const changed = JSON.stringify([settings, adj, fak]) !== JSON.stringify([start.settings, start.adj, start.fak]);
+  const changed = JSON.stringify([settings, adj, fak, ustRegel]) !== JSON.stringify([start.settings, start.adj, start.fak, start.ust]);
   const cur = model.rows[year];
   const pyc = model.py[year];
   const T = totals(cur);
@@ -259,11 +263,13 @@ export function ForecastPage({ data }: { data: ForecastData }) {
     setSettings(start.settings);
     setAdj(start.adj.map((a) => ({ ...a })));
     setFak({ 2027: [...start.fak[2027]], 2028: [...start.fak[2028]] });
+    setUstRegel(start.ust);
   }
   function reset() {
     setSettings(DEFAULT_SETTINGS);
     setAdj(DEFAULT_ADJUSTMENTS.map((a) => ({ ...a })));
     setFak(flatFactors());
+    setUstRegel(data.ustRegel);
   }
 
   const baseUs = useMemo(() => Array.from({ length: 12 }, (_, m) => data.euer.find((e) => e.jahr === 2026 && e.monat === m)?.umsatz ?? settings.u26), [data.euer, settings.u26]);
@@ -526,6 +532,34 @@ export function ForecastPage({ data }: { data: ForecastData }) {
                 </tbody>
               </table>
             </div>
+          </div>
+
+          <div className="card">
+            <h3>Umsatzsteuer: Zahlung und offene Schuld <span className="r">{year}</span></h3>
+            <div className="chiprow">
+              <div className="seg" role="group" aria-label="Voranmeldung">
+                <button type="button" className={ustRegel.modus === "quartal" ? "on" : ""} onClick={() => setUstRegel((x) => ({ ...x, modus: "quartal" }))}>vierteljährlich</button>
+                <button type="button" className={ustRegel.modus === "monat" ? "on" : ""} onClick={() => setUstRegel((x) => ({ ...x, modus: "monat" }))}>monatlich</button>
+              </div>
+              <button type="button" className={`chip${ustRegel.dfv ? " on" : ""}`} title="Dauerfristverlängerung: jede Voranmeldung einen Monat später fällig. Bei monatlicher Voranmeldung mit Sondervorauszahlung (1/11 der Jahreszahllast im Februar, im Dezember verrechnet)." onClick={() => setUstRegel((x) => ({ ...x, dfv: !x.dfv }))}>{ustRegel.dfv ? "✓ " : ""}Dauerfristverlängerung</button>
+            </div>
+            <div className="tablewrap">
+              <table className="tree">
+                <thead><tr><th>Monat</th><th className="r" title="Zahllast nach Entstehung (Monat des Umsatzes), wie in Gewinn nach USt.">Zahllast entstanden</th><th className="r" title="Was im Monat tatsächlich ans Finanzamt geht.">USt-Zahlung</th><th className="r" title="Seit Anfang 2027 entstanden minus gezahlt: das Geld, das noch auf dem Konto liegen muss.">Noch offen</th></tr></thead>
+                <tbody>
+                  {MONTHS.map((mn, m) => (
+                    <tr key={mn}>
+                      <td>{mn}</td>
+                      <td className="r num">{eur0(liq.entstanden[year][m])}</td>
+                      <td className={`r num ${liq.zahlung[year][m] ? "neg" : ""}`}>{liq.zahlung[year][m] ? eur0(liq.zahlung[year][m]) : "–"}</td>
+                      <td className="r num">{eur0(liq.offen[year][m])}</td>
+                    </tr>
+                  ))}
+                  <tr className="y"><td><b>{year}</b></td><td className="r num"><b>{eur0(liq.entstanden[year].reduce((a, b) => a + b, 0))}</b></td><td className="r num"><b>{eur0(liq.zahlung[year].reduce((a, b) => a + b, 0))}</b></td><td className="r num"><b>{eur0(liq.offen[year][11])}</b></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p className="note pad">{year === 2026 ? "Bis 31.12.2026 Kleinunternehmer, keine Umsatzsteuer." : year === 2028 && liq.ueberhang ? `Die Zahlung für das 4. Quartal 2028 (${eur0(liq.ueberhang)}) fällt erst 2029 an. ` : ""}Der Kontostand ist hier nicht geführt: „Noch offen“ ist die Steuer, die schon entstanden, aber noch nicht gezahlt ist.</p>
           </div>
 
           <div className="card">

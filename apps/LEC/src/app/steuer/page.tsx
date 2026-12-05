@@ -7,7 +7,10 @@ import "@/components/tax/tax.css";
 import { prisma } from "@/lib/db/client";
 import { dayKey } from "@/lib/orders/days";
 import { eur } from "@/lib/orders/view";
-import { dueDay, EU_THRESHOLD, nextQuarter, parseQuarter, prevQuarter, projectQuarter, quarterKey, quarterLabel, quarterRange, REGEL_START, VOUCHER_KINDS } from "@/lib/tax/quarter";
+import { dueDay, EU_THRESHOLD, nextQuarter, parseQuarter, prevQuarter, projectQuarter, projectQuarterMuster, RUECKLAGE_SATZ, sollRuecklage, quarterKey, quarterLabel, quarterRange, REGEL_START, VOUCHER_KINDS } from "@/lib/tax/quarter";
+import { loadForecast } from "@/lib/forecast/store";
+import { buildModel } from "@/lib/forecast/model";
+import { ustLiquiditaet, zahlplanAb } from "@/lib/tax/zahlung";
 import { currentQuarter, euYearGross, loadFiled, loadQuarterTax } from "@/lib/tax/load";
 
 export const dynamic = "force-dynamic";
@@ -28,9 +31,20 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     prisma.taxVoucher.findMany({ where: { day: { gte: from, lte: to } }, orderBy: [{ day: "desc" }, { createdAt: "desc" }] }),
     euYearGross(prisma, id.year),
   ]);
+  // Forecast laden: Monatsmuster für die Hochrechnung und Zahlplan der nächsten Quartale (gleiche Rechnung wie im Forecast-Reiter).
+  const fc = await loadForecast(prisma).catch(() => null);
+  const model = fc ? buildModel(fc.euer, fc.settings, fc.adjustments, fc.faktoren, now) : null;
+  const regel = fc?.ustRegel ?? { modus: "quartal" as const, dfv: false };
+  const liq = model ? ustLiquiditaet({ 2026: model.rows[2026].map((r) => r.Zl), 2027: model.rows[2027].map((r) => r.Zl), 2028: model.rows[2028].map((r) => r.Zl) }, regel) : null;
+  const plan = liq ? zahlplanAb(today, liq, regel, 4) : [];
+  const rowsOfYear = model ? model.rows[id.year as 2026 | 2027 | 2028] : undefined;
+  const monthU = rowsOfYear ? rowsOfYear.slice((id.q - 1) * 3, id.q * 3).map((r) => r.U) : [];
   const key = quarterKey(id);
-  const due = dueDay(id);
-  const proj = projectQuarter(t, today);
+  const due = dueDay(id, regel.dfv);
+  const linear = projectQuarter(t, today);
+  const muster = projectQuarterMuster(t, today, monthU);
+  const proj = muster ?? linear;
+  const soll = sollRuecklage(t.gross);
   const ended = today > to;
   const filedOn = filed[key];
 
@@ -70,7 +84,23 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <FiledButton quarter={key} filed={!!filedOn} />
             </div>
           )}
+          <div className="tax-kz">
+            <div><span>Soll-Rücklage</span> {Math.round(RUECKLAGE_SATZ * 100)} % vom Bruttoumsatz seit Quartalsbeginn <b>{eur(soll)}</b></div>
+            {proj && <div><span>Hochrechnung</span> Zahllast fürs ganze Quartal {muster ? "nach dem Monatsmuster des Forecasts" : "linear nach Tagen"} <b>{eur(proj.zahllast)}</b>{muster && linear && <> · linear {eur(linear.zahllast)}</>} · Soll-Rücklage {proj.zahllast - soll > 0.5 ? "reicht nicht, es fehlen" : "reicht, Puffer"} <b>{eur(Math.abs(proj.zahllast - soll))}</b></div>}
+            <div><span>Frist</span> {quarterLabel(id)}: fällig bis <b>{dmy(due)}</b>{regel.dfv ? " (mit Dauerfristverlängerung)" : " (ohne Dauerfristverlängerung)"}{regel.modus === "monat" ? " · Forecast rechnet mit monatlicher Voranmeldung" : ""} · Einstellung im <Link href="/forecast">Forecast</Link></div>
+          </div>
           <p className="bst-foot">Lexware Office erstellt die Voranmeldung aus deinen Buchungen. LEC ist die Kontrolle daneben und zeigt die Rücklage schon während des Quartals. Weichen die Zahlen ab, fehlt meist ein Beleg auf einer der beiden Seiten.</p>
+        </section>
+
+        <section className="bst-card">
+          <h3>Zahlplan der nächsten Zahlungen</h3>
+          {plan.length === 0 ? <p className="bst-sub">Keine anstehenden Zahlungen im Forecast.</p> : (
+            <div className="tax-scroll"><table className="tax-table">
+              <thead><tr><th>Voranmeldung</th><th>Fällig am</th><th className="num">Geschätzt (Forecast)</th></tr></thead>
+              <tbody>{plan.map((p) => <tr key={p.key}><td>{p.label}</td><td>{dmy(p.due)}</td><td className="num">{eur(p.betrag)}</td></tr>)}</tbody>
+            </table></div>
+          )}
+          <p className="bst-foot">Betrag aus der Zahllast des Forecasts, im Fälligkeitsmonat gebucht. Voranmeldung {regel.modus === "quartal" ? "vierteljährlich" : "monatlich"}, {regel.dfv ? "mit" : "ohne"} Dauerfristverlängerung (Einstellung im Forecast-Reiter).</p>
         </section>
 
         <section className="bst-card">
