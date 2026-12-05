@@ -1190,8 +1190,8 @@
     hudProbe,
     // ARENA-HUD "SPIELERLEBNIS" (28.11.): Lesesonde fuer das HUD des Hosts, s. hudErlebnisStand(). Reine Anzeige.
     hudErlebnis:hudErlebnisStand,
-    // SEITENRAND der Buehnen-Seitenbloecke (05.12.), logische Pixel der 1240er-Leinwand; ohne Argumente nur lesen. Reine Anzeige.
-    seitenRand:(l,r)=>{ if(l!==undefined){ SEITEN_RAND_L=Math.max(0,Math.min(420,Math.round(Number(l)||0))); SEITEN_RAND_R=Math.max(0,Math.min(420,Math.round(Number(r!==undefined?r:l)||0))); } return [SEITEN_RAND_L,SEITEN_RAND_R,W]; },
+    // SEITENRAND der Buehnen-Seitenbloecke (05.12.), logische Pixel der 1240er-Leinwand (Breite je Seite, Unterkante des Kartenstapels je Seite); ohne Argumente nur lesen. Reine Anzeige.
+    seitenRand:(l,r,ul,ur)=>{ if(l!==undefined){ const k=(v,m)=>Math.max(0,Math.min(m,Math.round(Number(v)||0))); SEITEN_RAND_L=k(l,420); SEITEN_RAND_R=k(r!==undefined?r:l,420); SEITEN_UNTEN_L=k(ul,H); SEITEN_UNTEN_R=k(ur!==undefined?ur:ul,H); } return [SEITEN_RAND_L,SEITEN_RAND_R,W,SEITEN_UNTEN_L,SEITEN_UNTEN_R]; },
     hudSystem:(an)=>{ if(an!==undefined){ hudSysAn=!!an; hudSysTick(true); } return {an:hudSysAn,aktiv:!!hudProfil()}; },
     hudKarte:(id)=>{ hudKarteOeffnen(id==null?null:Number(id)); return hudKarteId; },
     // TAKTIK-KARTE, MESS-/QA-SCHNITTSTELLE (s. berechneTaktikAuto/effektiverTaktik/

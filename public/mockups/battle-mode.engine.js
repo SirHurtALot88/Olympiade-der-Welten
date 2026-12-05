@@ -23063,8 +23063,9 @@
   // SEITENRAND (05.12., docs/design/arena-seitenleisten-05-12.md): im Arena-HUD des Hosts liegen die Spielerkarten der App links und rechts
   // ueber der Leinwand. Der Host misst ihre Breite und meldet sie in LOGISCHEN Leinwand-Pixeln (Breite 1240) ueber __arena.seitenRand(l, r);
   // die Buehnen-Zeichner halten ihre Seitenbloecke (Tafeln, Ketten, Balken, Kopf) innerhalb dieses Rands, der Hintergrund bleibt vollflaechig.
+  // SEITEN_UNTEN_L/R = Unterkante des Kartenstapels (logisches y, 8er-Raster): was unter den Karten haengt und nicht nach innen kann, rueckt darunter.
   // 0/0 = kein Rand (Karten aus, Pod, Motor-Seite, Tests). Reine Anzeige: nie in rr(), nie in der Wertung.
-  let SEITEN_RAND_L=0, SEITEN_RAND_R=0;
+  let SEITEN_RAND_L=0, SEITEN_RAND_R=0, SEITEN_UNTEN_L=0, SEITEN_UNTEN_R=0;
   const BUEHNE_ART={
     gewichtheben:{
       // MATRIX: power 28, charisma 23, health 16, determination 12, will 7, speed 6,
@@ -37956,7 +37957,9 @@
     // bei X 331-909 (W/2±platW/2, s. bodenHeben() weiter unten), die Tafel bei X 1094-1226 --
     // keine X-Ueberschneidung, also auch keine Y-Kollision trotz der paar Pixel Ueberlapp.
     const TAFEL_UHR_SHIFT=24;
-    const tafelX=W-146, tafelY=64, tafelW=132, tafelH=98+TAFEL_UHR_SHIFT;
+    // SEITENRAND (05.12.): liegt die Tafel unter dem Kartenstapel der App (rechts), rutscht sie unter dessen Unterkante (Host: __arena.seitenRand).
+    const tafelX=W-146, tafelW=132, tafelH=98+TAFEL_UHR_SHIFT;
+    const tafelY=(SEITEN_RAND_R>0&&tafelX+tafelW>W-SEITEN_RAND_R)?Math.min(H*0.40,Math.max(64,SEITEN_UNTEN_R+4)):64;
     ctx.fillStyle="#0c0d10";ctx.fillRect(tafelX,tafelY,tafelW,tafelH);
     ctx.strokeStyle="#3a3d46";ctx.lineWidth=1;ctx.strokeRect(tafelX,tafelY,tafelW,tafelH);
     // GOLDENER ZIERSTREIFEN oben, wie die goldene Bandenkante bei bodenEis() — dasselbe
@@ -41162,7 +41165,8 @@
     // beginnt bei ~W*0.298. Zehn Pixel Luft, im Playwright-Bild nachgeprueft.
     const br=W*0.205, x0=W*0.085;
     const hoeh=kopfHeff+gruppen.length*zeilH+kastenH+pad;
-    const y0=H*0.50-hoeh/2;
+    // SEITENRAND (05.12.): ragt die Tafel unter den linken Kartenstapel der App, rutscht sie unter dessen Unterkante (Host: __arena.seitenRand).
+    const y0=(SEITEN_RAND_L>x0)?Math.min(H-hoeh-34,Math.max(H*0.50-hoeh/2,SEITEN_UNTEN_L+4)):H*0.50-hoeh/2;
     const rund=(x,y,w,h,r)=>{ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r);
       ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); };
     ctx.globalAlpha=0.88; ctx.fillStyle="#10141c"; rund(x0,y0,br,hoeh,7); ctx.fill();
@@ -41594,7 +41598,7 @@
     // "wer kommt noch"-Symbole) ist die einzig verbliebene, und laut Papier ("kein
     // Vollbild, weil das naechste Paar schon laeuft") ohnehin bewusst in Kauf genommen: ein
     // PIP deckt IMMER etwas ab, hier die am wenigsten wichtige Flaeche.
-    const bw=Math.min(W*0.22,180), bh=H*0.20, bx=W-bw-10, by=H*0.234;
+    const bw=Math.min(W*0.22,180), bh=H*0.20, bx=W-bw-10, by=(SEITEN_RAND_R>10)?Math.max(H*0.234,SEITEN_UNTEN_R+14):H*0.234;
     ctx.save();
     ctx.globalAlpha=einblend;
     ctx.beginPath(); ctx.rect(bx,by,bw,bh); ctx.clip();
@@ -77236,8 +77240,8 @@
     hudProbe,
     // ARENA-HUD "SPIELERLEBNIS" (28.11.): Lesesonde fuer das HUD des Hosts, s. hudErlebnisStand(). Reine Anzeige.
     hudErlebnis:hudErlebnisStand,
-    // SEITENRAND der Buehnen-Seitenbloecke (05.12.), logische Pixel der 1240er-Leinwand; ohne Argumente nur lesen. Reine Anzeige.
-    seitenRand:(l,r)=>{ if(l!==undefined){ SEITEN_RAND_L=Math.max(0,Math.min(420,Math.round(Number(l)||0))); SEITEN_RAND_R=Math.max(0,Math.min(420,Math.round(Number(r!==undefined?r:l)||0))); } return [SEITEN_RAND_L,SEITEN_RAND_R]; },
+    // SEITENRAND der Buehnen-Seitenbloecke (05.12.), logische Pixel der 1240er-Leinwand (Breite je Seite, Unterkante des Kartenstapels je Seite); ohne Argumente nur lesen. Reine Anzeige.
+    seitenRand:(l,r,ul,ur)=>{ if(l!==undefined){ const k=(v,m)=>Math.max(0,Math.min(m,Math.round(Number(v)||0))); SEITEN_RAND_L=k(l,420); SEITEN_RAND_R=k(r!==undefined?r:l,420); SEITEN_UNTEN_L=k(ul,H); SEITEN_UNTEN_R=k(ur!==undefined?ur:ul,H); } return [SEITEN_RAND_L,SEITEN_RAND_R,W,SEITEN_UNTEN_L,SEITEN_UNTEN_R]; },
     hudSystem:(an)=>{ if(an!==undefined){ hudSysAn=!!an; hudSysTick(true); } return {an:hudSysAn,aktiv:!!hudProfil()}; },
     hudKarte:(id)=>{ hudKarteOeffnen(id==null?null:Number(id)); return hudKarteId; },
     // TAKTIK-KARTE, MESS-/QA-SCHNITTSTELLE (s. berechneTaktikAuto/effektiverTaktik/

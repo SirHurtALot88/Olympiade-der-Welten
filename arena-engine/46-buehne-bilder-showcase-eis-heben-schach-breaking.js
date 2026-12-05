@@ -1106,7 +1106,8 @@
     // beginnt bei ~W*0.298. Zehn Pixel Luft, im Playwright-Bild nachgeprueft.
     const br=W*0.205, x0=W*0.085;
     const hoeh=kopfHeff+gruppen.length*zeilH+kastenH+pad;
-    const y0=H*0.50-hoeh/2;
+    // SEITENRAND (05.12.): ragt die Tafel unter den linken Kartenstapel der App, rutscht sie unter dessen Unterkante (Host: __arena.seitenRand).
+    const y0=(SEITEN_RAND_L>x0)?Math.min(H-hoeh-34,Math.max(H*0.50-hoeh/2,SEITEN_UNTEN_L+4)):H*0.50-hoeh/2;
     const rund=(x,y,w,h,r)=>{ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r);
       ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); };
     ctx.globalAlpha=0.88; ctx.fillStyle="#10141c"; rund(x0,y0,br,hoeh,7); ctx.fill();
@@ -1538,7 +1539,7 @@
     // "wer kommt noch"-Symbole) ist die einzig verbliebene, und laut Papier ("kein
     // Vollbild, weil das naechste Paar schon laeuft") ohnehin bewusst in Kauf genommen: ein
     // PIP deckt IMMER etwas ab, hier die am wenigsten wichtige Flaeche.
-    const bw=Math.min(W*0.22,180), bh=H*0.20, bx=W-bw-10, by=H*0.234;
+    const bw=Math.min(W*0.22,180), bh=H*0.20, bx=W-bw-10, by=(SEITEN_RAND_R>10)?Math.max(H*0.234,SEITEN_UNTEN_R+14):H*0.234;
     ctx.save();
     ctx.globalAlpha=einblend;
     ctx.beginPath(); ctx.rect(bx,by,bw,bh); ctx.clip();
