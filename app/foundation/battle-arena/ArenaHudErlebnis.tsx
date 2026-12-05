@@ -38,7 +38,7 @@ import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
 import { spielzeitAnkerVariante } from "@/lib/resolve/spielzeit-regel";
-import { dauerAnkerVariante, dauerWertFaktorFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
+import { dauerAnkerVariante, dauerWertFaktorFuer, tdmSerieFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { berechneDuellErgebnisE1 } from "@/lib/resolve/ergebnis-skala";
 import { hockeyRegelFuer } from "@/lib/resolve/hockey-modus";
 import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
@@ -612,7 +612,7 @@ export default function ArenaHudErlebnis({
     }
     // Stand und Ergebnis
     const zahlen = stand.seiten ?? parseStand(stand.stand);
-    const mass = hudWertungsMass(disc, stand.wertungsModus ?? modus, playerCount, istPod, stand.hockeyModus ?? (regel === "shootout" ? "shootout" : null), stand.basketballFormat ?? stand.gewichthebenFormat ?? stand.footballFormat ?? (regel === "goalline" ? "goalline" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : null));
+    const mass = hudWertungsMass(disc, stand.wertungsModus ?? modus, playerCount, istPod, stand.hockeyModus ?? (regel === "shootout" ? "shootout" : null), stand.basketballFormat ?? stand.gewichthebenFormat ?? stand.footballFormat ?? (regel === "goalline" ? "goalline" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : null), tdmSerieFuer(gameState, disc, matchdayId));
     let e1: [number, number] | null = null;
     if (zahlen && !istPod) {
       const [a, b] = zahlen;

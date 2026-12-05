@@ -14,6 +14,7 @@
  */
 import type { DisciplineResultRecord, GameState } from "@/lib/data/olyDataTypes";
 import { PLATZIERUNG_GOLD_BIS_PLATZ, RUHM_JE_PUNKT } from "@/lib/ausruestung/ausruestung-katalog";
+import { ruhmVerlaufText } from "@/lib/ausruestung/ausruestung-verlauf";
 import { leseTeam, mitVerlauf, schreibeTeam, sichereAusruestung } from "@/lib/ausruestung/ausruestung-lager";
 
 /** Ruhm eines Ergebnis-Datensatzes (Duellpunkte, nie negativ, auf ganze Punkte gerundet). */
@@ -71,7 +72,7 @@ export function bucheRuhmFuerSpieltag(gameState: GameState, matchdayResultId: st
       if (ruhm === 0 && holz === 0) continue;
       let team = leseTeam(aktuell, teamId);
       team = { ...team, ruhm: team.ruhm + ruhm, gutscheine: { ...team.gutscheine, holz: team.gutscheine.holz + holz } };
-      team = mitVerlauf(team, spieltage, `Spieltag ${mr.matchdayId}: +${ruhm} Ruhm${holz ? ", Holztruhe für den ersten Sieg" : ""}`, istMensch(aktuell, teamId));
+      team = mitVerlauf(team, spieltage, ruhmVerlaufText(aktuell.season?.matchdayIds, mr.matchdayId, ruhm, holz === 1), istMensch(aktuell, teamId));
       aktuell = schreibeTeam(aktuell, teamId, team);
     }
   }

@@ -229,3 +229,15 @@ export function dauerAnkerVariante(
 ): "serie" | undefined {
   return d === "tdm" && dauerWirksam(gameState, d, matchdayId) ? "serie" : undefined;
 }
+
+/**
+ * Spielt dieser Spieltag die TDM-Serie (Best of 3)? Fuer die Texte (`wertungsModusAnzeige`): `undefined` bei jeder anderen Disziplin,
+ * sonst dieselbe Antwort, die die Buchung (`dauerAnkerVariante`/`dauerWirksam`) gibt. Regel alt/neu = ein Einzelgefecht.
+ */
+export function tdmSerieFuer(
+  gameState: Parameters<typeof dauerWirksam>[0],
+  d: string | null | undefined,
+  matchdayId?: string | null,
+): boolean | undefined {
+  return d === "tdm" ? dauerAnkerVariante(gameState, d, matchdayId) === "serie" : undefined;
+}

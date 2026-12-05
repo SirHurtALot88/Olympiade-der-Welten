@@ -1,6 +1,7 @@
 "use client";
 
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
+import { tdmSerieFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { wertungsModusAnzeige, wertungsModusFuer } from "@/lib/resolve/wertungs-modus";
 import { geltendeFarbregel, kartenEffekt, kartenEffektText } from "@/lib/lineups/formkarten-wirkung";
 import type { FormMoralRegeln } from "@/lib/morale/form-moral-regeln";
@@ -2251,7 +2252,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     const gs = props.embeddedGameState ?? context?.gameState ?? null;
     if (!gs) return null;
     const fuer = (d: { disciplineId?: string | null; requiredPlayers?: number | null } | null | undefined) =>
-      d?.disciplineId ? wertungsModusAnzeige(d.disciplineId, wertungsModusFuer(gs, d.disciplineId, params.matchdayId), d.requiredPlayers ?? null) : null;
+      d?.disciplineId ? wertungsModusAnzeige(d.disciplineId, wertungsModusFuer(gs, d.disciplineId, params.matchdayId), d.requiredPlayers ?? null, tdmSerieFuer(gs, d.disciplineId, params.matchdayId)) : null;
     const d1 = fuer(context?.matchdayContract?.discipline1);
     const d2 = fuer(context?.matchdayContract?.discipline2);
     return d1 || d2 ? { d1, d2 } : null;
