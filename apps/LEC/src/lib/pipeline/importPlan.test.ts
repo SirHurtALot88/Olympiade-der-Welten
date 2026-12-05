@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { buildImportPlan } from "./importPlan";
 import type { BillbeeImportResult, BillbeeRow } from "../importers/billbee";
 import type { EbayImportResult, EbayRow } from "../importers/ebay";
@@ -6,6 +6,17 @@ import { normalizeArticleName } from "../parsing/name";
 import { extractSetCode } from "../parsing/setCode";
 import { DEFAULT_COST_SETTINGS } from "../pricing/costSettings";
 import { totalFixedYearly, registeredRateBelowThreshold } from "../pricing/costEngine";
+import { REGEL_UST, ustAnteil } from "../tax/regime";
+
+// Die Steuer-Regel des Imports folgt dem Importdatum (umsatzsteuerAm(new Date())). Die aelteren Tests rechnen im Kleinunternehmer-Modell
+// und duerfen nicht von der Uhr abhaengen, darum steht die Uhr fest auf 2026 (nur Date, keine Timer).
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-05T12:00:00Z"));
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 function billbeeRow(nameRaw: string, overrides: Partial<BillbeeRow> = {}): BillbeeRow {
   const { normalized, packQty } = normalizeArticleName(nameRaw);
@@ -247,5 +258,54 @@ describe("Gebuehren-Rueckfall fuer Artikel ohne eBay-Report", () => {
     const b = billbeeRow("Yu-Gi-Oh! BBB-DE002 Unbekannt Ultra Rare NM", { qty: 1, revenue: 10, ek: 3 });
     const plan = buildImportPlan([billbeeResult("365", [b])], null, DEFAULT_COST_SETTINGS);
     expect(plan.saleWindows[0].ebayFeeTotal).toBeGreaterThan(1);
+  });
+});
+
+describe("buildImportPlan: Steuer-Regel nach Importdatum", () => {
+  const name = "Yu-Gi-Oh! TST-DE900 Steuerkarte";
+  const build = (umsatzsteuer: typeof REGEL_UST | null | undefined, extra: Parameters<typeof buildImportPlan>[3] = {}) =>
+    buildImportPlan(
+      [billbeeResult("365", [billbeeRow(name, { qty: 10, revenue: 100, ek: 40 })])],
+      null,
+      DEFAULT_COST_SETTINGS,
+      { knownFeePerUnit: new Map([[normalizeArticleName(name).normalized, 2.38]]), umsatzsteuer, ...extra }
+    ).saleWindows[0];
+
+  it("Kleinunternehmer (null): DB I = Umsatz - EK, Gebuehr brutto wie bisher", () => {
+    const w = build(null);
+    expect(w.dbI).toBeCloseTo(60, 8);
+    expect(w.ebayFeeTotal).toBeCloseTo(23.8, 8);
+  });
+
+  it("Regelbesteuerung: Umsatz nach USt, EK ohne Vorsteuer, bekannte Gebuehr durch 1,19, Verpackung netto", () => {
+    const klein = build(null);
+    const regel = build(REGEL_UST);
+    const A = ustAnteil(REGEL_UST);
+    expect(regel.dbI).toBeCloseTo(100 - 100 * A - 40 * (1 - 0.5 * A), 8);
+    expect(regel.ebayFeeTotal).toBeCloseTo(23.8 / 1.19, 8);
+    // variable Nebenkosten: nur die Verpackung wird netto (Porto bleibt)
+    expect(regel.shippingCost).toBeLessThan(klein.shippingCost);
+    expect(klein.shippingCost - regel.shippingCost).toBeCloseTo(10 * 0.053 * (1 - 1 / 1.19), 8);
+    // Fixkosten je Stueck netto
+    expect(regel.fixedCostShare).toBeLessThan(klein.fixedCostShare);
+    expect(regel.dbII).toBeCloseTo(regel.dbI - regel.ebayFeeTotal - regel.shippingCost, 8);
+    // gespeicherter Umsatz und EK bleiben die Billbee-Werte
+    expect(regel.revenue).toBe(100);
+    expect(regel.ek).toBe(40);
+  });
+
+  it("ohne Option gilt der Importtag: heute (vor 2027) Kleinunternehmer, ab 2027 Regelbesteuerung", () => {
+    // Standard folgt umsatzsteuerAm(new Date()); die Regel selbst steht in tax/regime.test.ts
+    vi.setSystemTime(new Date("2026-12-31T22:30:00Z")); // 31.12.2026 23:30 Berlin
+    expect(build(undefined).dbII).toBeCloseTo(build(null).dbII, 10);
+    vi.setSystemTime(new Date("2026-12-31T23:10:00Z")); // 01.01.2027 00:10 Berlin
+    expect(build(undefined).dbII).toBeCloseTo(build(REGEL_UST).dbII, 10);
+    expect(build(undefined).dbII).not.toBeCloseTo(build(null).dbII, 3);
+    vi.setSystemTime(new Date("2026-12-05T12:00:00Z"));
+  });
+
+  it("die Regel kommt aus dem Importdatum, nicht aus costSettings.umsatzsteuer", () => {
+    const w = buildImportPlan([billbeeResult("365", [billbeeRow(name, { qty: 10, revenue: 100, ek: 40 })])], null, { ...DEFAULT_COST_SETTINGS, umsatzsteuer: REGEL_UST }, { umsatzsteuer: null }).saleWindows[0];
+    expect(w.dbI).toBeCloseTo(60, 8);
   });
 });

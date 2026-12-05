@@ -647,7 +647,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
           )}
         </Group>
 
-        <Group id="ergebnis" title="Ergebnis" defaultOpen={false} info="Heute: gerechnet mit heutigem VK und aktuellem EK. Historisch: Schnitt der tatsächlichen Verkäufe.">
+        <Group id="ergebnis" title="Ergebnis" defaultOpen={false} info="Heute: gerechnet mit heutigem VK und aktuellem EK. Historisch: Schnitt der tatsächlichen Verkäufe. Ab 2027 netto: nach 19 % Umsatzsteuer, Gebühren ohne Vorsteuer, Einkauf zur Hälfte mit Vorsteuer.">
           <table className="bd-dt-t">
             <tbody>
               <tr className="bd-dt-sub"><td colSpan={2}>heute</td></tr>

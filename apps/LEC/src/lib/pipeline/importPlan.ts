@@ -1,8 +1,9 @@
 import type { BillbeeImportResult, BillbeeRow } from "../importers/billbee";
 import type { EbayImportResult } from "../importers/ebay";
 import { matchBillbeeToEbay, type AliasMap } from "../matching/engine";
-import { computeEbayFees, computeHk, computeShopVolume, fixedCostPerUnit, type ItemKind, type ShopVolume } from "../pricing/costEngine";
-import type { CostSettingsValues } from "../pricing/costSettings";
+import { computeEbayFees, computeHk, computeShopVolume, ekNetto, fixedCostPerUnit, type ItemKind, type ShopVolume } from "../pricing/costEngine";
+import { withUmsatzsteuer, type CostSettingsValues } from "../pricing/costSettings";
+import { umsatzsteuerAm, ustAnteil, type Umsatzsteuer } from "../tax/regime";
 import type { SaleWindowKey } from "../parsing/date";
 
 /**
@@ -94,14 +95,25 @@ export interface BuildImportPlanOptions {
    * Lauf keinen eBay-Report mitbringt (z. B. Billbee-API), damit DB II die Gebuehren nicht verliert.
    */
   knownFeePerUnit?: Map<string, number>;
+  /**
+   * Steuer-Regel dieses Laufs. Standard: nach dem IMPORTDATUM (`umsatzsteuerAm(new Date())`), also ab den Importen im Januar 2027
+   * Regelbesteuerung. Dann sind DB I/II netto: Umsatz nach USt, EK ohne Vorsteuer, eBay-Gebuehr (die echte Gebuehr aus dem Report ist
+   * brutto) durch 1,19, Verpackung netto. `null` = Kleinunternehmer wie bisher (der Wert in `costSettings.umsatzsteuer` wird ignoriert).
+   */
+  umsatzsteuer?: Umsatzsteuer | null;
 }
 
 export function buildImportPlan(
   rawBillbeeResults: BillbeeImportResult[],
   ebayResult: EbayImportResult | null,
-  costSettings: CostSettingsValues,
+  costSettingsIn: CostSettingsValues,
   options: BuildImportPlanOptions = {}
 ): ImportPlan {
+  // Regel nach Importdatum (nicht nach den uebergebenen Kostensaetzen): ab Januar 2027 rechnen DB I/II netto.
+  const u = options.umsatzsteuer !== undefined ? options.umsatzsteuer : umsatzsteuerAm(new Date());
+  const costSettings = withUmsatzsteuer(costSettingsIn, u);
+  // Echte Gebuehren aus dem eBay-Report sind brutto (inkl. USt auf Gebuehren, Kleinunternehmer): bei Regel netto.
+  const feeNetto = (fee: number) => (u ? fee / (1 + costSettings.ebayCommissionVat) : fee);
   const defaultPurchaseQty = options.defaultPurchaseQty ?? 3;
   const aliases = options.aliases ?? new Map<string, string>();
 
@@ -215,7 +227,8 @@ export function buildImportPlan(
     const b = bandOf(unitPrice);
     if (bandRev[b] >= 300) return (bandFee[b] / bandRev[b]) * unitPrice; // genug Vergleichsumsatz im Preisband
     if (totalRate !== null) return totalRate * unitPrice;
-    return computeEbayFees(unitPrice, costSettings.adFeeRateGood, costSettings).total;
+    // Formel-Rueckfall rechnet mit Regel schon netto (computeEbayFees), die bandFee/totalRate-Zweige oben sind brutto und werden unten netto gemacht.
+    return computeEbayFees(unitPrice, costSettings.adFeeRateGood, withUmsatzsteuer(costSettings, null)).total;
   };
 
   // 3. Fenster-Snapshots inkl. DB I / DB II serverseitig neu berechnen.
@@ -225,7 +238,8 @@ export function buildImportPlan(
       if (!row.isCard) continue; // Privatverkaeufe fliessen nicht in die Karten-Analytics ein.
 
       const knownFee = feeFor(row.nameNormalized);
-      const feePerUnit = knownFee > 0 ? knownFee : row.qty > 0 && row.revenue > 0 ? estimateFee(row.revenue / row.qty) : 0;
+      const feePerUnitGross = knownFee > 0 ? knownFee : row.qty > 0 && row.revenue > 0 ? estimateFee(row.revenue / row.qty) : 0;
+      const feePerUnit = feeNetto(feePerUnitGross);
       const ebayFeeTotal = feePerUnit * row.qty;
 
       const kind: ItemKind = row.packQty > 1 ? "pack" : "single";
@@ -250,7 +264,8 @@ export function buildImportPlan(
       const variableCostPerUnit = hk.total - hk.ek - hk.fixedCostShare;
       const shippingCost = variableCostPerUnit * row.qty;
 
-      const dbI = row.revenue - row.ek;
+      // Mit Regel: Umsatz nach USt (19/119), EK ohne Vorsteuer auf den Rechnungsanteil (Billbee-EK ist brutto).
+      const dbI = u ? row.revenue - row.revenue * ustAnteil(u) - ekNetto(row.ek, costSettings) : row.revenue - row.ek;
       const dbII = dbI - ebayFeeTotal - shippingCost;
 
       saleWindows.push({

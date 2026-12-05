@@ -5,7 +5,8 @@ import { buildDashboardViewModel, type ArticleAggregate, type DashboardViewModel
 import { marketValueOf, type LatestQuote } from "./marketComparison";
 import { weightedMonthlyPace } from "./pace";
 import { orderStats } from "./orderStats";
-import { LIVE_COST_SETTINGS, type CostSettingsValues } from "../pricing/costSettings";
+import { LIVE_COST_SETTINGS, withUmsatzsteuer, type CostSettingsValues } from "../pricing/costSettings";
+import { PREISKALKULATION_UST } from "../tax/regime";
 
 export interface ArticleAggregatesResult {
   aggregates: ArticleAggregate[];
@@ -278,7 +279,9 @@ export async function loadArticleAggregates(
 
   // Artikel je Bestellung aus den echten Billbee-Verkaeufen (365 Tage); ersetzt den Standardwert, sobald genug Bestellungen vorliegen.
   const measured = orderStats(recentSales.filter((s) => s.soldAt >= new Date(nowForPace.getTime() - 365 * 86_400_000)));
-  const effectiveSettings: CostSettingsValues = measured.itemsPerOrder ? { ...costSettings, itemsPerOrder: measured.itemsPerOrder } : costSettings;
+  const measuredSettings: CostSettingsValues = measured.itemsPerOrder ? { ...costSettings, itemsPerOrder: measured.itemsPerOrder } : costSettings;
+  // Artikel-Sicht ist vorausschauend: Preise, die jetzt gesetzt werden, gelten fuer Verkaeufe ab 2027 -> Regelbesteuerung (tax/regime.ts).
+  const effectiveSettings = withUmsatzsteuer(measuredSettings, PREISKALKULATION_UST);
   return { aggregates: opts.includeHidden ? aggregates : aggregates.filter((a) => !a.hidden), allAggregates: aggregates, costSettings: effectiveSettings };
 }
 
@@ -293,9 +296,12 @@ export async function saveCostSettings(
 ): Promise<CostSettingsValues & { id: string; version: number; active: boolean; createdAt: Date }> {
   const maxVersion = await prisma.costSettings.aggregate({ _max: { version: true } });
   const nextVersion = (maxVersion._max.version ?? 0) + 1;
+  // `umsatzsteuer` ist eine Laufzeit-Regel, kein Prisma-Feld: nie in die Datenbank schreiben.
+  const { umsatzsteuer: _umsatzsteuer, ...stored } = values;
+  void _umsatzsteuer;
 
   await prisma.costSettings.updateMany({ where: { active: true }, data: { active: false } });
-  return prisma.costSettings.create({ data: { ...values, version: nextVersion, active: true } });
+  return prisma.costSettings.create({ data: { ...stored, version: nextVersion, active: true } });
 }
 
 export interface ImportBatchInfo {

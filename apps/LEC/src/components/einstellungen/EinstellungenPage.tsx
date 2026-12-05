@@ -36,7 +36,7 @@ interface Group {
 }
 
 /** Nur die Zahlenfelder der Kostensaetze (die Anzeige hier rechnet mit Zahlen, nicht mit dem Schalter volumeBasedCosts). */
-type NumKey = { [K in keyof CostSettingsValues]: CostSettingsValues[K] extends number ? K : never }[keyof CostSettingsValues];
+type NumKey = { [K in keyof CostSettingsValues]-?: CostSettingsValues[K] extends number ? K : never }[keyof CostSettingsValues];
 
 const eur = (v: number) => `${formatEuroCents(v)} €`;
 

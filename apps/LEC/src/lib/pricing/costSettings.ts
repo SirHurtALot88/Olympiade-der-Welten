@@ -1,3 +1,5 @@
+import type { Umsatzsteuer } from "../tax/regime";
+
 /**
  * Konfigurierbare Kostensaetze fuer die VK-Kalkulation (KONZEPT.md Abschnitt 7.3),
  * Default-Werte aus `VK Preis Kalkulator`, korrigiert gegen Chris' bestaetigte
@@ -14,7 +16,8 @@
  *   Steuerberatung 16, Zinsen 24, Raumkosten 919 — Raumkosten bucht Chris erst zum Jahresende)
  * - EUeR 2025: 1.994 Rechnungen, 24.181,19 EUR Umsatz; 2026 bis Q3: 1.277 Rechnungen, 18.158,31 EUR
  * - 100 Einschreiben-Marken auf ca. 1.703 Bestellungen/Jahr = 5,9 % der Sendungen
- * - Kleinunternehmer (§19 UStG): Brutto-Modell ist korrekt, KEINE Umsatzsteuer-Logik.
+ * - Steuer: bis 31.12.2026 Kleinunternehmer (§19 UStG), Brutto-Modell. Ab 01.01.2027 Regelbesteuerung (19 % USt, Vorsteuer):
+ *   dann rechnet die Engine netto, sobald `umsatzsteuer` gesetzt ist (siehe `src/lib/tax/regime.ts`).
  */
 export interface CostSettingsValues {
   /** Einkaufs-Bestellporto bei < 5 Stk. Rechnungswert, wird NICHT direkt je Stueck angesetzt (siehe buyShippingShareFactor). */
@@ -78,6 +81,12 @@ export interface CostSettingsValues {
   packagingYearly: number;
   /** Einkaufsbestellungen pro Jahr (Lexoffice-Belege hochgerechnet); Porto je Bestellung steht in buyShippingUnderFive. */
   buyOrdersPerYear: number;
+  /**
+   * Steuerliche Regel der Rechnung. NICHT gespeichert (kein Prisma-Feld, `saveCostSettings` laesst es weg), sondern je Aufruf gesetzt.
+   * null/undefined = Kleinunternehmer-Modell wie bisher (alles brutto); gesetzt = Regelbesteuerung (Gebuehren und Selbstkosten netto,
+   * Umsatzsteuer als eigener Posten, Marge auf den Nettoumsatz).
+   */
+  umsatzsteuer?: Umsatzsteuer | null;
 }
 
 export const DEFAULT_COST_SETTINGS: CostSettingsValues = {
@@ -117,3 +126,8 @@ export const DEFAULT_COST_SETTINGS: CostSettingsValues = {
  * (feste Stueckwerte), damit die Engine-Tests den Rueckfall weiter pruefen.
  */
 export const LIVE_COST_SETTINGS: CostSettingsValues = { ...DEFAULT_COST_SETTINGS, volumeBasedCosts: true };
+
+/** Kopie der Kostensaetze mit gesetzter (oder, mit null, entfernter) Umsatzsteuer-Regel. */
+export function withUmsatzsteuer(settings: CostSettingsValues, u: Umsatzsteuer | null): CostSettingsValues {
+  return { ...settings, umsatzsteuer: u };
+}
