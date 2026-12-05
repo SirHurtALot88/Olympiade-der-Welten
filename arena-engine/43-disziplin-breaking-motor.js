@@ -597,10 +597,12 @@
     ctx.fillStyle=schleier; ctx.fillRect(-ox,-oy,W,H);
     ctx.fillStyle="rgba(0,0,0,.30)"; ctx.beginPath(); ctx.ellipse(px(620),px(328),px(330),px(22),0,0,6.2832); ctx.fill();
     // ---- Kopf: Lebensbalken links/rechts, Stand in der Mitte ----
-    const kopfY=px(70), kopfH=px(52), rand=px(8), mitteW=px(150), luecke=px(8), seitenW=(px(1240)-2*rand-mitteW-2*luecke)/2;
+    const kopfY=px(70), kopfH=px(52), rand=px(8), mitteW=px(150), luecke=px(8);
+    // SEITENRAND (05.12.): die Spielerkarten der App liegen links/rechts ueber der Leinwand (Host misst sie, __arena.seitenRand); Kopf und Bank bleiben zwischen ihnen.
+    const rl=rand+SEITEN_RAND_L, rr=rand+SEITEN_RAND_R, seitenW=(px(1240)-rl-rr-mitteW-2*luecke)/2, mcx=rl+seitenW+luecke+mitteW/2;
     for(let t=0;t<2;t++){
       const u=u0[t]; if(!u)continue;
-      const x=t===0?rand:px(1240)-rand-seitenW, rolle=(sn&&sn.peiniger===t)?"PEINIGT":(sn&&sn.ertrager===t)?"HÄLT AUS":"BEREIT";
+      const x=t===0?rl:px(1240)-rr-seitenW, rolle=(sn&&sn.peiniger===t)?"PEINIGT":(sn&&sn.ertrager===t)?"HÄLT AUS":"BEREIT";
       ttFlaeche(x,kopfY,seitenW,kopfH,"rgba(244,230,196,.34)");
       ctx.fillStyle=farbe[t]; ctx.fillRect(t===0?x:x+seitenW-px(5),kopfY,px(5),kopfH);
       const kl=ttKlasse.get(u)||"#9aa7ba", wf=(r&&sn&&sn.peiniger===t)?TT_WAFFEN_FARBE[r.waffe]:"#9aa7ba";
@@ -621,24 +623,24 @@
         ttText("Einsatz "+sn.ein[t],t===0?x+seitenW-px(30):x+px(30)+px(60),kopfY+px(28),px(10),"#9aa7ba",t===0?"right":"left");
       }
     }
-    const mx=px(1240)/2-mitteW/2;
+    const mx=mcx-mitteW/2;
     ttFlaeche(mx,kopfY,mitteW,kopfH,"rgba(244,230,196,.34)");
     const gebrochen=[0,1].map(s=>(gauntletReihen[1-s]||[]).filter(u=>gauntletRausJetzt(u)).length);
-    ttText((ttRundenN>1?"RUNDE "+((r&&r.runde||0)+1)+" · ":"")+"GANG "+(r?r.gang:1)+" · UMLAUF "+(r?r.umlauf:1),px(1240)/2,kopfY+px(13),px(11),"#f0c35a","center");
-    ttText(String(gebrochen[0]),px(1240)/2-px(32),kopfY+px(41),px(30),farbe[0],"center");
-    ttText(":",px(1240)/2,kopfY+px(38),px(20),"#66738a","center");
-    ttText(String(gebrochen[1]),px(1240)/2+px(32),kopfY+px(41),px(30),farbe[1],"center");
-    ttText("GEBROCHEN",px(1240)/2,kopfY+px(50),px(10),"#9aa7ba","center");
+    ttText((ttRundenN>1?"RUNDE "+((r&&r.runde||0)+1)+" · ":"")+"GANG "+(r?r.gang:1)+" · UMLAUF "+(r?r.umlauf:1),mcx,kopfY+px(13),px(11),"#f0c35a","center");
+    ttText(String(gebrochen[0]),mcx-px(32),kopfY+px(41),px(30),farbe[0],"center");
+    ttText(":",mcx,kopfY+px(38),px(20),"#66738a","center");
+    ttText(String(gebrochen[1]),mcx+px(32),kopfY+px(41),px(30),farbe[1],"center");
+    ttText("GEBROCHEN",mcx,kopfY+px(50),px(10),"#9aa7ba","center");
     // ---- Bank: fuenf Karten je Team ----
     const bankY=kopfY+kopfH+px(5), kW=(seitenW-px(4*5))/5, kH=px(32);
     for(let t=0;t<2;t++){
       const reihe=gauntletReihen[t]||[], aktiv=u0[t];
       reihe.filter(u=>u!==aktiv).forEach((u,i)=>{
-        const x=t===0?rand+i*(kW+px(5)):px(1240)-rand-(i+1)*kW-i*px(5), tot=ttGezeigt&&ttHpJetzt(u)<=0;
+        const x=t===0?rl+i*(kW+px(5)):px(1240)-rr-(i+1)*kW-i*px(5), tot=ttGezeigt&&ttHpJetzt(u)<=0;
         ctx.globalAlpha=tot?0.45:1;
         ttFlaeche(x,bankY,kW,kH);
         ctx.fillStyle=ttKlasse.get(u)||"#9aa7ba"; ctx.fillRect(x,bankY,px(3),kH);
-        ttText(u.n.length>13?u.n.slice(0,12)+"…":u.n,x+px(8),bankY+px(12),px(12),"#f4e6c4","left");
+        const maxZ=Math.max(5,Math.min(13,Math.floor((kW-px(10))/(px(12)*0.5)))); ttText(u.n.length>maxZ?u.n.slice(0,maxZ-1)+"…":u.n,x+px(8),bankY+px(12),px(12),"#f4e6c4","left");
         const war=u.aktuell>=0&&u.runden.slice(0,u.aktuell+1).some(q=>(q.runde||0)===gauntletAnzeigeRunde), erholt=ttErhJetzt(u)>0&&ttHpJetzt(u)<u.hpMax;
         const txt=tot?"GEBROCHEN":erholt?"erholt sich":war?"war dran":"wartet";
         ttText(txt,x+px(8),bankY+px(22),px(10),tot?"#66738a":erholt?"#62d394":"#9aa7ba","left");

@@ -3536,7 +3536,7 @@
       // Zeilen zu stauchen. NOCH EINMAL UM 12PX (Q1, Konzeptrunde K4 14.10., s.u.) fuer die
       // ANGRIFF/HALT-Zeile.
       const bw=Math.min(190,W*0.20), bh=art.gauntlet?98:64;
-      const bx=links?12:W-12-bw, by=cy-bh/2-18;
+      const bx=links?12+SEITEN_RAND_L:W-12-SEITEN_RAND_R-bw, by=cy-bh/2-18;
       ctx.fillStyle="rgba(10,6,14,.78)"; ctx.fillRect(bx,by,bw,bh);
       ctx.fillStyle=farbeVon(u); ctx.fillRect(bx,by,3,bh);
       ctx.strokeStyle=rolle==="ertraegt"?"rgba(242,215,90,.55)":"rgba(255,90,74,.5)";
@@ -3653,7 +3653,7 @@
         const reihe=gauntletReihen[side]||[];
         const slotW=26,slotH=16,gap=3;
         const gesamtB=reihe.length*slotW+Math.max(0,reihe.length-1)*gap;
-        const x0=linksbuendig?16:W-16-gesamtB, y0=topY+13;
+        const x0=linksbuendig?16+SEITEN_RAND_L:W-16-SEITEN_RAND_R-gesamtB, y0=topY+13;
         reihe.forEach((u,i)=>{
           const sx=x0+i*(slotW+gap);
           const gebrochen=u.aktuell>=0&&gauntletRausJetzt(u);
@@ -3693,8 +3693,8 @@
       zeichneKette(0,true);
       zeichneKette(1,false);
       ctx.font="700 7.5px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.textBaseline="alphabetic";
-      if(stehenderTxt[0]){ ctx.fillStyle="#eef3fa"; ctx.textAlign="left"; ctx.fillText(stehenderTxt[0],16,topY+42); }
-      if(stehenderTxt[1]){ ctx.fillStyle="#eef3fa"; ctx.textAlign="right"; ctx.fillText(stehenderTxt[1],W-16,topY+42); }
+      if(stehenderTxt[0]){ ctx.fillStyle="#eef3fa"; ctx.textAlign="left"; ctx.fillText(stehenderTxt[0],16+SEITEN_RAND_L,topY+42); }
+      if(stehenderTxt[1]){ ctx.fillStyle="#eef3fa"; ctx.textAlign="right"; ctx.fillText(stehenderTxt[1],W-16-SEITEN_RAND_R,topY+42); }
       // MITTIG: Kampf-Nummer und Ueberlebensstand -- "Kampf 5", "noch 4:2 im Ring", die Zahl,
       // die beim Kachinuki die Tafel traegt (Doku B1). VOKABULAR-FIX (30.09.,
       // docs/design/f1-broadcast-audit-runde-2-30-09.md Prio-2-Punkt-11): Breaking ist
@@ -3730,7 +3730,7 @@
         const vizRoh=u.vizHpAnzeige!=null?u.vizHpAnzeige:gauntletHpJetzt(u);
         const vizFrac=hpMax>0?Math.max(0,Math.min(1,vizRoh/hpMax)):0;
         const grossFrac=Math.max(trueFrac,vizFrac);
-        const bx0=linksbuendig?16:W-16-balkenB;
+        const bx0=linksbuendig?16+SEITEN_RAND_L:W-16-SEITEN_RAND_R-balkenB;
         ctx.fillStyle="rgba(10,6,14,.72)"; ctx.fillRect(bx0,balkenY,balkenB,balkenH);
         const fuellen=(frac,farbe)=>{
           const bw=balkenB*frac; if(bw<=0)return;
@@ -3754,7 +3754,7 @@
         const seite=paar.ertraeger.side;
         const basisSchaden=ertragerZugFolter.ereignis===art.erfolgWort?GAUNTLET_SCHADEN_ERFOLG:GAUNTLET_SCHADEN_FAIL;
         const hart=ertragerZugFolter.schaden>basisSchaden*1.08;
-        const bx0=seite===0?16:W-16-balkenB;
+        const bx0=seite===0?16+SEITEN_RAND_L:W-16-SEITEN_RAND_R-balkenB;
         ctx.font=(hart?"800 11px":"700 9px")+" 'RaniraSeason',Georgia,'Times New Roman',serif";
         ctx.fillStyle=hart?"#ff5a4a":"#eef3fa";
         ctx.textAlign=seite===0?"left":"right"; ctx.textBaseline="alphabetic";

@@ -62,7 +62,7 @@ import { nebelStufeFuer } from "@/lib/training/trainings-vorlieben-sicht";
 
 export type ArenaHudKaderSpieler = { n: string; id: string };
 
-type Fenster = { __arena?: { hudErlebnis?: () => HudMotorStand } };
+type Fenster = { __arena?: { hudErlebnis?: () => HudMotorStand; seitenRand?: (l?: number, r?: number) => number[] } };
 
 type SpielerModell = {
   key: string;
@@ -302,6 +302,27 @@ export default function ArenaHudErlebnis({
         if (wurzel.style.getPropertyValue("--hud-unten-px") !== `${unten}px`) wurzel.style.setProperty("--hud-unten-px", `${unten}px`);
         const rechts = Math.max(0, Math.round(frame.getBoundingClientRect().right - cv.getBoundingClientRect().right));
         if (wurzel.style.getPropertyValue("--hud-rechts-px") !== `${rechts}px`) wurzel.style.setProperty("--hud-rechts-px", `${rechts}px`);
+      }
+      // SEITENRAND (05.12.): liegen die Spielerkarten ueber der Leinwand, haelt die Buehnen-Anzeige der Engine (Seitentafeln, Ketten, Kopf)
+      // diese Breite frei. Gemessen in logischen Leinwand-Pixeln; 0/0 bei ausgeblendeten Karten, im Pod oder ohne Leinwand.
+      if (a?.seitenRand) {
+        let l = 0;
+        let r = 0;
+        const kartenAn = wurzel.hasAttribute("data-hud-karten") && !wurzel.hasAttribute("data-hud-karten-aus");
+        const kl = kartenAn ? overlay!.querySelector<HTMLElement>(".kol.l") : null;
+        const kr = kartenAn ? overlay!.querySelector<HTMLElement>(".kol.r") : null;
+        if (cv && kl && kr) {
+          const cb = cv.getBoundingClientRect();
+          const logB = a.seitenRand()[2] || 1240;
+          if (cb.width > 0) {
+            const kb = kl.getBoundingClientRect();
+            const rb = kr.getBoundingClientRect();
+            l = Math.max(0, Math.round(((kb.right - cb.left) / cb.width) * logB + 6));
+            r = Math.max(0, Math.round(((cb.right - rb.left) / cb.width) * logB + 6));
+          }
+        }
+        const alt = a.seitenRand();
+        if (alt[0] !== l || alt[1] !== r) a.seitenRand(l, r);
       }
       // Platz der Bedienleiste unten rechts: die Top-3-Leiste links daneben endet davor (mit Knopf „Spieler“ und „Finale in
       // Echtzeit“ ist die Leiste bei 1920 breiter als die Luft zwischen beiden).
