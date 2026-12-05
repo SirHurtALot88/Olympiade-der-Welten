@@ -1,7 +1,7 @@
 {
   "_hinweis": "Sollwerte des Wertungs-Fingerabdrucks (node scripts/pruefe-wertung-fingerabdruck.mjs --node). Absichtlich neu schreiben mit --soll-schreiben und im PR die geaenderten Zeilen nennen.",
   "gesamt": {
-    "hash": "126b919516b6",
+    "hash": "5ead8b38384c",
     "eintraege": 93
   },
   "schutzsummen": {
@@ -101,6 +101,14 @@
       "hash": "ebaad59f0229",
       "eintraege": 3
     },
+    "DAUER-NEU": {
+      "hash": "73f23fb9e64f",
+      "eintraege": 9
+    },
+    "BREAKING-GAUNTLET-NEU2": {
+      "hash": "910f1b54f9aa",
+      "eintraege": 3
+    },
     "DAUER-ALT": {
       "hash": "b387ed1c799b",
       "eintraege": 30
@@ -142,18 +150,18 @@
     "spiele eiskunstlauf 1": "8745b09d1313",
     "spiele eiskunstlauf 7": "0a0cc63867eb",
     "spiele eiskunstlauf 42": "7785cbf3e2be",
-    "spiele breaking 1": "618a78380a90",
-    "spiele breaking 7": "9fcfb85a5f9a",
-    "spiele breaking 42": "ae3a91006f01",
+    "spiele breaking 1": "90207a2a62cf",
+    "spiele breaking 7": "0a6bad2a1bc2",
+    "spiele breaking 42": "07bee019fed3",
     "spiele wettessen 1": "9cf66f7366fd",
     "spiele wettessen 7": "8344daaceef7",
     "spiele wettessen 42": "db13d366f6f3",
     "spiele speed-schach 1": "bf9c00ad725e",
     "spiele speed-schach 7": "5f415c4de406",
     "spiele speed-schach 42": "90f65e87e7c9",
-    "spiele i-spy 1": "1bc2c9096773",
-    "spiele i-spy 7": "2eda83dcc23c",
-    "spiele i-spy 42": "a9caf1fa6ad7",
+    "spiele i-spy 1": "b936c3e16cbc",
+    "spiele i-spy 7": "f6899bfa5e7e",
+    "spiele i-spy 42": "0acaf2fe3e90",
     "spiele tennis 1": "6cf295124c3d",
     "spiele tennis 7": "055a4510b7d7",
     "spiele tennis 42": "68f91d0cc2f1",
@@ -202,9 +210,9 @@
     "spieleBuehneHeben gewichtheben 1": "c960e1629f5f",
     "spieleBuehneHeben gewichtheben 7": "1bad69dc4e7b",
     "spieleBuehneHeben gewichtheben 42": "73f100c343af",
-    "spieleBuehneGauntlet breaking 1": "65abaf6eb16d",
-    "spieleBuehneGauntlet breaking 7": "690023b8a354",
-    "spieleBuehneGauntlet breaking 42": "f27b0c7c420d",
+    "spieleBuehneGauntlet breaking 1": "54d24d0c2463",
+    "spieleBuehneGauntlet breaking 7": "57751b1b0b4e",
+    "spieleBuehneGauntlet breaking 42": "bebeeeb0374b",
     "spieleBahn time-trial 1": "994f2adfd3a1",
     "spieleBahn time-trial 7": "3ce15d3bd187",
     "spieleBahn time-trial 42": "4d8f1fde9067",
@@ -368,6 +376,18 @@
     "spiele climbing/route-kurz 1": "310b216c1cc8",
     "spiele climbing/route-kurz 7": "727f3c3d16ef",
     "spiele climbing/route-kurz 42": "8f7923e36b5e",
+    "spiele breaking/dauer-neu 1": "618a78380a90",
+    "spiele breaking/dauer-neu 7": "9fcfb85a5f9a",
+    "spiele breaking/dauer-neu 42": "ae3a91006f01",
+    "spieleBuehneGauntlet breaking/dauer-neu 1": "65abaf6eb16d",
+    "spieleBuehneGauntlet breaking/dauer-neu 7": "690023b8a354",
+    "spieleBuehneGauntlet breaking/dauer-neu 42": "f27b0c7c420d",
+    "spiele i-spy/dauer-neu 1": "1bc2c9096773",
+    "spiele i-spy/dauer-neu 7": "2eda83dcc23c",
+    "spiele i-spy/dauer-neu 42": "a9caf1fa6ad7",
+    "spiele breaking/gauntlet-neu2 1": "db0f1fa1e319",
+    "spiele breaking/gauntlet-neu2 7": "8f6ecd38b9cf",
+    "spiele breaking/gauntlet-neu2 42": "1187713b0985",
     "spiele showcase/dauer-alt 1": "d084cfe92e44",
     "spiele showcase/dauer-alt 7": "63675eb06a68",
     "spiele showcase/dauer-alt 42": "6db82fdc80a7",

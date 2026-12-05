@@ -179,6 +179,7 @@ gewertet nach gewonnenen Gefechten, bei Gleichstand K.o.-Bilanz; `seiten` der Bu
 Der Stempel `seasonState.dauerRegel` kennt jetzt `alt` / `neu` (Stand 30.11., TDM ein Gefecht) / `neu2` (plus TDM-Serie); ein gültiger Stempel `neu` bleibt bis zum nächsten Saisonwechsel, neue Saisons und neue Spiele bekommen `neu2`.
 Weitere Disziplinen derselben Stufe tragen sich in `DAUER_NEU2_DISZIPLINEN` ein (`lib/resolve/dauer-nach-kadergroesse.ts`); Rückweg `OLY_DAUER_REGEL=neu` (neue Saisons ohne TDM-Serie) / `alt` / `aus-sofort`, Messhebel
 `window.__arena.dauerBloecke("alt"|"neu"|"neu2")` und `tdmSerie(true|false)`. **Mini-DM ist OFFEN** (Rundenshow k=6 71 s; Rundenlänge ≤ 12 Takte, ein Takt ~1 s; ohne Zeitlupe nicht auf 4 Minuten zu bringen, Vorschlag in Abschnitt 8 der Doku).
+**Dauer Breaking und I-Spy (01.12., Chris 30.11., `docs/design/dauer-breaking-ispy-01-12.md`), ebenfalls Stufe `neu2`:** I-Spy zwei Hallen zu je 22 Zügen (k=6 264 s), Breaking Tag-Team zwei Kämpfe mit +20 % Schaden in Runde 2 (250 s), Gauntlet zwei Ketten (236 s); rho 0,848 / 0,927 / 0,879, Pp unter 25. `neu2` heißt seit dem Merge mit main: TDM-Serie plus Breaking plus I-Spy, eine Stufe, kein `neu3` (Stand 05.12.: kein Spielstand im Abbild trägt einen `dauerRegel`-Stempel, es trifft also keine laufende Saison). Fingerabdruck: GESAMT `126b919516b6` -> `5ead8b38384c`, bewegt sich NUR `spiele breaking`, `spieleBuehneGauntlet breaking`, `spiele i-spy` (je 1|7|42); der Stand davor steht als `DAUER-NEU 73f23fb9e64f` (9 Zeilen `.../dauer-neu`), der neue Gauntlet als `BREAKING-GAUNTLET-NEU2 910f1b54f9aa`, beide AUSSERHALB von GESAMT. Rückweg `OLY_DAUER_REGEL=neu` (neue Saisons ohne TDM-Serie, Breaking, I-Spy) bzw. `alt`.
 
 ## Breaking ist Folter, nicht Breakdance — nicht mehr nachfragen
 
@@ -224,7 +225,7 @@ Schalter nur auf dem Server (compose + `deploy/hetzner/.env`), Stempel im Spiels
 | EIN-MASS-ALT | `OLY_WERTUNG_EIN_MASS=alt` | `seasonState.wertungEinMass` |
 | WERTUNGSMODUS-ANDERS / WERTUNGSMODUS-HEUTE | `OLY_WERTUNGSMODUS=aus` | `seasonState.wertungsModi` |
 | TDM-GEFECHT, TDM-GEFECHT-ALT, MINI-DM-FFA, MINI-DM-FFA-ALT | `OLY_KAMPF_REGEL=alt` | `seasonState.kampfRegel` |
-| TDM-EINZEL, DAUER-ALT | `OLY_DAUER_REGEL=neu` bzw. `alt` | `seasonState.dauerRegel` |
+| TDM-EINZEL, DAUER-NEU, BREAKING-GAUNTLET-NEU2, DAUER-ALT | `OLY_DAUER_REGEL=neu` bzw. `alt` | `seasonState.dauerRegel` |
 | ZEITFAHREN-STRECKE-ALT | `OLY_ZEITFAHREN_STRECKE=alt` | `seasonState.zeitfahrenStrecke` |
 | TAKESHI-KURS-ALT / TAKESHI-KURS-LANG | `OLY_TAKESHI_KURS=alt` bzw. `=lang` | `seasonState.takeshiKurs` |
 | BUEHNE-INHALT-ALT | `OLY_SHOWCASE_FORMAT=alt`, `OLY_WETTESSEN_FORMAT=alt`, `OLY_SPEED_SCHACH_FORMAT=alt` | `seasonState.showcaseFormat` / `wettessenFormat` / `speedSchachFormat` |
