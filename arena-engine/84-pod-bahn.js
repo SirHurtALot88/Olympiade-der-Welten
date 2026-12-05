@@ -451,7 +451,7 @@
   // (Feldspiel-Rezept plus KOERPER der Hockey-Rollen). Der mittlere Wertgewinn je +plus auf einem Sub-Skill ist sein mechanisches
   // Gewicht; zusammen mit dem Rezept ergibt das die Attributanteile, ohne fuer jede Rezeptfassung neu zu messen (lineare Naeherung).
   // `vor` (05.12., Hockey kuerzer): Hebung vor der Zweikampf-Schaerfe (wirkt wie eine Attribut-Hebung); ohne ihn wie bisher.
-  function subskillEinflussVon(dId,n,plus,saatVersatz,vor){
+  function subskillEinflussVon(dId,n,plus,saatVersatz,vor,nurSkills){
     const M=MOTOREN[dId];
     if(!M||!istFeldspiel(dId))return {disziplin:dId,fehler:"nur Feldspiel",reihen:[]};
     const hoehe=plus||15, versatz=saatVersatz||0;
@@ -474,7 +474,7 @@
       M.bau(1337);
       const namen=M.namen();
       const grund=durchlauf(null,null);
-      const skills=[...Object.keys(FELDSPIEL_ART[dId].rezept||{}),...(dId==="hockey"?["KOERPER"]:[])];
+      const skills=[...Object.keys(FELDSPIEL_ART[dId].rezept||{}),...(dId==="hockey"?["KOERPER"]:[])].filter(sk=>!nurSkills||nurSkills.indexOf(sk)>=0);
       const reihen=skills.map(sk=>{ let summe=0; for(const wer of namen)summe+=(durchlauf(wer,sk)[wer]-grund[wer]);
         return {skill:sk,gewinn:+(summe/namen.length).toFixed(4)}; });
       return {disziplin:dId,laeufe:n,anhebung:hoehe,saatVersatz:versatz,reihen,
@@ -516,7 +516,8 @@
     M.bau(1337);
     const namen=M.namen();
     const grund=durchlauf(null,null);
-    const roh=EINFLUSS_ATTR.map(at=>{
+    // `opt.attribute` (05.12., nur Vorfilter): nur diese Attribute heben (gepaarte Saaten wie der volle Lauf); ohne die Option alle.
+    const roh=EINFLUSS_ATTR.filter(at=>!eo.attribute||eo.attribute.indexOf(at)>=0).map(at=>{
       let summe=0;
       for(const wer of namen)summe+=(durchlauf(wer,at)[wer]-grund[wer]);
       return {attribut:at, gewinn:+(summe/namen.length).toFixed(3)};

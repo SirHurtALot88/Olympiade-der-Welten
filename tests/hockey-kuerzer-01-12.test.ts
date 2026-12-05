@@ -78,7 +78,14 @@ describe("Hockey kuerzer: Motor", () => {
     A.spiele("hockey", 1);
     expect(A.spielzeitStand().hockeyDauer).toBe(40);
     expect(SPIELZEIT_KONSTANTE.kurz.hockeyDauer).toBe(40);
-    expect(A.spielzeitStand().regel.hk?.schaerfe).toBe(2);
+    const hk = A.spielzeitStand().regel.hk as unknown as {
+      schaerfe: number; nur: string[]; twWahlGuete: boolean; twGueteEig: boolean; twEig: { ref: number; je: Record<string, [number, number]> };
+    };
+    expect(hk.schaerfe).toBe(2.5);
+    expect(hk.nur).toContain("TECHNIK");
+    // Stetige Torwart-Basis (05.12.): eine Gerade je Feldspielerzahl 2..5, steigend in der Eignung; Wahl nach der Torwart-Guete.
+    for (const f of ["2", "3", "4", "5"]) expect(hk.twEig.je[f][1]).toBeGreaterThan(0);
+    expect(hk.twWahlGuete && hk.twGueteEig).toBe(true);
     A.spielzeit("alt");
     A.spiele("hockey", 1);
     expect(A.spielzeitStand().hockeyDauer).toBe(80);
