@@ -61,6 +61,12 @@ beliebte neue, bald erscheinende und meistgewünschte Steam-Spiele sowie die öf
 Profil-Dokument `steamId`); Daten aus Steam-Suche, `IStoreBrowseService/GetItems` und `IWishlistService/GetWishlist`,
 ohne Schlüssel, 6 Stunden im Speicher zwischengespeichert.
 
+**Key-Preise:** `GET /api/ranking/keypreis?name=<Steam-Name>&voll=1` (`src/lib/ranking/keypreis.ts`) fragt die
+Katalog-Schnittstelle von KeyForSteam/Allkeyshop (bestes Key-Angebot, Gutschein, Tiefstpreis) und mit `voll=1` die
+Produktseite (schema.org-Angebote: Loaded, Steam, Instant Gaming). loaded.com selbst blockt Abrufe. Nur auf Anforderung,
+12 Stunden im Speicher; im Spiel-Report automatisch, in Empfehlungen und Forecast per Knopf. Ergebnis steht am Spiel als
+`keypreis`.
+
 **Link für Claude:** Im Reiter „Dein Profil“ erzeugt Chris einen geheimen Link
 (`/api/ranking/claude?t=…`, Schlüssel in `meta/zugang`, Verwaltung über `/api/ranking/zugang` hinter dem Login).
 Der Pfad ist in der Middleware öffentlich und nur durch den Schlüssel geschützt. Über den Link kann Claude lesen

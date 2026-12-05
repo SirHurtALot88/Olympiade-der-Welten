@@ -196,6 +196,7 @@ td .tags .tag,.card>.tags .tag{white-space:normal}
 .log div{padding:6px 0;border-top:1px solid var(--line);font-size:12.5px}
 .log div:first-child{border-top:0}
 .pos{color:var(--green)} .neg{color:var(--red)} .mut{color:var(--mut)}
+.keyp{color:var(--ink);text-decoration:none;white-space:nowrap}.keyp:hover{color:var(--gold)}
 svg text{fill:var(--mut);font-size:11px}
 svg text.lbl{fill:var(--ink);font-size:11.5px}
 #tip{position:fixed;pointer-events:none;background:#05070b;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;font-size:12.5px;display:none;z-index:50;max-width:260px}
@@ -732,7 +733,7 @@ function renderDetail(){const ord=compute();if(!state.game||!game(state.game))st
         ${s.steamTags&&s.steamTags.length?`<div class="tags" style="margin-top:10px">${s.steamTags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>`:''}
         ${p!=null&&nrev(s)>=20&&p<D.profil.fit.steamSchwelle?`<p class="note" style="margin:10px 0 0"><b>Unter ${D.profil.fit.steamSchwelle} % auf Steam.</b> Als Empfehlung würdest du das nicht ernst nehmen.</p>`:''}
         ${s.reviewBasis==='en'?'<p class="small" style="margin:8px 0 0">Für neuere Spiele zählt Steam hier nur die englischen Reviews.</p>':''}`
-        :`<p class="sub" style="margin:0">Nicht auf Steam${g.plattform?` (${esc(g.plattform)})`:''}. Trag oben unter „Bearbeiten“ einen Steam-Link ein, dann ergänze ich die Zahlen.</p>`}</div>
+        :`<p class="sub" style="margin:0">Nicht auf Steam${g.plattform?` (${esc(g.plattform)})`:''}. Trag oben unter „Bearbeiten“ einen Steam-Link ein, dann ergänze ich die Zahlen.</p>`}</div>${SERVER&&g.steam?keyKarte(g):''}
       <div class="card mt"><h2>Passt zu Chris: ${f.v}</h2><div class="tags">${f.plus.map(x=>`<span class="tag" style="border-color:var(--green);color:var(--green)">+${x.gewicht} ${esc(x.name)}</span>`).join('')}${f.minus.map(x=>`<span class="tag" style="border-color:var(--red);color:var(--red)">−${x.gewicht} ${esc(x.name)}</span>`).join('')}${f.steamWarn?`<span class="tag" style="border-color:var(--red);color:var(--red)">−${D.profil.fit.steamAbzug} Steam unter ${D.profil.fit.steamSchwelle} %</span>`:''}${!f.plus.length&&!f.minus.length&&!f.steamWarn?'<span class="small">Kein Profil-Merkmal trifft zu.</span>':''}</div></div>
       ${g.serie?`<div class="card mt"><h2>Serie: ${esc(g.serie.name)}</h2><p class="sub">Eine Zeile pro Serie, gewertet wird die aktuellste Version.</p><dl class="kv"><dt>Aktuell</dt><dd>${esc(g.serie.version)}</dd>${(g.serie.historie||[]).map(h=>`<dt>Vorher</dt><dd>${esc(h.version)}${h.hinweis?' · '+esc(h.hinweis):''}</dd>`).join('')}</dl></div>`:''}
       ${k&&k.modus?`<div class="card mt"><h2>Koop mit ${CFG.meta.koopPartner}</h2>${k.modus==='online'?`<dl class="kv"><dt>Koop-Wertung</dt><dd>${ks.prov?'~':''}${f1(ks.v)}</dd><dt>Koop-Fun</dt><dd>${k.fun??'offen'}</dd><dt>Koop-Design</dt><dd>${k.design??'offen'}</dd></dl><p class="small" style="margin:8px 0 0">${esc(k.notiz||'')} <a href="#" data-act="tab" data-v="koop">Zum Koop-Ranking</a></p>`:`<p class="sub" style="margin:0">${esc(k.notiz||'Nur lokaler Koop.')} Zählt nicht, weil nur Online-Koop gewertet wird.</p>`}</div>`:''}
@@ -886,10 +887,11 @@ function renderEmpf(){compute();const F=state.empf;
     <div><h2>Empfehlungen aus deiner Liste</h2><div class="small">Sortiert nach „Passt zu Chris“: ${D.profil.fit.basis} Grundpunkte plus Vorlieben minus Dealbreaker, Steam unter ${D.profil.fit.steamSchwelle} % kostet ${D.profil.fit.steamAbzug}. Wähl Genre, Merkmale oder Steam-Tags, die dir gerade wichtig sind.</div>
     <div class="chips" style="margin-top:8px">${fchip('empf','fset','quelle','offen','Noch nicht gespielt',F.quelle==='offen','Spiele ohne Fun-Wert')}${fchip('empf','fset','quelle','alle','Alle Spiele',F.quelle==='alle')}</div></div></div>
   <div class="card mt">${filterLeiste('empf',basis)}</div>
-  <div class="scroll mt"><table><thead><tr><th></th>${th('name','Spiel')}${th('fit','Passt','','Passt zu Chris, 0 bis 100')}${th('steam','Steam','n','Anteil positiver Steam-Reviews')}${F.mk.length+F.tags.length?th('treffer','Treffer','c','Wie viele deiner gewählten Merkmale und Tags passen'):''}<th>Warum</th></tr></thead><tbody>
+  ${SERVER?keyLeiste():''}
+  <div class="scroll mt"><table><thead><tr><th></th>${th('name','Spiel')}${th('fit','Passt','','Passt zu Chris, 0 bis 100')}${th('steam','Steam','n','Anteil positiver Steam-Reviews')}${F.mk.length+F.tags.length?th('treffer','Treffer','c','Wie viele deiner gewählten Merkmale und Tags passen'):''}${SERVER?`<th class="n"${tipAttr('Bestes Key-Angebot laut KeyForSteam, verglichen mit dem Steam-Preis')}>Key</th>`:''}<th>Warum</th></tr></thead><tbody>
   ${list.slice(0,F.n).map(g=>{const p=pct(g.steam);return `<tr class="row" data-act="open" data-id="${esc(g.id)}" tabindex="0"><td class="cv">${coverHtml(g,false)}</td><td>${nameLink(g)}<div class="small">${esc(CFG.genres[g.genre].name)} · ${esc(subName(g))}${prov(g)?'':` · Gesamt ${f1(total(g))}`}</div>${tagZeile(g,F)}</td>
-    <td>${fitCell(g)}</td><td class="n">${p!=null?f0(p)+' %':'–'}<div class="small">${g.steam?fi(nrev(g.steam)):''}</div></td>${F.mk.length+F.tags.length?`<td class="c">${treffer(g,F)}</td>`:''}<td><div class="tags">${warumHtml(g,F)}</div></td></tr>`;}).join('')||'<tr><td colspan="6" class="small">Kein Spiel passt zu dieser Auswahl.</td></tr>'}
-  </tbody></table></div>${mehrKnopf('empf',F.n,list.length)}`;}
+    <td>${fitCell(g)}</td><td class="n">${p!=null?f0(p)+' %':'–'}<div class="small">${g.steam?fi(nrev(g.steam)):''}</div></td>${F.mk.length+F.tags.length?`<td class="c">${treffer(g,F)}</td>`:''}${SERVER?`<td class="n">${keyZelle(g)}</td>`:''}<td><div class="tags">${warumHtml(g,F)}</div></td></tr>`;}).join('')||'<tr><td colspan="6" class="small">Kein Spiel passt zu dieser Auswahl.</td></tr>'}
+  </tbody></table></div>${mehrKnopf('empf',F.n,list.length)}`;state.sichtbar=list.slice(0,F.n);}
 
 /* ---------- Game Forecast ---------- */
 function fcObj(s){const o={id:'fc-'+s.appid,name:s.name,tags:s.tags,steam:{appid:s.appid,positiv:s.positiv,negativ:s.negativ,bild:s.bild,steamTags:s.tags},fc:s};o.merkmale=merkmaleAusTags(s.tags);o.genre=genreAusTags(s.tags);return o;}
@@ -924,13 +926,14 @@ function renderForecast(){compute();const F=state.fc;
     <div class="chips" style="margin-top:6px">${fchip('fc','fbool','wunsch','1','★ Nur meine Wishlist',F.wunsch,W.status==='ok'?'Nur Spiele von deiner Steam-Wishlist':'Erst unten dein Steam-Profil eintragen')}${fchip('fc','fbool','koop','1',`Online-Koop mit ${esc(CFG.meta.koopPartner)}`,F.koop,'Steam-Kategorie Online-Koop')}${fchip('fc','fbool','ohneListe','1','Ohne Spiele aus meinem Ranking',F.ohneListe)}</div>
     ${W.status==='ok'?'':steamBox}</div></div>
   <div class="card mt">${filterLeiste('fc',basis)}</div>
-  <div class="scroll mt"><table><thead><tr><th></th>${th('name','Spiel')}${th('datum','Release','','Kommende zuerst nach Datum, Erschienene nach Neuheit')}${th('fit','Passt','','Passt zu Chris, 0 bis 100, aus Steam-Tags')}${th('steam','Steam','n')}${F.wunsch?th('wunsch','Auf Wishlist seit','n'):''}<th>Warum</th><th></th></tr></thead><tbody>
+  ${keyLeiste()}
+  <div class="scroll mt"><table><thead><tr><th></th>${th('name','Spiel')}${th('datum','Release','','Kommende zuerst nach Datum, Erschienene nach Neuheit')}${th('fit','Passt','','Passt zu Chris, 0 bis 100, aus Steam-Tags')}${th('steam','Steam','n')}${F.wunsch?th('wunsch','Auf Wishlist seit','n'):''}<th class="n"${tipAttr('Bestes Key-Angebot laut KeyForSteam, verglichen mit dem Steam-Preis')}>Key</th><th>Warum</th><th></th></tr></thead><tbody>
   ${list.slice(0,F.n).map(o=>{const s=o.fc,p=pct(o.steam),g=inListe.get(s.appid);return `<tr><td class="cv">${coverHtml(o,false)}</td>
     <td>${nameLink(o)}<div class="small">${esc(CFG.genres[o.genre].name)} · ${esc(subName(o))}${s.preis?` · ${esc(s.preis)}${s.rabatt?` (−${s.rabatt} %)`:''}`:''}</div><div class="tags">${s.quellen.includes('wunsch')?'<span class="tag" style="border-color:var(--gold);color:var(--gold)">★ Wishlist</span>':''}${s.koop==='online'?'<span class="tag" style="border-color:var(--violet);color:var(--violet)">Online-Koop</span>':''}${s.earlyAccess?'<span class="tag warn">Early Access</span>':''}</div>${tagZeile(o,F)}${s.kurz?`<div class="small" style="max-width:520px;margin-top:4px">${esc(s.kurz)}</div>`:''}</td>
     <td class="n" style="white-space:nowrap"><b>${esc(relText(s))}</b><div class="small">${esc(relAbstand(s))}</div></td><td>${fitCell(o)}</td><td class="n">${p!=null&&nrev(o.steam)?f0(p)+' %':'–'}<div class="small">${nrev(o.steam)?fi(nrev(o.steam)):'noch keine'}</div></td>
-    ${F.wunsch?`<td class="n small">${s.wunschSeit?new Date(s.wunschSeit*1000).toLocaleDateString('de-DE'):'–'}</td>`:''}<td><div class="tags">${warumHtml(o,F)}</div></td>
+    ${F.wunsch?`<td class="n small">${s.wunschSeit?new Date(s.wunschSeit*1000).toLocaleDateString('de-DE'):'–'}</td>`:''}<td class="n">${s.kommend&&!s.preis?'<span class="small">noch kein Preis</span>':keyZelle(o)}</td><td><div class="tags">${warumHtml(o,F)}</div></td>
     <td>${g?`<button class="btn sm" data-act="open" data-id="${esc(g.id)}"${tipAttr('Steht schon in deinem Ranking, öffnet den Report')}>✓ In deiner Liste</button>`:`<button class="btn sm gold" data-act="fcadd" data-v="${s.appid}"${tipAttr('Legt das Spiel in deinem Ranking an und merkt es für einen Scout-Report von Claude vor')}>+ Auf meine Liste</button>`}</td></tr>`;}).join('')||'<tr><td colspan="8" class="small">Kein Spiel passt zu dieser Auswahl.</td></tr>'}
-  </tbody></table></div>${mehrKnopf('fc',F.n,list.length)}`;}
+  </tbody></table></div>${mehrKnopf('fc',F.n,list.length)}`;state.sichtbar=list.slice(0,F.n).filter(o=>!(o.fc.kommend&&!o.fc.preis));}
 async function fcAufListe(appid){const o=(state.fcObjs||[]).find(x=>x.fc.appid===appid);if(!o)return;const s=o.fc;
   if(D.spiele.some(g=>g.steam&&Number(g.steam.appid)===appid&&!g.archiv)){toast(`<b>${esc(s.name)}</b> steht schon in deiner Liste.`);return;}
   let id=slug(s.name);while(game(id))id=slug(s.name)+'-'+Math.random().toString(36).slice(2,6);
@@ -941,6 +944,47 @@ async function fcAufListe(appid){const o=(state.fcObjs||[]).find(x=>x.fc.appid==
     forecast:{release:s.release,genauigkeit:s.genauigkeit,kommend:s.kommend}};
   if(!READONLY&&DB){try{setSave('speichert …');await withRetry(()=>DB.doc('spiele/'+id).set(g));setSave('gespeichert');}catch(e){toast('Speichern fehlgeschlagen: '+esc(e&&e.message||e));return;}}
   D.spiele.push(g);toast(`<b>${esc(s.name)}</b> steht jetzt in deinem Ranking und ist für Claude vorgemerkt.`);render();}
+
+/* ============================ KEY-PREISE ============================ */
+/* Chris 05.12.: aktuelle Key-Preise von KeyForSteam, Loaded als Benchmark zum Steam-Preis. Nur auf Anforderung, kostenlos. */
+const preisZahl=x=>{if(x==null)return null;if(typeof x==='number')return x;const m=String(x).replace(/\./g,'').replace(',','.').match(/\d+(\.\d+)?/);return m?Number(m[0]):null;};
+const eur=x=>x==null?'–':Number(x).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const keyName=o=>(o.steam&&o.steam.name)||o.name;
+state.keys=state.keys||{};
+function keyVon(o){const c=state.keys[keyName(o)];if(c)return c;return o.keypreis?{key:o.keypreis}:null;}
+async function keyHolen(o,voll){const n=keyName(o);const c=state.keys[n];if(c&&(c.laedt||(c.key&&(!voll||c.voll))))return;
+  state.keys[n]={laedt:true};
+  try{const r=await fetch('/api/ranking/keypreis?name='+encodeURIComponent(n)+(voll?'&voll=1':''),{credentials:'same-origin'});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
+    state.keys[n]={key:j.key,voll};
+    if(o.id&&game(o.id)&&j.key&&!READONLY&&DB){const k=j.key;const kp={gefunden:k.gefunden,name:k.name,unsicher:k.unsicher,link:k.link,bester:k.bester,tiefst:k.tiefst,loaded:k.loaded,steam:k.steam,stand:k.stand};
+      const g=game(o.id);const alt=g.keypreis;g.keypreis=voll||!alt?kp:Object.assign({},alt,{bester:kp.bester,tiefst:kp.tiefst,stand:kp.stand});persist(o.id,{keypreis:g.keypreis});}}
+  catch(e){state.keys[n]={fehler:String(e&&e.message||e)};}}
+function steamPreisVon(o){return preisZahl(o.fc?o.fc.preis:(o.steam&&o.steam.preis));}
+function keyZelle(o){const c=keyVon(o);if(!SERVER)return '–';
+  if(!c)return `<button class="btn sm" data-act="keyeins" data-id="${esc(o.id)}"${tipAttr('Bestes Key-Angebot bei KeyForSteam abrufen')}>Key-Preis</button>`;
+  if(c.laedt)return '<span class="small">lädt …</span>';if(c.fehler)return `<span class="small"${tipAttr(c.fehler)}>nicht erreichbar</span>`;
+  const k=c.key;if(!k.gefunden||!k.bester)return '<span class="small">kein Key</span>';
+  const sp=steamPreisVon(o),d=sp&&sp>0?Math.round((1-k.bester.preis/sp)*100):null;
+  return `<a href="${esc(k.link)}" target="_blank" rel="noopener" class="keyp"${tipAttr(`${k.bester.haendler}${k.bester.gutschein?' · Gutschein '+k.bester.gutschein:''}${k.tiefst?` · Tiefstpreis ${eur(k.tiefst.preis)} (${k.tiefst.haendler}, ${new Date(k.tiefst.datum).toLocaleDateString('de-DE')})`:''}${k.unsicher?` · Zuordnung unsicher: ${k.name}`:''}`)}><b>${eur(k.bester.preis)}</b>${k.unsicher?' ?':''}</a><div class="small" style="white-space:nowrap">${d!=null&&d>0?`<span class="pos">−${d} %</span> zu Steam`:d!=null&&d<=0?'nicht günstiger':esc(k.bester.haendler)}</div>`;}
+function keyLeiste(){return `<div class="acts mt"><button class="btn sm" data-act="keyliste" ${state.keyLauf?'disabled':''}${tipAttr('Holt für die angezeigten Spiele (höchstens 40) das beste Key-Angebot von KeyForSteam. Dauert pro Spiel ein, zwei Sekunden.')}>${state.keyLauf?'Hole Key-Preise …':'Key-Preise für diese Liste holen'}</button><span class="small">Quelle KeyForSteam · Loaded und alle Angebote im Spiel-Report</span></div>`;}
+async function keysFuerListe(objs){const offen=objs.filter(o=>!keyVon(o)).slice(0,40);if(!offen.length){toast('Für alle angezeigten Spiele sind Key-Preise schon da.');return;}
+  state.keyLauf=true;render();for(const o of offen){await keyHolen(o,false);render();}state.keyLauf=false;render();toast(`${offen.length} Key-Preise geholt`);}
+function keyKarte(g){const lauf=state.keys[keyName(g)];
+  if(!lauf){state.keys[keyName(g)]={laedt:true};setTimeout(()=>{delete state.keys[keyName(g)];keyHolen(g,true).then(()=>{if(state.tab==='detail'&&state.game===g.id)render();});},0);}
+  const c=lauf&&!lauf.laedt?lauf:(g.keypreis?{key:g.keypreis,voll:true,alt:true}:lauf||{laedt:true});
+  const k=c&&c.key;const sp=steamPreisVon(g);
+  const zeile=(l,v,extra='')=>`<dt>${l}</dt><dd>${v}${extra}</dd>`;
+  const vgl=x=>x!=null&&sp?` <span class="small">${x<sp?`<span class="pos">−${Math.round((1-x/sp)*100)} %</span>`:'nicht günstiger'} zu Steam</span>`:'';
+  let inhalt;
+  if(!c||c.laedt)inhalt='<p class="sub" style="margin:0">Frage KeyForSteam …</p>';
+  else if(c.fehler)inhalt=`<p class="note" style="margin:0">KeyForSteam war nicht erreichbar: ${esc(c.fehler)}</p>`;
+  else if(!k.gefunden)inhalt='<p class="sub" style="margin:0">Bei KeyForSteam nicht gefunden.</p>';
+  else inhalt=`<dl class="kv">${zeile('Steam-Preis',esc(g.steam&&g.steam.preis||'–'))}${zeile('Bester Key',k.bester?`<b>${eur(k.bester.preis)}</b> bei ${esc(k.bester.haendler)}`:'–',k.bester?vgl(k.bester.preis):'')}
+    ${k.bester&&k.bester.gutschein?zeile('Gutschein',`<code>${esc(k.bester.gutschein)}</code>`):''}${zeile('Loaded',k.loaded!=null?eur(k.loaded):(c.voll?'kein Angebot':'–'),vgl(k.loaded))}
+    ${k.tiefst?zeile('Tiefstpreis bisher',`${eur(k.tiefst.preis)} <span class="small">(${esc(k.tiefst.haendler)}, ${new Date(k.tiefst.datum).toLocaleDateString('de-DE')})</span>`):''}${zeile('Stand',new Date(k.stand).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}))}</dl>
+    ${k.unsicher?`<p class="note" style="margin:8px 0 0">Zuordnung unsicher: KeyForSteam führt das Spiel als „${esc(k.name)}“.</p>`:''}
+    <p class="small" style="margin:8px 0 0"><a href="${esc(k.link)}" target="_blank" rel="noopener">Alle ${k.angebote||''} Angebote bei KeyForSteam ↗</a> · Keyshops verkaufen oft Keys aus anderen Regionen, Gutscheine und Gebühren prüfen.</p>`;
+  return `<div class="card mt"><h2${tipAttr('Aktueller Preis bei Keyshops laut KeyForSteam, Loaded als Benchmark, verglichen mit dem Steam-Preis')}>Key-Preise</h2>${inhalt}</div>`;}
 
 /* ============================ KOOP ============================ */
 function renderKoop(){compute();const w=CFG.modell.koop.gewichte;const on=aktiv().filter(g=>g.koop&&g.koop.modus==='online').map(g=>({g,s:koopScore(g)}));
@@ -1109,6 +1153,8 @@ document.addEventListener('click',e=>{const a0=e.target.closest('a[href^="https:
   else if(a==='fcneu')fcLaden(true);
   else if(a==='fcsteam'){const i=$('#fcSteam');D.profil.steamId=i?i.value.trim():'';persistProfil();state.fcDaten=null;state.fc.wunsch=!!D.profil.steamId;if(state.fc.wunsch)state.fc.zeit='alle';fcLaden(true);}
   else if(a==='fcadd'){el.disabled=true;el.textContent='Lege an …';fcAufListe(Number(v));}
+  else if(a==='keyeins'){const o=game(id)||(state.fcObjs||[]).find(x=>x.id===id);if(o){keyHolen(o,false).then(render);render();}}
+  else if(a==='keyliste'){if(!state.keyLauf)keysFuerListe(state.sichtbar||[]);}
   else if(a==='zugangneu'){if(state.zugang&&state.zugang.aktiv&&!el.dataset.ok){el.dataset.ok='1';el.textContent='Wirklich? Alter Link wird ungültig';return;}el.disabled=true;zugangSetzen('neu');}
   else if(a==='zugangaus'){el.disabled=true;zugangSetzen('aus');}
   else if(a==='zugangkopie')zugangKopie();
