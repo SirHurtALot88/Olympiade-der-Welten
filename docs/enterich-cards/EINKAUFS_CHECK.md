@@ -19,7 +19,7 @@ Chris, 05.12.2026: „dann müssen wir das ab und zu so wie jetzt zusammen mache
 ## Faustregeln
 
 - Gut: etwa 10 oder mehr eBay-Verkäufe in 90 Tagen.
-- Mindest-Verkaufspreis aus dem LEC-Kostenkern (`verlustgrenzeVk`), nicht geschätzt.
+- Mindest-Verkaufspreis aus dem LEC-Kostenkern (`verlustgrenzeVk`), nicht geschätzt. Als EK zählt nur der Artikelpreis (so steht er in Billbee); den Einkaufsversand rechnet der Kern selbst dazu, nie doppelt aufschlagen.
 - Viele aktive Angebote bei wenigen Verkäufen: überlaufen, eher nicht.
 - Von Terapeak nur die **Stückzahlen** verwenden. Preise setzt Chris selbst; keine Preise aus eBay-Konkurrenzdaten ableiten.
 - Probekäufe klein halten (1 bis 3 Stück), Ergebnis nach 30 Tagen in LEC ansehen (Sortiment, Verkäufe seit Einkauf).
@@ -29,4 +29,4 @@ Chris, 05.12.2026: „dann müssen wir das ab und zu so wie jetzt zusammen mache
 | Datum | Quelle | Ergebnis |
 |---|---|---|
 | 05.12.2026 | Cardmarket-Bestseller (100 Einträge, fast nur MAMS und GLVI) | 16 Einzelkarten ab ca. 2 €, Rest Cent-Karten; eBay-Abgleich über Terapeak offen |
-| 05.12.2026 | Probekauf Cardmarket (ein Verkäufer, 16,00 € + 1,25 € Versand) | GLVI Dreireich-Riss UR NM DE: Savage Storms #037 (5 €), Hollows #031 (7 €), Darkness #038 (4 €). EK je Karte mit Versandanteil 5,42 / 7,42 / 4,42 €; Verlustgrenze laut Kostenkern 9,23 / 11,87 / 7,92 €, also VK mindestens 9,99 / 11,99 / 7,99 €. Nachsehen am 04.01.2027. |
+| 05.12.2026 | Probekauf Cardmarket (ein Verkäufer, 16,00 € + 1,25 € Versand) | GLVI Dreireich-Riss UR NM DE: Savage Storms #037 (5 €), Hollows #031 (7 €), Darkness #038 (4 €). EK in Billbee nur der Artikelpreis (5 / 7 / 4 €), den Einkaufsversand legt LEC selbst um; Verlustgrenze laut Kostenkern 8,69 / 11,32 / 7,37 €, also VK mindestens 8,99 / 11,99 / 7,99 €. Terapeak laut Chris: dürfte reichen. Nachsehen am 04.01.2027. |
