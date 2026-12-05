@@ -55,6 +55,12 @@ erreichbar auch über `game-rankings.duckdns.org` (Caddy leitet `/` dorthin um).
 die Seite beim nächsten Öffnen neue Spiele und die Claude-Felder (Steam-Daten, Merkmale, fehlende Vorschläge);
 Chris' eigene Werte bleiben unberührt.
 
+**Empfehlungen und Game Forecast:** Reiter „Empfehlungen“ filtert die eigene Liste nach Genre, Untergenre, Merkmalen
+und Steam-Tags. „Game Forecast“ holt über `GET /api/ranking/forecast?steam=<Profil>` (`src/lib/ranking/forecast.ts`)
+beliebte neue, bald erscheinende und meistgewünschte Steam-Spiele sowie die öffentliche Steam-Wishlist (Steam-Profil im
+Profil-Dokument `steamId`); Daten aus Steam-Suche, `IStoreBrowseService/GetItems` und `IWishlistService/GetWishlist`,
+ohne Schlüssel, 6 Stunden im Speicher zwischengespeichert.
+
 **Link für Claude:** Im Reiter „Dein Profil“ erzeugt Chris einen geheimen Link
 (`/api/ranking/claude?t=…`, Schlüssel in `meta/zugang`, Verwaltung über `/api/ranking/zugang` hinter dem Login).
 Der Pfad ist in der Middleware öffentlich und nur durch den Schlüssel geschützt. Über den Link kann Claude lesen
