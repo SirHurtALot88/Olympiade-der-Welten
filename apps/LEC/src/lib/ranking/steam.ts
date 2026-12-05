@@ -20,6 +20,8 @@ export type SteamDaten = {
   besitzer: null;
   metacritic: { wert: number; quelle: string } | null;
   steamTags: string[];
+  /** Kopfbild aus dem Store (neuere Spiele haben einen Hash im Pfad, darum nicht selbst zusammenbauen). */
+  bild: string | null;
   stand: string;
 };
 
@@ -120,6 +122,7 @@ export async function steamDaten(appid: number): Promise<SteamDaten> {
     besitzer: null,
     metacritic: typeof mc?.score === "number" ? { wert: mc.score, quelle: "Steam-Store" } : null,
     steamTags,
+    bild: typeof x.header_image === "string" && x.header_image.startsWith("https://") ? x.header_image : null,
     stand: heute(),
   };
 }
