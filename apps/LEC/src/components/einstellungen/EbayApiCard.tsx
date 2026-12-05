@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { EbayStatus } from "@/lib/ebay/credentials";
+import type { AdsSyncState } from "@/lib/ebay/adsSync";
 import type { T1Result } from "@/lib/ebay/t1";
 import type { EbayTestDef, TestStatusMap, TestState } from "@/lib/ebay/testplan";
 
@@ -12,6 +13,7 @@ interface ApiState {
   t1: T1Result | null;
   tests: EbayTestDef[];
   testStatus: TestStatusMap;
+  adsSync?: AdsSyncState;
 }
 
 const fmtDate = (iso: string) => new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(iso));
@@ -29,6 +31,7 @@ export function EbayApiCard() {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [notes, setNotes] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
@@ -88,6 +91,22 @@ export function EbayApiCard() {
       setError(err instanceof Error ? err.message : "T1 fehlgeschlagen.");
     } finally {
       setTesting(false);
+    }
+  }
+
+  async function runAdsSync() {
+    setSyncing(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/ebay/ads-sync", { method: "POST" });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.message ?? `HTTP ${res.status}`);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Abruf fehlgeschlagen.");
+      await load();
+    } finally {
+      setSyncing(false);
     }
   }
 
@@ -199,12 +218,28 @@ export function EbayApiCard() {
           <button type="button" className="chip" onClick={runT1} disabled={testing || st?.state !== "verbunden"}>
             {testing ? "Prüft…" : "T1 testen"}
           </button>
+          <button type="button" className="chip" onClick={runAdsSync} disabled={syncing || st?.state !== "verbunden"} title="Anzeigenzahlen der letzten 14 Tage von eBay holen (dauert oft eine Minute)">
+            {syncing ? "Ruft ab…" : "Anzeigenzahlen jetzt abrufen"}
+          </button>
           <button type="button" className="chip" onClick={() => setEditing(true)}>
             Schlüssel ändern
           </button>
           <button type="button" className="chip" onClick={removeKeys}>
             Zugang entfernen
           </button>
+        </div>
+      )}
+
+      {st?.state === "verbunden" && data?.adsSync && (
+        <div style={{ fontSize: 12.5, marginBottom: 12, lineHeight: 1.6 }}>
+          <b>Anzeigenzahlen</b> (automatisch alle 14 Tage):{" "}
+          {data.adsSync.lastError ? (
+            <span className="down">letzter Abruf fehlgeschlagen: {data.adsSync.lastError}</span>
+          ) : data.adsSync.lastOkAt ? (
+            <span className="up">zuletzt abgerufen am {fmtTime(data.adsSync.lastOkAt)}</span>
+          ) : (
+            <span style={{ color: "var(--muted)" }}>noch kein Abruf</span>
+          )}
         </div>
       )}
 

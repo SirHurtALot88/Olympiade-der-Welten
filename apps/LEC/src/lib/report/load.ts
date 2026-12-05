@@ -9,6 +9,7 @@ import { ustLiquiditaet, zahlplanAb, type ZahlplanEintrag } from "../tax/zahlung
 import { loadFiled, loadQuarterTax, loadTaxOrders } from "../tax/load";
 import { buildMorningReport, type MorningInput, type MorningReport, type MorningState, type RennerArticle, EMPTY_STATE, RENNER_MIN_STUECK, RENNER_MAX_BESTAND } from "./morning";
 import { loadTestsForReport } from "../experiments/testsStore";
+import { isEbayConnected, loadAdsSync } from "../ebay/adsSync";
 import { loadMorningCalendar, loadMorningSettings, loadMorningState } from "./store";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -116,8 +117,11 @@ export async function loadMorningInput(prisma: PrismaClient, now: Date, opts: Lo
     loadTestsForReport(prisma).catch(() => []),
   ]);
   const priceMoves = settings.marketAlertsInReport ? await loadPriceMoves(prisma, now, opts.marketSinceHours ?? 30) : [];
+  // Automatischer Abruf der Anzeigenzahlen (P8b)
+  const adsSync = await loadAdsSync(prisma);
+  const autoAds = { connected: await isEbayConnected(prisma, now), attempted: !!adsSync.lastAttemptAt, error: adsSync.lastError };
   const use = opts.useState ? state : { ...EMPTY_STATE, lastRunDay: state.lastRunDay };
-  return { today, state, input: { articles, priceMoves, tax, calendar, reportAt: reportAt ? reportAt.toISOString().slice(0, 10) : null, state: use, tests } };
+  return { today, state, input: { articles, priceMoves, tax, calendar, reportAt: reportAt ? reportAt.toISOString().slice(0, 10) : null, autoAds, state: use, tests } };
 }
 
 /** „Stand jetzt“ für die Seite: dieselbe Rechnung wie der Versand, aber ohne Merker. */

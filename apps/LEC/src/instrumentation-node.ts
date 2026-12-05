@@ -11,6 +11,7 @@ import { startBillbeeSync } from "./lib/billbee/runner";
 import { triggerOrderSync } from "./lib/billbee/webhookRun";
 import { dailyRunDue } from "./lib/dailyRun";
 import { runMorningReport } from "./lib/report/run";
+import { runAdsSyncIfDue } from "./lib/ebay/adsSync";
 import { applyEndedFromStoredReport } from "./lib/traffic/endedApply";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -47,4 +48,6 @@ if (process.env.NODE_ENV === "production") {
   }, 5 * 60_000);
   // Morgenbericht "LEC heute" (Paket P3): ein kurzer Takt prüft, ob die eingestellte Stunde läuft und heute noch kein Bericht war.
   setInterval(() => void runMorningReport(prisma).catch(() => undefined), 5 * 60_000);
+  // Anzeigenzahlen über die eBay-Schnittstelle (P8b): stündlich prüfen, ob der Abruf (alle 14 Tage, nur wenn verbunden) fällig ist.
+  setInterval(() => void runAdsSyncIfDue(prisma).catch(() => undefined), HOUR_MS);
 }
