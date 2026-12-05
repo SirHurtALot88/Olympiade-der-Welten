@@ -55,6 +55,12 @@ erreichbar auch über `game-rankings.duckdns.org` (Caddy leitet `/` dorthin um).
 die Seite beim nächsten Öffnen neue Spiele und die Claude-Felder (Steam-Daten, Merkmale, fehlende Vorschläge);
 Chris' eigene Werte bleiben unberührt.
 
+**Link für Claude:** Im Reiter „Dein Profil“ erzeugt Chris einen geheimen Link
+(`/api/ranking/claude?t=…`, Schlüssel in `meta/zugang`, Verwaltung über `/api/ranking/zugang` hinter dem Login).
+Der Pfad ist in der Middleware öffentlich und nur durch den Schlüssel geschützt. Über den Link kann Claude lesen
+(GET) und ausschließlich Claude-Felder schreiben (POST `{updates:[{id, claude?, report?, merkmale?, steam?, …}]}`,
+Liste in `src/lib/ranking/zugang.ts`). Neu erzeugen macht den alten Link ungültig, „Abschalten“ löscht ihn.
+
 ## Zugangsschutz
 
 Single-User-Login ("Chris"), kein OAuth/Nutzerverwaltung — analog zum `OLY_AUTH`-Muster

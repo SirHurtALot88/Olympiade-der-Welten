@@ -808,6 +808,7 @@ function renderProfil(){compute();const P=D.profil,done=aktiv().filter(g=>!prov(
     <div class="card"><h2 style="color:var(--red)">Dealbreaker</h2><p class="sub">Gewicht = Abzug. Steam unter ${P.fit.steamSchwelle} % kostet zusätzlich ${P.fit.steamAbzug} Punkte.</p>${P.dealbreaker.map(x=>item(x,'var(--red)')).join('')}</div>
     <div class="card"><h2>So weichst du ab</h2><p class="sub">Live aus deinen Werten berechnet.</p>${einsichten().map(([n,t])=>`<div class="ins"><div class="num ${n<0?'neg':'pos'}">${sg(n)}</div><div>${t}</div></div>`).join('')||'<p class="note">Sobald Claude-Vorschläge da sind, steht hier mehr.</p>'}</div>
   </div>
+  ${SERVER?zugangKarte():''}
   <div class="card mt"><h2>Was Claude über dich wissen soll</h2><p class="sub">Allgemeine Hinweise, die in jeden Vorschlag und jede Empfehlung einfließen, z. B. wie du Sportspiele spielst oder was dich grundsätzlich nervt.</p>
     <textarea data-chg="notizen" placeholder="z. B. „Bei Sportspielen nur Franchise-/Manager-Modi, nie Online-Ultimate-Modi“" aria-label="Was Claude über dich wissen soll">${esc(P.notizen||'')}</textarea></div>
   <div class="grid g2 mt">
@@ -817,6 +818,20 @@ function renderProfil(){compute();const P=D.profil,done=aktiv().filter(g=>!prov(
       <div class="log">${D.log.length?D.log.slice(0,150).map(l=>{const g=game(l.id);return `<div><b>${esc(g?gname(g):l.id)}</b> · ${esc(cat(l.k)?cat(l.k).name:l.k)}: ${esc(l.aktion)} (${esc(l.alt??'–')}${l.neu!==l.alt?' → '+esc(l.neu??'–'):''}${l.cl!=null?`, Claude ${esc(l.cl)}`:''})${l.gel&&l.gel.length?`<br><span class="pos">Gelernt:</span> ${esc(l.gel.join(' · '))}`:''}</div>`}).join(''):'<p class="note">Noch keine Entscheidung. Öffne „Kalibrierung &amp; Vorschläge“ und nimm einen Vorschlag an oder lehne ihn ab.</p>'}</div>
       <h3 class="mt">Lernregeln</h3><ul style="margin:0;padding-left:18px" class="small">${P.lernregeln.map(r=>`<li>${esc(r.text)}: wertest du ${r.richtung<0?'niedriger':'höher'} als Claude und bleibst dabei, steigt das Gewicht; übernimmst du Claudes Wert, sinkt es.</li>`).join('')}</ul></div>
   </div>`;}
+
+/* ============================ CLAUDE-LINK ============================ */
+function zugangLink(t){return location.origin+'/api/ranking/claude?t='+t;}
+function zugangKarte(){const z=state.zugang;if(z===undefined){zugangLaden();return '<div class="card mt"><h2>Link für Claude</h2><p class="sub">lädt …</p></div>';}
+  const dt=x=>x?new Date(x).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}):'noch nie';
+  return `<div class="card mt"><h2>Link für Claude</h2><p class="sub">Mit diesem geheimen Link kann Claude im Chat deine Liste lesen (Werte, Feedback, Vormerkungen, Notizen) und Vorschläge, Scout-Reports und Steam-Daten direkt eintragen. Deine eigenen Werte, Finished-Bonus, Kommentare, Feedback, Archiv und Koop kann Claude darüber nicht ändern. Kostet nichts extra: Claude arbeitet nur, wenn du im Chat darum bittest.</p>
+  ${z&&z.aktiv?`<div class="sugbox" style="display:flex;gap:8px;align-items:center"><input type="text" id="zLink" readonly value="${esc(zugangLink(z.token))}" aria-label="Link für Claude" style="flex:1;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:6px 10px;font-family:ui-monospace,monospace;font-size:13px" onfocus="this.select()"><button class="btn sm gold" data-act="zugangkopie" data-tip="Link kopieren und im Chat an Claude schicken">Kopieren</button></div>
+    <p class="small" style="margin:8px 0">Erstellt ${dt(z.erstellt)} · zuletzt benutzt ${dt(z.letzterZugriff)}</p>
+    <p class="note" style="margin:0 0 10px">Behandle den Link wie ein Passwort: nur hier im Chat an Claude geben, nirgends posten. Wer ihn hat, kann Claude-Felder überschreiben.</p>
+    <div class="acts"><button class="btn sm" data-act="zugangneu" data-tip="Erzeugt einen neuen Schlüssel, der alte Link funktioniert danach nicht mehr">Neu erzeugen</button><button class="btn sm" data-act="zugangaus" data-tip="Schaltet den Link ab, bis du einen neuen erzeugst">Abschalten</button></div>`
+  :`<div class="acts"><button class="btn sm gold" data-act="zugangneu">Link erzeugen</button><span class="small">${z===null?'Status konnte nicht geladen werden.':'Kein Link aktiv.'}</span></div>`}</div>`;}
+async function zugangLaden(){try{const r=await fetch('/api/ranking/zugang',{credentials:'same-origin'});if(!r.ok)throw 0;state.zugang=await r.json();}catch(e){state.zugang=null;}if(state.tab==='profil')render();}
+async function zugangSetzen(op){try{const r=await fetch('/api/ranking/zugang',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({op})});if(!r.ok)throw 0;state.zugang=await r.json();toast(op==='aus'?'Link abgeschaltet':'Neuer Link erzeugt, der alte gilt nicht mehr');}catch(e){toast('Hat nicht geklappt, bitte nochmal versuchen');}render();}
+async function zugangKopie(){const i=$('#zLink');if(!i)return;try{await navigator.clipboard.writeText(i.value);toast('Link kopiert, jetzt im Chat an Claude schicken');}catch(e){i.select();toast('Markiert, mit Strg+C kopieren');}}
 
 /* ============================ KOOP ============================ */
 function renderKoop(){compute();const w=CFG.modell.koop.gewichte;const on=aktiv().filter(g=>g.koop&&g.koop.modus==='online').map(g=>({g,s:koopScore(g)}));
@@ -941,7 +956,7 @@ function info(){const d=$('#dlg');d.innerHTML=`<h2>So funktioniert's</h2><ul>
   <li><b>Speichern:</b> Jede Änderung (Werte, Fun, Bonus, Kommentar, Entscheidungen) wird sofort dauerhaft gespeichert${SERVER?', in der LEC-Datenbank auf deinem Server':''}, und ist auf jedem Gerät gleich.</li>
   <li><b>Neue Spiele:</b> Oben auf „+ Spiel“. Oder schreib mir im Chat, z. B. „Füg Football Manager 28 hinzu, Fun 18“, dann trage ich es ein.</li>
   <li><b>Steam-Daten:</b> Sag im Chat „Steam-Daten aktualisieren“. Ich hole Reviews, Preis, Spielerzahlen und Metacritic neu, auch für neu angelegte Spiele. SteamDB selbst blockt automatische Abrufe, die Zahlen kommen direkt von Steam und SteamSpy; im Report führen Links zu SteamDB.</li>
-  <li><b>Claude-Vorschläge:</b> ${SERVER?'Sag Claude im Chat, für welche Spiele du Vorschlagswerte und Scout-Reports willst („Vorschläge für alle RPGs“). Sie kommen mit dem nächsten Datenupdate hier an.':'Im Report oder unter „Kalibrierung“ holst du Vorschlagswerte und einen Scout-Report.'} Claude nutzt dafür Wissen über das Spiel, die Steam-Zahlen und deine Werte im Genre. Deine Werte ändert Claude nie.</li>
+  <li><b>Claude-Vorschläge:</b> ${SERVER?'Sag Claude im Chat, für welche Spiele du Vorschlagswerte und Scout-Reports willst („Vorschläge für alle RPGs“). Hast du im Profil einen Link für Claude erzeugt und ihn Claude gegeben, trägt Claude sie direkt ein, sonst kommen sie mit dem nächsten Datenupdate.':'Im Report oder unter „Kalibrierung“ holst du Vorschlagswerte und einen Scout-Report.'} Claude nutzt dafür Wissen über das Spiel, die Steam-Zahlen und deine Werte im Genre. Deine Werte ändert Claude nie.</li>
   <li><b>Herkunft:</b> Werte, Fun und Finished-Bonus kommen aus deiner Excel-Tabelle (Stand ${esc(D.stand)}). Innovation/Bedienung heißt jetzt Feinschliff. Die alte Auf-/Abwertung gibt es nicht mehr; wo sie gesetzt war, steht der Grund im Kommentar.</li>
   <li><b>Archiv:</b> Doppelte Zeilen und alte Serienteile liegen im Archiv und lassen sich wiederherstellen.</li></ul><div class="acts"><button class="btn pri" data-act="dlgclose">Schließen</button></div>`;d.showModal();}
 document.addEventListener('click',e=>{const a0=e.target.closest('a[href^="https://"]');if(a0)return;
@@ -977,6 +992,9 @@ document.addEventListener('click',e=>{const a0=e.target.closest('a[href^="https:
   else if(a==='steamneu'){el.disabled=true;el.textContent='Hole …';steamAktualisieren(id);}
   else if(a==='steamalle'){if(state.busy._steam)return;el.disabled=true;alleSteam();}
   else if(a==='vormerken'){const g=game(id);g.scoutWunsch=!g.scoutWunsch;persist(id,{scoutWunsch:g.scoutWunsch});toast(`<b>${esc(g.name)}</b> · ${g.scoutWunsch?'für Claude vorgemerkt':'nicht mehr vorgemerkt'}`);render();}
+  else if(a==='zugangneu'){if(state.zugang&&state.zugang.aktiv&&!el.dataset.ok){el.dataset.ok='1';el.textContent='Wirklich? Alter Link wird ungültig';return;}el.disabled=true;zugangSetzen('neu');}
+  else if(a==='zugangaus'){el.disabled=true;zugangSetzen('aus');}
+  else if(a==='zugangkopie')zugangKopie();
   else if(a==='info')info();
   else if(a==='dlgclose')$('#dlg').close();
 });
