@@ -8,11 +8,12 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { TRUHEN_ARTEN } from "@/lib/ausruestung/ausruestung-katalog";
 import { leseTeam, mitVerlauf, schreibeTeam, zerlegeTeil } from "@/lib/ausruestung/ausruestung-lager";
 import { ausruestungRegelFuer } from "@/lib/ausruestung/ausruestung-regel";
+import { ruhmRegel2Aktiv } from "@/lib/resolve/ruhm-regel";
 import { fehlerText, oeffneKiste, verwerfeKiste, waehleFund } from "@/lib/ausruestung/ausruestung-truhen";
 import type { TruhenArt } from "@/lib/ausruestung/ausruestung-typen";
 
 export type AusruestungAktion =
-  | { aktion: "kiste_oeffnen"; truhe: TruhenArt }
+  | { aktion: "kiste_oeffnen"; truhe: TruhenArt; aufwerten?: boolean }
   | { aktion: "fund_waehlen"; index: number }
   | { aktion: "kiste_verwerfen" }
   | { aktion: "zerlegen"; teilId: string };
@@ -22,7 +23,7 @@ export type AusruestungAktionErgebnis = { ok: boolean; reason: string | null; me
 export function istAusruestungAktion(x: unknown): x is AusruestungAktion {
   if (!x || typeof x !== "object") return false;
   const a = x as Record<string, unknown>;
-  if (a.aktion === "kiste_oeffnen") return typeof a.truhe === "string" && (TRUHEN_ARTEN as readonly string[]).includes(a.truhe);
+  if (a.aktion === "kiste_oeffnen") return typeof a.truhe === "string" && (TRUHEN_ARTEN as readonly string[]).includes(a.truhe) && (a.aufwerten === undefined || typeof a.aufwerten === "boolean");
   if (a.aktion === "fund_waehlen") return typeof a.index === "number" && Number.isInteger(a.index);
   if (a.aktion === "kiste_verwerfen") return true;
   if (a.aktion === "zerlegen") return typeof a.teilId === "string" && a.teilId.length > 0;
@@ -39,12 +40,13 @@ export function wendeAusruestungAktionAn(
   if (!team) return { ok: false, reason: "team_unbekannt", meldung: "Team nicht gefunden.", gameState };
   const ids = gameState.season.matchdayIds ?? [];
   const gebucht = new Set((gameState.seasonState.matchdayResults ?? []).map((r) => r.matchdayId));
-  const regel = ausruestungRegelFuer(gameState, ids.find((id) => !gebucht.has(id)) ?? null, env);
+  const naechster = ids.find((id) => !gebucht.has(id)) ?? null;
+  const regel = { ...ausruestungRegelFuer(gameState, naechster, env), ruhm2: ruhmRegel2Aktiv(gameState, naechster, env) };
   if (!regel.besitz) return { ok: false, reason: "nicht_aktiv", meldung: fehlerText("nicht_aktiv"), gameState };
   const verlauf = team.humanControlled;
 
   if (eingabe.aktion === "kiste_oeffnen") {
-    const r = oeffneKiste(gameState, teamId, eingabe.truhe, regel, verlauf);
+    const r = oeffneKiste(gameState, teamId, eingabe.truhe, regel, verlauf, { aufwerten: eingabe.aufwerten === true });
     return r.ok ? { ok: true, reason: null, meldung: r.meldung, gameState: r.gameState } : { ok: false, reason: r.grund, meldung: r.meldung, gameState };
   }
   if (eingabe.aktion === "fund_waehlen") {

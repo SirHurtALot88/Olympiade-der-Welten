@@ -135,7 +135,7 @@ export const MATERIAL_STAPEL_MAX = 10;
 /** Hoechstens so viele Zeilen im Verlauf je Team. */
 export const VERLAUF_MAX = 24;
 
-/** Gold fuer Ruhm hoechstens alle fuenf Spieltage (Konzept §52). */
+/** Gold fuer Ruhm hoechstens alle fuenf Spieltage (Konzept §52). Seit Ruhm-Regel 2 (05.12.) gestrichen; gilt nur noch in der alten Regel. */
 export const GOLD_ABSTAND_SPIELTAGE = 5;
 
 export type TruhenEintrag = {
@@ -160,6 +160,19 @@ export const TRUHEN_ARTEN: readonly TruhenArt[] = ["holz", "eisen", "gold"];
 export const RUHM_JE_PUNKT = 1;
 /** Platz 1 bis 3 zur Halbzeit und am Saisonende bringen eine Goldtruhe (Konzept §52). */
 export const PLATZIERUNG_GOLD_BIS_PLATZ = 3;
+
+/** RUHM-REGEL 2 (05.12.): Antritt je gewertetem Spieltag, auch bei null Punkten (Chris 02.12.: 3). */
+export const RUHM_ANTRITT = 3;
+/** Ruhm fuer einen Sieg gegen einen Favoriten (hoechstens einmal je Disziplin). */
+export const RUHM_FAVORIT = 1;
+/** Favorit heisst: Erwartungsrang mindestens so viele Plaetze besser als der des Siegers. */
+export const FAVORIT_ABSTAND = 4;
+/** Je Liga: Platz 1 Gold, Platz 2 und 3 Eisen, dazu so viele Ueberflieger mit Eisen. */
+export const UEBERFLIEGER_ANZAHL = 3;
+/** Teile, die eine Truhe aufwerten: Holz wird Eisen (8), Eisen wird Gold (16). */
+export const AUFWERTEN_TEILE: Record<"holz" | "eisen", number> = { holz: 8, eisen: 16 };
+/** Die Truhe nach dem Aufwerten. */
+export const AUFWERTEN_ZIEL: Record<"holz" | "eisen", "eisen" | "gold"> = { holz: "eisen", eisen: "gold" };
 
 /** Farbe je Disziplin (Konzept §14: POW/SPE/MEN/SOC), nach `RETOOL_DISCIPLINE_AXIS` auf die offiziellen Disziplin-IDs uebertragen. */
 export const DISZIPLIN_FARBE: Record<string, DisziplinFarbe> = {

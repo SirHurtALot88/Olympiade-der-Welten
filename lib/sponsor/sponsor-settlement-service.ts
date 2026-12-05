@@ -1,6 +1,7 @@
 import { rangPraemieFaktor } from "@/lib/medaillen/medaillen-regel";
 import { bucheMedaillen } from "@/lib/medaillen/medaillen-modell";
 import { bucheAwards } from "@/lib/awards/awards-vergabe";
+import { bucheAwardTruhen } from "@/lib/ausruestung/ausruestung-ruhm";
 import { randomUUID } from "@/lib/utils/random-id";
 import { sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
 import { sichereSponsorTopf } from "@/lib/sponsors/sponsor-topf-stichtag";
@@ -373,6 +374,13 @@ export function applySponsorSettlement(input: {
     mitMedaillen = bucheAwards(mitMedaillen, { saveId: input.saveId });
   } catch {
     /* Awards bleiben ungebucht, die Abrechnung laeuft weiter */
+  }
+  // AWARD-TRUHEN (Ruhm-Regel 2, 05.12.): jeder Award bringt dem Team des Gewinners eine Eisentruhe (hoechstens eine je Team und Saison);
+  // dieselbe Quelle wie die Awards. Ohne Regel 2 oder ohne gebuchte Awards ein No-op, ein Fehler kippt die Abrechnung nie.
+  try {
+    mitMedaillen = bucheAwardTruhen(mitMedaillen);
+  } catch {
+    /* Truhen bleiben ungebucht, die Abrechnung laeuft weiter */
   }
   return { gameState: mitMedaillen, preview, applied: payoutLogs.length > 0 || mitMedaillen !== nextGameState };
 }

@@ -18,7 +18,19 @@ export function ruhmVerlaufText(matchdayIds: readonly string[] | null | undefine
   return `${nr != null ? `Spieltag ${nr}` : "Spieltag"}: +${ruhm} Ruhm${holz ? ", Holztruhe für den ersten Sieg" : ""}`;
 }
 
-const KOPF = /^Spieltag ((?:[a-z0-9]+-)*matchday-\d+|\d+): /;
+/** Text einer Ruhm-Zeile nach Regel 2: `Saison 2 · Spieltag 3: Antritt 3, Punkte 4, Favorit 1 · Holztruhe für den Tagesbesten`. */
+export function ruhmVerlaufTextRegel2(
+  saison: number | null,
+  spieltag: number | null,
+  z: { antritt: number; punkte: number; favorit: number },
+  tagesbester: boolean,
+): string {
+  const kopf = `${saison != null ? `Saison ${saison} · ` : ""}${spieltag != null ? `Spieltag ${spieltag}` : "Spieltag"}`;
+  const teile = [`Antritt ${z.antritt}`, `Punkte ${z.punkte}`, ...(z.favorit > 0 ? [`Favorit ${z.favorit}`] : [])];
+  return `${kopf}: ${teile.join(", ")}${tagesbester ? " · Holztruhe für den Tagesbesten" : ""}`;
+}
+
+const KOPF = /^(?:Saison (\d+) · )?Spieltag ((?:[a-z0-9]+-)*matchday-\d+|\d+): /;
 
 /**
  * Anzeige einer gespeicherten Zeile. Alte Spielstaende tragen die rohe ID im Text („Spieltag matchday-20: ...“); sie wird zur
@@ -31,9 +43,9 @@ export function verlaufAnzeige(
 ): { kopf: string; text: string } {
   const treffer = KOPF.exec(eintrag.text);
   if (treffer) {
-    const roh = treffer[1];
+    const roh = treffer[2]!;
     const nr = /^\d+$/.test(roh) ? Number(roh) : spieltagNummerFuerId(matchdayIds, roh);
-    if (nr != null) return { kopf: `Spieltag ${nr}`, text: eintrag.text.slice(treffer[0].length) };
+    if (nr != null) return { kopf: `${treffer[1] ? `Saison ${treffer[1]} · ` : ""}Spieltag ${nr}`, text: eintrag.text.slice(treffer[0].length) };
   }
   return { kopf: eintrag.spieltag > 0 ? `Spieltag ${eintrag.spieltag}` : "Vor dem ersten Spieltag", text: eintrag.text };
 }

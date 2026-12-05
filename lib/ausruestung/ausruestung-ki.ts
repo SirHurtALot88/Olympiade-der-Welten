@@ -7,6 +7,10 @@
  *
  *   Truhen oeffnen:  Gutscheine zuerst (Gold, Eisen, Holz), dann Ruhm: Gold, wenn erlaubt, sonst Eisen, sonst Holz — hoechstens
  *                    drei Kisten je Runde.
+ *   RUHM-REGEL 2 (05.12.): die KI SPART statt jedes Mal die erstbeste Truhe zu nehmen (`kiWahlTruhe`). Gutscheine zuerst, mit Teilen aufgewertet,
+ *                    wenn sie reichen (Holz 8, Eisen 16). Fuer Ruhm: ab 45 Gold; zwischen 20 und 45 Eisen, ausser ein Team mit hoher Risikobereitschaft
+ *                    (Strategie-Profil, ab 7) kann die Goldtruhe vor Saisonende noch erreichen und spart weiter; Holz (10 bis 19) nur, solange weniger
+ *                    als vier Ausruestungsteile im Lager liegen, sonst wird auf Eisen gespart. Aufwerten, sobald die Teile reichen.
  *   Wahl aus drei:   Wunschlisten-Material vor hoechster Stufe vor hoechstem `Bonus x Matrixgewicht` (Teilwert); bei Gleichstand der
  *                    erste Fund. Passt der Fund nicht ins Lager, zerlegt die KI zuerst das wertloseste Teil, sonst verwirft sie.
  *   Lager halten:    steht es ueber 12 von 16, wird das Teil mit dem kleinsten Gesamtwert zerlegt (nie Wunschlisten-Material).
@@ -19,8 +23,9 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
+import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { officialDisciplineWeightMatrix, officialDisciplineWeightOrder } from "@/lib/player-generator/official-discipline-weights";
-import { DISZIPLIN_FARBE, FAMILIEN, SELTENHEITEN } from "@/lib/ausruestung/ausruestung-katalog";
+import { AUFWERTEN_TEILE, DISZIPLIN_FARBE, FAMILIEN, SELTENHEITEN, TRUHEN } from "@/lib/ausruestung/ausruestung-katalog";
 import { leseTeam, schreibeTeam, teileImLager, zerlegeTeil, mitVerlauf } from "@/lib/ausruestung/ausruestung-lager";
 import { oeffneKiste, truhenStatus, verwerfeKiste, waehleFund, type AusruestungRegelSicht } from "@/lib/ausruestung/ausruestung-truhen";
 import type { DisziplinFarbe, Fund, MaterialId, Teil, TruhenArt } from "@/lib/ausruestung/ausruestung-typen";
@@ -116,6 +121,45 @@ export function kiNaechsteTruhe(gameState: Pick<GameState, "ausruestung">, teamI
   return null;
 }
 
+/** Ruhm je Spieltag, mit dem die KI beim Sparen rechnet (Antritt 3 plus etwa zwei Punkte): bewusst vorsichtig, damit sie nicht auf Gold hofft, das nicht kommt. */
+export const KI_RUHM_JE_SPIELTAG = 5;
+/** Risikobereitschaft (Strategie-Profil 0 bis 10), ab der die KI auf die Goldtruhe spart. */
+export const KI_GOLD_SPAREN_AB_RISIKO = 7;
+/** So viele Ausruestungsteile im Lager reichen der KI: darueber wird fuer Ruhm keine Holztruhe mehr geoeffnet, sondern auf Eisen gespart. */
+export const KI_HOLZ_BIS_TEILE = 4;
+
+export type KiTruhe = { art: TruhenArt; aufwerten: boolean };
+
+/** Was die KI-Regel 2 jetzt oeffnen wuerde (Truhe und ob mit Teilen aufgewertet), oder `null`: dann wird gespart. */
+export function kiWahlTruhe(
+  gameState: Pick<GameState, "ausruestung">,
+  teamId: string,
+  kontext: { risiko: number; spieltageRest: number },
+): KiTruhe | null {
+  const team = leseTeam(gameState, teamId);
+  if (team.offeneKiste) return null;
+  const kannAuf = (art: TruhenArt): boolean => art !== "gold" && team.teile >= AUFWERTEN_TEILE[art];
+  // Gutscheine: bezahlt sind sie schon, also ohne Abwaegen oeffnen; reichen die Teile, wird aufgewertet (Teile haben sonst keinen Zweck).
+  for (const art of ["gold", "eisen", "holz"] as const) {
+    if (team.gutscheine[art] > 0) return { art, aufwerten: kannAuf(art) };
+  }
+  const ruhm = team.ruhm;
+  if (ruhm >= TRUHEN.gold.ruhm) return { art: "gold", aufwerten: false };
+  if (ruhm >= TRUHEN.eisen.ruhm) {
+    const bisGold = TRUHEN.gold.ruhm - ruhm;
+    const erreichbar = bisGold <= KI_RUHM_JE_SPIELTAG * Math.max(0, kontext.spieltageRest - 1);
+    if (kontext.risiko >= KI_GOLD_SPAREN_AB_RISIKO && erreichbar) return null;
+    return { art: "eisen", aufwerten: kannAuf("eisen") };
+  }
+  if (ruhm >= TRUHEN.holz.ruhm) {
+    const teileImLagerAnzahl = teileImLager(team).length;
+    // Mit genug Teilen lohnt sich schon die Holztruhe: sie wird zur Eisentruhe.
+    if (kannAuf("holz")) return { art: "holz", aufwerten: true };
+    if (teileImLagerAnzahl < KI_HOLZ_BIS_TEILE) return { art: "holz", aufwerten: false };
+  }
+  return null;
+}
+
 /** Eine KI-Runde fuer ein Team: Kiste offen, Fund waehlen, Lager halten. Rein; gibt den neuen Spielstand zurueck. */
 export function kiAusruestungsRunde(gameState: GameState, teamId: string, regel: AusruestungRegelSicht, verlaufBehalten = false): GameState {
   if (!regel.besitz) return gameState;
@@ -143,9 +187,24 @@ export function kiAusruestungsRunde(gameState: GameState, teamId: string, regel:
   // Eine liegengebliebene Kiste (Spielstand aus einer Unterbrechung oder delegierter Bereich) zuerst abarbeiten.
   waehle();
   for (let i = 0; i < KI_KISTEN_JE_RUNDE; i += 1) {
-    const art = kiNaechsteTruhe(aktuell, teamId);
-    if (!art) break;
-    const auf = oeffneKiste(aktuell, teamId, art, regel, verlaufBehalten);
+    let wahl: KiTruhe | null;
+    if (regel.ruhm2) {
+      const ids = aktuell.season.matchdayIds ?? [];
+      const gebucht = new Set((aktuell.seasonState.matchdayResults ?? []).filter((r) => r.seasonId === aktuell.season.id).map((r) => r.matchdayId));
+      const spieltageRest = ids.filter((id) => !gebucht.has(id)).length;
+      let risiko = 5;
+      try {
+        risiko = getTeamStrategyProfile(aktuell, teamId)?.bias?.riskTolerance ?? 5;
+      } catch {
+        risiko = 5;
+      }
+      wahl = kiWahlTruhe(aktuell, teamId, { risiko, spieltageRest });
+    } else {
+      const art = kiNaechsteTruhe(aktuell, teamId);
+      wahl = art ? { art, aufwerten: false } : null;
+    }
+    if (!wahl) break;
+    const auf = oeffneKiste(aktuell, teamId, wahl.art, regel, verlaufBehalten, { aufwerten: wahl.aufwerten });
     if (!auf.ok) break;
     aktuell = auf.gameState;
     waehle();

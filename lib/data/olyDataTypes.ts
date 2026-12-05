@@ -4415,6 +4415,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** RUHM_REGEL (05.12., lib/resolve/ruhm-regel.ts): Wechselliste der laufenden Saison. */
+  ruhmRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**
    * FORMKARTEN-REGEL DIESER SAISON (22.11., lib/resolve/formkarten-regel.ts): "plusminus" (Gegenfarbe, Kartenwerte 2/4/6/8)
    * oder "alt" (18.11.). Gesetzt beim Anlegen eines Spiels und beim Saisonwechsel; gilt fuer die ganze Saison.
