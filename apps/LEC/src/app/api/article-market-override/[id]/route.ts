@@ -19,6 +19,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const data = v === null ? { marketOverride: null, marketOverrideAt: null } : { marketOverride: Math.round((v as number) * 100) / 100, marketOverrideAt: new Date() };
   const res = await prisma.article.updateMany({ where: { id }, data });
   if (res.count === 0) return NextResponse.json({ error: "Artikel nicht gefunden" }, { status: 404 });
-  for (const p of ["/", "/sortiment", "/marktpreise", "/bestellungen"]) revalidatePath(p);
+  for (const p of ["/", "/sortiment", "/bestellungen"]) revalidatePath(p);
   return NextResponse.json({ ok: true });
 }

@@ -29,6 +29,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   } else {
     await saveAngebotErledigt(prisma, withAngebotErledigt(map, id, null));
   }
-  for (const p of ["/", "/sortiment", "/empfehlungen"]) revalidatePath(p);
+  for (const p of ["/", "/sortiment"]) revalidatePath(p);
   return NextResponse.json({ ok: true, done: body.done });
 }

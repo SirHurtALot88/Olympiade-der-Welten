@@ -1,6 +1,7 @@
 "use client";
 
 import { reorderVerdict } from "@/lib/dashboard/reorderVerdict";
+import { tageSeitVerkaufVonZeile } from "@/lib/dashboard/ladenhueter";
 import { SchwundBlock, type KennzahlenData, type LossRow } from "./ArtikelKennzahlen";
 import { SORTIMENT_LABEL } from "@/lib/dashboard/lifecycle";
 import { useEffect, useState } from "react";
@@ -430,6 +431,8 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
               reorderedAt: row.reorderedAt ?? null,
               reorderedQty: row.reorderedQty ?? null,
               ebayActive: row.ebayActive ?? null,
+              listedDays: row.listedDays ?? null,
+              daysSinceSale: tageSeitVerkaufVonZeile(row, new Date()),
             });
             const word = { ja: "Ja", nein: "Nein", abwarten: "Abwarten", unklar: "Unklar", beendet: "Beendet" }[v.answer];
             const tone = v.answer === "ja" ? "good" : v.answer === "nein" ? "crit" : "warn";
@@ -455,7 +458,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
             value={m?.targetMin != null && m.targetOpt != null ? `${formatEuroCents(m.targetMin)} – ${eur(m.targetOpt)}` : "—"}
             sub={m?.staleDiscount ? `−${Math.round(m.staleDiscount * 100)} % Ladenhüter` : m?.capped ? "mit Marktdeckel" : m?.dynamicVk != null ? `dynamisch ${eur(m.dynamicVk)}` : undefined}
             info={[
-              "Spanne für 25 bis 33 % Marge auf deinen EK. Preise auf ,99 setzen.",
+              "Spanne für 25 bis 33 % Marge auf den EK, Preise auf ,99. Das ist die Zielspanne; der Preisschritt (+1/−1 €) steht in der Preisrunde.",
               m?.capped ? "Oben begrenzt durch den Marktwert." : null,
               m?.staleDiscount ? `Um ${Math.round(m.staleDiscount * 100)} % gesenkt, weil seit ${m.daysSinceSale} Tagen kein Verkauf.` : null,
               m?.dynamicVk != null ? `Dynamischer VK ${eur(m.dynamicVk)}: ${m.dynamicNote ?? ""}.` : null,
@@ -476,15 +479,17 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
           />
           <Stat
             tone={row.today ? (row.today.profitPerUnit < 0 ? "crit" : row.today.marginPct < 0.25 ? "warn" : "good") : undefined}
-            label="Gewinn/Stück"
+            label="Gewinn/Stück ab 2027"
             value={row.today ? `${eur(row.today.profitPerUnit)} · ${formatPercent(row.today.marginPct)} %` : "—"}
-            sub="vor Fixkosten"
+            sub="vor Fixkosten · mit Umsatzsteuer"
             extra={
-              row.today?.atSale
+              row.today?.heute && (Math.abs(row.today.heute.profitPerUnit - row.today.profitPerUnit) >= 0.005)
+                ? { text: `heute (${[row.today.heute.kleinunternehmer ? "Kleinunternehmer" : null, row.today.heute.aktion ? "Aktion" : null].filter(Boolean).join(" + ") || "aktuelle Gebühren"}): Gewinn ${eur(row.today.heute.profitPerUnit)}, Marge ${formatPercent(row.today.heute.marginPct)} %`, warn: false }
+                : row.today?.atSale
                 ? { text: `bei Aktionspreis ${eur(row.today.atSale.price)}: Gewinn ${eur(row.today.atSale.profitPerUnit)}, Marge ${formatPercent(row.today.atSale.marginPct)} %${row.today.atSale.belowMin ? " · Aktion unter Mindestmarge" : ""}`, warn: row.today.atSale.belowMin }
                 : undefined
             }
-            info={`Heutiger VK minus eBay-Gebühren, Versand und Verpackung minus aktueller EK.${row.today && !row.listingVk ? " Gerechnet mit dem Ø-VK, weil kein Listenpreis vorliegt." : ""}`}
+            info={`Ab 2027 (Regelbesteuerung): VK minus Umsatzsteuer, eBay-Gebühren, Versand und Verpackung minus aktueller EK.${row.today && !row.listingVk ? " Gerechnet mit dem Ø-VK, weil kein Listenpreis vorliegt." : ""}`}
           />
           <Stat
             tone={row.today?.perMonth != null && row.today.perMonth < 0 ? "crit" : undefined}

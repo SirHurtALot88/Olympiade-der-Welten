@@ -13,7 +13,7 @@ export const TASKS: { key: TaskKey; label: string; hint: string }[] = [
   { key: "preis", label: "Preis ändern", hint: "Dein VK liegt unter (zu günstig) oder über (zu teuer) der Zielspanne, oder das Angebot wird angeschaut, aber nicht gekauft (eBay-Traffic, 30+ Aufrufe, kein Verkauf). Artikel mit Bestand." },
   { key: "auslisten", label: "Auslisten", hint: "Maßnahme laut Sortiment-Status: Preis senken, Auslaufen lassen oder Auslisten, oder das Angebot hatte in 90 Tagen keinen einzigen Aufruf (eBay-Traffic)." },
   { key: "markiert", label: "Markiert", hint: "Von dir zum Auslisten vorgemerkt." },
-  { key: "daten", label: "Daten prüfen", hint: "Zahlen, denen du nicht trauen kannst: EK fehlt bei Bestand oder Verkauf in 365 Tagen; Verlust trotz mindestens 3 Verkäufen; EK über 150 % vom Marktwert (meist ein Tippfehler im EK)." },
+  { key: "daten", label: "Daten prüfen", hint: "Zahlen, denen du nicht trauen kannst: EK fehlt bei Bestand oder bisherigem Verkauf („noch nie eingekauft“ zählt nicht); Verlust trotz mindestens 3 Verkäufen in 365 Tagen." },
   { key: "markt", label: "Markt prüfen", hint: "Die Preisliste ist unsicher (günstigstes Angebot oder Ø 1 Tag weit weg vom Trend), der Trend hat sich um mehr als 25 % von Ø 30 Tage entfernt, oder du hast den Marktwert von Hand gesetzt. Nur Artikel mit Bestand." },
   { key: "angebot", label: "Angebot prüfen", hint: "Das Angebot selbst prüfen (Kampagnenbericht): viel gesehen, aber nie geklickt (Titel und Merkmale), oder mindestens 15 Klicks ohne Verkauf (Preis gegen Markt, Foto, Zustand). Wer schon bei „Preis ändern“ wegen Traffic steht, kommt hier nicht doppelt. Abgehakte fallen 30 Tage heraus." },
   { key: "aufraeumen", label: "Aufräumen", hint: "Bei eBay beendet, aber in Billbee noch geführt; doppelt angelegt; Name passt nicht zum Set-Code." },
@@ -25,7 +25,7 @@ export const REPORT_HINT_DAYS = 35;
 export interface ReportHint {
   days: number;
   text: string;
-  /** Die Karte in den Einstellungen. */
+  /** Die Karte auf der Anzeigen-Seite. */
   href: string;
 }
 
@@ -37,22 +37,24 @@ export function reportAgeHint(reportAt: string | null | undefined, now: Date): R
   const days = Math.floor((now.getTime() - at.getTime()) / 86_400_000);
   if (days < REPORT_HINT_DAYS) return null;
   const d = `${reportAt.slice(8, 10)}.${reportAt.slice(5, 7)}.`;
-  return { days, text: `Kampagnenbericht vom ${d}, bitte neu hochladen (${days} Tage alt)`, href: "/einstellungen#traffic-bericht" };
+  return { days, text: `Kampagnenbericht vom ${d}, bitte neu hochladen (${days} Tage alt)`, href: "/anzeigen#traffic-bericht" };
 }
 
 export const isTaskKey = (v: string | null | undefined): v is TaskKey => TASKS.some((t) => t.key === v);
 
-type TaskRow = Pick<SortimentRow, "articleId" | "active" | "hidden" | "stock" | "reorderDue" | "market" | "lifecycle" | "delistMarkedAt" | "ebayEndedAt" | "codeName" | "traffic"> & Partial<Pick<SortimentRow, "angebot">> & Partial<Pick<SortimentRow, "ekMissing" | "ek" | "dbIIPercent" | "windows">>;
+type TaskRow = Pick<SortimentRow, "articleId" | "active" | "hidden" | "stock" | "reorderDue" | "market" | "lifecycle" | "delistMarkedAt" | "ebayEndedAt" | "codeName" | "traffic"> & Partial<Pick<SortimentRow, "angebot">> & Partial<Pick<SortimentRow, "ekMissing" | "neverBought" | "dbIIPercent" | "windows">>;
 
 const isCleanup = (r: TaskRow, dupIds: ReadonlySet<string>) => (r.active && !!r.ebayEndedAt) || dupIds.has(r.articleId) || r.codeName?.mismatch === true;
 
-/** Daten pruefen (UX_KONZEPT_GESAMT.md, Entscheidungen 14.11.): EK fehlt bei Bestand oder Verkauf, Verlust trotz Verkaeufen, EK weit ueber Marktwert. */
+/**
+ * Daten pruefen: EK fehlt (Chris 01.12.: "noch nie eingekauft" = nie verkauft, kein Bestand, kein EK ist NICHT "EK fehlt"; mit Bestand oder Verkauf schon),
+ * Verlust trotz mindestens 3 Verkaeufen. Die alte Seite /ek-fehlt ist in diese Aufgabe aufgegangen. "EK ueber Markt" ist der Filter "VK vs. Markt"
+ * (gegen den reinen Kartenwert); als Aufgabe war der Vergleich zirkulaer, weil der Marktwert den eigenen EK doppelt enthaelt.
+ */
 function isDataIssue(r: TaskRow): boolean {
   const sold365 = r.windows?.["365"]?.qty ?? 0;
-  if (r.ekMissing) return r.stock > 0 || sold365 > 0;
-  if (sold365 >= 3 && (r.dbIIPercent ?? 0) < 0) return true;
-  const value = r.market?.value;
-  return value != null && value > 0 && (r.ek ?? 0) > value * 1.5;
+  if (r.ekMissing) return r.neverBought !== undefined ? !r.neverBought : r.stock > 0 || sold365 > 0;
+  return sold365 >= 3 && (r.dbIIPercent ?? 0) < 0;
 }
 
 /** Gehoert die Zeile zur Aufgabe? `dupIds`: Artikel, die zu einer Doppelt-Gruppe gehoeren. Ausgeblendete zaehlen nie. */

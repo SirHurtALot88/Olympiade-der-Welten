@@ -24,6 +24,6 @@ export async function POST(req: NextRequest) {
   }
   const now = new Date();
   const results = await prisma.$transaction(items.map((i) => prisma.article.updateMany({ where: { id: i.id }, data: { reorderedAt: now, reorderedQty: i.qty } })));
-  for (const p of ["/", "/sortiment", "/empfehlungen", "/bestellungen", "/einkauf", "/heute"]) revalidatePath(p);
+  for (const p of ["/", "/sortiment", "/bestellungen", "/einkauf", "/heute"]) revalidatePath(p);
   return NextResponse.json({ ok: true, gesetzt: results.reduce((s, r) => s + r.count, 0) });
 }

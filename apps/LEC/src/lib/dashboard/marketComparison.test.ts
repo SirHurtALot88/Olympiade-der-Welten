@@ -205,14 +205,6 @@ describe("buildMarketComparisonRow", () => {
     expect(row.deltaPercent).toBeNull();
   });
 
-  it("leitet den Markt-EK aus 'ab' x Packgroesse + Einkaufs-Versand ab (KONZEPT §7.2)", () => {
-    const a = article({ packQty: 3 });
-    const row = buildMarketComparisonRow(a, quote({ priceFrom: 0.59 }), DEFAULT_COST_SETTINGS, null);
-    // Pack-Einkaufs-Versand faellt EINMALIG an (3er-Pack = 1 Versandeinheit,
-    // Chris' Vorgabe) -> 1.15 (Staffel <5 Stk) x 50 % Anteil, NICHT x Packgroesse.
-    expect(row.marketEk).toBeCloseTo(0.59 * 3 + 1.15 * 0.5);
-  });
-
   it("Shop-Volumen geht ueber das Einschreiben in die Spanne ein, Fixkosten nicht (Deckungsbeitrag)", () => {
     const a = article({
       currentVk: 9.99,

@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { applyStaleDiscount, staleDiscountPct } from "./staleDecay";
 
 describe("Ladenhüter-Abschlag", () => {
-  it("erst ab 120 Tagen, in 5-%-Schritten, höchstens 30 %", () => {
-    expect(staleDiscountPct(119, 3)).toBe(0);
-    expect(staleDiscountPct(120, 3)).toBeCloseTo(0.05);
-    expect(staleDiscountPct(150, 3)).toBeCloseTo(0.1);
+  it("erst ab 180 Tagen (Vorstufe bald Ladenhüter, gleiche Schwelle wie Preis senken), in 5-%-Schritten, höchstens 30 %", () => {
+    expect(staleDiscountPct(179, 3)).toBe(0);
+    expect(staleDiscountPct(180, 3)).toBeCloseTo(0.05);
+    expect(staleDiscountPct(210, 3)).toBeCloseTo(0.1);
     expect(staleDiscountPct(1000, 3)).toBeCloseTo(0.3);
   });
   it("kein Abschlag ohne Bestand oder ohne bekannten Verkauf", () => {

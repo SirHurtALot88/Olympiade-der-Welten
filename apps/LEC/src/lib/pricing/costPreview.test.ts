@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_COST_SETTINGS } from "./costSettings";
+import { verlustgrenzeVk } from "./costEngine";
 import { PREVIEW_EXAMPLES, buildCostPreview, deriveCostFacts } from "./costPreview";
 import { buildSortimentRow, shopVolumeFromAggregates, type ArticleAggregate } from "../dashboard/viewModel";
 
@@ -52,7 +53,8 @@ describe("Einstellungen-Vorschau", () => {
       const pv = buildCostPreview(ex, S, shop);
       expect(row.corridor.min).toBeCloseTo(pv.corridor.vkMin, 8);
       expect(row.corridor.good).toBeCloseTo(pv.corridor.vkGood, 8);
-      expect(row.corridor.contribution).toBeCloseTo(pv.corridor.vkContribution, 8);
+      // Die Untergrenze im Sortiment ist die eine Verlustgrenze (Gewinn 0 nach allen variablen Kosten), nicht mehr der Deckungsbeitrags-Preis.
+      expect(row.corridor.contribution).toBeCloseTo(verlustgrenzeVk({ currentEk: null, realisedEk: ex.ek, kind: ex.kind, packSize: 1, shop }, S) ?? 0, 8);
       expect(row.priceStatus).toBe(pv.status);
     }
   });

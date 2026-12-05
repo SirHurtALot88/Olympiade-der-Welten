@@ -23,6 +23,15 @@ describe("assessReorder", () => {
   it("teurer Artikel mit einem Verkauf im Jahr und gutem Gewinn: faellig", () => {
     expect(assessReorder({ ...base, units365: 1, unitProfit: 12 }).due).toBe(true);
   });
+  it("F6: ausverkauft mit 5 Verkaeufen, aber bei heutigem Preis -0,10 € je Stueck: nicht faellig, gleiche Bedingung wie das Urteil", () => {
+    const r = assessReorder({ ...base, units365: 5, unitProfit: -0.1 });
+    expect(r).toMatchObject({ due: false });
+    expect(r.skipReason).toContain("bleibt nichts übrig");
+    expect(assessReorder({ ...base, units365: 5, unitProfit: 0 }).due).toBe(false);
+    // Unbekannter Gewinn sperrt nicht, Mindestbestand mit Verlust ebenfalls nicht faellig.
+    expect(assessReorder({ ...base, units365: 5, unitProfit: null }).due).toBe(true);
+    expect(assessReorder({ ...base, stock: 1, minStock: 2, unitProfit: -1 }).due).toBe(false);
+  });
   it("nie verkauft, ausgelaufen: nicht faellig, ohne Begruendung", () => {
     expect(assessReorder({ ...base, units365: 0, unitsAll: 0 })).toMatchObject({ due: false, skipReason: null });
     expect(assessReorder({ ...base, active: false }).due).toBe(false);
