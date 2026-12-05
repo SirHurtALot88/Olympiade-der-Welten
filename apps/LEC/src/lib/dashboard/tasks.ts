@@ -1,10 +1,11 @@
 import type { SortimentRow } from "./viewModel";
+import { angebotIsTask } from "../traffic/angebotCheck";
 
 /**
  * Aufgaben-Reiter (UX_VORSCHLAEGE.md Nr. 5, Chris 14.11.2026): feste Filter fuer das Tagesgeschaeft, mit Zaehler, per Adresse
  * (?aufgabe=...) aufrufbar. Dashboard-Zeile "Heute" und Sortiment-Reiter nutzen dieselbe Zaehlung.
  */
-export type TaskKey = "alle" | "nachbestellen" | "preis" | "auslisten" | "markiert" | "daten" | "aufraeumen" | "markt";
+export type TaskKey = "alle" | "nachbestellen" | "preis" | "auslisten" | "markiert" | "daten" | "aufraeumen" | "markt" | "angebot";
 
 export const TASKS: { key: TaskKey; label: string; hint: string }[] = [
   { key: "alle", label: "Alle", hint: "Alle aktiven Artikel mit den Standardfiltern." },
@@ -14,6 +15,7 @@ export const TASKS: { key: TaskKey; label: string; hint: string }[] = [
   { key: "markiert", label: "Markiert", hint: "Von dir zum Auslisten vorgemerkt." },
   { key: "daten", label: "Daten prüfen", hint: "Zahlen, denen du nicht trauen kannst: EK fehlt bei Bestand oder Verkauf in 365 Tagen; Verlust trotz mindestens 3 Verkäufen; EK über 150 % vom Marktwert (meist ein Tippfehler im EK)." },
   { key: "markt", label: "Markt prüfen", hint: "Die Preisliste ist unsicher (günstigstes Angebot oder Ø 1 Tag weit weg vom Trend), der Trend hat sich um mehr als 25 % von Ø 30 Tage entfernt, oder du hast den Marktwert von Hand gesetzt. Nur Artikel mit Bestand." },
+  { key: "angebot", label: "Angebot prüfen", hint: "Das Angebot selbst prüfen (Kampagnenbericht): viel gesehen, aber nie geklickt (Titel und Merkmale), oder mindestens 15 Klicks ohne Verkauf (Preis gegen Markt, Foto, Zustand). Wer schon bei „Preis ändern“ wegen Traffic steht, kommt hier nicht doppelt. Abgehakte fallen 30 Tage heraus." },
   { key: "aufraeumen", label: "Aufräumen", hint: "Bei eBay beendet, aber in Billbee noch geführt; doppelt angelegt; Name passt nicht zum Set-Code." },
 ];
 
@@ -40,7 +42,7 @@ export function reportAgeHint(reportAt: string | null | undefined, now: Date): R
 
 export const isTaskKey = (v: string | null | undefined): v is TaskKey => TASKS.some((t) => t.key === v);
 
-type TaskRow = Pick<SortimentRow, "articleId" | "active" | "hidden" | "stock" | "reorderDue" | "market" | "lifecycle" | "delistMarkedAt" | "ebayEndedAt" | "codeName" | "traffic"> & Partial<Pick<SortimentRow, "ekMissing" | "ek" | "dbIIPercent" | "windows">>;
+type TaskRow = Pick<SortimentRow, "articleId" | "active" | "hidden" | "stock" | "reorderDue" | "market" | "lifecycle" | "delistMarkedAt" | "ebayEndedAt" | "codeName" | "traffic"> & Partial<Pick<SortimentRow, "angebot">> & Partial<Pick<SortimentRow, "ekMissing" | "ek" | "dbIIPercent" | "windows">>;
 
 const isCleanup = (r: TaskRow, dupIds: ReadonlySet<string>) => (r.active && !!r.ebayEndedAt) || dupIds.has(r.articleId) || r.codeName?.mismatch === true;
 
@@ -67,6 +69,8 @@ export function matchesTask(task: TaskKey, r: TaskRow, dupIds: ReadonlySet<strin
       return (r.active && r.stock > 0 && !!r.lifecycle) || (r.traffic?.kind === "unsichtbar" && r.traffic.action);
     case "markiert":
       return !!r.delistMarkedAt;
+    case "angebot":
+      return r.active && r.stock > 0 && angebotIsTask(r.angebot);
     case "aufraeumen":
       return isCleanup(r, dupIds);
     case "markt":
@@ -77,7 +81,7 @@ export function matchesTask(task: TaskKey, r: TaskRow, dupIds: ReadonlySet<strin
 }
 
 export function taskCounts(rows: ReadonlyArray<TaskRow>, dupIds: ReadonlySet<string>): Record<TaskKey, number> {
-  const out: Record<TaskKey, number> = { alle: 0, nachbestellen: 0, preis: 0, auslisten: 0, markiert: 0, daten: 0, aufraeumen: 0, markt: 0 };
+  const out: Record<TaskKey, number> = { alle: 0, nachbestellen: 0, preis: 0, auslisten: 0, markiert: 0, daten: 0, aufraeumen: 0, markt: 0, angebot: 0 };
   for (const r of rows) {
     if (r.hidden) continue;
     for (const t of TASKS) if (t.key !== "alle" && matchesTask(t.key, r, dupIds)) out[t.key]++;

@@ -15,6 +15,7 @@ import { stepLine } from "@/lib/pricing/priceStep";
 import { rarityFromTitle } from "@/lib/market/rarity";
 import { conditionOf } from "@/lib/market/condition";
 import { formatEuroCents, formatPercent } from "@/lib/format";
+import { angebotIsTask, seitPruefungText } from "@/lib/traffic/angebotCheck";
 import { salesPattern, type PriceEffect } from "@/lib/dashboard/kennzahlen";
 
 /** Detail-Fenster zu einem Artikel: Preise, Verkaeufe, Einkauf, Bestand. Rein lesend. */
@@ -123,6 +124,22 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
         router.refresh();
         onClose();
       }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Angebots-Check abhaken (mit den Zahlen von jetzt) oder zurücknehmen. */
+  async function setAngebotErledigt(done: boolean) {
+    setBusy(true);
+    try {
+      const t = row.traffic;
+      const r = await fetch(`/api/angebot-erledigt/${encodeURIComponent(row.articleId)}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ done, views: t?.views ?? 0, impressions: t?.impressions ?? 0, sold: t?.sold ?? 0, reportAt: t?.at ?? "" }),
+      });
+      if (r.ok) router.refresh();
     } finally {
       setBusy(false);
     }
@@ -398,6 +415,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
 
         <section className="bd-kurz" aria-label="Für Preisvorschläge und Nachbestellen">
           {row.traffic && <TrafficCard t={row.traffic} />}
+          {row.angebot && <AngebotCard row={row} a={row.angebot} busy={busy} onDone={setAngebotErledigt} />}
           {(() => {
             const v = reorderVerdict({
               active: row.active,
@@ -833,6 +851,40 @@ function TrafficCard({ t }: { t: NonNullable<SortimentRow["traffic"]> }) {
       </div>
       {t.ads && <AdLine a={t.ads} />}
       <div className="bd-kurz-why">{t.text}</div>
+    </div>
+  );
+}
+
+/** Angebots-Check (P5): Grund, Titelprüfung mit fehlenden Merkmalen und freien Zeichen, Erledigt-Haken. */
+function AngebotCard({ row, a, busy, onDone }: { row: SortimentRow; a: NonNullable<SortimentRow["angebot"]>; busy: boolean; onDone: (done: boolean) => void }) {
+  const seit = seitPruefungText(a.erledigt);
+  const c = a.title?.check;
+  return (
+    <div className="bd-kurz-card bd-tr">
+      <h4>
+        Angebot prüfen{" "}
+        {a.erledigt && <small>{a.erledigt.locked ? `abgehakt vor ${a.erledigt.daysAgo} Tagen, bis zu 30 Tage Ruhe` : `abgehakt vor ${a.erledigt.daysAgo} Tagen`}</small>}
+      </h4>
+      {a.reasons.map((x) => (
+        <div key={x.kind} className="bd-kurz-why">
+          <b>{x.label}.</b> {x.text}
+        </div>
+      ))}
+      {a.title && c && (
+        <div className="bd-kurz-why" title={a.title.source === "ebay" ? "Titel aus dem letzten eBay-Verkaufsbericht" : "Kein eBay-Titel bekannt: Artikelname aus Billbee"}>
+          Titel ({a.title.source === "ebay" ? "eBay" : "Billbee"}): {a.title.text}
+          <br />
+          {c.length} von 80 Zeichen, {c.free} frei{c.tooLong ? " (zu lang)" : ""}. {c.missing.length ? `Es fehlt: ${c.missingText}.` : "Alle Merkmale sind im Titel."}
+        </div>
+      )}
+      {seit && <div className="bd-kurz-why">{seit}</div>}
+      <div className="bd-kurz-why">
+        {a.erledigt ? (
+          <button type="button" className="chip" disabled={busy} onClick={() => onDone(false)} title="Haken zurücknehmen: das Angebot erscheint wieder in der Aufgabe">Haken zurücknehmen</button>
+        ) : angebotIsTask(a) ? (
+          <button type="button" className="chip" disabled={busy || !row.traffic} onClick={() => onDone(true)} title="Geprüft und angepasst: das Angebot fällt 30 Tage aus der Aufgabe, danach zeigt die Zeile die Klicks vorher und nachher">✓ Geprüft</button>
+        ) : null}
+      </div>
     </div>
   );
 }

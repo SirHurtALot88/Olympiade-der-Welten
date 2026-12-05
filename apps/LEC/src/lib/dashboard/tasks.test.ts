@@ -48,6 +48,21 @@ describe("Daten pruefen", () => {
   });
 });
 
+describe("Angebot prüfen", () => {
+  const a = (locked: boolean, kinds = 1) => ({ reasons: Array.from({ length: kinds }, () => ({ kind: "nie_geklickt", label: "x", text: "y" })), title: null, erledigt: locked ? { locked: true } : null }) as never;
+  it("nur mit Grund, Bestand, aktiv und ohne Sperre", () => {
+    expect(matchesTask("angebot", { ...base, angebot: a(false) }, none)).toBe(true);
+    expect(matchesTask("angebot", { ...base, angebot: a(true) }, none)).toBe(false);
+    expect(matchesTask("angebot", { ...base, angebot: a(false, 0) }, none)).toBe(false);
+    expect(matchesTask("angebot", { ...base, stock: 0, angebot: a(false) }, none)).toBe(false);
+    expect(matchesTask("angebot", { ...base, hidden: true, angebot: a(false) }, none)).toBe(false);
+    expect(matchesTask("angebot", base, none)).toBe(false);
+  });
+  it("wird gezählt", () => {
+    expect(taskCounts([{ ...base, angebot: a(false) }], none).angebot).toBe(1);
+  });
+});
+
 describe("taskCounts und isTaskKey", () => {
   it("zaehlt je Aufgabe", () => {
     const c = taskCounts([base, { ...base, articleId: "b", reorderDue: true }, { ...base, articleId: "c", hidden: true, reorderDue: true }], none);
