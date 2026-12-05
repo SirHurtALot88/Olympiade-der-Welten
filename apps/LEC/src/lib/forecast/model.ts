@@ -256,16 +256,19 @@ export function buildModel(euer: EuerMonat[], s: Settings, adj: Adjustment[], fa
   const baseFix = fixMonate.length ? Math.max(0, sum(fixMonate.map((e) => e.betriebskosten - (s.qPV / 100) * e.umsatz)) / fixMonate.length) : 0;
 
   /** Plan eines Monats aus den Stellschrauben und Anpassungen. Wareneinkauf und Gebühren folgen dem angepassten Umsatz über die Quoten (Review F1). */
+  // Preis-Anpassungen (tag "preis") heben den Umsatz bei gleicher Stückzahl: Gebühren wachsen mit, Einkauf und Porto nicht.
+  const mengenAdj = adj.filter((a) => a.tag !== "preis");
   const plan = (y: Year, m: number, ub: number): Plan => {
     const U = adjusted(adj, "Umsatz", y, m, ub);
+    const Umenge = adjusted(mengenAdj, "Umsatz", y, m, ub);
     const qWE = y === 2026 ? s.qWE26 : y === 2027 ? s.qWE27 : s.qWE28;
     const qZ = y === 2026 ? s.qZ26 : y === 2027 ? s.qZ27 : s.qZ28;
     // eBay-Aktion: Dezember 2026 nur, wenn sie laut Einstellungen läuft (Review F8); 2027 in den ersten aktionM Monaten.
     const aktion = y === 2026 ? (m === 11 && s.aktionDez26 >= 0.5 ? s.aktion : 0) : y === 2027 && m < s.aktionM ? s.aktion : 0;
-    const WE = adjusted(adj, "Wareneinkauf", y, m, (U * qWE) / 100);
+    const WE = adjusted(adj, "Wareneinkauf", y, m, (Umenge * qWE) / 100);
     const Z = adjusted(adj, "Gebühren/Übrige", y, m, Math.max(0, (U * qZ) / 100 - aktion));
     // Betriebskosten = Fixanteil (+ Nebenkosten-Aufschlag) + Porto und Verpackung als Quote vom Umsatz des Monats.
-    const PV = (U * s.qPV) / 100;
+    const PV = (Umenge * s.qPV) / 100;
     const R = adjusted(adj, "Fixkosten", y, m, baseFix + (s.auf / 12) * (y - 2026) + PV);
     return { U, WE, Z, R, PV };
   };

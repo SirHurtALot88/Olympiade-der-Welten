@@ -549,3 +549,16 @@ describe("Warnungen aus den Daten", () => {
     expect(Object.keys(refs)).toContain("2026 gegen 2025 (bis Nov)");
   });
 });
+
+describe("Preis-Anpassung: gleiche Stückzahl", () => {
+  it("Preise +3 % heben Umsatz und Gebühren, nicht Einkauf und Porto", () => {
+    const s = { ...DEFAULT_SETTINGS_NEU };
+    const preis = { on: true, tag: "preis", t: "Umsatz" as const, mode: "pct" as const, v: 3, from: "2027-01", to: "2027-12", note: "" };
+    const ohne = buildModel(SEED_EUER, s, []).rows[2027][5];
+    const mit = buildModel(SEED_EUER, s, [preis]).rows[2027][5];
+    expect(mit.U).toBeCloseTo(ohne.U * 1.03, 6);
+    expect(mit.Z).toBeGreaterThan(ohne.Z);
+    expect(mit.WE).toBeCloseTo(ohne.WE, 6);
+    expect(mit.PV).toBeCloseTo(ohne.PV, 6);
+  });
+});

@@ -38,7 +38,7 @@ export const DEFAULT_ADJUSTMENTS: Adjustment[] = [
   { on: true, tag: "telefon", t: "Fixkosten", mode: "abs", v: -33, from: "2027-04", to: "2028-12", note: "Telefon ab April 2027 günstiger: 44,99 € auf 11,99 € je Monat (Zeile 43)" },
   { on: false, tag: "urlaub", t: "Umsatz", mode: "pct", v: -45, from: "2026-12", to: "2026-12", note: "Urlaub im Dezember (zwei Wochen)" },
   { on: false, tag: "sale", t: "Umsatz", mode: "pct", v: 15, from: "2027-06", to: "2027-08", note: "Aktion im Sommer 2027" },
-  { on: false, tag: "preis", t: "Umsatz", mode: "pct", v: 3, from: "2027-01", to: "2028-12", note: "Preise +3 % (rechnet wie Mehrumsatz: Einkauf und Gebühren wachsen über die Quoten mit)" },
+  { on: false, tag: "preis", t: "Umsatz", mode: "pct", v: 3, from: "2027-01", to: "2028-12", note: "Preise +3 % (gleiche Stückzahl: Gebühren wachsen mit, Einkauf und Porto nicht)" },
 ];
 
 /** Kacheln für Schnell-Anpassungen: Tag, Titel, Kurzbeschreibung. Die zugehörigen Zeilen stehen in DEFAULT_ADJUSTMENTS. */
@@ -48,7 +48,7 @@ export const QUICK_TILES: { tag: string; title: string; desc: string }[] = [
   { tag: "telefon", title: "Telefon günstiger", desc: "Ab April 2027 −33 € je Monat (44,99 € → 11,99 €)" },
   { tag: "urlaub", title: "Urlaub Dezember", desc: "Dezember-Umsatz −45 % (zwei Wochen), Einkauf und Gebühren sinken über die Quoten mit" },
   { tag: "sale", title: "Aktion Sommer", desc: "Juni bis August 2027: Umsatz +15 %, Einkauf und Gebühren wachsen über die Quoten mit" },
-  { tag: "preis", title: "Preise +3 %", desc: "Ab 2027 Umsatz +3 %, Einkauf und Gebühren wachsen über die Quoten mit" },
+  { tag: "preis", title: "Preise +3 %", desc: "Ab 2027 Preise +3 % bei gleicher Stückzahl: Gebühren wachsen mit, Einkauf und Porto nicht" },
 ];
 
 /** Szenarien: setzen mehrere Stellschrauben auf einmal. "plan" entspricht den Vorgaben. */
