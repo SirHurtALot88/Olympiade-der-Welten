@@ -77,7 +77,7 @@ describe("Seite laden", () => {
     await applyCampaignReport(db.prisma, parseCampaignReport(csv(rows)));
     const page = await loadAdsPage(db.prisma, new Date("2026-12-05T10:00:00Z"));
     expect(page.hasReports).toBe(true);
-    expect(page.roas).toHaveLength(1);
+    expect(page.reports).toHaveLength(1);
     expect(page.rows.length).toBe(105);
     const r0 = page.rows.find((r) => r.itemId === "300000000");
     expect(r0).toMatchObject({ rate: 9, rateSource: "start", sold: 6 });

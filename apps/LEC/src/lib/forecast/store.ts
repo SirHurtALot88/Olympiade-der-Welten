@@ -2,7 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 import { cleanUstRegel, type UstRegel } from "../tax/zahlung";
 import { loadEbayPromo } from "../orders/ebayPromo";
 import type { EbayPromo } from "../orders/rating";
-import { DEFAULT_ADJUSTMENTS, DEFAULT_SETTINGS, MID_FALL, NOV_VORLAEUFIG, SEED_EUER } from "./defaults";
+import { DEFAULT_ADJUSTMENTS, DEFAULT_SETTINGS, MID_FALL, NOV_VORLAEUFIG, SEED_EUER, SEED_KORREKTUREN, SEED_VERSION, SETTING_KORREKTUREN } from "./defaults";
 
 const TELEFON = DEFAULT_ADJUSTMENTS.find((a) => a.tag === "telefon")!;
 import { FACTOR_MAX, FACTOR_MIN, POSTEN, flatFactors, type Adjustment, type BudgetYear, type EuerMonat, type Factors, type Settings } from "./model";
@@ -13,6 +13,16 @@ export const SZENARIO = "Basis";
  * Aktionsmonate 2027 aus dem Aktionsende in den Einstellungen (Bestellungen), damit der Forecast nicht mit einem eigenen Wert danebenliegt
  * (Review F2). null = kein Enddatum bekannt (dann gilt der Regler im Forecast), 0 = Aktion aus oder vor 2027 beendet.
  */
+/**
+ * Läuft die eBay-Aktion im Dezember 2026? Nur wenn sie in den Einstellungen an ist und nicht schon vorher endet (Review F8).
+ * Ohne Enddatum gilt sie als laufend.
+ */
+export function aktionImDezember2026(promo: EbayPromo | null): boolean {
+  if (promo === null) return false;
+  if (!promo.until) return true;
+  return promo.until >= "2026-12";
+}
+
 export function aktionMonate2027(promo: EbayPromo | null): number | null {
   if (promo === null) return 0;
   if (!promo.until) return null;
@@ -43,6 +53,42 @@ export async function seedEuer(prisma: PrismaClient): Promise<void> {
   if (fresh.length) await prisma.euerMonat.createMany({ data: fresh });
   await korrigiereNovember(prisma);
   await stelleMidFallEin(prisma);
+  await wendeSeedKorrekturenAn(prisma);
+}
+
+const SEED_VERSION_KEY = "forecast.seedVersion";
+
+/**
+ * Spielt Korrekturen der Startdaten in eine vorhandene Datenbank ein (Review F6), einmalig je Version. Ein Wert wird nur ersetzt, wenn er noch
+ * exakt dem alten Seed-Wert entspricht; von Hand geänderte Monate und Stellschrauben bleiben unberührt. Die Version wird danach gemerkt, auch wenn
+ * nichts zu ändern war.
+ */
+export async function wendeSeedKorrekturenAn(prisma: PrismaClient): Promise<void> {
+  const row = await prisma.appSetting.findUnique({ where: { key: SEED_VERSION_KEY } });
+  const have = row ? Number(row.value) : 1;
+  if (Number.isFinite(have) && have >= SEED_VERSION) return;
+  const gleich = (a: number, list: number[]) => list.some((x) => Math.abs(a - x) < 0.005);
+  for (const k of SEED_KORREKTUREN.filter((x) => x.version > have)) {
+    const cur = await prisma.euerMonat.findFirst({ where: { jahr: k.jahr, monat: k.monat } });
+    if (cur && gleich(cur[k.feld], k.alt)) await prisma.euerMonat.update({ where: { id: cur.id }, data: { [k.feld]: k.neu } });
+  }
+  const todo = SETTING_KORREKTUREN.filter((x) => x.version > have);
+  if (todo.length) {
+    const sz = await prisma.forecastSzenario.findUnique({ where: { name: SZENARIO } });
+    const raw = parse<Record<string, unknown> | null>(sz?.settings, null);
+    if (sz && raw) {
+      let geaendert = false;
+      for (const k of todo) {
+        const v = raw[k.key];
+        if (typeof v === "number" && gleich(v, k.alt)) {
+          raw[k.key] = k.neu;
+          geaendert = true;
+        }
+      }
+      if (geaendert) await prisma.forecastSzenario.update({ where: { name: SZENARIO }, data: { settings: JSON.stringify(raw) } });
+    }
+  }
+  await prisma.appSetting.upsert({ where: { key: SEED_VERSION_KEY }, create: { key: SEED_VERSION_KEY, value: String(SEED_VERSION) }, update: { value: String(SEED_VERSION) } });
 }
 
 /**
@@ -108,9 +154,11 @@ export async function loadForecast(prisma: PrismaClient): Promise<ForecastData> 
   await seedEuer(prisma);
   const [euer, sz] = await Promise.all([prisma.euerMonat.findMany({ orderBy: [{ jahr: "asc" }, { monat: "asc" }] }), prisma.forecastSzenario.findUnique({ where: { name: SZENARIO } })]);
   const settingsRaw = parse<Record<string, unknown> | null>(sz?.settings, null);
-  const aktionMAusEinstellung = aktionMonate2027(await loadEbayPromo(prisma));
+  const promo = await loadEbayPromo(prisma);
+  const aktionMAusEinstellung = aktionMonate2027(promo);
   const settings = cleanSettings(parse<unknown>(sz?.settings, null));
   if (aktionMAusEinstellung !== null) settings.aktionM = aktionMAusEinstellung;
+  settings.aktionDez26 = aktionImDezember2026(promo) ? 1 : 0;
   return {
     aktionMAusEinstellung,
     faktoren: cleanFactors(settingsRaw?.faktoren) ?? flatFactors(),

@@ -77,7 +77,7 @@ function serverFehler(status: number): string {
   return `Der Server hat die Datei nicht verarbeitet (HTTP ${status}). Bitte noch einmal versuchen; bleibt es so, Bescheid geben.`;
 }
 
-/** eBay-Kampagnenbericht (oder der ältere Traffic-Bericht) einlesen: erst Vorschau, dann Übernehmen; Aufrufe, Verkäufe und Anzeigenkosten je Angebot, beendete Angebote und die Sterne im Sortiment. */
+/** eBay-Kampagnenbericht (oder der ältere Traffic-Bericht) einlesen (Seite „Anzeigen“, früher Einstellungen): erst Vorschau, dann Übernehmen; Aufrufe, Verkäufe und Anzeigenkosten je Angebot, beendete Angebote und die Sterne im Sortiment. */
 export function TrafficCard() {
   const [state, setState] = useState<State | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -180,8 +180,7 @@ export function TrafficCard() {
   const campaign = preview?.format === "kampagne" && !preview.short ? preview : null;
 
   return (
-    <div className="card" id="traffic-bericht" style={{ padding: "15px 16px 16px" }}>
-      <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 8 }}>eBay-Kampagnenbericht</div>
+    <div id="traffic-bericht">
       <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 10, lineHeight: 1.5 }}>
         Seller Hub → Marketing → Kampagnen → „Kampagne für Alle“ → Bericht auf Angebotsebene herunterladen (CSV), am besten die letzten 90 Tage. LEC zeigt zuerst eine Vorschau und übernimmt erst nach „Übernehmen“: Impressions, Aufrufe, Klickrate und Conversion mit Sternen im Sortiment, die Anzeigenkosten je Artikel, beendete Angebote werden ausgeblendet (Status „Beendet/Entfernt“). Einmal im Monat neu hochladen. Berichte unter 60 Tagen (Anzeigen-Test) werden nur ausgewertet, nicht gespeichert.
       </div>

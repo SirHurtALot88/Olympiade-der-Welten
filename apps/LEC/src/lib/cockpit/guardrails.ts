@@ -1,10 +1,10 @@
-import type { Planwerte } from "./planwerte";
-import type { WindowSums } from "./windowSums";
+import { AMPEL_GRENZEN, type QuotenFacts } from "../forecast/ampel";
+import { purchaseTone, type MonthPlan } from "../orders/plan";
 
 /**
- * Leitplanken als Bullet-Graph-Daten (COCKPIT_V2_KONZEPT §5): Ist-Balken, Marken, Baender.
- * Alle "Jahres"-Groessen sind ROLLIEREND 365 T -- die Importe kennen kein Kalenderjahr. Das steht
- * in `basisHinweis` und wird in der UI angezeigt, nicht versteckt.
+ * Leitplanken als Bullet-Graph-Daten (COCKPIT_V2_KONZEPT §5), neu aus der EÜR und dem Forecast-Monatsplan (Controlling-Ampel, FORECAST_CONTROLLING_02_12.md §6).
+ * Die alten Planwerte vom 13.10. (Arbeitsgrenze, Gewinnkorridor, Warenbudget 980 €) sind weg: sie widersprachen dem Forecast, der 2026 über 25.000 € WILL.
+ * Umsatz gegen die Grenze und das Jahresergebnis zeigt der Forecast, nicht das Cockpit.
  */
 export type BandTone = "neutral" | "good" | "warn" | "crit";
 
@@ -21,15 +21,13 @@ export interface BulletMarker {
 }
 
 export interface BulletGuardrail {
-  key: "umsatz" | "ergebnis" | "warenbudget";
+  key: "wareneinkauf" | "gebuehren" | "einkaufMonat";
   title: string;
   /** Ist-Wert; null = keine Datenbasis (leerer Zustand). */
   value: number | null;
-  /** Einheit fuer die Beschriftung. */
-  unit: "€";
+  unit: "€" | "%";
   /** Achsen-Maximum (>= groesste Marke/Band). */
   axisMax: number;
-  /** Achsen-Minimum (0 oder negativ bei Verlust). */
   axisMin: number;
   bands: BulletBand[];
   markers: BulletMarker[];
@@ -41,104 +39,75 @@ export interface BulletGuardrail {
   emptyHinweis?: string;
 }
 
-export interface PurchaseFacts {
-  /** Summe Einkaeufe (qty × unitEk + buyShipping) in den Warenbudget-Monaten des Planjahrs; null = keine Purchase-Daten. */
-  spentInBudgetMonths: number | null;
-  /** Summe Einkaeufe der letzten 90 Tage; null = keine Daten. */
-  spentLast90d: number | null;
-  /** Anzahl Purchase-Datensaetze insgesamt. */
-  recordCount: number;
+export interface ControllingFacts {
+  quoten: QuotenFacts | null;
+  /** Einkauf des laufenden Monats laut Purchase-Tabelle und der Monatsplan des Forecasts; null ohne Plan. */
+  einkaufMonat: { spent: number; plan: MonthPlan | null; recordCount: number } | null;
 }
+
+export const NO_CONTROLLING: ControllingFacts = { quoten: null, einkaufMonat: null };
 
 function toneFor(value: number, bands: BulletBand[]): BandTone {
   const hit = bands.find((b) => value >= b.from && value < b.to) ?? bands[bands.length - 1];
   return hit?.tone ?? "neutral";
 }
 
-export function buildGuardrails(
-  sums365: WindowSums,
-  purchases: PurchaseFacts,
-  plan: Planwerte
-): BulletGuardrail[] {
-  const umsatzBands: BulletBand[] = [
-    { from: 0, to: plan.umsatzArbeitsgrenzeEur, tone: "good", label: "unter Arbeitsgrenze" },
-    { from: plan.umsatzArbeitsgrenzeEur, to: plan.kleinunternehmerGrenzeEur, tone: "warn", label: "über Arbeitsgrenze" },
-    { from: plan.kleinunternehmerGrenzeEur, to: Number.POSITIVE_INFINITY, tone: "crit", label: "über Kleinunternehmergrenze" },
+function quoteBullet(key: "wareneinkauf" | "gebuehren", title: string, value: number | null, monate: string | null, g: { gruen: number; gelb: number }, hinweis: string): BulletGuardrail {
+  const bands: BulletBand[] = [
+    { from: 0, to: g.gruen, tone: "good", label: `bis ${g.gruen} %` },
+    { from: g.gruen, to: g.gelb, tone: "warn", label: `${g.gruen} bis ${g.gelb} %` },
+    { from: g.gelb, to: Number.POSITIVE_INFINITY, tone: "crit", label: `über ${g.gelb} %` },
   ];
-  const umsatz: BulletGuardrail = {
-    key: "umsatz",
-    title: "Umsatz vs. Kleinunternehmergrenze",
-    value: sums365.qty > 0 ? sums365.revenue : null,
-    unit: "€",
+  return {
+    key,
+    title,
+    value,
+    unit: "%",
     axisMin: 0,
-    axisMax: Math.max(plan.kleinunternehmerGrenzeEur * 1.1, sums365.revenue * 1.05),
-    bands: umsatzBands,
+    axisMax: Math.max(50, (value ?? 0) * 1.1),
+    bands,
     markers: [
-      { value: plan.umsatzArbeitsgrenzeEur, label: "Arbeitsgrenze" },
-      { value: plan.kleinunternehmerGrenzeEur, label: "§ 19 UStG" },
+      { value: g.gruen, label: "Grün bis" },
+      { value: g.gelb, label: "Gelb bis" },
     ],
-    tone: sums365.qty > 0 ? toneFor(sums365.revenue, umsatzBands) : "neutral",
-    basisHinweis: "Umsatz rollierend 365 T aus dem Billbee-Fenster — nicht Kalenderjahr, nicht Zufluss nach EÜR.",
-    emptyHinweis: "Kein 365-Tage-Fenster importiert.",
+    tone: value === null ? "neutral" : toneFor(value, bands),
+    basisHinweis: monate === null || value === null ? hinweis : `${monate} zusammen (EÜR, rollierend drei Monate). ${hinweis}`,
+    emptyHinweis: "Keine abgeschlossenen EÜR-Monate.",
   };
+}
 
-  const k = plan.gewinnZielkorridorEur;
-  const ergebnisBands: BulletBand[] = [
-    { from: Number.NEGATIVE_INFINITY, to: 0, tone: "crit", label: "Verlust" },
-    { from: 0, to: plan.gewinnPrognoseFinanzamtEur, tone: "warn", label: "unter Prognose" },
-    { from: plan.gewinnPrognoseFinanzamtEur, to: k.von, tone: "neutral", label: "über Prognose, unter Ziel" },
-    { from: k.von, to: k.bis, tone: "good", label: "Zielkorridor" },
-    { from: k.bis, to: Number.POSITIVE_INFINITY, tone: "warn", label: "über Ziel (Treppe 2027)" },
+export function buildGuardrails(facts: ControllingFacts): BulletGuardrail[] {
+  const q = facts.quoten;
+  const out: BulletGuardrail[] = [
+    quoteBullet("wareneinkauf", "Wareneinkauf-Quote", q?.weQuote ?? null, q?.weMonate ?? null, AMPEL_GRENZEN.wareneinkauf, "Gelb heißt prüfen: Einkaufspreise und -quellen, Rot: Gegenmaßnahme beschließen."),
+    quoteBullet("gebuehren", "Gebühren-Quote (Zeile 60)", q?.zQuote ?? null, q?.zMonate ?? null, AMPEL_GRENZEN.gebuehren, "Ohne die Angebotsmonate Dezember bis März, in denen die eBay-Aktion die Quote senkt."),
   ];
-  const dbIII = sums365.dbIII;
-  const ergebnis: BulletGuardrail = {
-    key: "ergebnis",
-    title: "Ergebnis-Proxy DB III vs. Gewinnkorridor",
-    value: sums365.qty > 0 ? dbIII : null,
-    unit: "€",
-    axisMin: Math.min(0, dbIII * 1.1),
-    axisMax: Math.max(k.bis * 1.3, dbIII * 1.1),
-    bands: ergebnisBands,
-    markers: [
-      { value: plan.gewinnPrognoseFinanzamtEur, label: "Prognose Finanzamt" },
-      { value: k.von, label: "Ziel von" },
-      { value: k.bis, label: "Ziel bis" },
-    ],
-    tone: sums365.qty > 0 ? toneFor(dbIII, ergebnisBands) : "neutral",
-    basisHinweis:
-      "DB III rollierend 365 T (DB II − Fixkostenanteil der verkauften Ware). Die EÜR zählt Wareneinkauf im Zahlungsjahr — Abweichung = Einkauf − Wareneinsatz.",
-    emptyHinweis: "Kein 365-Tage-Fenster importiert.",
-  };
 
-  const budget = plan.warenbudgetNovDezEur;
-  const budgetBands: BulletBand[] = [
-    { from: 0, to: budget * 0.8, tone: "good", label: "im Budget" },
-    { from: budget * 0.8, to: budget, tone: "warn", label: "Budget fast ausgeschöpft" },
-    { from: budget, to: Number.POSITIVE_INFINITY, tone: "crit", label: "Budget überschritten" },
-  ];
-  const spent = purchases.spentInBudgetMonths;
-  const monate = plan.warenbudgetMonate.map((m) => MONTH_SHORT[m - 1]).join(" + ");
-  const warenbudget: BulletGuardrail = {
-    key: "warenbudget",
-    title: `Warenbudget ${monate} ${plan.planjahr}`,
+  const e = facts.einkaufMonat;
+  const plan = e?.plan ?? null;
+  const toDate = plan ? plan.purchase * plan.share : null;
+  const spent = e && e.recordCount > 0 ? e.spent : null;
+  const bands: BulletBand[] = toDate
+    ? [
+        { from: 0, to: toDate * 0.9, tone: "good", label: "im Plan" },
+        { from: toDate * 0.9, to: toDate * 1.1, tone: "warn", label: "am Plan" },
+        { from: toDate * 1.1, to: Number.POSITIVE_INFINITY, tone: "crit", label: "über Plan" },
+      ]
+    : [];
+  out.push({
+    key: "einkaufMonat",
+    title: "Einkauf laufender Monat gegen Plan",
     value: spent,
     unit: "€",
     axisMin: 0,
-    axisMax: Math.max(budget * 1.25, (spent ?? 0) * 1.1, plan.einkaufsrateNormalEurProMonat * plan.warenbudgetMonate.length * 1.05),
-    bands: budgetBands,
-    markers: [
-      { value: budget, label: "Budget" },
-      { value: plan.einkaufsrateNormalEurProMonat * plan.warenbudgetMonate.length, label: "bisherige Rate" },
-    ],
-    tone: spent === null ? "neutral" : toneFor(spent, budgetBands),
-    basisHinweis:
-      spent === null
-        ? "Einkäufe werden derzeit von keinem Import geliefert — es gibt keine Ist-Zahl, nur die Marken."
-        : `Einkäufe (Stk × EK + Porto) mit Datum in ${monate} ${plan.planjahr}, ${purchases.recordCount} Einkaufsdatensätze.`,
-    emptyHinweis: "Keine Einkaufsdaten importiert.",
-  };
-
-  return [umsatz, ergebnis, warenbudget];
+    axisMax: Math.max(plan?.purchase ?? 0, (spent ?? 0) * 1.1, 1) * 1.1,
+    bands,
+    markers: plan && toDate !== null ? [{ value: toDate, label: `Plan bis Tag ${plan.day}` }, { value: plan.purchase, label: "Plan Monat" }] : [],
+    tone: spent === null || toDate === null ? "neutral" : purchaseTone(spent, toDate),
+    basisHinweis: plan
+      ? `Einkäufe laut LEC (Billbee-Abgleich, erst seit 21.11.2026 erfasst) gegen den Wareneinkauf des ${plan.source === "budget" ? "Budgets" : "Forecast-Monatsplans"}, anteilig bis heute.`
+      : "Kein Monatsplan im Forecast für diesen Monat.",
+    emptyHinweis: "Noch keine Einkäufe erfasst.",
+  });
+  return out;
 }
-
-const MONTH_SHORT = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];

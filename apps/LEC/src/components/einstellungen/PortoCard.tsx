@@ -5,9 +5,11 @@ import { useEffect, useState } from "react";
 const inputStyle = { width: "100%", padding: "8px 10px", marginTop: 4, borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit" } as const;
 const btn = { padding: "7px 12px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit", fontWeight: 600, cursor: "pointer" } as const;
 
-type Vals = Record<"domesticLetter" | "domesticRegisteredFrom" | "domesticStamp" | "domesticRegistered" | "domesticRegisteredShare" | "foreignLetter" | "foreignTracking" | "foreignBuyerPays" | "foreignUntrackedBelow", string>;
+type Vals = Record<"domesticLetter" | "domesticLetterHigh" | "domesticHighShare" | "domesticRegisteredFrom" | "domesticStamp" | "domesticRegistered" | "domesticRegisteredShare" | "foreignLetter" | "foreignTracking" | "foreignBuyerPays" | "foreignUntrackedBelow", string>;
 const LABELS: { key: keyof Vals; label: string; hint?: string }[] = [
   { key: "domesticLetter", label: "Inland, kleine Bestellung: Standardbrief (€)" },
+  { key: "domesticLetterHigh", label: "Inland, kleine Bestellung: der teurere Brief, wenn die Karten dicker sind (€)", hint: "Das Porto je kleine Bestellung ist der Erwartungswert aus beiden Briefen" },
+  { key: "domesticHighShare", label: "Anteil der kleinen Bestellungen mit dem teureren Brief (0 bis 1)", hint: "0,15 = 15 %" },
   { key: "domesticRegisteredFrom", label: "Inland: Einschreiben ab einem Warenkorb von (€)" },
   { key: "domesticStamp", label: "Inland, Einschreiben: Briefmarke (€)" },
   { key: "domesticRegistered", label: "Inland, Einschreiben: Einschreiben Einwurf (€)" },
@@ -20,7 +22,7 @@ const LABELS: { key: keyof Vals; label: string; hint?: string }[] = [
 
 const fmt = (n: number) => String(n).replace(".", ",");
 
-/** Porto je Bestellung, fuer die Gewinn-Rechnung der Bestellungen. */
+/** Porto je Bestellung: die EINE Quelle fuer die Gewinn-Rechnung der Bestellungen UND die Kostensaetze im Sortiment (Einschreiben-Anteil). */
 export function PortoCard() {
   const [vals, setVals] = useState<Vals | null>(null);
   const [msg, setMsg] = useState<string | null>(null);

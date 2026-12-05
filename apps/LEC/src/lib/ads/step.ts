@@ -67,9 +67,9 @@ export interface StepInput {
   /** Angebot aktiv und mit Bestand? */
   active: boolean;
   stock: number | null;
-  /** DB II vor Anzeigen je Stück (netto, nach Umsatzsteuer) und Netto-Preis; null = EK fehlt. */
+  /** DB II vor Anzeigen je Stück (netto, nach Umsatzsteuer) und Verkaufspreis BRUTTO (die Gebühr wird auf den Bruttopreis berechnet); null = EK fehlt. */
   dbBeforeAds: number | null;
-  netPrice: number | null;
+  price: number | null;
   /** Läuft ein Test mit diesem Angebot? Dann in Ruhe lassen. */
   inTest: boolean;
   /** Daten aus dem neuesten Bericht, dessen Zeitraum ab `rateSince` beginnt; null = noch keiner. */
@@ -101,12 +101,13 @@ export function priceClass(price: number): number {
 export const PRICE_CLASS_LABELS = ["unter 3 €", "3 bis 6 €", "6 bis 12 €", "12 bis 25 €", "ab 25 €"];
 
 /**
- * Obergrenze des Satzes: höchstens 35 % des DB II vor Anzeigen je Stück, bezogen auf den Netto-Preis, zwischen 2 und 10 %.
- * Ohne bekannten DB (EK fehlt) gilt der Höchstsatz.
+ * Obergrenze des Satzes: Die Gebühr (Satz × Verkaufspreis BRUTTO, so berechnet eBay sie) darf höchstens 35 % des DB II vor Anzeigen je Stück
+ * auffressen, also Satz ≤ 0,35 × DB ÷ Bruttopreis, zwischen 2 und 10 %. Beispiel: 4,99 €, DB 1,20 € → 8,4 % (mit dem Nettopreis hätte
+ * es 10,0 % ergeben, die Gebühr hätte 41,6 % des DB gefressen). Ohne bekannten DB (EK fehlt) gilt der Höchstsatz.
  */
-export function adCap(dbBeforeAds: number | null, netPrice: number | null): number {
-  if (dbBeforeAds === null || netPrice === null || !(netPrice > 0)) return RATE_MAX;
-  const raw = floor1(((CAP_DB_SHARE * dbBeforeAds) / netPrice) * 100);
+export function adCap(dbBeforeAds: number | null, price: number | null): number {
+  if (dbBeforeAds === null || price === null || !(price > 0)) return RATE_MAX;
+  const raw = floor1(((CAP_DB_SHARE * dbBeforeAds) / price) * 100);
   return Math.min(RATE_MAX, Math.max(RATE_MIN, raw));
 }
 
@@ -132,7 +133,7 @@ export function decideStep(i: StepInput): StepResult {
   if (i.inTest) return hold("Test läuft, Satz bleibt");
   if (!i.active || !(i.stock !== null && i.stock > 0)) return hold(!i.active ? "Angebot nicht aktiv" : "kein Bestand");
 
-  const cap = adCap(i.dbBeforeAds, i.netPrice);
+  const cap = adCap(i.dbBeforeAds, i.price);
   // Obergrenze: gilt sofort, ohne auf einen Bericht zu warten (reine Rechnung aus dem DB).
   if (i.rate > cap + 1e-9) {
     if (i.rate <= RATE_MIN) return hold("Mindestsatz erreicht");
@@ -148,8 +149,9 @@ export function decideStep(i: StepInput): StepResult {
 
   const lastStep: "+" | "-" | null = i.prevRate === null ? null : i.rate > i.prevRate + 1e-9 ? "+" : i.rate < i.prevRate - 1e-9 ? "-" : null;
   const locked = i.sweetLockUntil !== null && i.sweetLockUntil >= i.today;
-  const canUp = i.rate < Math.min(RATE_MAX, cap) - 1e-9;
-  const up = (reason: string): StepResult => ({ action: "+1", newRate: Math.min(RATE_MAX, round1(Math.min(i.rate + RATE_STEP, cap))), reason });
+  // Nur ein voller Punkt nach oben (Regel: nie andere Schritte als ±1): passt er nicht mehr unter Obergrenze und Höchstsatz, bleibt der Satz.
+  const canUp = i.rate + RATE_STEP <= Math.min(RATE_MAX, cap) + 1e-9;
+  const up = (reason: string): StepResult => ({ action: "+1", newRate: round1(i.rate + RATE_STEP), reason });
 
   // Rückschritt: der letzte Schritt war ein -1 und das Tempo fiel spürbar.
   if (lastStep === "-" && i.before && tempo(i.before) > 0 && tempo(cur) <= tempo(i.before) * (1 - TEMPO_DROP) + 1e-12) {

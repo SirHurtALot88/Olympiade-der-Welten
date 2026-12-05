@@ -94,3 +94,27 @@ export function evaluateTest(
     aVsB: { during: relDelta(during.a, during.b), before: relDelta(before.a, before.b) },
   };
 }
+
+/** Testeffekt auf die Stückzahl mit 95-%-Bereich (Differenz-in-Differenzen auf Verkaufszahlen, Poisson). */
+export interface Effekt {
+  /** (A/B im Test) ÷ (A/B davor) − 1; +0,2 = A liegt um 20 % besser als vor dem Test, gemessen an B. */
+  effekt: number;
+  low: number;
+  high: number;
+  /** Der Bereich schließt 0 aus: der Effekt ist vom Zufall zu unterscheiden. */
+  erkennbar: boolean;
+}
+
+/**
+ * Echte Unsicherheit statt fester Schwelle „20 Verkäufe“: SE von ln(Effekt) ≈ √(1/a_t + 1/b_t + 1/a_v + 1/b_v) (Verkaufszahlen als Poisson-Zählungen).
+ * Beispiel: je 20 Verkäufe in allen vier Zellen → Bereich Faktor 0,42 bis 2,4: Effekte unter etwa 140 % sind nicht erkennbar. Null, wenn eine Zelle leer ist.
+ */
+export function effektMitBereich(ev: Pick<TestEvaluation, "during" | "before">): Effekt | null {
+  const aT = ev.during.a.pieces, bT = ev.during.b.pieces, aV = ev.before.a.pieces, bV = ev.before.b.pieces;
+  if (!(aT > 0 && bT > 0 && aV > 0 && bV > 0)) return null;
+  const ln = Math.log(aT / bT) - Math.log(aV / bV);
+  const se = Math.sqrt(1 / aT + 1 / bT + 1 / aV + 1 / bV);
+  const low = Math.exp(ln - 1.96 * se) - 1;
+  const high = Math.exp(ln + 1.96 * se) - 1;
+  return { effekt: Math.exp(ln) - 1, low, high, erkennbar: low > 0 || high < 0 };
+}

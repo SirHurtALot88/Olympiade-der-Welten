@@ -245,19 +245,27 @@ describe("buildImportPlan", () => {
 
 describe("Gebuehren-Rueckfall fuer Artikel ohne eBay-Report", () => {
   it("nimmt den Satz aehnlicher Artikel (Preisband) statt 0", () => {
-    const known = new Map<string, number>();
     const a = billbeeRow("Yu-Gi-Oh! AAA-DE001 Bekannt Ultra Rare NM", { qty: 20, revenue: 400, ek: 100 }); // 20 € je Stück
     const b = billbeeRow("Yu-Gi-Oh! BBB-DE002 Unbekannt Ultra Rare NM", { qty: 2, revenue: 44, ek: 10 }); // 22 € je Stück
-    known.set(a.nameNormalized, 3); // 3 € je Stück = 15 % Satz bei 20 €
-    const plan = buildImportPlan([billbeeResult("365", [a, b])], null, DEFAULT_COST_SETTINGS, { knownFeePerUnit: known });
+    // 3 € je Stück aus dem eBay-Report = 15 % Satz bei 20 €
+    const ebay: EbayImportResult = { reportFrom: null, reportTo: null, subscriptionFee: null, rows: [ebayRow(a.nameRaw, { qtySold: 20, totalSellingCosts: 60 })] };
+    const plan = buildImportPlan([billbeeResult("365", [a, b])], ebay, DEFAULT_COST_SETTINGS);
     const wb = plan.saleWindows.find((w) => w.nameNormalized === b.nameNormalized)!;
     expect(wb.ebayFeeTotal).toBeCloseTo(0.15 * 44, 2);
     expect(wb.dbII).toBeLessThan(wb.dbI);
   });
-  it("ohne jede Vergleichsgebuehr gilt die Formel aus den Kostensaetzen", () => {
+  it("ohne jede Vergleichsgebuehr gilt die Formel aus den Kostensaetzen (Festbetrag je Bestellung / Artikel je Bestellung)", () => {
     const b = billbeeRow("Yu-Gi-Oh! BBB-DE002 Unbekannt Ultra Rare NM", { qty: 1, revenue: 10, ek: 3 });
     const plan = buildImportPlan([billbeeResult("365", [b])], null, DEFAULT_COST_SETTINGS);
-    expect(plan.saleWindows[0].ebayFeeTotal).toBeGreaterThan(1);
+    // 0,45 / 1,5 + 10 x (0,11 + 0,092) x 1,19
+    expect(plan.saleWindows[0].ebayFeeTotal).toBeCloseTo(0.3 + 10 * (0.11 + 0.092) * 1.19, 6);
+  });
+  it("windowFees aus den Einzelverkaeufen (gleiche Rechnung wie die Bestellseiten) gehen unveraendert ins Fenster", () => {
+    const b = billbeeRow("Yu-Gi-Oh! BBB-DE002 Unbekannt Ultra Rare NM", { qty: 4, revenue: 40, ek: 12 });
+    const plan = buildImportPlan([billbeeResult("365", [b])], null, DEFAULT_COST_SETTINGS, {
+      windowFees: new Map([["365", new Map([[b.nameNormalized, 6.5]])]]),
+    });
+    expect(plan.saleWindows[0].ebayFeeTotal).toBeCloseTo(6.5, 8);
   });
 });
 
@@ -268,7 +276,7 @@ describe("buildImportPlan: Steuer-Regel nach Importdatum", () => {
       [billbeeResult("365", [billbeeRow(name, { qty: 10, revenue: 100, ek: 40 })])],
       null,
       DEFAULT_COST_SETTINGS,
-      { knownFeePerUnit: new Map([[normalizeArticleName(name).normalized, 2.38]]), umsatzsteuer, ...extra }
+      { windowFees: new Map([["365", new Map([[normalizeArticleName(name).normalized, 23.8]])]]), umsatzsteuer, ...extra }
     ).saleWindows[0];
 
   it("Kleinunternehmer (null): DB I = Umsatz - EK, Gebuehr brutto wie bisher", () => {

@@ -23,6 +23,12 @@ export interface YearFacts {
   pieces: number | null;
   ebayCosts: number | null;
   packagingShipping: number | null;
+  /** Stichtag der Verpackungs-/Versandkosten, wenn er vor dem Ende des Verkaufszeitraums liegt (Text). */
+  packagingUntil?: string;
+  /** Bestellungen auf den Stichtag der Verpackungs-/Versandkosten gekuerzt: Nenner je Bestellung, damit Zaehler und Nenner denselben Zeitraum haben. */
+  salesOrdersForPackaging?: number;
+  /** Umsatz auf den Stichtag der Verpackungs-/Versandkosten gekuerzt: Nenner der Quote. */
+  revenueForPackagingQuote?: number;
   derived?: boolean;
 }
 
@@ -43,7 +49,14 @@ export const YEAR_FACTS: YearFacts[] = [
     revenueForPurchaseQuote: (23448.7 * 304) / 318,
     pieces: 2481,
     ebayCosts: null,
-    packagingShipping: 2409,
+    // Lexoffice "Verpackung und Transport": 19 Buchungen 14.01. bis 14.10.2026 = 2.344,02 €. Die 65 € Taschen vom 14.11. stehen NICHT mehr drin, weil
+    // Verkaeufe und Umsatz bis 14.11. laufen: Zaehler und Nenner enden am selben Stichtag 14.10. (287 von 318 Verkaufstagen). Ergebnis: 1,57 € je
+    // Bestellung (inkl. Ausland/Tracking) und 11,1 % vom Umsatz. Chris' "ca. 1,51 €" und "ca. 10,7 %" in BETRIEBSZAHLEN.md sind Jahreshochrechnungen
+    // (2.880 € / 1.900 Bestellungen) und damit eine andere Basis.
+    packagingShipping: 2344.02,
+    packagingUntil: "14.10.",
+    salesOrdersForPackaging: (1658 * 287) / 318,
+    revenueForPackagingQuote: (23448.7 * 287) / 318,
   },
 ];
 
@@ -78,8 +91,8 @@ export function yearMetrics(f: YearFacts): YearMetrics {
     itemsPerOrder: div(f.pieces, f.salesOrders),
     purchaseAvg: div(f.purchaseSum, f.purchaseOrders),
     purchaseQuote: div(f.purchaseSum, f.revenueForPurchaseQuote ?? f.revenueEbay),
-    packagingPerOrder: div(f.packagingShipping, f.salesOrders),
-    packagingQuote: div(f.packagingShipping, f.revenueEbay),
+    packagingPerOrder: div(f.packagingShipping, f.salesOrdersForPackaging ?? f.salesOrders),
+    packagingQuote: div(f.packagingShipping, f.revenueForPackagingQuote ?? f.revenueEbay),
     rest,
   };
 }
@@ -138,16 +151,16 @@ export function feeYearChecks(facts: YearFacts[], settings: CostSettingsValues):
   const out: FeeYearCheck[] = [];
   for (const f of facts) {
     if (f.revenueEbay === null || f.ebayCosts === null || f.salesOrders === null) continue;
-    // Provision/Anzeigen als Anteil vom Umsatz, Fixgebuehr je Bestellung: computeEbayFees mit Mittelwert-Preis je Bestellung
+    // Provision/Anzeigen als Anteil vom Umsatz, Fixgebuehr je Bestellung: computeEbayFees mit Mittelwert-Preis je BESTELLUNG (also der ganze Festbetrag).
     const basket = f.revenueEbay / f.salesOrders;
     // Die Jahresberichte sind brutto (Kleinunternehmer bis 2026): Vergleich bewusst im Brutto-Modell, auch mit Umsatzsteuer-Regel in `settings`.
-    const perOrder = computeEbayFees(basket, settings.adFeeRateSingle, withUmsatzsteuer(settings, null)).total;
+    const perOrder = computeEbayFees(basket, settings.adFeeRate, withUmsatzsteuer(settings, null), { itemsPerOrder: 1 }).total;
     const modelFees = perOrder * f.salesOrders;
     const shopFee = settings.fixedYearlyEbayShop;
     const modelTotal = modelFees + shopFee;
     const regel = PREISKALKULATION_UST;
     const modelTotalNetto = regel
-      ? computeEbayFees(basket, settings.adFeeRateSingle, withUmsatzsteuer(settings, regel)).total * f.salesOrders + shopFee / (1 + regel.satz)
+      ? computeEbayFees(basket, settings.adFeeRate, withUmsatzsteuer(settings, regel), { itemsPerOrder: 1 }).total * f.salesOrders + shopFee / (1 + regel.satz)
       : null;
     out.push({ year: f.year, revenue: f.revenueEbay, orders: f.salesOrders, modelFees, shopFee, modelTotal, actual: f.ebayCosts, diff: modelTotal - f.ebayCosts, modelTotalNetto });
   }

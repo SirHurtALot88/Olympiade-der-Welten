@@ -9,8 +9,6 @@ export const CLEARANCE = {
   staleDays: 365,
   /** Unter diesem Marktwert (€) lohnt keine Einzelaktion mehr: Karten bündeln. */
   bundleBelowMarket: 3,
-  /** Ende der eBay-Gebührenaktion (4,9 % + 0,10 €). */
-  feePromoUntil: "2027-03-31",
 } as const;
 
 export type ClearanceAction = "aktion" | "buendel" | "auslisten" | "pruefen";

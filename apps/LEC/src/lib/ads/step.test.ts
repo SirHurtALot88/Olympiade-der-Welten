@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { adFeePerUnit } from "./economics";
 import { adCap, decideStep, lowerQuartileByClass, priceClass, type PeriodStats, type StepInput } from "./step";
 
 const period = (o: Partial<PeriodStats> = {}): PeriodStats => ({ days: 14, adImpressions: 280, adSold: 0, organicSold: 0, periodStart: "2027-02-20", ...o });
@@ -12,7 +13,7 @@ const base: StepInput = {
   active: true,
   stock: 3,
   dbBeforeAds: 4,
-  netPrice: 12,
+  price: 12,
   inTest: false,
   current: period(),
   before: null,
@@ -21,32 +22,38 @@ const base: StepInput = {
 };
 const step = (o: Partial<StepInput>) => decideStep({ ...base, ...o });
 
-describe("adCap", () => {
-  it("4,99-Euro-Karte: wenig DB, niedrige Obergrenze", () => {
-    // Netto 4,19, DB 0,50: 35 % davon = 0,175 = 4,17 % -> abgerundet 4,1
-    expect(adCap(0.5, 4.99 / 1.19)).toBe(4.1);
+describe("adCap (R3: Bruttopreis)", () => {
+  it("4,99-Euro-Karte, DB 1,20 €: 8,4 % statt 10 % (Gebühr frisst genau 35 % des DB)", () => {
+    expect(adCap(1.2, 4.99)).toBe(8.4);
+    // Gegenprobe: bei 8,4 % kostet die Anzeige 0,419 € = 34,9 % des DB; mit dem alten Nettopreis (4,19 €) waren 10 % = 0,499 € = 41,6 %.
+    expect((8.4 / 100) * 4.99 / 1.2).toBeLessThanOrEqual(0.35);
+    expect((10 / 100) * 4.99 / 1.2).toBeGreaterThan(0.41);
   });
-  it("12-Euro-Karte mit gutem DB: höchstens 10 %", () => {
-    expect(adCap(3.5, 12 / 1.19)).toBe(10);
+  it("4,99-Euro-Karte mit wenig DB: niedrige Obergrenze", () => {
+    // DB 0,50: 35 % davon = 0,175 € = 3,51 % vom Bruttopreis -> abgerundet 3,5
+    expect(adCap(0.5, 4.99)).toBe(3.5);
+  });
+  it("12,99-Euro-Karte mit gutem DB: höchstens 10 % (rechnerisch 10,8 %)", () => {
+    expect(adCap(4, 12.99)).toBe(10);
   });
   it("Untergrenze 2 %, ohne DB der Höchstsatz", () => {
-    expect(adCap(0.05, 4.19)).toBe(2);
+    expect(adCap(0.05, 4.99)).toBe(2);
     expect(adCap(null, null)).toBe(10);
   });
 });
 
 describe("decideStep", () => {
   it("4,99-Euro-Karte über der Obergrenze: -1 wegen DB", () => {
-    const r = step({ rate: 9, dbBeforeAds: 0.5, netPrice: 4.19, current: null });
+    const r = step({ rate: 9, dbBeforeAds: 0.5, price: 4.99, current: null });
     expect(r).toMatchObject({ action: "-1", newRate: 8 });
     expect(r.reason).toContain("frisst zu viel DB");
   });
   it("Obergrenze gilt auch ohne Bericht und ohne Wartezeit", () => {
-    expect(step({ rate: 6, rateSince: "2027-03-09", dbBeforeAds: 0.5, netPrice: 4.19, current: null }).action).toBe("-1");
+    expect(step({ rate: 6, rateSince: "2027-03-09", dbBeforeAds: 0.5, price: 4.99, current: null }).action).toBe("-1");
   });
   it("Mindestsatz 2 % wird nie unterschritten", () => {
-    expect(step({ rate: 2, dbBeforeAds: 0.05, netPrice: 4.19 }).action).toBe("halten");
-    expect(step({ rate: 2.5, dbBeforeAds: 0.05, netPrice: 4.19 }).newRate).toBe(2);
+    expect(step({ rate: 2, dbBeforeAds: 0.05, price: 4.99 }).action).toBe("halten");
+    expect(step({ rate: 2.5, dbBeforeAds: 0.05, price: 4.99 }).newRate).toBe(2);
   });
   it("12-Euro-Karte, die gut läuft: Sweetspot suchen mit -1", () => {
     const r = step({ current: period({ adSold: 3, organicSold: 2 }) });
@@ -61,7 +68,7 @@ describe("decideStep", () => {
     expect(r).toMatchObject({ action: "+1", newRate: 6 });
     expect(r.reason).toContain("Sichtbarkeit");
     // nie über die Obergrenze (hier 5,0 %): der Satz liegt schon dort
-    expect(step({ rate: 5, prevRate: 5, dbBeforeAds: 0.6, netPrice: 4.19, current: period({ adImpressions: 20 }), lowQuartileImpressions: 5 })).toMatchObject({ action: "halten", newRate: 5 });
+    expect(step({ rate: 5, prevRate: 5, dbBeforeAds: 0.72, price: 4.99, current: period({ adImpressions: 20 }), lowQuartileImpressions: 5 })).toMatchObject({ action: "halten", newRate: 5 });
   });
   it("kein Verkauf, aber die Sichtbarkeit ist in Ordnung: halten", () => {
     expect(step({ current: period({ adImpressions: 2000 }), lowQuartileImpressions: 5 }).action).toBe("halten");
@@ -93,7 +100,7 @@ describe("decideStep", () => {
     const good = { current: period({ adSold: 3, organicSold: 1 }) };
     expect(step({ ...good, totalAdTempo: 6.5 }).action).toBe("halten");
     expect(step({ ...good, totalAdTempo: 6.7 }).action).toBe("-1");
-    expect(step({ ...good, totalAdTempo: 5, dbBeforeAds: 0.5, netPrice: 4.19 }).action).toBe("-1");
+    expect(step({ ...good, totalAdTempo: 5, dbBeforeAds: 0.5, price: 4.99 }).action).toBe("-1");
   });
   it("warten bei altem Bericht (beginnt nicht nach der Änderung)", () => {
     const r = step({ current: null });
@@ -105,7 +112,7 @@ describe("decideStep", () => {
     expect(step({ rateSince: "2027-02-24" }).action).not.toBe("warten");
   });
   it("Test: Angebote bleiben in Ruhe", () => {
-    expect(step({ inTest: true, rate: 9, dbBeforeAds: 0.5, netPrice: 4.19 }).action).toBe("halten");
+    expect(step({ inTest: true, rate: 9, dbBeforeAds: 0.5, price: 4.99 }).action).toBe("halten");
   });
   it("Startsatz ohne Datum: jeder Bericht zählt, keine Wartezeit", () => {
     expect(step({ rateSince: null, prevRate: null, current: period({ adSold: 3, organicSold: 1 }) }).action).toBe("-1");
@@ -121,5 +128,30 @@ describe("Preisklassen", () => {
     const q = lowerQuartileByClass([...items, { price: 30, impressionsPerDay: 1 }]);
     expect(q[1]).toBe(2);
     expect(q[4]).toBeNull();
+  });
+});
+
+describe("+1 nur als voller Punkt", () => {
+  it("Satz 6 % bei Obergrenze 6,3 %: kein Schritt auf 6,3 %", () => {
+    // DB 0,9 €, Preis 5,00 €: Obergrenze 6,3 %; Sichtbarkeit fehlt, aber ein voller Punkt (7 %) passt nicht darunter
+    const r = step({ rate: 6, prevRate: 6, dbBeforeAds: 0.9, price: 5, current: period({ adImpressions: 20 }), lowQuartileImpressions: 5 });
+    expect(adCap(0.9, 5)).toBe(6.3);
+    expect(r.action).toBe("halten");
+    expect(r.newRate).toBe(6);
+  });
+  it("Satz 5 % bei Obergrenze 6,3 %: +1 auf genau 6 %", () => {
+    const r = step({ rate: 5, prevRate: 5, dbBeforeAds: 0.9, price: 5, current: period({ adImpressions: 20 }), lowQuartileImpressions: 5 });
+    expect(r).toMatchObject({ action: "+1", newRate: 6 });
+  });
+});
+
+describe("Anzeigengebühr je Stück (R4)", () => {
+  it("9 % auf 4,99 € = 0,449 € (nicht 0,377 € auf den Nettopreis)", () => {
+    expect(adFeePerUnit(9, 4.99)).toBeCloseTo(0.4491, 4);
+    expect(adFeePerUnit(9, 4.99 / 1.19)).toBeCloseTo(0.3774, 4);
+  });
+  it("Unterschied A (2 %) gegen B (9 %) je Stück: 0,349 € brutto statt 0,293 € netto gerechnet", () => {
+    expect(adFeePerUnit(9, 4.99) - adFeePerUnit(2, 4.99)).toBeCloseTo(0.3493, 4);
+    expect(adFeePerUnit(9, 4.99 / 1.19) - adFeePerUnit(2, 4.99 / 1.19)).toBeCloseTo(0.2935, 4);
   });
 });

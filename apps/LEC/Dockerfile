@@ -26,6 +26,8 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
+# Berliner Zeit fuer alles ohne ausdrueckliche Zeitzone (Monatsgrenzen, Tagesschnitte, Aktionsende). Ohne TZ liefe der Container in UTC.
+ENV TZ=Europe/Berlin
 ENV LEC_SQLITE_PATH=/app/data/lec.sqlite
 
 # Version fuer die Anzeige in der Seitenleiste und /api/health (setzt auto-deploy.sh beim Bauen; spaet im Build, damit der Cache bleibt).
@@ -35,7 +37,7 @@ ENV LEC_COMMIT=$LEC_COMMIT
 ENV LEC_BUILT_AT=$LEC_BUILT_AT
 
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends openssl curl \
+  && apt-get install -y --no-install-recommends openssl curl tzdata \
   && rm -rf /var/lib/apt/lists/* \
   && addgroup --system --gid 1001 nodejs \
   && adduser --system --uid 1001 lec

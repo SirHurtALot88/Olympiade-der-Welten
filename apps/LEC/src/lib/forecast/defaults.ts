@@ -13,12 +13,14 @@ export const DEFAULT_SETTINGS: Settings = {
   auf: 170,
   aktion: 175,
   aktionM: 3,
+  aktionDez26: 1,
   // Umsatzsteuer ab 2027, 19 % auf alles (Chris, 05.12.2026). Händler und Displays etwa 400 von 800 € Einkauf im Monat (Chris), Rest privat.
   vstWE: 50,
   vstZ: 85,
   vstR: 40,
-  // Porto und Verpackung als Quote vom Umsatz (BETRIEBSZAHLEN: 2026 ca. 2.880 €, 10,7 %).
-  qPV: 10.7,
+  // Porto und Verpackung als Quote vom EÜR-Umsatz (BETRIEBSZAHLEN: 2026 ca. 2.880 € gegen ca. 25.181 € EÜR-Umsatz = 11,4 %, gerundet auf 11,5;
+  // die 10,7 % der Tabelle sind auf den eBay-Festpreis-Umsatz bezogen, siehe FORECAST_CONTROLLING_02_12.md Abschnitt 10).
+  qPV: 11.5,
   entnahme: 0,
   gl27: 0,
   gl28: 0,
@@ -36,7 +38,7 @@ export const DEFAULT_ADJUSTMENTS: Adjustment[] = [
   { on: true, tag: "telefon", t: "Fixkosten", mode: "abs", v: -33, from: "2027-04", to: "2028-12", note: "Telefon ab April 2027 günstiger: 44,99 € auf 11,99 € je Monat (Zeile 43)" },
   { on: false, tag: "urlaub", t: "Umsatz", mode: "pct", v: -45, from: "2026-12", to: "2026-12", note: "Urlaub im Dezember (zwei Wochen)" },
   { on: false, tag: "sale", t: "Umsatz", mode: "pct", v: 15, from: "2027-06", to: "2027-08", note: "Aktion im Sommer 2027" },
-  { on: false, tag: "preis", t: "Umsatz", mode: "pct", v: 3, from: "2027-01", to: "2028-12", note: "Preise +3 %" },
+  { on: false, tag: "preis", t: "Umsatz", mode: "pct", v: 3, from: "2027-01", to: "2028-12", note: "Preise +3 % (gleiche Stückzahl: Gebühren wachsen mit, Einkauf und Porto nicht)" },
 ];
 
 /** Kacheln für Schnell-Anpassungen: Tag, Titel, Kurzbeschreibung. Die zugehörigen Zeilen stehen in DEFAULT_ADJUSTMENTS. */
@@ -44,9 +46,9 @@ export const QUICK_TILES: { tag: string; title: string; desc: string }[] = [
   { tag: "nach", title: "Nachbuchung 27 Rechnungen", desc: "Dezember: Umsatz und Gebühren je +548 € (schon im November gebucht)" },
   { tag: "einkauf", title: "Einkauf −3 %", desc: "Wareneinkauf 2027 und 2028 um 3 % günstiger" },
   { tag: "telefon", title: "Telefon günstiger", desc: "Ab April 2027 −33 € je Monat (44,99 € → 11,99 €)" },
-  { tag: "urlaub", title: "Urlaub Dezember", desc: "Dezember-Umsatz −45 % (zwei Wochen)" },
-  { tag: "sale", title: "Aktion Sommer", desc: "Juni bis August 2027: Umsatz +15 %" },
-  { tag: "preis", title: "Preise +3 %", desc: "Ab 2027 Umsatz +3 %" },
+  { tag: "urlaub", title: "Urlaub Dezember", desc: "Dezember-Umsatz −45 % (zwei Wochen), Einkauf und Gebühren sinken über die Quoten mit" },
+  { tag: "sale", title: "Aktion Sommer", desc: "Juni bis August 2027: Umsatz +15 %, Einkauf und Gebühren wachsen über die Quoten mit" },
+  { tag: "preis", title: "Preise +3 %", desc: "Ab 2027 Preise +3 % bei gleicher Stückzahl: Gebühren wachsen mit, Einkauf und Porto nicht" },
 ];
 
 /** Szenarien: setzen mehrere Stellschrauben auf einmal. "plan" entspricht den Vorgaben. */
@@ -65,8 +67,8 @@ const mk = (jahr: number, monat: number, status: string, umsatz: number, warenei
 export type { Seed };
 
 /**
- * Echte EÜR (Lexoffice, Stand 01.12.2026): 2026 Januar bis Oktober echt, November vorläufig (Einnahmen = Auszahlungen 1.575,90 + eBay-Kosten 729,
- * Zeile 60 = 104,67 + 729). 2025 Januar bis November echt, Dezember aus den Jahressummen abgeleitet (Einnahmen 24.181,19, Ausgaben 23.743,16).
+ * Echte EÜR (Lexoffice, Stand 05.12.2026): 2026 Januar bis Oktober echt, November mit den Lexoffice-Zahlen, aber noch „vorläufig“ (Status wird mit der
+ * fertigen EÜR von Hand auf „echt“ gestellt). 2025 Januar bis November echt, Dezember aus den Jahressummen abgeleitet (Einnahmen 24.181,19, Ausgaben 23.743,16).
  * `betriebskosten` = Summe aller Ausgaben ohne Wareneinkauf (Zeile 27) und Zeile 60. Wird nur eingespielt, wo ein Monat noch fehlt.
  */
 export const SEED_EUER: EuerMonat[] = [
@@ -99,7 +101,10 @@ export const SEED_EUER: EuerMonat[] = [
   ].map((v, m) => mk(2025, m, m === 11 ? "abgeleitet" : "ist", v[0], v[1], v[2], v[3])),
 ];
 
-/** Hinweise zu Einmaleffekten und Datenqualität (Stand 01.12.2026), als Warnungen der Stufen info und gelb. */
+/**
+ * Hinweise zu Einmaleffekten und Datenqualität (Stand 01.12.2026), als Warnungen der Stufen info und gelb. Die Warnungen erscheinen nur, solange die
+ * Daten sie tragen (`nebenkostenQ4` und `luecke` bis der Dezember 2026 als Ist eingetragen ist, `einmal` bis 2027 vollständig ist), siehe warnings.ts.
+ */
 export const DATA_NOTES = {
   einmal: "2025: November mit 1.167 € Abschreibung, Nebenkosten Q4 komplett im Dezember. 2026: Nebenkosten schon im Januar, April und Juli gebucht. Monatliche Betriebskosten gegen 2025 nur bereinigt vergleichen.",
   nebenkostenQ4: "Im Oktober sind keine Raumkosten gebucht. Es wird ein Quartal von ca. 300 bis 400 € im Dezember erwartet, das den Dezember-Gewinn drückt.",
@@ -108,3 +113,19 @@ export const DATA_NOTES = {
 
 /** Der vorläufige November (Einnahmen 2.304,90, Zeile 60 833,67) wurde durch die echte Lexoffice-Zahl ersetzt; darin stecken die nachgebuchten Rechnungen. */
 export const NOV_VORLAEUFIG = { umsatz: 2304.9, gebuehren: 833.67 };
+
+/**
+ * Versionierte Seed-Korrekturen (Review F6). `seedEuer` legt nur FEHLENDE Monate an; eine Korrektur der Startdaten erreicht eine vorhandene Datenbank
+ * deshalb nur hierüber. Sie wird einmalig angewendet (Version in AppSetting `forecast.seedVersion`) und nur, wenn der gespeicherte Wert noch EXAKT einem
+ * der alten Seed-Werte entspricht, damit Handeinträge nie überschrieben werden.
+ */
+export const SEED_VERSION = 2;
+export const SEED_KORREKTUREN: { version: number; jahr: number; monat: number; feld: "umsatz" | "wareneinkauf" | "gebuehren" | "betriebskosten"; alt: number[]; neu: number }[] = [
+  // November 2026, Zeile 60: 1.427,31 und der Zwischenstand 1.534,41 wurden durch 1.659,57 ersetzt (beide Claude-Belege, +232,26 €), Commit 17a76977c.
+  { version: 2, jahr: 2026, monat: 10, feld: "gebuehren", alt: [1427.31, 1534.41], neu: 1659.57 },
+];
+/** Korrekturen an gespeicherten Stellschrauben, gleiche Regel (nur wenn noch der alte Vorgabewert steht). */
+export const SETTING_KORREKTUREN: { version: number; key: keyof Settings; alt: number[]; neu: number }[] = [
+  // Porto und Verpackung auf EÜR-Basis (11,4 % gerundet auf 11,5), vorher 10,7 % (eBay-Basis).
+  { version: 2, key: "qPV", alt: [10.7], neu: 11.5 },
+];

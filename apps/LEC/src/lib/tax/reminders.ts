@@ -1,8 +1,10 @@
 /**
  * Meldetexte zur Umsatzsteuer für den Morgenbericht (Paket P3, Chris 05.12.2026). Nur die Rechnung, kein Versand.
- * Am 1. des Monats: Rücklage für den Vormonat. 14 und 3 Tage vor einer Frist: Voranmeldung fällig, Zahllast etwa so viel.
+ * Am 1. des Monats: Rücklage für den Vormonat = die ECHTE Zahllast des Vormonats (Umsatzsteuer minus Vorsteuer, eine Rücklage statt zwei Zahlen;
+ * die 8 % vom Bruttoumsatz stehen nur noch als Gegenprobe im Text). 14 und 3 Tage vor einer Frist: Voranmeldung fällig, Zahllast etwa so viel.
  */
-import { REGEL_START, sollRuecklage } from "./quarter";
+import { sollRuecklage } from "./quarter";
+import { REGELBESTEUERUNG_AB } from "./regime";
 import type { ZahlplanEintrag } from "./zahlung";
 
 export interface TaxReminder {
@@ -29,8 +31,8 @@ const dmy = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}`
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86_400_000);
 
 export interface ReminderInput {
-  /** Bruttoumsatz je Monat ("JJJJ-MM"), für die Rücklage des Vormonats. */
-  monthGross?: Record<string, number>;
+  /** Echte Zahllast und Bruttoumsatz je Monat ("JJJJ-MM"), für die Rücklage des Vormonats. */
+  monthZahllast?: Record<string, { zahllast: number; gross: number }>;
   /** Zahlungstermine mit Betrag (`zahlplanAb`), der Betrag ist die geschätzte Zahllast. */
   plan?: ZahlplanEintrag[];
   /** Abgegebene Voranmeldungen (Schlüssel wie in `ZahlplanEintrag.key`), die nicht mehr gemeldet werden. */
@@ -43,8 +45,17 @@ export function taxReminders(today: string, input: ReminderInput): TaxReminder[]
   if (today.slice(8, 10) === "01") {
     const idx = Number(today.slice(0, 4)) * 12 + Number(today.slice(5, 7)) - 2;
     const key = `${Math.floor(idx / 12)}-${String((idx % 12) + 1).padStart(2, "0")}`;
-    const gross = input.monthGross?.[key];
-    if (gross !== undefined && `${key}-01` >= REGEL_START) out.push({ kind: "ruecklage", month: key, betrag: sollRuecklage(gross), text: `Rücklage für ${MONTH_NAMES[idx % 12]} ${Math.floor(idx / 12)}: ${eurText(sollRuecklage(gross))}` });
+    const m = input.monthZahllast?.[key];
+    if (m !== undefined && `${key}-01` >= REGELBESTEUERUNG_AB) {
+      const betrag = Math.max(0, Math.round(m.zahllast * 100) / 100);
+      const probe = sollRuecklage(m.gross);
+      out.push({
+        kind: "ruecklage",
+        month: key,
+        betrag,
+        text: `Rücklage für ${MONTH_NAMES[idx % 12]} ${Math.floor(idx / 12)}: ${eurText(betrag)} (echte Zahllast des Monats; Gegenprobe 8 % vom Umsatz: ${eurText(probe)})`,
+      });
+    }
   }
   for (const p of input.plan ?? []) {
     if (input.filed?.[p.key]) continue;

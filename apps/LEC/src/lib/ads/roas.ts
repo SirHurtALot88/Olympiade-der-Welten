@@ -1,7 +1,7 @@
 /**
- * ROAS-Verlauf aus den Berichts-Schnappschüssen (Chris, 05.12.2026): Anzeigenumsatz ÷ Anzeigengebühr je Bericht, dazu gemessener Satz,
- * Anteil der Anzeigenverkäufe, Impressionen und Tempo. Bei Basis-Anzeigen ist der ROAS fast 100 ÷ Satz und sagt wenig; aussagekräftiger ist das
- * Tempo bei sinkendem Satz. Premium- und externe Anzeigen kosten je Klick bzw. extern und werden nur mitgetrackt (aus dem Verkaufsbericht).
+ * Verlauf der Berichts-Schnappschüsse (Chris, 05.12.2026): Anzeigenumsatz, Gebühr, gemessener Satz,
+ * Anteil der Anzeigenverkäufe, Impressionen und Tempo. Den ROAS gibt es nicht mehr: bei Basis-Anzeigen ist er fast 100 ÷ Satz und sagt nichts
+ * Eigenes; aussagekräftiger ist das Tempo bei sinkendem Satz. Premium- und externe Anzeigen kosten je Klick bzw. extern und werden nur mitgetrackt (aus dem Verkaufsbericht).
  */
 
 export interface AdReportSummary {
@@ -33,8 +33,6 @@ export interface RoasRow {
   days: number;
   adRevenue: number;
   adFees: number;
-  /** Anzeigenumsatz ÷ Gebühr; null ohne Gebühr. */
-  roas: number | null;
   measuredAdRate: number | null;
   /** Anteil der Anzeigenverkäufe an allen Verkäufen (Anzeige + organisch); null ohne Verkäufe. */
   adShare: number | null;
@@ -76,7 +74,6 @@ export function buildRoasHistory(reports: AdReportSummary[], facts: ListingFactB
         days,
         adRevenue: r.adRevenue,
         adFees: r.adFees,
-        roas: r.adFees > 0 ? r.adRevenue / r.adFees : null,
         measuredAdRate: r.measuredAdRate,
         adShare: all > 0 ? r.adSold / all : null,
         adImpressions: r.adImpressions,

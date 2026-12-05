@@ -93,10 +93,12 @@ export interface BuildImportPlanOptions {
   defaultPurchaseQty?: number;
   aliases?: AliasMap;
   /**
-   * eBay-Gebuehr je Stueck (nameNormalized -> EUR) aus frueheren Importen. Greift, wenn dieser
-   * Lauf keinen eBay-Report mitbringt (z. B. Billbee-API), damit DB II die Gebuehren nicht verliert.
+   * eBay-Gebuehr (Provision + Anzeigen) je Fenster und Artikel (Fenster -> nameNormalized -> Summe EUR), im Kleinunternehmer-Brutto-Mass,
+   * aus den einzelnen Verkaeufen gerechnet (`saleFees` im Kostenkern): Festbetrag je Bestellung, Aktion nach Bestelldatum, Anzeigensatz je
+   * Angebot bzw. der globale Satz. Das ist dieselbe Rechnung wie auf den Bestellseiten. Ohne Eintrag (Datei-Import, Artikel ohne Einzelverkauf)
+   * rechnet die Formel des Kostenkerns (`computeEbayFees`, Festbetrag je Stueck = 0,45 / Artikel je Bestellung, globaler Anzeigensatz).
    */
-  knownFeePerUnit?: Map<string, number>;
+  windowFees?: Map<SaleWindowKey, Map<string, number>>;
   /**
    * Steuer-Regel dieses Laufs als UEBERSCHREIBUNG (Tests, Sonderlaeufe). Standard (nicht gesetzt): JE VERKAUF nach dem Verkaufsdatum.
    * Zeilen mit `BillbeeRow.regel` (Billbee-API, Verkaeufe mit Datum) werden in den Teil bis 31.12.2026 (Kleinunternehmer, brutto) und
@@ -242,10 +244,9 @@ export function buildImportPlan(
     ebayFeePerUnitByName.set(pair.billbee.nameNormalized, totalQty > 0 ? totalFees / totalQty : 0);
   }
 
-  // Gebuehren-Rueckfall: Artikel, die in keinem eBay-Report standen, haben keine echte Gebuehr. Statt 0 (DB II
-  // zu hoch) wird der effektive Gebuehrensatz AEHNLICHER Artikel angenommen (gleiches Preisband, aus den
-  // echten Gebuehren), sonst der Gesamtsatz, sonst die Formel aus den Kostensaetzen.
-  const feeFor = (name: string) => ebayFeePerUnitByName.get(name) ?? options.knownFeePerUnit?.get(name) ?? 0;
+  // Gebuehren-Rueckfall (nur Datei-Import mit eBay-Report): Artikel ohne echte Gebuehr bekommen den effektiven Gebuehrensatz AEHNLICHER
+  // Artikel (gleiches Preisband, aus den echten Gebuehren), sonst den Gesamtsatz, sonst die Formel des Kostenkerns.
+  const feeFor = (name: string) => ebayFeePerUnitByName.get(name) ?? 0;
   const bandOf = (unitPrice: number) => (unitPrice < 5 ? 0 : unitPrice < 15 ? 1 : unitPrice < 40 ? 2 : 3);
   const bandFee = [0, 0, 0, 0];
   const bandRev = [0, 0, 0, 0];
@@ -264,8 +265,8 @@ export function buildImportPlan(
     const b = bandOf(unitPrice);
     if (bandRev[b] >= 300) return (bandFee[b] / bandRev[b]) * unitPrice; // genug Vergleichsumsatz im Preisband
     if (totalRate !== null) return totalRate * unitPrice;
-    // Formel-Rueckfall rechnet mit Regel schon netto (computeEbayFees), die bandFee/totalRate-Zweige oben sind brutto und werden unten netto gemacht.
-    return computeEbayFees(unitPrice, costSettings.adFeeRateGood, withUmsatzsteuer(costSettings, null)).total;
+    // Formel des Kostenkerns, brutto (Kleinunternehmer); die Regel-Teile werden unten /1,19 genommen.
+    return computeEbayFees(unitPrice, costSettings.adFeeRate, withUmsatzsteuer(costSettings, null)).total;
   };
 
   // 3. Fenster-Snapshots inkl. DB I / DB II serverseitig neu berechnen. Eine Zeile wird je Steuer-Regel in Teile geteilt
@@ -276,7 +277,15 @@ export function buildImportPlan(
       if (!row.isCard) continue; // Privatverkaeufe fliessen nicht in die Karten-Analytics ein.
 
       const knownFee = feeFor(row.nameNormalized);
-      const feePerUnitGross = knownFee > 0 ? knownFee : row.qty > 0 && row.revenue > 0 ? estimateFee(row.revenue / row.qty) : 0;
+      const salesFee = options.windowFees?.get(result.window)?.get(row.nameNormalized);
+      const feePerUnitGross =
+        knownFee > 0
+          ? knownFee
+          : salesFee !== undefined && row.qty > 0
+            ? salesFee / row.qty
+            : row.qty > 0 && row.revenue > 0
+              ? estimateFee(row.revenue / row.qty)
+              : 0;
       const kind: ItemKind = row.packQty > 1 ? "pack" : "single";
 
       let ebayFeeTotal = 0;

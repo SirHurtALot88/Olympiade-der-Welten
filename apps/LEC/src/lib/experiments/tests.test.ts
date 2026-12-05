@@ -48,8 +48,8 @@ describe("Lebenslauf eines Tests", () => {
   });
   it("Zeitraum ab Umstelltag mit der Laufzeit in Wochen", () => {
     const z = zeitraum("2027-02-01", 6);
-    expect(z.startedAt.toISOString()).toBe("2027-02-01T00:00:00.000Z");
-    expect(z.endsAt.toISOString()).toBe("2027-03-15T00:00:00.000Z");
+    expect(z.startedAt.toISOString()).toBe("2027-01-31T23:00:00.000Z"); // 0 Uhr Berliner Zeit (R9)
+    expect(z.endsAt.toISOString()).toBe("2027-03-14T23:00:00.000Z");
   });
 });
 
@@ -173,5 +173,22 @@ describe("Morgenbericht: Test ist fertig", () => {
     const r = buildMorningReport(input, "2027-03-16");
     expect(r.entries.some((e) => e.kind === "test")).toBe(true);
     expect(r.summary).toContain("1 Test fertig");
+  });
+});
+
+describe("Auslandsporto: Artikelumsatz ohne Käuferporto (R10)", () => {
+  it("gleiche 20 Bestellungen bei gleichem Warenkorb: Artikelumsatz bleibt, nur der Versand-Saldo sinkt", () => {
+    const vorher: PortoOrder[] = Array.from({ length: 20 }, (_, i) => ({ day: addDays("2027-03-01", -1 - (i % 7)), country: "AT", revenue: 13.29, versand: 6.99 - 1.8 - 3.5 }));
+    const nachher: PortoOrder[] = Array.from({ length: 20 }, (_, i) => ({ day: addDays("2027-03-01", i % 7), country: "AT", revenue: 13.29, versand: 3.99 - 1.8 - 3.5 }));
+    const v = vergleichAuslandsporto([...vorher, ...nachher], "2027-03-01", 8, "2027-03-09");
+    // vorher/nachher je 20 × 13,29 = 265,80 €; mit Käuferporto im Umsatz wären es 405,60 € gegen 345,60 € gewesen (−15 %)
+    expect(v.before.revenue).toBe(265.8);
+    expect(v.after.revenue).toBe(265.8);
+    expect(v.deltaRevenue).toBeCloseTo(0, 10);
+    expect(v.deltaOrders).toBe(0);
+    // der Versand-Saldo zeigt die echte Wirkung des niedrigeren Portos: 20 × 1,69 € gegen 20 × −1,31 € → −60 €
+    expect(v.before.versand).toBe(33.8);
+    expect(v.after.versand).toBe(-26.2);
+    expect(v.deltaGesamt).toBeCloseTo((265.8 - 26.2) / (265.8 + 33.8) - 1, 10);
   });
 });

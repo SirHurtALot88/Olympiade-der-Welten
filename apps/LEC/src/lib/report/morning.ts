@@ -13,6 +13,8 @@ export const RENNER_MIN_STUECK = 4;
 export const RENNER_MAX_BESTAND = 1;
 /** Derselbe Renner meldet sich höchstens alle 7 Tage wieder. */
 export const RENNER_PAUSE_TAGE = 7;
+/** Der Kampagnenbericht wird auf der Seite „Anzeigen“ hochgeladen (früher Einstellungen). */
+export const KAMPAGNE_HREF = "/anzeigen#traffic-bericht";
 /** Der Hinweis „Kampagnenbericht neu hochladen“ höchstens einmal je Woche. */
 export const KAMPAGNE_PAUSE_TAGE = 7;
 
@@ -132,6 +134,8 @@ export interface MorningInput {
   now?: string;
   /** Einkaufskorb, wenn die Regel „Korb bestellen“ erfüllt ist (Hebel 1); fehlt = nichts zu bestellen. */
   korb?: KorbStand | null;
+  /** Artikel-IDs der Positionen im Einkaufskorb: Liegt der Korb-Eintrag im Bericht, melden sich diese Artikel nicht noch einmal als Renner. */
+  korbArtikelIds?: string[];
   /** Quellen, die nicht geladen werden konnten (der Rest des Berichts kommt trotzdem). */
   fehler?: string[];
 }
@@ -154,8 +158,19 @@ export interface AutoAdsInput {
   error: string | null;
 }
 
-/** Feste Termine, solange Chris keine eigenen einträgt (Gebührenaktion endet am 31.03.2027). */
-export const DEFAULT_CALENDAR: CalendarItem[] = [{ day: "2027-03-17", text: "Gebührenaktion endet am 31.03. – Preise für April prüfen" }];
+/**
+ * Vorgabe-Termine, solange noch kein eigener Kalender gespeichert ist (der Kalender ist auf der Seite „Heute“ pflegbar; beim ersten
+ * Speichern wandern diese Vorgaben mit in den gespeicherten Kalender und lassen sich löschen).
+ * Gebührenaktion endet am 31.03.2027; Wiedervorlage Differenzbesteuerung 14.06.2027 (Steuer-Plan 2); Auswertung Anzeigen-Test 30.12.2026.
+ */
+export const DEFAULT_CALENDAR: CalendarItem[] = [
+  { day: "2026-12-30", text: "Auswertung Anzeigen-Test (9 % Basis, seit 02.12.)" },
+  { day: "2027-03-17", text: "Gebührenaktion endet am 31.03. – Preise für April prüfen" },
+  { day: "2027-06-14", text: "Wiedervorlage Differenzbesteuerung (§ 25a) – Entscheidung mit Steuerberater" },
+];
+
+/** Wiedervorlage-Termin, der immer da sein soll (Chris: „14.06.2027 Wiedervorlage Differenzbesteuerung“). */
+export const PFLICHT_TERMIN: CalendarItem = DEFAULT_CALENDAR[2];
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86_400_000);
@@ -186,6 +201,8 @@ export function cleanSettings(raw: unknown): MorningSettings {
   const hour = r.hour !== undefined && r.hour !== "" && Number.isInteger(h) && h >= 0 && h <= 23 ? h : DEFAULT_SETTINGS.hour;
   return { hour, marketAlertsInReport: r.marketAlertsInReport !== false };
 }
+
+export const sortCalendar = (list: CalendarItem[]): CalendarItem[] => [...list].sort((a, b) => a.day.localeCompare(b.day) || a.text.localeCompare(b.text, "de"));
 
 /** Termine aus dem gespeicherten JSON; ohne gültigen Wert die Voreinstellung. */
 export function cleanCalendar(raw: unknown): CalendarItem[] {
@@ -258,6 +275,20 @@ export function testEntries(tests: TestEnde[], today: string, days: string[] = [
     .map((t) => ({ kind: "test" as const, key: `test:${t.id}`, title: t.name, detail: "Test ist fertig – Ergebnis ansehen", href: `/tests#${t.id}`, until: addDays(t.endDay, 15) }));
 }
 
+/**
+ * „6 Positionen, 23,50 €“, dazu nur der Teil des Grundes, der etwas Neues sagt (zum Beispiel „Renner X seit 9 Tagen leer“):
+ * `grund` wiederholt sonst genau diese Zahlen (Doppeltext „… (6 Positionen, 23,50 €)“).
+ */
+export function korbDetail(k: KorbStand): string {
+  const basis = `${k.positionen} ${k.positionen === 1 ? "Position" : "Positionen"}, ${k.summe.toFixed(2).replace(".", ",")} €`;
+  const rest = k.grund
+    .replace(/(^|, )\d+ Position(?:en)?(?=,|$)/, "")
+    .replace(/(^|, )[\d.]+(?:,\d+)? €(?=,|$)/, "")
+    .replace(/^, /, "")
+    .trim();
+  return rest ? `${basis} (${rest})` : basis;
+}
+
 export function buildMorningReport(input: MorningInput, today: string): MorningReport {
   const days = input.days && input.days.length ? input.days : [today];
   const fresh: MorningEntry[] = [];
@@ -271,9 +302,11 @@ export function buildMorningReport(input: MorningInput, today: string): MorningR
   }
   if (input.korb) {
     const k = input.korb;
-    fresh.push({ kind: "einkauf", key: "einkauf:korb", title: "Einkaufskorb bestellen", detail: `${k.positionen} ${k.positionen === 1 ? "Position" : "Positionen"}, ${k.summe.toFixed(2).replace(".", ",")} € (${k.grund})`, href: "/einkauf" });
+    fresh.push({ kind: "einkauf", key: "einkauf:korb", title: "Einkaufskorb bestellen", detail: korbDetail(k), href: "/einkauf" });
   }
-  fresh.push(...rennerEntries(input.articles, input.state.rennerShown, today, input.now));
+  // Ein Renner, der schon im Korb liegt, wird nicht noch einmal gemeldet (nur wenn der Korb-Eintrag selbst im Bericht steht).
+  const imKorb = new Set(input.korb ? (input.korbArtikelIds ?? []) : []);
+  fresh.push(...rennerEntries(input.articles.filter((a) => !imKorb.has(a.id)), input.state.rennerShown, today, input.now));
   for (const m of input.priceMoves) {
     fresh.push({ kind: "markt", key: `markt:${m.id}`, title: m.name, detail: `Trend ${pctText(m.pct)} gegen Ø 30 Tage`, href: `/sortiment?artikel=${encodeURIComponent(m.id)}` });
   }
@@ -283,11 +316,11 @@ export function buildMorningReport(input: MorningInput, today: string): MorningR
   const lastHint = input.state.kampagneShown;
   if (auto?.connected && auto.attempted && auto.error) {
     // Automatischer Abruf (P8b): scheitert er, steht das täglich im Bericht; läuft er, entfällt der Hinweis zum Hochladen.
-    fresh.push({ kind: "kampagne", key: "kampagne-abruf", title: `Automatischer Abruf der Anzeigenzahlen fehlgeschlagen: ${auto.error}`, detail: "Bis es klappt, den Kampagnenbericht von Hand hochladen.", href: "/einstellungen" });
+    fresh.push({ kind: "kampagne", key: "kampagne-abruf", title: `Automatischer Abruf der Anzeigenzahlen fehlgeschlagen: ${auto.error}`, detail: "Bis es klappt, den Kampagnenbericht von Hand hochladen.", href: KAMPAGNE_HREF });
   } else if (auto?.connected && auto.attempted) {
     // nichts: Zahlen kommen von selbst
   } else if (hint && (!lastHint || daysBetween(lastHint, today) >= KAMPAGNE_PAUSE_TAGE)) {
-    fresh.push({ kind: "kampagne", key: "kampagne", title: "Kampagnenbericht neu hochladen", detail: `${hint.text}. Die Anzeigensteuerung braucht frische Zahlen.`, href: hint.href });
+    fresh.push({ kind: "kampagne", key: "kampagne", title: "Kampagnenbericht neu hochladen", detail: `${hint.text}. Die Anzeigensteuerung braucht frische Zahlen.`, href: KAMPAGNE_HREF });
   }
   for (const f of input.fehler ?? []) fresh.push({ kind: "fehler", key: `fehler:${f}`, title: `${f} konnte nicht geladen werden`, detail: "Der Rest des Berichts ist vollständig; morgen versucht LEC es wieder.", href: "/heute" });
 

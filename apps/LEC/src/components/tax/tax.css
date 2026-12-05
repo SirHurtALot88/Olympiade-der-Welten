@@ -27,3 +27,5 @@
 .tax-banner a { color: inherit; font-weight: 700; }
 @media (max-width: 640px) { .tax-form label:nth-child(3), .tax-form label:nth-child(3) input { width: 100%; } .tax-table { font-size: 0.8rem; } .tax-table th, .tax-table td { padding: 6px 5px; } }
 .tax .bst-kv b { white-space: nowrap; }
+.tax-form label.tax-filed-item { display: inline-flex; align-items: center; gap: 6px; }
+.tax-form label.tax-filed-item input { min-width: 0; }

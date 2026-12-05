@@ -5,7 +5,8 @@ import { buildDashboardViewModel, type ArticleAggregate, type DashboardViewModel
 import { marketValueOf, type LatestQuote } from "./marketComparison";
 import { weightedMonthlyPace } from "./pace";
 import { orderStats } from "./orderStats";
-import { LIVE_COST_SETTINGS, withUmsatzsteuer, type CostSettingsValues } from "../pricing/costSettings";
+import { LIVE_COST_SETTINGS, applyOrderShipping, withUmsatzsteuer, type CostSettingsValues } from "../pricing/costSettings";
+import { loadAdRate, loadOrderShipping } from "../orders/ebayPromo";
 import { PREISKALKULATION_UST } from "../tax/regime";
 import { loadAngebotErledigt } from "../traffic/angebotErledigt";
 
@@ -20,8 +21,18 @@ export interface ArticleAggregatesResult {
  * Laedt die aktive (`active=true`) `CostSettings`-Version aus der DB, sonst
  * die Konzept-Defaults (KONZEPT §7.3). Wiederverwendet von allen Seiten, die
  * mit den Kostensaetzen rechnen, sowie von `/einstellungen` (aktueller Stand).
+ *
+ * Zwei Werte kommen NICHT aus der Kostensatz-Tabelle, damit es je Zahl nur eine Quelle gibt: der globale Anzeigensatz (Einstellung `ebayAds`,
+ * Karte "eBay-Gebuehren") und das Porto (Einstellung `orderShipping`, Karte "Porto je Bestellung"). Die alten Spalten adFeeRate* und die
+ * doppelten Porto-Spalten der Tabelle werden nicht mehr gelesen.
  */
 export async function loadActiveCostSettings(prisma: PrismaClient): Promise<CostSettingsValues> {
+  const [base, adFeeRate, shipping] = await Promise.all([loadCostSettingsRow(prisma), loadAdRate(prisma), loadOrderShipping(prisma)]);
+  // adFeeRateSingle/Min/Good: veraltete Felder, die Aufrufer ausserhalb des Kostenkerns noch lesen; sie zeigen auf denselben einen Satz.
+  return applyOrderShipping({ ...base, adFeeRate, adFeeRateSingle: adFeeRate, adFeeRateMin: adFeeRate, adFeeRateGood: adFeeRate }, shipping);
+}
+
+async function loadCostSettingsRow(prisma: PrismaClient): Promise<CostSettingsValues> {
   const active = await prisma.costSettings.findFirst({
     where: { active: true },
     orderBy: { version: "desc" },
@@ -29,7 +40,6 @@ export async function loadActiveCostSettings(prisma: PrismaClient): Promise<Cost
   if (!active) return LIVE_COST_SETTINGS;
   return {
     buyShippingUnderFive: active.buyShippingUnderFive,
-    buyShippingFive: active.buyShippingFive,
     buyShippingShareFactor: active.buyShippingShareFactor,
     shippingSingle: active.shippingSingle,
     shippingPack: active.shippingPack,
@@ -46,9 +56,10 @@ export async function loadActiveCostSettings(prisma: PrismaClient): Promise<Cost
     ebayCommissionRate: active.ebayCommissionRate,
     ebayCommissionVat: active.ebayCommissionVat,
     ebayCommissionFixed: active.ebayCommissionFixed,
-    adFeeRateSingle: active.adFeeRateSingle,
-    adFeeRateMin: active.adFeeRateMin,
-    adFeeRateGood: active.adFeeRateGood,
+    adFeeRate: LIVE_COST_SETTINGS.adFeeRate,
+    adFeeRateSingle: LIVE_COST_SETTINGS.adFeeRate,
+    adFeeRateMin: LIVE_COST_SETTINGS.adFeeRate,
+    adFeeRateGood: LIVE_COST_SETTINGS.adFeeRate,
     volumeBasedCosts: active.volumeBasedCosts,
     shippingDomesticLow: active.shippingDomesticLow,
     shippingDomesticHigh: active.shippingDomesticHigh,
@@ -306,12 +317,13 @@ export async function saveCostSettings(
 ): Promise<CostSettingsValues & { id: string; version: number; active: boolean; createdAt: Date }> {
   const maxVersion = await prisma.costSettings.aggregate({ _max: { version: true } });
   const nextVersion = (maxVersion._max.version ?? 0) + 1;
-  // `umsatzsteuer` ist eine Laufzeit-Regel, kein Prisma-Feld: nie in die Datenbank schreiben.
-  const { umsatzsteuer: _umsatzsteuer, ...stored } = values;
+  // `umsatzsteuer` (Laufzeit-Regel) und `adFeeRate` (Einstellung `ebayAds`) sind keine Prisma-Felder: nie in die Datenbank schreiben.
+  const { umsatzsteuer: _umsatzsteuer, adFeeRate, ...stored } = values;
   void _umsatzsteuer;
 
   await prisma.costSettings.updateMany({ where: { active: true }, data: { active: false } });
-  return prisma.costSettings.create({ data: { ...stored, version: nextVersion, active: true } });
+  const row = await prisma.costSettings.create({ data: { ...stored, version: nextVersion, active: true } });
+  return { ...row, adFeeRate };
 }
 
 export interface ImportBatchInfo {
