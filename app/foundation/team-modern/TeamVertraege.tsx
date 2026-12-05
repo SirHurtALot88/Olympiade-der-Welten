@@ -23,6 +23,7 @@ import type { KnopfStatus } from "@/lib/foundation/team-seite-karten";
 import { anteilAmGehalt, auslaufStand, formatSpanne, gehaltsSpanne10, gehaltsStufe4, kasseSpanne, vertrauenGrob, type VertragsEingabe } from "@/lib/foundation/team-seiten-ansichten";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
+import { Delta } from "@/components/foundation/broadcast/Delta";
 import { de } from "../transfermarkt-modern/tm-format";
 
 export type VertragsZeile = {
@@ -52,7 +53,6 @@ export type VertragsZeile = {
   stufe: 0 | 1 | 2;
 };
 
-const VZ = (x: number, nk = 1) => `${x > 0.049 ? "+" : x < -0.049 ? "−" : "±"}${de(Math.abs(x), nk)}`;
 
 function Laufzeit({ rest }: { rest: number }) {
   const n = Math.max(1, Math.min(5, rest));
@@ -240,7 +240,7 @@ export default function TeamVertraege({
                         {z.netto != null ? (
                           <span className="tsv-geh">
                             <b>{de(z.netto)}</b>
-                            {z.nettoGegenMw != null ? <small className={z.nettoGegenMw >= 0 ? "bc-plus" : "bc-minus"}>{VZ(z.nettoGegenMw)} zum MW</small> : null}
+                            {z.nettoGegenMw != null ? <Delta wert={z.nettoGegenMw} tag="small" suffix="zum MW" /> : null}
                           </span>
                         ) : (
                           "—"

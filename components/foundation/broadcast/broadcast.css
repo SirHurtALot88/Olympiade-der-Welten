@@ -149,6 +149,21 @@
 .bc-null {
   color: var(--bc-stumm);
 }
+/* Delta-Baustein (Delta.tsx): zwei Klassen, damit Seitenregeln wie `.tsm-eco b` die Farbe nicht schlucken. */
+.bc-delta {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.bc-delta.bc-plus {
+  color: var(--bc-gut);
+}
+.bc-delta.bc-minus {
+  color: var(--bc-warn);
+}
+.bc-delta.bc-null {
+  color: var(--bc-stumm);
+}
 .bc-sr {
   position: absolute;
   width: 1px;
