@@ -1,5 +1,5 @@
 import type { SaleWindowKey } from "../parsing/date";
-import type { ArticleAggregate, ClassifiedArticle } from "../dashboard/viewModel";
+import { umsatzNetto, type ArticleAggregate, type ClassifiedArticle } from "../dashboard/viewModel";
 
 /**
  * Mover-Listen fuer das gewaehlte Fenster (COCKPIT_V2_KONZEPT §4 Modul 11).
@@ -50,6 +50,7 @@ function toEntry(a: ArticleAggregate, window: SaleWindowKey, images: ImageMap): 
   const w = a.windows[window];
   const revenue = w?.revenue ?? 0;
   const dbII = w?.dbII ?? 0;
+  const revenueNetto = w ? umsatzNetto(w) : 0; // DB II ist ab 2027 netto: Prozent auf Nettoumsatz
   return {
     articleId: a.articleId,
     nameRaw: a.nameRaw,
@@ -57,7 +58,7 @@ function toEntry(a: ArticleAggregate, window: SaleWindowKey, images: ImageMap): 
     revenue,
     qty: w?.qty ?? 0,
     dbII,
-    dbIIPercent: revenue > 0 ? dbII / revenue : 0,
+    dbIIPercent: revenueNetto > 0 ? dbII / revenueNetto : 0,
     imageUrl: imageUrlFor(a.articleId, images),
   };
 }

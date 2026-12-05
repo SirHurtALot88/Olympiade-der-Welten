@@ -36,3 +36,22 @@ describe("feeYearChecks", () => {
     }
   });
 });
+
+describe("Netto-Sicht ab 2027", () => {
+  it("rechnet Umsatz, Gebuehren und Einkauf ohne Umsatzsteuer, Verpackung und Versand unveraendert", async () => {
+    const { YEAR_FACTS, yearNetto, feeYearChecks } = await import("./betriebszahlen");
+    const { REGEL_UST, ustAnteil } = await import("../tax/regime");
+    const { DEFAULT_COST_SETTINGS } = await import("./costSettings");
+    const f = YEAR_FACTS.find((x) => x.year === 2025)!;
+    const a = ustAnteil(REGEL_UST);
+    const n = yearNetto(f, REGEL_UST)!;
+    expect(n.revenueNetto).toBeCloseTo(f.revenueEbay! * (1 - a), 8);
+    expect(n.ebayCostsNetto).toBeCloseTo(f.ebayCosts! * (1 - a), 8);
+    expect(n.purchaseNetto).toBeCloseTo(f.purchaseSum! * (1 - 0.5 * a), 8);
+    expect(n.restNetto).toBeCloseTo(n.revenueNetto! - n.ebayCostsNetto! - n.purchaseNetto! - f.packagingShipping!, 8);
+    expect(yearNetto(f, null)).toBeNull();
+    const c = feeYearChecks(YEAR_FACTS, DEFAULT_COST_SETTINGS).find((x) => x.year === 2025)!;
+    expect(c.modelTotalNetto).not.toBeNull();
+    expect(c.modelTotalNetto!).toBeLessThan(c.modelTotal);
+  });
+});
