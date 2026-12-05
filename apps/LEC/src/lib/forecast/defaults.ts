@@ -13,8 +13,11 @@ export const DEFAULT_SETTINGS: Settings = {
   auf: 170,
   aktion: 175,
   aktionM: 3,
-  ust27: 6.5,
-  ust28: 6.7,
+  // Umsatzsteuer ab 2027, 19 % auf alles (Chris, 05.12.2026). Händler und Displays etwa 400 von 800 € Einkauf im Monat (Chris), Rest privat.
+  vstWE: 50,
+  vstZ: 85,
+  vstR: 40,
+  entnahme: 0,
   gl27: 0,
   gl28: 0,
   musterJan: 0,
