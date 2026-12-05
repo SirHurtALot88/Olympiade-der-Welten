@@ -16,7 +16,6 @@ type NavKey =
   | "sortiment"
   | "bestellungen"
   | "einkauf"
-  | "import"
   | "einstellungen";
 
 // Nur zwei Seiten: Dashboard (das Wichtigste) und Sortiment (alle Details). Die uebrigen Seiten bleiben
@@ -47,7 +46,6 @@ function navKeyForPath(pathname: string): NavKey {
   if (pathname.startsWith("/sortiment")) return "sortiment";
   if (pathname.startsWith("/bestellungen")) return "bestellungen";
   if (pathname.startsWith("/einkauf")) return "einkauf";
-  if (pathname.startsWith("/import")) return "import";
   if (pathname.startsWith("/einstellungen")) return "einstellungen";
   return "dashboard";
 }

@@ -4,4 +4,9 @@
 UPDATE "Article"
 SET "nameNormalized" = CAST("packQty" AS TEXT) || 'x ' || "nameNormalized"
 WHERE "packQty" > 1
-  AND "nameNormalized" NOT LIKE CAST("packQty" AS TEXT) || 'x %';
+  AND "nameNormalized" NOT LIKE CAST("packQty" AS TEXT) || 'x %'
+  -- nameNormalized ist UNIQUE: gibt es den Ziel-Key schon, bleibt die Zeile, wie sie ist (sonst bricht die Migration den Start).
+  AND NOT EXISTS (
+    SELECT 1 FROM "Article" AS b
+    WHERE b."nameNormalized" = CAST("Article"."packQty" AS TEXT) || 'x ' || "Article"."nameNormalized"
+  );
