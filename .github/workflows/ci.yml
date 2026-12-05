@@ -87,6 +87,24 @@ jobs:
       - name: Tests
         run: npx vitest run
 
+  # Oly-Lint (05.12., Effizienz-Block): die CLAUDE.md-Regeln als ESLint-Regeln (`eslint-regeln/oly-regeln.mjs`,
+  # Altlasten in `eslint-altlasten.mjs`, Doku `docs/regeln/lint-regeln.md`) ueber den App-Code. Eigener Job neben
+  # den Tests, nicht auf dem kritischen Pfad (lokal gemessen ~3,5 min fuer app/lib/components).
+  oly-lint:
+    needs: weiche
+    if: ${{ !cancelled() && needs.weiche.outputs.nur_kartenschmiede != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - run: npm ci
+      - name: ESLint app/lib/components
+        run: NODE_OPTIONS=--max-old-space-size=6144 npx eslint app lib components --quiet
+
   kartenschmiede:
     needs: weiche
     if: needs.weiche.outputs.nur_kartenschmiede == 'true' && needs.weiche.outputs.kartenschmiede_beruehrt == 'true'
