@@ -450,7 +450,8 @@
   // SUB-SKILL-SONDE (Hockey-Rollen Pp-Runde 28.11.): dieselbe Bauform wie einflussVon, aber je SUB-SKILL statt je Attribut
   // (Feldspiel-Rezept plus KOERPER der Hockey-Rollen). Der mittlere Wertgewinn je +plus auf einem Sub-Skill ist sein mechanisches
   // Gewicht; zusammen mit dem Rezept ergibt das die Attributanteile, ohne fuer jede Rezeptfassung neu zu messen (lineare Naeherung).
-  function subskillEinflussVon(dId,n,plus,saatVersatz){
+  // `vor` (05.12., Hockey kuerzer): Hebung vor der Zweikampf-Schaerfe (wirkt wie eine Attribut-Hebung); ohne ihn wie bisher.
+  function subskillEinflussVon(dId,n,plus,saatVersatz,vor){
     const M=MOTOREN[dId];
     if(!M||!istFeldspiel(dId))return {disziplin:dId,fehler:"nur Feldspiel",reihen:[]};
     const hoehe=plus||15, versatz=saatVersatz||0;
@@ -458,7 +459,7 @@
     if(M.vorher)M.vorher();
     try{
       const durchlauf=(wer,skill)=>{
-        SKILL_HEBUNG=skill?{wer,skill,plus:hoehe}:null;
+        SKILL_HEBUNG=skill?(vor?{wer,skill,plus:hoehe,vor:true}:{wer,skill,plus:hoehe}):null;
         const w={};
         for(let i=0;i<n;i++){
           zieheFormkarten(20260823+versatz+i*104729);
@@ -477,7 +478,8 @@
       const reihen=skills.map(sk=>{ let summe=0; for(const wer of namen)summe+=(durchlauf(wer,sk)[wer]-grund[wer]);
         return {skill:sk,gewinn:+(summe/namen.length).toFixed(4)}; });
       return {disziplin:dId,laeufe:n,anhebung:hoehe,saatVersatz:versatz,reihen,
-        rezept:JSON.parse(JSON.stringify({...(FELDSPIEL_ART[dId].rezept||{}),...(hkR&&hkR.rezept?hkR.rezept:{})})),koerper:hkR?{...hkR.koerper}:{...HK_ROLLEN.koerper},
+        rezept:JSON.parse(JSON.stringify({...(FELDSPIEL_ART[dId].rezept||{}),...(hkR&&hkR.rezept?hkR.rezept:{}),...(hkK&&hkK.rezept?hkK.rezept:{})})),
+        schaerfe:hkK?{f:hkK.schaerfe,nur:hkK.nur||null,vor:!!vor}:null,koerper:hkR?{...hkR.koerper}:{...HK_ROLLEN.koerper},
         matrix:{...(PP_MATRIX_JE_DISC[dId]||{})}};
     } finally { SKILL_HEBUNG=null; MUTATOREN=mutatorenVorher; M.zurueck(gesichert); zieheFormkarten(20260823); }
   }

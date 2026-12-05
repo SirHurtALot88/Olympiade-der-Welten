@@ -1035,7 +1035,9 @@
     if(!hkTwAn())return tw.PARADE;
     let g=tw.PARADE;
     if(R.gueteEig>0){
-      const e=Math.max(20,Math.min(95,R.gueteMitte+((tw.eig||0)-R.eigMitte)*R.eigSteil));
+      // HOCKEY KUERZER (05.12.): mit `hkK.twGueteEig` liest der Nebenweg dieselbe Eignung wie die stetige Torwart-Basis (HK_TW_EIG).
+      const eg=hkK&&hkK.twGueteEig?HK_TW_EIG.get(tw):null;
+      const e=Math.max(20,Math.min(95,R.gueteMitte+((eg!=null?eg:(tw.eig||0))-R.eigMitte)*R.eigSteil));
       g=(1-R.gueteEig)*g+R.gueteEig*e;
     }
     if(R.dauerMax>0&&tw.pusteMax>0)g-=R.dauerMax*(1-pusteAnteil(tw));
@@ -1143,6 +1145,8 @@
   // HOCKEY KUERZER (01.12., docs/design/hockey-kuerzer-01-12.md): das Paket der Spielzeit-Regel "kurz" fuer das Hockey-Feldspiel
   // (`SPIELZEIT_KONSTANTE.kurz.hk`), je Spiel in bauFeldspiel gesetzt; null = alte Spielzeit, Rollen-alt, Torwart-alt, Shootout.
   let hkK=null;
+  // Eignung je Spieler fuer die stetige Torwart-Basis (`hkK.twEig`), je Spiel neu (hkNeuesSpiel).
+  let HK_TW_EIG=new WeakMap();
   // ZWEIKAMPF-SCHAERFE: die Teilwerte des Spiels um `mitte` gespreizt (Faktor `schaerfe`, weich begrenzt ueber `knie`), ausser `ohne`.
   function hkSchaerfen(R2){
     const f=hkK.schaerfe, m=hkK.mitte, kn=hkK.knie||0, ohne=hkK.ohne||[], nur=hkK.nur||null;
@@ -1181,6 +1185,10 @@
   // Kopf), die Basis muss mitwachsen -- sonst steht der Torwart bei 3 oder 4 je Seite strukturell hinten.
   const hkTwBasis=(tw)=>{ const f=(FSTEAM[tw.side]||[]).length-1;
     // HOCKEY KUERZER (01.12.): eigene Basis je Feldgroesse unter der Spielzeit-Regel "kurz" (`hkK.twBasisJe`), sonst die der Rollen-Regel.
+    // HOCKEY KUERZER (05.12.): STETIGE TORWART-BASIS. Die Basis ist der Feldspieler-Wert, den er bei seiner Eignung erwarten liesse (Gerade
+    // B + s x (Eignung - ref) je Feldgroesse, `hkK.twEig`), statt einer Konstanten: wer ins Tor rueckt, springt nicht mehr auf einen festen Wert.
+    const te=hkK&&hkK.twEig, ge=te&&te.je?te.je[f]:null;
+    if(ge){ const e=HK_TW_EIG.get(tw); if(e!=null)return ge[0]+ge[1]*(e-te.ref); }
     const bk=hkK&&hkK.twBasisJe?hkK.twBasisJe[f]:null; if(bk!=null)return bk;
     const b=hkR.twBasisJe[f]; return b!=null?b:hkR.twBasis; };
   // Der Stoer-Kontext des naechsten Schusses (entscheideBallaktion -> wirf -> hockeySchussAusgang). Einmal gelesen, dann geleert.
@@ -1191,7 +1199,7 @@
   const HK_DIAG_POS={get:(u)=>{ const z=HK_DIAG_POS_Z.get(u); return z&&z.n>0?z.d/z.n:0; }};
   function hkNeuesSpiel(){
     hkR=(feldspielDisc==="hockey"&&hkRollenAn())?HK_ROLLEN:null;
-    HK_DEF=new WeakMap(); HK_ROLLE=new WeakMap(); hkWurfKtx=null; HK_DIAG_POS_Z=new WeakMap();
+    HK_DEF=new WeakMap(); HK_ROLLE=new WeakMap(); hkWurfKtx=null; HK_DIAG_POS_Z=new WeakMap(); HK_TW_EIG=new WeakMap();
   }
   // ROLLEN VERGEBEN (nach bestimmeTorwaerter): je Feldspieler die Rolle seines Slots. Ein Feldspieler auf dem Torwart-Slot
   // (Rundlauf ohne Aufstellung: der Torwart ist dann der beste PARADE-Wert, nicht der Slot) bekommt die Rolle, deren Slot der

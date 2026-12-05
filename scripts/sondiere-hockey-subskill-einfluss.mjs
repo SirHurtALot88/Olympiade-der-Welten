@@ -56,8 +56,10 @@ if (wert("modell")) {
     if (REGEL) await seite.evaluate((w) => window.__arena.hockeyRollen(w), REGEL.startsWith("{") ? JSON.parse(REGEL) : REGEL);
     // --spielzeit=alt|kurz|<json> (01.12., additiv): Messhebel `spielzeit` (Hockey kuerzer, docs/design/hockey-kuerzer-01-12.md).
     const SZ = wert("spielzeit");
-    if (SZ) await seite.evaluate((w) => window.__arena.spielzeit(w), SZ.startsWith("{") ? JSON.parse(SZ) : SZ);
-    const sonde = await seite.evaluate(([n, s]) => window.__arena.subskillEinflussVon("hockey", n, 15, s), [N, SAAT]);
+    if (SZ) await seite.evaluate((w) => window.__arena.spielzeit(w), SZ.startsWith("{") ? JSON.parse(SZ) : SZ.startsWith("@") ? JSON.parse(readFileSync(SZ.slice(1), "utf8")) : SZ);
+    // --plus=N (Hebung je Sub-Skill, Standard 15), --vor (05.12.): Hebung vor der Zweikampf-Schaerfe (wirkt wie eine Attribut-Hebung).
+    const PLUS = Number(wert("plus") || 15), VOR = args.includes("--vor");
+    const sonde = await seite.evaluate(([n, s, p, v]) => window.__arena.subskillEinflussVon("hockey", n, p, s, v), [N, SAAT, PLUS, VOR]);
     console.log(`Sub-Skill-Einfluss hockey, n=${N}, Saat ${SAAT}, Regel ${REGEL || "Motor-Vorgabe"}`);
     for (const r of sonde.reihen) console.log(`${r.skill.padEnd(12)} ${r.gewinn.toFixed(3).padStart(8)}`);
     ausgabe(sonde, modell(sonde));
