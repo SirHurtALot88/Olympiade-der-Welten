@@ -8,13 +8,15 @@ import "@/components/orders/bestellungen.css";
 import "@/components/tax/tax.css";
 import { TaxDueBanner } from "@/components/tax/TaxDueBanner";
 import { prisma } from "@/lib/db/client";
-import { dayLabel, groupByDay, periodSums, type OrderSums } from "@/lib/orders/days";
-import { ORDER_WINDOW_STEP, parseWindowDays } from "@/lib/orders/filter";
+import { dayLabel, groupByDay, periodSums, startOfBerlinDay, type OrderSums } from "@/lib/orders/days";
+import { ORDER_WINDOW_MAX, ORDER_WINDOW_STEP, parseWindowDays } from "@/lib/orders/filter";
 import { eur, loadOrderList, pct, singleItemLabel } from "@/lib/orders/view";
-import { daysFromTo, loadDb2Target, loadMonthPlan, planRevenueForDays, purchasesThisMonth, purchaseTone } from "@/lib/orders/plan";
-import { sheetPurchaseForMonth } from "@/lib/orders/purchaseSheet";
+import { daysFromTo, loadDb2Target, loadMonthPlan, planRevenueForDays } from "@/lib/orders/plan";
 import { dayKey, weekStartKey } from "@/lib/orders/days";
-import { monthSeries, todoEntries, topSellersThisWeek } from "@/lib/orders/overview";
+import { basketStats, monthSeries, todoEntries, topSellersThisWeek } from "@/lib/orders/overview";
+import { fixedCostForDay, fixedCostForRange } from "@/lib/orders/fixkosten";
+import { loadMonthRows } from "@/lib/orders/archive";
+import { loadKorb } from "@/lib/reorder/load";
 
 export const dynamic = "force-dynamic";
 
@@ -37,9 +39,9 @@ function href(tage: number): string {
 /** Begriffe der Bestellseiten (Chris, 02.12.2026): dieselben Stufen wie im Sortiment (DB I, DB II, DB III). */
 const TIP = {
   umsatz: "Umsatz: Verkaufspreis der Bestellungen inklusive Versand, den der Käufer zahlt (wie bei eBay und in der EÜR).",
-  roh: "Rohertrag (DB I) = Umsatz − Einkauf (EK der verkauften Karten). Nur Bestellungen mit EK.",
+  roh: "Rohertrag (DB I) = Umsatz − Umsatzsteuer (ab 2027) − Einkauf (EK der verkauften Karten). Nur Bestellungen mit EK.",
   db: "Deckungsbeitrag (DB II) = Rohertrag − direkte Kosten je Bestellung: eBay-Gebühr, Anzeigen, Porto und Verpackung (Kostenmodell, geschätzt).",
-  gewinn: "Kalkulatorischer Gewinn (DB III) = Deckungsbeitrag − Fixkosten der Tage (Einstellungen: eBay-Shop-Abo, Billbee, Lexoffice, Verpackungslizenz, Sonstige; je Tag Jahr ÷ 365). Nicht drin: Abschreibungen, Steuern, Lagerbestand und nicht verkaufte Ware – die stehen in EÜR und Forecast.",
+  gewinn: "Kalkulatorischer Gewinn (DB III) = Deckungsbeitrag − Fixkosten der Tage (Einstellungen: eBay-Shop-Abo, Billbee, Lexoffice, Verpackungslizenz, Sonstige; je Tag Jahr ÷ 365). Ab 2027 sind die Abos netto (Vorsteuer). Nicht drin: Steuern, Lagerbestand und nicht verkaufte Ware – die stehen in EÜR und Forecast.",
 } as const;
 
 function Tile({ label, tip, value, neg, sub }: { label: string; tip: string; value: string; neg?: boolean; sub?: (string | null)[] }) {
@@ -52,16 +54,17 @@ function Tile({ label, tip, value, neg, sub }: { label: string; tip: string; val
   );
 }
 
-/** Kennzahlen eines Zeitraums: Rohertrag, Deckungsbeitrag, kalkulatorischer Gewinn (Fixkosten je Tag × Tage). */
-function figures(s: OrderSums, days: number, fixedPerDay: number) {
+/** Kennzahlen eines Zeitraums: Rohertrag, Deckungsbeitrag, kalkulatorischer Gewinn (Fixkosten des Zeitraums, ab 2027 mit Netto-Abos). */
+function figures(s: OrderSums, fixed: number) {
   const ca = s.estimated ? "ca. " : "";
-  const q = (v: number | null) => (v !== null && s.revenue > 0 ? pct(v / s.revenue) : null);
-  const gewinn = s.profit !== null ? s.profit - fixedPerDay * days : null;
+  // Ein Nenner für alle Quoten: Umsatz nach Umsatzsteuer der Bestellungen mit Gewinn (R6/R7).
+  const q = (v: number | null) => (v !== null && s.profitRevenue > 0 ? pct(v / s.profitRevenue) : null);
+  const gewinn = s.profit !== null ? s.profit - fixed : null;
   return { ca, q, gewinn };
 }
 
-function SumCard({ title, s, fixedPerDay, vs }: { title: string; s: OrderSums & { days: number }; fixedPerDay: number; vs?: VsPlan | null }) {
-  const { ca, q, gewinn } = figures(s, s.days, fixedPerDay);
+function SumCard({ title, s, fixed, vs }: { title: string; s: OrderSums & { days: number }; fixed: number; vs?: VsPlan | null }) {
+  const { ca, q, gewinn } = figures(s, fixed);
   const perDay = (v: number | null) => (v !== null ? `Ø ${eur(v / Math.max(1, s.days))} je Tag` : null);
   return (
     <div className="bst-card bst-sumcard">
@@ -81,20 +84,16 @@ function SumCard({ title, s, fixedPerDay, vs }: { title: string; s: OrderSums & 
   );
 }
 
-/** Ist gegen Plan je Zeitraum (Chris, 03.12.2026): kleine Kacheln unter Woche und Monat, aus dem gespeicherten Forecast bzw. Budget. */
+/** Ist gegen Plan je Zeitraum (Chris, 03.12.2026): kleine Kacheln unter Woche und Monat, aus dem gespeicherten Forecast bzw. Budget. Die Einkaufsampel (Material, Einkauf frei) steht unter /einkauf. */
 interface VsPlan {
   revenuePlan: number | null;
   db2Target: number;
   source: string;
-  /** Nur im Monat: Einkauf (Tabelle oder erkannte Zugänge) gegen den geplanten Wareneinkauf anteilig. */
-  purchase?: { spent: number; budget: number; planQuote: number; fromSheet: boolean };
 }
 
 function VsTiles({ s, vs }: { s: OrderSums; vs: VsPlan }) {
   const pp = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v * 100).toFixed(1).replace(".", ",")} Pkt`;
   const dRev = vs.revenuePlan && vs.revenuePlan > 0 ? (s.revenue - vs.revenuePlan) / vs.revenuePlan : null;
-  const p = vs.purchase;
-  const tone = p ? purchaseTone(p.spent, p.budget) : null;
   return (
     <div className="bst-vs" aria-label="Ist gegen Plan">
       <span className="bst-vs-h">Ist vs. Plan</span>
@@ -108,73 +107,56 @@ function VsTiles({ s, vs }: { s: OrderSums; vs: VsPlan }) {
           DB II <b>{pp(s.margin - vs.db2Target)}</b>
         </span>
       )}
-      {p && s.revenue > 0 && (
-        <span className={`bst-vs-t ${p.spent / s.revenue <= p.planQuote ? "good" : "crit"}`} title={`Einkauf ${p.fromSheet ? "laut deiner Tabelle (EK Cardmarket)" : "laut LEC (erkannte Bestandszugänge)"} ÷ Umsatz gegen die Waren-Quote des Plans (${pct(p.planQuote)}). Umsatz nötig für die bisherigen Einkäufe: ${eur(p.spent / p.planQuote)}.`}>
-          Material <b>{pct(p.spent / s.revenue)}</b> / {pct(p.planQuote)}
-        </span>
-      )}
-      {p && tone && (
-        <span className={`bst-vs-t ${tone}`} title={`Einkauf ${eur(p.spent)} gegen geplanten Wareneinkauf bis heute ${eur(p.budget)}. Grün: Nachkaufen ok, gelb: fast aufgebraucht, rot: sparsam sein und lieber auslisten.`}>
-          Einkauf <b>{p.budget - p.spent >= 0 ? `${eur(p.budget - p.spent)} frei` : `${eur(p.spent - p.budget)} drüber`}</b>
-        </span>
-      )}
     </div>
   );
 }
 
-function Legend({ fixedPerDay }: { fixedPerDay: number }) {
+function Legend({ fixedPerDay, promo }: { fixedPerDay: number; promo: { rate: number; fixedPerOrder: number; until?: string | null } | null }) {
   return (
     <details className="bst-legend">
       <summary>Was steckt in Rohertrag, Deckungsbeitrag und Gewinn?</summary>
       <ul>
-        <li><b>Rohertrag (DB I)</b> = Umsatz − Einkauf.</li>
+        <li><b>Rohertrag (DB I)</b> = Umsatz − Umsatzsteuer (ab 2027) − Einkauf.</li>
         <li><b>Deckungsbeitrag (DB II)</b> = Rohertrag − eBay-Gebühr − Anzeigen − Porto und Verpackung (direkte Kosten je Bestellung, geschätzt).</li>
         <li><b>Kalkulatorischer Gewinn (DB III)</b> = Deckungsbeitrag − Fixkosten ({eur(fixedPerDay * 30)} im Monat laut Einstellungen: eBay-Shop-Abo, Billbee, Lexoffice, Verpackungslizenz, Sonstige).</li>
-        <li>Nicht drin: Abschreibungen, Steuern, Ware, die gekauft, aber noch nicht verkauft ist. Deshalb liegt die EÜR darunter; der Abgleich kommt mit der EÜR-Sicht im Forecast.</li>
+        <li>Nicht drin: Steuern, Ware, die gekauft, aber noch nicht verkauft ist. Deshalb liegt die EÜR darunter; der Abgleich kommt mit der EÜR-Sicht im Forecast.</li>
+        <li>{promo ? `eBay-Gebührenaktion ${(promo.rate * 100).toFixed(1).replace(".", ",")} % + ${eur(promo.fixedPerOrder)}${promo.until ? ` bis ${promo.until}` : ""}.` : "Normale eBay-Gebühren."}</li>
       </ul>
     </details>
-  );
-}
-
-function FootText({ fixedPerDay, promo }: { fixedPerDay: number; promo: { rate: number; fixedPerOrder: number; until?: string | null } | null }) {
-  return (
-    <>
-      Rohertrag (DB I) = Verkauf − Einkauf. Deckungsbeitrag (DB II) = Rohertrag − eBay-Gebühr − Anzeigen − Porto und Verpackung (Kostenmodell, geschätzt). Kalkulatorischer Gewinn (DB III) = Deckungsbeitrag − Fixkosten ({eur(fixedPerDay * 30)} im Monat laut Einstellungen).
-      {promo ? ` eBay-Gebührenaktion ${(promo.rate * 100).toFixed(1).replace(".", ",")} % + ${eur(promo.fixedPerOrder)}${promo.until ? ` bis ${promo.until}` : ""}.` : " Normale eBay-Gebühren."}
-    </>
   );
 }
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const tage = parseWindowDays(sp.tage);
-  const { orders: all, ctx, older } = await loadOrderList(prisma, tage);
+  const { orders: all, ctx, older, since } = await loadOrderList(prisma, tage);
   const promo = ctx.promo;
   const now = new Date();
   const sums = periodSums(all, now);
-  const [plan, lecSpent, sheetSpent, db2Target] = await Promise.all([
+  const [plan, db2Target, korb, monthRows] = await Promise.all([
     loadMonthPlan(prisma, now).catch(() => null),
-    purchasesThisMonth(prisma, now),
-    sheetPurchaseForMonth(prisma, dayKey(now.toISOString()).slice(0, 7)),
     loadDb2Target(prisma),
+    loadKorb(prisma, now).catch(() => null),
+    older > 0 ? loadMonthRows(prisma, ctx, since, now) : Promise.resolve([]),
   ]);
-  // Echter Einkauf aus Chris' Tabelle (Spalte EK Cardmarket), sonst die von LEC erkannten Bestandszugänge.
-  const spent = sheetSpent ?? lecSpent;
   const today = dayKey(now.toISOString());
   const src = plan ? (plan.source === "budget" ? "festgeschriebenes Budget" : "gespeicherter Forecast") : "";
   const weekPlan = plan ? await planRevenueForDays(prisma, daysFromTo(weekStartKey(today), today), now).catch(() => null) : null;
   const monthVs: VsPlan | null = plan
-    ? { revenuePlan: plan.revenue * plan.share, db2Target, source: src, purchase: { spent, budget: plan.purchase * plan.share, planQuote: plan.purchase / plan.revenue, fromSheet: sheetSpent !== null } }
+    ? { revenuePlan: plan.revenue * plan.share, db2Target, source: src }
     : null;
   const weekVs: VsPlan | null = plan ? { revenuePlan: weekPlan, db2Target, source: src } : null;
   const cs = ctx.settings;
-  const fixedPerDay = (cs.fixedYearlyEbayShop + cs.fixedYearlyBillbee + cs.fixedYearlyLexoffice + cs.fixedYearlyPackagingLicense + cs.fixedYearlyOther) / 365;
+  const fixedPerDay = fixedCostForDay(today, cs);
+  const fixedWeek = fixedCostForRange(sums.week.from, today, cs);
+  const fixedMonth = fixedCostForRange(sums.month.from, today, cs);
   const orders = all;
   const days = groupByDay(orders);
   // Desktop-Blöcke (ab 1280 px sichtbar): Monatsverlauf, offene Aufgaben, Meistverkauft.
-  const series = monthSeries(days, today, fixedPerDay);
+  const series = monthSeries(days, today, (k) => fixedCostForDay(k, cs));
   const planPerDay = plan ? plan.revenue / plan.daysInMonth : null;
-  const todos = todoEntries(orders, today);
+  const todos = todoEntries(orders, today, korb?.positionen.length ?? 0);
+  const basket = basketStats(orders);
   const top = topSellersThisWeek(orders, today);
   return (
     <AppShell title="Bestellungen" subtitle="Rohertrag, Deckungsbeitrag und Gewinn je Bestellung" topbarRight={<OrdersSyncButton />}>
@@ -182,10 +164,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <TaxDueBanner />
         {all.length > 0 && (
           <>
-            <Collapsible storageKey="lec.bestellungen.summen" title={<>Woche und Monat <span className="bst-daycount">· kalk. Gewinn im Monat {sums.month.profit !== null ? eur(sums.month.profit - fixedPerDay * sums.month.days) : "offen"}</span></>}>
+            <Collapsible storageKey="lec.bestellungen.summen" title={<>Woche und Monat <span className="bst-daycount">· kalk. Gewinn im Monat {sums.month.profit !== null ? eur(sums.month.profit - fixedMonth) : "offen"}</span></>}>
               <div className="bst-sums">
-                <SumCard title="Diese Woche" s={sums.week} fixedPerDay={fixedPerDay} vs={weekVs} />
-                <SumCard title="Dieser Monat" s={sums.month} fixedPerDay={fixedPerDay} vs={monthVs} />
+                <SumCard title="Diese Woche" s={sums.week} fixed={fixedWeek} vs={weekVs} />
+                <SumCard title="Dieser Monat" s={sums.month} fixed={fixedMonth} vs={monthVs} />
                 <div className="bst-card bst-chartcard bst-desk">
                   <h3>Monatsverlauf <span className="bst-daycount">· Umsatz und kalk. Gewinn je Tag</span></h3>
                   <MonthChart days={series} planPerDay={planPerDay} />
@@ -196,7 +178,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   </div>
                 </div>
               </div>
-            <Legend fixedPerDay={fixedPerDay} />
+            <Legend fixedPerDay={fixedPerDay} promo={promo} />
             </Collapsible>
           </>
         )}
@@ -215,7 +197,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     <span className="bst-daycount">{d.count} {d.count === 1 ? "Bestellung" : "Bestellungen"}</span>
                   </div>
                   {(() => {
-                    const { ca, q, gewinn } = figures(d, 1, fixedPerDay);
+                    const { ca, q, gewinn } = figures(d, fixedCostForDay(d.key, cs));
                     return (
                       <div className="bst-daysum">
                         <Tile label="Umsatz" tip={TIP.umsatz} value={eur(d.revenue)} />
@@ -289,21 +271,36 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 <div key={t.key} className="bst-li"><span>{t.label}</span><em>{t.qty} Stück · {eur(t.revenue)}</em></div>
               ))}
             </div>
-            <div className="bst-card">
-              <h3>Erklärung</h3>
-              <p className="bst-sub bst-explain"><FootText fixedPerDay={fixedPerDay} promo={promo} /></p>
-            </div>
+            {basket && (
+              <div className="bst-card">
+                <h3>Warenkorb <span className="bst-daycount">· {basket.orders} Bestellungen im Fenster</span></h3>
+                <div className="bst-li"><span>Ø Warenwert</span><em>{eur(basket.avgBasket)} (Jahr 2026: 13,29 €)</em></div>
+                <div className="bst-li"><span>Ø Artikel je Bestellung</span><em>{basket.avgItems.toFixed(2).replace(".", ",")} (Jahr 2026: 1,50)</em></div>
+                <div className="bst-li" title="Bei unter 5 € Warenwert frisst das Porto den Gewinn."><span>Unter 5 € Warenwert</span><em>{pct(basket.shareUnder5)}</em></div>
+              </div>
+            )}
           </aside>
           </div>
         )}
-        {older > 0 && (
-          <Link className="bst-btn bst-more-btn" href={href(Math.min(tage + ORDER_WINDOW_STEP, 400))}>
-            Ältere laden ({older} weitere)
-          </Link>
+        {monthRows.length > 0 && (
+          <div className="bst-card bst-months">
+            <h3>Ältere Monate <span className="bst-daycount">· {older} Bestellungen vor dem {dayKey(since.toISOString()).split("-").reverse().join(".")}</span></h3>
+            <div className="bst-monthrow bst-monthhead" aria-hidden="true"><span>Monat</span><span>Bestellungen</span><span className="r">Umsatz</span><span className="r">DB II</span><span className="r">Gewinn</span></div>
+            {monthRows.map((m) => {
+              const { ca, q, gewinn } = figures(m, m.fixed);
+              const tageBis = Math.ceil((now.getTime() - startOfBerlinDay(m.from).getTime()) / 86_400_000) + 1;
+              return (
+                <Link key={m.month} href={href(Math.min(tageBis, ORDER_WINDOW_MAX))} className="bst-monthrow" title={`${m.from} bis ${m.to}: Tage einzeln ansehen`}>
+                  <span>{m.month.slice(5, 7)}/{m.month.slice(0, 4)}</span>
+                  <span>{m.count}</span>
+                  <span className="r">{eur(m.revenue)}</span>
+                  <span className="r">{m.profit !== null ? `${ca}${eur(m.profit)}` : "offen"} {q(m.profit) && <small>{q(m.profit)}</small>}</span>
+                  <span className={`r${gewinn !== null && gewinn < 0 ? " neg" : ""}`}>{gewinn !== null ? `${ca}${eur(gewinn)}` : "offen"}</span>
+                </Link>
+              );
+            })}
+          </div>
         )}
-        <p className="bst-foot bst-mob">
-          <FootText fixedPerDay={fixedPerDay} promo={promo} />
-        </p>
       </div>
     </AppShell>
   );

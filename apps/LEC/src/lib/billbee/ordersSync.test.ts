@@ -73,8 +73,31 @@ describe("syncBillbeeOrdersCompact", () => {
   });
 
   it("speichert Lieferland und den Versand, den der Kaeufer zahlt", async () => {
-    await syncBillbeeOrdersCompact(db.prisma, { config: CONFIG, now: NOW, minGapMs: 0, sleep: async () => {}, fetchFn: fake([order("2001", 4, { ShippingCost: 6.99, ShippingAddress: { CountryISO2: "ch", Country: "Switzerland" } }), order("2002", 4, { ShippingCost: 0, ShippingAddress: { Country: "Deutschland" } })], 0, []) });
-    expect(await db.prisma.shopOrder.findUnique({ where: { ref: "2001" } })).toMatchObject({ country: "CH", shippingPaid: 6.99 });
+    await syncBillbeeOrdersCompact(db.prisma, { config: CONFIG, now: NOW, minGapMs: 0, sleep: async () => {}, fetchFn: fake([order("2001", 4, { ShippedAt: "2026-11-29T08:00:00Z", ShippingCost: 6.99, ShippingAddress: { CountryISO2: "ch", Country: "Switzerland" } }), order("2002", 4, { ShippingCost: 0, ShippingAddress: { Country: "Deutschland" } })], 0, []) });
+    expect(await db.prisma.shopOrder.findUnique({ where: { ref: "2001" } })).toMatchObject({ country: "CH", shippingPaid: 6.99, shippedAt: new Date("2026-11-29T08:00:00Z") });
     expect(await db.prisma.shopOrder.findUnique({ where: { ref: "2002" } })).toMatchObject({ country: "DE", shippingPaid: 0 });
+  });
+
+  it("ordnet Verkaeufe ohne Bestellnummer nicht bei jedem Lauf neu an (keine Dubletten)", async () => {
+    const ohneNr = { CreatedAt: "2026-11-28T19:30:00Z", State: 4, OrderItems: [{ Quantity: 1, TotalPrice: 3.82, Product: { Title: A, SKU: "AZ" } }] };
+    await syncBillbeeOrdersCompact(db.prisma, { config: CONFIG, now: NOW, minGapMs: 0, sleep: async () => {}, fetchFn: fake([ohneNr], 1, []) });
+    await syncBillbeeOrdersCompact(db.prisma, { config: CONFIG, now: NOW, minGapMs: 0, sleep: async () => {}, fetchFn: fake([ohneNr], 1, []) });
+    expect(await db.prisma.sale.count()).toBe(0);
+  });
+
+  it("bucht einen Bestandszuwachs als Einkauf (R4): kuerzlich verkaufter Artikel, Bestand schon angehoben, der volle Abruf sieht ihn nicht mehr", async () => {
+    // letzter voller Abruf vor der Bestellung; Bestand 1, die Bestellung (1 Stueck) kam danach, Nachkauf von 10 Stueck zu 3 € ist eingetroffen
+    await db.prisma.importBatch.create({ data: { kind: "billbee_artikel", fileName: "Billbee-API", rowCount: 1, matchedCount: 1, unmatchedCount: 0, createdAt: new Date("2026-11-28T18:00:00Z") } });
+    const fetchFn = (async (url: URL) => {
+      const p = new URL(String(url)).pathname;
+      if (p.endsWith("/orders")) return json({ Paging: { TotalPages: 1 }, Data: [order("3001")] });
+      if (p.includes("/products/")) return json({ Data: { Id: 7, StockCurrent: 10, CostPrice: 3 } });
+      return new Response("{}", { status: 404 });
+    }) as unknown as typeof fetch;
+    await syncBillbeeOrdersCompact(db.prisma, { config: CONFIG, now: NOW, minGapMs: 0, sleep: async () => {}, fetchFn });
+    const p = await db.prisma.purchase.findFirstOrThrow();
+    // 9 Stueck mehr im Bestand + 1 verkauftes Stueck seit dem letzten Abgleich = 10 gekauft; Einkaufsversand 10 x 0,575 € (1,15 € x 50 %)
+    expect(p).toMatchObject({ qty: 10, unitEk: 3 });
+    expect(p.buyShipping).toBeCloseTo(5.75, 2);
   });
 });

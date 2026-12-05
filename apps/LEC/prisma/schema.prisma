@@ -405,6 +405,8 @@ model ShopOrder {
   ref        String          @unique
   billbeeId  String?
   placedAt   DateTime
+  /// Versanddatum laut Billbee (ShippedAt), null = noch nicht versandt oder unbekannt; Grundlage des Steuertags (Lieferdatum).
+  shippedAt  DateTime?
   state      Int?
   /// Status zaehlt nicht als Verkauf (zum Beispiel storniert).
   excluded   Boolean         @default(false)

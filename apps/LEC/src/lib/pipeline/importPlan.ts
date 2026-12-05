@@ -1,23 +1,14 @@
-import type { BillbeeImportResult, BillbeeRow } from "../importers/billbee";
-import type { EbayImportResult } from "../importers/ebay";
-import { matchBillbeeToEbay, type AliasMap } from "../matching/engine";
+import type { BillbeeImportResult, BillbeeRow } from "./rows";
 import { computeEbayFees, computeHk, computeShopVolume, ekNetto, fixedCostPerUnit, type ItemKind, type ShopVolume } from "../pricing/costEngine";
 import { withUmsatzsteuer, type CostSettingsValues } from "../pricing/costSettings";
 import { REGEL_UST, umsatzsteuerAm, ustAnteil, type Umsatzsteuer } from "../tax/regime";
 import type { SaleWindowKey } from "../parsing/date";
 
 /**
- * Reine Planungslogik fuer einen Import-Lauf: aus geparsten Billbee-Fenstern +
- * eBay-Report + bekannten Artikeln/Aliassen wird ein DB-unabhaengiger Plan
- * gebaut (Artikel-Katalog, Fenster-Snapshots inkl. neu berechnetem DB I/II,
- * Review-Liste fuer Ungematchtes). Die eigentlichen Prisma-Schreibvorgaenge
- * uebernimmt persist.ts — so bleibt diese Kernlogik ohne DB testbar.
- *
- * Bekannte Vereinfachung (v1): Der eBay-Report deckt einen eigenen Zeitraum ab
- * (im Beispiel 1. Jan - 15. Jul 2026), der nicht exakt mit den Billbee-Fenstern
- * (30/90/365/all) uebereinstimmt. Die eBay-Gebuehren werden daher pro Artikel
- * als Gebuehr/Stueck aus dem eBay-Report ermittelt und auf die Billbee-Fenster
- * per Stueckzahl umgelegt (statt eine exakte Fenster-Deckung anzunehmen).
+ * Reine Planungslogik fuer einen Abruf: aus den Billbee-Fenstern (Verkaeufe je Artikel, `mapOrders`) wird ein DB-unabhaengiger Plan
+ * gebaut (Artikel-Katalog, Fenster-Snapshots inkl. neu berechnetem DB I/II). Die eigentlichen Prisma-Schreibvorgaenge
+ * uebernimmt persist.ts — so bleibt diese Kernlogik ohne DB testbar. Die Gebuehren je Fenster kommen aus den Einzelverkaeufen
+ * (`windowFees`, gleiche Rechnung wie die Bestellseiten), sonst aus der Formel des Kostenkerns; den eBay-Verkaufsbericht (CSV) gibt es nicht mehr.
  */
 
 export interface ArticleIdentity {
@@ -47,37 +38,14 @@ export interface PlannedSaleWindow {
   avgPrice: number;
 }
 
-export interface PlannedReviewItem {
-  source: "billbee" | "ebay";
-  nameRaw: string;
-  nameNormalized: string;
-  setCode: string | null;
-  qty: number | null;
-  revenue: number | null;
-}
-
 export interface ImportPlanStats {
   billbeeWindowsProcessed: number;
   billbeeTotalRows: number;
-  ebayTotalRows: number;
-  matchedArticles: number;
-  unmatchedBillbeeArticles: number;
-  unmatchedEbayListings: number;
-  exactMatchRate: number;
 }
 
 export interface ImportPlan {
   articles: ArticleIdentity[];
   saleWindows: PlannedSaleWindow[];
-  reviewItems: PlannedReviewItem[];
-  /**
-   * true, wenn dieser Import einen eBay-Report enthielt und das Matching
-   * dadurch die Review-Liste neu bewertet hat. Nur dann darf persist.ts die
-   * offene Review-Liste ersetzen -- ein reiner Billbee-Import (ohne eBay) hat
-   * keine Match-Information und wuerde sonst die bestehenden Reviews grundlos
-   * loeschen.
-   */
-  reviewListEvaluated: boolean;
   stats: ImportPlanStats;
 }
 
@@ -91,11 +59,10 @@ export interface BuildImportPlanOptions {
   knownShopUnits365d?: number;
   /** Standardmenge fuer den Cardmarket-Einkauf einer Einzelkarte, wenn unbekannt (Staffel-Schwelle 5 Stk). */
   defaultPurchaseQty?: number;
-  aliases?: AliasMap;
   /**
    * eBay-Gebuehr (Provision + Anzeigen) je Fenster und Artikel (Fenster -> nameNormalized -> Summe EUR), im Kleinunternehmer-Brutto-Mass,
    * aus den einzelnen Verkaeufen gerechnet (`saleFees` im Kostenkern): Festbetrag je Bestellung, Aktion nach Bestelldatum, Anzeigensatz je
-   * Angebot bzw. der globale Satz. Das ist dieselbe Rechnung wie auf den Bestellseiten. Ohne Eintrag (Datei-Import, Artikel ohne Einzelverkauf)
+   * Angebot bzw. der globale Satz. Das ist dieselbe Rechnung wie auf den Bestellseiten. Ohne Eintrag (Artikel ohne Einzelverkauf)
    * rechnet die Formel des Kostenkerns (`computeEbayFees`, Festbetrag je Stueck = 0,45 / Artikel je Bestellung, globaler Anzeigensatz).
    */
   windowFees?: Map<SaleWindowKey, Map<string, number>>;
@@ -139,7 +106,6 @@ export function steuerTeile(row: BillbeeRow, ueberschreibung: Umsatzsteuer | nul
 
 export function buildImportPlan(
   rawBillbeeResults: BillbeeImportResult[],
-  ebayResult: EbayImportResult | null,
   costSettingsIn: CostSettingsValues,
   options: BuildImportPlanOptions = {}
 ): ImportPlan {
@@ -153,7 +119,6 @@ export function buildImportPlan(
   // Fuer Schwellen (Einschreiben ab VK) und den Gebuehren-Rueckfall genuegt ein Satz; beide sind von der Regel unabhaengig.
   const costSettings = costSettingsKlein;
   const defaultPurchaseQty = options.defaultPurchaseQty ?? 3;
-  const aliases = options.aliases ?? new Map<string, string>();
 
   // Genau EIN Billbee-Ergebnis je Fenster-Key behalten (30/90/365/all).
   // Hintergrund: Kommen mehrere Dateien mit demselben Fenster (z. B. ist
@@ -233,41 +198,9 @@ export function buildImportPlan(
     isCard: row.isCard,
   }));
 
-  // 2. Matching Billbee-Katalog <-> eBay (einmalig ueber den gesamten Katalog).
-  const ebayRows = ebayResult?.rows ?? [];
-  const matchResult = matchBillbeeToEbay(catalogRows, ebayRows, aliases);
-
-  const ebayFeePerUnitByName = new Map<string, number>();
-  for (const pair of matchResult.matched) {
-    const totalQty = pair.ebayRows.reduce((sum, r) => sum + r.qtySold, 0);
-    const totalFees = pair.ebayRows.reduce((sum, r) => sum + r.totalSellingCosts, 0);
-    ebayFeePerUnitByName.set(pair.billbee.nameNormalized, totalQty > 0 ? totalFees / totalQty : 0);
-  }
-
-  // Gebuehren-Rueckfall (nur Datei-Import mit eBay-Report): Artikel ohne echte Gebuehr bekommen den effektiven Gebuehrensatz AEHNLICHER
-  // Artikel (gleiches Preisband, aus den echten Gebuehren), sonst den Gesamtsatz, sonst die Formel des Kostenkerns.
-  const feeFor = (name: string) => ebayFeePerUnitByName.get(name) ?? 0;
-  const bandOf = (unitPrice: number) => (unitPrice < 5 ? 0 : unitPrice < 15 ? 1 : unitPrice < 40 ? 2 : 3);
-  const bandFee = [0, 0, 0, 0];
-  const bandRev = [0, 0, 0, 0];
-  for (const result of billbeeResults) {
-    if (result.window !== "365") continue; // ein Fenster, sonst zaehlen ueberlappende Verkaeufe doppelt
-    for (const row of result.rows) {
-      const fee = feeFor(row.nameNormalized);
-      if (!row.isCard || !(fee > 0) || !(row.qty > 0) || !(row.revenue > 0)) continue;
-      const b = bandOf(row.revenue / row.qty);
-      bandFee[b] += fee * row.qty;
-      bandRev[b] += row.revenue;
-    }
-  }
-  const totalRate = bandRev.reduce((a, b) => a + b, 0) > 0 ? bandFee.reduce((a, b) => a + b, 0) / bandRev.reduce((a, b) => a + b, 0) : null;
-  const estimateFee = (unitPrice: number): number => {
-    const b = bandOf(unitPrice);
-    if (bandRev[b] >= 300) return (bandFee[b] / bandRev[b]) * unitPrice; // genug Vergleichsumsatz im Preisband
-    if (totalRate !== null) return totalRate * unitPrice;
-    // Formel des Kostenkerns, brutto (Kleinunternehmer); die Regel-Teile werden unten /1,19 genommen.
-    return computeEbayFees(unitPrice, costSettings.adFeeRate, withUmsatzsteuer(costSettings, null)).total;
-  };
+  // 2. Gebuehr je Stueck, wenn zu einem Artikel keine Einzelverkaeufe vorliegen: Formel des Kostenkerns, brutto (Kleinunternehmer);
+  //    die Regel-Teile werden unten /1,19 genommen.
+  const estimateFee = (unitPrice: number): number => computeEbayFees(unitPrice, costSettings.adFeeRate, withUmsatzsteuer(costSettings, null)).total;
 
   // 3. Fenster-Snapshots inkl. DB I / DB II serverseitig neu berechnen. Eine Zeile wird je Steuer-Regel in Teile geteilt
   //    (Verkaeufe bis 31.12.2026 / ab 01.01.2027), jeder Teil mit seiner Regel gerechnet, die Teile addiert.
@@ -276,16 +209,9 @@ export function buildImportPlan(
     for (const row of result.rows) {
       if (!row.isCard) continue; // Privatverkaeufe fliessen nicht in die Karten-Analytics ein.
 
-      const knownFee = feeFor(row.nameNormalized);
       const salesFee = options.windowFees?.get(result.window)?.get(row.nameNormalized);
       const feePerUnitGross =
-        knownFee > 0
-          ? knownFee
-          : salesFee !== undefined && row.qty > 0
-            ? salesFee / row.qty
-            : row.qty > 0 && row.revenue > 0
-              ? estimateFee(row.revenue / row.qty)
-              : 0;
+        salesFee !== undefined && row.qty > 0 ? salesFee / row.qty : row.qty > 0 && row.revenue > 0 ? estimateFee(row.revenue / row.qty) : 0;
       const kind: ItemKind = row.packQty > 1 ? "pack" : "single";
 
       let ebayFeeTotal = 0;
@@ -296,7 +222,7 @@ export function buildImportPlan(
       for (const t of steuerTeile(row, ueberschreibung, importRegel)) {
         const u = t.u;
         const settings = settingsFor(u);
-        // Echte Gebuehren aus dem eBay-Report sind brutto (inkl. USt auf Gebuehren, Kleinunternehmer): bei Regel netto.
+        // Die Gebuehr ist im Kleinunternehmer-Mass brutto (inkl. USt auf Gebuehren): bei Regel netto.
         const feePerUnit = u ? feePerUnitGross / (1 + settings.ebayCommissionVat) : feePerUnitGross;
         const hk = computeHk(
           {
@@ -346,73 +272,12 @@ export function buildImportPlan(
     }
   }
 
-  // 4. Review-Liste + Match-Rate-Statistik: NUR im engsten verfuegbaren Fenster
-  //    (bevorzugt "30", sonst "90"/"365"/"all") bewerten. Der eBay-Report deckt
-  //    typischerweise nur einen aktuellen Zeitraum ab (siehe Vereinfachung oben);
-  //    Artikel, die nur in aelteren "all"/"365"-Fenstern ohne aktuelle Verkaeufe
-  //    stehen, koennen im eBay-Report schlicht nicht vorkommen — das ist keine
-  //    Matching-Luecke, sondern erwartete Nicht-Ueberdeckung und soll die
-  //    Review-Liste nicht mit historischem Ladenhueter-Rauschen fluten.
-  const scopeWindow = (["30", "90", "365", "all"] as SaleWindowKey[]).find((w) =>
-    billbeeResults.some((r) => r.window === w)
-  );
-  const scopeNames = new Set<string>();
-  if (scopeWindow) {
-    for (const result of billbeeResults.filter((r) => r.window === scopeWindow)) {
-      for (const row of result.rows) {
-        if (row.isCard) scopeNames.add(row.nameNormalized);
-      }
-    }
-  }
-
-  const reviewItems: PlannedReviewItem[] = [];
-  if (ebayResult) {
-    for (const row of matchResult.unmatchedBillbee) {
-      if (!row.isCard) continue;
-      if (!scopeNames.has(row.nameNormalized)) continue;
-      reviewItems.push({
-        source: "billbee",
-        nameRaw: row.nameRaw,
-        nameNormalized: row.nameNormalized,
-        setCode: row.setCode,
-        qty: row.qty,
-        revenue: row.revenue,
-      });
-    }
-    for (const row of matchResult.unmatchedEbay) {
-      if (!row.isCard) continue;
-      reviewItems.push({
-        source: "ebay",
-        nameRaw: row.titleRaw,
-        nameNormalized: row.titleNormalized,
-        setCode: row.setCode,
-        qty: row.qtySold,
-        revenue: row.totalRevenueGross,
-      });
-    }
-  }
-
-  const scopedMatchedCount = matchResult.matched.filter((pair) =>
-    scopeNames.has(pair.billbee.nameNormalized)
-  ).length;
-  const scopedUnmatchedCount = matchResult.unmatchedBillbee.filter(
-    (row) => row.isCard && scopeNames.has(row.nameNormalized)
-  ).length;
-
   return {
     articles,
     saleWindows,
-    reviewItems,
-    reviewListEvaluated: ebayResult !== null,
     stats: {
       billbeeWindowsProcessed: billbeeResults.length,
       billbeeTotalRows: billbeeResults.reduce((sum, r) => sum + r.rows.length, 0),
-      ebayTotalRows: ebayRows.length,
-      matchedArticles: scopedMatchedCount,
-      unmatchedBillbeeArticles: scopedUnmatchedCount,
-      unmatchedEbayListings: matchResult.unmatchedEbay.filter((r) => r.isCard).length,
-      exactMatchRate:
-        scopeNames.size === 0 ? 0 : scopedMatchedCount / scopeNames.size,
     },
   };
 }

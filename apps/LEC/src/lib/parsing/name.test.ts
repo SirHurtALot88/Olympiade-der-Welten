@@ -12,7 +12,15 @@ describe("normalizeArticleName", () => {
     const result = normalizeArticleName("3x Yu-Gi-Oh! BROL-DE067 Rotaeugige Fusion Ultra Rare");
     expect(result.packQty).toBe(3);
     expect(result.displayName).toBe("Yu-Gi-Oh! BROL-DE067 Rotaeugige Fusion Ultra Rare");
-    expect(result.normalized.startsWith("3x")).toBe(false);
+    // Pack und Einzelkarte sind verschiedene Artikel: der Key traegt die Menge
+    expect(result.normalized).toBe("3x yu-gi-oh! brol-de067 rotaeugige fusion ultra rare");
+    expect(normalizeArticleName("Yu-Gi-Oh! BROL-DE067 Rotaeugige Fusion Ultra Rare").normalized).toBe("yu-gi-oh! brol-de067 rotaeugige fusion ultra rare");
+  });
+
+  it("schreibt den Pack-Praefix einheitlich (3x, 3 x, 3X) und laesst 1x weg", () => {
+    const keys = ["3x Foo", "3 x Foo", "3X  Foo"].map((n) => normalizeArticleName(n).normalized);
+    expect(new Set(keys)).toEqual(new Set(["3x foo"]));
+    expect(normalizeArticleName("1x Foo").normalized).toBe("foo");
   });
 
   it("erkennt den 2x-Praefix auch ohne Leerzeichen", () => {

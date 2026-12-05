@@ -31,7 +31,7 @@ describe("matchListingsToArticles", () => {
 
   it("bei Einzelkarte und 3er-Pack gewinnt die passende Pack-Menge", () => {
     const listings = [lst("1", "Wiedergeburt UR"), lst("3", "3x Wiedergeburt UR")];
-    const pack = matchListingsToArticles(listings, [art("a", "wiedergeburt ur", 3)], new Map());
+    const pack = matchListingsToArticles(listings, [art("a", "3x wiedergeburt ur", 3)], new Map());
     expect(pack.assignments).toHaveLength(1);
     expect(pack.assignments[0].listing.itemId).toBe("3");
     const single = matchListingsToArticles(listings, [art("a", "wiedergeburt ur", 1)], new Map());

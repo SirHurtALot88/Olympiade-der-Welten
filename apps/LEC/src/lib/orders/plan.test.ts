@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../pipeline/testDb";
-import { daysFromTo, loadMonthPlan, purchasesThisMonth, purchaseTone, loadDb2Target, DEFAULT_DB2_TARGET } from "./plan";
+import { daysFromTo, einkaufBudget, loadMonthPlan, purchasesThisMonth, purchaseTone, loadDb2Target, DEFAULT_DB2_TARGET } from "./plan";
 
 let db: TestDb;
 beforeEach(async () => {
@@ -43,5 +43,13 @@ describe("daysFromTo", () => {
   it("zählt Tage einschließlich, auch über den Monatswechsel", () => {
     expect(daysFromTo("2026-11-30", "2026-12-02")).toEqual(["2026-11-30", "2026-12-01", "2026-12-02"]);
     expect(daysFromTo("2026-12-03", "2026-12-03")).toEqual(["2026-12-03"]);
+  });
+});
+
+describe("Einkaufsbudget (Ampel im Einkaufskorb)", () => {
+  it("frei, knapp, drüber", () => {
+    expect(einkaufBudget(50, 100, false)).toMatchObject({ tone: "good", frei: 50 });
+    expect(einkaufBudget(100, 100, true)).toMatchObject({ tone: "warn", frei: 0, fromSheet: true });
+    expect(einkaufBudget(130, 100, false)).toMatchObject({ tone: "crit", frei: -30 });
   });
 });

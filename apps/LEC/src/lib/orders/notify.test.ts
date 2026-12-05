@@ -39,6 +39,13 @@ describe("Meldungen zu neuen Bestellungen", () => {
     expect(sent).toHaveLength(1);
   });
 
+  it("nennt im Titel den Umsatz inklusive Versand vom Kaeufer wie die Liste (R13): 6,99 € + 6,99 € = 13,98 €", async () => {
+    const o = await order("9", 0.2, false, 2);
+    await db.prisma.shopOrder.update({ where: { id: o.id }, data: { country: "CH", shippingPaid: 6.99 } });
+    await notifyNewOrders(db.prisma, NOW, send);
+    expect(sent[0].payload.title).toContain("13,98 €");
+  });
+
   it("sagt bei fehlendem EK 'Gewinn offen' statt Sterne", async () => {
     await order("2", 0.1, false, null);
     await notifyNewOrders(db.prisma, NOW, send);

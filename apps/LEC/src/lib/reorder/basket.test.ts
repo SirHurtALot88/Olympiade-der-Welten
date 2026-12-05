@@ -34,7 +34,17 @@ describe("Regel „Korb bestellen“", () => {
 describe("Kennzahlen", () => {
   it("Positionen, Stück, Summe, Porto", () => {
     const k = baueKorb([art({ id: "a", qty: 3, ek: 1.5 }), art({ id: "b", qty: 2, ek: 4 }), art({ id: "c", qty: 1, ek: null })]).kennzahlen;
-    expect(k).toMatchObject({ positionen: 3, stueck: 6, summe: 12.5, ohneEk: 1, portoEinzeln: 3.45, portoGebuendelt: KORB_REGEL.portoJeBestellung, portoErsparnis: 2.3 });
+    // 12,50 € ÷ 10,71 € je Beleg = 2 Verkäufer angenommen, höchstens 3 (jede Position einer), mindestens 1
+    expect(k).toMatchObject({ positionen: 3, stueck: 6, summe: 12.5, ohneEk: 1, verkaeuferAngenommen: 2, portoEinzeln: 3.45, portoGebuendelt: 2.3, portoGebuendeltMin: KORB_REGEL.portoJeBestellung, portoErsparnis: 1.15, portoErsparnisMax: 2.3 });
+  });
+  it("Porto je Verkäufer, nicht eine Bestellung (R10): Korb mit 8 Positionen à 2 €", () => {
+    const k = baueKorb(viele(8, { qty: 1, ek: 2 })).kennzahlen;
+    // 16 € ÷ 10,71 € = 2 Verkäufer angenommen: 2,30 € statt 9,20 € einzeln, Ersparnis ca. 6,90 € (höchstens 8,05 € bei einem Verkäufer)
+    expect(k).toMatchObject({ verkaeuferAngenommen: 2, portoEinzeln: 9.2, portoGebuendelt: 2.3, portoErsparnis: 6.9, portoErsparnisMax: 8.05 });
+  });
+  it("fehlender EK: Marktwert als Näherung in der Summe", () => {
+    const k = baueKorb([art({ id: "a", qty: 2, ek: null, ekSchaetzung: 3 }), art({ id: "b", qty: 1, ek: null })]).kennzahlen;
+    expect(k).toMatchObject({ summe: 6, geschaetzt: 1, ohneEk: 1 });
   });
   it("leerer Korb ohne Porto", () => {
     expect(baueKorb([]).kennzahlen).toMatchObject({ positionen: 0, portoEinzeln: 0, portoGebuendelt: 0, portoErsparnis: 0 });
@@ -48,7 +58,12 @@ describe("Kennzahlen", () => {
 describe("Textliste", () => {
   it("eine Zeile je Position, ohne Vorsatz, Setcode in Klammern", () => {
     const k = baueKorb([art({ qty: 2, nameRaw: "Yu-Gi-Oh!  Blauäugiger weißer Drache", setCode: "LOB-DE001", ek: 5 }), art({ id: "b", qty: 1, nameRaw: "Yu-Gi-Oh! Dunkler Magier", setCode: null, ek: 1 })]);
-    expect(korbTextliste(k.positionen)).toBe("2 Blauäugiger weißer Drache (LOB-DE001)\n1 Dunkler Magier");
+    expect(korbTextliste(k.positionen)).toBe("2 Blauäugiger weißer Drache (LOB-001)\n1 Dunkler Magier");
+  });
+  it("Pack × Menge, ohne 3x-Vorsatz und ohne doppelten Setcode (R11)", () => {
+    const k = baueKorb([art({ qty: 2, nameRaw: "3x Yu-Gi-Oh! TOCH-DE029 Schwarz Glänzender Soldat Common NM, DE", setCode: "TOCH-DE029", ek: 3 })]);
+    // 2 Packs à 3 = 6 Einzelkarten
+    expect(korbTextliste(k.positionen)).toBe("6 Schwarz Glänzender Soldat (TOCH-029)");
   });
 });
 

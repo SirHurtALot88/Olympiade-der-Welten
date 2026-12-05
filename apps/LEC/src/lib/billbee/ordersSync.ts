@@ -82,14 +82,16 @@ export async function syncBillbeeOrdersCompact(prisma: PrismaClient, opts: Order
 
   // Einzelverkaeufe dieser Bestellungen ersetzen (die uebrigen bleiben unangetastet).
   await prisma.sale.deleteMany({ where: { source: "billbee-api", orderRef: { in: allRefs } } });
-  const saleRows = resolved.flatMap((r) => (r.articleId ? [{ articleId: r.articleId, soldAt: r.soldAt, qty: r.qty, unitPrice: r.unitPrice, orderRef: r.orderRef, source: "billbee-api" }] : []));
+  // Verkaeufe ohne Bestellnummer lassen sich nicht ersetzen (deleteMany greift nur ueber die Nummer): sie kaemen alle 10 Minuten doppelt dazu.
+  // Der volle Abruf schreibt sie neu.
+  const saleRows = resolved.flatMap((r) => (r.articleId && r.orderRef ? [{ articleId: r.articleId, soldAt: r.soldAt, qty: r.qty, unitPrice: r.unitPrice, orderRef: r.orderRef, source: "billbee-api" }] : []));
   for (let i = 0; i < saleRows.length; i += 500) await prisma.sale.createMany({ data: saleRows.slice(i, i + 500) });
 
   const persisted = await persistShopOrders(prisma, resolved, { markNotified: false, cancelledRefs, now, meta: extractOrderMeta(orders) });
 
   // Bestand der betroffenen Artikel einzeln nachlesen (Billbee bucht ihn beim Eingang der Bestellung ab).
   const touchedIds = [...new Set(resolved.map((r) => r.articleId).filter((id): id is string => !!id))];
-  const touched = touchedIds.length > 0 ? await prisma.article.findMany({ where: { id: { in: touchedIds }, billbeeId: { not: null } }, select: { id: true, billbeeId: true, stock: true } }) : [];
+  const touched = touchedIds.length > 0 ? await prisma.article.findMany({ where: { id: { in: touchedIds }, billbeeId: { not: null } }, select: { id: true, billbeeId: true, stock: true, currentEk: true } }) : [];
   let stockChanged = 0;
   for (const a of touched) {
     try {
@@ -99,7 +101,9 @@ export async function syncBillbeeOrdersCompact(prisma: PrismaClient, opts: Order
       if (!Number.isFinite(stock)) continue;
       const after = Math.round(stock);
       if (after !== a.stock) {
-        await applyStockChange(prisma, a.id, a.stock, after);
+        // EK des Einkaufs: Billbee-Einkaufspreis aus derselben Antwort, sonst der gespeicherte.
+        const cost = typeof body.Data?.CostPrice === "number" ? body.Data.CostPrice : a.currentEk;
+        await applyStockChange(prisma, a.id, a.stock, after, true, { ek: cost, now });
         stockChanged++;
       }
     } catch {

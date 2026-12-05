@@ -14,7 +14,7 @@ function messageFor(o: ReturnType<typeof viewOrder>): PushMessage {
   const stars = r.stars !== null ? ` ${STAR.repeat(r.stars)}` : "";
   const profit = r.profit !== null ? `${r.ekEstimated ? "ca. " : ""}Gewinn ${eur(r.profit)}` : "Gewinn offen (EK fehlt)";
   return {
-    title: `Neue Bestellung · ${eur(r.revenue)}${stars}`,
+    title: `Neue Bestellung · ${eur(r.revenue + r.shippingIncome)}${stars}`,
     body: `${r.units} ${r.units === 1 ? "Artikel" : "Artikel"} · ${profit}${r.loss ? " · Verlust" : ""}\n${o.todo.text}`,
     url: `/bestellungen/${o.id}`,
     tag: `order-${o.id}`,

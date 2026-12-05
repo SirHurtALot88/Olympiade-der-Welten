@@ -20,7 +20,8 @@ export interface MonthDay {
 }
 
 /** Jeder Kalendertag des laufenden Monats mit Umsatz, DB II und kalk. Gewinn (Fixkosten je Tag abgezogen). */
-export function monthSeries(days: DayGroup[], today: string, fixedPerDay: number): MonthDay[] {
+export function monthSeries(days: DayGroup[], today: string, fixedPerDay: number | ((key: string) => number)): MonthDay[] {
+  const fixedOf = typeof fixedPerDay === "function" ? fixedPerDay : () => fixedPerDay;
   const ym = today.slice(0, 7);
   const y = Number(ym.slice(0, 4));
   const m = Number(ym.slice(5, 7));
@@ -33,7 +34,7 @@ export function monthSeries(days: DayGroup[], today: string, fixedPerDay: number
     const d = by.get(key);
     const revenue = d?.revenue ?? 0;
     const profit = d ? d.profit : future ? null : 0;
-    out.push({ key, day: i, future, revenue, profit, gewinn: future || profit === null ? null : profit - fixedPerDay });
+    out.push({ key, day: i, future, revenue, profit, gewinn: future || profit === null ? null : profit - fixedOf(key) });
   }
   return out;
 }
@@ -46,24 +47,12 @@ export interface TodoEntry {
 }
 
 /**
- * Offene Aufgaben aus den Bestellungen: Artikel mit Urteil „Nachbestellen“ (je Artikel einmal, neueste Bestellung),
- * Verluste der letzten `lossDays` Tage und Bestellungen ohne EK. Urteil und Bestand sind von heute, ein erledigtes
- * Nachbestellen („gerade nachbestellt“) fällt also von selbst heraus.
+ * Offene Aufgaben aus den Bestellungen: ein Eintrag „Einkaufskorb“ (Nachbestellen gibt es nur im Korb unter /einkauf, eine Liste),
+ * Verluste der letzten `lossDays` Tage und Bestellungen ohne EK. `korbCount` kommt aus `loadKorb`.
  */
-export function todoEntries(orders: OrderView[], today: string, lossDays = 7): TodoEntry[] {
+export function todoEntries(orders: OrderView[], today: string, korbCount = 0, lossDays = 7): TodoEntry[] {
   const out: TodoEntry[] = [];
-  const seen = new Set<string>();
-  for (const o of orders) {
-    for (const it of o.items) {
-      if (it.verdict?.answer !== "ja") continue;
-      const k = it.articleId ?? it.title;
-      if (seen.has(k)) continue;
-      seen.add(k);
-      const code = it.title.match(/\b[A-Z0-9]{2,5}-(?:DE|EN)[A-Z]?\d{2,3}\b/i)?.[0]?.toUpperCase().replace(/-.*/, "");
-      const stock = it.stock === null ? "" : it.stock <= 0 ? " · 0 im Lager" : it.stock === 1 ? " · letztes Stück" : ` · noch ${it.stock}`;
-      out.push({ kind: "nachbestellen", label: `${it.shortTitle}${code ? ` ${code}` : ""}`, note: `nachbestellen${stock}`, href: `/bestellungen/${o.id}` });
-    }
-  }
+  if (korbCount > 0) out.push({ kind: "nachbestellen", label: `Einkaufskorb: ${korbCount} Artikel`, note: "nachbestellen", href: "/einkauf" });
   const lossFrom = shiftDay(today, -(lossDays - 1));
   for (const o of orders) {
     if (!o.rating.loss || dayKey(o.placedAt) < lossFrom) continue;
@@ -113,3 +102,22 @@ function shiftDay(key: string, delta: number): string {
 }
 
 const eurShort = (n: number) => `${n < 0 ? "−" : ""}${Math.abs(n).toFixed(2).replace(".", ",")} €`;
+
+export interface BasketStats {
+  orders: number;
+  /** Ø Warenwert je Bestellung (Umsatz ohne Versand). */
+  avgBasket: number;
+  /** Ø Artikel (Stück) je Bestellung. */
+  avgItems: number;
+  /** Anteil der Bestellungen unter 5 € Warenwert (dort frisst das Porto den Gewinn). */
+  shareUnder5: number;
+}
+
+/** Warenkorb der Bestellungen im Fenster, neben Chris' Jahreswerten (Ø 13,29 €, 1,50 Artikel je Bestellung); null ohne Bestellung. */
+export function basketStats(orders: OrderView[]): BasketStats | null {
+  if (orders.length === 0) return null;
+  const revenue = orders.reduce((s, o) => s + o.rating.revenue, 0);
+  const units = orders.reduce((s, o) => s + o.rating.units, 0);
+  const under = orders.filter((o) => o.rating.revenue < 5).length;
+  return { orders: orders.length, avgBasket: revenue / orders.length, avgItems: units / orders.length, shareUnder5: under / orders.length };
+}

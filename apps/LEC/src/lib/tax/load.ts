@@ -29,8 +29,8 @@ export async function saveFiled(prisma: PrismaClient, key: string, day: string |
 }
 
 /**
- * Steuertag einer Bestellung (R9): das Lieferdatum entscheidet über den Steuersatz (Plan 1.7). Die Datenbank kennt noch kein Versanddatum
- * (Billbee-Feld `ShippedAt` wird nicht gespeichert), darum gilt bis dahin das Bestelldatum; mit `lieferdatum` steht der Weg offen.
+ * Steuertag einer Bestellung (R9): das Lieferdatum entscheidet über den Steuersatz (Plan 1.7). Das Versanddatum (Billbee `ShippedAt`, `ShopOrder.shippedAt`)
+ * gilt als Lieferdatum; ohne eines (noch nicht versandt) das Bestelldatum.
  */
 export function steuerTag(placedAt: string, lieferdatum?: string | null): string {
   return dayKey(lieferdatum ?? placedAt);
@@ -40,14 +40,14 @@ export function steuerTag(placedAt: string, lieferdatum?: string | null): string
 export async function loadTaxOrders(prisma: PrismaClient, from: string, to: string): Promise<TaxOrder[]> {
   const ctx = await loadOrdersContext(prisma);
   const end = new Date(startOfBerlinDay(to).getTime() + 36 * 3_600_000);
-  const rows = await prisma.shopOrder.findMany({ where: { excluded: false, placedAt: { gte: startOfBerlinDay(from), lt: end } }, include: ORDER_INCLUDE });
+  const rows = await prisma.shopOrder.findMany({ where: { excluded: false, OR: [{ placedAt: { gte: startOfBerlinDay(from), lt: end } }, { shippedAt: { gte: startOfBerlinDay(from), lt: end } }] }, include: ORDER_INCLUDE });
   return rows
     .map((r) => viewOrder(r, ctx))
     .map((o) => {
       const fees = o.rating.fee + o.rating.adFee;
       // R1: ab 2027 sind die Gebühren im Kostenmodell netto (Vorsteuer = netto × 19 %), davor brutto (brutto × 19/119).
       // R9: Steuertag = Lieferdatum, sobald Billbee eines liefert (steuerTag); bis dahin das Bestelldatum.
-      return { day: steuerTag(o.placedAt), revenue: o.rating.revenue, shipping: o.rating.shippingIncome ?? 0, ebayFees: fees, ebayVst: ebayVorsteuer(fees, umsatzsteuerAm(new Date(o.placedAt)) !== null), country: o.country };
+      return { day: steuerTag(o.placedAt, o.shippedAt), revenue: o.rating.revenue, shipping: o.rating.shippingIncome ?? 0, ebayFees: fees, ebayVst: ebayVorsteuer(fees, umsatzsteuerAm(new Date(o.placedAt)) !== null), country: o.country };
     })
     .filter((o) => o.day >= from && o.day <= to);
 }
