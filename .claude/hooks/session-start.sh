@@ -47,6 +47,8 @@ LIVE_DATEI="data/online-saves/hetzner-live.sqlite.gz"
 # uebersprungen wurde, wenn ein Store schon Daten hat — also ausgerechnet in dem Fall, in dem ein
 # veraltetes Abbild am gefaehrlichsten ist. Sie laeuft jetzt in BEIDEN Zweigen.
 npx tsx scripts/pruefe-spiegel-frische.ts 2>&1 || true
+# Server-Stand per HTTPS (Health, Commit gegen main). Nur Hinweis, nie Abbruch, hoechstens 15 s.
+timeout 15 npx tsx scripts/pruefe-server-stand.ts --ohne-spiegel 2>&1 || echo "[session-start] Server-Stand nicht pruefbar (Hinweis, kein Fehler)."
 
 if [ -s "$STORE" ]; then
   echo "[session-start] Store enthaelt bereits Spielstaende — Import uebersprungen."

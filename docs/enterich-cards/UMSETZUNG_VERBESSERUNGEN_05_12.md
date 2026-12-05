@@ -5,6 +5,15 @@ Grundlage: `PLAN_2027_STEUER_UND_EBAY_API_05_12.md` (Recherche, Entscheidungen C
 **Nichts hiervon ist gebaut.** Jedes Paket ist so beschrieben, dass es nach Chris' „bau das“ direkt umgesetzt werden kann: Ziel, was es schon gibt, was neu kommt (Dateien), Prüfung, Aufwand, offene Entscheidung.
 Pakete mit neuer Oberfläche (P3, P5) bekommen vor dem Bau einen Entwurf zum Ansehen.
 
+## Entscheidungen Chris (05.12.2026, „bau einfach nacheinander alle Pakete“)
+
+- **Alle Pakete werden gebaut**, nacheinander. Offene Fragen ohne Antwort bekommen die Voreinstellung aus diesem Plan und sind in LEC umstellbar: Dauerfristverlängerung aus, Morgenbericht 8 Uhr mit den Marktwert-Sprüngen darin, Ehrlichkeitsprobe ab Februar.
+- **Anzeigen dynamisch je Angebot:** in Schritten von **+1 oder −1 Punkt** je nach Leistung und danach, ob mehr Werbung etwas bringt. **Höchstens 10 %**, auch wenn eBay mehr vorschlägt. Ziel ist der **Sweetspot**: Bei zu wenig Werbung gab es früher ein Sichtbarkeitsproblem.
+- **Basis-Anzeigen kosten nur beim Verkauf, nicht je Klick.** Angebote, die sich nicht verkaufen, aus der Werbung zu nehmen, spart also nichts und kostet Sichtbarkeit. Darum: kein Pausieren von Ladenhütern.
+- **ROAS mittracken** (je Bericht und über die Zeit), zusammen mit dem gemessenen Satz und dem Anteil der Anzeigenverkäufe.
+- **Premium-Anzeigen (je Klick)** lohnten sich fast nie: kein eigener Baustein, nur die Kosten im Blick behalten. **Externe Anzeigen** liefen mal gut, mal schlecht: Kosten je Bericht mittracken.
+- **Preise nur in Schritten von 1 €** ändern (x,99 bleibt x,99). Chris passt Preise ohnehin spätestens beim Nachkauf an, deshalb kommen die Preisvorschläge dort hin, wo er nachkauft.
+
 ## Übersicht
 
 | Paket | Was | Braucht | Aufwand | Wann |
@@ -12,12 +21,12 @@ Pakete mit neuer Oberfläche (P3, P5) bekommen vor dem Bau einen Entwurf zum Ans
 | **P1** | Umsatzsteuer: die drei Reste | nichts | klein | vor dem 01.01. |
 | **P2** | USt-Zahlungen im Forecast, Rücklage und Fristen | nichts | klein bis mittel | vor dem 01.01. |
 | **P3** | Morgenbericht: Renner ausverkauft, Marktwert-Sprünge, Steuer-Termine | Entwurf | mittel | Dezember/Januar |
-| **P4** | Anzeigen ohne API: drei Satzstufen, Ehrlichkeitsprobe | Anzeigenbericht (CSV) | mittel | Januar |
+| **P4** | Anzeigen: Satz je Angebot in ±1-Punkt-Schritten (max. 10 %), ROAS-Verlauf, Ehrlichkeitsprobe | Kampagnenbericht (CSV) | mittel bis groß | Januar |
 | **P5** | Angebots-Check: ohne Klick, Klicks ohne Verkauf, Titel | Traffic-Bericht (CSV), Entwurf | mittel | Januar |
-| **P6** | Preisrunde Januar und Abverkauf Ladenhüter im 1. Quartal | P1 | mittel | Anfang Januar |
+| **P6** | Preisvorschlag in 1-€-Schritten beim Nachkauf, Kleinpreis-Test, Abverkauf Ladenhüter im 1. Quartal | P1 | mittel | Anfang Januar |
 | **P7** | Einkauf: Belegquote und Faustregel „privat lohnt bis“ | Belege im Steuer-Reiter | klein | Januar |
 | **P8** | eBay-API: Testprogramm | Entwicklerzugang | groß, in Stufen | sobald der Zugang steht |
-| **P9** | Tests, die du machst (ohne Programmierung) | LEC liefert die Listen | – | ab Januar |
+| **P9** | Test-Baustein (Los, Vergleichsgruppe, Auswertung) und deine Tests | – | mittel | ab Januar |
 
 Empfohlene Reihenfolge: **P1, P2** (Steuer vor Neujahr), dann **P3** und **P6**, dann P4, P5, P7. P8 läuft parallel, sobald die Schlüssel da sind.
 
@@ -69,24 +78,26 @@ Dateien: neu `src/lib/report/morning.ts` (reine Rechnung, testbar), `src/app/heu
 Prüfung: Tests je Regel; ein Probelauf gegen den aktuellen Datenstand zeigt, wie viele Renner heute ausverkauft wären (Schwelle danach nachstellen).
 **Entscheidung Chris:** Uhrzeit (Vorschlag 8 Uhr) und ob die Marktwert-Meldung wirklich in den Bericht wandern darf (dann nicht mehr sofort).
 
-## P4 Anzeigen ohne API
+## P4 Anzeigen: Satz je Angebot in ±1-Punkt-Schritten, ROAS-Verlauf
 
-Ziel: Schnitt des Anzeigensatzes 1 bis 2 Punkte niedriger, ohne Verkäufe zu verlieren. Ein Punkt weniger bringt etwa 185 € im Jahr.
+Ziel: den **Sweetspot** je Angebot finden. So viel Werbung wie nötig für die Sichtbarkeit, aber nicht mehr, als der Deckungsbeitrag trägt. Höchstens 10 %. (Ein Punkt Satz ist etwa 185 bis 220 € im Jahr wert.)
 
-**Gibt es schon:** Import des Kampagnenberichts (CSV) mit Klicks, Verkäufen und Gebühr je Angebot (`src/lib/traffic/campaign*.ts`, `buildAdInfo`), Traffic je Angebot (`assess.ts`), DB je Artikel (ab P1 nach Umsatzsteuer).
+**Gibt es schon:** Import des Kampagnenberichts (CSV) mit Impressionen, Klicks, Anzeigen- und organischen Verkäufen sowie der Gebühr je Angebot (`src/lib/traffic/campaign*.ts`), gemessener Satz je Bericht (`measuredAdRate`). Den eingestellten Satz je Angebot enthält der Bericht nicht.
 
 **Neu:**
-1. **Drei Satzstufen** je Angebot aus dem DB nach Umsatzsteuer:
-   - Anzeigengebühr höchstens 35 % des DB II vor Anzeigen, daraus der Höchstsatz je Angebot.
-   - Stufe **niedrig 3 %** (Kleinpreise, Renner mit starker organischer Klickrate), **mittel 6 %**, **hoch 9 %** (ab 12 € mit gutem DB, Abverkauf).
-   - Ausgabe als Liste je Stufe mit eBay-Artikelnummern zum Übertragen in drei Kampagnen mit festem Satz im Seller Hub.
-2. **Ehrlichkeitsprobe:** 50 Renner, per Los in zwei Gruppen zu 25 geteilt; Gruppe A 4 Wochen ohne Anzeige, Gruppe B normal. LEC vergleicht danach Stück je Tag beider Gruppen gegen die eigenen 4 Wochen davor. Das Los vermeidet, dass nur die ohnehin starken Karten in einer Gruppe landen.
-3. **Auswertung nach 4 Wochen** auf einer Seite: Gebühr, Stück und DB je Stufe gegen vorher.
+1. **Sollsatz je Angebot in LEC** (neue Tabelle `AdRate`: Angebot, Satz, seit, Grund, vorheriger Satz). Start: 9 % für alle (heutiger Deckel). Jede Änderung wird protokolliert und ist zurücknehmbar.
+2. **Schritt-Regel**, ausgewertet bei jedem neuen Kampagnenbericht, je Angebot frühestens 14 Tage nach seiner letzten Änderung:
+   - **Obergrenze aus dem DB:** Anzeigengebühr höchstens 35 % des DB II vor Anzeigen (nach Umsatzsteuer), höchstens 10 %, mindestens 2 %. Liegt der Satz darüber: **−1**.
+   - **Sichtbarkeit fehlt** (Bestand vorhanden, Anzeigen-Impressionen je Tag gegen die Vorperiode um mindestens 30 % gefallen oder unter dem unteren Viertel der Preisklasse, kein Verkauf): **+1**. Kostet nur, wenn danach verkauft wird.
+   - **Läuft gut** (mindestens 2 Verkäufe in der Periode): **−1 probeweise**. Fällt das Tempo danach um mindestens 25 %, geht es **+1** zurück und der Satz gilt 60 Tage als Sweetspot.
+   - Sonst: halten. Ohne Bestand: halten.
+   - **Bremse für alles:** Liegt das Gesamttempo unter 90 % der Basis (7,4 Stück je Tag über Anzeigen), gibt es keine −1-Schritte mehr, bis es sich erholt.
+3. **Ausgabe:** Seite „Anzeigen“ mit Satz je Angebot, Vorschlag (+1, −1 oder halten) und Grund, dazu ein Export (eBay-Artikelnummer und Satz) für die Sammelbearbeitung im Seller Hub. Dafür braucht es eine Kampagne mit Satz je Angebot statt der dynamischen. Mit der Schnittstelle (P8, T6) setzt LEC die Sätze später selbst.
+4. **ROAS-Verlauf:** Je Bericht ROAS (Anzeigenumsatz ÷ Gebühr), gemessener Satz, Anteil der Anzeigenverkäufe, organische und Anzeigen-Impressionen, Tempo je Tag; dazu Premium- und externe Anzeigenkosten aus dem Verkaufsbericht. Hinweis an der Zahl: Der ROAS ist bei Basis-Anzeigen fast 100 ÷ Satz. Aussagekräftiger ist das Tempo bei sinkendem Satz.
+5. **Ehrlichkeitsprobe** (ab Februar, Start per Knopf): 50 Renner per Los in zwei Gruppen; Gruppe A 4 Wochen auf 2 %, Gruppe B normal; Vergleich Stück je Tag. Der Kern des Test-Bausteins (Los, Gruppen, Vergleich, `src/lib/experiments/`) entsteht hier; P9 ergänzt die Seite „Tests“ und die übrigen Tests.
 
-Dateien: neu `src/lib/ads/tiers.ts` und `src/lib/ads/honesty.ts` (rein, testbar), Liste im Sortiment als neuer Reiter „Anzeigen“ mit Export.
-Prüfung: Tests für die Stufenwahl an Grenzfällen (4,99 €, 12 €, Renner).
-**Entscheidung Chris:** Satzwerte der Stufen; ob die Ehrlichkeitsprobe im Januar oder erst ab Februar läuft (Januar ist durch die Preisrunde gestört).
-Einschränkung: Der Wächter „Anzeigengebühr der Woche“ braucht tägliche Zahlen und kommt erst mit P8.
+Dateien: neu `src/lib/ads/` (Regel, Verlauf, rein und testbar), Migration `AdRate`, Seite `src/app/anzeigen/`, Export als CSV.
+Prüfung: Tests der Schritt-Regel an Grenzfällen (4,99 €, 12 €, Renner, ohne Bestand, Bremse).
 
 ## P5 Angebots-Check
 
@@ -101,20 +112,23 @@ Dateien: `src/lib/dashboard/tasks.ts` (neue Aufgabe), neu `src/lib/traffic/title
 Prüfung: Tests für die Titelprüfung an echten Titeln aus `EbayListingFact`.
 Entscheidung Chris: keine; Entwurf vorher.
 
-## P6 Preisrunde Januar und Abverkauf Ladenhüter
+## P6 Preise in 1-€-Schritten und Abverkauf Ladenhüter
 
-**Preisrunde (Liste 1.2 aus dem Plan):**
-- Je Artikel ein Vorschlag nach P1: Renner mit Tempo +3 bis 5 %, Ladenhüter **nicht anfassen** (sonst 30 Tage keine Rabattaktion), Kleinpreise 4,99 € bleiben.
-- **Test Kleinpreise:** eine Gruppe von etwa 40 Karten zu 4,99 € per Los auf 5,49 €, der Rest bleibt; nach 6 Wochen DB je Tag beider Gruppen vergleichen. Erst dann entscheiden, nicht pauschal.
-- Ausgabe als Liste zum Abarbeiten (Billbee bleibt der Ort der Preisänderung, bis P8 Stufe 4 steht).
+**Regel (Chris):** Preise nur in Schritten von 1 € ändern (4,99 → 5,99). Chris passt Preise ohnehin spätestens beim Nachkauf an.
+
+**Preisvorschlag beim Nachkaufen:**
+- In der Nachbestell-Ansicht und im Artikel je Karte ein Vorschlag **+1 €, −1 € oder halten**: Richtung aus dem empfohlenen VK (Preis-Korridor nach Umsatzsteuer) und dem Tempo, immer nur ein Schritt.
+- Ladenhüter nicht anheben (sonst 30 Tage keine Rabattaktion).
+- Dazu eine Liste aller Artikel mit Vorschlag ≠ halten für eine Preisrunde Anfang Januar.
+
+**Test Kleinpreise:** etwa 40 Karten zu 4,99 € per Los auf 5,99 €, der Rest bleibt; nach 6 Wochen DB je Tag beider Gruppen vergleichen (Test-Baustein P9). Erst dann entscheiden.
 
 **Abverkauf im 1. Quartal** (Gebührenaktion bis 31.03.: 4,9 % + 0,10 €):
 - Liste der Ladenhüter mit Bestand: nie verkauft oder letzter Verkauf vor über 365 Tagen, gebundenes Geld zum EK, Marktwert.
-- Vorschlag je Karte: Preisnachlass im Februar (über eine Aktion, nicht über den Preis), Bündel, oder auslisten.
+- Vorschlag je Karte: Preisnachlass im Februar über eine Aktion (nicht über den Preis), Bündel oder auslisten.
 - Das frei werdende Geld fließt in die 119 Artikel mit 80 % des DB (Nachbestell-Liste).
 
-Dateien: neu `src/lib/pricing/round2027.ts`, `src/lib/dashboard/clearance.ts`, Reiter im Sortiment.
-**Entscheidung Chris:** Prozente der Preisrunde und ob der Kleinpreis-Test läuft.
+Dateien: neu `src/lib/pricing/priceStep.ts`, `src/lib/dashboard/clearance.ts`, Anzeige in Nachbestellen, Artikel und Sortiment.
 Bündel nach Archetyp: braucht den Archetyp je Karte (YGOPRODeck liefert ihn, LEC holt heute nur den Namen); als Erweiterung später.
 
 ## P7 Einkauf
@@ -129,6 +143,10 @@ Entscheidung Chris: keine.
 ## P8 eBay-API: Testprogramm
 
 Kein Monatsplan (Chris, 05.12.): Sobald der Zugang steht, wird der Reihe nach getestet. Jeder Test hat ein Abbruchkriterium.
+
+**Vorbereitet (ohne Schlüssel gebaut, 05.12.):** Einstellungen, Karte „eBay-Schnittstelle“: App-ID, Cert-ID und RuName eintragen (verschlüsselt in `IntegrationSecret`, Schlüssel `ebay`, im Browser nur die letzten vier Zeichen), Knopf „Mit eBay verbinden“ (`/api/ebay/connect`, Rückruf `/api/ebay/callback`, `state` gegen Fälschung, 15 Minuten gültig), LEC erneuert das Access-Token (2 h) aus dem Refresh-Token (etwa 18 Monate) selbst, Status mit Ablaufdatum. Knopf „T1 testen“ (`/api/ebay/test`): `GetMyeBaySelling`, alle aktiven Angebote seitenweise, Abgleich mit `Article.ebayItemId` (zugeordnet, nur LEC, nur eBay, Beobachter-Summe), Ergebnis in `AppSetting`. Darunter die Testliste T1 bis T10 mit Status und Notiz von Hand. Code: `src/lib/ebay/` (`credentials`, `oauth`, `trading`, `t1`, `testplan`). Kein Aufruf in Tests (fetch gemockt), nichts schreibt bei eBay außer dem Token-Tausch. Endpunkte und Header nach bestem Wissen gebaut, die eBay-Doku war nicht erreichbar: erster echter Lauf prüft sie.
+**Kampagnenzahlen automatisch (P8b, 05.12.):** Chris: „Das soll ja über die eBay-Anbindung dann gehen, damit ich das nicht machen muss.“ Sobald LEC mit eBay verbunden ist, holt es die Anzeigenzahlen alle 14 Tage selbst (letzte 14 Tage, Ende gestern; stündlicher Takt in `instrumentation-node.ts` prüft die Fälligkeit, nach einem Fehler frühestens nach 6 Stunden wieder). Quellen: Anzeigenbericht je Angebot (Marketing API `ad_report_task`, TSV, `src/lib/ebay/marketing.ts`), Traffic je Angebot (Analytics `traffic_report`, 200 Angebote je Aufruf, `analytics.ts`), aktive Angebote mit Preis und Bestand (`GetMyeBaySelling`) und die eigenen Verkäufe aus `Sale`. `campaignFromApi.ts` baut daraus denselben `CampaignReport` wie der CSV-Import (organisch = gesamt minus Anzeigen, nie negativ); `snapshot.ts` und die Anzeigen-Regel laufen unverändert. Die Artikel-Felder (`adImpressions` usw.) schreibt der Abruf nur bei einem Zeitraum ab 60 Tagen wie ein voller Import, sonst nur den Schnappschuss. Gibt es für denselben Zeitraum schon einen CSV-Schnappschuss, bleibt er, und auf `/anzeigen` steht eine Gegenüberstellung (T3). Stand und letzter Fehler in `AppSetting` `ebay.adsSync`; Knopf „Jetzt abrufen“ auf `/anzeigen` und in der Karte „eBay-Schnittstelle“. Morgenbericht: Läuft der Abruf, entfällt „Kampagnenbericht neu hochladen“; scheitert er, steht täglich „Automatischer Abruf der Anzeigenzahlen fehlgeschlagen: …“. Der CSV-Weg bleibt als Rückfall. **Mit dem ersten echten Lauf zu prüfen:** Kennzahl- und Spaltennamen des Anzeigenberichts (`METRIC_KEYS`, `COLS` in `marketing.ts`), Filter und Antwortform des Traffic-Berichts (`analytics.ts`); die Doku-Seiten waren nur teilweise lesbar.
+**Als Nächstes mit Schlüsseln:** T2 Analytics (`getTrafficReport`, Limit 100 Abrufe am Tag), T3 Anzeigenberichte (Marketing, `createReportTask`/`getReport`), T4 Finances `getTransactions` mit digitaler Signatur, danach T5.
 
 **Vorbereitung, sobald die Schlüssel da sind:**
 - Schlüssel und Token liegen in der Tabelle `IntegrationSecret` (gibt es schon für Billbee), nie im Repo. Einrichtung über die Einstellungen-Seite.
@@ -152,7 +170,9 @@ Nach T1 bis T5 wird der monatliche CSV-Import ersetzt und die echten Gebühren j
 Nie: Bestand aus LEC setzen; Preise aus eBay-Konkurrenzdaten.
 **Billbee und die Abschaltung am 30.06.2027** (`GetOrders`, `CompleteSale`, `GetItemTransactions`, amtlich auf der eBay-Seite zu abgekündigten Schnittstellen): Antwort von Billbee abwarten; ohne klare Antwort bis Ende März wird ein Notweg geprüft (Bestellungen über die Fulfillment-Schnittstelle direkt in LEC).
 
-## P9 Tests, die du machst (LEC liefert die Listen)
+## P9 Test-Baustein und deine Tests
+
+Ein gemeinsamer Baustein für alle Tests: Gruppen per Los, Start und Ende, Vergleich Stück, Umsatz und DB je Tag gegen die Vergleichsgruppe und gegen die eigenen Wochen davor. Seite „Tests“ mit laufenden und abgeschlossenen Tests. Genutzt von der Ehrlichkeitsprobe (P4) und dem Kleinpreis-Test (P6).
 
 | Test | Dauer | LEC liefert |
 |---|---|---|
@@ -160,12 +180,7 @@ Nie: Bestand aus LEC setzen; Preise aus eBay-Konkurrenzdaten.
 | „Deutsch“ im Titel bei 50 Angeboten, wo die 80 Zeichen reichen | 6 Wochen | Liste der 50 (per Los, mit Vergleichsgruppe) |
 | Preisvorschläge: prüfen, ob bei einzelnen Angeboten noch an | einmal | – |
 | Eine Schweiz-Bestellung in Billbee: steckt die Schweizer Steuer im Betrag? | einmal | – |
-| Premium-Anzeigen (Kosten je Klick) nur an 10 Top-Karten, 3 € am Tag | 4 Wochen | Auswertung |
 
-## Was ich vor dem Bau von dir brauche
+## Bau
 
-1. „Bau das“ je Paket (oder „alle in der Reihenfolge“).
-2. P2: Dauerfristverlängerung ja/nein (der Schalter kommt so oder so; als Quartalszahler ohne Sondervorauszahlung).
-3. P3: Uhrzeit des Morgenberichts; Marktwert-Meldung in den Bericht oder weiter sofort.
-4. P4: Satzwerte der drei Stufen; Start der Ehrlichkeitsprobe.
-5. P6: Prozente der Preisrunde; Kleinpreis-Test ja/nein.
+Reihenfolge: P1 und P2, dann P3 und P4, dann P5, P6 und P7, dann P8 (Vorbereitung ohne Schlüssel: Einstellungen, Anmeldung, Verbindungstest) und P9. Jede Welle als eigene PR, gemergt nach grüner Prüfung.

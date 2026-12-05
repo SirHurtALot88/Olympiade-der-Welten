@@ -91,3 +91,24 @@ describe("compareCostModels", () => {
     expect(c.newVkMin).toBeLessThan(c.oldVkMin);
   });
 });
+
+describe("Netto-Sicht ab 2027", () => {
+  it("rechnet dieselben Beispiele mit Regelbesteuerung, die Brutto-Seite bleibt die bisherige Vorschau", async () => {
+    const { buildNettoSicht } = await import("./costPreview");
+    const { REGEL_UST, ustAnteil } = await import("../tax/regime");
+    const ex = PREVIEW_EXAMPLES[1];
+    const n = buildNettoSicht(ex, S, SHOP, REGEL_UST)!;
+    const brutto = buildCostPreview(ex, S, SHOP);
+    expect(n.brutto.hk.total).toBeCloseTo(brutto.hk.total, 10);
+    expect(n.brutto.corridor.vkMin).toBeCloseTo(brutto.corridor.vkMin, 10);
+    // netto: Gebuehren, Verpackung, EK ohne Vorsteuer -> niedrigere Kosten
+    expect(n.netto.hk.total).toBeLessThan(n.brutto.hk.total);
+    expect(n.netto.corridor.currentVkFees.total).toBeLessThan(n.brutto.corridor.currentVkFees.total);
+    expect(n.rows.find((r) => r.label === "Umsatzsteuer im VK")!.netto).toBeCloseTo(ex.vk * ustAnteil(REGEL_UST), 10);
+    expect(n.rows.find((r) => r.label === "VK-Preis MIN")!.netto).toBeCloseTo(n.netto.corridor.vkMin, 10);
+  });
+  it("ohne Regel keine Netto-Sicht", async () => {
+    const { buildNettoSicht } = await import("./costPreview");
+    expect(buildNettoSicht(PREVIEW_EXAMPLES[0], S, SHOP, null)).toBeNull();
+  });
+});

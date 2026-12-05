@@ -1,0 +1,208 @@
+import { gzipSync } from "node:zlib";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createTestDb, type TestDb } from "../pipeline/testDb";
+import { buildMorningReport, EMPTY_STATE, type MorningInput } from "../report/morning";
+import { fetchTraffic, buildTrafficUrl, parseTrafficResponse } from "./analytics";
+import { adsSyncDue, adsSyncPeriod, compareWithCsv, EMPTY_ADS_SYNC, isEbayConnected, loadAdsSync, loadCsvComparison, runAdsSync, runAdsSyncIfDue, type AdsSyncState } from "./adsSync";
+import { buildCampaignFromApi } from "./campaignFromApi";
+import { clearAccessTokenCache, saveEbayKeys, saveRefreshToken } from "./credentials";
+import { buildReportTaskBody, fetchAdListingReport, parseAdReportTsv } from "./marketing";
+
+const SECRET = "ein-langes-app-geheimnis";
+const KEYS = { appId: "App-ID-ABCD1234", certId: "Cert-ID-WXYZ9876", ruName: "Chris-LEC-PRD-xyz-abcd" };
+const NOW = new Date("2026-12-20T09:00:00Z");
+
+describe("Parser Anzeigenbericht (TSV)", () => {
+  it("liest über die Kopfzeile, egal in welcher Reihenfolge, und addiert doppelte Angebote", () => {
+    const tsv = ["ad_fees_listingsite_currency\tlisting_id\timpressions\tclicks\tsales\tsale_amount_listingsite_currency", "1.50\t111111111\t1000\t20\t3\t30.00", "0.50\t111111111\t500\t5\t1\t10.00", "0\tx\t1\t1\t1\t1", "2.00\t222222222\t10\t0\t0\t0"].join("\n");
+    const rows = parseAdReportTsv(tsv);
+    expect(rows).toEqual([
+      { itemId: "111111111", impressions: 1500, clicks: 25, sold: 4, revenue: 40, fees: 2 },
+      { itemId: "222222222", impressions: 10, clicks: 0, sold: 0, revenue: 0, fees: 2 },
+    ]);
+  });
+  it("ohne Angebotsspalte ein Fehler mit den gefundenen Spalten", () => {
+    expect(() => parseAdReportTsv("a\tb\n1\t2")).toThrow(/keine Angebotsspalte/);
+  });
+  it("Körper der Anfrage: Zeitraum, Markt, Dimension Angebot", () => {
+    const b = buildReportTaskBody(new Date("2026-12-06T12:00:00Z"), new Date("2026-12-19T12:00:00Z"));
+    expect(b).toMatchObject({ reportType: "LISTING_PERFORMANCE_REPORT", marketplaceId: "EBAY_DE", dateFrom: "2026-12-06T00:00:00.000Z", dateTo: "2026-12-19T23:59:59.000Z", dimensions: [{ dimensionKey: "listing_id" }] });
+  });
+  it("Gesamtablauf: anlegen, warten, gzip-Datei laden", async () => {
+    const tsv = gzipSync(Buffer.from("listing_id\timpressions\tclicks\tsales\tsale_amount_listingsite_currency\tad_fees_listingsite_currency\n333333333\t10\t2\t1\t5\t0.5\n"));
+    let polls = 0;
+    const f = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      const u = String(url);
+      if (init?.method === "POST") return new Response("", { status: 201, headers: { Location: "https://api.ebay.com/sell/marketing/v1/ad_report_task/TASK1" } });
+      if (u.endsWith("/ad_report_task/TASK1")) return new Response(JSON.stringify({ reportTaskId: "TASK1", reportTaskStatus: ++polls < 2 ? "PENDING" : "SUCCESS" }), { status: 200 });
+      if (u.endsWith("/ad_report/TASK1")) return new Response(tsv, { status: 200 });
+      return new Response("?", { status: 404 });
+    }) as unknown as typeof fetch;
+    const rows = await fetchAdListingReport("tok", new Date("2026-12-06T12:00:00Z"), new Date("2026-12-19T12:00:00Z"), f, { sleep: async () => undefined });
+    expect(rows).toEqual([{ itemId: "333333333", impressions: 10, clicks: 2, sold: 1, revenue: 5, fees: 0.5 }]);
+    expect(polls).toBe(2);
+  });
+  it("Fehlerantwort wird deutsch gemeldet", async () => {
+    const f = (async () => new Response(JSON.stringify({ errors: [{ message: "kein Recht", errorId: 1 }] }), { status: 403 })) as unknown as typeof fetch;
+    await expect(fetchAdListingReport("tok", NOW, NOW, f)).rejects.toThrow(/verweigert den Zugriff auf die Anzeigenberichte/);
+  });
+});
+
+describe("Traffic", () => {
+  it("wertet die Antwort über die Kopfzeile aus und teilt in Pakete zu 200", async () => {
+    const body = { header: { metrics: [{ key: "LISTING_VIEWS_TOTAL" }, { key: "LISTING_IMPRESSION_TOTAL" }, { key: "TRANSACTION" }] }, records: [{ dimensionValues: [{ value: "111" }], metricValues: [{ value: 7 }, { value: 100 }, { value: 2 }] }, { dimensionValues: [], metricValues: [] }] };
+    expect(parseTrafficResponse(body)).toEqual([{ itemId: "111", impressions: 100, views: 7, transactions: 2 }]);
+    const ids = Array.from({ length: 450 }, (_, i) => String(100000000 + i));
+    const f = vi.fn(async () => new Response(JSON.stringify({ header: { metrics: [] }, records: [] }), { status: 200 })) as unknown as typeof fetch;
+    await fetchTraffic("tok", ids, new Date("2026-12-06T12:00:00Z"), new Date("2026-12-19T12:00:00Z"), f);
+    expect(f).toHaveBeenCalledTimes(3);
+    expect(buildTrafficUrl(["1", "2"], new Date("2026-12-06T12:00:00Z"), new Date("2026-12-19T12:00:00Z"))).toContain("date_range:[20261206..20261219],listing_ids:{1|2}");
+  });
+});
+
+describe("Zusammenbau CampaignReport", () => {
+  const base = { periodStart: new Date("2026-12-06T12:00:00Z"), periodEnd: new Date("2026-12-19T12:00:00Z") };
+  it("organisch = gesamt minus Anzeigen, nie negativ", () => {
+    const r = buildCampaignFromApi({
+      ...base,
+      listings: [{ itemId: "111", title: "A", price: 5, quantity: 2, watchCount: 0 }, { itemId: "222", title: "B", price: 9, quantity: 1, watchCount: 0 }],
+      ads: [{ itemId: "111", impressions: 800, clicks: 30, sold: 4, revenue: 20, fees: 2 }, { itemId: "222", impressions: 50, clicks: 5, sold: 3, revenue: 27, fees: 2.555 }, { itemId: "999", impressions: 5, clicks: 1, sold: 0, revenue: 0, fees: 0.2 }],
+      traffic: [{ itemId: "111", impressions: 1000, views: 50, transactions: 9 }, { itemId: "222", impressions: 40, views: 3, transactions: 1 }],
+      salesByItem: new Map([["111", 6], ["222", 1]]),
+    });
+    const by = Object.fromEntries(r.rows.map((x) => [x.itemId, x]));
+    expect(by["111"]).toMatchObject({ active: true, adSold: 4, organicSold: 2, organicImpressions: 200, organicClicks: 20, price: 5, stock: 2 });
+    // mehr Anzeigenverkäufe als Gesamtverkäufe, mehr Anzeigen-Impressionen als Traffic: nie negativ
+    expect(by["222"]).toMatchObject({ organicSold: 0, organicImpressions: 0, organicClicks: 0, adFees: 2.56 });
+    // nicht mehr aktiv, Gebühr trotzdem erhalten
+    expect(by["999"]).toMatchObject({ active: false, status: "Beendet", adFees: 0.2 });
+    expect(r.periodStart).toEqual(base.periodStart);
+  });
+  it("ohne Verkaufsdaten zählt TRANSACTION aus dem Traffic", () => {
+    const r = buildCampaignFromApi({ ...base, listings: [{ itemId: "111", title: "A", price: 5, quantity: 2, watchCount: 0 }], ads: [], traffic: [{ itemId: "111", impressions: 10, views: 2, transactions: 3 }], salesByItem: null });
+    expect(r.rows[0].organicSold).toBe(3);
+  });
+});
+
+describe("Fälligkeit", () => {
+  const ok = (iso: string): AdsSyncState => ({ ...EMPTY_ADS_SYNC, lastAttemptAt: iso, lastOkAt: iso });
+  it("nur verbunden; nie abgerufen = fällig; nach 14 Tagen fällig", () => {
+    expect(adsSyncDue(EMPTY_ADS_SYNC, false, NOW)).toBe(false);
+    expect(adsSyncDue(EMPTY_ADS_SYNC, true, NOW)).toBe(true);
+    expect(adsSyncDue(ok("2026-12-07T09:00:01Z"), true, NOW)).toBe(false);
+    expect(adsSyncDue(ok("2026-12-06T09:00:00Z"), true, NOW)).toBe(true);
+  });
+  it("nach einem Fehler erst nach 6 Stunden wieder", () => {
+    const failed: AdsSyncState = { ...ok("2026-11-01T00:00:00Z"), lastAttemptAt: "2026-12-20T06:00:00Z", lastError: "x" };
+    expect(adsSyncDue(failed, true, NOW)).toBe(false);
+    expect(adsSyncDue({ ...failed, lastAttemptAt: "2026-12-20T02:00:00Z" }, true, NOW)).toBe(true);
+  });
+  it("Zeitraum: 14 Tage, Ende gestern", () => {
+    const p = adsSyncPeriod(NOW);
+    expect(p.to.toISOString()).toBe("2026-12-19T12:00:00.000Z");
+    expect(p.from.toISOString()).toBe("2026-12-06T12:00:00.000Z");
+  });
+  it("Gegenüberstellung mit Abweichung in Prozent", () => {
+    const l = compareWithCsv({ rows: 1, adImpressions: 105, adClicks: 0, adSold: 10, organicSold: 5, adRevenue: 100, adFees: 9 }, { adImpressions: 100, adClicks: 0, adSold: 10, organicSold: 5, adRevenue: 100, adFees: 10 });
+    expect(l[0]).toMatchObject({ diffPct: 5 });
+    expect(l[1].diffPct).toBeNull();
+    expect(l[5].diffPct).toBe(-10);
+  });
+});
+
+describe("Ablauf mit Datenbank", () => {
+  let db: TestDb;
+  beforeEach(async () => {
+    process.env.LEC_AUTH_SECRET = SECRET;
+    db = await createTestDb();
+    clearAccessTokenCache();
+  });
+  afterEach(async () => {
+    await db.cleanup();
+  });
+  async function connect() {
+    await saveEbayKeys(db.prisma, KEYS, SECRET);
+    await saveRefreshToken(db.prisma, "refresh-1", new Date("2028-01-01T00:00:00Z"), SECRET);
+  }
+  const TRADING = `<GetMyeBaySellingResponse><Ack>Success</Ack><ActiveList><ItemArray><Item><ItemID>111111111</ItemID><Title>Karte A</Title><Quantity>2</Quantity><SellingStatus><CurrentPrice>5.99</CurrentPrice></SellingStatus></Item></ItemArray><PaginationResult><TotalNumberOfPages>1</TotalNumberOfPages><TotalNumberOfEntries>1</TotalNumberOfEntries></PaginationResult></ActiveList></GetMyeBaySellingResponse>`;
+  function fakeEbay(opts: { tokenFail?: boolean } = {}): typeof fetch {
+    return (async (url: string | URL | Request, init?: RequestInit) => {
+      const u = String(url);
+      if (u.includes("/identity/v1/oauth2/token")) {
+        return opts.tokenFail ? new Response(JSON.stringify({ error: "invalid_grant" }), { status: 400 }) : new Response(JSON.stringify({ access_token: "acc", expires_in: 7200 }), { status: 200 });
+      }
+      if (u.includes("/ws/api.dll")) return new Response(TRADING, { status: 200 });
+      if (init?.method === "POST" && u.endsWith("/ad_report_task")) return new Response("", { status: 201, headers: { Location: "https://api.ebay.com/sell/marketing/v1/ad_report_task/T9" } });
+      if (u.endsWith("/ad_report_task/T9")) return new Response(JSON.stringify({ reportTaskStatus: "SUCCESS" }), { status: 200 });
+      if (u.endsWith("/ad_report/T9")) return new Response("listing_id\timpressions\tclicks\tsales\tsale_amount_listingsite_currency\tad_fees_listingsite_currency\n111111111\t100\t4\t2\t12.00\t1.20\n", { status: 200 });
+      if (u.includes("/traffic_report")) return new Response(JSON.stringify({ header: { metrics: [{ key: "LISTING_IMPRESSION_TOTAL" }, { key: "LISTING_VIEWS_TOTAL" }, { key: "TRANSACTION" }] }, records: [{ dimensionValues: [{ value: "111111111" }], metricValues: [{ value: 300 }, { value: 20 }, { value: 3 }] }] }), { status: 200 });
+      return new Response("?", { status: 404 });
+    }) as unknown as typeof fetch;
+  }
+
+  it("nicht verbunden: kein Abruf", async () => {
+    expect(await isEbayConnected(db.prisma, NOW)).toBe(false);
+    expect(await runAdsSyncIfDue(db.prisma, fakeEbay(), NOW)).toBeNull();
+  });
+
+  it("Erfolg: Schnappschuss mit Zeilen, Stand gespeichert, danach nicht mehr fällig", async () => {
+    await connect();
+    const art = await db.prisma.article.create({ data: { nameNormalized: "karte-a", nameRaw: "Karte A", ebayItemId: "111111111", stock: 2, currentVk: 5.99, ebayActive: true } });
+    await db.prisma.sale.create({ data: { articleId: art.id, soldAt: new Date("2026-12-10T10:00:00Z"), qty: 3, unitPrice: 5.99, source: "t" } });
+    const res = await runAdsSyncIfDue(db.prisma, fakeEbay(), NOW);
+    expect(res?.ok).toBe(true);
+    const reports = await db.prisma.adReport.findMany({ include: { rows: true } });
+    expect(reports).toHaveLength(1);
+    expect(reports[0]).toMatchObject({ adImpressions: 100, adClicks: 4, adSold: 2, organicSold: 1, adRevenue: 12, adFees: 1.2, organicImpressions: 200 });
+    expect(reports[0].rows[0].articleId).toBe(art.id);
+    const st = await loadAdsSync(db.prisma);
+    expect(st).toMatchObject({ lastError: null, appliedToArticles: false, snapshotId: reports[0].id });
+    // Kurzer Zeitraum: Artikel-Traffic bleibt unberührt
+    expect((await db.prisma.article.findUnique({ where: { id: art.id } }))?.adImpressions).toBeNull();
+    expect(await runAdsSyncIfDue(db.prisma, fakeEbay(), NOW)).toBeNull();
+    expect(await loadCsvComparison(db.prisma, st)).toBeNull();
+  });
+
+  it("Token-Fehler: Fehlerstand, kein Schnappschuss; Morgenbericht meldet ihn", async () => {
+    await connect();
+    const res = await runAdsSync(db.prisma, fakeEbay({ tokenFail: true }), NOW);
+    expect(res.ok).toBe(false);
+    const st = await loadAdsSync(db.prisma);
+    expect(st.lastError).toMatch(/Anmeldecode|Token/);
+    expect(st.lastAttemptAt).toBe(NOW.toISOString());
+    expect(await db.prisma.adReport.count()).toBe(0);
+    const input: MorningInput = { articles: [], priceMoves: [], tax: [], calendar: [], reportAt: "2026-10-01", autoAds: { connected: true, attempted: true, error: st.lastError }, state: EMPTY_STATE };
+    const rep = buildMorningReport(input, "2026-12-20");
+    expect(rep.entries[0].title).toMatch(/^Automatischer Abruf der Anzeigenzahlen fehlgeschlagen: /);
+    expect(rep.summary).toContain("Anzeigen-Abruf fehlgeschlagen");
+  });
+
+  it("vorhandener CSV-Schnappschuss desselben Zeitraums bleibt und wird gegenübergestellt", async () => {
+    await connect();
+    const { from, to } = adsSyncPeriod(NOW);
+    await db.prisma.adReport.create({ data: { periodStart: from, periodEnd: to, importedAt: NOW, adImpressions: 100, adClicks: 4, adSold: 2, organicSold: 1, adRevenue: 12, adFees: 1.5, organicImpressions: 200, measuredAdRate: null, roas: null } });
+    const res = await runAdsSync(db.prisma, fakeEbay(), NOW);
+    expect(res.ok).toBe(true);
+    expect(res.state.snapshotId).toBeNull();
+    expect(await db.prisma.adReport.count()).toBe(1);
+    const cmp = await loadCsvComparison(db.prisma, res.state);
+    expect(cmp?.lines.find((l) => l.label === "Anzeigengebühr")).toMatchObject({ api: 1.2, csv: 1.5, diffPct: -20 });
+  });
+});
+
+describe("Morgenbericht: Eintrag je Zustand", () => {
+  const input = (o: Partial<MorningInput>): MorningInput => ({ articles: [], priceMoves: [], tax: [], calendar: [], reportAt: "2026-10-01", state: EMPTY_STATE, ...o });
+  it("nicht verbunden oder noch kein Versuch: alter Hinweis zum Hochladen", () => {
+    expect(buildMorningReport(input({ autoAds: { connected: false, attempted: true, error: null } }), "2026-12-20").entries[0].title).toBe("Kampagnenbericht neu hochladen");
+    expect(buildMorningReport(input({ autoAds: { connected: true, attempted: false, error: null } }), "2026-12-20").entries[0].title).toBe("Kampagnenbericht neu hochladen");
+  });
+  it("verbunden und Abruf erfolgreich: kein Eintrag", () => {
+    expect(buildMorningReport(input({ autoAds: { connected: true, attempted: true, error: null } }), "2026-12-20").entries).toHaveLength(0);
+  });
+  it("verbunden und Abruf gescheitert: Fehlereintrag, jeden Tag", () => {
+    const st = { ...EMPTY_STATE, kampagneShown: "2026-12-19" };
+    const r = buildMorningReport(input({ autoAds: { connected: true, attempted: true, error: "Limit" }, state: st }), "2026-12-20");
+    expect(r.entries).toHaveLength(1);
+    expect(r.entries[0]).toMatchObject({ kind: "kampagne", key: "kampagne-abruf", title: "Automatischer Abruf der Anzeigenzahlen fehlgeschlagen: Limit" });
+  });
+});

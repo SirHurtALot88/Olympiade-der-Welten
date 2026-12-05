@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 
+import { APP_BUILD_DATE, APP_BUILD_SHA_SHORT } from "@/lib/app-version";
 import { getDatabase } from "@/lib/persistence/sqlite";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { leseSelftestStatusOhneZuWarten } from "@/lib/battle/arena-chromium-selftest";
@@ -33,6 +34,10 @@ export async function GET() {
     return NextResponse.json({
       ok: true,
       generatedAt: new Date().toISOString(),
+      // Build-Stempel (Image-Build-Arg NEXT_PUBLIC_OLY_BUILD_SHA / _DATE): damit man von aussen sieht, welcher
+      // Commit laeuft (scripts/pruefe-server-stand.ts). Ohne Stempel (alter oder lokaler Build) null.
+      commit: APP_BUILD_SHA_SHORT,
+      gebautAm: APP_BUILD_DATE,
       database: {
         ok: true,
         activeSaveId: activeSave?.save_id ?? null,
