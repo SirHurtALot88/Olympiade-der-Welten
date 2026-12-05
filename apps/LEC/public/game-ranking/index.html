@@ -234,6 +234,12 @@ a.gname:hover .ext{color:var(--blue)}
 .sugs button:hover,.sugs button:focus{background:var(--panel3)}
 .sugs img{width:96px;height:36px;object-fit:cover;border-radius:4px;flex:none}
 .steamprev{font-size:12.5px;color:var(--mut)}
+td.cv{width:100px;padding-right:0}
+.cover{display:block;width:92px;height:35px;object-fit:cover;border-radius:5px;background:var(--panel3)}
+.cover.big{width:276px;height:129px;border-radius:9px;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+.cover.leer{display:grid;place-items:center;color:var(--dim);font:700 13px/1 var(--disp);border:1px dashed var(--line2);background:var(--panel2)}
+.cover.big.leer{font-size:30px}
+@media(max-width:820px){.cover.big{width:184px;height:86px}}
 .pager{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:10px}
 </style>
 </head>
@@ -362,7 +368,16 @@ const state={tab:'ranking', game:null, genre:'all', status:'aktiv', suche:'', so
   steamSort:{k:'pct',dir:-1}, edit:null, page:0, busy:{}};
 
 /* ============================ RECHNEN ============================ */
-const CATS=()=>CFG.modell.kategorien, CL_CATS=()=>CATS().filter(c=>c.wer!=='chris'), cat=k=>CATS().find(c=>c.k===k);
+/* Gewichte (Chris 05.12.: „als Slider, dynamisch anpassbar“): stehen im Profil, Summe immer 95. */
+const GW_STANDARD=Object.fromEntries(CFG.modell.kategorien.map(c=>[c.k,c.gewicht]));
+const gw=k=>{const G=D.profil&&D.profil.gewichte;return G&&typeof G[k]==='number'?G[k]:GW_STANDARD[k];};
+function gwNeu(k,v){const keys=CFG.modell.kategorien.map(c=>c.k),cur={};for(const x of keys)cur[x]=gw(x);
+  v=Math.max(0,Math.min(CFG.modell.basisMax,Math.round(v)));const rest=CFG.modell.basisMax-v,others=keys.filter(x=>x!==k);const S=others.reduce((a,x)=>a+cur[x],0);
+  const out={[k]:v};for(const x of others)out[x]=S>0?cur[x]*rest/S:rest/others.length;
+  for(const x of others)out[x]=Math.round(out[x]);let diff=CFG.modell.basisMax-keys.reduce((a,x)=>a+out[x],0);
+  const ord=others.slice().sort((a,b)=>out[b]-out[a]);let i=0;while(diff!==0&&i<50){const x=ord[i%ord.length];if(diff>0){out[x]++;diff--;}else if(out[x]>0){out[x]--;diff++;}i++;}
+  return out;}
+const CATS=()=>CFG.modell.kategorien.map(c=>Object.assign({},c,{gewicht:gw(c.k)})), CL_CATS=()=>CATS().filter(c=>c.wer!=='chris'), cat=k=>CATS().find(c=>c.k===k);
 const game=id=>D.spiele.find(g=>g.id===id);
 const aktiv=()=>D.spiele.filter(g=>!g.archiv);
 const gname=g=>g.serie?`${g.serie.name} (${g.serie.version})`:g.name;
@@ -518,6 +533,13 @@ const heat=(v,rgb='246,185,59')=>v==null?'transparent':`rgba(${rgb},${(0.05+Math
 const CATCOL={f:'#f6b93b',g:'#3ddc97',p:'#4da3ff',w:'#b58cff',x:'#8a96ad'};
 let toastT;function toast(h){const t=$('#toast');t.innerHTML=h;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',4600);}
 const shown=new Set();function toastOnce(h){if(shown.has(h))return;shown.add(h);toast(h);}
+const coverKlein=id=>`https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${Number(id)}/capsule_184x69.jpg`;
+const coverGross=id=>`https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${Number(id)}/header.jpg`;
+const coverAlt=(id,f)=>`https://cdn.cloudflare.steamstatic.com/steam/apps/${Number(id)}/${f}`;
+function coverHtml(g,gross){const id=g.steam&&g.steam.appid;const kl=gross?'cover big':'cover';
+  if(!id)return `<span class="${kl} leer">${esc((g.name||'?').replace(/[^A-Za-z0-9]/g,'').slice(0,2).toUpperCase())}</span>`;
+  const b=g.steam.bild&&String(g.steam.bild).startsWith('https://')?String(g.steam.bild):coverGross(id);
+  return `<img class="${kl}" loading="lazy" alt="" src="${esc(b)}" data-alt="${b===coverGross(id)?coverAlt(id,'header.jpg'):coverGross(id)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt='';}else{this.replaceWith(Object.assign(document.createElement('span'),{className:'${kl} leer',textContent:''}));}">`;}
 const steamUrl=g=>g.steam&&g.steam.appid?`https://store.steampowered.com/app/${Number(g.steam.appid)}/`:null;
 const q=s=>encodeURIComponent(s);
 function nameLink(g){const u=steamUrl(g);return u?`<a class="gname" href="${u}" target="_blank" rel="noopener" title="Steam-Seite öffnen">${esc(gname(g))}<span class="ext">↗</span></a>`:`<span class="title">${esc(gname(g))}</span>`;}
@@ -550,7 +572,7 @@ const TIPS={
  gplatz:'Platz innerhalb des Untergenres (z. B. CRPG & Party-Taktik). So vergleichst du nur Ähnliches.',
  stufe:'S ab 90 · A ab 80 · B ab 70 · C ab 55 · D darunter. ? = vorläufig, Fun fehlt.',
  gesamt:'Basis (0–95) plus Finished-Bonus (0–5), höchstens 100.',
- basis:'Gewichtete Summe deiner fünf Kategorien, höchstens 95: Fun 30 · Gameplay 30 · Präsentation 15 · Welt 15 · Feinschliff 5.',
+ get basis(){return 'Gewichtete Summe deiner fünf Kategorien, höchstens 95: '+CATS().map(c=>`${c.name} ${c.gewicht}`).join(' · ')+'. Gewichte änderst du unter „Kalibrierung“.';},
  bonus:'Finished-Bonus 0–5 in 0,5er-Schritten, nur von dir, nur für durchgespielte Spiele. Zählt erst, wenn Fun eingetragen ist.',
  passt:'Passt zu Chris (0–100): 55 Grundpunkte plus deine Vorlieben minus Dealbreaker, minus 10 bei unter 70 % auf Steam. Lernt aus deinen Entscheidungen.',
  steam:'Anteil positiver Steam-Reviews. Bei neueren Spielen nur englische Reviews.',
@@ -602,13 +624,13 @@ const PAGE=60;
 function renderRankTable(){const all=rankRows();const pages=Math.max(1,Math.ceil(all.length/PAGE));if(state.page>=pages)state.page=pages-1;
   const rows=all.slice(state.page*PAGE,(state.page+1)*PAGE);
   const th=(k,t,cls='',ti='')=>`<th class="s ${cls} ${state.sort.k===k?'on':''}" data-act="sort" data-v="${k}"${ti?tipAttr(ti):''}>${t}${state.sort.k===k?(state.sort.dir<0?' ▾':' ▴'):''}</th>`;
-  const head=`<thead><tr>${th('total','Platz','',TIPS.platz)}<th${tipAttr(TIPS.gplatz)}>Genre-Platz</th>${th('name','Spiel','','Name anklicken öffnet die Steam-Seite, der Rest der Zeile den Report.')}${th('genre','Genre','','Genre und darunter das Untergenre, in dem verglichen wird. Änderbar im Report unter „Bearbeiten“.')}<th class="c"${tipAttr(TIPS.stufe)}>Stufe</th>${th('total','Gesamt','',TIPS.gesamt)}${th('basis','Basis','n',TIPS.basis)}${th('fin','Bonus','n',TIPS.bonus)}${CATS().map(c=>th(c.k,c.kurz,'c',catTip(c))).join('')}${th('fit','Passt','',TIPS.passt)}${th('steam','Steam','n',TIPS.steam)}${th('delta','vs. Community','',TIPS.delta)}</tr></thead>`;
+  const head=`<thead><tr>${th('total','Platz','',TIPS.platz)}<th${tipAttr(TIPS.gplatz)}>Genre-Platz</th><th></th>${th('name','Spiel','','Name anklicken öffnet die Steam-Seite, der Rest der Zeile den Report.')}${th('genre','Genre','','Genre und darunter das Untergenre, in dem verglichen wird. Änderbar im Report unter „Bearbeiten“.')}<th class="c"${tipAttr(TIPS.stufe)}>Stufe</th>${th('total','Gesamt','',TIPS.gesamt)}${th('basis','Basis','n',TIPS.basis)}${th('fin','Bonus','n',TIPS.bonus)}${CATS().map(c=>th(c.k,c.kurz,'c',catTip(c))).join('')}${th('fit','Passt','',TIPS.passt)}${th('steam','Steam','n',TIPS.steam)}${th('delta','vs. Community','',TIPS.delta)}</tr></thead>`;
   const body=rows.map(g=>{const t=total(g),p=pct(g.steam),d=p!=null&&!prov(g)?t-p:null;
-    return `<tr class="row ${prov(g)||g.archiv?'prov':''}" data-act="open" data-id="${esc(g.id)}" tabindex="0"><td class="rank">${g._rank??'–'}</td><td class="small">${g._gr?`${g._gr} von ${g._gn}`:'–'}</td><td>${nameLink(g)}${tags(g)}</td><td class="small">${esc(CFG.genres[g.genre].name)}<div class="small" style="color:var(--dim)">${esc(subName(g))}</div></td><td class="c">${tierBadge(g)}</td>
+    return `<tr class="row ${prov(g)||g.archiv?'prov':''}" data-act="open" data-id="${esc(g.id)}" tabindex="0"><td class="rank">${g._rank??'–'}</td><td class="small">${g._gr?`${g._gr} von ${g._gn}`:'–'}</td><td class="cv">${coverHtml(g,false)}</td><td>${nameLink(g)}${tags(g)}</td><td class="small">${esc(CFG.genres[g.genre].name)}<div class="small" style="color:var(--dim)">${esc(subName(g))}</div></td><td class="c">${tierBadge(g)}</td>
     <td><div class="tot">${prov(g)?'~':''}${f1(t)}</div><div class="tbar"><i style="width:${Math.min(100,t)}%"></i></div></td><td class="n">${f1(basis(g))}</td><td class="n">${prov(g)?'–':'+'+f1(g.finished)}</td>
     ${CATS().map(c=>{const v=g.chris[c.k];const h=c.wer!=='chris'&&status(g,c.k)==='stark';return `<td class="c"><span class="cell ${h?'flag':''}" style="background:${heat(v)}" title="${c.name}${c.wer!=='chris'?(hasCl(g)?` · Claude ${g.claude[c.k].wert}`:' · noch kein Claude-Vorschlag'):' · nur Chris'}">${v??'–'}</span></td>`;}).join('')}
     <td>${fitCell(g)}</td><td class="n">${p!=null?`${f0(p)} %`:'<span class="small">–</span>'}</td><td>${d!=null?`<div class="div">${divbar(d,45)}<span>${sg(d)}</span></div>`:'<span class="small">–</span>'}</td></tr>`;}).join('');
-  $('#rtbl').innerHTML=head+`<tbody>${body||'<tr><td colspan="16" class="small">Kein Spiel passt zum Filter.</td></tr>'}</tbody>`;
+  $('#rtbl').innerHTML=head+`<tbody>${body||'<tr><td colspan="17" class="small">Kein Spiel passt zum Filter.</td></tr>'}</tbody>`;
   $('#pager').innerHTML=pages>1?`<button class="btn sm" data-act="page" data-v="-1" ${state.page===0?'disabled':''}>‹ Zurück</button><span class="small">Seite ${state.page+1} von ${pages} · ${all.length} Spiele</span><button class="btn sm" data-act="page" data-v="1" ${state.page>=pages-1?'disabled':''}>Weiter ›</button>`:`<span class="small">${all.length} Spiele</span>`;}
 
 /* ============================ SPIEL-REPORT ============================ */
@@ -663,6 +685,7 @@ function renderDetail(){const ord=compute();if(!state.game||!game(state.game))st
   ${g.archiv?`<p class="banner">Im Archiv: ${esc(g.archiv.grund||'')} <button class="btn sm" data-act="restore" data-id="${esc(g.id)}">Wiederherstellen</button></p>`:''}
   ${dups.length?`<p class="banner">Dieses Spiel steht ${dups.length+1}× in deiner Liste. Die andere Zeile hat ${dups.map(o=>`Präs ${o.chris.p} · Welt ${o.chris.w} · Game ${o.chris.g} · Fein ${o.chris.x} · Fun ${o.chris.f??'–'} · Bonus ${f1(o.finished)}`).join(' / ')}. <button class="btn sm gold" data-act="keepdup" data-id="${esc(g.id)}">Diese Zeile behalten, andere ins Archiv</button></p>`:''}
   <div class="card dhead">
+    ${coverHtml(g,true)}
     <div class="big" style="color:var(--gold)">${prov(g)?'~':''}${f1(total(g))}<small>${prov(g)?'VORLÄUFIG':'GESAMT'}</small></div>
     <div><h2>${esc(gname(g))}</h2><div class="small">${esc(CFG.genres[g.genre].name)} · ${esc(subName(g))}${g.testjahr?` · getestet ${g.testjahr}`:''}${g.serie?' · Serien-Regel: nur die aktuellste Version zählt':''}</div>${tags(g)}</div>
     <div class="dstats">
@@ -732,8 +755,9 @@ function renderKalib(){const all=offene();const open=all.filter(o=>isOpen(o.s)).
   $('#main').innerHTML=`
   <div class="grid g2">
     <div class="card"><h2>Das Modell</h2><p class="sub">Fünf Kategorien, überall gleich gewichtet, je 0–${CFG.modell.skala} Punkte, zusammen höchstens 95. Die letzten 5 Punkte gibt es nur fürs Durchspielen. Vergleichbar wird es über Anker-Spiele je Untergenre.</p>
-      <div class="wbar">${CATS().map(c=>`<div style="flex:${c.gewicht};background:${CATCOL[c.k]}" title="${c.name}: ${c.gewicht} %">${c.kurz} ${c.gewicht}</div>`).join('')}</div>
-      <table><tbody>${CATS().map(c=>`<tr><td><span class="dot" style="background:${CATCOL[c.k]}"></span><b>${c.name}</b></td><td class="n">${c.gewicht} %</td><td class="small">${c.wer==='chris'?'nur Chris':'Chris, mit Vorschlag von Claude'}</td><td class="small">${esc(c.frage)}</td></tr>`).join('')}
+      <div class="wbar" id="wbar">${wbarHtml()}</div>
+      <table><tbody>${CATS().map(c=>`<tr><td${tipAttr(catTip(c))}><span class="dot" style="background:${CATCOL[c.k]}"></span><b>${c.name}</b><div class="small">${c.wer==='chris'?'nur Chris':'mit Vorschlag von Claude'}</div></td><td style="min-width:190px"><input type="range" class="gwr" data-gw="${c.k}" min="0" max="60" step="1" value="${c.gewicht}" aria-label="Gewicht ${c.name}" style="width:100%;accent-color:${CATCOL[c.k]}"></td><td class="n" style="font-weight:700;min-width:46px"><span id="gwv-${c.k}">${c.gewicht}</span> %</td><td class="small">${esc(c.frage)}</td></tr>`).join('')}
+      <tr><td colspan="4"><div class="acts"><button class="btn sm" data-act="gwreset">Standard (30 · 30 · 15 · 15 · 5)</button><span class="small">Ziehst du einen Regler, passen sich die anderen anteilig an; die Summe bleibt 95. Das Ranking rechnet sofort neu.</span></div></td></tr>
       <tr><td><b>Finished-Bonus</b></td><td class="n">+0 bis ${CFG.modell.finished.max}</td><td class="small">nur Chris</td><td class="small">${esc(CFG.modell.finished.text)} Anzeige immer mit einer Nachkommastelle.</td></tr></tbody></table>
       <p class="note mt"><b>Gesamt</b> = Basis + Finished-Bonus. Basis = Summe aus Gewicht × Punkte ÷ ${CFG.modell.skala}, also 0–95. Mit vollem Bonus sind höchstens 100 möglich. Fehlt Fun, ist das Spiel „vorläufig“ und hat keinen Platz.</p></div>
     <div class="card"><h2>So entstehen Vorschläge</h2>
@@ -752,6 +776,8 @@ function renderKalib(){const all=offene();const open=all.filter(o=>isOpen(o.s)).
   <div class="mt"><h2>Claude-Vorschläge</h2><p class="sub">Sortiert nach Größe der Abweichung. Der Spielname öffnet den Report.</p>
     <div class="controls">${chips('fInbox','Anzeigen',[['offen',`Offen (${open.length})`],['stark',`Starke Abweichung (${lists.stark.length})`],['fertig',`Entschieden (${done.length})`],['einig',`Einig (${lists.einig.length})`]],state.inbox,'inbox')}</div>
     <div class="grid g2e" id="inbox" style="gap:0 14px">${cur.length?cur.slice(0,80).map(sugCard).join(''):'<p class="note">Hier ist gerade nichts.</p>'}</div>${cur.length>80?`<p class="small">${cur.length-80} weitere, erst diese abarbeiten.</p>`:''}</div>`;}
+
+function wbarHtml(){return CATS().map(c=>`<div style="flex:${Math.max(c.gewicht,0.5)};background:${CATCOL[c.k]}" title="${c.name}: ${c.gewicht} %">${c.gewicht>=8?c.kurz+' ':''}${c.gewicht}</div>`).join('');}
 
 /* ============================ PROFIL ============================ */
 function einsichten(){const done=aktiv().filter(g=>!prov(g)),out=[];const wc=aktiv().filter(hasCl);
@@ -946,6 +972,7 @@ document.addEventListener('click',e=>{const a0=e.target.closest('a[href^="https:
   else if(a==='claude')holeVorschlag(id);
   else if(a==='bulk'){if(state.busy._bulk)return;const l=(SUBS[v]?ohneVorschlag(SUBS[v].g).filter(g=>subOf(g)===v):ohneVorschlag(v)).filter(g=>!state.busy[g.id]).slice(0,8);if(!l.length){toast('Alle Spiele haben schon einen Vorschlag.');return;}holeMehrere(l);}
   else if(a==='neu-save')speichereNeu();
+  else if(a==='gwreset'){D.profil.gewichte=Object.assign({},GW_STANDARD);persistProfil();toast('Standard-Gewichtung wiederhergestellt');render();}
   else if(a==='sugpick')sugPick(Number(v),el.dataset.n);
   else if(a==='steamneu'){el.disabled=true;el.textContent='Hole …';steamAktualisieren(id);}
   else if(a==='steamalle'){if(state.busy._steam)return;el.disabled=true;alleSteam();}
@@ -953,7 +980,8 @@ document.addEventListener('click',e=>{const a0=e.target.closest('a[href^="https:
   else if(a==='info')info();
   else if(a==='dlgclose')$('#dlg').close();
 });
-document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');if(!el)return;const c=el.dataset.chg;if(c==='game'){go('detail',el.value);return;}
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.gw){persistProfil();toast('Gewichtung gespeichert: '+CATS().map(c=>`${c.kurz} ${c.gewicht}`).join(' · '));render();return;}
+  const el=e.target.closest('[data-chg]');if(!el)return;const c=el.dataset.chg;if(c==='game'){go('detail',el.value);return;}
   const g=game(el.dataset.id||state.game);if(!g)return;
   if(c==='fun'){const alt=g.chris.f;g.chris.f=el.value===''?null:Number(el.value);persist(g.id,{chris:{f:g.chris.f}});logEntry({id:g.id,k:'f',aktion:'Fun gesetzt',alt,neu:g.chris.f,cl:null,gel:[]});toast(`<b>${esc(gname(g))}</b> · Fun ${g.chris.f??'offen'}${g.chris.f==null?' · Spiel ist jetzt vorläufig':''}`);render();}
   else if(c==='fin'){g.finished=Number(el.value);persist(g.id,{finished:g.finished});toast(`<b>${esc(gname(g))}</b> · Finished-Bonus ${f1(g.finished)}`);render();}
@@ -968,7 +996,10 @@ document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');i
       if(SERVER){steamAktualisieren(g.id);}else toast('Steam-Link gespeichert. Die Zahlen ergänze ich beim nächsten „Steam-Daten aktualisieren“.');}render();}
 });
 let kommT=null;
-document.addEventListener('input',e=>{if(e.target.id==='nName'){clearTimeout(sugT);const v=e.target.value;sugT=setTimeout(()=>nameVorschlaege(v),300);return;}
+document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.gw){const neu=gwNeu(e.target.dataset.gw,Number(e.target.value));D.profil.gewichte=neu;
+    for(const [k,v] of Object.entries(neu)){const r=document.querySelector(`input[data-gw="${k}"]`);if(r&&r!==e.target)r.value=v;const t=$('#gwv-'+k);if(t)t.textContent=v;}
+    $('#wbar').innerHTML=wbarHtml();return;}
+  if(e.target.id==='nName'){clearTimeout(sugT);const v=e.target.value;sugT=setTimeout(()=>nameVorschlaege(v),300);return;}
   if(e.target.id==='suche'){state.suche=e.target.value;state.page=0;renderRankTable();}
   else if(e.target.dataset.chg==='feedback'){const g=game(state.game);g.feedback=e.target.value;clearTimeout(kommT);const id=g.id;kommT=setTimeout(()=>persist(id,{feedback:game(id).feedback}),900);}
   else if(e.target.dataset.chg==='notizen'){D.profil.notizen=e.target.value;persistProfil();}
