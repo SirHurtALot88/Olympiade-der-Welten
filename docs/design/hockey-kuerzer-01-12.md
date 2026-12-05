@@ -153,3 +153,21 @@ TODO.
   Anker neu ableiten (die committeten Anker gehören zu Basis 10 / Schärfe 2); `disziplin-abnahme.json` + `HUD_RANGTREUE_JE_SPIEL` nachziehen; App-Abnahme
   (Spielstand vorbereitet: Kopie `/tmp/claude-0/hk/app/kopie.sqlite`, Save `new-game-1796111987729-yd60bn`, Hockey k=6 an Spieltag 15 noch ungebucht;
   `HK_SAVE_ID=… scripts/hockey-kuerzer-app-vorbereiten.ts`, dann `scripts/spielzeit-app-lauf.sh`). Abschnitte 2–5 oben beschreiben teils noch den Stand Basis 10 / Schärfe 2.
+
+### Nachtrag 05.12. (Merge auf main, Pp-Messung für Schärfe 2,5 / Basis 7,5 und zwei Korrekturanläufe) — weiter NICHT mergefähig
+
+Der Branch ist auf `origin/main` gemergt (Engine-Module, geteilte CLAUDE.md; Motor und `--pruefen` grün). Gemessen mit `OLY_FORM_MODUS=echt`, Node-Motor, eingefrorene Kopie,
+Saatversatz 0 / 1e7 / 2e7 (je n=48), gepoolt mit `poole-arena-einfluss.mjs`:
+
+| Stand | Ströme | **Pp gepoolt** | über Matrix | rho je Spiel k=6 (n=24) |
+|---|---|---:|---|---:|
+| Schärfe 2,5, Torwart-Basis 7,5 (committeter Motor) | 30,8 / 26,4 / 37,9 | **32,2** | health +5,5, speed +5,1, spirit +3,9, awareness +1,7 | 0,797 |
+| Anlauf 1: Basis 6 | nur Teilwert-Sonde (PARADE-Gewinn 0,154, Modell-Pp 25,6) | nicht gepoolt gemessen | – | **0,733 (unter 0,75)** — verworfen |
+| Anlauf 2: Basis 7 | 31,1 / 24,8 / 34,0 | **28,5** | speed +6,3, spirit +5,0, health +2,9 | 0,777 |
+
+Ursache: Der PARADE-Gewinn ist ein Sprung, kein glatter Hebel (Teilwert-Sonde `sondiere-hockey-subskill-einfluss.mjs 24`, Gewinn je +15: Basis 7,5 = 0,894, Basis 7 = 0,647,
+Basis 6 = 0,154; zum Vergleich ABWEHR 0,256, ABSCHLUSS 0,188, ZWEITCHANCE 0,166). Bei 7,5 trägt der Torwart (PARADE: health 45, awareness 28) 40 % des Gewinns und zieht
+health/awareness über die Matrix. Senkt man die Basis, fällt health sauber auf +2,9, aber rho bricht ein (6: 0,733; 7: 0,777), und es bleiben speed/spirit über der Matrix
+(aus den geschärften Teilwerten ABWEHR, ABSCHLUSS, TEAMGEIST, AUFBAU). **Beide Anläufe verfehlen die Pflichtschranke 25**; Stand 7,5 bleibt im Motor, Basis 7 ist nicht übernommen.
+Nächster Hebel (nicht versucht): Rezept-/Schärfe-Gewichte für ABWEHR/TEAMGEIST (speed, spirit) bzw. ein Torwart-Wert, der nicht an einer Schwelle springt. Matrix gesperrt.
+Offen bleiben Fingerabdruck, Anker, `disziplin-abnahme.json`/`HUD_RANGTREUE_JE_SPIEL`, App-Abnahme.
