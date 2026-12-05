@@ -491,3 +491,20 @@ model ForecastSzenario {
   budget      String?
   updatedAt   DateTime @updatedAt
 }
+
+/// Beleg für die Umsatzsteuer-Voranmeldung (Steuer-Reiter, Chris 05.12.2026, Regelbesteuerung ab 01.01.2027).
+/// kind: display | haendler | ebay | verpackung | sonstiges (Eingangsrechnung, `amount` = Brutto, `rate` = Steuersatz in %)
+/// oder entnahme (Karten in die eigene Sammlung, `amount` = Netto-Einkaufswert zum Zeitpunkt der Entnahme, §10 Abs. 4 Nr. 1 UStG).
+model TaxVoucher {
+  id        String   @id @default(cuid())
+  /// Belegdatum JJJJ-MM-TT (Berliner Kalendertag).
+  day       String
+  kind      String
+  supplier  String?
+  amount    Float
+  rate      Float    @default(19)
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([day])
+}
