@@ -1,0 +1,5 @@
+# Verträge
+
+Bevor du hier etwas änderst, lies `docs/regeln/wirtschaft.md`. Wichtigste Verbote:
+- Vertragswert W (`vertragswert.ts`) ist die eine Zahl für Kaufen, Verlängern, Halten, Verkaufen; Laufzeit 1–5 für jeden Spieler; kein vorzeitiges Verlängern, keine Rollen-Etiketten.
+- Restgehalt zahlt der Verkäufer; Vertragsende ist ein Verkauf (ablösefrei); Verkaufen ist immer erlaubt.
