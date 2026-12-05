@@ -8,13 +8,14 @@ import { LABELS_DE, type SortimentRow } from "../dashboard/viewModel";
  */
 export const CLASS_ORDER: ArticleClass[] = ["champion", "solide", "beobachten", "faellt_ab", "low_runner", "ladenhueter"];
 
-export type PriceStatusKey = SortimentRow["priceStatus"];
-export const PRICE_STATUS_ORDER: PriceStatusKey[] = ["ueber_gut", "im_korridor", "unter_min", "kein_ek"];
+export type PriceStatusKey = SortimentRow["priceStatus"] | "nie_eingekauft";
+export const PRICE_STATUS_ORDER: PriceStatusKey[] = ["ueber_gut", "im_korridor", "unter_min", "kein_ek", "nie_eingekauft"];
 export const PRICE_STATUS_LABELS: Record<PriceStatusKey, string> = {
   ueber_gut: "über 33 % Marge",
   im_korridor: "25–33 % Marge",
   unter_min: "unter 25 % Marge",
   kein_ek: "EK fehlt",
+  nie_eingekauft: "noch nie eingekauft",
 };
 
 export interface DistributionSegment<K extends string> {
@@ -80,7 +81,7 @@ export function priceStatusDistribution(rows: SortimentRow[]): Distribution<Pric
     rows.filter((r) => r.active),
     PRICE_STATUS_ORDER,
     PRICE_STATUS_LABELS,
-    (r) => r.priceStatus,
+    (r) => (r.neverBought ? "nie_eingekauft" : r.priceStatus),
     (r) => r.revenue365
   );
 }

@@ -79,7 +79,8 @@ async function motor(umschlag?: Record<string, unknown>): Promise<Arena> {
 }
 const h = (x: unknown) => createHash("sha1").update(JSON.stringify(x)).digest("hex").slice(0, 12);
 
-describe("Schicht im Motor", () => {
+// Jeder Fall rechnet mehrere volle Motor-Spiele (bis 6); unter CI-Last lag einer bei 20,5 s (Lauf 05.12.).
+describe("Schicht im Motor", { timeout: 90_000 }, () => {
   let standard: Arena;
   let team: Arena;
   let solo: Arena;

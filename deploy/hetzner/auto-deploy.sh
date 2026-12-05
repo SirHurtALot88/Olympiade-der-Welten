@@ -174,6 +174,8 @@ if [ "$LEC_BERUEHRT" = "1" ] && [ "$(cat "$LEC_STAND_DATEI" 2>/dev/null || true)
   log "lec-app: Stand ${REMOTE:0:7} bereits gebaut."
 elif [ "$LEC_BERUEHRT" = "1" ]; then
   log "LEC-relevante Aenderungen -- baue und starte lec-app neu ..."
+  # Version fuer die Anzeige in LEC (Chris, 02.12.): Kurz-Commit und Bauzeit gehen als Build-Argument ins Image.
+  export LEC_COMMIT="${REMOTE:0:7}" LEC_BUILT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   if compose build --pull lec-app && compose up -d lec-app; then
     log "lec-app: Deploy fertig."
     echo "$REMOTE" > "$LEC_STAND_DATEI" 2>/dev/null || true

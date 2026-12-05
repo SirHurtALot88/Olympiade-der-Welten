@@ -4,6 +4,7 @@ import { getBillbeeSyncState } from "@/lib/billbee/runner";
 import { getImageSyncState } from "@/lib/images/runner";
 import { getMarketSyncState } from "@/lib/market/runner";
 import { getSyncStatus } from "@/lib/syncStatus";
+import { mergeRun, recallRun } from "@/lib/syncMemory";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,7 +22,7 @@ export async function GET() {
     orders: { ...orders, latestOrderAt: latestOrder?.placedAt.toISOString() ?? null },
     products,
     full: { running: billbee.running, lastFinishedAt: billbee.lastReport?.finishedAt ?? null, lastError: billbee.lastError, progress: billbee.progress ?? null },
-    ebay: { running: images.running, lastFinishedAt: images.lastReport?.finishedAt ?? null, lastError: images.lastError },
-    market: { running: market.running, lastFinishedAt: market.lastReport?.finishedAt || null, lastError: market.lastError },
+    ebay: { running: images.running, ...mergeRun({ lastFinishedAt: images.lastReport?.finishedAt ?? null, lastError: images.lastError }, await recallRun(prisma, "ebay")) },
+    market: { running: market.running, ...mergeRun({ lastFinishedAt: market.lastReport?.finishedAt || null, lastError: market.lastError }, await recallRun(prisma, "market")) },
   });
 }

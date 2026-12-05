@@ -47,7 +47,7 @@ export async function notifyNewOrders(prisma: PrismaClient, now: Date = new Date
   if (views.length <= MAX_SINGLE) {
     for (const v of views) await sendPushToAll(prisma, messageFor(v), send);
   } else {
-    const revenue = views.reduce((s, v) => s + v.rating.revenue, 0);
+    const revenue = views.reduce((s, v) => s + v.rating.revenue + v.rating.shippingIncome, 0);
     await sendPushToAll(prisma, { title: `${views.length} neue Bestellungen · ${eur(revenue)}`, body: "Tippen für die Liste", url: "/bestellungen", tag: "orders-batch" }, send);
   }
   return { notified: views.length, skippedOld };

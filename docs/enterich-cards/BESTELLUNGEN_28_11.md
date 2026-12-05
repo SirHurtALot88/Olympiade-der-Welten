@@ -108,3 +108,23 @@ Hat eine Bestellung genau eine Position, steht sie in der Liste mit Namen: Set-C
 ## EK je Position von Hand (30.11.2026)
 
 Auf der Bestellseite hat jede Position „EK anpassen“: EK je Stück eintragen, „0 € (kostenlos)“ (zum Beispiel Karte aus dem Display ohne eigenen Einkauf) oder zurücksetzen. Der Wert gilt nur für diese Bestellposition und rechnet Gewinn, Marge und Sterne dieser Bestellung neu; er ersetzt den Marktwert-Ersatz („EK geschätzt“) und den Billbee-EK. Gespeichert in `OrderEk` (Bestellnummer + Titel), nicht an der Position, weil Billbee-Abrufe die Positionen neu schreiben. `POST /api/order-ek`. Der EK des Artikels im Sortiment bleibt unberührt (dort weiter in Billbee pflegen). Bilder: `abgleich-30-11/bestellung-ek-anpassen.png`, `bestellung-ek-gesetzt.png`.
+
+## Nachbestellen direkt an der Position (01.12.2026)
+
+Bei jeder Position mit dem Urteil „Nachbestellen“ (und solange „nachbestellt“ gilt) steht unter der Zeile ein Block mit drei Dingen, damit man den Artikel nicht erst öffnen muss (Chris, 01.12.):
+
+- **Bei Cardmarket nachbestellen ↗**: derselbe Link wie im Artikel-Fenster (Direktlink auf die Seltenheit bei RA01 bis RA05, sonst die Cardmarket-Suche, nur Deutsch ab NM). Bei Sammlungen und Mystery-Packs gibt es keinen Link.
+- **Menge** (Vorgabe: Empfehlung aus dem Sortiment, sonst 3) und **Nachbestellt**: setzt dieselbe Markierung wie im Artikel (`/api/article-reordered/<id>`). Danach wechselt das Urteil auf „Bestand reicht“, die Seite zeigt „nachbestellt am TT.MM. · n Stk“.
+- **Zurücknehmen**, falls versehentlich gesetzt.
+
+Code: `OrderReorder.tsx`, Felder `cardmarketUrl`, `reorderQty`, `reorderedAt`, `reorderedQty` an `OrderItemView`. Bildpaar (Handy, vorher/nachher): `abgleich-01-12/nachbestellen-1.png` und `nachbestellen-2.png`.
+
+## Auslandsporto ohne Tracking unter 20 € (Chris, 02.12.2026)
+Eine Auslandsbestellung in **EU und Schweiz** mit einem **Artikelwert unter 20 €** geht nur mit der **180er Marke ohne Tracking** raus (Porto 1,80 € statt 5,30 € mit Tracking). Ab 20 € und in allen anderen Ländern (USA, Großbritannien und so weiter) bleibt es bei Brief plus Tracking. **Sonderfall Malta:** dorthin geht jede Sendung mit Tracking, weil Chris mit dem Land wenig Erfahrung hat (`ALWAYS_TRACKED_CODES` in `src/lib/orders/rating.ts`). Die Schwelle steht in den Einstellungen unter Porto („Ausland: ohne Tracking unter einem Artikelwert von“, Vorgabe 20 €). Die Rechnung der Bestellung nennt die Variante („Porto Ausland (180er Marke, ohne Tracking)“ oder „(Brief + Tracking)“). Das Land wird als ISO-Code gelesen; ein unbekannter Code zählt vorsichtshalber als „mit Tracking“.
+
+## Review-Befunde B1 bis B5 umgesetzt (02.12.2026)
+- **B1 Porto-Beschriftung:** `OrderRating.registered` (Inland ab Warenkorb 30 €). Die Rechnung nennt „Standardbrief“ oder „Einschreiben + Marke“, im Ausland weiter mit/ohne Tracking.
+- **B2 eine Marge je Seite:** `OrderRating.lines` verteilt Gebühr, Anzeigen, Porto und Verpackung (abzüglich Käufer-Versand) nach Umsatzanteil auf die Positionen; Cent-Rest an die letzte. Die Position zeigt „Umsatz − EK − Kosten anteilig = Gewinn“, die Summe ergibt die Rechnung. Die alte Positions-„Marge“ heißt „Rohmarge“.
+- **B3 Urteil:** Für jede Position wird `reorderVerdict` mit dem anteiligen Gewinn der Bestellung neu gerechnet und übernommen, auch wenn es kippt (kein Textvergleich mehr). „EK fehlt“-Näherungen bleiben unberührt.
+- **B4 EK zum Verkaufszeitpunkt:** `ShopOrderItem.ekAtSale` (Migration `20261202190000_order_ek_at_sale`, füllt Bestand mit dem heutigen EK). `persistShopOrders` schreibt ihn beim ersten Speichern fest und übernimmt ihn je (Bestellung, Titel). Rangfolge: Hand-EK > ekAtSale > heutiger EK > Marktwert.
+- **B5 Liste:** Zeitfenster statt `take 120` (31 Tage ab Berliner Tagesbeginn, „Ältere laden“ in 31er-Schritten, `?tage=`), Summenleiste Woche/Monat (immer ungefiltert), Filter-Chips `?f=verlust,ausland,unvollstaendig`, Vorschaubilder mit `?v=imageGuid`. Code: `filter.ts`, `days.ts` (`periodSums`).

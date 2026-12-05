@@ -156,6 +156,16 @@ describe("matchSaleBySetCode", () => {
   });
 });
 
+describe("matchSaleBySetCode: Pack", () => {
+  it("trennt 3er-Pack und Einzelkarte mit demselben Set-Code über die Menge im Namen", async () => {
+    const { matchSaleBySetCode } = await import("./map");
+    const rarityOf = () => null;
+    const arts = [{ id: "e", setCode: "TOCH-DE029", nameRaw: "Yu-Gi-Oh! TOCH-DE029 Schwarz Glänzender Soldat" }, { id: "p", setCode: "TOCH-DE029", nameRaw: "3x Yu-Gi-Oh! TOCH-DE029 Schwarz Glänzender Soldat" }];
+    expect(matchSaleBySetCode("3x Yu-Gi-Oh! TOCH-DE029 Schwarz Glänzender Soldat NM, DE", arts, rarityOf)).toBe("p");
+    expect(matchSaleBySetCode("Yu-Gi-Oh! TOCH-DE029 Schwarz Glänzender Soldat NM", arts, rarityOf)).toBe("e");
+  });
+});
+
 describe("makeCanonicalizer: Zwillings-Artikel vermeiden", () => {
   it("ordnet eine Bestellposition mit abweichendem Namen dem Stammartikel mit gleichem Set-Code zu", async () => {
     const { makeCanonicalizer, mapOrders: mapO, extractSales: extract } = await import("./map");

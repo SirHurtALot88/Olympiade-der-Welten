@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isTaskKey, matchesTask, taskCounts } from "./tasks";
+import { isTaskKey, matchesTask, reportAgeHint, taskCounts } from "./tasks";
 
 const base = { articleId: "a", active: true, hidden: false, stock: 2, reorderDue: false, market: null, lifecycle: null, delistMarkedAt: null, ebayEndedAt: null, codeName: null } as const;
 const none = new Set<string>();
@@ -65,5 +65,21 @@ describe("taskCounts und isTaskKey", () => {
     expect(matchesTask("preis", { ...base, traffic: t("angesehen", false) }, none)).toBe(false);
     expect(matchesTask("auslisten", { ...base, traffic: t("unsichtbar") }, none)).toBe(true);
     expect(matchesTask("auslisten", { ...base, traffic: t("laeuft") }, none)).toBe(false);
+  });
+});
+
+describe("reportAgeHint (U3)", () => {
+  const now = new Date("2026-12-02T10:00:00Z");
+  it("kein Hinweis ohne Bericht oder unter 35 Tagen", () => {
+    expect(reportAgeHint(null, now)).toBeNull();
+    expect(reportAgeHint("2026-11-02", now)).toBeNull(); // 30 Tage
+    expect(reportAgeHint("2026-10-29", now)).toBeNull(); // 34 Tage
+  });
+  it("ab 35 Tagen ein Hinweis mit Datum, Alter und Link zur Karte", () => {
+    const h = reportAgeHint("2026-10-28", now)!;
+    expect(h.days).toBe(35);
+    expect(h.text).toBe("Kampagnenbericht vom 28.10., bitte neu hochladen (35 Tage alt)");
+    expect(h.href).toBe("/einstellungen#traffic-bericht");
+    expect(reportAgeHint("2026-08-01", now)!.days).toBeGreaterThan(100);
   });
 });

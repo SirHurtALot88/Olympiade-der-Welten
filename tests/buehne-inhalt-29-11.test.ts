@@ -160,7 +160,7 @@ describe("Buehne mehr Inhalt: Umschlag, Eingabe-Hash, Anker", () => {
   it("Umschlag nur fuer die drei Disziplinen (und 'alle')", () => {
     // (Der Wertungsmodus der Saison kann zusaetzlich mitreisen, s. lib/resolve/wertungs-modus.ts.)
     expect(arenaFormatByDisciplineId(neu, "md-1", "showcase")?.showcase).toBe("neu");
-    expect(arenaFormatByDisciplineId(alt, "md-2", "wettessen")).toEqual({ wettessen: "alt" });
+    expect(arenaFormatByDisciplineId(alt, "md-2", "wettessen")).toMatchObject({ wettessen: "alt" });
     expect(arenaFormatByDisciplineId(neu, "md-1", "speed-schach")).toMatchObject({ speedSchach: "neu" });
     const a = arenaFormatByDisciplineId(neu, "md-1", "alle");
     expect(a?.showcase).toBe("neu");

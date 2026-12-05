@@ -111,7 +111,9 @@ export async function loadArticleAggregates(
   const listedSamples: ListedSample[] = [];
   for (const a of articles) {
     const itemId = a.ebayItemId ?? factItemByArticle.get(a.id) ?? null;
-    const first = firstSoldByArticle.get(a.id);
+    // Bekannter Angebotsstart ist die bessere Stütze: der erste Verkauf des ARTIKELS kann vor einem neu eingestellten Angebot liegen und
+    // schob die Schätzung für alle kleineren Nummern um Jahre zurück.
+    const first = a.ebayListedAt ?? firstSoldByArticle.get(a.id);
     if (itemId && ITEM_ID_RE.test(itemId) && first) listedSamples.push({ itemId: Number(itemId), firstSoldAt: first });
   }
   const listedIndex = buildListedIndex(listedSamples);
@@ -181,6 +183,20 @@ export async function loadArticleAggregates(
       }
     }
 
+    // Ein längeres Fenster enthält immer das kürzere: fehlt es (zum Beispiel weil der Artikel dort unter anderem Namen zugeordnet wurde)
+    // oder zählt es weniger, gilt das kürzere. Sonst steht "nicht verkauft" neben einem Verkauf der letzten 30 Tage.
+    // Die Korrektur bleibt, wird aber gemerkt (windowsFixed): sie überdeckt sonst stumm, dass Verkäufe unter einem anderen Namen gezählt wurden.
+    const order: SaleWindowKey[] = ["30", "90", "365", "all"];
+    let windowsFixed = false;
+    for (let i = 1; i < order.length; i++) {
+      const shorter = windows[order[i - 1]];
+      const longer = windows[order[i]];
+      if (shorter && (!longer || longer.qty < shorter.qty)) {
+        windows[order[i]] = { ...shorter, rank: null };
+        windowsFixed = true;
+      }
+    }
+
     const billbeeVk = article.currentVk !== null && article.currentVk > 0;
 
     return {
@@ -189,11 +205,15 @@ export async function loadArticleAggregates(
       setCode: article.setCode,
       packQty: article.packQty,
       stock: article.stock,
+      // eBay ist die Wahrheit (Chris, 02.12.2026): ein Artikel, den der Kampagnenbericht als beendet führt, ist nicht aktiv, auch wenn Billbee ihn noch führt.
+      // "active" bleibt der Billbee-Stamm (Nachbestellen, Kapital, Aufräumen hängen daran); eBay-Status steht getrennt in ebayActive.
       active: article.active,
+      ebayActive: article.ebayActive,
       hidden: article.hidden,
       ebayEndedAt: article.ebayEndedAt,
       cardType: article.cardType,
       ebayListed: article.ebayPrice !== null,
+      ebaySalePrice: article.ebayPrice !== null || article.ebayActive === true ? article.ebaySalePrice : null,
       delistMarkedAt: article.delistMarkedAt,
       lastSoldAt: lastSoldByArticle.get(article.id) ?? null,
       lastPriceChangeAt: lastPriceChangeByArticle.get(article.id) ?? null,
@@ -208,7 +228,9 @@ export async function loadArticleAggregates(
       lastEkAt: lastEkAtByArticle.get(article.id) ?? null,
       // Mindestalter: erst aus der eBay-Nummer, sonst Tage seit der ersten Erfassung in LEC (Opus 14.11.). Unterschaetzt
       // alte Ladenhueter, solange die DB jung ist, erfindet aber kein Alter.
+      // Echtes Einstelldatum aus dem Kampagnenbericht (Angebotsstart) vor der Schätzung über die Artikelnummern (Chris 03.12.: BETB „seit 43 Monaten“).
       listedDays:
+        (article.ebayListedAt ? Math.max(0, Math.floor((Date.now() - article.ebayListedAt.getTime()) / 86_400_000)) : null) ??
         listedDaysAtLeast(listedIndex, article.ebayItemId ?? factItemByArticle.get(article.id) ?? null, firstSoldByArticle.get(article.id) ?? null) ??
         Math.max(0, Math.floor((Date.now() - article.createdAt.getTime()) / 86_400_000)),
       paceMonth: salesByArticle.has(article.id) ? weightedMonthlyPace(salesByArticle.get(article.id)!, nowForPace) : null,
@@ -221,6 +243,19 @@ export async function loadArticleAggregates(
       trafficImpressions: article.trafficImpressions,
       trafficSold: article.trafficSold,
       trafficAt: article.trafficAt,
+      trafficFrom: article.trafficFrom,
+      organicClicks: article.organicClicks,
+      organicImpressions: article.organicImpressions,
+      organicSold: article.organicSold,
+      // Eigene Verkäufe über denselben Zeitraum wie der Bericht (ab Berichtsbeginn bis heute: ein Verkauf nach dem Berichtstag zählt mit).
+      ownSoldInReport: article.trafficFrom
+        ? (salesByArticle.get(article.id) ?? []).filter((x) => x.soldAt.getTime() >= article.trafficFrom!.getTime() - 12 * 3_600_000).reduce((n, x) => n + x.qty, 0)
+        : null,
+      adImpressions: article.adImpressions,
+      adClicks: article.adClicks,
+      adSold: article.adSold,
+      adRevenue: article.adRevenue,
+      adFees: article.adFees,
       marketOverride: article.marketOverride,
       marketOverrideAt: article.marketOverrideAt,
       // Der VK aus Billbee gilt (Chris pflegt ihn dort); der eBay-Shop-Preis ist nur Rueckfall,
@@ -237,6 +272,7 @@ export async function loadArticleAggregates(
       latestMarketTrend: quote ? marketValueOf(quote, article.packQty, article.currentEk) : null,
       marketQuote: quote ?? null,
       windows,
+      windowsFixed,
     };
   });
 

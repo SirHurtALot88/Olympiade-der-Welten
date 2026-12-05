@@ -80,7 +80,7 @@ export function AktualisierenCard() {
     <div className="card" style={{ padding: "15px 16px 16px" }}>
       <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 8 }}>Aktualisieren: jede Quelle einzeln</div>
       <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 6, lineHeight: 1.5 }}>
-        Jede Quelle läuft nach ihrem eigenen Zeitplan und lässt sich einzeln anstoßen. Der Stand gilt seit dem letzten Start des Servers.
+        Jede Quelle läuft nach ihrem eigenen Zeitplan und lässt sich einzeln anstoßen. eBay-Shop und Cardmarket merken sich den letzten Lauf auch über einen Neustart, bei den anderen gilt der Stand seit dem letzten Start des Servers.
       </div>
       {ROWS.map((row) => {
         const s = ov?.[row.key];

@@ -3,7 +3,9 @@ name: CI
 on:
   push:
     branches: [main, master]
+  # `labeled`: das Label `volle-ci` am PR erzwingt die volle Suite (s. scripts/ci-umfang.sh).
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
   # Manuell startbar: wenn ein Lauf ohne eigenes Zutun stirbt (kein Runner
   # zugeteilt, Kontingent leer, Abbruch von außen), gab es bisher keinen Weg,
   # die Checks eines Branches neu anzufordern — ein Re-run hängt am alten
@@ -49,6 +51,9 @@ jobs:
       nur_kartenschmiede: ${{ steps.pruefe.outputs.nur_kartenschmiede }}
       kartenschmiede_beruehrt: ${{ steps.beruehrt.outputs.kartenschmiede }}
       lec_beruehrt: ${{ steps.beruehrt.outputs.lec }}
+      volle_suite: ${{ steps.umfang.outputs.volle_suite }}
+      arena_laufen: ${{ steps.umfang.outputs.arena_laufen }}
+      docker_laufen: ${{ steps.umfang.outputs.docker_laufen }}
     steps:
       - uses: actions/checkout@v4
       - id: pruefe
@@ -62,6 +67,15 @@ jobs:
         run: |
           echo "kartenschmiede=$(bash scripts/ci-beruehrt.sh "$BASIS" '^(apps/kartenschmiede/|lib/kartenschmiede/|tests/kartenschmiede|scripts/kartenschmiede-|docs/design/moosgrab-)')" | tee -a "$GITHUB_OUTPUT"
           echo "lec=$(bash scripts/ci-beruehrt.sh "$BASIS" '^(apps/LEC/|docs/enterich-cards/)')" | tee -a "$GITHUB_OUTPUT"
+      # Wie viel muss geprueft werden? Auf main und manuell immer ALLES; auf Pull Requests die volle Suite nur
+      # bei Label `volle-ci` oder Aenderung an Paketen/Testgeruest/CI, Chromium-Arena und Browser-Smokes nur
+      # bei beruehrter Arena/Wertung/Spielablauf. Regeln und Pfadlisten: scripts/ci-umfang.sh.
+      - id: umfang
+        env:
+          EREIGNIS: ${{ github.event_name }}
+          BASIS: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'push' && github.event.before || '' }}
+          LABEL: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'volle-ci') }}
+        run: bash scripts/ci-umfang.sh "$EREIGNIS" "$BASIS" "$LABEL" | tee -a "$GITHUB_OUTPUT"
 
   # LEC-Cockpit (Lord Enterich Cards): eigene Prüfungen, unabhängig von der Oly-CI. Läuft, sobald
   # apps/LEC oder docs/enterich-cards berührt ist -- auch zusätzlich zur Oly-CI, wenn beides geändert wurde.
@@ -110,6 +124,10 @@ jobs:
       - name: Seite baut sich zusammen
         run: npx tsx scripts/kartenschmiede-eigenstaendig.ts "$RUNNER_TEMP/kartenschmiede.html"
 
+  # Seit 05.12. (Effizienz-Auftrag) schlank: die Waechter, Quelltext-/Render-Pruefungen und Quittungen.
+  # Der Next-Build steht im Job `build`, die Chromium-Browser-Smokes im Job `browser-smokes` -- alle drei
+  # laufen PARALLEL statt hintereinander (vorher ein Job, gemessen 28-34 Minuten, davon Gameplay-Smoke 15:40).
+  # Kein Schritt hier braucht Build oder Chromium (nachgeprueft an den Skripten).
   test-and-smoke:
     needs: weiche
     if: ${{ !cancelled() && needs.weiche.outputs.nur_kartenschmiede != 'true' }}
@@ -123,40 +141,12 @@ jobs:
     # je nach Runner zwischen 2:00 und 7:01 — beide Schwankungen zusammen fressen den alten Deckel
     # fast immer auf, ohne dass irgendetwas kaputt ist. 40 Minuten geben rund 8-13 Minuten Puffer
     # ueber dem schlechtesten beobachteten Fall (siehe PR-Beschreibung fuer die volle Messreihe).
-    timeout-minutes: 40
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - name: Set CI SQLite path
         run: echo "OLY_APP_SQLITE_PATH=${RUNNER_TEMP}/ci-oly.sqlite" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      # DER EINZIGE SCHRITT HIER OHNE ZEITGRENZE — UND GENAU DER HAT SICH AUFGEHAENGT.
-      #
-      # `--with-deps` faehrt `apt-get update` auf dem Runner. Am 19.08. abends stand das in SECHS
-      # von sieben Laeufen still: der Azure-Mirror antwortete nicht (`Ign: azure.archive.ubuntu.com`
-      # ueber alle Zeilen), apt fiel auf `archive.ubuntu.com` zurueck, holte noch vier InRelease-
-      # Dateien — und danach kam nichts mehr. Letzte Logzeile jeweils
-      # `Get:5 .../noble-security InRelease`, dann 25 Minuten Stille, bis `timeout-minutes: 30` den
-      # Job abraeumte; im Aufraeumen steht der Beweis: `Terminate orphan process: npm exec playwright
-      # install chromium --with-deps`.
-      #
-      # WAS DAS ANRICHTET: ein abgeraeumter Pflicht-Check schliesst mit `cancelled` ab und wird nie
-      # gruen. Damit hing JEDER offene Pull Request gleichzeitig fest (#573, #575, #576, #581, #582,
-      # #583) — bei allen sechs war `full-test-suite` gruen und nur dieser Schritt tot. Im selben
-      # Zeitfenster lief #580 in 25 Minuten normal durch, es ist also keine zu knappe Zeitgrenze und
-      # kein zu langsamer Test, sondern ein Netzhaenger ohne Deckel.
-      #
-      # DER DECKEL: nach 6 Minuten abbrechen und die Browser OHNE Systempakete nachholen. Die
-      # Zeitgrenze bleibt bei 30 Minuten — sie hat richtig gehandelt, sie kam nur als Letzte.
-      # Fehlt danach wirklich eine Systembibliothek, faellt der erste Browser-Smoke mit einer
-      # echten Meldung um, statt den Job stumm auszusitzen: ein lauter Fehler ist besser als ein
-      # leiser Abbruch, der aussieht wie ein Testfehler.
-      - name: Install Chromium for Playwright
-        run: timeout 360 npx playwright install chromium --with-deps || npx playwright install chromium
+      - uses: ./.github/actions/npm-install
       - run: npm run ci:import-exists
       - run: npm run ci:flow-smoke
       # DIE QUELLTEXT-WAECHTER, und sie stehen hier aus einem gemessenen Grund.
@@ -198,6 +188,71 @@ jobs:
       # dem Bugfixing-Lauf vorbehalten — der Branch ist hier nicht ausgecheckt.
       - run: npm run ci:quittungen
       - run: npm run perf:regression-smoke
+
+  # DER NEXT-BUILD als eigener, paralleler Job (Effizienz-Auftrag 05.12.): bisher stand er vor allen Wächtern im
+  # Pflicht-Job und kostete dort 2:10 Minuten am kritischen Pfad. `.next/cache` kommt aus dem Cache.
+  build:
+    needs: weiche
+    if: ${{ !cancelled() && needs.weiche.outputs.nur_kartenschmiede != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set CI SQLite path
+        run: echo "OLY_APP_SQLITE_PATH=${RUNNER_TEMP}/ci-oly-build.sqlite" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/npm-install
+      - uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+      - run: npm run build
+
+  # DIE BROWSER-SMOKES (Gameplay, Coop-Sync, Multiplayer-E2E) gegen den Produktionsserver -- vorher Teil von
+  # `test-and-smoke`. Eigener Job, damit die Wächter nicht 20 Minuten auf sie warten. Auf Pull Requests nur,
+  # wenn Arena, Wertung, Spielablauf, Server oder Infrastruktur berührt sind (`arena_laufen`, Pfadliste in
+  # scripts/ci-umfang.sh); auf main und bei workflow_dispatch immer.
+  browser-smokes:
+    needs: weiche
+    if: ${{ !cancelled() && needs.weiche.outputs.nur_kartenschmiede != 'true' && needs.weiche.outputs.arena_laufen == 'true' }}
+    runs-on: ubuntu-24.04
+    # 40 Minuten wie zuvor im Gesamtjob (Begruendung dort: Gameplay-Smoke 15:43-16:02, Schwankung der Installation).
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set CI SQLite path
+        run: echo "OLY_APP_SQLITE_PATH=${RUNNER_TEMP}/ci-oly.sqlite" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/npm-install
+      - uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+      - run: npm run build
+      # DER EINZIGE SCHRITT HIER OHNE ZEITGRENZE — UND GENAU DER HAT SICH AUFGEHAENGT.
+      #
+      # `--with-deps` faehrt `apt-get update` auf dem Runner. Am 19.08. abends stand das in SECHS
+      # von sieben Laeufen still: der Azure-Mirror antwortete nicht (`Ign: azure.archive.ubuntu.com`
+      # ueber alle Zeilen), apt fiel auf `archive.ubuntu.com` zurueck, holte noch vier InRelease-
+      # Dateien — und danach kam nichts mehr. Letzte Logzeile jeweils
+      # `Get:5 .../noble-security InRelease`, dann 25 Minuten Stille, bis `timeout-minutes: 30` den
+      # Job abraeumte; im Aufraeumen steht der Beweis: `Terminate orphan process: npm exec playwright
+      # install chromium --with-deps`.
+      #
+      # WAS DAS ANRICHTET: ein abgeraeumter Pflicht-Check schliesst mit `cancelled` ab und wird nie
+      # gruen. Damit hing JEDER offene Pull Request gleichzeitig fest (#573, #575, #576, #581, #582,
+      # #583) — bei allen sechs war `full-test-suite` gruen und nur dieser Schritt tot. Im selben
+      # Zeitfenster lief #580 in 25 Minuten normal durch, es ist also keine zu knappe Zeitgrenze und
+      # kein zu langsamer Test, sondern ein Netzhaenger ohne Deckel.
+      #
+      # DER DECKEL: nach 6 Minuten abbrechen und die Browser OHNE Systempakete nachholen. Die
+      # Zeitgrenze bleibt bei 30 Minuten — sie hat richtig gehandelt, sie kam nur als Letzte.
+      # Fehlt danach wirklich eine Systembibliothek, faellt der erste Browser-Smoke mit einer
+      # echten Meldung um, statt den Job stumm auszusitzen: ein lauter Fehler ist besser als ein
+      # leiser Abbruch, der aussieht wie ein Testfehler.
+      - name: Install Chromium for Playwright
+        run: timeout 360 npx playwright install chromium --with-deps || npx playwright install chromium
+      - run: npm run ci:import-exists
       # Serve the browser smokes from the PRODUCTION server (npm run start =
       # NODE_ENV=production, using the build from the step above). The dev server
       # (npm run dev) compiles every route on-demand on first hit, which on the CI
@@ -301,6 +356,7 @@ jobs:
         if: always()
         run: kill "$(cat .dev-server.pid)" 2>/dev/null || true
 
+
   # DIE VOLLE TESTSUITE — seit diesem Commit im Tor.
   #
   # WARUM ES SIE VORHER NICHT GAB, und warum das der eigentliche Befund ist: die CI fuhr
@@ -361,11 +417,17 @@ jobs:
   # (`SCHWERE_DATEIEN` unten) jetzt auch hier aus dem Shard-Batch herausgenommen und EINMAL (nicht
   # viermal -- nur auf Shard 1) als eigene, getrennte Prozesse gefahren, exakt das Muster, das
   # `arena-chromium-tests` fuer den Chromium-Fall bereits vormacht.
+  # EFFIZIENZ-AUFTRAG 05.12.: auf `main` und bei workflow_dispatch laeuft diese Suite weiter VOLL (vier Shards,
+  # alles wie zuvor). Auf einem Pull Request laeuft nur die AUSWAHL aus scripts/ci-pr-testauswahl.ts
+  # (betroffene Tests laut Vitest-Modulgraph + Waechterliste, ohne die Persistenz-Suiten, die im Job
+  # `persistenz-suiten` ohnehin in voller Breite laufen), verteilt auf zwei Shards. Die volle Suite auf einem PR
+  # erzwingen das Label `volle-ci` oder eine Aenderung an package*.json, vitest.config.*, tsconfig*, tests/setup,
+  # tests/helpers, .github/ und scripts/ci-*|fahre-* (Regeln: scripts/ci-umfang.sh).
   full-test-suite:
     needs: weiche
     if: ${{ !cancelled() && needs.weiche.outputs.nur_kartenschmiede != 'true' }}
     runs-on: ubuntu-24.04
-    # ZEITGRENZE 25 -> 35 MINUTEN (17.11., nachgemessen): Shard 1 faehrt zusaetzlich die vier
+    # ZEITGRENZE 25 -> 35 MINUTEN (17.11., nachgemessen): Shard 1 faehrt auf main zusaetzlich die vier
     # SCHWERE_DATEIEN einzeln (arena-eingabe-stabil allein 207 s) und lag mit 22-25 Minuten
     # knapp UNTER dem alten Deckel. Zwei Laeufe am 17.11. (PR #1543: 06:15:31 -> 06:40:45,
     # PR #1544: 08:24:19 -> 08:49:33) endeten `cancelled` nach genau 25:14 -- im Log war der
@@ -375,26 +437,26 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
-    name: full-test-suite (Shard ${{ matrix.shard }}/4)
+        shard: ${{ fromJSON(needs.weiche.outputs.volle_suite == 'true' && '[1,2,3,4]' || '[1,2]') }}
+    name: full-test-suite (Shard ${{ matrix.shard }}/${{ needs.weiche.outputs.volle_suite == 'true' && 4 || 2 }})
+    env:
+      SHARD_ANZAHL: ${{ needs.weiche.outputs.volle_suite == 'true' && 4 || 2 }}
     steps:
       - uses: actions/checkout@v4
       - name: Set CI SQLite path
         run: echo "OLY_APP_SQLITE_PATH=${RUNNER_TEMP}/ci-oly-full-suite-shard-${{ matrix.shard }}.sqlite" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/npm-install
       - run: npm run ci:import-exists
       # SCHWERE_DATEIEN (s. Kopfkommentar, CI-OOM-FUND 14.11.) aus dem geshardeten Batch ausgeschlossen
       # -- dieselben vier Dateien, die der Schritt "Schwere Dateien" unten auf Shard 1 einzeln faehrt.
-      # `--exclude` auf ALLEN vier Matrix-Jobs identisch, damit der Shard-Beweis oben (dieselben
+      # `--exclude` auf ALLEN Matrix-Jobs identisch, damit der Shard-Beweis oben (dieselben
       # Dateifilter in jedem Shard) weiter gilt.
       # live-stand-welle1.test.ts, hud-system-basketball.test.ts und hud-system-welle1.test.ts brauchen Chromium (hier keins: stilles
       # skipIf) und laufen deshalb im Job `arena-chromium-tests` (Review PR #1560) -- hier ausgeschlossen
       # statt still uebersprungen.
-      - run: >-
+      - name: Volle Suite (main, workflow_dispatch, Label volle-ci, Infrastruktur beruehrt)
+        if: ${{ needs.weiche.outputs.volle_suite == 'true' }}
+        run: >-
           npx vitest run --shard=${{ matrix.shard }}/4
           --exclude "**/arena-vorlauf-service.test.ts"
           --exclude "**/arena-vorlauf-parity.test.ts"
@@ -404,20 +466,34 @@ jobs:
           --exclude "**/hud-system-basketball.test.ts"
           --exclude "**/hud-system-welle1.test.ts"
           --exclude "**/hud-system-climbing.test.ts"
+      # Nur auf Pull Requests ohne erzwungene Volle: Basis holen, Auswahl errechnen, Auswahl fahren.
+      # `--passWithNoTests`: ein Shard kann bei kleiner Auswahl leer ausgehen.
+      - name: PR-Auswahl - betroffene Tests plus Waechterliste (scripts/ci-pr-testauswahl.ts)
+        if: ${{ needs.weiche.outputs.volle_suite != 'true' }}
+        env:
+          BASIS: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASIS"
+          npx tsx scripts/ci-pr-testauswahl.ts "$BASIS" > "$RUNNER_TEMP/auswahl.txt"
+          wc -l "$RUNNER_TEMP/auswahl.txt"
+          # shellcheck disable=SC2046
+          npx vitest run --passWithNoTests --shard="${{ matrix.shard }}/${SHARD_ANZAHL}" $(cat "$RUNNER_TEMP/auswahl.txt")
       # NUR auf Shard 1 (nicht auf allen vier), sonst liefe jede dieser Dateien viermal statt
       # einmal. Je ein eigener `npx vitest run`-Aufruf = ein frischer Node-Prozess je Datei, der
       # seinen Speicher beim Beenden garantiert freigibt -- s. Kopfkommentar fuer die Herleitung.
+      # Auf Pull Requests ohne erzwungene Volle entfallen sie HIER: dieselben vier Dateien laufen im Job
+      # `persistenz-suiten` (SCHWERE_DATEIEN in scripts/fahre-persistenz-suiten.ts) auf jedem PR einzeln.
       - name: "Schwere Dateien 1/4: arena-vorlauf-service (einzeln, s. CI-OOM-FUND)"
-        if: ${{ matrix.shard == 1 }}
+        if: ${{ matrix.shard == 1 && needs.weiche.outputs.volle_suite == 'true' }}
         run: npx vitest run tests/arena-vorlauf-service.test.ts
       - name: "Schwere Dateien 2/4: arena-vorlauf-parity (einzeln, s. CI-OOM-FUND)"
-        if: ${{ matrix.shard == 1 }}
+        if: ${{ matrix.shard == 1 && needs.weiche.outputs.volle_suite == 'true' }}
         run: npx vitest run tests/arena-vorlauf-parity.test.ts
       - name: "Schwere Dateien 3/4: arena-eingabe-instabil (einzeln, s. CI-OOM-FUND)"
-        if: ${{ matrix.shard == 1 }}
+        if: ${{ matrix.shard == 1 && needs.weiche.outputs.volle_suite == 'true' }}
         run: npx vitest run tests/arena-eingabe-instabil.test.ts
       - name: "Schwere Dateien 4/4: arena-eingabe-stabil (einzeln, s. CI-OOM-FUND)"
-        if: ${{ matrix.shard == 1 }}
+        if: ${{ matrix.shard == 1 && needs.weiche.outputs.volle_suite == 'true' }}
         run: npx vitest run tests/arena-eingabe-stabil.test.ts
 
   # ARENA-CHROMIUM-TESTS (PR 3/K1, Opus-Review 18.10.) — der einzige Job, der die paar Tests
@@ -449,18 +525,25 @@ jobs:
   # -> Branches -> Require status checks), genau wie `persistenz-suiten` es vorher war.
   arena-chromium-tests:
     needs: weiche
-    if: ${{ !cancelled() && needs.weiche.outputs.nur_kartenschmiede != 'true' }}
+    # Auf Pull Requests nur, wenn Arena/Wertung/Spielablauf/Infrastruktur beruehrt sind (`arena_laufen`, Pfadliste in
+    # scripts/ci-umfang.sh); auf main und bei workflow_dispatch immer. Ein uebersprungener Job gilt als bestanden.
+    if: ${{ !cancelled() && needs.weiche.outputs.nur_kartenschmiede != 'true' && needs.weiche.outputs.arena_laufen == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    # DREI PARALLELE GRUPPEN (Effizienz-Auftrag 05.12.): die Schritte liefen bisher hintereinander (gemessen
+    # 18-28 Minuten). Jede Datei laeuft weiter in einem EIGENEN `npx vitest run` (OOM-Schutz, s. unten), nur eben
+    # je Gruppe auf einem eigenen Runner: A = Service (8,2 min), B = Parity + Ausfall + Auto-Run (8,6 min),
+    # C = Mini-DM-FFA, Live-Stand und die drei HUD-Systeme (~3 min). Jede Datei steht in genau einer Gruppe.
+    strategy:
+      fail-fast: false
+      matrix:
+        gruppe: [A, B, C]
+    name: arena-chromium-tests (Gruppe ${{ matrix.gruppe }})
     steps:
       - uses: actions/checkout@v4
       - name: Set CI SQLite path
-        run: echo "OLY_APP_SQLITE_PATH=${RUNNER_TEMP}/ci-oly-arena-chromium.sqlite" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-      - run: npm ci
+        run: echo "OLY_APP_SQLITE_PATH=${RUNNER_TEMP}/ci-oly-arena-chromium-${{ matrix.gruppe }}.sqlite" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/npm-install
       # Derselbe Deckel wie in `test-and-smoke` (s. dortiger Kommentar): `--with-deps` kann an
       # einem haengenden apt-Mirror festlaufen, der Fallback ohne Systempakete haelt den Job am
       # Leben, auch wenn das dann als klarer Browser-Fehler statt eines stillen Haengers auffiele.
@@ -487,18 +570,22 @@ jobs:
       # ohne an `--max-old-space-size` zu raten oder Pool-Internals zu vertrauen, deren Verhalten
       # von der Runner-CPU-Zahl abhaengt.
       - name: "Arena-Vorlauf-Test 1/5: Parity (echtes Chromium)"
+        if: ${{ matrix.gruppe == 'B' }}
         env:
           OLY_ARENA_CHROMIUM_PFLICHT: "1"
         run: npx vitest run tests/arena-vorlauf-parity.test.ts
       - name: "Arena-Vorlauf-Test 2/5: Service/B1/B3 (echtes Chromium)"
+        if: ${{ matrix.gruppe == 'A' }}
         env:
           OLY_ARENA_CHROMIUM_PFLICHT: "1"
         run: npx vitest run tests/arena-vorlauf-service.test.ts
       - name: "Arena-Vorlauf-Test 3/5: Ausfall sichtbar/K1 (echtes Chromium)"
+        if: ${{ matrix.gruppe == 'B' }}
         env:
           OLY_ARENA_CHROMIUM_PFLICHT: "1"
         run: npx vitest run tests/battle-mode-arena-ausfall-sichtbar.test.ts
       - name: "Arena-Vorlauf-Test 4/5: Auto-Run-Invarianten (echtes Chromium)"
+        if: ${{ matrix.gruppe == 'B' }}
         env:
           OLY_ARENA_CHROMIUM_PFLICHT: "1"
         run: npx vitest run tests/battle-mode-auto-run-invarianten.test.ts
@@ -512,6 +599,7 @@ jobs:
       # jede der vier bestehenden Dateien ist bereits fuer sich die schwerste Klasse im Repo, ein
       # eigener Prozess haelt den Speicherbedarf dieser fuenften Datei vollstaendig getrennt.
       - name: "Arena-Vorlauf-Test 5/5: Mini-DM-FFA FORMKARTE-Isolation (echtes Chromium)"
+        if: ${{ matrix.gruppe == 'C' }}
         env:
           OLY_ARENA_CHROMIUM_PFLICHT: "1"
         run: npx vitest run tests/mini-dm-ffa-render-formkarten-isolation.test.ts
@@ -519,6 +607,7 @@ jobs:
       # laufendes Zeitfahren im DOM) braucht echtes Chromium und lief vorher in keinem Job -- im
       # Shard-Lauf von `full-test-suite` endete sie im stillen `describe.skipIf`. Eigener Prozess wie oben.
       - name: "Live-Stand Welle 1 (echtes Chromium)"
+        if: ${{ matrix.gruppe == 'C' }}
         env:
           OLY_ARENA_CHROMIUM_PFLICHT: "1"
         run: npx vitest run tests/live-stand-welle1.test.ts
@@ -526,16 +615,19 @@ jobs:
       # (gezeigt = gebucht, Klicks/Tasten, Phone-Breite) -- braucht Chromium, eigener Prozess wie oben,
       # im Shard-Lauf von `full-test-suite` ausgeschlossen.
       - name: "HUD-System Basketball (echtes Chromium)"
+        if: ${{ matrix.gruppe == 'C' }}
         env:
           OLY_ARENA_CHROMIUM_PFLICHT: "1"
         run: npx vitest run tests/hud-system-basketball.test.ts
       # HUD-SYSTEM WELLE 1 (17.11.): Hockey und Football, gleiche Pruefung, eigener Prozess.
       - name: "HUD-System Welle 1 Hockey/Football (echtes Chromium)"
+        if: ${{ matrix.gruppe == 'C' }}
         env:
           OLY_ARENA_CHROMIUM_PFLICHT: "1"
         run: npx vitest run tests/hud-system-welle1.test.ts
       # HUD-SYSTEM CLIMBING (Canyon live, 18.11.): Seilschaft-Dock, Karte, Kamera-Modi, gezeigt = gebucht -- Chromium.
       - name: "HUD-System Climbing Canyon (echtes Chromium)"
+        if: ${{ matrix.gruppe == 'C' }}
         env:
           OLY_ARENA_CHROMIUM_PFLICHT: "1"
         run: npx vitest run tests/hud-system-climbing.test.ts
@@ -577,17 +669,21 @@ jobs:
     if: ${{ !cancelled() && needs.weiche.outputs.nur_kartenschmiede != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    # VIER SHARDS (Effizienz-Auftrag 05.12.): gemessen 25-36 Minuten in EINEM Job. Dieselbe Gesamtmenge, jede
+    # Datei in genau einem Shard (scripts/fahre-persistenz-suiten.ts, `--shard=i/n`, Greedy nach Gewicht).
+    # Laeuft auf JEDEM Pull Request voll -- die Persistenz-Suiten sind Teil der Waechterliste.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    name: persistenz-suiten (Shard ${{ matrix.shard }}/4)
     steps:
       - uses: actions/checkout@v4
       - name: Set CI SQLite path
         run: echo "OLY_APP_SQLITE_PATH=${RUNNER_TEMP}/ci-oly-persistenz.sqlite" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/npm-install
       - run: npm run ci:import-exists
-      - run: npm run ci:persistenz-suiten
+      - run: npm run ci:persistenz-suiten -- --shard=${{ matrix.shard }}/4
 
   # PPS-REFERENZ-FRISCHE (Auftrag von Chris, 06.09.): jede der fuenf
   # `data/generated/<disziplin>-pps-referenz.json` traegt einen `motorSha1` vom Zeitpunkt ihrer
@@ -616,11 +712,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/npm-install
       - name: PPS-Referenz-Frische (informativ, blockiert den Merge nicht)
         continue-on-error: true
         run: npm run ci:pps-referenz-frische
@@ -679,7 +771,8 @@ jobs:
   # passt, nicht die 3,7-3,8 GB fuer sich allein.
   arena-image-chromium-probe:
     needs: weiche
-    if: ${{ !cancelled() && needs.weiche.outputs.nur_kartenschmiede != 'true' }}
+    # Auf Pull Requests nur bei Aenderung an Dockerfile/.dockerignore/deploy/Paketen/ci.yml (`docker_laufen`).
+    if: ${{ !cancelled() && needs.weiche.outputs.nur_kartenschmiede != 'true' && needs.weiche.outputs.docker_laufen == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:

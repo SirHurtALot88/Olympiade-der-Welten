@@ -5,7 +5,7 @@ import fs from "node:fs";
 import { createTestDb, type TestDb } from "../pipeline/testDb";
 import { loadArticleAggregates } from "../dashboard/queries";
 import { normalizedNameKey } from "../parsing/name";
-import { syncArticleImages } from "./sync";
+import { describeStorePage, syncArticleImages } from "./sync";
 
 let db: TestDb;
 let dir: string;
@@ -20,7 +20,7 @@ afterEach(async () => {
 
 const tile = (itemId: string, title: string, guid: string, price: string) =>
   `<article data-testid=ig-${itemId}><a href=https://www.ebay.de/itm/${itemId}?x=1 aria-label="${title}" class=l>` +
-  `<img imageId=${guid} src=x><span>EUR ${price}</span><span>EUR 99,99</span></a></article>`;
+  `<img imageId=${guid} src=x><span>EUR ${price}</span></a></article>`;
 
 /** Fake-eBay: Shopseite 1 mit den Kacheln, danach leer; Bilder als JPEG-Bytes. */
 function fakeFetch(tiles: string[], failImages = false): typeof fetch {
@@ -56,6 +56,23 @@ describe("syncArticleImages: aktueller VK live aus dem eBay-Shop", () => {
     expect(row?.ebayPrice).toBeCloseTo(7.49);
     const { aggregates } = await loadArticleAggregates(db.prisma);
     expect(aggregates.find((x) => x.articleId === a.id)?.currentVk).toBeCloseTo(7.49);
+  });
+
+  it("Aktion: der Originalpreis wird der Preis, der Aktionspreis steht extra und erzeugt keine Preisänderung", async () => {
+    const a = await article("Yu-Gi-Oh! TST-DE009 Aktionskarte NM");
+    const saleTile = (price: string, original: string) =>
+      `<article data-testid=ig-999999999><a href=https://www.ebay.de/itm/999999999?x=1 aria-label="Yu-Gi-Oh! TST-DE009 Aktionskarte NM" class=l><img imageId=GGGGGGGGGG src=x><span>EUR ${price}</span><span class=STRIKETHROUGH>EUR ${original}</span></a></article>`;
+    await db.prisma.article.update({ where: { id: a.id }, data: { ebayPrice: 5.99, ebayPriceAt: new Date() } });
+    await syncArticleImages(db.prisma, opts(fakeFetch([saleTile("5,09", "5,99")])));
+    let row = await db.prisma.article.findUnique({ where: { id: a.id } });
+    expect(row?.ebayPrice).toBeCloseTo(5.99);
+    expect(row?.ebaySalePrice).toBeCloseTo(5.09);
+    expect(await db.prisma.priceChange.count({ where: { articleId: a.id } })).toBe(0);
+    // Aktion vorbei: der Aktionspreis verschwindet, der Normalpreis bleibt
+    await syncArticleImages(db.prisma, opts(fakeFetch([tile("999999999", "Yu-Gi-Oh! TST-DE009 Aktionskarte NM", "GGGGGGGGGG", "5,99")])));
+    row = await db.prisma.article.findUnique({ where: { id: a.id } });
+    expect(row?.ebayPrice).toBeCloseTo(5.99);
+    expect(row?.ebaySalePrice).toBeNull();
   });
 
   it("der Preis wird auch gesetzt, wenn der Bilder-Abruf scheitert", async () => {
@@ -113,5 +130,40 @@ describe("syncArticleImages: aktueller VK live aus dem eBay-Shop", () => {
     // gleicher Preis bei erneutem Abruf: keine zweite Zeile
     await syncArticleImages(db.prisma, opts(fakeFetch([tile("666666666", "Yu-Gi-Oh! TST-DE010 Preisaenderung NM", "EEEEEEEEEE", "6,99")])));
     expect(await db.prisma.priceChange.count({ where: { articleId: a.id } })).toBe(1);
+  });
+});
+
+describe("describeStorePage", () => {
+  it("erkennt eine Sperrseite", () => {
+    const t = describeStorePage(200, "<html><head><title>Error Page | eBay</title></head><body></body></html>");
+    expect(t).toContain("Titel „Error Page | eBay“");
+    expect(t).toContain("0 Kachel-Marker");
+    expect(t).toContain("sieht nach Sperrseite aus");
+  });
+  it("zählt Kacheln und Angebotslinks", () => {
+    const html = '<title>Shop</title><article data-testid="ig-123456789012"><a href="/itm/123456789012">x</a></article>';
+    const t = describeStorePage(200, html);
+    expect(t).toContain("1 Kachel-Marker");
+    expect(t).toContain("1 Angebotslinks");
+    expect(t).not.toContain("Sperrseite");
+  });
+});
+
+describe("syncArticleImages: eBay-Shopseite gesperrt", () => {
+  it("bricht nicht ab: neue Karten bekommen trotzdem das YGOPRODeck-Bild, der Sperrgrund steht im Bericht", async () => {
+    const a = await db.prisma.article.create({ data: { nameNormalized: "betb-de090 engelechy", nameRaw: "Yu-Gi-Oh! BETB-DE090 Engelechy Schlossvogt Ultra Rare NM 1st", setCode: "BETB-DE090" } });
+    const f = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("ebay.de/str/")) return new Response("<html>Access Denied</html>", { status: 403 });
+      if (url.includes("cardinfo.php")) return new Response(JSON.stringify({ data: [{ card_sets: [{ set_code: "BETB-EN090" }], card_images: [{ id: 50284408 }] }] }), { status: 200 });
+      if (url.includes("images.ygoprodeck.com")) return new Response(new Uint8Array([0xff, 0xd8, 0xff]), { status: 200, headers: { "content-type": "image/jpeg" } });
+      return new Response("{}", { status: 404 });
+    }) as typeof fetch;
+    const report = await syncArticleImages(db.prisma, { imageDir: dir, fetchFn: f, pageDelayMs: 0 });
+    expect(report.storeError).toMatch(/HTTP 403/);
+    expect(report.listings).toBe(0);
+    const after = await db.prisma.article.findUnique({ where: { id: a.id } });
+    expect(after?.imageGuid).toBe("ygo:50284408");
+    expect(after?.imageMatchedBy).toBe("set_code");
   });
 });

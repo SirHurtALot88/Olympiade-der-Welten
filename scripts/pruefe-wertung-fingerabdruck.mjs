@@ -137,11 +137,69 @@
 // Rueckweg-Beleg: damit muss GESAMT wieder dem Stand vor dem Scharfschalten gleichen (e80babacb68c).
 import { chromium } from "playwright";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+// --soll-pruefen / --soll-schreiben (05.12., Effizienz-Umbau der CLAUDE.md): die Sollwerte stehen in
+// data/generated/wertung-fingerabdruck-soll.json (GESAMT, alle Schutzsummen ausserhalb von GESAMT, alle Einzelzeilen).
+// --soll-pruefen vergleicht den Lauf gegen die Datei (Exit 1 mit Liste der geaenderten Zeilen), --soll-schreiben schreibt sie neu.
+// Nur ohne Sonderflags (--dauer-alt, --dauer-neu, --kontakt-*, --kulissen-effekt) sinnvoll; mit ihnen bricht das Skript ab.
+const SOLL_DATEI = path.join(WURZEL, "data", "generated", "wertung-fingerabdruck-soll.json");
+const SOLL_PRUEFEN = process.argv.slice(2).includes("--soll-pruefen");
+const SOLL_SCHREIBEN = process.argv.slice(2).includes("--soll-schreiben");
+const AUSGABE_ZEILEN = [];
+if (SOLL_PRUEFEN || SOLL_SCHREIBEN) {
+  const _log = console.log.bind(console);
+  console.log = (...a) => { _log(...a); AUSGABE_ZEILEN.push(a.join(" ")); };
+  if (process.argv.slice(2).some((a) => /^--(dauer-alt|dauer-neu|kontakt-|kulissen-effekt)/.test(a))) {
+    console.error("FEHLER: --soll-pruefen/--soll-schreiben gelten nur ohne Sonderflags.");
+    process.exit(2);
+  }
+}
+function sollAusAusgabe(zeilen) {
+  const soll = { gesamt: null, schutzsummen: {}, zeilen: {} };
+  for (const z of zeilen) {
+    let m;
+    if ((m = /^GESAMT ([0-9a-f]{12}) \((\d+) Eintraege\)/.exec(z))) soll.gesamt = { hash: m[1], eintraege: Number(m[2]) };
+    else if ((m = /^([A-Z][A-Z0-9-]+) ([0-9a-f]{12}) \((\d+) Eintraege, nicht in GESAMT\)/.exec(z))) soll.schutzsummen[m[1]] = { hash: m[2], eintraege: Number(m[3]) };
+    else if ((m = /^([0-9a-f]{12})  (.+)$/.exec(z))) {
+      let name = m[2], n = 2;
+      while (name in soll.zeilen) name = `${m[2]} #${n++}`;
+      soll.zeilen[name] = m[1];
+    }
+  }
+  return soll;
+}
+function sollBehandeln() {
+  const ist = sollAusAusgabe(AUSGABE_ZEILEN);
+  if (!ist.gesamt) { console.error("FEHLER: keine GESAMT-Zeile in der Ausgabe."); process.exit(2); }
+  if (SOLL_SCHREIBEN) {
+    const datei = { _hinweis: "Sollwerte des Wertungs-Fingerabdrucks (node scripts/pruefe-wertung-fingerabdruck.mjs --node). Absichtlich neu schreiben mit --soll-schreiben und im PR die geaenderten Zeilen nennen.", ...ist };
+    writeFileSync(SOLL_DATEI, JSON.stringify(datei, null, 2) + "\n");
+    console.error(`Soll geschrieben: ${SOLL_DATEI} (GESAMT ${ist.gesamt.hash}, ${Object.keys(ist.zeilen).length} Zeilen, ${Object.keys(ist.schutzsummen).length} Schutzsummen)`);
+    return 0;
+  }
+  if (!existsSync(SOLL_DATEI)) { console.error(`FEHLER: Soll-Datei fehlt: ${SOLL_DATEI}`); return 1; }
+  const soll = JSON.parse(readFileSync(SOLL_DATEI, "utf8"));
+  const abw = [];
+  if (soll.gesamt?.hash !== ist.gesamt.hash || soll.gesamt?.eintraege !== ist.gesamt.eintraege) abw.push(`GESAMT: soll ${soll.gesamt?.hash} (${soll.gesamt?.eintraege}), ist ${ist.gesamt.hash} (${ist.gesamt.eintraege})`);
+  for (const k of new Set([...Object.keys(soll.schutzsummen || {}), ...Object.keys(ist.schutzsummen)])) {
+    const a = soll.schutzsummen?.[k], b = ist.schutzsummen[k];
+    if (a?.hash !== b?.hash || a?.eintraege !== b?.eintraege) abw.push(`${k}: soll ${a?.hash ?? "-"} (${a?.eintraege ?? "-"}), ist ${b?.hash ?? "-"} (${b?.eintraege ?? "-"})`);
+  }
+  for (const k of new Set([...Object.keys(soll.zeilen || {}), ...Object.keys(ist.zeilen)])) {
+    if (soll.zeilen?.[k] !== ist.zeilen[k]) abw.push(`Zeile ${k}: soll ${soll.zeilen?.[k] ?? "-"}, ist ${ist.zeilen[k] ?? "-"}`);
+  }
+  if (abw.length) {
+    console.error(`FINGERABDRUCK WEICHT VOM SOLL AB (${abw.length}):\n  ` + abw.join("\n  "));
+    console.error("Absichtliche Aenderung: --soll-schreiben und im PR die geaenderten Zeilen nennen.");
+    return 1;
+  }
+  console.error(`Fingerabdruck gleich Soll (GESAMT ${ist.gesamt.hash}).`);
+  return 0;
+}
 const SEITE = pathToFileURL(path.join(WURZEL, "public", "mockups", "battle-mode.html")).href;
 const fest = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
 const DISZIPLINEN = ["tdm", "mini-dm", "battlefield", "basketball", "football", "hockey", "gewichtheben", "showcase",
@@ -156,6 +214,8 @@ const KONTAKT_FLAG = process.argv.slice(2).includes("--kontakt-flag");
 const NODE = process.argv.slice(2).includes("--node");
 // --dauer-alt (30.11., additiv): rechnet GESAMT mit dem Stand vor "Dauer nach Kadergroesse" (Messhebel `dauerBloecke("alt")`); Gegenprobe zu DAUER-ALT.
 const DAUER_ALT = process.argv.slice(2).includes("--dauer-alt");
+// --dauer-neu (01.12., additiv): rechnet GESAMT mit der Stufe "neu" (Stand vom 30.11., TDM ohne Serie); Gegenprobe: GESAMT = der Wert vor der TDM-Serie.
+const DAUER_FEST = DAUER_ALT ? "alt" : process.argv.slice(2).includes("--dauer-neu") ? "neu" : null;
 const KONTAKT_AUS = process.argv.slice(2).includes("--kontakt-aus");
 const KONTAKT_ZWANG = process.argv.slice(2).find((a) => a.startsWith("--kontakt-zwang="))?.split("=")[1] ?? null;
 if (KONTAKT_ZWANG !== null && !["draufgaenger", "opportunist", "duellant", "schleicher", "beschuetzer", "bollwerk"].includes(KONTAKT_ZWANG)) {
@@ -189,9 +249,9 @@ try {
     await seite.goto(SEITE);
     await seite.waitForFunction(() => window.__arena && window.__arena.spiele, null, { timeout: 60000 });
   }
-  const ergebnis = await seite.evaluate(({ DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG, DAUER_ALT }) => {
+  const ergebnis = await seite.evaluate(({ DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG, DAUER_FEST }) => {
     const A = window.__arena;
-    if (DAUER_ALT && A.dauerBloecke) A.dauerBloecke("alt");
+    if (DAUER_FEST && A.dauerBloecke) A.dauerBloecke(DAUER_FEST);
     if (KULISSEN_EFFEKT) A.kulissePin(KULISSEN_EFFEKT);
     if (KONTAKT_AUS) A.kontaktFlags(Object.fromEntries(DISZIPLINEN.map((d) => [d, null])));
     if (KONTAKT_FLAG) {
@@ -235,7 +295,7 @@ try {
     if (A.wertungEinMass) for (const [name, f] of seitenEintraege) for (const s of SAATEN) {
       try { A.wertungEinMass("alt"); if (A.zeitfahrenStrecke) A.zeitfahrenStrecke("alt"); if (A.buehneInhalt) A.buehneInhalt("alt"); A.dauerBloecke("alt"); if (A.spielzeit) A.spielzeit("alt"); einMassAlt.push([`${name}/alt ${s}`, f(s)]); }
       catch (e) { einMassAlt.push([`${name}/alt ${s}`, "FEHLER " + String(e)]); }
-      finally { A.wertungEinMass(null); if (A.zeitfahrenStrecke) A.zeitfahrenStrecke(null); if (A.buehneInhalt) A.buehneInhalt(null); A.dauerBloecke(DAUER_ALT ? "alt" : null); if (A.spielzeit) A.spielzeit(null); }
+      finally { A.wertungEinMass(null); if (A.zeitfahrenStrecke) A.zeitfahrenStrecke(null); if (A.buehneInhalt) A.buehneInhalt(null); A.dauerBloecke(DAUER_FEST); if (A.spielzeit) A.spielzeit(null); }
     }
     const kontakt = (KONTAKT_FLAG || KONTAKT_ZWANG) ? {
       flags: Object.keys(A.kontaktFlags()).length,
@@ -362,12 +422,12 @@ try {
       for (const d of WM_BEIDE) for (const s of SAATEN) {
         try { A.wertungsModus("anders"); A.dauerBloecke("alt"); wmAnders.push([`${d}/modus-anders ${s}`, sz(() => wmEinstieg(d)(d, s))]); }
         catch (e) { wmAnders.push([`${d}/modus-anders ${s}`, "FEHLER " + String(e)]); }
-        finally { A.wertungsModus(null); A.dauerBloecke(DAUER_ALT ? "alt" : null); }
+        finally { A.wertungsModus(null); A.dauerBloecke(DAUER_FEST); }
       }
       for (const d of ["showcase", "eiskunstlauf", "wettessen", "i-spy", "spurt", "climbing"]) for (const s of SAATEN) {
         try { A.dauerBloecke("alt"); wmHeute.push([`${d}/modus-heute ${s}`, wmEinstieg(d)(d, s)]); }
         catch (e) { wmHeute.push([`${d}/modus-heute ${s}`, "FEHLER " + String(e)]); }
-        finally { A.dauerBloecke(DAUER_ALT ? "alt" : null); }
+        finally { A.dauerBloecke(DAUER_FEST); }
       }
     }
     // KAMPF-ZIELWAHL (28.11., docs/design/kampf-tdm-minidm-28-11.md): TDM-GEFECHT rechnet die neue Regel (Motor-Vorgabe). Die alte
@@ -497,11 +557,30 @@ try {
       for (const [name, f] of zeilen) for (const s of SAATEN) {
         try { A.dauerBloecke("alt"); dauerAlt.push([`${name}/dauer-alt ${s}`, f(s)]); }
         catch (e) { dauerAlt.push([`${name}/dauer-alt ${s}`, "FEHLER " + String(e)]); }
-        finally { A.dauerBloecke(DAUER_ALT ? "alt" : null); }
+        finally { A.dauerBloecke(DAUER_FEST); }
       }
     }
-    return { spielzeitAlt, dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, defenseAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kursAlt, kursLang, inhaltAlt, routeKurz };
-  }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG, DAUER_ALT });
+    // BEST OF 3 (01.12., docs/design/dauer-tdm-minidm-01-12.md): GESAMT rechnet TDM als Serie aus drei Gefechten (Stufe "neu2", Motor-Vorgabe); `TDM-GEFECHT` ist
+    // seitdem ebenfalls die Serie. Der Stand davor (Stufe "neu"/"alt", EIN Gefecht, Rueckweg OLY_DAUER_REGEL=neu) als `TDM-EINZEL` AUSSERHALB von GESAMT:
+    // `spieleTdmGefecht`, `spiele tdm` und `disziplinProbe tdm` mit dauerBloecke("neu"); jede Zeile muss ihren frueheren Wert treffen.
+    const tdmEinzel = [];
+    if (A.dauerBloecke && A.spieleTdmGefecht) {
+      for (const s of SAATEN) {
+        try { A.dauerBloecke("neu"); tdmEinzel.push([`spieleTdmGefecht/einzel ${s}`, A.spieleTdmGefecht("tdm", s)]); }
+        catch (e) { tdmEinzel.push([`spieleTdmGefecht/einzel ${s}`, "FEHLER " + String(e)]); }
+        finally { A.dauerBloecke(DAUER_FEST); }
+      }
+      for (const s of SAATEN) {
+        try { A.dauerBloecke("neu"); tdmEinzel.push([`spiele tdm/einzel ${s}`, A.spiele("tdm", s)]); }
+        catch (e) { tdmEinzel.push([`spiele tdm/einzel ${s}`, "FEHLER " + String(e)]); }
+        finally { A.dauerBloecke(DAUER_FEST); }
+      }
+      try { A.dauerBloecke("neu"); tdmEinzel.push(["disziplinProbe tdm/einzel", A.disziplinProbe("tdm", { n: 6 })]); }
+      catch (e) { tdmEinzel.push(["disziplinProbe tdm/einzel", "FEHLER " + String(e)]); }
+      finally { A.dauerBloecke(DAUER_FEST); }
+    }
+    return { tdmEinzel, spielzeitAlt, dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, torwartAlt, pusteAlt, defenseAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kursAlt, kursLang, inhaltAlt, routeKurz };
+  }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG, DAUER_FEST });
   for (const [name, wert] of ergebnis.aus) console.log(`${h(wert)}  ${name}`);
   console.log(`GESAMT ${h(ergebnis.aus)} (${ergebnis.aus.length} Eintraege)`);
   for (const [name, wert] of ergebnis.standard || []) console.log(`${h(wert)}  ${name}`);
@@ -536,6 +615,8 @@ try {
   if (ergebnis.wmHeute?.length) console.log(`WERTUNGSMODUS-HEUTE ${h(ergebnis.wmHeute)} (${ergebnis.wmHeute.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.tdmGefecht || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.tdmGefecht?.length) console.log(`TDM-GEFECHT ${h(ergebnis.tdmGefecht)} (${ergebnis.tdmGefecht.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.tdmEinzel || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.tdmEinzel?.length) console.log(`TDM-EINZEL ${h(ergebnis.tdmEinzel)} (${ergebnis.tdmEinzel.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.tdmGefechtAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.tdmGefechtAlt?.length) console.log(`TDM-GEFECHT-ALT ${h(ergebnis.tdmGefechtAlt)} (${ergebnis.tdmGefechtAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.miniDmFfa || []) console.log(`${h(wert)}  ${name}`);
@@ -562,4 +643,5 @@ try {
   if (browser) await browser.close();
   if (nodeSeite) nodeSeite.schliessen();
 }
-if (NODE) process.exit(0);
+const SOLL_CODE = (SOLL_PRUEFEN || SOLL_SCHREIBEN) ? sollBehandeln() : 0;
+if (NODE || SOLL_CODE) process.exit(SOLL_CODE);

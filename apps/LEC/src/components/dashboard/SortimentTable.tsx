@@ -25,6 +25,11 @@ export const STATUS_PILL: Record<SortimentRow["priceStatus"], { cls: string; lab
   kein_ek: { cls: "p-muted-pill", label: "EK fehlt" },
 };
 
+/** Die Pille der Preis-Ampel; "noch nie eingekauft" ist keine fehlende Eingabe und steht eigens da (Chris, 01.12.). */
+export function statusPill(row: Pick<SortimentRow, "priceStatus" | "neverBought">): { cls: string; label: string } {
+  return row.neverBought ? { cls: "p-muted-pill", label: "noch nie eingekauft" } : STATUS_PILL[row.priceStatus];
+}
+
 type ColId = "artikel" | "velocity" | "umsatz30" | "umsatz90" | "umsatz" | "vk" | "korridor" | "klasse" | "status";
 
 const COLS: ColumnDef<ColId>[] = [
@@ -114,7 +119,7 @@ export function SortimentTable({ rows, limit, headerExtra }: Props) {
           />
           <tbody>
             {shown.map((row) => {
-              const pill = STATUS_PILL[row.priceStatus];
+              const pill = statusPill(row);
               // Aktueller Listen-VK ist die Vergleichsbasis fuer den Korridor
               // (Fallback: realisierter Ø-VK ohne Artikelstamm-Daten), siehe
               // SortimentRow.listingVk.

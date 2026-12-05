@@ -7,7 +7,7 @@ sobald es behoben ist.
 | Punkt | Bereich | Stand | Quelle |
 |---|---|---|---|
 | Hockey kürzer: rho je Spiel fällt unter 0,75, erst die Validität heben (Rezept/Kanäle), nicht die Uhr | Arena, Rangtreue | offen | `docs/design/spieldauer-alle-formate-30-11.md`, `docs/design/lange-disziplinen-kuerzen-30-11.md` |
-| Breaking, I-Spy, TDM und Mini-DM sind bei k=6 zu kurz | Arena, Spieldauer | offen | `docs/design/dauer-nach-kadergroesse-30-11.md` (Abschnitt 4), `docs/design/spieldauer-alle-formate-30-11.md` |
+| Breaking, I-Spy und Mini-DM sind bei k=6 zu kurz (TDM erledigt 01.12.: Serie aus 3 bis 5 Gefechten) | Arena, Spieldauer | offen | `docs/design/dauer-nach-kadergroesse-30-11.md` (Abschnitt 4), `docs/design/spieldauer-alle-formate-30-11.md` |
 | Hatz: Zielbogen im echten Spiel prüfen | Arena, Spurt | offen | `docs/design/spieldauer-alle-formate-30-11.md` |
 | Basketball und die Bühnen-Durchgänge im echten Spiel ansehen | Arena, Abnahme | offen | `docs/design/basketball-dreier-bau-29-11.md`, `docs/design/buehne-mehr-inhalt-29-11.md` |
 | Takeshi-Band und Goal-Line-Kopfzeile ohne Bild geprüft (Sichtprüfung am Bild fehlt) | Arena, HUD | offen | `docs/design/takeshi-langer-kurs-30-11.md`, `docs/design/football-goalline-bau-30-11.md` |
@@ -24,3 +24,141 @@ sobald es behoben ist.
 | Fog of War ging beim Speichern verloren (`buildScenarioMeta` ohne `scoutingNebelAus`) | Persistenz | erledigt 30.11. | `lib/persistence/scenario-meta.ts`, `tests/neues-spiel-start-modern.test.ts` |
 | „Manuell sichern“ machte die Sicherung zum aktiven Spielstand (Server aktiviert jeden Klon) | Spielstände | erledigt 30.11. (Startseite aktiviert den bisherigen wieder) | `app/HomePageClient.tsx` |
 | `?newGame=1`-Absicht (`newGameIntentRef`) in der Shell hat keinen Absender mehr | Shell | offen | `lib/foundation/tabs/use-foundation-shell-router-body-scope.tsx` |
+| Seitenscroll der Arena-Seite in der App: Gesamthöhe 1947 px bei Viewport 1080 (2221 bei 1440), schon vor dem Kampfstart gemessen (Aufnahmen 01.12., Spielstand-Kopie), Arena füllt nicht das Fenster ohne Scroll | Arena, App-Seite | offen | `scripts/dauer-tdm-app-aufnahmen.mjs` (Feld `scroll` in `docs/design/dauer-tdm-minidm-01-12/app-messung.jsonl`) |
+
+## Für Samstag 05.12. (Meldungen von Chris ab 01.12.)
+
+**Auftrag Samstag:** Sichtprüfung JEDER neuen Seite einzeln auf einer Kopie des aktuellen Spielstands, 1920 und 2560, mit Prüfliste: Layout hält mit echten Daten (viele/wenige/leere Einträge), Platz genutzt (keine leeren Flächen), Plus grün / Minus rot / Rang 1 = bester, kein abgeschnittener Text, kein Seitenscroll, Zahlen passen zur Legende, Knöpfe tun, was draufsteht. Fehler sofort beheben, Bildpaare vorher/nachher, PM sieht jedes Paar selbst an.
+
+| Punkt | Bereich | Stand | Quelle |
+|---|---|---|---|
+| Team › Verträge: Layout aus den Fugen – nur ein Spieler sichtbar, die Laufzeit-Zelle („1 S läuft aus“) füllt die ganze Tabellenhöhe; vermutlich erst mit vielen auslaufenden Verträgen (6 von 11) | Team-Seite | offen | Chris 01.12., Screenshot; `app/foundation/team-modern/TeamVertraege.tsx`, `team-ansichten.css` |
+| Team › Kader: MW-Differenz „(+4,8)“/„(−4,3)“ nicht grün/rot. Die Karten setzen `bc-plus`/`bc-minus`, die Farben stehen in `components/foundation/broadcast/broadcast.css` und greifen auf der Team-Seite nicht (nicht geladen oder überschrieben). Gleiche Klassen auch in der Legende und bei „VK − MW“ im Kopf prüfen | Team-Seite | offen | Chris 01.12.; `TeamModern.tsx:518/624/704/947` |
+| Team › Kader: Platz nicht optimal genutzt – „Freier Platz“-Kachel, leerer Rand unten bei 1920/2560 | Team-Seite | offen | Chris 01.12., Screenshot |
+| TDM: Team-Text „Gefechte/Serie“ auch an Spieltagen mit Dauer-Regel alt/neu (nur Einzelgefecht) | Arena-Texte | offen | Review #1831, `lib/resolve/wertungs-modus.ts` |
+| Breaking/I-Spy (Branch `claude/dauer-breaking-ispy-01-12`): fertig, aber 7 Konflikte mit main (TDM-`neu2`) auflösen, App-Aufnahme Breaking und korrigierte I-Spy-Tafel | Arena, Spieldauer | offen | Branch |
+| Hockey kürzer (Branch `claude/hockey-kuerzer-01-12`): Pp, Fingerabdruck, Anker, Abnahme-JSON für den letzten Stand nachziehen, App-Abnahme | Arena, Spieldauer | offen | Branch, `docs/design/hockey-kuerzer-01-12.md` Abschnitt 8 |
+| Mini-DM (Branch `claude/dauer-minidm-01-12`): Zwischenstand, Tests/Messung/Anker/App fehlen | Arena, Spieldauer | offen | Branch |
+| Ausrüstung: Gegenstände wirken heute nirgends (nur Phase 1a „Besitz“, `wirkung` immer „keine“), Teile ohne Zweck, kein Crafting/Ausrüsten. Phase 2 (Ausrüsten + Wirkung als On-top-Effekt) direkt nach dem Ruhm-Rework (Chris 02.12.: ja) | Ausrüstung | offen, nach Ruhm-Regel 2 | Konzept 02.12. |
+| Ausrüstung-Bugs: Holz-Gutschein prüft `rank === 1` (Liga-Tagesbester statt Duellsieg), Platzierungs-Gold wertet beide Ligen gemischt, KI öffnet bei 10 Ruhm immer Holz und kommt nie an Eisen/Gold | Ausrüstung | offen (im Rework mit beheben) | `lib/ausruestung/ausruestung-ruhm.ts`, `ausruestung-ki.ts` |
+| Ausrüstung › Verlauf zeigt rohe IDs („Spieltag matchday-20: +2 Ruhm“) und passt nicht zur Überschrift („Spieltag 9“) – Spieltag-Nummer und Text aus derselben Quelle | Ausrüstung | offen | Chris 02.12., Screenshot; `app/foundation/ausruestung/AusruestungModern.tsx` |
+| **Ruhm/Truhen-Rework (Konzept zuerst, Mockup + Erklärung, dann Chris entscheidet):** Ruhm hängt heute an Duellpunkten, schwache Teams kommen nie an Truhen (Death Peaches nach halber Saison 18 Ruhm, Eisen kostet 20, Gold 45; Holz nur über den ersten Disziplinsieg), Crafting kaum nutzbar, manche Truhen gar nicht erreichbar. Ideen Chris: Truhen an Awards binden, über Sponsoren, kaufbar. Brainstorm PM: siehe Antwort 02.12. (Grundertrag je Spieltag, Leistung über Erwartung, Underdog-Bonus, Mitleidszähler, Saison-Aufgaben, Award-/Medaillen-Truhen, Sach-Sponsor, Kauf aus dem Investitionstopf, Holz→Eisen-Crafting) | Ausrüstung, Balance | Konzept fertig 02.12. (`docs/design/ruhm-truhen-rework-konzept-02-12.md`, Modell „Ruhm-Regel 2“), Chris hat am 02.12. entschieden (Abschnitt „Entscheidungen“ im Konzept: ab nächstem Spieltag, Kauf nur mit Ruhm, Episches ja, Phase 2 direkt danach, Antritt 3); Samstag: Mockup, dann Bau | Chris 02.12. |
+
+### Abarbeitungsplan (PM, 02.12., nach Wichtigkeit × Wirkung)
+
+Nummern = Punkte aus „Verbesserungen (Audit 02.12.)“ und „PM-Nachmessung“ unten. Punkt 27 (Probe-Server) ist verworfen
+(Chris 02.12.). Innerhalb einer Stufe von oben nach unten; eine Stufe beginnt erst, wenn die vorige erledigt oder bewusst
+geparkt ist. Jeder Punkt = eigene PR, Abnahme wie in CLAUDE.md (Fingerabdruck, Tests, Sichtprüfung am Spielstand).
+
+**Stufe 1 – Effizienz beim Coden: TOP-PRIO (Chris, 02.12.: „als allererstes die Sachen, die unsere Effizienz steigern, damit du weniger
+Kontext lesen und verarbeiten musst … wenn immer die gleichen Schritte nochmal neu gemacht werden müssen“).** Alles andere wartet, bis
+diese Stufe durch ist. Maßstab je Punkt: weniger Kontext je Auftrag, weniger wiederholte Handgriffe, kürzere Wartezeit.
+1. Backlog-Branch `claude/backlog-samstag-05-12` als PR mergen (enthält die CLAUDE.md-Regel „Sichtprüfung am aktuellen Spielstand“).
+2. **#2 + #4** CLAUDE.md nach Kategorien aufteilen (Kern oben, Fachregeln in Unterordner-CLAUDE.md, Verlauf/Veraltetes nach
+   `docs/CLAUDE-ALT.md`, nie automatisch geladen), Fingerabdruck als Soll-Datei. Vorher/Nachher-Größe festhalten.
+3. **#1** `docs/` aus dem Server-Image (Einzeiler).
+4. **#21** Lint-Regeln für prüfbare CLAUDE.md-Regeln – was eine Maschine prüft, muss nicht mehr jeder Agent lesen.
+5. **#7** Vorlage/Generator für Regel-Stempel (Resolver, Env, Build-Args, Umschlag, Tests in einem Schritt statt 10 Handgriffen).
+6. **#8 + #19** CI verkürzen (nur betroffene Tests, Spiel-Smoke nur bei Arena-Änderung) und toten Code/alte Seiten mit ihren Tests entfernen.
+7. **#12** Arena-Engine aufteilen (Kern/UI + je Disziplin ein Modul, bytegleich zusammengesetzt) – ein Arena-Auftrag liest dann nur
+   noch sein Modul statt 80.000 Zeilen. Probeschnitt zuerst, Opus-Review.
+8. **#24** Messcache je Disziplin (rho/Pp/Fingerabdruck nur neu, wenn sich der Abschnitt geändert hat).
+
+Danach, weiter klein: **#22** Server-Alarm.
+
+**Stufe 2 – Fehler, die Chris sieht (Qualität vor seinem Testlauf)**
+9. **#6** Plus/Minus- und Zahl-Baustein (behebt die ungefärbten Differenzen an der Wurzel).
+10. Sichtprüfung aller neuen Seiten am aktuellen Spielstand + Fixes aus der Tabelle oben (Team › Verträge/Kader, Ausrüstung-Verlauf, TDM-Text).
+11. **#3** Seiten-Wächter als Skript, gleich aus der Sichtprüfung heraus gebaut (Scroll, Überlauf, Farben, rohe IDs) – danach in CI.
+12. Arena-Seite scrollt (1947 px bei 1080).
+13. Arena-Spieldauer abschließen: Breaking/I-Spy → Hockey → Mini-DM (je Review + App-Bildfolge).
+
+**Stufe 3 – Spielinhalt (Chris' Entscheidungen 02.12.)**
+14. Ruhm-Regel 2: Mockup + Erklärung → Chris → Bau (inkl. Ausrüstung-Bugs).
+15. Ausrüstung Phase 2 (Ausrüsten + Wirkung als On-top-Effekt).
+
+**Stufe 4 – Tempo der App und der Entwicklung (mittel)**
+16. **#18** Paketgrößen messen → **#17** Spielerdaten aus dem Browser-Paket → **#5** Icons verkleinern.
+17. **#23** Fehlerprotokoll der App nach `bug-reports`.
+18. **#26** Aufräumregel Sicherungen/alte Spielstände.
+19. **#28** Abhängigkeiten wöchentlich (Renovate/Dependabot).
+
+**Stufe 5 – große Umbauten (je PR-Serie, Opus-Review, Fingerabdruck als Abnahme)**
+20. **#16** Spielstand-Blob zerlegen (bis 17 MB je Schreibvorgang; #15 geht darin auf).
+21. **#25** Spieltag-Auflösung parallel (erst messen, ob es nötig ist).
+
+**Stufe 6 – nach Gelegenheit, immer beim ohnehin anstehenden Seitenumbau**
+- **#9** Navigation, **#10** Rückfragen im neuen Stil, **#14** Tabellen über `BcTable`, **#11** `globals.css` entrümpeln, **#13** Shell entlasten.
+- Restliche alte Seiten (Merkliste, Lexikon, Changelog, Login), Altlasten (Tabelle unten).
+- **#20** alte Szenen und PixelLab-Liste – sobald Chris den Account wieder aktiviert (Erinnerung Samstag).
+
+Realistisch für Samstag: Stufe 1 (Punkte 1–6 sicher, Engine-Aufteilung und Messcache begonnen), danach Stufe 2 so weit es reicht.
+
+### Altlasten vom letzten Mal
+
+| Punkt | Bereich | Stand | Quelle |
+|---|---|---|---|
+| Fremde Kasse serverseitig im Scouting-Nebel vergröbern (heute nur in der Anzeige) | Nebel, Sicherheit | offen | Liste 29.11. |
+| Concurrency-Kommentar in `.github/workflows/oly-image.yml` nachziehen | CI | offen | Liste 29.11. |
+| Takeshi-/Zeitfahren-Format für Nicht-Battle-Spielstände ableiten | Arena-Formate | offen | Liste 29.11. |
+| `FoundationMarketSellShellHost.tsx` entfernen (durch Verkaufstisch ersetzt) | Aufräumen | offen | Liste 29.11. |
+| Verkaufs-Einschätzung noch im alten Stil | Transfermarkt | offen | Liste 29.11. |
+| Verhandlungstisch: Lücken gegenüber dem Mockup | Transfermarkt | offen | Liste 29.11. |
+| Hockey-Rollen „bringt/kostet“ aus dem Mockup fehlt | Einsatzliste | offen | Liste 29.11. |
+| Shootout-HUD: Lücken gegenüber dem Mockup | Arena-HUD | offen | Liste 29.11. |
+| PP-Referenzen nach der ersten vollen Saison aus echten Spielständen neu ziehen (Climbing-Route, Takeshi weit, Spielzeit, Dauer, TDM-Serie) | Wertung | offen, nach Saisonende | Bau-Dokumente 30.11./01.12. |
+| Porträt „Lakshmi Ekelemann“ fehlt (404) | Bilder | offen | Liste 29.11. |
+| Takeshi Pp ~22 (Optimum < 15 nur mit neuem Rezept: `fallenKoennen`, Technik-Anteil) | Arena, Matrix-Treue | offen | `docs/design/takeshi-langer-kurs-30-11.md` |
+| TDM: extreme Kantersiege bleiben auch mit 5 Gefechten kurz (~80 s Uhr) | Arena, Spieldauer | offen | `docs/design/dauer-tdm-minidm-01-12.md` |
+
+### PixelLab (wartet auf Chris: Account wieder aktivieren)
+
+Requisiten/Kulissen, keine neuen Charaktere oder Animationen:
+
+| Wofür | Was | Quelle |
+|---|---|---|
+| Climbing, Gebiete 2 und 3 | eigenes Gelände für Eisfall und Halle (heute Canyon-Aufbau auf anderer Wand), Sprites für Seilbrücke und Abseilstelle | `docs/design/climbing-lange-route-30-11.md` |
+| Takeshi, Burghof | Brunnen, Galerie, Fackeln, echtes Doppelflügel-Tor, Hof-Boden | `docs/design/takeshi-langer-kurs-30-11.md` |
+| I-Spy, zweite Halle | prüfen, ob die vorhandenen Hallen reichen oder eine eigene zweite Halle nötig ist | `docs/design/dauer-breaking-ispy-01-12.md` (Branch) |
+| Breaking, Runde 2 | optional: Eskalations-Requisiten für den zweiten Kampf | Branch Breaking/I-Spy |
+
+## Verbesserungen (Audit 02.12.)
+
+Volle Liste mit Belegen, Aufwand, Risiko und erstem Schritt: `docs/design/verbesserungen-audit-02-12.md`. Empfohlene Reihenfolge:
+1 → 2+4 → 3, danach nach Gelegenheit. Kein Punkt ändert die Wertung; 12 (Engine schneiden) nur bytegleich (Fingerabdruck unverändert).
+
+| Punkt | Bereich | Aufwand | Stand |
+|---|---|---|---|
+| 1. `docs/` (1,8 GB, ~4.000 Abnahme-Bilder) aus dem Server-Image: `.dockerignore` schließt `docs` nicht aus, `COPY . .` nimmt alles mit (nachgeprüft 02.12.) | Deploy, Platte | S | offen |
+| 2. CLAUDE.md kürzen (108 KB, 29 % Fingerabdruck-Verlauf), Details in Doku/Unterordner-CLAUDE.md | Kosten je Auftrag | S | offen |
+| 3. Seiten-Wächter: ein Skript über alle Ansichten am Spielstand-Abbild (Scroll, abgeschnittener Text, ungefärbtes Plus/Minus, rohe IDs) | Qualitätssicherung | M | offen |
+| 4. Fingerabdruck als Soll-Datei je Disziplin statt Prosa in CLAUDE.md | Konflikte | S | offen |
+| 5. Disziplin-/Klassen-/Rassen-Icons verkleinern (82 PNGs, 69 MB, bis 1382 px) | Ladezeit | S | offen |
+| 6. Plus/Minus und Zahlen aus einem Baustein | UX | S | offen |
+| 7. Vorlage für Regel-Stempel (30 Stempel, 24 Build-Args je dreifach) | Entwicklungstempo | M | offen |
+| 8. CI: nur betroffene Tests, Spiel-Smoke (~16 min) entlasten | Entwicklungstempo | M | offen |
+| 9. Navigation: einheitliche Namen, Testwerkzeuge raus | UX | S | offen |
+| 10. Rückfragen im neuen Stil statt 23 Browser-Dialogen | UX | M | offen |
+| 11. `globals.css` (1,7 MB, auf jeder Seite) entrümpeln, ~900 tote `.nl-`-Klassen | Ladezeit | M | offen |
+| 12. Arena-Engine (80.000 Zeilen) in Abschnitte schneiden, bytegleich zusammensetzen | Konflikte | L | offen |
+| 13. Shell entlasten: neue Seiten holen ihre Daten selbst (eine Funktion mit 12.700 Zeilen) | Konflikte, Tempo | L | offen |
+| 14. Tabellen über `BcTable` (Regel „alle sortierbar“) | UX | M | offen |
+| 15. Spielstand schlank halten | Serverlast | S | offen |
+
+### PM-Nachmessung 02.12. (zusätzlich zum Audit)
+
+| Punkt | Beleg | Aufwand | Stand |
+|---|---|---|---|
+| 16. **Spielstand-Blob zerlegen:** `season_states.payload_json` ist je Spielstand **ein** JSON von bis zu **17 MB** und wird bei jedem Schreiben komplett neu geschrieben (`lib/persistence/save-repository.ts:1864`, `replaceSingleton`). Größte Teile: `persistedSeasonDerivations` 3,5–5,8 MB (abgeleitet, prüfen ob nachrechenbar/Cache statt Speicher), `seasonSnapshots` 2,9–6,2 MB (Historie → eigene Tabelle je Saison, nur bei Bedarf laden), `injuryEvents` 1,5–2,4 MB, `playerDisciplinePerformances` bis 1,7 MB. Nutzen: jeder Klick/Spieltag schneller, kleineres Abbild, weniger RAM. Prüfen, ob der Browser den ganzen Blob bekommt. Erweitert Audit-Punkt 15. | Abbild 02.12., 6 Spielstände, `season_states` 69,6 MB | M–L | offen |
+| 17. **Spielerdaten im Browser-Paket:** `lib/data/mediaAssets.ts` wird von **44** Client-Komponenten importiert und zieht `oly-player-attributes.json` (1,9 MB, über `playerAttributeSheetData.ts`) und `player-portrait-map.json` (0,4 MB) mit ins Browser-Paket. Porträt-Pfad-Funktion in ein kleines eigenes Modul ohne Attribut-Tabelle schneiden. | `lib/data/mediaAssets.ts:1-7` | S–M | offen (mit 18 nachmessen) |
+| 18. **Einmal messen, was jede Seite lädt:** `@next/bundle-analyzer` einbauen und je Seite die Paketgröße festhalten (Grundlage für 11, 17, Engine). | – | S | offen |
+| 19. **Toter Code finden:** `knip` (oder `ts-prune`) über `app/ lib/ components/` laufen lassen; alte Seiten (`*-v2`, `*NewLook`, `LegacyLineupLabClient` 6.648 Zeilen, `ai-needs-picks-compare-service` 9.822 Zeilen) sind noch verdrahtet und haben viele Tests. Nach jedem Seiten-Umbau die alte Fassung samt ihrer Tests entfernen – senkt auch die CI-Zeit (1.376 Testdateien). | Zählung 02.12. | S (Werkzeug), dann Wellen | offen |
+| 20. **Alte Szenen-HTMLs** `public/szenen/` (87 MB) noch von `DisciplinePixelScene.tsx`/`discipline-scenes.ts` genutzt – fallen mit der PixelLab-Umstellung weg, dann löschen. | `du public/szenen` | S | wartet auf PixelLab |
+| 21. **Regeln als Lint-Regeln statt Prosa:** CLAUDE.md-Regeln, die sich prüfen lassen, in `eslint.config.mjs` gießen (z. B. `process.env.OLY_*` nur in `lib/resolve/*` – heute lesen **86** Dateien in `app/`/`lib/` direkt; kein `teams[0]`/`"user_local"`/`=== "online_4v4"` (Mehrspieler); keine eigene Schrift/Farbe außerhalb der Tokens; kein `window.confirm`). Fehler fallen beim Schreiben auf, CLAUDE.md wird kürzer. | `git grep process.env.OLY_` | S–M | offen |
+| 22. **Alarm, wenn der Server hängt:** Deploy blieb schon mehrfach tagelang stehen (Platte voll, Build-OOM, ff-only), Spiegel standen 5 Tage – gemerkt hat es keiner. Ein Cron auf dem Server prüft Deploy-Stand (Commit = `main`?), Healthcheck, Spiegel-Alter, Plattenplatz und schickt bei Fehler eine Push-Nachricht (z. B. ntfy) bzw. legt eine Meldung in `bug-reports`. | CLAUDE.md Abschnitte Deploy/Spiegel | S | offen |
+| 23. **Fehler-Protokoll aus der App:** kein Fehler-Monitoring (kein Sentry o. ä.). Unerwartete Server- und Browserfehler automatisch als Meldung in `bug-reports` (gleiche Mechanik wie die Flagge), mit Seite und Spielstand – Agenten sehen Fehler, die Chris nie meldet. | `package.json` | S–M | offen |
+| 24. **Messergebnisse zwischenspeichern:** rho-/Pp-/Fingerabdruck-Messungen laufen bei jedem Auftrag neu (Minuten bis Stunden). Ergebnis je Disziplin unter dem Hash von Engine-Abschnitt + Kader ablegen und nur neu messen, wenn sich der Hash ändert – passt zur Engine-Aufteilung (12). | – | M | offen |
+| 25. **Spieltag-Auflösung parallel:** Die Disziplinen eines Spieltags laufen im Node-Motor; unter Last war `OLY_ARENA_NODE_TIMEOUT_MS=400000` nötig. Prüfen, ob sie nacheinander laufen, und auf mehrere Worker verteilen. | Auflösung messen | M | offen (erst messen) |
+| 26. **Alte Spielstände und Sicherungen aufräumen:** Abbild 240 MB bei 6 Spielständen; `/root/oly-save-sicherungen/` wächst ohne Grenze. Aufbewahrungsregel (z. B. letzte 10 Sicherungen + je Saisonende eine) und Archiv-Knopf für alte Spielstände. | Abbild 02.12. | S | offen |
+| 27. **Probe-Server vor dem Live-Deploy:** Jeder Merge geht sofort live. Ein zweiter Container (`oly-probe`) auf dem Server baut `main` zuerst gegen eine Kopie des Spielstands und fährt einen kurzen Spieltag-Smoke; erst grün → live. Fängt Fehler ab, die nur mit echtem Spielstand auftreten. RAM des Servers vorher prüfen. | – | M | verworfen (Chris 02.12.) |
+| 28. **Abhängigkeiten aktuell halten:** Renovate/Dependabot für Sicherheits-Updates (Next 16, React 19, Vitest 4), gebündelt einmal je Woche, damit kein großer Versionssprung auf einmal anfällt. | `package.json` | S | offen |

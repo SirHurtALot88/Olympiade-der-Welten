@@ -1,0 +1,130 @@
+import type { PrismaClient } from "@prisma/client";
+import { loadEbayPromo } from "../orders/ebayPromo";
+import type { EbayPromo } from "../orders/rating";
+import { DEFAULT_ADJUSTMENTS, DEFAULT_SETTINGS, MID_FALL, NOV_VORLAEUFIG, SEED_EUER } from "./defaults";
+
+const TELEFON = DEFAULT_ADJUSTMENTS.find((a) => a.tag === "telefon")!;
+import { FACTOR_MAX, FACTOR_MIN, POSTEN, flatFactors, type Adjustment, type BudgetYear, type EuerMonat, type Factors, type Settings } from "./model";
+
+export const SZENARIO = "Basis";
+
+/**
+ * Aktionsmonate 2027 aus dem Aktionsende in den Einstellungen (Bestellungen), damit der Forecast nicht mit einem eigenen Wert danebenliegt
+ * (Review F2). null = kein Enddatum bekannt (dann gilt der Regler im Forecast), 0 = Aktion aus oder vor 2027 beendet.
+ */
+export function aktionMonate2027(promo: EbayPromo | null): number | null {
+  if (promo === null) return 0;
+  if (!promo.until) return null;
+  const [y, m] = promo.until.split("-").map(Number);
+  if (y < 2027) return 0;
+  if (y > 2027) return 12;
+  return m;
+}
+
+export interface ForecastData {
+  euer: (EuerMonat & { notiz: string | null })[];
+  settings: Settings;
+  adjustments: Adjustment[];
+  budget: BudgetYear | null;
+  /** Aktionsmonate 2027 aus den Einstellungen (Aktionsende), null = Regler gilt. */
+  aktionMAusEinstellung: number | null;
+  /** Gewichtung der Monate 2027 und 2028 (1 = unverändert). */
+  faktoren: Factors;
+}
+
+/** Spielt fehlende EÜR-Monate aus den Startdaten ein. Vorhandene Monate (auch von Hand geänderte) bleiben unangetastet. */
+export async function seedEuer(prisma: PrismaClient): Promise<void> {
+  const have = await prisma.euerMonat.findMany({ select: { jahr: true, monat: true } });
+  const key = new Set(have.map((h) => `${h.jahr}-${h.monat}`));
+  const fresh = SEED_EUER.filter((e) => !key.has(`${e.jahr}-${e.monat}`));
+  if (fresh.length) await prisma.euerMonat.createMany({ data: fresh });
+  await korrigiereNovember(prisma);
+  await stelleMidFallEin(prisma);
+}
+
+/**
+ * Einmalig: ein noch unveränderter vorläufiger November 2026 bekommt die echten Zahlen aus Lexoffice. Die nachgebuchten Rechnungen sind darin
+ * schon enthalten, deshalb wird die Dezember-Anpassung "Nachbuchung" im gespeicherten Szenario ausgeschaltet und die Telefon-Anpassung ergänzt. Danach greift die Bedingung nicht mehr.
+ */
+export async function korrigiereNovember(prisma: PrismaClient): Promise<void> {
+  const nov = SEED_EUER.find((e) => e.jahr === 2026 && e.monat === 10);
+  if (!nov) return;
+  const cur = await prisma.euerMonat.findFirst({ where: { jahr: 2026, monat: 10 } });
+  if (!cur || cur.status !== "vorlaeufig" || cur.umsatz !== NOV_VORLAEUFIG.umsatz || cur.gebuehren !== NOV_VORLAEUFIG.gebuehren) return;
+  await prisma.euerMonat.update({ where: { id: cur.id }, data: { umsatz: nov.umsatz, gebuehren: nov.gebuehren } });
+  const sz = await prisma.forecastSzenario.findUnique({ where: { name: SZENARIO } });
+  const adj = cleanAdjustments(parse<unknown>(sz?.adjustments, null));
+  if (sz && adj) {
+    // Gleichzeitig einmalig: Telefon ab April 2027 günstiger (Chris, 02.12.), falls noch nicht im gespeicherten Szenario.
+    const neu = adj.map((a) => (a.tag === "nach" && a.on ? { ...a, on: false } : a));
+    if (!neu.some((a) => a.tag === "telefon")) neu.push({ ...TELEFON });
+    await prisma.forecastSzenario.update({ where: { name: SZENARIO }, data: { adjustments: JSON.stringify(neu) } });
+  }
+}
+
+function parse<T>(raw: string | null | undefined, fallback: T): T {
+  if (!raw) return fallback;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+/** Stellschrauben aus der Datenbank, fehlende oder ungültige Werte fallen auf die Vorgaben zurück. */
+export function cleanSettings(raw: unknown): Settings {
+  const out = { ...DEFAULT_SETTINGS } as Record<string, number>;
+  if (raw && typeof raw === "object") for (const k of Object.keys(DEFAULT_SETTINGS)) if (isNum((raw as Record<string, unknown>)[k])) out[k] = (raw as Record<string, number>)[k];
+  return out as unknown as Settings;
+}
+
+export function cleanAdjustments(raw: unknown): Adjustment[] | null {
+  if (!Array.isArray(raw) || raw.length > 200) return null;
+  const out: Adjustment[] = [];
+  for (const a of raw as Record<string, unknown>[]) {
+    if (!a || typeof a !== "object") return null;
+    const month = (v: unknown) => typeof v === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
+    if (typeof a.on !== "boolean" || !POSTEN.includes(a.t as never) || (a.mode !== "abs" && a.mode !== "pct") || !isNum(a.v) || !month(a.from) || !month(a.to)) return null;
+    out.push({ on: a.on, t: a.t as Adjustment["t"], mode: a.mode, v: a.v, from: a.from as string, to: a.to as string, note: typeof a.note === "string" ? a.note.slice(0, 200) : "", ...(typeof a.tag === "string" && a.tag.length <= 20 ? { tag: a.tag } : {}) });
+  }
+  return out;
+}
+
+/** Monatsfaktoren prüfen: je Jahr genau zwölf Zahlen im erlaubten Bereich, sonst null (ungültig). */
+export function cleanFactors(raw: unknown): Factors | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const ok = (a: unknown): a is number[] => Array.isArray(a) && a.length === 12 && a.every((x) => isNum(x) && x >= FACTOR_MIN && x <= FACTOR_MAX);
+  if (!ok(r["2027"]) || !ok(r["2028"])) return null;
+  return { 2027: r["2027"].map((x) => Math.round(x * 1000) / 1000), 2028: r["2028"].map((x) => Math.round(x * 1000) / 1000) };
+}
+
+export async function loadForecast(prisma: PrismaClient): Promise<ForecastData> {
+  await seedEuer(prisma);
+  const [euer, sz] = await Promise.all([prisma.euerMonat.findMany({ orderBy: [{ jahr: "asc" }, { monat: "asc" }] }), prisma.forecastSzenario.findUnique({ where: { name: SZENARIO } })]);
+  const settingsRaw = parse<Record<string, unknown> | null>(sz?.settings, null);
+  const aktionMAusEinstellung = aktionMonate2027(await loadEbayPromo(prisma));
+  const settings = cleanSettings(parse<unknown>(sz?.settings, null));
+  if (aktionMAusEinstellung !== null) settings.aktionM = aktionMAusEinstellung;
+  return {
+    aktionMAusEinstellung,
+    faktoren: cleanFactors(settingsRaw?.faktoren) ?? flatFactors(),
+    euer: euer.map((e) => ({ jahr: e.jahr, monat: e.monat, umsatz: e.umsatz, wareneinkauf: e.wareneinkauf, gebuehren: e.gebuehren, betriebskosten: e.betriebskosten, status: e.status, notiz: e.notiz })),
+    settings,
+    adjustments: cleanAdjustments(parse<unknown>(sz?.adjustments, null)) ?? DEFAULT_ADJUSTMENTS,
+    budget: parse<BudgetYear | null>(sz?.budget, null),
+  };
+}
+
+/**
+ * Einmalig: stellt den Mid-Fall ein (Chris, 02.12.), aber nur, solange das gespeicherte Szenario noch die alten 2027er Quoten trägt
+ * (Wareneinkauf 36 %, Gebühren 34 %). Von Hand angepasste Quoten bleiben unberührt; Monatsfaktoren und der Rest des Szenarios bleiben erhalten.
+ */
+export async function stelleMidFallEin(prisma: PrismaClient): Promise<void> {
+  const sz = await prisma.forecastSzenario.findUnique({ where: { name: SZENARIO } });
+  const raw = parse<Record<string, unknown> | null>(sz?.settings, null);
+  if (!sz || !raw || raw.qWE27 !== 36 || raw.qZ27 !== 34) return;
+  await prisma.forecastSzenario.update({ where: { name: SZENARIO }, data: { settings: JSON.stringify({ ...raw, ...MID_FALL }) } });
+}

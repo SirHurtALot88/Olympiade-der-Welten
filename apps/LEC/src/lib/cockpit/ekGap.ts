@@ -1,4 +1,4 @@
-import { hasNoEkData, type ArticleAggregate } from "../dashboard/viewModel";
+import { hasNoEkData, isNeverBought, type ArticleAggregate } from "../dashboard/viewModel";
 
 /**
  * EK-Luecke (COCKPIT_V2_KONZEPT §4 Modul 5): aktive Artikel ohne jeden EK-Anhaltspunkt
@@ -10,6 +10,8 @@ import { hasNoEkData, type ArticleAggregate } from "../dashboard/viewModel";
 export interface EkGap {
   /** Aktive Artikel ohne EK. */
   missingActive: number;
+  /** Aktive Artikel, die noch nie eingekauft wurden (kein EK, nie verkauft, kein Bestand): keine Luecke, es gibt keine Werte. */
+  neverBoughtActive: number;
   /** Aktive Artikel insgesamt. */
   activeTotal: number;
   /** Anteil der aktiven Artikel ohne EK (0..1). */
@@ -25,6 +27,7 @@ export interface EkGap {
 export function computeEkGap(articles: ArticleAggregate[]): EkGap {
   let activeTotal = 0;
   let missingActive = 0;
+  let neverBoughtActive = 0;
   let revenue90Missing = 0;
   let revenue90Total = 0;
   let missingActiveWithSales90 = 0;
@@ -33,7 +36,9 @@ export function computeEkGap(articles: ArticleAggregate[]): EkGap {
     revenue90Total += r90;
     if (!a.active) continue;
     activeTotal++;
-    if (hasNoEkData(a)) {
+    if (isNeverBought(a)) {
+      neverBoughtActive++;
+    } else if (hasNoEkData(a)) {
       missingActive++;
       revenue90Missing += r90;
       if ((a.windows["90"]?.qty ?? 0) > 0) missingActiveWithSales90++;
@@ -41,6 +46,7 @@ export function computeEkGap(articles: ArticleAggregate[]): EkGap {
   }
   return {
     missingActive,
+    neverBoughtActive,
     activeTotal,
     shareOfActive: activeTotal > 0 ? missingActive / activeTotal : 0,
     revenue90Missing,

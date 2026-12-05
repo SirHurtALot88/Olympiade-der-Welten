@@ -153,7 +153,7 @@ export function baueRegelstand(gebaut: GameState): Regelstand {
     gruppen.push({
       titel: "Dauer",
       punkte: [
-        dauerRegelFuer(g) === "neu" ? "Spieldauer nach Kadergröße" : "Spieldauer wie bisher",
+        dauerRegelFuer(g) !== "alt" ? "Spieldauer nach Kadergröße" : "Spieldauer wie bisher",
         spielzeitRegelFuer(g) === "kurz" ? `Kurze Spielzeit in ${SPIELZEIT_DISZIPLINEN.length} Disziplinen` : "Spielzeit wie bisher",
         varianten.aktiv ? `Format-Varianten in ${varianten.disziplinen} Disziplinen` : "ohne Format-Varianten",
       ],
