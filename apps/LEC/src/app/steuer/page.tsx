@@ -11,7 +11,7 @@ import { dueDay, EU_THRESHOLD, nextQuarter, parseQuarter, prevQuarter, projectQu
 import { loadForecast } from "@/lib/forecast/store";
 import { buildModel } from "@/lib/forecast/model";
 import { ustLiquiditaet, zahlplanAb } from "@/lib/tax/zahlung";
-import { currentQuarter, euYearGross, loadBelegquote, loadFiled, loadQuarterTax } from "@/lib/tax/load";
+import { currentQuarter, euYearGross, loadBelegquote, loadDifferenzJahr, loadFiled, loadQuarterTax } from "@/lib/tax/load";
 import { annahmeHinweis, BELEGQUOTE, euroProPunkt } from "@/lib/tax/belegquote";
 
 export const dynamic = "force-dynamic";
@@ -44,6 +44,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const plan = liq ? zahlplanAb(today, liq, regel, 4) : [];
   const rowsOfYear = model ? model.rows[id.year as 2026 | 2027 | 2028] : undefined;
   const monthU = rowsOfYear ? rowsOfYear.slice((id.q - 1) * 3, id.q * 3).map((r) => r.U) : [];
+  // Schattenrechnung Differenzbesteuerung (nur Anzeige): Wareneinkauf aus dem Forecast ersetzt Monate ohne EÜR-Eintrag.
+  const forecastWare = rowsOfYear ? rowsOfYear.map((r) => r.WE) : [];
+  const diff = await loadDifferenzJahr(prisma, id.year, forecastWare, fc?.settings.vstWE ?? 50, (qt) => {
+    const mu = rowsOfYear ? rowsOfYear.slice((qt.id.q - 1) * 3, qt.id.q * 3).map((r) => r.U) : [];
+    return (projectQuarterMuster(qt, today, mu) ?? projectQuarter(qt, today))?.factor ?? 1;
+  });
   const key = quarterKey(id);
   const due = dueDay(id, regel.dfv);
   const linear = projectQuarter(t, today);
@@ -182,6 +188,37 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               </tbody>
             </table></div>
           )}
+        </section>
+
+        <section className="bst-card">
+          <h3>Vergleich: Differenzbesteuerung (nur Rechnung, nicht gebucht) {id.year}</h3>
+          {diff.mitDaten === 0 ? <p className="bst-sub">Für {id.year} liegen noch keine Umsätze oder Wareneinkäufe vor.</p> : (
+            <div className="tax-scroll"><table className="tax-table">
+              <thead><tr><th>Quartal</th><th className="num">Echte Zahllast{id.year < 2027 ? " (Probelauf)" : ""}</th><th className="num">Mit Differenzbesteuerung (Schätzung)</th><th className="num">Unterschied</th><th className="num">Belegquote</th></tr></thead>
+              <tbody>
+                {diff.quartale.filter((d) => d.hatDaten).map((d) => (
+                  <tr key={quarterKey(d.id)}>
+                    <td>{quarterLabel(d.id)}{d.faktor !== 1 ? " (hochgerechnet)" : ""}</td>
+                    <td className="num">{eur(d.echtHoch)}</td>
+                    <td className="num">{eur(d.schattenHoch)}</td>
+                    <td className={`num${d.schattenHoch - d.echtHoch < 0 ? " neg" : ""}`}>{d.schattenHoch - d.echtHoch > 0 ? "+" : ""}{eur(Math.round((d.schattenHoch - d.echtHoch) * 100) / 100)}</td>
+                    <td className="num" title={d.qQuelle === "belege" ? "Händler- und Display-Belege gegen den Wareneinkauf der EÜR" : "Annahme aus dem Forecast, es liegen noch keine Wareneinkäufe der EÜR vor"}>{Math.round(d.schatten.q * 100)} %{d.qQuelle === "annahme" ? " (Annahme)" : ""}</td>
+                  </tr>
+                ))}
+                <tr>
+                  <td><b>Summe {id.year}</b></td>
+                  <td className="num"><b>{eur(diff.echtSumme)}</b></td>
+                  <td className="num"><b>{eur(diff.schattenSumme)}</b></td>
+                  <td className={`num${diff.unterschied < 0 ? " neg" : ""}`}><b>{diff.unterschied > 0 ? "+" : ""}{eur(diff.unterschied)}</b></td>
+                  <td />
+                </tr>
+              </tbody>
+            </table></div>
+          )}
+          <p className="bst-foot">
+            Schätzung: Was die Zahllast mit Differenzbesteuerung (§ 25a UStG, Gesamtdifferenz) gewesen wäre. Minus beim Unterschied heißt: günstiger als die Regelbesteuerung. Entscheidung zur Wiedervorlage am 14.06.2027.
+            Annahmen: Ware mit USt-Rechnung (Belegquote) bleibt regulär besteuert, der Rest des Einkaufs (Privat, Kleinunternehmer) wird als Differenz je Quartal gerechnet, negative Differenzen verfallen; die Verkäufe verteilen sich wie der Einkauf; Gebühren und übrige Vorsteuer wie in der echten Rechnung. Fehlen EÜR-Werte, gelten Wareneinkauf und Belegquote aus dem Forecast. Keine Steuerberatung; die Antwort des Finanzamts zu Sammelkarten steht aus.
+          </p>
         </section>
 
         <section className="bst-card">
