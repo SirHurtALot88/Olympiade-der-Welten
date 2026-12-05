@@ -350,6 +350,8 @@ export function hudWertungsMass(
   hockeyModus?: "shootout" | null,
   /** Format-Variante des Spiels (29.11.): "dreier" (Basketball) bzw. "schicht" (Gewichtheben) -> der Satz dieses Formats. */
   formatVariante?: "dreier" | "schicht" | "goalline" | null,
+  /** TDM (05.12.): `false` = Einzelgefecht statt Serie (`tdmSerieFuer`). */
+  tdmSerie?: boolean | null,
 ): HudWertungsMass {
   if (disciplineId === "basketball" && formatVariante === "dreier") {
     return modus === "solo"
@@ -383,7 +385,7 @@ export function hudWertungsMass(
     return { art: "pod", zeichen: "4", marke: "Vierergruppe", satz: "Vier Teams im selben Wettkampf. Gewertet wird die Platzierung in der Gruppe." };
   }
   const m = modus ?? WERTUNGS_MODUS_TABELLE[disciplineId]?.heute ?? null;
-  const anzeige = wertungsModusAnzeige(disciplineId, m, playerCount);
+  const anzeige = wertungsModusAnzeige(disciplineId, m, playerCount, tdmSerie);
   if (!anzeige) return { art: "summe", zeichen: "Σ", marke: "Team-Score", satz: "Es zählt die Summe des Teams." };
   return {
     art: anzeige.modus === "solo" ? "duell" : "summe",

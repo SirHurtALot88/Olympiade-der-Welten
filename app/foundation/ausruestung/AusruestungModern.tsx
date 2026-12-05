@@ -34,6 +34,7 @@ import {
   TRUHEN_ARTEN,
 } from "@/lib/ausruestung/ausruestung-katalog";
 import { leseTeam, freiePlaetze } from "@/lib/ausruestung/ausruestung-lager";
+import { verlaufAnzeige } from "@/lib/ausruestung/ausruestung-verlauf";
 import { ausruestungRegelFuer } from "@/lib/ausruestung/ausruestung-regel";
 import { truhenChancen, truhenStatus } from "@/lib/ausruestung/ausruestung-truhen";
 import type { Affix, Fund, MaterialId, Seltenheit, Teil, TruhenArt } from "@/lib/ausruestung/ausruestung-typen";
@@ -548,12 +549,15 @@ export default function AusruestungModern({ gameState, teamId, onAktion, kannVer
             </div>
             <div className="aus-kb aus-verlauf">
               {team.verlauf.length === 0 ? <div className="aus-leer is-klein">Noch nichts geöffnet.</div> : null}
-              {[...team.verlauf].reverse().map((v, i) => (
-                <div key={i} className="aus-v">
-                  <small>{v.spieltag > 0 ? `Spieltag ${v.spieltag}` : "Vor dem ersten Spieltag"}</small>
-                  {v.text}
-                </div>
-              ))}
+              {[...team.verlauf].reverse().map((v, i) => {
+                const a = verlaufAnzeige(v, gameState.season?.matchdayIds);
+                return (
+                  <div key={i} className="aus-v">
+                    <small>{a.kopf}</small>
+                    {a.text}
+                  </div>
+                );
+              })}
             </div>
           </aside>
         </div>

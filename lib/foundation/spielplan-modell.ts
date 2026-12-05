@@ -41,6 +41,7 @@ import {
   type SpieltagsUebersicht,
 } from "@/lib/foundation/season-matchday-fixtures-overview";
 import { medaillenAktiv } from "@/lib/medaillen/medaillen-regel";
+import { tdmSerieFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
 import { WERTUNGS_MODUS_MARKE, wertungsModusAnzeige, wertungsModusFuer, type WertungsModus } from "@/lib/resolve/wertungs-modus";
 import { getLeagueOf } from "@/lib/season/league-split";
@@ -318,7 +319,7 @@ export function baueSpielplanModell(input: {
       const pod = isViererPodDiscipline(id);
       const aus = erstePaarung?.disziplinen[slot] ?? null;
       const modus: WertungsModus | null = pod ? null : (aus?.wertungsModus ?? wertungsModusFuer(gameState, id, matchdayId));
-      const anzeige = modus ? wertungsModusAnzeige(id, modus, roh?.playerCount ?? null) : null;
+      const anzeige = modus ? wertungsModusAnzeige(id, modus, roh?.playerCount ?? null, tdmSerieFuer(gameState, id, matchdayId)) : null;
       const mut = mutatorKarte.get(id);
       const name = roh?.displayName ?? disz?.name ?? id;
       const format = pod ? null : formatAnzeigeFuer(gameState, id, matchdayId, name);
