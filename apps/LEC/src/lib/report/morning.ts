@@ -173,7 +173,7 @@ export function rennerEntries(articles: RennerArticle[], shown: Record<string, s
 export function testEntries(tests: TestEnde[], today: string): MorningEntry[] {
   return tests
     .filter((t) => (t.status === "laufend" || t.status === "beendet") && t.kind !== "pruefpunkte" && daysBetween(t.endDay, today) === 1)
-    .map((t) => ({ kind: "test" as const, key: `test:${t.id}`, title: t.name, detail: `Test ${t.name} ist fertig – Ergebnis ansehen`, href: `/tests#${t.id}` }));
+    .map((t) => ({ kind: "test" as const, key: `test:${t.id}`, title: t.name, detail: "Test ist fertig – Ergebnis ansehen", href: `/tests#${t.id}` }));
 }
 
 export function buildMorningReport(input: MorningInput, today: string): MorningReport {

@@ -10,7 +10,7 @@ import { loadLastReport, loadMorningSettings } from "@/lib/report/store";
 
 export const dynamic = "force-dynamic";
 
-const KIND_ORDER: EntryKind[] = ["steuer", "kalender", "renner", "markt", "kampagne"];
+const KIND_ORDER: EntryKind[] = ["steuer", "kalender", "renner", "markt", "test", "kampagne"];
 const dmy = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}`;
 
 function Entries({ entries }: { entries: MorningEntry[] }) {
