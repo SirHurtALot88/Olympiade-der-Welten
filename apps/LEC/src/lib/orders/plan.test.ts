@@ -46,7 +46,7 @@ describe("daysFromTo", () => {
   });
 });
 
-describe("Einkaufsbudget (Ampel im Einkaufskorb)", () => {
+describe("Einkaufsbudget (Ampel für den Einkauf)", () => {
   it("frei, knapp, drüber", () => {
     expect(einkaufBudget(50, 100, false)).toMatchObject({ tone: "good", frei: 50 });
     expect(einkaufBudget(100, 100, true)).toMatchObject({ tone: "warn", frei: 0, fromSheet: true });

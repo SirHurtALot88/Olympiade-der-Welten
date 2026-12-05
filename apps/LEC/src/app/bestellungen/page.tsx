@@ -16,7 +16,7 @@ import { dayKey, weekStartKey } from "@/lib/orders/days";
 import { basketStats, monthSeries, todoEntries, topSellersThisWeek } from "@/lib/orders/overview";
 import { fixedCostForDay, fixedCostForRange } from "@/lib/orders/fixkosten";
 import { loadMonthRows } from "@/lib/orders/archive";
-import { loadKorb } from "@/lib/reorder/load";
+import { loadRadar } from "@/lib/reorder/load";
 
 export const dynamic = "force-dynamic";
 
@@ -133,10 +133,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const promo = ctx.promo;
   const now = new Date();
   const sums = periodSums(all, now);
-  const [plan, db2Target, korb, monthRows] = await Promise.all([
+  const [plan, db2Target, radar, monthRows] = await Promise.all([
     loadMonthPlan(prisma, now).catch(() => null),
     loadDb2Target(prisma),
-    loadKorb(prisma, now).catch(() => null),
+    loadRadar(prisma, now).catch(() => null),
     older > 0 ? loadMonthRows(prisma, ctx, since, now) : Promise.resolve([]),
   ]);
   const today = dayKey(now.toISOString());
@@ -155,7 +155,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   // Desktop-Blöcke (ab 1280 px sichtbar): Monatsverlauf, offene Aufgaben, Meistverkauft.
   const series = monthSeries(days, today, (k) => fixedCostForDay(k, cs));
   const planPerDay = plan ? plan.revenue / plan.daysInMonth : null;
-  const todos = todoEntries(orders, today, korb?.positionen.length ?? 0);
+  const todos = todoEntries(orders, today, radar ? radar.jetzt.length + radar.bald.length : 0);
   const basket = basketStats(orders);
   const top = topSellersThisWeek(orders, today);
   return (

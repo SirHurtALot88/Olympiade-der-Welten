@@ -121,7 +121,7 @@ const LABEL: Record<VerdictAnswer, string> = { ja: "Nachbestellen", abwarten: "B
 
 /**
  * Ab diesem Berliner Tag wird nachgekauft, was erst unter der Regelbesteuerung verkauft wird (Lieferzeit und Lagerdauer): das Nachbestell-Urteil rechnet dann
- * mit der Regel 2027, wie Sortiment und Einkaufskorb (`PREISKALKULATION_UST`). Die Rechnung der Bestellung selbst bleibt nach ihrem Bestelldatum.
+ * mit der Regel 2027, wie Sortiment und Einkauf (`PREISKALKULATION_UST`). Die Rechnung der Bestellung selbst bleibt nach ihrem Bestelldatum.
  */
 export const NACHKAUF_REGEL_AB = "2026-12-01";
 
@@ -237,7 +237,7 @@ function names(list: OrderItemView[]): string {
 /** Auf einen Blick: nachbestellen, pruefen oder nichts zu tun. */
 export function todoFor(items: OrderItemView[]): OrderTodo {
   const ja = items.filter((i) => i.verdict?.answer === "ja");
-  if (ja.length > 0) return { kind: "nachbestellen", text: `Einkaufskorb: ${names(ja)}` };
+  if (ja.length > 0) return { kind: "nachbestellen", text: `Einkauf: ${names(ja)}` };
   const unklar = items.filter((i) => i.verdict?.answer === "unklar");
   if (unklar.length > 0) return { kind: "pruefen", text: `EK eintragen: ${names(unklar)}` };
   const nein = items.filter((i) => i.verdict?.answer === "nein");
