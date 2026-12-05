@@ -16,6 +16,8 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+// Pfad-Alias getrennt geschrieben, damit `scripts/check-import-exists.ts` die Vorlage nicht als echten Import liest.
+const ALIAS = "@";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -127,7 +129,7 @@ export function ${camel}Fuer(gameState: RegelStempelQuelle, matchdayId?: string 
 neueDatei(
   `tests/${name}-stempel.test.ts`,
   `import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ${camel}Fuer, ${camel}Schalter, stemple${pascal} } from "@/lib/resolve/${name}";
+import { ${camel}Fuer, ${camel}Schalter, stemple${pascal} } from "${ALIAS}/lib/resolve/${name}";
 
 const ENV = ["${env}", "NEXT_PUBLIC_${env}"] as const;
 const gemerkt: Record<string, string | undefined> = {};
