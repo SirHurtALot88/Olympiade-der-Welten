@@ -24,22 +24,22 @@ export async function runMorningReport(prisma: PrismaClient, now: Date = new Dat
   if (!d.due) return { ran: false, entries: 0, pushed: false };
   const { input, today, state } = await loadMorningInput(prisma, now, { useState: true });
 
-  // Zuerst den Tag merken (kein Doppelversand), dann senden.
+  // Zuerst den Tag merken (kein Doppelversand), dann rechnen, Merker und Sperren schreiben, erst danach senden:
+  // scheitert der Versand, ist trotzdem nichts doppelt am nächsten Tag.
   await saveMorningState(prisma, { ...state, lastRunDay: today });
   const report = buildMorningReport(input, today);
-  const nextState = applyReportToState(state, report, today);
+  await saveMorningState(prisma, applyReportToState(state, report, today));
+  // Marktwert-Sprünge, die jetzt im Bericht stehen: Sperre von 7 Tagen je Artikel (wie bei der Einzelmeldung).
+  const moved = report.entries.filter((e) => e.kind === "markt").map((e) => e.key.slice("markt:".length));
+  if (moved.length > 0) await prisma.article.updateMany({ where: { id: { in: moved } }, data: { priceAlertAt: now } }).catch(() => undefined);
+  await saveLastReport(prisma, { day: today, at: now.toISOString(), summary: report.summary, entries: report.entries, pushed: false });
 
   let pushed = false;
   if (report.entries.length > 0) {
     const res = await sendPushToAll(prisma, { title: "LEC heute", body: report.summary, url: "/heute", tag: "lec-heute" }, send).catch(() => ({ sent: 0, removed: 0, failed: 0 }));
     pushed = res.sent > 0;
+    if (pushed) await saveLastReport(prisma, { day: today, at: now.toISOString(), summary: report.summary, entries: report.entries, pushed }).catch(() => undefined);
   }
-  await saveLastReport(prisma, { day: today, at: now.toISOString(), summary: report.summary, entries: report.entries, pushed });
-  await saveMorningState(prisma, nextState);
-
-  // Marktwert-Sprünge, die jetzt im Bericht standen: Sperre von 7 Tagen je Artikel (wie bei der Einzelmeldung).
-  const moved = report.entries.filter((e) => e.kind === "markt").map((e) => e.key.slice("markt:".length));
-  if (moved.length > 0) await prisma.article.updateMany({ where: { id: { in: moved } }, data: { priceAlertAt: now } });
 
   return { ran: true, entries: report.entries.length, pushed };
 }

@@ -1,11 +1,12 @@
 import type { PrismaClient } from "@prisma/client";
-import { cleanCalendar, cleanSettings, cleanState, DEFAULT_SETTINGS, type CalendarItem, type MorningEntry, type MorningSettings, type MorningState, EMPTY_STATE } from "./morning";
+import { cleanCalendar, cleanDone, cleanSettings, cleanState, DEFAULT_SETTINGS, type CalendarItem, type DoneMap, type EntryKind, type MorningEntry, type MorningSettings, type MorningState, EMPTY_STATE } from "./morning";
 
 /** Alles im Morgenbericht liegt als JSON in `AppSetting` (keine eigene Tabelle). */
 const KEY_SETTINGS = "morningSettings";
 const KEY_STATE = "morningState";
 const KEY_LAST = "morningLastReport";
 const KEY_CALENDAR = "morningCalendar";
+const KEY_DONE = "morningDone";
 
 async function readJson(prisma: PrismaClient, key: string): Promise<unknown> {
   const row = await prisma.appSetting.findUnique({ where: { key } });
@@ -24,7 +25,8 @@ async function writeJson(prisma: PrismaClient, key: string, v: unknown): Promise
 
 export async function loadMorningSettings(prisma: PrismaClient): Promise<MorningSettings> {
   const v = await readJson(prisma, KEY_SETTINGS);
-  return v === undefined ? DEFAULT_SETTINGS : cleanSettings(v);
+  // Kopie: Aufrufer dürfen das Ergebnis ändern, ohne die Voreinstellung im Prozess zu verbiegen.
+  return v === undefined ? { ...DEFAULT_SETTINGS } : cleanSettings(v);
 }
 
 export async function saveMorningSettings(prisma: PrismaClient, s: MorningSettings): Promise<void> {
@@ -33,11 +35,25 @@ export async function saveMorningSettings(prisma: PrismaClient, s: MorningSettin
 
 export async function loadMorningState(prisma: PrismaClient): Promise<MorningState> {
   const v = await readJson(prisma, KEY_STATE);
-  return v === undefined ? EMPTY_STATE : cleanState(v);
+  return v === undefined ? { ...EMPTY_STATE, rennerShown: {}, offen: {} } : cleanState(v);
 }
 
 export async function saveMorningState(prisma: PrismaClient, s: MorningState): Promise<void> {
   await writeJson(prisma, KEY_STATE, s);
+}
+
+/** Abgehakte Einträge (Häkchen auf der Seite „Heute“). */
+export async function loadMorningDone(prisma: PrismaClient, today: string): Promise<DoneMap> {
+  return cleanDone(await readJson(prisma, KEY_DONE), today);
+}
+
+/** Häkchen setzen (`done`) oder entfernen. */
+export async function setMorningDone(prisma: PrismaClient, today: string, key: string, done: { title: string; kind: EntryKind } | null): Promise<DoneMap> {
+  const cur = await loadMorningDone(prisma, today);
+  if (done) cur[key] = { day: today, title: done.title, kind: done.kind };
+  else delete cur[key];
+  await writeJson(prisma, KEY_DONE, cur);
+  return cur;
 }
 
 export async function loadMorningCalendar(prisma: PrismaClient): Promise<CalendarItem[]> {
