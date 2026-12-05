@@ -4,28 +4,15 @@
  "viewport": "1920x1080",
  "saat": 1,
  "band": [
-  220,
-  280
+  180,
+  300
  ],
  "pruefungen": {
-  "dauerSek": 237,
+  "dauerSek": 244,
   "imBand": true,
-  "simProSekunde": 1.017,
-  "zeitSpruenge": [
-   {
-    "v": 151,
-    "dt": 1.58
-   },
-   {
-    "v": 235,
-    "dt": 2
-   },
-   {
-    "v": 236,
-    "dt": 1.97
-   }
-  ],
-  "pausenSekunden": 3,
+  "simProSekunde": 1,
+  "zeitSpruenge": [],
+  "pausenSekunden": 2,
   "zeigerBewegtInPause": 0,
   "uhrZaehltInPauseWeiter": false,
   "tafeln": [
@@ -43,7 +30,7 @@
   {
    "datei": "breaking-k6-1920-tafel-1.jpg",
    "tafel": "Zwischenstand nach Runde 1 von 2",
-   "v": 129
+   "v": 132
   },
   {
    "datei": "breaking-k6-1920-ende.jpg",
