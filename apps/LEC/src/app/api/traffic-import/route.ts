@@ -5,8 +5,9 @@ import { parseTrafficReport } from "@/lib/traffic/parse";
 import { detectEnded } from "@/lib/traffic/ended";
 import { applyEnded, markEndedDone } from "@/lib/traffic/endedApply";
 import { CAMPAIGN_MIN_DAYS, campaignDays, campaignImplausible, isCampaignReport, parseCampaignReport, summarizeCampaign } from "@/lib/traffic/campaign";
-import { applyCampaignReport, previewCampaignReport } from "@/lib/traffic/campaignApply";
+import { applyCampaignReport, planCampaignReport, previewCampaignReport } from "@/lib/traffic/campaignApply";
 import { loadCampaignImportLog, undoLastCampaignImport } from "@/lib/traffic/campaignImportLog";
+import { saveAdSnapshot } from "@/lib/ads/snapshot";
 import { setReportKind } from "@/lib/traffic/reportKind";
 import { loadAdRate } from "@/lib/orders/ebayPromo";
 
@@ -42,6 +43,7 @@ export async function POST(req: Request) {
     const res = await undoLastCampaignImport(prisma);
     if (!res) return NextResponse.json({ error: "Es gibt keinen Import zum Rückgängigmachen." }, { status: 404 });
     revalidatePath("/sortiment");
+    revalidatePath("/anzeigen");
     return NextResponse.json({ ok: true, step, ...res });
   }
   if (step !== "preview" && step !== "apply") return NextResponse.json({ error: "step: preview, apply oder undo" }, { status: 400 });
@@ -55,7 +57,13 @@ export async function POST(req: Request) {
     if (implausible) return NextResponse.json({ error: implausible }, { status: 422 });
     const days = campaignDays(camp);
     if (days !== null && days < CAMPAIGN_MIN_DAYS) {
-      // Kurzbericht: nur die Anzeigen-Auswertung, die Traffic-Zahlen aus dem langen Bericht bleiben.
+      // Kurzbericht: nur die Anzeigen-Auswertung, die Traffic-Zahlen aus dem langen Bericht bleiben. Der Schnappschuss (Anzeigen, ROAS-Verlauf) wird trotzdem
+      // gespeichert: nach einer Satzänderung gibt es zuerst nur Kurzberichte.
+      if (step === "apply") {
+        const w = await planCampaignReport(prisma, camp);
+        await saveAdSnapshot(prisma, camp, new Map(w.matches.map((m) => [m.row.itemId, m.articles[0].id])));
+        revalidatePath("/anzeigen");
+      }
       return NextResponse.json({
         format: "kampagne",
         step,
@@ -70,6 +78,7 @@ export async function POST(req: Request) {
     if (step === "preview") return NextResponse.json({ format: "kampagne", step, ...(await previewCampaignReport(prisma, camp)) });
     const res = await applyCampaignReport(prisma, camp);
     revalidatePath("/sortiment");
+    revalidatePath("/anzeigen");
     return NextResponse.json({ format: "kampagne", step, ...res, at: (camp.periodEnd ?? new Date()).toISOString() });
   }
   const report = parseTrafficReport(text);

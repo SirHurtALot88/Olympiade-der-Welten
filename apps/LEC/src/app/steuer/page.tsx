@@ -11,7 +11,8 @@ import { dueDay, EU_THRESHOLD, nextQuarter, parseQuarter, prevQuarter, projectQu
 import { loadForecast } from "@/lib/forecast/store";
 import { buildModel } from "@/lib/forecast/model";
 import { ustLiquiditaet, zahlplanAb } from "@/lib/tax/zahlung";
-import { currentQuarter, euYearGross, loadFiled, loadQuarterTax } from "@/lib/tax/load";
+import { currentQuarter, euYearGross, loadBelegquote, loadFiled, loadQuarterTax } from "@/lib/tax/load";
+import { annahmeHinweis, BELEGQUOTE, euroProPunkt } from "@/lib/tax/belegquote";
 
 export const dynamic = "force-dynamic";
 
@@ -25,12 +26,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const today = dayKey(now.toISOString());
   const id = parseQuarter(typeof sp.q === "string" ? sp.q : null) ?? currentQuarter(now);
   const { from, to } = quarterRange(id);
-  const [t, filed, vouchers, euYear] = await Promise.all([
+  const [t, filed, vouchers, euYear, quote] = await Promise.all([
     loadQuarterTax(prisma, id),
     loadFiled(prisma),
     prisma.taxVoucher.findMany({ where: { day: { gte: from, lte: to } }, orderBy: [{ day: "desc" }, { createdAt: "desc" }] }),
     euYearGross(prisma, id.year),
+    loadBelegquote(prisma, id.year),
   ]);
+  const quoteMonths = quote.rows.filter((r) => r.quote !== null);
+  const quoteHint = annahmeHinweis(quote.rows);
+  const proPunkt = euroProPunkt(quote.wareneinkaufVorjahr);
   // Forecast laden: Monatsmuster für die Hochrechnung und Zahlplan der nächsten Quartale (gleiche Rechnung wie im Forecast-Reiter).
   const fc = await loadForecast(prisma).catch(() => null);
   const model = fc ? buildModel(fc.euer, fc.settings, fc.adjustments, fc.faktoren, now) : null;
@@ -128,6 +133,29 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <div key={v.kind} className="bst-kv"><span>{v.label}</span><b className="bst-num">{eur(v.amount)}</b></div>
           ))}
           <p className="bst-foot">Vorsteuer gibt es nur mit Rechnung, auf der die Umsatzsteuer ausgewiesen ist (bis 250 € reicht eine Kleinbetragsrechnung mit Steuersatz). Käufe von Privatleuten, Kleinunternehmern und differenzbesteuerten Händlern bringen keine. Faustregel beim Einkauf: Händler lohnt sich, solange sein Preis höchstens Privatpreis × 1,19 ist.</p>
+        </section>
+
+        <section className="bst-card">
+          <h3>Belegquote {id.year}</h3>
+          <p className="bst-sub">Anteil des Wareneinkaufs, für den du eine Rechnung mit ausgewiesener Umsatzsteuer hast (Belege „Händlerkarten“ gegen den Wareneinkauf der EÜR). Ziel: mindestens {Math.round(BELEGQUOTE.ziel * 100)} %.</p>
+          {id.year < 2027 ? <p className="bst-sub">Die Belegquote zählt ab 2027, vorher gibt es keine Vorsteuer.</p> : (
+            <div className="tax-scroll"><table className="tax-table">
+              <thead><tr><th>Monat</th><th className="num">Händlerbelege</th><th className="num">Wareneinkauf</th><th className="num">Belegquote</th></tr></thead>
+              <tbody>
+                {quote.rows.map((r) => (
+                  <tr key={r.month}>
+                    <td>{MONTHS[Number(r.month.slice(5, 7)) - 1]}</td>
+                    <td className="num">{eur(r.haendler)}</td>
+                    <td className="num">{r.wareneinkauf !== null ? eur(r.wareneinkauf) : "–"}</td>
+                    <td className="num">{r.quote !== null ? <span className={`bst-pill ${r.tone}`}>{Math.round(r.quote * 100)} %</span> : "–"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table></div>
+          )}
+          {id.year >= 2027 && quoteMonths.length === 0 && <p className="bst-sub">Noch kein Monat mit Wareneinkauf in der EÜR.</p>}
+          {proPunkt > 0 && <p className="bst-foot">Jeder Punkt mehr Belegquote senkt die Zahllast um etwa {eur(proPunkt)} im Jahr (Wareneinkauf des Vorjahres × 19/119 × 1 %).</p>}
+          {quoteHint && <div className="bst-note">{quoteHint.text} Die Kalkulation ändert sich nicht von selbst; der Wert steht in <code>src/lib/tax/regime.ts</code> (<code>ekMitRechnung</code>).</div>}
         </section>
 
         <section className="bst-card">

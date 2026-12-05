@@ -97,7 +97,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                   <div className="bst-pos">{inner}</div>
                 )}
                 {i.articleId && (i.verdict?.answer === "ja" || i.reorderedAt) && (
-                  <OrderReorder articleId={i.articleId} suggestedQty={i.reorderQty} cardmarketUrl={i.cardmarketUrl} reorderedAt={i.reorderedAt} reorderedQty={i.reorderedQty} />
+                  <OrderReorder articleId={i.articleId} suggestedQty={i.reorderQty} cardmarketUrl={i.cardmarketUrl} reorderedAt={i.reorderedAt} reorderedQty={i.reorderedQty} priceStepLine={i.priceStepLine} haendlerPreis={i.ekEstimated ? null : i.ek} />
                 )}
                 <OrderEkEditor orderRef={o.ref} title={i.title} current={i.ek} manual={i.ekManual} />
               </div>

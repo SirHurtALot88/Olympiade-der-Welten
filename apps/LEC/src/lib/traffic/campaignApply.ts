@@ -5,6 +5,7 @@ import { campaignDays, summarizeCampaign, type CampaignReport, type CampaignRow 
 import { markEndedDone } from "./endedApply";
 import { saveCampaignImportLog } from "./campaignImportLog";
 import { setReportKind } from "./reportKind";
+import { saveAdSnapshot } from "../ads/snapshot";
 
 /** Ein Eintrag in den aufklappbaren Listen der Vorschau. */
 export interface PlanItem {
@@ -281,6 +282,8 @@ export async function applyCampaignReport(prisma: PrismaClient, report: Campaign
   if (w.relistedIds.length > 0) await prisma.article.updateMany({ where: { id: { in: w.relistedIds } }, data: { ebayEndedAt: null } });
   await setReportKind(prisma, "kampagne");
   await markEndedDone(prisma, at, `Kampagnenbericht: ${w.endedIds.length} beendet, ${w.relistedIds.length} wieder gelistet`);
+  // Schnappschuss je Bericht (Anzeigen, P4): Grundlage für ROAS-Verlauf und Schritt-Regel; Rücknahme des Imports entfernt ihn mit.
+  const adReportId = await saveAdSnapshot(prisma, report, new Map(w.matches.map((m) => [m.row.itemId, m.articles[0].id])), now);
   await saveCampaignImportLog(prisma, {
     appliedAt: now.toISOString(),
     periodStart: w.plan.periodStart,
@@ -292,6 +295,7 @@ export async function applyCampaignReport(prisma: PrismaClient, report: Campaign
     measuredAdRate: w.plan.measuredAdRate,
     ended: w.plan.ended,
     relisted: w.plan.relisted,
+    adReportId,
     undone: false,
   });
   return w.plan;

@@ -144,6 +144,9 @@ Entscheidung Chris: keine.
 
 Kein Monatsplan (Chris, 05.12.): Sobald der Zugang steht, wird der Reihe nach getestet. Jeder Test hat ein Abbruchkriterium.
 
+**Vorbereitet (ohne Schlüssel gebaut, 05.12.):** Einstellungen, Karte „eBay-Schnittstelle“: App-ID, Cert-ID und RuName eintragen (verschlüsselt in `IntegrationSecret`, Schlüssel `ebay`, im Browser nur die letzten vier Zeichen), Knopf „Mit eBay verbinden“ (`/api/ebay/connect`, Rückruf `/api/ebay/callback`, `state` gegen Fälschung, 15 Minuten gültig), LEC erneuert das Access-Token (2 h) aus dem Refresh-Token (etwa 18 Monate) selbst, Status mit Ablaufdatum. Knopf „T1 testen“ (`/api/ebay/test`): `GetMyeBaySelling`, alle aktiven Angebote seitenweise, Abgleich mit `Article.ebayItemId` (zugeordnet, nur LEC, nur eBay, Beobachter-Summe), Ergebnis in `AppSetting`. Darunter die Testliste T1 bis T10 mit Status und Notiz von Hand. Code: `src/lib/ebay/` (`credentials`, `oauth`, `trading`, `t1`, `testplan`). Kein Aufruf in Tests (fetch gemockt), nichts schreibt bei eBay außer dem Token-Tausch. Endpunkte und Header nach bestem Wissen gebaut, die eBay-Doku war nicht erreichbar: erster echter Lauf prüft sie.
+**Als Nächstes mit Schlüsseln:** T2 Analytics (`getTrafficReport`, Limit 100 Abrufe am Tag), T3 Anzeigenberichte (Marketing, `createReportTask`/`getReport`), T4 Finances `getTransactions` mit digitaler Signatur, danach T5.
+
 **Vorbereitung, sobald die Schlüssel da sind:**
 - Schlüssel und Token liegen in der Tabelle `IntegrationSecret` (gibt es schon für Billbee), nie im Repo. Einrichtung über die Einstellungen-Seite.
 - OAuth-Anmeldung einmal im Browser; LEC erneuert den Token selbst.

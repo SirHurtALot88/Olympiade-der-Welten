@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { deleteAdSnapshot } from "../ads/snapshot";
 
 const KEY = "trafficLastImport";
 
@@ -17,6 +18,8 @@ export interface CampaignImportLog {
   measuredAdRate: number | null;
   ended: number;
   relisted: number;
+  /** Schnappschuss des Berichts (AdReport), wird bei der Rücknahme mit entfernt. */
+  adReportId?: string;
   undone: boolean;
 }
 
@@ -48,6 +51,7 @@ export async function undoLastCampaignImport(prisma: PrismaClient): Promise<{ un
   for (const a of log.assigned) {
     await prisma.article.update({ where: { id: a.id }, data: { ebayItemId: a.prevItemId, ebayEndedAt: a.prevEndedAt ? new Date(a.prevEndedAt) : null, ...(a.unhide ? { hidden: true } : {}) } });
   }
+  if (log.adReportId) await deleteAdSnapshot(prisma, log.adReportId);
   await saveCampaignImportLog(prisma, { ...log, undone: true });
   return { unhidden: log.hiddenIds.length, reset: log.endedIds.length, restored: log.assigned.length };
 }

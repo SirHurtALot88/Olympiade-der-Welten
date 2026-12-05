@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { NachkaufHinweis } from "./NachkaufHinweis";
 
 const QTYS = [1, 2, 3, 4, 5, 6, 8, 10, 15, 20];
 const dayFmt = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", timeZone: "Europe/Berlin" });
@@ -10,7 +11,7 @@ const dayFmt = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digi
  * Nachbestellen direkt an der Bestellposition: Cardmarket-Link zum Nachkaufen und "Nachbestellt" mit Menge,
  * ohne den Artikel zu oeffnen. Dieselbe Markierung wie im Artikel-Fenster (/api/article-reordered).
  */
-export function OrderReorder({ articleId, suggestedQty, cardmarketUrl, reorderedAt, reorderedQty }: { articleId: string; suggestedQty: number | null; cardmarketUrl: string | null; reorderedAt: string | null; reorderedQty: number | null }) {
+export function OrderReorder({ articleId, suggestedQty, cardmarketUrl, reorderedAt, reorderedQty, priceStepLine = null, haendlerPreis = null }: { articleId: string; suggestedQty: number | null; cardmarketUrl: string | null; reorderedAt: string | null; reorderedQty: number | null; priceStepLine?: string | null; haendlerPreis?: number | null }) {
   const router = useRouter();
   const start = suggestedQty && suggestedQty > 0 ? suggestedQty : 3;
   const [qty, setQty] = useState(start);
@@ -67,6 +68,7 @@ export function OrderReorder({ articleId, suggestedQty, cardmarketUrl, reordered
         </>
       )}
       {failed && <span className="bst-pill crit">Speichern fehlgeschlagen</span>}
+      {!reorderedAt && <NachkaufHinweis priceStepLine={priceStepLine} haendlerPreis={haendlerPreis} />}
     </div>
   );
 }

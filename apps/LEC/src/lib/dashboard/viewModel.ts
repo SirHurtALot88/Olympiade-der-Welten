@@ -1,5 +1,6 @@
 import { assessTraffic, soldWithOwnSales, type TrafficInfo } from "@/lib/traffic/assess";
 import { attachTrafficRanks } from "@/lib/traffic/percentile";
+import { assessAngebot, type AngebotErledigtEintrag, type AngebotInfo } from "@/lib/traffic/angebotCheck";
 import { activeOverride, assessVolatility, overrideHint, priceMove } from "@/lib/market/marketCheck";
 import type { SaleWindowKey } from "../parsing/date";
 import { cleanTitle } from "./board";
@@ -139,6 +140,10 @@ export interface ArticleAggregate {
   vkAt?: Date | null;
   /** eBay-Artikelnummer des Angebots (Shop-Abruf, sonst Verkaufsbericht), fuer den Link zum Angebot. */
   ebayItemId?: string | null;
+  /** Jüngster eBay-Titel aus den Verkaufsberichten (Angebots-Check); null = keiner bekannt, dann gilt der Artikelname. */
+  ebayTitle?: string | null;
+  /** Erledigt-Haken des Angebots-Checks (AppSetting), null = nicht abgehakt. */
+  angebotErledigt?: AngebotErledigtEintrag | null;
   /** Kartenname laut Set-Code (YGOPRODeck), zum Pruefen des Titels. */
   codeNameEn?: string | null;
   codeNameDe?: string | null;
@@ -285,6 +290,8 @@ export interface SortimentRow {
   reorderedQty?: number | null;
   /** Was der eBay-Traffic-Bericht fuer das Angebot sagt (null = kein frischer Bericht). */
   traffic?: TrafficInfo | null;
+  /** Angebots-Check (Gründe, Titelprüfung, Erledigt-Haken); null = nichts zu zeigen. */
+  angebot?: AngebotInfo | null;
   /** Warum ein knapper Artikel nicht zum Nachbestellen vorgeschlagen wird (zu wenig Verkaeufe/Gewinn). */
   reorderSkipReason?: string | null;
   /** Lange nicht verkauft: Preis senken, Auslaufen lassen oder Auslisten (null = unauffaellig). */
@@ -918,6 +925,26 @@ export function buildFullSortiment(
     .map((a) => buildSortimentRow(a, classByArticle.get(a) ?? "beobachten", costSettings, shop))
     .map(withRanks);
   attachTrafficRanks(rows);
+  // Angebots-Check nach den Rängen: erst dann steht fest, ob die Traffic-Zahlen aus dem jüngsten Bericht stammen (`stale`).
+  const aggById = new Map(articles.map((a) => [a.articleId, a]));
+  const now = new Date();
+  for (const r of rows) {
+    const a = aggById.get(r.articleId);
+    if (!a) continue;
+    r.angebot = assessAngebot({
+      active: r.active,
+      stock: r.stock,
+      ebayActive: r.ebayActive ?? null,
+      ebayEnded: !!r.ebayEndedAt,
+      traffic: r.traffic ?? null,
+      vk: r.listingVk,
+      marketValue: r.market?.value ?? null,
+      title: a.ebayTitle ?? a.nameRaw,
+      titleSource: a.ebayTitle ? "ebay" : "billbee",
+      erledigt: a.angebotErledigt ?? null,
+      now,
+    });
+  }
   return rows;
 }
 
