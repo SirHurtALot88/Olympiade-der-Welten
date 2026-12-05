@@ -160,6 +160,7 @@ export async function loadArticleAggregates(
         // Constraint kaum vorkommen) -- konservativ aufsummieren.
         existing.qty += sw.qty;
         existing.revenue += sw.revenue;
+        existing.revenueNetto = (existing.revenueNetto ?? existing.revenue - sw.revenue) + (sw.revenueNetto ?? sw.revenue);
         existing.ek += sw.ek;
         existing.ebayFeeTotal += sw.ebayFeeTotal;
         existing.shippingCost += sw.shippingCost;
@@ -172,6 +173,7 @@ export async function loadArticleAggregates(
         windows[key] = {
           qty: sw.qty,
           revenue: sw.revenue,
+          revenueNetto: sw.revenueNetto ?? sw.revenue,
           ek: sw.ek,
           ebayFeeTotal: sw.ebayFeeTotal,
           shippingCost: sw.shippingCost,

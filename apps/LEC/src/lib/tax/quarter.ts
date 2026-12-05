@@ -71,16 +71,24 @@ function holidays(year: number): Set<string> {
   return new Set([`${year}-01-01`, addDays(e, -2), addDays(e, 1), `${year}-05-01`, addDays(e, 39), addDays(e, 50), `${year}-10-03`, `${year}-12-25`, `${year}-12-26`]);
 }
 
-/** Fälligkeit der Voranmeldung: 10. des Monats nach Quartalsende, verschoben auf den nächsten Werktag. */
-export function dueDay(id: QuarterId): string {
-  const next = nextQuarter(id);
-  let d = `${next.year}-${pad((next.q - 1) * 3 + 1)}-10`;
-  const hol = holidays(next.year);
+/** Nächster Werktag ab einem Tag (Samstag, Sonntag und bundesweite Feiertage werden übersprungen, § 108 Abs. 3 AO). */
+export function nextWorkday(day: string): string {
+  let d = day;
   for (;;) {
     const wd = new Date(`${d}T12:00:00Z`).getUTCDay();
-    if (wd !== 0 && wd !== 6 && !hol.has(d)) return d;
+    if (wd !== 0 && wd !== 6 && !holidays(Number(d.slice(0, 4))).has(d)) return d;
     d = addDays(d, 1);
   }
+}
+
+/**
+ * Fälligkeit der Voranmeldung: 10. des Monats nach Quartalsende, verschoben auf den nächsten Werktag.
+ * Mit Dauerfristverlängerung (dfv, für Quartalszahler ohne Sondervorauszahlung) einen Monat später.
+ */
+export function dueDay(id: QuarterId, dfv = false): string {
+  const next = nextQuarter(id);
+  const idx = next.year * 12 + (next.q - 1) * 3 + (dfv ? 1 : 0);
+  return nextWorkday(`${Math.floor(idx / 12)}-${pad((idx % 12) + 1)}-10`);
 }
 
 /** Liegt das Quartal ganz oder teilweise in der Regelbesteuerung? Davor ist alles nur ein Probelauf. */
@@ -236,16 +244,43 @@ export function projectQuarter(t: QuarterTax, today: string): { factor: number; 
 }
 
 /** Offene Voranmeldungen: abgelaufene Regel-Quartale ohne „abgegeben“-Vermerk, mit Fälligkeit. */
-export function openFilings(today: string, filed: Record<string, string>): { id: QuarterId; due: string; overdue: boolean }[] {
+export function openFilings(today: string, filed: Record<string, string>, dfv = false): { id: QuarterId; due: string; overdue: boolean }[] {
   const out: { id: QuarterId; due: string; overdue: boolean }[] = [];
   let id = quarterOfDay(REGEL_START);
   const current = quarterOfDay(today);
   while (id.year < current.year || (id.year === current.year && id.q < current.q)) {
     if (!filed[quarterKey(id)]) {
-      const due = dueDay(id);
+      const due = dueDay(id, dfv);
       out.push({ id, due, overdue: today > due });
     }
     id = nextQuarter(id);
   }
   return out;
+}
+
+/** Rücklage-Satz: so viel vom Bruttoumsatz (inklusive Käufer-Versand) soll auf die Seite, damit die Zahllast gedeckt ist (Chris, 05.12.2026). */
+export const RUECKLAGE_SATZ = 0.08;
+
+/** Soll-Rücklage: Satz vom Bruttoumsatz seit Quartalsbeginn. */
+export const sollRuecklage = (gross: number): number => r2(Math.max(0, gross) * RUECKLAGE_SATZ);
+
+/**
+ * Hochrechnung der Zahllast aufs ganze Quartal nach dem Monatsmuster des Forecasts (Umsatz je Monat des Quartals):
+ * Anteil des Quartalsumsatzes, der laut Muster bis heute fällig ist (volle Monate plus der anteilige laufende Monat), gegen den bisherigen Stand.
+ * Liefert null außerhalb des laufenden Quartals oder ohne Muster (dann gilt `projectQuarter`).
+ */
+export function projectQuarterMuster(t: QuarterTax, today: string, monthU: number[]): { factor: number; zahllast: number } | null {
+  const { from, to } = quarterRange(t.id);
+  if (today < from || today >= to || monthU.length !== 3) return null;
+  const total = monthU.reduce((s, u) => s + Math.max(0, u), 0);
+  if (!(total > 0)) return null;
+  const cur = quarterMonths(t.id).findIndex((m) => today.startsWith(m));
+  if (cur < 0) return null;
+  const dim = new Date(Date.UTC(t.id.year, (t.id.q - 1) * 3 + cur + 1, 0)).getUTCDate();
+  let done = 0;
+  for (let i = 0; i < cur; i++) done += Math.max(0, monthU[i]);
+  done += Math.max(0, monthU[cur]) * (Number(today.slice(8, 10)) / dim);
+  if (!(done > 0)) return null;
+  const factor = total / done;
+  return { factor, zahllast: r2(t.zahllast * factor) };
 }

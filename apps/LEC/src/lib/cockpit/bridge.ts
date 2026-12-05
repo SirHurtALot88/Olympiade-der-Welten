@@ -15,14 +15,14 @@ import type { WindowSums } from "./windowSums";
 export type BridgeStepKind = "total" | "minus";
 
 export interface BridgeStep {
-  key: "umsatz" | "ware" | "dbI" | "ebay" | "versand" | "rest" | "dbII" | "fix" | "dbIII";
+  key: "umsatz" | "ust" | "ware" | "dbI" | "ebay" | "versand" | "rest" | "dbII" | "fix" | "dbIII";
   label: string;
   kind: BridgeStepKind;
   /** Betrag des Schritts: bei "total" der Stand, bei "minus" der (positive) Abzug. */
   value: number;
   /** Stand NACH diesem Schritt (fuer die Balkenposition im Waterfall). */
   runningAfter: number;
-  /** Anteil am Umsatz (0..1), fuer die Beschriftung. */
+  /** Anteil am Nettoumsatz (0..1), fuer die Beschriftung (die Umsatz-Zeile selbst = 1). */
   shareOfRevenue: number;
 }
 
@@ -37,8 +37,13 @@ export interface Bridge {
 
 export function buildBridge(sums: WindowSums): Bridge {
   const revenue = sums.revenue;
-  const share = (v: number) => (revenue > 0 ? v / revenue : 0);
-  const ware = sums.ek;
+  // Anteile am NETTOumsatz (DB I/II/III sind ab 2027 netto); die Umsatz-Zeile selbst bleibt der Kundenumsatz (brutto).
+  const netto = sums.revenueNetto;
+  const ust = revenue - netto;
+  const share = (v: number) => (netto > 0 ? v / netto : 0);
+  // Mit Umsatzsteuer: eigene Zeile, Wareneinsatz ohne Vorsteuer (Netto-Umsatz minus DB I); vor 2027 unveraendert gleich sums.ek.
+  const mitUst = Math.abs(ust) >= 0.5;
+  const ware = mitUst ? netto - sums.dbI : sums.ek;
   const dbI = sums.dbI;
   const ebay = sums.ebayFeeTotal;
   const versand = sums.shippingCost;
@@ -50,7 +55,8 @@ export function buildBridge(sums: WindowSums): Bridge {
 
   const steps: BridgeStep[] = [
     { key: "umsatz", label: "Umsatz", kind: "total", value: revenue, runningAfter: revenue, shareOfRevenue: 1 },
-    { key: "ware", label: "Wareneinsatz", kind: "minus", value: ware, runningAfter: revenue - ware, shareOfRevenue: share(ware) },
+    ...(mitUst ? [{ key: "ust" as const, label: "Umsatzsteuer", kind: "minus" as const, value: ust, runningAfter: netto, shareOfRevenue: share(ust) }] : []),
+    { key: "ware", label: "Wareneinsatz", kind: "minus", value: ware, runningAfter: netto - ware, shareOfRevenue: share(ware) },
     { key: "dbI", label: "DB I", kind: "total", value: dbI, runningAfter: dbI, shareOfRevenue: share(dbI) },
     { key: "ebay", label: "eBay-Gebühren", kind: "minus", value: ebay, runningAfter: dbI - ebay, shareOfRevenue: share(ebay) },
     { key: "versand", label: "Versand & Verpackung", kind: "minus", value: versand, runningAfter: dbI - ebay - versand, shareOfRevenue: share(versand) },

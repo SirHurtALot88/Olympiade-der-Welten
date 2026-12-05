@@ -28,9 +28,22 @@ import {
 import type { CostSettingsValues } from "../pricing/costSettings";
 import { ustAnteil } from "../tax/regime";
 
+/**
+ * Prozent-Kennzahlen auf Umsatzbasis (DB I %, DB II %, DB III %: Dashboard, Sortiment, Klassifikation, Artikelansicht, Cockpit)
+ * teilen durch den NETTOumsatz, denn DB I/II/III sind ab 2027 netto gerechnet (Umsatz nach Umsatzsteuer). Mischt ein Fenster Verkaeufe
+ * beider Regime, steht `revenueNetto` je Verkauf (vor 2027 = brutto) schon in der Summe. Alte Staende ohne Feld: gleich `revenue`.
+ * NICHT betroffen: Umsatz-Anzeigen und Schwellen auf Bruttoumsatz (Kleinunternehmergrenze, Ø-VK, Umsatz je Monat), da sie den
+ * tatsaechlichen Kundenpreis zeigen.
+ */
+export function umsatzNetto(w: { revenue: number; revenueNetto?: number | null }): number {
+  return w.revenueNetto ?? w.revenue;
+}
+
 export interface WindowAggregate {
   qty: number;
   revenue: number;
+  /** Nettoumsatz (siehe `umsatzNetto`); fehlt bei alten Staenden. */
+  revenueNetto?: number;
   ek: number;
   ebayFeeTotal: number;
   shippingCost: number;
@@ -449,6 +462,7 @@ export function buildDashboardViewModel(
   const windows = {} as Record<SaleWindowKey, WindowKpis>;
   for (const w of windowKeys) {
     let revenue = 0;
+    let revenueNetto = 0;
     let qty = 0;
     let dbI = 0;
     let dbII = 0;
@@ -456,6 +470,7 @@ export function buildDashboardViewModel(
       const agg = article.windows[w];
       if (!agg) continue;
       revenue += agg.revenue;
+      revenueNetto += umsatzNetto(agg);
       qty += agg.qty;
       dbI += agg.dbI;
       dbII += agg.dbII;
@@ -466,8 +481,8 @@ export function buildDashboardViewModel(
       revenue,
       qty,
       avgPrice: qty > 0 ? revenue / qty : 0,
-      dbIPercent: pct(dbI, revenue),
-      dbIIPercent: pct(dbII, revenue),
+      dbIPercent: pct(dbI, revenueNetto),
+      dbIIPercent: pct(dbII, revenueNetto),
     };
   }
 
@@ -570,8 +585,8 @@ function toMoverItem(a: ArticleAggregate, window: SaleWindowKey): MoverItem {
     revenue: agg.revenue,
     qty: agg.qty,
     ek: agg.ek,
-    dbIPercent: pct(agg.dbI, agg.revenue),
-    dbIIPercent: pct(agg.dbII, agg.revenue),
+    dbIPercent: pct(agg.dbI, umsatzNetto(agg)),
+    dbIIPercent: pct(agg.dbII, umsatzNetto(agg)),
     dbIIEuro: agg.dbII,
   };
 }
@@ -641,7 +656,7 @@ export function classifyArticles(articles: ArticleAggregate[]): ClassifiedArticl
       qty90d: a.windows["90"]?.qty ?? 0,
       qty365d: a.windows["365"]?.qty ?? 0,
       qtyAllTime: a.windows.all?.qty ?? 0,
-      dbIIPercent: pct(a.windows.all?.dbII ?? 0, a.windows.all?.revenue ?? 1),
+      dbIIPercent: pct(a.windows.all?.dbII ?? 0, a.windows.all ? umsatzNetto(a.windows.all) : 1),
       // Defensiv: `stock` ist nur bei aktiven (importierten) Artikeln ein echter Wert (siehe
       // ArticleAggregate.stock) -- auch wenn das aktuelle Datenmodell das schon garantiert,
       // schuetzt das FIX 3 davor, dass ein kuenftiger Importer-Bug ausgelaufene Artikel
@@ -710,13 +725,13 @@ export function buildSortimentRow(
 
   const dbIPerUnit = referenceAgg && referenceAgg.qty > 0 ? referenceAgg.dbI / referenceAgg.qty : 0;
   const dbIIPerUnit = referenceAgg && referenceAgg.qty > 0 ? referenceAgg.dbII / referenceAgg.qty : 0;
-  const dbIIPercent = referenceAgg && referenceAgg.revenue > 0 ? referenceAgg.dbII / referenceAgg.revenue : 0;
+  const dbIIPercent = referenceAgg && umsatzNetto(referenceAgg) > 0 ? referenceAgg.dbII / umsatzNetto(referenceAgg) : 0;
   // DB III = DB II - Fixkostenanteil (Vollkosten). DB II traegt bewusst KEINE
   // Fixkosten, siehe importPlan.ts; erst DB III sagt, ob der Artikel seinen
   // Anteil an Shop, Billbee, Lexoffice, Raumkosten und Lizenzen traegt.
   const dbIII = referenceAgg ? referenceAgg.dbII - referenceAgg.fixedCostShare : 0;
   const dbIIIPerUnit = referenceAgg && referenceAgg.qty > 0 ? dbIII / referenceAgg.qty : 0;
-  const dbIIIPercent = referenceAgg && referenceAgg.revenue > 0 ? dbIII / referenceAgg.revenue : 0;
+  const dbIIIPercent = referenceAgg && umsatzNetto(referenceAgg) > 0 ? dbIII / umsatzNetto(referenceAgg) : 0;
 
   const windowMetrics: SortimentRow["windows"] = {};
   for (const key of ["30", "90", "365", "all"] as SaleWindowKey[]) {

@@ -4,6 +4,7 @@ import type { SaleWindowKey } from "../parsing/date";
 import { normalizeArticleName } from "../parsing/name";
 import { extractSetCode } from "../parsing/setCode";
 import { isCardArticleName } from "../parsing/cardFilter";
+import { umsatzsteuerAm } from "../tax/regime";
 
 /**
  * Billbee-API-Antworten -> dieselben Zeilen, die der Datei-Import liefert
@@ -285,6 +286,7 @@ export function mapOrders(orders: Json[], masters: MasterProduct[], opts: OrderM
               revenue: 0,
               ek: 0,
               marge: 0,
+              regel: { qty: 0, revenue: 0, ek: 0 },
             };
             w.byName.set(normalized, fresh);
             return fresh;
@@ -293,6 +295,12 @@ export function mapOrders(orders: Json[], masters: MasterProduct[], opts: OrderM
         row.revenue += lineTotal;
         row.ek += unitCost * qty;
         row.marge = row.revenue - row.ek;
+        // Verkauf ab 01.01.2027 (Berliner Tag) getrennt mitzaehlen: das Fenster rechnet je Verkauf nach seiner Steuer-Regel.
+        if (row.regel && umsatzsteuerAm(created)) {
+          row.regel.qty += qty;
+          row.regel.revenue += lineTotal;
+          row.regel.ek += unitCost * qty;
+        }
       }
     }
   }
