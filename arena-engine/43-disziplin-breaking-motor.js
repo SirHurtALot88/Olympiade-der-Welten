@@ -539,6 +539,8 @@
   const TT_WAFFEN_FARBE={wucht:"#ff5a5a",hieb:"#ff9a4a",zermuerbung:"#8db3ff"};
   const ttKlasse=new WeakMap();
   let ttFenster=null, ttVerlauf=[];
+  // ANZEIGE (05.12.): solange die Zwischentafel steht, zeichnet der Tag-Team-Schirm keine Ereignis-Banner darunter (Geraete-Plakette, WECHSEL, Aufgabe/GEBROCHEN): kein Durchscheinen.
+  const ttTafelSteht=()=>!!(buehneZwischenstand&&buehneT<buehneZwischenstand.bis);
   function ttIdx(u){ return (u.side===0?0:(gauntletReihen[0]||[]).length)+u.gauntletIdx; }
   function ttErhJetzt(u){ return ttGezeigt?(ttGezeigt.snap.erh[ttIdx(u)]||0):0; }
   function ttAktive(){
@@ -653,7 +655,7 @@
       ctx.restore();
     }
     // Geraete-Plakette ueber dem Ring
-    if(r){
+    if(r&&!ttTafelSteht()){
       const w=TT.waffen[r.waffe], dev=FOLTER_GERAETE[r.stufe], pw=px(330), ph=px(34), gx=px(620)-pw/2, gy=bankY+kH+px(14);
       ttFlaeche(gx,gy,pw,ph,TT_WAFFEN_FARBE[r.waffe]);
       ctx.fillStyle=TT_WAFFEN_FARBE[r.waffe]; ctx.fillRect(gx,gy,px(4),ph);
@@ -699,7 +701,9 @@
     ttText("VERLAUF",vx+px(10),fy+px(17),px(11),"#f0c35a","left");
     ttVerlauf.slice().reverse().slice(0,5).forEach((e,i)=>ttText(e.txt,vx+px(10),fy+px(38)+i*px(17),px(12),e.haelt?"#eef2f8":"#ff8a7c","left"));
     // ---- Wechselfenster: zwischen den beiden Ring-Spielern, damit die Figuren frei bleiben ----
-    if(ttFenster&&buehneT<ttFenster.bis){
+    // Beim Ende (Aufgabe-Stempel) steht genau EIN Banner: das WECHSEL-Fenster des letzten Gangs entfaellt dann ganz, auch nach dem Stempel.
+    if(ttFenster&&done&&letzterGauntletBruch&&buehneT-letzterGauntletBruch.bruchT<2.2)ttFenster.weg=true;
+    if(ttFenster&&!ttFenster.weg&&buehneT<ttFenster.bis&&!ttTafelSteht()){
       const fw=px(300), fh2=px(86), x=px(620)-fw/2, y=px(214);
       ttFlaeche(x,y,fw,fh2,"#f0c35a");
       ttText("WECHSEL · GANG "+(ttFenster.gang-1)+" → "+ttFenster.gang,px(620),y+px(21),px(17),"#f0c35a","center",true);
@@ -712,7 +716,7 @@
       ttText("NOTBREMSE · Entscheidung: Zahl der Lebenden, dann Rest-HP",px(620),px(262),px(16),"#f0c35a","center");
     }
     // ---- Aufgabe ----
-    if(letzterGauntletBruch){
+    if(letzterGauntletBruch&&!ttTafelSteht()){
       const seit=buehneT-letzterGauntletBruch.bruchT;
       if(seit>=0&&seit<2.2){
         ctx.globalAlpha=Math.min(1,(2.2-seit)*1.5);

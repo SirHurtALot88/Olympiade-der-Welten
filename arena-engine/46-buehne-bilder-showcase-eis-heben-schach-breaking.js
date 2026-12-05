@@ -3781,7 +3781,7 @@
     // (s. Setzstelle in stepBuehne), also kein Spoiler.
     if(art.gauntlet && letzterGauntletBruch){
       const seit=buehneT-letzterGauntletBruch.bruchT;
-      if(seit>=0 && seit<BRUCH_STEMPEL_DAUER){
+      if(seit>=0 && seit<BRUCH_STEMPEL_DAUER && !(buehneZwischenstand&&buehneT<buehneZwischenstand.bis)){
         const p=1-seit/BRUCH_STEMPEL_DAUER; // 1 -> 0, linear ausblendend
         ctx.save();
         // Entsaettigung/Verdunklung des ganzen Bildes -- das "Standbild"-Gefuehl, ohne den
