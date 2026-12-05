@@ -1,6 +1,8 @@
 "use client";
 
-import AusruestungModern, { type AusruestungAktionFn } from "@/app/foundation/ausruestung/AusruestungModern";
+import AusruestungModern, {
+  type AusruestungAktionFn,
+} from "@/app/foundation/ausruestung/AusruestungModern";
 import type { GameState } from "@/lib/data/olyDataTypes";
 
 export type FoundationAusruestungHostProps = {
@@ -13,6 +15,18 @@ export type FoundationAusruestungHostProps = {
 };
 
 /** Host/View-Trennung wie `FoundationFinancesHost`: die Seite bekommt den Spielstand und das aktive Team, sonst nichts. */
-export default function FoundationAusruestungHost({ gameState, teamId, onAktion, kannVerwalten }: FoundationAusruestungHostProps) {
-  return <AusruestungModern gameState={gameState} teamId={teamId} onAktion={onAktion} kannVerwalten={kannVerwalten} />;
+export default function FoundationAusruestungHost({
+  gameState,
+  teamId,
+  onAktion,
+  kannVerwalten,
+}: FoundationAusruestungHostProps) {
+  return (
+    <AusruestungModern
+      gameState={gameState}
+      teamId={teamId}
+      onAktion={onAktion}
+      kannVerwalten={kannVerwalten}
+    />
+  );
 }
