@@ -37,8 +37,18 @@ export interface Settings {
   /** eBay-Aktion: Ersparnis je Monat (EUR) bei den eBay-Gebühren (Zeile 60), im Dezember 2026 und in den ersten aktionM Monaten 2027. */
   aktion: number;
   aktionM: number;
-  ust27: number;
-  ust28: number;
+  /**
+   * Umsatzsteuer ab 2027 (Chris, 05.12.2026: Regelbesteuerung, 19 % auf alles, keine Differenzbesteuerung):
+   * Zahllast = 19/119 × Umsatz + 19 % auf Entnahmen − Vorsteuer. Vorsteuer = 19/119 × Anteil mit Rechnung je Posten.
+   * vstWE: Anteil des Wareneinkaufs mit USt-Rechnung (Händler, Displays) in %, der Rest privat oder von Kleinunternehmern.
+   * vstZ: Anteil von Gebühren/Übrige (Zeile 60) mit USt (eBay-Gebühren und Anzeigen, Billbee, Lexware; ohne Konto und Porto) in %.
+   * vstR: Anteil der übrigen Betriebskosten mit USt (Telefon, Verpackung, Beratung; ohne Miete, AfA, Zinsen) in %.
+   * entnahme: Entnahmen je Monat zum Einkaufswert netto (Karten aus Displays für die eigene Sammlung), darauf 19 %.
+   */
+  vstWE: number;
+  vstZ: number;
+  vstR: number;
+  entnahme: number;
   /** Glättung der Monatsverteilung 2027/2028 in Prozent: 0 = Vorjahresmuster, 100 = alle Monate gleich. */
   gl27: number;
   gl28: number;
@@ -124,6 +134,17 @@ export function monthShares(baseU: number[], glaettung: number, factors: number[
   const raw = baseU.map((u, m) => ((1 - g) * (u / tot) + g / 12) * (factors[m] ?? 1));
   const sr = sum(raw) || 1;
   return raw.map((x) => x / sr);
+}
+
+/** Umsatzsteuersatz ab 2027 und der darin steckende Anteil eines Bruttobetrags. */
+export const UST_SATZ = 0.19;
+export const UST_IN_BRUTTO = UST_SATZ / (1 + UST_SATZ);
+
+/** Umsatzsteuer-Zahllast eines Monats bei Regelbesteuerung (alle Beträge brutto, wie in der EÜR). Negativ = Erstattung. */
+export function zahllast(U: number, WE: number, Z: number, R: number, s: Pick<Settings, "vstWE" | "vstZ" | "vstR" | "entnahme">): number {
+  const ust = U * UST_IN_BRUTTO + s.entnahme * UST_SATZ;
+  const vst = UST_IN_BRUTTO * ((WE * s.vstWE) / 100 + (Z * s.vstZ) / 100 + (R * s.vstR) / 100);
+  return ust - vst;
 }
 
 export function makeRow(y: number, m: number, ist: boolean, U: number, WE: number, Z: number, R: number, Zl = 0): Row {
@@ -221,7 +242,6 @@ export function buildModel(euer: EuerMonat[], s: Settings, adj: Adjustment[], fa
     const g = (y === 2027 ? s.g27 : s.g28) / 100;
     const qWE = y === 2027 ? s.qWE27 : s.qWE28;
     const qZ = y === 2027 ? s.qZ27 : s.qZ28;
-    const ust = y === 2027 ? s.ust27 : s.ust28;
     const arr: Row[] = [];
     const share = y === 2027 ? share27 : share28;
     for (let m = 0; m < 12; m++) {
@@ -230,7 +250,7 @@ export function buildModel(euer: EuerMonat[], s: Settings, adj: Adjustment[], fa
       const WE = adjusted(adj, "Wareneinkauf", y, m, (ub * qWE) / 100);
       const Z = adjusted(adj, "Gebühren/Übrige", y, m, Math.max(0, (ub * qZ) / 100 - (y === 2027 && m < s.aktionM ? s.aktion : 0)));
       const R = adjusted(adj, "Fixkosten", y, m, baseFix + (s.auf / 12) * (y - 2026));
-      arr.push(makeRow(y, m, false, U, WE, Z, R, Math.max(0, ((U - Z) * ust) / 100)));
+      arr.push(makeRow(y, m, false, U, WE, Z, R, zahllast(U, WE, Z, R, s)));
     }
     rows[y] = arr;
     prev = sum(arr.map((r) => r.U));

@@ -145,7 +145,51 @@ if (fehlendeSchwereDateien.length > 0) {
   );
   process.exit(1);
 }
-const leichteSuiten = suiten.filter((datei) => !SCHWERE_DATEIEN.includes(datei));
+
+// SHARDS (Effizienz-Auftrag 05.12.): `--shard=i/n` (oder PERSISTENZ_SHARD=i/n) teilt dieselbe Gesamtmenge
+// auf n parallele CI-Jobs auf. Jede Datei landet in GENAU einem Shard, kein Test entfaellt. Verteilt wird
+// greedy (schwerste zuerst auf den jeweils leichtesten Shard); als Gewicht dient fuer die vier
+// SCHWERE_DATEIEN die in ci.yml gemessene Laufzeit (Minuten), fuer alle anderen die Dateigroesse,
+// skaliert auf ungefaehr 14 Minuten Gesamtgewicht (gemessen: der Batch der leichten Suiten).
+// Ohne Angabe laeuft alles, wie bisher.
+const SCHWERE_GEWICHT: Record<string, number> = {
+  "tests/arena-vorlauf-service.test.ts": 8.4,
+  "tests/arena-vorlauf-parity.test.ts": 1.7,
+  "tests/arena-eingabe-instabil.test.ts": 1.8,
+  "tests/arena-eingabe-stabil.test.ts": 1.7,
+};
+
+function waehleShard(alle: string[]): string[] {
+  const angabe = process.argv.find((a) => a.startsWith("--shard="))?.slice("--shard=".length) ?? process.env.PERSISTENZ_SHARD;
+  if (!angabe) return alle;
+  const treffer = /^(\d+)\/(\d+)$/.exec(angabe);
+  if (!treffer || Number(treffer[1]) < 1 || Number(treffer[1]) > Number(treffer[2])) {
+    console.error(`Ungueltiger Shard "${angabe}" (erwartet i/n, z. B. 2/4).`);
+    process.exit(1);
+  }
+  const nr = Number(treffer[1]) - 1;
+  const anzahl = Number(treffer[2]);
+  const leichte = alle.filter((datei) => !(datei in SCHWERE_GEWICHT));
+  const groessen = leichte.map((datei) => statSync(join(process.cwd(), datei)).size);
+  const summe = groessen.reduce((a, b) => a + b, 0) || 1;
+  const gewichte = new Map<string, number>(leichte.map((datei, i) => [datei, (groessen[i] / summe) * 14]));
+  for (const [datei, minuten] of Object.entries(SCHWERE_GEWICHT)) gewichte.set(datei, minuten);
+  const reihenfolge = [...alle].sort((a, b) => gewichte.get(b)! - gewichte.get(a)! || a.localeCompare(b));
+  const last = new Array<number>(anzahl).fill(0);
+  const zuordnung = new Map<string, number>();
+  for (const datei of reihenfolge) {
+    let ziel = 0;
+    for (let i = 1; i < anzahl; i += 1) if (last[i] < last[ziel]) ziel = i;
+    zuordnung.set(datei, ziel);
+    last[ziel] += gewichte.get(datei)!;
+  }
+  console.log(`Persistenz-Shard ${nr + 1}/${anzahl}: Last je Shard (Minuten, geschaetzt) ${last.map((l) => l.toFixed(1)).join(" / ")}`);
+  return alle.filter((datei) => zuordnung.get(datei) === nr);
+}
+
+const meineSuiten = waehleShard(suiten);
+const meineSchwere = SCHWERE_DATEIEN.filter((datei) => meineSuiten.includes(datei));
+const leichteSuiten = meineSuiten.filter((datei) => !SCHWERE_DATEIEN.includes(datei));
 
 // Ein eigener `npx vitest run <datei>`-Aufruf je schwerer Datei (ein frischer Prozess, der seinen
 // Speicher beim Beenden freigibt) -- bis zu KONKURRENZGRENZE davon gleichzeitig, s. CI-TIMEOUT-FUND
@@ -199,11 +243,13 @@ async function fahreSchwereDateienMitKonkurrenzgrenze(dateien: string[], grenze:
 
 async function main(): Promise<void> {
   console.log(
-    `Persistenz-Suiten: ${suiten.length} Dateien (${SCHWERE_DATEIEN.length} davon einzeln isoliert, s. CI-OOM-FUND, hoechstens ${KONKURRENZGRENZE} gleichzeitig, s. CI-TIMEOUT-FUND)`,
+    `Persistenz-Suiten: ${meineSuiten.length} von ${suiten.length} Dateien (${meineSchwere.length} davon einzeln isoliert, s. CI-OOM-FUND, hoechstens ${KONKURRENZGRENZE} gleichzeitig, s. CI-TIMEOUT-FUND)`,
   );
-  await fahreSchwereDateienMitKonkurrenzgrenze(SCHWERE_DATEIEN, KONKURRENZGRENZE);
+  await fahreSchwereDateienMitKonkurrenzgrenze(meineSchwere, KONKURRENZGRENZE);
   console.log(`Persistenz-Suiten · Batch: ${leichteSuiten.length} Dateien`);
-  execFileSync("npx", ["vitest", "run", ...leichteSuiten], { stdio: "inherit" });
+  if (leichteSuiten.length > 0) {
+    execFileSync("npx", ["vitest", "run", ...leichteSuiten], { stdio: "inherit" });
+  }
 }
 
 // Kein Top-Level-`await`: `tsx` kompiliert dieses Skript (kein `"type": "module"` in package.json)

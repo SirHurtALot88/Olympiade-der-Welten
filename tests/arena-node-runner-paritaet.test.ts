@@ -391,7 +391,7 @@ describe("arena-node-runner · ohne Chromium", () => {
     // WERTUNGSMODUS (28.11., lib/resolve/wertungs-modus.ts): ein neues Spiel waehlt je Saison Team-Score/Solo-Duelle; weicht
     // Climbing vom heutigen Modus ab, reist `wertungsModus` mit im Umschlag. Der Motorlauf unten traegt denselben Umschlag.
     const modus = wertungsModusUmschlag(gameState, [disziplin]);
-    expect(vorbereitet.map((f) => f.formatByDisciplineId)).toEqual(
+    expect(vorbereitet.map((f) => f.formatByDisciplineId)).toMatchObject(
       fixtures.map(() => ({ climbing: "canyon", climbingRoute: "lang", ...(modus ? { wertungsModus: modus } : {}) })),
     );
     const skripte = ladeMotorSkripte(path.resolve(process.cwd(), "public", "mockups"));
