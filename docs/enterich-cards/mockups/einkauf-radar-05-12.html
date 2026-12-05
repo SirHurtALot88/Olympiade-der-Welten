@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Einkauf Mockup</title>
+<style>
+:root{--bg:#f4f2f8;--panel:#fff;--ink:#211c2b;--muted:#665f79;--faint:#9990a6;--border:#e6e1ee;--line:#efeaf5;--accent:#a8791f;--good:#1c9860;--good-bg:#e2f3ea;--warn:#96610d;--warn-bg:#f7e6cc;--crit:#c84040;--crit-bg:#fbe3e3;--market:#356bb0;--market-bg:#e6eef9;--bar:#a993f0;--bar-weak:#ddd5f5;--r:14px;--r-sm:9px;
+--sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#131019;--panel:#1d1726;--ink:#ece7f3;--muted:#a79eb7;--faint:#8f86a3;--border:#2f2540;--line:#271e35;--good-bg:#173527;--warn-bg:#3a2c14;--crit-bg:#3d1c1c;--market-bg:#1a2840;--bar:#8f78e0;--bar-weak:#3a3050}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans)}
+.wrap{max-width:1680px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--muted);margin:0 0 18px}
+.beispiel{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}@media(max-width:900px){.kpis{grid-template-columns:1fr 1fr}}
+.kpi{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px}
+.kpi b{display:block;font:600 22px var(--mono)}.kpi span{color:var(--muted);font-size:12px}
+.kpi.crit b{color:var(--crit)}.kpi.warn b{color:var(--warn)}.kpi.good b{color:var(--good)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px}@media(max-width:1200px){.layout{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;margin-bottom:18px}
+.card h2{font-size:16px;margin:0 0 2px;display:flex;gap:10px;align-items:center}.card .hint{color:var(--muted);font-size:13px;margin:0 0 12px}
+.count{font:600 12px var(--mono);border-radius:999px;padding:1px 8px}
+.c-crit{background:var(--crit-bg);color:var(--crit)}.c-warn{background:var(--warn-bg);color:var(--warn)}.c-mute{background:var(--line);color:var(--muted)}.c-good{background:var(--good-bg);color:var(--good)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap;cursor:pointer}th.n,td.n{text-align:right}
+td.n{font-family:var(--mono);white-space:nowrap}
+.name b{display:block}.name small{color:var(--faint)}
+.alt{display:block;font-size:12px;color:var(--market);margin-top:2px}
+.spark{display:flex;align-items:flex-end;gap:2px;height:26px;width:96px}
+.spark i{display:block;flex:1;background:var(--bar);border-radius:2px 2px 0 0;min-height:2px}
+.spark i.z{background:var(--bar-weak)}
+.btns{display:flex;gap:6px;justify-content:flex-end;flex-wrap:nowrap}
+.btn{border:1px solid var(--border);background:transparent;color:var(--ink);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn.cm{border-color:var(--market);color:var(--market)}.btn.ok{background:var(--good);border-color:var(--good);color:#fff}.btn.x{color:var(--muted)}
+.pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.p-crit{background:var(--crit-bg);color:var(--crit)}.p-warn{background:var(--warn-bg);color:var(--warn)}.p-good{background:var(--good-bg);color:var(--good)}.p-mute{background:var(--line);color:var(--muted)}
+details.card summary{cursor:pointer;font-weight:600;font-size:16px}
+details.card summary .hint{font-weight:400}
+.side table td,.side table th{padding:6px 4px}
+.rule{font-size:13px;color:var(--muted);margin:0;padding-left:18px}.rule li{margin:4px 0}
+.note{font-size:13px;color:var(--muted)}
+.erkl{border-left:3px solid var(--accent);padding:2px 0 2px 12px;margin:0 0 18px;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Einkauf</h1>
+<p class="sub">Mockup 05.12.2026. <span class="beispiel">Alle Karten und Zahlen sind Beispiele.</span> Statt Warenkorb: was du wirklich nachkaufen musst, was gerade knapp wird und was du nicht mehr brauchst.</p>
+
+<div class="kpis">
+  <div class="kpi crit"><span>Renner ausverkauft</span><b>3</b><span>entgeht dir ca. 9 € Gewinn je Woche</span></div>
+  <div class="kpi warn"><span>Renner bald leer</span><b>4</b><span>reichen unter 6 Wochen</span></div>
+  <div class="kpi"><span>Ausgelaufen</span><b>6</b><span>liefen früher, jetzt nicht mehr</span></div>
+  <div class="kpi good"><span>Renner vorrätig</span><b>18 von 25</b><span>reichen über 6 Wochen</span></div>
+</div>
+
+<div class="layout">
+<main>
+
+<section class="card">
+  <h2>Jetzt nachbestellen <span class="count c-crit">3</span></h2>
+  <p class="hint">Renner, die leer sind. Sortiert nach dem Gewinn, der dir jede Woche entgeht.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Karte</th><th>12 Monate</th><th class="n">Verk. 90 T / Jahr</th><th class="n">Gewinn je St.</th><th class="n">entgeht je Woche ▼</th><th>Status</th><th class="n">Menge</th><th></th></tr></thead>
+    <tbody>
+      <tr><td class="name"><b>Beispielkarte A</b><small>GLVI · Ultra Rare · DE</small></td>
+        <td><div class="spark"><i style="height:30%"></i><i style="height:45%"></i><i style="height:60%"></i><i style="height:40%"></i><i style="height:70%"></i><i style="height:55%"></i><i style="height:80%"></i><i style="height:65%"></i><i style="height:90%"></i><i style="height:75%"></i><i style="height:100%"></i><i class="z" style="height:8%"></i></div></td>
+        <td class="n">7 / 22</td><td class="n">3,10 €</td><td class="n">5,25 €</td><td><span class="pill p-crit">leer seit 12 Tagen</span></td><td class="n">5</td>
+        <td><div class="btns"><button class="btn cm">Cardmarket ↗</button><button class="btn ok">Bestellt</button><button class="btn">Später</button><button class="btn x">Ausgelaufen</button></div></td></tr>
+      <tr><td class="name"><b>Beispielkarte B</b><small>MAMS · Secret Rare · DE</small></td>
+        <td><div class="spark"><i class="z" style="height:8%"></i><i class="z" style="height:8%"></i><i class="z" style="height:8%"></i><i class="z" style="height:8%"></i><i class="z" style="height:8%"></i><i class="z" style="height:8%"></i><i class="z" style="height:8%"></i><i class="z" style="height:8%"></i><i style="height:50%"></i><i style="height:100%"></i><i style="height:70%"></i><i class="z" style="height:8%"></i></div></td>
+        <td class="n">6 / 6</td><td class="n">2,40 €</td><td class="n">2,60 €</td><td><span class="pill p-crit">leer seit 5 Tagen</span></td><td class="n">4</td>
+        <td><div class="btns"><button class="btn cm">Cardmarket ↗</button><button class="btn ok">Bestellt</button><button class="btn">Später</button><button class="btn x">Ausgelaufen</button></div></td></tr>
+      <tr><td class="name"><b>Slifer (Beispiel)</b><small>Set X · Ultra Rare · DE</small><span class="alt">Andere Version vorrätig: Set Y, 2 Stück. Deshalb weniger dringend.</span></td>
+        <td><div class="spark"><i style="height:40%"></i><i style="height:20%"></i><i style="height:40%"></i><i style="height:60%"></i><i style="height:20%"></i><i style="height:40%"></i><i style="height:40%"></i><i style="height:20%"></i><i style="height:60%"></i><i style="height:40%"></i><i class="z" style="height:8%"></i><i class="z" style="height:8%"></i></div></td>
+        <td class="n">3 / 12</td><td class="n">4,20 €</td><td class="n">1,00 €</td><td><span class="pill p-crit">leer seit 34 Tagen</span></td><td class="n">3</td>
+        <td><div class="btns"><button class="btn cm">Cardmarket ↗</button><button class="btn ok">Bestellt</button><button class="btn">Später</button><button class="btn x">Ausgelaufen</button></div></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="card">
+  <h2>Bald leer <span class="count c-warn">4</span></h2>
+  <p class="hint">Renner mit Bestand, der beim jetzigen Tempo keine 6 Wochen mehr reicht. Jetzt bestellen, dann sind sie nie leer.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Karte</th><th>12 Monate</th><th class="n">Verk. 90 T / Jahr</th><th class="n">Gewinn je St.</th><th class="n">Bestand</th><th class="n">reicht noch ▲</th><th class="n">Menge</th><th></th></tr></thead>
+    <tbody>
+      <tr><td class="name"><b>Beispielkarte C</b><small>GLVI · Super Rare · DE</small></td>
+        <td><div class="spark"><i style="height:50%"></i><i style="height:60%"></i><i style="height:40%"></i><i style="height:70%"></i><i style="height:60%"></i><i style="height:80%"></i><i style="height:60%"></i><i style="height:90%"></i><i style="height:70%"></i><i style="height:100%"></i><i style="height:80%"></i><i style="height:60%"></i></div></td>
+        <td class="n">9 / 31</td><td class="n">1,90 €</td><td class="n">1</td><td class="n"><span class="pill p-crit">ca. 10 Tage</span></td><td class="n">6</td>
+        <td><div class="btns"><button class="btn cm">Cardmarket ↗</button><button class="btn ok">Bestellt</button><button class="btn">Später</button></div></td></tr>
+      <tr><td class="name"><b>Beispielkarte D</b><small>Set Z · Ultra Rare · DE</small></td>
+        <td><div class="spark"><i style="height:30%"></i><i style="height:30%"></i><i style="height:60%"></i><i style="height:30%"></i><i style="height:60%"></i><i style="height:30%"></i><i style="height:60%"></i><i style="height:90%"></i><i style="height:60%"></i><i style="height:60%"></i><i style="height:100%"></i><i style="height:60%"></i></div></td>
+        <td class="n">7 / 20</td><td class="n">2,70 €</td><td class="n">2</td><td class="n"><span class="pill p-warn">ca. 4 Wochen</span></td><td class="n">5</td>
+        <td><div class="btns"><button class="btn cm">Cardmarket ↗</button><button class="btn ok">Bestellt</button><button class="btn">Später</button></div></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="card">
+  <h2>Ausgelaufen: nicht mehr nachbestellen <span class="count c-mute">6</span></h2>
+  <p class="hint">Liefen früher gut, verkaufen sich aber seit über 4 Monaten nicht mehr, obwohl sie da waren. Ein Klick auf „Abhaken“ nimmt sie aus allen Nachkauf-Hinweisen; bei neuen Verkäufen tauchen sie von selbst wieder auf.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Karte</th><th>12 Monate</th><th class="n">früher</th><th class="n">letzte 120 T</th><th class="n">Bestand</th><th class="n">letzter Verkauf</th><th></th></tr></thead>
+    <tbody>
+      <tr><td class="name"><b>Beispielkarte E</b><small>Set Q · Ultra Rare · DE</small></td>
+        <td><div class="spark"><i style="height:80%"></i><i style="height:100%"></i><i style="height:70%"></i><i style="height:60%"></i><i style="height:40%"></i><i style="height:20%"></i><i class="z" style="height:8%"></i><i class="z" style="height:8%"></i><i class="z" style="height:8%"></i><i class="z" style="height:8%"></i><i class="z" style="height:8%"></i><i class="z" style="height:8%"></i></div></td>
+        <td class="n">14 St.</td><td class="n">0 St.</td><td class="n">2</td><td class="n">vor 187 Tagen</td>
+        <td><div class="btns"><button class="btn">Abhaken</button></div></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<details class="card">
+  <summary>Gelegenheitsverkäufe <span class="count c-mute">11</span> <span class="hint">1 bis 3 Verkäufe im Jahr. Kein Nachkauf nötig; nur mitnehmen, wenn du beim selben Verkäufer sowieso bestellst.</span></summary>
+  <p class="note">Hier landen Karten, die zwar ab und zu verkaufen, aber nie Renner waren. Sie stehen nicht mehr oben zwischen den Rennern.</p>
+</details>
+
+</main>
+
+<aside class="side">
+<section class="card">
+  <h2>Deine Renner</h2>
+  <p class="hint">Top 25 nach Gewinn im letzten Jahr, mit Lagerstatus. Hier siehst du auf einen Blick, was wirklich läuft.</p>
+  <table>
+    <thead><tr><th>#</th><th>Karte</th><th class="n">Gewinn/Jahr</th><th>Lager</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Beispielkarte C</td><td class="n">59 €</td><td><span class="pill p-crit">10 Tage</span></td></tr>
+      <tr><td>2</td><td>Beispielkarte F</td><td class="n">55 €</td><td><span class="pill p-good">6 St.</span></td></tr>
+      <tr><td>3</td><td>Beispielkarte D</td><td class="n">54 €</td><td><span class="pill p-warn">4 Wo.</span></td></tr>
+      <tr><td>4</td><td>Slifer (Beispiel)</td><td class="n">50 €</td><td><span class="pill p-crit">leer</span></td></tr>
+      <tr><td>5</td><td>Beispielkarte A</td><td class="n">68 €</td><td><span class="pill p-crit">leer</span></td></tr>
+      <tr><td>6</td><td>Beispielkarte G</td><td class="n">41 €</td><td><span class="pill p-good">9 St.</span></td></tr>
+      <tr><td colspan="4" class="note">… bis Platz 25, sortierbar</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="card">
+  <h2>So wird sortiert</h2>
+  <ul class="rule">
+    <li><b>Renner:</b> mindestens 4 Verkäufe im Jahr, verteilt auf mindestens 3 Monate. Ein einzelner Großeinkauf zählt also nicht.</li>
+    <li><b>Ausverkauft:</b> Gemessen wird das Tempo der Zeit, in der die Karte da war. Leere Tage machen einen Renner nicht zum Ladenhüter.</li>
+    <li><b>Bald leer:</b> Bestand reicht keine 6 Wochen mehr (Lieferzeit plus Puffer).</li>
+    <li><b>Ausgelaufen:</b> früher mindestens 4 Verkäufe, seit 120 Tagen keiner, obwohl Bestand da war.</li>
+    <li><b>Andere Version vorrätig</b> (gleicher Kartenname, anderes Set oder andere Seltenheit) senkt die Dringlichkeit.</li>
+    <li>Nie vorgeschlagen: Karten ohne Gewinn beim heutigen Preis.</li>
+  </ul>
+</section>
+</aside>
+</div>
+</div>
+</body>
+</html>
