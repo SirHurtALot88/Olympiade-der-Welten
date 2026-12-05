@@ -4,15 +4,12 @@ import { useCallback, useEffect, useState } from "react";
 import type { EbayStatus } from "@/lib/ebay/credentials";
 import type { AdsSyncState } from "@/lib/ebay/adsSync";
 import type { T1Result } from "@/lib/ebay/t1";
-import type { EbayTestDef, TestStatusMap, TestState } from "@/lib/ebay/testplan";
 
 interface ApiState {
   secretConfigured: boolean;
   status: EbayStatus;
   callbackUrl: string | null;
   t1: T1Result | null;
-  tests: EbayTestDef[];
-  testStatus: TestStatusMap;
   adsSync?: AdsSyncState;
 }
 
@@ -20,9 +17,7 @@ const fmtDate = (iso: string) => new Intl.DateTimeFormat("de-DE", { day: "2-digi
 const fmtTime = (iso: string) =>
   new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 
-const STATE_LABEL: Record<TestState, string> = { offen: "offen", bestanden: "bestanden", abgebrochen: "abgebrochen" };
-
-/** eBay-Schnittstelle (src/lib/ebay/): Schlüssel, Anmeldung, Test T1 und die Testliste T1 bis T10. */
+/** eBay-Schnittstelle (src/lib/ebay/): Schlüssel, Anmeldung, Test T1. Die Testliste T1 bis T10 steht auf der Seite „Tests“. */
 export function EbayApiCard() {
   const [data, setData] = useState<ApiState | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +27,6 @@ export function EbayApiCard() {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [syncing, setSyncing] = useState(false);
-  const [notes, setNotes] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     try {
@@ -40,7 +34,6 @@ export function EbayApiCard() {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const d = (await res.json()) as ApiState;
       setData(d);
-      setNotes(Object.fromEntries(Object.entries(d.testStatus).map(([id, e]) => [id, e.note])));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Stand nicht abrufbar.");
     }
@@ -107,18 +100,6 @@ export function EbayApiCard() {
       await load();
     } finally {
       setSyncing(false);
-    }
-  }
-
-  async function setTest(id: string, state: TestState) {
-    setError(null);
-    try {
-      const res = await fetch("/api/ebay/tests", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, state, note: notes[id] ?? "" }) });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(body.message ?? `HTTP ${res.status}`);
-      setData((d) => (d ? { ...d, testStatus: body.testStatus } : d));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Speichern fehlgeschlagen.");
     }
   }
 
@@ -268,67 +249,9 @@ export function EbayApiCard() {
       )}
 
       {data && (
-        <>
-          <div style={{ fontSize: 12.5, fontWeight: 700, margin: "6px 0 8px" }}>Testliste</div>
-          <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 8, lineHeight: 1.5 }}>
-            Der Reihe nach, jeder Test mit Abbruchkriterium. Schreibende Tests (T6 bis T10) erst nach zwei Wochen Lesen ohne Abweichung. Status von Hand setzen.
-          </div>
-          <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", fontSize: 12 }}>
-              <thead>
-                <tr>
-                  <th style={{ textAlign: "left" }}>Test</th>
-                  <th style={{ textAlign: "left" }}>Erfolg, wenn …</th>
-                  <th style={{ textAlign: "left" }}>Abbruch, wenn …</th>
-                  <th style={{ textAlign: "left" }}>Status</th>
-                  <th style={{ textAlign: "left" }}>Notiz</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.tests.map((t) => {
-                  const e = data.testStatus[t.id];
-                  return (
-                    <tr key={t.id}>
-                      <td>
-                        <b>{t.id}</b> {t.name}
-                        {t.writes && <span style={{ color: "var(--muted)" }}> (schreibt)</span>}
-                      </td>
-                      <td>{t.success}</td>
-                      <td>{t.abort}</td>
-                      <td>
-                        <select
-                          value={e.state}
-                          onChange={(ev) => void setTest(t.id, ev.target.value as TestState)}
-                          style={{ ...input, marginTop: 0, padding: "4px 6px" }}
-                          aria-label={`Status ${t.id}`}
-                        >
-                          {(Object.keys(STATE_LABEL) as TestState[]).map((s) => (
-                            <option key={s} value={s}>
-                              {STATE_LABEL[s]}
-                            </option>
-                          ))}
-                        </select>
-                        {e.at && <div style={{ color: "var(--muted)" }}>{fmtTime(e.at)}</div>}
-                      </td>
-                      <td>
-                        <input
-                          style={{ ...input, marginTop: 0, padding: "4px 6px" }}
-                          value={notes[t.id] ?? ""}
-                          maxLength={500}
-                          onChange={(ev) => setNotes({ ...notes, [t.id]: ev.target.value })}
-                          onBlur={() => {
-                            if ((notes[t.id] ?? "") !== e.note) void setTest(t.id, e.state);
-                          }}
-                          aria-label={`Notiz ${t.id}`}
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </>
+        <div style={{ fontSize: 12, color: "var(--muted)", lineHeight: 1.5 }}>
+          Die Testliste T1 bis T10 steht auf der Seite <a href="/tests#ebay-tests">Tests</a>.
+        </div>
       )}
     </div>
   );

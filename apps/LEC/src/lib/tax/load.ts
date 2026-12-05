@@ -1,8 +1,10 @@
 import type { PrismaClient } from "@prisma/client";
+import { loadActiveCostSettings } from "../dashboard/queries";
 import { dayKey, startOfBerlinDay } from "../orders/days";
 import { loadOrdersContext, viewOrder, ORDER_INCLUDE } from "../orders/view";
 import { quoteRow, type QuoteRow } from "./belegquote";
-import { computeQuarter, quarterOfDay, regionOf, quarterRange, type QuarterId, type QuarterTax, type TaxOrder } from "./quarter";
+import { computeQuarter, ebayVorsteuer, quarterOfDay, regionOf, quarterRange, type QuarterId, type QuarterTax, type TaxOrder } from "./quarter";
+import { umsatzsteuerAm, REGEL_UST } from "./regime";
 import { differenzQuartal, summiereJahr, type DifferenzJahr } from "./differenz";
 
 const FILED_KEY = "taxFiled";
@@ -26,6 +28,14 @@ export async function saveFiled(prisma: PrismaClient, key: string, day: string |
   await prisma.appSetting.upsert({ where: { key: FILED_KEY }, update: { value }, create: { key: FILED_KEY, value } });
 }
 
+/**
+ * Steuertag einer Bestellung (R9): das Lieferdatum entscheidet über den Steuersatz (Plan 1.7). Die Datenbank kennt noch kein Versanddatum
+ * (Billbee-Feld `ShippedAt` wird nicht gespeichert), darum gilt bis dahin das Bestelldatum; mit `lieferdatum` steht der Weg offen.
+ */
+export function steuerTag(placedAt: string, lieferdatum?: string | null): string {
+  return dayKey(lieferdatum ?? placedAt);
+}
+
 /** Bestellungen eines Zeitraums (Berliner Tage, einschließlich) in der Form, die die Steuer braucht. */
 export async function loadTaxOrders(prisma: PrismaClient, from: string, to: string): Promise<TaxOrder[]> {
   const ctx = await loadOrdersContext(prisma);
@@ -33,14 +43,28 @@ export async function loadTaxOrders(prisma: PrismaClient, from: string, to: stri
   const rows = await prisma.shopOrder.findMany({ where: { excluded: false, placedAt: { gte: startOfBerlinDay(from), lt: end } }, include: ORDER_INCLUDE });
   return rows
     .map((r) => viewOrder(r, ctx))
-    .map((o) => ({ day: dayKey(o.placedAt), revenue: o.rating.revenue, shipping: o.rating.shippingIncome ?? 0, ebayFees: o.rating.fee + o.rating.adFee, country: o.country }))
+    .map((o) => {
+      const fees = o.rating.fee + o.rating.adFee;
+      // R1: ab 2027 sind die Gebühren im Kostenmodell netto (Vorsteuer = netto × 19 %), davor brutto (brutto × 19/119).
+      // R9: Steuertag = Lieferdatum, sobald Billbee eines liefert (steuerTag); bis dahin das Bestelldatum.
+      return { day: steuerTag(o.placedAt), revenue: o.rating.revenue, shipping: o.rating.shippingIncome ?? 0, ebayFees: fees, ebayVst: ebayVorsteuer(fees, umsatzsteuerAm(new Date(o.placedAt)) !== null), country: o.country };
+    })
     .filter((o) => o.day >= from && o.day <= to);
 }
 
-export async function loadQuarterTax(prisma: PrismaClient, id: QuarterId): Promise<QuarterTax> {
+export async function loadQuarterTax(prisma: PrismaClient, id: QuarterId, today?: string): Promise<QuarterTax> {
   const { from, to } = quarterRange(id);
-  const [orders, vouchers] = await Promise.all([loadTaxOrders(prisma, from, to), prisma.taxVoucher.findMany({ where: { day: { gte: from, lte: to } } })]);
-  return computeQuarter(id, orders, vouchers);
+  const [orders, vouchers, cs] = await Promise.all([loadTaxOrders(prisma, from, to), prisma.taxVoucher.findMany({ where: { day: { gte: from, lte: to } } }), loadActiveCostSettings(prisma)]);
+  return computeQuarter(id, orders, vouchers, { shopAboJahr: cs.fixedYearlyEbayShop, today });
+}
+
+/**
+ * Bestellungen vom 29. bis 31.12.2026: Gehen sie erst im Januar raus, ist die Lieferung 2027 steuerpflichtig (R9, Plan 1.7), LEC rechnet sie
+ * nach Bestelldatum noch als Kleinunternehmer-Umsatz 2026. Für den Hinweis auf der Steuerseite.
+ */
+export async function loadJahreswechselHinweis(prisma: PrismaClient): Promise<{ orders: number; gross: number }> {
+  const orders = await loadTaxOrders(prisma, "2026-12-29", "2026-12-31");
+  return { orders: orders.length, gross: Math.round(orders.reduce((s, o) => s + o.revenue + o.shipping, 0) * 100) / 100 };
 }
 
 /** EU-Privatkunden im Kalenderjahr bis heute (Lieferschwelle 10.000 €). */
@@ -51,10 +75,13 @@ export async function euYearGross(prisma: PrismaClient, year: number): Promise<n
 
 export const currentQuarter = (now: Date = new Date()): QuarterId => quarterOfDay(dayKey(now.toISOString()));
 
-/** Belegquote je Monat eines Jahres: Händler-Belege (brutto) gegen den Wareneinkauf der EÜR, dazu der Wareneinkauf des Vorjahres. */
+/**
+ * Belegquote je Monat eines Jahres: Händler- und Display-Belege (brutto, R6) gegen den Wareneinkauf der EÜR (ab 2027 netto, R7),
+ * dazu der Wareneinkauf des Vorjahres.
+ */
 export async function loadBelegquote(prisma: PrismaClient, year: number): Promise<{ rows: QuoteRow[]; wareneinkaufVorjahr: number }> {
   const [vouchers, euer, euerVorjahr] = await Promise.all([
-    prisma.taxVoucher.findMany({ where: { kind: "haendler", day: { gte: `${year}-01-01`, lte: `${year}-12-31` } }, select: { day: true, amount: true } }),
+    prisma.taxVoucher.findMany({ where: { kind: { in: ["haendler", "display"] }, day: { gte: `${year}-01-01`, lte: `${year}-12-31` } }, select: { day: true, amount: true } }),
     prisma.euerMonat.findMany({ where: { jahr: year }, select: { monat: true, wareneinkauf: true } }),
     prisma.euerMonat.findMany({ where: { jahr: year - 1 }, select: { wareneinkauf: true } }),
   ]);
@@ -69,26 +96,27 @@ export async function loadBelegquote(prisma: PrismaClient, year: number): Promis
 
 /**
  * Schattenrechnung Differenzbesteuerung für die vier Quartale eines Jahres (nur Anzeige, nichts wird gebucht).
- * `forecastWare`: Wareneinkauf je Monat aus dem Forecast (12 Werte), ersetzt Monate ohne EÜR-Eintrag; `vstWE`: Annahme in Prozent;
- * `faktorFuer`: Hochrechnungsfaktor für das laufende Quartal (sonst 1).
+ * `forecastWare`: Wareneinkauf je Monat aus dem Forecast (12 Werte), ersetzt Monate ohne EÜR-Eintrag; ohne Belege gilt die eine
+ * Belegquote-Annahme `REGEL_UST.ekMitRechnung`; `faktorFuer`: Hochrechnungsfaktor für das laufende Quartal (sonst 1).
  */
 export async function loadDifferenzJahr(
   prisma: PrismaClient,
   year: number,
   forecastWare: number[],
-  vstWE: number,
   faktorFuer: (t: QuarterTax) => number,
+  today?: string,
 ): Promise<DifferenzJahr> {
   const from = `${year}-01-01`;
   const to = `${year}-12-31`;
-  const [orders, vouchers, euer] = await Promise.all([
+  const [orders, vouchers, euer, cs] = await Promise.all([
     loadTaxOrders(prisma, from, to),
     prisma.taxVoucher.findMany({ where: { day: { gte: from, lte: to } } }),
     prisma.euerMonat.findMany({ where: { jahr: year }, select: { monat: true, wareneinkauf: true } }),
+    loadActiveCostSettings(prisma),
   ]);
   const quartale = [1, 2, 3, 4].map((q) => {
     const id: QuarterId = { year, q };
-    const echt = computeQuarter(id, orders, vouchers);
+    const echt = computeQuarter(id, orders, vouchers, { shopAboJahr: cs.fixedYearlyEbayShop, today });
     const monate = [0, 1, 2].map((i) => (q - 1) * 3 + i);
     const mitRechnung = (m: number) => vouchers.filter((v) => (v.kind === "haendler" || v.kind === "display") && v.day.startsWith(`${year}-${String(m + 1).padStart(2, "0")}`));
     const belege = monate.map((m) => mitRechnung(m).reduce((s, v) => s + v.amount, 0));
@@ -100,7 +128,7 @@ export async function loadDifferenzJahr(
       forecastWare: monate.map((m) => forecastWare[m] ?? 0),
       belegeMitRechnung: belege,
       vorsteuerAusBelegen: vst,
-      vstWE,
+      qAnnahme: REGEL_UST.ekMitRechnung,
       faktor: faktorFuer(echt),
     });
   });

@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
-import { cleanCalendar, cleanDone, cleanSettings, cleanState, DEFAULT_SETTINGS, type CalendarItem, type DoneMap, type EntryKind, type MorningEntry, type MorningSettings, type MorningState, EMPTY_STATE } from "./morning";
+import { cleanCalendar, sortCalendar, cleanDone, cleanSettings, cleanState, DEFAULT_SETTINGS, type CalendarItem, type DoneMap, type EntryKind, type MorningEntry, type MorningSettings, type MorningState, EMPTY_STATE } from "./morning";
 
 /** Alles im Morgenbericht liegt als JSON in `AppSetting` (keine eigene Tabelle). */
 const KEY_SETTINGS = "morningSettings";
@@ -57,7 +57,22 @@ export async function setMorningDone(prisma: PrismaClient, today: string, key: s
 }
 
 export async function loadMorningCalendar(prisma: PrismaClient): Promise<CalendarItem[]> {
-  return cleanCalendar(await readJson(prisma, KEY_CALENDAR));
+  return sortCalendar(cleanCalendar(await readJson(prisma, KEY_CALENDAR)));
+}
+
+/** Termin hinzufügen (gleicher Tag und Text nur einmal). Beim ersten Mal wandern die Vorgabe-Termine mit in den gespeicherten Kalender. */
+export async function addCalendarItem(prisma: PrismaClient, item: CalendarItem): Promise<CalendarItem[]> {
+  const cur = await loadMorningCalendar(prisma);
+  const list = cur.some((c) => c.day === item.day && c.text === item.text) ? cur : sortCalendar([...cur, item]);
+  await writeJson(prisma, KEY_CALENDAR, list);
+  return list;
+}
+
+/** Termin löschen (auch einen der Vorgabe-Termine; der Kalender ist danach gespeichert und die Vorgaben kommen nicht wieder). */
+export async function removeCalendarItem(prisma: PrismaClient, day: string, text: string): Promise<CalendarItem[]> {
+  const list = (await loadMorningCalendar(prisma)).filter((c) => !(c.day === day && c.text === text));
+  await writeJson(prisma, KEY_CALENDAR, list);
+  return list;
 }
 
 /** Der zuletzt gespeicherte Bericht, den die Seite „Heute“ zeigt. */

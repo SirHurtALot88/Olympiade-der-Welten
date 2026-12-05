@@ -3,6 +3,7 @@
  * einer Auswertung, den Auslandsporto-Vergleich und den Titel-Vorschlag „… Deutsch“. Laden und Speichern in `testsStore.ts`.
  */
 import { EBAY_TITLE_MAX, hasDeutschWord } from "../traffic/titleCheck";
+import { startOfBerlinDay } from "../orders/days";
 import { seededRandom, splitByLot } from "./split";
 
 export type TestKind = "ehrlichkeit" | "kleinpreis" | "deutsch" | "auslandsporto" | "pruefpunkte";
@@ -66,10 +67,11 @@ export const addDays = (day: string, n: number): string => new Date(toMs(day) + 
 export const daysBetween = (a: string, b: string): number => Math.round((toMs(b) - toMs(a)) / DAY_MS);
 export const isDay = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(toMs(s));
 
-/** Beginn und Ende eines Tests aus dem Umstelltag und der Laufzeit (Beginn 0 Uhr UTC des Tages). */
+/** Beginn und Ende eines Tests aus dem Umstelltag und der Laufzeit (Beginn 0 Uhr Berliner Zeit des Tages, passend zu den Berliner Verkaufstagen). */
 export function zeitraum(startDay: string, weeks: number): { startedAt: Date; endsAt: Date } {
-  const startedAt = new Date(`${startDay}T00:00:00Z`);
-  return { startedAt, endsAt: new Date(startedAt.getTime() + weeks * 7 * DAY_MS) };
+  const startedAt = startOfBerlinDay(startDay);
+  const endsAt = startOfBerlinDay(new Date(Date.parse(`${startDay}T12:00:00Z`) + weeks * 7 * DAY_MS).toISOString().slice(0, 10));
+  return { startedAt, endsAt };
 }
 
 // ---- „Deutsch“ im Titel ----
@@ -124,8 +126,10 @@ export interface PortoOrder {
   /** Berliner Tag (JJJJ-MM-TT). */
   day: string;
   country: string | null;
-  /** Umsatz der Bestellung (Artikel plus Versand, den der Käufer zahlt). */
+  /** Artikelumsatz der Bestellung OHNE das Porto, das der Käufer zahlt (R10: sonst sinkt der „Umsatz“ mit dem Porto allein, auch bei gleicher Nachfrage). */
   revenue: number;
+  /** Versand-Saldo: Porto vom Käufer minus Portokosten (Brief, ggf. Tracking). Fehlt = 0. */
+  versand?: number;
 }
 
 export interface PortoWeek {
@@ -134,6 +138,7 @@ export interface PortoWeek {
   from: string;
   orders: number;
   revenue: number;
+  versand: number;
 }
 
 export interface PortoWindow {
@@ -141,7 +146,10 @@ export interface PortoWindow {
   /** Erster Tag nach dem Fenster. */
   to: string;
   orders: number;
+  /** Artikelumsatz (ohne Käuferporto). */
   revenue: number;
+  /** Versand-Saldo (Käuferporto minus Portokosten). Artikelumsatz plus Versand-Saldo ist, was der Test wirklich bewegt. */
+  versand: number;
   byCountry: Record<PortoLand, { orders: number; revenue: number }>;
   perWeek: PortoWeek[];
 }
@@ -154,7 +162,10 @@ export interface PortoVergleich {
   before: PortoWindow;
   /** Änderung nachher gegen vorher (Bruch); null ohne Basis. */
   deltaOrders: number | null;
+  /** Änderung des Artikelumsatzes (ohne Käuferporto). */
   deltaRevenue: number | null;
+  /** Änderung von Artikelumsatz plus Versand-Saldo (der Test-Effekt in €). */
+  deltaGesamt: number | null;
   belastbarkeit: Belastbarkeit;
 }
 
@@ -163,23 +174,29 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 function portoWindow(orders: PortoOrder[], from: string, weeks: number, firstWeekAtFrom: boolean): PortoWindow {
   const to = addDays(from, weeks * 7);
   const byCountry: PortoWindow["byCountry"] = { AT: { orders: 0, revenue: 0 }, CH: { orders: 0, revenue: 0 } };
-  const perWeek: PortoWeek[] = Array.from({ length: weeks }, (_, i) => ({ week: firstWeekAtFrom ? i + 1 : weeks - i, from: addDays(from, i * 7), orders: 0, revenue: 0 }));
+  const perWeek: PortoWeek[] = Array.from({ length: weeks }, (_, i) => ({ week: firstWeekAtFrom ? i + 1 : weeks - i, from: addDays(from, i * 7), orders: 0, revenue: 0, versand: 0 }));
   let n = 0;
   let rev = 0;
+  let ver = 0;
   for (const o of orders) {
     const land = portoLand(o.country);
     if (!land || o.day < from || o.day >= to) continue;
     const w = perWeek[Math.floor(daysBetween(from, o.day) / 7)]!;
     w.orders += 1;
     w.revenue += o.revenue;
+    w.versand += o.versand ?? 0;
     byCountry[land].orders += 1;
     byCountry[land].revenue += o.revenue;
     n += 1;
     rev += o.revenue;
+    ver += o.versand ?? 0;
   }
-  for (const w of perWeek) w.revenue = r2(w.revenue);
+  for (const w of perWeek) {
+    w.revenue = r2(w.revenue);
+    w.versand = r2(w.versand);
+  }
   for (const l of PORTO_LAENDER) byCountry[l].revenue = r2(byCountry[l].revenue);
-  return { from, to, orders: n, revenue: r2(rev), byCountry, perWeek };
+  return { from, to, orders: n, revenue: r2(rev), versand: r2(ver), byCountry, perWeek };
 }
 
 /**
@@ -199,6 +216,7 @@ export function vergleichAuslandsporto(orders: PortoOrder[], stichtag: string, w
     before,
     deltaOrders: delta(after.orders, before.orders),
     deltaRevenue: delta(after.revenue, before.revenue),
+    deltaGesamt: delta(after.revenue + after.versand, before.revenue + before.versand),
     belastbarkeit: belastbarkeit(n * 7, before.orders, after.orders),
   };
 }

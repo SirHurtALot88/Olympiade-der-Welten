@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyReportToState, buildMorningReport, catchUpDays, cleanCalendar, cleanDone, cleanSettings, cleanState, DEFAULT_CALENDAR, EMPTY_STATE, isDone, rennerEntries, type MorningInput, type RennerArticle } from "./morning";
+import { applyReportToState, buildMorningReport, catchUpDays, cleanCalendar, cleanDone, cleanSettings, cleanState, DEFAULT_CALENDAR, EMPTY_STATE, isDone, korbDetail, PFLICHT_TERMIN, rennerEntries, sortCalendar, type MorningInput, type RennerArticle } from "./morning";
 import { pickPriceMoves, type PriceMoveRow } from "../market/priceAlert";
 import { taxReminders } from "../tax/reminders";
 
@@ -70,12 +70,12 @@ describe("Kalender, Kampagnenbericht, Steuer", () => {
   it("Kampagnenbericht: ab 35 Tage, höchstens einmal je Woche", () => {
     expect(buildMorningReport(input({ reportAt: "2026-11-03" }), TODAY).entries).toHaveLength(0); // 34 Tage
     const r = buildMorningReport(input({ reportAt: "2026-11-02" }), TODAY); // 35 Tage
-    expect(r.entries[0]).toMatchObject({ kind: "kampagne", title: "Kampagnenbericht neu hochladen", href: "/einstellungen#traffic-bericht" });
+    expect(r.entries[0]).toMatchObject({ kind: "kampagne", title: "Kampagnenbericht neu hochladen", href: "/anzeigen#traffic-bericht" });
     expect(buildMorningReport(input({ reportAt: "2026-11-02", state: { ...EMPTY_STATE, kampagneShown: "2026-12-02" } }), TODAY).entries).toHaveLength(0);
     expect(buildMorningReport(input({ reportAt: "2026-11-02", state: { ...EMPTY_STATE, kampagneShown: "2026-11-30" } }), TODAY).entries).toHaveLength(1);
   });
   it("Steuer-Erinnerungen und Zusammenfassung mit Rücklage", () => {
-    const tax = taxReminders("2027-02-01", { monthGross: { "2027-01": 1750 } });
+    const tax = taxReminders("2027-02-01", { monthZahllast: { "2027-01": { zahllast: 140, gross: 1750 } } });
     const r = buildMorningReport(input({ tax, articles: [art(), art({ id: "a2", units365: 5 })] }), "2027-02-01");
     expect(r.summary).toBe("2 Renner ausverkauft · Rücklage 140 €");
     expect(r.entries.find((e) => e.kind === "steuer")?.href).toBe("/steuer");
@@ -92,8 +92,19 @@ describe("Einkaufskorb im Bericht", () => {
   it("Eintrag mit Positionen, Summe und Grund; ohne Korb kein Eintrag", () => {
     expect(buildMorningReport(input(), TODAY).entries).toHaveLength(0);
     const r = buildMorningReport(input({ korb: { positionen: 6, summe: 23.5, grund: "6 Positionen, 23,50 €" } }), TODAY);
-    expect(r.entries[0]).toMatchObject({ kind: "einkauf", title: "Einkaufskorb bestellen", detail: "6 Positionen, 23,50 € (6 Positionen, 23,50 €)", href: "/einkauf" });
+    expect(r.entries[0]).toMatchObject({ kind: "einkauf", title: "Einkaufskorb bestellen", detail: "6 Positionen, 23,50 €", href: "/einkauf" });
     expect(r.summary).toBe("Einkaufskorb bestellen");
+  });
+  it("Grund nur mit dem, was neu ist: kein Doppeltext", () => {
+    expect(korbDetail({ positionen: 6, summe: 23.5, grund: "6 Positionen, 23,50 €, Renner Blauäugiger weißer Drache seit 9 Tagen leer" })).toBe("6 Positionen, 23,50 € (Renner Blauäugiger weißer Drache seit 9 Tagen leer)");
+    expect(korbDetail({ positionen: 1, summe: 4, grund: "1 Position, 4,00 €" })).toBe("1 Position, 4,00 €");
+  });
+  it("Renner im Korb wird nicht noch einmal gemeldet, solange der Korb-Eintrag im Bericht steht", () => {
+    const korb = { positionen: 2, summe: 10, grund: "2 Positionen, 10,00 €" };
+    const mit = buildMorningReport(input({ articles: [art()], korb, korbArtikelIds: ["a1"] }), TODAY);
+    expect(mit.entries.map((e) => e.kind)).toEqual(["einkauf"]);
+    const ohne = buildMorningReport(input({ articles: [art()], korb: null, korbArtikelIds: ["a1"] }), TODAY);
+    expect(ohne.entries.map((e) => e.kind)).toEqual(["renner"]);
   });
   it("abgehakt: 3 Tage Ruhe, dann wieder", () => {
     const e = { key: "einkauf:korb", kind: "einkauf" as const };
@@ -188,5 +199,15 @@ describe("Häkchen, Nachholen, offen bis abgehakt", () => {
       "test:t1": { kind: "test", key: "test:t1", title: "T", detail: "d", href: "/tests", until: "2027-02-15", since: "2027-02-02", due: undefined, amount: undefined },
     });
     expect(cleanDone({ a: { day: "2026-08-01", title: "alt", kind: "test" }, b: { day: "2026-12-01", title: "neu", kind: "test" } }, TODAY)).toEqual({ b: { day: "2026-12-01", title: "neu", kind: "test" } });
+  });
+});
+
+describe("Termine", () => {
+  it("Vorgabe enthält die Wiedervorlage Differenzbesteuerung am 14.06.2027", () => {
+    expect(DEFAULT_CALENDAR).toContainEqual(expect.objectContaining({ day: "2027-06-14", text: expect.stringContaining("Wiedervorlage Differenzbesteuerung") }));
+    expect(PFLICHT_TERMIN.day).toBe("2027-06-14");
+  });
+  it("sortiert nach Datum", () => {
+    expect(sortCalendar([{ day: "2027-02-01", text: "b" }, { day: "2026-12-01", text: "a" }]).map((t) => t.text)).toEqual(["a", "b"]);
   });
 });

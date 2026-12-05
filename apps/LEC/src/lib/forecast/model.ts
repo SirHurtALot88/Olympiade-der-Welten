@@ -4,6 +4,8 @@
  * und Betriebskosten (alle übrigen Zeilen). Ist-Monate stammen aus der EÜR, alle anderen Monate rechnet das Modell aus den Stellschrauben
  * und den Anpassungen.
  */
+import { UST_IN_BRUTTO, UST_SATZ } from "../tax/regime";
+
 export const POSTEN = ["Umsatz", "Wareneinkauf", "Gebühren/Übrige", "Fixkosten"] as const;
 export type Posten = (typeof POSTEN)[number];
 
@@ -158,9 +160,7 @@ export function monthShares(baseU: number[], glaettung: number, factors: number[
   return raw.map((x) => x / sr);
 }
 
-/** Umsatzsteuersatz ab 2027 und der darin steckende Anteil eines Bruttobetrags. */
-export const UST_SATZ = 0.19;
-export const UST_IN_BRUTTO = UST_SATZ / (1 + UST_SATZ);
+// Umsatzsteuersatz und Brutto-Anteil kommen aus tax/regime.ts (eine Quelle).
 
 /**
  * Umsatzsteuer-Zahllast eines Monats bei Regelbesteuerung (alle Beträge brutto, wie in der EÜR). Negativ = Erstattung.

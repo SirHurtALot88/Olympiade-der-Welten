@@ -6,7 +6,7 @@ import { DEFAULT_ADJUSTMENTS, DEFAULT_SETTINGS, QUICK_TILES, SCENARIOS } from "@
 import { eur0, euerStand, MONTHS, pct1, signed } from "@/lib/forecast/format";
 import { FACTOR_MAX, FACTOR_MIN, POSTEN, YEARS, adjustmentEffect, budgetRows, buildModel, defaultBudget, flatFactors, freezeBudget, metricValue, monthShares, patternBase, totals, type Adjustment, type BudgetYear, type Factors, type Metric, type Row, type Settings, type Year } from "@/lib/forecast/model";
 import type { ForecastData } from "@/lib/forecast/store";
-import { ustLiquiditaet, type UstRegel } from "@/lib/tax/zahlung";
+import { liquiditaetAusModell, type UstRegel } from "@/lib/tax/zahlung";
 import { buildWarnings } from "@/lib/forecast/warnings";
 import { leverBench } from "@/lib/forecast/benchmarks";
 
@@ -198,7 +198,7 @@ export function ForecastPage({ data }: { data: ForecastData }) {
     return { vorlaeufig: data.euer.filter((e) => e.status === "vorlaeufig").map(name), abgeleitet: data.euer.filter((e) => e.status === "abgeleitet").map(name) };
   }, [data.euer]);
   // Zahlung der Umsatzsteuer im Fälligkeitsmonat (Liquidität); die Ergebnisrechnung bleibt nach Entstehung.
-  const liq = useMemo(() => ustLiquiditaet({ 2026: model.rows[2026].map((r) => r.Zl), 2027: model.rows[2027].map((r) => r.Zl), 2028: model.rows[2028].map((r) => r.Zl) }, ustRegel), [model, ustRegel]);
+  const liq = useMemo(() => liquiditaetAusModell(model.rows, ustRegel), [model, ustRegel]);
   const warns = useMemo(() => buildWarnings(model, bud, settings, quality), [model, bud, settings, quality]);
 
   const T26 = totals(model.rows[2026]);

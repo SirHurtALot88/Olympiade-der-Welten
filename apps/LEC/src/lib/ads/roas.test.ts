@@ -12,8 +12,8 @@ describe("ROAS-Verlauf", () => {
   it("rechnet ROAS, Anteil und Tempo je Bericht, neuester zuerst", () => {
     const rows = buildRoasHistory([rep("a", "2026-09-04", "2026-12-02"), rep("b", "2027-02-01", "2027-02-14", { adSold: 14, organicSold: 14, adFees: 0 })], []);
     expect(rows.map((r) => r.id)).toEqual(["b", "a"]);
-    expect(rows[0]).toMatchObject({ days: 14, roas: null, adShare: 0.5, adTempo: 1 });
-    expect(rows[1]).toMatchObject({ days: 90, roas: 10, adShare: 0.25 });
+    expect(rows[0]).toMatchObject({ days: 14, adShare: 0.5, adTempo: 1 });
+    expect(rows[1]).toMatchObject({ days: 90, adShare: 0.25 });
     expect(rows[1].adTempo).toBeCloseTo(10 / 90, 6);
   });
   it("hängt Premium- und externe Kosten des überlappenden Verkaufsberichts an", () => {

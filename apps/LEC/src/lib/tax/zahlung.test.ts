@@ -123,12 +123,12 @@ describe("Meldetexte", () => {
   const l = ustLiquiditaet(zl, STANDARD_UST_REGEL);
   const plan = zahlplanAb("2027-01-01", l, STANDARD_UST_REGEL, 8);
   it("am 1. des Monats: Rücklage für den Vormonat", () => {
-    const r = taxReminders("2027-05-01", { monthGross: { "2027-04": 12_500 }, plan });
-    expect(r).toEqual([{ kind: "ruecklage", month: "2027-04", betrag: 1000, text: "Rücklage für April 2027: 1.000 €" }]);
-    expect(taxReminders("2027-05-02", { monthGross: { "2027-04": 12_500 }, plan })).toEqual([]);
+    const r = taxReminders("2027-05-01", { monthZahllast: { "2027-04": { zahllast: 1000, gross: 12_500 } }, plan });
+    expect(r).toEqual([{ kind: "ruecklage", month: "2027-04", betrag: 1000, text: "Rücklage für April 2027: 1.000 € (echte Zahllast des Monats; Gegenprobe 8 % vom Umsatz: 1.000 €)" }]);
+    expect(taxReminders("2027-05-02", { monthZahllast: { "2027-04": { zahllast: 1000, gross: 12_500 } }, plan })).toEqual([]);
   });
   it("kein Rücklage-Hinweis für Monate vor der Regelbesteuerung", () => {
-    expect(taxReminders("2027-01-01", { monthGross: { "2026-12": 5000 }, plan })).toEqual([]);
+    expect(taxReminders("2027-01-01", { monthZahllast: { "2026-12": { zahllast: 400, gross: 5000 } }, plan })).toEqual([]);
   });
   it("14 und 3 Tage vor der Frist, Frist nach Werktagsregel (12.04.2027 statt Samstag 10.04.)", () => {
     expect(taxReminders("2027-03-29", { plan }).map((r) => r.text)).toEqual(["Voranmeldung 1. Quartal 2027 fällig am 12.04.2027, Zahllast etwa 380 €"]);

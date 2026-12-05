@@ -18,6 +18,8 @@ export interface AdOfferRow {
   stock: number;
   /** DB II je Stück vor Anzeigen (netto), null = EK fehlt. */
   db: number | null;
+  /** Anzeigenumsatz des Angebots im neuesten Bericht, auf 30 Tage umgerechnet; null = keiner. Grundlage für „Wirkung in €“. */
+  adRevenue30: number | null;
   cap: number;
   rate: number;
   rateSource: RateSource | "start";
@@ -33,7 +35,8 @@ export interface AdOfferRow {
 
 export interface AdsPageData {
   today: string;
-  roas: RoasRow[];
+  /** Verlauf der Berichte (neuester zuerst). */
+  reports: RoasRow[];
   rows: AdOfferRow[];
   /** Es gibt Berichts-Schnappschüsse (sonst Hinweis zum Import). */
   hasReports: boolean;
@@ -41,7 +44,7 @@ export interface AdsPageData {
   latest: { periodStart: Date; periodEnd: Date; adTempo: number } | null;
 }
 
-/** Lädt alles für `/anzeigen`: ROAS-Verlauf und je aktivem Angebot Satz, Obergrenze und Vorschlag der Schritt-Regel. */
+/** Lädt alles für `/anzeigen`: Berichtsverlauf und je aktivem Angebot Satz, Obergrenze und Vorschlag der Schritt-Regel. */
 export async function loadAdsPage(prisma: PrismaClient, now: Date = new Date()): Promise<AdsPageData> {
   const today = dayKey(now.toISOString());
   const [{ aggregates, allAggregates, costSettings }, reportRows, factRows, history, inTest] = await Promise.all([
@@ -55,21 +58,23 @@ export async function loadAdsPage(prisma: PrismaClient, now: Date = new Date()):
   const facts: ListingFactBatch[] = factRows
     .filter((f) => f._min.reportFrom && f._max.reportTo)
     .map((f) => ({ reportFrom: f._min.reportFrom as Date, reportTo: f._max.reportTo as Date, adFeesPremium: f._sum.adFeesPremium ?? 0, adFeesExternal: f._sum.adFeesExternal ?? 0 }));
-  const roas = buildRoasHistory(reports, facts);
-  if (reports.length === 0) return { today, roas, rows: [], hasReports: false, latest: null };
+  const history0 = buildRoasHistory(reports, facts);
+  if (reports.length === 0) return { today, reports: history0, rows: [], hasReports: false, latest: null };
 
   const latestReport = reports[0];
   const latestDays = reportDays(latestReport.periodStart, latestReport.periodEnd);
   const latestAdTempo = latestReport.adSold / latestDays;
 
   const snap = await prisma.adReportRow.findMany({
-    select: { articleId: true, active: true, price: true, adImpressions: true, adSold: true, organicSold: true, report: { select: { id: true, periodStart: true, periodEnd: true } } },
+    select: { articleId: true, active: true, price: true, adImpressions: true, adSold: true, organicSold: true, adRevenue: true, report: { select: { id: true, periodStart: true, periodEnd: true } } },
   });
   const byArticle = new Map<string, OfferPeriod[]>();
   const latestImp: { price: number; impressionsPerDay: number }[] = [];
+  const latestRevenue = new Map<string, number>();
   for (const r of snap) {
     const p = r.report;
     if (r.articleId) (byArticle.get(r.articleId) ?? byArticle.set(r.articleId, []).get(r.articleId)!).push({ periodStart: p.periodStart, periodEnd: p.periodEnd, adImpressions: r.adImpressions, adSold: r.adSold, organicSold: r.organicSold });
+    if (p.id === latestReport.id && r.articleId) latestRevenue.set(r.articleId, (latestRevenue.get(r.articleId) ?? 0) + r.adRevenue);
     if (p.id === latestReport.id && r.active && r.price && r.price > 0) latestImp.push({ price: r.price, impressionsPerDay: r.adImpressions / latestDays });
   }
   const quartiles = lowerQuartileByClass(latestImp);
@@ -99,7 +104,7 @@ export async function loadAdsPage(prisma: PrismaClient, now: Date = new Date()):
       active: true,
       stock: a.stock,
       dbBeforeAds: econ?.db ?? null,
-      netPrice: econ?.netPrice ?? null,
+      price,
       inTest: inTest.has(a.articleId),
       current,
       before,
@@ -113,7 +118,8 @@ export async function loadAdsPage(prisma: PrismaClient, now: Date = new Date()):
       price,
       stock: a.stock,
       db: econ?.db ?? null,
-      cap: adCap(econ?.db ?? null, econ?.netPrice ?? null),
+      adRevenue30: latestRevenue.has(a.articleId) ? Math.round((latestRevenue.get(a.articleId)! / latestDays) * 30 * 100) / 100 : null,
+      cap: adCap(econ?.db ?? null, price),
       rate,
       rateSource: entry?.source ?? "start",
       rateSince: since,
@@ -125,5 +131,5 @@ export async function loadAdsPage(prisma: PrismaClient, now: Date = new Date()):
       days: current ? current.days : null,
     });
   }
-  return { today, roas, rows, hasReports: true, latest: { periodStart: latestReport.periodStart, periodEnd: latestReport.periodEnd, adTempo: latestAdTempo } };
+  return { today, reports: history0, rows, hasReports: true, latest: { periodStart: latestReport.periodStart, periodEnd: latestReport.periodEnd, adTempo: latestAdTempo } };
 }

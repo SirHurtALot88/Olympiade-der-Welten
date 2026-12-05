@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
-import { dbBeforeAds } from "../ads/economics";
+import { adFeePerUnit, dbBeforeAds } from "../ads/economics";
 import { currentRate, loadRateHistory, setTestRates } from "../ads/rates";
 import { loadArticleAggregates } from "../dashboard/queries";
 import { shopVolumeFromAggregates } from "../dashboard/viewModel";
@@ -117,7 +117,8 @@ export async function evaluateExperiment(prisma: PrismaClient, e: ExperimentView
     const d = dbBeforeAds({ ek, vk: s.unitPrice, packQty: a?.packQty ?? 1, shop }, costSettings);
     if (!d) return 0;
     const rate = inA.has(s.articleId) && s.soldAt >= e.startedAt ? e.params.rateA : (e.params.prevRates[s.articleId] ?? 9);
-    return s.qty * (d.db - (rate / 100) * d.netPrice);
+    // R4: Die Anzeigengebühr ist Satz × Verkaufspreis brutto (wie eBay und rateOrder), nicht × Nettopreis.
+    return s.qty * (d.db - adFeePerUnit(rate, s.unitPrice));
   };
   return evaluateTest(sales, e.groupA, e.groupB, e.startedAt, to, (s) => dbPerSale(s));
 }
