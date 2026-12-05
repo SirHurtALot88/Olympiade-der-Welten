@@ -7,6 +7,7 @@ import { UpdateButton } from "./UpdateButton";
 
 type NavKey =
   | "dashboard"
+  | "heute"
   | "cockpit"
   | "forecast"
   | "steuer"
@@ -24,6 +25,7 @@ type NavKey =
 // Datenstand) liegt als kleiner Link unten.
 const NAV_ITEMS: { key: NavKey; label: string; href: string }[] = [
   { key: "dashboard", label: "Dashboard", href: "/" },
+  { key: "heute", label: "Heute", href: "/heute" },
   { key: "sortiment", label: "Sortiment", href: "/sortiment" },
   { key: "bestellungen", label: "Bestellungen", href: "/bestellungen" },
   { key: "cockpit", label: "Finanzen", href: "/cockpit" },
@@ -35,6 +37,7 @@ const NAV_ITEMS: { key: NavKey; label: string; href: string }[] = [
 /** Ordnet die aktuelle Route dem Sidebar-Eintrag zu (aktiver Zustand aus der Route). */
 function navKeyForPath(pathname: string): NavKey {
   if (pathname === "/") return "dashboard";
+  if (pathname.startsWith("/heute")) return "heute";
   if (pathname.startsWith("/cockpit")) return "cockpit";
   if (pathname.startsWith("/forecast")) return "forecast";
   if (pathname.startsWith("/steuer")) return "steuer";

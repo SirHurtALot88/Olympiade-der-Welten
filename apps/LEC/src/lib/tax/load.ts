@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
-import { dayKey, startOfBerlinDay } from "@/lib/orders/days";
-import { loadOrdersContext, viewOrder, ORDER_INCLUDE } from "@/lib/orders/view";
+import { dayKey, startOfBerlinDay } from "../orders/days";
+import { loadOrdersContext, viewOrder, ORDER_INCLUDE } from "../orders/view";
 import { computeQuarter, quarterOfDay, regionOf, quarterRange, type QuarterId, type QuarterTax, type TaxOrder } from "./quarter";
 
 const FILED_KEY = "taxFiled";
