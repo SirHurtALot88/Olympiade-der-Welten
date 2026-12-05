@@ -1,0 +1,68 @@
+# Dependabot (Backlog #28, Audit 02.12.): Abhängigkeiten wöchentlich gebündelt, kein Major-Sprung.
+#
+# - npm (Wurzel): ein gebündelter PR je Woche mit allen Minor- und Patch-Updates. Major-Versionen
+#   (Next, React, Vitest, TypeScript, ...) werden übersprungen und bleiben eine bewusste Handarbeit.
+# - Sicherheitsupdates: eigene Gruppe pro Paket (applies-to: security-updates), also einzeln und
+#   nicht in den Wochenpaket versteckt. Sie dürfen auch eine neue Hauptversion bringen, wenn nur die
+#   den Fehler behebt; das entscheidet dann ein Mensch im PR.
+# - github-actions: monatlich, gebündelt.
+# - apps/LEC hat eine eigene package.json und eine eigene CI (Job `lec`): aufgenommen, gleiche Regeln.
+# - apps/kartenschmiede hat KEINE eigene package.json (nutzt die Wurzel): bewusst nicht aufgeführt.
+#
+# CI: eine Änderung an package.json / package-lock.json der Wurzel fährt per scripts/ci-umfang.sh die
+# VOLLE Suite (INFRA-Muster) samt Arena und Image-Probe. Das ist so gewollt. apps/LEC/package*.json
+# löst nur den Job `lec` aus.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "05:00"
+      timezone: "Europe/Berlin"
+    open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      minor-und-patch:
+        applies-to: version-updates
+        update-types: ["minor", "patch"]
+      sicherheit:
+        applies-to: security-updates
+        patterns: ["*"]
+        group-by: dependency-name
+    labels: ["abhaengigkeiten"]
+    commit-message:
+      prefix: "chore(deps)"
+
+  - package-ecosystem: "npm"
+    directory: "/apps/LEC"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "05:30"
+      timezone: "Europe/Berlin"
+    open-pull-requests-limit: 2
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      lec-minor-und-patch:
+        applies-to: version-updates
+        update-types: ["minor", "patch"]
+    labels: ["abhaengigkeiten"]
+    commit-message:
+      prefix: "chore(deps/lec)"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      actions:
+        patterns: ["*"]
+    labels: ["abhaengigkeiten"]
+    commit-message:
+      prefix: "chore(ci)"

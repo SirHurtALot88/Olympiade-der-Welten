@@ -180,3 +180,23 @@ Umzugsskripte (alle: ohne Argument nur Bericht, `--apply` zieht um, `--zurueck` 
 `deploy/hetzner/save-sicherungen-auf-volume-umziehen.sh` (`/root/oly-save-sicherungen/` wird dort per Symlink aufs Volume gelegt, wächst unbegrenzt).
 `.git` auf dem Server räumt `deploy/hetzner/git-repo-aufraeumen.sh` wöchentlich (sonntags 04:10, dritter Cron neben den Push-Crons, `install-live-save-cron.sh`)
 per `git gc --prune=now`, weil `push-live-save.sh`/`push-bug-reports.sh` bewusst elternlose Commits per Force-Push bauen.
+
+## Server-Alarm, Sicherungen aufräumen, Dependabot (05.12., Backlog #22, #26, #28)
+
+**Server-Alarm (`deploy/hetzner/waechter.sh`, Cron alle 15 Minuten, Log `/var/log/oly-waechter.log`).** Prüft: steht das Server-Repo auf `origin/main` (Alarm erst, wenn der Server seit über 45 Minuten hinterherhinkt, damit ein laufender Deploy nicht auslöst), antwortet `/api/health` mit 200, sind `live-save` und `bug-reports` jünger als 24 Stunden (Schwelle wie `scripts/pruefe-spiegel-frische.ts`), sind auf `/` und auf `/mnt/HC_Volume_106761772` mindestens 10 % frei. Bei einem Fehler geht eine Push-Nachricht über ntfy raus; dieselbe Meldung höchstens alle 6 Stunden, und wenn das Problem weg ist, kommt einmal eine Entwarnung. Ohne Topic gibt es nur den Log-Eintrag. Das Topic steht nur in `deploy/hetzner/.env` als `OLY_NTFY_TOPIC`, nie im Repo; wer es kennt, kann mitlesen, also ein langes, nicht erratbares wählen.
+
+Einrichtung durch Chris, einmalig:
+
+1. ntfy-App aufs Handy (iOS App Store oder Android Play Store / F-Droid), dort „Subscribe to topic“ und ein eigenes, langes Topic eintippen, zum Beispiel `oly-server-k7x2q9m4`.
+2. Auf dem Server dasselbe Topic eintragen und alles einrichten (Wächter-Cron, Sicherungs-Cron, Test-Nachricht):
+
+```sh
+ssh root@135.181.102.2
+cd Olympiade-der-Welten && git pull --ff-only && bash deploy/hetzner/waechter-einrichten.sh --apply --topic oly-server-k7x2q9m4
+```
+
+Ohne `--apply` zeigt `waechter-einrichten.sh` nur den Bericht. Die Crons richtet auch jeder spätere Deploy über `install-live-save-cron.sh --ensure-only` selbst ein; nur das Topic muss einmal von Hand in die `.env`. Test jederzeit: `bash deploy/hetzner/waechter.sh --test` (schickt eine Nachricht), `bash deploy/hetzner/waechter.sh --trocken` (prüft, sendet nichts).
+
+**Sicherungen aufräumen (`deploy/hetzner/sicherungen-aufraeumen.sh`, sonntags 04:30, Log `/var/log/oly-sicherungen-aufraeumen.log`).** `/root/oly-save-sicherungen/` (nach `save-sicherungen-auf-volume-umziehen.sh` ein Symlink aufs Volume, das Skript löst ihn auf) behält die neuesten 10 Sicherungen plus die jeweils neueste je Kalendermonat; nur `*.sqlite` und `*.sqlite.gz` werden angefasst. Ohne Schalter nur Bericht, `--apply` löscht (der Cron nutzt `--apply`).
+
+**Dependabot (`.github/dependabot.yml`).** npm wöchentlich (montags), gebündelt, nur Minor und Patch; Sicherheitsupdates einzeln; GitHub Actions monatlich; kein Major-Sprung (Next, React, Vitest bleiben, bis jemand sie bewusst hebt). `apps/LEC` ist mit eigener Gruppe aufgenommen (eigene `package.json`, eigener CI-Job `lec`); `apps/kartenschmiede` hat keine eigene `package.json` und fehlt bewusst. Eine Änderung an `package.json`/`package-lock.json` der Wurzel fährt über `scripts/ci-umfang.sh` die volle Suite samt Arena und Image-Probe (gewollt, `tests/ci-umfang-pr.test.ts`); `apps/LEC/package*.json` löst nur den Job `lec` aus.
