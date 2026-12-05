@@ -5,6 +5,7 @@
  */
 import { reportAgeHint } from "../dashboard/tasks";
 import type { TaxReminder } from "../tax/reminders";
+import type { KorbStand } from "../reorder/basket";
 
 /** Renner: mindestens so viele Stück in 365 Tagen verkauft. */
 export const RENNER_MIN_STUECK = 4;
@@ -15,9 +16,10 @@ export const RENNER_PAUSE_TAGE = 7;
 /** Der Hinweis „Kampagnenbericht neu hochladen“ höchstens einmal je Woche. */
 export const KAMPAGNE_PAUSE_TAGE = 7;
 
-export type EntryKind = "renner" | "markt" | "steuer" | "kalender" | "kampagne" | "test" | "fehler";
+export type EntryKind = "einkauf" | "renner" | "markt" | "steuer" | "kalender" | "kampagne" | "test" | "fehler";
 
 export const KIND_LABEL: Record<EntryKind, string> = {
+  einkauf: "Einkauf",
   renner: "Renner ausverkauft",
   markt: "Marktwert bewegt",
   steuer: "Steuer",
@@ -28,7 +30,7 @@ export const KIND_LABEL: Record<EntryKind, string> = {
 };
 
 /** Reihenfolge der Gruppen auf der Seite „Heute“. */
-export const KIND_ORDER: EntryKind[] = ["fehler", "steuer", "kalender", "renner", "markt", "test", "kampagne"];
+export const KIND_ORDER: EntryKind[] = ["fehler", "steuer", "kalender", "einkauf", "renner", "markt", "test", "kampagne"];
 
 /**
  * Häkchen (Chris, 05.12.2026): Einmalige Einträge (Steuer, Termin, Test) bleiben offen, bis sie abgehakt sind
@@ -37,7 +39,7 @@ export const KIND_ORDER: EntryKind[] = ["fehler", "steuer", "kalender", "renner"
  */
 export const EINMALIG: EntryKind[] = ["steuer", "kalender", "test"];
 /** Abgehakt: so viele Tage ausgeblendet (wiederkehrende Einträge). */
-export const ERLEDIGT_TAGE: Partial<Record<EntryKind, number>> = { renner: 30, markt: 7, kampagne: 14, fehler: 1 };
+export const ERLEDIGT_TAGE: Partial<Record<EntryKind, number>> = { einkauf: 3, renner: 30, markt: 7, kampagne: 14, fehler: 1 };
 /** Der Fehler beim automatischen Abruf: nach dem Abhaken nur 3 Tage Ruhe. */
 const ERLEDIGT_TAGE_ABRUF = 3;
 /** Nach einem Ausfall holt der Bericht verpasste Tage nach, höchstens so viele. */
@@ -128,6 +130,8 @@ export interface MorningInput {
   done?: DoneMap;
   /** Jetzt (ISO), für die genaue Prüfung von „Erstmal nicht nachbestellen“. */
   now?: string;
+  /** Einkaufskorb, wenn die Regel „Korb bestellen“ erfüllt ist (Hebel 1); fehlt = nichts zu bestellen. */
+  korb?: KorbStand | null;
   /** Quellen, die nicht geladen werden konnten (der Rest des Berichts kommt trotzdem). */
   fehler?: string[];
 }
@@ -265,6 +269,10 @@ export function buildMorningReport(input: MorningInput, today: string): MorningR
   for (const c of input.calendar) {
     if (days.includes(c.day)) fresh.push({ kind: "kalender", key: `kalender:${c.day}:${c.text}`, title: c.day === today ? "Termin heute" : `Termin am ${dmy(c.day)}`, detail: c.text, href: "/heute", until: addDays(c.day, 7) });
   }
+  if (input.korb) {
+    const k = input.korb;
+    fresh.push({ kind: "einkauf", key: "einkauf:korb", title: "Einkaufskorb bestellen", detail: `${k.positionen} ${k.positionen === 1 ? "Position" : "Positionen"}, ${k.summe.toFixed(2).replace(".", ",")} € (${k.grund})`, href: "/einkauf" });
+  }
   fresh.push(...rennerEntries(input.articles, input.state.rennerShown, today, input.now));
   for (const m of input.priceMoves) {
     fresh.push({ kind: "markt", key: `markt:${m.id}`, title: m.name, detail: `Trend ${pctText(m.pct)} gegen Ø 30 Tage`, href: `/sortiment?artikel=${encodeURIComponent(m.id)}` });
@@ -305,6 +313,7 @@ export function buildMorningReport(input: MorningInput, today: string): MorningR
 export function summarize(entries: MorningEntry[], today: string): string {
   const n = (k: EntryKind) => entries.filter((e) => e.kind === k).length;
   const parts: string[] = [];
+  if (n("einkauf")) parts.push("Einkaufskorb bestellen");
   const renner = n("renner");
   if (renner) parts.push(`${renner} Renner ausverkauft`);
   const markt = n("markt");
