@@ -39,6 +39,9 @@ export default [
       "references/**",
       // UX-Audit-Ablage: Screenshots/Notizen, kein Produktivcode.
       "tmp-ux-audit/**",
+      // Arena-Engine-Module: Textabschnitte der einen IIFE, einzeln kein gueltiges JavaScript
+      // (zusammengesetzt nach public/mockups/battle-mode.engine.js, s. arena-engine/CLAUDE.md).
+      "arena-engine/**",
     ],
   },
   ...nextCoreWebVitals,
