@@ -181,21 +181,15 @@ Umzugsskripte (alle: ohne Argument nur Bericht, `--apply` zieht um, `--zurueck` 
 `.git` auf dem Server räumt `deploy/hetzner/git-repo-aufraeumen.sh` wöchentlich (sonntags 04:10, dritter Cron neben den Push-Crons, `install-live-save-cron.sh`)
 per `git gc --prune=now`, weil `push-live-save.sh`/`push-bug-reports.sh` bewusst elternlose Commits per Force-Push bauen.
 
-## Server-Alarm, Sicherungen aufräumen, Dependabot (05.12., Backlog #22, #26, #28)
+## Server-Stand prüfen, Sicherungen aufräumen, Dependabot (05.12., Backlog #22, #26, #28)
 
-**Server-Alarm (`deploy/hetzner/waechter.sh`, Cron alle 15 Minuten, Log `/var/log/oly-waechter.log`).** Prüft: steht das Server-Repo auf `origin/main` (Alarm erst, wenn der Server seit über 45 Minuten hinterherhinkt, damit ein laufender Deploy nicht auslöst), antwortet `/api/health` mit 200, sind `live-save` und `bug-reports` jünger als 24 Stunden (Schwelle wie `scripts/pruefe-spiegel-frische.ts`), sind auf `/` und auf `/mnt/HC_Volume_106761772` mindestens 10 % frei. Bei einem Fehler geht eine Push-Nachricht über ntfy raus; dieselbe Meldung höchstens alle 6 Stunden, und wenn das Problem weg ist, kommt einmal eine Entwarnung. Ohne Topic gibt es nur den Log-Eintrag. Das Topic steht nur in `deploy/hetzner/.env` als `OLY_NTFY_TOPIC`, nie im Repo; wer es kennt, kann mitlesen, also ein langes, nicht erratbares wählen.
-
-Einrichtung durch Chris, einmalig:
-
-1. ntfy-App aufs Handy (iOS App Store oder Android Play Store / F-Droid), dort „Subscribe to topic“ und ein eigenes, langes Topic eintippen, zum Beispiel `oly-server-k7x2q9m4`.
-2. Auf dem Server dasselbe Topic eintragen und alles einrichten (Wächter-Cron, Sicherungs-Cron, Test-Nachricht):
+**Server-Stand prüfen (Agenten, per HTTPS).** Ein Push-Alarm (ntfy-Wächter) wurde verworfen (Chris, 05.12.); stattdessen prüft die Projektleitung den Server hin und wieder selbst und notiert das Ergebnis im Chat. Der SessionStart-Hook fährt die Prüfung bei jedem Start mit. Von Hand:
 
 ```sh
-ssh root@135.181.102.2
-cd Olympiade-der-Welten && git pull --ff-only && bash deploy/hetzner/waechter-einrichten.sh --apply --topic oly-server-k7x2q9m4
+npx tsx scripts/pruefe-server-stand.ts
 ```
 
-Ohne `--apply` zeigt `waechter-einrichten.sh` nur den Bericht. Die Crons richtet auch jeder spätere Deploy über `install-live-save-cron.sh --ensure-only` selbst ein; nur das Topic muss einmal von Hand in die `.env`. Test jederzeit: `bash deploy/hetzner/waechter.sh --test` (schickt eine Nachricht), `bash deploy/hetzner/waechter.sh --trocken` (prüft, sendet nichts).
+`/api/health` meldet dafür zusätzlich `commit` (kurzer Hash des laufenden Builds) und `gebautAm`; beides kommt aus dem Build-Stempel `NEXT_PUBLIC_OLY_BUILD_SHA`/`_DATE` (Image-Workflow: `github.sha`), ohne Stempel `null`. Das Skript zeigt Status, `database.ok`, `activeSaveId`, vergleicht den Commit mit `origin/main` („live = main“ / „live hinkt N Commits / X min hinter main“; ein Deploy braucht bis etwa 30 Minuten / „commit unbekannt (alter Build)“) und das Spiegel-Alter von `live-save` und `bug-reports`. Endet immer mit 0. Plattenplatz sieht man so nicht; dafür bleibt `df -h /mnt/HC_Volume_106761772` auf dem Server.
 
 **Sicherungen aufräumen (`deploy/hetzner/sicherungen-aufraeumen.sh`, sonntags 04:30, Log `/var/log/oly-sicherungen-aufraeumen.log`).** `/root/oly-save-sicherungen/` (nach `save-sicherungen-auf-volume-umziehen.sh` ein Symlink aufs Volume, das Skript löst ihn auf) behält die neuesten 10 Sicherungen plus die jeweils neueste je Kalendermonat; nur `*.sqlite` und `*.sqlite.gz` werden angefasst. Ohne Schalter nur Bericht, `--apply` löscht (der Cron nutzt `--apply`).
 

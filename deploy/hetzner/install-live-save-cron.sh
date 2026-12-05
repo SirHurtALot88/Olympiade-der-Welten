@@ -12,8 +12,7 @@
 #      `docker system prune -af` weg, aber nirgends automatisiert. Nur sichere, bereits von Hand
 #      erprobte Schritte, siehe docker-aufraeumen.sh.
 #
-#   5. Server-Alarm (waechter.sh) alle 15 Minuten, Backlog #22 — meldet per ntfy, siehe waechter.sh.
-#   6. Sicherungen aufraeumen (sicherungen-aufraeumen.sh) woechentlich, Backlog #26.
+#   5. Sicherungen aufraeumen (sicherungen-aufraeumen.sh) woechentlich, Backlog #26.
 #
 # Danach ist auf GitHub IMMER dein aktueller Stand UND jede im Spiel gemeldete Sache — ohne dass du
 # je wieder etwas tippst. Claude liest beides von dort (siehe docs/BUGFIXING_AGENT.md).
@@ -47,8 +46,6 @@ GC_CRON="10 4 * * 0 cd $REPO_DIR && bash deploy/hetzner/git-repo-aufraeumen.sh >
 # eine Ueberlappung waere ungefaehrlich, aber unnoetig.
 DOCKER_CRON="20 4 * * 0 cd $REPO_DIR && bash deploy/hetzner/docker-aufraeumen.sh >> /var/log/oly-docker-aufraeumen.log 2>&1"
 
-# Server-Alarm (Backlog #22): alle 15 Minuten, versetzt zu den Pushes. Ohne OLY_NTFY_TOPIC nur Log.
-WAECHTER_CRON="2,17,32,47 * * * * cd $REPO_DIR && bash deploy/hetzner/waechter.sh >> /var/log/oly-waechter.log 2>&1"
 # Sicherungen aufraeumen (Backlog #26): sonntags, nach Bereinigung von Repo und Docker.
 SICHERUNG_CRON="30 4 * * 0 cd $REPO_DIR && bash deploy/hetzner/sicherungen-aufraeumen.sh --apply >> /var/log/oly-sicherungen-aufraeumen.log 2>&1"
 
@@ -59,7 +56,6 @@ AFTER="$(
   echo "$BUGS_CRON"
   echo "$GC_CRON"
   echo "$DOCKER_CRON"
-  echo "$WAECHTER_CRON"
   echo "$SICHERUNG_CRON"
 )"
 
@@ -74,7 +70,6 @@ else
   echo "    Bug-Meldungen → alle 15 Minuten nach GitHub (Branch 'bug-reports')"
   echo "    Git-Bereinigung → sonntags 04:10 (git gc --prune=now)"
   echo "    Docker-Aufraeumen → sonntags 04:20 (docker system prune -af, apt-get clean, journalctl --vacuum)"
-  echo "    Waechter → alle 15 Minuten (waechter.sh, ntfy ueber OLY_NTFY_TOPIC in .env)"
   echo "    Sicherungen aufraeumen → sonntags 04:30 (neueste 10 + je Monat die neueste)"
 fi
 
