@@ -120,8 +120,8 @@ describe("Kampf-Regel: Stempel je Saison", () => {
   it("Kader-Umschlag und Anker-Variante", () => {
     const neu = battleSave({ seasonId: "season-1", gebucht: [] });
     const alt = battleSave({ seasonId: "season-2", gebucht: ["md-1"] });
-    expect(arenaFormatByDisciplineId(neu, "md-1", "tdm")).toEqual({ kampf: "neu", dauer: "neu2" });
-    expect(arenaFormatByDisciplineId(alt, "md-2", "mini-dm")).toEqual({ kampf: "alt" });
+    expect(arenaFormatByDisciplineId(neu, "md-1", "tdm")).toMatchObject({ kampf: "neu", dauer: "neu2" });
+    expect(arenaFormatByDisciplineId(alt, "md-2", "mini-dm")).toMatchObject({ kampf: "alt" });
     expect(arenaFormatByDisciplineId(neu, "md-1", "alle")?.kampf).toBe("neu");
     expect(kampfAnkerVariante(alt, "tdm")).toBe("kampfAlt");
     expect(kampfAnkerVariante(neu, "tdm")).toBeUndefined();

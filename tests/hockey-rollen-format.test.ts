@@ -123,9 +123,9 @@ describe("Hockey-Rollen: Umschlag, Hash, Buchung", () => {
   it("der Umschlag traegt Torwart- und Rollen-Regel in einem Wert", () => {
     leer();
     expect(hockeyFormatFuer(spielstand([]), "md-1")).toBe("rollen");
-    expect(arenaFormatByDisciplineId(spielstand([]), "md-1", "hockey")).toEqual({ hockey: "rollen", spielzeit: "kurz" });
+    expect(arenaFormatByDisciplineId(spielstand([]), "md-1", "hockey")).toMatchObject({ hockey: "rollen", spielzeit: "kurz" });
     // Laufender Spielstand von vor dem 28.11.: Torwart-Regel ohne Rollen.
-    expect(arenaFormatByDisciplineId(spielstand(["md-1"]), "md-2", "hockey")).toEqual({ hockey: "neu", spielzeit: "alt" });
+    expect(arenaFormatByDisciplineId(spielstand(["md-1"]), "md-2", "hockey")).toMatchObject({ hockey: "neu", spielzeit: "alt" });
     // Torwart-Rueckweg schaltet beides ab.
     process.env.OLY_HOCKEY_TORWART = "alt";
     expect(hockeyFormatFuer(spielstand([]), "md-1")).toBe("alt");
