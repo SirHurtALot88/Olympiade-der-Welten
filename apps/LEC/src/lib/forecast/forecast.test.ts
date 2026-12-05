@@ -361,23 +361,17 @@ describe("Porto und Verpackung als Quote (Hebel 5)", () => {
     expect((dE / dU) * 100).toBeLessThan(20);
   });
 
-  it("alte gespeicherte Stände ohne qPV laden mit 10,7 und vstPV 10", () => {
+  it("alte gespeicherte Stände ohne qPV laden mit 10,7", () => {
     const alt: Record<string, number> = { ...DEFAULT_SETTINGS_NEU, g27: 3 };
     delete (alt as Record<string, number | undefined>).qPV;
-    delete (alt as Record<string, number | undefined>).vstPV;
     const s = cleanSettings(alt);
     expect(s.qPV).toBe(10.7);
-    expect(s.vstPV).toBe(10);
     expect(s.g27).toBe(3);
   });
 
-  it("Vorsteuer getrennt: vstR nur auf den Fixanteil, vstPV auf Porto und Verpackung", () => {
-    const s = { vstWE: 0, vstZ: 0, vstR: 40, vstPV: 10, entnahme: 0 };
-    // 1.000 € Betriebskosten, davon 300 € Porto/Verpackung: Vorsteuer = 19/119 × (700 × 40 % + 300 × 10 %)
-    expect(zahllast(0, 0, 0, 1000, s, 300)).toBeCloseTo(-(19 / 119) * (280 + 30), 6);
-    // ohne Porto-Anteil wie bisher
+  it("Vorsteuer: vstR auf alle Betriebskosten (Porto eingeschlossen, so geeicht)", () => {
+    const s = { vstWE: 0, vstZ: 0, vstR: 40, entnahme: 0 };
     expect(zahllast(0, 0, 0, 1000, s)).toBeCloseTo(-(19 / 119) * 400, 6);
-    expect(zahllast(0, 0, 0, 1000, { ...s, vstPV: 40 }, 300)).toBeCloseTo(zahllast(0, 0, 0, 1000, s), 6);
   });
 
   it("Budget: Betriebskosten je Monat = Fixanteil + Quote × Budget-Umsatz", () => {

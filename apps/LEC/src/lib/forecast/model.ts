@@ -51,11 +51,10 @@ export interface Settings {
   /**
    * Porto und Verpackung als Quote (Chris, 05.12.2026, Hebel 5): fallen je Sendung an und wachsen mit dem Umsatz, deshalb nicht Teil der festen Betriebskosten.
    * qPV: in % vom Umsatz, Voreinstellung 10,7 (BETRIEBSZAHLEN: 2026 ca. 2.880 € = 10,7 %, 2025 2.870 € bei 24.181 € = 11,9 %).
-   * vstPV: Anteil von Porto und Verpackung mit USt in %. Briefporto der Deutschen Post ist umsatzsteuerfrei, nur das Verpackungsmaterial hat Vorsteuer
-   * (Annahme: etwa 1/10 der Summe), daher 10 %. Die Vorsteuer vstR wirkt nur auf den Fixanteil der Betriebskosten.
+   * Umsatzsteuer: vstR bleibt der Anteil mit Vorsteuer an ALLEN Betriebskosten (Porto eingeschlossen; so wurden die 40 % geeicht, Briefporto ist
+   * frei). Deshalb keine eigene Vorsteuerquote für Porto, sonst würde der porto-freie Anteil doppelt abgezogen.
    */
   qPV: number;
-  vstPV: number;
   entnahme: number;
   /** Glättung der Monatsverteilung 2027/2028 in Prozent: 0 = Vorjahresmuster, 100 = alle Monate gleich. */
   gl27: number;
@@ -153,11 +152,11 @@ export const UST_IN_BRUTTO = UST_SATZ / (1 + UST_SATZ);
 
 /**
  * Umsatzsteuer-Zahllast eines Monats bei Regelbesteuerung (alle Beträge brutto, wie in der EÜR). Negativ = Erstattung.
- * R sind alle Betriebskosten, pv davon Porto und Verpackung: darauf gilt die kleine Vorsteuerquote vstPV, auf den Rest (R − pv) vstR.
+ * R sind alle Betriebskosten (Fixanteil plus Porto und Verpackung); vstR ist der Anteil mit Vorsteuer an allen zusammen.
  */
-export function zahllast(U: number, WE: number, Z: number, R: number, s: Pick<Settings, "vstWE" | "vstZ" | "vstR" | "entnahme"> & Partial<Pick<Settings, "vstPV">>, pv = 0): number {
+export function zahllast(U: number, WE: number, Z: number, R: number, s: Pick<Settings, "vstWE" | "vstZ" | "vstR" | "entnahme">): number {
   const ust = U * UST_IN_BRUTTO + s.entnahme * UST_SATZ;
-  const vst = UST_IN_BRUTTO * ((WE * s.vstWE) / 100 + (Z * s.vstZ) / 100 + ((R - pv) * s.vstR) / 100 + (pv * (s.vstPV ?? 0)) / 100);
+  const vst = UST_IN_BRUTTO * ((WE * s.vstWE) / 100 + (Z * s.vstZ) / 100 + (R * s.vstR) / 100);
   return ust - vst;
 }
 
@@ -271,7 +270,7 @@ export function buildModel(euer: EuerMonat[], s: Settings, adj: Adjustment[], fa
       // Betriebskosten = Fixanteil (+ Nebenkosten-Aufschlag) + Porto und Verpackung als Quote vom Umsatz des Monats.
       const PV = (U * s.qPV) / 100;
       const R = adjusted(adj, "Fixkosten", y, m, baseFix + (s.auf / 12) * (y - 2026) + PV);
-      arr.push(makeRow(y, m, false, U, WE, Z, R, zahllast(U, WE, Z, R, s, PV), PV));
+      arr.push(makeRow(y, m, false, U, WE, Z, R, zahllast(U, WE, Z, R, s), PV));
     }
     rows[y] = arr;
     prev = sum(arr.map((r) => r.U));

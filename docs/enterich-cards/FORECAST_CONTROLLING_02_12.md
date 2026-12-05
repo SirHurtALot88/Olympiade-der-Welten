@@ -139,7 +139,7 @@ Ins gespeicherte Szenario wird der Mid-Fall einmalig übernommen, aber nur, sola
 
 Porto und Verpackung (Deutsche Post, Versandtaschen, Toploader, Einschreiben) standen im Modell bisher in den festen Betriebskosten. Sie fallen aber je Sendung an. Neue Stellschraube `qPV` = Porto und Verpackung in % vom Umsatz, Voreinstellung 10,7 (BETRIEBSZAHLEN: 2026 ca. 2.880 €). In Forecast-Monaten gilt: Betriebskosten = Fixanteil (+ Nebenkosten-Aufschlag) + `qPV` × Umsatz des Monats. Der Fixanteil ist der Schnitt der Ist-Monate 2026 von (Betriebskosten − `qPV` × Umsatz), nie negativ (mit den Vorgaben 201 € statt 427 € je Monat). Ist-Monate bleiben die echte EÜR. Das Budget rechnet je Monat Fixanteil + `qPV` × Budget-Umsatz.
 
-Vorsteuer: Briefporto ist umsatzsteuerfrei, nur das Verpackungsmaterial hat Vorsteuer (Annahme etwa 1/10 der Summe). Die Quote `vstR` wirkt deshalb nur auf den Fixanteil, für Porto und Verpackung gilt die eigene Quote `vstPV` (Voreinstellung 10 %).
+Vorsteuer: `vstR` (40 %) bleibt der Anteil mit Vorsteuer an allen Betriebskosten, Porto eingeschlossen. So wurden die 40 % geeicht (Briefporto ist umsatzsteuerfrei und steckt im porto-freien Rest); eine eigene Porto-Quote würde den freien Anteil doppelt abziehen.
 
 Nachgerechnet im Mid-Fall (Vorgaben, Einkaufsvorsatz und Telefon an), 2027 bei einem Umsatz von 26.792 €:
 
@@ -147,9 +147,9 @@ Nachgerechnet im Mid-Fall (Vorgaben, Einkaufsvorsatz und Telefon an), 2027 bei e
 |---|---|---|
 | Betriebskosten 2027 | 4.991 € | 5.152 € |
 | Ergebnis vor USt 2027 | 3.333 € | 3.172 € |
-| Zahllast 2027 | 1.990 € | 2.117 € |
-| Ergebnis nach USt 2027 | 1.343 € | 1.055 € |
+| Zahllast 2027 | 1.990 € | 1.980 € |
+| Ergebnis nach USt 2027 | 1.343 € | 1.192 € |
 | Ergebnis je +1 Punkt Wachstum 2027 (+252 € Umsatz) | +73 € (Grenzmarge 29,1 %) | +46 € (Grenzmarge 18,4 %) |
-| Ergebnis nach USt je +1 Punkt Wachstum | +52 € (20,8 %) | +26 € (10,2 %) |
+| Ergebnis nach USt je +1 Punkt Wachstum | +52 € (20,6 %) | +27 € (10,7 %) |
 
-Mehr Umsatz lohnt also deutlich weniger als bisher gezeigt, und die Zahllast steigt um 127 €, weil weniger Vorsteuer auf den Betriebskosten anfällt (Porto ohne USt) und der Gesamtgewinn kleiner ist. Worst- und Best-Fall liegen dadurch enger beieinander.
+Mehr Umsatz lohnt also deutlich weniger als bisher gezeigt: Ein Punkt Wachstum bringt nach Umsatzsteuer etwa 27 € statt 52 €. Die Zahllast bleibt fast gleich (−10 €, etwas mehr Vorsteuer auf die höheren Betriebskosten). Worst- und Best-Fall liegen dadurch enger beieinander.

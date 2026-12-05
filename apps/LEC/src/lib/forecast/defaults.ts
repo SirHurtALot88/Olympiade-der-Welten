@@ -17,9 +17,8 @@ export const DEFAULT_SETTINGS: Settings = {
   vstWE: 50,
   vstZ: 85,
   vstR: 40,
-  // Porto und Verpackung als Quote vom Umsatz (BETRIEBSZAHLEN: 2026 ca. 2.880 €, 10,7 %); vstPV: nur das Verpackungsmaterial hat Vorsteuer (Briefporto ist frei), etwa 1/10.
+  // Porto und Verpackung als Quote vom Umsatz (BETRIEBSZAHLEN: 2026 ca. 2.880 €, 10,7 %).
   qPV: 10.7,
-  vstPV: 10,
   entnahme: 0,
   gl27: 0,
   gl28: 0,
