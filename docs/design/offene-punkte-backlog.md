@@ -24,7 +24,7 @@ sobald es behoben ist.
 | Fog of War ging beim Speichern verloren (`buildScenarioMeta` ohne `scoutingNebelAus`) | Persistenz | erledigt 30.11. | `lib/persistence/scenario-meta.ts`, `tests/neues-spiel-start-modern.test.ts` |
 | „Manuell sichern“ machte die Sicherung zum aktiven Spielstand (Server aktiviert jeden Klon) | Spielstände | erledigt 30.11. (Startseite aktiviert den bisherigen wieder) | `app/HomePageClient.tsx` |
 | `?newGame=1`-Absicht (`newGameIntentRef`) in der Shell hat keinen Absender mehr | Shell | offen | `lib/foundation/tabs/use-foundation-shell-router-body-scope.tsx` |
-| Seitenscroll der Arena-Seite in der App: Gesamthöhe 1947 px bei Viewport 1080 (2221 bei 1440), schon vor dem Kampfstart gemessen (Aufnahmen 01.12., Spielstand-Kopie), Arena füllt nicht das Fenster ohne Scroll | Arena, App-Seite | offen | `scripts/dauer-tdm-app-aufnahmen.mjs` (Feld `scroll` in `docs/design/dauer-tdm-minidm-01-12/app-messung.jsonl`) |
+| Seitenscroll der Arena-Seite in der App: Gesamthöhe 1947 px bei Viewport 1080 (2221 bei 1440), schon vor dem Kampfstart gemessen (Aufnahmen 01.12., Spielstand-Kopie), Arena füllt nicht das Fenster ohne Scroll | Arena, App-Seite | erledigt 05.12. (CSS-Kappung der Seite hinter der Vollfläche, Wächter `tests/arena-seite-kein-scroll.test.ts`, Messung `scripts/arena-seite-vollbild-aufnahmen.mjs`, Bilder `docs/design/arena-seite-vollbild-05-12/`) | `scripts/dauer-tdm-app-aufnahmen.mjs` (Feld `scroll` in `docs/design/dauer-tdm-minidm-01-12/app-messung.jsonl`) |
 
 ## Für Samstag 05.12. (Meldungen von Chris ab 01.12.)
 

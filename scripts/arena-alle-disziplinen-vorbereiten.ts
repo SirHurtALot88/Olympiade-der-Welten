@@ -9,6 +9,8 @@ import { setTeamCaptain, buildCaptainCandidateProfiles, hasPersistedTeamCaptain 
 import { beschleunigeArenaVorlaufPerQuickSim } from "@/lib/battle/arena-vorlauf-service";
 
 const [saveId, teamId, disziplin] = process.argv.slice(2);
+// Spieltag, der vorbereitet wird: Standard "matchday-1" (Neues Spiel); fuer einen laufenden Spielstand AHD_MATCHDAY=season-2-matchday-2 o. ae.
+const MD = process.env.AHD_MATCHDAY || "matchday-1";
 const pfad = process.env.OLY_APP_SQLITE_PATH;
 if (!pfad || !saveId || !teamId || !disziplin) throw new Error("Nutzung: OLY_APP_SQLITE_PATH=<kopie> tsx ... <saveId> <teamId> <disziplin>");
 
@@ -44,9 +46,9 @@ bearbeite((ss: any) => {
   const eintraege = ss.disciplineSchedule.flatMap((m: any) => [m.discipline1, m.discipline2]).filter((x: any) => x.disciplineId === disziplin);
   if (!eintraege.length) throw new Error("Disziplin nicht im Spielplan: " + disziplin);
   const eintrag = eintraege.sort((x: any, y: any) => y.playerCount - x.playerCount)[0];
-  const md1 = ss.disciplineSchedule.find((m: any) => m.matchdayId === "matchday-1");
+  const md1 = ss.disciplineSchedule.find((m: any) => m.matchdayId === MD);
   md1.discipline1 = { ...eintrag, occurrenceInSeason: 1 };
-  if (md1.discipline2.disciplineId === disziplin) md1.discipline2 = { ...ss.disciplineSchedule.find((m: any) => m.matchdayId === "matchday-2").discipline1 };
+  if (md1.discipline2.disciplineId === disziplin) md1.discipline2 = { ...ss.disciplineSchedule.find((m: any) => m.matchdayId !== MD).discipline1 };
   gemerkt = ss.teamControlSettings[teamId];
   ss.teamControlSettings[teamId] = Object.assign({}, ss.teamControlSettings["A-A"], { teamId });
 });
@@ -54,7 +56,7 @@ bearbeite((ss: any) => {
 async function main() {
   const persistence = createPersistenceService();
   let gs = persistence.getSaveById(saveId)!.gameState;
-  const batch = applyAiLegacyLineupBatchLocally({ saveId, seasonId: gs.season.id, matchdayId: "matchday-1", dryRun: false, includeWarningTeams: true, overwriteExisting: true }, persistence);
+  const batch = applyAiLegacyLineupBatchLocally({ saveId, seasonId: gs.season.id, matchdayId: MD, dryRun: false, includeWarningTeams: true, overwriteExisting: true }, persistence);
   console.log("batch", JSON.stringify(batch).slice(0, 600));
   gs = persistence.getSaveById(saveId)!.gameState;
   if (!hasPersistedTeamCaptain(gs, teamId)) {
@@ -62,7 +64,7 @@ async function main() {
     const pid = k?.playerId ?? k?.id;
     if (pid) persistence.saveSingleplayerState(saveId, setTeamCaptain(gs, teamId, pid));
   }
-  const scope = { saveId, seasonId: persistence.getSaveById(saveId)!.gameState.season.id, matchdayId: "matchday-1" };
+  const scope = { saveId, seasonId: persistence.getSaveById(saveId)!.gameState.season.id, matchdayId: MD };
   const e = await beschleunigeArenaVorlaufPerQuickSim(scope, {}, persistence);
   console.log(`vorlauf ${disziplin}: weg=${e.weg} status=${e.status} ${e.dauerMs} ms`);
   // 3) Team wieder dem Menschen
