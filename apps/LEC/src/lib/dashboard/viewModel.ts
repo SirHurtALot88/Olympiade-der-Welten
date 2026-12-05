@@ -1,5 +1,6 @@
-import { assessTraffic, type TrafficInfo } from "@/lib/traffic/assess";
-import { activeOverride, assessVolatility, priceMove } from "@/lib/market/marketCheck";
+import { assessTraffic, soldWithOwnSales, type TrafficInfo } from "@/lib/traffic/assess";
+import { attachTrafficRanks } from "@/lib/traffic/percentile";
+import { activeOverride, assessVolatility, overrideHint, priceMove } from "@/lib/market/marketCheck";
 import type { SaleWindowKey } from "../parsing/date";
 import { cleanTitle } from "./board";
 import { kartenartOf, ordnerOf, type Kartenart, type Ordner } from "../market/kartenart";
@@ -40,6 +41,8 @@ export interface WindowAggregate {
 
 export interface ArticleAggregate {
   articleId: string;
+  /** true = ein längeres Verkaufsfenster war kleiner als ein kürzeres und wurde durch das kürzere ersetzt (unstimmige Fenster, siehe queries.ts). */
+  windowsFixed?: boolean;
   nameRaw: string;
   setCode: string | null;
   packQty: number;
@@ -57,6 +60,10 @@ export interface ArticleAggregate {
   cardType?: string | null;
   /** Der eBay-Shop-Abruf hat dieses Angebot zuletzt gesehen (eBay-Preis gesetzt). */
   ebayListed?: boolean;
+  /** Laut Kampagnenbericht bei eBay aktiv (true), beendet (false) oder unbekannt (null). */
+  ebayActive?: boolean | null;
+  /** Aktionspreis bei eBay (der Normalpreis steht im VK), null ohne Aktion. */
+  ebaySalePrice?: number | null;
   /** Von Chris zum Auslisten markiert. */
   delistMarkedAt?: Date | null;
   /** Zeitpunkt des letzten Einzelverkaufs (Billbee), null ohne Verkauf. */
@@ -86,6 +93,19 @@ export interface ArticleAggregate {
   trafficImpressions?: number | null;
   trafficSold?: number | null;
   trafficAt?: Date | null;
+  /** Beginn des Berichtszeitraums; null = unbekannt (gilt als 90 Tage). */
+  trafficFrom?: Date | null;
+  /** Organische Zahlen laut Kampagnenbericht. */
+  organicClicks?: number | null;
+  organicImpressions?: number | null;
+  organicSold?: number | null;
+  /** Eigene Verkäufe (Sale-Tabelle) seit Berichtsbeginn; null ohne bekannten Beginn. */
+  ownSoldInReport?: number | null;
+  adImpressions?: number | null;
+  adClicks?: number | null;
+  adSold?: number | null;
+  adRevenue?: number | null;
+  adFees?: number | null;
   /** Marktwert von Hand (je Artikel) und Zeitpunkt, siehe src/lib/market/marketCheck.ts. */
   marketOverride?: number | null;
   marketOverrideAt?: Date | null;
@@ -214,6 +234,14 @@ export interface SortimentRow {
   /** ISO: zum Auslisten markiert (Drawer-Knopf), null = nicht markiert. */
   delistMarkedAt?: string | null;
   ebayListed?: boolean;
+  /** Laut Kampagnenbericht bei eBay aktiv (true), beendet (false) oder unbekannt (null). */
+  ebayActive?: boolean | null;
+  /** Aktionspreis bei eBay, null ohne Aktion: der VK bleibt der Normalpreis. */
+  salePrice?: number | null;
+  /** Unstimmige Verkaufsfenster: ein längeres Fenster wurde durch das kürzere ersetzt (Zuordnungsfehler möglich). */
+  windowsFixed?: boolean;
+  /** Stand der Aktionspreis-Angabe (ISO-Tag des Berichtsendes), null = unbekannt. */
+  salePriceAt?: string | null;
   rarity?: string | null;
   kartenart?: Kartenart | null;
   ordner?: Ordner | null;
@@ -256,7 +284,7 @@ export interface SortimentRow {
     marge: number | null;
     gewinnMonat: number | null;
   };
-  today?: { profitPerUnit: number; marginPct: number; perMonth: number | null; inStock: number | null; maxEk25: number | null; capitalBound: number | null; breakEvenVk: number | null };
+  today?: { atSale?: { price: number; profitPerUnit: number; marginPct: number; belowMin: boolean } | null; profitPerUnit: number; marginPct: number; perMonth: number | null; inStock: number | null; maxEk25: number | null; capitalBound: number | null; breakEvenVk: number | null };
   /** Verkaeufe je Monat (aus 90 Tagen) -- Basis fuer Gewinn je Monat. */
   perMonth?: number;
   /** Lagerbestand -- 0 solange kein Bestandsimport lief (PAGES_CONCEPT §B). */
@@ -282,7 +310,7 @@ export interface SortimentRow {
 export interface MarketCheck {
   volatileText: string | null;
   move: { pct: number; dir: "up" | "down" } | null;
-  override: { value: number; at: string; until: string } | null;
+  override: { value: number; at: string; until: string; hint: string | null } | null;
 }
 
 export interface SortimentMarket {
@@ -709,7 +737,17 @@ export function buildSortimentRow(
     // Werbesatz MIN wie die 25-%-Linie des Korridors, damit Block und Board dieselbe Grenze meinen.
     const fees = computeEbayFees(vkForCorridor, costSettings.adFeeRateMin, costSettings).total;
     const profit = vkForCorridor - fees - varNonEk - ekNow;
+    // Läuft eine Aktion, verkauft Chris zum Aktionspreis: dieselbe Rechnung noch einmal mit diesem Preis (nur Gebühr und Gewinn ändern sich).
+    const salePrice = a.ebaySalePrice != null && a.ebaySalePrice > 0 && a.ebaySalePrice < vkForCorridor ? a.ebaySalePrice : null;
+    let atSale: NonNullable<SortimentRow["today"]>["atSale"] = null;
+    if (salePrice !== null) {
+      const feesSale = computeEbayFees(salePrice, costSettings.adFeeRateMin, costSettings).total;
+      const profitSale = salePrice - feesSale - varNonEk - ekNow;
+      const marginSale = profitSale / salePrice;
+      atSale = { price: salePrice, profitPerUnit: profitSale, marginPct: marginSale, belowMin: profitSale < 0 || marginSale < DB_MARGIN_MIN };
+    }
     today = {
+      atSale,
       profitPerUnit: profit,
       marginPct: profit / vkForCorridor,
       perMonth: paceMonth > 0 ? profit * paceMonth : null,
@@ -754,7 +792,7 @@ export function buildSortimentRow(
         const vol = assessVolatility(a.marketQuote, a.packQty);
         const move = priceMove(a.marketQuote, a.packQty);
         const ov = activeOverride(a.marketOverride, a.marketOverrideAt);
-        return vol || move || ov ? { volatileText: vol?.text ?? null, move, override: ov ? { value: ov.value, at: ov.at.toISOString(), until: ov.until.toISOString() } : null } : null;
+        return vol || move || ov ? { volatileText: vol?.text ?? null, move, override: ov ? { value: ov.value, at: ov.at.toISOString(), until: ov.until.toISOString(), hint: overrideHint(ov.value, ov.at, m.listValue) } : null } : null;
       })(),
       fetchedAt: m.fetchedAt.toISOString(),
       trend7vs30: a.marketQuote.priceAvg7 != null && a.marketQuote.priceAvg30 != null && a.marketQuote.priceAvg30 > 0 ? a.marketQuote.priceAvg7 / a.marketQuote.priceAvg30 - 1 : null,
@@ -795,8 +833,13 @@ export function buildSortimentRow(
     minStock: a.minStock ?? null,
     desiredStock: a.desiredStock ?? null,
     delistMarkedAt: a.delistMarkedAt ? a.delistMarkedAt.toISOString() : null,
-    traffic: assessTraffic({ views: a.trafficViews ?? null, impressions: a.trafficImpressions ?? null, sold: a.trafficSold ?? null, at: a.trafficAt ?? null, now: new Date(), active: a.active, stock: a.stock, listedDays: a.listedDays ?? null, vk: vkForCorridor ?? null, marketValue: marketInfo?.value ?? null }),
+    traffic: assessTraffic({ views: a.trafficViews ?? null, impressions: a.trafficImpressions ?? null, sold: soldWithOwnSales(a.trafficSold, a.ownSoldInReport ?? a.windows["90"]?.qty), at: a.trafficAt ?? null, from: a.trafficFrom ?? null, days: a.trafficFrom && a.trafficAt ? Math.max(1, Math.round((a.trafficAt.getTime() - a.trafficFrom.getTime()) / 86_400_000) + 1) : null, organic: a.organicClicks != null ? { clicks: a.organicClicks, impressions: a.organicImpressions ?? 0, sold: a.organicSold ?? 0 } : null, now: new Date(), active: a.active, stock: a.stock, listedDays: a.listedDays ?? null, vk: vkForCorridor ?? null, marketValue: marketInfo?.value ?? null, ads: a.adClicks != null ? { impressions: a.adImpressions ?? 0, clicks: a.adClicks, sold: a.adSold ?? 0, revenue: a.adRevenue ?? 0, fees: a.adFees ?? 0 } : null }),
     ebayListed: a.ebayListed === true,
+    ebayActive: a.ebayActive ?? null,
+    windowsFixed: a.windowsFixed === true,
+    // Aktion nur, solange der Aktionspreis unter dem heutigen VK liegt (Review 02.12., T4): ein später gesenkter VK macht daraus keine „negative“ Aktion.
+    salePrice: a.ebaySalePrice != null && a.ebaySalePrice > 0 && vkForCorridor > 0 && a.ebaySalePrice < vkForCorridor ? a.ebaySalePrice : null,
+    salePriceAt: a.trafficAt ? a.trafficAt.toISOString().slice(0, 10) : null,
     ...kartenFelder(a.nameRaw, a.cardType),
     ...lebenszyklusFelder(a, vkForCorridor, today?.profitPerUnit ?? (referenceAgg && referenceAgg.qty > 0 ? dbIIPerUnit : null)),
     ...reorderFields(a, stockMonthsCover, today?.profitPerUnit ?? (referenceAgg && referenceAgg.qty > 0 ? dbIIPerUnit : null), paceMonth),
@@ -835,7 +878,7 @@ export function buildFullSortiment(
 ): SortimentRow[] {
   const classByArticle = new Map(classified.map((c) => [c.article, c.articleClass]));
   const shop = shopVolumeFromAggregates(shopArticles ?? articles, costSettings);
-  return [...articles]
+  const rows = [...articles]
     .sort((a, b) => {
       const qty90Diff = (b.windows["90"]?.qty ?? 0) - (a.windows["90"]?.qty ?? 0);
       if (qty90Diff !== 0) return qty90Diff;
@@ -848,6 +891,8 @@ export function buildFullSortiment(
     })
     .map((a) => buildSortimentRow(a, classByArticle.get(a) ?? "beobachten", costSettings, shop))
     .map(withRanks);
+  attachTrafficRanks(rows);
+  return rows;
 }
 
 /** Tage seit einem Zeitpunkt (null ohne Zeitpunkt). */

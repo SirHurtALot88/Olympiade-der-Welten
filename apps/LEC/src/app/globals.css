@@ -715,6 +715,7 @@ a.mover .meta, a.mover .meta span { color: var(--muted); }
 /* Stand-Zeile in der Seitenleiste */
 .stand { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 8px; font-size: 11px; color: var(--faint); }
 .stand-i { display: inline-flex; align-items: center; gap: 4px; }
+.stand-version { flex-basis: 100%; font-variant-numeric: tabular-nums; }
 .stand-i i { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); display: inline-block; }
 .stand-ok i { background: var(--good, #3fb97a); }
 .stand-warn i { background: var(--warn, #e0b341); }
@@ -750,3 +751,77 @@ a.mover .meta, a.mover .meta span { color: var(--muted); }
 .bd-kurz-ans { margin: 0 0 4px; font-size: 20px; font-weight: 700; }
 .bd-kurz-ans.good { color: var(--good); } .bd-kurz-ans.crit { color: var(--crit); } .bd-kurz-ans.warn { color: var(--warn); }
 .bd-kurz-why { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+
+/* eBay-Traffic kompakt mit Einordnung, Preisvorschläge unter den Verkäufen (Chris, 02.12.2026) */
+.bd-tr h4 small { font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--faint); margin-left: 6px; }
+.bd-tr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; margin-bottom: 6px; }
+.bd-tr-stat { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 8px; min-width: 0; }
+.bd-tr-stat span { color: var(--muted); font-size: 12px; grid-column: 1 / -1; }
+.bd-tr-stat b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.bd-tr-top { font-size: 11.5px; font-weight: 700; color: var(--muted); padding: 1px 7px; border-radius: 99px; background: var(--panel); border: 1px solid var(--border); white-space: nowrap; }
+.bd-tr-top:empty { display: none; }
+.bd-tr-top.good { color: var(--good); background: var(--good-bg); border-color: transparent; }
+.bd-tr-top.warn { color: var(--warn); background: var(--warn-bg); border-color: transparent; }
+.bd-tr-stat em { grid-column: 1 / -1; font-style: normal; font-size: 11px; color: var(--faint); }
+.bd-pv-card { margin-top: 10px; }
+.bd-pv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 22px; }
+@media (max-width: 560px) { .bd-pv { grid-template-columns: minmax(0, 1fr); } }
+
+/* Traffic-Spalte in der Preis-Tabelle (Chris, 02.12.2026): vier Kennzahlen als „Top x %“ in festen Spalten mit dünnen Trennstrichen, Farbe nach Platz */
+.bd-c-tr, .bd-th-tr { white-space: nowrap; padding-left: 6px !important; padding-right: 8px !important; }
+.bd-trc { display: inline-flex; align-items: baseline; font-variant-numeric: tabular-nums; font-size: 11.5px; }
+.bd-trc > span { position: relative; display: inline-block; width: 31px; text-align: right; }
+.bd-trc .bd-pc { font-style: normal; }
+.bd-trc > span:nth-child(n + 2) { margin-left: 9px; }
+/* dünner Trennstrich in der Lücke vor jeder weiteren Kennzahl, braucht keine Breite */
+.bd-trc > span:nth-child(n + 2)::before { content: ""; position: absolute; left: -5px; top: -3px; bottom: -3px; border-left: 1px solid var(--line-strong, rgba(255, 255, 255, 0.16)); }
+.bd-th-sub { display: block; font-weight: 400; font-size: 9px; letter-spacing: 0; text-transform: none; color: var(--faint); white-space: nowrap; text-align: right; }
+.bd-th-sub.bd-trc { display: flex; justify-content: flex-end; font-size: 9px; }
+.bd-th-sub.bd-trc > span { text-align: right; }
+.bd-th-sub.bd-trc i { display: none; font-style: normal; }
+.bd-th-sub.bd-trc > span:nth-child(n + 2)::before { top: 1px; bottom: 1px; }
+.bd-tr-t0 { color: var(--faint); }
+.bd-tr-t1 { color: var(--good, #3fb97a); font-weight: 600; }
+.bd-tr-t2 { color: var(--text, inherit); }
+.bd-tr-t3 { color: var(--warn, #e0b341); }
+.bd-tr-t4 { color: #e58a3c; }
+.bd-tr-t5 { color: var(--crit, #e5604d); font-weight: 600; }
+/* MacBook (schmaler): engere Spalten, damit die Tabelle ohne Querscrollen passt */
+@media (max-width: 1800px) {
+  /* ohne Prozentzeichen (die Überschrift sagt „Top %“), damit die vier Zahlen schmal bleiben; die Beschriftung steht in derselben Breite darüber */
+  .bd-trc .bd-pc { display: none; }
+  .bd-trc > span { width: 16px; }
+  .bd-trc > span:nth-child(n + 2) { margin-left: 5px; }
+  .bd-trc > span:nth-child(n + 2)::before { left: -3px; }
+  .bd-c-tr, .bd-th-tr { padding-left: 4px !important; padding-right: 5px !important; }
+  .bd-th-sub.bd-trc { font-size: 9px; }
+  .bd-th-sub.bd-trc b { display: none; }
+  .bd-th-sub.bd-trc i { display: inline; font-weight: 600; }
+  .bd-th-sub.bd-trc > span { width: 16px; text-align: right; overflow: visible; }
+  .bd-th-sub.bd-trc > span:nth-child(n + 2) { margin-left: 5px; }
+  .bd-th-sub.bd-trc > span:nth-child(n + 2)::before { display: none; }
+}
+/* Sterne und Anzeigenzeile (Chris, 02.12.2026) */
+.bd-trw { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.bd-stars { color: #e0b341; font-size: 10px; letter-spacing: 1px; line-height: 1; white-space: nowrap; }
+.bd-stars i { font-style: normal; color: var(--faint, #6b6678); opacity: 0.45; }
+.bd-stars-none { color: var(--faint); letter-spacing: 0; }
+.bd-tr h4 .bd-stars { margin-left: 10px; font-size: 12px; }
+.bd-tr-ads { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line, rgba(255,255,255,0.08)); font-size: 12px; line-height: 1.55; color: var(--muted, inherit); }
+.bd-tr-ads > span { display: inline-block; margin-right: 6px; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
+.bd-tr-ads b { color: var(--text, inherit); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+
+/* Traffic am Handy (Kartenansicht bis 760 px): Sterne und Ampel des schwächsten Werts statt vier Zahlen */
+.bd-trm { display: none; }
+@media (max-width: 760px) {
+  .bd-trw { flex-direction: row-reverse; align-items: center; gap: 10px; }
+  .bd-trw .bd-trc { display: none; }
+  .bd-stars { font-size: 13px; }
+  .bd-trm { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .bd-trm::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+  .bd-trm-good { color: var(--good, #3fb97a); }
+  .bd-trm-warn { color: var(--warn, #e0b341); }
+  .bd-trm-crit { color: var(--crit, #e5604d); }
+}
+.bd-dt-stat small.bd-atsale { white-space: normal; overflow: visible; text-overflow: clip; margin-top: 2px; }

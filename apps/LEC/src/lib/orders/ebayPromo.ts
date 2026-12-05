@@ -64,6 +64,7 @@ export async function loadOrderShipping(prisma: PrismaClient): Promise<OrderShip
       foreignLetter: num(v.foreignLetter, DEFAULT_ORDER_SHIPPING.foreignLetter, 30),
       foreignTracking: num(v.foreignTracking, DEFAULT_ORDER_SHIPPING.foreignTracking, 30),
       foreignBuyerPays: num(v.foreignBuyerPays, DEFAULT_ORDER_SHIPPING.foreignBuyerPays, 50),
+      foreignUntrackedBelow: num(v.foreignUntrackedBelow, DEFAULT_ORDER_SHIPPING.foreignUntrackedBelow, 1000),
     };
   } catch {
     return DEFAULT_ORDER_SHIPPING;

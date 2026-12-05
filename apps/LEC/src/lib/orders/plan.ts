@@ -1,0 +1,88 @@
+import type { PrismaClient } from "@prisma/client";
+import { loadForecast } from "../forecast/store";
+import { budgetRows, buildModel, YEARS, type Year } from "../forecast/model";
+import { dayKey, startOfBerlinDay } from "./days";
+
+/**
+ * Monat gegen Plan (Chris, 03.12.2026): der gespeicherte Forecast (bzw. das festgeschriebene Budget des Jahres) gibt Umsatz und
+ * Wareneinkauf des laufenden Monats vor; die Bestellliste vergleicht tagesgenau anteilig damit.
+ */
+export interface MonthPlan {
+  source: "budget" | "forecast";
+  /** Plan für den ganzen Monat. */
+  revenue: number;
+  purchase: number;
+  /** Anteil des Monats bis heute (Tage bisher ÷ Tage im Monat). */
+  share: number;
+  day: number;
+  daysInMonth: number;
+}
+
+export async function loadMonthPlan(prisma: PrismaClient, now: Date = new Date()): Promise<MonthPlan | null> {
+  const key = dayKey(now.toISOString());
+  const year = Number(key.slice(0, 4));
+  const month = Number(key.slice(5, 7)) - 1;
+  if (!YEARS.includes(year as Year)) return null;
+  const data = await loadForecast(prisma);
+  const useBudget = year === 2026 && data.budget !== null;
+  const row = useBudget ? budgetRows(data.budget!)[month] : buildModel(data.euer, data.settings, data.adjustments, data.faktoren, now).rows[year as Year][month];
+  if (!row || row.U <= 0) return null;
+  const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const day = Number(key.slice(8, 10));
+  return { source: useBudget ? "budget" : "forecast", revenue: row.U, purchase: row.WE, share: day / daysInMonth, day, daysInMonth };
+}
+
+/** Plan-Umsatz für einzelne Tage (JJJJ-MM-TT): Monatsplan ÷ Tage des Monats, auch über einen Monatswechsel (Woche über den 1.). */
+export async function planRevenueForDays(prisma: PrismaClient, days: string[], now: Date = new Date()): Promise<number | null> {
+  if (days.length === 0) return 0;
+  const data = await loadForecast(prisma);
+  const model = buildModel(data.euer, data.settings, data.adjustments, data.faktoren, now);
+  const budget = data.budget ? budgetRows(data.budget) : null;
+  let sum = 0;
+  for (const d of days) {
+    const year = Number(d.slice(0, 4));
+    const month = Number(d.slice(5, 7)) - 1;
+    if (!YEARS.includes(year as Year)) return null;
+    const row = year === 2026 && budget ? budget[month] : model.rows[year as Year][month];
+    if (!row) return null;
+    sum += row.U / new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  }
+  return sum;
+}
+
+/** Tage (JJJJ-MM-TT) von `from` bis `to` einschließlich. */
+export function daysFromTo(from: string, to: string): string[] {
+  const out: string[] = [];
+  for (let t = Date.parse(`${from}T12:00:00Z`); t <= Date.parse(`${to}T12:00:00Z`); t += 86_400_000) out.push(new Date(t).toISOString().slice(0, 10));
+  return out;
+}
+
+/** Wareneinkauf des laufenden Monats laut LEC (erkannte Einkäufe: Billbee-Bestandszugänge und Cardmarket), EK plus Einkaufsversand. */
+export async function purchasesThisMonth(prisma: PrismaClient, now: Date = new Date()): Promise<number> {
+  const key = dayKey(now.toISOString());
+  const from = startOfBerlinDay(`${key.slice(0, 7)}-01`);
+  const rows = await prisma.purchase.findMany({ where: { date: { gte: from } }, select: { qty: true, unitEk: true, buyShipping: true } });
+  return rows.reduce((s, r) => s + r.qty * r.unitEk + (r.buyShipping ?? 0), 0);
+}
+
+const TARGET_KEY = "orderTargets";
+/** Ziel-DB-II-Quote der Bestellungen. 50 % deckt Fixkosten, Umsatzsteuer und rund 600 € Gewinn im Monat bei 2.230 € Umsatz (Rechnung 03.12.2026). */
+export const DEFAULT_DB2_TARGET = 0.5;
+
+export async function loadDb2Target(prisma: PrismaClient): Promise<number> {
+  const row = await prisma.appSetting.findUnique({ where: { key: TARGET_KEY } });
+  if (!row) return DEFAULT_DB2_TARGET;
+  try {
+    const v = JSON.parse(row.value) as { db2?: unknown };
+    return typeof v.db2 === "number" && v.db2 > 0 && v.db2 < 1 ? v.db2 : DEFAULT_DB2_TARGET;
+  } catch {
+    return DEFAULT_DB2_TARGET;
+  }
+}
+
+/** Ampel für den Einkauf gegen das anteilige Plan-Budget: bis 90 % grün, bis 110 % gelb, darüber rot. */
+export function purchaseTone(spent: number, budgetToDate: number): "good" | "warn" | "crit" {
+  if (budgetToDate <= 0) return spent > 0 ? "crit" : "good";
+  const r = spent / budgetToDate;
+  return r <= 0.9 ? "good" : r <= 1.1 ? "warn" : "crit";
+}

@@ -53,6 +53,8 @@ model Article {
   /// Aktueller Angebotspreis aus Chris' eBay-Shop (Shopseite, siehe src/lib/images/sync.ts).
   /// Hat Vorrang vor currentVk (Billbee-Artikelstamm); null = aktuell nicht im Shop gelistet.
   ebayPrice      Float?
+  /// Aktionspreis bei eBay (der durchgestrichene Originalpreis steht in ebayPrice), null ohne Aktion.
+  ebaySalePrice  Float?
   /// Kartenname laut Set-Code (YGOPRODeck), zum Pruefen der Titel; siehe src/lib/market/names.ts.
   codeNameEn      String?
   codeNameDe      String?
@@ -61,6 +63,8 @@ model Article {
   ebayPriceAt    DateTime?
   /// Seit wann der Artikel laut Shopseite nicht mehr bei eBay gelistet ist (null = gelistet/unbekannt). Beim ersten Erkennen blendet der Abruf ausverkaufte Artikel aus.
   ebayEndedAt    DateTime?
+  /// Angebotsstart laut Kampagnenbericht (echtes Einstelldatum des aktiven Angebots), null = unbekannt
+  ebayListedAt   DateTime?
   /// Kartentyp laut YGOPRODeck ("Synchro Monster", "Spell Card" ...), fuer Kartenart und Ordner; null = noch nicht bestimmt.
   cardType       String?
   /// Von Chris zum Auslisten markiert (Drawer-Knopf), um die Karte spaeter im Ordner zu finden; null = nicht markiert.
@@ -70,6 +74,20 @@ model Article {
   trafficImpressions Int?
   trafficSold        Int?
   trafficAt          DateTime?
+  /// Beginn des Berichtszeitraums (Kampagnenbericht); null = unbekannt (aelterer Traffic-Bericht, gilt als 90 Tage).
+  trafficFrom        DateTime?
+  /// Organische Zahlen laut Kampagnenbericht (ohne Anzeigen), getrennt gespeichert: Rang und Sterne nutzen die organische Klickrate.
+  organicClicks      Int?
+  organicImpressions Int?
+  organicSold        Int?
+  /// Anzeigen laut Kampagnenbericht (Chris, 02.12.2026), Zeitraum wie trafficAt; null, solange nur der Traffic-Bericht gelesen wurde.
+  adImpressions      Int?
+  adClicks           Int?
+  adSold             Int?
+  adRevenue          Float?
+  adFees             Float?
+  /// Ist das Angebot laut eBay-Kampagnenbericht aktiv (true), beendet (false) oder unbekannt (null, nicht im Bericht)? eBay ist die Wahrheit (Chris, 02.12.2026), Billbee wird dort nicht synchronisiert.
+  ebayActive         Boolean?
   /// Marktwert von Hand (je Artikel, EUR), gilt 14 Tage lang vor der Preisliste (Chris, 30.11.); null = keiner.
   marketOverride     Float?
   marketOverrideAt   DateTime?
@@ -409,6 +427,8 @@ model ShopOrderItem {
   title     String
   qty       Float
   unitPrice Float
+  /// EK je Stueck zum Verkaufszeitpunkt (beim ersten Speichern aus dem Artikel festgeschrieben, spaetere Abrufe aendern ihn nicht).
+  ekAtSale  Float?
 
   @@index([orderId])
   @@index([articleId])
@@ -441,4 +461,33 @@ model PushSubscription {
   auth      String
   userAgent String?
   createdAt DateTime @default(now())
+}
+
+/// Echte EÜR je Monat (Lexoffice, Anlage EÜR), Basis Betriebseinnahmen. Grundlage des Forecasts (Reiter "Forecast", 01.12.2026).
+/// `gebuehren` = Zeile 60 (übrige Betriebsausgaben inkl. eBay-Gebühren), `betriebskosten` = alle übrigen Zeilen ohne Waren (Z27) und Zeile 60.
+model EuerMonat {
+  id             String   @id @default(cuid())
+  jahr           Int
+  /// 0 = Januar ... 11 = Dezember
+  monat          Int
+  umsatz         Float
+  wareneinkauf   Float
+  gebuehren      Float
+  betriebskosten Float
+  /// "ist" (echte EÜR), "vorlaeufig" (Auszahlungen + eBay-Kosten), "abgeleitet" (aus der Jahressumme)
+  status         String   @default("ist")
+  notiz          String?
+  updatedAt      DateTime @updatedAt
+
+  @@unique([jahr, monat])
+}
+
+/// Forecast-Szenario: Stellschrauben und Anpassungen als JSON, dazu das festgeschriebene Budget (JSON je Jahr).
+model ForecastSzenario {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  settings    String
+  adjustments String
+  budget      String?
+  updatedAt   DateTime @updatedAt
 }

@@ -11,14 +11,20 @@ export async function GET() {
   return NextResponse.json({ promo: await loadEbayPromo(prisma), adPercent: Math.round((await loadAdRate(prisma)) * 1000) / 10 });
 }
 
-/** Aktion speichern: { enabled, ratePercent, fixedPerOrder, until|null }. */
+/** Aktion speichern: { enabled, ratePercent, fixedPerOrder, until|null }; optional adPercent. Allein { adPercent } ändert nur den Anzeigensatz. */
 export async function POST(req: NextRequest) {
   const b = (await req.json().catch(() => null)) as { enabled?: unknown; ratePercent?: unknown; fixedPerOrder?: unknown; until?: unknown; adPercent?: unknown } | null;
-  if (!b || typeof b.enabled !== "boolean") return NextResponse.json({ error: "enabled (true/false) fehlt" }, { status: 400 });
+  // Nur { adPercent } speichert allein den Anzeigensatz (Knopf „als Anzeigensatz übernehmen“ beim Kampagnenbericht); die Gebührenaktion bleibt, wie sie ist.
+  const adOnly = !!b && b.enabled === undefined && b.adPercent !== undefined;
+  if (!b || (!adOnly && typeof b.enabled !== "boolean")) return NextResponse.json({ error: "enabled (true/false) fehlt" }, { status: 400 });
   if (b.adPercent !== undefined) {
     const ad = Number(b.adPercent);
     if (!(ad >= 0 && ad < 50)) return NextResponse.json({ error: "Anzeigen-Satz muss zwischen 0 und 50 Prozent liegen" }, { status: 400 });
     await saveAdRate(prisma, ad / 100);
+  }
+  if (adOnly) {
+    revalidatePath("/bestellungen");
+    return NextResponse.json({ ok: true, promo: await loadEbayPromo(prisma), adPercent: Math.round((await loadAdRate(prisma)) * 1000) / 10 });
   }
   if (!b.enabled) {
     await saveEbayPromo(prisma, null);

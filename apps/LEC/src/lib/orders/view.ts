@@ -1,13 +1,15 @@
 import { rarityFromTitle } from "../market/rarity";
 import { cardmarketDirektPfad } from "../market/cardmarketDirekt";
 import type { PrismaClient } from "@prisma/client";
-import { loadActiveCostSettings, loadArticleAggregates } from "../dashboard/queries";
+import { loadActiveCostSettings } from "../dashboard/queries";
+import { loadSortimentCached } from "../dashboard/sortimentCache";
 import { cardmarketDirektLink, cardmarketLink, cleanTitle } from "../dashboard/board";
 import { reorderVerdict, type VerdictAnswer } from "../dashboard/reorderVerdict";
-import { buildFullSortiment, classifyArticles, type SortimentRow } from "../dashboard/viewModel";
+import type { SortimentRow } from "../dashboard/viewModel";
 import { computeShopVolume, type ShopVolume } from "../pricing/costEngine";
 import { loadAdRate, loadEbayPromo, loadOrderShipping } from "./ebayPromo";
-import { rateOrder, type EbayPromo, type OrderRating, type OrderShippingSettings } from "./rating";
+import { dayKey, startOfBerlinDay } from "./days";
+import { rateOrder, type EbayPromo, type OrderLineRating, type OrderRating, type OrderShippingSettings } from "./rating";
 
 export interface OrderItemView {
   articleId: string | null;
@@ -21,10 +23,15 @@ export interface OrderItemView {
   ekEstimated: boolean;
   /** EK von Hand gesetzt (Anpassung auf der Bestellseite). */
   ekManual: boolean;
+  /** Rohmarge (VK - EK) / VK, vor Gebuehren und Porto. Die echte Positionsrechnung steht in `line`. */
   marginPct: number | null;
+  /** Umsatz, EK, anteilige Kosten und Gewinn dieser Position (Summe aller Positionen = Rechnung), null bei unvollstaendiger Bestellung. */
+  line: OrderLineRating | null;
   stock: number | null;
   /** Der Artikel hat ein Bild (Adresse: /api/article-image/<id>). */
   hasImage: boolean;
+  /** Bildkennung als Versionsparameter (?v=), damit ein geaendertes Bild nicht aus dem Browser-Cache kommt. */
+  imageVersion: string;
   /** Was ist mit diesem Artikel zu tun? Nachbestellen, abwarten, nicht nachbestellen oder unklar. */
   verdict: { answer: VerdictAnswer; label: string; reason: string } | null;
   /** Cardmarket-Seite zum Nachbestellen (Direktlink auf die Seltenheit, sonst Suche), null bei Sammlungen und ohne Artikel. */
@@ -73,8 +80,8 @@ export async function loadOrdersContext(prisma: PrismaClient): Promise<OrdersCon
   const settings = await loadActiveCostSettings(prisma);
   const windows = await prisma.saleWindow.findMany({ where: { window: "365" }, select: { qty: true, avgPrice: true } });
   const volume = computeShopVolume(windows, settings);
-  const { aggregates, costSettings } = await loadArticleAggregates(prisma, { includeHidden: true });
-  const rows = new Map(buildFullSortiment(aggregates, classifyArticles(aggregates), costSettings).map((r) => [r.articleId, r]));
+  const { rows: allRows } = await loadSortimentCached(prisma);
+  const rows = new Map(allRows.map((r) => [r.articleId, r]));
   return { shop: volume.units365d > 0 ? volume : null, promo: await loadEbayPromo(prisma), adRate: await loadAdRate(prisma), shipping: await loadOrderShipping(prisma), settings, rows, ekOverrides: new Map((await prisma.orderEk.findMany()).map((e) => [ekKey(e.orderRef, e.title), e.ek])) };
 }
 
@@ -84,7 +91,7 @@ type OrderRow = {
   placedAt: Date;
   country?: string | null;
   shippingPaid?: number | null;
-  items: { articleId: string | null; title: string; qty: number; unitPrice: number; article: { currentEk: number | null; stock: number; imageFile: string | null } | null }[];
+  items: { articleId: string | null; title: string; qty: number; unitPrice: number; ekAtSale?: number | null; article: { currentEk: number | null; stock: number; imageFile: string | null; imageGuid?: string | null } | null }[];
 };
 
 /** Kurzname: ohne "Yu-Gi-Oh!", Mengenvorsatz, Set-Code und alles ab Seltenheit/Zustand. */
@@ -99,7 +106,10 @@ export function shortTitle(title: string): string {
 export function itemLabel(title: string): string {
   const code = title.match(/\b[A-Z0-9]{2,5}-(?:DE|EN)[A-Z]?\d{2,3}\b/i)?.[0]?.toUpperCase() ?? null;
   const rarity = rarityFromTitle(title);
-  return [code, shortTitle(title), rarity].filter(Boolean).join(" · ");
+  // "3x" vor dem Titel (Pack aus drei Karten) bleibt stehen (Chris, 02.12.2026).
+  const mult = title.match(/^\s*(\d+)\s*x\s+/i)?.[1];
+  const label = [code, shortTitle(title), rarity].filter(Boolean).join(" · ");
+  return mult && Number(mult) > 1 ? `${mult}x ${label}` : label;
 }
 
 /** Hat die Bestellung genau eine Position, steht sie in der Liste mit Namen (mit Menge, wenn mehr als eins). */
@@ -109,24 +119,27 @@ export function singleItemLabel(items: Pick<OrderItemView, "title" | "qty">[]): 
   return items[0].qty > 1 ? `${items[0].qty}× ${l}` : l;
 }
 
-const LABEL: Record<VerdictAnswer, string> = { ja: "Nachbestellen", abwarten: "Bestand reicht", nein: "Nicht nachbestellen", unklar: "EK fehlt" };
+const LABEL: Record<VerdictAnswer, string> = { ja: "Nachbestellen", abwarten: "Bestand reicht", nein: "Nicht nachbestellen", unklar: "EK fehlt", beendet: "Bei eBay beendet" };
 
 export function viewOrder(o: OrderRow, ctx: OrdersContext): OrderView {
   const placed = o.placedAt.getTime();
-  const items: OrderItemView[] = o.items.map((i) => {
+  const verdictInputs = new Map<number, Parameters<typeof reorderVerdict>[0]>();
+  const items: OrderItemView[] = o.items.map((i, idx) => {
     const row = i.articleId ? ctx.rows.get(i.articleId) : undefined;
     const realEk = i.article?.currentEk != null && i.article.currentEk > 0 ? i.article.currentEk : null;
     // Fehlt der EK (neuer Artikel, erster Verkauf): Nachkauf zum Marktwert als Naeherung.
     const marketValue = row?.market?.value != null && row.market.value > 0 ? row.market.value : null;
     const manualEk = ctx.ekOverrides.get(ekKey(o.ref, i.title)) ?? null;
-    const ek = manualEk ?? realEk ?? marketValue;
+    // EK zum Verkaufszeitpunkt (festgeschrieben) vor dem heutigen EK; Hand-EK hat Vorrang vor beiden.
+    const frozenEk = i.ekAtSale != null && i.ekAtSale > 0 ? i.ekAtSale : null;
+    const ek = manualEk ?? frozenEk ?? realEk ?? marketValue;
     let verdict: OrderItemView["verdict"] = null;
     if (row) {
       // Der Verkauf dieser Bestellung zaehlt mit, auch wenn die Fenster erst beim naechsten vollen Abruf nachziehen.
       const ageDays = (Date.now() - placed) / 86_400_000;
       const u90 = Math.max(row.windows["90"]?.qty ?? 0, ageDays <= 90 ? i.qty : 0);
       const u365 = Math.max(row.windows["365"]?.qty ?? 0, ageDays <= 365 ? i.qty : 0);
-      const v = reorderVerdict({
+      const vIn = {
         active: row.active,
         ekMissing: row.ekMissing,
         stock: row.stock,
@@ -139,7 +152,11 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext): OrderView {
         reorderedAt: row.reorderedAt ?? null,
         reorderedQty: row.reorderedQty ?? null,
         listedDays: row.listedDays ?? null,
-      });
+        ebayActive: row.ebayActive ?? null,
+      };
+      const v = reorderVerdict(vIn);
+      // Nur echte Urteile werden unten mit dem Gewinn der Bestellung neu gerechnet, nicht die Naeherung bei fehlendem EK.
+      if (v.answer !== "unklar") verdictInputs.set(idx, vIn);
       verdict = { answer: v.answer, label: LABEL[v.answer], reason: v.reason };
       // Neuer Artikel ohne EK (erster Verkauf): mit dem Marktwert als Naeherung eine brauchbare Aussage statt nur "EK fehlt".
       if (v.answer === "unklar" && manualEk !== null) {
@@ -163,11 +180,13 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext): OrderView {
       qty: i.qty,
       unitPrice: i.unitPrice,
       ek,
-      ekEstimated: manualEk === null && realEk === null && marketValue !== null,
+      ekEstimated: manualEk === null && frozenEk === null && realEk === null && marketValue !== null,
       ekManual: manualEk !== null,
       marginPct: ek !== null && i.unitPrice > 0 ? (i.unitPrice - ek) / i.unitPrice : null,
+      line: null,
       stock: i.article?.stock ?? null,
       hasImage: !!i.article?.imageFile,
+      imageVersion: i.article?.imageGuid ?? "1",
       verdict,
       cardmarketUrl,
       reorderQty: row?.reorderQty ?? null,
@@ -185,6 +204,17 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext): OrderView {
     shipping: ctx.shipping,
     country: o.country ?? null,
     shippingPaid: o.shippingPaid ?? null,
+  });
+  // Positionsrechnung: Gebuehren, Porto und Verpackung nach Umsatzanteil verteilt (Summe der Positionen = Rechnung).
+  if (rating.lines) rating.lines.forEach((l, idx) => (items[idx].line = l));
+  // Das Urteil mit dem Gewinn dieser Position aus der Bestellung neu rechnen (Aktionsgebuehr, echtes Porto, anteilig) und uebernehmen, auch wenn es kippt.
+  items.forEach((it, idx) => {
+    const vIn = verdictInputs.get(idx);
+    const v0 = it.verdict;
+    const l = it.line;
+    if (!vIn || !v0 || !l || it.qty <= 0 || l.revenue <= 0) return;
+    const v = reorderVerdict({ ...vIn, profitPerUnit: l.profit / it.qty, marginPct: l.profit / l.revenue });
+    it.verdict = { answer: v.answer, label: LABEL[v.answer], reason: v.reason };
   });
   return { id: o.id, ref: o.ref, placedAt: o.placedAt.toISOString(), items, rating, todo: todoFor(items), country: o.country ?? null };
 }
@@ -207,12 +237,18 @@ export function todoFor(items: OrderItemView[]): OrderTodo {
   return { kind: "nichts", text: "Nichts zu tun, Bestand reicht" };
 }
 
-const INCLUDE = { items: { include: { article: { select: { currentEk: true, stock: true, imageFile: true } } } } } as const;
+const INCLUDE = { items: { include: { article: { select: { currentEk: true, stock: true, imageFile: true, imageGuid: true } } } } } as const;
 
-export async function loadOrderList(prisma: PrismaClient, limit = 120): Promise<{ orders: OrderView[]; ctx: OrdersContext }> {
+/**
+ * Die Bestellliste der letzten `days` Tage (ab Beginn des Berliner Kalendertags, damit der aelteste Tag vollstaendig ist), neueste zuerst.
+ * `older` = Anzahl noch aelterer Bestellungen ("Aeltere laden").
+ */
+export async function loadOrderList(prisma: PrismaClient, days = 31, now: Date = new Date()): Promise<{ orders: OrderView[]; ctx: OrdersContext; older: number }> {
   const ctx = await loadOrdersContext(prisma);
-  const rows = await prisma.shopOrder.findMany({ orderBy: { placedAt: "desc" }, take: limit, include: INCLUDE });
-  return { orders: rows.map((r) => viewOrder(r, ctx)), ctx };
+  const since = startOfBerlinDay(dayKey(new Date(now.getTime() - days * 86_400_000).toISOString()));
+  const rows = await prisma.shopOrder.findMany({ where: { placedAt: { gte: since } }, orderBy: { placedAt: "desc" }, include: INCLUDE });
+  const older = await prisma.shopOrder.count({ where: { placedAt: { lt: since } } });
+  return { orders: rows.map((r) => viewOrder(r, ctx)), ctx, older };
 }
 
 export async function loadOrder(prisma: PrismaClient, id: string): Promise<{ order: OrderView; ctx: OrdersContext } | null> {

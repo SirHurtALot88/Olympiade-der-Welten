@@ -8,6 +8,7 @@ import { UpdateButton } from "./UpdateButton";
 type NavKey =
   | "dashboard"
   | "cockpit"
+  | "forecast"
   | "sortiment"
   | "bestellungen"
   | "topflop"
@@ -24,12 +25,14 @@ const NAV_ITEMS: { key: NavKey; label: string; href: string }[] = [
   { key: "sortiment", label: "Sortiment", href: "/sortiment" },
   { key: "bestellungen", label: "Bestellungen", href: "/bestellungen" },
   { key: "cockpit", label: "Finanzen", href: "/cockpit" },
+  { key: "forecast", label: "Forecast", href: "/forecast" },
 ];
 
 /** Ordnet die aktuelle Route dem Sidebar-Eintrag zu (aktiver Zustand aus der Route). */
 function navKeyForPath(pathname: string): NavKey {
   if (pathname === "/") return "dashboard";
   if (pathname.startsWith("/cockpit")) return "cockpit";
+  if (pathname.startsWith("/forecast")) return "forecast";
   if (pathname.startsWith("/sortiment")) return "sortiment";
   if (pathname.startsWith("/bestellungen")) return "bestellungen";
   if (pathname.startsWith("/top-flop")) return "topflop";
@@ -70,6 +73,15 @@ function StandZeile() {
           {i.label} {agoShort(i.at)}
         </span>
       ))}
+      {stand.version && (
+        <span
+          className="stand-i stand-version"
+          title={`Laufende Version: ${stand.version.commit ?? "unbekannt (älterer Build)"}${stand.version.builtAt ? `\nGebaut: ${new Date(stand.version.builtAt).toLocaleString("de-DE")}` : ""}\nServer gestartet: ${new Date(stand.version.startedAt).toLocaleString("de-DE")}`}
+        >
+          Version {stand.version.commit ?? "?"} · seit{" "}
+          {new Date(stand.version.builtAt ?? stand.version.startedAt).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+        </span>
+      )}
       {stand.marktAbdeckung != null && (
         <span className="stand-i" title={`${stand.withMarkt} von ${stand.withStock} Artikeln mit Bestand haben einen Cardmarket-Marktwert`}>
           Marktwert {Math.round(stand.marktAbdeckung * 100)} %

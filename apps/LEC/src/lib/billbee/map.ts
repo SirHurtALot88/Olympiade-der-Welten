@@ -441,9 +441,24 @@ export function matchSaleBySetCode(
   if (same.length === 1) return same[0].id;
   if (same.length === 0) return null;
   const rarity = rarityOf(nameRaw);
-  if (!rarity) return null;
-  const byRarity = same.filter((a) => rarityOf(a.nameRaw) === rarity);
-  return byRarity.length === 1 ? byRarity[0].id : null;
+  let pool = same;
+  if (rarity) {
+    pool = same.filter((a) => rarityOf(a.nameRaw) === rarity);
+    if (pool.length === 1) return pool[0].id;
+  }
+  // Mehrere Treffer: Pack-Menge im Namen ("3x ...") trennt 3er-Pack und Einzelkarte (Chris, 02.12.2026: TOCH-DE029).
+  if (pool.length > 1) {
+    const pack = packCountOf(nameRaw);
+    const byPack = pool.filter((a) => packCountOf(a.nameRaw) === pack);
+    if (byPack.length === 1) return byPack[0].id;
+  }
+  return null;
+}
+
+/** Pack-Menge am Namensanfang ("3x Yu-Gi-Oh! ..." = 3), sonst 1. */
+export function packCountOf(name: string): number {
+  const m = name.match(/^\s*(\d+)\s*x\s+/i);
+  return m ? Number(m[1]) : 1;
 }
 
 /**

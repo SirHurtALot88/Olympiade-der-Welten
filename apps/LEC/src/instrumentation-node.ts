@@ -10,6 +10,7 @@ import { startMarketSync } from "./lib/market/runner";
 import { startBillbeeSync } from "./lib/billbee/runner";
 import { triggerOrderSync } from "./lib/billbee/webhookRun";
 import { dailyRunDue } from "./lib/dailyRun";
+import { applyEndedFromStoredReport } from "./lib/traffic/endedApply";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -27,6 +28,8 @@ if (process.env.NODE_ENV === "production") {
     void startBillbeeSync(prisma);
     runShop();
     startMarketSync(prisma);
+    // Beendete Angebote aus dem zuletzt gespeicherten Traffic-Bericht (einmal je Bericht), weil der eBay-Shop-Abruf mit HTTP 403 scheitert.
+    void applyEndedFromStoredReport(prisma).catch(() => undefined);
   }, 60_000);
   setInterval(runShop, 6 * HOUR_MS);
   setInterval(() => void startBillbeeSync(prisma), 3 * HOUR_MS);
