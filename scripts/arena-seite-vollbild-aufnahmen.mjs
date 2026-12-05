@@ -23,7 +23,8 @@ if (!SAVE || !SQLITE) throw new Error("AV_SAVE und AV_SQLITE (Spielstand-KOPIE) 
 const OUT = path.resolve(process.argv[2] || "docs/design/arena-seite-vollbild-05-12");
 const PRAEFIX = process.argv[3] || "nachher";
 const DISZ = (process.argv[4] || "basketball,spurt,mini-dm").split(",");
-const VPS = [[1920, 1080], [2560, 1440], [1710, 1112]];
+// AV_VPS="1920x1080,2560x1440" begrenzt die Fenstergroessen (Standard: alle drei)
+const VPS = process.env.AV_VPS ? process.env.AV_VPS.split(",").map((v) => v.split("x").map(Number)) : [[1920, 1080], [2560, 1440], [1710, 1112]];
 mkdirSync(OUT, { recursive: true });
 const LOG = path.join(OUT, `${PRAEFIX}-messung.jsonl`);
 const fest = ["/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell", "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome"].find(existsSync);
@@ -90,7 +91,7 @@ async function main() {
       await page.getByTestId("arena-hud-erlebnis").waitFor({ state: "visible", timeout: 240_000 }).catch(() => undefined);
       await page.waitForTimeout(2500);
       for (const [w, h] of VPS) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(1500); await messe(`01-bereit-${w}`); }
-      await page.setViewportSize({ width: 1920, height: 1080 });
+      await page.setViewportSize({ width: VPS[0][0], height: VPS[0][1] });
       await page.waitForTimeout(800);
       if (await st.isVisible().catch(() => false)) { await st.click().catch(() => undefined); await page.waitForTimeout(2500); }
       await page.evaluate(() => {

@@ -638,7 +638,7 @@
     // Zeilen (Teamname fett + "X am Tisch" klein) in Wirklichkeit bis ~61px hoch, nicht nur
     // 30px. Bei y0=48 ueberlappte die erste Schildzeile sichtbar mit der unteren Kante des
     // Bugs (Sicht-QA 01.10., Crop-Screenshot). y0=66 laesst durchgehend ~5px Luft.
-    const x0=10,y0=66,bw=96,bh=30;
+    const x0=10,bw=96,bh=30, y0=(SEITEN_RAND_L>x0)?Math.min(H*0.45,Math.max(66,SEITEN_UNTEN_L+4)):66; // SEITENRAND (05.12.): unter den linken Kartenstapel
     ctx.fillStyle="rgba(20,10,6,.75)"; ctx.fillRect(x0,y0,bw,bh);
     ctx.strokeStyle="rgba(242,193,78,.6)"; ctx.lineWidth=1; ctx.strokeRect(x0,y0,bw,bh);
     ctx.textAlign="center"; ctx.textBaseline="middle";
@@ -1404,7 +1404,9 @@
     // bei X 331-909 (W/2±platW/2, s. bodenHeben() weiter unten), die Tafel bei X 1094-1226 --
     // keine X-Ueberschneidung, also auch keine Y-Kollision trotz der paar Pixel Ueberlapp.
     const TAFEL_UHR_SHIFT=24;
-    const tafelX=W-146, tafelY=64, tafelW=132, tafelH=98+TAFEL_UHR_SHIFT;
+    // SEITENRAND (05.12.): liegt die Tafel unter dem Kartenstapel der App (rechts), rutscht sie unter dessen Unterkante (Host: __arena.seitenRand).
+    const tafelX=W-146, tafelW=132, tafelH=98+TAFEL_UHR_SHIFT;
+    const tafelY=(SEITEN_RAND_R>0&&tafelX+tafelW>W-SEITEN_RAND_R)?Math.min(H*0.40,Math.max(64,SEITEN_UNTEN_R+4)):64;
     ctx.fillStyle="#0c0d10";ctx.fillRect(tafelX,tafelY,tafelW,tafelH);
     ctx.strokeStyle="#3a3d46";ctx.lineWidth=1;ctx.strokeRect(tafelX,tafelY,tafelW,tafelH);
     // GOLDENER ZIERSTREIFEN oben, wie die goldene Bandenkante bei bodenEis() — dasselbe

@@ -23060,6 +23060,12 @@
   const ISPY_RAEUME={archiv:ISPY_FUNDORTE_ARCHIV, werkstatt:ISPY_FUNDORTE_WERKSTATT, salon:ISPY_FUNDORTE_SALON};
   const ISPY_RAUM_NAMEN={archiv:"Archiv", werkstatt:"Werkstatt", salon:"Salon"};
 
+  // SEITENRAND (05.12., docs/design/arena-seitenleisten-05-12.md): im Arena-HUD des Hosts liegen die Spielerkarten der App links und rechts
+  // ueber der Leinwand. Der Host misst ihre Breite und meldet sie in LOGISCHEN Leinwand-Pixeln (Breite 1240) ueber __arena.seitenRand(l, r);
+  // die Buehnen-Zeichner halten ihre Seitenbloecke (Tafeln, Ketten, Balken, Kopf) innerhalb dieses Rands, der Hintergrund bleibt vollflaechig.
+  // SEITEN_UNTEN_L/R = Unterkante des Kartenstapels (logisches y, 8er-Raster): was unter den Karten haengt und nicht nach innen kann, rueckt darunter.
+  // 0/0 = kein Rand (Karten aus, Pod, Motor-Seite, Tests). Reine Anzeige: nie in rr(), nie in der Wertung.
+  let SEITEN_RAND_L=0, SEITEN_RAND_R=0, SEITEN_UNTEN_L=0, SEITEN_UNTEN_R=0;
   const BUEHNE_ART={
     gewichtheben:{
       // MATRIX: power 28, charisma 23, health 16, determination 12, will 7, speed 6,
@@ -32679,10 +32685,12 @@
     ctx.fillStyle=schleier; ctx.fillRect(-ox,-oy,W,H);
     ctx.fillStyle="rgba(0,0,0,.30)"; ctx.beginPath(); ctx.ellipse(px(620),px(328),px(330),px(22),0,0,6.2832); ctx.fill();
     // ---- Kopf: Lebensbalken links/rechts, Stand in der Mitte ----
-    const kopfY=px(70), kopfH=px(52), rand=px(8), mitteW=px(150), luecke=px(8), seitenW=(px(1240)-2*rand-mitteW-2*luecke)/2;
+    const kopfY=px(70), kopfH=px(52), rand=px(8), mitteW=px(150), luecke=px(8);
+    // SEITENRAND (05.12.): die Spielerkarten der App liegen links/rechts ueber der Leinwand (Host misst sie, __arena.seitenRand); Kopf und Bank bleiben zwischen ihnen.
+    const rl=rand+SEITEN_RAND_L, rr=rand+SEITEN_RAND_R, seitenW=(px(1240)-rl-rr-mitteW-2*luecke)/2, mcx=rl+seitenW+luecke+mitteW/2;
     for(let t=0;t<2;t++){
       const u=u0[t]; if(!u)continue;
-      const x=t===0?rand:px(1240)-rand-seitenW, rolle=(sn&&sn.peiniger===t)?"PEINIGT":(sn&&sn.ertrager===t)?"HÄLT AUS":"BEREIT";
+      const x=t===0?rl:px(1240)-rr-seitenW, rolle=(sn&&sn.peiniger===t)?"PEINIGT":(sn&&sn.ertrager===t)?"HÄLT AUS":"BEREIT";
       ttFlaeche(x,kopfY,seitenW,kopfH,"rgba(244,230,196,.34)");
       ctx.fillStyle=farbe[t]; ctx.fillRect(t===0?x:x+seitenW-px(5),kopfY,px(5),kopfH);
       const kl=ttKlasse.get(u)||"#9aa7ba", wf=(r&&sn&&sn.peiniger===t)?TT_WAFFEN_FARBE[r.waffe]:"#9aa7ba";
@@ -32703,24 +32711,24 @@
         ttText("Einsatz "+sn.ein[t],t===0?x+seitenW-px(30):x+px(30)+px(60),kopfY+px(28),px(10),"#9aa7ba",t===0?"right":"left");
       }
     }
-    const mx=px(1240)/2-mitteW/2;
+    const mx=mcx-mitteW/2;
     ttFlaeche(mx,kopfY,mitteW,kopfH,"rgba(244,230,196,.34)");
     const gebrochen=[0,1].map(s=>(gauntletReihen[1-s]||[]).filter(u=>gauntletRausJetzt(u)).length);
-    ttText((ttRundenN>1?"RUNDE "+((r&&r.runde||0)+1)+" · ":"")+"GANG "+(r?r.gang:1)+" · UMLAUF "+(r?r.umlauf:1),px(1240)/2,kopfY+px(13),px(11),"#f0c35a","center");
-    ttText(String(gebrochen[0]),px(1240)/2-px(32),kopfY+px(41),px(30),farbe[0],"center");
-    ttText(":",px(1240)/2,kopfY+px(38),px(20),"#66738a","center");
-    ttText(String(gebrochen[1]),px(1240)/2+px(32),kopfY+px(41),px(30),farbe[1],"center");
-    ttText("GEBROCHEN",px(1240)/2,kopfY+px(50),px(10),"#9aa7ba","center");
+    ttText((ttRundenN>1?"RUNDE "+((r&&r.runde||0)+1)+" · ":"")+"GANG "+(r?r.gang:1)+" · UMLAUF "+(r?r.umlauf:1),mcx,kopfY+px(13),px(11),"#f0c35a","center");
+    ttText(String(gebrochen[0]),mcx-px(32),kopfY+px(41),px(30),farbe[0],"center");
+    ttText(":",mcx,kopfY+px(38),px(20),"#66738a","center");
+    ttText(String(gebrochen[1]),mcx+px(32),kopfY+px(41),px(30),farbe[1],"center");
+    ttText("GEBROCHEN",mcx,kopfY+px(50),px(10),"#9aa7ba","center");
     // ---- Bank: fuenf Karten je Team ----
     const bankY=kopfY+kopfH+px(5), kW=(seitenW-px(4*5))/5, kH=px(32);
     for(let t=0;t<2;t++){
       const reihe=gauntletReihen[t]||[], aktiv=u0[t];
       reihe.filter(u=>u!==aktiv).forEach((u,i)=>{
-        const x=t===0?rand+i*(kW+px(5)):px(1240)-rand-(i+1)*kW-i*px(5), tot=ttGezeigt&&ttHpJetzt(u)<=0;
+        const x=t===0?rl+i*(kW+px(5)):px(1240)-rr-(i+1)*kW-i*px(5), tot=ttGezeigt&&ttHpJetzt(u)<=0;
         ctx.globalAlpha=tot?0.45:1;
         ttFlaeche(x,bankY,kW,kH);
         ctx.fillStyle=ttKlasse.get(u)||"#9aa7ba"; ctx.fillRect(x,bankY,px(3),kH);
-        ttText(u.n.length>13?u.n.slice(0,12)+"…":u.n,x+px(8),bankY+px(12),px(12),"#f4e6c4","left");
+        const maxZ=Math.max(5,Math.min(13,Math.floor((kW-px(10))/(px(12)*0.5)))); ttText(u.n.length>maxZ?u.n.slice(0,maxZ-1)+"…":u.n,x+px(8),bankY+px(12),px(12),"#f4e6c4","left");
         const war=u.aktuell>=0&&u.runden.slice(0,u.aktuell+1).some(q=>(q.runde||0)===gauntletAnzeigeRunde), erholt=ttErhJetzt(u)>0&&ttHpJetzt(u)<u.hpMax;
         const txt=tot?"GEBROCHEN":erholt?"erholt sich":war?"war dran":"wartet";
         ttText(txt,x+px(8),bankY+px(22),px(10),tot?"#66738a":erholt?"#62d394":"#9aa7ba","left");
@@ -37183,7 +37191,7 @@
     // Zeilen (Teamname fett + "X am Tisch" klein) in Wirklichkeit bis ~61px hoch, nicht nur
     // 30px. Bei y0=48 ueberlappte die erste Schildzeile sichtbar mit der unteren Kante des
     // Bugs (Sicht-QA 01.10., Crop-Screenshot). y0=66 laesst durchgehend ~5px Luft.
-    const x0=10,y0=66,bw=96,bh=30;
+    const x0=10,bw=96,bh=30, y0=(SEITEN_RAND_L>x0)?Math.min(H*0.45,Math.max(66,SEITEN_UNTEN_L+4)):66; // SEITENRAND (05.12.): unter den linken Kartenstapel
     ctx.fillStyle="rgba(20,10,6,.75)"; ctx.fillRect(x0,y0,bw,bh);
     ctx.strokeStyle="rgba(242,193,78,.6)"; ctx.lineWidth=1; ctx.strokeRect(x0,y0,bw,bh);
     ctx.textAlign="center"; ctx.textBaseline="middle";
@@ -37949,7 +37957,9 @@
     // bei X 331-909 (W/2±platW/2, s. bodenHeben() weiter unten), die Tafel bei X 1094-1226 --
     // keine X-Ueberschneidung, also auch keine Y-Kollision trotz der paar Pixel Ueberlapp.
     const TAFEL_UHR_SHIFT=24;
-    const tafelX=W-146, tafelY=64, tafelW=132, tafelH=98+TAFEL_UHR_SHIFT;
+    // SEITENRAND (05.12.): liegt die Tafel unter dem Kartenstapel der App (rechts), rutscht sie unter dessen Unterkante (Host: __arena.seitenRand).
+    const tafelX=W-146, tafelW=132, tafelH=98+TAFEL_UHR_SHIFT;
+    const tafelY=(SEITEN_RAND_R>0&&tafelX+tafelW>W-SEITEN_RAND_R)?Math.min(H*0.40,Math.max(64,SEITEN_UNTEN_R+4)):64;
     ctx.fillStyle="#0c0d10";ctx.fillRect(tafelX,tafelY,tafelW,tafelH);
     ctx.strokeStyle="#3a3d46";ctx.lineWidth=1;ctx.strokeRect(tafelX,tafelY,tafelW,tafelH);
     // GOLDENER ZIERSTREIFEN oben, wie die goldene Bandenkante bei bodenEis() — dasselbe
@@ -40681,7 +40691,7 @@
       // Zeile, keine neue Information.
       const pad=9, zeilH=17, kopfH=17;
       const rows=top3.length+(aktiver?1:0);
-      const br=W*0.215, hoeh=kopfH+rows*zeilH+pad, x0=W*0.015, y0=H*0.185;
+      const br=W*0.215, hoeh=kopfH+rows*zeilH+pad, x0=W*0.015, y0=(SEITEN_RAND_L>x0)?Math.min(H*0.55,Math.max(H*0.185,SEITEN_UNTEN_L+4)):H*0.185; // SEITENRAND (05.12.): unter den linken Kartenstapel
       const rund=(x,y,w,h,r)=>{ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r);
         ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); };
       ctx.globalAlpha=0.92; ctx.fillStyle="#1a1024"; rund(x0,y0,br,hoeh,7); ctx.fill();
@@ -40845,7 +40855,7 @@
       // S-B2: APPLAUS-METER, senkrecht rechts zwischen Vorhang und Backstage-Spalte, mit
       // Tagesbestwert-Marke -- reine Anzeige aus bereits enthuellten r.punkte.
       if(spanne && spanne.max>spanne.min){
-        const mx0=W*0.955, my0=H*0.30, my1=H*0.80, mw=9;
+        const mx0=W*0.955, my1=H*0.80, mw=9, my0=(SEITEN_RAND_R>W-mx0)?Math.min(my1-80,Math.max(H*0.30,SEITEN_UNTEN_R+14)):H*0.30; // SEITENRAND (05.12.): Marke unter den rechten Kartenstapel
         ctx.fillStyle="rgba(16,20,28,.7)"; ctx.fillRect(mx0-mw/2,my0,mw,my1-my0);
         ctx.strokeStyle="rgba(255,255,255,.2)"; ctx.lineWidth=1; ctx.strokeRect(mx0-mw/2,my0,mw,my1-my0);
         let bester=null;
@@ -41155,7 +41165,8 @@
     // beginnt bei ~W*0.298. Zehn Pixel Luft, im Playwright-Bild nachgeprueft.
     const br=W*0.205, x0=W*0.085;
     const hoeh=kopfHeff+gruppen.length*zeilH+kastenH+pad;
-    const y0=H*0.50-hoeh/2;
+    // SEITENRAND (05.12.): ragt die Tafel unter den linken Kartenstapel der App, rutscht sie unter dessen Unterkante (Host: __arena.seitenRand).
+    const y0=(SEITEN_RAND_L>x0)?Math.min(H-hoeh-34,Math.max(H*0.50-hoeh/2,SEITEN_UNTEN_L+4)):H*0.50-hoeh/2;
     const rund=(x,y,w,h,r)=>{ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r);
       ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); };
     ctx.globalAlpha=0.88; ctx.fillStyle="#10141c"; rund(x0,y0,br,hoeh,7); ctx.fill();
@@ -41587,7 +41598,7 @@
     // "wer kommt noch"-Symbole) ist die einzig verbliebene, und laut Papier ("kein
     // Vollbild, weil das naechste Paar schon laeuft") ohnehin bewusst in Kauf genommen: ein
     // PIP deckt IMMER etwas ab, hier die am wenigsten wichtige Flaeche.
-    const bw=Math.min(W*0.22,180), bh=H*0.20, bx=W-bw-10, by=H*0.234;
+    const bw=Math.min(W*0.22,180), bh=H*0.20, bx=W-bw-10, by=(SEITEN_RAND_R>10)?Math.max(H*0.234,SEITEN_UNTEN_R+14):H*0.234;
     ctx.save();
     ctx.globalAlpha=einblend;
     ctx.beginPath(); ctx.rect(bx,by,bw,bh); ctx.clip();
@@ -43585,7 +43596,7 @@
       // Zeilen zu stauchen. NOCH EINMAL UM 12PX (Q1, Konzeptrunde K4 14.10., s.u.) fuer die
       // ANGRIFF/HALT-Zeile.
       const bw=Math.min(190,W*0.20), bh=art.gauntlet?98:64;
-      const bx=links?12:W-12-bw, by=cy-bh/2-18;
+      const bx=links?12+SEITEN_RAND_L:W-12-SEITEN_RAND_R-bw, by=cy-bh/2-18;
       ctx.fillStyle="rgba(10,6,14,.78)"; ctx.fillRect(bx,by,bw,bh);
       ctx.fillStyle=farbeVon(u); ctx.fillRect(bx,by,3,bh);
       ctx.strokeStyle=rolle==="ertraegt"?"rgba(242,215,90,.55)":"rgba(255,90,74,.5)";
@@ -43702,7 +43713,7 @@
         const reihe=gauntletReihen[side]||[];
         const slotW=26,slotH=16,gap=3;
         const gesamtB=reihe.length*slotW+Math.max(0,reihe.length-1)*gap;
-        const x0=linksbuendig?16:W-16-gesamtB, y0=topY+13;
+        const x0=linksbuendig?16+SEITEN_RAND_L:W-16-SEITEN_RAND_R-gesamtB, y0=topY+13;
         reihe.forEach((u,i)=>{
           const sx=x0+i*(slotW+gap);
           const gebrochen=u.aktuell>=0&&gauntletRausJetzt(u);
@@ -43742,8 +43753,8 @@
       zeichneKette(0,true);
       zeichneKette(1,false);
       ctx.font="700 7.5px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.textBaseline="alphabetic";
-      if(stehenderTxt[0]){ ctx.fillStyle="#eef3fa"; ctx.textAlign="left"; ctx.fillText(stehenderTxt[0],16,topY+42); }
-      if(stehenderTxt[1]){ ctx.fillStyle="#eef3fa"; ctx.textAlign="right"; ctx.fillText(stehenderTxt[1],W-16,topY+42); }
+      if(stehenderTxt[0]){ ctx.fillStyle="#eef3fa"; ctx.textAlign="left"; ctx.fillText(stehenderTxt[0],16+SEITEN_RAND_L,topY+42); }
+      if(stehenderTxt[1]){ ctx.fillStyle="#eef3fa"; ctx.textAlign="right"; ctx.fillText(stehenderTxt[1],W-16-SEITEN_RAND_R,topY+42); }
       // MITTIG: Kampf-Nummer und Ueberlebensstand -- "Kampf 5", "noch 4:2 im Ring", die Zahl,
       // die beim Kachinuki die Tafel traegt (Doku B1). VOKABULAR-FIX (30.09.,
       // docs/design/f1-broadcast-audit-runde-2-30-09.md Prio-2-Punkt-11): Breaking ist
@@ -43779,7 +43790,7 @@
         const vizRoh=u.vizHpAnzeige!=null?u.vizHpAnzeige:gauntletHpJetzt(u);
         const vizFrac=hpMax>0?Math.max(0,Math.min(1,vizRoh/hpMax)):0;
         const grossFrac=Math.max(trueFrac,vizFrac);
-        const bx0=linksbuendig?16:W-16-balkenB;
+        const bx0=linksbuendig?16+SEITEN_RAND_L:W-16-SEITEN_RAND_R-balkenB;
         ctx.fillStyle="rgba(10,6,14,.72)"; ctx.fillRect(bx0,balkenY,balkenB,balkenH);
         const fuellen=(frac,farbe)=>{
           const bw=balkenB*frac; if(bw<=0)return;
@@ -43803,7 +43814,7 @@
         const seite=paar.ertraeger.side;
         const basisSchaden=ertragerZugFolter.ereignis===art.erfolgWort?GAUNTLET_SCHADEN_ERFOLG:GAUNTLET_SCHADEN_FAIL;
         const hart=ertragerZugFolter.schaden>basisSchaden*1.08;
-        const bx0=seite===0?16:W-16-balkenB;
+        const bx0=seite===0?16+SEITEN_RAND_L:W-16-SEITEN_RAND_R-balkenB;
         ctx.font=(hart?"800 11px":"700 9px")+" 'RaniraSeason',Georgia,'Times New Roman',serif";
         ctx.fillStyle=hart?"#ff5a4a":"#eef3fa";
         ctx.textAlign=seite===0?"left":"right"; ctx.textBaseline="alphabetic";
@@ -77229,6 +77240,8 @@
     hudProbe,
     // ARENA-HUD "SPIELERLEBNIS" (28.11.): Lesesonde fuer das HUD des Hosts, s. hudErlebnisStand(). Reine Anzeige.
     hudErlebnis:hudErlebnisStand,
+    // SEITENRAND der Buehnen-Seitenbloecke (05.12.), logische Pixel der 1240er-Leinwand (Breite je Seite, Unterkante des Kartenstapels je Seite); ohne Argumente nur lesen. Reine Anzeige.
+    seitenRand:(l,r,ul,ur)=>{ if(l!==undefined){ const k=(v,m)=>Math.max(0,Math.min(m,Math.round(Number(v)||0))); SEITEN_RAND_L=k(l,420); SEITEN_RAND_R=k(r!==undefined?r:l,420); SEITEN_UNTEN_L=k(ul,H); SEITEN_UNTEN_R=k(ur!==undefined?ur:ul,H); } return [SEITEN_RAND_L,SEITEN_RAND_R,W,SEITEN_UNTEN_L,SEITEN_UNTEN_R]; },
     hudSystem:(an)=>{ if(an!==undefined){ hudSysAn=!!an; hudSysTick(true); } return {an:hudSysAn,aktiv:!!hudProfil()}; },
     hudKarte:(id)=>{ hudKarteOeffnen(id==null?null:Number(id)); return hudKarteId; },
     // TAKTIK-KARTE, MESS-/QA-SCHNITTSTELLE (s. berechneTaktikAuto/effektiverTaktik/

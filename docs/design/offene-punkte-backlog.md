@@ -25,6 +25,7 @@ sobald es behoben ist.
 | „Manuell sichern“ machte die Sicherung zum aktiven Spielstand (Server aktiviert jeden Klon) | Spielstände | erledigt 30.11. (Startseite aktiviert den bisherigen wieder) | `app/HomePageClient.tsx` |
 | `?newGame=1`-Absicht (`newGameIntentRef`) in der Shell hat keinen Absender mehr | Shell | offen | `lib/foundation/tabs/use-foundation-shell-router-body-scope.tsx` |
 | Seitenscroll der Arena-Seite in der App: Gesamthöhe 1947 px bei Viewport 1080 (2221 bei 1440), schon vor dem Kampfstart gemessen (Aufnahmen 01.12., Spielstand-Kopie), Arena füllt nicht das Fenster ohne Scroll | Arena, App-Seite | erledigt 05.12. (CSS-Kappung der Seite hinter der Vollfläche, Wächter `tests/arena-seite-kein-scroll.test.ts`, Messung `scripts/arena-seite-vollbild-aufnahmen.mjs`, Bilder `docs/design/arena-seite-vollbild-05-12/`) | `scripts/dauer-tdm-app-aufnahmen.mjs` (Feld `scroll` in `docs/design/dauer-tdm-minidm-01-12/app-messung.jsonl`) |
+| Bühnen-Seitenblöcke (Breaking-Standzeit/HP, Heben-Tafel, Eis-Zwischenstand, Showcase-Top-3, Wettessen-Plakette) lagen unter den halbtransparenten Spielerkarten der App und waren verdeckt | Arena, HUD | erledigt 05.12. (Host meldet Kartenbreite und -unterkante über `__arena.seitenRand`, Bühnen weichen aus, Wächter `tests/arena-seitenrand-vertrag.test.ts`, Bilder `docs/design/arena-seitenleisten-05-12/`) | `docs/design/arena-seitenleisten-05-12.md` |
 
 ## Für Samstag 05.12. (Meldungen von Chris ab 01.12.)
 
