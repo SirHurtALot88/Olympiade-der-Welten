@@ -38,6 +38,8 @@ export type ForecastSpiel = {
   kurz: string;
   koop: "online" | "lokal" | null;
   quellen: ("kommend" | "neu" | "wunsch")[];
+  /** Steam-Inhaltskennung „nur für Erwachsene“ (3) oder „häufige Nacktheit“ (4): fliegt raus, außer es steht auf der Wishlist. */
+  erwachsen: boolean;
   wunschPrio: number | null;
   /** Wann auf die Wunschliste gesetzt (Unix-Sekunden). */
   wunschSeit: number | null;
@@ -105,6 +107,7 @@ type StoreItem = {
   tags?: { tagid: number; weight?: number }[];
   tagids?: number[];
   categories?: { supported_player_categoryids?: number[] };
+  content_descriptorids?: number[];
   basic_info?: { short_description?: string };
 };
 
@@ -135,6 +138,7 @@ export function itemZuForecast(it: StoreItem, tags: Map<number, string>): Foreca
     kurz: kurz.length > 220 ? kurz.slice(0, 217) + "…" : kurz,
     koop: [...kat].some((k) => KOOP_ONLINE.has(k)) ? "online" : [...kat].some((k) => KOOP_LOKAL.has(k)) ? "lokal" : null,
     quellen: [],
+    erwachsen: (it.content_descriptorids ?? []).some((c) => c === 3 || c === 4) || tagIds.some((t) => tags.get(t) === "Hentai" || tags.get(t) === "NSFW"),
     wunschPrio: null,
     wunschSeit: null,
   };
@@ -216,6 +220,7 @@ export async function forecast(steamEingabe: string, neu = false): Promise<Forec
       f.wunschPrio = w.priority ?? null;
       f.wunschSeit = w.date_added ?? null;
     }
+    if (f.erwachsen && !f.quellen.includes("wunsch")) continue;
     if (f.quellen.length) spiele.push(f);
   }
   const erg: ForecastErgebnis = { spiele, stand: new Date().toISOString(), wunsch };

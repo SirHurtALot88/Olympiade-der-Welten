@@ -24,11 +24,17 @@ const NICHT_DA = () => NextResponse.json({ error: "Link ungültig oder abgeschal
 
 export async function GET(req: NextRequest) {
   if (!(await pruefe(req))) return NICHT_DA();
-  const [spiele, profil] = await Promise.all([listCollection(prisma, "spiele", { limit: 5000 }), getDoc(prisma, "meta/profil")]);
+  const [spiele, profil, forecast] = await Promise.all([
+    listCollection(prisma, "spiele", { limit: 5000 }),
+    getDoc(prisma, "meta/profil"),
+    listCollection(prisma, "forecast", { limit: 5000 }),
+  ]);
   const p = profil?.data ?? {};
   return NextResponse.json({
     spiele: spiele.map(exportSpiel),
     profil: { notizen: p.notizen ?? "", vorlieben: p.vorlieben ?? [], dealbreaker: p.dealbreaker ?? [], gewichte: p.gewichte ?? null },
+    /** Chris' Entscheidungen im Game Forecast (angenommen / abgelehnt mit Grund), zum Lernen. */
+    forecast: forecast.map((d) => ({ appid: d.id, ...d.data })),
   });
 }
 
