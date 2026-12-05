@@ -46,6 +46,15 @@ muessen auf dieselbe Datei zeigen. Die `db:*`-npm-Skripte laufen deshalb ueber
 `LEC_SQLITE_PATH` ableitet — Prisma wuerde eine relative `file:`-URL sonst relativ zum
 `prisma/`-Ordner statt zum Arbeitsverzeichnis aufloesen.
 
+## Game Ranking (Reiter „Game Ranking“)
+
+Chris' Spiele-Rangliste als eigene Seite unter `/game-ranking` (statisch in `public/game-ranking/index.html`),
+erreichbar auch über `game-rankings.duckdns.org` (Caddy leitet `/` dorthin um). Gespeichert wird in der Tabelle
+`RankingDoc` über `POST /api/ranking/db` (`src/lib/ranking/store.ts`), hinter demselben Login wie LEC.
+`public/game-ranking/daten.json` liefert Steam-Daten und Claude-Vorschläge nach: steigt dort `version`, übernimmt
+die Seite beim nächsten Öffnen neue Spiele und die Claude-Felder (Steam-Daten, Merkmale, fehlende Vorschläge);
+Chris' eigene Werte bleiben unberührt.
+
 ## Zugangsschutz
 
 Single-User-Login ("Chris"), kein OAuth/Nutzerverwaltung — analog zum `OLY_AUTH`-Muster
