@@ -38,7 +38,7 @@ function vz2(v: number): string {
   const r = Math.round(v * 100) / 100;
   return `${r > 0 ? "+" : r < 0 ? MINUS : "±"}${z2(Math.abs(r))}`;
 }
-const ton = (v: number) => (v > 0.004 ? "bc-plus" : v < -0.004 ? "bc-minus" : "bc-null");
+const ton = (v: number) => (v > 0.004 ? "bc-delta bc-plus" : v < -0.004 ? "bc-delta bc-minus" : "bc-delta bc-null");
 
 function Gr({ gross, klein, klasse }: { gross: string; klein?: React.ReactNode; klasse?: string }) {
   return (

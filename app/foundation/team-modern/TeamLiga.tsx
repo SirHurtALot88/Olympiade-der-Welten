@@ -186,7 +186,7 @@ export default function TeamLiga({
                         </span>
                         <span className="tsl-ka bc-t">
                           {z.kasseExakt != null ? (
-                            <b className={z.kasseExakt < 0 ? "bc-minus" : undefined}>{de(z.kasseExakt)}</b>
+                            <b className={z.kasseExakt < 0 ? "bc-delta bc-minus" : undefined}>{de(z.kasseExakt)}</b>
                           ) : z.kasseSpanne ? (
                             <span className="tsl-sp" title="Fremde Kasse nur als Spanne">
                               {formatSpanne(z.kasseSpanne)}

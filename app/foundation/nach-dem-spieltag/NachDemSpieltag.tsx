@@ -23,15 +23,13 @@ import {
   type NachDemSpieltag as NachDemSpieltagDaten,
   type SpieltagsDisziplin,
 } from "@/lib/lineups/nach-dem-spieltag";
+import { deltaKlasse, formatDelta } from "@/components/foundation/broadcast/Delta";
 import "./nach-dem-spieltag.css";
 
-/** Ganze Zahl mit Vorzeichen; was auf 0 rundet, ist ±0 und neutral (kein "−0"). */
-const vz = (x: number) => {
-  const r = Math.round(x);
-  return `${r > 0 ? "+" : r < 0 ? "−" : "±"}${Math.abs(r)}`;
-};
+/** Ganze Zahl mit Vorzeichen; was auf 0 rundet, ist ±0 und neutral (kein "−0"). Eine Quelle: der Delta-Baustein. */
+const vz = (x: number) => formatDelta(x, 0, 0.5);
 const ZAHL = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const ton = (x: number) => (Math.round(x) > 0 ? "bc-plus" : Math.round(x) < 0 ? "bc-minus" : "bc-null");
+const ton = (x: number) => deltaKlasse(x, 0.5);
 
 function Por({ url, name, klasse }: { url?: string | null; name: string; klasse: string }) {
   const [fehler, setFehler] = useState(false);
@@ -98,7 +96,7 @@ function DisziplinReiter({ d, aktiv }: { d: SpieltagsDisziplin; aktiv: boolean }
         <b>{d.name}</b>
       </span>
       <span className="nds-dtab__erg bc-t">
-        <strong className={gut ? "bc-plus" : schlecht ? "bc-minus" : undefined}>{d.wort}</strong>
+        <strong className={gut ? "bc-delta bc-plus" : schlecht ? "bc-delta bc-minus" : undefined}>{d.wort}</strong>
         <span>{d.detail}</span>
       </span>
     </div>

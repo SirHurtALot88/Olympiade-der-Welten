@@ -11,6 +11,7 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import { BcHero, BcReiter, BcIcon } from "@/components/foundation/broadcast";
+import { Delta } from "@/components/foundation/broadcast/Delta";
 import { apronKonjunkturKurzhinweis } from "@/lib/finance/apron-konjunktur-hinweis";
 import { buildOperatingGuvHoverText } from "@/lib/finance/guv-breakdown";
 import { buildFinanzSeiteModell, type FinanzSeiteModell, type VerlaufPunkt } from "@/lib/finance/finanzseite-modell";
@@ -79,7 +80,8 @@ function Cv(v: number, stellen = 2): string {
   if (Math.abs(v) < 0.005) return `±0 C`;
   return `${v > 0 ? "+" : MINUS}${t} C`;
 }
-const vz = (v: number) => (v > 0.004 ? "bc-plus" : v < -0.004 ? "bc-minus" : "bc-null");
+// Zwei Klassen (`bc-delta` + Ton), damit Seitenregeln die Farbe nicht schlucken (Delta-Baustein).
+const vz = (v: number) => (v > 0.004 ? "bc-delta bc-plus" : v < -0.004 ? "bc-delta bc-minus" : "bc-delta bc-null");
 const klemme = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 const PHASEN_TEXT: Record<string, string> = {
@@ -94,7 +96,7 @@ function Zeile({ l, w, ton, sum }: { l: ReactNode; w: ReactNode; ton?: string; s
   return (
     <div className={`fin-zl${sum ? " is-sum" : ""}`}>
       <span>{l}</span>
-      <strong className={`bc-t ${ton ?? ""}`}>{w}</strong>
+      <strong className={`bc-t${ton ? ` bc-delta ${ton}` : ""}`}>{w}</strong>
     </div>
   );
 }
@@ -224,7 +226,7 @@ function BewegungsBalken({ verlauf, gew, onWahl }: { verlauf: VerlaufPunkt[]; ge
       </div>
       <div className="fin-bn bc-t" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
         {verlauf.map((p) => (
-          <span key={p.id} className={Math.abs(p.bewegung) < 0.005 ? "bc-null" : vz(p.bewegung)}>
+          <span key={p.id} className={vz(p.bewegung)}>
             {Math.abs(p.bewegung) < 0.005 ? "" : zahl(p.bewegung, 1)}
           </span>
         ))}
@@ -240,19 +242,19 @@ function Uebersicht({ m, gew, setGew }: { m: FinanzSeiteModell; gew: number; set
       <div className="fin-rech is-gross" style={{ "--n": 5 } as CSSProperties}>
         <div className="is-su">
           <small>Kasse jetzt</small>
-          <strong className={`bc-t ${m.kasse < 0 ? "bc-minus" : ""}`}>{C(m.kasse)}</strong>
+          <strong className={`bc-t ${m.kasse < 0 ? "bc-delta bc-minus" : ""}`}>{C(m.kasse)}</strong>
         </div>
         <div>
           <small>Einnahmen bisher</small>
-          <strong className="bc-t bc-plus">{Cv(m.einnahmenBisher)}</strong>
+          <strong className="bc-t"><Delta wert={m.einnahmenBisher} nk={2} suffix="C" schwelle={0.005} /></strong>
         </div>
         <div>
           <small>Ausgaben bisher</small>
-          <strong className="bc-t bc-minus">{Cv(m.ausgabenBisher)}</strong>
+          <strong className="bc-t"><Delta wert={m.ausgabenBisher} nk={2} suffix="C" schwelle={0.005} /></strong>
         </div>
         <div>
           <small>GuV Saison (Prognose)</small>
-          <strong className={`bc-t ${vz(m.guvPrognose ?? 0)}`}>{m.guvPrognose == null ? "–" : Cv(m.guvPrognose)}</strong>
+          <strong className="bc-t">{m.guvPrognose == null ? "–" : <Delta wert={m.guvPrognose} nk={2} suffix="C" schwelle={0.005} />}</strong>
         </div>
         <div>
           <small>Prognose Saisonende</small>
@@ -393,7 +395,7 @@ function Kontoauszug({ m, gew, onZeile }: { m: FinanzSeiteModell; gew: string | 
               </span>
               <span className="fin-qu">{ART_TEXT[z.art] ?? z.art}</span>
               <span className="fin-nm">{z.text}</span>
-              <span className={`fin-bt bc-t ${vz(z.betrag)}`}>{Cv(z.betrag)}</span>
+              <span className="fin-bt bc-t"><Delta wert={z.betrag} suffix="C" schwelle={0.005} /></span>
             </button>
           );
         })
@@ -509,13 +511,13 @@ function BudgetsAnsicht({
                 />
                 <Zeile l="= verfügbar" w={C(h.verfuegbar)} sum />
                 <Zeile l={`× Freigabe ${q0} %`} w={C(s.anteil * (h.verfuegbar + h.angezapft))} />
-                {h.angezapft > 0.004 ? <Zeile l="+ Rücklage angezapft" w={`+${zahl(s.anteil * h.angezapft)} C`} ton="bc-plus" /> : null}
-                <Zeile l={`+ Verkaufserlöse ${zahl(h.verkaufserloese)} C × ${q0} %`} w={`+${zahl(s.anteil * h.verkaufserloese)} C`} ton="bc-plus" />
-                {lo.aktiv ? <Zeile l={`+ Lockerung auf ${pzt} %`} w={`+${zahl(lo.mehrFrei)} C`} ton="bc-plus" /> : null}
+                {h.angezapft > 0.004 ? <Zeile l="+ Rücklage angezapft" w={<Delta wert={s.anteil * h.angezapft} nk={2} suffix="C" schwelle={0.005} />} /> : null}
+                <Zeile l={`+ Verkaufserlöse ${zahl(h.verkaufserloese)} C × ${q0} %`} w={<Delta wert={s.anteil * h.verkaufserloese} nk={2} suffix="C" schwelle={0.005} />} />
+                {lo.aktiv ? <Zeile l={`+ Lockerung auf ${pzt} %`} w={<Delta wert={lo.mehrFrei} nk={2} suffix="C" schwelle={0.005} />} /> : null}
               </>
             ) : alle ? (
               <>
-                <Zeile l={`+ Verkaufserlöse ${zahl(h.verkaufserloese)} C`} w={`+${zahl(h.verkaufserloese)} C`} ton="bc-plus" />
+                <Zeile l={`+ Verkaufserlöse ${zahl(h.verkaufserloese)} C`} w={<Delta wert={h.verkaufserloese} nk={2} suffix="C" schwelle={0.005} />} />
                 <Zeile l={`− Puffer ${Math.round(ALLES_PUFFER_ANTEIL * 100)} %`} w={`${MINUS}${zahl(ALLES_PUFFER_ANTEIL * (Math.max(0, h.anfangskasse) + h.verkaufserloese))} C`} />
               </>
             ) : (
@@ -524,15 +526,13 @@ function BudgetsAnsicht({
             {Math.abs(s.umschichten.aktuell) > 0.004 ? (
               <Zeile
                 l={s.umschichten.aktuell > 0 ? "− ins Gehalt umgeschichtet" : "+ aus dem Gehalt umgeschichtet"}
-                w={Cv(-s.umschichten.aktuell)}
-                ton={vz(-s.umschichten.aktuell)}
+                w={<Delta wert={-s.umschichten.aktuell} nk={2} suffix="C" schwelle={0.005} />}
               />
             ) : null}
             {s.kaderpflicht.text ? (
               <Zeile
                 l={<span data-testid="fin-kaderpflicht">{s.kaderpflicht.text}</span>}
-                w={`+${zahl(s.kaderpflicht.zuschlagAbloese)} C`}
-                ton="bc-plus"
+                w={<Delta wert={s.kaderpflicht.zuschlagAbloese} nk={2} suffix="C" schwelle={0.005} />}
               />
             ) : null}
             <Zeile l="= Transferbudget" w={C(s.investition.gesamt)} sum />
@@ -546,7 +546,7 @@ function BudgetsAnsicht({
         </div>
         <div className="fin-in">
           <div className="fin-zl">
-            <span className={`fin-riesig bc-t ${gUeber ? "bc-minus" : ""}`}>
+            <span className={`fin-riesig bc-t ${gUeber ? "bc-delta bc-minus" : ""}`}>
               {gUeber ? MINUS : ""}
               {zahl(Math.abs(s.gehalt.gesamt - s.gehalt.ausgegeben))}
               <small>
@@ -586,8 +586,7 @@ function BudgetsAnsicht({
             {Math.abs(s.umschichten.aktuell) > 0.004 ? (
               <Zeile
                 l={s.umschichten.aktuell > 0 ? "+ aus dem Transfer umgeschichtet" : "− in den Transfer umgeschichtet"}
-                w={Cv(s.umschichten.aktuell)}
-                ton={vz(s.umschichten.aktuell)}
+                w={<Delta wert={s.umschichten.aktuell} nk={2} suffix="C" schwelle={0.005} />}
               />
             ) : null}
             <Zeile l={<>= Gehaltsbudget<small>{zahl(s.gehalt.gesamt / nGes)} C je Spieltag</small></>} w={C(s.gehalt.gesamt)} sum />
@@ -730,8 +729,7 @@ function BudgetsAnsicht({
             <Zeile l={<>Puffer, den der Vorstand sehen will<small>{Math.round((lo.puffer / Math.max(0.01, h.tragbaresGehalt)) * 100)} % des tragbaren Gehalts</small></>} w={C(lo.puffer)} />
             <Zeile
               l={<>{lo.aktiv ? "Mehr frei durch die Lockerung" : "Mehr frei, sobald die Schwelle erreicht ist"}<small>nie mehr als verkauft</small></>}
-              w={`+${zahl(lo.mehrFrei)} C`}
-              ton="bc-plus"
+              w={<Delta wert={lo.mehrFrei} nk={2} suffix="C" schwelle={0.005} />}
             />
             <Zeile l="Boden: die Kasse bleibt über" w={C(lo.boden)} />
           </div>
@@ -886,7 +884,7 @@ function SponsorAnsicht({ m, gameState }: { m: FinanzSeiteModell; gameState: Gam
                   <b>{c.label}</b>
                   <small>{c.kind}</small>
                 </span>
-                <strong className="bc-t bc-plus">{Cv(c.rewardCash)}</strong>
+                <strong className="bc-t"><Delta wert={c.rewardCash} nk={2} suffix="C" schwelle={0.005} /></strong>
               </div>
             ))
           )}
@@ -928,7 +926,7 @@ function FaktorChip({ label, value, tone, sub, title }: { label: string; value: 
   return (
     <div className="fin-hinweis fin-faktor" data-bc-tip={title} data-testid="fin-gehaltsfaktor" data-ton={tone}>
       <b>{label}</b>
-      <span className={tone === "good" ? "bc-plus" : tone === "risk" ? "bc-minus" : undefined}>
+      <span className={tone === "good" ? "bc-delta bc-plus" : tone === "risk" ? "bc-delta bc-minus" : undefined}>
         {value}
         {sub ? ` · ${sub}` : ""}
       </span>
@@ -969,7 +967,7 @@ function GuvAnsicht({ m, salaryFactorOutlook }: { m: FinanzSeiteModell; salaryFa
             {p.counted ? "" : " (nicht in der GuV)"}
           </span>
           <span className="fin-qu">{p.note ?? ""}</span>
-          <span className={`fin-bt bc-t ${vz(p.amount)}`}>{Cv(p.amount)}</span>
+          <span className="fin-bt bc-t"><Delta wert={p.amount} suffix="C" schwelle={0.005} /></span>
         </div>
       ))}
       <div
@@ -979,7 +977,7 @@ function GuvAnsicht({ m, salaryFactorOutlook }: { m: FinanzSeiteModell; salaryFa
       >
         <span className="fin-nm">GuV der Saison</span>
         <span className="fin-qu">Einnahmen {C(f.totalIncome)} − Ausgaben {C(f.totalExpenses)}</span>
-        <span className={`fin-bt bc-t ${vz(f.guv)}`}>{Cv(f.guv)}</span>
+        <span className="fin-bt bc-t"><Delta wert={f.guv} suffix="C" schwelle={0.005} /></span>
       </div>
       {apron ? (
         <div className="fin-hinweis" style={{ marginTop: 8 }}>
@@ -1057,7 +1055,7 @@ function ApronAnsicht({ m, eigene, onOpenTeam }: { m: FinanzSeiteModell; eigene:
         </div>
         <div>
           <small>{a.gebucht ? "Apron gebucht" : "Apron erwartet"}</small>
-          <strong className={`bc-t ${vz(a.nettoDelta)}`}>{Cv(a.nettoDelta)}</strong>
+          <strong className="bc-t"><Delta wert={a.nettoDelta} suffix="C" schwelle={0.005} /></strong>
         </div>
       </div>
       <div className="fin-hinweis" style={{ marginTop: 10 }}>
@@ -1083,8 +1081,8 @@ function ApronAnsicht({ m, eigene, onOpenTeam }: { m: FinanzSeiteModell; eigene:
               {r.rolle === "empfaenger" ? <span className="fin-marke is-gut" style={{ marginLeft: 8 }}>ERHÄLT</span> : null}
             </span>
             <span className="fin-bt bc-t">{zahl(r.salaryBasis, 1)}</span>
-            <span className={`fin-bt bc-t ${r.distanceLine1 > 0 ? "bc-minus" : "bc-plus"}`}>{zahl(r.distanceLine1, 1)}</span>
-            <span className={`fin-bt bc-t ${vz(r.nettoDelta)}`}>{Cv(r.nettoDelta, 1)}</span>
+            <span className={`fin-bt bc-t bc-delta ${r.distanceLine1 > 0 ? "bc-minus" : "bc-plus"}`}>{zahl(r.distanceLine1, 1)}</span>
+            <span className="fin-bt bc-t"><Delta wert={r.nettoDelta} nk={1} suffix="C" schwelle={0.005} /></span>
           </>
         );
         const klasse = `fin-tz${r.teamId === eigene ? " is-gew" : ""}`;
@@ -1123,7 +1121,7 @@ function KontextLage({ m, onAnsicht }: { m: FinanzSeiteModell; onAnsicht: (a: An
       <div className="fin-rech" style={{ "--n": 3 } as CSSProperties}>
         <div>
           <small>Kasse</small>
-          <strong className={`bc-t ${m.kasse < 0 ? "bc-minus" : ""}`}>{zahl(m.kasse)}</strong>
+          <strong className={`bc-t ${m.kasse < 0 ? "bc-delta bc-minus" : ""}`}>{zahl(m.kasse)}</strong>
         </div>
         <div>
           <small>Gehaltsraten</small>
@@ -1161,7 +1159,7 @@ function KontextLage({ m, onAnsicht }: { m: FinanzSeiteModell; onAnsicht: (a: An
               <span>
                 <b>{p.label}</b>
               </span>
-              <strong className={`bc-t ${vz(p.betrag)}`}>{Cv(p.betrag)}</strong>
+              <strong className="bc-t"><Delta wert={p.betrag} suffix="C" schwelle={0.005} /></strong>
             </div>
           ))
         )}
@@ -1170,7 +1168,7 @@ function KontextLage({ m, onAnsicht }: { m: FinanzSeiteModell; onAnsicht: (a: An
             <b>Saldo</b>
             <small>Kasse danach {C(ende.kasse)}</small>
           </span>
-          <strong className={`bc-t ${vz(ende.bewegung)}`}>{Cv(ende.bewegung)}</strong>
+          <strong className="bc-t"><Delta wert={ende.bewegung} suffix="C" schwelle={0.005} /></strong>
         </div>
       </div>
       <div className="fin-ab2">
@@ -1223,7 +1221,7 @@ function KontextQuelle({ m, gew }: { m: FinanzSeiteModell; gew: number }) {
       <div className="fin-rech" style={{ "--n": 3 } as CSSProperties}>
         <div className="is-su">
           <small>Bewegung</small>
-          <strong className={`bc-t ${vz(p.bewegung)}`}>{Cv(p.bewegung, 1)}</strong>
+          <strong className="bc-t"><Delta wert={p.bewegung} nk={1} suffix="C" schwelle={0.005} /></strong>
         </div>
         <div>
           <small>Zeilen</small>
@@ -1251,7 +1249,7 @@ function KontextQuelle({ m, gew }: { m: FinanzSeiteModell; gew: number }) {
               <b>{z.text}</b>
               <small>{ART_TEXT[z.art] ?? z.art} · aus {z.quelle}</small>
             </span>
-            <strong className={`bc-t ${vz(z.betrag)}`}>{Cv(z.betrag)}</strong>
+            <strong className="bc-t"><Delta wert={z.betrag} suffix="C" schwelle={0.005} /></strong>
           </div>
         ))}
         {(p.prognosePosten ?? []).map((z) => (
@@ -1260,7 +1258,7 @@ function KontextQuelle({ m, gew }: { m: FinanzSeiteModell; gew: number }) {
               <b>{z.label}</b>
               <small>Erwartung aus der GuV</small>
             </span>
-            <strong className={`bc-t ${vz(z.betrag)}`}>{Cv(z.betrag)}</strong>
+            <strong className="bc-t"><Delta wert={z.betrag} suffix="C" schwelle={0.005} /></strong>
           </div>
         ))}
       </div>
@@ -1301,7 +1299,7 @@ function KontextLiga({ rows, eigene, onOpenTeam }: { rows: FinanceLeagueTableRow
               {r.teamName}
               {r.teamId === eigene ? " · Dein Team" : ""}
             </span>
-            <span className={`fin-bt bc-t ${r.cash < 0 ? "bc-minus" : ""}`}>{zahl(r.cash, 1)}</span>
+            <span className={`fin-bt bc-t ${r.cash < 0 ? "bc-delta bc-minus" : ""}`}>{zahl(r.cash, 1)}</span>
             <span className={`fin-bt bc-t ${vz(r.guv)}`}>{zahl(r.guv, 1)}</span>
           </>
         );
@@ -1455,7 +1453,7 @@ export default function FinanzenModern({
             <div className="fin-hr">
               <div className="fin-frist">
                 <em>{m.saisonendeGebucht ? "Saisonabrechnung gebucht" : "Saisonende · erwartet"}</em>
-                <strong className={`bc-t ${vz(ende.bewegung)}`}>{Cv(ende.bewegung)}</strong>
+                <strong className="bc-t"><Delta wert={ende.bewegung} suffix="C" schwelle={0.005} /></strong>
               </div>
               <button type="button" className="fin-btn" onClick={() => setAnsicht("kontoauszug")}>
                 Kontoauszug <BcIcon name="rechts" />
