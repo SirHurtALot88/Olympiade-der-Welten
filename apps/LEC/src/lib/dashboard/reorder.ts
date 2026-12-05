@@ -38,6 +38,10 @@ export interface ReorderInput {
   /** Deckungsbeitrag (DB II) je Stueck, null wenn unbekannt */
   unitProfit: number | null;
   snoozeUntil: Date | null;
+  /** Abgehakt als ausgelaufen (Einkauf): ohne Verkauf nach diesem Zeitpunkt nie faellig. */
+  discontinuedAt?: Date | null;
+  /** Zeitpunkt des letzten Verkaufs, null = keiner. */
+  lastSoldAt?: Date | null;
   /** "Gerade nachbestellt": solange gesetzt, kein Nachbestell-Hinweis (setzt sich zurueck, wenn der Bestand steigt). */
   reordered?: { at: Date; qty: number | null } | null;
   now: Date;
@@ -58,6 +62,8 @@ export interface ReorderResult {
 export function assessReorder(i: ReorderInput): ReorderResult {
   const none: ReorderResult = { due: false, reason: null, qty: null, snoozedUntil: null, reorderedAt: i.reordered ? i.reordered.at.toISOString() : null, reorderedQty: i.reordered?.qty ?? null, skipReason: null };
   if (!i.active) return none;
+  // Abgehakt („Ausgelaufen“) und seitdem nicht mehr verkauft: kein Nachkauf-Hinweis. Ein spaeterer Verkauf macht den Artikel wieder normal.
+  if (i.discontinuedAt && !(i.lastSoldAt && i.lastSoldAt.getTime() > i.discontinuedAt.getTime())) return none;
   const snoozed = i.snoozeUntil !== null && i.snoozeUntil.getTime() > i.now.getTime();
   const snoozedUntil = snoozed ? i.snoozeUntil!.toISOString() : null;
   const qtyFor = (stock: number) => {

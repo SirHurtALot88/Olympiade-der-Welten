@@ -41,9 +41,9 @@ describe("todoEntries", () => {
     order("o5", "2026-12-01T09:00:00Z", [item({ title: "Y-DE001 Offen" })], { complete: false, profit: null }),
   ];
   const t = todoEntries(orders, "2026-12-05", 4);
-  it("Nachbestellen steht nur als ein Korb-Eintrag da, ohne Korb gar nicht", () => {
+  it("Nachbestellen steht nur als ein Einkauf-Eintrag da, ohne Renner gar nicht", () => {
     const n = t.filter((e) => e.kind === "nachbestellen");
-    expect(n).toEqual([{ kind: "nachbestellen", label: "Einkaufskorb: 4 Artikel", note: "nachbestellen", href: "/einkauf" }]);
+    expect(n).toEqual([{ kind: "nachbestellen", label: "Einkauf: 4 Renner leer oder bald leer", note: "nachbestellen", href: "/einkauf" }]);
     expect(todoEntries(orders, "2026-12-05").some((e) => e.kind === "nachbestellen")).toBe(false);
   });
   it("Verluste nur der letzten sieben Tage, dazu die Bestellungen ohne EK", () => {

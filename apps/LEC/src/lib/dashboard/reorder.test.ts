@@ -15,6 +15,13 @@ describe("assessReorder", () => {
     expect(assessReorder({ ...base, stock: 2, coverMonths: 1.2 })).toMatchObject({ due: true, reason: "reichweite" });
     expect(assessReorder({ ...base, stock: 2, coverMonths: 3 }).due).toBe(false);
   });
+  it("abgehakt (ausgelaufen) ohne spaeteren Verkauf: nie faellig, auch nicht ueber den Mindestbestand; mit spaeterem Verkauf wieder normal", () => {
+    const abgehakt = new Date("2026-11-01T00:00:00Z");
+    expect(assessReorder({ ...base, discontinuedAt: abgehakt, lastSoldAt: new Date("2026-10-20T00:00:00Z") }).due).toBe(false);
+    expect(assessReorder({ ...base, discontinuedAt: abgehakt, lastSoldAt: null }).due).toBe(false);
+    expect(assessReorder({ ...base, stock: 1, minStock: 2, discontinuedAt: abgehakt, lastSoldAt: null }).due).toBe(false);
+    expect(assessReorder({ ...base, discontinuedAt: abgehakt, lastSoldAt: new Date("2026-11-05T00:00:00Z") }).due).toBe(true);
+  });
   it("kleiner Artikel mit nur einem Verkauf im Jahr: nicht vorgeschlagen, mit Begruendung", () => {
     const r = assessReorder({ ...base, units365: 1, unitProfit: 1.4 });
     expect(r.due).toBe(false);

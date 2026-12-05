@@ -261,6 +261,7 @@ export async function loadArticleAggregates(
       minStock: article.minStock,
       desiredStock: article.desiredStock,
       reorderSnoozeUntil: article.reorderSnoozeUntil,
+      discontinuedAt: article.discontinuedAt,
       reorderedAt: article.reorderedAt,
       reorderedQty: article.reorderedQty,
       trafficViews: article.trafficViews,

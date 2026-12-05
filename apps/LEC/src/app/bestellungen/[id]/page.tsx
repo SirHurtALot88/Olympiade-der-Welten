@@ -7,7 +7,7 @@ import "@/components/orders/bestellungen.css";
 import { prisma } from "@/lib/db/client";
 import { eur, loadOrder, pct } from "@/lib/orders/view";
 import { REGEL_UST } from "@/lib/tax/regime";
-import { loadKorb } from "@/lib/reorder/load";
+import { loadRadar } from "@/lib/reorder/load";
 
 export const dynamic = "force-dynamic";
 
@@ -19,9 +19,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const found = await loadOrder(prisma, id);
   if (!found) notFound();
   const { order: o } = found;
-  // Nachbestellen gibt es nur im Einkaufskorb (/einkauf); hier steht nur, ob der Artikel dort liegt.
-  const korb = await loadKorb(prisma).catch(() => null);
-  const imKorb = new Map((korb?.positionen ?? []).map((p) => [p.id, p.qty]));
+  // Nachbestellen gibt es nur im Einkauf-Radar (/einkauf); hier steht nur, ob der Artikel dort als leerer oder bald leerer Renner liegt.
+  const radar = await loadRadar(prisma).catch(() => null);
+  const imRadar = new Map<string, "leer" | "bald">([...(radar?.bald ?? []).map((z) => [z.id, "bald" as const] as const), ...(radar?.jetzt ?? []).map((z) => [z.id, "leer" as const] as const)]);
   const r = o.rating;
   const tone = r.profit === null ? "" : r.loss ? "crit" : r.stars !== null && r.stars >= 4 ? "good" : "warn";
   return (
@@ -100,14 +100,14 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                 ) : (
                   <div className="bst-pos">{inner}</div>
                 )}
-                {i.articleId && (imKorb.has(i.articleId) || i.reorderedAt) && (
+                {i.articleId && (imRadar.has(i.articleId) || i.reorderedAt) && (
                   <div className="bst-ek bst-reorder">
                     {i.reorderedAt ? (
                       <span className="bst-pill good">nachbestellt am {dayFmt.format(new Date(i.reorderedAt))}{i.reorderedQty ? ` · ${i.reorderedQty} Stk` : ""}</span>
                     ) : (
                       <>
-                        <span className="bst-pill warn">steht im Einkaufskorb ({imKorb.get(i.articleId)} Stk)</span>
-                        <Link className="bst-btn" href="/einkauf">Zum Einkaufskorb →</Link>
+                        <span className="bst-pill warn">{imRadar.get(i.articleId) === "leer" ? "Renner leer" : "Renner bald leer"}, siehe Einkauf</span>
+                        <Link className="bst-btn" href="/einkauf">Zum Einkauf →</Link>
                       </>
                     )}
                   </div>

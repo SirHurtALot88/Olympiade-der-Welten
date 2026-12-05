@@ -47,12 +47,12 @@ export interface TodoEntry {
 }
 
 /**
- * Offene Aufgaben aus den Bestellungen: ein Eintrag „Einkaufskorb“ (Nachbestellen gibt es nur im Korb unter /einkauf, eine Liste),
- * Verluste der letzten `lossDays` Tage und Bestellungen ohne EK. `korbCount` kommt aus `loadKorb`.
+ * Offene Aufgaben aus den Bestellungen: ein Eintrag „Einkauf“ (Nachbestellen gibt es nur im Einkauf-Radar unter /einkauf),
+ * Verluste der letzten `lossDays` Tage und Bestellungen ohne EK. `einkaufCount` = Renner leer plus Renner bald leer (`loadRadar`).
  */
-export function todoEntries(orders: OrderView[], today: string, korbCount = 0, lossDays = 7): TodoEntry[] {
+export function todoEntries(orders: OrderView[], today: string, einkaufCount = 0, lossDays = 7): TodoEntry[] {
   const out: TodoEntry[] = [];
-  if (korbCount > 0) out.push({ kind: "nachbestellen", label: `Einkaufskorb: ${korbCount} Artikel`, note: "nachbestellen", href: "/einkauf" });
+  if (einkaufCount > 0) out.push({ kind: "nachbestellen", label: `Einkauf: ${einkaufCount} Renner leer oder bald leer`, note: "nachbestellen", href: "/einkauf" });
   const lossFrom = shiftDay(today, -(lossDays - 1));
   for (const o of orders) {
     if (!o.rating.loss || dayKey(o.placedAt) < lossFrom) continue;

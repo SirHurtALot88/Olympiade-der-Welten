@@ -18,7 +18,7 @@ describe("shortTitle", () => {
 describe("todoFor", () => {
   it("nennt zuerst, was nachbestellt werden soll", () => {
     const t = todoFor([item("Yu-Gi-Oh! AAAA-DE001 Alpha Rare NM", "ja"), item("Yu-Gi-Oh! AAAA-DE002 Beta Rare NM", "abwarten")]);
-    expect(t).toEqual({ kind: "nachbestellen", text: "Einkaufskorb: Alpha" });
+    expect(t).toEqual({ kind: "nachbestellen", text: "Einkauf: Alpha" });
   });
   it("fasst mehr als zwei zusammen", () => {
     const t = todoFor(["A", "B", "C", "D"].map((n) => item(`Yu-Gi-Oh! AAAA-DE00${n.charCodeAt(0) - 64} ${n}name Rare NM`, "ja")));

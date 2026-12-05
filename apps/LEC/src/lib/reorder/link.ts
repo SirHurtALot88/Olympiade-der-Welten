@@ -5,7 +5,7 @@ import type { SortimentRow } from "../dashboard/viewModel";
 
 /**
  * Cardmarket-Link zum Nachkaufen: Direktlink auf die Seltenheit (wo bekannt), sonst die Suche, jeweils mit der Pack-Menge des Artikels.
- * EINE Funktion für Einkaufskorb und Bestellseiten; null bei Sammlungen und Titeln mit mehreren Codes.
+ * EINE Funktion für Einkauf und Bestellseiten; null bei Sammlungen und Titeln mit mehreren Codes.
  */
 export function cardmarketKaufLink(row: Pick<SortimentRow, "setCode" | "nameRaw" | "codeName">): string | null {
   const pack = cleanTitle(row.nameRaw).pack;

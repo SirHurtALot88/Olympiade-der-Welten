@@ -5,7 +5,6 @@
  */
 import { reportAgeHint } from "../dashboard/tasks";
 import type { TaxReminder } from "../tax/reminders";
-import type { KorbStand } from "../reorder/basket";
 
 /** Renner: mindestens so viele Stück in 365 Tagen verkauft. */
 export const RENNER_MIN_STUECK = 4;
@@ -132,12 +131,19 @@ export interface MorningInput {
   done?: DoneMap;
   /** Jetzt (ISO), für die genaue Prüfung von „Erstmal nicht nachbestellen“. */
   now?: string;
-  /** Einkaufskorb, wenn die Regel „Korb bestellen“ erfüllt ist (Hebel 1); fehlt = nichts zu bestellen. */
-  korb?: KorbStand | null;
-  /** Artikel-IDs der Positionen im Einkaufskorb: Liegt der Korb-Eintrag im Bericht, melden sich diese Artikel nicht noch einmal als Renner. */
-  korbArtikelIds?: string[];
+  /** Renner, die leer sind (Einkauf-Radar): Anzahl und gerundeter Gewinn, der je Woche entgeht; fehlt = kein Renner leer. */
+  einkauf?: EinkaufStand | null;
+  /** Artikel-IDs der leeren Renner im Einkauf-Radar: Liegt der Einkauf-Eintrag im Bericht, melden sich diese Artikel nicht noch einmal als Renner. */
+  einkaufArtikelIds?: string[];
   /** Quellen, die nicht geladen werden konnten (der Rest des Berichts kommt trotzdem). */
   fehler?: string[];
+}
+
+/** Kurzfassung des Einkauf-Radars für den Morgenbericht (nur wenn mindestens ein Renner leer ist). */
+export interface EinkaufStand {
+  rennerLeer: number;
+  /** Gewinn in €, der je Woche entgeht. */
+  entgehtWoche: number;
 }
 
 /** Ein Test mit seinem Endtag (Berliner Tag), für den Eintrag „Test X ist fertig“. */
@@ -275,20 +281,6 @@ export function testEntries(tests: TestEnde[], today: string, days: string[] = [
     .map((t) => ({ kind: "test" as const, key: `test:${t.id}`, title: t.name, detail: "Test ist fertig – Ergebnis ansehen", href: `/tests#${t.id}`, until: addDays(t.endDay, 15) }));
 }
 
-/**
- * „6 Positionen, 23,50 €“, dazu nur der Teil des Grundes, der etwas Neues sagt (zum Beispiel „Renner X seit 9 Tagen leer“):
- * `grund` wiederholt sonst genau diese Zahlen (Doppeltext „… (6 Positionen, 23,50 €)“).
- */
-export function korbDetail(k: KorbStand): string {
-  const basis = `${k.positionen} ${k.positionen === 1 ? "Position" : "Positionen"}, ${k.summe.toFixed(2).replace(".", ",")} €`;
-  const rest = k.grund
-    .replace(/(^|, )\d+ Position(?:en)?(?=,|$)/, "")
-    .replace(/(^|, )[\d.]+(?:,\d+)? €(?=,|$)/, "")
-    .replace(/^, /, "")
-    .trim();
-  return rest ? `${basis} (${rest})` : basis;
-}
-
 export function buildMorningReport(input: MorningInput, today: string): MorningReport {
   const days = input.days && input.days.length ? input.days : [today];
   const fresh: MorningEntry[] = [];
@@ -300,13 +292,13 @@ export function buildMorningReport(input: MorningInput, today: string): MorningR
   for (const c of input.calendar) {
     if (days.includes(c.day)) fresh.push({ kind: "kalender", key: `kalender:${c.day}:${c.text}`, title: c.day === today ? "Termin heute" : `Termin am ${dmy(c.day)}`, detail: c.text, href: "/heute", until: addDays(c.day, 7) });
   }
-  if (input.korb) {
-    const k = input.korb;
-    fresh.push({ kind: "einkauf", key: "einkauf:korb", title: "Einkaufskorb bestellen", detail: korbDetail(k), href: "/einkauf" });
+  if (input.einkauf && input.einkauf.rennerLeer > 0) {
+    const k = input.einkauf;
+    fresh.push({ kind: "einkauf", key: "einkauf:renner-leer", title: `Renner leer: ${k.rennerLeer}`, detail: `entgeht ca. ${Math.round(k.entgehtWoche)} € je Woche`, href: "/einkauf" });
   }
-  // Ein Renner, der schon im Korb liegt, wird nicht noch einmal gemeldet (nur wenn der Korb-Eintrag selbst im Bericht steht).
-  const imKorb = new Set(input.korb ? (input.korbArtikelIds ?? []) : []);
-  fresh.push(...rennerEntries(input.articles.filter((a) => !imKorb.has(a.id)), input.state.rennerShown, today, input.now));
+  // Ein Renner, der schon im Einkauf-Eintrag steckt, wird nicht noch einmal gemeldet (nur wenn der Einkauf-Eintrag selbst im Bericht steht).
+  const imEinkauf = new Set(input.einkauf && input.einkauf.rennerLeer > 0 ? (input.einkaufArtikelIds ?? []) : []);
+  fresh.push(...rennerEntries(input.articles.filter((a) => !imEinkauf.has(a.id)), input.state.rennerShown, today, input.now));
   for (const m of input.priceMoves) {
     fresh.push({ kind: "markt", key: `markt:${m.id}`, title: m.name, detail: `Trend ${pctText(m.pct)} gegen Ø 30 Tage`, href: `/sortiment?artikel=${encodeURIComponent(m.id)}` });
   }
@@ -346,7 +338,8 @@ export function buildMorningReport(input: MorningInput, today: string): MorningR
 export function summarize(entries: MorningEntry[], today: string): string {
   const n = (k: EntryKind) => entries.filter((e) => e.kind === k).length;
   const parts: string[] = [];
-  if (n("einkauf")) parts.push("Einkaufskorb bestellen");
+  const einkauf = entries.find((e) => e.kind === "einkauf");
+  if (einkauf) parts.push(einkauf.title);
   const renner = n("renner");
   if (renner) parts.push(`${renner} Renner ausverkauft`);
   const markt = n("markt");

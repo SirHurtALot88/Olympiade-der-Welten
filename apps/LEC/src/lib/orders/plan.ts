@@ -98,7 +98,7 @@ export interface EinkaufBudget {
   frei: number;
 }
 
-/** Ampel „Einkauf frei diesen Monat“ (zog von der Bestellliste in den Einkaufskorb); null ohne Plan. */
+/** Ampel „Einkauf frei diesen Monat“ (zog von der Bestellliste in den Einkauf; zurzeit ohne Anzeige); null ohne Plan. */
 export function einkaufBudget(spent: number, budgetToDate: number, fromSheet: boolean): EinkaufBudget {
   return { spent, budget: budgetToDate, fromSheet, tone: purchaseTone(spent, budgetToDate), frei: budgetToDate - spent };
 }

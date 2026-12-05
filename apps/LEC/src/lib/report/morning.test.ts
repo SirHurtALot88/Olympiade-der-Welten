@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyReportToState, buildMorningReport, catchUpDays, cleanCalendar, cleanDone, cleanSettings, cleanState, DEFAULT_CALENDAR, EMPTY_STATE, isDone, korbDetail, PFLICHT_TERMIN, rennerEntries, sortCalendar, type MorningInput, type RennerArticle } from "./morning";
+import { applyReportToState, buildMorningReport, catchUpDays, cleanCalendar, cleanDone, cleanSettings, cleanState, DEFAULT_CALENDAR, EMPTY_STATE, isDone, PFLICHT_TERMIN, rennerEntries, sortCalendar, type MorningInput, type RennerArticle } from "./morning";
 import { pickPriceMoves, type PriceMoveRow } from "../market/priceAlert";
 import { taxReminders } from "../tax/reminders";
 
@@ -88,28 +88,25 @@ describe("Kalender, Kampagnenbericht, Steuer", () => {
   });
 });
 
-describe("Einkaufskorb im Bericht", () => {
-  it("Eintrag mit Positionen, Summe und Grund; ohne Korb kein Eintrag", () => {
+describe("Einkauf (Renner leer) im Bericht", () => {
+  it("Eintrag mit Anzahl und Wochengewinn; ohne leere Renner kein Eintrag", () => {
     expect(buildMorningReport(input(), TODAY).entries).toHaveLength(0);
-    const r = buildMorningReport(input({ korb: { positionen: 6, summe: 23.5, grund: "6 Positionen, 23,50 €" } }), TODAY);
-    expect(r.entries[0]).toMatchObject({ kind: "einkauf", title: "Einkaufskorb bestellen", detail: "6 Positionen, 23,50 €", href: "/einkauf" });
-    expect(r.summary).toBe("Einkaufskorb bestellen");
+    expect(buildMorningReport(input({ einkauf: { rennerLeer: 0, entgehtWoche: 0 } }), TODAY).entries).toHaveLength(0);
+    const r = buildMorningReport(input({ einkauf: { rennerLeer: 3, entgehtWoche: 8.6 } }), TODAY);
+    expect(r.entries[0]).toMatchObject({ kind: "einkauf", title: "Renner leer: 3", detail: "entgeht ca. 9 € je Woche", href: "/einkauf" });
+    expect(r.summary).toBe("Renner leer: 3");
   });
-  it("Grund nur mit dem, was neu ist: kein Doppeltext", () => {
-    expect(korbDetail({ positionen: 6, summe: 23.5, grund: "6 Positionen, 23,50 €, Renner Blauäugiger weißer Drache seit 9 Tagen leer" })).toBe("6 Positionen, 23,50 € (Renner Blauäugiger weißer Drache seit 9 Tagen leer)");
-    expect(korbDetail({ positionen: 1, summe: 4, grund: "1 Position, 4,00 €" })).toBe("1 Position, 4,00 €");
-  });
-  it("Renner im Korb wird nicht noch einmal gemeldet, solange der Korb-Eintrag im Bericht steht", () => {
-    const korb = { positionen: 2, summe: 10, grund: "2 Positionen, 10,00 €" };
-    const mit = buildMorningReport(input({ articles: [art()], korb, korbArtikelIds: ["a1"] }), TODAY);
+  it("Renner im Einkauf-Eintrag wird nicht noch einmal gemeldet, solange der Eintrag im Bericht steht", () => {
+    const einkauf = { rennerLeer: 1, entgehtWoche: 5 };
+    const mit = buildMorningReport(input({ articles: [art()], einkauf, einkaufArtikelIds: ["a1"] }), TODAY);
     expect(mit.entries.map((e) => e.kind)).toEqual(["einkauf"]);
-    const ohne = buildMorningReport(input({ articles: [art()], korb: null, korbArtikelIds: ["a1"] }), TODAY);
+    const ohne = buildMorningReport(input({ articles: [art()], einkauf: null, einkaufArtikelIds: ["a1"] }), TODAY);
     expect(ohne.entries.map((e) => e.kind)).toEqual(["renner"]);
   });
   it("abgehakt: 3 Tage Ruhe, dann wieder", () => {
-    const e = { key: "einkauf:korb", kind: "einkauf" as const };
-    expect(isDone(e, { "einkauf:korb": { day: "2026-12-05", title: "x", kind: "einkauf" } }, "2026-12-07")).toBe(true);
-    expect(isDone(e, { "einkauf:korb": { day: "2026-12-04", title: "x", kind: "einkauf" } }, "2026-12-07")).toBe(false);
+    const e = { key: "einkauf:renner-leer", kind: "einkauf" as const };
+    expect(isDone(e, { "einkauf:renner-leer": { day: "2026-12-05", title: "x", kind: "einkauf" } }, "2026-12-07")).toBe(true);
+    expect(isDone(e, { "einkauf:renner-leer": { day: "2026-12-04", title: "x", kind: "einkauf" } }, "2026-12-07")).toBe(false);
   });
 });
 

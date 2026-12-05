@@ -103,6 +103,8 @@ export interface ArticleAggregate {
   desiredStock?: number | null;
   /** "Erstmal nicht nachbestellen": bis dahin nicht faellig. */
   reorderSnoozeUntil?: Date | null;
+  /** Abgehakt als „ausgelaufen, nicht mehr nachbestellen“ (Einkauf): ohne spaeteren Verkauf nie faellig. */
+  discontinuedAt?: Date | null;
   /** "Gerade nachbestellt" (Datum und Menge). */
   reorderedAt?: Date | null;
   reorderedQty?: number | null;
@@ -882,6 +884,8 @@ function reorderFields(a: ArticleAggregate, coverMonths: number | null, unitProf
     paceMonth,
     unitProfit,
     snoozeUntil: a.reorderSnoozeUntil ?? null,
+    discontinuedAt: a.discontinuedAt ?? null,
+    lastSoldAt: a.lastSoldAt ?? null,
     reordered: a.reorderedAt ? { at: a.reorderedAt, qty: a.reorderedQty ?? null } : null,
     now: new Date(),
   });
