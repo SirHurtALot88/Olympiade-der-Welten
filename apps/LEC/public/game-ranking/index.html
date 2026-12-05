@@ -961,7 +961,7 @@ async function boot(){
   try{const r=await fetch(BASE+'daten.json',{cache:'no-store'});if(r.ok)file=await r.json();}catch(e){}
   if(window.claude&&window.claude.use){
     try{DB=await window.claude.use('db');}catch(e){DB=null;}
-    try{SAMPLE=await window.claude.use('sample');}catch(e){SAMPLE=null;}
+    SAMPLE=null; /* Chris 05.12.: keine Claude-Abrufe aus der App, Vorschläge kommen vorab aus dem Chat */
   }else if(BASE){DB=serverDb();SERVER=true;$('#lecLink').style.display='';}
   if(!DB){READONLY=true;if(file){D.spiele=file.spiele;D.stand=file.stand;}
     $('#banner').innerHTML='<p class="banner">Nur Ansicht: Hier kann nicht gespeichert werden. Öffne das Ranking in Claude, angemeldet, um zu werten.</p>';
