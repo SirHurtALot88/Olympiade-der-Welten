@@ -14,6 +14,7 @@
 import { useDeferredValue, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import { BcIcon } from "@/components/foundation/broadcast";
+import { Delta, formatDelta } from "@/components/foundation/broadcast/Delta";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { FinanzSeiteModell } from "@/lib/finance/finanzseite-modell";
@@ -50,7 +51,6 @@ const z1 = (v: number) => zahlDe(v, 1);
 const z2 = (v: number) => zahlDe(v, 2);
 const pz = (v: number, st = 1) => `${zahlDe(v * 100, st)} %`;
 const geld = (v: number, st = 1) => `${zahlDe(v, st)} C`;
-const mitVz = (v: number, st = 1) => (v > 0.0001 ? "+" : "") + zahlDe(v, st);
 
 const FEHLER_TEXT: Record<string, string> = {
   over_capacity: "Über dem Kreditrahmen.",
@@ -125,7 +125,7 @@ function Kennzahlen({ k }: { k: NonNullable<ReturnType<typeof baueKreditSeitenMo
       </div>
       <div>
         <span className="bc-gk">Schuldendienst</span>
-        <strong className={`bc-t${bankQuote > SCHULDENDIENST_OBERGRENZE ? " bc-minus" : ""}`}>{k.planEinnahmen > 0 ? pz(bankQuote) : "–"}</strong>
+        <strong className={`bc-t${bankQuote > SCHULDENDIENST_OBERGRENZE ? " bc-delta bc-minus" : ""}`}>{k.planEinnahmen > 0 ? pz(bankQuote) : "–"}</strong>
         <div className="kre-bk">
           <i style={{ width: `${Math.min(100, (bankQuote / SCHULDENDIENST_OBERGRENZE) * 100)}%`, background: quoteFarbe }} />
         </div>
@@ -181,7 +181,7 @@ function PlanDiagramm({ k, kredit, pm }: { k: NonNullable<ReturnType<typeof baue
       </svg>
       <div className="kre-ct">
         <span>{pm.gesamt ? "Rate 1" : "nächste Rate"}</span>
-        <span className="bc-plus">{pm.gesamt ? `grün: heute, ${pm.gezahlt} Raten bezahlt` : `${pm.gezahlt} Raten bezahlt`}</span>
+        <span className="bc-delta bc-plus">{pm.gesamt ? `grün: heute, ${pm.gezahlt} Raten bezahlt` : `${pm.gezahlt} Raten bezahlt`}</span>
         <span>Rate {voll.raten}</span>
       </div>
       <span className="bc-sr">Saison {k.saisonNummer}</span>
@@ -233,7 +233,7 @@ function Tilgungsplan({ k, kredit, pm }: { k: NonNullable<ReturnType<typeof baue
                   Saison {s.saison} <small>ST {s.von}–{s.bis}</small>
                 </span>
                 <span className="is-re bc-t">{s.raten}</span>
-                <span className="is-re bc-t bc-minus">{z1(s.zins)}</span>
+                <span className="is-re bc-t bc-delta bc-minus">{z1(s.zins)}</span>
                 <span className="is-re bc-t">{z1(s.tilgung)}</span>
                 <span className="is-re bc-t">
                   <b>{z1(s.zins + s.tilgung)}</b>
@@ -244,7 +244,7 @@ function Tilgungsplan({ k, kredit, pm }: { k: NonNullable<ReturnType<typeof baue
             <div className="kre-pz is-sum">
               <span>Gesamt</span>
               <span className="is-re bc-t">{summe.n}</span>
-              <span className="is-re bc-t bc-minus">{z1(summe.zins)}</span>
+              <span className="is-re bc-t bc-delta bc-minus">{z1(summe.zins)}</span>
               <span className="is-re bc-t">{z1(summe.tilg)}</span>
               <span className="is-re bc-t">{z1(summe.zins + summe.tilg)}</span>
               <span className="is-re bc-t">0,0</span>
@@ -435,7 +435,7 @@ function LaufendeKredite({
                 Heute ablösen: <b className="bc-t">{geld(gew.abloese)}</b> = Restschuld {z1(gew.restschuld)} + Gebühr {z1(gew.abloeseGebuehr)} (20 % der entgangenen Zinsen)
               </span>
               <span className="kre-sp" />
-              {meldung ? <span className={meldung.ok ? "bc-plus" : "bc-minus"}>{meldung.text}</span> : null}
+              {meldung ? <span className={meldung.ok ? "bc-delta bc-plus" : "bc-delta bc-minus"}>{meldung.text}</span> : null}
               {bestaetige === gew.loanId ? (
                 <>
                   <button type="button" className="kre-btn kre-klein kre-ja" disabled={busy || !abloeseErlaubt} onClick={() => abloesen(gew.loanId)}>
@@ -447,7 +447,7 @@ function LaufendeKredite({
                 </>
               ) : (
                 <span>
-                  spart <b className="bc-t bc-plus">{geld(gew.abloeseSpart)}</b> Zins
+                  spart <Delta wert={gew.abloeseSpart} nk={1} suffix="C" tag="b" className="bc-t" /> Zins
                 </span>
               )}
             </div>
@@ -620,7 +620,7 @@ function NeuerKredit({
                   <b>{z1(a.rateJeSaison)} C</b>
                   <small>{z2(a.rateJeSpieltag)} je Spieltag</small>
                 </span>
-                <span className="is-re kre-z bc-t bc-minus">{z1(a.gesamtZinsen)} C</span>
+                <span className="is-re kre-z bc-t bc-delta bc-minus">{z1(a.gesamtZinsen)} C</span>
               </button>
             );
           })}
@@ -647,7 +647,7 @@ function NeuerKredit({
                 <span className="is-re bc-t">
                   <b>{z.neu == null ? "–" : geld(z.neu)}</b>
                 </span>
-                <span className={`is-re bc-t ${z.gut == null ? "bc-null" : z.gut ? "bc-plus" : "bc-minus"}`}>{z.aenderung == null ? "–" : `${mitVz(z.aenderung)} C`}</span>
+                <span className={`is-re bc-t bc-delta ${z.gut == null ? "bc-null" : z.gut ? "bc-plus" : "bc-minus"}`}>{z.aenderung == null ? "–" : `${formatDelta(z.aenderung, 1)} C`}</span>
               </div>
             );
           })}
@@ -655,7 +655,7 @@ function NeuerKredit({
         <div className="kre-quote" data-testid="kre-quote">
           <div className="kre-qz">
             <span className="bc-gk">Schuldendienst an den Planeinnahmen ({z1(k.planEinnahmen)} C)</span>
-            <b className={`bc-t${qNeu > SCHULDENDIENST_OBERGRENZE ? " bc-minus" : ""}`}>
+            <b className={`bc-t${qNeu > SCHULDENDIENST_OBERGRENZE ? " bc-delta bc-minus" : ""}`}>
               {pz(qAlt)} → {pz(qNeu)}
             </b>
           </div>
@@ -669,9 +669,9 @@ function NeuerKredit({
         <div className="kre-fuss">
           <span className="kre-txt">
             {meldung ? (
-              <b className={meldung.ok ? "bc-plus" : "bc-minus"}>{meldung.text}</b>
+              <b className={meldung.ok ? "bc-delta bc-plus" : "bc-delta bc-minus"}>{meldung.text}</b>
             ) : sperre ? (
-              <b className="bc-minus">{sperre}</b>
+              <b className="bc-delta bc-minus">{sperre}</b>
             ) : (
               `Der Betrag landet im Transfertopf und unterliegt der Freigabe (${pz(k.vorstand.anteil, 0)}). Erste Rate am Spieltag ${v?.ersteRateSpieltag ?? 1}.`
             )}
@@ -763,11 +763,11 @@ function LigaVergleich({ k }: { k: NonNullable<ReturnType<typeof baueKreditSeite
                       <b>{x.name}</b>
                     </span>
                   </span>
-                  <span className={`is-re kre-z bc-t${x.schulden ? "" : " bc-null"}`}>{x.schulden ? z1(x.schulden) : "0"}</span>
-                  <span className={`is-re bc-t${x.rateJeSaison ? "" : " bc-null"}`}>{x.rateJeSaison ? z1(x.rateJeSaison) : "–"}</span>
+                  <span className={`is-re kre-z bc-t${x.schulden ? "" : " bc-delta bc-null"}`}>{x.schulden ? z1(x.schulden) : "0"}</span>
+                  <span className={`is-re bc-t${x.rateJeSaison ? "" : " bc-delta bc-null"}`}>{x.rateJeSaison ? z1(x.rateJeSaison) : "–"}</span>
                   <span className="is-re">
                     <span className="kre-qz2">
-                      <span className={`bc-t${x.quote > SCHULDENDIENST_OBERGRENZE ? " bc-minus" : ""}`}>{x.rateJeSaison ? pz(x.quote, 0) : "–"}</span>
+                      <span className={`bc-t${x.quote > SCHULDENDIENST_OBERGRENZE ? " bc-delta bc-minus" : ""}`}>{x.rateJeSaison ? pz(x.quote, 0) : "–"}</span>
                       <span className="kre-bk">
                         <i
                           style={{

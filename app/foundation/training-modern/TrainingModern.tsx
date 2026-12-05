@@ -100,7 +100,7 @@ function vz(v: number | null | undefined, stellen = 1): string {
   if (Math.abs(v) < 0.5 * 10 ** -stellen) return `±${zahl(0, stellen)}`;
   return `${v > 0 ? "+" : MINUS}${zahl(Math.abs(v), stellen)}`;
 }
-const ton = (v: number | null | undefined) => (v == null || Math.abs(v) < 0.05 ? "bc-null" : v > 0 ? "bc-plus" : "bc-minus");
+const ton = (v: number | null | undefined) => (v == null || Math.abs(v) < 0.05 ? "bc-delta bc-null" : v > 0 ? "bc-delta bc-plus" : "bc-delta bc-minus");
 const kurzName = (name: string) => name.split(" ")[0] ?? name;
 
 /* ================================================================ kleine Bausteine */

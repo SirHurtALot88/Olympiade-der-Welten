@@ -59,7 +59,7 @@ function pp(v: number): string {
   const r = Math.round(v * 100);
   return `${r > 0 ? "+" : r < 0 ? MINUS : "±"}${Math.abs(r)}`;
 }
-const tonKlasse = (v: number) => (v > 0.004 ? "bc-plus" : v < -0.004 ? "bc-minus" : "bc-null");
+const tonKlasse = (v: number) => (v > 0.004 ? "bc-delta bc-plus" : v < -0.004 ? "bc-delta bc-minus" : "bc-delta bc-null");
 
 function tonWort(ton: number): string {
   if (ton <= -0.6) return "Bösewicht-Seite";
