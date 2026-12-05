@@ -1619,17 +1619,29 @@
     fechten:Object.freeze([2]),
     tennis:Object.freeze([3,4]),
   });
+  // DAUER BREAKING UND I-SPY (01.12., docs/design/dauer-breaking-ispy-01-12.md): Regel "neu2" = "neu" (die fuenf Disziplinen oben) plus I-Spy
+  // (zwei Hallen zu je 20 Zuegen) sowie Breaking (Tag-Team: mehr Umlaeufe bei weiter steigender Eskalation, Gauntlet: laengere Duelle).
+  // "neu" bleibt fuer Saisons, die vor dem 01.12. so gestempelt wurden (gebuchte Spieltage bleiben unveraendert).
+  const DAUER_BLOECKE_NEU2=Object.freeze({...DAUER_BLOECKE, "i-spy":Object.freeze([2,22])});
+  // Breaking unter "neu2" (01.12.): zwei Runden. Tag-Team: zwei volle Kaempfe hintereinander (alle wieder bei vollen HP), in Runde 2 sind Schaden und
+  // Gutschrift je Anschlag um 20 % hoeher (`eskalFaktor`: die Geraete schlagen haerter zu); gewertet wird die Summe, der Seitenstand sind die Lebenden
+  // beider Kaempfe. Gauntlet: zwei Ketten (alle wieder bei vollen HP, Runde 2 legt die Geraete-Leiter drei Stufen hoeher an), HP 400 -> 450.
+  // GEMESSEN: ein laengerer Kampf (HP x2,5) verschob das Budget je Attribut (Pp 10 -> 21) und senkte beim Gauntlet die Rangtreue (0,86 -> 0,70); ein
+  // Versatz der Eskalations-Stufen in Runde 2 hob die Pp auf 21-32. Gleichmaessig 20 % mehr Schaden in Runde 2 bleibt bei Pp 13.
+  const DAUER_BREAKING_TAGTEAM=Object.freeze({runden:2, hpFaktor:1.05, eskalVersatz:0, eskalFaktor:1.2});
+  const DAUER_BREAKING_GAUNTLET=Object.freeze({hpMax:450, maxAnschlaege:600, runden:2, rundeHaerter:3});
   let DAUER_EXPLIZIT=null;
   // DREI STUFEN (01.12., docs/design/dauer-tdm-minidm-01-12.md): "alt" Stand vor dem 30.11.; "neu" die fuenf Buehnen-Disziplinen (Stand 30.11., TDM/Mini-DM
-  // unveraendert); "neu2" = "neu" plus TDM (Best of 3 Gefechte, `TDM_SERIE`) -- Vorgabe ohne Umschlag. Wer nur "es gilt ueberhaupt eine neue Regel" fragt, nimmt `!=="alt"`.
+  // unveraendert); "neu2" = "neu" plus TDM (Best of 3 Gefechte, `TDM_SERIE`) plus Breaking (zwei Runden) und I-Spy (zwei Hallen, `DAUER_BLOECKE_NEU2`) -- Vorgabe ohne Umschlag. Wer nur "es gilt ueberhaupt eine neue Regel" fragt, nimmt `!=="alt"`.
   function dauerRegel(){
     if(DAUER_EXPLIZIT==="alt"||DAUER_EXPLIZIT==="neu"||DAUER_EXPLIZIT==="neu2")return DAUER_EXPLIZIT;
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.dauer;
-    return f==="alt"?"alt":f==="neu"?"neu":"neu2";
+    return f==="alt"?"alt":(f==="neu"?"neu":"neu2");
   }
   // [Bloecke(, Durchgaenge je Block)] der Disziplin bei Kadergroesse k nach der Dauer-Regel; `null` = Regel "alt" oder ohne Eintrag.
   function dauerBloeckeFuer(d){
-    const t=DAUER_BLOECKE[d]; if(!t||dauerRegel()==="alt")return null;
+    const r=dauerRegel(); if(r==="alt")return null;
+    const t=(r==="neu2"?DAUER_BLOECKE_NEU2:DAUER_BLOECKE)[d]; if(!t)return null;
     return t;
   }
   // Block-Hilfen: bei einem Block (alle anderen Buehnen, Regel "alt") genau die alten Groessen.
@@ -1639,14 +1651,14 @@
   const bnLokal=(art,ri)=>bnBloecke(art)>1?ri%art.blockN:ri;
   // Zwischenstand-Pause: Warteschlangen-Indizes, an denen ein neuer Block beginnt (ohne 0), und die laufende Einblendung.
   let buehneBlockGrenzen=null, buehneBlockPauseBis=-Infinity, buehneBlockPauseGedient=null, buehneZwischenstand=null;
-  for(const d of [...new Set([...Object.keys(BUEHNE_INHALT_UMSCHLAG),...Object.keys(DAUER_BLOECKE)])]){
+  for(const d of [...new Set([...Object.keys(BUEHNE_INHALT_UMSCHLAG),...Object.keys(DAUER_BLOECKE_NEU2)])]){
     const a=BUEHNE_ART[d]; if(!a)continue;
     a.rundenNBasis=a.rundenN; a.bloecke=1; a.blockN=a.rundenN;
     buehneInhaltAnwenden(d);
   }
   // Wort fuer einen Block je Disziplin (Anzeige).
-  const bnBlockWort=(art)=>art.schach?"Partie":art.wettessen?"Gang":art.duett?"Programm":"Runde";
-  const bnBlockWortPl=(art)=>art.schach?"Partien":art.wettessen?"Gänge":art.duett?"Programme":"Runden";
+  const bnBlockWort=(art)=>art.schach?"Partie":art.wettessen?"Gang":art.duett?"Programm":art.schatzsuche?"Halle":"Runde";
+  const bnBlockWortPl=(art)=>art.schach?"Partien":art.wettessen?"Gänge":art.duett?"Programme":art.schatzsuche?"Hallen":"Runden";
   const WETTESSEN_GANG_NAMEN=["Vorspeise","Hauptgang","Nachtisch"];
   // WEG C (Stufe 2): Ergebnis der drei Sandsack-Laeufe, die bei BUEHNE_FLAGS.gewichthebenSandsack
   // die sechs Hantel-Duelle ersetzen. NULL bei Flag aus, ausserhalb von Gewichtheben und vor
@@ -2530,7 +2542,7 @@
     wettessenMenuWahl=(buehneDisc==="wettessen")
       ?WETTESSEN_MENU[cypherHash(seed,733)%WETTESSEN_MENU.length]
       :WETTESSEN_MENU[0];
-    floats.length=0; letzterHebenZug=null; letzterHebenLampenZug=null; hebenTeamBannerGezeigt.clear(); letzterGauntletZug=null; letzterGauntletBruch=null; gauntletBoutStartT=null; gauntletReihen=null; ttGezeigt=null; ttBauteAktiv=false; gauntletHerzPhase=0; schachFokus=0; schachPin=null; schachMiniRects=[]; schachFokusRect=null;
+    floats.length=0; letzterHebenZug=null; letzterHebenLampenZug=null; hebenTeamBannerGezeigt.clear(); letzterGauntletZug=null; letzterGauntletBruch=null; gauntletBoutStartT=null; gauntletAnzeigeRunde=0; gauntletReihen=null; ttGezeigt=null; ttBauteAktiv=false; gauntletHerzPhase=0; schachFokus=0; schachPin=null; schachMiniRects=[]; schachFokusRect=null;
     // PAKET B (06.10.): B2/B3/B4-Zustand mit zurueckgesetzt, sonst ueberlebte er ein
     // naechstes Spiel (gleiches Muster wie hebenTeamBannerGezeigt.clear() direkt davor).
     hebenLetzteAktivNr=null; hebenBauchbindeSeitMs=0; hebenBauchbindeBisMs=0;
@@ -3394,7 +3406,15 @@
     const art=BB(); if(!info)return;
     const k=info.block, P=bnBloecke(art);
     let titel, stand, unter, namen=null;
-    if(art.schach){
+    if(info.umlauf||info.gauntlet){
+      // BREAKING (01.12., Dauer-Regel "neu2"): Tag-Team nach Umlauf n (die Geraete werden haerter), Gauntlet nach Runde k von R. Stand = Lebende je Seite.
+      const st=buehneStand();
+      titel=info.umlauf?"Zwischenstand nach Umlauf "+k:"Zwischenstand nach Runde "+k+" von "+info.runden;
+      stand=st.text; namen=[VEREIN[0].name,VEREIN[1].name];
+      unter=info.umlauf?"Gleich: Umlauf "+(k+1)+" · die Geräte werden härter · Lebende"
+        :"Gleich: Runde "+(k+1)+" · alle wieder bei vollen HP"+(info.haerter?" · die Geräte werden härter":"")+" · Lebende";
+      feed(0,titel+": "+VEREIN[0].name+" "+stand+" "+VEREIN[1].name+" (Lebende). "+unter.split(" · ")[0]+".",false,undefined,"zwischenstand");
+    } else if(art.schach){
       const a=TEILNEHMER.find(u=>u.side===0&&u.brett===info.brett), b=TEILNEHMER.find(u=>u.side===1&&u.brett===info.brett);
       const st=a?schachMatchStandLaufend(art,a):{pa:0,pb:0};
       titel="Brett "+((info.brett??0)+1)+" · nach Partie "+k+" von "+P;
@@ -3417,6 +3437,9 @@
         false,undefined,"zwischenstand");
     }
     buehneZwischenstand={titel,stand,unter,namen,seit:buehneT,bis:buehneBlockPauseBis+0.6};
+    // ANZEIGE (05.12.): die Tafel raeumt jedes laufende Zentrums-Banner (DOM-Callout, HUD-Einblender) sofort weg, statt es nur zu ueberdecken.
+    try{ calloutAus(); }catch(e){}
+    try{ if(hudEinblenderTimer)ptClear(hudEinblenderTimer); hudEinblenderOffen=null; const eb=document.getElementById("hudEinblender"); if(eb){ eb.classList.remove("an"); eb.hidden=true; } }catch(e){}
   }
   function zeichneBuehneZwischenstand(){
     const z=buehneZwischenstand;
@@ -3424,11 +3447,13 @@
     const ein=Math.min(1,(buehneT-z.seit)/0.25), aus=Math.min(1,(z.bis-buehneT)/0.35), al=Math.max(0,Math.min(ein,aus));
     // Unter der Bauchbinden-Zone (Banner oben in der Bildmitte), ueber der Buehnenmitte (Sichtpruefung 29.11.).
     // Schach: unter dem grossen Brett, ueber der Bedienleiste, Wettessen: zwischen Uhr und Tafel (die Esser bleiben frei).
-    const art=BB(), mitte=art.schach?0.72:art.wettessen?0.35:0.56;
+    const art=BB(), mitte=art.schach?0.72:art.wettessen?0.35:art.gauntlet?0.5:0.56;
     // KOMPAKT (30.11., Dauer nach Kadergroesse): Showcase, Eiskunstlauf, Fechten, Tennis -- die Karte sitzt klein unten links, damit sie weder die
     // Spieler noch das Ereignis-Banner in der Mitte verdeckt (die Steuerleiste liegt rechts davon). Schach und Wettessen behalten ihre Karte.
-    if(!art.schach&&!art.wettessen){
-      const kw=Math.min(W*0.3,300), kh=62, kx=8, ky=H-kh-8;
+    // Breaking (01.12.): die grosse Karte in der Mitte -- unten links liegt das Geraete-Feld, in der Pause bewegt sich nichts.
+    if(!art.schach&&!art.wettessen&&!art.gauntlet){
+      // I-Spy (01.12.): ueber dem Zug-Verlaufsstreifen am unteren Rand, nicht darauf.
+      const kw=Math.min(W*0.3,300), kh=62, kx=8, ky=H-kh-(art.schatzsuche?70:8);
       ctx.save();
       ctx.globalAlpha=al;
       ctx.fillStyle="rgba(10,13,19,.9)";

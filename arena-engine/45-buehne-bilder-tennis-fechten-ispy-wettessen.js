@@ -937,6 +937,7 @@
   // buehneZeiger/buehneAkt/TEILNEHMER, schreibt ausser diesem einen Flag nichts zurueck.
   let ispyLetzterZugAlarmiert=false;
   function bodenSchatzsuche(){
+    ispyHalleAnwenden();
     if(hebenPublikumAn){ tonLoopStop(); hebenPublikumAn=false; }
     if(schachPublikumAn){ tonLoopStop(); schachPublikumAn=false; }
     if(eiskunstlaufPublikumAn){ tonLoopStop(); eiskunstlaufPublikumAn=false; }
@@ -1147,7 +1148,9 @@
     for(const u of TEILNEHMER){
       if(u.side!==seite||!u.runden)continue;
       const bisAktuell=Math.min(u.aktuell,u.runden.length-1);
-      for(let ri=0;ri<=bisAktuell;ri++){
+      // ZWEI HALLEN (01.12.): nur die Zuege der gezeigten Halle (jede Halle hat eigene Truhen).
+      const ab=bnBloecke(art)>1?ispyAnzeigeBlock*art.blockN:0;
+      for(let ri=ab;ri<=bisAktuell;ri++){
         const r=u.runden[ri];
         if(!r||r.fundort==null)continue;
         const bisher=zustand.get(r.fundort);
@@ -2741,6 +2744,7 @@
   }
   function zeichneSchatzsuche(art){
     if(!TEILNEHMER.length)return;
+    ispyHalleAnwenden();
     const posMap=new Map();
     // SICHTBARE WEGE (Chris 16.11.: "man soll sehen, wohin jeder Spieler laeuft"). Eigener
     // Durchgang VOR allen Figuren, damit keine Linie ueber einem Kopf liegt. Waehrend "gehen":

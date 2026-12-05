@@ -34,6 +34,7 @@ type Arena = {
   breakingFormat: (r: unknown) => unknown;
   breakingEnde: () => { art: string; lebende: number[]; gaenge: number; anschlaege: number } | null;
   breakingProtokoll: () => Eintrag[];
+  dauerBloecke: (r: unknown) => unknown;
 };
 
 const MOCKUPS = path.resolve(process.cwd(), "public", "mockups");
@@ -78,6 +79,8 @@ beforeAll(async () => {
   A0 = await warteAuf(ohneKader);
   A = await warteAuf(standard);
   AAlt = await warteAuf(gebuchtAlt);
+  // Diese Datei prueft das Tag-Team in EINEM Kampf (Stufe "neu", Stand vor dem 01.12.); die zwei Kaempfe der Stufe "neu2" pruefen tests/dauer-breaking-ispy-01-12.test.ts.
+  for (const a of [A0, A, AAlt]) a.dauerBloecke("neu");
 }, 120_000);
 
 afterAll(() => {
@@ -207,6 +210,7 @@ describe("Breaking-Tag-Team: Regeln", () => {
   it("Notbremse ist die Ausnahme: ueber die ganze Kader-Familie und mehrere Feldgroessen unter 5 % je Paarung", async () => {
     const k = oeffne(false);
     const arena = await warteAuf(k);
+    arena.dauerBloecke("neu");
     try {
       arena.setDisc("breaking");
       let gesamt = 0, bremse = 0;
@@ -247,6 +251,7 @@ describe("Breaking-Tag-Team: Waffenplan des Managers", () => {
     const k = oeffne(true, undefined, aufstellung);
     try {
       const arena = await warteAuf(k);
+      arena.dauerBloecke("neu");
       arena.spiele("breaking", 21);
       const p = arena.breakingProtokoll().filter((e) => e.art === "anschlag" && e.peiniger === namen[0]);
       expect(p.length).toBeGreaterThan(0);

@@ -1815,7 +1815,7 @@
         // wie WERTUNG_HEBEN() mit `bestBisher()`/`paarFertig()` direkt unten.
         ...(art.gauntlet?[
           {id:"hp",   kopf:"HP",   titel:"aktueller HP-Stand (0 = ausgeschieden)",
-            wert:z=>Math.max(0,gauntletHpJetzt(z.u)), fmt:v=>ttBauteAktiv?String(v):v+"/"+GAUNTLET_HP_MAX,
+            wert:z=>Math.max(0,gauntletHpJetzt(z.u)), fmt:v=>ttBauteAktiv?String(v):v+"/"+gauntletHpMax(),
             farbe:v=>v<=0?"var(--crit)":null},
           {id:"kampf",kopf:ttBauteAktiv?"Gang":"Kampf", titel:ttBauteAktiv?"laufende Gang-Nummer":"laufende Kampf-Nummer in der Kette",
             wert:z=>z.r.length?z.r[z.r.length-1].bout:null},
@@ -3781,7 +3781,7 @@
     // (s. Setzstelle in stepBuehne), also kein Spoiler.
     if(art.gauntlet && letzterGauntletBruch){
       const seit=buehneT-letzterGauntletBruch.bruchT;
-      if(seit>=0 && seit<BRUCH_STEMPEL_DAUER){
+      if(seit>=0 && seit<BRUCH_STEMPEL_DAUER && !(buehneZwischenstand&&buehneT<buehneZwischenstand.bis)){
         const p=1-seit/BRUCH_STEMPEL_DAUER; // 1 -> 0, linear ausblendend
         ctx.save();
         // Entsaettigung/Verdunklung des ganzen Bildes -- das "Standbild"-Gefuehl, ohne den

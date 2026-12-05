@@ -1026,6 +1026,30 @@
   // Sonden-Haken fuer window.__arena.ispyNachfuellSonde (s. dort) — null im normalen Spiel,
   // rein additiv, kein rr()-Verbrauch (s. Kommentar in der Tick-Schleife unten).
   let ISPY_NACHFUELL_SONDE=null;
+  // ===== I-SPY: ZWEI HALLEN (01.12., Dauer-Regel "neu2", docs/design/dauer-breaking-ispy-01-12.md) =====
+  // Eine Halle = ein Block (art.blockN Zuege): eigene Truhen, eigener Raum (Werkstatt -> Archiv -> Salon), andere Karte (Layout-Variante) und
+  // eine andere PixelLab-Kulisse. Gewertet wird die Summe; zwischen den Hallen haelt die Buehne mit der Zwischenstand-Tafel. ISPY_HALLEN[b] haelt
+  // je Halle Layout und Raumwahl fuer die Anzeige; `ispyAnzeigeBlock` ist die Halle, die gerade gezeigt wird (wechselt mit der Tafel).
+  const ISPY_RAUM_FOLGE=["werkstatt","archiv","salon"];
+  let ISPY_HALLEN=null, ispyAnzeigeBlock=0;
+  function ispyHalleAnwenden(){
+    const h=ISPY_HALLEN&&ISPY_HALLEN[Math.min(ispyAnzeigeBlock,ISPY_HALLEN.length-1)];
+    if(h){ ISPY_VISUELLES_LAYOUT=h.layout; ISPY_RAUM_AKTIV=h.raum; }
+  }
+  // Wechselt die gezeigte Halle (bei Beginn der Zwischenstand-Tafel): Karte, Raumart, Fallakte und -- ohne gepinnte Kulisse -- das Hintergrundbild.
+  function ispyHalleWechseln(blk){
+    if(!ISPY_HALLEN||blk===ispyAnzeigeBlock||blk<0||blk>=ISPY_HALLEN.length)return;
+    ispyAnzeigeBlock=blk; ispyHalleAnwenden();
+    const h=ISPY_HALLEN[blk];
+    ispyFallakte={0:{gefunden:new Set(),kategorien:{},gesamt:h.gesamt[0]},1:{gefunden:new Set(),kategorien:{},gesamt:h.gesamt[1]}};
+    const liste=KULISSEN[disc];
+    if(!kulisseQaId&&Array.isArray(liste)&&liste.length>1&&kulisseAktiv&&kulisseAktiv.disc===disc){
+      const i=liste.findIndex(k=>k.id===(h.kulisse0||kulisseAktiv.id));
+      const v=liste[((i<0?0:i)+blk)%liste.length];
+      kulisseAktiv={disc,id:v.id,label:v.label,bild:v.bild,dunkel:Number.isFinite(v.dunkel)?v.dunkel:0.25,rand:Number.isFinite(v.rand)?v.rand:1};
+      if(!kulisseBilder[v.bild]){ const im=new Image(); im.src=v.bild; kulisseBilder[v.bild]=im; }
+    }
+  }
   function baueSchatzsuche(art,mine,gegner){
     // SPAWN-ORT-RANDOMIZER (s. Kommentar bei ISPY_LAYOUT_VARIANTEN oben): reines Lesen von
     // `seed`, KEIN rr()-Aufruf. Liest bewusst weiterhin `art.fundorte` (den unveraenderten
@@ -1037,6 +1061,9 @@
     // Zeichen-Verbraucher (bodenSchatzsuche()/stepSchatzsuche()).
     const layoutVariante=ispyWaehleLayoutVariante(seed);
     ISPY_VISUELLES_LAYOUT=art.fundorte.map(f=>layoutVariante.transform(f));
+    // ZWEI HALLEN (01.12.): Block-Zahl und Zuege je Halle; mit einem Block (Regel "alt"/"neu") bleibt alles wie bisher (ISPY_HALLEN null).
+    const BL=bnBloecke(art), NBH=bnBlockN(art);
+    ISPY_HALLEN=null; ispyAnzeigeBlock=0;
     if(window.__ISPY_LAYOUT_DEBUG)console.log("ISPY_LAYOUT_DEBUG",layoutVariante.name,seed);
     const mineT=mine.map(p=>TEILNEHMER.find(x=>x.side===0&&x.n===p.n)).filter(Boolean);
     const gegnerT=gegner.map(p=>TEILNEHMER.find(x=>x.side===1&&x.n===p.n)).filter(Boolean);
@@ -1050,6 +1077,8 @@
     ISPY_RAUM_AKTIV={0:mineRaumName,1:gegnerRaumName};
     const mineRaum=ispyBaueRaum({...art,fundorte:ISPY_RAEUME[mineRaumName]},mineT);
     const gegnerRaum=ispyBaueRaum({...art,fundorte:ISPY_RAEUME[gegnerRaumName]},gegnerT);
+    if(BL>1)ISPY_HALLEN=[{layout:ISPY_VISUELLES_LAYOUT,raum:{...ISPY_RAUM_AKTIV},gesamt:[mineRaum.length,gegnerRaum.length],
+      kulisse0:kulisseAktiv&&kulisseAktiv.disc===disc?kulisseAktiv.id:null}];
     // ANSAGE (I-1, "UI/Anzeige" solange es keine Vorspiel-Lineup-UI gibt, s.
     // docs/design/i-spy-raumwahl-i1-15-10.md): nur bei VERSCHIEDENEN Raeumen je Seite
     // ueberhaupt erwaehnenswert -- bei "beide Werkstatt" (der heutige Normalfall) bliebe die
@@ -1082,16 +1111,34 @@
     // KNACK-MOTOR V2 (17.11., s. Kopfkommentar bei ISPY_V2): Waehlen beider Seiten, dann
     // Schubsen am Doppelmoebel, dann Fortschritt -- weiterhin aus dem VORHERIGEN Tick reagiert.
     if(ISPY_MOTOR!=="alt"){
-      ispyV2Start(mineT,mine); ispyV2Start(gegnerT,gegner);
-      for(let tick=0;tick<art.rundenN;tick++){
-        if(ISPY_NACHFUELL_SONDE)ISPY_NACHFUELL_SONDE(tick,mineRaum,gegnerRaum);
-        const planM=ispyV2Waehle(art,mineT,mineRaum,tick,sichtbarFuerMine,mineTeamgeist);
-        const planG=ispyV2Waehle(art,gegnerT,gegnerRaum,tick,sichtbarFuerGegner,gegnerTeamgeist);
-        ispyV2Kontakt(art,planM,planG,tick);
-        const eigeneFuerGegner=ispyV2Fortschritt(art,planM,mineRaum);
-        const eigeneFuerMine=ispyV2Fortschritt(art,planG,gegnerRaum);
-        sichtbarFuerMine=eigeneFuerMine;
-        sichtbarFuerGegner=eigeneFuerGegner;
+      // Eine Halle = ein Durchlauf von NBH Zuegen mit eigenem Raum (Block-lokal: Ermuedung, Truhen, Balken, Kontakt-Schonfristen). Bei einem Block
+      // ist `artH===art`, `halle===0` und der Ablauf Zeichen fuer Zeichen der bisherige.
+      const artH=BL>1?{...art,rundenN:NBH}:art;
+      for(let halle=0;halle<BL;halle++){
+        let raumM=mineRaum, raumG=gegnerRaum;
+        if(halle>0){
+          const funde=new Map(); for(const u of mineT.concat(gegnerT))funde.set(u,{f:{...u.funde},r:u.reaktionen});
+          // Naechster Raum der Folge je Seite, andere Karte (Layout-Variante) als in der vorigen Halle.
+          const rn=[0,1].map(sd=>ISPY_RAUM_FOLGE[(ISPY_RAUM_FOLGE.indexOf(ISPY_HALLEN[0].raum[sd])+halle)%ISPY_RAUM_FOLGE.length]);
+          let lv=ispyWaehleLayoutVariante(seed+halle*7919), vers=0;
+          while(lv.name===layoutVariante.name&&vers<8){ vers++; lv=ispyWaehleLayoutVariante(seed+halle*7919+vers*104729); }
+          raumM=ispyBaueRaum({...art,fundorte:ISPY_RAEUME[rn[0]]},mineT);
+          raumG=ispyBaueRaum({...art,fundorte:ISPY_RAEUME[rn[1]]},gegnerT);
+          for(const [u,v] of funde){ u.funde={1:u.funde[1]+v.f[1],2:u.funde[2]+v.f[2],3:u.funde[3]+v.f[3]}; u.reaktionen+=v.r; }
+          ISPY_HALLEN.push({layout:art.fundorte.map(f=>lv.transform(f)),raum:{0:rn[0],1:rn[1]},gesamt:[raumM.length,raumG.length],kulisse0:ISPY_HALLEN[0].kulisse0});
+          sichtbarFuerMine=[]; sichtbarFuerGegner=[];
+        }
+        ispyV2Start(mineT,mine); ispyV2Start(gegnerT,gegner);
+        for(let tick=0;tick<artH.rundenN;tick++){
+          if(ISPY_NACHFUELL_SONDE)ISPY_NACHFUELL_SONDE(tick,raumM,raumG);
+          const planM=ispyV2Waehle(artH,mineT,raumM,tick,sichtbarFuerMine,mineTeamgeist);
+          const planG=ispyV2Waehle(artH,gegnerT,raumG,tick,sichtbarFuerGegner,gegnerTeamgeist);
+          ispyV2Kontakt(artH,planM,planG,tick);
+          const eigeneFuerGegner=ispyV2Fortschritt(artH,planM,raumM);
+          const eigeneFuerMine=ispyV2Fortschritt(artH,planG,raumG);
+          sichtbarFuerMine=eigeneFuerMine;
+          sichtbarFuerGegner=eigeneFuerGegner;
+        }
       }
       return;
     }
