@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { cleanUstRegel, type UstRegel } from "../tax/zahlung";
 import { loadEbayPromo } from "../orders/ebayPromo";
 import type { EbayPromo } from "../orders/rating";
 import { DEFAULT_ADJUSTMENTS, DEFAULT_SETTINGS, MID_FALL, NOV_VORLAEUFIG, SEED_EUER } from "./defaults";
@@ -30,6 +31,8 @@ export interface ForecastData {
   aktionMAusEinstellung: number | null;
   /** Gewichtung der Monate 2027 und 2028 (1 = unverändert). */
   faktoren: Factors;
+  /** Wann die Umsatzsteuer gezahlt wird (vierteljährlich oder monatlich, Dauerfristverlängerung). */
+  ustRegel: UstRegel;
 }
 
 /** Spielt fehlende EÜR-Monate aus den Startdaten ein. Vorhandene Monate (auch von Hand geänderte) bleiben unangetastet. */
@@ -111,6 +114,7 @@ export async function loadForecast(prisma: PrismaClient): Promise<ForecastData> 
   return {
     aktionMAusEinstellung,
     faktoren: cleanFactors(settingsRaw?.faktoren) ?? flatFactors(),
+    ustRegel: cleanUstRegel(settingsRaw?.ustZahlung),
     euer: euer.map((e) => ({ jahr: e.jahr, monat: e.monat, umsatz: e.umsatz, wareneinkauf: e.wareneinkauf, gebuehren: e.gebuehren, betriebskosten: e.betriebskosten, status: e.status, notiz: e.notiz })),
     settings,
     adjustments: cleanAdjustments(parse<unknown>(sz?.adjustments, null)) ?? DEFAULT_ADJUSTMENTS,
@@ -127,4 +131,10 @@ export async function stelleMidFallEin(prisma: PrismaClient): Promise<void> {
   const raw = parse<Record<string, unknown> | null>(sz?.settings, null);
   if (!sz || !raw || raw.qWE27 !== 36 || raw.qZ27 !== 34) return;
   await prisma.forecastSzenario.update({ where: { name: SZENARIO }, data: { settings: JSON.stringify({ ...raw, ...MID_FALL }) } });
+}
+
+/** Zahlungsregel der Umsatzsteuer aus dem Forecast-Szenario (Steuer-Reiter und Forecast lesen dieselbe Regel). */
+export async function loadUstRegel(prisma: PrismaClient): Promise<UstRegel> {
+  const sz = await prisma.forecastSzenario.findUnique({ where: { name: SZENARIO } });
+  return cleanUstRegel(parse<Record<string, unknown> | null>(sz?.settings, null)?.ustZahlung);
 }

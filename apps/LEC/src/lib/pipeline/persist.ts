@@ -79,6 +79,7 @@ export async function persistImportPlan(
         windowTo: sw.windowTo,
         qty: sw.qty,
         revenue: sw.revenue,
+        revenueNetto: sw.revenueNetto,
         ek: sw.ek,
         margeBillbee: sw.margeBillbee,
         ebayFeeTotal: sw.ebayFeeTotal,

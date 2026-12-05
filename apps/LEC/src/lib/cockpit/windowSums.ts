@@ -1,5 +1,5 @@
 import type { SaleWindowKey } from "../parsing/date";
-import type { ArticleAggregate } from "../dashboard/viewModel";
+import { umsatzNetto, type ArticleAggregate } from "../dashboard/viewModel";
 
 /**
  * Shopweite Summen eines Fensters ueber alle Artikel -- dieselben Felder, die
@@ -11,6 +11,8 @@ export interface WindowSums {
   window: SaleWindowKey;
   qty: number;
   revenue: number;
+  /** Nettoumsatz (ohne Umsatzsteuer ab 2027, je Verkauf); Nenner der DB-Prozentwerte. */
+  revenueNetto: number;
   ek: number;
   ebayFeeTotal: number;
   shippingCost: number;
@@ -30,6 +32,7 @@ export function emptyWindowSums(window: SaleWindowKey): WindowSums {
     window,
     qty: 0,
     revenue: 0,
+    revenueNetto: 0,
     ek: 0,
     ebayFeeTotal: 0,
     shippingCost: 0,
@@ -48,6 +51,7 @@ export function sumWindow(articles: ArticleAggregate[], window: SaleWindowKey): 
     if (!w) continue;
     s.qty += w.qty;
     s.revenue += w.revenue;
+    s.revenueNetto += umsatzNetto(w);
     s.ek += w.ek;
     s.ebayFeeTotal += w.ebayFeeTotal;
     s.shippingCost += w.shippingCost;

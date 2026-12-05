@@ -34,6 +34,12 @@ export interface BillbeeRow {
   revenue: number;
   ek: number;
   marge: number;
+  /**
+   * Teil der Verkaeufe dieser Zeile ab Beginn der Regelbesteuerung (Verkaufsdatum, Berliner Tag >= 01.01.2027): Menge, Umsatz und EK.
+   * Nur die Billbee-API liefert Verkaeufe mit Datum (dort immer gesetzt, ggf. mit 0); Datei-Importe (je Artikel summiert) lassen das
+   * Feld weg und folgen dem Importdatum.
+   */
+  regel?: { qty: number; revenue: number; ek: number };
 }
 
 export interface BillbeeImportResult {

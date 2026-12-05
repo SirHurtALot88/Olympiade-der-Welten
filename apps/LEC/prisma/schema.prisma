@@ -138,6 +138,8 @@ model SaleWindow {
   snapshotDate DateTime @default(now())
   qty          Int
   revenue      Float
+  /// Nettoumsatz (Umsatz ohne Umsatzsteuer der Verkaeufe ab 01.01.2027); null = alter Stand, gleich revenue.
+  revenueNetto Float?
   ek           Float
   margeBillbee Float
   ebayFeeTotal Float    @default(0)
