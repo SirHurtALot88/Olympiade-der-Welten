@@ -11,6 +11,17 @@ Grundlage: zwei Agenten-Berichte (eBay-Schnittstellen mit Quellen, Wachstumsidee
 4. **Zwei harte Grenzen:** Preise aus eBay-Konkurrenzdaten zu berechnen verbietet die eBay-API-Lizenz (Marktwert bleibt Cardmarket). Und auf eBay.de sperrt jede eigene Preisänderung Rabattaktionen für 30 Tage (Preisangabenverordnung).
 5. **Billbee bleibt vorerst** (Steuerwechsel, Listings, Lexoffice). Billbee kostet bei gut 140 Bestellungen im Monat etwa 3,5 % des durchschnittlichen Bestellwerts. Ob LEC es ab Mitte 2027 mit der eBay-API ersetzen kann, prüfen wir nach dem ersten Quartal.
 
+## Entscheidungen Chris (05.12.2026, Nachtrag)
+
+- **eBay-API:** Die Stufen sind keine feste Monatsplanung. Sobald der Zugang steht, alles der Reihe nach **testen**, was damit geht (lesen, Anzeigensatz, Aktionen, Preise), damit wir künftig genauer steuern können.
+- **Anzeigensatz:** darf Claude steuern; Ziel: Schnitt um 1 bis 2 Punkte senken.
+- **Preise:** Chris holt 2027 weiter das Maximum heraus, was geht.
+- **Einkauf:** mit Rechnung, oder etwa 30 % mehr Bündelbestellungen (2 bis 3 Artikel statt 1).
+- **Warenkorb:** lief die letzten Jahre gut und soll weiter steigen; die Zahl der Bestellungen ist dafür zurückgegangen.
+- **Prüfläufe (Abschnitt 3):** gewünscht sind **Renner ausverkauft** und **starke Marktwert-Bewegung nach unten oder oben** (die bestehende Meldung ab ±25 % Trend gegen Ø 30 Tage deckt das ab). **Nicht** gewünscht: VK unter Markt (nicht belastbar genug, arbeitet Chris selbst durch), Verlust-Bestellungen und nicht versendete Bestellungen (macht eBay).
+- **Wichtig:** laufend tracken, wie hoch die Umsatzsteuer-Zahlung im Quartal vermutlich wird (Hochrechnung des laufenden Quartals mit Fälligkeit).
+- **Kleinpreise:** Solange der DB positiv ist, trägt eine Karte zu den Fixkosten bei; kein Verlust.
+
 ## 1. Vor dem 01.01.2027
 
 | # | Was | Wer | Stand |
