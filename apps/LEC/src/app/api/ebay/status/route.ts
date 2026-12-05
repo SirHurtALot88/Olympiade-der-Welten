@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db/client";
 import { loadEbayCredentials, statusOf } from "@/lib/ebay/credentials";
 import { loadT1Result } from "@/lib/ebay/t1";
 import { EBAY_TESTS, loadTestStatus } from "@/lib/ebay/testplan";
+import { loadAdsSync, loadCsvComparison } from "@/lib/ebay/adsSync";
 import { publicBaseUrl } from "@/lib/billbee/webhook";
 
 export const runtime = "nodejs";
@@ -13,7 +14,10 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const creds = await loadEbayCredentials(prisma);
   const base = publicBaseUrl(await headers());
+  const adsSync = await loadAdsSync(prisma);
   return NextResponse.json({
+    adsSync,
+    csvComparison: await loadCsvComparison(prisma, adsSync),
     secretConfigured: !!process.env.LEC_AUTH_SECRET,
     status: statusOf(creds),
     callbackUrl: base ? `${base}/api/ebay/callback` : null,

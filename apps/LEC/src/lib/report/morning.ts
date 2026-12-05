@@ -15,7 +15,7 @@ export const RENNER_PAUSE_TAGE = 7;
 /** Der Hinweis „Kampagnenbericht neu hochladen“ höchstens einmal je Woche. */
 export const KAMPAGNE_PAUSE_TAGE = 7;
 
-export type EntryKind = "renner" | "markt" | "steuer" | "kalender" | "kampagne";
+export type EntryKind = "renner" | "markt" | "steuer" | "kalender" | "kampagne" | "test";
 
 export const KIND_LABEL: Record<EntryKind, string> = {
   renner: "Renner ausverkauft",
@@ -23,6 +23,7 @@ export const KIND_LABEL: Record<EntryKind, string> = {
   steuer: "Steuer",
   kalender: "Termine",
   kampagne: "Anzeigen",
+  test: "Tests",
 };
 
 export interface MorningEntry {
@@ -88,7 +89,29 @@ export interface MorningInput {
   calendar: CalendarItem[];
   /** Ende des letzten Kampagnenberichts (ISO-Datum) oder null. */
   reportAt: string | null;
+  /** Automatischer Abruf der Anzeigenzahlen über die eBay-Schnittstelle (P8b); fehlt oder `connected: false` = nur der Hinweis zum Hochladen. */
+  autoAds?: AutoAdsInput | null;
   state: MorningState;
+  /** Laufende und beendete Tests (Seite „Tests“); fehlt = keine. */
+  tests?: TestEnde[];
+}
+
+/** Ein Test mit seinem Endtag (Berliner Tag), für den Eintrag „Test X ist fertig“. */
+export interface TestEnde {
+  id: string;
+  name: string;
+  kind: string;
+  status: string;
+  endDay: string;
+}
+
+/** Stand des automatischen Abrufs für den Bericht. */
+export interface AutoAdsInput {
+  connected: boolean;
+  /** Es gab mindestens einen Versuch. */
+  attempted: boolean;
+  /** Fehlertext, wenn der letzte Versuch scheiterte, sonst null. */
+  error: string | null;
 }
 
 /** Feste Termine, solange Chris keine eigenen einträgt (Gebührenaktion endet am 31.03.2027). */
@@ -146,6 +169,13 @@ export function rennerEntries(articles: RennerArticle[], shown: Record<string, s
     }));
 }
 
+/** „Test X ist fertig – Ergebnis ansehen“ am Tag nach dem Ende (laufend oder beendet; Prüfpunkte ohne Auswertung nie). */
+export function testEntries(tests: TestEnde[], today: string): MorningEntry[] {
+  return tests
+    .filter((t) => (t.status === "laufend" || t.status === "beendet") && t.kind !== "pruefpunkte" && daysBetween(t.endDay, today) === 1)
+    .map((t) => ({ kind: "test" as const, key: `test:${t.id}`, title: t.name, detail: `Test ${t.name} ist fertig – Ergebnis ansehen`, href: `/tests#${t.id}` }));
+}
+
 export function buildMorningReport(input: MorningInput, today: string): MorningReport {
   const entries: MorningEntry[] = [];
 
@@ -159,9 +189,16 @@ export function buildMorningReport(input: MorningInput, today: string): MorningR
   for (const m of input.priceMoves) {
     entries.push({ kind: "markt", key: `markt:${m.id}`, title: m.name, detail: `Trend ${pctText(m.pct)} gegen Ø 30 Tage`, href: `/sortiment?artikel=${encodeURIComponent(m.id)}` });
   }
+  entries.push(...testEntries(input.tests ?? [], today));
+  const auto = input.autoAds;
   const hint = reportAgeHint(input.reportAt, new Date(`${today}T12:00:00Z`));
   const lastHint = input.state.kampagneShown;
-  if (hint && (!lastHint || daysBetween(lastHint, today) >= KAMPAGNE_PAUSE_TAGE)) {
+  if (auto?.connected && auto.attempted && auto.error) {
+    // Automatischer Abruf (P8b): scheitert er, steht das täglich im Bericht; läuft er, entfällt der Hinweis zum Hochladen.
+    entries.push({ kind: "kampagne", key: "kampagne-abruf", title: `Automatischer Abruf der Anzeigenzahlen fehlgeschlagen: ${auto.error}`, detail: "Bis es klappt, den Kampagnenbericht von Hand hochladen.", href: "/einstellungen" });
+  } else if (auto?.connected && auto.attempted) {
+    // nichts: Zahlen kommen von selbst
+  } else if (hint && (!lastHint || daysBetween(lastHint, today) >= KAMPAGNE_PAUSE_TAGE)) {
     entries.push({ kind: "kampagne", key: "kampagne", title: "Kampagnenbericht neu hochladen", detail: `${hint.text}. Die Anzeigensteuerung braucht frische Zahlen.`, href: hint.href });
   }
 
@@ -185,7 +222,10 @@ export function summarize(entries: MorningEntry[], tax: TaxReminder[]): string {
   }
   const termine = n("kalender");
   if (termine) parts.push(`${termine} ${termine === 1 ? "Termin" : "Termine"}`);
-  if (n("kampagne")) parts.push("Kampagnenbericht zu alt");
+  const tests = n("test");
+  if (tests) parts.push(`${tests} ${tests === 1 ? "Test" : "Tests"} fertig`);
+  if (entries.some((e) => e.key === "kampagne-abruf")) parts.push("Anzeigen-Abruf fehlgeschlagen");
+  else if (n("kampagne")) parts.push("Kampagnenbericht zu alt");
   return parts.length ? parts.join(" · ") : "Heute nichts Neues";
 }
 
@@ -194,5 +234,5 @@ export function applyReportToState(state: MorningState, report: MorningReport, t
   const shown: Record<string, string> = {};
   for (const [id, day] of Object.entries(state.rennerShown)) if (daysBetween(day, today) < 60) shown[id] = day;
   for (const e of report.entries) if (e.kind === "renner") shown[e.key.slice("renner:".length)] = today;
-  return { lastRunDay: today, rennerShown: shown, kampagneShown: report.entries.some((e) => e.kind === "kampagne") ? today : state.kampagneShown };
+  return { lastRunDay: today, rennerShown: shown, kampagneShown: report.entries.some((e) => e.key === "kampagne") ? today : state.kampagneShown };
 }

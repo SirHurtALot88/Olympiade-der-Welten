@@ -16,8 +16,8 @@ export interface EbayTestDef {
 
 export const EBAY_TESTS: EbayTestDef[] = [
   { id: "T1", name: "Anmelden, eigene Angebote lesen (GetMyeBaySelling)", success: "Artikelnummern decken sich mit den LEC-Artikeln", abort: "–", writes: false },
-  { id: "T2", name: "Traffic je Angebot (Analytics)", success: "Zahlen gleich dem Seller Hub (±5 %)", abort: "Limit 100 Abrufe am Tag reicht nicht", writes: false },
-  { id: "T3", name: "Anzeigenbericht täglich (Marketing, Berichte)", success: "gleich dem CSV vom Monatsende", abort: "–", writes: false },
+  { id: "T2", name: "Traffic je Angebot (Analytics), automatisch, sobald verbunden", success: "Zahlen gleich dem Seller Hub (±5 %)", abort: "Limit 100 Abrufe am Tag reicht nicht", writes: false },
+  { id: "T3", name: "Anzeigenbericht alle 14 Tage (Marketing, Berichte), automatisch, sobald verbunden", success: "gleich dem CSV vom Monatsende", abort: "–", writes: false },
   { id: "T4", name: "Gebühren je Bestellung (Finances)", success: "Summe gleich der eBay-Monatsrechnung ohne Steuer", abort: "Digitale Signatur scheitert", writes: false },
   { id: "T5", name: "Vorgeschlagener Anzeigensatz (Recommendation)", success: "Wert je Angebot vorhanden", abort: "–", writes: false },
   { id: "T6", name: "Anzeigensatz an 5 Angeboten ändern, nach 24 h zurück", success: "Satz im Seller Hub sichtbar, Billbee ändert nichts", abort: "Billbee oder eBay setzt zurück", writes: true },

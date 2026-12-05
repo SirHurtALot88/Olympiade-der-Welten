@@ -1,6 +1,8 @@
 import { AppShell } from "@/components/shell/AppShell";
 import { AdsTable, type AdsRowView } from "@/components/ads/AdsTable";
 import { HonestyActions } from "@/components/ads/HonestyActions";
+import { AdsSyncActions } from "@/components/ads/AdsSyncActions";
+import { isEbayConnected, loadAdsSync, loadCsvComparison } from "@/lib/ebay/adsSync";
 import "@/components/orders/bestellungen.css";
 import "@/components/tax/tax.css";
 import "@/components/ads/ads.css";
@@ -55,7 +57,8 @@ function TestTable({ ev }: { ev: TestEvaluation }) {
 
 export default async function Page() {
   const now = new Date();
-  const [data, experiments] = await Promise.all([loadAdsPage(prisma, now), listExperiments(prisma, HONESTY_KIND)]);
+  const [data, experiments, sync, connected] = await Promise.all([loadAdsPage(prisma, now), listExperiments(prisma, HONESTY_KIND), loadAdsSync(prisma), isEbayConnected(prisma, now)]);
+  const csvCompare = await loadCsvComparison(prisma, sync);
   const running = experiments.find((e) => e.status === "laufend");
   const lastDone = experiments.find((e) => e.status === "beendet");
   const shown = running ?? lastDone ?? null;
@@ -68,6 +71,39 @@ export default async function Page() {
   return (
     <AppShell title="Anzeigen" subtitle="Anzeigensatz je Angebot in Schritten von einem Punkt: so niedrig wie möglich, ohne Verkäufe zu verlieren">
       <div className="bst ads">
+        <section className="bst-card">
+          <h3>Automatischer Abruf der Zahlen</h3>
+          <p className="bst-sub">
+            {connected
+              ? `Mit eBay verbunden: LEC holt die Anzeigenzahlen alle 14 Tage selbst (die letzten 14 Tage, Ende gestern). Der Kampagnenbericht zum Hochladen bleibt als Rückfall.${sync.lastOkAt ? ` Letzter Abruf: ${dmy(new Date(sync.lastOkAt))}${sync.periodStart && sync.periodEnd ? ` (Zeitraum ${dmy(new Date(sync.periodStart))} bis ${dmy(new Date(sync.periodEnd))})` : ""}.` : " Noch kein Abruf."}`
+              : "Noch nicht mit eBay verbunden (Einstellungen, eBay-Schnittstelle). Bis dahin den Kampagnenbericht von Hand einlesen."}
+          </p>
+          {sync.lastError && <div className="bst-note">Letzter Abruf fehlgeschlagen: {sync.lastError}</div>}
+          <AdsSyncActions connected={connected} />
+          {csvCompare && (
+            <>
+              <p className="bst-sub">Gegenüberstellung mit dem CSV-Bericht für denselben Zeitraum (eingelesen am {dmy(new Date(csvCompare.importedAt))}). Test T3 gilt als bestanden, wenn die Zahlen zusammenpassen.</p>
+              <div className="tax-scroll">
+                <table className="tax-table">
+                  <thead>
+                    <tr><th>Kennzahl</th><th className="num">eBay-Abruf</th><th className="num">CSV</th><th className="num">Abweichung</th></tr>
+                  </thead>
+                  <tbody>
+                    {csvCompare.lines.map((l) => (
+                      <tr key={l.label}>
+                        <td>{l.label}</td>
+                        <td className="num">{num(l.api, l.label.includes("umsatz") || l.label.includes("gebühr") ? 2 : 0)}</td>
+                        <td className="num">{num(l.csv, l.label.includes("umsatz") || l.label.includes("gebühr") ? 2 : 0)}</td>
+                        <td className="num">{l.diffPct === null ? "–" : `${l.diffPct >= 0 ? "+" : "−"}${num(Math.abs(l.diffPct), 1)} %`}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </section>
+
         <section className="bst-card">
           <h3>ROAS-Verlauf je Bericht</h3>
           {data.roas.length === 0 ? (
