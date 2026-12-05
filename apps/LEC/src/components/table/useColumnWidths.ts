@@ -20,7 +20,7 @@ export interface UseColumnWidthsResult<Id extends string> {
 /**
  * Wiederverwendbare Resize-Logik fuer Tabellen mit anpassbaren Spaltenbreiten
  * (Pointer-Griff, localStorage-Persistenz), extrahiert aus der urspruenglichen
- * SortimentTable-Implementierung (docs/enterich-cards/PAGES_CONCEPT.md §A.1).
+ * Sortiment-Tabelle (docs/enterich-cards/PAGES_CONCEPT.md §A.1).
  * `storageKey` sollte pro Tabelle eindeutig sein (z. B. "lec.sortiment.colWidths.v1").
  */
 export function useColumnWidths<Id extends string>(

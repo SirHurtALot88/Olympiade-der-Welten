@@ -4,7 +4,7 @@ import { DEFAULT_ORDER_SHIPPING } from "./rating";
 import { ekKey, itemLabel, shortTitle, singleItemLabel, todoFor, viewOrder, type OrderItemView, type OrdersContext } from "./view";
 
 const item = (title: string, answer: "ja" | "nein" | "abwarten" | "unklar"): OrderItemView => ({
-  articleId: "a", title, shortTitle: shortTitle(title), qty: 1, unitPrice: 5, ek: 1, ekEstimated: false, ekManual: false, marginPct: 0.5, stock: 1, hasImage: false, imageVersion: "1", line: null, verdict: { answer, label: answer, reason: "" }, cardmarketUrl: null, reorderQty: null, reorderedAt: null, reorderedQty: null, priceStepLine: null,
+  articleId: "a", title, shortTitle: shortTitle(title), qty: 1, unitPrice: 5, ek: 1, ekEstimated: false, ekManual: false, marginPct: 0.5, stock: 1, hasImage: false, imageVersion: "1", line: null, verdict: { answer, label: answer, reason: "" }, reorderedAt: null, reorderedQty: null,
 });
 
 describe("shortTitle", () => {
@@ -18,7 +18,7 @@ describe("shortTitle", () => {
 describe("todoFor", () => {
   it("nennt zuerst, was nachbestellt werden soll", () => {
     const t = todoFor([item("Yu-Gi-Oh! AAAA-DE001 Alpha Rare NM", "ja"), item("Yu-Gi-Oh! AAAA-DE002 Beta Rare NM", "abwarten")]);
-    expect(t).toEqual({ kind: "nachbestellen", text: "Nachbestellen: Alpha" });
+    expect(t).toEqual({ kind: "nachbestellen", text: "Einkaufskorb: Alpha" });
   });
   it("fasst mehr als zwei zusammen", () => {
     const t = todoFor(["A", "B", "C", "D"].map((n) => item(`Yu-Gi-Oh! AAAA-DE00${n.charCodeAt(0) - 64} ${n}name Rare NM`, "ja")));
@@ -47,6 +47,9 @@ describe("itemLabel", () => {
   });
 });
 
+/** Vor Dezember 2026: das Urteil rechnet noch nach der Regel des Bestelldatums. */
+const VOR_REGEL = new Date("2026-11-20T12:00:00Z");
+
 describe("viewOrder: EK-Rangfolge und Urteil (B3/B4)", () => {
   const ctx = (rows: Map<string, unknown> = new Map()) => ({ shop: null, promo: null, adRate: 0, shipping: DEFAULT_ORDER_SHIPPING, settings: LIVE_COST_SETTINGS, rows, ekOverrides: new Map<string, number>() }) as unknown as OrdersContext;
   const order = (ekAtSale: number | null, currentEk: number | null, unitPrice = 6) => ({
@@ -64,12 +67,30 @@ describe("viewOrder: EK-Rangfolge und Urteil (B3/B4)", () => {
     expect(viewOrder(order(1.5, 4), ctx()).items[0].imageVersion).toBe("g1");
   });
   it("rechnet das Urteil mit dem Gewinn der Bestellung neu und uebernimmt es, auch wenn es kippt", () => {
-    const v = viewOrder(order(5.9, 5.9), ctx(new Map([["a1", row]])));
+    const v = viewOrder(order(5.9, 5.9), ctx(new Map([["a1", row]])), VOR_REGEL);
     expect(v.rating.profit).toBeLessThanOrEqual(0);
     expect(v.items[0].verdict?.answer).toBe("nein");
     expect(v.items[0].verdict?.reason).toMatch(/nichts übrig/);
-    const gut = viewOrder(order(1, 1), ctx(new Map([["a1", row]])));
+    const gut = viewOrder(order(1, 1), ctx(new Map([["a1", row]])), VOR_REGEL);
     expect(gut.items[0].verdict?.answer).toBe("ja");
     expect(gut.items[0].verdict?.reason).toContain(`Gewinn ${gut.items[0].line!.profit.toFixed(2).replace(".", ",")} € je Stück`);
+  });
+});
+
+describe("Nachbestell-Urteil rechnet mit der Regel, unter der der Nachkauf verkauft wird (R8)", () => {
+  const ctx = (rows: Map<string, unknown>) => ({ shop: null, promo: null, adRate: 0, shipping: DEFAULT_ORDER_SHIPPING, settings: LIVE_COST_SETTINGS, rows, ekOverrides: new Map<string, number>() }) as unknown as OrdersContext;
+  const row = { articleId: "a1", active: true, ekMissing: false, stock: 0, windows: { "90": { qty: 6 }, "365": { qty: 20 } }, stockMonthsCover: 0, today: { profitPerUnit: 1, marginPct: 0.3 }, reorderDue: true, nameRaw: "Yu-Gi-Oh! AAAA-DE001 Alpha Rare NM", setCode: "AAAA-DE001" };
+  // Einzelbestellung 3,99 €, EK 1,20 €, ohne Aktion und Anzeigen, Inland: DB II Kleinunternehmer +0,22 €, Regel 2027 -0,16 €
+  const order = { id: "o1", ref: "R1", placedAt: new Date("2026-12-02T10:00:00Z"), country: null, items: [{ articleId: "a1", title: "Yu-Gi-Oh! AAAA-DE001 Alpha Rare NM", qty: 1, unitPrice: 3.99, ekAtSale: 1.2, article: { currentEk: 1.2, stock: 0, imageFile: null, imageGuid: null } }] };
+
+  it("ab Dezember 2026: die Rechnung der Bestellung bleibt Kleinunternehmer (Gewinn positiv), das Urteil rechnet mit Regel 2027", () => {
+    const dez = viewOrder(order, ctx(new Map([["a1", row]])), new Date("2026-12-05T12:00:00Z"));
+    expect(dez.rating.vatRegime).toBe("klein");
+    expect(dez.rating.profit).toBeGreaterThan(0);
+    expect(dez.items[0].verdict?.answer).toBe("nein");
+  });
+  it("vor Dezember 2026 gilt noch die Regel des Bestelldatums", () => {
+    const nov = viewOrder({ ...order, placedAt: new Date("2026-11-10T10:00:00Z") }, ctx(new Map([["a1", row]])), new Date("2026-11-20T12:00:00Z"));
+    expect(nov.items[0].verdict?.answer).toBe("ja");
   });
 });

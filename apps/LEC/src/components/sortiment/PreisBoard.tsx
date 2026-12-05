@@ -3,7 +3,8 @@
 import type { BoardSortKey } from "@/lib/dashboard/board";
 import type { SortimentRow } from "@/lib/dashboard/viewModel";
 import { LIFECYCLE_LABEL } from "@/lib/dashboard/lifecycle";
-import { boardGap, boardVk, cleanTitle, ebayLinks, formatQty, lifetimeAvgVk, to99, vkAbweichung, type VkTrend } from "@/lib/dashboard/board";
+import { boardGap, boardVk, cleanTitle, ebayLinks, formatQty, lifetimeAvgVk, vkAbweichung, type VkTrend } from "@/lib/dashboard/board";
+import { rowPriceStep } from "@/lib/dashboard/rowPriceStep";
 import type { TaskKey } from "@/lib/dashboard/tasks";
 import { CopyCode } from "./CopyCode";
 import { rarityFromTitle } from "@/lib/market/rarity";
@@ -114,15 +115,16 @@ export function VerdictBadge({ row }: { row: SortimentRow }) {
   if (!m || !m.rated) return <span className="bd-none">{m ? "ohne Urteil" : "—"}</span>;
   const v = VERDICT[m.status];
   const gap = boardGap(row);
+  const step = rowPriceStep(row);
   return (
     <div className="bd-verdict">
       <span className={`bd-pill ${v.cls}`} title={m.provenByDemand && m.soldAt ? `${m.soldAt.qty} Verkäufe in ${m.soldAt.days} Tagen im Schnitt für ${eur(m.soldAt.avg)}: der Markt nimmt den Preis` : undefined}>
         <i />
         {m.provenByDemand ? "verkauft sich so" : v.label}
       </span>
-      {gap && gap.target !== null && (
-        <span className="bd-delta">
-          {gap.euro < 0 ? "↑" : "↓"} auf {eur(to99(gap.target, gap.euro < 0 ? "up" : "down"))}
+      {gap && gap.target !== null && step && step.step.action !== "halten" && (
+        <span className="bd-delta" title={step.step.reason}>
+          {step.step.action === "+1" ? "↑" : "↓"} auf {eur(step.step.newPrice)}
         </span>
       )}
     </div>
@@ -260,7 +262,7 @@ export function PreisBoard({ rows, dupGroups, sortKey, reversed, onSort, imageVe
             {head("traffic", <>Traffic %<small className="bd-th-sub bd-trc"><span><b>Impr.</b><i>I</i></span><span><b>Aufr.</b><i>A</i></span><span><b>Klick</b><i>K</i></span><span><b>Conv.</b><i>C</i></span></small></>, "r bd-th-tr", `eBay-Traffic der letzten ${trafficDays} Tage (Zeitraum des Kampagnenberichts), je Kennzahl als Platz gegen alle anderen aktiven Artikel aus demselben Bericht: Impressions, Seitenaufrufe, Klickrate (Aufrufe je Impression; der Rang zählt die organische Klickrate ohne Anzeigen) und Conversion (Verkäufe je Aufruf). Top 10 % = unter den besten zehn Prozent, kleiner ist besser. Farbe: grün bis Top 25 %, neutral bis 50 %, gelb bis 75 %, orange bis 90 %, rot darüber. Die echten Werte stehen im Hinweis und im Artikel.`)}
             {head("vk", "Dein VK", "r")}
             {showAvg && head("avgvk", "Ø VK", "r", "Durchschnittlicher Verkaufspreis je Stück über die ganze Verkaufszeit des Artikels. Darunter: wie weit dein heutiger VK davon abweicht (grün = darüber, rot = darunter)")}
-            {head("abweichung", "Empfohlener VK", undefined, "Sortiert nach der größten Abweichung deines VK von der Zielspanne")}
+            {head("abweichung", "Zielspanne", undefined, "Sortiert nach der größten Abweichung deines VK von der Zielspanne")}
             {head("abweichung", "Urteil")}
             {showMarkt && head("marktwert", "Marktwert", "r")}
             {head("marge", "Marge", "r", "Deckungsbeitrags-Marge, die dein heutiger VK bringt, wenn du die Karte jetzt zum Marktwert nachkaufst")}
@@ -432,7 +434,7 @@ export function PreisBoard({ rows, dupGroups, sortKey, reversed, onSort, imageVe
                     })()}
                   </td>
                 )}
-                <td data-label="Empfohlener VK" className="bd-c-rec">
+                <td data-label="Zielspanne" className="bd-c-rec">
                   <PriceRange row={row} />
                 </td>
                 <td data-label="Urteil" className="bd-c-verdict">

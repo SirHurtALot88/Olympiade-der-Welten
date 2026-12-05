@@ -5,6 +5,10 @@
  */
 import { RENNER_MIN_STUECK } from "../report/morning";
 import type { ReorderReason } from "../dashboard/reorder";
+import { cardmarketCode, cleanTitle } from "../dashboard/board";
+
+/** Bestellmenge, wenn die Nachbestell-Regel keine Menge empfiehlt: EINE Vorgabe fuer Korb und Bestellseiten (Standardmenge der Kostenrechnung). */
+export const NACHBESTELL_STANDARDMENGE = 3;
 
 /** Grenzen der Regel „Korb bestellen“ (Betriebszahlen 2026: Ø 10,71 € je Einkaufsbestellung, 1,15 € Porto). */
 export const KORB_REGEL = {
@@ -14,8 +18,10 @@ export const KORB_REGEL = {
   minSumme: 20,
   /** Oder ein Renner (Mindestverkäufe wie im Morgenbericht, `RENNER_MIN_STUECK`) ist länger als so viele Tage ausverkauft. */
   rennerLeerTage: 7,
-  /** Porto je Einkaufsbestellung bei Cardmarket (€). */
+  /** Porto je Einkaufsbestellung bei Cardmarket (€): je VERKAEUFER faellt ein Porto an. */
   portoJeBestellung: 1.15,
+  /** Durchschnittlicher Warenwert je Cardmarket-Beleg 2026 (Chris, Lexoffice: 753 Belege, Ø 10,71 €): Annahme, wie viele Verkaeufer der Korb braucht. */
+  belegWert: 10.71,
 } as const;
 
 export interface KorbArtikel {
@@ -36,10 +42,16 @@ export interface KorbArtikel {
   cardmarketUrl: string | null;
   /** Preis beim Nachkauf (Preis-Schritt P6), null = kein Vorschlag. */
   nachkaufPreis: number | null;
+  /** Marktwert je Stück als Näherung, wenn der EK fehlt; null = unbekannt. */
+  ekSchaetzung?: number | null;
 }
 
 export interface KorbPosition extends KorbArtikel {
   name: string;
+  /** Karten je Stück der Position (3x-Pack = 3), sonst 1. */
+  pack: number;
+  /** Summe rechnet mit dem Marktwert statt dem EK. */
+  ekGeschaetzt: boolean;
   summe: number;
   renner: boolean;
   /** Fälligkeitsgrund als Text („ausverkauft“, „Mindestbestand“, „Reichweite knapp“). */
@@ -49,14 +61,21 @@ export interface KorbPosition extends KorbArtikel {
 export interface KorbKennzahlen {
   positionen: number;
   stueck: number;
-  /** Summe Menge × letzter EK (Positionen ohne EK zählen 0). */
+  /** Summe Menge × letzter EK (ohne EK: Marktwert, siehe `geschaetzt`; ganz ohne Wert zählt die Position 0). */
   summe: number;
-  /** Positionen ohne bekannten EK. */
+  /** Positionen ohne EK, deren Summe mit dem Marktwert gerechnet ist. */
+  geschaetzt: number;
+  /** Positionen ohne EK und ohne Marktwert (zählen 0). */
   ohneEk: number;
-  /** Geschätztes Porto bei Einzelbestellung (Positionen × Porto) und gebündelt (eine Bestellung). */
+  /** Verkäufer, die der Korb mindestens (1) und höchstens (jede Position ein eigener) braucht; angenommen: Summe ÷ Ø-Beleg. */
+  verkaeuferAngenommen: number;
+  /** Geschätztes Porto bei Einzelbestellung (jede Position ein Porto), gebündelt nach Annahme und im besten Fall (ein Verkäufer). */
   portoEinzeln: number;
   portoGebuendelt: number;
+  portoGebuendeltMin: number;
+  /** Ersparnis gegenüber Einzelbestellungen: nach Annahme und höchstens (ein Verkäufer). */
   portoErsparnis: number;
+  portoErsparnisMax: number;
 }
 
 export interface KorbEntscheidung {
@@ -74,8 +93,8 @@ export interface Korb {
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const eurText = (n: number) => `${n.toFixed(2).replace(".", ",")} €`;
 
-/** Kartenname ohne „Yu-Gi-Oh!“-Vorsatz und doppelte Leerzeichen. */
-export const kartenName = (nameRaw: string): string => nameRaw.replace(/^\s*Yu-Gi-Oh!?\s*/i, "").replace(/\s+/g, " ").trim();
+/** Kartenname ohne „Yu-Gi-Oh!“-Vorsatz, Pack-Vorsatz („3x“), Setcode, Seltenheit und Zustand (wie auf dem Board). */
+export const kartenName = (nameRaw: string): string => cleanTitle(nameRaw.replace(/[\s,]+(?:DE|EN)\s*$/i, "")).name;
 
 const GRUND_TEXT: Record<ReorderReason, string> = { mindestbestand: "Mindestbestand", ausverkauft: "ausverkauft", reichweite: "Reichweite knapp" };
 
@@ -94,20 +113,33 @@ const isRenner = (a: Pick<KorbArtikel, "units365">) => a.units365 >= RENNER_MIN_
 export function baueKorb(artikel: KorbArtikel[]): Korb {
   const positionen: KorbPosition[] = artikel
     .filter((a) => a.qty > 0)
-    .map((a) => ({ ...a, name: kartenName(a.nameRaw), summe: r2(a.qty * (a.ek ?? 0)), renner: isRenner(a), grundText: GRUND_TEXT[a.grund] }))
+    .map((a) => {
+      const echt = a.ek !== null && a.ek > 0;
+      const ekGeschaetzt = !echt && a.ekSchaetzung != null && a.ekSchaetzung > 0;
+      const je = echt ? (a.ek as number) : ekGeschaetzt ? (a.ekSchaetzung as number) : 0;
+      return { ...a, name: kartenName(a.nameRaw), pack: cleanTitle(a.nameRaw).pack, ekGeschaetzt, summe: r2(a.qty * je), renner: isRenner(a), grundText: GRUND_TEXT[a.grund] };
+    })
     .sort((a, b) => b.summe - a.summe || a.name.localeCompare(b.name, "de"));
   const n = positionen.length;
   const summe = r2(positionen.reduce((s, p) => s + p.summe, 0));
+  // Cardmarket versendet je Verkäufer: ein Korb mit n Positionen braucht mindestens 1, höchstens n Verkäufer. Wie viele es sind, weiß erst der Einkaufsassistent;
+  // angenommen wird ein Beleg je Ø-Belegwert (Chris' Betriebszahlen), gedeckelt auf n.
+  const verkaeuferAngenommen = n === 0 ? 0 : Math.min(n, Math.max(1, Math.ceil(summe / KORB_REGEL.belegWert)));
   const portoEinzeln = r2(n * KORB_REGEL.portoJeBestellung);
-  const portoGebuendelt = n > 0 ? KORB_REGEL.portoJeBestellung : 0;
+  const portoGebuendelt = r2(verkaeuferAngenommen * KORB_REGEL.portoJeBestellung);
+  const portoGebuendeltMin = n > 0 ? KORB_REGEL.portoJeBestellung : 0;
   const kennzahlen: KorbKennzahlen = {
     positionen: n,
     stueck: positionen.reduce((s, p) => s + p.qty, 0),
     summe,
-    ohneEk: positionen.filter((p) => p.ek === null || p.ek <= 0).length,
+    geschaetzt: positionen.filter((p) => p.ekGeschaetzt).length,
+    ohneEk: positionen.filter((p) => !p.ekGeschaetzt && (p.ek === null || p.ek <= 0)).length,
+    verkaeuferAngenommen,
     portoEinzeln,
     portoGebuendelt,
+    portoGebuendeltMin,
     portoErsparnis: r2(portoEinzeln - portoGebuendelt),
+    portoErsparnisMax: r2(portoEinzeln - portoGebuendeltMin),
   };
   return { positionen, kennzahlen, entscheidung: entscheide(positionen, kennzahlen) };
 }
@@ -126,9 +158,13 @@ export function entscheide(positionen: KorbPosition[], k: Pick<KorbKennzahlen, "
   return { bestellen: false, grund: `erst ab ${KORB_REGEL.minPositionen} Positionen oder ${KORB_REGEL.minSumme} € (jetzt ${k.positionen} ${k.positionen === 1 ? "Position" : "Positionen"}, ${eurText(k.summe)})` };
 }
 
-/** Textliste für Cardmarket (Wants → Liste einfügen): eine Zeile je Position „<Menge> <Kartenname> (<Setcode>)“. */
-export function korbTextliste(positionen: Pick<KorbPosition, "qty" | "name" | "setCode">[]): string {
-  return positionen.map((p) => `${p.qty} ${p.name}${p.setCode ? ` (${p.setCode})` : ""}`).join("\n");
+/**
+ * Textliste für Cardmarket (Wants → Liste einfügen): eine Zeile je Position „<Karten> <Kartenname> (<Setcode>)“. Die Kartenzahl ist Menge × Pack
+ * (3 Stück eines 3x-Packs = 9 Einzelkarten), der Name ohne „3x“-Vorsatz, „Yu-Gi-Oh!“, Setcode, Seltenheit und Zustand, der Setcode genau einmal und ohne
+ * Sprachkürzel (Cardmarket findet „TOCH-029“, nicht „TOCH-DE029“, siehe docs/enterich-cards/CARDMARKET_DIREKTLINKS.md).
+ */
+export function korbTextliste(positionen: Pick<KorbPosition, "qty" | "name" | "setCode" | "pack">[]): string {
+  return positionen.map((p) => `${p.qty * (p.pack ?? 1)} ${p.name}${p.setCode ? ` (${cardmarketCode(p.setCode)})` : ""}`).join("\n");
 }
 
 /** Kurzfassung für den Morgenbericht; nur wenn „Korb bestellen“ gilt. */

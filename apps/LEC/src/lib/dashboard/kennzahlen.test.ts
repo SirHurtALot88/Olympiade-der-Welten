@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { capitalByGroup, daysToFirstSale, outOfStock, priceEffects, saleVsMarket } from "./kennzahlen";
+import { capitalByGroup, daysToFirstSale, lagerKapital, outOfStock, priceEffects, saleVsMarket } from "./kennzahlen";
 
 const d = (s: string) => new Date(`${s}T12:00:00Z`);
 
@@ -22,6 +22,38 @@ describe("saleVsMarket", () => {
     expect(r.matched).toBe(0);
     expect(r.total).toBe(2);
     expect(r.avgDiffPct).toBeNull();
+  });
+});
+
+describe("saleVsMarket mit Packung und Zustand (F5)", () => {
+  it("vergleicht den Stückpreis eines 3er-Packs mit dem Marktwert je Karte", () => {
+    // Pack 4,99 € für 3 Karten = 1,66 €/Karte gegen Markt 0,50 € je Karte (Marktwert-Referenz 1,50 € fürs Pack)
+    const h = [{ at: d("2026-11-01"), priceAvg7: 0.5, priceTrend: 0.5 }];
+    const r = saleVsMarket([{ soldAt: d("2026-11-03"), qty: 1, unitPrice: 4.99 }], h, 14, { packQty: 3 });
+    expect(r.rows[0].market).toBeCloseTo(1.5);
+    expect(r.rows[0].diffPct).toBeCloseTo(232.7, 0);
+  });
+  it("rechnet den Marktwert mit dem Zustandsfaktor herunter", () => {
+    const h = [{ at: d("2026-11-01"), priceAvg7: 10, priceTrend: 10 }];
+    const r = saleVsMarket([{ soldAt: d("2026-11-03"), qty: 1, unitPrice: 8.5 }], h, 14, { conditionFactor: 0.85 });
+    expect(r.rows[0].market).toBeCloseTo(8.5);
+    expect(r.rows[0].diffPct).toBeCloseTo(0);
+  });
+});
+
+describe("lagerKapital", () => {
+  it("Summe = gelistet + nicht gelistet, davon Marktwert-Schätzung", () => {
+    const k = lagerKapital([
+      { active: true, stock: 2, ek: 5, currentEk: null, listingVk: 9 },
+      { active: true, stock: 3, ek: 0, currentEk: null, listingVk: null, market: { value: 2 } },
+      { active: true, stock: 4, ek: 0, currentEk: null, listingVk: 5 },
+      { active: false, stock: 9, ek: 9, currentEk: null, listingVk: 9 },
+    ]);
+    expect(k.gelistet).toBe(10);
+    expect(k.nichtGelistet).toBe(6);
+    expect(k.total).toBe(16);
+    expect(k.davonMarktwert).toBe(6);
+    expect(k.ohneWertStueck).toBe(4);
   });
 });
 

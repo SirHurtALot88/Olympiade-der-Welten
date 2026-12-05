@@ -2,15 +2,17 @@
  * Namens-Normalisierer fuer den Billbee<->eBay-Abgleich (KONZEPT.md Abschnitt 5.2/5.3).
  *
  * - trim, Mehrfach-Leerzeichen zusammenfassen, Gross/Klein vereinheitlichen.
- * - Mengen-Praefix "3x"/"2x " am Anfang wird separat als Pack-Menge erfasst,
- *   nicht Teil des Match-Keys (Billbee und eBay schreiben den Praefix nicht
- *   immer identisch, z. B. "3x " vs. "3 x " vs. fehlend).
+ * - Mengen-Praefix "3x"/"2x " am Anfang wird als Pack-Menge erfasst. Ein Pack
+ *   (Menge > 1) und die Einzelkarte sind VERSCHIEDENE Artikel mit eigenem
+ *   Bestand, EK und VK (Chris, 02.12.2026: Harpyien Kanalisiererin, 3,19 €
+ *   Einzel gegen 14,99 € Pack): der Match-Key traegt die Menge einheitlich als
+ *   "3x " (Billbee schreibt "3x ", "3 x " oder "3X"), die Einzelkarte hat keinen Praefix.
  */
 
 const PACK_PREFIX_PATTERN = /^(\d+)\s*[xX]\s*/;
 
 export interface NormalizedName {
-  /** Match-Key: klein geschrieben, ohne Pack-Praefix, Whitespace vereinheitlicht. */
+  /** Match-Key: klein geschrieben, Whitespace vereinheitlicht, bei einem Pack mit Praefix "3x " (die Einzelkarte hat keinen). */
   normalized: string;
   /** Menge aus einem "3x"/"2x"-Praefix, sonst 1. */
   packQty: number;
@@ -30,11 +32,12 @@ export function normalizeArticleName(raw: string): NormalizedName {
   const withoutPackPrefix = packMatch ? trimmed.slice(packMatch[0].length) : trimmed;
   const displayName = collapseWhitespace(withoutPackPrefix);
 
-  const normalized = displayName.toLowerCase();
+  const qty = Number.isFinite(packQty) && packQty > 0 ? packQty : 1;
+  const normalized = qty > 1 ? `${qty}x ${displayName.toLowerCase()}` : displayName.toLowerCase();
 
   return {
     normalized,
-    packQty: Number.isFinite(packQty) && packQty > 0 ? packQty : 1,
+    packQty: qty,
     displayName,
   };
 }

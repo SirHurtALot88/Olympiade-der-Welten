@@ -1,5 +1,4 @@
 import type { PrismaClient } from "@prisma/client";
-import { loadAliasMap } from "../pipeline/aliases";
 import { buildImportPlan } from "../pipeline/importPlan";
 import { persistImportPlan } from "../pipeline/persist";
 import { deactivateMissing, persistMasters } from "./masters";
@@ -13,11 +12,11 @@ import { BillbeeClient, type BillbeeConfig } from "./client";
 import { loadBillbeeConfig } from "./credentials";
 import { rarityFromTitle } from "../market/rarity";
 import { isPokemonArticleName } from "../parsing/cardFilter";
-import { LOOKBACK_DAYS, extractOrderMeta, makeCanonicalizer, summarizeRecentOrders, type OrderCheck, dedupeOrders, diagnoseOrders, recentOrderDays, extractSales, mapOrders, mapProduct, type MasterProduct, type OrderDiagnostics } from "./map";
+import { LOOKBACK_DAYS, cancelledOrderRefs, extractOrderMeta, makeCanonicalizer, summarizeRecentOrders, type OrderCheck, dedupeOrders, diagnoseOrders, recentOrderDays, extractSales, mapOrders, mapProduct, type MasterProduct, type OrderDiagnostics } from "./map";
 
 /**
  * Zieht Artikelstamm (Bestand, VK, EK) und Bestellungen der gesamten Historie aus der Billbee-API
- * und schreibt sie ueber dieselbe Pipeline wie der Datei-Import. Der Datei-Import bleibt als Rueckfall.
+ * und schreibt sie ueber die Pipeline (`pipeline/importPlan.ts`, `pipeline/persist.ts`). Es gibt keinen Datei-Import mehr (Seite /import am 05.12.2026 entfernt).
  *
  * Ersetzt werden alle Fenster 30/90/365/Gesamt -- alles kommt aus denselben Bestellungen.
  */
@@ -121,14 +120,13 @@ export async function syncBillbee(prisma: PrismaClient, opts: BillbeeSyncOptions
 
   // 3. Plan + Schreiben ueber die bestehende Pipeline
   const costSettings = await loadActiveCostSettings(prisma);
-  const aliases = await loadAliasMap(prisma);
   // Einzelverkaeufe (Datum, Menge, Preis): Grundlage der Fenster-Gebuehr UND (unten) der gespeicherten Verkaeufe.
   const excludeStates = opts.excludeStates ?? excludeStatesFromEnv();
   const rawSales = extractSales(orders, { excludeStates, canonical });
   // Gebuehr der Fenster aus denselben Verkaeufen und mit derselben Rechnung wie die Bestellseiten (Festbetrag je Bestellung, Aktion nach Datum,
   // Anzeigen: Satz je Angebot, sonst der globale Satz); Kern in pricing/ebayFees.ts.
   const windowFees = await feesPerWindow(prisma, results, rawSales, costSettings);
-  const plan = buildImportPlan(results, null, costSettings, { aliases, windowFees });
+  const plan = buildImportPlan(results, costSettings, { windowFees });
   progress(78, "Verkaufszahlen speichern …");
   await persistImportPlan(prisma, plan);
   progress(86, "Artikel und Bestand speichern …");
@@ -145,7 +143,7 @@ export async function syncBillbee(prisma: PrismaClient, opts: BillbeeSyncOptions
   // Bestellungen fuer die Bestellseiten (letzte 400 Tage). Beim vollen Abruf gilt alles als schon gemeldet.
   // Der allererste Lauf legt den Altbestand an: der gilt als gemeldet. Danach bleibt eine neu entdeckte Bestellung ungemeldet, damit sie aufs Handy kommt.
   const firstOrderImport = (await prisma.shopOrder.count()) === 0;
-  await persistShopOrders(prisma, resolved, { markNotified: firstOrderImport, now, meta: extractOrderMeta(orders) });
+  await persistShopOrders(prisma, resolved, { markNotified: firstOrderImport, now, meta: extractOrderMeta(orders), cancelledRefs: cancelledOrderRefs(orders, excludeStates) });
   // Einkaeufe aus Bestandszuwaechsen erkennen (nach dem Neuaufbau der Verkaeufe, damit zwischenzeitlich verkaufte Stueck mitzaehlen).
   const purchasesDetected = await recordPurchases(prisma, artikelPersist.stockIncreases, artikelPersist.previousApiRunAt, now);
 

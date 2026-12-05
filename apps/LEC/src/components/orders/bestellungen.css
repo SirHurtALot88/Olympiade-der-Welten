@@ -203,3 +203,12 @@ a.bst-btn { display: inline-block; text-decoration: none; }
 .bst-sortbtn { background: transparent; border: 0; padding: 0; font: inherit; font-size: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer; white-space: nowrap; }
 .bst-sortbtn:hover { color: var(--accent-ink); }
 .tax-table th.num { text-align: right; }
+
+/* Ältere Monate: je Monat eine Summenzeile statt "Ältere laden" (31 Tage einzeln, davor Monatssummen). */
+.bst-months { display: grid; gap: 2px; }
+.bst-monthrow { display: grid; grid-template-columns: 1fr 0.8fr 1fr 1.2fr 1fr; gap: 8px; align-items: center; padding: 8px 4px; color: inherit; text-decoration: none; border-top: 1px solid var(--line, var(--border)); font-variant-numeric: tabular-nums; }
+.bst-monthrow .r { text-align: right; }
+.bst-monthrow .neg { color: var(--crit); }
+.bst-monthrow small { color: var(--muted); }
+a.bst-monthrow:hover, a.bst-monthrow:focus-visible { background: var(--panel2); outline: none; }
+.bst-monthhead { border-top: 0; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; }

@@ -5,7 +5,7 @@ import type { CostSettingsValues } from "@/lib/pricing/costSettings";
 import { DB_MARGIN_MIN, DB_MARGIN_OPT, totalFixedYearly, type PriceStatus, type ShopVolume } from "@/lib/pricing/costEngine";
 import { PREVIEW_EXAMPLES, buildCostPreview, buildNettoSicht, deriveCostFacts, type CostPreview } from "@/lib/pricing/costPreview";
 import { formatEuroCents } from "@/lib/format";
-import { STATUS_PILL } from "@/components/dashboard/SortimentTable";
+import { STATUS_PILL } from "@/components/sortiment/preisAnzeige";
 import { AppShell } from "@/components/shell/AppShell";
 import { ImportHistoryCard, type ImportBatchRow } from "./ImportHistoryCard";
 import { ImageSyncCard } from "./ImageSyncCard";

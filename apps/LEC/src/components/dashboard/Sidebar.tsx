@@ -16,10 +16,6 @@ type NavKey =
   | "sortiment"
   | "bestellungen"
   | "einkauf"
-  | "topflop"
-  | "marktpreise"
-  | "empfehlungen"
-  | "import"
   | "einstellungen";
 
 // Nur zwei Seiten: Dashboard (das Wichtigste) und Sortiment (alle Details). Die uebrigen Seiten bleiben
@@ -50,10 +46,6 @@ function navKeyForPath(pathname: string): NavKey {
   if (pathname.startsWith("/sortiment")) return "sortiment";
   if (pathname.startsWith("/bestellungen")) return "bestellungen";
   if (pathname.startsWith("/einkauf")) return "einkauf";
-  if (pathname.startsWith("/top-flop")) return "topflop";
-  if (pathname.startsWith("/marktpreise")) return "marktpreise";
-  if (pathname.startsWith("/empfehlungen")) return "empfehlungen";
-  if (pathname.startsWith("/import")) return "import";
   if (pathname.startsWith("/einstellungen")) return "einstellungen";
   return "dashboard";
 }

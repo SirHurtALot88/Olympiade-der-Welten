@@ -153,7 +153,6 @@ describe("Sortiment-Zeile: eBay-Live-VK und Cardmarket-Marktwert kommen an", () 
     expect(row.listingVk).toBe(8);
     expect(row.listingVkSource).toBe("ebay");
     expect(row.listingVkAt).toBe("2026-10-13T12:00:00.000Z");
-    expect(row.priceTrend).toBeCloseTo(2);
     expect(row.market).toMatchObject({ value: 2, quality: "eindeutig", how: "seltenheit", status: "im_korridor", rated: true });
     expect(row.market?.targetMin).toBeCloseTo(7.0602, 2);
     expect(row.market?.targetOpt).toBeCloseTo(8.3748, 2);
@@ -198,7 +197,6 @@ describe("Sortiment-Zeile: eBay-Live-VK und Cardmarket-Marktwert kommen an", () 
     const { aggregates, costSettings } = await loadArticleAggregates(db.prisma);
     const row = buildSortimentRow(aggregates.find((x) => x.articleId === lone.id)!, "beobachten", costSettings, null);
     expect(row.market).toBeNull();
-    expect(row.priceTrend).toBeNull();
     expect(row.listingVkSource).toBe("billbee");
   });
 });

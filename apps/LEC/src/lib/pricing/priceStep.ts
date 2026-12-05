@@ -23,7 +23,7 @@ export interface PriceStepInput {
   price: number;
   /** Empfohlener VK (dynamischer VK, sonst Mitte der Zielspanne); null = keine Empfehlung. */
   recommended: number | null;
-  /** Ladenhüter laut Lebenszyklus: Preis nicht ändern, weder hoch noch runter (eBay: 30 Tage nach jeder Preisänderung keine Rabattaktion; Abverkauf über eine Aktion). */
+  /** Ladenhüter (laut Lebenszyklus oder der einen Definition): nur ANHEBEN ist gesperrt (eBay: 30 Tage nach einer Preisänderung keine Rabattaktion). Senken bleibt erlaubt. */
   ladenhueter?: boolean;
   /** Verkaufstempo (Stück je Monat) und Reichweite des Bestands (Monate) für die Renner-Regel. */
   paceMonth?: number | null;
@@ -67,7 +67,6 @@ export function priceStep(i: PriceStepInput): PriceStepResult {
     return { action: "+1", newPrice: stepUp(i.price), reason: `Empfehlung ${eur(i.recommended)}, ${eur(gap)} über deinem Preis${renner ? "; Renner (Tempo hoch, Bestand knapp)" : ""}.` };
   }
   if (gap <= -STEP_RULES.minGap) {
-    if (i.ladenhueter) return keep(`Empfehlung ${eur(i.recommended)}, aber Ladenhüter: Preis nicht senken, sondern Aktion im Februar (eBay: 30 Tage nach einer Preisänderung keine Rabattaktion).`);
     const down = stepDown(i.price);
     if (down < PRICE_FLOOR - 0.001) return keep(`Empfehlung ${eur(i.recommended)}, aber der Preis liegt schon am Mindestpreis ${eur(PRICE_FLOOR)}.`);
     return { action: "-1", newPrice: down, reason: `Empfehlung ${eur(i.recommended)}, ${eur(-gap)} unter deinem Preis.` };

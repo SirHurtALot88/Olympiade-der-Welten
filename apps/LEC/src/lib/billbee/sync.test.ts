@@ -139,4 +139,23 @@ describe("syncBillbee", () => {
     expect(productCalls).toBe(2);
     expect((await db.prisma.article.findFirst({ where: { nameRaw: A } }))!.stock).toBe(0);
   });
+
+  it("entfernt beim vollen Abruf auch spaet stornierte Bestellungen und speichert den Status der uebrigen (R3)", async () => {
+    // N2 wurde frueher gemeldet und ist inzwischen in Billbee storniert (Status 8)
+    await db.prisma.shopOrder.create({ data: { ref: "N2", placedAt: new Date("2026-10-01T10:00:00Z"), items: { create: [{ title: A, qty: 1, unitPrice: 5 }] } } });
+    const fetchFn = (async (url: URL) => {
+      const p = new URL(String(url)).pathname;
+      if (p.endsWith("/products")) return json({ Paging: { TotalPages: 1 }, Data: [{ Id: 1, SKU: "A", Title: A, Price: 6.99, CostPrice: 2.5, StockCurrent: 4 }] });
+      return json({
+        Paging: { TotalPages: 1 },
+        Data: [
+          { CreatedAt: "2026-10-05T10:00:00Z", State: 4, OrderNumber: "N1", OrderItems: [{ Quantity: 1, TotalPrice: 5, Product: { Title: A, SKU: "A" } }] },
+          { CreatedAt: "2026-10-01T10:00:00Z", State: 8, OrderNumber: "N2", OrderItems: [{ Quantity: 1, TotalPrice: 5, Product: { Title: A, SKU: "A" } }] },
+        ],
+      });
+    }) as unknown as typeof fetch;
+    await syncBillbee(db.prisma, { config: CONFIG, now: NOW, minGapMs: 0, sleep: async () => {}, fetchFn });
+    expect(await db.prisma.shopOrder.count({ where: { ref: "N2" } })).toBe(0);
+    expect(await db.prisma.shopOrder.findUnique({ where: { ref: "N1" } })).toMatchObject({ state: 4, excluded: false });
+  });
 });

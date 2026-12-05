@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { korbTextliste, type Korb, type KorbPosition } from "@/lib/reorder/basket";
+import type { EinkaufBudget } from "@/lib/orders/plan";
 
 const eur = (n: number) => `${n.toFixed(2).replace(".", ",")} €`;
 
@@ -18,11 +19,13 @@ const VALUE: Record<SortKey, (p: KorbPosition) => string | number> = {
 };
 
 /** Einkaufskorb: Kennzahlen, Entscheidung „Korb bestellen“, sortierbare Positionsliste, Liste kopieren, „bestellt“. */
-export function EinkaufskorbPage({ korb }: { korb: Korb }) {
+export function EinkaufskorbPage({ korb, budget }: { korb: Korb; budget: EinkaufBudget | null }) {
   const router = useRouter();
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "summe", dir: "desc" });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  // Abgewählte Positionen (alle sind vorgewählt): „Liste kopieren“ und „Bestellt“ gelten nur für die gewählten, weil Cardmarket oft nur einen Teil auf einmal bestellt wird.
+  const [aus, setAus] = useState<Set<string>>(new Set());
   const k = korb.kennzahlen;
 
   const rows = useMemo(() => {
@@ -35,6 +38,11 @@ export function EinkaufskorbPage({ korb }: { korb: Korb }) {
     });
   }, [korb.positionen, sort]);
 
+  const gewaehlt = rows.filter((p) => !aus.has(p.id));
+  const gewaehltSumme = gewaehlt.reduce((a, p) => a + p.summe, 0);
+  const drueber = budget !== null && gewaehltSumme > Math.max(0, budget.frei);
+  const toggle = (id: string) => setAus((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+
   const th = (key: SortKey, label: string, num = false) => (
     <th className={num ? "num" : undefined} aria-sort={sort.key === key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
       <button type="button" className="bst-sortbtn" onClick={() => setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: key === "name" || key === "setCode" || key === "grund" ? "asc" : "desc" }))}>
@@ -46,8 +54,8 @@ export function EinkaufskorbPage({ korb }: { korb: Korb }) {
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(korbTextliste(rows));
-      setMsg(`${rows.length} ${rows.length === 1 ? "Zeile" : "Zeilen"} kopiert.`);
+      await navigator.clipboard.writeText(korbTextliste(gewaehlt));
+      setMsg(`${gewaehlt.length} ${gewaehlt.length === 1 ? "Zeile" : "Zeilen"} kopiert.`);
     } catch {
       setMsg("Kopieren hat nicht geklappt. Bitte die Liste von Hand markieren.");
     }
@@ -87,22 +95,35 @@ export function EinkaufskorbPage({ korb }: { korb: Korb }) {
           </div>
           <div>
             <span>Summe zum letzten EK</span>
-            <b>{eur(k.summe)}</b>
+            <b>{k.geschaetzt > 0 ? "ca. " : ""}{eur(k.summe)}</b>
           </div>
           <div>
             <span>Porto einzeln / gebündelt</span>
-            <b>
-              {eur(k.portoEinzeln)} / {eur(k.portoGebuendelt)}
+            <b title={`Annahme: ${k.verkaeuferAngenommen} ${k.verkaeuferAngenommen === 1 ? "Verkäufer" : "Verkäufer"} (Summe ÷ Ø-Beleg 10,71 €), Porto je Verkäufer 1,15 €. Im besten Fall bei einem Verkäufer: ${eur(k.portoGebuendeltMin)}.`}>
+              {eur(k.portoEinzeln)} / ca. {eur(k.portoGebuendelt)}
             </b>
           </div>
         </div>
+        {budget && (
+          <div className="bst-row" style={{ marginTop: 10 }}>
+            <span className={`bst-pill ${drueber ? "crit" : budget.tone}`} title={`Einkauf ${budget.fromSheet ? "laut deiner Tabelle (EK Cardmarket)" : "laut LEC (erkannte Bestandszugänge)"} ${eur(budget.spent)} gegen geplanten Wareneinkauf bis heute ${eur(budget.budget)}.`}>
+              Einkauf {budget.frei >= 0 ? `${eur(budget.frei)} frei` : `${eur(-budget.frei)} drüber`} diesen Monat
+            </span>
+            {drueber && <span className="bst-sub">Der gewählte Korb ({eur(gewaehltSumme)}) übersteigt das freie Budget.</span>}
+          </div>
+        )}
+        {k.geschaetzt > 0 && (
+          <p className="bst-sub" style={{ marginTop: 8 }}>
+            {k.geschaetzt} {k.geschaetzt === 1 ? "Position hat" : "Positionen haben"} keinen EK; die Summe rechnet dort mit dem Marktwert („ca.“).
+          </p>
+        )}
         {k.ohneEk > 0 && (
           <p className="bst-sub" style={{ marginTop: 8 }}>
             {k.ohneEk} {k.ohneEk === 1 ? "Position hat" : "Positionen haben"} keinen bekannten Einkaufspreis und {k.ohneEk === 1 ? "zählt" : "zählen"} in der Summe 0 €.
           </p>
         )}
         <p className="bst-sub" style={{ marginTop: 8 }}>
-          Porto geschätzt mit 1,15 € je Bestellung: gebündelt sparst du etwa {eur(k.portoErsparnis)} gegenüber Einzelbestellungen.
+          Cardmarket versendet je Verkäufer. Angenommen {k.verkaeuferAngenommen} {k.verkaeuferAngenommen === 1 ? "Verkäufer" : "Verkäufer"} zu je 1,15 €: du sparst etwa {eur(k.portoErsparnis)}, höchstens {eur(k.portoErsparnisMax)} (alles bei einem Verkäufer) gegenüber Einzelbestellungen.
         </p>
       </div>
 
@@ -111,19 +132,19 @@ export function EinkaufskorbPage({ korb }: { korb: Korb }) {
       ) : (
         <div className="bst-card">
           <div className="bst-row" style={{ marginBottom: 8 }}>
-            <button type="button" className="bst-btn pri" onClick={() => void copy()}>
-              Liste kopieren
+            <button type="button" className="bst-btn pri" disabled={gewaehlt.length === 0} onClick={() => void copy()}>
+              Liste kopieren ({gewaehlt.length})
             </button>
             <button
               type="button"
               className="bst-btn"
-              disabled={busy}
-              title="Setzt für alle Positionen „gerade nachbestellt“ mit der Menge. Der Hinweis „Nachbestellen“ ist dann aus, bis der Bestand steigt."
+              disabled={busy || gewaehlt.length === 0}
+              title="Setzt für die gewählten Positionen „gerade nachbestellt“ mit der Menge. Der Hinweis „Nachbestellen“ ist dann aus, bis der Bestand steigt."
               onClick={() => {
-                if (window.confirm(`Alle ${rows.length} Positionen als bestellt markieren?`)) void post("/api/einkauf-bestellt", { positionen: rows.map((p) => ({ id: p.id, qty: p.qty })) });
+                if (window.confirm(`${gewaehlt.length === rows.length ? "Alle " : ""}${gewaehlt.length} Positionen als bestellt markieren?`)) void post("/api/einkauf-bestellt", { positionen: gewaehlt.map((p) => ({ id: p.id, qty: p.qty })) });
               }}
             >
-              Bestellt
+              Bestellt ({gewaehlt.length})
             </button>
             {msg && <span className="bst-sub">{msg}</span>}
           </div>
@@ -134,6 +155,7 @@ export function EinkaufskorbPage({ korb }: { korb: Korb }) {
             <table className="tax-table">
               <thead>
                 <tr>
+                  <th aria-label="Mitbestellen" />
                   {th("name", "Karte")}
                   {th("setCode", "Setcode")}
                   {th("qty", "Menge", true)}
@@ -147,14 +169,17 @@ export function EinkaufskorbPage({ korb }: { korb: Korb }) {
               </thead>
               <tbody>
                 {rows.map((p) => (
-                  <tr key={p.id}>
+                  <tr key={p.id} style={aus.has(p.id) ? { opacity: 0.5 } : undefined}>
+                    <td>
+                      <input type="checkbox" checked={!aus.has(p.id)} onChange={() => toggle(p.id)} aria-label={`${p.name} mitbestellen`} />
+                    </td>
                     <td>
                       <a href={`/sortiment?artikel=${encodeURIComponent(p.id)}`}>{p.name}</a>
                     </td>
                     <td>{p.setCode ?? "–"}</td>
                     <td className="num">{p.qty}</td>
-                    <td className="num">{p.ek !== null ? eur(p.ek) : "–"}</td>
-                    <td className="num">{p.ek !== null ? eur(p.summe) : "–"}</td>
+                    <td className="num">{p.ek !== null ? eur(p.ek) : p.ekGeschaetzt ? `ca. ${eur(p.ekSchaetzung!)}` : "–"}</td>
+                    <td className="num">{p.ek !== null ? eur(p.summe) : p.ekGeschaetzt ? `ca. ${eur(p.summe)}` : "–"}</td>
                     <td>
                       {p.grundText}
                       {p.renner && p.stock <= 0 && p.leerSeitTagen !== null ? ` · Renner, seit ${p.leerSeitTagen} ${p.leerSeitTagen === 1 ? "Tag" : "Tagen"} leer` : p.renner ? " · Renner" : ""}

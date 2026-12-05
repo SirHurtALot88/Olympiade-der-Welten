@@ -14,6 +14,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   }
   const res = await prisma.article.updateMany({ where: { id }, data: { delistMarkedAt: body.marked ? new Date() : null } });
   if (res.count === 0) return NextResponse.json({ error: "Artikel nicht gefunden" }, { status: 404 });
-  for (const p of ["/", "/sortiment", "/empfehlungen"]) revalidatePath(p);
+  for (const p of ["/", "/sortiment"]) revalidatePath(p);
   return NextResponse.json({ ok: true, marked: body.marked });
 }

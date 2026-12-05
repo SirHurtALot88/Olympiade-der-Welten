@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { buildImportPlan } from "./importPlan";
-import type { BillbeeImportResult, BillbeeRow } from "../importers/billbee";
+import type { BillbeeImportResult, BillbeeRow } from "./rows";
 import { mapOrders } from "../billbee/map";
 import { normalizeArticleName } from "../parsing/name";
 import { extractSetCode } from "../parsing/setCode";
@@ -33,8 +33,8 @@ const fill = (n: number): BillbeeRow => {
   const { normalized, packQty } = normalizeArticleName(FILL);
   return { sku: null, nameRaw: FILL, nameNormalized: normalized, packQty, setCode: extractSetCode(FILL), isCard: true, qty: n, revenue: n * 4, ek: n, marge: n * 3 };
 };
-const plan = (rows: BillbeeRow[], extra: Parameters<typeof buildImportPlan>[3] = {}) =>
-  buildImportPlan(fenster([...rows, fill(1000 - rows.reduce((a, r) => a + r.qty, 0))]), null, DEFAULT_COST_SETTINGS, { windowFees: feeFor(rows), ...extra }).saleWindows.find((s) => s.nameNormalized === KEY)!;
+const plan = (rows: BillbeeRow[], extra: Parameters<typeof buildImportPlan>[2] = {}) =>
+  buildImportPlan(fenster([...rows, fill(1000 - rows.reduce((a, r) => a + r.qty, 0))]), DEFAULT_COST_SETTINGS, { windowFees: feeFor(rows), ...extra }).saleWindows.find((s) => s.nameNormalized === KEY)!;
 
 describe("Fenster ueber den Jahreswechsel: Steuer-Regel je Verkauf", () => {
   // 6 Stueck Dezember 2026 (ohne USt) und 4 Stueck Januar 2027 (mit USt), 10 EUR je Stueck, EK 4 je Stueck

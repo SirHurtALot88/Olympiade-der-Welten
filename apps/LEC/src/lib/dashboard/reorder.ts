@@ -4,6 +4,7 @@
  * Faellig (Chris, 12./13.11.):
  *  - Bestand auf/unter dem Mindestbestand aus Billbee -> immer faellig (bewusst gesetzt),
  *  - sonst rechnerisch: Artikel hat im letzten Jahr verkauft UND ist ausverkauft oder reicht nur noch <= 1,5 Monate.
+ * Nie bei Gewinn <= 0 je Stueck (heutiger Preis, heutiger EK): dort sagt das Urteil im Drawer "Nein", die Aufgabe darf nicht anders sagen.
  * Lohnt sich (nur fuer die rechnerische Faelligkeit): mindestens 2 Verkaeufe im Jahr, ODER ein Verkauf, der je Stueck
  * mindestens 3 € Deckungsbeitrag bringt. Kleine Artikel muessen sich also mehrfach verkaufen, teure mit gutem Gewinn
  * reichen auch einzeln. Nie verkaufte Artikel werden nicht vorgeschlagen (oft frisch eingestellt oder noch falsch bepreist).
@@ -73,6 +74,11 @@ export function assessReorder(i: ReorderInput): ReorderResult {
   if (snoozed) return { ...none, snoozedUntil };
   // Gerade nachbestellt: nichts mehr vorschlagen, bis der Bestand steigt.
   if (i.reordered) return none;
+
+  // Nachkauf nur bei Gewinn (F6): dieselbe Bedingung wie `reorderVerdict` ("Bei heutigem Preis bleibt nichts uebrig"). Unbekannter Gewinn (null) sperrt nicht.
+  if (i.unitProfit !== null && i.unitProfit <= 0) {
+    return { ...none, skipReason: `Nicht zum Nachbestellen vorgeschlagen: bei heutigem Preis bleibt nichts übrig (${i.unitProfit.toFixed(2).replace(".", ",")} € je Stück nach Gebühr, Porto und Einkauf).` };
+  }
 
   if (belowMin) return { due: true, reason: "mindestbestand", qty: qtyFor(i.stock), snoozedUntil: null, reorderedAt: none.reorderedAt, reorderedQty: none.reorderedQty, skipReason: null };
 

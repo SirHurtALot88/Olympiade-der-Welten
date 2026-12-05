@@ -78,11 +78,19 @@ describe("classifyArticle", () => {
   });
 
   // --- FIX 3 Regressionstest -----------------------------------------------
-  it("REGRESSION FIX 3: Bestand > 0 ohne JEDE Verkaufshistorie ist Ladenhueter, nicht Beobachten", () => {
+  it("P6: nie verkauft zaehlt nur mit Listungsalter ab 365 Tagen; frisch gelistet bleibt Beobachten", () => {
+    expect(classifyArticle(input({ stock: 5, listedDays: 365 })).articleClass).toBe("ladenhueter");
+    expect(classifyArticle(input({ stock: 5, listedDays: 120 })).articleClass).toBe("beobachten");
+    expect(classifyArticle(input({ stock: 5, listedDays: null })).articleClass).toBe("beobachten");
+    // Mit Verkauf: letzter Verkauf vor 400 Tagen = Ladenhueter, vor 300 Tagen (ohne 365-Fenster-Menge nicht moeglich) nicht relevant.
+    expect(classifyArticle(input({ qtyAllTime: 4, lastSoldDays: 400 })).articleClass).toBe("ladenhueter");
+  });
+
+  it("REGRESSION FIX 3: Bestand > 0 ohne JEDE Verkaufshistorie ist Ladenhueter (seit 365 Tagen gelistet), nicht Beobachten", () => {
     // Ohne den Fix (qtyAllTime > 0 als einzige Bedingung) landet ein Artikel, der
     // sich noch nie verkauft hat (qtyAllTime === 0), aber Lagerbestand hat, in
     // "beobachten" -- genau das tote Kapital, das Chris sehen will, faellt raus.
-    const neverSoldWithStock = classifyArticle(input({ stock: 5, dbIIPercent: 0 }));
+    const neverSoldWithStock = classifyArticle(input({ stock: 5, dbIIPercent: 0, listedDays: 400 }));
     expect(neverSoldWithStock.articleClass).toBe("ladenhueter");
 
     // Gegenprobe: kein Bestand UND keine Historie -> bleibt "beobachten" (unveraendert).
@@ -93,7 +101,7 @@ describe("classifyArticle", () => {
   it("REGRESSION FIX 3: kollidiert nicht mit 'faellt_ab' (das braucht qty365d > 0)", () => {
     // qty365d >= 4 ist Voraussetzung fuer "faellt_ab" -- ein Ladenhueter (qty365d===0)
     // kann diesen Zweig nie erreichen, unabhaengig vom Bestand.
-    const result = classifyArticle(input({ stock: 20, qtyAllTime: 0, dbIIPercent: 0.3 }));
+    const result = classifyArticle(input({ stock: 20, qtyAllTime: 0, dbIIPercent: 0.3, listedDays: 400 }));
     expect(result.articleClass).toBe("ladenhueter");
   });
 });

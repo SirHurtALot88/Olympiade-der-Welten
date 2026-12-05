@@ -2,6 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 import { loadForecast } from "../forecast/store";
 import { budgetRows, buildModel, YEARS, type Year } from "../forecast/model";
 import { dayKey, startOfBerlinDay } from "./days";
+import { sheetPurchaseForMonth } from "./purchaseSheet";
 
 /**
  * Monat gegen Plan (Chris, 03.12.2026): der gespeicherte Forecast (bzw. das festgeschriebene Budget des Jahres) gibt Umsatz und
@@ -85,4 +86,26 @@ export function purchaseTone(spent: number, budgetToDate: number): "good" | "war
   if (budgetToDate <= 0) return spent > 0 ? "crit" : "good";
   const r = spent / budgetToDate;
   return r <= 0.9 ? "good" : r <= 1.1 ? "warn" : "crit";
+}
+
+export interface EinkaufBudget {
+  /** Einkauf des Monats (Tabelle „EK Cardmarket“, sonst die von LEC erkannten Zugänge) und das anteilige Plan-Budget bis heute. */
+  spent: number;
+  budget: number;
+  fromSheet: boolean;
+  tone: "good" | "warn" | "crit";
+  /** Budget − Einkauf; negativ = drüber. */
+  frei: number;
+}
+
+/** Ampel „Einkauf frei diesen Monat“ (zog von der Bestellliste in den Einkaufskorb); null ohne Plan. */
+export function einkaufBudget(spent: number, budgetToDate: number, fromSheet: boolean): EinkaufBudget {
+  return { spent, budget: budgetToDate, fromSheet, tone: purchaseTone(spent, budgetToDate), frei: budgetToDate - spent };
+}
+
+export async function loadEinkaufBudget(prisma: PrismaClient, now: Date = new Date()): Promise<EinkaufBudget | null> {
+  const plan = await loadMonthPlan(prisma, now).catch(() => null);
+  if (!plan) return null;
+  const [lec, sheet] = await Promise.all([purchasesThisMonth(prisma, now), sheetPurchaseForMonth(prisma, dayKey(now.toISOString()).slice(0, 7))]);
+  return einkaufBudget(sheet ?? lec, plan.purchase * plan.share, sheet !== null);
 }
