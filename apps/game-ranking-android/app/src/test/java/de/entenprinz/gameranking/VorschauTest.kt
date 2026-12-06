@@ -100,6 +100,12 @@ class VorschauTest {
     }
 
     @Test
+    fun hoheHalbeSeiteMitLinks() {
+        val v = zeichne(Art.HALB, 520, DatenQuelle.parse(json), datei = "halb-520.png")
+        assertEquals(android.view.View.VISIBLE, v.findViewById<android.view.View>(R.id.links).visibility)
+    }
+
+    @Test
     fun leerUndUneingerichtet() {
         val leer = DatenQuelle.parse("""{"releases":[],"deals":[],"stand":"2026-12-06T08:41:00Z","dealsStand":null,"wunsch":"keine-id"}""")
         zeichne(Art.HALB, 420, leer, datei = "leer.png")

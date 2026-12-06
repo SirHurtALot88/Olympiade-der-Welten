@@ -23,7 +23,7 @@ object WidgetBauer {
     /** Wie viele Releases und Deals passen in die Höhe (dp)? Ohne Angabe: 3 bzw. 6 wie im Mockup. */
     fun anzahl(art: Art, hoeheDp: Int?): Int {
         val (fest, paar, standard, max) = when (art) {
-            Art.HALB -> listOf(160, 86, 3, 5)
+            Art.HALB -> listOf(122, 86, 3, 5)
             Art.GANZ -> listOf(196, 100, 6, 8)
         }
         if (hoeheDp == null || hoeheDp <= 0) return standard
@@ -52,6 +52,8 @@ object WidgetBauer {
             return v
         }
         val n = anzahl(art, hoeheDp)
+        // Halbe Seite: Link-Zeile nur, wenn neben den Zeilen noch Platz ist; die Überschriften führen ohnehin zum Forecast.
+        val links = ganz || (hoeheDp != null && hoeheDp >= 122 + 44 + n * 86)
         v.setTextViewText(R.id.stand, if (daten == null) "lädt …" else (if (offline) "offline · " else "") + "Stand " + Text.uhrzeit(daten.stand))
         v.setOnClickPendingIntent(R.id.stand, aktualisieren(c, art, widgetId))
         v.setOnClickPendingIntent(R.id.kopf, ranking(c, zugang.rankingUrl, code(art, widgetId, 900)))
@@ -62,6 +64,8 @@ object WidgetBauer {
         v.setOnClickPendingIntent(R.id.link_forecast, ranking(c, zugang.tabUrl("forecast"), code(art, widgetId, 902)))
         v.setOnClickPendingIntent(R.id.link_empf, ranking(c, zugang.tabUrl("empf"), code(art, widgetId, 903)))
         v.setOnClickPendingIntent(R.id.titel_rel, ranking(c, zugang.tabUrl("forecast"), code(art, widgetId, 904)))
+        v.setOnClickPendingIntent(R.id.titel_deals_zeile, ranking(c, zugang.tabUrl("forecast"), code(art, widgetId, 905)))
+        v.setViewVisibility(R.id.links, if (links) View.VISIBLE else View.GONE)
 
         v.removeAllViews(R.id.liste_rel)
         v.removeAllViews(R.id.liste_deals)

@@ -67,7 +67,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:text="NÄCHSTE RELEASES · WISHLIST" />
+        android:text="NÄCHSTE RELEASES · WISHLIST  ›" />
     <LinearLayout
         android:id="@+id/liste_rel"
         android:layout_width="match_parent"
@@ -94,7 +94,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="KEY-DEALS · WISHLIST" />
+            android:text="KEY-DEALS · WISHLIST  ›" />
         <TextView
             android:id="@+id/quelle"
             android:layout_width="wrap_content"
@@ -147,8 +147,8 @@
             android:fontFamily="sans-serif-medium"
             android:gravity="center"
             android:paddingTop="9dp"
-            android:paddingBottom="9dp"
-            android:singleLine="true"
+            android:paddingBottom="8dp"
+            android:maxLines="1"
             android:text="Ranking öffnen"
             android:textColor="@color/grund"
             android:textSize="13sp"
