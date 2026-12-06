@@ -53,11 +53,11 @@ object WidgetBauer {
         val n = anzahl(art, hoeheDp)
         v.setTextViewText(R.id.stand, if (daten == null) "lädt …" else (if (offline) "offline · " else "") + "Stand " + Text.uhrzeit(daten.stand))
         v.setOnClickPendingIntent(R.id.stand, aktualisieren(c, art, widgetId))
-        v.setOnClickPendingIntent(R.id.kopf, link(c, zugang.rankingUrl, code(art, widgetId, 900)))
+        v.setOnClickPendingIntent(R.id.kopf, ranking(c, zugang.rankingUrl, code(art, widgetId, 900)))
         v.setViewVisibility(R.id.trenner, if (ganz) View.VISIBLE else View.GONE)
         v.setViewVisibility(R.id.quelle, if (ganz) View.VISIBLE else View.GONE)
         v.setViewVisibility(R.id.knopf, if (ganz) View.VISIBLE else View.GONE)
-        if (ganz) v.setOnClickPendingIntent(R.id.knopf, link(c, zugang.rankingUrl, code(art, widgetId, 901)))
+        if (ganz) v.setOnClickPendingIntent(R.id.knopf, ranking(c, zugang.rankingUrl, code(art, widgetId, 901)))
 
         v.removeAllViews(R.id.liste_rel)
         v.removeAllViews(R.id.liste_deals)
@@ -133,6 +133,9 @@ object WidgetBauer {
 
     fun link(c: Context, url: String, code: Int): PendingIntent =
         PendingIntent.getActivity(c, code, Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), FLAGS)
+
+    private fun ranking(c: Context, url: String, code: Int): PendingIntent =
+        PendingIntent.getActivity(c, code, RankingActivity.intent(c, url), FLAGS)
 
     private fun appOeffnen(c: Context, widgetId: Int): PendingIntent =
         PendingIntent.getActivity(c, widgetId * 1000 + 999, Intent(c, HauptActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), FLAGS)

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db/client";
-import { getDoc, listCollection, RankingStoreError, updateDoc } from "@/lib/ranking/store";
+import { getDoc, listCollection, RankingStoreError, setDoc, updateDoc } from "@/lib/ranking/store";
+import { steamIdAus } from "@/lib/ranking/forecast";
 import { claudePatch, exportSpiel, MAX_UPDATES, tokenGleich, ZUGANG_PFAD } from "@/lib/ranking/zugang";
 
 export const runtime = "nodejs";
@@ -11,6 +12,8 @@ export const dynamic = "force-dynamic";
  * Öffentlicher Pfad in der Middleware, geschützt allein durch den Schlüssel.
  * GET  → { spiele, profil }  (lesen)
  * POST { updates: [{ id, claude?, report?, merkmale?, steam?, … }] } → nur Claude-Felder (siehe CLAUDE_FELDER).
+ * POST { steamId: "<Profil-Link, Wishlist-Link oder Steam-ID>" } → nur meta/profil.steamId (Chris 06.12.2026: Wishlist für
+ *   Forecast und Widget; er hatte Claude seinen Wishlist-Link gegeben). Sonst bleibt das Profil für den Link gesperrt.
  */
 async function pruefe(req: NextRequest): Promise<boolean> {
   const t = req.nextUrl.searchParams.get("t") ?? "";
@@ -40,7 +43,15 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   if (!(await pruefe(req))) return NICHT_DA();
-  const body = (await req.json().catch(() => null)) as { updates?: unknown } | null;
+  const body = (await req.json().catch(() => null)) as { updates?: unknown; steamId?: unknown } | null;
+  if (body && "steamId" in body) {
+    const eingabe = typeof body.steamId === "string" ? body.steamId.trim().slice(0, 300) : "";
+    if (!steamIdAus(eingabe)) return NextResponse.json({ error: "steamId: Profil-Link, Wishlist-Link oder Steam-ID" }, { status: 400 });
+    const profil = await getDoc(prisma, "meta/profil");
+    if (profil) await updateDoc(prisma, "meta/profil", { steamId: eingabe });
+    else await setDoc(prisma, "meta/profil", { steamId: eingabe });
+    return NextResponse.json({ ok: true, steamId: eingabe });
+  }
   const updates = Array.isArray(body?.updates) ? body.updates : null;
   if (!updates || updates.length === 0 || updates.length > MAX_UPDATES)
     return NextResponse.json({ error: `updates: 1 bis ${MAX_UPDATES} Einträge` }, { status: 400 });
