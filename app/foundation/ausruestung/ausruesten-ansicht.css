@@ -184,3 +184,9 @@
 .elm .ausr2-mini i.ausr2-voll{border:1px solid color-mix(in srgb,var(--sf) 70%,transparent);background:color-mix(in srgb,var(--sf) 16%,#121824)}
 .elm .ausr2-mini i svg{width:15px;height:15px;fill:none;stroke:var(--sf);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .elm .ausr2-mini i img{width:17px;height:17px;image-rendering:pixelated}
+/* Rechnung in der schmalen Kontext-Spalte der Einsatzliste: schmalere Zahlenspalten, die Summenzeile mit Platz fuer ihren Text */
+.rr.ausr2-einsatz .ausr2-rz{grid-template-columns:minmax(0,1fr) calc(3 * var(--u)) calc(1 * var(--u)) calc(3.8 * var(--u)) calc(1 * var(--u)) calc(4.6 * var(--u));gap:calc(.4 * var(--u));font-size:calc(1.35 * var(--u));padding:calc(.3 * var(--u)) calc(.6 * var(--u))}
+.rr.ausr2-einsatz .ausr2-rz.ausr2-sum{grid-template-columns:minmax(0,1fr) auto}
+.rr.ausr2-einsatz .ausr2-rz.ausr2-sum span{white-space:normal}
+.rr.ausr2-einsatz .ausr2-rz.ausr2-kopf{display:block}
+.rr.ausr2-einsatz{flex:none;display:block;font-size:calc(1.4 * var(--u))}

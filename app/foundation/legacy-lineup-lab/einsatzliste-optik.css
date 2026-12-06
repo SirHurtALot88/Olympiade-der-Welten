@@ -282,8 +282,12 @@
   }
 }
 
-/* ---------- Reiter-Leiste des Kontexts: fünf Reiter, eine Zeile ---------- */
+/* ---------- Reiter-Leiste des Kontexts: sechs Reiter (Ausruestung, 06.12.), bei Bedarf in zwei Zeilen ---------- */
+.elm .elm-ktabs {
+  flex-wrap: wrap;
+}
 .elm .elm-ktabs button {
+  flex: 1 1 auto;
   font-size: clamp(12.5px, 0.68vw, 15.5px);
   letter-spacing: 0.04em;
   padding: 0 6px;

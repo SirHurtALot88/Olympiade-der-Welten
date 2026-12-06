@@ -1792,10 +1792,6 @@ export default function EinsatzlisteModern(props: Props) {
                 {r.wirkung.gedeckelt ? <small> · Deckel +{r.wirkung.deckel}</small> : null}
                 {r.wirkung.verletzt ? <small> · verletzt: halb</small> : null}
               </span>
-              <b />
-              <i />
-              <b />
-              <i>=</i>
               <strong className="t">{deltaText(r.wirkung.eignungDelta)}</strong>
             </div>
           </div>

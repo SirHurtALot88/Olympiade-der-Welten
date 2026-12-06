@@ -1,5 +1,6 @@
 // Sichtpruefung Ausruestung Phase 2, Schritt 2 "Seiten" (06.12.): Reiter "Ausruesten" und Einsatzliste mit Ausruestung, App-Aufnahmen
 // bei 1920x1080 und 2560x1440 auf einer Spielstand-Kopie (nie das Original; Teile vorher ins Lager legen, OLY_AUSRUESTUNG=attribute).
+//   (AS_NUR=einsatz: nur die Einsatzliste)
 //   AS_SAVE=<saveId> AS_TEAM=D-P AS_PORT=3187 flock -w 600 /tmp/oly-aufnahme.lock timeout 900 node scripts/ausruestung-seiten-aufnahmen.mjs <ausgabeOrdner>
 import { chromium } from "playwright";
 import { existsSync, mkdirSync } from "node:fs";
@@ -25,6 +26,7 @@ try {
   for (const [w, h] of (process.env.AS_VPS || "1920x1080,2560x1440").split(",").map((x) => x.split("x").map(Number))) {
     const page = await (await browser.newContext({ viewport: { width: w, height: h }, colorScheme: "dark" })).newPage();
     page.setDefaultTimeout(240000);
+    if (process.env.AS_NUR !== "einsatz") {
     // --- Reiter Ausruesten ---
     await page.goto(`http://localhost:${PORT}/foundation?view=ausruestung&team=${TEAM}&saveId=${SAVE}`, { waitUntil: "domcontentloaded", timeout: 600000 });
     await page.getByTestId("ausruestung-modern").waitFor({ state: "visible", timeout: 300000 });
@@ -53,6 +55,7 @@ try {
       await page.waitForTimeout(6000);
     }
     await page.screenshot({ path: path.join(OUT, `${PRE}-ausruesten-nach-auto-${w}x${h}.png`) });
+    }
     // --- Einsatzliste ---
     await page.goto(`http://localhost:${PORT}/foundation?view=lineup&team=${TEAM}&saveId=${SAVE}`, { waitUntil: "domcontentloaded", timeout: 600000 });
     await page.getByTestId("lineup-modern").waitFor({ state: "visible", timeout: 300000 });
