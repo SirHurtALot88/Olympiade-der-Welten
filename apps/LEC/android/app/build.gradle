@@ -1,0 +1,65 @@
+plugins {
+    id "com.android.application"
+}
+
+// Signatur: Schlüsseldatei und Passwörter nie im Repo. signing.properties (gitignored) zeigt auf die Datei,
+// siehe README.md. Ohne sie baut assembleRelease unsigniert, assembleDebug mit dem Debug-Schlüssel.
+def signingProps = new Properties()
+def signingFile = rootProject.file("signing.properties")
+if (signingFile.exists()) signingFile.withInputStream { signingProps.load(it) }
+
+android {
+    namespace "de.enterich.lecwidget"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "de.enterich.lecwidget"
+        minSdk 26
+        targetSdk 35
+        versionCode 2
+        versionName "1.1"
+    }
+
+    signingConfigs {
+        if (signingFile.exists()) {
+            release {
+                storeFile rootProject.file(signingProps["storeFile"])
+                storePassword signingProps["storePassword"]
+                keyAlias signingProps["keyAlias"]
+                keyPassword signingProps["keyPassword"]
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (signingFile.exists()) signingConfig signingConfigs.release
+        }
+    }
+
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+            all {
+                systemProperty "widget.json", System.getProperty("widget.json", "")
+                // Ohne Netz zu Maven: -Drobolectric.dir=/pfad mit android-all-instrumented-*.jar
+                if (System.getProperty("robolectric.dir")) {
+                    systemProperty "robolectric.offline", "true"
+                    systemProperty "robolectric.dependency.dir", System.getProperty("robolectric.dir")
+                }
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // Nur für Tests (Robolectric zeichnet das Widget in Probebilder unter app/build/widget-proben); nicht in der App.
+    testImplementation "junit:junit:4.13.2"
+    testImplementation "org.robolectric:robolectric:4.14.1"
+}
