@@ -2,9 +2,7 @@ import playerPortraitMap from "@/data/generated/player-portrait-map.json";
 import portraitFileIndex from "@/data/generated/portrait-files.json";
 import teamLogoFileIndex from "@/data/generated/team-logo-files.json";
 import teamLogoMap from "@/data/generated/team-logo-map.json";
-import type { GameState, Player, Team } from "@/lib/data/olyDataTypes";
-import { hydratePlayersWithAttributeSheet } from "@/lib/data/playerAttributeSheetData";
-import { repairImportedPlayerData } from "@/lib/data/playerImportRepairs";
+import type { Player, Team } from "@/lib/data/olyDataTypes";
 import {
   appendMediaImageVariant,
   type MediaImageVariant,
@@ -231,14 +229,6 @@ export function attachPlayerPortraitPath(player: Player): Player {
     ...player,
     portraitPath: player.portraitPath ?? portraitPathByPlayerId[player.id] ?? null,
     portraitUrl: getPlayerPortraitBrowserUrl(player.id, player.portraitUrl, player.portraitPath ?? portraitPathByPlayerId[player.id] ?? null),
-  };
-}
-
-export function hydrateGameStateMedia(gameState: GameState): GameState {
-  return {
-    ...gameState,
-    teams: gameState.teams.map(attachTeamLogoPath),
-    players: repairImportedPlayerData(hydratePlayersWithAttributeSheet(gameState.players)).map(attachPlayerPortraitPath),
   };
 }
 
