@@ -57,7 +57,7 @@ export type VertragsZeile = {
 function Laufzeit({ rest }: { rest: number }) {
   const n = Math.max(1, Math.min(5, rest));
   return (
-    <span className={`tsv-lz${rest <= 1 ? " aus" : ""}`} title={`Restlaufzeit ${rest} ${rest === 1 ? "Saison" : "Saisons"}`}>
+    <span className={`tsv-lz${rest <= 1 ? " ist-aus" : ""}`} title={`Restlaufzeit ${rest} ${rest === 1 ? "Saison" : "Saisons"}`}>
       <span className="tsv-lzb" aria-hidden="true">
         {Array.from({ length: 5 }, (_, i) => (
           <i key={i} className={i < n ? "an" : undefined} />
