@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget im Stil des Mockups docs/enterich-cards/mockups/widget-06-12.html (volle Seite). Schriftgrößen und Bildhöhen setzt LecWidget je nach Widget-Größe. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/wurzel" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/widget_grund" android:padding="12dp">
+<LinearLayout android:id="@+id/kopf" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+<TextView android:id="@+id/marke" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="11sp" android:textColor="@color/gold_dunkel" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:background="@drawable/marke" android:paddingLeft="5dp" android:paddingRight="5dp" android:text="LE" />
+<TextView android:id="@+id/titel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="14sp" android:textColor="@color/schrift" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:layout_marginLeft="7dp" android:text="Lord Enterich Cards" />
+<TextView android:id="@+id/stand" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="11sp" android:textColor="@color/leise" android:maxLines="1" android:ellipsize="end" android:paddingLeft="8dp" android:paddingTop="4dp" android:paddingBottom="4dp" android:text="lädt …" />
+</LinearLayout>
+<TextView android:id="@+id/hinweis" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="@color/warn" android:layout_marginTop="10dp" android:visibility="gone" />
+<LinearLayout android:id="@+id/monat" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="8dp">
+<TextView android:id="@+id/monat_titel" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="11sp" android:textColor="@color/leise" android:maxLines="1" android:ellipsize="end" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="top">
+<TextView android:id="@+id/monat_betrag" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="28sp" android:textColor="@color/schrift" android:textStyle="bold" android:fontFamily="monospace" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" />
+<TextView android:id="@+id/monat_abw" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="15sp" android:textColor="@color/gut" android:textStyle="bold" android:fontFamily="monospace" android:maxLines="1" android:ellipsize="end" android:layout_marginLeft="8dp" />
+</LinearLayout>
+<ImageView android:id="@+id/plan_balken" android:layout_width="match_parent" android:layout_height="10dp" android:layout_marginTop="5dp" android:scaleType="fitXY" />
+<TextView android:id="@+id/monat_fuss" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="11sp" android:textColor="@color/leise" android:maxLines="1" android:ellipsize="end" android:layout_marginTop="3dp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/tage" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="10dp">
+<TextView android:id="@+id/tage_titel" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="11sp" android:textColor="@color/leise" android:maxLines="1" android:ellipsize="end" android:text="Umsatz je Tag · gestrichelt = Plan je Tag" />
+<ImageView android:id="@+id/tage_bild" android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="4dp" android:scaleType="fitXY" />
+</LinearLayout>
+<LinearLayout android:id="@+id/tabelle" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="10dp" android:background="@drawable/kasten" android:padding="8dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+<TextView android:id="@+id/t_k_n" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.1" android:textSize="13sp" android:textColor="@color/leise" android:maxLines="1" android:ellipsize="end" android:text="" />
+<TextView android:id="@+id/t_k_u" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="11sp" android:textColor="@color/leise" android:gravity="end" android:maxLines="1" android:ellipsize="end" android:text="Umsatz" />
+<TextView android:id="@+id/t_k_d" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="11sp" android:textColor="@color/leise" android:gravity="end" android:maxLines="1" android:ellipsize="end" android:text="DB II" />
+<TextView android:id="@+id/t_k_q" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="11sp" android:textColor="@color/leise" android:gravity="end" android:maxLines="1" android:ellipsize="end" android:text="Quote" />
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="2dp">
+<TextView android:id="@+id/t_h_n" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.1" android:textSize="13sp" android:textColor="@color/leise" android:maxLines="1" android:ellipsize="end" android:text="Heute" />
+<TextView android:id="@+id/t_h_u" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="13sp" android:textColor="@color/schrift" android:textStyle="bold" android:fontFamily="monospace" android:gravity="end" android:maxLines="1" android:ellipsize="end" android:text="–" />
+<TextView android:id="@+id/t_h_d" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="13sp" android:textColor="@color/schrift" android:textStyle="bold" android:fontFamily="monospace" android:gravity="end" android:maxLines="1" android:ellipsize="end" android:text="–" />
+<TextView android:id="@+id/t_h_q" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="13sp" android:textColor="@color/schrift" android:textStyle="bold" android:fontFamily="monospace" android:gravity="end" android:maxLines="1" android:ellipsize="end" android:text="–" />
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="2dp">
+<TextView android:id="@+id/t_w_n" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.1" android:textSize="13sp" android:textColor="@color/leise" android:maxLines="1" android:ellipsize="end" android:text="Woche" />
+<TextView android:id="@+id/t_w_u" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="13sp" android:textColor="@color/schrift" android:textStyle="bold" android:fontFamily="monospace" android:gravity="end" android:maxLines="1" android:ellipsize="end" android:text="–" />
+<TextView android:id="@+id/t_w_d" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="13sp" android:textColor="@color/schrift" android:textStyle="bold" android:fontFamily="monospace" android:gravity="end" android:maxLines="1" android:ellipsize="end" android:text="–" />
+<TextView android:id="@+id/t_w_q" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="13sp" android:textColor="@color/schrift" android:textStyle="bold" android:fontFamily="monospace" android:gravity="end" android:maxLines="1" android:ellipsize="end" android:text="–" />
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="2dp">
+<TextView android:id="@+id/t_m_n" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.1" android:textSize="13sp" android:textColor="@color/leise" android:maxLines="1" android:ellipsize="end" android:text="Monat" />
+<TextView android:id="@+id/t_m_u" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="13sp" android:textColor="@color/schrift" android:textStyle="bold" android:fontFamily="monospace" android:gravity="end" android:maxLines="1" android:ellipsize="end" android:text="–" />
+<TextView android:id="@+id/t_m_d" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="13sp" android:textColor="@color/schrift" android:textStyle="bold" android:fontFamily="monospace" android:gravity="end" android:maxLines="1" android:ellipsize="end" android:text="–" />
+<TextView android:id="@+id/t_m_q" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="13sp" android:textColor="@color/schrift" android:textStyle="bold" android:fontFamily="monospace" android:gravity="end" android:maxLines="1" android:ellipsize="end" android:text="–" />
+</LinearLayout>
+</LinearLayout>
+<LinearLayout android:id="@+id/boxen" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="10dp">
+<LinearLayout android:id="@+id/box_versand" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/kasten" android:padding="8dp" android:layout_marginRight="5dp">
+<TextView android:id="@+id/versand_titel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="11sp" android:textColor="@color/leise" android:maxLines="1" android:ellipsize="end" android:text="Zu verschicken" />
+<TextView android:id="@+id/versand_zahl" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="22sp" android:textColor="@color/warn" android:textStyle="bold" android:fontFamily="monospace" android:maxLines="1" android:ellipsize="end" android:text="–" />
+<TextView android:id="@+id/versand_fuss" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="11sp" android:textColor="@color/leise" android:maxLines="2" />
+</LinearLayout>
+<LinearLayout android:id="@+id/box_renner" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/kasten" android:padding="8dp" android:layout_marginLeft="5dp">
+<TextView android:id="@+id/renner_titel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="11sp" android:textColor="@color/leise" android:maxLines="1" android:ellipsize="end" android:text="Renner" />
+<TextView android:id="@+id/renner_zahl" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="22sp" android:textColor="@color/schlecht" android:textStyle="bold" android:fontFamily="monospace" android:maxLines="1" android:ellipsize="end" android:text="–" />
+<TextView android:id="@+id/renner_fuss" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="11sp" android:textColor="@color/leise" android:maxLines="2" />
+</LinearLayout>
+</LinearLayout>
+<LinearLayout android:id="@+id/renner_liste" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="10dp" android:background="@drawable/kasten" android:padding="8dp">
+<TextView android:id="@+id/renner_liste_titel" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="11sp" android:textColor="@color/leise" android:maxLines="1" android:ellipsize="end" android:text="Renner leer, entgeht je Woche" />
+<LinearLayout android:id="@+id/r0" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="2dp">
+<TextView android:id="@+id/r0_name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="14sp" android:textColor="@color/schrift" android:maxLines="1" android:ellipsize="end" />
+<TextView android:id="@+id/r0_wert" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="14sp" android:textColor="@color/schrift" android:textStyle="bold" android:fontFamily="monospace" android:maxLines="1" android:ellipsize="end" android:layout_marginLeft="8dp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/r1" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="2dp">
+<TextView android:id="@+id/r1_name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="14sp" android:textColor="@color/schrift" android:maxLines="1" android:ellipsize="end" />
+<TextView android:id="@+id/r1_wert" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="14sp" android:textColor="@color/schrift" android:textStyle="bold" android:fontFamily="monospace" android:maxLines="1" android:ellipsize="end" android:layout_marginLeft="8dp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/r2" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="2dp">
+<TextView android:id="@+id/r2_name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="14sp" android:textColor="@color/schrift" android:maxLines="1" android:ellipsize="end" />
+<TextView android:id="@+id/r2_wert" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="14sp" android:textColor="@color/schrift" android:textStyle="bold" android:fontFamily="monospace" android:maxLines="1" android:ellipsize="end" android:layout_marginLeft="8dp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/r3" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="2dp">
+<TextView android:id="@+id/r3_name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="14sp" android:textColor="@color/schrift" android:maxLines="1" android:ellipsize="end" />
+<TextView android:id="@+id/r3_wert" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="14sp" android:textColor="@color/schrift" android:textStyle="bold" android:fontFamily="monospace" android:maxLines="1" android:ellipsize="end" android:layout_marginLeft="8dp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/r4" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="2dp">
+<TextView android:id="@+id/r4_name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="14sp" android:textColor="@color/schrift" android:maxLines="1" android:ellipsize="end" />
+<TextView android:id="@+id/r4_wert" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="14sp" android:textColor="@color/schrift" android:textStyle="bold" android:fontFamily="monospace" android:maxLines="1" android:ellipsize="end" android:layout_marginLeft="8dp" />
+</LinearLayout>
+</LinearLayout>
+<LinearLayout android:id="@+id/top_liste" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="10dp" android:background="@drawable/kasten" android:padding="8dp">
+<TextView android:id="@+id/top_liste_titel" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="11sp" android:textColor="@color/leise" android:maxLines="1" android:ellipsize="end" android:text="Top-Seller diese Woche" />
+<LinearLayout android:id="@+id/s0" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="2dp">
+<TextView android:id="@+id/s0_name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="14sp" android:textColor="@color/schrift" android:maxLines="1" android:ellipsize="end" />
+<TextView android:id="@+id/s0_wert" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="14sp" android:textColor="@color/schrift" android:textStyle="bold" android:fontFamily="monospace" android:maxLines="1" android:ellipsize="end" android:layout_marginLeft="8dp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/s1" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="2dp">
+<TextView android:id="@+id/s1_name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="14sp" android:textColor="@color/schrift" android:maxLines="1" android:ellipsize="end" />
+<TextView android:id="@+id/s1_wert" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="14sp" android:textColor="@color/schrift" android:textStyle="bold" android:fontFamily="monospace" android:maxLines="1" android:ellipsize="end" android:layout_marginLeft="8dp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/s2" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="2dp">
+<TextView android:id="@+id/s2_name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="14sp" android:textColor="@color/schrift" android:maxLines="1" android:ellipsize="end" />
+<TextView android:id="@+id/s2_wert" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="14sp" android:textColor="@color/schrift" android:textStyle="bold" android:fontFamily="monospace" android:maxLines="1" android:ellipsize="end" android:layout_marginLeft="8dp" />
+</LinearLayout>
+</LinearLayout>
+</LinearLayout>

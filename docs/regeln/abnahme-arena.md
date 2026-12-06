@@ -71,6 +71,14 @@ Wertformel hat. Der vollständige Stand aller zwanzig steht in
 Mechanik das Richtige, aber zu laut — dann fehlen EREIGNISSE, nicht Rezepte. Sind beide niedrig,
 belohnt die Mechanik das Falsche. Das entscheidet, ob man an der Uhr oder am Rezept arbeitet.
 
+**Mini-DM: Abnahme je Kampfrunde, nicht über alle 16 Spieler des Events (Chris, 06.12.).** Wörtlich: „Mini-Deathmatch wird auf
+jeden Fall freigegeben. Weil mit den 16 Spielern des Events, da kann es ja sein, dass der Sieger aus 2 schwächeren Teams kommt. Und
+das ist schon in Ordnung. Dann hat das Team halt Glück gehabt, dass es schlechte Gegner bekommen hat. Das darf passieren und soll auch
+passieren.“ Maßgeblich für Mini-DM sind rho je Kampfrunde (Schranke wie überall), Star auf Rang 1 / in den ersten zwei und Paartreue
+ab 15 Eignungspunkten; die Rangtreue über alle 16 Spieler eines Events (`rhoJeEvent`, 0,65–0,69) ist **keine** Abnahmeschranke, weil
+sich Spieler verschiedener Vierergruppen nie begegnen. Stand 06.12.: rho je Runde 0,81–0,84 (k=2..6), Star Rang 1 81 %, erste zwei
+95 %, Paare ab 15 Punkten 99 %, Pp 7–8 → bestanden (`data/generated/disziplin-abnahme.json`, `mini-dm-ffa`).
+
 ## Die Eignungsmatrix ist gesperrt — endgültig, für alle zwanzig Disziplinen
 
 **Nicht mehr nachfragen.** Chris am 21.09., nachdem die Frage bei Football (E3, 10.–16.09.) und
@@ -172,13 +180,13 @@ Messen mit `scripts/miss-spieldauer-gebucht.mjs` (gebuchtes Format, alle k); Sta
 **Spielzeit-Regel (30.11., `docs/design/lange-disziplinen-kuerzen-30-11.md`):** Basketball (Viertel 90 → 60 Sim-s, k=6 244 s), Gewichtheben (zwei statt drei Versuche je
 Übung, k=6 292 s) und Spurt-Hatz (eine Zwischenwelle, k≥3 274 s, rho 0,868) sind gekürzt; Stempel `seasonState.spielzeitRegel` (`lib/resolve/spielzeit-regel.ts`, Abfrage nur
 `spielzeitRegelFuer`), neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel, Rückweg `OLY_SPIELZEIT=alt` / `aus-sofort`, Messhebel
-`window.__arena.spielzeit(...)`. **Hockey ist OFFEN:** kürzere Drittel drücken rho je Spiel auf 0,71 bis 0,72 (unter 0,75), deshalb bleibt es bei 3 × 80 (484 s); PP-Referenz, C2- und E1-Anker für Basketball und Gewichtheben sind für „kurz“
+`window.__arena.spielzeit(...)`. **Hockey kürzer ist seit 06.12. live** (#1924, 3 × 40 s, Torwart nach Güte, rho k=6 0,829, Pp 15,8/23,3; `docs/design/hockey-kuerzer-01-12.md` Abschnitt 9); PP-Referenz, C2- und E1-Anker für Basketball und Gewichtheben sind für „kurz“
 neu abgeleitet (Variante `spielzeitAlt` hält die alten, Doku Abschnitt 6); Hatz zielt wieder am Bahnende.
 **Dauer-Regel Stufe `neu2` (01.12., `docs/design/dauer-tdm-minidm-01-12.md`): TDM ist eine Serie aus DREI BIS FÜNF Gefechten** (Startaufstellungen Linien / Weite Linien / Keil, Zwischenstand-Tafel mit stehender Uhr,
 gewertet nach gewonnenen Gefechten, bei Gleichstand K.o.-Bilanz; `seiten` der Buchung = Gefechtstand 3:0 / 2:1), k=6 **280 s** (Messpaarung; vorher 95), k=2 186 s, Liga-Mittel 230 s (p10 183, p90 295; 3 bis 5 Gefechte, Schwelle 60 Takte) (Stärkeabstand der Paarung, Doku Abschnitt 4); rho je Spiel 0,930 (vorher 0,910), Pp 12,5 bis 15,2.
 Der Stempel `seasonState.dauerRegel` kennt jetzt `alt` / `neu` (Stand 30.11., TDM ein Gefecht) / `neu2` (plus TDM-Serie); ein gültiger Stempel `neu` bleibt bis zum nächsten Saisonwechsel, neue Saisons und neue Spiele bekommen `neu2`.
 Weitere Disziplinen derselben Stufe tragen sich in `DAUER_NEU2_DISZIPLINEN` ein (`lib/resolve/dauer-nach-kadergroesse.ts`); Rückweg `OLY_DAUER_REGEL=neu` (neue Saisons ohne TDM-Serie) / `alt` / `aus-sofort`, Messhebel
-`window.__arena.dauerBloecke("alt"|"neu"|"neu2")` und `tdmSerie(true|false)`. **Mini-DM ist OFFEN** (Rundenshow k=6 71 s; Rundenlänge ≤ 12 Takte, ein Takt ~1 s; ohne Zeitlupe nicht auf 4 Minuten zu bringen, Vorschlag in Abschnitt 8 der Doku).
+`window.__arena.dauerBloecke("alt"|"neu"|"neu2")` und `tdmSerie(true|false)`. **Mini-DM unter `neu2` seit 06.12.** (#1931, lange Rollenrunden plus Finale, k=6 234 s in der App, `docs/design/dauer-minidm-01-12.md`); **TDM-Serie seit 06.12. 3 bis 7 Gefechte** (Kantersiege laufen bis zur Mindestdauer, #1928).
 **Dauer Breaking und I-Spy (01.12., Chris 30.11., `docs/design/dauer-breaking-ispy-01-12.md`), ebenfalls Stufe `neu2`:** I-Spy zwei Hallen zu je 22 Zügen (k=6 264 s), Breaking Tag-Team zwei Kämpfe mit +20 % Schaden in Runde 2 (250 s), Gauntlet zwei Ketten (236 s); rho 0,848 / 0,927 / 0,879, Pp unter 25. `neu2` heißt seit dem Merge mit main: TDM-Serie plus Breaking plus I-Spy, eine Stufe, kein `neu3` (Stand 05.12.: kein Spielstand im Abbild trägt einen `dauerRegel`-Stempel, es trifft also keine laufende Saison). Fingerabdruck: GESAMT `126b919516b6` -> `5ead8b38384c`, bewegt sich NUR `spiele breaking`, `spieleBuehneGauntlet breaking`, `spiele i-spy` (je 1|7|42); der Stand davor steht als `DAUER-NEU 73f23fb9e64f` (9 Zeilen `.../dauer-neu`), der neue Gauntlet als `BREAKING-GAUNTLET-NEU2 910f1b54f9aa`, beide AUSSERHALB von GESAMT. Rückweg `OLY_DAUER_REGEL=neu` (neue Saisons ohne TDM-Serie, Breaking, I-Spy) bzw. `alt`.
 
 ## Breaking ist Folter, nicht Breakdance — nicht mehr nachfragen

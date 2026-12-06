@@ -72,6 +72,8 @@ export interface TopSeller {
   label: string;
   /** Kartenname wie im Einkauf (`kartenName`): ohne Set-Code, Seltenheit, Zustand, Mengenvorsatz. */
   name: string;
+  /** LEC-Artikel (für den Sprung zum Artikel), null bei Positionen ohne Artikel. */
+  articleId: string | null;
   qty: number;
   revenue: number;
   orders: number;
@@ -88,7 +90,7 @@ export function topSellersThisWeek(orders: OrderView[], today: string, limit = 5
       const code = it.title.match(/\b[A-Z0-9]{2,5}-(?:DE|EN)[A-Z]?\d{2,3}\b/i)?.[0]?.toUpperCase().replace(/-.*/, "");
       const mult = it.title.match(/^\s*(\d+)\s*x\s+/i)?.[1];
       const label = `${it.shortTitle}${code ? ` ${code}` : ""}${mult && Number(mult) > 1 ? ` (${mult}x)` : ""}`;
-      const e = map.get(key) ?? { key, label, name: kartenName(it.title).replace(/^\d+\s*x\s+/i, ""), qty: 0, revenue: 0, orders: 0 };
+      const e = map.get(key) ?? { key, label, name: kartenName(it.title).replace(/^\d+\s*x\s+/i, ""), articleId: it.articleId ?? null, qty: 0, revenue: 0, orders: 0 };
       e.qty += it.qty;
       e.revenue += it.line?.revenue ?? it.unitPrice * it.qty;
       e.orders += 1;

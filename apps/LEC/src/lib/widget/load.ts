@@ -62,7 +62,7 @@ export async function loadWidget(prisma: PrismaClient, now: Date = new Date()): 
     input.monat = periode(sums.month);
     const tageUmsatz = await teil("tage", fehler, async () => Object.fromEntries(groupByDay(liste.orders).filter((d) => d.key.startsWith(today.slice(0, 7))).map((d) => [d.key, d.revenue])));
     input.tageUmsatz = tageUmsatz;
-    input.topSeller = await teil("topSeller", fehler, async () => topSellersThisWeek(liste.orders, today, 3).map((z) => ({ name: z.name, stueck: z.qty })));
+    input.topSeller = await teil("topSeller", fehler, async () => topSellersThisWeek(liste.orders, today, 3).map((z) => ({ name: z.name, stueck: z.qty, id: z.articleId })));
   } else {
     fehler.push("tage", "topSeller");
   }
@@ -71,7 +71,7 @@ export async function loadWidget(prisma: PrismaClient, now: Date = new Date()): 
       leer: radar.kennzahlen.leer,
       entgehtWoche: radar.kennzahlen.entgehtWoche,
       baldLeer: radar.kennzahlen.baldLeer,
-      top: radar.jetzt.map((z) => ({ name: z.name, entgehtWoche: z.entgehtWoche })),
+      top: radar.jetzt.map((z) => ({ name: z.name, entgehtWoche: z.entgehtWoche, id: z.id, cardmarketUrl: z.cardmarketUrl })),
     };
   }
   return baueWidget(input);

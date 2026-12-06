@@ -32,7 +32,7 @@ export interface WidgetRennerInput {
   entgehtWoche: number;
   baldLeer: number;
   /** Zeilen der Liste „Renner leer“, bereits nach Entgang sortiert (wie im Einkauf). */
-  top: { name: string; entgehtWoche: number }[];
+  top: { name: string; entgehtWoche: number; id?: string | null; cardmarketUrl?: string | null }[];
 }
 
 /** Offene Bestellungen, die noch zu verschicken sind (Definition: `ladeVersandOffen` in load.ts). */
@@ -53,7 +53,7 @@ export interface WidgetInput {
   tageUmsatz?: Record<string, number> | null;
   versand?: WidgetVersandInput | null;
   /** Meistverkauft diese Kalenderwoche, bereits sortiert (`topSellersThisWeek`), Name wie im Einkauf. */
-  topSeller?: { name: string; stueck: number }[] | null;
+  topSeller?: { name: string; stueck: number; id?: string | null }[] | null;
   /** Je Teil der Name eines fehlgeschlagenen Ladevorgangs (nur zur Diagnose, ohne Details). */
   fehler?: string[];
 }
@@ -95,7 +95,8 @@ export interface WidgetRenner {
   entgehtWoche: number;
   entgehtWocheText: string;
   baldLeer: number;
-  top: { name: string; entgehtWoche: number; entgehtWocheText: string }[];
+  /** link: Artikel in LEC (Sortiment mit geöffnetem Artikel, dort weiter zu Cardmarket); null ohne Artikel. */
+  top: { name: string; entgehtWoche: number; entgehtWocheText: string; link: string | null; cardmarketUrl: string | null }[];
 }
 
 export interface WidgetTage {
@@ -122,6 +123,8 @@ export interface WidgetTopSeller {
   name: string;
   stueck: number;
   stueckText: string;
+  /** Artikel in LEC, null ohne Artikel. */
+  link: string | null;
 }
 
 export interface WidgetAntwort {
@@ -140,6 +143,11 @@ export interface WidgetAntwort {
   links: { lec: string; bestellungen: string; einkauf: string; forecast: string };
   /** Teile, die nicht geladen werden konnten (dann ist der Teil null). */
   fehlerTeile: string[];
+}
+
+/** Artikel in LEC: Sortiment mit geöffnetem Artikel (dort „Bei Cardmarket prüfen“). */
+export function artikelLink(id: string | null | undefined): string | null {
+  return id ? `/sortiment?artikel=${encodeURIComponent(id)}` : null;
 }
 
 const cent = (n: number): number => Math.round(n * 100) / 100;
@@ -242,7 +250,7 @@ function renner(r: WidgetRennerInput | null): WidgetRenner | null {
   const top = [...r.top]
     .sort((a, b) => b.entgehtWoche - a.entgehtWoche || a.name.localeCompare(b.name, "de"))
     .slice(0, 5)
-    .map((z) => ({ name: z.name, entgehtWoche: cent(z.entgehtWoche), entgehtWocheText: kleinEuroText(z.entgehtWoche) }));
+    .map((z) => ({ name: z.name, entgehtWoche: cent(z.entgehtWoche), entgehtWocheText: kleinEuroText(z.entgehtWoche), link: artikelLink(z.id), cardmarketUrl: z.cardmarketUrl ?? null }));
   return { leer: r.leer, entgehtWoche: cent(r.entgehtWoche), entgehtWocheText: kleinEuroText(r.entgehtWoche), baldLeer: r.baldLeer, top };
 }
 
@@ -301,7 +309,7 @@ export function baueWidget(input: WidgetInput): WidgetAntwort {
     renner: renner(input.renner),
     tage: tage(key, input.tageUmsatz, input.plan),
     versand: versand(key, input.versand),
-    topSeller: input.topSeller ? input.topSeller.map((z) => ({ name: z.name, stueck: z.stueck, stueckText: `${z.stueck} St.` })) : null,
+    topSeller: input.topSeller ? input.topSeller.map((z) => ({ name: z.name, stueck: z.stueck, stueckText: `${z.stueck} St.`, link: artikelLink(z.id) })) : null,
     links: { lec: "/", bestellungen: "/bestellungen", einkauf: "/einkauf", forecast: "/forecast" },
     fehlerTeile: input.fehler ?? [],
   };

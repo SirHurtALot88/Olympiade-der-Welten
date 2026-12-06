@@ -235,14 +235,19 @@ dialog li{margin:6px 0}
 .wvor{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}.wvor figure{margin:0;flex:1;min-width:160px;max-width:300px}
 .wvor img{width:100%;height:auto;display:block;border-radius:18px;background:var(--panel2)}
 .wschritte{margin:0;padding-left:20px;line-height:1.55}.wschritte li{margin-bottom:6px}
+#main.wl{animation:wischL .22s ease-out}#main.wr{animation:wischR .22s ease-out}
+@keyframes wischL{from{transform:translateX(36px);opacity:.35}to{transform:none;opacity:1}}
+@keyframes wischR{from{transform:translateX(-36px);opacity:.35}to{transform:none;opacity:1}}
 @media(max-width:760px){
+  .dnav{display:grid;grid-template-columns:auto 1fr auto;gap:8px}.dnav .dzur{grid-column:1/-1;justify-self:start}.dnav .dlang{display:none}.dnav select{min-width:0;width:100%}.dnav .btn{min-width:44px;justify-content:center}
+
   .wzeile{flex-wrap:wrap}.wzeile .wname{flex-basis:100%}
 
   .app{padding:0 10px 60px}
   .top{gap:8px;padding:10px 0 6px}
   .logo{font-size:22px}
   .top .meta{width:100%;margin-left:0;text-align:left;font-size:11.5px}
-  nav.tabs{margin:0 -10px;padding:0 6px}
+  nav.tabs{margin:0 -10px;padding:0 6px;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
   nav.tabs button{font-size:14px;padding:10px 10px 8px;white-space:nowrap}
   main{padding-top:10px}
   .kpis{grid-template-columns:1fr 1fr;gap:6px}
@@ -637,10 +642,58 @@ const TIPS={
 const tipAttr=t=>` data-tip="${esc(t)}"`;
 
 /* ============================ TABS ============================ */
-const TABS=[['ranking','Ranking'],['detail','Spiel-Report'],['kalib','Kalibrierung & Vorschläge'],['empf','Empfehlungen'],['forecast','Game Forecast'],['profil','Dein Profil'],['koop','Koop'],['steam','Steam & Community'],['widget','Handy & Widget'],['neu','+ Spiel']];
+/* Reihenfolge (Chris 06.12.): Kalibrierung weiter rechts; der Spiel-Report ist kein Reiter mehr, er geht nur über ein Spiel auf.
+   Während ein Spiel offen ist, bleibt der Reiter markiert, aus dem es geöffnet wurde. */
+const TABS=[['ranking','Ranking'],['empf','Empfehlungen'],['forecast','Game Forecast'],['profil','Dein Profil'],['koop','Koop'],['steam','Steam & Community'],['kalib','Kalibrierung & Vorschläge'],['widget','Handy & Widget'],['neu','+ Spiel']];
+const TAB_NAMEN=Object.fromEntries(TABS);
+const sichtbareTabs=()=>TABS.filter(([k])=>k!=='widget'||SERVER);
+const tabMarke=()=>state.tab==='detail'?(state.tabVon||'ranking'):state.tab;
 function renderTabs(){const n=offene().filter(o=>o.s==='stark').length;
-  $('#tabs').innerHTML=TABS.filter(([k])=>k!=='widget'||SERVER).map(([k,t])=>`<button role="tab" id="tab-${k}" aria-selected="${state.tab===k}" data-act="tab" data-v="${k}">${t}${k==='kalib'&&n?`<span class="cnt" title="Vorschläge mit starker Abweichung">${n}</span>`:''}</button>`).join('');}
-function go(tab,id){state.tab=tab;if(id)state.game=id;render();window.scrollTo({top:0});}
+  const mk=tabMarke();const tabNeu=mk!==renderTabs.zuletzt;renderTabs.zuletzt=mk;$('#tabs').innerHTML=sichtbareTabs().map(([k,t])=>`<button role="tab" id="tab-${k}" aria-selected="${mk===k}" data-act="tab" data-v="${k}">${t}${k==='kalib'&&n?`<span class="cnt" title="Vorschläge mit starker Abweichung">${n}</span>`:''}</button>`).join('');if(tabNeu){const b=$('#tab-'+mk);if(b)b.scrollIntoView({inline:'center',block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}}
+/* Browser-Verlauf (Chris 06.12.): Zurück (PC, Maus, Android-Zurück in der installierten App) führt vom Spiel zurück
+   auf die Seite davor, an dieselbe Scroll-Stelle, statt die App zu schließen. Jeder Reiterwechsel und jedes geöffnete
+   Spiel ist ein Eintrag; Blättern zwischen Spielen (Vorheriges/Nächstes, Auswahl) ersetzt den Spiel-Eintrag nur,
+   damit ein Zurück direkt wieder in der Liste landet. */
+try{history.scrollRestoration='manual';}catch(e){}
+const navZ=(extra)=>Object.assign({gr:1,tab:state.tab,game:state.game||null},extra||{});
+function go(tab,id){
+  const alt=state.tab,hs=history.state||{};
+  if(alt==='detail'&&tab!=='detail'&&hs.gr&&hs.zurueck===tab){history.back();return;}
+  try{history.replaceState(Object.assign({},hs.gr?hs:navZ(),{y:window.scrollY}),'');}catch(e){}
+  if(tab==='detail'&&alt!=='detail')state.tabVon=alt;
+  state.tab=tab;if(id)state.game=id;render();window.scrollTo({top:0});
+  try{
+    if(alt==='detail'&&tab==='detail')history.replaceState(navZ({zurueck:hs.zurueck}),'');
+    else if(alt!==tab)history.pushState(navZ(tab==='detail'?{zurueck:alt}:null),'');
+  }catch(e){}
+}
+/* Wischen am Handy (Chris 06.12.): links/rechts wischen wechselt den Reiter, im offenen Spiel führt Wischen nach rechts zurück.
+   Kein Wischen auf Eingabefeldern, Schiebereglern, offenen Dialogen und Bereichen, die selbst seitlich scrollen (Tabellen,
+   Reiterleiste), und nicht am Bildschirmrand, dort liegt die Zurück-Geste von Android. */
+const wischTabs=()=>sichtbareTabs().map(([k])=>k).filter(k=>k!=='neu');
+function wischen(r){
+  if(state.tab==='detail'){if(r<0)go(state.tabVon||'ranking');return;}
+  const l=wischTabs(),i=l.indexOf(state.tab),j=i+r;if(i<0||j<0||j>=l.length)return;
+  go(l[j]);const m=$('#main');if(m&&!matchMedia('(prefers-reduced-motion: reduce)').matches){m.classList.remove('wl','wr');void m.offsetWidth;m.classList.add(r>0?'wl':'wr');}
+}
+(function(){let x0=0,y0=0,t0=0,ok=false,box=null,sl0=0;
+  const pruefe=el=>{box=null;for(let n=el;n&&n!==document.body;n=n.parentElement){
+      if(n.matches('input[type=range],textarea,input:focus,dialog,nav.tabs,[data-nowisch]'))return false;
+      const cs=getComputedStyle(n);if(!box&&(cs.overflowX==='auto'||cs.overflowX==='scroll')&&n.scrollWidth>n.clientWidth+2){box=n;sl0=n.scrollLeft;}}return true;};
+  document.addEventListener('touchstart',e=>{if(e.touches.length!==1){ok=false;return;}const t=e.touches[0];x0=t.clientX;y0=t.clientY;t0=Date.now();
+    ok=x0>24&&x0<innerWidth-24&&!document.querySelector('dialog[open]')&&pruefe(e.target);},{passive:true});
+  document.addEventListener('touchmove',e=>{if(ok&&e.touches.length!==1)ok=false;},{passive:true});
+  document.addEventListener('touchend',e=>{if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;
+    if(Date.now()-t0>800||Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.8)return;
+    /* Seitlich scrollende Tabelle: erst wechseln, wenn sie beim Wischen schon am Rand stand. */
+    if(box&&(dx<0?sl0+box.clientWidth<box.scrollWidth-2:sl0>2))return;
+    wischen(dx<0?1:-1);},{passive:true});
+})();
+window.addEventListener('popstate',e=>{const z=e.state;
+  if(!z||!z.gr){if(state.tab!=='ranking'){state.tab='ranking';render();}return;}
+  const dlg=document.querySelector('dialog[open]');if(dlg)dlg.close();
+  state.tab=z.tab;if(z.game)state.game=z.game;if(z.tab==='detail')state.tabVon=z.zurueck||'ranking';render();
+  const y=z.y||0;let n=0;const hin=()=>{window.scrollTo({top:y,behavior:"instant"});if(Math.abs(scrollY-y)>2&&++n<12)setTimeout(hin,60);};requestAnimationFrame(hin);});
 
 /* ============================ RANKING ============================ */
 function renderRanking(){const list=compute();const done=list.filter(g=>!prov(g));const off=offene();
@@ -734,7 +787,7 @@ function renderDetail(){const ord=compute();if(!state.game||!game(state.game))st
   const prev=ord[(i-1+ord.length)%ord.length],next=ord[(i+1)%ord.length];const k=g.koop,ks=koopScore(g);
   const dups=g.doppelt?D.spiele.filter(o=>o.doppelt===g.doppelt&&o.id!==g.id&&!o.archiv):[];
   $('#main').innerHTML=`
-  <div class="controls"><button class="btn sm" data-act="open" data-id="${esc(prev.id)}">‹ Vorheriges</button>${sel}<button class="btn sm" data-act="open" data-id="${esc(next.id)}">Nächstes ›</button><button class="btn sm" data-act="tab" data-v="ranking">Zurück zum Ranking</button></div>
+  <div class="controls dnav"><button class="btn sm dzur" data-act="tab" data-v="${tabMarke()}">‹ Zurück zu ${esc(TAB_NAMEN[tabMarke()]||'Ranking')}</button><button class="btn sm" data-act="open" data-id="${esc(prev.id)}" aria-label="Vorheriges Spiel">‹<span class="dlang"> Vorheriges</span></button>${sel}<button class="btn sm" data-act="open" data-id="${esc(next.id)}" aria-label="Nächstes Spiel"><span class="dlang">Nächstes </span>›</button></div>
   ${g.archiv?`<p class="banner">Im Archiv: ${esc(g.archiv.grund||'')} <button class="btn sm" data-act="restore" data-id="${esc(g.id)}">Wiederherstellen</button></p>`:''}
   ${dups.length?`<p class="banner">Dieses Spiel steht ${dups.length+1}× in deiner Liste. Die andere Zeile hat ${dups.map(o=>`Präs ${o.chris.p} · Welt ${o.chris.w} · Game ${o.chris.g} · Fein ${o.chris.x} · Fun ${o.chris.f??'–'} · Bonus ${f1(o.finished)}`).join(' / ')}. <button class="btn sm gold" data-act="keepdup" data-id="${esc(g.id)}">Diese Zeile behalten, andere ins Archiv</button></p>`:''}
   <div class="card dhead">

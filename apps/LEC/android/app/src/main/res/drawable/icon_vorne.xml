@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drei gestaffelte Karten, die vorderste mit Balken: LEC-Zeichen für den Startbildschirm. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#66241A05" android:pathData="M34,30h30a4,4 0,0 1,4 4v40a4,4 0,0 1,-4 4h-30a4,4 0,0 1,-4 -4v-40a4,4 0,0 1,4 -4z" />
+    <path android:fillColor="#FF1B1524" android:pathData="M42,34h30a4,4 0,0 1,4 4v40a4,4 0,0 1,-4 4h-30a4,4 0,0 1,-4 -4v-40a4,4 0,0 1,4 -4z" />
+    <path android:fillColor="#FF8F78E0" android:pathData="M46,66h5v10h-5zM54,58h5v18h-5zM62,62h5v14h-5z" />
+    <path android:fillColor="#FF3FC488" android:pathData="M46,44h24v4h-24z" />
+    <path android:fillColor="#FFD9A640" android:pathData="M46,51h14v3h-14z" />
+</vector>
