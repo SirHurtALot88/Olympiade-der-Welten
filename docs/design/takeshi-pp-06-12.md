@@ -130,8 +130,8 @@ C2 gesamt: rTop 4,886 → 4,834 (Faktor 1,0233 → 1,0343), rMed 0,924 → 0,932
 
 `env -u NODE_OPTIONS node scripts/pruefe-wertung-fingerabdruck.mjs --node --soll-pruefen`: es bewegen sich genau die vier Takeshi-Zeilen
 (`spiele takeshis-castle 1 / 7 / 42`: 9a67274f6068 / 00be5da4e73d / 4dabb33cf019 → 10bb84ebf4c4 / 56f216492045 / 49c19f217ba4,
-`spieleBahnPod takeshis-castle`: 65fdcf5d2e43 → aff05324dadd); alle Schutzsummen, auch TAKESHI-KURS-ALT und -LANG, sind unverändert. GESAMT und
-Soll stehen nach dem Merge mit main in `data/generated/wertung-fingerabdruck-soll.json`.
+`spieleBahnPod takeshis-castle`: 65fdcf5d2e43 → aff05324dadd); alle Schutzsummen, auch TAKESHI-KURS-ALT und -LANG, sind unverändert.
+**GESAMT `d5b9466877ec` → `38a4ca6e8937`** (93 Einträge, Stand nach dem Merge mit main), Soll in `data/generated/wertung-fingerabdruck-soll.json`.
 
 ## 7. Messaufwand und Werkzeuge
 
