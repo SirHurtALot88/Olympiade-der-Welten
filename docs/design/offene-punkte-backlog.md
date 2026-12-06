@@ -6,6 +6,7 @@ sobald es behoben ist.
 
 | Punkt | Bereich | Stand | Quelle |
 |---|---|---|---|
+| I-Spy näher an die Matrix (Pp gepoolt 18,6/17,1, Optimum < 15 verfehlt) | Arena, Pp-Abnahme | erledigt 06.12. (Rezept SPÜRSINN/LOGIK/NERVEN/AUSDAUER neu gemischt: Pp 12,7/9,5, rho k=6 0,860; offen bleibt k=2 rho 0,68, schon vorher 0,70) | `docs/design/ispy-pp-06-12.md`, Branch `claude/ispy-pp-06-12` |
 | Hockey kürzer: rho je Spiel fällt unter 0,75, erst die Validität heben (Rezept/Kanäle), nicht die Uhr | Arena, Rangtreue | offen | `docs/design/spieldauer-alle-formate-30-11.md`, `docs/design/lange-disziplinen-kuerzen-30-11.md` |
 | Breaking, I-Spy und Mini-DM sind bei k=6 zu kurz (TDM erledigt 01.12.: Serie aus 3 bis 5 Gefechten) | Arena, Spieldauer | offen | `docs/design/dauer-nach-kadergroesse-30-11.md` (Abschnitt 4), `docs/design/spieldauer-alle-formate-30-11.md` |
 | Hatz: Zielbogen im echten Spiel prüfen | Arena, Spurt | offen | `docs/design/spieldauer-alle-formate-30-11.md` |
