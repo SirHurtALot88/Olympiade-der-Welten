@@ -78,7 +78,7 @@ gespeicherten Stand n=48: 0,98 bis 1,04). Die Summe der Punkte ändert das Rezep
 ## 6. Fingerabdruck
 
 Es bewegen sich nur I-Spy-Zeilen (`spiele i-spy` 1/7/42, `i-spy/modus-anders`, `i-spy/modus-heute`, `spiele i-spy/dauer-neu`, je 1|7|42), dazu die
-Sammelwerte GESAMT, WERTUNGSMODUS-ANDERS, WERTUNGSMODUS-HEUTE, DAUER-NEU. Neue Sollwerte in `data/generated/wertung-fingerabdruck-soll.json`.
+Sammelwerte GESAMT `d5b9466877ec` -> `162b011b0a24`, WERTUNGSMODUS-ANDERS `99b5faabf29d` -> `822925fd3535`, WERTUNGSMODUS-HEUTE `cc954f9829a0` -> `8bbbe3e1ca74`, DAUER-NEU `73f23fb9e64f` -> `4492c111f5ee`. Neue Sollwerte in `data/generated/wertung-fingerabdruck-soll.json`.
 
 ## 7. Offen
 

@@ -1,7 +1,7 @@
 {
   "_hinweis": "Sollwerte des Wertungs-Fingerabdrucks (node scripts/pruefe-wertung-fingerabdruck.mjs --node). Absichtlich neu schreiben mit --soll-schreiben und im PR die geaenderten Zeilen nennen.",
   "gesamt": {
-    "hash": "d5b9466877ec",
+    "hash": "162b011b0a24",
     "eintraege": 93
   },
   "schutzsummen": {
@@ -58,11 +58,11 @@
       "eintraege": 18
     },
     "WERTUNGSMODUS-ANDERS": {
-      "hash": "99b5faabf29d",
+      "hash": "822925fd3535",
       "eintraege": 30
     },
     "WERTUNGSMODUS-HEUTE": {
-      "hash": "cc954f9829a0",
+      "hash": "8bbbe3e1ca74",
       "eintraege": 18
     },
     "TDM-GEFECHT": {
@@ -102,7 +102,7 @@
       "eintraege": 3
     },
     "DAUER-NEU": {
-      "hash": "73f23fb9e64f",
+      "hash": "4492c111f5ee",
       "eintraege": 9
     },
     "BREAKING-GAUNTLET-NEU2": {
@@ -159,9 +159,9 @@
     "spiele speed-schach 1": "bf9c00ad725e",
     "spiele speed-schach 7": "5f415c4de406",
     "spiele speed-schach 42": "90f65e87e7c9",
-    "spiele i-spy 1": "b936c3e16cbc",
-    "spiele i-spy 7": "f6899bfa5e7e",
-    "spiele i-spy 42": "0acaf2fe3e90",
+    "spiele i-spy 1": "c2d37375afc2",
+    "spiele i-spy 7": "ab9be616e917",
+    "spiele i-spy 42": "a931a0b30ab5",
     "spiele tennis 1": "6cf295124c3d",
     "spiele tennis 7": "055a4510b7d7",
     "spiele tennis 42": "68f91d0cc2f1",
@@ -300,9 +300,9 @@
     "wettessen/modus-anders 1": "f3c472afc232",
     "wettessen/modus-anders 7": "a54219287a9a",
     "wettessen/modus-anders 42": "b41ba4e2a48a",
-    "i-spy/modus-anders 1": "1c4d118bf2b1",
-    "i-spy/modus-anders 7": "c166b3d0d6eb",
-    "i-spy/modus-anders 42": "832619203c9f",
+    "i-spy/modus-anders 1": "25539bda8bc1",
+    "i-spy/modus-anders 7": "01c83fbfabeb",
+    "i-spy/modus-anders 42": "ae02901fc8c1",
     "spurt/modus-anders 1": "1c76bdf71a30",
     "spurt/modus-anders 7": "ea54d21f63ab",
     "spurt/modus-anders 42": "cba77aa31b07",
@@ -321,9 +321,9 @@
     "wettessen/modus-heute 1": "95ec75712041",
     "wettessen/modus-heute 7": "2c9f7c064ed7",
     "wettessen/modus-heute 42": "3a2561083ed6",
-    "i-spy/modus-heute 1": "b3676c5f5a9f",
-    "i-spy/modus-heute 7": "e24a6ba24ac8",
-    "i-spy/modus-heute 42": "fbfc3606bb1c",
+    "i-spy/modus-heute 1": "55ab43b4685c",
+    "i-spy/modus-heute 7": "f3e229906596",
+    "i-spy/modus-heute 42": "bdf85852a30f",
     "spurt/modus-heute 1": "c9b1988db9d2",
     "spurt/modus-heute 7": "a22764063d28",
     "spurt/modus-heute 42": "fb715e64f828",
@@ -382,9 +382,9 @@
     "spieleBuehneGauntlet breaking/dauer-neu 1": "65abaf6eb16d",
     "spieleBuehneGauntlet breaking/dauer-neu 7": "690023b8a354",
     "spieleBuehneGauntlet breaking/dauer-neu 42": "f27b0c7c420d",
-    "spiele i-spy/dauer-neu 1": "1bc2c9096773",
-    "spiele i-spy/dauer-neu 7": "2eda83dcc23c",
-    "spiele i-spy/dauer-neu 42": "a9caf1fa6ad7",
+    "spiele i-spy/dauer-neu 1": "09a46f6dbd7b",
+    "spiele i-spy/dauer-neu 7": "8f4728d5b64b",
+    "spiele i-spy/dauer-neu 42": "c7805be03f88",
     "spiele breaking/gauntlet-neu2 1": "db0f1fa1e319",
     "spiele breaking/gauntlet-neu2 7": "8f6ecd38b9cf",
     "spiele breaking/gauntlet-neu2 42": "1187713b0985",
