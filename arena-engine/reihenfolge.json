@@ -437,7 +437,7 @@
       "anker": "  // ================== PAKET 1 (30.09.): \"ST",
       "davor": 0,
       "disziplinen": ["buehne", "fechten", "eiskunstlauf"],
-      "inhalt": "Startreihenfolge nach Ergebnis, Eiskunstlauf-Kurzprogramm, Fechten-Format, bauBuehne, Zwischenstand"
+      "inhalt": "Startreihenfolge nach Ergebnis, Eiskunstlauf-Kurzprogramm, Fechten-Format, bauBuehne (gemeinsamer Rumpf; Disziplin-Teile in deren Modulen), Zwischenstand"
     },
     {
       "datei": "41-01-heben-rundenrechner-spannung.js",
@@ -486,63 +486,63 @@
       "anker": "  function stepBuehne(dt){",
       "davor": 0,
       "disziplinen": ["buehne"],
-      "inhalt": "stepBuehne (Weiche aller Buehnen-Disziplinen), Buehnen-Bewegung"
+      "inhalt": "stepBuehne (gemeinsamer Rumpf, ruft je Disziplin *Enthuellung*), duellEnthuellungMelden (Schach/Tennis/Fechten gemeinsam), Buehnen-Bewegung"
     },
     {
       "datei": "44-02-eiskunstlauf-kuer-sturz.js",
       "anker": "  // ================== EISKUNSTLAUF: KUER-BE",
       "davor": 0,
       "disziplinen": ["eiskunstlauf"],
-      "inhalt": "Eiskunstlauf: Kuer-Bewegungsmaschine (stepKuer), Kuer-Bauplan, Sturz-Teleport-Behebung"
+      "inhalt": "Eiskunstlauf: Kuer-Bewegungsmaschine (stepKuer), Kuer-Bauplan, Sturz-Teleport-Behebung, Enthuellung (kuerEnthuellungSchwebe/-Melden), Bau (kuerBuehneBauen)"
     },
     {
       "datei": "44-03-breaking-cypher-buehne.js",
       "anker": "  // ================== ZIEL 4: DER CYPHER WI",
       "davor": 0,
       "disziplinen": ["breaking"],
-      "inhalt": "Breaking: stepCypher, das Zweierpaar, Cypher-Buehne (zeichneBodenstaub, zeichneBreaking)"
+      "inhalt": "Breaking: stepCypher, das Zweierpaar, Cypher-Buehne (zeichneBodenstaub, zeichneBreaking), Enthuellung (gauntletEnthuellungMerken/-Melden)"
     },
     {
       "datei": "44-04-heben-schritt.js",
       "anker": "  // ================== ZIEL 1: GEWICHTHEBEN W",
       "davor": 0,
       "disziplinen": ["gewichtheben"],
-      "inhalt": "Gewichtheben: stepHeben"
+      "inhalt": "Gewichtheben: stepHeben, Enthuellung (hebenEnthuellungMerken/-Melden)"
     },
     {
       "datei": "44-05-schach-schritt.js",
       "anker": "  // ================== ZIEL 5: SPEED-SCHACH B",
       "davor": 0,
       "disziplinen": ["speed-schach"],
-      "inhalt": "Speed-Schach: stepSchach, Duelle nacheinander, Match ueber drei Partien, buehneMaxRestPunkte (S-F2), Mini-Brett-Pin (verdrahteSchachPin)"
+      "inhalt": "Speed-Schach: stepSchach, Duelle nacheinander, Match ueber drei Partien, buehneMaxRestPunkte (S-F2), Mini-Brett-Pin (verdrahteSchachPin), Enthuellung (schachEnthuellungEntscheiden/-Flagg), Bau (schachBrettAuswerten)"
     },
     {
       "datei": "44-06-fechten-schritt-buehnenbild.js",
       "anker": "  // ================== ZIEL 10: FECHTEN BEWE",
       "davor": 0,
       "disziplinen": ["fechten"],
-      "inhalt": "Fechten: stepFechten, Treffer-Treppe, Buehnenbild (zeichneFechten)"
+      "inhalt": "Fechten: stepFechten, Treffer-Treppe, Buehnenbild (zeichneFechten), Enthuellung (fechtenEnthuellungPeriode/-Treffer), Bau (fechtenGefechtAuswerten, fechtenStaffelBauen)"
     },
     {
       "datei": "44-07-tennis-schritt-platz-zeichnen.js",
       "anker": "  // ================== TENNIS BEWEGT SICH (s",
       "davor": 0,
       "disziplinen": ["tennis"],
-      "inhalt": "Tennis: stepTennis, Platz (tennisPlatzGeometrie, bodenTennis), zeichneTennis"
+      "inhalt": "Tennis: stepTennis, Platz (tennisPlatzGeometrie, bodenTennis), zeichneTennis, Enthuellung (tennisEnthuellungBreak, tennisDruckMelden), Bau (tennisPunkteVergleichen, tennisDoppelBilden)"
     },
     {
       "datei": "44-08-ispy-schritt-teilnehmerbild.js",
       "anker": "  // ================== I-SPY BEWEGT SICH (st",
       "davor": 0,
       "disziplinen": ["i-spy"],
-      "inhalt": "I-Spy: stepSchatzsuche, Teilnehmerbild (zeichneSchatzsuche)"
+      "inhalt": "I-Spy: stepSchatzsuche, Teilnehmerbild (zeichneSchatzsuche), Enthuellung (ispyEnthuellungMelden)"
     },
     {
       "datei": "44-09-wettessen-schritt-buehnenbild.js",
       "anker": "  // ================== WETTESSEN BEWEGT SICH",
       "davor": 0,
       "disziplinen": ["wettessen"],
-      "inhalt": "Wettessen: stepWettessen, wettessenMinuteBewerten, Buehnenbild (Menue-Schild, bodenWettessen)"
+      "inhalt": "Wettessen: stepWettessen, wettessenMinuteBewerten, Buehnenbild (Menue-Schild, bodenWettessen), Enthuellung (wettessenMauerMelden)"
     },
     {
       "datei": "44-10-buehne-hud-boden.js",
@@ -619,7 +619,7 @@
       "anker": "  // ================== SHOWCASE: TALENTSHOW-",
       "davor": 0,
       "disziplinen": ["showcase"],
-      "inhalt": "Showcase: Talentshow-Geruest und die sechs Act-Zeichenfunktionen"
+      "inhalt": "Showcase: Talentshow-Geruest und die sechs Act-Zeichenfunktionen, Enthuellung (showcaseEnthuellungMelden), Bau (showcaseBuehneBauen)"
     },
     {
       "datei": "46-02-eiskunstlauf-duett-buehne.js",

@@ -433,4 +433,73 @@
     }
   }
 
+  // PHASE 2 SCHRITT 2 (06.12.): der I-Spy-Zweig der Enthuellung aus stepBuehne() (Ticker-Zeile, Fallakte, Abschluss).
+  // Aufruf dort an derselben Stelle, Verhalten unveraendert (kein rr(); `versuchBig` = r.punkte>=60 wie dort).
+  function ispyEnthuellungMelden(u,r,versuchBig){
+    // TICKER-FEINSCHLIFF (PR 4, Konzept Abschnitt 4/7.2): ispyTickerZeile() baut das
+    // Textmuster aus dem Konzept, s. Kommentar dort. `r.ereignis` bleibt UNVERAENDERT
+    // erfolgWort/failWort -- dieselbe Zierde-statt-zweites-Ereigniswort-Regel wie beim
+    // Showcase-Zweig direkt oberhalb.
+    //
+    // I6 -- HIGHLIGHT-DOSIS (Broadcast-Optik-Recherche 27.09., Abschnitt 4/I6): `big`
+    // blieb bislang nur der geknackte Tresor (`versuchBig`, `r.punkte>=60`, Runde 2 mass
+    // dafuer bereits ~7 je Spiel -- "im Rahmen der heutigen 7 je Spiel, also schon gut
+    // dosiert"). Zusaetzlich jetzt der FUEHRUNGSWECHSEL (dieselbe Groesse wie I5s
+    // Trennsteg/Raumrahmen, `u.summe` je Seite): `vorherSeite` zieht `r.punkte` wieder
+    // von der Seite ab, die gerade enthuellt, `nachherSeite` liest den bereits
+    // aktualisierten Zustand (u.summe+=r.punkte lief oben schon) -- ein echter Wechsel
+    // (nicht bloss "erstmals gepunktet", `vorherSeite`/`nachherSeite` muessen beide
+    // eine Seite nennen) markiert die Zeile big. Deckt automatisch auch "der letzte Zug
+    // aendert noch die Fuehrung" ab, weil diese Pruefung auf JEDER enthuellten Runde
+    // laeuft, auch der letzten. Kein rr(), keine neue Formel -- nur eine weitere
+    // Bedingung fuer dasselbe `big`-Flag, das feed() ohnehin schon entgegennimmt.
+    const vorherSeite=ispyFuehrungMit(u.side===0?-r.punkte:0,u.side===1?-r.punkte:0);
+    const nachherSeite=ispyFuehrungMit(0,0);
+    // KNACK-MOTOR V2 (17.11.): Spur-Punkte fliessen jetzt jeden Zug, die Fuehrung kippt bei
+    // knappem Stand dadurch staendig -- als grosser Moment zaehlt sie nur noch, wenn ein
+    // geknackter TRESOR sie kippt (r.fv==null: alter Motor, unveraendert). Mit jedem Fund
+    // als Kipp-Moment lag der Ticker bei 31,9 Zeilen/min (Schranke 30).
+    const fuehrungswechsel=vorherSeite!=null&&nachherSeite!=null&&vorherSeite!==nachherSeite
+      &&(r.fv==null||(r.ereignis===BUEHNE_ART["i-spy"].erfolgWort&&r.stufe===3));
+    // I-5 "DIE FALLAKTE" (Task #42, Klasse A): nur bei einem ENTHUELLTEN Fund (nicht bei
+    // einem Fehlschlag) vermerkt und an die bestehende Ticker-Zeile angehaengt -- "die
+    // sich mit jedem Fund fuellt". Reine Textzierde wie die ACT-Zierde im Showcase-Zweig
+    // oberhalb: `ispyTickerZeile(u,r)` selbst bleibt unveraendert, nur der Anhang ist neu.
+    const ispyErfolg=r.ereignis===BUEHNE_ART["i-spy"].erfolgWort;
+    if(ispyErfolg)ispyFallakteVermerken(u.side,r);
+    const fallakteAnhang=(ispyErfolg&&ispyFallakteStand(u.side))
+      ?" — Fallakte "+ispyFallakteStand(u.side):"";
+    // TICKER-STUFE (Punkt 8, s. feed()): eine erfolglose Untersuchung ist Routine und steht
+    // nur im Protokoll; jeder Fund (Punkte) bleibt im Ticker, solange das Budget reicht.
+    // KIND-FALLE (I-Spy-Ticker-Paket, 07.10., dieselbe wie bei TDM/Breaking/Time-Trial/
+    // Schach/Fechten/Takeshi): `kind` stand bedingungslos auf "tresor" ODER
+    // "fuehrungswechsel" -- nie undefined. feed() stuft jede Zeile mit gesetztem kind
+    // immer als "ereignis" ein (big||kind?"ereignis":stufe), unabhaengig vom big-Flag
+    // UND vom stufe="routine" direkt darunter -- das liess jede einzelne Untersuchung
+    // (Erfolg wie Fehlschlag) ungebremst durch (gemessen 95,4 Zeilen/min, 97 von 99
+    // Protokollzeilen im Ticker). Jetzt kind nur noch, wenn tatsaechlich big.
+    const ispyBig=versuchBig||fuehrungswechsel;
+    feed(u.side,ispyTickerZeile(u,r)+fallakteAnhang,ispyBig,undefined,
+      ispyBig?(versuchBig?"tresor":"fuehrungswechsel"):undefined,undefined,undefined,
+      // KNACK-MOTOR V2 (17.11.): Notizen und Akten werden jetzt fast jeden Zug geknackt (der
+      // Balken laeuft ueber mehrere Zuege, der Ueberschuss traegt weiter) -- sie stehen nur
+      // noch im Protokoll, sonst sprengt der Ticker die 30 Zeilen/min (verify-i-spy-ticker-
+      // paket-07-10.mjs: 34,7/min mit Akten). Tresore, grosse Momente und jeder Schubser-
+      // Treffer bzw. jedes Foul bleiben sichtbar.
+      (r.ereignis===BUEHNE_ART["i-spy"].erfolgWort&&(r.fv==null||(r.stufe||1)>=3))||ispyBig
+        ||(r.schubs&&r.schubs.rolle==="taeter"&&(r.schubs.ausgang==="treffer"||r.schubs.ausgang==="foul"))
+        ?undefined:"routine");
+    // AM ENDE DER ENTHUELLUNG (Konzept: "am Ende blendet der Ticker [...] ein"): die
+    // generische Enthuellungs-Warteschlange (s. Kopfkommentar bei BUEHNE_ART["i-spy"])
+    // hat hier ihren letzten Eintrag ausgegeben -- `buehneZeiger` wurde bereits oben
+    // (vor diesem ganzen if/else) inkrementiert, `>=buehneQueue.length` ist deshalb schon
+    // jetzt wahr, nicht erst einen Frame spaeter. Zwei zusaetzliche, rein narrative
+    // Zeilen -- eine je Seite -- NACH der letzten regulaeren Ticker-Zeile, kein Einfluss
+    // auf `done`/u.summe/MOTOREN["i-spy"].wert().
+    if(buehneZeiger>=buehneQueue.length){
+      feed(0,"Team Heim löst den Fall: "+ispyFallakteSatz(0)+".",false);
+      feed(1,"Team Gast löst den Fall: "+ispyFallakteSatz(1)+".",false);
+    }
+  }
+
 

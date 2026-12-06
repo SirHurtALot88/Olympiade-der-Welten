@@ -930,3 +930,80 @@
     }
   }
 
+  // PHASE 2 SCHRITT 2 (06.12.): der Showcase-Zweig der Enthuellung aus stepBuehne() (Act-Zierde im Ticker).
+  // Aufruf dort an derselben Stelle (nur mit gesetztem u.vizAct; ohne laeuft wie vorher der Auftritt-Zweig am Ende).
+  function showcaseEnthuellungMelden(u,r,vorherSumme){
+    // ACT-ZIERDE IM FEED (Konzept Abschnitt 4.2): `r.ereignis` bleibt UNVERAENDERT
+    // erfolgWort/failWort -- WERTUNG_AUFTRITT zaehlt Fehlschlaege ueber
+    // `r.ereignis===art.failWort` (:15667/:15669), ein act-eigenes Wort an dieser
+    // Stelle wuerde die Tabelle brechen. Der Act-Text ist nur Zierde AM Feed, kein
+    // zweiter Ereignisname. u.vizAct wird von stepShowcase() einmalig gesetzt (s. dort)
+    // -- vor dem ersten stepShowcase()-Durchlauf (erster Frame) faellt dieser Zweig auf
+    // den generischen Text im else-Zweig unten zurueck.
+    const ACT=SHOWCASE_ACTS.find(a=>a.id===u.vizAct);
+    const showMoment=buehneAuftrittBig(u,r,vorherSumme);
+    const zier=ACT?ACT.text[r.ereignis===BB().erfolgWort?"erfolg":"fail"]:null;
+    feed(u.side,u.n+" — "+(ACT?ACT.label+": "+zier:r.ereignis)
+      +" ("+r.punkte+" Punkte, "+(bnBloecke(BB())>1
+        ?bnBlockWort(BB())+" "+(bnBlockVon(BB(),u.aktuell)+1)+", Durchgang "+(bnLokal(BB(),u.aktuell)+1)+"/"+bnBlockN(BB())
+        :"Durchgang "+(u.aktuell+1)+"/"+BB().rundenN)+").",
+      !!showMoment,undefined,showMoment);
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): der Showcase-Block aus bauBuehne() (Auftrittsreihenfolge).
+  // Aufruf dort als `if(art.showcase){ showcaseBuehneBauen(art); return; }` an derselben Stelle. Kein rr().
+  function showcaseBuehneBauen(art){
+    // TALENTSHOW-AUFTRITTSREIHENFOLGE (PR S0, Talentshow-Konzept 17.09., Abschnitt 3.3/5):
+    // wortgleich zum DUETT-Praezedenzfall direkt oberhalb, nur OHNE Fusion/Paarbildung --
+    // in einer Talentshow tritt jeder Teilnehmer fuer sich auf, nicht als Paar. Schwaechste
+    // Eignung zuerst, staerkste (der "Star") zuletzt, Seiten verzahnt, damit kein Team
+    // geschlossen zuerst dran ist.
+    //
+    // RANGTREUE-NEUTRAL AUS DEMSELBEN GRUND WIE BEIM DUETT: die Warteschlange bestimmt
+    // AUSSCHLIESSLICH, in welcher Reihenfolge bereits vollstaendig vorberechnete `runden[]`-
+    // Eintraege aufgedeckt werden. stepBuehne() addiert je Enthuellung `u.summe+=r.punkte`
+    // -- eine Summe ueber dieselbe Menge, also reihenfolgeunabhaengig -- und zieht dabei NIE
+    // rr(). Laenge und Spieldauer bleiben identisch (12 Teilnehmer x rundenN Eintraege).
+    // Deshalb liefert miss-alle-disziplinen.mjs eine bit-identische Zahl fuer Showcase.
+    // S-F1 ("Casting und Show", Fable-Ideen Buehne-Auftritt 30.09., Klasse A) baute hier bis
+    // zum 14.10. zwei Bloecke -- ein kurzer, durchmischter "Casting"-Durchgang aller zwoelf
+    // Acts, dann die "Show" neu geordnet nach dessen Ergebnis. GESTRICHEN (Chris' Fable-
+    // Konzept-Feedback 13.10., docs/design/fable-konzept-chris-feedback-13-10.md Abschnitt
+    // 3.1.6/9 Frage E6, Antwort 14.10. "ja"): genau dieser kurze, seitenverzahnte Casting-
+    // Durchgang war das "Hin-und-her" zwischen allen zwoelf Acts, das Chris mit der
+    // Matchup-Folge (Task #118, DisciplineStageNativeArena.tsx, "✨ VS"-Karte) fuer Showcase
+    // bereits abgeschafft haben wollte -- ein Act tritt jetzt wieder nur EINMAL an, mit allen
+    // `rundenN` Durchgaengen am Stueck, wie vor S-F1. Der Schlussplatz ("pimp slot") bleibt
+    // dabei verdient, nur nicht mehr aus dem Casting-Ergebnis, sondern wie VOR S-F1 aus der
+    // Aufstellung (aufsteigend nach Eignung) -- exakt die Doku-Vorgabe aus Abschnitt 3.1.6:
+    // "nicht mehr aus dem Casting verdient, sondern aus der Aufstellung". Eiskunstlaufs E-F1
+    // (Kurzprogramm/Kuer) bleibt unangetastet, s. EISKUNSTLAUF_KURZPROGRAMM_N oben -- nur das
+    // gleichnamige S-F1 fuer Showcase faellt, Chris' Antwort galt nur ihm.
+    //
+    // RANGTREUE-NEUTRAL: dieselbe Warteschlange, nur ein Block statt zwei -- `runden[]` ist
+    // laengst vollstaendig vorberechnet (s. Kommentar oben), die Reihenfolge der Enthuellung
+    // aendert nichts an `u.summe`. miss-alle-disziplinen.mjs showcase bleibt bit-identisch.
+    const jeSeiteAufsteigend=[0,1].map(seite=>
+      TEILNEHMER.filter(x=>x.side===seite).sort((x,y)=>x.eig-y.eig));
+    buehneQueue=[];
+    // BUEHNE MEHR INHALT (29.11.): drei Auftrittsrunden zu je `blockN` Durchgaengen. Runde 1 wie bisher (aufsteigend nach
+    // Eignung), Runde 2 und 3 je Seite aufsteigend nach dem Zwischenstand (die Fuehrenden treten zuletzt auf). Bei einem Block
+    // genau die alte Folge. Rangtreue-neutral: nur die Reihenfolge der Enthuellung bereits gerechneter runden[].
+    const NB=bnBlockN(art);
+    for(let blk=0;blk<bnBloecke(art);blk++){
+      const zwischen=(u)=>u.runden.slice(0,blk*NB).reduce((acc,r)=>acc+(r?r.punkte:0),0);
+      const folge=blk===0?jeSeiteAufsteigend
+        :jeSeiteAufsteigend.map(arr=>arr.slice().sort((x,y)=>zwischen(x)-zwischen(y)||x.eig-y.eig));
+      const maxLen=Math.max(folge[0].length,folge[1].length);
+      for(let i=0;i<maxLen;i++){
+        for(const seite of [0,1]){
+          const u=folge[seite][i];
+          if(!u)continue;
+          for(let r=0;r<NB;r++)buehneQueue.push(u);
+        }
+      }
+    }
+    buehneBlockGrenzenBauen(art);
+    return;
+  }
+
