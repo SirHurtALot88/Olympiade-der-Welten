@@ -148,10 +148,17 @@ export function wirkungAusTeilen(
 }
 
 /** Die Teile, die `playerId` bei `teamId` gerade traegt (in Platzreihenfolge). Liest den Server-Stand oder den offenen Teil der Browser-Nutzlast. */
-export function getrageneTeileVon(gameState: Pick<GameState, "ausruestung" | "rosters">, teamId: string, playerId: string): Teil[] {
+export function getrageneTeileVon(
+  gameState: Pick<GameState, "ausruestung" | "rosters"> & { season?: { id?: string } | null },
+  teamId: string,
+  playerId: string,
+  matchdayId?: string | null,
+): Teil[] {
   const a = gameState.ausruestung;
   if (!a) return [];
-  const quelle = a.teams?.[teamId] ?? a.offen?.[teamId];
+  // Ein Spieltag mit Schnappschuss (ab dem ersten gebuchten Commit) zaehlt mit der Belegung von damals, nicht der heutigen.
+  const festgehalten = matchdayId && gameState.season?.id ? a.schnappschuss?.[`${gameState.season.id}|${matchdayId}`]?.[teamId] : undefined;
+  const quelle = festgehalten ?? a.teams?.[teamId] ?? a.offen?.[teamId];
   const belegung = quelle?.belegung?.[playerId];
   if (!belegung) return [];
   const getragen = quelle?.getragen ?? [];
@@ -184,7 +191,7 @@ export function ausruestungWirkung(
   const tag = matchdayId ?? naechsterOffenerSpieltag(gameState);
   const regel = ausruestungRegelFuer(gameState, tag, opts.env ?? process.env);
   if (!regel.besitz || regel.wirkung !== "attribute") return WIRKUNG_LEER;
-  const teile = getrageneTeileVon(gameState, teamId, playerId);
+  const teile = getrageneTeileVon(gameState, teamId, playerId, tag);
   if (teile.length === 0) return { ...WIRKUNG_LEER, aktiv: true, deckel: regel.deckel, regler: regel.regler, verletzt: opts.verletzt === true };
   return wirkungAusTeilen(teile, disziplinId, regel, opts.verletzt === true);
 }

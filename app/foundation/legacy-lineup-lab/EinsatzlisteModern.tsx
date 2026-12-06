@@ -57,6 +57,11 @@ import {
   type ArenaWertAufschluesselung,
 } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
 import { buildFormMoralMultipliers, isFormMoralEnabled } from "@/lib/morale/form-moral-modifikator";
+import { ausruestungWirkung } from "@/lib/ausruestung/ausruestung-wirkung";
+import { beitragText, deltaText, einsatzRechnung, platzTeile } from "@/lib/ausruestung/ausruestung-seite-modell";
+import { ATTRIBUT_LABEL, FAMILIE_BY_ID, SELTENHEIT_LABEL } from "@/lib/ausruestung/ausruestung-katalog";
+import { MiniTeil, SELTENHEIT_FARBE, TeilIcon } from "@/app/foundation/ausruestung/TeilIcon";
+import "@/app/foundation/ausruestung/ausruesten-ansicht.css";
 import { buildMatchdayMutatorTraitsBySide } from "@/lib/lineups/legacy-lineup-modifiers";
 import { baueSlotBelastungsVorschau, slotEinsatzProjektion, type SlotBelastungsVorschau } from "@/lib/lineups/einsatzliste-belastung";
 import { BELASTUNGS_STUFEN_TEXT } from "@/lib/fatigue/belastung-regel";
@@ -271,7 +276,7 @@ export default function EinsatzlisteModern(props: Props) {
   } = props;
 
   const [seite, setSeite] = useState<Seite>("d1");
-  const [kontextTab, setKontextTab] = useState<"rolle" | "gegner" | "pruefung" | "formmoral" | "karten">("rolle");
+  const [kontextTab, setKontextTab] = useState<"rolle" | "gegner" | "pruefung" | "formmoral" | "karten" | "ausruestung">("rolle");
   const [blatt, setBlatt] = useState<null | "kader" | "kontext">(null);
   const [waffenOffen, setWaffenOffen] = useState<Seite | null>(null);
   const [steuerungOffen, setSteuerungOffen] = useState(false);
@@ -909,6 +914,13 @@ export default function EinsatzlisteModern(props: Props) {
         .map((e) => e.playerId),
     );
   }, [gs, eigenTeamId, context?.matchday?.id, context?.matchdayId]);
+  // AUSRUESTUNG (Phase 2, 06.12.): der flache Eignungs-Aufschlag der getragenen Teile, aus DERSELBEN Funktion, die der Arena-Adapter in den
+  // Formkanal bucht (`ausruestungWirkung`, gleicher Spieltag, gleiche Verletzungs-Halbierung). Ohne Teile 0: nichts aendert sich.
+  const ausruestungMatchdayId = context?.matchday?.id ?? context?.matchdayId ?? null;
+  const ausruestungVon = (playerId: string, disziplinId: string) =>
+    gs && eigenTeamId && gs.ausruestung
+      ? ausruestungWirkung(gs, eigenTeamId, playerId, disziplinId, ausruestungMatchdayId, { verletzt: heuteVerletztGebucht.has(playerId) })
+      : null;
   const arenaWertFuer = (aid: string | null | undefined, slotKey: string | null | undefined): ArenaWertAufschluesselung | null => {
     if (!aid || !slotKey || !gs) return null;
     const slot = slots.find((entry) => entry.key === slotKey);
@@ -929,6 +941,7 @@ export default function EinsatzlisteModern(props: Props) {
       kapitaen,
       kapitaenHalbiert: heuteVerletzt && kapitaenVerletzungHalbiert(gs),
       mutatorTreffer: arenaMutatorTreffer(spieler, mutatorWurf?.[slot.disciplineSide] ?? null),
+      ausruestung: ausruestungVon(spieler.id, slot.disciplineId)?.eignungDelta ?? 0,
     });
   };
 
@@ -1456,6 +1469,44 @@ export default function EinsatzlisteModern(props: Props) {
       },
     },
     {
+      key: "ausr",
+      kopf: "Ausrüstung",
+      breite: "50px",
+      render: (z) => {
+        const pid = rosterCardByActivePlayerId.get(z.id)?.id;
+        const teile = gs && eigenTeamId && pid ? platzTeile(gs, eigenTeamId, pid) : [null, null];
+        if (!teile[0] && !teile[1]) return <span className="fm-leise" data-bc-tip="Nichts angelegt.">–</span>;
+        return (
+          <span className="ausr2-mini elm-ausr" data-testid={`elm-ausr-${z.id}`}>
+            <MiniTeil teil={teile[0]} />
+            <MiniTeil teil={teile[1]} />
+          </span>
+        );
+      },
+    },
+    {
+      key: "bringt",
+      kopf: "bringt",
+      breite: "42px",
+      rechts: true,
+      render: (z) => {
+        const pid = rosterCardByActivePlayerId.get(z.id)?.id;
+        const diszId = fokusSlot?.disciplineId ?? null;
+        const w = pid && diszId ? ausruestungVon(pid, diszId) : null;
+        if (!w || !w.aktiv) return <span className="bc-null">–</span>;
+        const delta = w.eignungDelta;
+        return (
+          <span
+            className={`elm-kz__ausr bc-t ${delta > 0 ? "bc-plus" : delta < 0 ? "bc-minus" : "bc-null"}`}
+            data-bc-tip={`Ausrüstung bringt hier ${deltaText(delta)} Eignung${w.gedeckelt ? " (Deckel)" : ""}. Kaderstärke und Ränge bleiben ohne Ausrüstung.`}
+            data-testid={`elm-bringt-${z.id}`}
+          >
+            {deltaText(delta)}
+          </span>
+        );
+      },
+    },
+    {
       key: "last",
       kopf: "Ersch.",
       breite: "34px",
@@ -1684,6 +1735,91 @@ export default function EinsatzlisteModern(props: Props) {
       <KartenWirkungPanel w={w} namen={(pid) => [...rosterCardByActivePlayerId.values()].find((k) => k.id === pid)?.name ?? pid} />
     ) : (
       <p className="fm-leise">Für diese Disziplin sind keine Formkarten wählbar.</p>
+    );
+  })();
+
+  /* ---- Kontext: Ausruestung (Phase 2, 06.12.; Mockup ausruestung-phase2-modern-06-12 Ansicht „einsatz“) ---- */
+  const ausruestungTab = (() => {
+    const aid = fokusBesetzer || (hoverZeile?.id ?? "");
+    const k = aid ? rosterCardByActivePlayerId.get(aid) ?? null : null;
+    const diszId = fokusSlot?.disciplineId ?? null;
+    if (!gs || !eigenTeamId || !k || !diszId) {
+      return <p className="fm-leise" data-testid="elm-ausr-leer">Wähle einen Spieler auf einem Platz: hier steht die Rechnung seiner Ausrüstung in dieser Disziplin.</p>;
+    }
+    const r = einsatzRechnung(gs, eigenTeamId, k.id, diszId, { verletzt: heuteVerletztGebucht.has(k.id), matchdayId: ausruestungMatchdayId });
+    const dName = disziplinNameVon(diszId);
+    const teamSumme = slotsJeSeite[fokusSlot!.disciplineSide].reduce((summe, slot) => {
+      const sa = selections[slot.key];
+      const pid = sa ? rosterCardByActivePlayerId.get(sa)?.id : null;
+      return summe + (pid ? ausruestungWirkung(gs, eigenTeamId, pid, diszId, ausruestungMatchdayId, { verletzt: heuteVerletztGebucht.has(pid) }).eignungDelta : 0);
+    }, 0);
+    return (
+      <div className="rr ausr2-einsatz" data-testid="elm-ausruestung-tab">
+        <h3 style={{ margin: "0 0 6px" }}>
+          {k.name} in {dName}
+        </h3>
+        {!r.wirkung.aktiv ? (
+          <p className="fm-leise" data-testid="elm-ausr-aus">Ausrüsten wirkt an diesem Spieltag nicht (Regel).</p>
+        ) : r.teile.length === 0 ? (
+          <p className="fm-leise" data-testid="elm-ausr-nichts">{k.name} trägt nichts. Im Reiter „Ausrüstung“ lässt sich anlegen.</p>
+        ) : (
+          <div className="ausr2-rech" data-testid="elm-ausr-rechnung">
+            {r.teile.map(({ teil, zeilen }) => (
+              <div key={teil.id}>
+                <div className="ausr2-rz ausr2-kopf" style={{ "--sf": SELTENHEIT_FARBE[teil.seltenheit] } as React.CSSProperties}>
+                  {teil.name}
+                </div>
+                {zeilen.map((z, i) => (
+                  <div key={i} className={`ausr2-rz${z.gilt && z.gewicht > 0 ? "" : " ausr2-aus"}`} data-testid="elm-ausr-zeile">
+                    <span>
+                      {z.punkte > 0 ? "+" : "−"}
+                      {Math.abs(z.punkte)} {ATTRIBUT_LABEL[z.attribut]}
+                      {!z.gilt ? <small> · {z.grund ?? "zählt hier nicht"}</small> : z.gewicht === 0 ? <small> · zählt hier nicht</small> : null}
+                    </span>
+                    <b className="t">{z.gilt ? `${z.punkte > 0 ? "+" : "−"}${Math.abs(z.punkte)}` : "0"}</b>
+                    <i>×</i>
+                    <b className="t">{z.gewicht} %</b>
+                    <i>=</i>
+                    <strong className={`t ${z.beitrag > 0 ? "plus" : z.beitrag < 0 ? "minus" : "null"}`}>{beitragText(z.beitrag)}</strong>
+                  </div>
+                ))}
+              </div>
+            ))}
+            <div className="ausr2-rz ausr2-sum" data-testid="elm-ausr-summe">
+              <span>
+                Ausrüstung in {dName}
+                {r.wirkung.gedeckelt ? <small> · Deckel +{r.wirkung.deckel}</small> : null}
+                {r.wirkung.verletzt ? <small> · verletzt: halb</small> : null}
+              </span>
+              <b />
+              <i />
+              <b />
+              <i>=</i>
+              <strong className="t">{deltaText(r.wirkung.eignungDelta)}</strong>
+            </div>
+          </div>
+        )}
+        {r.helfen.length > 0 ? (
+          <div className="rr" style={{ marginTop: 10 }}>
+            <div className="gk">Im Lager: was {k.name} hier noch helfen würde</div>
+            {r.helfen.map(({ teil, nutzen }) => (
+              <div key={teil.id} className="ausr2-vz" style={{ "--sf": SELTENHEIT_FARBE[teil.seltenheit] } as React.CSSProperties}>
+                <TeilIcon familie={teil.familie} seltenheit={teil.seltenheit} />
+                <span>
+                  <b>{teil.name}</b>
+                  <small>
+                    {SELTENHEIT_LABEL[teil.seltenheit]} · {FAMILIE_BY_ID[teil.familie].name}
+                  </small>
+                </span>
+                <strong className="t plus">{deltaText(nutzen)}</strong>
+              </div>
+            ))}
+          </div>
+        ) : null}
+        <p className="fm-leise" style={{ marginTop: 10 }} data-testid="elm-ausr-team">
+          Team in {dName}: <b>{deltaText(teamSumme)}</b> Eignung aus Ausrüstung. Kaderstärke und Ränge bleiben ohne Ausrüstung; eine Rundung am Ende, auf eine Nachkommastelle, die Gewichte kommen aus der Matrix.
+        </p>
+      </div>
     );
   })();
 
@@ -2224,13 +2360,14 @@ export default function EinsatzlisteModern(props: Props) {
             <button type="button" role="tab" aria-selected={kontextTab === "rolle"} className={kontextTab === "rolle" ? "is-an" : ""} onClick={() => setKontextTab("rolle")}>Rolle</button>
             <button type="button" role="tab" aria-selected={kontextTab === "gegner"} className={kontextTab === "gegner" ? "is-an" : ""} onClick={() => setKontextTab("gegner")}>Gegner</button>
             <button type="button" role="tab" aria-selected={kontextTab === "karten"} className={kontextTab === "karten" ? "is-an" : ""} onClick={() => setKontextTab("karten")} data-testid="elm-tab-karten">Karten-Wirkung</button>
+            <button type="button" role="tab" aria-selected={kontextTab === "ausruestung"} className={kontextTab === "ausruestung" ? "is-an" : ""} onClick={() => setKontextTab("ausruestung")} data-testid="elm-tab-ausruestung">Ausrüstung</button>
             <button type="button" role="tab" aria-selected={kontextTab === "formmoral"} className={kontextTab === "formmoral" ? "is-an" : ""} onClick={() => setKontextTab("formmoral")} data-testid="elm-tab-formmoral">Form &amp; Moral</button>
             <button type="button" role="tab" aria-selected={kontextTab === "pruefung"} className={kontextTab === "pruefung" ? "is-an" : ""} onClick={() => setKontextTab("pruefung")}>
               Prüfung
               {fehlerAnzahl + warnAnzahl > 0 ? <span className="pkt">{fehlerAnzahl + warnAnzahl}</span> : <span className="pkt is-gut">✓</span>}
             </button>
           </div>
-          <div className="elm-kb">{kontextTab === "rolle" ? rolleTab : kontextTab === "gegner" ? gegnerTab : kontextTab === "formmoral" ? formMoralTab : kontextTab === "karten" ? kartenTab : pruefTab}</div>
+          <div className="elm-kb">{kontextTab === "rolle" ? rolleTab : kontextTab === "gegner" ? gegnerTab : kontextTab === "formmoral" ? formMoralTab : kontextTab === "karten" ? kartenTab : kontextTab === "ausruestung" ? ausruestungTab : pruefTab}</div>
         </BcSheet>
       </div>
 

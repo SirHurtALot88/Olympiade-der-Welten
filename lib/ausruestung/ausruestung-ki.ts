@@ -168,8 +168,9 @@ export function kiAusruestungsRunde(
   regel: AusruestungRegelSicht,
   verlaufBehalten = false,
   /** Phase 2: nach Truhen und vor dem Lager-Halten auch ausruesten (nur nach einem vollstaendig gebuchten Spieltag, nie mitten im Spieltag). */
-  opts: { ausruesten?: boolean } = {},
+  opts: { ausruesten?: boolean; env?: Record<string, string | undefined> } = {},
 ): GameState {
+  const env = opts.env ?? process.env;
   if (!regel.besitz) return gameState;
   const wunsch = new Set(wunschMaterialien(gameState, teamId));
   let aktuell = gameState;
@@ -222,7 +223,7 @@ export function kiAusruestungsRunde(
   // einen gesetzten Platz des Menschen). Vor dem Lager-Halten, damit getragene Teile nicht zerlegt werden. Gesperrt ab Abgabe der
   // Einsatzliste (ausruestenGrund), also nie unter einer abgegebenen Liste.
   if (opts.ausruesten) {
-    const r = automatischAusruesten(aktuell, teamId, { verlauf: verlaufBehalten });
+    const r = automatischAusruesten(aktuell, teamId, { verlauf: verlaufBehalten, env });
     if (r.ok) aktuell = r.gameState;
   }
 

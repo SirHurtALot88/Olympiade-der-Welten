@@ -14,7 +14,7 @@ import { leseTeam, mitVerlauf, schreibeTeam } from "@/lib/ausruestung/ausruestun
 import { ausruestungRegelFuer, naechsterOffenerSpieltag } from "@/lib/ausruestung/ausruestung-regel";
 import { wirkungAusTeilen } from "@/lib/ausruestung/ausruestung-wirkung";
 import type { Teil, TeamAusruestung } from "@/lib/ausruestung/ausruestung-typen";
-import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
+import { getMatchdayScoringProgress, getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
 
 export const PLAETZE_JE_SPIELER = 2;
 export type Platz = 0 | 1;
@@ -91,22 +91,50 @@ export function traegerVon(t: TeamAusruestung, teilId: string): { playerId: stri
 }
 
 /**
- * GESPERRT AB ABGABE (Entscheidung 6): hat das Team fuer den naechsten offenen Spieltag eine Einsatzliste abgegeben (Status nicht mehr
- * "draft"), bleibt die Belegung bis nach dem Spieltag, wie sie ist. Ein Teil, ein Traeger je Spieltag.
+ * GESPERRT AB ABGABE (Entscheidung 6): hat das Team fuer den naechsten offenen Spieltag die Einsatzliste ABGEGEBEN, bleibt die
+ * Belegung bis nach dem Spieltag, wie sie ist. Ein Teil, ein Traeger je Spieltag.
+ *
+ * „Abgegeben“ ist der Status `locked` (der Knopf „Abgeben“ mit Bestaetigung, `lockMatchday`) oder `resolved`. Jedes blosse SPEICHERN
+ * der Einsatzliste schreibt `submitted` und sperrt NICHT (Review 06.12.): bis zur Abgabe darf frei ausgeruestet werden.
+ *
+ * Dazu gilt die Sperre fuer jeden Spieltag der Saison, dessen D2 noch nicht gebucht ist (gestaffelte Buchung: D1 liegt, D2 kommt): der
+ * Spieltag zaehlt fuer `naechsterOffenerSpieltag` schon als gebucht, die Belegung darf sich bis D2 aber nicht aendern (Review 06.12.).
  */
 export function einsatzlisteAbgegeben(gameState: GameState, teamId: string, matchdayId?: string | null): boolean {
+  if (teilweiseGebuchterSpieltag(gameState)) return true;
   const tag = matchdayId ?? naechsterOffenerSpieltag(gameState);
   if (!tag) return false;
   return (gameState.seasonState?.lineupDrafts ?? []).some(
-    (d: LineupDraft) => d.teamId === teamId && d.matchdayId === tag && d.seasonId === gameState.season.id && d.status !== "draft",
+    (d: LineupDraft) => d.teamId === teamId && d.matchdayId === tag && d.seasonId === gameState.season.id && (d.status === "locked" || d.status === "resolved"),
   );
 }
 
-/** Darf dieses Team jetzt ausruesten? `null` = ja, sonst der Grund. */
-export function ausruestenGrund(gameState: GameState, teamId: string, env: Record<string, string | undefined> = process.env): AusruestenFehler | null {
+/** Ein Spieltag der Saison, dessen erste Seite gebucht ist und dessen zweite noch fehlt (gestaffelte Buchung), sonst `null`. */
+export function teilweiseGebuchterSpieltag(gameState: GameState): string | null {
+  const ergebnisse = (gameState.seasonState?.matchdayResults ?? []).filter((r) => r.seasonId === gameState.season?.id);
+  for (const r of ergebnisse) {
+    try {
+      if (getMatchdayScoringProgress(gameState, r.matchdayId).completion === "partial") return r.matchdayId;
+    } catch {
+      // ohne Spielplan kein Fortschritt: nicht sperren
+    }
+  }
+  return null;
+}
+
+/**
+ * Darf dieses Team jetzt ausruesten? `null` = ja, sonst der Grund. `nurBesitz`: Ablegen und Zerlegen haengen nur am Besitz (und der
+ * Sperre), nicht an der Wirkung, damit nach einem Rueckweg („besitz“) nichts an den Spielern festklebt.
+ */
+export function ausruestenGrund(
+  gameState: GameState,
+  teamId: string,
+  env: Record<string, string | undefined> = process.env,
+  opts: { nurBesitz?: boolean } = {},
+): AusruestenFehler | null {
   if (!gameState.teams.some((t) => t.teamId === teamId)) return "team_unbekannt";
   const regel = ausruestungRegelFuer(gameState, naechsterOffenerSpieltag(gameState), env);
-  if (!regel.besitz || regel.wirkung !== "attribute") return "wirkung_aus";
+  if (!regel.besitz || (!opts.nurBesitz && regel.wirkung !== "attribute")) return "wirkung_aus";
   if (einsatzlisteAbgegeben(gameState, teamId)) return "gesperrt";
   return null;
 }
@@ -171,7 +199,7 @@ export function legeAn(gameState: GameState, teamId: string, playerId: string, p
 /** Teil ablegen: zurueck ins Lager (`lager_voll`, wenn kein Platz frei ist). */
 export function legeAb(gameState: GameState, teamId: string, playerId: string, platz: number, opts: Opts = {}): AusruestenErgebnis {
   if (!opts.ohnePruefung) {
-    const sperre = ausruestenGrund(gameState, teamId, opts.env ?? process.env);
+    const sperre = ausruestenGrund(gameState, teamId, opts.env ?? process.env, { nurBesitz: true });
     if (sperre) return fehler(gameState, sperre);
   }
   if (platz !== 0 && platz !== 1) return fehler(gameState, "platz_ungueltig");
@@ -192,7 +220,7 @@ export function legeAb(gameState: GameState, teamId: string, playerId: string, p
 
 /** Ein getragenes Teil zerlegen (Teile-Zaehler). Gleiche Sperre wie beim Ablegen. */
 export function zerlegeGetragenes(gameState: GameState, teamId: string, teilId: string, opts: Opts = {}): AusruestenErgebnis {
-  const sperre = ausruestenGrund(gameState, teamId, opts.env ?? process.env);
+  const sperre = ausruestenGrund(gameState, teamId, opts.env ?? process.env, { nurBesitz: true });
   if (sperre) return fehler(gameState, sperre);
   const t = leseTeam(gameState, teamId);
   const tr = traegerVon(t, teilId);

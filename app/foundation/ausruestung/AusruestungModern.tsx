@@ -5,8 +5,8 @@
  * (?ansicht=ausruestung | familien | kiste) und public/mockups/kiste-demo-22-11.html. Neu gebaut, nicht in eine alte Seite
  * eingehaengt: eigener Kopf, Lager links, Kiste oder Familien in der Mitte, Truhen-Chancen und Verlauf rechts.
  *
- * Phase 1a zeigt BESITZ: Lager (16 Plaetze, Materialien als Stapel), Teile, Ruhm, drei Truhen mit Funden, Familien und Stufen.
- * Ausruesten am Spieler, Schmiede, Haendler und Wirkung auf die Eignung folgen mit ihren Phasen; die Seite verspricht davon nichts.
+ * Reiter (Phase 2, 06.12., Entscheidung 8): Ruhm & Truhen, Ausruesten (das Lager geht darin auf, `AusruestenAnsicht`), Familien.
+ * Schmiede und Haendler folgen mit ihren Phasen; die Seite verspricht davon nichts.
  *
  * Alles kommt aus `gameState.ausruestung` des AKTIVEN Teams (`activeManagerTeamId`), nie aus einem festen Team. Fremde Lager kennt
  * der Browser nicht (`lib/ausruestung/ausruestung-sicht.ts`). Geschrieben wird nur ueber `onAktion` (POST /api/ausruestung).
@@ -42,6 +42,8 @@ import {
   TRUHEN,
 } from "@/lib/ausruestung/ausruestung-katalog";
 import { leseTeam, freiePlaetze } from "@/lib/ausruestung/ausruestung-lager";
+import { ausruestungWirkung } from "@/lib/ausruestung/ausruestung-wirkung";
+import { deltaText, tagDisziplinen } from "@/lib/ausruestung/ausruestung-seite-modell";
 import { baueRuhmSicht } from "@/lib/ausruestung/ausruestung-ruhm-sicht";
 import { saisonNummerAusId } from "@/lib/ausruestung/ausruestung-ruhm";
 import { ausruestungRegelFuer } from "@/lib/ausruestung/ausruestung-regel";
@@ -54,7 +56,8 @@ import type {
   TruhenArt,
 } from "@/lib/ausruestung/ausruestung-typen";
 
-import AusblickAusruesten from "./AusblickAusruesten";
+import AusruestenAnsicht from "./AusruestenAnsicht";
+import { GLYPHE, SELTENHEIT_FARBE } from "./TeilIcon";
 import RuhmTruhenAnsicht from "./RuhmTruhenAnsicht";
 import "./ausruestung-modern.css";
 
@@ -70,14 +73,7 @@ export type AusruestungModernProps = {
   /** Darf der aktive Manager dieses Team verwalten? Sonst ist die Seite nur lesbar. */
   kannVerwalten?: boolean;
   /** Ansicht, mit der die Seite aufgeht (Tests und Sprunglinks). */
-  startAnsicht?: "ruhm" | "lager" | "familien" | "phase2";
-};
-
-const SELTENHEIT_FARBE: Record<Seltenheit, string> = {
-  standard: "#9aa7ba",
-  selten: "#5aa2f0",
-  episch: "#ac8af2",
-  legendaer: "#f0c35a",
+  startAnsicht?: "ruhm" | "ausruesten" | "familien" | "lager" | "phase2";
 };
 
 const MATERIAL_KURZ: Record<MaterialId, string> = {
@@ -89,30 +85,6 @@ const MATERIAL_KURZ: Record<MaterialId, string> = {
   kristall: "Kr",
   banner: "Ba",
   leder: "Le",
-};
-
-/** Linien-Glyphen je Familie (24er-Raster, wie die Icon-Skizzen des Mockups). */
-const GLYPHE: Record<string, ReactElement> = {
-  lederruestung: (
-    <path d="M8 4l-5 3 2 4 3-1v10h8V10l3 1 2-4-5-3c-1 2-2 3-4 3S9 6 8 4z" />
-  ),
-  plattenpanzer: (
-    <>
-      <path d="M6 4h12l2 5-3 2v9H7v-9L4 9z" />
-      <path d="M12 6v14M8 11h8" />
-    </>
-  ),
-  robe: <path d="M9 3h6l2 6-1 12H8L7 9zM9 9h6" />,
-  handschuhe: <path d="M8 21v-6L5 12V8l2 1V5l2 1V4l2 1V4l2 1v6l2-1v4l-3 5z" />,
-  schuhe: <path d="M4 17c0-3 1-5 3-6l2-4h5l1 4c3 0 5 2 5 6v2H4z" />,
-  helm: <path d="M4 15a8 8 0 0116 0v3H4zM4 15h16M12 7v5" />,
-  umhang: <path d="M8 3h8l3 7-3 11-4-3-4 3-3-11z" />,
-  amulett: (
-    <>
-      <path d="M6 3l6 8 6-8" />
-      <circle cx="12" cy="16" r="4" />
-    </>
-  ),
 };
 
 function Icon({
@@ -173,7 +145,7 @@ function fundFarbe(f: Fund): string {
   return f.art === "teil" ? SELTENHEIT_FARBE[f.teil.seltenheit] : "#e8dcc0";
 }
 
-type Ansicht = "ruhm" | "lager" | "familien" | "phase2";
+type Ansicht = "ruhm" | "ausruesten" | "familien";
 
 export default function AusruestungModern({
   gameState,
@@ -182,9 +154,8 @@ export default function AusruestungModern({
   kannVerwalten = true,
   startAnsicht = "ruhm",
 }: AusruestungModernProps) {
-  const [ansicht, setAnsicht] = useState<Ansicht>(startAnsicht);
-  const [filter, setFilter] = useState<"alle" | "teile" | "material">("alle");
-  const [gewaehltId, setGewaehltId] = useState<string | null>(null);
+  // „lager“ und „phase2“ sind die alten Namen: das Lager ging im Reiter „Ausruesten“ auf (Entscheidung 8, 06.12.).
+  const [ansicht, setAnsicht] = useState<Ansicht>(startAnsicht === "lager" || startAnsicht === "phase2" ? "ausruesten" : startAnsicht);
   const [meldung, setMeldung] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [waehlenIndex, setWaehlenIndex] = useState<number | null>(null);
@@ -212,13 +183,6 @@ export default function AusruestungModern({
     [gameState, teamId, regel],
   );
   const kiste = team?.offeneKiste ?? null;
-
-  const gewaehlt = useMemo(() => {
-    const teile = (team?.lager ?? []).flatMap((p) =>
-      p.art === "teil" ? [p.teil] : [],
-    );
-    return teile.find((t) => t.id === gewaehltId) ?? teile[0] ?? null;
-  }, [team, gewaehltId]);
 
   const sende = useCallback(
     async (eingabe: AusruestungAktion) => {
@@ -251,19 +215,17 @@ export default function AusruestungModern({
   const saisonNr = saisonNummerAusId(gameState.season.id);
   const wappen = getStaticTeamLogoUrl(teamId) ?? teamEintrag.logoPath ?? null;
   const belegt = team.lager.length;
-  const teile = team.lager.flatMap((p) => (p.art === "teil" ? [p.teil] : []));
-  const materialien = team.lager.flatMap((p) =>
-    p.art === "material" ? [p.stapel] : [],
-  );
   const darf = Boolean(onAktion && kannVerwalten && regel.besitz);
   const erlaubt = {
     episch: regel.schmiede >= 3 || sicht.regel2,
     legendaer: regel.effekte !== "aus",
   };
-  const kader = gameState.rosters
-    .filter((r) => r.teamId === teamId)
-    .map((r) => gameState.players.find((p) => p.id === r.playerId)?.name ?? "")
-    .filter(Boolean);
+  // Kopf-Kacheln des Reiters „Ausruesten“: Summe des Aufschlags ueber die Aufgestellten je Disziplin des Spieltags (dieselbe Wirkung wie die Buchung).
+  const tagDisz = ansicht === "ausruesten" ? tagDisziplinen(gameState, teamId, null) : [];
+  const kachelSummen = tagDisz.map((d) =>
+    d.aufgestellt.reduce((summe, pid) => summe + ausruestungWirkung(gameState, teamId, pid, d.id).eignungDelta, 0),
+  );
+  const getragenAnzahl = Object.values(team.belegung ?? {}).reduce((n, b) => n + b.filter(Boolean).length, 0);
 
   const oeffne = (art: TruhenArt, aufwerten: boolean) => {
     setWaehlenIndex(null);
@@ -316,13 +278,13 @@ export default function AusruestungModern({
               wertNote="Ruhm"
             />
             <BcReiter
-              aktiv={ansicht === "lager"}
-              onClick={() => setAnsicht("lager")}
-              eyebrow="Besitz"
-              titel="Lager"
+              aktiv={ansicht === "ausruesten"}
+              onClick={() => setAnsicht("ausruesten")}
+              eyebrow="Spieler und Lager"
+              titel="Ausrüsten"
               symbol={<BcIcon name="karte" />}
-              wert={`${belegt}`}
-              wertNote={`von ${LAGER_PLAETZE} · ${team.teile} Teile`}
+              wert={`${getragenAnzahl}`}
+              wertNote="getragen"
             />
             <BcReiter
               aktiv={ansicht === "familien"}
@@ -333,16 +295,30 @@ export default function AusruestungModern({
               wert={`${FAMILIEN.length} × ${SELTENHEITEN.length}`}
               wertNote="Stufen"
             />
-            <BcReiter
-              aktiv={ansicht === "phase2"}
-              onClick={() => setAnsicht("phase2")}
-              eyebrow="Phase 2"
-              titel="Ausrüsten"
-              symbol={<BcIcon name="liste" />}
-              wert="On-top"
-              wertNote="Ausblick"
-            />
           </>
+        }
+        rechts={
+          ansicht === "ausruesten" ? (
+            <div className="ausr2-kacheln" data-testid="ausruesten-kacheln">
+              {tagDisz.map((d, i) => (
+                <div key={d.id} className="ausr2-kachel" title={`Summe der Ausrüstung über die Aufgestellten in ${d.name}`}>
+                  <strong className={(kachelSummen[i] ?? 0) > 0 ? "ausr2-gut" : ""}>{deltaText(kachelSummen[i] ?? 0)}</strong>
+                  <span>{d.name}</span>
+                </div>
+              ))}
+              <div className="ausr2-kachel">
+                <strong>
+                  {belegt}
+                  <small> / {LAGER_PLAETZE}</small>
+                </strong>
+                <span>Lager</span>
+              </div>
+              <div className="ausr2-kachel">
+                <strong>{team.teile}</strong>
+                <span>Teile</span>
+              </div>
+            </div>
+          ) : null
         }
       />
 
@@ -364,147 +340,12 @@ export default function AusruestungModern({
               darf={darf}
               busy={busy}
               onOeffne={oeffne}
-              onZumLager={() => setAnsicht("lager")}
+              onZumLager={() => setAnsicht("ausruesten")}
               meldung={meldung}
             />
           ) : null}
-          {ansicht === "lager" ? (
-            <div className="rr-work lager">
-              {/* ---------- Lager ---------- */}
-              <section className="aus-pan" aria-label="Lager">
-                <div className="aus-pk">
-                  <h2>
-                    Lager · {belegt} von {LAGER_PLAETZE}
-                  </h2>
-                  <span className="aus-sp" />
-                  <span className="aus-hin">{freiePlaetze(team)} frei</span>
-                </div>
-                <div className="aus-chips" role="tablist">
-                  {(
-                    [
-                      ["alle", "Alle"],
-                      ["teile", "Ausrüstung"],
-                      ["material", "Material"],
-                    ] as const
-                  ).map(([id, label]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      role="tab"
-                      aria-selected={filter === id}
-                      className={filter === id ? "is-an" : ""}
-                      onClick={() => setFilter(id)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                <div className="aus-kb">
-                  {belegt === 0 ? (
-                    <div className="aus-leer is-klein">
-                      Das Lager ist leer. Truhen füllen es: Ruhm kommt aus
-                      Punkten.
-                    </div>
-                  ) : null}
-                  {filter !== "material"
-                    ? teile.map((t) => (
-                        <div
-                          key={t.id}
-                          className={`aus-zeile is-${t.seltenheit}${gewaehlt?.id === t.id ? " is-gew" : ""}`}
-                          style={
-                            {
-                              "--sf": SELTENHEIT_FARBE[t.seltenheit],
-                            } as CSSProperties
-                          }
-                        >
-                          <button
-                            type="button"
-                            className="aus-zeile__haupt"
-                            onClick={() => setGewaehltId(t.id)}
-                            aria-pressed={gewaehlt?.id === t.id}
-                          >
-                            <Icon
-                              familie={t.familie}
-                              seltenheit={t.seltenheit}
-                            />
-                            <span className="aus-zeile__text">
-                              <b className="aus-name">{t.name}</b>
-                              <small>{teilKurzzeile(t)}</small>
-                            </span>
-                          </button>
-                          <span className="aus-zeile__aktion">
-                            <span className="aus-tag">
-                              {SELTENHEIT_LABEL[t.seltenheit]}
-                            </span>
-                            {darf ? (
-                              <button
-                                type="button"
-                                className="aus-btn is-klein"
-                                disabled={busy}
-                                onClick={() =>
-                                  void sende({
-                                    aktion: "zerlegen",
-                                    teilId: t.id,
-                                  })
-                                }
-                                title={`Zerlegen: ${STUFEN[t.seltenheit].zerlegenTeile} Teile`}
-                              >
-                                Zerlegen
-                              </button>
-                            ) : null}
-                          </span>
-                        </div>
-                      ))
-                    : null}
-                  {filter !== "teile"
-                    ? materialien.map((m) => (
-                        <div key={m.material} className="aus-zeile is-material">
-                          <div className="aus-zeile__haupt is-still">
-                            <MaterialIcon material={m.material} />
-                            <span className="aus-zeile__text">
-                              <b className="aus-name">
-                                {MATERIAL_LABEL[m.material]}
-                              </b>
-                              <small>
-                                Stapel {m.anzahl} von {MATERIAL_STAPEL_MAX} ·
-                                ein Lagerplatz
-                              </small>
-                            </span>
-                          </div>
-                          <span className="aus-zeile__aktion">
-                            <span className="aus-tag">×{m.anzahl}</span>
-                          </span>
-                        </div>
-                      ))
-                    : null}
-                </div>
-                <div className="aus-kf">
-                  Ein Lager für alles: Materialien stapeln bis{" "}
-                  {MATERIAL_STAPEL_MAX}, der elfte Fund wird zu einem Teil.
-                  Teile zählen nicht als Platz.
-                </div>
-              </section>
-
-              <aside className="aus-pan" aria-label="Gegenstand">
-                <div className="aus-pk">
-                  <h2>Gegenstand</h2>
-                  <span className="aus-sp" />
-                  <span className="aus-hin">
-                    gewürfelt aus der Saat des Spielstands
-                  </span>
-                </div>
-                <div className="aus-detail" data-testid="gegenstand">
-                  {gewaehlt ? (
-                    <Gegenstand teil={gewaehlt} />
-                  ) : (
-                    <div className="aus-leer is-klein">
-                      Noch kein Teil im Lager. Truhen füllen es: Ruhm kommt aus
-                      Punkten und Antritt.
-                    </div>
-                  )}
-                </div>
-              </aside>
-            </div>
+          {ansicht === "ausruesten" ? (
+            <AusruestenAnsicht gameState={gameState} teamId={teamId} onAktion={onAktion} kannVerwalten={kannVerwalten} />
           ) : null}
           {ansicht === "familien" ? (
             <div className="rr-work familien">
@@ -570,10 +411,6 @@ export default function AusruestungModern({
               </section>
             </div>
           ) : null}
-          {ansicht === "phase2" ? (
-            <AusblickAusruesten kader={kader} teamName={teamEintrag.name} />
-          ) : null}
-
           {kiste ? (
             <div
               className="rr-schleier"
@@ -660,31 +497,4 @@ export default function AusruestungModern({
 
 function stufe(f: Fund): number {
   return f.art === "teil" ? SELTENHEITEN.indexOf(f.teil.seltenheit) + 1 : 0;
-}
-
-function Gegenstand({ teil }: { teil: Teil }) {
-  const farbe = SELTENHEIT_FARBE[teil.seltenheit];
-  return (
-    <div
-      className={`aus-gegenstand is-${teil.seltenheit}`}
-      style={{ "--sf": farbe } as CSSProperties}
-    >
-      <header>
-        <Icon familie={teil.familie} seltenheit={teil.seltenheit} />
-        <div>
-          <h3>{teil.name}</h3>
-          <small>{teilUnterzeile(teil)}</small>
-        </div>
-      </header>
-      <AffixListe affixe={teil.affixe} />
-      <div className="aus-gegenstand__fuss">
-        Zerlegt: {STUFEN[teil.seltenheit].zerlegenTeile} Teil
-        {STUFEN[teil.seltenheit].zerlegenTeile === 1 ? "" : "e"} ·{" "}
-        {teil.affixe.length} von {STUFEN[teil.seltenheit].affixe} Affixen
-        {teil.affixe.length < STUFEN[teil.seltenheit].affixe
-          ? " (ein Platz frei)"
-          : ""}
-      </div>
-    </div>
-  );
 }

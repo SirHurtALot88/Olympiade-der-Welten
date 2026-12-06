@@ -38,8 +38,8 @@ const AUS = regelAusSchalter("aus");
 const VORGABE = regelAusSchalter(ausruestungSchalter({}), {});
 
 describe("Ausruestungs-Regel: Schalter", () => {
-  it("Vorgabe ist besitz, bis Schritt 2 die Seiten bringt (06.12.); attribute schaltet die Wirkung an; aus/0/false/off schalten ab", () => {
-    expect(ausruestungSchalter({})).toBe("besitz");
+  it("Vorgabe ist attribute (seit Schritt 2 mit den Seiten, 06.12.); besitz ist der Rueckweg ohne Wirkung; aus/0/false/off schalten ab", () => {
+    expect(ausruestungSchalter({})).toBe("attribute");
     expect(ausruestungSchalter({ OLY_AUSRUESTUNG: "besitz" })).toBe("besitz");
     for (const w of ["aus", "0", "false", "OFF", "nein", "aus-sofort"]) expect(ausruestungSchalter({ OLY_AUSRUESTUNG: w }), w).toBe("aus");
     for (const w of ["attribute", "schmiede", "effekte"]) {

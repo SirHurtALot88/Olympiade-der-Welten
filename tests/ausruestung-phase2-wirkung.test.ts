@@ -336,11 +336,15 @@ describe("Belegung: zwei Plaetze, hoechstens ein Teil je Familie, Tausch, Umhaen
     expect(v.ok).toBe(false);
   });
 
-  it("Sperre ab Abgabe der Einsatzliste: Anlegen, Ablegen, Zerlegen, Auto sind gesperrt; im Entwurfsstatus nicht", () => {
+  it("Sperre ab ABGABE (Status locked): Anlegen, Ablegen, Zerlegen, Auto sind gesperrt; Entwurf und blosses Speichern (submitted) sperren nicht", () => {
     const offen = fixture({ lager: [BAER], entwurfStatus: "draft" });
     expect(einsatzlisteAbgegeben(offen, "T-H1")).toBe(false);
     expect(legeAn(offen, "T-H1", "p1", 0, "baer", { env: REGEL_ENV }).ok).toBe(true);
-    for (const status of ["submitted", "locked"] as const) {
+    // Review 06.12.: jedes Speichern der Einsatzliste schreibt `submitted`; erst „Abgeben“ (locked) sperrt.
+    const gespeichert = fixture({ lager: [BAER], entwurfStatus: "submitted" });
+    expect(einsatzlisteAbgegeben(gespeichert, "T-H1")).toBe(false);
+    expect(legeAn(gespeichert, "T-H1", "p1", 0, "baer", { env: REGEL_ENV }).ok).toBe(true);
+    for (const status of ["locked", "resolved"] as const) {
       const g = fixture({ lager: [BAER], getragen: [PFAU], belegung: { p1: ["pfau", null] }, entwurfStatus: status });
       expect(einsatzlisteAbgegeben(g, "T-H1")).toBe(true);
       const an = legeAn(g, "T-H1", "p2", 0, "baer", { env: REGEL_ENV });
@@ -353,8 +357,20 @@ describe("Belegung: zwei Plaetze, hoechstens ein Teil je Familie, Tausch, Umhaen
       expect(z.reason).toBe("gesperrt");
     }
     // Das andere Team ist nicht betroffen (die Abgabe gilt je Team).
-    const g = fixture({ entwurfStatus: "submitted" });
+    const g = fixture({ entwurfStatus: "locked" });
     expect(einsatzlisteAbgegeben(g, "T-H2")).toBe(false);
+  });
+
+  it("Ablegen und Zerlegen haengen nur am Besitz: nach dem Rueckweg „besitz“ klebt nichts fest", () => {
+    const g = fixture({ getragen: [BAER], belegung: { p1: ["baer", null] }, regel: { wirkung: "keine" } });
+    expect(legeAn(g, "T-H1", "p2", 0, "baer", { env: REGEL_ENV }).ok).toBe(false);
+    const ab = legeAb(g, "T-H1", "p1", 0, { env: REGEL_ENV });
+    expect(ab.ok).toBe(true);
+    const z = wendeAusruestungAktionAn(g, "T-H1", { aktion: "zerlegen", teilId: "baer" }, REGEL_ENV);
+    expect(z.ok).toBe(true);
+    // Besitz aus: auch das nicht.
+    const aus = fixture({ getragen: [BAER], belegung: { p1: ["baer", null] }, regel: { besitz: false, wirkung: "keine" } });
+    expect(legeAb(aus, "T-H1", "p1", 0, { env: REGEL_ENV }).ok).toBe(false);
   });
 
   it("Regel besitz/aus: Ausruesten nicht aktiv", () => {
