@@ -283,10 +283,82 @@ describe("Review-Punkte (06.12.)", () => {
     expect(buildArenaAufstellung(leer, "T-H1", "s1-md-1")["Name p1"]!.form).toBe(3.6);
     // Der naechste offene Spieltag (ohne Schnappschuss) liest live.
     expect(ausruestungWirkung(leer, "T-H1", "p1", "gewichtheben", "s1-md-2").eignungDelta).toBe(0);
-    // Einmal geschrieben, nie ueberschrieben; ohne Teile dieselbe Referenz (Fingerabdruck).
+    // Einmal geschrieben, nie ueberschrieben.
     expect(haltBelegungFest(leer, "s1-md-1")).toBe(leer);
+    // Ohne Regel „attribute“ bleibt der Spielstand dieselbe Referenz (Fingerabdruck).
     const ohne = fixture();
-    expect(haltBelegungFest(ohne, "s1-md-1")).toBe(ohne);
+    expect(haltBelegungFest(ohne, "s1-md-1", { OLY_AUSRUESTUNG: "aus-sofort" })).toBe(ohne);
+  });
+
+  const gebuchtMit = (g: GameState, ...tage: string[]) =>
+    ({ ...g, seasonState: { ...g.seasonState, matchdayResults: tage.map((t) => ({ id: `mr-${t}`, saveId: "sv", seasonId: "s1", matchdayId: t, status: "complete" })) } }) as unknown as GameState;
+  const liveUmhaengen = (g: GameState, belegung: Record<string, [string | null, string | null]>, getragen: Teil[]) =>
+    ({ ...g, ausruestung: { ...g.ausruestung!, teams: { ...g.ausruestung!.teams, "T-H1": { ...g.ausruestung!.teams["T-H1"]!, belegung, getragen } } } }) as GameState;
+
+  it("S1: die KI rueste nach dem Spieltag um, der gebuchte Spieltag zeigt weiter den gebuchten Aufschlag (alle Anzeigewege)", () => {
+    const g = fixture({ getragen: [BAER, PFAU], belegung: { p1: ["baer", "pfau"] } });
+    const fest = gebuchtMit(haltBelegungFest(g, "s1-md-1"), "s1-md-1");
+    const danach = liveUmhaengen(fest, { p1: [null, null], p2: ["handschuh2", null] }, [HANDSCHUH2]);
+    expect(ausruestungWirkung(danach, "T-H1", "p1", "gewichtheben", "s1-md-1").eignungDelta).toBe(3.6);
+    expect(ausruestungWirkung(danach, "T-H1", "p2", "gewichtheben", "s1-md-1").eignungDelta).toBe(0);
+    const r = einsatzRechnung(danach, "T-H1", "p1", "gewichtheben", { matchdayId: "s1-md-1" });
+    expect(r.teile.map((t) => t.teil.id)).toEqual(["baer", "pfau"]);
+    expect(r.wirkung.eignungDelta).toBe(3.6);
+    expect(einsatzRechnung(danach, "T-H1", "p2", "gewichtheben", { matchdayId: "s1-md-1" }).teile).toEqual([]);
+    const disz = tagDisziplinen(danach, "T-H1", "s1-md-1");
+    const zeile = kaderZeilen(danach, "T-H1", disz, "s1-md-1").find((z) => z.playerId === "p1")!;
+    expect(zeile.plaetze.map((t) => t?.id ?? null)).toEqual(["baer", "pfau"]);
+    expect(buildArenaAufstellung(danach, "T-H1", "s1-md-1")["Name p1"]!.form).toBe(3.6);
+  });
+
+  it("S1: ein gebuchter Spieltag ohne Getragenes steht trotzdem als Marker da und zeigt 0, auch wenn danach ausgeruestet wird", () => {
+    const g = fixture();
+    const fest = haltBelegungFest(g, "s1-md-1");
+    expect(fest.ausruestung!.schnappschuss!["s1|s1-md-1"]).toEqual({});
+    const danach = liveUmhaengen(gebuchtMit(fest, "s1-md-1"), { p1: ["baer", "pfau"] }, [BAER, PFAU]);
+    expect(ausruestungWirkung(danach, "T-H1", "p1", "gewichtheben", "s1-md-1").eignungDelta).toBe(0);
+    expect(einsatzRechnung(danach, "T-H1", "p1", "gewichtheben", { matchdayId: "s1-md-1" }).teile).toEqual([]);
+    // Der naechste offene Spieltag liest weiter live.
+    expect(ausruestungWirkung(danach, "T-H1", "p1", "gewichtheben", "s1-md-2").eignungDelta).toBe(3.6);
+  });
+
+  it("S1: Team ohne Eintrag bei vorhandenem Schluessel traegt nichts; gebuchter Spieltag ohne Schluessel faellt nie auf live zurueck", () => {
+    const g = fixture({ getragen: [BAER, PFAU], belegung: { p1: ["baer", "pfau"] }, foreignGetragen: [HANDSCHUH2] });
+    const ohneEintrag = { ...gebuchtMit(g, "s1-md-1"), ausruestung: { ...g.ausruestung!, schnappschuss: { "s1|s1-md-1": { "T-H2": { belegung: { p3: ["handschuh2", null] as [string, null] }, getragen: [HANDSCHUH2] } } } } } as GameState;
+    expect(ausruestungWirkung(ohneEintrag, "T-H1", "p1", "gewichtheben", "s1-md-1").eignungDelta).toBe(0);
+    expect(ausruestungWirkung(ohneEintrag, "T-H2", "p3", "gewichtheben", "s1-md-1").eignungDelta).toBeGreaterThan(0);
+    const ohneSchluessel = gebuchtMit(g, "s1-md-1");
+    expect(ausruestungWirkung(ohneSchluessel, "T-H1", "p1", "gewichtheben", "s1-md-1").eignungDelta).toBe(0);
+    expect(ausruestungWirkung(ohneSchluessel, "T-H1", "p1", "gewichtheben", "s1-md-2").eignungDelta).toBe(3.6);
+  });
+
+  it("S1: alle Spieltage der laufenden Saison bleiben stehen, Schluessel anderer Saisons fallen weg", () => {
+    let g = fixture({ getragen: [BAER], belegung: { p1: ["baer", null] } });
+    g = { ...g, ausruestung: { ...g.ausruestung!, schnappschuss: { "s0|s0-md-9": {} } } } as GameState;
+    for (const t of ["s1-md-1", "s1-md-2", "s1-md-3"]) g = haltBelegungFest(g, t);
+    expect(Object.keys(g.ausruestung!.schnappschuss!)).toEqual(["s1|s1-md-1", "s1|s1-md-2", "s1|s1-md-3"]);
+  });
+
+  it("K1: Platz- und Einsatzrechnung lesen mit matchdayId aus demselben Schnappschuss wie die Summe", () => {
+    const g = fixture({ getragen: [BAER], belegung: { p1: ["baer", null] } });
+    const fest = gebuchtMit(haltBelegungFest(g, "s1-md-1"), "s1-md-1");
+    const danach = liveUmhaengen(fest, {}, []);
+    const r = einsatzRechnung(danach, "T-H1", "p1", "gewichtheben", { matchdayId: "s1-md-1" });
+    expect(r.teile.length).toBe(1);
+    expect(r.teile[0]!.zeilen.reduce((x, z) => x + (z.gilt ? z.beitrag ?? 0 : 0), 0)).toBeGreaterThan(0);
+  });
+
+  it("K2: Notbremse: die Browser-Nutzlast traegt bremse, die Seite zeigt keine Schreib-Knoepfe", () => {
+    const g = fixture({ lager: [BAER], getragen: [PFAU], belegung: { p1: ["pfau", null] } });
+    expect(ausruestungFuerBesitzer(g, "user_local")!.bremse).toBeUndefined();
+    process.env.OLY_AUSRUESTUNG = "aus-sofort";
+    const nutzlast = { ...g, ausruestung: ausruestungFuerBesitzer(g, "user_local") } as GameState;
+    expect(nutzlast.ausruestung!.bremse).toBe(true);
+    const html = render(nutzlast);
+    expect(html).toContain('data-testid="wirkung-aus-hinweis"');
+    const auto = html.match(/<button[^>]*data-testid="knopf-auto"[^>]*>/)?.[0];
+    if (auto) expect(auto).toContain("disabled");
+    expect(html).not.toMatch(/data-testid="knopf-(anlegen|zerlegen|ablegen)"(?![^>]*disabled)/);
   });
 
   it("Notbremse aus-sofort: der Browser bekommt kein Getragenes (Buehne = Buchung)", () => {

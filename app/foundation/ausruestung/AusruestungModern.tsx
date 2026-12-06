@@ -211,7 +211,8 @@ export default function AusruestungModern({
   const saisonNr = saisonNummerAusId(gameState.season.id);
   const wappen = getStaticTeamLogoUrl(teamId) ?? teamEintrag.logoPath ?? null;
   const belegt = team.lager.length;
-  const darf = Boolean(onAktion && kannVerwalten && regel.besitz);
+  const bremse = gameState.ausruestung?.bremse === true;
+  const darf = Boolean(onAktion && kannVerwalten && regel.besitz && !bremse);
   const erlaubt = {
     episch: regel.schmiede >= 3 || sicht.regel2,
     legendaer: regel.effekte !== "aus",
@@ -318,11 +319,11 @@ export default function AusruestungModern({
         }
       />
 
-      {!regel.besitz ? (
+      {!regel.besitz || bremse ? (
         <div className="aus-work is-einspaltig">
           <section className="aus-pan">
-            <div className="aus-leer">
-              Die Ausrüstung ist in diesem Spielstand nicht aktiv.
+            <div className="aus-leer" data-testid={bremse ? "ausruestung-pausiert" : undefined}>
+              {bremse ? "Ausrüstung pausiert: die Notbremse ist gezogen, bis auf Weiteres wird nichts angelegt, geöffnet oder gewertet." : "Die Ausrüstung ist in diesem Spielstand nicht aktiv."}
             </div>
           </section>
         </div>

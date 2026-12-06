@@ -44,6 +44,7 @@ export function ausruestungFuerBesitzer(
     teams,
     gebucht: {},
     platzierungGebucht: {},
+    ...(bremse ? { bremse: true as const } : {}),
     ...(Object.keys(offen).length > 0 ? { offen } : {}),
     ...(!bremse && a.schnappschuss ? { schnappschuss: a.schnappschuss } : {}),
   };

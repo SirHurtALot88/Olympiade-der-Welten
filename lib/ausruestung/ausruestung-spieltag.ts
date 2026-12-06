@@ -16,16 +16,19 @@ import { kiAusruestungsRunde, ausruestungSpieltDieKi } from "@/lib/ausruestung/a
 import { bucheRuhmFuerSpieltag, buchePlatzierungsGold } from "@/lib/ausruestung/ausruestung-ruhm";
 import { raeumeAusruestungAuf } from "@/lib/ausruestung/ausruestung-ausruesten";
 
-const SCHNAPPSCHUSS_BEHALTEN = 2;
-
 /**
  * Haelt die Belegung aller Teams fest, wie sie bei der Buchung dieses Spieltags war (Bauplan C4, Review 06.12.): der erste Commit
- * (D1) schreibt, spaetere Commits derselben matchdayResultId nie mehr. Ohne getragene Teile bleibt der Spielstand dieselbe Referenz.
+ * (D1) schreibt, spaetere Commits derselben matchdayResultId nie mehr. Bei Regel „attribute“ steht IMMER ein Eintrag (auch leer =
+ * Marker „gebucht, nichts getragen“); nur Teams mit Getragenem tragen Inhalt. Wer in einem vorhandenen Eintrag fehlt, traegt nichts
+ * (`belegungsQuelle`). Aufbewahrt werden alle Spieltage der laufenden Saison (jede Anzeige gebuchter Spieltage der Saison liest sie);
+ * Schluessel anderer Saisons fallen beim naechsten Schreiben weg. Ohne Regel „attribute“ bleibt der Spielstand dieselbe Referenz.
  */
-export function haltBelegungFest(gameState: GameState, matchdayId: string): GameState {
+export function haltBelegungFest(gameState: GameState, matchdayId: string, env: Record<string, string | undefined> = process.env): GameState {
   const a = gameState.ausruestung;
   const saison = gameState.season?.id;
   if (!a || !saison) return gameState;
+  const regel = ausruestungRegelFuer(gameState, matchdayId, env);
+  if (!regel.besitz || regel.wirkung !== "attribute") return gameState;
   const schluessel = `${saison}|${matchdayId}`;
   if (a.schnappschuss?.[schluessel]) return gameState;
   const stand: NonNullable<typeof a.schnappschuss>[string] = {};
@@ -33,9 +36,7 @@ export function haltBelegungFest(gameState: GameState, matchdayId: string): Game
     if (!t.belegung || Object.keys(t.belegung).length === 0 || !(t.getragen ?? []).length) continue;
     stand[teamId] = { belegung: t.belegung, getragen: t.getragen ?? [] };
   }
-  if (Object.keys(stand).length === 0) return gameState;
-  const alt = a.schnappschuss ?? {};
-  const behalten = Object.entries(alt).slice(-(SCHNAPPSCHUSS_BEHALTEN - 1));
+  const behalten = Object.entries(a.schnappschuss ?? {}).filter(([k]) => k.startsWith(`${saison}|`));
   return { ...gameState, ausruestung: { ...a, schnappschuss: { ...Object.fromEntries(behalten), [schluessel]: stand } } };
 }
 
@@ -46,7 +47,7 @@ export function bucheAusruestungNachSpieltag(gameState: GameState, matchdayResul
   if (!regel.besitz) return gameState;
 
   // Phase 2: Teile von Spielern, die nicht mehr im Kader stehen (Verkauf, Vertragsende), zurueck ins Lager bzw. zerlegen.
-  let aktuell = haltBelegungFest(raeumeAusruestungAuf(gameState), mr.matchdayId);
+  let aktuell = haltBelegungFest(raeumeAusruestungAuf(gameState), mr.matchdayId, env);
   aktuell = bucheRuhmFuerSpieltag(aktuell, matchdayResultId, env);
   aktuell = buchePlatzierungsGold(aktuell, env);
   if (!aktuell.ausruestung) return aktuell;

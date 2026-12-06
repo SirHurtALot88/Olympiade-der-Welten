@@ -1475,7 +1475,7 @@ export default function EinsatzlisteModern(props: Props) {
       breite: "52px",
       render: (z) => {
         const pid = rosterCardByActivePlayerId.get(z.id)?.id;
-        const teile = gs && eigenTeamId && pid ? platzTeile(gs, eigenTeamId, pid) : [null, null];
+        const teile = gs && eigenTeamId && pid ? platzTeile(gs, eigenTeamId, pid, ausruestungMatchdayId) : [null, null];
         if (!teile[0] && !teile[1]) return <span className="fm-leise" data-bc-tip="Nichts angelegt.">–</span>;
         return (
           <span className="ausr2-mini elm-ausr" data-testid={`elm-ausr-${z.id}`}>

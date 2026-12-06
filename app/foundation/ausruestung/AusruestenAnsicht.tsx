@@ -111,12 +111,13 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
   const eigen = ansehenId === teamId;
   const tag = naechsterOffenerSpieltag(gameState);
   const regel = useMemo(() => ausruestungRegelFuer(gameState, tag), [gameState, tag]);
-  const wirkungAn = regel.besitz && regel.wirkung === "attribute";
+  const bremse = gameState.ausruestung?.bremse === true;
+  const wirkungAn = regel.besitz && regel.wirkung === "attribute" && !bremse;
   const sperre = eigen ? seitenSperrgrund(gameState, teamId) : null;
   const darf = Boolean(onAktion && kannVerwalten && eigen && wirkungAn && !sperre);
   // Ablegen und Zerlegen haengen nur am Besitz und der Sperre (nach einem Rueckweg „besitz“ klebt nichts fest).
   const sperreAb = eigen ? seitenSperrgrund(gameState, teamId, process.env, { nurBesitz: true }) : null;
-  const darfAb = Boolean(onAktion && kannVerwalten && eigen && regel.besitz && !sperreAb);
+  const darfAb = Boolean(onAktion && kannVerwalten && eigen && regel.besitz && !bremse && !sperreAb);
 
   const teamName = (id: string) => gameState.teams.find((t) => t.teamId === id)?.name ?? id;
   const fremdeMitTeilen = Object.keys(gameState.ausruestung?.offen ?? {}).filter((id) => id !== teamId && gameState.teams.some((t) => t.teamId === id));
@@ -150,7 +151,7 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
   }, [team]);
   const wahlTeil = wahlTeilId ? alleTeile.find((t) => t.id === wahlTeilId) ?? null : null;
   const wahlTraeger = wahlTeil && team ? traegerVon(team, wahlTeil.id) : null;
-  const plaetze = spielerId ? platzTeile(gameState, ansehenId, spielerId) : ([null, null] as const);
+  const plaetze = spielerId ? platzTeile(gameState, ansehenId, spielerId, tag) : ([null, null] as const);
   const ersterFreier: 0 | 1 = plaetze[0] ? (plaetze[1] ? 0 : 1) : 0;
 
   const vorschau = useMemo(() => {

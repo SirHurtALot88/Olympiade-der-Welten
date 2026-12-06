@@ -25,6 +25,7 @@ import {
   wirkungAusTeilen,
   type AusruestungWirkungErgebnis,
   type WirkungsZeile,
+  belegungsQuelle,
 } from "@/lib/ausruestung/ausruestung-wirkung";
 import type { AusruestungAttribut, DisziplinFarbe, Teil, TeamAusruestung } from "@/lib/ausruestung/ausruestung-typen";
 import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
@@ -109,8 +110,8 @@ function spielerVon(gameState: GameState, playerId: string) {
 }
 
 /** Die getragenen Teile eines Spielers in Platzreihenfolge, `null` = leer. Eigenes Team: `teams`, fremdes: `offen`. */
-export function platzTeile(gameState: GameState, teamId: string, playerId: string): [Teil | null, Teil | null] {
-  const q = gameState.ausruestung?.teams?.[teamId] ?? gameState.ausruestung?.offen?.[teamId];
+export function platzTeile(gameState: GameState, teamId: string, playerId: string, matchdayId?: string | null): [Teil | null, Teil | null] {
+  const q = belegungsQuelle(gameState, teamId, matchdayId);
   const b = q?.belegung?.[playerId] ?? [null, null];
   const liste = q?.getragen ?? [];
   const hol = (id: string | null) => (id ? liste.find((t) => t.id === id) ?? null : null);
@@ -147,7 +148,7 @@ export function kaderZeilen(gameState: GameState, teamId: string, disz: readonly
       name: p.name,
       klasse: p.className,
       rasse: p.race,
-      plaetze: platzTeile(gameState, teamId, p.id),
+      plaetze: platzTeile(gameState, teamId, p.id, matchdayId),
       jeDisziplin,
       imEinsatz: jeDisziplin.filter((j) => j.aufgestellt).reduce((s, j) => s + j.delta, 0),
       aufgestelltIn: disz.find((d) => d.aufgestellt.includes(p.id))?.id ?? null,
@@ -393,7 +394,7 @@ export function einsatzRechnung(
   opts: { verletzt?: boolean; matchdayId?: string | null; env?: Env } = {},
 ): EinsatzRechnung {
   const wirkung = ausruestungWirkung(gameState, teamId, playerId, disziplinId, opts.matchdayId, { verletzt: opts.verletzt, env: opts.env });
-  const getragen = getrageneTeileVon(gameState, teamId, playerId);
+  const getragen = getrageneTeileVon(gameState, teamId, playerId, opts.matchdayId);
   const teile = getragen.map((teil) => ({ teil, zeilen: wirkung.zeilen.filter((z) => z.teilId === teil.id) }));
   const a = gameState.ausruestung?.teams?.[teamId];
   const helfen =

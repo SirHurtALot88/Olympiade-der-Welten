@@ -144,8 +144,13 @@ export type AusruestungSpielstand = {
   /**
    * PHASE 2 (Review 06.12.): die Belegung je Team, WIE SIE BEI DER BUCHUNG eines Spieltags war, Schluessel `<seasonId>|<matchdayId>`.
    * Wird mit dem ersten Commit des Spieltags (D1) geschrieben und nie ueberschrieben; Buchung der zweiten Seite und Anzeige gebuchter
-   * Spieltage lesen sie statt der Live-Belegung (Bauplan C4). Nur die letzten zwei Spieltage bleiben stehen. Offen (Getragenes ist oeffentlich).
+   * Spieltage lesen sie statt der Live-Belegung (Bauplan C4). Bei Regel „attribute“ steht je gebuchtem Spieltag IMMER ein Schluessel (leer = nichts getragen); alle Spieltage der laufenden Saison bleiben stehen. Offen (Getragenes ist oeffentlich).
    */
+  /**
+   * NOTBREMSE (`OLY_AUSRUESTUNG=aus-sofort`, Review 06.12.): nur in der gefilterten Browser-Nutzlast gesetzt (`ausruestung-sicht.ts`). Die Seite zeigt dann
+   * „Ausrüstung pausiert“ ohne Schreib-Knoepfe; der Server-Stand kennt das Feld nicht.
+   */
+  bremse?: true;
   schnappschuss?: Record<string, Record<string, { belegung: Record<string, [string | null, string | null]>; getragen: Teil[] }>>;
 };
 
