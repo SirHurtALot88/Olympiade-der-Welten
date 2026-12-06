@@ -96,13 +96,22 @@ diese Stufe durch ist. Maßstab je Punkt: weniger Kontext je Auftrag, weniger wi
    bytegleich für alle neun, Bilder `docs/design/engine-phase2-schritt2-06-12/`, Liste in `arena-engine/CLAUDE.md`
    Abschnitt „Phase 2, Schritt 2“. **Offen:** Bahn (`stepSpurt`, `zeichneSpurt`, `bauSpurt`), Feldspiel-Live-Engine,
    `updateHudBuehne`/`setz()` (bewusst im Chassis), Schritt 3 (`window.__arena`).
+   **Phase 2 Schritt 2, Teil Bahn erledigt 06.12. (Branch `claude/engine-phase2-schritt2-bahn-06-12`):** die
+   Disziplin-Zweige aus `stepSpurt` (1.330 -> 780 Zeilen), `zeichneSpurt` (1.005 -> 636) und `bauSpurt` (505 -> 371) als
+   eigene Funktionen in die EIGEN-Module von Zeitfahren, Climbing, Takeshi, Staffel und Spurt (je Disziplin ein Commit),
+   Fingerabdruck gleich Soll nach jeder Disziplin, rho ohne Cache bytegleich für alle fünf, Spurt-Mischung bytegleich,
+   Bilder `docs/design/engine-phase2-schritt2-bahn-06-12/`, Liste in `arena-engine/CLAUDE.md` Abschnitt „Phase 2, Schritt 2
+   (Bahn)“. Bewusst im Chassis: gemeinsame Rezeptfeld-Logik (Hindernis-Schleife, Puste, Tackle, `kurse`), Format-Wahl am
+   Ende von `bauSpurt`, gemischte Ternär-Ketten in `zeichneSpurt`. **Offen:** Feldspiel-Live-Engine, `updateHudBahn`,
+   Schritt 3 (`window.__arena`).
    **Phase 2 Schritt 2, Teil Feldspiel erledigt 06.12. (Branch `claude/engine-phase2-schritt2-feldspiel-06-12`):** die großen
    Disziplin-Blöcke aus `feldspielWert` (210 -> 12 Zeilen), `entscheideBallaktion` (496 -> 444), `versucheSteal` (190 -> 84),
    `stepFeldspielLive` (425 -> 395), `zeichneFeldspiel` (441 -> 351) und `bodenFeldspiel` (106 -> 34) als 14 eigene Funktionen
    in die EIGEN-Module von Basketball, Football und Hockey (je ein Commit); Fingerabdruck gleich Soll nach jeder Disziplin
    (alle Schutzsummen), rho ohne Cache bytegleich für alle drei, Bilder `docs/design/engine-phase2-schritt2-feldspiel-06-12/`,
-   Liste in `arena-engine/CLAUDE.md` Abschnitt „Phase 2, Schritt 2: Feldspiel“. Im Chassis blieben die gemeinsame
-   Entscheidungskette (Ternär-Terme je Disziplin), Einschübe unter 10 Zeilen, `bewegeSpielerLive`, die Feldspiel-HUDs.
+   Liste in `arena-engine/CLAUDE.md` Abschnitt „Phase 2, Schritt 2 (Feldspiel)“. Im Chassis blieben die gemeinsame
+   Entscheidungskette (Ternär-Terme je Disziplin), Einschübe unter 10 Zeilen, `bewegeSpielerLive`, die Feldspiel-HUDs. **Offen:** `updateHudBahn`/`updateHudBuehne`,
+   Schritt 3 (`window.__arena`).
 8. **#24** Messcache je Disziplin (rho/Pp/Fingerabdruck nur neu, wenn sich der Abschnitt geändert hat).
 
 Danach, weiter klein: **#22** Server-Alarm.

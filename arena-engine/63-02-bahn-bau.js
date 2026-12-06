@@ -185,59 +185,8 @@
       let attr=mitAufschlag(gehoben(p),engP,betroffeneAttribute(sl,d,true),d);
       attr=mitAufschlag(attr,breitP,betroffeneAttribute(sl,d,false),d);
       const w=spurtWerte(p,attr);
-      // STAFFEL: MENGE AUS DER EIGNUNG, FORM AUS DEM REZEPT (wie aufEignung in der Arena).
-      // Uebertragen aus docs/design/staffel-modellierung-recherche-05-09.md, Teil 3.1 (K1):
-      // gemessen an Kopien kaderfest 0,681 -> 0,858 (rho je Spiel), NUR fuer die Staffel
-      // gegated (art.staffel) — Spurt/Zeitfahren behalten ihre alte Kopplung "Rezept gibt
-      // Form UND Menge, Eignung nur Anzeige" unveraendert, das ist eine offene Frage an
-      // Chris (Bericht Teil 6, Frage 1), nicht Teil dieser Aenderung.
-      if(art.staffel){
-        const eigW=(p.d[d]!=null?p.d[d]:gewichtet(p.a,BASIS_JE_DISC[d]||{}))+engP+breitP+eigHebung(p,d)+eigMutator(p,d);
-        // PP-KALIBRIERUNG (Task #40, 02.10.): `m` war 0,73*ANTRITT+0,27*ENDTEMPO, also nur
-        // Speed/Spirit/Stamina/Will (ANTRITT/ENDTEMPO lesen kein Awareness/Dexterity/
-        // Charisma/Determination/Health). Gemessen (messe-arena-einfluss.mjs staffel 48, zwei
-        // Saatstroeme) stand die Abweichung zur Matrix bei 61,9 Pp: Speed (Matrix 24) kam
-        // nur auf 8,9 %, Spirit (Matrix 16) auf 3,5 % — beide sitzen SOWOHL im Zaehler
-        // (eigW, ueber die Matrix) ALS AUCH im Nenner (m, ueber ANTRITT/ENDTEMPO) und damit
-        // kuerzt sich ihr Einfluss auf f=eigW/m grossteils weg. Awareness/Dexterity/
-        // Charisma/Determination/Health sitzen NUR im Zaehler (ueber TECHNIK/WENDIGKEIT/
-        // STEHEN/ROBUST) und wurden dadurch ungedaempft durchgereicht: Awareness mass
-        // 21,2 % gegen Matrix 12, Dexterity 15,8 % gegen 8, Determination 10,4 % gegen 4.
-        //
-        // FIX: `m` jetzt wie bei Takeshi/Climbing (`art.mengeAusEignung` unten) das
-        // GLEICHGEWICHTETE Mittel ALLER sieben Sub-Skills statt nur der zwei Tempo-Werte —
-        // dann sitzt jedes Attribut, das in irgendeinem Sub-Skill vorkommt, auch im Nenner.
-        // Gemessen (messe-arena-einfluss.mjs staffel 48, zwei Saatstroeme, s. PR-
-        // Beschreibung): 37,7/41,1 Pp (vorher 61,9/61,9) bei rho/Spiel weiterhin > 0,80
-        // (0,893/0,895 kaderfest gegen Basis 0,898/0,888) — eine deutliche Verbesserung,
-        // aber NICHT das Ziel <=25.
-        //
-        // WEITERE VERSUCHE (dokumentiert, nicht gewaehlt, s. PR-Beschreibung fuer die
-        // vollstaendigen Messwerte): (a) ein per kleinsten-Quadraten GEWICHTETES statt
-        // gleichgewichtetes Mittel der sieben Sub-Skills — verschlechterte auf 47-50 Pp,
-        // weil `m`s eigene Attribut-Zusammensetzung kein guter Stellvertreter fuer den
-        // tatsaechlich simulierten Einfluss ist; (b) Speed aus WENDIGKEIT/WUCHT entfernen
-        // (Entflechtung von ANTRITT/ENDTEMPO) — verschlechterte auf 49-50 Pp, weil es Speeds
-        // Praesenz im Nenner SENKT statt hebt und die Daempfung damit schwaecht statt
-        // staerkt; (c) Rezept-Anteile direkt umschichten (Speed/Stamina runter, Awareness/
-        // Dexterity/Charisma/Health rauf, innerhalb derselben Sub-Skills) — 42 Pp, ebenfalls
-        // schlechter, UND gegenlaeufig zur Richtung der Verschiebung (Dexterity/Charisma
-        // sanken trotz hoeherem Rezeptanteil). Der gemeinsame Befund: TECHNIK/WENDIGKEIT
-        // wirken ueber den Schnitt ZWEIER Laeufer und nur an ihren eigenen ein bis zwei von
-        // fuenf Wechseln/Kurven — eine strukturelle Verduennung, die keine Rezept- oder
-        // Nenner-Umschichtung innerhalb der bestehenden Kanaele auflösen kann; eine echte
-        // Schliessung auf <=25 braucht entweder eine groessere Mechanik-Aenderung (ausserhalb
-        // dieser Klasse-A-Runde) oder eine eigene Messung der WECHSEL_*/KURVE_*-Konstanten
-        // (als "PLATZHALTER" markiert, s. oben), die diese Runde nicht mehr geschafft hat.
-        //
-        // Eigenes `if`, nicht `art.mengeAusEignung` selbst (das bleibt allein Takeshi/
-        // Climbing vorbehalten) — Spurt/Zeitfahren/Climbing/Takeshi bleiben dadurch
-        // unberuehrt, bit-identisch bestaetigt (`miss-alle-disziplinen.mjs 24 spurt
-        // time-trial takeshis-castle climbing` vor/nach, s. PR-Beschreibung).
-        const ks=Object.keys(w); const m=ks.reduce((s,k)=>s+w[k],0)/ks.length;
-        const f=m>0?eigW/m:1;
-        for(const k in w)w[k]=Math.round(Math.max(1,Math.min(100,w[k]*f)));
-      }
+      // STAFFEL: MENGE AUS DER EIGNUNG, FORM AUS DEM REZEPT -- staffelMengeAusEignung() (63-03).
+      if(art.staffel)staffelMengeAusEignung(w,p,d,engP,breitP);
       // TAKESHI: MENGE AUS DER EIGNUNG, MIT DEM MITTEL DER SIEBEN — eigenes Gate
       // `mengeAusEignung`, NICHT `art.staffel` (das bleibt allein der Staffel und ihrer
       // Tempoformel vorbehalten, damit diese Aenderung Staffel/Spurt/Zeitfahren/Klettern
@@ -312,31 +261,8 @@
       L.reserveMax=KRAFT_VON(L); L.reserve=L.reserveMax;
       kontaktSpielerMap.set(L,p); kontaktLetzteBahn.push(L);   // Kontakt-Schicht (Schritt 0): p fuer kontaktProfilEinheit(), ohne Feld am Laeufer
       L.nervenMax=L.STEHEN*2.2; L.nerven=L.nervenMax;
-      // STAFFEL: jeder bekommt seinen Abschnitt und wartet dort. Nur der Startlaeufer ist
-      // von Anfang an unterwegs; die uebrigen stehen sichtbar in ihrer Wechselzone, was
-      // genau das ist, was man bei einer Staffel sieht.
-      if(art.staffel){
-        const nb=staffelBeine[seite];   // s. `staffelBeine` oben — die echte Beinzahl DIESER Seite
-        L.bein=idx; L.beinVon=idx/nb; L.beinBis=(idx+1)/nb;
-        L.pos=L.beinVon; L.aktiv=(idx===0); L.bahn=seite; L.bahnZ=seite; L.startT=0;
-        L.beineGesamt=nb;
-        // UNTERBESETZT (s. `staffelBeinZiel` oben): Laeufer idx laeuft die Beine idx, idx+m,
-        // idx+2m, ... Nur dann bekommt er die Liste; bei voller Besetzung bleibt sie weg, und
-        // jede Stelle in stepSpurt/tempoVon rechnet wie vorher.
-        const m=seitenListen[seite].length;
-        if(m<nb){
-          L.beineListe=[]; for(let b=idx;b<nb;b+=m)L.beineListe.push(b);
-          L.beineIdx=0; L.beineFertig=0; L.wechselVerlustBisher=0; L.zusatzZeiten=[];
-        }
-        // STAFFEL O7 "EINGESPIELTE PAARE": der Paar-Bonus des NEHMERS aus der Aufstellung (s.
-        // Parser bei echterKader.aufstellung). Ohne die Felder bekommt der Laeufer keines der
-        // drei — staffelPaarVon() im WECHSEL-Block liefert dann null, die Formel ist die alte.
-        const pl=place[p.n];
-        if(pl&&pl.d===d&&pl.wechselPaarBonus>0&&pl.wechselPaarGeber){
-          L.wechselPaarBonus=pl.wechselPaarBonus; L.wechselPaarGeber=pl.wechselPaarGeber;
-          L.wechselPaarEingespielt=!!pl.wechselPaarEingespielt;
-        }
-      }
+      // STAFFEL: Abschnitt (Bein) je Laeufer, Unterbesetzung, eingespielte Paare -- staffelBeinSetzen() (63-03).
+      if(art.staffel)staffelBeinSetzen(L,p,d,idx,seite,staffelBeine,seitenListen);
       // PLAN NACH PUSTE erst HIER (Review S2, 17.11.): die Selbsteinschaetzung braucht die echte
       // Beinzahl `L.beineGesamt`, die erst der Staffel-Block oben setzt. Vorher stand der Aufruf
       // vor diesem Block und las immer `A.jeSeite` (6) -- bei k = 4 lag die Quote um den Faktor 4/6
@@ -401,68 +327,8 @@
     // Bahn i*N+s: die Teams liegen im Wechsel nebeneinander. Fuer N=2 genau die alten zwei
     // Zeilen (Heim i*2, Gast i*2+1, erst alle Heim-, dann alle Gastlaeufer).
     seitenListen.forEach((liste,s)=>liste.forEach((p,i)=>setz(p,s,i*seitenN+s,s>0,i)));
-    // E5 — STARTFOLGE "FAVORIT ZULETZT, TEAMS IM WECHSEL" (Chris, 14.10.,
-    // docs/design/fable-konzept-chris-feedback-13-10.md Abschnitt 9, Frage E5, woertlich:
-    // "ja favorit zuletzt -> fahrer aus den teams abwechselnd"). Das dreht die bisherige
-    // Reihenfolge um — bisher startete der staerkste Fahrer je Team ZUERST (Platzhalter-Zeile
-    // oben, `idx*2+seite` mit idx=Rang je Team, 0=bester) —, ohne das eine echte Antwort auf J1
-    // (`docs/design/time-trial-nachtkonzept-03-10.md` Abschnitt 3.2) zu sein: Chris lehnte J1 am
-    // 04.10. ab ("So lassen"), die Frage wurde fuer 5a (echtes Einzelzeitfahren) am 13.10. neu
-    // gestellt und heute mit Ja plus einer Ergaenzung beantwortet, die J1 so nicht vorschlug
-    // (dort: "Seitenwechsel wird aufgegeben, weil die Sortierung ueber beide Teams laeuft") —
-    // Chris will die Teams dabei WEITER im Wechsel sehen, nicht einen reinen Gesamt-Sort.
-    //
-    // Begruendung aus der Empfehlung zu E5: "Ohne J1 ist ein echtes Einzelzeitfahren nach dem
-    // ersten Zieleinlauf entschieden (Hot-Seat-Wechsel Median 0)" — der zuerst gestartete
-    // Fahrer ist meist der Favorit und faehrt gegen eine Zeit, die noch niemand gesetzt hat;
-    // danach verlieren alle anderen nur noch. Jetzt faehrt der GESAMT-FAVORIT (hoechste `eig`
-    // ueber BEIDE Teams) als Letzter — gegen eine Bestzeit, die bereits auf der Tafel steht.
-    //
-    // ALGORITHMUS. (1) Favorit = Laeufer mit der hoechsten `eig` ueber das ganze Feld, er bekommt
-    // IMMER den letzten Startplatz. (2) Die uebrigen werden je Team aufsteigend nach `eig`
-    // sortiert (schwaechster zuerst) und dann im Teamwechsel zusammengefuehrt — abwechselnd das
-    // naechste (schwaechste verbleibende) Mitglied des Teams, das NICHT zuletzt an der Reihe war;
-    // ist dieses Team leer, bleibt nur das andere (kann bei ungleich grossen Aufstellungen
-    // vorkommen, s. `gastGesetzt`/`gesetzt` oben) — dann eben zwei Starts desselben Teams
-    // hintereinander, nicht vermeidbar. Mit den hier ueblichen 6 gegen 6 ist das irrelevant: die
-    // Abwechslung ist lueckenlos, und weil dem Favoriten vorher genau ein Startplatz (der letzte)
-    // entzogen wurde, bleiben in seinem Team nach dem Merge-Schritt eines WENIGER Namen als im
-    // anderen — der letzte Platz VOR dem Favoriten faellt dadurch immer dem ANDEREN Team zu, nie
-    // demselben Team zweimal in Folge am Ende.
-    //
-    // REINE STARTREIHENFOLGE, KEINE SIMULATIONSAENDERUNG (wie beim letzten Startfolge-Umbau
-    // 13.09., s. Kommentar am Platzhalter oben): `L.startT` ist nur der Zeitpunkt, ab dem ein
-    // Laeufer von der Rampe darf; gewertet wird `bahnZeit()` = `u.fertig-u.startT`, die GEFAHRENE
-    // Zeit. Kein Fahrer liest einen anderen (`schatten:false, tackle:false` bei Time-Trial, s.
-    // `vordermann()`), `formTag` wird oben in fester Reihenfolge gezogen, unabhaengig von
-    // `startT` — wer welchen der zwoelf exakten Werte `0, startAbstand, 2*startAbstand, ...`
-    // bekommt, aendert an dessen eigener Physik nichts. Es bleibt nur dieselbe
-    // Tick-Quantisierung am Startgatter, die der letzte Startfolge-Umbau schon auf 0,003
-    // (innerhalb der Kader-Spannweite) bezifferte — hier mit `miss-alle-disziplinen.mjs 24
-    // time-trial` vor/nach erneut nachgemessen, s. PR-Beschreibung.
-    if(art.startAbstand&&LAEUFER.length){
-      const favorit=LAEUFER.reduce((a,b)=>b.eig>a.eig?b:a);
-      const rest=LAEUFER.filter(u=>u!==favorit);
-      const jeTeam=new Map();
-      for(const u of rest){
-        if(!jeTeam.has(u.seite))jeTeam.set(u.seite,[]);
-        jeTeam.get(u.seite).push(u);
-      }
-      for(const liste of jeTeam.values())liste.sort((a,b)=>a.eig-b.eig);   // je Team schwach->stark
-      const teams=[...jeTeam.keys()];
-      const reihenfolge=[]; let letztesTeam=null;
-      while(reihenfolge.length<rest.length){
-        let kandidaten=teams.filter(t=>jeTeam.get(t).length&&t!==letztesTeam);
-        if(!kandidaten.length)kandidaten=teams.filter(t=>jeTeam.get(t).length);
-        let bestT=kandidaten[0];
-        for(const t of kandidaten)if(jeTeam.get(t)[0].eig<jeTeam.get(bestT)[0].eig)bestT=t;
-        reihenfolge.push(jeTeam.get(bestT).shift());
-        letztesTeam=bestT;
-      }
-      reihenfolge.push(favorit);
-      const abstand=art.zeitfahren?bahnZfStrecke.startAbstand:art.startAbstand;
-      reihenfolge.forEach((u,i)=>{u.startT=i*abstand;});
-    }
+    // E5 — STARTFOLGE "FAVORIT ZULETZT, TEAMS IM WECHSEL" (Zeitfahren): zeitfahrenStartfolge() (64-06).
+    if(art.startAbstand&&LAEUFER.length)zeitfahrenStartfolge(art);
     // STAFFEL "MARKE UND ZUG" (B3 Stufe 1): Haltungen erst NACH dem Aufbau beider Seiten,
     // weil die Marke vom Paar (Geber = Bein davor) abhaengt. Nur bei eingeschaltetem
     // QA-Schalter — sonst traegt kein Laeufer `haltung`/`marke`, s. Kopfkommentar dort.

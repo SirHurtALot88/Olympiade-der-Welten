@@ -111,3 +111,46 @@
     }
   }
 
+  // PHASE 2 SCHRITT 2 (06.12.): aus dem Zieleinlauf von stepSpurt() gezogen, Aufruf dort an derselben Stelle als
+  // `if(BA().spurt&&spurtSaeule.aktiv&&zielPlatz===2&&!spurtFotofinishGezeigt)spurtFotofinish(u);`. Kein rr().
+  function spurtFotofinish(u){
+    // S-N5 FOTOFINISH-LUPE (Spurt, nur mit QA-Schalter): liegt Platz 2 weniger als
+    // 0,1 echte Sekunden hinter Platz 1, ein eigener Banner mit dem Abstand. KEINE
+    // Pause, kein Standbild, keine Wandzeit — nur der Banner ueber den laufenden Bildern
+    // (die angehaltene Sekunde aus dem Konzept waere Klasse T und ist nicht gebaut).
+    const erster=rennFertig.filter(x=>!x.raus)[0];
+    const real=erster?bahnRealSek(rennT-erster.fertig):null;
+    if(real!=null&&real<SPURT_FOTOFINISH_SEK){
+      spurtFotofinishGezeigt=true;
+      callout("FOTOFINISH · "+erster.n+" vor "+u.n+" um "+real.toFixed(2).replace(".",",")+" s");
+    }
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): aus der Hindernis-Schleife von stepSpurt() gezogen, Aufruf dort als
+  // `if(u.jokerIdx!=null && !u.jokerGenommen && HUERDEN_N().indexOf(h)===u.jokerIdx){ spurtJokerNehmen(u,A,h); continue; }`
+  // -- das `continue` bleibt im Chassis. Kein rr().
+  function spurtJokerNehmen(u,A,h){
+  // S-N1 JOKER (Spurt, QA-Schalter): an SEINER Joker-Station kein Stopp, kein Wurf,
+  // kein Sturz — er biegt in die Schleife ab. Der Ueberstand dieses Ticks zaehlt schon
+  // als Schleifenstrecke. Ohne Schalter ist u.jokerIdx undefined, der Vergleich falsch.
+    u.jokerGenommen=true; u.jokerPos=h;
+    u.umwegRest=Math.max(0,(A.jokerLaenge||0)-(u.pos-h)); u.pos=h;
+    const ji=u.jokerIdx, jw=(A.hindernisWorte||[])[ji]||("Station "+(ji+1));
+    schwebe({...laeuferSchwebeXY(u,-20),txt:"JOKER",life:1.1,crit:false,_laeufer:u.id});
+    feedEreignis(u.seite,u.n+" nimmt den Joker — läuft außen um "+jw+" herum.");
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): aus stepSpurt() gezogen (Fortschritt des Ticks), Aufruf dort als
+  // `if(u.umwegRest>0)spurtJokerSchleife(u,dt,strecke); else u.pos+=u.v*dt/strecke;`. Kein rr().
+  function spurtJokerSchleife(u,dt,strecke){
+    // S-N1 JOKER-SCHLEIFE (Spurt, QA-Schalter): solange `u.umwegRest` offen ist, fliesst der
+    // Fortschritt zuerst in die Schleife — er laeuft, aber nicht auf der Hauptstrecke. Ohne
+    // Schalter ist umwegRest undefined und die Zeile im else-Zweig die alte.
+    const schritt=u.v*dt/strecke, ab=Math.min(u.umwegRest,schritt);
+    u.umwegRest-=ab; u.pos+=schritt-ab;
+    if(u.umwegRest<=0){
+      u.umwegRest=0;
+      schwebe({...laeuferSchwebeXY(u,-20),txt:"zurück auf der Bahn",life:.8,crit:false,_laeufer:u.id});
+    }
+  }
+

@@ -332,3 +332,95 @@
     return {x:p.x+vx, y:p.y+vy};
   }
 
+  // PHASE 2 SCHRITT 2 (06.12.): aus zeichneSpurt() gezogen (nach der Laeuferschleife), Aufruf dort als
+  // `if(BA().staffel && staffelWechselAnzeige && rennT<staffelWechselAnzeige.bis)staffelWechselTafelZeichnen();`.
+  function staffelWechselTafelZeichnen(){
+    // ST-2: STAND NACH JEDEM WECHSEL (broadcast-optik-bahn-27-09.md Abschnitt 4.3, "das
+    // Gegenstueck zu TT-1"). Die Tafel haengt an der Position, an der der GEBENDE Laeufer
+    // gerade steht -- `u.pos=u.beinBis` seit dem Wechsel (stepSpurt), also exakt die
+    // Wechselzone, an der er den Stab abgegeben hat. `staffelWechselAnzeige` wird
+    // ausschliesslich in updateHudBahn() gesetzt/erkannt (s. dort); diese Zeichnung liest
+    // sie nur.
+    const sw=staffelWechselAnzeige;
+    const geber=LAEUFER.find(o=>o.seite===sw.seite&&o.bein===sw.bein-1);
+    const swp=geber?laeuferXY(geber):{x:W/2,y:H*0.5};
+    // Mit Marke (B4.4) in der Farbe der WECHSELNDEN Mannschaft, deren Abstand die Zeile nennt.
+    const farbSeite=sw.netto!=null?sw.seite:sw.fSeite;
+    const farbe=farbSeite==null?"#dfe4ee":(farbSeite===0?"#f2a03d":"#45b0c9");
+    let zeile1="NACH BEIN "+sw.bein+(sw.fSeite==null?"":" · "+VEREIN[sw.fSeite].name+" +"+fmtDauer(sw.fDelta));
+    let zeile2=sw.verlust==null?null:(sw.verpatzt?"VERPATZT +"+fmtDauer(sw.verlust):"Wechsel "+fmtDauer(sw.verlust));
+    // B4.4 ABSTANDSUHR + B4.2 VORZEICHEN (Marke und Zug, nur mit Marke): der Abstand aus
+    // Sicht der wechselnden Mannschaft ("+0,31 s" hinten, "−0,08 s" vorn, Ekiden-Muster)
+    // und der Wechsel mit Vorzeichen und Marke. Reine Anzeige aus staffelWechselAnzeige.
+    if(sw.netto!=null){
+      if(sw.fSeite!=null)zeile1="NACH BEIN "+sw.bein+" · "+VEREIN[sw.seite].name+" "
+        +(sw.fSeite===sw.seite?"−":"+")+fmtDauer(sw.fDelta);
+      const markeWort=sw.marke==="angreifen"?"WEITE MARKE":sw.marke==="absichern"?"KURZE MARKE":"MARKE";
+      zeile2=sw.patzer?"VERPATZT · "+markeWort+" +"+fmtDauer(Math.max(0,sw.netto))
+        :markeWort+" "+(sw.netto<0?"−"+fmtDauer(-sw.netto)+" GEWONNEN":"+"+fmtDauer(sw.netto));
+    }
+    ctx.textAlign="center"; ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.85)";
+    setzeFont(ctx,"700 11px 'RaniraSeason',Georgia,'Times New Roman',serif");
+    ctx.strokeText(zeile1,swp.x,swp.y-56); ctx.fillStyle=farbe; ctx.fillText(zeile1,swp.x,swp.y-56);
+    if(zeile2){
+      setzeFont(ctx,"600 9px 'RaniraSeason',Georgia,'Times New Roman',serif");
+      ctx.strokeText(zeile2,swp.x,swp.y-44);
+      ctx.fillStyle=(sw.verpatzt||sw.patzer)?"#e0685f":(sw.netto!=null&&sw.netto<0?"#7fd18b":"#8795A9"); ctx.fillText(zeile2,swp.x,swp.y-44);
+    }
+    setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): aus der Laeuferschleife von zeichneSpurt() gezogen, Aufruf dort an derselben Stelle als
+  // `if(BA().staffel && u.aktiv)staffelStabZeichnen(u,x,y,sk,sk0);`. Reine Zeichnung.
+  function staffelStabZeichnen(u,x,y,sk,sk0){
+    // DER STAB (A3/M-Ziel 6, DISZIPLIN_PROP.staffel/zeichneStab, s. dort): nur der
+    // AKTUELLE Traeger zeigt ihn -- im Normalfall der gerade Laufende, waehrend der
+    // 0,55-Sekunden-Uebergabe-Animation (stepStaffel, s. dort) eine Zwischenposition
+    // zwischen Geber- und Nehmerhand. Reiner Lesezugriff auf viz*-Felder, die
+    // ausschliesslich stepStaffel schreibt -- diese Zeichenfunktion selbst schreibt nichts.
+    const prop=DISZIPLIN_PROP.staffel;
+    // staffelBlickRichtung() statt hart Richtung 3 (Review-Fund PR #901, Befund 2, s.
+    // Kommentar an der Funktion oben): waehrend u.stolper>0 (direkt nach einer
+    // Uebergabe) faellt ein Seite-1-Laeufer auf Richtung 1 ("links") zurueck.
+    const r=staffelBlickRichtung(u);
+    const hp=prop.hand[r]||prop.hand[2];
+    // Derselbe Massstab (sk) und dieselbe Transform-Mitte (x,y+16), mit der die Figur
+    // gerade oben gezeichnet wurde (ctx.translate/scale-Block) -- reproduziert exakt,
+    // wohin die Hand auf dem Bildschirm gerutscht ist, ohne den Canvas-Zustand selbst
+    // dafuer erneut zu skalieren.
+    const handPunkt=(px,py,skala,punkt)=>({x:px+skala*(punkt.x-32), y:(py+16)+skala*(punkt.y-62)});
+    let stab=handPunkt(x,y,sk,hp);
+    if(u.vizUebergabeT>0 && u.vizUebergabeGeberId!=null){
+      const geber=LAEUFER.find(o=>o.id===u.vizUebergabeGeberId);
+      if(geber){
+        // DER STAB SCHWEBTE FREI (Chris' Meldung, s. PR-Beschreibung): `laeuferXY(geber)`
+        // fragt `ovalPunkt()`, und die stellt einen Geber, der gerade erst uebergeben hat
+        // (`geber.aktiv===false`, `geber.fertig` bleibt bis zum TEAM-Ziel null), genau wie
+        // einen noch gar nicht gestarteten Laeufer in die Wechselzonen-Warteschlange im
+        // Innenfeld (":26251", der Radius-/vx-Block) -- ein anderer Punkt als der, an dem
+        // die Uebergabe wirklich stattfand. Die Interpolation unten startete deshalb an
+        // dieser falschen Innenfeld-Position statt am echten Streckenpunkt, der Stab
+        // schien freizuschweben, bevor er beim Nehmer "ankam". Der WIRKLICHE Uebergabepunkt
+        // ist der Bahn-Punkt zu `geber.pos` (unveraendert seit dem Wechsel, s. stepSpurt
+        // "u.aktiv=false; u.pos=u.beinBis") auf seiner LAUFSPUR (`ovalSpurR`, dieselbe
+        // Formel wie ovalPunkt() fuer einen aktiven Laeufer nimmt, statt der
+        // Innenfeld-Sonderbehandlung fuer Wartende). Reine Zeichenkorrektur -- liest nur
+        // bestehende Felder, schreibt nichts, aendert nichts an wert()/rho.
+        // 21.11. (Chris, Live: "der Stab fliegt herum"): der Stab startet jetzt an der HAND des
+        // Gebers dort, wo der gerade GEZEICHNET wird (er bleibt nach der Uebergabe an der Linie
+        // stehen und geht dann ins Innenfeld, s. ovalPunkt), statt an einem errechneten Bahnpunkt.
+        const gp=(istOval()?laeuferXY(geber):null)||bahnPunkt(ovalAnteil(geber), ovalSpurR(OVAL_SPUR0+geber.bahnZ));
+        const gsk=sk0;
+        // staffelBlickRichtung() statt der alten Inline-Formel (dieselbe Korrektur wie
+        // beim Nehmer oben) -- fuer den Geber war sie schon richtig, jetzt aus derselben
+        // einen Quelle statt zweimal von Hand nachgebaut.
+        const gr=staffelBlickRichtung(geber);
+        const ghp=prop.hand[gr]||prop.hand[2];
+        const geberStab=handPunkt(gp.x,gp.y,gsk,ghp);
+        const t=1-u.vizUebergabeT/STAFFEL_UEBERGABE_DAUER;
+        stab={x:geberStab.x+(stab.x-geberStab.x)*t, y:geberStab.y+(stab.y-geberStab.y)*t};
+      }
+    }
+    prop.zeichne(ctx,stab.x,stab.y,sk,r,"halten");
+  }
+
