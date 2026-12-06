@@ -12,17 +12,14 @@
     android:paddingBottom="2dp">
     <TextView
         android:id="@+id/abzeichen"
-        android:layout_width="wrap_content"
-        android:minWidth="56dp"
-        android:paddingStart="6dp"
-        android:paddingEnd="6dp"
+        android:layout_width="56dp"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_abzeichen"
         android:fontFamily="@font/barlow_condensed_bold"
-        android:gravity="center"
+        android:maxLines="1"
         android:paddingTop="3dp"
         android:paddingBottom="3dp"
-        android:singleLine="true"
+        android:textAlignment="center"
         android:textColor="@color/grund"
         android:textSize="15sp" />
     <TextView
