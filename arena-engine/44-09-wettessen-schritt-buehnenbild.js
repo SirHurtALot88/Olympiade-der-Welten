@@ -269,4 +269,33 @@
     }
   }
 
+  // PHASE 2 SCHRITT 2 (06.12.): Mauer-Zeile der Enthuellung aus stepBuehne() (Auftritt-Zweig), Aufruf dort
+  // als `if(r.mauerNeu)wettessenMauerMelden(u);` an derselben Stelle, vor wettBuendel.push. Kein rr().
+  function wettessenMauerMelden(u){
+    // GILT FUER WETTESSEN, die letzte verbleibende Auftritt-Buehne ohne eigenen Zweig
+    // oben.
+    //
+    // PR 3 (Uebersichts-Paket 03.11., "Callout-Dosis"): KEIN Einzel-Banner je Esser mehr.
+    // buehneAuftrittBig() feuerte hier je Esser und ohne Drossel ("Fuehrender pausiert" bei
+    // 60 % Erfolgschance in vier von zehn Minuten, dazu jeder Fuehrungswechsel innerhalb des
+    // Ticks). Jetzt sammelt die Gruppen-Schleife ALLE Esser der Minute in wettBuendel, und
+    // wettessenMinuteBewerten() (s. stepWettessen()) bewertet die Minute danach als Ganzes:
+    // Minutenbilanz (W-B5), hoechstens ein Banner (Fuehrungswechsel ueber die ganze Minute
+    // oder Bestmarke), gedrosselt und verzoegert. buehneAuftrittBig() bleibt fuer Showcase/
+    // Eiskunstlauf unveraendert.
+    // MAUER-ZEILE (Wettessen K1, Konzept K4): `r.mauerNeu` steht nur mit
+    // BUEHNE_FLAGS.wettessenMauer>=1 auf dem Rundeneintrag (s. wettessenMauerRunden()) -- die
+    // erste Minute, die dieser Esser hinter seiner Mauer beginnt. Reine Ablesung, kein rr().
+    // PR 2: die ERSTE Mauer jeder Seite ist ein Banner (kind "mauer", Titel MAUER) --
+    // hoechstens zwei je Spiel; jede weitere bleibt Tickerzeile. PR 3: auch dieses Banner
+    // laeuft durch die Drossel (sonst kollidierte es mit einem Fuehrungswechsel derselben
+    // Minute). KEIN Spoiler: `fuell>K` wurde mit den schon GEZEIGTEN Minuten erreicht.
+      const ersteDerSeite=!wettessenMauerBannerSeite[u.side];
+      wettessenMauerBannerSeite[u.side]=true;
+      const big=ersteDerSeite&&buehneBahnGrossDrosseln(true,false);
+      feed(u.side,"Mauer! "+u.n+" ist voll (Minute "+(u.aktuell+1)+") — ab jetzt isst nur noch der Wille"
+        +(u.haltung&&u.haltung!=="gleichmaessig"?" ("+(u.haltung==="sprint"?"Sprint":"Schlussspurt")+")":"")+".",
+        big,undefined,big?"mauer":undefined);
+  }
+
 
