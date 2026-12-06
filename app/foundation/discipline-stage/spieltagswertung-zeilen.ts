@@ -176,6 +176,7 @@ function seitenWerte(
           anzeige: zahl,
           skala: duell.skala ?? null,
           wertungsModus: duell.wertungsModus ?? null,
+          gewichthebenFormat: duell.gewichthebenFormat ?? null,
         })
       : null,
     verhaeltnis: duell?.verhaeltnis ?? null,
@@ -414,6 +415,7 @@ export function beschreibeWertungsErgebnis(
         anzeige: ergebnis.zahl ?? null,
         skala: ergebnis.skala ?? null,
         wertungsModus: ergebnis.wertungsModus ?? null,
+        gewichthebenFormat: ergebnis.gewichthebenFormat ?? null,
       });
     const wort = a.ausgang === "sieg" ? "Sieg" : a.ausgang === "niederlage" ? "Niederlage" : "Unentschieden";
     const gegner = ergebnis.gegnerTeamId ? teamName(ergebnis.gegnerTeamId) : null;

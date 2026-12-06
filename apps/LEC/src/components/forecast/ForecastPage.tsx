@@ -47,7 +47,7 @@ const MORE: Lever[] = [
   { key: "vstZ", label: "USt ab 2027: Gebühren mit Vorsteuer (eBay, Billbee, Lexware)", step: 5, min: 0, max: 100, fmt: pct1, unit: "" },
   { key: "vstR", label: "USt ab 2027: Betriebskosten (Porto eingeschlossen) mit Vorsteuer", step: 5, min: 0, max: 100, fmt: pct1, unit: "" },
   { key: "entnahme", label: "USt ab 2027: Entnahmen je Monat (Sammlung, netto)", step: 10, min: 0, max: 500, fmt: eur0, unit: "" },
-  { key: "auf", label: "Nebenkosten-Aufschlag je Jahr", step: 10, min: 0, max: 500, fmt: eur0, unit: "" },
+  { key: "auf", label: "Nebenkosten-Aufschlag je Jahr (feste Kosten steigen ab 2027 um diesen Betrag je Jahr)", step: 10, min: 0, max: 500, fmt: eur0, unit: "" },
   { key: "aktion", label: "eBay-Aktion: Ersparnis je Monat", step: 5, min: 0, max: 400, fmt: eur0, unit: "" },
   { key: "aktionM", label: "Aktionsmonate in 2027", step: 1, min: 0, max: 6, fmt: (n) => `${n} Mon.`, unit: "" },
 ];

@@ -99,6 +99,10 @@ a.bst-btn { display: inline-block; text-decoration: none; }
 .bst-vs-t.good b { color: var(--good); }
 .bst-vs-t.warn b { color: var(--warn); }
 .bst-vs-t.crit b { color: var(--crit); }
+.bst-ekplan { display: grid; gap: 6px; border-top: 1px solid var(--border); padding-top: 8px; }
+.bst-ekplan .bst-daysum b.good { color: var(--good); }
+.bst-ekplan .bst-daysum b.warn { color: var(--warn); }
+.bst-ekplan .bst-daysum b.crit { color: var(--crit); }
 
 /* ---------- Desktop und 4K (Entwurf Bestellungen Desktop, Chris 05.12.2026) ----------
    Handy und Tablet bleiben wie bisher; ab 1280 px: drei Karten oben (Woche, Monat, Monatsverlauf), Tage als Tabellen,

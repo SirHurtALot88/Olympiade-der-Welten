@@ -1,4 +1,5 @@
 import { vertragsPlanAktiv, vertragswertAnzeige, vertragswertKaufKontext } from "@/lib/contracts/vertragswert-spielstand";
+import { raeumeAusruestungAuf } from "@/lib/ausruestung/ausruestung-ausruesten";
 import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
 import { laufzeitForderungsFaktor } from "@/lib/contracts/laufzeit-forderung";
 import { baueVerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
@@ -3722,6 +3723,10 @@ export function executeLocalTransfermarktSell(params: TransfermarktSellParams): 
       saveId: params.saveId,
     });
   }
+
+  // AUSRUESTUNG (Phase 2, Entscheidung 5): getragene Teile des Verkauften gehen ins Lager des abgebenden Teams, bei vollem Lager werden sie
+  // zerlegt. Ohne Ausruestung im Spielstand dieselbe Referenz.
+  nextState = raeumeAusruestungAuf(nextState);
 
   if (runContext) {
     runContext.save = {

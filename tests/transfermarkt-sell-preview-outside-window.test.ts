@@ -70,8 +70,10 @@ describe("Verkaufs-Route: Vorschau auch ausserhalb des Verkaufsfensters", () => 
     const labels = read("app/foundation/transfermarkt-v2/transfer-sell-view-labels.ts");
     // „bis dahin nur Vorschau" stand schon da — es stimmte nur nicht.
     expect(labels).toContain("bis dahin nur Vorschau");
-    const host = read("app/foundation/transfermarkt-v2/FoundationMarketSellShellHost.tsx");
-    expect(host).toContain('data-testid="transfer-sell-blocked-callout"');
-    expect(host).toContain("translateSellBlockingReason(preview.blockingReasons[0])");
+    // Seit 06.12. zeigt das Verkaufsfenster (`VerkaufsTisch`) den Grund; die alte Verkaufsseite ist entfernt.
+    const host = read("app/foundation/transfermarkt-modern/VerkaufsTisch.tsx");
+    expect(host).toContain('data-testid="tm-verkauf-sperre"');
+    expect(host).toContain("translateSellBlockingReason(g)");
+    expect(host).toContain("sperren[0]");
   });
 });

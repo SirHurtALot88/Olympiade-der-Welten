@@ -190,7 +190,7 @@
     showcase:HUD_SKELETT("buehne",{stand:"#score",uhr:"#clock",zusatz:"showcaseFuehrung(), Applaus-Meter",
       spieler:"wertungVon(disc)",verlauf:"feed()",einblender:"feed(big)"}),
     gewichtheben:HUD_SKELETT("buehne",{stand:"hebenSichtbareSumme() je Team",uhr:"#clock",zusatz:"Versuchstafel, hebenTeamLage()",
-      spieler:"wertungVon(disc) (kg Zweikampf bisher)",verlauf:"feed()",einblender:"feed(big)"}),
+      spieler:"wertungVon(disc) (Sinclair Zweikampf bisher)",verlauf:"feed()",einblender:"feed(big)"}),
     wettessen:HUD_SKELETT("buehne",{stand:"wettessenBugStandHtml()",uhr:"#clock + wettessenMinuteText()",zusatz:"zeichneWettessenBand() (auf Kurs fuer N)",
       spieler:"wertungVon(disc)",verlauf:"feed()",einblender:"feed(big)"}),
     "i-spy":HUD_SKELETT("buehne",{stand:"#score (ispyFuehrung())",uhr:"aktualisiereIspyHud() Zug-Uhr",zusatz:"#ispySplit",

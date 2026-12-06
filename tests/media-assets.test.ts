@@ -5,6 +5,7 @@ import {
   getPlayerPortraitBrowserUrl,
   getPlayerPortraitMediaModel,
   getPlayerPortraitPathById,
+  getStaticPortraitUrl,
   getTeamLogoBrowserUrl,
   getTeamLogoModel,
 } from "@/lib/data/mediaAssets";
@@ -103,5 +104,11 @@ describe("media assets portrait mapping", () => {
     expect(resolvePortraitVariantForDisplayPx(56)).toBe("thumb");
     expect(resolvePortraitVariantForDisplayPx(160)).toBe("preview");
     expect(resolvePortraitVariantForDisplayPx(240)).toBe("preview");
+  });
+});
+
+describe("Porträt-Alias (Id-Tippfehler)", () => {
+  it("Lakshmi Ekelemann findet die Datei lakshmi-ekelmann.jpg", () => {
+    expect(getStaticPortraitUrl("player-2969-lakshmi-ekelemann")).toBe("/portraits/lakshmi-ekelmann.jpg");
   });
 });

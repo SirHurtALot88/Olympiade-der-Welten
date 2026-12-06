@@ -8,13 +8,18 @@
  *   { seasonId, wechsel: [{ ab: matchdayId|null, besitz, wirkung: "keine"|"attribute", schmiede: 0..5, effekte: "aus"|"pilot1" }] }
  *
  * SCHALTER `OLY_AUSRUESTUNG` (nur Server, kein `NEXT_PUBLIC`; compose + `.env`):
- *   nicht gesetzt | "besitz"   Phase 1a: Lager, Truhen, Ruhm (Standard seit 22.11.)
+ *   "attribute"                PHASE 2 (06.12.): Ausruesten wirkt als flacher Eignungs-Aufschlag (`ausruestung-wirkung.ts`).
+ *                              Im laufenden Spiel gilt sie ab dem NAECHSTEN offenen Spieltag fuer alle Teams zugleich (neuer Wechsel).
+ *   nicht gesetzt | "besitz"   Phase 1a (Standard, bis Schritt 2 die Seiten bringt): Lager, Truhen, Ruhm; Ausruesten und Wirkung aus.
+ *                              Grund (Projektleitung 06.12.): Die KI ruestet automatisch aus, Menschen haben ohne Seite keinen Weg dazu;
+ *                              die Wirkung geht deshalb erst MIT den Seiten (Schritt 2) an, dann wird die Vorgabe auf "attribute" gestellt.
  *   "aus"                      keine Ausruestung (ab dem naechsten gewerteten Spieltag; Besitz bleibt im Spielstand liegen)
- *   "attribute"                + Wirkung auf die Attribute (Phase 2, noch nicht gebaut: wirkt wie "besitz")
- *   "schmiede" | "effekte"     Phase 3/4, noch nicht gebaut: wirken wie "besitz"
+ *   "schmiede" | "effekte"     Phase 3/4, noch nicht gebaut: wirken wie "attribute"
  *   "aus-sofort"               Notbremse: ab sofort aus, auch fuer den laufenden Spieltag (kein Wechsel, kein Stempel noetig)
+ * Dazu (Phase 2, Entscheidungen 2 und 3 vom 06.12.): `OLY_AUSRUESTUNG_DECKEL` (Standard 8) und `OLY_AUSRUESTUNG_REGLER` (Standard 1,0)
+ * gehen beim naechsten Wechsel in den Stempel; der Regler ist der Hebel, an dem nach der Messung gedreht wird.
  *
- * PHASE 1a BERUEHRT DIE WERTUNG NICHT: `wirkung` ist immer "keine". Der Wertungs-Fingerabdruck bleibt unveraendert.
+ * Ohne angelegte Teile bleibt der Wertungs-Fingerabdruck unveraendert (der Aufschlag ist dann 0 und wird gar nicht addiert).
  */
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import type { AusruestungRegelStempel, AusruestungRegelWechsel } from "@/lib/ausruestung/ausruestung-typen";
@@ -22,6 +27,17 @@ import type { AusruestungRegelStempel, AusruestungRegelWechsel } from "@/lib/aus
 export type AusruestungSchalter = "aus" | "besitz" | "attribute" | "schmiede" | "effekte";
 
 export const AUSRUESTUNG_SCHALTER_VORGABE: AusruestungSchalter = "besitz";
+
+export const AUSRUESTUNG_DECKEL_VORGABE = 8;
+export const AUSRUESTUNG_REGLER_VORGABE = 1;
+
+/** Die Regel eines Spieltags samt Zahlen (Deckel, Regler sind immer gesetzt). */
+export type AusruestungRegelGilt = Omit<AusruestungRegelWechsel, "ab" | "deckel" | "regler"> & { deckel: number; regler: number };
+
+function zahlAusEnv(wert: string | undefined, vorgabe: number, min: number, max: number): number {
+  const z = Number((wert ?? "").trim().replace(",", "."));
+  return Number.isFinite(z) && (wert ?? "").trim() !== "" && z >= min && z <= max ? z : vorgabe;
+}
 
 /** Notbremse: `aus-sofort` zaehlt nicht als Regel, sondern schaltet jede Abfrage ab. */
 export function ausruestungNotbremse(env: Record<string, string | undefined> = process.env): boolean {
@@ -36,9 +52,17 @@ export function ausruestungSchalter(env: Record<string, string | undefined> = pr
   return "besitz";
 }
 
-/** Die Regel, die ein Schalterwert fuer kuenftige Spieltage verlangt (ohne `ab`). Phase 1a: Wirkung immer "keine". */
-export function regelAusSchalter(schalter: AusruestungSchalter): Omit<AusruestungRegelWechsel, "ab"> {
-  return { besitz: schalter !== "aus", wirkung: "keine", schmiede: 0, effekte: "aus" };
+/** Die Regel, die ein Schalterwert fuer kuenftige Spieltage verlangt (ohne `ab`). Wirkung nur ab "attribute" (Phase 2). */
+export function regelAusSchalter(schalter: AusruestungSchalter, env: Record<string, string | undefined> = process.env): AusruestungRegelGilt {
+  const wirkt = schalter === "attribute" || schalter === "schmiede" || schalter === "effekte";
+  return {
+    besitz: schalter !== "aus",
+    wirkung: wirkt ? "attribute" : "keine",
+    schmiede: 0,
+    effekte: "aus",
+    deckel: zahlAusEnv(env.OLY_AUSRUESTUNG_DECKEL, AUSRUESTUNG_DECKEL_VORGABE, 0.5, 50),
+    regler: zahlAusEnv(env.OLY_AUSRUESTUNG_REGLER, AUSRUESTUNG_REGLER_VORGABE, 0, 3),
+  };
 }
 
 type RegelQuelle =
@@ -61,8 +85,17 @@ function gueltigerStempel(gameState: RegelQuelle): AusruestungRegelStempel | nul
   return stempel;
 }
 
-function gleicheRegel(a: Omit<AusruestungRegelWechsel, "ab">, b: Omit<AusruestungRegelWechsel, "ab">): boolean {
-  return a.besitz === b.besitz && a.wirkung === b.wirkung && a.schmiede === b.schmiede && a.effekte === b.effekte;
+type RegelOhneAb = Omit<AusruestungRegelWechsel, "ab">;
+
+function gleicheRegel(a: RegelOhneAb, b: RegelOhneAb): boolean {
+  return (
+    a.besitz === b.besitz &&
+    a.wirkung === b.wirkung &&
+    a.schmiede === b.schmiede &&
+    a.effekte === b.effekte &&
+    (a.deckel ?? AUSRUESTUNG_DECKEL_VORGABE) === (b.deckel ?? AUSRUESTUNG_DECKEL_VORGABE) &&
+    (a.regler ?? AUSRUESTUNG_REGLER_VORGABE) === (b.regler ?? AUSRUESTUNG_REGLER_VORGABE)
+  );
 }
 
 /**
@@ -73,11 +106,12 @@ function gleicheRegel(a: Omit<AusruestungRegelWechsel, "ab">, b: Omit<Ausruestun
 export function ausruestungRegelStempelNachLaden(
   gameState: RegelQuelle,
   schalter: AusruestungSchalter = ausruestungSchalter(),
+  env: Record<string, string | undefined> = process.env,
 ): AusruestungRegelStempel | null {
   const seasonId = saisonIdVon(gameState);
   if (!seasonId) return null;
-  const verlangt = regelAusSchalter(schalter);
-  const aus = regelAusSchalter("aus");
+  const verlangt = regelAusSchalter(schalter, env);
+  const aus = regelAusSchalter("aus", env);
   const gebucht = new Set((gameState?.seasonState?.matchdayResults ?? []).filter((r) => r.seasonId === seasonId).map((r) => r.matchdayId));
   const ids = gameState?.season?.matchdayIds ?? [];
   const naechster = ids.find((id) => !gebucht.has(id)) ?? null;
@@ -132,11 +166,11 @@ export function ausruestungRegelFuer(
   gameState: RegelQuelle,
   matchdayId?: string | null,
   env: Record<string, string | undefined> = process.env,
-): Omit<AusruestungRegelWechsel, "ab"> {
-  const aus = regelAusSchalter("aus");
+): AusruestungRegelGilt {
+  const aus = regelAusSchalter("aus", env);
   if (ausruestungNotbremse(env)) return aus;
   if (gameState?.scenarioMeta?.gameMode !== "battle") return aus;
-  const stempel = gueltigerStempel(gameState) ?? ausruestungRegelStempelNachLaden(gameState, ausruestungSchalter(env));
+  const stempel = gueltigerStempel(gameState) ?? ausruestungRegelStempelNachLaden(gameState, ausruestungSchalter(env), env);
   if (!stempel) return aus;
   const ids = gameState?.season?.matchdayIds ?? [];
   const hier = matchdayId ? ids.indexOf(matchdayId) : -1;
@@ -145,7 +179,28 @@ export function ausruestungRegelFuer(
     const ab = w.ab ? ids.indexOf(w.ab) : -1;
     if (hier < 0 || (ab >= 0 && hier >= ab)) regel = w;
   }
-  return { besitz: regel.besitz, wirkung: regel.wirkung, schmiede: regel.schmiede, effekte: regel.effekte };
+  return {
+    besitz: regel.besitz,
+    wirkung: regel.wirkung,
+    schmiede: regel.schmiede,
+    effekte: regel.effekte,
+    deckel: regel.deckel ?? AUSRUESTUNG_DECKEL_VORGABE,
+    regler: regel.regler ?? AUSRUESTUNG_REGLER_VORGABE,
+  };
+}
+
+/** Der naechste noch nicht gebuchte Spieltag der Saison (`null`, wenn alle gebucht sind). */
+export function naechsterOffenerSpieltag(gameState: RegelQuelle): string | null {
+  const ids = gameState?.season?.matchdayIds ?? [];
+  const seasonId = saisonIdVon(gameState);
+  const gebucht = new Set((gameState?.seasonState?.matchdayResults ?? []).filter((r) => !seasonId || r.seasonId === seasonId).map((r) => r.matchdayId));
+  return ids.find((id) => !gebucht.has(id)) ?? null;
+}
+
+/** Wirkt das Ausruesten (Phase 2) an diesem Spieltag? Ohne Spieltag: am naechsten offenen. Die Frage aller Aktionen und der Wirkungsfunktion. */
+export function ausruestungWirkungAktiv(gameState: RegelQuelle, matchdayId?: string | null, env: Record<string, string | undefined> = process.env): boolean {
+  const regel = ausruestungRegelFuer(gameState, matchdayId ?? naechsterOffenerSpieltag(gameState), env);
+  return regel.besitz && regel.wirkung === "attribute";
 }
 
 /** Ist der Besitz fuer diesen Spielstand (jetzt, am naechsten offenen Spieltag) aktiv? Die Frage aller Schreibwege und der Seite. */

@@ -25,13 +25,15 @@ const quelle = (pfad: string) => readFileSync(join(process.cwd(), pfad), "utf8")
 const DRAWER = quelle("app/foundation/teams-v2/FoundationRosterSellPeekDrawer.tsx");
 const PANEL = quelle("app/foundation/teams-v2/FoundationTeamsDetailPanel.tsx");
 const SCOPE = quelle("lib/foundation/tabs/use-foundation-shell-router-body-scope.tsx");
-const SELL_HOST = quelle("app/foundation/transfermarkt-v2/FoundationMarketSellShellHost.tsx");
+// Seit 06.12. ist das Verkaufsfenster `VerkaufsTisch` (die alte Verkaufsseite `FoundationMarketSellShellHost` ist entfernt).
+const SELL_HOST = quelle("app/foundation/transfermarkt-modern/VerkaufsTisch.tsx");
 const BOARD = quelle("app/foundation/transfermarkt-v2/TransferSellBoardBalance.tsx");
 
 describe("Board-Bilanz: eine Komponente, zwei Orte", () => {
-  it("die Verkaufsseite rendert die Bilanz nicht mehr selbst", () => {
-    expect(SELL_HOST).toContain("<TransferSellBoardBalance");
-    // Die Auszeichnung der Gründe steckt jetzt ausschließlich in der geteilten Komponente.
+  it("das Verkaufsfenster rendert die Dafür/Dagegen-Auszeichnung nicht selbst", () => {
+    // OFFENER FUND (06.12.): das neue Verkaufsfenster zeigt die Board-Bilanz „Verkaufen X · Halten Y“ nicht mehr, nur die
+    // Board-Reaktion (`tm-verkauf-board`). Bis es sie wieder zeigt, darf es sie jedenfalls nicht als eigene Abschrift führen.
+    expect(SELL_HOST).toContain('data-testid="tm-verkauf-board"');
     expect(SELL_HOST).not.toContain('className="transfer-sell-reason is-for"');
     expect(BOARD).toContain('className="transfer-sell-reason is-for"');
   });

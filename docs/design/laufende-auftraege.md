@@ -5,19 +5,28 @@ Stand. Erledigtes wandert mit PR-Nummer in die letzte Tabelle.
 
 ## Laufend
 
+Stand 06.12. 21:10.
+
 | Auftrag | Ort | Branch | Stand |
 |---|---|---|---|
-| – | – | – | Stand 06.12. 06:30: nichts in Arbeit |
+| Seiten-Wächter über alle Ansichten (#3) | Agent lokal | `claude/seiten-waechter-06-12` | läuft; Funde danach als eigene Aufträge |
+| Gewichtheben: Versuchstafel und „braucht X kg“ nach Sinclair (#29) | Agent lokal | `claude/heben-kg-ticker-06-12` | läuft |
+| Shootout-HUD gegen das Mockup | Agent lokal | `claude/shootout-hud-06-12` | läuft |
+| Team-Seite: Verträge-Layout und Kader-Platz (Chris 01.12.) | Agent lokal | `claude/team-vertraege-kader-06-12` | läuft |
+| Hockey-Rollen „Bringt / kostet“ in der Einsatzliste | PR #1967 | `claude/hockey-rollen-bringt-kostet-06-12` | gebaut, wartet auf Chris' Blick |
+| Ausrüstung Phase 2 | Mockup in #1964 gemergt | – | wartet auf Chris' Antworten zu acht Fragen und „bau das“ |
 
 ## Warteschlange
 
 | Auftrag | Warum wartet |
 |---|---|
-| Engine Phase 2: Disziplin-Zweige aus `stepBuehne`, `stepSpurt`, `bauBuehne`, `zeichneSpurt`, Feldspiel-Live-Engine und `window.__arena` lösen | ändert Bytes und Eingabe-Hash; je Schritt Fingerabdruck und Browser-Smoke (Plan: Backlog #12) |
-| Messcache je Disziplin (#24) | baut auf `moduleFuerDisziplin` aus Phase 1b auf |
-| Breaking: Einsatzliste bei 1080 sehr eng (Kasten 198 px, sechs Karten gedrängt) | kompakterer Einsatz-Block mit Waffentext nötig |
-| Mini-DM-FFA | Abnahme nicht bestanden; ob weiter, entscheidet Chris |
-| I-Spy bei k=2: rho 0,68 (unter 0,75, schon vor 06.12.) | eigene Runde für Feldgröße 2 |
+| Fremde Kasse serverseitig (Slice, Filter, Schreibsperre) | Plan im Backlog (#1961), 2 bis 3 Tage, zusammen mit #13/#16 |
+| Verkaufsfenster: Board-Bilanz „Verkaufen X · Halten Y“ zurück? | Entscheidung Chris (Fund aus #1965) |
+| Verkaufs-Einschätzung alter Stil, Verhandlungstisch-Lücken | nach #1965 frei, nächster Transfermarkt-Auftrag |
+| `player-portrait-map.json` aus dem Client, Seite `/foundation` (965 KB) | Rest von #17 (`docs/design/bundle-groessen-06-12.md`) |
+| HUD-Funktionen der Engine je Disziplin | letzter geteilter Rest der Engine |
+| Breaking: Einsatzliste bei 1080 eng | kompakterer Einsatz-Block |
+| I-Spy bei k=2: rho 0,68 | eigene Runde für Feldgröße 2 |
 
 ## Erledigt (06.12.)
 
@@ -38,3 +47,14 @@ Stand. Erledigtes wandert mit PR-Nummer in die letzte Tabelle.
 | Arena Bahn: Bahnfläche beginnt unter den Spielerkarten | #1939 |
 | Arena-Engine: Module je Disziplin (161 Module, Monolith bytegleich) | #1940 |
 | Hockey 0:0 / „Ergebnis 2 : 4“: Diagnose → Lücke beim Wiederabspielen, behoben in #1936 | – |
+| Register Stand 06.12. | #1941 |
+| Messcache je Disziplin (#24) | #1942 |
+| Einsatzliste Breaking: Waffenplan als Blatt | #1943 |
+| Mini-DM freigegeben (Chris 06.12.), Abnahme je Kampfrunde | #1945 |
+| Engine Phase 2: Funktionen je Disziplin, Bühnen-, Bahn-, Feldspiel-Zweige, Sonden, Anleitung | #1949, #1954, #1956, #1957, #1958, #1959 |
+| Gewichtheben: Bühnenzeile nennt kg und Sinclair | #1955 |
+| Backlog-Kleinkram, toter newGame-Code, Porträt Lakshmi Ekelemann | #1960 |
+| Befund und Plan fremde Kasse serverseitig | #1961 |
+| Bundle: Spielerdaten aus dem Browser-Paket (/foundation −54 %), Messwerkzeug (#17/#18) | #1962 |
+| Ausrüstung Phase 2: Mockup und Erklärung | #1964 |
+| Alter Verkaufs-Host entfernt, Wächter auf den Verkaufstisch, drei Funde behoben | #1965 |
