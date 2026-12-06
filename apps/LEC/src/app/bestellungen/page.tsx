@@ -11,7 +11,7 @@ import { prisma } from "@/lib/db/client";
 import { dayLabel, groupByDay, periodSums, startOfBerlinDay, type OrderSums } from "@/lib/orders/days";
 import { ORDER_WINDOW_MAX, ORDER_WINDOW_STEP, parseWindowDays } from "@/lib/orders/filter";
 import { eur, loadOrderList, pct, singleItemLabel } from "@/lib/orders/view";
-import { daysFromTo, loadDb2Target, loadMonthPlan, planRevenueForDays } from "@/lib/orders/plan";
+import { daysFromTo, einkaufGegenPlan, loadDb2Target, loadMonthPlan, loadMonthPurchase, planRevenueForDays, type EinkaufGegenPlan } from "@/lib/orders/plan";
 import { dayKey, weekStartKey } from "@/lib/orders/days";
 import { basketStats, monthSeries, todoEntries, topSellersThisWeek } from "@/lib/orders/overview";
 import { fixedCostForDay, fixedCostForRange } from "@/lib/orders/fixkosten";
@@ -63,7 +63,7 @@ function figures(s: OrderSums, fixed: number) {
   return { ca, q, gewinn };
 }
 
-function SumCard({ title, s, fixed, vs }: { title: string; s: OrderSums & { days: number }; fixed: number; vs?: VsPlan | null }) {
+function SumCard({ title, s, fixed, vs, ek }: { title: string; s: OrderSums & { days: number }; fixed: number; vs?: VsPlan | null; ek?: EinkaufGegenPlan | null }) {
   const { ca, q, gewinn } = figures(s, fixed);
   const perDay = (v: number | null) => (v !== null ? `Ø ${eur(v / Math.max(1, s.days))} je Tag` : null);
   return (
@@ -79,6 +79,7 @@ function SumCard({ title, s, fixed, vs }: { title: string; s: OrderSums & { days
         <Tile label="Kalk. Gewinn" tip={TIP.gewinn} value={gewinn !== null ? `${ca}${eur(gewinn)}` : "offen"} neg={gewinn !== null && gewinn < 0} sub={[q(gewinn), perDay(gewinn)]} />
       </div>
       {vs && <VsTiles s={s} vs={vs} />}
+      {ek && <EinkaufTiles ek={ek} />}
       {s.open > 0 && <div className="bst-dayopen">{s.open} ohne EK, nicht in Rohertrag, Deckungsbeitrag und Gewinn.</div>}
     </div>
   );
@@ -111,6 +112,37 @@ function VsTiles({ s, vs }: { s: OrderSums; vs: VsPlan }) {
   );
 }
 
+const sgnEur = (v: number) => `${v >= 0 ? "+" : "−"}${eur(Math.abs(v))}`;
+
+/** Einkauf gegen Plan im Monat (Chris, 06.12.2026): Einkauf aus der Tabelle, Quote gegen Plan, Gewinn zum Plan und was bis Monatsende noch frei ist. */
+function EinkaufTiles({ ek }: { ek: EinkaufGegenPlan }) {
+  const quell = ek.fromSheet ? "aus der Tabelle (EK Cardmarket)" : "von LEC erkannt (Tabelle ohne Zeile für diesen Monat)";
+  const qTone = ek.quote === null || ek.planQuote === null ? "" : ek.quote <= ek.planQuote ? "good" : ek.quote <= ek.planQuote + 0.03 ? "warn" : "crit";
+  return (
+    <div className="bst-ekplan" aria-label="Einkauf gegen Plan">
+      <span className="bst-vs-h">Einkauf im Monat</span>
+      <div className="bst-daysum bst-four">
+        <Tile label="Einkauf" tip={`Wareneinkauf des Monats ${quell}.`} value={eur(ek.spent)} sub={[ek.fromSheet ? "aus der Tabelle" : "von LEC erkannt"]} />
+        <div title="Einkauf ÷ Umsatz des Monats, beide brutto wie in der EÜR, gegen die Wareneinkauf-Quote des Plans.">
+          <span>Einkaufsquote</span>
+          <b className={qTone}>{ek.quote !== null ? pct(ek.quote) : "offen"}</b>
+          {ek.planQuote !== null && <small className="bst-perday">Plan {pct(ek.planQuote)}</small>}
+        </div>
+        <div title={`Ergebnis bis heute in EÜR-Sicht (Umsatz nach Umsatzsteuer − eBay-Gebühr, Anzeigen, Porto, Verpackung − Fixkosten − Einkauf) gegen das Plan-Ergebnis bis heute (${eur(ek.planProfit)}).`}>
+          <span>Gewinn zum Plan</span>
+          <b className={ek.gap === null ? undefined : ek.gap >= 0 ? "good" : "neg"}>{ek.gap !== null ? `ca. ${sgnEur(ek.gap)}` : "offen"}</b>
+          {ek.profit !== null && <small className="bst-perday">Ist {eur(ek.profit)} · Plan {eur(ek.planProfit)}</small>}
+        </div>
+        <div title={`So viel Einkauf ist bis Monatsende noch drin, damit der Monat den Plan-Gewinn hält: Plan-Einkauf ${eur(ek.planPurchase)} − schon eingekauft ${eur(ek.spent)} ± was Umsatz und Kosten bis heute gegen den Plan liegen. Annahme: der Rest des Monats läuft wie geplant.`}>
+          <span>Einkauf noch frei</span>
+          <b className={ek.frei === null ? undefined : ek.frei >= 0 ? undefined : "neg"}>{ek.frei !== null ? eur(ek.frei) : "offen"}</b>
+          <small className="bst-perday">Plan-Einkauf {eur(ek.planPurchase)}</small>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Legend({ fixedPerDay, promo }: { fixedPerDay: number; promo: { rate: number; fixedPerOrder: number; until?: string | null } | null }) {
   return (
     <details className="bst-legend">
@@ -133,11 +165,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const promo = ctx.promo;
   const now = new Date();
   const sums = periodSums(all, now);
-  const [plan, db2Target, radar, monthRows] = await Promise.all([
+  const [plan, db2Target, radar, monthRows, monthPurchase] = await Promise.all([
     loadMonthPlan(prisma, now).catch(() => null),
     loadDb2Target(prisma),
     loadRadar(prisma, now).catch(() => null),
     older > 0 ? loadMonthRows(prisma, ctx, since, now) : Promise.resolve([]),
+    loadMonthPurchase(prisma, now).catch(() => null),
   ]);
   const today = dayKey(now.toISOString());
   const src = plan ? (plan.source === "budget" ? "festgeschriebenes Budget" : "gespeicherter Forecast") : "";
@@ -150,6 +183,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const fixedPerDay = fixedCostForDay(today, cs);
   const fixedWeek = fixedCostForRange(sums.week.from, today, cs);
   const fixedMonth = fixedCostForRange(sums.month.from, today, cs);
+  const monthEk = plan && monthPurchase ? einkaufGegenPlan(sums.month, fixedMonth, monthPurchase.spent, monthPurchase.fromSheet, plan) : null;
   const orders = all;
   const days = groupByDay(orders);
   // Desktop-Blöcke (ab 1280 px sichtbar): Monatsverlauf, offene Aufgaben, Meistverkauft.
@@ -167,7 +201,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <Collapsible storageKey="lec.bestellungen.summen" title={<>Woche und Monat <span className="bst-daycount">· kalk. Gewinn im Monat {sums.month.profit !== null ? eur(sums.month.profit - fixedMonth) : "offen"}</span></>}>
               <div className="bst-sums">
                 <SumCard title="Diese Woche" s={sums.week} fixed={fixedWeek} vs={weekVs} />
-                <SumCard title="Dieser Monat" s={sums.month} fixed={fixedMonth} vs={monthVs} />
+                <SumCard title="Dieser Monat" s={sums.month} fixed={fixedMonth} vs={monthVs} ek={monthEk} />
                 <div className="bst-card bst-chartcard bst-desk">
                   <h3>Monatsverlauf <span className="bst-daycount">· Umsatz und kalk. Gewinn je Tag</span></h3>
                   <MonthChart days={series} planPerDay={planPerDay} />

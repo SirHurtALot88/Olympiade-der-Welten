@@ -8,6 +8,8 @@ export interface DayGroup {
   count: number;
   /** Umsatz inklusive Versand, den der Käufer zahlt (wie bei eBay und in der EÜR; ab 2027 brutto mit Umsatzsteuer). */
   revenue: number;
+  /** Umsatzsteuer im Umsatz (ab 2027, vorher 0). */
+  ust: number;
   /** Rohertrag (DB I) der Bestellungen mit EK, ab 2027 nach Umsatzsteuer (wie das Detail). */
   gross: number | null;
   /** Summe der Gewinne aller Bestellungen mit Gewinn; null, wenn keine einen hat. */
@@ -32,6 +34,8 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 export interface OrderSums {
   count: number;
   revenue: number;
+  /** Umsatzsteuer im Umsatz (ab 2027, vorher 0). */
+  ust: number;
   /** Rohertrag (DB I): Umsatz minus Umsatzsteuer (ab 2027) minus Einkauf, nur Bestellungen mit EK; dieselbe Rechnung wie das Detail. */
   gross: number | null;
   profit: number | null;
@@ -44,6 +48,7 @@ export interface OrderSums {
 
 export function sumOrders(list: OrderView[]): OrderSums {
   let revenue = 0;
+  let ust = 0;
   let profit = 0;
   let gross = 0;
   let profitRevenue = 0;
@@ -57,6 +62,7 @@ export function sumOrders(list: OrderView[]): OrderSums {
     // DB II (schon nach Umsatzsteuer) auf derselben Basis stehen (R6/R7). Bis Ende 2026 ist die Umsatzsteuer 0.
     const net = total - (o.rating.ust ?? 0);
     revenue += total;
+    ust += o.rating.ust ?? 0;
     if (o.rating.profit === null) open++;
     else {
       profit += o.rating.profit;
@@ -66,7 +72,7 @@ export function sumOrders(list: OrderView[]): OrderSums {
       if (o.rating.ekEstimated) estimated = true;
     }
   }
-  return { count: list.length, revenue: r2(revenue), gross: withProfit > 0 ? r2(gross) : null, profit: withProfit > 0 ? r2(profit) : null, margin: withProfit > 0 && profitRevenue > 0 ? profit / profitRevenue : null, profitRevenue: r2(profitRevenue), estimated, open };
+  return { count: list.length, revenue: r2(revenue), ust: r2(ust), gross: withProfit > 0 ? r2(gross) : null, profit: withProfit > 0 ? r2(profit) : null, margin: withProfit > 0 && profitRevenue > 0 ? profit / profitRevenue : null, profitRevenue: r2(profitRevenue), estimated, open };
 }
 
 /** Gruppiert nach Tag, neueste zuerst (die Reihenfolge der Eingabe bleibt je Tag erhalten). */
