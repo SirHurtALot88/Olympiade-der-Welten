@@ -21,7 +21,8 @@
             android:id="@+id/oben"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="@font/barlow_condensed_bold"
+            android:fontFamily="sans-serif-condensed"
+            android:textStyle="bold"
             android:includeFontPadding="false"
             android:textColor="@color/gold"
             android:textSize="18sp" />
@@ -29,7 +30,7 @@
             android:id="@+id/unten"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="@font/barlow_medium"
+            android:fontFamily="sans-serif"
             android:textColor="@color/leise"
             android:textSize="10sp" />
     </LinearLayout>
@@ -39,15 +40,15 @@
         android:layout_marginStart="10dp"
         android:layout_weight="1"
         android:orientation="vertical">
-        <TextView android:id="@+id/name" style="@style/Name" android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <TextView android:id="@+id/name" style="@style/WName" android:layout_width="match_parent" android:layout_height="wrap_content" />
         <TextView
             android:id="@+id/unter"
-            style="@style/Unterzeile"
+            style="@style/WUnterzeile"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textColor="@color/lila"
             android:textSize="11sp" />
     </LinearLayout>
-    <TextView android:id="@+id/pille" style="@style/Pille" android:layout_width="wrap_content" android:layout_height="wrap_content" />
-    <TextView android:id="@+id/mehr" style="@style/Mehr" android:layout_width="wrap_content" android:layout_height="match_parent" />
+    <TextView android:id="@+id/pille" style="@style/WPille" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+    <TextView android:id="@+id/mehr" style="@style/WMehr" android:layout_width="wrap_content" android:layout_height="match_parent" />
 </LinearLayout>

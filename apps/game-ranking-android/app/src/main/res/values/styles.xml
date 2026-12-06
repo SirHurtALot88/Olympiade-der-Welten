@@ -57,4 +57,32 @@
         <item name="android:background">@android:color/transparent</item>
         <item name="android:textColor">@color/leise</item>
     </style>
+    <!-- Widget-Stile: Systemschriften, weil der Startbildschirm Schriftdateien der App nicht lädt (Chris' S25, 06.12.). -->
+    <style name="WAbschnitt" parent="Abschnitt">
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="WName" parent="Name">
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <style name="WUnterzeile" parent="Unterzeile">
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+    <style name="WMehr" parent="Mehr">
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="WPille" parent="Pille">
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <style name="WLink">
+        <item name="android:background">@drawable/bg_menue_knopf</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:maxLines">1</item>
+    </style>
 </resources>

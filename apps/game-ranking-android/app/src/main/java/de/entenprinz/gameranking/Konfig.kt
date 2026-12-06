@@ -12,6 +12,7 @@ data class Zugang(val basis: String, val token: String) {
     val ausblendenUrl get() = "$basis/api/ranking/widget/ausblenden?t=$token"
     val rankingUrl get() = "$basis/game-ranking"
     fun spielUrl(appid: Long) = "$basis/game-ranking#app=$appid"
+    fun tabUrl(tab: String) = "$basis/game-ranking#tab=$tab"
 }
 
 object Konfig {
