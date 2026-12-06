@@ -252,3 +252,56 @@
     }
   }
 
+  // S-F2 -- "DAS LETZTE BRETT ENTSCHEIDET" (Fable-Ideen Buehne-Duell 30.09.,
+  // docs/design/fable-ideen-buehne-duell-30-09.md Abschnitt 4 "S-F2", Paket 1 "Regie & Bild",
+  // Klasse A, nur Speed-Schach). Liefert die SPOILERFREIE obere Schranke dafuer, wie viele
+  // Punkte `u` in seinen NOCH NICHT enthuellten Durchgaengen hoechstens noch holen kann --
+  // woertlich dieselbe Formel wie der Erfolgszweig von setz() oben (`basis + SPITZENMOMENT*
+  // 0,35*buehneWagnisFaktor + PUBLIKUM*0,12`), nur fuer jeden verbleibenden Durchgang einzeln
+  // aufsummiert, OHNE je `u.runden[ri]` fuer ri>u.aktuell zu lesen -- die liegen zwar schon
+  // vollstaendig berechnet vor (s. "ALLE DURCHGAENGE SOFORT DURCHRECHNEN" in setz()), waeren
+  // hier aber ein Blick in die Zukunft (das Ergebnis selbst), nicht nur eine Abschaetzung
+  // seiner oberen Grenze. Liest ausschliesslich u.GRUNDLAGE/u.SPITZENMOMENT/u.PUBLIKUM/
+  // u.AUSDAUER (bereits beim Bauen gesetzte Sub-Skills) und art.rundenN -- kein rr(), kein
+  // neues Feld auf TEILNEHMER, nichts, was wert()/miss-alle-disziplinen.mjs lesen wuerde.
+  function buehneMaxRestPunkte(u,art){
+    let summe=0;
+    for(let ri=u.aktuell+1;ri<art.rundenN;ri++){
+      const ermued=1-Math.max(0,(60-u.AUSDAUER))*0.0035*(ri/Math.max(1,art.rundenN-1));
+      const basis=(20+u.GRUNDLAGE*0.7)*Math.max(0.4,ermued);
+      summe+=Math.max(0,Math.round(basis+u.SPITZENMOMENT*0.35*buehneWagnisFaktor(u)+u.PUBLIKUM*0.12));
+    }
+    return summe;
+  }
+
+  // ===================================================================================
+  // SPEED-SCHACH: MINI-BRETT ANKLICKEN PINNT DEN FOKUS (Fable-Plan 05.09., A.5 Regel 2).
+  //
+  // Nur EIN Weg hier, nicht zwei wie beim Fokus-Doppeln/der Rennplan-Ansage: die sechs
+  // Bretter laufen alle gleichzeitig auf der Leinwand, es gibt keine "Kaderleiste
+  // steht still, das Feld laeuft"-Asymmetrie, die einen zweiten Weg noetig machte.
+  // schachMiniRects wird in zeichneSchach() jedes Bild neu geschrieben (Rechtecke der
+  // gerade gezeichneten Mini-Bretter); ein Klick darauf pinnt/loest ueber
+  // schachPinUmschalten. Das Fokus-Brett selbst nimmt keinen Klick an — ein Klick
+  // DARAUF haette ohnehin nichts zu pinnen (es ist schon im Fokus).
+  function verdrahteSchachPin(){
+    const leinwand=document.getElementById("cv");
+    if(!leinwand)return;
+    leinwand.addEventListener("click",ev=>{
+      if(!schachKlickMoeglich())return;
+      const r=leinwand.getBoundingClientRect();
+      if(!r.width||!r.height)return;
+      const mx=(ev.clientX-r.left)*(leinwand.width/r.width);
+      const my=(ev.clientY-r.top)*(leinwand.height/r.height);
+      for(const k of schachMiniRects){
+        if(Math.abs(mx-k.rx)<=k.halbW&&Math.abs(my-k.ry)<=k.halbH){ schachPinUmschalten(k.i); return; }
+      }
+      // Opus-Review-Fund (06.09.): Klick auf das GROSSE Brett loest den Pin. Das ist der
+      // "zweite Klick" aus Plan A.5 Regel 2 — man klickt genau das Brett wieder an, das
+      // man gepinnt hat, denn ein gepinntes Brett steht immer gross in der Mitte und
+      // taucht in der Mini-Reihe nicht mehr auf. Ohne Pin macht der Klick nichts.
+      const F=schachFokusRect;
+      if(schachPin!=null&&F&&mx>=F.x0&&mx<=F.x1&&my>=F.y0&&my<=F.y1){ schachPin=null; }
+    });
+  }
+

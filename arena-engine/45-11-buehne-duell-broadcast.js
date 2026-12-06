@@ -50,40 +50,6 @@
     }
     ctx.restore();
   }
-  // FECHTEN-VARIANTE (Dokument Abschnitt 3, Q1): eine Treffer-Treppe statt einer Vorteils-
-  // linie, weil seit F1 (26.09.) der Trefferstand das Ergebnis ist, nicht der Vorteil
-  // (`gefechtSieg` liest die Trefferdifferenz, s. Kommentar bei BUEHNE_ART.fechten). Reine
-  // Ableitung aus den bereits enthuellten `runden[]` (art.erfolgWort) -- genau das Muster,
-  // das der BUEHNE_ART.fechten-Kommentar fuer den ENDGUELTIGEN Trefferstand vorschreibt
-  // ("aus den vollstaendigen runden[] gezaehlt, nicht aus u.treffer"), hier fuer jeden
-  // Zwischenschritt wiederholt. Liest nie ueber a.aktuell/b.aktuell hinaus.
-  function zeichneTrefferTreppe(x,y,w,h,a,b,art){
-    if(!a||!b)return;
-    const n=Math.max(a.aktuell,b.aktuell)+1; if(n<=0)return;
-    const kumuliert=(u)=>{
-      let t=0; const arr=[0];
-      for(let i=0;i<n;i++){ if(i<=u.aktuell){ const r=u.runden[i]; if(r&&r.ereignis===art.erfolgWort)t++; } arr.push(t); }
-      return arr;
-    };
-    const ka=kumuliert(a), kb=kumuliert(b);
-    const maxT=Math.max(1,ka[ka.length-1],kb[kb.length-1]);
-    const px=(i)=>x+w*i/n;
-    const py=(t)=>y+h-(h*t/maxT);
-    ctx.save();
-    ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip();
-    const treppenlinie=(arr,farbe)=>{
-      ctx.strokeStyle=farbe; ctx.lineWidth=1.6; ctx.beginPath();
-      for(let i=0;i<arr.length;i++){
-        const px_=px(i), py_=py(arr[i]);
-        if(i===0)ctx.moveTo(px_,py_); else ctx.lineTo(px_,py_);
-        if(i<arr.length-1)ctx.lineTo(px(i+1),py_);
-      }
-      ctx.stroke();
-    };
-    treppenlinie(ka,css("--home"));
-    treppenlinie(kb,css("--away"));
-    ctx.restore();
-  }
 
   // Q2 -- MANNSCHAFTS-LEISTE ([Anzeige, klein]). Ersetzt die Luecke zwischen dem grossen
   // Duellstand (z.B. "2 : 1" bei Speed-Schach) und den Mini-Brettern/-Bahnen/-Plaetzen

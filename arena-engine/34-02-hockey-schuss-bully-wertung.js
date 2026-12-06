@@ -280,3 +280,116 @@
       y:schuetze.y<H/2?torY-46:torY+46, vonSeite:schuetze.side});
   }
 
+  // BULLY ALS FAEHIGKEITSDUELL (Impact-Verteilung-Recherche 5.5): frueher legte bully() nur
+  // einen freien Puck auf den Punkt, den danach dieselbe ZWEITCHANCE-Wettlaufmechanik wie
+  // jeder andere lose Puck entschied (reboundKampf) — rund 30 Bullys je Spiel liefen damit
+  // in dieselbe Masse wie Abpraller. Real ist ein Faceoff-Gewinn im NHL Game Score mit 0,01
+  // bewusst FAST wertlos (kein eigener Wertformel-Posten hier, s. feldspielWert), aber er
+  // ist ein echtes Fähigkeitsduell zwischen den beiden Centern — nicht ein Wettlauf, den
+  // LAUFTEMPO/ZWEITCHANCE entscheiden. TECHNIK steht stellvertretend fuer Stockarbeit im
+  // Kreis (dieselbe Sub-Skill-Wahl wie beim Schuss-Gate, s. entscheideBallaktion).
+  function bully(x,y,vonSeite){
+    fsLive.ball.traeger=null; fsLive.ball.flug=null; fsLive.reboundKampf=null;
+    for(const team of FSTEAM)for(const u of team)u.hatBall=false;
+    if(istHockey()){
+      const naechster=(seite)=>FSTEAM[seite]
+        .filter(u=>!stehtImTor(u)&&aufDemEis(u)&&!u.down)
+        .sort((a,b)=>dist(a,{x,y})-dist(b,{x,y}))[0]||null;
+      const c0=naechster(0), c1=naechster(1);
+      if(c0&&c1){
+        const chance=1/(1+Math.exp(-(c0.TECHNIK-c1.TECHNIK)*HK_BULLY_K));
+        const gewinner=rr()<chance?c0:c1;
+        gewinner.x=x; gewinner.y=y;
+        feedRoutine(gewinner.side,gewinner.n+" gewinnt den Bully.");
+        logZug(gewinner.side,"bully",{spieler:gewinner});
+        fsLive.angriffSeit=0;
+        ballUebernehmen(gewinner);
+        return;
+      }
+    }
+    fsLive.ball.frei=haltePuckImFeld({x,y,vonSeite});
+    fsLive.angriffSeit=0;
+  }
+
+  // WELLE 2 (wertungstabelle-je-disziplin-plan-05-09.md Abschnitt 5, PM-Briefing
+  // 06.09. Abschnitt 2a): Hockey unter Basketball-Woertern war Chris' konkreter Fund —
+  // Reb=Abpraller, Blk=Blocks UND Torwart-Paraden GLEICHZEITIG (beide fsZuege-Ereignis
+  // "block", s. loeseHockeySchuss/fsBisher), Strafminuten/Checks nirgends sichtbar, kein
+  // eigenes Torwart-Feld. Liest NICHT mehr ueber fsBisher()/das Ereignisprotokoll (das
+  // kennt weder "check" noch "strafe" noch Torwart-Felder, s. dortiger Kommentar), sondern
+  // DIREKT an der Einheit — spoilerfrei, weil Hockey seit der Live-Migration ohnehin den
+  // Live-Motor faehrt (Plan Abschnitt 1.4: "die Einheitenfelder sind kein Spoiler mehr").
+  // Skater- und Torwart-Spalten stehen NEBENEINANDER in derselben Tabelle (eine Zeile pro
+  // Spieler, ein fester Spaltensatz je Tabelle — anders kann der generische Renderer keine
+  // Spalten je Zeile umschalten): ein Skater zeigt bei Par/GT/Fg% "—", der Torwart bei
+  // Sch/Sch%/Puck/Blk/Chk/Abpr/Str "—" (die Felder bleiben bei ihm ohnehin auf 0, s.
+  // Einheiten-Grundfelder Z. ~5416/5429).
+  // HOCKEY-SHOOTOUT (29.11.): Live-Tabelle und Endstand. Jede Zahl aus HS.zahl (dieselben Zaehler wie der Spielerwert, gezeigt =
+  // gebucht); „Imp“ ist feldspielWert (hsWert).
+  function WERTUNG_HOCKEY_SHOOTOUT(){
+    const zeilen=()=>[...FSTEAM[0],...FSTEAM[1]].map(u=>({n:u.n,side:u.side,raus:false,eig:u.eig,u,torwart:!!u.torwart,
+      z:HS.zahl.get(u)||{},imp:feldspielWert(u,"hockey")}));
+    return {namen:"Spieler", zeilen, sortierung:(a,b)=>b.imp-a.imp,
+      spalten:[
+        {id:"rol", kopf:"Rolle", titel:"S = Schütze, T = Torwart (schießt nicht)", wert:z=>z.torwart?"T":(z.z.twSchuesse?"S/T":"S")},
+        {id:"tore", kopf:"Tore", top:true, wert:z=>z.torwart?null:(z.z.tore||0)},
+        {id:"sch", kopf:"Sch", titel:"Schüsse (jeder Puck ein Schuss)", wert:z=>z.torwart?null:(z.z.schuesse||null)},
+        {id:"xg", kopf:"xG", top:true, titel:"Schussqualität: Summe der Torchancen gegen einen mittleren Torwart", wert:z=>z.torwart?null:(z.z.xg||null), fmt:v=>v.toFixed(1)},
+        {id:"dir", kopf:"Dir", titel:"Direktschüsse (Schlagschuss vom Puck weg, Nebenweg)", wert:z=>z.torwart?null:(z.z.direkt||null)},
+        {id:"par", kopf:"Par", titel:"Paraden", wert:z=>z.z.twSchuesse?(z.z.saves||0):null},
+        {id:"gt", kopf:"GT", titel:"Gegentore", wert:z=>z.z.twSchuesse?(z.z.gegentore||0):null},
+        {id:"fgp", kopf:"Fg%", titel:"Fangquote: Paraden / Schüsse aufs Tor", wert:z=>{ const a=(z.z.saves||0)+(z.z.gegentore||0); return a?Math.round((z.z.saves||0)/a*100):null; }, fmt:v=>v+"%"},
+        {id:"imp", kopf:"Imp", titel:"Spielerwert der Buchung: Schütze ¼ Tore + ¾ xG; Torwart Basis + verhinderte Tore", wert:z=>z.imp||null, fmt:v=>v.toFixed(1)},
+        {id:"eig", kopf:"Eig", wert:z=>z.eig?Math.round(z.eig):null}],
+      fuss:"Shootout: jeder Schütze hat 20 s, jeder Puck ist ein Schuss und ein Tor zählt 1 (keine Distanzpunkte). „Imp“ = ¼ Tore + ¾ Schussqualität (xG); beim Torwart Basis + verhinderte Tore (¼ tatsächlich, ¾ Erwartung aus seiner Güte)."};
+  }
+
+  function WERTUNG_HOCKEY(art){
+    const zeilen=()=>[...FSTEAM[0],...FSTEAM[1]].map(u=>({n:u.n,side:u.side,raus:false,eig:u.eig,
+      u,torwart:!!u.torwart,imp:feldspielWert(u,"hockey")}));
+    return {namen:"Spieler", zeilen, sortierung:(a,b)=>b.imp-a.imp,
+      spalten:[
+        {id:"tore", kopf:"Tore", top:true, wert:z=>z.u.punkte||null},
+        {id:"ass",  kopf:"Ass",  titel:"Vorlagen (erste und zweite zusammen)", wert:z=>z.u.assists||null},
+        {id:"sch",  kopf:"Sch",  titel:"Schüsse aufs Tor", wert:z=>z.u.feldwuerfe||null},
+        {id:"schp", kopf:"Sch%", titel:"Anteil der Schüsse, die reingingen",
+          wert:z=>z.u.feldwuerfe?Math.round(z.u.feldwuerfeTreffer/z.u.feldwuerfe*100):null, fmt:v=>v+"%"},
+        {id:"puck", kopf:"Puck", titel:"eroberte lose Pucks (Steals)", wert:z=>z.u.steals||null},
+        {id:"blk",  kopf:"Blk",  titel:"geblockte gegnerische Schüsse (nicht die Torwart-Paraden — die stehen unter Par)",
+          wert:z=>z.torwart?null:z.u.bloecke||null},
+        {id:"chk",  kopf:"Chk",  titel:"Bodychecks", wert:z=>z.torwart?null:z.u.checks||null},
+        // HOCKEY-ROLLEN (28.11.): die Rolle und der Spielerwert getrennt nach Offensive und Abwehr (hkWertTeile -- dieselbe
+        // Rechnung, die feldspielWert bucht: O + D - Abzuege = Imp). Nur mit der Regel "rollen".
+        ...(hkR?[
+          {id:"rol", kopf:"Rolle", titel:"Rolle: O = Scorer, P = Playmaker, D = Defensive, T = Torwart",
+            wert:z=>z.torwart?"T":((hkRolleRoh(z.u)||{}).marke||null)},
+          {id:"xgv", kopf:"xGV", top:true, titel:"verhinderte erwartete Tore: um wie viel er die Torchance gegnerischer Schüsse gesenkt hat (Störung, Schusslinie, Block), auch wenn der Schuss fiel",
+            wert:z=>{ const t=hkWertTeile(z.u); return t&&t.xgv>0.005?t.xgv:null; }, fmt:v=>v.toFixed(2)},
+          {id:"off", kopf:"O", titel:"Offensiv-Anteil am Imp (Tore, erwartete Tore, erwartete Vorlagen, Schüsse, Abpraller)",
+            wert:z=>{ const t=hkWertTeile(z.u); return t?t.off:null; }, fmt:v=>v.toFixed(1)},
+          {id:"def", kopf:"D", top:true, titel:"Abwehr-Anteil am Imp (xGV, Blocks, eroberte Pucks, Checks)",
+            wert:z=>{ const t=hkWertTeile(z.u); return t?t.def:null; }, fmt:v=>v.toFixed(1)}]:[]),
+        // PUSTE. Zwei Spalten, weil eine nicht reicht: ohne den TIEFSTEN Stand sieht ein
+        // Spieler, der einmal leer war und sich in der Drittelpause wieder gefangen hat,
+        // am Ende aus wie einer, der nie an seine Grenze kam — und genau dieser Unterschied
+        // ist das, was Chris sehen will („manche laufen aus und muessen kurz regenerieren,
+        // manche schaffen den kompletten Spieltag").
+        {id:"pus",  kopf:"Pus",  titel:"Puste am Spielende — ein disziplineigener Kraftvorrat aus AUSDAUER, NICHT die Saison-Fatigue",
+          wert:z=>z.u.pusteMax?Math.round(z.u.puste/z.u.pusteMax*100):null, fmt:v=>v+"%",
+          farbe:v=>v<=0?"var(--crit)":v<20?"var(--warn)":null},
+        {id:"tief", kopf:"Tief", titel:"tiefster Puste-Stand des Spiels — wer hier bei 0 steht, war einmal vollständig leer",
+          wert:z=>z.u.pusteMax?Math.round(z.u.pusteMin/z.u.pusteMax*100):null, fmt:v=>v+"%",
+          farbe:v=>v<=0?"var(--crit)":v<20?"var(--warn)":null},
+        {id:"abpr", kopf:"Abpr", titel:"gewonnene lose Pucks nach einem Abpraller", wert:z=>z.u.rebounds||null},
+        {id:"str",  kopf:"Str",  titel:"Strafminuten", wert:z=>z.torwart?null:z.u.strafminuten||null},
+        {id:"par",  kopf:"Par",  titel:"Paraden (nur Torwart)", wert:z=>z.torwart?(z.u.saves||null):null},
+        {id:"gt",   kopf:"GT",   titel:"Gegentore (nur Torwart)", wert:z=>z.torwart?(z.u.gegentore||null):null},
+        {id:"fgp",  kopf:"Fg%",  titel:"Fangquote — Paraden / (Paraden + Gegentore), nur Torwart",
+          wert:z=>z.torwart&&(z.u.saves+z.u.gegentore)?Math.round(z.u.saves/(z.u.saves+z.u.gegentore)*100):null, fmt:v=>v+"%"},
+        {id:"imp",  kopf:"Imp",  titel:"Kompositwert — exakt der Wert aus MOTOREN.hockey.wert() (feldspielWert), beim Torwart über GSAA",
+          wert:z=>z.imp||null, fmt:v=>v.toFixed(1)},
+        {id:"eig",  kopf:"Eig",  wert:z=>z.eig?Math.round(z.eig):null}],
+      fuss:"„Blk\" zählt nur echte Schussblocks von Feldspielern, nicht die Torwart-Paraden — die stehen unter „Par\". „Abpr\" ist ein gewonnener loser Puck nach einem Abpraller, „Puck\" ein direkt erobert. Der Torwart zeigt statt der Feldspieler-Spalten „Par\"/„GT\"/„Fg%\" — seine Fangquote gegen die eigene Liga. „Imp\" ist derselbe Wert, den auch die Rangtreue-Messung benutzt."
+        +(hkR?" „Rolle\": O Scorer, P Playmaker, D Defensive, T Torwart. „O\" und „D\" teilen den Imp in Offensive und Abwehr (Strafen und Puckverluste gehen ab); „xGV\" sind die verhinderten erwarteten Tore — jede Störung, jede Schusslinie und jede Block-Chance zählt leise mit, auch wenn der Schuss fällt.":"")};
+  }
+

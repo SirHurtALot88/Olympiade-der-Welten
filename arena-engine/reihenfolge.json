@@ -234,7 +234,7 @@
       "anker": "  // ======================= FOOTBALL: DOWNS,",
       "davor": 0,
       "disziplinen": ["football"],
-      "inhalt": "Football: Downs, Formationen, Snap, Rollenlotterie, NFL-Motor, Kickoff"
+      "inhalt": "Football: Downs, Formationen, Snap, Rollenlotterie, NFL-Motor, Kickoff, WERTUNG_FOOTBALL (Live-Tabelle)"
     },
     {
       "datei": "34-01-feldspiel-live-ballaktion-wurf.js",
@@ -244,11 +244,11 @@
       "inhalt": "initFeldspielLive, Deckung, Ballbesitz, Viertelpause, entscheideBallaktion, Wurf, Freiwuerfe, Schiri, Pass, Steal, Teamfouls, Fastbreak"
     },
     {
-      "datei": "34-02-hockey-schuss-gezeigt-gebucht.js",
+      "datei": "34-02-hockey-schuss-bully-wertung.js",
       "anker": "  // VIER AUSGAENGE STATT ZWEI. Basketball ke",
       "davor": 0,
       "disziplinen": ["hockey"],
-      "inhalt": "hockeySchussAusgang, Hockey gezeigt = gebucht am Tor (loeseHockeySchuss)"
+      "inhalt": "hockeySchussAusgang, Hockey gezeigt = gebucht am Tor (loeseHockeySchuss), bully, WERTUNG_HOCKEY und WERTUNG_HOCKEY_SHOOTOUT (Live-Tabellen)"
     },
     {
       "datei": "34-03-feldspiel-live-bewegung-schritt.js",
@@ -279,13 +279,6 @@
       "inhalt": "bodenFeldspiel"
     },
     {
-      "datei": "35-04-basketball-korb-linien.js",
-      "anker": "  // KORBANLAGE ALS EIGENES ZEICHEN-OBJEKT (B",
-      "davor": 0,
-      "disziplinen": ["basketball"],
-      "inhalt": "Korbanlage, Netz, Nachlauf-Ball, Basketball-Linien, Shot-Clock"
-    },
-    {
       "datei": "35-05-feldspiel-zeichnen-kamera.js",
       "anker": "  // ZEICHEN-ENTZERRUNG (Chris, 30.08.: \"du m",
       "davor": 1,
@@ -293,11 +286,11 @@
       "inhalt": "Zeichen-Entzerrung, zeichneFeldspiel, Feld-Kamera"
     },
     {
-      "datei": "35-06-basketball-effekte-ton.js",
+      "datei": "35-06-basketball-korb-effekte-ton.js",
       "anker": "  // EFFEKT-/TON-MODUL BASKETBALL (Benchmark R",
       "davor": 1,
       "disziplinen": ["basketball"],
-      "inhalt": "Basketball-Effekte und -Ton (BK_FX, bkFxZeichne)"
+      "inhalt": "Basketball: Effekte und Ton (BK_FX, bkFxZeichne), Korbanlage/Netz/Linien (zeichneKorbAnlage, zeichneShotClock), HUD-Verlaufstext"
     },
     {
       "datei": "40-01-breaking-folterbank.js",
@@ -503,11 +496,11 @@
       "inhalt": "Eiskunstlauf: Kuer-Bewegungsmaschine (stepKuer), Kuer-Bauplan, Sturz-Teleport-Behebung"
     },
     {
-      "datei": "44-03-breaking-cypher-zweierpaar.js",
+      "datei": "44-03-breaking-cypher-buehne.js",
       "anker": "  // ================== ZIEL 4: DER CYPHER WI",
       "davor": 0,
       "disziplinen": ["breaking"],
-      "inhalt": "Breaking: stepCypher, das Zweierpaar"
+      "inhalt": "Breaking: stepCypher, das Zweierpaar, Cypher-Buehne (zeichneBodenstaub, zeichneBreaking)"
     },
     {
       "datei": "44-04-heben-schritt.js",
@@ -521,35 +514,35 @@
       "anker": "  // ================== ZIEL 5: SPEED-SCHACH B",
       "davor": 0,
       "disziplinen": ["speed-schach"],
-      "inhalt": "Speed-Schach: stepSchach, Duelle nacheinander, Match ueber drei Partien"
+      "inhalt": "Speed-Schach: stepSchach, Duelle nacheinander, Match ueber drei Partien, buehneMaxRestPunkte (S-F2), Mini-Brett-Pin (verdrahteSchachPin)"
     },
     {
-      "datei": "44-06-fechten-schritt.js",
+      "datei": "44-06-fechten-schritt-buehnenbild.js",
       "anker": "  // ================== ZIEL 10: FECHTEN BEWE",
       "davor": 0,
       "disziplinen": ["fechten"],
-      "inhalt": "Fechten: stepFechten"
+      "inhalt": "Fechten: stepFechten, Treffer-Treppe, Buehnenbild (zeichneFechten)"
     },
     {
-      "datei": "44-07-tennis-schritt.js",
+      "datei": "44-07-tennis-schritt-platz-zeichnen.js",
       "anker": "  // ================== TENNIS BEWEGT SICH (s",
       "davor": 0,
       "disziplinen": ["tennis"],
-      "inhalt": "Tennis: stepTennis"
+      "inhalt": "Tennis: stepTennis, Platz (tennisPlatzGeometrie, bodenTennis), zeichneTennis"
     },
     {
-      "datei": "44-08-ispy-schritt.js",
+      "datei": "44-08-ispy-schritt-teilnehmerbild.js",
       "anker": "  // ================== I-SPY BEWEGT SICH (st",
       "davor": 0,
       "disziplinen": ["i-spy"],
-      "inhalt": "I-Spy: stepSchatzsuche"
+      "inhalt": "I-Spy: stepSchatzsuche, Teilnehmerbild (zeichneSchatzsuche)"
     },
     {
-      "datei": "44-09-wettessen-schritt.js",
+      "datei": "44-09-wettessen-schritt-buehnenbild.js",
       "anker": "  // ================== WETTESSEN BEWEGT SICH",
       "davor": 0,
       "disziplinen": ["wettessen"],
-      "inhalt": "Wettessen: stepWettessen, wettessenMinuteBewerten"
+      "inhalt": "Wettessen: stepWettessen, wettessenMinuteBewerten, Buehnenbild (Menue-Schild, bodenWettessen)"
     },
     {
       "datei": "44-10-buehne-hud-boden.js",
@@ -570,28 +563,7 @@
       "anker": "  // ================== SHOWCASE: EIGENES BUE",
       "davor": 0,
       "disziplinen": ["showcase"],
-      "inhalt": "Showcase: Buehnenbild-Logik (Saum, Buzzer, Top 3, Jury, Fuehrung)"
-    },
-    {
-      "datei": "45-03-tennis-platz.js",
-      "anker": "  // ================== T-B1 -- TENNISPLATZ (",
-      "davor": 0,
-      "disziplinen": ["tennis"],
-      "inhalt": "Tennisplatz (tennisPlatzGeometrie, bodenTennis)"
-    },
-    {
-      "datei": "45-04-showcase-boden.js",
-      "anker": "  function bodenShowcase(){",
-      "davor": 0,
-      "disziplinen": ["showcase"],
-      "inhalt": "bodenShowcase"
-    },
-    {
-      "datei": "45-05-wettessen-buehnenbild.js",
-      "anker": "  // ================== WETTESSEN: EIGENES BU",
-      "davor": 0,
-      "disziplinen": ["wettessen"],
-      "inhalt": "Wettessen: Buehnenbild (Menue-Schild, bodenWettessen)"
+      "inhalt": "Showcase: Buehnenbild-Logik (Saum, Buzzer, Top 3, Jury, Fuehrung), Boden (bodenShowcase)"
     },
     {
       "datei": "45-06-ispy-escape-room.js",
@@ -636,27 +608,6 @@
       "inhalt": "Broadcast-Optik Buehnen-Duell: Verlaufskurve, Treffertreppe, Mannschaftsleiste, Spielerkachel, Bauchbinde"
     },
     {
-      "datei": "45-12-tennis-zeichnen.js",
-      "anker": "  function zeichneTennis(art){",
-      "davor": 0,
-      "disziplinen": ["tennis"],
-      "inhalt": "zeichneTennis"
-    },
-    {
-      "datei": "45-13-fechten-buehnenbild.js",
-      "anker": "  // ================== FECHTEN: EIGENES BUEH",
-      "davor": 0,
-      "disziplinen": ["fechten"],
-      "inhalt": "Fechten: Buehnenbild"
-    },
-    {
-      "datei": "45-14-ispy-teilnehmerbild.js",
-      "anker": "  // ================== I-SPY: TEILNEHMER-BIL",
-      "davor": 0,
-      "disziplinen": ["i-spy"],
-      "inhalt": "I-Spy: Teilnehmerbild"
-    },
-    {
       "datei": "45-15-wettessen-teilnehmer-menue-zonen.js",
       "anker": "  // ================== WETTESSEN: TEILNEHMER",
       "davor": 0,
@@ -678,13 +629,6 @@
       "inhalt": "Eiskunstlauf: Duett-Buehnenbild"
     },
     {
-      "datei": "46-03-heben-lampe-bestwert.js",
-      "anker": "  // ================== GEWICHTHEBEN: EIGENES",
-      "davor": 0,
-      "disziplinen": ["gewichtheben"],
-      "inhalt": "Gewichtheben-Buehnenbild, Teil 1: Lampen-Index, bestes gueltiges Gewicht"
-    },
-    {
       "datei": "46-04-buehne-wertungstabelle.js",
       "anker": "  // WERTUNGSTABELLE — BUEHNEN-DEFAULTS (Plan",
       "davor": 0,
@@ -696,7 +640,7 @@
       "anker": "  // GEWICHTHEBEN (`heben:true`): eigener Run",
       "davor": 0,
       "disziplinen": ["gewichtheben"],
-      "inhalt": "Gewichtheben: WERTUNG_HEBEN, hebePhase, zeichneHeben (Buehnenbild)"
+      "inhalt": "Gewichtheben: WERTUNG_HEBEN, hebePhase, zeichneHeben (Buehnenbild), Lampe/Bestwert, Teambank"
     },
     {
       "datei": "46-06-schach-buehnenbild.js",
@@ -704,13 +648,6 @@
       "davor": 0,
       "disziplinen": ["speed-schach"],
       "inhalt": "Speed-Schach: Buehnenbild"
-    },
-    {
-      "datei": "46-07-breaking-cypher-buehne.js",
-      "anker": "  // ================== BREAKING: EIGENE \"CYP",
-      "davor": 0,
-      "disziplinen": ["breaking"],
-      "inhalt": "Breaking: Cypher-Buehne (zeichneBreaking)"
     },
     {
       "datei": "50-01-ui-werte-aufstellung-ki-spaehen.js",
@@ -730,8 +667,8 @@
       "datei": "52-01-kampf-mechanik.js",
       "anker": "  // TDM-RESPAWN (Chris, 26.09., Format-Klars",
       "davor": 1,
-      "disziplinen": ["kampf"],
-      "inhalt": "TDM-Respawn, Ausschaltungen, Wirkung aus Attributen, Kontrollpunkt-Takt, Zielansage/Fokusfeuer, Projektile, Bewertung, Fuehrung, stepSim"
+      "disziplinen": ["kampf", "fechten"],
+      "inhalt": "TDM-Respawn, Ausschaltungen, Wirkung aus Attributen, Kontrollpunkt-Takt, Zielansage/Fokusfeuer, Projektile, Bewertung, Fuehrung, stepSim; darin auch fechtPerioden*/FECHT_PERIODEN_* (Fechten-Etikett fuer Leseliste und Messcache)"
     },
     {
       "datei": "52-02-kern-wertungstabelle.js",
@@ -787,7 +724,7 @@
       "anker": "  // ================== ZEITFAHREN: DAS HOEHE",
       "davor": 0,
       "disziplinen": ["time-trial"],
-      "inhalt": "Zeitfahren: Hoehenprofil, Seitenansicht, Folgekamera, Streckenbild"
+      "inhalt": "Zeitfahren: Hoehenprofil, Seitenansicht, Folgekamera, Streckenbild, Gelaende (gelaendeFaktor, gelaendeZehrFaktor)"
     },
     {
       "datei": "61-07-climbing-wand-kulisse.js",
@@ -850,7 +787,7 @@
       "anker": "  // Welche Bahn gerade gerechnet wird. Steht",
       "davor": 0,
       "disziplinen": ["bahn", "feldspiel"],
-      "inhalt": "bahnDisc/BA, spurtWerte, WERTUNG_RENNEN/STAFFEL/HOCKEY/FOOTBALL, Kamera, Wand, Route (routeTabelle)"
+      "inhalt": "bahnDisc/BA, spurtWerte, WERTUNG_RENNEN, Kamera, Wand, Route (routeTabelle); rezepteNachziehen fuer alle Rezept-Tabellen"
     },
     {
       "datei": "62-08-staffel-oval.js",
@@ -891,22 +828,15 @@
       "datei": "63-04-spurt-saeule.js",
       "anker": "  // SPURT \"DIE SAEULE MUSS LAUFEN\" — Paket S",
       "davor": 1,
-      "disziplinen": ["spurt", "staffel"],
-      "inhalt": "Spurt: die Saeule muss laufen (S-N1/S-N2), KURVE_ANTEIL"
+      "disziplinen": ["spurt"],
+      "inhalt": "Spurt: die Saeule muss laufen (S-N1/S-N2: spurtSaeuleSetzen), Stationsbestzeit (spurtStationSauber)"
     },
     {
-      "datei": "63-05-zeitfahren-gelaende.js",
-      "anker": "  // ============================ GELAENDE (Z",
+      "datei": "63-06-staffel-kurve-runde-wertung.js",
+      "anker": "  // B4.6 ANWEISUNGSBILANZ je Seite",
       "davor": 0,
-      "disziplinen": ["time-trial"],
-      "inhalt": "Zeitfahren: Gelaende (gelaendeFaktor)"
-    },
-    {
-      "datei": "63-06-staffel-ganze-runde.js",
-      "anker": "  // STAFFEL: GANZE RUNDE, PUSTE WIRKT (17.11",
-      "davor": 1,
       "disziplinen": ["staffel"],
-      "inhalt": "Staffel: ganze Runde, Puste wirkt (staffelRundeBuchen)"
+      "inhalt": "Staffel: Rennplan-Bilanz, Kurve (KURVE_*, laufAnteil, kurvenFaktor), Beine des Doppellaeufers, ganze Runde (staffelRundeBuchen), WERTUNG_STAFFEL"
     },
     {
       "datei": "63-07-bahn-tempo-rennplan.js",
@@ -934,7 +864,7 @@
       "anker": "  // CLIMBING-FORMAT \"CANYON\" (Bau 18.11., Mo",
       "davor": 1,
       "disziplinen": ["climbing"],
-      "inhalt": "Climbing-Canyon-Motor (CANYON_WELT, baueCanyon, stepClimbingCanyon)"
+      "inhalt": "Climbing-Canyon-Motor (CANYON_WELT, baueCanyon, stepClimbingCanyon), stepClimbing"
     },
     {
       "datei": "64-02-bahn-schritt.js",
@@ -948,7 +878,7 @@
       "anker": "  // ================== STAFFEL: DIE FLIEGEND",
       "davor": 0,
       "disziplinen": ["staffel"],
-      "inhalt": "Staffel: stepStaffel, Team-Feier Staffel"
+      "inhalt": "Staffel: stepStaffel, Team-Feier Staffel, Live-Stand Staffel (liveStandStaffel)"
     },
     {
       "datei": "64-04-takeshi-schritt.js",
@@ -956,13 +886,6 @@
       "davor": 0,
       "disziplinen": ["takeshis-castle"],
       "inhalt": "Takeshi: stepParcours"
-    },
-    {
-      "datei": "64-05-climbing-schritt.js",
-      "anker": "  // ================= CLIMBING: DER SCHRITT K",
-      "davor": 0,
-      "disziplinen": ["climbing"],
-      "inhalt": "Climbing: stepClimbing"
     },
     {
       "datei": "64-06-zeitfahren-schritt.js",
@@ -1042,11 +965,11 @@
       "inhalt": "Kaderleiste-Kopf, Fokus-Doppeln (Bedienseite), Rennplan-Ansage (Bedienseite)"
     },
     {
-      "datei": "71-06-zeitfahren-fokus-schach-pin.js",
+      "datei": "71-06-zeitfahren-fokus.js",
       "anker": "  // ZEITFAHREN-FOKUS (Recherche zeitfahren-0",
       "davor": 1,
-      "disziplinen": ["time-trial", "speed-schach"],
-      "inhalt": "Zeitfahren-Fokus (Panel), Speed-Schach-Pin"
+      "disziplinen": ["time-trial"],
+      "inhalt": "Zeitfahren-Fokus (Einzelkamera, Panel renderZeitfahrenPanel)"
     },
     {
       "datei": "71-07-kampf-zielansage.js",
@@ -1088,14 +1011,14 @@
       "anker": "  // TDM-GEFECHT — SEIT 11.11. DER ECHTE WERT",
       "davor": 1,
       "disziplinen": ["tdm", "mini-dm"],
-      "inhalt": "TDM-Gefecht (Kopf), Kampf-Zielwahl und Laufwege (KZW) fuer TDM und Mini-DM"
+      "inhalt": "Kampf-Zielwahl und Laufwege (KZW) fuer TDM und Mini-DM, darueber der Kopfkommentar des TDM-Gefechts"
     },
     {
       "datei": "82-02-tdm-best-of-3-verdrahtung.js",
-      "anker": "  // BEST OF 3 (01.12., docs/design/dauer-tdm",
-      "davor": 1,
+      "anker": "  const TDM_GEFECHT_GRUND=Object.freeze({",
+      "davor": 4,
       "disziplinen": ["tdm"],
-      "inhalt": "TDM: Best of 3, Gefecht-Verdrahtung (spieleTdmGefecht)"
+      "inhalt": "TDM: Gefecht (TDM_GEFECHT_GRUND, tdmKaempfer, tdmSchlagwechsel, tdmGefecht), Best of 3, Verdrahtung (spieleTdmGefecht), zeichneTdmZiele, tdmLiveStand"
     },
     {
       "datei": "82-03-battlefield-replay.js",

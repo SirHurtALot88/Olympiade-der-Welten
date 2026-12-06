@@ -591,17 +591,6 @@
     if(tdmReplayAktiv()&&tdmReplay.mitOrt)zeichneTdmZiele();
     if(tdmReplayAktiv()&&tdmReplay.tafel>0)zeichneTdmTafel();
   }
-  // ZIELWAHL SICHTBAR (TDM, neue Kampf-Regel 28.11.): je Stehendem eine feine gestrichelte Linie in Teamfarbe zu seinem Ziel
-  // dieses Taktes -- man sieht, wen er sich ausgesucht hat (Fokusfeuer: mehrere Linien auf denselben Gegner). Reine Zeichnung.
-  function zeichneTdmZiele(){
-    ctx.save(); ctx.setLineDash([5,7]); ctx.lineWidth=1.6;
-    for(const u of U){
-      if(u.down||!u.tgt||u.tgt.down)continue;
-      ctx.globalAlpha=0.32; ctx.strokeStyle=kampfSeitenFarbe(u.side);
-      ctx.beginPath(); ctx.moveTo(u.x,u.y-4); ctx.lineTo(u.tgt.x,u.tgt.y-4); ctx.stroke();
-    }
-    ctx.restore();
-  }
 
   // DIE VIER-TEAM-TAFEL (Battlefield-Pod, 02.11.): oben ueber dem Feld je Team ein Kaestchen in
   // Teamfarbe — aktueller Platz, Name, Kontrollpunkt-Punkte, Lebende als Punkte. Die DOM-
@@ -2207,58 +2196,6 @@
       punkte:burg||aktiv!=="jetzt"?null:"PKT", name:"Läufer"};
     // AUTO leuchtet auch, wenn ein erzwungener Reiter (noch) keinen Durchgang hat und deshalb AUTO greift.
     return {typ:"bahn",titel:"STAND",messpunkte:messpunkte.length>1?messpunkte:null,aktiv,auto:aktiv===auto&&(!lsReiter||lsReiter!==aktiv),spalten,zeilen,fuss,grundlage,band};
-  }
-
-  // ---------------- LESEN: STAFFEL ----------------
-  // Messpunkte sind die Uebergaben: je Abschnitt die Gesamtzeit (Etappe + Wechselbilanz, dieselbe
-  // Zahl wie die Spalte "Gesamt" im Endstand, bahnTeamstand().gesamtVon) beider Teams.
-  function liveStandStaffel(){
-    const ts=bahnTeamstand();
-    const beinN=Math.max(staffelBeineVon(0),staffelBeineVon(1));
-    const gesamt=(u)=>u&&u.etappenZeit!=null?u.etappenZeit-(u.wechselKonto||0):null;
-    const zeilen=[], diffs=[];
-    let kum=0, kumGueltig=true;
-    for(let b=0;b<beinN;b++){
-      const h=LAEUFER.find(o=>o.seite===0&&o.bein===b), g=LAEUFER.find(o=>o.seite===1&&o.bein===b);
-      const gh=gesamt(h), gg=gesamt(g);
-      const st=(u,v)=>v!=null?lsZeit(v):(u&&u.aktiv?"läuft":"–");
-      let delta="", kumTxt="";
-      // GLEICHSTAND (Review PR #1560): unter der Anzeigeschaerfe (0,05 s) weder "−0,0" noch Heim gut.
-      const gleich=(v)=>bahnSpanneAnzeige(Math.abs(v))<0.05;
-      if(gh!=null&&gg!=null){ const d=gh-gg; diffs.push(gleich(d)?0:d); kum+=d; delta=gleich(d)?"±0,0":(d<0?"−":"+")+lsKomma(bahnSpanneAnzeige(Math.abs(d))); }
-      else kumGueltig=false;
-      if(kumGueltig&&gh!=null&&gg!=null)kumTxt=gleich(kum)?"gleichauf":(kum<0?lsVerein(0):lsVerein(1))+" "+lsKomma(bahnSpanneAnzeige(Math.abs(kum)));
-      zeilen.push({id:"b"+b,rang:String(b+1),name:(h?lsKurz(h.n,9):"–")+" / "+(g?lsKurz(g.n,9):"–"),
-        wertL:st(h,gh),wertR:st(g,gg),abstand:delta,gutL:gh!=null&&gg!=null&&!gleich(gh-gg)&&gh<gg,gutR:gh!=null&&gg!=null&&!gleich(gh-gg)&&gg<gh,
-        kum:kumTxt,dim:gh==null&&gg==null&&!(h&&h.aktiv)&&!(g&&g.aktiv),blink:!!((h&&h.aktiv)||(g&&g.aktiv))});
-    }
-    // FUEHRUNG JETZT: dieselbe Quelle wie #bhDelta und die Kopfzeile (staffelZeitDelta()).
-    const fertig=ts.gewertet;
-    const d=staffelZeitDelta();
-    let chance=null, progTxt="offen";
-    // AM ZIEL: Sieger mit Vorsprung (dieselbe Zeile wie der Sieger-Banner, ts.bannerZusatz), Gleichstand ohne Sieger.
-    if(fertig){ chance=ts.seiten[0]>ts.seiten[1]?1:ts.seiten[1]>ts.seiten[0]?0:0.5;
-      progTxt=chance===0.5?"Gleichstand":(chance===1?lsVerein(0):lsVerein(1))+" gewinnt"+(ts.bannerZusatz?" "+ts.bannerZusatz:""); }
-    else if(!d.unklar){
-      const offenBeine=Math.max(...[0,1].map(s=>LAEUFER.filter(o=>o.seite===s&&o.etappenZeit==null).length));
-      const zeiten=LAEUFER.filter(o=>o.etappenZeit!=null).map(o=>o.etappenZeit);
-      let sdBein=lsStreuung(diffs);
-      if(sdBein==null||diffs.length<2)sdBein=zeiten.length?0.12*zeiten.reduce((a,b)=>a+b,0)/zeiten.length:null;
-      if(sdBein!=null&&offenBeine>0){
-        const vor=(d.seite===0?1:-1)*d.delta;
-        chance=lsPhi(vor/(sdBein*Math.sqrt(offenBeine)));
-        progTxt=chance>=0.5?lsVerein(0)+" "+Math.round(chance*100)+" %":lsVerein(1)+" "+Math.round((1-chance)*100)+" %";
-      }
-    }
-    const fuehrungTxt=d.unklar?"—":(d.delta>0?lsVerein(d.seite)+" +"+lsKomma(bahnSpanneAnzeige(d.delta))+" s":"gleichauf");
-    const band=[
-      {k:"Führung",v:fuehrungTxt,z:"Abschnitt "+Math.min(beinN,1+Math.max(...[0,1].map(s=>LAEUFER.filter(o=>o.seite===s&&o.etappenZeit!=null).length)))+"/"+beinN},
-      {k:"Siegchance",chance:chance,prog:true},
-      {k:"Abschnitte",v:diffs.filter(x=>x<0).length+" : "+diffs.filter(x=>x>0).length,z:"gewonnen"}];
-    return {typ:"staffel",titel:"STAFFEL",messpunkte:null,aktiv:"jetzt",auto:true,
-      spalten:{name:"Abschnitt · Läufer"},zeilen,
-      fuss:{links:lsVerein(0),mitte:"Prognose "+progTxt,rechts:lsVerein(1)},
-      grundlage:fertig?"Endstand · gewertet nach Zieleinlauf":"Prognose aus der Führung und der Streuung der gelaufenen Abschnitte",band};
   }
 
   // ---------------- LESEN: FELDSPIEL ----------------

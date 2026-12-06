@@ -328,20 +328,6 @@
   function hudKlasse(root,key,klasse,an){ const e=hudFeld(root,key); if(e&&e.classList.contains(klasse)!==!!an)e.classList.toggle(klasse,!!an); }
 
   // ---------- Verlauf: gebuchte Ereignisse aus fsZuege, mit Uhr-Stempel beim ersten Sehen -------
-  function hudVerlaufTextBasketball(e){
-    const n=(u)=>u&&u.n?u.n:"?";
-    if(e.art==="treffer"){
-      if(e.freiwurf)return n(e.spieler)+" verwandelt den Freiwurf";
-      const zug=e.zug&&FB().spielzuege&&FB().spielzuege[e.zug];
-      const wie=e.punkte===3?" den Dreier":e.tier==="dunk"?" per Dunk":"";
-      return (zug?zug.label+": ":"")+n(e.spieler)+" trifft"+wie+(e.passgeber?" · Vorlage "+n(e.passgeber):"");
-    }
-    if(e.art==="foul")return n(e.verteidiger)+" foult "+n(e.spieler)+(e.undEins?" · und eins":e.anzahl?" · "+e.anzahl+" Freiwürfe":"");
-    if(e.art==="steal")return n(e.verteidiger)+" klaut "+n(e.spieler)+" den Ball";
-    if(e.art==="block")return n(e.verteidiger)+" blockt "+n(e.spieler);
-    if(e.art==="turnover")return n(e.spieler)+": Ballverlust";
-    return n(e.spieler)+" "+e.art;
-  }
   // Periode und Restzeit fuer die Kopfleiste: dieselbe Zeichenkette wie #clock (feldspielRestzeitAbwaerts),
   // nur auf zwei Felder verteilt; vor dem Anpfiff die volle Periodendauer.
   function hudUhrFeldspiel(){
@@ -1073,35 +1059,6 @@
     // Kampf (Battlefield-Duell): der gebuchte Wert entsteht im Gefecht -- schlicht, ohne Live-Impact.
     basis.fortschritt=done?1:0;
     return basis;
-  }
-  // Der gezeigte Stand des TDM-Gefechts: Anteil je Kaempfer und K.o.s je Seite bis zum laufenden Takt (nur fertig gezeigte
-  // Takte zaehlen), aus denselben Ereignissen, die die Anzeige abspielt. Reine Anzeige, je Takt zwischengespeichert.
-  function tdmLiveStand(R){
-    const g=R.g, gf=g.gefecht, D=TDM_GEFECHT.taktSek, tl=t-(R.tStart||0);
-    const takt=tl<TDM_REPLAY_ANMARSCH?0:Math.min(gf.gespielt,Math.floor((tl-TDM_REPLAY_ANMARSCH)/D));
-    if(R.liveCache&&R.liveCache.takt===takt&&R.liveCache.idx===R.idx&&R.liveCache.gez===R.gezaehlt)return R.liveCache;
-    const n=g.kaempfer.length, roh=new Array(n).fill(0), ko=[0,0];
-    // BEST OF 3: was frueher gespielte Gefechte beigetragen haben, zaehlt mit (R.vorRoh/vorKo werden beim Gefechtende verbucht).
-    // Ist das laufende Gefecht schon verbucht (Tafel/Ende), steht sein Beitrag in vorRoh -- dann nicht doppelt zaehlen.
-    const verbucht=!!R.gezaehlt;
-    if(R.vorRoh){
-      for(let j=0;j<n;j++)roh[j]=R.vorRoh[j]-(verbucht?g.kaempfer[j].roh:0);
-      ko[0]=R.vorKo[0]-(verbucht?g.teams[0].punkte:0); ko[1]=R.vorKo[1]-(verbucht?g.teams[1].punkte:0);
-    }
-    for(let i=0;i<(verbucht?0:takt);i++){
-      const tk=gf.takte[i];
-      for(const e of tk.ereignisse){
-        if((e.typ==="treffer"||e.typ==="schwachstelle")&&e.wer!=null)roh[e.wer]+=e.wucht||0;
-        else if(e.typ==="ko"&&e.wer!=null){ roh[e.wer]+=TDM_GEFECHT.wertung.ko; const sd=g.kaempfer[e.wer].side; if(sd<2)ko[sd]++; }
-      }
-      tk.k.forEach((x,j)=>{ if(!x.raus)roh[j]+=TDM_GEFECHT.wertung.takt; });
-    }
-    if(verbucht){ for(let j=0;j<n;j++)roh[j]+=g.kaempfer[j].roh; ko[0]+=g.teams[0].punkte; ko[1]+=g.teams[1].punkte; }
-    const summe=roh.reduce((a,x)=>a+Math.max(0,x),0)||1;
-    const G=R.serie?R.serie.gefechte.length:1;
-    R.liveCache={takt, idx:R.idx, gez:R.gezaehlt, fortschritt:Math.max(0,Math.min(1,((R.idx||0)+takt/Math.max(1,gf.gespielt))/G)), ko,
-      anteil:roh.map(x=>Math.round(Math.max(0,x)/summe*100*1000)/1000)};
-    return R.liveCache;
   }
 
   let schnelldurchLetztesBild=0;

@@ -365,34 +365,4 @@
     pos.y=Math.max(k.o+rand,Math.min(k.u-rand,pos.y));
     return pos;
   }
-  // BULLY ALS FAEHIGKEITSDUELL (Impact-Verteilung-Recherche 5.5): frueher legte bully() nur
-  // einen freien Puck auf den Punkt, den danach dieselbe ZWEITCHANCE-Wettlaufmechanik wie
-  // jeder andere lose Puck entschied (reboundKampf) — rund 30 Bullys je Spiel liefen damit
-  // in dieselbe Masse wie Abpraller. Real ist ein Faceoff-Gewinn im NHL Game Score mit 0,01
-  // bewusst FAST wertlos (kein eigener Wertformel-Posten hier, s. feldspielWert), aber er
-  // ist ein echtes Fähigkeitsduell zwischen den beiden Centern — nicht ein Wettlauf, den
-  // LAUFTEMPO/ZWEITCHANCE entscheiden. TECHNIK steht stellvertretend fuer Stockarbeit im
-  // Kreis (dieselbe Sub-Skill-Wahl wie beim Schuss-Gate, s. entscheideBallaktion).
-  function bully(x,y,vonSeite){
-    fsLive.ball.traeger=null; fsLive.ball.flug=null; fsLive.reboundKampf=null;
-    for(const team of FSTEAM)for(const u of team)u.hatBall=false;
-    if(istHockey()){
-      const naechster=(seite)=>FSTEAM[seite]
-        .filter(u=>!stehtImTor(u)&&aufDemEis(u)&&!u.down)
-        .sort((a,b)=>dist(a,{x,y})-dist(b,{x,y}))[0]||null;
-      const c0=naechster(0), c1=naechster(1);
-      if(c0&&c1){
-        const chance=1/(1+Math.exp(-(c0.TECHNIK-c1.TECHNIK)*HK_BULLY_K));
-        const gewinner=rr()<chance?c0:c1;
-        gewinner.x=x; gewinner.y=y;
-        feedRoutine(gewinner.side,gewinner.n+" gewinnt den Bully.");
-        logZug(gewinner.side,"bully",{spieler:gewinner});
-        fsLive.angriffSeit=0;
-        ballUebernehmen(gewinner);
-        return;
-      }
-    }
-    fsLive.ball.frei=haltePuckImFeld({x,y,vonSeite});
-    fsLive.angriffSeit=0;
-  }
 
