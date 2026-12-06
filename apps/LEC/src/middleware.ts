@@ -11,7 +11,7 @@ import { COOKIE_NAME, verifySessionToken } from "./lib/auth/session";
 // Webhook von Billbee (Token im Pfad), LEC-Handy-Widget (/api/widget prueft seinen eigenen Schluessel; die Verwaltung liegt bewusst unter /api/widget-schluessel, hinter dem Login), Service Worker, Manifest und Symbole der Handy-App muessen ohne Login erreichbar sein.
 // /api/ranking/claude: Game-Ranking-Link fuer Claude, geschuetzt durch den geheimen Schluessel (?t=), den Chris im Profil erzeugt.
 // Game-Ranking-App: Manifest, Symbole und Service Worker muessen ohne Login ladbar sein (Installation aufs Handy);
-// /api/ranking/widget ist durch einen eigenen Lese-Schluessel (?t=) geschuetzt, den Chris im Profil erzeugt.
+// /api/ranking/widget ist durch einen eigenen Lese-Schluessel (?t=) geschuetzt, den Chris im Reiter „Handy & Widget“ erzeugt.
 const PUBLIC_PATHS = [
   "/login",
   "/api/auth/login",

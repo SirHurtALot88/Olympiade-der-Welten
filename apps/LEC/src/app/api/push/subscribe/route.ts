@@ -6,6 +6,8 @@ export const dynamic = "force-dynamic";
 
 interface Body {
   endpoint?: unknown;
+  /** "ranking" fuer die Game-Ranking-App (Chris 06.12.2026), sonst LEC. */
+  kanal?: unknown;
   keys?: { p256dh?: unknown; auth?: unknown };
 }
 
@@ -20,7 +22,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "ungueltige Anmeldung" }, { status: 400 });
   }
   const userAgent = (req.headers.get("user-agent") ?? "").slice(0, 200) || null;
-  await prisma.pushSubscription.upsert({ where: { endpoint: b.endpoint }, create: { endpoint: b.endpoint, p256dh, auth, userAgent }, update: { p256dh, auth, userAgent } });
+  const kanal = b.kanal === "ranking" ? "ranking" : "lec";
+  await prisma.pushSubscription.upsert({ where: { endpoint: b.endpoint }, create: { endpoint: b.endpoint, p256dh, auth, userAgent, kanal }, update: { p256dh, auth, userAgent, kanal } });
   return NextResponse.json({ ok: true, count: await prisma.pushSubscription.count() });
 }
 
