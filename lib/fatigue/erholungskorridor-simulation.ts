@@ -17,7 +17,7 @@ import type {
   SeasonDisciplineScheduleEntry,
   Team,
 } from "@/lib/data/olyDataTypes";
-import { foundationSeedDisciplines } from "@/lib/data/dataAdapter";
+import { foundationSeedDisciplines } from "@/lib/data/foundationSeedDisciplines";
 import { ordneSpielerAufPlaetze } from "@/lib/ai/ai-belastung-platzwahl";
 import { BELASTUNG_KI_LASTGEWICHT } from "@/lib/fatigue/belastung-regel";
 import { playerGeneratorAttributeKeys } from "@/lib/player-generator/official-discipline-weights";
