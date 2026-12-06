@@ -89,6 +89,22 @@ public class DarstellungTest {
         assertEquals(View.VISIBLE, klein.findViewById(R.id.tabelle).getVisibility());
     }
 
+    /** Erst „nicht eingerichtet“, dann Daten: der Startbildschirm wendet das Update auf die alte Ansicht an (reapply). */
+    @Test
+    public void nachEinrichtungAllesWiederDa() throws Exception {
+        Context c = RuntimeEnvironment.getApplication();
+        c.getSharedPreferences("lec", Context.MODE_PRIVATE).edit().clear().commit();
+        FrameLayout eltern = new FrameLayout(c);
+        View v = Darstellung.baue(c, 380, 600).apply(c, eltern);
+        assertEquals(View.GONE, v.findViewById(R.id.monat).getVisibility());
+        vorbereiten();
+        Darstellung.baue(c, 380, 600).reapply(c, v);
+        for (int id : new int[]{R.id.monat, R.id.tage, R.id.tabelle, R.id.boxen, R.id.renner_liste, R.id.top_liste}) {
+            assertEquals(View.VISIBLE, v.findViewById(id).getVisibility());
+        }
+        assertEquals(View.GONE, v.findViewById(R.id.hinweis).getVisibility());
+    }
+
     @Test
     public void planWeichtAus() {
         Darstellung.Plan gross = Darstellung.plane(380, 600, 3);

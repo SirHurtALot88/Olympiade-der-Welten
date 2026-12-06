@@ -130,7 +130,11 @@ final class Darstellung {
             JSONArray rTop = renner != null ? renner.optJSONArray("top") : null;
             Plan p = plane(breite, hoehe, rTop != null ? rTop.length() : 1);
             skaliere(v, p.faktor);
+            // Der Startbildschirm wendet Updates oft auf die schon angezeigte Ansicht an (gleiches Layout), statt sie neu
+            // aufzubauen: darum jeden Teil ausdrücklich ein- bzw. ausblenden, nie auf den Layout-Standard verlassen.
             v.setViewVisibility(R.id.hinweis, View.GONE);
+            for (int id : new int[]{R.id.monat, R.id.tabelle, R.id.boxen}) v.setViewVisibility(id, View.VISIBLE);
+            v.setOnClickPendingIntent(R.id.hinweis, link(c, basis, "/", 31));
 
             JSONObject links = d.optJSONObject("links");
             String lBest = links != null ? links.optString("bestellungen", "/bestellungen") : "/bestellungen";
