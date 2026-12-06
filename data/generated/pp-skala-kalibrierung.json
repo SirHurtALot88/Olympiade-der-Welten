@@ -654,25 +654,25 @@
     "takeshis-castle": {
       "feldgroessen": {
         "2": {
-          "rTop": 3.447,
+          "rTop": 3.361,
           "rMed": 0.507,
           "zellen": 4
         },
         "3": {
-          "rTop": 3.728,
-          "rMed": 1.452,
+          "rTop": 3.694,
+          "rMed": 1.464,
           "zellen": 4
         },
         "5": {
-          "rTop": 4.9,
-          "rMed": 0.725,
+          "rTop": 4.91,
+          "rMed": 0.738,
           "zellen": 4
         }
       },
-      "rTop": 4.886,
-      "rMed": 0.924,
-      "faktor": 1.0233,
-      "medianTagesbester": 4.886,
+      "rTop": 4.834,
+      "rMed": 0.932,
+      "faktor": 1.0343,
+      "medianTagesbester": 4.834,
       "zellen": 12,
       "zellenRoh": 12,
       "zensiert": 0
