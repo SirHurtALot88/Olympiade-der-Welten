@@ -25,7 +25,7 @@ import type { TransfermarktSellSummary } from "@/lib/foundation/tabs/use-market-
  *
  * BEWUSST NICHT hier drin: die Risiko-Bestätigungs-Checkbox. Die gehört zum Verkaufen, nicht zum
  * Nachsehen, und ihre Sichtbarkeit hängt an der Sperrbedingung des Confirm-Buttons. Sie bleibt in
- * `FoundationMarketSellShellHost` und wird als `footer` hereingereicht.
+ * `VerkaufsTisch` (Verkaufsfenster; die alte Verkaufsseite ist seit 06.12. entfernt) und wird als `footer` hereingereicht.
  */
 export type TransferSellBoardBalanceProps = {
   coaching: NonNullable<TransfermarktSellSummary["coaching"]>;
