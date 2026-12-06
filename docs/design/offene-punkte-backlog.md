@@ -159,7 +159,7 @@ Realistisch für Samstag: Stufe 1 (Punkte 1–6 sicher, Engine-Aufteilung und Me
 | Fremde Kasse serverseitig im Scouting-Nebel vergröbern (heute nur in der Anzeige) | Nebel, Sicherheit | **Befund und Plan 06.12. (Abschnitt unten), nicht gebaut: Blob-Fall, eigener Schritt** | Liste 29.11. |
 | Concurrency-Kommentar in `.github/workflows/oly-image.yml` nachziehen | CI | offen | Liste 29.11. |
 | Takeshi-/Zeitfahren-Format für Nicht-Battle-Spielstände ableiten | Arena-Formate | offen | Liste 29.11. |
-| `FoundationMarketSellShellHost.tsx` entfernen (durch Verkaufstisch ersetzt) | Aufräumen | offen | Liste 29.11. |
+| `FoundationMarketSellShellHost.tsx` entfernen (durch Verkaufstisch ersetzt) | Aufräumen | erledigt 06.12. (Datei samt `NlMarketBeforeAfterRow` und altem Rendertest weg, Wächter auf `VerkaufsTisch` umgezogen; Funde: Board-Bilanz im Fenster fehlt, toter Hook `useMarketSellDerivations`) | Liste 29.11., Branch `claude/verkauf-alt-host-weg-06-12` |
 | Verkaufs-Einschätzung noch im alten Stil | Transfermarkt | offen | Liste 29.11. |
 | Verhandlungstisch: Lücken gegenüber dem Mockup | Transfermarkt | offen | Liste 29.11. |
 | Hockey-Rollen „bringt/kostet“ aus dem Mockup fehlt | Einsatzliste | offen | Liste 29.11. |

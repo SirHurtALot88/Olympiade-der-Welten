@@ -601,11 +601,23 @@ describe("foundation performance architecture helpers", () => {
     );
     expect(marketHostText).toContain("use-market-v2-derivations");
     expect(marketHostText).toContain("FoundationTransfermarktV2Panel");
+    // Der Verkauf läuft seit 06.12. über das Verkaufsfenster: `VerkaufsTischHost` hängt `VerkaufsTisch` an die Host-Props der
+    // Shell (Typen und Ableitungs-Eingabe aus `use-market-sell-derivations`); die alte Verkaufsseite ist entfernt.
     const marketSellHostText = await fs.readFile(
-      path.join(root, "app/foundation/transfermarkt-v2/FoundationMarketSellShellHost.tsx"),
+      path.join(root, "app/foundation/transfermarkt-modern/VerkaufsTischHost.tsx"),
       "utf8",
     );
-    expect(marketSellHostText).toContain("use-market-sell-derivations");
+    const marketSellHostPropsText = await fs.readFile(
+      path.join(root, "app/foundation/transfermarkt-modern/verkaufs-host-props.ts"),
+      "utf8",
+    );
+    const marketSellWindowText = await fs.readFile(
+      path.join(root, "app/foundation/transfermarkt-modern/VerkaufsTisch.tsx"),
+      "utf8",
+    );
+    expect(marketSellHostText).toContain("verkaufs-host-props");
+    expect(marketSellHostText).toContain("<VerkaufsTisch");
+    expect(marketSellHostPropsText).toContain("use-market-sell-derivations");
 
     /**
      * DIE TESTIDS STEHEN NICHT MEHR IN DEN HOSTS. Seit „Kauf und Verkauf auf einer Huelle" (#345)
@@ -620,7 +632,7 @@ describe("foundation performance architecture helpers", () => {
      * Geprueft wird darum die Kette, auf die es ankommt: beide Hosts reichen ihre Testid durch,
      * und die Huelle macht daraus wirklich ein `data-testid`.
      */
-    expect(marketSellHostText).toContain('testId="transfer-sell-page"');
+    expect(marketSellWindowText).toContain('data-testid="verkaufs-tisch-host"');
     const decisionSurfaceText = await fs.readFile(
       path.join(root, "app/foundation/decision-surface/FoundationDecisionSurface.tsx"),
       "utf8",

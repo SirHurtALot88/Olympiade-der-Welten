@@ -4,7 +4,7 @@ import { useMemo } from "react";
 
 import SpielerBildUndFigur from "@/app/foundation/shared/SpielerBildUndFigur";
 import { useEscSchliesst } from "@/app/foundation/shared/klickregel";
-import { translateSellBlockingReason, translateSellWarning } from "@/app/foundation/transfermarkt-v2/transfer-sell-view-labels";
+import { describeSellPreviewIssue, translateSellBlockingReason, translateSellWarning } from "@/app/foundation/transfermarkt-v2/transfer-sell-view-labels";
 import { vertragLaeuftAus } from "@/lib/contracts/vertragslaufzeit";
 import { baueVerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
@@ -12,6 +12,7 @@ import { pflichtKaderFuer, resolveVorstandFreigabe } from "@/lib/finance/vorstan
 import type { TransfermarktSellPreviewSubject, TransfermarktSellSummary, UseMarketSellDerivationsInput } from "@/lib/foundation/tabs/use-market-sell-derivations";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import { kaderraengeWennErGeht } from "@/lib/market/abgang-kaderraenge";
+import { SAISON_MW_ERKLAERUNG } from "@/lib/market/transfermarkt-sale-factor";
 import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
 
 import LeistungsSpalte from "./LeistungsSpalte";
@@ -71,6 +72,8 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
   const freiAnteil = verkaufserloeseFreiAnteil(quote);
   const ausgebbar = netto != null ? netto * freiAnteil : null;
 
+  // Rohe API-Kennungen (`phase_blocked:…`) gehören nie ins Fenster: dieselbe Übersetzung wie früher auf der Verkaufsseite.
+  const fehlerText = props.error ? describeSellPreviewIssue(props.error, gameState.season?.matchdayIds?.length || 10).message : null;
   const sperren = (preview?.blockingReasons ?? []).map((g) => translateSellBlockingReason(g));
   const coaching = preview?.coaching ?? null;
   // Steht derselbe Satz schon in der Board-Reaktion, nicht doppelt zeigen (Sichtprüfung 29.11.: „geschützter Core-Spieler“ stand zweimal).
@@ -115,7 +118,9 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                 <h4>Vertrag heute</h4>
                 <div className="gz"><span>Gehalt je Saison</span><b className="t">{betragC(gehalt)}<small>{betragC(jeSpieltag(gehalt), 2)} je Spieltag</small></b></div>
                 <div className="gz"><span>Restlaufzeit</span><b className="t">{laufzeit == null ? "—" : vertragLaeuftAus(laufzeit) ? "läuft aus" : `${laufzeit} ${laufzeit === 1 ? "Saison" : "Saisons"}`}</b></div>
-                <div className="gz"><span>Marktwert</span><b className="t">{betragC(mw)}</b></div>
+                {/* Zwei Marktwerte, zwei Namen (Chris-Meldung zuxbr3): der Verkauf rechnet gegen den zum Saisonende EINGEFRORENEN Saison-MW, das Profil zeigt den laufenden. */}
+                <div className="gz" title={SAISON_MW_ERKLAERUNG} data-testid="tm-verkauf-saison-mw"><span>Saison-MW</span><b className="t">{betragC(mw)}</b></div>
+                <div className="gz"><span>MW aktuell</span><b className="t">{betragC(info?.marktwert ?? mw)}</b></div>
                 <div className="gz"><span>Aktueller VK</span><b className="t">{betragC(preis)}</b></div>
                 {/* „Unter den besten 6“ und „OVR-Rang im Kader“ stehen in der Leistungsspalte („Im Kader“); hier standen sie doppelt (Sichtprüfung 29.11.). */}
               </div>
@@ -129,7 +134,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                 {props.busy && !preview ? <div className="hin">Vorschau lädt …</div> : null}
                 {!preview && !props.busy && props.error ? (
                   <div className="hin w" data-testid="tm-verkauf-fehler">
-                    {props.error}
+                    {fehlerText}
                     {props.onNeuLaden ? <> <button type="button" className="knopf klein" onClick={props.onNeuLaden}>Erneut laden</button></> : null}
                   </div>
                 ) : null}
@@ -138,12 +143,12 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                     <div className="regler">
                       <div className="o">
                         <strong className="t">{preis != null ? de(preis, 1) : "—"}</strong>
-                        <small>C Ablöse<br />{zumMw != null ? `${zumMw >= 0 ? "+" : "−"}${de(Math.abs(zumMw), 1)} zum Marktwert` : ""}</small>
+                        <small title={SAISON_MW_ERKLAERUNG}>C Ablöse<br />{zumMw != null ? `${zumMw >= 0 ? "+" : "−"}${de(Math.abs(zumMw), 1)} zum Saison-MW` : ""}</small>
                       </div>
                     </div>
                     <h4>Angebot</h4>
                     <div className="gz" data-testid="tm-verkauf-angebot">
-                      <span>Markt · Sofortverkauf<small> Faktor {preview.saleFactor != null ? de(preview.saleFactor, 2) : "—"}</small></span>
+                      <span>Markt · Sofortverkauf<small title={SAISON_MW_ERKLAERUNG}> Faktor {preview.saleFactor != null ? de(preview.saleFactor, 2) : "—"} auf Saison-MW</small></span>
                       <b className="t">{betragC(preis)}</b>
                     </div>
                     <div className="hin">
