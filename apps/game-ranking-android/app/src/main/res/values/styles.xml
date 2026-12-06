@@ -79,8 +79,8 @@
         <item name="android:background">@drawable/bg_menue_knopf</item>
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:gravity">center</item>
-        <item name="android:paddingTop">9dp</item>
-        <item name="android:paddingBottom">9dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
         <item name="android:textColor">@color/text</item>
         <item name="android:textSize">13sp</item>
         <item name="android:singleLine">true</item>

@@ -23,8 +23,8 @@ object WidgetBauer {
     /** Wie viele Releases und Deals passen in die Höhe (dp)? Ohne Angabe: 3 bzw. 6 wie im Mockup. */
     fun anzahl(art: Art, hoeheDp: Int?): Int {
         val (fest, paar, standard, max) = when (art) {
-            Art.HALB -> listOf(168, 86, 3, 5)
-            Art.GANZ -> listOf(244, 100, 6, 8)
+            Art.HALB -> listOf(160, 86, 3, 5)
+            Art.GANZ -> listOf(196, 100, 6, 8)
         }
         if (hoeheDp == null || hoeheDp <= 0) return standard
         return ((hoeheDp - fest) / paar).coerceIn(1, max)

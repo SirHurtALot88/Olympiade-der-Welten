@@ -137,20 +137,22 @@
             android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:text="Empfehlungen ›" />
+        <TextView
+            android:id="@+id/knopf"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1.15"
+            android:background="@drawable/bg_knopf"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:paddingTop="9dp"
+            android:paddingBottom="9dp"
+            android:singleLine="true"
+            android:text="Ranking öffnen"
+            android:textColor="@color/grund"
+            android:textSize="13sp"
+            android:visibility="gone" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/knopf"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:background="@drawable/bg_knopf"
-        android:fontFamily="sans-serif-medium"
-        android:gravity="center"
-        android:paddingTop="12dp"
-        android:paddingBottom="12dp"
-        android:text="Game Ranking öffnen"
-        android:textColor="@color/grund"
-        android:textSize="14sp"
-        android:visibility="gone" />
 </LinearLayout>
