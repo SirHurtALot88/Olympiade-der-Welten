@@ -134,7 +134,7 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
       const x = wert(a);
       const y = wert(b);
       const c = typeof x === "string" ? x.localeCompare(y as string, "de") : (x as number) - (y as number);
-      return c * sort.r || b.imEinsatz - a.imEinsatz || a.name.localeCompare(b.name, "de");
+      return c * sort.r || b.imEinsatz - a.imEinsatz || Number(Boolean(b.aufgestelltIn)) - Number(Boolean(a.aufgestelltIn)) || a.name.localeCompare(b.name, "de");
     });
   }, [kader, sort]);
 
@@ -316,7 +316,7 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
             <span>
               <b style={{ font: "600 calc(1.5 * var(--u)) var(--zahl)", color: "var(--tinte)" }}>So geht es</b>
             </span>
-            <span>Teil im Lager anklicken zeigt den Vergleich vorher und nachher. Platz anklicken legt an, tauscht oder wählt ein getragenes Teil zum Ablegen.</span>
+            <span className="ausr2-umbruch">Teil im Lager anklicken zeigt den Vergleich vorher und nachher. Platz anklicken legt an, tauscht oder wählt ein getragenes Teil zum Ablegen. Gesperrt wird erst mit „Abgeben“ der Einsatzliste, Speichern genügt nicht.</span>
           </span>
         </div>
       );
@@ -374,7 +374,7 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
       <div className="ausr2-vorschau ausr2-an" style={sf} data-testid="vorschau-leiste" data-grund={vorschau.grund ?? ""}>
         <span className="ausr2-txt">
           <b>{wahlTeil.name}</b>
-          <span>{text}</span>
+          <span className="ausr2-umbruch">{text}</span>
         </span>
         {dch}
         <button

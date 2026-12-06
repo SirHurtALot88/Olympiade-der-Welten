@@ -1470,8 +1470,8 @@ export default function EinsatzlisteModern(props: Props) {
     },
     {
       key: "ausr",
-      kopf: "Ausrüstung",
-      breite: "50px",
+      kopf: "Ausr.",
+      breite: "52px",
       render: (z) => {
         const pid = rosterCardByActivePlayerId.get(z.id)?.id;
         const teile = gs && eigenTeamId && pid ? platzTeile(gs, eigenTeamId, pid) : [null, null];

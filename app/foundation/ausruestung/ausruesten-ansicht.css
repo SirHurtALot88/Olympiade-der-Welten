@@ -19,8 +19,8 @@
 .rr .ausr2-puppe{flex:none;height:calc(30.5 * var(--u));display:grid;grid-template-columns:minmax(0,1fr) calc(22 * var(--u)) minmax(0,1fr);gap:calc(1.2 * var(--u));padding:calc(1.2 * var(--u))}
 .rr .ausr2-bahn u.ausr2-m{background:var(--warn)}
 /* Kopf-Kacheln im Hero (ausserhalb von .rr, deshalb unter .aus) */
-.bc-hero .ausr2-kacheln{display:flex;align-items:center;gap:clamp(8px,.55vw,14px)}
-.bc-hero .ausr2-kachel{min-width:clamp(70px,4.4vw,118px);padding:clamp(5px,.4vw,10px) clamp(9px,.62vw,16px);border:1px solid var(--bc-linie);border-radius:8px;background:rgba(12,16,23,.8);text-align:center}
+.bc-hero .ausr2-kacheln{display:flex;align-items:center;gap:clamp(6px,.4vw,11px)}
+.bc-hero .ausr2-kachel{min-width:clamp(58px,3.5vw,96px);padding:clamp(5px,.4vw,10px) clamp(7px,.46vw,13px);border:1px solid var(--bc-linie);border-radius:8px;background:rgba(12,16,23,.8);text-align:center}
 .bc-hero .ausr2-kachel strong{display:block;font-family:var(--bc-zahl);font-size:clamp(22px,1.45vw,38px);line-height:1;font-weight:700;color:var(--bc-creme)}
 .bc-hero .ausr2-kachel strong.ausr2-gut{color:var(--bc-gut)}
 .bc-hero .ausr2-kachel strong small{font-size:.6em;color:var(--bc-stumm)}
@@ -97,6 +97,7 @@
 .rr .ausr2-vorschau .ausr2-txt{flex:1;min-width:0;font-size:calc(1.45 * var(--u));line-height:1.25;color:var(--leise)}
 .rr .ausr2-vorschau .ausr2-txt b{display:block;font:400 calc(1.8 * var(--u))/1.1 var(--haus);color:var(--sf,var(--creme));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rr .ausr2-vorschau .ausr2-txt span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rr .ausr2-vorschau .ausr2-txt span.ausr2-umbruch{white-space:normal;overflow:visible;font-size:calc(1.3 * var(--u));line-height:1.2}
 .rr .ausr2-vorschau .ausr2-txt em{font-style:normal;color:var(--acht);font-weight:600}
 .rr .ausr2-wirk{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:calc(1.2 * var(--u));padding:calc(1 * var(--u)) calc(1.2 * var(--u)) calc(1.2 * var(--u))}
 .rr .ausr2-kasten{min-height:0;min-width:0;display:flex;flex-direction:column;border:1px solid var(--linie);border-radius:calc(.9 * var(--u));background:var(--flaeche-2);overflow:hidden}
@@ -177,3 +178,9 @@
 .rr .ausr2-stelle .ausr2-gz strong{display:block;font-size:calc(4.6 * var(--u));line-height:.95;font-weight:700;color:var(--gut)}
 .rr .ausr2-stelle .ausr2-gz span{font-size:calc(1.3 * var(--u));color:var(--leise)}
 .rr .ausr2-stelle p{margin:0;font-size:calc(1.3 * var(--u));line-height:1.3;color:var(--stumm)}
+/* Kleine Teil-Symbole in der Kaderzeile der Einsatzliste (ausserhalb von .rr, deshalb unter .elm; Groessen in px wie die Einsatzliste) */
+.elm .ausr2-mini{display:flex;gap:3px;align-items:center}
+.elm .ausr2-mini i{width:22px;height:22px;border-radius:5px;border:1px dashed rgba(244,230,196,.42);display:grid;place-items:center;flex:none}
+.elm .ausr2-mini i.ausr2-voll{border:1px solid color-mix(in srgb,var(--sf) 70%,transparent);background:color-mix(in srgb,var(--sf) 16%,#121824)}
+.elm .ausr2-mini i svg{width:15px;height:15px;fill:none;stroke:var(--sf);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.elm .ausr2-mini i img{width:17px;height:17px;image-rendering:pixelated}

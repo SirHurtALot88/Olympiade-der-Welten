@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 const lies = (rel: string) => readFileSync(join(process.cwd(), rel), "utf8");
 
 /** Bausteine, die `ruhm-truhen.css` schon unter `.rr` liefert (Seite, Kopf, Knopf, Marke ...). */
-const GETEILT = new Set(["bc-hero", "rr", "rr-work", "ausruesten", "pan", "pk", "kb", "kf", "hin", "sp", "btn", "klein", "ja", "weg", "marke", "seg", "gk", "t", "plus", "minus", "null", "m"]);
+const GETEILT = new Set(["bc-hero", "elm", "rr", "rr-work", "ausruesten", "pan", "pk", "kb", "kf", "hin", "sp", "btn", "klein", "ja", "weg", "marke", "seg", "gk", "t", "plus", "minus", "null", "m"]);
 
 function klassenImCss(css: string): string[] {
   const ohneKommentar = css.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -26,10 +26,10 @@ describe("Ausruesten-Ansicht: Klassen-Praefix", () => {
     expect([...new Set(fremd)]).toEqual([]);
   });
 
-  it("kein Selektor beginnt mit einer blossen Einzelklasse (alles steht unter .rr bzw. .bc-hero)", () => {
+  it("kein Selektor beginnt mit einer blossen Einzelklasse (alles steht unter .rr, .bc-hero bzw. .elm)", () => {
     const css = lies("app/foundation/ausruestung/ausruesten-ansicht.css").replace(/\/\*[\s\S]*?\*\//g, "");
     const selektoren = [...css.matchAll(/(?:^|\})\s*([^{}@]+)\{/g)].flatMap((m) => m[1].split(","));
-    const blank = selektoren.map((s) => s.trim()).filter((s) => s && !s.startsWith(".rr") && !s.startsWith(".bc-hero "));
+    const blank = selektoren.map((s) => s.trim()).filter((s) => s && !s.startsWith(".rr") && !s.startsWith(".bc-hero ") && !s.startsWith(".elm "));
     expect(blank).toEqual([]);
   });
 

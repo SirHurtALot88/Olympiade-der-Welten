@@ -45,17 +45,27 @@ try {
     // Anlegen, danach Auto
     if (await page.getByTestId("knopf-anlegen").isEnabled().catch(() => false)) {
       await page.getByTestId("knopf-anlegen").click();
-      await page.waitForTimeout(2500);
+      await page.getByTestId("meldung").waitFor({ state: "visible", timeout: 120000 }).catch(() => {});
+      await page.waitForTimeout(1500);
     }
     if (await page.getByTestId("knopf-auto").isEnabled().catch(() => false)) {
       await page.getByTestId("knopf-auto").click();
-      await page.waitForTimeout(3000);
+      await page.waitForTimeout(6000);
     }
     await page.screenshot({ path: path.join(OUT, `${PRE}-ausruesten-nach-auto-${w}x${h}.png`) });
     // --- Einsatzliste ---
     await page.goto(`http://localhost:${PORT}/foundation?view=lineup&team=${TEAM}&saveId=${SAVE}`, { waitUntil: "domcontentloaded", timeout: 600000 });
     await page.getByTestId("lineup-modern").waitFor({ state: "visible", timeout: 300000 });
     await page.waitForTimeout(3000);
+    // Plaetze fuellen (Auffuellen), dann den ersten besetzten Platz anklicken
+    const fuell = page.getByRole("button", { name: /Auffüllen/ }).first();
+    if (await fuell.isEnabled().catch(() => false)) {
+      await fuell.click();
+      await page.waitForTimeout(4000);
+    }
+    const slot = page.locator(".elm-slot").first();
+    if (await slot.isVisible().catch(() => false)) await slot.click();
+    await page.waitForTimeout(1500);
     console.log(w, "einsatz", JSON.stringify(await messe(page)));
     await page.screenshot({ path: path.join(OUT, `${PRE}-einsatz-${w}x${h}.png`) });
     const tab = page.getByTestId("elm-tab-ausruestung");

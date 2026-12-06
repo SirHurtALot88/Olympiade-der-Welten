@@ -16,7 +16,8 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(300px, 448px) minmax(0, 1fr) minmax(300px, 356px);
+  /* Kader links: wachsen mit dem Fenster (Ausruestung, 06.12.: zwei Spalten mehr „Ausr.“ und „bringt“, der Name soll lesbar bleiben). */
+  grid-template-columns: minmax(300px, clamp(448px, 28vw, 620px)) minmax(0, 1fr) minmax(300px, 356px);
   gap: 12px;
   padding: 12px 14px;
   height: min(760px, calc(100vh - 250px));
