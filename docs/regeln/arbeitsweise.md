@@ -26,6 +26,23 @@ Modelle/Animationen später nur für die tatsächlich gepickten Spieler erzeugen
 wird, damit sich die Kosten verteilen. Günstige Kombinationen vorhandener Animationen sind ausdrücklich
 erwünscht; neue Animationen bleiben ohne Einzelfreigabe gesperrt.
 
+## Parallel arbeiten: Agenten hier, Cloud-Sitzungen für Messlast (Chris, 06.12.)
+
+Chris am 06.12., wörtlich: „Mach das, was effizienter ist. Wir müssen lernen, effizient zu arbeiten und trotzdem
+voranzukommen.“ Bedingung: „Ich will nur, dass du das steuerst und am Ende auch weißt, was passiert ist und mir das wieder
+zusammenführen kannst.“
+
+- **Disziplinen parallel:** Jede Disziplin bekommt einen eigenen Auftrag und Branch und fasst nur ihre Module unter
+  `arena-engine/` an. Konflikte im Monolithen und in `wertung-fingerabdruck-soll.json` werden per Skript gelöst (neu
+  zusammensetzen, `--soll-schreiben` nach dem Merge), nie von Hand.
+- **Wohin:** Der Rechner der Hauptsitzung hat 4 Kerne. Bis etwa vier Agenten laufen hier im Chat. Weitere messintensive
+  Aufträge (rho/Pp, eine Pp-Messung belegt einen Kern ~50 min) laufen als eigene Cloud-Sitzung (`create_session`, Tag
+  `olympiade`), sonst warten sie in der Schlange.
+- **Steuerung bleibt in der Hauptsitzung:** Jeder Auftrag steht mit Sitzung, Branch und Stand in
+  `docs/design/laufende-auftraege.md`. Aufträge legen keine PR an und pushen nicht auf `main`; die Hauptsitzung prüft
+  Ergebnis, Fingerabdruck und Bilder, legt die PR an und merged. Cloud-Sitzungen melden sich nicht von selbst: die
+  Hauptsitzung schaut per Check-in nach.
+
 ## Mehrspieler ist Pflicht (Chris, 18.11.)
 
 Wörtlich: „wichtig ist auch, dass ALL das weiterhin im Multiplayer möglich ist, wenn ich Franky als Spieler noch

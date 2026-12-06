@@ -8,15 +8,16 @@ import { COOKIE_NAME, verifySessionToken } from "./lib/auth/session";
  * Antwort ein "X-Robots-Tag: noindex, nofollow" gesetzt, damit die (nicht
  * gelistete) Subdomain nicht versehentlich indexiert wird.
  */
-// Webhook von Billbee (Token im Pfad), Service Worker, Manifest und Symbole der Handy-App muessen ohne Login erreichbar sein.
+// Webhook von Billbee (Token im Pfad), LEC-Handy-Widget (/api/widget prueft seinen eigenen Schluessel; die Verwaltung liegt bewusst unter /api/widget-schluessel, hinter dem Login), Service Worker, Manifest und Symbole der Handy-App muessen ohne Login erreichbar sein.
 // /api/ranking/claude: Game-Ranking-Link fuer Claude, geschuetzt durch den geheimen Schluessel (?t=), den Chris im Profil erzeugt.
 // Game-Ranking-App: Manifest, Symbole und Service Worker muessen ohne Login ladbar sein (Installation aufs Handy);
-// /api/ranking/widget ist durch einen eigenen Lese-Schluessel (?t=) geschuetzt, den Chris im Profil erzeugt.
+// /api/ranking/widget ist durch einen eigenen Lese-Schluessel (?t=) geschuetzt, den Chris im Reiter „Handy & Widget“ erzeugt.
 const PUBLIC_PATHS = [
   "/login",
   "/api/auth/login",
   "/api/health",
   "/api/billbee/webhook",
+  "/api/widget",
   "/api/ranking/claude",
   "/api/ranking/widget",
   "/sw.js",
