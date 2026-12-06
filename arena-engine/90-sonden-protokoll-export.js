@@ -3915,6 +3915,24 @@
           paare:st.paare||null};
       } finally { M.zurueck(g); }
     },
+    // HUD-DUELL-SONDE (06.12., tests/heben-duell-leiste-06-12.test.ts): spielt eine Buehne bis zum Ende und liest rein lesend die
+    // Duell-Leiste des HUD (hudErlebnisStand().duelle), den Kopf-Stand des Motors (buehneStand) und den gebuchten Seitenstand der
+    // Buchung (gleiche Saat). Waechter: Leiste zaehlt dieselben gewonnenen Duelle wie Motor und Buchung, mit derselben Paarung.
+    hudDuellProbe:(d,saat)=>{
+      const A=window.__arena;
+      if(typeof BUEHNE_ART==="undefined"||!BUEHNE_ART[d])return null;
+      const art=BUEHNE_ART[d].heben?"heben":BUEHNE_ART[d].duell?"duell":null;
+      if(!art)return null;
+      const gebucht=(art==="heben"?A.spieleBuehneHeben:A.spieleBuehneDuell)(d,saat);
+      const M=MOTOREN[d]; if(!M||!gebucht)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      try{
+        M.bau(saat); M.lauf();
+        const st=buehneStand(), h=hudErlebnisStand();
+        return {disziplin:d, gebucht:gebucht.seiten, banner:[st.a,st.b], leiste:h.duelle,
+          paare:art==="heben"?TEILNEHMER.filter(u=>u.side===0).map(u=>[u.n,u.gegnerN,u.duellNr,!!u.duellGewonnen]):null};
+      } finally { M.zurueck(g); }
+    },
     breakingEnde:()=>ttEnde&&{...ttEnde},
     breakingProtokoll:()=>ttProtokoll.map(e=>({...e})),
     hockeyTwGsaxK:(k)=>{
