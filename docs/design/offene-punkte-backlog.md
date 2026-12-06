@@ -80,6 +80,15 @@ diese Stufe durch ist. Maßstab je Punkt: weniger Kontext je Auftrag, weniger wi
    den großen Chassis-Funktionen (`stepBuehne`, `stepSpurt`, `bauBuehne`, `zeichneSpurt`, Feldspiel-Live-Engine) in
    eigene Funktionen ziehen; `window.__arena` (Messsonden, 3.600 Zeilen in `90-03`) per `Object.assign` je Disziplin
    aufteilen. Jede dieser Stufen ändert Bytes und damit den Eingabe-Hash des Vorlaufs.
+   **Phase 2 Schritt 1 erledigt 06.12. (Branch `claude/engine-phase2-schritt1-06-12`, Chris-Freigabe 06.12.):** nur
+   Top-Level-`function`-Deklarationen verschoben (11 reine Funktionsmodule an das Haupt-Modul ihrer Disziplin angehängt,
+   13 Funktionen aus gemeinsamen Modulen in die eigenen, 3 Grenzen neu gezogen; 161 -> 150 Module), Fingerabdruck gleich
+   Soll (GESAMT `7149de1b9551`), rho-Stichproben bitgleich, Bilder `docs/design/engine-phase2-06-12/`, Liste in `arena-engine/CLAUDE.md` Abschnitt „Phase 2,
+   Schritt 1“. **Offen: Schritt 2** (Disziplin-Zweige aus `stepBuehne`/`stepSpurt`/`bauBuehne`/`zeichneSpurt`/
+   Feldspiel-Live-Engine in eigene Funktionen ziehen, dabei Funktionen neben ihren `const`/`let` wie `fechtPerioden*`
+   in `52-01`, Requisiten in `00-02`/`11-02`, `bfPod*` in `51-01` mitnehmen) und **Schritt 3** (`window.__arena` je
+   Disziplin per `Object.assign`; in Schritt 1 bewusst nicht mitgenommen, weil `90-03` Sonden in einem Objektliteral
+   mit Seiteneffekt-Reihenfolge stehen).
 8. **#24** Messcache je Disziplin (rho/Pp/Fingerabdruck nur neu, wenn sich der Abschnitt geändert hat).
 
 Danach, weiter klein: **#22** Server-Alarm.

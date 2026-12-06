@@ -249,34 +249,3 @@
     });
   }
 
-  // ===================================================================================
-  // SPEED-SCHACH: MINI-BRETT ANKLICKEN PINNT DEN FOKUS (Fable-Plan 05.09., A.5 Regel 2).
-  //
-  // Nur EIN Weg hier, nicht zwei wie beim Fokus-Doppeln/der Rennplan-Ansage: die sechs
-  // Bretter laufen alle gleichzeitig auf der Leinwand, es gibt keine "Kaderleiste
-  // steht still, das Feld laeuft"-Asymmetrie, die einen zweiten Weg noetig machte.
-  // schachMiniRects wird in zeichneSchach() jedes Bild neu geschrieben (Rechtecke der
-  // gerade gezeichneten Mini-Bretter); ein Klick darauf pinnt/loest ueber
-  // schachPinUmschalten. Das Fokus-Brett selbst nimmt keinen Klick an — ein Klick
-  // DARAUF haette ohnehin nichts zu pinnen (es ist schon im Fokus).
-  function verdrahteSchachPin(){
-    const leinwand=document.getElementById("cv");
-    if(!leinwand)return;
-    leinwand.addEventListener("click",ev=>{
-      if(!schachKlickMoeglich())return;
-      const r=leinwand.getBoundingClientRect();
-      if(!r.width||!r.height)return;
-      const mx=(ev.clientX-r.left)*(leinwand.width/r.width);
-      const my=(ev.clientY-r.top)*(leinwand.height/r.height);
-      for(const k of schachMiniRects){
-        if(Math.abs(mx-k.rx)<=k.halbW&&Math.abs(my-k.ry)<=k.halbH){ schachPinUmschalten(k.i); return; }
-      }
-      // Opus-Review-Fund (06.09.): Klick auf das GROSSE Brett loest den Pin. Das ist der
-      // "zweite Klick" aus Plan A.5 Regel 2 — man klickt genau das Brett wieder an, das
-      // man gepinnt hat, denn ein gepinntes Brett steht immer gross in der Mitte und
-      // taucht in der Mini-Reihe nicht mehr auf. Ohne Pin macht der Klick nichts.
-      const F=schachFokusRect;
-      if(schachPin!=null&&F&&mx>=F.x0&&mx<=F.x1&&my>=F.y0&&my<=F.y1){ schachPin=null; }
-    });
-  }
-

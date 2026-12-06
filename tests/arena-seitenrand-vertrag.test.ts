@@ -31,13 +31,13 @@ describe("Arena-Seitenrand: Host meldet, Buehnen-Zeichner halten frei", () => {
   });
 
   const zeichner: Array<[string, string, RegExp[]]> = [
-    ["Breaking (Gauntlet-Tafeln, Ketten, Balken)", "arena-engine/46-07-breaking-cypher-buehne.js", [/12\+SEITEN_RAND_L/, /W-12-SEITEN_RAND_R-bw/, /16\+SEITEN_RAND_L/, /W-16-SEITEN_RAND_R-balkenB/]],
+    ["Breaking (Gauntlet-Tafeln, Ketten, Balken)", "arena-engine/44-03-breaking-cypher-buehne.js", [/12\+SEITEN_RAND_L/, /W-12-SEITEN_RAND_R-bw/, /16\+SEITEN_RAND_L/, /W-16-SEITEN_RAND_R-balkenB/]],
     ["Breaking Tag-Team (Kopf und Bank)", "arena-engine/43-01-breaking-motor.js", [/rand\+SEITEN_RAND_L/, /rand\+SEITEN_RAND_R/]],
     ["Gewichtheben (Anzeigetafel rechts)", "arena-engine/45-07-heben-boden.js", [/SEITEN_RAND_R>0&&tafelX\+tafelW>W-SEITEN_RAND_R/, /SEITEN_UNTEN_R\+4/]],
     ["Eiskunstlauf (Zwischenstand links)", "arena-engine/46-02-eiskunstlauf-duett-buehne.js", [/SEITEN_RAND_L>x0/, /SEITEN_UNTEN_L\+4/]],
     ["Eiskunstlauf (Wiederholungs-PIP rechts)", "arena-engine/46-02-eiskunstlauf-duett-buehne.js", [/SEITEN_RAND_R>10/, /SEITEN_UNTEN_R\+14/]],
     ["Showcase (Top-3-Tafel links, Applaus-Meter rechts)", "arena-engine/46-01-showcase-talentshow-acts.js", [/SEITEN_RAND_L>x0\)\?Math\.min\(H\*0\.55/, /SEITEN_RAND_R>W-mx0/]],
-    ["Wettessen (Menue-Plakette links)", "arena-engine/45-05-wettessen-buehnenbild.js", [/SEITEN_RAND_L>x0\)\?Math\.min\(H\*0\.45/]],
+    ["Wettessen (Menue-Plakette links)", "arena-engine/44-09-wettessen-schritt-buehnenbild.js", [/SEITEN_RAND_L>x0\)\?Math\.min\(H\*0\.45/]],
   ];
   for (const [name, datei, muster] of zeichner) {
     it(`${name} nutzt den Seitenrand`, () => {

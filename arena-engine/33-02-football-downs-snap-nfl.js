@@ -1267,3 +1267,43 @@
     starteSnap();
   }
 
+  // WELLE 2, Footballs zweiter Fund: nach 76 Spielsekunden war die Tabelle bis auf den
+  // Touchdown-Scorer leer, weil `fsBisher()`/der generische Feldspiel-Default weder Yards
+  // noch Sacks noch Interceptions/Fumble-Recoveries kennt — die liegen alle NUR direkt an
+  // der Einheit (`passYards/laufYards/fangYards/bloecke/steals/verluste`, s.
+  // vollziehFootballErgebnis). „Kompl\" ist football-eigen dasselbe Feld `assists`, das bei
+  // Hockey/Basketball Vorlagen zaehlt — hier zaehlt es Completions (s. Z. 6811).
+  // TACKLE-ZAEHLER JETZT DA (Opus-Plan 10.09. Abschnitt 5.4) — der frueher hier stehende
+  // Vorbehalt ("KEIN eigener Tackle-Zaehler ... der Motor hat keine einzige
+  // Play-Auswertung, die einem Verteidiger einen Tackle fuer sich gutschreibt") ist
+  // eingeloest: vollziehFootballErgebnis bucht in den Zweigen "lauf"/"komplett" den
+  // ohnehin gezogenen `erg.verteidiger` als Solo-Tackle auf `u.checks`. „Tkl" ist damit
+  // die zweite echte Verteidiger-Zahl neben „Int/Rec" und die Standardzeile, die jeder
+  // NFL-Boxscore fuehrt.
+  function WERTUNG_FOOTBALL(art){
+    const zeilen=()=>[...FSTEAM[0],...FSTEAM[1]].map(u=>({n:u.n,side:u.side,raus:false,eig:u.eig,
+      u,imp:feldspielWert(u,"football")}));
+    return {namen:"Spieler", zeilen, sortierung:(a,b)=>b.imp-a.imp,
+      spalten:[
+        {id:"pkt",   kopf:"Pkt",   top:true, titel:"Touchdown-Punkte (6 je TD)", wert:z=>z.u.punkte||null},
+        {id:"passy", kopf:"PassY", titel:"Passyards (Sack-Yards eingerechnet)", wert:z=>z.u.passYards||null},
+        {id:"laufy", kopf:"LaufY", titel:"Laufyards", wert:z=>z.u.laufYards||null},
+        {id:"fangy", kopf:"FangY", titel:"Fangyards", wert:z=>z.u.fangYards||null},
+        {id:"kompl", kopf:"Kompl", titel:"angekommene Pässe (Completions)", wert:z=>z.u.assists||null},
+        {id:"tkl",   kopf:"Tkl",   titel:"Tackles — der Verteidiger, der den Lauf bzw. den gefangenen Pass gestellt hat", wert:z=>z.u.checks||null},
+        {id:"sack",  kopf:"Sack",  titel:"Sacks (als Verteidiger)", wert:z=>z.u.bloecke||null},
+        {id:"intr",  kopf:"Int/Rec", titel:"Interceptions + Fumble-Recoveries (als Verteidiger)", wert:z=>z.u.steals||null},
+        {id:"to",    kopf:"TO",    titel:"eigene Turnover — Fumbles verloren oder Interception geworfen", wert:z=>z.u.verluste||null},
+        // NFL-RUNDE (15.11., s. FB_NFL): die vier neuen Kanaele sichtbar machen.
+        {id:"blkw",  kopf:"BlkW",  titel:"gewonnene Blocks in den Linien-Duellen (Pass Block / Run Block Win, ESPN-Definition)", wert:z=>z.u.fbBlockSiege||null},
+        {id:"druck", kopf:"Druck", titel:"gewonnene Linien-Duelle als Verteidiger (Pass Rush Win / Run Stop Win)", wert:z=>z.u.fbDruck||null},
+        {id:"stop",  kopf:"Stop",  titel:"Run Stops — Tackle bei hoechstens 2 Yards Raumgewinn", wert:z=>z.u.fbStops||null},
+        {id:"mt",    kopf:"MT",    titel:"verpasste erste Tackles (als Verteidiger)", wert:z=>z.u.fbVerpasst||null},
+        {id:"konv",  kopf:"3./4.", titel:"Money Downs: verwandelte (Angriff) bzw. verhinderte (Abwehr) 3./4. Versuche", wert:z=>z.u.fbKonv||null},
+        {id:"pd",    kopf:"PD",    titel:"verteidigte Pässe (Deckungsspieler bei unvollständigem Pass)", wert:z=>z.u.fbPD||null},
+        {id:"imp",   kopf:"Imp",   titel:"Kompositwert — exakt der Wert aus MOTOREN.football.wert() (feldspielWert, Fantasy-Scoring)",
+          wert:z=>z.imp||null, fmt:v=>v.toFixed(1)},
+        {id:"eig",   kopf:"Eig",   wert:z=>z.eig?Math.round(z.eig):null}],
+      fuss:"„PassY\" enthält die verlorenen Yards eines Sacks. „Kompl\" zählt angekommene Pässe. „Tkl\" ist der Solo-Tackle: der Verteidiger, der den Lauf oder den gefangenen Pass gestellt hat — Sacks stehen eigens unter „Sack\", Interceptions und eroberte Fumbles unter „Int/Rec\". „BlkW\"/„Druck\" sind die Linien-Duelle jedes Snaps (Block gegen Pass Rush bzw. Run Stop), „Stop\" ein Tackle bei höchstens 2 Yards, „MT\" ein verpasster Tackle, „3./4.\" ein verwandelter bzw. verhinderter Money Down. „Imp\" ist derselbe Wert, den auch die Rangtreue-Messung benutzt."};
+  }
+

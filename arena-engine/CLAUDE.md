@@ -1,4 +1,4 @@
-# Arena-Engine in Modulen (seit 05.12., Feinschnitt je Disziplin 06.12.)
+# Arena-Engine in Modulen (seit 05.12., Feinschnitt je Disziplin 06.12., Phase 2 Schritt 1 06.12.)
 
 `public/mockups/battle-mode.engine.js` (eine async-IIFE, ~80.000 Zeilen) wird **aus den Modulen in diesem
 Ordner zusammengesetzt**. Die Module sind Textabschnitte, keine eigenständigen JS-Module: aneinandergehängt
@@ -56,24 +56,24 @@ des Eintrags stehen lassen. `ARENA_ART` (TDM, Mini-DM, Battlefield) liegt ganz i
 
 | Disziplin | Module |
 |---|---|
-| basketball | `30-02` art, `30-07` NBA2K/Kurve/Bewegung (auch Chassis), `31-03` Puste, `31-05` Puste/Defense, `32-02` Dreier-Shootout, `35-04` Korb/Linien, `35-06` Effekte/Ton, `71-03` Attribut-Einfluss |
-| football | `30-03` art, `32-03` Goal-Line, `33-02` Downs/Snap/NFL |
-| hockey | `00-02` Schläger, `30-04` art, `30-06` Schussablauf, `31-02` Torwart/Puck/Check, `31-03` Puste, `31-04` Strafen/Wall/Endphase, `31-06` Torwart-Regel, `31-07` Rollen, `32-01` Shootout, `33-01` Wert/Torwart/Bully, `34-02` Schuss gezeigt = gebucht, `35-02` Eisfläche |
-| gewichtheben | `00-02` Hantel, `40-04` art, `40-16` Lasten/Schicht-Format, `41-01` Rundenrechner, `41-02` Sandsack Weg C, `41-03` Sandsack-Präsentation, `41-04` Schicht, `44-04` Schritt, `45-07` Boden/Tafel, `46-03` Lampe, `46-05` Wertung/Bühnenbild |
-| showcase | `11-02` Requisiten, `40-05` art, `45-02` Bühnenbild-Logik, `45-04` Boden, `46-01` Talentshow/Acts |
+| basketball | `30-02` art, `30-07` NBA2K/Kurve/Bewegung (auch Chassis), `31-03` Puste, `31-05` Puste/Defense, `32-02` Dreier-Shootout, `35-06` Korb/Linien/Effekte/Ton/HUD-Verlaufstext, `71-03` Attribut-Einfluss |
+| football | `30-03` art, `32-03` Goal-Line, `33-02` Downs/Snap/NFL/WERTUNG_FOOTBALL |
+| hockey | `00-02` Schläger, `30-04` art, `30-06` Schussablauf, `31-02` Torwart/Puck/Check, `31-03` Puste, `31-04` Strafen/Wall/Endphase, `31-06` Torwart-Regel, `31-07` Rollen, `32-01` Shootout, `33-01` Wert/Torwart/Bully, `34-02` Schuss gezeigt = gebucht, Bully, WERTUNG_HOCKEY (+Shootout), `35-02` Eisfläche |
+| gewichtheben | `00-02` Hantel, `40-04` art, `40-16` Lasten/Schicht-Format, `41-01` Rundenrechner, `41-02` Sandsack Weg C, `41-03` Sandsack-Präsentation, `41-04` Schicht, `44-04` Schritt, `45-07` Boden/Tafel, `46-05` Wertung/Bühnenbild/Lampe/Teambank |
+| showcase | `11-02` Requisiten, `40-05` art, `45-02` Bühnenbild-Logik/Boden, `46-01` Talentshow/Acts |
 | eiskunstlauf | `00-02` Kufe/Programme, `40-06` art, `40-21` Bau (auch Bühne), `44-02` Kür/Sturz, `45-08` Eisfläche, `46-02` Duett-Bühne |
-| breaking | `40-01` Folterbank, `40-07` art, `43-01` Motor (Gauntlet, Tag-Team), `44-03` Cypher/Zweierpaar, `46-07` Cypher-Bühne |
-| wettessen | `40-08` art, `40-20` Mauer, `44-09` Schritt, `45-05` Bühnenbild, `45-15` Teilnehmer/Menü/Zonen |
-| speed-schach | `00-02` Schachuhr, `40-09` art, `40-18` Uhr, `44-05` Schritt, `45-11` Broadcast, `46-06` Bühnenbild, `71-06` Pin |
-| i-spy | `11-02` Lupe, `40-02` Räume/Fundorte, `40-10` art, `42-01` Motor, `44-08` Schritt, `45-06` Escape-Room, `45-14` Teilnehmerbild |
-| tennis | `11-02` Schläger, `40-11` art, `40-14` Aufschlag/Druck, `44-07` Schritt, `45-03` Platz, `45-10` Nahansicht, `45-11` Broadcast, `45-12` Zeichnen |
-| fechten | `11-02` Degen, `40-12` art, `40-21` Fechten-Format (auch Bühne), `44-06` Schritt, `45-10` Nahansicht, `45-11` Broadcast, `45-13` Bühnenbild |
-| spurt (Hatz, HYROX) | `11-02` Spikes, `61-03` HYROX-Halle, `61-05` Boden (auch Bahn), `62-02` art, `63-04` Säule, `63-08` Hatz, `63-09` HYROX, `64-07` Hürden-Schritt |
-| time-trial | `11-02` Weste, `61-06` Boden/Strecke, `62-03` art, `63-05` Gelände, `64-06` Schritt, `71-06` Fokus |
-| climbing | `61-07` Wand/Kulisse, `62-04` art, `64-01` Canyon-Motor, `64-05` Schritt, `65-01` Canyon zeichnen/HUD |
-| staffel | `11-02` Stab, `61-08` Oval-Boden, `62-05` art, `62-08` Oval, `63-03` Kurve/Übergabe/Marke/Paare, `63-04` Säule, `63-06` ganze Runde, `64-03` Schritt/Feier |
+| breaking | `40-01` Folterbank, `40-07` art, `43-01` Motor (Gauntlet, Tag-Team), `44-03` Cypher/Zweierpaar/Cypher-Bühne |
+| wettessen | `40-08` art, `40-20` Mauer, `44-09` Schritt/Bühnenbild, `45-15` Teilnehmer/Menü/Zonen |
+| speed-schach | `00-02` Schachuhr, `40-09` art, `40-18` Uhr, `44-05` Schritt/Restpunkte/Mini-Brett-Pin, `45-11` Broadcast, `46-06` Bühnenbild |
+| i-spy | `11-02` Lupe, `40-02` Räume/Fundorte, `40-10` art, `42-01` Motor, `44-08` Schritt/Teilnehmerbild, `45-06` Escape-Room |
+| tennis | `11-02` Schläger, `40-11` art, `40-14` Aufschlag/Druck, `44-07` Schritt/Platz/Zeichnen, `45-10` Nahansicht, `45-11` Broadcast |
+| fechten | `11-02` Degen, `40-12` art, `40-21` Fechten-Format (auch Bühne), `44-06` Schritt/Treffer-Treppe/Bühnenbild, `45-10` Nahansicht, `45-11` Broadcast |
+| spurt (Hatz, HYROX) | `11-02` Spikes, `61-03` HYROX-Halle, `61-05` Boden (auch Bahn), `62-02` art, `63-04` Säule/Stationsbestzeit, `63-08` Hatz, `63-09` HYROX, `64-07` Hürden-Schritt |
+| time-trial | `11-02` Weste, `61-06` Boden/Strecke/Gelände, `62-03` art, `64-06` Schritt, `71-06` Fokus |
+| climbing | `61-07` Wand/Kulisse, `62-04` art, `64-01` Canyon-Motor/Schritt, `65-01` Canyon zeichnen/HUD |
+| staffel | `11-02` Stab, `61-08` Oval-Boden, `62-05` art, `62-08` Oval, `63-03` Kurve/Übergabe/Marke/Paare, `63-06` Bilanz/Kurve/Beine/ganze Runde/WERTUNG_STAFFEL, `64-03` Schritt/Feier/Live-Stand |
 | takeshis-castle | `11-02` Startnummer, `61-02` Fallen, `61-04` Route/Boden, `62-06` art, `63-01` Kurs je Saison, `64-04` Schritt |
-| tdm | `82-01` Kampf-Zielwahl (mit Mini-DM), `82-02` Best of 3/Verdrahtung; Motor im Kampf-Chassis `52-01`, Rezept in `20-04` |
+| tdm | `82-01` Kampf-Zielwahl (mit Mini-DM), `82-02` Gefecht/Best of 3/Verdrahtung/Ziellinien/Live-Stand; Motor im Kampf-Chassis `52-01`, Rezept in `20-04` |
 | mini-dm | `80-01` Leinwand/Rundenshow-Zustand, `82-01` Kampf-Zielwahl, `83-01` FFA (Motor, Abnahme, interaktiv) |
 | battlefield | `81-01` Pod (Einstiege, Gefecht je Ort, Domination 5), `82-03` Replay; Domination-Grundlage in `20-04` |
 
@@ -81,9 +81,9 @@ des Eintrags stehen lassen. `ARENA_ART` (TDM, Mini-DM, Battlefield) liegt ganz i
 
 | Etikett | Module |
 |---|---|
-| feldspiel | `30-01` Kopf FELDSPIEL_ART, `30-05` Zustand/Spielzeit, `30-07` NBA2K/Kurve/Bewegung/Spacing, `30-08` Laufwege/bauFeldspiel, `31-01` Slots, `31-03` Puste, `33-01` feldspielWert, `34-01` Live-Engine (Ballaktion, Wurf, Pass), `34-03` Bewegung/stepFeldspiel, `35-01` HUD, `35-03` Boden, `35-05` Zeichnen/Kamera, `62-07` (WERTUNG_HOCKEY/FOOTBALL) |
+| feldspiel | `30-01` Kopf FELDSPIEL_ART, `30-05` Zustand/Spielzeit, `30-07` NBA2K/Kurve/Bewegung/Spacing, `30-08` Laufwege/bauFeldspiel, `31-01` Slots, `31-03` Puste, `33-01` feldspielWert, `34-01` Live-Engine (Ballaktion, Wurf, Pass), `34-03` Bewegung/stepFeldspiel, `35-01` HUD, `35-03` Boden, `35-05` Zeichnen/Kamera, `62-07` (rezepteNachziehen fuer alle Rezept-Tabellen) |
 | buehne | `30-01` Kommentar, `40-03` Seitenrand/Kopf BUEHNE_ART, `40-13` Duell-Logik, `40-15` Tauziehen/TEILNEHMER, `40-17` Inhalt/Dauer/Strategie, `40-19` Wertung ein Maß/Wertungsmodus, `40-21` bauBuehne, `44-01` stepBuehne, `44-10` HUD/Boden, `45-01` Team-Feier, `45-09` zeichneBuehne, `45-11` Duell-Broadcast, `46-04` Wertungstabelle, `83-02` Messung |
-| bahn | `20-02` Kontakt-Regler, `60-01` Zeit/HUD, `61-05` bodenSpurt, `62-01` Kopf BAHN_ART, `62-07` Chassis/Wertung/Kamera, `62-09` Stationsduell/laeuferXY, `63-02` bauSpurt, `63-07` tempoVon/Rennplan, `64-02` stepSpurt, `64-08` bahnOben/bahnY, `65-02` zeichneSpurt, `83-02` Messung, `84-01` Pod-Rennen |
+| bahn | `20-02` Kontakt-Regler, `60-01` Zeit/HUD, `61-05` bodenSpurt, `62-01` Kopf BAHN_ART, `62-07` Chassis/WERTUNG_RENNEN/Kamera, `62-09` Stationsduell/laeuferXY, `63-02` bauSpurt, `63-07` tempoVon/Rennplan, `64-02` stepSpurt, `64-08` bahnOben/bahnY, `65-02` zeichneSpurt, `83-02` Messung, `84-01` Pod-Rennen |
 | kampf | `20-04` ARENA_ART/Domination, `52-01` Kampf-Mechanik/stepSim, `60-01` updateHud, `61-01` bodenArena, `71-07` Zielansage |
 | kern | `00-01` Start/Bilder, `00-03` Umfärben, `10-01` BAU, `11-01` Pixel-Figuren, `11-03` Sprite-Körper, `20-01` Skill-Schema/Kader, `20-02` Kontakt, `20-03` Slots/Traits/Mutator/Formkarten, `50-01` Aufstellung/KI/Spähen, `51-01` Leinwand/Zufall/build, `52-02` Wertungstabelle, `61-01` Boden/Kulisse/Ton, `70-01` Effekte/Zeit/Live-Stand, `71-01` HUD-System, `71-02`/`71-04` Einlauf, `71-05` Bedienung, `71-08` Kader/Endstand/Alternativ, `80-02` reset/Serie, `90-01` Einfluss-Sonden, `90-02` Spiel-Protokoll, `90-03` window.__arena/Bootstrap |
 
@@ -99,3 +99,34 @@ Umsortieren über Modulgrenzen (Weg b) wurde bewusst nicht gemacht: die IIFE hat
 (Temporal Dead Zone beim Verschieben), Registrierungen mit Reihenfolge-Wirkung (z. B. die Bahn-/Bühnen-Anmeldung in
 `83-02`, der Bootstrap am Ende) und jede Byte-Änderung bewegt den Eingabe-Hash des Vorlaufs. Der Nutzen (weniger
 Dateien je Disziplin) ist klein gegenüber dem Risiko; Plan für später: `docs/design/offene-punkte-backlog.md` (#12).
+
+## Phase 2, Schritt 1 (06.12.): reine `function`-Deklarationen umsortiert (150 Module)
+
+Erlaubt und gemacht ist nur das, was die Semantik nicht berühren kann: **Top-Level-`function`-Deklarationen der IIFE**
+(gehoben, beim Betreten der IIFE schon initialisiert, also TDZ-frei; `"use strict"`, keine doppelten Namen, kein
+`eval`/`toString` auf Funktionen) samt ihrem direkt darüber stehenden Kommentar. Kein `const`/`let`, keine Registrierung,
+kein Funktionsrumpf wurde bewegt oder geändert; geprüft maschinell (Folge aller Nicht-Funktions-Statements identisch,
+Menge der Funktionstexte identisch, Menge der nicht leeren Zeilen identisch) und über den Fingerabdruck (gleich Soll).
+- **Zusammengelegt** (reine Funktionsmodule an das Haupt-Modul ihrer Disziplin angehängt): Bühnenbilder `45-03`/`45-12`
+  -> `44-07` (Tennis), `45-13` -> `44-06` (Fechten), `45-05` -> `44-09` (Wettessen), `45-14` -> `44-08` (I-Spy),
+  `46-07` -> `44-03` (Breaking), `45-04` -> `45-02` (Showcase), `46-03` -> `46-05` (Heben), `35-04` -> `35-06`
+  (Basketball), `64-05` -> `64-01` (Climbing), `63-05` -> `61-06` (Zeitfahren).
+- **Aus gemeinsamen Modulen in die eigenen gezogen** (nur Funktionen, die nachweislich nur eine Disziplin aufruft):
+  `bully`, `WERTUNG_HOCKEY(_SHOOTOUT)` -> `34-02`; `WERTUNG_FOOTBALL` -> `33-02`; `WERTUNG_STAFFEL` -> `63-06`;
+  `liveStandStaffel` -> `64-03`; `hudVerlaufTextBasketball` -> `35-06`; `zeichneTdmZiele`, `tdmLiveStand` -> `82-02`;
+  `verdrahteSchachPin`, `buehneMaxRestPunkte` -> `44-05`; `zeichneTrefferTreppe` -> `44-06`; `zeichneTeambank` -> `46-05`.
+- **Grenzen neu gezogen** (ohne Byte-Bewegung): der TDM-Gefecht-Teil von `82-01` gehört jetzt zu `82-02` (Mini-DM liest
+  ihn nicht mehr), der Staffel-Teil von `63-04` zu `63-06` (`63-04` ist nur noch Spurt); `71-06` ist nur noch Zeitfahren.
+- **Bewusst NICHT verschoben:** Funktionen, die direkt neben ihren `const`/`let` stehen (z. B. Requisiten in `00-02`/`11-02`
+  neben `*_HAND`, `bfPod*` neben `BF_POD_FORMAT`, Format-Wähler in `62-09`, `fechtPerioden*` in `52-01` neben
+  `FECHT_PERIODEN_*`), und Funktionen, die gemeinsamer Code für alle Disziplinen aufruft (z. B. `aktualisiereTdmNotizen`,
+  `spielzeitHebenAnwenden`, `aktualisiereIspyHud`). Hinweis: `fechtPerioden*` (52-01) liegt im Kampf-Modul, Fechten liest
+  es laut Leseliste nicht mit -- beim nächsten Fechten-Auftrag gezielt greppen.
+- **Nachweise:** Fingerabdruck gleich Soll (GESAMT `7149de1b9551`, alle Schutzsummen), `miss-alle-disziplinen.mjs --node 8
+  --ohne-cache` für Hockey, Tennis, Staffel, TDM bytegleich zu vorher, Paritäts- und Quelltext-Tests grün, Browser-Smoke
+  am Live-Abbild (Bilder `docs/design/engine-phase2-06-12/`). Der Eingabe-Hash des Vorlaufs bewegt sich (neue Engine-Bytes):
+  ein vor dem Deploy vorgerechneter, noch nicht gebuchter Spieltag wird beim Buchen als Divergenz erkannt, der Vorlauf
+  wird erzwungen neu gerechnet (`lib/season/arena-matchday-resolve-service.ts`) und liefert dasselbe Ergebnis.
+- Hilfsskripte des Umzugs (Analyse, Verschieben mit Prüfung) lagen nur im Scratchpad; Schritt 2 (Disziplin-Zweige aus
+  `stepBuehne`/`stepSpurt`/`bauBuehne`/`zeichneSpurt`/Feldspiel-Live-Engine) und Schritt 3 (`window.__arena` je Disziplin)
+  sind offen (Backlog #12).

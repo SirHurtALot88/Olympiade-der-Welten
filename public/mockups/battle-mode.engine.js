@@ -16082,36 +16082,6 @@
     pos.y=Math.max(k.o+rand,Math.min(k.u-rand,pos.y));
     return pos;
   }
-  // BULLY ALS FAEHIGKEITSDUELL (Impact-Verteilung-Recherche 5.5): frueher legte bully() nur
-  // einen freien Puck auf den Punkt, den danach dieselbe ZWEITCHANCE-Wettlaufmechanik wie
-  // jeder andere lose Puck entschied (reboundKampf) — rund 30 Bullys je Spiel liefen damit
-  // in dieselbe Masse wie Abpraller. Real ist ein Faceoff-Gewinn im NHL Game Score mit 0,01
-  // bewusst FAST wertlos (kein eigener Wertformel-Posten hier, s. feldspielWert), aber er
-  // ist ein echtes Fähigkeitsduell zwischen den beiden Centern — nicht ein Wettlauf, den
-  // LAUFTEMPO/ZWEITCHANCE entscheiden. TECHNIK steht stellvertretend fuer Stockarbeit im
-  // Kreis (dieselbe Sub-Skill-Wahl wie beim Schuss-Gate, s. entscheideBallaktion).
-  function bully(x,y,vonSeite){
-    fsLive.ball.traeger=null; fsLive.ball.flug=null; fsLive.reboundKampf=null;
-    for(const team of FSTEAM)for(const u of team)u.hatBall=false;
-    if(istHockey()){
-      const naechster=(seite)=>FSTEAM[seite]
-        .filter(u=>!stehtImTor(u)&&aufDemEis(u)&&!u.down)
-        .sort((a,b)=>dist(a,{x,y})-dist(b,{x,y}))[0]||null;
-      const c0=naechster(0), c1=naechster(1);
-      if(c0&&c1){
-        const chance=1/(1+Math.exp(-(c0.TECHNIK-c1.TECHNIK)*HK_BULLY_K));
-        const gewinner=rr()<chance?c0:c1;
-        gewinner.x=x; gewinner.y=y;
-        feedRoutine(gewinner.side,gewinner.n+" gewinnt den Bully.");
-        logZug(gewinner.side,"bully",{spieler:gewinner});
-        fsLive.angriffSeit=0;
-        ballUebernehmen(gewinner);
-        return;
-      }
-    }
-    fsLive.ball.frei=haltePuckImFeld({x,y,vonSeite});
-    fsLive.angriffSeit=0;
-  }
 
   // ======================= FOOTBALL: DOWNS, FORMATIONEN, SNAP =======================
   // Football laeuft NICHT durch entscheideBallaktion (Basketball/Hockeys kontinuierliche
@@ -17380,6 +17350,46 @@
     fkNaechsterSpot=null;
     fsLive.football={side:seite,down:1,toGo:Math.min(d.distanz,spot),max:d.max,spot,puntNetto:d.puntNetto};
     starteSnap();
+  }
+
+  // WELLE 2, Footballs zweiter Fund: nach 76 Spielsekunden war die Tabelle bis auf den
+  // Touchdown-Scorer leer, weil `fsBisher()`/der generische Feldspiel-Default weder Yards
+  // noch Sacks noch Interceptions/Fumble-Recoveries kennt — die liegen alle NUR direkt an
+  // der Einheit (`passYards/laufYards/fangYards/bloecke/steals/verluste`, s.
+  // vollziehFootballErgebnis). „Kompl\" ist football-eigen dasselbe Feld `assists`, das bei
+  // Hockey/Basketball Vorlagen zaehlt — hier zaehlt es Completions (s. Z. 6811).
+  // TACKLE-ZAEHLER JETZT DA (Opus-Plan 10.09. Abschnitt 5.4) — der frueher hier stehende
+  // Vorbehalt ("KEIN eigener Tackle-Zaehler ... der Motor hat keine einzige
+  // Play-Auswertung, die einem Verteidiger einen Tackle fuer sich gutschreibt") ist
+  // eingeloest: vollziehFootballErgebnis bucht in den Zweigen "lauf"/"komplett" den
+  // ohnehin gezogenen `erg.verteidiger` als Solo-Tackle auf `u.checks`. „Tkl" ist damit
+  // die zweite echte Verteidiger-Zahl neben „Int/Rec" und die Standardzeile, die jeder
+  // NFL-Boxscore fuehrt.
+  function WERTUNG_FOOTBALL(art){
+    const zeilen=()=>[...FSTEAM[0],...FSTEAM[1]].map(u=>({n:u.n,side:u.side,raus:false,eig:u.eig,
+      u,imp:feldspielWert(u,"football")}));
+    return {namen:"Spieler", zeilen, sortierung:(a,b)=>b.imp-a.imp,
+      spalten:[
+        {id:"pkt",   kopf:"Pkt",   top:true, titel:"Touchdown-Punkte (6 je TD)", wert:z=>z.u.punkte||null},
+        {id:"passy", kopf:"PassY", titel:"Passyards (Sack-Yards eingerechnet)", wert:z=>z.u.passYards||null},
+        {id:"laufy", kopf:"LaufY", titel:"Laufyards", wert:z=>z.u.laufYards||null},
+        {id:"fangy", kopf:"FangY", titel:"Fangyards", wert:z=>z.u.fangYards||null},
+        {id:"kompl", kopf:"Kompl", titel:"angekommene Pässe (Completions)", wert:z=>z.u.assists||null},
+        {id:"tkl",   kopf:"Tkl",   titel:"Tackles — der Verteidiger, der den Lauf bzw. den gefangenen Pass gestellt hat", wert:z=>z.u.checks||null},
+        {id:"sack",  kopf:"Sack",  titel:"Sacks (als Verteidiger)", wert:z=>z.u.bloecke||null},
+        {id:"intr",  kopf:"Int/Rec", titel:"Interceptions + Fumble-Recoveries (als Verteidiger)", wert:z=>z.u.steals||null},
+        {id:"to",    kopf:"TO",    titel:"eigene Turnover — Fumbles verloren oder Interception geworfen", wert:z=>z.u.verluste||null},
+        // NFL-RUNDE (15.11., s. FB_NFL): die vier neuen Kanaele sichtbar machen.
+        {id:"blkw",  kopf:"BlkW",  titel:"gewonnene Blocks in den Linien-Duellen (Pass Block / Run Block Win, ESPN-Definition)", wert:z=>z.u.fbBlockSiege||null},
+        {id:"druck", kopf:"Druck", titel:"gewonnene Linien-Duelle als Verteidiger (Pass Rush Win / Run Stop Win)", wert:z=>z.u.fbDruck||null},
+        {id:"stop",  kopf:"Stop",  titel:"Run Stops — Tackle bei hoechstens 2 Yards Raumgewinn", wert:z=>z.u.fbStops||null},
+        {id:"mt",    kopf:"MT",    titel:"verpasste erste Tackles (als Verteidiger)", wert:z=>z.u.fbVerpasst||null},
+        {id:"konv",  kopf:"3./4.", titel:"Money Downs: verwandelte (Angriff) bzw. verhinderte (Abwehr) 3./4. Versuche", wert:z=>z.u.fbKonv||null},
+        {id:"pd",    kopf:"PD",    titel:"verteidigte Pässe (Deckungsspieler bei unvollständigem Pass)", wert:z=>z.u.fbPD||null},
+        {id:"imp",   kopf:"Imp",   titel:"Kompositwert — exakt der Wert aus MOTOREN.football.wert() (feldspielWert, Fantasy-Scoring)",
+          wert:z=>z.imp||null, fmt:v=>v.toFixed(1)},
+        {id:"eig",   kopf:"Eig",   wert:z=>z.eig?Math.round(z.eig):null}],
+      fuss:"„PassY\" enthält die verlorenen Yards eines Sacks. „Kompl\" zählt angekommene Pässe. „Tkl\" ist der Solo-Tackle: der Verteidiger, der den Lauf oder den gefangenen Pass gestellt hat — Sacks stehen eigens unter „Sack\", Interceptions und eroberte Fumbles unter „Int/Rec\". „BlkW\"/„Druck\" sind die Linien-Duelle jedes Snaps (Block gegen Pass Rush bzw. Run Stop), „Stop\" ein Tackle bei höchstens 2 Yards, „MT\" ein verpasster Tackle, „3./4.\" ein verwandelter bzw. verhinderter Money Down. „Imp\" ist derselbe Wert, den auch die Rangtreue-Messung benutzt."};
   }
 
   function initFeldspielLive(art){
@@ -19734,6 +19744,119 @@
       y:schuetze.y<H/2?torY-46:torY+46, vonSeite:schuetze.side});
   }
 
+  // BULLY ALS FAEHIGKEITSDUELL (Impact-Verteilung-Recherche 5.5): frueher legte bully() nur
+  // einen freien Puck auf den Punkt, den danach dieselbe ZWEITCHANCE-Wettlaufmechanik wie
+  // jeder andere lose Puck entschied (reboundKampf) — rund 30 Bullys je Spiel liefen damit
+  // in dieselbe Masse wie Abpraller. Real ist ein Faceoff-Gewinn im NHL Game Score mit 0,01
+  // bewusst FAST wertlos (kein eigener Wertformel-Posten hier, s. feldspielWert), aber er
+  // ist ein echtes Fähigkeitsduell zwischen den beiden Centern — nicht ein Wettlauf, den
+  // LAUFTEMPO/ZWEITCHANCE entscheiden. TECHNIK steht stellvertretend fuer Stockarbeit im
+  // Kreis (dieselbe Sub-Skill-Wahl wie beim Schuss-Gate, s. entscheideBallaktion).
+  function bully(x,y,vonSeite){
+    fsLive.ball.traeger=null; fsLive.ball.flug=null; fsLive.reboundKampf=null;
+    for(const team of FSTEAM)for(const u of team)u.hatBall=false;
+    if(istHockey()){
+      const naechster=(seite)=>FSTEAM[seite]
+        .filter(u=>!stehtImTor(u)&&aufDemEis(u)&&!u.down)
+        .sort((a,b)=>dist(a,{x,y})-dist(b,{x,y}))[0]||null;
+      const c0=naechster(0), c1=naechster(1);
+      if(c0&&c1){
+        const chance=1/(1+Math.exp(-(c0.TECHNIK-c1.TECHNIK)*HK_BULLY_K));
+        const gewinner=rr()<chance?c0:c1;
+        gewinner.x=x; gewinner.y=y;
+        feedRoutine(gewinner.side,gewinner.n+" gewinnt den Bully.");
+        logZug(gewinner.side,"bully",{spieler:gewinner});
+        fsLive.angriffSeit=0;
+        ballUebernehmen(gewinner);
+        return;
+      }
+    }
+    fsLive.ball.frei=haltePuckImFeld({x,y,vonSeite});
+    fsLive.angriffSeit=0;
+  }
+
+  // WELLE 2 (wertungstabelle-je-disziplin-plan-05-09.md Abschnitt 5, PM-Briefing
+  // 06.09. Abschnitt 2a): Hockey unter Basketball-Woertern war Chris' konkreter Fund —
+  // Reb=Abpraller, Blk=Blocks UND Torwart-Paraden GLEICHZEITIG (beide fsZuege-Ereignis
+  // "block", s. loeseHockeySchuss/fsBisher), Strafminuten/Checks nirgends sichtbar, kein
+  // eigenes Torwart-Feld. Liest NICHT mehr ueber fsBisher()/das Ereignisprotokoll (das
+  // kennt weder "check" noch "strafe" noch Torwart-Felder, s. dortiger Kommentar), sondern
+  // DIREKT an der Einheit — spoilerfrei, weil Hockey seit der Live-Migration ohnehin den
+  // Live-Motor faehrt (Plan Abschnitt 1.4: "die Einheitenfelder sind kein Spoiler mehr").
+  // Skater- und Torwart-Spalten stehen NEBENEINANDER in derselben Tabelle (eine Zeile pro
+  // Spieler, ein fester Spaltensatz je Tabelle — anders kann der generische Renderer keine
+  // Spalten je Zeile umschalten): ein Skater zeigt bei Par/GT/Fg% "—", der Torwart bei
+  // Sch/Sch%/Puck/Blk/Chk/Abpr/Str "—" (die Felder bleiben bei ihm ohnehin auf 0, s.
+  // Einheiten-Grundfelder Z. ~5416/5429).
+  // HOCKEY-SHOOTOUT (29.11.): Live-Tabelle und Endstand. Jede Zahl aus HS.zahl (dieselben Zaehler wie der Spielerwert, gezeigt =
+  // gebucht); „Imp“ ist feldspielWert (hsWert).
+  function WERTUNG_HOCKEY_SHOOTOUT(){
+    const zeilen=()=>[...FSTEAM[0],...FSTEAM[1]].map(u=>({n:u.n,side:u.side,raus:false,eig:u.eig,u,torwart:!!u.torwart,
+      z:HS.zahl.get(u)||{},imp:feldspielWert(u,"hockey")}));
+    return {namen:"Spieler", zeilen, sortierung:(a,b)=>b.imp-a.imp,
+      spalten:[
+        {id:"rol", kopf:"Rolle", titel:"S = Schütze, T = Torwart (schießt nicht)", wert:z=>z.torwart?"T":(z.z.twSchuesse?"S/T":"S")},
+        {id:"tore", kopf:"Tore", top:true, wert:z=>z.torwart?null:(z.z.tore||0)},
+        {id:"sch", kopf:"Sch", titel:"Schüsse (jeder Puck ein Schuss)", wert:z=>z.torwart?null:(z.z.schuesse||null)},
+        {id:"xg", kopf:"xG", top:true, titel:"Schussqualität: Summe der Torchancen gegen einen mittleren Torwart", wert:z=>z.torwart?null:(z.z.xg||null), fmt:v=>v.toFixed(1)},
+        {id:"dir", kopf:"Dir", titel:"Direktschüsse (Schlagschuss vom Puck weg, Nebenweg)", wert:z=>z.torwart?null:(z.z.direkt||null)},
+        {id:"par", kopf:"Par", titel:"Paraden", wert:z=>z.z.twSchuesse?(z.z.saves||0):null},
+        {id:"gt", kopf:"GT", titel:"Gegentore", wert:z=>z.z.twSchuesse?(z.z.gegentore||0):null},
+        {id:"fgp", kopf:"Fg%", titel:"Fangquote: Paraden / Schüsse aufs Tor", wert:z=>{ const a=(z.z.saves||0)+(z.z.gegentore||0); return a?Math.round((z.z.saves||0)/a*100):null; }, fmt:v=>v+"%"},
+        {id:"imp", kopf:"Imp", titel:"Spielerwert der Buchung: Schütze ¼ Tore + ¾ xG; Torwart Basis + verhinderte Tore", wert:z=>z.imp||null, fmt:v=>v.toFixed(1)},
+        {id:"eig", kopf:"Eig", wert:z=>z.eig?Math.round(z.eig):null}],
+      fuss:"Shootout: jeder Schütze hat 20 s, jeder Puck ist ein Schuss und ein Tor zählt 1 (keine Distanzpunkte). „Imp“ = ¼ Tore + ¾ Schussqualität (xG); beim Torwart Basis + verhinderte Tore (¼ tatsächlich, ¾ Erwartung aus seiner Güte)."};
+  }
+
+  function WERTUNG_HOCKEY(art){
+    const zeilen=()=>[...FSTEAM[0],...FSTEAM[1]].map(u=>({n:u.n,side:u.side,raus:false,eig:u.eig,
+      u,torwart:!!u.torwart,imp:feldspielWert(u,"hockey")}));
+    return {namen:"Spieler", zeilen, sortierung:(a,b)=>b.imp-a.imp,
+      spalten:[
+        {id:"tore", kopf:"Tore", top:true, wert:z=>z.u.punkte||null},
+        {id:"ass",  kopf:"Ass",  titel:"Vorlagen (erste und zweite zusammen)", wert:z=>z.u.assists||null},
+        {id:"sch",  kopf:"Sch",  titel:"Schüsse aufs Tor", wert:z=>z.u.feldwuerfe||null},
+        {id:"schp", kopf:"Sch%", titel:"Anteil der Schüsse, die reingingen",
+          wert:z=>z.u.feldwuerfe?Math.round(z.u.feldwuerfeTreffer/z.u.feldwuerfe*100):null, fmt:v=>v+"%"},
+        {id:"puck", kopf:"Puck", titel:"eroberte lose Pucks (Steals)", wert:z=>z.u.steals||null},
+        {id:"blk",  kopf:"Blk",  titel:"geblockte gegnerische Schüsse (nicht die Torwart-Paraden — die stehen unter Par)",
+          wert:z=>z.torwart?null:z.u.bloecke||null},
+        {id:"chk",  kopf:"Chk",  titel:"Bodychecks", wert:z=>z.torwart?null:z.u.checks||null},
+        // HOCKEY-ROLLEN (28.11.): die Rolle und der Spielerwert getrennt nach Offensive und Abwehr (hkWertTeile -- dieselbe
+        // Rechnung, die feldspielWert bucht: O + D - Abzuege = Imp). Nur mit der Regel "rollen".
+        ...(hkR?[
+          {id:"rol", kopf:"Rolle", titel:"Rolle: O = Scorer, P = Playmaker, D = Defensive, T = Torwart",
+            wert:z=>z.torwart?"T":((hkRolleRoh(z.u)||{}).marke||null)},
+          {id:"xgv", kopf:"xGV", top:true, titel:"verhinderte erwartete Tore: um wie viel er die Torchance gegnerischer Schüsse gesenkt hat (Störung, Schusslinie, Block), auch wenn der Schuss fiel",
+            wert:z=>{ const t=hkWertTeile(z.u); return t&&t.xgv>0.005?t.xgv:null; }, fmt:v=>v.toFixed(2)},
+          {id:"off", kopf:"O", titel:"Offensiv-Anteil am Imp (Tore, erwartete Tore, erwartete Vorlagen, Schüsse, Abpraller)",
+            wert:z=>{ const t=hkWertTeile(z.u); return t?t.off:null; }, fmt:v=>v.toFixed(1)},
+          {id:"def", kopf:"D", top:true, titel:"Abwehr-Anteil am Imp (xGV, Blocks, eroberte Pucks, Checks)",
+            wert:z=>{ const t=hkWertTeile(z.u); return t?t.def:null; }, fmt:v=>v.toFixed(1)}]:[]),
+        // PUSTE. Zwei Spalten, weil eine nicht reicht: ohne den TIEFSTEN Stand sieht ein
+        // Spieler, der einmal leer war und sich in der Drittelpause wieder gefangen hat,
+        // am Ende aus wie einer, der nie an seine Grenze kam — und genau dieser Unterschied
+        // ist das, was Chris sehen will („manche laufen aus und muessen kurz regenerieren,
+        // manche schaffen den kompletten Spieltag").
+        {id:"pus",  kopf:"Pus",  titel:"Puste am Spielende — ein disziplineigener Kraftvorrat aus AUSDAUER, NICHT die Saison-Fatigue",
+          wert:z=>z.u.pusteMax?Math.round(z.u.puste/z.u.pusteMax*100):null, fmt:v=>v+"%",
+          farbe:v=>v<=0?"var(--crit)":v<20?"var(--warn)":null},
+        {id:"tief", kopf:"Tief", titel:"tiefster Puste-Stand des Spiels — wer hier bei 0 steht, war einmal vollständig leer",
+          wert:z=>z.u.pusteMax?Math.round(z.u.pusteMin/z.u.pusteMax*100):null, fmt:v=>v+"%",
+          farbe:v=>v<=0?"var(--crit)":v<20?"var(--warn)":null},
+        {id:"abpr", kopf:"Abpr", titel:"gewonnene lose Pucks nach einem Abpraller", wert:z=>z.u.rebounds||null},
+        {id:"str",  kopf:"Str",  titel:"Strafminuten", wert:z=>z.torwart?null:z.u.strafminuten||null},
+        {id:"par",  kopf:"Par",  titel:"Paraden (nur Torwart)", wert:z=>z.torwart?(z.u.saves||null):null},
+        {id:"gt",   kopf:"GT",   titel:"Gegentore (nur Torwart)", wert:z=>z.torwart?(z.u.gegentore||null):null},
+        {id:"fgp",  kopf:"Fg%",  titel:"Fangquote — Paraden / (Paraden + Gegentore), nur Torwart",
+          wert:z=>z.torwart&&(z.u.saves+z.u.gegentore)?Math.round(z.u.saves/(z.u.saves+z.u.gegentore)*100):null, fmt:v=>v+"%"},
+        {id:"imp",  kopf:"Imp",  titel:"Kompositwert — exakt der Wert aus MOTOREN.hockey.wert() (feldspielWert), beim Torwart über GSAA",
+          wert:z=>z.imp||null, fmt:v=>v.toFixed(1)},
+        {id:"eig",  kopf:"Eig",  wert:z=>z.eig?Math.round(z.eig):null}],
+      fuss:"„Blk\" zählt nur echte Schussblocks von Feldspielern, nicht die Torwart-Paraden — die stehen unter „Par\". „Abpr\" ist ein gewonnener loser Puck nach einem Abpraller, „Puck\" ein direkt erobert. Der Torwart zeigt statt der Feldspieler-Spalten „Par\"/„GT\"/„Fg%\" — seine Fangquote gegen die eigene Liga. „Imp\" ist derselbe Wert, den auch die Rangtreue-Messung benutzt."
+        +(hkR?" „Rolle\": O Scorer, P Playmaker, D Defensive, T Torwart. „O\" und „D\" teilen den Imp in Offensive und Abwehr (Strafen und Puckverluste gehen ab); „xGV\" sind die verhinderten erwarteten Tore — jede Störung, jede Schusslinie und jede Block-Chance zählt leise mit, auch wenn der Schuss fällt.":"")};
+  }
+
   function loeseFlugAuf(flug,art){
     if(flug.art==="pass"){
       if(flug.abgefangenVon){
@@ -21905,216 +22028,6 @@
     ctx.drawImage(im,0,0,W,H);
     return true;
   }
-  // KORBANLAGE ALS EIGENES ZEICHEN-OBJEKT (Benchmark Basketball 17.11.). Chris: "er [muss] ein
-  // echtes asset [sein] und nicht nur gemalt auf die map". Bis hierher war der Korb ein 56-px-
-  // Sprite flach auf dem Boden (korb_topdown) — der Ball landete 26 px UEBER ihm, weil Baelle
-  // auf Handhoehe gezeichnet werden. Jetzt steht eine Anlage im Raum: Staender hinter der
-  // Grundlinie, Ausleger, Brett 1,2 m vor der Grundlinie, Ring auf 3,05 m, Netz — in ZWEI
-  // Ebenen:
-  //   "hinten"  Bodenschatten, Staender, Ausleger, Brett, hintere Ringhaelfte, hintere Netzfaeden
-  //             (in der y-sortierten Spielerschleife von zeichneFeldspiel, via korbHinten: wer
-  //             weiter hinten steht, wird VOR der Anlage gezeichnet, alle anderen danach)
-  //   "vorn"    vordere Ringhaelfte und vorderes Netz (am Ende von zeichneFeldspiel, NACH dem
-  //             Ball) — dadurch faellt ein Treffer sichtbar DURCH den Ring ins Netz.
-  // PNG-TAUSCH (Assets macht der PixelLab-Schwester-Agent): Datei nach
-  // public/sprites/basketball/ legen und den Namen in BK_KORB_PNG eintragen; Anker ist der
-  // Ringmittelpunkt (ankerX/ankerY im Bild), das Bild zeigt den LINKEN Korb (Brett links vom
-  // Ring) und wird fuer den rechten gespiegelt. Ist ein PNG geladen, ersetzt es die Primitive
-  // seiner Ebene vollstaendig; fehlt es oder laedt es nicht, bleibt die Zeichnung unten.
-  function zeichneKorbAnlage(links,ebene){
-    const wk=bkRingWackeln(links); // EFFEKT-MODUL: Ringwackeln (nur Anzeige)
-    if(wk.dx||wk.dy||wk.rot){
-      const kx0=korbXVon(links?1:0);
-      ctx.save(); ctx.translate(wk.dx,wk.dy);
-      ctx.translate(kx0,H/2); ctx.rotate(wk.rot); ctx.translate(-kx0,-H/2);
-      try{ zeichneKorbAnlageRoh(links,ebene); } finally { ctx.restore(); }
-      return;
-    }
-    zeichneKorbAnlageRoh(links,ebene);
-  }
-  function zeichneKorbAnlageRoh(links,ebene){
-    const F=BK_FIBA, kx=korbXVon(links?1:0), my=H/2, z=links?1:-1;
-    const ry=my-F.ringZ;                       // Bildschirm-y des Ringmittelpunkts
-    // PNG-Anlage (Fable 17.11., data/generated/pixellab-requisiten/basketball-17-11/anker.json):
-    // 96x128, Ringmitte links (68,52) / rechts (27,52), Bodenpunkt unter dem Ring y=111.
-    const pngName="korb_"+(links?"links":"rechts")+"_"+(ebene==="hinten"?"hinten":"vorne");
-    if(bkDa(pngName)){
-      const sk=BK_KORB_SKALA, ax=links?68:27;
-      if(ebene==="hinten"){
-        // Bodenschatten unter dem Ring: der Punkt, den die Wurfdistanz misst.
-        ctx.save();ctx.fillStyle="rgba(0,0,0,.20)";
-        ctx.beginPath();ctx.ellipse(kx,my,F.ringRx,F.ringRy,0,0,Math.PI*2);ctx.fill();ctx.restore();
-      }
-      ctx.drawImage(bkBild[pngName],kx-ax*sk,my-111*sk,96*sk,128*sk);
-      if(ebene==="vorne"){ const sw=bkNetzZustand(links); if(sw>0)bkNetzFaeden(kx,ry,sw,false); }
-      return;
-    }
-    const gx=links?W*0.06:W*0.94, bx=gx+z*F.brettVonGrund, sx=gx-z*F.staenderHinterGrund;
-    const netz=bkNetzZustand(links);
-    ctx.save();
-    if(ebene==="hinten"){
-      // Bodenschatten von Ring und Brett: zeigt, WO am Boden der Korb steht (der Punkt, den
-      // klassifiziereWurfdistanz misst).
-      ctx.fillStyle="rgba(0,0,0,.22)";
-      ctx.beginPath();ctx.ellipse(kx,my,F.ringRx,F.ringRy,0,0,Math.PI*2);ctx.fill();
-      ctx.fillRect(Math.min(bx,bx+z*3)-1,my-F.brettHalb,4,F.brettHalb*2);
-      // Staender: Fuss hinter der Grundlinie, Mast, Ausleger zum Brett.
-      ctx.fillStyle="rgba(20,24,32,.55)";
-      ctx.beginPath();ctx.ellipse(sx,my,13,6,0,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle="#2b3442";ctx.fillRect(sx-9,my-6,18,8);
-      ctx.strokeStyle="#59677d";ctx.lineWidth=5;ctx.lineCap="round";
-      ctx.beginPath();ctx.moveTo(sx,my);ctx.lineTo(sx,my-F.staenderZ);ctx.lineTo(bx-z*2,my-F.staenderZ);ctx.stroke();
-      ctx.strokeStyle="#3a4556";ctx.lineWidth=2;
-      ctx.beginPath();ctx.moveTo(sx,my-F.staenderZ*0.62);ctx.lineTo(bx-z*2,my-F.staenderZ+6);ctx.stroke();
-      // Polster am Mast (Hallen-Standard), Teamfarbe der Seite, die auf diesen Korb wirft.
-      ctx.fillStyle=links?"rgba(58,120,214,.9)":"rgba(214,58,58,.9)";
-      ctx.fillRect(sx-4,my-26,8,22);
-      // Brett: von der Seite gesehen ein schmales, hohes Rechteck (Schraegsicht), weiss mit
-      // rotem Rand; die dem Feld zugewandte Kante traegt das Zielquadrat.
-      const bOben=my-F.brettHalb-F.brettObenZ, bUnten=my+F.brettHalb-F.brettUntenZ;
-      const bL=links?bx-2:bx-5;
-      ctx.fillStyle="rgba(240,244,250,.96)";ctx.fillRect(bL,bOben,7,bUnten-bOben);
-      ctx.strokeStyle="#c0392b";ctx.lineWidth=1.5;ctx.strokeRect(bL+0.5,bOben+0.5,6,bUnten-bOben-1);
-      ctx.fillStyle="#c0392b";
-      ctx.fillRect(links?bL+5:bL,ry-14,2,14);
-      // Halterung Brett -> Ring.
-      ctx.strokeStyle="#9aa3ad";ctx.lineWidth=2;
-      ctx.beginPath();ctx.moveTo(bx+z*4,ry+1);ctx.lineTo(kx-z*F.ringRx,ry+1);ctx.stroke();
-      // Netz, hintere Faeden (zwischen hinterer Ringhaelfte und Netzboden).
-      bkNetzFaeden(kx,ry,netz,true);
-      // Hintere Ringhaelfte (oberer Ellipsenbogen = vom Betrachter weg).
-      ctx.strokeStyle="#e8662a";ctx.lineWidth=2.5;
-      ctx.beginPath();ctx.ellipse(kx,ry,F.ringRx,F.ringRy,0,Math.PI,Math.PI*2);ctx.stroke();
-    } else {
-      bkNetzFaeden(kx,ry,netz,false);
-      // Vordere Ringhaelfte, kraeftiger, mit hellem Glanz — liegt UEBER dem Ball.
-      ctx.strokeStyle="#ff7a33";ctx.lineWidth=3;
-      ctx.beginPath();ctx.ellipse(kx,ry,F.ringRx,F.ringRy,0,0,Math.PI);ctx.stroke();
-      ctx.strokeStyle="rgba(255,214,170,.7)";ctx.lineWidth=1;
-      ctx.beginPath();ctx.ellipse(kx,ry,F.ringRx,F.ringRy,0,0.35,1.2);ctx.stroke();
-    }
-    ctx.restore();
-  }
-  // Netzbewegung nach einem Treffer: das Netz wird kurz laenger und schmaler ("Swish") —
-  // liest nur den Anzeige-Zustand bkNachlauf.
-  function bkNetzZustand(links){
-    const n=bkNachlauf; if(!n||n.art!=="netz"||n.links!==links)return 0;
-    const t=bkAnzeigeUhr-n.t0; if(t<0||t>0.55)return 0;
-    return Math.sin(Math.min(1,t/0.55)*Math.PI);
-  }
-  function bkNetzFaeden(kx,ry,schwung,hinten){
-    const F=BK_FIBA, tiefe=F.netzTiefe+schwung*7, unten=F.ringRx*0.55*(1-schwung*0.25);
-    ctx.strokeStyle=hinten?"rgba(225,230,238,.45)":"rgba(245,248,252,.85)";ctx.lineWidth=1;
-    const n=7;
-    for(let i=0;i<=n;i++){
-      const w=Math.PI*(i/n);                  // 0..PI = vordere Haelfte, PI..2PI = hintere
-      const a=hinten?w+Math.PI:w;
-      const ox=Math.cos(a)*F.ringRx, oy=Math.sin(a)*F.ringRy;
-      ctx.beginPath();ctx.moveTo(kx+ox,ry+oy);
-      ctx.lineTo(kx+Math.cos(a)*unten,ry+tiefe+Math.sin(a)*F.ringRy*0.5);ctx.stroke();
-    }
-    // Querfaden auf halber Tiefe und unterer Netzrand.
-    for(const anteil of [0.5,1]){
-      const rx=F.ringRx+(unten-F.ringRx)*anteil, yy=ry+tiefe*anteil;
-      ctx.beginPath();ctx.ellipse(kx,yy,rx,F.ringRy*(1-anteil*0.5),0,hinten?Math.PI:0,hinten?Math.PI*2:Math.PI);ctx.stroke();
-    }
-  }
-  // Wo der Ball gerade GEZEICHNET wird, solange bkNachlauf laeuft (Netz bzw. Abpraller).
-  // null = kein Nachlauf, normale Ballzeichnung. Reine Anzeige.
-  function bkNachlaufBall(){
-    const n=bkNachlauf; if(!n)return null;
-    // Abpraller: greift jemand den Ball schon waehrend des Nachlaufs, ist er vorbei (kein zweiter
-    // Ball). Beim Treffer (Netz) NICHT: der Einwurf-Ballbesitz folgt sofort und wuerde den
-    // Fall durchs Netz abschneiden.
-    if(n.art==="abpraller"&&fsLive&&fsLive.ball.traeger){ bkNachlauf=null; return null; }
-    const t=bkAnzeigeUhr-n.t0, F=BK_FIBA;
-    if(n.art==="netz"){
-      if(t>0.5){ bkNachlauf=null; return null; }
-      // 0..0,22 s durch Ring und Netz, danach zu Boden.
-      const z=t<0.22?F.ringZ-(t/0.22)*(F.netzTiefe+6):Math.max(6,F.ringZ-F.netzTiefe-6-(t-0.22)*260);
-      return {x:n.x+(n.links?1:-1)*Math.max(0,t-0.22)*30, y:n.y+Math.max(0,t-0.22)*14, z};
-    }
-    if(t>0.32){ bkNachlauf=null; return null; }
-    const f=fsLive&&fsLive.ball.frei, ziel=f?{x:f.x,y:f.y}:{x:n.x+(n.links?40:-40),y:n.y+20};
-    const p=t/0.32;
-    return {x:n.x+(ziel.x-n.x)*p, y:n.y+(ziel.y-n.y)*p,
-      z:F.ringZ+4+(12-F.ringZ-4)*p+Math.sin(p*Math.PI)*22};
-  }
-  // BASKETBALL-FELDLINIEN (FIBA, s. BK_FIBA). Reine Zeichnung.
-  function zeichneBasketballLinien(){
-    const F=BK_FIBA, gl=W*0.06, gr=W*0.94, oben=60, unten=H-60, my=H/2;
-    ctx.save();
-    // Zonen (Key) leicht in Teamfarbe eingefaerbt, damit sie auf jedem Belag lesbar bleiben.
-    for(const links of [true,false]){
-      const g=links?gl:gr;
-      ctx.fillStyle=links?"rgba(214,58,58,.16)":"rgba(58,120,214,.16)";
-      ctx.fillRect(links?g:g-F.zoneTiefe,my-F.zoneHalb,F.zoneTiefe,F.zoneHalb*2);
-    }
-    ctx.strokeStyle="rgba(255,255,255,.62)";ctx.lineWidth=2;
-    ctx.strokeRect(gl,oben,gr-gl,unten-oben);
-    ctx.beginPath();ctx.moveTo(W/2,oben);ctx.lineTo(W/2,unten);ctx.stroke();
-    ctx.beginPath();ctx.ellipse(W/2,my,F.kreisRx,F.kreisRy,0,0,Math.PI*2);ctx.stroke();
-    for(const links of [true,false]){
-      const g=links?gl:gr, z=links?1:-1, kx=korbXVon(links?1:0);
-      // Zone
-      ctx.strokeRect(links?g:g-F.zoneTiefe,my-F.zoneHalb,F.zoneTiefe,F.zoneHalb*2);
-      // Freiwurfkreis: Feldhaelfte durchgezogen, Zonenhaelfte gestrichelt (wie FIBA).
-      const fx=g+z*F.zoneTiefe;
-      ctx.beginPath();ctx.ellipse(fx,my,F.kreisRx,F.kreisRy,0,links?-Math.PI/2:Math.PI/2,links?Math.PI/2:Math.PI*1.5);ctx.stroke();
-      ctx.save();ctx.setLineDash([6,5]);
-      ctx.beginPath();ctx.ellipse(fx,my,F.kreisRx,F.kreisRy,0,links?Math.PI/2:-Math.PI/2,links?Math.PI*1.5:Math.PI/2);ctx.stroke();
-      ctx.restore();
-      // No-Charge-Halbkreis unter dem Korb.
-      ctx.beginPath();ctx.ellipse(kx,my,F.noChargeRx,F.noChargeRy,0,links?-Math.PI/2:Math.PI/2,links?Math.PI/2:Math.PI*1.5);ctx.stroke();
-      // DREIERLINIE: zwei Geraden in den Ecken + Ellipsenbogen (6,75 m), etwas kraeftiger als
-      // die uebrigen Linien — sie ist die Linie, an der die Wertung haengt.
-      ctx.save();ctx.strokeStyle="rgba(255,255,255,.88)";ctx.lineWidth=2.5;
-      const eckX=kx+z*F.eckeLaengeX, phi=Math.asin(F.eckeY/F.dreierRy);
-      ctx.beginPath();
-      ctx.moveTo(g,my-F.eckeY);ctx.lineTo(eckX,my-F.eckeY);
-      if(links)ctx.ellipse(kx,my,F.dreierRx,F.dreierRy,0,-phi,phi,false);
-      else ctx.ellipse(kx,my,F.dreierRx,F.dreierRy,0,Math.PI+phi,Math.PI-phi,true);
-      ctx.lineTo(g,my+F.eckeY);
-      ctx.stroke();ctx.restore();
-    }
-    ctx.restore();
-  }
-  // B1 -- SHOT-CLOCK-ZIFFER AM ANGRIFFSKORB (docs/design/broadcast-optik-feldspiel-27-09.md
-  // Abschnitt 4, Klasse A, Prio 1): eine kleine Ziffernbox an der Grundlinie neben dem
-  // Korbtraeger des ANGREIFENDEN Korbs -- "der Blick muss nicht nach oben" (Bauplan-
-  // Begruendung, echte Hallen-Shot-Clocks haengen genauso an der Korbanlage). Dieselbe Zahl
-  // wie in der Bug-Kontextzeile (basketballSchussuhrRest), nur ein zweiter Anzeigeort;
-  // gezeichnet als Teil von bodenFeldspiel() -- also VOR den Spielfiguren, wie der Korb
-  // selbst. Reine Zeichnung, kein rr()-Aufruf, keine Rueckschreibung in den Simzustand.
-  function zeichneShotClock(){
-    const rest=basketballSchussuhrRest();
-    if(rest==null||fsLive.amBall==null)return;
-    const seite=fsLive.amBall, linksSeite=seite===1;
-    // Seit 17.11. an der Korbanlage (wie in echten Hallen), nicht mehr frei an der Grundlinie:
-    // mit der PNG-Anlage auf der Mastspitze (Bild-x 34, y 8), sonst ueber dem gezeichneten Brett.
-    // Rahmen: schussuhr_rahmen.png (48x32, Ziffernmitte 24,16), Fable 17.11.
-    const kx=korbXVon(seite), sk=BK_KORB_SKALA;
-    const mitPng=bkDa(linksSeite?"korb_links_hinten":"korb_rechts_hinten");
-    const gx=mitPng?kx+(linksSeite?-34:34)*sk:(linksSeite?W*0.06:W*0.94)+(linksSeite?1:-1)*BK_FIBA.brettVonGrund,
-          gy=mitPng?H/2-(111-8)*sk-17:H/2-BK_FIBA.brettHalb-BK_FIBA.brettObenZ-14;
-    const txt=fmtSchussuhr(rest), knapp=rest<5;
-    ctx.save();
-    if(bkDa("schussuhr_rahmen")){
-      ctx.drawImage(bkBild.schussuhr_rahmen,gx-24,gy-16,48,32);
-      ctx.fillStyle=knapp?"#ff4a4a":"#ffe9a8";
-    } else {
-      ctx.fillStyle=knapp?"rgba(198,42,48,.9)":"rgba(17,24,35,.8)";
-      ctx.fillRect(gx-19,gy-11,38,22);
-      ctx.strokeStyle=knapp?"#fff":"rgba(255,255,255,.4)";ctx.lineWidth=1;
-      ctx.strokeRect(gx-19,gy-11,38,22);
-      ctx.fillStyle="#fff";
-    }
-    ctx.font="700 12px 'RaniraSeason',Georgia,'Times New Roman',serif";
-    ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.fillText(txt,gx,gy+1);
-    ctx.restore();
-  }
-
   // ===================================================================================
   // ZEICHEN-ENTZERRUNG (Chris, 30.08.: "du musst schauen dass nicht alle aufeinander
   // haengen — die spieler brauchen richtige models dass man nicht 2 uebereinander stapeln
@@ -22901,6 +22814,230 @@
   // B5 (Broadcast-Optik-Recherche 27.09.): Dauer des "GEBROCHEN"-Stempels in Buehnenzeit
   // (buehneT-Domaene, also real ablaufend, keine Enthuellungs-Pause, s. zeichneBreaking()).
   const BRUCH_STEMPEL_DAUER=0.8;
+  // KORBANLAGE ALS EIGENES ZEICHEN-OBJEKT (Benchmark Basketball 17.11.). Chris: "er [muss] ein
+  // echtes asset [sein] und nicht nur gemalt auf die map". Bis hierher war der Korb ein 56-px-
+  // Sprite flach auf dem Boden (korb_topdown) — der Ball landete 26 px UEBER ihm, weil Baelle
+  // auf Handhoehe gezeichnet werden. Jetzt steht eine Anlage im Raum: Staender hinter der
+  // Grundlinie, Ausleger, Brett 1,2 m vor der Grundlinie, Ring auf 3,05 m, Netz — in ZWEI
+  // Ebenen:
+  //   "hinten"  Bodenschatten, Staender, Ausleger, Brett, hintere Ringhaelfte, hintere Netzfaeden
+  //             (in der y-sortierten Spielerschleife von zeichneFeldspiel, via korbHinten: wer
+  //             weiter hinten steht, wird VOR der Anlage gezeichnet, alle anderen danach)
+  //   "vorn"    vordere Ringhaelfte und vorderes Netz (am Ende von zeichneFeldspiel, NACH dem
+  //             Ball) — dadurch faellt ein Treffer sichtbar DURCH den Ring ins Netz.
+  // PNG-TAUSCH (Assets macht der PixelLab-Schwester-Agent): Datei nach
+  // public/sprites/basketball/ legen und den Namen in BK_KORB_PNG eintragen; Anker ist der
+  // Ringmittelpunkt (ankerX/ankerY im Bild), das Bild zeigt den LINKEN Korb (Brett links vom
+  // Ring) und wird fuer den rechten gespiegelt. Ist ein PNG geladen, ersetzt es die Primitive
+  // seiner Ebene vollstaendig; fehlt es oder laedt es nicht, bleibt die Zeichnung unten.
+  function zeichneKorbAnlage(links,ebene){
+    const wk=bkRingWackeln(links); // EFFEKT-MODUL: Ringwackeln (nur Anzeige)
+    if(wk.dx||wk.dy||wk.rot){
+      const kx0=korbXVon(links?1:0);
+      ctx.save(); ctx.translate(wk.dx,wk.dy);
+      ctx.translate(kx0,H/2); ctx.rotate(wk.rot); ctx.translate(-kx0,-H/2);
+      try{ zeichneKorbAnlageRoh(links,ebene); } finally { ctx.restore(); }
+      return;
+    }
+    zeichneKorbAnlageRoh(links,ebene);
+  }
+  function zeichneKorbAnlageRoh(links,ebene){
+    const F=BK_FIBA, kx=korbXVon(links?1:0), my=H/2, z=links?1:-1;
+    const ry=my-F.ringZ;                       // Bildschirm-y des Ringmittelpunkts
+    // PNG-Anlage (Fable 17.11., data/generated/pixellab-requisiten/basketball-17-11/anker.json):
+    // 96x128, Ringmitte links (68,52) / rechts (27,52), Bodenpunkt unter dem Ring y=111.
+    const pngName="korb_"+(links?"links":"rechts")+"_"+(ebene==="hinten"?"hinten":"vorne");
+    if(bkDa(pngName)){
+      const sk=BK_KORB_SKALA, ax=links?68:27;
+      if(ebene==="hinten"){
+        // Bodenschatten unter dem Ring: der Punkt, den die Wurfdistanz misst.
+        ctx.save();ctx.fillStyle="rgba(0,0,0,.20)";
+        ctx.beginPath();ctx.ellipse(kx,my,F.ringRx,F.ringRy,0,0,Math.PI*2);ctx.fill();ctx.restore();
+      }
+      ctx.drawImage(bkBild[pngName],kx-ax*sk,my-111*sk,96*sk,128*sk);
+      if(ebene==="vorne"){ const sw=bkNetzZustand(links); if(sw>0)bkNetzFaeden(kx,ry,sw,false); }
+      return;
+    }
+    const gx=links?W*0.06:W*0.94, bx=gx+z*F.brettVonGrund, sx=gx-z*F.staenderHinterGrund;
+    const netz=bkNetzZustand(links);
+    ctx.save();
+    if(ebene==="hinten"){
+      // Bodenschatten von Ring und Brett: zeigt, WO am Boden der Korb steht (der Punkt, den
+      // klassifiziereWurfdistanz misst).
+      ctx.fillStyle="rgba(0,0,0,.22)";
+      ctx.beginPath();ctx.ellipse(kx,my,F.ringRx,F.ringRy,0,0,Math.PI*2);ctx.fill();
+      ctx.fillRect(Math.min(bx,bx+z*3)-1,my-F.brettHalb,4,F.brettHalb*2);
+      // Staender: Fuss hinter der Grundlinie, Mast, Ausleger zum Brett.
+      ctx.fillStyle="rgba(20,24,32,.55)";
+      ctx.beginPath();ctx.ellipse(sx,my,13,6,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#2b3442";ctx.fillRect(sx-9,my-6,18,8);
+      ctx.strokeStyle="#59677d";ctx.lineWidth=5;ctx.lineCap="round";
+      ctx.beginPath();ctx.moveTo(sx,my);ctx.lineTo(sx,my-F.staenderZ);ctx.lineTo(bx-z*2,my-F.staenderZ);ctx.stroke();
+      ctx.strokeStyle="#3a4556";ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(sx,my-F.staenderZ*0.62);ctx.lineTo(bx-z*2,my-F.staenderZ+6);ctx.stroke();
+      // Polster am Mast (Hallen-Standard), Teamfarbe der Seite, die auf diesen Korb wirft.
+      ctx.fillStyle=links?"rgba(58,120,214,.9)":"rgba(214,58,58,.9)";
+      ctx.fillRect(sx-4,my-26,8,22);
+      // Brett: von der Seite gesehen ein schmales, hohes Rechteck (Schraegsicht), weiss mit
+      // rotem Rand; die dem Feld zugewandte Kante traegt das Zielquadrat.
+      const bOben=my-F.brettHalb-F.brettObenZ, bUnten=my+F.brettHalb-F.brettUntenZ;
+      const bL=links?bx-2:bx-5;
+      ctx.fillStyle="rgba(240,244,250,.96)";ctx.fillRect(bL,bOben,7,bUnten-bOben);
+      ctx.strokeStyle="#c0392b";ctx.lineWidth=1.5;ctx.strokeRect(bL+0.5,bOben+0.5,6,bUnten-bOben-1);
+      ctx.fillStyle="#c0392b";
+      ctx.fillRect(links?bL+5:bL,ry-14,2,14);
+      // Halterung Brett -> Ring.
+      ctx.strokeStyle="#9aa3ad";ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(bx+z*4,ry+1);ctx.lineTo(kx-z*F.ringRx,ry+1);ctx.stroke();
+      // Netz, hintere Faeden (zwischen hinterer Ringhaelfte und Netzboden).
+      bkNetzFaeden(kx,ry,netz,true);
+      // Hintere Ringhaelfte (oberer Ellipsenbogen = vom Betrachter weg).
+      ctx.strokeStyle="#e8662a";ctx.lineWidth=2.5;
+      ctx.beginPath();ctx.ellipse(kx,ry,F.ringRx,F.ringRy,0,Math.PI,Math.PI*2);ctx.stroke();
+    } else {
+      bkNetzFaeden(kx,ry,netz,false);
+      // Vordere Ringhaelfte, kraeftiger, mit hellem Glanz — liegt UEBER dem Ball.
+      ctx.strokeStyle="#ff7a33";ctx.lineWidth=3;
+      ctx.beginPath();ctx.ellipse(kx,ry,F.ringRx,F.ringRy,0,0,Math.PI);ctx.stroke();
+      ctx.strokeStyle="rgba(255,214,170,.7)";ctx.lineWidth=1;
+      ctx.beginPath();ctx.ellipse(kx,ry,F.ringRx,F.ringRy,0,0.35,1.2);ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // Netzbewegung nach einem Treffer: das Netz wird kurz laenger und schmaler ("Swish") —
+  // liest nur den Anzeige-Zustand bkNachlauf.
+  function bkNetzZustand(links){
+    const n=bkNachlauf; if(!n||n.art!=="netz"||n.links!==links)return 0;
+    const t=bkAnzeigeUhr-n.t0; if(t<0||t>0.55)return 0;
+    return Math.sin(Math.min(1,t/0.55)*Math.PI);
+  }
+  function bkNetzFaeden(kx,ry,schwung,hinten){
+    const F=BK_FIBA, tiefe=F.netzTiefe+schwung*7, unten=F.ringRx*0.55*(1-schwung*0.25);
+    ctx.strokeStyle=hinten?"rgba(225,230,238,.45)":"rgba(245,248,252,.85)";ctx.lineWidth=1;
+    const n=7;
+    for(let i=0;i<=n;i++){
+      const w=Math.PI*(i/n);                  // 0..PI = vordere Haelfte, PI..2PI = hintere
+      const a=hinten?w+Math.PI:w;
+      const ox=Math.cos(a)*F.ringRx, oy=Math.sin(a)*F.ringRy;
+      ctx.beginPath();ctx.moveTo(kx+ox,ry+oy);
+      ctx.lineTo(kx+Math.cos(a)*unten,ry+tiefe+Math.sin(a)*F.ringRy*0.5);ctx.stroke();
+    }
+    // Querfaden auf halber Tiefe und unterer Netzrand.
+    for(const anteil of [0.5,1]){
+      const rx=F.ringRx+(unten-F.ringRx)*anteil, yy=ry+tiefe*anteil;
+      ctx.beginPath();ctx.ellipse(kx,yy,rx,F.ringRy*(1-anteil*0.5),0,hinten?Math.PI:0,hinten?Math.PI*2:Math.PI);ctx.stroke();
+    }
+  }
+  // Wo der Ball gerade GEZEICHNET wird, solange bkNachlauf laeuft (Netz bzw. Abpraller).
+  // null = kein Nachlauf, normale Ballzeichnung. Reine Anzeige.
+  function bkNachlaufBall(){
+    const n=bkNachlauf; if(!n)return null;
+    // Abpraller: greift jemand den Ball schon waehrend des Nachlaufs, ist er vorbei (kein zweiter
+    // Ball). Beim Treffer (Netz) NICHT: der Einwurf-Ballbesitz folgt sofort und wuerde den
+    // Fall durchs Netz abschneiden.
+    if(n.art==="abpraller"&&fsLive&&fsLive.ball.traeger){ bkNachlauf=null; return null; }
+    const t=bkAnzeigeUhr-n.t0, F=BK_FIBA;
+    if(n.art==="netz"){
+      if(t>0.5){ bkNachlauf=null; return null; }
+      // 0..0,22 s durch Ring und Netz, danach zu Boden.
+      const z=t<0.22?F.ringZ-(t/0.22)*(F.netzTiefe+6):Math.max(6,F.ringZ-F.netzTiefe-6-(t-0.22)*260);
+      return {x:n.x+(n.links?1:-1)*Math.max(0,t-0.22)*30, y:n.y+Math.max(0,t-0.22)*14, z};
+    }
+    if(t>0.32){ bkNachlauf=null; return null; }
+    const f=fsLive&&fsLive.ball.frei, ziel=f?{x:f.x,y:f.y}:{x:n.x+(n.links?40:-40),y:n.y+20};
+    const p=t/0.32;
+    return {x:n.x+(ziel.x-n.x)*p, y:n.y+(ziel.y-n.y)*p,
+      z:F.ringZ+4+(12-F.ringZ-4)*p+Math.sin(p*Math.PI)*22};
+  }
+  // BASKETBALL-FELDLINIEN (FIBA, s. BK_FIBA). Reine Zeichnung.
+  function zeichneBasketballLinien(){
+    const F=BK_FIBA, gl=W*0.06, gr=W*0.94, oben=60, unten=H-60, my=H/2;
+    ctx.save();
+    // Zonen (Key) leicht in Teamfarbe eingefaerbt, damit sie auf jedem Belag lesbar bleiben.
+    for(const links of [true,false]){
+      const g=links?gl:gr;
+      ctx.fillStyle=links?"rgba(214,58,58,.16)":"rgba(58,120,214,.16)";
+      ctx.fillRect(links?g:g-F.zoneTiefe,my-F.zoneHalb,F.zoneTiefe,F.zoneHalb*2);
+    }
+    ctx.strokeStyle="rgba(255,255,255,.62)";ctx.lineWidth=2;
+    ctx.strokeRect(gl,oben,gr-gl,unten-oben);
+    ctx.beginPath();ctx.moveTo(W/2,oben);ctx.lineTo(W/2,unten);ctx.stroke();
+    ctx.beginPath();ctx.ellipse(W/2,my,F.kreisRx,F.kreisRy,0,0,Math.PI*2);ctx.stroke();
+    for(const links of [true,false]){
+      const g=links?gl:gr, z=links?1:-1, kx=korbXVon(links?1:0);
+      // Zone
+      ctx.strokeRect(links?g:g-F.zoneTiefe,my-F.zoneHalb,F.zoneTiefe,F.zoneHalb*2);
+      // Freiwurfkreis: Feldhaelfte durchgezogen, Zonenhaelfte gestrichelt (wie FIBA).
+      const fx=g+z*F.zoneTiefe;
+      ctx.beginPath();ctx.ellipse(fx,my,F.kreisRx,F.kreisRy,0,links?-Math.PI/2:Math.PI/2,links?Math.PI/2:Math.PI*1.5);ctx.stroke();
+      ctx.save();ctx.setLineDash([6,5]);
+      ctx.beginPath();ctx.ellipse(fx,my,F.kreisRx,F.kreisRy,0,links?Math.PI/2:-Math.PI/2,links?Math.PI*1.5:Math.PI/2);ctx.stroke();
+      ctx.restore();
+      // No-Charge-Halbkreis unter dem Korb.
+      ctx.beginPath();ctx.ellipse(kx,my,F.noChargeRx,F.noChargeRy,0,links?-Math.PI/2:Math.PI/2,links?Math.PI/2:Math.PI*1.5);ctx.stroke();
+      // DREIERLINIE: zwei Geraden in den Ecken + Ellipsenbogen (6,75 m), etwas kraeftiger als
+      // die uebrigen Linien — sie ist die Linie, an der die Wertung haengt.
+      ctx.save();ctx.strokeStyle="rgba(255,255,255,.88)";ctx.lineWidth=2.5;
+      const eckX=kx+z*F.eckeLaengeX, phi=Math.asin(F.eckeY/F.dreierRy);
+      ctx.beginPath();
+      ctx.moveTo(g,my-F.eckeY);ctx.lineTo(eckX,my-F.eckeY);
+      if(links)ctx.ellipse(kx,my,F.dreierRx,F.dreierRy,0,-phi,phi,false);
+      else ctx.ellipse(kx,my,F.dreierRx,F.dreierRy,0,Math.PI+phi,Math.PI-phi,true);
+      ctx.lineTo(g,my+F.eckeY);
+      ctx.stroke();ctx.restore();
+    }
+    ctx.restore();
+  }
+  // B1 -- SHOT-CLOCK-ZIFFER AM ANGRIFFSKORB (docs/design/broadcast-optik-feldspiel-27-09.md
+  // Abschnitt 4, Klasse A, Prio 1): eine kleine Ziffernbox an der Grundlinie neben dem
+  // Korbtraeger des ANGREIFENDEN Korbs -- "der Blick muss nicht nach oben" (Bauplan-
+  // Begruendung, echte Hallen-Shot-Clocks haengen genauso an der Korbanlage). Dieselbe Zahl
+  // wie in der Bug-Kontextzeile (basketballSchussuhrRest), nur ein zweiter Anzeigeort;
+  // gezeichnet als Teil von bodenFeldspiel() -- also VOR den Spielfiguren, wie der Korb
+  // selbst. Reine Zeichnung, kein rr()-Aufruf, keine Rueckschreibung in den Simzustand.
+  function zeichneShotClock(){
+    const rest=basketballSchussuhrRest();
+    if(rest==null||fsLive.amBall==null)return;
+    const seite=fsLive.amBall, linksSeite=seite===1;
+    // Seit 17.11. an der Korbanlage (wie in echten Hallen), nicht mehr frei an der Grundlinie:
+    // mit der PNG-Anlage auf der Mastspitze (Bild-x 34, y 8), sonst ueber dem gezeichneten Brett.
+    // Rahmen: schussuhr_rahmen.png (48x32, Ziffernmitte 24,16), Fable 17.11.
+    const kx=korbXVon(seite), sk=BK_KORB_SKALA;
+    const mitPng=bkDa(linksSeite?"korb_links_hinten":"korb_rechts_hinten");
+    const gx=mitPng?kx+(linksSeite?-34:34)*sk:(linksSeite?W*0.06:W*0.94)+(linksSeite?1:-1)*BK_FIBA.brettVonGrund,
+          gy=mitPng?H/2-(111-8)*sk-17:H/2-BK_FIBA.brettHalb-BK_FIBA.brettObenZ-14;
+    const txt=fmtSchussuhr(rest), knapp=rest<5;
+    ctx.save();
+    if(bkDa("schussuhr_rahmen")){
+      ctx.drawImage(bkBild.schussuhr_rahmen,gx-24,gy-16,48,32);
+      ctx.fillStyle=knapp?"#ff4a4a":"#ffe9a8";
+    } else {
+      ctx.fillStyle=knapp?"rgba(198,42,48,.9)":"rgba(17,24,35,.8)";
+      ctx.fillRect(gx-19,gy-11,38,22);
+      ctx.strokeStyle=knapp?"#fff":"rgba(255,255,255,.4)";ctx.lineWidth=1;
+      ctx.strokeRect(gx-19,gy-11,38,22);
+      ctx.fillStyle="#fff";
+    }
+    ctx.font="700 12px 'RaniraSeason',Georgia,'Times New Roman',serif";
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(txt,gx,gy+1);
+    ctx.restore();
+  }
+
+  function hudVerlaufTextBasketball(e){
+    const n=(u)=>u&&u.n?u.n:"?";
+    if(e.art==="treffer"){
+      if(e.freiwurf)return n(e.spieler)+" verwandelt den Freiwurf";
+      const zug=e.zug&&FB().spielzuege&&FB().spielzuege[e.zug];
+      const wie=e.punkte===3?" den Dreier":e.tier==="dunk"?" per Dunk":"";
+      return (zug?zug.label+": ":"")+n(e.spieler)+" trifft"+wie+(e.passgeber?" · Vorlage "+n(e.passgeber):"");
+    }
+    if(e.art==="foul")return n(e.verteidiger)+" foult "+n(e.spieler)+(e.undEins?" · und eins":e.anzahl?" · "+e.anzahl+" Freiwürfe":"");
+    if(e.art==="steal")return n(e.verteidiger)+" klaut "+n(e.spieler)+" den Ball";
+    if(e.art==="block")return n(e.verteidiger)+" blockt "+n(e.spieler);
+    if(e.art==="turnover")return n(e.spieler)+": Ballverlust";
+    return n(e.spieler)+" "+e.art;
+  }
 
   // ================== DIE FOLTERBANK: ZEHN GERAETE, DIE IMMER SCHLIMMER WERDEN ==================
   // Chris am 13.09., woertlich: „evtl müssen wir dafür assets suchen wo die instrumente immer
@@ -25394,28 +25531,6 @@
   // hoechstens ein bis zwei Bahnende-Treffer je Gefecht im Mittel -- diese Zahl wurde EMPIRISCH
   // auf dieses Ziel hin gesetzt, nicht freihaendig geraten.
   const FECHTEN_MENSUR_SKALA=100;
-
-  // S-F2 -- "DAS LETZTE BRETT ENTSCHEIDET" (Fable-Ideen Buehne-Duell 30.09.,
-  // docs/design/fable-ideen-buehne-duell-30-09.md Abschnitt 4 "S-F2", Paket 1 "Regie & Bild",
-  // Klasse A, nur Speed-Schach). Liefert die SPOILERFREIE obere Schranke dafuer, wie viele
-  // Punkte `u` in seinen NOCH NICHT enthuellten Durchgaengen hoechstens noch holen kann --
-  // woertlich dieselbe Formel wie der Erfolgszweig von setz() oben (`basis + SPITZENMOMENT*
-  // 0,35*buehneWagnisFaktor + PUBLIKUM*0,12`), nur fuer jeden verbleibenden Durchgang einzeln
-  // aufsummiert, OHNE je `u.runden[ri]` fuer ri>u.aktuell zu lesen -- die liegen zwar schon
-  // vollstaendig berechnet vor (s. "ALLE DURCHGAENGE SOFORT DURCHRECHNEN" in setz()), waeren
-  // hier aber ein Blick in die Zukunft (das Ergebnis selbst), nicht nur eine Abschaetzung
-  // seiner oberen Grenze. Liest ausschliesslich u.GRUNDLAGE/u.SPITZENMOMENT/u.PUBLIKUM/
-  // u.AUSDAUER (bereits beim Bauen gesetzte Sub-Skills) und art.rundenN -- kein rr(), kein
-  // neues Feld auf TEILNEHMER, nichts, was wert()/miss-alle-disziplinen.mjs lesen wuerde.
-  function buehneMaxRestPunkte(u,art){
-    let summe=0;
-    for(let ri=u.aktuell+1;ri<art.rundenN;ri++){
-      const ermued=1-Math.max(0,(60-u.AUSDAUER))*0.0035*(ri/Math.max(1,art.rundenN-1));
-      const basis=(20+u.GRUNDLAGE*0.7)*Math.max(0.4,ermued);
-      summe+=Math.max(0,Math.round(basis+u.SPITZENMOMENT*0.35*buehneWagnisFaktor(u)+u.PUBLIKUM*0.12));
-    }
-    return summe;
-  }
 
   // ================== PAKET 3 (01.10.2026): "FECHTEN-FORMAT" ==================
   // Fable-Ideen Buehne-Duell 30.09. (docs/design/fable-ideen-buehne-duell-30-09.md), Abschnitt
@@ -34936,6 +35051,824 @@
       }
     }
   }
+  // ================== BREAKING: EIGENE "CYPHER"-BUEHNE (Fable-Recherche 08.09.,
+  // docs/design/breaking-folter-survival-visuelle-identitaet-recherche-08-09.md, und Opus-
+  // Synthese docs/pm-briefings/opus-synthese-eiskunstlauf-breaking-08-09.md) ==================
+  // Dritte bespoke Buehne nach exakt demselben Muster wie zeichneHeben()/zeichneSchach():
+  // BUEHNE_ART.breaking.cypher schaltet zeichneBuehne() auf diese Funktion um. Uebersetzt
+  // die kanonische, bereits produktive React/SVG-Buehne
+  // (app/foundation/discipline-stage/arena/disciplines/breaking.tsx) 1:1 in Canvas-
+  // Primitiven: vier Druck-Ringe (GEBROCHEN/SCHMERZGRENZE/STONE FACE/MIND FORTRESS,
+  // breaking.tsx:62-67), ein pulsierender Survivor-Kern (breaking.tsx:123-139), neun
+  // deterministische Boden-Risse (breaking.tsx:111-121, derselbe Zickzack-Stil wie der
+  // gluehende Lava-Golem-Riss oben, :2302ff, nur ohne Feuerfarbe).
+  //
+  // EINZIGE bewusste Abweichung von breaking.tsx, ausdruecklich begruendet (Recherche
+  // Abschnitt 3.3.C): breaking.tsx zeichnet einen einzelnen gemischten Ring aus bis zu N
+  // Teams (offene Lobby, keine Teamtrennung noetig). Dieses Chassis ist ein festes
+  // 6-gegen-6-Duell zweier Seiten (art.jeSeite) -- ein gemischter Ring wuerde die
+  // Team-Zugehoerigkeit unkenntlich machen, die die bestehende Zwei-Reihen-Ansicht heute
+  // klar zeigt. Loesung: zwei Halbkreise statt zwei Reihen, Heim links (100-260 Grad),
+  // Gast rechts (-80-80 Grad), innerhalb der eigenen Haelfte nach Index verteilt (derselbe
+  // "13er-Schritt gegen Klumpen" wie breaking.tsx:52, auf sechs statt N Positionen
+  // heruntergerechnet). Radius bleibt exakt breaking.tsx's Formel (Naehe zum Zentrum
+  // proportional zum Punktestand) -- hier ueber die im Motor bereits vorhandene
+  // maxSumme-Normierung (:11654/:11615, dieselbe Zahl, die die Punktesaeule der anderen
+  // acht Buehnen-Disziplinen relativ zum Feld haelt) statt eines eigenen finalMax.
+  //
+  // REIN PRAESENTATIONAL, exakt wie zeichneHeben() (s. Kommentar dort): liest ausschliesslich
+  // bereits vorhandene Felder (u.summe/u.side/u.aktuell/u.runden/u.lunge/u.n/u.groesse/
+  // u.id, art.rundenN/art.erfolgWort/art.failWort), schreibt nichts Neues auf TEILNEHMER.
+  // disziplinProbe()/miss-alle-disziplinen.mjs rufen stepBuehne() weiterhin direkt mit
+  // festem 1/60 auf, lesen buehneAkt/buehneT nie fuer die Wertung und durchlaufen diese
+  // Zeichenfunktion nie -- Rangtreue bleibt unberuehrt.
+  // BODENSTAUB (Ziel 4, Opus-Plan 7.1/7.2, urspruenglich nur fuer Breaking beim Aufbaeumen
+  // [vizMove===2]) -- ein paar kleine, deterministisch aus u.id/buehneT berechnete Punkte am
+  // Fusspunkt, dieselbe "keine Partikel-Arrays, nur billige Sinusformen"-Idee wie
+  // zeichnePartikelEffekt() in zeichneSprite (s. dort). AUF MODULEBENE GEHOBEN (PR S2,
+  // Talentshow-Konzept 17.09. Abschnitt 5, Punkt 4: "zeichneBodenstaub aus zeichneBreaking()
+  // in eine gemeinsame Hilfsfunktion heben, damit keine Kopie entsteht") -- Showcase
+  // benutzt dieselbe Funktion fuer den Kraftakt-Stampfer UND die Akrobatik-Landung
+  // (s. zeichneActKraftakt/zeichneActAkrobatik weiter unten). War bis zu dieser PR eine
+  // lokale Closure INNERHALB zeichneBreaking(); Koerper/Aufrufstelle in zeichneBreaking()
+  // unveraendert, nur die Definition ist umgezogen -- bit-identisch fuer Breaking selbst.
+  function zeichneBodenstaub(fx,fy,id){
+    // PixelLab-Staubwolke (17.11., fx_bodenstaub, Schleife 0,6 s); Rueckfall: die fuenf Punkte unten.
+    if(zeichneFxBild("fx_bodenstaub",fx,fy,(buehneT/0.6+id*0.37)%1,null,1.25))return;
+    ctx.fillStyle="#cbb98a";
+    for(let i=0;i<5;i++){
+      const ph=buehneT*6+id*1.7+i*1.3;
+      const lauf=(ph%1);
+      const wx=fx+Math.cos(id+i)*10*lauf, wy=fy-4*lauf*(1-lauf)*4;
+      ctx.globalAlpha=0.5*(1-lauf);
+      ctx.beginPath(); ctx.arc(wx,wy,1.6,0,6.2832); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  }
+  function zeichneBreaking(art){
+    if(!TEILNEHMER.length)return;
+    const cx=W/2, cy=H*0.54, rOut=Math.min(W*0.46,H*0.44), rIn=rOut*0.14, KY=0.82;
+    // `paar` wird hier vorgezogen (frueher erst kurz vor Rang 1 berechnet), weil B3
+    // (Herzschlag statt Beat, s.u.) den Ertragenden schon fuer den Kern-Puls braucht, der
+    // VOR Rang 1 gezeichnet wird -- dieselbe reine, seiteneffektfreie Funktion, nur einmal
+    // statt zweimal aufgerufen.
+    const paar=cypherPaar();
+    // B3 (Herzschlag statt Beat, Broadcast-Optik-Recherche 27.09., Klasse A): der feste
+    // 100-BPM-Takt (BREAKING_BPM, ein Breakdance-Ueberbleibsel, s. CLAUDE.md) wird fuer den
+    // GAUNTLET durch den Herzschlag DES ERTRAGENDEN ersetzt -- 70 BPM bei vollen HP, 150 BPM
+    // kurz vor 0 (gauntletHerzschlagBpm(), dieselbe Formel wie in stepGauntletHp() fuer den
+    // Ton). Ausserhalb des Gauntlets (falls je ein anderes Cypher-Chassis existiert) bleibt
+    // BREAKING_BPM unveraendert bestehen. Reine Anzeige: liest nur bereits enthuellten HP-
+    // Stand (gauntletHpJetzt(), reveal-gegatet), schreibt nichts.
+    const bpmJetzt=(art.gauntlet&&paar&&paar.ertraeger)?gauntletHerzschlagBpm(paar.ertraeger):BREAKING_BPM;
+    // BRUCHGEFAHR (B3): unter 30% HP zieht sich die Vignette zusammen, das Publikum wird im
+    // Ton leiser (Stille vor dem Bruch) und die Schrift auf der Tafel des Ertragenden wird
+    // rot -- die Uebersetzung von "wird er aufgeben?" in ein Koerpersignal.
+    const bruchgefahr=!!(art.gauntlet&&paar&&paar.ertraeger
+      &&Math.max(0,gauntletHpJetzt(paar.ertraeger))/(paar.ertraeger.hpMax||GAUNTLET_HP_MAX)<0.3);
+
+    // A. Grundflaeche: vollflaechiger radialer Verlauf, 1:1 aus breaking.tsx's brkBg-Gradient
+    // (Canvas createRadialGradient statt SVG radialGradient) -- UEBER bodenBuehne()s eigenem
+    // Verlauf (schon dunkel-violett, :11625ff): radikalisiert die vorhandene Buehnenfarbe,
+    // statt eine neue gegen eine neutrale Flaeche durchzusetzen (Recherche Abschnitt 3.1).
+    const bg=ctx.createRadialGradient(cx,cy,0,cx,cy,rOut*1.5);
+    bg.addColorStop(0,"hsl(275 55% 22%)");
+    bg.addColorStop(0.55,"hsl(278 50% 13%)");
+    bg.addColorStop(1,"hsl(280 45% 7%)");
+    // KULISSE (Kulissen-Integration 07.11.): liegt der Kerker der PixelLab-Szene darunter, kommt der
+    // violette Verlauf nur durchscheinend darueber -- die Folter-Stimmung bleibt, der Ort wird sichtbar.
+    // Batch 12 (08.11., Kulissen-Audit Rang 6): 45 % -> 20 %. Bei 45 % lag ein Schleier ueber der
+    // Szene, Fackeln und Publikum waren nur Schemen; das Licht (Fackelglut, Lichtinsel auf dem Rund)
+    // steckt jetzt in der Kulisse selbst (scripts/baue-kulisse-buehnen.py, breaking_licht()).
+    if(kulisseSichtbar())ctx.globalAlpha=0.2;
+    ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+    ctx.globalAlpha=1;
+
+    // B. Vier Druck-Ringe, exakt breaking.tsx:62-67s vier Zonen und Radien.
+    const zonen=[[1.0,"GEBROCHEN"],[0.72,"SCHMERZGRENZE"],[0.46,"STONE FACE"],[0.22,"MIND FORTRESS"]];
+    for(const [f,label] of zonen){
+      const rr=rIn+(rOut-rIn)*f;
+      ctx.setLineDash([4,8]); ctx.strokeStyle="rgba(214,150,255,.16)"; ctx.lineWidth=1.2;
+      ctx.beginPath(); ctx.ellipse(cx,cy,rr,rr*KY,0,0,6.2832); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.textAlign="center"; ctx.font="800 8px 'RaniraSeason',Georgia,'Times New Roman',serif";
+      ctx.fillStyle="rgba(214,170,255,.5)";
+      ctx.fillText(label,cx,cy-rr*KY-3);
+    }
+
+    // Boden-Risse -- neun deterministische Zickzack-Pfade vom Kern nach aussen (fester
+    // Index statt Math.random(), dieselbe Idee wie breaking.tsx:111-121), damit die Buehne
+    // bei jedem Redraw identisch aussieht.
+    ctx.strokeStyle="rgba(0,0,0,.35)"; ctx.lineWidth=1.4;
+    for(let i=0;i<9;i++){
+      const a=(i/9)*Math.PI*2+0.4;
+      const r1=rIn+6, r2=rOut*(0.6+((i*37)%40)/100);
+      const mx=cx+Math.cos(a)*(r1+r2)*0.5+(((i*53)%20)-10);
+      const my=cy+Math.sin(a)*(r1+r2)*0.5*KY;
+      ctx.beginPath();
+      ctx.moveTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1*KY);
+      ctx.quadraticCurveTo(mx,my,cx+Math.cos(a)*r2,cy+Math.sin(a)*r2*KY);
+      ctx.stroke();
+    }
+
+    // Survivor-Kern (Zentrum) -- pulsierend ueber buehneT (bereits vorhandene Motor-Zeit,
+    // kein neuer Zustand, dieselbe Idee wie zeichneHeben()s buehneAkt-getriebene Animation).
+    // AUF EINE 4-SCHLAG-PHRASE GERASTERT (Ziel 4, Plan 7.4), seit B3 (27.09.) im Gauntlet
+    // nach `bpmJetzt` statt der festen BREAKING_BPM -- derselbe Takt, den die Druckachse
+    // (`takt` unten) und der Geraet-Schwung des Peinigers referenzieren.
+    const PULS_PERIODE=60/bpmJetzt*4;
+    const puls=0.5+0.5*Math.sin(buehneT*2*Math.PI/PULS_PERIODE);
+    const glow=ctx.createRadialGradient(cx,cy,0,cx,cy,rIn*2.4);
+    glow.addColorStop(0,"rgba(214,150,255,"+(0.5*puls).toFixed(3)+")");
+    glow.addColorStop(1,"rgba(214,150,255,0)");
+    ctx.fillStyle=glow;
+    ctx.beginPath(); ctx.ellipse(cx,cy,rIn*2.4,rIn*2.4*KY,0,0,6.2832); ctx.fill();
+    ctx.setLineDash([6,5]); ctx.lineWidth=1.6; ctx.strokeStyle="#f2d75a";
+    ctx.globalAlpha=0.5+0.5*puls;
+    ctx.beginPath(); ctx.ellipse(cx,cy,rIn,rIn*KY,0,0,6.2832); ctx.stroke();
+    ctx.globalAlpha=1; ctx.setLineDash([]);
+    ctx.font="900 9px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#f2d75a"; ctx.textAlign="center";
+    ctx.fillText("SURVIVOR · UNBROKEN",cx,cy-rIn*KY-8);
+
+    // Feld-Wasserzeichen, wie breaking.tsx:142-146.
+    ctx.textAlign="left"; ctx.font="800 15px 'RaniraSeason',Georgia,'Times New Roman',serif";
+    ctx.fillStyle="rgba(214,170,255,.55)"; ctx.fillText("BREAKING",16,24);
+
+    // FLECKEN UM DEN FOLTERPLATZ (13.09.). Sieben deterministisch aus dem Index berechnete,
+    // sehr dunkle Rotflecken rund um die Mitte -- derselbe Determinismus-Grundsatz wie bei den
+    // Boden-Rissen oben (fester Index statt Math.random(), kein Geflacker). Das ist der
+    // billigste mögliche Hinweis darauf, WAS hier in der Mitte passiert, und er kostet sieben
+    // Ellipsen.
+    ctx.fillStyle="rgba(96,10,16,.30)";
+    for(let i=0;i<7;i++){
+      const a=i*2.39996, rr=rIn*1.2+((i*61)%40)/40*rIn*2.2;
+      ctx.beginPath();
+      ctx.ellipse(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr*KY,5+((i*29)%7),3+((i*17)%4),a,0,6.2832);
+      ctx.fill();
+    }
+
+    // DER PFAHL IN DER MITTE (Nur-PixelLab-Audit 17.11., 0 Gen.): der bezahlte PixelLab-Bindepfahl
+    // `breaking_pfahl` steht auf dem Folterplatz, der Fuss auf derselben Bodenlinie wie die Fuesse
+    // eines Duellanten in der Mitte (o.y+19). Er wird VOR beiden Raengen gezeichnet: tritt der
+    // Ertragende in die Mitte, steht er vor dem Pfahl, statt von ihm verdeckt zu werden. Reine
+    // Kulisse, kein Zustand. Fehlt das Bild, bleibt die Mitte wie bisher leer.
+    if(aDa("breaking_pfahl")){
+      ctx.save(); ctx.imageSmoothingEnabled=false;
+      ctx.drawImage(aBild.breaking_pfahl,Math.round(cx-14),Math.round(cy+21-64),28,64);
+      ctx.restore();
+    }
+
+    // ================== C. ZWEI RÄNGE STATT ZWÖLF GLEICHER (13.09.) ==================
+    // Chris' Befund an der alten Fassung, woertlich: „so ist das weird wenn alle im kreis
+    // stehen in der mitte kurz rein ploppen und dann punkte raus kommen. Du verstehst was ich
+    // meine? speed schach takeshi spurt usw sind wirklich gut und unique und man erkennt sie
+    // sofort - hier wird es schwer bei breaking es hervorzuheben."
+    //
+    // Der Befund ist richtig, und er lag NICHT an der Mechanik: stepCypher() markiert laengst
+    // genau einen Aktiven. Er lag daran, dass dieser eine im Bild nichts hatte, was ihn von den
+    // elf anderen unterschied ausser einem etwas kleineren Radius -- und dass ihm niemand
+    // GEGENUEBERSTAND. Zwoelf gleich grosse, gleich helle, gleich beschriftete Figuren sind
+    // zwoelf Unbeteiligte; ein Zweikampf braucht zwei Beteiligte und zehn Zuschauer.
+    //
+    // Diese Fassung zeichnet deshalb in zwei Raengen:
+    //   RANG 1 (zehn): klein (0,72), unbeschriftet, am aeusseren Ring, anschliessend von einer
+    //           Vignette zusaetzlich abgedunkelt -- Publikum, kein Mitspieler.
+    //   RANG 2 (zwei): das Paar aus cypherPaar(), in voller Groesse und Helligkeit, NACH der
+    //           Vignette gezeichnet (also unabgedunkelt), mit Namensschild, Rolle, Haltung,
+    //           Folterwerkzeug und einer Druckachse zwischen beiden.
+    // Die Vignette ist bewusst das Mittel der Wahl statt globalAlpha auf den Sprites:
+    // zeichneSprite() setzt fuer Effekt-/Partikelfiguren (EFFEKT_ARTEN) intern selbst
+    // globalAlpha und stellt es auf 1 zurueck -- ein von aussen gesetztes Alpha ueberlebt das
+    // nicht zuverlaessig. Eine Flaeche darueber schon.
+    // (`paar` steht bereits oben, vor dem Survivor-Kern-Puls, s. B3-Kommentar dort.)
+    const maxSumme=Math.max(1,...TEILNEHMER.map(u=>u.summe));
+    // Fuehrer = Survivor: kleinster Radius, also die hoechste Summe -- derselbe Rang-1-
+    // Begriff wie breaking.tsx:158 (t.rank===1).
+    let fuehrer=TEILNEHMER[0];
+    for(const u of TEILNEHMER)if(u.summe>fuehrer.summe)fuehrer=u;
+    const grad=Math.PI/180;
+    const hemis=[[0,100*grad,260*grad],[1,-80*grad,80*grad]];
+    // POSITIONEN einmal fuer alle zwoelf bestimmen, damit beide Raenge und die Druckachse
+    // dieselben Koordinaten benutzen statt sie zweimal auszurechnen.
+    // POSITION AUS stepCypher() (Ziel 4, Plan 7.1): u.vizA/u.vizR statt Score-Radius und
+    // Index-Permutation -- der Radius ist Choreografie (rOut im Ring, ~0 in der Mitte), nicht
+    // mehr der Score. Fallback nur fuer den allerersten Redraw VOR dem ersten
+    // stepBuehne()-Aufruf (reset() zeichnet einmal vor dem ersten step).
+    const orte=new Map();
+    for(const [side,startA,endA] of hemis){
+      const g=TEILNEHMER.filter(u=>u.side===side);
+      const n=Math.max(1,g.length);
+      g.forEach((u,i)=>{
+        const perm=(i*13)%n;
+        const frac=n>1?perm/(n-1):0.5;
+        const a=u.vizA!=null?u.vizA:startA+(endA-startA)*frac;
+        const radius=u.vizR!=null?u.vizR:rOut-(u.summe/maxSumme)*(rOut-rIn);
+        orte.set(u,{a,radius,x:cx+Math.cos(a)*radius,y:cy+Math.sin(a)*radius*KY});
+      });
+    }
+    const farbeVon=(u)=>u.side===0?css("--home"):css("--away");
+
+    // ---------- RANG 1: die zehn Zuschauer am Ring ----------
+    // TEAM-FEIER (Konzept team-publikum-feiermomente 3.2): die Zuschauer der Seite, deren
+    // Gegner gerade gebrochen ist, huepfen (teamFeierHaltung().dy, in Bildschirm-Pixeln vor der
+    // 0,72-Skalierung); die Gegenseite sackt kurz ein (h.sackt steckt schon in h.dy). Ohne
+    // laufende Feier ist h.dy===0 und h.pose===false -- dann wird Zeichen fuer Zeichen derselbe
+    // Aufruf mit demselben echten `u` gemacht wie vorher. Die Pose geht nur ueber den
+    // Stellvertreter (teamFeierSpriteArg), nie ueber ein Feld an `u`. Die hier huepfenden
+    // Figuren bleiben bewusst UNTER der Vignette (der Ring tritt zurueck, die Mitte bleibt vorn).
+    teamFeierFarbenLesen();
+    for(const u of TEILNEHMER){
+      if(istDuellant(u,paar))continue;
+      const o=orte.get(u); if(!o)continue;
+      const fussY=o.y+19;
+      const h=teamFeierHaltung(u);
+      ctx.fillStyle=farbeVon(u); ctx.globalAlpha=0.16;
+      ctx.beginPath(); ctx.ellipse(o.x,fussY,11,4,0,0,6.2832); ctx.fill();
+      ctx.globalAlpha=1;
+      ctx.save();
+      ctx.translate(o.x,fussY+h.dy); ctx.scale(0.72,0.72); ctx.translate(-o.x,-fussY);
+      zeichneSprite(ctx,(h.pose&&TEAM_FEIER_JUBEL_BILD!=null)?teamFeierSpriteArg(u,h,true):u,o.x,o.y);
+      ctx.restore();
+      // Die Krone gehoert dem Punktbesten, auch wenn der gerade nur zusieht. Ohne diesen Zweig
+      // verschwaende sie in jedem Frame, in dem der Fuehrende nicht zufaellig im Paar steht --
+      // und das ist der Normalfall (zwei von zwoelf).
+      if(u===fuehrer){
+        ctx.font="13px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="alphabetic";
+        ctx.fillText("👑",o.x,o.y-28+h.dy);
+      }
+    }
+
+    // ---------- DIE VIGNETTE: der Ring tritt zurueck, die Mitte tritt vor ----------
+    // Ein einziger radialer Verlauf ueber die ganze Flaeche, in der Mitte durchsichtig, zum
+    // Rand hin fast schwarz. Er dunkelt die zehn Zuschauer UND alles andere am Rand ab; die
+    // beiden Duellanten werden danach gezeichnet und bleiben deshalb voll hell. Das ist der
+    // gesamte "Fokus"-Mechanismus dieser Buehne -- ein Fill, kein Zustand.
+    //
+    // BRUCHGEFAHR (B3, Broadcast-Optik-Recherche 27.09.): unter 30% HP zieht sich die
+    // Vignette sichtbar zusammen und faerbt sich rot -- die Uebersetzung von "wird er
+    // aufgeben?" in ein Koerpersignal, im selben Herzschlag-Takt wie der Survivor-Kern
+    // (`puls`, s.o.).
+    const vigInnenSkala=bruchgefahr?(0.30-0.09*(0.5+0.5*puls)):0.30;
+    const vig=ctx.createRadialGradient(cx,cy,rOut*vigInnenSkala,cx,cy,rOut*1.25);
+    if(bruchgefahr){
+      vig.addColorStop(0,"rgba(60,4,4,0)");
+      vig.addColorStop(0.55,"rgba(56,4,6,.52)");
+      vig.addColorStop(1,"rgba(20,2,4,.86)");
+    } else {
+      vig.addColorStop(0,"rgba(6,3,10,0)");
+      vig.addColorStop(0.55,"rgba(6,3,10,.42)");
+      vig.addColorStop(1,"rgba(6,3,10,.78)");
+    }
+    ctx.fillStyle=vig; ctx.fillRect(0,0,W,H);
+    if(bruchgefahr){
+      ctx.font="900 11px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.textAlign="center"; ctx.textBaseline="alphabetic";
+      ctx.globalAlpha=0.55+0.45*puls; ctx.fillStyle="#ff3b3b";
+      ctx.fillText("BRUCHGEFAHR",cx,H*0.78);
+      ctx.globalAlpha=1;
+    }
+
+    // ---------- DIE FOLTERBANK: zehn Geraete, eskalierend ----------
+    // Chris: „dass da so ein tisch ist mit 10 folterinstrumenten und die charaktere nutzen die
+    // dann sogar und gehen zum tisch nehmen sie auf step by step und sie werden immer
+    // schlimmer". Der Tisch steht im VORDERGRUND (nach der Vignette gezeichnet, also nicht
+    // abgedunkelt) am unteren Rand -- dort, wo bei dieser Buehne ohnehin nichts steht.
+    // Stufe = Durchgang des gerade Ertragenden (s. folterStufe oben). Die Leiter ist immer
+    // vollstaendig zu sehen: was schon dran war, ist ausgegraut; was noch kommt, steht dunkel
+    // bereit. Genau das macht „es wird immer schlimmer" ueberhaupt sichtbar.
+    //
+    // B4.1 (Broadcast-Optik-Recherche 27.09., Klasse A): `gauntletZugImBout()` statt
+    // `paar.ertraeger.aktuell` -- die Stufe gehoert zum LAUFENDEN KAMPF, s. Kommentar dort.
+    // Bei art.rundenN=8 erreicht ein Kampf, der laenger als acht eigene Zuege dauert, damit
+    // wieder den Hammer (statt schon beim ersten Anschlag des naechsten Kampfes dort zu
+    // kleben) -- exakt dieselbe Skalierung wie zuvor, nur pro Kampf statt pro Karriere.
+    // B1/B5 (Fable 30.09., Paket 3): die ANZEIGE liest jetzt dieselbe Stufe, die der Zug
+    // tatsaechlich BENUTZT hat (`r.stufe`, von baueGauntlet() je Runde mitgefuehrt, s.
+    // Kommentar dort) -- vorher rechnete die Anzeige `folterStufe(gauntletZugImBout(...))`
+    // unabhaengig neu und haette eine B5-Provokation (die das Geraet einen Zug frueher
+    // wechseln laesst) nicht gezeigt. Vor der allerersten Enthuellung (noch keine Runde
+    // gezogen) faellt die Anzeige auf die alte Herleitung zurueck, exakt wie zuvor.
+    const ertragerZugFolter=paar&&paar.ertraeger?gauntletZugJetzt(paar.ertraeger):null;
+    const stufe=ertragerZugFolter&&ertragerZugFolter.stufe!=null?ertragerZugFolter.stufe
+      :(paar&&paar.ertraeger?folterStufe(gauntletZugImBout(paar.ertraeger,paar.ertraeger.aktuell),art.rundenN):0);
+    const geraet=FOLTER_GERAETE[stufe];
+    const folterFarbe=FOLTER_FAMILIE_FARBE[geraet.familie]||"#f2d75a";
+    const geraetProvoziert=!!(ertragerZugFolter&&ertragerZugFolter.provoziert);
+    const tischB=Math.min(W*0.84,920), tischX=cx-tischB/2, tischY=H-24;
+    const fachB=tischB/FOLTER_GERAETE.length;
+    ctx.fillStyle="#2c2129"; ctx.fillRect(tischX,tischY,tischB,9);
+    ctx.fillStyle="#4a3a45"; ctx.fillRect(tischX,tischY,tischB,2);
+    ctx.fillStyle="#1a1319";
+    ctx.fillRect(tischX+10,tischY+9,8,10); ctx.fillRect(tischX+tischB-18,tischY+9,8,10);
+    for(let i=0;i<FOLTER_GERAETE.length;i++){
+      const fx=tischX+fachB*(i+0.5), fy=tischY-11;
+      if(i===stufe){
+        // In Benutzung: leerer Platz, golden markiert -- das Geraet ist gerade in der Faust
+        // des Peinigers (unten gezeichnet), nicht auf dem Tisch.
+        ctx.setLineDash([3,3]); ctx.strokeStyle="rgba(242,215,90,.9)"; ctx.lineWidth=1.3;
+        ctx.strokeRect(fx-fachB*0.36,fy-12,fachB*0.72,24); ctx.setLineDash([]);
+        // B4.2: die aktive Stufe traegt ihre Qual-Zahl GROSS (Doku B4.2), im Tisch selbst
+        // (goldene Schrift auf dem dunklen Holz), statt sie mit den uebrigen neun kleinen
+        // Zahlen zu verwechseln.
+        ctx.font="800 7px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#f2d75a";
+        ctx.textAlign="center"; ctx.textBaseline="middle";
+        ctx.fillText(qualAnzeige(QUAL_ZAHLEN[i]),fx,tischY+4.5);
+        continue;
+      }
+      ctx.save();
+      // Schon benutzt: ausgegraut und schwach. Kommt noch: fast voll sichtbar -- WEIL der Blick
+      // nach rechts auf das gehen soll, was noch bevorsteht.
+      // PERFORMANCE (Review 16.11.): das Ausgrauen lief als `ctx.filter="grayscale(1)"` je Bild und
+      // Geraet (Breaking 13,9 -> 48 Bilder/s ohne Filter, Software-Rendering). Jetzt wird jedes
+      // benutzte Geraet EINMAL entsaettigt vorgerendert (folterGeraetGrau) und je Bild nur noch als
+      // Bild gezeichnet. Gleiche Alpha-Staffel, gleiche Lage, gleiches Aussehen.
+      ctx.translate(fx-fachB*0.32,fy); ctx.scale(0.95,0.95);
+      if(i<stufe){
+        const gg=folterGeraetGrau(i);
+        ctx.drawImage(gg.cv,-gg.ox,-gg.oy,gg.cv.width/gg.s,gg.cv.height/gg.s);
+      } else {
+        ctx.globalAlpha=0.82;
+        FOLTER_GERAETE[i].zeichne(ctx);
+      }
+      ctx.restore();
+      // B4.2 (Broadcast-Optik-Recherche 27.09., Klasse A): QUAL-ZAHL je Geraet, klein, im
+      // Tischbrett selbst -- "die Leiter wird damit zur Zahl, die man vorher sieht" (Doku).
+      // Ausdruecklich KEINE Schadenszahl/kein "+X%" (Doku-Wortlaut), rein die aufsteigende
+      // Reihe aus QUAL_ZAHLEN, in derselben Grau-/Hell-Staffelung wie das Geraet daneben.
+      ctx.save();
+      ctx.globalAlpha=i<stufe?0.22:0.55;
+      ctx.font="600 6px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#c7ccd6";
+      ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillText(qualAnzeige(QUAL_ZAHLEN[i]),fx,tischY+4.5);
+      ctx.restore();
+    }
+    ctx.textAlign="center"; ctx.textBaseline="alphabetic";
+    // B1 (Paket 3): der Geraetename traegt jetzt die FAMILIENFARBE statt des einheitlichen
+    // Golds (ZERMUERBUNG blau, HIEB orange, WUCHT rot, s. FOLTER_FAMILIE_FARBE oben) -- "man
+    // soll sehen, welcher Kanal hier gerade geprueft wird", ohne eine Zahl lesen zu muessen.
+    ctx.font="800 10px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle=folterFarbe;
+    ctx.fillText(geraet.name+"  ·  STUFE "+(stufe+1)+"/"+FOLTER_GERAETE.length+"  ·  QUAL "+qualAnzeige(QUAL_ZAHLEN[stufe]),cx,tischY-30);
+    ctx.font="700 9px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="rgba(214,170,255,.6)";
+    ctx.textAlign="left"; ctx.fillText("FOLTERBANK",tischX,tischY-30);
+    // B5 (Paket 3): "gib mir die Saege" -- sichtbarer Hinweis, dass der Ertragende selbst zu
+    // diesem haerteren Geraet provoziert hat (hohes WAGNIS), statt dass die Leiter von allein
+    // dorthin gelangt waere.
+    if(geraetProvoziert){
+      ctx.font="800 8px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#ff9a4a";
+      ctx.textAlign="right"; ctx.fillText("PROVOZIERT",tischX+tischB,tischY-30);
+    }
+
+    // ---------- RANG 2: die beiden, um die es gerade geht ----------
+    const ertraeger=paar?paar.ertraeger:null, peiniger=paar?paar.peiniger:null;
+
+    // DRUCKACHSE: drei Winkel, die vom Peiniger auf den Ertragenden zeigen, im Takt
+    // pulsierend. Sie beantwortet die Frage, die das alte Bild offen liess -- WER setzt hier
+    // gerade WEM zu.
+    if(ertraeger&&peiniger&&ertraeger.vizPhase!=="ring"){
+      const a=orte.get(peiniger), b=orte.get(ertraeger);
+      if(a&&b){
+        const dx=b.x-a.x, dy=b.y-a.y, len=Math.hypot(dx,dy)||1;
+        const ux=dx/len, uy=dy/len, nx=-uy, ny=ux;
+        const takt=0.45+0.55*Math.abs(Math.sin(buehneT*Math.PI*bpmJetzt/60));
+        ctx.strokeStyle="#ff5a4a"; ctx.lineWidth=1.6; ctx.lineCap="round";
+        ctx.globalAlpha=0.30*takt;
+        ctx.beginPath(); ctx.moveTo(a.x+ux*22,a.y+uy*22); ctx.lineTo(b.x-ux*20,b.y-uy*20); ctx.stroke();
+        ctx.globalAlpha=0.75*takt;
+        for(let k=0;k<3;k++){
+          const t=0.42+k*0.16, px=a.x+dx*t, py=a.y+dy*t;
+          ctx.beginPath();
+          ctx.moveTo(px-ux*5+nx*5,py-uy*5+ny*5);
+          ctx.lineTo(px+ux*4,py+uy*4);
+          ctx.lineTo(px-ux*5-nx*5,py-uy*5-ny*5);
+          ctx.stroke();
+        }
+        ctx.globalAlpha=1; ctx.lineCap="butt";
+      }
+    }
+
+    // Ein Duellant, vollstaendig gezeichnet: Schatten, Haltung, Sprite, Ausgangsring,
+    // Namensschild. `rolle` ist "ertraegt" oder "peinigt" -- die einzige Unterscheidung, aus
+    // der alles Weitere folgt.
+    const zeichneDuellant=(u,rolle)=>{
+      const o=orte.get(u); if(!o)return;
+      const x=o.x, y=o.y, radius=o.radius;
+      const fussY=y+19; // derselbe Bodenpunkt, an dem der Schatten schon immer sass
+      const c=farbeVon(u);
+      const phase=u.vizPhase||"ring";
+      // Schatten-Streckung (Plan 7.2): je naeher am Zentrum, desto mehr Bewegungs-"Zug".
+      const naeheZumKern=phase==="ring"?0:Math.max(0,1-radius/rOut);
+      const streckX=16*(1+naeheZumKern*0.7), streckY=6*(1-naeheZumKern*0.3);
+      ctx.save();
+      ctx.translate(x,fussY);
+      ctx.fillStyle=c; ctx.globalAlpha=0.24;
+      ctx.beginPath(); ctx.ellipse(0,0,streckX,streckY,0,0,6.2832); ctx.fill();
+      ctx.globalAlpha=1;
+      ctx.restore();
+
+      // Standlicht: ein Kegel unter dem Duellanten, damit die zwei auch dann aus dem Feld
+      // herausstechen, wenn gerade niemand in der Mitte steht. Der Ertragende bekommt das
+      // hellere -- er steht im Scheinwerfer, das ist die ganze Idee des SURVIVOR-Kerns.
+      const hell=rolle==="ertraegt";
+      const lichtG=ctx.createRadialGradient(x,y+4,0,x,y+4,hell?46:34);
+      lichtG.addColorStop(0,hell?"rgba(255,232,150,.34)":"rgba(255,90,74,.18)");
+      lichtG.addColorStop(0.6,hell?"rgba(242,215,90,.14)":"rgba(255,90,74,.07)");
+      lichtG.addColorStop(1,"rgba(0,0,0,0)");
+      ctx.fillStyle=lichtG;
+      ctx.beginPath(); ctx.ellipse(x,y+4,hell?46:34,hell?34:22,0,0,6.2832); ctx.fill();
+
+      // D. HALTUNGEN. Ausschliesslich Canvas-Transformationen um den Bodenpunkt (fussY),
+      // keine neuen Sprite-Blaetter, keine Aenderung an zeichneSprite()/u.down/u.lunge.
+      //
+      // 13.09.: die vier Breakdance-Posen (Toprock/Footwork/Windmill/Freeze) sind ERSETZT.
+      // Die alte vizMove===2-Pose liess die Figur mit ctx.rotate(buehneT*9+u.id) um den
+      // Fusspunkt KREISEN -- ein Windmill, und damit die eine Zeile, die das ganze Bild
+      // „wie breakdance" aussehen liess. Ersetzt durch vier Reaktionen auf Schmerz.
+      ctx.save();
+      if(rolle==="ertraegt"){
+        if(phase==="throwdown"){
+          if(u.vizMove===0){
+            // Standhalten: aufrecht, aber im Zittern -- hochfrequent, winzige Amplitude.
+            ctx.translate(Math.sin(buehneT*46+u.id)*1.3,0);
+          } else if(u.vizMove===1){
+            // Zusammenkruemmen: in sich zusammensacken, um den Bodenpunkt gestaucht.
+            ctx.translate(x,fussY); ctx.scale(1.04,0.80); ctx.translate(-x,-fussY);
+          } else if(u.vizMove===2){
+            // Aufbaeumen: der Oberkoerper reisst nach hinten, die Fuesse bleiben stehen --
+            // eine begrenzte Kippung um den Fusspunkt, KEINE volle Rotation.
+            ctx.translate(x,fussY);
+            ctx.rotate(-0.34*Math.abs(Math.sin(buehneT*10+u.id)));
+            ctx.translate(-x,-fussY);
+            zeichneBodenstaub(x,fussY,u.id);
+          } else {
+            // Steingesicht: vollkommen reglos. Absichtlich KEINE Transformation -- in einem
+            // Bild, in dem alles andere wackelt, ist Stillstand die auffaelligste Haltung.
+          }
+        } else if(phase==="freeze"){
+          // Ausgang „haelt stand": aufgerichtet, Kinn hoch.
+          ctx.translate(x,fussY); ctx.rotate(-0.10); ctx.translate(-x,-fussY);
+        } else if(phase==="rueckzug"){
+          // Ausgang „bricht ein": sackt weg und taumelt aus der Mitte.
+          ctx.translate(x,fussY); ctx.scale(1,0.78); ctx.rotate(0.26); ctx.translate(-x,-fussY);
+          ctx.translate(Math.sin(u.vizPhaseT*40+u.id)*2.5,0);
+        }
+      } else {
+        // Der Peiniger lehnt sich in den Schlag hinein, waehrend sein Gegenueber aushaelt.
+        const zusetzen=ertraeger&&ertraeger.vizPhase==="throwdown";
+        const neig=(u.side===0?1:-1)*(zusetzen?0.16:0.06);
+        ctx.translate(x,fussY); ctx.rotate(neig); ctx.translate(-x,-fussY);
+      }
+      zeichneSprite(ctx,u,x,y);
+      ctx.restore();
+
+      // DAS GERAET IN DER FAUST (nur der Peiniger). Dieselbe zeichne()-Funktion wie auf dem
+      // Tisch, nur in ein anderes Frame gestellt: Ursprung = Hand, +x zeigt zum Gegenueber
+      // (Spiegelung ueber das Vorzeichen der x-Skalierung), Drehung = Ausholen im Takt.
+      if(rolle==="peinigt"){
+        const dir=u.side===0?1:-1;
+        const zusetzen=ertraeger&&ertraeger.vizPhase==="throwdown";
+        const schwung=zusetzen
+          ? -0.95+1.75*Math.abs(Math.sin(buehneT*Math.PI*bpmJetzt/60))
+          : -0.60;
+        ctx.save();
+        ctx.translate(x+dir*11,y+2);
+        ctx.scale(dir*1.05,1.05);
+        ctx.rotate(schwung);
+        geraet.zeichne(ctx);
+        ctx.restore();
+      }
+
+      // Erfolg/Fehlschlag-Ringe, aus u.vizPhase (stepCypher) gelesen -- exakt, weil vizPhase
+      // die Zustandsmaschine ist, die diese Ausgaenge ueberhaupt erst erzeugt
+      // (u.runden[u.aktuell].ereignis gegen art.erfolgWort/art.failWort, s. dort).
+      if(phase==="freeze"){
+        // N-Fix (PR 0.4 #3): Divisor an FREEZE_T (0,15s, s. stepCypher) angeglichen.
+        const p=Math.max(0,1-u.vizPhaseT/FREEZE_T);
+        ctx.globalAlpha=0.75*p; ctx.strokeStyle="#f2d75a"; ctx.lineWidth=3;
+        ctx.beginPath(); ctx.arc(x,y,8+14*p,0,6.2832); ctx.stroke();
+        ctx.globalAlpha=1;
+      } else if(phase==="rueckzug"){
+        // Riss-Flash an der Mitte gebunden (Plan 7.2) -- (x,y) IST bereits die Mitte, weil
+        // radius hier noch nahe 0 liegt. N-Fix (PR 0.4 #3): Divisor an RUECKZUG_T angeglichen.
+        const p=Math.max(0,1-u.vizPhaseT/RUECKZUG_T);
+        ctx.globalAlpha=0.85*p; ctx.strokeStyle="#ff3b3b"; ctx.lineWidth=2; ctx.lineCap="round";
+        ctx.beginPath();
+        const segs=4;
+        for(let s=0;s<=segs;s++){
+          const py=y-14+28*(s/segs);
+          const zick=Math.sin(u.id*4.1+s*2.3)*7;
+          if(s===0)ctx.moveTo(x+zick,py); else ctx.lineTo(x+zick,py);
+        }
+        ctx.stroke(); ctx.globalAlpha=1; ctx.lineCap="butt";
+      }
+
+      // BESCHRIFTUNG BEWUSST KNAPP: Rolle und Name, mehr nicht. Punktzahl und Durchgang stehen
+      // schon auf der Seitentafel (unten) -- eine dritte Zeile unter dem Sprite hatte im ersten
+      // Anlauf nur dafuer gesorgt, dass sich die Schilder der beiden Duellanten ueberlappten.
+      ctx.textAlign="center"; ctx.textBaseline="middle";
+      const schrift=(txt,dy,farbe,groesse,fett)=>{
+        ctx.font=(fett?"700 ":"400 ")+groesse+"px 'RaniraSeason',Georgia,'Times New Roman',serif";
+        ctx.lineWidth=3.5; ctx.strokeStyle="rgba(8,10,14,.92)"; ctx.lineJoin="round";
+        ctx.strokeText(txt,x,y+dy); ctx.fillStyle=farbe; ctx.fillText(txt,x,y+dy);
+      };
+      schrift(rolle==="ertraegt"?"ERTRÄGT":"PEINIGT",36,rolle==="ertraegt"?"#f2d75a":"#ff7a66",9,true);
+      schrift(u.n.length>13?u.n.slice(0,12)+"…":u.n,48,c,10,true);
+
+      // E. Survivor-Krone (aus derselben Vorlage wie breaking.tsx:177-181): der aktuelle
+      // Rang-1-Teilnehmer bekommt dasselbe 👑-Textzeichen ueber dem Sprite, kein neues Asset.
+      // Unveraendert score-basiert (u.summe), unabhaengig von der Ringposition.
+      if(u===fuehrer){ ctx.font="14px sans-serif"; ctx.fillText("👑",x,y-34); }
+      ctx.textBaseline="alphabetic";
+    };
+    // Der Peiniger zuerst, der Ertragende darueber -- wer ausgehalten wird, steht im Bild vorn.
+    if(peiniger)zeichneDuellant(peiniger,"peinigt");
+    if(ertraeger)zeichneDuellant(ertraeger,"ertraegt");
+
+    // ---------- DIE ZWEI SEITENTAFELN ----------
+    // Die grossen leeren Raender links und rechts des Rings (der Ring ist hoehenbegrenzt,
+    // rOut=min(W*0,46;H*0,44), bei Breitbild bleibt also links und rechts viel Platz) tragen
+    // jetzt die eine Information, die das Bild bisher gar nicht hatte: WER gegen WEN, mit
+    // welcher Rolle. Das ist das Gegenstueck zu Speed-Schachs Brett oder Spurts Bahnen -- das
+    // Element, an dem man die Disziplin auf einen Blick erkennt.
+    const tafel=(u,rolle,links)=>{
+      if(!u)return;
+      // GAUNTLET (22.09.) braucht eine vierte Zeile (HP-Balken UND Punkte/Kampf-Nummer
+      // getrennt, s.u.) -- die Tafel waechst dafuer um 12px, statt die drei bestehenden
+      // Zeilen zu stauchen. NOCH EINMAL UM 12PX (Q1, Konzeptrunde K4 14.10., s.u.) fuer die
+      // ANGRIFF/HALT-Zeile.
+      const bw=Math.min(190,W*0.20), bh=art.gauntlet?98:64;
+      const bx=links?12+SEITEN_RAND_L:W-12-SEITEN_RAND_R-bw, by=cy-bh/2-18;
+      ctx.fillStyle="rgba(10,6,14,.78)"; ctx.fillRect(bx,by,bw,bh);
+      ctx.fillStyle=farbeVon(u); ctx.fillRect(bx,by,3,bh);
+      ctx.strokeStyle=rolle==="ertraegt"?"rgba(242,215,90,.55)":"rgba(255,90,74,.5)";
+      ctx.lineWidth=1; ctx.strokeRect(bx+0.5,by+0.5,bw-1,bh-1);
+      ctx.textAlign="left"; ctx.textBaseline="alphabetic";
+      ctx.font="800 9px 'RaniraSeason',Georgia,'Times New Roman',serif";
+      ctx.fillStyle=rolle==="ertraegt"?"#f2d75a":"#ff7a66";
+      // Dasselbe Wort wie am Sprite-Schild (s. schrift(...) oben): Seitentafel und Figur
+      // beschriften dieselbe Rolle im selben Bild, also duerfen sie nicht zweierlei sagen.
+      ctx.fillText(rolle==="ertraegt"?"ERTRÄGT":"PEINIGT",bx+12,by+17);
+      ctx.font="800 15px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#eef3fa";
+      ctx.fillText(u.n.length>16?u.n.slice(0,15)+"…":u.n,bx+12,by+35);
+      ctx.font="400 9px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#9aa4b4";
+      if(art.gauntlet){
+        // GAUNTLET (22.09.): "Durchgang X/rundenN" ergibt hier keinen Sinn mehr -- ein
+        // Ueberlebender sammelt ueber mehrere Duelle hinweg beliebig viele eigene Zuege (s.
+        // BUEHNE_ART.breaking.gauntlet-Kommentar). Die Seitentafel zeigt stattdessen den
+        // HP-Stand, wie er GERADE enthuellt ist (gauntletHpJetzt(), nicht der Endstand
+        // u.hp), plus die laufende Kampf-Nummer -- exakt die "Kette nachvollziehbar"-
+        // Vorgabe der Praesentation.
+        // B2 (Broadcast-Optik-Recherche 27.09.): die ASCII-Bloecke sind durch die zwei
+        // gespiegelten HP-Balken ganz oben ersetzt (zeichneHpBalken() unten in dieser
+        // Funktion) -- die Zahl hier bleibt fuer die Barrierefreiheit stehen, nur ohne
+        // Blockzeichen (Doku B2: "dann aber ohne Blockzeichen").
+        const hpJetzt=Math.max(0,gauntletHpJetzt(u)), hpMax=u.hpMax||GAUNTLET_HP_MAX;
+        // BRUCHGEFAHR (B3): die Schrift auf der Tafel DES ERTRAGENDEN wird rot, sobald er
+        // unter 30% HP steht (Doku B3) -- derselbe Schwellwert, der oben die Vignette und
+        // den Herzschlag treibt.
+        ctx.fillStyle=(rolle==="ertraegt"&&bruchgefahr)?"#ff5a4a":"#9aa4b4";
+        ctx.fillText("HP "+hpJetzt+"/"+hpMax,bx+12,by+50);
+        ctx.fillStyle="#9aa4b4";
+        // KEIN SPOILER: `u.bout` ist am Ende von baueGauntlet() schon der FERTIGE Endwert
+        // (Review-Fund: die Tafel zeigte "Kampf 9", waehrend der Ticker fuer denselben
+        // Moment noch "Kampf 8" meldete) -- der bereits enthuellte Zug (gauntletZugJetzt())
+        // traegt die richtige, reveal-gegatete Kampf-Nummer; vor der allerersten eigenen
+        // Enthuellung (noch kein Zug gezeigt) ist "Kampf 1" der einzig plausible Anfangswert.
+        const zug=gauntletZugJetzt(u);
+        ctx.fillText(u.summe+" Pkt  ·  Kampf "+(zug?zug.bout:1),bx+12,by+61);
+        // B6 (Broadcast-Optik-Recherche 27.09., Klasse A): STANDZEIT UND ANSCHLAGZAEHLER,
+        // nur auf der Tafel des gerade Ertragenden (Doku: "Auf der Tafel des Ertragenden").
+        // `gauntletZugImBout()` (s. B4.1-Kommentar oben) zaehlt die eigenen Anschlaege
+        // dieses Bouts, `gauntletBoutStartT` ist der Buehnen-Zeitstempel des Bout-Beginns
+        // (s. Setzstelle in stepBuehne) -- beide reveal-gegatet, kein Spoiler.
+        if(rolle==="ertraegt"){
+          const anschlagN=gauntletZugImBout(u,u.aktuell)+1;
+          const standSek=Math.max(0,buehneT-(gauntletBoutStartT??buehneT));
+          const mm=Math.floor(standSek/60), ss=Math.floor(standSek%60);
+          ctx.fillStyle="#9aa4b4";
+          ctx.fillText("Anschlag "+anschlagN+" · Standzeit "+mm+":"+String(ss).padStart(2,"0"),bx+12,by+72);
+        }
+        // Q1 (Konzeptrunde K4, 14.10., docs/design/breaking-phasen-peiniger-konzept-14-10.md
+        // Abschnitt 6): Chris' Wunsch, Offensiv-/Defensivstaerke an den Charakteren sichtbar
+        // zu machen -- woertlich: "man muss auch sehen koennen welcher Spieler eher offensiv
+        // stark ist wie Assassinen und wer defensiv gut einstecken kann". Liest ZWEI BEREITS
+        // BESTEHENDE, produktive Kanaele derselben Disziplin-Rezeptur -- keine neue Formel,
+        // kein rr(), kein Einfluss auf gauntletRunde()/baueGauntlet()/wert():
+        //   ANGRIFF = u.SPITZENMOMENT -- der Kanal, den gauntletSchadenFaktor() (B2, "der
+        //     Peiniger wirkt", Fable 30.09.) seit dem Paket-3-Umbau bereits in echten Schaden
+        //     uebersetzt.
+        //   HALT    = Mittel aus u.TECHNIK/u.NERVEN -- dieselben beiden Kanaele, aus denen
+        //     gauntletRunde()s `mixAlt` (Grundlage der Standhalte-Chance `erfolg`) gebildet
+        //     wird.
+        // Eigenschaft des KAEMPFERS selbst, nicht der laufenden Rolle: beide Zahlen bleiben
+        // gleich, ob er gerade peinigt oder ertraegt (ein Kaempfer mit hohem ANGRIFF ist in
+        // BEIDEN Rollen ein "Assassine", s. Chris' Wortlaut). Kein Spoiler und deshalb
+        // ungegatet, anders als Stufe/HP/Anschlag oben: reine Roster-Attribute aus der
+        // laengst produktiven Rezeptur, unabhaengig vom tatsaechlichen Spielausgang dieses
+        // Kampfes.
+        const angriff=Math.round(u.SPITZENMOMENT), halt=Math.round((u.TECHNIK+u.NERVEN)/2);
+        ctx.font="700 8.5px 'RaniraSeason',Georgia,'Times New Roman',serif";
+        ctx.fillStyle="#ff9a85"; ctx.fillText("ANGRIFF "+angriff,bx+12,by+86);
+        ctx.fillStyle="#f2d75a"; ctx.fillText("HALT "+halt,bx+bw/2+6,by+86);
+      } else {
+        ctx.fillText(u.summe+" Pkt  ·  Durchgang "+(u.aktuell+1)+"/"+art.rundenN,bx+12,by+50);
+      }
+    };
+    if(ertraeger&&peiniger){
+      const heim=ertraeger.side===0?ertraeger:peiniger;
+      const gast=ertraeger.side===0?peiniger:ertraeger;
+      tafel(heim,heim===ertraeger?"ertraegt":"peinigt",true);
+      tafel(gast,gast===ertraeger?"ertraegt":"peinigt",false);
+    } else if(ertraeger){
+      tafel(ertraeger,"ertraegt",ertraeger.side===0);
+    }
+
+    // ================== KETTENLEISTE (B1, Broadcast-Optik-Recherche 27.09., Klasse A) ==================
+    // Chris' Kernidee vom 22.09., woertlich: "Sieger kaempft dann gegen Spieler 2 [...] HP
+    // nimmt er mit" -- und heute sieht man die Kette nirgends, nur das gerade laufende Paar
+    // auf den Seitentafeln oben. Am oberen Rand steht jetzt links die Heim-, rechts die
+    // Gast-Aufstellung in Kampfreihenfolge (`gauntletReihen`, s. baueGauntlet()), je Kaempfer
+    // ein Platz -- dasselbe Kachinuki-Tafelbild wie im echten Kendo.
+    //
+    // SPOILER-REGEL, GENAU WIE BEI DEN SEITENTAFELN OBEN: ausschliesslich ueber bereits
+    // enthuellte Felder gerechnet. `gauntletRausJetzt()` (reveal-gegatet) statt des am Ende
+    // von baueGauntlet() bereits FERTIGEN `u.raus`; `letzterGauntletZug` (reveal-gegatet,
+    // s. stepBuehne()) statt `u.bout`, das ebenfalls schon der Endwert ist; die lokalen
+    // ai/bi-Zaehler aus baueGauntlet() sind ausserhalb der Funktion ohnehin nicht sichtbar.
+    // Die SIEGESSERIE des Stehenden folgt aus derselben reveal-gegateten Zahl: seine eigene
+    // allererste enthuellte Runde traegt den Kampf, in dem er selbst eingestiegen ist
+    // (`u.runden[0].bout`); die Differenz zur aktuellen Kampf-Nummer ist genau die Zahl der
+    // Gegner, die er seitdem besiegt hat (jeder gewonnene Kampf erhoeht den globalen Zaehler
+    // um genau eins, s. baueGauntlet()).
+    if(art.gauntlet && gauntletReihen){
+      // FREIRAUM UEBER DEM BROADCAST-BUG (.bbug/.bbugcallout, HTML-Overlay, `top:8px`): bei
+      // der getesteten 1300px-Breite belegt er bis zu 10% der Leinwandhoehe, bei schmaleren
+      // Fenstern deutlich mehr (s. Kommentar bei kuerFlaeche() oben, dieselbe Messung).
+      // `.bahnhud` reserviert dafuer bereits 15% -- dieselbe Sicherheitsmarge hier fuer die
+      // Kettenleiste/HP-Balken, statt sie mit den Team-Karten zu ueberlagern (Sicht-QA
+      // 27.09.: ohne diesen Abstand liegen beide unter der Team-Karte).
+      const topY=H*0.155;
+      const aktuellerBout=letzterGauntletZug?letzterGauntletZug.r.bout:1;
+      let stehenderTxt={0:null,1:null}, stehend={0:null,1:null};
+      const zeichneKette=(side,linksbuendig)=>{
+        const reihe=gauntletReihen[side]||[];
+        const slotW=26,slotH=16,gap=3;
+        const gesamtB=reihe.length*slotW+Math.max(0,reihe.length-1)*gap;
+        const x0=linksbuendig?16+SEITEN_RAND_L:W-16-SEITEN_RAND_R-gesamtB, y0=topY+13;
+        reihe.forEach((u,i)=>{
+          const sx=x0+i*(slotW+gap);
+          const gebrochen=u.aktuell>=0&&gauntletRausJetzt(u);
+          const c=farbeVon(u);
+          ctx.lineWidth=1;
+          if(gebrochen){
+            // GEBROCHENE: grau und diagonal gestrichen, mit kleiner Kampfnummer (H1-Doku B1:
+            // "✗ K3") -- der Kampf, in dem genau dieser Anschlag sie zu Fall brachte.
+            ctx.globalAlpha=0.4; ctx.fillStyle="#3a3d46"; ctx.fillRect(sx,y0,slotW,slotH);
+            ctx.strokeStyle="rgba(255,255,255,.25)"; ctx.strokeRect(sx,y0,slotW,slotH);
+            ctx.beginPath(); ctx.moveTo(sx+2,y0+2); ctx.lineTo(sx+slotW-2,y0+slotH-2); ctx.stroke();
+            ctx.globalAlpha=1;
+            const koBout=u.runden[u.aktuell].bout;
+            ctx.font="700 6.5px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#c7ccd6";
+            ctx.textAlign="center"; ctx.textBaseline="middle";
+            ctx.fillText("✗K"+koBout,sx+slotW/2,y0+slotH/2);
+          } else if(u.aktuell<0){
+            // WARTENDE: volle Farbe, aber gedimmt.
+            ctx.globalAlpha=0.42; ctx.fillStyle=c; ctx.fillRect(sx,y0,slotW,slotH); ctx.globalAlpha=1;
+            ctx.strokeStyle="rgba(255,255,255,.18)"; ctx.strokeRect(sx,y0,slotW,slotH);
+          } else {
+            // DER STEHENDE: Rahmen in Teamfarbe, darunter eine Mini-HP-Linie, daneben die
+            // Siegesserie (unten als Text unter der ganzen Reihe).
+            ctx.globalAlpha=0.30; ctx.fillStyle=c; ctx.fillRect(sx,y0,slotW,slotH); ctx.globalAlpha=1;
+            ctx.strokeStyle=c; ctx.lineWidth=2; ctx.strokeRect(sx,y0,slotW,slotH);
+            const hpJetzt=Math.max(0,gauntletHpJetzt(u)), hpMax=u.hpMax||GAUNTLET_HP_MAX;
+            const hpFrac=hpMax>0?hpJetzt/hpMax:0;
+            ctx.fillStyle="rgba(255,255,255,.18)"; ctx.fillRect(sx+1,y0+slotH-3,slotW-2,2);
+            ctx.fillStyle=hpFrac<0.3?"#ff5a4a":c; ctx.fillRect(sx+1,y0+slotH-3,Math.max(0,(slotW-2)*hpFrac),2);
+            const eintrittsBout=u.runden[0]?u.runden[0].bout:aktuellerBout;
+            const serie=Math.max(0,aktuellerBout-eintrittsBout);
+            stehenderTxt[side]=(serie>0?serie+" in Folge":"steht")+" · "+u.n.split(" ")[0];
+            stehend[side]=u;
+          }
+        });
+      };
+      zeichneKette(0,true);
+      zeichneKette(1,false);
+      ctx.font="700 7.5px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.textBaseline="alphabetic";
+      if(stehenderTxt[0]){ ctx.fillStyle="#eef3fa"; ctx.textAlign="left"; ctx.fillText(stehenderTxt[0],16+SEITEN_RAND_L,topY+42); }
+      if(stehenderTxt[1]){ ctx.fillStyle="#eef3fa"; ctx.textAlign="right"; ctx.fillText(stehenderTxt[1],W-16-SEITEN_RAND_R,topY+42); }
+      // MITTIG: Kampf-Nummer und Ueberlebensstand -- "Kampf 5", "noch 4:2 im Ring", die Zahl,
+      // die beim Kachinuki die Tafel traegt (Doku B1). VOKABULAR-FIX (30.09.,
+      // docs/design/f1-broadcast-audit-runde-2-30-09.md Prio-2-Punkt-11): Breaking ist
+      // Folter/Survival, kein Rennen (s. CLAUDE.md, Chris 13.09.) -- "im Rennen" war hier
+      // reines Textrelikt aus einer frueheren Formulierung, keine Zahl aendert sich.
+      const nochLinks=(gauntletReihen[0]||[]).filter(u=>!(u.aktuell>=0&&gauntletRausJetzt(u))).length;
+      const nochRechts=(gauntletReihen[1]||[]).filter(u=>!(u.aktuell>=0&&gauntletRausJetzt(u))).length;
+      ctx.font="700 10px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#f2d75a";
+      ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillText("KAMPF "+aktuellerBout,W/2,topY+7);
+      ctx.font="400 8.5px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#c7ccd6";
+      ctx.fillText("noch "+nochLinks+" : "+nochRechts+" im Ring",W/2,topY+19);
+      ctx.textBaseline="alphabetic";
+
+      // ================== B2: HP-BALKEN IM KAMPFSPIEL-STIL (Broadcast-Optik-Recherche
+      // 27.09., Klasse A) ==================
+      // Ersetzt die ASCII-Bloecke ("HP 212/400 █████░░░░░", gauntletBalken()) durch zwei
+      // GESPIEGELTE Balken ganz oben -- Heim links, verankert am linken Bildrand und nach
+      // innen (zur Mitte) schrumpfend; Gast rechts, spiegelbildlich am rechten Rand
+      // verankert. Der Unterschied zwischen 10 HP (standgehalten) und 24 HP (eingebrochen)
+      // wird damit sichtbar, ohne dass jemand eine Zahl liest (Doku B2).
+      //
+      // NACHLAUFENDES SCHADENSSTUECK: `u.vizHpAnzeige` naehert sich `gauntletHpJetzt(u)`
+      // exponentiell an (stepGauntletHp(), Vorbild u.vizUhrAnzeige bei stepSchach) statt
+      // sofort zu springen. Der Bereich zwischen dem noch nicht nachgezogenen alten Wert
+      // und dem neuen, echten Wert wird hell eingefaerbt -- der "gerade verlorene Teil", der
+      // kurz aufleuchtet und dann abläuft.
+      const balkenB=Math.min(220,W*0.19), balkenH=7, balkenY=topY;
+      const zeichneHpBalken=(u,linksbuendig)=>{
+        if(!u)return;
+        const c=farbeVon(u), hpMax=u.hpMax||GAUNTLET_HP_MAX;
+        const trueFrac=hpMax>0?Math.max(0,Math.min(1,gauntletHpJetzt(u)/hpMax)):0;
+        const vizRoh=u.vizHpAnzeige!=null?u.vizHpAnzeige:gauntletHpJetzt(u);
+        const vizFrac=hpMax>0?Math.max(0,Math.min(1,vizRoh/hpMax)):0;
+        const grossFrac=Math.max(trueFrac,vizFrac);
+        const bx0=linksbuendig?16+SEITEN_RAND_L:W-16-SEITEN_RAND_R-balkenB;
+        ctx.fillStyle="rgba(10,6,14,.72)"; ctx.fillRect(bx0,balkenY,balkenB,balkenH);
+        const fuellen=(frac,farbe)=>{
+          const bw=balkenB*frac; if(bw<=0)return;
+          const fx=linksbuendig?bx0:bx0+balkenB-bw;
+          ctx.fillStyle=farbe; ctx.fillRect(fx,balkenY,bw,balkenH);
+        };
+        if(grossFrac>trueFrac+0.001)fuellen(grossFrac,"#f2ede0");
+        fuellen(trueFrac,trueFrac<0.3?"#ff5a4a":c);
+        ctx.strokeStyle="rgba(255,255,255,.28)"; ctx.lineWidth=1;
+        ctx.strokeRect(bx0+0.5,balkenY+0.5,balkenB-1,balkenH-1);
+      };
+      zeichneHpBalken(stehend[0],true);
+      zeichneHpBalken(stehend[1],false);
+      // B2 (Fable 30.09., Paket 3): "der Peiniger wirkt" -- die tatsaechliche Schadenszahl
+      // dieses Zuges wird jetzt sichtbar, GROSS und rot bei einem harten Peiniger (`schaden`
+      // deutlich ueber dem alten Festwert, s. gauntletSchadenFaktor() oben). Vorher liess sich
+      // nur aus der Balkenbreite erahnen, wie viel HP gerade verloren ging; jetzt steht die
+      // Zahl daneben, auf der Seite des Ertragenden. `ertragerZugFolter` ist derselbe,
+      // reveal-gegatete Zug, den auch die Folterbank oben liest.
+      if(ertragerZugFolter&&ertragerZugFolter.schaden!=null&&paar&&paar.ertraeger){
+        const seite=paar.ertraeger.side;
+        const basisSchaden=ertragerZugFolter.ereignis===art.erfolgWort?GAUNTLET_SCHADEN_ERFOLG:GAUNTLET_SCHADEN_FAIL;
+        const hart=ertragerZugFolter.schaden>basisSchaden*1.08;
+        const bx0=seite===0?16+SEITEN_RAND_L:W-16-SEITEN_RAND_R-balkenB;
+        ctx.font=(hart?"800 11px":"700 9px")+" 'RaniraSeason',Georgia,'Times New Roman',serif";
+        ctx.fillStyle=hart?"#ff5a4a":"#eef3fa";
+        ctx.textAlign=seite===0?"left":"right"; ctx.textBaseline="alphabetic";
+        ctx.fillText("-"+ertragerZugFolter.schaden+" HP",seite===0?bx0:bx0+balkenB,balkenY+balkenH+11);
+      }
+    }
+
+    // TEAM-FEIER-EFFEKTE (Konzept team-publikum-feiermomente 3.2): NACH der Vignette (sonst
+    // dunkelte sie den Funkenregen ab), aber VOR dem "GEBROCHEN"-Stempel direkt darunter, damit
+    // dessen Schrift obenauf lesbar bleibt. Ursprung: die Ring-Haelfte der feiernden Seite
+    // (Heim links, 100-260 Grad; Gast rechts, -80-80 Grad, s. `hemis` oben).
+    teamFeierEffekte(s=>({x:cx+(s===0?-1:1)*rOut*0.78,y:cy+rOut*KY*0.25}));
+
+    // ================== B5: DER MOMENT „GEBROCHEN" (Broadcast-Optik-Recherche 27.09.,
+    // Klasse A, "nur Standbild/Stempel, kein C-Pause-Umbau") ==================
+    // Doku B5 schlaegt drei Schritte vor: Standbild+Stempel, Zeitlupe des letzten
+    // Anschlags (dasselbe Bild-im-Bild-Bauteil wie H5/C6, in dieser Runde bewusst NICHT
+    // gebaut, s. PR-Beschreibung) und eine "Wand der Gebrochenen" (dieselbe Information wie
+    // B1s Kettenleiste oben, laut Doku selbst "nur als Bild" -- hier nicht verdoppelt).
+    // Gebaut ist Schritt 1: ein kurzer, ECHT (in Buehnenzeit) ABLAUFENDER Stempel ueber dem
+    // ganzen Bild -- KEINE Pause der Enthuellung (`buehneAkt`/`buehneZeiger` laufen
+    // unveraendert weiter, die naechste Runde enthuellt puenktlich), nur eine zusaetzliche
+    // Ueberlagerung, die von selbst ausblendet. `letzterGauntletBruch` ist reveal-gegatet
+    // (s. Setzstelle in stepBuehne), also kein Spoiler.
+    if(art.gauntlet && letzterGauntletBruch){
+      const seit=buehneT-letzterGauntletBruch.bruchT;
+      if(seit>=0 && seit<BRUCH_STEMPEL_DAUER && !(buehneZwischenstand&&buehneT<buehneZwischenstand.bis)){
+        const p=1-seit/BRUCH_STEMPEL_DAUER; // 1 -> 0, linear ausblendend
+        ctx.save();
+        // Entsaettigung/Verdunklung des ganzen Bildes -- das "Standbild"-Gefuehl, ohne den
+        // Takt tatsaechlich anzuhalten.
+        ctx.fillStyle="rgba(8,3,5,"+(0.40*p).toFixed(3)+")";
+        ctx.fillRect(0,0,W,H);
+        ctx.textAlign="center"; ctx.textBaseline="middle";
+        // B3 (Fable-Ideen 30.09., Politur A, Klasse A): derselbe Stempel, aber mit dem Wort,
+        // das `gauntletAusscheidenWort()` fuer DIESEN Ausscheidenden liest -- "GEBROCHEN"
+        // (hohes NERVEN, kaempft bis HP 0) oder "GIBT AUF" (niedriges NERVEN, winkt ab).
+        // Reine Textwahl, derselbe Stempel-Ablauf/dieselbe Dauer/derselbe Ausgang fuer beide.
+        const bruchWort=gauntletAusscheidenWort(letzterGauntletBruch.u);
+        ctx.save();
+        ctx.translate(cx,cy); ctx.rotate(-0.07);
+        ctx.font="900 34px 'RaniraSeason',Georgia,'Times New Roman',serif";
+        ctx.globalAlpha=Math.min(1,p*1.8);
+        ctx.lineWidth=4; ctx.strokeStyle="rgba(8,4,4,.88)"; ctx.lineJoin="round";
+        ctx.strokeText(bruchWort,0,0);
+        ctx.fillStyle="#ff3b3b"; ctx.fillText(bruchWort,0,0);
+        ctx.restore();
+        ctx.globalAlpha=Math.min(1,p*1.8);
+        ctx.font="700 11px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#f2d75a";
+        ctx.fillText(letzterGauntletBruch.u.n+" scheidet aus",cx,cy+30);
+        ctx.restore();
+      }
+    }
+  }
+
 
   // ================== ZIEL 1: GEWICHTHEBEN WIRD ECHTE BEWEGUNG (stepHeben) ==================
   // Opus-Plan "opus-plan-zehn-disziplinen-alle-kategorien-09-10.md" Abschnitt 4.1 (die einzige
@@ -35436,6 +36369,59 @@
     }
   }
 
+  // S-F2 -- "DAS LETZTE BRETT ENTSCHEIDET" (Fable-Ideen Buehne-Duell 30.09.,
+  // docs/design/fable-ideen-buehne-duell-30-09.md Abschnitt 4 "S-F2", Paket 1 "Regie & Bild",
+  // Klasse A, nur Speed-Schach). Liefert die SPOILERFREIE obere Schranke dafuer, wie viele
+  // Punkte `u` in seinen NOCH NICHT enthuellten Durchgaengen hoechstens noch holen kann --
+  // woertlich dieselbe Formel wie der Erfolgszweig von setz() oben (`basis + SPITZENMOMENT*
+  // 0,35*buehneWagnisFaktor + PUBLIKUM*0,12`), nur fuer jeden verbleibenden Durchgang einzeln
+  // aufsummiert, OHNE je `u.runden[ri]` fuer ri>u.aktuell zu lesen -- die liegen zwar schon
+  // vollstaendig berechnet vor (s. "ALLE DURCHGAENGE SOFORT DURCHRECHNEN" in setz()), waeren
+  // hier aber ein Blick in die Zukunft (das Ergebnis selbst), nicht nur eine Abschaetzung
+  // seiner oberen Grenze. Liest ausschliesslich u.GRUNDLAGE/u.SPITZENMOMENT/u.PUBLIKUM/
+  // u.AUSDAUER (bereits beim Bauen gesetzte Sub-Skills) und art.rundenN -- kein rr(), kein
+  // neues Feld auf TEILNEHMER, nichts, was wert()/miss-alle-disziplinen.mjs lesen wuerde.
+  function buehneMaxRestPunkte(u,art){
+    let summe=0;
+    for(let ri=u.aktuell+1;ri<art.rundenN;ri++){
+      const ermued=1-Math.max(0,(60-u.AUSDAUER))*0.0035*(ri/Math.max(1,art.rundenN-1));
+      const basis=(20+u.GRUNDLAGE*0.7)*Math.max(0.4,ermued);
+      summe+=Math.max(0,Math.round(basis+u.SPITZENMOMENT*0.35*buehneWagnisFaktor(u)+u.PUBLIKUM*0.12));
+    }
+    return summe;
+  }
+
+  // ===================================================================================
+  // SPEED-SCHACH: MINI-BRETT ANKLICKEN PINNT DEN FOKUS (Fable-Plan 05.09., A.5 Regel 2).
+  //
+  // Nur EIN Weg hier, nicht zwei wie beim Fokus-Doppeln/der Rennplan-Ansage: die sechs
+  // Bretter laufen alle gleichzeitig auf der Leinwand, es gibt keine "Kaderleiste
+  // steht still, das Feld laeuft"-Asymmetrie, die einen zweiten Weg noetig machte.
+  // schachMiniRects wird in zeichneSchach() jedes Bild neu geschrieben (Rechtecke der
+  // gerade gezeichneten Mini-Bretter); ein Klick darauf pinnt/loest ueber
+  // schachPinUmschalten. Das Fokus-Brett selbst nimmt keinen Klick an — ein Klick
+  // DARAUF haette ohnehin nichts zu pinnen (es ist schon im Fokus).
+  function verdrahteSchachPin(){
+    const leinwand=document.getElementById("cv");
+    if(!leinwand)return;
+    leinwand.addEventListener("click",ev=>{
+      if(!schachKlickMoeglich())return;
+      const r=leinwand.getBoundingClientRect();
+      if(!r.width||!r.height)return;
+      const mx=(ev.clientX-r.left)*(leinwand.width/r.width);
+      const my=(ev.clientY-r.top)*(leinwand.height/r.height);
+      for(const k of schachMiniRects){
+        if(Math.abs(mx-k.rx)<=k.halbW&&Math.abs(my-k.ry)<=k.halbH){ schachPinUmschalten(k.i); return; }
+      }
+      // Opus-Review-Fund (06.09.): Klick auf das GROSSE Brett loest den Pin. Das ist der
+      // "zweite Klick" aus Plan A.5 Regel 2 — man klickt genau das Brett wieder an, das
+      // man gepinnt hat, denn ein gepinntes Brett steht immer gross in der Mitte und
+      // taucht in der Mini-Reihe nicht mehr auf. Ohne Pin macht der Klick nichts.
+      const F=schachFokusRect;
+      if(schachPin!=null&&F&&mx>=F.x0&&mx<=F.x1&&my>=F.y0&&my<=F.y1){ schachPin=null; }
+    });
+  }
+
   // ================== ZIEL 10: FECHTEN BEWEGT SICH (stepFechten) ==================
   // Scorecard-Fund (docs/design/gesamtstand-fertigstellungsgrad-alle-disziplinen-09-10.md,
   // Fechten-Zeile, 16.09.): Movement 35 %, Assets 55 % — mit Abstand die schwaechsten zwei
@@ -35556,6 +36542,368 @@
     if(u.vizFechtPhase==="parade")return -FECHT_PARADE_PX*Math.sin(Math.PI*Math.min(1,t/FECHT_PARADE_T));
     return 0;
   }
+
+  // FECHTEN-VARIANTE (Dokument Abschnitt 3, Q1): eine Treffer-Treppe statt einer Vorteils-
+  // linie, weil seit F1 (26.09.) der Trefferstand das Ergebnis ist, nicht der Vorteil
+  // (`gefechtSieg` liest die Trefferdifferenz, s. Kommentar bei BUEHNE_ART.fechten). Reine
+  // Ableitung aus den bereits enthuellten `runden[]` (art.erfolgWort) -- genau das Muster,
+  // das der BUEHNE_ART.fechten-Kommentar fuer den ENDGUELTIGEN Trefferstand vorschreibt
+  // ("aus den vollstaendigen runden[] gezaehlt, nicht aus u.treffer"), hier fuer jeden
+  // Zwischenschritt wiederholt. Liest nie ueber a.aktuell/b.aktuell hinaus.
+  function zeichneTrefferTreppe(x,y,w,h,a,b,art){
+    if(!a||!b)return;
+    const n=Math.max(a.aktuell,b.aktuell)+1; if(n<=0)return;
+    const kumuliert=(u)=>{
+      let t=0; const arr=[0];
+      for(let i=0;i<n;i++){ if(i<=u.aktuell){ const r=u.runden[i]; if(r&&r.ereignis===art.erfolgWort)t++; } arr.push(t); }
+      return arr;
+    };
+    const ka=kumuliert(a), kb=kumuliert(b);
+    const maxT=Math.max(1,ka[ka.length-1],kb[kb.length-1]);
+    const px=(i)=>x+w*i/n;
+    const py=(t)=>y+h-(h*t/maxT);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip();
+    const treppenlinie=(arr,farbe)=>{
+      ctx.strokeStyle=farbe; ctx.lineWidth=1.6; ctx.beginPath();
+      for(let i=0;i<arr.length;i++){
+        const px_=px(i), py_=py(arr[i]);
+        if(i===0)ctx.moveTo(px_,py_); else ctx.lineTo(px_,py_);
+        if(i<arr.length-1)ctx.lineTo(px(i+1),py_);
+      }
+      ctx.stroke();
+    };
+    treppenlinie(ka,css("--home"));
+    treppenlinie(kb,css("--away"));
+    ctx.restore();
+  }
+  // ================== FECHTEN: EIGENES BUEHNENBILD (Ziel 10, 16.09.) ==================
+  // Exklusiv auf `art.fechten` gegated (BUEHNE_ART.fechten) — dasselbe Muster wie die vier
+  // Zweige davor (Heben/Schach/Breaking/Tennis) in zeichneBuehne(): eigener Flag, eigene
+  // Funktion, kein Eingriff in den generischen Zweig, den I-Spy/Showcase/Wettessen weiterhin
+  // unveraendert durchlaufen.
+  //
+  // PISTE STATT DER GENERISCHEN ZWEI-REIHEN-FLAeCHE (Auftrag Punkt 2): eine Fechtbahn ist ein
+  // schmaler, LANGER Streifen, auf dem sich zwei Gegner aufeinander zu und wieder auseinander
+  // bewegen — strukturell naeher an Tennis' Ballwechsel-Achse als an der generischen
+  // Zwei-Reihen-Aufstellung (dort steht ein ganzes TEAM in einer Reihe, nicht ein Gegner-Paar
+  // gegenueber). Deshalb ein voelliger Layout-Bruch mit dem generischen Zweig, nach demselben
+  // Vorbild wie zeichneSchach()s eigenes Tisch-plus-Brett-Bild: JEDES Brett bekommt seine
+  // eigene horizontale Bahn, Heim links, Gast rechts — blickAus() liefert bei u.vx=u.vy=0
+  // (der Ruhezustand jedes Buehnen-Teilnehmers, s. bauBuehne()s `setz()`) fuer Seite 0 ohnehin
+  // schon "rechts" und fuer Seite 1 "links" (s. Kommentar bei blickAus()), Heim und Gast
+  // stehen sich also automatisch zugewandt gegenueber, ohne dass diese Funktion je u.vx/u.vy
+  // anfasst.
+  //
+  // ALLE BRETTER GLEICHZEITIG, KEIN SPOTLIGHT (wie Tennis, ANDERS als Speed-Schach) — ein
+  // Fechtgefecht ist mit neun Gaengen kurz genug, dass eine Spotlight-Regie hier mehr Zustand
+  // gekostet als Klarheit gebracht haette. Bei mehr als zwei Brettern schrumpfen die Figuren
+  // (`sk`, dieselbe ctx.scale-um-den-Fusspunkt-Technik wie bei den wartenden Eiskunstlauf-
+  // Paaren, s. Kommentar bei "WER NICHT LAEUFT, WIRD KLEIN..." weiter unten), damit sich die
+  // Bahnen bei jeSeite:6 nicht ueberlappen.
+  //
+  // BEWEGUNG UND FUNKEN LESEN AUSSCHLIESSLICH stepFechten()s viz*-Felder (vizFechtPhase/
+  // vizFechtT ueber fechtVersatz(), vizFechtBob, vizFunkeT) — kein neuer buehnenBewegung()-
+  // Zweig hier, kein rr()-Aufruf.
+  function zeichneFechten(art){
+    if(!TEILNEHMER.length)return;
+    const bretter=Math.max(1,...TEILNEHMER.map(u=>(u.brett??0)+1));
+    const paar=(b)=>[TEILNEHMER.find(u=>u.side===0&&u.brett===b),TEILNEHMER.find(u=>u.side===1&&u.brett===b)];
+    const fertig=(u)=>u.aktuell+1>=art.rundenN;
+    // AKTIV = mitten in Ausfall/Erholung/Parade, oder der Funke eines gerade gesetzten
+    // Treffers ist noch sichtbar — alles ausser der ruhenden En-garde-Stellung. Fuettert
+    // duellFokusWaehlen()s aktivFn (s. Kommentar dort): ein Ausfallschritt ist kurz genug,
+    // dass die reine 3s-Uhr ihn oft verpassen wuerde.
+    const fechtenAktiv=(u)=>(u.vizFechtPhase&&u.vizFechtPhase!=="engarde")||((u.vizFunkeT||0)>0);
+    fechtenFokus=duellFokusWaehlen(fechtenFokus,bretter,paar,art.rundenN,fechtenAktiv);
+    const xL=140, xR=W-140, mitte=(xL+xR)/2, bahnLen=xR-xL;
+    // En-garde-Abstand ~15% der Bahnlaenge vom Zentrum je Seite — das FIE-Regelwerk setzt die
+    // En-garde-Linien 2 m von der Mitte auf einer 14 m langen Bahn (~14%), hier aufgerundet
+    // fuer sichtbaren Abstand zwischen den Sprites.
+    const gardeAbstand=bahnLen*0.15;
+    // TAUZIEH-VERSATZ (s. buehneTauziehVersatz()-Kommentar oben): hoechstens 30 % des
+    // En-garde-Abstands. Selbst im Extremfall (voller Versatz UND volle gleichzeitige
+    // Ausfallschritt-Auslenkung, FECHT_AUSFALL_PX=30) bleibt jeder Fechter auf seiner
+    // eigenen Bahnhaelfte — gardeAbstand*0.3+30 < gardeAbstand fuer jeden Bahnmassstab
+    // dieser Funktion (gardeAbstand=144 bei der Standard-Canvasbreite: 43+30=73<144),
+    // die beiden koennen sich also nie ueberschneiden.
+    // F-B2 -- TAUZIEH AUF TREFFERDIFFERENZ (Broadcast-Optik-Dokument 27-09, Abschnitt 5,
+    // Prioritaet 2): vorher lief der Versatz auf `vorteil`, obwohl seit F1 (26.09.) der
+    // Trefferstand das Ergebnis ist (`gefechtSieg`) -- derselbe Widerspruch, den F1 im
+    // Ergebnis behoben hat, stand im Bild noch offen (ein Fechter mit WENIGER Treffern
+    // konnte trotzdem sichtbar vorruecken). Bodenwert 5 statt eines berechneten Max
+    // (Dokument-Vorschlag woertlich: "buehneTauziehVersatz(treffer_a - treffer_b, 5, …)")
+    // -- ein Treffervorsprung von 5 (mehr als die Haelfte der neun Gaenge) zeigt bereits
+    // den vollen Versatz.
+    const vorteilVersatzPx=gardeAbstand*0.3;
+    const posMap=new Map();
+
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    if(bretter>1){
+      ctx.font="400 11px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#8a93a3";
+      ctx.fillText("Bahn "+(fechtenFokus+1)+" von "+bretter,W/2,H*0.12);
+    }
+
+    // Q2 -- MANNSCHAFTS-LEISTE (Broadcast-Optik-Dokument 27-09, Abschnitt 3): laufend der
+    // Trefferstand ("4:3"), fertig ein Haekchen in Teamfarbe (Dokument: "Haekchen in
+    // Teamfarbe" statt 1/½/0, weil Fechten keine Unentschieden kennt -- gefechtSieg
+    // entscheidet immer eindeutig, s. BUEHNE_ART.fechten-Kommentar).
+    const leisteBoxen=Array.from({length:bretter},(_,i)=>i).map(i=>{
+      const [pa,pb]=paar(i);
+      if(!pa||!pb)return {fertig:false,text:"–",farbVar:null,fokus:i===fechtenFokus};
+      const brettFertig=fertig(pa)&&fertig(pb);
+      // EIN MASS (0b): Treffergleichstand = "½" ohne Teamfarbe statt eines verdeckten Prioritaets-Siegers.
+      if(brettFertig)return pa.gefechtRemis?{fertig:true,text:"½",farbVar:null,fokus:i===fechtenFokus}
+        :{fertig:true,text:"✓",farbVar:pa.gefechtSieg?"--home":"--away",fokus:i===fechtenFokus};
+      return {fertig:false,text:(pa.treffer||0)+":"+(pb.treffer||0),farbVar:null,fokus:i===fechtenFokus};
+    });
+    zeichneMannschaftsLeiste(W/2,H*0.145,Math.min(W-40,bretter*50),leisteBoxen);
+
+    // EINE BAHN ZEICHNEN — `gross` waehlt zwischen der grossen Nahansicht des Fokus-
+    // Gefechts (volle Bahn, Kopfzeile, Klingenfunke) und einer kompakten Mini-Bahn fuer
+    // die uebrigen Gefechte (nur Figuren + Trefferstand, wie zeichneSchach()s Mini-Bretter).
+    // Ersetzt den alten, immer-alle-Bahnen-gleich-grossen Zweig (Rang-2-Befund des Audits:
+    // "sechs Duelle immer als Miniaturuebersicht, nie eine Nahansicht").
+    const zeichneBahn=(i,cx,cw,laneY,sk,gross)=>{
+      const [a,b]=paar(i); if(!a||!b)return;
+      const halbH=15*sk;
+      const baseX0=cx-cw, baseX1=cx+cw;
+      if(gross){
+        // BAHN: schmaler heller Streifen mit Mittellinie, zwei gelben En-garde-Linien und den
+        // beiden roten Grenzlinien am Bahnende — das FIE-Bild einer Fechtbahn, keine erfundene
+        // Form. Nur am Fokus-Gefecht — die Mini-Bahnen zeigen nur die Figuren selbst.
+        ctx.fillStyle="rgba(60,66,82,.9)"; ctx.fillRect(xL,laneY-halbH,bahnLen,halbH*2);
+        ctx.strokeStyle="rgba(230,232,240,.35)"; ctx.lineWidth=1.5;
+        ctx.strokeRect(xL,laneY-halbH,bahnLen,halbH*2);
+        ctx.strokeStyle="rgba(230,232,240,.55)";
+        ctx.beginPath(); ctx.moveTo(mitte,laneY-halbH); ctx.lineTo(mitte,laneY+halbH); ctx.stroke();
+        ctx.strokeStyle="rgba(226,195,77,.6)"; ctx.setLineDash([3,3]);
+        [baseX0,baseX1].forEach(gx=>{ ctx.beginPath(); ctx.moveTo(gx,laneY-halbH); ctx.lineTo(gx,laneY+halbH); ctx.stroke(); });
+        ctx.setLineDash([]);
+        ctx.strokeStyle="rgba(196,60,50,.75)"; ctx.lineWidth=2.5;
+        [xL,xR].forEach(gx=>{ ctx.beginPath(); ctx.moveTo(gx,laneY-halbH); ctx.lineTo(gx,laneY+halbH); ctx.stroke(); });
+        ctx.lineWidth=1;
+        // F-B1 -- TREFFERLAMPEN (Broadcast-Optik-Dokument 27-09, Abschnitt 5, Prioritaet 1):
+        // liest ausschliesslich a.vizLampeT/b.vizLampeT (stepFechten() setzt sie beim frisch
+        // enthuellten Erfolg, 2,5 s Nachleuchten), zeichnet nur. ECHTE FARBEN (Q4/offene
+        // Frage 1, Voreinstellung Chris): rot links (Heim steht immer links), gruen rechts --
+        // unabhaengig von --home/--away, weil die Lampe an einem festen Bahnende haengt, nie
+        // an einer Figur. Gleiche Zeile wie die Kopfzeile (laneY-halbH-14), aber an den
+        // aeussersten Bahnenden -- die Kopfzeile ist zentriert und reicht nicht annaehernd so
+        // weit nach aussen.
+        const lampY=laneY-halbH-14;
+        const lampeAn=(t)=>(t||0)>0;
+        ctx.beginPath(); ctx.arc(xL+14,lampY,6,0,Math.PI*2);
+        ctx.fillStyle=lampeAn(a.vizLampeT)?"#e0463c":"rgba(224,70,60,.16)"; ctx.fill();
+        ctx.strokeStyle="rgba(230,232,240,.4)"; ctx.lineWidth=1; ctx.stroke();
+        ctx.beginPath(); ctx.arc(xR-14,lampY,6,0,Math.PI*2);
+        ctx.fillStyle=lampeAn(b.vizLampeT)?"#3fb56a":"rgba(63,181,106,.16)"; ctx.fill();
+        ctx.stroke();
+        if(lampeAn(a.vizLampeT)&&lampeAn(b.vizLampeT)){
+          ctx.font="800 12px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#f2d75a";
+          ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.85)"; ctx.textAlign="center";
+          ctx.strokeText("DOPPELTREFFER",cx,laneY-halbH-30); ctx.fillText("DOPPELTREFFER",cx,laneY-halbH-30);
+        }
+      }
+      // TAUZIEH-VERSATZ (Chris, 22.09., s. buehneTauziehVersatz()-Kommentar oben) -- seit F-B2
+      // auf die Trefferdifferenz umgestellt (s. Kommentar bei `vorteilVersatzPx` oben), NICHT
+      // mehr auf `vorteil`. Positive Trefferdifferenz fuer a (Heim) schiebt BEIDE x-Koordinaten
+      // in dieselbe Richtung — a nach rechts, in Richtung b (vorruecken), UND b ebenfalls
+      // nach rechts, von a weg (zurueckweichen), weil b schon rechts von a steht.
+      const tDiff=(a.treffer||0)-(b.treffer||0);
+      const zug=buehneTauziehVersatz(tDiff,5,vorteilVersatzPx);
+      // FECHTER-POSITIONEN: Grundstand +/- fechtVersatz() (Ausfall/Parade) +/- Tauzieh-Versatz,
+      // plus der Grundstellungs-Wipper aus stepFechten() fuer den y-Versatz. Mini-Bahnen
+      // (gross===false) lassen Ausfall/Tauzieh-Versatz weg (dxA/dxB/zug*0) — bei sk=0.42 wuerde
+      // der volle Ausschlag Nachbar-Chips beruehren, und die Bewegung ist ohnehin kaum zu
+      // erkennen, solange das Gefecht nicht im Fokus steht.
+      const dxA=gross?fechtVersatz(a):0, dxB=gross?fechtVersatz(b):0, zugEff=gross?zug:0;
+      const ax=baseX0+dxA+zugEff, ay=laneY+(gross?(a.vizFechtBob||0):0);
+      const bx=baseX1-dxB+zugEff, by=laneY+(gross?(b.vizFechtBob||0):0);
+      posMap.set(a.id,{x:ax,y:ay}); posMap.set(b.id,{x:bx,y:by});
+      [[a,ax,ay,"--home"],[b,bx,by,"--away"]].forEach(([u,px,py,farbVar])=>{
+        const c=css(farbVar);
+        // KOPF-KACHEL-KOLLISION BEI VOLLBILD-KREATUREN (Review-Fund, 30.09., zu Punkt 23):
+        // die Spielerkachel (zeichneSpielerKachel() unten, fest bei py-70, Radius 11 ->
+        // Kachel-Unterkante bei py-59) hat KEINEN Spielraum nach oben — ihre Oberkante
+        // (py-81) liegt in der UNVERAENDERTEN Basis-Geometrie nur 0-2px unter der
+        // Mannschafts-Leiste darueber (H*0.145, Hoehe 20 -> Unterkante ~88px bei H=470;
+        // Kachel-Oberkante bei laneY=H*0.36 ~88.2px). Die Kachel kann also nicht weiter
+        // ausweichen; die erste PR-Fassung hatte diesen Abstand mit der Kachel-MITTE statt
+        // der Kachel-OBERKANTE gerechnet und kam faelschlich auf ~11px "Luft".
+        //
+        // Die einzige verbleibende Stellschraube ist deshalb die Figur selbst. Fuer
+        // `b.vollbild`-Kreaturen (Lava Golem/Krolach/Krag'Zul/Vorrak/Tidesprinter, alle
+        // golem_walk.png o.ae.) reicht das Blatt nativ bis Zelle 0 (Kopf-/Hornspitze, s.
+        // Kommentar am `ctx.drawImage(...,y-46*Z,...)`-Aufruf im b.vollbild-Zweig weiter
+        // oben) -- die Kopf-Oberkante landet also im schlechtesten Fall (z.B. waehrend
+        // eines Ausfallschritts) bei `py-46*Z*sk`, deterministisch nachgestellt per
+        // `window.__arena.sondenLauf()` und Screenshot: bei sk=1.45 beruehrt Lava Golems
+        // Horn sichtbar die Kachel, bei sk=1.3 (dem bisherigen, bereits als sicher
+        // erprobten Wert) bestand noch ein klarer Spalt. Reiher-Mech (Seraph-11, `b.
+        // reiherMech`) bleibt aussen vor: sein Scheitel sitzt nur bei Zelle 27, also 19
+        // statt 46 Zellen ueber dem Anker (s. Kommentar bei `zeichneReiherMech` oben) --
+        // dieselbe Groessenordnung wie ein Standardkoerper, kein Kollisionsrisiko.
+        //
+        // `skEff` deckelt deshalb NUR `b.vollbild`-Kreaturen auf den bisherigen Wert --
+        // fuer jede ANDERE Kreatur (heutiger UND kuenftiger Kader) bleibt es exakt `sk`,
+        // keine Regression fuer normal grosse Fechter. Betrifft Skalierung UND den
+        // Namenszug darunter (`py+42*skEff` statt `py+42*sk`), damit Name und Figur
+        // zusammen skalieren; die Kachel-Position selbst (`py-70`) bleibt unangetastet.
+        const skEff=(BAU[u.n]||BAU_STD).vollbild?Math.min(sk,1.3):sk;
+        ctx.save(); ctx.translate(px,py); ctx.scale(skEff,skEff); ctx.translate(-px,-py);
+        ctx.fillStyle=c; ctx.globalAlpha=0.2;
+        ctx.beginPath(); ctx.ellipse(px,py+19,15,5,0,0,Math.PI*2); ctx.fill();
+        ctx.globalAlpha=1;
+        // `true` schaltet den istFechten()-Requisitenblock in zeichneSprite() frei (Degen an
+        // der Hand statt des alten Schwert-Overlays, s. FECHTEN_HAND-Kommentar oben).
+        zeichneSprite(ctx,u,px,py,true);
+        ctx.restore();
+        // NAMEN NUR AM FOKUS-GEFECHT — bei den engen Mini-Bahnen (miniCw=22) wuerden zwei
+        // Namenszuege nebeneinander kollidieren; die kombinierte "Bahn X · Treffer"-Zeile
+        // unten deckt die Mini-Gefechte ab (s. else-Zweig weiter unten).
+        if(!gross)return;
+        ctx.textAlign="center"; ctx.textBaseline="middle";
+        ctx.font="400 9px 'RaniraSeason',Georgia,'Times New Roman',serif";
+        ctx.lineWidth=2.2; ctx.strokeStyle="rgba(8,10,14,.85)"; ctx.lineJoin="round";
+        const name=u.n.length>13?u.n.slice(0,12)+"…":u.n;
+        ctx.strokeText(name,px,py+42*skEff); ctx.fillStyle=c; ctx.fillText(name,px,py+42*skEff);
+        // Q3 -- SPIELERKACHEL/"SPIELER-KAMERA" (Broadcast-Optik-Dokument 27-09, Abschnitt 3):
+        // ueber dem Fechter, weit genug ueber dem skalierten Kopf (sk=1.3, s. Kommentar
+        // oben zu `skEff`), unterhalb der Mannschafts-Leiste.
+        zeichneSpielerKachel(u,px,py-70,22,farbVar);
+      });
+      if(gross){
+        // F-B2 -- FIE-ANZEIGETAFEL statt "Treffer/Vorteil/Gang" (Broadcast-Optik-Dokument
+        // 27-09, Abschnitt 5, Prioritaet 2): "die Tafel, die ueber jeder echten Bahn
+        // haengt". Trefferzahlen gross in Lampenfarbe -- echte Farben (Q4/offene Frage 1,
+        // Voreinstellung Chris), dieselben Hex-Werte wie die Trefferlampen oben, weil beide
+        // an derselben festen Bahnseite haengen, nie an einer Figur. "Vorteil" verschwindet
+        // aus dem Bild (Dokument: "er bleibt Messwert (rho) ... im Bild konkurriert er
+        // nicht mehr mit dem Trefferstand") -- `v`/`u.vorteil` bleiben unangetastet, nur
+        // diese Anzeige aendert sich.
+        const gangJetzt=Math.max(a.aktuell,b.aktuell)+1;
+        // PERIODE + GEFECHTSUHR: dieselbe Dreiteilung wie der Ticker-Beat in stepBuehne()
+        // ("PERIODE BEENDET", proPeriode=rundenN/3=3 bei Fechten). Die Uhr zaehlt NICHT aus
+        // echter Zeit, sondern aus dem Enthuellungsfortschritt DIESES Brettes herunter --
+        // dieselbe "erzaehlende, keine entscheidende Uhr" wie die Schachuhr, hier bewusst
+        // OHNE Zehntel/Zwischenwerte (Dokument-Text), damit niemand sie fuer eine Wertung
+        // haelt: ein neuer Wert nur, wenn ein neuer Gang enthuellt wird, kein rr(), kein
+        // dt-getriebener Zustand.
+        const proPeriode=Math.max(1,Math.round(art.rundenN/3));
+        const periode=Math.min(3,Math.ceil(gangJetzt/proPeriode));
+        const gangInPeriode=gangJetzt-(periode-1)*proPeriode;
+        const uhrRest=Math.max(0,180-Math.round((gangInPeriode/proPeriode)*180));
+        const uhrTxt=Math.floor(uhrRest/60)+":"+String(uhrRest%60).padStart(2,"0");
+        // PRIORITAETS-LAMPE "P": NUR wenn `gefechtGleichstand` UND beide Fechter ihren
+        // letzten Gang enthuellt haben (Abschnitt 1, Befund 2 des Dokuments: `prioritaet`
+        // steht schon beim Bau fest, ist vor dem letzten Gang also ein Spoiler-Leck).
+        const beideFertig=fertig(a)&&fertig(b);
+        const prioA=beideFertig&&a.gefechtGleichstand&&a.prioritaet;
+        const prioB=beideFertig&&b.gefechtGleichstand&&b.prioritaet;
+        const tafelY=laneY-halbH-14;
+        const segA=(prioA?"[P] ":"")+(a.treffer||0);
+        const segMid="  ·  "+periode+". PERIODE  "+uhrTxt+"  ·  Gang "+gangJetzt+"/"+art.rundenN+"  ·  ";
+        const segB=(b.treffer||0)+(prioB?" [P]":"");
+        ctx.font="800 15px 'RaniraSeason',Georgia,'Times New Roman',serif";
+        const wA=ctx.measureText(segA).width, wB=ctx.measureText(segB).width;
+        ctx.font="700 12px 'RaniraSeason',Georgia,'Times New Roman',serif";
+        const wMid=ctx.measureText(segMid).width;
+        let tsx=cx-(wA+wMid+wB)/2;
+        ctx.textAlign="left"; ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.85)";
+        ctx.font="800 15px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#e0463c";
+        ctx.strokeText(segA,tsx,tafelY); ctx.fillText(segA,tsx,tafelY); tsx+=wA;
+        ctx.font="700 12px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#f2e9d8";
+        ctx.strokeText(segMid,tsx,tafelY); ctx.fillText(segMid,tsx,tafelY); tsx+=wMid;
+        ctx.font="800 15px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#3fb56a";
+        ctx.strokeText(segB,tsx,tafelY); ctx.fillText(segB,tsx,tafelY);
+        ctx.textAlign="center";
+        // KLINGENKONTAKT-FUNKE (Auftrag Punkt 1, Treffer-Fall): stepFechten() setzt vizFunkeT
+        // auf BEIDEN Beteiligten gleichzeitig — genau EINE Zeichnung am Beruehrungspunkt reicht.
+        const funke=Math.max(a.vizFunkeT||0,b.vizFunkeT||0);
+        if(funke>0){
+          const leben=funke/FECHT_FUNKE_T;
+          const fx=(ax+bx)/2, fy=(ay+by)/2;
+          // PixelLab-Funke (17.11., fx_klingen, 2-fach, 7 Bilder ueber FECHT_FUNKE_T); Rueckfall: Canvas-Funke.
+          if(!zeichneFxBild("fx_klingen",fx,fy,1-leben,null,2)){
+          ctx.save(); ctx.globalAlpha=leben; ctx.globalCompositeOperation="lighter";
+          const grad=ctx.createRadialGradient(fx,fy,0,fx,fy,16);
+          grad.addColorStop(0,"#fff6d0"); grad.addColorStop(0.5,"#f2c94c"); grad.addColorStop(1,"rgba(242,201,76,0)");
+          ctx.fillStyle=grad; ctx.beginPath(); ctx.arc(fx,fy,16,0,Math.PI*2); ctx.fill();
+          ctx.strokeStyle="#fff6d0"; ctx.lineWidth=1.4;
+          for(let s=0;s<5;s++){
+            const ang=(s/5)*Math.PI*2+funke*9;
+            ctx.beginPath(); ctx.moveTo(fx,fy); ctx.lineTo(fx+Math.cos(ang)*10*leben,fy+Math.sin(ang)*10*leben); ctx.stroke();
+          }
+          ctx.restore();
+          }
+        }
+        // Q1 -- TREFFER-TREPPE unter der Bahn (Broadcast-Optik-Dokument 27-09, Abschnitt 3):
+        // die Fechten-Variante der Verlaufskurve, weil seit F1 der Trefferstand das Ergebnis
+        // ist, nicht der Vorteil.
+        zeichneTrefferTreppe(xL,laneY+halbH+8,bahnLen,20,a,b,art);
+      } else {
+        // LESBARKEIT DER NEBENBAHNEN (Broadcast-Audit Runde 2, 30.09., Punkt 23, Abschnitt
+        // 3.5: "Nebenbahnen winzig, Trefferstand kaum lesbar") -- 1.5px groessere Schrift,
+        // hellerer Ton (naeher an --ink als am gedaempften --faint-Grau), reine Anzeige.
+        ctx.font="600 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#c7cedb";
+        const bahnTxt="Bahn "+(i+1)+" · "+(a.treffer||0)+":"+(b.treffer||0);
+        ctx.fillText(bahnTxt,cx,laneY-halbH-8);
+        // F-B1 MINI-LAMPE (Dokument Abschnitt 5): "wo passiert gerade was" der uebrigen
+        // Bahnen auf einen Blick, ohne die kompakte Zeile zu sprengen.
+        if((a.vizLampeT||0)>0||(b.vizLampeT||0)>0){
+          const tw=ctx.measureText(bahnTxt).width;
+          ctx.beginPath(); ctx.arc(cx+tw/2+7,laneY-halbH-10,2,0,Math.PI*2);
+          ctx.fillStyle=(a.vizLampeT||0)>0?"#e0463c":"#3fb56a"; ctx.fill();
+        }
+      }
+    };
+
+    // GROSSE NAHANSICHT: das Fokus-Gefecht, deutlich groesser als zuvor (Broadcast-Audit
+    // Runde 2, 30.09., Punkt 23, Abschnitt 3.5: "obere Canvas-Haelfte leer") -- sk 1.45
+    // statt 1.3 (Rang-2-Befund des ersten Audits war bereits "sk 1.3 statt hoechstens
+    // 1.0/0.55", jetzt noch etwas deutlicher). `laneY` bleibt bei H*0.36: die Mannschafts-
+    // Leiste (H*0.145, Hoehe 20, Unterkante ~88px bei H=470) und die Kachel-OBERKANTE am
+    // Fokusgefecht (laneY=H*0.36, ~88.2px) liegen im bestehenden Layout nur 0-2px auseinander
+    // -- die Kachel kann nicht weiter ausweichen, ein Hochziehen von `laneY` wuerde sie in
+    // die Leiste schieben. Die Stellschraube ist deshalb die Figur selbst: `b.vollbild`-
+    // Kreaturen werden ueber `skEff` auf sk=1.3 gedeckelt, s. Kollisionsrechnung dort.
+    // Reine Zeichenmasse, `gross`-Zweig liest nur a/b.treffer/aktuell/vizLampeT/vizFunkeT --
+    // kein neuer Zustand.
+    zeichneBahn(fechtenFokus,mitte,gardeAbstand,H*0.36,1.45,true);
+
+    // DIE UeBRIGEN GEFECHTE KLEIN AM UNTEREN RAND — kompakte Mini-Bahnen statt eines zweiten
+    // gleich grossen Streifens, dieselbe Idee wie zeichneSchach()s Mini-Bretter/zeichneTennis()s
+    // Mini-Chips oben. JEDE Mini-Bahn bekommt ihr EIGENES Zentrum (rx) und einen schmalen
+    // eigenen Fechter-Abstand (miniCw, fest statt gardeAbstand*Bahnlaenge) -- sonst wuerden
+    // alle Mini-Gefechte exakt uebereinander auf der grossen Bahnmitte landen.
+    const andere=[]; for(let i=0;i<bretter;i++){ if(i!==fechtenFokus)andere.push(i); }
+    const miniY=H*0.87, miniCw=22, spanne=W-160;
+    andere.forEach((i,k)=>{
+      const rx=80+spanne*(andere.length>1?k/(andere.length-1):0.5);
+      zeichneBahn(i, rx, miniCw, miniY, 0.42, false);
+    });
+
+    // Q3 -- BAUCHBINDE beim Fokuswechsel: unten im Bild wie ein echtes Lower-Third, zeigt
+    // den Heim-Fechter des neu fokussierten Gefechts (Broadcast-Optik-Dokument Abschnitt 3).
+    const [fechtenFokusHeim]=paar(fechtenFokus);
+    zeichneBauchbinde("fechten-"+fechtenFokus,fechtenFokusHeim,art,W/2,H-16,260);
+
+    // SCHWEBETEXTE ("+X"/"kommt zu spaet"/"setzt den Treffer", aus stepBuehne()s schwebe())
+    // — ueber der gemeinsamen posMap (Fokus-Gefecht UND Mini-Gefechte), weil die Bahn-
+    // Positionen (anders als bei Tennis) je Brett UND je Ausfall-/Parade-Phase schwanken.
+    for(const f of floats){
+      if(f._teilnehmer==null)continue;
+      const p=posMap.get(f._teilnehmer); if(!p)continue;
+      ctx.globalAlpha=Math.max(0,f.life);
+      ctx.fillStyle=f.crit?css("--ok"):css("--ink");
+      ctx.font=(f.crit?"700 15px":"600 13px")+" 'RaniraSeason',Georgia,'Times New Roman',serif";
+      ctx.textAlign="center";
+      ctx.fillText(f.txt,p.x,p.y-34-((1-f.life)*20));
+      ctx.globalAlpha=1;
+    }
+  }
+
 
   // ================== TENNIS BEWEGT SICH (stepTennis, Feinschliff-Recherche 21-09, M2) ========
   // Scorecard-Fund (docs/design/tennis-feinschliff-recherche-21-09.md Abschnitt 3): M2 (eigene
@@ -35770,6 +37118,421 @@
     const p=u.vizSchlagPhase;
     return p==="ausholen"||p==="treffer"||p==="fehlschlag";
   }
+  // ================== T-B1 -- TENNISPLATZ (Broadcast-Optik-Dokument 27-09, Abschnitt 4,
+  // Prioritaet 1) ==================
+  // "Die Nahansicht stellt die Spieler oben/unten -- genau die Hauptkamera-Perspektive jeder
+  // Uebertragung. Ein Platz in Trapez-Perspektive dazwischen [...] Ohne diesen Schritt lesen
+  // sich alle anderen Tennis-Vorschlaege nicht." Reine Kulisse -- liest nichts aus
+  // TEILNEHMER, schreibt nichts, ruft nie rr() auf; dasselbe Wechsel-Fall-Bookkeeping wie
+  // bodenShowcase()/bodenWettessen() daneben, falls wir GERADE von einer
+  // Publikums-Loop-Buehne kommen. Belag fest Hartplatz blau (offene Frage 3 im Dokument,
+  // Voreinstellung Chris: "fest Hartplatz blau; Belag bleibt reine Optik").
+  // T-B3 -- GEMEINSAME PLATZ-GEOMETRIE (Ballwechsel-als-Bild, 14.10., K8/Punkt 25b im Fable-
+  // Konzept, docs/design/fable-konzept-chris-feedback-13-10.md Abschnitt 5.8): bodenTennis()
+  // hielt topY/botY/netY/breiteBei()/einzugAussen bisher NUR lokal -- die Ballwechsel-Logik
+  // (stepTennis()/zeichneTennis()) kannte den Platz selbst gar nicht und liess den Ball
+  // deshalb immer entlang der EINEN festen Linie zwischen den beiden Spielerpunkten fliegen,
+  // nie zu einer Ecke, nie wirklich ins Aus -- genau Chris' Befund ("die bälle sollen nicht
+  // immer in die mitte fliegen ... auch mal ins aus"). Eine Quelle fuer die Linien wie
+  // kuerFlaeche()/RINK() bei den anderen Baeuden, damit Zeichnung und Ballphysik nie
+  // auseinanderlaufen.
+  function tennisPlatzGeometrie(){
+    // topY/botY liegen knapp ausserhalb der Spieler-Positionen aus zeichneTennis()
+    // (fyOben=H*0.23/fyUnten=H*0.56), damit beide Kontrahenten sichtbar INNERHALB des
+    // Platzes stehen.
+    const topY=H*0.17, botY=H*0.615, netY=(topY+botY)/2;
+    const topHalfAus=W*0.145, botHalfAus=W*0.30;
+    const breiteBei=(y)=>topHalfAus+(botHalfAus-topHalfAus)*(y-topY)/(botY-topY);
+    return {topY,botY,netY,breiteBei,einzugAussen:0.86}; // einzugAussen: Einzel-Seitenlinie als Anteil der Aussenlinie (Doppelgasse)
+  }
+  function bodenTennis(){
+    if(hebenPublikumAn){ tonLoopStop(); hebenPublikumAn=false; }
+    if(schachPublikumAn){ tonLoopStop(); schachPublikumAn=false; }
+    if(eiskunstlaufPublikumAn){ tonLoopStop(); eiskunstlaufPublikumAn=false; }
+    if(showcasePublikumAn){ tonLoopStop(); showcasePublikumAn=false; }
+    if(ispyRaumAn){ tonLoopStop(); ispyRaumAn=false; }
+
+    // TRAPEZ-PERSPEKTIVE: schmal oben (fern), breit unten (nah) -- dieselbe Kamera-Logik wie
+    // eine echte Grundlinien-Uebertragung. Linien jetzt aus tennisPlatzGeometrie() (s.
+    // Kommentar dort), nicht mehr lokal dupliziert.
+    const {topY,botY,netY,breiteBei,einzugAussen}=tennisPlatzGeometrie();
+
+    // KULISSE (Kulissen-Integration 07.11., s. kulisseZeichnen und scripts/baue-kulisse-
+    // buehnen.py): Tribuene und Belag der PixelLab-Szene (Rasen, Sand, Hartplatz). Der Belag
+    // liegt in der Kulisse schon genau im Trapez von tennisPlatzGeometrie() -- deshalb faellt
+    // hier nur die gemalte Grundflaeche weg; Linien und Netz zeichnet der Motor weiter selbst.
+    if(!kulisseZeichnen()){
+    // GRUNDFLAECHE: dunkler Umraum -- der Platz selbst (unten) traegt schon genug Farbe,
+    // anders als bodenBuehne()s neutrales violettes Podest braucht es hier keinen eigenen
+    // Scheinwerferkegel-Akzent.
+    const g=ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,"#141826"); g.addColorStop(1,"#0a0c14");
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+
+    // Gruener Auslauf, dann blauer Hartplatz obendrauf (US-Open-Palette).
+    ctx.fillStyle="#1c5c3a";
+    ctx.beginPath();
+    ctx.moveTo(W/2-breiteBei(topY)*1.4,topY-30); ctx.lineTo(W/2+breiteBei(topY)*1.4,topY-30);
+    ctx.lineTo(W/2+breiteBei(botY)*1.35,botY+34); ctx.lineTo(W/2-breiteBei(botY)*1.35,botY+34);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle="#2a5f8f";
+    ctx.beginPath();
+    ctx.moveTo(W/2-breiteBei(topY),topY); ctx.lineTo(W/2+breiteBei(topY),topY);
+    ctx.lineTo(W/2+breiteBei(botY),botY); ctx.lineTo(W/2-breiteBei(botY),botY);
+    ctx.closePath(); ctx.fill();
+    }
+
+    // WEISSE LINIEN: Aussenlinie (Doppel), Einzel-Seitenlinien, Aufschlaglinien,
+    // Mittelaufschlaglinie -- keine erfundene Form, das Standard-Tennisplatzbild.
+    const linie=(x0,y0,x1,y1)=>{ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();};
+    ctx.strokeStyle="rgba(255,255,255,.92)"; ctx.lineWidth=2;
+    linie(W/2-breiteBei(topY),topY,W/2+breiteBei(topY),topY);
+    linie(W/2-breiteBei(botY),botY,W/2+breiteBei(botY),botY);
+    linie(W/2-breiteBei(topY),topY,W/2-breiteBei(botY),botY);
+    linie(W/2+breiteBei(topY),topY,W/2+breiteBei(botY),botY);
+    ctx.lineWidth=1.6;
+    linie(W/2-breiteBei(topY)*einzugAussen,topY,W/2-breiteBei(botY)*einzugAussen,botY);
+    linie(W/2+breiteBei(topY)*einzugAussen,topY,W/2+breiteBei(botY)*einzugAussen,botY);
+    const aufTopY=netY-(netY-topY)*0.62, aufBotY=netY+(botY-netY)*0.62;
+    linie(W/2-breiteBei(aufTopY)*einzugAussen,aufTopY,W/2+breiteBei(aufTopY)*einzugAussen,aufTopY);
+    linie(W/2-breiteBei(aufBotY)*einzugAussen,aufBotY,W/2+breiteBei(aufBotY)*einzugAussen,aufBotY);
+    linie(W/2,aufTopY,W/2,aufBotY);
+
+    // NETZ: dunkles Band mit heller Bandkante auf halber Hoehe, Pfosten an beiden Enden.
+    ctx.fillStyle="rgba(20,24,32,.85)";
+    ctx.fillRect(W/2-breiteBei(netY)*1.08,netY-5,breiteBei(netY)*2.16,10);
+    ctx.strokeStyle="rgba(255,255,255,.85)"; ctx.lineWidth=1.6;
+    linie(W/2-breiteBei(netY)*1.08,netY-5,W/2+breiteBei(netY)*1.08,netY-5);
+    ctx.fillStyle="#e8e2d0";
+    ctx.fillRect(W/2-breiteBei(netY)*1.1-3,netY-9,6,18);
+    ctx.fillRect(W/2+breiteBei(netY)*1.1-3,netY-9,6,18);
+  }
+  function zeichneTennis(art){
+    if(!TEILNEHMER.length)return;
+    const bretter=Math.max(1,...TEILNEHMER.map(u=>(u.brett??0)+1));
+    const paar=(b)=>[TEILNEHMER.find(u=>u.side===0&&u.brett===b),TEILNEHMER.find(u=>u.side===1&&u.brett===b)];
+    const fertig=(u)=>u.aktuell+1>=art.rundenN;
+    tennisFokus=duellFokusWaehlen(tennisFokus,bretter,paar,art.rundenN,tennisSchlagAktiv);
+    const maxVorteil=Math.max(1,...TEILNEHMER.map(x=>Math.abs(x.vorteil||0)));
+    const posMap=new Map();
+
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.font="400 11px 'RaniraSeason',Georgia,'Times New Roman',serif";ctx.fillStyle="#8a93a3";
+    const [fa,fb]=paar(tennisFokus);
+    // T-F4 -- BALLWECHSEL-LAENGE (Fable-Ideen Buehne-Duell 30.09., Abschnitt 2 "T-F4", Paket 1
+    // "Regie & Bild", Klasse A). Die Rundenpunkte beider Seiten tragen bereits eine Zahl, die
+    // sich als Schlagzahl des zuletzt enthuellten Ballwechsels lesen laesst (hohe Punkte beider
+    // Seiten = langer Ballwechsel, ermued aus AUSDAUER macht spaete Runden kuerzer, s. Fable-
+    // Dokument): reine Summe der beiden bereits vorhandenen `runden[idx].punkte`-Werte, kein
+    // neues Feld auf TEILNEHMER, kein rr(). Das im selben Abschnitt vorgeschlagene "BREAK!"-
+    // Banner brauchte einen diskreten Punktgewinner -- der existiert seit T-F1a (Paket 2,
+    // `r.punktGewinner`/`r.aufschlag`, bauBuehne()s `art.duell`-Paarungsblock) und feuert jetzt
+    // als eigene Ticker-/Callout-Zeile in stepBuehne() (s. dortiger "T-F1a -- BREAK-BANNER"-
+    // Kommentar). Die volle T-F1-Mechanikaenderung (dieser Vergleich wird BRETTENTSCHEIDER
+    // statt `vorteil`, plus 13-Runden-Zaehlung ohne Remis) bleibt weiterhin NICHT Teil dieses
+    // Pakets -- eigene Messrunde + Chris' Zustimmung noetig, s. PR-Beschreibung.
+    const letzterIdx=fa?fa.aktuell:-1;
+    const schlagzahl=(letzterIdx>=0&&fa&&fb&&fa.runden[letzterIdx]&&fb.runden[letzterIdx])
+      ?fa.runden[letzterIdx].punkte+fb.runden[letzterIdx].punkte:null;
+    // T-F1a -- PUNKTE-STAND UND AUFSCHLAG IM FOKUS-BRETT (Paket 2). Rein additive HUD-Zeile:
+    // `eigen`/`gegn` zaehlen nur bereits enthuellte Runden (`fa.aktuell`), exakt dieselbe
+    // Zaehlweise wie die "vort"-Spalte in WERTUNG_DUELL() -- kein Spoiler. Aufschlag-Label
+    // nennt die Seite, die laut `tennisAufschlagSeite()` den NAECHSTEN (oder, falls das Brett
+    // fertig ist, letzten) Punkt aufschlaegt -- reine Anzeige, s. Kommentar bei der Funktion.
+    let punkteText="";
+    if(fa&&fb&&fa.aktuell>=0){
+      let eigen=0,gegn=0;
+      for(let ri2=0;ri2<=fa.aktuell;ri2++){
+        const rr2=fa.runden[ri2]; if(!rr2||rr2.punktGewinner==null)continue;
+        if(rr2.punktGewinner===fa.side)eigen++; else gegn++;
+      }
+      const naechste=Math.min(fa.aktuell+1,art.rundenN-1);
+      const serverSeite=tennisAufschlagSeite(tennisFokus,naechste);
+      const serverName=(serverSeite===fa.side?fa:fb).n;
+      punkteText=" · Punkte "+eigen+":"+gegn+" · Aufschlag "+(serverName.length>12?serverName.slice(0,11)+"…":serverName);
+    }
+    // T-N1 DRUCKMESSER IM KOPF: Siegchance Heim : Gast des Fokus-Platzes aus `tennisDruck`
+    // (nur am Gegen-Gate fortgeschrieben, also nie mit einer verdeckten Gegnerrunde). Vor der
+    // ersten vollstaendigen Runde 50 : 50, nach der letzten nicht mehr gezeigt (dann steht der
+    // Platz als Haekchen in der Mannschafts-Leiste).
+    const fokusDruck=tennisDruck[tennisFokus];
+    if(fa&&fb&&!(fertig(fa)&&fertig(fb))){
+      const w=fokusDruck?fokusDruck.w:0.5;
+      punkteText+=" · Siegchance "+tennisProzent(w,true)+" : "+tennisProzent(1-w,true);
+    }
+    // OPTISCHER BUG (Bug-Sichtung 14.10., eigener Screenshot-Durchlauf fuer diese PR, s.
+    // PR-Beschreibung): diese Zeile stand bisher bei H*0.12 -- deutlich ueber der fuer die
+    // Buehne bereits NACHGEMESSENEN und dokumentierten Sicherheitsgrenze des HTML-Score-Bugs
+    // (.bbug/.bbugcallout, s. Kommentar bei stepKuer() oben: "15% Leinwandhoehe raeumt dem
+    // Bug in jeder getesteten Groesse Platz", derselbe Fund, den Chris am 13.09. fuer
+    // Eiskunstlauf meldete). Am 1300px-Teststand lag der zentrierte Punktestand-Callout
+    // genau ueber dieser Zeile, "Ballwechsel"/"Aufschlag"/"Siegchance" waren dahinter
+    // unleserlich. H*0.16 raeumt dem Bug Platz, ohne die Mannschafts-Leiste direkt darunter
+    // zu verschieben.
+    // QA 16.11. (Fix-Paket C): Zeile nie hoeher als 11px unter dem mittleren Anzeige-Kasten
+    // (hudMitteUnten, waechst bei mehrzeiligem Kasten) und mit dunkler Kontur -- auf Sand/Tribuene
+    // war das graue Dünnschrift-Etikett sonst kaum zu lesen.
+    // EIN NAME FUER DASSELBE (29.11., Abgleich Arena-HUD Punkt 3): die Leinwand zaehlt wie Stand und Spielerkarten nach
+    // DUELLEN (rubberIdx, das Doppel ist EIN Duell auf zwei Plaetzen), nicht nach Plaetzen ("Platz 5 von 6" gegen
+    // "Duell 5 von 5"). Reine Anzeige.
+    const tnSchluessel=[...new Set(TEILNEHMER.filter(x=>x.side===0).map(x=>x.rubberIdx??x.brett))].sort((a,b)=>a-b);
+    const tnDuell=fa?(fa.rubberIdx??fa.brett):tennisFokus;
+    const tnDoppel=!!fa&&TEILNEHMER.filter(x=>x.side===fa.side&&(x.rubberIdx??x.brett)===tnDuell).length>1;
+    const tnInfo=(tnSchluessel.length?(tnDoppel?"Doppel · ":"")+"Duell "+(Math.max(0,tnSchluessel.indexOf(tnDuell))+1)+" von "+tnSchluessel.length
+      :"Platz "+(tennisFokus+1)+" von "+bretter)
+      +(fa?" · Ballwechsel "+Math.min(art.rundenN,fa.aktuell+1)+"/"+art.rundenN:"")
+      +(schlagzahl!=null?" · "+schlagzahl+" Schläge":"")
+      +punkteText;
+    const tnInfoY=Math.max(H*0.16,hudMitteUnten()+11);
+    ctx.save(); ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.75)"; ctx.strokeText(tnInfo,W/2,tnInfoY); ctx.restore();
+    ctx.fillText(tnInfo,W/2,tnInfoY);
+
+    // Q2 -- MANNSCHAFTS-LEISTE (Broadcast-Optik-Dokument 27-09, Abschnitt 3): laufend der
+    // Vorteil des Heim-Spielers ("+12"), fertig ein Haekchen in Teamfarbe (Dokument: "Haekchen
+    // in Teamfarbe (Fechten, Tennis)" -- ein echter Punktestand existiert erst mit T1+T2 aus
+    // dem Konzeptreview, s. T-B5 im Dokument).
+    // T-N1 SPANNUNGSLEISTE (Papier 3.1 Punkt 4): `spannung` = Wichtigkeit der NAECHSTEN Runde
+    // dieses Platzes (tennisDruck[i].imp) -- sechs Leisten nebeneinander zeigen, wohin man
+    // schauen soll. Vor der ersten vollstaendigen Runde der Startwert bei Stand 0, fertige
+    // Plaetze 0.
+    const startSpannung=tennisDruckStand(0,art.rundenN).imp;
+    const leisteBoxen=Array.from({length:bretter},(_,i)=>i).map(i=>{
+      const [pa,pb]=paar(i);
+      if(!pa||!pb)return {fertig:false,text:"–",farbVar:null,fokus:i===tennisFokus};
+      const brettFertig=fertig(pa)&&fertig(pb);
+      // EIN MASS (0b): fertig = Ausgang des Platzes nach Punkten (½ bei Gleichstand), laufend der sichtbare Punktestand
+      // "6:4" statt des unsichtbaren Vorsprungs "+12". Rueckweg "alt" wie bisher.
+      const einMassT=einMassNeu();
+      if(brettFertig){
+        if(einMassT){
+          const pkt=duellBrettPunkte(art,pa);
+          return {fertig:true,text:pkt===0.5?"½":"✓",farbVar:pkt>0.5?"--home":pkt<0.5?"--away":null,fokus:i===tennisFokus,spannung:0};
+        }
+        const wert=pa.vorteil||0;
+        return {fertig:true,text:"✓",farbVar:wert>0?"--home":wert<0?"--away":null,fokus:i===tennisFokus,spannung:0};
+      }
+      const vLauf=(pa.aktuell>=0&&pa.verlauf)?pa.verlauf[pa.aktuell]:0;
+      const pLauf=einMassT?tennisRubberPunkte(pa,true):null;
+      const dr=tennisDruck[i];
+      return {fertig:false,text:pLauf?pLauf.eigen+":"+pLauf.gegn:(vLauf>0?"+":"")+vLauf,farbVar:null,fokus:i===tennisFokus,
+        spannung:dr?dr.imp:startSpannung};
+    });
+    // Verschoben von H*0.145 auf H*0.185, zusammen mit der Info-Zeile direkt darueber (s.
+    // deren Kommentar, Bug-Sichtung 14.10.) -- sonst stuende die Leiste jetzt UeBER der
+    // Zeile, die sie erklaert.
+    zeichneMannschaftsLeiste(W/2,tnInfoY+H*0.025,Math.min(W-40,bretter*50),leisteBoxen);
+
+    // EIN SPIELER, GROSS ODER KLEIN — gemeinsame Zeichenroutine fuer die grosse Nahansicht
+    // UND die Mini-Reihe der uebrigen Plaetze, nur mit anderem `scale`/`voll`. `voll`
+    // schaltet die dritte Textzeile (Vorteil) ab, damit die Mini-Chips nicht kollidieren.
+    const zeichneSpieler=(u,side,x,y,scale,voll)=>{
+      if(!u)return;
+      posMap.set(u.id,{x,y}); // Basisplatz bleibt stabil -- Ball/Label-Lookups rechnen weiter mit dieser Stelle.
+      const c=side===0?css("--home"):css("--away");
+      // T-B3 -- SPIELER IN BEWEGUNG (Ballwechsel-als-Bild, 14.10., K8/Punkt 25b, Chris
+      // woertlich: "spieler in bewegung, mal erreichen sie den ball mal nicht"). Bisher
+      // standen beide Kontrahenten fuer die ganze Nahansicht bewegungslos auf demselben
+      // festen Punkt -- nur der Schlaeger schwang. Waehrend der eigene Schlag laeuft, lehnt
+      // sich die Figur seitlich (Bildschirm-X, dieselbe Achse wie die Platzbreite) in
+      // Richtung ihres eigenen Ziels (`vizZielX`, reverskonstruiert in stepTennis()); wie
+      // weit, entscheidet `vizReichweite` -- bei einem Ass/Winner GEGEN diese Seite nur
+      // knapp die Haelfte (die Figur "kommt nicht mehr ganz heran"), sonst voll. Nur ein
+      // Bild-Offset auf dem ohnehin festen Nahansicht-Platz, keine neue Positionslogik, kein
+      // rr(), posMap haelt weiterhin die BASIS-Koordinate (Ball/Labels bleiben unberuehrt).
+      let swayX=0;
+      if(tennisSchlagAktiv(u)&&u.vizZielX!=null){
+        const fortschritt=u.vizSchlagPhase==="ausholen"?Math.min(1,(u.vizSchlagT||0)/TENNIS_AUSHOL_T):1;
+        const richtung=u.vizZielX>x?1:-1;
+        swayX=richtung*Math.min(14,Math.abs(u.vizZielX-x)*0.10)*(u.vizReichweite??1)*fortschritt;
+      }
+      const sx=x+swayX;
+      ctx.save(); ctx.translate(sx,y); ctx.scale(scale,scale); ctx.translate(-sx,-y);
+      ctx.fillStyle=c; ctx.globalAlpha=0.20;
+      ctx.beginPath(); ctx.ellipse(sx,y+19,16,6,0,0,6.3); ctx.fill(); ctx.globalAlpha=1;
+      // `true` schaltet den istTennis()-Requisitenblock in zeichneSprite() frei (Schlaeger
+      // an der Hand) und waehlt bei tennisSchlagAktiv(u) die "shoot"-Ueberkopf-Pose statt
+      // eines unbewaffneten Faustschlags — dasselbe Muster wie Heben/Schach/vorher.
+      zeichneSprite(ctx,u,sx,y,true);
+      ctx.restore();
+      const schrift=(txt,dy,farbe,groesse)=>{
+        ctx.font="400 "+groesse+"px 'RaniraSeason',Georgia,'Times New Roman',serif";
+        ctx.lineWidth=2.6;ctx.strokeStyle="rgba(8,10,14,.85)";ctx.lineJoin="round";
+        ctx.strokeText(txt,x,y+dy*scale);ctx.fillStyle=farbe;ctx.fillText(txt,x,y+dy*scale);
+      };
+      schrift(u.n.length>15?u.n.slice(0,14)+"…":u.n,44,c,voll?12:8.5);
+      if(voll){
+        // GEWONNENE BALLWECHSEL statt "+38 Punkt" (28.11.): der Vorsprung `verlauf` war fuer Zuschauer nicht lesbar; jetzt
+        // die eigenen Punkte des Platzes, dieselbe Zaehlung wie die Duell-Kachel im Stand (tennisRubberPunkte, nur enthuellt).
+        const pz=tennisRubberPunkte(u,true);
+        schrift(pz.eigen+(pz.eigen===1?" Punkt":" Punkte"),58,pz.eigen>pz.gegn?css("--ok"):(pz.eigen<pz.gegn?css("--crit"):"#8a93a3"),10.5);
+        // Q3 -- SPIELERKACHEL/"SPIELER-KAMERA" (Broadcast-Optik-Dokument 27-09, Abschnitt 3):
+        // "Neben ... Namen (Tennis)" -- seitlich auf Sprite-Hoehe, weit genug ausserhalb der
+        // Schattenellipse (rx=16*scale<=22.4), damit sie nie den Schlaeger/Ball ueberdeckt.
+        zeichneSpielerKachel(u,x-70,y,26,side===0?"--home":"--away");
+      }
+    };
+
+    // GROSSE NAHANSICHT: die zwei Kontrahenten des Fokus-Platzes, deutlich groesser
+    // (NAH_SKALA) und mittig, statt in der bisherigen Reihe aus bis zu sechs Spielern —
+    // genau der Rang-2-Befund des Audits ("nie eine Nahansicht des aktiven Gefechts").
+    // NAH_SKALA/fyOben/fyUnten so gewaehlt, dass der Text UNTER dem oberen Spieler (Name +
+    // "Vorteil", bis zu +58*NAH_SKALA px tief) klar vor dem SICHTBAREN OBERRAND des unteren
+    // Spielers endet (dessen Kopf reicht bei dieser Sprite-Groesse ca. 30*NAH_SKALA px ueber
+    // fyUnten hinaus) — beim ersten Screenshot dieser PR (NAH_SKALA 1.55, fyOben/fyUnten
+    // 0.24/0.52) ueberlappten sie sichtbar ("Draco"-Vorteilstext lag im Kopf von
+    // "Greenkraut"). 1.4/0.23/0.56 laesst beiden Seiten ca. 20-30px Luft.
+    const NAH_SKALA=1.4, fx=W/2, fyOben=H*0.23, fyUnten=H*0.56;
+    const [gA,gB]=paar(tennisFokus);
+    zeichneSpieler(gA,0,fx,fyOben,NAH_SKALA,true);
+    zeichneSpieler(gB,1,fx,fyUnten,NAH_SKALA,true);
+
+    // Q1 -- VERLAUFSKURVE unter dem unteren Spieler (Broadcast-Optik-Dokument 27-09,
+    // Abschnitt 3): der Vorteilsverlauf des Heim-Spielers dieses Platzes, dieselbe Zahl, die
+    // gerade als "+X Vorteil" ueber ihr steht. Unter der Namen-/Vorteilszeile (58*NAH_SKALA
+    // tief) und deutlich vor der Mini-Reihe (ry=H*0.84).
+    if(gA)zeichneVerlaufKurve(fx-90,fyUnten+58*NAH_SKALA+12,180,22,gA);
+
+    // DIE UeBRIGEN PLAeTZE KLEIN AM UNTEREN RAND — dieselbe Idee wie zeichneSchach()s
+    // Mini-Bretter: eine Reihe kompakter Chips statt eines zweiten grossen Duells.
+    const andere=[]; for(let b=0;b<bretter;b++){ if(b!==tennisFokus)andere.push(b); }
+    const MINI_SKALA=0.5, ry=H*0.84, spanne=W-160;
+    andere.forEach((b,k)=>{
+      const [ma,mb]=paar(b); if(!ma||!mb)return;
+      const rx=80+spanne*(andere.length>1?k/(andere.length-1):0.5);
+      // KEINE zusaetzliche "Platz N"-Beschriftung hier -- zeichneSpieler() zeichnet die
+      // (verkuerzten) Namen ohnehin schon unter jede Mini-Figur; eine zweite Zeile an
+      // fast derselben Stelle kollidierte mit dem Namen des unteren Spielers (Opus-Review-
+      // Fund am ersten Screenshot dieser PR).
+      zeichneSpieler(ma,0,rx-16,ry-9,MINI_SKALA,false);
+      zeichneSpieler(mb,1,rx+16,ry+9,MINI_SKALA,false);
+    });
+
+    // BALLWECHSEL — genau EIN Ball zur Zeit: stepBuehne() (":13159") dequeued global immer
+    // nur EINEN Teilnehmer je Tick (buehneQueue ist nicht je Brett getrennt), es gibt also
+    // nie zwei gleichzeitig frisch enthuellte Zuege, fuer die zwei Baelle noetig waeren.
+    // Positionen kommen jetzt aus `posMap` (oben von zeichneSpieler gefuellt), NICHT mehr aus
+    // einer eigenen posVon() — dieselben Koordinaten, ob der Ballwechsel auf dem Fokus-Platz
+    // oder einem Mini-Platz laeuft (aktivFn oben laesst den Fokus ohnehin meist sofort dorthin
+    // springen, aber ein Restrahmen bleibt fuer den Wechsel selbst).
+    // T-B3 -- ZIELPUNKT ABSOLUT AUF DEM PLATZ, NICHT MEHR NUR ANTEIL DER STRECKE SPIELER-
+    // ZU-SPIELER (Ballwechsel-als-Bild, 14.10., K8/Punkt 25b): `stepTennis()` legt
+    // `u.vizZielX`/`u.vizZielY` jetzt direkt in Platzkoordinaten ab (reverskonstruiert aus
+    // dem echten Ausgang, s. dortiger Kommentar) -- vorher flog der Ball IMMER entlang der
+    // EINEN Linie zwischen den beiden festen Spielerpunkten (Chris' Befund: "die bälle
+    // sollen nicht immer in die mitte fliegen"), jetzt zu einer Ecke, ins Netz oder deutlich
+    // ueber die Grundlinie hinaus. `vizFlugBogen` (TENNIS_SCHLAG_STIL) variiert zusaetzlich
+    // die Bogenhoehe je Schlagart. `flugPunkt()` bleibt reine Ableitung aus u01 -- dieselbe
+    // Funktion liefert hier den LIVE-Ball UND (bei kleineren u01) die Hawk-Eye-Spur, ohne
+    // einen eigenen Ringpuffer/Zustand.
+    const flugPunkt=(von,ziel,bogen,u01)=>({
+      x:von.x+(ziel.x-von.x)*u01,
+      y:von.y+(ziel.y-von.y)*u01-Math.sin(Math.min(1,u01)*Math.PI)*22*(bogen??1),
+    });
+    // ECHTER PUNKTGEWINNER STATT ERSTER TREFFER IN ARRAY-REIHENFOLGE: bisher nahm `.find()`
+    // schlicht den ERSTEN aktiven Schlag in TEILNEHMER-Reihenfolge (immer erst alle
+    // Heim-, dann alle Gast-Spieler, s. `mine.forEach`/`gegner.forEach` in bauBuehne()) --
+    // ueberschnitten sich beide Seiten eines Punktes kurz (beide gleichzeitig
+    // tennisSchlagAktiv), gewann IMMER die Heimseite den sichtbaren Ball, unabhaengig davon,
+    // wer den Punkt wirklich gewann. Jetzt wird unter mehreren aktiven Schlaegen der
+    // tatsaechliche Punktgewinner (`vizPunktGewonnen`) bevorzugt, sonst (beide verlieren
+    // ihren eigenen Punkt bzw. nur einer ist aktiv) der erste wie bisher.
+    const aktiveSchlaeger=TEILNEHMER.filter(u=>tennisSchlagAktiv(u)&&u.vizSchlagAktuell>=0);
+    const schlaeger=aktiveSchlaeger.find(u=>u.vizPunktGewonnen)||aktiveSchlaeger[0];
+    if(schlaeger){
+      const von=posMap.get(schlaeger.id);
+      const ziel={x:schlaeger.vizZielX,y:schlaeger.vizZielY};
+      if(von&&ziel.x!=null&&ziel.y!=null){
+        // Fortschritt AUS stepTennis()s Zustandsmaschine: 0 waehrend "ausholen" (Ball noch in
+        // der Hand), 0->1 waehrend "treffer"/"fehlschlag" (Flugdauer `vizFlugDauer`, je nach
+        // Schlagart, s. TENNIS_SCHLAG_STIL) — ersetzt die alte lineare Ableitung aus u.lunge
+        // (":16122" vorher: "1-schlaeger.lunge/0.5").
+        const dauer=schlaeger.vizFlugDauer||TENNIS_FLUG_T;
+        const u01=schlaeger.vizSchlagPhase==="ausholen"?0:Math.min(1,Math.max(0,(schlaeger.vizSchlagT||0)/dauer));
+        const bogen=schlaeger.vizFlugBogen??1;
+        // HAWK-EYE-SPUR (Dokument Abschnitt 6): "die letzten ~8 Ballpositionen als
+        // verblassende gelbe Punkte" -- sechs nachlaufende Punkte, aus derselben
+        // `flugPunkt()`-Funktion bei kleineren u01-Werten, kein eigener Zustand.
+        if(u01>0){
+          for(let k=6;k>=1;k--){
+            const u01k=u01-k*0.045; if(u01k<=0)continue;
+            const p=flugPunkt(von,ziel,bogen,u01k);
+            ctx.globalAlpha=(1-k/7)*0.5; ctx.fillStyle="#f0ff7a";
+            ctx.beginPath(); ctx.arc(p.x,p.y,2.4,0,Math.PI*2); ctx.fill();
+          }
+          ctx.globalAlpha=1;
+        }
+        const ballPos=flugPunkt(von,ziel,bogen,u01);
+        ctx.fillStyle="#f0ff7a"; ctx.strokeStyle="#b8d426"; ctx.lineWidth=1;
+        ctx.beginPath();ctx.arc(ballPos.x,ballPos.y,4,0,Math.PI*2);ctx.fill();ctx.stroke();
+      }
+    }
+    // T-B3 -- AUFSPRUNGMARKE AM ECHTEN ZIELPUNKT (Dokument Abschnitt 6: "bleibt 2,5s liegen
+    // und verblasst") -- JEDER Teilnehmer mit einem noch laufenden `vizBallMarkT`
+    // (stepTennis() setzt ihn beim Flugende, s. dortiger Kommentar), unabhaengig davon, ob
+    // sein Ballwechsel gerade der fokussierte ist -- ein spaeterer Ballwechsel auf einem
+    // ANDEREN Platz darf die Marke des vorherigen nicht verschlucken. Fuenf Ausgaenge statt
+    // vorher drei: "Ass"/"Winner" bekommen jetzt ebenfalls ein kurzes Label (vorher gab es
+    // fuer einen klaren Punktgewinn GAR KEIN Wort auf dem Platz, nur die neutrale gelbe
+    // Marke) — "Kampf" (knapper, laufender Punkt) bleibt bewusst wortlos, sonst wuerde jeder
+    // Punkt kommentiert.
+    for(const u of TEILNEHMER){
+      if(!(u.vizBallMarkT>0))continue;
+      if(u.vizZielX==null||u.vizZielY==null)continue;
+      const mp={x:u.vizZielX,y:u.vizZielY};
+      const leben=Math.max(0,Math.min(1,u.vizBallMarkT/2.5));
+      const modus=u.vizFlugModus;
+      const farbe=modus==="netz"?"#c7ccd6":modus==="aus"?"#e0463c":modus==="ass"?"#f6c750":modus==="winner"?"#7fe0a0":"#f0ff7a";
+      ctx.save(); ctx.globalAlpha=leben*0.85;
+      ctx.fillStyle=farbe; ctx.beginPath(); ctx.ellipse(mp.x,mp.y+4,7,3,0,0,Math.PI*2); ctx.fill();
+      if(modus==="netz"||modus==="aus"||modus==="ass"||modus==="winner"){
+        ctx.font="700 9px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.textAlign="center";
+        ctx.lineWidth=2; ctx.strokeStyle="rgba(8,10,14,.85)";
+        const wort=modus==="netz"?"NETZ":modus==="aus"?"AUS":modus==="ass"?"ASS":"WINNER";
+        ctx.strokeText(wort,mp.x,mp.y-8); ctx.fillText(wort,mp.x,mp.y-8);
+      }
+      ctx.restore();
+    }
+    // T-B2 -- HAWK-EYE-INSET bei einem knappen "Aus" (Dokument Abschnitt 6): "nur bei
+    // Fehlschlaegen, die das Vorzeichen des Vorteils kippen ... sonst wird es wieder ein
+    // Protokoll" — `vizFlugKipp` kommt aus genau dieser Bedingung (stepTennis()-Kommentar).
+    // Vereinfachung ggue. dem Dokument-Vorschlag ("Ausschnitt 3x vergroessert"): eine feste
+    // Einblendung statt einer echten Zoom-Kamera, gleiche Aussage (IN/OUT-Farbe, "OUT"),
+    // weniger neuer Zustand.
+    const kippAus=TEILNEHMER.find(u=>u.vizFlugModus==="aus"&&u.vizFlugKipp&&u.vizBallMarkT>0);
+    if(kippAus){
+      const leben=Math.max(0,Math.min(1,kippAus.vizBallMarkT/2.5));
+      // UNTER dem Team-Namens-Kaestchen oben rechts (DOM `#bbug`/Score-Bug-Bereich, s.
+      // Abschnitt 1 der Doku-Tabelle "Score-Bug `#bbug`") -- ein erster Screenshot dieser
+      // PR zeigte das Inset direkt darunter versteckt (Opus-Review-Fund).
+      const ibw=132,ibh=40, ix=W-ibw-16, iy=58;
+      ctx.save(); ctx.globalAlpha=leben;
+      ctx.fillStyle="rgba(8,10,14,.82)"; ctx.fillRect(ix,iy,ibw,ibh);
+      ctx.strokeStyle="#e0463c"; ctx.lineWidth=1.4; ctx.strokeRect(ix,iy,ibw,ibh);
+      ctx.textAlign="center";
+      ctx.font="600 9px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#8a93a3";
+      ctx.fillText("HAWK-EYE",ix+ibw/2,iy+13);
+      ctx.font="800 18px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#e0463c";
+      ctx.fillText("OUT",ix+ibw/2,iy+30);
+      ctx.restore();
+    }
+    // Q3 -- BAUCHBINDE beim Fokuswechsel: unten im Bild wie ein echtes Lower-Third, zeigt
+    // den Heim-Spieler des neu fokussierten Platzes (Broadcast-Optik-Dokument Abschnitt 3).
+    zeichneBauchbinde("tennis-"+tennisFokus,gA,art,W/2,H-16,260);
+    for(const f of floats){
+      ctx.globalAlpha=Math.max(0,f.life);
+      ctx.fillStyle=f.crit?css("--ok"):css("--ink");
+      ctx.font=(f.crit?"700 15px":"600 13px")+" 'RaniraSeason',Georgia,'Times New Roman',serif";
+      ctx.textAlign="center";
+      if(f._teilnehmer!=null){
+        const p=posMap.get(f._teilnehmer);
+        if(p){
+          ctx.fillText(f.txt,p.x,p.y-30-((1-f.life)*20));
+        }
+      }
+      ctx.globalAlpha=1;
+    }
+  }
+
 
   // ================== I-SPY BEWEGT SICH (stepSchatzsuche, PR 3, Konzept 5.2) ==================
   // docs/design/i-spy-schatzsuche-konzept-21-09.md Abschnitt 5.2. Angeschlossen ueber
@@ -35979,6 +37742,233 @@
       u.vizIspyBob=Math.sin(u.vizIspyBounceT*5+u.id)*1.3;
     }
   }
+  // ================== I-SPY: TEILNEHMER-BILD (PR 3, Konzept 5.2/5.3) ==================
+  // Exklusiv auf `art.schatzsuche` gegated (BUEHNE_ART["i-spy"]) — dasselbe Muster wie die
+  // sechs Zweige davor in zeichneBuehne(). Position kommt ausschliesslich aus
+  // stepSchatzsuche()s u.vizX/u.vizY (Fallback ispyHeimatXY(), solange stepSchatzsuche()
+  // noch nie gelaufen ist — derselbe "solange vizX==null"-Vertrag wie bei stepKuer/
+  // stepShowcase). `true` schaltet den istIspy()-Requisitenblock in zeichneSprite() frei
+  // (Lupe an der Hand, nur waehrend u.vizPhase==="suchen").
+  // ANTEIL DES EIGENEN BILDZYKLUS (0..1), aus u.vizIspyT und ispyVizZyklus() -- dieselbe Uhr,
+  // gegen die stepSchatzsuche() die Phasen schaltet. Reine Ablesung.
+  function ispyZyklusAnteil(u,art){
+    const T=ispyVizZyklus(art);
+    return T>0?Math.max(0,Math.min(1,(u.vizIspyT||0)/T)):1;
+  }
+  // FORTSCHRITT DES VERWEILENS (Chris 16.11.: "Verweilen mit Fortschrittsbalken"): 0..1 ueber die
+  // "suchen"-Phase. Der Ausgang steht bei der Enthuellung schon fest (u.vizIspyErfolg) -- ein
+  // Fehlversuch stockt sichtbar kurz vor dem Ziel (Konzept fable-kontakt-interaktionen-16-11.md
+  // 4.2 Baustein 3: "knapp gescheitert: Balken stockt bei 90 %"), ein Erfolg laeuft durch.
+  // Der Starke ist frueher fertig (u.vizIspySuchEnde, Konzept 5.2). Kein rr(), nur Ablesung.
+  function ispyVerweilFortschritt(u,art){
+    const a=ispyZyklusAnteil(u,art);
+    const ende=u.vizIspySuchEnde||ISPY_VIZ_SUCHE_SCHWACH_ENDE;
+    const p=Math.max(0,Math.min(1,(a-ISPY_VIZ_GEHEN_ANTEIL)/Math.max(0.01,ende-ISPY_VIZ_GEHEN_ANTEIL)));
+    // KNACK-MOTOR V2 (17.11.): der Balken zeigt den ECHTEN Fortschritt an der Truhe, von r.fv
+    // nach r.fn (beim Knacken 1) -- ein Tresor braucht sichtbar mehr Zuege als eine Notiz, und
+    // ein Starker fuellt ihn je Zug weiter.
+    if(u.vizIspyFv!=null&&u.vizIspyFn!=null)return u.vizIspyFv+(u.vizIspyFn-u.vizIspyFv)*p;
+    return u.vizIspyErfolg?p:Math.min(p,0.86);
+  }
+  function zeichneSchatzsuche(art){
+    if(!TEILNEHMER.length)return;
+    ispyHalleAnwenden();
+    const posMap=new Map();
+    // SICHTBARE WEGE (Chris 16.11.: "man soll sehen, wohin jeder Spieler laeuft"). Eigener
+    // Durchgang VOR allen Figuren, damit keine Linie ueber einem Kopf liegt. Waehrend "gehen":
+    // gestrichelter Weg vom Laeufer zu seinem Fach (Teamfarbe; gelb, wenn er auf einen
+    // gegnerischen Fund reagiert, Konzept 5.2), dahinter die schon gelaufene Spur blass, am Ziel
+    // ein pulsierender Ring auf dem Boden. Waehrend "suchen"/"ergebnis" bleibt die Spur noch
+    // stehen und blendet aus -- so liest man auch nach der Ankunft, woher jemand kam. Liest nur
+    // vizIspyVon*/vizIspyZiel*/vizX/vizY (stepSchatzsuche()), schreibt nichts.
+    for(const u of TEILNEHMER){
+      if(u.vizIspyVonX==null||u.vizIspyZielX==null||u.vizPhase==null||u.vizPhase==="idle")continue;
+      const c=u.side===0?css("--home"):css("--away");
+      const fuss=17;
+      const x=u.vizX!=null?u.vizX:u.vizIspyVonX, y=u.vizY!=null?u.vizY:u.vizIspyVonY;
+      const a=ispyZyklusAnteil(u,art);
+      ctx.save(); ctx.lineCap="round";
+      if(u.vizPhase==="gehen"){
+        ctx.globalAlpha=0.35; ctx.strokeStyle=c; ctx.lineWidth=2.4;
+        ctx.beginPath(); ctx.moveTo(u.vizIspyVonX,u.vizIspyVonY+fuss); ctx.lineTo(x,y+fuss); ctx.stroke();
+        // dunkle Unterlage, damit der Weg auf hellem Boden (Rasen, Hof) lesbar bleibt
+        ctx.globalAlpha=0.55; ctx.strokeStyle="rgba(8,10,14,.9)"; ctx.lineWidth=4;
+        ctx.beginPath(); ctx.moveTo(x,y+fuss); ctx.lineTo(u.vizIspyZielX,u.vizIspyZielY+fuss); ctx.stroke();
+        ctx.globalAlpha=0.95; ctx.strokeStyle=u.vizIspyReaktion?"#f2d75a":c; ctx.lineWidth=2.2;
+        ctx.setLineDash([6,4]); ctx.lineDashOffset=-buehneT*30;
+        ctx.beginPath(); ctx.moveTo(x,y+fuss); ctx.lineTo(u.vizIspyZielX,u.vizIspyZielY+fuss); ctx.stroke();
+        ctx.setLineDash([]);
+        const puls=0.5+0.5*Math.sin(buehneT*9+u.id);
+        ctx.globalAlpha=0.55+0.35*puls; ctx.lineWidth=1.5;
+        ctx.beginPath(); ctx.ellipse(u.vizIspyZielX,u.vizIspyZielY+fuss,9+2*puls,3.5+0.8*puls,0,0,Math.PI*2); ctx.stroke();
+      } else {
+        const rest=Math.max(0,1-(a-ISPY_VIZ_GEHEN_ANTEIL)/Math.max(0.01,1-ISPY_VIZ_GEHEN_ANTEIL)*1.6);
+        if(rest>0){
+          ctx.globalAlpha=0.28*rest; ctx.strokeStyle=c; ctx.lineWidth=2;
+          ctx.beginPath(); ctx.moveTo(u.vizIspyVonX,u.vizIspyVonY+fuss); ctx.lineTo(u.vizIspyZielX,u.vizIspyZielY+fuss); ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+    [0,1].forEach(side=>{
+      const g=TEILNEHMER.filter(u=>u.side===side);
+      const c=side===0?css("--home"):css("--away");
+      g.forEach(u=>{
+        const heim=ispyHeimatXY(u);
+        const x=u.vizX!=null?u.vizX:heim.x, y=(u.vizY!=null?u.vizY:heim.y)+(u.vizIspyBob||0);
+        posMap.set(u.id,{x,y});
+
+        // REAGIEREN (Konzept 5.2): gestrichelte Linie vom Laeufer zum Fundort +
+        // Ausrufezeichen ueber dem Kopf, waehrend der "gehen"-Phase des Ticks, in dem
+        // r.reaktion gesetzt war (Vorbild: die Ansage-Linien der Arena, ":12683" ff., hier
+        // gestrichelt zum ZIEL statt eines Fokus-Rings um den Laeufer selbst).
+        // Die gestrichelte Linie selbst zeichnet seit 16.11. der Wege-Durchgang oben (gelb).
+        if(u.vizPhase==="gehen"&&u.vizIspyReaktion){
+          ctx.save();
+          setzeFont(ctx,"800 13px 'RaniraSeason',Georgia,'Times New Roman',serif"); ctx.fillStyle="#f2d75a";
+          ctx.textAlign="center"; ctx.textBaseline="alphabetic";
+          ctx.fillText("!",x,y-46);
+          ctx.restore();
+        }
+
+        // GROSSES LUPENSYMBOL UEBER DEM KOPF (Konzept 5.3: "Ring, Griff, Blinken im Takt
+        // von buehneAkt") — zusaetzlich zur kleinen Requisite an der Hand
+        // (DISZIPLIN_PROP["i-spy"], s. istIspy()-Aufrufstelle in zeichneSprite), nur
+        // waehrend "suchen".
+        if(u.vizPhase==="suchen"){
+          ctx.save();
+          ctx.globalAlpha=0.55+0.45*Math.abs(Math.sin(buehneAkt*20));
+          ctx.translate(x,y-52);
+          ctx.strokeStyle="#6b4a2e"; ctx.lineWidth=1.8; ctx.lineCap="round";
+          ctx.beginPath(); ctx.moveTo(-3,3); ctx.lineTo(3,9); ctx.stroke();
+          ctx.fillStyle="rgba(200,225,255,.30)"; ctx.strokeStyle="#e8e2d0"; ctx.lineWidth=1.4;
+          ctx.beginPath(); ctx.arc(-3,-2,6.5,0,Math.PI*2); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+
+        // SPRECHBLASEN-IKONEN (28a, Q8, Task #129 Punkt 28, Chris 13.10.): "verschiedene
+        // Icons ... um zu sehen was der Spieler gerade denkt und tun will" — die grosse
+        // Lupe oben beantwortet nur "er sucht etwas", nicht WELCHEN Sub-Skill. Drei
+        // Zustaende, alle reine viz*-Ablesung, kein rr():
+        //  - "suchen": Skill-Kuerzel (dieselbe Badge-Sprache wie ispyFundortBadge() am
+        //    Fundort selbst, Kuerzel aus u.vizIspySkill via ISPY_SKILL_KUERZEL) OBERHALB der
+        //    Lupe (y-70, die Lupe selbst reicht nur bis etwa y-60 -- geprueft per Screenshot-
+        //    Zoom, s. PR-Beschreibung, erster Entwurf bei x+15,y-58 ueberlappte den Lupenring)
+        //    -- der Zuschauer sieht, AN WELCHEM Fundort-Typ dieser Spieler gerade arbeitet,
+        //    ohne das Ergebnis zu verraten (ISPY_SKILL_KUERZEL/u.vizIspySkill sind beide
+        //    bereits VOR dem Wurf feststehende Referenzdaten).
+        //  - "gehen" OHNE Reaktion (die MIT Reaktion behaelt ihr eigenes "!"-Bild, s. oben):
+        //    ein Pfeil -- "will dorthin" (Q8-Tabelle, Konzept Abschnitt 3.8).
+        //  - "idle" (kein Ziel diesen Tick, Teilnehmer bleibt stehen): "…" -- derselbe
+        //    "wartet"-Fall, den die Q8-Tabelle fuer I-Spy vorsieht (dort fuer einen besetzten
+        //    Fundort gedacht, hier schon heute erreichbar, wenn kein Fundort frei/sichtbar
+        //    war — 28b/die Besetzungsregel selbst bleibt Papier, s. Konzeptdokument).
+        if(u.vizPhase==="suchen"&&u.vizIspySkill){
+          const kuerzel=ISPY_SKILL_KUERZEL[u.vizIspySkill]||u.vizIspySkill;
+          ispySprechblase(x,y-70,kuerzel,"#9fd8c2");
+        } else if(u.vizPhase==="gehen"&&!u.vizIspyReaktion){
+          ispySprechblase(x,y-46,"→","#dfe6ef");
+        } else if(u.vizPhase==="idle"){
+          ispySprechblase(x,y-46,"…","#8a93a3");
+        }
+
+        ctx.globalAlpha=0.20; ctx.fillStyle=c;
+        ctx.beginPath(); ctx.ellipse(x,y+19,15,5,0,0,Math.PI*2); ctx.fill();
+        ctx.globalAlpha=1;
+
+        // JUBEL/KOPFSCHUeTTELN (Konzept 5.2 "ergebnis"): kleiner Sprung nach oben bei
+        // Erfolg (u.vizJubelT), kleines seitliches Wackeln bei Fehlschlag
+        // (u.vizIspyKopfschuettelT) — reine Bildschirm-Verschiebung des Zeichenpunkts,
+        // die Sprite-Zeichnung selbst bleibt unangetastet.
+        let dx=0, dy2=0;
+        if(u.vizJubelT>0){
+          dy2=-Math.sin(Math.min(1,1-u.vizJubelT/ISPY_VIZ_JUBEL_T)*Math.PI)*10;
+        } else if(u.vizIspyKopfschuettelT>0){
+          dx=Math.sin(u.vizIspyKopfschuettelT*40)*3;
+        }
+        zeichneSprite(ctx,u,x+dx,y+dy2,true);
+
+        // ERGEBNIS AN DER TRUHE (Konzept 5.1: "leere Truhe mit offenem Deckel" / "eine
+        // angebrochene Truhe ... mit sichtbarem Riss und '+15%'-Anzeige"): ephemere
+        // Ueberlagerung genau an DIESES Teilnehmers eigenem Fundort, nur waehrend seiner
+        // "ergebnis"-Phase — liest ausschliesslich die eigenen, bereits enthuellten
+        // viz*-Felder (vizIspyErfolg/vizIspyStufe). Keine Rekonstruktion eines globalen
+        // Truhenstands: jede Seite spielt ohnehin ihre eigene, unabhaengige Truhenkopie
+        // (s. Kopfkommentar bei baueSchatzsuche(), "ARCHITEKTUR-ENTSCHEIDUNG").
+        if(u.vizPhase==="ergebnis"){
+          ctx.save(); ctx.translate(x,y-30);
+          if(u.vizIspyErfolg){
+            ctx.strokeStyle="#f2d75a"; ctx.lineWidth=1.6;
+            ctx.beginPath(); ctx.moveTo(-9,4); ctx.quadraticCurveTo(0,-10,9,4); ctx.stroke();
+          } else if(u.vizIspyStufe===3){
+            ctx.strokeStyle="rgba(255,90,60,.85)"; ctx.lineWidth=2;
+            ctx.beginPath(); ctx.moveTo(-4,-6); ctx.lineTo(1,2); ctx.lineTo(-3,4); ctx.lineTo(4,10); ctx.stroke();
+            setzeFont(ctx,"700 8px 'RaniraSeason',Georgia,'Times New Roman',serif"); ctx.fillStyle="#f2d75a";
+            ctx.textAlign="center"; ctx.textBaseline="alphabetic"; ctx.fillText("+15%",0,18);
+          }
+          ctx.restore();
+        }
+
+        // VERWEILBALKEN (Chris 16.11.): unter den Fuessen, ueber dem Namen. "suchen": fuellt sich
+        // in Teamfarbe (ein Fehlversuch stockt bei 86 % und flackert), "ergebnis": kurz voll
+        // gold bzw. rot stehen geblieben, dann ausblenden. Nur Ablesung (ispyVerweilFortschritt()).
+        if(u.vizPhase==="suchen"||u.vizPhase==="ergebnis"){
+          const a=ispyZyklusAnteil(u,art), ende=u.vizIspySuchEnde||ISPY_VIZ_SUCHE_SCHWACH_ENDE;
+          const sicht=u.vizPhase==="suchen"?1:Math.max(0,1-Math.max(0,(a-ende)/Math.max(0.01,1-ende)-0.35)*1.6);
+          if(sicht>0){
+            const p=ispyVerweilFortschritt(u,art);
+            const bw=28, bh=4, bx=x-bw/2, by=y+27;
+            ctx.save(); ctx.globalAlpha=sicht;
+            ctx.fillStyle="rgba(8,10,14,.82)"; ctx.fillRect(bx-1,by-1,bw+2,bh+2);
+            let farbe=c;
+            if(u.vizPhase==="ergebnis")farbe=u.vizIspyErfolg?"#f2d75a":"#e0573f";
+            else if(!u.vizIspyErfolg&&p>=0.86)farbe=(Math.floor(buehneT*14)%2)?c:"#e0573f";
+            ctx.fillStyle=farbe; ctx.fillRect(bx,by,bw*p,bh);
+            ctx.restore();
+          }
+        }
+
+        ctx.textAlign="center"; ctx.textBaseline="middle";
+        const schrift=(txt,dyN,farbe,groesse)=>{
+          setzeFont(ctx,"400 "+groesse+"px 'RaniraSeason',Georgia,'Times New Roman',serif");
+          ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.85)"; ctx.lineJoin="round";
+          ctx.strokeText(txt,x+dx,y+dy2+dyN); ctx.fillStyle=farbe; ctx.fillText(txt,x+dx,y+dy2+dyN);
+        };
+        // Opus-Review #1533: das Namensschild zeigt wie der Bug-Spielstand und der Ticker den Stand NACH der
+        // Enthuellung (stepBuehne() bucht r.punkte dort auf u.summe). Ein Abziehen bis zum Ergebnis haette Schild
+        // und Teamstand dauerhaft auseinanderlaufen lassen (und nach schnellDurch() falsche Punkte eingefroren);
+        // nur das "+N" ueber dem Kopf kommt erst im Ergebnis.
+        schrift(u.n.length>13?u.n.slice(0,12)+"…":u.n,44,c,9.5);
+        schrift(String(u.summe)+" Pkt",56,"#dfe6ef",9);
+        setzeFont(ctx,"400 8px 'RaniraSeason',Georgia,'Times New Roman',serif"); ctx.fillStyle="#8a93a3";
+        ctx.textAlign="center"; ctx.textBaseline="middle";
+        ctx.fillText((u.aktuell+1)+"/"+art.rundenN,x+dx,y+dy2+66);
+      });
+    });
+
+    // ERGEBNIS-SCHWEBER ERST AM ENDE DES VERWEILENS (16.11.): der generische Schwebetext aus
+    // stepBuehne() (floats, "+N") entsteht schon bei der Enthuellung, also bevor der Laeufer
+    // ueberhaupt am Fach steht -- mit sichtbarem Weg und Verweilbalken waere er ein Spoiler.
+    // I-Spy zeichnet die floats deshalb nicht mehr, sondern denselben Text "+r.punkte" beim
+    // Eintritt in "ergebnis", steigend und ausblendend ueber diese Phase. Ablesung von
+    // u.runden[u.aktuell] (schon enthuellt), kein neuer Zustand.
+    for(const u of TEILNEHMER){
+      if(u.vizPhase!=="ergebnis")continue;
+      const p=posMap.get(u.id); if(!p)continue;
+      const r=u.aktuell>=0&&u.runden?u.runden[u.aktuell]:null;
+      if(!r||!(r.punkte>0))continue;
+      const ende=u.vizIspySuchEnde||ISPY_VIZ_SUCHE_SCHWACH_ENDE;
+      const t=Math.max(0,Math.min(1,(ispyZyklusAnteil(u,art)-ende)/Math.max(0.01,1-ende)));
+      const gross=u.vizIspyStufe===3&&u.vizIspyErfolg;
+      ctx.globalAlpha=Math.max(0,1-t*t);
+      ctx.fillStyle=gross?css("--ok"):css("--ink");
+      setzeFont(ctx,(gross?"700 15px":"600 13px")+" 'RaniraSeason',Georgia,'Times New Roman',serif");
+      ctx.textAlign="center";
+      ctx.fillText("+"+r.punkte,p.x,p.y-34-t*20);
+      ctx.globalAlpha=1;
+    }
+  }
+
 
   // ================== WETTESSEN BEWEGT SICH (stepWettessen, Opus-Plan Naechste-Drei- =========
   // Disziplinen 17-09, Abschnitt 3.2, D2.b) ====================================================
@@ -36145,6 +38135,112 @@
         +(zweiter?", "+wu(fuehrer.summe-zweiter.summe)+" vor "+kurz(zweiter):"")+".",big,undefined,big?"bestmarke":undefined,big?verz:undefined);
     }
   }
+  // ================== WETTESSEN: EIGENES BUEHNENBILD (Opus-Plan Naechste-Drei-Disziplinen ====
+  // 17-09, Abschnitt 3.2, D2.a; umgebaut auf die "Coney-Island-Tafel" nach dem Opus- =========
+  // Gegencheck 23.09., docs/design/wettessen-format-opus-gegencheck-23-09.md, Abschnitt 5,
+  // S1) =========================================================================================
+  // Vorbild fuer die Motive ist app/foundation/discipline-stage/arena/disciplines/platter.tsx
+  // ("Banquet-Tafel frontal ... Tellerstapel waechst unter jedem Esser ... Magen-Meter unten
+  // mit Gabel-Marker des Fuehrenden") -- NICHT 1:1 uebernommen (SVG vs. Canvas-Primitiven,
+  // andere Aufloesung), sondern dieselbe visuelle Sprache im Massstab von
+  // bodenHeben()/bodenShowcase() daneben. Ersetzt den generischen violetten
+  // Drei-Scheinwerferkegel-Boden (bodenBuehne()) durch eine Bankett-Halle: warmes
+  // Kerzenlicht statt kaltem Buehnenlicht.
+  //
+  // S1, ECHTES NATHAN'S-BILD STATT ZWEI REIHEN (Gegencheck Abschnitt 1.1/1.3): im echten
+  // Wettessen stehen ALLE Esser NEBENEINANDER an einem langen Tisch, mit dem Gesicht zum
+  // Publikum -- sie sitzen sich NICHT gegenueber. Die alte Fassung hatte hier zwei Reihen,
+  // die (wie bei jeder anderen Buehnen-Disziplin) einander an der Tafel gegenuebersassen; das
+  // ist genau die Abweichung, die der Gegencheck als "generisches Boxscore-Raster" benennt.
+  // Die Tafel laeuft deshalb jetzt WEITER UNTEN, direkt unter der EINEN Sitzreihe aus
+  // zeichneWettessen() (s. wettessenSitzplaetze() dort) -- Heim links, Gast rechts,
+  // Trikotfarbe plus Faehnchen am Platz statt zweier Bloecke, die sich anschauen.
+  //
+  // W-F2 ("Menue des Spieltags", Paket 3, 01.10., Klasse A): kleine Neon-Plakette mit dem
+  // Gericht des Tages (wettessenMenuWahl, s. bauBuehne()). ABSICHTLICH NICHT an der
+  // Stelle, an der bis zum 30.09. ein Schild "WETTESSEN" stand (y:4-30, s. Kommentar bei
+  // bodenWettessen()) -- genau dort liegt der HTML-Score-Bug (.bbug, top:8px), mit dem das
+  // alte Schild nachweislich kollidierte (F1-Broadcast-Audit Runde 2, Punkt 6, Bild 11).
+  // Diese Plakette steht stattdessen links aussen (x 10-106), UNTERHALB des Bugs: NACHGEMESSEN
+  // (getBoundingClientRect(), s. zeichneWettessenMenuSchild()) reicht .bbug mit seinen zwei
+  // Zeilen (Teamname + "X am Tisch") bis ~61px Canvas-Innenkoordinate, nicht nur bis 30px wie
+  // der alte Kommentar nahelegt -- bei einer Sicht-QA mit y0=48 ueberlappte die erste
+  // Schildzeile sichtbar mit der Bug-Unterkante. y0=66 laesst Luft. Links vom Kopf-an-Kopf-
+  // Band (beginnt erst bei x=W*0.14) -- reine Anzeige, kein rr(), liest nur wettessenMenuWahl.
+  function zeichneWettessenMenuSchild(){
+    // y0=66 statt der anfangs vermuteten 48: NACHGEMESSEN (getBoundingClientRect() des
+    // HTML-Score-Bugs .bbug, auf 1240x470 Canvas-Innenkoordinaten umgerechnet), nicht nur
+    // aus dem alten "y:4-30"-Entfernungskommentar uebernommen -- der Bug ist mit zwei
+    // Zeilen (Teamname fett + "X am Tisch" klein) in Wirklichkeit bis ~61px hoch, nicht nur
+    // 30px. Bei y0=48 ueberlappte die erste Schildzeile sichtbar mit der unteren Kante des
+    // Bugs (Sicht-QA 01.10., Crop-Screenshot). y0=66 laesst durchgehend ~5px Luft.
+    const x0=10,bw=96,bh=30, y0=(SEITEN_RAND_L>x0)?Math.min(H*0.45,Math.max(66,SEITEN_UNTEN_L+4)):66; // SEITENRAND (05.12.): unter den linken Kartenstapel
+    ctx.fillStyle="rgba(20,10,6,.75)"; ctx.fillRect(x0,y0,bw,bh);
+    ctx.strokeStyle="rgba(242,193,78,.6)"; ctx.lineWidth=1; ctx.strokeRect(x0,y0,bw,bh);
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.font="700 7px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="rgba(242,193,78,.8)";
+    ctx.fillText("HEUTE AUF DER TAFEL",x0+bw/2,y0+9);
+    ctx.font="800 11px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#fff6df";
+    ctx.fillText(wettessenMenuWahl.n,x0+bw/2,y0+21);
+  }
+  function bodenWettessen(){
+    if(hebenPublikumAn){ tonLoopStop(); hebenPublikumAn=false; }
+    if(schachPublikumAn){ tonLoopStop(); schachPublikumAn=false; }
+    if(eiskunstlaufPublikumAn){ tonLoopStop(); eiskunstlaufPublikumAn=false; }
+    if(showcasePublikumAn){ tonLoopStop(); showcasePublikumAn=false; }
+    if(ispyRaumAn){ tonLoopStop(); ispyRaumAn=false; }
+
+    // GRUNDFLAECHE: warmes Bankett-Kerzenlicht statt bodenBuehne()s kaltem Wettkampf-Podest.
+    // KULISSE (03.11., s. kulisseZeichnen): gibt es einen illustrierten Jahrmarkt fuer dieses
+    // Spiel, steht die Tafel vor ihm statt vor dem Verlauf — alles darueber (Schild, Wimpel,
+    // Tafel, Uhr, Band) bleibt unveraendert.
+    if(!kulisseZeichnen()){
+      const g=ctx.createLinearGradient(0,0,0,H);
+      g.addColorStop(0,"#2a1a12");g.addColorStop(1,"#120b08");
+      ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    }
+
+    // NEON-SCHILD "WETTESSEN" ENTFERNT (F1-Broadcast-Audit Runde 2, 30.09., Punkt 6, Bild
+    // 11, "wettessen zwei uhren zwei staende"): stand bei y:4-30, exakt unter dem HTML-
+    // Score-Bug (.bbug, top:8px), der Stand+Uhr fuer JEDE Disziplin ohnehin schon zeigt --
+    // und die Disziplin selbst steht bereits dauerhaft in der Fbar oben (#arenaDisc), auch
+    // wenn dieses Schild verschwindet. Die 10:00-Uhr (S3) und das Kopf-an-Kopf-Band (S3)
+    // haben eigene Zonen im Bild: die Uhr im Bug, das Band als Bauchbinde unten
+    // (Uebersichts-Paket 03.11., PR 1, s. zeichneWettessenBand()/zeichneWettessenCountdown()).
+    //
+    // W-F2 BRINGT EIN NEUES, EIGENES SCHILD ZURUECK -- AN EINER ANDEREN STELLE. Nicht bei
+    // y:4-30 (der Grund fuer die Entfernung oben gilt unveraendert), sondern links aussen,
+    // unterhalb der Wimpelkette (die bis y 42 reicht) und links vom Kopf-an-Kopf-Band
+    // (zeichneWettessenBand(): Band beginnt erst bei x=W*0.14 ≈ 174px bei W=1240) -- eine
+    // Flaeche, die bislang kein anderes Wettessen-Element belegt.
+    zeichneWettessenMenuSchild();
+
+    // WIMPELKETTE, dieselbe Idee wie platter.tsx' Banner-Band.
+    ctx.fillStyle="rgba(230,210,180,.35)";
+    for(let i=0;i<18;i++){
+      const wx=(i+0.5)*W/18;
+      ctx.beginPath();ctx.moveTo(wx,32);ctx.lineTo(wx+7,42);ctx.lineTo(wx-7,42);ctx.closePath();ctx.fill();
+    }
+
+    // LANGE BANKETTAFEL, karierte Tischdecke, quer durchs Bild -- jetzt UNTER der einzigen
+    // Sitzreihe (WETTESSEN_REIHE_Y in wettessenSitzplaetze(), s. dort), statt zwischen zwei
+    // einander gegenuebersitzenden Reihen wie vorher.
+    const tafelY0=H*0.665, tafelY1=H*0.755, felder=28;
+    ctx.fillStyle="#5a2416";ctx.fillRect(0,tafelY0,W,tafelY1-tafelY0);
+    ctx.fillStyle="rgba(242,237,226,.14)";
+    for(let i=0;i<felder;i+=2)ctx.fillRect(i*W/felder,tafelY0,W/felder,tafelY1-tafelY0);
+    ctx.strokeStyle="rgba(0,0,0,.35)";ctx.lineWidth=1.5;ctx.strokeRect(0,tafelY0,W,tafelY1-tafelY0);
+
+    // KETCHUP-/SENF-FLASCHEN entlang der Tafel (platter.tsx' Buffet-Requisiten) — rein
+    // dekorativ, ohne Bezug zu einem einzelnen Teilnehmer.
+    for(let i=0;i<6;i++){
+      const bx=W*0.10+i*(W*0.80)/5;
+      ctx.fillStyle=i%2?"#f2c14e":"#e6432e";
+      ctx.fillRect(bx-2.5,tafelY0-14,5,14);
+      ctx.fillRect(bx-1.5,tafelY0-19,3,6);
+    }
+  }
+
 
   // I-SPY ZUG-UHR + SPLIT-TAFEL (I2/I3, Broadcast-Optik-Recherche 27.09., Abschnitt 4).
   // KLASSE A: liest ausschliesslich buehneZeiger/buehneAkt/BB()/TEILNEHMER[].runden — genau
@@ -36769,29 +38865,6 @@
     if(h&&h.pose&&TEAM_FEIER_JUBEL_BILD!=null){ arg.vizJubel=true; arg.vizAniPhase=TEAM_FEIER_JUBEL_BILD/13; }
     return arg;
   }
-  // TEAMBANK fuer Disziplinen ohne sichtbares Publikum. liste: TEILNEHMER-Objekte; rect:
-  // {x0,x1,fussY}; skala kommt vom Aufrufer (Gewichtheben: HEBEN_BANK_SKALA=0,8 -- 0,62 aus
-  // dem Konzept war auf der ~0,77-fach verkleinerten Leinwand kaum zu erkennen); extraDy:
-  // zusaetzlicher Versatz (z.B. das Klatschen beim Antritt des eigenen Hebers). Muster exakt
-  // wie der Breaking-Zuschauerring (Fussschatten-Ellipse, Skalierung um den Fusspunkt).
-  // zeichneSprite() OHNE viertes Argument -- mit feldspiel=true haenge bei Gewichtheben an
-  // jeder Bankfigur eine Hantel.
-  function zeichneTeambank(liste,seite,rect,skala,extraDy){
-    const c=seite===0?FEIER_FARBE.home:FEIER_FARBE.away;
-    liste.forEach((u,i)=>{
-      const x=rect.x0+(rect.x1-rect.x0)*(liste.length>1?i/(liste.length-1):0.5);
-      const h=teamFeierHaltung(u), fussY=rect.fussY, dy=h.dy+(extraDy||0);
-      ctx.fillStyle=c; ctx.globalAlpha=0.18;
-      ctx.beginPath(); ctx.ellipse(x,fussY,11,4,0,0,6.2832); ctx.fill(); ctx.globalAlpha=1;
-      // Der Huepfer in BILDSCHIRM-Pixeln (vor der Skalierung), damit die Amplituden aus
-      // TEAM_FEIER_STUFEN unabhaengig von `skala` so hoch ausfallen wie angegeben; der
-      // Schatten bleibt am Boden -- genau das macht den Sprung lesbar.
-      ctx.save();
-      ctx.translate(x,fussY+dy); ctx.scale(skala,skala); ctx.translate(-x,-fussY);
-      zeichneSprite(ctx,teamFeierSpriteArg(u,h),x,fussY-19); // 19 = Fuss-Versatz wie in zeichneBreaking
-      ctx.restore();
-    });
-  }
   // EFFEKTE (Konzept 2.4): Lichtblitz (gross/finale), Konfetti bzw. Funken (ab mittel),
   // Feuerwerk (nur finale). Am ENDE der Chassis-Zeichenfunktion aufrufen. ankerVonSeite(s)
   // liefert den Ursprung, wenn die Feier ohne eigenen Anker ausgeloest wurde. opt.feuerwerkAb:
@@ -37049,95 +39122,6 @@
     }
     return n?{min,max}:null;
   }
-  // ================== T-B1 -- TENNISPLATZ (Broadcast-Optik-Dokument 27-09, Abschnitt 4,
-  // Prioritaet 1) ==================
-  // "Die Nahansicht stellt die Spieler oben/unten -- genau die Hauptkamera-Perspektive jeder
-  // Uebertragung. Ein Platz in Trapez-Perspektive dazwischen [...] Ohne diesen Schritt lesen
-  // sich alle anderen Tennis-Vorschlaege nicht." Reine Kulisse -- liest nichts aus
-  // TEILNEHMER, schreibt nichts, ruft nie rr() auf; dasselbe Wechsel-Fall-Bookkeeping wie
-  // bodenShowcase()/bodenWettessen() daneben, falls wir GERADE von einer
-  // Publikums-Loop-Buehne kommen. Belag fest Hartplatz blau (offene Frage 3 im Dokument,
-  // Voreinstellung Chris: "fest Hartplatz blau; Belag bleibt reine Optik").
-  // T-B3 -- GEMEINSAME PLATZ-GEOMETRIE (Ballwechsel-als-Bild, 14.10., K8/Punkt 25b im Fable-
-  // Konzept, docs/design/fable-konzept-chris-feedback-13-10.md Abschnitt 5.8): bodenTennis()
-  // hielt topY/botY/netY/breiteBei()/einzugAussen bisher NUR lokal -- die Ballwechsel-Logik
-  // (stepTennis()/zeichneTennis()) kannte den Platz selbst gar nicht und liess den Ball
-  // deshalb immer entlang der EINEN festen Linie zwischen den beiden Spielerpunkten fliegen,
-  // nie zu einer Ecke, nie wirklich ins Aus -- genau Chris' Befund ("die bälle sollen nicht
-  // immer in die mitte fliegen ... auch mal ins aus"). Eine Quelle fuer die Linien wie
-  // kuerFlaeche()/RINK() bei den anderen Baeuden, damit Zeichnung und Ballphysik nie
-  // auseinanderlaufen.
-  function tennisPlatzGeometrie(){
-    // topY/botY liegen knapp ausserhalb der Spieler-Positionen aus zeichneTennis()
-    // (fyOben=H*0.23/fyUnten=H*0.56), damit beide Kontrahenten sichtbar INNERHALB des
-    // Platzes stehen.
-    const topY=H*0.17, botY=H*0.615, netY=(topY+botY)/2;
-    const topHalfAus=W*0.145, botHalfAus=W*0.30;
-    const breiteBei=(y)=>topHalfAus+(botHalfAus-topHalfAus)*(y-topY)/(botY-topY);
-    return {topY,botY,netY,breiteBei,einzugAussen:0.86}; // einzugAussen: Einzel-Seitenlinie als Anteil der Aussenlinie (Doppelgasse)
-  }
-  function bodenTennis(){
-    if(hebenPublikumAn){ tonLoopStop(); hebenPublikumAn=false; }
-    if(schachPublikumAn){ tonLoopStop(); schachPublikumAn=false; }
-    if(eiskunstlaufPublikumAn){ tonLoopStop(); eiskunstlaufPublikumAn=false; }
-    if(showcasePublikumAn){ tonLoopStop(); showcasePublikumAn=false; }
-    if(ispyRaumAn){ tonLoopStop(); ispyRaumAn=false; }
-
-    // TRAPEZ-PERSPEKTIVE: schmal oben (fern), breit unten (nah) -- dieselbe Kamera-Logik wie
-    // eine echte Grundlinien-Uebertragung. Linien jetzt aus tennisPlatzGeometrie() (s.
-    // Kommentar dort), nicht mehr lokal dupliziert.
-    const {topY,botY,netY,breiteBei,einzugAussen}=tennisPlatzGeometrie();
-
-    // KULISSE (Kulissen-Integration 07.11., s. kulisseZeichnen und scripts/baue-kulisse-
-    // buehnen.py): Tribuene und Belag der PixelLab-Szene (Rasen, Sand, Hartplatz). Der Belag
-    // liegt in der Kulisse schon genau im Trapez von tennisPlatzGeometrie() -- deshalb faellt
-    // hier nur die gemalte Grundflaeche weg; Linien und Netz zeichnet der Motor weiter selbst.
-    if(!kulisseZeichnen()){
-    // GRUNDFLAECHE: dunkler Umraum -- der Platz selbst (unten) traegt schon genug Farbe,
-    // anders als bodenBuehne()s neutrales violettes Podest braucht es hier keinen eigenen
-    // Scheinwerferkegel-Akzent.
-    const g=ctx.createLinearGradient(0,0,0,H);
-    g.addColorStop(0,"#141826"); g.addColorStop(1,"#0a0c14");
-    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
-
-    // Gruener Auslauf, dann blauer Hartplatz obendrauf (US-Open-Palette).
-    ctx.fillStyle="#1c5c3a";
-    ctx.beginPath();
-    ctx.moveTo(W/2-breiteBei(topY)*1.4,topY-30); ctx.lineTo(W/2+breiteBei(topY)*1.4,topY-30);
-    ctx.lineTo(W/2+breiteBei(botY)*1.35,botY+34); ctx.lineTo(W/2-breiteBei(botY)*1.35,botY+34);
-    ctx.closePath(); ctx.fill();
-    ctx.fillStyle="#2a5f8f";
-    ctx.beginPath();
-    ctx.moveTo(W/2-breiteBei(topY),topY); ctx.lineTo(W/2+breiteBei(topY),topY);
-    ctx.lineTo(W/2+breiteBei(botY),botY); ctx.lineTo(W/2-breiteBei(botY),botY);
-    ctx.closePath(); ctx.fill();
-    }
-
-    // WEISSE LINIEN: Aussenlinie (Doppel), Einzel-Seitenlinien, Aufschlaglinien,
-    // Mittelaufschlaglinie -- keine erfundene Form, das Standard-Tennisplatzbild.
-    const linie=(x0,y0,x1,y1)=>{ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();};
-    ctx.strokeStyle="rgba(255,255,255,.92)"; ctx.lineWidth=2;
-    linie(W/2-breiteBei(topY),topY,W/2+breiteBei(topY),topY);
-    linie(W/2-breiteBei(botY),botY,W/2+breiteBei(botY),botY);
-    linie(W/2-breiteBei(topY),topY,W/2-breiteBei(botY),botY);
-    linie(W/2+breiteBei(topY),topY,W/2+breiteBei(botY),botY);
-    ctx.lineWidth=1.6;
-    linie(W/2-breiteBei(topY)*einzugAussen,topY,W/2-breiteBei(botY)*einzugAussen,botY);
-    linie(W/2+breiteBei(topY)*einzugAussen,topY,W/2+breiteBei(botY)*einzugAussen,botY);
-    const aufTopY=netY-(netY-topY)*0.62, aufBotY=netY+(botY-netY)*0.62;
-    linie(W/2-breiteBei(aufTopY)*einzugAussen,aufTopY,W/2+breiteBei(aufTopY)*einzugAussen,aufTopY);
-    linie(W/2-breiteBei(aufBotY)*einzugAussen,aufBotY,W/2+breiteBei(aufBotY)*einzugAussen,aufBotY);
-    linie(W/2,aufTopY,W/2,aufBotY);
-
-    // NETZ: dunkles Band mit heller Bandkante auf halber Hoehe, Pfosten an beiden Enden.
-    ctx.fillStyle="rgba(20,24,32,.85)";
-    ctx.fillRect(W/2-breiteBei(netY)*1.08,netY-5,breiteBei(netY)*2.16,10);
-    ctx.strokeStyle="rgba(255,255,255,.85)"; ctx.lineWidth=1.6;
-    linie(W/2-breiteBei(netY)*1.08,netY-5,W/2+breiteBei(netY)*1.08,netY-5);
-    ctx.fillStyle="#e8e2d0";
-    ctx.fillRect(W/2-breiteBei(netY)*1.1-3,netY-9,6,18);
-    ctx.fillRect(W/2+breiteBei(netY)*1.1-3,netY-9,6,18);
-  }
   function bodenShowcase(){
     if(hebenPublikumAn){ tonLoopStop(); hebenPublikumAn=false; }
     if(schachPublikumAn){ tonLoopStop(); schachPublikumAn=false; }
@@ -37238,112 +39222,6 @@
   // Gemeinsame Y-Koordinate des Publikums -- bodenShowcase() (Silhouetten) und
   // zeichneShowcase() (Applaus-Ring, s. dort) muessen denselben Wert treffen.
   function showcasePublikumY(){ return H*0.98; }
-
-  // ================== WETTESSEN: EIGENES BUEHNENBILD (Opus-Plan Naechste-Drei-Disziplinen ====
-  // 17-09, Abschnitt 3.2, D2.a; umgebaut auf die "Coney-Island-Tafel" nach dem Opus- =========
-  // Gegencheck 23.09., docs/design/wettessen-format-opus-gegencheck-23-09.md, Abschnitt 5,
-  // S1) =========================================================================================
-  // Vorbild fuer die Motive ist app/foundation/discipline-stage/arena/disciplines/platter.tsx
-  // ("Banquet-Tafel frontal ... Tellerstapel waechst unter jedem Esser ... Magen-Meter unten
-  // mit Gabel-Marker des Fuehrenden") -- NICHT 1:1 uebernommen (SVG vs. Canvas-Primitiven,
-  // andere Aufloesung), sondern dieselbe visuelle Sprache im Massstab von
-  // bodenHeben()/bodenShowcase() daneben. Ersetzt den generischen violetten
-  // Drei-Scheinwerferkegel-Boden (bodenBuehne()) durch eine Bankett-Halle: warmes
-  // Kerzenlicht statt kaltem Buehnenlicht.
-  //
-  // S1, ECHTES NATHAN'S-BILD STATT ZWEI REIHEN (Gegencheck Abschnitt 1.1/1.3): im echten
-  // Wettessen stehen ALLE Esser NEBENEINANDER an einem langen Tisch, mit dem Gesicht zum
-  // Publikum -- sie sitzen sich NICHT gegenueber. Die alte Fassung hatte hier zwei Reihen,
-  // die (wie bei jeder anderen Buehnen-Disziplin) einander an der Tafel gegenuebersassen; das
-  // ist genau die Abweichung, die der Gegencheck als "generisches Boxscore-Raster" benennt.
-  // Die Tafel laeuft deshalb jetzt WEITER UNTEN, direkt unter der EINEN Sitzreihe aus
-  // zeichneWettessen() (s. wettessenSitzplaetze() dort) -- Heim links, Gast rechts,
-  // Trikotfarbe plus Faehnchen am Platz statt zweier Bloecke, die sich anschauen.
-  //
-  // W-F2 ("Menue des Spieltags", Paket 3, 01.10., Klasse A): kleine Neon-Plakette mit dem
-  // Gericht des Tages (wettessenMenuWahl, s. bauBuehne()). ABSICHTLICH NICHT an der
-  // Stelle, an der bis zum 30.09. ein Schild "WETTESSEN" stand (y:4-30, s. Kommentar bei
-  // bodenWettessen()) -- genau dort liegt der HTML-Score-Bug (.bbug, top:8px), mit dem das
-  // alte Schild nachweislich kollidierte (F1-Broadcast-Audit Runde 2, Punkt 6, Bild 11).
-  // Diese Plakette steht stattdessen links aussen (x 10-106), UNTERHALB des Bugs: NACHGEMESSEN
-  // (getBoundingClientRect(), s. zeichneWettessenMenuSchild()) reicht .bbug mit seinen zwei
-  // Zeilen (Teamname + "X am Tisch") bis ~61px Canvas-Innenkoordinate, nicht nur bis 30px wie
-  // der alte Kommentar nahelegt -- bei einer Sicht-QA mit y0=48 ueberlappte die erste
-  // Schildzeile sichtbar mit der Bug-Unterkante. y0=66 laesst Luft. Links vom Kopf-an-Kopf-
-  // Band (beginnt erst bei x=W*0.14) -- reine Anzeige, kein rr(), liest nur wettessenMenuWahl.
-  function zeichneWettessenMenuSchild(){
-    // y0=66 statt der anfangs vermuteten 48: NACHGEMESSEN (getBoundingClientRect() des
-    // HTML-Score-Bugs .bbug, auf 1240x470 Canvas-Innenkoordinaten umgerechnet), nicht nur
-    // aus dem alten "y:4-30"-Entfernungskommentar uebernommen -- der Bug ist mit zwei
-    // Zeilen (Teamname fett + "X am Tisch" klein) in Wirklichkeit bis ~61px hoch, nicht nur
-    // 30px. Bei y0=48 ueberlappte die erste Schildzeile sichtbar mit der unteren Kante des
-    // Bugs (Sicht-QA 01.10., Crop-Screenshot). y0=66 laesst durchgehend ~5px Luft.
-    const x0=10,bw=96,bh=30, y0=(SEITEN_RAND_L>x0)?Math.min(H*0.45,Math.max(66,SEITEN_UNTEN_L+4)):66; // SEITENRAND (05.12.): unter den linken Kartenstapel
-    ctx.fillStyle="rgba(20,10,6,.75)"; ctx.fillRect(x0,y0,bw,bh);
-    ctx.strokeStyle="rgba(242,193,78,.6)"; ctx.lineWidth=1; ctx.strokeRect(x0,y0,bw,bh);
-    ctx.textAlign="center"; ctx.textBaseline="middle";
-    ctx.font="700 7px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="rgba(242,193,78,.8)";
-    ctx.fillText("HEUTE AUF DER TAFEL",x0+bw/2,y0+9);
-    ctx.font="800 11px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#fff6df";
-    ctx.fillText(wettessenMenuWahl.n,x0+bw/2,y0+21);
-  }
-  function bodenWettessen(){
-    if(hebenPublikumAn){ tonLoopStop(); hebenPublikumAn=false; }
-    if(schachPublikumAn){ tonLoopStop(); schachPublikumAn=false; }
-    if(eiskunstlaufPublikumAn){ tonLoopStop(); eiskunstlaufPublikumAn=false; }
-    if(showcasePublikumAn){ tonLoopStop(); showcasePublikumAn=false; }
-    if(ispyRaumAn){ tonLoopStop(); ispyRaumAn=false; }
-
-    // GRUNDFLAECHE: warmes Bankett-Kerzenlicht statt bodenBuehne()s kaltem Wettkampf-Podest.
-    // KULISSE (03.11., s. kulisseZeichnen): gibt es einen illustrierten Jahrmarkt fuer dieses
-    // Spiel, steht die Tafel vor ihm statt vor dem Verlauf — alles darueber (Schild, Wimpel,
-    // Tafel, Uhr, Band) bleibt unveraendert.
-    if(!kulisseZeichnen()){
-      const g=ctx.createLinearGradient(0,0,0,H);
-      g.addColorStop(0,"#2a1a12");g.addColorStop(1,"#120b08");
-      ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-    }
-
-    // NEON-SCHILD "WETTESSEN" ENTFERNT (F1-Broadcast-Audit Runde 2, 30.09., Punkt 6, Bild
-    // 11, "wettessen zwei uhren zwei staende"): stand bei y:4-30, exakt unter dem HTML-
-    // Score-Bug (.bbug, top:8px), der Stand+Uhr fuer JEDE Disziplin ohnehin schon zeigt --
-    // und die Disziplin selbst steht bereits dauerhaft in der Fbar oben (#arenaDisc), auch
-    // wenn dieses Schild verschwindet. Die 10:00-Uhr (S3) und das Kopf-an-Kopf-Band (S3)
-    // haben eigene Zonen im Bild: die Uhr im Bug, das Band als Bauchbinde unten
-    // (Uebersichts-Paket 03.11., PR 1, s. zeichneWettessenBand()/zeichneWettessenCountdown()).
-    //
-    // W-F2 BRINGT EIN NEUES, EIGENES SCHILD ZURUECK -- AN EINER ANDEREN STELLE. Nicht bei
-    // y:4-30 (der Grund fuer die Entfernung oben gilt unveraendert), sondern links aussen,
-    // unterhalb der Wimpelkette (die bis y 42 reicht) und links vom Kopf-an-Kopf-Band
-    // (zeichneWettessenBand(): Band beginnt erst bei x=W*0.14 ≈ 174px bei W=1240) -- eine
-    // Flaeche, die bislang kein anderes Wettessen-Element belegt.
-    zeichneWettessenMenuSchild();
-
-    // WIMPELKETTE, dieselbe Idee wie platter.tsx' Banner-Band.
-    ctx.fillStyle="rgba(230,210,180,.35)";
-    for(let i=0;i<18;i++){
-      const wx=(i+0.5)*W/18;
-      ctx.beginPath();ctx.moveTo(wx,32);ctx.lineTo(wx+7,42);ctx.lineTo(wx-7,42);ctx.closePath();ctx.fill();
-    }
-
-    // LANGE BANKETTAFEL, karierte Tischdecke, quer durchs Bild -- jetzt UNTER der einzigen
-    // Sitzreihe (WETTESSEN_REIHE_Y in wettessenSitzplaetze(), s. dort), statt zwischen zwei
-    // einander gegenuebersitzenden Reihen wie vorher.
-    const tafelY0=H*0.665, tafelY1=H*0.755, felder=28;
-    ctx.fillStyle="#5a2416";ctx.fillRect(0,tafelY0,W,tafelY1-tafelY0);
-    ctx.fillStyle="rgba(242,237,226,.14)";
-    for(let i=0;i<felder;i+=2)ctx.fillRect(i*W/felder,tafelY0,W/felder,tafelY1-tafelY0);
-    ctx.strokeStyle="rgba(0,0,0,.35)";ctx.lineWidth=1.5;ctx.strokeRect(0,tafelY0,W,tafelY1-tafelY0);
-
-    // KETCHUP-/SENF-FLASCHEN entlang der Tafel (platter.tsx' Buffet-Requisiten) — rein
-    // dekorativ, ohne Bezug zu einem einzelnen Teilnehmer.
-    for(let i=0;i<6;i++){
-      const bx=W*0.10+i*(W*0.80)/5;
-      ctx.fillStyle=i%2?"#f2c14e":"#e6432e";
-      ctx.fillRect(bx-2.5,tafelY0-14,5,14);
-      ctx.fillRect(bx-1.5,tafelY0-19,3,6);
-    }
-  }
 
   // ================== I-SPY: ESCAPE-ROOM-BUEHNENBILD (PR 3, Konzept 5.1) ==================
   // docs/design/i-spy-schatzsuche-konzept-21-09.md Abschnitt 5.1: "Escape-Room-Draufsicht:
@@ -38566,40 +40444,6 @@
     }
     ctx.restore();
   }
-  // FECHTEN-VARIANTE (Dokument Abschnitt 3, Q1): eine Treffer-Treppe statt einer Vorteils-
-  // linie, weil seit F1 (26.09.) der Trefferstand das Ergebnis ist, nicht der Vorteil
-  // (`gefechtSieg` liest die Trefferdifferenz, s. Kommentar bei BUEHNE_ART.fechten). Reine
-  // Ableitung aus den bereits enthuellten `runden[]` (art.erfolgWort) -- genau das Muster,
-  // das der BUEHNE_ART.fechten-Kommentar fuer den ENDGUELTIGEN Trefferstand vorschreibt
-  // ("aus den vollstaendigen runden[] gezaehlt, nicht aus u.treffer"), hier fuer jeden
-  // Zwischenschritt wiederholt. Liest nie ueber a.aktuell/b.aktuell hinaus.
-  function zeichneTrefferTreppe(x,y,w,h,a,b,art){
-    if(!a||!b)return;
-    const n=Math.max(a.aktuell,b.aktuell)+1; if(n<=0)return;
-    const kumuliert=(u)=>{
-      let t=0; const arr=[0];
-      for(let i=0;i<n;i++){ if(i<=u.aktuell){ const r=u.runden[i]; if(r&&r.ereignis===art.erfolgWort)t++; } arr.push(t); }
-      return arr;
-    };
-    const ka=kumuliert(a), kb=kumuliert(b);
-    const maxT=Math.max(1,ka[ka.length-1],kb[kb.length-1]);
-    const px=(i)=>x+w*i/n;
-    const py=(t)=>y+h-(h*t/maxT);
-    ctx.save();
-    ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip();
-    const treppenlinie=(arr,farbe)=>{
-      ctx.strokeStyle=farbe; ctx.lineWidth=1.6; ctx.beginPath();
-      for(let i=0;i<arr.length;i++){
-        const px_=px(i), py_=py(arr[i]);
-        if(i===0)ctx.moveTo(px_,py_); else ctx.lineTo(px_,py_);
-        if(i<arr.length-1)ctx.lineTo(px(i+1),py_);
-      }
-      ctx.stroke();
-    };
-    treppenlinie(ka,css("--home"));
-    treppenlinie(kb,css("--away"));
-    ctx.restore();
-  }
 
   // Q2 -- MANNSCHAFTS-LEISTE ([Anzeige, klein]). Ersetzt die Luecke zwischen dem grossen
   // Duellstand (z.B. "2 : 1" bei Speed-Schach) und den Mini-Brettern/-Bahnen/-Plaetzen
@@ -38701,886 +40545,6 @@
     ctx.fillText(zeile1,x,zeile2?y-6:y);
     if(zeile2){ ctx.font="400 9px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#8a93a3"; ctx.fillText(zeile2,x,y+8); }
     ctx.restore();
-  }
-
-  function zeichneTennis(art){
-    if(!TEILNEHMER.length)return;
-    const bretter=Math.max(1,...TEILNEHMER.map(u=>(u.brett??0)+1));
-    const paar=(b)=>[TEILNEHMER.find(u=>u.side===0&&u.brett===b),TEILNEHMER.find(u=>u.side===1&&u.brett===b)];
-    const fertig=(u)=>u.aktuell+1>=art.rundenN;
-    tennisFokus=duellFokusWaehlen(tennisFokus,bretter,paar,art.rundenN,tennisSchlagAktiv);
-    const maxVorteil=Math.max(1,...TEILNEHMER.map(x=>Math.abs(x.vorteil||0)));
-    const posMap=new Map();
-
-    ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.font="400 11px 'RaniraSeason',Georgia,'Times New Roman',serif";ctx.fillStyle="#8a93a3";
-    const [fa,fb]=paar(tennisFokus);
-    // T-F4 -- BALLWECHSEL-LAENGE (Fable-Ideen Buehne-Duell 30.09., Abschnitt 2 "T-F4", Paket 1
-    // "Regie & Bild", Klasse A). Die Rundenpunkte beider Seiten tragen bereits eine Zahl, die
-    // sich als Schlagzahl des zuletzt enthuellten Ballwechsels lesen laesst (hohe Punkte beider
-    // Seiten = langer Ballwechsel, ermued aus AUSDAUER macht spaete Runden kuerzer, s. Fable-
-    // Dokument): reine Summe der beiden bereits vorhandenen `runden[idx].punkte`-Werte, kein
-    // neues Feld auf TEILNEHMER, kein rr(). Das im selben Abschnitt vorgeschlagene "BREAK!"-
-    // Banner brauchte einen diskreten Punktgewinner -- der existiert seit T-F1a (Paket 2,
-    // `r.punktGewinner`/`r.aufschlag`, bauBuehne()s `art.duell`-Paarungsblock) und feuert jetzt
-    // als eigene Ticker-/Callout-Zeile in stepBuehne() (s. dortiger "T-F1a -- BREAK-BANNER"-
-    // Kommentar). Die volle T-F1-Mechanikaenderung (dieser Vergleich wird BRETTENTSCHEIDER
-    // statt `vorteil`, plus 13-Runden-Zaehlung ohne Remis) bleibt weiterhin NICHT Teil dieses
-    // Pakets -- eigene Messrunde + Chris' Zustimmung noetig, s. PR-Beschreibung.
-    const letzterIdx=fa?fa.aktuell:-1;
-    const schlagzahl=(letzterIdx>=0&&fa&&fb&&fa.runden[letzterIdx]&&fb.runden[letzterIdx])
-      ?fa.runden[letzterIdx].punkte+fb.runden[letzterIdx].punkte:null;
-    // T-F1a -- PUNKTE-STAND UND AUFSCHLAG IM FOKUS-BRETT (Paket 2). Rein additive HUD-Zeile:
-    // `eigen`/`gegn` zaehlen nur bereits enthuellte Runden (`fa.aktuell`), exakt dieselbe
-    // Zaehlweise wie die "vort"-Spalte in WERTUNG_DUELL() -- kein Spoiler. Aufschlag-Label
-    // nennt die Seite, die laut `tennisAufschlagSeite()` den NAECHSTEN (oder, falls das Brett
-    // fertig ist, letzten) Punkt aufschlaegt -- reine Anzeige, s. Kommentar bei der Funktion.
-    let punkteText="";
-    if(fa&&fb&&fa.aktuell>=0){
-      let eigen=0,gegn=0;
-      for(let ri2=0;ri2<=fa.aktuell;ri2++){
-        const rr2=fa.runden[ri2]; if(!rr2||rr2.punktGewinner==null)continue;
-        if(rr2.punktGewinner===fa.side)eigen++; else gegn++;
-      }
-      const naechste=Math.min(fa.aktuell+1,art.rundenN-1);
-      const serverSeite=tennisAufschlagSeite(tennisFokus,naechste);
-      const serverName=(serverSeite===fa.side?fa:fb).n;
-      punkteText=" · Punkte "+eigen+":"+gegn+" · Aufschlag "+(serverName.length>12?serverName.slice(0,11)+"…":serverName);
-    }
-    // T-N1 DRUCKMESSER IM KOPF: Siegchance Heim : Gast des Fokus-Platzes aus `tennisDruck`
-    // (nur am Gegen-Gate fortgeschrieben, also nie mit einer verdeckten Gegnerrunde). Vor der
-    // ersten vollstaendigen Runde 50 : 50, nach der letzten nicht mehr gezeigt (dann steht der
-    // Platz als Haekchen in der Mannschafts-Leiste).
-    const fokusDruck=tennisDruck[tennisFokus];
-    if(fa&&fb&&!(fertig(fa)&&fertig(fb))){
-      const w=fokusDruck?fokusDruck.w:0.5;
-      punkteText+=" · Siegchance "+tennisProzent(w,true)+" : "+tennisProzent(1-w,true);
-    }
-    // OPTISCHER BUG (Bug-Sichtung 14.10., eigener Screenshot-Durchlauf fuer diese PR, s.
-    // PR-Beschreibung): diese Zeile stand bisher bei H*0.12 -- deutlich ueber der fuer die
-    // Buehne bereits NACHGEMESSENEN und dokumentierten Sicherheitsgrenze des HTML-Score-Bugs
-    // (.bbug/.bbugcallout, s. Kommentar bei stepKuer() oben: "15% Leinwandhoehe raeumt dem
-    // Bug in jeder getesteten Groesse Platz", derselbe Fund, den Chris am 13.09. fuer
-    // Eiskunstlauf meldete). Am 1300px-Teststand lag der zentrierte Punktestand-Callout
-    // genau ueber dieser Zeile, "Ballwechsel"/"Aufschlag"/"Siegchance" waren dahinter
-    // unleserlich. H*0.16 raeumt dem Bug Platz, ohne die Mannschafts-Leiste direkt darunter
-    // zu verschieben.
-    // QA 16.11. (Fix-Paket C): Zeile nie hoeher als 11px unter dem mittleren Anzeige-Kasten
-    // (hudMitteUnten, waechst bei mehrzeiligem Kasten) und mit dunkler Kontur -- auf Sand/Tribuene
-    // war das graue Dünnschrift-Etikett sonst kaum zu lesen.
-    // EIN NAME FUER DASSELBE (29.11., Abgleich Arena-HUD Punkt 3): die Leinwand zaehlt wie Stand und Spielerkarten nach
-    // DUELLEN (rubberIdx, das Doppel ist EIN Duell auf zwei Plaetzen), nicht nach Plaetzen ("Platz 5 von 6" gegen
-    // "Duell 5 von 5"). Reine Anzeige.
-    const tnSchluessel=[...new Set(TEILNEHMER.filter(x=>x.side===0).map(x=>x.rubberIdx??x.brett))].sort((a,b)=>a-b);
-    const tnDuell=fa?(fa.rubberIdx??fa.brett):tennisFokus;
-    const tnDoppel=!!fa&&TEILNEHMER.filter(x=>x.side===fa.side&&(x.rubberIdx??x.brett)===tnDuell).length>1;
-    const tnInfo=(tnSchluessel.length?(tnDoppel?"Doppel · ":"")+"Duell "+(Math.max(0,tnSchluessel.indexOf(tnDuell))+1)+" von "+tnSchluessel.length
-      :"Platz "+(tennisFokus+1)+" von "+bretter)
-      +(fa?" · Ballwechsel "+Math.min(art.rundenN,fa.aktuell+1)+"/"+art.rundenN:"")
-      +(schlagzahl!=null?" · "+schlagzahl+" Schläge":"")
-      +punkteText;
-    const tnInfoY=Math.max(H*0.16,hudMitteUnten()+11);
-    ctx.save(); ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.75)"; ctx.strokeText(tnInfo,W/2,tnInfoY); ctx.restore();
-    ctx.fillText(tnInfo,W/2,tnInfoY);
-
-    // Q2 -- MANNSCHAFTS-LEISTE (Broadcast-Optik-Dokument 27-09, Abschnitt 3): laufend der
-    // Vorteil des Heim-Spielers ("+12"), fertig ein Haekchen in Teamfarbe (Dokument: "Haekchen
-    // in Teamfarbe (Fechten, Tennis)" -- ein echter Punktestand existiert erst mit T1+T2 aus
-    // dem Konzeptreview, s. T-B5 im Dokument).
-    // T-N1 SPANNUNGSLEISTE (Papier 3.1 Punkt 4): `spannung` = Wichtigkeit der NAECHSTEN Runde
-    // dieses Platzes (tennisDruck[i].imp) -- sechs Leisten nebeneinander zeigen, wohin man
-    // schauen soll. Vor der ersten vollstaendigen Runde der Startwert bei Stand 0, fertige
-    // Plaetze 0.
-    const startSpannung=tennisDruckStand(0,art.rundenN).imp;
-    const leisteBoxen=Array.from({length:bretter},(_,i)=>i).map(i=>{
-      const [pa,pb]=paar(i);
-      if(!pa||!pb)return {fertig:false,text:"–",farbVar:null,fokus:i===tennisFokus};
-      const brettFertig=fertig(pa)&&fertig(pb);
-      // EIN MASS (0b): fertig = Ausgang des Platzes nach Punkten (½ bei Gleichstand), laufend der sichtbare Punktestand
-      // "6:4" statt des unsichtbaren Vorsprungs "+12". Rueckweg "alt" wie bisher.
-      const einMassT=einMassNeu();
-      if(brettFertig){
-        if(einMassT){
-          const pkt=duellBrettPunkte(art,pa);
-          return {fertig:true,text:pkt===0.5?"½":"✓",farbVar:pkt>0.5?"--home":pkt<0.5?"--away":null,fokus:i===tennisFokus,spannung:0};
-        }
-        const wert=pa.vorteil||0;
-        return {fertig:true,text:"✓",farbVar:wert>0?"--home":wert<0?"--away":null,fokus:i===tennisFokus,spannung:0};
-      }
-      const vLauf=(pa.aktuell>=0&&pa.verlauf)?pa.verlauf[pa.aktuell]:0;
-      const pLauf=einMassT?tennisRubberPunkte(pa,true):null;
-      const dr=tennisDruck[i];
-      return {fertig:false,text:pLauf?pLauf.eigen+":"+pLauf.gegn:(vLauf>0?"+":"")+vLauf,farbVar:null,fokus:i===tennisFokus,
-        spannung:dr?dr.imp:startSpannung};
-    });
-    // Verschoben von H*0.145 auf H*0.185, zusammen mit der Info-Zeile direkt darueber (s.
-    // deren Kommentar, Bug-Sichtung 14.10.) -- sonst stuende die Leiste jetzt UeBER der
-    // Zeile, die sie erklaert.
-    zeichneMannschaftsLeiste(W/2,tnInfoY+H*0.025,Math.min(W-40,bretter*50),leisteBoxen);
-
-    // EIN SPIELER, GROSS ODER KLEIN — gemeinsame Zeichenroutine fuer die grosse Nahansicht
-    // UND die Mini-Reihe der uebrigen Plaetze, nur mit anderem `scale`/`voll`. `voll`
-    // schaltet die dritte Textzeile (Vorteil) ab, damit die Mini-Chips nicht kollidieren.
-    const zeichneSpieler=(u,side,x,y,scale,voll)=>{
-      if(!u)return;
-      posMap.set(u.id,{x,y}); // Basisplatz bleibt stabil -- Ball/Label-Lookups rechnen weiter mit dieser Stelle.
-      const c=side===0?css("--home"):css("--away");
-      // T-B3 -- SPIELER IN BEWEGUNG (Ballwechsel-als-Bild, 14.10., K8/Punkt 25b, Chris
-      // woertlich: "spieler in bewegung, mal erreichen sie den ball mal nicht"). Bisher
-      // standen beide Kontrahenten fuer die ganze Nahansicht bewegungslos auf demselben
-      // festen Punkt -- nur der Schlaeger schwang. Waehrend der eigene Schlag laeuft, lehnt
-      // sich die Figur seitlich (Bildschirm-X, dieselbe Achse wie die Platzbreite) in
-      // Richtung ihres eigenen Ziels (`vizZielX`, reverskonstruiert in stepTennis()); wie
-      // weit, entscheidet `vizReichweite` -- bei einem Ass/Winner GEGEN diese Seite nur
-      // knapp die Haelfte (die Figur "kommt nicht mehr ganz heran"), sonst voll. Nur ein
-      // Bild-Offset auf dem ohnehin festen Nahansicht-Platz, keine neue Positionslogik, kein
-      // rr(), posMap haelt weiterhin die BASIS-Koordinate (Ball/Labels bleiben unberuehrt).
-      let swayX=0;
-      if(tennisSchlagAktiv(u)&&u.vizZielX!=null){
-        const fortschritt=u.vizSchlagPhase==="ausholen"?Math.min(1,(u.vizSchlagT||0)/TENNIS_AUSHOL_T):1;
-        const richtung=u.vizZielX>x?1:-1;
-        swayX=richtung*Math.min(14,Math.abs(u.vizZielX-x)*0.10)*(u.vizReichweite??1)*fortschritt;
-      }
-      const sx=x+swayX;
-      ctx.save(); ctx.translate(sx,y); ctx.scale(scale,scale); ctx.translate(-sx,-y);
-      ctx.fillStyle=c; ctx.globalAlpha=0.20;
-      ctx.beginPath(); ctx.ellipse(sx,y+19,16,6,0,0,6.3); ctx.fill(); ctx.globalAlpha=1;
-      // `true` schaltet den istTennis()-Requisitenblock in zeichneSprite() frei (Schlaeger
-      // an der Hand) und waehlt bei tennisSchlagAktiv(u) die "shoot"-Ueberkopf-Pose statt
-      // eines unbewaffneten Faustschlags — dasselbe Muster wie Heben/Schach/vorher.
-      zeichneSprite(ctx,u,sx,y,true);
-      ctx.restore();
-      const schrift=(txt,dy,farbe,groesse)=>{
-        ctx.font="400 "+groesse+"px 'RaniraSeason',Georgia,'Times New Roman',serif";
-        ctx.lineWidth=2.6;ctx.strokeStyle="rgba(8,10,14,.85)";ctx.lineJoin="round";
-        ctx.strokeText(txt,x,y+dy*scale);ctx.fillStyle=farbe;ctx.fillText(txt,x,y+dy*scale);
-      };
-      schrift(u.n.length>15?u.n.slice(0,14)+"…":u.n,44,c,voll?12:8.5);
-      if(voll){
-        // GEWONNENE BALLWECHSEL statt "+38 Punkt" (28.11.): der Vorsprung `verlauf` war fuer Zuschauer nicht lesbar; jetzt
-        // die eigenen Punkte des Platzes, dieselbe Zaehlung wie die Duell-Kachel im Stand (tennisRubberPunkte, nur enthuellt).
-        const pz=tennisRubberPunkte(u,true);
-        schrift(pz.eigen+(pz.eigen===1?" Punkt":" Punkte"),58,pz.eigen>pz.gegn?css("--ok"):(pz.eigen<pz.gegn?css("--crit"):"#8a93a3"),10.5);
-        // Q3 -- SPIELERKACHEL/"SPIELER-KAMERA" (Broadcast-Optik-Dokument 27-09, Abschnitt 3):
-        // "Neben ... Namen (Tennis)" -- seitlich auf Sprite-Hoehe, weit genug ausserhalb der
-        // Schattenellipse (rx=16*scale<=22.4), damit sie nie den Schlaeger/Ball ueberdeckt.
-        zeichneSpielerKachel(u,x-70,y,26,side===0?"--home":"--away");
-      }
-    };
-
-    // GROSSE NAHANSICHT: die zwei Kontrahenten des Fokus-Platzes, deutlich groesser
-    // (NAH_SKALA) und mittig, statt in der bisherigen Reihe aus bis zu sechs Spielern —
-    // genau der Rang-2-Befund des Audits ("nie eine Nahansicht des aktiven Gefechts").
-    // NAH_SKALA/fyOben/fyUnten so gewaehlt, dass der Text UNTER dem oberen Spieler (Name +
-    // "Vorteil", bis zu +58*NAH_SKALA px tief) klar vor dem SICHTBAREN OBERRAND des unteren
-    // Spielers endet (dessen Kopf reicht bei dieser Sprite-Groesse ca. 30*NAH_SKALA px ueber
-    // fyUnten hinaus) — beim ersten Screenshot dieser PR (NAH_SKALA 1.55, fyOben/fyUnten
-    // 0.24/0.52) ueberlappten sie sichtbar ("Draco"-Vorteilstext lag im Kopf von
-    // "Greenkraut"). 1.4/0.23/0.56 laesst beiden Seiten ca. 20-30px Luft.
-    const NAH_SKALA=1.4, fx=W/2, fyOben=H*0.23, fyUnten=H*0.56;
-    const [gA,gB]=paar(tennisFokus);
-    zeichneSpieler(gA,0,fx,fyOben,NAH_SKALA,true);
-    zeichneSpieler(gB,1,fx,fyUnten,NAH_SKALA,true);
-
-    // Q1 -- VERLAUFSKURVE unter dem unteren Spieler (Broadcast-Optik-Dokument 27-09,
-    // Abschnitt 3): der Vorteilsverlauf des Heim-Spielers dieses Platzes, dieselbe Zahl, die
-    // gerade als "+X Vorteil" ueber ihr steht. Unter der Namen-/Vorteilszeile (58*NAH_SKALA
-    // tief) und deutlich vor der Mini-Reihe (ry=H*0.84).
-    if(gA)zeichneVerlaufKurve(fx-90,fyUnten+58*NAH_SKALA+12,180,22,gA);
-
-    // DIE UeBRIGEN PLAeTZE KLEIN AM UNTEREN RAND — dieselbe Idee wie zeichneSchach()s
-    // Mini-Bretter: eine Reihe kompakter Chips statt eines zweiten grossen Duells.
-    const andere=[]; for(let b=0;b<bretter;b++){ if(b!==tennisFokus)andere.push(b); }
-    const MINI_SKALA=0.5, ry=H*0.84, spanne=W-160;
-    andere.forEach((b,k)=>{
-      const [ma,mb]=paar(b); if(!ma||!mb)return;
-      const rx=80+spanne*(andere.length>1?k/(andere.length-1):0.5);
-      // KEINE zusaetzliche "Platz N"-Beschriftung hier -- zeichneSpieler() zeichnet die
-      // (verkuerzten) Namen ohnehin schon unter jede Mini-Figur; eine zweite Zeile an
-      // fast derselben Stelle kollidierte mit dem Namen des unteren Spielers (Opus-Review-
-      // Fund am ersten Screenshot dieser PR).
-      zeichneSpieler(ma,0,rx-16,ry-9,MINI_SKALA,false);
-      zeichneSpieler(mb,1,rx+16,ry+9,MINI_SKALA,false);
-    });
-
-    // BALLWECHSEL — genau EIN Ball zur Zeit: stepBuehne() (":13159") dequeued global immer
-    // nur EINEN Teilnehmer je Tick (buehneQueue ist nicht je Brett getrennt), es gibt also
-    // nie zwei gleichzeitig frisch enthuellte Zuege, fuer die zwei Baelle noetig waeren.
-    // Positionen kommen jetzt aus `posMap` (oben von zeichneSpieler gefuellt), NICHT mehr aus
-    // einer eigenen posVon() — dieselben Koordinaten, ob der Ballwechsel auf dem Fokus-Platz
-    // oder einem Mini-Platz laeuft (aktivFn oben laesst den Fokus ohnehin meist sofort dorthin
-    // springen, aber ein Restrahmen bleibt fuer den Wechsel selbst).
-    // T-B3 -- ZIELPUNKT ABSOLUT AUF DEM PLATZ, NICHT MEHR NUR ANTEIL DER STRECKE SPIELER-
-    // ZU-SPIELER (Ballwechsel-als-Bild, 14.10., K8/Punkt 25b): `stepTennis()` legt
-    // `u.vizZielX`/`u.vizZielY` jetzt direkt in Platzkoordinaten ab (reverskonstruiert aus
-    // dem echten Ausgang, s. dortiger Kommentar) -- vorher flog der Ball IMMER entlang der
-    // EINEN Linie zwischen den beiden festen Spielerpunkten (Chris' Befund: "die bälle
-    // sollen nicht immer in die mitte fliegen"), jetzt zu einer Ecke, ins Netz oder deutlich
-    // ueber die Grundlinie hinaus. `vizFlugBogen` (TENNIS_SCHLAG_STIL) variiert zusaetzlich
-    // die Bogenhoehe je Schlagart. `flugPunkt()` bleibt reine Ableitung aus u01 -- dieselbe
-    // Funktion liefert hier den LIVE-Ball UND (bei kleineren u01) die Hawk-Eye-Spur, ohne
-    // einen eigenen Ringpuffer/Zustand.
-    const flugPunkt=(von,ziel,bogen,u01)=>({
-      x:von.x+(ziel.x-von.x)*u01,
-      y:von.y+(ziel.y-von.y)*u01-Math.sin(Math.min(1,u01)*Math.PI)*22*(bogen??1),
-    });
-    // ECHTER PUNKTGEWINNER STATT ERSTER TREFFER IN ARRAY-REIHENFOLGE: bisher nahm `.find()`
-    // schlicht den ERSTEN aktiven Schlag in TEILNEHMER-Reihenfolge (immer erst alle
-    // Heim-, dann alle Gast-Spieler, s. `mine.forEach`/`gegner.forEach` in bauBuehne()) --
-    // ueberschnitten sich beide Seiten eines Punktes kurz (beide gleichzeitig
-    // tennisSchlagAktiv), gewann IMMER die Heimseite den sichtbaren Ball, unabhaengig davon,
-    // wer den Punkt wirklich gewann. Jetzt wird unter mehreren aktiven Schlaegen der
-    // tatsaechliche Punktgewinner (`vizPunktGewonnen`) bevorzugt, sonst (beide verlieren
-    // ihren eigenen Punkt bzw. nur einer ist aktiv) der erste wie bisher.
-    const aktiveSchlaeger=TEILNEHMER.filter(u=>tennisSchlagAktiv(u)&&u.vizSchlagAktuell>=0);
-    const schlaeger=aktiveSchlaeger.find(u=>u.vizPunktGewonnen)||aktiveSchlaeger[0];
-    if(schlaeger){
-      const von=posMap.get(schlaeger.id);
-      const ziel={x:schlaeger.vizZielX,y:schlaeger.vizZielY};
-      if(von&&ziel.x!=null&&ziel.y!=null){
-        // Fortschritt AUS stepTennis()s Zustandsmaschine: 0 waehrend "ausholen" (Ball noch in
-        // der Hand), 0->1 waehrend "treffer"/"fehlschlag" (Flugdauer `vizFlugDauer`, je nach
-        // Schlagart, s. TENNIS_SCHLAG_STIL) — ersetzt die alte lineare Ableitung aus u.lunge
-        // (":16122" vorher: "1-schlaeger.lunge/0.5").
-        const dauer=schlaeger.vizFlugDauer||TENNIS_FLUG_T;
-        const u01=schlaeger.vizSchlagPhase==="ausholen"?0:Math.min(1,Math.max(0,(schlaeger.vizSchlagT||0)/dauer));
-        const bogen=schlaeger.vizFlugBogen??1;
-        // HAWK-EYE-SPUR (Dokument Abschnitt 6): "die letzten ~8 Ballpositionen als
-        // verblassende gelbe Punkte" -- sechs nachlaufende Punkte, aus derselben
-        // `flugPunkt()`-Funktion bei kleineren u01-Werten, kein eigener Zustand.
-        if(u01>0){
-          for(let k=6;k>=1;k--){
-            const u01k=u01-k*0.045; if(u01k<=0)continue;
-            const p=flugPunkt(von,ziel,bogen,u01k);
-            ctx.globalAlpha=(1-k/7)*0.5; ctx.fillStyle="#f0ff7a";
-            ctx.beginPath(); ctx.arc(p.x,p.y,2.4,0,Math.PI*2); ctx.fill();
-          }
-          ctx.globalAlpha=1;
-        }
-        const ballPos=flugPunkt(von,ziel,bogen,u01);
-        ctx.fillStyle="#f0ff7a"; ctx.strokeStyle="#b8d426"; ctx.lineWidth=1;
-        ctx.beginPath();ctx.arc(ballPos.x,ballPos.y,4,0,Math.PI*2);ctx.fill();ctx.stroke();
-      }
-    }
-    // T-B3 -- AUFSPRUNGMARKE AM ECHTEN ZIELPUNKT (Dokument Abschnitt 6: "bleibt 2,5s liegen
-    // und verblasst") -- JEDER Teilnehmer mit einem noch laufenden `vizBallMarkT`
-    // (stepTennis() setzt ihn beim Flugende, s. dortiger Kommentar), unabhaengig davon, ob
-    // sein Ballwechsel gerade der fokussierte ist -- ein spaeterer Ballwechsel auf einem
-    // ANDEREN Platz darf die Marke des vorherigen nicht verschlucken. Fuenf Ausgaenge statt
-    // vorher drei: "Ass"/"Winner" bekommen jetzt ebenfalls ein kurzes Label (vorher gab es
-    // fuer einen klaren Punktgewinn GAR KEIN Wort auf dem Platz, nur die neutrale gelbe
-    // Marke) — "Kampf" (knapper, laufender Punkt) bleibt bewusst wortlos, sonst wuerde jeder
-    // Punkt kommentiert.
-    for(const u of TEILNEHMER){
-      if(!(u.vizBallMarkT>0))continue;
-      if(u.vizZielX==null||u.vizZielY==null)continue;
-      const mp={x:u.vizZielX,y:u.vizZielY};
-      const leben=Math.max(0,Math.min(1,u.vizBallMarkT/2.5));
-      const modus=u.vizFlugModus;
-      const farbe=modus==="netz"?"#c7ccd6":modus==="aus"?"#e0463c":modus==="ass"?"#f6c750":modus==="winner"?"#7fe0a0":"#f0ff7a";
-      ctx.save(); ctx.globalAlpha=leben*0.85;
-      ctx.fillStyle=farbe; ctx.beginPath(); ctx.ellipse(mp.x,mp.y+4,7,3,0,0,Math.PI*2); ctx.fill();
-      if(modus==="netz"||modus==="aus"||modus==="ass"||modus==="winner"){
-        ctx.font="700 9px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.textAlign="center";
-        ctx.lineWidth=2; ctx.strokeStyle="rgba(8,10,14,.85)";
-        const wort=modus==="netz"?"NETZ":modus==="aus"?"AUS":modus==="ass"?"ASS":"WINNER";
-        ctx.strokeText(wort,mp.x,mp.y-8); ctx.fillText(wort,mp.x,mp.y-8);
-      }
-      ctx.restore();
-    }
-    // T-B2 -- HAWK-EYE-INSET bei einem knappen "Aus" (Dokument Abschnitt 6): "nur bei
-    // Fehlschlaegen, die das Vorzeichen des Vorteils kippen ... sonst wird es wieder ein
-    // Protokoll" — `vizFlugKipp` kommt aus genau dieser Bedingung (stepTennis()-Kommentar).
-    // Vereinfachung ggue. dem Dokument-Vorschlag ("Ausschnitt 3x vergroessert"): eine feste
-    // Einblendung statt einer echten Zoom-Kamera, gleiche Aussage (IN/OUT-Farbe, "OUT"),
-    // weniger neuer Zustand.
-    const kippAus=TEILNEHMER.find(u=>u.vizFlugModus==="aus"&&u.vizFlugKipp&&u.vizBallMarkT>0);
-    if(kippAus){
-      const leben=Math.max(0,Math.min(1,kippAus.vizBallMarkT/2.5));
-      // UNTER dem Team-Namens-Kaestchen oben rechts (DOM `#bbug`/Score-Bug-Bereich, s.
-      // Abschnitt 1 der Doku-Tabelle "Score-Bug `#bbug`") -- ein erster Screenshot dieser
-      // PR zeigte das Inset direkt darunter versteckt (Opus-Review-Fund).
-      const ibw=132,ibh=40, ix=W-ibw-16, iy=58;
-      ctx.save(); ctx.globalAlpha=leben;
-      ctx.fillStyle="rgba(8,10,14,.82)"; ctx.fillRect(ix,iy,ibw,ibh);
-      ctx.strokeStyle="#e0463c"; ctx.lineWidth=1.4; ctx.strokeRect(ix,iy,ibw,ibh);
-      ctx.textAlign="center";
-      ctx.font="600 9px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#8a93a3";
-      ctx.fillText("HAWK-EYE",ix+ibw/2,iy+13);
-      ctx.font="800 18px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#e0463c";
-      ctx.fillText("OUT",ix+ibw/2,iy+30);
-      ctx.restore();
-    }
-    // Q3 -- BAUCHBINDE beim Fokuswechsel: unten im Bild wie ein echtes Lower-Third, zeigt
-    // den Heim-Spieler des neu fokussierten Platzes (Broadcast-Optik-Dokument Abschnitt 3).
-    zeichneBauchbinde("tennis-"+tennisFokus,gA,art,W/2,H-16,260);
-    for(const f of floats){
-      ctx.globalAlpha=Math.max(0,f.life);
-      ctx.fillStyle=f.crit?css("--ok"):css("--ink");
-      ctx.font=(f.crit?"700 15px":"600 13px")+" 'RaniraSeason',Georgia,'Times New Roman',serif";
-      ctx.textAlign="center";
-      if(f._teilnehmer!=null){
-        const p=posMap.get(f._teilnehmer);
-        if(p){
-          ctx.fillText(f.txt,p.x,p.y-30-((1-f.life)*20));
-        }
-      }
-      ctx.globalAlpha=1;
-    }
-  }
-
-  // ================== FECHTEN: EIGENES BUEHNENBILD (Ziel 10, 16.09.) ==================
-  // Exklusiv auf `art.fechten` gegated (BUEHNE_ART.fechten) — dasselbe Muster wie die vier
-  // Zweige davor (Heben/Schach/Breaking/Tennis) in zeichneBuehne(): eigener Flag, eigene
-  // Funktion, kein Eingriff in den generischen Zweig, den I-Spy/Showcase/Wettessen weiterhin
-  // unveraendert durchlaufen.
-  //
-  // PISTE STATT DER GENERISCHEN ZWEI-REIHEN-FLAeCHE (Auftrag Punkt 2): eine Fechtbahn ist ein
-  // schmaler, LANGER Streifen, auf dem sich zwei Gegner aufeinander zu und wieder auseinander
-  // bewegen — strukturell naeher an Tennis' Ballwechsel-Achse als an der generischen
-  // Zwei-Reihen-Aufstellung (dort steht ein ganzes TEAM in einer Reihe, nicht ein Gegner-Paar
-  // gegenueber). Deshalb ein voelliger Layout-Bruch mit dem generischen Zweig, nach demselben
-  // Vorbild wie zeichneSchach()s eigenes Tisch-plus-Brett-Bild: JEDES Brett bekommt seine
-  // eigene horizontale Bahn, Heim links, Gast rechts — blickAus() liefert bei u.vx=u.vy=0
-  // (der Ruhezustand jedes Buehnen-Teilnehmers, s. bauBuehne()s `setz()`) fuer Seite 0 ohnehin
-  // schon "rechts" und fuer Seite 1 "links" (s. Kommentar bei blickAus()), Heim und Gast
-  // stehen sich also automatisch zugewandt gegenueber, ohne dass diese Funktion je u.vx/u.vy
-  // anfasst.
-  //
-  // ALLE BRETTER GLEICHZEITIG, KEIN SPOTLIGHT (wie Tennis, ANDERS als Speed-Schach) — ein
-  // Fechtgefecht ist mit neun Gaengen kurz genug, dass eine Spotlight-Regie hier mehr Zustand
-  // gekostet als Klarheit gebracht haette. Bei mehr als zwei Brettern schrumpfen die Figuren
-  // (`sk`, dieselbe ctx.scale-um-den-Fusspunkt-Technik wie bei den wartenden Eiskunstlauf-
-  // Paaren, s. Kommentar bei "WER NICHT LAEUFT, WIRD KLEIN..." weiter unten), damit sich die
-  // Bahnen bei jeSeite:6 nicht ueberlappen.
-  //
-  // BEWEGUNG UND FUNKEN LESEN AUSSCHLIESSLICH stepFechten()s viz*-Felder (vizFechtPhase/
-  // vizFechtT ueber fechtVersatz(), vizFechtBob, vizFunkeT) — kein neuer buehnenBewegung()-
-  // Zweig hier, kein rr()-Aufruf.
-  function zeichneFechten(art){
-    if(!TEILNEHMER.length)return;
-    const bretter=Math.max(1,...TEILNEHMER.map(u=>(u.brett??0)+1));
-    const paar=(b)=>[TEILNEHMER.find(u=>u.side===0&&u.brett===b),TEILNEHMER.find(u=>u.side===1&&u.brett===b)];
-    const fertig=(u)=>u.aktuell+1>=art.rundenN;
-    // AKTIV = mitten in Ausfall/Erholung/Parade, oder der Funke eines gerade gesetzten
-    // Treffers ist noch sichtbar — alles ausser der ruhenden En-garde-Stellung. Fuettert
-    // duellFokusWaehlen()s aktivFn (s. Kommentar dort): ein Ausfallschritt ist kurz genug,
-    // dass die reine 3s-Uhr ihn oft verpassen wuerde.
-    const fechtenAktiv=(u)=>(u.vizFechtPhase&&u.vizFechtPhase!=="engarde")||((u.vizFunkeT||0)>0);
-    fechtenFokus=duellFokusWaehlen(fechtenFokus,bretter,paar,art.rundenN,fechtenAktiv);
-    const xL=140, xR=W-140, mitte=(xL+xR)/2, bahnLen=xR-xL;
-    // En-garde-Abstand ~15% der Bahnlaenge vom Zentrum je Seite — das FIE-Regelwerk setzt die
-    // En-garde-Linien 2 m von der Mitte auf einer 14 m langen Bahn (~14%), hier aufgerundet
-    // fuer sichtbaren Abstand zwischen den Sprites.
-    const gardeAbstand=bahnLen*0.15;
-    // TAUZIEH-VERSATZ (s. buehneTauziehVersatz()-Kommentar oben): hoechstens 30 % des
-    // En-garde-Abstands. Selbst im Extremfall (voller Versatz UND volle gleichzeitige
-    // Ausfallschritt-Auslenkung, FECHT_AUSFALL_PX=30) bleibt jeder Fechter auf seiner
-    // eigenen Bahnhaelfte — gardeAbstand*0.3+30 < gardeAbstand fuer jeden Bahnmassstab
-    // dieser Funktion (gardeAbstand=144 bei der Standard-Canvasbreite: 43+30=73<144),
-    // die beiden koennen sich also nie ueberschneiden.
-    // F-B2 -- TAUZIEH AUF TREFFERDIFFERENZ (Broadcast-Optik-Dokument 27-09, Abschnitt 5,
-    // Prioritaet 2): vorher lief der Versatz auf `vorteil`, obwohl seit F1 (26.09.) der
-    // Trefferstand das Ergebnis ist (`gefechtSieg`) -- derselbe Widerspruch, den F1 im
-    // Ergebnis behoben hat, stand im Bild noch offen (ein Fechter mit WENIGER Treffern
-    // konnte trotzdem sichtbar vorruecken). Bodenwert 5 statt eines berechneten Max
-    // (Dokument-Vorschlag woertlich: "buehneTauziehVersatz(treffer_a - treffer_b, 5, …)")
-    // -- ein Treffervorsprung von 5 (mehr als die Haelfte der neun Gaenge) zeigt bereits
-    // den vollen Versatz.
-    const vorteilVersatzPx=gardeAbstand*0.3;
-    const posMap=new Map();
-
-    ctx.textAlign="center"; ctx.textBaseline="middle";
-    if(bretter>1){
-      ctx.font="400 11px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#8a93a3";
-      ctx.fillText("Bahn "+(fechtenFokus+1)+" von "+bretter,W/2,H*0.12);
-    }
-
-    // Q2 -- MANNSCHAFTS-LEISTE (Broadcast-Optik-Dokument 27-09, Abschnitt 3): laufend der
-    // Trefferstand ("4:3"), fertig ein Haekchen in Teamfarbe (Dokument: "Haekchen in
-    // Teamfarbe" statt 1/½/0, weil Fechten keine Unentschieden kennt -- gefechtSieg
-    // entscheidet immer eindeutig, s. BUEHNE_ART.fechten-Kommentar).
-    const leisteBoxen=Array.from({length:bretter},(_,i)=>i).map(i=>{
-      const [pa,pb]=paar(i);
-      if(!pa||!pb)return {fertig:false,text:"–",farbVar:null,fokus:i===fechtenFokus};
-      const brettFertig=fertig(pa)&&fertig(pb);
-      // EIN MASS (0b): Treffergleichstand = "½" ohne Teamfarbe statt eines verdeckten Prioritaets-Siegers.
-      if(brettFertig)return pa.gefechtRemis?{fertig:true,text:"½",farbVar:null,fokus:i===fechtenFokus}
-        :{fertig:true,text:"✓",farbVar:pa.gefechtSieg?"--home":"--away",fokus:i===fechtenFokus};
-      return {fertig:false,text:(pa.treffer||0)+":"+(pb.treffer||0),farbVar:null,fokus:i===fechtenFokus};
-    });
-    zeichneMannschaftsLeiste(W/2,H*0.145,Math.min(W-40,bretter*50),leisteBoxen);
-
-    // EINE BAHN ZEICHNEN — `gross` waehlt zwischen der grossen Nahansicht des Fokus-
-    // Gefechts (volle Bahn, Kopfzeile, Klingenfunke) und einer kompakten Mini-Bahn fuer
-    // die uebrigen Gefechte (nur Figuren + Trefferstand, wie zeichneSchach()s Mini-Bretter).
-    // Ersetzt den alten, immer-alle-Bahnen-gleich-grossen Zweig (Rang-2-Befund des Audits:
-    // "sechs Duelle immer als Miniaturuebersicht, nie eine Nahansicht").
-    const zeichneBahn=(i,cx,cw,laneY,sk,gross)=>{
-      const [a,b]=paar(i); if(!a||!b)return;
-      const halbH=15*sk;
-      const baseX0=cx-cw, baseX1=cx+cw;
-      if(gross){
-        // BAHN: schmaler heller Streifen mit Mittellinie, zwei gelben En-garde-Linien und den
-        // beiden roten Grenzlinien am Bahnende — das FIE-Bild einer Fechtbahn, keine erfundene
-        // Form. Nur am Fokus-Gefecht — die Mini-Bahnen zeigen nur die Figuren selbst.
-        ctx.fillStyle="rgba(60,66,82,.9)"; ctx.fillRect(xL,laneY-halbH,bahnLen,halbH*2);
-        ctx.strokeStyle="rgba(230,232,240,.35)"; ctx.lineWidth=1.5;
-        ctx.strokeRect(xL,laneY-halbH,bahnLen,halbH*2);
-        ctx.strokeStyle="rgba(230,232,240,.55)";
-        ctx.beginPath(); ctx.moveTo(mitte,laneY-halbH); ctx.lineTo(mitte,laneY+halbH); ctx.stroke();
-        ctx.strokeStyle="rgba(226,195,77,.6)"; ctx.setLineDash([3,3]);
-        [baseX0,baseX1].forEach(gx=>{ ctx.beginPath(); ctx.moveTo(gx,laneY-halbH); ctx.lineTo(gx,laneY+halbH); ctx.stroke(); });
-        ctx.setLineDash([]);
-        ctx.strokeStyle="rgba(196,60,50,.75)"; ctx.lineWidth=2.5;
-        [xL,xR].forEach(gx=>{ ctx.beginPath(); ctx.moveTo(gx,laneY-halbH); ctx.lineTo(gx,laneY+halbH); ctx.stroke(); });
-        ctx.lineWidth=1;
-        // F-B1 -- TREFFERLAMPEN (Broadcast-Optik-Dokument 27-09, Abschnitt 5, Prioritaet 1):
-        // liest ausschliesslich a.vizLampeT/b.vizLampeT (stepFechten() setzt sie beim frisch
-        // enthuellten Erfolg, 2,5 s Nachleuchten), zeichnet nur. ECHTE FARBEN (Q4/offene
-        // Frage 1, Voreinstellung Chris): rot links (Heim steht immer links), gruen rechts --
-        // unabhaengig von --home/--away, weil die Lampe an einem festen Bahnende haengt, nie
-        // an einer Figur. Gleiche Zeile wie die Kopfzeile (laneY-halbH-14), aber an den
-        // aeussersten Bahnenden -- die Kopfzeile ist zentriert und reicht nicht annaehernd so
-        // weit nach aussen.
-        const lampY=laneY-halbH-14;
-        const lampeAn=(t)=>(t||0)>0;
-        ctx.beginPath(); ctx.arc(xL+14,lampY,6,0,Math.PI*2);
-        ctx.fillStyle=lampeAn(a.vizLampeT)?"#e0463c":"rgba(224,70,60,.16)"; ctx.fill();
-        ctx.strokeStyle="rgba(230,232,240,.4)"; ctx.lineWidth=1; ctx.stroke();
-        ctx.beginPath(); ctx.arc(xR-14,lampY,6,0,Math.PI*2);
-        ctx.fillStyle=lampeAn(b.vizLampeT)?"#3fb56a":"rgba(63,181,106,.16)"; ctx.fill();
-        ctx.stroke();
-        if(lampeAn(a.vizLampeT)&&lampeAn(b.vizLampeT)){
-          ctx.font="800 12px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#f2d75a";
-          ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.85)"; ctx.textAlign="center";
-          ctx.strokeText("DOPPELTREFFER",cx,laneY-halbH-30); ctx.fillText("DOPPELTREFFER",cx,laneY-halbH-30);
-        }
-      }
-      // TAUZIEH-VERSATZ (Chris, 22.09., s. buehneTauziehVersatz()-Kommentar oben) -- seit F-B2
-      // auf die Trefferdifferenz umgestellt (s. Kommentar bei `vorteilVersatzPx` oben), NICHT
-      // mehr auf `vorteil`. Positive Trefferdifferenz fuer a (Heim) schiebt BEIDE x-Koordinaten
-      // in dieselbe Richtung — a nach rechts, in Richtung b (vorruecken), UND b ebenfalls
-      // nach rechts, von a weg (zurueckweichen), weil b schon rechts von a steht.
-      const tDiff=(a.treffer||0)-(b.treffer||0);
-      const zug=buehneTauziehVersatz(tDiff,5,vorteilVersatzPx);
-      // FECHTER-POSITIONEN: Grundstand +/- fechtVersatz() (Ausfall/Parade) +/- Tauzieh-Versatz,
-      // plus der Grundstellungs-Wipper aus stepFechten() fuer den y-Versatz. Mini-Bahnen
-      // (gross===false) lassen Ausfall/Tauzieh-Versatz weg (dxA/dxB/zug*0) — bei sk=0.42 wuerde
-      // der volle Ausschlag Nachbar-Chips beruehren, und die Bewegung ist ohnehin kaum zu
-      // erkennen, solange das Gefecht nicht im Fokus steht.
-      const dxA=gross?fechtVersatz(a):0, dxB=gross?fechtVersatz(b):0, zugEff=gross?zug:0;
-      const ax=baseX0+dxA+zugEff, ay=laneY+(gross?(a.vizFechtBob||0):0);
-      const bx=baseX1-dxB+zugEff, by=laneY+(gross?(b.vizFechtBob||0):0);
-      posMap.set(a.id,{x:ax,y:ay}); posMap.set(b.id,{x:bx,y:by});
-      [[a,ax,ay,"--home"],[b,bx,by,"--away"]].forEach(([u,px,py,farbVar])=>{
-        const c=css(farbVar);
-        // KOPF-KACHEL-KOLLISION BEI VOLLBILD-KREATUREN (Review-Fund, 30.09., zu Punkt 23):
-        // die Spielerkachel (zeichneSpielerKachel() unten, fest bei py-70, Radius 11 ->
-        // Kachel-Unterkante bei py-59) hat KEINEN Spielraum nach oben — ihre Oberkante
-        // (py-81) liegt in der UNVERAENDERTEN Basis-Geometrie nur 0-2px unter der
-        // Mannschafts-Leiste darueber (H*0.145, Hoehe 20 -> Unterkante ~88px bei H=470;
-        // Kachel-Oberkante bei laneY=H*0.36 ~88.2px). Die Kachel kann also nicht weiter
-        // ausweichen; die erste PR-Fassung hatte diesen Abstand mit der Kachel-MITTE statt
-        // der Kachel-OBERKANTE gerechnet und kam faelschlich auf ~11px "Luft".
-        //
-        // Die einzige verbleibende Stellschraube ist deshalb die Figur selbst. Fuer
-        // `b.vollbild`-Kreaturen (Lava Golem/Krolach/Krag'Zul/Vorrak/Tidesprinter, alle
-        // golem_walk.png o.ae.) reicht das Blatt nativ bis Zelle 0 (Kopf-/Hornspitze, s.
-        // Kommentar am `ctx.drawImage(...,y-46*Z,...)`-Aufruf im b.vollbild-Zweig weiter
-        // oben) -- die Kopf-Oberkante landet also im schlechtesten Fall (z.B. waehrend
-        // eines Ausfallschritts) bei `py-46*Z*sk`, deterministisch nachgestellt per
-        // `window.__arena.sondenLauf()` und Screenshot: bei sk=1.45 beruehrt Lava Golems
-        // Horn sichtbar die Kachel, bei sk=1.3 (dem bisherigen, bereits als sicher
-        // erprobten Wert) bestand noch ein klarer Spalt. Reiher-Mech (Seraph-11, `b.
-        // reiherMech`) bleibt aussen vor: sein Scheitel sitzt nur bei Zelle 27, also 19
-        // statt 46 Zellen ueber dem Anker (s. Kommentar bei `zeichneReiherMech` oben) --
-        // dieselbe Groessenordnung wie ein Standardkoerper, kein Kollisionsrisiko.
-        //
-        // `skEff` deckelt deshalb NUR `b.vollbild`-Kreaturen auf den bisherigen Wert --
-        // fuer jede ANDERE Kreatur (heutiger UND kuenftiger Kader) bleibt es exakt `sk`,
-        // keine Regression fuer normal grosse Fechter. Betrifft Skalierung UND den
-        // Namenszug darunter (`py+42*skEff` statt `py+42*sk`), damit Name und Figur
-        // zusammen skalieren; die Kachel-Position selbst (`py-70`) bleibt unangetastet.
-        const skEff=(BAU[u.n]||BAU_STD).vollbild?Math.min(sk,1.3):sk;
-        ctx.save(); ctx.translate(px,py); ctx.scale(skEff,skEff); ctx.translate(-px,-py);
-        ctx.fillStyle=c; ctx.globalAlpha=0.2;
-        ctx.beginPath(); ctx.ellipse(px,py+19,15,5,0,0,Math.PI*2); ctx.fill();
-        ctx.globalAlpha=1;
-        // `true` schaltet den istFechten()-Requisitenblock in zeichneSprite() frei (Degen an
-        // der Hand statt des alten Schwert-Overlays, s. FECHTEN_HAND-Kommentar oben).
-        zeichneSprite(ctx,u,px,py,true);
-        ctx.restore();
-        // NAMEN NUR AM FOKUS-GEFECHT — bei den engen Mini-Bahnen (miniCw=22) wuerden zwei
-        // Namenszuege nebeneinander kollidieren; die kombinierte "Bahn X · Treffer"-Zeile
-        // unten deckt die Mini-Gefechte ab (s. else-Zweig weiter unten).
-        if(!gross)return;
-        ctx.textAlign="center"; ctx.textBaseline="middle";
-        ctx.font="400 9px 'RaniraSeason',Georgia,'Times New Roman',serif";
-        ctx.lineWidth=2.2; ctx.strokeStyle="rgba(8,10,14,.85)"; ctx.lineJoin="round";
-        const name=u.n.length>13?u.n.slice(0,12)+"…":u.n;
-        ctx.strokeText(name,px,py+42*skEff); ctx.fillStyle=c; ctx.fillText(name,px,py+42*skEff);
-        // Q3 -- SPIELERKACHEL/"SPIELER-KAMERA" (Broadcast-Optik-Dokument 27-09, Abschnitt 3):
-        // ueber dem Fechter, weit genug ueber dem skalierten Kopf (sk=1.3, s. Kommentar
-        // oben zu `skEff`), unterhalb der Mannschafts-Leiste.
-        zeichneSpielerKachel(u,px,py-70,22,farbVar);
-      });
-      if(gross){
-        // F-B2 -- FIE-ANZEIGETAFEL statt "Treffer/Vorteil/Gang" (Broadcast-Optik-Dokument
-        // 27-09, Abschnitt 5, Prioritaet 2): "die Tafel, die ueber jeder echten Bahn
-        // haengt". Trefferzahlen gross in Lampenfarbe -- echte Farben (Q4/offene Frage 1,
-        // Voreinstellung Chris), dieselben Hex-Werte wie die Trefferlampen oben, weil beide
-        // an derselben festen Bahnseite haengen, nie an einer Figur. "Vorteil" verschwindet
-        // aus dem Bild (Dokument: "er bleibt Messwert (rho) ... im Bild konkurriert er
-        // nicht mehr mit dem Trefferstand") -- `v`/`u.vorteil` bleiben unangetastet, nur
-        // diese Anzeige aendert sich.
-        const gangJetzt=Math.max(a.aktuell,b.aktuell)+1;
-        // PERIODE + GEFECHTSUHR: dieselbe Dreiteilung wie der Ticker-Beat in stepBuehne()
-        // ("PERIODE BEENDET", proPeriode=rundenN/3=3 bei Fechten). Die Uhr zaehlt NICHT aus
-        // echter Zeit, sondern aus dem Enthuellungsfortschritt DIESES Brettes herunter --
-        // dieselbe "erzaehlende, keine entscheidende Uhr" wie die Schachuhr, hier bewusst
-        // OHNE Zehntel/Zwischenwerte (Dokument-Text), damit niemand sie fuer eine Wertung
-        // haelt: ein neuer Wert nur, wenn ein neuer Gang enthuellt wird, kein rr(), kein
-        // dt-getriebener Zustand.
-        const proPeriode=Math.max(1,Math.round(art.rundenN/3));
-        const periode=Math.min(3,Math.ceil(gangJetzt/proPeriode));
-        const gangInPeriode=gangJetzt-(periode-1)*proPeriode;
-        const uhrRest=Math.max(0,180-Math.round((gangInPeriode/proPeriode)*180));
-        const uhrTxt=Math.floor(uhrRest/60)+":"+String(uhrRest%60).padStart(2,"0");
-        // PRIORITAETS-LAMPE "P": NUR wenn `gefechtGleichstand` UND beide Fechter ihren
-        // letzten Gang enthuellt haben (Abschnitt 1, Befund 2 des Dokuments: `prioritaet`
-        // steht schon beim Bau fest, ist vor dem letzten Gang also ein Spoiler-Leck).
-        const beideFertig=fertig(a)&&fertig(b);
-        const prioA=beideFertig&&a.gefechtGleichstand&&a.prioritaet;
-        const prioB=beideFertig&&b.gefechtGleichstand&&b.prioritaet;
-        const tafelY=laneY-halbH-14;
-        const segA=(prioA?"[P] ":"")+(a.treffer||0);
-        const segMid="  ·  "+periode+". PERIODE  "+uhrTxt+"  ·  Gang "+gangJetzt+"/"+art.rundenN+"  ·  ";
-        const segB=(b.treffer||0)+(prioB?" [P]":"");
-        ctx.font="800 15px 'RaniraSeason',Georgia,'Times New Roman',serif";
-        const wA=ctx.measureText(segA).width, wB=ctx.measureText(segB).width;
-        ctx.font="700 12px 'RaniraSeason',Georgia,'Times New Roman',serif";
-        const wMid=ctx.measureText(segMid).width;
-        let tsx=cx-(wA+wMid+wB)/2;
-        ctx.textAlign="left"; ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.85)";
-        ctx.font="800 15px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#e0463c";
-        ctx.strokeText(segA,tsx,tafelY); ctx.fillText(segA,tsx,tafelY); tsx+=wA;
-        ctx.font="700 12px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#f2e9d8";
-        ctx.strokeText(segMid,tsx,tafelY); ctx.fillText(segMid,tsx,tafelY); tsx+=wMid;
-        ctx.font="800 15px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#3fb56a";
-        ctx.strokeText(segB,tsx,tafelY); ctx.fillText(segB,tsx,tafelY);
-        ctx.textAlign="center";
-        // KLINGENKONTAKT-FUNKE (Auftrag Punkt 1, Treffer-Fall): stepFechten() setzt vizFunkeT
-        // auf BEIDEN Beteiligten gleichzeitig — genau EINE Zeichnung am Beruehrungspunkt reicht.
-        const funke=Math.max(a.vizFunkeT||0,b.vizFunkeT||0);
-        if(funke>0){
-          const leben=funke/FECHT_FUNKE_T;
-          const fx=(ax+bx)/2, fy=(ay+by)/2;
-          // PixelLab-Funke (17.11., fx_klingen, 2-fach, 7 Bilder ueber FECHT_FUNKE_T); Rueckfall: Canvas-Funke.
-          if(!zeichneFxBild("fx_klingen",fx,fy,1-leben,null,2)){
-          ctx.save(); ctx.globalAlpha=leben; ctx.globalCompositeOperation="lighter";
-          const grad=ctx.createRadialGradient(fx,fy,0,fx,fy,16);
-          grad.addColorStop(0,"#fff6d0"); grad.addColorStop(0.5,"#f2c94c"); grad.addColorStop(1,"rgba(242,201,76,0)");
-          ctx.fillStyle=grad; ctx.beginPath(); ctx.arc(fx,fy,16,0,Math.PI*2); ctx.fill();
-          ctx.strokeStyle="#fff6d0"; ctx.lineWidth=1.4;
-          for(let s=0;s<5;s++){
-            const ang=(s/5)*Math.PI*2+funke*9;
-            ctx.beginPath(); ctx.moveTo(fx,fy); ctx.lineTo(fx+Math.cos(ang)*10*leben,fy+Math.sin(ang)*10*leben); ctx.stroke();
-          }
-          ctx.restore();
-          }
-        }
-        // Q1 -- TREFFER-TREPPE unter der Bahn (Broadcast-Optik-Dokument 27-09, Abschnitt 3):
-        // die Fechten-Variante der Verlaufskurve, weil seit F1 der Trefferstand das Ergebnis
-        // ist, nicht der Vorteil.
-        zeichneTrefferTreppe(xL,laneY+halbH+8,bahnLen,20,a,b,art);
-      } else {
-        // LESBARKEIT DER NEBENBAHNEN (Broadcast-Audit Runde 2, 30.09., Punkt 23, Abschnitt
-        // 3.5: "Nebenbahnen winzig, Trefferstand kaum lesbar") -- 1.5px groessere Schrift,
-        // hellerer Ton (naeher an --ink als am gedaempften --faint-Grau), reine Anzeige.
-        ctx.font="600 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#c7cedb";
-        const bahnTxt="Bahn "+(i+1)+" · "+(a.treffer||0)+":"+(b.treffer||0);
-        ctx.fillText(bahnTxt,cx,laneY-halbH-8);
-        // F-B1 MINI-LAMPE (Dokument Abschnitt 5): "wo passiert gerade was" der uebrigen
-        // Bahnen auf einen Blick, ohne die kompakte Zeile zu sprengen.
-        if((a.vizLampeT||0)>0||(b.vizLampeT||0)>0){
-          const tw=ctx.measureText(bahnTxt).width;
-          ctx.beginPath(); ctx.arc(cx+tw/2+7,laneY-halbH-10,2,0,Math.PI*2);
-          ctx.fillStyle=(a.vizLampeT||0)>0?"#e0463c":"#3fb56a"; ctx.fill();
-        }
-      }
-    };
-
-    // GROSSE NAHANSICHT: das Fokus-Gefecht, deutlich groesser als zuvor (Broadcast-Audit
-    // Runde 2, 30.09., Punkt 23, Abschnitt 3.5: "obere Canvas-Haelfte leer") -- sk 1.45
-    // statt 1.3 (Rang-2-Befund des ersten Audits war bereits "sk 1.3 statt hoechstens
-    // 1.0/0.55", jetzt noch etwas deutlicher). `laneY` bleibt bei H*0.36: die Mannschafts-
-    // Leiste (H*0.145, Hoehe 20, Unterkante ~88px bei H=470) und die Kachel-OBERKANTE am
-    // Fokusgefecht (laneY=H*0.36, ~88.2px) liegen im bestehenden Layout nur 0-2px auseinander
-    // -- die Kachel kann nicht weiter ausweichen, ein Hochziehen von `laneY` wuerde sie in
-    // die Leiste schieben. Die Stellschraube ist deshalb die Figur selbst: `b.vollbild`-
-    // Kreaturen werden ueber `skEff` auf sk=1.3 gedeckelt, s. Kollisionsrechnung dort.
-    // Reine Zeichenmasse, `gross`-Zweig liest nur a/b.treffer/aktuell/vizLampeT/vizFunkeT --
-    // kein neuer Zustand.
-    zeichneBahn(fechtenFokus,mitte,gardeAbstand,H*0.36,1.45,true);
-
-    // DIE UeBRIGEN GEFECHTE KLEIN AM UNTEREN RAND — kompakte Mini-Bahnen statt eines zweiten
-    // gleich grossen Streifens, dieselbe Idee wie zeichneSchach()s Mini-Bretter/zeichneTennis()s
-    // Mini-Chips oben. JEDE Mini-Bahn bekommt ihr EIGENES Zentrum (rx) und einen schmalen
-    // eigenen Fechter-Abstand (miniCw, fest statt gardeAbstand*Bahnlaenge) -- sonst wuerden
-    // alle Mini-Gefechte exakt uebereinander auf der grossen Bahnmitte landen.
-    const andere=[]; for(let i=0;i<bretter;i++){ if(i!==fechtenFokus)andere.push(i); }
-    const miniY=H*0.87, miniCw=22, spanne=W-160;
-    andere.forEach((i,k)=>{
-      const rx=80+spanne*(andere.length>1?k/(andere.length-1):0.5);
-      zeichneBahn(i, rx, miniCw, miniY, 0.42, false);
-    });
-
-    // Q3 -- BAUCHBINDE beim Fokuswechsel: unten im Bild wie ein echtes Lower-Third, zeigt
-    // den Heim-Fechter des neu fokussierten Gefechts (Broadcast-Optik-Dokument Abschnitt 3).
-    const [fechtenFokusHeim]=paar(fechtenFokus);
-    zeichneBauchbinde("fechten-"+fechtenFokus,fechtenFokusHeim,art,W/2,H-16,260);
-
-    // SCHWEBETEXTE ("+X"/"kommt zu spaet"/"setzt den Treffer", aus stepBuehne()s schwebe())
-    // — ueber der gemeinsamen posMap (Fokus-Gefecht UND Mini-Gefechte), weil die Bahn-
-    // Positionen (anders als bei Tennis) je Brett UND je Ausfall-/Parade-Phase schwanken.
-    for(const f of floats){
-      if(f._teilnehmer==null)continue;
-      const p=posMap.get(f._teilnehmer); if(!p)continue;
-      ctx.globalAlpha=Math.max(0,f.life);
-      ctx.fillStyle=f.crit?css("--ok"):css("--ink");
-      ctx.font=(f.crit?"700 15px":"600 13px")+" 'RaniraSeason',Georgia,'Times New Roman',serif";
-      ctx.textAlign="center";
-      ctx.fillText(f.txt,p.x,p.y-34-((1-f.life)*20));
-      ctx.globalAlpha=1;
-    }
-  }
-
-  // ================== I-SPY: TEILNEHMER-BILD (PR 3, Konzept 5.2/5.3) ==================
-  // Exklusiv auf `art.schatzsuche` gegated (BUEHNE_ART["i-spy"]) — dasselbe Muster wie die
-  // sechs Zweige davor in zeichneBuehne(). Position kommt ausschliesslich aus
-  // stepSchatzsuche()s u.vizX/u.vizY (Fallback ispyHeimatXY(), solange stepSchatzsuche()
-  // noch nie gelaufen ist — derselbe "solange vizX==null"-Vertrag wie bei stepKuer/
-  // stepShowcase). `true` schaltet den istIspy()-Requisitenblock in zeichneSprite() frei
-  // (Lupe an der Hand, nur waehrend u.vizPhase==="suchen").
-  // ANTEIL DES EIGENEN BILDZYKLUS (0..1), aus u.vizIspyT und ispyVizZyklus() -- dieselbe Uhr,
-  // gegen die stepSchatzsuche() die Phasen schaltet. Reine Ablesung.
-  function ispyZyklusAnteil(u,art){
-    const T=ispyVizZyklus(art);
-    return T>0?Math.max(0,Math.min(1,(u.vizIspyT||0)/T)):1;
-  }
-  // FORTSCHRITT DES VERWEILENS (Chris 16.11.: "Verweilen mit Fortschrittsbalken"): 0..1 ueber die
-  // "suchen"-Phase. Der Ausgang steht bei der Enthuellung schon fest (u.vizIspyErfolg) -- ein
-  // Fehlversuch stockt sichtbar kurz vor dem Ziel (Konzept fable-kontakt-interaktionen-16-11.md
-  // 4.2 Baustein 3: "knapp gescheitert: Balken stockt bei 90 %"), ein Erfolg laeuft durch.
-  // Der Starke ist frueher fertig (u.vizIspySuchEnde, Konzept 5.2). Kein rr(), nur Ablesung.
-  function ispyVerweilFortschritt(u,art){
-    const a=ispyZyklusAnteil(u,art);
-    const ende=u.vizIspySuchEnde||ISPY_VIZ_SUCHE_SCHWACH_ENDE;
-    const p=Math.max(0,Math.min(1,(a-ISPY_VIZ_GEHEN_ANTEIL)/Math.max(0.01,ende-ISPY_VIZ_GEHEN_ANTEIL)));
-    // KNACK-MOTOR V2 (17.11.): der Balken zeigt den ECHTEN Fortschritt an der Truhe, von r.fv
-    // nach r.fn (beim Knacken 1) -- ein Tresor braucht sichtbar mehr Zuege als eine Notiz, und
-    // ein Starker fuellt ihn je Zug weiter.
-    if(u.vizIspyFv!=null&&u.vizIspyFn!=null)return u.vizIspyFv+(u.vizIspyFn-u.vizIspyFv)*p;
-    return u.vizIspyErfolg?p:Math.min(p,0.86);
-  }
-  function zeichneSchatzsuche(art){
-    if(!TEILNEHMER.length)return;
-    ispyHalleAnwenden();
-    const posMap=new Map();
-    // SICHTBARE WEGE (Chris 16.11.: "man soll sehen, wohin jeder Spieler laeuft"). Eigener
-    // Durchgang VOR allen Figuren, damit keine Linie ueber einem Kopf liegt. Waehrend "gehen":
-    // gestrichelter Weg vom Laeufer zu seinem Fach (Teamfarbe; gelb, wenn er auf einen
-    // gegnerischen Fund reagiert, Konzept 5.2), dahinter die schon gelaufene Spur blass, am Ziel
-    // ein pulsierender Ring auf dem Boden. Waehrend "suchen"/"ergebnis" bleibt die Spur noch
-    // stehen und blendet aus -- so liest man auch nach der Ankunft, woher jemand kam. Liest nur
-    // vizIspyVon*/vizIspyZiel*/vizX/vizY (stepSchatzsuche()), schreibt nichts.
-    for(const u of TEILNEHMER){
-      if(u.vizIspyVonX==null||u.vizIspyZielX==null||u.vizPhase==null||u.vizPhase==="idle")continue;
-      const c=u.side===0?css("--home"):css("--away");
-      const fuss=17;
-      const x=u.vizX!=null?u.vizX:u.vizIspyVonX, y=u.vizY!=null?u.vizY:u.vizIspyVonY;
-      const a=ispyZyklusAnteil(u,art);
-      ctx.save(); ctx.lineCap="round";
-      if(u.vizPhase==="gehen"){
-        ctx.globalAlpha=0.35; ctx.strokeStyle=c; ctx.lineWidth=2.4;
-        ctx.beginPath(); ctx.moveTo(u.vizIspyVonX,u.vizIspyVonY+fuss); ctx.lineTo(x,y+fuss); ctx.stroke();
-        // dunkle Unterlage, damit der Weg auf hellem Boden (Rasen, Hof) lesbar bleibt
-        ctx.globalAlpha=0.55; ctx.strokeStyle="rgba(8,10,14,.9)"; ctx.lineWidth=4;
-        ctx.beginPath(); ctx.moveTo(x,y+fuss); ctx.lineTo(u.vizIspyZielX,u.vizIspyZielY+fuss); ctx.stroke();
-        ctx.globalAlpha=0.95; ctx.strokeStyle=u.vizIspyReaktion?"#f2d75a":c; ctx.lineWidth=2.2;
-        ctx.setLineDash([6,4]); ctx.lineDashOffset=-buehneT*30;
-        ctx.beginPath(); ctx.moveTo(x,y+fuss); ctx.lineTo(u.vizIspyZielX,u.vizIspyZielY+fuss); ctx.stroke();
-        ctx.setLineDash([]);
-        const puls=0.5+0.5*Math.sin(buehneT*9+u.id);
-        ctx.globalAlpha=0.55+0.35*puls; ctx.lineWidth=1.5;
-        ctx.beginPath(); ctx.ellipse(u.vizIspyZielX,u.vizIspyZielY+fuss,9+2*puls,3.5+0.8*puls,0,0,Math.PI*2); ctx.stroke();
-      } else {
-        const rest=Math.max(0,1-(a-ISPY_VIZ_GEHEN_ANTEIL)/Math.max(0.01,1-ISPY_VIZ_GEHEN_ANTEIL)*1.6);
-        if(rest>0){
-          ctx.globalAlpha=0.28*rest; ctx.strokeStyle=c; ctx.lineWidth=2;
-          ctx.beginPath(); ctx.moveTo(u.vizIspyVonX,u.vizIspyVonY+fuss); ctx.lineTo(u.vizIspyZielX,u.vizIspyZielY+fuss); ctx.stroke();
-        }
-      }
-      ctx.restore();
-    }
-    [0,1].forEach(side=>{
-      const g=TEILNEHMER.filter(u=>u.side===side);
-      const c=side===0?css("--home"):css("--away");
-      g.forEach(u=>{
-        const heim=ispyHeimatXY(u);
-        const x=u.vizX!=null?u.vizX:heim.x, y=(u.vizY!=null?u.vizY:heim.y)+(u.vizIspyBob||0);
-        posMap.set(u.id,{x,y});
-
-        // REAGIEREN (Konzept 5.2): gestrichelte Linie vom Laeufer zum Fundort +
-        // Ausrufezeichen ueber dem Kopf, waehrend der "gehen"-Phase des Ticks, in dem
-        // r.reaktion gesetzt war (Vorbild: die Ansage-Linien der Arena, ":12683" ff., hier
-        // gestrichelt zum ZIEL statt eines Fokus-Rings um den Laeufer selbst).
-        // Die gestrichelte Linie selbst zeichnet seit 16.11. der Wege-Durchgang oben (gelb).
-        if(u.vizPhase==="gehen"&&u.vizIspyReaktion){
-          ctx.save();
-          setzeFont(ctx,"800 13px 'RaniraSeason',Georgia,'Times New Roman',serif"); ctx.fillStyle="#f2d75a";
-          ctx.textAlign="center"; ctx.textBaseline="alphabetic";
-          ctx.fillText("!",x,y-46);
-          ctx.restore();
-        }
-
-        // GROSSES LUPENSYMBOL UEBER DEM KOPF (Konzept 5.3: "Ring, Griff, Blinken im Takt
-        // von buehneAkt") — zusaetzlich zur kleinen Requisite an der Hand
-        // (DISZIPLIN_PROP["i-spy"], s. istIspy()-Aufrufstelle in zeichneSprite), nur
-        // waehrend "suchen".
-        if(u.vizPhase==="suchen"){
-          ctx.save();
-          ctx.globalAlpha=0.55+0.45*Math.abs(Math.sin(buehneAkt*20));
-          ctx.translate(x,y-52);
-          ctx.strokeStyle="#6b4a2e"; ctx.lineWidth=1.8; ctx.lineCap="round";
-          ctx.beginPath(); ctx.moveTo(-3,3); ctx.lineTo(3,9); ctx.stroke();
-          ctx.fillStyle="rgba(200,225,255,.30)"; ctx.strokeStyle="#e8e2d0"; ctx.lineWidth=1.4;
-          ctx.beginPath(); ctx.arc(-3,-2,6.5,0,Math.PI*2); ctx.fill(); ctx.stroke();
-          ctx.restore();
-        }
-
-        // SPRECHBLASEN-IKONEN (28a, Q8, Task #129 Punkt 28, Chris 13.10.): "verschiedene
-        // Icons ... um zu sehen was der Spieler gerade denkt und tun will" — die grosse
-        // Lupe oben beantwortet nur "er sucht etwas", nicht WELCHEN Sub-Skill. Drei
-        // Zustaende, alle reine viz*-Ablesung, kein rr():
-        //  - "suchen": Skill-Kuerzel (dieselbe Badge-Sprache wie ispyFundortBadge() am
-        //    Fundort selbst, Kuerzel aus u.vizIspySkill via ISPY_SKILL_KUERZEL) OBERHALB der
-        //    Lupe (y-70, die Lupe selbst reicht nur bis etwa y-60 -- geprueft per Screenshot-
-        //    Zoom, s. PR-Beschreibung, erster Entwurf bei x+15,y-58 ueberlappte den Lupenring)
-        //    -- der Zuschauer sieht, AN WELCHEM Fundort-Typ dieser Spieler gerade arbeitet,
-        //    ohne das Ergebnis zu verraten (ISPY_SKILL_KUERZEL/u.vizIspySkill sind beide
-        //    bereits VOR dem Wurf feststehende Referenzdaten).
-        //  - "gehen" OHNE Reaktion (die MIT Reaktion behaelt ihr eigenes "!"-Bild, s. oben):
-        //    ein Pfeil -- "will dorthin" (Q8-Tabelle, Konzept Abschnitt 3.8).
-        //  - "idle" (kein Ziel diesen Tick, Teilnehmer bleibt stehen): "…" -- derselbe
-        //    "wartet"-Fall, den die Q8-Tabelle fuer I-Spy vorsieht (dort fuer einen besetzten
-        //    Fundort gedacht, hier schon heute erreichbar, wenn kein Fundort frei/sichtbar
-        //    war — 28b/die Besetzungsregel selbst bleibt Papier, s. Konzeptdokument).
-        if(u.vizPhase==="suchen"&&u.vizIspySkill){
-          const kuerzel=ISPY_SKILL_KUERZEL[u.vizIspySkill]||u.vizIspySkill;
-          ispySprechblase(x,y-70,kuerzel,"#9fd8c2");
-        } else if(u.vizPhase==="gehen"&&!u.vizIspyReaktion){
-          ispySprechblase(x,y-46,"→","#dfe6ef");
-        } else if(u.vizPhase==="idle"){
-          ispySprechblase(x,y-46,"…","#8a93a3");
-        }
-
-        ctx.globalAlpha=0.20; ctx.fillStyle=c;
-        ctx.beginPath(); ctx.ellipse(x,y+19,15,5,0,0,Math.PI*2); ctx.fill();
-        ctx.globalAlpha=1;
-
-        // JUBEL/KOPFSCHUeTTELN (Konzept 5.2 "ergebnis"): kleiner Sprung nach oben bei
-        // Erfolg (u.vizJubelT), kleines seitliches Wackeln bei Fehlschlag
-        // (u.vizIspyKopfschuettelT) — reine Bildschirm-Verschiebung des Zeichenpunkts,
-        // die Sprite-Zeichnung selbst bleibt unangetastet.
-        let dx=0, dy2=0;
-        if(u.vizJubelT>0){
-          dy2=-Math.sin(Math.min(1,1-u.vizJubelT/ISPY_VIZ_JUBEL_T)*Math.PI)*10;
-        } else if(u.vizIspyKopfschuettelT>0){
-          dx=Math.sin(u.vizIspyKopfschuettelT*40)*3;
-        }
-        zeichneSprite(ctx,u,x+dx,y+dy2,true);
-
-        // ERGEBNIS AN DER TRUHE (Konzept 5.1: "leere Truhe mit offenem Deckel" / "eine
-        // angebrochene Truhe ... mit sichtbarem Riss und '+15%'-Anzeige"): ephemere
-        // Ueberlagerung genau an DIESES Teilnehmers eigenem Fundort, nur waehrend seiner
-        // "ergebnis"-Phase — liest ausschliesslich die eigenen, bereits enthuellten
-        // viz*-Felder (vizIspyErfolg/vizIspyStufe). Keine Rekonstruktion eines globalen
-        // Truhenstands: jede Seite spielt ohnehin ihre eigene, unabhaengige Truhenkopie
-        // (s. Kopfkommentar bei baueSchatzsuche(), "ARCHITEKTUR-ENTSCHEIDUNG").
-        if(u.vizPhase==="ergebnis"){
-          ctx.save(); ctx.translate(x,y-30);
-          if(u.vizIspyErfolg){
-            ctx.strokeStyle="#f2d75a"; ctx.lineWidth=1.6;
-            ctx.beginPath(); ctx.moveTo(-9,4); ctx.quadraticCurveTo(0,-10,9,4); ctx.stroke();
-          } else if(u.vizIspyStufe===3){
-            ctx.strokeStyle="rgba(255,90,60,.85)"; ctx.lineWidth=2;
-            ctx.beginPath(); ctx.moveTo(-4,-6); ctx.lineTo(1,2); ctx.lineTo(-3,4); ctx.lineTo(4,10); ctx.stroke();
-            setzeFont(ctx,"700 8px 'RaniraSeason',Georgia,'Times New Roman',serif"); ctx.fillStyle="#f2d75a";
-            ctx.textAlign="center"; ctx.textBaseline="alphabetic"; ctx.fillText("+15%",0,18);
-          }
-          ctx.restore();
-        }
-
-        // VERWEILBALKEN (Chris 16.11.): unter den Fuessen, ueber dem Namen. "suchen": fuellt sich
-        // in Teamfarbe (ein Fehlversuch stockt bei 86 % und flackert), "ergebnis": kurz voll
-        // gold bzw. rot stehen geblieben, dann ausblenden. Nur Ablesung (ispyVerweilFortschritt()).
-        if(u.vizPhase==="suchen"||u.vizPhase==="ergebnis"){
-          const a=ispyZyklusAnteil(u,art), ende=u.vizIspySuchEnde||ISPY_VIZ_SUCHE_SCHWACH_ENDE;
-          const sicht=u.vizPhase==="suchen"?1:Math.max(0,1-Math.max(0,(a-ende)/Math.max(0.01,1-ende)-0.35)*1.6);
-          if(sicht>0){
-            const p=ispyVerweilFortschritt(u,art);
-            const bw=28, bh=4, bx=x-bw/2, by=y+27;
-            ctx.save(); ctx.globalAlpha=sicht;
-            ctx.fillStyle="rgba(8,10,14,.82)"; ctx.fillRect(bx-1,by-1,bw+2,bh+2);
-            let farbe=c;
-            if(u.vizPhase==="ergebnis")farbe=u.vizIspyErfolg?"#f2d75a":"#e0573f";
-            else if(!u.vizIspyErfolg&&p>=0.86)farbe=(Math.floor(buehneT*14)%2)?c:"#e0573f";
-            ctx.fillStyle=farbe; ctx.fillRect(bx,by,bw*p,bh);
-            ctx.restore();
-          }
-        }
-
-        ctx.textAlign="center"; ctx.textBaseline="middle";
-        const schrift=(txt,dyN,farbe,groesse)=>{
-          setzeFont(ctx,"400 "+groesse+"px 'RaniraSeason',Georgia,'Times New Roman',serif");
-          ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.85)"; ctx.lineJoin="round";
-          ctx.strokeText(txt,x+dx,y+dy2+dyN); ctx.fillStyle=farbe; ctx.fillText(txt,x+dx,y+dy2+dyN);
-        };
-        // Opus-Review #1533: das Namensschild zeigt wie der Bug-Spielstand und der Ticker den Stand NACH der
-        // Enthuellung (stepBuehne() bucht r.punkte dort auf u.summe). Ein Abziehen bis zum Ergebnis haette Schild
-        // und Teamstand dauerhaft auseinanderlaufen lassen (und nach schnellDurch() falsche Punkte eingefroren);
-        // nur das "+N" ueber dem Kopf kommt erst im Ergebnis.
-        schrift(u.n.length>13?u.n.slice(0,12)+"…":u.n,44,c,9.5);
-        schrift(String(u.summe)+" Pkt",56,"#dfe6ef",9);
-        setzeFont(ctx,"400 8px 'RaniraSeason',Georgia,'Times New Roman',serif"); ctx.fillStyle="#8a93a3";
-        ctx.textAlign="center"; ctx.textBaseline="middle";
-        ctx.fillText((u.aktuell+1)+"/"+art.rundenN,x+dx,y+dy2+66);
-      });
-    });
-
-    // ERGEBNIS-SCHWEBER ERST AM ENDE DES VERWEILENS (16.11.): der generische Schwebetext aus
-    // stepBuehne() (floats, "+N") entsteht schon bei der Enthuellung, also bevor der Laeufer
-    // ueberhaupt am Fach steht -- mit sichtbarem Weg und Verweilbalken waere er ein Spoiler.
-    // I-Spy zeichnet die floats deshalb nicht mehr, sondern denselben Text "+r.punkte" beim
-    // Eintritt in "ergebnis", steigend und ausblendend ueber diese Phase. Ablesung von
-    // u.runden[u.aktuell] (schon enthuellt), kein neuer Zustand.
-    for(const u of TEILNEHMER){
-      if(u.vizPhase!=="ergebnis")continue;
-      const p=posMap.get(u.id); if(!p)continue;
-      const r=u.aktuell>=0&&u.runden?u.runden[u.aktuell]:null;
-      if(!r||!(r.punkte>0))continue;
-      const ende=u.vizIspySuchEnde||ISPY_VIZ_SUCHE_SCHWACH_ENDE;
-      const t=Math.max(0,Math.min(1,(ispyZyklusAnteil(u,art)-ende)/Math.max(0.01,1-ende)));
-      const gross=u.vizIspyStufe===3&&u.vizIspyErfolg;
-      ctx.globalAlpha=Math.max(0,1-t*t);
-      ctx.fillStyle=gross?css("--ok"):css("--ink");
-      setzeFont(ctx,(gross?"700 15px":"600 13px")+" 'RaniraSeason',Georgia,'Times New Roman',serif");
-      ctx.textAlign="center";
-      ctx.fillText("+"+r.punkte,p.x,p.y-34-t*20);
-      ctx.globalAlpha=1;
-    }
   }
 
   // ================== WETTESSEN: TEILNEHMER-BILD (Opus-Plan Naechste-Drei-Disziplinen ========
@@ -41738,43 +42702,6 @@
     ctx.globalAlpha=1;
   }
 
-  // ================== GEWICHTHEBEN: EIGENES BUEHNENBILD (Plan S2) ==================
-  // Zwei Heber mittig, eine Hantel mit der angesagten Last, gueltig/ungueltig als Geste,
-  // Duellstand gross, Gesamtlast klein, die wartenden Paare klein am Rand — genau die
-  // Liste aus Plan Abschnitt 7. Kein neues Sprite-Rendering: zeichneSprite() von den
-  // Auftritts-Disziplinen wird nur GROESSER und MITTIGER platziert.
-  //
-  // LAMPEN-GRENZE, NICHT ENTHUELLUNGS-GRENZE (Folgefund zu PR #1091, Task #35, 01.10.): die
-  // hoechste Runden-Nummer, die ein Leser auf dieser Buehne ansehen darf, OHNE dem laufenden
-  // Versuch vorzugreifen -- dieselbe Formel wie in hebenSichtbareSumme() (s. dort),
-  // hier ausgelagert, weil bestBisher()/die Versuchstafel (zeichneHeben(), "besteIdx"-Block
-  // unten) sie jetzt BEIDE brauchen, statt sie je fuer sich zu wiederholen. Waehrend
-  // "antritt"/"zug" steht das Urteil des laufenden Versuchs im Motor zwar schon fest
-  // (`u.runden[u.aktuell].gueltig`), ist aber erst am Uebergang zu "hoch"/"ablage" GEZEIGT
-  // (Kampfrichterlampen/Versuchstafel/Team-Feier/Ticker schalten dort um, s.
-  // hebenFeierAmUrteil()/hebenTickerAmUrteil()) -- bis dahin zaehlt nur der VORHERIGE Versuch.
-  // Nach `done` gilt wie dort nur die Enthuellung (dann ist ohnehin alles gezeigt).
-  function hebenLampenIndex(u){
-    if(!u)return -1;
-    const n=u.aktuell==null?-1:u.aktuell;
-    return (n>=0&&!done&&(u.vizPhase==="antritt"||u.vizPhase==="zug"))?n-1:n;
-  }
-  // BESTES GUELTIGES GEWICHT BIS ZUR LAMPE (nicht bis zur Enthuellung): vor dem Folgefund
-  // zaehlte diese Funktion `i<=u.aktuell`, also auch den gerade erst enthuellten, noch nicht
-  // lampen-entschiedenen Versuch -- die Wertungstabelle (Reiss/Stoss/Zwei), die Zweikampf-
-  // Zeile unter jedem Heber und die Bedarfszeile ("braucht X kg") sprangen dadurch schon
-  // waehrend "antritt"/"zug" auf den neuen Wert, bis zu ANTRITT_T+ZUG_T (~2s) vor der Lampe --
-  // derselbe Fehlertyp wie `u.summe` in PR #1091, hier nur eine Enthuellung statt des ganzen
-  // Duells zu frueh. Alle sechs Aufrufstellen lesen ausschliesslich diese eine Funktion, kein
-  // rr(), kein Schreibzugriff.
-  function bestBisher(u,uebung){
-    const n=hebenLampenIndex(u);
-    let m=0;
-    for(let i=0;i<=n;i++){const r=u.runden[i];
-      if(r&&r.uebung===uebung&&r.gueltig)m=Math.max(m,r.kg);}
-    return m;
-  }
-
   // WERTUNGSTABELLE — BUEHNEN-DEFAULTS (Plan Abschnitt 3.4/4). Drei Chassis-Varianten,
   // weil sich das Bühnenbild in drei Familien teilt: Duell (Speed-Schach/I-Spy/Tennis/
   // Fechten, `duell:true`), Auftritt (Wettessen/Showcase/Eiskunstlauf/Breaking) und
@@ -42601,6 +43528,67 @@
   const HEBEN_BANK_SKALA=0.8;
   function hebenBankRect(s){ return s===0?{x0:34,x1:302,fussY:H*0.70}:{x0:W-302,x1:W-34,fussY:H*0.70}; }
 
+  // TEAMBANK fuer Disziplinen ohne sichtbares Publikum. liste: TEILNEHMER-Objekte; rect:
+  // {x0,x1,fussY}; skala kommt vom Aufrufer (Gewichtheben: HEBEN_BANK_SKALA=0,8 -- 0,62 aus
+  // dem Konzept war auf der ~0,77-fach verkleinerten Leinwand kaum zu erkennen); extraDy:
+  // zusaetzlicher Versatz (z.B. das Klatschen beim Antritt des eigenen Hebers). Muster exakt
+  // wie der Breaking-Zuschauerring (Fussschatten-Ellipse, Skalierung um den Fusspunkt).
+  // zeichneSprite() OHNE viertes Argument -- mit feldspiel=true haenge bei Gewichtheben an
+  // jeder Bankfigur eine Hantel.
+  function zeichneTeambank(liste,seite,rect,skala,extraDy){
+    const c=seite===0?FEIER_FARBE.home:FEIER_FARBE.away;
+    liste.forEach((u,i)=>{
+      const x=rect.x0+(rect.x1-rect.x0)*(liste.length>1?i/(liste.length-1):0.5);
+      const h=teamFeierHaltung(u), fussY=rect.fussY, dy=h.dy+(extraDy||0);
+      ctx.fillStyle=c; ctx.globalAlpha=0.18;
+      ctx.beginPath(); ctx.ellipse(x,fussY,11,4,0,0,6.2832); ctx.fill(); ctx.globalAlpha=1;
+      // Der Huepfer in BILDSCHIRM-Pixeln (vor der Skalierung), damit die Amplituden aus
+      // TEAM_FEIER_STUFEN unabhaengig von `skala` so hoch ausfallen wie angegeben; der
+      // Schatten bleibt am Boden -- genau das macht den Sprung lesbar.
+      ctx.save();
+      ctx.translate(x,fussY+dy); ctx.scale(skala,skala); ctx.translate(-x,-fussY);
+      zeichneSprite(ctx,teamFeierSpriteArg(u,h),x,fussY-19); // 19 = Fuss-Versatz wie in zeichneBreaking
+      ctx.restore();
+    });
+  }
+  // ================== GEWICHTHEBEN: EIGENES BUEHNENBILD (Plan S2) ==================
+  // Zwei Heber mittig, eine Hantel mit der angesagten Last, gueltig/ungueltig als Geste,
+  // Duellstand gross, Gesamtlast klein, die wartenden Paare klein am Rand — genau die
+  // Liste aus Plan Abschnitt 7. Kein neues Sprite-Rendering: zeichneSprite() von den
+  // Auftritts-Disziplinen wird nur GROESSER und MITTIGER platziert.
+  //
+  // LAMPEN-GRENZE, NICHT ENTHUELLUNGS-GRENZE (Folgefund zu PR #1091, Task #35, 01.10.): die
+  // hoechste Runden-Nummer, die ein Leser auf dieser Buehne ansehen darf, OHNE dem laufenden
+  // Versuch vorzugreifen -- dieselbe Formel wie in hebenSichtbareSumme() (s. dort),
+  // hier ausgelagert, weil bestBisher()/die Versuchstafel (zeichneHeben(), "besteIdx"-Block
+  // unten) sie jetzt BEIDE brauchen, statt sie je fuer sich zu wiederholen. Waehrend
+  // "antritt"/"zug" steht das Urteil des laufenden Versuchs im Motor zwar schon fest
+  // (`u.runden[u.aktuell].gueltig`), ist aber erst am Uebergang zu "hoch"/"ablage" GEZEIGT
+  // (Kampfrichterlampen/Versuchstafel/Team-Feier/Ticker schalten dort um, s.
+  // hebenFeierAmUrteil()/hebenTickerAmUrteil()) -- bis dahin zaehlt nur der VORHERIGE Versuch.
+  // Nach `done` gilt wie dort nur die Enthuellung (dann ist ohnehin alles gezeigt).
+  function hebenLampenIndex(u){
+    if(!u)return -1;
+    const n=u.aktuell==null?-1:u.aktuell;
+    return (n>=0&&!done&&(u.vizPhase==="antritt"||u.vizPhase==="zug"))?n-1:n;
+  }
+  // BESTES GUELTIGES GEWICHT BIS ZUR LAMPE (nicht bis zur Enthuellung): vor dem Folgefund
+  // zaehlte diese Funktion `i<=u.aktuell`, also auch den gerade erst enthuellten, noch nicht
+  // lampen-entschiedenen Versuch -- die Wertungstabelle (Reiss/Stoss/Zwei), die Zweikampf-
+  // Zeile unter jedem Heber und die Bedarfszeile ("braucht X kg") sprangen dadurch schon
+  // waehrend "antritt"/"zug" auf den neuen Wert, bis zu ANTRITT_T+ZUG_T (~2s) vor der Lampe --
+  // derselbe Fehlertyp wie `u.summe` in PR #1091, hier nur eine Enthuellung statt des ganzen
+  // Duells zu frueh. Alle sechs Aufrufstellen lesen ausschliesslich diese eine Funktion, kein
+  // rr(), kein Schreibzugriff.
+  function bestBisher(u,uebung){
+    const n=hebenLampenIndex(u);
+    let m=0;
+    for(let i=0;i<=n;i++){const r=u.runden[i];
+      if(r&&r.uebung===uebung&&r.gueltig)m=Math.max(m,r.kg);}
+    return m;
+  }
+
+
   // ================== SPEED-SCHACH: EIGENES BUEHNENBILD (Fable-Plan 05.09., Teil A) ==================
   // Ein Fokus-Brett gross in der Mitte, beide Spieler daneben, zwei Schachuhren, ein
   // Bewertungsbalken (lichess-Art), der letzte Zug mit Pfeil und Annotation (!/?!), eine
@@ -43136,824 +44124,6 @@
       // Schwebetext ueber dem tatsaechlich gezeichneten Kopf schwebt statt an der alten,
       // unverschobenen Stelle.
       const x=(f._teilnehmer===a.id?bx-110:bx+bw+110)+zug; ctx.fillText(f.txt,x,py-30-((1-f.life)*20)); ctx.globalAlpha=1;
-    }
-  }
-
-  // ================== BREAKING: EIGENE "CYPHER"-BUEHNE (Fable-Recherche 08.09.,
-  // docs/design/breaking-folter-survival-visuelle-identitaet-recherche-08-09.md, und Opus-
-  // Synthese docs/pm-briefings/opus-synthese-eiskunstlauf-breaking-08-09.md) ==================
-  // Dritte bespoke Buehne nach exakt demselben Muster wie zeichneHeben()/zeichneSchach():
-  // BUEHNE_ART.breaking.cypher schaltet zeichneBuehne() auf diese Funktion um. Uebersetzt
-  // die kanonische, bereits produktive React/SVG-Buehne
-  // (app/foundation/discipline-stage/arena/disciplines/breaking.tsx) 1:1 in Canvas-
-  // Primitiven: vier Druck-Ringe (GEBROCHEN/SCHMERZGRENZE/STONE FACE/MIND FORTRESS,
-  // breaking.tsx:62-67), ein pulsierender Survivor-Kern (breaking.tsx:123-139), neun
-  // deterministische Boden-Risse (breaking.tsx:111-121, derselbe Zickzack-Stil wie der
-  // gluehende Lava-Golem-Riss oben, :2302ff, nur ohne Feuerfarbe).
-  //
-  // EINZIGE bewusste Abweichung von breaking.tsx, ausdruecklich begruendet (Recherche
-  // Abschnitt 3.3.C): breaking.tsx zeichnet einen einzelnen gemischten Ring aus bis zu N
-  // Teams (offene Lobby, keine Teamtrennung noetig). Dieses Chassis ist ein festes
-  // 6-gegen-6-Duell zweier Seiten (art.jeSeite) -- ein gemischter Ring wuerde die
-  // Team-Zugehoerigkeit unkenntlich machen, die die bestehende Zwei-Reihen-Ansicht heute
-  // klar zeigt. Loesung: zwei Halbkreise statt zwei Reihen, Heim links (100-260 Grad),
-  // Gast rechts (-80-80 Grad), innerhalb der eigenen Haelfte nach Index verteilt (derselbe
-  // "13er-Schritt gegen Klumpen" wie breaking.tsx:52, auf sechs statt N Positionen
-  // heruntergerechnet). Radius bleibt exakt breaking.tsx's Formel (Naehe zum Zentrum
-  // proportional zum Punktestand) -- hier ueber die im Motor bereits vorhandene
-  // maxSumme-Normierung (:11654/:11615, dieselbe Zahl, die die Punktesaeule der anderen
-  // acht Buehnen-Disziplinen relativ zum Feld haelt) statt eines eigenen finalMax.
-  //
-  // REIN PRAESENTATIONAL, exakt wie zeichneHeben() (s. Kommentar dort): liest ausschliesslich
-  // bereits vorhandene Felder (u.summe/u.side/u.aktuell/u.runden/u.lunge/u.n/u.groesse/
-  // u.id, art.rundenN/art.erfolgWort/art.failWort), schreibt nichts Neues auf TEILNEHMER.
-  // disziplinProbe()/miss-alle-disziplinen.mjs rufen stepBuehne() weiterhin direkt mit
-  // festem 1/60 auf, lesen buehneAkt/buehneT nie fuer die Wertung und durchlaufen diese
-  // Zeichenfunktion nie -- Rangtreue bleibt unberuehrt.
-  // BODENSTAUB (Ziel 4, Opus-Plan 7.1/7.2, urspruenglich nur fuer Breaking beim Aufbaeumen
-  // [vizMove===2]) -- ein paar kleine, deterministisch aus u.id/buehneT berechnete Punkte am
-  // Fusspunkt, dieselbe "keine Partikel-Arrays, nur billige Sinusformen"-Idee wie
-  // zeichnePartikelEffekt() in zeichneSprite (s. dort). AUF MODULEBENE GEHOBEN (PR S2,
-  // Talentshow-Konzept 17.09. Abschnitt 5, Punkt 4: "zeichneBodenstaub aus zeichneBreaking()
-  // in eine gemeinsame Hilfsfunktion heben, damit keine Kopie entsteht") -- Showcase
-  // benutzt dieselbe Funktion fuer den Kraftakt-Stampfer UND die Akrobatik-Landung
-  // (s. zeichneActKraftakt/zeichneActAkrobatik weiter unten). War bis zu dieser PR eine
-  // lokale Closure INNERHALB zeichneBreaking(); Koerper/Aufrufstelle in zeichneBreaking()
-  // unveraendert, nur die Definition ist umgezogen -- bit-identisch fuer Breaking selbst.
-  function zeichneBodenstaub(fx,fy,id){
-    // PixelLab-Staubwolke (17.11., fx_bodenstaub, Schleife 0,6 s); Rueckfall: die fuenf Punkte unten.
-    if(zeichneFxBild("fx_bodenstaub",fx,fy,(buehneT/0.6+id*0.37)%1,null,1.25))return;
-    ctx.fillStyle="#cbb98a";
-    for(let i=0;i<5;i++){
-      const ph=buehneT*6+id*1.7+i*1.3;
-      const lauf=(ph%1);
-      const wx=fx+Math.cos(id+i)*10*lauf, wy=fy-4*lauf*(1-lauf)*4;
-      ctx.globalAlpha=0.5*(1-lauf);
-      ctx.beginPath(); ctx.arc(wx,wy,1.6,0,6.2832); ctx.fill();
-    }
-    ctx.globalAlpha=1;
-  }
-  function zeichneBreaking(art){
-    if(!TEILNEHMER.length)return;
-    const cx=W/2, cy=H*0.54, rOut=Math.min(W*0.46,H*0.44), rIn=rOut*0.14, KY=0.82;
-    // `paar` wird hier vorgezogen (frueher erst kurz vor Rang 1 berechnet), weil B3
-    // (Herzschlag statt Beat, s.u.) den Ertragenden schon fuer den Kern-Puls braucht, der
-    // VOR Rang 1 gezeichnet wird -- dieselbe reine, seiteneffektfreie Funktion, nur einmal
-    // statt zweimal aufgerufen.
-    const paar=cypherPaar();
-    // B3 (Herzschlag statt Beat, Broadcast-Optik-Recherche 27.09., Klasse A): der feste
-    // 100-BPM-Takt (BREAKING_BPM, ein Breakdance-Ueberbleibsel, s. CLAUDE.md) wird fuer den
-    // GAUNTLET durch den Herzschlag DES ERTRAGENDEN ersetzt -- 70 BPM bei vollen HP, 150 BPM
-    // kurz vor 0 (gauntletHerzschlagBpm(), dieselbe Formel wie in stepGauntletHp() fuer den
-    // Ton). Ausserhalb des Gauntlets (falls je ein anderes Cypher-Chassis existiert) bleibt
-    // BREAKING_BPM unveraendert bestehen. Reine Anzeige: liest nur bereits enthuellten HP-
-    // Stand (gauntletHpJetzt(), reveal-gegatet), schreibt nichts.
-    const bpmJetzt=(art.gauntlet&&paar&&paar.ertraeger)?gauntletHerzschlagBpm(paar.ertraeger):BREAKING_BPM;
-    // BRUCHGEFAHR (B3): unter 30% HP zieht sich die Vignette zusammen, das Publikum wird im
-    // Ton leiser (Stille vor dem Bruch) und die Schrift auf der Tafel des Ertragenden wird
-    // rot -- die Uebersetzung von "wird er aufgeben?" in ein Koerpersignal.
-    const bruchgefahr=!!(art.gauntlet&&paar&&paar.ertraeger
-      &&Math.max(0,gauntletHpJetzt(paar.ertraeger))/(paar.ertraeger.hpMax||GAUNTLET_HP_MAX)<0.3);
-
-    // A. Grundflaeche: vollflaechiger radialer Verlauf, 1:1 aus breaking.tsx's brkBg-Gradient
-    // (Canvas createRadialGradient statt SVG radialGradient) -- UEBER bodenBuehne()s eigenem
-    // Verlauf (schon dunkel-violett, :11625ff): radikalisiert die vorhandene Buehnenfarbe,
-    // statt eine neue gegen eine neutrale Flaeche durchzusetzen (Recherche Abschnitt 3.1).
-    const bg=ctx.createRadialGradient(cx,cy,0,cx,cy,rOut*1.5);
-    bg.addColorStop(0,"hsl(275 55% 22%)");
-    bg.addColorStop(0.55,"hsl(278 50% 13%)");
-    bg.addColorStop(1,"hsl(280 45% 7%)");
-    // KULISSE (Kulissen-Integration 07.11.): liegt der Kerker der PixelLab-Szene darunter, kommt der
-    // violette Verlauf nur durchscheinend darueber -- die Folter-Stimmung bleibt, der Ort wird sichtbar.
-    // Batch 12 (08.11., Kulissen-Audit Rang 6): 45 % -> 20 %. Bei 45 % lag ein Schleier ueber der
-    // Szene, Fackeln und Publikum waren nur Schemen; das Licht (Fackelglut, Lichtinsel auf dem Rund)
-    // steckt jetzt in der Kulisse selbst (scripts/baue-kulisse-buehnen.py, breaking_licht()).
-    if(kulisseSichtbar())ctx.globalAlpha=0.2;
-    ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
-    ctx.globalAlpha=1;
-
-    // B. Vier Druck-Ringe, exakt breaking.tsx:62-67s vier Zonen und Radien.
-    const zonen=[[1.0,"GEBROCHEN"],[0.72,"SCHMERZGRENZE"],[0.46,"STONE FACE"],[0.22,"MIND FORTRESS"]];
-    for(const [f,label] of zonen){
-      const rr=rIn+(rOut-rIn)*f;
-      ctx.setLineDash([4,8]); ctx.strokeStyle="rgba(214,150,255,.16)"; ctx.lineWidth=1.2;
-      ctx.beginPath(); ctx.ellipse(cx,cy,rr,rr*KY,0,0,6.2832); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.textAlign="center"; ctx.font="800 8px 'RaniraSeason',Georgia,'Times New Roman',serif";
-      ctx.fillStyle="rgba(214,170,255,.5)";
-      ctx.fillText(label,cx,cy-rr*KY-3);
-    }
-
-    // Boden-Risse -- neun deterministische Zickzack-Pfade vom Kern nach aussen (fester
-    // Index statt Math.random(), dieselbe Idee wie breaking.tsx:111-121), damit die Buehne
-    // bei jedem Redraw identisch aussieht.
-    ctx.strokeStyle="rgba(0,0,0,.35)"; ctx.lineWidth=1.4;
-    for(let i=0;i<9;i++){
-      const a=(i/9)*Math.PI*2+0.4;
-      const r1=rIn+6, r2=rOut*(0.6+((i*37)%40)/100);
-      const mx=cx+Math.cos(a)*(r1+r2)*0.5+(((i*53)%20)-10);
-      const my=cy+Math.sin(a)*(r1+r2)*0.5*KY;
-      ctx.beginPath();
-      ctx.moveTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1*KY);
-      ctx.quadraticCurveTo(mx,my,cx+Math.cos(a)*r2,cy+Math.sin(a)*r2*KY);
-      ctx.stroke();
-    }
-
-    // Survivor-Kern (Zentrum) -- pulsierend ueber buehneT (bereits vorhandene Motor-Zeit,
-    // kein neuer Zustand, dieselbe Idee wie zeichneHeben()s buehneAkt-getriebene Animation).
-    // AUF EINE 4-SCHLAG-PHRASE GERASTERT (Ziel 4, Plan 7.4), seit B3 (27.09.) im Gauntlet
-    // nach `bpmJetzt` statt der festen BREAKING_BPM -- derselbe Takt, den die Druckachse
-    // (`takt` unten) und der Geraet-Schwung des Peinigers referenzieren.
-    const PULS_PERIODE=60/bpmJetzt*4;
-    const puls=0.5+0.5*Math.sin(buehneT*2*Math.PI/PULS_PERIODE);
-    const glow=ctx.createRadialGradient(cx,cy,0,cx,cy,rIn*2.4);
-    glow.addColorStop(0,"rgba(214,150,255,"+(0.5*puls).toFixed(3)+")");
-    glow.addColorStop(1,"rgba(214,150,255,0)");
-    ctx.fillStyle=glow;
-    ctx.beginPath(); ctx.ellipse(cx,cy,rIn*2.4,rIn*2.4*KY,0,0,6.2832); ctx.fill();
-    ctx.setLineDash([6,5]); ctx.lineWidth=1.6; ctx.strokeStyle="#f2d75a";
-    ctx.globalAlpha=0.5+0.5*puls;
-    ctx.beginPath(); ctx.ellipse(cx,cy,rIn,rIn*KY,0,0,6.2832); ctx.stroke();
-    ctx.globalAlpha=1; ctx.setLineDash([]);
-    ctx.font="900 9px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#f2d75a"; ctx.textAlign="center";
-    ctx.fillText("SURVIVOR · UNBROKEN",cx,cy-rIn*KY-8);
-
-    // Feld-Wasserzeichen, wie breaking.tsx:142-146.
-    ctx.textAlign="left"; ctx.font="800 15px 'RaniraSeason',Georgia,'Times New Roman',serif";
-    ctx.fillStyle="rgba(214,170,255,.55)"; ctx.fillText("BREAKING",16,24);
-
-    // FLECKEN UM DEN FOLTERPLATZ (13.09.). Sieben deterministisch aus dem Index berechnete,
-    // sehr dunkle Rotflecken rund um die Mitte -- derselbe Determinismus-Grundsatz wie bei den
-    // Boden-Rissen oben (fester Index statt Math.random(), kein Geflacker). Das ist der
-    // billigste mögliche Hinweis darauf, WAS hier in der Mitte passiert, und er kostet sieben
-    // Ellipsen.
-    ctx.fillStyle="rgba(96,10,16,.30)";
-    for(let i=0;i<7;i++){
-      const a=i*2.39996, rr=rIn*1.2+((i*61)%40)/40*rIn*2.2;
-      ctx.beginPath();
-      ctx.ellipse(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr*KY,5+((i*29)%7),3+((i*17)%4),a,0,6.2832);
-      ctx.fill();
-    }
-
-    // DER PFAHL IN DER MITTE (Nur-PixelLab-Audit 17.11., 0 Gen.): der bezahlte PixelLab-Bindepfahl
-    // `breaking_pfahl` steht auf dem Folterplatz, der Fuss auf derselben Bodenlinie wie die Fuesse
-    // eines Duellanten in der Mitte (o.y+19). Er wird VOR beiden Raengen gezeichnet: tritt der
-    // Ertragende in die Mitte, steht er vor dem Pfahl, statt von ihm verdeckt zu werden. Reine
-    // Kulisse, kein Zustand. Fehlt das Bild, bleibt die Mitte wie bisher leer.
-    if(aDa("breaking_pfahl")){
-      ctx.save(); ctx.imageSmoothingEnabled=false;
-      ctx.drawImage(aBild.breaking_pfahl,Math.round(cx-14),Math.round(cy+21-64),28,64);
-      ctx.restore();
-    }
-
-    // ================== C. ZWEI RÄNGE STATT ZWÖLF GLEICHER (13.09.) ==================
-    // Chris' Befund an der alten Fassung, woertlich: „so ist das weird wenn alle im kreis
-    // stehen in der mitte kurz rein ploppen und dann punkte raus kommen. Du verstehst was ich
-    // meine? speed schach takeshi spurt usw sind wirklich gut und unique und man erkennt sie
-    // sofort - hier wird es schwer bei breaking es hervorzuheben."
-    //
-    // Der Befund ist richtig, und er lag NICHT an der Mechanik: stepCypher() markiert laengst
-    // genau einen Aktiven. Er lag daran, dass dieser eine im Bild nichts hatte, was ihn von den
-    // elf anderen unterschied ausser einem etwas kleineren Radius -- und dass ihm niemand
-    // GEGENUEBERSTAND. Zwoelf gleich grosse, gleich helle, gleich beschriftete Figuren sind
-    // zwoelf Unbeteiligte; ein Zweikampf braucht zwei Beteiligte und zehn Zuschauer.
-    //
-    // Diese Fassung zeichnet deshalb in zwei Raengen:
-    //   RANG 1 (zehn): klein (0,72), unbeschriftet, am aeusseren Ring, anschliessend von einer
-    //           Vignette zusaetzlich abgedunkelt -- Publikum, kein Mitspieler.
-    //   RANG 2 (zwei): das Paar aus cypherPaar(), in voller Groesse und Helligkeit, NACH der
-    //           Vignette gezeichnet (also unabgedunkelt), mit Namensschild, Rolle, Haltung,
-    //           Folterwerkzeug und einer Druckachse zwischen beiden.
-    // Die Vignette ist bewusst das Mittel der Wahl statt globalAlpha auf den Sprites:
-    // zeichneSprite() setzt fuer Effekt-/Partikelfiguren (EFFEKT_ARTEN) intern selbst
-    // globalAlpha und stellt es auf 1 zurueck -- ein von aussen gesetztes Alpha ueberlebt das
-    // nicht zuverlaessig. Eine Flaeche darueber schon.
-    // (`paar` steht bereits oben, vor dem Survivor-Kern-Puls, s. B3-Kommentar dort.)
-    const maxSumme=Math.max(1,...TEILNEHMER.map(u=>u.summe));
-    // Fuehrer = Survivor: kleinster Radius, also die hoechste Summe -- derselbe Rang-1-
-    // Begriff wie breaking.tsx:158 (t.rank===1).
-    let fuehrer=TEILNEHMER[0];
-    for(const u of TEILNEHMER)if(u.summe>fuehrer.summe)fuehrer=u;
-    const grad=Math.PI/180;
-    const hemis=[[0,100*grad,260*grad],[1,-80*grad,80*grad]];
-    // POSITIONEN einmal fuer alle zwoelf bestimmen, damit beide Raenge und die Druckachse
-    // dieselben Koordinaten benutzen statt sie zweimal auszurechnen.
-    // POSITION AUS stepCypher() (Ziel 4, Plan 7.1): u.vizA/u.vizR statt Score-Radius und
-    // Index-Permutation -- der Radius ist Choreografie (rOut im Ring, ~0 in der Mitte), nicht
-    // mehr der Score. Fallback nur fuer den allerersten Redraw VOR dem ersten
-    // stepBuehne()-Aufruf (reset() zeichnet einmal vor dem ersten step).
-    const orte=new Map();
-    for(const [side,startA,endA] of hemis){
-      const g=TEILNEHMER.filter(u=>u.side===side);
-      const n=Math.max(1,g.length);
-      g.forEach((u,i)=>{
-        const perm=(i*13)%n;
-        const frac=n>1?perm/(n-1):0.5;
-        const a=u.vizA!=null?u.vizA:startA+(endA-startA)*frac;
-        const radius=u.vizR!=null?u.vizR:rOut-(u.summe/maxSumme)*(rOut-rIn);
-        orte.set(u,{a,radius,x:cx+Math.cos(a)*radius,y:cy+Math.sin(a)*radius*KY});
-      });
-    }
-    const farbeVon=(u)=>u.side===0?css("--home"):css("--away");
-
-    // ---------- RANG 1: die zehn Zuschauer am Ring ----------
-    // TEAM-FEIER (Konzept team-publikum-feiermomente 3.2): die Zuschauer der Seite, deren
-    // Gegner gerade gebrochen ist, huepfen (teamFeierHaltung().dy, in Bildschirm-Pixeln vor der
-    // 0,72-Skalierung); die Gegenseite sackt kurz ein (h.sackt steckt schon in h.dy). Ohne
-    // laufende Feier ist h.dy===0 und h.pose===false -- dann wird Zeichen fuer Zeichen derselbe
-    // Aufruf mit demselben echten `u` gemacht wie vorher. Die Pose geht nur ueber den
-    // Stellvertreter (teamFeierSpriteArg), nie ueber ein Feld an `u`. Die hier huepfenden
-    // Figuren bleiben bewusst UNTER der Vignette (der Ring tritt zurueck, die Mitte bleibt vorn).
-    teamFeierFarbenLesen();
-    for(const u of TEILNEHMER){
-      if(istDuellant(u,paar))continue;
-      const o=orte.get(u); if(!o)continue;
-      const fussY=o.y+19;
-      const h=teamFeierHaltung(u);
-      ctx.fillStyle=farbeVon(u); ctx.globalAlpha=0.16;
-      ctx.beginPath(); ctx.ellipse(o.x,fussY,11,4,0,0,6.2832); ctx.fill();
-      ctx.globalAlpha=1;
-      ctx.save();
-      ctx.translate(o.x,fussY+h.dy); ctx.scale(0.72,0.72); ctx.translate(-o.x,-fussY);
-      zeichneSprite(ctx,(h.pose&&TEAM_FEIER_JUBEL_BILD!=null)?teamFeierSpriteArg(u,h,true):u,o.x,o.y);
-      ctx.restore();
-      // Die Krone gehoert dem Punktbesten, auch wenn der gerade nur zusieht. Ohne diesen Zweig
-      // verschwaende sie in jedem Frame, in dem der Fuehrende nicht zufaellig im Paar steht --
-      // und das ist der Normalfall (zwei von zwoelf).
-      if(u===fuehrer){
-        ctx.font="13px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="alphabetic";
-        ctx.fillText("👑",o.x,o.y-28+h.dy);
-      }
-    }
-
-    // ---------- DIE VIGNETTE: der Ring tritt zurueck, die Mitte tritt vor ----------
-    // Ein einziger radialer Verlauf ueber die ganze Flaeche, in der Mitte durchsichtig, zum
-    // Rand hin fast schwarz. Er dunkelt die zehn Zuschauer UND alles andere am Rand ab; die
-    // beiden Duellanten werden danach gezeichnet und bleiben deshalb voll hell. Das ist der
-    // gesamte "Fokus"-Mechanismus dieser Buehne -- ein Fill, kein Zustand.
-    //
-    // BRUCHGEFAHR (B3, Broadcast-Optik-Recherche 27.09.): unter 30% HP zieht sich die
-    // Vignette sichtbar zusammen und faerbt sich rot -- die Uebersetzung von "wird er
-    // aufgeben?" in ein Koerpersignal, im selben Herzschlag-Takt wie der Survivor-Kern
-    // (`puls`, s.o.).
-    const vigInnenSkala=bruchgefahr?(0.30-0.09*(0.5+0.5*puls)):0.30;
-    const vig=ctx.createRadialGradient(cx,cy,rOut*vigInnenSkala,cx,cy,rOut*1.25);
-    if(bruchgefahr){
-      vig.addColorStop(0,"rgba(60,4,4,0)");
-      vig.addColorStop(0.55,"rgba(56,4,6,.52)");
-      vig.addColorStop(1,"rgba(20,2,4,.86)");
-    } else {
-      vig.addColorStop(0,"rgba(6,3,10,0)");
-      vig.addColorStop(0.55,"rgba(6,3,10,.42)");
-      vig.addColorStop(1,"rgba(6,3,10,.78)");
-    }
-    ctx.fillStyle=vig; ctx.fillRect(0,0,W,H);
-    if(bruchgefahr){
-      ctx.font="900 11px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.textAlign="center"; ctx.textBaseline="alphabetic";
-      ctx.globalAlpha=0.55+0.45*puls; ctx.fillStyle="#ff3b3b";
-      ctx.fillText("BRUCHGEFAHR",cx,H*0.78);
-      ctx.globalAlpha=1;
-    }
-
-    // ---------- DIE FOLTERBANK: zehn Geraete, eskalierend ----------
-    // Chris: „dass da so ein tisch ist mit 10 folterinstrumenten und die charaktere nutzen die
-    // dann sogar und gehen zum tisch nehmen sie auf step by step und sie werden immer
-    // schlimmer". Der Tisch steht im VORDERGRUND (nach der Vignette gezeichnet, also nicht
-    // abgedunkelt) am unteren Rand -- dort, wo bei dieser Buehne ohnehin nichts steht.
-    // Stufe = Durchgang des gerade Ertragenden (s. folterStufe oben). Die Leiter ist immer
-    // vollstaendig zu sehen: was schon dran war, ist ausgegraut; was noch kommt, steht dunkel
-    // bereit. Genau das macht „es wird immer schlimmer" ueberhaupt sichtbar.
-    //
-    // B4.1 (Broadcast-Optik-Recherche 27.09., Klasse A): `gauntletZugImBout()` statt
-    // `paar.ertraeger.aktuell` -- die Stufe gehoert zum LAUFENDEN KAMPF, s. Kommentar dort.
-    // Bei art.rundenN=8 erreicht ein Kampf, der laenger als acht eigene Zuege dauert, damit
-    // wieder den Hammer (statt schon beim ersten Anschlag des naechsten Kampfes dort zu
-    // kleben) -- exakt dieselbe Skalierung wie zuvor, nur pro Kampf statt pro Karriere.
-    // B1/B5 (Fable 30.09., Paket 3): die ANZEIGE liest jetzt dieselbe Stufe, die der Zug
-    // tatsaechlich BENUTZT hat (`r.stufe`, von baueGauntlet() je Runde mitgefuehrt, s.
-    // Kommentar dort) -- vorher rechnete die Anzeige `folterStufe(gauntletZugImBout(...))`
-    // unabhaengig neu und haette eine B5-Provokation (die das Geraet einen Zug frueher
-    // wechseln laesst) nicht gezeigt. Vor der allerersten Enthuellung (noch keine Runde
-    // gezogen) faellt die Anzeige auf die alte Herleitung zurueck, exakt wie zuvor.
-    const ertragerZugFolter=paar&&paar.ertraeger?gauntletZugJetzt(paar.ertraeger):null;
-    const stufe=ertragerZugFolter&&ertragerZugFolter.stufe!=null?ertragerZugFolter.stufe
-      :(paar&&paar.ertraeger?folterStufe(gauntletZugImBout(paar.ertraeger,paar.ertraeger.aktuell),art.rundenN):0);
-    const geraet=FOLTER_GERAETE[stufe];
-    const folterFarbe=FOLTER_FAMILIE_FARBE[geraet.familie]||"#f2d75a";
-    const geraetProvoziert=!!(ertragerZugFolter&&ertragerZugFolter.provoziert);
-    const tischB=Math.min(W*0.84,920), tischX=cx-tischB/2, tischY=H-24;
-    const fachB=tischB/FOLTER_GERAETE.length;
-    ctx.fillStyle="#2c2129"; ctx.fillRect(tischX,tischY,tischB,9);
-    ctx.fillStyle="#4a3a45"; ctx.fillRect(tischX,tischY,tischB,2);
-    ctx.fillStyle="#1a1319";
-    ctx.fillRect(tischX+10,tischY+9,8,10); ctx.fillRect(tischX+tischB-18,tischY+9,8,10);
-    for(let i=0;i<FOLTER_GERAETE.length;i++){
-      const fx=tischX+fachB*(i+0.5), fy=tischY-11;
-      if(i===stufe){
-        // In Benutzung: leerer Platz, golden markiert -- das Geraet ist gerade in der Faust
-        // des Peinigers (unten gezeichnet), nicht auf dem Tisch.
-        ctx.setLineDash([3,3]); ctx.strokeStyle="rgba(242,215,90,.9)"; ctx.lineWidth=1.3;
-        ctx.strokeRect(fx-fachB*0.36,fy-12,fachB*0.72,24); ctx.setLineDash([]);
-        // B4.2: die aktive Stufe traegt ihre Qual-Zahl GROSS (Doku B4.2), im Tisch selbst
-        // (goldene Schrift auf dem dunklen Holz), statt sie mit den uebrigen neun kleinen
-        // Zahlen zu verwechseln.
-        ctx.font="800 7px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#f2d75a";
-        ctx.textAlign="center"; ctx.textBaseline="middle";
-        ctx.fillText(qualAnzeige(QUAL_ZAHLEN[i]),fx,tischY+4.5);
-        continue;
-      }
-      ctx.save();
-      // Schon benutzt: ausgegraut und schwach. Kommt noch: fast voll sichtbar -- WEIL der Blick
-      // nach rechts auf das gehen soll, was noch bevorsteht.
-      // PERFORMANCE (Review 16.11.): das Ausgrauen lief als `ctx.filter="grayscale(1)"` je Bild und
-      // Geraet (Breaking 13,9 -> 48 Bilder/s ohne Filter, Software-Rendering). Jetzt wird jedes
-      // benutzte Geraet EINMAL entsaettigt vorgerendert (folterGeraetGrau) und je Bild nur noch als
-      // Bild gezeichnet. Gleiche Alpha-Staffel, gleiche Lage, gleiches Aussehen.
-      ctx.translate(fx-fachB*0.32,fy); ctx.scale(0.95,0.95);
-      if(i<stufe){
-        const gg=folterGeraetGrau(i);
-        ctx.drawImage(gg.cv,-gg.ox,-gg.oy,gg.cv.width/gg.s,gg.cv.height/gg.s);
-      } else {
-        ctx.globalAlpha=0.82;
-        FOLTER_GERAETE[i].zeichne(ctx);
-      }
-      ctx.restore();
-      // B4.2 (Broadcast-Optik-Recherche 27.09., Klasse A): QUAL-ZAHL je Geraet, klein, im
-      // Tischbrett selbst -- "die Leiter wird damit zur Zahl, die man vorher sieht" (Doku).
-      // Ausdruecklich KEINE Schadenszahl/kein "+X%" (Doku-Wortlaut), rein die aufsteigende
-      // Reihe aus QUAL_ZAHLEN, in derselben Grau-/Hell-Staffelung wie das Geraet daneben.
-      ctx.save();
-      ctx.globalAlpha=i<stufe?0.22:0.55;
-      ctx.font="600 6px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#c7ccd6";
-      ctx.textAlign="center"; ctx.textBaseline="middle";
-      ctx.fillText(qualAnzeige(QUAL_ZAHLEN[i]),fx,tischY+4.5);
-      ctx.restore();
-    }
-    ctx.textAlign="center"; ctx.textBaseline="alphabetic";
-    // B1 (Paket 3): der Geraetename traegt jetzt die FAMILIENFARBE statt des einheitlichen
-    // Golds (ZERMUERBUNG blau, HIEB orange, WUCHT rot, s. FOLTER_FAMILIE_FARBE oben) -- "man
-    // soll sehen, welcher Kanal hier gerade geprueft wird", ohne eine Zahl lesen zu muessen.
-    ctx.font="800 10px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle=folterFarbe;
-    ctx.fillText(geraet.name+"  ·  STUFE "+(stufe+1)+"/"+FOLTER_GERAETE.length+"  ·  QUAL "+qualAnzeige(QUAL_ZAHLEN[stufe]),cx,tischY-30);
-    ctx.font="700 9px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="rgba(214,170,255,.6)";
-    ctx.textAlign="left"; ctx.fillText("FOLTERBANK",tischX,tischY-30);
-    // B5 (Paket 3): "gib mir die Saege" -- sichtbarer Hinweis, dass der Ertragende selbst zu
-    // diesem haerteren Geraet provoziert hat (hohes WAGNIS), statt dass die Leiter von allein
-    // dorthin gelangt waere.
-    if(geraetProvoziert){
-      ctx.font="800 8px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#ff9a4a";
-      ctx.textAlign="right"; ctx.fillText("PROVOZIERT",tischX+tischB,tischY-30);
-    }
-
-    // ---------- RANG 2: die beiden, um die es gerade geht ----------
-    const ertraeger=paar?paar.ertraeger:null, peiniger=paar?paar.peiniger:null;
-
-    // DRUCKACHSE: drei Winkel, die vom Peiniger auf den Ertragenden zeigen, im Takt
-    // pulsierend. Sie beantwortet die Frage, die das alte Bild offen liess -- WER setzt hier
-    // gerade WEM zu.
-    if(ertraeger&&peiniger&&ertraeger.vizPhase!=="ring"){
-      const a=orte.get(peiniger), b=orte.get(ertraeger);
-      if(a&&b){
-        const dx=b.x-a.x, dy=b.y-a.y, len=Math.hypot(dx,dy)||1;
-        const ux=dx/len, uy=dy/len, nx=-uy, ny=ux;
-        const takt=0.45+0.55*Math.abs(Math.sin(buehneT*Math.PI*bpmJetzt/60));
-        ctx.strokeStyle="#ff5a4a"; ctx.lineWidth=1.6; ctx.lineCap="round";
-        ctx.globalAlpha=0.30*takt;
-        ctx.beginPath(); ctx.moveTo(a.x+ux*22,a.y+uy*22); ctx.lineTo(b.x-ux*20,b.y-uy*20); ctx.stroke();
-        ctx.globalAlpha=0.75*takt;
-        for(let k=0;k<3;k++){
-          const t=0.42+k*0.16, px=a.x+dx*t, py=a.y+dy*t;
-          ctx.beginPath();
-          ctx.moveTo(px-ux*5+nx*5,py-uy*5+ny*5);
-          ctx.lineTo(px+ux*4,py+uy*4);
-          ctx.lineTo(px-ux*5-nx*5,py-uy*5-ny*5);
-          ctx.stroke();
-        }
-        ctx.globalAlpha=1; ctx.lineCap="butt";
-      }
-    }
-
-    // Ein Duellant, vollstaendig gezeichnet: Schatten, Haltung, Sprite, Ausgangsring,
-    // Namensschild. `rolle` ist "ertraegt" oder "peinigt" -- die einzige Unterscheidung, aus
-    // der alles Weitere folgt.
-    const zeichneDuellant=(u,rolle)=>{
-      const o=orte.get(u); if(!o)return;
-      const x=o.x, y=o.y, radius=o.radius;
-      const fussY=y+19; // derselbe Bodenpunkt, an dem der Schatten schon immer sass
-      const c=farbeVon(u);
-      const phase=u.vizPhase||"ring";
-      // Schatten-Streckung (Plan 7.2): je naeher am Zentrum, desto mehr Bewegungs-"Zug".
-      const naeheZumKern=phase==="ring"?0:Math.max(0,1-radius/rOut);
-      const streckX=16*(1+naeheZumKern*0.7), streckY=6*(1-naeheZumKern*0.3);
-      ctx.save();
-      ctx.translate(x,fussY);
-      ctx.fillStyle=c; ctx.globalAlpha=0.24;
-      ctx.beginPath(); ctx.ellipse(0,0,streckX,streckY,0,0,6.2832); ctx.fill();
-      ctx.globalAlpha=1;
-      ctx.restore();
-
-      // Standlicht: ein Kegel unter dem Duellanten, damit die zwei auch dann aus dem Feld
-      // herausstechen, wenn gerade niemand in der Mitte steht. Der Ertragende bekommt das
-      // hellere -- er steht im Scheinwerfer, das ist die ganze Idee des SURVIVOR-Kerns.
-      const hell=rolle==="ertraegt";
-      const lichtG=ctx.createRadialGradient(x,y+4,0,x,y+4,hell?46:34);
-      lichtG.addColorStop(0,hell?"rgba(255,232,150,.34)":"rgba(255,90,74,.18)");
-      lichtG.addColorStop(0.6,hell?"rgba(242,215,90,.14)":"rgba(255,90,74,.07)");
-      lichtG.addColorStop(1,"rgba(0,0,0,0)");
-      ctx.fillStyle=lichtG;
-      ctx.beginPath(); ctx.ellipse(x,y+4,hell?46:34,hell?34:22,0,0,6.2832); ctx.fill();
-
-      // D. HALTUNGEN. Ausschliesslich Canvas-Transformationen um den Bodenpunkt (fussY),
-      // keine neuen Sprite-Blaetter, keine Aenderung an zeichneSprite()/u.down/u.lunge.
-      //
-      // 13.09.: die vier Breakdance-Posen (Toprock/Footwork/Windmill/Freeze) sind ERSETZT.
-      // Die alte vizMove===2-Pose liess die Figur mit ctx.rotate(buehneT*9+u.id) um den
-      // Fusspunkt KREISEN -- ein Windmill, und damit die eine Zeile, die das ganze Bild
-      // „wie breakdance" aussehen liess. Ersetzt durch vier Reaktionen auf Schmerz.
-      ctx.save();
-      if(rolle==="ertraegt"){
-        if(phase==="throwdown"){
-          if(u.vizMove===0){
-            // Standhalten: aufrecht, aber im Zittern -- hochfrequent, winzige Amplitude.
-            ctx.translate(Math.sin(buehneT*46+u.id)*1.3,0);
-          } else if(u.vizMove===1){
-            // Zusammenkruemmen: in sich zusammensacken, um den Bodenpunkt gestaucht.
-            ctx.translate(x,fussY); ctx.scale(1.04,0.80); ctx.translate(-x,-fussY);
-          } else if(u.vizMove===2){
-            // Aufbaeumen: der Oberkoerper reisst nach hinten, die Fuesse bleiben stehen --
-            // eine begrenzte Kippung um den Fusspunkt, KEINE volle Rotation.
-            ctx.translate(x,fussY);
-            ctx.rotate(-0.34*Math.abs(Math.sin(buehneT*10+u.id)));
-            ctx.translate(-x,-fussY);
-            zeichneBodenstaub(x,fussY,u.id);
-          } else {
-            // Steingesicht: vollkommen reglos. Absichtlich KEINE Transformation -- in einem
-            // Bild, in dem alles andere wackelt, ist Stillstand die auffaelligste Haltung.
-          }
-        } else if(phase==="freeze"){
-          // Ausgang „haelt stand": aufgerichtet, Kinn hoch.
-          ctx.translate(x,fussY); ctx.rotate(-0.10); ctx.translate(-x,-fussY);
-        } else if(phase==="rueckzug"){
-          // Ausgang „bricht ein": sackt weg und taumelt aus der Mitte.
-          ctx.translate(x,fussY); ctx.scale(1,0.78); ctx.rotate(0.26); ctx.translate(-x,-fussY);
-          ctx.translate(Math.sin(u.vizPhaseT*40+u.id)*2.5,0);
-        }
-      } else {
-        // Der Peiniger lehnt sich in den Schlag hinein, waehrend sein Gegenueber aushaelt.
-        const zusetzen=ertraeger&&ertraeger.vizPhase==="throwdown";
-        const neig=(u.side===0?1:-1)*(zusetzen?0.16:0.06);
-        ctx.translate(x,fussY); ctx.rotate(neig); ctx.translate(-x,-fussY);
-      }
-      zeichneSprite(ctx,u,x,y);
-      ctx.restore();
-
-      // DAS GERAET IN DER FAUST (nur der Peiniger). Dieselbe zeichne()-Funktion wie auf dem
-      // Tisch, nur in ein anderes Frame gestellt: Ursprung = Hand, +x zeigt zum Gegenueber
-      // (Spiegelung ueber das Vorzeichen der x-Skalierung), Drehung = Ausholen im Takt.
-      if(rolle==="peinigt"){
-        const dir=u.side===0?1:-1;
-        const zusetzen=ertraeger&&ertraeger.vizPhase==="throwdown";
-        const schwung=zusetzen
-          ? -0.95+1.75*Math.abs(Math.sin(buehneT*Math.PI*bpmJetzt/60))
-          : -0.60;
-        ctx.save();
-        ctx.translate(x+dir*11,y+2);
-        ctx.scale(dir*1.05,1.05);
-        ctx.rotate(schwung);
-        geraet.zeichne(ctx);
-        ctx.restore();
-      }
-
-      // Erfolg/Fehlschlag-Ringe, aus u.vizPhase (stepCypher) gelesen -- exakt, weil vizPhase
-      // die Zustandsmaschine ist, die diese Ausgaenge ueberhaupt erst erzeugt
-      // (u.runden[u.aktuell].ereignis gegen art.erfolgWort/art.failWort, s. dort).
-      if(phase==="freeze"){
-        // N-Fix (PR 0.4 #3): Divisor an FREEZE_T (0,15s, s. stepCypher) angeglichen.
-        const p=Math.max(0,1-u.vizPhaseT/FREEZE_T);
-        ctx.globalAlpha=0.75*p; ctx.strokeStyle="#f2d75a"; ctx.lineWidth=3;
-        ctx.beginPath(); ctx.arc(x,y,8+14*p,0,6.2832); ctx.stroke();
-        ctx.globalAlpha=1;
-      } else if(phase==="rueckzug"){
-        // Riss-Flash an der Mitte gebunden (Plan 7.2) -- (x,y) IST bereits die Mitte, weil
-        // radius hier noch nahe 0 liegt. N-Fix (PR 0.4 #3): Divisor an RUECKZUG_T angeglichen.
-        const p=Math.max(0,1-u.vizPhaseT/RUECKZUG_T);
-        ctx.globalAlpha=0.85*p; ctx.strokeStyle="#ff3b3b"; ctx.lineWidth=2; ctx.lineCap="round";
-        ctx.beginPath();
-        const segs=4;
-        for(let s=0;s<=segs;s++){
-          const py=y-14+28*(s/segs);
-          const zick=Math.sin(u.id*4.1+s*2.3)*7;
-          if(s===0)ctx.moveTo(x+zick,py); else ctx.lineTo(x+zick,py);
-        }
-        ctx.stroke(); ctx.globalAlpha=1; ctx.lineCap="butt";
-      }
-
-      // BESCHRIFTUNG BEWUSST KNAPP: Rolle und Name, mehr nicht. Punktzahl und Durchgang stehen
-      // schon auf der Seitentafel (unten) -- eine dritte Zeile unter dem Sprite hatte im ersten
-      // Anlauf nur dafuer gesorgt, dass sich die Schilder der beiden Duellanten ueberlappten.
-      ctx.textAlign="center"; ctx.textBaseline="middle";
-      const schrift=(txt,dy,farbe,groesse,fett)=>{
-        ctx.font=(fett?"700 ":"400 ")+groesse+"px 'RaniraSeason',Georgia,'Times New Roman',serif";
-        ctx.lineWidth=3.5; ctx.strokeStyle="rgba(8,10,14,.92)"; ctx.lineJoin="round";
-        ctx.strokeText(txt,x,y+dy); ctx.fillStyle=farbe; ctx.fillText(txt,x,y+dy);
-      };
-      schrift(rolle==="ertraegt"?"ERTRÄGT":"PEINIGT",36,rolle==="ertraegt"?"#f2d75a":"#ff7a66",9,true);
-      schrift(u.n.length>13?u.n.slice(0,12)+"…":u.n,48,c,10,true);
-
-      // E. Survivor-Krone (aus derselben Vorlage wie breaking.tsx:177-181): der aktuelle
-      // Rang-1-Teilnehmer bekommt dasselbe 👑-Textzeichen ueber dem Sprite, kein neues Asset.
-      // Unveraendert score-basiert (u.summe), unabhaengig von der Ringposition.
-      if(u===fuehrer){ ctx.font="14px sans-serif"; ctx.fillText("👑",x,y-34); }
-      ctx.textBaseline="alphabetic";
-    };
-    // Der Peiniger zuerst, der Ertragende darueber -- wer ausgehalten wird, steht im Bild vorn.
-    if(peiniger)zeichneDuellant(peiniger,"peinigt");
-    if(ertraeger)zeichneDuellant(ertraeger,"ertraegt");
-
-    // ---------- DIE ZWEI SEITENTAFELN ----------
-    // Die grossen leeren Raender links und rechts des Rings (der Ring ist hoehenbegrenzt,
-    // rOut=min(W*0,46;H*0,44), bei Breitbild bleibt also links und rechts viel Platz) tragen
-    // jetzt die eine Information, die das Bild bisher gar nicht hatte: WER gegen WEN, mit
-    // welcher Rolle. Das ist das Gegenstueck zu Speed-Schachs Brett oder Spurts Bahnen -- das
-    // Element, an dem man die Disziplin auf einen Blick erkennt.
-    const tafel=(u,rolle,links)=>{
-      if(!u)return;
-      // GAUNTLET (22.09.) braucht eine vierte Zeile (HP-Balken UND Punkte/Kampf-Nummer
-      // getrennt, s.u.) -- die Tafel waechst dafuer um 12px, statt die drei bestehenden
-      // Zeilen zu stauchen. NOCH EINMAL UM 12PX (Q1, Konzeptrunde K4 14.10., s.u.) fuer die
-      // ANGRIFF/HALT-Zeile.
-      const bw=Math.min(190,W*0.20), bh=art.gauntlet?98:64;
-      const bx=links?12+SEITEN_RAND_L:W-12-SEITEN_RAND_R-bw, by=cy-bh/2-18;
-      ctx.fillStyle="rgba(10,6,14,.78)"; ctx.fillRect(bx,by,bw,bh);
-      ctx.fillStyle=farbeVon(u); ctx.fillRect(bx,by,3,bh);
-      ctx.strokeStyle=rolle==="ertraegt"?"rgba(242,215,90,.55)":"rgba(255,90,74,.5)";
-      ctx.lineWidth=1; ctx.strokeRect(bx+0.5,by+0.5,bw-1,bh-1);
-      ctx.textAlign="left"; ctx.textBaseline="alphabetic";
-      ctx.font="800 9px 'RaniraSeason',Georgia,'Times New Roman',serif";
-      ctx.fillStyle=rolle==="ertraegt"?"#f2d75a":"#ff7a66";
-      // Dasselbe Wort wie am Sprite-Schild (s. schrift(...) oben): Seitentafel und Figur
-      // beschriften dieselbe Rolle im selben Bild, also duerfen sie nicht zweierlei sagen.
-      ctx.fillText(rolle==="ertraegt"?"ERTRÄGT":"PEINIGT",bx+12,by+17);
-      ctx.font="800 15px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#eef3fa";
-      ctx.fillText(u.n.length>16?u.n.slice(0,15)+"…":u.n,bx+12,by+35);
-      ctx.font="400 9px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#9aa4b4";
-      if(art.gauntlet){
-        // GAUNTLET (22.09.): "Durchgang X/rundenN" ergibt hier keinen Sinn mehr -- ein
-        // Ueberlebender sammelt ueber mehrere Duelle hinweg beliebig viele eigene Zuege (s.
-        // BUEHNE_ART.breaking.gauntlet-Kommentar). Die Seitentafel zeigt stattdessen den
-        // HP-Stand, wie er GERADE enthuellt ist (gauntletHpJetzt(), nicht der Endstand
-        // u.hp), plus die laufende Kampf-Nummer -- exakt die "Kette nachvollziehbar"-
-        // Vorgabe der Praesentation.
-        // B2 (Broadcast-Optik-Recherche 27.09.): die ASCII-Bloecke sind durch die zwei
-        // gespiegelten HP-Balken ganz oben ersetzt (zeichneHpBalken() unten in dieser
-        // Funktion) -- die Zahl hier bleibt fuer die Barrierefreiheit stehen, nur ohne
-        // Blockzeichen (Doku B2: "dann aber ohne Blockzeichen").
-        const hpJetzt=Math.max(0,gauntletHpJetzt(u)), hpMax=u.hpMax||GAUNTLET_HP_MAX;
-        // BRUCHGEFAHR (B3): die Schrift auf der Tafel DES ERTRAGENDEN wird rot, sobald er
-        // unter 30% HP steht (Doku B3) -- derselbe Schwellwert, der oben die Vignette und
-        // den Herzschlag treibt.
-        ctx.fillStyle=(rolle==="ertraegt"&&bruchgefahr)?"#ff5a4a":"#9aa4b4";
-        ctx.fillText("HP "+hpJetzt+"/"+hpMax,bx+12,by+50);
-        ctx.fillStyle="#9aa4b4";
-        // KEIN SPOILER: `u.bout` ist am Ende von baueGauntlet() schon der FERTIGE Endwert
-        // (Review-Fund: die Tafel zeigte "Kampf 9", waehrend der Ticker fuer denselben
-        // Moment noch "Kampf 8" meldete) -- der bereits enthuellte Zug (gauntletZugJetzt())
-        // traegt die richtige, reveal-gegatete Kampf-Nummer; vor der allerersten eigenen
-        // Enthuellung (noch kein Zug gezeigt) ist "Kampf 1" der einzig plausible Anfangswert.
-        const zug=gauntletZugJetzt(u);
-        ctx.fillText(u.summe+" Pkt  ·  Kampf "+(zug?zug.bout:1),bx+12,by+61);
-        // B6 (Broadcast-Optik-Recherche 27.09., Klasse A): STANDZEIT UND ANSCHLAGZAEHLER,
-        // nur auf der Tafel des gerade Ertragenden (Doku: "Auf der Tafel des Ertragenden").
-        // `gauntletZugImBout()` (s. B4.1-Kommentar oben) zaehlt die eigenen Anschlaege
-        // dieses Bouts, `gauntletBoutStartT` ist der Buehnen-Zeitstempel des Bout-Beginns
-        // (s. Setzstelle in stepBuehne) -- beide reveal-gegatet, kein Spoiler.
-        if(rolle==="ertraegt"){
-          const anschlagN=gauntletZugImBout(u,u.aktuell)+1;
-          const standSek=Math.max(0,buehneT-(gauntletBoutStartT??buehneT));
-          const mm=Math.floor(standSek/60), ss=Math.floor(standSek%60);
-          ctx.fillStyle="#9aa4b4";
-          ctx.fillText("Anschlag "+anschlagN+" · Standzeit "+mm+":"+String(ss).padStart(2,"0"),bx+12,by+72);
-        }
-        // Q1 (Konzeptrunde K4, 14.10., docs/design/breaking-phasen-peiniger-konzept-14-10.md
-        // Abschnitt 6): Chris' Wunsch, Offensiv-/Defensivstaerke an den Charakteren sichtbar
-        // zu machen -- woertlich: "man muss auch sehen koennen welcher Spieler eher offensiv
-        // stark ist wie Assassinen und wer defensiv gut einstecken kann". Liest ZWEI BEREITS
-        // BESTEHENDE, produktive Kanaele derselben Disziplin-Rezeptur -- keine neue Formel,
-        // kein rr(), kein Einfluss auf gauntletRunde()/baueGauntlet()/wert():
-        //   ANGRIFF = u.SPITZENMOMENT -- der Kanal, den gauntletSchadenFaktor() (B2, "der
-        //     Peiniger wirkt", Fable 30.09.) seit dem Paket-3-Umbau bereits in echten Schaden
-        //     uebersetzt.
-        //   HALT    = Mittel aus u.TECHNIK/u.NERVEN -- dieselben beiden Kanaele, aus denen
-        //     gauntletRunde()s `mixAlt` (Grundlage der Standhalte-Chance `erfolg`) gebildet
-        //     wird.
-        // Eigenschaft des KAEMPFERS selbst, nicht der laufenden Rolle: beide Zahlen bleiben
-        // gleich, ob er gerade peinigt oder ertraegt (ein Kaempfer mit hohem ANGRIFF ist in
-        // BEIDEN Rollen ein "Assassine", s. Chris' Wortlaut). Kein Spoiler und deshalb
-        // ungegatet, anders als Stufe/HP/Anschlag oben: reine Roster-Attribute aus der
-        // laengst produktiven Rezeptur, unabhaengig vom tatsaechlichen Spielausgang dieses
-        // Kampfes.
-        const angriff=Math.round(u.SPITZENMOMENT), halt=Math.round((u.TECHNIK+u.NERVEN)/2);
-        ctx.font="700 8.5px 'RaniraSeason',Georgia,'Times New Roman',serif";
-        ctx.fillStyle="#ff9a85"; ctx.fillText("ANGRIFF "+angriff,bx+12,by+86);
-        ctx.fillStyle="#f2d75a"; ctx.fillText("HALT "+halt,bx+bw/2+6,by+86);
-      } else {
-        ctx.fillText(u.summe+" Pkt  ·  Durchgang "+(u.aktuell+1)+"/"+art.rundenN,bx+12,by+50);
-      }
-    };
-    if(ertraeger&&peiniger){
-      const heim=ertraeger.side===0?ertraeger:peiniger;
-      const gast=ertraeger.side===0?peiniger:ertraeger;
-      tafel(heim,heim===ertraeger?"ertraegt":"peinigt",true);
-      tafel(gast,gast===ertraeger?"ertraegt":"peinigt",false);
-    } else if(ertraeger){
-      tafel(ertraeger,"ertraegt",ertraeger.side===0);
-    }
-
-    // ================== KETTENLEISTE (B1, Broadcast-Optik-Recherche 27.09., Klasse A) ==================
-    // Chris' Kernidee vom 22.09., woertlich: "Sieger kaempft dann gegen Spieler 2 [...] HP
-    // nimmt er mit" -- und heute sieht man die Kette nirgends, nur das gerade laufende Paar
-    // auf den Seitentafeln oben. Am oberen Rand steht jetzt links die Heim-, rechts die
-    // Gast-Aufstellung in Kampfreihenfolge (`gauntletReihen`, s. baueGauntlet()), je Kaempfer
-    // ein Platz -- dasselbe Kachinuki-Tafelbild wie im echten Kendo.
-    //
-    // SPOILER-REGEL, GENAU WIE BEI DEN SEITENTAFELN OBEN: ausschliesslich ueber bereits
-    // enthuellte Felder gerechnet. `gauntletRausJetzt()` (reveal-gegatet) statt des am Ende
-    // von baueGauntlet() bereits FERTIGEN `u.raus`; `letzterGauntletZug` (reveal-gegatet,
-    // s. stepBuehne()) statt `u.bout`, das ebenfalls schon der Endwert ist; die lokalen
-    // ai/bi-Zaehler aus baueGauntlet() sind ausserhalb der Funktion ohnehin nicht sichtbar.
-    // Die SIEGESSERIE des Stehenden folgt aus derselben reveal-gegateten Zahl: seine eigene
-    // allererste enthuellte Runde traegt den Kampf, in dem er selbst eingestiegen ist
-    // (`u.runden[0].bout`); die Differenz zur aktuellen Kampf-Nummer ist genau die Zahl der
-    // Gegner, die er seitdem besiegt hat (jeder gewonnene Kampf erhoeht den globalen Zaehler
-    // um genau eins, s. baueGauntlet()).
-    if(art.gauntlet && gauntletReihen){
-      // FREIRAUM UEBER DEM BROADCAST-BUG (.bbug/.bbugcallout, HTML-Overlay, `top:8px`): bei
-      // der getesteten 1300px-Breite belegt er bis zu 10% der Leinwandhoehe, bei schmaleren
-      // Fenstern deutlich mehr (s. Kommentar bei kuerFlaeche() oben, dieselbe Messung).
-      // `.bahnhud` reserviert dafuer bereits 15% -- dieselbe Sicherheitsmarge hier fuer die
-      // Kettenleiste/HP-Balken, statt sie mit den Team-Karten zu ueberlagern (Sicht-QA
-      // 27.09.: ohne diesen Abstand liegen beide unter der Team-Karte).
-      const topY=H*0.155;
-      const aktuellerBout=letzterGauntletZug?letzterGauntletZug.r.bout:1;
-      let stehenderTxt={0:null,1:null}, stehend={0:null,1:null};
-      const zeichneKette=(side,linksbuendig)=>{
-        const reihe=gauntletReihen[side]||[];
-        const slotW=26,slotH=16,gap=3;
-        const gesamtB=reihe.length*slotW+Math.max(0,reihe.length-1)*gap;
-        const x0=linksbuendig?16+SEITEN_RAND_L:W-16-SEITEN_RAND_R-gesamtB, y0=topY+13;
-        reihe.forEach((u,i)=>{
-          const sx=x0+i*(slotW+gap);
-          const gebrochen=u.aktuell>=0&&gauntletRausJetzt(u);
-          const c=farbeVon(u);
-          ctx.lineWidth=1;
-          if(gebrochen){
-            // GEBROCHENE: grau und diagonal gestrichen, mit kleiner Kampfnummer (H1-Doku B1:
-            // "✗ K3") -- der Kampf, in dem genau dieser Anschlag sie zu Fall brachte.
-            ctx.globalAlpha=0.4; ctx.fillStyle="#3a3d46"; ctx.fillRect(sx,y0,slotW,slotH);
-            ctx.strokeStyle="rgba(255,255,255,.25)"; ctx.strokeRect(sx,y0,slotW,slotH);
-            ctx.beginPath(); ctx.moveTo(sx+2,y0+2); ctx.lineTo(sx+slotW-2,y0+slotH-2); ctx.stroke();
-            ctx.globalAlpha=1;
-            const koBout=u.runden[u.aktuell].bout;
-            ctx.font="700 6.5px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#c7ccd6";
-            ctx.textAlign="center"; ctx.textBaseline="middle";
-            ctx.fillText("✗K"+koBout,sx+slotW/2,y0+slotH/2);
-          } else if(u.aktuell<0){
-            // WARTENDE: volle Farbe, aber gedimmt.
-            ctx.globalAlpha=0.42; ctx.fillStyle=c; ctx.fillRect(sx,y0,slotW,slotH); ctx.globalAlpha=1;
-            ctx.strokeStyle="rgba(255,255,255,.18)"; ctx.strokeRect(sx,y0,slotW,slotH);
-          } else {
-            // DER STEHENDE: Rahmen in Teamfarbe, darunter eine Mini-HP-Linie, daneben die
-            // Siegesserie (unten als Text unter der ganzen Reihe).
-            ctx.globalAlpha=0.30; ctx.fillStyle=c; ctx.fillRect(sx,y0,slotW,slotH); ctx.globalAlpha=1;
-            ctx.strokeStyle=c; ctx.lineWidth=2; ctx.strokeRect(sx,y0,slotW,slotH);
-            const hpJetzt=Math.max(0,gauntletHpJetzt(u)), hpMax=u.hpMax||GAUNTLET_HP_MAX;
-            const hpFrac=hpMax>0?hpJetzt/hpMax:0;
-            ctx.fillStyle="rgba(255,255,255,.18)"; ctx.fillRect(sx+1,y0+slotH-3,slotW-2,2);
-            ctx.fillStyle=hpFrac<0.3?"#ff5a4a":c; ctx.fillRect(sx+1,y0+slotH-3,Math.max(0,(slotW-2)*hpFrac),2);
-            const eintrittsBout=u.runden[0]?u.runden[0].bout:aktuellerBout;
-            const serie=Math.max(0,aktuellerBout-eintrittsBout);
-            stehenderTxt[side]=(serie>0?serie+" in Folge":"steht")+" · "+u.n.split(" ")[0];
-            stehend[side]=u;
-          }
-        });
-      };
-      zeichneKette(0,true);
-      zeichneKette(1,false);
-      ctx.font="700 7.5px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.textBaseline="alphabetic";
-      if(stehenderTxt[0]){ ctx.fillStyle="#eef3fa"; ctx.textAlign="left"; ctx.fillText(stehenderTxt[0],16+SEITEN_RAND_L,topY+42); }
-      if(stehenderTxt[1]){ ctx.fillStyle="#eef3fa"; ctx.textAlign="right"; ctx.fillText(stehenderTxt[1],W-16-SEITEN_RAND_R,topY+42); }
-      // MITTIG: Kampf-Nummer und Ueberlebensstand -- "Kampf 5", "noch 4:2 im Ring", die Zahl,
-      // die beim Kachinuki die Tafel traegt (Doku B1). VOKABULAR-FIX (30.09.,
-      // docs/design/f1-broadcast-audit-runde-2-30-09.md Prio-2-Punkt-11): Breaking ist
-      // Folter/Survival, kein Rennen (s. CLAUDE.md, Chris 13.09.) -- "im Rennen" war hier
-      // reines Textrelikt aus einer frueheren Formulierung, keine Zahl aendert sich.
-      const nochLinks=(gauntletReihen[0]||[]).filter(u=>!(u.aktuell>=0&&gauntletRausJetzt(u))).length;
-      const nochRechts=(gauntletReihen[1]||[]).filter(u=>!(u.aktuell>=0&&gauntletRausJetzt(u))).length;
-      ctx.font="700 10px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#f2d75a";
-      ctx.textAlign="center"; ctx.textBaseline="middle";
-      ctx.fillText("KAMPF "+aktuellerBout,W/2,topY+7);
-      ctx.font="400 8.5px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#c7ccd6";
-      ctx.fillText("noch "+nochLinks+" : "+nochRechts+" im Ring",W/2,topY+19);
-      ctx.textBaseline="alphabetic";
-
-      // ================== B2: HP-BALKEN IM KAMPFSPIEL-STIL (Broadcast-Optik-Recherche
-      // 27.09., Klasse A) ==================
-      // Ersetzt die ASCII-Bloecke ("HP 212/400 █████░░░░░", gauntletBalken()) durch zwei
-      // GESPIEGELTE Balken ganz oben -- Heim links, verankert am linken Bildrand und nach
-      // innen (zur Mitte) schrumpfend; Gast rechts, spiegelbildlich am rechten Rand
-      // verankert. Der Unterschied zwischen 10 HP (standgehalten) und 24 HP (eingebrochen)
-      // wird damit sichtbar, ohne dass jemand eine Zahl liest (Doku B2).
-      //
-      // NACHLAUFENDES SCHADENSSTUECK: `u.vizHpAnzeige` naehert sich `gauntletHpJetzt(u)`
-      // exponentiell an (stepGauntletHp(), Vorbild u.vizUhrAnzeige bei stepSchach) statt
-      // sofort zu springen. Der Bereich zwischen dem noch nicht nachgezogenen alten Wert
-      // und dem neuen, echten Wert wird hell eingefaerbt -- der "gerade verlorene Teil", der
-      // kurz aufleuchtet und dann abläuft.
-      const balkenB=Math.min(220,W*0.19), balkenH=7, balkenY=topY;
-      const zeichneHpBalken=(u,linksbuendig)=>{
-        if(!u)return;
-        const c=farbeVon(u), hpMax=u.hpMax||GAUNTLET_HP_MAX;
-        const trueFrac=hpMax>0?Math.max(0,Math.min(1,gauntletHpJetzt(u)/hpMax)):0;
-        const vizRoh=u.vizHpAnzeige!=null?u.vizHpAnzeige:gauntletHpJetzt(u);
-        const vizFrac=hpMax>0?Math.max(0,Math.min(1,vizRoh/hpMax)):0;
-        const grossFrac=Math.max(trueFrac,vizFrac);
-        const bx0=linksbuendig?16+SEITEN_RAND_L:W-16-SEITEN_RAND_R-balkenB;
-        ctx.fillStyle="rgba(10,6,14,.72)"; ctx.fillRect(bx0,balkenY,balkenB,balkenH);
-        const fuellen=(frac,farbe)=>{
-          const bw=balkenB*frac; if(bw<=0)return;
-          const fx=linksbuendig?bx0:bx0+balkenB-bw;
-          ctx.fillStyle=farbe; ctx.fillRect(fx,balkenY,bw,balkenH);
-        };
-        if(grossFrac>trueFrac+0.001)fuellen(grossFrac,"#f2ede0");
-        fuellen(trueFrac,trueFrac<0.3?"#ff5a4a":c);
-        ctx.strokeStyle="rgba(255,255,255,.28)"; ctx.lineWidth=1;
-        ctx.strokeRect(bx0+0.5,balkenY+0.5,balkenB-1,balkenH-1);
-      };
-      zeichneHpBalken(stehend[0],true);
-      zeichneHpBalken(stehend[1],false);
-      // B2 (Fable 30.09., Paket 3): "der Peiniger wirkt" -- die tatsaechliche Schadenszahl
-      // dieses Zuges wird jetzt sichtbar, GROSS und rot bei einem harten Peiniger (`schaden`
-      // deutlich ueber dem alten Festwert, s. gauntletSchadenFaktor() oben). Vorher liess sich
-      // nur aus der Balkenbreite erahnen, wie viel HP gerade verloren ging; jetzt steht die
-      // Zahl daneben, auf der Seite des Ertragenden. `ertragerZugFolter` ist derselbe,
-      // reveal-gegatete Zug, den auch die Folterbank oben liest.
-      if(ertragerZugFolter&&ertragerZugFolter.schaden!=null&&paar&&paar.ertraeger){
-        const seite=paar.ertraeger.side;
-        const basisSchaden=ertragerZugFolter.ereignis===art.erfolgWort?GAUNTLET_SCHADEN_ERFOLG:GAUNTLET_SCHADEN_FAIL;
-        const hart=ertragerZugFolter.schaden>basisSchaden*1.08;
-        const bx0=seite===0?16+SEITEN_RAND_L:W-16-SEITEN_RAND_R-balkenB;
-        ctx.font=(hart?"800 11px":"700 9px")+" 'RaniraSeason',Georgia,'Times New Roman',serif";
-        ctx.fillStyle=hart?"#ff5a4a":"#eef3fa";
-        ctx.textAlign=seite===0?"left":"right"; ctx.textBaseline="alphabetic";
-        ctx.fillText("-"+ertragerZugFolter.schaden+" HP",seite===0?bx0:bx0+balkenB,balkenY+balkenH+11);
-      }
-    }
-
-    // TEAM-FEIER-EFFEKTE (Konzept team-publikum-feiermomente 3.2): NACH der Vignette (sonst
-    // dunkelte sie den Funkenregen ab), aber VOR dem "GEBROCHEN"-Stempel direkt darunter, damit
-    // dessen Schrift obenauf lesbar bleibt. Ursprung: die Ring-Haelfte der feiernden Seite
-    // (Heim links, 100-260 Grad; Gast rechts, -80-80 Grad, s. `hemis` oben).
-    teamFeierEffekte(s=>({x:cx+(s===0?-1:1)*rOut*0.78,y:cy+rOut*KY*0.25}));
-
-    // ================== B5: DER MOMENT „GEBROCHEN" (Broadcast-Optik-Recherche 27.09.,
-    // Klasse A, "nur Standbild/Stempel, kein C-Pause-Umbau") ==================
-    // Doku B5 schlaegt drei Schritte vor: Standbild+Stempel, Zeitlupe des letzten
-    // Anschlags (dasselbe Bild-im-Bild-Bauteil wie H5/C6, in dieser Runde bewusst NICHT
-    // gebaut, s. PR-Beschreibung) und eine "Wand der Gebrochenen" (dieselbe Information wie
-    // B1s Kettenleiste oben, laut Doku selbst "nur als Bild" -- hier nicht verdoppelt).
-    // Gebaut ist Schritt 1: ein kurzer, ECHT (in Buehnenzeit) ABLAUFENDER Stempel ueber dem
-    // ganzen Bild -- KEINE Pause der Enthuellung (`buehneAkt`/`buehneZeiger` laufen
-    // unveraendert weiter, die naechste Runde enthuellt puenktlich), nur eine zusaetzliche
-    // Ueberlagerung, die von selbst ausblendet. `letzterGauntletBruch` ist reveal-gegatet
-    // (s. Setzstelle in stepBuehne), also kein Spoiler.
-    if(art.gauntlet && letzterGauntletBruch){
-      const seit=buehneT-letzterGauntletBruch.bruchT;
-      if(seit>=0 && seit<BRUCH_STEMPEL_DAUER && !(buehneZwischenstand&&buehneT<buehneZwischenstand.bis)){
-        const p=1-seit/BRUCH_STEMPEL_DAUER; // 1 -> 0, linear ausblendend
-        ctx.save();
-        // Entsaettigung/Verdunklung des ganzen Bildes -- das "Standbild"-Gefuehl, ohne den
-        // Takt tatsaechlich anzuhalten.
-        ctx.fillStyle="rgba(8,3,5,"+(0.40*p).toFixed(3)+")";
-        ctx.fillRect(0,0,W,H);
-        ctx.textAlign="center"; ctx.textBaseline="middle";
-        // B3 (Fable-Ideen 30.09., Politur A, Klasse A): derselbe Stempel, aber mit dem Wort,
-        // das `gauntletAusscheidenWort()` fuer DIESEN Ausscheidenden liest -- "GEBROCHEN"
-        // (hohes NERVEN, kaempft bis HP 0) oder "GIBT AUF" (niedriges NERVEN, winkt ab).
-        // Reine Textwahl, derselbe Stempel-Ablauf/dieselbe Dauer/derselbe Ausgang fuer beide.
-        const bruchWort=gauntletAusscheidenWort(letzterGauntletBruch.u);
-        ctx.save();
-        ctx.translate(cx,cy); ctx.rotate(-0.07);
-        ctx.font="900 34px 'RaniraSeason',Georgia,'Times New Roman',serif";
-        ctx.globalAlpha=Math.min(1,p*1.8);
-        ctx.lineWidth=4; ctx.strokeStyle="rgba(8,4,4,.88)"; ctx.lineJoin="round";
-        ctx.strokeText(bruchWort,0,0);
-        ctx.fillStyle="#ff3b3b"; ctx.fillText(bruchWort,0,0);
-        ctx.restore();
-        ctx.globalAlpha=Math.min(1,p*1.8);
-        ctx.font="700 11px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#f2d75a";
-        ctx.fillText(letzterGauntletBruch.u.n+" scheidet aus",cx,cy+30);
-        ctx.restore();
-      }
     }
   }
 
@@ -53170,6 +53340,69 @@
       zfSchild(x,fuss,z.art);
     }
   }
+  // ============================ GELAENDE (Zeitfahren, K5) ============================
+  // Chris' Auftrag woertlich: "manchmal wirds auch etwas huegelig oder so wo dann andere
+  // stats noch rein spielen". Ersetzt die neun Kurven-Huerden mit Sturzrisiko
+  // (docs/design/zeitfahren-recherche-06-09.md Abschnitt 3.1) durch ein STETIGES
+  // Streckenprofil: eine Zone kostet (oder schenkt) Tempo an ihrem Rand nichts und in
+  // ihrer Mitte am meisten, OHNE rr()-Aufruf und ohne Sturz/Ausscheiden — ein echtes
+  // Hoehenprofil statt einer Falle. Nur aktiv, wenn `BA().gelaende` gesetzt ist (heute
+  // nur Time-Trial); jede andere Bahn bleibt bit-identisch, weil `gelaendeAn` dort sofort
+  // `null` liefert und `gelaendeFaktor`/`gelaendeZehrFaktor` dann 1 zurueckgeben.
+  function skillLesen(u,name){ return u[name]||0; }
+  function gelaendeAn(pos){
+    const zn=BA().gelaende; if(!zn)return null;
+    for(const z of zn){ if(pos>=z.von&&pos<=z.bis){
+      const mitte=(z.von+z.bis)/2, halb=(z.bis-z.von)/2||1;
+      return {art:z.art, staerke:1-Math.abs(pos-mitte)/halb};
+    }}
+    return null;
+  }
+  function gelaendeFaktor(u){
+    const z=gelaendeAn(u.pos); if(!z)return 1;
+    const A=BA();
+    // STEIGUNG: kostet Tempo, abgefedert durch die Bergfaehigkeit (ENDTEMPO — "wer hinten
+    // noch Reserven hat, holt am Berg etwas raus", genau Chris' Fiktion).
+    //
+    // NEBENWEG WUCHT (Pp-Fix, 23.09., zweiter Kalibrierschritt nach der kurveSkill-Aenderung
+    // oben). WUCHT (torment:40,dexterity:32,awareness:28) hatte in Time-Trial ueberhaupt
+    // keinen Kanal: sein einziger Leser war der Huerden-Sturz-Zweig in stepSpurt, und der
+    // laeuft nie, weil `hindernisse:[]` (K5) die Schleife auf null Durchlaeufe setzt — genau
+    // dieselbe Lehre wie bei TECHNIK oben, nur beim naechsten toten Sub-Skill. Torment liest
+    // dadurch seit K5 durchgaengig 0 %, wo die Matrix 3 sagt.
+    // Statt eines dritten, eigenen Gelaende-Zweigs (Time-Trial hat nur drei Zonenarten, s.
+    // BAHN_ART["time-trial"].gelaende) bekommt WUCHT hier einen NEBENWEG im BESTEHENDEN
+    // Steigungs-Kanal — dasselbe Primaer-/Nebenweg-Muster, das Chris am 21.09. fuer I-Spy
+    // eingefuehrt und ausdruecklich verallgemeinert hat ("auf genau diese Art und Weise
+    // kannst du auch Attribute in allen moeglichen Disziplinen nutzen"). ENDTEMPO bleibt der
+    // Primaerweg (volles Gewicht); WUCHT zieht als Nebenweg mit, moderat gewichtet
+    // (`bergNebenAnteil`, nur time-trial setzt sie) — wer den Huegel eher mit Kraft und
+    // Robustheit als mit Renntempo nimmt, kommt trotzdem etwas voran. Ohne `bergNebenSkill`
+    // (jede andere Bahn) bleibt die Zeile exakt die alte Formel, bit-identisch.
+    if(z.art==="steigung"){
+      const primaer=skillLesen(u,A.bergSkill||"ENDTEMPO");
+      const nebenName=A.bergNebenSkill, nebenAnteil=nebenName?(A.bergNebenAnteil??0):0;
+      const skill=nebenAnteil?primaer*(1-nebenAnteil)+skillLesen(u,nebenName)*nebenAnteil:primaer;
+      return 1-Math.max(0,(A.bergKosten??0.16)*z.staerke*(1-skill/100));
+    }
+    // ABFAHRT: schenkt Tempo, mehr fuer wendige Laeufer — dieselbe Faehigkeit wie die
+    // Kurve, weil eine Abfahrt technisch genau das ist: eine lange, offene Kurve.
+    if(z.art==="abfahrt"){ const skill=skillLesen(u,A.abfahrtSkill||"WENDIGKEIT");
+      return 1+(A.abfahrtBonus??0.08)*z.staerke*(skill/100); }
+    // KURVE: technischer Streckenabschnitt, kostet Tempo, abgefedert durch WENDIGKEIT —
+    // ersetzt die alte Sturz-Huerde, aber STETIG statt binaer.
+    if(z.art==="kurve"){ const skill=skillLesen(u,A.kurveSkill||"WENDIGKEIT");
+      return 1-Math.max(0,(A.kurveKosten??0.10)*z.staerke*(1-skill/100)); }
+    return 1;
+  }
+  // Reserve-Mehrverbrauch am Anstieg, dieselbe Idee wie `steigung` beim Klettern, nur
+  // ZONAL statt ueber die ganze Strecke — eine Wand ist durchgehend steil, ein Zeitfahren
+  // nur an den Huegeln.
+  function gelaendeZehrFaktor(pos){
+    const z=gelaendeAn(pos); if(!z||z.art!=="steigung")return 1;
+    return 1+((BA().bergZehr??1)-1)*z.staerke;
+  }
+
 
   // ================== CLIMBING: EINE ECHTE WAND STATT EINER GERAUTEN BAHN (bodenWand, =======
   // ================== Climbing-Neubau PR 1, 24.09., ersetzt bodenClimbing() vom 17.09.) =====
@@ -55786,175 +56019,6 @@
         "n selbst, gemittelt über alle bisher erreichten — unabhängig von der Zeit auf der freien Strecke."):""};
   }
 
-  // STAFFEL (`staffel:true`): nur einer je Team laeuft gleichzeitig — die anderen fuenf
-  // Spalten der Rennen-Vorlage passen deshalb nicht (kein individuelles Hindernis-Feld,
-  // kein Windschatten-Anteil, der etwas ueber die STAFFEL aussagt). Eigene Spalten:
-  // welcher Abschnitt, wie stand die eigene Etappe, wie viele Wechsel, wie viel dabei
-  // verloren ging. `laufAnteil()` (oben) rechnet den Fortschritt im EIGENEN Abschnitt
-  // bereits fuer die Kamera vor — hier wiederverwendet statt zweimal gebaut.
-  function WERTUNG_STAFFEL(art){
-    // Rang je Zeile EINMAL je Render mitgeben (staffelEtappenRaenge oben), statt ihn in
-    // der Stand-Spalte fuer jede der zwoelf Zeilen neu aus bahnRangliste() zu suchen.
-    const zeilen=()=>{
-      const {raenge,von}=staffelEtappenRaenge();
-      return LAEUFER.map(u=>({n:u.n,side:u.seite,raus:false,eig:u.eig,u,rang:raenge.get(u.id)??null,gelaufen:von}));
-    };
-    return {namen:"Läufer", zeilen, sortierung:(a,b)=>(a.u.bein??0)-(b.u.bein??0),
-      spalten:[
-        // "Bein" hiess diese Spalte bis 13.10. (1:1 von "Leg" uebersetzt, Chris' Feedback
-        // Punkt 11, chris-feedback-breite-runde-13-10.md) — jetzt "Abschnitt", wie ueberall
-        // sonst im Projekt (s. "Etappe"/"Abschnitt" auf der Spieltags-Buehne).
-        {id:"bein", kopf:"Abschnitt", titel:"welcher Streckenabschnitt (1 von "+(art.jeSeite||6)+")", wert:z=>z.u.bein!=null?String(z.u.bein+1):null},
-        // Beide Zeitspalten in ECHTEN Sekunden, nicht in Simulationssekunden (13.09.,
-        // s. bahnRealSek oben) — vorher stand hier "1.8 s" fuer eine Etappe, die der
-        // Zuschauer 25,7 Sekunden lang sieht. `wert` traegt weiterhin eine Zahl (die
-        // Sortierung der Spalte haengt daran), nur eben die umgerechnete.
-        {id:"etappe",kopf:"Etappe", titel:"Zeit für den eigenen Abschnitt",
-          wert:z=>z.u.etappenZeit!=null?+bahnRealSek(z.u.etappenZeit).toFixed(1):null, fmt:bahnZeitText},
-        {id:"wechs",kopf:"Wechs", titel:"Übergaben, an denen beteiligt", wert:z=>z.u.wechselN||null},
-        {id:"verl", kopf:"Verl", titel:"bei Übergaben verlorene Zeit",
-          wert:z=>z.u.wechselKonto<0?+bahnRealSek(-z.u.wechselKonto).toFixed(1):null, fmt:bahnZeitText},
-        {id:"patz", kopf:"Patz", titel:"gestürzt oder Übergabe verpatzt", wert:z=>z.u.gestolpert||null},
-        {id:"weit", kopf:"Weit", titel:"Fortschritt im eigenen Abschnitt", top:true,
-          wert:z=>Math.round(laufAnteil(z.u)*100), fmt:v=>v+"%"},
-        {id:"res",  kopf:"Pus", titel:"Puste — der disziplineigene Kraftvorrat aus STEHEN und ROBUST, NICHT die Saison-Fatigue. Wer einbricht, wird langsamer und kann sich wieder fangen.", wert:z=>z.u.leer?"leer":Math.round(z.u.reserve/Math.max(1,z.u.reserveMax)*100)+"%",
-          farbe:v=>v==="leer"?"var(--crit)":null},
-        {id:"team", kopf:"Team", titel:"Team-Zielzeit (alle Läufer gleich)",
-          wert:z=>z.u.fertig!=null?+bahnRealSek(z.u.fertig).toFixed(1):null, fmt:fmtRealZielzeit},
-        // STAND = LAUFENDER RANG (22.09., s. staffelEtappenRaenge): wer seine Etappe hinter
-        // sich hat, steht hier nicht mehr als "uebergeben"/"Ziel", sondern mit seinem Rang
-        // unter allen bisher gelaufenen Laeufern beider Seiten — "Rang 2/7" heisst: zweit-
-        // schnellste von sieben bisher beendeten Etappen. Der Nenner waechst mit jeder
-        // Uebergabe; derselbe Rang steht am Ende im Endstand-Overlay. Rang 1 gruen, wie
-        // vorher "Ziel" — die eine Zeile, die man im Vorbeischauen sucht.
-        {id:"stand",kopf:"Stand", titel:"laufender Rang der Etappenleistung unter allen Läufern beider Teams, die ihre Etappe schon beendet haben (Rang / bisher gelaufen) — aktualisiert sich mit jeder weiteren Übergabe",
-          wert:z=>z.rang!=null?"Rang "+z.rang+"/"+z.gelaufen:z.u.aktiv?"läuft":"wartet",
-          farbe:v=>v.startsWith("Rang 1/")?"var(--ok)":null},
-        {id:"eig",  kopf:"Eig", wert:z=>z.eig?Math.round(z.eig):null}],
-      fuss:"„Etappe\" ist die Zeit für den eigenen Abschnitt, „Verl\" die dabei durch Übergaben verlorene Zeit. „Team\" ist die gemeinsame Zielzeit der ganzen Mannschaft (für alle sechs gleich). „Stand\" zeigt für jeden, der seine Etappe schon gelaufen ist, laufend seinen Rang unter allen bisher gelaufenen Läufern beider Teams — dieselbe Rangfolge, die am Ende im Endstand steht."};
-  }
-
-  // WELLE 2 (wertungstabelle-je-disziplin-plan-05-09.md Abschnitt 5, PM-Briefing
-  // 06.09. Abschnitt 2a): Hockey unter Basketball-Woertern war Chris' konkreter Fund —
-  // Reb=Abpraller, Blk=Blocks UND Torwart-Paraden GLEICHZEITIG (beide fsZuege-Ereignis
-  // "block", s. loeseHockeySchuss/fsBisher), Strafminuten/Checks nirgends sichtbar, kein
-  // eigenes Torwart-Feld. Liest NICHT mehr ueber fsBisher()/das Ereignisprotokoll (das
-  // kennt weder "check" noch "strafe" noch Torwart-Felder, s. dortiger Kommentar), sondern
-  // DIREKT an der Einheit — spoilerfrei, weil Hockey seit der Live-Migration ohnehin den
-  // Live-Motor faehrt (Plan Abschnitt 1.4: "die Einheitenfelder sind kein Spoiler mehr").
-  // Skater- und Torwart-Spalten stehen NEBENEINANDER in derselben Tabelle (eine Zeile pro
-  // Spieler, ein fester Spaltensatz je Tabelle — anders kann der generische Renderer keine
-  // Spalten je Zeile umschalten): ein Skater zeigt bei Par/GT/Fg% "—", der Torwart bei
-  // Sch/Sch%/Puck/Blk/Chk/Abpr/Str "—" (die Felder bleiben bei ihm ohnehin auf 0, s.
-  // Einheiten-Grundfelder Z. ~5416/5429).
-  // HOCKEY-SHOOTOUT (29.11.): Live-Tabelle und Endstand. Jede Zahl aus HS.zahl (dieselben Zaehler wie der Spielerwert, gezeigt =
-  // gebucht); „Imp“ ist feldspielWert (hsWert).
-  function WERTUNG_HOCKEY_SHOOTOUT(){
-    const zeilen=()=>[...FSTEAM[0],...FSTEAM[1]].map(u=>({n:u.n,side:u.side,raus:false,eig:u.eig,u,torwart:!!u.torwart,
-      z:HS.zahl.get(u)||{},imp:feldspielWert(u,"hockey")}));
-    return {namen:"Spieler", zeilen, sortierung:(a,b)=>b.imp-a.imp,
-      spalten:[
-        {id:"rol", kopf:"Rolle", titel:"S = Schütze, T = Torwart (schießt nicht)", wert:z=>z.torwart?"T":(z.z.twSchuesse?"S/T":"S")},
-        {id:"tore", kopf:"Tore", top:true, wert:z=>z.torwart?null:(z.z.tore||0)},
-        {id:"sch", kopf:"Sch", titel:"Schüsse (jeder Puck ein Schuss)", wert:z=>z.torwart?null:(z.z.schuesse||null)},
-        {id:"xg", kopf:"xG", top:true, titel:"Schussqualität: Summe der Torchancen gegen einen mittleren Torwart", wert:z=>z.torwart?null:(z.z.xg||null), fmt:v=>v.toFixed(1)},
-        {id:"dir", kopf:"Dir", titel:"Direktschüsse (Schlagschuss vom Puck weg, Nebenweg)", wert:z=>z.torwart?null:(z.z.direkt||null)},
-        {id:"par", kopf:"Par", titel:"Paraden", wert:z=>z.z.twSchuesse?(z.z.saves||0):null},
-        {id:"gt", kopf:"GT", titel:"Gegentore", wert:z=>z.z.twSchuesse?(z.z.gegentore||0):null},
-        {id:"fgp", kopf:"Fg%", titel:"Fangquote: Paraden / Schüsse aufs Tor", wert:z=>{ const a=(z.z.saves||0)+(z.z.gegentore||0); return a?Math.round((z.z.saves||0)/a*100):null; }, fmt:v=>v+"%"},
-        {id:"imp", kopf:"Imp", titel:"Spielerwert der Buchung: Schütze ¼ Tore + ¾ xG; Torwart Basis + verhinderte Tore", wert:z=>z.imp||null, fmt:v=>v.toFixed(1)},
-        {id:"eig", kopf:"Eig", wert:z=>z.eig?Math.round(z.eig):null}],
-      fuss:"Shootout: jeder Schütze hat 20 s, jeder Puck ist ein Schuss und ein Tor zählt 1 (keine Distanzpunkte). „Imp“ = ¼ Tore + ¾ Schussqualität (xG); beim Torwart Basis + verhinderte Tore (¼ tatsächlich, ¾ Erwartung aus seiner Güte)."};
-  }
-  function WERTUNG_HOCKEY(art){
-    const zeilen=()=>[...FSTEAM[0],...FSTEAM[1]].map(u=>({n:u.n,side:u.side,raus:false,eig:u.eig,
-      u,torwart:!!u.torwart,imp:feldspielWert(u,"hockey")}));
-    return {namen:"Spieler", zeilen, sortierung:(a,b)=>b.imp-a.imp,
-      spalten:[
-        {id:"tore", kopf:"Tore", top:true, wert:z=>z.u.punkte||null},
-        {id:"ass",  kopf:"Ass",  titel:"Vorlagen (erste und zweite zusammen)", wert:z=>z.u.assists||null},
-        {id:"sch",  kopf:"Sch",  titel:"Schüsse aufs Tor", wert:z=>z.u.feldwuerfe||null},
-        {id:"schp", kopf:"Sch%", titel:"Anteil der Schüsse, die reingingen",
-          wert:z=>z.u.feldwuerfe?Math.round(z.u.feldwuerfeTreffer/z.u.feldwuerfe*100):null, fmt:v=>v+"%"},
-        {id:"puck", kopf:"Puck", titel:"eroberte lose Pucks (Steals)", wert:z=>z.u.steals||null},
-        {id:"blk",  kopf:"Blk",  titel:"geblockte gegnerische Schüsse (nicht die Torwart-Paraden — die stehen unter Par)",
-          wert:z=>z.torwart?null:z.u.bloecke||null},
-        {id:"chk",  kopf:"Chk",  titel:"Bodychecks", wert:z=>z.torwart?null:z.u.checks||null},
-        // HOCKEY-ROLLEN (28.11.): die Rolle und der Spielerwert getrennt nach Offensive und Abwehr (hkWertTeile -- dieselbe
-        // Rechnung, die feldspielWert bucht: O + D - Abzuege = Imp). Nur mit der Regel "rollen".
-        ...(hkR?[
-          {id:"rol", kopf:"Rolle", titel:"Rolle: O = Scorer, P = Playmaker, D = Defensive, T = Torwart",
-            wert:z=>z.torwart?"T":((hkRolleRoh(z.u)||{}).marke||null)},
-          {id:"xgv", kopf:"xGV", top:true, titel:"verhinderte erwartete Tore: um wie viel er die Torchance gegnerischer Schüsse gesenkt hat (Störung, Schusslinie, Block), auch wenn der Schuss fiel",
-            wert:z=>{ const t=hkWertTeile(z.u); return t&&t.xgv>0.005?t.xgv:null; }, fmt:v=>v.toFixed(2)},
-          {id:"off", kopf:"O", titel:"Offensiv-Anteil am Imp (Tore, erwartete Tore, erwartete Vorlagen, Schüsse, Abpraller)",
-            wert:z=>{ const t=hkWertTeile(z.u); return t?t.off:null; }, fmt:v=>v.toFixed(1)},
-          {id:"def", kopf:"D", top:true, titel:"Abwehr-Anteil am Imp (xGV, Blocks, eroberte Pucks, Checks)",
-            wert:z=>{ const t=hkWertTeile(z.u); return t?t.def:null; }, fmt:v=>v.toFixed(1)}]:[]),
-        // PUSTE. Zwei Spalten, weil eine nicht reicht: ohne den TIEFSTEN Stand sieht ein
-        // Spieler, der einmal leer war und sich in der Drittelpause wieder gefangen hat,
-        // am Ende aus wie einer, der nie an seine Grenze kam — und genau dieser Unterschied
-        // ist das, was Chris sehen will („manche laufen aus und muessen kurz regenerieren,
-        // manche schaffen den kompletten Spieltag").
-        {id:"pus",  kopf:"Pus",  titel:"Puste am Spielende — ein disziplineigener Kraftvorrat aus AUSDAUER, NICHT die Saison-Fatigue",
-          wert:z=>z.u.pusteMax?Math.round(z.u.puste/z.u.pusteMax*100):null, fmt:v=>v+"%",
-          farbe:v=>v<=0?"var(--crit)":v<20?"var(--warn)":null},
-        {id:"tief", kopf:"Tief", titel:"tiefster Puste-Stand des Spiels — wer hier bei 0 steht, war einmal vollständig leer",
-          wert:z=>z.u.pusteMax?Math.round(z.u.pusteMin/z.u.pusteMax*100):null, fmt:v=>v+"%",
-          farbe:v=>v<=0?"var(--crit)":v<20?"var(--warn)":null},
-        {id:"abpr", kopf:"Abpr", titel:"gewonnene lose Pucks nach einem Abpraller", wert:z=>z.u.rebounds||null},
-        {id:"str",  kopf:"Str",  titel:"Strafminuten", wert:z=>z.torwart?null:z.u.strafminuten||null},
-        {id:"par",  kopf:"Par",  titel:"Paraden (nur Torwart)", wert:z=>z.torwart?(z.u.saves||null):null},
-        {id:"gt",   kopf:"GT",   titel:"Gegentore (nur Torwart)", wert:z=>z.torwart?(z.u.gegentore||null):null},
-        {id:"fgp",  kopf:"Fg%",  titel:"Fangquote — Paraden / (Paraden + Gegentore), nur Torwart",
-          wert:z=>z.torwart&&(z.u.saves+z.u.gegentore)?Math.round(z.u.saves/(z.u.saves+z.u.gegentore)*100):null, fmt:v=>v+"%"},
-        {id:"imp",  kopf:"Imp",  titel:"Kompositwert — exakt der Wert aus MOTOREN.hockey.wert() (feldspielWert), beim Torwart über GSAA",
-          wert:z=>z.imp||null, fmt:v=>v.toFixed(1)},
-        {id:"eig",  kopf:"Eig",  wert:z=>z.eig?Math.round(z.eig):null}],
-      fuss:"„Blk\" zählt nur echte Schussblocks von Feldspielern, nicht die Torwart-Paraden — die stehen unter „Par\". „Abpr\" ist ein gewonnener loser Puck nach einem Abpraller, „Puck\" ein direkt erobert. Der Torwart zeigt statt der Feldspieler-Spalten „Par\"/„GT\"/„Fg%\" — seine Fangquote gegen die eigene Liga. „Imp\" ist derselbe Wert, den auch die Rangtreue-Messung benutzt."
-        +(hkR?" „Rolle\": O Scorer, P Playmaker, D Defensive, T Torwart. „O\" und „D\" teilen den Imp in Offensive und Abwehr (Strafen und Puckverluste gehen ab); „xGV\" sind die verhinderten erwarteten Tore — jede Störung, jede Schusslinie und jede Block-Chance zählt leise mit, auch wenn der Schuss fällt.":"")};
-  }
-
-  // WELLE 2, Footballs zweiter Fund: nach 76 Spielsekunden war die Tabelle bis auf den
-  // Touchdown-Scorer leer, weil `fsBisher()`/der generische Feldspiel-Default weder Yards
-  // noch Sacks noch Interceptions/Fumble-Recoveries kennt — die liegen alle NUR direkt an
-  // der Einheit (`passYards/laufYards/fangYards/bloecke/steals/verluste`, s.
-  // vollziehFootballErgebnis). „Kompl\" ist football-eigen dasselbe Feld `assists`, das bei
-  // Hockey/Basketball Vorlagen zaehlt — hier zaehlt es Completions (s. Z. 6811).
-  // TACKLE-ZAEHLER JETZT DA (Opus-Plan 10.09. Abschnitt 5.4) — der frueher hier stehende
-  // Vorbehalt ("KEIN eigener Tackle-Zaehler ... der Motor hat keine einzige
-  // Play-Auswertung, die einem Verteidiger einen Tackle fuer sich gutschreibt") ist
-  // eingeloest: vollziehFootballErgebnis bucht in den Zweigen "lauf"/"komplett" den
-  // ohnehin gezogenen `erg.verteidiger` als Solo-Tackle auf `u.checks`. „Tkl" ist damit
-  // die zweite echte Verteidiger-Zahl neben „Int/Rec" und die Standardzeile, die jeder
-  // NFL-Boxscore fuehrt.
-  function WERTUNG_FOOTBALL(art){
-    const zeilen=()=>[...FSTEAM[0],...FSTEAM[1]].map(u=>({n:u.n,side:u.side,raus:false,eig:u.eig,
-      u,imp:feldspielWert(u,"football")}));
-    return {namen:"Spieler", zeilen, sortierung:(a,b)=>b.imp-a.imp,
-      spalten:[
-        {id:"pkt",   kopf:"Pkt",   top:true, titel:"Touchdown-Punkte (6 je TD)", wert:z=>z.u.punkte||null},
-        {id:"passy", kopf:"PassY", titel:"Passyards (Sack-Yards eingerechnet)", wert:z=>z.u.passYards||null},
-        {id:"laufy", kopf:"LaufY", titel:"Laufyards", wert:z=>z.u.laufYards||null},
-        {id:"fangy", kopf:"FangY", titel:"Fangyards", wert:z=>z.u.fangYards||null},
-        {id:"kompl", kopf:"Kompl", titel:"angekommene Pässe (Completions)", wert:z=>z.u.assists||null},
-        {id:"tkl",   kopf:"Tkl",   titel:"Tackles — der Verteidiger, der den Lauf bzw. den gefangenen Pass gestellt hat", wert:z=>z.u.checks||null},
-        {id:"sack",  kopf:"Sack",  titel:"Sacks (als Verteidiger)", wert:z=>z.u.bloecke||null},
-        {id:"intr",  kopf:"Int/Rec", titel:"Interceptions + Fumble-Recoveries (als Verteidiger)", wert:z=>z.u.steals||null},
-        {id:"to",    kopf:"TO",    titel:"eigene Turnover — Fumbles verloren oder Interception geworfen", wert:z=>z.u.verluste||null},
-        // NFL-RUNDE (15.11., s. FB_NFL): die vier neuen Kanaele sichtbar machen.
-        {id:"blkw",  kopf:"BlkW",  titel:"gewonnene Blocks in den Linien-Duellen (Pass Block / Run Block Win, ESPN-Definition)", wert:z=>z.u.fbBlockSiege||null},
-        {id:"druck", kopf:"Druck", titel:"gewonnene Linien-Duelle als Verteidiger (Pass Rush Win / Run Stop Win)", wert:z=>z.u.fbDruck||null},
-        {id:"stop",  kopf:"Stop",  titel:"Run Stops — Tackle bei hoechstens 2 Yards Raumgewinn", wert:z=>z.u.fbStops||null},
-        {id:"mt",    kopf:"MT",    titel:"verpasste erste Tackles (als Verteidiger)", wert:z=>z.u.fbVerpasst||null},
-        {id:"konv",  kopf:"3./4.", titel:"Money Downs: verwandelte (Angriff) bzw. verhinderte (Abwehr) 3./4. Versuche", wert:z=>z.u.fbKonv||null},
-        {id:"pd",    kopf:"PD",    titel:"verteidigte Pässe (Deckungsspieler bei unvollständigem Pass)", wert:z=>z.u.fbPD||null},
-        {id:"imp",   kopf:"Imp",   titel:"Kompositwert — exakt der Wert aus MOTOREN.football.wert() (feldspielWert, Fantasy-Scoring)",
-          wert:z=>z.imp||null, fmt:v=>v.toFixed(1)},
-        {id:"eig",   kopf:"Eig",   wert:z=>z.eig?Math.round(z.eig):null}],
-      fuss:"„PassY\" enthält die verlorenen Yards eines Sacks. „Kompl\" zählt angekommene Pässe. „Tkl\" ist der Solo-Tackle: der Verteidiger, der den Lauf oder den gefangenen Pass gestellt hat — Sacks stehen eigens unter „Sack\", Interceptions und eroberte Fumbles unter „Int/Rec\". „BlkW\"/„Druck\" sind die Linien-Duelle jedes Snaps (Block gegen Pass Rush bzw. Run Stop), „Stop\" ein Tackle bei höchstens 2 Yards, „MT\" ein verpasster Tackle, „3./4.\" ein verwandelter bzw. verhinderter Money Down. „Imp\" ist derselbe Wert, den auch die Rangtreue-Messung benutzt."};
-  }
-
   // RENNPLAN-ANSAGE, Bedienzustand: welcher EIGENE Laeufer gerade fuer eine Ansage
   // ausgewaehlt ist (u.id) — oder null. Reine Anzeigegroesse: die Simulation liest sie
   // nirgends, ein Rennen ohne Eingriff laeuft damit Tick fuer Tick wie vorher.
@@ -58061,69 +58125,6 @@
     return 1-Math.max(0,Math.min(KURVE_KOSTEN,verlust));
   }
 
-  // ============================ GELAENDE (Zeitfahren, K5) ============================
-  // Chris' Auftrag woertlich: "manchmal wirds auch etwas huegelig oder so wo dann andere
-  // stats noch rein spielen". Ersetzt die neun Kurven-Huerden mit Sturzrisiko
-  // (docs/design/zeitfahren-recherche-06-09.md Abschnitt 3.1) durch ein STETIGES
-  // Streckenprofil: eine Zone kostet (oder schenkt) Tempo an ihrem Rand nichts und in
-  // ihrer Mitte am meisten, OHNE rr()-Aufruf und ohne Sturz/Ausscheiden — ein echtes
-  // Hoehenprofil statt einer Falle. Nur aktiv, wenn `BA().gelaende` gesetzt ist (heute
-  // nur Time-Trial); jede andere Bahn bleibt bit-identisch, weil `gelaendeAn` dort sofort
-  // `null` liefert und `gelaendeFaktor`/`gelaendeZehrFaktor` dann 1 zurueckgeben.
-  function skillLesen(u,name){ return u[name]||0; }
-  function gelaendeAn(pos){
-    const zn=BA().gelaende; if(!zn)return null;
-    for(const z of zn){ if(pos>=z.von&&pos<=z.bis){
-      const mitte=(z.von+z.bis)/2, halb=(z.bis-z.von)/2||1;
-      return {art:z.art, staerke:1-Math.abs(pos-mitte)/halb};
-    }}
-    return null;
-  }
-  function gelaendeFaktor(u){
-    const z=gelaendeAn(u.pos); if(!z)return 1;
-    const A=BA();
-    // STEIGUNG: kostet Tempo, abgefedert durch die Bergfaehigkeit (ENDTEMPO — "wer hinten
-    // noch Reserven hat, holt am Berg etwas raus", genau Chris' Fiktion).
-    //
-    // NEBENWEG WUCHT (Pp-Fix, 23.09., zweiter Kalibrierschritt nach der kurveSkill-Aenderung
-    // oben). WUCHT (torment:40,dexterity:32,awareness:28) hatte in Time-Trial ueberhaupt
-    // keinen Kanal: sein einziger Leser war der Huerden-Sturz-Zweig in stepSpurt, und der
-    // laeuft nie, weil `hindernisse:[]` (K5) die Schleife auf null Durchlaeufe setzt — genau
-    // dieselbe Lehre wie bei TECHNIK oben, nur beim naechsten toten Sub-Skill. Torment liest
-    // dadurch seit K5 durchgaengig 0 %, wo die Matrix 3 sagt.
-    // Statt eines dritten, eigenen Gelaende-Zweigs (Time-Trial hat nur drei Zonenarten, s.
-    // BAHN_ART["time-trial"].gelaende) bekommt WUCHT hier einen NEBENWEG im BESTEHENDEN
-    // Steigungs-Kanal — dasselbe Primaer-/Nebenweg-Muster, das Chris am 21.09. fuer I-Spy
-    // eingefuehrt und ausdruecklich verallgemeinert hat ("auf genau diese Art und Weise
-    // kannst du auch Attribute in allen moeglichen Disziplinen nutzen"). ENDTEMPO bleibt der
-    // Primaerweg (volles Gewicht); WUCHT zieht als Nebenweg mit, moderat gewichtet
-    // (`bergNebenAnteil`, nur time-trial setzt sie) — wer den Huegel eher mit Kraft und
-    // Robustheit als mit Renntempo nimmt, kommt trotzdem etwas voran. Ohne `bergNebenSkill`
-    // (jede andere Bahn) bleibt die Zeile exakt die alte Formel, bit-identisch.
-    if(z.art==="steigung"){
-      const primaer=skillLesen(u,A.bergSkill||"ENDTEMPO");
-      const nebenName=A.bergNebenSkill, nebenAnteil=nebenName?(A.bergNebenAnteil??0):0;
-      const skill=nebenAnteil?primaer*(1-nebenAnteil)+skillLesen(u,nebenName)*nebenAnteil:primaer;
-      return 1-Math.max(0,(A.bergKosten??0.16)*z.staerke*(1-skill/100));
-    }
-    // ABFAHRT: schenkt Tempo, mehr fuer wendige Laeufer — dieselbe Faehigkeit wie die
-    // Kurve, weil eine Abfahrt technisch genau das ist: eine lange, offene Kurve.
-    if(z.art==="abfahrt"){ const skill=skillLesen(u,A.abfahrtSkill||"WENDIGKEIT");
-      return 1+(A.abfahrtBonus??0.08)*z.staerke*(skill/100); }
-    // KURVE: technischer Streckenabschnitt, kostet Tempo, abgefedert durch WENDIGKEIT —
-    // ersetzt die alte Sturz-Huerde, aber STETIG statt binaer.
-    if(z.art==="kurve"){ const skill=skillLesen(u,A.kurveSkill||"WENDIGKEIT");
-      return 1-Math.max(0,(A.kurveKosten??0.10)*z.staerke*(1-skill/100)); }
-    return 1;
-  }
-  // Reserve-Mehrverbrauch am Anstieg, dieselbe Idee wie `steigung` beim Klettern, nur
-  // ZONAL statt ueber die ganze Strecke — eine Wand ist durchgehend steil, ein Zeitfahren
-  // nur an den Huegeln.
-  function gelaendeZehrFaktor(pos){
-    const z=gelaendeAn(pos); if(!z||z.art!=="steigung")return 1;
-    return 1+((BA().bergZehr??1)-1)*z.staerke;
-  }
-
   // =====================================================================================
   // STAFFEL: GANZE RUNDE, PUSTE WIRKT (17.11., Block 2 der Vier-Teams-Runde,
   // docs/design/vier-teams-staffel-battlefield-17-11.md). Alles hier haengt an
@@ -58190,6 +58191,54 @@
       return {n:u.n, seite:u.seite, bein:u.bein, plan:u.plan, reserveMax:u.reserveMax,
         minPuste:+b.min.toFixed(4), eingebrochen:b.eingebrochen, quote:b.quote==null?null:+b.quote.toFixed(4),
         etappe:u.etappenZeit==null?null:+u.etappenZeit.toFixed(4)}; });
+  }
+
+  // STAFFEL (`staffel:true`): nur einer je Team laeuft gleichzeitig — die anderen fuenf
+  // Spalten der Rennen-Vorlage passen deshalb nicht (kein individuelles Hindernis-Feld,
+  // kein Windschatten-Anteil, der etwas ueber die STAFFEL aussagt). Eigene Spalten:
+  // welcher Abschnitt, wie stand die eigene Etappe, wie viele Wechsel, wie viel dabei
+  // verloren ging. `laufAnteil()` (oben) rechnet den Fortschritt im EIGENEN Abschnitt
+  // bereits fuer die Kamera vor — hier wiederverwendet statt zweimal gebaut.
+  function WERTUNG_STAFFEL(art){
+    // Rang je Zeile EINMAL je Render mitgeben (staffelEtappenRaenge oben), statt ihn in
+    // der Stand-Spalte fuer jede der zwoelf Zeilen neu aus bahnRangliste() zu suchen.
+    const zeilen=()=>{
+      const {raenge,von}=staffelEtappenRaenge();
+      return LAEUFER.map(u=>({n:u.n,side:u.seite,raus:false,eig:u.eig,u,rang:raenge.get(u.id)??null,gelaufen:von}));
+    };
+    return {namen:"Läufer", zeilen, sortierung:(a,b)=>(a.u.bein??0)-(b.u.bein??0),
+      spalten:[
+        // "Bein" hiess diese Spalte bis 13.10. (1:1 von "Leg" uebersetzt, Chris' Feedback
+        // Punkt 11, chris-feedback-breite-runde-13-10.md) — jetzt "Abschnitt", wie ueberall
+        // sonst im Projekt (s. "Etappe"/"Abschnitt" auf der Spieltags-Buehne).
+        {id:"bein", kopf:"Abschnitt", titel:"welcher Streckenabschnitt (1 von "+(art.jeSeite||6)+")", wert:z=>z.u.bein!=null?String(z.u.bein+1):null},
+        // Beide Zeitspalten in ECHTEN Sekunden, nicht in Simulationssekunden (13.09.,
+        // s. bahnRealSek oben) — vorher stand hier "1.8 s" fuer eine Etappe, die der
+        // Zuschauer 25,7 Sekunden lang sieht. `wert` traegt weiterhin eine Zahl (die
+        // Sortierung der Spalte haengt daran), nur eben die umgerechnete.
+        {id:"etappe",kopf:"Etappe", titel:"Zeit für den eigenen Abschnitt",
+          wert:z=>z.u.etappenZeit!=null?+bahnRealSek(z.u.etappenZeit).toFixed(1):null, fmt:bahnZeitText},
+        {id:"wechs",kopf:"Wechs", titel:"Übergaben, an denen beteiligt", wert:z=>z.u.wechselN||null},
+        {id:"verl", kopf:"Verl", titel:"bei Übergaben verlorene Zeit",
+          wert:z=>z.u.wechselKonto<0?+bahnRealSek(-z.u.wechselKonto).toFixed(1):null, fmt:bahnZeitText},
+        {id:"patz", kopf:"Patz", titel:"gestürzt oder Übergabe verpatzt", wert:z=>z.u.gestolpert||null},
+        {id:"weit", kopf:"Weit", titel:"Fortschritt im eigenen Abschnitt", top:true,
+          wert:z=>Math.round(laufAnteil(z.u)*100), fmt:v=>v+"%"},
+        {id:"res",  kopf:"Pus", titel:"Puste — der disziplineigene Kraftvorrat aus STEHEN und ROBUST, NICHT die Saison-Fatigue. Wer einbricht, wird langsamer und kann sich wieder fangen.", wert:z=>z.u.leer?"leer":Math.round(z.u.reserve/Math.max(1,z.u.reserveMax)*100)+"%",
+          farbe:v=>v==="leer"?"var(--crit)":null},
+        {id:"team", kopf:"Team", titel:"Team-Zielzeit (alle Läufer gleich)",
+          wert:z=>z.u.fertig!=null?+bahnRealSek(z.u.fertig).toFixed(1):null, fmt:fmtRealZielzeit},
+        // STAND = LAUFENDER RANG (22.09., s. staffelEtappenRaenge): wer seine Etappe hinter
+        // sich hat, steht hier nicht mehr als "uebergeben"/"Ziel", sondern mit seinem Rang
+        // unter allen bisher gelaufenen Laeufern beider Seiten — "Rang 2/7" heisst: zweit-
+        // schnellste von sieben bisher beendeten Etappen. Der Nenner waechst mit jeder
+        // Uebergabe; derselbe Rang steht am Ende im Endstand-Overlay. Rang 1 gruen, wie
+        // vorher "Ziel" — die eine Zeile, die man im Vorbeischauen sucht.
+        {id:"stand",kopf:"Stand", titel:"laufender Rang der Etappenleistung unter allen Läufern beider Teams, die ihre Etappe schon beendet haben (Rang / bisher gelaufen) — aktualisiert sich mit jeder weiteren Übergabe",
+          wert:z=>z.rang!=null?"Rang "+z.rang+"/"+z.gelaufen:z.u.aktiv?"läuft":"wartet",
+          farbe:v=>v.startsWith("Rang 1/")?"var(--ok)":null},
+        {id:"eig",  kopf:"Eig", wert:z=>z.eig?Math.round(z.eig):null}],
+      fuss:"„Etappe\" ist die Zeit für den eigenen Abschnitt, „Verl\" die dabei durch Übergaben verlorene Zeit. „Team\" ist die gemeinsame Zielzeit der ganzen Mannschaft (für alle sechs gleich). „Stand\" zeigt für jeden, der seine Etappe schon gelaufen ist, laufend seinen Rang unter allen bisher gelaufenen Läufern beider Teams — dieselbe Rangfolge, die am Ende im Endstand steht."};
   }
 
   // Wie schnell einer GERADE laeuft. Antritt traegt die ersten Sekunden, danach uebernimmt
@@ -59719,6 +59768,97 @@
       erste:(()=>{ const o={dach:Z.ersterDach??null, ende:rennT}; for(const e of Z.ereignisse)if(o[e.typ]==null)o[e.typ]=e.t; return o; })(), seilschaften:Z.S.map(S=>({seite:S.seite,nr:S.nr,weg:S.weg,
       groesse:S.m.length,ziel:S.ziel,hilfen:S.hilfen,umgeplant:S.umgeplant})), laeufer};
   }
+  // ================= CLIMBING: DER SCHRITT KOMMT AUS DEM TEMPO (stepClimbing, 14.09.) =========
+  // Befund staerker als bei Staffel/Takeshi: Climbing hatte VOR dieser PR ueberhaupt keinen
+  // eigenen bahnBewegung()-Zweig und damit auch KEINE eigene step*-Funktion -- weder ein Flag
+  // (`art.climbing` gab es nicht) noch einen Aufruf. bahnBewegung() fiel fuer Climbing also
+  // durch alle vier bestehenden Zeilen durch, ohne je zu treffen (s. dortiger Kommentar).
+  // Die Figuren liefen deshalb komplett ueber die eingefrorene Weltuhr `t`
+  // (Math.floor((t*7+u.id)%n) in zeichneSprite, s. PR #908/stepZeitfahren-Kommentar fuer die
+  // volle Herleitung) -- staerker eingefroren als Staffel/Takeshi, die wenigstens schon einen
+  // (bislang nur nicht-animierenden) Step-Zweig hatten.
+  //
+  // Climbing ist von den fuenf Bahn-Disziplinen dem Zeitfahren am naechsten: Einzelleistung
+  // gegen die Uhr, `wertung:"rang"` wie Time-Trial (s. BAHN_ART.climbing/bahnTeamstand), aber
+  // OHNE gestaffelten Start (`startAbstand` setzt nur Time-Trial, s. Kommentar bei
+  // bahnRangliste "fuer Spurt, Climbing, Takeshi und die Staffel, alle ohne dieses Feld") --
+  // alle Kletterer beginnen gemeinsam. Deshalb keine eigene Rampen-/Wartephase wie in
+  // stepZeitfahren (dort ausschliesslich fuer den gestaffelten Start gebraucht), sondern
+  // dieselbe simple Bedingung wie bei stepParcours: `u.fertig==null`. u.v ist ueber tempoVon()
+  // schon 0, waehrend `u.huerde>0` (im Griff haengend, "Fehlgriff wirft nicht um, er kostet
+  // Zeit und Kraft", s. BAHN_ART.climbing-Kommentar) -- die Schrittphase haelt beim Griff also
+  // von selbst an, ohne dass diese Funktion das gesondert abfragen muesste. DERSELBE VERTRAG
+  // wie stepStaffel/stepParcours/stepZeitfahren, WOeRTLICH: einziges geschriebenes Feld ist
+  // das neue, rein praesentationale `u.vizSchritt`; niemals rr(), niemals u.pos/u.v selbst,
+  // niemals etwas, das MOTOREN.climbing.wert() liest. Kein init-Block in der LAEUFER-Fabrik
+  // noetig, das Feld initialisiert sich beim ersten Bild selbst (Muster aus stepZeitfahren).
+  // TON (A4, Opus-Plan Naechste-Drei-Disziplinen 17-09, Abschnitt 3.1, D1.b), nachtraeglich
+  // in dieselbe Funktion ergaenzt: VIER weitere, rein praesentationale Einmal-/Zaehl-Kanten
+  // (`vizGriffN`, `vizZugN`, `vizFehlgriffN`, `vizTopoutTon`), derselbe Vertrag wie oben --
+  // keine der vier liest je in tempoVon()/rr()/MOTOREN.climbing.wert() zurueck. Anders als
+  // beim huerdeAktiv-Trick in stepHuerden/stepZeitfahren (`u.huerde>0` als Kante) bleibt
+  // `u.huerde` bei Climbing IMMER 0 -- nachgemessen, nicht vermutet: die einzige Stelle, die
+  // `u.huerde` beschreibt (der `if(A.hindernisTypen){...}`-Block bei den Hindernissen oben),
+  // setzt das Feld nur, wenn `BAHN_ART[disc].hindernisTypen` existiert, und das fuehren
+  // ausschliesslich Spurt und Takeshi's Castle (s. dortige Eintraege) -- Climbings Rezept
+  // hat kein `hindernisTypen`. Ein Griffversuch ist bei Climbing deshalb ein einzelner
+  // Framewechsel (dieselbe `vor<h&&u.pos>=h`-Ueberschreitung, die die Simulation selbst
+  // prueft), keine mehrsekuendige Stopp-Phase wie bei einer Huerde. `vizGriffN` zaehlt daher
+  // die bereits VERTONTEN Ueberschreitungen aus `u.pos` gegen `HUERDEN_N()` -- exakt dieselbe
+  // Zaehl-statt-Zustand-Idee wie `vizZzTonN` bei stepZeitfahren, rein lesend, `u.pos` selbst
+  // bleibt unangetastet. `vizZugN`/`vizFehlgriffN` zaehlen ebenso die bestehenden, von der
+  // Simulation geschriebenen Ausgangs-Zaehler `u.durchbruch` (Kraftzug rettet den Griff mit
+  // Gewalt) und `u.gestolpert` (der Griff geht daneben) -- beide NUR gelesen, nie
+  // geschrieben. `vizTopoutTon` ist der einmalige Zielmerker, woertlich wie `vizZielTon`
+  // bei stepZeitfahren/stepHuerden.
+  function stepClimbing(dt,art){
+    const dtSicht=dt*zeitFaktor();
+    for(const u of LAEUFER){
+      if(u.vizSchritt==null){
+        u.vizSchritt=(u.id||0)*2.3;
+        u.vizGriffN=0; u.vizZugN=u.durchbruch||0; u.vizFehlgriffN=u.gestolpert||0; u.vizTopoutTon=false;
+        // EXE-ZAEHLER (Climbing-Neubau PR 1, 24.09.), init auf den Stand beim ersten Frame --
+        // dasselbe Zaehl-statt-Zustand-Muster wie vizGriffN direkt daneben. Rein
+        // praesentational: liest nur u.pos gegen WAND_EXE_INDIZES (bodenWand()s Vorgriff auf
+        // die PR-2-Zonen), schreibt nur das neue viz*-Feld, nie u.pos/rr()/tempoVon().
+        u.vizExeN=WAND_EXE_INDIZES.filter(idx=>u.pos>=(BA().hindernisse||[])[idx]).length;
+        // C5 (Broadcast-Optik-Recherche 27.09., Klasse A): EXE-SPLITS. `vizExeT[k]` haelt
+        // den Buehnen-Zeitpunkt (`rennT`, dieselbe Groesse, die auch bahnZeit()/Zwischen-
+        // zeiten benutzen) fest, an dem diese Route ihre (k+1)-te Exe zum ERSTEN Mal
+        // geklinkt hat -- ausschliesslich fuer den Vergleich gegen den Duellpartner in
+        // bodenWand() (s. dort). Kein neuer rr(), kein Einfluss auf wert()/tempoVon().
+        u.vizExeT=[];
+      }
+      if(u.fertig==null)u.vizSchritt+=dtSicht*Math.max(0,u.v||0)/BAHN_SCHRITT_PX;
+      // ---- GRIFF-TON (TON_KATALOG.climbing.griff), an der Kante "ein weiterer der zehn
+      // Griffe wurde erreicht" -- reiner Lesezugriff auf u.pos, s. Kopfkommentar.
+      if(u.fertig==null){
+        const erreicht=HUERDEN_N().filter(h=>u.pos>=h).length;
+        if(erreicht>u.vizGriffN){ u.vizGriffN=erreicht; sfx("climbing","griff"); }
+      }
+      // ---- ZUG-/FEHLGRIFF-TON, an derselben Zaehl-Kante, aber auf den bestehenden
+      // Ausgangs-Zaehlern der Simulation.
+      if((u.durchbruch||0)>u.vizZugN){ u.vizZugN=u.durchbruch; sfx("climbing","zug"); }
+      if((u.gestolpert||0)>u.vizFehlgriffN){ u.vizFehlgriffN=u.gestolpert; sfx("climbing","fehlgriff"); }
+      // ---- EXE-TICKER ("Exe" statt "Zone", Gegencheck 3.6): nur ein Ticker-Text, kein Ton
+      // (kein neuer TON_KATALOG-Eintrag in dieser PR) -- meldet, wenn der Kletterer einen der
+      // drei vorgesehenen Exe-Griffe erreicht hat. Rein kosmetisch wie GRIFF-TON oben.
+      if(u.fertig==null){
+        const geklinkt=WAND_EXE_INDIZES.filter(idx=>u.pos>=(BA().hindernisse||[])[idx]).length;
+        if(geklinkt>u.vizExeN){
+          // C5: Zeitstempel fuer jede NEU erreichte Exe (kann bei einem grossen Zeitschritt
+          // mehr als eine auf einmal sein) -- derselbe rennT-Zeitpunkt, aus dem auch
+          // bahnZeit()/die Zwischenzeiten der anderen Bahnen ihre Differenzen bilden.
+          for(let k=u.vizExeN;k<geklinkt;k++)u.vizExeT[k]=rennT;
+          u.vizExeN=geklinkt;
+          feedRoutine(u.seite,u.n+" klinkt die "+(geklinkt===1?"erste":geklinkt===2?"zweite":"dritte")+" Exe.");
+        }
+      }
+      // ---- TOPOUT-TON (TON_KATALOG.climbing.topout), einmalig wie ueberall sonst.
+      if(u.fertig!=null && !u.vizTopoutTon){ u.vizTopoutTon=true; sfx("climbing","topout"); }
+    }
+  }
+
 
   function stepSpurt(dt){
     if(done)return;
@@ -61370,6 +61510,58 @@
     return {publikum:true,dy:teamFeierHaltung(u).dy+anfeuern,feiert:teamFeierLaeuftFuer(u.seite),anfeuern};
   }
 
+  // ---------------- LESEN: STAFFEL ----------------
+  // Messpunkte sind die Uebergaben: je Abschnitt die Gesamtzeit (Etappe + Wechselbilanz, dieselbe
+  // Zahl wie die Spalte "Gesamt" im Endstand, bahnTeamstand().gesamtVon) beider Teams.
+  function liveStandStaffel(){
+    const ts=bahnTeamstand();
+    const beinN=Math.max(staffelBeineVon(0),staffelBeineVon(1));
+    const gesamt=(u)=>u&&u.etappenZeit!=null?u.etappenZeit-(u.wechselKonto||0):null;
+    const zeilen=[], diffs=[];
+    let kum=0, kumGueltig=true;
+    for(let b=0;b<beinN;b++){
+      const h=LAEUFER.find(o=>o.seite===0&&o.bein===b), g=LAEUFER.find(o=>o.seite===1&&o.bein===b);
+      const gh=gesamt(h), gg=gesamt(g);
+      const st=(u,v)=>v!=null?lsZeit(v):(u&&u.aktiv?"läuft":"–");
+      let delta="", kumTxt="";
+      // GLEICHSTAND (Review PR #1560): unter der Anzeigeschaerfe (0,05 s) weder "−0,0" noch Heim gut.
+      const gleich=(v)=>bahnSpanneAnzeige(Math.abs(v))<0.05;
+      if(gh!=null&&gg!=null){ const d=gh-gg; diffs.push(gleich(d)?0:d); kum+=d; delta=gleich(d)?"±0,0":(d<0?"−":"+")+lsKomma(bahnSpanneAnzeige(Math.abs(d))); }
+      else kumGueltig=false;
+      if(kumGueltig&&gh!=null&&gg!=null)kumTxt=gleich(kum)?"gleichauf":(kum<0?lsVerein(0):lsVerein(1))+" "+lsKomma(bahnSpanneAnzeige(Math.abs(kum)));
+      zeilen.push({id:"b"+b,rang:String(b+1),name:(h?lsKurz(h.n,9):"–")+" / "+(g?lsKurz(g.n,9):"–"),
+        wertL:st(h,gh),wertR:st(g,gg),abstand:delta,gutL:gh!=null&&gg!=null&&!gleich(gh-gg)&&gh<gg,gutR:gh!=null&&gg!=null&&!gleich(gh-gg)&&gg<gh,
+        kum:kumTxt,dim:gh==null&&gg==null&&!(h&&h.aktiv)&&!(g&&g.aktiv),blink:!!((h&&h.aktiv)||(g&&g.aktiv))});
+    }
+    // FUEHRUNG JETZT: dieselbe Quelle wie #bhDelta und die Kopfzeile (staffelZeitDelta()).
+    const fertig=ts.gewertet;
+    const d=staffelZeitDelta();
+    let chance=null, progTxt="offen";
+    // AM ZIEL: Sieger mit Vorsprung (dieselbe Zeile wie der Sieger-Banner, ts.bannerZusatz), Gleichstand ohne Sieger.
+    if(fertig){ chance=ts.seiten[0]>ts.seiten[1]?1:ts.seiten[1]>ts.seiten[0]?0:0.5;
+      progTxt=chance===0.5?"Gleichstand":(chance===1?lsVerein(0):lsVerein(1))+" gewinnt"+(ts.bannerZusatz?" "+ts.bannerZusatz:""); }
+    else if(!d.unklar){
+      const offenBeine=Math.max(...[0,1].map(s=>LAEUFER.filter(o=>o.seite===s&&o.etappenZeit==null).length));
+      const zeiten=LAEUFER.filter(o=>o.etappenZeit!=null).map(o=>o.etappenZeit);
+      let sdBein=lsStreuung(diffs);
+      if(sdBein==null||diffs.length<2)sdBein=zeiten.length?0.12*zeiten.reduce((a,b)=>a+b,0)/zeiten.length:null;
+      if(sdBein!=null&&offenBeine>0){
+        const vor=(d.seite===0?1:-1)*d.delta;
+        chance=lsPhi(vor/(sdBein*Math.sqrt(offenBeine)));
+        progTxt=chance>=0.5?lsVerein(0)+" "+Math.round(chance*100)+" %":lsVerein(1)+" "+Math.round((1-chance)*100)+" %";
+      }
+    }
+    const fuehrungTxt=d.unklar?"—":(d.delta>0?lsVerein(d.seite)+" +"+lsKomma(bahnSpanneAnzeige(d.delta))+" s":"gleichauf");
+    const band=[
+      {k:"Führung",v:fuehrungTxt,z:"Abschnitt "+Math.min(beinN,1+Math.max(...[0,1].map(s=>LAEUFER.filter(o=>o.seite===s&&o.etappenZeit!=null).length)))+"/"+beinN},
+      {k:"Siegchance",chance:chance,prog:true},
+      {k:"Abschnitte",v:diffs.filter(x=>x<0).length+" : "+diffs.filter(x=>x>0).length,z:"gewonnen"}];
+    return {typ:"staffel",titel:"STAFFEL",messpunkte:null,aktiv:"jetzt",auto:true,
+      spalten:{name:"Abschnitt · Läufer"},zeilen,
+      fuss:{links:lsVerein(0),mitte:"Prognose "+progTxt,rechts:lsVerein(1)},
+      grundlage:fertig?"Endstand · gewertet nach Zieleinlauf":"Prognose aus der Führung und der Streuung der gelaufenen Abschnitte",band};
+  }
+
   // ================= stepParcours(): DER LAEUFER SELBST REAGIERT (Ziel 3, Opus-Plan =========
   // Zehn-Disziplinen 10.09., Abschnitt 4.3, M2). Bisher reagierte an einer Falle sichtbar nur
   // die Falle (zeichneFalleTakeshi, Ticker, schwebende Texte) — der Laeufer selbst lief mit
@@ -61442,97 +61634,6 @@
       } else {
         u.vizZustand="laufen"; u.vizFalleTyp=null;
       }
-    }
-  }
-
-  // ================= CLIMBING: DER SCHRITT KOMMT AUS DEM TEMPO (stepClimbing, 14.09.) =========
-  // Befund staerker als bei Staffel/Takeshi: Climbing hatte VOR dieser PR ueberhaupt keinen
-  // eigenen bahnBewegung()-Zweig und damit auch KEINE eigene step*-Funktion -- weder ein Flag
-  // (`art.climbing` gab es nicht) noch einen Aufruf. bahnBewegung() fiel fuer Climbing also
-  // durch alle vier bestehenden Zeilen durch, ohne je zu treffen (s. dortiger Kommentar).
-  // Die Figuren liefen deshalb komplett ueber die eingefrorene Weltuhr `t`
-  // (Math.floor((t*7+u.id)%n) in zeichneSprite, s. PR #908/stepZeitfahren-Kommentar fuer die
-  // volle Herleitung) -- staerker eingefroren als Staffel/Takeshi, die wenigstens schon einen
-  // (bislang nur nicht-animierenden) Step-Zweig hatten.
-  //
-  // Climbing ist von den fuenf Bahn-Disziplinen dem Zeitfahren am naechsten: Einzelleistung
-  // gegen die Uhr, `wertung:"rang"` wie Time-Trial (s. BAHN_ART.climbing/bahnTeamstand), aber
-  // OHNE gestaffelten Start (`startAbstand` setzt nur Time-Trial, s. Kommentar bei
-  // bahnRangliste "fuer Spurt, Climbing, Takeshi und die Staffel, alle ohne dieses Feld") --
-  // alle Kletterer beginnen gemeinsam. Deshalb keine eigene Rampen-/Wartephase wie in
-  // stepZeitfahren (dort ausschliesslich fuer den gestaffelten Start gebraucht), sondern
-  // dieselbe simple Bedingung wie bei stepParcours: `u.fertig==null`. u.v ist ueber tempoVon()
-  // schon 0, waehrend `u.huerde>0` (im Griff haengend, "Fehlgriff wirft nicht um, er kostet
-  // Zeit und Kraft", s. BAHN_ART.climbing-Kommentar) -- die Schrittphase haelt beim Griff also
-  // von selbst an, ohne dass diese Funktion das gesondert abfragen muesste. DERSELBE VERTRAG
-  // wie stepStaffel/stepParcours/stepZeitfahren, WOeRTLICH: einziges geschriebenes Feld ist
-  // das neue, rein praesentationale `u.vizSchritt`; niemals rr(), niemals u.pos/u.v selbst,
-  // niemals etwas, das MOTOREN.climbing.wert() liest. Kein init-Block in der LAEUFER-Fabrik
-  // noetig, das Feld initialisiert sich beim ersten Bild selbst (Muster aus stepZeitfahren).
-  // TON (A4, Opus-Plan Naechste-Drei-Disziplinen 17-09, Abschnitt 3.1, D1.b), nachtraeglich
-  // in dieselbe Funktion ergaenzt: VIER weitere, rein praesentationale Einmal-/Zaehl-Kanten
-  // (`vizGriffN`, `vizZugN`, `vizFehlgriffN`, `vizTopoutTon`), derselbe Vertrag wie oben --
-  // keine der vier liest je in tempoVon()/rr()/MOTOREN.climbing.wert() zurueck. Anders als
-  // beim huerdeAktiv-Trick in stepHuerden/stepZeitfahren (`u.huerde>0` als Kante) bleibt
-  // `u.huerde` bei Climbing IMMER 0 -- nachgemessen, nicht vermutet: die einzige Stelle, die
-  // `u.huerde` beschreibt (der `if(A.hindernisTypen){...}`-Block bei den Hindernissen oben),
-  // setzt das Feld nur, wenn `BAHN_ART[disc].hindernisTypen` existiert, und das fuehren
-  // ausschliesslich Spurt und Takeshi's Castle (s. dortige Eintraege) -- Climbings Rezept
-  // hat kein `hindernisTypen`. Ein Griffversuch ist bei Climbing deshalb ein einzelner
-  // Framewechsel (dieselbe `vor<h&&u.pos>=h`-Ueberschreitung, die die Simulation selbst
-  // prueft), keine mehrsekuendige Stopp-Phase wie bei einer Huerde. `vizGriffN` zaehlt daher
-  // die bereits VERTONTEN Ueberschreitungen aus `u.pos` gegen `HUERDEN_N()` -- exakt dieselbe
-  // Zaehl-statt-Zustand-Idee wie `vizZzTonN` bei stepZeitfahren, rein lesend, `u.pos` selbst
-  // bleibt unangetastet. `vizZugN`/`vizFehlgriffN` zaehlen ebenso die bestehenden, von der
-  // Simulation geschriebenen Ausgangs-Zaehler `u.durchbruch` (Kraftzug rettet den Griff mit
-  // Gewalt) und `u.gestolpert` (der Griff geht daneben) -- beide NUR gelesen, nie
-  // geschrieben. `vizTopoutTon` ist der einmalige Zielmerker, woertlich wie `vizZielTon`
-  // bei stepZeitfahren/stepHuerden.
-  function stepClimbing(dt,art){
-    const dtSicht=dt*zeitFaktor();
-    for(const u of LAEUFER){
-      if(u.vizSchritt==null){
-        u.vizSchritt=(u.id||0)*2.3;
-        u.vizGriffN=0; u.vizZugN=u.durchbruch||0; u.vizFehlgriffN=u.gestolpert||0; u.vizTopoutTon=false;
-        // EXE-ZAEHLER (Climbing-Neubau PR 1, 24.09.), init auf den Stand beim ersten Frame --
-        // dasselbe Zaehl-statt-Zustand-Muster wie vizGriffN direkt daneben. Rein
-        // praesentational: liest nur u.pos gegen WAND_EXE_INDIZES (bodenWand()s Vorgriff auf
-        // die PR-2-Zonen), schreibt nur das neue viz*-Feld, nie u.pos/rr()/tempoVon().
-        u.vizExeN=WAND_EXE_INDIZES.filter(idx=>u.pos>=(BA().hindernisse||[])[idx]).length;
-        // C5 (Broadcast-Optik-Recherche 27.09., Klasse A): EXE-SPLITS. `vizExeT[k]` haelt
-        // den Buehnen-Zeitpunkt (`rennT`, dieselbe Groesse, die auch bahnZeit()/Zwischen-
-        // zeiten benutzen) fest, an dem diese Route ihre (k+1)-te Exe zum ERSTEN Mal
-        // geklinkt hat -- ausschliesslich fuer den Vergleich gegen den Duellpartner in
-        // bodenWand() (s. dort). Kein neuer rr(), kein Einfluss auf wert()/tempoVon().
-        u.vizExeT=[];
-      }
-      if(u.fertig==null)u.vizSchritt+=dtSicht*Math.max(0,u.v||0)/BAHN_SCHRITT_PX;
-      // ---- GRIFF-TON (TON_KATALOG.climbing.griff), an der Kante "ein weiterer der zehn
-      // Griffe wurde erreicht" -- reiner Lesezugriff auf u.pos, s. Kopfkommentar.
-      if(u.fertig==null){
-        const erreicht=HUERDEN_N().filter(h=>u.pos>=h).length;
-        if(erreicht>u.vizGriffN){ u.vizGriffN=erreicht; sfx("climbing","griff"); }
-      }
-      // ---- ZUG-/FEHLGRIFF-TON, an derselben Zaehl-Kante, aber auf den bestehenden
-      // Ausgangs-Zaehlern der Simulation.
-      if((u.durchbruch||0)>u.vizZugN){ u.vizZugN=u.durchbruch; sfx("climbing","zug"); }
-      if((u.gestolpert||0)>u.vizFehlgriffN){ u.vizFehlgriffN=u.gestolpert; sfx("climbing","fehlgriff"); }
-      // ---- EXE-TICKER ("Exe" statt "Zone", Gegencheck 3.6): nur ein Ticker-Text, kein Ton
-      // (kein neuer TON_KATALOG-Eintrag in dieser PR) -- meldet, wenn der Kletterer einen der
-      // drei vorgesehenen Exe-Griffe erreicht hat. Rein kosmetisch wie GRIFF-TON oben.
-      if(u.fertig==null){
-        const geklinkt=WAND_EXE_INDIZES.filter(idx=>u.pos>=(BA().hindernisse||[])[idx]).length;
-        if(geklinkt>u.vizExeN){
-          // C5: Zeitstempel fuer jede NEU erreichte Exe (kann bei einem grossen Zeitschritt
-          // mehr als eine auf einmal sein) -- derselbe rennT-Zeitpunkt, aus dem auch
-          // bahnZeit()/die Zwischenzeiten der anderen Bahnen ihre Differenzen bilden.
-          for(let k=u.vizExeN;k<geklinkt;k++)u.vizExeT[k]=rennT;
-          u.vizExeN=geklinkt;
-          feedRoutine(u.seite,u.n+" klinkt die "+(geklinkt===1?"erste":geklinkt===2?"zweite":"dritte")+" Exe.");
-        }
-      }
-      // ---- TOPOUT-TON (TON_KATALOG.climbing.topout), einmalig wie ueberall sonst.
-      if(u.fertig!=null && !u.vizTopoutTon){ u.vizTopoutTon=true; sfx("climbing","topout"); }
     }
   }
 
@@ -64411,17 +64512,6 @@
     if(tdmReplayAktiv()&&tdmReplay.mitOrt)zeichneTdmZiele();
     if(tdmReplayAktiv()&&tdmReplay.tafel>0)zeichneTdmTafel();
   }
-  // ZIELWAHL SICHTBAR (TDM, neue Kampf-Regel 28.11.): je Stehendem eine feine gestrichelte Linie in Teamfarbe zu seinem Ziel
-  // dieses Taktes -- man sieht, wen er sich ausgesucht hat (Fokusfeuer: mehrere Linien auf denselben Gegner). Reine Zeichnung.
-  function zeichneTdmZiele(){
-    ctx.save(); ctx.setLineDash([5,7]); ctx.lineWidth=1.6;
-    for(const u of U){
-      if(u.down||!u.tgt||u.tgt.down)continue;
-      ctx.globalAlpha=0.32; ctx.strokeStyle=kampfSeitenFarbe(u.side);
-      ctx.beginPath(); ctx.moveTo(u.x,u.y-4); ctx.lineTo(u.tgt.x,u.tgt.y-4); ctx.stroke();
-    }
-    ctx.restore();
-  }
 
   // DIE VIER-TEAM-TAFEL (Battlefield-Pod, 02.11.): oben ueber dem Feld je Team ein Kaestchen in
   // Teamfarbe — aktueller Platz, Name, Kontrollpunkt-Punkte, Lebende als Punkte. Die DOM-
@@ -66029,58 +66119,6 @@
     return {typ:"bahn",titel:"STAND",messpunkte:messpunkte.length>1?messpunkte:null,aktiv,auto:aktiv===auto&&(!lsReiter||lsReiter!==aktiv),spalten,zeilen,fuss,grundlage,band};
   }
 
-  // ---------------- LESEN: STAFFEL ----------------
-  // Messpunkte sind die Uebergaben: je Abschnitt die Gesamtzeit (Etappe + Wechselbilanz, dieselbe
-  // Zahl wie die Spalte "Gesamt" im Endstand, bahnTeamstand().gesamtVon) beider Teams.
-  function liveStandStaffel(){
-    const ts=bahnTeamstand();
-    const beinN=Math.max(staffelBeineVon(0),staffelBeineVon(1));
-    const gesamt=(u)=>u&&u.etappenZeit!=null?u.etappenZeit-(u.wechselKonto||0):null;
-    const zeilen=[], diffs=[];
-    let kum=0, kumGueltig=true;
-    for(let b=0;b<beinN;b++){
-      const h=LAEUFER.find(o=>o.seite===0&&o.bein===b), g=LAEUFER.find(o=>o.seite===1&&o.bein===b);
-      const gh=gesamt(h), gg=gesamt(g);
-      const st=(u,v)=>v!=null?lsZeit(v):(u&&u.aktiv?"läuft":"–");
-      let delta="", kumTxt="";
-      // GLEICHSTAND (Review PR #1560): unter der Anzeigeschaerfe (0,05 s) weder "−0,0" noch Heim gut.
-      const gleich=(v)=>bahnSpanneAnzeige(Math.abs(v))<0.05;
-      if(gh!=null&&gg!=null){ const d=gh-gg; diffs.push(gleich(d)?0:d); kum+=d; delta=gleich(d)?"±0,0":(d<0?"−":"+")+lsKomma(bahnSpanneAnzeige(Math.abs(d))); }
-      else kumGueltig=false;
-      if(kumGueltig&&gh!=null&&gg!=null)kumTxt=gleich(kum)?"gleichauf":(kum<0?lsVerein(0):lsVerein(1))+" "+lsKomma(bahnSpanneAnzeige(Math.abs(kum)));
-      zeilen.push({id:"b"+b,rang:String(b+1),name:(h?lsKurz(h.n,9):"–")+" / "+(g?lsKurz(g.n,9):"–"),
-        wertL:st(h,gh),wertR:st(g,gg),abstand:delta,gutL:gh!=null&&gg!=null&&!gleich(gh-gg)&&gh<gg,gutR:gh!=null&&gg!=null&&!gleich(gh-gg)&&gg<gh,
-        kum:kumTxt,dim:gh==null&&gg==null&&!(h&&h.aktiv)&&!(g&&g.aktiv),blink:!!((h&&h.aktiv)||(g&&g.aktiv))});
-    }
-    // FUEHRUNG JETZT: dieselbe Quelle wie #bhDelta und die Kopfzeile (staffelZeitDelta()).
-    const fertig=ts.gewertet;
-    const d=staffelZeitDelta();
-    let chance=null, progTxt="offen";
-    // AM ZIEL: Sieger mit Vorsprung (dieselbe Zeile wie der Sieger-Banner, ts.bannerZusatz), Gleichstand ohne Sieger.
-    if(fertig){ chance=ts.seiten[0]>ts.seiten[1]?1:ts.seiten[1]>ts.seiten[0]?0:0.5;
-      progTxt=chance===0.5?"Gleichstand":(chance===1?lsVerein(0):lsVerein(1))+" gewinnt"+(ts.bannerZusatz?" "+ts.bannerZusatz:""); }
-    else if(!d.unklar){
-      const offenBeine=Math.max(...[0,1].map(s=>LAEUFER.filter(o=>o.seite===s&&o.etappenZeit==null).length));
-      const zeiten=LAEUFER.filter(o=>o.etappenZeit!=null).map(o=>o.etappenZeit);
-      let sdBein=lsStreuung(diffs);
-      if(sdBein==null||diffs.length<2)sdBein=zeiten.length?0.12*zeiten.reduce((a,b)=>a+b,0)/zeiten.length:null;
-      if(sdBein!=null&&offenBeine>0){
-        const vor=(d.seite===0?1:-1)*d.delta;
-        chance=lsPhi(vor/(sdBein*Math.sqrt(offenBeine)));
-        progTxt=chance>=0.5?lsVerein(0)+" "+Math.round(chance*100)+" %":lsVerein(1)+" "+Math.round((1-chance)*100)+" %";
-      }
-    }
-    const fuehrungTxt=d.unklar?"—":(d.delta>0?lsVerein(d.seite)+" +"+lsKomma(bahnSpanneAnzeige(d.delta))+" s":"gleichauf");
-    const band=[
-      {k:"Führung",v:fuehrungTxt,z:"Abschnitt "+Math.min(beinN,1+Math.max(...[0,1].map(s=>LAEUFER.filter(o=>o.seite===s&&o.etappenZeit!=null).length)))+"/"+beinN},
-      {k:"Siegchance",chance:chance,prog:true},
-      {k:"Abschnitte",v:diffs.filter(x=>x<0).length+" : "+diffs.filter(x=>x>0).length,z:"gewonnen"}];
-    return {typ:"staffel",titel:"STAFFEL",messpunkte:null,aktiv:"jetzt",auto:true,
-      spalten:{name:"Abschnitt · Läufer"},zeilen,
-      fuss:{links:lsVerein(0),mitte:"Prognose "+progTxt,rechts:lsVerein(1)},
-      grundlage:fertig?"Endstand · gewertet nach Zieleinlauf":"Prognose aus der Führung und der Streuung der gelaufenen Abschnitte",band};
-  }
-
   // ---------------- LESEN: FELDSPIEL ----------------
   // Stand fsPunkte (dieselbe Groesse wie #score und spieleFeldspiel), Perioden aus
   // fsPeriodenStand (Linescore des Endstands), Spieler aus wertungVon(disc) (dieselben Zeilen und
@@ -66705,20 +66743,6 @@
   function hudKlasse(root,key,klasse,an){ const e=hudFeld(root,key); if(e&&e.classList.contains(klasse)!==!!an)e.classList.toggle(klasse,!!an); }
 
   // ---------- Verlauf: gebuchte Ereignisse aus fsZuege, mit Uhr-Stempel beim ersten Sehen -------
-  function hudVerlaufTextBasketball(e){
-    const n=(u)=>u&&u.n?u.n:"?";
-    if(e.art==="treffer"){
-      if(e.freiwurf)return n(e.spieler)+" verwandelt den Freiwurf";
-      const zug=e.zug&&FB().spielzuege&&FB().spielzuege[e.zug];
-      const wie=e.punkte===3?" den Dreier":e.tier==="dunk"?" per Dunk":"";
-      return (zug?zug.label+": ":"")+n(e.spieler)+" trifft"+wie+(e.passgeber?" · Vorlage "+n(e.passgeber):"");
-    }
-    if(e.art==="foul")return n(e.verteidiger)+" foult "+n(e.spieler)+(e.undEins?" · und eins":e.anzahl?" · "+e.anzahl+" Freiwürfe":"");
-    if(e.art==="steal")return n(e.verteidiger)+" klaut "+n(e.spieler)+" den Ball";
-    if(e.art==="block")return n(e.verteidiger)+" blockt "+n(e.spieler);
-    if(e.art==="turnover")return n(e.spieler)+": Ballverlust";
-    return n(e.spieler)+" "+e.art;
-  }
   // Periode und Restzeit fuer die Kopfleiste: dieselbe Zeichenkette wie #clock (feldspielRestzeitAbwaerts),
   // nur auf zwei Felder verteilt; vor dem Anpfiff die volle Periodendauer.
   function hudUhrFeldspiel(){
@@ -67450,35 +67474,6 @@
     // Kampf (Battlefield-Duell): der gebuchte Wert entsteht im Gefecht -- schlicht, ohne Live-Impact.
     basis.fortschritt=done?1:0;
     return basis;
-  }
-  // Der gezeigte Stand des TDM-Gefechts: Anteil je Kaempfer und K.o.s je Seite bis zum laufenden Takt (nur fertig gezeigte
-  // Takte zaehlen), aus denselben Ereignissen, die die Anzeige abspielt. Reine Anzeige, je Takt zwischengespeichert.
-  function tdmLiveStand(R){
-    const g=R.g, gf=g.gefecht, D=TDM_GEFECHT.taktSek, tl=t-(R.tStart||0);
-    const takt=tl<TDM_REPLAY_ANMARSCH?0:Math.min(gf.gespielt,Math.floor((tl-TDM_REPLAY_ANMARSCH)/D));
-    if(R.liveCache&&R.liveCache.takt===takt&&R.liveCache.idx===R.idx&&R.liveCache.gez===R.gezaehlt)return R.liveCache;
-    const n=g.kaempfer.length, roh=new Array(n).fill(0), ko=[0,0];
-    // BEST OF 3: was frueher gespielte Gefechte beigetragen haben, zaehlt mit (R.vorRoh/vorKo werden beim Gefechtende verbucht).
-    // Ist das laufende Gefecht schon verbucht (Tafel/Ende), steht sein Beitrag in vorRoh -- dann nicht doppelt zaehlen.
-    const verbucht=!!R.gezaehlt;
-    if(R.vorRoh){
-      for(let j=0;j<n;j++)roh[j]=R.vorRoh[j]-(verbucht?g.kaempfer[j].roh:0);
-      ko[0]=R.vorKo[0]-(verbucht?g.teams[0].punkte:0); ko[1]=R.vorKo[1]-(verbucht?g.teams[1].punkte:0);
-    }
-    for(let i=0;i<(verbucht?0:takt);i++){
-      const tk=gf.takte[i];
-      for(const e of tk.ereignisse){
-        if((e.typ==="treffer"||e.typ==="schwachstelle")&&e.wer!=null)roh[e.wer]+=e.wucht||0;
-        else if(e.typ==="ko"&&e.wer!=null){ roh[e.wer]+=TDM_GEFECHT.wertung.ko; const sd=g.kaempfer[e.wer].side; if(sd<2)ko[sd]++; }
-      }
-      tk.k.forEach((x,j)=>{ if(!x.raus)roh[j]+=TDM_GEFECHT.wertung.takt; });
-    }
-    if(verbucht){ for(let j=0;j<n;j++)roh[j]+=g.kaempfer[j].roh; ko[0]+=g.teams[0].punkte; ko[1]+=g.teams[1].punkte; }
-    const summe=roh.reduce((a,x)=>a+Math.max(0,x),0)||1;
-    const G=R.serie?R.serie.gefechte.length:1;
-    R.liveCache={takt, idx:R.idx, gez:R.gezaehlt, fortschritt:Math.max(0,Math.min(1,((R.idx||0)+takt/Math.max(1,gf.gespielt))/G)), ko,
-      anteil:roh.map(x=>Math.round(Math.max(0,x)/summe*100*1000)/1000)};
-    return R.liveCache;
   }
 
   let schnelldurchLetztesBild=0;
@@ -68570,37 +68565,6 @@
         if(my>=H-82&&d<bd&&d<=12){ bd=d; best=k; }
       }
       if(best)zeitfahrenFokusWaehlen(best.id);
-    });
-  }
-
-  // ===================================================================================
-  // SPEED-SCHACH: MINI-BRETT ANKLICKEN PINNT DEN FOKUS (Fable-Plan 05.09., A.5 Regel 2).
-  //
-  // Nur EIN Weg hier, nicht zwei wie beim Fokus-Doppeln/der Rennplan-Ansage: die sechs
-  // Bretter laufen alle gleichzeitig auf der Leinwand, es gibt keine "Kaderleiste
-  // steht still, das Feld laeuft"-Asymmetrie, die einen zweiten Weg noetig machte.
-  // schachMiniRects wird in zeichneSchach() jedes Bild neu geschrieben (Rechtecke der
-  // gerade gezeichneten Mini-Bretter); ein Klick darauf pinnt/loest ueber
-  // schachPinUmschalten. Das Fokus-Brett selbst nimmt keinen Klick an — ein Klick
-  // DARAUF haette ohnehin nichts zu pinnen (es ist schon im Fokus).
-  function verdrahteSchachPin(){
-    const leinwand=document.getElementById("cv");
-    if(!leinwand)return;
-    leinwand.addEventListener("click",ev=>{
-      if(!schachKlickMoeglich())return;
-      const r=leinwand.getBoundingClientRect();
-      if(!r.width||!r.height)return;
-      const mx=(ev.clientX-r.left)*(leinwand.width/r.width);
-      const my=(ev.clientY-r.top)*(leinwand.height/r.height);
-      for(const k of schachMiniRects){
-        if(Math.abs(mx-k.rx)<=k.halbW&&Math.abs(my-k.ry)<=k.halbH){ schachPinUmschalten(k.i); return; }
-      }
-      // Opus-Review-Fund (06.09.): Klick auf das GROSSE Brett loest den Pin. Das ist der
-      // "zweite Klick" aus Plan A.5 Regel 2 — man klickt genau das Brett wieder an, das
-      // man gepinnt hat, denn ein gepinntes Brett steht immer gross in der Mitte und
-      // taucht in der Mini-Reihe nicht mehr auf. Ohne Pin macht der Klick nichts.
-      const F=schachFokusRect;
-      if(schachPin!=null&&F&&mx>=F.x0&&mx<=F.x1&&my>=F.y0&&my<=F.y1){ schachPin=null; }
     });
   }
 
@@ -73457,6 +73421,48 @@
       finish();
     }
     updateHud();
+  }
+
+  // ZIELWAHL SICHTBAR (TDM, neue Kampf-Regel 28.11.): je Stehendem eine feine gestrichelte Linie in Teamfarbe zu seinem Ziel
+  // dieses Taktes -- man sieht, wen er sich ausgesucht hat (Fokusfeuer: mehrere Linien auf denselben Gegner). Reine Zeichnung.
+  function zeichneTdmZiele(){
+    ctx.save(); ctx.setLineDash([5,7]); ctx.lineWidth=1.6;
+    for(const u of U){
+      if(u.down||!u.tgt||u.tgt.down)continue;
+      ctx.globalAlpha=0.32; ctx.strokeStyle=kampfSeitenFarbe(u.side);
+      ctx.beginPath(); ctx.moveTo(u.x,u.y-4); ctx.lineTo(u.tgt.x,u.tgt.y-4); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Der gezeigte Stand des TDM-Gefechts: Anteil je Kaempfer und K.o.s je Seite bis zum laufenden Takt (nur fertig gezeigte
+  // Takte zaehlen), aus denselben Ereignissen, die die Anzeige abspielt. Reine Anzeige, je Takt zwischengespeichert.
+  function tdmLiveStand(R){
+    const g=R.g, gf=g.gefecht, D=TDM_GEFECHT.taktSek, tl=t-(R.tStart||0);
+    const takt=tl<TDM_REPLAY_ANMARSCH?0:Math.min(gf.gespielt,Math.floor((tl-TDM_REPLAY_ANMARSCH)/D));
+    if(R.liveCache&&R.liveCache.takt===takt&&R.liveCache.idx===R.idx&&R.liveCache.gez===R.gezaehlt)return R.liveCache;
+    const n=g.kaempfer.length, roh=new Array(n).fill(0), ko=[0,0];
+    // BEST OF 3: was frueher gespielte Gefechte beigetragen haben, zaehlt mit (R.vorRoh/vorKo werden beim Gefechtende verbucht).
+    // Ist das laufende Gefecht schon verbucht (Tafel/Ende), steht sein Beitrag in vorRoh -- dann nicht doppelt zaehlen.
+    const verbucht=!!R.gezaehlt;
+    if(R.vorRoh){
+      for(let j=0;j<n;j++)roh[j]=R.vorRoh[j]-(verbucht?g.kaempfer[j].roh:0);
+      ko[0]=R.vorKo[0]-(verbucht?g.teams[0].punkte:0); ko[1]=R.vorKo[1]-(verbucht?g.teams[1].punkte:0);
+    }
+    for(let i=0;i<(verbucht?0:takt);i++){
+      const tk=gf.takte[i];
+      for(const e of tk.ereignisse){
+        if((e.typ==="treffer"||e.typ==="schwachstelle")&&e.wer!=null)roh[e.wer]+=e.wucht||0;
+        else if(e.typ==="ko"&&e.wer!=null){ roh[e.wer]+=TDM_GEFECHT.wertung.ko; const sd=g.kaempfer[e.wer].side; if(sd<2)ko[sd]++; }
+      }
+      tk.k.forEach((x,j)=>{ if(!x.raus)roh[j]+=TDM_GEFECHT.wertung.takt; });
+    }
+    if(verbucht){ for(let j=0;j<n;j++)roh[j]+=g.kaempfer[j].roh; ko[0]+=g.teams[0].punkte; ko[1]+=g.teams[1].punkte; }
+    const summe=roh.reduce((a,x)=>a+Math.max(0,x),0)||1;
+    const G=R.serie?R.serie.gefechte.length:1;
+    R.liveCache={takt, idx:R.idx, gez:R.gezaehlt, fortschritt:Math.max(0,Math.min(1,((R.idx||0)+takt/Math.max(1,gf.gespielt))/G)), ko,
+      anteil:roh.map(x=>Math.round(Math.max(0,x)/summe*100*1000)/1000)};
+    return R.liveCache;
   }
 
   // ===================================================================================

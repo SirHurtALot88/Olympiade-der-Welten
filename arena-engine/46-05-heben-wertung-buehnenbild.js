@@ -596,3 +596,64 @@
   const HEBEN_BANK_SKALA=0.8;
   function hebenBankRect(s){ return s===0?{x0:34,x1:302,fussY:H*0.70}:{x0:W-302,x1:W-34,fussY:H*0.70}; }
 
+  // TEAMBANK fuer Disziplinen ohne sichtbares Publikum. liste: TEILNEHMER-Objekte; rect:
+  // {x0,x1,fussY}; skala kommt vom Aufrufer (Gewichtheben: HEBEN_BANK_SKALA=0,8 -- 0,62 aus
+  // dem Konzept war auf der ~0,77-fach verkleinerten Leinwand kaum zu erkennen); extraDy:
+  // zusaetzlicher Versatz (z.B. das Klatschen beim Antritt des eigenen Hebers). Muster exakt
+  // wie der Breaking-Zuschauerring (Fussschatten-Ellipse, Skalierung um den Fusspunkt).
+  // zeichneSprite() OHNE viertes Argument -- mit feldspiel=true haenge bei Gewichtheben an
+  // jeder Bankfigur eine Hantel.
+  function zeichneTeambank(liste,seite,rect,skala,extraDy){
+    const c=seite===0?FEIER_FARBE.home:FEIER_FARBE.away;
+    liste.forEach((u,i)=>{
+      const x=rect.x0+(rect.x1-rect.x0)*(liste.length>1?i/(liste.length-1):0.5);
+      const h=teamFeierHaltung(u), fussY=rect.fussY, dy=h.dy+(extraDy||0);
+      ctx.fillStyle=c; ctx.globalAlpha=0.18;
+      ctx.beginPath(); ctx.ellipse(x,fussY,11,4,0,0,6.2832); ctx.fill(); ctx.globalAlpha=1;
+      // Der Huepfer in BILDSCHIRM-Pixeln (vor der Skalierung), damit die Amplituden aus
+      // TEAM_FEIER_STUFEN unabhaengig von `skala` so hoch ausfallen wie angegeben; der
+      // Schatten bleibt am Boden -- genau das macht den Sprung lesbar.
+      ctx.save();
+      ctx.translate(x,fussY+dy); ctx.scale(skala,skala); ctx.translate(-x,-fussY);
+      zeichneSprite(ctx,teamFeierSpriteArg(u,h),x,fussY-19); // 19 = Fuss-Versatz wie in zeichneBreaking
+      ctx.restore();
+    });
+  }
+  // ================== GEWICHTHEBEN: EIGENES BUEHNENBILD (Plan S2) ==================
+  // Zwei Heber mittig, eine Hantel mit der angesagten Last, gueltig/ungueltig als Geste,
+  // Duellstand gross, Gesamtlast klein, die wartenden Paare klein am Rand — genau die
+  // Liste aus Plan Abschnitt 7. Kein neues Sprite-Rendering: zeichneSprite() von den
+  // Auftritts-Disziplinen wird nur GROESSER und MITTIGER platziert.
+  //
+  // LAMPEN-GRENZE, NICHT ENTHUELLUNGS-GRENZE (Folgefund zu PR #1091, Task #35, 01.10.): die
+  // hoechste Runden-Nummer, die ein Leser auf dieser Buehne ansehen darf, OHNE dem laufenden
+  // Versuch vorzugreifen -- dieselbe Formel wie in hebenSichtbareSumme() (s. dort),
+  // hier ausgelagert, weil bestBisher()/die Versuchstafel (zeichneHeben(), "besteIdx"-Block
+  // unten) sie jetzt BEIDE brauchen, statt sie je fuer sich zu wiederholen. Waehrend
+  // "antritt"/"zug" steht das Urteil des laufenden Versuchs im Motor zwar schon fest
+  // (`u.runden[u.aktuell].gueltig`), ist aber erst am Uebergang zu "hoch"/"ablage" GEZEIGT
+  // (Kampfrichterlampen/Versuchstafel/Team-Feier/Ticker schalten dort um, s.
+  // hebenFeierAmUrteil()/hebenTickerAmUrteil()) -- bis dahin zaehlt nur der VORHERIGE Versuch.
+  // Nach `done` gilt wie dort nur die Enthuellung (dann ist ohnehin alles gezeigt).
+  function hebenLampenIndex(u){
+    if(!u)return -1;
+    const n=u.aktuell==null?-1:u.aktuell;
+    return (n>=0&&!done&&(u.vizPhase==="antritt"||u.vizPhase==="zug"))?n-1:n;
+  }
+  // BESTES GUELTIGES GEWICHT BIS ZUR LAMPE (nicht bis zur Enthuellung): vor dem Folgefund
+  // zaehlte diese Funktion `i<=u.aktuell`, also auch den gerade erst enthuellten, noch nicht
+  // lampen-entschiedenen Versuch -- die Wertungstabelle (Reiss/Stoss/Zwei), die Zweikampf-
+  // Zeile unter jedem Heber und die Bedarfszeile ("braucht X kg") sprangen dadurch schon
+  // waehrend "antritt"/"zug" auf den neuen Wert, bis zu ANTRITT_T+ZUG_T (~2s) vor der Lampe --
+  // derselbe Fehlertyp wie `u.summe` in PR #1091, hier nur eine Enthuellung statt des ganzen
+  // Duells zu frueh. Alle sechs Aufrufstellen lesen ausschliesslich diese eine Funktion, kein
+  // rr(), kein Schreibzugriff.
+  function bestBisher(u,uebung){
+    const n=hebenLampenIndex(u);
+    let m=0;
+    for(let i=0;i<=n;i++){const r=u.runden[i];
+      if(r&&r.uebung===uebung&&r.gueltig)m=Math.max(m,r.kg);}
+    return m;
+  }
+
+
