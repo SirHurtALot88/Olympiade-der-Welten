@@ -41,6 +41,24 @@
     {bis:0.40,boden:"planken",um:"see"},{bis:0.44,boden:"pfad",um:"huegel"},{bis:1.00,boden:"pflaster",um:"hof"}]);
   // Tribuenen (Bogenlaenge, Seite): im Hof an den Kehren, nicht auf dem Wasser.
   const TK_TRIBUENEN_WEIT=Object.freeze([[0.12,-1],[0.30,-1],[0.50,-1],[0.66,1],[0.80,-1]]);
+  // KANAL-AUSGLEICH DES REZEPTS, nur Kurs weit (06.12., docs/design/takeshi-pp-06-12.md). Mit `mengeAusEignung` setzt die Eignung die
+  // MENGE der sieben Sub-Skills, das Rezept nur ihre FORM (w_k / Mittel). Ein Attribut traegt deshalb Matrix + Summe_k I_k x (Anteil in k
+  // minus mittlerer Anteil), I_k = wie viel Sub-Skill k im Rennen zaehlt. Auf dem Kurs weit (linear angepasst an messe-arena-einfluss,
+  // Modellfehler 1,4 Pp): WUCHT 0,35, TECHNIK 0,28, STEHEN 0,18, ROBUST 0,10, WENDIGKEIT 0,07, ANTRITT 0,03, ENDTEMPO 0,00 -- auf 64
+  // Fallen entscheiden die Fallen, das Lauftempo kaum. Speed und Stamina sassen nur in den zwei toten Tempo-Kanaelen (1,0 / 0,7 % statt
+  // 4 / 6), Intelligence und Torment nur in den zwei schwersten (15,8 / 9,9 % statt 11 / 7). Ausgleich ohne neuen Kanal und ohne Matrix:
+  // Speed und Stamina zusaetzlich in WUCHT (Anlauf, Kraftreserve beim Durchbrettern), Intelligence zusaetzlich in ENDTEMPO (die Strecke
+  // einteilen), Torment ueberwiegend in ROBUST (Schmerz aushalten), in TECHNIK mehr Wille. ANTRITT, WENDIGKEIT, STEHEN wie im Grundrezept.
+  // Kurs alt und lang lesen weiter BAHN_ART["takeshis-castle"].rezept (Rueckwege bit-gleich).
+  const TK_REZEPT_WEIT=Object.freeze({
+    ANTRITT:    {will:40,determination:32,speed:28},
+    ENDTEMPO:   {will:32,determination:24,stamina:24,intelligence:20},
+    TECHNIK:    {intelligence:32,awareness:22,dexterity:19,will:27},
+    WENDIGKEIT: {charisma:40,dexterity:32,awareness:28},
+    STEHEN:     {will:46,determination:34,health:20},
+    WUCHT:      {charisma:18,determination:30,will:26,torment:3,speed:13,stamina:10},
+    ROBUST:     {health:22,will:30,determination:22,charisma:16,torment:10}
+  });
   const TK_KURS_KONSTANTE=Object.freeze({
     alt:Object.freeze({regel:"alt", faktor:1, fallen:14}),
     // nervenNorm 0,75: auf 24 statt 14 Fallen faellt man oefter; jeder Sturz kostet 0,75 der Nerven, damit wie auf dem Grundkurs
@@ -48,7 +66,7 @@
     lang:Object.freeze({regel:"lang", faktor:1.7, fallen:24, nervenNorm:0.75}),
     // weit (30.11.): Faktor 3,8, 64 Fallen (Dichte 16,8 je Grundkurs gegen 14,1 beim Kurs lang: der Hof ist dichter bestueckt), Nerven 0,44.
     weit:Object.freeze({regel:"weit", faktor:3.8, fallen:64, nervenNorm:0.44, weltF:2.2, innenhof:true,
-      route:TK_ROUTE_WEIT, zonen:TK_ZONEN_WEIT, tribuenen:TK_TRIBUENEN_WEIT})
+      route:TK_ROUTE_WEIT, zonen:TK_ZONEN_WEIT, tribuenen:TK_TRIBUENEN_WEIT, rezept:TK_REZEPT_WEIT})
   });
   let TK_KURS_EXPLIZIT=null;
   let bahnTkKurs=TK_KURS_KONSTANTE.alt;
@@ -71,6 +89,7 @@
     const art=Object.freeze(Object.assign(Object.create(g), {kursF:F, fallenNorm:14/n, hindernisse, pusteJeRennen:p.pusteJeRennen!==false,
       route:p.route||TK_ROUTE_LANG, zonen:p.zonen||TK_ZONEN_LANG, tuempel:p.tuempel||TK_TUEMPEL_LANG,
       ...(p.weltF?{weltF:p.weltF}:{}), ...(p.innenhof?{innenhof:true}:{}), ...(p.tribuenen?{tribuenen:p.tribuenen}:{}),
+      ...(p.rezept?{rezept:p.rezept}:{}),
       tackleFenster:g.tackleFenster/F, gedraenge:{...g.gedraenge, radius:(g.gedraenge.radius??0.025)/F},
       ...(p.nervenNorm!=null?{nervenKosten:g.nervenKosten*(p.nervenNorm===true?14/n:p.nervenNorm)}:{})}));
     tkArtCache.set(schl,art); return art;
