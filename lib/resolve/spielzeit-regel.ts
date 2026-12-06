@@ -5,7 +5,8 @@
  * super lang und man spult doch vor.“ Vier Disziplinen lagen darueber (Messung `docs/design/spieldauer-alle-formate-30-11.md`, k=6):
  * Hockey 484 s, Basketball 358 s, Gewichtheben (Hantel) 442 s, Spurt-Hatz 804 s. Gekuerzt wird der INHALT, nie ueber einen
  * schnelleren Abspielfaktor:
- *   hockey        OFFEN: Drittel bleiben bei 80 Sim-s. Gekuerzt auf 40-52 faellt rho je Spiel auf 0,71-0,72 (Mindestschranke 0,75), siehe Doku.
+ *   hockey        drei Drittel zu 40 statt 80 Sim-s (01.12., docs/design/hockey-kuerzer-01-12.md): mit dem Paket der Regel (Zweikampf-Schaerfe,
+ *                 Spielerwert-Gewichte, Torwart-Basis je Feldgroesse) haelt rho je Spiel 0,81-0,83; nur im Feldspiel der Regel "rollen".
  *   basketball    vier Viertel zu 60 statt 90 Sim-s.
  *   gewichtheben  zwei statt drei Versuche je Uebung (Eroeffnung und Entscheidungsversuch); die Schicht rechnet unberuehrt.
  *   spurt         nur im Format Hatz: eine Zwischenwelle, die alle bis auf vier ausscheidet, dann die Finalwelle der Vier.
@@ -29,6 +30,7 @@
  * Rein, synchron, ohne node:-Importe (laeuft auch im Browser).
  */
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
+import { hockeyRegelFuer } from "@/lib/resolve/hockey-modus";
 
 export type SpielzeitRegel = "alt" | "kurz";
 export type SpielzeitSchalter = SpielzeitRegel | "aus-sofort";
@@ -52,7 +54,7 @@ export const SPIELZEIT_KONSTANTE: Readonly<
   >
 > = {
   alt: { hockeyDauer: 80, basketballDauer: 90, hebenVersuche: 3, hatzZwischenwellen: 0, hatzWellenDauer: 12, hatzNeuordnung: 3 },
-  kurz: { hockeyDauer: 80, basketballDauer: 60, hebenVersuche: 2, hatzZwischenwellen: 1, hatzWellenDauer: 11, hatzNeuordnung: 2.5 },
+  kurz: { hockeyDauer: 40, basketballDauer: 60, hebenVersuche: 2, hatzZwischenwellen: 1, hatzWellenDauer: 11, hatzNeuordnung: 2.5 },
 };
 
 export function istSpielzeitDisziplin(d: string | null | undefined): boolean {
@@ -157,10 +159,20 @@ export function spielzeitUmschlagAlle(gameState: RegelQuelle, matchdayId: string
 }
 
 /**
- * Anker-Variante der PP-/E1-Anker fuer einen Spieltag dieser Disziplin: "spielzeitAlt" fuer die alte Spielzeit (Basketball, Gewichtheben;
- * Hockey ist unveraendert, Spurt-Hatz wertet nach Rang und braucht keine eigenen Anker).
+ * Anker-Variante der PP-/E1-Anker fuer einen Spieltag dieser Disziplin: "spielzeitAlt" fuer die alte Spielzeit (Basketball, Gewichtheben,
+ * Hockey; Spurt-Hatz wertet nach Rang und braucht keine eigenen Anker). HOCKEY (01.12., docs/design/hockey-kuerzer-01-12.md): nur das
+ * Feldspiel der Regel "rollen" haengt an der Spielzeit (Drittel 40 Sim-s und das Paket der Regel "kurz"); Torwart-alt, Rollen-alt und der
+ * Shootout spielen in jeder Spielzeit wie bisher und behalten ihre eigenen Anker.
  */
-export function spielzeitAnkerVariante(gameState: RegelQuelle, disciplineId: string | null | undefined): "spielzeitAlt" | undefined {
+export function spielzeitAnkerVariante(
+  gameState: RegelQuelle,
+  disciplineId: string | null | undefined,
+  matchdayId?: string | null,
+): "spielzeitAlt" | undefined {
+  if (disciplineId === "hockey") {
+    if (hockeyRegelFuer(gameState as Parameters<typeof hockeyRegelFuer>[0], matchdayId) !== "rollen") return undefined;
+    return spielzeitRegelFuer(gameState, matchdayId) === "alt" ? "spielzeitAlt" : undefined;
+  }
   if (disciplineId !== "basketball" && disciplineId !== "gewichtheben") return undefined;
   return spielzeitRegelFuer(gameState) === "alt" ? "spielzeitAlt" : undefined;
 }

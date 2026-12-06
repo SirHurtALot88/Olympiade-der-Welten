@@ -46,6 +46,9 @@ if (process.env.OLY_FORM_MODUS) await seite.evaluate((m) => window.__arena.formM
 // --hockey-rollen=alt|<json> (28.11., additiv): Messhebel `hockeyRollen` (Vorher-Messung ohne Rollen-Regel).
 const HK_ROLLEN = (process.argv.find((x) => x.startsWith("--hockey-rollen=")) ?? "").slice("--hockey-rollen=".length) || null;
 if (HK_ROLLEN) await seite.evaluate((w) => window.__arena.hockeyRollen(w), HK_ROLLEN.startsWith("{") ? JSON.parse(HK_ROLLEN) : HK_ROLLEN);
+// --spielzeit=alt|kurz|<json> (01.12., additiv): Messhebel `spielzeit` (Hockey kuerzer, docs/design/hockey-kuerzer-01-12.md).
+const SPIELZEIT = (process.argv.find((x) => x.startsWith("--spielzeit=")) ?? "").slice("--spielzeit=".length) || null;
+if (SPIELZEIT) await seite.evaluate((w) => window.__arena.spielzeit(w), SPIELZEIT.startsWith("{") ? JSON.parse(SPIELZEIT) : SPIELZEIT);
 
 const spieler = await seite.evaluate(([d, n, saat]) => {
   const x = window.__arena.feldspielProbe(d, { n, jeSeite: 6, saat0: saat });

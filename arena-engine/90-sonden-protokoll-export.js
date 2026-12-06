@@ -1727,7 +1727,8 @@
       const vorher={explizit:SPIELZEIT_EXPLIZIT?{...SPIELZEIT_EXPLIZIT}:null};
       if(r==="alt")SPIELZEIT_EXPLIZIT=SPIELZEIT_KONSTANTE.alt;
       else if(r==="kurz")SPIELZEIT_EXPLIZIT=SPIELZEIT_KONSTANTE.kurz;
-      else if(r&&typeof r==="object")SPIELZEIT_EXPLIZIT={...SPIELZEIT_KONSTANTE.kurz,...r};
+      else if(r&&typeof r==="object"){ const k=SPIELZEIT_KONSTANTE.kurz;
+        SPIELZEIT_EXPLIZIT={...k,...r,...(r.hk&&typeof r.hk==="object"?{hk:{...k.hk,...r.hk,wert:{...k.hk.wert,...(r.hk.wert||{})},twBasisJe:{...k.hk.twBasisJe,...(r.hk.twBasisJe||{})}}}:{})}; }
       else SPIELZEIT_EXPLIZIT=null;
       return vorher;
     },
@@ -4127,7 +4128,13 @@
               ...(o.hockeyRollenDiag&&dId==="hockey"?{hk:(()=>{ const r=hkRolleRoh(u), t=hkWertTeile(u)||{};
                 return {rolle:u.torwart?"tor":r?r.fokus:null,off:t.off||0,def:t.def||0,minus:t.minus||0,xgv:t.xgv||0,xa:t.xa||0,
                   gest:t.gest||0,linie:t.linie||0,tore:u.punkte,schuesse:u.feldwuerfe,vorlagen:u.assists,steals:u.steals,
-                  blocks:u.bloecke,checks:u.checks,erzwungen:!!u._rolleErzwungen,x:+(HK_DIAG_POS.get(u)||0).toFixed(3)}; })()}:{}),
+                  blocks:u.bloecke,checks:u.checks,erzwungen:!!u._rolleErzwungen,x:+(HK_DIAG_POS.get(u)||0).toFixed(3),
+                  // HOCKEY KUERZER (01.12., nur Diagnose): die Rohposten des Spielerwerts je Spieler.
+                  roh:(()=>{ const d=HK_DEF.get(u)||{}; return {punkte:u.punkte||0,xg:u.xg||0,a1:u.assists1||0,a2:u.assists2||0,xa1:d.xa1||0,xa2:d.xa2||0,
+                    fw:u.feldwuerfe||0,reb:u.rebounds||0,st:u.steals||0,xst:d.xsteal||0,bl:u.bloecke||0,xbl:d.xblock||0,xgv:d.xgv||0,ch:u.checks||0,xch:d.xcheck||0,
+                    verl:u.verluste||0,strafe:u.strafminuten||0,saves:u.saves||0,gegen:u.gegentore||0,xgAkt:HK_XG_AKT.get(u)||0,
+                    twBasis:u.torwart&&hkR?hkTwBasis(u):0,wert:feldspielWert(u,"hockey"),
+                    sk:Object.fromEntries(Object.keys(FB().rezept||{}).map(k=>[k,u[k]]))}; })()}; })()}:{}),
               ...(o.beteiligungDiag?{bet:{fga:u.feldwuerfe||0,assists:u.assists||0,rebounds:u.rebounds||0,steals:u.steals||0,
                 bloecke:u.bloecke||0,verluste:u.verluste||0,punkte:u.punkte||0,pusteMin:+((u.pusteMin||0).toFixed(1)),pusteMax:u.pusteMax||0,weg:Math.round(u.weg||0),puste:+((u.puste||0).toFixed(1))}}:{}),
               ...(o.hockeyDiag&&u.torwart?{diag:{parade:u.PARADE,ausd:u.AUSDAUER,saves:u.saves,gegentore:u.gegentore,

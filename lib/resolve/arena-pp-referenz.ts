@@ -336,6 +336,10 @@ const HOCKEY_PPS_REFERENZ_FELDGROESSEN = ladeReferenzFeldgroessen(hockeyPpsRefer
 const BASKETBALL_PPS_REFERENZ_FELDGROESSEN_SPIELZEIT_ALT = (basketballPpsReferenzJson as ArenaPpsReferenzJson & { feldgroessenSpielzeitAlt?: ArenaPpsReferenzFeldgroessenRecord }).feldgroessenSpielzeitAlt
   ? ladeReferenzFeldgroessenRecord((basketballPpsReferenzJson as unknown as ArenaPpsReferenzJson & { feldgroessenSpielzeitAlt: ArenaPpsReferenzFeldgroessenRecord }).feldgroessenSpielzeitAlt)
   : undefined;
+// HOCKEY KUERZER (01.12., docs/design/hockey-kuerzer-01-12.md): Feldspiel "rollen" mit Dritteln zu 80 Sim-s (alte Spielzeit) -> die Referenz davor.
+const HOCKEY_PPS_REFERENZ_FELDGROESSEN_SPIELZEIT_ALT = (hockeyPpsReferenzJson as ArenaPpsReferenzJson & { feldgroessenSpielzeitAlt?: ArenaPpsReferenzFeldgroessenRecord }).feldgroessenSpielzeitAlt
+  ? ladeReferenzFeldgroessenRecord((hockeyPpsReferenzJson as unknown as ArenaPpsReferenzJson & { feldgroessenSpielzeitAlt: ArenaPpsReferenzFeldgroessenRecord }).feldgroessenSpielzeitAlt)
+  : undefined;
 const GEWICHTHEBEN_PPS_REFERENZ_FELDGROESSEN_SPIELZEIT_ALT = (gewichthebenPpsReferenzJson as ArenaPpsReferenzJson & { feldgroessenSpielzeitAlt?: ArenaPpsReferenzFeldgroessenRecord }).feldgroessenSpielzeitAlt
   ? ladeReferenzFeldgroessenRecord((gewichthebenPpsReferenzJson as unknown as ArenaPpsReferenzJson & { feldgroessenSpielzeitAlt: ArenaPpsReferenzFeldgroessenRecord }).feldgroessenSpielzeitAlt)
   : undefined;
@@ -484,7 +488,7 @@ export type ArenaImpactKonfig = {
   referenzFeldgroessenSchicht?: ReadonlyMap<number, ArenaPpsReferenzFeldgroesse>;
   /** Referenz des Football-Goal-Line-Stands (30.11.): gilt fuer Spieltage mit `regel === "goalline"`. */
   referenzFeldgroessenGoalline?: ReadonlyMap<number, ArenaPpsReferenzFeldgroesse>;
-  /** Referenz der alten Spielzeit (30.11.): gilt fuer Spieltage mit `regel === "spielzeitAlt"` (Basketball, Gewichtheben). */
+  /** Referenz der alten Spielzeit (30.11.): gilt fuer Spieltage mit `regel === "spielzeitAlt"` (Basketball, Gewichtheben; Hockey seit 01.12.). */
   referenzFeldgroessenSpielzeitAlt?: ReadonlyMap<number, ArenaPpsReferenzFeldgroesse>;
   max: number;
   anteilMitte: number;
@@ -521,6 +525,7 @@ const ARENA_IMPACT_KONFIG_JE_DISZIPLIN: ReadonlyMap<string, ArenaImpactKonfig> =
       referenzFeldgroessenTorwart: HOCKEY_PPS_REFERENZ_FELDGROESSEN_TORWART,
       referenzFeldgroessenTorwartAlt: HOCKEY_PPS_REFERENZ_FELDGROESSEN_TORWART_ALT,
       ...(HOCKEY_PPS_REFERENZ_FELDGROESSEN_SHOOTOUT ? { referenzFeldgroessenShootout: HOCKEY_PPS_REFERENZ_FELDGROESSEN_SHOOTOUT } : {}),
+      ...(HOCKEY_PPS_REFERENZ_FELDGROESSEN_SPIELZEIT_ALT ? { referenzFeldgroessenSpielzeitAlt: HOCKEY_PPS_REFERENZ_FELDGROESSEN_SPIELZEIT_ALT } : {}),
       max: HOCKEY_INDIVIDUAL_PPS_MAX,
       anteilMitte: HOCKEY_PPS_ANTEIL_MITTE,
       // ANDERS ALS BASKETBALL/GEWICHTHEBEN: Hockeys `Discipline.playerCount` (dataAdapter.ts)
@@ -975,7 +980,7 @@ export function ppsAusShowcaseImpact(impact: number, referenz: ArenaPpsReferenzF
  */
 export function arenaPpsRolle(disciplineId: string, torwart: boolean | undefined, regel?: string): "feld" | "torwart" {
   if (!torwart) return "feld";
-  return disciplineId === "hockey" && (regel === "rollen" || regel === "shootout") ? "feld" : "torwart";
+  return disciplineId === "hockey" && (regel === "rollen" || regel === "shootout" || regel === "spielzeitAlt") ? "feld" : "torwart";
 }
 
 export function ppFuerArenaBoxscoreEintrag(input: {
@@ -1025,7 +1030,7 @@ export function ppFuerArenaBoxscoreEintrag(input: {
     // Spieltag mit alter Regel bzw. altem Format: die alten Anker (gezeigt = gebucht). Basketball: "neu" (Puste ohne
     // Defense, 22.11.) -> `basketballDefenseAlt`, "alt" -> `basketballPusteAlt`, "defense" -> `basketball`.
     variante:
-      (input.disciplineId === "basketball" || input.disciplineId === "gewichtheben") && regel === "spielzeitAlt"
+      (input.disciplineId === "basketball" || input.disciplineId === "gewichtheben" || input.disciplineId === "hockey") && regel === "spielzeitAlt"
         ? // SPIELZEIT-REGEL (30.11., lib/resolve/spielzeit-regel.ts): Spieltag mit der alten Spielzeit -> die Anker davor (`<d>SpielzeitAlt`).
           "spielzeitAlt"
         : input.disciplineId === "basketball" && regel === "dreier"
