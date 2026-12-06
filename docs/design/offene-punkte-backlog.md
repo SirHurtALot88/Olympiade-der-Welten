@@ -7,7 +7,7 @@ sobald es behoben ist.
 | Punkt | Bereich | Stand | Quelle |
 |---|---|---|---|
 | Hockey kürzer: rho je Spiel fällt unter 0,75, erst die Validität heben (Rezept/Kanäle), nicht die Uhr | Arena, Rangtreue | erledigt 06.12. (#1924: rho k=6 0,829, Pp 15,8/23,3) | `docs/design/spieldauer-alle-formate-30-11.md`, `docs/design/lange-disziplinen-kuerzen-30-11.md` |
-| Breaking, I-Spy und Mini-DM sind bei k=6 zu kurz (TDM erledigt 01.12.: Serie aus 3 bis 5 Gefechten) | Arena, Spieldauer | offen | `docs/design/dauer-nach-kadergroesse-30-11.md` (Abschnitt 4), `docs/design/spieldauer-alle-formate-30-11.md` |
+| Breaking, I-Spy und Mini-DM sind bei k=6 zu kurz (TDM erledigt 01.12.: Serie aus 3 bis 7 Gefechten) | Arena, Spieldauer | offen | `docs/design/dauer-nach-kadergroesse-30-11.md` (Abschnitt 4), `docs/design/spieldauer-alle-formate-30-11.md` |
 | Gezeigt = gebucht im echten Spielstand prüfen: zeigt das Arena-Replay dasselbe Ergebnis wie die Buchung (Anlass: Hockey-Abnahme 05.12., 0:0 im Replay, gebucht 2:4 nach Besitzwechsel im Testaufbau)? | Arena, Wertung | offen | `docs/design/hockey-kuerzer-01-12.md` Abschnitt 9 |
 | Hatz: Zielbogen im echten Spiel prüfen | Arena, Spurt | offen | `docs/design/spieldauer-alle-formate-30-11.md` |
 | Basketball und die Bühnen-Durchgänge im echten Spiel ansehen | Arena, Abnahme | offen | `docs/design/basketball-dreier-bau-29-11.md`, `docs/design/buehne-mehr-inhalt-29-11.md` |
@@ -111,7 +111,7 @@ Realistisch für Samstag: Stufe 1 (Punkte 1–6 sicher, Engine-Aufteilung und Me
 | PP-Referenzen nach der ersten vollen Saison aus echten Spielständen neu ziehen (Climbing-Route, Takeshi weit, Spielzeit, Dauer, TDM-Serie) | Wertung | offen, nach Saisonende | Bau-Dokumente 30.11./01.12. |
 | Porträt „Lakshmi Ekelemann“ fehlt (404) | Bilder | offen | Liste 29.11. |
 | Takeshi Pp ~22 (Optimum < 15 nur mit neuem Rezept: `fallenKoennen`, Technik-Anteil) | Arena, Matrix-Treue | offen | `docs/design/takeshi-langer-kurs-30-11.md` |
-| TDM: extreme Kantersiege bleiben auch mit 5 Gefechten kurz (~80 s Uhr) | Arena, Spieldauer | offen | `docs/design/dauer-tdm-minidm-01-12.md` |
+| TDM: extreme Kantersiege bleiben auch mit 5 Gefechten kurz (~80 s Uhr) | Arena, Spieldauer | erledigt 06.12. (Deckel 5 -> 7 Gefechte, Kantersiege 188 bis 218 s; Abschnitt 4a) | `docs/design/dauer-tdm-minidm-01-12.md` |
 
 ### PixelLab (wartet auf Chris: Account wieder aktivieren)
 

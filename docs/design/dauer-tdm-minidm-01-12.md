@@ -112,6 +112,16 @@ Pp-Abweichung (Budget-Methode, `--nur-pp --pp=48`, zwei Saatströme):
 
 Alle unter dem Optimum 15 (Pflichtschranke 25).
 
+## 4a. Kantersieg-Dauer (06.12.)
+
+**Messung** (`scripts/miss-dauer-tdm-liga.ts`, 32 Teams der Spielstand-Kopie, 256 Paarungen x 2, Dauer = 1,5 x (3 Sim-s Anmarsch je Gefecht + 1,7 je Takt) + 3 s je Tafel): Die 80 s aus dem Backlog waren der Stand vor der Serie. Mit Deckel 5 Gefechte lagen 8 bis 10 % der Serien unter 180 s (k=6: 41 von 512, k=2: 50, k=4: 53), das Minimum bei 134 bis 142 s. Kantersiege (5 Gefechte, 5:0) sind 13 bis 16 % der Serien, davon endeten 35 bis 42 % unter 180 s (Takte im Mittel nur 60, weil der Deckel die Schwelle `minTakte` 60 abschnitt).
+
+**Änderung:** Deckel `maxGefechte` 5 -> 7 (`TDM_SERIE`, `arena-engine/82-pod-tdm-gefecht.js`). Die Schwelle (mindestens 3 Gefechte, danach weiter, solange unter 60 Takten oder Gleichstand) gilt jetzt auch im Kantersieg; der Unterlegene bekommt nichts geschenkt (Kantersieg bleibt 6:0 bzw. 7:0, Seitenstand = gewonnene Gefechte, kein Füllspiel, jedes Gefecht ist ein echtes Gefecht bis zum Ausscheiden). 7 ist ungerade, ein Gleichstand ist am Deckel ausgeschlossen. Jede Serie, die vorher bei höchstens 5 Gefechten und mindestens 60 Takten endete, bleibt bit-gleich.
+
+**Ergebnis** (k=6): Kantersiege (5 bis 7 Gefechte) liegen bei **188 bis 218 s im Mittel 209 bis 218**, keiner unter 188 s; Serien unter 180 s insgesamt 8 % -> **4 %** (k=6: 41 -> 18, k=2: 50 -> 15), unter 150 s: 0; Band 180 bis 300: 83 % -> **87 %** (k=6), 79 % -> 86 % (k=2). Gefechte je Serie k=6: 3 = 61 %, 4 = 27 %, 5 = 8 %, 6 = 4 %, 7 = 1 %. Der Rest unter 180 s (min 173 s) sind knappe 3:0-Serien mit wenig Takten.
+
+**Abnahme:** Die Kader-Familie der Abnahme trifft den Fall (Kantersieg bei Deckel 5) nicht, rho und Pp bleiben deshalb gleich wie in Abschnitt 4: rho je Spiel k=2..6 Strom 0 / 10 Mio.: 0,907/0,912, 0,910/0,894, 0,907/0,891, 0,896/0,876, 0,901/0,896; Pp-Abweichung k=2 13,9/13,5, k=3 14,3/15,2, k=6 12,5/12,6. `werte-dauer-tdm-anker.ts`: ANKER STIMMEN (E1/C2-Anker brauchen keine Nachziehung). **Fingerabdruck:** GESAMT `d5b9466877ec` unverändert, `TDM-GEFECHT` `c717bd8d50f2` unverändert (die Saaten 1/7/42 haben keinen Kantersieg mit Deckel); neue Schutzsumme `TDM-SERIE-MAX5` (7 Zeilen, außerhalb GESAMT, `995079d63b40`) rechnet mit Messhebel `window.__arena.tdmSerieMax(5)` den Stand davor, damit der Rückweg geschützt bleibt, sobald ein Fall den Deckel berührt. Kein neuer Stempel: die Änderung wirkt unter `dauerRegel neu2`; Rückweg `OLY_DAUER_REGEL=neu` (ein Gefecht).
+
 ## 5. Fingerabdruck
 
 `node scripts/pruefe-wertung-fingerabdruck.mjs --node`:
