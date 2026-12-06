@@ -3,7 +3,7 @@
 Chris, 30.11./01.12.: Ein Match dauert beim vollen Kader (6) **3 bis 5 Minuten, Ziel etwa 4**; mit weniger Spielern ist es entsprechend kürzer und wird nicht gestreckt; das Tempo bleibt natürlich und überall
 gleich, keine Zeitlupe. Ausgangslage: `docs/design/spieldauer-alle-formate-30-11.md` (Messbefund), Muster: `docs/design/dauer-nach-kadergroesse-30-11.md` (`dauerRegel`).
 
-**Stand:** TDM ist gebaut und abgenommen (Abschnitte 1 bis 7). **Mini-DM ist offen** (Abschnitt 8, mit Vorschlag und Größenordnung).
+**Stand:** TDM ist gebaut und abgenommen (Abschnitte 1 bis 7). **Mini-DM ist seit 06.12. gebaut und abgenommen: `docs/design/dauer-minidm-01-12.md`** (Abschnitt 8 unten ist der ursprüngliche Befund und Vorschlag).
 
 ## 1. Was gebaut ist (TDM)
 
