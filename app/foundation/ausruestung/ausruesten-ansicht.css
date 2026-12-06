@@ -190,3 +190,4 @@
 .rr.ausr2-einsatz .ausr2-rz.ausr2-sum span{white-space:normal}
 .rr.ausr2-einsatz .ausr2-rz.ausr2-kopf{display:block}
 .rr.ausr2-einsatz{flex:none;display:block;font-size:calc(1.4 * var(--u))}
+.rr.ausr2-einsatz .ausr2-rz span{white-space:normal;text-overflow:clip}
