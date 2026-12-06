@@ -69,7 +69,7 @@ describe("Messcache-Schluessel", () => {
     expect(schluessel("tennis")).toBe(vorher);
     // ... die Disziplin, der das Modul gehoert (oder ihr Chassis), sieht die Aenderung aber
     const eigner = fremd.disziplinen?.[0] ?? "";
-    const ids = (Object.values(manifest.chassis) as string[][]).flat();
+    const ids = (Object.values(manifest.chassis ?? {}) as string[][]).flat();
     if (ids.includes(eigner)) expect(schluessel(eigner)).not.toBe(schluessel(eigner, { n: 8 }, { wurzel: ECHT }));
   }, 60_000);
 
