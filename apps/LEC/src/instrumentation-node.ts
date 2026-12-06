@@ -13,6 +13,7 @@ import { dailyRunDue } from "./lib/dailyRun";
 import { runMorningReport } from "./lib/report/run";
 import { runAdsSyncIfDue } from "./lib/ebay/adsSync";
 import { applyEndedFromStoredReport } from "./lib/traffic/endedApply";
+import { rankingJobs } from "./lib/ranking/widget";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -50,4 +51,8 @@ if (process.env.NODE_ENV === "production") {
   setInterval(() => void runMorningReport(prisma).catch(() => undefined), 5 * 60_000);
   // Anzeigenzahlen über die eBay-Schnittstelle (P8b): stündlich prüfen, ob der Abruf (alle 14 Tage, nur wenn verbunden) fällig ist.
   setInterval(() => void runAdsSyncIfDue(prisma).catch(() => undefined), HOUR_MS);
+  // Game Ranking (Chris 06.12.2026): Key-Deals der Wishlist alle 12 Stunden, Release-Check samt Handy-Meldung alle 2 Stunden (08 bis 23 Uhr).
+  // Der Takt prüft nur, ob etwas fällig ist; rankingJobs entscheidet selbst.
+  setTimeout(() => void rankingJobs(prisma).catch(() => undefined), 3 * 60_000);
+  setInterval(() => void rankingJobs(prisma).catch(() => undefined), 30 * 60_000);
 }
