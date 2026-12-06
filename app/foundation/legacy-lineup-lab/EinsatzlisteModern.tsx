@@ -273,6 +273,7 @@ export default function EinsatzlisteModern(props: Props) {
   const [seite, setSeite] = useState<Seite>("d1");
   const [kontextTab, setKontextTab] = useState<"rolle" | "gegner" | "pruefung" | "formmoral" | "karten">("rolle");
   const [blatt, setBlatt] = useState<null | "kader" | "kontext">(null);
+  const [waffenOffen, setWaffenOffen] = useState<Seite | null>(null);
   const [steuerungOffen, setSteuerungOffen] = useState(false);
   const [sortKey, setSortKey] = useState<"platz" | "disz" | "last" | "name" | "res" | "lasthier" | "form" | "moral" | "karte">("platz");
   /** Zweiter Klick auf dieselbe Spalte dreht die Richtung (Designregel: alle Tabellen sortierbar). */
@@ -998,6 +999,34 @@ export default function EinsatzlisteModern(props: Props) {
       if (!ergebnis.rest) break;
       ergebnis = versuch(fig, z);
     }
+    // Letzter Ausweg (06.12., Breaking bei 1920x1080: Folter-Kette aus sechs Karten in 260 px Höhe): bleiben auch die kleinsten Karten
+    // überlappt, liegen sie als Raster (Lesereihenfolge der Plätze), die größte Kartenform, die ins Feld passt; die Beschriftung am
+    // unteren Rand bleibt frei.
+    let raster: { pos: Array<{ x: number; y: number }>; z: number } | null = null;
+    if (ergebnis.rest) {
+      const hinwH = (box.querySelector<HTMLElement>(".elm-hinw")?.offsetHeight ?? 0) + 6;
+      const Wn = links ? W * 0.5 : W;
+      const n = karten.length;
+      const lueck = 6;
+      suche: for (const z of [1, 0.92, 0.84, 0.76, 0.7, 0.64, 0.58]) {
+        const cw = w * z;
+        const ch = h * z;
+        for (let zl = 1; zl <= n; zl += 1) {
+          const sp = Math.ceil(n / zl);
+          if (sp * cw + (sp - 1) * lueck > Wn - 8 || zl * ch + (zl - 1) * lueck > H - hinwH - 8) continue;
+          const dx = sp > 1 ? (Wn - 8 - cw) / (sp - 1) : 0;
+          const dy = zl > 1 ? Math.min(ch + lueck + 14, (H - hinwH - 8 - ch) / (zl - 1)) : 0;
+          const x0 = sp > 1 ? 4 + cw / 2 : Wn / 2;
+          const yRest = H - hinwH - 8 - (zl - 1) * dy - ch;
+          const y0 = 4 + ch / 2 + Math.max(0, yRest / 2);
+          raster = { z, pos: karten.map((_, i) => ({ x: x0 + (i % sp) * Math.min(dx, cw * 1.7), y: y0 + Math.floor(i / sp) * dy })) };
+          break suche;
+        }
+      }
+    }
+    if (raster) {
+      ergebnis = { pos: raster.pos, rest: false, mitFigur: false, z: raster.z };
+    }
     box.dataset.eng = ergebnis.mitFigur ? "0" : "1";
     box.dataset.z = String(ergebnis.z);
     karten.forEach((k, i) => {
@@ -1018,6 +1047,15 @@ export default function EinsatzlisteModern(props: Props) {
   useEffect(() => {
     entzerre();
   });
+  // Waffen-Blatt (Breaking): Escape oder Klick daneben schliesst es.
+  useEffect(() => {
+    if (!waffenOffen) return undefined;
+    const taste = (e: KeyboardEvent) => { if (e.key === "Escape") setWaffenOffen(null); };
+    const klick = (e: PointerEvent) => { if (!(e.target as HTMLElement | null)?.closest?.(".elm-waffen")) setWaffenOffen(null); };
+    document.addEventListener("keydown", taste);
+    document.addEventListener("pointerdown", klick);
+    return () => { document.removeEventListener("keydown", taste); document.removeEventListener("pointerdown", klick); };
+  }, [waffenOffen]);
   useEffect(() => {
     const box = feldBoxRef.current;
     if (!box || typeof ResizeObserver === "undefined") return undefined;
@@ -2102,38 +2140,67 @@ export default function EinsatzlisteModern(props: Props) {
                 );
               })()
             ) : null}
-            {breakingWaffen && dSeite?.disciplineId === BREAKING_DISCIPLINE_ID && breakingWaffen.aktiv ? (
-              <div className="elm-waffen" data-testid={`elm-waffen-${seite}`}>
-                <span className="bc-gk">Waffen je Gang</span>
-                <small>
-                  Jeder Spieler nutzt in jedem Gang genau eine Waffe und darf sie von Gang zu Gang wechseln. Nur Slot 1 beginnt im Ring; wer danach
-                  eingewechselt wird, entscheidet die Wechsel-KI (Umlauf-Regel, Standzeit, Schutz). „KI“ wählt die Waffe, die beim aktuellen Gegner am schwächsten gedeckt ist.
-                </small>
-                {breakingWaffen.spieler(seite).map((sp) => {
-                  const folge = breakingWaffen.folge(seite, sp.activePlayerId);
-                  return (
-                    <div className="elm-waffen-zeile" key={sp.activePlayerId}>
-                      <span className="elm-waffen-name"><b>{sp.slotNr}</b> {sp.name}</span>
-                      {[0, 1, 2].map((gang) => (
-                        <select
-                          key={gang}
-                          aria-label={`${sp.name}, Gang ${gang + 1}`}
-                          data-testid={`elm-waffe-${seite}-${sp.slotNr}-${gang + 1}`}
-                          disabled={!kannBedienen}
-                          value={folge[gang] ?? ""}
-                          onChange={(e) => breakingWaffen.setze(seite, sp.activePlayerId, gang, e.target.value || null)}
-                        >
-                          <option value="">KI</option>
-                          {BREAKING_WAFFEN.map((w) => (
-                            <option key={w.id} value={w.id} title={w.profil}>{w.name}</option>
-                          ))}
-                        </select>
-                      ))}
+            {breakingWaffen && dSeite?.disciplineId === BREAKING_DISCIPLINE_ID && breakingWaffen.aktiv ? (() => {
+              // Waffenplan (22.11.), Darstellung seit 06.12.: sechs Zeilen mit Erklärtext sprengten den Einsatz-Block (bei 1920x1080 blieb dem
+              // Feld nichts). In der Zeile steht nur die Zusammenfassung, der Plan selbst klappt als Blatt über dem Feld auf. Die Daten
+              // (`waffen` im Aufstellungseintrag) bleiben unberührt: gezeigt = gebucht.
+              const waffenSpieler = breakingWaffen.spieler(seite);
+              const gesetzt = waffenSpieler.reduce((n, sp) => n + [0, 1, 2].filter((g) => Boolean(breakingWaffen.folge(seite, sp.activePlayerId)[g])).length, 0);
+              const gesamt = waffenSpieler.length * 3;
+              const offen = waffenOffen === seite;
+              const hinweis = "Jeder Spieler nutzt in jedem Gang genau eine Waffe und darf sie von Gang zu Gang wechseln. Nur Slot 1 beginnt im Ring; wer danach eingewechselt wird, entscheidet die Wechsel-KI (Umlauf-Regel, Standzeit, Schutz). „KI“ wählt die Waffe, die beim aktuellen Gegner am schwächsten gedeckt ist.";
+              return (
+                <div className={`elm-waffen${offen ? " is-offen" : ""}`} data-testid={`elm-waffen-${seite}`}>
+                  <span className="bc-gk">Waffen je Gang</span>
+                  <button
+                    type="button"
+                    className="elm-waffen__knopf"
+                    aria-expanded={offen}
+                    data-testid={`elm-waffen-knopf-${seite}`}
+                    data-bc-tip={offen ? undefined : hinweis}
+                    onClick={() => setWaffenOffen(offen ? null : seite)}
+                  >
+                    <b>{gesetzt} von {gesamt}</b> gewählt, Rest KI <i aria-hidden="true">{offen ? "▾" : "▴"}</i>
+                  </button>
+                  {offen ? (
+                    <div className="elm-waffen__blatt" role="group" aria-label="Waffen je Gang">
+                      <div className="elm-waffen__kopf">
+                        <span className="bc-gk">Waffen je Gang</span>
+                        <button type="button" className="elm-waffen__zu" onClick={() => setWaffenOffen(null)}>Fertig</button>
+                      </div>
+                      <small>{hinweis}</small>
+                      <div className="elm-waffen__raster">
+                        {waffenSpieler.map((sp) => {
+                          const folge = breakingWaffen.folge(seite, sp.activePlayerId);
+                          return (
+                            <div className="elm-waffen-zeile" key={sp.activePlayerId}>
+                              <span className="elm-waffen-name"><b>{sp.slotNr}</b> {sp.name}</span>
+                              {[0, 1, 2].map((gang) => (
+                                <label key={gang} className="elm-waffen-gang">
+                                  <i>{gang + 1}</i>
+                                  <select
+                                    aria-label={`${sp.name}, Gang ${gang + 1}`}
+                                    data-testid={`elm-waffe-${seite}-${sp.slotNr}-${gang + 1}`}
+                                    disabled={!kannBedienen}
+                                    value={folge[gang] ?? ""}
+                                    onChange={(e) => breakingWaffen.setze(seite, sp.activePlayerId, gang, e.target.value || null)}
+                                  >
+                                    <option value="">KI</option>
+                                    {BREAKING_WAFFEN.map((w) => (
+                                      <option key={w.id} value={w.id} title={w.profil}>{w.name}</option>
+                                    ))}
+                                  </select>
+                                </label>
+                              ))}
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
-                  );
-                })}
-              </div>
-            ) : null}
+                  ) : null}
+                </div>
+              );
+            })() : null}
           </div>
           {formSteuerung && kartenWirkungJeSeite[seite] ? (
             <EinsatzlisteKartenHand
