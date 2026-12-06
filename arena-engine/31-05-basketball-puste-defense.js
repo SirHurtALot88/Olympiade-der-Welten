@@ -241,3 +241,75 @@
     BB_DEF=new WeakMap(); BB_EVT=new WeakMap();
     BB_TEAM={konterPkt:[0,0], nachToPkt:[0,0], toArt:[{},{}], letzterTo:[-99,-99], konter:[0,0]};
   }
+
+  // PHASE 2 SCHRITT 2 (06.12., Feldspiel): der Basketball-Zweig aus feldspielWert() (33-01), Aufruf dort als
+  // `if((dId||feldspielDisc)==="basketball")return feldspielWertBasketball(u);`. Rumpf unveraendert, kein rr().
+  function feldspielWertBasketball(u){
+    // FELDKORB-PUNKTE HALB ALS xP GEBUCHT (K3-Analog zu Hockeys `punkte*1.5+xg*1.5`
+    // oben, docs/design/basketball-k3.md): Basketball hat exakt dasselbe Vor-K3-Muster
+    // wie Hockey — Saisonzahl hoch (0,923), Einzelspiel niedrig (0,757), also eine
+    // Mechanik, die das Richtige belohnt, aber zu laut. Der Motor kennt die
+    // Trefferwahrscheinlichkeit jedes Feldkorbversuchs bereits (`technik` in wirf(),
+    // s. dortiger Kommentar) — sie wurde bisher nach dem Wurf verworfen.
+    //
+    // NUR Feldkoerbe, NICHT Freiwuerfe: `u.punkte` mischt beide (verbucheFreiwurf
+    // schreibt in dasselbe Feld). `fgPunkte` zieht die tatsaechlichen Freiwurftreffer
+    // wieder heraus, `ftPunkte` bleibt unveraendert binaer gebucht — genau wie Hockey-K3
+    // nur Torschuesse anfasste und keine andere Interaktion (s. dortiger Bericht).
+    // `punkte*0,5+xp*0,5` haelt den Erwartungswert eines Feldkorbversuchs gleich (ein
+    // Wurf mit technik 0,5 auf einen Dreier, der reingeht, zaehlt 1,5+0,75=2,25 statt
+    // vorher 3 — der Unterschied ist die gesenkte Streuung, keine Restwertung nach
+    // unten), Freiwuerfe zaehlen unveraendert 1:1.
+    const ftPunkte=u.freiwurfTreffer||0, fgPunkte=u.punkte-ftPunkte;
+    // B1 -- GRAVITY-ASSIST STUFE 1 (docs/design/fable-ideen-feldspiel-30-09.md Abschnitt
+    // 3, scripts/messe-arena-einfluss.mjs basketball): kleines, additives Gewicht fuer
+    // einen Kanal, der nicht ueber das eigene Wurfvolumen laeuft (s. GRAVITY_ASSIST_GEWICHT
+    // oben bei den Konstanten).
+    const basis=fgPunkte*0.5+(u.xp||0)*0.5+ftPunkte
+          +u.assists*1.0+u.rebounds*1.2+(u.steals+u.bloecke)*1.5-u.verluste*0.8
+          +(u.gravityAssist||0)*GRAVITY_ASSIST_GEWICHT;
+    // BASKETBALL-REGEL "DEFENSE" (B2, 28.11.): erwartete verhinderte Punkte, gezogene Offensivfouls, abgefaelschte Paesse.
+    // Ohne die Regel (bbR null) steht hier zeichengleich die alte Formel.
+    if(!bbR)return basis;
+    const d=BB_DEF.get(u);
+    if(!d)return basis;
+    // Steals, Blocks und Ballverluste zum Anteil `xAnteil` als Erwartungswert gebucht (dieselbe Bauform wie die Koerbe:
+    // gleicher Erwartungswert, weniger Muenzwurf): jeder Steal-Versuch, jede Block-Chance, jedes Ballverlust-Risiko zaehlt leise mit.
+    const a=bbR.xAnteil;
+    return basis-a*((u.steals+u.bloecke)*1.5-u.verluste*0.8)+a*((d.xsteal+d.xblock)*1.5-d.xto*0.8)
+      +d.xstop*bbR.xStop+d.offFoulGez*bbR.offFoulWert+d.abgefaelscht*bbR.abgefaelscht;
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12., Feldspiel): der `if(bbR)`-Zweig aus entscheideBallaktion() (34-01, wer wie stark stoert), Aufruf dort als
+  // `if(bbR){ bbKtx=bbKontestAufteilen(...); bedraengnisMake=bbKtx.make; }`. Rumpf unveraendert bis auf die beiden
+  // Ausgaenge: `bedraengnisMake=` ist hier eine lokale Konstante, `bbKtx={...}` ist das `return`. Kein rr().
+  function bbKontestAufteilen(u,decker,tier,zumKorb,querL,naheVerteidiger,gedoppelt,bedraengnisGate,kontestFaktor,doppelMalus){
+    const tierK=tier||klassifiziereWurfdistanz(zumKorb,true,querL);
+    const rD=bbRolle(decker);
+    let kMul=1;
+    if(decker){
+      if(rD&&rD.eng&&tierK==="fern")kMul*=bbR.perimeterFern;
+      if(rD&&rD.sparen)kMul*=bbR.clutchKontest;
+      if(bbMuede(decker))kMul*=bbR.kontestMul;
+    }
+    const teilDecker=bedraengnisGate*kontestFaktor*kMul;
+    let helfer=null, teilHelfer=0;
+    if(gedoppelt){
+      for(const v of naheVerteidiger)if(v!==decker&&(!helfer||bbAbwehrHilfe(v)>bbAbwehrHilfe(helfer)))helfer=v;
+      const hf=helfer?Math.max(0.7,Math.min(1.35,1+(bbAbwehrHilfe(helfer)-ABWEHR_MITTEL)*bbR.helferK))*(bbMuede(helfer)?bbR.kontestMul:1):1;
+      teilHelfer=doppelMalus*hf;
+    }
+    let ring=null, teilRing=0;
+    if(tierK==="dunk"||tierK==="nah"){
+      for(const v of FSTEAM[1-u.side]){
+        const rv=bbRolle(v);
+        if(!rv||!(rv.ring||(rv.hilfe&&bbR.hilfeRing))||v===decker||v===helfer)continue;
+        if(dist(u,v)<bbR.ringRadius){ ring=v; break; }
+      }
+      if(ring)teilRing=bbR.ringMalus*Math.max(0.6,Math.min(1.4,1+(ring.ABWEHR-ABWEHR_MITTEL)*0.008))*(bbMuede(ring)?bbR.kontestMul:1);
+    }
+    const bedraengnisMake=teilDecker+teilHelfer+teilRing;
+    const kontestMittel=decker?Math.max(KONTEST_MIN,Math.min(KONTEST_MAX,0.7+(KONTEST_PIVOT+ABWEHR_MITTEL-schussSkillFuer(u,tierK))*KONTEST_K)):1;
+    const makeMittel=bedraengnisGate*kontestMittel+(gedoppelt?doppelMalus:0)+(ring?bbR.ringMalus:0);
+    return {decker:teilDecker>0?decker:null,teilDecker,helfer,teilHelfer,ring,teilRing,make:bedraengnisMake,makeMittel};
+  }

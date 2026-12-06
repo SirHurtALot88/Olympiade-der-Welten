@@ -13750,6 +13750,78 @@
     BB_DEF=new WeakMap(); BB_EVT=new WeakMap();
     BB_TEAM={konterPkt:[0,0], nachToPkt:[0,0], toArt:[{},{}], letzterTo:[-99,-99], konter:[0,0]};
   }
+
+  // PHASE 2 SCHRITT 2 (06.12., Feldspiel): der Basketball-Zweig aus feldspielWert() (33-01), Aufruf dort als
+  // `if((dId||feldspielDisc)==="basketball")return feldspielWertBasketball(u);`. Rumpf unveraendert, kein rr().
+  function feldspielWertBasketball(u){
+    // FELDKORB-PUNKTE HALB ALS xP GEBUCHT (K3-Analog zu Hockeys `punkte*1.5+xg*1.5`
+    // oben, docs/design/basketball-k3.md): Basketball hat exakt dasselbe Vor-K3-Muster
+    // wie Hockey — Saisonzahl hoch (0,923), Einzelspiel niedrig (0,757), also eine
+    // Mechanik, die das Richtige belohnt, aber zu laut. Der Motor kennt die
+    // Trefferwahrscheinlichkeit jedes Feldkorbversuchs bereits (`technik` in wirf(),
+    // s. dortiger Kommentar) — sie wurde bisher nach dem Wurf verworfen.
+    //
+    // NUR Feldkoerbe, NICHT Freiwuerfe: `u.punkte` mischt beide (verbucheFreiwurf
+    // schreibt in dasselbe Feld). `fgPunkte` zieht die tatsaechlichen Freiwurftreffer
+    // wieder heraus, `ftPunkte` bleibt unveraendert binaer gebucht — genau wie Hockey-K3
+    // nur Torschuesse anfasste und keine andere Interaktion (s. dortiger Bericht).
+    // `punkte*0,5+xp*0,5` haelt den Erwartungswert eines Feldkorbversuchs gleich (ein
+    // Wurf mit technik 0,5 auf einen Dreier, der reingeht, zaehlt 1,5+0,75=2,25 statt
+    // vorher 3 — der Unterschied ist die gesenkte Streuung, keine Restwertung nach
+    // unten), Freiwuerfe zaehlen unveraendert 1:1.
+    const ftPunkte=u.freiwurfTreffer||0, fgPunkte=u.punkte-ftPunkte;
+    // B1 -- GRAVITY-ASSIST STUFE 1 (docs/design/fable-ideen-feldspiel-30-09.md Abschnitt
+    // 3, scripts/messe-arena-einfluss.mjs basketball): kleines, additives Gewicht fuer
+    // einen Kanal, der nicht ueber das eigene Wurfvolumen laeuft (s. GRAVITY_ASSIST_GEWICHT
+    // oben bei den Konstanten).
+    const basis=fgPunkte*0.5+(u.xp||0)*0.5+ftPunkte
+          +u.assists*1.0+u.rebounds*1.2+(u.steals+u.bloecke)*1.5-u.verluste*0.8
+          +(u.gravityAssist||0)*GRAVITY_ASSIST_GEWICHT;
+    // BASKETBALL-REGEL "DEFENSE" (B2, 28.11.): erwartete verhinderte Punkte, gezogene Offensivfouls, abgefaelschte Paesse.
+    // Ohne die Regel (bbR null) steht hier zeichengleich die alte Formel.
+    if(!bbR)return basis;
+    const d=BB_DEF.get(u);
+    if(!d)return basis;
+    // Steals, Blocks und Ballverluste zum Anteil `xAnteil` als Erwartungswert gebucht (dieselbe Bauform wie die Koerbe:
+    // gleicher Erwartungswert, weniger Muenzwurf): jeder Steal-Versuch, jede Block-Chance, jedes Ballverlust-Risiko zaehlt leise mit.
+    const a=bbR.xAnteil;
+    return basis-a*((u.steals+u.bloecke)*1.5-u.verluste*0.8)+a*((d.xsteal+d.xblock)*1.5-d.xto*0.8)
+      +d.xstop*bbR.xStop+d.offFoulGez*bbR.offFoulWert+d.abgefaelscht*bbR.abgefaelscht;
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12., Feldspiel): der `if(bbR)`-Zweig aus entscheideBallaktion() (34-01, wer wie stark stoert), Aufruf dort als
+  // `if(bbR){ bbKtx=bbKontestAufteilen(...); bedraengnisMake=bbKtx.make; }`. Rumpf unveraendert bis auf die beiden
+  // Ausgaenge: `bedraengnisMake=` ist hier eine lokale Konstante, `bbKtx={...}` ist das `return`. Kein rr().
+  function bbKontestAufteilen(u,decker,tier,zumKorb,querL,naheVerteidiger,gedoppelt,bedraengnisGate,kontestFaktor,doppelMalus){
+    const tierK=tier||klassifiziereWurfdistanz(zumKorb,true,querL);
+    const rD=bbRolle(decker);
+    let kMul=1;
+    if(decker){
+      if(rD&&rD.eng&&tierK==="fern")kMul*=bbR.perimeterFern;
+      if(rD&&rD.sparen)kMul*=bbR.clutchKontest;
+      if(bbMuede(decker))kMul*=bbR.kontestMul;
+    }
+    const teilDecker=bedraengnisGate*kontestFaktor*kMul;
+    let helfer=null, teilHelfer=0;
+    if(gedoppelt){
+      for(const v of naheVerteidiger)if(v!==decker&&(!helfer||bbAbwehrHilfe(v)>bbAbwehrHilfe(helfer)))helfer=v;
+      const hf=helfer?Math.max(0.7,Math.min(1.35,1+(bbAbwehrHilfe(helfer)-ABWEHR_MITTEL)*bbR.helferK))*(bbMuede(helfer)?bbR.kontestMul:1):1;
+      teilHelfer=doppelMalus*hf;
+    }
+    let ring=null, teilRing=0;
+    if(tierK==="dunk"||tierK==="nah"){
+      for(const v of FSTEAM[1-u.side]){
+        const rv=bbRolle(v);
+        if(!rv||!(rv.ring||(rv.hilfe&&bbR.hilfeRing))||v===decker||v===helfer)continue;
+        if(dist(u,v)<bbR.ringRadius){ ring=v; break; }
+      }
+      if(ring)teilRing=bbR.ringMalus*Math.max(0.6,Math.min(1.4,1+(ring.ABWEHR-ABWEHR_MITTEL)*0.008))*(bbMuede(ring)?bbR.kontestMul:1);
+    }
+    const bedraengnisMake=teilDecker+teilHelfer+teilRing;
+    const kontestMittel=decker?Math.max(KONTEST_MIN,Math.min(KONTEST_MAX,0.7+(KONTEST_PIVOT+ABWEHR_MITTEL-schussSkillFuer(u,tierK))*KONTEST_K)):1;
+    const makeMittel=bedraengnisGate*kontestMittel+(gedoppelt?doppelMalus:0)+(ring?bbR.ringMalus:0);
+    return {decker:teilDecker>0?decker:null,teilDecker,helfer,teilHelfer,ring,teilRing,make:bedraengnisMake,makeMittel};
+  }
   // TORWART-REGEL (22.11., docs/design/hockey-torwart-22-11.md): zwei Aenderungen an dem, was ein Torwart halten
   // kann, beide nur ueber Attribute, die die Matrix schon gewichtet.
   //   gueteEig   Nebenweg ueber die Eignung. PARADE (awareness/will/determination/health/dexterity) hat auf der
@@ -15976,41 +16048,8 @@
       // ist die Unterzahl auf dem Eis, nicht der Abzug im Boxscore.
       -u.strafminuten*0.2;
     }
-    if((dId||feldspielDisc)==="basketball"){
-      // FELDKORB-PUNKTE HALB ALS xP GEBUCHT (K3-Analog zu Hockeys `punkte*1.5+xg*1.5`
-      // oben, docs/design/basketball-k3.md): Basketball hat exakt dasselbe Vor-K3-Muster
-      // wie Hockey — Saisonzahl hoch (0,923), Einzelspiel niedrig (0,757), also eine
-      // Mechanik, die das Richtige belohnt, aber zu laut. Der Motor kennt die
-      // Trefferwahrscheinlichkeit jedes Feldkorbversuchs bereits (`technik` in wirf(),
-      // s. dortiger Kommentar) — sie wurde bisher nach dem Wurf verworfen.
-      //
-      // NUR Feldkoerbe, NICHT Freiwuerfe: `u.punkte` mischt beide (verbucheFreiwurf
-      // schreibt in dasselbe Feld). `fgPunkte` zieht die tatsaechlichen Freiwurftreffer
-      // wieder heraus, `ftPunkte` bleibt unveraendert binaer gebucht — genau wie Hockey-K3
-      // nur Torschuesse anfasste und keine andere Interaktion (s. dortiger Bericht).
-      // `punkte*0,5+xp*0,5` haelt den Erwartungswert eines Feldkorbversuchs gleich (ein
-      // Wurf mit technik 0,5 auf einen Dreier, der reingeht, zaehlt 1,5+0,75=2,25 statt
-      // vorher 3 — der Unterschied ist die gesenkte Streuung, keine Restwertung nach
-      // unten), Freiwuerfe zaehlen unveraendert 1:1.
-      const ftPunkte=u.freiwurfTreffer||0, fgPunkte=u.punkte-ftPunkte;
-      // B1 -- GRAVITY-ASSIST STUFE 1 (docs/design/fable-ideen-feldspiel-30-09.md Abschnitt
-      // 3, scripts/messe-arena-einfluss.mjs basketball): kleines, additives Gewicht fuer
-      // einen Kanal, der nicht ueber das eigene Wurfvolumen laeuft (s. GRAVITY_ASSIST_GEWICHT
-      // oben bei den Konstanten).
-      const basis=fgPunkte*0.5+(u.xp||0)*0.5+ftPunkte
-            +u.assists*1.0+u.rebounds*1.2+(u.steals+u.bloecke)*1.5-u.verluste*0.8
-            +(u.gravityAssist||0)*GRAVITY_ASSIST_GEWICHT;
-      // BASKETBALL-REGEL "DEFENSE" (B2, 28.11.): erwartete verhinderte Punkte, gezogene Offensivfouls, abgefaelschte Paesse.
-      // Ohne die Regel (bbR null) steht hier zeichengleich die alte Formel.
-      if(!bbR)return basis;
-      const d=BB_DEF.get(u);
-      if(!d)return basis;
-      // Steals, Blocks und Ballverluste zum Anteil `xAnteil` als Erwartungswert gebucht (dieselbe Bauform wie die Koerbe:
-      // gleicher Erwartungswert, weniger Muenzwurf): jeder Steal-Versuch, jede Block-Chance, jedes Ballverlust-Risiko zaehlt leise mit.
-      const a=bbR.xAnteil;
-      return basis-a*((u.steals+u.bloecke)*1.5-u.verluste*0.8)+a*((d.xsteal+d.xblock)*1.5-d.xto*0.8)
-        +d.xstop*bbR.xStop+d.offFoulGez*bbR.offFoulWert+d.abgefaelscht*bbR.abgefaelscht;
-    }
+    // BASKETBALL: Spielerwert (Feldkoerbe halb als xP, Gravity-Assist, Defense-Regel) in feldspielWertBasketball() (31-05).
+    if((dId||feldspielDisc)==="basketball")return feldspielWertBasketball(u);
     return u.punkte+u.assists*1.0+u.rebounds*1.2+(u.steals+u.bloecke)*1.5-u.verluste*0.8;
   }
   // Die Slot-Kennungen, unter denen der Torwart im Aufstellungsbildschirm laeuft. Mehrere,
@@ -18154,36 +18193,8 @@
     // Wuerfe am Korb, auch wenn er nicht der Decker ist. `bbKtx` traegt die Anteile fuer die xStop-Gutschrift.
     // Ohne die Regel bleibt `bedraengnisMake` die Zeile darueber und `bbKtx` null.
     let bbKtx=null;
-    if(bbR){
-      const tierK=tier||klassifiziereWurfdistanz(zumKorb,true,querL);
-      const rD=bbRolle(decker);
-      let kMul=1;
-      if(decker){
-        if(rD&&rD.eng&&tierK==="fern")kMul*=bbR.perimeterFern;
-        if(rD&&rD.sparen)kMul*=bbR.clutchKontest;
-        if(bbMuede(decker))kMul*=bbR.kontestMul;
-      }
-      const teilDecker=bedraengnisGate*kontestFaktor*kMul;
-      let helfer=null, teilHelfer=0;
-      if(gedoppelt){
-        for(const v of naheVerteidiger)if(v!==decker&&(!helfer||bbAbwehrHilfe(v)>bbAbwehrHilfe(helfer)))helfer=v;
-        const hf=helfer?Math.max(0.7,Math.min(1.35,1+(bbAbwehrHilfe(helfer)-ABWEHR_MITTEL)*bbR.helferK))*(bbMuede(helfer)?bbR.kontestMul:1):1;
-        teilHelfer=doppelMalus*hf;
-      }
-      let ring=null, teilRing=0;
-      if(tierK==="dunk"||tierK==="nah"){
-        for(const v of FSTEAM[1-u.side]){
-          const rv=bbRolle(v);
-          if(!rv||!(rv.ring||(rv.hilfe&&bbR.hilfeRing))||v===decker||v===helfer)continue;
-          if(dist(u,v)<bbR.ringRadius){ ring=v; break; }
-        }
-        if(ring)teilRing=bbR.ringMalus*Math.max(0.6,Math.min(1.4,1+(ring.ABWEHR-ABWEHR_MITTEL)*0.008))*(bbMuede(ring)?bbR.kontestMul:1);
-      }
-      bedraengnisMake=teilDecker+teilHelfer+teilRing;
-      const kontestMittel=decker?Math.max(KONTEST_MIN,Math.min(KONTEST_MAX,0.7+(KONTEST_PIVOT+ABWEHR_MITTEL-schussSkillFuer(u,tierK))*KONTEST_K)):1;
-      const makeMittel=bedraengnisGate*kontestMittel+(gedoppelt?doppelMalus:0)+(ring?bbR.ringMalus:0);
-      bbKtx={decker:teilDecker>0?decker:null,teilDecker,helfer,teilHelfer,ring,teilRing,make:bedraengnisMake,makeMittel};
-    }
+    // Aufteilung in bbKontestAufteilen() (31-05); `make` ist das neue bedraengnisMake.
+    if(bbR){ bbKtx=bbKontestAufteilen(u,decker,tier,zumKorb,querL,naheVerteidiger,gedoppelt,bedraengnisGate,kontestFaktor,doppelMalus); bedraengnisMake=bbKtx.make; }
     // Der Block-/Foul-Kandidat: wie bisher der Decker, wenn er stoert; mit der Regel sonst der Ringschuetze.
     // HOCKEY-ROLLEN (28.11.): Schusslinie und Stoer-Kontext fuer die xGV-Gutschrift (rein rechnerisch, kein rr()). Ein
     // Verteidiger in der Schusslinie senkt die Torchance (`linieMalus`) und ist Block-Kandidat, wenn kein Decker nah dran ist.
@@ -21979,42 +21990,8 @@
       }
       return;
     }
-    // Zuschauer (Fables Recherche, 24.08.): Streifen ausserhalb der Seitenlinien, oben
-    // und unten. Zwei Wipp-Bilder im Blatt (je 40x66 bei x=0/40) — welches gerade zeigt,
-    // haengt an `t` (Spielzeit), damit die Menge im Takt der Zeit "atmet", ohne einen
-    // eigenen Animationszustand fuehren zu muessen.
-    if(!mitKulisse&&bkDa("zuschauer")){
-      const zFrame=Math.floor(t*2)%2, zw=40, zh=66;
-      const zReihen=[{y:60-zh*0.55},{y:H-60-zh*0.45}];
-      for(const {y} of zReihen)
-        for(let x=W*0.04;x<W*0.96;x+=zw)
-          ctx.drawImage(bkBild.zuschauer,zFrame*zw,0,zw,zh,x,y,zw,zh);
-    }
-    // Parkett-Ton statt Rasen — es ist eine Halle, kein Feld. Spielrichtung
-    // LINKS↔RECHTS: die beiden Koerbe haengen an den Schmalseiten (X), nicht an den
-    // Grund-/Deckenlinien eines hochkant gedachten Courts.
-    const parkett=bkMust("parkett");
-    if(!mitKulisse){
-    ctx.fillStyle=parkett||"rgba(120,84,46,.18)";
-    ctx.fillRect(W*0.06,60,W*0.88,H-120);
-    }
-    // FIBA-COURT (Benchmark Basketball 17.11., docs/design/benchmark-basketball-17-11.md). Alle
-    // Linien kommen aus BK_FIBA (echte Meter, 38,97 px/m laengs, 23,33 px/m quer) — vorher hingen
-    // Zone (W-basiert, 220 px tief) und Dreierbogen (H*0,24 = 112,8 px Kreis) an zwei
-    // verschiedenen Massstaeben: der Dreierbogen lag INNERHALB der Zone, war also keine
-    // erkennbare Dreierlinie (Chris: "jede map sollte eine 3er linie haben"). Jetzt: gerade
-    // Eckenlinien 0,9 m vor der Seitenlinie, Bogen 6,75 m um den Ring, Zone bis 4,225 m vor dem Ring x 4,9 m,
-    // Freiwurfkreis, No-Charge-Halbkreis, Mittelkreis — auf JEDER Kulisse, weil der Motor sie
-    // ueber Parkett und Streetcourt gleichermassen zeichnet. Die Spiellogik liest dieselben
-    // Masse (klassifiziereWurfdistanz + feldLogikDist): gezeigt = gebucht.
-    // BODEN-OVERLAY (Fable 17.11., scripts/baue-basketball-assets.py): liegt eine Kulisse
-    // darunter und ist ihr Linien-PNG (<kulisse>_linien.png) geladen, ersetzt es die
-    // Vektorlinien — mit Farbabrieb und Mittelkreis-Wappen, aber derselben Geometrie (das Skript
-    // baut mit den BK_FIBA-Massen, s. dort). Sonst die Vektorlinien als Rueckfall.
-    if(!(mitKulisse&&bkLinienOverlay()))zeichneBasketballLinien();
-    // Die Korbanlage selbst steht NICHT hier im Boden, sondern wird in zeichneFeldspiel nach y
-    // zwischen die Figuren sortiert (Tiefe), s. zeichneKorbAnlage.
-    zeichneShotClock();
+    // BASKETBALL (alles ab hier): Zuschauer, Parkett, FIBA-Linien, Shot Clock in basketballBodenZeichnen() (35-06).
+    basketballBodenZeichnen(mitKulisse);
   }
   // Linien-Overlay der aktiven Basketball-Kulisse zeichnen; false = nicht verfuegbar.
   const bkOverlayBilder={};
@@ -22534,37 +22511,8 @@
         ctx.beginPath();ctx.ellipse(bx,by-7,6.5,3.4,0,Math.PI,2*Math.PI);ctx.stroke();
         ctx.restore();
       } else {
-        // Bodenschatten fuer den getragenen/gedribbelten Ball (Fables Fund, 03.09.: kein
-        // Schatten heisst der Ball wirkt, als schwebe er frei — der Spielerschatten oben
-        // hat genau dasselbe Problem nicht, weil er fest am Boden klebt). Groesse/
-        // Deckkraft folgen dem Dribbel-Takt ueber dieselbe dip-Groesse, die auch die
-        // Hoehe treibt (fsBall.y=traeger.y+18+dip, s. BK_DRIBBEL_* oben): am Boden
-        // (naehe=1) dunkler/breiter, an der Hand (naehe=0) kaum sichtbar.
-        // HOEHE STATT BODENPUNKT (Benchmark 17.11.): ein Wurf traegt seine Hoehe `fsBall.z`
-        // (bkBogenZ) und endet auf Ringhoehe; nach dem Wurf zeigt bkNachlaufBall() den Ball im
-        // Netz bzw. beim Abprallen. Getragene/gepasste Baelle: Hoehe 26 wie bisher.
-        const nl=bkNachlaufBall();
-        const gx=nl?nl.x:bx, gy=nl?nl.y:by, gz=nl?nl.z:(fsBall.z!=null?fsBall.z:26);
-        if(traeger&&!nl){
-          const naehe=Math.max(0,Math.min(1,(fsBall.y-traeger.y-18)/BK_DRIBBEL_AMPLITUDE));
-          ctx.fillStyle="rgba(0,0,0,"+(0.12+naehe*0.28)+")";
-          ctx.beginPath();
-          ctx.ellipse(bx,traeger.y+bvy+19,6+naehe*4,2.5+naehe*1.5,0,0,6.3);
-          ctx.fill();
-        } else if(gz>27||nl){
-          // Schatten des fliegenden Balls am Boden — macht die Hoehe lesbar.
-          ctx.fillStyle="rgba(0,0,0,.18)";
-          ctx.beginPath();ctx.ellipse(gx,gy+2,5,2.2,0,0,6.3);ctx.fill();
-        }
-        const bd=BK_FIBA.ballD, cy=gy-gz;
-        if(bkDa("ball")){
-          ctx.drawImage(bkBild.ball,gx-bd/2,cy-bd/2,bd,bd);
-        } else {
-          ctx.fillStyle="#e8823a";
-          ctx.beginPath();ctx.arc(gx,cy,bd/2-1,0,6.3);ctx.fill();
-          ctx.strokeStyle="rgba(40,20,5,.6)";ctx.lineWidth=1;
-          ctx.beginPath();ctx.arc(gx,cy,bd/2-1,0,6.3);ctx.stroke();
-        }
+        // BASKETBALL: Schatten, Hoehe und Ball in zeichneBasketballBall() (35-06).
+        zeichneBasketballBall(bx,by,traeger,bvy);
       }
     }
     // Vordere Ebene der Korbanlage NACH dem Ball: der Ball faellt durch den Ring ins Netz.
@@ -23037,6 +22985,83 @@
     if(e.art==="block")return n(e.verteidiger)+" blockt "+n(e.spieler);
     if(e.art==="turnover")return n(e.spieler)+": Ballverlust";
     return n(e.spieler)+" "+e.art;
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12., Feldspiel): der letzte Zweig der Ball-Kette in zeichneFeldspiel() (35-05, Football/Hockey/sonst), Aufruf dort
+  // im else-Zweig als `zeichneBasketballBall(bx,by,traeger,bvy);`. Reine Zeichnung.
+  function zeichneBasketballBall(bx,by,traeger,bvy){
+    // Bodenschatten fuer den getragenen/gedribbelten Ball (Fables Fund, 03.09.: kein
+    // Schatten heisst der Ball wirkt, als schwebe er frei — der Spielerschatten oben
+    // hat genau dasselbe Problem nicht, weil er fest am Boden klebt). Groesse/
+    // Deckkraft folgen dem Dribbel-Takt ueber dieselbe dip-Groesse, die auch die
+    // Hoehe treibt (fsBall.y=traeger.y+18+dip, s. BK_DRIBBEL_* oben): am Boden
+    // (naehe=1) dunkler/breiter, an der Hand (naehe=0) kaum sichtbar.
+    // HOEHE STATT BODENPUNKT (Benchmark 17.11.): ein Wurf traegt seine Hoehe `fsBall.z`
+    // (bkBogenZ) und endet auf Ringhoehe; nach dem Wurf zeigt bkNachlaufBall() den Ball im
+    // Netz bzw. beim Abprallen. Getragene/gepasste Baelle: Hoehe 26 wie bisher.
+    const nl=bkNachlaufBall();
+    const gx=nl?nl.x:bx, gy=nl?nl.y:by, gz=nl?nl.z:(fsBall.z!=null?fsBall.z:26);
+    if(traeger&&!nl){
+      const naehe=Math.max(0,Math.min(1,(fsBall.y-traeger.y-18)/BK_DRIBBEL_AMPLITUDE));
+      ctx.fillStyle="rgba(0,0,0,"+(0.12+naehe*0.28)+")";
+      ctx.beginPath();
+      ctx.ellipse(bx,traeger.y+bvy+19,6+naehe*4,2.5+naehe*1.5,0,0,6.3);
+      ctx.fill();
+    } else if(gz>27||nl){
+      // Schatten des fliegenden Balls am Boden — macht die Hoehe lesbar.
+      ctx.fillStyle="rgba(0,0,0,.18)";
+      ctx.beginPath();ctx.ellipse(gx,gy+2,5,2.2,0,0,6.3);ctx.fill();
+    }
+    const bd=BK_FIBA.ballD, cy=gy-gz;
+    if(bkDa("ball")){
+      ctx.drawImage(bkBild.ball,gx-bd/2,cy-bd/2,bd,bd);
+    } else {
+      ctx.fillStyle="#e8823a";
+      ctx.beginPath();ctx.arc(gx,cy,bd/2-1,0,6.3);ctx.fill();
+      ctx.strokeStyle="rgba(40,20,5,.6)";ctx.lineWidth=1;
+      ctx.beginPath();ctx.arc(gx,cy,bd/2-1,0,6.3);ctx.stroke();
+    }
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12., Feldspiel): der Basketball-Rest von bodenFeldspiel() (35-03, nach den Returns fuer Football, Hockey und
+  // die uebrigen Felder), Aufruf dort als letzte Zeile `basketballBodenZeichnen(mitKulisse);`. Reine Zeichnung.
+  function basketballBodenZeichnen(mitKulisse){
+    // Zuschauer (Fables Recherche, 24.08.): Streifen ausserhalb der Seitenlinien, oben
+    // und unten. Zwei Wipp-Bilder im Blatt (je 40x66 bei x=0/40) — welches gerade zeigt,
+    // haengt an `t` (Spielzeit), damit die Menge im Takt der Zeit "atmet", ohne einen
+    // eigenen Animationszustand fuehren zu muessen.
+    if(!mitKulisse&&bkDa("zuschauer")){
+      const zFrame=Math.floor(t*2)%2, zw=40, zh=66;
+      const zReihen=[{y:60-zh*0.55},{y:H-60-zh*0.45}];
+      for(const {y} of zReihen)
+        for(let x=W*0.04;x<W*0.96;x+=zw)
+          ctx.drawImage(bkBild.zuschauer,zFrame*zw,0,zw,zh,x,y,zw,zh);
+    }
+    // Parkett-Ton statt Rasen — es ist eine Halle, kein Feld. Spielrichtung
+    // LINKS↔RECHTS: die beiden Koerbe haengen an den Schmalseiten (X), nicht an den
+    // Grund-/Deckenlinien eines hochkant gedachten Courts.
+    const parkett=bkMust("parkett");
+    if(!mitKulisse){
+    ctx.fillStyle=parkett||"rgba(120,84,46,.18)";
+    ctx.fillRect(W*0.06,60,W*0.88,H-120);
+    }
+    // FIBA-COURT (Benchmark Basketball 17.11., docs/design/benchmark-basketball-17-11.md). Alle
+    // Linien kommen aus BK_FIBA (echte Meter, 38,97 px/m laengs, 23,33 px/m quer) — vorher hingen
+    // Zone (W-basiert, 220 px tief) und Dreierbogen (H*0,24 = 112,8 px Kreis) an zwei
+    // verschiedenen Massstaeben: der Dreierbogen lag INNERHALB der Zone, war also keine
+    // erkennbare Dreierlinie (Chris: "jede map sollte eine 3er linie haben"). Jetzt: gerade
+    // Eckenlinien 0,9 m vor der Seitenlinie, Bogen 6,75 m um den Ring, Zone bis 4,225 m vor dem Ring x 4,9 m,
+    // Freiwurfkreis, No-Charge-Halbkreis, Mittelkreis — auf JEDER Kulisse, weil der Motor sie
+    // ueber Parkett und Streetcourt gleichermassen zeichnet. Die Spiellogik liest dieselben
+    // Masse (klassifiziereWurfdistanz + feldLogikDist): gezeigt = gebucht.
+    // BODEN-OVERLAY (Fable 17.11., scripts/baue-basketball-assets.py): liegt eine Kulisse
+    // darunter und ist ihr Linien-PNG (<kulisse>_linien.png) geladen, ersetzt es die
+    // Vektorlinien — mit Farbabrieb und Mittelkreis-Wappen, aber derselben Geometrie (das Skript
+    // baut mit den BK_FIBA-Massen, s. dort). Sonst die Vektorlinien als Rueckfall.
+    if(!(mitKulisse&&bkLinienOverlay()))zeichneBasketballLinien();
+    // Die Korbanlage selbst steht NICHT hier im Boden, sondern wird in zeichneFeldspiel nach y
+    // zwischen die Figuren sortiert (Tiefe), s. zeichneKorbAnlage.
+    zeichneShotClock();
   }
 
   // ================== DIE FOLTERBANK: ZEHN GERAETE, DIE IMMER SCHLIMMER WERDEN ==================

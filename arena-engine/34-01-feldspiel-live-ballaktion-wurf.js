@@ -760,36 +760,8 @@
     // Wuerfe am Korb, auch wenn er nicht der Decker ist. `bbKtx` traegt die Anteile fuer die xStop-Gutschrift.
     // Ohne die Regel bleibt `bedraengnisMake` die Zeile darueber und `bbKtx` null.
     let bbKtx=null;
-    if(bbR){
-      const tierK=tier||klassifiziereWurfdistanz(zumKorb,true,querL);
-      const rD=bbRolle(decker);
-      let kMul=1;
-      if(decker){
-        if(rD&&rD.eng&&tierK==="fern")kMul*=bbR.perimeterFern;
-        if(rD&&rD.sparen)kMul*=bbR.clutchKontest;
-        if(bbMuede(decker))kMul*=bbR.kontestMul;
-      }
-      const teilDecker=bedraengnisGate*kontestFaktor*kMul;
-      let helfer=null, teilHelfer=0;
-      if(gedoppelt){
-        for(const v of naheVerteidiger)if(v!==decker&&(!helfer||bbAbwehrHilfe(v)>bbAbwehrHilfe(helfer)))helfer=v;
-        const hf=helfer?Math.max(0.7,Math.min(1.35,1+(bbAbwehrHilfe(helfer)-ABWEHR_MITTEL)*bbR.helferK))*(bbMuede(helfer)?bbR.kontestMul:1):1;
-        teilHelfer=doppelMalus*hf;
-      }
-      let ring=null, teilRing=0;
-      if(tierK==="dunk"||tierK==="nah"){
-        for(const v of FSTEAM[1-u.side]){
-          const rv=bbRolle(v);
-          if(!rv||!(rv.ring||(rv.hilfe&&bbR.hilfeRing))||v===decker||v===helfer)continue;
-          if(dist(u,v)<bbR.ringRadius){ ring=v; break; }
-        }
-        if(ring)teilRing=bbR.ringMalus*Math.max(0.6,Math.min(1.4,1+(ring.ABWEHR-ABWEHR_MITTEL)*0.008))*(bbMuede(ring)?bbR.kontestMul:1);
-      }
-      bedraengnisMake=teilDecker+teilHelfer+teilRing;
-      const kontestMittel=decker?Math.max(KONTEST_MIN,Math.min(KONTEST_MAX,0.7+(KONTEST_PIVOT+ABWEHR_MITTEL-schussSkillFuer(u,tierK))*KONTEST_K)):1;
-      const makeMittel=bedraengnisGate*kontestMittel+(gedoppelt?doppelMalus:0)+(ring?bbR.ringMalus:0);
-      bbKtx={decker:teilDecker>0?decker:null,teilDecker,helfer,teilHelfer,ring,teilRing,make:bedraengnisMake,makeMittel};
-    }
+    // Aufteilung in bbKontestAufteilen() (31-05); `make` ist das neue bedraengnisMake.
+    if(bbR){ bbKtx=bbKontestAufteilen(u,decker,tier,zumKorb,querL,naheVerteidiger,gedoppelt,bedraengnisGate,kontestFaktor,doppelMalus); bedraengnisMake=bbKtx.make; }
     // Der Block-/Foul-Kandidat: wie bisher der Decker, wenn er stoert; mit der Regel sonst der Ringschuetze.
     // HOCKEY-ROLLEN (28.11.): Schusslinie und Stoer-Kontext fuer die xGV-Gutschrift (rein rechnerisch, kein rr()). Ein
     // Verteidiger in der Schusslinie senkt die Torchance (`linieMalus`) und ist Block-Kandidat, wenn kein Decker nah dran ist.

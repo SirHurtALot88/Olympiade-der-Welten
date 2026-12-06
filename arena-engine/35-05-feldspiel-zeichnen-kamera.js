@@ -504,37 +504,8 @@
         ctx.beginPath();ctx.ellipse(bx,by-7,6.5,3.4,0,Math.PI,2*Math.PI);ctx.stroke();
         ctx.restore();
       } else {
-        // Bodenschatten fuer den getragenen/gedribbelten Ball (Fables Fund, 03.09.: kein
-        // Schatten heisst der Ball wirkt, als schwebe er frei — der Spielerschatten oben
-        // hat genau dasselbe Problem nicht, weil er fest am Boden klebt). Groesse/
-        // Deckkraft folgen dem Dribbel-Takt ueber dieselbe dip-Groesse, die auch die
-        // Hoehe treibt (fsBall.y=traeger.y+18+dip, s. BK_DRIBBEL_* oben): am Boden
-        // (naehe=1) dunkler/breiter, an der Hand (naehe=0) kaum sichtbar.
-        // HOEHE STATT BODENPUNKT (Benchmark 17.11.): ein Wurf traegt seine Hoehe `fsBall.z`
-        // (bkBogenZ) und endet auf Ringhoehe; nach dem Wurf zeigt bkNachlaufBall() den Ball im
-        // Netz bzw. beim Abprallen. Getragene/gepasste Baelle: Hoehe 26 wie bisher.
-        const nl=bkNachlaufBall();
-        const gx=nl?nl.x:bx, gy=nl?nl.y:by, gz=nl?nl.z:(fsBall.z!=null?fsBall.z:26);
-        if(traeger&&!nl){
-          const naehe=Math.max(0,Math.min(1,(fsBall.y-traeger.y-18)/BK_DRIBBEL_AMPLITUDE));
-          ctx.fillStyle="rgba(0,0,0,"+(0.12+naehe*0.28)+")";
-          ctx.beginPath();
-          ctx.ellipse(bx,traeger.y+bvy+19,6+naehe*4,2.5+naehe*1.5,0,0,6.3);
-          ctx.fill();
-        } else if(gz>27||nl){
-          // Schatten des fliegenden Balls am Boden — macht die Hoehe lesbar.
-          ctx.fillStyle="rgba(0,0,0,.18)";
-          ctx.beginPath();ctx.ellipse(gx,gy+2,5,2.2,0,0,6.3);ctx.fill();
-        }
-        const bd=BK_FIBA.ballD, cy=gy-gz;
-        if(bkDa("ball")){
-          ctx.drawImage(bkBild.ball,gx-bd/2,cy-bd/2,bd,bd);
-        } else {
-          ctx.fillStyle="#e8823a";
-          ctx.beginPath();ctx.arc(gx,cy,bd/2-1,0,6.3);ctx.fill();
-          ctx.strokeStyle="rgba(40,20,5,.6)";ctx.lineWidth=1;
-          ctx.beginPath();ctx.arc(gx,cy,bd/2-1,0,6.3);ctx.stroke();
-        }
+        // BASKETBALL: Schatten, Hoehe und Ball in zeichneBasketballBall() (35-06).
+        zeichneBasketballBall(bx,by,traeger,bvy);
       }
     }
     // Vordere Ebene der Korbanlage NACH dem Ball: der Ball faellt durch den Ring ins Netz.

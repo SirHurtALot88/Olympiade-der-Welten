@@ -67,42 +67,8 @@
       }
       return;
     }
-    // Zuschauer (Fables Recherche, 24.08.): Streifen ausserhalb der Seitenlinien, oben
-    // und unten. Zwei Wipp-Bilder im Blatt (je 40x66 bei x=0/40) — welches gerade zeigt,
-    // haengt an `t` (Spielzeit), damit die Menge im Takt der Zeit "atmet", ohne einen
-    // eigenen Animationszustand fuehren zu muessen.
-    if(!mitKulisse&&bkDa("zuschauer")){
-      const zFrame=Math.floor(t*2)%2, zw=40, zh=66;
-      const zReihen=[{y:60-zh*0.55},{y:H-60-zh*0.45}];
-      for(const {y} of zReihen)
-        for(let x=W*0.04;x<W*0.96;x+=zw)
-          ctx.drawImage(bkBild.zuschauer,zFrame*zw,0,zw,zh,x,y,zw,zh);
-    }
-    // Parkett-Ton statt Rasen — es ist eine Halle, kein Feld. Spielrichtung
-    // LINKS↔RECHTS: die beiden Koerbe haengen an den Schmalseiten (X), nicht an den
-    // Grund-/Deckenlinien eines hochkant gedachten Courts.
-    const parkett=bkMust("parkett");
-    if(!mitKulisse){
-    ctx.fillStyle=parkett||"rgba(120,84,46,.18)";
-    ctx.fillRect(W*0.06,60,W*0.88,H-120);
-    }
-    // FIBA-COURT (Benchmark Basketball 17.11., docs/design/benchmark-basketball-17-11.md). Alle
-    // Linien kommen aus BK_FIBA (echte Meter, 38,97 px/m laengs, 23,33 px/m quer) — vorher hingen
-    // Zone (W-basiert, 220 px tief) und Dreierbogen (H*0,24 = 112,8 px Kreis) an zwei
-    // verschiedenen Massstaeben: der Dreierbogen lag INNERHALB der Zone, war also keine
-    // erkennbare Dreierlinie (Chris: "jede map sollte eine 3er linie haben"). Jetzt: gerade
-    // Eckenlinien 0,9 m vor der Seitenlinie, Bogen 6,75 m um den Ring, Zone bis 4,225 m vor dem Ring x 4,9 m,
-    // Freiwurfkreis, No-Charge-Halbkreis, Mittelkreis — auf JEDER Kulisse, weil der Motor sie
-    // ueber Parkett und Streetcourt gleichermassen zeichnet. Die Spiellogik liest dieselben
-    // Masse (klassifiziereWurfdistanz + feldLogikDist): gezeigt = gebucht.
-    // BODEN-OVERLAY (Fable 17.11., scripts/baue-basketball-assets.py): liegt eine Kulisse
-    // darunter und ist ihr Linien-PNG (<kulisse>_linien.png) geladen, ersetzt es die
-    // Vektorlinien — mit Farbabrieb und Mittelkreis-Wappen, aber derselben Geometrie (das Skript
-    // baut mit den BK_FIBA-Massen, s. dort). Sonst die Vektorlinien als Rueckfall.
-    if(!(mitKulisse&&bkLinienOverlay()))zeichneBasketballLinien();
-    // Die Korbanlage selbst steht NICHT hier im Boden, sondern wird in zeichneFeldspiel nach y
-    // zwischen die Figuren sortiert (Tiefe), s. zeichneKorbAnlage.
-    zeichneShotClock();
+    // BASKETBALL (alles ab hier): Zuschauer, Parkett, FIBA-Linien, Shot Clock in basketballBodenZeichnen() (35-06).
+    basketballBodenZeichnen(mitKulisse);
   }
   // Linien-Overlay der aktiven Basketball-Kulisse zeichnen; false = nicht verfuegbar.
   const bkOverlayBilder={};

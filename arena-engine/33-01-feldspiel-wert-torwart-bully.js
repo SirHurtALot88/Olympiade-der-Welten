@@ -259,41 +259,8 @@
       // ist die Unterzahl auf dem Eis, nicht der Abzug im Boxscore.
       -u.strafminuten*0.2;
     }
-    if((dId||feldspielDisc)==="basketball"){
-      // FELDKORB-PUNKTE HALB ALS xP GEBUCHT (K3-Analog zu Hockeys `punkte*1.5+xg*1.5`
-      // oben, docs/design/basketball-k3.md): Basketball hat exakt dasselbe Vor-K3-Muster
-      // wie Hockey — Saisonzahl hoch (0,923), Einzelspiel niedrig (0,757), also eine
-      // Mechanik, die das Richtige belohnt, aber zu laut. Der Motor kennt die
-      // Trefferwahrscheinlichkeit jedes Feldkorbversuchs bereits (`technik` in wirf(),
-      // s. dortiger Kommentar) — sie wurde bisher nach dem Wurf verworfen.
-      //
-      // NUR Feldkoerbe, NICHT Freiwuerfe: `u.punkte` mischt beide (verbucheFreiwurf
-      // schreibt in dasselbe Feld). `fgPunkte` zieht die tatsaechlichen Freiwurftreffer
-      // wieder heraus, `ftPunkte` bleibt unveraendert binaer gebucht — genau wie Hockey-K3
-      // nur Torschuesse anfasste und keine andere Interaktion (s. dortiger Bericht).
-      // `punkte*0,5+xp*0,5` haelt den Erwartungswert eines Feldkorbversuchs gleich (ein
-      // Wurf mit technik 0,5 auf einen Dreier, der reingeht, zaehlt 1,5+0,75=2,25 statt
-      // vorher 3 — der Unterschied ist die gesenkte Streuung, keine Restwertung nach
-      // unten), Freiwuerfe zaehlen unveraendert 1:1.
-      const ftPunkte=u.freiwurfTreffer||0, fgPunkte=u.punkte-ftPunkte;
-      // B1 -- GRAVITY-ASSIST STUFE 1 (docs/design/fable-ideen-feldspiel-30-09.md Abschnitt
-      // 3, scripts/messe-arena-einfluss.mjs basketball): kleines, additives Gewicht fuer
-      // einen Kanal, der nicht ueber das eigene Wurfvolumen laeuft (s. GRAVITY_ASSIST_GEWICHT
-      // oben bei den Konstanten).
-      const basis=fgPunkte*0.5+(u.xp||0)*0.5+ftPunkte
-            +u.assists*1.0+u.rebounds*1.2+(u.steals+u.bloecke)*1.5-u.verluste*0.8
-            +(u.gravityAssist||0)*GRAVITY_ASSIST_GEWICHT;
-      // BASKETBALL-REGEL "DEFENSE" (B2, 28.11.): erwartete verhinderte Punkte, gezogene Offensivfouls, abgefaelschte Paesse.
-      // Ohne die Regel (bbR null) steht hier zeichengleich die alte Formel.
-      if(!bbR)return basis;
-      const d=BB_DEF.get(u);
-      if(!d)return basis;
-      // Steals, Blocks und Ballverluste zum Anteil `xAnteil` als Erwartungswert gebucht (dieselbe Bauform wie die Koerbe:
-      // gleicher Erwartungswert, weniger Muenzwurf): jeder Steal-Versuch, jede Block-Chance, jedes Ballverlust-Risiko zaehlt leise mit.
-      const a=bbR.xAnteil;
-      return basis-a*((u.steals+u.bloecke)*1.5-u.verluste*0.8)+a*((d.xsteal+d.xblock)*1.5-d.xto*0.8)
-        +d.xstop*bbR.xStop+d.offFoulGez*bbR.offFoulWert+d.abgefaelscht*bbR.abgefaelscht;
-    }
+    // BASKETBALL: Spielerwert (Feldkoerbe halb als xP, Gravity-Assist, Defense-Regel) in feldspielWertBasketball() (31-05).
+    if((dId||feldspielDisc)==="basketball")return feldspielWertBasketball(u);
     return u.punkte+u.assists*1.0+u.rebounds*1.2+(u.steals+u.bloecke)*1.5-u.verluste*0.8;
   }
   // Die Slot-Kennungen, unter denen der Torwart im Aufstellungsbildschirm laeuft. Mehrere,
