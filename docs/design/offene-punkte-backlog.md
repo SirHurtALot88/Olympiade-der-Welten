@@ -156,7 +156,7 @@ Realistisch für Samstag: Stufe 1 (Punkte 1–6 sicher, Engine-Aufteilung und Me
 
 | Punkt | Bereich | Stand | Quelle |
 |---|---|---|---|
-| Fremde Kasse serverseitig im Scouting-Nebel vergröbern (heute nur in der Anzeige) | Nebel, Sicherheit | offen | Liste 29.11. |
+| Fremde Kasse serverseitig im Scouting-Nebel vergröbern (heute nur in der Anzeige) | Nebel, Sicherheit | **Befund und Plan 06.12. (Abschnitt unten), nicht gebaut: Blob-Fall, eigener Schritt** | Liste 29.11. |
 | Concurrency-Kommentar in `.github/workflows/oly-image.yml` nachziehen | CI | offen | Liste 29.11. |
 | Takeshi-/Zeitfahren-Format für Nicht-Battle-Spielstände ableiten | Arena-Formate | offen | Liste 29.11. |
 | `FoundationMarketSellShellHost.tsx` entfernen (durch Verkaufstisch ersetzt) | Aufräumen | offen | Liste 29.11. |
@@ -168,6 +168,18 @@ Realistisch für Samstag: Stufe 1 (Punkte 1–6 sicher, Engine-Aufteilung und Me
 | Porträt „Lakshmi Ekelemann“ fehlt (404) | Bilder | offen | Liste 29.11. |
 | Takeshi Pp ~22 (Optimum < 15): neues Rezept des Kurses weit, Pp gepoolt 8,5 / 8,3; Rest: Will 2 unter der Matrix | Arena, Matrix-Treue | erledigt 06.12. | `docs/design/takeshi-pp-06-12.md` |
 | TDM: extreme Kantersiege bleiben auch mit 5 Gefechten kurz (~80 s Uhr) | Arena, Spieldauer | erledigt 06.12. (Deckel 5 -> 7 Gefechte, Kantersiege 188 bis 218 s; Abschnitt 4a) | `docs/design/dauer-tdm-minidm-01-12.md` |
+
+### Befund und Plan: fremde Kasse serverseitig (06.12.)
+
+**Befund (gemessen an einer Kopie des Live-Spielstands, 14,7 MB):** Der Browser bekommt den ganzen Spielstand als Blob (`GET /api/singleplayer-state`, einziger Filter heute `spielstandFuerBrowser` nur für `ausruestung`). Fremde exakte Kassenwerte stehen dort in: `teams[].cash` und `teams[].budget` (alle 32), `seasonState.seasonSnapshots[].finalStandings[]/teamSnapshots[]` (`cashEnd`, `cashFc`, `cashTotal`, `cashSeasonEnd`, `cashCarryOver`, `cashEntry`), `spieltagFinanzen[].cashDelta` (Kassenverlauf je Team), `marketingStand.<team>.ansKasse`, `ligaDraft.teams.<team>.startKasse`, Sponsor-/Kredit-/Apron-Logs (`cashDelta`, `borrowerCashDelta`, `lenderCashDelta`, `rewardCash`). Dazu `GET /api/season/standings-overview` (`cash`, `cashFc`, `cashTotal` je Team, Zeilen 220/417/455/491/528). Die Sponsoren-Seite ist sauber, weil sie einen eigenen Slice (`baueSponsorUebersicht`) hat; die Teams-Seiten (`kasseSpanne`, `gehaltsSpanne10`) vergröbern nur in der Anzeige.
+
+**Warum nicht „mal eben“:** (1) Der Client rechnet lokal mit den Werten (rund 200 Dateien lesen `cash`/`budget`, u. a. Finanzen-Vergleich, Vorstand, Marktvorschauen); vergröberte Werte im Blob ändern dort still Zahlen. (2) `PUT /api/singleplayer-state` schreibt den Client-Blob zurück; vergröberte Fremdkassen würden auf dem Server landen, wenn der Schreibweg sie nicht wie bei `ausruestung` (`uebernehmeServerAusruestung`) vom Serverstand zurückholt. Ein Teilfilter nur an `teams[].cash` brächte keine Sicherheit, solange Snapshots und Spieltag-Finanzen dieselben Zahlen tragen.
+
+**Plan (Aufwand grob 2 bis 3 Tage, drei Schritte):**
+1. Slices statt Blob-Felder: `baueFinanzVergleich(gameState, viewerOwnerId)` (Muster `baueSponsorUebersicht`) liefert je Team entweder exakt (eigen über `canOwnerManageTeam`, oder `isScoutingNebelAus`) oder die Nebel-Stufe (`kasseSpanne`, `gehaltsSpanne10`, Rang). Alle Fremd-Anzeigen (Teams-Liste, Liga, Finanzen-Vergleich, Standings-Overview) lesen nur noch diesen Slice.
+2. Auslieferung filtern: `spielstandFuerBrowser` entfernt für fremde Teams `teams[].cash/budget` (auf eine feste Stufe setzen, nie „~Zahl“ um den Wert), kürzt die Snapshot-Felder und löscht `spieltagFinanzen`, `marketingStand.ansKasse`, `ligaDraft.startKasse` und Fremd-Logs; `standings-overview` vergröbert `cash*` je Team mit derselben Funktion.
+3. Schreibweg absichern: `PUT` und die Teilschreib-Routen übernehmen für nicht verwaltete Teams die Finanzfelder immer vom Server; Tests: Antwort an Manager A ohne exakte Kasse von B, Fog aus exakt, eigene Kasse exakt, zwei Menschen, Round-Trip GET→PUT lässt Serverkassen unverändert, KI und Buchung unverändert (Fingerabdruck der Wertung).
+Vorher klären: welche Client-Rechnungen echte Fremdkassen brauchen (KI-Vorschauen im Browser gehören auf den Server oder bekommen die Stufe).
 
 ### PixelLab (wartet auf Chris: Account wieder aktivieren)
 
