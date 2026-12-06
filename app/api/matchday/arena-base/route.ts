@@ -4,7 +4,9 @@ import { NextResponse } from "next/server";
 
 import { loadMatchdayArenaBase } from "@/lib/foundation/matchday-arena-base-service";
 import { DEFAULT_ACTIVE_OWNER_ID } from "@/lib/foundation/team-control-settings";
-import { SaveResolutionError } from "@/lib/persistence/resolve-local-save";
+import { requireLocalPersistedSave, SaveResolutionError } from "@/lib/persistence/resolve-local-save";
+import { createPersistenceService } from "@/lib/persistence/persistence-service";
+import { leseArenaReplayAntwort } from "@/lib/foundation/battle-arena/arena-replay-ablage";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 
 export async function GET(request: Request) {
@@ -29,6 +31,18 @@ export async function GET(request: Request) {
         { error: "saveId, seasonId, matchdayId and teamId are required." },
         { status: 400 },
       );
+    }
+
+    // REPLAY-ABLAGE (06.12., docs/design/replay-gebucht-06-12.md): nur lesen, kurzer Weg ohne Vorlauf-Anstoss und
+    // ohne Vorschau. Liefert die beim Buchen abgelegten Team-Eingaben der Gruppe von `teamId` fuer diese Disziplin.
+    const replayDisciplineId = searchParams.get("replayDisciplineId")?.trim() ?? "";
+    if (replayDisciplineId) {
+      const persistence = createPersistenceService();
+      const { save } = requireLocalPersistedSave(persistence, saveId);
+      return NextResponse.json({
+        ok: true,
+        arenaReplay: leseArenaReplayAntwort(save.gameState, { saveId: save.saveId, seasonId, matchdayId }, replayDisciplineId, teamId),
+      });
     }
 
     const includeDetailsParam = searchParams.get("includeDetails")?.trim().toLowerCase() ?? "";

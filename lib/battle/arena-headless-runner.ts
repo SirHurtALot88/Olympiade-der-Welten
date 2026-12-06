@@ -21,6 +21,27 @@ import { arenaFormatByDisciplineId } from "@/lib/resolve/climbing-format";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import {
+  replayAufstellungBeide,
+  replayDeckt,
+  replayPodAufstellung,
+  replayPodKader,
+  replayStrategieBeide,
+  replayTeam,
+  type ArenaReplayDisziplin,
+} from "@/lib/foundation/battle-arena/arena-replay-umschlag";
+
+const MINI_DM_REPLAY_ID = "mini-dm";
+
+/**
+ * REPLAY DER GEBUCHTEN SEITE (06.12.): die Ablage, wenn sie (fuer diese Disziplin, `null` = vom Aufrufer schon geprueft)
+ * alle Teams des Pods deckt -- sonst `null`, und der Pod wird wie bisher aus dem Spielstand gebaut.
+ */
+function podAblage(gebucht: ArenaReplayDisziplin | null | undefined, disziplin: string | null, teamIds: readonly string[]): ArenaReplayDisziplin | null {
+  if (!gebucht) return null;
+  if (disziplin != null && gebucht.disciplineId !== disziplin) return null;
+  return replayDeckt(gebucht, teamIds) ? gebucht : null;
+}
+import {
   buildArenaStrategieBeide,
   type ArenaStrategieByDisciplineId,
 } from "@/lib/foundation/battle-arena/arena-strategie-adapter";
@@ -421,6 +442,8 @@ function baueEindeutigeNamenZuordnung(
 }
 
 export type RunArenaFixturesOptions = {
+  /** REPLAY DER GEBUCHTEN SEITE (06.12.): abgelegte Team-Eingaben, s. `bereiteFixturesVor(..., gebucht)`. */
+  gebucht?: ArenaReplayDisziplin | null;
   /**
    * s. `buildArenaTeam()` in arena-kader-adapter.ts: die kompakte Initial-Payload streift
    * `attributeSheetStats` bei jedem Spieler ausser dem eigenen Team. Wer echte Kaderdaten aus
@@ -602,19 +625,29 @@ export function bereiteFixturesVor(
   attributeSheetOverrides?: ReadonlyMap<string, Player["attributeSheetStats"]>,
   disziplin?: string,
   verletzungsstand?: ArenaVerletzungsstand | null,
+  /**
+   * REPLAY DER GEBUCHTEN SEITE (06.12., lib/foundation/battle-arena/arena-replay-umschlag.ts): die beim Buchen abgelegten
+   * Team-Eingaben. Deckt die Ablage beide Teams dieser Disziplin, kommen Kader, Aufstellung und Strategie aus ihr statt aus
+   * dem heutigen Spielstand. Ohne Ablage (jeder Buchungslauf) exakt der bisherige Weg.
+   */
+  gebucht?: ArenaReplayDisziplin | null,
 ): VorbereitetesFixture[] {
   return fixtures.map((fixture) => {
-    const heim = buildArenaTeam(gameState, fixture.homeTeamId, attributeSheetOverrides, verletzungsstand);
-    const gast = buildArenaTeam(gameState, fixture.awayTeamId, attributeSheetOverrides, verletzungsstand);
+    const ausAblage =
+      gebucht != null && disziplin === gebucht.disciplineId && replayDeckt(gebucht, [fixture.homeTeamId, fixture.awayTeamId]) ? gebucht : null;
+    const heim = ausAblage ? replayTeam(ausAblage, fixture.homeTeamId)!.kader : buildArenaTeam(gameState, fixture.homeTeamId, attributeSheetOverrides, verletzungsstand);
+    const gast = ausAblage ? replayTeam(ausAblage, fixture.awayTeamId)!.kader : buildArenaTeam(gameState, fixture.awayTeamId, attributeSheetOverrides, verletzungsstand);
     // Die Aufstellung des Spieltags wird hier mit vorbereitet, aus demselben Grund wie die
     // Kader: server-seitig, VOR dem Browser-Start. Ohne Entwurf bleibt sie leer.
-    const aufstellung = buildArenaAufstellungBeide(
-      gameState,
-      fixture.homeTeamId,
-      fixture.awayTeamId,
-      gameState.matchdayState?.matchdayId ?? null,
-      verletzungsstand,
-    );
+    const aufstellung = ausAblage
+      ? replayAufstellungBeide(ausAblage, fixture.homeTeamId, fixture.awayTeamId)
+      : buildArenaAufstellungBeide(
+          gameState,
+          fixture.homeTeamId,
+          fixture.awayTeamId,
+          gameState.matchdayState?.matchdayId ?? null,
+          verletzungsstand,
+        );
     if (heim.length === 0 && gast.length === 0) {
       throw new Error(
         `arena-headless-runner: weder ${fixture.homeTeamId} noch ${fixture.awayTeamId} stellen einen einsatzfaehigen Kader (fehlende Attribut-Boegen?).`,
@@ -631,15 +664,17 @@ export function bereiteFixturesVor(
         })
       : null;
     // Neutral (Flagge aus, kein Feld) -> null -> das Feld fehlt ganz (s. VorbereitetesFixture).
-    const strategie = disziplin
-      ? buildArenaStrategieBeide(
-          gameState,
-          fixture.homeTeamId,
-          fixture.awayTeamId,
-          gameState.matchdayState?.matchdayId ?? null,
-          [disziplin],
-        )
-      : null;
+    const strategie = ausAblage
+      ? replayStrategieBeide(ausAblage, fixture.homeTeamId, fixture.awayTeamId, null)
+      : disziplin
+        ? buildArenaStrategieBeide(
+            gameState,
+            fixture.homeTeamId,
+            fixture.awayTeamId,
+            gameState.matchdayState?.matchdayId ?? null,
+            [disziplin],
+          )
+        : null;
     const format = arenaFormatByDisciplineId(gameState, fixture.matchdayId ?? gameState.matchdayState?.matchdayId ?? null, disziplin);
     return {
       ...fixture,
@@ -914,7 +949,7 @@ export async function runArenaFixtures(
 ): Promise<ArenaFixtureResult[]> {
   if (fixtures.length === 0) return [];
 
-  const vorbereitet = bereiteFixturesVor(gameState, fixtures, options.attributeSheetOverrides, disziplin, options.verletzungsstand);
+  const vorbereitet = bereiteFixturesVor(gameState, fixtures, options.attributeSheetOverrides, disziplin, options.verletzungsstand, options.gebucht);
   const seitenPfad = path.resolve(process.cwd(), "public", "mockups", "battle-mode.html");
   if (!existsSync(seitenPfad)) {
     throw new Error(`arena-headless-runner: battle-mode.html nicht gefunden unter ${seitenPfad}.`);
@@ -1122,6 +1157,8 @@ export type RoherMiniDmFfaEventErgebnis = {
 };
 
 export type RunMiniDmFfaPodFixturesOptions = {
+  /** REPLAY DER GEBUCHTEN SEITE (06.12.): abgelegte Team-Eingaben, s. `bereiteFixturesVor(..., gebucht)`. */
+  gebucht?: ArenaReplayDisziplin | null;
   attributeSheetOverrides?: ReadonlyMap<string, Player["attributeSheetStats"]>;
   /** s. `RunArenaFixturesOptions.verletzungsstand`. */
   verletzungsstand?: ArenaVerletzungsstand | null;
@@ -1222,7 +1259,7 @@ async function simuliereMiniDmFfaPodsImBrowser(payload: {
 export function bereiteMiniDmPodsVor(
   gameState: GameState,
   pods: MiniDmFfaPodFixtureInput[],
-  options: Pick<RunMiniDmFfaPodFixturesOptions, "attributeSheetOverrides" | "aufstellungBeachten" | "matchdayId" | "verletzungsstand"> = {},
+  options: Pick<RunMiniDmFfaPodFixturesOptions, "attributeSheetOverrides" | "aufstellungBeachten" | "matchdayId" | "verletzungsstand" | "gebucht"> = {},
 ) {
   // AUFSTELLUNG (20.10., PR A) — je Team EIN `place` (buildArenaAufstellung(), kein Merge noetig,
   // s. Kopfkommentar). `aufstellungBeachten: false` haelt bewusst beim alten Verhalten (leere
@@ -1234,15 +1271,22 @@ export function bereiteMiniDmPodsVor(
   const matchdayId = options.matchdayId !== undefined ? options.matchdayId : gameState.matchdayState?.matchdayId ?? null;
   // KAMPF-REGEL (28.11., lib/resolve/kampf-regel.ts): Zielwahl und Laufwege der Saison reisen als Event-Option `kampf`.
   const kampf = kampfRegelFuer(gameState, matchdayId);
-  const vorbereitet = pods.map((pod) => ({
-    ...pod,
-    seed: seedZuZahl(pod.seed),
-    kampf,
-    kaderJeTeam: pod.teamIds.map((teamId) => buildArenaTeam(gameState, teamId, options.attributeSheetOverrides, options.verletzungsstand)),
-    platzJeTeam: aufstellungBeachten
-      ? pod.teamIds.map((teamId) => buildArenaAufstellung(gameState, teamId, matchdayId, options.verletzungsstand))
-      : pod.teamIds.map(() => ({}) as ArenaAufstellung),
-  }));
+  const vorbereitet = pods.map((pod) => {
+    const ausAblage = podAblage(options.gebucht, MINI_DM_REPLAY_ID, pod.teamIds);
+    return {
+      ...pod,
+      seed: seedZuZahl(pod.seed),
+      kampf,
+      kaderJeTeam: ausAblage
+        ? replayPodKader(ausAblage, pod.teamIds)
+        : pod.teamIds.map((teamId) => buildArenaTeam(gameState, teamId, options.attributeSheetOverrides, options.verletzungsstand)),
+      platzJeTeam: !aufstellungBeachten
+        ? pod.teamIds.map(() => ({}) as ArenaAufstellung)
+        : ausAblage
+          ? replayPodAufstellung(ausAblage, pod.teamIds)
+          : pod.teamIds.map((teamId) => buildArenaAufstellung(gameState, teamId, matchdayId, options.verletzungsstand)),
+    };
+  });
 
   const einsatzfaehig = vorbereitet.map((pod) => pod.kaderJeTeam.every((kader) => kader.length > 0));
   return { vorbereitet, einsatzfaehig };
@@ -1444,6 +1488,8 @@ export type BahnPodFixtureResult = {
 };
 
 export type RunBahnPodFixturesOptions = {
+  /** REPLAY DER GEBUCHTEN SEITE (06.12.): abgelegte Team-Eingaben, s. `bereiteFixturesVor(..., gebucht)`. */
+  gebucht?: ArenaReplayDisziplin | null;
   attributeSheetOverrides?: ReadonlyMap<string, Player["attributeSheetStats"]>;
   /** s. `RunArenaFixturesOptions.verletzungsstand`. */
   verletzungsstand?: ArenaVerletzungsstand | null;
@@ -1499,15 +1545,22 @@ async function simuliereBahnPodsImBrowser(payload: {
 export function bereiteBahnPodsVor(
   gameState: GameState,
   pods: BahnPodFixtureInput[],
-  options: Pick<RunBahnPodFixturesOptions, "attributeSheetOverrides" | "matchdayId" | "verletzungsstand"> = {},
+  options: Pick<RunBahnPodFixturesOptions, "attributeSheetOverrides" | "matchdayId" | "verletzungsstand" | "gebucht"> = {},
 ) {
   const matchdayId = options.matchdayId !== undefined ? options.matchdayId : gameState.matchdayState?.matchdayId ?? null;
-  const vorbereitet = pods.map((pod) => ({
-    ...pod,
-    seed: seedZuZahl(pod.seed),
-    kaderJeTeam: pod.teamIds.map((teamId) => buildArenaTeam(gameState, teamId, options.attributeSheetOverrides, options.verletzungsstand)),
-    platzJeTeam: pod.teamIds.map((teamId) => buildArenaAufstellung(gameState, teamId, matchdayId, options.verletzungsstand)),
-  }));
+  const vorbereitet = pods.map((pod) => {
+    const ausAblage = podAblage(options.gebucht, null, pod.teamIds);
+    return {
+      ...pod,
+      seed: seedZuZahl(pod.seed),
+      kaderJeTeam: ausAblage
+        ? replayPodKader(ausAblage, pod.teamIds)
+        : pod.teamIds.map((teamId) => buildArenaTeam(gameState, teamId, options.attributeSheetOverrides, options.verletzungsstand)),
+      platzJeTeam: ausAblage
+        ? replayPodAufstellung(ausAblage, pod.teamIds)
+        : pod.teamIds.map((teamId) => buildArenaAufstellung(gameState, teamId, matchdayId, options.verletzungsstand)),
+    };
+  });
   const einsatzfaehig = vorbereitet.map((pod) => pod.kaderJeTeam.every((kader) => kader.length > 0));
   return { vorbereitet, einsatzfaehig };
 }
@@ -1699,6 +1752,8 @@ export type RoherBattlefieldPodErgebnis = {
 };
 
 export type RunBattlefieldPodFixturesOptions = {
+  /** REPLAY DER GEBUCHTEN SEITE (06.12.): abgelegte Team-Eingaben, s. `bereiteFixturesVor(..., gebucht)`. */
+  gebucht?: ArenaReplayDisziplin | null;
   attributeSheetOverrides?: ReadonlyMap<string, Player["attributeSheetStats"]>;
   /** s. `RunArenaFixturesOptions.verletzungsstand`. */
   verletzungsstand?: ArenaVerletzungsstand | null;
@@ -1743,15 +1798,22 @@ async function simuliereBattlefieldPodsImBrowser(payload: {
 export function bereiteBattlefieldPodsVor(
   gameState: GameState,
   pods: BattlefieldPodFixtureInput[],
-  options: Pick<RunBattlefieldPodFixturesOptions, "attributeSheetOverrides" | "matchdayId" | "verletzungsstand"> = {},
+  options: Pick<RunBattlefieldPodFixturesOptions, "attributeSheetOverrides" | "matchdayId" | "verletzungsstand" | "gebucht"> = {},
 ) {
   const matchdayId = options.matchdayId !== undefined ? options.matchdayId : gameState.matchdayState?.matchdayId ?? null;
-  const vorbereitet = pods.map((pod) => ({
-    ...pod,
-    seed: seedZuZahl(pod.seed),
-    kaderJeTeam: pod.teamIds.map((teamId) => buildArenaTeam(gameState, teamId, options.attributeSheetOverrides, options.verletzungsstand)),
-    platzJeTeam: pod.teamIds.map((teamId) => buildArenaAufstellung(gameState, teamId, matchdayId, options.verletzungsstand)),
-  }));
+  const vorbereitet = pods.map((pod) => {
+    const ausAblage = podAblage(options.gebucht, "battlefield", pod.teamIds);
+    return {
+      ...pod,
+      seed: seedZuZahl(pod.seed),
+      kaderJeTeam: ausAblage
+        ? replayPodKader(ausAblage, pod.teamIds)
+        : pod.teamIds.map((teamId) => buildArenaTeam(gameState, teamId, options.attributeSheetOverrides, options.verletzungsstand)),
+      platzJeTeam: ausAblage
+        ? replayPodAufstellung(ausAblage, pod.teamIds)
+        : pod.teamIds.map((teamId) => buildArenaAufstellung(gameState, teamId, matchdayId, options.verletzungsstand)),
+    };
+  });
   const einsatzfaehig = vorbereitet.map((pod) => pod.kaderJeTeam.every((kader) => kader.length > 0));
   return { vorbereitet, einsatzfaehig };
 }

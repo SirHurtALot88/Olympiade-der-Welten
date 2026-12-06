@@ -31,6 +31,7 @@ import { loadLocalLegacyLineupContext, loadLocalLegacyLineupContextFromGameState
 import { loadLegacyLineupContext, LegacyLineupContextLoader } from "@/lib/lineups/legacy-lineup-context-loader";
 import type { LegacyLineupContextLoadResult, LegacyLineupLoadedContext } from "@/lib/lineups/legacy-lineup-types";
 import { buildLegacyMatchdayReadiness } from "@/lib/resolve/legacy-matchday-readiness";
+import { baueArenaReplayAblage } from "@/lib/foundation/battle-arena/arena-replay-ablage";
 import {
   buildLegacyMatchdayResolvePreview,
   getResolveStatusForSides,
@@ -988,12 +989,23 @@ export class LegacyMatchdayResultApplyService {
      * dieselbe Rechnung, aus der `nextDisciplineResults` entstanden sind, egal ob sie aus der
      * Vorberechnung kam oder live gerechnet wurde.
      */
+    // REPLAY-ABLAGE (06.12., docs/design/replay-gebucht-06-12.md): die Team-Eingaben der motor-gebuchten Seiten dieses
+    // Commits, gebaut auf dem Stand VOR dem Apply (`save.gameState` = der Stand, gegen den der Eingabe-Hash geprueft wurde).
+    // Ein spaeteres Replay der Seite speist den Motor damit statt mit dem dann veraenderten Spielstand (Training, Verletzung).
+    const arenaReplay = baueArenaReplayAblage({
+      gameState: save.gameState,
+      scope: { saveId: params.saveId, seasonId: params.seasonId, matchdayId: params.matchdayId },
+      seiten: neuGeschriebeneSeiten,
+      gebuchtAm: now,
+    });
     const nextGameStateMitBeleg = markMatchdayResolveSnapshotAsBooked({
       gameState: nextGameState,
       scope: { saveId: params.saveId, seasonId: params.seasonId, matchdayId: params.matchdayId },
       preview: prepared.preview,
       matchdayResultId,
       bookedAt: now,
+      arenaReplay,
+      arenaReplaySeiten: neuGeschriebeneSeiten,
     });
     const recordMapMs = elapsedSince(recordMapStartedAt);
 

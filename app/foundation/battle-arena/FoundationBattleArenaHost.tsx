@@ -45,6 +45,8 @@ import { findeArenaPodMitVorschau } from "@/lib/foundation/battle-arena/arena-po
 import { arenaFormatByDisciplineId } from "@/lib/resolve/climbing-format";
 import { battlefieldFormatFuer } from "@/lib/resolve/battlefield-format";
 import { entscheideMotorNeuaufbau, spielteilSignatur, type ArenaNutzlastSpielteil } from "@/lib/foundation/battle-arena/arena-motor-neuaufbau";
+import { wendeArenaReplayAn } from "@/lib/foundation/battle-arena/arena-replay-nutzlast";
+import type { ArenaReplayZustand, ArenaWiedergabe } from "@/lib/foundation/battle-arena/arena-replay-umschlag";
 
 /**
  * BATTLE ARENA — der Entwurf des Battle Mode, im Spiel sichtbar.
@@ -221,6 +223,12 @@ export default function FoundationBattleArenaHost({
     onEnde?: ((info: { disziplin: string; sieger: 0 | 1 | null }) => void) | null;
     /** ARENA-HUD „Spielerlebnis“ (28.11.): Spieltag, Tabelle und gebuchte PP fuer das HUD ueber dem Motor. */
     hud?: ArenaHudKontext | null;
+    /**
+     * REPLAY EINER GEBUCHTEN SEITE (06.12., docs/design/replay-gebucht-06-12.md): `null`, solange die Seite nicht gebucht ist
+     * (Live-Lauf = Buchung). Sonst die beim Buchen abgelegten Team-Eingaben (`da`), deren Fehlen (`fehlt`) oder `laedt`
+     * (dann haengt der Host keinen Motor ein, damit nicht kurz das Spiel von heute laeuft).
+     */
+    gebucht?: ArenaReplayZustand | null;
   }) | null;
 }) {
   const teams = useMemo<ArenaTeamAuswahl[]>(
@@ -995,6 +1003,23 @@ export default function FoundationBattleArenaHost({
   // die VOR dem Mount-Effekt stehen (Effekte laufen in Deklarationsreihenfolge).
   const endeDisziplinRef = useRef<string | null>(null);
   const angeschauteDisziplinRef = useRef<string | null>(null);
+  // REPLAY EINER GEBUCHTEN SEITE (06.12., docs/design/replay-gebucht-06-12.md): die beim Buchen abgelegten Team-Eingaben
+  // (vom Arena-Bauteil geladen). Ref fuer den Mount-Effekt, Schluessel als Abhaengigkeit (ein neues Objekt gleichen Inhalts
+  // loest keinen Effektlauf aus). `instanz` merkt sich, womit die eingehaengte Instanz gebaut wurde: Live-Lauf (`null`),
+  // gebuchte Eingaben (`"gebucht"`) oder heutiger Spielstand bei gebuchter Seite ohne Ablage (`"heute"`) -- fuer die Endtafel.
+  const gebucht = spieltag?.gebucht ?? null;
+  const gebuchtRef = useRef<ArenaReplayZustand | null>(gebucht);
+  gebuchtRef.current = gebucht;
+  const gebuchtSchluessel = gebucht
+    ? `${gebucht.status}:${gebucht.disziplin?.disciplineId ?? ""}:${gebucht.disziplin?.gebuchtAm ?? ""}`
+    : "";
+  const [instanz, setInstanz] = useState<{
+    disziplin: string | null;
+    spieltagsId: string | null;
+    wiedergabe: ArenaWiedergabe;
+    heimKader: ReturnType<typeof buildArenaTeam> | null;
+    gastKader: ReturnType<typeof buildArenaTeam> | null;
+  } | null>(null);
   // SPIELTAGSWECHSEL: Ende und Vorstellung des alten Spieltags zuruecksetzen (der Mount-Effekt baut
   // ohnehin neu auf, s. `entscheideMotorNeuaufbau` (a)).
   const letzterSpieltagRef = useRef<string | null>(matchdayId);
@@ -1045,8 +1070,46 @@ export default function FoundationBattleArenaHost({
         }
       }
       if (abgebrochen) return;
+      // Gebuchte Seite, Ablage noch unterwegs: nichts einhaengen (sonst liefe kurz das Spiel von heute).
+      const gebuchtJetzt = istSpieltag ? gebuchtRef.current : null;
+      if (gebuchtJetzt?.status === "laedt") return;
 
-      const { heimTeamId, gastTeamId, heimKader, gastKader } = gerenderterKader;
+      const { heimTeamId, gastTeamId } = gerenderterKader;
+      // REPLAY (06.12.): bei einer gebuchten Seite mit Ablage kommen Kader, Aufstellung und Strategie aus der Buchung.
+      const replay = wendeArenaReplayAn(
+        {
+          heim: gerenderterKader.heimKader,
+          gast: gerenderterKader.gastKader,
+          aufstellung: buildArenaAufstellungBeide(
+            gameState,
+            heimTeamId,
+            gastTeamId,
+            gameState.matchdayState?.matchdayId ?? null,
+            verletzungsstandHeute,
+          ),
+          ...(arenaStrategieByDisciplineId ? { strategieByDisciplineId: arenaStrategieByDisciplineId } : {}),
+          miniDmFfaTeams,
+          miniDmFfaAufstellung,
+          battlefieldPod: battlefieldPodNutzlast,
+          bahnPodByDisciplineId: bahnPodNutzlast,
+        },
+        {
+          replay: gebuchtJetzt?.status === "da" ? gebuchtJetzt.disziplin : null,
+          disciplineId: aktuelleDisziplinRef.current,
+          heimTeamId,
+          gastTeamId,
+          podTeamIds: {
+            "mini-dm": miniDmPod?.teamIds ?? null,
+            battlefield: battlefieldPod?.teamIds ?? null,
+            "takeshis-castle": bahnPodTakeshi?.teamIds ?? null,
+            staffel: bahnPodStaffel?.teamIds ?? null,
+          },
+        },
+      );
+      const teile = replay.teile;
+      const heimKader = teile.heim;
+      const gastKader = teile.gast;
+      const wiedergabe: ArenaWiedergabe = gebuchtJetzt == null ? null : replay.angewendet ? "gebucht" : "heute";
 
       const heimName =
         teams.find((team) => team.teamId === heimTeamId)?.name ?? "";
@@ -1073,7 +1136,7 @@ export default function FoundationBattleArenaHost({
         // Der Motor liest das ausschliesslich, wenn die Disziplin "mini-dm" aktiv ist
         // (spieleMiniDmFfaEvent statt der klassischen Zwei-Seiten-Aufstellung); jede
         // andere Disziplin ignoriert dieses Feld vollstaendig.
-        miniDmFfaTeams,
+        miniDmFfaTeams: teile.miniDmFfaTeams,
         // "GEZEIGT = GEBUCHT" fuer Mini-DM (PR 6, s. `miniDmFfaK`/`miniDmFfaSaat`/
         // `miniDmFfaAufstellung`-Kommentare oben): dieselbe Kadergroesse k, Saat und
         // Aufstellung, die auch der zaehlende Lauf verwendet hat — gelesen von
@@ -1082,25 +1145,19 @@ export default function FoundationBattleArenaHost({
         // seinen alten Verhalten zurueck (Ersatzsaat 1337, Vierer-Rollenpfad, kein `platzJeTeam`).
         miniDmFfaK,
         miniDmFfaSaat,
-        miniDmFfaAufstellung,
+        miniDmFfaAufstellung: teile.miniDmFfaAufstellung,
         // BATTLEFIELD 4-TEAM-FFA (s. `battlefieldPodNutzlast` oben): nur fuer Battlefield gelesen,
         // `null` ohne echten Pod an diesem Spieltag (dann Duell wie bisher).
-        battlefieldPod: battlefieldPodNutzlast,
+        battlefieldPod: teile.battlefieldPod,
         // BAHN-POD (s. `bahnPodNutzlast` oben): nur fuer Takeshi's Castle/Staffel gelesen, `null`
         // ohne Pod an diesem Spieltag (dann Duell wie bisher).
-        bahnPodByDisciplineId: bahnPodNutzlast,
+        bahnPodByDisciplineId: teile.bahnPodByDisciplineId,
         // DIE AUFSTELLUNG, die der Manager gesetzt hat — bis hierher reichte der
         // Umschlag nur Kader durch. Der Motor fragt sie in `slotFuer` (bauFeldspiel)
         // laengst ab und fiel mangels Daten immer auf Reihum zurueck; Chris' Zuweisung
         // hatte deshalb auf das Spiel keine Wirkung. Fehlt der Spieltag oder der
         // Aufstellungsentwurf, kommt ein leeres Objekt und alles bleibt wie bisher.
-        aufstellung: buildArenaAufstellungBeide(
-          gameState,
-          heimTeamId,
-          gastTeamId,
-          gameState.matchdayState?.matchdayId ?? null,
-          verletzungsstandHeute,
-        ),
+        aufstellung: teile.aufstellung,
         // A3: die gebuchte Saat je Disziplin (s. `arenaSeedByDisciplineId`-Kommentar oben) —
         // leer, wenn dieses Team-Paar an diesem Spieltag keine gebuchte Arena-Disziplin ist.
         // Gelesen von `gebuchteSaatFuerAktuelleDisziplin()` in battle-mode.engine.js.
@@ -1108,7 +1165,7 @@ export default function FoundationBattleArenaHost({
         // Gelesen von `kulisseSpielId()`/`kulisseWaehlen()` in battle-mode.engine.js.
         kulisseByDisciplineId: arenaKulisseByDisciplineId,
         // Gelesen von `strategieVorlageVon()` in battle-mode.engine.js; nur mit Vorlage gesetzt.
-        ...(arenaStrategieByDisciplineId ? { strategieByDisciplineId: arenaStrategieByDisciplineId } : {}),
+        ...(teile.strategieByDisciplineId ? { strategieByDisciplineId: teile.strategieByDisciplineId } : {}),
         // Gelesen von `climbingFormatWaehlen()` in battle-mode.engine.js (Canyon live, 18.11.).
         ...(arenaFormatByDiscipline ? { formatByDisciplineId: arenaFormatByDiscipline } : {}),
         // MUTATOR ORGANISCH (29.09.): der echte Wurf je Disziplin, s. `mutatorenByDisciplineId` oben.
@@ -1181,7 +1238,9 @@ export default function FoundationBattleArenaHost({
           spieltag: gameState.season?.currentMatchday ?? null,
           // VERLETZUNGS-MARKE (29.11., docs/design/verletzung-transparenz-28-11.md): Namen der heute Verletzten, die schon gezeigt werden
           // duerfen (Einsatzliste gesperrt oder Wurf gebucht). Reine Anzeige: `zeichneVerletztMarke()` in battle-mode.engine.js.
-          verletzt: sichtbarVerletzteNamen(gameState, verletzungsstandHeute, gameState.matchdayState?.matchdayId ?? null),
+          verletzt: replay.angewendet && replay.verletzt
+            ? replay.verletzt
+            : sichtbarVerletzteNamen(gameState, verletzungsstandHeute, gameState.matchdayState?.matchdayId ?? null),
         },
       };
       motorLiefBereitsRef.current = true;
@@ -1210,6 +1269,13 @@ export default function FoundationBattleArenaHost({
         gemounteterSpieltagRef.current = spieltagsId;
         gemounteteNutzlastRef.current = nutzlast;
         gesetzteDisziplinRef.current = null;
+        setInstanz({
+          disziplin: aktuelleDisziplinRef.current,
+          spieltagsId,
+          wiedergabe,
+          heimKader: replay.angewendet ? heimKader : null,
+          gastKader: replay.angewendet ? gastKader : null,
+        });
         setMotorBereit(false);
         setEndeInfo(null);
         const bereit = await warteAufMotor(15000);
@@ -1250,6 +1316,13 @@ export default function FoundationBattleArenaHost({
     istSpieltag,
     // Ein aufgeschobener Neuaufbau (s. `entscheideMotorNeuaufbau`) holt der Disziplinwechsel nach.
     spieltagDisziplinId,
+    // REPLAY (06.12.): die Ablage der gebuchten Seite ist eingetroffen (oder fehlt) -- neu entscheiden.
+    gebuchtSchluessel,
+    miniDmPod,
+    battlefieldPod,
+    bahnPodTakeshi,
+    bahnPodStaffel,
+    verletzungsstandHeute,
   ]);
 
   // SPIELTAGS-ANSICHT: Disziplinwechsel (D1 -> D2) stellt den LAUFENDEN Motor um, statt ihn neu
@@ -1310,6 +1383,8 @@ export default function FoundationBattleArenaHost({
     const heimName = teams.find((team) => team.teamId === heimTeamId)?.name ?? heimTeamId;
     const gastName = teams.find((team) => team.teamId === gastTeamId)?.name ?? gastTeamId;
     const disziplin = spieltag.disciplineId;
+    // Endtafel: die Wiedergabe-Art gilt nur fuer die Disziplin/den Spieltag, fuer die die Instanz gebaut wurde.
+    const instanzPasst = instanz != null && instanz.disziplin === disziplin && instanz.spieltagsId === matchdayId;
     // Die Gruppe im Kopf kommt aus der GEBUCHTEN Gruppe (`spieltag.podTeamIds`, Wertungszeile des eigenen
     // Teams), nicht aus Heim/Gast und nicht aus einer zweiten Pod-Suche -- Chris' D2-Befund 18.11.: der Kopf
     // nannte "N-N vs <D1-Gegner>", die Vorstellung eine dritte Paarung. Erst ohne Buchungsangabe der
@@ -1493,10 +1568,11 @@ export default function FoundationBattleArenaHost({
               heimTeamId={gerenderterKader.heimTeamId}
               gastTeamId={gerenderterKader.gastTeamId}
               ownTeamId={activeManagerTeamId ?? null}
-              heimKader={gerenderterKader.heimKader}
-              gastKader={gerenderterKader.gastKader}
+              heimKader={instanzPasst && instanz?.heimKader ? instanz.heimKader : gerenderterKader.heimKader}
+              gastKader={instanzPasst && instanz?.gastKader ? instanz.gastKader : gerenderterKader.gastKader}
               kontext={spieltag.hud ?? null}
               disziplinName={spieltag.disziplinName ?? disziplin}
+              wiedergabe={instanzPasst ? instanz?.wiedergabe ?? null : null}
             />
           ) : null}
         </ArenaVollflaecheBuehne>

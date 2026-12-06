@@ -86,7 +86,8 @@ describe("Impact-Endwert = gebuchte PP", () => {
 
   it("das HUD zeigt am Ende die gebuchte Zahl, sobald sie vorliegt (auch mit PP-Tagesanker) -- Quelltext-Vertrag", () => {
     const quelle = readFileSync(join(process.cwd(), "app/foundation/battle-arena/ArenaHudErlebnis.tsx"), "utf8");
-    expect(quelle).toContain("stand.done && playerId && kontext ? kontext.gebuchtePp[playerId]");
+    // Replay auf dem heutigen Spielstand (06.12., docs/design/replay-gebucht-06-12.md): dort keine gebuchten Zahlen neben dem anderen Spiel.
+    expect(quelle).toContain('stand.done && playerId && kontext && wiedergabe !== "heute" ? kontext.gebuchtePp[playerId]');
     expect(quelle).toContain("ppFuerArenaBoxscoreEintrag({ disciplineId: disc, wert, torwart, playerCount, ppSkala, regel");
   });
 });

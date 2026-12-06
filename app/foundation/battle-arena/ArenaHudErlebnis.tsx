@@ -30,6 +30,7 @@ import {
   type NebelStufeHud,
 } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
 import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
+import type { ArenaWiedergabe } from "@/lib/foundation/battle-arena/arena-replay-umschlag";
 import { arenaPpsQuantile, arenaPpsRolle, ppFuerArenaBoxscoreEintrag } from "@/lib/resolve/arena-pp-referenz";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
@@ -226,6 +227,7 @@ export default function ArenaHudErlebnis({
   gastKader,
   kontext,
   disziplinName,
+  wiedergabe = null,
 }: {
   /** Der Container, in den der Host den Motor einhaengt (`containerRef`). */
   container: HTMLElement | null;
@@ -239,6 +241,12 @@ export default function ArenaHudErlebnis({
   gastKader: ArenaHudKaderSpieler[];
   kontext: ArenaHudKontext | null;
   disziplinName: string;
+  /**
+   * REPLAY EINER GEBUCHTEN SEITE (06.12., lib/foundation/battle-arena/arena-replay-umschlag.ts): `"gebucht"` = Replay mit den
+   * beim Buchen abgelegten Eingaben (bit-genau das gebuchte Spiel), `"heute"` = Replay OHNE Ablage, gerechnet auf dem heutigen
+   * Spielstand -- dann stehen am Ende NICHT die gebuchten Zahlen neben dem anderen Spiel, sondern ein ehrlicher Hinweis.
+   */
+  wiedergabe?: ArenaWiedergabe;
 }) {
   const [stand, setStand] = useState<HudMotorStand | null>(null);
   const [ziele, setZiele] = useState<{ overlay: HTMLElement; leiste: HTMLElement | null; wurzel: HTMLElement } | null>(null);
@@ -522,7 +530,7 @@ export default function ArenaHudErlebnis({
       const stufe: NebelStufeHud = !ownTeamId || teamId === ownTeamId || !playerId ? 2 : nebelStufeFuer(gameState, ownTeamId, playerId);
       const torwart = !!s.torwart;
       const { erwartung: erw, spanne, nebel } = erwartungImNebel(eignung, stufe, (e) => erwartungFuer(e, torwart));
-      const gebuchtPp = stand.done && playerId && kontext ? kontext.gebuchtePp[playerId] : undefined;
+      const gebuchtPp = stand.done && playerId && kontext && wiedergabe !== "heute" ? kontext.gebuchtePp[playerId] : undefined;
       const impactRoh = ppAusWert(hochrechnung({ wert: s.wert, fortschritt: stand.done ? 1 : s.fortschritt, erwartet: erw.wert, art: s.art, basis: s.basis }), torwart);
       const impact = typeof gebuchtPp === "number" ? gebuchtPp : impactRoh;
       const key = `${seite}|${s.n}`;
@@ -678,14 +686,15 @@ export default function ArenaHudErlebnis({
         variante: tdmSerie ? "serie" : goalline ? ((stand.wertungsModus ?? modus) === "solo" ? "goallineSolo" : "goalline") : schicht ? ((stand.wertungsModus ?? modus) === "solo" ? "schichtSolo" : "schicht") : dreier ? ((stand.wertungsModus ?? modus) === "solo" ? "dreierSolo" : "dreier") : shootout ? ((stand.wertungsModus ?? modus) === "solo" ? "shootoutSolo" : "shootout") : anders ? "modusAnders" : undefined,
       }).ergebnis;
     }
-    // Am Ende steht das gebuchte Ergebnis da (gezeigt = gebucht), sobald es vorliegt.
-    const gebuchtesE1 = stand.done ? kontext?.paarungen.find((pa) => pa.eigenes)?.ergebnis ?? null : null;
+    // Am Ende steht das gebuchte Ergebnis da (gezeigt = gebucht), sobald es vorliegt -- nicht im Replay auf dem heutigen
+    // Spielstand (`wiedergabe === "heute"`): dort zeigt das Spiel ein anderes Ergebnis, die Buchung nennt der Hinweis.
+    const gebuchtesE1 = stand.done && wiedergabe !== "heute" ? kontext?.paarungen.find((pa) => pa.eigenes)?.ergebnis ?? null : null;
     if (gebuchtesE1 && !istPod) {
       const eigen = kontext!.paarungen.find((pa) => pa.eigenes)!;
       e1 = eigen.heimTeamId === heimTeamId ? [gebuchtesE1[0], gebuchtesE1[1]] : [gebuchtesE1[1], gebuchtesE1[0]];
     }
     return { spieler, alle, zahlen, mass, e1, istPod };
-  }, [stand, namenJeSeite, playersById, disc, heimTeamId, gastTeamId, ownTeamId, gameState, erwartungFuer, kontext, ppAusWert, modus, playerCount, regel, matchdayId]);
+  }, [stand, namenJeSeite, playersById, disc, heimTeamId, gastTeamId, ownTeamId, gameState, erwartungFuer, kontext, ppAusWert, modus, playerCount, regel, matchdayId, wiedergabe]);
 
   // ---------- Einblender: On Fire / laeuft nicht im Moment des Wechsels ----------
   useEffect(() => {
@@ -837,6 +846,14 @@ export default function ArenaHudErlebnis({
   const tabZeile = (teamId: string) => kontext?.tabelle.find((z) => z.teamId === teamId) ?? null;
   const p = stand.fortschritt;
   const { spieler, alle, zahlen, mass, e1, istPod } = modell;
+  // REPLAY OHNE ABLAGE (06.12.): das gebuchte Ergebnis des eigenen Spiels in Heim-Orientierung, fuer den ehrlichen Hinweis.
+  const gebuchtFuerHinweis = (() => {
+    if (wiedergabe !== "heute" || !stand.done || istPod) return null;
+    const eigen = kontext?.paarungen.find((pa) => pa.eigenes);
+    if (!eigen?.ergebnis) return null;
+    return eigen.heimTeamId === heimTeamId ? eigen.ergebnis : ([eigen.ergebnis[1], eigen.ergebnis[0]] as [number, number]);
+  })();
+  const replayUntertitel = stand.done && wiedergabe === "heute" ? "Wiederholung · heutiger Spielstand" : stand.done && wiedergabe === "gebucht" ? "Endstand · gebuchtes Spiel" : null;
   const fuehrt = zahlen ? (zahlen[0] > zahlen[1] ? 0 : zahlen[1] > zahlen[0] ? 1 : null) : null;
   const zahlText = (v: number) => (Number.isInteger(v) ? String(v) : de1(v));
   // Die grossen Zahlen: IMMER der Seitenstand im Mass der Buchung (gezeigt = gebucht, Abgleich 29.11.). Zeitfahren nach
@@ -1021,7 +1038,7 @@ export default function ArenaHudErlebnis({
         {discName}
       </span>
       <b>{stand.pod?.art === "mini-dm" ? "Vier-Ecken-Kampf" : stand.done ? "Ende" : stand.duellText ? stand.duellText : istDuellBild && stand.duelle ? (() => { const d = stand.duelle!; const j = d.findIndex((x) => x.dran); const i = j >= 0 ? j : d.findIndex((x) => x.status === "live"); return i >= 0 ? `Duell ${i + 1} von ${d.length}` : stand.laeuft ? "läuft" : "bereit"; })() : stand.uhr || (stand.laeuft ? "läuft" : "bereit")}</b>
-      <small title={stand.done ? undefined : [stand.phase, stand.suffix].filter(Boolean).join(" · ")}>{stand.pod?.art === "mini-dm" ? "vier Runden · eine je Rolle" : stand.done ? "Endstand" : stand.duellDurchgang ? [stand.duellDurchgang, fuehrtText ?? stand.phase].filter(Boolean).join(" · ") : fuehrtText ?? [stand.phase, istPod ? (stand.suffix ?? "").replace(/^4-Team-Rennen · /, "") : stand.suffix].filter(Boolean).join(" · ")}</small>
+      <small title={stand.done ? undefined : [stand.phase, stand.suffix].filter(Boolean).join(" · ")}>{stand.pod?.art === "mini-dm" ? "vier Runden · eine je Rolle" : replayUntertitel ? replayUntertitel : stand.done ? "Endstand" : stand.duellDurchgang ? [stand.duellDurchgang, fuehrtText ?? stand.phase].filter(Boolean).join(" · ") : fuehrtText ?? [stand.phase, istPod ? (stand.suffix ?? "").replace(/^4-Team-Rennen · /, "") : stand.suffix].filter(Boolean).join(" · ")}</small>
     </div>
   );
 
@@ -1186,6 +1203,16 @@ export default function ArenaHudErlebnis({
           {e1 ? (
             <span className="e1" title="Ergebnisskala E1: 0 bis 10 je Seite, aus dem Stand jetzt">
               Stand als Ergebnis <b className="t">{e1[0]} : {e1[1]}</b>
+            </span>
+          ) : null}
+          {stand.done && wiedergabe === "heute" ? (
+            <span
+              className="e1 replay-heute"
+              data-testid="arena-hud-replay-heute"
+              title="Für diese gebuchte Seite liegen die Eingaben des gebuchten Laufs nicht vor. Die Wiederholung rechnet mit Kader, Form und Verletzungen von heute und kann deshalb anders ausgehen. Gezählt wird die Buchung."
+            >
+              Wiederholung auf dem heutigen Spielstand – gebucht war{" "}
+              <b className="t">{gebuchtFuerHinweis ? `${gebuchtFuerHinweis[0]} : ${gebuchtFuerHinweis[1]}` : "–"}</b>
             </span>
           ) : null}
         </div>

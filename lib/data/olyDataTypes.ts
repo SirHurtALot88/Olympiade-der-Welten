@@ -8,6 +8,7 @@ import type { SponsorRegelStempel, SponsorTopfVertrag } from "@/lib/sponsors/spo
 import type { ErgebnisAnzeigeZahl } from "@/lib/resolve/ergebnis-anzeige-typen";
 import type { SeasonGuvPosten } from "@/lib/finance/season-end-guv";
 import type { LeagueTier } from "@/lib/season/league-split";
+import type { ArenaReplayDisziplin } from "@/lib/foundation/battle-arena/arena-replay-umschlag";
 // `import type` -- rein typseitig, erzeugt keine Laufzeit-Zirkularitaet trotz des
 // Rueckimports von GameState/Player aus dieser Datei in arena-headless-runner.ts (s. dort).
 import type { ArenaMomentEintrag } from "@/lib/battle/arena-headless-runner";
@@ -3419,6 +3420,12 @@ export type MatchdayResolveSnapshotRecord = {
    * Additiv wie `bookedAt` — ein Snapshot ohne dieses Feld verhaelt sich wie vor PR 3.
    */
   arenaVorlauf?: ArenaVorlaufRecord | null;
+  /**
+   * REPLAY-ABLAGE (06.12., docs/design/replay-gebucht-06-12.md): je motor-gebuchter Disziplin die Team-Eingaben
+   * (Kader, Aufstellung, Strategie) des gebuchten Laufs, geschrieben vom Apply (`baueArenaReplayAblage`). Ein Replay
+   * der gebuchten Seite speist den Motor damit statt mit dem heutigen Spielstand. Fehlt bei alten Buchungen.
+   */
+  arenaReplay?: Record<string, ArenaReplayDisziplin> | null;
 };
 
 export type ResultAuditLogRecord = {
