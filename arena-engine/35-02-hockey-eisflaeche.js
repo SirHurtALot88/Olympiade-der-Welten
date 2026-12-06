@@ -224,3 +224,38 @@
     ctx.restore();
   }
 
+  // PHASE 2 SCHRITT 2 (06.12., Feldspiel): der Hockey-Zweig der Ball-Kette in zeichneFeldspiel() (35-05), Aufruf dort als
+  // `} else if(istHockey()){ zeichneHockeyPuck(bx,by); } else {...}`. Reine Zeichnung.
+  function zeichneHockeyPuck(bx,by){
+    // H5 -- PUCK-SCHWEIF BEIM SCHLAGSCHUSS (A, Prio 3, docs/design/broadcast-optik-
+    // feldspiel-27-09.md Abschnitt 5, FoxTrax-Zitat, "sparsam"): nur waehrend der
+    // Puck FLIEGT (keine traegerId) und nur beim Schlagschuss (schuetze.schussArt,
+    // von wirf() gesetzt) -- ein kurzer Schweif in Flugrichtung, blau, bei
+    // tier==="fern" rot. Bewusst KEINE km/h-Zahl (Bauplan: "die Flugdauer ist eine
+    // Konstante ... eine erfundene Zahl, die nach Leistung aussieht"). Reine
+    // Zeichnung, liest nur fsLive.ball.flug/schuetze.schussArt, kein rr().
+    const flugAn=fsLive.ball.flug;
+    if(flugAn&&flugAn.schuetze&&flugAn.schuetze.schussArt==="schlag"){
+      const laenge=18, richtung=Math.atan2(flugAn.nach.y-flugAn.von.y,flugAn.nach.x-flugAn.von.x);
+      ctx.save();
+      ctx.strokeStyle=flugAn.fern?"rgba(214,58,58,.55)":"rgba(58,120,214,.55)";
+      ctx.lineWidth=3; ctx.lineCap="round";
+      ctx.beginPath(); ctx.moveTo(bx,by-6);
+      ctx.lineTo(bx-Math.cos(richtung)*laenge,by-Math.sin(richtung)*laenge-6);
+      ctx.stroke();
+      ctx.restore();
+    }
+    // DER PUCK. Eine flache schwarze Scheibe, tief am Eis statt auf Ballhoehe: der
+    // Basketball wird 26 bis 35 px ueber dem Fuss gezeichnet, weil er getragen und
+    // geprellt wird. Ein Puck liegt auf dem Eis. Die leichte Ellipse (breiter als
+    // hoch) ist die Draufsicht der Scheibe, der helle Bogen oben ihre Kante.
+    ctx.save();
+    ctx.fillStyle="rgba(10,16,24,.28)";
+    ctx.beginPath();ctx.ellipse(bx,by-3,7.5,3,0,0,6.3);ctx.fill();
+    ctx.fillStyle="#15181d";
+    ctx.beginPath();ctx.ellipse(bx,by-6,6.5,3.4,0,0,6.3);ctx.fill();
+    ctx.strokeStyle="rgba(200,214,230,.55)";ctx.lineWidth=1;
+    ctx.beginPath();ctx.ellipse(bx,by-7,6.5,3.4,0,Math.PI,2*Math.PI);ctx.stroke();
+    ctx.restore();
+  }
+

@@ -57,7 +57,7 @@ des Eintrags stehen lassen. `ARENA_ART` (TDM, Mini-DM, Battlefield) liegt ganz i
 | Disziplin | Module |
 |---|---|
 | basketball | `30-02` art, `30-07` NBA2K/Kurve/Bewegung (auch Chassis), `31-03` Puste, `31-05` Puste/Defense, `32-02` Dreier-Shootout, `35-06` Korb/Linien/Effekte/Ton/HUD-Verlaufstext, `71-03` Attribut-Einfluss |
-| football | `30-03` art, `32-03` Goal-Line, `33-02` Downs/Snap/NFL/WERTUNG_FOOTBALL |
+| football | `30-03` art, `32-03` Goal-Line, `33-02` Downs/Snap/NFL/WERTUNG_FOOTBALL/Spielerwert/Live-Schritt/Feld/Ball |
 | hockey | `00-02` Schläger, `30-04` art, `30-06` Schussablauf, `31-02` Torwart/Puck/Check, `31-03` Puste, `31-04` Strafen/Wall/Endphase, `31-06` Torwart-Regel, `31-07` Rollen, `32-01` Shootout, `33-01` Wert/Torwart/Bully, `34-02` Schuss gezeigt = gebucht, Bully, WERTUNG_HOCKEY (+Shootout), `35-02` Eisfläche |
 | gewichtheben | `00-02` Hantel, `40-04` art, `40-16` Lasten/Schicht-Format, `41-01` Rundenrechner, `41-02` Sandsack Weg C, `41-03` Sandsack-Präsentation, `41-04` Schicht, `44-04` Schritt, `45-07` Boden/Tafel, `46-05` Wertung/Bühnenbild/Lampe/Teambank |
 | showcase | `11-02` Requisiten, `40-05` art, `45-02` Bühnenbild-Logik/Boden, `46-01` Talentshow/Acts |
@@ -93,8 +93,8 @@ Die genaue Inhaltsangabe je Modul steht im Feld `inhalt` in `reihenfolge.json` (
 
 Der Schnitt ist bytegleich (Weg a): ein Modul ist immer ein zusammenhängender Abschnitt der Gesamtdatei. Wo Code
 mehrerer Disziplinen in EINER Funktion steht, bleibt er im Chassis: `updateHudBuehne` (`stepBuehne`/`bauBuehne`: Phase 2 Schritt 2),
-`stepSpurt`/`zeichneSpurt`/`bauSpurt` (Rumpf; Disziplin-Zweige: Phase 2 Schritt 2), die Feldspiel-Live-Engine (`entscheideBallaktion`,
-`stepFeldspielLive`), `stepSim` (Kampf), die Endstände und `window.__arena` (Messsonden aller Disziplinen, ein Objekt).
+`stepSpurt`/`zeichneSpurt`/`bauSpurt` (Rumpf; Disziplin-Zweige: Phase 2 Schritt 2), der gemeinsame Rumpf der Feldspiel-Live-Engine
+(`entscheideBallaktion`, `stepFeldspielLive`; Disziplin-Blöcke: Phase 2 Schritt 2), `stepSim` (Kampf), die Endstände und `window.__arena` (Messsonden aller Disziplinen, ein Objekt).
 Umsortieren über Modulgrenzen (Weg b) wurde bewusst nicht gemacht: die IIFE hat ~1.500 Top-Level-`const`/`let`
 (Temporal Dead Zone beim Verschieben), Registrierungen mit Reihenfolge-Wirkung (z. B. die Bahn-/Bühnen-Anmeldung in
 `83-02`, der Bootstrap am Ende) und jede Byte-Änderung bewegt den Eingabe-Hash des Vorlaufs. Der Nutzen (weniger
@@ -189,4 +189,27 @@ kein Parameter beschrieben) und rho ohne Cache (bytegleich).
   ZEITFAHREN-*, DAUER-*, SPIELZEIT-ALT ...), `miss-alle-disziplinen.mjs --node 8 --ohne-cache` für spurt, time-trial,
   climbing, staffel, takeshis-castle bytegleich zu vorher, `miss-spurt-mischung.mjs 8 --je-format` bytegleich,
   Node/Chromium-Parität grün, Browser-Smoke am Live-Abbild (Bilder `docs/design/engine-phase2-schritt2-bahn-06-12/`).
-- Offen (Backlog #12): Feldspiel-Live-Engine, `updateHudBahn`/`updateHudBuehne`, Schritt 3 (`window.__arena`).
+- Offen (Backlog #12): `updateHudBahn`/`updateHudBuehne`, Schritt 3 (`window.__arena`); Feldspiel s. nächster Abschnitt.
+
+## Phase 2, Schritt 2 (06.12.): Disziplin-Blöcke aus der Feldspiel-Live-Engine (Feldspiel)
+
+Dieselbe Regel wie bei der Bühne (Rumpf verbatim, nur Einrückung; Locals als Parameter, keiner beschrieben; kein neuer
+`rr()`, keine neuen Felder), je Disziplin ein Commit mit Fingerabdruck gleich Soll (alle Schutzsummen), Scope-Prüfung je
+Quellfunktion und rho ohne Cache bytegleich. Rumpflängen: `feldspielWert` 210 -> 12, `entscheideBallaktion` 496 -> 444,
+`versucheSteal` 190 -> 84, `stepFeldspielLive` 425 -> 395, `zeichneFeldspiel` 441 -> 351, `bodenFeldspiel` 106 -> 34.
+- **Basketball:** `feldspielWertBasketball`, `bbKontestAufteilen` (Defense-Regel: wer wie stark stört; gibt `bbKtx` zurück,
+  der Aufrufer setzt `bedraengnisMake=bbKtx.make`) in `31-05`; `zeichneBasketballBall`, `basketballBodenZeichnen` in `35-06`.
+- **Football:** `feldspielWertFootball`, `footballLiveSchritt` (Snap/Kickoff), `zeichneFootballBall`, `footballFeldZeichnen`
+  in `33-02`; das `return` nach dem Football-Zweig steht weiter im Chassis.
+- **Hockey:** `feldspielWertHockey` (Shootout, Torwart GSAA/GSAx, Feldspieler) in `34-02`; `hockeyBodycheck` (aus
+  `versucheSteal`; `true` = der Check sass, die zwei früheren `return;` sind `return true;`) in `31-02`; `hockeyKlaeren`
+  (Torwart/Führungs-Riegel am Anfang von `entscheideBallaktion`) und `hockeyPuckWettlauf` (gibt `{ankunft,kandidaten}` oder
+  null zurück statt die beiden Locals zu setzen) in `31-04`; `hockeyRollenMarkeZeichnen` in `31-07`; `zeichneHockeyPuck`
+  in `35-02`. Shootout (`32-01`), Strafen und Torwart-Regel waren schon eigen und sind unberührt.
+- **Bewusst im Chassis geblieben:** die gemeinsame Entscheidungskette in `entscheideBallaktion` (Wurf/Pass/Screen; die
+  Disziplin steckt dort in Ternär-Termen wie `hkR?hkAbwehrWert(decker):decker.ABWEHR`, `hkRolleU?...`, `bbDreierVerzicht`),
+  die kleinen Hockey-/Basketball-Einschübe unter 10 Zeilen (`bbR`-Schrittfehler mit `rr()` und `return`, Hockey-Kontext
+  `hkKtx`, Hilfe-Steal, Strafbank-Rückkehr), Ballflug und Dribbeln in `stepFeldspielLive` (Basketball-Bogen und Hockey-Puck
+  im selben `fsBall`-Ausdruck verflochten), `bewegeSpielerLive` (der Hockey-Zweig ist eine Ternär-Bedingung im gemeinsamen
+  Laufweg), `bauFeldspiel` (ruft schon eigene Bau-Funktionen) und die HUDs (`aktualisiereBbug`, `updateHudFeldspiel`).
+- Offen (Backlog #12): `updateHudBahn`/`updateHudBuehne`/Feldspiel-HUDs, Schritt 3 (`window.__arena`).

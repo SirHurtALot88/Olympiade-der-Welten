@@ -368,3 +368,80 @@
     return n(e.spieler)+" "+e.art;
   }
 
+  // PHASE 2 SCHRITT 2 (06.12., Feldspiel): der letzte Zweig der Ball-Kette in zeichneFeldspiel() (35-05, Football/Hockey/sonst), Aufruf dort
+  // im else-Zweig als `zeichneBasketballBall(bx,by,traeger,bvy);`. Reine Zeichnung.
+  function zeichneBasketballBall(bx,by,traeger,bvy){
+    // Bodenschatten fuer den getragenen/gedribbelten Ball (Fables Fund, 03.09.: kein
+    // Schatten heisst der Ball wirkt, als schwebe er frei — der Spielerschatten oben
+    // hat genau dasselbe Problem nicht, weil er fest am Boden klebt). Groesse/
+    // Deckkraft folgen dem Dribbel-Takt ueber dieselbe dip-Groesse, die auch die
+    // Hoehe treibt (fsBall.y=traeger.y+18+dip, s. BK_DRIBBEL_* oben): am Boden
+    // (naehe=1) dunkler/breiter, an der Hand (naehe=0) kaum sichtbar.
+    // HOEHE STATT BODENPUNKT (Benchmark 17.11.): ein Wurf traegt seine Hoehe `fsBall.z`
+    // (bkBogenZ) und endet auf Ringhoehe; nach dem Wurf zeigt bkNachlaufBall() den Ball im
+    // Netz bzw. beim Abprallen. Getragene/gepasste Baelle: Hoehe 26 wie bisher.
+    const nl=bkNachlaufBall();
+    const gx=nl?nl.x:bx, gy=nl?nl.y:by, gz=nl?nl.z:(fsBall.z!=null?fsBall.z:26);
+    if(traeger&&!nl){
+      const naehe=Math.max(0,Math.min(1,(fsBall.y-traeger.y-18)/BK_DRIBBEL_AMPLITUDE));
+      ctx.fillStyle="rgba(0,0,0,"+(0.12+naehe*0.28)+")";
+      ctx.beginPath();
+      ctx.ellipse(bx,traeger.y+bvy+19,6+naehe*4,2.5+naehe*1.5,0,0,6.3);
+      ctx.fill();
+    } else if(gz>27||nl){
+      // Schatten des fliegenden Balls am Boden — macht die Hoehe lesbar.
+      ctx.fillStyle="rgba(0,0,0,.18)";
+      ctx.beginPath();ctx.ellipse(gx,gy+2,5,2.2,0,0,6.3);ctx.fill();
+    }
+    const bd=BK_FIBA.ballD, cy=gy-gz;
+    if(bkDa("ball")){
+      ctx.drawImage(bkBild.ball,gx-bd/2,cy-bd/2,bd,bd);
+    } else {
+      ctx.fillStyle="#e8823a";
+      ctx.beginPath();ctx.arc(gx,cy,bd/2-1,0,6.3);ctx.fill();
+      ctx.strokeStyle="rgba(40,20,5,.6)";ctx.lineWidth=1;
+      ctx.beginPath();ctx.arc(gx,cy,bd/2-1,0,6.3);ctx.stroke();
+    }
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12., Feldspiel): der Basketball-Rest von bodenFeldspiel() (35-03, nach den Returns fuer Football, Hockey und
+  // die uebrigen Felder), Aufruf dort als letzte Zeile `basketballBodenZeichnen(mitKulisse);`. Reine Zeichnung.
+  function basketballBodenZeichnen(mitKulisse){
+    // Zuschauer (Fables Recherche, 24.08.): Streifen ausserhalb der Seitenlinien, oben
+    // und unten. Zwei Wipp-Bilder im Blatt (je 40x66 bei x=0/40) — welches gerade zeigt,
+    // haengt an `t` (Spielzeit), damit die Menge im Takt der Zeit "atmet", ohne einen
+    // eigenen Animationszustand fuehren zu muessen.
+    if(!mitKulisse&&bkDa("zuschauer")){
+      const zFrame=Math.floor(t*2)%2, zw=40, zh=66;
+      const zReihen=[{y:60-zh*0.55},{y:H-60-zh*0.45}];
+      for(const {y} of zReihen)
+        for(let x=W*0.04;x<W*0.96;x+=zw)
+          ctx.drawImage(bkBild.zuschauer,zFrame*zw,0,zw,zh,x,y,zw,zh);
+    }
+    // Parkett-Ton statt Rasen — es ist eine Halle, kein Feld. Spielrichtung
+    // LINKS↔RECHTS: die beiden Koerbe haengen an den Schmalseiten (X), nicht an den
+    // Grund-/Deckenlinien eines hochkant gedachten Courts.
+    const parkett=bkMust("parkett");
+    if(!mitKulisse){
+    ctx.fillStyle=parkett||"rgba(120,84,46,.18)";
+    ctx.fillRect(W*0.06,60,W*0.88,H-120);
+    }
+    // FIBA-COURT (Benchmark Basketball 17.11., docs/design/benchmark-basketball-17-11.md). Alle
+    // Linien kommen aus BK_FIBA (echte Meter, 38,97 px/m laengs, 23,33 px/m quer) — vorher hingen
+    // Zone (W-basiert, 220 px tief) und Dreierbogen (H*0,24 = 112,8 px Kreis) an zwei
+    // verschiedenen Massstaeben: der Dreierbogen lag INNERHALB der Zone, war also keine
+    // erkennbare Dreierlinie (Chris: "jede map sollte eine 3er linie haben"). Jetzt: gerade
+    // Eckenlinien 0,9 m vor der Seitenlinie, Bogen 6,75 m um den Ring, Zone bis 4,225 m vor dem Ring x 4,9 m,
+    // Freiwurfkreis, No-Charge-Halbkreis, Mittelkreis — auf JEDER Kulisse, weil der Motor sie
+    // ueber Parkett und Streetcourt gleichermassen zeichnet. Die Spiellogik liest dieselben
+    // Masse (klassifiziereWurfdistanz + feldLogikDist): gezeigt = gebucht.
+    // BODEN-OVERLAY (Fable 17.11., scripts/baue-basketball-assets.py): liegt eine Kulisse
+    // darunter und ist ihr Linien-PNG (<kulisse>_linien.png) geladen, ersetzt es die
+    // Vektorlinien — mit Farbabrieb und Mittelkreis-Wappen, aber derselben Geometrie (das Skript
+    // baut mit den BK_FIBA-Massen, s. dort). Sonst die Vektorlinien als Rueckfall.
+    if(!(mitKulisse&&bkLinienOverlay()))zeichneBasketballLinien();
+    // Die Korbanlage selbst steht NICHT hier im Boden, sondern wird in zeichneFeldspiel nach y
+    // zwischen die Figuren sortiert (Tiefe), s. zeichneKorbAnlage.
+    zeichneShotClock();
+  }
+

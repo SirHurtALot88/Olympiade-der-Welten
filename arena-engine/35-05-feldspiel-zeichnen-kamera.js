@@ -304,20 +304,7 @@
         }
         // HOCKEY-ROLLEN (28.11., reine Anzeige): Rollen-Marke an der Figur -- ein kleines Schild links neben der
         // Puste-Leiste, Buchstabe der Rolle (O Scorer, P Playmaker, D Defensive, T Torwart), Rand in Teamfarbe.
-        if(hkR&&istHockey()){
-          const r=u.torwart?{marke:"T",fokus:"tor"}:hkRolleRoh(u);
-          if(r){
-            const bx=x-21, by=y+21;
-            ctx.save();
-            ctx.fillStyle=HK_ROLLEN_FARBE[r.fokus]||"#c7d0dd";
-            ctx.strokeStyle=c; ctx.lineWidth=1.5;
-            ctx.beginPath(); ctx.arc(bx,by,5.6,0,6.3); ctx.fill(); ctx.stroke();
-            ctx.fillStyle="#0b0e13"; ctx.textAlign="center"; ctx.textBaseline="middle";
-            ctx.font="700 8.5px 'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif";
-            ctx.fillText(r.marke,bx,by+0.5);
-            ctx.restore();
-          }
-        }
+        if(hkR&&istHockey())hockeyRollenMarkeZeichnen(u,x,y,c); // 31-07
         if(FS_DEBUG_ZIELE&&u._zielHomeX!=null){
           ctx.fillStyle=c;ctx.globalAlpha=0.9;
           ctx.beginPath();ctx.arc(u._zielHomeX,u._zielHomeY,4,0,6.3);ctx.fill();
@@ -450,91 +437,14 @@
       }
       const bx=fsBall.x+bvx+handOffX, by=fsBall.y+bvy;
       if(istFootball()){
-        // DER FOOTBALL. Kein Dribbeln (anders als Basketball) — fester Schlagschatten am
-        // Fuss des Traegers statt der Dribbel-Amplitude, sonst dieselbe getragen/
-        // geflogen-Unterscheidung ueber traegerId wie beim Basketball.
-        ctx.save();
-        if(traeger){
-          ctx.fillStyle="rgba(0,0,0,.22)";
-          ctx.beginPath();ctx.ellipse(bx,traeger.y+bvy+19,6,2.5,0,0,6.3);ctx.fill();
-        }
-        if(fkDa("ball_football")){
-          ctx.save();ctx.translate(bx,by-26);
-          // Laengsachse in Bewegungsrichtung drehen (Kenneys Sprite ist 14x16, die
-          // Naehte laufen laengs) — ohne Drehung laege der Ball immer "quer".
-          ctx.rotate(Math.atan2((traeger&&traeger._zvy)||0,(traeger&&traeger._zvx)||1));
-          ctx.drawImage(fkBild.ball_football,-7,-8,14,16);
-          ctx.restore();
-        } else {
-          ctx.fillStyle="#7a4a26";
-          ctx.beginPath();ctx.ellipse(bx,by-26,8,5,0,0,6.3);ctx.fill();
-          ctx.strokeStyle="rgba(250,250,250,.85)";ctx.lineWidth=1;
-          ctx.beginPath();ctx.moveTo(bx-4,by-26);ctx.lineTo(bx+4,by-26);ctx.stroke();
-        }
-        ctx.restore();
+        // FOOTBALL: Schlagschatten und Ball (gedreht in Laufrichtung) in zeichneFootballBall() (33-02).
+        zeichneFootballBall(bx,by,traeger,bvy);
       } else if(istHockey()){
-        // H5 -- PUCK-SCHWEIF BEIM SCHLAGSCHUSS (A, Prio 3, docs/design/broadcast-optik-
-        // feldspiel-27-09.md Abschnitt 5, FoxTrax-Zitat, "sparsam"): nur waehrend der
-        // Puck FLIEGT (keine traegerId) und nur beim Schlagschuss (schuetze.schussArt,
-        // von wirf() gesetzt) -- ein kurzer Schweif in Flugrichtung, blau, bei
-        // tier==="fern" rot. Bewusst KEINE km/h-Zahl (Bauplan: "die Flugdauer ist eine
-        // Konstante ... eine erfundene Zahl, die nach Leistung aussieht"). Reine
-        // Zeichnung, liest nur fsLive.ball.flug/schuetze.schussArt, kein rr().
-        const flugAn=fsLive.ball.flug;
-        if(flugAn&&flugAn.schuetze&&flugAn.schuetze.schussArt==="schlag"){
-          const laenge=18, richtung=Math.atan2(flugAn.nach.y-flugAn.von.y,flugAn.nach.x-flugAn.von.x);
-          ctx.save();
-          ctx.strokeStyle=flugAn.fern?"rgba(214,58,58,.55)":"rgba(58,120,214,.55)";
-          ctx.lineWidth=3; ctx.lineCap="round";
-          ctx.beginPath(); ctx.moveTo(bx,by-6);
-          ctx.lineTo(bx-Math.cos(richtung)*laenge,by-Math.sin(richtung)*laenge-6);
-          ctx.stroke();
-          ctx.restore();
-        }
-        // DER PUCK. Eine flache schwarze Scheibe, tief am Eis statt auf Ballhoehe: der
-        // Basketball wird 26 bis 35 px ueber dem Fuss gezeichnet, weil er getragen und
-        // geprellt wird. Ein Puck liegt auf dem Eis. Die leichte Ellipse (breiter als
-        // hoch) ist die Draufsicht der Scheibe, der helle Bogen oben ihre Kante.
-        ctx.save();
-        ctx.fillStyle="rgba(10,16,24,.28)";
-        ctx.beginPath();ctx.ellipse(bx,by-3,7.5,3,0,0,6.3);ctx.fill();
-        ctx.fillStyle="#15181d";
-        ctx.beginPath();ctx.ellipse(bx,by-6,6.5,3.4,0,0,6.3);ctx.fill();
-        ctx.strokeStyle="rgba(200,214,230,.55)";ctx.lineWidth=1;
-        ctx.beginPath();ctx.ellipse(bx,by-7,6.5,3.4,0,Math.PI,2*Math.PI);ctx.stroke();
-        ctx.restore();
+        // HOCKEY: Puck-Schweif beim Schlagschuss und Puck in zeichneHockeyPuck() (35-02).
+        zeichneHockeyPuck(bx,by);
       } else {
-        // Bodenschatten fuer den getragenen/gedribbelten Ball (Fables Fund, 03.09.: kein
-        // Schatten heisst der Ball wirkt, als schwebe er frei — der Spielerschatten oben
-        // hat genau dasselbe Problem nicht, weil er fest am Boden klebt). Groesse/
-        // Deckkraft folgen dem Dribbel-Takt ueber dieselbe dip-Groesse, die auch die
-        // Hoehe treibt (fsBall.y=traeger.y+18+dip, s. BK_DRIBBEL_* oben): am Boden
-        // (naehe=1) dunkler/breiter, an der Hand (naehe=0) kaum sichtbar.
-        // HOEHE STATT BODENPUNKT (Benchmark 17.11.): ein Wurf traegt seine Hoehe `fsBall.z`
-        // (bkBogenZ) und endet auf Ringhoehe; nach dem Wurf zeigt bkNachlaufBall() den Ball im
-        // Netz bzw. beim Abprallen. Getragene/gepasste Baelle: Hoehe 26 wie bisher.
-        const nl=bkNachlaufBall();
-        const gx=nl?nl.x:bx, gy=nl?nl.y:by, gz=nl?nl.z:(fsBall.z!=null?fsBall.z:26);
-        if(traeger&&!nl){
-          const naehe=Math.max(0,Math.min(1,(fsBall.y-traeger.y-18)/BK_DRIBBEL_AMPLITUDE));
-          ctx.fillStyle="rgba(0,0,0,"+(0.12+naehe*0.28)+")";
-          ctx.beginPath();
-          ctx.ellipse(bx,traeger.y+bvy+19,6+naehe*4,2.5+naehe*1.5,0,0,6.3);
-          ctx.fill();
-        } else if(gz>27||nl){
-          // Schatten des fliegenden Balls am Boden — macht die Hoehe lesbar.
-          ctx.fillStyle="rgba(0,0,0,.18)";
-          ctx.beginPath();ctx.ellipse(gx,gy+2,5,2.2,0,0,6.3);ctx.fill();
-        }
-        const bd=BK_FIBA.ballD, cy=gy-gz;
-        if(bkDa("ball")){
-          ctx.drawImage(bkBild.ball,gx-bd/2,cy-bd/2,bd,bd);
-        } else {
-          ctx.fillStyle="#e8823a";
-          ctx.beginPath();ctx.arc(gx,cy,bd/2-1,0,6.3);ctx.fill();
-          ctx.strokeStyle="rgba(40,20,5,.6)";ctx.lineWidth=1;
-          ctx.beginPath();ctx.arc(gx,cy,bd/2-1,0,6.3);ctx.stroke();
-        }
+        // BASKETBALL: Schatten, Hoehe und Ball in zeichneBasketballBall() (35-06).
+        zeichneBasketballBall(bx,by,traeger,bvy);
       }
     }
     // Vordere Ebene der Korbanlage NACH dem Ball: der Ball faellt durch den Ring ins Netz.

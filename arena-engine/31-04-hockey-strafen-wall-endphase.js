@@ -302,3 +302,58 @@
   // gegengeprueft. Bericht: docs/design/hockey-torwart-konstanten-nachgezogen.md.
   const HK_TW_REF=0.871, HK_TW_BASIS=9.13, HK_TW_GSAA_K=2.0;
 
+  // PHASE 2 SCHRITT 2 (06.12., Feldspiel): der Torwart-/Riegel-Zweig am Anfang von entscheideBallaktion() (34-01), Aufruf dort als
+  // `if(stehtImTor(u)||hockeyRiegelKlaert(u)){ hockeyKlaeren(u); return; }`. Rumpf unveraendert, das abschliessende
+  // return steht im Chassis. Kein rr().
+  function hockeyKlaeren(u){
+    // DER TORWART SCHIESST NIE. Er spielt den Puck heraus — an den offensten Mitspieler,
+    // oder, wenn keiner da ist, an die Bande (Klaeren). Ohne diese Sperre wuerde er die
+    // normale Abschluss-Entscheidung durchlaufen und irgendwann auf das GEGNERISCHE Tor
+    // schiessen, mitsamt Laufweg dorthin.
+    //
+    // FUEHRUNGS-RIEGEL IN DER ENDPHASE (Konzeptreview T1): dieselbe Klaer-Aktion, ausgeloest
+    // durch eine ZWEITE Bedingung statt der Torwart-Rolle. Gewinnt die FUEHRENDE Mannschaft
+    // den Puck in der Endphase in der EIGENEN Haelfte, baut sie keinen Angriff auf, sondern
+    // spielt ihn sicher weg — genau das "Point-Spieler tiefer, Klaeren an die Bande statt
+    // Konter" aus dem Review. In der GEGNERISCHEN Haelfte gilt diese Sperre NICHT: ein
+    // Spieler, der den Puck schon vorne hat (z.B. nach einem Abpraller oder einem
+    // gescheiterten Wechsel des Gegners), darf weiter aufs — moeglicherweise leere — Tor
+    // ziehen. Das ist bewusst dieselbe Code-Stelle wie der Torwart-Zweig, keine zweite,
+    // separat gepflegte Klaer-Logik.
+    const mitspieler=FSTEAM[u.side].filter(m=>m!==u);
+    const ziel=mitspieler.length?offensterMitspieler(mitspieler,u):null;
+    if(ziel){ passeAb(u,ziel); return; }
+    // Klaeren: der Puck fliegt an die Bande in der eigenen Haelfte und ist wieder frei.
+    const k=RINK();
+    fsLive.ball.traeger=null; u.hatBall=false; u.lunge=0.4;
+    feedRoutine(u.side,u.n+" klärt den Puck an die Bande.");
+    fsLive.ball.frei=haltePuckImFeld({x:u.x+(u.side===0?90:-90),
+      y:u.y<H/2?k.o+20:k.u-20, vonSeite:u.side});
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12., Feldspiel): der `if(istHockey())`-Block des Rebound-Kampfs aus stepFeldspielLive() (34-03), Aufruf dort als
+  // `if(istHockey()){ const w=hockeyPuckWettlauf(f); if(w){ kandidaten=w.kandidaten; ankunft=w.ankunft; } }`. Statt die
+  // beiden Locals zu setzen, gibt der Rumpf sie zurueck (null = niemand erreicht den Puck im Fenster: kandidaten
+  // bleiben, ankunft null -- wie vorher). Schleife unveraendert, kein rr().
+  function hockeyPuckWettlauf(f){
+    const ankunft=new Map();
+    const erreichbar=[];
+    for(const u of [...FSTEAM[0],...FSTEAM[1]]){
+      const weg=Math.max(0,dist(u,f)-GREIF_REICHWEITE);
+      // DER TORWART LAEUFT DEM PUCK NICHT NACH. Er bleibt nach der alten Regel
+      // Kandidat, wenn der Puck ohnehin in seiner Reichweite liegt (der Fall
+      // "loser Puck im eigenen Torraum", s. offensterMitspieler) — aber er
+      // startet keinen Wettlauf quer ueber das Eis.
+      if(!aufDemEis(u))continue;   // von der Strafbank holt niemand einen Puck
+      if(stehtImTor(u)){ if(weg<=0){ ankunft.set(u,0); erreichbar.push(u); } continue; }
+      // Wer liegt, laeuft nicht: nach einem Bodycheck ist der Gestuerzte fuer
+      // HK_STURZ Sekunden raus und taumelt danach mit HK_TAUMEL_TEMPO weiter.
+      if(u.down)continue;
+      const tempo=(230+(u.LAUFTEMPO-50)*0.70)*(u.taumeltBis>fsT?HK_TAUMEL_TEMPO:1);
+      const t=weg/tempo;
+      if(t<=PUCK_LAUF_FENSTER){ ankunft.set(u,t); erreichbar.push(u); }
+    }
+    if(erreichbar.length)return {ankunft,kandidaten:erreichbar};
+    return null;
+  }
+
