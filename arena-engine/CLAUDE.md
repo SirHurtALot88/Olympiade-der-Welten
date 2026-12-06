@@ -161,4 +161,8 @@ kein Parameter beschrieben) und rho ohne Cache (bytegleich).
   ein Chassis-Local beschreiben (Hot-Seat-Podest `y-=34`, `wartePulkNah`); die gemischten Ternär-Ketten in `zeichneSpurt`
   (Pose/Blick/Skalierung je Disziplin, `hyroxZ`, Etiketten-Bedingungen) und `bahnBewegung()` (schon ein Verteiler). Die
   Bahn-Anmeldung (`83-02`, `84-*`) ist unberührt.
+- **Nachweise:** Fingerabdruck gleich Soll nach jeder Disziplin (GESAMT `7149de1b9551`, CLIMBING-*, TAKESHI-*,
+  ZEITFAHREN-*, DAUER-*, SPIELZEIT-ALT ...), `miss-alle-disziplinen.mjs --node 8 --ohne-cache` für spurt, time-trial,
+  climbing, staffel, takeshis-castle bytegleich zu vorher, `miss-spurt-mischung.mjs 8 --je-format` bytegleich,
+  Node/Chromium-Parität grün, Browser-Smoke am Live-Abbild (Bilder `docs/design/engine-phase2-schritt2-bahn-06-12/`).
 - Offen (Backlog #12): Feldspiel-Live-Engine, `updateHudBahn`/`updateHudBuehne`, Schritt 3 (`window.__arena`).
