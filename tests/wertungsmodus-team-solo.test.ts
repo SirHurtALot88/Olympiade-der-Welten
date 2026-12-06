@@ -341,7 +341,8 @@ describe("(d) Eine Quelle, Umschlag, heutige Zuordnung bit-gleich", () => {
       }
       a.buehneInhalt?.(null);
       a.climbingRoute?.(null);
-      expect(hash(zeilen)).toBe("0d7c32589c92");
+      // I-SPY PP-RUNDE (06.12., docs/design/ispy-pp-06-12.md): neues I-Spy-Rezept bewegt die drei i-spy-Zeilen (WERTUNGSMODUS-HEUTE im Fingerabdruck neu).
+      expect(hash(zeilen)).toBe("ef7ef1f681f1");
     } finally { k.aufraeumen(); }
   }, 120_000);
 });
