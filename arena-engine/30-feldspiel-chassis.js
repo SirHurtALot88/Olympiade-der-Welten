@@ -987,6 +987,7 @@
   //                Gewichtsweg des alten dritten Versuchs und dessen Duellreaktion, aber die Erfolgsquote des alten zweiten (`hebenFinalStufe` 1;
   //                mit Stufe 2 fiel rho je Spiel auf 0,775, mit Stufe 1 bleibt es bei 0,887).
   //   hatz         `hatzZwischenwellen` Zwischenwellen: die erste scheidet alle bis auf vier aus (statt je zwei), danach die Finalwelle
+  //                `hatzW.endtempo` (06.12., docs/design/spurt-mischung-pp-06-12.md): Hauptwert der Zwischenwelle zu 55 % Endtempo statt reinem Antritt (Pp Hatz 25,6 -> 7,9).
   //                der Vier; Wellendauer und Neuordnung kuerzer.
   //   alt          wie bis zum 30.11. (bit-gleich, Fingerabdruck `SPIELZEIT-ALT`).
   // GEZEIGT = GEBUCHT: die Regel steht je Saison im Spielstand (`seasonState.spielzeitRegel`, lib/resolve/spielzeit-regel.ts) und reist im
@@ -994,7 +995,7 @@
   // Messhebel `window.__arena.spielzeit("alt"|"kurz"|{...}|null)`.
   const SPIELZEIT_KONSTANTE=Object.freeze({
     alt:Object.freeze({regel:"alt", hockeySchussuhr:8, hebenFinalStufe:2, hockeyDauer:80, basketballDauer:90, hebenVersuche:3, hatzZwischenwellen:0, hatzWellenDauer:12, hatzNeuordnung:3}),
-    kurz:Object.freeze({regel:"kurz", hatzW:Object.freeze({haupt:0.40, technik:0.14, wendig:0.06, wucht:0.02, robust:0.09, stehen:0.26}), hockeySchussuhr:8, hebenFinalStufe:1, hockeyDauer:40, basketballDauer:60, hebenVersuche:2, hatzZwischenwellen:1, hatzWellenDauer:11, hatzNeuordnung:2.5,
+    kurz:Object.freeze({regel:"kurz", hatzW:Object.freeze({haupt:0.42, technik:0.12, wendig:0.04, wucht:0.08, robust:0.02, stehen:0.24, endtempo:0.55}), hockeySchussuhr:8, hebenFinalStufe:1, hockeyDauer:40, basketballDauer:60, hebenVersuche:2, hatzZwischenwellen:1, hatzWellenDauer:11, hatzNeuordnung:2.5,
       hk:Object.freeze({schaerfe:2.5, mitte:55, knie:0, unten:1, oben:115, ohne:Object.freeze(["LAUFTEMPO","AUSDAUER"]),
         nur:Object.freeze(["ABSCHLUSS","SCHUSS_FERN","TEAMGEIST","ABWEHR","AUFBAU","TECHNIK"]),
         rezept:Object.freeze({

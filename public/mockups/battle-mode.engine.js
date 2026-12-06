@@ -10842,6 +10842,7 @@
   //                Gewichtsweg des alten dritten Versuchs und dessen Duellreaktion, aber die Erfolgsquote des alten zweiten (`hebenFinalStufe` 1;
   //                mit Stufe 2 fiel rho je Spiel auf 0,775, mit Stufe 1 bleibt es bei 0,887).
   //   hatz         `hatzZwischenwellen` Zwischenwellen: die erste scheidet alle bis auf vier aus (statt je zwei), danach die Finalwelle
+  //                `hatzW.endtempo` (06.12., docs/design/spurt-mischung-pp-06-12.md): Hauptwert der Zwischenwelle zu 55 % Endtempo statt reinem Antritt (Pp Hatz 25,6 -> 7,9).
   //                der Vier; Wellendauer und Neuordnung kuerzer.
   //   alt          wie bis zum 30.11. (bit-gleich, Fingerabdruck `SPIELZEIT-ALT`).
   // GEZEIGT = GEBUCHT: die Regel steht je Saison im Spielstand (`seasonState.spielzeitRegel`, lib/resolve/spielzeit-regel.ts) und reist im
@@ -10849,7 +10850,7 @@
   // Messhebel `window.__arena.spielzeit("alt"|"kurz"|{...}|null)`.
   const SPIELZEIT_KONSTANTE=Object.freeze({
     alt:Object.freeze({regel:"alt", hockeySchussuhr:8, hebenFinalStufe:2, hockeyDauer:80, basketballDauer:90, hebenVersuche:3, hatzZwischenwellen:0, hatzWellenDauer:12, hatzNeuordnung:3}),
-    kurz:Object.freeze({regel:"kurz", hatzW:Object.freeze({haupt:0.40, technik:0.14, wendig:0.06, wucht:0.02, robust:0.09, stehen:0.26}), hockeySchussuhr:8, hebenFinalStufe:1, hockeyDauer:40, basketballDauer:60, hebenVersuche:2, hatzZwischenwellen:1, hatzWellenDauer:11, hatzNeuordnung:2.5,
+    kurz:Object.freeze({regel:"kurz", hatzW:Object.freeze({haupt:0.42, technik:0.12, wendig:0.04, wucht:0.08, robust:0.02, stehen:0.24, endtempo:0.55}), hockeySchussuhr:8, hebenFinalStufe:1, hockeyDauer:40, basketballDauer:60, hebenVersuche:2, hatzZwischenwellen:1, hatzWellenDauer:11, hatzNeuordnung:2.5,
       hk:Object.freeze({schaerfe:2.5, mitte:55, knie:0, unten:1, oben:115, ohne:Object.freeze(["LAUFTEMPO","AUSDAUER"]),
         nur:Object.freeze(["ABSCHLUSS","SCHUSS_FERN","TEAMGEIST","ABWEHR","AUFBAU","TECHNIK"]),
         rezept:Object.freeze({
@@ -58387,7 +58388,10 @@
     const W=finale?HATZ_W_FINALE:(HATZ_W_REGEL||HATZ_W);
     const rauschen=finale?HATZ_RAUSCHEN_AKTUELL.finale:(HATZ_RAUSCH_REGEL!=null?HATZ_RAUSCH_REGEL:HATZ_RAUSCHEN_AKTUELL.nichtFinale);
     const wurf=(basis)=>basis*(1+(rr()-0.5)*2*rauschen);
-    const haupt=finale?(u.ENDTEMPO||0):(u.ANTRITT||0);
+    // ENDTEMPO-ANTEIL DER ZWISCHENWELLE (06.12., docs/design/spurt-mischung-pp-06-12.md): mit `W.endtempo` (nur Regel "kurz") ist der
+    // Hauptwert der Zwischenwelle eine Mischung aus Antritt und Endtempo statt reinem Antritt -- sonst trug power ueber ANTRITT zu viel
+    // und will/stamina (nur ueber ENDTEMPO) zu wenig. Ohne das Feld (Regel "alt", Kalibrierschnittstelle) bit-gleich wie vorher.
+    const haupt=finale?(u.ENDTEMPO||0):(W.endtempo?(1-W.endtempo)*(u.ANTRITT||0)+W.endtempo*(u.ENDTEMPO||0):(u.ANTRITT||0));
     // SECHS UNABHAENGIGE WUERFE statt einem gemeinsamen (Kalibrierweg, s. Design-Dokument):
     // je einer fuer Antritt/Endtempo, die zwei Huerden (Technik/Wendigkeit), den Rempler
     // (Wucht), das Wegstecken (Robust) und das Stehen -- dieselbe Glaettung, die das
@@ -58591,7 +58595,11 @@
   // im klassischen Format), die drei Stationsgewichte zusammen tragen die Haelfte des
   // Scores -- die Stationen sollen wirklich etwas kosten, nicht nur ein kleiner Zuschlag
   // neben dem Lauftempo sein. MUTIERBAR NUR UEBER window.__arena.hyroxGewichte({...}).
-  const HYROX_W={pace:0.40, technik:0.20, kletter:0.20, kraft:0.20};
+  // SPURT-MISCHUNG PP (06.12., docs/design/spurt-mischung-pp-06-12.md): vorher {pace .40, technik .20, kletter .20, kraft .20}, Strecke
+  // 0,55 Antritt / 0,45 Endtempo, Kraft 0,55 Wucht / 0,45 Stehen -- power ueber Antritt/Wucht zu hoch, will/stamina/torment zu niedrig
+  // (HYROX allein Pp 18,4/20,5/19,4 in drei Stroemen). Jetzt mehr Endtempo auf der Strecke, mehr Stehen an den Kraftstationen, weniger
+  // Technikstation: Pp 7,1/7,3/9,0.
+  const HYROX_W={pace:0.44, technik:0.10, kletter:0.24, kraft:0.22, endtempo:0.65, kraftStehen:0.55};
   const HYROX_RAUSCHEN_AKTUELL={wert:0.18};
   // DREI UNABHAENGIGE WUERFE statt sieben (Kalibrierweg, s. Design-Dokument) -- je einer
   // fuer die Strecke und die drei Stationsgruppen, dieselbe Glaettung wie bei der Hatz
@@ -58599,7 +58607,8 @@
   function hyroxScore(u){
     const W=HYROX_W, rauschen=HYROX_RAUSCHEN_AKTUELL.wert;
     const wurf=(basis)=>basis*(1+(rr()-0.5)*2*rauschen);
-    const pace=0.55*(u.ANTRITT||0)+0.45*(u.ENDTEMPO||0);
+    // ENDTEMPO-ANTEIL DER STRECKE und STEHEN-ANTEIL DER KRAFTSTATIONEN als Gewichte (06.12., docs/design/spurt-mischung-pp-06-12.md).
+    const pace=(1-W.endtempo)*(u.ANTRITT||0)+W.endtempo*(u.ENDTEMPO||0);
     // TECHNIK-STATIONEN (Huerde+Balken): Tritt-Technik und Balance -- dasselbe Paar, das
     // der klassische Huerdenlauf an jeder Huerde schon nutzt.
     const technik=0.6*(u.TECHNIK||0)+0.4*(u.WENDIGKEIT||0);
@@ -58612,7 +58621,7 @@
     // Primaerweg, STEHEN (Kaelte/Erschoepfung aushalten) als zweiter Kanal -- die drei
     // haertesten Stationen am Streckenende, bewusst zusammengefasst statt dreifach
     // gewuerfelt.
-    const kraft=0.55*(u.WUCHT||0)+0.45*(u.STEHEN||0);
+    const kraft=(1-W.kraftStehen)*(u.WUCHT||0)+W.kraftStehen*(u.STEHEN||0);
     // VIER TEILWERTE ZUSAETZLICH FESTHALTEN (Hallenrunde-PR, Design-Dokument Abschnitt 5.2):
     // rein kosmetisch fuer hyroxFahrplan() -- die Summe/Reihenfolge der vier wurf()-Aufrufe
     // bleibt WORT FUER WORT dieselbe Gleitkommarechnung wie vorher (JS wertet
