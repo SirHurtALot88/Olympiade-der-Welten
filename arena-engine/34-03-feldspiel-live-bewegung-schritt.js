@@ -958,27 +958,7 @@
           // `ankunft` bleibt ausserhalb von Hockey null, dann ist das Gewicht unten
           // Zeichen fuer Zeichen das alte — Basketball darf sich hier nicht bewegen.
           let ankunft=null;
-          if(istHockey()){
-            ankunft=new Map();
-            const erreichbar=[];
-            for(const u of [...FSTEAM[0],...FSTEAM[1]]){
-              const weg=Math.max(0,dist(u,f)-GREIF_REICHWEITE);
-              // DER TORWART LAEUFT DEM PUCK NICHT NACH. Er bleibt nach der alten Regel
-              // Kandidat, wenn der Puck ohnehin in seiner Reichweite liegt (der Fall
-              // "loser Puck im eigenen Torraum", s. offensterMitspieler) — aber er
-              // startet keinen Wettlauf quer ueber das Eis.
-              if(!aufDemEis(u))continue;   // von der Strafbank holt niemand einen Puck
-              if(stehtImTor(u)){ if(weg<=0){ ankunft.set(u,0); erreichbar.push(u); } continue; }
-              // Wer liegt, laeuft nicht: nach einem Bodycheck ist der Gestuerzte fuer
-              // HK_STURZ Sekunden raus und taumelt danach mit HK_TAUMEL_TEMPO weiter.
-              if(u.down)continue;
-              const tempo=(230+(u.LAUFTEMPO-50)*0.70)*(u.taumeltBis>fsT?HK_TAUMEL_TEMPO:1);
-              const t=weg/tempo;
-              if(t<=PUCK_LAUF_FENSTER){ ankunft.set(u,t); erreichbar.push(u); }
-            }
-            if(erreichbar.length)kandidaten=erreichbar;
-            else ankunft=null;
-          }
+          if(istHockey()){ const w=hockeyPuckWettlauf(f); if(w){ kandidaten=w.kandidaten; ankunft=w.ankunft; } } // 31-04
           // Fable-Fund (Animations-Runde, 25.08.): der Rebound-Kampf loeste bisher rein
           // per Los auf — im Gedraenge sah man niemanden nach dem Ball greifen, weder
           // Gewinner noch Verlierer. Alle Kandidaten bekommen denselben lunge-Puls wie

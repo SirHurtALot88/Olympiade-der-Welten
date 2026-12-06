@@ -13124,6 +13124,119 @@
   // — er darf mit dem Bodycheck-Bogen nicht verwechselt werden, das bleibt die groessere,
   // seltenere Aktion.
   const HK_STEAL_VIS=0.35;
+
+  // PHASE 2 SCHRITT 2 (06.12., Feldspiel): der `if(istHockey())`-Block aus versucheSteal() (34-01), Aufruf dort als
+  // `if(istHockey()){ if(hockeyBodycheck(decker,traeger,proVersuch))return; }`. Rumpf unveraendert bis auf die beiden
+  // Rueckkehrpunkte (`return;` -> `return true;`, am Ende `return false;`); dieselben rr() in derselben Reihenfolge.
+  function hockeyBodycheck(decker,traeger,proVersuch){
+    // ============================ BODYCHECK ============================
+    // Chris' Ansage: "Tacklings etc soll es auch geben, stuerzende oder wankende Spieler
+    // die dann etwas langsamer sind fuer kurze Zeit". Im Eishockey ist der Koerpereinsatz
+    // eine EIGENE Aktion neben dem Stockcheck: er kann sitzen, ohne dass der Puck den
+    // Besitzer wechselt, und er wirkt danach weiter, weil der Getroffene erst wieder auf
+    // die Beine kommen muss. Deshalb steht er VOR dem Puck-Wuerfel und nicht in ihm.
+    //
+    // `wucht` liest die ABWEHR des Checkenden gegen die AUSDAUER des Getroffenen: wer
+    // stabil im Stand ist, faellt seltener. Die drei Zeiten (Sturz, Taumeln, Tempo) sind
+    // PLATZHALTER und im UI gegen den Bewegungseindruck geprueft, nicht gegen eine Zahl.
+    // PUSTE IM WUCHT-KONTRAST. Die Formel bleibt Zeichen fuer Zeichen dieselbe, nur das
+    // Argument wechselt: statt der ROHEN AUSDAUER steht dort die WIRKSAME — ein Spieler
+    // mit leerer Puste steht schlechter im Stand und faellt leichter. Genau das ist
+    // Chris' „verliert was wenn man tacklet oder getackled wird je nachdem welcher
+    // spieler staerker war", nur von der anderen Seite gelesen: die Kosten von vorhin
+    // aendern den Ausgang von jetzt. Ohne Puste-Rezept gibt pusteFaktor 1 und
+    // `ausdauerWirk` ist bitgleich `traeger.AUSDAUER`.
+    const ausdauerWirk=traeger.AUSDAUER*(traeger.pusteMax>0?pusteFaktor(traeger,FB().puste.wuchtMin):1);
+    const wucht=Math.max(0.04,Math.min(0.45,0.16+((hkR?hkAbwehrWert(decker):decker.ABWEHR)-ausdauerWirk)*0.0040));
+    // HOCKEY-ROLLEN (28.11.): Erwartungs-Buchung von Check und Stockcheck (kein rr()).
+    if(hkR){ const d=hkDef(decker); d.xcheck+=wucht; d.xsteal+=(1-wucht)*proVersuch; }
+    if(rr()<wucht){
+      // WAS DER KOERPEREINSATZ KOSTET — beide Seiten, gestaffelt nach dem Kraefte-
+      // verhaeltnis. `kontrast` ist derselbe Vergleich, den `wucht` direkt darueber
+      // schon zieht (ABWEHR des Checkenden gegen die wirksame AUSDAUER des Getroffenen),
+      // nur auf -1..+1 normiert: +1 heisst „der Checkende war klar staerker", dann zahlt
+      // der Getroffene mehr und der Checkende weniger; -1 dreht es um. Kein neuer
+      // rr()-Wurf, kein neuer Zweig — nur zwei Subtraktionen an einer Stelle, an der die
+      // Simulation ohnehin schon steht.
+      if(traeger.pusteMax>0){
+        const P=FB().puste;
+        const kontrast=Math.max(-1,Math.min(1,(decker.ABWEHR-ausdauerWirk)/P.kontrastSkala));
+        traeger.puste=Math.max(0,traeger.puste-P.checkNehmen*(1+P.kontrastGewicht*kontrast));
+        decker.puste =Math.max(0,decker.puste -P.checkGeben *(1-P.kontrastGewicht*kontrast));
+        if(traeger.puste<traeger.pusteMin)traeger.pusteMin=traeger.puste;
+        if(decker.puste<decker.pusteMin)decker.pusteMin=decker.puste;
+      }
+      // ZU HART: derselbe Check, nur ueber die Grenze. Gepfiffen wird VOR der Wirkung,
+      // weil im echten Eishockey die Pfeife das Spiel unterbricht — der Getroffene
+      // faellt dann nicht mehr in ein Gerangel um den losen Puck, sondern es gibt ein
+      // Bully in der Zone des bestraften Teams, und der Gefoulte bekommt die Scheibe.
+      if(rr()<HK_FOUL_ANTEIL&&verhaengeStrafe(decker,traeger,"Bandencheck")){
+        traeger.taumeltBis=fsT+HK_TAUMEL;
+        // STURZ STATT TOD (Opus-Review 10.11., ingame-qualitaets-review-10-11.md Abschnitt
+        // 5.3): `down` bleibt das Simulationsfeld (sperrt den Spieler fuer Passziel-/
+        // Deckungs-Filter wie bisher, bit-identisch). `vizSturz` ist ZUSAETZLICH rein
+        // praesentational, genau wie bei stepKuer()/Showcase -- zeichnePixelFigur() liest es,
+        // um einen Hockey-Sturz auf die treffer- statt die tod-Animation zu legen. Fuer jede
+        // andere Disziplin bleibt das Feld immer undefined, also ohne jede Wirkung.
+        traeger.down=true; traeger.downBis=fsT+HK_STURZ; vizSturzSetzen(traeger,true);
+        traeger.hatBall=false; fsLive.ball.traeger=null; traeger.frischerPassVon=null;
+        // DIE UEBERZAHL BEGINNT MIT DEM PUCK. Ein Bully tief in der Zone war der erste
+        // Entwurf und ist gemessen falsch: der Anspielpunkt lag regelmaessig weiter als
+        // LAUF_ZUM_BALL_RADIUS (260 px) von jedem Spieler entfernt, niemand lief hin,
+        // und der Puck blieb liegen — in einem von drei Spielen brach die Zahl der
+        // Ballwechsel dadurch von 87 auf 11 ein. Real bekommt die bestrafte Seite den
+        // Puck ohnehin nicht: das Anspiel findet in ihrer Zone statt, und die Ueberzahl
+        // hat den Aufbau. Der Spielmacher der gefoulten Mannschaft nimmt ihn auf.
+        const anspiel=spielmacherLos(FSTEAM[traeger.side].filter(v=>!stehtImTor(v)&&aufDemEis(v)).length
+          ?FSTEAM[traeger.side].filter(v=>!stehtImTor(v)&&aufDemEis(v)):FSTEAM[traeger.side]);
+        fsLive.ball.frei=null; fsLive.ball.flug=null; fsLive.reboundKampf=null;
+        naechsterAngriff(traeger.side);
+        ballUebernehmen(anspiel);
+        fsLive.angriffSeit=0;
+        return true;
+      }
+      traeger.taumeltBis=fsT+HK_TAUMEL;
+      // Sturz statt Tod: s. Kommentar im Foul-Zweig direkt oberhalb.
+      traeger.down=true; traeger.downBis=fsT+HK_STURZ; vizSturzSetzen(traeger,true);
+      decker.checks++;
+      // TON (Assets 80->100, TON_KATALOG.hockey.treffer): der sitzende, nicht gepfiffene
+      // Bodycheck — der zu harte Zweig oben endet stattdessen in verhaengeStrafe()/pfiff.
+      // Reine Praesentation, kein rr()-Aufruf.
+      sfx("hockey","treffer");
+      feed(decker.side,decker.n+" checkt "+traeger.n+" von den Kufen.");
+      // EIGENES BILD FUER DEN KOERPEREINSATZ (Chris, 13.09.). Gemessen fielen je Spiel
+      // rund 103 Schwebetexte derselben Klasse `_def` (69,3 Save/Block, 18,0 Steal,
+      // 10,5 Bodycheck, 5,5 Strafe) — gleiche Farbe, gleiche Groesse, gleiche Position,
+      // einer alle 4,6 Zuschausekunden. Der Bodycheck war darin nicht auffindbar, obwohl
+      // er je Skater HAEUFIGER faellt als in der NHL (1,60 gegen rund 1,2). `_wucht` ist
+      // eine dritte Float-Klasse neben `_def`/`_gross`: eigenes Wort, eigene Farbe,
+      // groesser, laenger stehend. Reine Zeichnung, kein rr()-Aufruf.
+      schwebe({x:0,y:0,txt:"BODYCHECK!",life:1.5,crit:true,_wucht:true,_spieler:decker.id});
+      // STOSS-POSE UND AUFPRALL-BOGEN. `lunge` steht schon (Zeile oben, VOR dem Wuerfel,
+      // also identisch fuer Treffer und Fehlversuch) — genau deshalb sah man bisher nicht,
+      // dass jemand einen Koerperkontakt SUCHT, nur dass jemand umfaellt. `wuchtVis` ist
+      // ein reiner Zeichen-Zaehler (abgebaut in stepFeldspielLive neben `down`), aus dem
+      // zeichneFeldspiel den Bogen zeichnet; `wuchtZielX/Y` halten den Aufprallpunkt fest.
+      // Weder Simulation noch Boxscore lesen eines dieser drei Felder.
+      decker.wuchtVis=HK_CHECK_VIS; decker.lunge=Math.max(decker.lunge,HK_CHECK_VIS);
+      decker.wuchtZielX=traeger.x; decker.wuchtZielY=traeger.y;
+      logZug(decker.side,"check",{verteidiger:decker,spieler:traeger});
+      // WER LIEGT, FUEHRT KEINEN PUCK (Overseer-Fund). Bis hierher war der Check von der
+      // Puckfrage vollstaendig entkoppelt: in rund 84 % der Faelle lag der Getroffene am
+      // Eis UND behielt die Scheibe — gemessen 6,3 s je Spiel, in denen ein liegender
+      // Spieler mit halbem Tempo weiterdribbelte. Jetzt liegt der Puck neben ihm, und
+      // wer ihn holt, entscheidet dasselbe Gerangel wie bei jedem anderen losen Puck.
+      // Damit entstehen Ballverluste aus Checks von selbst, statt ueber einen zweiten,
+      // unabhaengigen Wuerfel.
+      traeger.hatBall=false; fsLive.ball.traeger=null; traeger.frischerPassVon=null;
+      traeger.verluste++;
+      const winkel=rr()*Math.PI*2, streu=16+rr()*24;
+      fsLive.ball.frei=haltePuckImFeld({x:traeger.x+Math.cos(winkel)*streu,
+        y:traeger.y+Math.sin(winkel)*streu, vonSeite:traeger.side});
+      return true;
+    }
+    return false;
+  }
   // ============================== PUSTE (Feldspiel) ==============================
   // Rezept und Begruendung stehen an FELDSPIEL_ART.hockey.puste. Hier nur die drei
   // Funktionen, die sie bewegen. Eine Disziplin OHNE `art.puste` (Basketball, Football)
@@ -13506,6 +13619,61 @@
   // kein neuer rr()-Wurf. Basketball/Football/Gewichtheben ebenfalls bit-identisch
   // gegengeprueft. Bericht: docs/design/hockey-torwart-konstanten-nachgezogen.md.
   const HK_TW_REF=0.871, HK_TW_BASIS=9.13, HK_TW_GSAA_K=2.0;
+
+  // PHASE 2 SCHRITT 2 (06.12., Feldspiel): der Torwart-/Riegel-Zweig am Anfang von entscheideBallaktion() (34-01), Aufruf dort als
+  // `if(stehtImTor(u)||hockeyRiegelKlaert(u)){ hockeyKlaeren(u); return; }`. Rumpf unveraendert, das abschliessende
+  // return steht im Chassis. Kein rr().
+  function hockeyKlaeren(u){
+    // DER TORWART SCHIESST NIE. Er spielt den Puck heraus — an den offensten Mitspieler,
+    // oder, wenn keiner da ist, an die Bande (Klaeren). Ohne diese Sperre wuerde er die
+    // normale Abschluss-Entscheidung durchlaufen und irgendwann auf das GEGNERISCHE Tor
+    // schiessen, mitsamt Laufweg dorthin.
+    //
+    // FUEHRUNGS-RIEGEL IN DER ENDPHASE (Konzeptreview T1): dieselbe Klaer-Aktion, ausgeloest
+    // durch eine ZWEITE Bedingung statt der Torwart-Rolle. Gewinnt die FUEHRENDE Mannschaft
+    // den Puck in der Endphase in der EIGENEN Haelfte, baut sie keinen Angriff auf, sondern
+    // spielt ihn sicher weg — genau das "Point-Spieler tiefer, Klaeren an die Bande statt
+    // Konter" aus dem Review. In der GEGNERISCHEN Haelfte gilt diese Sperre NICHT: ein
+    // Spieler, der den Puck schon vorne hat (z.B. nach einem Abpraller oder einem
+    // gescheiterten Wechsel des Gegners), darf weiter aufs — moeglicherweise leere — Tor
+    // ziehen. Das ist bewusst dieselbe Code-Stelle wie der Torwart-Zweig, keine zweite,
+    // separat gepflegte Klaer-Logik.
+    const mitspieler=FSTEAM[u.side].filter(m=>m!==u);
+    const ziel=mitspieler.length?offensterMitspieler(mitspieler,u):null;
+    if(ziel){ passeAb(u,ziel); return; }
+    // Klaeren: der Puck fliegt an die Bande in der eigenen Haelfte und ist wieder frei.
+    const k=RINK();
+    fsLive.ball.traeger=null; u.hatBall=false; u.lunge=0.4;
+    feedRoutine(u.side,u.n+" klärt den Puck an die Bande.");
+    fsLive.ball.frei=haltePuckImFeld({x:u.x+(u.side===0?90:-90),
+      y:u.y<H/2?k.o+20:k.u-20, vonSeite:u.side});
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12., Feldspiel): der `if(istHockey())`-Block des Rebound-Kampfs aus stepFeldspielLive() (34-03), Aufruf dort als
+  // `if(istHockey()){ const w=hockeyPuckWettlauf(f); if(w){ kandidaten=w.kandidaten; ankunft=w.ankunft; } }`. Statt die
+  // beiden Locals zu setzen, gibt der Rumpf sie zurueck (null = niemand erreicht den Puck im Fenster: kandidaten
+  // bleiben, ankunft null -- wie vorher). Schleife unveraendert, kein rr().
+  function hockeyPuckWettlauf(f){
+    const ankunft=new Map();
+    const erreichbar=[];
+    for(const u of [...FSTEAM[0],...FSTEAM[1]]){
+      const weg=Math.max(0,dist(u,f)-GREIF_REICHWEITE);
+      // DER TORWART LAEUFT DEM PUCK NICHT NACH. Er bleibt nach der alten Regel
+      // Kandidat, wenn der Puck ohnehin in seiner Reichweite liegt (der Fall
+      // "loser Puck im eigenen Torraum", s. offensterMitspieler) — aber er
+      // startet keinen Wettlauf quer ueber das Eis.
+      if(!aufDemEis(u))continue;   // von der Strafbank holt niemand einen Puck
+      if(stehtImTor(u)){ if(weg<=0){ ankunft.set(u,0); erreichbar.push(u); } continue; }
+      // Wer liegt, laeuft nicht: nach einem Bodycheck ist der Gestuerzte fuer
+      // HK_STURZ Sekunden raus und taumelt danach mit HK_TAUMEL_TEMPO weiter.
+      if(u.down)continue;
+      const tempo=(230+(u.LAUFTEMPO-50)*0.70)*(u.taumeltBis>fsT?HK_TAUMEL_TEMPO:1);
+      const t=weg/tempo;
+      if(t<=PUCK_LAUF_FENSTER){ ankunft.set(u,t); erreichbar.push(u); }
+    }
+    if(erreichbar.length)return {ankunft,kandidaten:erreichbar};
+    return null;
+  }
 
   // ============================== BASKETBALL-PUSTE (22.11.) ==============================
   // Arbeitsliste 21.11., Welle 4: „Basketball: Puste; Maru-Fall ST7 (fast null Beteiligung) pruefen.“ Das Feldspiel-Chassis
@@ -14120,6 +14288,23 @@
       return {x:mann.x+(tor.x-mann.x)*R.dSagAnteil,y:mann.y+(tor.y-mann.y)*R.dSagAnteil};
     }
     return {x:eigenerKorbX+rein*R.dSlotTiefe,y:H/2+(puck.y-H/2)*R.dSeitZumPuck};
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12., Feldspiel): die Rollen-Marke aus der Spielerschleife von zeichneFeldspiel() (35-05), Aufruf dort als
+  // `if(hkR&&istHockey())hockeyRollenMarkeZeichnen(u,x,y,c);`. Reine Zeichnung.
+  function hockeyRollenMarkeZeichnen(u,x,y,c){
+    const r=u.torwart?{marke:"T",fokus:"tor"}:hkRolleRoh(u);
+    if(r){
+      const bx=x-21, by=y+21;
+      ctx.save();
+      ctx.fillStyle=HK_ROLLEN_FARBE[r.fokus]||"#c7d0dd";
+      ctx.strokeStyle=c; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.arc(bx,by,5.6,0,6.3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle="#0b0e13"; ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.font="700 8.5px 'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif";
+      ctx.fillText(r.marke,bx,by+0.5);
+      ctx.restore();
+    }
   }
   // DIE ABWEHR- UND AUFBAU-TEILE DES SPIELERWERTS (Boxscore O/D, gezeigt = gebucht): off + def - minus = feldspielWert.
   // ===================================================================================
@@ -15881,128 +16066,8 @@
     if(GF&&GF.zahl.has(u))return gfWert(u); // FOOTBALL-GOAL-LINE-STAND (30.11.)
     // FOOTBALL: Spielerwert (Fantasy-Scoring plus NFL-Runde) in feldspielWertFootball() (33-02).
     if((dId||feldspielDisc)==="football")return feldspielWertFootball(u);
-    if((dId||feldspielDisc)==="hockey"){
-      // HOCKEY-SHOOTOUT (29.11.): eigener Spielerwert (¼ Tore + ¾ xG, Torwart Basis + c x verhinderte Tore), s. hsWertTeile.
-      if(HS&&HS.zahl.has(u))return hsWert(u);
-      // DER TORWART WIRD WIE IM ECHTEN EISHOCKEY BEWERTET: ueber GSAA (goals saved above
-      // average), also erwartete Gegentore bei Liga-Fangquote minus tatsaechliche
-      // Gegentore. Genau das ist die Groesse, mit der die NHL Torwaerter vergleicht, und
-      // sie loest das Problem, das die erste Fassung hatte.
-      //
-      // WARUM DIE ERSTE FASSUNG FALSCH WAR — nachgemessen, nicht vermutet. Sie las
-      // `saves*0,35 - gegentore*1,5`. Bei 18 Paraden und 3,4 Gegentoren macht das 0,4,
-      // waehrend ein Feldspieler im Mittel bei 3,8 liegt. Die beiden Torwaerter standen
-      // dadurch auf Rang 2 und 3 der Eignung und auf den LETZTEN Raengen des Impacts, und
-      // das allein druckte die Rangtreue der ganzen Disziplin von 0,830 (ohne Torwaerter
-      // gerechnet) auf 0,587. Ein Torwart kann nicht strukturell der schlechteste Spieler
-      // auf dem Eis sein.
-      //
-      // ZWEI TEILE, und die Trennung ist der Punkt:
-      //   HK_TW_BASIS  was eine gespielte Schicht im Tor ueberhaupt wert ist — auf den
-      //                gemessenen Mittelwert der Feldspieler gelegt, damit ein
-      //                DURCHSCHNITTLICHER Torwart einen durchschnittlichen Beitrag hat.
-      //   GSAA         was er BESSER oder SCHLECHTER war als der Durchschnitt. Positiv,
-      //                wenn er mehr gehalten hat, als die Referenzquote erwarten laesst.
-      // Ohne den Basisteil bekaeme ein tadelloser Durchschnittstorwart eine Null, und die
-      // Rangtreue waere genauso kaputt wie vorher, nur andersherum.
-      //
-      // HK_TW_REF ist die Referenz-Fangquote und ein PLATZHALTER: gemessen liegt unsere
-      // Liga bei 84,4 % (32 Spiele), real bei .902. Genommen wird der GEMESSENE Wert, nicht
-      // der reale — GSAA vergleicht einen Torwart mit seiner eigenen Liga, nicht mit der
-      // NHL. Nach jeder Kalibrierung der Torzahl gehoert er nachgezogen; laeuft er weg,
-      // verschiebt sich nur der Nullpunkt, nicht die Reihenfolge.
-      if(u.torwart){
-        // H2 — GSAx statt GSAA (s. Konstanten-Kommentar oben): `u.xgGegen` ist die Summe
-        // der torwartUNABHAENGIGEN Torwahrscheinlichkeit jedes Schusses, der ihn erreicht
-        // hat (hockeySchussAusgang, ohne paradeFaktor) — exakt der Nenner, den die echte
-        // Analytik fuer GSAx nimmt. Faellt auf GSAA zurueck, solange HK_TORWART_FORMEL
-        // (Messhebel, Spielkonstante "gsaa") nicht auf "gsax" steht.
-        // TORWART-REGEL (22.11.): Gegentore halb als erwartete Gegentore gebucht (`xgAnteil`) -- dasselbe Prinzip wie K3 bei den
-        // Feldspielern: im Erwartungswert gleich, aber ohne den Muenzwurf, den ein einzelnes Tor bei rund 5 Gegentoren je Spiel
-        // darstellt. Ein Gegentor bleibt der teuerste Posten; nur sein Zufallsanteil wird gedaempft.
-        const gsaa=()=>{ const schuesse=u.saves+u.gegentore;
-          // HOCKEY-ROLLEN (28.11.): eigener Erwartungs-Anteil der Gegentore (`twXgAnteil`), sonst der der Torwart-Regel.
-          const xgA=hkR&&hkR.twXgAnteil!=null?hkR.twXgAnteil:HK_TW_REGEL.xgAnteil;
-          const gegen=hkTwAn()&&xgA>0
-            ?(1-xgA)*u.gegentore+xgA*(HK_XG_AKT.get(u)||0):u.gegentore;
-          return schuesse*(1-(hkTwAn()?HK_TW_REGEL.ref:HK_TW_REF))-gegen; };
-        const impact=HK_TORWART_FORMEL==="gsax"
-          ?((u.xgGegen||0)-u.gegentore)*HK_TW_GSAX_K
-          :gsaa()*HK_TW_GSAA_K;
-        // A1/A2 getrennt gewichtet wie beim Feldspieler unten (s. dort) — ein Torwart
-        // bekommt in der Praxis fast nie eine Vorlage, die Formel bleibt trotzdem konsistent.
-        return (hkR?hkTwBasis(u):hkTwAn()?HK_TW_REGEL.basis:HK_TW_BASIS)+impact+u.punkte*3+u.assists1*2+u.assists2*1.5;
-      }
-      // DIE WERTFORMEL, NACHGEZOGEN — drei Befunde des Overseers, alle gemessen:
-      //
-      // (1) STEALS FEHLTEN GANZ. Ein Feldspieler erobert 2,5 Pucks je Spiel, und diese
-      //     Groesse korreliert mit der Eignung (0,67 ueber die Saison) — sie stand
-      //     trotzdem in keiner Zeile. Puck erobern ist im Eishockey eine Hauptaufgabe.
-      //
-      // (2) DER VERLUST-ABZUG BESTRAFTE DEN STAR. Bei 0,6 radierte er 46 % der
-      //     Bruttomasse eines Feldspielers wieder weg, und Verluste korrelieren POSITIV
-      //     mit der Eignung (+0,38): wer den Puck fuehrt, wird gecheckt. Der beste
-      //     Spieler wurde also dafuer bestraft, dass er ueberhaupt am Puck war. Auf 0,2
-      //     gesenkt — ein Verlust bleibt teuer, aber er kippt die Rangfolge nicht mehr.
-      //
-      // (3) SCHUSSVOLUMEN ZAEHLT. Corsi ist im Eishockey die gaengigste Einzelgroesse
-      //     ueberhaupt: wer schiesst, erzeugt Druck, auch wenn der Puck nicht reingeht.
-      //     Klein gewichtet, damit sie die Tore nicht ueberstimmt.
-      // A1/A2 GETRENNT GEWICHTET (Impact-Verteilung-Recherche 5.4, wie NHL Game Score
-      // 0,7/0,55): eine erste Vorlage zaehlt mehr als eine zweite. `assists` (Summe) bleibt
-      // fuer Boxscore/Anzeige unveraendert, hier zaehlen assists1/assists2 getrennt.
-      //
-      // TORE HALB ALS xG GEBUCHT (K3, hockey-naechster-hebel-recherche-fable.md 3.3,
-      // gemessen und uebernommen): vorher `u.punkte*3`. Ein Tor ist bei ~9% Torquote
-      // Poisson-Rauschen (1,04 +/- 1,67 je Spieler und Spiel) — ein Spieler mit vielen
-      // guten Chancen, aber einmal Schusspech, sah in EINEM Spiel wie ein schwacher
-      // Spieler aus. `u.xg` (Summe der pTor jedes Schusses, der aufs Tor kam, s.
-      // hockeySchussAusgang/loeseHockeySchuss) ist die kalibrierte TORWAHRSCHEINLICHKEIT
-      // desselben Schusses — im Erwartungswert identisch zu einem Tor, aber ohne den
-      // Muenzwurf. `punkte*1.5+xg*1.5` haelt den Erwartungswert einer Torchance gleich
-      // (ein Schuss mit pTor 0,5, der reingeht, zaehlt 1,5+0,75=2,25 statt vorher 3 — der
-      // Unterschied ist die tatsaechlich gesenkte Streuung, nicht eine Restwertung nach
-      // unten) und senkt gemessen die Spiel-zu-Spiel-Verlaesslichkeit der Feldspieler von
-      // 0,661 auf 0,710 (miss-alle-disziplinen.mjs, kaderfest, n=24, Kader-Familie).
-      // `HK_TOR_GEWICHT` statt der frueheren Literale 1.5/1.5 (H5, s. Konstante oben) —
-      // im Spielbetrieb bit-identisch, weil die Konstante mit denselben Werten startet.
-      // HOCKEY-ROLLEN (28.11.): Offensiv- und Abwehrteil getrennt (hkWertTeile, dieselbe Rechnung wie der Boxscore O/D):
-      // Vorlagen, Steals und Blocks halb als Erwartung, dazu xGV und Checks. Ohne die Regel (hkR null) die alte Formel.
-      if(hkR){ const t=hkWertTeile(u); return t.off+t.def-t.minus; }
-      return u.punkte*HK_TOR_GEWICHT.punkte+u.xg*HK_TOR_GEWICHT.xg+u.assists1*2+u.assists2*1.5+u.steals*0.5+u.feldwuerfe*0.3
-            // GEWICHT DER GEWONNENEN PUCKS: 0,5 -> 0,2, und zwar an der realen Formel
-      // ausgerichtet statt geschaetzt. Der NHL Game Score (Luszczyszyn 2016) kennt einen
-      // Posten "loser Puck gewonnen" UEBERHAUPT NICHT — er zaehlt Tore (0,75), Vorlagen
-      // (0,7 und 0,55), Schuesse aufs Tor (0,075), Bloecke (0,05) und Strafen. Unsere 0,5
-      // je Puck waren eine Erfindung, und eine grosse: nachgemessen trugen die Pucks
-      // damit 35,8 % der gesamten Impact-Masse, mehr als Tore (17,9 %) und Schuesse
-      // (22,9 %) zusammen genommen fast erreichen.
-      //
-      // Das ist die Ursache hinter dem Sondierungsbefund. Zwei Sondierungslaeufe mit
-      // verschiedener Attributzuordnung (24 Spiele je Lauf) lasen fuer ZWEITCHANCE 42,9 %
-      // und 48,6 % mechanisches Gewicht — der mit Abstand groesste Posten, und der
-      // einzige, in dem sich beide Laeufe einig waren. Ein einzelner Sub-Skill, der die
-      // halbe Wertung traegt, kann mit einer Eignung, die ihn mit einem Elftel gewichtet,
-      // nicht zusammenpassen.
-      //
-      // Einen Puck zu erobern IST wertvoll, deshalb bleibt der Posten stehen. Aber mit
-      // 0,2 wiegt er jetzt ungefaehr wie ein Block und nicht mehr wie zwei Drittel eines
-      // Tores.
-      //
-      // CHECKS GESTRICHEN (Impact-Verteilung-Recherche 5.5/5.6, mit realer Deckung): der
-      // NHL Game Score kennt keinen Posten fuer Hits, und Hit-Differenzen korrelieren mit
-      // Tordifferenzen NEGATIV (Hockey Graphs 2015) — wer viel checkt, hat meist selten den
-      // Puck. `checks*0,4` war eine Erfindung ohne reale Entsprechung, die nur deshalb mit
-      // der Eignung korrelierte (0,855), weil `wucht` (s. versucheSteal) ABWEHR gegen
-      // AUSDAUER liest, also dieselbe Matrix wie ABWEHR selbst. Ein Check wirkt jetzt nur
-      // noch als Taumeln des Getroffenen (taumeltBis), nicht mehr als Punkt fuer den Checker.
-      +u.bloecke*0.5+u.rebounds*0.2-u.verluste*0.2
-      // Genommene Strafen zaehlen negativ, wie im NHL Game Score (Luszczyszyn): wer sein
-      // Team in Unterzahl bringt, hat dem Team geschadet, auch wenn der Check sass. Klein
-      // gehalten (0,2 je Strafminute, also 0,4 je kleiner Strafe) — die eigentliche Strafe
-      // ist die Unterzahl auf dem Eis, nicht der Abzug im Boxscore.
-      -u.strafminuten*0.2;
-    }
+    // HOCKEY: Spielerwert (Shootout, Torwart ueber GSAA/GSAx, Feldspieler mit xG und Rollen) in feldspielWertHockey() (34-02).
+    if((dId||feldspielDisc)==="hockey")return feldspielWertHockey(u);
     // BASKETBALL: Spielerwert (Feldkoerbe halb als xP, Gravity-Assist, Defense-Regel) in feldspielWertBasketball() (31-05).
     if((dId||feldspielDisc)==="basketball")return feldspielWertBasketball(u);
     return u.punkte+u.assists*1.0+u.rebounds*1.2+(u.steals+u.bloecke)*1.5-u.verluste*0.8;
@@ -18138,32 +18203,8 @@
   // Kampfs Zielwahl. `erzwingen` kommt von der Schussuhr: dann wird notfalls auch von
   // weit draussen ohne freien Wurf abgeschlossen, statt endlos zu dribbeln.
   function entscheideBallaktion(u,art,erzwingen){
-    // DER TORWART SCHIESST NIE. Er spielt den Puck heraus — an den offensten Mitspieler,
-    // oder, wenn keiner da ist, an die Bande (Klaeren). Ohne diese Sperre wuerde er die
-    // normale Abschluss-Entscheidung durchlaufen und irgendwann auf das GEGNERISCHE Tor
-    // schiessen, mitsamt Laufweg dorthin.
-    //
-    // FUEHRUNGS-RIEGEL IN DER ENDPHASE (Konzeptreview T1): dieselbe Klaer-Aktion, ausgeloest
-    // durch eine ZWEITE Bedingung statt der Torwart-Rolle. Gewinnt die FUEHRENDE Mannschaft
-    // den Puck in der Endphase in der EIGENEN Haelfte, baut sie keinen Angriff auf, sondern
-    // spielt ihn sicher weg — genau das "Point-Spieler tiefer, Klaeren an die Bande statt
-    // Konter" aus dem Review. In der GEGNERISCHEN Haelfte gilt diese Sperre NICHT: ein
-    // Spieler, der den Puck schon vorne hat (z.B. nach einem Abpraller oder einem
-    // gescheiterten Wechsel des Gegners), darf weiter aufs — moeglicherweise leere — Tor
-    // ziehen. Das ist bewusst dieselbe Code-Stelle wie der Torwart-Zweig, keine zweite,
-    // separat gepflegte Klaer-Logik.
-    if(stehtImTor(u)||hockeyRiegelKlaert(u)){
-      const mitspieler=FSTEAM[u.side].filter(m=>m!==u);
-      const ziel=mitspieler.length?offensterMitspieler(mitspieler,u):null;
-      if(ziel){ passeAb(u,ziel); return; }
-      // Klaeren: der Puck fliegt an die Bande in der eigenen Haelfte und ist wieder frei.
-      const k=RINK();
-      fsLive.ball.traeger=null; u.hatBall=false; u.lunge=0.4;
-      feedRoutine(u.side,u.n+" klärt den Puck an die Bande.");
-      fsLive.ball.frei=haltePuckImFeld({x:u.x+(u.side===0?90:-90),
-        y:u.y<H/2?k.o+20:k.u-20, vonSeite:u.side});
-      return;
-    }
+    // HOCKEY: der Torwart schiesst nie, der Fuehrende klaert in der Endphase -- hockeyKlaeren() (31-04).
+    if(stehtImTor(u)||hockeyRiegelKlaert(u)){ hockeyKlaeren(u); return; }
     const team=FSTEAM[u.side];
     const korbX=korbXVon(u.side);
     // Feld-Metrik (SPACING-MODUL): ohne `feld`-Block identisch zu dist().
@@ -19299,114 +19340,8 @@
     // dem Wuerfeln gesetzt, gilt also fuer beide Ausgaenge und faellt in dasselbe
     // Bildfenster wie Feed-Text/Outcome unten (win-Zweig) bzw. das stille Scheitern.
     decker.lunge=0.4;
-    // ============================ BODYCHECK ============================
-    // Chris' Ansage: "Tacklings etc soll es auch geben, stuerzende oder wankende Spieler
-    // die dann etwas langsamer sind fuer kurze Zeit". Im Eishockey ist der Koerpereinsatz
-    // eine EIGENE Aktion neben dem Stockcheck: er kann sitzen, ohne dass der Puck den
-    // Besitzer wechselt, und er wirkt danach weiter, weil der Getroffene erst wieder auf
-    // die Beine kommen muss. Deshalb steht er VOR dem Puck-Wuerfel und nicht in ihm.
-    //
-    // `wucht` liest die ABWEHR des Checkenden gegen die AUSDAUER des Getroffenen: wer
-    // stabil im Stand ist, faellt seltener. Die drei Zeiten (Sturz, Taumeln, Tempo) sind
-    // PLATZHALTER und im UI gegen den Bewegungseindruck geprueft, nicht gegen eine Zahl.
-    if(istHockey()){
-      // PUSTE IM WUCHT-KONTRAST. Die Formel bleibt Zeichen fuer Zeichen dieselbe, nur das
-      // Argument wechselt: statt der ROHEN AUSDAUER steht dort die WIRKSAME — ein Spieler
-      // mit leerer Puste steht schlechter im Stand und faellt leichter. Genau das ist
-      // Chris' „verliert was wenn man tacklet oder getackled wird je nachdem welcher
-      // spieler staerker war", nur von der anderen Seite gelesen: die Kosten von vorhin
-      // aendern den Ausgang von jetzt. Ohne Puste-Rezept gibt pusteFaktor 1 und
-      // `ausdauerWirk` ist bitgleich `traeger.AUSDAUER`.
-      const ausdauerWirk=traeger.AUSDAUER*(traeger.pusteMax>0?pusteFaktor(traeger,FB().puste.wuchtMin):1);
-      const wucht=Math.max(0.04,Math.min(0.45,0.16+((hkR?hkAbwehrWert(decker):decker.ABWEHR)-ausdauerWirk)*0.0040));
-      // HOCKEY-ROLLEN (28.11.): Erwartungs-Buchung von Check und Stockcheck (kein rr()).
-      if(hkR){ const d=hkDef(decker); d.xcheck+=wucht; d.xsteal+=(1-wucht)*proVersuch; }
-      if(rr()<wucht){
-        // WAS DER KOERPEREINSATZ KOSTET — beide Seiten, gestaffelt nach dem Kraefte-
-        // verhaeltnis. `kontrast` ist derselbe Vergleich, den `wucht` direkt darueber
-        // schon zieht (ABWEHR des Checkenden gegen die wirksame AUSDAUER des Getroffenen),
-        // nur auf -1..+1 normiert: +1 heisst „der Checkende war klar staerker", dann zahlt
-        // der Getroffene mehr und der Checkende weniger; -1 dreht es um. Kein neuer
-        // rr()-Wurf, kein neuer Zweig — nur zwei Subtraktionen an einer Stelle, an der die
-        // Simulation ohnehin schon steht.
-        if(traeger.pusteMax>0){
-          const P=FB().puste;
-          const kontrast=Math.max(-1,Math.min(1,(decker.ABWEHR-ausdauerWirk)/P.kontrastSkala));
-          traeger.puste=Math.max(0,traeger.puste-P.checkNehmen*(1+P.kontrastGewicht*kontrast));
-          decker.puste =Math.max(0,decker.puste -P.checkGeben *(1-P.kontrastGewicht*kontrast));
-          if(traeger.puste<traeger.pusteMin)traeger.pusteMin=traeger.puste;
-          if(decker.puste<decker.pusteMin)decker.pusteMin=decker.puste;
-        }
-        // ZU HART: derselbe Check, nur ueber die Grenze. Gepfiffen wird VOR der Wirkung,
-        // weil im echten Eishockey die Pfeife das Spiel unterbricht — der Getroffene
-        // faellt dann nicht mehr in ein Gerangel um den losen Puck, sondern es gibt ein
-        // Bully in der Zone des bestraften Teams, und der Gefoulte bekommt die Scheibe.
-        if(rr()<HK_FOUL_ANTEIL&&verhaengeStrafe(decker,traeger,"Bandencheck")){
-          traeger.taumeltBis=fsT+HK_TAUMEL;
-          // STURZ STATT TOD (Opus-Review 10.11., ingame-qualitaets-review-10-11.md Abschnitt
-          // 5.3): `down` bleibt das Simulationsfeld (sperrt den Spieler fuer Passziel-/
-          // Deckungs-Filter wie bisher, bit-identisch). `vizSturz` ist ZUSAETZLICH rein
-          // praesentational, genau wie bei stepKuer()/Showcase -- zeichnePixelFigur() liest es,
-          // um einen Hockey-Sturz auf die treffer- statt die tod-Animation zu legen. Fuer jede
-          // andere Disziplin bleibt das Feld immer undefined, also ohne jede Wirkung.
-          traeger.down=true; traeger.downBis=fsT+HK_STURZ; vizSturzSetzen(traeger,true);
-          traeger.hatBall=false; fsLive.ball.traeger=null; traeger.frischerPassVon=null;
-          // DIE UEBERZAHL BEGINNT MIT DEM PUCK. Ein Bully tief in der Zone war der erste
-          // Entwurf und ist gemessen falsch: der Anspielpunkt lag regelmaessig weiter als
-          // LAUF_ZUM_BALL_RADIUS (260 px) von jedem Spieler entfernt, niemand lief hin,
-          // und der Puck blieb liegen — in einem von drei Spielen brach die Zahl der
-          // Ballwechsel dadurch von 87 auf 11 ein. Real bekommt die bestrafte Seite den
-          // Puck ohnehin nicht: das Anspiel findet in ihrer Zone statt, und die Ueberzahl
-          // hat den Aufbau. Der Spielmacher der gefoulten Mannschaft nimmt ihn auf.
-          const anspiel=spielmacherLos(FSTEAM[traeger.side].filter(v=>!stehtImTor(v)&&aufDemEis(v)).length
-            ?FSTEAM[traeger.side].filter(v=>!stehtImTor(v)&&aufDemEis(v)):FSTEAM[traeger.side]);
-          fsLive.ball.frei=null; fsLive.ball.flug=null; fsLive.reboundKampf=null;
-          naechsterAngriff(traeger.side);
-          ballUebernehmen(anspiel);
-          fsLive.angriffSeit=0;
-          return;
-        }
-        traeger.taumeltBis=fsT+HK_TAUMEL;
-        // Sturz statt Tod: s. Kommentar im Foul-Zweig direkt oberhalb.
-        traeger.down=true; traeger.downBis=fsT+HK_STURZ; vizSturzSetzen(traeger,true);
-        decker.checks++;
-        // TON (Assets 80->100, TON_KATALOG.hockey.treffer): der sitzende, nicht gepfiffene
-        // Bodycheck — der zu harte Zweig oben endet stattdessen in verhaengeStrafe()/pfiff.
-        // Reine Praesentation, kein rr()-Aufruf.
-        sfx("hockey","treffer");
-        feed(decker.side,decker.n+" checkt "+traeger.n+" von den Kufen.");
-        // EIGENES BILD FUER DEN KOERPEREINSATZ (Chris, 13.09.). Gemessen fielen je Spiel
-        // rund 103 Schwebetexte derselben Klasse `_def` (69,3 Save/Block, 18,0 Steal,
-        // 10,5 Bodycheck, 5,5 Strafe) — gleiche Farbe, gleiche Groesse, gleiche Position,
-        // einer alle 4,6 Zuschausekunden. Der Bodycheck war darin nicht auffindbar, obwohl
-        // er je Skater HAEUFIGER faellt als in der NHL (1,60 gegen rund 1,2). `_wucht` ist
-        // eine dritte Float-Klasse neben `_def`/`_gross`: eigenes Wort, eigene Farbe,
-        // groesser, laenger stehend. Reine Zeichnung, kein rr()-Aufruf.
-        schwebe({x:0,y:0,txt:"BODYCHECK!",life:1.5,crit:true,_wucht:true,_spieler:decker.id});
-        // STOSS-POSE UND AUFPRALL-BOGEN. `lunge` steht schon (Zeile oben, VOR dem Wuerfel,
-        // also identisch fuer Treffer und Fehlversuch) — genau deshalb sah man bisher nicht,
-        // dass jemand einen Koerperkontakt SUCHT, nur dass jemand umfaellt. `wuchtVis` ist
-        // ein reiner Zeichen-Zaehler (abgebaut in stepFeldspielLive neben `down`), aus dem
-        // zeichneFeldspiel den Bogen zeichnet; `wuchtZielX/Y` halten den Aufprallpunkt fest.
-        // Weder Simulation noch Boxscore lesen eines dieser drei Felder.
-        decker.wuchtVis=HK_CHECK_VIS; decker.lunge=Math.max(decker.lunge,HK_CHECK_VIS);
-        decker.wuchtZielX=traeger.x; decker.wuchtZielY=traeger.y;
-        logZug(decker.side,"check",{verteidiger:decker,spieler:traeger});
-        // WER LIEGT, FUEHRT KEINEN PUCK (Overseer-Fund). Bis hierher war der Check von der
-        // Puckfrage vollstaendig entkoppelt: in rund 84 % der Faelle lag der Getroffene am
-        // Eis UND behielt die Scheibe — gemessen 6,3 s je Spiel, in denen ein liegender
-        // Spieler mit halbem Tempo weiterdribbelte. Jetzt liegt der Puck neben ihm, und
-        // wer ihn holt, entscheidet dasselbe Gerangel wie bei jedem anderen losen Puck.
-        // Damit entstehen Ballverluste aus Checks von selbst, statt ueber einen zweiten,
-        // unabhaengigen Wuerfel.
-        traeger.hatBall=false; fsLive.ball.traeger=null; traeger.frischerPassVon=null;
-        traeger.verluste++;
-        const winkel=rr()*Math.PI*2, streu=16+rr()*24;
-        fsLive.ball.frei=haltePuckImFeld({x:traeger.x+Math.cos(winkel)*streu,
-          y:traeger.y+Math.sin(winkel)*streu, vonSeite:traeger.side});
-        return;
-      }
-    }
+    // BODYCHECK (Hockey, vor dem Puck-Wuerfel): hockeyBodycheck() (31-02); true = der Check sass, Steal-Versuch vorbei.
+    if(istHockey()){ if(hockeyBodycheck(decker,traeger,proVersuch))return; }
     if(bbR){ bbDef(decker).xsteal+=proVersuch; bbDef(traeger).xto+=proVersuch; }  // Erwartungs-Buchung (B2), kein rr()
     if(rr()<proVersuch){
       decker.steals++; traeger.verluste++;
@@ -19952,6 +19887,131 @@
         {id:"eig",  kopf:"Eig",  wert:z=>z.eig?Math.round(z.eig):null}],
       fuss:"„Blk\" zählt nur echte Schussblocks von Feldspielern, nicht die Torwart-Paraden — die stehen unter „Par\". „Abpr\" ist ein gewonnener loser Puck nach einem Abpraller, „Puck\" ein direkt erobert. Der Torwart zeigt statt der Feldspieler-Spalten „Par\"/„GT\"/„Fg%\" — seine Fangquote gegen die eigene Liga. „Imp\" ist derselbe Wert, den auch die Rangtreue-Messung benutzt."
         +(hkR?" „Rolle\": O Scorer, P Playmaker, D Defensive, T Torwart. „O\" und „D\" teilen den Imp in Offensive und Abwehr (Strafen und Puckverluste gehen ab); „xGV\" sind die verhinderten erwarteten Tore — jede Störung, jede Schusslinie und jede Block-Chance zählt leise mit, auch wenn der Schuss fällt.":"")};
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12., Feldspiel): der Hockey-Zweig aus feldspielWert() (33-01), Aufruf dort als
+  // `if((dId||feldspielDisc)==="hockey")return feldspielWertHockey(u);`. Rumpf unveraendert (jeder Pfad endet mit return), kein rr().
+  function feldspielWertHockey(u){
+    // HOCKEY-SHOOTOUT (29.11.): eigener Spielerwert (¼ Tore + ¾ xG, Torwart Basis + c x verhinderte Tore), s. hsWertTeile.
+    if(HS&&HS.zahl.has(u))return hsWert(u);
+    // DER TORWART WIRD WIE IM ECHTEN EISHOCKEY BEWERTET: ueber GSAA (goals saved above
+    // average), also erwartete Gegentore bei Liga-Fangquote minus tatsaechliche
+    // Gegentore. Genau das ist die Groesse, mit der die NHL Torwaerter vergleicht, und
+    // sie loest das Problem, das die erste Fassung hatte.
+    //
+    // WARUM DIE ERSTE FASSUNG FALSCH WAR — nachgemessen, nicht vermutet. Sie las
+    // `saves*0,35 - gegentore*1,5`. Bei 18 Paraden und 3,4 Gegentoren macht das 0,4,
+    // waehrend ein Feldspieler im Mittel bei 3,8 liegt. Die beiden Torwaerter standen
+    // dadurch auf Rang 2 und 3 der Eignung und auf den LETZTEN Raengen des Impacts, und
+    // das allein druckte die Rangtreue der ganzen Disziplin von 0,830 (ohne Torwaerter
+    // gerechnet) auf 0,587. Ein Torwart kann nicht strukturell der schlechteste Spieler
+    // auf dem Eis sein.
+    //
+    // ZWEI TEILE, und die Trennung ist der Punkt:
+    //   HK_TW_BASIS  was eine gespielte Schicht im Tor ueberhaupt wert ist — auf den
+    //                gemessenen Mittelwert der Feldspieler gelegt, damit ein
+    //                DURCHSCHNITTLICHER Torwart einen durchschnittlichen Beitrag hat.
+    //   GSAA         was er BESSER oder SCHLECHTER war als der Durchschnitt. Positiv,
+    //                wenn er mehr gehalten hat, als die Referenzquote erwarten laesst.
+    // Ohne den Basisteil bekaeme ein tadelloser Durchschnittstorwart eine Null, und die
+    // Rangtreue waere genauso kaputt wie vorher, nur andersherum.
+    //
+    // HK_TW_REF ist die Referenz-Fangquote und ein PLATZHALTER: gemessen liegt unsere
+    // Liga bei 84,4 % (32 Spiele), real bei .902. Genommen wird der GEMESSENE Wert, nicht
+    // der reale — GSAA vergleicht einen Torwart mit seiner eigenen Liga, nicht mit der
+    // NHL. Nach jeder Kalibrierung der Torzahl gehoert er nachgezogen; laeuft er weg,
+    // verschiebt sich nur der Nullpunkt, nicht die Reihenfolge.
+    if(u.torwart){
+      // H2 — GSAx statt GSAA (s. Konstanten-Kommentar oben): `u.xgGegen` ist die Summe
+      // der torwartUNABHAENGIGEN Torwahrscheinlichkeit jedes Schusses, der ihn erreicht
+      // hat (hockeySchussAusgang, ohne paradeFaktor) — exakt der Nenner, den die echte
+      // Analytik fuer GSAx nimmt. Faellt auf GSAA zurueck, solange HK_TORWART_FORMEL
+      // (Messhebel, Spielkonstante "gsaa") nicht auf "gsax" steht.
+      // TORWART-REGEL (22.11.): Gegentore halb als erwartete Gegentore gebucht (`xgAnteil`) -- dasselbe Prinzip wie K3 bei den
+      // Feldspielern: im Erwartungswert gleich, aber ohne den Muenzwurf, den ein einzelnes Tor bei rund 5 Gegentoren je Spiel
+      // darstellt. Ein Gegentor bleibt der teuerste Posten; nur sein Zufallsanteil wird gedaempft.
+      const gsaa=()=>{ const schuesse=u.saves+u.gegentore;
+        // HOCKEY-ROLLEN (28.11.): eigener Erwartungs-Anteil der Gegentore (`twXgAnteil`), sonst der der Torwart-Regel.
+        const xgA=hkR&&hkR.twXgAnteil!=null?hkR.twXgAnteil:HK_TW_REGEL.xgAnteil;
+        const gegen=hkTwAn()&&xgA>0
+          ?(1-xgA)*u.gegentore+xgA*(HK_XG_AKT.get(u)||0):u.gegentore;
+        return schuesse*(1-(hkTwAn()?HK_TW_REGEL.ref:HK_TW_REF))-gegen; };
+      const impact=HK_TORWART_FORMEL==="gsax"
+        ?((u.xgGegen||0)-u.gegentore)*HK_TW_GSAX_K
+        :gsaa()*HK_TW_GSAA_K;
+      // A1/A2 getrennt gewichtet wie beim Feldspieler unten (s. dort) — ein Torwart
+      // bekommt in der Praxis fast nie eine Vorlage, die Formel bleibt trotzdem konsistent.
+      return (hkR?hkTwBasis(u):hkTwAn()?HK_TW_REGEL.basis:HK_TW_BASIS)+impact+u.punkte*3+u.assists1*2+u.assists2*1.5;
+    }
+    // DIE WERTFORMEL, NACHGEZOGEN — drei Befunde des Overseers, alle gemessen:
+    //
+    // (1) STEALS FEHLTEN GANZ. Ein Feldspieler erobert 2,5 Pucks je Spiel, und diese
+    //     Groesse korreliert mit der Eignung (0,67 ueber die Saison) — sie stand
+    //     trotzdem in keiner Zeile. Puck erobern ist im Eishockey eine Hauptaufgabe.
+    //
+    // (2) DER VERLUST-ABZUG BESTRAFTE DEN STAR. Bei 0,6 radierte er 46 % der
+    //     Bruttomasse eines Feldspielers wieder weg, und Verluste korrelieren POSITIV
+    //     mit der Eignung (+0,38): wer den Puck fuehrt, wird gecheckt. Der beste
+    //     Spieler wurde also dafuer bestraft, dass er ueberhaupt am Puck war. Auf 0,2
+    //     gesenkt — ein Verlust bleibt teuer, aber er kippt die Rangfolge nicht mehr.
+    //
+    // (3) SCHUSSVOLUMEN ZAEHLT. Corsi ist im Eishockey die gaengigste Einzelgroesse
+    //     ueberhaupt: wer schiesst, erzeugt Druck, auch wenn der Puck nicht reingeht.
+    //     Klein gewichtet, damit sie die Tore nicht ueberstimmt.
+    // A1/A2 GETRENNT GEWICHTET (Impact-Verteilung-Recherche 5.4, wie NHL Game Score
+    // 0,7/0,55): eine erste Vorlage zaehlt mehr als eine zweite. `assists` (Summe) bleibt
+    // fuer Boxscore/Anzeige unveraendert, hier zaehlen assists1/assists2 getrennt.
+    //
+    // TORE HALB ALS xG GEBUCHT (K3, hockey-naechster-hebel-recherche-fable.md 3.3,
+    // gemessen und uebernommen): vorher `u.punkte*3`. Ein Tor ist bei ~9% Torquote
+    // Poisson-Rauschen (1,04 +/- 1,67 je Spieler und Spiel) — ein Spieler mit vielen
+    // guten Chancen, aber einmal Schusspech, sah in EINEM Spiel wie ein schwacher
+    // Spieler aus. `u.xg` (Summe der pTor jedes Schusses, der aufs Tor kam, s.
+    // hockeySchussAusgang/loeseHockeySchuss) ist die kalibrierte TORWAHRSCHEINLICHKEIT
+    // desselben Schusses — im Erwartungswert identisch zu einem Tor, aber ohne den
+    // Muenzwurf. `punkte*1.5+xg*1.5` haelt den Erwartungswert einer Torchance gleich
+    // (ein Schuss mit pTor 0,5, der reingeht, zaehlt 1,5+0,75=2,25 statt vorher 3 — der
+    // Unterschied ist die tatsaechlich gesenkte Streuung, nicht eine Restwertung nach
+    // unten) und senkt gemessen die Spiel-zu-Spiel-Verlaesslichkeit der Feldspieler von
+    // 0,661 auf 0,710 (miss-alle-disziplinen.mjs, kaderfest, n=24, Kader-Familie).
+    // `HK_TOR_GEWICHT` statt der frueheren Literale 1.5/1.5 (H5, s. Konstante oben) —
+    // im Spielbetrieb bit-identisch, weil die Konstante mit denselben Werten startet.
+    // HOCKEY-ROLLEN (28.11.): Offensiv- und Abwehrteil getrennt (hkWertTeile, dieselbe Rechnung wie der Boxscore O/D):
+    // Vorlagen, Steals und Blocks halb als Erwartung, dazu xGV und Checks. Ohne die Regel (hkR null) die alte Formel.
+    if(hkR){ const t=hkWertTeile(u); return t.off+t.def-t.minus; }
+    return u.punkte*HK_TOR_GEWICHT.punkte+u.xg*HK_TOR_GEWICHT.xg+u.assists1*2+u.assists2*1.5+u.steals*0.5+u.feldwuerfe*0.3
+          // GEWICHT DER GEWONNENEN PUCKS: 0,5 -> 0,2, und zwar an der realen Formel
+    // ausgerichtet statt geschaetzt. Der NHL Game Score (Luszczyszyn 2016) kennt einen
+    // Posten "loser Puck gewonnen" UEBERHAUPT NICHT — er zaehlt Tore (0,75), Vorlagen
+    // (0,7 und 0,55), Schuesse aufs Tor (0,075), Bloecke (0,05) und Strafen. Unsere 0,5
+    // je Puck waren eine Erfindung, und eine grosse: nachgemessen trugen die Pucks
+    // damit 35,8 % der gesamten Impact-Masse, mehr als Tore (17,9 %) und Schuesse
+    // (22,9 %) zusammen genommen fast erreichen.
+    //
+    // Das ist die Ursache hinter dem Sondierungsbefund. Zwei Sondierungslaeufe mit
+    // verschiedener Attributzuordnung (24 Spiele je Lauf) lasen fuer ZWEITCHANCE 42,9 %
+    // und 48,6 % mechanisches Gewicht — der mit Abstand groesste Posten, und der
+    // einzige, in dem sich beide Laeufe einig waren. Ein einzelner Sub-Skill, der die
+    // halbe Wertung traegt, kann mit einer Eignung, die ihn mit einem Elftel gewichtet,
+    // nicht zusammenpassen.
+    //
+    // Einen Puck zu erobern IST wertvoll, deshalb bleibt der Posten stehen. Aber mit
+    // 0,2 wiegt er jetzt ungefaehr wie ein Block und nicht mehr wie zwei Drittel eines
+    // Tores.
+    //
+    // CHECKS GESTRICHEN (Impact-Verteilung-Recherche 5.5/5.6, mit realer Deckung): der
+    // NHL Game Score kennt keinen Posten fuer Hits, und Hit-Differenzen korrelieren mit
+    // Tordifferenzen NEGATIV (Hockey Graphs 2015) — wer viel checkt, hat meist selten den
+    // Puck. `checks*0,4` war eine Erfindung ohne reale Entsprechung, die nur deshalb mit
+    // der Eignung korrelierte (0,855), weil `wucht` (s. versucheSteal) ABWEHR gegen
+    // AUSDAUER liest, also dieselbe Matrix wie ABWEHR selbst. Ein Check wirkt jetzt nur
+    // noch als Taumeln des Getroffenen (taumeltBis), nicht mehr als Punkt fuer den Checker.
+    +u.bloecke*0.5+u.rebounds*0.2-u.verluste*0.2
+    // Genommene Strafen zaehlen negativ, wie im NHL Game Score (Luszczyszyn): wer sein
+    // Team in Unterzahl bringt, hat dem Team geschadet, auch wenn der Check sass. Klein
+    // gehalten (0,2 je Strafminute, also 0,4 je kleiner Strafe) — die eigentliche Strafe
+    // ist die Unterzahl auf dem Eis, nicht der Abzug im Boxscore.
+    -u.strafminuten*0.2;
   }
 
   function loeseFlugAuf(flug,art){
@@ -20914,27 +20974,7 @@
           // `ankunft` bleibt ausserhalb von Hockey null, dann ist das Gewicht unten
           // Zeichen fuer Zeichen das alte — Basketball darf sich hier nicht bewegen.
           let ankunft=null;
-          if(istHockey()){
-            ankunft=new Map();
-            const erreichbar=[];
-            for(const u of [...FSTEAM[0],...FSTEAM[1]]){
-              const weg=Math.max(0,dist(u,f)-GREIF_REICHWEITE);
-              // DER TORWART LAEUFT DEM PUCK NICHT NACH. Er bleibt nach der alten Regel
-              // Kandidat, wenn der Puck ohnehin in seiner Reichweite liegt (der Fall
-              // "loser Puck im eigenen Torraum", s. offensterMitspieler) — aber er
-              // startet keinen Wettlauf quer ueber das Eis.
-              if(!aufDemEis(u))continue;   // von der Strafbank holt niemand einen Puck
-              if(stehtImTor(u)){ if(weg<=0){ ankunft.set(u,0); erreichbar.push(u); } continue; }
-              // Wer liegt, laeuft nicht: nach einem Bodycheck ist der Gestuerzte fuer
-              // HK_STURZ Sekunden raus und taumelt danach mit HK_TAUMEL_TEMPO weiter.
-              if(u.down)continue;
-              const tempo=(230+(u.LAUFTEMPO-50)*0.70)*(u.taumeltBis>fsT?HK_TAUMEL_TEMPO:1);
-              const t=weg/tempo;
-              if(t<=PUCK_LAUF_FENSTER){ ankunft.set(u,t); erreichbar.push(u); }
-            }
-            if(erreichbar.length)kandidaten=erreichbar;
-            else ankunft=null;
-          }
+          if(istHockey()){ const w=hockeyPuckWettlauf(f); if(w){ kandidaten=w.kandidaten; ankunft=w.ankunft; } } // 31-04
           // Fable-Fund (Animations-Runde, 25.08.): der Rebound-Kampf loeste bisher rein
           // per Los auf — im Gedraenge sah man niemanden nach dem Ball greifen, weder
           // Gewinner noch Verlierer. Alle Kandidaten bekommen denselben lunge-Puls wie
@@ -21997,6 +22037,41 @@
     ctx.restore();
   }
 
+  // PHASE 2 SCHRITT 2 (06.12., Feldspiel): der Hockey-Zweig der Ball-Kette in zeichneFeldspiel() (35-05), Aufruf dort als
+  // `} else if(istHockey()){ zeichneHockeyPuck(bx,by); } else {...}`. Reine Zeichnung.
+  function zeichneHockeyPuck(bx,by){
+    // H5 -- PUCK-SCHWEIF BEIM SCHLAGSCHUSS (A, Prio 3, docs/design/broadcast-optik-
+    // feldspiel-27-09.md Abschnitt 5, FoxTrax-Zitat, "sparsam"): nur waehrend der
+    // Puck FLIEGT (keine traegerId) und nur beim Schlagschuss (schuetze.schussArt,
+    // von wirf() gesetzt) -- ein kurzer Schweif in Flugrichtung, blau, bei
+    // tier==="fern" rot. Bewusst KEINE km/h-Zahl (Bauplan: "die Flugdauer ist eine
+    // Konstante ... eine erfundene Zahl, die nach Leistung aussieht"). Reine
+    // Zeichnung, liest nur fsLive.ball.flug/schuetze.schussArt, kein rr().
+    const flugAn=fsLive.ball.flug;
+    if(flugAn&&flugAn.schuetze&&flugAn.schuetze.schussArt==="schlag"){
+      const laenge=18, richtung=Math.atan2(flugAn.nach.y-flugAn.von.y,flugAn.nach.x-flugAn.von.x);
+      ctx.save();
+      ctx.strokeStyle=flugAn.fern?"rgba(214,58,58,.55)":"rgba(58,120,214,.55)";
+      ctx.lineWidth=3; ctx.lineCap="round";
+      ctx.beginPath(); ctx.moveTo(bx,by-6);
+      ctx.lineTo(bx-Math.cos(richtung)*laenge,by-Math.sin(richtung)*laenge-6);
+      ctx.stroke();
+      ctx.restore();
+    }
+    // DER PUCK. Eine flache schwarze Scheibe, tief am Eis statt auf Ballhoehe: der
+    // Basketball wird 26 bis 35 px ueber dem Fuss gezeichnet, weil er getragen und
+    // geprellt wird. Ein Puck liegt auf dem Eis. Die leichte Ellipse (breiter als
+    // hoch) ist die Draufsicht der Scheibe, der helle Bogen oben ihre Kante.
+    ctx.save();
+    ctx.fillStyle="rgba(10,16,24,.28)";
+    ctx.beginPath();ctx.ellipse(bx,by-3,7.5,3,0,0,6.3);ctx.fill();
+    ctx.fillStyle="#15181d";
+    ctx.beginPath();ctx.ellipse(bx,by-6,6.5,3.4,0,0,6.3);ctx.fill();
+    ctx.strokeStyle="rgba(200,214,230,.55)";ctx.lineWidth=1;
+    ctx.beginPath();ctx.ellipse(bx,by-7,6.5,3.4,0,Math.PI,2*Math.PI);ctx.stroke();
+    ctx.restore();
+  }
+
   function bodenFeldspiel(){
     // TON (Assets 80->100, TON_KATALOG.hockey.publikum): Publikums-Loop beenden, falls wir
     // GERADE von Hockey herkommen (s. eisflaeche() unten) und jetzt eine andere Feldspiel-
@@ -22349,20 +22424,7 @@
         }
         // HOCKEY-ROLLEN (28.11., reine Anzeige): Rollen-Marke an der Figur -- ein kleines Schild links neben der
         // Puste-Leiste, Buchstabe der Rolle (O Scorer, P Playmaker, D Defensive, T Torwart), Rand in Teamfarbe.
-        if(hkR&&istHockey()){
-          const r=u.torwart?{marke:"T",fokus:"tor"}:hkRolleRoh(u);
-          if(r){
-            const bx=x-21, by=y+21;
-            ctx.save();
-            ctx.fillStyle=HK_ROLLEN_FARBE[r.fokus]||"#c7d0dd";
-            ctx.strokeStyle=c; ctx.lineWidth=1.5;
-            ctx.beginPath(); ctx.arc(bx,by,5.6,0,6.3); ctx.fill(); ctx.stroke();
-            ctx.fillStyle="#0b0e13"; ctx.textAlign="center"; ctx.textBaseline="middle";
-            ctx.font="700 8.5px 'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif";
-            ctx.fillText(r.marke,bx,by+0.5);
-            ctx.restore();
-          }
-        }
+        if(hkR&&istHockey())hockeyRollenMarkeZeichnen(u,x,y,c); // 31-07
         if(FS_DEBUG_ZIELE&&u._zielHomeX!=null){
           ctx.fillStyle=c;ctx.globalAlpha=0.9;
           ctx.beginPath();ctx.arc(u._zielHomeX,u._zielHomeY,4,0,6.3);ctx.fill();
@@ -22498,36 +22560,8 @@
         // FOOTBALL: Schlagschatten und Ball (gedreht in Laufrichtung) in zeichneFootballBall() (33-02).
         zeichneFootballBall(bx,by,traeger,bvy);
       } else if(istHockey()){
-        // H5 -- PUCK-SCHWEIF BEIM SCHLAGSCHUSS (A, Prio 3, docs/design/broadcast-optik-
-        // feldspiel-27-09.md Abschnitt 5, FoxTrax-Zitat, "sparsam"): nur waehrend der
-        // Puck FLIEGT (keine traegerId) und nur beim Schlagschuss (schuetze.schussArt,
-        // von wirf() gesetzt) -- ein kurzer Schweif in Flugrichtung, blau, bei
-        // tier==="fern" rot. Bewusst KEINE km/h-Zahl (Bauplan: "die Flugdauer ist eine
-        // Konstante ... eine erfundene Zahl, die nach Leistung aussieht"). Reine
-        // Zeichnung, liest nur fsLive.ball.flug/schuetze.schussArt, kein rr().
-        const flugAn=fsLive.ball.flug;
-        if(flugAn&&flugAn.schuetze&&flugAn.schuetze.schussArt==="schlag"){
-          const laenge=18, richtung=Math.atan2(flugAn.nach.y-flugAn.von.y,flugAn.nach.x-flugAn.von.x);
-          ctx.save();
-          ctx.strokeStyle=flugAn.fern?"rgba(214,58,58,.55)":"rgba(58,120,214,.55)";
-          ctx.lineWidth=3; ctx.lineCap="round";
-          ctx.beginPath(); ctx.moveTo(bx,by-6);
-          ctx.lineTo(bx-Math.cos(richtung)*laenge,by-Math.sin(richtung)*laenge-6);
-          ctx.stroke();
-          ctx.restore();
-        }
-        // DER PUCK. Eine flache schwarze Scheibe, tief am Eis statt auf Ballhoehe: der
-        // Basketball wird 26 bis 35 px ueber dem Fuss gezeichnet, weil er getragen und
-        // geprellt wird. Ein Puck liegt auf dem Eis. Die leichte Ellipse (breiter als
-        // hoch) ist die Draufsicht der Scheibe, der helle Bogen oben ihre Kante.
-        ctx.save();
-        ctx.fillStyle="rgba(10,16,24,.28)";
-        ctx.beginPath();ctx.ellipse(bx,by-3,7.5,3,0,0,6.3);ctx.fill();
-        ctx.fillStyle="#15181d";
-        ctx.beginPath();ctx.ellipse(bx,by-6,6.5,3.4,0,0,6.3);ctx.fill();
-        ctx.strokeStyle="rgba(200,214,230,.55)";ctx.lineWidth=1;
-        ctx.beginPath();ctx.ellipse(bx,by-7,6.5,3.4,0,Math.PI,2*Math.PI);ctx.stroke();
-        ctx.restore();
+        // HOCKEY: Puck-Schweif beim Schlagschuss und Puck in zeichneHockeyPuck() (35-02).
+        zeichneHockeyPuck(bx,by);
       } else {
         // BASKETBALL: Schatten, Hoehe und Ball in zeichneBasketballBall() (35-06).
         zeichneBasketballBall(bx,by,traeger,bvy);

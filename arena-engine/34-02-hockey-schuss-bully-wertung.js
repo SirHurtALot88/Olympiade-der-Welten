@@ -393,3 +393,128 @@
         +(hkR?" „Rolle\": O Scorer, P Playmaker, D Defensive, T Torwart. „O\" und „D\" teilen den Imp in Offensive und Abwehr (Strafen und Puckverluste gehen ab); „xGV\" sind die verhinderten erwarteten Tore — jede Störung, jede Schusslinie und jede Block-Chance zählt leise mit, auch wenn der Schuss fällt.":"")};
   }
 
+  // PHASE 2 SCHRITT 2 (06.12., Feldspiel): der Hockey-Zweig aus feldspielWert() (33-01), Aufruf dort als
+  // `if((dId||feldspielDisc)==="hockey")return feldspielWertHockey(u);`. Rumpf unveraendert (jeder Pfad endet mit return), kein rr().
+  function feldspielWertHockey(u){
+    // HOCKEY-SHOOTOUT (29.11.): eigener Spielerwert (¼ Tore + ¾ xG, Torwart Basis + c x verhinderte Tore), s. hsWertTeile.
+    if(HS&&HS.zahl.has(u))return hsWert(u);
+    // DER TORWART WIRD WIE IM ECHTEN EISHOCKEY BEWERTET: ueber GSAA (goals saved above
+    // average), also erwartete Gegentore bei Liga-Fangquote minus tatsaechliche
+    // Gegentore. Genau das ist die Groesse, mit der die NHL Torwaerter vergleicht, und
+    // sie loest das Problem, das die erste Fassung hatte.
+    //
+    // WARUM DIE ERSTE FASSUNG FALSCH WAR — nachgemessen, nicht vermutet. Sie las
+    // `saves*0,35 - gegentore*1,5`. Bei 18 Paraden und 3,4 Gegentoren macht das 0,4,
+    // waehrend ein Feldspieler im Mittel bei 3,8 liegt. Die beiden Torwaerter standen
+    // dadurch auf Rang 2 und 3 der Eignung und auf den LETZTEN Raengen des Impacts, und
+    // das allein druckte die Rangtreue der ganzen Disziplin von 0,830 (ohne Torwaerter
+    // gerechnet) auf 0,587. Ein Torwart kann nicht strukturell der schlechteste Spieler
+    // auf dem Eis sein.
+    //
+    // ZWEI TEILE, und die Trennung ist der Punkt:
+    //   HK_TW_BASIS  was eine gespielte Schicht im Tor ueberhaupt wert ist — auf den
+    //                gemessenen Mittelwert der Feldspieler gelegt, damit ein
+    //                DURCHSCHNITTLICHER Torwart einen durchschnittlichen Beitrag hat.
+    //   GSAA         was er BESSER oder SCHLECHTER war als der Durchschnitt. Positiv,
+    //                wenn er mehr gehalten hat, als die Referenzquote erwarten laesst.
+    // Ohne den Basisteil bekaeme ein tadelloser Durchschnittstorwart eine Null, und die
+    // Rangtreue waere genauso kaputt wie vorher, nur andersherum.
+    //
+    // HK_TW_REF ist die Referenz-Fangquote und ein PLATZHALTER: gemessen liegt unsere
+    // Liga bei 84,4 % (32 Spiele), real bei .902. Genommen wird der GEMESSENE Wert, nicht
+    // der reale — GSAA vergleicht einen Torwart mit seiner eigenen Liga, nicht mit der
+    // NHL. Nach jeder Kalibrierung der Torzahl gehoert er nachgezogen; laeuft er weg,
+    // verschiebt sich nur der Nullpunkt, nicht die Reihenfolge.
+    if(u.torwart){
+      // H2 — GSAx statt GSAA (s. Konstanten-Kommentar oben): `u.xgGegen` ist die Summe
+      // der torwartUNABHAENGIGEN Torwahrscheinlichkeit jedes Schusses, der ihn erreicht
+      // hat (hockeySchussAusgang, ohne paradeFaktor) — exakt der Nenner, den die echte
+      // Analytik fuer GSAx nimmt. Faellt auf GSAA zurueck, solange HK_TORWART_FORMEL
+      // (Messhebel, Spielkonstante "gsaa") nicht auf "gsax" steht.
+      // TORWART-REGEL (22.11.): Gegentore halb als erwartete Gegentore gebucht (`xgAnteil`) -- dasselbe Prinzip wie K3 bei den
+      // Feldspielern: im Erwartungswert gleich, aber ohne den Muenzwurf, den ein einzelnes Tor bei rund 5 Gegentoren je Spiel
+      // darstellt. Ein Gegentor bleibt der teuerste Posten; nur sein Zufallsanteil wird gedaempft.
+      const gsaa=()=>{ const schuesse=u.saves+u.gegentore;
+        // HOCKEY-ROLLEN (28.11.): eigener Erwartungs-Anteil der Gegentore (`twXgAnteil`), sonst der der Torwart-Regel.
+        const xgA=hkR&&hkR.twXgAnteil!=null?hkR.twXgAnteil:HK_TW_REGEL.xgAnteil;
+        const gegen=hkTwAn()&&xgA>0
+          ?(1-xgA)*u.gegentore+xgA*(HK_XG_AKT.get(u)||0):u.gegentore;
+        return schuesse*(1-(hkTwAn()?HK_TW_REGEL.ref:HK_TW_REF))-gegen; };
+      const impact=HK_TORWART_FORMEL==="gsax"
+        ?((u.xgGegen||0)-u.gegentore)*HK_TW_GSAX_K
+        :gsaa()*HK_TW_GSAA_K;
+      // A1/A2 getrennt gewichtet wie beim Feldspieler unten (s. dort) — ein Torwart
+      // bekommt in der Praxis fast nie eine Vorlage, die Formel bleibt trotzdem konsistent.
+      return (hkR?hkTwBasis(u):hkTwAn()?HK_TW_REGEL.basis:HK_TW_BASIS)+impact+u.punkte*3+u.assists1*2+u.assists2*1.5;
+    }
+    // DIE WERTFORMEL, NACHGEZOGEN — drei Befunde des Overseers, alle gemessen:
+    //
+    // (1) STEALS FEHLTEN GANZ. Ein Feldspieler erobert 2,5 Pucks je Spiel, und diese
+    //     Groesse korreliert mit der Eignung (0,67 ueber die Saison) — sie stand
+    //     trotzdem in keiner Zeile. Puck erobern ist im Eishockey eine Hauptaufgabe.
+    //
+    // (2) DER VERLUST-ABZUG BESTRAFTE DEN STAR. Bei 0,6 radierte er 46 % der
+    //     Bruttomasse eines Feldspielers wieder weg, und Verluste korrelieren POSITIV
+    //     mit der Eignung (+0,38): wer den Puck fuehrt, wird gecheckt. Der beste
+    //     Spieler wurde also dafuer bestraft, dass er ueberhaupt am Puck war. Auf 0,2
+    //     gesenkt — ein Verlust bleibt teuer, aber er kippt die Rangfolge nicht mehr.
+    //
+    // (3) SCHUSSVOLUMEN ZAEHLT. Corsi ist im Eishockey die gaengigste Einzelgroesse
+    //     ueberhaupt: wer schiesst, erzeugt Druck, auch wenn der Puck nicht reingeht.
+    //     Klein gewichtet, damit sie die Tore nicht ueberstimmt.
+    // A1/A2 GETRENNT GEWICHTET (Impact-Verteilung-Recherche 5.4, wie NHL Game Score
+    // 0,7/0,55): eine erste Vorlage zaehlt mehr als eine zweite. `assists` (Summe) bleibt
+    // fuer Boxscore/Anzeige unveraendert, hier zaehlen assists1/assists2 getrennt.
+    //
+    // TORE HALB ALS xG GEBUCHT (K3, hockey-naechster-hebel-recherche-fable.md 3.3,
+    // gemessen und uebernommen): vorher `u.punkte*3`. Ein Tor ist bei ~9% Torquote
+    // Poisson-Rauschen (1,04 +/- 1,67 je Spieler und Spiel) — ein Spieler mit vielen
+    // guten Chancen, aber einmal Schusspech, sah in EINEM Spiel wie ein schwacher
+    // Spieler aus. `u.xg` (Summe der pTor jedes Schusses, der aufs Tor kam, s.
+    // hockeySchussAusgang/loeseHockeySchuss) ist die kalibrierte TORWAHRSCHEINLICHKEIT
+    // desselben Schusses — im Erwartungswert identisch zu einem Tor, aber ohne den
+    // Muenzwurf. `punkte*1.5+xg*1.5` haelt den Erwartungswert einer Torchance gleich
+    // (ein Schuss mit pTor 0,5, der reingeht, zaehlt 1,5+0,75=2,25 statt vorher 3 — der
+    // Unterschied ist die tatsaechlich gesenkte Streuung, nicht eine Restwertung nach
+    // unten) und senkt gemessen die Spiel-zu-Spiel-Verlaesslichkeit der Feldspieler von
+    // 0,661 auf 0,710 (miss-alle-disziplinen.mjs, kaderfest, n=24, Kader-Familie).
+    // `HK_TOR_GEWICHT` statt der frueheren Literale 1.5/1.5 (H5, s. Konstante oben) —
+    // im Spielbetrieb bit-identisch, weil die Konstante mit denselben Werten startet.
+    // HOCKEY-ROLLEN (28.11.): Offensiv- und Abwehrteil getrennt (hkWertTeile, dieselbe Rechnung wie der Boxscore O/D):
+    // Vorlagen, Steals und Blocks halb als Erwartung, dazu xGV und Checks. Ohne die Regel (hkR null) die alte Formel.
+    if(hkR){ const t=hkWertTeile(u); return t.off+t.def-t.minus; }
+    return u.punkte*HK_TOR_GEWICHT.punkte+u.xg*HK_TOR_GEWICHT.xg+u.assists1*2+u.assists2*1.5+u.steals*0.5+u.feldwuerfe*0.3
+          // GEWICHT DER GEWONNENEN PUCKS: 0,5 -> 0,2, und zwar an der realen Formel
+    // ausgerichtet statt geschaetzt. Der NHL Game Score (Luszczyszyn 2016) kennt einen
+    // Posten "loser Puck gewonnen" UEBERHAUPT NICHT — er zaehlt Tore (0,75), Vorlagen
+    // (0,7 und 0,55), Schuesse aufs Tor (0,075), Bloecke (0,05) und Strafen. Unsere 0,5
+    // je Puck waren eine Erfindung, und eine grosse: nachgemessen trugen die Pucks
+    // damit 35,8 % der gesamten Impact-Masse, mehr als Tore (17,9 %) und Schuesse
+    // (22,9 %) zusammen genommen fast erreichen.
+    //
+    // Das ist die Ursache hinter dem Sondierungsbefund. Zwei Sondierungslaeufe mit
+    // verschiedener Attributzuordnung (24 Spiele je Lauf) lasen fuer ZWEITCHANCE 42,9 %
+    // und 48,6 % mechanisches Gewicht — der mit Abstand groesste Posten, und der
+    // einzige, in dem sich beide Laeufe einig waren. Ein einzelner Sub-Skill, der die
+    // halbe Wertung traegt, kann mit einer Eignung, die ihn mit einem Elftel gewichtet,
+    // nicht zusammenpassen.
+    //
+    // Einen Puck zu erobern IST wertvoll, deshalb bleibt der Posten stehen. Aber mit
+    // 0,2 wiegt er jetzt ungefaehr wie ein Block und nicht mehr wie zwei Drittel eines
+    // Tores.
+    //
+    // CHECKS GESTRICHEN (Impact-Verteilung-Recherche 5.5/5.6, mit realer Deckung): der
+    // NHL Game Score kennt keinen Posten fuer Hits, und Hit-Differenzen korrelieren mit
+    // Tordifferenzen NEGATIV (Hockey Graphs 2015) — wer viel checkt, hat meist selten den
+    // Puck. `checks*0,4` war eine Erfindung ohne reale Entsprechung, die nur deshalb mit
+    // der Eignung korrelierte (0,855), weil `wucht` (s. versucheSteal) ABWEHR gegen
+    // AUSDAUER liest, also dieselbe Matrix wie ABWEHR selbst. Ein Check wirkt jetzt nur
+    // noch als Taumeln des Getroffenen (taumeltBis), nicht mehr als Punkt fuer den Checker.
+    +u.bloecke*0.5+u.rebounds*0.2-u.verluste*0.2
+    // Genommene Strafen zaehlen negativ, wie im NHL Game Score (Luszczyszyn): wer sein
+    // Team in Unterzahl bringt, hat dem Team geschadet, auch wenn der Check sass. Klein
+    // gehalten (0,2 je Strafminute, also 0,4 je kleiner Strafe) — die eigentliche Strafe
+    // ist die Unterzahl auf dem Eis, nicht der Abzug im Boxscore.
+    -u.strafminuten*0.2;
+  }
+
