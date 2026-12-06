@@ -14,6 +14,7 @@ import { ruhmRegel2Aktiv } from "@/lib/resolve/ruhm-regel";
 import { ausruestungRegelFuer } from "@/lib/ausruestung/ausruestung-regel";
 import { kiAusruestungsRunde, ausruestungSpieltDieKi } from "@/lib/ausruestung/ausruestung-ki";
 import { bucheRuhmFuerSpieltag, buchePlatzierungsGold } from "@/lib/ausruestung/ausruestung-ruhm";
+import { raeumeAusruestungAuf } from "@/lib/ausruestung/ausruestung-ausruesten";
 
 export function bucheAusruestungNachSpieltag(gameState: GameState, matchdayResultId: string, env: Record<string, string | undefined> = process.env): GameState {
   const mr = (gameState.seasonState.matchdayResults ?? []).find((r) => r.id === matchdayResultId);
@@ -21,12 +22,18 @@ export function bucheAusruestungNachSpieltag(gameState: GameState, matchdayResul
   const regel = { ...ausruestungRegelFuer(gameState, mr.matchdayId, env), ruhm2: ruhmRegel2Aktiv(gameState, mr.matchdayId, env) };
   if (!regel.besitz) return gameState;
 
-  let aktuell = bucheRuhmFuerSpieltag(gameState, matchdayResultId, env);
+  // Phase 2: Teile von Spielern, die nicht mehr im Kader stehen (Verkauf, Vertragsende), zurueck ins Lager bzw. zerlegen.
+  let aktuell = raeumeAusruestungAuf(gameState);
+  aktuell = bucheRuhmFuerSpieltag(aktuell, matchdayResultId, env);
   aktuell = buchePlatzierungsGold(aktuell, env);
   if (!aktuell.ausruestung) return aktuell;
+  // Ausruesten fuer den naechsten Spieltag erst, wenn BEIDE Seiten dieses Spieltags gebucht sind: bei der gestaffelten Buchung (D1, dann D2)
+  // darf sich die Belegung zwischen den Seiten nicht aendern.
+  const seiten = new Set((aktuell.seasonState.disciplineResults ?? []).filter((r) => r.matchdayResultId === matchdayResultId).map((r) => r.disciplineSide));
+  const komplett = seiten.has("d1") && seiten.has("d2");
   for (const team of aktuell.teams) {
     if (!ausruestungSpieltDieKi(aktuell, team.teamId)) continue;
-    aktuell = kiAusruestungsRunde(aktuell, team.teamId, regel, team.humanControlled);
+    aktuell = kiAusruestungsRunde(aktuell, team.teamId, regel, team.humanControlled, { ausruesten: komplett });
   }
   return aktuell;
 }

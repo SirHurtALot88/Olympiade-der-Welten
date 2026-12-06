@@ -31,19 +31,26 @@ function spielstand(gebucht: string[], ausruestungRegel?: unknown, gameMode = "b
   } as never;
 }
 
-const AN = regelAusSchalter("besitz");
+const AN = regelAusSchalter("attribute");
+const BESITZ = regelAusSchalter("besitz");
 const AUS = regelAusSchalter("aus");
 
 describe("Ausruestungs-Regel: Schalter", () => {
-  it("Vorgabe ist Besitz; aus/0/false/off schalten ab; Phase-2-Werte wirken in Phase 1a wie Besitz (Wirkung bleibt keine)", () => {
-    expect(ausruestungSchalter({})).toBe("besitz");
+  it("Vorgabe ist attribute (Phase 2, 06.12.); besitz ist der Rueckweg auf Phase 1a; aus/0/false/off schalten ab", () => {
+    expect(ausruestungSchalter({})).toBe("attribute");
+    expect(ausruestungSchalter({ OLY_AUSRUESTUNG: "besitz" })).toBe("besitz");
     for (const w of ["aus", "0", "false", "OFF", "nein", "aus-sofort"]) expect(ausruestungSchalter({ OLY_AUSRUESTUNG: w }), w).toBe("aus");
     for (const w of ["attribute", "schmiede", "effekte"]) {
       expect(ausruestungSchalter({ OLY_AUSRUESTUNG: w }), w).toBe(w);
-      // Phase 1a beruehrt die Wertung nicht: jede Stufe liefert Wirkung "keine".
-      expect(regelAusSchalter(ausruestungSchalter({ OLY_AUSRUESTUNG: w }))).toEqual({ besitz: true, wirkung: "keine", schmiede: 0, effekte: "aus" });
+      expect(regelAusSchalter(ausruestungSchalter({ OLY_AUSRUESTUNG: w }), {})).toEqual({ besitz: true, wirkung: "attribute", schmiede: 0, effekte: "aus", deckel: 8, regler: 1 });
     }
-    expect(AUS).toEqual({ besitz: false, wirkung: "keine", schmiede: 0, effekte: "aus" });
+    expect(BESITZ).toEqual({ besitz: true, wirkung: "keine", schmiede: 0, effekte: "aus", deckel: 8, regler: 1 });
+    expect(AUS).toEqual({ besitz: false, wirkung: "keine", schmiede: 0, effekte: "aus", deckel: 8, regler: 1 });
+  });
+
+  it("Deckel und Regler aus der Umgebung (nur gueltige Zahlen), sonst Vorgabe 8 und 1,0", () => {
+    expect(regelAusSchalter("attribute", { OLY_AUSRUESTUNG_DECKEL: "6", OLY_AUSRUESTUNG_REGLER: "0,5" })).toMatchObject({ deckel: 6, regler: 0.5 });
+    expect(regelAusSchalter("attribute", { OLY_AUSRUESTUNG_DECKEL: "abc", OLY_AUSRUESTUNG_REGLER: "99" })).toMatchObject({ deckel: 8, regler: 1 });
   });
 
   it("Notbremse nur bei aus-sofort", () => {
