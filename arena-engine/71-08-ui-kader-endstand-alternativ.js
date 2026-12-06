@@ -196,7 +196,7 @@
           const kmax=Math.max(1,...TEILNEHMER.map(kw));
           return TEILNEHMER.filter(x=>x.side===seite).map(x=>({n:x.n,down:false,
             hp:kw(x),max:kmax,
-            leiste:{wert:kw(x),max:kmax,wort:BB().heben?"kg Zweikampf bisher":"Punkte",
+            leiste:{wert:kw(x),max:kmax,wort:BB().heben?"Sinclair Zweikampf bisher":"Punkte",
                     zusatz:Math.round(kw(x)*10)/10+""}}));
         })()
         // HOCKEY-SHOOTOUT (29.11.): Kachel = Spielerwert der Buchung (hsWert), Zeile Tore/Schuesse bzw. Paraden.

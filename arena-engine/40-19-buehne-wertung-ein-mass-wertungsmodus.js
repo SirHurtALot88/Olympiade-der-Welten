@@ -92,7 +92,7 @@
     const art=BB();
     if(art.heben){
       const kg=(s)=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(done?(u.summe||0):hebenSichtbareSumme(u)),0);
-      const a=kg(0),b=kg(1); return {a,b,text:a+" : "+b,einheit:"kg"};
+      const a=kg(0),b=kg(1); return {a,b,text:a+" : "+b,einheit:"Sinclair"};
     }
     if(art.duell){
       const a=wmDuellTeamScore(art,0,!done),b=wmDuellTeamScore(art,1,!done);
