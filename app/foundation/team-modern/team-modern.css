@@ -756,6 +756,34 @@
   text-transform: uppercase;
   padding: 0;
 }
+.tsm-hk.frei .tsm-frei-lage {
+  margin: calc(0.5 * var(--tsu)) 0 0;
+  padding: 0 calc(1 * var(--tsu));
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(0.4 * var(--tsu));
+  text-align: center;
+}
+.tsm-hk.frei .tsm-frei-lage div {
+  border-top: 1px solid var(--bc-linie-2);
+  padding-top: calc(0.35 * var(--tsu));
+}
+.tsm-hk.frei .tsm-frei-lage dt {
+  font-size: calc(0.66 * var(--tsu));
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--bc-stumm);
+}
+.tsm-hk.frei .tsm-frei-lage dd {
+  margin: 0;
+  font: 400 calc(1.5 * var(--tsu))/1.1 var(--bc-haus);
+  color: var(--bc-creme);
+}
+.tsm-hk.frei .tsm-frei-lage .w dd {
+  color: var(--bc-warn);
+}
 .tsm-hk.frei .tsm-frei-knopf {
   margin-top: calc(0.4 * var(--tsu));
   cursor: pointer;

@@ -170,21 +170,11 @@
   display: inline-flex;
   align-items: center;
   gap: calc(0.45 * var(--tsu));
-  height: auto;
-  max-height: calc(2.4 * var(--tsu));
   white-space: nowrap;
   vertical-align: middle;
 }
 .tsv-lz > * {
   flex: none;
-  height: auto;
-  margin: 0;
-}
-.tsv .tsm-liste table {
-  height: auto;
-}
-.tsv .tsm-liste tbody tr {
-  height: auto;
 }
 .tsv-lzb {
   display: inline-flex;
@@ -201,7 +191,7 @@
   background: var(--bc-gold);
   border-color: var(--bc-gold);
 }
-.tsv-lz.aus .tsv-lzb i.an {
+.tsv-lz.ist-aus .tsv-lzb i.an {
   background: var(--bc-warn);
   border-color: var(--bc-warn);
 }
