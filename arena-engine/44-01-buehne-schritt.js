@@ -58,14 +58,7 @@
       const u=buehneQueue[buehneZeiger++];
       u.aktuell++;
       const r=u.runden[u.aktuell];
-      // _tonPhase: rein praesentationale Buchfuehrung fuer sfx() bei zeichneHeben() (s.
-      // dort) — auf dem transienten {u,r}-Container, nicht auf u/TEILNEHMER, s. Vertrag
-      // bei buehnenBewegung. "ansage" (Ansage-Gong) feuert einmal pro enthuelltem Versuch.
-      // `_revealT` (G2, Fable-Ideen 30.09., Politur A, Klasse A): Buehnen-Zeitstempel dieser
-      // Enthuellung, NUR fuer die 0,4s-Verzoegerung der abweichenden Kampfrichterlampe bei
-      // einem knappen Urteil (s. bodenHeben()) -- dieselbe Kategorie wie `bruchT` bei
-      // letzterGauntletBruch, rein zeichnerisch, kein rr(), kein Einfluss auf stepHeben().
-      if(BB().heben){ letzterHebenZug={u,r,_tonPhase:"boden",_revealT:buehneT}; sfx("gewichtheben","ansage"); }
+      if(BB().heben)hebenEnthuellungMerken(u,r);
       // KETTENLEISTE (B1): derselbe Kniff wie letzterHebenZug direkt darueber, nur global
       // (die Kampf-Nummer haengt an der ganzen Kette, nicht an einem einzelnen Teilnehmer) --
       // reine Buchfuehrung, kein rr(), keine neue Zahl (r.bout steht schon seit baueGauntlet()
@@ -146,50 +139,8 @@
       // Schweber oben jetzt in hebenTickerAmUrteil() (Lampen-Moment), nicht mehr hier.
       // DUELL: statt "X Punkte" die laufende Vorteils-Anzeige — dieselbe Zahl, die auch
       // fuer wert() zaehlt, damit Anzeige und Messung nie auseinanderlaufen.
-      if(BB().heben){
-        // G1 (Fable-Ideen 30.09., Paket 2, Klasse M): Banner einmal je Duell, beim allerersten
-        // enthuellten Versuch (Reissen, 1. Versuch) -- `hebenTeamBannerGezeigt` verhindert die
-        // doppelte Zeile, weil a und b unabhaengig voneinander enthuellt werden. Reine Anzeige
-        // der schon in baueHebenDuelle() gesetzten `u.teamLage` ("offen" zeigt nichts, wie
-        // heute). KEIN Spoiler fuer DIESEN Versuch: `u.teamLage` haengt nur an schon
-        // ENTSCHIEDENEN frueheren Duellen (hebenTeamLage() liest `k<i`), nie am laufenden.
-        if(r.uebung==="reissen"&&r.versuch===1&&!hebenTeamBannerGezeigt.has(u.duellNr)){
-          hebenTeamBannerGezeigt.add(u.duellNr);
-          if(u.teamLage==="entscheidend"){
-            feed(u.side,"ENTSCHEIDUNGSDUELL — Duell "+((u.duellNr??0)+1)+": "+u.n+" gegen "+u.gegnerN
-              +" kann die Mannschaftswertung entscheiden. Beide sichern die Eröffnung.",true);
-          } else if(u.teamLage==="entschieden"){
-            feed(u.side,"Die Mannschaftswertung ist entschieden — Duell "+((u.duellNr??0)+1)
-              +" wird für die Tafel gehoben, ohne Rücksicht auf das eigene Risiko.",true);
-          }
-        }
-        // G3 (Fable-Ideen 30.09., Politur A, Klasse A): "DIE ANSAGE-AENDERUNG WIRD SICHTBAR"
-        // -- der Poker-Moment am Meldetisch. `r.ansageAlt` ist nur gesetzt, wenn der
-        // Duellstand die geplante Ansage DIESES Versuchs tatsaechlich ueberschrieben hat (s.
-        // lastFuer()-Kommentar oben); eigene Ticker-Zeile, immer big, derselbe Rang wie der
-        // kuehne Versuch direkt darunter. Reine Anzeige: `r.ansageAlt`/`r.kg` stehen schon
-        // fest, kein rr(), kein Einfluss auf Wertung. KEIN Spoiler: die Ansage ist die VOR dem
-        // Versuch oeffentliche Zielzahl, nicht sein Ausgang (dieselbe Unterscheidung wie beim
-        // "laufend"-Kaestchen der Versuchstafel, s. zeichneHeben()).
-        if(r.ansageAlt!=null){
-          feed(u.side,u.n+" zieht nach: Ansage "+sinclairAnzeige(r.ansageAlt,u.groesse)
-            +" kg — geändert auf "+sinclairAnzeige(r.kg,u.groesse)+" kg.",true);
-          sfx("gewichtheben","kreide");
-          // B4 (Broadcast-Sendungsrhythmus Paket B, 06.10.): GENAU dieser Ton hatte bisher
-          // kein visuelles Gegenstueck (Audit-Befund, s. CLAUDE.md-Auftrag Punkt 3) --
-          // `hebenKreideKnallBisT` ist ein reiner Simulationszeit-Stempel (buehneT, NICHT
-          // jetztMs(), weil dieser Code im selben Takt wie buehneT selbst laeuft), den
-          // zeichneHeben() fuer einen kurzen Ring an der Kreidekiste liest. Kein rr(), kein
-          // Schreibzugriff auf u.summe/u.runden.
-          hebenKreideKnallBisT=buehneT+0.6;
-        }
-        // Der eigentliche Versuchs-Ticker ("... gueltig/ungueltig" -- das Wort steht woertlich
-        // in `r.ereignis`), die KUEHNER-VERSUCH-Ausgangszeilen und die abschliessende
-        // "Zweikampf .../NULLWERTUNG"-Zeile verraten alle r.gueltig/r.punktesieg/r.verletzt/
-        // u.zweikampf/u.nullwertung -- genau wie der Schweber oben jetzt in
-        // hebenTickerAmUrteil() (stepHeben(), Lampen-Moment), NICHT mehr hier an der
-        // Enthuellung.
-      } else if(BB().duell&&u.verlauf){
+      if(BB().heben)hebenEnthuellungMelden(u,r);
+      else if(BB().duell&&u.verlauf){
         const v=u.verlauf[u.aktuell];
         // GEGNER, GENERISCH FUER ALLE DUELL-DISZIPLINEN (Fix 27.09., Opus-Review
         // Doppel-Feuer): vorher erst weiter unten und nur fuer Fechten berechnet
