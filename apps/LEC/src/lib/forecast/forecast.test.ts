@@ -277,12 +277,12 @@ describe("Mid-Fall als Vorgabe (02.12.)", () => {
     for (const [k, v] of Object.entries(SCENARIOS.plan)) expect(DEFAULT_SETTINGS_NEU[k as keyof typeof DEFAULT_SETTINGS_NEU]).toBe(v);
   });
 
-  it("Mid-Fall 2027: Umsatz 26.792 €, Ergebnis vor Umsatzsteuer 3.160 € (Porto als Quote, 11,5 %)", () => {
+  it("Mid-Fall 2027: Umsatz 26.792 €, Ergebnis vor Umsatzsteuer 3.270 € (Porto als Quote, 11,5 %, Nebenkosten-Aufschlag 60 €)", () => {
     const m = buildModel(SEED_EUER, DEFAULT_SETTINGS_NEU, DEFAULT_ADJUSTMENTS);
     const t = totals(m.rows[2027]);
     expect(t.U).toBeCloseTo(26792, -1);
-    // Mit Porto als Quote (Hebel 5, 05.12.): 3.172 € statt 3.333 € mit festen Betriebskosten; mit der EÜR-Basis 11,5 % (statt 10,7 %) 3.160 €.
-    expect(t.E).toBeCloseTo(3160, -1);
+    // Mit Porto als Quote (Hebel 5, 05.12.): 3.172 € statt 3.333 € mit festen Betriebskosten; mit der EÜR-Basis 11,5 % (statt 10,7 %) 3.160 €; mit dem Nebenkosten-Aufschlag aus der Haushaltsplanung (60 statt 170 €, 06.12.) 3.270 €.
+    expect(t.E).toBeCloseTo(3270, -1);
   });
 });
 
@@ -432,11 +432,11 @@ describe("F2: laufender vorläufiger Monat = Ist bis heute plus Plan für den Re
 
 describe("F6: Seed-Korrekturen einmalig und nur bei altem Seed-Wert", () => {
   type Zeile = { id: string; jahr: number; monat: number; umsatz: number; wareneinkauf: number; gebuehren: number; betriebskosten: number; status: string };
-  const neuePrisma = (gebuehren: number, qPV: number) => {
+  const neuePrisma = (gebuehren: number, qPV: number, auf = 170) => {
     const state = {
       euer: [{ id: "e1", jahr: 2026, monat: 10, umsatz: 2898.54, wareneinkauf: 664.63, gebuehren, betriebskosten: 271.64, status: "vorlaeufig" } as Zeile],
       app: new Map<string, string>(),
-      sz: { name: "Basis", settings: JSON.stringify({ ...DEFAULT_SETTINGS_NEU, qPV, g27: 3 }) },
+      sz: { name: "Basis", settings: JSON.stringify({ ...DEFAULT_SETTINGS_NEU, qPV, auf, g27: 3 }) },
     };
     const prisma = {
       euerMonat: {
@@ -460,14 +460,16 @@ describe("F6: Seed-Korrekturen einmalig und nur bei altem Seed-Wert", () => {
     expect(state.euer[0].gebuehren).toBe(1659.57);
     const set = JSON.parse(state.sz.settings);
     expect(set.qPV).toBe(11.5);
+    expect(set.auf).toBe(60);
     expect(set.g27).toBe(3);
-    expect(state.app.get("forecast.seedVersion")).toBe("2");
+    expect(state.app.get("forecast.seedVersion")).toBe("3");
   });
   it("Handeintrag (1.500 €) und eigener Porto-Wert (12 %) werden nie überschrieben", async () => {
-    const { state, prisma } = neuePrisma(1500, 12);
+    const { state, prisma } = neuePrisma(1500, 12, 100);
     await wendeSeedKorrekturenAn(prisma);
     expect(state.euer[0].gebuehren).toBe(1500);
     expect(JSON.parse(state.sz.settings).qPV).toBe(12);
+    expect(JSON.parse(state.sz.settings).auf).toBe(100);
   });
   it("läuft nur einmal: ein später wieder eingetragener alter Wert bleibt stehen", async () => {
     const { state, prisma } = neuePrisma(1427.31, 10.7);
