@@ -26,7 +26,10 @@ class MenueActivity : Activity() {
             text = if (art == "d") "Key-Angebot öffnen" else "Auf Steam öffnen"
             setOnClickListener { oeffnen(ziel) }
         }
-        findViewById<Button>(R.id.ranking).setOnClickListener { oeffnen(z?.spielUrl(appid)) }
+        findViewById<Button>(R.id.ranking).setOnClickListener {
+            z?.let { startActivity(RankingActivity.intent(this, it.spielUrl(appid))) }
+            finish()
+        }
         findViewById<Button>(R.id.abbrechen).setOnClickListener { finish() }
         findViewById<Button>(R.id.ausblenden).setOnClickListener { knopf ->
             if (z == null) return@setOnClickListener finish()
