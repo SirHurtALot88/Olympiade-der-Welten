@@ -3,7 +3,7 @@
     android:id="@+id/text"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:fontFamily="@font/barlow_medium"
+    android:fontFamily="sans-serif"
     android:paddingTop="8dp"
     android:paddingBottom="6dp"
     android:textColor="@color/leise"

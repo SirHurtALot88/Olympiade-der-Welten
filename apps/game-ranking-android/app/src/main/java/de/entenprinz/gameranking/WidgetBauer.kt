@@ -23,8 +23,8 @@ object WidgetBauer {
     /** Wie viele Releases und Deals passen in die Höhe (dp)? Ohne Angabe: 3 bzw. 6 wie im Mockup. */
     fun anzahl(art: Art, hoeheDp: Int?): Int {
         val (fest, paar, standard, max) = when (art) {
-            Art.HALB -> listOf(122, 86, 3, 5)
-            Art.GANZ -> listOf(196, 100, 6, 8)
+            Art.HALB -> listOf(168, 86, 3, 5)
+            Art.GANZ -> listOf(244, 100, 6, 8)
         }
         if (hoeheDp == null || hoeheDp <= 0) return standard
         return ((hoeheDp - fest) / paar).coerceIn(1, max)
@@ -45,6 +45,7 @@ object WidgetBauer {
         if (zugang == null) {
             v.setViewVisibility(R.id.titel_rel, View.GONE)
             v.setViewVisibility(R.id.titel_deals_zeile, View.GONE)
+            v.setViewVisibility(R.id.links, View.GONE)
             v.setViewVisibility(R.id.hinweis, View.VISIBLE)
             v.setTextViewText(R.id.hinweis, "Noch nicht eingerichtet. Tippen und den Widget-Link aus dem Game Ranking einfügen.")
             v.setOnClickPendingIntent(R.id.wurzel, appOeffnen(c, widgetId))
@@ -58,6 +59,9 @@ object WidgetBauer {
         v.setViewVisibility(R.id.quelle, if (ganz) View.VISIBLE else View.GONE)
         v.setViewVisibility(R.id.knopf, if (ganz) View.VISIBLE else View.GONE)
         if (ganz) v.setOnClickPendingIntent(R.id.knopf, ranking(c, zugang.rankingUrl, code(art, widgetId, 901)))
+        v.setOnClickPendingIntent(R.id.link_forecast, ranking(c, zugang.tabUrl("forecast"), code(art, widgetId, 902)))
+        v.setOnClickPendingIntent(R.id.link_empf, ranking(c, zugang.tabUrl("empf"), code(art, widgetId, 903)))
+        v.setOnClickPendingIntent(R.id.titel_rel, ranking(c, zugang.tabUrl("forecast"), code(art, widgetId, 904)))
 
         v.removeAllViews(R.id.liste_rel)
         v.removeAllViews(R.id.liste_deals)

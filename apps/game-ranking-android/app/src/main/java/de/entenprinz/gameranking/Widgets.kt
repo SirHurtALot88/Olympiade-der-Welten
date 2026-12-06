@@ -24,7 +24,13 @@ abstract class BasisWidget(private val art: Art) : AppWidgetProvider() {
         ids.forEach { Zeichner.zeichnen(c, m, it, art) }
         Aktualisierung.planen(c)
         // Nur bei altem Stand sofort holen; verhindert die bekannte onUpdate-Schleife mit WorkManager.
-        if (System.currentTimeMillis() - c.letzterAbruf > 20 * 60_000L) Aktualisierung.jetzt(c)
+        if (System.currentTimeMillis() - c.letzterAbruf > 20 * 60_000L) {
+            val fertig = goAsync()
+            Thread {
+                try { Aktualisierung.holen(c, mitCovern = false) } finally { fertig.finish() }
+                Aktualisierung.jetzt(c)
+            }.start()
+        }
     }
 
     override fun onAppWidgetOptionsChanged(c: Context, m: AppWidgetManager, id: Int, neu: Bundle) =
@@ -34,7 +40,12 @@ abstract class BasisWidget(private val art: Art) : AppWidgetProvider() {
 
     override fun onReceive(c: Context, intent: Intent) {
         if (intent.action == WidgetBauer.AKTUALISIEREN) {
-            Aktualisierung.jetzt(c)
+            // Direkt holen (Chris 06.12.: „aktualisiert auch nicht“): Hintergrundjobs hält Android oft zurück.
+            val fertig = goAsync()
+            Thread {
+                try { Aktualisierung.holen(c, mitCovern = false) } finally { fertig.finish() }
+                Aktualisierung.jetzt(c)
+            }.start()
             return
         }
         super.onReceive(c, intent)
@@ -65,6 +76,9 @@ object Aktualisierung {
         WorkManager.getInstance(c).enqueueUniquePeriodicWork("game-ranking-takt", ExistingPeriodicWorkPolicy.KEEP, r)
     }
 
+    /** Sofort im aufrufenden Faden holen (nicht im Hauptfaden aufrufen). */
+    fun holen(c: Context, mitCovern: Boolean = true) = Holen.ausfuehren(c, mitCovern)
+
     fun jetzt(c: Context) {
         val r = OneTimeWorkRequestBuilder<AktualisierenWorker>().setConstraints(netz).build()
         WorkManager.getInstance(c).enqueueUniqueWork("game-ranking-jetzt", ExistingWorkPolicy.REPLACE, r)
@@ -74,8 +88,14 @@ object Aktualisierung {
 /** Holt die Widget-Daten und Cover vom Server und zeichnet alle Widgets neu. */
 class AktualisierenWorker(c: Context, p: WorkerParameters) : Worker(c, p) {
     override fun doWork(): Result {
-        val c = applicationContext
-        val z = Konfig.zugang(c) ?: return Result.success()
+        Aktualisierung.holen(applicationContext)
+        return Result.success()
+    }
+}
+
+private object Holen {
+    fun ausfuehren(c: Context, mitCovern: Boolean) {
+        val z = Konfig.zugang(c) ?: return
         try {
             val json = DatenQuelle.holen(z)
             val d = DatenQuelle.parse(json)
@@ -83,6 +103,7 @@ class AktualisierenWorker(c: Context, p: WorkerParameters) : Worker(c, p) {
             c.letzterFehler = false
             c.letzterAbruf = System.currentTimeMillis()
             Zeichner.alle(c)
+            if (!mitCovern) return
             d.releases.forEach { runCatching { Bilder.laden(c, it.appid, it.bild) } }
             d.deals.forEach { runCatching { Bilder.laden(c, it.appid, it.bild) } }
             Bilder.aufraeumen(c, (d.releases.map { it.appid } + d.deals.map { it.appid }).toSet())
@@ -90,6 +111,5 @@ class AktualisierenWorker(c: Context, p: WorkerParameters) : Worker(c, p) {
             c.letzterFehler = true
         }
         Zeichner.alle(c)
-        return Result.success()
     }
 }
