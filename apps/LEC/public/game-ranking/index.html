@@ -225,6 +225,16 @@ dialog li{margin:6px 0}
 .mcard .tags{margin-top:4px}
 .mcard .mright{text-align:right;min-width:54px}
 .mcard .mbig{font:700 26px/1 var(--disp)}
+.chip.klein{padding:3px 9px;font-size:12.5px}
+.chips.wrap{flex-wrap:wrap!important;overflow:visible!important}
+.ablehn .ablehnfuss{display:flex;gap:8px;align-items:center;margin-top:8px}
+.ablehn .ablehnfuss input{flex:1;min-width:0;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:6px 10px}
+.mcard.fckarte .mfuss{grid-column:1/-1;margin-top:-2px;min-width:0}
+.mcard>*{min-width:0}.mcard .mname,.mcard .mname a{white-space:normal;overflow-wrap:anywhere}.mcard .mkey{min-width:0;max-width:100%;overflow:hidden}
+.mwarum{font-size:12.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mhype{margin-top:3px}
+.mcard.fckarte .mact{margin-top:8px}.mcard.fckarte .mact>.btn{flex:1 1 auto;justify-content:center}
+.mcard .mmini{font-size:11px;line-height:1.35;color:var(--mut);margin-top:4px;white-space:nowrap}
 .mcard .mact{display:flex;flex-direction:row;margin-top:8px;gap:6px;flex-wrap:wrap;align-items:center}
 .mcard .tag{white-space:normal;max-width:100%}
 .mcard.ablehnen .sugbox{flex-wrap:wrap}.mcard.ablehnen input{min-width:0;flex:1 1 100%}
@@ -256,7 +266,13 @@ dialog li{margin:6px 0}
   .chips::-webkit-scrollbar{display:none}
   .chips>*{flex:none}
   .card{padding:12px}
-  .dhead .big{font-size:44px}
+  .app{overflow-x:clip}
+  .card>table{display:block;overflow-x:auto;max-width:100%}
+  .filter,.filter>*,.card,.dhead>div{min-width:0;max-width:100%}
+  .ablehn .ablehnfuss{flex-wrap:wrap}.ablehn .ablehnfuss input{flex-basis:100%}
+  .dhead{display:block}.dhead>div{min-width:0;max-width:100%}
+  .dhead .big{font-size:30px;display:flex;gap:8px;align-items:baseline;margin-bottom:4px}.dhead .big small{display:inline;margin:0;font-size:13px}
+  .dhead h2{font-size:24px}
   #toast{bottom:10px;font-size:13px;padding:8px 12px}
   select,input[type=text],input[type=search]{max-width:100%}
   .podium{display:none}
@@ -691,7 +707,11 @@ function wischen(r){
 })();
 /* Sprung aus dem Android-Widget (Chris 06.12.): …/game-ranking#app=<Steam-AppID> öffnet das Spiel im Ranking,
    steht es dort nicht, den Forecast nur mit diesem Spiel. */
-function sprungAusAdresse(){const m=location.hash.match(/^#app=(\d{1,10})$/);if(!m||!booted)return;
+function sprungAusAdresse(){if(!booted)return;
+  /* #tab=forecast bzw. #tab=empf aus dem Widget (Chris 06.12.: „kein Link zum Forecast oder den Empfehlungen“) */
+  const t=location.hash.match(/^#tab=([a-z]{2,12})$/);
+  if(t&&TABS.some(([k])=>k===t[1])){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}state.fcFokus=null;go(t[1]);return;}
+  const m=location.hash.match(/^#app=(\d{1,10})$/);if(!m)return;
   try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
   const appid=Number(m[1]),g=D.spiele.find(x=>x.steam&&Number(x.steam.appid)===appid&&!x.archiv);
   if(g)go('detail',g.id);else{state.fcFokus=appid;go('forecast');}}
@@ -1018,6 +1038,15 @@ function renderWidget(){
 /* Chris 06.12.: Ranking als App aufs Handy. Unter 760 px werden Tabellen zu Karten. */
 const MOBIL=()=>!!(window.matchMedia&&window.matchMedia('(max-width: 760px)').matches);
 const passFarbe=v=>v>=70?'var(--green)':v>=50?'var(--gold)':'var(--red)';
+/* Tipp (Chris 06.12.): wie gut ein Forecast-Spiel sein könnte = 55 % „Passt zu Chris“ + 45 % Hype. Hype kommt vom Server
+   (Platz in Steams Listen „Meistgewünscht“/„Beliebt“, sonst Zahl der Reviews, src/lib/ranking/forecast.ts hypeWert);
+   so stehen größere Spiele vor kleinen Indie-Titeln, schlecht bewertete fallen über „Passt“ trotzdem zurück. */
+const TIPP_FIT=.55,TIPP_HYPE=.45;
+const hypeVon=o=>o.fc&&typeof o.fc.hype==='number'?o.fc.hype:Math.min(100,Math.round(Math.log10((nrev(o.steam)||0)+1)/5*100));
+const hypeText=o=>o.fc&&o.fc.hypeText?o.fc.hypeText:(nrev(o.steam)?fi(nrev(o.steam))+' Steam-Reviews':'Kaum Aufmerksamkeit auf Steam');
+const tipp=o=>Math.round(TIPP_FIT*fit(o).v+TIPP_HYPE*hypeVon(o));
+const tippTip=o=>`Tipp ${tipp(o)} = 55 % Passt zu Chris (${fit(o).v}) + 45 % Hype (${hypeVon(o)}: ${hypeText(o)})`;
+function tippCell(o){const t=tipp(o);return `<div style="white-space:nowrap"${tipAttr(tippTip(o))}><b style="font:700 24px/1 var(--disp);color:${passFarbe(t)}">${t}</b><div class="small">Passt ${fit(o).v} · Hype ${hypeVon(o)}</div></div>`;}
 function rankKarten(rows){let el=$('#rtbl');if(!el)return;if(el.tagName==='TABLE'){const d=document.createElement('div');d.id='rtbl';d.className='mlist';(el.closest('.scroll')||el).replaceWith(d);el=d;}
   el.innerHTML=rows.map(g=>{const t=total(g),p=pct(g.steam);return `<div class="mcard row" data-act="open" data-id="${esc(g.id)}" tabindex="0"><div class="mcv">${coverHtml(g,false)}<span class="mrank">${g._rank??'–'}</span></div>
     <div class="mbody"><div class="mname">${esc(gname(g))}</div><div class="small">${esc(CFG.genres[g.genre].name)} · ${esc(subName(g))}${g._gr?` · ${g._gr}/${g._gn}`:''}</div>
@@ -1028,11 +1057,17 @@ function empfKarten(l,F){return `<div class="mlist mt">${l.map(g=>{const p=pct(g
     <div class="mright"><div class="mbig" style="color:${passFarbe(f.v)}">${f.v}</div><div class="small">Passt</div></div></div>`;}).join('')||'<p class="small">Kein Spiel passt zu dieser Auswahl.</p>'}</div>`;}
 function fcKnoepfe(s,g,F,ENT){return F.abgelehnt?`<span class="small">${esc((ENT.get(s.appid)||{}).grund||'ohne Grund')}</span><button class="btn sm" data-act="fczurueck" data-v="${s.appid}">Zurückholen</button>`:
   `${g?`<button class="btn sm" data-act="open" data-id="${esc(g.id)}">✓ In deiner Liste</button>`:`<button class="btn sm gold" data-act="fcadd" data-v="${s.appid}">+ Auf meine Liste</button>`}<button class="btn sm" data-act="fcablehnen" data-v="${s.appid}">Ablehnen</button>`;}
-function fcKarten(l,F,ENT,inListe){return `<div class="mlist mt">${l.map(o=>{const s=o.fc,g=inListe.get(s.appid),f=fit(o),p=pct(o.steam);return `<div class="mcard"><div class="mcv">${coverHtml(o,false)}</div>
-    <div class="mbody"><div class="mname">${nameLink(o)}</div><div class="small"><b>${esc(relText(s))}</b>${relAbstand(s)?` · ${esc(relAbstand(s))}`:''}${s.preis?` · ${esc(s.preis)}${s.rabatt?` (−${s.rabatt} %)`:''}`:''}${p!=null&&nrev(o.steam)?` · ${f0(p)} %`:''}</div>
-    <div class="tags">${s.quellen.includes('wunsch')?'<span class="tag" style="border-color:var(--gold);color:var(--gold)">★ Wishlist</span>':''}${s.koop==='online'?'<span class="tag" style="border-color:var(--violet);color:var(--violet)">Online-Koop</span>':''}${warumHtml(o,F)}</div>
-    <div class="acts mact">${fcKnoepfe(s,g,F,ENT)}${s.kommend&&!s.preis?'':`<span class="mkey">${keyZelle(o)}</span>`}</div></div>
-    <div class="mright"><div class="mbig" style="color:${passFarbe(f.v)}">${f.v}</div><div class="small">Passt</div></div></div>${state.fcAblehnen===s.appid?`<div class="mcard ablehnen">${fcAblehnInhalt(s)}</div>`:''}`;}).join('')||'<p class="small">Kein Spiel passt zu dieser Auswahl.</p>'}</div>`;}
+/* Handy-Karten im Forecast (Chris 06.12.: „sieht auf dem Handy noch nicht so gut aus“): kompakt, Gründe in einer Zeile,
+   Knöpfe nebeneinander über die ganze Breite, rechts groß der Tipp. */
+const kurzName=t=>{const a=String(t).split(/[:(]/)[0].trim();return a.length>24?a.slice(0,a.lastIndexOf(' ',23)>8?a.lastIndexOf(' ',23):23)+' …':a;};
+function warumKurz(o){const f=fit(o),P=D.profil;const plus=f.plus.slice().sort((a,b)=>b.gewicht-a.gewicht).map(x=>kurzName(x.name));
+  const minus=f.minus.map(x=>kurzName(x.name)).concat(f.steamWarn?[`Steam unter ${P.fit.steamSchwelle} %`]:[]).concat(f.lern?['ähnlich wie Abgelehntes']:[]);
+  return (plus.length||minus.length)?`<div class="mwarum">${plus.length?`<span style="color:var(--green)">✓ ${esc(plus.join(' · '))}</span>`:''}${minus.length?` <span style="color:var(--red)">✗ ${esc(minus.join(' · '))}</span>`:''}</div>`:'';}
+function fcKarten(l,F,ENT,inListe){return `<div class="mlist mt">${l.map(o=>{const s=o.fc,g=inListe.get(s.appid),f=fit(o),p=pct(o.steam),t=tipp(o);return `<div class="mcard fckarte"><div class="mcv">${coverHtml(o,false)}</div>
+    <div class="mbody"><div class="mname">${nameLink(o)}</div><div class="small"><b>${esc(relText(s))}</b>${relAbstand(s)?` · ${esc(relAbstand(s))}`:''}${s.preis?` · ${esc(s.preis)}${s.rabatt?` (−${s.rabatt} %)`:''}`:''}${p!=null&&nrev(o.steam)?` · ${f0(p)} % positiv`:''}</div>
+    <div class="tags">${s.quellen.includes('wunsch')?'<span class="tag" style="border-color:var(--gold);color:var(--gold)">★ Wishlist</span>':''}${s.koop==='online'?'<span class="tag" style="border-color:var(--violet);color:var(--violet)">Online-Koop</span>':''}${s.earlyAccess?'<span class="tag warn">Early Access</span>':''}</div></div>
+    <div class="mright"${tipAttr(tippTip(o))}><div class="mbig" style="color:${passFarbe(t)}">${t}</div><div class="small">Tipp</div><div class="mmini">Passt ${f.v}<br>Hype ${hypeVon(o)}</div></div>
+    <div class="mfuss">${warumKurz(o)}<div class="small mhype">${esc(hypeText(o))}</div><div class="acts mact">${fcKnoepfe(s,g,F,ENT)}${s.kommend&&!s.preis?'':`<span class="mkey">${keyZelle(o)}</span>`}</div></div></div>${state.fcAblehnen===s.appid?`<div class="mcard ablehnen">${fcAblehnInhalt(s)}</div>`:''}`;}).join('')||'<p class="small">Kein Spiel passt zu dieser Auswahl.</p>'}</div>`;}
 let mobilVorher=null;window.addEventListener('resize',()=>{const m=MOBIL();if(mobilVorher!==null&&m!==mobilVorher&&typeof render==='function')render();mobilVorher=m;});
 
 /* ============================ EMPFEHLUNGEN & GAME FORECAST ============================ */
@@ -1045,13 +1080,13 @@ const merkmaleAusTags=t=>{const s=(t||[]).join(' | ').toLowerCase();return TAGRE
 const tagsVon=o=>[...new Set([...(o.tags||[]),...((o.steam&&o.steam.steamTags)||[])])];
 const NEU_F=()=>({genre:'all',sub:'all',mk:[],ex:[],tags:[],modus:'alle',n:40});
 state.empf=Object.assign(NEU_F(),{quelle:'offen',sort:'fit'});
-state.fc=Object.assign(NEU_F(),{zeit:'bald',wunsch:false,koop:false,ohneListe:false,sort:'datum'});
+state.fc=Object.assign(NEU_F(),{zeit:'bald',wunsch:false,koop:false,ohneListe:false,sort:'tipp'});
 
 function filtere(list,F){return list.filter(o=>{if(F.genre!=='all'&&o.genre!==F.genre)return false;if(F.sub!=='all'&&subOf(o)!==F.sub)return false;
   const m=o.merkmale||[],t=tagsVon(o);if(F.ex.some(k=>m.includes(k)))return false;
   const want=[...F.mk.map(k=>m.includes(k)),...F.tags.map(x=>t.includes(x))];if(!want.length)return true;return F.modus==='alle'?want.every(Boolean):want.some(Boolean);});}
 const treffer=(o,F)=>F.mk.filter(k=>(o.merkmale||[]).includes(k)).length+F.tags.filter(x=>tagsVon(o).includes(x)).length;
-function sortiere(list,F){const key={fit:o=>-fit(o).v,steam:o=>-(pct(o.steam)??-1),name:o=>gname(o),treffer:o=>-treffer(o,F)*1000-fit(o).v,
+function sortiere(list,F){const key={tipp:o=>-tipp(o),hype:o=>-hypeVon(o),fit:o=>-fit(o).v,steam:o=>-(pct(o.steam)??-1),name:o=>gname(o),treffer:o=>-treffer(o,F)*1000-fit(o).v,
   datum:o=>o.fc&&o.fc.release&&!/^text_/.test(o.fc.genauigkeit)?(o.fc.kommend?o.fc.release:-o.fc.release):9e12,wunsch:o=>-(o.fc&&o.fc.wunschSeit||0)}[F.sort]||(o=>-fit(o).v);
   return list.sort((a,b)=>{const x=key(a),y=key(b);return (typeof x==='string'?x.localeCompare(y,'de'):x-y)||fit(b).v-fit(a).v;});}
 
@@ -1110,21 +1145,46 @@ async function fcLaden(neu){if(state.fcLaedt)return;state.fcLaedt=true;state.fcF
     if(DB&&!state.fcEnt){try{const e=await DB.collection('forecast').limit(5000).get();state.fcEnt=new Map(e.docs.map(d=>[Number(d.id),d.data()]));state.fcLern=null;}catch(e){state.fcEnt=new Map();}}}catch(e){state.fcFehler=String(e&&e.message||e);}
   state.fcLaedt=false;if(state.tab==='forecast')render();}
 /* Annehmen / Ablehnen im Forecast (Chris 06.12.): Abgelehntes verschwindet, Gründe und Tags fließen ins Lernen. */
-const ABLEHN_GRUENDE=['Genre nicht meins','Optik holt mich nicht ab','Zu sehr PvP / Online','Horror','Kein Interesse','Schon gespielt','Zu teuer'];
+/* Ablehnen (Chris 06.12.: „je nach Genre dynamischer, ein paar Standards wie wirkt qualitativ schlecht oder Grafik,
+   ganz kompakt, dafür mehrere Tags“): Gründe sind antippbare Tags, mehrere gleichzeitig; dazu je Genre eigene und die
+   Steam-Tags des Spiels („liegt an …“), damit das Lernen weiß, welcher Tag wirklich stört. */
+const ABLEHN_STANDARD=['Wirkt billig gemacht','Grafik / Optik','Genre nicht meins','Kein Interesse','Zu klein / zu wenig Inhalt','Zu teuer','Schon gespielt','Zu sehr PvP / Online'];
+const ABLEHN_GENRE={
+  rpg:['Zu viel Text','Kampfsystem öde','Story wirkt schwach','Zu grindig / zu lang','Zu wenig Party'],
+  act:['Zu hektisch','Soulslike zu hart','Shooter nicht meins','Roguelike-Schleife'],
+  str:['Zu viel Mikro','Zu simpel','Echtzeit statt Runden','Zu wenig Taktik'],
+  man:['Zu viel Excel','Zu wenig Tiefe','Aufbau ohne Ziel','Zu viel Verwaltung'],
+  spo:['Sportart nicht meins','Zu wenig Manager-Tiefe','Nur Arcade'],
+  adv:['Zu wenig Gameplay','Zu linear','Rätsel nervig'],
+};
+const ABLEHN_TAGS={Survival:'Zu viel Survival',Crafting:'Zu viel Crafting','Base Building':'Zu viel Basenbau',Horror:'Horror','Pixel Graphics':'Pixel-Look',Anime:'Anime-Stil','Early Access':'Early Access',Roguelike:'Roguelike-Schleife',Roguelite:'Roguelike-Schleife','Open World':'Leere Open World',Multiplayer:'Zu sehr PvP / Online',PvP:'Zu sehr PvP / Online',Cute:'Zu niedlich',Casual:'Zu casual'};
+function ablehnGruende(o){const s=o.fc,p=pct(o.steam),out=[...(ABLEHN_GENRE[o.genre]||[])];
+  for(const t of (s.tags||[]))if(ABLEHN_TAGS[t])out.push(ABLEHN_TAGS[t]);
+  if(p!=null&&nrev(o.steam)>=20&&p<75)out.push('Reviews zu schwach');
+  return [...new Set([...out,...ABLEHN_STANDARD])];}
+/** Gewählte Gründe und Tags, die mit „liegt an“ markiert wurden. */
+const ablehnWahl=()=>state.fcWahl||(state.fcWahl={gruende:new Set(),tags:new Set()});
 function fcLernStand(){if(state.fcLern)return state.fcLern;const r={},a={};
-  for(const [,e] of state.fcEnt||new Map()){for(const t of (e.tags||[]).slice(0,6)){if(e.status==='abgelehnt')r[t]=(r[t]||0)+1;else if(e.status==='angenommen')a[t]=(a[t]||0)+1;}}
+  for(const [,e] of state.fcEnt||new Map()){const st=e.status==='abgelehnt'&&(e.stoerTags||[]).length?e.stoerTags:null;
+    for(const t of st||(e.tags||[]).slice(0,6)){if(e.status==='abgelehnt')r[t]=(r[t]||0)+(st?2:1);else if(e.status==='angenommen')a[t]=(a[t]||0)+1;}}
   for(const g of aktiv())if(g.chris&&g.chris.f>=15)for(const t of tagsVon(g).slice(0,6))a[t]=(a[t]||0)+1;
   const schlecht=new Set(Object.keys(r).filter(t=>r[t]>=2&&r[t]/(r[t]+a[t]/3||1)>=0.6&&!/^(Singleplayer|Indie|Action|Adventure|Casual|Strategy|Simulation|RPG)$/.test(t)));
   return state.fcLern={r,a,schlecht};}
 function lernAbzug(o){const L=fcLernStand();if(!L.schlecht.size)return null;const t=(o.tags||[]).slice(0,6).filter(x=>L.schlecht.has(x));if(!t.length)return null;return {v:Math.min(12,t.length*3),tags:t};}
-async function fcEntscheiden(appid,status,grund){const o=(state.fcObjs||[]).find(x=>x.fc.appid===appid);if(!o)return;
+async function fcEntscheiden(appid,status,grund,wahl){const o=(state.fcObjs||[]).find(x=>x.fc.appid===appid);if(!o)return;
   const e={status,grund:grund||'',name:o.fc.name,tags:o.fc.tags.slice(0,10),genre:o.genre,am:new Date().toISOString()};
+  if(wahl){e.gruende=[...wahl.gruende];e.stoerTags=[...wahl.tags];}state.fcWahl=null;
   state.fcEnt=state.fcEnt||new Map();state.fcEnt.set(appid,e);state.fcLern=null;state.fcAblehnen=null;
   if(!READONLY&&DB){try{await withRetry(()=>DB.doc('forecast/'+appid).set(e));}catch(err){toast('Speichern fehlgeschlagen: '+esc(err&&err.message||err));}}
   if(status==='abgelehnt')toast(`<b>${esc(o.fc.name)}</b> ausgeblendet${grund?` (${esc(grund)})`:''}. Unter „Abgelehnte zeigen“ holst du es zurück.`);render();}
 async function fcZurueck(appid){state.fcEnt&&state.fcEnt.delete(appid);state.fcLern=null;if(!READONLY&&DB){try{await withRetry(()=>DB.doc('forecast/'+appid).delete());}catch(e){}}render();}
-function fcAblehnInhalt(s){const v=state.fcAblehnenText||'';return `<div class="chips"><span class="l">Warum passt ${esc(s.name)} nicht?</span>${ABLEHN_GRUENDE.map(g=>`<button class="chip" data-act="fcgrund" data-v="${s.appid}" data-k="${esc(g)}">${esc(g)}</button>`).join('')}</div>
-  <div class="sugbox" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="text" id="fcGrund" value="${esc(v)}" placeholder="Eigener Grund (optional), z. B. „zu viel Crafting“" style="flex:1;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:6px 10px" aria-label="Grund für die Ablehnung"><button class="btn sm" data-act="fcablehnok" data-v="${s.appid}">Ablehnen</button><button class="btn sm" data-act="fcablehnweg">Abbrechen</button></div>`;}
+function fcAblehnInhalt(s){const v=state.fcAblehnenText||'',W=ablehnWahl(),o=(state.fcObjs||[]).find(x=>x.fc.appid===s.appid)||{fc:s,genre:'rpg',steam:{}};
+  const chip=(act,wert,text,an)=>`<button class="chip klein" data-act="${act}" data-v="${s.appid}" data-k="${esc(wert)}" aria-pressed="${an}">${esc(text)}</button>`;
+  const n=W.gruende.size+W.tags.size;
+  return `<div class="ablehn"><div class="small" style="margin-bottom:4px"><b>Warum passt ${esc(s.name)} nicht?</b> Mehrere antippen, dann Ablehnen.</div>
+  <div class="chips wrap">${ablehnGruende(o).map(g=>chip('fcgrund',g,g,W.gruende.has(g))).join('')}</div>
+  ${(s.tags||[]).length?`<div class="chips wrap" style="margin-top:4px"><span class="l">Liegt an</span>${s.tags.slice(0,8).map(t=>chip('fcgrundtag',t,t,W.tags.has(t))).join('')}</div>`:''}
+  <div class="sugbox ablehnfuss"><input type="text" id="fcGrund" value="${esc(v)}" placeholder="Eigener Grund (optional)" aria-label="Eigener Grund für die Ablehnung"><button class="btn sm gold" data-act="fcablehnok" data-v="${s.appid}">Ablehnen${n?` (${n})`:''}</button><button class="btn sm" data-act="fcablehnweg">Abbrechen</button></div></div>`;}
 function fcAblehnZeile(s){return `<tr class="ablehnen"><td></td><td colspan="8">${fcAblehnInhalt(s)}</td></tr>`;}
 function renderForecast(){compute();const F=state.fc;
   const steamBox=`<div class="sugbox" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="text" id="fcSteam" value="${esc(D.profil.steamId||'')}" placeholder="Steam-Profil-Link, Wishlist-Link oder 17-stellige Steam-ID" aria-label="Steam-Profil" style="flex:1;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:6px 10px"><button class="btn sm" data-act="fcsteam"${tipAttr('Speichert dein Steam-Profil im Ranking und lädt deine Wishlist. Die Wishlist muss bei Steam öffentlich sein.')}>Wishlist laden</button></div>`;
@@ -1143,17 +1203,18 @@ function renderForecast(){compute();const F=state.fc;
     <div><h2>Game Forecast</h2><div class="small">Beliebte neue und kommende Steam-Spiele plus deine Wishlist, bewertet mit „Passt zu Chris“ aus den Steam-Tags. Stand ${new Date(state.fcDaten.stand).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})} · ${esc(wInfo)} · <a href="#" data-act="fcneu">${state.fcLaedt?'lädt …':'neu laden'}</a></div>
     <div class="chips" style="margin-top:8px"><span class="l">Zeitraum</span>${[['neu','Neu erschienen'],['bald','Nächste 3 Wochen'],['monate','Nächste 3 Monate'],['kommend','Alle kommenden'],['alle','Alles']].map(([k,t])=>fchip('fc','fset','zeit',k,`${t} <span class="small">${zahl(k)}</span>`,F.zeit===k,zeitTip[k])).join('')}</div>
     <div class="chips" style="margin-top:6px">${fchip('fc','fbool','wunsch','1','★ Nur meine Wishlist',F.wunsch,W.status==='ok'?'Nur Spiele von deiner Steam-Wishlist':'Erst unten dein Steam-Profil eintragen')}${fchip('fc','fbool','koop','1',`Online-Koop mit ${esc(CFG.meta.koopPartner)}`,F.koop,'Steam-Kategorie Online-Koop')}${fchip('fc','fbool','ohneListe','1','Ohne Spiele aus meinem Ranking',F.ohneListe)}${fchip('fc','fbool','abgelehnt','1',`Abgelehnte zeigen <span class="small">${nAbg}</span>`,F.abgelehnt,'Hier siehst du, was du abgelehnt hast, mit Grund, und kannst es zurückholen')}</div>
+    <div class="chips" style="margin-top:6px"><span class="l">Sortieren</span>${[['tipp','Tipp','55 % Passt zu Chris + 45 % Hype'],['fit','Passt zu mir',''],['hype','Hype','Platz in Steams Listen „Meistgewünscht“/„Beliebt“, sonst Zahl der Reviews'],['datum','Release','']].map(([k,t,ti])=>fchip('fc','fset','sort',k,t,F.sort===k,ti)).join('')}</div>
     ${fcLernStand().schlecht.size?`<p class="small" style="margin:8px 0 0"${tipAttr('Je öfter du Spiele mit einem Tag ablehnst und je seltener er bei Spielen vorkommt, die du magst, desto stärker der Abzug bei „Passt zu Chris“ (3 Punkte je Tag, höchstens 12).')}>Gelernt aus deinen Ablehnungen: weniger ${esc([...fcLernStand().schlecht].slice(0,8).join(', '))}</p>`:''}
     ${W.status==='ok'?'':steamBox}</div></div>
   <div class="card mt">${filterLeiste('fc',basis)}</div>
   ${keyLeiste()}
-  ${MOBIL()?fcKarten(list.slice(0,F.n),F,ENT,inListe):`<div class="scroll mt"><table><thead><tr><th></th>${th('name','Spiel')}${th('datum','Release','','Kommende zuerst nach Datum, Erschienene nach Neuheit')}${th('fit','Passt','','Passt zu Chris, 0 bis 100, aus Steam-Tags')}${th('steam','Steam','n')}${F.wunsch?th('wunsch','Auf Wishlist seit','n'):''}<th class="n"${tipAttr('Bestes Key-Angebot laut KeyForSteam, verglichen mit dem Steam-Preis')}>Key</th><th>Warum</th><th></th></tr></thead><tbody>
+  ${MOBIL()?fcKarten(list.slice(0,F.n),F,ENT,inListe):`<div class="scroll mt"><table><thead><tr><th></th>${th('name','Spiel')}${th('datum','Release','','Kommende zuerst nach Datum, Erschienene nach Neuheit')}${th('tipp','Tipp','','55 % Passt zu Chris + 45 % Hype: so stehen größere Spiele vor kleinen Indie-Titeln')}${th('fit','Passt','','Passt zu Chris, 0 bis 100, aus Steam-Tags')}${th('hype','Hype','n','Platz in Steams Listen „Meistgewünscht“ und „Beliebt“, sonst Zahl der Reviews')}${th('steam','Steam','n')}${F.wunsch?th('wunsch','Auf Wishlist seit','n'):''}<th class="n"${tipAttr('Bestes Key-Angebot laut KeyForSteam, verglichen mit dem Steam-Preis')}>Key</th><th>Warum</th><th></th></tr></thead><tbody>
   ${list.slice(0,F.n).map(o=>{const s=o.fc,p=pct(o.steam),g=inListe.get(s.appid);return `<tr><td class="cv">${coverHtml(o,false)}</td>
     <td>${nameLink(o)}<div class="small">${esc(CFG.genres[o.genre].name)} · ${esc(subName(o))}${s.preis?` · ${esc(s.preis)}${s.rabatt?` (−${s.rabatt} %)`:''}`:''}</div><div class="tags">${s.quellen.includes('wunsch')?'<span class="tag" style="border-color:var(--gold);color:var(--gold)">★ Wishlist</span>':''}${s.koop==='online'?'<span class="tag" style="border-color:var(--violet);color:var(--violet)">Online-Koop</span>':''}${s.earlyAccess?'<span class="tag warn">Early Access</span>':''}</div>${tagZeile(o,F)}${s.kurz?`<div class="small" style="max-width:520px;margin-top:4px">${esc(s.kurz)}</div>`:''}</td>
-    <td class="n" style="white-space:nowrap"><b>${esc(relText(s))}</b><div class="small">${esc(relAbstand(s))}</div></td><td>${fitCell(o)}</td><td class="n">${p!=null&&nrev(o.steam)?f0(p)+' %':'–'}<div class="small">${nrev(o.steam)?fi(nrev(o.steam)):'noch keine'}</div></td>
+    <td class="n" style="white-space:nowrap"><b>${esc(relText(s))}</b><div class="small">${esc(relAbstand(s))}</div></td><td>${tippCell(o)}</td><td>${fitCell(o)}</td><td class="n"${tipAttr(hypeText(o))}><b>${hypeVon(o)}</b><div class="small" style="max-width:150px;white-space:normal">${esc(hypeText(o))}</div></td><td class="n">${p!=null&&nrev(o.steam)?f0(p)+' %':'–'}<div class="small">${nrev(o.steam)?fi(nrev(o.steam)):'noch keine'}</div></td>
     ${F.wunsch?`<td class="n small">${s.wunschSeit?new Date(s.wunschSeit*1000).toLocaleDateString('de-DE'):'–'}</td>`:''}<td class="n">${s.kommend&&!s.preis?'<span class="small">noch kein Preis</span>':keyZelle(o)}</td><td><div class="tags">${warumHtml(o,F)}</div></td>
     <td><div class="acts" style="flex-direction:column;align-items:stretch;gap:6px">${F.abgelehnt?`<span class="small">${esc((ENT.get(s.appid)||{}).grund||'ohne Grund')}</span><button class="btn sm" data-act="fczurueck" data-v="${s.appid}">Zurückholen</button>`:
-      `${g?`<button class="btn sm" data-act="open" data-id="${esc(g.id)}"${tipAttr('Steht schon in deinem Ranking, öffnet den Report')}>✓ In deiner Liste</button>`:`<button class="btn sm gold" data-act="fcadd" data-v="${s.appid}"${tipAttr('Annehmen: legt das Spiel in deinem Ranking an und merkt es für einen Scout-Report von Claude vor')}>+ Auf meine Liste</button>`}<button class="btn sm" data-act="fcablehnen" data-v="${s.appid}"${tipAttr('Passt nicht: blendet das Spiel aus. Mit Grund lerne ich besser, was du nicht willst.')}>Ablehnen</button>`}</div></td></tr>${state.fcAblehnen===s.appid?fcAblehnZeile(s):''}`;}).join('')||'<tr><td colspan="8" class="small">Kein Spiel passt zu dieser Auswahl.</td></tr>'}
+      `${g?`<button class="btn sm" data-act="open" data-id="${esc(g.id)}"${tipAttr('Steht schon in deinem Ranking, öffnet den Report')}>✓ In deiner Liste</button>`:`<button class="btn sm gold" data-act="fcadd" data-v="${s.appid}"${tipAttr('Annehmen: legt das Spiel in deinem Ranking an und merkt es für einen Scout-Report von Claude vor')}>+ Auf meine Liste</button>`}<button class="btn sm" data-act="fcablehnen" data-v="${s.appid}"${tipAttr('Passt nicht: blendet das Spiel aus. Mit Grund lerne ich besser, was du nicht willst.')}>Ablehnen</button>`}</div></td></tr>${state.fcAblehnen===s.appid?fcAblehnZeile(s):''}`;}).join('')||'<tr><td colspan="10" class="small">Kein Spiel passt zu dieser Auswahl.</td></tr>'}
   </tbody></table></div>`}${mehrKnopf('fc',F.n,list.length)}`;state.sichtbar=list.slice(0,F.n).filter(o=>!(o.fc.kommend&&!o.fc.preis));
   if(fokus.length)$('#main').insertAdjacentHTML('afterbegin',`<div class="card" style="border-color:var(--gold)"><p class="sub" style="margin:0">Aus dem Widget: nur <b>${esc(fokus[0].fc.name)}</b>. <button class="btn sm" data-act="fcfokusaus">Ganzen Forecast zeigen</button></p></div>`);}
 async function fcAufListe(appid){const o=(state.fcObjs||[]).find(x=>x.fc.appid===appid);if(!o)return;const s=o.fc;
@@ -1375,10 +1436,13 @@ document.addEventListener('click',e=>{const a0=e.target.closest('a[href^="https:
   else if(a==='fmehr'){state[el.dataset.ns].n+=40;render();}
   else if(a==='fcneu')fcLaden(true);
   else if(a==='fcsteam'){const i=$('#fcSteam');D.profil.steamId=i?i.value.trim():'';persistProfil();state.fcDaten=null;state.fc.wunsch=!!D.profil.steamId;if(state.fc.wunsch)state.fc.zeit='alle';fcLaden(true);}
-  else if(a==='fcablehnen'){state.fcAblehnen=Number(v);state.fcAblehnenText='';render();const i=$('#fcGrund');if(i)i.focus();}
+  else if(a==='fcablehnen'){state.fcAblehnen=Number(v);state.fcAblehnenText='';state.fcWahl=null;render();const i=$('#fcGrund');if(i)i.focus();}
   else if(a==='fcablehnweg'){state.fcAblehnen=null;render();}
-  else if(a==='fcgrund'){fcEntscheiden(Number(v),'abgelehnt',k);}
-  else if(a==='fcablehnok'){const i=$('#fcGrund');fcEntscheiden(Number(v),'abgelehnt',i?i.value.trim().slice(0,300):'');}
+  else if(a==='fcgrund'||a==='fcgrundtag'){const W=ablehnWahl(),set=a==='fcgrund'?W.gruende:W.tags;const i=$('#fcGrund');if(i)state.fcAblehnenText=i.value;
+    if(set.has(k))set.delete(k);else set.add(k);render();}
+  else if(a==='fcablehnok'){const i=$('#fcGrund'),W=ablehnWahl(),eigen=i?i.value.trim().slice(0,300):'';
+    const teile=[...W.gruende,...[...W.tags].map(t=>'liegt an '+t)];if(eigen)teile.push(eigen);
+    fcEntscheiden(Number(v),'abgelehnt',teile.join(' · ').slice(0,300),W);}
   else if(a==='fczurueck'){fcZurueck(Number(v));}
   else if(a==='fcadd'){el.disabled=true;el.textContent='Lege an …';fcAufListe(Number(v));}
   else if(a==='keyeins'){const o=game(id)||(state.fcObjs||[]).find(x=>x.id===id);if(o){keyHolen(o,false).then(render);render();}}

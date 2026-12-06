@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appidsAusSuche, itemZuForecast, steamIdAus } from "./forecast";
+import { appidsAusSuche, hypeWert, itemZuForecast, steamIdAus } from "./forecast";
 
 describe("Game Forecast", () => {
   it("liest App-IDs aus der Steam-Suche, ohne Doppelte", () => {
@@ -40,5 +40,17 @@ describe("Game Forecast", () => {
     expect(itemZuForecast({ appid: 6, name: "DLC", type: 4, success: 1 }, tags)).toBeNull();
     expect(itemZuForecast({ appid: 7, name: "X", type: 0, success: 1, content_descriptorids: [1, 3] }, tags)?.erwachsen).toBe(true);
     expect(f?.erwachsen).toBe(false);
+  });
+});
+
+describe("Hype im Forecast", () => {
+  it("nimmt das stärkste Signal", () => {
+    expect(hypeWert({ wunschRang: 0, baldRang: -1, neuRang: -1, reviews: 0 })).toEqual({ hype: 100, text: "Platz 1 der meistgewünschten Spiele auf Steam" });
+    expect(hypeWert({ wunschRang: 199, baldRang: -1, neuRang: -1, reviews: 0 }).hype).toBe(50);
+    expect(hypeWert({ wunschRang: -1, baldRang: 0, neuRang: -1, reviews: 0 }).hype).toBe(90);
+    expect(hypeWert({ wunschRang: -1, baldRang: -1, neuRang: -1, reviews: 9999 }).hype).toBe(80);
+    expect(hypeWert({ wunschRang: -1, baldRang: -1, neuRang: -1, reviews: 99 }).hype).toBe(40);
+    expect(hypeWert({ wunschRang: -1, baldRang: -1, neuRang: 0, reviews: 99999 }).text).toBe("99.999 Steam-Reviews");
+    expect(hypeWert({ wunschRang: -1, baldRang: -1, neuRang: -1, reviews: 0 })).toEqual({ hype: 0, text: "Kaum Aufmerksamkeit auf Steam" });
   });
 });

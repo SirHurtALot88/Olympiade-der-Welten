@@ -38,6 +38,10 @@ export type ForecastSpiel = {
   kurz: string;
   koop: "online" | "lokal" | null;
   quellen: ("kommend" | "neu" | "wunsch")[];
+  /** Hype 0 bis 100 (Chris 06.12.2026: „wie groß ist der Hype“), siehe hypeWert. */
+  hype: number;
+  /** Woran der Hype festgemacht ist, z. B. „Platz 12 der meistgewünschten Spiele“. */
+  hypeText: string;
   /** Steam-Inhaltskennung „nur für Erwachsene“ (3) oder „häufige Nacktheit“ (4): fliegt raus, außer es steht auf der Wishlist. */
   erwachsen: boolean;
   wunschPrio: number | null;
@@ -138,10 +142,30 @@ export function itemZuForecast(it: StoreItem, tags: Map<number, string>): Foreca
     kurz: kurz.length > 220 ? kurz.slice(0, 217) + "…" : kurz,
     koop: [...kat].some((k) => KOOP_ONLINE.has(k)) ? "online" : [...kat].some((k) => KOOP_LOKAL.has(k)) ? "lokal" : null,
     quellen: [],
+    hype: 0,
+    hypeText: "",
     erwachsen: (it.content_descriptorids ?? []).some((c) => c === 3 || c === 4) || tagIds.some((t) => tags.get(t) === "Hentai" || tags.get(t) === "NSFW"),
     wunschPrio: null,
     wunschSeit: null,
   };
+}
+
+/**
+ * Hype eines Spiels, 0 bis 100 (Chris 06.12.2026: größere Spiele sollen vor kleinen Indie-Titeln stehen).
+ * Kommende Spiele: Platz in Steams Listen „Meistgewünscht“ (Platz 1 = 100, Platz 200 = 50) und „Beliebt, demnächst“
+ * (Platz 1 = 90). Neu erschienene: Platz in „Beliebt, neu“ (Platz 1 = 85). Dazu die Zahl der Reviews auf einer Log-Skala
+ * (100 000 = 100, 10 000 = 80, 1 000 = 60, 100 = 40). Es zählt das stärkste Signal.
+ */
+export function hypeWert(x: { wunschRang: number; baldRang: number; neuRang: number; reviews: number }): { hype: number; text: string } {
+  const kandidaten: [number, string][] = [];
+  if (x.wunschRang >= 0) kandidaten.push([100 - x.wunschRang * 0.25, `Platz ${x.wunschRang + 1} der meistgewünschten Spiele auf Steam`]);
+  if (x.baldRang >= 0) kandidaten.push([90 - x.baldRang * 0.3, `Platz ${x.baldRang + 1} bei „Beliebt, demnächst“ auf Steam`]);
+  if (x.neuRang >= 0) kandidaten.push([85 - x.neuRang * 0.2, `Platz ${x.neuRang + 1} bei „Beliebt, neu erschienen“ auf Steam`]);
+  if (x.reviews > 0)
+    kandidaten.push([Math.min(100, (Math.log10(x.reviews + 1) / 5) * 100), `${x.reviews.toLocaleString("de-DE")} Steam-Reviews`]);
+  if (!kandidaten.length) return { hype: 0, text: "Kaum Aufmerksamkeit auf Steam" };
+  const [h, t] = kandidaten.sort((a, b) => b[0] - a[0])[0];
+  return { hype: Math.max(0, Math.min(100, Math.round(h))), text: t };
 }
 
 async function suche(filter: string, start: number): Promise<number[]> {
@@ -185,11 +209,11 @@ export async function forecast(steamEingabe: string, neu = false): Promise<Forec
 
   const tags = await tagMap();
   const seiten = [0, 50, 100, 150];
-  const kommend = [
-    ...new Set(
-      (await Promise.all([...seiten.map((s) => suche("popularcomingsoon", s)), ...seiten.map((s) => suche("popularwishlist", s))])).flat()
-    ),
-  ];
+  const [baldListe, wunschListe] = await Promise.all([
+    Promise.all(seiten.map((s) => suche("popularcomingsoon", s))).then((x) => x.flat()),
+    Promise.all(seiten.map((s) => suche("popularwishlist", s))).then((x) => x.flat()),
+  ]);
+  const kommend = [...new Set([...baldListe, ...wunschListe])];
   const neuIds = (await Promise.all([0, 50, 100, 150, 200].map((s) => suche("popularnew", s)))).flat();
 
   let wunsch: ForecastErgebnis["wunsch"] = { steamid: null, status: "keine-id", anzahl: 0 };
@@ -220,6 +244,14 @@ export async function forecast(steamEingabe: string, neu = false): Promise<Forec
       f.wunschPrio = w.priority ?? null;
       f.wunschSeit = w.date_added ?? null;
     }
+    const h = hypeWert({
+      wunschRang: wunschListe.indexOf(appid),
+      baldRang: baldListe.indexOf(appid),
+      neuRang: neuIds.indexOf(appid),
+      reviews: f.positiv + f.negativ,
+    });
+    f.hype = h.hype;
+    f.hypeText = h.text;
     if (f.erwachsen && !f.quellen.includes("wunsch")) continue;
     if (f.quellen.length) spiele.push(f);
   }
