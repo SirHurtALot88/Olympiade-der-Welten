@@ -1,4 +1,9 @@
 import type { NextConfig } from "next";
+import bundleAnalyzer from "@next/bundle-analyzer";
+
+// Paketkarte (treemap) je Bundle: `ANALYZE=1 npm run build` schreibt .next/analyze/*.html. Standardmaessig aus;
+// der Server-Build (Dockerfile) setzt ANALYZE nie. Zahlen je Seite: `node scripts/miss-bundle-groessen.mjs`.
+const withBundleAnalyzer = bundleAnalyzer({ enabled: process.env.ANALYZE === "1" });
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["*.trycloudflare.com", "127.0.0.1", "localhost"],
@@ -56,4 +61,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withBundleAnalyzer(nextConfig);

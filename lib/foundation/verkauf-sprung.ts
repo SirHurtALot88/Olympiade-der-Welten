@@ -62,5 +62,9 @@ export function springeZuPosition(position: number): void {
   });
 }
 
-/** Der Anker der Verkaufsflaeche — `FoundationDecisionSurface` schreibt ihre `testId` als Attribut. */
-export const VERKAUFSFLAECHE_ANKER = '[data-testid="transfer-sell-page"]';
+/**
+ * Der Anker der Verkaufsflaeche: das Verkaufsfenster (`VerkaufsTischHost` -> `VerkaufsTisch`, Attribut `verkaufs-tisch-host`).
+ * Frueher trug ihn die alte Verkaufsseite (`transfer-sell-page`, entfernt 06.12.); das Fenster ist ein festes Overlay, der Sprung
+ * ist dort harmlos, der Anker muss aber ein Element treffen, das es gibt.
+ */
+export const VERKAUFSFLAECHE_ANKER = '[data-testid="verkaufs-tisch-host"]';
