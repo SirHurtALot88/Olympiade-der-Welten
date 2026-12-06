@@ -7,8 +7,9 @@ sobald es behoben ist.
 | Punkt | Bereich | Stand | Quelle |
 |---|---|---|---|
 | I-Spy näher an die Matrix (Pp gepoolt 18,6/17,1, Optimum < 15 verfehlt) | Arena, Pp-Abnahme | erledigt 06.12. (Rezept SPÜRSINN/LOGIK/NERVEN/AUSDAUER neu gemischt: Pp 12,7/9,5, rho k=6 0,860; offen bleibt k=2 rho 0,68, schon vorher 0,70) | `docs/design/ispy-pp-06-12.md`, Branch `claude/ispy-pp-06-12` |
-| Hockey kürzer: rho je Spiel fällt unter 0,75, erst die Validität heben (Rezept/Kanäle), nicht die Uhr | Arena, Rangtreue | offen | `docs/design/spieldauer-alle-formate-30-11.md`, `docs/design/lange-disziplinen-kuerzen-30-11.md` |
+| Hockey kürzer: rho je Spiel fällt unter 0,75, erst die Validität heben (Rezept/Kanäle), nicht die Uhr | Arena, Rangtreue | erledigt 06.12. (#1924: rho k=6 0,829, Pp 15,8/23,3) | `docs/design/spieldauer-alle-formate-30-11.md`, `docs/design/lange-disziplinen-kuerzen-30-11.md` |
 | Breaking, I-Spy und Mini-DM sind bei k=6 zu kurz (TDM erledigt 01.12.: Serie aus 3 bis 5 Gefechten) | Arena, Spieldauer | offen | `docs/design/dauer-nach-kadergroesse-30-11.md` (Abschnitt 4), `docs/design/spieldauer-alle-formate-30-11.md` |
+| Gezeigt = gebucht im echten Spielstand prüfen: zeigt das Arena-Replay dasselbe Ergebnis wie die Buchung (Anlass: Hockey-Abnahme 05.12., 0:0 im Replay, gebucht 2:4 nach Besitzwechsel im Testaufbau)? | Arena, Wertung | offen | `docs/design/hockey-kuerzer-01-12.md` Abschnitt 9 |
 | Hatz: Zielbogen im echten Spiel prüfen | Arena, Spurt | offen | `docs/design/spieldauer-alle-formate-30-11.md` |
 | Basketball und die Bühnen-Durchgänge im echten Spiel ansehen | Arena, Abnahme | offen | `docs/design/basketball-dreier-bau-29-11.md`, `docs/design/buehne-mehr-inhalt-29-11.md` |
 | Takeshi-Band und Goal-Line-Kopfzeile ohne Bild geprüft (Sichtprüfung am Bild fehlt) | Arena, HUD | offen | `docs/design/takeshi-langer-kurs-30-11.md`, `docs/design/football-goalline-bau-30-11.md` |
