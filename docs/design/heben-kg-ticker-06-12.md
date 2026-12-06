@@ -17,3 +17,17 @@
 **Wächter** `tests/heben-bedarf-06-12.test.ts` (sechs Saaten, Endstand): für jede gezeigte Zeile gilt Reißen + Bedarf > Summe des anderen und Reißen + Bedarf - 1 <= Summe des anderen (reicht nach Sinclair genau zum Überholen); der Text trägt kg der Größe und die Sinclair-Zahl.
 
 **Bild:** offen. Die Aufnahme in der echten App (1920x1080, Kopie des Live-Spielstands, Spieltag 2 Saison 2, Hantel-Format erzwungen) scheiterte am Aufnahme-Lock `/tmp/oly-aufnahme.lock`, den ein anderer Lauf über eine Stunde hielt. Nachholen: Dev-Server auf der Kopie, Skript hakt `CanvasRenderingContext2D.fillText` auf den Text „braucht“, pausiert und nimmt auf.
+
+## Einheit der Team-Summe je Phase und Format (06.12., Klärung nach roter CI)
+
+**Befund.** Im Hantel-Format ist jede Zahl der Wertung Sinclair: `r.kg` je Versuch (`hebeUebung`), `u.zweikampf = besteReissen + besteStossen` und `u.summe = u.zweikampf` (`41-04`); die Umrechnung in kg der Größe passiert nur in der Anzeige (`sinclairAnzeige`). `hebenSichtbareSumme` (`44-04`) summiert `r.kg`, ist also schon mitten im Lauf Sinclair und nach `done` identisch mit `u.summe`. Das Banner „… Sinclair · Team-Score“ stimmt damit in jeder Phase. Die Sandsack-Schicht (`41-02`/`41-04`, Silo-kg, `note*10` nur interne Spielernote) läuft nicht über `wmBuehneStand`, sondern über `ghSchichtStand` und sagt „kg“ (Banner `basis="kg"`, Kaderleiste „kg …“).
+
+| Format | Phase | Zahl | Einheit |
+|---|---|---|---|
+| Hantel | laufend und Endstand, Team-Banner/Kopf/Buchung | `wmBuehneStand` (Sinclair) | Sinclair |
+| Hantel | Kaderleiste im Solo-Modus (Mittelzeile) | `hebenSichtbareSumme` (Sinclair) | war „KG“, jetzt „Sinclair“ (Fund dieser Runde) |
+| Schicht | alle | `ghSchichtStand` (Silo-kg) | kg |
+
+**Änderung.** Engine: Kaderleisten-Präfix „KG“ zu „Sinclair“ (`71-08`), Kommentare (`40-19`, `44-04`). TS: `WERTUNGS_MODUS_TABELLE.gewichtheben.teamEinheit` = „Sinclair“ mit Texten für Hantel und Schicht; die gebuchte Zeile trägt `gewichthebenFormat: "schicht"` (nur Schicht, gleiche Abfrage `gewichthebenFormatVarianteFuer` wie der Motor-Umschlag), `duellErgebnisAnzeige` wählt daraus „kg“ bzw. „Sinclair“ (Nach dem Spieltag, Spieltagswertung, Arena-Ansicht). Ältere Zeilen ohne Feld zeigen Sinclair (Hantel ist das Standardformat).
+
+**Tests.** `wertungsmodus-team-solo` prüft Banner „… Sinclair · Team-Score“ und die TS-Anzeige je Format (Hantel Sinclair, Schicht kg). Fingerabdruck gleich Soll (GESAMT `7149de1b9551`).
