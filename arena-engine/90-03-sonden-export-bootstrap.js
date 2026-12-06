@@ -3189,7 +3189,9 @@
         M.bau(saat); M.lauf();
         const st=buehneStand(), h=hudErlebnisStand();
         return {disziplin:d, gebucht:gebucht.seiten, banner:[st.a,st.b], leiste:h.duelle,
-          paare:art==="heben"?TEILNEHMER.filter(u=>u.side===0).map(u=>[u.n,u.gegnerN,u.duellNr,!!u.duellGewonnen]):null};
+          paare:art==="heben"?TEILNEHMER.filter(u=>u.side===0).map(u=>[u.n,u.gegnerN,u.duellNr,!!u.duellGewonnen]):null,
+          // Gewichtheben: die Zeile unter dem Heber auf der Buehne (gleiche Funktion wie das Buehnenbild), je Heber.
+          buehnenZeile:art==="heben"?TEILNEHMER.map(u=>({n:u.n,seite:u.side,duellNr:u.duellNr,text:hebenZweikampfText(u),sinclair:hebenZweikampfSinclair(u),summe:Math.round(u.summe||0)})):null};
       } finally { M.zurueck(g); }
     },
     breakingEnde:()=>ttEnde&&{...ttEnde},
