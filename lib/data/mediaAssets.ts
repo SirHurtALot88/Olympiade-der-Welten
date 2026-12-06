@@ -49,12 +49,18 @@ for (const filename of portraitFileBasenames) {
   }
 }
 
+// Spieler-Ids, deren Namens-Teil von der Bilddatei abweicht (Tippfehler in der Id):
+// "player-2969-lakshmi-ekelemann" -> Datei "lakshmi-ekelmann.jpg" (Name im Datenblatt: Ekelmann).
+const PORTRAIT_DATEI_ALIAS: Record<string, string> = {
+  "player-2969-lakshmi-ekelemann": "lakshmi-ekelmann",
+};
+
 export function getStaticPortraitUrl(playerId: string): string | null {
   if (portraitFileByKey.size === 0) {
     return null;
   }
 
-  const idKey = playerId.toLowerCase();
+  const idKey = PORTRAIT_DATEI_ALIAS[playerId.toLowerCase()] ?? playerId.toLowerCase();
   const byId = portraitFileByKey.get(idKey);
   if (byId) {
     return `${PORTRAIT_STATIC_DIR}/${byId}`;
