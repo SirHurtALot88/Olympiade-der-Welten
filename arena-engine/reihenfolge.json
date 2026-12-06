@@ -667,8 +667,8 @@
       "datei": "52-01-kampf-mechanik.js",
       "anker": "  // TDM-RESPAWN (Chris, 26.09., Format-Klars",
       "davor": 1,
-      "disziplinen": ["kampf"],
-      "inhalt": "TDM-Respawn, Ausschaltungen, Wirkung aus Attributen, Kontrollpunkt-Takt, Zielansage/Fokusfeuer, Projektile, Bewertung, Fuehrung, stepSim"
+      "disziplinen": ["kampf", "fechten"],
+      "inhalt": "TDM-Respawn, Ausschaltungen, Wirkung aus Attributen, Kontrollpunkt-Takt, Zielansage/Fokusfeuer, Projektile, Bewertung, Fuehrung, stepSim; darin auch fechtPerioden*/FECHT_PERIODEN_* (Fechten-Etikett fuer Leseliste und Messcache)"
     },
     {
       "datei": "52-02-kern-wertungstabelle.js",

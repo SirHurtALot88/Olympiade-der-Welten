@@ -120,8 +120,8 @@ Menge der Funktionstexte identisch, Menge der nicht leeren Zeilen identisch) und
 - **Bewusst NICHT verschoben:** Funktionen, die direkt neben ihren `const`/`let` stehen (z. B. Requisiten in `00-02`/`11-02`
   neben `*_HAND`, `bfPod*` neben `BF_POD_FORMAT`, Format-Wähler in `62-09`, `fechtPerioden*` in `52-01` neben
   `FECHT_PERIODEN_*`), und Funktionen, die gemeinsamer Code für alle Disziplinen aufruft (z. B. `aktualisiereTdmNotizen`,
-  `spielzeitHebenAnwenden`, `aktualisiereIspyHud`). Hinweis: `fechtPerioden*` (52-01) liegt im Kampf-Modul, Fechten liest
-  es laut Leseliste nicht mit -- beim nächsten Fechten-Auftrag gezielt greppen.
+  `spielzeitHebenAnwenden`, `aktualisiereIspyHud`). Hinweis: `fechtPerioden*` (52-01) liegt im Kampf-Modul; 52-01 trägt
+  deshalb zusätzlich das Etikett `fechten`, damit Leseliste und Messcache-Schlüssel von Fechten es enthalten.
 - **Nachweise:** Fingerabdruck gleich Soll (GESAMT `7149de1b9551`, alle Schutzsummen), `miss-alle-disziplinen.mjs --node 8
   --ohne-cache` für Hockey, Tennis, Staffel, TDM bytegleich zu vorher, Paritäts- und Quelltext-Tests grün, Browser-Smoke
   am Live-Abbild (Bilder `docs/design/engine-phase2-06-12/`). Der Eingabe-Hash des Vorlaufs bewegt sich (neue Engine-Bytes):
