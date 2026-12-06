@@ -983,7 +983,24 @@
         const wert=art.heben?(eigen>=1||done?(u.summe||0):hebenSichtbareSumme(u)):(u.summe||0);
         // Breaking (Tag-Team): der Peiniger punktet in den Runden des Gegners -- der Fortschritt ist der der Kette.
         basis.spieler.push({n:u.n, seite:u.side, wert, fortschritt:done?1:(art.gauntlet?p:eigen), art:art.heben?"stand":"summe",
-          brett:u.brett==null?null:(u.rubberIdx??u.brett), live:null});
+          brett:art.heben&&u.duellNr!=null?u.duellNr:(u.brett==null?null:(u.rubberIdx??u.brett)), live:null});
+      }
+      // GEWICHTHEBEN-DUELLE (06.12., docs/design/heben-duell-leiste-06-12.md): die Duell-Leiste des HUD zeigt die Paarung des Motors
+      // (`duellNr`, Slot gegen Slot aus baueHebenDuelle) und dasselbe Urteil wie der Score-Bug (hebenDuellEntschieden mit Lampe).
+      // Vorher fiel das HUD auf eine eigene Paarung nach Impact zurueck (Platz 1 gegen Platz 1) und zaehlte andere Duelle als Banner
+      // und Buchung. Reine Anzeige: liest nur, schreibt nichts, kein rr().
+      if(art.heben&&!schicht){
+        const k2=[]; for(const u of TEILNEHMER)if(u.duellNr!=null&&!k2.includes(u.duellNr))k2.push(u.duellNr);
+        const lz=buehneQueue.length?buehneQueue[Math.min(Math.max(buehneZeiger-1,0),buehneQueue.length-1)]:null;
+        const wertH=(u)=>((u.aktuell??-1)+1>=(u.runden?u.runden.length:0)||done)?(u.summe||0):hebenSichtbareSumme(u);
+        basis.duelle=k2.sort((x,y)=>x-y).map(k=>{
+          const a=TEILNEHMER.find(u=>u.side===0&&u.duellNr===k), b=TEILNEHMER.find(u=>u.side===1&&u.duellNr===k);
+          if(!a||!b)return null;
+          const zu=hebenDuellEntschieden(a,true), begonnen=(a.aktuell??-1)>=0||(b.aktuell??-1)>=0;
+          const pa=zu?(a.duellGewonnen?1:b.duellGewonnen?0:0.5):null;
+          return {brett:k, a:[a.n], b:[b.n], status:zu?"fertig":begonnen?"live":"offen", dran:!done&&!!lz&&lz.duellNr===k,
+            stand:begonnen?[Math.round(wertH(a)),Math.round(wertH(b))]:null, punkte:pa, label:"Duell "+(k+1)};
+        }).filter(Boolean);
       }
       if(art.duell){
         const keys=[]; for(const u of TEILNEHMER){ const k=u.brett==null?null:(u.rubberIdx??u.brett); if(k!=null&&!keys.includes(k))keys.push(k); }
