@@ -73,6 +73,10 @@
       "hash": "28fd8f6b616d",
       "eintraege": 7
     },
+    "TDM-SERIE-MAX5": {
+      "hash": "995079d63b40",
+      "eintraege": 7
+    },
     "TDM-GEFECHT-ALT": {
       "hash": "b24619940356",
       "eintraege": 7
@@ -344,6 +348,13 @@
     "spiele tdm/einzel 7": "0ecbcf0074a9",
     "spiele tdm/einzel 42": "94efe37968a0",
     "disziplinProbe tdm/einzel": "dd0f54c8178c",
+    "spieleTdmGefecht/max5 1": "c1e109573b83",
+    "spieleTdmGefecht/max5 7": "6a0e3fc35d70",
+    "spieleTdmGefecht/max5 42": "5a9959fcc363",
+    "spiele tdm/max5 1": "54a916607d0f",
+    "spiele tdm/max5 7": "3cc1fc013479",
+    "spiele tdm/max5 42": "ae43dacf0a68",
+    "disziplinProbe tdm/max5": "5da62dcbd960",
     "spieleTdmGefecht/alt 1": "036b01e5a577",
     "spieleTdmGefecht/alt 7": "572dd51c8621",
     "spieleTdmGefecht/alt 42": "4a0b24df9c4f",

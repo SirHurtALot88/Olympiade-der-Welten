@@ -28,11 +28,11 @@ async function main() {
   const messe = async (serie: boolean): Promise<number[][]> =>
     (await seite.evaluate(
       ({ kader, paare, k, serie }: { kader: unknown; paare: number[][]; k: number; serie: boolean }) => {
-        const A = (window as never as { __arena: { tdmSerie: (v: unknown) => unknown; tdmGefechtSonde: (a: unknown, b: unknown) => { events: Array<{ dauer: number }> } } }).__arena;
+        const A = (window as never as { __arena: { tdmSerie: (v: unknown) => unknown; tdmGefechtSonde: (a: unknown, b: unknown) => { events: Array<{ dauer: number; gefechte: number; teams: Array<{ punkte: number }> }> } } }).__arena;
         const st = window.setTimeout;
         (window as never as { setTimeout: unknown }).setTimeout = () => 0;
         const vorher = A.tdmSerie(serie);
-        try { return A.tdmGefechtSonde(kader, { gruppen: paare, n: 2, versatz: 0, jeSeite: k }).events.map((e) => [e.dauer, e.gefechte]); }
+        try { return A.tdmGefechtSonde(kader, { gruppen: paare, n: 2, versatz: 0, jeSeite: k }).events.map((e) => [e.dauer, e.gefechte, Math.abs(e.teams[0].punkte - e.teams[1].punkte)]); }
         finally { A.tdmSerie(vorher); window.setTimeout = st; }
       },
       { kader, paare, k: K, serie },
@@ -50,6 +50,16 @@ async function main() {
   const dauer1 = eins.map(([t]) => 1.88 * (3 + 1.7 * t!));
   console.log(`Dauer 1 Gefecht (Dehnung 1,88)   p10 ${q(dauer1, 0.1).toFixed(0)} p50 ${q(dauer1, 0.5).toFixed(0)} p90 ${q(dauer1, 0.9).toFixed(0)} Mittel ${mittel(dauer1).toFixed(0)} s`);
   console.log(`Dauer Serie (Dehnung ${DEHNUNG})        p10 ${q(dauer, 0.1).toFixed(0)} p25 ${q(dauer, 0.25).toFixed(0)} p50 ${q(dauer, 0.5).toFixed(0)} p75 ${q(dauer, 0.75).toFixed(0)} p90 ${q(dauer, 0.9).toFixed(0)} Mittel ${mittel(dauer).toFixed(0)} s,  im Band 180 bis 300: ${((100 * dauer.filter((x) => x >= 180 && x <= 300).length) / dauer.length).toFixed(0)} %`);
+  const dd = serie.map(([t, n]) => DEHNUNG * (3 * n! + 1.7 * t!) + 3 * (n! - 1));
+  const kant = serie.filter((x) => x[1] === 5 || (x[2]! >= 3 && x[1]! <= 3));
+  const unter = dd.filter((x) => x < 180).length;
+  console.log(`unter 180 s: ${unter} von ${dd.length} (${((100 * unter) / dd.length).toFixed(0)} %), unter 150 s: ${dd.filter((x) => x < 150).length}, min ${Math.min(...dd).toFixed(0)}`);
+  const nach5 = serie.map((x, i) => [x, dd[i]!] as const).filter(([x]) => x[1] === 5);
+  console.log(`5 Gefechte: ${nach5.length}, davon unter 180 s: ${nach5.filter(([, d]) => d < 180).length}, Takte Mittel ${nach5.length ? mittel(nach5.map(([x]) => x[0]!)).toFixed(0) : "-"}`);
+  const marge: Record<string, number[]> = {};
+  serie.forEach((x, i) => { (marge[`${x[1]} Gef. Abstand ${x[2]}`] ??= []).push(dd[i]!); });
+  for (const k of Object.keys(marge).sort()) console.log(`  ${k}: n=${marge[k]!.length} Dauer Mittel ${mittel(marge[k]!).toFixed(0)} min ${Math.min(...marge[k]!).toFixed(0)}`);
+  void kant;
   process.exit(0);
 }
 void main();

@@ -31,6 +31,7 @@ type Arena = {
   dauerBloecke: (r: unknown) => unknown;
   kampfRegel: (r: unknown) => unknown;
   tdmSerie: (v: unknown) => unknown;
+  tdmSerieMax: (v: unknown) => unknown;
   spieleTdmGefecht: (d: string, saat: number) => { seiten: [number, number]; boxscore: Array<{ name: string; wert: number }> };
   spiele: (d: string, saat: number) => unknown;
   tdmReplayStand: () => { serie: boolean; gefechte: number; idx: number; siege: [number, number]; tafel: boolean; done: boolean } | null;
@@ -157,7 +158,7 @@ describe("TDM-Serie: Anker", () => {
 
 describe("TDM-Serie: Motor", () => {
   it("Tabelle: drei Gefechte, Start-Aufstellungen und Dehnung stehen im Motor", () => {
-    expect(ENGINE).toMatch(/const TDM_SERIE=Object\.freeze\(\{gefechte:3, maxGefechte:5, minTakte:60, frueh:false,/);
+    expect(ENGINE).toMatch(/const TDM_SERIE=Object\.freeze\(\{gefechte:3, maxGefechte:7, maxGefechteAlt:5, minTakte:60, frueh:false,/);
     expect(ENGINE).toContain('starts:Object.freeze(["Linien","Weite Linien","Keil"])');
   });
 
@@ -165,7 +166,7 @@ describe("TDM-Serie: Motor", () => {
     const A = await oeffne({ dauer: "neu2", kampf: "neu" });
     const r = A.spieleTdmGefecht("tdm", 7);
     expect(r.seiten[0] + r.seiten[1]).toBeGreaterThanOrEqual(3);
-    expect(r.seiten[0] + r.seiten[1]).toBeLessThanOrEqual(5);
+    expect(r.seiten[0] + r.seiten[1]).toBeLessThanOrEqual(7);
     expect(r.seiten[0]).not.toBe(r.seiten[1]);
     expect(r.boxscore.reduce((a, x) => a + x.wert, 0)).toBeGreaterThan(99.9);
     expect(r.boxscore.reduce((a, x) => a + x.wert, 0)).toBeLessThan(100.1);
@@ -204,11 +205,25 @@ describe("TDM-Serie: Motor", () => {
     for (const e of drei) {
       const n = e.teams[0]!.punkte + e.teams[1]!.punkte;
       expect(n).toBeGreaterThanOrEqual(3);
-      expect(n).toBeLessThanOrEqual(5);
+      expect(n).toBeLessThanOrEqual(7);
+      // Mindestdauer gilt auch im Kantersieg (06.12.): unter 60 Takten nur, wenn der Deckel von 7 Gefechten erreicht ist.
+      expect(n === 7 || e.dauer >= 60, `n=${n} dauer=${e.dauer}`).toBe(true);
       expect(e.teams[0]!.punkte).not.toBe(e.teams[1]!.punkte);
     }
     // Mindestens ein Sieger je Serie; kein Platz-1-Gleichstand ohne Grund.
     for (const e of drei) expect(e.teams.filter((t) => t.eventPlatz === 1).length).toBe(1);
+  }, 60000);
+
+  it("Kantersieg-Dauer (06.12.): tdmSerieMax(5) rechnet hoechstens fuenf Gefechte, der Standard darf bis sieben", async () => {
+    const familie = JSON.parse(readFileSync(path.join(process.cwd(), "data/generated/kaderfamilie-live-save.json"), "utf8")).varianten as Array<{ heim: unknown[]; gast: unknown[] }>;
+    const kader = [familie[0]!.heim, familie[0]!.gast];
+    const A = await oeffne({ dauer: "neu2", kampf: "neu" });
+    expect(A.tdmSerieMax(5)).toBeNull();
+    const ev5 = A.tdmGefechtSonde(kader, { gruppen: [[0, 1]], n: 8, jeSeite: 6 }).events;
+    A.tdmSerieMax(null);
+    for (const e of ev5) expect(e.teams[0]!.punkte + e.teams[1]!.punkte).toBeLessThanOrEqual(5);
+    const ev7 = A.tdmGefechtSonde(kader, { gruppen: [[0, 1]], n: 8, jeSeite: 6 }).events;
+    ev7.forEach((e, i) => { if (e.teams[0]!.punkte + e.teams[1]!.punkte <= 5) expect(e.dauer).toBe(ev5[i]!.dauer); });
   }, 60000);
 
   it("die Anzeige spielt dieselbe Serie wie die Buchung: Replay-Stand = Seitenstand der Buchung", async () => {
