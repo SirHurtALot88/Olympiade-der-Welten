@@ -419,96 +419,9 @@
         a.verlauf=verlauf; b.verlauf=verlauf.map(v=>-v);
         // SPEED-SCHACH: Brettentscheid im Match ueber drei Partien bzw. auf Zeit, schachBrettAuswerten() (44-05).
         if(art.schach)schachBrettAuswerten(art,a,b);
-        // F1 -- TREFFER SIND DER STAND (Opus-Konzeptreview Buehnen-Duell, 26.09., Abschnitt
-        // 3.3): der Kern-Befund des Reviews war, dass Fechten sich selbst widerspricht -- der
-        // ANGEZEIGTE Trefferstand ("Treffer 5:4") entschied nichts, das Gefecht gewann, wer
-        // `vorteil` (die interne Punktdifferenz) vorn hatte, und die zaehlte "kommt zu spaet"
-        // (`failWort`, kein Treffer) ueber `art.failAbzug` sogar mit. Nachgebildet traf das in
-        // 11,4 % aller Gefechte den Fechter mit WENIGER Treffern zum Sieger, in weiteren 17,4 %
-        // stand ein Treffergleichstand, den unsichtbare Punkte aufloesten. Im echten
-        // Degenfechten IST der Trefferstand das Ergebnis -- das gilt NUR fuer Fechten
-        // (`art.fechten`, dieselbe Weiche wie bei `L.treffer=0` oben): Speed-Schach und Tennis
-        // teilen sich diese Schleife unveraendert und bleiben bei `vorteil`.
-        //
-        // `vorteil`/`verlauf` selbst bleiben unangetastet -- sie bleiben die Aktionsqualitaet,
-        // der Messwert fuer rho ueber `MOTOREN[bd].wert()` (liest `u.summe`, nicht `vorteil`,
-        // s. dortiger Kommentar), und die Tauzieh-Anzeige auf der Bahn. Geaendert ist nur, WELCHE
-        // Groesse als Brettsieger zaehlt (`gefechtSieg`, gelesen von updateHudBuehne(),
-        // WERTUNG_DUELL(), stepBuehne() und spieleBuehneDuell()).
-        //
-        // TREFFER AUS DEN VOLLSTAENDIGEN `runden[]` GEZAEHLT, NICHT AUS `u.treffer`: an dieser
-        // Stelle (bauBuehne(), vor der Enthuellung) sind beide `runden[]`-Arrays bereits
-        // komplett fuer die ganze Bahn durchgerechnet (s. "ALLE DURCHGAENGE SOFORT
-        // DURCHRECHNEN"-Kommentar oben in `setz()`), `u.treffer` selbst steht dagegen noch auf 0
-        // -- es waechst erst live beim Enthuellen in stepBuehne() (TREFFERSTAND-Kommentar dort).
-        // Endstand ist in jedem Fall derselbe: `ta`/`tb` hier sind exakt die Zahl, auf die
-        // `u.treffer` am Ende der Enthuellung steht.
-        if(art.fechten){
-          const ta=a.runden.filter(r=>r.ereignis===art.erfolgWort).length;
-          const tb=b.runden.filter(r=>r.ereignis===art.erfolgWort).length;
-          // F-F2 -- DIE MENSUR, VARIANTE A (Paket 3, Fable-Ideen Buehne-Duell 30.09.,
-          // Abschnitt F-F2, Klasse B): Chris' Tauzieh-Auftrag vom 22.09., woertlich "der
-          // gewinnende spieler [soll] den anderen immer weiter zurueck draengen", war bisher
-          // reine Anzeige -- buehneTauziehVersatz() liest seit F-B2 (Broadcast-Optik-Dokument
-          // 27-09, s. dortiger Kommentar bei zeichneFechten()) ohnehin schon die laufende
-          // TREFFERDIFFERENZ, nicht mehr `vorteil`. Im echten Degenfechten ist das
-          // Zurueckdraengen aber eine REGEL, keine Zierde: wer mit beiden Fuessen die hintere
-          // Endlinie ueberschreitet, gibt dem Gegner einen Treffer. `mensur` bildet das nach:
-          // ein gedachter Zustand in [-1,+1] (0 = Bahnmitte), der sich JEDEN Gang um die
-          // PUNKT-DIFFERENZ dieses einen Gangs verschiebt (dieselbe Groesse, aus der `lauf`
-          // oben kumulativ `verlauf[]` bildet -- hier nur nicht kumuliert, sondern je Gang auf
-          // FECHTEN_MENSUR_SKALA normiert und bei Grenzueberschreitung auf 0 zurueckgesetzt,
-          // wie real nach jedem Treffer). VARIANTE A (Dokument: "ich wuerde mit A anfangen"):
-          // liest NUR die bereits fertige Rundenpunkt-Differenz -- kein neuer Attributkanal,
-          // Torment traegt dadurch nicht staerker als heute, messe-arena-einfluss.mjs sieht
-          // diese Aenderung nicht.
-          //
-          // NUR IN u.treffer/gefechtSieg, NIE IN u.summe: `a.runden[r].punkte`/
-          // `b.runden[r].punkte` werden hier nicht veraendert -- `lauf`/`verlauf` (zwei Zeilen
-          // oben) und `wert()` (liest u.summe) bleiben bit-identisch, miss-alle-
-          // disziplinen.mjs sieht diese Aenderung ebenfalls nicht. Der Mensur-Treffer ist ein
-          // ZUSAETZLICHER Treffer, additiv auf demselben Feld wie ein gewoehnlicher
-          // erfolgWort-Treffer (s. TREFFERSTAND-Kommentar bei BUEHNE_ART.fechten oben) --
-          // stepBuehne() zaehlt ihn beim Enthuellen in `r.mensurTreffer` getrennt UND
-          // zusaetzlich zu `r.ereignis===art.erfolgWort` hoch (s. dortiger Kommentar), damit
-          // ein Gang, der beides zugleich ist (ein gelandeter Treffer UND die Grenzueber-
-          // schreitung desselben Gangs), auch beide zaehlt -- exakt das hier vorberechnete
-          // `taM`/`tbM`.
-          let mensur=0, mensurTrefferA=0, mensurTrefferB=0;
-          for(let r=0;r<art.rundenN;r++){
-            const diffGang=(a.runden[r]?a.runden[r].punkte:0)-(b.runden[r]?b.runden[r].punkte:0);
-            mensur+=diffGang/FECHTEN_MENSUR_SKALA;
-            if(mensur>=1){ a.runden[r].mensurTreffer=true; mensurTrefferA++; mensur=0; }
-            else if(mensur<=-1){ b.runden[r].mensurTreffer=true; mensurTrefferB++; mensur=0; }
-          }
-          a.mensurTreffer=mensurTrefferA; b.mensurTreffer=mensurTrefferB;
-          const taM=ta+mensurTrefferA, tbM=tb+mensurTrefferB;
-          // ECHTE DEGEN-ZUSATZREGEL bei Treffergleichstand (FIE-Prioritaetsminute, Review
-          // Abschnitt 3.2 Punkt 5): eine Zusatzminute, Prioritaet per Los, bei ausbleibendem
-          // Treffer gewinnt die Seite mit Prioritaet. Die Zusatzminute selbst wird hier nicht
-          // extra simuliert (keine weiteren Gaenge, keine weiteren Treffer moeglich) -- das Los
-          // FAELLT VORAB, EINMAL JE GEFECHT, wie der reale Muenzwurf vor der Zusatzminute, und
-          // entscheidet nur, wenn der Trefferstand danach immer noch gleich steht. `rr()` ruehrt
-          // damit die deterministische Formkarten-/Ereignis-Reihenfolge dieses Gefechts nicht an
-          // -- alle Punkte/Treffer beider Fechter stehen zu diesem Zeitpunkt schon fest.
-          // GELESEN WIRD DER ENDSTAND NACH MENSUR (`taM`/`tbM`), NICHT `ta`/`tb`: die Mensur ist
-          // seit F-F2 Teil des echten Trefferstands, der Gleichstand/die Prioritaet muessen
-          // denselben Stand lesen wie `gefechtSieg` gleich darunter.
-          const gleichstand=taM===tbM;
-          // EIN MASS (0b, 28.11.): das Los wird WEITER gezogen (rr()-Reihenfolge und damit jede folgende Ziehung bleiben
-          // bit-identisch), entscheidet aber nichts mehr -- Treffergleichstand ist ein Remis dieser Bahn (½ : ½).
-          const prioA=gleichstand?rr()<0.5:null;
-          const prioZaehlt=!einMassNeu();
-          a.gefechtSieg=taM>tbM||(prioZaehlt&&prioA===true);
-          b.gefechtSieg=tbM>taM||(prioZaehlt&&prioA===false);
-          a.gefechtRemis=b.gefechtRemis=gleichstand&&!prioZaehlt;
-          // NUR BEI TATSAECHLICHEM TREFFERGLEICHSTAND gesetzt (sonst bliebe `prioA` `null` und
-          // beide Seiten straeflich auf `false` stehen) -- die Ticker-/Tabellen-Texte lesen
-          // dieses Feld, um "Sieg nach Prioritaet" nur zu zeigen, wenn es auch einen Losentscheid
-          // gab, nicht bei jedem gewoehnlichen Sieg nach mehr Treffern.
-          a.gefechtGleichstand=gleichstand; b.gefechtGleichstand=gleichstand;
-          a.prioritaet=prioZaehlt&&prioA===true; b.prioritaet=prioZaehlt&&prioA===false;
-        }
+        // FECHTEN: Trefferstand, Mensur und Prioritaet des Gefechts, fechtenGefechtAuswerten() (44-06; zieht bei
+        // Treffergleichstand wie vorher genau ein rr()).
+        if(art.fechten)fechtenGefechtAuswerten(art,a,b);
         // T-F1a -- NULLSUMMEN-PUNKT DURCH VERGLEICH (Fable-Ideen Buehne-Duell 30.09.,
         // Abschnitt T-F1, Paket 2 "Tennis-Punkt"). Derselbe Geist wie F1 fuer Fechten direkt
         // darueber: ein zweites, DISKRETES Ergebnisfeld je Runde, das NICHTS an `vorteil`/
@@ -606,60 +519,8 @@
       }
     }
 
-    // F-F1 -- DIE FECHTSTAFFEL (Paket 3, Fable-Ideen Buehne-Duell 30.09.,
-    // docs/design/fable-ideen-buehne-duell-30-09.md Abschnitt F-F1, Klasse B): das olympische
-    // Mannschaftsfechten ist real keine Reihe paralleler Einzelgefechte, sondern eine
-    // STAFFEL -- die Gefechte laufen nacheinander auf einer Bahn. Ersetzt fuer Fechten NUR die
-    // ENTHUELLUNGSREIHENFOLGE: Gefecht 1 komplett (alle `art.rundenN` Gaenge beider Fechter),
-    // dann Gefecht 2, ... statt des generischen "Durchgang 1 aller Bahnen, dann Durchgang
-    // 2"-Rhythmus (REIHENFOLGE-Block unten) -- dasselbe Startreihenfolge-Muster, das
-    // Eiskunstlauf (E-F1)/Showcase (S-F1) oben schon nutzen (eigener fruehzeitiger `return`,
-    // bevor der generische Block greift). `mineGeordnet[i]`/`gegnerGeordnet[i]` (s. Kommentar
-    // bei ihrer Definition oben) stehen in Chris'
-    // Aufstellungsreihenfolge (Slot 1 zuerst) -- Slot 1 eroeffnet die
-    // Staffel, der letzte gesetzte Slot ist der Anker, der real einen Rueckstand noch drehen
-    // kann, genau das Drama, das Chris am 22.09. fuer Breaking bestellt hat ("so kann zb ein
-    // starker spieler auf slot 6 noch mal richtig aufholen"), hier aber das REALE Format der
-    // Sportart, keine Uebertragung.
-    //
-    // RANGTREUE-NEUTRAL AUS DEMSELBEN GRUND WIE E-F1/S-F1 (Paket 1, s. deren Kommentare oben):
-    // `setz()` hat beide `runden[]`-Arrays schon VOLLSTAENDIG vorberechnet, bevor diese Stelle
-    // ueberhaupt laeuft -- die Reihenfolge, in der `buehneQueue` sie freigibt, aendert nichts an
-    // WAS gewuerfelt wurde oder WIEVIEL rr() verbraucht wurde, nur WANN es sichtbar wird.
-    // `u.summe`/`u.vorteil`/`u.verlauf`/`MOTOREN[...].wert()` bleiben bit-identisch --
-    // miss-alle-disziplinen.mjs/messe-arena-einfluss.mjs sehen diese Aenderung nicht. GESAMT-
-    // DAUER UNVERAENDERT: `buehneQueue` traegt exakt so viele Eintraege wie vorher
-    // (`duellBretter*art.rundenN*2`), nur anders sortiert, bei unveraendertem `art.rundenDauer`
-    // -- keine Klasse-T-Aenderung, keine Wanduhr-Taktungskonstante wird beruehrt.
-    //
-    // NUR DIE GLOBALE REIHENFOLGE AENDERT SICH, NICHT DIE BAHN-LOKALE: innerhalb eines
-    // Gefechts bleibt die Abfolge a-Gang-r, b-Gang-r, a-Gang-r+1, b-Gang-r+1, ... exakt wie im
-    // generischen Block unten -- die Doppelfeuer-Gates weiter unten (vorteilKipptBig,
-    // "PERIODE BEENDET", "BRETT ENTSCHIEDEN"), die `gegner.aktuell` gegen `u.aktuell`
-    // vergleichen, vergleichen beide Seiten DESSELBEN Gefechts und bleiben deshalb unveraendert
-    // korrekt -- veraendert ist nur, WANN das naechste Gefecht ueberhaupt an die Reihe kommt.
-    //
-    // `mineGeordnet[i]`/`gegnerGeordnet[i]` (nicht `mine[i]`/`gegner[i]`) -- dieselbe
-    // Slot-Paarung wie im `art.duell`-Block oben, sonst zeigt die Warteschlange ein anderes
-    // Gefecht i, als dort tatsaechlich auf Brett i stand (Chris, 08.11., s. Kommentar bei
-    // der Definition von `mineGeordnet` oben).
-    if(art.fechten){
-      buehneQueue=[];
-      const duellBretter=Math.min(mine.length,gegner.length);
-      for(let i=0;i<duellBretter;i++){
-        const a=TEILNEHMER.find(x=>x.side===0&&x.n===mineGeordnet[i].n);
-        const b=TEILNEHMER.find(x=>x.side===1&&x.n===gegnerGeordnet[i].n);
-        for(let r=0;r<art.rundenN;r++){
-          if(a)buehneQueue.push(a);
-          if(b)buehneQueue.push(b);
-        }
-      }
-      // DAUER NACH KADERGROESSE (30.11.): mehrere Bloecke laufen BLOCKWEISE (Runde 1 auf allen Bahnen, dann Runde 2), nicht Bahn fuer Bahn.
-      if(bnBloecke(art)>1)buehneQueue=duellQueueBlockweise(buehneQueue,art);
-      duellQueueNacheinander=true;
-      buehneBlockGrenzenBauen(art);
-      return;
-    }
+    // FECHTSTAFFEL (F-F1): Gefecht fuer Gefecht statt Durchgang fuer Durchgang, fechtenStaffelBauen() (44-06).
+    if(art.fechten){ fechtenStaffelBauen(art,mine,gegner,mineGeordnet,gegnerGeordnet); return; }
 
     // DUETT (Eiskunstlauf): Fusion auf Rundenebene und Startreihenfolge (Kurzprogramm/Kuer) in kuerBuehneBauen().
     if(art.duett){ kuerBuehneBauen(art); return; }

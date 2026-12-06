@@ -210,20 +210,8 @@
     // S-F2 (Brett vorzeitig entschieden) und S-F1 (Remis als Mannschaftstaktik), nur Speed-Schach im Einzelblock:
     // schachEnthuellungEntscheiden() (44-05).
     if(BB().schach&&gegner&&!schachMatch)schachEnthuellungEntscheiden(u,gegner,v);
-    // TREFFERSTAND (Option 2, s. der grosse Kommentar bei BUEHNE_ART.fechten oben):
-    // additiv, nur fuer Fechten befuellt, zaehlt jeden erfolgWort-Durchgang genau
-    // einmal. Fliesst nirgends in v/u.vorteil/u.summe oder MOTOREN[...].wert() ein —
-    // exakt das u.kuehneVersuche-Muster von Gewichtheben, nur live beim Enthuellen
-    // hochgezaehlt statt beim Bauen des Duells.
-    if(BB().fechten&&r.ereignis===BB().erfolgWort)u.treffer++;
-    // F-F2 -- MENSUR-TREFFER (Paket 3, s. der grosse Kommentar bei `art.fechten` in
-    // bauBuehne() oben): eigener, ZUSAETZLICHER Zaehler, bewusst nicht per `else if` an
-    // den Zweig direkt darueber gehaengt -- ein Gang kann zugleich ein gelandeter
-    // erfolgWort-Treffer UND die Grenzueberschreitung sein, dann zaehlt `u.treffer` beides
-    // einzeln, genau wie es `taM`/`tbM` bei der `gefechtSieg`-Berechnung in bauBuehne()
-    // schon vorwegnimmt. `r.mensurTreffer` steht bereits vollstaendig fest (bauBuehne()
-    // rechnet die ganze Mensur-Simulation vorab durch), hier nur gelesen, kein rr().
-    if(BB().fechten&&r.mensurTreffer)u.treffer++;
+    // TREFFERSTAND und MENSUR-TREFFER (nur Fechten): fechtenEnthuellungTreffer() (44-06).
+    if(BB().fechten)fechtenEnthuellungTreffer(u,r);
     const fechtGegner=BB().fechten?gegner:null;
     // VOKABULAR JE DUELL-ART (30.09., duellWorte()-Kommentar oben): Schach/Tennis
     // zeigen weiterhin den laufenden Wert aus `v`/`u.verlauf`, nur das Wort wechselt
@@ -312,63 +300,8 @@
           breakBig?undefined:"routine");
       }
     }
-    // PERIODE BEENDET (Option 1, dieselbe Stelle): Zwischenstand alle rundenN/3
-    // Gaenge, genau das Reissen/Stossen-Zwischenstand-Muster von Gewichtheben
-    // (baueHebenDuelle-Kommentar oben), nur mit drei statt zwei Etappen und rein
-    // in der Enthuellung/im Feed — `wert()`/`rezept`/die Erfolgskurve oben lesen das
-    // nicht. Die letzte Periode bekommt keinen eigenen Beat, dafuer gibt es direkt
-    // darunter schon "BRETT ENTSCHIEDEN".
-    if(BB().fechten){
-      // NUR EINMAL JE BRETT/PERIODE (Review-Fund PR #928, 14.09.): jedes Brett hat genau
-      // eine Seite-0- und eine Seite-1-Haelfte, die unabhaengig durch dieselbe
-      // Enthuellungs-Warteschlange laufen -- ohne ein Gate feuerte der Beat zweimal pro
-      // Brett/Periode (einmal je Seitenperspektive, Sekundenbruchteile auseinander),
-      // inklusive doppeltem Callout-Banner.
-      //
-      // GEGEN-GATE STATT SEITE-0-GATE (Fix 27.09., Opus-Review): das alte `u.side===0`
-      // loeste zwar das Doppel-Feuer-Problem, feuerte dabei aber sofort nach dem Heim-Zug
-      // dieser Periode -- BEVOR der Gastfechter seinen eigenen Zug fuer dieselbe Periode
-      // geloggt hatte. Die Meldung las dadurch einen veralteten Trefferstand (Beispiel aus
-      // der Review: gemeldet "3:2", der wahre Stand in diesem Moment war schon 3:3, weil
-      // Krag'Zuls Aktion fuer diese Periode nur noch nicht durchgereicht war). Reine Lese-/
-      // Zeitpunkt-Korrektur, KEINE Aenderung an Zaehlweise/RNG: der Beat feuert jetzt erst,
-      // wenn der GEGNER diese Periodengrenze ebenfalls schon erreicht hat (`fechtGegner.
-      // aktuell` faengt genau das ein) -- das ist zugleich weiterhin das einzige der beiden
-      // Seiten-Ereignisse, das feuert (die zuerst ankommende Seite sieht das Gate noch
-      // geschlossen, nur die zweite sieht es offen), also weiterhin genau einmal je
-      // Brett/Periode, nur jetzt mit dem tatsaechlich vollstaendigen Trefferstand.
-      const proPeriode=BB().rundenN/3;
-      if((u.aktuell+1)%proPeriode===0&&u.aktuell+1<BB().rundenN){
-        const periode=(u.aktuell+1)/proPeriode;
-        const gegnerFertig=fechtGegner&&(fechtGegner.aktuell+1)>=periode*proPeriode;
-        if(gegnerFertig){
-          // Anzeige stabil aus Sicht von Seite 0 aufgebaut, unabhaengig davon, welche
-          // Seite hier gerade als zweite ankam und den Beat damit ausgeloest hat --
-          // `seite0.treffer`/`seite1.treffer` sind die eigenen, schon fest geloggten
-          // Trefferstaende dieser Seiten fuer GENAU diese Periodengrenze (nicht die
-          // gerade verarbeitete `u`/`fechtGegner`-Zuordnung, die je nach Seite wechselt).
-          const seite0=u.side===0?u:fechtGegner, seite1=u.side===0?fechtGegner:u;
-          // KEIN "Vorteil" MEHR IN DIESER ZEILE (30.09., s. duellWorte()-Kommentar
-          // oben): Fechten zeigt in der Periodenmeldung nur noch den Trefferstand,
-          // denselben Wert, den auch die "BRETT ENTSCHIEDEN"-Meldung und die
-          // Wertungstabelle jetzt zeigen.
-          // SAMMELBANNER STATT EINZELFEUER (Audit-Punkt 7, Abschnitt 3.4: "zum
-          // Periodenende feuern bis zu sechs Banner im selben Tick — nur das letzte ist
-          // ueberhaupt sichtbar"). s. fechtPeriodenAnstossen()/fechtPeriodenFlush() oben
-          // fuer die volle Begruendung. Im stummen Messpfad (miss-alle-disziplinen.mjs)
-          // bricht feed() ohnehin sofort ab (`if(stumm)return;`) -- dort direkt und
-          // einzeln wie vor dieser PR aufrufen, damit kein echter Timer ueber das Ende
-          // eines stummen Laufs hinaus ueberlebt.
-          if(stumm){
-            feed(0,"Periode "+periode+" beendet — "+seite0.n+" gegen "+seite1.n+
-              ": Treffer "+seite0.treffer+":"+(seite1.treffer||0)+"."
-              +fechtPeriodenSatz(seite0,seite1,periode,BB().rundenN),true,undefined,"zwischenstand");
-          } else {
-            fechtPeriodenAnstossen({periode,seite0,seite1,rundenN:BB().rundenN},BB().jeSeite);
-          }
-        }
-      }
-    }
+    // PERIODE BEENDET (Fechten, Zwischenstand je Periode): fechtenEnthuellungPeriode() (44-06).
+    if(BB().fechten)fechtenEnthuellungPeriode(u,fechtGegner);
     // BRETT ENTSCHIEDEN (Nachtrag, "Matt/Sieg im Schach" aus Abschnitt 4.1): am Ende
     // der Zuege dieses Teilnehmers steht endgueltig fest, ob das Brett gewonnen,
     // verloren oder remis ist — derselbe u.verlauf, den auch die Wertungstabelle
