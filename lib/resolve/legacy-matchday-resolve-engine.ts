@@ -1136,6 +1136,10 @@ export function buildLegacyMatchdayResolvePreview(
         ...(arenaOverride && isBattleModeArenaEligible && wertungsModusFuer(base.gameState, disciplineId, base.matchdayId)
           ? { wertungsModus: wertungsModusFuer(base.gameState, disciplineId, base.matchdayId) }
           : {}),
+        // GEWICHTHEBEN-FORMAT (06.12.): Schicht = Silo-kg, sonst Sinclair; dieselbe Abfrage wie der Motor-Umschlag (gezeigt = gebucht).
+        ...(arenaOverride && isBattleModeArenaEligible && disciplineId === "gewichtheben" && gewichthebenFormatVarianteFuer(base.gameState, base.matchdayId)
+          ? { gewichthebenFormat: "schicht" as const }
+          : {}),
         // Tasks #116/#118/#119/#126/#127 (Fechten/Showcase/Eiskunstlauf/Tennis/Schach
         // sequenziell+Reveal): die Gegner-Team-ID dieses Zwei-Team-Duells, nur gesetzt bei
         // `resolutionSource === "arena"` -- die Bühne braucht sie, um Boards paarweise zu

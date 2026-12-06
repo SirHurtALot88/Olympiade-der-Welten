@@ -30,6 +30,20 @@ Spielstand anzufassen. Ein frisches Testspiel nur zusätzlich, wenn ein Zustand 
 Prüfliste je Seite: Layout hält mit den echten Daten (viele/wenige/leere Einträge), Platz genutzt, Plus grün / Minus rot /
 Rang 1 = bester, kein abgeschnittener Text, kein Seitenscroll, Zahlen passen zur Legende, Knöpfe tun, was draufsteht.
 
+### Seiten-Wächter: wie starten (06.12.)
+
+`scripts/seiten-waechter.mjs` (`npm run seiten-waechter -- <Schalter>`) geht alle Schienen-Ansichten (aus `lib/foundation/foundation-nav-config.ts`
+abgeleitet, nicht geraten) plus Unterseiten und die Reiter jeder Ansicht bei 1920×1080, 2560×1440 und 1710×1112 durch und meldet: Seitenscroll,
+wirklich gekappten Text (Ellipsis/overflow/line-clamp), überlappende Karten, Plus/Minus ohne Farbklasse, rohe IDs/`undefined`/`NaN`, Konsolenfehler
+und HTTP ≥ 400. Ausgabe `seiten-waechter.md` und `.json` plus ein Bild je Ansicht mit Fund (Fund rot umrandet) unter `--out`.
+1. Abbild holen und auf die **Kopie** zeigen (Abschnitt oben); `instrumentation.ts` für die Aufnahme beiseitelegen, danach wiederherstellen.
+2. Dev-Server: `OLY_APP_SQLITE_PATH=<kopie> OLY_AUTO_EXPORT_SAVES=0 OLY_AUTO_EXPORT_PUSH=0 IS_WEBPACK_TEST=1 NODE_OPTIONS=--max-old-space-size=6144 PORT=3377 npm run dev`.
+3. Lauf (ein Browser zugleich, **Pflicht: Sperre mit Wartezeit und Zeitlimit**, in Stücken je Fenstergröße): `flock -w 600 /tmp/oly-aufnahme.lock timeout 600 node scripts/seiten-waechter.mjs --vps 1920x1080 --anhaengen --save <saveId> --team <teamId> --out docs/design/seiten-waechter-<datum>`.
+
+Weitere Schalter: `--url`, `--vps 1920x1080,...`, `--nur homeV2,teams`, `--ohne-extras`, `--ohne-reiter`, `--warte <ms>`, `--alle-bilder`, `--anhaengen` (Ergebnisse im `--out` fortschreiben), `--max-ansicht <ms>` (Zeitlimit je Ansicht, Standard 420000). Ergebnisse werden nach jeder Ansicht geschrieben.
+Hinter `/login` (Server): `SW_USER=<name> SW_PASSWORT=<pw>` (nie ins Repo). Der erste Lauf im Dev-Server dauert lang (jede Ansicht kompiliert).
+Ein Fund ist ein Hinweis, kein Urteil: Fehlalarme gegen das Bild prüfen; erster Lauf und Fundliste `docs/design/seiten-waechter-06-12.md`.
+
 ## Neuer Stil überall — Seite für Seite neu konzipieren, nicht mischen (Chris, 18.11.)
 
 Wörtlich: „ich denke wir haben nun einen sehr guten Style gefunden mit den neuen Mockups und genau so möchte ich das auch

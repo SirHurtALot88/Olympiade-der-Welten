@@ -196,7 +196,7 @@
           const kmax=Math.max(1,...TEILNEHMER.map(kw));
           return TEILNEHMER.filter(x=>x.side===seite).map(x=>({n:x.n,down:false,
             hp:kw(x),max:kmax,
-            leiste:{wert:kw(x),max:kmax,wort:BB().heben?"kg Zweikampf bisher":"Punkte",
+            leiste:{wert:kw(x),max:kmax,wort:BB().heben?"Sinclair Zweikampf bisher":"Punkte",
                     zusatz:Math.round(kw(x)*10)/10+""}}));
         })()
         // HOCKEY-SHOOTOUT (29.11.): Kachel = Spielerwert der Buchung (hsWert), Zeile Tore/Schuesse bzw. Paraden.
@@ -415,7 +415,7 @@
         : (BB().heben&&SANDSACK_PAR_SZENE)
         ? (()=>{ const st=ghSchichtStand(done?Infinity:Math.max(0,sspTau(SANDSACK_PAR_SZENE))); return (st.modus==="solo"?"Duelle ":"kg ")+st.text; })()
         : BB().heben
-        ? ("KG "+Math.round(TEILNEHMER.filter(x=>x.side===0).reduce((a,x)=>a+hebenSichtbareSumme(x),0))+" : "+
+        ? ("Sinclair "+Math.round(TEILNEHMER.filter(x=>x.side===0).reduce((a,x)=>a+hebenSichtbareSumme(x),0))+" : "+
            Math.round(TEILNEHMER.filter(x=>x.side===1).reduce((a,x)=>a+hebenSichtbareSumme(x),0)))
         // S2 (Breaking-Broadcast-Paket, 07.10., Plan Abschnitt 3/4): hier stand bisher das
         // PKT-Praefix vor der Summe der Folterpunkte (`x.summe`) -- eine ANDERE Groesse als die

@@ -1600,7 +1600,13 @@
         return {disziplin:d, gebucht:gebucht.seiten, banner:[st.a,st.b], leiste:h.duelle,
           paare:art==="heben"?TEILNEHMER.filter(u=>u.side===0).map(u=>[u.n,u.gegnerN,u.duellNr,!!u.duellGewonnen]):null,
           // Gewichtheben: die Zeile unter dem Heber auf der Buehne (gleiche Funktion wie das Buehnenbild), je Heber.
-          buehnenZeile:art==="heben"?TEILNEHMER.map(u=>({n:u.n,seite:u.side,duellNr:u.duellNr,text:hebenZweikampfText(u),sinclair:hebenZweikampfSinclair(u),summe:Math.round(u.summe||0)})):null};
+          buehnenZeile:art==="heben"?TEILNEHMER.map(u=>({n:u.n,seite:u.side,duellNr:u.duellNr,text:hebenZweikampfText(u),sinclair:hebenZweikampfSinclair(u),summe:Math.round(u.summe||0)})):null,
+          // Gewichtheben: Bedarfszeile ("braucht X kg") je Heber im Endstand, aus derselben Funktion wie das Buehnenbild (hebenBedarf), samt den
+          // Eingaben zum Nachrechnen (docs/design/heben-kg-ticker-06-12.md, tests/heben-bedarf-06-12.test.ts).
+          bedarf:art==="heben"?TEILNEHMER.map(u=>{ const g=hebenGegner(u), b=g?hebenBedarf(u,g):null;
+            return b?{n:u.n,gegnerN:g.n,seite:u.side,duellNr:u.duellNr,fuehrt:b.fuehrt,wer:b.wer.n,ziel:b.ziel,werGroesse:b.wer.groesse,
+              eigenReissen:b.eR,gegnerReissen:b.gR,eigenSumme:Math.round(u.zweikampf||0),gegnerSumme:Math.round(g.zweikampf||0),
+              text:hebenBedarfText(b,u,g),gewonnen:!!u.duellGewonnen}:{n:u.n,duellNr:u.duellNr,text:null}; }):null};
       } finally { M.zurueck(g); }
     },
     // GEGENFAKTUS-SONDE (Konzept Abschnitt 7.3): "was ist ein Treffer wert?" — dieselbe Saat,
