@@ -85,6 +85,9 @@ Forecast Abgelehntes) und Wishlist-Key-Deals ab 40 % unter Steam. Die Key-Preise
 Push-Anmeldungen tragen einen Kanal (`PushSubscription.kanal`: `lec` oder `ranking`), damit LEC-Meldungen und
 Game-Ranking-Meldungen getrennt bleiben. Ausblenden für 7 Tage schreibt die Seite nach `meta/widget.ausgeblendet`
 (`r:<appid>` Release, `d:<appid>` Deal → bis-Zeitpunkt); Ausgeblendetes fehlt im Widget und in den Meldungen.
+Die Android-App (`apps/game-ranking-android`) liest dieselben Daten über `GET /api/ranking/widget?t=…` und blendet über
+`POST /api/ranking/widget/ausblenden?t=…` aus (nur `meta/widget.ausgeblendet`/`namen`). `…/game-ranking#app=<appid>`
+öffnet das Spiel im Ranking oder, wenn es dort fehlt, den Forecast nur mit diesem Spiel.
 
 ## Zugangsschutz
 

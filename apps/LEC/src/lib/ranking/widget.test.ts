@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { datumBlock, datumTexte, dealsAus, istAusgeblendet, preisZahl, releasesAus } from "./widget";
+import { ausblendenPatch, datumBlock, datumTexte, dealsAus, istAusgeblendet, preisZahl, releasesAus } from "./widget";
 import type { ForecastSpiel } from "./forecast";
 
 const JETZT = new Date("2026-12-06T10:00:00Z");
@@ -52,5 +52,13 @@ describe("Game-Ranking-Widget", () => {
     const cache = { stand: "x", deals: [d(1, 0.5), d(2, 0.88), d(3, 0.3), d(4, 0.7)] };
     expect(dealsAus(cache, { "d:4": "2026-12-10T00:00:00Z" }, JETZT, 8).map((x) => x.appid)).toEqual([2, 1]);
     expect(dealsAus(null, null, JETZT, 8)).toEqual([]);
+  });
+
+  it("baut Ausblende-Einträge nur für gültige Schlüssel", () => {
+    expect(ausblendenPatch("r:123", "Tropico 7", undefined, false, JETZT)).toEqual({ ausgeblendet: { "r:123": "2026-12-13T10:00:00.000Z" }, namen: { "r:123": "Tropico 7" } });
+    expect(ausblendenPatch("d:5", "", 99, false, JETZT)?.ausgeblendet["d:5"]).toBe("2027-01-05T10:00:00.000Z");
+    expect(ausblendenPatch("d:5", null, 7, true, JETZT)).toEqual({ ausgeblendet: { "d:5": null }, namen: {} });
+    expect(ausblendenPatch("chris.f", "x", 7, false, JETZT)).toBeNull();
+    expect(ausblendenPatch("r:1/../x", "x", 7, false, JETZT)).toBeNull();
   });
 });

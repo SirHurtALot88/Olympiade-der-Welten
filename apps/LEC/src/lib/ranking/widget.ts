@@ -86,6 +86,21 @@ export function datumTexte(sek: number, genauigkeit: string, jetzt: Date): { dat
   return { datum, abstand, tage };
 }
 
+/** Eintrag fürs Ausblenden (Seite und Android-Widget): nur "r:<appid>"/"d:<appid>", 1 bis 30 Tage, Standard 7. */
+export function ausblendenPatch(
+  key: unknown,
+  name: unknown,
+  tage: unknown,
+  wiederZeigen: boolean,
+  jetzt: Date
+): { ausgeblendet: Record<string, string | null>; namen: Record<string, string> } | null {
+  if (typeof key !== "string" || !/^[rd]:\d{1,10}$/.test(key)) return null;
+  const t = typeof tage === "number" && Number.isFinite(tage) ? Math.min(30, Math.max(1, Math.round(tage))) : 7;
+  const bis = wiederZeigen ? null : new Date(jetzt.getTime() + t * 86400_000).toISOString();
+  const n = typeof name === "string" ? name.slice(0, 120) : "";
+  return { ausgeblendet: { [key]: bis }, namen: n ? { [key]: n } : {} };
+}
+
 /** Datumsblock links: „08.12“ über „Di“, bei Monats-Releases „Jan“ über „2027“. */
 export function datumBlock(r: Pick<WidgetRelease, "datum" | "abstand">): { oben: string; unten: string } {
   const m = r.datum.match(/^(\w+), (\d\d\.\d\d)\./);

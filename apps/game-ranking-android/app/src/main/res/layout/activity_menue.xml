@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="320dp"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_menue"
+    android:orientation="vertical"
+    android:padding="20dp">
+    <TextView
+        android:id="@+id/titel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/barlow_condensed_bold"
+        android:textColor="@color/text"
+        android:textSize="22sp" />
+    <TextView
+        android:id="@+id/unter"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:fontFamily="@font/barlow_medium"
+        android:textColor="@color/leise"
+        android:textSize="13sp" />
+    <Button android:id="@+id/haupt" style="@style/KnopfGold" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" />
+    <Button android:id="@+id/ranking" style="@style/KnopfLeise" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Im Game Ranking öffnen" />
+    <Button android:id="@+id/ausblenden" style="@style/KnopfLeise" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="7 Tage ausblenden" />
+    <Button android:id="@+id/abbrechen" style="@style/KnopfText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Abbrechen" />
+</LinearLayout>
