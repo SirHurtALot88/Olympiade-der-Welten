@@ -78,17 +78,10 @@
       // STAFFEL "MARKE UND ZUG": Zug-Bilanz des Angreifers (nur Buchhaltung/Anzeige), staffelZugBilanz() (64-03).
       if(u.haltung==="angreifen")staffelZugBilanz(u,dt);
       const vor=u.pos;
-      // S-N1 JOKER-SCHLEIFE (Spurt, QA-Schalter): solange `u.umwegRest` offen ist, fliesst der
-      // Fortschritt zuerst in die Schleife — er laeuft, aber nicht auf der Hauptstrecke. Ohne
-      // Schalter ist umwegRest undefined und die Zeile im else-Zweig die alte.
-      if(u.umwegRest>0){
-        const schritt=u.v*dt/strecke, ab=Math.min(u.umwegRest,schritt);
-        u.umwegRest-=ab; u.pos+=schritt-ab;
-        if(u.umwegRest<=0){
-          u.umwegRest=0;
-          schwebe({...laeuferSchwebeXY(u,-20),txt:"zurück auf der Bahn",life:.8,crit:false,_laeufer:u.id});
-        }
-      } else
+      // S-N1 JOKER-SCHLEIFE (Spurt, QA-Schalter): spurtJokerSchleife() (64-07); ohne Schalter ist umwegRest undefined
+      // und die Zeile im else-Zweig die alte.
+      if(u.umwegRest>0)spurtJokerSchleife(u,dt,strecke);
+      else
       u.pos+=u.v*dt/strecke;
       // HOECHSTMARKE (Gegencheck 3.3, Aenderung 1): die Wertung liest fuer Climbing
       // `u.hoch`, nicht `u.pos` (s. bahnRangliste()/MOTOREN.climbing.wert() unten) — ein
@@ -246,17 +239,9 @@
           // Gemessen hat das Zeitfahren Intelligence mit 3,5 % gefuehrt, wo die Matrix 18
           // sagt. Der Grund war genau das: die Kurve war zu leicht.
           const A=BA();
-          // S-N1 JOKER (Spurt, QA-Schalter): an SEINER Joker-Station kein Stopp, kein Wurf,
-          // kein Sturz — er biegt in die Schleife ab. Der Ueberstand dieses Ticks zaehlt schon
-          // als Schleifenstrecke. Ohne Schalter ist u.jokerIdx undefined, der Vergleich falsch.
-          if(u.jokerIdx!=null && !u.jokerGenommen && HUERDEN_N().indexOf(h)===u.jokerIdx){
-            u.jokerGenommen=true; u.jokerPos=h;
-            u.umwegRest=Math.max(0,(A.jokerLaenge||0)-(u.pos-h)); u.pos=h;
-            const ji=u.jokerIdx, jw=(A.hindernisWorte||[])[ji]||("Station "+(ji+1));
-            schwebe({...laeuferSchwebeXY(u,-20),txt:"JOKER",life:1.1,crit:false,_laeufer:u.id});
-            feedEreignis(u.seite,u.n+" nimmt den Joker — läuft außen um "+jw+" herum.");
-            continue;
-          }
+          // S-N1 JOKER (Spurt, QA-Schalter): an seiner Joker-Station in die Schleife, spurtJokerNehmen() (64-07),
+          // danach wie vorher `continue` (kein Stopp, kein Wurf, kein Sturz).
+          if(u.jokerIdx!=null && !u.jokerGenommen && HUERDEN_N().indexOf(h)===u.jokerIdx){ spurtJokerNehmen(u,A,h); continue; }
           // HINDERNIS-ZEITPREIS (P6, Fable-Recherche 05.09.2026): JEDES Hindernis kostet
           // einen vollen Stopp, dessen Dauer der zum Hindernis-Typ gehoerige Sub-Skill
           // bestimmt — nicht erst beim Misslingen. Real kostet auch die genommene Huerde
@@ -764,18 +749,8 @@
             // Kommentar am startAbstand-Zweig oben.
             feed(u.seite,u.n+" im Ziel — Platz "+zielPlatz+" bei "+fmtZielzeit(rennT)+".",
               zielPlatz<=3,undefined,"zieleinlauf",undefined,undefined,"ereignis");
-            // S-N5 FOTOFINISH-LUPE (Spurt, nur mit QA-Schalter): liegt Platz 2 weniger als
-            // 0,1 echte Sekunden hinter Platz 1, ein eigener Banner mit dem Abstand. KEINE
-            // Pause, kein Standbild, keine Wandzeit — nur der Banner ueber den laufenden Bildern
-            // (die angehaltene Sekunde aus dem Konzept waere Klasse T und ist nicht gebaut).
-            if(BA().spurt&&spurtSaeule.aktiv&&zielPlatz===2&&!spurtFotofinishGezeigt){
-              const erster=rennFertig.filter(x=>!x.raus)[0];
-              const real=erster?bahnRealSek(rennT-erster.fertig):null;
-              if(real!=null&&real<SPURT_FOTOFINISH_SEK){
-                spurtFotofinishGezeigt=true;
-                callout("FOTOFINISH · "+erster.n+" vor "+u.n+" um "+real.toFixed(2).replace(".",",")+" s");
-              }
-            }
+            // S-N5 FOTOFINISH-LUPE (Spurt): spurtFotofinish() (64-07).
+            if(BA().spurt&&spurtSaeule.aktiv&&zielPlatz===2&&!spurtFotofinishGezeigt)spurtFotofinish(u);
           }
         }
       }
