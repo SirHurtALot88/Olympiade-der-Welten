@@ -89,6 +89,13 @@ diese Stufe durch ist. Maßstab je Punkt: weniger Kontext je Auftrag, weniger wi
    in `52-01`, Requisiten in `00-02`/`11-02`, `bfPod*` in `51-01` mitnehmen) und **Schritt 3** (`window.__arena` je
    Disziplin per `Object.assign`; in Schritt 1 bewusst nicht mitgenommen, weil `90-03` Sonden in einem Objektliteral
    mit Seiteneffekt-Reihenfolge stehen).
+   **Phase 2 Schritt 2, Teil Bühne erledigt 06.12. (Branch `claude/engine-phase2-schritt2-buehne-06-12`):** die
+   Disziplin-Zweige aus `stepBuehne` (839 -> 137 Zeilen) und `bauBuehne` (871 -> 404) als eigene Funktionen in die
+   EIGEN-Module aller neun Bühnen-Disziplinen (`*EnthuellungMelden`, `*BuehneBauen`, `*Auswerten`), der gemeinsame
+   Duell-Zweig als `duellEnthuellungMelden` im Chassis; Fingerabdruck gleich Soll nach jeder Disziplin, rho ohne Cache
+   bytegleich für alle neun, Bilder `docs/design/engine-phase2-schritt2-06-12/`, Liste in `arena-engine/CLAUDE.md`
+   Abschnitt „Phase 2, Schritt 2“. **Offen:** Bahn (`stepSpurt`, `zeichneSpurt`, `bauSpurt`), Feldspiel-Live-Engine,
+   `updateHudBuehne`/`setz()` (bewusst im Chassis), Schritt 3 (`window.__arena`).
 8. **#24** Messcache je Disziplin (rho/Pp/Fingerabdruck nur neu, wenn sich der Abschnitt geändert hat).
 
 Danach, weiter klein: **#22** Server-Alarm.

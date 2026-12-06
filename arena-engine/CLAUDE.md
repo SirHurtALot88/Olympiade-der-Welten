@@ -1,4 +1,4 @@
-# Arena-Engine in Modulen (seit 05.12., Feinschnitt je Disziplin 06.12., Phase 2 Schritt 1 06.12.)
+# Arena-Engine in Modulen (seit 05.12., Feinschnitt je Disziplin 06.12., Phase 2 Schritt 1 und 2 06.12.)
 
 `public/mockups/battle-mode.engine.js` (eine async-IIFE, ~80.000 Zeilen) wird **aus den Modulen in diesem
 Ordner zusammengesetzt**. Die Module sind Textabschnitte, keine eigenständigen JS-Module: aneinandergehängt
@@ -82,7 +82,7 @@ des Eintrags stehen lassen. `ARENA_ART` (TDM, Mini-DM, Battlefield) liegt ganz i
 | Etikett | Module |
 |---|---|
 | feldspiel | `30-01` Kopf FELDSPIEL_ART, `30-05` Zustand/Spielzeit, `30-07` NBA2K/Kurve/Bewegung/Spacing, `30-08` Laufwege/bauFeldspiel, `31-01` Slots, `31-03` Puste, `33-01` feldspielWert, `34-01` Live-Engine (Ballaktion, Wurf, Pass), `34-03` Bewegung/stepFeldspiel, `35-01` HUD, `35-03` Boden, `35-05` Zeichnen/Kamera, `62-07` (rezepteNachziehen fuer alle Rezept-Tabellen) |
-| buehne | `30-01` Kommentar, `40-03` Seitenrand/Kopf BUEHNE_ART, `40-13` Duell-Logik, `40-15` Tauziehen/TEILNEHMER, `40-17` Inhalt/Dauer/Strategie, `40-19` Wertung ein Maß/Wertungsmodus, `40-21` bauBuehne, `44-01` stepBuehne, `44-10` HUD/Boden, `45-01` Team-Feier, `45-09` zeichneBuehne, `45-11` Duell-Broadcast, `46-04` Wertungstabelle, `83-02` Messung |
+| buehne | `30-01` Kommentar, `40-03` Seitenrand/Kopf BUEHNE_ART, `40-13` Duell-Logik, `40-15` Tauziehen/TEILNEHMER, `40-17` Inhalt/Dauer/Strategie, `40-19` Wertung ein Maß/Wertungsmodus, `40-21` bauBuehne (Rumpf), `44-01` stepBuehne (Rumpf) + duellEnthuellungMelden, `44-10` HUD/Boden, `45-01` Team-Feier, `45-09` zeichneBuehne, `45-11` Duell-Broadcast, `46-04` Wertungstabelle, `83-02` Messung |
 | bahn | `20-02` Kontakt-Regler, `60-01` Zeit/HUD, `61-05` bodenSpurt, `62-01` Kopf BAHN_ART, `62-07` Chassis/WERTUNG_RENNEN/Kamera, `62-09` Stationsduell/laeuferXY, `63-02` bauSpurt, `63-07` tempoVon/Rennplan, `64-02` stepSpurt, `64-08` bahnOben/bahnY, `65-02` zeichneSpurt, `83-02` Messung, `84-01` Pod-Rennen |
 | kampf | `20-04` ARENA_ART/Domination, `52-01` Kampf-Mechanik/stepSim, `60-01` updateHud, `61-01` bodenArena, `71-07` Zielansage |
 | kern | `00-01` Start/Bilder, `00-03` Umfärben, `10-01` BAU, `11-01` Pixel-Figuren, `11-03` Sprite-Körper, `20-01` Skill-Schema/Kader, `20-02` Kontakt, `20-03` Slots/Traits/Mutator/Formkarten, `50-01` Aufstellung/KI/Spähen, `51-01` Leinwand/Zufall/build, `52-02` Wertungstabelle, `61-01` Boden/Kulisse/Ton, `70-01` Effekte/Zeit/Live-Stand, `71-01` HUD-System, `71-02`/`71-04` Einlauf, `71-05` Bedienung, `71-08` Kader/Endstand/Alternativ, `80-02` reset/Serie, `90-01` Einfluss-Sonden, `90-02` Spiel-Protokoll, `90-03` window.__arena/Bootstrap |
@@ -92,7 +92,7 @@ Die genaue Inhaltsangabe je Modul steht im Feld `inhalt` in `reihenfolge.json` (
 ## Was gemeinsam bleiben musste (Stand 06.12.)
 
 Der Schnitt ist bytegleich (Weg a): ein Modul ist immer ein zusammenhängender Abschnitt der Gesamtdatei. Wo Code
-mehrerer Disziplinen in EINER Funktion steht, bleibt er im Chassis: `stepBuehne`, `bauBuehne`, `updateHudBuehne`,
+mehrerer Disziplinen in EINER Funktion steht, bleibt er im Chassis: `updateHudBuehne` (`stepBuehne`/`bauBuehne`: Phase 2 Schritt 2),
 `stepSpurt` (1.400 Zeilen, alle Bahnen), `zeichneSpurt`, `bauSpurt`, die Feldspiel-Live-Engine (`entscheideBallaktion`,
 `stepFeldspielLive`), `stepSim` (Kampf), die Endstände und `window.__arena` (Messsonden aller Disziplinen, ein Objekt).
 Umsortieren über Modulgrenzen (Weg b) wurde bewusst nicht gemacht: die IIFE hat ~1.500 Top-Level-`const`/`let`
@@ -130,3 +130,28 @@ Menge der Funktionstexte identisch, Menge der nicht leeren Zeilen identisch) und
 - Hilfsskripte des Umzugs (Analyse, Verschieben mit Prüfung) lagen nur im Scratchpad; Schritt 2 (Disziplin-Zweige aus
   `stepBuehne`/`stepSpurt`/`bauBuehne`/`zeichneSpurt`/Feldspiel-Live-Engine) und Schritt 3 (`window.__arena` je Disziplin)
   sind offen (Backlog #12).
+
+## Phase 2, Schritt 2 (06.12.): Disziplin-Zweige aus `stepBuehne` und `bauBuehne` (nur Bühne)
+
+Die Disziplin-Zweige der beiden Bühnen-Chassis-Funktionen stehen jetzt als eigene `function` im EIGEN-Modul der Disziplin;
+der Rumpf ruft sie an derselben Stelle mit einem Einzeiler auf (`stepBuehne` 839 -> 137 Zeilen, `bauBuehne` 871 -> 404).
+Regel dabei: Rumpf verbatim verschoben (nur Einrückung), Bedingungen gleichwertig umgestellt (`if(A&&B){x} else if(A){y}`
+-> `if(A)f()` mit `if(B){x} else {y}` in f), Locals der Chassis-Funktion als Parameter, keine neuen Felder, kein neuer
+`rr()`; Rückkehrpunkte als `if(art.X){ f(...); return; }`. Geprüft je Disziplin mit Fingerabdruck (gleich Soll), einer
+Scope-Prüfung (kein freier Name im neuen Rumpf war vorher ein Local der Chassis-Funktion) und rho ohne Cache (bytegleich).
+- **stepBuehne -> Enthüllung je Disziplin:** `hebenEnthuellungMerken/-Melden` (`44-04`), `gauntletEnthuellungMerken/-Melden`
+  (`44-03`), `kuerEnthuellungSchwebe/-Melden` (`44-02`), `showcaseEnthuellungMelden` (`46-01`), `ispyEnthuellungMelden`
+  (`44-08`), `wettessenMauerMelden` (`44-09`). Die if/else-Kette steht im Rumpf (Reihenfolge = Vorrang); der letzte Zweig
+  (Auftritt, `wettBuendel`) fängt auch Showcase vor dem ersten `stepShowcase()` und bleibt deshalb im Chassis.
+- **Duell (Schach/Tennis/Fechten):** der gemeinsame Zweig ist `duellEnthuellungMelden(u,r)` in `44-01` (Führungswechsel,
+  Zugzeile, „Brett entschieden“); die Einzelteile liegen bei der Disziplin: `schachEnthuellungEntscheiden` (S-F2/S-F1),
+  `schachEnthuellungFlagg` (`44-05`), `fechtenEnthuellungTreffer/-Periode` (`44-06`), `tennisEnthuellungBreak`,
+  `tennisDruckMelden` (`44-07`).
+- **bauBuehne:** `kuerBuehneBauen` (Duett-Fusion, Startreihenfolge, `44-02`), `showcaseBuehneBauen` (`46-01`),
+  `fechtenStaffelBauen`, `fechtenGefechtAuswerten` (Treffer/Mensur/Los, das eine `rr()` an derselben Stelle, `44-06`),
+  `schachBrettAuswerten` (`44-05`), `tennisPunkteVergleichen`, `tennisDoppelBilden` (`44-07`). Heben, Gauntlet und
+  I-Spy riefen schon eigene Bau-Funktionen.
+- **Bewusst im Chassis geblieben:** `setz()` in `bauBuehne` (Schach-Uhr, Tennis-Marge, Fechten-/Showcase-Felder sind mit
+  dem einen `rr()` je Durchgang verflochten, Closure über ~15 Locals), die gemischten Ternär-Ketten (Schweber, `versuchBig`,
+  Zugzeile, `brettText`), `updateHudBuehne` und `buehneZwischenstandStarten` (Ternär-Ketten je Anzeige-Element).
+- Offen (Backlog #12): Bahn (`stepSpurt`, `zeichneSpurt`, `bauSpurt`), Feldspiel-Live-Engine, `window.__arena`.

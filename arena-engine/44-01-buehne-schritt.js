@@ -99,6 +99,9 @@
       // Schweber oben jetzt in hebenTickerAmUrteil() (Lampen-Moment), nicht mehr hier.
       // DUELL: statt "X Punkte" die laufende Vorteils-Anzeige — dieselbe Zahl, die auch
       // fuer wert() zaehlt, damit Anzeige und Messung nie auseinanderlaufen.
+      // ENTHUELLUNG JE DISZIPLIN (Phase 2 Schritt 2, 06.12.): der Ticker-Teil jeder Disziplin steht in ihrem eigenen Modul
+      // (*EnthuellungMelden); die Reihenfolge der Zweige ist die alte if/else-Kette, der letzte (Auftritt) faengt auch
+      // Showcase vor dem ersten stepShowcase() (u.vizAct leer) und ein Duell ohne Verlauf auf.
       if(BB().heben)hebenEnthuellungMelden(u,r);
       else if(BB().duell&&u.verlauf)duellEnthuellungMelden(u,r);
       else if(BB().showcase&&u.vizAct)showcaseEnthuellungMelden(u,r,vorherSumme);
