@@ -26,7 +26,9 @@
 }
 .elm .elm-feld__box {
   container-type: size;
-  min-height: 320px;
+  /* Das Feld ist der Teil, der schrumpft (Befund 06.12.): bei 1920x1080 bleiben dem Feld nur ~290 px, ein festes Minimum von
+     320 px ließ den Kasten über das Panel in die Einsatz-Regler ragen. Die Platzkarten rechnet `entzerre` an der echten Höhe. */
+  min-height: 0;
 }
 .elm .elm-feld__box.has-bild {
   background: #0b0f15;
