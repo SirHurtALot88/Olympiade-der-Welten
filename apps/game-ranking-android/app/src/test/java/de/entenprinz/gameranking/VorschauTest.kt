@@ -101,7 +101,7 @@ class VorschauTest {
 
     @Test
     fun hoheHalbeSeiteMitLinks() {
-        val v = zeichne(Art.HALB, 520, DatenQuelle.parse(json), datei = "halb-520.png")
+        val v = zeichne(Art.HALB, 580, DatenQuelle.parse(json), datei = "halb-580.png")
         assertEquals(android.view.View.VISIBLE, v.findViewById<android.view.View>(R.id.links).visibility)
     }
 
