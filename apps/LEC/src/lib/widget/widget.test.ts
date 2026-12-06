@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../pipeline/testDb";
-import { baueWidget, euroText, prozentMitVorzeichen, prozentText, standText, widgetAlsText, type WidgetInput } from "./widget";
+import { baueWidget, euroText, kleinEuroText, prozentMitVorzeichen, prozentText, standText, widgetAlsText, type WidgetInput } from "./widget";
 import { erzeugeWidgetSchluessel, pruefeWidgetSchluessel, widerrufeWidgetSchluessel, widgetSchluesselStatus } from "./schluessel";
 import { loadWidget } from "./load";
 
@@ -27,6 +27,10 @@ describe("Formatierung", () => {
     expect(euroText(58.4)).toBe("58 €");
     expect(euroText(1234.5)).toBe("1.235 €");
     expect(euroText(-12)).toBe("-12 €");
+    expect(kleinEuroText(0.149)).toBe("0,15 €");
+    expect(kleinEuroText(5.25)).toBe("5,25 €");
+    expect(kleinEuroText(-0.5)).toBe("-0,50 €");
+    expect(kleinEuroText(12.4)).toBe("12 €");
     expect(prozentText(28.6)).toBe("29 %");
     expect(prozentMitVorzeichen(16.2)).toBe("+16 %");
     expect(prozentMitVorzeichen(-4.4)).toBe("-4 %");

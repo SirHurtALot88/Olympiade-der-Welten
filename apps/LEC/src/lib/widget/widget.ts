@@ -155,6 +155,15 @@ export function euroText(n: number): string {
   return `${r < 0 ? MINUS : ""}${euroFmt.format(Math.abs(r))} €`;
 }
 
+const centFmt = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Kleine Beträge (unter 10 €) mit Cent, sonst ganze Euro: „0,15 €“, „5,25 €“, „12 €“. Für entgangenen Gewinn je Woche. */
+export function kleinEuroText(n: number): string {
+  if (Math.abs(n) >= 10) return euroText(n);
+  const r = cent(n);
+  return `${r < 0 ? MINUS : ""}${centFmt.format(Math.abs(r))} €`;
+}
+
 /** Prozent ohne Nachkomma: „29 %“. */
 export function prozentText(p: number): string {
   const r = Math.round(p);
@@ -233,8 +242,8 @@ function renner(r: WidgetRennerInput | null): WidgetRenner | null {
   const top = [...r.top]
     .sort((a, b) => b.entgehtWoche - a.entgehtWoche || a.name.localeCompare(b.name, "de"))
     .slice(0, 5)
-    .map((z) => ({ name: z.name, entgehtWoche: cent(z.entgehtWoche), entgehtWocheText: euroText(z.entgehtWoche) }));
-  return { leer: r.leer, entgehtWoche: cent(r.entgehtWoche), entgehtWocheText: euroText(r.entgehtWoche), baldLeer: r.baldLeer, top };
+    .map((z) => ({ name: z.name, entgehtWoche: cent(z.entgehtWoche), entgehtWocheText: kleinEuroText(z.entgehtWoche) }));
+  return { leer: r.leer, entgehtWoche: cent(r.entgehtWoche), entgehtWocheText: kleinEuroText(r.entgehtWoche), baldLeer: r.baldLeer, top };
 }
 
 export function tageImMonatVon(key: string): number {

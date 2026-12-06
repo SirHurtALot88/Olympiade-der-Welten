@@ -2,6 +2,10 @@
 
 LEC liefert die Widget-Zahlen über `GET /api/widget?k=<schlüssel>` (nur lesend, nur Summen). Den Schlüssel erzeugt Chris in LEC unter Einstellungen → Handy-Widget; dort kann er ihn auch widerrufen. Gespeichert wird nur der Hash. Keine kostenpflichtige App: zuerst KWGT kostenlos testen, sonst HTTP Shortcuts.
 
+## Als Bild (empfohlen)
+
+LEC zeichnet das ganze Widget selbst als PNG, genau wie das freigegebene Mockup: `GET /api/widget/bild?k=<schlüssel>` (gleicher Schlüssel wie oben, auch `Authorization: Bearer`; ohne Schlüssel 401). In KWGT genügt ein einziges Bild-Element (Bitmap/Bild aus URL) mit dieser Adresse, kein Text-Element nötig. Standardgröße 1080 × 1700 Pixel (S25 Ultra, 4×5 hochkant); mit `&w=` und `&h=` (300 bis 2000) lässt sich ein anderes Maß anfordern, z. B. `/api/widget/bild?k=<schlüssel>&w=720&h=1130`. Der Hintergrund ist ein abgerundetes dunkles Rechteck, außen transparent. Die Schriften liegen lokal unter `apps/LEC/public/widget-fonts/` (DejaVu, freie Lizenz). Tippen öffnet LEC über „Touch“ → „Open link“ wie oben.
+
 ## Einrichten mit KWGT (Kustom Widget Maker)
 
 1. LEC → Einstellungen → Handy-Widget → „Neuen Schlüssel erzeugen“, Adresse kopieren (wird nur einmal gezeigt).
