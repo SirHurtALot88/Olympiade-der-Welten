@@ -5,8 +5,8 @@ const NOW = new Date("2026-12-05T10:00:00Z");
 const tageVor = (n: number) => new Date(NOW.getTime() - n * 86_400_000);
 /** Verkäufe: je (Tage vor heute, Stück). */
 const v = (...l: [number, number?][]) => l.map(([t, q]) => ({ soldAt: tageVor(t), qty: q ?? 1 }));
-/** Vier Verkäufe in vier verschiedenen Monaten: Renner mit 4 Stück im Jahr. */
-const RENNER_VK = v([20], [60], [100], [150]);
+/** Sechs Verkäufe in sechs verschiedenen Monaten: Renner mit 6 Stück im Jahr (Chris, 06.12.2026: Renner ab 6). */
+const RENNER_VK = v([10], [40], [70], [100], [150], [200]);
 
 const art = (o: Partial<RadarArtikel> = {}): RadarArtikel => ({
   id: "a1",
@@ -15,7 +15,8 @@ const art = (o: Partial<RadarArtikel> = {}): RadarArtikel => ({
   stock: 0,
   active: true,
   hidden: false,
-  unitProfit: 3,
+  // 6 Stück/Jahr × 5 € ergibt ca. 0,58 € entgangenen Gewinn je Woche: über der Grenze von 0,50 €.
+  unitProfit: 5,
   ek: 2,
   verkaeufe: RENNER_VK,
   bestandTage365: 365,
@@ -33,7 +34,7 @@ const art = (o: Partial<RadarArtikel> = {}): RadarArtikel => ({
 const radar = (l: RadarArtikel[]) => baueRadar(l, NOW);
 
 describe("Renner und Jetzt nachbestellen", () => {
-  it("Renner (4 Stück in 4 Monaten) mit Bestand 0 landet in Jetzt", () => {
+  it("Renner (6 Stück in 6 Monaten) mit Bestand 0 landet in Jetzt", () => {
     const r = radar([art()]);
     expect(r.jetzt.map((z) => z.id)).toEqual(["a1"]);
     expect(r.kennzahlen.leer).toBe(1);
@@ -43,35 +44,35 @@ describe("Renner und Jetzt nachbestellen", () => {
     expect(r.jetzt).toHaveLength(0);
     expect(r.gelegenheit.map((z) => z.id)).toEqual(["a1"]);
   });
-  it("Grenze: 3 Stück ist kein Renner, 4 Stück schon", () => {
-    expect(radar([art({ verkaeufe: v([20], [60], [100]) })]).jetzt).toHaveLength(0);
-    expect(radar([art({ verkaeufe: v([20], [60], [100], [150]) })]).jetzt).toHaveLength(1);
+  it("Grenze: 5 Stück ist kein Renner, 6 Stück schon", () => {
+    expect(radar([art({ verkaeufe: v([20], [60], [100], [150], [200]) })]).jetzt).toHaveLength(0);
+    expect(radar([art({ verkaeufe: v([20], [60], [100], [150], [200], [250]) })]).jetzt).toHaveLength(1);
   });
-  it("Grenze: 4 Stück in nur 2 Monaten ist kein Renner (Großeinkauf)", () => {
-    const r = radar([art({ verkaeufe: v([20, 2], [21, 2]) })]);
+  it("Grenze: 6 Stück in nur 2 Monaten ist kein Renner (Großeinkauf)", () => {
+    const r = radar([art({ verkaeufe: v([20, 3], [60, 3]) })]);
     expect(r.jetzt).toHaveLength(0);
     expect(r.gelegenheit).toHaveLength(1);
   });
   it("Verkäufe älter als 365 Tage zählen nicht zum Renner", () => {
-    expect(radar([art({ verkaeufe: v([20], [60], [100], [400]) })]).jetzt).toHaveLength(0);
+    expect(radar([art({ verkaeufe: v([20], [60], [100], [150], [200], [400]) })]).jetzt).toHaveLength(0);
   });
   it("Renner, der seit 200 Tagen leer ist, bleibt Renner: Tempo kommt aus den Bestandstagen", () => {
-    // 4 Stück in 120 Tagen mit Bestand (365 − 245 leere Tage): 1 Stück je 30 Tage
-    const a = art({ verkaeufe: v([210], [240], [270], [300]), bestandTage365: 120, bestandTage120: 0, leerSeitTage: 200 });
+    // 6 Stück in 120 Tagen mit Bestand (365 − 245 leere Tage): 1 Stück je 20 Tage
+    const a = art({ verkaeufe: v([210], [240], [270], [300], [330], [350]), bestandTage365: 120, bestandTage120: 0, leerSeitTage: 200 });
     const r = radar([a]);
     expect(r.jetzt).toHaveLength(1);
-    expect(r.jetzt[0].tempoMonat).toBeCloseTo(1.01, 1);
+    expect(r.jetzt[0].tempoMonat).toBeCloseTo(1.52, 1);
     expect(r.jetzt[0].leerSeitTage).toBe(200);
-    // ohne Bestandstage-Rechnung wäre das Tempo ein Dritter
-    expect(r.jetzt[0].tempoMonat).toBeGreaterThan(0.9);
+    // ohne Bestandstage-Rechnung wäre das Tempo ein Drittel
+    expect(r.jetzt[0].tempoMonat).toBeGreaterThan(1.4);
   });
   it("Sortierung nach „entgeht je Woche“ absteigend", () => {
     const r = radar([
-      art({ id: "lahm", nameRaw: "Yu-Gi-Oh! AAAA-DE001 Lahm Rare DE", unitProfit: 1, verkaeufe: RENNER_VK }),
-      art({ id: "flott", nameRaw: "Yu-Gi-Oh! BBBB-DE001 Flott Rare DE", unitProfit: 5, verkaeufe: RENNER_VK }),
+      art({ id: "lahm", nameRaw: "Yu-Gi-Oh! AAAA-DE001 Lahm Rare DE", unitProfit: 5, verkaeufe: RENNER_VK }),
+      art({ id: "flott", nameRaw: "Yu-Gi-Oh! BBBB-DE001 Flott Rare DE", unitProfit: 8, verkaeufe: RENNER_VK }),
     ]);
     expect(r.jetzt.map((z) => z.id)).toEqual(["flott", "lahm"]);
-    expect(r.jetzt[0].entgehtWoche).toBeCloseTo((4 / 365) * 7 * 5, 1);
+    expect(r.jetzt[0].entgehtWoche).toBeCloseTo((6 / 365) * 7 * 8, 1);
     expect(r.kennzahlen.entgehtWoche).toBeGreaterThan(0);
   });
   it("Gewinn ≤ 0 (bekannt) ist überall ausgeschlossen, unbekannter Gewinn nicht", () => {
@@ -93,8 +94,43 @@ describe("Renner und Jetzt nachbestellen", () => {
   });
 });
 
+describe("Mindestgewinn je Woche (entgeht ≥ 0,50 €)", () => {
+  // 6 Stück/Jahr × 3 € = ca. 0,35 € je Woche: unter der Grenze.
+  it("leerer Renner mit bekanntem Gewinn und entgeht < 0,50 €: nicht in Jetzt, aber Gelegenheit und Renner-Liste", () => {
+    const r = radar([art({ unitProfit: 3 })]);
+    expect(r.jetzt).toHaveLength(0);
+    expect(r.kennzahlen.leer).toBe(0);
+    expect(r.gelegenheit.map((z) => z.id)).toEqual(["a1"]);
+    expect(r.rennerListe[0]).toMatchObject({ id: "a1", statusText: "leer", ton: "crit" });
+    expect(r.kennzahlen.rennerGesamt).toBe(1);
+  });
+  it("gleiche Lage mit unbekanntem Gewinn: bleibt in Jetzt", () => {
+    const r = radar([art({ unitProfit: null })]);
+    expect(r.jetzt.map((z) => z.id)).toEqual(["a1"]);
+    expect(r.gelegenheit).toHaveLength(0);
+  });
+  it("Grenze: genau 0,50 € je Woche bleibt in Jetzt (Vergleich ist <)", () => {
+    // 6 Stück in 84 Bestandstagen = 0,5 Stück/Woche × 1 € = genau 0,50 €
+    const r = radar([art({ unitProfit: 1, bestandTage365: 84 })]);
+    expect(r.jetzt.map((z) => z.id)).toEqual(["a1"]);
+    expect(r.jetzt[0].entgehtWoche).toBe(RADAR_REGELN.minEntgehtWoche);
+    expect(r.gelegenheit).toHaveLength(0);
+  });
+  it("Bald-leer-Renner unter 0,50 €: Gelegenheit statt Bald", () => {
+    const dicht = v([5], [15], [30], [45], [60], [75], [90], [105], [120], [150], [180], [210]);
+    // 12 Stück/Jahr × 1 € = ca. 0,23 € je Woche; Bestand 1 ist knapp (ca. 30 Tage)
+    const r = radar([art({ stock: 1, unitProfit: 1, verkaeufe: dicht })]);
+    expect(r.bald).toHaveLength(0);
+    expect(r.jetzt).toHaveLength(0);
+    expect(r.gelegenheit.map((z) => z.id)).toEqual(["a1"]);
+    expect(r.rennerListe[0]).toMatchObject({ id: "a1", ton: "warn" });
+    // mit höherem Gewinn bleibt er in Bald
+    expect(radar([art({ stock: 1, unitProfit: 5, verkaeufe: dicht })]).bald).toHaveLength(1);
+  });
+});
+
 describe("Bald leer", () => {
-  // Tempo: 4 Stück / 365 Tage = ca. 0,33 je Monat; Bestand 1 reicht dann ca. 3 Monate: nicht knapp. Dichtere Verkäufe machen es knapp.
+  // Tempo: 6 Stück / 365 Tage = ca. 0,5 je Monat; Bestand 1 reicht dann ca. 2 Monate: nicht knapp. Dichtere Verkäufe machen es knapp.
   const dicht = v([5], [15], [30], [45], [60], [75], [90], [105], [120], [150], [180], [210]);
   it("Renner mit Bestand und Reichweite unter 6 Wochen", () => {
     const r = radar([art({ stock: 1, verkaeufe: dicht })]);
@@ -121,12 +157,12 @@ describe("Bald leer", () => {
 });
 
 describe("Ausgelaufen", () => {
-  // früher 5 Stück (Tage 150 bis 420 vor heute), seit 120 Tagen keiner, Bestand da
-  const frueher = v([130], [180], [240], [300], [360]);
+  // früher 6 Stück (130 bis 360 Tage vor heute, also Renner), seit 120 Tagen keiner, Bestand da
+  const frueher = v([130], [170], [200], [240], [300], [360]);
   it("früher ≥ 4, in 120 Tagen keiner, Bestand da: Ausgelaufen, nicht in Jetzt/Bald", () => {
     const r = radar([art({ stock: 2, verkaeufe: frueher, bestandTage120: 120 })]);
     expect(r.ausgelaufen.map((z) => z.id)).toEqual(["a1"]);
-    expect(r.ausgelaufen[0]).toMatchObject({ frueher: 5, stock: 2, letzterVerkaufTage: 130 });
+    expect(r.ausgelaufen[0]).toMatchObject({ frueher: 6, stock: 2, letzterVerkaufTage: 130 });
     expect(r.jetzt).toHaveLength(0);
     expect(r.bald).toHaveLength(0);
     expect(r.rennerListe).toHaveLength(0);
@@ -150,12 +186,12 @@ describe("Abgehakt (discontinuedAt)", () => {
   it("ohne späteren Verkauf in keiner Gruppe, auch nicht Ausgelaufen", () => {
     const r = radar([art({ discontinuedAt: tageVor(5), verkaeufe: RENNER_VK.filter((x) => x.soldAt < tageVor(5)) })]);
     expect(r.jetzt.length + r.bald.length + r.ausgelaufen.length + r.gelegenheit.length + r.rennerListe.length).toBe(0);
-    const frueher = v([130], [180], [240], [300], [360]);
+    const frueher = v([130], [170], [200], [240], [300], [360]);
     const r2 = radar([art({ stock: 2, verkaeufe: frueher, bestandTage120: 120, discontinuedAt: tageVor(3) })]);
     expect(r2.ausgelaufen).toHaveLength(0);
   });
   it("mit Verkauf nach dem Abhaken zählt der Artikel wieder normal", () => {
-    const r = radar([art({ discontinuedAt: tageVor(25) })]); // RENNER_VK hat einen Verkauf vor 20 Tagen
+    const r = radar([art({ discontinuedAt: tageVor(25) })]); // RENNER_VK hat einen Verkauf vor 10 Tagen
     expect(r.jetzt).toHaveLength(1);
   });
 });
@@ -225,5 +261,10 @@ describe("Hilfen", () => {
     expect(t).toContain(`${RADAR_REGELN.rennerMinStueck} Verkäufe`);
     expect(t).toContain(`${RADAR_REGELN.baldLeerWochen} Wochen`);
     expect(t).toContain(`${RADAR_REGELN.ausgelaufenTage} Tagen`);
+  });
+  it("Regeltext nennt Renner ab 6 Verkäufen und den Mindestgewinn 0,50 €", () => {
+    const t = radarRegelTexte().map((x) => x.text).join(" ");
+    expect(t).toContain("6 Verkäufe");
+    expect(t).toContain("0,50 €");
   });
 });
