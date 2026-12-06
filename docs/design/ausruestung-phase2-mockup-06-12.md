@@ -4,6 +4,21 @@ Mockup: `public/mockups/ausruestung-phase2-modern-06-12.html` (im Browser unter 
 Grundlage: deine Entscheidung vom 02.12. (Phase 2 direkt nach dem Ruhm-Umbau), der Bauplan `docs/design/ausruestung-pilot-bauplan-22-11.md` und das Konzept `docs/design/zwischen-den-spieltagen-22-11.md` (§14, §26, §31, §55, §64, §66).
 Es ist nichts am Spiel geändert. Gebaut wird erst nach deinem „bau das“.
 
+## Chris' Entscheidungen (06.12.)
+
+Chris am 06.12. zum Mockup, wörtlich: **„Empfehlungen ok, bau das“** (alle acht Empfehlungen aus „Offene Fragen“ gelten):
+
+1. Zwei freie Plätze je Spieler plus ein gesperrter Verbrauchsplatz, höchstens ein Teil je Familie (keine sechs Körperplätze).
+2. Deckel +8,0 Eignung je Spieler und Disziplin.
+3. Katalogwerte bleiben; ein Regler (Start 1,0) im Stempel, gemessen wird später, gedreht am Regler.
+4. Kein Verschleiß und keine Reparatur in Phase 2 (erst mit der Schmiede).
+5. Keine Bindung: bei Verkauf oder Vertragsende geht das Teil ins Lager des abgebenden Teams, bei vollem Lager wird es zerlegt.
+6. Ein Teil, ein Träger je Spieltag; Belegung gesperrt ab Abgabe der Einsatzliste, kein Umhängen zwischen den zwei Disziplinen des Spieltags.
+7. Start im laufenden Spiel: ab dem nächsten Spieltag nach dem Einspielen, für alle 32 Teams zugleich (Stempel; gebuchte Spieltage behalten ihre Regel).
+8. Der Reiter „Lager“ geht in „Ausrüsten“ auf (betrifft Schritt 2, die Seiten; Schritt 1 baut keine Seite).
+
+Dazu aus dem Bauplan: Der Captain verdoppelt Ausrüstung nicht; in der Verletzungs-Disziplin zählt sie zur Hälfte; Formel Eignungs-Aufschlag = Σ(Attribut-Punkte × Matrixgewicht ÷ 100), eine Rundung auf eine Nachkommastelle, dann Deckel, dann Regler. Die Matrix wird nur gelesen.
+
 ## Was du siehst
 
 Drei Ansichten, oben über die Reiter oder die Mockup-Leiste zu erreichen. Alle drei rechnen mit derselben Funktion, darum stehen überall dieselben Zahlen.
@@ -113,3 +128,41 @@ Zerlegen bringt 1 / 2 / 4 / 8 Teile je Stufe. Heute werten Teile Truhen auf (8 u
 ## Bilder
 
 Unter `docs/design/ausruestung-phase2-mockup-06-12/`, je bei 1920×1080 und 2560×1440: `ausruesten`, `ausruesten-vorschau` (Umhang des Pfaus für Amarie gewählt), `einsatz`, `regeln`.
+
+## Stand Schritt 1 „Kern“ (06.12., gebaut, keine neuen Seiten)
+
+**Was steht** (Dateien unter `lib/ausruestung/`):
+
+| Teil | Datei |
+|---|---|
+| Die eine Wahrheit `ausruestungWirkung(gameState, teamId, playerId, disziplinId, matchdayId?, { verletzt?, env? })` → `{ aktiv, eignungDelta, zeilen[], attributDelta, schritte{roh,gerundet,nachDeckel,nachRegler,nachVerletzung}, deckel, regler, gedeckelt, verletzt, teile[] }`; rein ohne Spielstand: `wirkungAusTeilen(teile, disziplinId, {deckel,regler}, verletzt)` | `ausruestung-wirkung.ts` |
+| Belegung und Aktionen: `legeAn`, `legeAb`, `zerlegeGetragenes`, `automatischAusruesten`, `raeumeAusruestungAuf`, `einsatzlisteAbgegeben`, `ausruestenGrund`, `aufgestellteSpieler`, `teileVon`, `traegerVon` | `ausruestung-ausruesten.ts` |
+| Stempel mit Deckel und Regler, `ausruestungRegelFuer` (liefert `deckel`, `regler`), `ausruestungWirkungAktiv`, `naechsterOffenerSpieltag` | `ausruestung-regel.ts` |
+| Route (Schreibweg, `authorizeServerRoomWrite` + `resolveAuthoritativeWriteOwnerId`, Besitz des Teams): Aktionen `anlegen {teilId, spielerId, platz}`, `ablegen {spielerId, platz}`, `auto_ausruesten`, `zerlegen {teilId}` (auch Getragenes) | `app/api/ausruestung/route.ts`, `ausruestung-aktionen.ts` |
+| KI und Delegation: `kiAusruestungsRunde(…, { ausruesten: true })` ruft dieselbe `automatischAusruesten`; nur nach vollständig gebuchtem Spieltag, nur freie Plätze | `ausruestung-ki.ts`, `ausruestung-spieltag.ts` |
+| Sicht: Getragenes fremder Teams steht in `ausruestung.offen[teamId]` (Belegung + getragene Teile), das Lager bleibt verdeckt | `ausruestung-sicht.ts` |
+
+**Speicherort:** `gameState.ausruestung.teams[teamId].belegung: { [playerId]: [teilId|null, teilId|null] }` und `.getragen: Teil[]` (Getragenes belegt keinen der 16 Lagerplätze; der Typ `Teil` ist unverändert).
+
+**Wo der Aufschlag in die Buchung geht:** `buildArenaAufstellung` (`lib/foundation/battle-arena/arena-aufstellung-adapter.ts`) legt `ausruestungWirkung(…).eignungDelta` in den Formkanal `form` des Aufstellungseintrags, nach dem Captain-Zuschlag (der Captain verdoppelt ihn nicht), in der Verletzungs-Disziplin halbiert. Im Motor ist ein Punkt im Formkanal ein Punkt Eignung (`breitPunkteVon`), und alle 20 Disziplinen laufen über diesen Kanal; Vorlauf, Pods, Eingabe-Hash, Replay-Ablage und Arena-Anzeige bauen ihn mit derselben Funktion. Ohne Teile ist der Aufschlag 0 und wird nicht addiert: der Wertungs-Fingerabdruck bleibt gleich. Die Arena-Aufschlüsselung (`arena-wert-aufschluesselung.ts`) zeigt die Ausrüstung als eigenen Schritt `ausruestung` und zieht sie aus der Formkarte heraus.
+
+**Stempel:** `seasonState.ausruestungRegel.wechsel[]` trägt je Eintrag zusätzlich `deckel` (8) und `regler` (1,0); fehlt ein Feld (alter Stempel), gilt die Vorgabe. Schalter `OLY_AUSRUESTUNG` leer oder `attribute` = Ausrüsten wirkt, `besitz` = zurück auf Phase 1a, `aus`, `aus-sofort`; `OLY_AUSRUESTUNG_DECKEL`, `OLY_AUSRUESTUNG_REGLER` gehen beim nächsten Wechsel in den Stempel (compose und `.env.example` ergänzt). Ein laufender Spielstand bekommt beim Laden einen Wechsel ab dem nächsten offenen Spieltag, für alle Teams zugleich; gebuchte Spieltage behalten ihre Regel.
+
+**Aufräumen (Entscheidung 5):** `raeumeAusruestungAuf` läuft im Verkaufsweg (`executeLocalTransfermarktSell`), beim Saisonwechsel nach dem Vertragsende, nach jedem gebuchten Spieltag und vor jeder Aktion; die Wirkung ignoriert außerdem jeden, der nicht mehr im Kader des Teams steht.
+
+**Bewusst offen / nicht in Schritt 1:** „Rückgängig“ im Lager (Client-Zustand, Schritt 2), Seiten, Einsatzliste-Spalten, Verbrauchsplatz (gesperrt), Anzeige in Legacy-Vorschau/Einsatzliste: sie lesen `ausruestungWirkung`, die Legacy-Wertung (`legacy-score-engine.ts`) rechnet die Ausrüstung noch nicht ein (im Battle-Modus bucht die Arena).
+
+### Messung der Siegquoten-Korridore (Stichprobe, ehrlich klein)
+
+Werkzeug `scripts/miss-ausruestung-spiegel.mjs --node` (Spiegelkader, gepaarte Saaten, Seitentausch, bereinigte Siegquote W+½U über die Summe der Spielerwerte). **Alle zwölf Spieler des Kaders tragen ein Teil der Stufe** (Punkte je Träger 3 / 8 / 15 / 26), 20 Spiele × 3 Paarungen × 2 Seiten = 120 gepaarte Spiele je Zelle, Standardfehler etwa ±4,6 pp. Das Werkzeug legt den Aufschlag auf Attribut und Eignung; der gebaute Weg geht über den Formkanal des Motors (Eignung plus anteilig die Attribute), die Größenordnung stimmt, bit-genau ist es nicht. Nur vier schnelle Disziplinen; die schweren Feldspiele (TDM, Basketball, Hockey, Football, Battlefield, Mini-DM) wurden **nicht** gemessen (ein TDM-Lauf mit 100 Spielen lief über acht Minuten).
+
+Bereinigte Siegquote der ausgerüsteten Seite, „typisch“ = Punkte auf zwei Familien-Attribute gestreut (so fallen die Teile im Mittel), „beste“ = alle Punkte auf das schwerste Attribut der Disziplin (bester Wurf, Obergrenze):
+
+| Stufe | Ziel (Bauplan) | typisch: Gewichtheben / Speed-Schach / Spurt / Tennis | beste: Gewichtheben / Speed-Schach / Spurt / Tennis | Eignungs-Hub typisch / beste |
+|---|---|---|---|---|
+| Standard | 50,5–52 % | 54 / 50 / 54 / 52 % | 53 / 55 / 60 / 55 % | +0,3 / +0,5 bis +0,8 |
+| Selten | 52–54 % | 57 / 52 / 57 / 54 % | 63 / 64 / 67 / 62 % | +0,6 bis +1,0 / +1,4 bis +2,2 |
+| Episch | 54–57 % | 60 / 54 / 64 / 58 % | 70 / 75 / 80 / 72 % | +1,0 bis +1,7 / +2,7 bis +4,2 |
+| Legendär | 57–62 % | 68 / 58 / 74 / 65 % | 80 / 87 / 90 / 83 % | +1,7 bis +3,0 / +4,7 bis +7,3 |
+
+**Lesart:** Die Zellen mit Standard und Selten „typisch“ liegen im oder knapp über dem Korridor (im Rauschen). Episch und Legendär liegen „typisch“ über dem Korridor (Speed-Schach ausgenommen), im besten Wurf weit darüber (bis 90 %, „übermächtig“ ab 65 %). Bedingung der Messung: der **ganze** Kader ist ausgerüstet und die Quote misst die Summe der Spielerwerte, nicht das Spielergebnis. Das ist die obere Schranke; mit einem Teil an nur zwei bis vier Aufgestellten sinkt sie. **Einschätzung (kein Beschluss):** Mit Regler 1,0 sitzt Episch/Legendär wahrscheinlich über dem Korridor; der Regler (`OLY_AUSRUESTUNG_REGLER`, etwa 0,6 bis 0,7) ist der Hebel. Eine belastbare Zahl braucht die volle Messung mit echten Ergebnissen und allen 20 Disziplinen (Hintergrundlauf), bevor am Regler gedreht wird. rho und Pp bleiben ohne Ausrüstung gemessen.
