@@ -102,7 +102,7 @@ export const WERTUNGS_MODUS_TABELLE: Readonly<Record<string, WertungsModusEintra
     heute: "solo", zulaessig: ["solo"], teamEinheit: "Bretter", teamMass: "—", soloPaarung: "slot", soloMass: "Brett (Sieg 1, Remis ½)",
     ausschluss: "Schach kennt nur das Brettergebnis; eine Mannschaftssumme gäbe es nur aus der unsichtbaren Zugqualität.",
   },
-  gewichtheben: { heute: "solo", zulaessig: ["solo", "team"], teamEinheit: "kg", teamMass: "Gesamt-kg aller Heber", soloPaarung: "slot", soloMass: "Zweikampf-kg je Duell" },
+  gewichtheben: { heute: "solo", zulaessig: ["solo", "team"], teamEinheit: "Sinclair", teamMass: "Zweikampf-Summe aller Heber in Sinclair (Hantel; in der Sandsack-Schicht Silo-kg)", soloPaarung: "slot", soloMass: "Zweikampf in Sinclair je Duell (Hantel; in der Sandsack-Schicht Silo-kg)" },
   tennis: { heute: "solo", zulaessig: ["solo", "team"], teamEinheit: "Punkte", teamMass: "gewonnene Ballwechsel aller Plätze", soloPaarung: "slot", soloMass: "Punkte je Platz (Doppel ein Platz)" },
   fechten: { heute: "solo", zulaessig: ["solo", "team"], teamEinheit: "Treffer", teamMass: "Treffer aller Bahnen", soloPaarung: "slot", soloMass: "Treffer je Bahn" },
   showcase: { heute: "team", zulaessig: ["team", "solo"], teamEinheit: "Punkte", teamMass: "Jurypunkte aller Acts", soloPaarung: "platz", soloMass: "Jurypunkte" },
