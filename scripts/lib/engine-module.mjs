@@ -19,8 +19,13 @@
  *
  * Gearbeitet wird auf Buffern (nicht auf dekodiertem Text), damit kein Byte durch eine
  * UTF-8-Rundreise wandert.
+ *
+ * FEINSCHNITT JE DISZIPLIN (06.12.): jedes Modul traegt `disziplinen` -- Disziplin-IDs (eigener Code
+ * dieser Disziplin), Chassis-Namen aus `manifest.chassis` (gemeinsam fuer alle Disziplinen des Chassis)
+ * oder `kern` (alle). `moduleFuerDisziplin()` liefert daraus die Leseliste eines Arena-Auftrags
+ * (`node scripts/engine-zusammensetzen.mjs --liste <disziplin>`).
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -29,8 +34,8 @@ export const MODUL_VERZEICHNIS = path.join(REPO_WURZEL, "arena-engine");
 export const MANIFEST_PFAD = path.join(MODUL_VERZEICHNIS, "reihenfolge.json");
 
 /**
- * @typedef {{ datei: string, anker: string | null, davor?: number, inhalt?: string }} ModulEintrag
- * @typedef {{ ziel: string, module: ModulEintrag[] }} Manifest
+ * @typedef {{ datei: string, anker: string | null, davor?: number, disziplinen?: string[], inhalt?: string }} ModulEintrag
+ * @typedef {{ ziel: string, chassis?: Record<string, string[]>, aliase?: Record<string, string>, module: ModulEintrag[] }} Manifest
  * @typedef {{ datei: string, inhalt: Buffer }} Modul
  */
 
@@ -53,7 +58,69 @@ export function ladeManifest(manifestPfad = MANIFEST_PFAD) {
       throw new Error(`${manifestPfad}: Modul ${m.datei}: "davor" muss eine ganze Zahl >= 0 sein.`);
     }
   }
+  const bekannt = bekannteEtiketten(manifest);
+  for (const m of manifest.module) {
+    if (m.disziplinen === undefined) continue;
+    if (!Array.isArray(m.disziplinen) || m.disziplinen.length === 0) {
+      throw new Error(`${manifestPfad}: Modul ${m.datei}: "disziplinen" muss eine nicht leere Liste sein.`);
+    }
+    for (const t of m.disziplinen) {
+      if (!bekannt.has(t)) {
+        throw new Error(
+          `${manifestPfad}: Modul ${m.datei}: unbekanntes Etikett ${JSON.stringify(t)} in "disziplinen" ` +
+            `(erlaubt: Disziplin-IDs aus "chassis", die Chassis-Namen selbst und "kern").`,
+        );
+      }
+    }
+  }
   return manifest;
+}
+
+/** Alle erlaubten Etiketten: Disziplin-IDs, Chassis-Namen, "kern". */
+export function bekannteEtiketten(manifest) {
+  const chassis = manifest.chassis ?? {};
+  return new Set(["kern", ...Object.keys(chassis), ...Object.values(chassis).flat()]);
+}
+
+/** Disziplin-ID zu einer Eingabe (ID oder Alias aus manifest.aliase) oder null. */
+export function disziplinAus(manifest, eingabe) {
+  const chassis = manifest.chassis ?? {};
+  const alle = new Set(Object.values(chassis).flat());
+  const roh = String(eingabe).trim().toLowerCase();
+  const id = (manifest.aliase ?? {})[roh] ?? roh;
+  return alle.has(id) ? id : null;
+}
+
+/**
+ * Leseliste einer Disziplin: `eigen` (Module mit ihrer ID), `chassis` (Module ihres Chassis, die nicht
+ * schon eigen sind) und `kern` (alles, was alle Disziplinen teilen). Wirft bei unbekannter Disziplin.
+ * @returns {{ disziplin: string, chassisName: string | null, eigen: ModulEintrag[], chassis: ModulEintrag[], kern: ModulEintrag[] }}
+ */
+export function moduleFuerDisziplin(manifest, eingabe) {
+  const disziplin = disziplinAus(manifest, eingabe);
+  if (!disziplin) {
+    const ids = Object.values(manifest.chassis ?? {}).flat();
+    throw new Error(
+      `Unbekannte Disziplin ${JSON.stringify(eingabe)}. Bekannt: ${ids.join(", ")}` +
+        ` (Kurzformen: ${Object.keys(manifest.aliase ?? {}).join(", ")}).`,
+    );
+  }
+  const chassisName = Object.entries(manifest.chassis ?? {}).find(([, ids]) => ids.includes(disziplin))?.[0] ?? null;
+  const eigen = [], chassis = [], kern = [];
+  for (const m of manifest.module) {
+    const t = m.disziplinen ?? [];
+    if (t.includes(disziplin)) eigen.push(m);
+    else if (chassisName && t.includes(chassisName)) chassis.push(m);
+    else if (t.includes("kern")) kern.push(m);
+  }
+  return { disziplin, chassisName, eigen, chassis, kern };
+}
+
+/** `.js`-Dateien im Modulverzeichnis, die das Manifest nicht kennt (z. B. alte Namen nach einem Merge). */
+export function fremdeModulDateien(manifest, verzeichnis = MODUL_VERZEICHNIS) {
+  if (!existsSync(verzeichnis)) return [];
+  const bekannt = new Set(manifest.module.map((m) => m.datei));
+  return readdirSync(verzeichnis).filter((d) => d.endsWith(".js") && !bekannt.has(d)).sort();
 }
 
 export function zielPfad(manifest) {

@@ -69,7 +69,16 @@ diese Stufe durch ist. Maßstab je Punkt: weniger Kontext je Auftrag, weniger wi
 5. **#7** Vorlage/Generator für Regel-Stempel (Resolver, Env, Build-Args, Umschlag, Tests in einem Schritt statt 10 Handgriffen).
 6. **#8 + #19** CI verkürzen (nur betroffene Tests, Spiel-Smoke nur bei Arena-Änderung) und toten Code/alte Seiten mit ihren Tests entfernen.
 7. **#12** Arena-Engine aufteilen (Kern/UI + je Disziplin ein Modul, bytegleich zusammengesetzt) – ein Arena-Auftrag liest dann nur
-   noch sein Modul statt 80.000 Zeilen. Probeschnitt zuerst, Opus-Review.
+   noch sein Modul statt 80.000 Zeilen. **Stand 06.12.: Phase 1 (05.12., 34 Module nach Chassis-Schichten) und Phase 1b
+   (06.12., Feinschnitt auf 161 Module, je Modul ein Etikett `disziplinen`) erledigt**, Gesamtdatei bytegleich, Fingerabdruck
+   gleich Soll. Jede der 20 Disziplinen hat eigene Module (inkl. ihres Eintrags in `FELDSPIEL_ART`/`BUEHNE_ART`/`BAHN_ART`);
+   Leseliste `node scripts/engine-zusammensetzen.mjs --liste <disziplin>` (EIGEN/CHASSIS/KERN), Tabelle in
+   `arena-engine/CLAUDE.md`. Offen (Phase 2, nur mit Fingerabdruck-Abnahme und Browser-Smoke): Umsortieren über Modulgrenzen
+   (Weg b), damit die verstreuten EIGEN-Module einer Disziplin zusammenrücken -- zuerst nur reine `function`-Deklarationen
+   (gehoben, TDZ-frei), z. B. die Bühnenbilder (`45-*`/`46-*`) und Schritte (`44-*`) je Disziplin; Disziplin-Zweige aus
+   den großen Chassis-Funktionen (`stepBuehne`, `stepSpurt`, `bauBuehne`, `zeichneSpurt`, Feldspiel-Live-Engine) in
+   eigene Funktionen ziehen; `window.__arena` (Messsonden, 3.600 Zeilen in `90-03`) per `Object.assign` je Disziplin
+   aufteilen. Jede dieser Stufen ändert Bytes und damit den Eingabe-Hash des Vorlaufs.
 8. **#24** Messcache je Disziplin (rho/Pp/Fingerabdruck nur neu, wenn sich der Abschnitt geändert hat).
 
 Danach, weiter klein: **#22** Server-Alarm.
@@ -148,7 +157,7 @@ Volle Liste mit Belegen, Aufwand, Risiko und erstem Schritt: `docs/design/verbes
 | 9. Navigation: einheitliche Namen, Testwerkzeuge raus | UX | S | offen |
 | 10. Rückfragen im neuen Stil statt 23 Browser-Dialogen | UX | M | offen |
 | 11. `globals.css` (1,7 MB, auf jeder Seite) entrümpeln, ~900 tote `.nl-`-Klassen | Ladezeit | M | offen |
-| 12. Arena-Engine (80.000 Zeilen) in Abschnitte schneiden, bytegleich zusammensetzen | Konflikte | L | offen |
+| 12. Arena-Engine (80.000 Zeilen) in Abschnitte schneiden, bytegleich zusammensetzen | Konflikte | L | Phase 1 + 1b erledigt (06.12., 161 Module je Disziplin, `--liste`); Umsortieren (Weg b) offen |
 | 13. Shell entlasten: neue Seiten holen ihre Daten selbst (eine Funktion mit 12.700 Zeilen) | Konflikte, Tempo | L | offen |
 | 14. Tabellen über `BcTable` (Regel „alle sortierbar“) | UX | M | offen |
 | 15. Spielstand schlank halten | Serverlast | S | offen |
@@ -165,7 +174,7 @@ Volle Liste mit Belegen, Aufwand, Risiko und erstem Schritt: `docs/design/verbes
 | 21. **Regeln als Lint-Regeln statt Prosa:** CLAUDE.md-Regeln, die sich prüfen lassen, in `eslint.config.mjs` gießen (z. B. `process.env.OLY_*` nur in `lib/resolve/*` – heute lesen **86** Dateien in `app/`/`lib/` direkt; kein `teams[0]`/`"user_local"`/`=== "online_4v4"` (Mehrspieler); keine eigene Schrift/Farbe außerhalb der Tokens; kein `window.confirm`). Fehler fallen beim Schreiben auf, CLAUDE.md wird kürzer. | `git grep process.env.OLY_` | S–M | offen |
 | 22. **Server-Stand prüfen:** Deploy blieb schon mehrfach tagelang stehen, Spiegel standen 5 Tage – gemerkt hat es keiner. Push-Alarm verworfen (Chris 05.12.), stattdessen prüft die PM per HTTPS; Healthcheck meldet Commit (`scripts/pruefe-server-stand.ts`, im SessionStart-Hook). | CLAUDE.md Abschnitte Deploy/Spiegel | S | gebaut (05.12., `docs/regeln/server-betrieb.md`) |
 | 23. **Fehler-Protokoll aus der App:** kein Fehler-Monitoring (kein Sentry o. ä.). Unerwartete Server- und Browserfehler automatisch als Meldung in `bug-reports` (gleiche Mechanik wie die Flagge), mit Seite und Spielstand – Agenten sehen Fehler, die Chris nie meldet. | `package.json` | S–M | **gebaut** (05.12., `claude/fehlerprotokoll-05-12`) |
-| 24. **Messergebnisse zwischenspeichern:** rho-/Pp-/Fingerabdruck-Messungen laufen bei jedem Auftrag neu (Minuten bis Stunden). Ergebnis je Disziplin unter dem Hash von Engine-Abschnitt + Kader ablegen und nur neu messen, wenn sich der Hash ändert – passt zur Engine-Aufteilung (12). | – | M | offen |
+| 24. **Messergebnisse zwischenspeichern:** rho-/Pp-/Fingerabdruck-Messungen laufen bei jedem Auftrag neu (Minuten bis Stunden). Ergebnis je Disziplin unter dem Hash von Engine-Abschnitt + Kader ablegen und nur neu messen, wenn sich der Hash ändert – passt zur Engine-Aufteilung (12); Grundlage seit 06.12.: `moduleFuerDisziplin()` in `scripts/lib/engine-module.mjs` liefert je Disziplin die Module (EIGEN + CHASSIS + KERN), deren Hash den Cache-Schlüssel bilden kann. | – | M | offen |
 | 25. **Spieltag-Auflösung parallel:** Die Disziplinen eines Spieltags laufen im Node-Motor; unter Last war `OLY_ARENA_NODE_TIMEOUT_MS=400000` nötig. Prüfen, ob sie nacheinander laufen, und auf mehrere Worker verteilen. | Auflösung messen | M | offen (erst messen) |
 | 26. **Alte Spielstände und Sicherungen aufräumen:** Abbild 240 MB bei 6 Spielständen; `/root/oly-save-sicherungen/` wächst ohne Grenze. Aufbewahrungsregel (z. B. letzte 10 Sicherungen + je Saisonende eine) und Archiv-Knopf für alte Spielstände. | Abbild 02.12. | S | gebaut, wartet auf Einrichtung durch Chris (05.12., `docs/regeln/server-betrieb.md`) |
 | 27. **Probe-Server vor dem Live-Deploy:** Jeder Merge geht sofort live. Ein zweiter Container (`oly-probe`) auf dem Server baut `main` zuerst gegen eine Kopie des Spielstands und fährt einen kurzen Spieltag-Smoke; erst grün → live. Fängt Fehler ab, die nur mit echtem Spielstand auftreten. RAM des Servers vorher prüfen. | – | M | verworfen (Chris 02.12.) |

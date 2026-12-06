@@ -16,9 +16,9 @@ const lies = (rel: string) => readFileSync(path.join(WURZEL, rel), "utf8");
 
 describe("Arena-Seitenrand: Host meldet, Buehnen-Zeichner halten frei", () => {
   it("die Sonde setzt vier modulweite Variablen und die Engine deklariert sie", () => {
-    const chassis = lies("arena-engine/40-buehne-chassis.js");
+    const chassis = lies("arena-engine/40-03-buehne-seitenrand-art-kopf.js");
     expect(chassis).toMatch(/let SEITEN_RAND_L=0, SEITEN_RAND_R=0, SEITEN_UNTEN_L=0, SEITEN_UNTEN_R=0;/);
-    const sonden = lies("arena-engine/90-sonden-protokoll-export.js");
+    const sonden = lies("arena-engine/90-03-sonden-export-bootstrap.js");
     expect(sonden).toMatch(/seitenRand:\(l,r,ul,ur\)=>/);
     for (const v of ["SEITEN_RAND_L", "SEITEN_RAND_R", "SEITEN_UNTEN_L", "SEITEN_UNTEN_R"]) expect(sonden).toContain(v + "=");
   });
@@ -31,13 +31,13 @@ describe("Arena-Seitenrand: Host meldet, Buehnen-Zeichner halten frei", () => {
   });
 
   const zeichner: Array<[string, string, RegExp[]]> = [
-    ["Breaking (Gauntlet-Tafeln, Ketten, Balken)", "arena-engine/46-buehne-bilder-showcase-eis-heben-schach-breaking.js", [/12\+SEITEN_RAND_L/, /W-12-SEITEN_RAND_R-bw/, /16\+SEITEN_RAND_L/, /W-16-SEITEN_RAND_R-balkenB/]],
-    ["Breaking Tag-Team (Kopf und Bank)", "arena-engine/43-disziplin-breaking-motor.js", [/rand\+SEITEN_RAND_L/, /rand\+SEITEN_RAND_R/]],
-    ["Gewichtheben (Anzeigetafel rechts)", "arena-engine/45-buehne-bilder-tennis-fechten-ispy-wettessen.js", [/SEITEN_RAND_R>0&&tafelX\+tafelW>W-SEITEN_RAND_R/, /SEITEN_UNTEN_R\+4/]],
-    ["Eiskunstlauf (Zwischenstand links)", "arena-engine/46-buehne-bilder-showcase-eis-heben-schach-breaking.js", [/SEITEN_RAND_L>x0/, /SEITEN_UNTEN_L\+4/]],
-    ["Eiskunstlauf (Wiederholungs-PIP rechts)", "arena-engine/46-buehne-bilder-showcase-eis-heben-schach-breaking.js", [/SEITEN_RAND_R>10/, /SEITEN_UNTEN_R\+14/]],
-    ["Showcase (Top-3-Tafel links, Applaus-Meter rechts)", "arena-engine/46-buehne-bilder-showcase-eis-heben-schach-breaking.js", [/SEITEN_RAND_L>x0\)\?Math\.min\(H\*0\.55/, /SEITEN_RAND_R>W-mx0/]],
-    ["Wettessen (Menue-Plakette links)", "arena-engine/45-buehne-bilder-tennis-fechten-ispy-wettessen.js", [/SEITEN_RAND_L>x0\)\?Math\.min\(H\*0\.45/]],
+    ["Breaking (Gauntlet-Tafeln, Ketten, Balken)", "arena-engine/46-07-breaking-cypher-buehne.js", [/12\+SEITEN_RAND_L/, /W-12-SEITEN_RAND_R-bw/, /16\+SEITEN_RAND_L/, /W-16-SEITEN_RAND_R-balkenB/]],
+    ["Breaking Tag-Team (Kopf und Bank)", "arena-engine/43-01-breaking-motor.js", [/rand\+SEITEN_RAND_L/, /rand\+SEITEN_RAND_R/]],
+    ["Gewichtheben (Anzeigetafel rechts)", "arena-engine/45-07-heben-boden.js", [/SEITEN_RAND_R>0&&tafelX\+tafelW>W-SEITEN_RAND_R/, /SEITEN_UNTEN_R\+4/]],
+    ["Eiskunstlauf (Zwischenstand links)", "arena-engine/46-02-eiskunstlauf-duett-buehne.js", [/SEITEN_RAND_L>x0/, /SEITEN_UNTEN_L\+4/]],
+    ["Eiskunstlauf (Wiederholungs-PIP rechts)", "arena-engine/46-02-eiskunstlauf-duett-buehne.js", [/SEITEN_RAND_R>10/, /SEITEN_UNTEN_R\+14/]],
+    ["Showcase (Top-3-Tafel links, Applaus-Meter rechts)", "arena-engine/46-01-showcase-talentshow-acts.js", [/SEITEN_RAND_L>x0\)\?Math\.min\(H\*0\.55/, /SEITEN_RAND_R>W-mx0/]],
+    ["Wettessen (Menue-Plakette links)", "arena-engine/45-05-wettessen-buehnenbild.js", [/SEITEN_RAND_L>x0\)\?Math\.min\(H\*0\.45/]],
   ];
   for (const [name, datei, muster] of zeichner) {
     it(`${name} nutzt den Seitenrand`, () => {
@@ -47,13 +47,13 @@ describe("Arena-Seitenrand: Host meldet, Buehnen-Zeichner halten frei", () => {
   }
 
   it("Bahn-Chassis: bahnOben() schiebt die Bahnflaeche unter die Kartenunterkante, alle Bahn-Zeichner lesen dieselbe Zahl (06.12.)", () => {
-    const schritte = lies("arena-engine/64-bahn-canyon-und-schritte.js");
+    const schritte = lies("arena-engine/64-08-bahn-oben-hud-band-grau.js");
     expect(schritte).toMatch(/function bahnOben\(\)\{/);
     expect(schritte).toMatch(/SEITEN_RAND_L>0\?SEITEN_UNTEN_L:0/);
     expect(schritte).toMatch(/SEITEN_RAND_R>0\?SEITEN_UNTEN_R:0/);
     expect(schritte).toMatch(/const bahnY=\(b\)=>\{const oben=bahnOben\(\),unten=H\*0\.94;/);
     // die drei Bodenzeichner (Geraden-Bahn/Spurt, Zeitfahren, Zeitfahren-Streckenbild) rechnen mit derselben Oberkante
-    const boden = lies("arena-engine/61-boden-kulissen.js");
+    const boden = lies("arena-engine/61-05-bahn-boden-spurt.js") + lies("arena-engine/61-06-zeitfahren-boden-strecke.js");
     expect((boden.match(/const oben=bahnOben\(\), unten=H\*0\.94;/g) || []).length).toBe(3);
     expect(boden).not.toMatch(/const oben=H\*0\.14, unten=H\*0\.94;/);
     expect(lies("public/mockups/battle-mode.engine.js")).toContain("function bahnOben(){");
