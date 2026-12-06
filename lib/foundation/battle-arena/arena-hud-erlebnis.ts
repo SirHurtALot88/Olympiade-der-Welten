@@ -72,6 +72,8 @@ export type HudMotorDuell = {
   weniger?: boolean;
   /** Hockey-Shootout (29.11.): Beschriftung des Duells („Schütze 2“, „Torwart · Gegentore“). */
   label?: string;
+  /** Gewichtheben (06.12.): Einheit des Standes („Sinclair“): die Bühne zeigt kg der Größe, gebucht wird die normierte Summe. */
+  einheit?: string;
 };
 
 export type HudMotorStand = {
