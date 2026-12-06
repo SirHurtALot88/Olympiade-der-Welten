@@ -164,7 +164,7 @@
       "anker": "  // ======================= EISHOCKEY: TORWA",
       "davor": 0,
       "disziplinen": ["hockey"],
-      "inhalt": "Eishockey: Torwart, Puck, Check"
+      "inhalt": "Eishockey: Torwart, Puck, Check; hockeyBodycheck (Bodycheck aus versucheSteal)"
     },
     {
       "datei": "31-03-feldspiel-puste.js",
@@ -178,14 +178,14 @@
       "anker": "  // ============================== STRAFEN =",
       "davor": 0,
       "disziplinen": ["hockey"],
-      "inhalt": "Hockey: Strafen, Defensive Wall, Endphase (Torwart raus, Fuehrungs-Riegel), Puck-Lauf"
+      "inhalt": "Hockey: Strafen, Defensive Wall, Endphase (Torwart raus, Fuehrungs-Riegel), Puck-Lauf; hockeyKlaeren (aus entscheideBallaktion), hockeyPuckWettlauf (aus stepFeldspielLive)"
     },
     {
       "datei": "31-05-basketball-puste-defense.js",
       "anker": "  // ============================== BASKETBAL",
       "davor": 0,
       "disziplinen": ["basketball"],
-      "inhalt": "Basketball-Puste, Basketball-Regel Defense (BB_REGEL_KONSTANTE, FELDSPIEL_ROLLEN, bbDef*)"
+      "inhalt": "Basketball-Puste, Basketball-Regel Defense (BB_REGEL_KONSTANTE, FELDSPIEL_ROLLEN, bbDef*); feldspielWertBasketball, bbKontestAufteilen (aus entscheideBallaktion)"
     },
     {
       "datei": "31-06-hockey-torwart-regel.js",
@@ -199,7 +199,7 @@
       "anker": "  // HOCKEY-ROLLEN (28.11., Konzept docs/desi",
       "davor": 1,
       "disziplinen": ["hockey"],
-      "inhalt": "Hockey-Rollen (HK_ROLLEN_KONSTANTE)"
+      "inhalt": "Hockey-Rollen (HK_ROLLEN_KONSTANTE); hockeyRollenMarkeZeichnen (aus zeichneFeldspiel)"
     },
     {
       "datei": "32-01-hockey-shootout.js",
@@ -227,28 +227,28 @@
       "anker": "  function hkWertTeile(u){",
       "davor": 0,
       "disziplinen": ["feldspiel", "hockey"],
-      "inhalt": "hkWertTeile, istHockey/istFootball/..., feldspielWert, Torwart-Helfer, Bully"
+      "inhalt": "hkWertTeile, istHockey/istFootball/..., feldspielWert (Rumpf; Zweige je Disziplin in feldspielWertFootball/-Hockey/-Basketball), Torwart-Helfer, Bully"
     },
     {
       "datei": "33-02-football-downs-snap-nfl.js",
       "anker": "  // ======================= FOOTBALL: DOWNS,",
       "davor": 0,
       "disziplinen": ["football"],
-      "inhalt": "Football: Downs, Formationen, Snap, Rollenlotterie, NFL-Motor, Kickoff, WERTUNG_FOOTBALL (Live-Tabelle)"
+      "inhalt": "Football: Downs, Formationen, Snap, Rollenlotterie, NFL-Motor, Kickoff, WERTUNG_FOOTBALL (Live-Tabelle); feldspielWertFootball, footballLiveSchritt, zeichneFootballBall, footballFeldZeichnen"
     },
     {
       "datei": "34-01-feldspiel-live-ballaktion-wurf.js",
       "anker": "  function initFeldspielLive(art){",
       "davor": 0,
       "disziplinen": ["feldspiel"],
-      "inhalt": "initFeldspielLive, Deckung, Ballbesitz, Viertelpause, entscheideBallaktion, Wurf, Freiwuerfe, Schiri, Pass, Steal, Teamfouls, Fastbreak"
+      "inhalt": "initFeldspielLive, Deckung, Ballbesitz, Viertelpause, entscheideBallaktion, Wurf, Freiwuerfe, Schiri, Pass, Steal (Rumpf), Teamfouls, Fastbreak"
     },
     {
       "datei": "34-02-hockey-schuss-bully-wertung.js",
       "anker": "  // VIER AUSGAENGE STATT ZWEI. Basketball ke",
       "davor": 0,
       "disziplinen": ["hockey"],
-      "inhalt": "hockeySchussAusgang, Hockey gezeigt = gebucht am Tor (loeseHockeySchuss), bully, WERTUNG_HOCKEY und WERTUNG_HOCKEY_SHOOTOUT (Live-Tabellen)"
+      "inhalt": "hockeySchussAusgang, Hockey gezeigt = gebucht am Tor (loeseHockeySchuss), bully, WERTUNG_HOCKEY und WERTUNG_HOCKEY_SHOOTOUT (Live-Tabellen); feldspielWertHockey"
     },
     {
       "datei": "34-03-feldspiel-live-bewegung-schritt.js",
@@ -269,14 +269,14 @@
       "anker": "  // Basketball bekommt einen echten Platz — z",
       "davor": 0,
       "disziplinen": ["hockey"],
-      "inhalt": "Eisflaeche (eisflaeche)"
+      "inhalt": "Eisflaeche (eisflaeche); zeichneHockeyPuck (aus zeichneFeldspiel)"
     },
     {
       "datei": "35-03-feldspiel-boden.js",
       "anker": "  function bodenFeldspiel(){",
       "davor": 0,
       "disziplinen": ["feldspiel"],
-      "inhalt": "bodenFeldspiel"
+      "inhalt": "bodenFeldspiel (Rumpf; Football-Feld und Basketball-Halle in den Disziplin-Modulen)"
     },
     {
       "datei": "35-05-feldspiel-zeichnen-kamera.js",
@@ -290,7 +290,7 @@
       "anker": "  // EFFEKT-/TON-MODUL BASKETBALL (Benchmark R",
       "davor": 1,
       "disziplinen": ["basketball"],
-      "inhalt": "Basketball: Effekte und Ton (BK_FX, bkFxZeichne), Korbanlage/Netz/Linien (zeichneKorbAnlage, zeichneShotClock), HUD-Verlaufstext"
+      "inhalt": "Basketball: Effekte und Ton (BK_FX, bkFxZeichne), Korbanlage/Netz/Linien (zeichneKorbAnlage, zeichneShotClock), HUD-Verlaufstext; zeichneBasketballBall, basketballBodenZeichnen"
     },
     {
       "datei": "40-01-breaking-folterbank.js",
