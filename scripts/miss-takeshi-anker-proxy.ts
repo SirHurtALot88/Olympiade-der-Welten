@@ -29,7 +29,11 @@ const N = Number(wert("n") ?? 1);
 const JSON_AUS = wert("json");
 const VON = wert("von") ?? "alt";
 const NACH = wert("nach") ?? "lang";
+// 06.12. (docs/design/takeshi-pp-06-12.md): `--von`/`--nach` duerfen auch ein JSON-Objekt fuer den Messhebel `takeshiKurs` sein, z. B.
+// `--von='{"weltF":2.2,"rezept":{...}}'` (Kurs weit mit dem Grundrezept) gegen `--nach=weit` (Kurs weit mit dem Rezept vom 06.12.). Ein
+// JSON-`--von` liest die gespeicherten Werte ohne Suffix (`takeshis-castle`).
 const VON_SCHLUESSEL = VON === "alt" ? "takeshis-castleKursAlt" : VON === "lang" ? "takeshis-castleKursLang" : "takeshis-castle";
+const regelArg = (r: string): unknown => (r.startsWith("{") ? JSON.parse(r) : r);
 const PODS_JE_TAG = 8;
 const D = "takeshis-castle";
 
@@ -61,7 +65,7 @@ const r3 = (x: number) => Math.round(x * 1000) / 1000;
 type Pod = { teams: Array<[number, number]>; werte: number[] };
 
 async function laeufe(seite: NodeSeite, regel: string, k: number): Promise<Pod[]> {
-  await seite.evaluate((r: string) => (window as any).__arena.takeshiKurs(r), regel);
+  await seite.evaluate((r: unknown) => (window as any).__arena.takeshiKurs(r), regelArg(regel));
   const aus: Pod[] = [];
   for (const versatz of [0, 10_000_000]) {
     const roh = await seite.evaluate<Pod[]>(

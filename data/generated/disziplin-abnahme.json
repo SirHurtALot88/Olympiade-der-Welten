@@ -843,35 +843,56 @@
   },
   "takeshis-castle": {
    "chassis": "bahn",
-   "rhoJeSpiel": 0.875,
-   "rhoSpannweite": 0.075,
-   "rhoSaison": 0.916,
+   "rhoJeSpiel": 0.89,
+   "rhoSpannweite": 0.048,
+   "rhoSaison": 0.965,
    "rhoMessung": {
-    "befehl": "OLY_FORM_MODUS=echt node scripts/miss-alle-disziplinen.mjs --node 24 takeshis-castle -- Kurs weit (Stempel takeshiKurs, 30.11.)",
+    "befehl": "OLY_FORM_MODUS=echt node scripts/miss-alle-disziplinen.mjs --node 24 takeshis-castle --je-seite=6 -- Kurs weit, Rezept Kanal-Ausgleich (06.12.)",
     "spiele": 24,
     "kaderVarianten": 5,
     "kaderQuelle": "data/generated/kaderfamilie-live-save.json",
     "statistik": "Median ueber die Kader-Familie"
    },
    "pp": [
-    22.9,
-    22.0
+    8.5,
+    8.3
    ],
    "ppMessung": {
-    "befehl": "OLY_FORM_MODUS=echt node scripts/messe-arena-einfluss.mjs takeshis-castle 96 --node (+ --saat-versatz=10000000) -- Kurs weit",
-    "laeufe": 96,
+    "befehl": "OLY_FORM_MODUS=echt node scripts/messe-arena-einfluss.mjs takeshis-castle 48 --node --saat-versatz=V --rohdaten=... (V = 0/1e7/2e7 und 3e7/4e7/5e7), gepoolt mit scripts/poole-arena-einfluss.mjs",
+    "laeufe": 48,
     "anhebung": 15,
     "mutatoren": "je-lauf",
+    "gepoolt": true,
     "saatStroeme": [
-     0,
-     10000000
+     [
+      0,
+      10000000,
+      20000000
+     ],
+     [
+      30000000,
+      40000000,
+      50000000
+     ]
+    ],
+    "einzelstroeme": [
+     [
+      10.5,
+      9.9,
+      10.7
+     ],
+     [
+      9.4,
+      8.2,
+      11
+     ]
     ]
    },
-   "datum": "2026-11-30",
-   "commit": "35672a0b4",
+   "datum": "2026-12-06",
+   "commit": "512433b89",
    "rhoFrisch": true,
    "ppFrisch": true,
-   "anmerkung": "TAKESHI-KURS WEIT (30.11., docs/design/takeshi-langer-kurs-30-11.md): Kopfwerte auf dem Kurs weit (zwei Abschnitte, Strecke x3,8, 64 Fallen, Nerven 0,44 je Sturz, Burgpunkte x14/64); der Kurs vom 29.11. unter takeshiKurs.kursLangVorher, der alte unter takeshiKurs.kursAltVorher. | TAKESHI-KURS (29.11., docs/design/spieldauer-runde2-29-11.md): Kopfwerte auf dem langen Kurs (Strecke x1,7, 24 Fallen, Nerven 0,75 je Sturz, Burgpunkte x14/24); der alte Kurs unter takeshiKurs.kursAltVorher. | VORHER: FORMKARTEN ECHT (18.11.): seit diesem Stand liest takeshis-castle die gespielte Formkarte statt der Ersatzkarte; Kopfwerte mit OLY_FORM_MODUS=echt gemessen, die Ersatzkarten-Werte stehen unter formkarten.ersatzVorher. Pp bei n=48 zuerst 17,4/26,3 -- der zweite Strom ueber 25; bei n=96 (Ersatz gleicher Lauf 19,2) 18,9/20,8, die 26,3 war Rauschen. | VORHER: NACHGEMESSEN 15.11. (Task #136): rho 0,898 -> 0,838 (Spannweite 0,143, deutlich breiter als vorher), Saison 0,986 -> 0,979 -- Bewegung 0,060, knapp innerhalb der alten Spannweite (0,062) -- die groesste Bewegung unter den bereits bestandenen Bahn-/Buehnen-Disziplinen dieser Runde, bei naechster Nachmessung im Auge behalten, aber (noch) kein belegter Regress. Pp nicht neu gemessen, 18,9/17,7 bleibt gueltig (kein Rezept-Code seit 16.10. angefasst). TASK #150, SAEULE 'SPEED' (16.11., UNTERSUCHT, REZEPT UNVERAENDERT): Speed sitzt nur in ANTRITT und misst 3,8 %/0,0 % gegen Matrix 4 -- ein Strom buchstaeblich null. ZWEI Reparaturversuche verworfen: (a) Speed zusaetzlich in ENDTEMPO -> 0,8 %/0,0 %, ein Strom blieb bei Null; (b) Speed zusaetzlich in WENDIGKEIT (einer von Takeshis fuenf Fallen-lesenden Sub-Skills) -> 2 %/0 %, der zweite Strom blieb WIEDER bei Null und der erste wurde schlechter (Gesamt-Pp 18,9 -> 20,3). Befund: welcher Sub-Skill es traegt, ist nicht die Ursache -- Speed hat schon vorher ein betraechtliches Rezept-Gewicht (28 in ANTRITT) bei winzigem Matrixgewicht (4), dieselbe Zaehler/Nenner-Selbstkuerzung in f=eigW/mean(w) (art.mengeAusEignung), die im alten Staffel-Speed/Spirit-Bug (Task #40) dokumentiert ist. Eine echte Schliessung braeuchte entweder Speed GANZ aus jedem Sub-Skill zu entfernen (dann nur ueber eigW, wie der Health-Fix bei Staffel -- aber ANTRITT/ENDTEMPO brauchen Speed fachlich) oder eine Aenderung an der f-Formel selbst, die alle Bahn-Rezepte beruehrt -- beides ausserhalb des Rahmens dieser Aufgabe. Pp/rho bewusst UNVERAENDERT gelassen (kein Code-Risiko eingegangen fuer einen nicht belegten Gewinn), volle Messreihe im PR-Bericht Task #150.",
+   "anmerkung": "TAKESHI-REZEPT KANAL-AUSGLEICH (06.12., docs/design/takeshi-pp-06-12.md): nur Kurs weit liest TK_REZEPT_WEIT (Speed/Stamina zusaetzlich in WUCHT, Intelligence in ENDTEMPO, Torment ueberwiegend in ROBUST, mehr Wille in TECHNIK); Pp gepoolt 22,9/22,0 (einzeln) -> 8,5/8,3, rho je Spiel k=6 0,875 -> 0,890; Werte davor unter rezeptVorher. | TAKESHI-KURS WEIT (30.11., docs/design/takeshi-langer-kurs-30-11.md): Kopfwerte auf dem Kurs weit (zwei Abschnitte, Strecke x3,8, 64 Fallen, Nerven 0,44 je Sturz, Burgpunkte x14/64); der Kurs vom 29.11. unter takeshiKurs.kursLangVorher, der alte unter takeshiKurs.kursAltVorher. | TAKESHI-KURS (29.11., docs/design/spieldauer-runde2-29-11.md): Kopfwerte auf dem langen Kurs (Strecke x1,7, 24 Fallen, Nerven 0,75 je Sturz, Burgpunkte x14/24); der alte Kurs unter takeshiKurs.kursAltVorher. | VORHER: FORMKARTEN ECHT (18.11.): seit diesem Stand liest takeshis-castle die gespielte Formkarte statt der Ersatzkarte; Kopfwerte mit OLY_FORM_MODUS=echt gemessen, die Ersatzkarten-Werte stehen unter formkarten.ersatzVorher. Pp bei n=48 zuerst 17,4/26,3 -- der zweite Strom ueber 25; bei n=96 (Ersatz gleicher Lauf 19,2) 18,9/20,8, die 26,3 war Rauschen. | VORHER: NACHGEMESSEN 15.11. (Task #136): rho 0,898 -> 0,838 (Spannweite 0,143, deutlich breiter als vorher), Saison 0,986 -> 0,979 -- Bewegung 0,060, knapp innerhalb der alten Spannweite (0,062) -- die groesste Bewegung unter den bereits bestandenen Bahn-/Buehnen-Disziplinen dieser Runde, bei naechster Nachmessung im Auge behalten, aber (noch) kein belegter Regress. Pp nicht neu gemessen, 18,9/17,7 bleibt gueltig (kein Rezept-Code seit 16.10. angefasst). TASK #150, SAEULE 'SPEED' (16.11., UNTERSUCHT, REZEPT UNVERAENDERT): Speed sitzt nur in ANTRITT und misst 3,8 %/0,0 % gegen Matrix 4 -- ein Strom buchstaeblich null. ZWEI Reparaturversuche verworfen: (a) Speed zusaetzlich in ENDTEMPO -> 0,8 %/0,0 %, ein Strom blieb bei Null; (b) Speed zusaetzlich in WENDIGKEIT (einer von Takeshis fuenf Fallen-lesenden Sub-Skills) -> 2 %/0 %, der zweite Strom blieb WIEDER bei Null und der erste wurde schlechter (Gesamt-Pp 18,9 -> 20,3). Befund: welcher Sub-Skill es traegt, ist nicht die Ursache -- Speed hat schon vorher ein betraechtliches Rezept-Gewicht (28 in ANTRITT) bei winzigem Matrixgewicht (4), dieselbe Zaehler/Nenner-Selbstkuerzung in f=eigW/mean(w) (art.mengeAusEignung), die im alten Staffel-Speed/Spirit-Bug (Task #40) dokumentiert ist. Eine echte Schliessung braeuchte entweder Speed GANZ aus jedem Sub-Skill zu entfernen (dann nur ueber eigW, wie der Health-Fix bei Staffel -- aber ANTRITT/ENDTEMPO brauchen Speed fachlich) oder eine Aenderung an der f-Formel selbst, die alle Bahn-Rezepte beruehrt -- beides ausserhalb des Rahmens dieser Aufgabe. Pp/rho bewusst UNVERAENDERT gelassen (kein Code-Risiko eingegangen fuer einen nicht belegten Gewinn), volle Messreihe im PR-Bericht Task #150.",
    "formkarten": {
     "modus": "echt",
     "quelle": "docs/design/formkarten-alle-disziplinen-18-11.md",
@@ -948,7 +969,7 @@
      "rhoSpannweite": 0.092,
      "rhoSaison": 0.944,
      "pp": [
-      21.0,
+      21,
       24.1
      ],
      "datum": "2026-11-29",
@@ -973,7 +994,7 @@
      },
      "ausgeschieden": {
       "2": [
-       21.0,
+       21,
        21.8
       ],
       "4": [
@@ -982,7 +1003,7 @@
       ],
       "6": [
        37.6,
-       39.0
+       39
       ]
      },
      "dauerSek": {
@@ -992,6 +1013,89 @@
       "5": 226,
       "6": 228
      }
+    }
+   },
+   "rezeptVorher": {
+    "rhoJeSpiel": 0.875,
+    "rhoSpannweite": 0.075,
+    "rhoSaison": 0.916,
+    "pp": [
+     22.9,
+     22
+    ],
+    "ppMessung": "messe-arena-einfluss n=96, Stroeme 0 / 10000000 (einzeln, nicht gepoolt)",
+    "datum": "2026-11-30",
+    "commit": "35672a0b4"
+   },
+   "rezeptKanalAusgleich": {
+    "quelle": "docs/design/takeshi-pp-06-12.md",
+    "rhoJeFeldgroesse": {
+     "neu": {
+      "2": 0.917,
+      "3": 0.922,
+      "4": 0.88,
+      "5": 0.892,
+      "6": 0.89
+     },
+     "vorher": {
+      "2": 0.933,
+      "3": 0.933,
+      "4": 0.886,
+      "5": 0.908,
+      "6": 0.875
+     }
+    },
+    "pod": {
+     "befehl": "OLY_FORM_MODUS=echt node scripts/miss-bahn-pod-abnahme.mjs takeshis-castle 2 --node --je-seite=k",
+     "rhoJeRennen": {
+      "2": [
+       0.963,
+       0.961
+      ],
+      "4": [
+       0.94,
+       0.934
+      ],
+      "6": [
+       0.934,
+       0.932
+      ]
+     },
+     "ausgeschieden": {
+      "2": [
+       21.1,
+       21.3
+      ],
+      "4": [
+       27,
+       28.5
+      ],
+      "6": [
+       36.6,
+       38.5
+      ]
+     }
+    },
+    "dauerSek": {
+     "befehl": "node scripts/miss-spieldauer-gebucht.mjs takeshi-pod --k=2,3,4,5,6 --saaten=1,7,42 --uhr-n=0",
+     "neu": {
+      "2": 228,
+      "3": 222,
+      "4": 224,
+      "5": 222,
+      "6": 232
+     },
+     "vorher": {
+      "2": 222,
+      "3": 210,
+      "4": 224,
+      "5": 226,
+      "6": 228
+     }
+    },
+    "basisStrom0": {
+     "pp": 24.4,
+     "hinweis": "Basis, Strom 0, n=48 (Diagnose fuer das Kanalmodell)"
     }
    }
   },
@@ -1150,9 +1254,9 @@
   "spurt-mischung": {
    "chassis": "bahn",
    "format": "Spurt wie das Spiel ihn spielt: Format je Saat per Hash (klassisch/Hatz/HYROX, je ein Drittel), s. spurtFormatWaehlen() in battle-mode.engine.js (PR #1502). ERGAENZT die Zeile 'spurt' (die kader-los nur das klassische Format misst), ueberschreibt sie nicht.",
-   "rhoJeSpiel": 0.881,
-   "rhoSpannweite": 0.052,
-   "rhoSaison": 0.951,
+   "rhoJeSpiel": 0.889,
+   "rhoSpannweite": 0.044,
+   "rhoSaison": 0.97,
    "rhoMessung": {
     "befehl": "OLY_FORM_MODUS=echt node scripts/miss-spurt-mischung.mjs 24 --je-format",
     "spiele": 24,
@@ -1161,20 +1265,24 @@
     "statistik": "Median ueber die Kader-Familie",
     "einzelformate": {
      "klassisch": 0.894,
-     "hatz": 0.868,
-     "hyrox": 0.895
+     "hatz": 0.865,
+     "hyrox": 0.881
     }
    },
    "pp": [
-    17.7,
-    22
+    8.3,
+    6.4
    ],
    "ppMessung": {
-    "befehl": "OLY_FORM_MODUS=echt node scripts/miss-spurt-mischung.mjs 24 --pp=48",
+    "befehl": "env -u NODE_OPTIONS node scripts/messe-spurt-mischung-pool.mjs 48",
     "laeufe": 48,
     "saatStroeme": [
      0,
-     10000000
+     10000000,
+     20000000,
+     30000000,
+     40000000,
+     50000000
     ],
     "hinweis": "Opus-Review #1502 mass 18,7/19,1 (hoehere Laufzahl); n=48 schwankt um einige Pp. Dauer gut 3 Minuten -- manuelle Sonde, nicht in der CI.",
     "einzelformatPpErsatzkarte": {
@@ -1193,13 +1301,83 @@
       40000000
      ],
      "hatzBefehl": "node scripts/messe-spurt-hatz-einfluss.mjs 192 <versatz>"
+    },
+    "gepoolt": {
+     "pools": [
+      [
+       0,
+       10000000,
+       20000000
+      ],
+      [
+       30000000,
+       40000000,
+       50000000
+      ]
+     ],
+     "pp": [
+      8.3,
+      6.4
+     ],
+     "einzel": [
+      [
+       9.4,
+       8.3,
+       7.4
+      ],
+      [
+       6.2,
+       7.4,
+       5.8
+      ]
+     ],
+     "mainVorher": [
+      19.7,
+      17.2
+     ]
+    },
+    "einzelformatPpNeu": {
+     "hatz": [
+      7.9,
+      8.5,
+      9.3
+     ],
+     "hyrox": [
+      7.1,
+      7.3,
+      9.0
+     ],
+     "saatStroeme": [
+      0,
+      10000000,
+      30000000
+     ],
+     "laeufe": 96,
+     "befehl": "node scripts/sonde-spurt-format-pp.mjs <hatz|hyrox> 96 <versatz>"
     }
    },
-   "datum": "2026-11-30",
+   "datum": "2026-12-06",
    "commit": "fa2a52d9",
    "rhoFrisch": true,
    "ppFrisch": true,
-   "anmerkung": "SPIELZEIT-REGEL 30.11. (Hatz mit einer Zwischenwelle und korrigierter Rangvergabe, docs/design/lange-disziplinen-kuerzen-30-11.md): rho Mischung 0,870 -> 0,881, Hatz 0,823 -> 0,868, klassisch 0,894 und HYROX 0,895 unveraendert; Hatz-Pp 24,5/22,1 (miss-hatz-spielzeit.mjs); Messung ueber den Node-Motor: node scripts/miss-hatz-spielzeit.mjs 24 --mischung. KONTAKT SCHARF 17.11. (klassischer Spurt, BAHN_ART.spurt.kontakt={stufe:3}): rho Mischung n=24 0,873 -> 0,870 (Spannweite 0,042), klassisch 0,876 -> 0,894 (n=24, Schranken-Lauf), Hatz 0,823 / HYROX 0,895 unveraendert (bit-gleich); Pp Mischung 16,5/21,5 -> 17,7/22,0 (n=48, beide unter 25, Strom 10 000 000 nahe an der Schranke -- beobachten). Bei n=96: Mischung 0,876 -> 0,880. Vorher: NEU 16.11. (Auftrag: Hatz/HYROX in der CI schuetzen, docs/design/spurt-ci-schutz-16-11.md). Die Mischung besteht beide Kriterien mit Abstand (rho 0,873 > 0,85, Pp 16,5/21,5). Das Einzelformat Hatz liegt bei Pp 22,5-26,1 ueber fuenf Saatstroeme (Mittel 24,7, drei von fuenf Stroemen ueber 25) und rho 0,823 (echt) bzw. 0,837 (Ersatzkarte): im Spiel zaehlt die Mischung, ein Drittel der Rennen sind Hatz -- die Entscheidung ueber das Einzelformat steht bei Chris. rho der Mischung und der drei Formate schuetzt die Nacht-CI (zusatzmessungen in rangtreue-basislinie.json)."
+   "anmerkung": "SPIELZEIT-REGEL 30.11. (Hatz mit einer Zwischenwelle und korrigierter Rangvergabe, docs/design/lange-disziplinen-kuerzen-30-11.md): rho Mischung 0,870 -> 0,881, Hatz 0,823 -> 0,868, klassisch 0,894 und HYROX 0,895 unveraendert; Hatz-Pp 24,5/22,1 (miss-hatz-spielzeit.mjs); Messung ueber den Node-Motor: node scripts/miss-hatz-spielzeit.mjs 24 --mischung. KONTAKT SCHARF 17.11. (klassischer Spurt, BAHN_ART.spurt.kontakt={stufe:3}): rho Mischung n=24 0,873 -> 0,870 (Spannweite 0,042), klassisch 0,876 -> 0,894 (n=24, Schranken-Lauf), Hatz 0,823 / HYROX 0,895 unveraendert (bit-gleich); Pp Mischung 16,5/21,5 -> 17,7/22,0 (n=48, beide unter 25, Strom 10 000 000 nahe an der Schranke -- beobachten). Bei n=96: Mischung 0,876 -> 0,880. Vorher: NEU 16.11. (Auftrag: Hatz/HYROX in der CI schuetzen, docs/design/spurt-ci-schutz-16-11.md). Die Mischung besteht beide Kriterien mit Abstand (rho 0,873 > 0,85, Pp 16,5/21,5). Das Einzelformat Hatz liegt bei Pp 22,5-26,1 ueber fuenf Saatstroeme (Mittel 24,7, drei von fuenf Stroemen ueber 25) und rho 0,823 (echt) bzw. 0,837 (Ersatzkarte): im Spiel zaehlt die Mischung, ein Drittel der Rennen sind Hatz -- die Entscheidung ueber das Einzelformat steht bei Chris. rho der Mischung und der drei Formate schuetzt die Nacht-CI (zusatzmessungen in rangtreue-basislinie.json).",
+   "vorSpurtMischungPp0612": {
+    "rhoJeSpiel": 0.881,
+    "rhoSpannweite": 0.052,
+    "rhoSaison": 0.951,
+    "pp": [
+     17.7,
+     22
+    ],
+    "datum": "2026-11-30",
+    "commit": "fa2a52d9",
+    "rhoEinzelformate": {
+     "klassisch": 0.894,
+     "hatz": 0.868,
+     "hyrox": 0.895
+    }
+   },
+   "anmerkung06_12": "Hatz: Hauptwert der Zwischenwelle 55 % Endtempo (hatzW.endtempo, Regel kurz), HYROX: Strecke 65 % Endtempo, Kraftstationen 55 % Stehen, neue Stationsgewichte. Pp gepoolt 17,7/22,0 -> 8,3/6,4, rho je Spiel 0,881 -> 0,889. docs/design/spurt-mischung-pp-06-12.md"
   },
   "climbing": {
    "chassis": "bahn",
