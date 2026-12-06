@@ -4,9 +4,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-// @ts-expect-error reine .mjs-Module ohne Typen
 import { messSchluessel, messeMitCache, cacheLesen, REZEPT_DATEIEN } from "../scripts/lib/messcache.mjs";
-// @ts-expect-error reine .mjs-Module ohne Typen
 import { ladeManifest, moduleFuerDisziplin } from "../scripts/lib/engine-module.mjs";
 
 const ECHT = path.resolve(__dirname, "..");
@@ -63,15 +61,15 @@ describe("Messcache-Schluessel", () => {
   it("bleibt gleich, wenn nur ein Modul einer fremden Disziplin sich aendert", () => {
     const l = moduleFuerDisziplin(manifest, "tennis");
     const gelesen = new Set([...l.eigen, ...l.chassis, ...l.kern].map((m: { datei: string }) => m.datei));
-    const fremd = manifest.module.find((m: { datei: string; disziplinen?: string[] }) =>
+    const fremd: { datei: string; disziplinen?: string[] } | undefined = manifest.module.find((m: { datei: string; disziplinen?: string[] }) =>
       !gelesen.has(m.datei) && m.disziplinen?.length && !m.disziplinen.includes("kern"));
-    expect(fremd, "es muss ein Modul geben, das Tennis nicht liest").toBeTruthy();
+    if (!fremd) throw new Error("es muss ein Modul geben, das Tennis nicht liest");
     const vorher = schluessel("tennis");
     aendereModul(fremd.datei);
     expect(schluessel("tennis")).toBe(vorher);
     // ... die Disziplin, der das Modul gehoert (oder ihr Chassis), sieht die Aenderung aber
-    const eigner = fremd.disziplinen[0];
-    const ids = Object.values(manifest.chassis).flat() as string[];
+    const eigner = fremd.disziplinen?.[0] ?? "";
+    const ids = (Object.values(manifest.chassis) as string[][]).flat();
     if (ids.includes(eigner)) expect(schluessel(eigner)).not.toBe(schluessel(eigner, { n: 8 }, { wurzel: ECHT }));
   }, 60_000);
 

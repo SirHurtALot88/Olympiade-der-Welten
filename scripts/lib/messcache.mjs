@@ -69,7 +69,8 @@ function dateiHash(/** @type {string} */ pfad) {
 
 /** Stabile JSON-Form (Schluessel sortiert), damit die Parameter-Reihenfolge den Hash nicht bewegt. */
 export function stabilJson(/** @type {unknown} */ wert) {
-  const sortiere = (/** @type {any} */ w) => {
+  /** @type {(w: any) => any} */
+  const sortiere = (w) => {
     if (Array.isArray(w)) return w.map(sortiere);
     if (w && typeof w === "object") {
       return Object.fromEntries(Object.keys(w).sort().map((k) => [k, sortiere(w[k])]));
@@ -175,7 +176,7 @@ const schreibeJson = (/** @type {unknown} */ w) => JSON.stringify(w, (_k, v) => 
   if (typeof v === "number" && !Number.isFinite(v)) return { [SONDER]: String(v) };
   return v;
 }, 1);
-const leseJson = (/** @type {string} */ t) => JSON.parse(t, (_k, v) => {
+const leseJson = (/** @type {string} */ t) => JSON.parse(t, (/** @type {string} */ _k, /** @type {any} */ v) => {
   if (v && typeof v === "object" && SONDER in v) return Number(v[SONDER]);
   return v;
 });
