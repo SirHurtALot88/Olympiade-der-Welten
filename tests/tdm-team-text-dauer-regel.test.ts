@@ -33,7 +33,7 @@ describe("TDM-Team-Text folgt der Dauer-Regel des Spieltags", () => {
 
   it("neu2: Serien-Text, wie bisher", () => {
     expect(dauerWirksam(save("neu2"), "tdm", "matchday-1")).toBe(true);
-    expect(teamText("neu2")).toContain("gewonnene Gefechte (Serie aus drei bis fünf Gefechten");
+    expect(teamText("neu2")).toContain("gewonnene Gefechte (Serie aus mindestens drei Gefechten");
   });
 
   it("ohne Angabe bleibt der Text der Tabelle; andere Disziplinen unberuehrt", () => {

@@ -3,7 +3,6 @@
  * welche bald leer werden und welche ausgelaufen sind (nicht mehr nachbestellen). Dazu die Übersicht der Top-Renner mit Lagerstatus.
  * Reine Rechnung ohne Datenbank; Laden in `load.ts`. Alle Grenzen stehen in `RADAR_REGELN`; der Regeltext der Seite wird daraus erzeugt.
  */
-import { RENNER_MIN_STUECK } from "../report/morning";
 import { cleanTitle } from "../dashboard/board";
 
 const TAG = 86_400_000;
@@ -11,8 +10,8 @@ const TAG = 86_400_000;
 const MONAT_TAGE = 30.4375;
 
 export const RADAR_REGELN = {
-  /** Renner: mindestens so viele Stück in 365 Tagen (wie im Morgenbericht) … */
-  rennerMinStueck: RENNER_MIN_STUECK,
+  /** Renner: mindestens so viele Stück in 365 Tagen (Chris, 06.12.2026: 6 statt 4) … */
+  rennerMinStueck: 6,
   /** … verteilt auf mindestens so viele verschiedene Kalendermonate (ein Großeinkauf zählt nicht). */
   rennerMinMonate: 3,
   /** Fenster für Stückzahl und Tempo. */
@@ -31,6 +30,8 @@ export const RADAR_REGELN = {
   ausgelaufenTage: 120,
   /** … an mindestens so vielen dieser Tage Bestand da war. */
   ausgelaufenMinBestandTage: 60,
+  /** Jetzt nachbestellen / bald leer nur, wenn mindestens so viel Gewinn je Woche entgeht (Chris, 06.12.2026); darunter Gelegenheit. Gilt nur bei bekanntem Gewinn. */
+  minEntgehtWoche: 0.5,
   /** Gelegenheit: nicht Renner, mit mindestens einem Verkauf im Jahr, leer oder knapp. */
   gelegenheitMinStueck: 1,
   /** Länge der Renner-Liste (Top nach Gewinn im letzten Jahr). */
@@ -316,8 +317,14 @@ export function baueRadar(artikel: RadarArtikel[], now: Date): Radar {
         andereVersionen: andere,
         cardmarketUrl: a.cardmarketUrl,
       };
+      const knapp = leer || (reichweiteTage !== null && reichweiteTage < baldTage);
+      // Zu wenig Gewinn je Woche (bei bekanntem Gewinn): kein Pflicht-Nachkauf, sondern Gelegenheit.
+      if (a.unitProfit !== null && entgehtWoche < R.minEntgehtWoche) {
+        if (knapp) gelegenheit.push({ id: a.id, name, setCode: a.setCode, pack, verlauf, stueck365: Math.round(stueck365), stock: a.stock, unitProfit: a.unitProfit, cardmarketUrl: a.cardmarketUrl });
+        continue;
+      }
       if (leer) jetzt.push(zeile);
-      else if (reichweiteTage !== null && reichweiteTage < baldTage) bald.push(zeile);
+      else if (knapp) bald.push(zeile);
       continue;
     }
 
@@ -389,11 +396,12 @@ export function radarRegelTexte(): { titel: string; text: string }[] {
   const R = RADAR_REGELN;
   return [
     { titel: "Renner", text: `mindestens ${R.rennerMinStueck} Verkäufe im Jahr, verteilt auf mindestens ${R.rennerMinMonate} Monate. Ein einzelner Großeinkauf zählt also nicht.` },
+    { titel: "Mindestgewinn", text: `Jetzt nachbestellen und Bald leer nur, wenn dir mindestens ${R.minEntgehtWoche.toFixed(2).replace(".", ",")} € Gewinn je Woche entgehen; darunter steht der Renner bei den Gelegenheitsverkäufen.` },
     { titel: "Ausverkauft", text: "Gemessen wird das Tempo der Zeit, in der die Karte da war. Leere Tage machen einen Renner nicht zum Ladenhüter." },
     { titel: "Bald leer", text: `Bestand reicht beim jetzigen Tempo keine ${R.baldLeerWochen} Wochen mehr (Lieferzeit plus Puffer).` },
     { titel: "Ausgelaufen", text: `früher mindestens ${R.ausgelaufenFruehMinStueck} Verkäufe, seit ${R.ausgelaufenTage} Tagen keiner, obwohl an mindestens ${R.ausgelaufenMinBestandTage} dieser Tage Bestand da war.` },
     { titel: "Andere Version vorrätig", text: "(gleicher Kartenname, anderes Set oder andere Seltenheit) senkt die Dringlichkeit: der Gewinn, der entgeht, zählt für die Reihenfolge nur zur Hälfte." },
-    { titel: "Gelegenheit", text: `nicht Renner, aber im Jahr verkauft und gerade leer oder knapp: eingeklappt, kein Nachkauf nötig.` },
+    { titel: "Gelegenheit", text: `nicht Renner (oder unter dem Mindestgewinn), aber im Jahr verkauft und gerade leer oder knapp: eingeklappt, kein Nachkauf nötig.` },
     { titel: "Nie vorgeschlagen", text: "Karten ohne Gewinn beim heutigen Preis, ausgeblendete und inaktive Karten, „gerade nachbestellte“ und zurückgestellte (nur in der Renner-Liste), abgehakte ohne neuen Verkauf." },
   ];
 }

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LEC Widget Mockup</title>
+<style>
+:root{--bg:#e9e6ef;--ink:#211c2b;--muted:#665f79;--w:#1d1726;--wi:#ece7f3;--wm:#a79eb7;--good:#3fc488;--warn:#e0a84a;--crit:#ef6b6b;--gold:#d9a640;--r:22px;
+--sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#0e0c12;--ink:#ece7f3;--muted:#a79eb7}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans)}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--muted);margin:0 0 22px}
+.beispiel{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.home{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start;background:linear-gradient(160deg,#3b2f5c,#1c2a44);border-radius:28px;padding:28px}
+.lbl{color:#cfc6e4;font-size:12px;margin:8px 0 0;text-align:center}
+.wg{background:var(--w);color:var(--wi);border-radius:var(--r);padding:14px 16px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.s{width:170px;height:170px;display:flex;flex-direction:column;justify-content:space-between}
+.m{width:360px;height:170px;display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}
+.l{width:360px;height:360px;display:flex;flex-direction:column;gap:10px}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--wm)}
+.logo{background:var(--gold);color:#241a05;font-weight:800;border-radius:6px;padding:0 5px;font-size:11px}
+.big{font:700 30px var(--mono);line-height:1}
+.k{font-size:11px;color:var(--wm)}.v{font:600 17px var(--mono)}
+.bar{height:6px;border-radius:3px;background:#342a44;overflow:hidden}.bar i{display:block;height:100%;background:var(--good)}
+.up{color:var(--good)}.warn{color:var(--warn)}.crit{color:var(--crit)}
+.row{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #2f2540;padding:5px 0}
+.row:last-child{border:0}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.erkl{background:#fff;color:#211c2b;border-radius:14px;padding:16px 18px;margin-top:22px}
+@media (prefers-color-scheme:dark){.erkl{background:#1d1726;color:#ece7f3}}
+.erkl h2{font-size:16px;margin:0 0 8px}.erkl li{margin:4px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>LEC als Widget auf dem Handy</h1>
+<p class="sub">Mockup 06.12.2026. <span class="beispiel">Alle Zahlen sind Beispiele.</span> Drei Größen; du wählst auf dem Startbildschirm, welche du willst.</p>
+
+<div class="home">
+  <div>
+    <div class="wg s">
+      <div class="top"><span class="logo">LE</span><span>08:14</span></div>
+      <div><div class="k">Dezember bis heute</div><div class="big">412 €</div><div class="k"><span class="up">+16 %</span> zum Plan</div></div>
+      <div><div class="bar"><i style="width:21%"></i></div><div class="k" style="margin-top:4px">21 % vom Monatsziel</div></div>
+    </div>
+    <p class="lbl">Klein (2×2)</p>
+  </div>
+
+  <div>
+    <div class="wg m">
+      <div><div class="k">Heute verkauft</div><div class="v">7 Stück · 58 €</div></div>
+      <div><div class="k">Zu verschicken</div><div class="v warn">4 Bestellungen</div></div>
+      <div><div class="k">Dezember bis heute</div><div class="v">412 € <span class="up" style="font-size:12px">+16 %</span></div></div>
+      <div><div class="k">Renner leer</div><div class="v crit">3 · 9 €/Wo.</div></div>
+    </div>
+    <p class="lbl">Mittel (4×2)</p>
+  </div>
+
+  <div>
+    <div class="wg l">
+      <div class="top"><span><span class="logo">LE</span> Lord Enterich</span><span>Stand 08:14</span></div>
+      <div><div class="k">Dezember bis heute (Plan 355 €)</div><div class="big">412 € <span class="up" style="font-size:14px">+16 %</span></div></div>
+      <div class="bar"><i style="width:21%"></i></div>
+      <div>
+        <div class="row"><span><span class="dot" style="background:var(--warn)"></span>Zu verschicken</span><b>4</b></div>
+        <div class="row"><span><span class="dot" style="background:var(--good)"></span>Heute verkauft</span><b>7 St. · 58 €</b></div>
+        <div class="row"><span><span class="dot" style="background:var(--crit)"></span>Renner leer</span><b>3 · 9 €/Woche</b></div>
+        <div class="row"><span><span class="dot" style="background:var(--warn)"></span>Renner bald leer</span><b>4</b></div>
+        <div class="row"><span><span class="dot" style="background:var(--wm)"></span>Steuer-Rücklage frei</span><b>1.240 €</b></div>
+        <div class="row"><span><span class="dot" style="background:var(--wm)"></span>Nächste Zahlung FA</span><b>10.01. · 186 €</b></div>
+      </div>
+    </div>
+    <p class="lbl">Groß (4×4)</p>
+  </div>
+</div>
+
+<div class="erkl">
+  <h2>So käme es aufs Handy (kostenlos)</h2>
+  <ul>
+    <li><b>LEC liefert die Zahlen</b> über eine neue, nur lesende Adresse mit eigenem Widget-Schlüssel (nicht dein Passwort; in den Einstellungen erzeugen und jederzeit ungültig machen). Keine Käuferdaten, nur Summen.</li>
+    <li><b>Auf dem Handy zeigt sie eine Widget-App an</b>, die eine Web-Adresse abfragen kann. Eine Web-App wie LEC kann auf Android selbst kein Startbildschirm-Widget anlegen; das geht nur über eine App.</li>
+    <li>Tippen aufs Widget öffnet LEC an der passenden Stelle (Bestellungen, Einkauf, Steuer).</li>
+    <li>Aktualisierung etwa alle 30 Minuten; die Zahlen rechnet LEC mit denselben Funktionen wie die Seiten, nichts doppelt.</li>
+  </ul>
+</div>
+</div>
+</body>
+</html>
