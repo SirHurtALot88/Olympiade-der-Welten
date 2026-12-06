@@ -78,7 +78,9 @@ describe("Arena-Kulissen fuer die Battle Arena", () => {
     expect(motor).toContain("l:W*0.045, r:W*0.955, o:44, u:H-44,");
     expect(skript).toContain('HK_K = {"l": LW * 0.045, "r": LW * 0.955, "o": 44, "u": LH - 44, "ecke": 64}');
     // Spurt: Bahnband H*0.14..H*0.94; Staffel: Oval aus bahnPfad()
-    expect(motor).toContain("const oben=H*0.14, unten=H*0.94;");
+    // BAHN-SEITENRAND (06.12.): die Oberkante liest bahnOben(); ohne Spielerkarten bleibt sie H*0.14 wie die Kulisse.
+    expect(motor).toContain("const oben=bahnOben(), unten=H*0.94;");
+    expect(motor).toMatch(/function bahnOben\(\)[\s\S]{0,400}H\*0\.14/);
     expect(skript).toContain("SP_OBEN, SP_UNTEN = round(LH * 0.14), round(LH * 0.94)");
     expect(motor).toContain("const OVAL_CX=W/2, OVAL_CY=H*0.615;");
     expect(motor).toContain("const OVAL_HL=263;");
@@ -117,7 +119,7 @@ describe("Arena-Kulissen fuer die Battle Arena", () => {
     const start = motor.indexOf("function bodenZeitfahren(){");
     const koerper = motor.slice(start, motor.indexOf("const ZW_UEBERHANG_MAX", start));
     expect(koerper).toContain("bodenSpurtGerade();");
-    expect(koerper).toContain("const oben=H*0.14, unten=H*0.94;");
+    expect(koerper).toContain("const oben=bahnOben(), unten=H*0.94;");
     expect(koerper).toContain("const zonen=BA().gelaende;");
     const skript = readFileSync(path.join(wurzel, "scripts/baue-kulisse-zeitfahren.py"), "utf8");
     expect(skript).toContain("ZF_OBEN, ZF_UNTEN = round(LH * 0.14), round(LH * 0.94)");
