@@ -19,9 +19,12 @@ export interface PushResult {
 
 type Sender = (sub: { endpoint: string; keys: { p256dh: string; auth: string } }, payload: string) => Promise<unknown>;
 
-/** Schickt eine Meldung an alle angemeldeten Handys. Abgelaufene Anmeldungen (404/410) werden entfernt. */
-export async function sendPushToAll(prisma: PrismaClient, message: PushMessage, send?: Sender): Promise<PushResult> {
-  const subs = await prisma.pushSubscription.findMany();
+/** Kanal einer Anmeldung: "lec" fuer LEC-Meldungen, "ranking" fuer das Game Ranking (eigene Anmeldung in dessen App). */
+export type PushKanal = "lec" | "ranking";
+
+/** Schickt eine Meldung an alle angemeldeten Handys des Kanals (Standard: LEC). Abgelaufene Anmeldungen (404/410) werden entfernt. */
+export async function sendPushToAll(prisma: PrismaClient, message: PushMessage, send?: Sender, kanal: PushKanal = "lec"): Promise<PushResult> {
+  const subs = await prisma.pushSubscription.findMany({ where: { kanal } });
   if (subs.length === 0) return { sent: 0, removed: 0, failed: 0 };
   let sender = send;
   if (!sender) {

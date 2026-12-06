@@ -73,16 +73,24 @@
       "hash": "28fd8f6b616d",
       "eintraege": 7
     },
+    "TDM-SERIE-MAX5": {
+      "hash": "995079d63b40",
+      "eintraege": 7
+    },
     "TDM-GEFECHT-ALT": {
       "hash": "b24619940356",
       "eintraege": 7
     },
     "MINI-DM-FFA": {
-      "hash": "a05faa31770d",
+      "hash": "56b4ba614d29",
       "eintraege": 6
     },
     "MINI-DM-FFA-ALT": {
       "hash": "52822fb92c43",
+      "eintraege": 6
+    },
+    "MINI-DM-FFA-EINZEL": {
+      "hash": "ebf0ddb110b0",
       "eintraege": 6
     },
     "ZEITFAHREN-STRECKE-ALT": {
@@ -340,6 +348,13 @@
     "spiele tdm/einzel 7": "0ecbcf0074a9",
     "spiele tdm/einzel 42": "94efe37968a0",
     "disziplinProbe tdm/einzel": "dd0f54c8178c",
+    "spieleTdmGefecht/max5 1": "c1e109573b83",
+    "spieleTdmGefecht/max5 7": "6a0e3fc35d70",
+    "spieleTdmGefecht/max5 42": "5a9959fcc363",
+    "spiele tdm/max5 1": "54a916607d0f",
+    "spiele tdm/max5 7": "3cc1fc013479",
+    "spiele tdm/max5 42": "ae43dacf0a68",
+    "disziplinProbe tdm/max5": "5da62dcbd960",
     "spieleTdmGefecht/alt 1": "036b01e5a577",
     "spieleTdmGefecht/alt 7": "572dd51c8621",
     "spieleTdmGefecht/alt 42": "4a0b24df9c4f",
@@ -347,18 +362,24 @@
     "spiele tdm/alt 7": "6f0bddce214c",
     "spiele tdm/alt 42": "49ed93ca4179",
     "disziplinProbe tdm/alt": "1246838edd79",
-    "miniDmFfaEvent k4 1": "74652026c7c4",
-    "miniDmFfaEvent k4 7": "1238badb2f45",
-    "miniDmFfaEvent k4 42": "daa49835c467",
-    "miniDmFfaEvent k6 1": "39f662e4371d",
-    "miniDmFfaEvent k6 7": "19e7d5eb0701",
-    "miniDmFfaEvent k6 42": "b055225fe14e",
+    "miniDmFfaEvent k4 1": "e4f43696f92e",
+    "miniDmFfaEvent k4 7": "e2ee84c57e28",
+    "miniDmFfaEvent k4 42": "0ea5eeadf6c8",
+    "miniDmFfaEvent k6 1": "30d1c2161a7c",
+    "miniDmFfaEvent k6 7": "618907547190",
+    "miniDmFfaEvent k6 42": "52db1ff4b5dd",
     "miniDmFfaEvent/alt k4 1": "52f159b823f8",
     "miniDmFfaEvent/alt k4 7": "df0998fe0fcd",
     "miniDmFfaEvent/alt k4 42": "bce1a34cde3b",
     "miniDmFfaEvent/alt k6 1": "1b5e034835eb",
     "miniDmFfaEvent/alt k6 7": "8ba755bca6dc",
     "miniDmFfaEvent/alt k6 42": "f43535c48edc",
+    "miniDmFfaEvent/einzel k4 1": "74652026c7c4",
+    "miniDmFfaEvent/einzel k4 7": "1238badb2f45",
+    "miniDmFfaEvent/einzel k4 42": "daa49835c467",
+    "miniDmFfaEvent/einzel k6 1": "39f662e4371d",
+    "miniDmFfaEvent/einzel k6 7": "19e7d5eb0701",
+    "miniDmFfaEvent/einzel k6 42": "b055225fe14e",
     "spiele time-trial/strecke-alt 1": "3e4f295714f9",
     "spiele time-trial/strecke-alt 7": "8f88661bc7dd",
     "spiele time-trial/strecke-alt 42": "766f2579f2f4",

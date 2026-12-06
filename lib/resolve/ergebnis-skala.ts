@@ -77,7 +77,7 @@ export type ErgebnisSkalaFormat = "duell" | "pod";
  * Standardformat. Gezeigt = gebucht: ein im alten Format gebuchter Spieltag rechnet mit den alten Knoten weiter.
  * `podD5` (28.11.): Battlefield-Pod im Format "domination5" (Stand 22.11.); `pod` ist seitdem "domination5frei".
  */
-type AnkerSchluessel = ErgebnisSkalaFormat | "podOrte3" | "podD5" | "duellTorwartAlt" | "duellRollenAlt" | "duellShootout" | "duellShootoutSolo" | "duellGoalline" | "duellGoallineSolo" | "duellDreier" | "duellDreierSolo" | "duellSchicht" | "duellSchichtSolo" | "duellPusteAlt" | "duellDefenseAlt" | "duellGauntletAlt" | "duellEinMassAlt" | "duellModusAnders" | "duellKampfAlt" | "podKampfAlt" | "duellStreckeAlt" | "podKursAlt" | "podKursLang" | "duellRouteKurz" | "duellInhaltAlt" | "duellModusAndersInhaltAlt" | "duellSpielzeitAlt" | "duellSerie";
+type AnkerSchluessel = ErgebnisSkalaFormat | "podOrte3" | "podD5" | "duellTorwartAlt" | "duellRollenAlt" | "duellShootout" | "duellShootoutSolo" | "duellGoalline" | "duellGoallineSolo" | "duellDreier" | "duellDreierSolo" | "duellSchicht" | "duellSchichtSolo" | "duellPusteAlt" | "duellDefenseAlt" | "duellGauntletAlt" | "duellEinMassAlt" | "duellModusAnders" | "duellKampfAlt" | "podKampfAlt" | "duellStreckeAlt" | "podKursAlt" | "podKursLang" | "duellRouteKurz" | "duellInhaltAlt" | "duellModusAndersInhaltAlt" | "duellSpielzeitAlt" | "duellSerie" | "podSerie";
 /** Das Battlefield-Format eines Spieltags, soweit es die Pod-Anker betrifft. Andere Disziplinen kennen nur eine Variante. */
 export type PodAnkerVariante = "standard" | "orte3" | "d5" | "torwartAlt" | "rollenAlt" | "shootout" | "shootoutSolo" | "goalline" | "goallineSolo" | "dreier" | "dreierSolo" | "schicht" | "schichtSolo" | "pusteAlt" | "defenseAlt" | "gauntletAlt" | "einMassAlt" | "modusAnders" | "kampfAlt" | "streckeAlt" | "kursAlt" | "kursLang" | "routeKurz" | "inhaltAlt" | "modusAndersInhaltAlt" | "spielzeitAlt" | "serie";
 /* `torwartAlt` (Hockey, 22.11.): Duell-Anker eines Spieltags, der mit der alten Torwart-Regel gebucht wurde (`duellTorwartAlt`).
@@ -102,6 +102,7 @@ export type PodAnkerVariante = "standard" | "orte3" | "d5" | "torwartAlt" | "rol
    `streckeAlt` (Zeitfahren, 28.11., lib/resolve/zeitfahren-strecke.ts): Spieltag auf der alten Strecke -> `duellStreckeAlt`.
    `kursAlt` (Takeshi, 29.11., lib/resolve/takeshi-kurs.ts): Pod-Spieltag auf dem alten Kurs -> `podKursAlt`.
    `serie` (TDM, 01.12., lib/resolve/dauer-nach-kadergroesse.ts): Spieltag mit der Best-of-3-Serie -> `duellSerie` (Marge = Differenz gewonnener Gefechte).
+   `serie` (Mini-DM-Pod, 01.12.): Spieltag mit den langen Runden und dem Finale -> `podSerie` (Spanne der Luecken mit Finale).
    `inhaltAlt` (Showcase/Wettessen/Speed-Schach, 29.11., lib/resolve/buehne-inhalt.ts): Spieltag mit EINEM Block -> `duellInhaltAlt`;
    im anderen Wertungsmodus `modusAndersInhaltAlt` -> `duellModusAndersInhaltAlt`. */
 export type MargeQuelle = "marge" | "relativ" | "leistung";
@@ -152,7 +153,8 @@ export function ergebnisSkalaAnker(
   // SPIELZEIT-REGEL (30.11., lib/resolve/spielzeit-regel.ts): Spieltag mit der alten Spielzeit (Basketball, Gewichtheben) -> `duellSpielzeitAlt`.
   const spielzeitAlt = format === "duell" && podVariante === "spielzeitAlt" ? eintraege?.duellSpielzeitAlt : undefined;
   // BEST OF 3 (01.12., lib/resolve/dauer-nach-kadergroesse.ts): TDM-Spieltag mit der Serie -> Margen in gewonnenen Gefechten (`duellSerie`).
-  const serie = format === "duell" && podVariante === "serie" ? eintraege?.duellSerie : undefined;
+  // MINI-DM-FINALE (01.12.): Pod-Spieltag mit den langen Runden und dem Finale -> Spannen der Rundenpunkte-Luecken mit Finale (`podSerie`).
+  const serie = format === "duell" && podVariante === "serie" ? eintraege?.duellSerie : format === "pod" && podVariante === "serie" ? eintraege?.podSerie : undefined;
   const eintrag = serie ?? schicht ?? spielzeitAlt ?? alt ?? eintraege?.[format];
   if (!eintrag) return null;
   if (typeof playerCount === "number" && Number.isFinite(playerCount)) {
