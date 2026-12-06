@@ -305,3 +305,113 @@
     });
   }
 
+  // PHASE 2 SCHRITT 2 (06.12.): S-F2 und S-F1 aus dem Duell-Zweig der Enthuellung (stepBuehne() -> duellEnthuellungMelden()).
+  // Vorher zwei Abfragen `if(BB().schach&&gegner&&!schachMatch){S-F2}` und `if(...&&schachRemisLokal(...)){S-F1}`;
+  // der Aufrufer prueft die gemeinsame Bedingung, hier laufen beide Teile in derselben Reihenfolge. Kein rr().
+  function schachEnthuellungEntscheiden(u,gegner,v){
+    // S-F2 -- "DAS LETZTE BRETT ENTSCHEIDET" (Fable-Ideen Buehne-Duell 30.09., Abschnitt 4
+    // "S-F2", Paket 1 "Regie & Bild", Klasse A, NUR Speed-Schach -- s. buehneMaxRestPunkte()-
+    // Kommentar oben fuer die volle Herleitung der oberen Schranke). Ab Zug 6 prueft dieser
+    // Zweig, ob der laufende Rueckstand der zurueckliegenden Seite groesser ist als das, was
+    // sie in ihren NOCH NICHT enthuellten Zuegen maximal noch holen kann -- wenn ja, kann
+    // dieses Brett die Partie nicht mehr drehen. `u.vizSchachAufgegeben` (auf BEIDEN Seiten
+    // des Bretts gesetzt) ist ein reines Anzeige-Flag: zeichneSchach() liest es, um die
+    // Kamera-Regie auf den noch offenen Brettern zu halten (s. dortiger Kommentar) --
+    // nichts davon fliesst in wert()/rr()/u.summe/u.verlauf/u.vorteil, das Brett wird
+    // unveraendert bis zum letzten Zug durchgerechnet (genau wie jedes andere). Gate wie
+    // bei `vorteilKipptBig` direkt darueber: nur die Seite, deren Gegner diesen Zugindex
+    // ebenfalls schon erreicht hat, darf das Flag setzen und die Meldung feuern -- sonst
+    // wuerde jede Seite unabhaengig voneinander pruefen und zweimal feuern. Vor Zug 6 und
+    // nach dem letzten Zug (dort gilt "BRETT ENTSCHIEDEN" weiter unten) greift der Zweig
+    // nicht.
+    // Pruefung in schachVorzeitigFuehrend() (s. dort), geteilt mit schachRemisVorab() -- DUELLE NACHEINANDER, 28.11.
+    const fuehrend=schachVorzeitigFuehrend(u,gegner,v,BB());
+    if(fuehrend){
+      u.vizSchachAufgegeben=true; gegner.vizSchachAufgegeben=true;
+      feed(0,"Brett "+((u.brett??0)+1)+" vorzeitig entschieden — "+fuehrend.n
+        +(duellQueueNacheinander?" liegt uneinholbar vorn.":" liegt uneinholbar vorn, die Kamera bleibt bei den offenen Brettern."),
+        buehneBahnGrossDrosseln(true,true),undefined,"entschieden");
+    }
+    // S-F1 -- REMIS ALS MANNSCHAFTSTAKTIK (Fable-Ideen Buehne-Duell 30.09., Abschnitt 4
+    // "S-F1", Klasse B, NUR Speed-Schach -- s. SCHACH_REMIS_AB_ZUG/-SCHWELLE/-TEAM_TOLERANZ-
+    // Kommentar oben fuer Herleitung und Kalibrierung aller drei Konstanten). Ab Zug
+    // SCHACH_REMIS_AB_ZUG prueft dieser Zweig, ob der laufende Vorteil nahe ausgeglichen ist
+    // UND der Teampunktestand (echte Brettpunkte 1/½/0, s. duellBrettPunkte()) unter den
+    // BEREITS ENTSCHIEDENEN anderen Brettern (voll enthuellt ODER von S-F2 direkt oberhalb
+    // als "vorzeitig entschieden" geflaggt) innerhalb SCHACH_REMIS_TEAM_TOLERANZ beieinander
+    // liegt -- "gleichauf" im Sinn von "noch nicht klar abgehaengt", nicht zwingend Ziffer
+    // fuer Ziffer identisch (Begruendung der Toleranz: s. Konstanten-Kommentar oben).
+    //
+    // WARUM "NICHT KLAR ABGEHAENGT" UND NICHT "FUEHRT ODER GLEICHAUF" (Dokument woertlich,
+    // aber zweideutig bei zwei Teams): ein Remis braucht IMMER beide Seiten. Liest man den
+    // Satz je Seite ("mein Team fuehrt oder liegt gleichauf -> ich nehme das Remis"), ist er
+    // fuer die fuehrende Seite IMMER wahr und fuer die zurueckliegende NIE — das Remis haenge
+    // dann an nur EINER Zustimmung, obwohl das Dokument an derselben Stelle sagt: "wer
+    // zurueckliegt, spielt weiter" (verweigert also die Zustimmung). Symmetrisch gelesen
+    // (KEINE Seite darf klar im Nachteil sein, sonst presst sie) bleibt nur ein beidseitig
+    // knapper Punktestand — die einzige Lesart, die fuer beide Seiten gleichzeitig zutrifft
+    // und damit seitenneutral bleibt (kein `u`/`gegner`-Bias trotz des Enthuellungs-Gates
+    // unten, s. dessen Kommentar).
+    //
+    // `u.schachRemis` (auf BEIDEN Seiten gesetzt) ist das neue Mannschaftswertungs-Flag,
+    // gelesen von duellBrettPunkte() (s. dort) -- genau wie bei S-F2 bleiben `u.vorteil`/
+    // `u.verlauf`/`u.summe` unangetastet: das Brett wird unveraendert bis zum letzten Zug
+    // durchgerechnet (`rr()`/wert() unberuehrt), nur WELCHE Groesse als Brettergebnis fuer
+    // die Mannschaftswertung zaehlt, aendert sich. Gate wie bei S-F2/vorteilKipptBig direkt
+    // oberhalb: nur die Seite, deren Gegner diesen Zugindex ebenfalls schon erreicht hat,
+    // darf pruefen/setzen -- sonst wuerde jede Seite unabhaengig pruefen und doppelt feuern.
+    // `u.zeitSieg==null` schliesst ein bereits auf Zeit entschiedenes Brett aus (ein
+    // gefallenes Blaettchen ist keine Mannschaftstaktik-Entscheidung); `!u.vizSchachAufgegeben`
+    // ist ein reines Sicherheitsnetz (die beiden Schwellen -- "nahe ausgeglichen" hier,
+    // "uneinholbar vorn" bei S-F2 -- schliessen sich der Groessenordnung nach ohnehin aus).
+    // DUELLE NACHEINANDER (28.11.): die brettlokalen Bedingungen stehen in schachRemisLokal(), der Mannschaftsblick in
+    // schachRemisTeamGleichauf(). Laeuft die Warteschlange Brett fuer Brett, sieht der Mannschaftsblick hier einen
+    // ANDEREN Stand der uebrigen Bretter als auf der parallelen Zeitachse -- die Entscheidung kommt dann aus
+    // `schachRemisPlan` (vorab auf der parallelen Folge gerechnet, schachRemisVorab()), damit die Wertung gleich bleibt.
+    if(schachRemisLokal(u,gegner,v,BB())){
+      const remis=schachRemisPlan?schachRemisPlan.get(u.brett)===u.aktuell:schachRemisTeamGleichauf(u,BB());
+      if(remis){
+        u.schachRemis=true; gegner.schachRemis=true;
+        feed(0,"Brett "+((u.brett??0)+1)+" endet Remis — ausgeglichenes Endspiel"
+          +(schachRemisPlan?": beide Seiten sichern den halben Punkt."
+            :", und die Mannschaftswertung steht nach den bereits entschiedenen Brettern gleichauf: beide "
+            +"Seiten sichern den halben Punkt."),
+          buehneBahnGrossDrosseln(true,true),undefined,"remis");
+      }
+    }
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): "Blaettchen gefallen" aus dem Duell-Zweig der Enthuellung, Aufruf dort an derselben Stelle.
+  function schachEnthuellungFlagg(u,worte,zugStr,statText){
+    // BLAETTCHEN GEFALLEN (Speed-Schach Stufe 1, Konzept 3.2 "Narrativ"): der Zug, in dem
+    // die Uhr dieses Spielers 0 erreicht hat, wird enthuellt. `r.flagg` steht nur mit
+    // BUEHNE_FLAGS.speedSchachUhr>=1 auf dem Rundeneintrag (s. setz()). Ob es das Brett
+    // entscheidet, haengt noch an der Uhr des Gegners — deshalb hier nur der Moment selbst,
+    // der Brettentscheid kommt wie immer mit "Brett entschieden" darunter.
+    feed(u.side,worte.brett+" "+((u.brett??0)+1)+": Blättchen gefallen — "+u.n
+      +" überschreitet die Zeit ("+zugStr+", "+statText+").",
+      buehneBahnGrossDrosseln(true,true),undefined,"entschieden");
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): aus der Brett-Paarung in bauBuehne() gezogen (art.duell, je Brett nach `verlauf`),
+  // Aufruf dort als `if(art.schach)schachBrettAuswerten(art,a,b);` an derselben Stelle. Kein rr().
+  function schachBrettAuswerten(art,a,b){
+    // SPEED-SCHACH STUFE 1 — DAS BLAETTCHEN FAELLT (s. BUEHNE_FLAGS/SCHACH_* oben). Ist
+    // GENAU EINER der beiden geflaggt, verliert er das Brett auf Zeit — `vorteil`/`verlauf`
+    // bleiben unangetastet (sie bleiben die Aktionsqualitaet und die Tauzieh-Anzeige), nur
+    // der Brettentscheid bekommt einen zweiten Weg. Beide oder keiner geflaggt: `vorteil`
+    // wie bisher, ein Remis bleibt ein Remis. `zeitGegenVorteil` markiert den
+    // Botez-Hansen-Fall (der Sieger auf Zeit lag auf dem Brett zurueck) — die Kennzahl,
+    // an der Stufe 1 laut Konzept steht oder faellt (Zielband 2-4 % der Bretter).
+    // BUEHNE MEHR INHALT (29.11.): drei Partien je Brett -- Partie-Ergebnisse, Matchstand und Brettentscheid aus den
+    // Partiepunkten (schachMatchAuswerten()). Der Einzelblock ("alt") laeuft unveraendert den Zweig darunter.
+    if(bnBloecke(art)>1){
+      schachMatchAuswerten(art,a,b);
+    } else if(BUEHNE_FLAGS.speedSchachUhr>=1&&!!a.geflaggt!==!!b.geflaggt){
+      a.zeitSieg=!a.geflaggt; b.zeitSieg=!b.geflaggt;
+      const siegerVorteil=a.zeitSieg?a.vorteil:b.vorteil;
+      a.zeitGegenVorteil=b.zeitGegenVorteil=siegerVorteil<0;
+      a.zeitKippt=b.zeitKippt=siegerVorteil<=0;
+    }
+  }
+

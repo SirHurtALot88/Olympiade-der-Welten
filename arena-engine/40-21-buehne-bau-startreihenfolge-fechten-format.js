@@ -417,23 +417,8 @@
         a.brett=i; b.brett=i; a.gegnerN=b.n; b.gegnerN=a.n;
         a.vorteil=lauf; b.vorteil=-lauf;
         a.verlauf=verlauf; b.verlauf=verlauf.map(v=>-v);
-        // SPEED-SCHACH STUFE 1 — DAS BLAETTCHEN FAELLT (s. BUEHNE_FLAGS/SCHACH_* oben). Ist
-        // GENAU EINER der beiden geflaggt, verliert er das Brett auf Zeit — `vorteil`/`verlauf`
-        // bleiben unangetastet (sie bleiben die Aktionsqualitaet und die Tauzieh-Anzeige), nur
-        // der Brettentscheid bekommt einen zweiten Weg. Beide oder keiner geflaggt: `vorteil`
-        // wie bisher, ein Remis bleibt ein Remis. `zeitGegenVorteil` markiert den
-        // Botez-Hansen-Fall (der Sieger auf Zeit lag auf dem Brett zurueck) — die Kennzahl,
-        // an der Stufe 1 laut Konzept steht oder faellt (Zielband 2-4 % der Bretter).
-        // BUEHNE MEHR INHALT (29.11.): drei Partien je Brett -- Partie-Ergebnisse, Matchstand und Brettentscheid aus den
-        // Partiepunkten (schachMatchAuswerten()). Der Einzelblock ("alt") laeuft unveraendert den Zweig darunter.
-        if(art.schach&&bnBloecke(art)>1){
-          schachMatchAuswerten(art,a,b);
-        } else if(art.schach&&BUEHNE_FLAGS.speedSchachUhr>=1&&!!a.geflaggt!==!!b.geflaggt){
-          a.zeitSieg=!a.geflaggt; b.zeitSieg=!b.geflaggt;
-          const siegerVorteil=a.zeitSieg?a.vorteil:b.vorteil;
-          a.zeitGegenVorteil=b.zeitGegenVorteil=siegerVorteil<0;
-          a.zeitKippt=b.zeitKippt=siegerVorteil<=0;
-        }
+        // SPEED-SCHACH: Brettentscheid im Match ueber drei Partien bzw. auf Zeit, schachBrettAuswerten() (44-05).
+        if(art.schach)schachBrettAuswerten(art,a,b);
         // F1 -- TREFFER SIND DER STAND (Opus-Konzeptreview Buehnen-Duell, 26.09., Abschnitt
         // 3.3): der Kern-Befund des Reviews war, dass Fechten sich selbst widerspricht -- der
         // ANGEZEIGTE Trefferstand ("Treffer 5:4") entschied nichts, das Gefecht gewann, wer
