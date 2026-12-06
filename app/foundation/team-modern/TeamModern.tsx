@@ -299,6 +299,15 @@ export default function TeamModern(props: TeamModernProps) {
 
   const soll = deriveRosterTargets(selectedTeam).playerOpt;
   const raster = kartenRaster(spieler.length, soll);
+  // Kader-Lage fuer die freie Kachel (nur Anzeige, gleiche Quelle wie die Karten: `rest`, `verletzt`, `ovr`).
+  const kaderLage = useMemo(() => {
+    const ovrs = spieler.map((x) => x.ovr).filter((x): x is number => typeof x === "number");
+    return {
+      laufenAus: spieler.filter((x) => x.rest <= 1).length,
+      verletzt: spieler.filter((x) => x.verletzt).length,
+      ovr: ovrs.length ? ovrs.reduce((a, b) => a + b, 0) / ovrs.length : null,
+    };
+  }, [spieler]);
 
   /* ---- Kopf-Kennzahlen ---- */
   const mwSumme = spieler.reduce((s, x) => s + (x.mw ?? 0), 0);
@@ -693,6 +702,20 @@ export default function TeamModern(props: TeamModernProps) {
                       <span className="tsm-frei-zahl bc-t">
                         {spieler.length} / {soll} <small>Kader / Soll</small>
                       </span>
+                      <dl className="tsm-frei-lage" data-testid="team-frei-lage">
+                        <div className={kaderLage.laufenAus > 0 ? "w" : undefined}>
+                          <dt>Läuft aus</dt>
+                          <dd className="bc-t">{kaderLage.laufenAus}</dd>
+                        </div>
+                        <div className={kaderLage.verletzt > 0 ? "w" : undefined}>
+                          <dt>Verletzt</dt>
+                          <dd className="bc-t">{kaderLage.verletzt}</dd>
+                        </div>
+                        <div>
+                          <dt>OVR Schnitt</dt>
+                          <dd className="bc-t">{kaderLage.ovr != null ? Math.round(kaderLage.ovr) : "—"}</dd>
+                        </div>
+                      </dl>
                       {eigenesTeam && props.onOpenMarkt ? (
                         <button type="button" className="tsm-knopf tsm-frei-knopf" onClick={props.onOpenMarkt} data-testid="team-frei-markt">
                           Zum Transfermarkt
