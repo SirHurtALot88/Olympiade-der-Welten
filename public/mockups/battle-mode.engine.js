@@ -26168,179 +26168,8 @@
       return;
     }
 
-    // DUETT (Eiskunstlauf, #856/#857) — FUSION AUF RUNDENEBENE, NICHT AUF SUMME. Die
-    // urspruengliche Recherche wollte auf `summe` fusionieren; die Opus-Synthese (Abschnitt
-    // 3.4) hat das korrigiert: `summe` existiert an dieser Stelle noch gar nicht (bleibt 0
-    // bis stepBuehne() sie Enthuellung fuer Enthuellung aufbaut, `u.summe+=r.punkte`) — eine
-    // Fusion dort haette den Live-Punktestand waehrend des Auftritts unfusioniert gelassen
-    // und am Ende springen lassen, UND die Wertungstabelle (WERTUNG_AUFTRITT: "Pkt" aus
-    // summe, aber "Ø"/"Best"/"Letzt" aus runden[]) inkonsistent gemacht (Oe x Durchgaenge
-    // != Pkt, "Best" groesser als jeder Einzelbeitrag). Hier, VOR der Warteschlange, sind
-    // beide Partner-`runden[]` schon vollstaendig berechnet — genau der Punkt, an dem sich
-    // `punkte` je Durchgangsindex paarweise ueberschreiben laesst, bevor irgendetwas live
-    // nachgezogen wird. Weil die Fusion LINEAR ist (0,8a+0,2b + 0,8b+0,2a = a+b), bleibt die
-    // Teamsumme exakt erhalten — Score-Anzeige (":11612-11613") und `maxSumme`-Normierung
-    // sehen keinen Unterschied, und das Endergebnis ist zahlengleich zum in der Recherche auf
-    // Summenebene gemessenen Prototyp (rho/Spiel 0,903, n=24), bis auf Rundung je Durchgang.
-    //
-    // JE SEITE GETRENNT, NICHT GLOBAL (Opus-Synthese Abschnitt 3.2): `mine` faellt auf
-    // `ersatz` zurueck, `gegner` auf `OPP` — die Seiten koennen unterschiedliche Laenge und
-    // damit unterschiedliche Paritaet haben (Heim 5, Gast 6 ist moeglich). Derselbe
-    // Unterzahl-Fix-Praezedenzfall wie die Duell-Variante direkt oben — deshalb zweimal,
-    // einmal je Seite, nie ueber eine gemeinsame Zahl.
-    //
-    // PAARUNG NACH EIGNUNG, NICHT NACH AUFSTELLUNGS-REIHENFOLGE: `ersatz` kommt zwar schon
-    // absteigend nach `p.d[buehneDisc]` sortiert aus dieser Funktion, `gesetzt` (Abschnitt 3
-    // der Recherche) aber nicht garantiert — hier wird deshalb ausdruecklich nach dem echten
-    // `eig` der TEILNEHMER sortiert (derselbe Wert, den auch die Rangtreue-Sonde misst),
-    // unabhaengig vom Aufstellungsweg.
-    //
-    // FRAGE A (offene Chris-Entscheidung, Opus-Synthese Abschnitt 5, "mach weiter" statt
-    // Antwort): was passiert bei ungerader Feldgroesse? In 2 von 5 Saisons ist Eiskunstlauf
-    // ungerade (buildSeasonPlayerCountByDiscipline zieht {2,3,4,5,6} gleichverteilt) — kein
-    // Randfall, ein zweiter Hauptpfad. Entscheidung: der uebrige Laeufer bleibt unveraendert
-    // solo (kein Trio, keine neue Mechanik) — die einfachste, am wenigsten ueberraschende
-    // Loesung, deckungsgleich mit jeder anderen Ungerade-Rest-Regel dieses Projekts.
-    //
-    // E-F2 (Fable-Ideen Buehne-Auftritt 30.09. Abschnitt "E-F2", Chris' Sammel-Antwort "ja
-    // ueberall D, bau weiter"): verfeinert nur WER solo bleibt, nicht OB. Bis hierhin paarte
-    // `fusioniereSeite` von oben (Rang 1+2, 3+4, …), wodurch der uebrige Rest am Ende der
-    // absteigend sortierten Liste immer der SCHWAECHSTE Laeufer war — kein bewusster Teil der
-    // Entscheidung oben, nur ein Nebeneffekt der Sortierrichtung. Ab jetzt wird von UNTEN
-    // gepaart, so dass der STAERKSTE (`g[0]`, der Star) solo laeuft: ehrlicher zur Sportart
-    // (Einzel/Paare sind getrennte Wettbewerbe, ein Team schickt seinen Besten solo) und die
-    // 80/20-Fusion glaettet ohnehin Ausreisser, was dem Star am wenigsten nuetzt. Nur die
-    // PaarungsRICHTUNG aendert sich; bei gerader Feldgroesse (`rest===0`) entstehen exakt
-    // dieselben Paare wie zuvor (bit-identisch), weil es dort keinen Rest gibt.
-    //
-    // FRAGE B (dieselbe Quelle): greift Duett auch bei Feldgroesse 2 (die ganze Seite ist
-    // ein einziges Paar)? Entscheidung: ja — konsistent mit "gerade Zahl -> automatisch
-    // Duett", eine Ausnahme nur fuer die kleinste gerade Zahl waere eine unbegruendete
-    // Inkonsistenz. Beides braucht hier keinen Sonderfall: die Schleife unten paart einfach
-    // je zwei benachbarte Eintraege und laesst einen etwaigen letzten Rest unangetastet.
-    if(art.duett){
-      const fusioniereSeite=(seite)=>{
-        const g=TEILNEHMER.filter(x=>x.side===seite).sort((x,y)=>y.eig-x.eig);
-        // E-F2: Rest-Index `rest` statt festem Start bei 0 -- bei ungerader Feldgroesse
-        // (rest===1) bleibt `g[0]`, der Staerkste, unberuehrt und damit solo; die Paarung
-        // beginnt erst ab Index 1 (g[1]+g[2], g[3]+g[4], …). Bei gerader Feldgroesse
-        // (rest===0) unveraendert ab Index 0, bit-identisch zum alten Verhalten.
-        const rest=g.length%2;
-        for(let i=rest;i+1<g.length;i+=2){
-          const a=g[i], b=g[i+1];
-          a.duettN=b.n; b.duettN=a.n;
-          for(let r=0;r<art.rundenN;r++){
-            const ra=a.runden[r], rb=b.runden[r];
-            if(!ra||!rb)continue;
-            const pa=ra.punkte, pb=rb.punkte;
-            ra.punkte=Math.round(0.8*pa+0.2*pb);
-            rb.punkte=Math.round(0.8*pb+0.2*pa);
-          }
-        }
-      };
-      fusioniereSeite(0); fusioniereSeite(1);
-      // STARTREIHENFOLGE STATT RUNDEN-SETZLISTE (13.09., Chris: "aktuell bewegen sie sich
-      // zwar viel, aber ich weiss nicht ob alle gleichzeitig sinnvoll ist"). Der generische
-      // Zweig unten enthuellt Durchgang 1 fuer ALLE, dann Durchgang 2 fuer alle — zwoelf
-      // Laeufer wechseln sich also im Sekundentakt ab, und auf dem Eis ist deshalb immer
-      // das ganze Feld gleichzeitig unterwegs. Im echten Eiskunstlauf gibt es das genau
-      // einmal, im sechsminuetigen Aufwaermen der Startgruppe; danach verlaesst die Gruppe
-      // das Eis und JEDES PAAR LAEUFT SEIN PROGRAMM ALLEIN (ISU-Wettkampfformat, s.
-      // docs/design/eiskunstlauf-startreihenfolge-spotlight-recherche-13-09.md Abschnitt 2).
-      // Dieselbe strukturelle Korrektur, die Breaking mit stepCypher() schon bekommen hat
-      // ("in einem echten Cypher tanzt IMMER GENAU EINER in der Mitte") — dort reichte die
-      // vorhandene Warteschlange, weil sie ohnehin einen Teilnehmer je Enthuellung markiert;
-      // hier muss zusaetzlich die REIHENFOLGE zusammenhaengend werden, damit ein Paar seine
-      // zwoelf Elemente am Stueck zeigt statt verteilt ueber das ganze Spiel.
-      //
-      // RANGTREUE-NEUTRAL, UND ZWAR BEWEISBAR: die Warteschlange bestimmt AUSSCHLIESSLICH,
-      // in welcher Reihenfolge bereits vollstaendig vorberechnete `runden[]`-Eintraege
-      // aufgedeckt werden. stepBuehne() addiert je Enthuellung `u.summe+=r.punkte` — eine
-      // Summe ueber dieselbe Menge, also reihenfolgeunabhaengig — und zieht dabei NIE rr().
-      // Laenge und damit Spieldauer bleiben identisch (12 Teilnehmer x rundenN Eintraege).
-      // Deshalb liefert miss-alle-disziplinen.mjs bit-identische Zahlen, s. PR-Beschreibung.
-      //
-      // SCHWAECHSTE GRUPPE ZUERST, SEITEN ABWECHSELND. Im echten Wettkampf laufen die
-      // schwaecher gesetzten Paare in den fruehen Startgruppen, die staerksten zuletzt —
-      // der Wettkampf baut sich auf, statt nach dem ersten Auftritt entschieden zu sein.
-      // `fusioniereSeite` hat je Seite bereits absteigend nach `eig` sortiert; hier wird
-      // die Gruppenliste je Seite deshalb nur umgedreht und dann seitenweise verzahnt,
-      // damit kein Team geschlossen zuerst dran ist (dieselbe Absicht wie im generischen
-      // Zweig unten).
-      //
-      // E-F2 (Fable-Ideen Buehne-Auftritt 30.09. Abschnitt "E-F2", Chris' Sammel-Antwort
-      // "ja ueberall D, bau weiter"): bei ungerader Feldgroesse bleibt jetzt der STAERKSTE
-      // (`g[0]`, der Star) solo statt des Schwaechsten -- s. `fusioniereSeite` oben, die
-      // denselben Rest-Index `rest` verwendet. Die Gruppenliste muss denselben Rest kennen,
-      // sonst zeigt die Startreihenfolge ein anderes Solo-Paar als tatsaechlich fusioniert
-      // wurde. Der Star-Solo-Block wird VOR der Schleife eingefuegt und bleibt nach dem
-      // `reverse()` dadurch der LETZTE Starter seiner Seite -- Star schliesst ab, wie die
-      // Doku verlangt ("ihn als letzten Starter seiner Seite setzen").
-      const baueGruppenJeSeite=()=>[0,1].map(seite=>{
-        const g=TEILNEHMER.filter(x=>x.side===seite).sort((x,y)=>y.eig-x.eig);
-        const grp=[];
-        const rest=g.length%2;
-        if(rest)grp.push([g[0]]);
-        for(let i=rest;i<g.length;i+=2)grp.push(g[i+1]?[g[i],g[i+1]]:[g[i]]);
-        return grp.reverse();
-      });
-      // E-F1 (Paket 1, 30.09., Klasse A, s. Kommentar bei EISKUNSTLAUF_KURZPROGRAMM_N oben):
-      // KURZPROGRAMM UND KUER STATT EINEM EINZIGEN PROGRAMM. `kurzN<1` ist ein reines
-      // Sicherheitsnetz (heute unerreichbar, art.rundenN steht fest auf 12) -- faellt
-      // `rundenN` je auf 1 oder 0, bleibt es beim alten Einzelblock, ohne dass unten ein
-      // Sonderfall fuer "kein Kurzprogramm moeglich" noetig waere.
-      // DAUER NACH KADERGROESSE (30.11.): mehrere Programme. Jeder Block ist ein volles Programm (Kurzprogramm, dann Kuer) mit `NBk`
-      // Elementen; bei einem Block (Regel "alt") ist NBk=rundenN und alles bit-gleich zu vorher.
-      const NBk=bnBlockN(art), BLK=bnBloecke(art);
-      const kurzN=Math.min(EISKUNSTLAUF_KURZPROGRAMM_N,NBk-1);
-      if(kurzN<1){
-        const gruppenJeSeite=baueGruppenJeSeite();
-        buehneQueue=[];
-        const maxGrp=Math.max(gruppenJeSeite[0].length,gruppenJeSeite[1].length);
-        for(let blk=0;blk<BLK;blk++)for(let gi=0;gi<maxGrp;gi++){
-          for(const seite of [0,1]){
-            const grp=gruppenJeSeite[seite][gi];
-            if(!grp)continue;
-            for(let r=0;r<NBk;r++)for(const u of grp)buehneQueue.push(u);
-          }
-        }
-        buehneBlockGrenzenBauen(art);
-        return;
-      }
-      // BLOCK 1, KURZPROGRAMM: Startreihenfolge wie bisher (schwaechste Eignung zuerst,
-      // Seiten verzahnt) -- das ISU-Kurzprogramm selbst wird ausgelost/nach Eignung
-      // gesetzt, nur die KUER-Reihenfolge wird im echten Sport verdient. Nur die ersten
-      // `kurzN` der `NBk` Elemente je Paar. ZWISCHENRANG und KUER: je Seite aufsteigend nach der Teilsumme des
-      // Kurzprogramms (die Besten laufen zuletzt, E-F1); nur die restlichen `NBk-kurzN` Elemente. Alles bereits
-      // vorberechnete `runden[]`, hier nur GELESEN -- kein rr().
-      const gruppenKurz=baueGruppenJeSeite();
-      buehneQueue=[];
-      for(let blk=0;blk<BLK;blk++){
-        const o=blk*NBk;
-        const maxGrpKurz=Math.max(gruppenKurz[0].length,gruppenKurz[1].length);
-        for(let gi=0;gi<maxGrpKurz;gi++){
-          for(const seite of [0,1]){
-            const grp=gruppenKurz[seite][gi];
-            if(!grp)continue;
-            for(let r=0;r<kurzN;r++)for(const u of grp)buehneQueue.push(u);
-          }
-        }
-        const zwischenSumme=(grp)=>grp.reduce((s,u)=>
-          s+u.runden.slice(o,o+kurzN).reduce((s2,r)=>s2+(r?r.punkte:0),0),0);
-        const gruppenKuer=[0,1].map(seite=>
-          gruppenKurz[seite].slice().sort((a,b)=>zwischenSumme(a)-zwischenSumme(b)));
-        const maxGrpKuer=Math.max(gruppenKuer[0].length,gruppenKuer[1].length);
-        for(let gi=0;gi<maxGrpKuer;gi++){
-          for(const seite of [0,1]){
-            const grp=gruppenKuer[seite][gi];
-            if(!grp)continue;
-            for(let r=kurzN;r<NBk;r++)for(const u of grp)buehneQueue.push(u);
-          }
-        }
-      }
-      buehneBlockGrenzenBauen(art);
-      return;
-    }
+    // DUETT (Eiskunstlauf): Fusion auf Rundenebene und Startreihenfolge (Kurzprogramm/Kuer) in kuerBuehneBauen().
+    if(art.duett){ kuerBuehneBauen(art); return; }
 
     // TALENTSHOW-AUFTRITTSREIHENFOLGE (PR S0, Talentshow-Konzept 17.09., Abschnitt 3.3/5):
     // wortgleich zum DUETT-Praezedenzfall direkt oberhalb, nur OHNE Fusion/Paarbildung --
@@ -33230,16 +33059,7 @@
       // hebenTickerAmUrteil() (stepHeben(), Uebergang zug->hoch|ablage, GENAU der Lampen-
       // Moment) -- deshalb hier bewusst KEIN schwebe()-Aufruf fuer Heben.
       if(!BB().heben){
-        if(BB().duett){
-          // E-B1 (Broadcast-Optik Buehne-Auftritt 27.09.): das Kuerzel des GERADE ENTHUELLTEN
-          // Elements steht klein vor dem Punkte-Schweber ("3Lz +71"/"3Lz< +40"), <=unterdreht,
-          // F=echter Sturz -- nur fuer Sprungelemente unterschieden (Pirouette/Schritte/Choreo
-          // heissen im Fehlschlag nie "stuerzt", s. Feed-Zweig unten). Reiner Textzusatz auf
-          // demselben Schweber, kein neuer rr()-Zug, keine neue Anzeige.
-          const elS=KUER_ELEMENTE[u.aktuell]||KUER_ELEMENTE[KUER_ELEMENTE.length-1];
-          const symS=(r.ereignis===BB().failWort&&elS.typ==="sprung")?(r.knapp?"<":"F"):"";
-          schwebe({x:0,y:0,txt:elS.kuerzel+symS+" +"+r.punkte,life:1,crit:versuchBig,_teilnehmer:u.id});
-        }
+        if(BB().duett)kuerEnthuellungSchwebe(u,r,versuchBig);
         // WETTESSEN (Uebersichts-Paket 03.11., PR 1): "+Delta" in der Einheit des Tages, nicht in
         // Punkten -- dieselbe Skala wie die Tafel, ueber der der Schweber jetzt steht.
         else schwebe({x:0,y:0,txt:BB().wettessen?"+"+wettessenWuerstchenText(wettessenWuerstchen(r.punkte)):"+"+r.punkte,life:1,crit:versuchBig,_teilnehmer:u.id});
@@ -33737,43 +33557,8 @@
           feed(1,"Team Gast löst den Fall: "+ispyFallakteSatz(1)+".",false);
         }
       } else if(BB().gauntlet)gauntletEnthuellungMelden(u,r);
-      else if(BB().duett){
-        // EISKUNSTLAUF-ELEMENTNAME STATT "Durchgang X/Y" (E0, Buehne-Auftritt-Konzeptreview
-        // 26.09., Abschnitt 2.4): reiner Textersatz -- `r.ereignis`/`r.punkte`/
-        // `buehneAuftrittBig()` bleiben exakt dieselben Werte wie im generischen else-Zweig
-        // unten (Wettessen), nur die BESCHRIFTUNG des Elements und eines Fehlschlags aendert
-        // sich. `r.knapp` kommt unveraendert aus demselben rr()-Wurf wie `r.ereignis`
-        // (bauBuehne(), s. dortiger Kommentar) -- kein zweiter Zufallszug, keine neue
-        // Erfolgschance. Sprungelemente unterscheiden Sturz (deutlich) von "unterdreht/Hand
-        // am Eis" (knapp); Pirouette/Schritte/Choreo heissen im Fehlschlag NIE "stürzt" (Review
-        // 2.3: ein Fehlschlag bei einer Pirouette ist kein Sturz).
-        const bb=BB(), element=KUER_ELEMENTE[u.aktuell]||KUER_ELEMENTE[KUER_ELEMENTE.length-1];
-        let ereignisText=r.ereignis;
-        if(r.ereignis===bb.failWort){
-          ereignisText=element.typ==="sprung"
-            ?(r.knapp?"unterdreht, Hand am Eis":bb.failWort)
-            :(element.typ==="pirouette"?"verliert die Zentrierung":"stolpert");
-        }
-        const duettBig=buehneAuftrittBig(u,r,vorherSumme);
-        // E-B4, AUSWAHL SCHRITT 1 (Broadcast-Optik Buehne-Auftritt 27.09.): "das Element, an
-        // dem buehneAuftrittBig() fuer dieses Paar gefeuert hat" -- woertlich derselbe Wert,
-        // der auch die Ticker-Zeile hier als big markiert, nur zusaetzlich auf dem Partner
-        // gemerkt (kuerBerechneReplay() unten liest es beim Rollenwechsel in "kiss"). Feuert
-        // die Regel mehrfach fuer dasselbe Paar, gewinnt das LETZTE Element -- deterministisch,
-        // kein rr().
-        if(duettBig)u.vizBigIdx=u.aktuell;
-        // TICKER-STUFE (Punkt 8, s. feed()): ein sauber gestandenes Element ist Routine (gut
-        // 60 % aller Eiskunstlauf-Zeilen) und steht nur im Protokoll; Fehler/Stuerze bleiben
-        // im Ticker, big-Elemente sowieso.
-        feed(u.side,u.n+" — "+element.name+" — "+ereignisText
-          +" ("+r.punkte+" Punkte, Element "+(u.aktuell+1)+"/"+bb.rundenN+").",
-          !!duettBig,undefined,
-          // STURZ statt PATZER (C3): nur ein deutlich verpatzter SPRUNG ist ein Sturz --
-          // dieselbe Unterscheidung wie `ereignisText` oben ("unterdreht" ist keiner).
-          duettBig==="patzer"&&element.typ==="sprung"&&!r.knapp?"sturz":duettBig,
-          undefined,undefined,
-          r.ereignis===bb.erfolgWort?"routine":undefined);
-      } else {
+      else if(BB().duett)kuerEnthuellungMelden(u,r,vorherSumme);
+      else {
         // GILT FUER WETTESSEN, die letzte verbleibende Auftritt-Buehne ohne eigenen Zweig
         // oben.
         //
@@ -34608,6 +34393,235 @@
         if(buf.length>800)buf.shift();
       }
     }
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): der Eiskunstlauf-Zweig der Enthuellung aus stepBuehne() (Elementname, Ticker-Zeile).
+  // Aufruf dort an derselben Stelle, Verhalten unveraendert (kein rr(); `vorherSumme` = u.summe vor diesem Durchgang).
+  function kuerEnthuellungMelden(u,r,vorherSumme){
+    // EISKUNSTLAUF-ELEMENTNAME STATT "Durchgang X/Y" (E0, Buehne-Auftritt-Konzeptreview
+    // 26.09., Abschnitt 2.4): reiner Textersatz -- `r.ereignis`/`r.punkte`/
+    // `buehneAuftrittBig()` bleiben exakt dieselben Werte wie im generischen else-Zweig
+    // unten (Wettessen), nur die BESCHRIFTUNG des Elements und eines Fehlschlags aendert
+    // sich. `r.knapp` kommt unveraendert aus demselben rr()-Wurf wie `r.ereignis`
+    // (bauBuehne(), s. dortiger Kommentar) -- kein zweiter Zufallszug, keine neue
+    // Erfolgschance. Sprungelemente unterscheiden Sturz (deutlich) von "unterdreht/Hand
+    // am Eis" (knapp); Pirouette/Schritte/Choreo heissen im Fehlschlag NIE "stürzt" (Review
+    // 2.3: ein Fehlschlag bei einer Pirouette ist kein Sturz).
+    const bb=BB(), element=KUER_ELEMENTE[u.aktuell]||KUER_ELEMENTE[KUER_ELEMENTE.length-1];
+    let ereignisText=r.ereignis;
+    if(r.ereignis===bb.failWort){
+      ereignisText=element.typ==="sprung"
+        ?(r.knapp?"unterdreht, Hand am Eis":bb.failWort)
+        :(element.typ==="pirouette"?"verliert die Zentrierung":"stolpert");
+    }
+    const duettBig=buehneAuftrittBig(u,r,vorherSumme);
+    // E-B4, AUSWAHL SCHRITT 1 (Broadcast-Optik Buehne-Auftritt 27.09.): "das Element, an
+    // dem buehneAuftrittBig() fuer dieses Paar gefeuert hat" -- woertlich derselbe Wert,
+    // der auch die Ticker-Zeile hier als big markiert, nur zusaetzlich auf dem Partner
+    // gemerkt (kuerBerechneReplay() unten liest es beim Rollenwechsel in "kiss"). Feuert
+    // die Regel mehrfach fuer dasselbe Paar, gewinnt das LETZTE Element -- deterministisch,
+    // kein rr().
+    if(duettBig)u.vizBigIdx=u.aktuell;
+    // TICKER-STUFE (Punkt 8, s. feed()): ein sauber gestandenes Element ist Routine (gut
+    // 60 % aller Eiskunstlauf-Zeilen) und steht nur im Protokoll; Fehler/Stuerze bleiben
+    // im Ticker, big-Elemente sowieso.
+    feed(u.side,u.n+" — "+element.name+" — "+ereignisText
+      +" ("+r.punkte+" Punkte, Element "+(u.aktuell+1)+"/"+bb.rundenN+").",
+      !!duettBig,undefined,
+      // STURZ statt PATZER (C3): nur ein deutlich verpatzter SPRUNG ist ein Sturz --
+      // dieselbe Unterscheidung wie `ereignisText` oben ("unterdreht" ist keiner).
+      duettBig==="patzer"&&element.typ==="sprung"&&!r.knapp?"sturz":duettBig,
+      undefined,undefined,
+      r.ereignis===bb.erfolgWort?"routine":undefined);
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): aus stepBuehne() gezogen (Punkte-Schweber mit Element-Kuerzel), Aufruf dort an derselben Stelle.
+  function kuerEnthuellungSchwebe(u,r,versuchBig){
+    // E-B1 (Broadcast-Optik Buehne-Auftritt 27.09.): das Kuerzel des GERADE ENTHUELLTEN
+    // Elements steht klein vor dem Punkte-Schweber ("3Lz +71"/"3Lz< +40"), <=unterdreht,
+    // F=echter Sturz -- nur fuer Sprungelemente unterschieden (Pirouette/Schritte/Choreo
+    // heissen im Fehlschlag nie "stuerzt", s. Feed-Zweig unten). Reiner Textzusatz auf
+    // demselben Schweber, kein neuer rr()-Zug, keine neue Anzeige.
+    const elS=KUER_ELEMENTE[u.aktuell]||KUER_ELEMENTE[KUER_ELEMENTE.length-1];
+    const symS=(r.ereignis===BB().failWort&&elS.typ==="sprung")?(r.knapp?"<":"F"):"";
+    schwebe({x:0,y:0,txt:elS.kuerzel+symS+" +"+r.punkte,life:1,crit:versuchBig,_teilnehmer:u.id});
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): der Duett-Block aus bauBuehne() (Fusion auf Rundenebene, Startreihenfolge).
+  // Aufruf dort als `if(art.duett){ kuerBuehneBauen(art); return; }` an derselben Stelle; die beiden `return`
+  // hier beenden wie vorher den Bau (bauBuehne() kehrt nach dem Aufruf sofort zurueck). Kein rr().
+  function kuerBuehneBauen(art){
+    // DUETT (Eiskunstlauf, #856/#857) — FUSION AUF RUNDENEBENE, NICHT AUF SUMME. Die
+    // urspruengliche Recherche wollte auf `summe` fusionieren; die Opus-Synthese (Abschnitt
+    // 3.4) hat das korrigiert: `summe` existiert an dieser Stelle noch gar nicht (bleibt 0
+    // bis stepBuehne() sie Enthuellung fuer Enthuellung aufbaut, `u.summe+=r.punkte`) — eine
+    // Fusion dort haette den Live-Punktestand waehrend des Auftritts unfusioniert gelassen
+    // und am Ende springen lassen, UND die Wertungstabelle (WERTUNG_AUFTRITT: "Pkt" aus
+    // summe, aber "Ø"/"Best"/"Letzt" aus runden[]) inkonsistent gemacht (Oe x Durchgaenge
+    // != Pkt, "Best" groesser als jeder Einzelbeitrag). Hier, VOR der Warteschlange, sind
+    // beide Partner-`runden[]` schon vollstaendig berechnet — genau der Punkt, an dem sich
+    // `punkte` je Durchgangsindex paarweise ueberschreiben laesst, bevor irgendetwas live
+    // nachgezogen wird. Weil die Fusion LINEAR ist (0,8a+0,2b + 0,8b+0,2a = a+b), bleibt die
+    // Teamsumme exakt erhalten — Score-Anzeige (":11612-11613") und `maxSumme`-Normierung
+    // sehen keinen Unterschied, und das Endergebnis ist zahlengleich zum in der Recherche auf
+    // Summenebene gemessenen Prototyp (rho/Spiel 0,903, n=24), bis auf Rundung je Durchgang.
+    //
+    // JE SEITE GETRENNT, NICHT GLOBAL (Opus-Synthese Abschnitt 3.2): `mine` faellt auf
+    // `ersatz` zurueck, `gegner` auf `OPP` — die Seiten koennen unterschiedliche Laenge und
+    // damit unterschiedliche Paritaet haben (Heim 5, Gast 6 ist moeglich). Derselbe
+    // Unterzahl-Fix-Praezedenzfall wie die Duell-Variante direkt oben — deshalb zweimal,
+    // einmal je Seite, nie ueber eine gemeinsame Zahl.
+    //
+    // PAARUNG NACH EIGNUNG, NICHT NACH AUFSTELLUNGS-REIHENFOLGE: `ersatz` kommt zwar schon
+    // absteigend nach `p.d[buehneDisc]` sortiert aus dieser Funktion, `gesetzt` (Abschnitt 3
+    // der Recherche) aber nicht garantiert — hier wird deshalb ausdruecklich nach dem echten
+    // `eig` der TEILNEHMER sortiert (derselbe Wert, den auch die Rangtreue-Sonde misst),
+    // unabhaengig vom Aufstellungsweg.
+    //
+    // FRAGE A (offene Chris-Entscheidung, Opus-Synthese Abschnitt 5, "mach weiter" statt
+    // Antwort): was passiert bei ungerader Feldgroesse? In 2 von 5 Saisons ist Eiskunstlauf
+    // ungerade (buildSeasonPlayerCountByDiscipline zieht {2,3,4,5,6} gleichverteilt) — kein
+    // Randfall, ein zweiter Hauptpfad. Entscheidung: der uebrige Laeufer bleibt unveraendert
+    // solo (kein Trio, keine neue Mechanik) — die einfachste, am wenigsten ueberraschende
+    // Loesung, deckungsgleich mit jeder anderen Ungerade-Rest-Regel dieses Projekts.
+    //
+    // E-F2 (Fable-Ideen Buehne-Auftritt 30.09. Abschnitt "E-F2", Chris' Sammel-Antwort "ja
+    // ueberall D, bau weiter"): verfeinert nur WER solo bleibt, nicht OB. Bis hierhin paarte
+    // `fusioniereSeite` von oben (Rang 1+2, 3+4, …), wodurch der uebrige Rest am Ende der
+    // absteigend sortierten Liste immer der SCHWAECHSTE Laeufer war — kein bewusster Teil der
+    // Entscheidung oben, nur ein Nebeneffekt der Sortierrichtung. Ab jetzt wird von UNTEN
+    // gepaart, so dass der STAERKSTE (`g[0]`, der Star) solo laeuft: ehrlicher zur Sportart
+    // (Einzel/Paare sind getrennte Wettbewerbe, ein Team schickt seinen Besten solo) und die
+    // 80/20-Fusion glaettet ohnehin Ausreisser, was dem Star am wenigsten nuetzt. Nur die
+    // PaarungsRICHTUNG aendert sich; bei gerader Feldgroesse (`rest===0`) entstehen exakt
+    // dieselben Paare wie zuvor (bit-identisch), weil es dort keinen Rest gibt.
+    //
+    // FRAGE B (dieselbe Quelle): greift Duett auch bei Feldgroesse 2 (die ganze Seite ist
+    // ein einziges Paar)? Entscheidung: ja — konsistent mit "gerade Zahl -> automatisch
+    // Duett", eine Ausnahme nur fuer die kleinste gerade Zahl waere eine unbegruendete
+    // Inkonsistenz. Beides braucht hier keinen Sonderfall: die Schleife unten paart einfach
+    // je zwei benachbarte Eintraege und laesst einen etwaigen letzten Rest unangetastet.
+    const fusioniereSeite=(seite)=>{
+      const g=TEILNEHMER.filter(x=>x.side===seite).sort((x,y)=>y.eig-x.eig);
+      // E-F2: Rest-Index `rest` statt festem Start bei 0 -- bei ungerader Feldgroesse
+      // (rest===1) bleibt `g[0]`, der Staerkste, unberuehrt und damit solo; die Paarung
+      // beginnt erst ab Index 1 (g[1]+g[2], g[3]+g[4], …). Bei gerader Feldgroesse
+      // (rest===0) unveraendert ab Index 0, bit-identisch zum alten Verhalten.
+      const rest=g.length%2;
+      for(let i=rest;i+1<g.length;i+=2){
+        const a=g[i], b=g[i+1];
+        a.duettN=b.n; b.duettN=a.n;
+        for(let r=0;r<art.rundenN;r++){
+          const ra=a.runden[r], rb=b.runden[r];
+          if(!ra||!rb)continue;
+          const pa=ra.punkte, pb=rb.punkte;
+          ra.punkte=Math.round(0.8*pa+0.2*pb);
+          rb.punkte=Math.round(0.8*pb+0.2*pa);
+        }
+      }
+    };
+    fusioniereSeite(0); fusioniereSeite(1);
+    // STARTREIHENFOLGE STATT RUNDEN-SETZLISTE (13.09., Chris: "aktuell bewegen sie sich
+    // zwar viel, aber ich weiss nicht ob alle gleichzeitig sinnvoll ist"). Der generische
+    // Zweig unten enthuellt Durchgang 1 fuer ALLE, dann Durchgang 2 fuer alle — zwoelf
+    // Laeufer wechseln sich also im Sekundentakt ab, und auf dem Eis ist deshalb immer
+    // das ganze Feld gleichzeitig unterwegs. Im echten Eiskunstlauf gibt es das genau
+    // einmal, im sechsminuetigen Aufwaermen der Startgruppe; danach verlaesst die Gruppe
+    // das Eis und JEDES PAAR LAEUFT SEIN PROGRAMM ALLEIN (ISU-Wettkampfformat, s.
+    // docs/design/eiskunstlauf-startreihenfolge-spotlight-recherche-13-09.md Abschnitt 2).
+    // Dieselbe strukturelle Korrektur, die Breaking mit stepCypher() schon bekommen hat
+    // ("in einem echten Cypher tanzt IMMER GENAU EINER in der Mitte") — dort reichte die
+    // vorhandene Warteschlange, weil sie ohnehin einen Teilnehmer je Enthuellung markiert;
+    // hier muss zusaetzlich die REIHENFOLGE zusammenhaengend werden, damit ein Paar seine
+    // zwoelf Elemente am Stueck zeigt statt verteilt ueber das ganze Spiel.
+    //
+    // RANGTREUE-NEUTRAL, UND ZWAR BEWEISBAR: die Warteschlange bestimmt AUSSCHLIESSLICH,
+    // in welcher Reihenfolge bereits vollstaendig vorberechnete `runden[]`-Eintraege
+    // aufgedeckt werden. stepBuehne() addiert je Enthuellung `u.summe+=r.punkte` — eine
+    // Summe ueber dieselbe Menge, also reihenfolgeunabhaengig — und zieht dabei NIE rr().
+    // Laenge und damit Spieldauer bleiben identisch (12 Teilnehmer x rundenN Eintraege).
+    // Deshalb liefert miss-alle-disziplinen.mjs bit-identische Zahlen, s. PR-Beschreibung.
+    //
+    // SCHWAECHSTE GRUPPE ZUERST, SEITEN ABWECHSELND. Im echten Wettkampf laufen die
+    // schwaecher gesetzten Paare in den fruehen Startgruppen, die staerksten zuletzt —
+    // der Wettkampf baut sich auf, statt nach dem ersten Auftritt entschieden zu sein.
+    // `fusioniereSeite` hat je Seite bereits absteigend nach `eig` sortiert; hier wird
+    // die Gruppenliste je Seite deshalb nur umgedreht und dann seitenweise verzahnt,
+    // damit kein Team geschlossen zuerst dran ist (dieselbe Absicht wie im generischen
+    // Zweig unten).
+    //
+    // E-F2 (Fable-Ideen Buehne-Auftritt 30.09. Abschnitt "E-F2", Chris' Sammel-Antwort
+    // "ja ueberall D, bau weiter"): bei ungerader Feldgroesse bleibt jetzt der STAERKSTE
+    // (`g[0]`, der Star) solo statt des Schwaechsten -- s. `fusioniereSeite` oben, die
+    // denselben Rest-Index `rest` verwendet. Die Gruppenliste muss denselben Rest kennen,
+    // sonst zeigt die Startreihenfolge ein anderes Solo-Paar als tatsaechlich fusioniert
+    // wurde. Der Star-Solo-Block wird VOR der Schleife eingefuegt und bleibt nach dem
+    // `reverse()` dadurch der LETZTE Starter seiner Seite -- Star schliesst ab, wie die
+    // Doku verlangt ("ihn als letzten Starter seiner Seite setzen").
+    const baueGruppenJeSeite=()=>[0,1].map(seite=>{
+      const g=TEILNEHMER.filter(x=>x.side===seite).sort((x,y)=>y.eig-x.eig);
+      const grp=[];
+      const rest=g.length%2;
+      if(rest)grp.push([g[0]]);
+      for(let i=rest;i<g.length;i+=2)grp.push(g[i+1]?[g[i],g[i+1]]:[g[i]]);
+      return grp.reverse();
+    });
+    // E-F1 (Paket 1, 30.09., Klasse A, s. Kommentar bei EISKUNSTLAUF_KURZPROGRAMM_N oben):
+    // KURZPROGRAMM UND KUER STATT EINEM EINZIGEN PROGRAMM. `kurzN<1` ist ein reines
+    // Sicherheitsnetz (heute unerreichbar, art.rundenN steht fest auf 12) -- faellt
+    // `rundenN` je auf 1 oder 0, bleibt es beim alten Einzelblock, ohne dass unten ein
+    // Sonderfall fuer "kein Kurzprogramm moeglich" noetig waere.
+    // DAUER NACH KADERGROESSE (30.11.): mehrere Programme. Jeder Block ist ein volles Programm (Kurzprogramm, dann Kuer) mit `NBk`
+    // Elementen; bei einem Block (Regel "alt") ist NBk=rundenN und alles bit-gleich zu vorher.
+    const NBk=bnBlockN(art), BLK=bnBloecke(art);
+    const kurzN=Math.min(EISKUNSTLAUF_KURZPROGRAMM_N,NBk-1);
+    if(kurzN<1){
+      const gruppenJeSeite=baueGruppenJeSeite();
+      buehneQueue=[];
+      const maxGrp=Math.max(gruppenJeSeite[0].length,gruppenJeSeite[1].length);
+      for(let blk=0;blk<BLK;blk++)for(let gi=0;gi<maxGrp;gi++){
+        for(const seite of [0,1]){
+          const grp=gruppenJeSeite[seite][gi];
+          if(!grp)continue;
+          for(let r=0;r<NBk;r++)for(const u of grp)buehneQueue.push(u);
+        }
+      }
+      buehneBlockGrenzenBauen(art);
+      return;
+    }
+    // BLOCK 1, KURZPROGRAMM: Startreihenfolge wie bisher (schwaechste Eignung zuerst,
+    // Seiten verzahnt) -- das ISU-Kurzprogramm selbst wird ausgelost/nach Eignung
+    // gesetzt, nur die KUER-Reihenfolge wird im echten Sport verdient. Nur die ersten
+    // `kurzN` der `NBk` Elemente je Paar. ZWISCHENRANG und KUER: je Seite aufsteigend nach der Teilsumme des
+    // Kurzprogramms (die Besten laufen zuletzt, E-F1); nur die restlichen `NBk-kurzN` Elemente. Alles bereits
+    // vorberechnete `runden[]`, hier nur GELESEN -- kein rr().
+    const gruppenKurz=baueGruppenJeSeite();
+    buehneQueue=[];
+    for(let blk=0;blk<BLK;blk++){
+      const o=blk*NBk;
+      const maxGrpKurz=Math.max(gruppenKurz[0].length,gruppenKurz[1].length);
+      for(let gi=0;gi<maxGrpKurz;gi++){
+        for(const seite of [0,1]){
+          const grp=gruppenKurz[seite][gi];
+          if(!grp)continue;
+          for(let r=0;r<kurzN;r++)for(const u of grp)buehneQueue.push(u);
+        }
+      }
+      const zwischenSumme=(grp)=>grp.reduce((s,u)=>
+        s+u.runden.slice(o,o+kurzN).reduce((s2,r)=>s2+(r?r.punkte:0),0),0);
+      const gruppenKuer=[0,1].map(seite=>
+        gruppenKurz[seite].slice().sort((a,b)=>zwischenSumme(a)-zwischenSumme(b)));
+      const maxGrpKuer=Math.max(gruppenKuer[0].length,gruppenKuer[1].length);
+      for(let gi=0;gi<maxGrpKuer;gi++){
+        for(const seite of [0,1]){
+          const grp=gruppenKuer[seite][gi];
+          if(!grp)continue;
+          for(let r=kurzN;r<NBk;r++)for(const u of grp)buehneQueue.push(u);
+        }
+      }
+    }
+    buehneBlockGrenzenBauen(art);
+    return;
   }
 
   // ================== ZIEL 4: DER CYPHER WIRD ECHT (stepCypher) ==================

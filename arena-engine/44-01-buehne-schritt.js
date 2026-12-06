@@ -90,16 +90,7 @@
       // hebenTickerAmUrteil() (stepHeben(), Uebergang zug->hoch|ablage, GENAU der Lampen-
       // Moment) -- deshalb hier bewusst KEIN schwebe()-Aufruf fuer Heben.
       if(!BB().heben){
-        if(BB().duett){
-          // E-B1 (Broadcast-Optik Buehne-Auftritt 27.09.): das Kuerzel des GERADE ENTHUELLTEN
-          // Elements steht klein vor dem Punkte-Schweber ("3Lz +71"/"3Lz< +40"), <=unterdreht,
-          // F=echter Sturz -- nur fuer Sprungelemente unterschieden (Pirouette/Schritte/Choreo
-          // heissen im Fehlschlag nie "stuerzt", s. Feed-Zweig unten). Reiner Textzusatz auf
-          // demselben Schweber, kein neuer rr()-Zug, keine neue Anzeige.
-          const elS=KUER_ELEMENTE[u.aktuell]||KUER_ELEMENTE[KUER_ELEMENTE.length-1];
-          const symS=(r.ereignis===BB().failWort&&elS.typ==="sprung")?(r.knapp?"<":"F"):"";
-          schwebe({x:0,y:0,txt:elS.kuerzel+symS+" +"+r.punkte,life:1,crit:versuchBig,_teilnehmer:u.id});
-        }
+        if(BB().duett)kuerEnthuellungSchwebe(u,r,versuchBig);
         // WETTESSEN (Uebersichts-Paket 03.11., PR 1): "+Delta" in der Einheit des Tages, nicht in
         // Punkten -- dieselbe Skala wie die Tafel, ueber der der Schweber jetzt steht.
         else schwebe({x:0,y:0,txt:BB().wettessen?"+"+wettessenWuerstchenText(wettessenWuerstchen(r.punkte)):"+"+r.punkte,life:1,crit:versuchBig,_teilnehmer:u.id});
@@ -597,43 +588,8 @@
           feed(1,"Team Gast löst den Fall: "+ispyFallakteSatz(1)+".",false);
         }
       } else if(BB().gauntlet)gauntletEnthuellungMelden(u,r);
-      else if(BB().duett){
-        // EISKUNSTLAUF-ELEMENTNAME STATT "Durchgang X/Y" (E0, Buehne-Auftritt-Konzeptreview
-        // 26.09., Abschnitt 2.4): reiner Textersatz -- `r.ereignis`/`r.punkte`/
-        // `buehneAuftrittBig()` bleiben exakt dieselben Werte wie im generischen else-Zweig
-        // unten (Wettessen), nur die BESCHRIFTUNG des Elements und eines Fehlschlags aendert
-        // sich. `r.knapp` kommt unveraendert aus demselben rr()-Wurf wie `r.ereignis`
-        // (bauBuehne(), s. dortiger Kommentar) -- kein zweiter Zufallszug, keine neue
-        // Erfolgschance. Sprungelemente unterscheiden Sturz (deutlich) von "unterdreht/Hand
-        // am Eis" (knapp); Pirouette/Schritte/Choreo heissen im Fehlschlag NIE "stürzt" (Review
-        // 2.3: ein Fehlschlag bei einer Pirouette ist kein Sturz).
-        const bb=BB(), element=KUER_ELEMENTE[u.aktuell]||KUER_ELEMENTE[KUER_ELEMENTE.length-1];
-        let ereignisText=r.ereignis;
-        if(r.ereignis===bb.failWort){
-          ereignisText=element.typ==="sprung"
-            ?(r.knapp?"unterdreht, Hand am Eis":bb.failWort)
-            :(element.typ==="pirouette"?"verliert die Zentrierung":"stolpert");
-        }
-        const duettBig=buehneAuftrittBig(u,r,vorherSumme);
-        // E-B4, AUSWAHL SCHRITT 1 (Broadcast-Optik Buehne-Auftritt 27.09.): "das Element, an
-        // dem buehneAuftrittBig() fuer dieses Paar gefeuert hat" -- woertlich derselbe Wert,
-        // der auch die Ticker-Zeile hier als big markiert, nur zusaetzlich auf dem Partner
-        // gemerkt (kuerBerechneReplay() unten liest es beim Rollenwechsel in "kiss"). Feuert
-        // die Regel mehrfach fuer dasselbe Paar, gewinnt das LETZTE Element -- deterministisch,
-        // kein rr().
-        if(duettBig)u.vizBigIdx=u.aktuell;
-        // TICKER-STUFE (Punkt 8, s. feed()): ein sauber gestandenes Element ist Routine (gut
-        // 60 % aller Eiskunstlauf-Zeilen) und steht nur im Protokoll; Fehler/Stuerze bleiben
-        // im Ticker, big-Elemente sowieso.
-        feed(u.side,u.n+" — "+element.name+" — "+ereignisText
-          +" ("+r.punkte+" Punkte, Element "+(u.aktuell+1)+"/"+bb.rundenN+").",
-          !!duettBig,undefined,
-          // STURZ statt PATZER (C3): nur ein deutlich verpatzter SPRUNG ist ein Sturz --
-          // dieselbe Unterscheidung wie `ereignisText` oben ("unterdreht" ist keiner).
-          duettBig==="patzer"&&element.typ==="sprung"&&!r.knapp?"sturz":duettBig,
-          undefined,undefined,
-          r.ereignis===bb.erfolgWort?"routine":undefined);
-      } else {
+      else if(BB().duett)kuerEnthuellungMelden(u,r,vorherSumme);
+      else {
         // GILT FUER WETTESSEN, die letzte verbleibende Auftritt-Buehne ohne eigenen Zweig
         // oben.
         //
