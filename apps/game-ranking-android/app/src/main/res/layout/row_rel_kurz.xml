@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Halbe Seite: Release mit Datumsblock (antippen: Steam-Seite, ⋯: Menü). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/zeile"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="6dp"
+    android:background="@drawable/bg_zeile"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="10dp"
+    android:paddingTop="6dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="6dp">
+    <LinearLayout
+        android:layout_width="50dp"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
+        <TextView
+            android:id="@+id/oben"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/barlow_condensed_bold"
+            android:includeFontPadding="false"
+            android:textColor="@color/gold"
+            android:textSize="18sp" />
+        <TextView
+            android:id="@+id/unten"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/barlow_medium"
+            android:textColor="@color/leise"
+            android:textSize="10sp" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+        <TextView android:id="@+id/name" style="@style/Name" android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <TextView
+            android:id="@+id/unter"
+            style="@style/Unterzeile"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/lila"
+            android:textSize="11sp" />
+    </LinearLayout>
+    <TextView android:id="@+id/pille" style="@style/Pille" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+    <TextView android:id="@+id/mehr" style="@style/Mehr" android:layout_width="wrap_content" android:layout_height="match_parent" />
+</LinearLayout>

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Sagt der CI, ob eine Änderung NUR eigenständige Nebenprojekte betrifft: die Kartenschmiede (Moosgrab)
 # und das LEC-Cockpit (Lord Enterich Cards, apps/LEC) -- beide werden vom Oly-Code nicht gelesen.
+# Ebenso die Android-App des Game Rankings (apps/game-ranking-android, eigener Workflow game-ranking-android.yml).
 #
 #   bash scripts/ci-nur-kartenschmiede.sh <basis-sha> [kopf, Standard HEAD]
 #
@@ -34,7 +35,7 @@ if [[ -z "$dateien" ]]; then
   exit 0
 fi
 
-fremd="$(grep -v -E '^(apps/kartenschmiede/|apps/LEC/|docs/enterich-cards/|lib/kartenschmiede/|tests/kartenschmiede[^/]*\.test\.ts$|scripts/kartenschmiede-[^/]*$|docs/design/moosgrab-[^/]*\.md$)' <<<"$dateien" || true)"
+fremd="$(grep -v -E '^(apps/kartenschmiede/|apps/LEC/|apps/game-ranking-android/|\.github/workflows/game-ranking-android\.yml$|docs/enterich-cards/|lib/kartenschmiede/|tests/kartenschmiede[^/]*\.test\.ts$|scripts/kartenschmiede-[^/]*$|docs/design/moosgrab-[^/]*\.md$)' <<<"$dateien" || true)"
 
 if [[ -z "$fremd" ]]; then
   echo true

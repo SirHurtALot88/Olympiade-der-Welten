@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Farben aus dem Mockup „Game Ranking Widgets (S25 Ultra)“ (Chris 06.12.2026). -->
+<resources>
+    <color name="grund">#0D121C</color>
+    <color name="feld">#151C2A</color>
+    <color name="linie">#212A3B</color>
+    <color name="rand">#2A3346</color>
+    <color name="text">#E8ECF4</color>
+    <color name="leise">#9AA4B8</color>
+    <color name="gold">#F4BE40</color>
+    <color name="gruen">#3DDC97</color>
+    <color name="lila">#B7A3FF</color>
+</resources>

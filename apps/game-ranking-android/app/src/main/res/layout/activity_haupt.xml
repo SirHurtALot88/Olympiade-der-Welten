@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="22dp">
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="horizontal">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="@font/barlow_condensed_bold" android:text="GAME " android:textColor="@color/text" android:textSize="34sp" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="@font/barlow_condensed_bold" android:text="RANKING" android:textColor="@color/gold" android:textSize="34sp" />
+        </LinearLayout>
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:fontFamily="@font/barlow_medium"
+            android:lineSpacingExtra="3dp"
+            android:text="Widgets mit den nächsten Releases deiner Steam-Wishlist und den besten Key-Deals."
+            android:textColor="@color/leise"
+            android:textSize="15sp" />
+
+        <TextView style="@style/Abschnitt" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="26dp" android:text="1 · WIDGET-LINK" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="@font/barlow_medium"
+            android:text="Im Game Ranking unter „Handy &amp; Widget“ den Widget-Link kopieren und hier einfügen."
+            android:textColor="@color/leise"
+            android:textSize="14sp" />
+        <EditText
+            android:id="@+id/link"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_menue_knopf"
+            android:fontFamily="@font/barlow_medium"
+            android:hint="https://game-rankings.duckdns.org/api/ranking/widget/…"
+            android:inputType="textUri"
+            android:padding="14dp"
+            android:textColor="@color/text"
+            android:textColorHint="@color/leise"
+            android:textSize="14sp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="horizontal">
+            <Button android:id="@+id/einfuegen" style="@style/KnopfLeise" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Einfügen" />
+            <Button android:id="@+id/speichern" style="@style/KnopfGold" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:layout_weight="1" android:text="Speichern &amp; testen" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:fontFamily="@font/barlow_medium"
+            android:textColor="@color/leise"
+            android:textSize="14sp" />
+
+        <TextView style="@style/Abschnitt" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="26dp" android:text="2 · AUF DEN STARTBILDSCHIRM" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="@font/barlow_medium"
+            android:text="Direkt hier hinzufügen, oder Startbildschirm lange drücken → Widgets → Game Ranking. Die Größe lässt sich danach am Rahmen ziehen."
+            android:textColor="@color/leise"
+            android:textSize="14sp" />
+        <Button android:id="@+id/halb" style="@style/KnopfLeise" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Halbe Seite hinzufügen" />
+        <Button android:id="@+id/ganz" style="@style/KnopfLeise" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Ganze Seite hinzufügen" />
+
+        <TextView style="@style/Abschnitt" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="26dp" android:text="IM WIDGET" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="@font/barlow_medium"
+            android:lineSpacingExtra="3dp"
+            android:text="Release antippen: Steam-Seite. Deal antippen: Key-Angebot. ⋯ am Zeilenende: im Game Ranking öffnen oder 7 Tage ausblenden. „Stand“ oben rechts antippen: sofort aktualisieren. Sonst aktualisiert es sich etwa alle 30 Minuten."
+            android:textColor="@color/leise"
+            android:textSize="14sp" />
+        <Button android:id="@+id/oeffnen" style="@style/KnopfGold" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="Game Ranking öffnen" />
+        <TextView
+            android:id="@+id/version"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:fontFamily="@font/barlow_medium"
+            android:gravity="center"
+            android:textColor="@color/leise"
+            android:textSize="12sp" />
+    </LinearLayout>
+</ScrollView>
