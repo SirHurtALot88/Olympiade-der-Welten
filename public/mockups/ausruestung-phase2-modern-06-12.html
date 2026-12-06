@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ausrüstung Phase 2: Ausrüsten mit Wirkung (Mockup 06.12.)</title>
+<!--
+  AUSRUESTUNG PHASE 2: AUSRUESTEN MIT ECHTER WIRKUNG (Mockup 06.12.). Weiterbau der Seite app/foundation/ausruestung/ und des
+  Mockups ruhm-truhen-modern-05-12.html (gleiche Tokens, Schiene, Hero-Kopf, Tafeln). Kein App-Code, kein PixelLab, alles CSS/SVG.
+  Technischer Plan: docs/design/ausruestung-pilot-bauplan-22-11.md (Phase 2). Erklaerung: docs/design/ausruestung-phase2-mockup-06-12.md.
+
+  ECHT (Abbild live-save vom 06.12., Spielstand "19.11.2026, 19:51", Team Death Peaches, Saison 2):
+    die elf Spieler mit Klasse, Rasse, zwoelf Attributen und der Eignung in allen zwanzig Disziplinen; Spieltag 2 mit
+    Gewichtheben (5 Spieler) und Schach (3 Spieler); die Matrixgewichte (nur gelesen) aus
+    lib/player-generator/official-discipline-weights.ts; Familien, Stufen, Affix-Werte, Zerlege-Werte, Lager 16 aus
+    lib/ausruestung/ausruestung-katalog.ts; Form 0 bei allen (so steht es im Abbild).
+  GERECHNET im Mockup, nach der Formel des Bauplans: Eignungs-Zuschlag = Summe (Attribut-Punkte x Matrixgewicht / 100),
+    eine Rundung auf eine Nachkommastelle am Ende. Dieselbe Funktion `wirkung()` speist alle drei Ansichten.
+  ERFUNDEN: der Besitz. Death Peaches hat im Abbild ein leeres Lager (18 Ruhm, 1 Holz-Gutschein). Die elf Teile hier sind
+    Beispiele; neun davon liegen genau so (Name und Affixe) bei anderen Teams derselben Liga im Abbild, die zwei epischen
+    sind nach dem Katalog gebildet. Die Aufstellung ist die jeweils beste nach Eignung. Deckel 8 und alle Regeln sind VORSCHLAG.
+
+  URL: ?ansicht=ausruesten|einsatz|regeln  &still=1 (ohne Mockup-Leiste)  &spieler=<id>  &wahl=<teil-id>  &disz=0|1
+-->
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --grund:#06080c; --flaeche:rgba(9,12,18,.90); --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --heim:#F2A03D; --gast:#45B0C9; --gut:#62d394; --warn:#ff6058; --acht:#f3b54a;
+  --holz:#c98a4b; --eisen:#9fb0c8;
+  --s-standard:#9aa7ba; --s-selten:#5aa2f0; --s-episch:#ac8af2; --s-legendaer:#f0c35a; --s-material:#e8dcc0;
+  --pow:#e8695c; --spe:#5fcf8f; --men:#62a6ec; --soc:#f0c35a;
+  --haus:"RaniraSeason",Georgia,"Times New Roman",serif;
+  --zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --r:1rem; --r-s:.6rem;
+}
+/* 1rem = 10px bei 1920 Breite; die ganze Seite waechst mit dem Fenster (2560 -> 13,3px), nichts hat feste Pixelbreiten. */
+html{font-size:max(7.4px,calc(100vw / 192))}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#020305;color:var(--tinte);font-family:var(--zahl);-webkit-font-smoothing:antialiased;overflow:hidden}
+body{font-size:1.6rem}
+button,a{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit;text-decoration:none}
+button:focus-visible,a:focus-visible,[role=button]:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:.4rem}
+svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.14em;flex:none}
+.t{font-variant-numeric:tabular-nums}
+.gk{font-size:1.15rem;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:600}
+img{display:block}
+.plus{color:var(--gut)} .minus{color:var(--warn)} .null{color:var(--stumm)}
+.pow{--ac:var(--pow)} .spe{--ac:var(--spe)} .men{--ac:var(--men)} .soc{--ac:var(--soc)}
+
+/* ---------- Mockup-Steuerung (gehoert NICHT zum UI) ---------- */
+.demo{height:38px;display:flex;align-items:center;gap:8px;padding:0 14px;background:#0d1016;border-bottom:1px solid #222a38;font-size:14px;color:var(--leise);white-space:nowrap;overflow:hidden}
+.demo b{color:var(--creme);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:12px;margin-right:4px}
+.demo button{padding:3px 10px;border:1px solid #2b3445;border-radius:999px;color:var(--tinte);font-weight:600}
+.demo button:hover{border-color:var(--gold)} .demo button[aria-pressed=true]{background:var(--gold);color:#17120a;border-color:var(--gold)}
+.demo i{width:1px;height:18px;background:#2b3445;margin:0 4px}
+.demo .welle{margin-left:auto;color:var(--gold);font-weight:600;overflow:hidden;text-overflow:ellipsis}
+body.still .demo{display:none}
+
+/* ---------- Geruest ---------- */
+.app{display:grid;grid-template-columns:6.4rem minmax(0,1fr);height:calc(100vh - 38px);background:var(--grund)}
+body.still .app{height:100vh}
+.rail{display:flex;flex-direction:column;align-items:center;gap:.4rem;padding:1rem 0;background:#080b11;border-right:1px solid var(--linie)}
+.rail .logo{width:4rem;height:4rem;border-radius:.9rem;overflow:hidden;border:1px solid var(--linie-2);margin-bottom:1rem}
+.rail .logo img{width:100%;height:100%;object-fit:cover}
+.rail a{position:relative;width:4.4rem;height:4.4rem;border-radius:.9rem;display:grid;place-items:center;font-size:2rem;color:var(--stumm)}
+.rail a:hover{background:var(--flaeche-2);color:var(--tinte)}
+.rail a.an{background:linear-gradient(180deg,rgba(240,195,90,.2),rgba(240,195,90,.06));color:var(--gold)}
+.rail a.an::before{content:"";position:absolute;left:-1rem;top:.9rem;bottom:.9rem;width:.3rem;border-radius:.2rem;background:var(--gold)}
+.rail .luecke{flex:1}
+main{display:flex;flex-direction:column;min-width:0;min-height:0}
+
+[data-tip]{position:relative}
+[data-tip]:hover::after,[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;z-index:90;left:50%;top:calc(100% + .7rem);transform:translateX(-50%);width:max-content;max-width:34rem;white-space:pre-line;
+  padding:.6rem .9rem;border-radius:.6rem;background:#020305;border:1px solid var(--linie-2);color:var(--tinte);font:500 1.35rem/1.3 var(--zahl);letter-spacing:0;text-transform:none;text-align:left;pointer-events:none;box-shadow:0 .8rem 2.2rem rgba(0,0,0,.6)}
+[data-tip].tr::after{left:calc(100% + .8rem);top:50%;transform:translateY(-50%)}
+[data-tip].tre::after{left:auto;right:0;transform:none}
+[data-tip].to::after{top:auto;bottom:calc(100% + .7rem)}
+
+/* ---------- Hero-Kopf ---------- */
+.hero{position:relative;flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:stretch;gap:2.2rem;padding:1.4rem 2rem 0;border-bottom:1px solid var(--linie);overflow:hidden;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:
+  radial-gradient(60rem 22rem at 18% 0%,rgba(90,162,240,.22),transparent 70%),
+  radial-gradient(50rem 20rem at 62% 10%,rgba(240,195,90,.16),transparent 70%),
+  radial-gradient(40rem 18rem at 96% 0%,rgba(172,138,242,.16),transparent 70%),
+  linear-gradient(180deg,#0e131c 0%,var(--grund) 100%)}
+.hk{display:flex;align-items:center;gap:1.4rem;padding-bottom:1.4rem}
+.hk .crest{width:6.2rem;height:6.2rem;border-radius:1rem;overflow:hidden;border:2px solid var(--heim);box-shadow:0 .6rem 1.8rem rgba(0,0,0,.5);flex:none}
+.hk .crest img{width:100%;height:100%;object-fit:cover}
+.hk h1{margin:0;font:400 3.4rem/1 var(--haus);color:#fff;letter-spacing:.01em}
+.hk .dach{font-size:1.25rem;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--gold);margin-bottom:.5rem;white-space:nowrap}
+.hk .sub{margin-top:.5rem;font-size:1.5rem;color:var(--leise);font-weight:500;white-space:nowrap}
+.hk .sub b{color:var(--creme);font-weight:600}
+.tabs{display:flex;align-items:flex-end;gap:1rem;min-width:0}
+.dtab{position:relative;flex:1 1 0;min-width:0;max-width:40rem;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:1rem;padding:1.1rem 2rem 1.2rem 1.8rem;
+  background:rgba(18,24,36,.72);border:1px solid var(--linie);border-bottom:0;clip-path:polygon(1.4rem 0,100% 0,calc(100% - 1.4rem) 100%,0 100%);color:var(--leise);transition:background .15s}
+.dtab:hover{background:rgba(26,34,49,.9)}
+.dtab.an{background:linear-gradient(180deg,rgba(240,195,90,.2),rgba(18,24,36,.92) 70%);color:var(--tinte)}
+.dtab.an::after{content:"";position:absolute;left:0;right:0;top:0;height:.3rem;background:var(--gold)}
+.dtab .ic{width:3.8rem;height:3.8rem;border-radius:.8rem;display:grid;place-items:center;font-size:2.2rem;background:rgba(0,0,0,.35);border:1px solid var(--linie);color:var(--creme)}
+.dtab.an .ic{color:var(--gold);border-color:rgba(240,195,90,.5)}
+.dtab em{display:block;font-style:normal;font-size:1.15rem;letter-spacing:.08em;text-transform:uppercase;font-weight:600;color:var(--stumm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dtab b{display:block;font:400 2rem/1.1 var(--haus);color:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dtab .erw{text-align:right}
+.dtab .erw strong{display:block;font-size:2.8rem;line-height:1;font-weight:700;color:var(--creme)}
+.dtab .erw span{font-size:1.2rem;color:var(--stumm);letter-spacing:.06em;white-space:nowrap}
+.hr{display:flex;align-items:center;gap:1rem;padding-bottom:1.4rem}
+.kachel{min-width:8.4rem;padding:.7rem 1.2rem;border:1px solid var(--linie);border-radius:.8rem;background:rgba(12,16,23,.8);text-align:center}
+.kachel strong{display:block;font-size:2.8rem;line-height:1;font-weight:700;color:var(--creme)}
+.kachel span{font-size:1.15rem;letter-spacing:.12em;text-transform:uppercase;color:var(--stumm);font-weight:600;white-space:nowrap}
+.kachel.gold strong{color:var(--gold)} .kachel.gut strong{color:var(--gut)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.7rem;height:3.6rem;padding:0 1.3rem;border-radius:.7rem;border:1px solid var(--linie-2);background:var(--flaeche-2);font-weight:600;font-size:1.5rem;letter-spacing:.02em;white-space:nowrap}
+.btn:hover{background:var(--flaeche-3);border-color:var(--creme)}
+.btn.klein{height:3rem;padding:0 1rem;font-size:1.4rem}
+.btn.ja{background:var(--gold);border-color:var(--gold);color:#17120a} .btn.ja:hover{background:#ffd578}
+.btn.weg:hover{border-color:var(--warn);color:var(--warn)}
+.btn[disabled]{opacity:.4;cursor:default}
+.btn[disabled]:hover{background:var(--flaeche-2);border-color:var(--linie-2);color:inherit}
+.btn.ja[disabled]:hover{background:var(--gold);border-color:var(--gold)}
+
+/* ---------- Arbeitsflaeche ---------- */
+.work{flex:1;min-height:0;display:grid;gap:1.2rem;padding:1.2rem 1.4rem}
+.work.ausruesten{grid-template-columns:minmax(0,.98fr) minmax(0,1.5fr) minmax(0,1fr)}
+.work.einsatz{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.work.regeln{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr) minmax(0,1.02fr)}
+.sp-col{display:flex;flex-direction:column;gap:1.2rem;min-height:0;min-width:0}
+.pan{min-height:0;min-width:0;display:flex;flex-direction:column;background:var(--flaeche-1);border:1px solid var(--linie);border-radius:var(--r);overflow:hidden}
+.pan.fest{flex:none} .pan.rest{flex:1}
+.pk{flex:none;display:flex;align-items:center;gap:.8rem;padding:.9rem 1.2rem;border-bottom:1px solid var(--linie);min-height:4.4rem}
+.pk h2{margin:0;font:400 1.9rem/1 var(--haus);color:var(--creme);white-space:nowrap}
+.pk .sp{flex:1}
+.pk .hin{font-size:1.35rem;color:var(--stumm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kb{flex:1;overflow-y:auto;min-height:0;padding:1.2rem}
+.kf{flex:none;padding:.7rem 1.2rem;border-top:1px solid var(--linie);font-size:1.3rem;color:var(--stumm);display:flex;gap:1.2rem;align-items:center;white-space:nowrap;overflow:hidden}
+.kf b{color:var(--creme);font-weight:600} .kf .sp{flex:1}
+.marke{display:inline-flex;align-items:center;height:1.6rem;padding:0 .5rem;border-radius:.3rem;font-size:1.1rem;font-weight:700;letter-spacing:.06em;color:#0b0d12;background:var(--ac,var(--leise));flex:none;white-space:nowrap;text-transform:uppercase}
+.marke.neu{background:var(--gut)} .marke.gold{background:var(--gold)} .marke.leer{background:none;border:1px solid var(--linie-2);color:var(--leise)}
+.marke.frage{background:var(--s-episch);color:#fff} .marke.vor{background:none;border:1px dashed var(--acht);color:var(--acht)}
+.seg{display:inline-flex;border:1px solid var(--linie-2);border-radius:.7rem;overflow:hidden;flex:none}
+.seg button{text-align:center;height:3rem;padding:0 1.1rem;font-weight:600;font-size:1.4rem;color:var(--leise);border-right:1px solid var(--linie);white-space:nowrap}
+.seg button:last-child{border-right:0}
+.seg button:hover{background:var(--flaeche-2);color:var(--tinte)}
+.seg button[aria-pressed=true]{background:var(--creme);color:#17120a}
+
+/* ---------- Tabellen (Zeilen-Raster) ---------- */
+.tl{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column}
+.th,.tz{display:grid;gap:1rem;align-items:center;padding:0 1.2rem;width:100%}
+.th{flex:none;height:2.8rem;border-bottom:1px solid var(--linie);font-size:1.1rem;letter-spacing:.12em;text-transform:uppercase;color:var(--stumm);font-weight:600;background:var(--flaeche-1);text-align:right}
+.th button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;text-align:inherit;white-space:nowrap}
+.th button:hover{color:var(--tinte)} .th button.an{color:var(--gold)}
+.th .li{text-align:left}
+.tz{position:relative;flex:1 1 0;min-height:3.3rem;border-bottom:1px solid rgba(244,230,196,.06);font-size:1.6rem;text-align:right}
+button.tz:hover,.tz[role=button]:hover{background:var(--flaeche-2)}
+.tz.gew{box-shadow:inset 0 0 0 2px var(--gold);background:rgba(240,195,90,.08)}
+.tz .li{text-align:left;min-width:0}
+.tz .z{font-size:1.8rem;font-weight:600} .tz .z.bank{font-weight:500;opacity:.55}
+.tz .su{font-size:2rem;font-weight:700;color:var(--creme)}
+.wer{display:grid;grid-template-columns:4rem minmax(0,1fr);gap:1rem;align-items:center;text-align:left;min-width:0}
+.wer img{width:4rem;height:4rem;border-radius:.7rem;object-fit:cover;object-position:top;border-left:.3rem solid var(--ac,var(--linie-2))}
+.wer b{display:block;font:400 1.8rem/1.05 var(--haus);color:var(--tinte);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wer small{display:block;margin-top:.2rem;font-size:1.25rem;color:var(--stumm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wer small u{text-decoration:none;color:var(--ac);font-weight:600}
+.wer small em{font-style:normal;color:var(--gold);font-weight:600}
+
+/* Kader links */
+.kad .th,.kad .tz{grid-template-columns:minmax(0,1fr) 8.6rem 4.6rem 4.6rem}
+.mini{display:flex;gap:.4rem;justify-content:flex-end;align-items:center}
+.mini i{width:2.4rem;height:2.4rem;border-radius:.5rem;border:1px dashed rgba(244,230,196,.42);display:grid;place-items:center;flex:none}
+.mini i.voll{border:1px solid color-mix(in srgb,var(--sf) 70%,transparent);background:color-mix(in srgb,var(--sf) 16%,var(--flaeche-2))}
+.mini i svg{width:1.6rem;height:1.6rem;fill:none;stroke:var(--sf);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mini i img{width:1.9rem;height:1.9rem;image-rendering:pixelated}
+.mini i.rund{border-radius:50%;opacity:.4}
+
+/* Icons der Teile */
+.ico{width:4.4rem;height:4.4rem;border-radius:.9rem;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--sf) 14%,var(--flaeche-2));border:1px solid color-mix(in srgb,var(--sf) 60%,transparent)}
+.ico svg{width:2.8rem;height:2.8rem;fill:none;stroke:var(--sf);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ico img{width:3.4rem;height:3.4rem;image-rendering:pixelated}
+.ico.mat{font-size:1.8rem;font-weight:700;color:var(--s-material)}
+.st-standard{--sf:var(--s-standard)} .st-selten{--sf:var(--s-selten)} .st-episch{--sf:var(--s-episch)} .st-legendaer{--sf:var(--s-legendaer)} .st-material{--sf:var(--s-material)}
+
+/* Spieler-Mitte: Puppe */
+.puppe{flex:none;height:30.5rem;display:grid;grid-template-columns:minmax(0,1fr) 22rem minmax(0,1fr);gap:1.2rem;padding:1.2rem}
+.puppe .mitte{position:relative;border-radius:1.2rem;overflow:hidden;border:1px solid var(--linie-2);min-height:0;border-top:.4rem solid var(--ac)}
+.puppe .mitte img{width:100%;height:100%;object-fit:cover;object-position:top}
+.puppe .mitte .nm{position:absolute;left:0;right:0;bottom:0;padding:3rem 1.2rem 1rem;background:linear-gradient(180deg,transparent,rgba(2,3,5,.94));font:400 2.6rem/1 var(--haus);color:#fff}
+.puppe .mitte .nm small{display:block;margin-top:.5rem;font:600 1.35rem/1.2 var(--zahl);color:var(--leise)}
+.puppe .mitte .nm small u{text-decoration:none;color:var(--ac)}
+.slot{position:relative;display:flex;flex-direction:column;gap:.6rem;border:1px dashed var(--linie-2);border-radius:1rem;padding:1rem 1.2rem;min-height:0;overflow:hidden;cursor:pointer}
+.slot:hover{border-color:var(--creme)}
+.slot .ort{display:flex;align-items:center;gap:.6rem;font-size:1.15rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--stumm)}
+.slot .ort .sp{flex:1}
+.slot .was{display:flex;align-items:center;gap:1rem}
+.slot .was b{font:400 1.75rem/1.12 var(--haus);color:var(--sf,var(--stumm))}
+.slot .was small{display:block;font:600 1.2rem/1.2 var(--zahl);letter-spacing:.06em;text-transform:uppercase;color:var(--stumm)}
+.slot.an{border:1px solid color-mix(in srgb,var(--sf) 70%,transparent);background:color-mix(in srgb,var(--sf) 9%,var(--flaeche-2))}
+.slot.gew{box-shadow:inset 0 0 0 2px var(--gold)}
+.slot.vor{border:1px dashed var(--acht);background:rgba(243,181,74,.07)}
+.slot.vor::after{content:"Vorschau";position:absolute;right:1rem;top:.9rem;font-size:1.1rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--acht)}
+.slot.frei{align-items:center;justify-content:center;text-align:center;color:var(--stumm);font-size:1.5rem;line-height:1.3}
+.slot.frei .ort{align-self:stretch}
+.slot.frei .plusk{width:4.4rem;height:4.4rem;border-radius:50%;border:1px dashed var(--linie-2);display:grid;place-items:center;font-size:2.4rem;color:var(--leise);margin:auto 0 .4rem}
+.slot.frei p{margin:0 0 auto}
+.slot .heute{margin-top:auto;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.affl{font-size:1.5rem;line-height:1.35;color:var(--tinte)}
+.affl b{font-weight:600;color:var(--gut)} .affl b.m{color:var(--warn)} .affl small{color:var(--stumm);font-size:1.3rem}
+.dchip{display:inline-flex;align-items:center;gap:.5rem;height:2.4rem;padding:0 .7rem;border-radius:.5rem;background:rgba(0,0,0,.3);border:1px solid var(--linie);font-size:1.35rem;font-weight:600;color:var(--leise);white-space:nowrap}
+.dchip i{width:.8rem;height:.8rem;border-radius:50%;background:var(--ac);flex:none}
+.dchip b{font-size:1.55rem;font-weight:700}
+.verb{flex:none;display:flex;align-items:center;gap:1rem;margin:0 1.2rem;padding:.6rem 1rem;border:1px dashed var(--linie);border-radius:.8rem;font-size:1.35rem;color:var(--stumm);white-space:nowrap;overflow:hidden}
+.verb i{width:2.6rem;height:2.6rem;border-radius:50%;border:1px dashed var(--linie-2);flex:none}
+.verb b{color:var(--leise);font-weight:600}
+
+/* Vorschau-Leiste */
+.vorschau{flex:none;height:6.6rem;margin:1rem 1.2rem 0;display:flex;align-items:center;gap:1.2rem;padding:0 1.2rem;border-radius:.9rem;border:1px solid var(--linie);background:var(--flaeche-2);min-width:0}
+.vorschau.an{border-color:var(--acht);background:linear-gradient(90deg,rgba(243,181,74,.14),var(--flaeche-2) 70%)}
+.vorschau .txt{flex:1;min-width:0;font-size:1.45rem;line-height:1.25;color:var(--leise)}
+.vorschau .txt b{display:block;font:400 1.8rem/1.1 var(--haus);color:var(--sf,var(--creme));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vorschau .txt span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vorschau .txt em{font-style:normal;color:var(--acht);font-weight:600}
+
+/* Wirkung unten: Attribute + Eignung */
+.wirk{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:1.2rem;padding:1rem 1.2rem 1.2rem}
+.kasten{min-height:0;min-width:0;display:flex;flex-direction:column;border:1px solid var(--linie);border-radius:.9rem;background:var(--flaeche-2);overflow:hidden}
+.kasten>header{flex:none;display:flex;align-items:center;gap:.7rem;height:3.2rem;padding:0 1rem;border-bottom:1px solid var(--linie);white-space:nowrap}
+.kasten>header .sp{flex:1}
+.kasten>header small{font-size:1.25rem;color:var(--stumm);overflow:hidden;text-overflow:ellipsis}
+.att{flex:1 1 0;min-height:0;display:grid;grid-template-columns:10.5rem minmax(0,1fr) 3.4rem 4.2rem 3.6rem;gap:.8rem;align-items:center;padding:0 1rem;font-size:1.45rem;border-bottom:1px solid rgba(244,230,196,.05)}
+.att:last-child{border-bottom:0}
+.att span{color:var(--leise);white-space:nowrap} .att.hat span{color:var(--tinte);font-weight:600}
+.att .bahn{position:relative;height:.8rem;border-radius:.4rem;background:rgba(255,255,255,.07);overflow:hidden}
+.att .bahn i{position:absolute;left:0;top:0;bottom:0;background:var(--leise);opacity:.55;border-radius:.4rem}
+.att .bahn u{position:absolute;top:0;bottom:0;background:var(--gut)} .att .bahn u.m{background:var(--warn)}
+.att b{text-align:right;font-weight:600} .att strong{text-align:right;font-weight:700}
+.att em{text-align:right;font-style:normal;font-size:1.25rem;color:var(--stumm)}
+.att.null em{opacity:.45}
+.eig .th,.eig .tz{grid-template-columns:minmax(0,1fr) 4.6rem 4.8rem 5rem;padding:0 1rem;gap:.8rem}
+.eig.mitv .th,.eig.mitv .tz{grid-template-columns:minmax(0,1fr) 4.6rem 4.8rem 7.4rem 5rem}
+.eig .th{background:none}
+.eig .tz{cursor:pointer}
+.eig .tz.blick{background:rgba(240,195,90,.07);box-shadow:inset .3rem 0 0 var(--gold)}
+.dn{display:flex;align-items:center;gap:.7rem;min-width:0;white-space:nowrap}
+.dn i{width:.9rem;height:.9rem;border-radius:50%;background:var(--ac);flex:none}
+.dn b{font-weight:600;overflow:hidden;text-overflow:ellipsis;min-width:0} .dn small{font-size:1.2rem;color:var(--gold);font-weight:600;letter-spacing:.04em}
+.vd{font-size:1.5rem;font-weight:700;white-space:nowrap} .vd small{font-size:1.2rem;font-weight:600;margin-left:.3rem}
+
+/* Lager rechts */
+.autoz{flex:none;display:flex;gap:.8rem;padding:1rem 1.2rem;border-bottom:1px solid var(--linie);align-items:center}
+.autoz .btn{flex:1}
+.autoz .btn.klein{flex:none}
+.lz{display:grid;grid-template-columns:4.4rem minmax(0,1fr) auto;gap:1.1rem;align-items:center;padding:.6rem 1.2rem;border-bottom:1px solid rgba(244,230,196,.06);width:100%;flex:1 1 0;min-height:5.6rem;max-height:7.6rem;cursor:pointer}
+.lz:hover{background:var(--flaeche-2)} .lz.gew{box-shadow:inset 0 0 0 2px var(--gold);background:rgba(240,195,90,.08)}
+.lz b.nm{display:block;font:400 1.7rem/1.1 var(--haus);color:var(--sf,var(--tinte));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lz .affl{font-size:1.4rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lz .tr2{font-size:1.2rem;color:var(--stumm);font-weight:600;letter-spacing:.04em;white-space:nowrap}
+.lz .tr2 em{font-style:normal;color:var(--heim)}
+.lz .wert{display:grid;gap:.25rem;justify-items:end}
+.lz.mat{cursor:default;opacity:.75}
+.lz.mat:hover{background:none}
+.teilef{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr);gap:1.2rem;align-items:center;padding:.9rem 1.2rem;border-top:1px solid var(--linie);background:var(--flaeche-2)}
+.teilef strong{font-size:3.6rem;line-height:.9;font-weight:700;color:var(--creme);text-align:center;display:block}
+.teilef .gk{display:block;text-align:center}
+.teilef p{margin:0;font-size:1.35rem;line-height:1.3;color:var(--leise)} .teilef p b{color:var(--creme);font-weight:600} .teilef p em{font-style:normal;color:var(--s-episch);font-weight:600}
+
+/* Einsatzliste-Kurzansicht */
+.eins .th,.eins .tz{grid-template-columns:3rem minmax(0,1.3fr) 6rem 5.4rem 5.4rem minmax(0,1fr) 6rem 6.6rem}
+.eins .tz{cursor:pointer}
+.eins .nr{font-size:1.5rem;font-weight:700;color:var(--stumm);text-align:center}
+.eins .aus{display:flex;align-items:center;gap:.6rem;justify-content:flex-start;min-width:0}
+.eins .aus span{font-size:1.3rem;color:var(--stumm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trenn{flex:none;height:2.6rem;display:flex;align-items:center;gap:.8rem;padding:0 1.2rem;font-size:1.1rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--stumm);background:var(--flaeche-2);border-bottom:1px solid var(--linie)}
+.tz.bankz{opacity:.62} .tz.summe{flex:none;height:4.2rem;background:var(--flaeche-2);border-top:1px solid var(--linie);border-bottom:0}
+.tz.summe .su{color:var(--gold);font-size:2.3rem}
+.rech{display:grid;gap:.5rem;padding:1.1rem 1.2rem}
+.rz{display:grid;grid-template-columns:minmax(0,1fr) 4.6rem 1.4rem 4.6rem 1.4rem 5rem;gap:.6rem;align-items:center;font-size:1.5rem;padding:.35rem .8rem;border-radius:.6rem;background:var(--flaeche-2)}
+.rz span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .rz span small{color:var(--stumm);font-size:1.25rem}
+.rz b,.rz strong{text-align:right;font-weight:600} .rz i{font-style:normal;color:var(--stumm);text-align:center}
+.vz{display:grid;grid-template-columns:4.4rem minmax(0,1fr) auto;gap:1rem;align-items:center;padding:.4rem .8rem;border-radius:.6rem;background:var(--flaeche-2)}
+.vz b{display:block;font:400 1.6rem/1.1 var(--haus);color:var(--sf);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .vz small{display:block;font-size:1.35rem;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .vz small b{display:inline;font:600 1.35rem var(--zahl);color:var(--gut)} .vz small b.m{color:var(--warn)} .vz strong{font-size:2rem;font-weight:700}
+.rz.aus{opacity:.5} .rz.kopf{background:none;padding:.2rem .8rem 0;font:400 1.6rem/1.1 var(--haus);color:var(--sf);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rz.sum{background:rgba(98,211,148,.10);border:1px solid rgba(98,211,148,.4);font-weight:600} .rz.sum strong{font-size:2rem;color:var(--gut)}
+.drei{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;padding:1.1rem 1.2rem}
+.stelle{display:flex;flex-direction:column;gap:.6rem;min-width:0;min-height:0;border:1px solid var(--linie);border-radius:.9rem;background:var(--flaeche-2);padding:1rem 1.1rem;overflow:hidden}
+.stelle h3{margin:0;font:600 1.15rem/1 var(--zahl);letter-spacing:.14em;text-transform:uppercase;color:var(--stumm);white-space:nowrap}
+.stelle .gz{margin:auto 0;text-align:center}
+.stelle .gz strong{display:block;font-size:4.6rem;line-height:.95;font-weight:700;color:var(--gut)}
+.stelle .gz span{font-size:1.3rem;color:var(--leise)}
+.stelle p{margin:0;font-size:1.3rem;line-height:1.3;color:var(--stumm)}
+.stelle .fz{display:flex;flex-wrap:wrap;gap:.3rem .6rem;justify-content:center;font-size:1.4rem;color:var(--leise);font-weight:600}
+.stelle .gz .fz strong{display:inline;font-size:2.6rem;line-height:1;color:var(--gold)} .stelle .fz i{flex-basis:100%;height:0}
+.stelle .fz b{color:var(--tinte)} .stelle .fz em{font-style:normal;color:var(--gut)} .stelle .fz strong{color:var(--gold)}
+
+/* Regeln */
+.stt{display:grid;grid-template-columns:10rem 4.2rem 5.6rem minmax(0,1fr) 6.4rem 9rem;gap:.9rem;align-items:center;padding:0 1.2rem;font-size:1.5rem}
+.stt.kopf{height:3.4rem;font-size:1.1rem;letter-spacing:.1em;text-transform:uppercase;color:var(--stumm);font-weight:600;border-bottom:1px solid var(--linie);line-height:1.1}
+.stt.z{height:4.6rem;border-bottom:1px solid rgba(244,230,196,.06)}
+.stt b{font:400 1.8rem/1 var(--haus);color:var(--sf)} .stt .r{text-align:right} .stt strong{font-weight:700;color:var(--gut);font-size:1.7rem}
+.stt .bal{height:1rem;border-radius:.5rem;background:rgba(255,255,255,.07);position:relative;overflow:hidden}
+.stt .bal i{position:absolute;top:0;bottom:0;border-radius:.5rem;background:var(--sf)}
+.stt .bw{display:grid;grid-template-columns:minmax(0,1fr) 8.6rem;gap:.8rem;align-items:center}
+.vergl{display:grid;gap:.8rem;padding:1.1rem 1.2rem}
+.vg{display:grid;grid-template-columns:13rem minmax(0,1fr);gap:1rem;align-items:center;font-size:1.45rem}
+.vg span b{display:block;font-weight:600;color:var(--tinte)} .vg span small{font-size:1.25rem;color:var(--stumm)}
+.skala{position:relative;height:2.4rem;border-radius:.5rem;background:var(--flaeche-3)}
+.skala i{position:absolute;top:.5rem;bottom:.5rem;border-radius:.3rem;background:var(--vf)}
+.skala u{position:absolute;top:0;bottom:0;width:.3rem;background:var(--creme);border-radius:.2rem}
+.skala em{position:absolute;top:50%;transform:translate(.6rem,-50%);font-style:normal;font-size:1.25rem;font-weight:600;color:var(--tinte);white-space:nowrap}
+.achse{display:grid;grid-template-columns:13rem minmax(0,1fr);gap:1rem;font-size:1.15rem;color:var(--stumm);font-weight:600}
+.achse div{display:flex;justify-content:space-between}
+.grenzen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;padding:0 1.2rem 1.2rem}
+.grenze{border:1px solid var(--linie);border-radius:.8rem;background:var(--flaeche-2);padding:.7rem 1rem;min-width:0}
+.grenze strong{display:block;font-size:2.4rem;line-height:1;font-weight:700;color:var(--creme)}
+.grenze span{display:block;margin-top:.3rem;font-size:1.3rem;line-height:1.25;color:var(--leise)}
+.kette{display:grid;gap:.6rem;padding:1.1rem 1.2rem}
+.glied{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1rem;align-items:center;padding:.7rem 1.1rem;border-radius:.8rem;border:1px solid var(--linie);background:var(--flaeche-2);font-size:1.5rem}
+.glied small{display:block;font-size:1.3rem;color:var(--stumm);line-height:1.25}
+.glied strong{font-size:1.7rem;font-weight:700;color:var(--creme);white-space:nowrap}
+.glied.quelle{border-color:var(--s-episch);background:rgba(172,138,242,.12)} .glied.quelle strong{color:var(--gut);font-size:2.2rem}
+.kette .pf{text-align:center;color:var(--stumm);font-size:1.5rem;line-height:.5}
+.abn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+.liste{margin:0;padding:1rem 1.2rem 1.1rem 3rem;font-size:1.45rem;line-height:1.35;color:var(--leise)}
+.liste li{margin:.25rem 0} .liste b{color:var(--creme);font-weight:600}
+.delz{flex:none;display:flex;align-items:center;gap:1rem;padding:.9rem 1.2rem;border-bottom:1px solid var(--linie)}
+.delt{padding:.9rem 1.2rem;font-size:1.45rem;line-height:1.35;color:var(--leise);border-bottom:1px solid var(--linie);min-height:6.6rem}
+.delt b{color:var(--creme);font-weight:600}
+.ablauf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem;padding:0 1.2rem 1.2rem}
+.ablauf div{border:1px solid var(--linie);border-radius:.8rem;background:var(--flaeche-2);padding:.8rem 1rem;min-width:0}
+.ablauf i{display:grid;place-items:center;width:2.4rem;height:2.4rem;border-radius:50%;background:var(--gold);color:#17120a;font-style:normal;font-weight:700;font-size:1.4rem;margin-bottom:.5rem}
+.ablauf b{display:block;font-size:1.5rem;font-weight:600;color:var(--tinte);line-height:1.15}
+.ablauf small{display:block;margin-top:.3rem;font-size:1.3rem;line-height:1.25;color:var(--leise)}
+.weg2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem;padding:1.1rem 1.2rem}
+.w2{border:1px solid var(--linie);border-radius:.8rem;background:var(--flaeche-2);padding:.8rem 1rem;min-width:0}
+.w2 .gk{display:block;margin-bottom:.4rem}
+.w2 b{display:block;font:400 1.7rem/1.1 var(--haus);color:var(--creme)}
+.w2 small{display:block;margin-top:.3rem;font-size:1.3rem;line-height:1.25;color:var(--leise)}
+.w2.sp2{border-style:dashed;opacity:.8} .w2.sp2 b{color:var(--s-episch)}
+.fr{display:grid;grid-template-columns:2.6rem minmax(0,1fr);gap:.9rem;padding:.65rem 1.2rem;border-bottom:1px solid rgba(244,230,196,.06);flex:1 1 0;min-height:0;align-content:center}
+.fr:last-child{border-bottom:0}
+.fr i{width:2.6rem;height:2.6rem;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:1.5rem;background:var(--s-episch);color:#fff}
+.fr b{display:block;font-size:1.5rem;font-weight:600;color:var(--tinte);line-height:1.2}
+.fr small{display:block;font-size:1.3rem;line-height:1.25;color:var(--leise)} .fr small em{font-style:normal;color:var(--gut);font-weight:600}
+.halt{display:inline-block;width:6rem;height:.6rem;border-radius:.3rem;background:rgba(255,255,255,.1);vertical-align:.1rem;margin:0 .4rem;overflow:hidden}
+.halt i{display:block;width:85%;height:100%;background:var(--acht)}
+
+#toast{position:fixed;left:50%;bottom:3rem;transform:translate(-50%,2rem);z-index:95;padding:1rem 1.8rem;border-radius:.9rem;background:#020305;border:1px solid var(--gold);color:var(--tinte);font-size:1.7rem;font-weight:600;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}
+#toast.an{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></symbol>
+  <symbol id="i-post" viewBox="0 0 24 24"><path d="M3 6h18v12H3z"/><path d="M3 7l9 6 9-6"/></symbol>
+  <symbol id="i-liste" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+  <symbol id="i-arena" viewBox="0 0 24 24"><path d="M4 20L20 4M14 4h6v6M4 4l16 16M4 10V4h6"/></symbol>
+  <symbol id="i-tab" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-team" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6"/><circle cx="18" cy="9" r="2.5"/><path d="M17 14c3 0 5 2 5 5"/></symbol>
+  <symbol id="i-train" viewBox="0 0 24 24"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></symbol>
+  <symbol id="i-markt" viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></symbol>
+  <symbol id="i-geld" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9c-1-1.5-5-1.5-5 .8 0 2.6 5 1.4 5 4.2 0 2.2-4.2 2.2-5.4.4M12 6v12"/></symbol>
+  <symbol id="i-truhe" viewBox="0 0 24 24"><path d="M3 11V8a4 4 0 014-4h10a4 4 0 014 4v3M3 11h18v8H3zM10 11v3h4v-3"/></symbol>
+  <symbol id="i-puppe" viewBox="0 0 24 24"><circle cx="12" cy="6" r="3"/><path d="M5 21v-5l3-5h8l3 5v5M9 21v-5M15 21v-5"/></symbol>
+  <symbol id="i-waage" viewBox="0 0 24 24"><path d="M12 4v16M5 20h14M4 8h16M4 8l-2 6h4zM20 8l-2 6h4z"/></symbol>
+  <symbol id="i-zauber" viewBox="0 0 24 24"><path d="M4 20L15 9M13 5l1 2 2 1-2 1-1 2-1-2-2-1 2-1zM19 12l.7 1.3L21 14l-1.300.7L19 16l-.7-1.300L17 14l1.300-.7z"/></symbol>
+  <symbol id="i-zurueck" viewBox="0 0 24 24"><path d="M4 9h11a5 5 0 010 10H8M4 9l4-4M4 9l4 4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <!-- Familien-Glyphen der echten Seite (AusruestungModern.tsx, GLYPHE) -->
+  <symbol id="g-lederruestung" viewBox="0 0 24 24"><path d="M8 4l-5 3 2 4 3-1v10h8V10l3 1 2-4-5-3c-1 2-2 3-4 3S9 6 8 4z"/></symbol>
+  <symbol id="g-plattenpanzer" viewBox="0 0 24 24"><path d="M6 4h12l2 5-3 2v9H7v-9L4 9z"/><path d="M12 6v14M8 11h8"/></symbol>
+  <symbol id="g-robe" viewBox="0 0 24 24"><path d="M9 3h6l2 6-1 12H8L7 9zM9 9h6"/></symbol>
+  <symbol id="g-handschuhe" viewBox="0 0 24 24"><path d="M8 21v-6L5 12V8l2 1V5l2 1V4l2 1V4l2 1v6l2-1v4l-3 5z"/></symbol>
+  <symbol id="g-schuhe" viewBox="0 0 24 24"><path d="M4 17c0-3 1-5 3-6l2-4h5l1 4c3 0 5 2 5 6v2H4z"/></symbol>
+  <symbol id="g-helm" viewBox="0 0 24 24"><path d="M4 15a8 8 0 0116 0v3H4zM4 15h16M12 7v5"/></symbol>
+  <symbol id="g-umhang" viewBox="0 0 24 24"><path d="M8 3h8l3 7-3 11-4-3-4 3-3-11z"/></symbol>
+  <symbol id="g-amulett" viewBox="0 0 24 24"><path d="M6 3l6 8 6-8"/><circle cx="12" cy="16" r="4"/></symbol>
+</svg>
+
+<div class="demo">
+  <b>Mockup · Phase 2</b>
+  <button data-a="ansicht:ausruesten" id="dm-ausruesten">Ausrüsten</button>
+  <button data-a="ansicht:einsatz" id="dm-einsatz">Einsatzliste</button>
+  <button data-a="ansicht:regeln" id="dm-regeln">Wirkung und Regeln</button>
+  <i></i>
+  <button data-a="reset">Zurücksetzen</button>
+  <button data-a="leer">Alles ablegen</button>
+  <span class="welle">Besitz ist ein Beispiel (Lager von Death Peaches ist heute leer) · Spieler, Attribute, Eignung, Matrix: Abbild 06.12.</span>
+</div>
+
+<div class="app">
+  <nav class="rail" aria-label="Hauptnavigation">
+    <div class="logo"><img src="../team-logos/D-P.jpg" alt=""></div>
+    <a class="tr" data-tip="Start" href="oly-start-modern-17-11.html"><svg class="i"><use href="#i-home"/></svg></a>
+    <a class="tr" data-tip="Inbox" href="#"><svg class="i"><use href="#i-post"/></svg></a>
+    <a class="tr" data-tip="Einsatzliste" href="einsatzliste-modern-17-11.html"><svg class="i"><use href="#i-liste"/></svg></a>
+    <a class="tr" data-tip="Arena" href="#"><svg class="i"><use href="#i-arena"/></svg></a>
+    <a class="tr" data-tip="Saisonstand" href="#"><svg class="i"><use href="#i-tab"/></svg></a>
+    <a class="tr" data-tip="Kader" href="#"><svg class="i"><use href="#i-team"/></svg></a>
+    <a class="an tr" data-tip="Ausrüstung" href="#"><svg class="i"><use href="#i-truhe"/></svg></a>
+    <a class="tr" data-tip="Training" href="#"><svg class="i"><use href="#i-train"/></svg></a>
+    <a class="tr" data-tip="Transfermarkt" href="#"><svg class="i"><use href="#i-markt"/></svg></a>
+    <span class="luecke"></span>
+    <a class="tr" data-tip="Finanzen" href="finanzen-modern-18-11.html"><svg class="i"><use href="#i-geld"/></svg></a>
+  </nav>
+  <main>
+    <header class="hero">
+      <div class="hk">
+        <div class="crest"><img src="../team-logos/D-P.jpg" alt=""></div>
+        <div>
+          <div class="dach">Death Peaches · Saison 2 · vor Spieltag 2</div>
+          <h1>Ausrüstung</h1>
+          <div class="sub">Nächster Spieltag: <b>Gewichtheben</b> und <b>Schach</b></div>
+        </div>
+      </div>
+      <div class="tabs" id="tabs" role="tablist" aria-label="Bereich"></div>
+      <div class="hr" id="hr"></div>
+    </header>
+    <div class="work" id="work"></div>
+  </main>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ================= Daten (Abbild live-save 06.12., nur gelesen) ================= */
+const Q = new URLSearchParams(location.search);
+const ATTR=["power","health","determination","stamina","speed","dexterity","awareness","intelligence","will","charisma","spirit","torment"];
+const ALABEL={power:"Power",health:"Health",determination:"Determination",stamina:"Stamina",speed:"Speed",dexterity:"Dexterity",awareness:"Awareness",intelligence:"Intelligence",will:"Will",charisma:"Charisma",spirit:"Spirit",torment:"Torment"};
+const DISZ=["tdm","mini-dm","battlefield","gewichtheben","climbing","staffel","time-trial","spurt","tennis","hockey","showcase","speed-schach","takeshis-castle","breaking","wettessen","basketball","football","eiskunstlauf","fechten","i-spy"];
+const DLABEL={tdm:"TDM","mini-dm":"Mini DM",battlefield:"Battlefield",gewichtheben:"Gewichtheben",climbing:"Climbing",staffel:"Staffel","time-trial":"Time Trial",spurt:"Spurt",tennis:"Tennis",hockey:"Hockey",showcase:"Showcase","speed-schach":"Schach","takeshis-castle":"Takeshi",breaking:"Breaking",wettessen:"Wettessen",basketball:"Basketball",football:"Football",eiskunstlauf:"Eiskunstlauf",fechten:"Fechten","i-spy":"I-Spy"};
+const DFARBE={tdm:"pow","mini-dm":"pow",gewichtheben:"pow",hockey:"pow",breaking:"pow",staffel:"spe","time-trial":"spe",spurt:"spe",climbing:"spe",fechten:"spe","speed-schach":"men","takeshis-castle":"men",tennis:"men","i-spy":"men",wettessen:"men",basketball:"soc",football:"soc",battlefield:"soc",eiskunstlauf:"soc",showcase:"soc"};
+const FLABEL={pow:"POW",spe:"SPE",men:"MEN",soc:"SOC"};
+/* Matrix (nur gelesen): GEW[attribut][disziplin] in Prozent, aus lib/player-generator/official-discipline-weights.ts */
+const GEW=[[28,16,10,28,8,0,5,10,0,18,11,0,0,10,0,7,6,0,10,0],[20,20,8,16,10,2,0,6,0,18,3,0,4,18,22,0,14,0,4,2],[6,0,4,12,16,4,0,15,6,4,14,14,18,10,16,0,8,6,6,8],[14,16,4,2,26,16,15,4,12,10,0,0,6,8,22,6,6,0,0,0],[0,0,0,6,12,24,22,18,6,12,8,10,4,0,0,10,0,10,16,8],[0,10,0,6,12,8,25,12,12,4,9,7,6,2,0,8,0,18,20,8],[2,0,10,0,8,12,12,7,20,8,0,21,8,0,0,14,11,14,15,5],[6,0,16,0,0,0,18,0,22,0,10,28,11,2,8,16,0,8,4,18],[0,14,0,7,8,8,0,14,0,4,0,14,22,28,26,0,10,0,0,12],[10,0,20,23,0,10,0,0,4,0,27,6,14,0,0,11,4,28,0,9],[12,0,16,0,0,16,0,0,18,12,16,0,0,0,0,22,25,16,0,13],[2,24,12,0,0,0,3,14,0,10,2,0,7,22,6,6,16,0,25,17]];
+const KLASSE_ACHSE={Berserker:"pow",Warlord:"pow",Tank:"pow",Sprinter:"spe",Rogue:"spe",Charger:"spe",Mage:"men",Overseer:"men",Templar:"men",Bard:"soc",Hero:"soc",Badass:"soc",Tactician:"soc"};
+const KADER=[
+ {"id":"zynara","n":"Zynara","kl":"Mage","ra":"Lizard","ovr":45.1,"a":[31,15,78,27,76,25,44,88,89,66,46,61],"e":[27.3,33.5,47.7,41.1,34,47.1,43.1,51.5,44.7,29.8,52.4,73.5,70.2,46.5,45.3,46.9,42.1,45.5,43.1,76.4]},
+ {"id":"brightpaw","n":"Brightpaw","kl":"Hero","ra":"Animal","ovr":42.7,"a":[55,22,20,65,61,36,56,27,67,82,87,41],"e":[43.6,38.9,49,43.7,38.9,68.5,40.3,37,43.4,43.2,49.3,33.6,40.6,36.7,33.5,59.8,53.5,53.4,34.5,43.2]},
+ {"id":"calista","n":"Calista","kl":"Badass","ra":"Human","ovr":42.4,"a":[54,53,51,51,47,61,42,41,52,72,66,26],"e":[45.6,39.8,44.8,48.2,42.9,47.3,41.4,39,42.1,42.2,53.3,38,42.1,38.5,41.2,44.6,44,48.4,34.9,40.5]},
+ {"id":"camille","n":"Camille","kl":"Rogue","ra":"Elf","ovr":41.9,"a":[38,43,49,34,85,80,66,49,10,37,62,58],"e":[33.6,34.1,41.7,33.3,41.3,53.6,61.8,45.8,49.6,43.8,44.1,42.4,28.7,25.4,21.6,54.5,41.4,49.7,63.7,44.5]},
+ {"id":"blood-cook-brutta","n":"Blood Cook Brutta","kl":"Templar","ra":"Orc","ovr":41.3,"a":[41,94,69,35,3,44,13,11,87,25,84,85],"e":[45.1,68.7,39.5,42.6,34.3,24.3,11.9,43.9,22.1,47.9,33.7,20.9,42.7,76.2,65.1,24.7,82,25,35.1,43.7]},
+ {"id":"amarie","n":"Amarie","kl":"Berserker","ra":"Divine","ovr":41.3,"a":[81,67,50,54,68,64,61,40,13,45,19,59],"e":[48.9,44.9,41.6,52.6,48.4,41.5,52.3,48.1,36.7,55,42.1,35.4,31.6,40.8,33.8,40.1,34,40.6,61.3,30]},
+ {"id":"zyra","n":"Zyra","kl":"Berserker","ra":"Demon","ovr":39.8,"a":[73,37,59,58,60,42,33,29,50,48,35,80],"e":[43.6,46.5,39.5,46.1,43.9,40.3,40,50.1,25.7,44.9,41.4,28,40.6,47.6,42.1,32.9,42.4,32.8,47.7,40.3]},
+ {"id":"akali","n":"Akali","kl":"Rogue","ra":"Human","ovr":37.2,"a":[40,19,53,31,78,90,75,42,13,40,29,69],"e":[24.2,28.8,32.1,30.3,40.1,44.1,63,47.9,43.6,34.6,40.1,43.2,32.3,25,17.4,43.5,24.4,46.6,73.1,41.9]},
+ {"id":"lilithara","n":"Lilithara","kl":"Sprinter","ra":"Demon","ovr":35.5,"a":[7,17,41,41,87,71,69,56,31,52,72,22],"e":[20.3,19,35.6,22.1,34.5,66.3,58.5,34.6,60.9,26.3,44,46.5,33.5,16.4,19.4,58,26.6,61.3,42.7,43.3]},
+ {"id":"conan","n":"Conan","kl":"Mage","ra":"Human","ovr":34.6,"a":[16,33,70,37,29,33,92,98,71,46,38,22],"e":[25.4,24.9,43.6,25.7,33.5,35.2,42.5,32.5,62.2,23.8,38.3,84.2,57.1,35.1,44.4,44,34,43.5,30,47.7]},
+ {"id":"emilia","n":"Emilia","kl":"Sprinter","ra":"Demon","ovr":29.1,"a":[21,5,42,30,89,75,63,36,3,35,74,49],"e":[18.5,18.9,27.1,18.4,25.6,52.7,51.5,36.1,46.2,27.9,40.4,34.2,20.3,12.8,9.2,48,25.7,47.9,48.6,37.3]},
+];
+const SP=Object.fromEntries(KADER.map(p=>[p.id,p]));
+/* Spieltag 2 der Saison 2 (Abbild): Gewichtheben mit 5, Schach mit 3 Spielern. Aufstellung im Mockup: die Besten nach Eignung. */
+const TAG=[{d:"gewichtheben",k:"GEW",n:5},{d:"speed-schach",k:"SCH",n:3}];
+TAG.forEach(t=>{const i=DISZ.indexOf(t.d);t.auf=KADER.slice().sort((a,b)=>b.e[i]-a.e[i]).slice(0,t.n).map(p=>p.id)});
+
+/* Katalog (lib/ausruestung/ausruestung-katalog.ts) */
+const FAM={lederruestung:"Lederrüstung",plattenpanzer:"Plattenpanzer",robe:"Robe",handschuhe:"Handschuhe",schuhe:"Schuhe",helm:"Helm",umhang:"Umhang",amulett:"Amulett"};
+const SLABEL={standard:"Standard",selten:"Selten",episch:"Episch",legendaer:"Legendär"};
+const ZERLEGEN={standard:1,selten:2,episch:4,legendaer:8};
+const BILD={"helm-standard":1,"plattenpanzer-selten":1,"amulett-legendaer":1};   // vorhandene PixelLab-Icons, sonst Glyphe
+const LAGER_MAX=16;
+/* VORSCHLAG Phase 2 */
+const PLAETZE=2;     // zwei freie Ausruestungsplaetze je Spieler, hoechstens ein Teil je Familie (Chris, 22.11.)
+const DECKEL=8;      // hoechstens +8,0 Eignung je Spieler und Disziplin aus Ausruestung
+
+/* Beispiel-Besitz. aff: {at, w, malus:{at,w}, nur:{farbe}|{disziplin}} wie der Typ `Affix` in ausruestung-typen.ts */
+const TEILE0=[
+ {id:"t1",fam:"handschuhe",st:"selten",n:"Verstärkte Handschuhe des Bären",aff:[{at:"power",w:5},{at:"dexterity",w:5}]},
+ {id:"t2",fam:"robe",st:"selten",n:"Verstärkte Robe der Eule",aff:[{at:"intelligence",w:8,nur:{farbe:"men"}},{at:"torment",w:6,nur:{farbe:"soc"}}]},
+ {id:"t3",fam:"helm",st:"selten",n:"Verstärkter Helm des Dachses",aff:[{at:"determination",w:5,nur:{farbe:"pow"}},{at:"will",w:5}]},
+ {id:"t6",fam:"umhang",st:"episch",n:"Verzierter Umhang des Pfaus",aff:[{at:"charisma",w:6},{at:"spirit",w:5},{at:"determination",w:4}]},
+ {id:"t11",fam:"amulett",st:"episch",n:"Verziertes Amulett der Eule",aff:[{at:"intelligence",w:6},{at:"awareness",w:5},{at:"will",w:4}]},
+ {id:"t4",fam:"plattenpanzer",st:"selten",n:"Verstärkter Plattenpanzer des Mönchs",aff:[{at:"stamina",w:3},{at:"will",w:5}]},
+ {id:"t7",fam:"schuhe",st:"selten",n:"Verstärkte Schuhe des Falken",aff:[{at:"speed",w:5},{at:"health",w:5,malus:{at:"spirit",w:-2}}]},
+ {id:"t9",fam:"helm",st:"selten",n:"Verstärkter Helm des Luchses",aff:[{at:"awareness",w:8,malus:{at:"power",w:-3}},{at:"stamina",w:3}]},
+ {id:"t8",fam:"amulett",st:"standard",n:"Einfaches Amulett des Mönchs",aff:[{at:"will",w:5,malus:{at:"speed",w:-2}}]},
+ {id:"t5",fam:"helm",st:"standard",n:"Einfacher Helm des Dachses",aff:[{at:"determination",w:3}]},
+ {id:"t10",fam:"lederruestung",st:"standard",n:"Einfache Lederrüstung der Katze",aff:[{at:"dexterity",w:3}]},
+];
+const TEIL=Object.fromEntries(TEILE0.map(t=>[t.id,t]));
+const MATERIAL=[{n:"Eisen",anz:4},{n:"Leder",anz:2}];
+const START={amarie:["t1",null],conan:["t2",null],zyra:["t3",null]};
+
+/* ================= Zustand ================= */
+function frisch(){const s={};KADER.forEach(p=>s[p.id]=(START[p.id]||[null,null]).slice());return s}
+const Z={ansicht:["ausruesten","einsatz","regeln"].includes(Q.get("ansicht"))?Q.get("ansicht"):"ausruesten",
+  sp:SP[Q.get("spieler")]?Q.get("spieler"):"amarie", wahl:TEIL[Q.get("wahl")]?Q.get("wahl"):null, ziel:null,
+  slots:frisch(), weg:{}, teile:11, filter:"lager", sort:{k:"ovr",r:-1}, blick:TAG[0].d,
+  ed:Q.get("disz")==="1"?1:0, esp:null, deleg:"selbst", undo:null};
+if(Q.get("still")==="1")document.body.classList.add("still");
+
+/* ================= Eine Wahrheit: wirkung() =================
+   Entspricht der geplanten reinen Funktion ausruestungWirkung(gameState, teamId, playerId, disciplineId, matchdayId)
+   -> { attributDelta, eignungDelta, zerlegung }. ALLE Ansichten dieses Mockups lesen nur diese Funktion. */
+function aktiv(a,d){return !a.nur||(a.nur.farbe?a.nur.farbe===DFARBE[d]:a.nur.disziplin===d)}
+function wirkung(pid,d,belegung){
+  const sl=belegung||Z.slots[pid], di=DISZ.indexOf(d), attr=ATTR.map(()=>0), zeilen=[];
+  sl.forEach(id=>{ if(!id)return; const t=TEIL[id];
+    t.aff.forEach(a=>{ const an=aktiv(a,d), ai=ATTR.indexOf(a.at);
+      if(an)attr[ai]+=a.w;
+      zeilen.push({t,at:a.at,w:a.w,nur:a.nur,an,g:GEW[ai][di],b:an?a.w*GEW[ai][di]/100:0});
+      if(a.malus){const mi=ATTR.indexOf(a.malus.at); if(an)attr[mi]+=a.malus.w;
+        zeilen.push({t,at:a.malus.at,w:a.malus.w,nur:a.nur,an,g:GEW[mi][di],b:an?a.malus.w*GEW[mi][di]/100:0});}
+    });
+  });
+  const roh=attr.reduce((s,x,i)=>s+x*GEW[i][di]/100,0);
+  const eig=Math.min(DECKEL,Math.round(roh*10)/10);          // eine Rundung, an einer Stelle
+  return {attr,eig,roh,deckel:roh>DECKEL+.05,zeilen};
+}
+const einzel=(id,pid,d)=>wirkung(pid,d,[id,null]).eig;
+const basis=(pid,d)=>SP[pid].e[DISZ.indexOf(d)];
+const traeger=id=>{for(const p of KADER){if(Z.slots[p.id].includes(id))return p.id}return null};
+const imLager=()=>TEILE0.filter(t=>!Z.weg[t.id]&&!traeger(t.id));
+const lagerBelegt=()=>imLager().length+MATERIAL.length;
+const aufgestellt=(pid)=>TAG.map(t=>t.auf.includes(pid));
+/* Wert eines Teils fuer einen Spieler am Spieltag: Summe ueber die Disziplinen, in denen er aufgestellt ist (KI-Regel, Konzept §64). */
+function tagwert(id,pid){const a=aufgestellt(pid);return TAG.reduce((s,t,i)=>s+(a[i]?einzel(id,pid,t.d):0),0)}
+
+/* Vorschau-Belegung fuer den gewaehlten Spieler */
+function autoZiel(pid,id){const sl=Z.slots[pid],t=TEIL[id];
+  const gleich=sl.findIndex(x=>x&&x!==id&&TEIL[x].fam===t.fam); if(gleich>=0)return gleich;
+  const frei=sl.findIndex(x=>!x); if(frei>=0)return frei;
+  const w=sl.map(x=>TAG.reduce((s,tg)=>s+einzel(x,pid,tg.d),0)); return w[0]<=w[1]?0:1}
+function vorschau(){ if(!Z.wahl||Z.weg[Z.wahl])return null; const sl=Z.slots[Z.sp], i=sl.indexOf(Z.wahl);
+  if(i>=0){const b=sl.slice();b[i]=null;return {art:"ab",slot:i,bel:b}}
+  const ziel=Z.ziel??autoZiel(Z.sp,Z.wahl), b=sl.slice(); b[ziel]=Z.wahl;
+  const sperre=sl[1-ziel]&&TEIL[sl[1-ziel]].fam===TEIL[Z.wahl].fam;
+  return {art:"an",slot:ziel,bel:b,alt:sl[ziel],von:traeger(Z.wahl),sperre}}
+
+/* ================= Helfer ================= */
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const z1=x=>x.toFixed(1).replace(".",",");
+const pm=x=>{const r=Math.round(x*10)/10;return (r>0?"+":r<0?"−":"±")+z1(Math.abs(r))};
+const ton=x=>{const r=Math.round(x*10)/10;return r>0?"plus":r<0?"minus":"null"};
+const ic=n=>`<svg class="i"><use href="#i-${n}"/></svg>`;
+const achse=p=>KLASSE_ACHSE[p.kl]||"soc";
+function ico(t,kl){const b=BILD[t.fam+"-"+t.st];return `<span class="ico st-${t.st} ${kl||""}">${b?`<img src="../sprites/ausruestung/${t.fam}-${t.st}.png" alt="">`:`<svg viewBox="0 0 24 24"><use href="#g-${t.fam}"/></svg>`}</span>`}
+function affText(a){let s=`<b>+${a.w} ${ALABEL[a.at]}</b>`; if(a.malus)s+=` <b class="m">−${Math.abs(a.malus.w)} ${ALABEL[a.malus.at]}</b>`;
+  if(a.nur)s+=` <small>nur ${a.nur.farbe?FLABEL[a.nur.farbe]:DLABEL[a.nur.disziplin]}</small>`; return s}
+const affZeile=t=>t.aff.map(affText).join(" · ");
+const dchip=(tg,wert,dim)=>`<span class="dchip ${DFARBE[tg.d]}" ${dim?'style="opacity:.5"':""}><i></i>${tg.k} <b class="${ton(wert)}">${pm(wert)}</b></span>`;
+let toastT; function toast(t){const e=document.getElementById("toast");e.textContent=t;e.classList.add("an");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("an"),2600)}
+function merke(){Z.undo={slots:JSON.parse(JSON.stringify(Z.slots)),weg:{...Z.weg},teile:Z.teile}}
+
+/* ================= Kopf ================= */
+function kopf(){
+  const getr=KADER.reduce((s,p)=>s+Z.slots[p.id].filter(Boolean).length,0);
+  const tabs=[["ausruesten","puppe","Reiter der Seite","Ausrüsten",getr,"getragen"],["einsatz","liste","Kurzansicht","Einsatzliste",2,"Disziplinen"],["regeln","waage","Erklärung","Wirkung, Regeln",8,"Fragen"]];
+  document.getElementById("tabs").innerHTML=tabs.map(t=>`<button class="dtab${Z.ansicht===t[0]?" an":""}" role="tab" data-a="ansicht:${t[0]}"><span class="ic">${ic(t[1])}</span><span><em>${t[2]}</em><b>${t[3]}</b></span><span class="erw"><strong class="t" style="${String(t[4]).length>3?"font-size:2rem":""}">${t[4]}</strong><span>${t[5]}</span></span></button>`).join("");
+  const sum=TAG.map(t=>t.auf.reduce((s,pid)=>s+wirkung(pid,t.d).eig,0));
+  document.getElementById("hr").innerHTML=TAG.map((t,i)=>`<div class="kachel ${sum[i]>0?"gut":""} to" data-tip="Summe der Ausrüstung über die ${t.n} Aufgestellten in ${DLABEL[t.d]}"><strong class="t">${pm(sum[i])}</strong><span>${DLABEL[t.d]}</span></div>`).join("")+
+    `<div class="kachel"><strong class="t">${lagerBelegt()}<small style="font-size:1.6rem;color:var(--stumm)"> / ${LAGER_MAX}</small></strong><span>Lager</span></div><div class="kachel"><strong class="t">${Z.teile}</strong><span>Teile</span></div>`;
+  ["ausruesten","einsatz","regeln"].forEach(a=>document.getElementById("dm-"+a).setAttribute("aria-pressed",Z.ansicht===a));
+}
+
+/* ================= Ansicht 1: Ausruesten ================= */
+function vAusruesten(){
+  const p=SP[Z.sp], v=vorschau(), auf=aufgestellt(Z.sp);
+  /* Kader links */
+  const sk=Z.sort, wert=(q,k)=>k==="n"?q.n:k==="pl"?Z.slots[q.id].filter(Boolean).length:k==="d0"?wirkung(q.id,TAG[0].d).eig:k==="d1"?wirkung(q.id,TAG[1].d).eig:q.ovr;
+  const reihe=KADER.slice().sort((a,b)=>{const x=wert(a,sk.k),y=wert(b,sk.k);return (typeof x==="string"?x.localeCompare(y):x-y)*sk.r||b.ovr-a.ovr});
+  const kh=(k,t,li)=>`<button class="${li?"li ":""}${sk.k===k?"an":""}" data-a="sort:${k}">${t}${sk.k===k?(sk.r<0?" ▾":" ▴"):""}</button>`;
+  const kader=`<section class="pan kad"><div class="pk"><h2>Kader</h2><span class="sp"></span><span class="hin">Wirkung am Spieltag 2 · Spalte anklicken sortiert</span></div>
+    <div class="tl"><div class="th">${kh("n","Spieler",1)}${kh("pl","Plätze")}${kh("d0",TAG[0].k)}${kh("d1",TAG[1].k)}</div>
+    ${reihe.map(q=>{const a=aufgestellt(q.id), w=TAG.map(t=>wirkung(q.id,t.d).eig), sl=Z.slots[q.id];
+      const wo=a[0]?TAG[0].d:a[1]?TAG[1].d:null;
+      return `<button class="tz ${achse(q)}${q.id===Z.sp?" gew":""}" data-a="sp:${q.id}">
+        <span class="wer"><img src="../portraits/${q.id}.jpg" alt=""><span><b>${esc(q.n)}</b><small><u>${q.kl}</u> · ${wo?`<em>aufgestellt ${DLABEL[wo]}</em>`:"Bank"}</small></span></span>
+        <span class="mini">${sl.map(id=>id?`<i class="voll st-${TEIL[id].st}">${BILD[TEIL[id].fam+"-"+TEIL[id].st]?`<img src="../sprites/ausruestung/${TEIL[id].fam}-${TEIL[id].st}.png" alt="">`:`<svg viewBox="0 0 24 24"><use href="#g-${TEIL[id].fam}"/></svg>`}</i>`:"<i></i>").join("")}<i class="rund"></i></span>
+        ${w.map((x,i)=>`<span class="z t ${ton(x)}${a[i]?"":" bank"}">${pm(x)}</span>`).join("")}</button>`}).join("")}
+    </div><div class="kf"><span>Eckig: Ausrüstung · rund: Verbrauch (später)</span><span class="sp"></span><span>blass = nicht aufgestellt</span></div></section>`;
+
+  /* Mitte: Puppe */
+  const slotH=i=>{
+    const id=Z.slots[Z.sp][i], ghost=v&&v.art==="an"&&v.slot===i&&!v.sperre, zeig=ghost?Z.wahl:id, t=zeig&&TEIL[zeig];
+    const ab=v&&v.art==="ab"&&v.slot===i;
+    if(!t)return `<div class="slot frei" role="button" tabindex="0" data-a="slot:${i}"><span class="ort">Platz ${i+1}<span class="sp"></span>frei</span><span class="plusk">${ic("plus")}</span><p>${Z.wahl?"Hier anlegen":"Teil im Lager wählen,<br>dann hier klicken"}</p></div>`;
+    return `<div class="slot an st-${t.st}${ghost?" vor":""}${id&&Z.wahl===id?" gew":""}" role="button" tabindex="0" data-a="slot:${i}" ${ab?'style="opacity:.45"':""}>
+      <span class="ort">Platz ${i+1}<span class="sp"></span>${ghost?"":SLABEL[t.st]}</span>
+      <span class="was">${ico(t)}<span><b>${esc(t.n)}</b><small>${FAM[t.fam]}${ghost&&id?` · statt ${esc(TEIL[id].n)}`:""}</small></span></span>
+      <span class="affl">${t.aff.map(affText).join("<br>")}</span>
+      <span class="heute">${TAG.map((tg,k)=>dchip(tg,einzel(zeig,Z.sp,tg.d),!auf[k])).join("")}</span></div>`};
+  const vl=()=>{
+    if(!v)return `<div class="vorschau"><span class="txt"><span><b style="font:600 1.5rem var(--zahl);color:var(--tinte)">So geht es</b></span><span>Teil im Lager anklicken zeigt den Vergleich vorher und nachher. Platz anklicken legt an, tauscht oder wählt ein getragenes Teil zum Ablegen.</span></span></div>`;
+    const t=TEIL[Z.wahl], d=TAG.map(tg=>wirkung(Z.sp,tg.d,v.bel).eig-wirkung(Z.sp,tg.d).eig);
+    const dch=TAG.map((tg,k)=>dchip(tg,d[k],!auf[k])).join("");
+    if(v.art==="ab")return `<div class="vorschau an st-${t.st}"><span class="txt"><b>${esc(t.n)}</b><span>Getragen auf Platz ${v.slot+1}. <em>Ablegen</em> legt es zurück ins Lager (${lagerBelegt()} von ${LAGER_MAX}).</span></span>${dch}
+      <button class="btn weg" data-a="ablegen">${ic("x")}Ablegen</button><button class="btn klein" data-a="wahl:">Schließen</button></div>`;
+    const txt=v.sperre?`<em>Geht nicht:</em> ${esc(p.n)} trägt schon ein Teil der Familie ${FAM[t.fam]} (höchstens eins je Familie). Anderen Platz wählen tauscht es.`
+      :`${v.von?`Trägt gerade <em>${esc(SP[v.von].n)}</em>, wird umgehängt. `:""}${v.alt?`Tauscht auf Platz ${v.slot+1} mit ${esc(TEIL[v.alt].n)}.`:`Kommt auf den freien Platz ${v.slot+1}.`}`;
+    return `<div class="vorschau an st-${t.st}"><span class="txt"><b>${esc(t.n)}</b><span>${txt}</span></span>${dch}
+      <button class="btn ja" data-a="anlegen" ${v.sperre?"disabled":""}>${ic("ok")}${v.von?"Umhängen":v.alt?"Tauschen":"Anlegen"}</button>
+      ${traeger(Z.wahl)?"":`<button class="btn klein weg tre to" data-a="zerlegen" data-tip="Zerlegen: +${ZERLEGEN[t.st]} Teile, das Teil ist weg">Zerlegen +${ZERLEGEN[t.st]}</button>`}</div>`};
+  /* Attribute (in der Blick-Disziplin) */
+  const jetzt=wirkung(Z.sp,Z.blick), dann=v&&!(v.art==="an"&&v.sperre)?wirkung(Z.sp,Z.blick,v.bel):null, bi=DISZ.indexOf(Z.blick);
+  const attr=ATTR.map((a,i)=>{const d=(dann||jetzt).attr[i], g=GEW[i][bi], b=p.a[i];
+    return `<div class="att${d?" hat":""}${g?"":" null"}"><span>${ALABEL[a]}</span><span class="bahn"><i style="width:${Math.min(b,100)}%"></i>${d>0?`<u style="left:${Math.min(b,100)}%;width:${Math.min(d,100-Math.min(b,100))}%"></u>`:d<0?`<u class="m" style="left:${b+d}%;width:${-d}%"></u>`:""}</span>
+      <b class="t">${b}</b><strong class="t ${d>0?"plus":d<0?"minus":"null"}">${d?(d>0?"+":"−")+Math.abs(d):""}</strong><em class="t">${g} %</em></div>`}).join("");
+  /* Eignung je Disziplin: die zwei des Spieltags, dann wo die Ausruestung am meisten bringt */
+  const bel=dann?v.bel:null;
+  const rest=DISZ.filter(d=>!TAG.some(t=>t.d===d)).map(d=>({d,x:wirkung(Z.sp,d,bel||undefined).eig,y:wirkung(Z.sp,d).eig})).sort((a,b)=>(b.x-a.x)||(b.y-a.y)||basis(Z.sp,b.d)-basis(Z.sp,a.d)).slice(0,5).map(o=>o.d);
+  const ez=(d,k)=>{const b=basis(Z.sp,d), w=wirkung(Z.sp,d), w2=bel?wirkung(Z.sp,d,bel):null, e=(w2||w).eig;
+    return `<div class="tz ${DFARBE[d]}${Z.blick===d?" blick":""}" role="button" tabindex="0" data-a="blick:${d}">
+      <span class="li dn"><i></i><b>${DLABEL[d]}</b>${k>=0?`<small>${auf[k]?"EINSATZ":"BANK"}</small>`:""}</span>
+      <span class="z t" style="color:var(--leise)">${z1(b)}</span><span class="z t ${ton(w.eig)}">${pm(w.eig)}</span>
+      ${bel?`<span class="vd t ${ton(w2.eig-w.eig)}">${pm(w2.eig)}<small>${w2.eig===w.eig?"":"("+pm(w2.eig-w.eig)+")"}</small></span>`:""}
+      <span class="su t">${z1(b+e)}${(w2||w).deckel?'<small style="font-size:1.1rem;color:var(--acht)"> Deckel</small>':""}</span></div>`};
+  const mitte=`<section class="pan ${achse(p)}"><div class="pk"><h2>${esc(p.n)}</h2><span class="marke">${p.kl}</span><span class="hin">${p.ra} · Gesamtwert ${z1(p.ovr)}</span><span class="sp"></span>
+      <span class="hin">${Z.slots[Z.sp].filter(Boolean).length} von ${PLAETZE} Plätzen · höchstens ein Teil je Familie</span></div>
+    <div class="puppe">${slotH(0)}<div class="mitte"><img src="../portraits/${p.id}.jpg" alt=""><div class="nm">${esc(p.n)}<small><u>${p.kl}</u> · ${auf[0]?"aufgestellt "+DLABEL[TAG[0].d]:auf[1]?"aufgestellt "+DLABEL[TAG[1].d]:"Bank am Spieltag 2"}</small></div></div>${slotH(1)}</div>
+    <div class="verb"><i></i><span><b>Platz 3 · Verbrauch</b> (Trank, Schleifstein, Einweg-Teile): kommt später, in Phase 2 gesperrt</span></div>
+    ${vl()}
+    <div class="wirk">
+      <div class="kasten"><header><span class="gk">Attribute in ${DLABEL[Z.blick]}</span><span class="sp"></span><small>Wert · Ausrüstung · Gewicht</small></header>${attr}</div>
+      <div class="kasten eig${bel?" mitv":""}"><header><span class="gk">Eignung je Disziplin</span><span class="sp"></span><small>Zeile anklicken: Attribute dieser Disziplin</small></header>
+        <div class="th"><span class="li">Disziplin</span><span>Eignung</span><span>Ausrüst.</span>${bel?"<span style=\"color:var(--acht)\">Vorschau</span>":""}<span>Wert</span></div>
+        ${TAG.map((t,k)=>ez(t.d,k)).join("")}${rest.map(d=>ez(d,-1)).join("")}</div>
+    </div></section>`;
+
+  /* Lager rechts */
+  const alle=Z.filter==="alle", liste=(alle?TEILE0.filter(t=>!Z.weg[t.id]):imLager()).map(t=>({t,tr:traeger(t.id),w:TAG.map(tg=>einzel(t.id,Z.sp,tg.d))}))
+    .sort((a,b)=>(b.w[0]*(auf[0]||!auf[1])+b.w[1]*(auf[1]||!auf[0]))-(a.w[0]*(auf[0]||!auf[1])+a.w[1]*(auf[1]||!auf[0])));
+  const frei=imLager().length, kannAuto=frei>0&&TAG.some(t=>t.auf.some(pid=>Z.slots[pid].includes(null)));
+  const lager=`<section class="pan"><div class="pk"><h2>Lager</h2><span class="hin">${lagerBelegt()} von ${LAGER_MAX} Plätzen</span><span class="sp"></span>
+      <span class="seg"><button data-a="filter:lager" aria-pressed="${!alle}">Lager</button><button data-a="filter:alle" aria-pressed="${alle}">Alle Teile</button></span></div>
+    <div class="autoz"><button class="btn ja to" data-a="auto" ${kannAuto?"":"disabled"} data-tip="Dieselbe Regel wie die KI: jedes Teil an den aufgestellten Spieler,\nbei dem es am Spieltag am meisten bringt. Füllt nur freie Plätze,\nwas du gesetzt hast, bleibt.">${ic("zauber")}Automatisch ausrüsten</button>
+      <button class="btn klein" data-a="undo" ${Z.undo?"":"disabled"}>${ic("zurueck")}Rückgängig</button></div>
+    <div class="tl">${liste.length?"":`<div style="padding:2rem;text-align:center;color:var(--stumm);font-size:1.6rem">Kein Teil im Lager. Truhen gibt es für Ruhm.</div>`}
+      ${liste.map(o=>`<div class="lz st-${o.t.st}${Z.wahl===o.t.id?" gew":""}" role="button" tabindex="0" data-a="wahl:${o.t.id}">${ico(o.t)}
+        <span style="min-width:0"><b class="nm">${esc(o.t.n)}</b><span class="affl" style="display:block">${affZeile(o.t)}</span><span class="tr2">${SLABEL[o.t.st].toUpperCase()} · ${FAM[o.t.fam].toUpperCase()}${o.tr?` · <em>TRÄGT ${esc(SP[o.tr].n).toUpperCase()}</em>`:""}</span></span>
+        <span class="wert">${TAG.map((tg,k)=>dchip(tg,o.w[k],!auf[k])).join("")}</span></div>`).join("")}
+      ${alle?"":MATERIAL.map(m=>`<div class="lz mat st-material"><span class="ico mat st-material">×${m.anz}</span><span><b class="nm">${m.n}</b><span class="tr2">MATERIAL · STAPEL BIS 10 · FÜR DIE SCHMIEDE</span></span><span></span></div>`).join("")}
+    </div>
+    <div class="teilef"><span><strong class="t">${Z.teile}</strong><span class="gk">Teile</span></span>
+      <p>Die Zahlen rechts gelten <b>für ${esc(p.n)}</b> am Spieltag 2. Zerlegen bringt <b>1 / 2 / 4 / 8 Teile</b>. Heute: Truhe aufwerten (8 oder 16). <em>Später: Schmiede.</em></p></div></section>`;
+  return kader+mitte+lager;
+}
+
+/* ================= Ansicht 2: Kurzansicht in der Einsatzliste ================= */
+function vEinsatz(){
+  const tg=TAG[Z.ed], d=tg.d, di=DISZ.indexOf(d);
+  const esp=Z.esp&&SP[Z.esp]?Z.esp:tg.auf[0], p=SP[esp], w=wirkung(esp,d);
+  const zeile=(q,nr,bank)=>{const x=wirkung(q.id,d), sl=Z.slots[q.id].filter(Boolean);
+    return `<div class="tz ${achse(q)}${q.id===esp?" gew":""}${bank?" bankz":""}" role="button" tabindex="0" data-a="esp:${q.id}">
+      <span class="nr">${nr}</span><span class="wer"><img src="../portraits/${q.id}.jpg" alt=""><span><b>${esc(q.n)}</b><small><u>${q.kl}</u> · ${q.ra}</small></span></span>
+      <span class="z t" style="color:var(--leise)">${z1(q.e[di])}</span><span class="z t null">±0</span><span class="z t null">–</span>
+      <span class="aus">${sl.length?`<span class="mini" style="justify-content:flex-start">${sl.map(id=>`<i class="voll st-${TEIL[id].st}" data-tip="${esc(TEIL[id].n)}" >${BILD[TEIL[id].fam+"-"+TEIL[id].st]?`<img src="../sprites/ausruestung/${TEIL[id].fam}-${TEIL[id].st}.png" alt="">`:`<svg viewBox="0 0 24 24"><use href="#g-${TEIL[id].fam}"/></svg>`}</i>`).join("")}</span><span>${sl.map(id=>FAM[TEIL[id].fam]).join(", ")}</span>`:`<span>nichts angelegt</span>`}</span>
+      <span class="z t ${ton(x.eig)}">${pm(x.eig)}</span><span class="su t">${z1(q.e[di]+x.eig)}</span></div>`};
+  const bank=KADER.filter(q=>!tg.auf.includes(q.id)).sort((a,b)=>b.e[di]-a.e[di]).slice(0,4);
+  const sumE=tg.auf.reduce((s,id)=>s+SP[id].e[di],0), sumA=tg.auf.reduce((s,id)=>s+wirkung(id,d).eig,0);
+  const links=`<section class="pan eins"><div class="pk"><h2>Einsatzliste · Spieltag 2</h2><span class="seg">${TAG.map((t,i)=>`<button data-a="ed:${i}" aria-pressed="${Z.ed===i}">${DLABEL[t.d]} · ${t.n}</button>`).join("")}</span><span class="marke ${DFARBE[d]}">${FLABEL[DFARBE[d]]}</span><span class="sp"></span>
+      <button class="btn klein ja to tre" data-a="auto" data-tip="„Auffüllen“ in der Einsatzliste ruft dieselbe Funktion mit auf,\ndamit niemand das Ausrüsten vergisst.">${ic("zauber")}Automatisch ausrüsten</button><button class="btn klein" data-a="ansicht:ausruesten">${ic("puppe")}Ausrüsten öffnen</button></div>
+    <div class="tl"><div class="th"><span>#</span><span class="li">Spieler</span><span>Eignung</span><span>Form</span><span>Karte</span><span class="li">Ausrüstung</span><span>bringt</span><span>Wert</span></div>
+      ${tg.auf.map((id,i)=>zeile(SP[id],i+1,false)).join("")}
+      <div class="trenn">Bank · Ausrüstung bleibt am Spieler, zählt aber nur im Einsatz</div>
+      ${bank.map(q=>zeile(q,"–",true)).join("")}
+      <div class="tz summe"><span></span><span class="li" style="font-weight:600">Team ${DLABEL[d]}, ${tg.n} Aufgestellte</span><span class="z t" style="color:var(--leise)">${z1(sumE)}</span><span></span><span></span><span class="li" style="font-size:1.35rem;color:var(--stumm)">Kaderstärke und Ränge bleiben ohne Ausrüstung</span><span class="z t ${ton(sumA)}">${pm(sumA)}</span><span class="su t">${z1(sumE+sumA)}</span></div>
+    </div><div class="kf"><span>Neu in der Einsatzliste: die Spalten <b>Ausrüstung</b> und <b>bringt</b>. Form 0 und keine Karte stehen so im Abbild.</span></div></section>`;
+  /* Rechnung fuer den gewaehlten Spieler */
+  const proTeil=Z.slots[esp].filter(Boolean).map(id=>{const zs=w.zeilen.filter(z=>z.t.id===id);
+    return `<div class="rz kopf st-${TEIL[id].st}">${esc(TEIL[id].n)}</div>`+zs.map(z=>`<div class="rz${z.an&&z.g?"":" aus"}"><span>${z.w>0?"+":"−"}${Math.abs(z.w)} ${ALABEL[z.at]} ${!z.an?`<small>· wirkt nur in ${z.nur.farbe?FLABEL[z.nur.farbe]:DLABEL[z.nur.disziplin]}</small>`:z.g?"":"<small>· zählt hier nicht</small>"}</span>
+      <b class="t">${z.an?(z.w>0?"+":"−")+Math.abs(z.w):"0"}</b><i>×</i><b class="t">${z.g} %</b><i>=</i><strong class="t ${ton(z.b)}">${z.b?(z.b>0?"+":"−")+Math.abs(z.b).toFixed(2).replace(".",","):"0"}</strong></div>`).join("")}).join("");
+  const vors=imLager().filter(t=>!Z.slots[esp].some(x=>x&&TEIL[x].fam===t.fam)).map(t=>({t,w:einzel(t.id,esp,d)})).filter(o=>o.w>0).sort((a,b)=>b.w-a.w).slice(0,4);
+  const rechts=`<div class="sp-col">
+    <section class="pan rest ${achse(p)}"><div class="pk"><h2>${esc(p.n)} in ${DLABEL[d]}</h2><span class="marke">${p.kl}</span><span class="sp"></span><span class="hin">Attribut-Punkte × Matrixgewicht</span></div>
+      <div class="kb" style="padding:0"><div class="rech">${proTeil||`<div class="rz aus"><span>Nichts angelegt. Im Reiter „Ausrüsten“ oder mit „Automatisch ausrüsten“ ändern.</span></div>`}
+        <div class="rz sum"><span>Ausrüstung in ${DLABEL[d]}${w.deckel?" (Deckel "+DECKEL+")":""}</span><b></b><i></i><b></b><i>=</i><strong class="t">${pm(w.eig)}</strong></div>
+        <div class="gk" style="margin:1rem .8rem .2rem">Im Lager: was ${esc(p.n)} hier noch helfen würde</div>
+        ${vors.length?vors.map(o=>`<div class="vz st-${o.t.st}">${ico(o.t)}<span><b>${esc(o.t.n)}</b><small>${affZeile(o.t)}</small></span><strong class="t ${ton(o.w)}">${pm(o.w)}</strong></div>`).join(""):`<div class="rz aus"><span>Kein Teil im Lager bringt ${esc(p.n)} in ${DLABEL[d]} etwas.</span></div>`}</div></div>
+      <div class="kf"><span>Eine Rundung am Ende, auf eine Nachkommastelle. Gewichte aus der Matrix, die Matrix selbst bleibt unberührt.</span></div></section>
+    <section class="pan fest" style="height:25rem"><div class="pk"><h2>Dieselbe Zahl an drei Stellen</h2><span class="marke neu">gezeigt = gebucht</span><span class="sp"></span><span class="hin">eine Funktion speist alles</span></div>
+      <div class="drei">
+        <div class="stelle"><h3>Ausrüstungsseite</h3><div class="gz"><strong class="t">${pm(w.eig)}</strong><span>${DLABEL[d]} · ${esc(p.n)}</span></div><p>Marke am Platz und Zeile „Eignung je Disziplin“.</p></div>
+        <div class="stelle"><h3>Einsatzliste, Vorschau</h3><div class="gz"><strong class="t">${pm(w.eig)}</strong><span>Spalte „bringt“</span></div><p>Getrennt ausgewiesen, nie in der Eignung versteckt.</p></div>
+        <div class="stelle"><h3>Arena: Vorraum, Auflösung</h3><div class="gz"><div class="fz"><b class="t">${z1(basis(esp,d))}</b>Eignung<span>+ 0 Form</span><i></i><em class="t">${pm(w.eig)} Ausrüstung</em><i></i>=<strong class="t">${z1(basis(esp,d)+w.eig)}</strong></div></div><p>Der Motor bekommt Attribute und Eignung schon mit Aufschlag. Getragenes ist für beide Teams offen.</p></div>
+      </div></section></div>`;
+  return links+rechts;
+}
+
+/* ================= Ansicht 3: Wirkung und Regeln ================= */
+function vRegeln(){
+  const stufen=[["standard",1,"2–3","+0,4 bis +0,8",.4,.8,"+0,2","50,5–52 %"],["selten",2,"3–5","+1,0 bis +2,0",1,2,"+0,7","52–54 %"],["episch",3,"4–6","+2,0 bis +3,5",2,3.5,"+1,2","54–57 %"],["legendaer",4,"5–8","+3,0 bis +6,0",3,6,"+2,2","57–62 %"]];
+  const sk=x=>x/12*100;
+  const s1=`<div class="sp-col">
+    <section class="pan fest"><div class="pk"><h2>Was ein Teil bringt</h2><span class="marke vor">Vorschlag</span><span class="sp"></span><span class="hin">Werte je Affix wie heute im Katalog</span></div>
+      <div class="stt kopf"><span>Stufe</span><span class="r">Affixe</span><span class="r">je Affix</span><span>Eignung, wenn es passt</span><span class="r">Mittel<br>aller 20</span><span class="r">Ziel<br>Siegquote</span></div>
+      ${stufen.map(s=>`<div class="stt z st-${s[0]}"><b>${SLABEL[s[0]]}</b><span class="r t">${s[1]}</span><span class="r t">${s[2]}</span><span class="bw"><span class="bal"><i style="left:${sk(s[4])}%;width:${sk(s[5]-s[4])}%"></i></span><strong class="t">${s[3]}</strong></span><span class="r t">${s[6]}</span><span class="r t" style="color:var(--leise)">${s[7]}</span></div>`).join("")}
+      <div class="kf" style="white-space:normal;line-height:1.3"><span>Ein Teil gibt Attribut-Punkte. Wie viel Eignung daraus wird, bestimmt das Gewicht der Disziplin: <b>+5 Power sind im Gewichtheben +1,4, im Schach 0.</b> „Legendär“ fällt erst mit den Effekten (Phase 4).</span></div></section>
+    <section class="pan rest"><div class="pk"><h2>On top, im Vergleich</h2><span class="sp"></span><span class="hin">Punkte Eignung bei einem Spieler mit Eignung 50</span></div>
+      <div class="vergl">
+        <div class="vg"><span><b>Form und Moral</b><small>±2,7 % der Eignung</small></span><div class="skala" style="--vf:var(--men)"><i style="left:0;width:${sk(1.4)}%"></i><em style="left:${sk(1.4)}%">bis ±1,4</em></div></div>
+        <div class="vg"><span><b>Formkarte</b><small>Kartenwert 2 / 4 / 6 / 8</small></span><div class="skala" style="--vf:var(--soc)"><i style="left:${sk(2)}%;width:${sk(6)}%"></i><u style="left:${sk(12)-.4}%"></u><em style="left:${sk(8)}%">2 bis 8 · Spitze 12</em></div></div>
+        <div class="vg"><span><b>Ausrüstung, üblich</b><small>ein bis zwei Teile, Selten</small></span><div class="skala" style="--vf:var(--gut)"><i style="left:${sk(1)}%;width:${sk(3)}%"></i><em style="left:${sk(4)}%">+1 bis +4</em></div></div>
+        <div class="vg"><span><b>Ausrüstung, höchstens</b><small>zwei Epische, die passen</small></span><div class="skala" style="--vf:var(--s-episch)"><i style="left:${sk(4)}%;width:${sk(3)}%"></i><u style="left:${sk(DECKEL)}%"></u><em style="left:${sk(DECKEL)}%">Deckel +${DECKEL}</em></div></div>
+        <div class="achse"><span></span><div><span>0</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10</span><span>12</span></div></div>
+      </div>
+      <div class="grenzen">
+        <div class="grenze"><strong>2 Plätze</strong><span>je Spieler, frei belegbar, höchstens ein Teil je Familie. Ein dritter Platz für Verbrauch kommt später.</span></div>
+        <div class="grenze"><strong>+${DECKEL},0 Deckel</strong><span>Eignung je Spieler und Disziplin aus Ausrüstung. Greift nur bei sehr guten Paaren.</span></div>
+        <div class="grenze"><strong>16 im Lager</strong><span>Getragenes zählt nicht mit. Die Menge im Umlauf bremst, nicht das einzelne Teil.</span></div>
+        <div class="grenze"><strong>Ohne Hebel</strong><span>Captain verdoppelt Ausrüstung nicht. In der Verletzungs-Disziplin zählt sie zur Hälfte mit.</span></div>
+      </div>
+      <div class="kb" style="padding:0 1.2rem 1.2rem"><div class="gk" style="margin-bottom:.6rem">Beispiel aus deinem Kader: Amarie, Handschuhe des Bären und Umhang des Pfaus</div>
+        <div class="rech" style="padding:0">${TAG.map(t=>{const x=wirkung("amarie",t.d,["t1","t6"]);return `<div class="rz sum" style="grid-template-columns:minmax(0,1fr) 5rem 1.4rem 5rem 1.4rem 5.4rem"><span>${DLABEL[t.d]} <small>· ${x.zeilen.filter(z=>z.b).map(z=>`${z.w} × ${z.g} %`).join(" + ")}</small></span><b class="t">${z1(basis("amarie",t.d))}</b><i>+</i><b class="t plus">${z1(x.eig)}</b><i>=</i><strong class="t" style="color:var(--gold)">${z1(basis("amarie",t.d)+x.eig)}</strong></div>`}).join("")}</div></div></section></div>`;
+  const dt={selbst:"<b>Voll selbst:</b> niemand fasst deine Plätze an. Vor der Abgabe erinnert die Einsatzliste, wenn Teile im Lager liegen und Aufgestellte freie Plätze haben.",
+    halb:"<b>Halbautomatik:</b> die KI füllt vor dem Spieltag nur freie Plätze der Aufgestellten. Was du von Hand gesetzt hast, bleibt am Spieler.",
+    ki:"<b>Voll KI:</b> die KI verteilt vor jedem Spieltag neu, öffnet Truhen und zerlegt bei vollem Lager das schwächste Teil. Der Spieltag wartet nie auf dich."};
+  const s2=`<div class="sp-col">
+    <section class="pan fest"><div class="pk"><h2>Eine Zahl, drei Stellen</h2><span class="marke neu">gezeigt = gebucht</span></div>
+      <div class="kette">
+        <div class="glied"><span>Eignung des Spielers<small>aus der Matrix, gesperrt. Nur dagegen wird die Rangtreue gemessen (mindestens 0,75).</small></span><strong>Basis</strong></div>
+        <div class="pf">+</div>
+        <div class="glied quelle"><span><b style="color:var(--creme)">ausruestungWirkung(Team, Spieler, Disziplin, Spieltag)</b><small>Attribut-Punkte der Teile × Matrixgewicht, Summe, eine Rundung, Deckel. Eine reine Funktion.</small></span><strong>+x,x</strong></div>
+        <div class="pf">↓</div>
+        <div class="abn">
+          <div class="glied"><span>Ausrüstungsseite<small>Platz, Lager, Vergleich</small></span></div>
+          <div class="glied"><span>Einsatzliste, Vorschau<small>Spalte „bringt“</small></span></div>
+          <div class="glied"><span>Arena<small>Kader-Adapter, Motor unverändert</small></span></div>
+          <div class="glied"><span>Buchung, Auflösung<small>Einsatzzeile hält die Zahl fest</small></span></div>
+        </div>
+      </div>
+      <div class="kf" style="white-space:normal;line-height:1.3"><span>Ein schwächerer Spieler mit guter Ausrüstung darf einen stärkeren schlagen. Die Schranke der Mechanik bleibt, weil sie <b>ohne</b> Ausrüstung gemessen wird.</span></div></section>
+    <section class="pan rest"><div class="pk"><h2>KI und Mehrspieler</h2><span class="sp"></span><span class="hin">je Team getrennt</span></div>
+      <div class="delz"><span class="gk">Bereich Ausrüstung</span><span class="seg">${[["selbst","Voll selbst"],["halb","Halbautomatik"],["ki","Voll KI"]].map(x=>`<button data-a="deleg:${x[0]}" aria-pressed="${Z.deleg===x[0]}">${x[1]}</button>`).join("")}</span></div>
+      <div class="delt">${dt[Z.deleg]}</div>
+      <ul class="liste">
+        <li><b>KI-Teams rüsten nach derselben Regel aus</b> wie der Knopf „Automatisch ausrüsten“: jedes Teil an den aufgestellten Spieler, bei dem es am Spieltag am meisten bringt. Keine Suche, kein Vorausrechnen.</li>
+        <li><b>Gleiche Grenzen für alle 32 Teams:</b> zwei Plätze, eins je Familie, Deckel, Lager 16.</li>
+        <li><b>Chris, Franky, Ramona:</b> Lager, Plätze und Delegation je Team. Schreiben darf nur der Besitzer des Teams, geprüft auf dem Server.</li>
+        <li><b>Fremde Teams:</b> Getragenes ist offen (Vorraum, Spielerprofil), das Lager bleibt verdeckt.</li>
+      </ul>
+      <div class="gk" style="margin:.2rem 1.2rem .6rem">Ablauf an einem Spieltag</div>
+      <div class="ablauf">
+        <div><i>1</i><b>Ausrüsten</b><small>frei änderbar, mit Vorschau</small></div>
+        <div><i>2</i><b>Einsatzliste abgeben</b><small>Belegung wird gesperrt und reist im Aufstellungseintrag</small></div>
+        <div><i>3</i><b>Arena</b><small>Attribute und Eignung mit Aufschlag, für beide Teams sichtbar</small></div>
+        <div><i>4</i><b>Buchung</b><small>Einsatzzeile hält die Zahl fest, das Teil bleibt am Spieler</small></div>
+      </div></section></div>`;
+  const fragen=[
+    ["Zwei freie Plätze oder sechs Körperplätze?","Empfehlung: zwei freie Plätze, eins je Familie (deine Entscheidung vom 22.11.). Sechs Plätze wären bis zu 84 Teile im Kader."],
+    ["Deckel bei +8 Eignung je Spieler und Disziplin?","Empfehlung: ja. Er greift heute fast nie, schützt aber vor zwei perfekt passenden Epischen oder Legendären."],
+    ["Stärke: Katalogwerte lassen, dazu ein Regler im Stempel?","Empfehlung: ja, Start bei 1,0. Nach der Messung der Siegquote wird am Regler gedreht, nicht an den Teilen im Lager."],
+    ["Verschleiß und Reparatur gleich mitbauen?",`Empfehlung: nein, erst mit der Schmiede. Ohne Reparatur-Ort gingen Teile nur kaputt. <span class="halt"><i></i></span>85 % wäre die Anzeige.`],
+    ["Bindung an den Spieler bei Verkauf oder Vertragsende?","Empfehlung: keine. Das Teil gehört dem Verein und geht zurück ins Lager; ist es voll, wird es zerlegt (Meldung im Postfach)."],
+    ["Ein Teil, ein Träger je Spieltag?","Empfehlung: ja. Kein Umhängen zwischen erster und zweiter Disziplin; gesperrt ab Abgabe der Einsatzliste."],
+    ["Ab wann im laufenden Spiel?","Empfehlung: ab dem nächsten Spieltag nach dem Einspielen, für alle 32 Teams zugleich. Gebuchte Spieltage bleiben ohne Wirkung."],
+    ["Reiter „Lager“ in „Ausrüsten“ aufgehen lassen?","Empfehlung: ja. Dann bleiben drei Reiter: Ruhm & Truhen, Ausrüsten, Familien."]];
+  const s3=`<div class="sp-col">
+    <section class="pan fest"><div class="pk"><h2>Teile und Zerlegen</h2><span class="sp"></span><span class="hin">${Z.teile} Teile heute</span></div>
+      <div class="weg2">
+        <div class="w2"><span class="gk">Woher</span><b>Zerlegen</b><small>1 / 2 / 4 / 8 Teile je Stufe. Dazu die zwei nicht gewählten Funde jeder Truhe.</small></div>
+        <div class="w2"><span class="gk">Wofür, heute</span><b>Truhe aufwerten</b><small>8 Teile: Holz wird Eisen. 16 Teile: Eisen wird Gold.</small></div>
+        <div class="w2 sp2"><span class="gk">Wofür, später</span><b>Schmiede</b><small>Affix neu würfeln, Stufe heben. Eigenes Mockup, nicht Teil von Phase 2.</small></div>
+      </div></section>
+    <section class="pan rest"><div class="pk"><h2>Offene Fragen an dich</h2><span class="marke frage">8 Fragen</span><span class="sp"></span><span class="hin">je mit Empfehlung</span></div>
+      <div class="tl">${fragen.map((f,i)=>`<div class="fr"><i>${i+1}</i><span><b>${f[0]}</b><small>${f[1].replace(/^(Empfehlung: [^,.]+)/,"<em>$1</em>")}</small></span></div>`).join("")}</div></section></div>`;
+  return s1+s2+s3;
+}
+
+/* ================= Aktionen ================= */
+function anlegen(id,i){
+  const sl=Z.slots[Z.sp], t=TEIL[id];
+  if(sl[1-i]&&sl[1-i]!==id&&TEIL[sl[1-i]].fam===t.fam){toast(`${SP[Z.sp].n} trägt schon ein Teil der Familie ${FAM[t.fam]}.`);return}
+  merke(); const von=traeger(id); if(von)Z.slots[von][Z.slots[von].indexOf(id)]=null;
+  const alt=sl[i]; sl[i]=id; Z.wahl=null; Z.ziel=null;
+  toast(`${t.n} ${von&&von!==Z.sp?"umgehängt von "+SP[von].n:"angelegt"}${alt?" · "+TEIL[alt].n+" liegt im Lager":""}`);
+}
+function auto(){
+  /* Gierig wie die KI (Konzept §55, §64): groesster Tagwert zuerst, nur freie Plaetze, eins je Familie. */
+  merke(); let n=0; const vor=TAG.map(t=>t.auf.reduce((s,pid)=>s+wirkung(pid,t.d).eig,0));
+  for(;;){ let best=null;
+    imLager().forEach(t=>KADER.forEach(p=>{const sl=Z.slots[p.id], frei=sl.indexOf(null);
+      if(frei<0||!aufgestellt(p.id).some(Boolean)||sl.some(x=>x&&TEIL[x].fam===t.fam))return;
+      const w=tagwert(t.id,p.id); if(w>0&&(!best||w>best.w))best={w,t,p,frei}}));
+    if(!best)break; Z.slots[best.p.id][best.frei]=best.t.id; n++; }
+  if(!n){Z.undo=null;toast("Nichts zu verteilen: kein Teil bringt einem Aufgestellten mit freiem Platz etwas.");return}
+  const nach=TAG.map(t=>t.auf.reduce((s,pid)=>s+wirkung(pid,t.d).eig,0));
+  Z.wahl=null; toast(`${n} ${n===1?"Teil":"Teile"} verteilt · `+TAG.map((t,i)=>`${DLABEL[t.d]} ${pm(nach[i]-vor[i])}`).join(" · "));
+}
+function tu(a){
+  const [k,w]=[a.slice(0,a.indexOf(":")<0?a.length:a.indexOf(":")),a.indexOf(":")<0?"":a.slice(a.indexOf(":")+1)];
+  if(k==="ansicht")Z.ansicht=w;
+  else if(k==="sp"){Z.sp=w;Z.ziel=null;if(Z.wahl&&traeger(Z.wahl)&&traeger(Z.wahl)!==w){/* fremdes Teil bleibt gewaehlt: Umhaengen */}}
+  else if(k==="wahl"){Z.wahl=w&&Z.wahl!==w?w:null;Z.ziel=null}
+  else if(k==="slot"){const i=+w, id=Z.slots[Z.sp][i];
+    if(Z.wahl&&Z.wahl!==id&&!Z.slots[Z.sp].includes(Z.wahl)){const v=vorschau(); if(v&&v.slot!==i&&id){Z.ziel=i}else anlegen(Z.wahl,i)}
+    else if(Z.wahl&&Z.wahl!==id&&Z.slots[Z.sp].includes(Z.wahl)){anlegen(Z.wahl,i)}
+    else Z.wahl=id&&Z.wahl!==id?id:null}
+  else if(k==="anlegen"){const v=vorschau(); if(v&&v.art==="an"&&!v.sperre)anlegen(Z.wahl,v.slot)}
+  else if(k==="ablegen"){const pid=traeger(Z.wahl); if(pid){ if(lagerBelegt()>=LAGER_MAX){toast("Lager voll: erst ein Teil zerlegen.")}else{merke();Z.slots[pid][Z.slots[pid].indexOf(Z.wahl)]=null;toast(TEIL[Z.wahl].n+" liegt im Lager");Z.wahl=null}}}
+  else if(k==="zerlegen"){const t=TEIL[Z.wahl]; if(t&&!traeger(t.id)){merke();Z.weg[t.id]=1;Z.teile+=ZERLEGEN[t.st];toast(`${t.n} zerlegt · +${ZERLEGEN[t.st]} Teile`);Z.wahl=null}}
+  else if(k==="auto")auto();
+  else if(k==="undo"&&Z.undo){Z.slots=Z.undo.slots;Z.weg=Z.undo.weg;Z.teile=Z.undo.teile;Z.undo=null;Z.wahl=null;toast("Rückgängig gemacht")}
+  else if(k==="reset"){Z.slots=frisch();Z.weg={};Z.teile=11;Z.undo=null;Z.wahl=null;Z.ziel=null}
+  else if(k==="leer"){merke();KADER.forEach(p=>Z.slots[p.id]=[null,null]);Z.wahl=null}
+  else if(k==="filter")Z.filter=w;
+  else if(k==="sort"){Z.sort=Z.sort.k===w?{k:w,r:-Z.sort.r}:{k:w,r:w==="n"?1:-1}}
+  else if(k==="blick")Z.blick=w;
+  else if(k==="ed"){Z.ed=+w;Z.esp=null}
+  else if(k==="esp")Z.esp=w;
+  else if(k==="deleg")Z.deleg=w;
+  male();
+}
+function male(){
+  kopf(); const w=document.getElementById("work"); w.className="work "+Z.ansicht;
+  w.innerHTML=Z.ansicht==="ausruesten"?vAusruesten():Z.ansicht==="einsatz"?vEinsatz():vRegeln();
+}
+document.addEventListener("click",e=>{const el=e.target.closest("[data-a]"); if(!el||el.disabled)return; if(el.tagName==="A")e.preventDefault(); tu(el.dataset.a)});
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[role=button][data-a]")){e.preventDefault();tu(e.target.dataset.a)}});
+male();
+</script>
+</body>
+</html>

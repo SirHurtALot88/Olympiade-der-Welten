@@ -404,7 +404,7 @@ export type SellDisabledReasonInput = {
 /**
  * WARUM DER VERKAUFEN-KNOPF GESPERRT IST — in einem Satz, und zwar im WAHREN.
  *
- * Lag frueher als Kette von Fragezeichen-Operatoren im `FoundationMarketSellShellHost`. Steht jetzt
+ * Lag frueher als Kette von Fragezeichen-Operatoren in der früheren Verkaufsseite (`FoundationMarketSellShellHost`, 06.12. entfernt). Steht jetzt
  * hier, weil sie eine Regel ist und keine Darstellung: welcher Grund genannt wird, entscheidet, was
  * Chris fuer kaputt haelt.
  */

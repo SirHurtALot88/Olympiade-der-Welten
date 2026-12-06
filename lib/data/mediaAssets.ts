@@ -2,9 +2,7 @@ import playerPortraitMap from "@/data/generated/player-portrait-map.json";
 import portraitFileIndex from "@/data/generated/portrait-files.json";
 import teamLogoFileIndex from "@/data/generated/team-logo-files.json";
 import teamLogoMap from "@/data/generated/team-logo-map.json";
-import type { GameState, Player, Team } from "@/lib/data/olyDataTypes";
-import { hydratePlayersWithAttributeSheet } from "@/lib/data/playerAttributeSheetData";
-import { repairImportedPlayerData } from "@/lib/data/playerImportRepairs";
+import type { Player, Team } from "@/lib/data/olyDataTypes";
 import {
   appendMediaImageVariant,
   type MediaImageVariant,
@@ -49,12 +47,18 @@ for (const filename of portraitFileBasenames) {
   }
 }
 
+// Spieler-Ids, deren Namens-Teil von der Bilddatei abweicht (Tippfehler in der Id):
+// "player-2969-lakshmi-ekelemann" -> Datei "lakshmi-ekelmann.jpg" (Name im Datenblatt: Ekelmann).
+const PORTRAIT_DATEI_ALIAS: Record<string, string> = {
+  "player-2969-lakshmi-ekelemann": "lakshmi-ekelmann",
+};
+
 export function getStaticPortraitUrl(playerId: string): string | null {
   if (portraitFileByKey.size === 0) {
     return null;
   }
 
-  const idKey = playerId.toLowerCase();
+  const idKey = PORTRAIT_DATEI_ALIAS[playerId.toLowerCase()] ?? playerId.toLowerCase();
   const byId = portraitFileByKey.get(idKey);
   if (byId) {
     return `${PORTRAIT_STATIC_DIR}/${byId}`;
@@ -231,14 +235,6 @@ export function attachPlayerPortraitPath(player: Player): Player {
     ...player,
     portraitPath: player.portraitPath ?? portraitPathByPlayerId[player.id] ?? null,
     portraitUrl: getPlayerPortraitBrowserUrl(player.id, player.portraitUrl, player.portraitPath ?? portraitPathByPlayerId[player.id] ?? null),
-  };
-}
-
-export function hydrateGameStateMedia(gameState: GameState): GameState {
-  return {
-    ...gameState,
-    teams: gameState.teams.map(attachTeamLogoPath),
-    players: repairImportedPlayerData(hydratePlayersWithAttributeSheet(gameState.players)).map(attachPlayerPortraitPath),
   };
 }
 

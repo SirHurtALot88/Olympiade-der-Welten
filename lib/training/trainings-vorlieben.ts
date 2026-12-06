@@ -19,7 +19,7 @@
  * (`lib/resolve/trainings-vorlieben.ts`), den jeder Rechenweg selbst fragt.
  */
 import type { Player } from "@/lib/data/olyDataTypes";
-import { foundationSeedDisciplines } from "@/lib/data/dataAdapter";
+import { foundationSeedDisciplines } from "@/lib/data/foundationSeedDisciplines";
 import { getPlayerClassColor } from "@/lib/lineups/legacy-lineup-modifiers";
 import { GEGENFARBE } from "@/lib/lineups/formkarten-farbregel";
 import { officialDisciplineWeightOrder } from "@/lib/player-generator/official-discipline-weights";
