@@ -114,3 +114,116 @@
   // — er darf mit dem Bodycheck-Bogen nicht verwechselt werden, das bleibt die groessere,
   // seltenere Aktion.
   const HK_STEAL_VIS=0.35;
+
+  // PHASE 2 SCHRITT 2 (06.12., Feldspiel): der `if(istHockey())`-Block aus versucheSteal() (34-01), Aufruf dort als
+  // `if(istHockey()){ if(hockeyBodycheck(decker,traeger,proVersuch))return; }`. Rumpf unveraendert bis auf die beiden
+  // Rueckkehrpunkte (`return;` -> `return true;`, am Ende `return false;`); dieselben rr() in derselben Reihenfolge.
+  function hockeyBodycheck(decker,traeger,proVersuch){
+    // ============================ BODYCHECK ============================
+    // Chris' Ansage: "Tacklings etc soll es auch geben, stuerzende oder wankende Spieler
+    // die dann etwas langsamer sind fuer kurze Zeit". Im Eishockey ist der Koerpereinsatz
+    // eine EIGENE Aktion neben dem Stockcheck: er kann sitzen, ohne dass der Puck den
+    // Besitzer wechselt, und er wirkt danach weiter, weil der Getroffene erst wieder auf
+    // die Beine kommen muss. Deshalb steht er VOR dem Puck-Wuerfel und nicht in ihm.
+    //
+    // `wucht` liest die ABWEHR des Checkenden gegen die AUSDAUER des Getroffenen: wer
+    // stabil im Stand ist, faellt seltener. Die drei Zeiten (Sturz, Taumeln, Tempo) sind
+    // PLATZHALTER und im UI gegen den Bewegungseindruck geprueft, nicht gegen eine Zahl.
+    // PUSTE IM WUCHT-KONTRAST. Die Formel bleibt Zeichen fuer Zeichen dieselbe, nur das
+    // Argument wechselt: statt der ROHEN AUSDAUER steht dort die WIRKSAME — ein Spieler
+    // mit leerer Puste steht schlechter im Stand und faellt leichter. Genau das ist
+    // Chris' „verliert was wenn man tacklet oder getackled wird je nachdem welcher
+    // spieler staerker war", nur von der anderen Seite gelesen: die Kosten von vorhin
+    // aendern den Ausgang von jetzt. Ohne Puste-Rezept gibt pusteFaktor 1 und
+    // `ausdauerWirk` ist bitgleich `traeger.AUSDAUER`.
+    const ausdauerWirk=traeger.AUSDAUER*(traeger.pusteMax>0?pusteFaktor(traeger,FB().puste.wuchtMin):1);
+    const wucht=Math.max(0.04,Math.min(0.45,0.16+((hkR?hkAbwehrWert(decker):decker.ABWEHR)-ausdauerWirk)*0.0040));
+    // HOCKEY-ROLLEN (28.11.): Erwartungs-Buchung von Check und Stockcheck (kein rr()).
+    if(hkR){ const d=hkDef(decker); d.xcheck+=wucht; d.xsteal+=(1-wucht)*proVersuch; }
+    if(rr()<wucht){
+      // WAS DER KOERPEREINSATZ KOSTET — beide Seiten, gestaffelt nach dem Kraefte-
+      // verhaeltnis. `kontrast` ist derselbe Vergleich, den `wucht` direkt darueber
+      // schon zieht (ABWEHR des Checkenden gegen die wirksame AUSDAUER des Getroffenen),
+      // nur auf -1..+1 normiert: +1 heisst „der Checkende war klar staerker", dann zahlt
+      // der Getroffene mehr und der Checkende weniger; -1 dreht es um. Kein neuer
+      // rr()-Wurf, kein neuer Zweig — nur zwei Subtraktionen an einer Stelle, an der die
+      // Simulation ohnehin schon steht.
+      if(traeger.pusteMax>0){
+        const P=FB().puste;
+        const kontrast=Math.max(-1,Math.min(1,(decker.ABWEHR-ausdauerWirk)/P.kontrastSkala));
+        traeger.puste=Math.max(0,traeger.puste-P.checkNehmen*(1+P.kontrastGewicht*kontrast));
+        decker.puste =Math.max(0,decker.puste -P.checkGeben *(1-P.kontrastGewicht*kontrast));
+        if(traeger.puste<traeger.pusteMin)traeger.pusteMin=traeger.puste;
+        if(decker.puste<decker.pusteMin)decker.pusteMin=decker.puste;
+      }
+      // ZU HART: derselbe Check, nur ueber die Grenze. Gepfiffen wird VOR der Wirkung,
+      // weil im echten Eishockey die Pfeife das Spiel unterbricht — der Getroffene
+      // faellt dann nicht mehr in ein Gerangel um den losen Puck, sondern es gibt ein
+      // Bully in der Zone des bestraften Teams, und der Gefoulte bekommt die Scheibe.
+      if(rr()<HK_FOUL_ANTEIL&&verhaengeStrafe(decker,traeger,"Bandencheck")){
+        traeger.taumeltBis=fsT+HK_TAUMEL;
+        // STURZ STATT TOD (Opus-Review 10.11., ingame-qualitaets-review-10-11.md Abschnitt
+        // 5.3): `down` bleibt das Simulationsfeld (sperrt den Spieler fuer Passziel-/
+        // Deckungs-Filter wie bisher, bit-identisch). `vizSturz` ist ZUSAETZLICH rein
+        // praesentational, genau wie bei stepKuer()/Showcase -- zeichnePixelFigur() liest es,
+        // um einen Hockey-Sturz auf die treffer- statt die tod-Animation zu legen. Fuer jede
+        // andere Disziplin bleibt das Feld immer undefined, also ohne jede Wirkung.
+        traeger.down=true; traeger.downBis=fsT+HK_STURZ; vizSturzSetzen(traeger,true);
+        traeger.hatBall=false; fsLive.ball.traeger=null; traeger.frischerPassVon=null;
+        // DIE UEBERZAHL BEGINNT MIT DEM PUCK. Ein Bully tief in der Zone war der erste
+        // Entwurf und ist gemessen falsch: der Anspielpunkt lag regelmaessig weiter als
+        // LAUF_ZUM_BALL_RADIUS (260 px) von jedem Spieler entfernt, niemand lief hin,
+        // und der Puck blieb liegen — in einem von drei Spielen brach die Zahl der
+        // Ballwechsel dadurch von 87 auf 11 ein. Real bekommt die bestrafte Seite den
+        // Puck ohnehin nicht: das Anspiel findet in ihrer Zone statt, und die Ueberzahl
+        // hat den Aufbau. Der Spielmacher der gefoulten Mannschaft nimmt ihn auf.
+        const anspiel=spielmacherLos(FSTEAM[traeger.side].filter(v=>!stehtImTor(v)&&aufDemEis(v)).length
+          ?FSTEAM[traeger.side].filter(v=>!stehtImTor(v)&&aufDemEis(v)):FSTEAM[traeger.side]);
+        fsLive.ball.frei=null; fsLive.ball.flug=null; fsLive.reboundKampf=null;
+        naechsterAngriff(traeger.side);
+        ballUebernehmen(anspiel);
+        fsLive.angriffSeit=0;
+        return true;
+      }
+      traeger.taumeltBis=fsT+HK_TAUMEL;
+      // Sturz statt Tod: s. Kommentar im Foul-Zweig direkt oberhalb.
+      traeger.down=true; traeger.downBis=fsT+HK_STURZ; vizSturzSetzen(traeger,true);
+      decker.checks++;
+      // TON (Assets 80->100, TON_KATALOG.hockey.treffer): der sitzende, nicht gepfiffene
+      // Bodycheck — der zu harte Zweig oben endet stattdessen in verhaengeStrafe()/pfiff.
+      // Reine Praesentation, kein rr()-Aufruf.
+      sfx("hockey","treffer");
+      feed(decker.side,decker.n+" checkt "+traeger.n+" von den Kufen.");
+      // EIGENES BILD FUER DEN KOERPEREINSATZ (Chris, 13.09.). Gemessen fielen je Spiel
+      // rund 103 Schwebetexte derselben Klasse `_def` (69,3 Save/Block, 18,0 Steal,
+      // 10,5 Bodycheck, 5,5 Strafe) — gleiche Farbe, gleiche Groesse, gleiche Position,
+      // einer alle 4,6 Zuschausekunden. Der Bodycheck war darin nicht auffindbar, obwohl
+      // er je Skater HAEUFIGER faellt als in der NHL (1,60 gegen rund 1,2). `_wucht` ist
+      // eine dritte Float-Klasse neben `_def`/`_gross`: eigenes Wort, eigene Farbe,
+      // groesser, laenger stehend. Reine Zeichnung, kein rr()-Aufruf.
+      schwebe({x:0,y:0,txt:"BODYCHECK!",life:1.5,crit:true,_wucht:true,_spieler:decker.id});
+      // STOSS-POSE UND AUFPRALL-BOGEN. `lunge` steht schon (Zeile oben, VOR dem Wuerfel,
+      // also identisch fuer Treffer und Fehlversuch) — genau deshalb sah man bisher nicht,
+      // dass jemand einen Koerperkontakt SUCHT, nur dass jemand umfaellt. `wuchtVis` ist
+      // ein reiner Zeichen-Zaehler (abgebaut in stepFeldspielLive neben `down`), aus dem
+      // zeichneFeldspiel den Bogen zeichnet; `wuchtZielX/Y` halten den Aufprallpunkt fest.
+      // Weder Simulation noch Boxscore lesen eines dieser drei Felder.
+      decker.wuchtVis=HK_CHECK_VIS; decker.lunge=Math.max(decker.lunge,HK_CHECK_VIS);
+      decker.wuchtZielX=traeger.x; decker.wuchtZielY=traeger.y;
+      logZug(decker.side,"check",{verteidiger:decker,spieler:traeger});
+      // WER LIEGT, FUEHRT KEINEN PUCK (Overseer-Fund). Bis hierher war der Check von der
+      // Puckfrage vollstaendig entkoppelt: in rund 84 % der Faelle lag der Getroffene am
+      // Eis UND behielt die Scheibe — gemessen 6,3 s je Spiel, in denen ein liegender
+      // Spieler mit halbem Tempo weiterdribbelte. Jetzt liegt der Puck neben ihm, und
+      // wer ihn holt, entscheidet dasselbe Gerangel wie bei jedem anderen losen Puck.
+      // Damit entstehen Ballverluste aus Checks von selbst, statt ueber einen zweiten,
+      // unabhaengigen Wuerfel.
+      traeger.hatBall=false; fsLive.ball.traeger=null; traeger.frischerPassVon=null;
+      traeger.verluste++;
+      const winkel=rr()*Math.PI*2, streu=16+rr()*24;
+      fsLive.ball.frei=haltePuckImFeld({x:traeger.x+Math.cos(winkel)*streu,
+        y:traeger.y+Math.sin(winkel)*streu, vonSeite:traeger.side});
+      return true;
+    }
+    return false;
+  }

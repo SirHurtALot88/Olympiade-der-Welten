@@ -235,3 +235,20 @@
     }
     return {x:eigenerKorbX+rein*R.dSlotTiefe,y:H/2+(puck.y-H/2)*R.dSeitZumPuck};
   }
+
+  // PHASE 2 SCHRITT 2 (06.12., Feldspiel): die Rollen-Marke aus der Spielerschleife von zeichneFeldspiel() (35-05), Aufruf dort als
+  // `if(hkR&&istHockey())hockeyRollenMarkeZeichnen(u,x,y,c);`. Reine Zeichnung.
+  function hockeyRollenMarkeZeichnen(u,x,y,c){
+    const r=u.torwart?{marke:"T",fokus:"tor"}:hkRolleRoh(u);
+    if(r){
+      const bx=x-21, by=y+21;
+      ctx.save();
+      ctx.fillStyle=HK_ROLLEN_FARBE[r.fokus]||"#c7d0dd";
+      ctx.strokeStyle=c; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.arc(bx,by,5.6,0,6.3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle="#0b0e13"; ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.font="700 8.5px 'Barlow Condensed','Roboto Condensed','Arial Narrow',sans-serif";
+      ctx.fillText(r.marke,bx,by+0.5);
+      ctx.restore();
+    }
+  }
