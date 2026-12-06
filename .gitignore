@@ -74,3 +74,6 @@ _probe*.ts
 
 scripts/_tmp-*.ts
 /.figuren-cache/
+
+# Messcache (scripts/lib/messcache.mjs), je Arbeitsbaum bzw. gemeinsam im Hauptbaum
+data/cache/

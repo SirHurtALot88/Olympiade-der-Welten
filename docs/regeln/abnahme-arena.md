@@ -192,6 +192,16 @@ diesen Satz naheliegend nach Breakdance klingt. Jeder Agent, der an dieser Diszi
 recherchiert Folter-/Survival-Formate (Slap-Fighting, Kendo-Kachinuki, K.o.-Teamformate), nicht
 Breakdance-Battles.
 
+## Messcache (06.12., Backlog #24)
+
+`miss-alle-disziplinen.mjs` (rho, je Disziplin und Kulissen-Variante) und `messe-arena-einfluss.mjs` (Pp, je Disziplin und Saatversatz) legen ihr Ergebnis unter einem Hash ab
+(`scripts/lib/messcache.mjs`) und melden einen Treffer als `[Messcache] <disziplin>: AUS CACHE (Hash …)`. Ohne Änderung an den Modulen der Disziplin ist die Wiederholung in Sekundenbruchteilen da.
+- **Hash** = Inhalte der Engine-Module EIGEN + CHASSIS + KERN der Disziplin (`moduleFuerDisziplin`; Module ohne Etikett immer dabei) + Rezept-/Gewichtsdateien (`battle-mode.rezepte.js`, `battle-mode.kulissen.js`, `official-discipline-weights.ts`, `spiel-eignung-overrides.ts`, `arena-kulisse.ts`, `reihenfolge.json`) + alle Messparameter (n, Saatversatz, Kaderfamilie als Inhaltshash, jeder `--`-Schalter, `OLY_FORM_MODUS`/`OLY_SEITE`/`OLY_KADER_FAMILIE`) + Motor (node/chromium, beim Node-Motor dessen Dateien und V8) + Versionsnummer des Messskripts und `rangtreue-messung.mjs`. Eine Änderung an einer **fremden** Disziplin bewegt ihn nicht; ein Kern- oder Chassis-Modul bewegt alle Disziplinen dieses Bereichs.
+- **Rückfall auf die ganze Gesamtdatei** (Schlüssel bewegt sich bei jeder Engine-Änderung): Module und Gesamtdatei stimmen nicht Byte für Byte, unbekannte Disziplin, anderes Mockup-Verzeichnis (`OLY_SEITE`, vierter Aufrufwert).
+- **Ablage:** `data/cache/messungen/<disziplin>/<hash>.json` im **Hauptarbeitsbaum** (über `git rev-parse --git-common-dir`), damit parallele Worktrees auf demselben Rechner teilen; gitignored; `OLY_MESSCACHE_DIR` überschreibt. Aufräumen: Ordner löschen.
+- **Schalter:** `--cache-neu` (neu messen und überschreiben), `--ohne-cache` (weder lesen noch schreiben). **Wann `--ohne-cache`:** für die endgültige Abnahmezahl einer Engine-Änderung, die über ihre Modulgrenze hinauswirkt (Code einer Disziplin liest Code, der nur das Etikett einer anderen trägt; das Manifest ist eine Behauptung, kein Beweis), und wenn die Messskript-Logik geändert wurde, ohne die Versionskonstante hochzuzählen (`MESSSKRIPT_VERSION` im Skript).
+- **Der Fingerabdruck der Wertung bleibt ungecacht** (er ist die Prüfung). Wächter: `tests/messcache.test.ts`.
+
 ## Wertungs-Fingerabdruck der Arena-Engine (aktueller Stand, ohne Verlauf)
 
 `node scripts/pruefe-wertung-fingerabdruck.mjs --node` lässt die Wertung (alle Disziplinen, Spurt-Formate Hatz/HYROX, Saaten 1/7/42) über den Node-Motor
