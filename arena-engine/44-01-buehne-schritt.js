@@ -263,43 +263,8 @@
       zeileBig,undefined,
       zeileBig?(BB().schach?"kippZug":"fuehrungswechsel"):undefined,undefined,undefined,
       BB().fechten&&r.ereignis===BB().erfolgWort?undefined:"routine");
-    // T-F1a -- BREAK-BANNER (Fable-Ideen Buehne-Duell 30.09., Abschnitt T-F4: "Das im
-    // selben Abschnitt vorgeschlagene 'BREAK!'-Banner braucht einen diskreten
-    // Punktgewinner -- der existiert erst mit T-F1", s. der T-F4-Kommentar bei
-    // zeichneTennis() [Paket 1, 01.10., seither aktualisiert]. Der diskrete
-    // Punktgewinner existiert jetzt (`r.punktGewinner`, oben im `art.duell`-
-    // Paarungsblock in bauBuehne() gesetzt). "Break" heisst hier: der Rueckschlaeger
-    // (die Seite, die laut `r.aufschlag` NICHT aufschlug) gewinnt den Punkt.
-    //
-    // GATE WIE "FUEHRUNGSWECHSEL AM BRETT"/"PERIODE BEENDET": beide Seiten durchlaufen
-    // denselben Zug unabhaengig voneinander (REIHENFOLGE: `mine[i]` dann `gegner[i]`,
-    // Runde fuer Runde) -- ohne Gate feuerte die Meldung zweimal (einmal je
-    // Seitenperspektive). Nur die Seite, deren Gegner diese Runde ebenfalls schon
-    // enthuellt hat (`gegner.aktuell>=u.aktuell`), darf feuern.
-    //
-    // KEIN EFFEKT AUF erfolg/punkte/rr()/u.summe/u.vorteil/u.verlauf -- reine Textzeile
-    // ueber ein bereits in bauBuehne() feststehendes Feld. Gedrosselt wie jeder andere
-    // Routine-Wendepunkt der Buehne (buehneBahnGrossDrosseln, kein Prioritaets-Bypass):
-    // ohne ein echtes Aufschlag-Handicap im Wurf selbst (bewusst NICHT Teil dieses
-    // Pakets, s. PR-Beschreibung) waere ein Break sonst ein Routine-Ereignis auf
-    // praktisch jedem zweiten Punkt -- TENNIS_AUFSCHLAG_H mildert das nur als reine
-    // Vergleichsgroesse (s. dortiger Kommentar), macht es aber nicht selten genug, um
-    // auf die Drossel zu verzichten.
-    if(BB().tennis&&r.punktGewinner!=null&&gegner&&gegner.aktuell>=u.aktuell){
-      const seite0=u.side===0?u:gegner, seite1=u.side===0?gegner:u;
-      if(r.punktGewinner!==r.aufschlag){
-        const rueckschlaeger=r.punktGewinner===0?seite0:seite1;
-        const aufschlaeger=r.aufschlag===0?seite0:seite1;
-        // T-N1 TICKER-DOSIS: Banner nur an einem grossen Ballwechsel ("BREAK zum
-        // Matchball" statt Routine bei ~36 % aller Punkte, Papier 3.1 Punkt 3); sonst
-        // steht der Break nur noch im Protokoll.
-        const breakBig=tennisGross&&buehneBahnGrossDrosseln(true,false);
-        feed(0,"BREAK — "+rueckschlaeger.n+" gewinnt den Punkt gegen den Aufschlag von "
-          +aufschlaeger.n+" ("+worte.brett+" "+((u.brett??0)+1)+").",
-          breakBig,undefined,breakBig?"tennisBreak":undefined,undefined,undefined,
-          breakBig?undefined:"routine");
-      }
-    }
+    // T-F1a -- BREAK-BANNER (nur Tennis): tennisEnthuellungBreak() (44-07).
+    if(BB().tennis)tennisEnthuellungBreak(u,r,gegner,tennisGross,worte);
     // PERIODE BEENDET (Fechten, Zwischenstand je Periode): fechtenEnthuellungPeriode() (44-06).
     if(BB().fechten)fechtenEnthuellungPeriode(u,fechtGegner);
     // BRETT ENTSCHIEDEN (Nachtrag, "Matt/Sieg im Schach" aus Abschnitt 4.1): am Ende
@@ -388,17 +353,8 @@
           buehneBahnGrossDrosseln(true,true),undefined,brettText.startsWith("unentschieden")?"remis":"entschieden");
       }
     }
-    // T-N1 DRUCKMESSER -- MELDUNGEN (s. tennisDruckRunde()). Banner nach Wichtigkeit statt
-    // nach Ereignis: Matchball/Abgewehrt/Entscheidungspunkt/Comeback sind selten (gemessen
-    // zusammen ~2,3 je Mannschaftskampf) und deshalb wie "Platz entschieden" ungedrosselt
-    // (Prioritaets-Bypass, setzt den gemeinsamen Cooldown trotzdem neu); die Zeile fuer
-    // einen grossen Ballwechsel ist "normal" (im Ticker, solange das Zeilenbudget reicht).
-    if(tennisDruckJetzt){
-      for(const m of tennisDruckJetzt.meldungen){
-        if(m.big)feed(m.seite,m.txt,buehneBahnGrossDrosseln(true,true),undefined,m.kind);
-        else feed(m.seite,m.txt,false);
-      }
-    }
+    // T-N1 DRUCKMESSER -- MELDUNGEN (nur Tennis, tennisDruckJetzt ist sonst null): tennisDruckMelden() (44-07).
+    if(tennisDruckJetzt)tennisDruckMelden(tennisDruckJetzt);
   }
 
   // BEWEGUNGS-EINSTIEGSPUNKT (PR 0, Opus-Plan Abschnitt 3.3). Der Dispatcher ist absichtlich

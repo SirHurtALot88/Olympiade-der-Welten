@@ -422,101 +422,11 @@
         // FECHTEN: Trefferstand, Mensur und Prioritaet des Gefechts, fechtenGefechtAuswerten() (44-06; zieht bei
         // Treffergleichstand wie vorher genau ein rr()).
         if(art.fechten)fechtenGefechtAuswerten(art,a,b);
-        // T-F1a -- NULLSUMMEN-PUNKT DURCH VERGLEICH (Fable-Ideen Buehne-Duell 30.09.,
-        // Abschnitt T-F1, Paket 2 "Tennis-Punkt"). Derselbe Geist wie F1 fuer Fechten direkt
-        // darueber: ein zweites, DISKRETES Ergebnisfeld je Runde, das NICHTS an `vorteil`/
-        // `verlauf`/`u.summe`/rho/Pp aendert -- Brettsieger bleibt fuer Tennis unveraendert
-        // `vorteil` (s. "Stand"-Spalte, WERTUNG_DUELL()), rho/Pp bleiben darum bit-identisch
-        // (keine Messrunde noetig, anders als beim vollen T-F1 aus dem Fable-Papier, das
-        // diesen Vergleich zum BRETTENTSCHEIDER machen wuerde -- das ist ausdruecklich NICHT
-        // Teil dieses Pakets, s. PR-Beschreibung). Reiner VERGLEICH der laengst berechneten
-        // `runden[r].punkte`, kein zweiter rr()-Aufruf.
-        //
-        // AUFSCHLAG NUR IM VERGLEICH, NICHT IM WURF (Fable-Dokument, wortgleich): der
-        // TENNIS_AUFSCHLAG_H-Zuschlag wirkt ausschliesslich auf die lokalen `pa`/`pb` dieser
-        // Schleife, NIE auf `ra.punkte`/`rb.punkte` selbst -- genau die Trennung, die das
-        // Fable-Papier fordert ("Aufschlag als Handicap im Vergleich, nicht im Wurf").
-        //
-        // GLEICHSTAND (`pa===pb`, selten): `marge` (s. setz()-Kommentar, "erfolg-wurf") der
-        // JEWEILS EIGENEN Runde entscheidet, ohne zweiten Wurf -- groesserer Abstand zur
-        // eigenen Erfolgschance gewinnt.
-        if(art.tennis){
-          for(let r=0;r<art.rundenN;r++){
-            const ra=a.runden[r], rb=b.runden[r];
-            if(!ra||!rb)continue;
-            const server=tennisAufschlagSeite(i,r);
-            const pa=ra.punkte+(server===0?TENNIS_AUFSCHLAG_H:0);
-            const pb=rb.punkte+(server===1?TENNIS_AUFSCHLAG_H:0);
-            let gewinner;
-            if(pa>pb)gewinner=0;
-            else if(pb>pa)gewinner=1;
-            else gewinner=(ra.marge??0)>=(rb.marge??0)?0:1;
-            ra.punktGewinner=gewinner; rb.punktGewinner=gewinner;
-            ra.aufschlag=server; rb.aufschlag=server;
-          }
-        }
+        // TENNIS: diskreter Punktgewinner und Aufschlag je Ballwechsel, tennisPunkteVergleichen() (44-07).
+        if(art.tennis)tennisPunkteVergleichen(art,a,b,i);
       }
-      // T-F2 -- DAVIS CUP: FORMAT-STRUKTUR, EIN DOPPEL ALS GETEILTES RUBBER (Fable-Ideen
-      // Buehne-Duell 30.09., Abschnitt T-F2 "Davis Cup: vier Einzel und ein Doppel", Paket
-      // 5). TEILSCHRITT, bewusst (PR-Beschreibung): nur die Begegnungsstruktur (mehrere
-      // Rubber inkl. einem Doppel) und AUTOMATISCHE Nominierung -- die Skalierungsregel aus
-      // dem Fable-Dokument ("bei n >= 3 bilden die letzten zwei Aufstellungsplaetze das
-      // Doppel, bei n = 2 gibt es nur das Doppel"), nicht die vom Dokument zusaetzlich
-      // genannte Slot-Zuordnung (Serve/Net Pressure) -- deren Nominierung waere Chris'
-      // echte Kapitaensentscheidung und ist eine dokumentierte Luecke fuer einen Folge-PR
-      // (s. PR-Beschreibung), keine stillschweigende Abweichung.
-      //
-      // WARUM NUR `.vorteil`/`.verlauf`/`.rubberIdx`, NIEMALS `.runden`/`.summe`: jeder
-      // Spieler hat sich in setz() LAENGST unveraendert seine eigenen `rundenN` Durchgaenge
-      // gewuerfelt -- derselbe Pfad wie jeder Einzelspieler, kein zweiter `rr()`-Aufruf hier.
-      // `u.summe` (der Messwert fuer rho, `MOTOREN["tennis"].wert()`) bleibt darum fuer BEIDE
-      // Doppelspieler bit-identisch zu vorher -- das Fable-Dokument selbst empfiehlt genau
-      // das ("die unfusionierten [Punkte], weil ein Doppelspieler nicht fuer seinen Partner
-      // bewertet werden soll"), anders als die Duett-Fusion (Eiskunstlauf, direkt unten),
-      // die bewusst in `runden[].punkte` hineinschreibt und damit `u.summe` mitveraendert.
-      //
-      // WARUM SUMMIEREN GENUEGT (keine 0,8/0,2-Fusion noetig): jedes der letzten zwei
-      // Bretter ist zu diesem Zeitpunkt schon ein vollstaendiges 1:1-Rubber (Spieler i gegen
-      // Spieler i). `vorteil` ist je Brett die Punktdifferenz dieses Bretts; die Summe der
-      // beiden Brettdifferenzen ist linear identisch mit "(Punkte Partner 1 + Punkte
-      // Partner 2) minus (Punkte Gegner 1 + Punkte Gegner 2)" -- exakt der kombinierte
-      // Team-gegen-Team-Stand, den ein echtes Doppel bräuchte, ohne einen zweiten Durchgang
-      // zu erfinden.
-      //
-      // `.brett` (die physische Platz-/Bahn-Nummer auf der Buehne) bleibt UNVERAeNDERT fuer
-      // beide Doppelspieler -- nur `.rubberIdx` (neues Feld, s. duellBretterGewonnen())
-      // traegt die geteilte Kennung. Die Live-Enthuellung zeigt das Doppel deshalb vorerst
-      // weiterhin als zwei eigene Plaetze mit je eigenem Punkt-fuer-Punkt-Ticker (T-F1a) --
-      // eine eigene 2-gegen-2-Hofpraesentation (ein gemeinsamer Platz, Serve-Rotation im
-      // Paar) ist eine Ausbaustufe, kein Teil dieses Paketes (s. PR-Beschreibung).
-      //
-      // UNGERADE RUBBER-ZAHL (21.11., Chris: "Tennis 2:2 bei 5 Einzeln"): das Doppel fasst zwei
-      // Bretter zu EINEM Rubber zusammen und senkt die Rubber-Zahl damit um eins. Bei GERADER
-      // Spielerzahl (2/4/6) wird sie dadurch ungerade (1/3/5) -- genau der Sinn des Davis-Cup-
-      // Formats. Bei UNGERADER Spielerzahl (3/5) machte das Doppel sie aber gerade (2/4): im
-      // Live-Save endeten so 4 von 16 Tennis-Duellen an Spieltag 6 (5er-Aufstellung) 2:2, obwohl
-      // Tennis kein Remis kennt. Deshalb gibt es das Doppel nur noch bei gerader Brettzahl; bei
-      // ungerader spielt jeder Slot sein Einzel, die Rubber-Zahl bleibt ungerade.
-      if(art.tennis&&duellBretter>=2&&duellBretter%2===0){
-        const dbA=duellBretter-2, dbB=duellBretter-1;
-        const a0=TEILNEHMER.find(x=>x.side===0&&x.n===mineGeordnet[dbA].n);
-        const a1=TEILNEHMER.find(x=>x.side===0&&x.n===mineGeordnet[dbB].n);
-        const b0=TEILNEHMER.find(x=>x.side===1&&x.n===gegnerGeordnet[dbA].n);
-        const b1=TEILNEHMER.find(x=>x.side===1&&x.n===gegnerGeordnet[dbB].n);
-        if(a0&&a1&&b0&&b1){
-          const rubberIdx=dbA;
-          const verlaufPaar=a0.verlauf.map((v,ri)=>v+(a1.verlauf[ri]??0));
-          const vorteilPaar=a0.vorteil+a1.vorteil;
-          for(const u of [a0,a1]){
-            u.rubberIdx=rubberIdx; u.vorteil=vorteilPaar; u.verlauf=verlaufPaar;
-            u.doppel=true; u.doppelPartnerN=(u===a0?a1.n:a0.n);
-          }
-          for(const u of [b0,b1]){
-            u.rubberIdx=rubberIdx; u.vorteil=-vorteilPaar; u.verlauf=verlaufPaar.map(v=>-v);
-            u.doppel=true; u.doppelPartnerN=(u===b0?b1.n:b0.n);
-          }
-        }
-      }
+      // T-F2 -- DAVIS CUP (nur Tennis): das Doppel als geteiltes Rubber, tennisDoppelBilden() (44-07).
+      if(art.tennis)tennisDoppelBilden(duellBretter,mineGeordnet,gegnerGeordnet);
     }
 
     // FECHTSTAFFEL (F-F1): Gefecht fuer Gefecht statt Durchgang fuer Durchgang, fechtenStaffelBauen() (44-06).
