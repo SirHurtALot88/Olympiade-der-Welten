@@ -352,69 +352,8 @@
             // ohne die Gate wuerde bei Spurt der Takeshi-Fallenton mitlaufen. Reine
             // sfx()-Praesentation, kein rr()-Aufruf, keine Score-Mutation.
             if(A.takeshi)sfx("takeshis-castle","falle");
-            // GEDRAENGE AN DER FALLE (Chris 06.09.: "so chaotisch ... jeder versucht zu
-            // ueberleben"; docs/design/takeshi-chaos-tackle-plan-06-09.md, Abschnitt 3.1).
-            // Das ist der Knock-Knock-Modus der Sendung: alle stuermen gleichzeitig auf
-            // dieselbe Tuer, und wer mit vieren zugleich ankommt, braucht laenger. Beide
-            // Seiten zaehlen — der Pulk kennt keine Vereine.
-            //
-            // OUTSMART, Saeule "die Luecke im Pulk" (Chris 06.09.: "gegner ... outsmarten,
-            // weil takeshi ja als blaue diszi int awareness braucht"): mit `lesen:true`
-            // zaehlt das BESSERE aus WUCHT ("Durchbrettern") und TECHNIK ("Falle lesen",
-            // dort sitzen Intelligence 36 und Awareness 30). Der Bulle schiebt sich durch,
-            // der Kluge sieht die Luecke. Gemessen ist genau dieser Schalter der einzige
-            // im ganzen Versuch, der rho HEBT: 0,857 ohne, 0,878 mit (Abschnitt 3.2).
-            //
-            // KEIN rr()-Aufruf. Die Zufallsfolge jeder Bahn ohne `gedraenge` — Spurt,
-            // Staffel, Zeitfahren, Klettern — bleibt dadurch Zug fuer Zug dieselbe.
-            if(A.gedraenge){
-              const G=A.gedraenge;
-              const andere=LAEUFER.filter(o=>o!==u&&o.fertig==null&&Math.abs(o.pos-h)<=(G.radius??0.025)).length;
-              // POD-DICHTE (02.11., docs/design/bahn-pod-vier-teams-01-11.md Abschnitt 5.2): im
-              // Vier-Team-Rennen stehen doppelt so viele Laeufer auf derselben Strecke. Die Bahnen
-              // wachsen mit (BAHNEN_N), der Engpass an der Falle wuchs bisher NICHT mit — er zaehlt
-              // nach Streckenposition, nicht nach Bahn. Das verdoppelte den Pulk-Preis je Falle und
-              // frass den Tempo-Kanal (Speed/Stamina/Health lasen im Pod fast 0 %, Pp 26,5). Der
-              // Pulk wird deshalb auf die Duell-Dichte umgerechnet (x 2/N): der Engpass ist im
-              // Pod so viel breiter wie die Bahn. Im Duell ist der Faktor 1 (`bahnPodKader===null`),
-              // dort rechnet die Zeile Zeichen fuer Zeichen wie vorher.
-              const pulk=bahnPodKader?andere*2/bahnSeitenN():andere;
-              const extra=Math.max(0,pulk-(G.frei??1));
-              if(extra>0){
-                const schieb=G.lesen?Math.max(u.WUCHT,u.TECHNIK):u.WUCHT;
-                const preis=(G.preis??0.10)*extra*(1-0.8*schieb/100)*(bahnKursChaos||1);
-                u.huerde+=preis; u.gedraengt=(u.gedraengt||0)+1; u.gedraengeZeit=(u.gedraengeZeit||0)+preis;
-                // Derselbe Bucher wie oben: das Gedraenge ist Teil des Zeitpreises DIESER
-                // Station, nicht der Laufstrecke dazwischen.
-                u.hindernisZeit=(u.hindernisZeit||0)+preis;
-                u.fallen[u.fallen.length-1].gedraenge=extra;
-                // SICHTBARES GEDRAENGE (docs/design/takeshi-animationen-hilfe-behinderung-
-                // recherche-06-09.md, Abschnitt 1.2/1.5): derselbe Ring, der im Kampf eine
-                // Betaeubung markiert, liest sich an der Falle als Pulk-Welle. Reine
-                // Zeichnung -- effekt() liest nur Bildschirmkoordinaten, schreibt nichts
-                // zurueck, kein rr()-Aufruf. laeuferXY() statt camX/bahnY direkt: Takeshi
-                // laeuft auf der ROUTE (istRoute()), deren Bildschirmkoordinaten von der
-                // geraden Bahn abweichen (Catmull-Rom-Kurve statt x=pos*Breite) --
-                // laeuferXY() kennt beide Faelle bereits (s. dort), camX/bahnY allein waere
-                // fuer die Route falsch platziert.
-                { const p=laeuferXY(u); effekt({typ:"welle",x:p.x,y:p.y,r:34,seite:u.seite,dauer:.5}); }
-                schwebe({...laeuferSchwebeXY(u,-20),txt:"im Gedränge",life:.8,crit:false,_laeufer:u.id});
-                // Ticker EINMAL je Falle und Pulk (ab `melden` Mitlaeufern). Je Laeufer
-                // gemeldet waren es 39 Zeilen in einem Rennen — das haette die Fallen
-                // aus dem Ticker gedraengt, statt sie zu wuerzen.
-                const hi=HUERDEN_N().indexOf(h);
-                if(extra>=(G.melden??1) && !bahnGedraengeGemeldet.has(hi)){
-                  bahnGedraengeGemeldet.add(hi);
-                  feed(u.seite,"Gedränge an "+(A.hindernisWort||"Hürde")+" "+(hi+1)+" — "+(andere+1)+" Mann an einer Stelle, "+u.n+" mittendrin.");
-                  // ENTFERNT (Audit-Punkt 7, Abschnitt 3.4): TK-4 hatte hier einen eigenen,
-                  // ungedrosselten callout()-Banner ("Gedränge!") -- `gedraenge` ist exklusiv
-                  // Takeshis eigene BAHN_ART-Konfiguration (Spurt setzt sie nie), und ein
-                  // Gedraenge ist kein Ausscheiden/Zieleinlauf/Fuehrungswechsel. Die
-                  // Ticker-Zeile direkt darueber (Play-by-Play) und der Schwebetext/die
-                  // Welle am Laeufer bleiben unveraendert -- nur der eigene Banner faellt weg.
-                }
-              }
-            }
+            // GEDRAENGE AN DER FALLE (nur Takeshi setzt `gedraenge`, kein rr()): takeshiGedraenge() (64-04).
+            if(A.gedraenge)takeshiGedraenge(u,A,h);
           }
           // PUSTE AM HINDERNIS (13.09.) — Chris: "ja das kann es beeinflussen je nach
           // hindernis aber MUSS nicht zwangsweise haengt von art und schwierigkeit ab".
@@ -576,36 +515,8 @@
             // Publikum (Charisma 18), das einen wieder hochholt.
             u.nerven-=BA().nervenKosten*Math.max(0.45,1-u.ROBUST*0.0045);
           }
-          if(BA().nervenKosten && u.nerven<=0){
-            // AUSSCHEIDE-ORDNUNG NACH STRECKE, NICHT NACH REIHENFOLGE. Vorher platzierte
-            // "90+rennFertig.length*0.001" den ZUERST Ausgeschiedenen am besten — verkehrt
-            // herum: real gilt, wer laenger durchhaelt, hat mehr geleistet (Sasuke, ANW,
-            // Takeshi ordnen alle nach erreichter Stufe). Jetzt nach `u.pos` (0..1 Strecke):
-            // je weiter gekommen, desto naeher an den Finishern (< 90). Bericht Teil 2.2 (b) /
-            // 3.3, Patch T0.
-            u.raus=true; u.fertig=90+(1-u.pos)*10;
-            rennFertig.push(u);
-            // TON (Ziel 3, A4): dieser Zweig laeuft nur, wenn BA().nervenKosten gesetzt ist
-            // -- exklusiv Takeshi (s. Katalog :18158) -- die A.takeshi-Gate ist hier nur
-            // Verteidigung in der Tiefe, nicht die eigentliche Schranke.
-            // N-Fix (PR 0.4 #5): "tor" war der Zielklang, semantisch falsch fuer ein
-            // Ausscheiden (Review PR #883) -- die Strecke hat an drei Stellen echtes Wasser
-            // (steine/brueckenball/schlamm), "platsch" (bislang toter Katalogeintrag) passt
-            // zum "im Wasser landen"-Charakter des Scheiterns.
-            if(A.takeshi)sfx("takeshis-castle","platsch");
-            schwebe({...laeuferSchwebeXY(u,-20),txt:"ausgeschieden",life:1.4,crit:true,_laeufer:u.id});
-            // HIGHLIGHT-SCHAERFUNG (Broadcast Runde 2, Vorschlag 1, 26.09.): ein Ausscheiden
-            // ist seltenes, sofort verstaendliches Bild-Ereignis -- immer big, wie Chris'
-            // Hockey-Vorbild (Tor immer big) es fuer diese Bahn-Disziplin vorschreibt.
-            // TK-4 (Abschnitt 5.3): eine CAPTION_AUSSCHEIDEN-Zeile, der Banner 400 ms NACH
-            // diesem Schwebetext ("die Pointe folgt dem Platscher, nicht davor", Craig
-            // Charles' Muster) -- die Ticker-Zeile selbst bleibt sofort und unveraendert,
-            // nur der Callout wartet (s. feed()s sechster Parameter, nach K5s `kind`).
-            feed(u.seite,u.n+" scheidet aus — Nerven am Ende nach "+u.gestolpert+
-              " Stürzen bei "+Math.round(u.pos*100)+" % der Strecke.",true,
-              waehleCaption(CAPTION_AUSSCHEIDEN,u.n),"ausgeschieden",400);
-            break;
-          }
+          // AUSSCHEIDEN (nur Takeshi setzt `nervenKosten`): takeshiAusscheiden() (64-04), danach wie vorher `break`.
+          if(BA().nervenKosten && u.nerven<=0){ takeshiAusscheiden(u,A); break; }
           // TON (Ziel 3, A4): Laeufer stuerzt (nicht ausgeschieden). Diese Zeile laeuft fuer
           // JEDE Bahn-Disziplin mit Huerden (Spurt, Staffel, Klettern, Zeitfahren, Takeshi),
           // deshalb dieselbe A.takeshi-Gate wie bei "falle" -- sonst hoerte man den
