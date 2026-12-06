@@ -10817,8 +10817,25 @@
   // Chris 30.11.: „Ein Match dauert 3-5 Minuten, Ziel etwa 4 ... Mach mal 4 statt 6 Minuten, sonst sind die Viertel im Basketball auch
   // super lang und man spult doch vor.“ Vier Disziplinen waren zu lang (Hockey 484 s, Basketball 358 s, Gewichtheben 442 s bei k=6,
   // Spurt-Hatz 804 s). Gekuerzt wird der INHALT, nie ueber einen schnelleren Abspielfaktor (ZEIT_DEHNUNG bleibt je Disziplin wie sie ist):
-  //   hockey       Drittel zu `hockeyDauer` Sim-s (drei Drittel bleiben). OFFEN: rho je Spiel faellt bei 40-52 Sim-s auf 0,71-0,72 (unter der
-  //                Mindestschranke 0,75; 64 -> 0,776, 80 -> 0,795), deshalb steht der Hebel auf 80 (= alt), s. docs/design/lange-disziplinen-kuerzen-30-11.md.
+  //   hockey       Drittel zu `hockeyDauer` Sim-s (drei Drittel bleiben): 40 statt 80 (01.12., docs/design/hockey-kuerzer-01-12.md, k=6 245 s). Allein
+  //                gekuerzt fiel rho je Spiel auf 0,715 (Verlaesslichkeit 0,73 statt 0,86); das Paket `hk` hebt die Validitaet, nur im Feldspiel der
+  //                Regel "rollen" (Torwart-alt, Rollen-alt und der Shootout spielen unveraendert, auch mit 80-s-Dritteln):
+  //                  schaerfe/mitte/unten/oben/nur  ZWEIKAMPF-SCHAERFE: ABSCHLUSS, SCHUSS_FERN, TEAMGEIST, ABWEHR, AUFBAU und (seit 05.12.) TECHNIK
+  //                                werden um 55 mal 2,5 gespreizt, Grenzen 1..115; Zweikampf, Passweg und Abschluss entscheiden sich im kurzen Spiel
+  //                                deutlicher nach dem Abstand der Teilwerte (Matrix unveraendert). Nicht geschaerft: LAUFTEMPO/AUSDAUER (Figurentempo,
+  //                                Puste) und ZWEITCHANCE/SCHUSS_NAH/PARADE -- alle Teilwerte geschaerft trieb health/awareness auf Pp 71 (gemessen).
+  //                  rezept        (05.12.) drei Zeilen der geschaerften Teilwerte anders gemischt, nur innerhalb der Hockey-Matrix: AUFBAU (weniger
+  //                                spirit/speed, dazu awareness/dexterity/determination), SCHUSS_FERN (speed -> awareness/dexterity), ABSCHLUSS (ein
+  //                                Teil spirit -> dexterity). Die Schaerfe hob speed und spirit ueber die Matrix, dexterity/determination/will lagen bei 0.
+  //                  wert          Spielerwert: Tore 1/4 und xG 3/4 (wie im Shootout), erwartete Vorlagen x1,5, Schussvolumen 0,2 statt 0,3.
+  //                  twEig         (05.12.) STETIGE TORWART-BASIS: B + s x (Eignung - ref) je Feldspielerzahl, die Gerade Feldspieler-Wert gegen
+  //                                Eignung (s = Feldspieler-Steigung minus der Steigung, die der Torwart ueber seine Paraden schon hat). Vorher eine
+  //                                Konstante je Feldgroesse (twBasisJe): wer ins Tor rueckte (Rundlauf: bester PARADE-Wert), sprang auf diesen festen
+  //                                Wert -- ein Schwellensprung, der health/awareness ueber die Matrix zog (PARADE-Gewinn 0,9 statt 0,15).
+  //                                `twGueteEig`: der Eignungs-Nebenweg der Torwart-Guete liest dieselbe gespielte Eignung.
+  //                                `twWahlGuete`: ohne gesetzten Torwart-Slot waehlt der Rundlauf nach der Torwart-Guete (PARADE und Eignung, die Groesse,
+  //                                mit der er haelt) statt nach dem rohen PARADE-Teilwert -- sonst rueckte ein Spieler mit hohem PARADE und niedriger
+  //                                Eignung ins Tor und sprang dort ueber seinen Feldwert (gemessen: health +7, awareness +5,5 ueber der Matrix).
   //   basketball   Viertel zu `basketballDauer` Sim-s statt 90 (vier Viertel bleiben).
   //   gewichtheben `hebenVersuche` Versuche je Uebung und Heber statt 3 (Hantel-Duell; die Schicht bleibt unberuehrt). Bei zwei Versuchen
   //                sind es Eroeffnung und Entscheidungsversuch: derselbe Gewichtsweg in EINEM Sprung; der Entscheidungsversuch hat den
@@ -10832,7 +10849,16 @@
   // Messhebel `window.__arena.spielzeit("alt"|"kurz"|{...}|null)`.
   const SPIELZEIT_KONSTANTE=Object.freeze({
     alt:Object.freeze({regel:"alt", hockeySchussuhr:8, hebenFinalStufe:2, hockeyDauer:80, basketballDauer:90, hebenVersuche:3, hatzZwischenwellen:0, hatzWellenDauer:12, hatzNeuordnung:3}),
-    kurz:Object.freeze({regel:"kurz", hatzW:Object.freeze({haupt:0.40, technik:0.14, wendig:0.06, wucht:0.02, robust:0.09, stehen:0.26}), hockeySchussuhr:8, hebenFinalStufe:1, hockeyDauer:80, basketballDauer:60, hebenVersuche:2, hatzZwischenwellen:1, hatzWellenDauer:11, hatzNeuordnung:2.5})
+    kurz:Object.freeze({regel:"kurz", hatzW:Object.freeze({haupt:0.40, technik:0.14, wendig:0.06, wucht:0.02, robust:0.09, stehen:0.26}), hockeySchussuhr:8, hebenFinalStufe:1, hockeyDauer:40, basketballDauer:60, hebenVersuche:2, hatzZwischenwellen:1, hatzWellenDauer:11, hatzNeuordnung:2.5,
+      hk:Object.freeze({schaerfe:2.5, mitte:55, knie:0, unten:1, oben:115, ohne:Object.freeze(["LAUFTEMPO","AUSDAUER"]),
+        nur:Object.freeze(["ABSCHLUSS","SCHUSS_FERN","TEAMGEIST","ABWEHR","AUFBAU","TECHNIK"]),
+        rezept:Object.freeze({
+          AUFBAU:Object.freeze({spirit:15, stamina:24, speed:10, health:12, awareness:15, dexterity:14, determination:10}),
+          SCHUSS_FERN:Object.freeze({power:52, speed:10, awareness:28, dexterity:10}),
+          ABSCHLUSS:Object.freeze({power:74, spirit:16, dexterity:10})}),
+        wert:Object.freeze({punkte:0.75, xg:2.25, xa:1.5, fw:0.2, reb:0.2}), twBasisJe:Object.freeze({2:18, 3:14, 5:7.5}),
+        twEig:Object.freeze({ref:64, je:Object.freeze({2:Object.freeze([16.39,0.280]), 3:Object.freeze([11.70,0.232]), 4:Object.freeze([9.71,0.161]), 5:Object.freeze([8.79,0.101])})}),
+        twGueteEig:true, twWahlGuete:true})})
   });
   let SPIELZEIT_EXPLIZIT=null;
   function spielzeitRegel(){
@@ -12325,6 +12351,10 @@
     // HOCKEY-SHOOTOUT (29.11.): gilt das zweite Format fuer dieses Spiel? Sonst bleibt alles Zeichen fuer Zeichen das Feldspiel.
     HS=null; HS_SKILL=new WeakMap();
     const hsBau=feldspielDisc==="hockey"&&hsModusAn();
+    // HOCKEY KUERZER (01.12., docs/design/hockey-kuerzer-01-12.md): das Paket der Spielzeit-Regel "kurz" gilt nur im Feldspiel der Regel "rollen".
+    // Ohne es (Torwart-alt, Rollen-alt, Shootout) bleiben auch die Drittel bei der alten Laenge -- kurze Drittel ohne das Paket fielen auf rho 0,71.
+    hkK=(hkR&&!hsBau&&feldspielDisc==="hockey")?(spielzeitRegel().hk||null):null;
+    if(feldspielDisc==="hockey"&&!hkK&&FELDSPIEL_ART.hockey.live)FELDSPIEL_ART.hockey.live.periodenDauer=SPIELZEIT_KONSTANTE.alt.hockeyDauer;
     // BASKETBALL-DREIER-SHOOTOUT (29.11.): gilt das zweite Basketball-Format fuer dieses Spiel? Sonst bleibt alles das Feldspiel.
     BD=null; BD_SKILL=new WeakMap();
     const bdBau=feldspielDisc==="basketball"&&bdAn();
@@ -12362,7 +12392,9 @@
       epaZustaende:[],epaScores:[]}:null;
     // HOCKEY-ROLLEN (Pp-Runde 28.11.): die Regel "rollen" ersetzt einzelne Rezeptzeilen (`hkR.rezept`, je Sub-Skill eine ganze
     // Zeile); die Matrix bleibt unberuehrt, ohne die Regel gilt das Rezept Zeichen fuer Zeichen.
-    const art=FB(), n=art.jeSeite, R=(hkR&&feldspielDisc==="hockey"&&hkR.rezept&&Object.keys(hkR.rezept).length)?{...art.rezept,...hkR.rezept}:art.rezept;
+    // HOCKEY KUERZER (05.12.): das Paket der Spielzeit-Regel "kurz" ersetzt darueber hinaus die Zeilen der geschaerften Teilwerte (`hkK.rezept`).
+    const art=FB(), n=art.jeSeite, R0=(hkR&&feldspielDisc==="hockey"&&hkR.rezept&&Object.keys(hkR.rezept).length)?{...art.rezept,...hkR.rezept}:art.rezept,
+      R=(hkK&&hkK.rezept)?{...R0,...hkK.rezept}:R0;
     const slotListe=slotsVon(feldspielDisc);
     const gesetzt=inDisc(feldspielDisc);
     // WER GESETZT IST, SPIELT — auch wenn es weniger als n sind.
@@ -12432,9 +12464,13 @@
       let attr=mitAufschlag(gehoben(p),engP,betroffeneAttribute(sl,feldspielDisc,true),feldspielDisc);
       attr=mitAufschlag(attr,breitP,betroffeneAttribute(sl,feldspielDisc,false),feldspielDisc);
       const R2={}; for(const k in R)R2[k]=Math.round(mische({a:attr},R[k]));
+      // SUB-SKILL-SONDE mit `vor` (05.12., nur Messung): Hebung VOR der Schaerfe, so wirkt sie wie eine Attribut-Hebung (geschaerft mal Faktor).
+      if(SKILL_HEBUNG&&SKILL_HEBUNG.vor&&SKILL_HEBUNG.wer===p.n&&R2[SKILL_HEBUNG.skill]!=null)R2[SKILL_HEBUNG.skill]=Math.max(1,Math.min(99,R2[SKILL_HEBUNG.skill]+SKILL_HEBUNG.plus));
+      if(hkK&&hkK.schaerfe&&hkK.schaerfe!==1)hkSchaerfen(R2);
       // SUB-SKILL-SONDE (Hockey-Rollen Pp-Runde 28.11., nur Messung): hebt EINEN Sub-Skill eines benannten Spielers direkt an
       // (s. subskillEinflussVon). Ohne Sonde (null) kein Unterschied.
-      if(SKILL_HEBUNG&&SKILL_HEBUNG.wer===p.n&&R2[SKILL_HEBUNG.skill]!=null)R2[SKILL_HEBUNG.skill]=Math.min(99,R2[SKILL_HEBUNG.skill]+SKILL_HEBUNG.plus);
+      // HOCKEY KUERZER (01.12.): unter der Zweikampf-Schaerfe liegt die Obergrenze bei `hkK.oben` (sonst klebte die Sonde an 99).
+      if(SKILL_HEBUNG&&!SKILL_HEBUNG.vor&&SKILL_HEBUNG.wer===p.n&&R2[SKILL_HEBUNG.skill]!=null)R2[SKILL_HEBUNG.skill]=Math.min(hkK&&hkK.oben>99?hkK.oben:99,R2[SKILL_HEBUNG.skill]+SKILL_HEBUNG.plus);
       // Positions-Modifier (Aufgabe 3, s. BASKETBALL_POS_MOD oben) — nur fuer Basketball
       // und nur, wenn ein Slot gesetzt ist (jede Seite bekommt einen, s. `sl` oben).
       if(feldspielDisc==="basketball"&&sl&&BASKETBALL_POS_MOD[sl]){
@@ -12526,6 +12562,9 @@
       if(bbR)bbDef(spielerNeu).antiz=mische({a:attr},bbR.antiz);
       // HOCKEY-ROLLEN (28.11.): KOERPER (Primaerweg der Defensive) -- zweites Rezept auf denselben Attributen, WeakMap.
       if(hkR)hkDef(spielerNeu).koerper=mische({a:attr},hkR.koerper)+(SKILL_HEBUNG&&SKILL_HEBUNG.wer===p.n&&SKILL_HEBUNG.skill==="KOERPER"?SKILL_HEBUNG.plus:0);
+      // HOCKEY KUERZER (05.12.): die Eignung, an der die stetige Torwart-Basis abliest (`hkK.twEig`) -- dieselbe Eignung wie `eig`, aber aus den
+      // Attributen, mit denen er tatsaechlich spielt (Messhebel und Mutator wie bei den Teilwerten). WeakMap, kein Feld am Spieler.
+      if(hkK&&hkK.twEig){ const W=BASIS_JE_DISC.hockey||{}; HK_TW_EIG.set(spielerNeu,spielerNeu.eig+gewichtet(gehoben(p),W)-gewichtet(p.a,W)); }
       // HOCKEY-SHOOTOUT (29.11.): die vier Kanaele des Budget-Rezepts auf denselben Attributen (inkl. Aufschlag), WeakMap.
       if(hsBau)HS_SKILL.set(spielerNeu,hsSkillVon(attr));
       // BASKETBALL-DREIER-SHOOTOUT (29.11.): die vier Kanaele des Budget-Rezepts auf denselben Attributen, WeakMap.
@@ -13733,7 +13772,9 @@
     if(!hkTwAn())return tw.PARADE;
     let g=tw.PARADE;
     if(R.gueteEig>0){
-      const e=Math.max(20,Math.min(95,R.gueteMitte+((tw.eig||0)-R.eigMitte)*R.eigSteil));
+      // HOCKEY KUERZER (05.12.): mit `hkK.twGueteEig` liest der Nebenweg dieselbe Eignung wie die stetige Torwart-Basis (HK_TW_EIG).
+      const eg=hkK&&hkK.twGueteEig?HK_TW_EIG.get(tw):null;
+      const e=Math.max(20,Math.min(95,R.gueteMitte+((eg!=null?eg:(tw.eig||0))-R.eigMitte)*R.eigSteil));
       g=(1-R.gueteEig)*g+R.gueteEig*e;
     }
     if(R.dauerMax>0&&tw.pusteMax>0)g-=R.dauerMax*(1-pusteAnteil(tw));
@@ -13838,6 +13879,21 @@
   };
   const hkRollenKopie=(r)=>({...r,koerper:{...r.koerper},passRolle:{...r.passRolle},twBasisJe:{...r.twBasisJe},rezept:JSON.parse(JSON.stringify(r.rezept||{})),dJe:JSON.parse(JSON.stringify(r.dJe||{}))});
   let HK_ROLLEN=hkRollenKopie(HK_ROLLEN_KONSTANTE);
+  // HOCKEY KUERZER (01.12., docs/design/hockey-kuerzer-01-12.md): das Paket der Spielzeit-Regel "kurz" fuer das Hockey-Feldspiel
+  // (`SPIELZEIT_KONSTANTE.kurz.hk`), je Spiel in bauFeldspiel gesetzt; null = alte Spielzeit, Rollen-alt, Torwart-alt, Shootout.
+  let hkK=null;
+  // Eignung je Spieler fuer die stetige Torwart-Basis (`hkK.twEig`), je Spiel neu (hkNeuesSpiel).
+  let HK_TW_EIG=new WeakMap();
+  // ZWEIKAMPF-SCHAERFE: die Teilwerte des Spiels um `mitte` gespreizt (Faktor `schaerfe`, weich begrenzt ueber `knie`), ausser `ohne`.
+  function hkSchaerfen(R2){
+    const f=hkK.schaerfe, m=hkK.mitte, kn=hkK.knie||0, ohne=hkK.ohne||[], nur=hkK.nur||null;
+    for(const k in R2){
+      if(ohne.indexOf(k)>=0||(nur&&nur.indexOf(k)<0)||typeof R2[k]!=="number")continue;
+      const d=R2[k]-m;
+      const v=kn>0?m+kn*Math.tanh(f*d/kn):m+f*d;
+      R2[k]=Math.max(hkK.unten!=null?hkK.unten:1,Math.min(hkK.oben!=null?hkK.oben:99,Math.round(v)));
+    }
+  }
   let HK_ROLLEN_EXPLIZIT=false;
   // Die Regel DIESES Spiels (null = Regel vom 22.11.). Gesetzt in bauFeldspiel, bevor die Spieler gebaut werden.
   let hkR=null;
@@ -13864,7 +13920,14 @@
     return o&&o[name]!=null?o[name]:hkR[name]; };
   // Basis des Torwarts je Feldgroesse: der Feldspieler-Mittelwert waechst mit weniger Feldspielern (mehr Scheibenkontakte je
   // Kopf), die Basis muss mitwachsen -- sonst steht der Torwart bei 3 oder 4 je Seite strukturell hinten.
-  const hkTwBasis=(tw)=>{ const f=(FSTEAM[tw.side]||[]).length-1; const b=hkR.twBasisJe[f]; return b!=null?b:hkR.twBasis; };
+  const hkTwBasis=(tw)=>{ const f=(FSTEAM[tw.side]||[]).length-1;
+    // HOCKEY KUERZER (01.12.): eigene Basis je Feldgroesse unter der Spielzeit-Regel "kurz" (`hkK.twBasisJe`), sonst die der Rollen-Regel.
+    // HOCKEY KUERZER (05.12.): STETIGE TORWART-BASIS. Die Basis ist der Feldspieler-Wert, den er bei seiner Eignung erwarten liesse (Gerade
+    // B + s x (Eignung - ref) je Feldgroesse, `hkK.twEig`), statt einer Konstanten: wer ins Tor rueckt, springt nicht mehr auf einen festen Wert.
+    const te=hkK&&hkK.twEig, ge=te&&te.je?te.je[f]:null;
+    if(ge){ const e=HK_TW_EIG.get(tw); if(e!=null)return ge[0]+ge[1]*(e-te.ref); }
+    const bk=hkK&&hkK.twBasisJe?hkK.twBasisJe[f]:null; if(bk!=null)return bk;
+    const b=hkR.twBasisJe[f]; return b!=null?b:hkR.twBasis; };
   // Der Stoer-Kontext des naechsten Schusses (entscheideBallaktion -> wirf -> hockeySchussAusgang). Einmal gelesen, dann geleert.
   let hkWurfKtx=null;
   // Farben der Rollen-Marke (Anzeige): Scorer rot, Playmaker gold, Defensive blau, Torwart hellgrau.
@@ -13873,7 +13936,7 @@
   const HK_DIAG_POS={get:(u)=>{ const z=HK_DIAG_POS_Z.get(u); return z&&z.n>0?z.d/z.n:0; }};
   function hkNeuesSpiel(){
     hkR=(feldspielDisc==="hockey"&&hkRollenAn())?HK_ROLLEN:null;
-    HK_DEF=new WeakMap(); HK_ROLLE=new WeakMap(); hkWurfKtx=null; HK_DIAG_POS_Z=new WeakMap();
+    HK_DEF=new WeakMap(); HK_ROLLE=new WeakMap(); hkWurfKtx=null; HK_DIAG_POS_Z=new WeakMap(); HK_TW_EIG=new WeakMap();
   }
   // ROLLEN VERGEBEN (nach bestimmeTorwaerter): je Feldspieler die Rolle seines Slots. Ein Feldspieler auf dem Torwart-Slot
   // (Rundlauf ohne Aufstellung: der Torwart ist dann der beste PARADE-Wert, nicht der Slot) bekommt die Rolle, deren Slot der
@@ -15646,7 +15709,11 @@
     if(!hkR||u.torwart)return null;
     const d=HK_DEF.get(u)||hkDef(u);
     const a=hkR.xaAnteil, s=hkR.xStealAnteil, b=hkR.blockXAnteil;
-    const off=u.punkte*HK_TOR_GEWICHT.punkte+u.xg*HK_TOR_GEWICHT.xg
+    // HOCKEY KUERZER (01.12.): unter der Spielzeit-Regel "kurz" eigene Gewichte (`hkK.wert`), sonst Zeichen fuer Zeichen die alten.
+    const kw=hkK&&hkK.wert;
+    const off=kw
+      ?u.punkte*kw.punkte+u.xg*kw.xg+kw.xa*((1-a)*(u.assists1*2+u.assists2*1.5)+a*(d.xa1*2+d.xa2*1.5))+u.feldwuerfe*kw.fw+u.rebounds*kw.reb
+      :u.punkte*HK_TOR_GEWICHT.punkte+u.xg*HK_TOR_GEWICHT.xg
       +(1-a)*(u.assists1*2+u.assists2*1.5)+a*(d.xa1*2+d.xa2*1.5)+u.feldwuerfe*0.3+u.rebounds*0.2;
     const def=(1-s)*u.steals*0.5+s*d.xsteal*0.5+(1-b)*u.bloecke*0.5+b*d.xblock*0.5
       +d.xgv*hkR.xgv+((1-s)*u.checks+s*d.xcheck)*hkR.checkWert;
@@ -15979,7 +16046,10 @@
       for(const u of team){u.torwart=false; u.imTor=true;}
       if(team.length<3)continue;
       let gewaehlt=team.find(u=>u.slotGesetzt&&u.slotId&&TORWART_SLOTS.has(u.slotId));
-      if(!gewaehlt)for(const u of team)if(!gewaehlt||(u.PARADE||0)>(gewaehlt.PARADE||0))gewaehlt=u;
+      // HOCKEY KUERZER (05.12.): mit `hkK.twWahlGuete` waehlt der Rundlauf nach der Torwart-Guete (torwartGuete: PARADE und Eignung,
+      // dieselbe Groesse, mit der er haelt) statt nach dem rohen PARADE-Teilwert. Ohne die Option Zeichen fuer Zeichen wie bisher.
+      const wahl=(u)=>(hkK&&hkK.twWahlGuete&&hkTwAn())?torwartGuete(u):(u.PARADE||0);
+      if(!gewaehlt)for(const u of team)if(!gewaehlt||wahl(u)>wahl(gewaehlt))gewaehlt=u;
       if(gewaehlt)gewaehlt.torwart=true;
     }
   }
@@ -75949,7 +76019,8 @@
   // SUB-SKILL-SONDE (Hockey-Rollen Pp-Runde 28.11.): dieselbe Bauform wie einflussVon, aber je SUB-SKILL statt je Attribut
   // (Feldspiel-Rezept plus KOERPER der Hockey-Rollen). Der mittlere Wertgewinn je +plus auf einem Sub-Skill ist sein mechanisches
   // Gewicht; zusammen mit dem Rezept ergibt das die Attributanteile, ohne fuer jede Rezeptfassung neu zu messen (lineare Naeherung).
-  function subskillEinflussVon(dId,n,plus,saatVersatz){
+  // `vor` (05.12., Hockey kuerzer): Hebung vor der Zweikampf-Schaerfe (wirkt wie eine Attribut-Hebung); ohne ihn wie bisher.
+  function subskillEinflussVon(dId,n,plus,saatVersatz,vor,nurSkills){
     const M=MOTOREN[dId];
     if(!M||!istFeldspiel(dId))return {disziplin:dId,fehler:"nur Feldspiel",reihen:[]};
     const hoehe=plus||15, versatz=saatVersatz||0;
@@ -75957,7 +76028,7 @@
     if(M.vorher)M.vorher();
     try{
       const durchlauf=(wer,skill)=>{
-        SKILL_HEBUNG=skill?{wer,skill,plus:hoehe}:null;
+        SKILL_HEBUNG=skill?(vor?{wer,skill,plus:hoehe,vor:true}:{wer,skill,plus:hoehe}):null;
         const w={};
         for(let i=0;i<n;i++){
           zieheFormkarten(20260823+versatz+i*104729);
@@ -75972,11 +76043,12 @@
       M.bau(1337);
       const namen=M.namen();
       const grund=durchlauf(null,null);
-      const skills=[...Object.keys(FELDSPIEL_ART[dId].rezept||{}),...(dId==="hockey"?["KOERPER"]:[])];
+      const skills=[...Object.keys(FELDSPIEL_ART[dId].rezept||{}),...(dId==="hockey"?["KOERPER"]:[])].filter(sk=>!nurSkills||nurSkills.indexOf(sk)>=0);
       const reihen=skills.map(sk=>{ let summe=0; for(const wer of namen)summe+=(durchlauf(wer,sk)[wer]-grund[wer]);
         return {skill:sk,gewinn:+(summe/namen.length).toFixed(4)}; });
       return {disziplin:dId,laeufe:n,anhebung:hoehe,saatVersatz:versatz,reihen,
-        rezept:JSON.parse(JSON.stringify({...(FELDSPIEL_ART[dId].rezept||{}),...(hkR&&hkR.rezept?hkR.rezept:{})})),koerper:hkR?{...hkR.koerper}:{...HK_ROLLEN.koerper},
+        rezept:JSON.parse(JSON.stringify({...(FELDSPIEL_ART[dId].rezept||{}),...(hkR&&hkR.rezept?hkR.rezept:{}),...(hkK&&hkK.rezept?hkK.rezept:{})})),
+        schaerfe:hkK?{f:hkK.schaerfe,nur:hkK.nur||null,vor:!!vor}:null,koerper:hkR?{...hkR.koerper}:{...HK_ROLLEN.koerper},
         matrix:{...(PP_MATRIX_JE_DISC[dId]||{})}};
     } finally { SKILL_HEBUNG=null; MUTATOREN=mutatorenVorher; M.zurueck(gesichert); zieheFormkarten(20260823); }
   }
@@ -76013,7 +76085,8 @@
     M.bau(1337);
     const namen=M.namen();
     const grund=durchlauf(null,null);
-    const roh=EINFLUSS_ATTR.map(at=>{
+    // `opt.attribute` (05.12., nur Vorfilter): nur diese Attribute heben (gepaarte Saaten wie der volle Lauf); ohne die Option alle.
+    const roh=EINFLUSS_ATTR.filter(at=>!eo.attribute||eo.attribute.indexOf(at)>=0).map(at=>{
       let summe=0;
       for(const wer of namen)summe+=(durchlauf(wer,at)[wer]-grund[wer]);
       return {attribut:at, gewinn:+(summe/namen.length).toFixed(3)};
@@ -77777,7 +77850,8 @@
       const vorher={explizit:SPIELZEIT_EXPLIZIT?{...SPIELZEIT_EXPLIZIT}:null};
       if(r==="alt")SPIELZEIT_EXPLIZIT=SPIELZEIT_KONSTANTE.alt;
       else if(r==="kurz")SPIELZEIT_EXPLIZIT=SPIELZEIT_KONSTANTE.kurz;
-      else if(r&&typeof r==="object")SPIELZEIT_EXPLIZIT={...SPIELZEIT_KONSTANTE.kurz,...r};
+      else if(r&&typeof r==="object"){ const k=SPIELZEIT_KONSTANTE.kurz;
+        SPIELZEIT_EXPLIZIT={...k,...r,...(r.hk&&typeof r.hk==="object"?{hk:{...k.hk,...r.hk,wert:{...k.hk.wert,...(r.hk.wert||{})},twBasisJe:{...k.hk.twBasisJe,...(r.hk.twBasisJe||{})}}}:{})}; }
       else SPIELZEIT_EXPLIZIT=null;
       return vorher;
     },
@@ -80177,7 +80251,13 @@
               ...(o.hockeyRollenDiag&&dId==="hockey"?{hk:(()=>{ const r=hkRolleRoh(u), t=hkWertTeile(u)||{};
                 return {rolle:u.torwart?"tor":r?r.fokus:null,off:t.off||0,def:t.def||0,minus:t.minus||0,xgv:t.xgv||0,xa:t.xa||0,
                   gest:t.gest||0,linie:t.linie||0,tore:u.punkte,schuesse:u.feldwuerfe,vorlagen:u.assists,steals:u.steals,
-                  blocks:u.bloecke,checks:u.checks,erzwungen:!!u._rolleErzwungen,x:+(HK_DIAG_POS.get(u)||0).toFixed(3)}; })()}:{}),
+                  blocks:u.bloecke,checks:u.checks,erzwungen:!!u._rolleErzwungen,x:+(HK_DIAG_POS.get(u)||0).toFixed(3),
+                  // HOCKEY KUERZER (01.12., nur Diagnose): die Rohposten des Spielerwerts je Spieler.
+                  roh:(()=>{ const d=HK_DEF.get(u)||{}; return {punkte:u.punkte||0,xg:u.xg||0,a1:u.assists1||0,a2:u.assists2||0,xa1:d.xa1||0,xa2:d.xa2||0,
+                    fw:u.feldwuerfe||0,reb:u.rebounds||0,st:u.steals||0,xst:d.xsteal||0,bl:u.bloecke||0,xbl:d.xblock||0,xgv:d.xgv||0,ch:u.checks||0,xch:d.xcheck||0,
+                    verl:u.verluste||0,strafe:u.strafminuten||0,saves:u.saves||0,gegen:u.gegentore||0,xgAkt:HK_XG_AKT.get(u)||0,
+                    twBasis:u.torwart&&hkR?hkTwBasis(u):0,wert:feldspielWert(u,"hockey"),
+                    sk:Object.fromEntries(Object.keys(FB().rezept||{}).map(k=>[k,u[k]]))}; })()}; })()}:{}),
               ...(o.beteiligungDiag?{bet:{fga:u.feldwuerfe||0,assists:u.assists||0,rebounds:u.rebounds||0,steals:u.steals||0,
                 bloecke:u.bloecke||0,verluste:u.verluste||0,punkte:u.punkte||0,pusteMin:+((u.pusteMin||0).toFixed(1)),pusteMax:u.pusteMax||0,weg:Math.round(u.weg||0),puste:+((u.puste||0).toFixed(1))}}:{}),
               ...(o.hockeyDiag&&u.torwart?{diag:{parade:u.PARADE,ausd:u.AUSDAUER,saves:u.saves,gegentore:u.gegentore,

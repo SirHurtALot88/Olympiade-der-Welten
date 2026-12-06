@@ -435,7 +435,8 @@ export default function ArenaHudErlebnis({
     // SPIELZEIT-REGEL (30.11., lib/resolve/spielzeit-regel.ts): alte Spielzeit (Gewichtheben, Basketball) -> die Anker davor.
     if (disc === "gewichtheben") return gewichthebenFormatVarianteFuer(gameState, matchdayId) ?? (spielzeitAnkerVariante(gameState, disc) === "spielzeitAlt" ? "spielzeitAlt" : "neu");
     // HOCKEY-SHOOTOUT (29.11., lib/resolve/hockey-modus.ts): eigene Referenz, eigene Anker.
-    if (disc === "hockey") return hockeyRegelFuer(gameState, matchdayId);
+    // HOCKEY KUERZER (01.12.): Feldspiel "rollen" mit der alten Spielzeit -> die Anker davor (`hockeySpielzeitAlt`).
+    if (disc === "hockey") return spielzeitAnkerVariante(gameState, disc, matchdayId) ?? hockeyRegelFuer(gameState, matchdayId);
     // FORMAT-VARIANTEN (29.11.): als Dreier-Shootout gezogenes Spiel -> Referenz und Anker des Dreiers.
     if (disc === "basketball") {
       const bf = basketballFormatVarianteFuer(gameState, matchdayId) ?? basketballFormatFuer(gameState, matchdayId);

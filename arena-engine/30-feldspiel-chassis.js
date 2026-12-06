@@ -962,8 +962,25 @@
   // Chris 30.11.: „Ein Match dauert 3-5 Minuten, Ziel etwa 4 ... Mach mal 4 statt 6 Minuten, sonst sind die Viertel im Basketball auch
   // super lang und man spult doch vor.“ Vier Disziplinen waren zu lang (Hockey 484 s, Basketball 358 s, Gewichtheben 442 s bei k=6,
   // Spurt-Hatz 804 s). Gekuerzt wird der INHALT, nie ueber einen schnelleren Abspielfaktor (ZEIT_DEHNUNG bleibt je Disziplin wie sie ist):
-  //   hockey       Drittel zu `hockeyDauer` Sim-s (drei Drittel bleiben). OFFEN: rho je Spiel faellt bei 40-52 Sim-s auf 0,71-0,72 (unter der
-  //                Mindestschranke 0,75; 64 -> 0,776, 80 -> 0,795), deshalb steht der Hebel auf 80 (= alt), s. docs/design/lange-disziplinen-kuerzen-30-11.md.
+  //   hockey       Drittel zu `hockeyDauer` Sim-s (drei Drittel bleiben): 40 statt 80 (01.12., docs/design/hockey-kuerzer-01-12.md, k=6 245 s). Allein
+  //                gekuerzt fiel rho je Spiel auf 0,715 (Verlaesslichkeit 0,73 statt 0,86); das Paket `hk` hebt die Validitaet, nur im Feldspiel der
+  //                Regel "rollen" (Torwart-alt, Rollen-alt und der Shootout spielen unveraendert, auch mit 80-s-Dritteln):
+  //                  schaerfe/mitte/unten/oben/nur  ZWEIKAMPF-SCHAERFE: ABSCHLUSS, SCHUSS_FERN, TEAMGEIST, ABWEHR, AUFBAU und (seit 05.12.) TECHNIK
+  //                                werden um 55 mal 2,5 gespreizt, Grenzen 1..115; Zweikampf, Passweg und Abschluss entscheiden sich im kurzen Spiel
+  //                                deutlicher nach dem Abstand der Teilwerte (Matrix unveraendert). Nicht geschaerft: LAUFTEMPO/AUSDAUER (Figurentempo,
+  //                                Puste) und ZWEITCHANCE/SCHUSS_NAH/PARADE -- alle Teilwerte geschaerft trieb health/awareness auf Pp 71 (gemessen).
+  //                  rezept        (05.12.) drei Zeilen der geschaerften Teilwerte anders gemischt, nur innerhalb der Hockey-Matrix: AUFBAU (weniger
+  //                                spirit/speed, dazu awareness/dexterity/determination), SCHUSS_FERN (speed -> awareness/dexterity), ABSCHLUSS (ein
+  //                                Teil spirit -> dexterity). Die Schaerfe hob speed und spirit ueber die Matrix, dexterity/determination/will lagen bei 0.
+  //                  wert          Spielerwert: Tore 1/4 und xG 3/4 (wie im Shootout), erwartete Vorlagen x1,5, Schussvolumen 0,2 statt 0,3.
+  //                  twEig         (05.12.) STETIGE TORWART-BASIS: B + s x (Eignung - ref) je Feldspielerzahl, die Gerade Feldspieler-Wert gegen
+  //                                Eignung (s = Feldspieler-Steigung minus der Steigung, die der Torwart ueber seine Paraden schon hat). Vorher eine
+  //                                Konstante je Feldgroesse (twBasisJe): wer ins Tor rueckte (Rundlauf: bester PARADE-Wert), sprang auf diesen festen
+  //                                Wert -- ein Schwellensprung, der health/awareness ueber die Matrix zog (PARADE-Gewinn 0,9 statt 0,15).
+  //                                `twGueteEig`: der Eignungs-Nebenweg der Torwart-Guete liest dieselbe gespielte Eignung.
+  //                                `twWahlGuete`: ohne gesetzten Torwart-Slot waehlt der Rundlauf nach der Torwart-Guete (PARADE und Eignung, die Groesse,
+  //                                mit der er haelt) statt nach dem rohen PARADE-Teilwert -- sonst rueckte ein Spieler mit hohem PARADE und niedriger
+  //                                Eignung ins Tor und sprang dort ueber seinen Feldwert (gemessen: health +7, awareness +5,5 ueber der Matrix).
   //   basketball   Viertel zu `basketballDauer` Sim-s statt 90 (vier Viertel bleiben).
   //   gewichtheben `hebenVersuche` Versuche je Uebung und Heber statt 3 (Hantel-Duell; die Schicht bleibt unberuehrt). Bei zwei Versuchen
   //                sind es Eroeffnung und Entscheidungsversuch: derselbe Gewichtsweg in EINEM Sprung; der Entscheidungsversuch hat den
@@ -977,7 +994,16 @@
   // Messhebel `window.__arena.spielzeit("alt"|"kurz"|{...}|null)`.
   const SPIELZEIT_KONSTANTE=Object.freeze({
     alt:Object.freeze({regel:"alt", hockeySchussuhr:8, hebenFinalStufe:2, hockeyDauer:80, basketballDauer:90, hebenVersuche:3, hatzZwischenwellen:0, hatzWellenDauer:12, hatzNeuordnung:3}),
-    kurz:Object.freeze({regel:"kurz", hatzW:Object.freeze({haupt:0.40, technik:0.14, wendig:0.06, wucht:0.02, robust:0.09, stehen:0.26}), hockeySchussuhr:8, hebenFinalStufe:1, hockeyDauer:80, basketballDauer:60, hebenVersuche:2, hatzZwischenwellen:1, hatzWellenDauer:11, hatzNeuordnung:2.5})
+    kurz:Object.freeze({regel:"kurz", hatzW:Object.freeze({haupt:0.40, technik:0.14, wendig:0.06, wucht:0.02, robust:0.09, stehen:0.26}), hockeySchussuhr:8, hebenFinalStufe:1, hockeyDauer:40, basketballDauer:60, hebenVersuche:2, hatzZwischenwellen:1, hatzWellenDauer:11, hatzNeuordnung:2.5,
+      hk:Object.freeze({schaerfe:2.5, mitte:55, knie:0, unten:1, oben:115, ohne:Object.freeze(["LAUFTEMPO","AUSDAUER"]),
+        nur:Object.freeze(["ABSCHLUSS","SCHUSS_FERN","TEAMGEIST","ABWEHR","AUFBAU","TECHNIK"]),
+        rezept:Object.freeze({
+          AUFBAU:Object.freeze({spirit:15, stamina:24, speed:10, health:12, awareness:15, dexterity:14, determination:10}),
+          SCHUSS_FERN:Object.freeze({power:52, speed:10, awareness:28, dexterity:10}),
+          ABSCHLUSS:Object.freeze({power:74, spirit:16, dexterity:10})}),
+        wert:Object.freeze({punkte:0.75, xg:2.25, xa:1.5, fw:0.2, reb:0.2}), twBasisJe:Object.freeze({2:18, 3:14, 5:7.5}),
+        twEig:Object.freeze({ref:64, je:Object.freeze({2:Object.freeze([16.39,0.280]), 3:Object.freeze([11.70,0.232]), 4:Object.freeze([9.71,0.161]), 5:Object.freeze([8.79,0.101])})}),
+        twGueteEig:true, twWahlGuete:true})})
   });
   let SPIELZEIT_EXPLIZIT=null;
   function spielzeitRegel(){
@@ -2470,6 +2496,10 @@
     // HOCKEY-SHOOTOUT (29.11.): gilt das zweite Format fuer dieses Spiel? Sonst bleibt alles Zeichen fuer Zeichen das Feldspiel.
     HS=null; HS_SKILL=new WeakMap();
     const hsBau=feldspielDisc==="hockey"&&hsModusAn();
+    // HOCKEY KUERZER (01.12., docs/design/hockey-kuerzer-01-12.md): das Paket der Spielzeit-Regel "kurz" gilt nur im Feldspiel der Regel "rollen".
+    // Ohne es (Torwart-alt, Rollen-alt, Shootout) bleiben auch die Drittel bei der alten Laenge -- kurze Drittel ohne das Paket fielen auf rho 0,71.
+    hkK=(hkR&&!hsBau&&feldspielDisc==="hockey")?(spielzeitRegel().hk||null):null;
+    if(feldspielDisc==="hockey"&&!hkK&&FELDSPIEL_ART.hockey.live)FELDSPIEL_ART.hockey.live.periodenDauer=SPIELZEIT_KONSTANTE.alt.hockeyDauer;
     // BASKETBALL-DREIER-SHOOTOUT (29.11.): gilt das zweite Basketball-Format fuer dieses Spiel? Sonst bleibt alles das Feldspiel.
     BD=null; BD_SKILL=new WeakMap();
     const bdBau=feldspielDisc==="basketball"&&bdAn();
@@ -2507,7 +2537,9 @@
       epaZustaende:[],epaScores:[]}:null;
     // HOCKEY-ROLLEN (Pp-Runde 28.11.): die Regel "rollen" ersetzt einzelne Rezeptzeilen (`hkR.rezept`, je Sub-Skill eine ganze
     // Zeile); die Matrix bleibt unberuehrt, ohne die Regel gilt das Rezept Zeichen fuer Zeichen.
-    const art=FB(), n=art.jeSeite, R=(hkR&&feldspielDisc==="hockey"&&hkR.rezept&&Object.keys(hkR.rezept).length)?{...art.rezept,...hkR.rezept}:art.rezept;
+    // HOCKEY KUERZER (05.12.): das Paket der Spielzeit-Regel "kurz" ersetzt darueber hinaus die Zeilen der geschaerften Teilwerte (`hkK.rezept`).
+    const art=FB(), n=art.jeSeite, R0=(hkR&&feldspielDisc==="hockey"&&hkR.rezept&&Object.keys(hkR.rezept).length)?{...art.rezept,...hkR.rezept}:art.rezept,
+      R=(hkK&&hkK.rezept)?{...R0,...hkK.rezept}:R0;
     const slotListe=slotsVon(feldspielDisc);
     const gesetzt=inDisc(feldspielDisc);
     // WER GESETZT IST, SPIELT — auch wenn es weniger als n sind.
@@ -2577,9 +2609,13 @@
       let attr=mitAufschlag(gehoben(p),engP,betroffeneAttribute(sl,feldspielDisc,true),feldspielDisc);
       attr=mitAufschlag(attr,breitP,betroffeneAttribute(sl,feldspielDisc,false),feldspielDisc);
       const R2={}; for(const k in R)R2[k]=Math.round(mische({a:attr},R[k]));
+      // SUB-SKILL-SONDE mit `vor` (05.12., nur Messung): Hebung VOR der Schaerfe, so wirkt sie wie eine Attribut-Hebung (geschaerft mal Faktor).
+      if(SKILL_HEBUNG&&SKILL_HEBUNG.vor&&SKILL_HEBUNG.wer===p.n&&R2[SKILL_HEBUNG.skill]!=null)R2[SKILL_HEBUNG.skill]=Math.max(1,Math.min(99,R2[SKILL_HEBUNG.skill]+SKILL_HEBUNG.plus));
+      if(hkK&&hkK.schaerfe&&hkK.schaerfe!==1)hkSchaerfen(R2);
       // SUB-SKILL-SONDE (Hockey-Rollen Pp-Runde 28.11., nur Messung): hebt EINEN Sub-Skill eines benannten Spielers direkt an
       // (s. subskillEinflussVon). Ohne Sonde (null) kein Unterschied.
-      if(SKILL_HEBUNG&&SKILL_HEBUNG.wer===p.n&&R2[SKILL_HEBUNG.skill]!=null)R2[SKILL_HEBUNG.skill]=Math.min(99,R2[SKILL_HEBUNG.skill]+SKILL_HEBUNG.plus);
+      // HOCKEY KUERZER (01.12.): unter der Zweikampf-Schaerfe liegt die Obergrenze bei `hkK.oben` (sonst klebte die Sonde an 99).
+      if(SKILL_HEBUNG&&!SKILL_HEBUNG.vor&&SKILL_HEBUNG.wer===p.n&&R2[SKILL_HEBUNG.skill]!=null)R2[SKILL_HEBUNG.skill]=Math.min(hkK&&hkK.oben>99?hkK.oben:99,R2[SKILL_HEBUNG.skill]+SKILL_HEBUNG.plus);
       // Positions-Modifier (Aufgabe 3, s. BASKETBALL_POS_MOD oben) — nur fuer Basketball
       // und nur, wenn ein Slot gesetzt ist (jede Seite bekommt einen, s. `sl` oben).
       if(feldspielDisc==="basketball"&&sl&&BASKETBALL_POS_MOD[sl]){
@@ -2671,6 +2707,9 @@
       if(bbR)bbDef(spielerNeu).antiz=mische({a:attr},bbR.antiz);
       // HOCKEY-ROLLEN (28.11.): KOERPER (Primaerweg der Defensive) -- zweites Rezept auf denselben Attributen, WeakMap.
       if(hkR)hkDef(spielerNeu).koerper=mische({a:attr},hkR.koerper)+(SKILL_HEBUNG&&SKILL_HEBUNG.wer===p.n&&SKILL_HEBUNG.skill==="KOERPER"?SKILL_HEBUNG.plus:0);
+      // HOCKEY KUERZER (05.12.): die Eignung, an der die stetige Torwart-Basis abliest (`hkK.twEig`) -- dieselbe Eignung wie `eig`, aber aus den
+      // Attributen, mit denen er tatsaechlich spielt (Messhebel und Mutator wie bei den Teilwerten). WeakMap, kein Feld am Spieler.
+      if(hkK&&hkK.twEig){ const W=BASIS_JE_DISC.hockey||{}; HK_TW_EIG.set(spielerNeu,spielerNeu.eig+gewichtet(gehoben(p),W)-gewichtet(p.a,W)); }
       // HOCKEY-SHOOTOUT (29.11.): die vier Kanaele des Budget-Rezepts auf denselben Attributen (inkl. Aufschlag), WeakMap.
       if(hsBau)HS_SKILL.set(spielerNeu,hsSkillVon(attr));
       // BASKETBALL-DREIER-SHOOTOUT (29.11.): die vier Kanaele des Budget-Rezepts auf denselben Attributen, WeakMap.

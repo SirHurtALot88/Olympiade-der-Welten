@@ -1,0 +1,65 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { prisma } from "@/lib/db/client";
+import { getDoc, listCollection, RankingStoreError, updateDoc } from "@/lib/ranking/store";
+import { claudePatch, exportSpiel, MAX_UPDATES, tokenGleich, ZUGANG_PFAD } from "@/lib/ranking/zugang";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+/**
+ * Game Ranking: Zugang für Claude über den geheimen Link (?t=…), den Chris im Profil erzeugt.
+ * Öffentlicher Pfad in der Middleware, geschützt allein durch den Schlüssel.
+ * GET  → { spiele, profil }  (lesen)
+ * POST { updates: [{ id, claude?, report?, merkmale?, steam?, … }] } → nur Claude-Felder (siehe CLAUDE_FELDER).
+ */
+async function pruefe(req: NextRequest): Promise<boolean> {
+  const t = req.nextUrl.searchParams.get("t") ?? "";
+  const z = await getDoc(prisma, ZUGANG_PFAD);
+  if (!z || !tokenGleich(z.data.token, t)) return false;
+  await updateDoc(prisma, ZUGANG_PFAD, { letzterZugriff: new Date().toISOString() }).catch(() => undefined);
+  return true;
+}
+
+const NICHT_DA = () => NextResponse.json({ error: "Link ungültig oder abgeschaltet" }, { status: 404 });
+
+export async function GET(req: NextRequest) {
+  if (!(await pruefe(req))) return NICHT_DA();
+  const [spiele, profil, forecast] = await Promise.all([
+    listCollection(prisma, "spiele", { limit: 5000 }),
+    getDoc(prisma, "meta/profil"),
+    listCollection(prisma, "forecast", { limit: 5000 }),
+  ]);
+  const p = profil?.data ?? {};
+  return NextResponse.json({
+    spiele: spiele.map(exportSpiel),
+    profil: { notizen: p.notizen ?? "", vorlieben: p.vorlieben ?? [], dealbreaker: p.dealbreaker ?? [], gewichte: p.gewichte ?? null },
+    /** Chris' Entscheidungen im Game Forecast (angenommen / abgelehnt mit Grund), zum Lernen. */
+    forecast: forecast.map((d) => ({ appid: d.id, ...d.data })),
+  });
+}
+
+export async function POST(req: NextRequest) {
+  if (!(await pruefe(req))) return NICHT_DA();
+  const body = (await req.json().catch(() => null)) as { updates?: unknown } | null;
+  const updates = Array.isArray(body?.updates) ? body.updates : null;
+  if (!updates || updates.length === 0 || updates.length > MAX_UPDATES)
+    return NextResponse.json({ error: `updates: 1 bis ${MAX_UPDATES} Einträge` }, { status: 400 });
+  const fehler: { id: unknown; grund: string }[] = [];
+  let ok = 0;
+  for (const u of updates) {
+    const id = (u as { id?: unknown })?.id;
+    const aktuell = typeof id === "string" ? await getDoc(prisma, `spiele/${id}`).catch(() => null) : null;
+    const patch = claudePatch(u, aktuell?.data ?? null);
+    if (typeof id !== "string" || !patch) {
+      fehler.push({ id: id ?? null, grund: "keine id oder keine erlaubten Felder" });
+      continue;
+    }
+    try {
+      await updateDoc(prisma, `spiele/${id}`, patch);
+      ok++;
+    } catch (e) {
+      fehler.push({ id, grund: e instanceof RankingStoreError ? e.message : "Fehler beim Speichern" });
+    }
+  }
+  return NextResponse.json({ ok, fehler });
+}

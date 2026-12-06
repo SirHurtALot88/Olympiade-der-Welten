@@ -1,0 +1,16 @@
+{
+  "name": "Game Ranking",
+  "short_name": "Ranking",
+  "description": "Chris' Spiele-Rangliste mit Empfehlungen, Game Forecast und Key-Preisen",
+  "id": "/game-ranking",
+  "start_url": "/game-ranking",
+  "scope": "/game-ranking",
+  "display": "standalone",
+  "background_color": "#0a0d13",
+  "theme_color": "#0a0d13",
+  "icons": [
+    { "src": "/game-ranking/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/game-ranking/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/game-ranking/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
