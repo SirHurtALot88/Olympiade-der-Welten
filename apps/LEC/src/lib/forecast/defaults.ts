@@ -10,7 +10,10 @@ export const DEFAULT_SETTINGS: Settings = {
   qWE28: 35,
   qZ27: 35,
   qZ28: 34,
-  auf: 170,
+  // Anstieg der festen Betriebskosten je Jahr ab 2027, im Kern die Nebenkosten der Geschäftsräume (16 % der Hauskosten, Chris 06.12.2026).
+  // Aus Chris' Haushaltsplanung (Strom teurer, Gas ohne Bonus, Wasser gleich, keine Nachzahlungen mehr, Eigentum statt Miete): Hauskosten 2027 und
+  // 2028 je rund 490 € über dem Vorjahr (2026 ohne die Nachzahlung für 2025 und die Wasser-Erstattung), geschäftlich 16 % ≈ 80 € je Jahr (vorher Platzhalter 170).
+  auf: 80,
   aktion: 175,
   aktionM: 3,
   aktionDez26: 1,
@@ -119,7 +122,7 @@ export const NOV_VORLAEUFIG = { umsatz: 2304.9, gebuehren: 833.67 };
  * deshalb nur hierüber. Sie wird einmalig angewendet (Version in AppSetting `forecast.seedVersion`) und nur, wenn der gespeicherte Wert noch EXAKT einem
  * der alten Seed-Werte entspricht, damit Handeinträge nie überschrieben werden.
  */
-export const SEED_VERSION = 2;
+export const SEED_VERSION = 3;
 export const SEED_KORREKTUREN: { version: number; jahr: number; monat: number; feld: "umsatz" | "wareneinkauf" | "gebuehren" | "betriebskosten"; alt: number[]; neu: number }[] = [
   // November 2026, Zeile 60: 1.427,31 und der Zwischenstand 1.534,41 wurden durch 1.659,57 ersetzt (beide Claude-Belege, +232,26 €), Commit 17a76977c.
   { version: 2, jahr: 2026, monat: 10, feld: "gebuehren", alt: [1427.31, 1534.41], neu: 1659.57 },
@@ -128,4 +131,6 @@ export const SEED_KORREKTUREN: { version: number; jahr: number; monat: number; f
 export const SETTING_KORREKTUREN: { version: number; key: keyof Settings; alt: number[]; neu: number }[] = [
   // Porto und Verpackung auf EÜR-Basis (11,4 % gerundet auf 11,5), vorher 10,7 % (eBay-Basis).
   { version: 2, key: "qPV", alt: [10.7], neu: 11.5 },
+  // Nebenkosten-Aufschlag aus der Haushaltsplanung (06.12.2026) statt Platzhalter 170.
+  { version: 3, key: "auf", alt: [170], neu: 80 },
 ];

@@ -49,7 +49,7 @@ Basis ist die EÜR aus Lexoffice (Januar bis November 2026 echt), gerechnet mit 
 | Gebühren-Quote 2027 (Eingabe) | 36 % | 35 % | 34 % | 2026 bis jetzt 35,9 %, Jahresfenster 36,7 % |
 | eBay-Angebot Dezember bis März | 175 € je Monat | 175 € | 175 € | feststehend, als Abzug bei Zeile 60 |
 | Telefon ab April 2027 | −33 € je Monat | −33 € | −33 € | 44,99 € auf 11,99 €, feststehend |
-| Betriebskosten-Aufschlag 2027 | 170 € | 170 € | 170 € | Nebenkosten, Planwert |
+| Betriebskosten-Aufschlag je Jahr | 80 € | 80 € | 80 € | Nebenkosten der Geschäftsräume (16 % der Hauskosten), aus Chris' Haushaltsplanung 06.12.2026 (Strom teurer, Gas ohne Bonus, keine Nachzahlungen mehr); vorher Platzhalter 170 € |
 
 ## 4. Ergebnis der drei Fälle
 
