@@ -90,53 +90,8 @@
     // BASKETBALL-DREIER-SHOOTOUT (29.11.): eigener Spielerwert (¼ Treffer-Punkte + ¾ Wurfguete), s. bdWertTeile.
     if(BD&&BD.zahl.has(u))return bdWert(u);
     if(GF&&GF.zahl.has(u))return gfWert(u); // FOOTBALL-GOAL-LINE-STAND (30.11.)
-    if((dId||feldspielDisc)==="football"){
-      // ANGELEHNT AN STANDARD-FANTASY-FOOTBALL-SCORING (reale, breit zitierte Konvention,
-      // nicht erfunden): ~1 Punkt je 10 Yards Lauf/Fang, ~1 Punkt je 25 Yards Pass, 6 je
-      // Touchdown, Turnover-Abzuege. PLATZHALTER-Gewichte fuer Sack/Interception/Fumble-
-      // Recovery (Fantasy-Standardscoring kennt dafuer nur die IDP-Variante, die nicht
-      // jede Liga spielt) — ohne die generische Fallback-Formel (unten) waeren Yards, die
-      // in Football die wichtigste kontinuierliche Faehigkeits-Anzeige sind, komplett
-      // unsichtbar fuer die Rangtreue-Messung.
-      // SOLO-TACKLE mit 0,15 (Opus-Plan 10.09. Abschnitt 5.4, GEMESSEN gegen 0,12/0,20/
-      // 0,35): der defensive Standard-Eintrag jedes NFL-Boxscores. Er war die einzige
-      // grosse Luecke im Box Score — der Motor zieht jeden Snap einen Verteidiger, schrieb
-      // ihn aber nirgends gut, sodass sechs Verteidiger je Team um im Mittel 0,5
-      // Ereignisse konkurrierten. Wirkung kaderfest gemessen: rho je Spiel 0,775 -> 0,800,
-      // Kader-Spannweite 0,091 -> 0,054. Das Gewicht liegt auf einem FLACHEN Plateau
-      // (0,12 -> 0,794; 0,20 -> 0,792; 0,35 -> 0,772), ist also robust und nicht
-      // uebergefittet. `checks` ist football-seitig ausschliesslich der Solo-Tackle aus
-      // vollziehFootballErgebnis (Zweige "lauf"/"komplett").
-      // F1 -- EPA STATT YARDS, GEBAUT UND GEMESSEN, NICHT UEBERNOMMEN (Task #33,
-      // docs/design/fable-ideen-feldspiel-30-09.md Abschnitt 4, volle Messreihe in
-      // docs/design/feldspiel-rezeptrunde-f1-b1-umsetzung-*.md). `u.epa` wird WEITERHIN
-      // vollstaendig gebucht (vollziehFootballErgebnis/footballDownWeiter, Passer/Receiver-
-      // Split, voller Laeufer-Kredit, negative Defensiv-Gutschrift Tackler/Rusher/
-      // Interceptor, Punter-Feldpositionswert — ueber FOOTBALL_EP_TABELLE, aus 240 Spielen
-      // des eigenen Motors gezogen, scripts/messe-football-epa-tabelle.mjs) -- NUR diese
-      // Wertformel liest es nicht mehr. GEMESSEN (miss-alle-disziplinen.mjs 24 football,
-      // Kader-Familie): die reine Ersetzung der drei Yards-Terme durch Passer/Receiver-
-      // Offense-EPA (ohne jede Defensiv-/Punter-Gutschrift) senkte rho je Spiel bereits von
-      // 0,814 auf 0,680; mit allen Gutschriften (wie im Auftrag beschrieben) auf 0,399 --
-      // beide WEIT unter der 0,80-Schranke und ausserhalb jeder Kader-Spannweite. Grund
-      // (Befund, nicht nur Vermutung): die EP-Tabelle ist stufig in Down/Distanzklasse/
-      // Zehner-Feldstand, ein Yard-Gewinn, der eine Bucket-Grenze NICHT ueberschreitet, zaehlt
-      // oft NICHTS oder sogar negativ (Down "verbraucht"), waehrend derselbe Gewinn in Yards
-      // immer positiv war — das macht die Spielerwertung stufig/diskontinuierlich statt
-      // glatt skaliert mit der tatsaechlichen Sub-Skill-Differenz, und trifft die Tackler-/
-      // Interceptor-Gutschrift am haertesten: wer einen groesen gegnerischen Gewinn beendet
-      // (die eigentliche Verteidigungsleistung), wird dafuer mit der GROSSEN negativen
-      // Offense-EPA dieses Zugs bestraft, obwohl der Gewinn selbst meist an der Coverage
-      // woanders lag. Als „nicht erfolgreich, verworfen" dokumentiert (CLAUDE.md erlaubt
-      // das ausdruecklich) -- die drei Original-Terme bleiben deshalb unten stehen.
-      return u.punkte*1.0 + (u.passYards||0)/25 + (u.laufYards||0)/10 + (u.fangYards||0)/10
-        + u.assists*0.3 + u.bloecke*1.0 + u.steals*2.0 + u.rebounds*1.0 - u.verluste*2.0
-        + (u.checks||0)*0.15
-        // NFL-RUNDE (15.11., s. FB_NFL): Linien-Note, Run Stops, verpasste Tackles,
-        // Money-Down-Konversionen, verteidigte Paesse.
-        + (u.fbLinie||0)*FB_NFL.wLinie + (u.fbStops||0)*FB_NFL.wStop - (u.fbVerpasst||0)*FB_NFL.wVerpasst
-        + (u.fbKonv||0)*FB_NFL.wKonv + (u.fbPD||0)*FB_NFL.wPD;
-    }
+    // FOOTBALL: Spielerwert (Fantasy-Scoring plus NFL-Runde) in feldspielWertFootball() (33-02).
+    if((dId||feldspielDisc)==="football")return feldspielWertFootball(u);
     if((dId||feldspielDisc)==="hockey"){
       // HOCKEY-SHOOTOUT (29.11.): eigener Spielerwert (¼ Tore + ¾ xG, Torwart Basis + c x verhinderte Tore), s. hsWertTeile.
       if(HS&&HS.zahl.has(u))return hsWert(u);

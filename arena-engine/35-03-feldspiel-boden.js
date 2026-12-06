@@ -17,45 +17,7 @@
     if(feldspielDisc==="hockey"){ g.addColorStop(0,"#141c26"); g.addColorStop(1,"#0d141c"); }
     else { g.addColorStop(0,"#1c2e1e"); g.addColorStop(1,"#152418"); }
     if(!mitKulisse){ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}
-    if(feldspielDisc==="football"){
-      // Ein echtes Football-Feld: zwei Endzonen, Yard-Linien alle 10 %, Mittellinie
-      // betont — zeichnerisch sogar einfacher als der Basketball-Court, weil es nur
-      // Geraden sind. Keine Torstangen (waeren am Canvas-Rand kaum lesbar); die
-      // Endzonen-Fuellung allein macht das Feld schon eindeutig als Football statt
-      // Fussball erkennbar. Spielrichtung LINKS↔RECHTS entlang W (der langen
-      // Canvas-Achse), die Seitenlinien liegen auf H — wie ein echtes Feld im TV, nicht
-      // hochkant in einen 1240×470-Canvas gepresst.
-      ctx.strokeStyle="rgba(255,255,255,.5)";ctx.lineWidth=2;
-      ctx.strokeRect(W*0.04,50,W*0.92,H-100);
-      ctx.fillStyle="rgba(255,255,255,.07)";
-      ctx.fillRect(W*0.04,50,W*0.09,H-100);
-      ctx.fillRect(W*0.87,50,W*0.09,H-100);
-      ctx.strokeStyle="rgba(255,255,255,.28)";ctx.lineWidth=1;
-      for(let i=1;i<10;i++){
-        const x=W*0.13+W*0.74*(i/10);
-        ctx.beginPath();ctx.moveTo(x,50);ctx.lineTo(x,H-50);ctx.stroke();
-      }
-      ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=2;
-      ctx.beginPath();ctx.moveTo(W/2,50);ctx.lineTo(W/2,H-50);ctx.stroke();
-      // YARD-ZAHLEN (Chris' Fund, 06.09.: "die yard linien und zahlen fehlen komplett" —
-      // die Linien standen schon, die ZAHLEN nie; hier genuin nachgebaut, kein Verdrahtungs-
-      // fehler). Reale NFL-Zaehlweise: von jeder Torlinie aufsteigend bis 50 (Mittellinie),
-      // dann wieder absteigend — an jeder der neun Zehn-Yard-Linien einmal nah an jeder
-      // Seitenlinie, spiegelbildlich fuer beide Blickrichtungen (kein Rotationsaufwand fuer
-      // eine reine Draufsicht noetig, beide Teams lesen dieselbe liegende Zahl).
-      ctx.save();
-      ctx.font="700 15px 'RaniraSeason',Georgia,'Times New Roman',serif";
-      ctx.textAlign="center";ctx.textBaseline="middle";
-      ctx.fillStyle="rgba(255,255,255,.45)";
-      for(let i=1;i<10;i++){
-        const x=W*0.13+W*0.74*(i/10);
-        const yardWert=i<=5?i*10:100-i*10; // 10,20,30,40,50,40,30,20,10
-        ctx.fillText(String(yardWert),x,50+18);
-        ctx.fillText(String(yardWert),x,H-50-18);
-      }
-      ctx.restore();
-      return;
-    }
+    if(feldspielDisc==="football"){ footballFeldZeichnen(); return; } // Endzonen, Yard-Linien und -Zahlen (33-02)
     if(feldspielDisc==="hockey"){ eisflaeche(); return; }
     if(feldspielDisc!=="basketball"){
       ctx.strokeStyle="rgba(255,255,255,.14)";ctx.lineWidth=2;

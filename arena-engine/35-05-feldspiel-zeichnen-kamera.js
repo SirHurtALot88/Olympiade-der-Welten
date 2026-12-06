@@ -450,28 +450,8 @@
       }
       const bx=fsBall.x+bvx+handOffX, by=fsBall.y+bvy;
       if(istFootball()){
-        // DER FOOTBALL. Kein Dribbeln (anders als Basketball) — fester Schlagschatten am
-        // Fuss des Traegers statt der Dribbel-Amplitude, sonst dieselbe getragen/
-        // geflogen-Unterscheidung ueber traegerId wie beim Basketball.
-        ctx.save();
-        if(traeger){
-          ctx.fillStyle="rgba(0,0,0,.22)";
-          ctx.beginPath();ctx.ellipse(bx,traeger.y+bvy+19,6,2.5,0,0,6.3);ctx.fill();
-        }
-        if(fkDa("ball_football")){
-          ctx.save();ctx.translate(bx,by-26);
-          // Laengsachse in Bewegungsrichtung drehen (Kenneys Sprite ist 14x16, die
-          // Naehte laufen laengs) — ohne Drehung laege der Ball immer "quer".
-          ctx.rotate(Math.atan2((traeger&&traeger._zvy)||0,(traeger&&traeger._zvx)||1));
-          ctx.drawImage(fkBild.ball_football,-7,-8,14,16);
-          ctx.restore();
-        } else {
-          ctx.fillStyle="#7a4a26";
-          ctx.beginPath();ctx.ellipse(bx,by-26,8,5,0,0,6.3);ctx.fill();
-          ctx.strokeStyle="rgba(250,250,250,.85)";ctx.lineWidth=1;
-          ctx.beginPath();ctx.moveTo(bx-4,by-26);ctx.lineTo(bx+4,by-26);ctx.stroke();
-        }
-        ctx.restore();
+        // FOOTBALL: Schlagschatten und Ball (gedreht in Laufrichtung) in zeichneFootballBall() (33-02).
+        zeichneFootballBall(bx,by,traeger,bvy);
       } else if(istHockey()){
         // H5 -- PUCK-SCHWEIF BEIM SCHLAGSCHUSS (A, Prio 3, docs/design/broadcast-optik-
         // feldspiel-27-09.md Abschnitt 5, FoxTrax-Zitat, "sparsam"): nur waehrend der

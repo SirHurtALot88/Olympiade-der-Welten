@@ -837,17 +837,7 @@
     // kontinuierlichen Ballbesitz zugeschnitten, s. Kommentar am FOOTBALL-Block oben).
     // Die Spieluhr (fsT) und die Spielende-Erkennung direkt darueber gelten unveraendert
     // fuer Football mit — nur der Rest von stepFeldspielLive wird uebersprungen.
-    if(istFootball()){
-      bewegeSpielerLive(dt);
-      bewegeSchiri(dt); // 17.11.: Pfiff-Geste beim Touchdown/Field Goal braucht den Ablauf von pfiffT (nur Anzeige)
-      if(fsLive.phase==="snap")stepSnapPhase(dt);
-      // KICKOFF-RETURN (football-kickoff-slot-plan-14-10.md Schritt 4): derselbe Zweig,
-      // nur fuer die neue Phase — bleibt innerhalb des bestehenden `if(istFootball())`-
-      // Blocks, den Basketball/Hockey/Tennis nie erreichen (s. Kommentar oben), also ohne
-      // jede Wirkung ausserhalb von Football.
-      else if(fsLive.phase==="kickoff")stepKickoffPhase(dt);
-      return;
-    }
+    if(istFootball()){ footballLiveSchritt(dt); return; } // Snap-/Kickoff-Phasen: footballLiveSchritt() (33-02)
     // ENDPHASE-CHECK (Konzeptreview T1): einmal je Tick, reine Zustandsablesung, kein
     // rr()-Aufruf (s. hockeyEndphaseSeite). Ausserhalb von Hockey oder ohne FB().endphase
     // verlaesst die Funktion sofort ihre erste Zeile.
