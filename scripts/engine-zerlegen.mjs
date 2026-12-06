@@ -7,6 +7,8 @@
  *   node scripts/engine-zerlegen.mjs --quelle <datei>      eine andere Gesamtdatei zerlegen
  *   node scripts/engine-zerlegen.mjs --ziel-verzeichnis <d> Module woanders hin schreiben (Trockenlauf)
  *   node scripts/engine-zerlegen.mjs --pruefen             nur vergleichen; Exit 1, wenn ein Modul abwiche
+ *   node scripts/engine-zerlegen.mjs --alte-entfernen      zusaetzlich Modul-Dateien loeschen, die das Manifest
+ *                                                          nicht mehr kennt (alte Namen nach einem Merge)
  *
  * Gebraucht wird das fuer Branches, die noch die Gesamtdatei bearbeitet haben (vor dem Schnitt vom
  * 05.12.): main hereinholen, Konflikte in der Gesamtdatei wie gewohnt loesen, dann dieses Skript
@@ -15,12 +17,13 @@
  * Es schreibt nur Module, deren Inhalt sich aendert, und prueft am Ende, dass die Module aneinander-
  * gehaengt wieder exakt die Quelle ergeben.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import {
   MODUL_VERZEICHNIS,
   REPO_WURZEL,
+  fremdeModulDateien,
   ladeManifest,
   setzeZusammen,
   zerlege,
@@ -36,6 +39,7 @@ function wert(name) {
   return v;
 }
 const nurPruefen = argv.includes("--pruefen");
+const alteEntfernen = argv.includes("--alte-entfernen");
 const manifest = ladeManifest();
 const quelle = path.resolve(wert("--quelle") ?? zielPfad(manifest));
 const verzeichnis = path.resolve(wert("--ziel-verzeichnis") ?? MODUL_VERZEICHNIS);
@@ -66,6 +70,18 @@ for (const t of teile) {
 }
 
 const rel = (p) => path.relative(REPO_WURZEL, p) || ".";
+const fremde = fremdeModulDateien(manifest, verzeichnis);
+if (fremde.length) {
+  if (alteEntfernen && !nurPruefen) {
+    for (const d of fremde) rmSync(path.join(verzeichnis, d));
+    console.log(`entfernt (nicht im Manifest): ${fremde.join(", ")} -- danach git add -A arena-engine/`);
+  } else {
+    console.log(
+      `Hinweis: ${fremde.length} Datei(en) unter ${rel(verzeichnis)}/ stehen nicht im Manifest: ${fremde.join(", ")}\n` +
+        "  Alte Modulnamen? -> node scripts/engine-zerlegen.mjs --alte-entfernen",
+    );
+  }
+}
 if (geaendert.length === 0) {
   console.log(`ok: alle ${teile.length} Module unter ${rel(verzeichnis)}/ entsprechen ${rel(quelle)}.`);
   process.exit(0);

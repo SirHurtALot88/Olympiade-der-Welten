@@ -1,0 +1,282 @@
+  // VIER AUSGAENGE STATT ZWEI. Basketball kennt nur Treffer oder Fehlwurf; im Eishockey
+  // sind das vier voellig verschiedene Spielsituationen, und genau daran haengt, wie das
+  // Spiel aussieht:
+  //   tor         das Tor faellt, Anspiel am Mittelpunkt
+  //   abpraller   der Torwart wehrt ab, der Puck liegt frei VOR dem Tor — Nachschuss
+  //   fest        der Torwart haelt fest, Anspiel im Bullykreis der Zone
+  //   vorbei      der Puck verfehlt das Tor und laeuft an der Bande weiter
+  // Der Torwart ist damit keine zweite Trefferquote, sondern der Grund, warum sich das
+  // Spiel vor dem Tor staut.
+  // DREI HUERDEN NACHEINANDER, nicht eine gemischte Wahrscheinlichkeit: erst der
+  // Verteidiger in der Schussbahn, dann das Tor selbst, dann der Torwart. Jede Stufe ist
+  // eine eigene Spielsituation mit eigenem Ausgang — genau daran haengt, dass sich das
+  // Spiel vor dem Tor staut, statt dass Schuesse durchlaufen.
+  function hockeySchussAusgang(schuetze,technik,blockKandidat){
+    // `pTor` faehrt seit K3 (Fable-Recherche 3.3) auf JEDEM Rueckgabewert mit — 0 fuer
+    // "geblockt"/den fruehen "vorbei"-Wurf (der Schuss kam nie aufs Tor, hat also keine
+    // TORWAHRSCHEINLICHKEIT im Sinne dieser Formel), sonst die unten berechnete Zahl.
+    // KEIN neuer rr()-Aufruf und KEINE Verschiebung der bestehenden — die drei Wuerfe
+    // (Block, Vorbei, Tor/Abpraller-vs-Fest) stehen exakt an derselben Stelle wie vorher.
+    // HOCKEY-ROLLEN (28.11.): der Stoer-Kontext dieses Schusses (gesetzt in entscheideBallaktion), einmal gelesen.
+    const hkK=(hkR&&hkWurfKtx)?hkWurfKtx:null; hkWurfKtx=null;
+    if(hkK)hkXgvBuchen(hkK,schuetze);
+    if(blockKandidat){
+      const pBlock=hkK
+        ?Math.max(0.05,Math.min(0.35,HK_BLOCK_BASIS+(hkAbwehrWert(blockKandidat)-50)*HK_BLOCK_K))*(hkK.linieBlock?hkR.linieBlockMul:1)
+        :Math.max(0.05,Math.min(0.35,HK_BLOCK_BASIS+(blockKandidat.ABWEHR-50)*HK_BLOCK_K));
+      if(hkK){
+        // Erwartungs-Buchung des Blocks (kein rr()): Block-Chance und die Torchance, die er dabei verhindert.
+        const twB=torwartVon(1-schuetze.side);
+        const pTorB=Math.max(0.01,Math.min(0.60,technik*(twB?HK_TOR_SKALA*torSkalaMul()*torwartFaktor(twB):HK_TOR_SKALA_LEER)));
+        const d=hkDef(blockKandidat); d.xblock+=pBlock; d.xgv+=pBlock*(1-HK_VORBEI)*pTorB*(twB?1:hkR.xgvLeer);
+      }
+      if(rr()<pBlock)return {ausgang:"geblockt",blocker:blockKandidat,torwart:null,pTor:0};
+    }
+    if(rr()<HK_VORBEI)return {ausgang:"vorbei",torwart:null,pTor:0};
+    const tw=torwartVon(1-schuetze.side);
+    // PARADE 20 -> Faktor 1,00 (kein Halt), PARADE 95 -> 0,55. Bewusst gemaessigt: der
+    // Torwart soll ein spuerbarer Unterschied sein, aber nicht die einzige Zahl, die
+    // ueber ein Spiel entscheidet.
+    const paradeFaktor=tw?torwartFaktor(tw):1;
+    if(tw)torwartSchussBelastung(tw);
+    const pTor=Math.max(0.01,Math.min(0.60,
+      technik*(tw?HK_TOR_SKALA*torSkalaMul():HK_TOR_SKALA_LEER)*paradeFaktor));
+    // H2 (Hockey-Opus-Review Abschnitt 2.3/6, 02.10.): GSAx statt GSAA fuer die
+    // Torwart-Wertung (feldspielWert, s. dort). GSAx braucht erwartete Gegentore OHNE
+    // die Guete DIESES Torwarts — nimmt man `pTor` wie es ist, steckt `paradeFaktor`
+    // schon im Erwartungswert und GSAx hebt sich selbst auf (die exakt gleiche Falle,
+    // die MoneyPuck/Evolving-Hockey mit ihrer torwartfreien xG-Modellierung vermeiden,
+    // s. Abschnitt 3.1). Deshalb hier dieselbe Formel OHNE `paradeFaktor`, akkumuliert
+    // direkt auf dem Torwart — kein neuer `rr()`-Aufruf, keine Verschiebung der
+    // bestehenden Wuerfe, nur ein zusaetzlicher Zaehler fuer jeden Schuss, der ihn
+    // ueberhaupt erreicht (also nicht geblockt und nicht "vorbei" davor, s. Kommentar
+    // oben zu `schuesse=saves+gegentore` an HK_TW_REF) — exakt derselbe Nenner wie GSAA.
+    if(tw){
+      const pTorNeutral=Math.max(0.01,Math.min(0.60,technik*HK_TOR_SKALA*torSkalaMul()));
+      tw.xgGegen=(tw.xgGegen||0)+pTorNeutral;
+      // Torwart-Regel (22.11.): die TATSAECHLICHE Torwahrscheinlichkeit (mit der Guete DIESES Torwarts) summiert --
+      // das Pendant zum xg der Feldspieler (K3). Kein neuer rr()-Aufruf. Gelesen nur von feldspielWert (xgAnteil).
+      HK_XG_AKT.set(tw,(HK_XG_AKT.get(tw)||0)+pTor);
+    }
+    if(rr()<pTor)return {ausgang:"tor",torwart:tw,pTor};
+    if(!tw)return {ausgang:"vorbei",torwart:null,pTor};
+    return {ausgang:(rr()<HK_ABPRALLER)?"abpraller":"fest",torwart:tw,pTor};
+  }
+  // ================== HOCKEY: GEZEIGT = GEBUCHT AM TOR (Auftrag x, 28.11.) ==================
+  // Chris (27.11.): "im 2v2 ist der puck gerade 2x quasi ins tor geflogen optisch aber es hat nicht gezaehlt und er ist
+  // daneben teleportiert". Ursache: jeder Schuss, der nicht an einem Feldspieler haengen bleibt, flog in der Anzeige
+  // GERADEWEGS auf die Tormitte auf der Torlinie (`flug.nach` = {korbXVon(), H/2}) -- egal ob der Motor "tor",
+  // "fest"/"abpraller" (Parade) oder "vorbei" entschieden hatte. Erst beim Aufloesen sprang der Puck dann an seinen
+  // Ruheort (hinter das Tor, an die Bande, vor den Torraum). Im 2 gegen 2 gibt es keinen Torwart (bestimmeTorwaerter():
+  // erst ab drei Spielern), jeder nicht verwandelte Schuss ist dort "vorbei" -- also flog JEDER Fehlschuss sichtbar ins
+  // leere Tor und erschien danach daneben.
+  //
+  // Jetzt zielt die ANZEIGE je Ausgang: "tor" ueber die Linie zwischen den Pfosten ins Netz, "fest"/"abpraller" in den
+  // Torwart (vor der Linie), "vorbei" an den Pfosten vorbei (der Weg kreuzt die Torlinie nie zwischen den Pfosten),
+  // "geblockt" wie bisher zum Blocker. Danach gleitet ein neu freier Puck an seinen Ruheort statt zu springen.
+  // REINE ANZEIGE: `flug.nach`, `flug.dauer`, Ruheort und rr()-Folge bleiben unveraendert; der Ziel-Ort steht in einer
+  // WeakMap am Flug-Objekt (keine neuen Felder an Spieler-/Flugobjekten), der Gleitweg in Modulzustand.
+  const HK_SCHUSS_BILD=new WeakMap();
+  let hkPuckGleit=null;
+  // Messhebel window.__arena.hockeyPuckBild("alt"|"neu"): "alt" zeigt den Schuss wie bisher (immer Tormitte, Sprung an
+  // den Ruheort) -- nur fuer den Vorher-Nachweis in tests/hockey-puck-gezeigt-gebucht.test.ts.
+  let hkSchussBildAn=true;
+  const HK_PFOSTEN_ABSTAND=12; // so weit neben dem Pfosten kreuzt ein Fehlschuss die Torlinie (px)
+  function hockeySchussAnzeigeZiel(flug){
+    const hk=flug.hockey;
+    const torX=korbXVon(flug.schuetze.side), rein=torX>MID?-1:1;
+    let fest=HK_SCHUSS_BILD.get(flug);
+    if(!fest){
+      const sy=flug.von.y;
+      if(hk.ausgang==="tor"){
+        // Ueber die Linie, sicher zwischen den Pfosten, ein Stueck ins Netz.
+        const yOff=Math.max(-(TOR_HALBHOEHE-8),Math.min(TOR_HALBHOEHE-8,(sy-H/2)*0.12));
+        fest={x:torX-rein*TOR_TIEFE*0.6,y:H/2+yOff};
+      } else if(hk.ausgang==="vorbei"){
+        // Neben den Pfosten auf die Torlinie (Seite des Schuetzen), nie zwischen die Pfosten.
+        const sSeite=Math.sign(sy-H/2)||1;
+        fest={x:torX+rein*2,y:H/2+sSeite*(TOR_HALBHOEHE+HK_PFOSTEN_ABSTAND)};
+      } else if(hk.ausgang==="geblockt"){
+        fest={x:flug.nach.x,y:flug.nach.y};
+      } else fest={dyn:true};
+      HK_SCHUSS_BILD.set(flug,fest);
+    }
+    if(!fest.dyn)return fest;
+    // Parade ("fest"/"abpraller"): in den Torwart, aber nie hinter die Torlinie.
+    const tw=hk.torwart;
+    const vorLinie=(x)=>rein>0?Math.max(torX+4,x):Math.min(torX-4,x);
+    if(tw)return {x:vorLinie(tw.x),y:Math.max(H/2-TOR_HALBHOEHE-HK_TW_SPANNE,Math.min(H/2+TOR_HALBHOEHE+HK_TW_SPANNE,tw.y))};
+    return {x:torX+rein*8,y:H/2};
+  }
+  // Ein Puck, der in der Anzeige IM Netz stuende (zwischen den Pfosten, hinter der Torlinie, vor der Netzrueckwand),
+  // ohne dass ein Tor faellt, waere wieder "gezeigt != gebucht" -- Feldspieler koennen im Motor bis an und ueber die
+  // Torlinie laufen (im 2 gegen 2 ohne Torwart bis in den Torraum). Die Anzeige schiebt ihn an den naechsten Rand des
+  // Netzes: vor die Linie oder hinter die Rueckwand. Gibt eine neue Position zurueck, `pos` bleibt unberuehrt.
+  function hkAusDemNetz(pos){
+    for(const seite of [0,1]){
+      const torX=korbXVon(seite), rein=torX>MID?-1:1;
+      if(Math.abs(pos.y-H/2)>TOR_HALBHOEHE+1)continue;
+      const tiefe=(torX-pos.x)*rein; // >0: hinter der Torlinie
+      if(tiefe>-2&&tiefe<=TOR_TIEFE+3){
+        return {x:tiefe<(TOR_TIEFE+3)/2?torX+rein*2:torX-rein*(TOR_TIEFE+4),y:pos.y};
+      }
+    }
+    return {x:pos.x,y:pos.y};
+  }
+  // Gleitweg eines neu freien Pucks vom zuletzt gezeigten Ort (`vorher`) zu seinem Ruheort `f`. Dauer nach Strecke,
+  // 0,12-0,35 s Spielzeit. Gibt das fsBall-Objekt zurueck.
+  function hockeyPuckGleiten(f,vorher){
+    if(!hkPuckGleit||hkPuckGleit.frei!==f){
+      const d=vorher?Math.hypot(f.x-vorher.x,f.y-vorher.y):0;
+      hkPuckGleit=(vorher&&d>3)?{frei:f,von:vorher,t0:fsT,dauer:Math.max(0.12,Math.min(0.35,d/500))}:{frei:f,von:null};
+    }
+    const g=hkPuckGleit;
+    if(!g.von)return {sichtbar:true,x:f.x,y:f.y};
+    const p=Math.max(0,Math.min(1,(fsT-g.t0)/g.dauer));
+    if(p>=1){ g.von=null; return {sichtbar:true,x:f.x,y:f.y}; }
+    const e=1-(1-p)*(1-p);
+    return {sichtbar:true,x:g.von.x+(f.x-g.von.x)*e,y:g.von.y+(f.y-g.von.y)*e};
+  }
+  function loeseHockeySchuss(flug,art){
+    const schuetze=flug.schuetze, hk=flug.hockey, tw=hk.torwart;
+    // K3 (Fable-Recherche 3.3): jeder Schuss bucht seine Torwahrscheinlichkeit auf xg,
+    // egal ob er am Ende reingeht — 0 bei "geblockt"/"vorbei" (s. hockeySchussAusgang).
+    // feldspielWert liest u.xg nur im Hockey-Zweig, ausserhalb von Hockey bleibt es 0.
+    schuetze.xg=(schuetze.xg||0)+(hk.pTor||0);
+    // HOCKEY-ROLLEN (28.11.): ERWARTETE VORLAGE -- A1/A2 aus derselben Beruehrungskette wie beim Tor bekommen die
+    // Torwahrscheinlichkeit dieses Schusses gutgeschrieben, auch wenn er nicht reingeht (feldspielWert bucht Vorlagen halb so).
+    if(hkR&&hk.pTor>0){
+      const kette=fsLive.beruehrungKette, i=kette.lastIndexOf(schuetze);
+      if(i>0)hkDef(kette[i-1]).xa1+=hk.pTor;
+      if(i>1)hkDef(kette[i-2]).xa2+=hk.pTor;
+    }
+    // DIE ABNAHME MUSS DIESE SCHUESSE SEHEN. Ein gehaltener, abgeprallter oder geblockter
+    // Schuss war GENOMMEN und ist NICHT reingegangen — fuer jede Trefferquoten-Statistik
+    // also ein Fehlwurf. Er wird aber als "block" protokolliert, und die Zaehlung in der
+    // Sonde liest nur "treffer" und "fehlwurf". Der Overseer hat nachgemessen, was das
+    // anrichtet: von 51 Schuessen je Spiel sah die Sonde 12,4 — alle Tore plus nur die
+    // am Tor vorbei — und meldete daraufhin eine Trefferquote von 55 % je Distanzstufe.
+    // Die Stufen- und Bandtabellen waren fuer Hockey damit unbrauchbar.
+    //
+    // `wurf:true` markiert diese Ereignisse als genommenen Wurf; die Zaehlung nimmt sie
+    // dann mit auf. Basketballs Block-Ereignisse tragen die Marke nicht und bleiben
+    // aussen vor, dort ist ein Block auch wirklich kein genommener Wurf desselben Typs.
+    const wurfDaten={wurf:true, tier:flug.tier, zumKorbBeiWurf:flug.zumKorbBeiWurf,
+      deckerAbstandBeiWurf:flug.deckerAbstandBeiWurf,
+      deckerLauftempoBeiWurf:flug.deckerLauftempoBeiWurf,
+      imFastbreakBeiWurf:flug.imFastbreakBeiWurf, gedoppeltBeiWurf:flug.gedoppeltBeiWurf};
+    const torX=flug.nach.x, torY=flug.nach.y;
+    // Richtung "zurueck ins Feld" vom angegriffenen Tor aus gesehen.
+    const rein=torX>MID?-1:1;
+    if(hk.ausgang==="tor"){
+      // H1 -- (PP)/(SH)-KENNUNG IM TICKER (Bauplan Abschnitt 5, Klasse A, Prio 1): VOR jeder
+      // Aenderung gelesen (die Strafzustaende, aus denen sie sich ergibt, aendern sich durch
+      // ein Tor selbst nicht) -- reine Lesung von hockeyPPInfo(), kein rr()-Aufruf, keine
+      // zweite Bedeutung fuer irgendeinen Zweig unten.
+      const ppVorTreffer=hockeyPPInfo();
+      const torKennung=ppVorTreffer&&ppVorTreffer.seite===schuetze.side?" (PP)"
+        :ppVorTreffer&&ppVorTreffer.seite===1-schuetze.side?" (SH)":"";
+      schuetze.punkte+=1; fsPunkte[schuetze.side]+=1; schuetze.feldwuerfeTreffer++;
+      // TON (Assets 80->100, TON_KATALOG.hockey.tor): dieselbe Stelle wie das "TOR!"-
+      // Schwebetext/Feed weiter unten. Reine Praesentation, kein rr()-Aufruf.
+      sfx("hockey","tor");
+      // VORLAGEN AUS DER BERUEHRUNGSKETTE (Impact-Verteilung-Recherche 5.4, statt des
+      // reinen ASSIST_FENSTER-Zeitfensters): A1 ist der Ballbesitzer unmittelbar vor dem
+      // Schuetzen in derselben ununterbrochenen Kette (s. merkeBeruehrung), A2 der davor —
+      // beide nur, wenn sie nicht der Schuetze selbst sind (Dribbeln zaehlt nicht als
+      // eigene Beruehrung, s. dort). `assists` bleibt die Summe fuer Boxscore/Anzeige,
+      // assists1/assists2 tragen die A1/A2-Gewichtung in feldspielWert (NHL Game Score:
+      // 0,7 gegen 0,55 — bei uns vorher 17 % der Tore mit ueberhaupt einer Vorlage gegen
+      // real 77,8 % mit ZWEI).
+      const kette=fsLive.beruehrungKette;
+      const idx=kette.lastIndexOf(schuetze);
+      const a1=idx>0?kette[idx-1]:null;
+      const a2=idx>1?kette[idx-2]:null;
+      if(a1){a1.assists++; a1.assists1++;}
+      if(a2){a2.assists++; a2.assists2++;}
+      if(tw)tw.gegentore++;
+      feed(schuetze.side,schuetze.n+" trifft"+(a1?" nach Vorlage von "+a1.n:"")+" — TOR!"+torKennung,true,
+        waehleCaption(CAPTION_TOR,schuetze.n,a1?a1.n:null),"tor");
+      logZug(schuetze.side,"treffer",{spieler:schuetze,passgeber:a1,zweitpassgeber:a2,punkte:1,
+        tier:flug.tier,zumKorbBeiWurf:flug.zumKorbBeiWurf,
+        deckerAbstandBeiWurf:flug.deckerAbstandBeiWurf,deckerLauftempoBeiWurf:flug.deckerLauftempoBeiWurf,
+        imFastbreakBeiWurf:flug.imFastbreakBeiWurf,gedoppeltBeiWurf:flug.gedoppeltBeiWurf});
+      schwebe({x:0,y:0,txt:"TOR!",life:1.7,crit:true,_spieler:schuetze.id,_gross:true});
+      fsAktuell={spieler:schuetze,verteidiger:null,passgeber:a1,rebounder:null};
+      // Anspiel am Mittelpunkt. naechsterAngriff() zuerst, weil NUR dort die
+      // Drittelgrenze geprueft wird; faellt das Tor genau auf die Grenze, uebernimmt die
+      // Drittelpause, und dann darf hier kein Bully mehr dazwischenfunken.
+      naechsterAngriff(1-schuetze.side);
+      if(!fsLive.viertelpause)bully(MID,H/2,schuetze.side);
+      return;
+    }
+    if(hk.ausgang==="geblockt"){
+      const b=hk.blocker;
+      b.bloecke++; b.lunge=0.5;
+      feed(b.side,b.n+" wirft sich in den Schuss — geblockt.");
+      schwebe({x:0,y:0,txt:"BLOCK!",life:1.1,crit:true,_def:true,_spieler:b.id});
+      logZug(b.side,"block",{verteidiger:b,spieler:schuetze,...wurfDaten});
+      fsAktuell={spieler:null,verteidiger:b,passgeber:flug.passgeber,rebounder:null};
+      // Der geblockte Puck springt dort weg, wo der Flug geendet hat — also am Blocker
+      // (s. wirf: flugNach zeigt bei einem Block auf ihn), nicht an seiner inzwischen
+      // veraenderten Position.
+      const winkel=rr()*Math.PI*2, streu=20+rr()*40;
+      fsLive.ball.frei=haltePuckImFeld({x:flug.nach.x+Math.cos(winkel)*streu,
+        y:flug.nach.y+Math.sin(winkel)*streu, vonSeite:schuetze.side});
+      return;
+    }
+    if(hk.ausgang==="abpraller"){
+      tw.saves++;
+      feed(tw.side,tw.n+" pariert — "+art.wortRebound+" vor dem Tor!");
+      schwebe({x:0,y:0,txt:art.wortBlock.toUpperCase()+"!",life:1.1,crit:true,_def:true,_spieler:tw.id});
+      logZug(tw.side,"block",{verteidiger:tw,spieler:schuetze,...wurfDaten});
+      tw.lunge=0.5;
+      fsAktuell={spieler:null,verteidiger:tw,passgeber:flug.passgeber,rebounder:null};
+      // Der Puck liegt frei vor dem Tor ODER in der Ecke — daraus wird ueber die
+      // bestehende Zweikampf-Mechanik ein echter Nachschuss-Kampf, kein Ballbesitzwechsel
+      // per Dekret. Nur der SLOT-Zweig ist der bisherige, frontale Abpraller; die Mehrheit
+      // geht jetzt seitlich Richtung Bande/hinter das Tor (s. HK_ABPRALLER_SLOT_*).
+      const slotChance=Math.max(HK_ABPRALLER_SLOT_MIN,
+        HK_ABPRALLER_SLOT_BASIS-(torwartGuete(tw)-50)*HK_ABPRALLER_SLOT_K);
+      if(rr()<slotChance){
+        const streu=18+rr()*34, winkel=(rr()-0.5)*2.0;
+        fsLive.ball.frei=haltePuckImFeld({x:torX+rein*Math.cos(winkel)*streu,
+          y:torY+Math.sin(winkel)*streu, vonSeite:schuetze.side});
+      } else {
+        const k=RINK(), seiteY=rr()<0.5?-1:1;
+        const streuX=30+rr()*40, streuY=(k.u-k.o)*0.28+rr()*(k.u-k.o)*0.14;
+        fsLive.ball.frei=haltePuckImFeld({x:torX+rein*streuX,
+          y:H/2+seiteY*streuY, vonSeite:schuetze.side});
+      }
+      return;
+    }
+    if(hk.ausgang==="fest"){
+      tw.saves++;
+      feed(tw.side,tw.n+" pariert und hält fest — Bully.");
+      schwebe({x:0,y:0,txt:art.wortBlock.toUpperCase()+"!",life:1.1,crit:true,_def:true,_spieler:tw.id});
+      logZug(tw.side,"block",{verteidiger:tw,spieler:schuetze,...wurfDaten});
+      tw.lunge=0.5;
+      fsAktuell={spieler:null,verteidiger:tw,passgeber:flug.passgeber,rebounder:null};
+      // Bully im Zonenkreis: dieselbe Hoehe wie der Schuetze stand, damit das Anspiel dort
+      // stattfindet, wo gerade gespielt wurde, und nicht immer am selben Fleck.
+      const k=RINK();
+      naechsterAngriff(tw.side);
+      if(!fsLive.viertelpause)
+        bully(torX+rein*(k.r-k.l)*0.105, schuetze.y<H/2?H/2-(k.u-k.o)*0.28:H/2+(k.u-k.o)*0.28, schuetze.side);
+      return;
+    }
+    // vorbei: kein Save fuer den Torwart (der Puck war nie auf dem Tor), der Puck laeuft
+    // hinter dem Tor an der Bande weiter — die klassische Eishockey-Situation, aus der
+    // heraus wieder aufgebaut wird. Ein Schuss neben das Tor ist KEINE Parade und wird
+    // dem Torwart deshalb auch nicht gutgeschrieben — sonst laege seine Fangquote ueber
+    // dem, was er wirklich gehalten hat.
+    feed(schuetze.side,schuetze.n+" verfehlt das Tor — der Puck läuft an die Bande.");
+    logZug(schuetze.side,"fehlwurf",{spieler:schuetze,tier:flug.tier,zumKorbBeiWurf:flug.zumKorbBeiWurf,
+      deckerAbstandBeiWurf:flug.deckerAbstandBeiWurf,deckerLauftempoBeiWurf:flug.deckerLauftempoBeiWurf,
+      imFastbreakBeiWurf:flug.imFastbreakBeiWurf,gedoppeltBeiWurf:flug.gedoppeltBeiWurf});
+    fsAktuell={spieler:null,verteidiger:tw,passgeber:flug.passgeber,rebounder:null};
+    const hinterTor=torX-rein*26;
+    fsLive.ball.frei=haltePuckImFeld({x:hinterTor,
+      y:schuetze.y<H/2?torY-46:torY+46, vonSeite:schuetze.side});
+  }
+
