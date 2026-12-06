@@ -363,28 +363,8 @@
         prop.zeichne(ctx,x-32*parcZ+hp.x*parcZ,y-46*parcZ+hp.y*parcZ,parcZ,
           parcRicht,u.vizZustand||"laufen",(u.id??0)+1);
       }
-      // STARTNUMMER-WESTE (DISZIPLIN_PROP["time-trial"], A3 55→80, Ziel 10, Opus-Plan
-      // Top-Zehn-ueber-90 16.09. Abschnitt 5.1.a, NACHGEBESSERT nach Review an PR #952 --
-      // s. Kommentar bei ZF_BRUST oben fuer den vollstaendigen Befund und die Begruendung
-      // des Wechsels vom Kopf auf die Brust): sitzt wie das Startnummernband INNERHALB
-      // desselben ctx.save/scale/restore-Blocks wie der Laeufer selbst -- erbt Position,
-      // Kamera-Zoom und die M4-Duck-/Taumel-Ausschlaege automatisch mit, exakt wie beim
-      // Startnummernband oben. `bahnRicht` (statt `parcRicht`, das nur fuer Takeshis
-      // Routen-Tangente gilt) ist dieselbe blickAus()-Eingabe, die zeichneSprite() intern
-      // fuer GENAU dieses parcSpriteArg berechnet -- Time-Trial kennt kein `route:true`
-      // (anders als Takeshi), die Weste dreht sich also immer exakt mit dem Koerper, nie
-      // eine zweite, potenziell abweichende Berechnung. `zfNeigung` ist dieselbe Zahl, die
-      // zfTilt/zfHaltung zwei Zeilen oben fuer den Rumpf lesen -- die Weste zahlt auf GENAU
-      // dasselbe Bild ein statt eine dritte, unabhaengige Neigungsquelle zu erfinden.
-      if(BA().zeitfahren&&u.fertig==null){
-        const prop=DISZIPLIN_PROP["time-trial"];
-        const bahnRicht=blickAus(parcSpriteArg);
-        const bp=prop.brust[bahnRicht]||prop.brust[2];
-        const parcZ=groesseFaktor(parcSpriteArg.groesse)*hoehenKorrektur(parcSpriteArg)
-          *bauSkala(BAU[u.n]||BAU_STD);
-        const zfWestePhase=zfNeigung>0.05?"steigung":zfNeigung<-0.05?"abfahrt":"ebene";
-        prop.zeichne(ctx,x-32*parcZ+bp.x*parcZ,y-46*parcZ+bp.y*parcZ,parcZ,bahnRicht,zfWestePhase);
-      }
+      // STARTNUMMER-WESTE (Zeitfahren, im save/scale-Block der Figur): zeitfahrenWesteZeichnen() (61-06).
+      if(BA().zeitfahren&&u.fertig==null)zeitfahrenWesteZeichnen(u,x,y,parcSpriteArg,zfNeigung);
       // SPIKES (DISZIPLIN_PROP.spurt, A3 55→80, Ziel 11, Opus-Plan Top-Zehn-ueber-90 16.09.
       // Abschnitt 5.2): dieselbe Aufrufstelle/Anker-Formel wie beim Aero-Helm oben, mit dem
       // Fuss statt des Kopfes als Anker. `u.huerde>0` waehlt die Sprungphase -- dieselbe
@@ -554,11 +534,7 @@
           ctx.globalAlpha=vorAlpha;
         }
       }
-      // STARTRAMPE (Chris' Fund 13.09., Punkt 1: "zum start laufen nicht alle gleichzeitig
-      // los"). Der Einzelstart ist richtig und gewollt — er war nur nicht angesagt. Wer
-      // noch wartet, bekommt jetzt einen sichtbaren Countdown ueber dem Kopf, in
-      // ZUSCHAUsekunden (s. bahnSpanneAnzeige). `u.vizRampe` schreibt ausschliesslich
-      // stepZeitfahren; jede andere Bahn laesst es undefined und diese Zeile aus.
+      // STARTRAMPE (Zeitfahren, Countdown ueber dem Wartenden): zeitfahrenRampeZeichnen() (61-06), Aufruf unten.
       // QA 16.11. (Fix-Paket C): ab hier bis zur Zeile `if(zfBlase)zeichneZfBlase` steht NUR Beschriftung
       // (Startuhr, Zwischenzeit, Name, Plan, Burgpunkte, Platz). Die Texte werden vorgemerkt und
       // nach der Laeuferschleife gezeichnet (`bahnSpaeteTexte`) -- sonst malte jeder spaeter
@@ -578,28 +554,9 @@
         }
       }
       ctx.fillText=bahnTextMerkF; ctx.strokeText=bahnTextMerkS;
-      if(u.vizRampe>0&&!zfLabelAus&&!zfBlase){
-        setzeFont(ctx,"700 9px 'RaniraSeason',Georgia,'Times New Roman',serif"); ctx.textAlign="center";
-        ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.85)";
-        const txt="Start in "+bahnZeitText(bahnSpanneAnzeige(u.vizRampe));
-        ctx.strokeText(txt,x,y-19-bahnLabelDy); ctx.fillStyle="#e0c46a"; ctx.fillText(txt,x,y-19-bahnLabelDy);
-        setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
-      }
-      // TT-1: ZWISCHENZEIT-TAFEL (broadcast-optik-bahn-27-09.md Abschnitt 2.3). Reine
-      // Anzeige: `u.vizZzFlash` wird ausschliesslich in updateHudBahn() gesetzt (s. dort),
-      // niemals in stepSpurt/stepZeitfahren -- ohne jede Rueckwirkung auf tempoVon()/rr()/
-      // wert(). Dieselbe Bildschirmraum-Ankerung (y-19) wie der "Start in"-Countdown und
-      // die Burgpunkte-/"Raus"-Zeile, die an dieser Stelle nur fuer andere Bahnen zeichnen.
-      if(u.vizZzFlash && rennT<u.vizZzFlash.bis){
-        const fz=u.vizZzFlash;
-        const txt="ZZ"+(fz.ci+1)+" · "+(fz.neueBest?"BESTZEIT":(fz.rang+"."))+
-          (fz.delta?(" · "+(fz.neueBest?"−":"+")+fmtDauer(Math.abs(fz.delta))):"");
-        setzeFont(ctx,"700 9px 'RaniraSeason',Georgia,'Times New Roman',serif"); ctx.textAlign="center";
-        ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.85)";
-        ctx.strokeText(txt,x,y-19-bahnLabelDy);
-        ctx.fillStyle=fz.neueBest?"#f2d75a":"#c0504a"; ctx.fillText(txt,x,y-19-bahnLabelDy);
-        setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
-      }
+      if(u.vizRampe>0&&!zfLabelAus&&!zfBlase)zeitfahrenRampeZeichnen(u,x,y,bahnLabelDy);
+      // TT-1: ZWISCHENZEIT-TAFEL (Zeitfahren): zeitfahrenZzTafelZeichnen() (61-06).
+      if(u.vizZzFlash && rennT<u.vizZzFlash.bis)zeitfahrenZzTafelZeichnen(u,x,y,bahnLabelDy);
       ctx.textAlign="center";
       setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
       ctx.lineWidth=3;ctx.strokeStyle="rgba(8,10,14,.85)";ctx.lineJoin="round";
@@ -693,28 +650,8 @@
       ctx.restore();
     }
     if(zfSeiteAn)zeichneZfZielEtiketten(zfZielListe,bahnLabelSchwebeBoxen);
-    // SCHNAUFEN (Seitenansicht, Task #155; Vorlage: das Durchschnaufen in public/szenen/time-trial/
-    // standard.html). Echter Rennzustand statt Demo: ab `u.vizErschoepft`>0,3 (weich aus der Puste, s.
-    // stepZeitfahren) steigen kleine Atemwolken vom Mund auf, bei `u.leer` (eingebrochen) dazu ein
-    // Schweisstropfen. Eine echte STEHEN-BLEIBEN-Pause kennt die Mechanik nicht -- `u.leer` bremst nur
-    // auf rund drei Viertel Tempo -- und wird hier deshalb nicht erfunden. Reine Zeichnung.
-    for(const q of zfSchnaufListe){
-      ctx.save();
-      const ph=buehneT*1.5+q.u.id*0.37;
-      for(let k=0;k<3;k++){
-        const f=((ph+k/3)%1+1)%1;
-        ctx.globalAlpha=Math.max(0,(1-f*0.9))*Math.min(1,q.zfErsch*1.5);
-        ctx.fillStyle="#f4f7fa";ctx.strokeStyle="rgba(40,50,70,.55)";ctx.lineWidth=0.8;
-        ctx.beginPath();ctx.arc(q.x+10+f*16,q.y-28-f*16,2.4+f*4,0,6.283);ctx.fill();ctx.stroke();
-      }
-      if(q.u.leer){
-        const f=((ph*0.8)%1+1)%1;
-        ctx.globalAlpha=Math.max(0,1-f);
-        ctx.fillStyle="#9fd6ff";
-        ctx.beginPath();ctx.ellipse(q.x-8-f*5,q.y-34+f*16,1.8,2.8,0,0,6.283);ctx.fill();
-      }
-      ctx.restore();
-    }
+    // SCHNAUFEN (Zeitfahren-Seitenansicht): zeitfahrenSchnaufenZeichnen() (61-06).
+    zeitfahrenSchnaufenZeichnen(zfSchnaufListe);
     ctx.globalAlpha=1;   // s. `wartet`-Dimmung oben — nichts Nachfolgendes soll sie erben.
     // S-N5b STATIONSDUELL-TAFEL MIT SIEGER (Chris 10.11.: "hier steht immer was von duellen, die
     // sieht man aber gar nicht"). `spurtSaeule.aktiv` ist der STANDARD (true), die Tafel laeuft
@@ -839,50 +776,8 @@
       }
       setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
     }
-    // TT-3: GEISTERFAHRER (Abschnitt 2.3, "die Schwimm-Weltrekordlinie aus Runde 2,
-    // uebersetzt ins Zeitfahren"). Auf der Spur des FOKUSSIERTEN Fahrers erscheint eine
-    // senkrechte, halbtransparente Goldlinie dort, wo der Hot-Seat-Halter nach derselben
-    // GEFAHRENEN Zeit war (bahnGeistPosition(), rein lesend). "Ohne einen ersten Finisher
-    // gibt es keinen Geist" (Abschnitt 2.3): bahnHotSeat() liefert erst nach dem ersten
-    // Zieleinlauf ueberhaupt etwas. Der Fokussierte selbst braucht keinen Geist auf sich
-    // selbst -- exklusiv Time-Trial (`istRoute()`/`istOval()` sind hier ohnehin nie wahr).
-    if(BA().startAbstand && bahnFokus!=null){
-      const fok=LAEUFER.find(o=>o.id===bahnFokus);
-      const hs=bahnHotSeat();
-      if(fok && fok.fertig==null && hs && hs.u.id!==fok.id){
-        const te=Math.max(0,rennT-(fok.startT||0));
-        const frac=bahnGeistPosition(hs,te);
-        // Seitenansicht (Task #155): der Geist steht auf der Strasse an dieser Stelle, nicht auf einer Spur.
-        const gx=camX(frac), gy=zfSeiteAn?zfMitteY(frac)+5-16:bahnY(fok.bahnZ);
-        if(gx>-20&&gx<W+20){
-          ctx.save(); ctx.globalAlpha=0.75;
-          ctx.strokeStyle="#f2d75a"; ctx.lineWidth=2; ctx.setLineDash([3,3]);
-          ctx.beginPath(); ctx.moveTo(gx,gy-24); ctx.lineTo(gx,gy+20); ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.fillStyle="#f2d75a"; ctx.beginPath(); ctx.moveTo(gx,gy-24); ctx.lineTo(gx-4,gy-30); ctx.lineTo(gx+4,gy-30); ctx.closePath(); ctx.fill();
-          ctx.textAlign="center"; setzeFont(ctx,"700 8px 'RaniraSeason',Georgia,'Times New Roman',serif");
-          ctx.lineWidth=2.4; ctx.strokeStyle="rgba(8,10,14,.85)";
-          // Seitenansicht: das Etikett weicht Blase und Zielraum-Etiketten aus (zfEtikPlatz), Marke und Linie bleiben am Ort
-          let gtx=gx, gty=gy-33;
-          if(zfSeiteAn){
-            const gw=ctx.measureText("GEIST · "+hs.u.n).width+6, q=zfEtikPlatz(gx,gw,gty-9,11); gtx=q.cx; gty=q.y0+9;
-            // wer ausweichen musste, behaelt eine feine Leitlinie zur Marke (wie bei den Zielraum-Etiketten)
-            if(Math.abs(gtx-gx)>10||Math.abs(gty-(gy-33))>8){
-              ctx.save(); ctx.strokeStyle="rgba(240,235,220,.4)"; ctx.lineWidth=1; ctx.setLineDash([]);
-              ctx.beginPath(); ctx.moveTo(gtx,gty+3); ctx.lineTo(gx,gy-30); ctx.stroke(); ctx.restore();
-              ctx.lineWidth=2.4; ctx.strokeStyle="rgba(8,10,14,.85)";
-            }
-          }
-          ctx.strokeText("GEIST · "+hs.u.n,gtx,gty); ctx.fillText("GEIST · "+hs.u.n,gtx,gty);
-          // In dieselbe Kollisionsvermeidung wie Name/Platz aufgenommen (s. Kommentar an
-          // bahnLabelSchwebeBoxen oben): der GEIST-Marker liegt haeufig direkt neben dem
-          // fokussierten Laeufer, genau die Ueberlagerung aus Audit Bild 13 ("GEIST" ueber
-          // "eingebrochen"/"fängt sich"). Schwebetexte weichen ihm dadurch aus.
-          bahnLabelSchwebeBoxen.push({x:gtx,y:gty,halbBreite:ctx.measureText("GEIST · "+hs.u.n).width/2+4});
-          ctx.restore(); setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
-        }
-      }
-    }
+    // TT-3: GEISTERFAHRER (Zeitfahren): zeitfahrenGeistZeichnen() (61-06).
+    if(BA().startAbstand && bahnFokus!=null)zeitfahrenGeistZeichnen(zfSeiteAn,bahnLabelSchwebeBoxen);
     // AUSGEWAEHLT FUER EINE ANSAGE — und zwar ZULETZT gezeichnet, ueber allen Figuren.
     // Im Pulk (die Kamera zoomt bis 3,4x heran) malen die spaeter gezeichneten Sprites
     // sonst ueber die Marke des frueher gezeichneten Laeufers, und ausgerechnet im

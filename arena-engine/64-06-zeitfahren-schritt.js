@@ -161,3 +161,112 @@
     }
   }
 
+  // PHASE 2 SCHRITT 2 (06.12.): der `startAbstand`-Zweig des Zieleinlaufs aus stepSpurt() (Ticker mit vorlaeufigem Rang),
+  // Aufruf dort an derselben Stelle als `if(BA().startAbstand)zeitfahrenZielMelden(u); else {...}`. Kein rr().
+  function zeitfahrenZielMelden(u){
+    const rang=bahnRangliste().reihe.findIndex(x=>x.id===u.id)+1;
+    // HIGHLIGHT-SCHAERFUNG (Broadcast Runde 2, Vorschlag 1, 26.09.): nur die ersten
+    // drei Ziel-Plaetze sind big -- sonst wird der Zieleinlauf wieder ein Protokoll
+    // (Doc-Vorgabe Abschnitt 4.3.1: "Einzel: nur Platz 1-3").
+    // KOMBINIERT (Merge #1093/#1095): kind="zieleinlauf" fuer den Highlight-Titel UND
+    // stufe="ereignis" (wie feedEreignis()) fuer den Ticker/Protokoll-Filter --
+    // feedEreignis() kennt keinen kind-Parameter, deshalb hier feed() direkt.
+    feed(u.seite,u.n+" im Ziel — "+bahnZeitText(bahnZeitAnzeige(u))
+      +", vorläufig Rang "+rang+" von "+LAEUFER.length+".",rang<=3,undefined,
+      "zieleinlauf",undefined,undefined,"ereignis");
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): Zwischenzeiten und Ampel-Messpunkte aus stepSpurt() (direkt nach dem Fortschritt des Ticks),
+  // Aufruf dort als `if(BA().zwischenzeiten||BA().ampelPunkte)zeitfahrenMesspunkte(u,vor,dt);`; beide Abfragen
+  // stehen hier unveraendert. Kein rr().
+  function zeitfahrenMesspunkte(u,vor,dt){
+    // ---- ZWISCHENZEITEN (Zeitfahren, Recherche Abschnitt 4.4). Reine Erfassung, kein
+    // rr()-Aufruf, keine Rueckwirkung auf die Simulation — dieselbe Uebergangs-Pruefung
+    // wie bei den fruehreren Hindernissen (`vor<h&&u.pos>=h`), nur ohne die Sturz-Logik
+    // dahinter. Gespeichert wird die EIGENE Laufzeit (rennT minus Startzeit), nicht die
+    // Rennuhr — sonst waere ein spaeter Gestarteter am Checkpoint scheinbar "langsamer".
+    if(BA().zwischenzeiten){
+      u.zz=u.zz||[];
+      BA().zwischenzeiten.forEach((cp,ci)=>{
+        if(u.zz[ci]==null&&vor<cp&&u.pos>=cp)u.zz[ci]=rennT-(u.startT||0);
+      });
+    }
+    // J2 STILLE MESSPUNKTE (Time-Trial, Klasse A): dieselbe Uebergangs-Pruefung wie die
+    // Zwischenzeiten darueber, eigenes Feld `u.mp`. Die Uebergangszeit wird innerhalb des
+    // Ticks linear interpoliert, damit die Ampel nicht an der 1/60-s-Quantisierung kippt.
+    // Reine Erfassung: kein rr(), nichts davon fliesst in tempoVon()/wert() zurueck.
+    if(BA().ampelPunkte){
+      u.mp=u.mp||[];
+      const schritt=u.pos-vor;
+      BA().ampelPunkte.forEach((cp,k)=>{
+        if(u.mp[k]==null&&vor<cp&&u.pos>=cp)
+          u.mp[k]=rennT-(u.startT||0)-(schritt>0?dt*(u.pos-cp)/schritt:0);
+      });
+    }
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): aus bauSpurt() gezogen (nach dem Aufbau beider Seiten), Aufruf dort als
+  // `if(art.startAbstand&&LAEUFER.length)zeitfahrenStartfolge(art);`. Kein rr(), schreibt nur u.startT.
+  function zeitfahrenStartfolge(art){
+    // E5 — STARTFOLGE "FAVORIT ZULETZT, TEAMS IM WECHSEL" (Chris, 14.10.,
+    // docs/design/fable-konzept-chris-feedback-13-10.md Abschnitt 9, Frage E5, woertlich:
+    // "ja favorit zuletzt -> fahrer aus den teams abwechselnd"). Das dreht die bisherige
+    // Reihenfolge um — bisher startete der staerkste Fahrer je Team ZUERST (Platzhalter-Zeile
+    // oben, `idx*2+seite` mit idx=Rang je Team, 0=bester) —, ohne das eine echte Antwort auf J1
+    // (`docs/design/time-trial-nachtkonzept-03-10.md` Abschnitt 3.2) zu sein: Chris lehnte J1 am
+    // 04.10. ab ("So lassen"), die Frage wurde fuer 5a (echtes Einzelzeitfahren) am 13.10. neu
+    // gestellt und heute mit Ja plus einer Ergaenzung beantwortet, die J1 so nicht vorschlug
+    // (dort: "Seitenwechsel wird aufgegeben, weil die Sortierung ueber beide Teams laeuft") —
+    // Chris will die Teams dabei WEITER im Wechsel sehen, nicht einen reinen Gesamt-Sort.
+    //
+    // Begruendung aus der Empfehlung zu E5: "Ohne J1 ist ein echtes Einzelzeitfahren nach dem
+    // ersten Zieleinlauf entschieden (Hot-Seat-Wechsel Median 0)" — der zuerst gestartete
+    // Fahrer ist meist der Favorit und faehrt gegen eine Zeit, die noch niemand gesetzt hat;
+    // danach verlieren alle anderen nur noch. Jetzt faehrt der GESAMT-FAVORIT (hoechste `eig`
+    // ueber BEIDE Teams) als Letzter — gegen eine Bestzeit, die bereits auf der Tafel steht.
+    //
+    // ALGORITHMUS. (1) Favorit = Laeufer mit der hoechsten `eig` ueber das ganze Feld, er bekommt
+    // IMMER den letzten Startplatz. (2) Die uebrigen werden je Team aufsteigend nach `eig`
+    // sortiert (schwaechster zuerst) und dann im Teamwechsel zusammengefuehrt — abwechselnd das
+    // naechste (schwaechste verbleibende) Mitglied des Teams, das NICHT zuletzt an der Reihe war;
+    // ist dieses Team leer, bleibt nur das andere (kann bei ungleich grossen Aufstellungen
+    // vorkommen, s. `gastGesetzt`/`gesetzt` oben) — dann eben zwei Starts desselben Teams
+    // hintereinander, nicht vermeidbar. Mit den hier ueblichen 6 gegen 6 ist das irrelevant: die
+    // Abwechslung ist lueckenlos, und weil dem Favoriten vorher genau ein Startplatz (der letzte)
+    // entzogen wurde, bleiben in seinem Team nach dem Merge-Schritt eines WENIGER Namen als im
+    // anderen — der letzte Platz VOR dem Favoriten faellt dadurch immer dem ANDEREN Team zu, nie
+    // demselben Team zweimal in Folge am Ende.
+    //
+    // REINE STARTREIHENFOLGE, KEINE SIMULATIONSAENDERUNG (wie beim letzten Startfolge-Umbau
+    // 13.09., s. Kommentar am Platzhalter oben): `L.startT` ist nur der Zeitpunkt, ab dem ein
+    // Laeufer von der Rampe darf; gewertet wird `bahnZeit()` = `u.fertig-u.startT`, die GEFAHRENE
+    // Zeit. Kein Fahrer liest einen anderen (`schatten:false, tackle:false` bei Time-Trial, s.
+    // `vordermann()`), `formTag` wird oben in fester Reihenfolge gezogen, unabhaengig von
+    // `startT` — wer welchen der zwoelf exakten Werte `0, startAbstand, 2*startAbstand, ...`
+    // bekommt, aendert an dessen eigener Physik nichts. Es bleibt nur dieselbe
+    // Tick-Quantisierung am Startgatter, die der letzte Startfolge-Umbau schon auf 0,003
+    // (innerhalb der Kader-Spannweite) bezifferte — hier mit `miss-alle-disziplinen.mjs 24
+    // time-trial` vor/nach erneut nachgemessen, s. PR-Beschreibung.
+    const favorit=LAEUFER.reduce((a,b)=>b.eig>a.eig?b:a);
+    const rest=LAEUFER.filter(u=>u!==favorit);
+    const jeTeam=new Map();
+    for(const u of rest){
+      if(!jeTeam.has(u.seite))jeTeam.set(u.seite,[]);
+      jeTeam.get(u.seite).push(u);
+    }
+    for(const liste of jeTeam.values())liste.sort((a,b)=>a.eig-b.eig);   // je Team schwach->stark
+    const teams=[...jeTeam.keys()];
+    const reihenfolge=[]; let letztesTeam=null;
+    while(reihenfolge.length<rest.length){
+      let kandidaten=teams.filter(t=>jeTeam.get(t).length&&t!==letztesTeam);
+      if(!kandidaten.length)kandidaten=teams.filter(t=>jeTeam.get(t).length);
+      let bestT=kandidaten[0];
+      for(const t of kandidaten)if(jeTeam.get(t)[0].eig<jeTeam.get(bestT)[0].eig)bestT=t;
+      reihenfolge.push(jeTeam.get(bestT).shift());
+      letztesTeam=bestT;
+    }
+    reihenfolge.push(favorit);
+    const abstand=art.zeitfahren?bahnZfStrecke.startAbstand:art.startAbstand;
+    reihenfolge.forEach((u,i)=>{u.startT=i*abstand;});
+  }
+

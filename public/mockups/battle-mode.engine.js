@@ -53403,6 +53403,138 @@
     return 1+((BA().bergZehr??1)-1)*z.staerke;
   }
 
+  // PHASE 2 SCHRITT 2 (06.12.): aus zeichneSpurt() gezogen, Aufruf dort an derselben Stelle als
+  // `if(BA().startAbstand && bahnFokus!=null)zeitfahrenGeistZeichnen(zfSeiteAn,bahnLabelSchwebeBoxen);`. Reine Zeichnung.
+  function zeitfahrenGeistZeichnen(zfSeiteAn,bahnLabelSchwebeBoxen){
+    // TT-3: GEISTERFAHRER (Abschnitt 2.3, "die Schwimm-Weltrekordlinie aus Runde 2,
+    // uebersetzt ins Zeitfahren"). Auf der Spur des FOKUSSIERTEN Fahrers erscheint eine
+    // senkrechte, halbtransparente Goldlinie dort, wo der Hot-Seat-Halter nach derselben
+    // GEFAHRENEN Zeit war (bahnGeistPosition(), rein lesend). "Ohne einen ersten Finisher
+    // gibt es keinen Geist" (Abschnitt 2.3): bahnHotSeat() liefert erst nach dem ersten
+    // Zieleinlauf ueberhaupt etwas. Der Fokussierte selbst braucht keinen Geist auf sich
+    // selbst -- exklusiv Time-Trial (`istRoute()`/`istOval()` sind hier ohnehin nie wahr).
+    const fok=LAEUFER.find(o=>o.id===bahnFokus);
+    const hs=bahnHotSeat();
+    if(fok && fok.fertig==null && hs && hs.u.id!==fok.id){
+      const te=Math.max(0,rennT-(fok.startT||0));
+      const frac=bahnGeistPosition(hs,te);
+      // Seitenansicht (Task #155): der Geist steht auf der Strasse an dieser Stelle, nicht auf einer Spur.
+      const gx=camX(frac), gy=zfSeiteAn?zfMitteY(frac)+5-16:bahnY(fok.bahnZ);
+      if(gx>-20&&gx<W+20){
+        ctx.save(); ctx.globalAlpha=0.75;
+        ctx.strokeStyle="#f2d75a"; ctx.lineWidth=2; ctx.setLineDash([3,3]);
+        ctx.beginPath(); ctx.moveTo(gx,gy-24); ctx.lineTo(gx,gy+20); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle="#f2d75a"; ctx.beginPath(); ctx.moveTo(gx,gy-24); ctx.lineTo(gx-4,gy-30); ctx.lineTo(gx+4,gy-30); ctx.closePath(); ctx.fill();
+        ctx.textAlign="center"; setzeFont(ctx,"700 8px 'RaniraSeason',Georgia,'Times New Roman',serif");
+        ctx.lineWidth=2.4; ctx.strokeStyle="rgba(8,10,14,.85)";
+        // Seitenansicht: das Etikett weicht Blase und Zielraum-Etiketten aus (zfEtikPlatz), Marke und Linie bleiben am Ort
+        let gtx=gx, gty=gy-33;
+        if(zfSeiteAn){
+          const gw=ctx.measureText("GEIST · "+hs.u.n).width+6, q=zfEtikPlatz(gx,gw,gty-9,11); gtx=q.cx; gty=q.y0+9;
+          // wer ausweichen musste, behaelt eine feine Leitlinie zur Marke (wie bei den Zielraum-Etiketten)
+          if(Math.abs(gtx-gx)>10||Math.abs(gty-(gy-33))>8){
+            ctx.save(); ctx.strokeStyle="rgba(240,235,220,.4)"; ctx.lineWidth=1; ctx.setLineDash([]);
+            ctx.beginPath(); ctx.moveTo(gtx,gty+3); ctx.lineTo(gx,gy-30); ctx.stroke(); ctx.restore();
+            ctx.lineWidth=2.4; ctx.strokeStyle="rgba(8,10,14,.85)";
+          }
+        }
+        ctx.strokeText("GEIST · "+hs.u.n,gtx,gty); ctx.fillText("GEIST · "+hs.u.n,gtx,gty);
+        // In dieselbe Kollisionsvermeidung wie Name/Platz aufgenommen (s. Kommentar an
+        // bahnLabelSchwebeBoxen oben): der GEIST-Marker liegt haeufig direkt neben dem
+        // fokussierten Laeufer, genau die Ueberlagerung aus Audit Bild 13 ("GEIST" ueber
+        // "eingebrochen"/"fängt sich"). Schwebetexte weichen ihm dadurch aus.
+        bahnLabelSchwebeBoxen.push({x:gtx,y:gty,halbBreite:ctx.measureText("GEIST · "+hs.u.n).width/2+4});
+        ctx.restore(); setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
+      }
+    }
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): die Atemwolken-Schleife aus zeichneSpurt() (nach den Etiketten), Aufruf dort als
+  // `zeitfahrenSchnaufenZeichnen(zfSchnaufListe);` -- die Liste fuellt nur die Zeitfahren-Seitenansicht. Reine Zeichnung.
+  function zeitfahrenSchnaufenZeichnen(zfSchnaufListe){
+    // SCHNAUFEN (Seitenansicht, Task #155; Vorlage: das Durchschnaufen in public/szenen/time-trial/
+    // standard.html). Echter Rennzustand statt Demo: ab `u.vizErschoepft`>0,3 (weich aus der Puste, s.
+    // stepZeitfahren) steigen kleine Atemwolken vom Mund auf, bei `u.leer` (eingebrochen) dazu ein
+    // Schweisstropfen. Eine echte STEHEN-BLEIBEN-Pause kennt die Mechanik nicht -- `u.leer` bremst nur
+    // auf rund drei Viertel Tempo -- und wird hier deshalb nicht erfunden. Reine Zeichnung.
+    for(const q of zfSchnaufListe){
+      ctx.save();
+      const ph=buehneT*1.5+q.u.id*0.37;
+      for(let k=0;k<3;k++){
+        const f=((ph+k/3)%1+1)%1;
+        ctx.globalAlpha=Math.max(0,(1-f*0.9))*Math.min(1,q.zfErsch*1.5);
+        ctx.fillStyle="#f4f7fa";ctx.strokeStyle="rgba(40,50,70,.55)";ctx.lineWidth=0.8;
+        ctx.beginPath();ctx.arc(q.x+10+f*16,q.y-28-f*16,2.4+f*4,0,6.283);ctx.fill();ctx.stroke();
+      }
+      if(q.u.leer){
+        const f=((ph*0.8)%1+1)%1;
+        ctx.globalAlpha=Math.max(0,1-f);
+        ctx.fillStyle="#9fd6ff";
+        ctx.beginPath();ctx.ellipse(q.x-8-f*5,q.y-34+f*16,1.8,2.8,0,0,6.283);ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): aus der Laeuferschleife von zeichneSpurt() gezogen (Etiketten vorgemerkt, ctx.fillText ist dort
+  // bahnTextMerkF), Aufruf an derselben Stelle als `if(u.vizZzFlash && rennT<u.vizZzFlash.bis)zeitfahrenZzTafelZeichnen(u,x,y,bahnLabelDy);`.
+  function zeitfahrenZzTafelZeichnen(u,x,y,bahnLabelDy){
+    // TT-1: ZWISCHENZEIT-TAFEL (broadcast-optik-bahn-27-09.md Abschnitt 2.3). Reine
+    // Anzeige: `u.vizZzFlash` wird ausschliesslich in updateHudBahn() gesetzt (s. dort),
+    // niemals in stepSpurt/stepZeitfahren -- ohne jede Rueckwirkung auf tempoVon()/rr()/
+    // wert(). Dieselbe Bildschirmraum-Ankerung (y-19) wie der "Start in"-Countdown und
+    // die Burgpunkte-/"Raus"-Zeile, die an dieser Stelle nur fuer andere Bahnen zeichnen.
+    const fz=u.vizZzFlash;
+    const txt="ZZ"+(fz.ci+1)+" · "+(fz.neueBest?"BESTZEIT":(fz.rang+"."))+
+      (fz.delta?(" · "+(fz.neueBest?"−":"+")+fmtDauer(Math.abs(fz.delta))):"");
+    setzeFont(ctx,"700 9px 'RaniraSeason',Georgia,'Times New Roman',serif"); ctx.textAlign="center";
+    ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.85)";
+    ctx.strokeText(txt,x,y-19-bahnLabelDy);
+    ctx.fillStyle=fz.neueBest?"#f2d75a":"#c0504a"; ctx.fillText(txt,x,y-19-bahnLabelDy);
+    setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): aus der Laeuferschleife von zeichneSpurt() gezogen (Etiketten vorgemerkt), Aufruf an derselben Stelle als
+  // `if(u.vizRampe>0&&!zfLabelAus&&!zfBlase)zeitfahrenRampeZeichnen(u,x,y,bahnLabelDy);`.
+  function zeitfahrenRampeZeichnen(u,x,y,bahnLabelDy){
+    // STARTRAMPE (Chris' Fund 13.09., Punkt 1: "zum start laufen nicht alle gleichzeitig
+    // los"). Der Einzelstart ist richtig und gewollt — er war nur nicht angesagt. Wer
+    // noch wartet, bekommt jetzt einen sichtbaren Countdown ueber dem Kopf, in
+    // ZUSCHAUsekunden (s. bahnSpanneAnzeige). `u.vizRampe` schreibt ausschliesslich
+    // stepZeitfahren; jede andere Bahn laesst es undefined und diese Zeile aus.
+    setzeFont(ctx,"700 9px 'RaniraSeason',Georgia,'Times New Roman',serif"); ctx.textAlign="center";
+    ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.85)";
+    const txt="Start in "+bahnZeitText(bahnSpanneAnzeige(u.vizRampe));
+    ctx.strokeText(txt,x,y-19-bahnLabelDy); ctx.fillStyle="#e0c46a"; ctx.fillText(txt,x,y-19-bahnLabelDy);
+    setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): aus der Laeuferschleife von zeichneSpurt() gezogen (innerhalb des save/scale-Blocks der Figur),
+  // Aufruf dort als `if(BA().zeitfahren&&u.fertig==null)zeitfahrenWesteZeichnen(u,x,y,parcSpriteArg,zfNeigung);`.
+  function zeitfahrenWesteZeichnen(u,x,y,parcSpriteArg,zfNeigung){
+    // STARTNUMMER-WESTE (DISZIPLIN_PROP["time-trial"], A3 55→80, Ziel 10, Opus-Plan
+    // Top-Zehn-ueber-90 16.09. Abschnitt 5.1.a, NACHGEBESSERT nach Review an PR #952 --
+    // s. Kommentar bei ZF_BRUST oben fuer den vollstaendigen Befund und die Begruendung
+    // des Wechsels vom Kopf auf die Brust): sitzt wie das Startnummernband INNERHALB
+    // desselben ctx.save/scale/restore-Blocks wie der Laeufer selbst -- erbt Position,
+    // Kamera-Zoom und die M4-Duck-/Taumel-Ausschlaege automatisch mit, exakt wie beim
+    // Startnummernband oben. `bahnRicht` (statt `parcRicht`, das nur fuer Takeshis
+    // Routen-Tangente gilt) ist dieselbe blickAus()-Eingabe, die zeichneSprite() intern
+    // fuer GENAU dieses parcSpriteArg berechnet -- Time-Trial kennt kein `route:true`
+    // (anders als Takeshi), die Weste dreht sich also immer exakt mit dem Koerper, nie
+    // eine zweite, potenziell abweichende Berechnung. `zfNeigung` ist dieselbe Zahl, die
+    // zfTilt/zfHaltung zwei Zeilen oben fuer den Rumpf lesen -- die Weste zahlt auf GENAU
+    // dasselbe Bild ein statt eine dritte, unabhaengige Neigungsquelle zu erfinden.
+    const prop=DISZIPLIN_PROP["time-trial"];
+    const bahnRicht=blickAus(parcSpriteArg);
+    const bp=prop.brust[bahnRicht]||prop.brust[2];
+    const parcZ=groesseFaktor(parcSpriteArg.groesse)*hoehenKorrektur(parcSpriteArg)
+      *bauSkala(BAU[u.n]||BAU_STD);
+    const zfWestePhase=zfNeigung>0.05?"steigung":zfNeigung<-0.05?"abfahrt":"ebene";
+    prop.zeichne(ctx,x-32*parcZ+bp.x*parcZ,y-46*parcZ+bp.y*parcZ,parcZ,bahnRicht,zfWestePhase);
+  }
+
 
   // ================== CLIMBING: EINE ECHTE WAND STATT EINER GERAUTEN BAHN (bodenWand, =======
   // ================== Climbing-Neubau PR 1, 24.09., ersetzt bodenClimbing() vom 17.09.) =====
@@ -57597,68 +57729,8 @@
     // Bahn i*N+s: die Teams liegen im Wechsel nebeneinander. Fuer N=2 genau die alten zwei
     // Zeilen (Heim i*2, Gast i*2+1, erst alle Heim-, dann alle Gastlaeufer).
     seitenListen.forEach((liste,s)=>liste.forEach((p,i)=>setz(p,s,i*seitenN+s,s>0,i)));
-    // E5 — STARTFOLGE "FAVORIT ZULETZT, TEAMS IM WECHSEL" (Chris, 14.10.,
-    // docs/design/fable-konzept-chris-feedback-13-10.md Abschnitt 9, Frage E5, woertlich:
-    // "ja favorit zuletzt -> fahrer aus den teams abwechselnd"). Das dreht die bisherige
-    // Reihenfolge um — bisher startete der staerkste Fahrer je Team ZUERST (Platzhalter-Zeile
-    // oben, `idx*2+seite` mit idx=Rang je Team, 0=bester) —, ohne das eine echte Antwort auf J1
-    // (`docs/design/time-trial-nachtkonzept-03-10.md` Abschnitt 3.2) zu sein: Chris lehnte J1 am
-    // 04.10. ab ("So lassen"), die Frage wurde fuer 5a (echtes Einzelzeitfahren) am 13.10. neu
-    // gestellt und heute mit Ja plus einer Ergaenzung beantwortet, die J1 so nicht vorschlug
-    // (dort: "Seitenwechsel wird aufgegeben, weil die Sortierung ueber beide Teams laeuft") —
-    // Chris will die Teams dabei WEITER im Wechsel sehen, nicht einen reinen Gesamt-Sort.
-    //
-    // Begruendung aus der Empfehlung zu E5: "Ohne J1 ist ein echtes Einzelzeitfahren nach dem
-    // ersten Zieleinlauf entschieden (Hot-Seat-Wechsel Median 0)" — der zuerst gestartete
-    // Fahrer ist meist der Favorit und faehrt gegen eine Zeit, die noch niemand gesetzt hat;
-    // danach verlieren alle anderen nur noch. Jetzt faehrt der GESAMT-FAVORIT (hoechste `eig`
-    // ueber BEIDE Teams) als Letzter — gegen eine Bestzeit, die bereits auf der Tafel steht.
-    //
-    // ALGORITHMUS. (1) Favorit = Laeufer mit der hoechsten `eig` ueber das ganze Feld, er bekommt
-    // IMMER den letzten Startplatz. (2) Die uebrigen werden je Team aufsteigend nach `eig`
-    // sortiert (schwaechster zuerst) und dann im Teamwechsel zusammengefuehrt — abwechselnd das
-    // naechste (schwaechste verbleibende) Mitglied des Teams, das NICHT zuletzt an der Reihe war;
-    // ist dieses Team leer, bleibt nur das andere (kann bei ungleich grossen Aufstellungen
-    // vorkommen, s. `gastGesetzt`/`gesetzt` oben) — dann eben zwei Starts desselben Teams
-    // hintereinander, nicht vermeidbar. Mit den hier ueblichen 6 gegen 6 ist das irrelevant: die
-    // Abwechslung ist lueckenlos, und weil dem Favoriten vorher genau ein Startplatz (der letzte)
-    // entzogen wurde, bleiben in seinem Team nach dem Merge-Schritt eines WENIGER Namen als im
-    // anderen — der letzte Platz VOR dem Favoriten faellt dadurch immer dem ANDEREN Team zu, nie
-    // demselben Team zweimal in Folge am Ende.
-    //
-    // REINE STARTREIHENFOLGE, KEINE SIMULATIONSAENDERUNG (wie beim letzten Startfolge-Umbau
-    // 13.09., s. Kommentar am Platzhalter oben): `L.startT` ist nur der Zeitpunkt, ab dem ein
-    // Laeufer von der Rampe darf; gewertet wird `bahnZeit()` = `u.fertig-u.startT`, die GEFAHRENE
-    // Zeit. Kein Fahrer liest einen anderen (`schatten:false, tackle:false` bei Time-Trial, s.
-    // `vordermann()`), `formTag` wird oben in fester Reihenfolge gezogen, unabhaengig von
-    // `startT` — wer welchen der zwoelf exakten Werte `0, startAbstand, 2*startAbstand, ...`
-    // bekommt, aendert an dessen eigener Physik nichts. Es bleibt nur dieselbe
-    // Tick-Quantisierung am Startgatter, die der letzte Startfolge-Umbau schon auf 0,003
-    // (innerhalb der Kader-Spannweite) bezifferte — hier mit `miss-alle-disziplinen.mjs 24
-    // time-trial` vor/nach erneut nachgemessen, s. PR-Beschreibung.
-    if(art.startAbstand&&LAEUFER.length){
-      const favorit=LAEUFER.reduce((a,b)=>b.eig>a.eig?b:a);
-      const rest=LAEUFER.filter(u=>u!==favorit);
-      const jeTeam=new Map();
-      for(const u of rest){
-        if(!jeTeam.has(u.seite))jeTeam.set(u.seite,[]);
-        jeTeam.get(u.seite).push(u);
-      }
-      for(const liste of jeTeam.values())liste.sort((a,b)=>a.eig-b.eig);   // je Team schwach->stark
-      const teams=[...jeTeam.keys()];
-      const reihenfolge=[]; let letztesTeam=null;
-      while(reihenfolge.length<rest.length){
-        let kandidaten=teams.filter(t=>jeTeam.get(t).length&&t!==letztesTeam);
-        if(!kandidaten.length)kandidaten=teams.filter(t=>jeTeam.get(t).length);
-        let bestT=kandidaten[0];
-        for(const t of kandidaten)if(jeTeam.get(t)[0].eig<jeTeam.get(bestT)[0].eig)bestT=t;
-        reihenfolge.push(jeTeam.get(bestT).shift());
-        letztesTeam=bestT;
-      }
-      reihenfolge.push(favorit);
-      const abstand=art.zeitfahren?bahnZfStrecke.startAbstand:art.startAbstand;
-      reihenfolge.forEach((u,i)=>{u.startT=i*abstand;});
-    }
+    // E5 — STARTFOLGE "FAVORIT ZULETZT, TEAMS IM WECHSEL" (Zeitfahren): zeitfahrenStartfolge() (64-06).
+    if(art.startAbstand&&LAEUFER.length)zeitfahrenStartfolge(art);
     // STAFFEL "MARKE UND ZUG" (B3 Stufe 1): Haltungen erst NACH dem Aufbau beider Seiten,
     // weil die Marke vom Paar (Geber = Bein davor) abhaengt. Nur bei eingeschaltetem
     // QA-Schalter — sonst traegt kein Laeufer `haltung`/`marke`, s. Kopfkommentar dort.
@@ -59981,29 +60053,8 @@
       // nichts, bleibt aber ausdruecklich hinter `BA().climbing` gehalten.
       if(BA().climbing)u.hoch=Math.max(u.hoch||0,u.pos);
 
-      // ---- ZWISCHENZEITEN (Zeitfahren, Recherche Abschnitt 4.4). Reine Erfassung, kein
-      // rr()-Aufruf, keine Rueckwirkung auf die Simulation — dieselbe Uebergangs-Pruefung
-      // wie bei den fruehreren Hindernissen (`vor<h&&u.pos>=h`), nur ohne die Sturz-Logik
-      // dahinter. Gespeichert wird die EIGENE Laufzeit (rennT minus Startzeit), nicht die
-      // Rennuhr — sonst waere ein spaeter Gestarteter am Checkpoint scheinbar "langsamer".
-      if(BA().zwischenzeiten){
-        u.zz=u.zz||[];
-        BA().zwischenzeiten.forEach((cp,ci)=>{
-          if(u.zz[ci]==null&&vor<cp&&u.pos>=cp)u.zz[ci]=rennT-(u.startT||0);
-        });
-      }
-      // J2 STILLE MESSPUNKTE (Time-Trial, Klasse A): dieselbe Uebergangs-Pruefung wie die
-      // Zwischenzeiten darueber, eigenes Feld `u.mp`. Die Uebergangszeit wird innerhalb des
-      // Ticks linear interpoliert, damit die Ampel nicht an der 1/60-s-Quantisierung kippt.
-      // Reine Erfassung: kein rr(), nichts davon fliesst in tempoVon()/wert() zurueck.
-      if(BA().ampelPunkte){
-        u.mp=u.mp||[];
-        const schritt=u.pos-vor;
-        BA().ampelPunkte.forEach((cp,k)=>{
-          if(u.mp[k]==null&&vor<cp&&u.pos>=cp)
-            u.mp[k]=rennT-(u.startT||0)-(schritt>0?dt*(u.pos-cp)/schritt:0);
-        });
-      }
+      // ZWISCHENZEITEN und STILLE MESSPUNKTE (Zeitfahren, reine Erfassung): zeitfahrenMesspunkte() (64-06).
+      if(BA().zwischenzeiten||BA().ampelPunkte)zeitfahrenMesspunkte(u,vor,dt);
 
       // ---- KRAFTVERBRAUCH. Der Ersatz fuer Lebenspunkte: sie gehen nicht durch Schlaege
       // verloren, sondern durch Tempo. Wer ueber seinem Grundtempo laeuft, zahlt
@@ -61099,18 +61150,9 @@
           // frueher an. Der Ticker nannte trotzdem beides "Platz". Jetzt steht dort die
           // eigene Laufzeit in Zuschauzeit (s. bahnZeitAnzeige) und der Rang aus derselben
           // Rangliste, die das HUD und der Endstand lesen — eine Wahrheit statt zweier.
-          if(BA().startAbstand){
-            const rang=bahnRangliste().reihe.findIndex(x=>x.id===u.id)+1;
-            // HIGHLIGHT-SCHAERFUNG (Broadcast Runde 2, Vorschlag 1, 26.09.): nur die ersten
-            // drei Ziel-Plaetze sind big -- sonst wird der Zieleinlauf wieder ein Protokoll
-            // (Doc-Vorgabe Abschnitt 4.3.1: "Einzel: nur Platz 1-3").
-            // KOMBINIERT (Merge #1093/#1095): kind="zieleinlauf" fuer den Highlight-Titel UND
-            // stufe="ereignis" (wie feedEreignis()) fuer den Ticker/Protokoll-Filter --
-            // feedEreignis() kennt keinen kind-Parameter, deshalb hier feed() direkt.
-            feed(u.seite,u.n+" im Ziel — "+bahnZeitText(bahnZeitAnzeige(u))
-              +", vorläufig Rang "+rang+" von "+LAEUFER.length+".",rang<=3,undefined,
-              "zieleinlauf",undefined,undefined,"ereignis");
-          } else {
+          // EINZELSTART (Zeitfahren): Zieleinlauf mit vorlaeufigem Rang, zeitfahrenZielMelden() (64-06).
+          if(BA().startAbstand)zeitfahrenZielMelden(u);
+          else {
             // ZEITSKALA-FIX (Chris' Fund 22.09., zwei Screenshots desselben Rennens: Ticker
             // "14,8 s.", Endstand "2:22,4 min." fuer denselben Laeufer). Der Ticker schrieb
             // hier `rennT` roh in SIMULATIONSSEKUNDEN, waehrend der Endstand (bahnRangliste()/
@@ -61155,20 +61197,8 @@
         }
       }
     }
-    // AUTOMATISCHES DURCHSCHALTEN (Zeitfahren-Fokus): sobald der fokussierte Laeufer im
-    // Ziel ist (oder noch niemand ausgewaehlt wurde), springt die Kamera zum naechsten
-    // Laeufer in Startreihenfolge, der noch unterwegs ist — wie eine TV-Regie, die immer
-    // dem naechsten Fahrer auf der Strecke folgt. Nur im Auto-Modus (`bahnFokusAuto`); ein
-    // Klick auf einen Laeufer schaltet manuell und bleibt so, bis "Auto" wieder gedrueckt
-    // wird (s. zeitfahrenFokusWaehlen/-AutoToggle).
-    if(BA().startAbstand&&bahnFokusAuto){
-      const aktueller=bahnFokus!=null?LAEUFER.find(x=>x.id===bahnFokus):null;
-      if(!aktueller||aktueller.fertig!=null){
-        const naechster=LAEUFER.filter(x=>x.fertig==null)
-          .sort((a,b)=>(a.startT||0)-(b.startT||0))[0];
-        if(naechster)bahnFokus=naechster.id;
-      }
-    }
+    // AUTOMATISCHES DURCHSCHALTEN (Zeitfahren-Fokus): zeitfahrenFokusAutoWeiter() (71-06).
+    if(BA().startAbstand&&bahnFokusAuto)zeitfahrenFokusAutoWeiter();
     kameraUpdate(dt);
     bahnBewegung(dt);
     // ENDE ERST, WENN ALLE IM ZIEL SIND (Chris, 18.11., Live-Befund Spieltag 1, D1 Climbing,
@@ -61798,6 +61828,115 @@
       // — hier NUR gelesen, um den Uebergang zu erkennen.
       if(u.fertig!=null && !u.vizZielTon){ u.vizZielTon=true; sfx("time-trial","ziel"); }
     }
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): der `startAbstand`-Zweig des Zieleinlaufs aus stepSpurt() (Ticker mit vorlaeufigem Rang),
+  // Aufruf dort an derselben Stelle als `if(BA().startAbstand)zeitfahrenZielMelden(u); else {...}`. Kein rr().
+  function zeitfahrenZielMelden(u){
+    const rang=bahnRangliste().reihe.findIndex(x=>x.id===u.id)+1;
+    // HIGHLIGHT-SCHAERFUNG (Broadcast Runde 2, Vorschlag 1, 26.09.): nur die ersten
+    // drei Ziel-Plaetze sind big -- sonst wird der Zieleinlauf wieder ein Protokoll
+    // (Doc-Vorgabe Abschnitt 4.3.1: "Einzel: nur Platz 1-3").
+    // KOMBINIERT (Merge #1093/#1095): kind="zieleinlauf" fuer den Highlight-Titel UND
+    // stufe="ereignis" (wie feedEreignis()) fuer den Ticker/Protokoll-Filter --
+    // feedEreignis() kennt keinen kind-Parameter, deshalb hier feed() direkt.
+    feed(u.seite,u.n+" im Ziel — "+bahnZeitText(bahnZeitAnzeige(u))
+      +", vorläufig Rang "+rang+" von "+LAEUFER.length+".",rang<=3,undefined,
+      "zieleinlauf",undefined,undefined,"ereignis");
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): Zwischenzeiten und Ampel-Messpunkte aus stepSpurt() (direkt nach dem Fortschritt des Ticks),
+  // Aufruf dort als `if(BA().zwischenzeiten||BA().ampelPunkte)zeitfahrenMesspunkte(u,vor,dt);`; beide Abfragen
+  // stehen hier unveraendert. Kein rr().
+  function zeitfahrenMesspunkte(u,vor,dt){
+    // ---- ZWISCHENZEITEN (Zeitfahren, Recherche Abschnitt 4.4). Reine Erfassung, kein
+    // rr()-Aufruf, keine Rueckwirkung auf die Simulation — dieselbe Uebergangs-Pruefung
+    // wie bei den fruehreren Hindernissen (`vor<h&&u.pos>=h`), nur ohne die Sturz-Logik
+    // dahinter. Gespeichert wird die EIGENE Laufzeit (rennT minus Startzeit), nicht die
+    // Rennuhr — sonst waere ein spaeter Gestarteter am Checkpoint scheinbar "langsamer".
+    if(BA().zwischenzeiten){
+      u.zz=u.zz||[];
+      BA().zwischenzeiten.forEach((cp,ci)=>{
+        if(u.zz[ci]==null&&vor<cp&&u.pos>=cp)u.zz[ci]=rennT-(u.startT||0);
+      });
+    }
+    // J2 STILLE MESSPUNKTE (Time-Trial, Klasse A): dieselbe Uebergangs-Pruefung wie die
+    // Zwischenzeiten darueber, eigenes Feld `u.mp`. Die Uebergangszeit wird innerhalb des
+    // Ticks linear interpoliert, damit die Ampel nicht an der 1/60-s-Quantisierung kippt.
+    // Reine Erfassung: kein rr(), nichts davon fliesst in tempoVon()/wert() zurueck.
+    if(BA().ampelPunkte){
+      u.mp=u.mp||[];
+      const schritt=u.pos-vor;
+      BA().ampelPunkte.forEach((cp,k)=>{
+        if(u.mp[k]==null&&vor<cp&&u.pos>=cp)
+          u.mp[k]=rennT-(u.startT||0)-(schritt>0?dt*(u.pos-cp)/schritt:0);
+      });
+    }
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): aus bauSpurt() gezogen (nach dem Aufbau beider Seiten), Aufruf dort als
+  // `if(art.startAbstand&&LAEUFER.length)zeitfahrenStartfolge(art);`. Kein rr(), schreibt nur u.startT.
+  function zeitfahrenStartfolge(art){
+    // E5 — STARTFOLGE "FAVORIT ZULETZT, TEAMS IM WECHSEL" (Chris, 14.10.,
+    // docs/design/fable-konzept-chris-feedback-13-10.md Abschnitt 9, Frage E5, woertlich:
+    // "ja favorit zuletzt -> fahrer aus den teams abwechselnd"). Das dreht die bisherige
+    // Reihenfolge um — bisher startete der staerkste Fahrer je Team ZUERST (Platzhalter-Zeile
+    // oben, `idx*2+seite` mit idx=Rang je Team, 0=bester) —, ohne das eine echte Antwort auf J1
+    // (`docs/design/time-trial-nachtkonzept-03-10.md` Abschnitt 3.2) zu sein: Chris lehnte J1 am
+    // 04.10. ab ("So lassen"), die Frage wurde fuer 5a (echtes Einzelzeitfahren) am 13.10. neu
+    // gestellt und heute mit Ja plus einer Ergaenzung beantwortet, die J1 so nicht vorschlug
+    // (dort: "Seitenwechsel wird aufgegeben, weil die Sortierung ueber beide Teams laeuft") —
+    // Chris will die Teams dabei WEITER im Wechsel sehen, nicht einen reinen Gesamt-Sort.
+    //
+    // Begruendung aus der Empfehlung zu E5: "Ohne J1 ist ein echtes Einzelzeitfahren nach dem
+    // ersten Zieleinlauf entschieden (Hot-Seat-Wechsel Median 0)" — der zuerst gestartete
+    // Fahrer ist meist der Favorit und faehrt gegen eine Zeit, die noch niemand gesetzt hat;
+    // danach verlieren alle anderen nur noch. Jetzt faehrt der GESAMT-FAVORIT (hoechste `eig`
+    // ueber BEIDE Teams) als Letzter — gegen eine Bestzeit, die bereits auf der Tafel steht.
+    //
+    // ALGORITHMUS. (1) Favorit = Laeufer mit der hoechsten `eig` ueber das ganze Feld, er bekommt
+    // IMMER den letzten Startplatz. (2) Die uebrigen werden je Team aufsteigend nach `eig`
+    // sortiert (schwaechster zuerst) und dann im Teamwechsel zusammengefuehrt — abwechselnd das
+    // naechste (schwaechste verbleibende) Mitglied des Teams, das NICHT zuletzt an der Reihe war;
+    // ist dieses Team leer, bleibt nur das andere (kann bei ungleich grossen Aufstellungen
+    // vorkommen, s. `gastGesetzt`/`gesetzt` oben) — dann eben zwei Starts desselben Teams
+    // hintereinander, nicht vermeidbar. Mit den hier ueblichen 6 gegen 6 ist das irrelevant: die
+    // Abwechslung ist lueckenlos, und weil dem Favoriten vorher genau ein Startplatz (der letzte)
+    // entzogen wurde, bleiben in seinem Team nach dem Merge-Schritt eines WENIGER Namen als im
+    // anderen — der letzte Platz VOR dem Favoriten faellt dadurch immer dem ANDEREN Team zu, nie
+    // demselben Team zweimal in Folge am Ende.
+    //
+    // REINE STARTREIHENFOLGE, KEINE SIMULATIONSAENDERUNG (wie beim letzten Startfolge-Umbau
+    // 13.09., s. Kommentar am Platzhalter oben): `L.startT` ist nur der Zeitpunkt, ab dem ein
+    // Laeufer von der Rampe darf; gewertet wird `bahnZeit()` = `u.fertig-u.startT`, die GEFAHRENE
+    // Zeit. Kein Fahrer liest einen anderen (`schatten:false, tackle:false` bei Time-Trial, s.
+    // `vordermann()`), `formTag` wird oben in fester Reihenfolge gezogen, unabhaengig von
+    // `startT` — wer welchen der zwoelf exakten Werte `0, startAbstand, 2*startAbstand, ...`
+    // bekommt, aendert an dessen eigener Physik nichts. Es bleibt nur dieselbe
+    // Tick-Quantisierung am Startgatter, die der letzte Startfolge-Umbau schon auf 0,003
+    // (innerhalb der Kader-Spannweite) bezifferte — hier mit `miss-alle-disziplinen.mjs 24
+    // time-trial` vor/nach erneut nachgemessen, s. PR-Beschreibung.
+    const favorit=LAEUFER.reduce((a,b)=>b.eig>a.eig?b:a);
+    const rest=LAEUFER.filter(u=>u!==favorit);
+    const jeTeam=new Map();
+    for(const u of rest){
+      if(!jeTeam.has(u.seite))jeTeam.set(u.seite,[]);
+      jeTeam.get(u.seite).push(u);
+    }
+    for(const liste of jeTeam.values())liste.sort((a,b)=>a.eig-b.eig);   // je Team schwach->stark
+    const teams=[...jeTeam.keys()];
+    const reihenfolge=[]; let letztesTeam=null;
+    while(reihenfolge.length<rest.length){
+      let kandidaten=teams.filter(t=>jeTeam.get(t).length&&t!==letztesTeam);
+      if(!kandidaten.length)kandidaten=teams.filter(t=>jeTeam.get(t).length);
+      let bestT=kandidaten[0];
+      for(const t of kandidaten)if(jeTeam.get(t)[0].eig<jeTeam.get(bestT)[0].eig)bestT=t;
+      reihenfolge.push(jeTeam.get(bestT).shift());
+      letztesTeam=bestT;
+    }
+    reihenfolge.push(favorit);
+    const abstand=art.zeitfahren?bahnZfStrecke.startAbstand:art.startAbstand;
+    reihenfolge.forEach((u,i)=>{u.startT=i*abstand;});
   }
 
   // ================ SPURT: DER SCHRITT KOMMT AUS DEM TEMPO (stepHuerden, Ziel 9) ================
@@ -63192,28 +63331,8 @@
         prop.zeichne(ctx,x-32*parcZ+hp.x*parcZ,y-46*parcZ+hp.y*parcZ,parcZ,
           parcRicht,u.vizZustand||"laufen",(u.id??0)+1);
       }
-      // STARTNUMMER-WESTE (DISZIPLIN_PROP["time-trial"], A3 55→80, Ziel 10, Opus-Plan
-      // Top-Zehn-ueber-90 16.09. Abschnitt 5.1.a, NACHGEBESSERT nach Review an PR #952 --
-      // s. Kommentar bei ZF_BRUST oben fuer den vollstaendigen Befund und die Begruendung
-      // des Wechsels vom Kopf auf die Brust): sitzt wie das Startnummernband INNERHALB
-      // desselben ctx.save/scale/restore-Blocks wie der Laeufer selbst -- erbt Position,
-      // Kamera-Zoom und die M4-Duck-/Taumel-Ausschlaege automatisch mit, exakt wie beim
-      // Startnummernband oben. `bahnRicht` (statt `parcRicht`, das nur fuer Takeshis
-      // Routen-Tangente gilt) ist dieselbe blickAus()-Eingabe, die zeichneSprite() intern
-      // fuer GENAU dieses parcSpriteArg berechnet -- Time-Trial kennt kein `route:true`
-      // (anders als Takeshi), die Weste dreht sich also immer exakt mit dem Koerper, nie
-      // eine zweite, potenziell abweichende Berechnung. `zfNeigung` ist dieselbe Zahl, die
-      // zfTilt/zfHaltung zwei Zeilen oben fuer den Rumpf lesen -- die Weste zahlt auf GENAU
-      // dasselbe Bild ein statt eine dritte, unabhaengige Neigungsquelle zu erfinden.
-      if(BA().zeitfahren&&u.fertig==null){
-        const prop=DISZIPLIN_PROP["time-trial"];
-        const bahnRicht=blickAus(parcSpriteArg);
-        const bp=prop.brust[bahnRicht]||prop.brust[2];
-        const parcZ=groesseFaktor(parcSpriteArg.groesse)*hoehenKorrektur(parcSpriteArg)
-          *bauSkala(BAU[u.n]||BAU_STD);
-        const zfWestePhase=zfNeigung>0.05?"steigung":zfNeigung<-0.05?"abfahrt":"ebene";
-        prop.zeichne(ctx,x-32*parcZ+bp.x*parcZ,y-46*parcZ+bp.y*parcZ,parcZ,bahnRicht,zfWestePhase);
-      }
+      // STARTNUMMER-WESTE (Zeitfahren, im save/scale-Block der Figur): zeitfahrenWesteZeichnen() (61-06).
+      if(BA().zeitfahren&&u.fertig==null)zeitfahrenWesteZeichnen(u,x,y,parcSpriteArg,zfNeigung);
       // SPIKES (DISZIPLIN_PROP.spurt, A3 55→80, Ziel 11, Opus-Plan Top-Zehn-ueber-90 16.09.
       // Abschnitt 5.2): dieselbe Aufrufstelle/Anker-Formel wie beim Aero-Helm oben, mit dem
       // Fuss statt des Kopfes als Anker. `u.huerde>0` waehlt die Sprungphase -- dieselbe
@@ -63383,11 +63502,7 @@
           ctx.globalAlpha=vorAlpha;
         }
       }
-      // STARTRAMPE (Chris' Fund 13.09., Punkt 1: "zum start laufen nicht alle gleichzeitig
-      // los"). Der Einzelstart ist richtig und gewollt — er war nur nicht angesagt. Wer
-      // noch wartet, bekommt jetzt einen sichtbaren Countdown ueber dem Kopf, in
-      // ZUSCHAUsekunden (s. bahnSpanneAnzeige). `u.vizRampe` schreibt ausschliesslich
-      // stepZeitfahren; jede andere Bahn laesst es undefined und diese Zeile aus.
+      // STARTRAMPE (Zeitfahren, Countdown ueber dem Wartenden): zeitfahrenRampeZeichnen() (61-06), Aufruf unten.
       // QA 16.11. (Fix-Paket C): ab hier bis zur Zeile `if(zfBlase)zeichneZfBlase` steht NUR Beschriftung
       // (Startuhr, Zwischenzeit, Name, Plan, Burgpunkte, Platz). Die Texte werden vorgemerkt und
       // nach der Laeuferschleife gezeichnet (`bahnSpaeteTexte`) -- sonst malte jeder spaeter
@@ -63407,28 +63522,9 @@
         }
       }
       ctx.fillText=bahnTextMerkF; ctx.strokeText=bahnTextMerkS;
-      if(u.vizRampe>0&&!zfLabelAus&&!zfBlase){
-        setzeFont(ctx,"700 9px 'RaniraSeason',Georgia,'Times New Roman',serif"); ctx.textAlign="center";
-        ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.85)";
-        const txt="Start in "+bahnZeitText(bahnSpanneAnzeige(u.vizRampe));
-        ctx.strokeText(txt,x,y-19-bahnLabelDy); ctx.fillStyle="#e0c46a"; ctx.fillText(txt,x,y-19-bahnLabelDy);
-        setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
-      }
-      // TT-1: ZWISCHENZEIT-TAFEL (broadcast-optik-bahn-27-09.md Abschnitt 2.3). Reine
-      // Anzeige: `u.vizZzFlash` wird ausschliesslich in updateHudBahn() gesetzt (s. dort),
-      // niemals in stepSpurt/stepZeitfahren -- ohne jede Rueckwirkung auf tempoVon()/rr()/
-      // wert(). Dieselbe Bildschirmraum-Ankerung (y-19) wie der "Start in"-Countdown und
-      // die Burgpunkte-/"Raus"-Zeile, die an dieser Stelle nur fuer andere Bahnen zeichnen.
-      if(u.vizZzFlash && rennT<u.vizZzFlash.bis){
-        const fz=u.vizZzFlash;
-        const txt="ZZ"+(fz.ci+1)+" · "+(fz.neueBest?"BESTZEIT":(fz.rang+"."))+
-          (fz.delta?(" · "+(fz.neueBest?"−":"+")+fmtDauer(Math.abs(fz.delta))):"");
-        setzeFont(ctx,"700 9px 'RaniraSeason',Georgia,'Times New Roman',serif"); ctx.textAlign="center";
-        ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.85)";
-        ctx.strokeText(txt,x,y-19-bahnLabelDy);
-        ctx.fillStyle=fz.neueBest?"#f2d75a":"#c0504a"; ctx.fillText(txt,x,y-19-bahnLabelDy);
-        setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
-      }
+      if(u.vizRampe>0&&!zfLabelAus&&!zfBlase)zeitfahrenRampeZeichnen(u,x,y,bahnLabelDy);
+      // TT-1: ZWISCHENZEIT-TAFEL (Zeitfahren): zeitfahrenZzTafelZeichnen() (61-06).
+      if(u.vizZzFlash && rennT<u.vizZzFlash.bis)zeitfahrenZzTafelZeichnen(u,x,y,bahnLabelDy);
       ctx.textAlign="center";
       setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
       ctx.lineWidth=3;ctx.strokeStyle="rgba(8,10,14,.85)";ctx.lineJoin="round";
@@ -63522,28 +63618,8 @@
       ctx.restore();
     }
     if(zfSeiteAn)zeichneZfZielEtiketten(zfZielListe,bahnLabelSchwebeBoxen);
-    // SCHNAUFEN (Seitenansicht, Task #155; Vorlage: das Durchschnaufen in public/szenen/time-trial/
-    // standard.html). Echter Rennzustand statt Demo: ab `u.vizErschoepft`>0,3 (weich aus der Puste, s.
-    // stepZeitfahren) steigen kleine Atemwolken vom Mund auf, bei `u.leer` (eingebrochen) dazu ein
-    // Schweisstropfen. Eine echte STEHEN-BLEIBEN-Pause kennt die Mechanik nicht -- `u.leer` bremst nur
-    // auf rund drei Viertel Tempo -- und wird hier deshalb nicht erfunden. Reine Zeichnung.
-    for(const q of zfSchnaufListe){
-      ctx.save();
-      const ph=buehneT*1.5+q.u.id*0.37;
-      for(let k=0;k<3;k++){
-        const f=((ph+k/3)%1+1)%1;
-        ctx.globalAlpha=Math.max(0,(1-f*0.9))*Math.min(1,q.zfErsch*1.5);
-        ctx.fillStyle="#f4f7fa";ctx.strokeStyle="rgba(40,50,70,.55)";ctx.lineWidth=0.8;
-        ctx.beginPath();ctx.arc(q.x+10+f*16,q.y-28-f*16,2.4+f*4,0,6.283);ctx.fill();ctx.stroke();
-      }
-      if(q.u.leer){
-        const f=((ph*0.8)%1+1)%1;
-        ctx.globalAlpha=Math.max(0,1-f);
-        ctx.fillStyle="#9fd6ff";
-        ctx.beginPath();ctx.ellipse(q.x-8-f*5,q.y-34+f*16,1.8,2.8,0,0,6.283);ctx.fill();
-      }
-      ctx.restore();
-    }
+    // SCHNAUFEN (Zeitfahren-Seitenansicht): zeitfahrenSchnaufenZeichnen() (61-06).
+    zeitfahrenSchnaufenZeichnen(zfSchnaufListe);
     ctx.globalAlpha=1;   // s. `wartet`-Dimmung oben — nichts Nachfolgendes soll sie erben.
     // S-N5b STATIONSDUELL-TAFEL MIT SIEGER (Chris 10.11.: "hier steht immer was von duellen, die
     // sieht man aber gar nicht"). `spurtSaeule.aktiv` ist der STANDARD (true), die Tafel laeuft
@@ -63668,50 +63744,8 @@
       }
       setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
     }
-    // TT-3: GEISTERFAHRER (Abschnitt 2.3, "die Schwimm-Weltrekordlinie aus Runde 2,
-    // uebersetzt ins Zeitfahren"). Auf der Spur des FOKUSSIERTEN Fahrers erscheint eine
-    // senkrechte, halbtransparente Goldlinie dort, wo der Hot-Seat-Halter nach derselben
-    // GEFAHRENEN Zeit war (bahnGeistPosition(), rein lesend). "Ohne einen ersten Finisher
-    // gibt es keinen Geist" (Abschnitt 2.3): bahnHotSeat() liefert erst nach dem ersten
-    // Zieleinlauf ueberhaupt etwas. Der Fokussierte selbst braucht keinen Geist auf sich
-    // selbst -- exklusiv Time-Trial (`istRoute()`/`istOval()` sind hier ohnehin nie wahr).
-    if(BA().startAbstand && bahnFokus!=null){
-      const fok=LAEUFER.find(o=>o.id===bahnFokus);
-      const hs=bahnHotSeat();
-      if(fok && fok.fertig==null && hs && hs.u.id!==fok.id){
-        const te=Math.max(0,rennT-(fok.startT||0));
-        const frac=bahnGeistPosition(hs,te);
-        // Seitenansicht (Task #155): der Geist steht auf der Strasse an dieser Stelle, nicht auf einer Spur.
-        const gx=camX(frac), gy=zfSeiteAn?zfMitteY(frac)+5-16:bahnY(fok.bahnZ);
-        if(gx>-20&&gx<W+20){
-          ctx.save(); ctx.globalAlpha=0.75;
-          ctx.strokeStyle="#f2d75a"; ctx.lineWidth=2; ctx.setLineDash([3,3]);
-          ctx.beginPath(); ctx.moveTo(gx,gy-24); ctx.lineTo(gx,gy+20); ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.fillStyle="#f2d75a"; ctx.beginPath(); ctx.moveTo(gx,gy-24); ctx.lineTo(gx-4,gy-30); ctx.lineTo(gx+4,gy-30); ctx.closePath(); ctx.fill();
-          ctx.textAlign="center"; setzeFont(ctx,"700 8px 'RaniraSeason',Georgia,'Times New Roman',serif");
-          ctx.lineWidth=2.4; ctx.strokeStyle="rgba(8,10,14,.85)";
-          // Seitenansicht: das Etikett weicht Blase und Zielraum-Etiketten aus (zfEtikPlatz), Marke und Linie bleiben am Ort
-          let gtx=gx, gty=gy-33;
-          if(zfSeiteAn){
-            const gw=ctx.measureText("GEIST · "+hs.u.n).width+6, q=zfEtikPlatz(gx,gw,gty-9,11); gtx=q.cx; gty=q.y0+9;
-            // wer ausweichen musste, behaelt eine feine Leitlinie zur Marke (wie bei den Zielraum-Etiketten)
-            if(Math.abs(gtx-gx)>10||Math.abs(gty-(gy-33))>8){
-              ctx.save(); ctx.strokeStyle="rgba(240,235,220,.4)"; ctx.lineWidth=1; ctx.setLineDash([]);
-              ctx.beginPath(); ctx.moveTo(gtx,gty+3); ctx.lineTo(gx,gy-30); ctx.stroke(); ctx.restore();
-              ctx.lineWidth=2.4; ctx.strokeStyle="rgba(8,10,14,.85)";
-            }
-          }
-          ctx.strokeText("GEIST · "+hs.u.n,gtx,gty); ctx.fillText("GEIST · "+hs.u.n,gtx,gty);
-          // In dieselbe Kollisionsvermeidung wie Name/Platz aufgenommen (s. Kommentar an
-          // bahnLabelSchwebeBoxen oben): der GEIST-Marker liegt haeufig direkt neben dem
-          // fokussierten Laeufer, genau die Ueberlagerung aus Audit Bild 13 ("GEIST" ueber
-          // "eingebrochen"/"fängt sich"). Schwebetexte weichen ihm dadurch aus.
-          bahnLabelSchwebeBoxen.push({x:gtx,y:gty,halbBreite:ctx.measureText("GEIST · "+hs.u.n).width/2+4});
-          ctx.restore(); setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
-        }
-      }
-    }
+    // TT-3: GEISTERFAHRER (Zeitfahren): zeitfahrenGeistZeichnen() (61-06).
+    if(BA().startAbstand && bahnFokus!=null)zeitfahrenGeistZeichnen(zfSeiteAn,bahnLabelSchwebeBoxen);
     // AUSGEWAEHLT FUER EINE ANSAGE — und zwar ZULETZT gezeichnet, ueber allen Figuren.
     // Im Pulk (die Kamera zoomt bis 3,4x heran) malen die spaeter gezeichneten Sprites
     // sonst ueber die Marke des frueher gezeichneten Laeufers, und ausgerechnet im
@@ -68566,6 +68600,23 @@
       }
       if(best)zeitfahrenFokusWaehlen(best.id);
     });
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): aus stepSpurt() gezogen (nach der Laeuferschleife, vor kameraUpdate()), Aufruf dort als
+  // `if(BA().startAbstand&&bahnFokusAuto)zeitfahrenFokusAutoWeiter();`. Kein rr(), schreibt nur bahnFokus.
+  function zeitfahrenFokusAutoWeiter(){
+    // AUTOMATISCHES DURCHSCHALTEN (Zeitfahren-Fokus): sobald der fokussierte Laeufer im
+    // Ziel ist (oder noch niemand ausgewaehlt wurde), springt die Kamera zum naechsten
+    // Laeufer in Startreihenfolge, der noch unterwegs ist — wie eine TV-Regie, die immer
+    // dem naechsten Fahrer auf der Strecke folgt. Nur im Auto-Modus (`bahnFokusAuto`); ein
+    // Klick auf einen Laeufer schaltet manuell und bleibt so, bis "Auto" wieder gedrueckt
+    // wird (s. zeitfahrenFokusWaehlen/-AutoToggle).
+    const aktueller=bahnFokus!=null?LAEUFER.find(x=>x.id===bahnFokus):null;
+    if(!aktueller||aktueller.fertig!=null){
+      const naechster=LAEUFER.filter(x=>x.fertig==null)
+        .sort((a,b)=>(a.startT||0)-(b.startT||0))[0];
+      if(naechster)bahnFokus=naechster.id;
+    }
   }
 
   // ===================================================================================

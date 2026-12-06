@@ -119,29 +119,8 @@
       // nichts, bleibt aber ausdruecklich hinter `BA().climbing` gehalten.
       if(BA().climbing)u.hoch=Math.max(u.hoch||0,u.pos);
 
-      // ---- ZWISCHENZEITEN (Zeitfahren, Recherche Abschnitt 4.4). Reine Erfassung, kein
-      // rr()-Aufruf, keine Rueckwirkung auf die Simulation — dieselbe Uebergangs-Pruefung
-      // wie bei den fruehreren Hindernissen (`vor<h&&u.pos>=h`), nur ohne die Sturz-Logik
-      // dahinter. Gespeichert wird die EIGENE Laufzeit (rennT minus Startzeit), nicht die
-      // Rennuhr — sonst waere ein spaeter Gestarteter am Checkpoint scheinbar "langsamer".
-      if(BA().zwischenzeiten){
-        u.zz=u.zz||[];
-        BA().zwischenzeiten.forEach((cp,ci)=>{
-          if(u.zz[ci]==null&&vor<cp&&u.pos>=cp)u.zz[ci]=rennT-(u.startT||0);
-        });
-      }
-      // J2 STILLE MESSPUNKTE (Time-Trial, Klasse A): dieselbe Uebergangs-Pruefung wie die
-      // Zwischenzeiten darueber, eigenes Feld `u.mp`. Die Uebergangszeit wird innerhalb des
-      // Ticks linear interpoliert, damit die Ampel nicht an der 1/60-s-Quantisierung kippt.
-      // Reine Erfassung: kein rr(), nichts davon fliesst in tempoVon()/wert() zurueck.
-      if(BA().ampelPunkte){
-        u.mp=u.mp||[];
-        const schritt=u.pos-vor;
-        BA().ampelPunkte.forEach((cp,k)=>{
-          if(u.mp[k]==null&&vor<cp&&u.pos>=cp)
-            u.mp[k]=rennT-(u.startT||0)-(schritt>0?dt*(u.pos-cp)/schritt:0);
-        });
-      }
+      // ZWISCHENZEITEN und STILLE MESSPUNKTE (Zeitfahren, reine Erfassung): zeitfahrenMesspunkte() (64-06).
+      if(BA().zwischenzeiten||BA().ampelPunkte)zeitfahrenMesspunkte(u,vor,dt);
 
       // ---- KRAFTVERBRAUCH. Der Ersatz fuer Lebenspunkte: sie gehen nicht durch Schlaege
       // verloren, sondern durch Tempo. Wer ueber seinem Grundtempo laeuft, zahlt
@@ -1237,18 +1216,9 @@
           // frueher an. Der Ticker nannte trotzdem beides "Platz". Jetzt steht dort die
           // eigene Laufzeit in Zuschauzeit (s. bahnZeitAnzeige) und der Rang aus derselben
           // Rangliste, die das HUD und der Endstand lesen — eine Wahrheit statt zweier.
-          if(BA().startAbstand){
-            const rang=bahnRangliste().reihe.findIndex(x=>x.id===u.id)+1;
-            // HIGHLIGHT-SCHAERFUNG (Broadcast Runde 2, Vorschlag 1, 26.09.): nur die ersten
-            // drei Ziel-Plaetze sind big -- sonst wird der Zieleinlauf wieder ein Protokoll
-            // (Doc-Vorgabe Abschnitt 4.3.1: "Einzel: nur Platz 1-3").
-            // KOMBINIERT (Merge #1093/#1095): kind="zieleinlauf" fuer den Highlight-Titel UND
-            // stufe="ereignis" (wie feedEreignis()) fuer den Ticker/Protokoll-Filter --
-            // feedEreignis() kennt keinen kind-Parameter, deshalb hier feed() direkt.
-            feed(u.seite,u.n+" im Ziel — "+bahnZeitText(bahnZeitAnzeige(u))
-              +", vorläufig Rang "+rang+" von "+LAEUFER.length+".",rang<=3,undefined,
-              "zieleinlauf",undefined,undefined,"ereignis");
-          } else {
+          // EINZELSTART (Zeitfahren): Zieleinlauf mit vorlaeufigem Rang, zeitfahrenZielMelden() (64-06).
+          if(BA().startAbstand)zeitfahrenZielMelden(u);
+          else {
             // ZEITSKALA-FIX (Chris' Fund 22.09., zwei Screenshots desselben Rennens: Ticker
             // "14,8 s.", Endstand "2:22,4 min." fuer denselben Laeufer). Der Ticker schrieb
             // hier `rennT` roh in SIMULATIONSSEKUNDEN, waehrend der Endstand (bahnRangliste()/
@@ -1293,20 +1263,8 @@
         }
       }
     }
-    // AUTOMATISCHES DURCHSCHALTEN (Zeitfahren-Fokus): sobald der fokussierte Laeufer im
-    // Ziel ist (oder noch niemand ausgewaehlt wurde), springt die Kamera zum naechsten
-    // Laeufer in Startreihenfolge, der noch unterwegs ist — wie eine TV-Regie, die immer
-    // dem naechsten Fahrer auf der Strecke folgt. Nur im Auto-Modus (`bahnFokusAuto`); ein
-    // Klick auf einen Laeufer schaltet manuell und bleibt so, bis "Auto" wieder gedrueckt
-    // wird (s. zeitfahrenFokusWaehlen/-AutoToggle).
-    if(BA().startAbstand&&bahnFokusAuto){
-      const aktueller=bahnFokus!=null?LAEUFER.find(x=>x.id===bahnFokus):null;
-      if(!aktueller||aktueller.fertig!=null){
-        const naechster=LAEUFER.filter(x=>x.fertig==null)
-          .sort((a,b)=>(a.startT||0)-(b.startT||0))[0];
-        if(naechster)bahnFokus=naechster.id;
-      }
-    }
+    // AUTOMATISCHES DURCHSCHALTEN (Zeitfahren-Fokus): zeitfahrenFokusAutoWeiter() (71-06).
+    if(BA().startAbstand&&bahnFokusAuto)zeitfahrenFokusAutoWeiter();
     kameraUpdate(dt);
     bahnBewegung(dt);
     // ENDE ERST, WENN ALLE IM ZIEL SIND (Chris, 18.11., Live-Befund Spieltag 1, D1 Climbing,
