@@ -229,7 +229,15 @@ dialog li{margin:6px 0}
 .mcard .tag{white-space:normal;max-width:100%}
 .mcard.ablehnen .sugbox{flex-wrap:wrap}.mcard.ablehnen input{min-width:0;flex:1 1 100%}
 .mcard .mkey{display:inline-block;margin-top:6px}
+.wzeile{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.wzeile .wname{flex:1;min-width:0}.wzeile .wname b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wzeile .wr{white-space:nowrap;text-align:right}
+.wvor{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}.wvor figure{margin:0;flex:1;min-width:160px;max-width:300px}
+.wvor img{width:100%;height:auto;display:block;border-radius:18px;background:var(--panel2)}
+.wschritte{margin:0;padding-left:20px;line-height:1.55}.wschritte li{margin-bottom:6px}
 @media(max-width:760px){
+  .wzeile{flex-wrap:wrap}.wzeile .wname{flex-basis:100%}
+
   .app{padding:0 10px 60px}
   .top{gap:8px;padding:10px 0 6px}
   .logo{font-size:22px}
@@ -629,9 +637,9 @@ const TIPS={
 const tipAttr=t=>` data-tip="${esc(t)}"`;
 
 /* ============================ TABS ============================ */
-const TABS=[['ranking','Ranking'],['detail','Spiel-Report'],['kalib','Kalibrierung & Vorschläge'],['empf','Empfehlungen'],['forecast','Game Forecast'],['profil','Dein Profil'],['koop','Koop'],['steam','Steam & Community'],['neu','+ Spiel']];
+const TABS=[['ranking','Ranking'],['detail','Spiel-Report'],['kalib','Kalibrierung & Vorschläge'],['empf','Empfehlungen'],['forecast','Game Forecast'],['profil','Dein Profil'],['koop','Koop'],['steam','Steam & Community'],['widget','Handy & Widget'],['neu','+ Spiel']];
 function renderTabs(){const n=offene().filter(o=>o.s==='stark').length;
-  $('#tabs').innerHTML=TABS.map(([k,t])=>`<button role="tab" id="tab-${k}" aria-selected="${state.tab===k}" data-act="tab" data-v="${k}">${t}${k==='kalib'&&n?`<span class="cnt" title="Vorschläge mit starker Abweichung">${n}</span>`:''}</button>`).join('');}
+  $('#tabs').innerHTML=TABS.filter(([k])=>k!=='widget'||SERVER).map(([k,t])=>`<button role="tab" id="tab-${k}" aria-selected="${state.tab===k}" data-act="tab" data-v="${k}">${t}${k==='kalib'&&n?`<span class="cnt" title="Vorschläge mit starker Abweichung">${n}</span>`:''}</button>`).join('');}
 function go(tab,id){state.tab=tab;if(id)state.game=id;render();window.scrollTo({top:0});}
 
 /* ============================ RANKING ============================ */
@@ -878,6 +886,72 @@ function zugangKarte(){const z=state.zugang;if(z===undefined){zugangLaden();retu
 async function zugangLaden(){try{const r=await fetch('/api/ranking/zugang',{credentials:'same-origin'});if(!r.ok)throw 0;state.zugang=await r.json();}catch(e){state.zugang=null;}if(state.tab==='profil')render();}
 async function zugangSetzen(op){try{const r=await fetch('/api/ranking/zugang',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({op})});if(!r.ok)throw 0;state.zugang=await r.json();toast(op==='aus'?'Link abgeschaltet':'Neuer Link erzeugt, der alte gilt nicht mehr');}catch(e){toast('Hat nicht geklappt, bitte nochmal versuchen');}render();}
 async function zugangKopie(){const i=$('#zLink');if(!i)return;try{await navigator.clipboard.writeText(i.value);toast('Link kopiert, jetzt im Chat an Claude schicken');}catch(e){i.select();toast('Markiert, mit Strg+C kopieren');}}
+
+/* ============================ HANDY & WIDGET ============================ */
+/* Chris 06.12.: zwei Widgets fürs S25 Ultra (halbe und ganze Seite) mit nächsten Wishlist-Releases und Key-Deals, ohne eigene Top 3.
+   Einzelnes für 7 Tage ausblenden; Meldung aufs Handy, wenn ein Wishlist-Spiel erscheint. Das Bild zeichnet der Server (/api/ranking/widget/bild). */
+const AUSBLENDEN_TAGE=7;
+const wzBild=(t,g)=>location.origin+'/api/ranking/widget/bild?t='+t+'&g='+g;
+async function wzLaden(){try{const r=await fetch('/api/ranking/zugang?art=widget',{credentials:'same-origin'});if(!r.ok)throw 0;state.wz=await r.json();}catch(e){state.wz=null;}if(state.tab==='widget')render();}
+async function wzSetzen(op){try{const r=await fetch('/api/ranking/zugang?art=widget',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({op})});if(!r.ok)throw 0;state.wz=await r.json();toast(op==='aus'?'Widget-Link abgeschaltet, das Widget zeigt nichts mehr':'Neuer Widget-Link, im Widget die Adresse austauschen');}catch(e){toast('Hat nicht geklappt, bitte nochmal versuchen');}render();}
+async function wiLaden(){state.wiLaedt=true;try{const r=await fetch('/api/ranking/widget-inhalt',{credentials:'same-origin'});if(!r.ok)throw 0;state.wi=await r.json();}catch(e){state.wi=null;}state.wiLaedt=false;if(state.tab==='widget')render();}
+async function wiAusblenden(key,name,an){const bis=an?new Date(Date.now()+AUSBLENDEN_TAGE*864e5).toISOString():null;const patch={ausgeblendet:{[key]:bis},namen:{[key]:name||''}};
+  try{const d=DB.doc('meta/widget');const cur=await d.get();if(cur.exists)await d.update(patch);else await d.set(patch);
+    toast(an?`${esc(name)} ist ${AUSBLENDEN_TAGE} Tage ausgeblendet`:`${esc(name)} wird wieder gezeigt`);}catch(e){toast('Hat nicht geklappt, bitte nochmal versuchen');}
+  await wiLaden();}
+/* Meldungen: eigene Anmeldung über den Service Worker der Game-Ranking-App, Kanal "ranking" (getrennt von den LEC-Meldungen). */
+const pushGeht=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+async function pushReg(){return navigator.serviceWorker.register('/game-ranking-sw.js',{scope:'/game-ranking'}).then(()=>navigator.serviceWorker.getRegistration('/game-ranking'));}
+async function pushStand(){if(!pushGeht()){state.push={geht:false};return;}try{const reg=await pushReg();const sub=reg&&await reg.pushManager.getSubscription();state.push={geht:true,an:!!sub,erlaubnis:Notification.permission};}catch(e){state.push={geht:true,an:false,erlaubnis:Notification.permission};}if(state.tab==='widget')render();}
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4);const r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)));};
+async function pushAn(){try{if(await Notification.requestPermission()!=='granted'){toast('Meldungen sind im Browser blockiert. In den Chrome-Einstellungen für diese Seite erlauben.');return pushStand();}
+  const reg=await pushReg();const {publicKey}=await (await fetch('/api/push/key',{credentials:'same-origin'})).json();
+  const sub=(await reg.pushManager.getSubscription())||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(publicKey)});
+  const r=await fetch('/api/push/subscribe',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign(sub.toJSON(),{kanal:'ranking'}))});if(!r.ok)throw 0;
+  toast('Meldungen sind an. Erscheint ein Spiel von deiner Wishlist, meldet sich das Handy.');}catch(e){toast('Anmelden hat nicht geklappt, bitte nochmal versuchen');}pushStand();}
+async function pushAus(){try{const reg=await navigator.serviceWorker.getRegistration('/game-ranking');const sub=reg&&await reg.pushManager.getSubscription();
+  if(sub){await fetch('/api/push/subscribe',{method:'DELETE',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:sub.endpoint})});await sub.unsubscribe();}toast('Meldungen auf diesem Gerät aus');}catch(e){toast('Hat nicht geklappt');}pushStand();}
+async function pushTest(){try{const r=await fetch('/api/ranking/push-test',{method:'POST',credentials:'same-origin'});const j=await r.json();toast(j&&j.sent?'Testmeldung ist raus':'Kein Gerät angemeldet, erst „Meldungen einschalten“');}catch(e){toast('Hat nicht geklappt');}}
+function renderWidget(){
+  if(state.wz===undefined){state.wz=false;wzLaden();}if(state.wi===undefined&&!state.wiLaedt)wiLaden();if(state.push===undefined){state.push=false;pushStand();}
+  const z=state.wz,wi=state.wi,P=state.push;
+  const kopierZeile=(id,url,lab)=>`<div class="sugbox" style="display:flex;gap:8px;align-items:center;margin:6px 0"><span class="small" style="min-width:92px">${lab}</span><input type="text" id="${id}" readonly value="${esc(url)}" aria-label="${lab}" style="flex:1;min-width:0;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:6px 10px;font-family:ui-monospace,monospace;font-size:12px" onfocus="this.select()"><button class="btn sm gold" data-act="wzkopie" data-v="${id}">Kopieren</button></div>`;
+  const linkKarte=z&&z.aktiv?`<p class="sub">Diese Adressen liefern das fertige Widget als Bild. Sie funktionieren ohne Anmeldung, nur mit dem Schlüssel darin. Behandle sie wie ein Passwort.</p>
+      ${kopierZeile('wzHalb',wzBild(z.token,'halb'),'Halbe Seite')}${kopierZeile('wzGanz',wzBild(z.token,'ganz'),'Ganze Seite')}
+      <p class="small" style="margin:8px 0">Zuletzt vom Handy abgerufen: ${z.letzterZugriff?new Date(z.letzterZugriff).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}):'noch nie'}</p>
+      <div class="acts"><button class="btn sm" data-act="wzneu" data-tip="Neuer Schlüssel, die alten Adressen gehen danach nicht mehr">Neu erzeugen</button><button class="btn sm" data-act="wzaus">Abschalten</button></div>`
+    :z===false?'<p class="sub">lädt …</p>':`<p class="sub">Erzeuge zuerst einen Widget-Link. Er ist getrennt vom Link für Claude und kann nur das Widget-Bild abrufen, sonst nichts.</p><div class="acts"><button class="btn sm gold" data-act="wzneu">Widget-Link erzeugen</button>${z===null?'<span class="small">Status konnte nicht geladen werden.</span>':''}</div>`;
+  const vorschau=z&&z.aktiv?`<div class="wvor"><figure><img src="${esc(wzBild(z.token,'halb'))}&v=${state.wv||0}" alt="Widget halbe Seite" loading="lazy"><figcaption class="small">Halbe Seite</figcaption></figure><figure><img src="${esc(wzBild(z.token,'ganz'))}&v=${state.wv||0}" alt="Widget ganze Seite" loading="lazy"><figcaption class="small">Ganze Seite</figcaption></figure></div>`:'<p class="note">Die Vorschau erscheint, sobald ein Widget-Link aktiv ist.</p>';
+  const pushKarte=!P?'<p class="sub">lädt …</p>':!P.geht?'<p class="sub">Dieser Browser kann keine Meldungen empfangen. Am Handy in Chrome öffnen (am besten als installierte App).</p>':
+    `<p class="sub">Erscheint ein Spiel von deiner Steam-Wishlist, kommt eine Meldung aufs Handy (einmal je Spiel, geprüft alle 2 Stunden zwischen 8 und 23 Uhr). Ausgeblendete Spiele melden sich nicht. Die Meldungen gelten pro Gerät: auf dem Handy einschalten.</p>
+    <p class="small" style="margin:6px 0">Auf diesem Gerät: <b style="color:${P.an?'var(--green)':'var(--muted)'}">${P.an?'an':'aus'}</b>${P.erlaubnis==='denied'?' · im Browser blockiert':''}</p>
+    <div class="acts">${P.an?`<button class="btn sm gold" data-act="pushtest">Testmeldung schicken</button><button class="btn sm" data-act="pushaus">Auf diesem Gerät ausschalten</button>`:`<button class="btn sm gold" data-act="pushan">Meldungen einschalten</button>`}</div>`;
+  const ausg=(wi&&wi.ausgeblendet)||{},namen=(wi&&wi.namen)||{},jetzt=Date.now();
+  const versteckt=Object.entries(ausg).filter(([,b])=>typeof b==='string'&&new Date(b).getTime()>jetzt).sort((a,b)=>a[1].localeCompare(b[1]));
+  const eur=n=>n.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+  const zeile=(key,name,mitte,rechts)=>`<div class="wzeile"><div class="wname"><b>${esc(name)}</b><div class="small">${mitte}</div></div><div class="wr">${rechts}</div><button class="btn sm" data-act="wiaus" data-v="${esc(key)}" data-k="${esc(name)}" data-tip="Taucht ${AUSBLENDEN_TAGE} Tage nicht im Widget und in keiner Meldung auf">${AUSBLENDEN_TAGE} Tage ausblenden</button></div>`;
+  const liste=!wi?(state.wiLaedt||wi===undefined?'<p class="sub">lädt …</p>':'<p class="sub">Konnte nicht geladen werden.</p>'):`
+    <div class="grid g2"><div><h3>Nächste Releases · Wishlist</h3>${wi.releases.map(r=>zeile('r:'+r.appid,r.name,`${esc(r.datum)}${r.koop?' · <span style="color:var(--violet)">Online-Koop</span>':''}`,esc(r.abstand))).join('')||`<p class="small">${wi.wunsch==='keine-id'?'Trag im „Game Forecast“ dein Steam-Profil ein, dann kommt die Wishlist.':wi.wunsch==='privat-oder-leer'?'Die Wishlist ist privat oder leer.':'Keine kommenden Releases mit festem Datum.'}</p>`}</div>
+    <div><h3>Key-Deals · Wishlist</h3>${wi.deals.map(d=>zeile('d:'+d.appid,d.name,`Steam <s>${eur(d.steam)}</s> · ${esc(d.haendler)}`,`<b>${eur(d.key)}</b> <span class="tag" style="border-color:var(--green);color:var(--green)">−${Math.round(d.ersparnis*100)} %</span>`)).join('')||`<p class="small">${wi.dealsStand?'Gerade kein Key mindestens 40 % unter dem Steam-Preis.':'Die Key-Preise werden im Hintergrund geholt (einmal alle 12 Stunden), schau in ein paar Minuten nochmal.'}</p>`}
+      ${wi.dealsStand?`<p class="note">Key-Preise von KeyForSteam, Stand ${new Date(wi.dealsStand).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})}.</p>`:''}</div></div>
+    ${versteckt.length?`<h3 class="mt">Ausgeblendet</h3>${versteckt.map(([k,b])=>`<div class="wzeile"><div class="wname"><b>${esc(namen[k]||k)}</b><div class="small">${k.startsWith('d:')?'Key-Deal':'Release'} · bis ${new Date(b).toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'})}</div></div><button class="btn sm" data-act="wiein" data-v="${esc(k)}" data-k="${esc(namen[k]||'')}">Wieder zeigen</button></div>`).join('')}`:''}`;
+  $('#main').innerHTML=`
+  <div class="grid g2e">
+    <div class="card"><h2>Widget-Link</h2>${linkKarte}</div>
+    <div class="card"><h2>Meldungen aufs Handy</h2>${pushKarte}</div>
+  </div>
+  <div class="card mt"><h2>Was im Widget steht</h2><p class="sub">Die nächsten Releases von deiner Steam-Wishlist (im Forecast Abgelehntes fliegt raus) und Wishlist-Spiele, deren Key mindestens 40 % unter dem Steam-Preis liegt. Was dich gerade nicht interessiert, blendest du für ${AUSBLENDEN_TAGE} Tage aus.</p>${liste}</div>
+  <div class="grid g2e mt">
+    <div class="card"><h2>So kommt es aufs Handy (KWGT, kostenlose Fassung)</h2><ol class="small wschritte">
+      <li>Startbildschirm lange drücken → <b>Widgets</b> → <b>KWGT</b>. Für die halbe Seite <b>KWGT 4×2</b> nehmen, für die ganze <b>KWGT 4×4</b> und es danach am Rahmen auf die ganze Seite ziehen.</li>
+      <li>Aufs leere Widget tippen, der KWGT-Editor geht auf. <b>Leeres Widget anlegen</b> (kein Preset nötig).</li>
+      <li>Oben auf <b>+</b> → <b>Bild</b>. Im Bild-Element bei <b>Bitmap</b> auf das Formel-Symbol tippen und die Adresse von oben einfügen, am Ende ergänzt um <code>&amp;k=$df(yyMMddHH)$</code>. So holt KWGT das Bild jede Stunde frisch.</li>
+      <li>Bei <b>Breite</b> den größten Wert nehmen, der ins Widget passt (das Bild ist 388 × 420 bzw. 388 × 820 dp, also schmal genug für die Breite des S25 Ultra).</li>
+      <li>Reiter <b>Berühren</b> → Aktion <b>Link öffnen</b> → <code>${esc(location.origin)}/game-ranking</code>. Ist die App installiert, geht sie direkt auf.</li>
+      <li>Oben auf <b>Speichern</b> (Disketten-Symbol), fertig.</li></ol>
+      <p class="note">Heißt ein Menüpunkt bei dir etwas anders, schick mir ein Bildschirmfoto, dann sag ich dir den Weg.</p></div>
+    <div class="card"><h2>Vorschau</h2>${vorschau}${z&&z.aktiv?'<div class="acts" style="margin-top:8px"><button class="btn sm" data-act="wzneuladen">Vorschau neu laden</button></div>':''}</div>
+  </div>`;}
 
 /* ============================ HANDY-ANSICHT ============================ */
 /* Chris 06.12.: Ranking als App aufs Handy. Unter 760 px werden Tabellen zu Karten. */
@@ -1189,7 +1263,7 @@ async function sugPick(appid,name){$('#nName').value=name;$('#nSteam').value='ht
 
 /* ============================ RAHMEN ============================ */
 function render(){renderTabs();if(!D.spiele.length&&!READONLY&&!booted){return;}
-  ({ranking:renderRanking,detail:renderDetail,kalib:renderKalib,empf:renderEmpf,forecast:renderForecast,profil:renderProfil,koop:renderKoop,steam:renderSteam,neu:renderNeu})[state.tab]();}
+  ({ranking:renderRanking,detail:renderDetail,kalib:renderKalib,empf:renderEmpf,forecast:renderForecast,profil:renderProfil,koop:renderKoop,steam:renderSteam,widget:renderWidget,neu:renderNeu})[state.tab]();}
 function info(){const d=$('#dlg');d.innerHTML=`<h2>So funktioniert's</h2><ul>
   <li><b>Speichern:</b> Jede Änderung (Werte, Fun, Bonus, Kommentar, Entscheidungen) wird sofort dauerhaft gespeichert${SERVER?', in der LEC-Datenbank auf deinem Server':''}, und ist auf jedem Gerät gleich.</li>
   <li><b>Neue Spiele:</b> Oben auf „+ Spiel“. Oder schreib mir im Chat, z. B. „Füg Football Manager 28 hinzu, Fun 18“, dann trage ich es ein.</li>
@@ -1245,6 +1319,15 @@ document.addEventListener('click',e=>{const a0=e.target.closest('a[href^="https:
   else if(a==='fcadd'){el.disabled=true;el.textContent='Lege an …';fcAufListe(Number(v));}
   else if(a==='keyeins'){const o=game(id)||(state.fcObjs||[]).find(x=>x.id===id);if(o){keyHolen(o,false).then(render);render();}}
   else if(a==='keyliste'){if(!state.keyLauf)keysFuerListe(state.sichtbar||[]);}
+  else if(a==='wzneu'){if(state.wz&&state.wz.aktiv&&!el.dataset.ok){el.dataset.ok='1';el.textContent='Wirklich? Das Widget braucht dann die neue Adresse';return;}el.disabled=true;wzSetzen('neu');}
+  else if(a==='wzaus'){if(!el.dataset.ok){el.dataset.ok='1';el.textContent='Wirklich abschalten?';return;}el.disabled=true;wzSetzen('aus');}
+  else if(a==='wzkopie'){const i=$('#'+v);if(i){navigator.clipboard.writeText(i.value).then(()=>toast('Adresse kopiert, jetzt in KWGT einfügen'),()=>{i.select();toast('Markiert, jetzt kopieren');});}}
+  else if(a==='wzneuladen'){state.wv=Date.now();render();}
+  else if(a==='wiaus'){el.disabled=true;wiAusblenden(v,k,true);}
+  else if(a==='wiein'){el.disabled=true;wiAusblenden(v,k,false);}
+  else if(a==='pushan'){el.disabled=true;pushAn();}
+  else if(a==='pushaus'){el.disabled=true;pushAus();}
+  else if(a==='pushtest'){el.disabled=true;pushTest().then(()=>{el.disabled=false;});}
   else if(a==='zugangneu'){if(state.zugang&&state.zugang.aktiv&&!el.dataset.ok){el.dataset.ok='1';el.textContent='Wirklich? Alter Link wird ungültig';return;}el.disabled=true;zugangSetzen('neu');}
   else if(a==='zugangaus'){el.disabled=true;zugangSetzen('aus');}
   else if(a==='zugangkopie')zugangKopie();

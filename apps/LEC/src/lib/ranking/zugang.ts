@@ -12,6 +12,8 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import { isPlainObject, type Json, type JsonObject, type StoredDoc } from "./store";
 
 export const ZUGANG_PFAD = "meta/zugang";
+/** Eigener Lese-Schlüssel nur für das Handy-Widget (Chris 06.12.2026), getrennt vom Claude-Link. */
+export const WIDGET_ZUGANG_PFAD = "meta/widget-zugang";
 export const MAX_UPDATES = 500;
 
 /** Felder, die der Claude-Link schreiben darf. Alles andere wird verworfen. */
