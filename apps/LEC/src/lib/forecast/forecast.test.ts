@@ -277,12 +277,12 @@ describe("Mid-Fall als Vorgabe (02.12.)", () => {
     for (const [k, v] of Object.entries(SCENARIOS.plan)) expect(DEFAULT_SETTINGS_NEU[k as keyof typeof DEFAULT_SETTINGS_NEU]).toBe(v);
   });
 
-  it("Mid-Fall 2027: Umsatz 26.792 €, Ergebnis vor Umsatzsteuer 3.270 € (Porto als Quote, 11,5 %, Nebenkosten-Aufschlag 60 €)", () => {
+  it("Mid-Fall 2027: Umsatz 26.792 €, Ergebnis vor Umsatzsteuer 3.250 € (Porto als Quote, 11,5 %, Nebenkosten-Aufschlag 80 €)", () => {
     const m = buildModel(SEED_EUER, DEFAULT_SETTINGS_NEU, DEFAULT_ADJUSTMENTS);
     const t = totals(m.rows[2027]);
     expect(t.U).toBeCloseTo(26792, -1);
-    // Mit Porto als Quote (Hebel 5, 05.12.): 3.172 € statt 3.333 € mit festen Betriebskosten; mit der EÜR-Basis 11,5 % (statt 10,7 %) 3.160 €; mit dem Nebenkosten-Aufschlag aus der Haushaltsplanung (60 statt 170 €, 06.12.) 3.270 €.
-    expect(t.E).toBeCloseTo(3270, -1);
+    // Mit Porto als Quote (Hebel 5, 05.12.): 3.172 € statt 3.333 € mit festen Betriebskosten; mit der EÜR-Basis 11,5 % (statt 10,7 %) 3.160 €; mit dem Nebenkosten-Aufschlag aus der Haushaltsplanung (80 statt 170 €, 06.12.) 3.250 €.
+    expect(t.E).toBeCloseTo(3250, -1);
   });
 });
 
@@ -460,7 +460,7 @@ describe("F6: Seed-Korrekturen einmalig und nur bei altem Seed-Wert", () => {
     expect(state.euer[0].gebuehren).toBe(1659.57);
     const set = JSON.parse(state.sz.settings);
     expect(set.qPV).toBe(11.5);
-    expect(set.auf).toBe(60);
+    expect(set.auf).toBe(80);
     expect(set.g27).toBe(3);
     expect(state.app.get("forecast.seedVersion")).toBe("3");
   });

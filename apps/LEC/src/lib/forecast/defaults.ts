@@ -11,8 +11,9 @@ export const DEFAULT_SETTINGS: Settings = {
   qZ27: 35,
   qZ28: 34,
   // Anstieg der festen Betriebskosten je Jahr ab 2027, im Kern die Nebenkosten der Geschäftsräume (16 % der Hauskosten, Chris 06.12.2026).
-  // Aus Chris' Haushaltsplanung: neue Abschläge nach der Hochrechnung 2026 heben den geschäftlichen Anteil um rund 60 € je Jahr (vorher Platzhalter 170).
-  auf: 60,
+  // Aus Chris' Haushaltsplanung (Strom teurer, Gas ohne Bonus, Wasser gleich, keine Nachzahlungen mehr, Eigentum statt Miete): Hauskosten 2027 und
+  // 2028 je rund 490 € über dem Vorjahr (2026 ohne die Nachzahlung für 2025 und die Wasser-Erstattung), geschäftlich 16 % ≈ 80 € je Jahr (vorher Platzhalter 170).
+  auf: 80,
   aktion: 175,
   aktionM: 3,
   aktionDez26: 1,
@@ -131,5 +132,5 @@ export const SETTING_KORREKTUREN: { version: number; key: keyof Settings; alt: n
   // Porto und Verpackung auf EÜR-Basis (11,4 % gerundet auf 11,5), vorher 10,7 % (eBay-Basis).
   { version: 2, key: "qPV", alt: [10.7], neu: 11.5 },
   // Nebenkosten-Aufschlag aus der Haushaltsplanung (06.12.2026) statt Platzhalter 170.
-  { version: 3, key: "auf", alt: [170], neu: 60 },
+  { version: 3, key: "auf", alt: [170], neu: 80 },
 ];
