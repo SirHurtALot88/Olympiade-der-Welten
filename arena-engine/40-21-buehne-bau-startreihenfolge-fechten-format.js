@@ -679,60 +679,8 @@
     // DUETT (Eiskunstlauf): Fusion auf Rundenebene und Startreihenfolge (Kurzprogramm/Kuer) in kuerBuehneBauen().
     if(art.duett){ kuerBuehneBauen(art); return; }
 
-    // TALENTSHOW-AUFTRITTSREIHENFOLGE (PR S0, Talentshow-Konzept 17.09., Abschnitt 3.3/5):
-    // wortgleich zum DUETT-Praezedenzfall direkt oberhalb, nur OHNE Fusion/Paarbildung --
-    // in einer Talentshow tritt jeder Teilnehmer fuer sich auf, nicht als Paar. Schwaechste
-    // Eignung zuerst, staerkste (der "Star") zuletzt, Seiten verzahnt, damit kein Team
-    // geschlossen zuerst dran ist.
-    //
-    // RANGTREUE-NEUTRAL AUS DEMSELBEN GRUND WIE BEIM DUETT: die Warteschlange bestimmt
-    // AUSSCHLIESSLICH, in welcher Reihenfolge bereits vollstaendig vorberechnete `runden[]`-
-    // Eintraege aufgedeckt werden. stepBuehne() addiert je Enthuellung `u.summe+=r.punkte`
-    // -- eine Summe ueber dieselbe Menge, also reihenfolgeunabhaengig -- und zieht dabei NIE
-    // rr(). Laenge und Spieldauer bleiben identisch (12 Teilnehmer x rundenN Eintraege).
-    // Deshalb liefert miss-alle-disziplinen.mjs eine bit-identische Zahl fuer Showcase.
-    if(art.showcase){
-      // S-F1 ("Casting und Show", Fable-Ideen Buehne-Auftritt 30.09., Klasse A) baute hier bis
-      // zum 14.10. zwei Bloecke -- ein kurzer, durchmischter "Casting"-Durchgang aller zwoelf
-      // Acts, dann die "Show" neu geordnet nach dessen Ergebnis. GESTRICHEN (Chris' Fable-
-      // Konzept-Feedback 13.10., docs/design/fable-konzept-chris-feedback-13-10.md Abschnitt
-      // 3.1.6/9 Frage E6, Antwort 14.10. "ja"): genau dieser kurze, seitenverzahnte Casting-
-      // Durchgang war das "Hin-und-her" zwischen allen zwoelf Acts, das Chris mit der
-      // Matchup-Folge (Task #118, DisciplineStageNativeArena.tsx, "✨ VS"-Karte) fuer Showcase
-      // bereits abgeschafft haben wollte -- ein Act tritt jetzt wieder nur EINMAL an, mit allen
-      // `rundenN` Durchgaengen am Stueck, wie vor S-F1. Der Schlussplatz ("pimp slot") bleibt
-      // dabei verdient, nur nicht mehr aus dem Casting-Ergebnis, sondern wie VOR S-F1 aus der
-      // Aufstellung (aufsteigend nach Eignung) -- exakt die Doku-Vorgabe aus Abschnitt 3.1.6:
-      // "nicht mehr aus dem Casting verdient, sondern aus der Aufstellung". Eiskunstlaufs E-F1
-      // (Kurzprogramm/Kuer) bleibt unangetastet, s. EISKUNSTLAUF_KURZPROGRAMM_N oben -- nur das
-      // gleichnamige S-F1 fuer Showcase faellt, Chris' Antwort galt nur ihm.
-      //
-      // RANGTREUE-NEUTRAL: dieselbe Warteschlange, nur ein Block statt zwei -- `runden[]` ist
-      // laengst vollstaendig vorberechnet (s. Kommentar oben), die Reihenfolge der Enthuellung
-      // aendert nichts an `u.summe`. miss-alle-disziplinen.mjs showcase bleibt bit-identisch.
-      const jeSeiteAufsteigend=[0,1].map(seite=>
-        TEILNEHMER.filter(x=>x.side===seite).sort((x,y)=>x.eig-y.eig));
-      buehneQueue=[];
-      // BUEHNE MEHR INHALT (29.11.): drei Auftrittsrunden zu je `blockN` Durchgaengen. Runde 1 wie bisher (aufsteigend nach
-      // Eignung), Runde 2 und 3 je Seite aufsteigend nach dem Zwischenstand (die Fuehrenden treten zuletzt auf). Bei einem Block
-      // genau die alte Folge. Rangtreue-neutral: nur die Reihenfolge der Enthuellung bereits gerechneter runden[].
-      const NB=bnBlockN(art);
-      for(let blk=0;blk<bnBloecke(art);blk++){
-        const zwischen=(u)=>u.runden.slice(0,blk*NB).reduce((acc,r)=>acc+(r?r.punkte:0),0);
-        const folge=blk===0?jeSeiteAufsteigend
-          :jeSeiteAufsteigend.map(arr=>arr.slice().sort((x,y)=>zwischen(x)-zwischen(y)||x.eig-y.eig));
-        const maxLen=Math.max(folge[0].length,folge[1].length);
-        for(let i=0;i<maxLen;i++){
-          for(const seite of [0,1]){
-            const u=folge[seite][i];
-            if(!u)continue;
-            for(let r=0;r<NB;r++)buehneQueue.push(u);
-          }
-        }
-      }
-      buehneBlockGrenzenBauen(art);
-      return;
-    }
+    // TALENTSHOW (Showcase): Auftrittsreihenfolge je Runde in showcaseBuehneBauen().
+    if(art.showcase){ showcaseBuehneBauen(art); return; }
 
     // REIHENFOLGE. Rundenweise abwechselnd wie eine Setzliste — Durchgang 1 fuer alle,
     // dann Durchgang 2 — und innerhalb einer Runde wechseln sich die Seiten ab, damit

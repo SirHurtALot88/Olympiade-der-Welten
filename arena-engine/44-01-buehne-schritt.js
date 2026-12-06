@@ -506,23 +506,8 @@
             else feed(m.seite,m.txt,false);
           }
         }
-      } else if(BB().showcase&&u.vizAct){
-        // ACT-ZIERDE IM FEED (Konzept Abschnitt 4.2): `r.ereignis` bleibt UNVERAENDERT
-        // erfolgWort/failWort -- WERTUNG_AUFTRITT zaehlt Fehlschlaege ueber
-        // `r.ereignis===art.failWort` (:15667/:15669), ein act-eigenes Wort an dieser
-        // Stelle wuerde die Tabelle brechen. Der Act-Text ist nur Zierde AM Feed, kein
-        // zweiter Ereignisname. u.vizAct wird von stepShowcase() einmalig gesetzt (s. dort)
-        // -- vor dem ersten stepShowcase()-Durchlauf (erster Frame) faellt dieser Zweig auf
-        // den generischen Text im else-Zweig unten zurueck.
-        const ACT=SHOWCASE_ACTS.find(a=>a.id===u.vizAct);
-        const showMoment=buehneAuftrittBig(u,r,vorherSumme);
-        const zier=ACT?ACT.text[r.ereignis===BB().erfolgWort?"erfolg":"fail"]:null;
-        feed(u.side,u.n+" — "+(ACT?ACT.label+": "+zier:r.ereignis)
-          +" ("+r.punkte+" Punkte, "+(bnBloecke(BB())>1
-            ?bnBlockWort(BB())+" "+(bnBlockVon(BB(),u.aktuell)+1)+", Durchgang "+(bnLokal(BB(),u.aktuell)+1)+"/"+bnBlockN(BB())
-            :"Durchgang "+(u.aktuell+1)+"/"+BB().rundenN)+").",
-          !!showMoment,undefined,showMoment);
-      } else if(BB().schatzsuche){
+      } else if(BB().showcase&&u.vizAct)showcaseEnthuellungMelden(u,r,vorherSumme);
+      else if(BB().schatzsuche){
         // TICKER-FEINSCHLIFF (PR 4, Konzept Abschnitt 4/7.2): ispyTickerZeile() baut das
         // Textmuster aus dem Konzept, s. Kommentar dort. `r.ereignis` bleibt UNVERAENDERT
         // erfolgWort/failWort -- dieselbe Zierde-statt-zweites-Ereigniswort-Regel wie beim
