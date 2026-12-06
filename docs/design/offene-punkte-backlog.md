@@ -17,6 +17,7 @@ sobald es behoben ist.
 | Taktik-Seite bei 1920×1080, Football: Feldkasten reicht bis in die Einsatz-Regler (Beschriftung „EINSATZ · FOOTBALL“ liegt auf dem Feldrand) | Seiten, Taktik | offen | `docs/design/sichtpruefung-06-12.md` |
 | Climbing-Wand mit horizontaler Stoßkante | Arena, Climbing | offen | `docs/design/climbing-lange-route-30-11.md` |
 | PixelLab-Kulissen für die Climbing-Gebiete und den Takeshi-Burghof, sobald Guthaben da ist | Assets | wartet auf Guthaben | `docs/design/climbing-assets-18-11.md`, `docs/design/takeshi-langer-kurs-30-11.md` |
+| Spurt-Mischung Pp über dem Optimum (17,7/22,0; Hatz allein ~25, HYROX ~19) | Arena, Pp-Abnahme | erledigt 06.12. (gepoolt 8,3/6,4, rho je Spiel 0,889) | `docs/design/spurt-mischung-pp-06-12.md` |
 | Takeshi Pp ~22 (Optimum < 15 bräuchte ein neues Rezept; Pflichtschranke 25 hält) | Arena, Pp-Abnahme | offen | `docs/design/takeshi-langer-kurs-30-11.md` |
 | E1-/PP-Anker nach der ersten Saison aus echten Spielständen nachziehen (Climbing, Takeshi, Spielzeit, Dauer) | Wertungsskalen | wartet auf Saison 1 | `docs/design/pp-skala-18-11.md` Abschnitt 8, `docs/design/ergebnisskala-18-11.md` |
 | Verlängerung: gezeigt = gebucht (Fall Calista, 6,72 gezeigt, 7,19 gebucht): die Moral steckt jetzt in `expectedSalary` selbst | Verträge | erledigt 30.11. | `lib/contracts/contract-renewal-service.ts`, `tests/contract-renewal-service.test.ts` |

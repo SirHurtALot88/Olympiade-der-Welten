@@ -1,7 +1,7 @@
 {
   "_hinweis": "Sollwerte des Wertungs-Fingerabdrucks (node scripts/pruefe-wertung-fingerabdruck.mjs --node). Absichtlich neu schreiben mit --soll-schreiben und im PR die geaenderten Zeilen nennen.",
   "gesamt": {
-    "hash": "162b011b0a24",
+    "hash": "cc28f8560d41",
     "eintraege": 93
   },
   "schutzsummen": {
@@ -200,12 +200,12 @@
     "spieleBahnPod staffel": "30d941cb1816",
     "spieleBahnPod takeshis-castle": "65fdcf5d2e43",
     "spieleBattlefieldPod": "56bdad42b41a",
-    "spiele spurt/hatz 1": "286f6b2a788b",
-    "spiele spurt/hatz 7": "b7a137e4d385",
-    "spiele spurt/hatz 42": "6edd7ee8a2f0",
-    "spiele spurt/hyrox 1": "7e454d5b8508",
-    "spiele spurt/hyrox 7": "99b2c4dffaf8",
-    "spiele spurt/hyrox 42": "7509e377ec93",
+    "spiele spurt/hatz 1": "938c9371c5a3",
+    "spiele spurt/hatz 7": "d8e701a4161a",
+    "spiele spurt/hatz 42": "2e7d008393e8",
+    "spiele spurt/hyrox 1": "33efa1dfc523",
+    "spiele spurt/hyrox 7": "404844fc999c",
+    "spiele spurt/hyrox 42": "fdbefcde671d",
     "spieleBuehneDuell fechten 1": "c2332f4a498e",
     "spieleBuehneDuell fechten 7": "9ebe9be59e75",
     "spieleBuehneDuell fechten 42": "26841d03f780",
