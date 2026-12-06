@@ -1,0 +1,8 @@
+motor-1920-direkt.jpg  t=6.19  Stand 1 : 0  Uhr Fenster 1 von 10 · 16,8 s
+motor-1920-tor.jpg  t=54.40  Stand 5 : 5  Uhr Fenster 3 von 10 · 18,0 s
+motor-1920-parade.jpg  t=82.06  Stand 7 : 6  Uhr Fenster 4 von 10 · 15,6 s
+motor-1920-ansage.jpg  t=100.02  Stand 7 : 8  Uhr Fenster 5 von 10 · Ansage
+motor-1920-regeln.jpg  t=107.22  Stand 8 : 8  Uhr Fenster 5 von 10 · 14,0 s
+motor-1920-lauf.jpg  t=113.62  Stand 9 : 8  Uhr Fenster 5 von 10 · 7,6 s
+motor-1920-ende.jpg  t=252.65  Stand 12 : 12  Uhr Shootout · Ende
+Seitenfehler: []
