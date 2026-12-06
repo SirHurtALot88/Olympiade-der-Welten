@@ -8,9 +8,11 @@
  *   { seasonId, wechsel: [{ ab: matchdayId|null, besitz, wirkung: "keine"|"attribute", schmiede: 0..5, effekte: "aus"|"pilot1" }] }
  *
  * SCHALTER `OLY_AUSRUESTUNG` (nur Server, kein `NEXT_PUBLIC`; compose + `.env`):
- *   nicht gesetzt | "attribute"  PHASE 2 (seit 06.12., Standard): Ausruesten wirkt als flacher Eignungs-Aufschlag (`ausruestung-wirkung.ts`).
+ *   "attribute"                PHASE 2 (06.12.): Ausruesten wirkt als flacher Eignungs-Aufschlag (`ausruestung-wirkung.ts`).
  *                              Im laufenden Spiel gilt sie ab dem NAECHSTEN offenen Spieltag fuer alle Teams zugleich (neuer Wechsel).
- *   "besitz"                   Rueckweg auf Phase 1a: Lager, Truhen, Ruhm; Ausruesten und Wirkung aus (ab dem naechsten gewerteten Spieltag)
+ *   nicht gesetzt | "besitz"   Phase 1a (Standard, bis Schritt 2 die Seiten bringt): Lager, Truhen, Ruhm; Ausruesten und Wirkung aus.
+ *                              Grund (Projektleitung 06.12.): Die KI ruestet automatisch aus, Menschen haben ohne Seite keinen Weg dazu;
+ *                              die Wirkung geht deshalb erst MIT den Seiten (Schritt 2) an, dann wird die Vorgabe auf "attribute" gestellt.
  *   "aus"                      keine Ausruestung (ab dem naechsten gewerteten Spieltag; Besitz bleibt im Spielstand liegen)
  *   "schmiede" | "effekte"     Phase 3/4, noch nicht gebaut: wirken wie "attribute"
  *   "aus-sofort"               Notbremse: ab sofort aus, auch fuer den laufenden Spieltag (kein Wechsel, kein Stempel noetig)
@@ -24,7 +26,7 @@ import type { AusruestungRegelStempel, AusruestungRegelWechsel } from "@/lib/aus
 
 export type AusruestungSchalter = "aus" | "besitz" | "attribute" | "schmiede" | "effekte";
 
-export const AUSRUESTUNG_SCHALTER_VORGABE: AusruestungSchalter = "attribute";
+export const AUSRUESTUNG_SCHALTER_VORGABE: AusruestungSchalter = "besitz";
 
 export const AUSRUESTUNG_DECKEL_VORGABE = 8;
 export const AUSRUESTUNG_REGLER_VORGABE = 1;

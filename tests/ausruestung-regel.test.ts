@@ -34,10 +34,12 @@ function spielstand(gebucht: string[], ausruestungRegel?: unknown, gameMode = "b
 const AN = regelAusSchalter("attribute");
 const BESITZ = regelAusSchalter("besitz");
 const AUS = regelAusSchalter("aus");
+/** Was ohne gesetzten Schalter gestempelt wird (bis Schritt 2: Besitz ohne Wirkung). */
+const VORGABE = regelAusSchalter(ausruestungSchalter({}), {});
 
 describe("Ausruestungs-Regel: Schalter", () => {
-  it("Vorgabe ist attribute (Phase 2, 06.12.); besitz ist der Rueckweg auf Phase 1a; aus/0/false/off schalten ab", () => {
-    expect(ausruestungSchalter({})).toBe("attribute");
+  it("Vorgabe ist besitz, bis Schritt 2 die Seiten bringt (06.12.); attribute schaltet die Wirkung an; aus/0/false/off schalten ab", () => {
+    expect(ausruestungSchalter({})).toBe("besitz");
     expect(ausruestungSchalter({ OLY_AUSRUESTUNG: "besitz" })).toBe("besitz");
     for (const w of ["aus", "0", "false", "OFF", "nein", "aus-sofort"]) expect(ausruestungSchalter({ OLY_AUSRUESTUNG: w }), w).toBe("aus");
     for (const w of ["attribute", "schmiede", "effekte"]) {
@@ -63,20 +65,20 @@ describe("Ausruestungs-Regel: Schalter", () => {
 describe("Ausruestungs-Regel: Stempel beim Laden", () => {
   it("neue Saison: ganze Saison Besitz", () => {
     const g = stempleAusruestungRegel(spielstand([])) as unknown as { seasonState: { ausruestungRegel: unknown } };
-    expect(g.seasonState.ausruestungRegel).toEqual({ seasonId: "s1", wechsel: [{ ab: null, ...AN }] });
-    for (const id of IDS) expect(ausruestungRegelFuer(g as never, id, {})).toEqual(AN);
+    expect(g.seasonState.ausruestungRegel).toEqual({ seasonId: "s1", wechsel: [{ ab: null, ...VORGABE }] });
+    for (const id of IDS) expect(ausruestungRegelFuer(g as never, id, {})).toEqual(VORGABE);
   });
 
   it("laufende Saison ohne Stempel: gewertete Spieltage bleiben aus, ab dem naechsten Besitz", () => {
     const g = stempleAusruestungRegel(spielstand(["md-1", "md-2"]));
     expect((g as unknown as { seasonState: { ausruestungRegel: unknown } }).seasonState.ausruestungRegel).toEqual({
       seasonId: "s1",
-      wechsel: [{ ab: null, ...AUS }, { ab: "md-3", ...AN }],
+      wechsel: [{ ab: null, ...AUS }, { ab: "md-3", ...VORGABE }],
     });
     expect(ausruestungRegelFuer(g as never, "md-1", {})).toEqual(AUS);
     expect(ausruestungRegelFuer(g as never, "md-2", {})).toEqual(AUS);
-    expect(ausruestungRegelFuer(g as never, "md-3", {})).toEqual(AN);
-    expect(ausruestungRegelFuer(g as never, "md-4", {})).toEqual(AN);
+    expect(ausruestungRegelFuer(g as never, "md-3", {})).toEqual(VORGABE);
+    expect(ausruestungRegelFuer(g as never, "md-4", {})).toEqual(VORGABE);
   });
 
   it("der Schalter 'aus' wirkt ab dem naechsten gewerteten Spieltag; gebuchte Spieltage behalten ihre Stufe", () => {
@@ -102,7 +104,7 @@ describe("Ausruestungs-Regel: Stempel beim Laden", () => {
     const alt = { seasonId: "s0", wechsel: [{ ab: null, ...AUS }] };
     const g = stempleAusruestungRegel(spielstand([], alt)) as unknown as { seasonState: { ausruestungRegel: { seasonId: string } } };
     expect(g.seasonState.ausruestungRegel.seasonId).toBe("s1");
-    expect(ausruestungRegelFuerNeueSaison({ scenarioMeta: { gameMode: "battle" } }, "s2")).toEqual({ seasonId: "s2", wechsel: [{ ab: null, ...AN }] });
+    expect(ausruestungRegelFuerNeueSaison({ scenarioMeta: { gameMode: "battle" } }, "s2")).toEqual({ seasonId: "s2", wechsel: [{ ab: null, ...VORGABE }] });
   });
 
   it("Manager-Modus: kein Stempel, immer aus", () => {
