@@ -9,7 +9,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Nie abbrechen: jeder main-Commit braucht sein eigenes sha-Tag, sonst wartet der Server vergeblich.
+# Ein laufender Build wird nie abgebrochen (cancel-in-progress: false). Kommen mehrere Pushes, wartet nur der
+# neueste; GitHub ersetzt dazwischen wartende Läufe. Zwischen-Commits können so ohne eigenes sha-Tag bleiben,
+# der Server braucht aber nur das Tag des neuesten main-Commits (auto-deploy.sh wartet darauf).
 concurrency:
   group: oly-image-main
   cancel-in-progress: false
