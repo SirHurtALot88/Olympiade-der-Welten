@@ -2,7 +2,6 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-// @ts-expect-error reines JS-Modul ohne Typen
 import { oeffneNodeSeite } from "../scripts/lib/node-arena-seite.mjs";
 
 /**
