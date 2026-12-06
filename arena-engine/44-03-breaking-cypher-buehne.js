@@ -1103,4 +1103,120 @@
     }
   }
 
+  // PHASE 2 SCHRITT 2 (06.12.): der Gauntlet-Zweig der Enthuellung aus stepBuehne() (Ticker-Zeile, Aufgabe).
+  // Aufruf dort an derselben Stelle, Verhalten unveraendert (kein rr(), dieselbe Reihenfolge der Meldungen).
+  function gauntletEnthuellungMelden(u,r){
+    // GAUNTLET-KETTE, NACHVOLLZIEHBAR (Praesentations-Vorgabe, s. BUEHNE_ART.breaking.
+    // gauntlet-Kommentar): jede Zeile nennt Kaempfer, Gegner und den HP-Stand (aus
+    // `r.hpNach`, NICHT aus dem inzwischen ueberholten `u.hp` -- s. baueGauntlet()-
+    // Kommentar) und die laufende Kampf-Nummer. Ein K.o. bekommt zusaetzlich eine eigene,
+    // immer big markierte Zeile -- derselbe "Abschluss ist immer big"-Grundsatz wie beim
+    // fertigen Zweikampf in Gewichtheben/Duell oben.
+    //
+    // BANNER-DOSIS + KEIN TEXTBALKEN MEHR (Audit-Punkt 7, Abschnitt 3.4/Messanhang 6.1,
+    // Belegbild 14): `versuchBig` (=`r.punkte>=60`) machte hier praktisch JEDES "haelt
+    // stand" big -- gemessen 195 verschiedene Bannertexte, 92 % Sendezeit sichtbar. `big`
+    // ist jetzt nur noch, was das Publikum wirklich als Wendepunkt sieht: die Aufgabe
+    // (Elimination, eigene Zeile unten, IMMER sichtbar, s. Prioritaets-Bypass). Ein
+    // Stufenwechsel (neues Foltergeraet/neue Eskalationsstufe) bekam zwischenzeitlich
+    // ebenfalls ein eigenes Banner, bis das Breaking-Broadcast-Paket (07.10., Plan
+    // Abschnitt 2.2, B1) es wieder strich: in 13 von 13 Faellen kuendigte es nur 3-9s vor
+    // dem Banner fuer die Aufgabe DESSELBEN Kaempfers denselben Moment zweimal an. Kein
+    // Rekord-Konzept fuer Breaking im Motor vorhanden (keine hoechste-Serie-o.ae.-Groesse
+    // wird gefuehrt) -- anders als bei Kampf/Fechten faellt diese dritte Ausnahme hier
+    // deshalb ehrlich weg, statt eine neue Simulationszahl nur fuer eine Banner-Bedingung
+    // zu erfinden.
+    // Ausserdem entfaellt `gauntletBalken()` (die "██████░░░░"-Bloecke) aus dem
+    // Banner-/Ticker-Text -- ein Textbalken gehoert nicht in eine Broadcast-Grafik (Audit-
+    // Nebenbefund), die nackte HP-Zahl traegt dieselbe Information. Die kompakte
+    // Farbleiste in zeichneBreaking() (B2, "Ersetzt die ASCII-Bloecke ... durch zwei
+    // GESPIEGELTE Balken") zeigt den HP-Stand ohnehin schon grafisch.
+    const hpJetzt=Math.max(0,r.hpNach);
+    // TICKER-STUFE (Punkt 8): "haelt stand" ist Routine (gut die Haelfte aller Breaking-
+    // Zeilen, nur im Protokoll); "bricht ein" bleibt im Ticker, solange das Budget reicht,
+    // das Aufgeben (darunter, big mit Vorrang) immer. Ein Stufenwechsel (HP-Schwelle
+    // ueberschritten) bekam vor B1 (s. Kommentar unten) noch ein eigenes Banner -- die dafuer
+    // zustaendige Funktion ist seitdem entfernt (nichts leitet mehr big() daraus ab); eine
+    // Stufenwechsel-Zeile laeuft jetzt wie jede andere Routine-Zeile durchs Ticker/Protokoll.
+    // B1 (Fable 30.09., Paket 3): der Ticker nennt jetzt zusaetzlich das Geraet dieses Zuges
+    // ("hält stand (Zange)" / "bricht ein (Brandeisen)", bei B5-Provokation zusaetzlich
+    // "provoziert") -- reiner Textzusatz aus `r.stufe`/`r.provoziert`, `r.ereignis` selbst
+    // bleibt UNVERAENDERT dasselbe Feld, gegen das ausschliesslich `art.erfolgWort`/
+    // `art.failWort` verglichen werden (s. RANGTREUE-NEUTRAL-Kommentar bei
+    // BUEHNE_ART.breaking oben) -- und damit auch unveraendert dasselbe Feld, das die
+    // TICKER-STUFE direkt darueber fuer die Routine/Ereignis-Einstufung liest.
+    //
+    // C3 (Fable 01.10., Highlight-Titel): `kind="angeschlagen"` macht denselben Aufruf
+    // zusaetzlich zur Quelle fuer den Highlight-Callout/Protokoll-Titel dieses Chassis --
+    // reiner fuenfter Parameter neben dem Geraetetext oben, beide aendern nichts
+    // aneinander (Text kommt aus `geraetHinweis`, Titel-Klasse aus `kind`).
+    const geraetName=FOLTER_GERAETE[r.stufe]?FOLTER_GERAETE[r.stufe].name:null;
+    const geraetHinweis=geraetName?" ("+geraetName+(r.provoziert?", provoziert":"")+")":"";
+    // T1+B1 (Breaking-Broadcast-Paket, 07.10., docs/design/breaking-broadcast-paket-plan-
+    // 07-10.md Abschnitt 2/4): zwei Fixes an derselben Stelle.
+    // T1 -- REGRESSION BEHOBEN (dieselbe wie bei TDM, Merge 0fd081b3d, 01.10. 17:12):
+    // `kind="angeschlagen"` stand bisher bedingungslos, uebersteuerte dadurch in feed() die
+    // ausdruecklich gesetzte stufe="routine" fuer jede gewoehnliche "haelt stand"-Zeile --
+    // Ticker 170 statt der von Punkt 8 vorgesehenen <=30 Zeilen/min. kind nur noch, wenn die
+    // Zeile wirklich ein Banner ist (big).
+    // B1 -- STUFENWECHSEL OHNE EIGENES BANNER: `gauntletStufenwechsel()` kuendigte in 13 von
+    // 13 gemessenen Faellen (Plan Abschnitt 2.2) dieselbe Aufgabe desselben Kaempfers nur
+    // 3-9s vorher an -- derselbe Moment zweimal, nicht zwei Momente. Das Banner bleibt
+    // deshalb ausschliesslich der Aufgabe (Zeile direkt darunter) vorbehalten; die
+    // Stufenwechsel-Zeile bleibt unveraendert im Ticker/Protokoll stehen (big=false faellt
+    // dafuer unter routine/budget, genau wie ein gewoehnlicher "haelt stand"-Zug).
+    const angeschlagenBig=false;
+    feed(u.side,u.n+" — "+r.ereignis+geraetHinweis+" gegen "+r.gegnerN+" · HP "+hpJetzt+"/"+r.hpMax
+      +(r.tt?" (Gang "+r.gang+", "+TT.waffen[r.waffe].name+" "+r.anschlagNr+"/"+r.phasenN+")."
+        :" (Kampf "+r.bout+")."),angeschlagenBig,undefined,
+      angeschlagenBig?"angeschlagen":undefined,undefined,undefined,
+      r.ereignis===BB().erfolgWort?"routine":undefined);
+    if(r.hpNach<=0){
+      // B3: "GIBT AUF" ODER "GEBROCHEN" (s. gauntletAusscheidenWort()-Kommentar oben) --
+      // reine Beschriftung desselben Ausscheidens, kein zweiter Zustand. Highlight-Titel
+      // (C3) bleibt einheitlich "gebrochen" -- HIGHLIGHT_TITEL kennt keinen eigenen
+      // "aufgegeben"-Eintrag, der Ticker-Satz selbst traegt die Unterscheidung.
+      const wort=gauntletAusscheidenWort(u);
+      feed(u.side,u.n+" — "+wort+" — scheidet aus — "+(r.tt?"Gang "+r.gang+" geht an ":"Kampf "+r.bout+" geht an ")+r.gegnerN+".",
+        buehneBahnGrossDrosseln(true,true),undefined,"gebrochen");
+    }
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): aus stepBuehne() gezogen, Aufruf dort direkt nach dem Enthuellen des Zuges
+  // (vorher `if(BB().gauntlet&&ttBauteAktiv&&r.tt){...} else if(BB().gauntlet){...}`, hier dieselben zwei Zweige).
+  function gauntletEnthuellungMerken(u,r){
+    // KETTENLEISTE (B1): derselbe Kniff wie letzterHebenZug direkt darueber, nur global
+    // (die Kampf-Nummer haengt an der ganzen Kette, nicht an einem einzelnen Teilnehmer) --
+    // reine Buchfuehrung, kein rr(), keine neue Zahl (r.bout steht schon seit baueGauntlet()
+    // auf dem Rundeneintrag, hier nur reveal-gegatet gemerkt).
+    if(ttBauteAktiv&&r.tt){
+      // TAG-TEAM: Schnappschuss merken (Anzeige liest ihn), Gutschrift des Peinigers erst bei der Enthuellung.
+      ttGezeigt=r;
+      if(r.gut){ const pu=TEILNEHMER.find(x=>x.side===r.peinigerSide&&x.n===r.peinigerN); if(pu)pu.summe+=r.gut; }
+      letzterGauntletZug={u,r}; r.zeigeT=buehneT; ttNotiere(r,u);
+      { const pu=TEILNEHMER.find(x=>x.side===r.peinigerSide&&x.n===r.peinigerN); if(pu)pu.lunge=0.2; }
+      if(r.hpNach<=0){ letzterGauntletBruch={u,r,bruchT:buehneT}; teamFeierAusloesen(1-u.side,"gross",null,{funken:true}); sfx("breaking",gauntletAusscheidenWort(u)==="GEBROCHEN"?"gebrochen":"gibtauf"); }
+    } else {
+      // B6: NEUER BOUT ENTHUELLT (r.bout weicht vom zuletzt gezeigten ab, oder es ist der
+      // allererste Zug ueberhaupt) -- der Standzeit-Zaehler faengt neu an.
+      if(!letzterGauntletZug||letzterGauntletZug.r.bout!==r.bout)gauntletBoutStartT=buehneT;
+      letzterGauntletZug={u,r};
+      // B5 (Broadcast-Optik-Recherche 27.09., Klasse A): DER MOMENT „GEBROCHEN", nur bei
+      // diesem einen Anschlag gemerkt (s. `letzterGauntletBruch`-Kommentar oben), mit dem
+      // AKTUELLEN Buehnen-Zeitstempel -- zeichneBreaking() blendet daraus einen kurzen,
+      // real ablaufenden Stempel ein (keine Pause der Enthuellung, reine Ueberlagerung).
+      if(r.hpNach<=0){
+        letzterGauntletBruch={u,r,bruchT:buehneT};
+        // TEAM-FEIER (Konzept team-publikum-feiermomente 3.2, Klasse A*): `u` ist der, der
+        // bricht -- die GEGENSEITE feiert, im selben Frame, in dem der "GEBROCHEN"-Stempel
+        // erscheint. teamFeierAusloesen() kehrt bei `stumm` sofort zurueck und schreibt nur
+        // `teamFeiern` (Anzeige-Zustand), kein rr(), keine Wertung.
+        teamFeierAusloesen(1-u.side,"gross",null,{funken:true});
+        // B3 (Fable-Ideen 30.09., Politur A, Klasse A): eigener Ton je nach Ausscheide-Wort
+        // (s. gauntletAusscheidenWort()) -- derselbe Enthuellungs-Frame wie der Stempel.
+        sfx("breaking",gauntletAusscheidenWort(u)==="GEBROCHEN"?"gebrochen":"gibtauf");
+      }
+    }
+  }
+
 

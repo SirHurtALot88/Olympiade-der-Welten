@@ -25909,493 +25909,26 @@
         a.brett=i; b.brett=i; a.gegnerN=b.n; b.gegnerN=a.n;
         a.vorteil=lauf; b.vorteil=-lauf;
         a.verlauf=verlauf; b.verlauf=verlauf.map(v=>-v);
-        // SPEED-SCHACH STUFE 1 — DAS BLAETTCHEN FAELLT (s. BUEHNE_FLAGS/SCHACH_* oben). Ist
-        // GENAU EINER der beiden geflaggt, verliert er das Brett auf Zeit — `vorteil`/`verlauf`
-        // bleiben unangetastet (sie bleiben die Aktionsqualitaet und die Tauzieh-Anzeige), nur
-        // der Brettentscheid bekommt einen zweiten Weg. Beide oder keiner geflaggt: `vorteil`
-        // wie bisher, ein Remis bleibt ein Remis. `zeitGegenVorteil` markiert den
-        // Botez-Hansen-Fall (der Sieger auf Zeit lag auf dem Brett zurueck) — die Kennzahl,
-        // an der Stufe 1 laut Konzept steht oder faellt (Zielband 2-4 % der Bretter).
-        // BUEHNE MEHR INHALT (29.11.): drei Partien je Brett -- Partie-Ergebnisse, Matchstand und Brettentscheid aus den
-        // Partiepunkten (schachMatchAuswerten()). Der Einzelblock ("alt") laeuft unveraendert den Zweig darunter.
-        if(art.schach&&bnBloecke(art)>1){
-          schachMatchAuswerten(art,a,b);
-        } else if(art.schach&&BUEHNE_FLAGS.speedSchachUhr>=1&&!!a.geflaggt!==!!b.geflaggt){
-          a.zeitSieg=!a.geflaggt; b.zeitSieg=!b.geflaggt;
-          const siegerVorteil=a.zeitSieg?a.vorteil:b.vorteil;
-          a.zeitGegenVorteil=b.zeitGegenVorteil=siegerVorteil<0;
-          a.zeitKippt=b.zeitKippt=siegerVorteil<=0;
-        }
-        // F1 -- TREFFER SIND DER STAND (Opus-Konzeptreview Buehnen-Duell, 26.09., Abschnitt
-        // 3.3): der Kern-Befund des Reviews war, dass Fechten sich selbst widerspricht -- der
-        // ANGEZEIGTE Trefferstand ("Treffer 5:4") entschied nichts, das Gefecht gewann, wer
-        // `vorteil` (die interne Punktdifferenz) vorn hatte, und die zaehlte "kommt zu spaet"
-        // (`failWort`, kein Treffer) ueber `art.failAbzug` sogar mit. Nachgebildet traf das in
-        // 11,4 % aller Gefechte den Fechter mit WENIGER Treffern zum Sieger, in weiteren 17,4 %
-        // stand ein Treffergleichstand, den unsichtbare Punkte aufloesten. Im echten
-        // Degenfechten IST der Trefferstand das Ergebnis -- das gilt NUR fuer Fechten
-        // (`art.fechten`, dieselbe Weiche wie bei `L.treffer=0` oben): Speed-Schach und Tennis
-        // teilen sich diese Schleife unveraendert und bleiben bei `vorteil`.
-        //
-        // `vorteil`/`verlauf` selbst bleiben unangetastet -- sie bleiben die Aktionsqualitaet,
-        // der Messwert fuer rho ueber `MOTOREN[bd].wert()` (liest `u.summe`, nicht `vorteil`,
-        // s. dortiger Kommentar), und die Tauzieh-Anzeige auf der Bahn. Geaendert ist nur, WELCHE
-        // Groesse als Brettsieger zaehlt (`gefechtSieg`, gelesen von updateHudBuehne(),
-        // WERTUNG_DUELL(), stepBuehne() und spieleBuehneDuell()).
-        //
-        // TREFFER AUS DEN VOLLSTAENDIGEN `runden[]` GEZAEHLT, NICHT AUS `u.treffer`: an dieser
-        // Stelle (bauBuehne(), vor der Enthuellung) sind beide `runden[]`-Arrays bereits
-        // komplett fuer die ganze Bahn durchgerechnet (s. "ALLE DURCHGAENGE SOFORT
-        // DURCHRECHNEN"-Kommentar oben in `setz()`), `u.treffer` selbst steht dagegen noch auf 0
-        // -- es waechst erst live beim Enthuellen in stepBuehne() (TREFFERSTAND-Kommentar dort).
-        // Endstand ist in jedem Fall derselbe: `ta`/`tb` hier sind exakt die Zahl, auf die
-        // `u.treffer` am Ende der Enthuellung steht.
-        if(art.fechten){
-          const ta=a.runden.filter(r=>r.ereignis===art.erfolgWort).length;
-          const tb=b.runden.filter(r=>r.ereignis===art.erfolgWort).length;
-          // F-F2 -- DIE MENSUR, VARIANTE A (Paket 3, Fable-Ideen Buehne-Duell 30.09.,
-          // Abschnitt F-F2, Klasse B): Chris' Tauzieh-Auftrag vom 22.09., woertlich "der
-          // gewinnende spieler [soll] den anderen immer weiter zurueck draengen", war bisher
-          // reine Anzeige -- buehneTauziehVersatz() liest seit F-B2 (Broadcast-Optik-Dokument
-          // 27-09, s. dortiger Kommentar bei zeichneFechten()) ohnehin schon die laufende
-          // TREFFERDIFFERENZ, nicht mehr `vorteil`. Im echten Degenfechten ist das
-          // Zurueckdraengen aber eine REGEL, keine Zierde: wer mit beiden Fuessen die hintere
-          // Endlinie ueberschreitet, gibt dem Gegner einen Treffer. `mensur` bildet das nach:
-          // ein gedachter Zustand in [-1,+1] (0 = Bahnmitte), der sich JEDEN Gang um die
-          // PUNKT-DIFFERENZ dieses einen Gangs verschiebt (dieselbe Groesse, aus der `lauf`
-          // oben kumulativ `verlauf[]` bildet -- hier nur nicht kumuliert, sondern je Gang auf
-          // FECHTEN_MENSUR_SKALA normiert und bei Grenzueberschreitung auf 0 zurueckgesetzt,
-          // wie real nach jedem Treffer). VARIANTE A (Dokument: "ich wuerde mit A anfangen"):
-          // liest NUR die bereits fertige Rundenpunkt-Differenz -- kein neuer Attributkanal,
-          // Torment traegt dadurch nicht staerker als heute, messe-arena-einfluss.mjs sieht
-          // diese Aenderung nicht.
-          //
-          // NUR IN u.treffer/gefechtSieg, NIE IN u.summe: `a.runden[r].punkte`/
-          // `b.runden[r].punkte` werden hier nicht veraendert -- `lauf`/`verlauf` (zwei Zeilen
-          // oben) und `wert()` (liest u.summe) bleiben bit-identisch, miss-alle-
-          // disziplinen.mjs sieht diese Aenderung ebenfalls nicht. Der Mensur-Treffer ist ein
-          // ZUSAETZLICHER Treffer, additiv auf demselben Feld wie ein gewoehnlicher
-          // erfolgWort-Treffer (s. TREFFERSTAND-Kommentar bei BUEHNE_ART.fechten oben) --
-          // stepBuehne() zaehlt ihn beim Enthuellen in `r.mensurTreffer` getrennt UND
-          // zusaetzlich zu `r.ereignis===art.erfolgWort` hoch (s. dortiger Kommentar), damit
-          // ein Gang, der beides zugleich ist (ein gelandeter Treffer UND die Grenzueber-
-          // schreitung desselben Gangs), auch beide zaehlt -- exakt das hier vorberechnete
-          // `taM`/`tbM`.
-          let mensur=0, mensurTrefferA=0, mensurTrefferB=0;
-          for(let r=0;r<art.rundenN;r++){
-            const diffGang=(a.runden[r]?a.runden[r].punkte:0)-(b.runden[r]?b.runden[r].punkte:0);
-            mensur+=diffGang/FECHTEN_MENSUR_SKALA;
-            if(mensur>=1){ a.runden[r].mensurTreffer=true; mensurTrefferA++; mensur=0; }
-            else if(mensur<=-1){ b.runden[r].mensurTreffer=true; mensurTrefferB++; mensur=0; }
-          }
-          a.mensurTreffer=mensurTrefferA; b.mensurTreffer=mensurTrefferB;
-          const taM=ta+mensurTrefferA, tbM=tb+mensurTrefferB;
-          // ECHTE DEGEN-ZUSATZREGEL bei Treffergleichstand (FIE-Prioritaetsminute, Review
-          // Abschnitt 3.2 Punkt 5): eine Zusatzminute, Prioritaet per Los, bei ausbleibendem
-          // Treffer gewinnt die Seite mit Prioritaet. Die Zusatzminute selbst wird hier nicht
-          // extra simuliert (keine weiteren Gaenge, keine weiteren Treffer moeglich) -- das Los
-          // FAELLT VORAB, EINMAL JE GEFECHT, wie der reale Muenzwurf vor der Zusatzminute, und
-          // entscheidet nur, wenn der Trefferstand danach immer noch gleich steht. `rr()` ruehrt
-          // damit die deterministische Formkarten-/Ereignis-Reihenfolge dieses Gefechts nicht an
-          // -- alle Punkte/Treffer beider Fechter stehen zu diesem Zeitpunkt schon fest.
-          // GELESEN WIRD DER ENDSTAND NACH MENSUR (`taM`/`tbM`), NICHT `ta`/`tb`: die Mensur ist
-          // seit F-F2 Teil des echten Trefferstands, der Gleichstand/die Prioritaet muessen
-          // denselben Stand lesen wie `gefechtSieg` gleich darunter.
-          const gleichstand=taM===tbM;
-          // EIN MASS (0b, 28.11.): das Los wird WEITER gezogen (rr()-Reihenfolge und damit jede folgende Ziehung bleiben
-          // bit-identisch), entscheidet aber nichts mehr -- Treffergleichstand ist ein Remis dieser Bahn (½ : ½).
-          const prioA=gleichstand?rr()<0.5:null;
-          const prioZaehlt=!einMassNeu();
-          a.gefechtSieg=taM>tbM||(prioZaehlt&&prioA===true);
-          b.gefechtSieg=tbM>taM||(prioZaehlt&&prioA===false);
-          a.gefechtRemis=b.gefechtRemis=gleichstand&&!prioZaehlt;
-          // NUR BEI TATSAECHLICHEM TREFFERGLEICHSTAND gesetzt (sonst bliebe `prioA` `null` und
-          // beide Seiten straeflich auf `false` stehen) -- die Ticker-/Tabellen-Texte lesen
-          // dieses Feld, um "Sieg nach Prioritaet" nur zu zeigen, wenn es auch einen Losentscheid
-          // gab, nicht bei jedem gewoehnlichen Sieg nach mehr Treffern.
-          a.gefechtGleichstand=gleichstand; b.gefechtGleichstand=gleichstand;
-          a.prioritaet=prioZaehlt&&prioA===true; b.prioritaet=prioZaehlt&&prioA===false;
-        }
-        // T-F1a -- NULLSUMMEN-PUNKT DURCH VERGLEICH (Fable-Ideen Buehne-Duell 30.09.,
-        // Abschnitt T-F1, Paket 2 "Tennis-Punkt"). Derselbe Geist wie F1 fuer Fechten direkt
-        // darueber: ein zweites, DISKRETES Ergebnisfeld je Runde, das NICHTS an `vorteil`/
-        // `verlauf`/`u.summe`/rho/Pp aendert -- Brettsieger bleibt fuer Tennis unveraendert
-        // `vorteil` (s. "Stand"-Spalte, WERTUNG_DUELL()), rho/Pp bleiben darum bit-identisch
-        // (keine Messrunde noetig, anders als beim vollen T-F1 aus dem Fable-Papier, das
-        // diesen Vergleich zum BRETTENTSCHEIDER machen wuerde -- das ist ausdruecklich NICHT
-        // Teil dieses Pakets, s. PR-Beschreibung). Reiner VERGLEICH der laengst berechneten
-        // `runden[r].punkte`, kein zweiter rr()-Aufruf.
-        //
-        // AUFSCHLAG NUR IM VERGLEICH, NICHT IM WURF (Fable-Dokument, wortgleich): der
-        // TENNIS_AUFSCHLAG_H-Zuschlag wirkt ausschliesslich auf die lokalen `pa`/`pb` dieser
-        // Schleife, NIE auf `ra.punkte`/`rb.punkte` selbst -- genau die Trennung, die das
-        // Fable-Papier fordert ("Aufschlag als Handicap im Vergleich, nicht im Wurf").
-        //
-        // GLEICHSTAND (`pa===pb`, selten): `marge` (s. setz()-Kommentar, "erfolg-wurf") der
-        // JEWEILS EIGENEN Runde entscheidet, ohne zweiten Wurf -- groesserer Abstand zur
-        // eigenen Erfolgschance gewinnt.
-        if(art.tennis){
-          for(let r=0;r<art.rundenN;r++){
-            const ra=a.runden[r], rb=b.runden[r];
-            if(!ra||!rb)continue;
-            const server=tennisAufschlagSeite(i,r);
-            const pa=ra.punkte+(server===0?TENNIS_AUFSCHLAG_H:0);
-            const pb=rb.punkte+(server===1?TENNIS_AUFSCHLAG_H:0);
-            let gewinner;
-            if(pa>pb)gewinner=0;
-            else if(pb>pa)gewinner=1;
-            else gewinner=(ra.marge??0)>=(rb.marge??0)?0:1;
-            ra.punktGewinner=gewinner; rb.punktGewinner=gewinner;
-            ra.aufschlag=server; rb.aufschlag=server;
-          }
-        }
+        // SPEED-SCHACH: Brettentscheid im Match ueber drei Partien bzw. auf Zeit, schachBrettAuswerten() (44-05).
+        if(art.schach)schachBrettAuswerten(art,a,b);
+        // FECHTEN: Trefferstand, Mensur und Prioritaet des Gefechts, fechtenGefechtAuswerten() (44-06; zieht bei
+        // Treffergleichstand wie vorher genau ein rr()).
+        if(art.fechten)fechtenGefechtAuswerten(art,a,b);
+        // TENNIS: diskreter Punktgewinner und Aufschlag je Ballwechsel, tennisPunkteVergleichen() (44-07).
+        if(art.tennis)tennisPunkteVergleichen(art,a,b,i);
       }
-      // T-F2 -- DAVIS CUP: FORMAT-STRUKTUR, EIN DOPPEL ALS GETEILTES RUBBER (Fable-Ideen
-      // Buehne-Duell 30.09., Abschnitt T-F2 "Davis Cup: vier Einzel und ein Doppel", Paket
-      // 5). TEILSCHRITT, bewusst (PR-Beschreibung): nur die Begegnungsstruktur (mehrere
-      // Rubber inkl. einem Doppel) und AUTOMATISCHE Nominierung -- die Skalierungsregel aus
-      // dem Fable-Dokument ("bei n >= 3 bilden die letzten zwei Aufstellungsplaetze das
-      // Doppel, bei n = 2 gibt es nur das Doppel"), nicht die vom Dokument zusaetzlich
-      // genannte Slot-Zuordnung (Serve/Net Pressure) -- deren Nominierung waere Chris'
-      // echte Kapitaensentscheidung und ist eine dokumentierte Luecke fuer einen Folge-PR
-      // (s. PR-Beschreibung), keine stillschweigende Abweichung.
-      //
-      // WARUM NUR `.vorteil`/`.verlauf`/`.rubberIdx`, NIEMALS `.runden`/`.summe`: jeder
-      // Spieler hat sich in setz() LAENGST unveraendert seine eigenen `rundenN` Durchgaenge
-      // gewuerfelt -- derselbe Pfad wie jeder Einzelspieler, kein zweiter `rr()`-Aufruf hier.
-      // `u.summe` (der Messwert fuer rho, `MOTOREN["tennis"].wert()`) bleibt darum fuer BEIDE
-      // Doppelspieler bit-identisch zu vorher -- das Fable-Dokument selbst empfiehlt genau
-      // das ("die unfusionierten [Punkte], weil ein Doppelspieler nicht fuer seinen Partner
-      // bewertet werden soll"), anders als die Duett-Fusion (Eiskunstlauf, direkt unten),
-      // die bewusst in `runden[].punkte` hineinschreibt und damit `u.summe` mitveraendert.
-      //
-      // WARUM SUMMIEREN GENUEGT (keine 0,8/0,2-Fusion noetig): jedes der letzten zwei
-      // Bretter ist zu diesem Zeitpunkt schon ein vollstaendiges 1:1-Rubber (Spieler i gegen
-      // Spieler i). `vorteil` ist je Brett die Punktdifferenz dieses Bretts; die Summe der
-      // beiden Brettdifferenzen ist linear identisch mit "(Punkte Partner 1 + Punkte
-      // Partner 2) minus (Punkte Gegner 1 + Punkte Gegner 2)" -- exakt der kombinierte
-      // Team-gegen-Team-Stand, den ein echtes Doppel bräuchte, ohne einen zweiten Durchgang
-      // zu erfinden.
-      //
-      // `.brett` (die physische Platz-/Bahn-Nummer auf der Buehne) bleibt UNVERAeNDERT fuer
-      // beide Doppelspieler -- nur `.rubberIdx` (neues Feld, s. duellBretterGewonnen())
-      // traegt die geteilte Kennung. Die Live-Enthuellung zeigt das Doppel deshalb vorerst
-      // weiterhin als zwei eigene Plaetze mit je eigenem Punkt-fuer-Punkt-Ticker (T-F1a) --
-      // eine eigene 2-gegen-2-Hofpraesentation (ein gemeinsamer Platz, Serve-Rotation im
-      // Paar) ist eine Ausbaustufe, kein Teil dieses Paketes (s. PR-Beschreibung).
-      //
-      // UNGERADE RUBBER-ZAHL (21.11., Chris: "Tennis 2:2 bei 5 Einzeln"): das Doppel fasst zwei
-      // Bretter zu EINEM Rubber zusammen und senkt die Rubber-Zahl damit um eins. Bei GERADER
-      // Spielerzahl (2/4/6) wird sie dadurch ungerade (1/3/5) -- genau der Sinn des Davis-Cup-
-      // Formats. Bei UNGERADER Spielerzahl (3/5) machte das Doppel sie aber gerade (2/4): im
-      // Live-Save endeten so 4 von 16 Tennis-Duellen an Spieltag 6 (5er-Aufstellung) 2:2, obwohl
-      // Tennis kein Remis kennt. Deshalb gibt es das Doppel nur noch bei gerader Brettzahl; bei
-      // ungerader spielt jeder Slot sein Einzel, die Rubber-Zahl bleibt ungerade.
-      if(art.tennis&&duellBretter>=2&&duellBretter%2===0){
-        const dbA=duellBretter-2, dbB=duellBretter-1;
-        const a0=TEILNEHMER.find(x=>x.side===0&&x.n===mineGeordnet[dbA].n);
-        const a1=TEILNEHMER.find(x=>x.side===0&&x.n===mineGeordnet[dbB].n);
-        const b0=TEILNEHMER.find(x=>x.side===1&&x.n===gegnerGeordnet[dbA].n);
-        const b1=TEILNEHMER.find(x=>x.side===1&&x.n===gegnerGeordnet[dbB].n);
-        if(a0&&a1&&b0&&b1){
-          const rubberIdx=dbA;
-          const verlaufPaar=a0.verlauf.map((v,ri)=>v+(a1.verlauf[ri]??0));
-          const vorteilPaar=a0.vorteil+a1.vorteil;
-          for(const u of [a0,a1]){
-            u.rubberIdx=rubberIdx; u.vorteil=vorteilPaar; u.verlauf=verlaufPaar;
-            u.doppel=true; u.doppelPartnerN=(u===a0?a1.n:a0.n);
-          }
-          for(const u of [b0,b1]){
-            u.rubberIdx=rubberIdx; u.vorteil=-vorteilPaar; u.verlauf=verlaufPaar.map(v=>-v);
-            u.doppel=true; u.doppelPartnerN=(u===b0?b1.n:b0.n);
-          }
-        }
-      }
+      // T-F2 -- DAVIS CUP (nur Tennis): das Doppel als geteiltes Rubber, tennisDoppelBilden() (44-07).
+      if(art.tennis)tennisDoppelBilden(duellBretter,mineGeordnet,gegnerGeordnet);
     }
 
-    // F-F1 -- DIE FECHTSTAFFEL (Paket 3, Fable-Ideen Buehne-Duell 30.09.,
-    // docs/design/fable-ideen-buehne-duell-30-09.md Abschnitt F-F1, Klasse B): das olympische
-    // Mannschaftsfechten ist real keine Reihe paralleler Einzelgefechte, sondern eine
-    // STAFFEL -- die Gefechte laufen nacheinander auf einer Bahn. Ersetzt fuer Fechten NUR die
-    // ENTHUELLUNGSREIHENFOLGE: Gefecht 1 komplett (alle `art.rundenN` Gaenge beider Fechter),
-    // dann Gefecht 2, ... statt des generischen "Durchgang 1 aller Bahnen, dann Durchgang
-    // 2"-Rhythmus (REIHENFOLGE-Block unten) -- dasselbe Startreihenfolge-Muster, das
-    // Eiskunstlauf (E-F1)/Showcase (S-F1) oben schon nutzen (eigener fruehzeitiger `return`,
-    // bevor der generische Block greift). `mineGeordnet[i]`/`gegnerGeordnet[i]` (s. Kommentar
-    // bei ihrer Definition oben) stehen in Chris'
-    // Aufstellungsreihenfolge (Slot 1 zuerst) -- Slot 1 eroeffnet die
-    // Staffel, der letzte gesetzte Slot ist der Anker, der real einen Rueckstand noch drehen
-    // kann, genau das Drama, das Chris am 22.09. fuer Breaking bestellt hat ("so kann zb ein
-    // starker spieler auf slot 6 noch mal richtig aufholen"), hier aber das REALE Format der
-    // Sportart, keine Uebertragung.
-    //
-    // RANGTREUE-NEUTRAL AUS DEMSELBEN GRUND WIE E-F1/S-F1 (Paket 1, s. deren Kommentare oben):
-    // `setz()` hat beide `runden[]`-Arrays schon VOLLSTAENDIG vorberechnet, bevor diese Stelle
-    // ueberhaupt laeuft -- die Reihenfolge, in der `buehneQueue` sie freigibt, aendert nichts an
-    // WAS gewuerfelt wurde oder WIEVIEL rr() verbraucht wurde, nur WANN es sichtbar wird.
-    // `u.summe`/`u.vorteil`/`u.verlauf`/`MOTOREN[...].wert()` bleiben bit-identisch --
-    // miss-alle-disziplinen.mjs/messe-arena-einfluss.mjs sehen diese Aenderung nicht. GESAMT-
-    // DAUER UNVERAENDERT: `buehneQueue` traegt exakt so viele Eintraege wie vorher
-    // (`duellBretter*art.rundenN*2`), nur anders sortiert, bei unveraendertem `art.rundenDauer`
-    // -- keine Klasse-T-Aenderung, keine Wanduhr-Taktungskonstante wird beruehrt.
-    //
-    // NUR DIE GLOBALE REIHENFOLGE AENDERT SICH, NICHT DIE BAHN-LOKALE: innerhalb eines
-    // Gefechts bleibt die Abfolge a-Gang-r, b-Gang-r, a-Gang-r+1, b-Gang-r+1, ... exakt wie im
-    // generischen Block unten -- die Doppelfeuer-Gates weiter unten (vorteilKipptBig,
-    // "PERIODE BEENDET", "BRETT ENTSCHIEDEN"), die `gegner.aktuell` gegen `u.aktuell`
-    // vergleichen, vergleichen beide Seiten DESSELBEN Gefechts und bleiben deshalb unveraendert
-    // korrekt -- veraendert ist nur, WANN das naechste Gefecht ueberhaupt an die Reihe kommt.
-    //
-    // `mineGeordnet[i]`/`gegnerGeordnet[i]` (nicht `mine[i]`/`gegner[i]`) -- dieselbe
-    // Slot-Paarung wie im `art.duell`-Block oben, sonst zeigt die Warteschlange ein anderes
-    // Gefecht i, als dort tatsaechlich auf Brett i stand (Chris, 08.11., s. Kommentar bei
-    // der Definition von `mineGeordnet` oben).
-    if(art.fechten){
-      buehneQueue=[];
-      const duellBretter=Math.min(mine.length,gegner.length);
-      for(let i=0;i<duellBretter;i++){
-        const a=TEILNEHMER.find(x=>x.side===0&&x.n===mineGeordnet[i].n);
-        const b=TEILNEHMER.find(x=>x.side===1&&x.n===gegnerGeordnet[i].n);
-        for(let r=0;r<art.rundenN;r++){
-          if(a)buehneQueue.push(a);
-          if(b)buehneQueue.push(b);
-        }
-      }
-      // DAUER NACH KADERGROESSE (30.11.): mehrere Bloecke laufen BLOCKWEISE (Runde 1 auf allen Bahnen, dann Runde 2), nicht Bahn fuer Bahn.
-      if(bnBloecke(art)>1)buehneQueue=duellQueueBlockweise(buehneQueue,art);
-      duellQueueNacheinander=true;
-      buehneBlockGrenzenBauen(art);
-      return;
-    }
+    // FECHTSTAFFEL (F-F1): Gefecht fuer Gefecht statt Durchgang fuer Durchgang, fechtenStaffelBauen() (44-06).
+    if(art.fechten){ fechtenStaffelBauen(art,mine,gegner,mineGeordnet,gegnerGeordnet); return; }
 
-    // DUETT (Eiskunstlauf, #856/#857) — FUSION AUF RUNDENEBENE, NICHT AUF SUMME. Die
-    // urspruengliche Recherche wollte auf `summe` fusionieren; die Opus-Synthese (Abschnitt
-    // 3.4) hat das korrigiert: `summe` existiert an dieser Stelle noch gar nicht (bleibt 0
-    // bis stepBuehne() sie Enthuellung fuer Enthuellung aufbaut, `u.summe+=r.punkte`) — eine
-    // Fusion dort haette den Live-Punktestand waehrend des Auftritts unfusioniert gelassen
-    // und am Ende springen lassen, UND die Wertungstabelle (WERTUNG_AUFTRITT: "Pkt" aus
-    // summe, aber "Ø"/"Best"/"Letzt" aus runden[]) inkonsistent gemacht (Oe x Durchgaenge
-    // != Pkt, "Best" groesser als jeder Einzelbeitrag). Hier, VOR der Warteschlange, sind
-    // beide Partner-`runden[]` schon vollstaendig berechnet — genau der Punkt, an dem sich
-    // `punkte` je Durchgangsindex paarweise ueberschreiben laesst, bevor irgendetwas live
-    // nachgezogen wird. Weil die Fusion LINEAR ist (0,8a+0,2b + 0,8b+0,2a = a+b), bleibt die
-    // Teamsumme exakt erhalten — Score-Anzeige (":11612-11613") und `maxSumme`-Normierung
-    // sehen keinen Unterschied, und das Endergebnis ist zahlengleich zum in der Recherche auf
-    // Summenebene gemessenen Prototyp (rho/Spiel 0,903, n=24), bis auf Rundung je Durchgang.
-    //
-    // JE SEITE GETRENNT, NICHT GLOBAL (Opus-Synthese Abschnitt 3.2): `mine` faellt auf
-    // `ersatz` zurueck, `gegner` auf `OPP` — die Seiten koennen unterschiedliche Laenge und
-    // damit unterschiedliche Paritaet haben (Heim 5, Gast 6 ist moeglich). Derselbe
-    // Unterzahl-Fix-Praezedenzfall wie die Duell-Variante direkt oben — deshalb zweimal,
-    // einmal je Seite, nie ueber eine gemeinsame Zahl.
-    //
-    // PAARUNG NACH EIGNUNG, NICHT NACH AUFSTELLUNGS-REIHENFOLGE: `ersatz` kommt zwar schon
-    // absteigend nach `p.d[buehneDisc]` sortiert aus dieser Funktion, `gesetzt` (Abschnitt 3
-    // der Recherche) aber nicht garantiert — hier wird deshalb ausdruecklich nach dem echten
-    // `eig` der TEILNEHMER sortiert (derselbe Wert, den auch die Rangtreue-Sonde misst),
-    // unabhaengig vom Aufstellungsweg.
-    //
-    // FRAGE A (offene Chris-Entscheidung, Opus-Synthese Abschnitt 5, "mach weiter" statt
-    // Antwort): was passiert bei ungerader Feldgroesse? In 2 von 5 Saisons ist Eiskunstlauf
-    // ungerade (buildSeasonPlayerCountByDiscipline zieht {2,3,4,5,6} gleichverteilt) — kein
-    // Randfall, ein zweiter Hauptpfad. Entscheidung: der uebrige Laeufer bleibt unveraendert
-    // solo (kein Trio, keine neue Mechanik) — die einfachste, am wenigsten ueberraschende
-    // Loesung, deckungsgleich mit jeder anderen Ungerade-Rest-Regel dieses Projekts.
-    //
-    // E-F2 (Fable-Ideen Buehne-Auftritt 30.09. Abschnitt "E-F2", Chris' Sammel-Antwort "ja
-    // ueberall D, bau weiter"): verfeinert nur WER solo bleibt, nicht OB. Bis hierhin paarte
-    // `fusioniereSeite` von oben (Rang 1+2, 3+4, …), wodurch der uebrige Rest am Ende der
-    // absteigend sortierten Liste immer der SCHWAECHSTE Laeufer war — kein bewusster Teil der
-    // Entscheidung oben, nur ein Nebeneffekt der Sortierrichtung. Ab jetzt wird von UNTEN
-    // gepaart, so dass der STAERKSTE (`g[0]`, der Star) solo laeuft: ehrlicher zur Sportart
-    // (Einzel/Paare sind getrennte Wettbewerbe, ein Team schickt seinen Besten solo) und die
-    // 80/20-Fusion glaettet ohnehin Ausreisser, was dem Star am wenigsten nuetzt. Nur die
-    // PaarungsRICHTUNG aendert sich; bei gerader Feldgroesse (`rest===0`) entstehen exakt
-    // dieselben Paare wie zuvor (bit-identisch), weil es dort keinen Rest gibt.
-    //
-    // FRAGE B (dieselbe Quelle): greift Duett auch bei Feldgroesse 2 (die ganze Seite ist
-    // ein einziges Paar)? Entscheidung: ja — konsistent mit "gerade Zahl -> automatisch
-    // Duett", eine Ausnahme nur fuer die kleinste gerade Zahl waere eine unbegruendete
-    // Inkonsistenz. Beides braucht hier keinen Sonderfall: die Schleife unten paart einfach
-    // je zwei benachbarte Eintraege und laesst einen etwaigen letzten Rest unangetastet.
-    if(art.duett){
-      const fusioniereSeite=(seite)=>{
-        const g=TEILNEHMER.filter(x=>x.side===seite).sort((x,y)=>y.eig-x.eig);
-        // E-F2: Rest-Index `rest` statt festem Start bei 0 -- bei ungerader Feldgroesse
-        // (rest===1) bleibt `g[0]`, der Staerkste, unberuehrt und damit solo; die Paarung
-        // beginnt erst ab Index 1 (g[1]+g[2], g[3]+g[4], …). Bei gerader Feldgroesse
-        // (rest===0) unveraendert ab Index 0, bit-identisch zum alten Verhalten.
-        const rest=g.length%2;
-        for(let i=rest;i+1<g.length;i+=2){
-          const a=g[i], b=g[i+1];
-          a.duettN=b.n; b.duettN=a.n;
-          for(let r=0;r<art.rundenN;r++){
-            const ra=a.runden[r], rb=b.runden[r];
-            if(!ra||!rb)continue;
-            const pa=ra.punkte, pb=rb.punkte;
-            ra.punkte=Math.round(0.8*pa+0.2*pb);
-            rb.punkte=Math.round(0.8*pb+0.2*pa);
-          }
-        }
-      };
-      fusioniereSeite(0); fusioniereSeite(1);
-      // STARTREIHENFOLGE STATT RUNDEN-SETZLISTE (13.09., Chris: "aktuell bewegen sie sich
-      // zwar viel, aber ich weiss nicht ob alle gleichzeitig sinnvoll ist"). Der generische
-      // Zweig unten enthuellt Durchgang 1 fuer ALLE, dann Durchgang 2 fuer alle — zwoelf
-      // Laeufer wechseln sich also im Sekundentakt ab, und auf dem Eis ist deshalb immer
-      // das ganze Feld gleichzeitig unterwegs. Im echten Eiskunstlauf gibt es das genau
-      // einmal, im sechsminuetigen Aufwaermen der Startgruppe; danach verlaesst die Gruppe
-      // das Eis und JEDES PAAR LAEUFT SEIN PROGRAMM ALLEIN (ISU-Wettkampfformat, s.
-      // docs/design/eiskunstlauf-startreihenfolge-spotlight-recherche-13-09.md Abschnitt 2).
-      // Dieselbe strukturelle Korrektur, die Breaking mit stepCypher() schon bekommen hat
-      // ("in einem echten Cypher tanzt IMMER GENAU EINER in der Mitte") — dort reichte die
-      // vorhandene Warteschlange, weil sie ohnehin einen Teilnehmer je Enthuellung markiert;
-      // hier muss zusaetzlich die REIHENFOLGE zusammenhaengend werden, damit ein Paar seine
-      // zwoelf Elemente am Stueck zeigt statt verteilt ueber das ganze Spiel.
-      //
-      // RANGTREUE-NEUTRAL, UND ZWAR BEWEISBAR: die Warteschlange bestimmt AUSSCHLIESSLICH,
-      // in welcher Reihenfolge bereits vollstaendig vorberechnete `runden[]`-Eintraege
-      // aufgedeckt werden. stepBuehne() addiert je Enthuellung `u.summe+=r.punkte` — eine
-      // Summe ueber dieselbe Menge, also reihenfolgeunabhaengig — und zieht dabei NIE rr().
-      // Laenge und damit Spieldauer bleiben identisch (12 Teilnehmer x rundenN Eintraege).
-      // Deshalb liefert miss-alle-disziplinen.mjs bit-identische Zahlen, s. PR-Beschreibung.
-      //
-      // SCHWAECHSTE GRUPPE ZUERST, SEITEN ABWECHSELND. Im echten Wettkampf laufen die
-      // schwaecher gesetzten Paare in den fruehen Startgruppen, die staerksten zuletzt —
-      // der Wettkampf baut sich auf, statt nach dem ersten Auftritt entschieden zu sein.
-      // `fusioniereSeite` hat je Seite bereits absteigend nach `eig` sortiert; hier wird
-      // die Gruppenliste je Seite deshalb nur umgedreht und dann seitenweise verzahnt,
-      // damit kein Team geschlossen zuerst dran ist (dieselbe Absicht wie im generischen
-      // Zweig unten).
-      //
-      // E-F2 (Fable-Ideen Buehne-Auftritt 30.09. Abschnitt "E-F2", Chris' Sammel-Antwort
-      // "ja ueberall D, bau weiter"): bei ungerader Feldgroesse bleibt jetzt der STAERKSTE
-      // (`g[0]`, der Star) solo statt des Schwaechsten -- s. `fusioniereSeite` oben, die
-      // denselben Rest-Index `rest` verwendet. Die Gruppenliste muss denselben Rest kennen,
-      // sonst zeigt die Startreihenfolge ein anderes Solo-Paar als tatsaechlich fusioniert
-      // wurde. Der Star-Solo-Block wird VOR der Schleife eingefuegt und bleibt nach dem
-      // `reverse()` dadurch der LETZTE Starter seiner Seite -- Star schliesst ab, wie die
-      // Doku verlangt ("ihn als letzten Starter seiner Seite setzen").
-      const baueGruppenJeSeite=()=>[0,1].map(seite=>{
-        const g=TEILNEHMER.filter(x=>x.side===seite).sort((x,y)=>y.eig-x.eig);
-        const grp=[];
-        const rest=g.length%2;
-        if(rest)grp.push([g[0]]);
-        for(let i=rest;i<g.length;i+=2)grp.push(g[i+1]?[g[i],g[i+1]]:[g[i]]);
-        return grp.reverse();
-      });
-      // E-F1 (Paket 1, 30.09., Klasse A, s. Kommentar bei EISKUNSTLAUF_KURZPROGRAMM_N oben):
-      // KURZPROGRAMM UND KUER STATT EINEM EINZIGEN PROGRAMM. `kurzN<1` ist ein reines
-      // Sicherheitsnetz (heute unerreichbar, art.rundenN steht fest auf 12) -- faellt
-      // `rundenN` je auf 1 oder 0, bleibt es beim alten Einzelblock, ohne dass unten ein
-      // Sonderfall fuer "kein Kurzprogramm moeglich" noetig waere.
-      // DAUER NACH KADERGROESSE (30.11.): mehrere Programme. Jeder Block ist ein volles Programm (Kurzprogramm, dann Kuer) mit `NBk`
-      // Elementen; bei einem Block (Regel "alt") ist NBk=rundenN und alles bit-gleich zu vorher.
-      const NBk=bnBlockN(art), BLK=bnBloecke(art);
-      const kurzN=Math.min(EISKUNSTLAUF_KURZPROGRAMM_N,NBk-1);
-      if(kurzN<1){
-        const gruppenJeSeite=baueGruppenJeSeite();
-        buehneQueue=[];
-        const maxGrp=Math.max(gruppenJeSeite[0].length,gruppenJeSeite[1].length);
-        for(let blk=0;blk<BLK;blk++)for(let gi=0;gi<maxGrp;gi++){
-          for(const seite of [0,1]){
-            const grp=gruppenJeSeite[seite][gi];
-            if(!grp)continue;
-            for(let r=0;r<NBk;r++)for(const u of grp)buehneQueue.push(u);
-          }
-        }
-        buehneBlockGrenzenBauen(art);
-        return;
-      }
-      // BLOCK 1, KURZPROGRAMM: Startreihenfolge wie bisher (schwaechste Eignung zuerst,
-      // Seiten verzahnt) -- das ISU-Kurzprogramm selbst wird ausgelost/nach Eignung
-      // gesetzt, nur die KUER-Reihenfolge wird im echten Sport verdient. Nur die ersten
-      // `kurzN` der `NBk` Elemente je Paar. ZWISCHENRANG und KUER: je Seite aufsteigend nach der Teilsumme des
-      // Kurzprogramms (die Besten laufen zuletzt, E-F1); nur die restlichen `NBk-kurzN` Elemente. Alles bereits
-      // vorberechnete `runden[]`, hier nur GELESEN -- kein rr().
-      const gruppenKurz=baueGruppenJeSeite();
-      buehneQueue=[];
-      for(let blk=0;blk<BLK;blk++){
-        const o=blk*NBk;
-        const maxGrpKurz=Math.max(gruppenKurz[0].length,gruppenKurz[1].length);
-        for(let gi=0;gi<maxGrpKurz;gi++){
-          for(const seite of [0,1]){
-            const grp=gruppenKurz[seite][gi];
-            if(!grp)continue;
-            for(let r=0;r<kurzN;r++)for(const u of grp)buehneQueue.push(u);
-          }
-        }
-        const zwischenSumme=(grp)=>grp.reduce((s,u)=>
-          s+u.runden.slice(o,o+kurzN).reduce((s2,r)=>s2+(r?r.punkte:0),0),0);
-        const gruppenKuer=[0,1].map(seite=>
-          gruppenKurz[seite].slice().sort((a,b)=>zwischenSumme(a)-zwischenSumme(b)));
-        const maxGrpKuer=Math.max(gruppenKuer[0].length,gruppenKuer[1].length);
-        for(let gi=0;gi<maxGrpKuer;gi++){
-          for(const seite of [0,1]){
-            const grp=gruppenKuer[seite][gi];
-            if(!grp)continue;
-            for(let r=kurzN;r<NBk;r++)for(const u of grp)buehneQueue.push(u);
-          }
-        }
-      }
-      buehneBlockGrenzenBauen(art);
-      return;
-    }
+    // DUETT (Eiskunstlauf): Fusion auf Rundenebene und Startreihenfolge (Kurzprogramm/Kuer) in kuerBuehneBauen().
+    if(art.duett){ kuerBuehneBauen(art); return; }
 
-    // TALENTSHOW-AUFTRITTSREIHENFOLGE (PR S0, Talentshow-Konzept 17.09., Abschnitt 3.3/5):
-    // wortgleich zum DUETT-Praezedenzfall direkt oberhalb, nur OHNE Fusion/Paarbildung --
-    // in einer Talentshow tritt jeder Teilnehmer fuer sich auf, nicht als Paar. Schwaechste
-    // Eignung zuerst, staerkste (der "Star") zuletzt, Seiten verzahnt, damit kein Team
-    // geschlossen zuerst dran ist.
-    //
-    // RANGTREUE-NEUTRAL AUS DEMSELBEN GRUND WIE BEIM DUETT: die Warteschlange bestimmt
-    // AUSSCHLIESSLICH, in welcher Reihenfolge bereits vollstaendig vorberechnete `runden[]`-
-    // Eintraege aufgedeckt werden. stepBuehne() addiert je Enthuellung `u.summe+=r.punkte`
-    // -- eine Summe ueber dieselbe Menge, also reihenfolgeunabhaengig -- und zieht dabei NIE
-    // rr(). Laenge und Spieldauer bleiben identisch (12 Teilnehmer x rundenN Eintraege).
-    // Deshalb liefert miss-alle-disziplinen.mjs eine bit-identische Zahl fuer Showcase.
-    if(art.showcase){
-      // S-F1 ("Casting und Show", Fable-Ideen Buehne-Auftritt 30.09., Klasse A) baute hier bis
-      // zum 14.10. zwei Bloecke -- ein kurzer, durchmischter "Casting"-Durchgang aller zwoelf
-      // Acts, dann die "Show" neu geordnet nach dessen Ergebnis. GESTRICHEN (Chris' Fable-
-      // Konzept-Feedback 13.10., docs/design/fable-konzept-chris-feedback-13-10.md Abschnitt
-      // 3.1.6/9 Frage E6, Antwort 14.10. "ja"): genau dieser kurze, seitenverzahnte Casting-
-      // Durchgang war das "Hin-und-her" zwischen allen zwoelf Acts, das Chris mit der
-      // Matchup-Folge (Task #118, DisciplineStageNativeArena.tsx, "✨ VS"-Karte) fuer Showcase
-      // bereits abgeschafft haben wollte -- ein Act tritt jetzt wieder nur EINMAL an, mit allen
-      // `rundenN` Durchgaengen am Stueck, wie vor S-F1. Der Schlussplatz ("pimp slot") bleibt
-      // dabei verdient, nur nicht mehr aus dem Casting-Ergebnis, sondern wie VOR S-F1 aus der
-      // Aufstellung (aufsteigend nach Eignung) -- exakt die Doku-Vorgabe aus Abschnitt 3.1.6:
-      // "nicht mehr aus dem Casting verdient, sondern aus der Aufstellung". Eiskunstlaufs E-F1
-      // (Kurzprogramm/Kuer) bleibt unangetastet, s. EISKUNSTLAUF_KURZPROGRAMM_N oben -- nur das
-      // gleichnamige S-F1 fuer Showcase faellt, Chris' Antwort galt nur ihm.
-      //
-      // RANGTREUE-NEUTRAL: dieselbe Warteschlange, nur ein Block statt zwei -- `runden[]` ist
-      // laengst vollstaendig vorberechnet (s. Kommentar oben), die Reihenfolge der Enthuellung
-      // aendert nichts an `u.summe`. miss-alle-disziplinen.mjs showcase bleibt bit-identisch.
-      const jeSeiteAufsteigend=[0,1].map(seite=>
-        TEILNEHMER.filter(x=>x.side===seite).sort((x,y)=>x.eig-y.eig));
-      buehneQueue=[];
-      // BUEHNE MEHR INHALT (29.11.): drei Auftrittsrunden zu je `blockN` Durchgaengen. Runde 1 wie bisher (aufsteigend nach
-      // Eignung), Runde 2 und 3 je Seite aufsteigend nach dem Zwischenstand (die Fuehrenden treten zuletzt auf). Bei einem Block
-      // genau die alte Folge. Rangtreue-neutral: nur die Reihenfolge der Enthuellung bereits gerechneter runden[].
-      const NB=bnBlockN(art);
-      for(let blk=0;blk<bnBloecke(art);blk++){
-        const zwischen=(u)=>u.runden.slice(0,blk*NB).reduce((acc,r)=>acc+(r?r.punkte:0),0);
-        const folge=blk===0?jeSeiteAufsteigend
-          :jeSeiteAufsteigend.map(arr=>arr.slice().sort((x,y)=>zwischen(x)-zwischen(y)||x.eig-y.eig));
-        const maxLen=Math.max(folge[0].length,folge[1].length);
-        for(let i=0;i<maxLen;i++){
-          for(const seite of [0,1]){
-            const u=folge[seite][i];
-            if(!u)continue;
-            for(let r=0;r<NB;r++)buehneQueue.push(u);
-          }
-        }
-      }
-      buehneBlockGrenzenBauen(art);
-      return;
-    }
+    // TALENTSHOW (Showcase): Auftrittsreihenfolge je Runde in showcaseBuehneBauen().
+    if(art.showcase){ showcaseBuehneBauen(art); return; }
 
     // REIHENFOLGE. Rundenweise abwechselnd wie eine Setzliste — Durchgang 1 fuer alle,
     // dann Durchgang 2 — und innerhalb einer Runde wechseln sich die Seiten ab, damit
@@ -33198,46 +32731,8 @@
       const u=buehneQueue[buehneZeiger++];
       u.aktuell++;
       const r=u.runden[u.aktuell];
-      // _tonPhase: rein praesentationale Buchfuehrung fuer sfx() bei zeichneHeben() (s.
-      // dort) — auf dem transienten {u,r}-Container, nicht auf u/TEILNEHMER, s. Vertrag
-      // bei buehnenBewegung. "ansage" (Ansage-Gong) feuert einmal pro enthuelltem Versuch.
-      // `_revealT` (G2, Fable-Ideen 30.09., Politur A, Klasse A): Buehnen-Zeitstempel dieser
-      // Enthuellung, NUR fuer die 0,4s-Verzoegerung der abweichenden Kampfrichterlampe bei
-      // einem knappen Urteil (s. bodenHeben()) -- dieselbe Kategorie wie `bruchT` bei
-      // letzterGauntletBruch, rein zeichnerisch, kein rr(), kein Einfluss auf stepHeben().
-      if(BB().heben){ letzterHebenZug={u,r,_tonPhase:"boden",_revealT:buehneT}; sfx("gewichtheben","ansage"); }
-      // KETTENLEISTE (B1): derselbe Kniff wie letzterHebenZug direkt darueber, nur global
-      // (die Kampf-Nummer haengt an der ganzen Kette, nicht an einem einzelnen Teilnehmer) --
-      // reine Buchfuehrung, kein rr(), keine neue Zahl (r.bout steht schon seit baueGauntlet()
-      // auf dem Rundeneintrag, hier nur reveal-gegatet gemerkt).
-      if(BB().gauntlet&&ttBauteAktiv&&r.tt){
-        // TAG-TEAM: Schnappschuss merken (Anzeige liest ihn), Gutschrift des Peinigers erst bei der Enthuellung.
-        ttGezeigt=r;
-        if(r.gut){ const pu=TEILNEHMER.find(x=>x.side===r.peinigerSide&&x.n===r.peinigerN); if(pu)pu.summe+=r.gut; }
-        letzterGauntletZug={u,r}; r.zeigeT=buehneT; ttNotiere(r,u);
-        { const pu=TEILNEHMER.find(x=>x.side===r.peinigerSide&&x.n===r.peinigerN); if(pu)pu.lunge=0.2; }
-        if(r.hpNach<=0){ letzterGauntletBruch={u,r,bruchT:buehneT}; teamFeierAusloesen(1-u.side,"gross",null,{funken:true}); sfx("breaking",gauntletAusscheidenWort(u)==="GEBROCHEN"?"gebrochen":"gibtauf"); }
-      } else if(BB().gauntlet){
-        // B6: NEUER BOUT ENTHUELLT (r.bout weicht vom zuletzt gezeigten ab, oder es ist der
-        // allererste Zug ueberhaupt) -- der Standzeit-Zaehler faengt neu an.
-        if(!letzterGauntletZug||letzterGauntletZug.r.bout!==r.bout)gauntletBoutStartT=buehneT;
-        letzterGauntletZug={u,r};
-        // B5 (Broadcast-Optik-Recherche 27.09., Klasse A): DER MOMENT „GEBROCHEN", nur bei
-        // diesem einen Anschlag gemerkt (s. `letzterGauntletBruch`-Kommentar oben), mit dem
-        // AKTUELLEN Buehnen-Zeitstempel -- zeichneBreaking() blendet daraus einen kurzen,
-        // real ablaufenden Stempel ein (keine Pause der Enthuellung, reine Ueberlagerung).
-        if(r.hpNach<=0){
-          letzterGauntletBruch={u,r,bruchT:buehneT};
-          // TEAM-FEIER (Konzept team-publikum-feiermomente 3.2, Klasse A*): `u` ist der, der
-          // bricht -- die GEGENSEITE feiert, im selben Frame, in dem der "GEBROCHEN"-Stempel
-          // erscheint. teamFeierAusloesen() kehrt bei `stumm` sofort zurueck und schreibt nur
-          // `teamFeiern` (Anzeige-Zustand), kein rr(), keine Wertung.
-          teamFeierAusloesen(1-u.side,"gross",null,{funken:true});
-          // B3 (Fable-Ideen 30.09., Politur A, Klasse A): eigener Ton je nach Ausscheide-Wort
-          // (s. gauntletAusscheidenWort()) -- derselbe Enthuellungs-Frame wie der Stempel.
-          sfx("breaking",gauntletAusscheidenWort(u)==="GEBROCHEN"?"gebrochen":"gibtauf");
-        }
-      }
+      if(BB().heben)hebenEnthuellungMerken(u,r);
+      if(BB().gauntlet)gauntletEnthuellungMerken(u,r);
       // GEWICHTHEBEN ZAEHLT NICHT AUF. `summe` ist dort der fertige Zweikampf (bestes
       // Reissen plus bestes Stossen, s. baueHebenDuelle) — die Summe der sechs Versuche
       // waere eine Zahl, die es im Sport nicht gibt, und sie wuerde einen Heber belohnen,
@@ -33268,16 +32763,7 @@
       // hebenTickerAmUrteil() (stepHeben(), Uebergang zug->hoch|ablage, GENAU der Lampen-
       // Moment) -- deshalb hier bewusst KEIN schwebe()-Aufruf fuer Heben.
       if(!BB().heben){
-        if(BB().duett){
-          // E-B1 (Broadcast-Optik Buehne-Auftritt 27.09.): das Kuerzel des GERADE ENTHUELLTEN
-          // Elements steht klein vor dem Punkte-Schweber ("3Lz +71"/"3Lz< +40"), <=unterdreht,
-          // F=echter Sturz -- nur fuer Sprungelemente unterschieden (Pirouette/Schritte/Choreo
-          // heissen im Fehlschlag nie "stuerzt", s. Feed-Zweig unten). Reiner Textzusatz auf
-          // demselben Schweber, kein neuer rr()-Zug, keine neue Anzeige.
-          const elS=KUER_ELEMENTE[u.aktuell]||KUER_ELEMENTE[KUER_ELEMENTE.length-1];
-          const symS=(r.ereignis===BB().failWort&&elS.typ==="sprung")?(r.knapp?"<":"F"):"";
-          schwebe({x:0,y:0,txt:elS.kuerzel+symS+" +"+r.punkte,life:1,crit:versuchBig,_teilnehmer:u.id});
-        }
+        if(BB().duett)kuerEnthuellungSchwebe(u,r,versuchBig);
         // WETTESSEN (Uebersichts-Paket 03.11., PR 1): "+Delta" in der Einheit des Tages, nicht in
         // Punkten -- dieselbe Skala wie die Tafel, ueber der der Schweber jetzt steht.
         else schwebe({x:0,y:0,txt:BB().wettessen?"+"+wettessenWuerstchenText(wettessenWuerstchen(r.punkte)):"+"+r.punkte,life:1,crit:versuchBig,_teilnehmer:u.id});
@@ -33286,674 +32772,19 @@
       // Schweber oben jetzt in hebenTickerAmUrteil() (Lampen-Moment), nicht mehr hier.
       // DUELL: statt "X Punkte" die laufende Vorteils-Anzeige — dieselbe Zahl, die auch
       // fuer wert() zaehlt, damit Anzeige und Messung nie auseinanderlaufen.
-      if(BB().heben){
-        // G1 (Fable-Ideen 30.09., Paket 2, Klasse M): Banner einmal je Duell, beim allerersten
-        // enthuellten Versuch (Reissen, 1. Versuch) -- `hebenTeamBannerGezeigt` verhindert die
-        // doppelte Zeile, weil a und b unabhaengig voneinander enthuellt werden. Reine Anzeige
-        // der schon in baueHebenDuelle() gesetzten `u.teamLage` ("offen" zeigt nichts, wie
-        // heute). KEIN Spoiler fuer DIESEN Versuch: `u.teamLage` haengt nur an schon
-        // ENTSCHIEDENEN frueheren Duellen (hebenTeamLage() liest `k<i`), nie am laufenden.
-        if(r.uebung==="reissen"&&r.versuch===1&&!hebenTeamBannerGezeigt.has(u.duellNr)){
-          hebenTeamBannerGezeigt.add(u.duellNr);
-          if(u.teamLage==="entscheidend"){
-            feed(u.side,"ENTSCHEIDUNGSDUELL — Duell "+((u.duellNr??0)+1)+": "+u.n+" gegen "+u.gegnerN
-              +" kann die Mannschaftswertung entscheiden. Beide sichern die Eröffnung.",true);
-          } else if(u.teamLage==="entschieden"){
-            feed(u.side,"Die Mannschaftswertung ist entschieden — Duell "+((u.duellNr??0)+1)
-              +" wird für die Tafel gehoben, ohne Rücksicht auf das eigene Risiko.",true);
-          }
-        }
-        // G3 (Fable-Ideen 30.09., Politur A, Klasse A): "DIE ANSAGE-AENDERUNG WIRD SICHTBAR"
-        // -- der Poker-Moment am Meldetisch. `r.ansageAlt` ist nur gesetzt, wenn der
-        // Duellstand die geplante Ansage DIESES Versuchs tatsaechlich ueberschrieben hat (s.
-        // lastFuer()-Kommentar oben); eigene Ticker-Zeile, immer big, derselbe Rang wie der
-        // kuehne Versuch direkt darunter. Reine Anzeige: `r.ansageAlt`/`r.kg` stehen schon
-        // fest, kein rr(), kein Einfluss auf Wertung. KEIN Spoiler: die Ansage ist die VOR dem
-        // Versuch oeffentliche Zielzahl, nicht sein Ausgang (dieselbe Unterscheidung wie beim
-        // "laufend"-Kaestchen der Versuchstafel, s. zeichneHeben()).
-        if(r.ansageAlt!=null){
-          feed(u.side,u.n+" zieht nach: Ansage "+sinclairAnzeige(r.ansageAlt,u.groesse)
-            +" kg — geändert auf "+sinclairAnzeige(r.kg,u.groesse)+" kg.",true);
-          sfx("gewichtheben","kreide");
-          // B4 (Broadcast-Sendungsrhythmus Paket B, 06.10.): GENAU dieser Ton hatte bisher
-          // kein visuelles Gegenstueck (Audit-Befund, s. CLAUDE.md-Auftrag Punkt 3) --
-          // `hebenKreideKnallBisT` ist ein reiner Simulationszeit-Stempel (buehneT, NICHT
-          // jetztMs(), weil dieser Code im selben Takt wie buehneT selbst laeuft), den
-          // zeichneHeben() fuer einen kurzen Ring an der Kreidekiste liest. Kein rr(), kein
-          // Schreibzugriff auf u.summe/u.runden.
-          hebenKreideKnallBisT=buehneT+0.6;
-        }
-        // Der eigentliche Versuchs-Ticker ("... gueltig/ungueltig" -- das Wort steht woertlich
-        // in `r.ereignis`), die KUEHNER-VERSUCH-Ausgangszeilen und die abschliessende
-        // "Zweikampf .../NULLWERTUNG"-Zeile verraten alle r.gueltig/r.punktesieg/r.verletzt/
-        // u.zweikampf/u.nullwertung -- genau wie der Schweber oben jetzt in
-        // hebenTickerAmUrteil() (stepHeben(), Lampen-Moment), NICHT mehr hier an der
-        // Enthuellung.
-      } else if(BB().duell&&u.verlauf){
-        const v=u.verlauf[u.aktuell];
-        // GEGNER, GENERISCH FUER ALLE DUELL-DISZIPLINEN (Fix 27.09., Opus-Review
-        // Doppel-Feuer): vorher erst weiter unten und nur fuer Fechten berechnet
-        // (`fechtGegner`) -- die beiden Gates unten (Vorteil-kippt-Highlight,
-        // Brett-entschieden) brauchen denselben Gegner-Verweis aber fuer ALLE drei
-        // Duell-Disziplinen (Schach/Fechten/Tennis), nicht nur Fechten. `u.brett` gruppiert
-        // die Paare unveraendert seit bauBuehne() (s. dortiger Kommentar), reines Lesen.
-        const gegner=TEILNEHMER.find(x=>x.brett===u.brett&&x.side!==u.side);
-        // DUELLE NACHEINANDER (28.11.): die erste Enthuellung eines Duells kuendigt es an ("Duell 2 von 6: A gegen B").
-        // Reine Ticker-Zeile, liest nur `aktuell`.
-        if(duellQueueNacheinander&&u.aktuell===0){
-          const eigeneSeite=rubberMitglieder(u), andere=gegner?rubberMitglieder(gegner):[];
-          if(eigeneSeite.concat(andere).every(x=>x===u||(x.aktuell??-1)<0)){
-            const {nr,von}=duellNummer(u);
-            const seite0=u.side===0?eigeneSeite:andere, seite1=u.side===0?andere:eigeneSeite;
-            const namen=(arr)=>arr.map(x=>x.n).join(" & ")||"—";
-            const worteS=duellWorte(BB());
-            feed(0,"Duell "+nr+" von "+von+": "+namen(seite0)+" gegen "+namen(seite1)
-              +" ("+worteS.brett+" "+((u.brett??0)+1)+").",false,undefined,undefined,undefined,undefined);
-          }
-        }
-        // FUEHRUNGSWECHSEL AM BRETT (Broadcast Runde 2, Vorschlag 1.2, 26.09.): ersetzt
-        // `r.punkte>=60` (Speed-Schach 61 von 134 Zeilen, fast jeder zweite Zug -- gemessen,
-        // Konzept Abschnitt 4.2) durch den Moment, den ein Zuschauer am Brett tatsaechlich
-        // sieht: das Vorzeichen des Vorteils kippt gegenueber dem letzten Zug DIESES
-        // Teilnehmers. "Brett entschieden" (unten) und die Fechten-Periode bleiben ohnehin
-        // schon immer big, unveraendert.
-        //
-        // ZWEI FIXES (27.09., Opus-Review-Fund, dieselbe Review wie die Gegen-Gate-Notiz bei
-        // "PERIODE BEENDET" unten):
-        //
-        // 1. ERSTER ZUG OHNE VORGAENGER (falscher Fuehrungswechsel): `u.aktuell>0?...:0`
-        // liess `vVorher` beim allerersten Zug (`u.aktuell===0`) auf 0 zurueckfallen -- JEDER
-        // von Null verschiedene erste Zug wurde dadurch als "Fuehrung kippt" gewertet, obwohl
-        // es noch gar keinen vorherigen Zustand gab, von dem aus sie haette kippen koennen (bis
-        // zu 12 Bretter x 2 Seiten = bis zu 24 falsche Highlights in den ersten Sekunden jedes
-        // Spiels). Der Vergleich braucht jetzt zwingend einen echten Vorgaenger: `u.aktuell>0`
-        // ist Teil der Bedingung selbst, nicht mehr nur ein Default-Wert dahinter.
-        //
-        // 2. DOPPEL-FEUER (einmal je Seite): `u.verlauf`/`gegner.verlauf` sind exakt gespiegelt
-        // (`b.verlauf=verlauf.map(v=>-v)`, s. bauBuehne()-Kommentar) -- ein echter
-        // Fuehrungswechsel kippt das Vorzeichen bei BEIDEN Seiten IMMER im selben Zug (Negation
-        // aendert nichts an der Kipp-Bedingung), und beide Seiten durchlaufen diesen Zweig fuer
-        // denselben Zug separat (REIHENFOLGE oben: `mine[i]` dann `gegner[i]`, Runde fuer
-        // Runde) -- ohne Gate markierte das jede Seite unabhaengig als big, macht aus einem
-        // Ereignis zwei Highlight-Zeilen. Gate: nur die Seite, deren Gegner DIESE Runde bereits
-        // enthuellt hat (`gegner.aktuell>=u.aktuell`), darf big setzen -- die zuerst
-        // ankommende Seite sieht das Gate noch geschlossen, nur die zweite sieht es offen, exakt
-        // wie beim Gegen-Gate bei "PERIODE BEENDET" unten (dasselbe Muster, hier nur je Zug
-        // statt je Periode). Reine Anzeige-Entscheidung -- `v`/`u.verlauf`/`wert()`/`rr()`
-        // bleiben unberuehrt.
-        // T-N1 DRUCKMESSER (abgeschwaecht, s. tennisDruckStand()/tennisDruckRunde()): genau
-        // einmal je Platz und Runde, am selben Gegen-Gate wie BREAK/Fuehrungswechsel -- erst
-        // wenn BEIDE Seiten diese Runde enthuellt haben, ist der Stand oeffentlich. Reine
-        // Zweitrechnung (Klasse A*), kein rr(), schreibt nur `tennisDruck`. Die Meldungen
-        // feuern weiter unten, NACH der "Platz entschieden"-Zeile.
-        const tennisDruckJetzt=(BB().tennis&&gegner&&gegner.aktuell>=u.aktuell&&gegner.verlauf)
-          ?tennisDruckRunde(u,gegner,BB()):null;
-        // TICKER-DOSIS AUS DER WICHTIGKEIT (Papier 3.1 Punkt 3), NUR TENNIS: Fuehrungswechsel
-        // und BREAK werden nur noch an grossen Runden (Wichtigkeit >= TENNIS_DRUCK_TICKER) zum
-        // Banner -- ein gekippter `vorteil` im zweiten Ballwechsel aendert die Siegchance kaum.
-        const tennisGross=!!tennisDruckJetzt&&tennisDruckJetzt.impRunde>=TENNIS_DRUCK_TICKER;
-        const vorteilKipptBig=u.aktuell>0
-          &&Math.sign(v)!==Math.sign(u.verlauf[u.aktuell-1])
-          &&(!gegner||gegner.aktuell>=u.aktuell)
-          &&(!BB().tennis||tennisGross);
-        // S-F2 -- "DAS LETZTE BRETT ENTSCHEIDET" (Fable-Ideen Buehne-Duell 30.09., Abschnitt 4
-        // "S-F2", Paket 1 "Regie & Bild", Klasse A, NUR Speed-Schach -- s. buehneMaxRestPunkte()-
-        // Kommentar oben fuer die volle Herleitung der oberen Schranke). Ab Zug 6 prueft dieser
-        // Zweig, ob der laufende Rueckstand der zurueckliegenden Seite groesser ist als das, was
-        // sie in ihren NOCH NICHT enthuellten Zuegen maximal noch holen kann -- wenn ja, kann
-        // dieses Brett die Partie nicht mehr drehen. `u.vizSchachAufgegeben` (auf BEIDEN Seiten
-        // des Bretts gesetzt) ist ein reines Anzeige-Flag: zeichneSchach() liest es, um die
-        // Kamera-Regie auf den noch offenen Brettern zu halten (s. dortiger Kommentar) --
-        // nichts davon fliesst in wert()/rr()/u.summe/u.verlauf/u.vorteil, das Brett wird
-        // unveraendert bis zum letzten Zug durchgerechnet (genau wie jedes andere). Gate wie
-        // bei `vorteilKipptBig` direkt darueber: nur die Seite, deren Gegner diesen Zugindex
-        // ebenfalls schon erreicht hat, darf das Flag setzen und die Meldung feuern -- sonst
-        // wuerde jede Seite unabhaengig voneinander pruefen und zweimal feuern. Vor Zug 6 und
-        // nach dem letzten Zug (dort gilt "BRETT ENTSCHIEDEN" weiter unten) greift der Zweig
-        // nicht.
-        // Pruefung in schachVorzeitigFuehrend() (s. dort), geteilt mit schachRemisVorab() -- DUELLE NACHEINANDER, 28.11.
-        // BUEHNE MEHR INHALT (29.11.): im Match ueber drei Partien stehen Remis und Partie-Ergebnisse seit bauBuehne() fest
-        // (schachMatchAuswerten()); hier werden sie nur beim Enthuellen gemeldet. S-F1/S-F2 gelten nur fuer den Einzelblock.
-        const schachMatch=BB().schach&&bnBloecke(BB())>1;
-        if(BB().schach&&gegner&&!schachMatch){
-          const fuehrend=schachVorzeitigFuehrend(u,gegner,v,BB());
-          if(fuehrend){
-            u.vizSchachAufgegeben=true; gegner.vizSchachAufgegeben=true;
-            feed(0,"Brett "+((u.brett??0)+1)+" vorzeitig entschieden — "+fuehrend.n
-              +(duellQueueNacheinander?" liegt uneinholbar vorn.":" liegt uneinholbar vorn, die Kamera bleibt bei den offenen Brettern."),
-              buehneBahnGrossDrosseln(true,true),undefined,"entschieden");
-          }
-        }
-        // S-F1 -- REMIS ALS MANNSCHAFTSTAKTIK (Fable-Ideen Buehne-Duell 30.09., Abschnitt 4
-        // "S-F1", Klasse B, NUR Speed-Schach -- s. SCHACH_REMIS_AB_ZUG/-SCHWELLE/-TEAM_TOLERANZ-
-        // Kommentar oben fuer Herleitung und Kalibrierung aller drei Konstanten). Ab Zug
-        // SCHACH_REMIS_AB_ZUG prueft dieser Zweig, ob der laufende Vorteil nahe ausgeglichen ist
-        // UND der Teampunktestand (echte Brettpunkte 1/½/0, s. duellBrettPunkte()) unter den
-        // BEREITS ENTSCHIEDENEN anderen Brettern (voll enthuellt ODER von S-F2 direkt oberhalb
-        // als "vorzeitig entschieden" geflaggt) innerhalb SCHACH_REMIS_TEAM_TOLERANZ beieinander
-        // liegt -- "gleichauf" im Sinn von "noch nicht klar abgehaengt", nicht zwingend Ziffer
-        // fuer Ziffer identisch (Begruendung der Toleranz: s. Konstanten-Kommentar oben).
-        //
-        // WARUM "NICHT KLAR ABGEHAENGT" UND NICHT "FUEHRT ODER GLEICHAUF" (Dokument woertlich,
-        // aber zweideutig bei zwei Teams): ein Remis braucht IMMER beide Seiten. Liest man den
-        // Satz je Seite ("mein Team fuehrt oder liegt gleichauf -> ich nehme das Remis"), ist er
-        // fuer die fuehrende Seite IMMER wahr und fuer die zurueckliegende NIE — das Remis haenge
-        // dann an nur EINER Zustimmung, obwohl das Dokument an derselben Stelle sagt: "wer
-        // zurueckliegt, spielt weiter" (verweigert also die Zustimmung). Symmetrisch gelesen
-        // (KEINE Seite darf klar im Nachteil sein, sonst presst sie) bleibt nur ein beidseitig
-        // knapper Punktestand — die einzige Lesart, die fuer beide Seiten gleichzeitig zutrifft
-        // und damit seitenneutral bleibt (kein `u`/`gegner`-Bias trotz des Enthuellungs-Gates
-        // unten, s. dessen Kommentar).
-        //
-        // `u.schachRemis` (auf BEIDEN Seiten gesetzt) ist das neue Mannschaftswertungs-Flag,
-        // gelesen von duellBrettPunkte() (s. dort) -- genau wie bei S-F2 bleiben `u.vorteil`/
-        // `u.verlauf`/`u.summe` unangetastet: das Brett wird unveraendert bis zum letzten Zug
-        // durchgerechnet (`rr()`/wert() unberuehrt), nur WELCHE Groesse als Brettergebnis fuer
-        // die Mannschaftswertung zaehlt, aendert sich. Gate wie bei S-F2/vorteilKipptBig direkt
-        // oberhalb: nur die Seite, deren Gegner diesen Zugindex ebenfalls schon erreicht hat,
-        // darf pruefen/setzen -- sonst wuerde jede Seite unabhaengig pruefen und doppelt feuern.
-        // `u.zeitSieg==null` schliesst ein bereits auf Zeit entschiedenes Brett aus (ein
-        // gefallenes Blaettchen ist keine Mannschaftstaktik-Entscheidung); `!u.vizSchachAufgegeben`
-        // ist ein reines Sicherheitsnetz (die beiden Schwellen -- "nahe ausgeglichen" hier,
-        // "uneinholbar vorn" bei S-F2 -- schliessen sich der Groessenordnung nach ohnehin aus).
-        // DUELLE NACHEINANDER (28.11.): die brettlokalen Bedingungen stehen in schachRemisLokal(), der Mannschaftsblick in
-        // schachRemisTeamGleichauf(). Laeuft die Warteschlange Brett fuer Brett, sieht der Mannschaftsblick hier einen
-        // ANDEREN Stand der uebrigen Bretter als auf der parallelen Zeitachse -- die Entscheidung kommt dann aus
-        // `schachRemisPlan` (vorab auf der parallelen Folge gerechnet, schachRemisVorab()), damit die Wertung gleich bleibt.
-        if(BB().schach&&gegner&&!schachMatch&&schachRemisLokal(u,gegner,v,BB())){
-          const remis=schachRemisPlan?schachRemisPlan.get(u.brett)===u.aktuell:schachRemisTeamGleichauf(u,BB());
-          if(remis){
-            u.schachRemis=true; gegner.schachRemis=true;
-            feed(0,"Brett "+((u.brett??0)+1)+" endet Remis — ausgeglichenes Endspiel"
-              +(schachRemisPlan?": beide Seiten sichern den halben Punkt."
-                :", und die Mannschaftswertung steht nach den bereits entschiedenen Brettern gleichauf: beide "
-                +"Seiten sichern den halben Punkt."),
-              buehneBahnGrossDrosseln(true,true),undefined,"remis");
-          }
-        }
-        // TREFFERSTAND (Option 2, s. der grosse Kommentar bei BUEHNE_ART.fechten oben):
-        // additiv, nur fuer Fechten befuellt, zaehlt jeden erfolgWort-Durchgang genau
-        // einmal. Fliesst nirgends in v/u.vorteil/u.summe oder MOTOREN[...].wert() ein —
-        // exakt das u.kuehneVersuche-Muster von Gewichtheben, nur live beim Enthuellen
-        // hochgezaehlt statt beim Bauen des Duells.
-        if(BB().fechten&&r.ereignis===BB().erfolgWort)u.treffer++;
-        // F-F2 -- MENSUR-TREFFER (Paket 3, s. der grosse Kommentar bei `art.fechten` in
-        // bauBuehne() oben): eigener, ZUSAETZLICHER Zaehler, bewusst nicht per `else if` an
-        // den Zweig direkt darueber gehaengt -- ein Gang kann zugleich ein gelandeter
-        // erfolgWort-Treffer UND die Grenzueberschreitung sein, dann zaehlt `u.treffer` beides
-        // einzeln, genau wie es `taM`/`tbM` bei der `gefechtSieg`-Berechnung in bauBuehne()
-        // schon vorwegnimmt. `r.mensurTreffer` steht bereits vollstaendig fest (bauBuehne()
-        // rechnet die ganze Mensur-Simulation vorab durch), hier nur gelesen, kein rr().
-        if(BB().fechten&&r.mensurTreffer)u.treffer++;
-        const fechtGegner=BB().fechten?gegner:null;
-        // VOKABULAR JE DUELL-ART (30.09., duellWorte()-Kommentar oben): Schach/Tennis
-        // zeigen weiterhin den laufenden Wert aus `v`/`u.verlauf`, nur das Wort wechselt
-        // ("Vorteil" vs. "Punkt"). Fechten zeigt an dieser Stelle GAR KEIN "Vorteil" mehr
-        // (weder Wort noch Zahl) — nur noch den Trefferstand, der dort seit F1 (26.09.)
-        // ohnehin allein zaehlt; vorher stand "Vorteil +12 · Treffer 3:2" nebeneinander,
-        // obwohl der Vorteilswert fuer Fechten keine Anzeigegroesse ist (s. Auftrag).
-        // `v`/`u.verlauf`/`wert()`/`rr()` bleiben unberuehrt, nur die ANZEIGE wechselt.
-        // BANNER-DOSIS (Audit-Punkt 7, Abschnitt 3.4): vorteilKipptBig() allein war schon
-        // selektiv (nur echte Fuehrungswechsel, keine 60-Punkte-Schwelle), lag bei Fechten
-        // gemessen aber trotzdem bei 40 % Banner-Sichtzeit / 19 Texten (Messanhang 6.1) --
-        // ueber alle 12 Teilnehmer (6 Bahnen) hinweg kippt der Vorteil oft genug, dass die
-        // Bahn-uebergreifende Drossel (s. buehneBahnGrossDrosseln oben) denselben Zielband-
-        // Effekt wie im Kampf braucht. Gilt genauso fuer Tennis/Schach (derselbe Code-Pfad),
-        // nicht nur Fechten. Kein Prioritaets-Bypass: ein gekippter Vorteil ist ein
-        // Routine-Ereignis, kein Wendepunkt wie ein entschiedenes Brett (s. dort).
-        const worte=duellWorte(BB());
-        // TENNIS: der sichtbare Ballwechsel-Stand (dieselbe Zaehlung wie die Duell-Kacheln im Stand oben,
-        // tennisRubberPunkte(u,true)) statt des Vorsprungs "Punkt -32", den kein Zuschauer lesen kann (28.11.).
-        const tennisStandJetzt=BB().tennis?tennisRubberPunkte(u,true):null;
-        const statText=BB().fechten
-          ?worte.vort+" "+u.treffer+":"+(fechtGegner?fechtGegner.treffer||0:0)
-          :tennisStandJetzt?"Stand "+tennisStandJetzt.eigen+":"+tennisStandJetzt.gegn
-          :worte.vort+" "+(v>0?"+":"")+v;
-        // TICKER-STUFE (Punkt 8, s. feed()): jeder einzelne Zug/Ballwechsel/Gang ist Routine
-        // und steht nur im Protokoll -- im Ticker bleiben die entschiedenen Bretter/Plaetze/
-        // Bahnen (big, s.u.), gekippte Vorteile (big) und im Fechten der Treffer selbst, der
-        // dort als einziger zaehlt (der Trefferstand ist die Wertung, s. Kommentar oben).
-        // KIND NUR NOCH BEI ECHTEM BANNER (T-N1 Ticker-Dosis, 04.10., zuerst nur fuer Tennis
-        // gegated): feed() stuft jede Zeile MIT `kind` als "ereignis" ein
-        // (tickerZeigt(big||kind?...)) -- weil diese Aufrufstelle `kind` bedingungslos
-        // mitgab, griff die "routine"-Stufe hier nie, und jeder einzelne Ballwechsel/Zug/
-        // Gang stand im sichtbaren Ticker (Tennis gemessen 04.10.: 145 Zeilen in 1:02,
-        // 140/min, 0 nur im Protokoll). Das Gate galt bisher NUR fuer Tennis -- derselbe
-        // Code-Pfad bedient aber auch Schach und Fechten, und beide trugen dieselbe Falle
-        // unveraendert weiter: Schach 134/134 Zeilen (129,7/min), Fechten 117/117 (72,4/min),
-        // in beiden Faellen 0 Zeilen nur im Protokoll (Time-Trial-Broadcast-Paket-Nachbarfund,
-        // 07.10., dieselbe kind-Falle wie bei TDM/Breaking/Time-Trial). Jetzt disziplin-
-        // uebergreifend: `kind` nur noch, wenn `zeileBig` -- also exakt dann, wenn auch das
-        // Banner steht -- sonst undefined. Fuer Tennis unveraendert (zeileBig war die
-        // Bedingung schon vorher), fuer Schach/Fechten neu.
-        const zeileBig=buehneBahnGrossDrosseln(vorteilKipptBig,false);
-        const zugStr=bnBloecke(BB())>1
-          ?bnBlockWort(BB())+" "+(bnBlockVon(BB(),u.aktuell)+1)+", "+worte.zug+" "+(bnLokal(BB(),u.aktuell)+1)+"/"+bnBlockN(BB())
-          :worte.zug+" "+(u.aktuell+1)+"/"+BB().rundenN;
-        feed(u.side,u.n+" — "+r.ereignis+" gegen "+u.gegnerN+
-          " · "+statText
-          +" ("+worte.brett+" "+((u.brett??0)+1)+", "+zugStr+").",
-          zeileBig,undefined,
-          zeileBig?(BB().schach?"kippZug":"fuehrungswechsel"):undefined,undefined,undefined,
-          BB().fechten&&r.ereignis===BB().erfolgWort?undefined:"routine");
-        // T-F1a -- BREAK-BANNER (Fable-Ideen Buehne-Duell 30.09., Abschnitt T-F4: "Das im
-        // selben Abschnitt vorgeschlagene 'BREAK!'-Banner braucht einen diskreten
-        // Punktgewinner -- der existiert erst mit T-F1", s. der T-F4-Kommentar bei
-        // zeichneTennis() [Paket 1, 01.10., seither aktualisiert]. Der diskrete
-        // Punktgewinner existiert jetzt (`r.punktGewinner`, oben im `art.duell`-
-        // Paarungsblock in bauBuehne() gesetzt). "Break" heisst hier: der Rueckschlaeger
-        // (die Seite, die laut `r.aufschlag` NICHT aufschlug) gewinnt den Punkt.
-        //
-        // GATE WIE "FUEHRUNGSWECHSEL AM BRETT"/"PERIODE BEENDET": beide Seiten durchlaufen
-        // denselben Zug unabhaengig voneinander (REIHENFOLGE: `mine[i]` dann `gegner[i]`,
-        // Runde fuer Runde) -- ohne Gate feuerte die Meldung zweimal (einmal je
-        // Seitenperspektive). Nur die Seite, deren Gegner diese Runde ebenfalls schon
-        // enthuellt hat (`gegner.aktuell>=u.aktuell`), darf feuern.
-        //
-        // KEIN EFFEKT AUF erfolg/punkte/rr()/u.summe/u.vorteil/u.verlauf -- reine Textzeile
-        // ueber ein bereits in bauBuehne() feststehendes Feld. Gedrosselt wie jeder andere
-        // Routine-Wendepunkt der Buehne (buehneBahnGrossDrosseln, kein Prioritaets-Bypass):
-        // ohne ein echtes Aufschlag-Handicap im Wurf selbst (bewusst NICHT Teil dieses
-        // Pakets, s. PR-Beschreibung) waere ein Break sonst ein Routine-Ereignis auf
-        // praktisch jedem zweiten Punkt -- TENNIS_AUFSCHLAG_H mildert das nur als reine
-        // Vergleichsgroesse (s. dortiger Kommentar), macht es aber nicht selten genug, um
-        // auf die Drossel zu verzichten.
-        if(BB().tennis&&r.punktGewinner!=null&&gegner&&gegner.aktuell>=u.aktuell){
-          const seite0=u.side===0?u:gegner, seite1=u.side===0?gegner:u;
-          if(r.punktGewinner!==r.aufschlag){
-            const rueckschlaeger=r.punktGewinner===0?seite0:seite1;
-            const aufschlaeger=r.aufschlag===0?seite0:seite1;
-            // T-N1 TICKER-DOSIS: Banner nur an einem grossen Ballwechsel ("BREAK zum
-            // Matchball" statt Routine bei ~36 % aller Punkte, Papier 3.1 Punkt 3); sonst
-            // steht der Break nur noch im Protokoll.
-            const breakBig=tennisGross&&buehneBahnGrossDrosseln(true,false);
-            feed(0,"BREAK — "+rueckschlaeger.n+" gewinnt den Punkt gegen den Aufschlag von "
-              +aufschlaeger.n+" ("+worte.brett+" "+((u.brett??0)+1)+").",
-              breakBig,undefined,breakBig?"tennisBreak":undefined,undefined,undefined,
-              breakBig?undefined:"routine");
-          }
-        }
-        // PERIODE BEENDET (Option 1, dieselbe Stelle): Zwischenstand alle rundenN/3
-        // Gaenge, genau das Reissen/Stossen-Zwischenstand-Muster von Gewichtheben
-        // (baueHebenDuelle-Kommentar oben), nur mit drei statt zwei Etappen und rein
-        // in der Enthuellung/im Feed — `wert()`/`rezept`/die Erfolgskurve oben lesen das
-        // nicht. Die letzte Periode bekommt keinen eigenen Beat, dafuer gibt es direkt
-        // darunter schon "BRETT ENTSCHIEDEN".
-        if(BB().fechten){
-          // NUR EINMAL JE BRETT/PERIODE (Review-Fund PR #928, 14.09.): jedes Brett hat genau
-          // eine Seite-0- und eine Seite-1-Haelfte, die unabhaengig durch dieselbe
-          // Enthuellungs-Warteschlange laufen -- ohne ein Gate feuerte der Beat zweimal pro
-          // Brett/Periode (einmal je Seitenperspektive, Sekundenbruchteile auseinander),
-          // inklusive doppeltem Callout-Banner.
-          //
-          // GEGEN-GATE STATT SEITE-0-GATE (Fix 27.09., Opus-Review): das alte `u.side===0`
-          // loeste zwar das Doppel-Feuer-Problem, feuerte dabei aber sofort nach dem Heim-Zug
-          // dieser Periode -- BEVOR der Gastfechter seinen eigenen Zug fuer dieselbe Periode
-          // geloggt hatte. Die Meldung las dadurch einen veralteten Trefferstand (Beispiel aus
-          // der Review: gemeldet "3:2", der wahre Stand in diesem Moment war schon 3:3, weil
-          // Krag'Zuls Aktion fuer diese Periode nur noch nicht durchgereicht war). Reine Lese-/
-          // Zeitpunkt-Korrektur, KEINE Aenderung an Zaehlweise/RNG: der Beat feuert jetzt erst,
-          // wenn der GEGNER diese Periodengrenze ebenfalls schon erreicht hat (`fechtGegner.
-          // aktuell` faengt genau das ein) -- das ist zugleich weiterhin das einzige der beiden
-          // Seiten-Ereignisse, das feuert (die zuerst ankommende Seite sieht das Gate noch
-          // geschlossen, nur die zweite sieht es offen), also weiterhin genau einmal je
-          // Brett/Periode, nur jetzt mit dem tatsaechlich vollstaendigen Trefferstand.
-          const proPeriode=BB().rundenN/3;
-          if((u.aktuell+1)%proPeriode===0&&u.aktuell+1<BB().rundenN){
-            const periode=(u.aktuell+1)/proPeriode;
-            const gegnerFertig=fechtGegner&&(fechtGegner.aktuell+1)>=periode*proPeriode;
-            if(gegnerFertig){
-              // Anzeige stabil aus Sicht von Seite 0 aufgebaut, unabhaengig davon, welche
-              // Seite hier gerade als zweite ankam und den Beat damit ausgeloest hat --
-              // `seite0.treffer`/`seite1.treffer` sind die eigenen, schon fest geloggten
-              // Trefferstaende dieser Seiten fuer GENAU diese Periodengrenze (nicht die
-              // gerade verarbeitete `u`/`fechtGegner`-Zuordnung, die je nach Seite wechselt).
-              const seite0=u.side===0?u:fechtGegner, seite1=u.side===0?fechtGegner:u;
-              // KEIN "Vorteil" MEHR IN DIESER ZEILE (30.09., s. duellWorte()-Kommentar
-              // oben): Fechten zeigt in der Periodenmeldung nur noch den Trefferstand,
-              // denselben Wert, den auch die "BRETT ENTSCHIEDEN"-Meldung und die
-              // Wertungstabelle jetzt zeigen.
-              // SAMMELBANNER STATT EINZELFEUER (Audit-Punkt 7, Abschnitt 3.4: "zum
-              // Periodenende feuern bis zu sechs Banner im selben Tick — nur das letzte ist
-              // ueberhaupt sichtbar"). s. fechtPeriodenAnstossen()/fechtPeriodenFlush() oben
-              // fuer die volle Begruendung. Im stummen Messpfad (miss-alle-disziplinen.mjs)
-              // bricht feed() ohnehin sofort ab (`if(stumm)return;`) -- dort direkt und
-              // einzeln wie vor dieser PR aufrufen, damit kein echter Timer ueber das Ende
-              // eines stummen Laufs hinaus ueberlebt.
-              if(stumm){
-                feed(0,"Periode "+periode+" beendet — "+seite0.n+" gegen "+seite1.n+
-                  ": Treffer "+seite0.treffer+":"+(seite1.treffer||0)+"."
-                  +fechtPeriodenSatz(seite0,seite1,periode,BB().rundenN),true,undefined,"zwischenstand");
-              } else {
-                fechtPeriodenAnstossen({periode,seite0,seite1,rundenN:BB().rundenN},BB().jeSeite);
-              }
-            }
-          }
-        }
-        // BRETT ENTSCHIEDEN (Nachtrag, "Matt/Sieg im Schach" aus Abschnitt 4.1): am Ende
-        // der Zuege dieses Teilnehmers steht endgueltig fest, ob das Brett gewonnen,
-        // verloren oder remis ist — derselbe u.verlauf, den auch die Wertungstabelle
-        // (renderWertungTabelle, Spalte "Stand") schon liest, hier nur zusaetzlich als
-        // big-Ereignis gemeldet statt nur in einer Tabellenzelle.
-        //
-        // FECHTEN LIEST `gefechtSieg`, NICHT `v`/`vorteil` (F1, 26.09.): der Trefferstand
-        // entscheidet, nicht die Punktdifferenz -- und bei Treffergleichstand faellt die Los-
-        // Prioritaet (der `gefechtSieg`-Kommentar bei `art.duell` in bauBuehne()), nie ein
-        // echtes Unentschieden. `WERTUNG_DUELL(art)`s "Stand"-Spalte bekommt dieselbe Ausnahme
-        // ueber Fechtens eigenes `wertungTabelle` unten, damit Ticker und Tabelle uebereinstimmen.
-        // NUR EINMAL JE BRETT (Fix 27.09., Opus-Review-Fund): dasselbe Doppel-Feuer-Problem
-        // wie bei "FUEHRUNGSWECHSEL AM BRETT" oben und beim Gegen-Gate von "PERIODE BEENDET"
-        // weiter unten -- beide Seiten desselben Bretts erreichen `u.aktuell+1>=rundenN`
-        // unabhaengig voneinander (einmal je Seite ihres eigenen letzten Zugs), ohne Gate
-        // feuerte "Brett entschieden" deshalb zweimal fuer dasselbe Brett (einmal aus Sicht
-        // des Siegers, einmal aus Sicht des Verlierers). Gate: nur die Seite, deren Gegner sein
-        // eigenes letztes Runden-Ende ebenfalls schon erreicht hat, feuert -- die zuerst
-        // ankommende Seite sieht das Gate noch geschlossen, nur die zweite sieht es offen, also
-        // weiterhin genau einmal je Brett. Reine Anzeige-Entscheidung, `v`/`u.gefechtSieg`/
-        // `wert()`/`rr()` bleiben unberuehrt.
-        // BLAETTCHEN GEFALLEN (Speed-Schach Stufe 1, Konzept 3.2 "Narrativ"): der Zug, in dem
-        // die Uhr dieses Spielers 0 erreicht hat, wird enthuellt. `r.flagg` steht nur mit
-        // BUEHNE_FLAGS.speedSchachUhr>=1 auf dem Rundeneintrag (s. setz()). Ob es das Brett
-        // entscheidet, haengt noch an der Uhr des Gegners — deshalb hier nur der Moment selbst,
-        // der Brettentscheid kommt wie immer mit "Brett entschieden" darunter.
-        if(BB().schach&&r.flagg){
-          feed(u.side,worte.brett+" "+((u.brett??0)+1)+": Blättchen gefallen — "+u.n
-            +" überschreitet die Zeit ("+zugStr+", "+statText+").",
-            buehneBahnGrossDrosseln(true,true),undefined,"entschieden");
-        }
-        // BUEHNE MEHR INHALT (29.11.): Remis und Ende einer Partie im Match melden (Zwischenstand je Brett).
-        if(schachMatch&&gegner)schachMatchMelden(u,gegner,BB());
-        // EIN MASS (0b, 28.11.): Tennis-Doppel ist EIN Rubber -- die Zeile kommt einmal, wenn alle vier Doppelspieler
-        // fertig sind, aus Sicht des ersten Doppelspielers der Seite (vorher zwei Zeilen "Platz 5 gewonnen", "Platz 6
-        // gewonnen", der Ticker zaehlte 3 Plaetze, die Wertung 2 Rubber). Platz-Ausgang und Zahl aus duellBrettPunkte()
-        // und dem sichtbaren Punktestand; Fechten-Remis bei Treffergleichstand statt "Prioritaet".
-        const einMassTennis=BB().tennis&&einMassNeu();
-        const rubberAlle=einMassTennis?[...rubberMitglieder(u),...(gegner?rubberMitglieder(gegner):[])]:null;
-        const rubberFertig=!rubberAlle||rubberAlle.every(x=>x.aktuell+1>=BB().rundenN);
-        const rubberSprecher=!einMassTennis||!u.doppel||rubberMitglieder(u).every(x=>x===u||(x.aktuell+1>=BB().rundenN));
-        if(u.aktuell+1>=BB().rundenN&&rubberFertig&&rubberSprecher){
-          const brettGegnerFertig=!gegner||(gegner.aktuell+1)>=BB().rundenN;
-          if(brettGegnerFertig){
-            const tennisPkt=einMassTennis?duellBrettPunkte(BB(),u):null;
-            const brettText=BB().fechten
-              ?(u.gefechtRemis?"unentschieden (Treffergleichstand)"
-                :u.gefechtSieg?"gewonnen"+(u.gefechtGleichstand?" (Priorität nach Treffergleichstand)":"")
-                             :"verloren"+(u.gefechtGleichstand?" (Priorität gegen ihn nach Treffergleichstand)":""))
-              :einMassTennis?(tennisPkt>0.5?"gewonnen":tennisPkt<0.5?"verloren":"unentschieden")
-              // AUF ZEIT (Speed-Schach Stufe 1): `u.zeitSieg` entscheidet vor `v` — derselbe
-              // Brettentscheid wie duellBrettSieg(), damit Ticker und Stand-Spalte uebereinstimmen.
-              :u.zeitSieg!=null?(u.zeitSieg?"auf Zeit gewonnen":"auf Zeit verloren")
-              // BUEHNE MEHR INHALT (29.11.): Match ueber drei Partien -- die Partiepunkte entscheiden das Brett.
-              :schachMatch?(u.vorteil>0?"gewonnen":u.vorteil<0?"verloren":"unentschieden")
-              :(v>0?"gewonnen":v<0?"verloren":"unentschieden");
-            // KEIN "(Vorteil +v)" MEHR BEI FECHTEN (30.09.): genau der Widerspruch aus dem
-            // Audit ("Brett 3 verloren (Vorteil +124)") -- `v`/`u.verlauf` sind fuer
-            // Fechten seit F1 nicht mehr der Massstab, den `brettText` gerade gelesen hat
-            // (`u.gefechtSieg`), die Anzeige zeigt hier deshalb den Trefferstand statt v.
-            // Schach/Tennis bleiben bei `v`, nur das Wort wechselt (`worte`, s. oben).
-            // WENDEPUNKT, NIE UNTERDRUECKT (Audit-Punkt 7): ein entschiedenes Brett ist ein
-            // Sieg/Niederlage-Moment fuer diese Bahn, kein Routine-Ereignis -- Prioritaets-
-            // Bypass wie First Blood/entscheidend im Kampf, setzt den gemeinsamen Cooldown
-            // trotzdem neu (s. buehneBahnGrossDrosseln), damit nicht sofort danach ein
-            // Routine-Vorteilskipper hinterherrutscht.
-            // TENNIS (28.11.): immer der Ballwechsel-Stand des Platzes (dieselbe Zaehlung wie die Duell-Kachel im Stand),
-            // nie mehr "Punkt -32". Nach der alten Regel (EIN MASS "alt") entscheidet der Gesamtvorsprung -- widerspricht
-            // er dem Ballwechsel-Stand, sagt die Meldung das ausdruecklich.
-            const tennisStand=BB().tennis?tennisRubberPunkte(u,false):null;
-            const tennisNachVorsprung=!!tennisStand&&!einMassTennis&&(
-              brettText==="gewonnen"?tennisStand.eigen<=tennisStand.gegn
-              :brettText==="verloren"?tennisStand.eigen>=tennisStand.gegn:tennisStand.eigen!==tennisStand.gegn);
-            const statEnde=BB().fechten
-              ?worte.vort+" "+u.treffer+":"+(fechtGegner?fechtGegner.treffer||0:0)
-              :tennisStand?"Ballwechsel "+tennisStand.eigen+":"+tennisStand.gegn+(tennisNachVorsprung?", nach Gesamtvorsprung entschieden":"")
-              :schachMatch?"Partien "+fmtBrettpunkte(u.matchPunkte??0)+":"+fmtBrettpunkte((gegner&&gegner.matchPunkte)??0)
-              :worte.vort+" "+(v>0?"+":"")+v;
-            const doppelPartner=einMassTennis&&u.doppel?rubberMitglieder(u).filter(x=>x!==u):[];
-            const brettLabel=doppelPartner.length
-              ?"Doppel (Platz "+[u,...doppelPartner].map(x=>(x.brett??0)+1).sort((a,b)=>a-b).join("/")+")"
-              :worte.brett+" "+((u.brett??0)+1);
-            const wer=doppelPartner.length?[u,...doppelPartner].map(x=>x.n).join(" & "):u.n;
-            // DUELLE NACHEINANDER (28.11.): nach jedem abgeschlossenen Duell der Mannschaftsstand (buehneStand(), dieselbe
-            // Zaehlung wie die Kopfzeile und der Endstand).
-            let zwischen="";
-            if(duellQueueNacheinander){
-              const {nr,von}=duellNummer(u), st=buehneStand();
-              zwischen=" Zwischenstand nach Duell "+nr+" von "+von+": "+st.text+" "+buehneEinheitLabel(BB())+".";
-            }
-            feed(u.side,wer+": "+brettLabel+" "+brettText+" ("+statEnde+")."+zwischen,
-              buehneBahnGrossDrosseln(true,true),undefined,brettText.startsWith("unentschieden")?"remis":"entschieden");
-          }
-        }
-        // T-N1 DRUCKMESSER -- MELDUNGEN (s. tennisDruckRunde()). Banner nach Wichtigkeit statt
-        // nach Ereignis: Matchball/Abgewehrt/Entscheidungspunkt/Comeback sind selten (gemessen
-        // zusammen ~2,3 je Mannschaftskampf) und deshalb wie "Platz entschieden" ungedrosselt
-        // (Prioritaets-Bypass, setzt den gemeinsamen Cooldown trotzdem neu); die Zeile fuer
-        // einen grossen Ballwechsel ist "normal" (im Ticker, solange das Zeilenbudget reicht).
-        if(tennisDruckJetzt){
-          for(const m of tennisDruckJetzt.meldungen){
-            if(m.big)feed(m.seite,m.txt,buehneBahnGrossDrosseln(true,true),undefined,m.kind);
-            else feed(m.seite,m.txt,false);
-          }
-        }
-      } else if(BB().showcase&&u.vizAct){
-        // ACT-ZIERDE IM FEED (Konzept Abschnitt 4.2): `r.ereignis` bleibt UNVERAENDERT
-        // erfolgWort/failWort -- WERTUNG_AUFTRITT zaehlt Fehlschlaege ueber
-        // `r.ereignis===art.failWort` (:15667/:15669), ein act-eigenes Wort an dieser
-        // Stelle wuerde die Tabelle brechen. Der Act-Text ist nur Zierde AM Feed, kein
-        // zweiter Ereignisname. u.vizAct wird von stepShowcase() einmalig gesetzt (s. dort)
-        // -- vor dem ersten stepShowcase()-Durchlauf (erster Frame) faellt dieser Zweig auf
-        // den generischen Text im else-Zweig unten zurueck.
-        const ACT=SHOWCASE_ACTS.find(a=>a.id===u.vizAct);
-        const showMoment=buehneAuftrittBig(u,r,vorherSumme);
-        const zier=ACT?ACT.text[r.ereignis===BB().erfolgWort?"erfolg":"fail"]:null;
-        feed(u.side,u.n+" — "+(ACT?ACT.label+": "+zier:r.ereignis)
-          +" ("+r.punkte+" Punkte, "+(bnBloecke(BB())>1
-            ?bnBlockWort(BB())+" "+(bnBlockVon(BB(),u.aktuell)+1)+", Durchgang "+(bnLokal(BB(),u.aktuell)+1)+"/"+bnBlockN(BB())
-            :"Durchgang "+(u.aktuell+1)+"/"+BB().rundenN)+").",
-          !!showMoment,undefined,showMoment);
-      } else if(BB().schatzsuche){
-        // TICKER-FEINSCHLIFF (PR 4, Konzept Abschnitt 4/7.2): ispyTickerZeile() baut das
-        // Textmuster aus dem Konzept, s. Kommentar dort. `r.ereignis` bleibt UNVERAENDERT
-        // erfolgWort/failWort -- dieselbe Zierde-statt-zweites-Ereigniswort-Regel wie beim
-        // Showcase-Zweig direkt oberhalb.
-        //
-        // I6 -- HIGHLIGHT-DOSIS (Broadcast-Optik-Recherche 27.09., Abschnitt 4/I6): `big`
-        // blieb bislang nur der geknackte Tresor (`versuchBig`, `r.punkte>=60`, Runde 2 mass
-        // dafuer bereits ~7 je Spiel -- "im Rahmen der heutigen 7 je Spiel, also schon gut
-        // dosiert"). Zusaetzlich jetzt der FUEHRUNGSWECHSEL (dieselbe Groesse wie I5s
-        // Trennsteg/Raumrahmen, `u.summe` je Seite): `vorherSeite` zieht `r.punkte` wieder
-        // von der Seite ab, die gerade enthuellt, `nachherSeite` liest den bereits
-        // aktualisierten Zustand (u.summe+=r.punkte lief oben schon) -- ein echter Wechsel
-        // (nicht bloss "erstmals gepunktet", `vorherSeite`/`nachherSeite` muessen beide
-        // eine Seite nennen) markiert die Zeile big. Deckt automatisch auch "der letzte Zug
-        // aendert noch die Fuehrung" ab, weil diese Pruefung auf JEDER enthuellten Runde
-        // laeuft, auch der letzten. Kein rr(), keine neue Formel -- nur eine weitere
-        // Bedingung fuer dasselbe `big`-Flag, das feed() ohnehin schon entgegennimmt.
-        const vorherSeite=ispyFuehrungMit(u.side===0?-r.punkte:0,u.side===1?-r.punkte:0);
-        const nachherSeite=ispyFuehrungMit(0,0);
-        // KNACK-MOTOR V2 (17.11.): Spur-Punkte fliessen jetzt jeden Zug, die Fuehrung kippt bei
-        // knappem Stand dadurch staendig -- als grosser Moment zaehlt sie nur noch, wenn ein
-        // geknackter TRESOR sie kippt (r.fv==null: alter Motor, unveraendert). Mit jedem Fund
-        // als Kipp-Moment lag der Ticker bei 31,9 Zeilen/min (Schranke 30).
-        const fuehrungswechsel=vorherSeite!=null&&nachherSeite!=null&&vorherSeite!==nachherSeite
-          &&(r.fv==null||(r.ereignis===BUEHNE_ART["i-spy"].erfolgWort&&r.stufe===3));
-        // I-5 "DIE FALLAKTE" (Task #42, Klasse A): nur bei einem ENTHUELLTEN Fund (nicht bei
-        // einem Fehlschlag) vermerkt und an die bestehende Ticker-Zeile angehaengt -- "die
-        // sich mit jedem Fund fuellt". Reine Textzierde wie die ACT-Zierde im Showcase-Zweig
-        // oberhalb: `ispyTickerZeile(u,r)` selbst bleibt unveraendert, nur der Anhang ist neu.
-        const ispyErfolg=r.ereignis===BUEHNE_ART["i-spy"].erfolgWort;
-        if(ispyErfolg)ispyFallakteVermerken(u.side,r);
-        const fallakteAnhang=(ispyErfolg&&ispyFallakteStand(u.side))
-          ?" — Fallakte "+ispyFallakteStand(u.side):"";
-        // TICKER-STUFE (Punkt 8, s. feed()): eine erfolglose Untersuchung ist Routine und steht
-        // nur im Protokoll; jeder Fund (Punkte) bleibt im Ticker, solange das Budget reicht.
-        // KIND-FALLE (I-Spy-Ticker-Paket, 07.10., dieselbe wie bei TDM/Breaking/Time-Trial/
-        // Schach/Fechten/Takeshi): `kind` stand bedingungslos auf "tresor" ODER
-        // "fuehrungswechsel" -- nie undefined. feed() stuft jede Zeile mit gesetztem kind
-        // immer als "ereignis" ein (big||kind?"ereignis":stufe), unabhaengig vom big-Flag
-        // UND vom stufe="routine" direkt darunter -- das liess jede einzelne Untersuchung
-        // (Erfolg wie Fehlschlag) ungebremst durch (gemessen 95,4 Zeilen/min, 97 von 99
-        // Protokollzeilen im Ticker). Jetzt kind nur noch, wenn tatsaechlich big.
-        const ispyBig=versuchBig||fuehrungswechsel;
-        feed(u.side,ispyTickerZeile(u,r)+fallakteAnhang,ispyBig,undefined,
-          ispyBig?(versuchBig?"tresor":"fuehrungswechsel"):undefined,undefined,undefined,
-          // KNACK-MOTOR V2 (17.11.): Notizen und Akten werden jetzt fast jeden Zug geknackt (der
-          // Balken laeuft ueber mehrere Zuege, der Ueberschuss traegt weiter) -- sie stehen nur
-          // noch im Protokoll, sonst sprengt der Ticker die 30 Zeilen/min (verify-i-spy-ticker-
-          // paket-07-10.mjs: 34,7/min mit Akten). Tresore, grosse Momente und jeder Schubser-
-          // Treffer bzw. jedes Foul bleiben sichtbar.
-          (r.ereignis===BUEHNE_ART["i-spy"].erfolgWort&&(r.fv==null||(r.stufe||1)>=3))||ispyBig
-            ||(r.schubs&&r.schubs.rolle==="taeter"&&(r.schubs.ausgang==="treffer"||r.schubs.ausgang==="foul"))
-            ?undefined:"routine");
-        // AM ENDE DER ENTHUELLUNG (Konzept: "am Ende blendet der Ticker [...] ein"): die
-        // generische Enthuellungs-Warteschlange (s. Kopfkommentar bei BUEHNE_ART["i-spy"])
-        // hat hier ihren letzten Eintrag ausgegeben -- `buehneZeiger` wurde bereits oben
-        // (vor diesem ganzen if/else) inkrementiert, `>=buehneQueue.length` ist deshalb schon
-        // jetzt wahr, nicht erst einen Frame spaeter. Zwei zusaetzliche, rein narrative
-        // Zeilen -- eine je Seite -- NACH der letzten regulaeren Ticker-Zeile, kein Einfluss
-        // auf `done`/u.summe/MOTOREN["i-spy"].wert().
-        if(buehneZeiger>=buehneQueue.length){
-          feed(0,"Team Heim löst den Fall: "+ispyFallakteSatz(0)+".",false);
-          feed(1,"Team Gast löst den Fall: "+ispyFallakteSatz(1)+".",false);
-        }
-      } else if(BB().gauntlet){
-        // GAUNTLET-KETTE, NACHVOLLZIEHBAR (Praesentations-Vorgabe, s. BUEHNE_ART.breaking.
-        // gauntlet-Kommentar): jede Zeile nennt Kaempfer, Gegner und den HP-Stand (aus
-        // `r.hpNach`, NICHT aus dem inzwischen ueberholten `u.hp` -- s. baueGauntlet()-
-        // Kommentar) und die laufende Kampf-Nummer. Ein K.o. bekommt zusaetzlich eine eigene,
-        // immer big markierte Zeile -- derselbe "Abschluss ist immer big"-Grundsatz wie beim
-        // fertigen Zweikampf in Gewichtheben/Duell oben.
-        //
-        // BANNER-DOSIS + KEIN TEXTBALKEN MEHR (Audit-Punkt 7, Abschnitt 3.4/Messanhang 6.1,
-        // Belegbild 14): `versuchBig` (=`r.punkte>=60`) machte hier praktisch JEDES "haelt
-        // stand" big -- gemessen 195 verschiedene Bannertexte, 92 % Sendezeit sichtbar. `big`
-        // ist jetzt nur noch, was das Publikum wirklich als Wendepunkt sieht: die Aufgabe
-        // (Elimination, eigene Zeile unten, IMMER sichtbar, s. Prioritaets-Bypass). Ein
-        // Stufenwechsel (neues Foltergeraet/neue Eskalationsstufe) bekam zwischenzeitlich
-        // ebenfalls ein eigenes Banner, bis das Breaking-Broadcast-Paket (07.10., Plan
-        // Abschnitt 2.2, B1) es wieder strich: in 13 von 13 Faellen kuendigte es nur 3-9s vor
-        // dem Banner fuer die Aufgabe DESSELBEN Kaempfers denselben Moment zweimal an. Kein
-        // Rekord-Konzept fuer Breaking im Motor vorhanden (keine hoechste-Serie-o.ae.-Groesse
-        // wird gefuehrt) -- anders als bei Kampf/Fechten faellt diese dritte Ausnahme hier
-        // deshalb ehrlich weg, statt eine neue Simulationszahl nur fuer eine Banner-Bedingung
-        // zu erfinden.
-        // Ausserdem entfaellt `gauntletBalken()` (die "██████░░░░"-Bloecke) aus dem
-        // Banner-/Ticker-Text -- ein Textbalken gehoert nicht in eine Broadcast-Grafik (Audit-
-        // Nebenbefund), die nackte HP-Zahl traegt dieselbe Information. Die kompakte
-        // Farbleiste in zeichneBreaking() (B2, "Ersetzt die ASCII-Bloecke ... durch zwei
-        // GESPIEGELTE Balken") zeigt den HP-Stand ohnehin schon grafisch.
-        const hpJetzt=Math.max(0,r.hpNach);
-        // TICKER-STUFE (Punkt 8): "haelt stand" ist Routine (gut die Haelfte aller Breaking-
-        // Zeilen, nur im Protokoll); "bricht ein" bleibt im Ticker, solange das Budget reicht,
-        // das Aufgeben (darunter, big mit Vorrang) immer. Ein Stufenwechsel (HP-Schwelle
-        // ueberschritten) bekam vor B1 (s. Kommentar unten) noch ein eigenes Banner -- die dafuer
-        // zustaendige Funktion ist seitdem entfernt (nichts leitet mehr big() daraus ab); eine
-        // Stufenwechsel-Zeile laeuft jetzt wie jede andere Routine-Zeile durchs Ticker/Protokoll.
-        // B1 (Fable 30.09., Paket 3): der Ticker nennt jetzt zusaetzlich das Geraet dieses Zuges
-        // ("hält stand (Zange)" / "bricht ein (Brandeisen)", bei B5-Provokation zusaetzlich
-        // "provoziert") -- reiner Textzusatz aus `r.stufe`/`r.provoziert`, `r.ereignis` selbst
-        // bleibt UNVERAENDERT dasselbe Feld, gegen das ausschliesslich `art.erfolgWort`/
-        // `art.failWort` verglichen werden (s. RANGTREUE-NEUTRAL-Kommentar bei
-        // BUEHNE_ART.breaking oben) -- und damit auch unveraendert dasselbe Feld, das die
-        // TICKER-STUFE direkt darueber fuer die Routine/Ereignis-Einstufung liest.
-        //
-        // C3 (Fable 01.10., Highlight-Titel): `kind="angeschlagen"` macht denselben Aufruf
-        // zusaetzlich zur Quelle fuer den Highlight-Callout/Protokoll-Titel dieses Chassis --
-        // reiner fuenfter Parameter neben dem Geraetetext oben, beide aendern nichts
-        // aneinander (Text kommt aus `geraetHinweis`, Titel-Klasse aus `kind`).
-        const geraetName=FOLTER_GERAETE[r.stufe]?FOLTER_GERAETE[r.stufe].name:null;
-        const geraetHinweis=geraetName?" ("+geraetName+(r.provoziert?", provoziert":"")+")":"";
-        // T1+B1 (Breaking-Broadcast-Paket, 07.10., docs/design/breaking-broadcast-paket-plan-
-        // 07-10.md Abschnitt 2/4): zwei Fixes an derselben Stelle.
-        // T1 -- REGRESSION BEHOBEN (dieselbe wie bei TDM, Merge 0fd081b3d, 01.10. 17:12):
-        // `kind="angeschlagen"` stand bisher bedingungslos, uebersteuerte dadurch in feed() die
-        // ausdruecklich gesetzte stufe="routine" fuer jede gewoehnliche "haelt stand"-Zeile --
-        // Ticker 170 statt der von Punkt 8 vorgesehenen <=30 Zeilen/min. kind nur noch, wenn die
-        // Zeile wirklich ein Banner ist (big).
-        // B1 -- STUFENWECHSEL OHNE EIGENES BANNER: `gauntletStufenwechsel()` kuendigte in 13 von
-        // 13 gemessenen Faellen (Plan Abschnitt 2.2) dieselbe Aufgabe desselben Kaempfers nur
-        // 3-9s vorher an -- derselbe Moment zweimal, nicht zwei Momente. Das Banner bleibt
-        // deshalb ausschliesslich der Aufgabe (Zeile direkt darunter) vorbehalten; die
-        // Stufenwechsel-Zeile bleibt unveraendert im Ticker/Protokoll stehen (big=false faellt
-        // dafuer unter routine/budget, genau wie ein gewoehnlicher "haelt stand"-Zug).
-        const angeschlagenBig=false;
-        feed(u.side,u.n+" — "+r.ereignis+geraetHinweis+" gegen "+r.gegnerN+" · HP "+hpJetzt+"/"+r.hpMax
-          +(r.tt?" (Gang "+r.gang+", "+TT.waffen[r.waffe].name+" "+r.anschlagNr+"/"+r.phasenN+")."
-            :" (Kampf "+r.bout+")."),angeschlagenBig,undefined,
-          angeschlagenBig?"angeschlagen":undefined,undefined,undefined,
-          r.ereignis===BB().erfolgWort?"routine":undefined);
-        if(r.hpNach<=0){
-          // B3: "GIBT AUF" ODER "GEBROCHEN" (s. gauntletAusscheidenWort()-Kommentar oben) --
-          // reine Beschriftung desselben Ausscheidens, kein zweiter Zustand. Highlight-Titel
-          // (C3) bleibt einheitlich "gebrochen" -- HIGHLIGHT_TITEL kennt keinen eigenen
-          // "aufgegeben"-Eintrag, der Ticker-Satz selbst traegt die Unterscheidung.
-          const wort=gauntletAusscheidenWort(u);
-          feed(u.side,u.n+" — "+wort+" — scheidet aus — "+(r.tt?"Gang "+r.gang+" geht an ":"Kampf "+r.bout+" geht an ")+r.gegnerN+".",
-            buehneBahnGrossDrosseln(true,true),undefined,"gebrochen");
-        }
-      } else if(BB().duett){
-        // EISKUNSTLAUF-ELEMENTNAME STATT "Durchgang X/Y" (E0, Buehne-Auftritt-Konzeptreview
-        // 26.09., Abschnitt 2.4): reiner Textersatz -- `r.ereignis`/`r.punkte`/
-        // `buehneAuftrittBig()` bleiben exakt dieselben Werte wie im generischen else-Zweig
-        // unten (Wettessen), nur die BESCHRIFTUNG des Elements und eines Fehlschlags aendert
-        // sich. `r.knapp` kommt unveraendert aus demselben rr()-Wurf wie `r.ereignis`
-        // (bauBuehne(), s. dortiger Kommentar) -- kein zweiter Zufallszug, keine neue
-        // Erfolgschance. Sprungelemente unterscheiden Sturz (deutlich) von "unterdreht/Hand
-        // am Eis" (knapp); Pirouette/Schritte/Choreo heissen im Fehlschlag NIE "stürzt" (Review
-        // 2.3: ein Fehlschlag bei einer Pirouette ist kein Sturz).
-        const bb=BB(), element=KUER_ELEMENTE[u.aktuell]||KUER_ELEMENTE[KUER_ELEMENTE.length-1];
-        let ereignisText=r.ereignis;
-        if(r.ereignis===bb.failWort){
-          ereignisText=element.typ==="sprung"
-            ?(r.knapp?"unterdreht, Hand am Eis":bb.failWort)
-            :(element.typ==="pirouette"?"verliert die Zentrierung":"stolpert");
-        }
-        const duettBig=buehneAuftrittBig(u,r,vorherSumme);
-        // E-B4, AUSWAHL SCHRITT 1 (Broadcast-Optik Buehne-Auftritt 27.09.): "das Element, an
-        // dem buehneAuftrittBig() fuer dieses Paar gefeuert hat" -- woertlich derselbe Wert,
-        // der auch die Ticker-Zeile hier als big markiert, nur zusaetzlich auf dem Partner
-        // gemerkt (kuerBerechneReplay() unten liest es beim Rollenwechsel in "kiss"). Feuert
-        // die Regel mehrfach fuer dasselbe Paar, gewinnt das LETZTE Element -- deterministisch,
-        // kein rr().
-        if(duettBig)u.vizBigIdx=u.aktuell;
-        // TICKER-STUFE (Punkt 8, s. feed()): ein sauber gestandenes Element ist Routine (gut
-        // 60 % aller Eiskunstlauf-Zeilen) und steht nur im Protokoll; Fehler/Stuerze bleiben
-        // im Ticker, big-Elemente sowieso.
-        feed(u.side,u.n+" — "+element.name+" — "+ereignisText
-          +" ("+r.punkte+" Punkte, Element "+(u.aktuell+1)+"/"+bb.rundenN+").",
-          !!duettBig,undefined,
-          // STURZ statt PATZER (C3): nur ein deutlich verpatzter SPRUNG ist ein Sturz --
-          // dieselbe Unterscheidung wie `ereignisText` oben ("unterdreht" ist keiner).
-          duettBig==="patzer"&&element.typ==="sprung"&&!r.knapp?"sturz":duettBig,
-          undefined,undefined,
-          r.ereignis===bb.erfolgWort?"routine":undefined);
-      } else {
-        // GILT FUER WETTESSEN, die letzte verbleibende Auftritt-Buehne ohne eigenen Zweig
-        // oben.
-        //
-        // PR 3 (Uebersichts-Paket 03.11., "Callout-Dosis"): KEIN Einzel-Banner je Esser mehr.
-        // buehneAuftrittBig() feuerte hier je Esser und ohne Drossel ("Fuehrender pausiert" bei
-        // 60 % Erfolgschance in vier von zehn Minuten, dazu jeder Fuehrungswechsel innerhalb des
-        // Ticks). Jetzt sammelt die Gruppen-Schleife ALLE Esser der Minute in wettBuendel, und
-        // wettessenMinuteBewerten() (s. stepWettessen()) bewertet die Minute danach als Ganzes:
-        // Minutenbilanz (W-B5), hoechstens ein Banner (Fuehrungswechsel ueber die ganze Minute
-        // oder Bestmarke), gedrosselt und verzoegert. buehneAuftrittBig() bleibt fuer Showcase/
-        // Eiskunstlauf unveraendert.
-        // MAUER-ZEILE (Wettessen K1, Konzept K4): `r.mauerNeu` steht nur mit
-        // BUEHNE_FLAGS.wettessenMauer>=1 auf dem Rundeneintrag (s. wettessenMauerRunden()) -- die
-        // erste Minute, die dieser Esser hinter seiner Mauer beginnt. Reine Ablesung, kein rr().
-        // PR 2: die ERSTE Mauer jeder Seite ist ein Banner (kind "mauer", Titel MAUER) --
-        // hoechstens zwei je Spiel; jede weitere bleibt Tickerzeile. PR 3: auch dieses Banner
-        // laeuft durch die Drossel (sonst kollidierte es mit einem Fuehrungswechsel derselben
-        // Minute). KEIN Spoiler: `fuell>K` wurde mit den schon GEZEIGTEN Minuten erreicht.
-        if(r.mauerNeu){
-          const ersteDerSeite=!wettessenMauerBannerSeite[u.side];
-          wettessenMauerBannerSeite[u.side]=true;
-          const big=ersteDerSeite&&buehneBahnGrossDrosseln(true,false);
-          feed(u.side,"Mauer! "+u.n+" ist voll (Minute "+(u.aktuell+1)+") — ab jetzt isst nur noch der Wille"
-            +(u.haltung&&u.haltung!=="gleichmaessig"?" ("+(u.haltung==="sprint"?"Sprint":"Schlussspurt")+")":"")+".",
-            big,undefined,big?"mauer":undefined);
-        }
+      // ENTHUELLUNG JE DISZIPLIN (Phase 2 Schritt 2, 06.12.): der Ticker-Teil jeder Disziplin steht in ihrem eigenen Modul
+      // (*EnthuellungMelden); die Reihenfolge der Zweige ist die alte if/else-Kette, der letzte (Auftritt) faengt auch
+      // Showcase vor dem ersten stepShowcase() (u.vizAct leer) und ein Duell ohne Verlauf auf.
+      if(BB().heben)hebenEnthuellungMelden(u,r);
+      else if(BB().duell&&u.verlauf)duellEnthuellungMelden(u,r);
+      else if(BB().showcase&&u.vizAct)showcaseEnthuellungMelden(u,r,vorherSumme);
+      else if(BB().schatzsuche)ispyEnthuellungMelden(u,r,versuchBig);
+      else if(BB().gauntlet)gauntletEnthuellungMelden(u,r);
+      else if(BB().duett)kuerEnthuellungMelden(u,r,vorherSumme);
+      else {
+        // AUFTRITT-ZWEIG: Wettessen (die Minute sammelt sich in wettBuendel, Bewertung nach der Gruppen-Schleife); auch
+        // der Rueckfall fuer Showcase vor dem ersten stepShowcase() (u.vizAct noch leer). Mauer-Zeile: wettessenMauerMelden().
+        if(r.mauerNeu)wettessenMauerMelden(u);
         wettBuendel.push({u,r});
       }
       } // Ende der Gruppen-Schleife (S3, Wettessen) -- s. Kommentar oben.
@@ -33976,6 +32807,230 @@
     // Seiten/Boxscore bleiben byte-identisch (spieleBuehneAuftritt-Vergleich, s. PR-Abnahme).
     if(buehneZeiger>=buehneQueue.length&&!(SANDSACK_PAR_SZENE&&!SANDSACK_PAR_SZENE.fertig)
       &&!(BB().wettessen&&buehneGruppenGroesse>1&&buehneAkt>0))done=true;
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): der Duell-Zweig der Enthuellung aus stepBuehne() (Speed-Schach, Tennis, Fechten).
+  // Bleibt im Chassis, weil die drei Duell-Disziplinen ihn gemeinsam durchlaufen (Fuehrungswechsel, Zugzeile,
+  // "Brett entschieden"); was nur eine Disziplin betrifft, steht in deren Modul (schach*/tennis*/fechten*Enthuellung*).
+  // Aufruf in stepBuehne() an derselben Stelle, Verhalten unveraendert (kein rr(), dieselbe Reihenfolge der Meldungen).
+  function duellEnthuellungMelden(u,r){
+    const v=u.verlauf[u.aktuell];
+    // GEGNER, GENERISCH FUER ALLE DUELL-DISZIPLINEN (Fix 27.09., Opus-Review
+    // Doppel-Feuer): vorher erst weiter unten und nur fuer Fechten berechnet
+    // (`fechtGegner`) -- die beiden Gates unten (Vorteil-kippt-Highlight,
+    // Brett-entschieden) brauchen denselben Gegner-Verweis aber fuer ALLE drei
+    // Duell-Disziplinen (Schach/Fechten/Tennis), nicht nur Fechten. `u.brett` gruppiert
+    // die Paare unveraendert seit bauBuehne() (s. dortiger Kommentar), reines Lesen.
+    const gegner=TEILNEHMER.find(x=>x.brett===u.brett&&x.side!==u.side);
+    // DUELLE NACHEINANDER (28.11.): die erste Enthuellung eines Duells kuendigt es an ("Duell 2 von 6: A gegen B").
+    // Reine Ticker-Zeile, liest nur `aktuell`.
+    if(duellQueueNacheinander&&u.aktuell===0){
+      const eigeneSeite=rubberMitglieder(u), andere=gegner?rubberMitglieder(gegner):[];
+      if(eigeneSeite.concat(andere).every(x=>x===u||(x.aktuell??-1)<0)){
+        const {nr,von}=duellNummer(u);
+        const seite0=u.side===0?eigeneSeite:andere, seite1=u.side===0?andere:eigeneSeite;
+        const namen=(arr)=>arr.map(x=>x.n).join(" & ")||"—";
+        const worteS=duellWorte(BB());
+        feed(0,"Duell "+nr+" von "+von+": "+namen(seite0)+" gegen "+namen(seite1)
+          +" ("+worteS.brett+" "+((u.brett??0)+1)+").",false,undefined,undefined,undefined,undefined);
+      }
+    }
+    // FUEHRUNGSWECHSEL AM BRETT (Broadcast Runde 2, Vorschlag 1.2, 26.09.): ersetzt
+    // `r.punkte>=60` (Speed-Schach 61 von 134 Zeilen, fast jeder zweite Zug -- gemessen,
+    // Konzept Abschnitt 4.2) durch den Moment, den ein Zuschauer am Brett tatsaechlich
+    // sieht: das Vorzeichen des Vorteils kippt gegenueber dem letzten Zug DIESES
+    // Teilnehmers. "Brett entschieden" (unten) und die Fechten-Periode bleiben ohnehin
+    // schon immer big, unveraendert.
+    //
+    // ZWEI FIXES (27.09., Opus-Review-Fund, dieselbe Review wie die Gegen-Gate-Notiz bei
+    // "PERIODE BEENDET" unten):
+    //
+    // 1. ERSTER ZUG OHNE VORGAENGER (falscher Fuehrungswechsel): `u.aktuell>0?...:0`
+    // liess `vVorher` beim allerersten Zug (`u.aktuell===0`) auf 0 zurueckfallen -- JEDER
+    // von Null verschiedene erste Zug wurde dadurch als "Fuehrung kippt" gewertet, obwohl
+    // es noch gar keinen vorherigen Zustand gab, von dem aus sie haette kippen koennen (bis
+    // zu 12 Bretter x 2 Seiten = bis zu 24 falsche Highlights in den ersten Sekunden jedes
+    // Spiels). Der Vergleich braucht jetzt zwingend einen echten Vorgaenger: `u.aktuell>0`
+    // ist Teil der Bedingung selbst, nicht mehr nur ein Default-Wert dahinter.
+    //
+    // 2. DOPPEL-FEUER (einmal je Seite): `u.verlauf`/`gegner.verlauf` sind exakt gespiegelt
+    // (`b.verlauf=verlauf.map(v=>-v)`, s. bauBuehne()-Kommentar) -- ein echter
+    // Fuehrungswechsel kippt das Vorzeichen bei BEIDEN Seiten IMMER im selben Zug (Negation
+    // aendert nichts an der Kipp-Bedingung), und beide Seiten durchlaufen diesen Zweig fuer
+    // denselben Zug separat (REIHENFOLGE oben: `mine[i]` dann `gegner[i]`, Runde fuer
+    // Runde) -- ohne Gate markierte das jede Seite unabhaengig als big, macht aus einem
+    // Ereignis zwei Highlight-Zeilen. Gate: nur die Seite, deren Gegner DIESE Runde bereits
+    // enthuellt hat (`gegner.aktuell>=u.aktuell`), darf big setzen -- die zuerst
+    // ankommende Seite sieht das Gate noch geschlossen, nur die zweite sieht es offen, exakt
+    // wie beim Gegen-Gate bei "PERIODE BEENDET" unten (dasselbe Muster, hier nur je Zug
+    // statt je Periode). Reine Anzeige-Entscheidung -- `v`/`u.verlauf`/`wert()`/`rr()`
+    // bleiben unberuehrt.
+    // T-N1 DRUCKMESSER (abgeschwaecht, s. tennisDruckStand()/tennisDruckRunde()): genau
+    // einmal je Platz und Runde, am selben Gegen-Gate wie BREAK/Fuehrungswechsel -- erst
+    // wenn BEIDE Seiten diese Runde enthuellt haben, ist der Stand oeffentlich. Reine
+    // Zweitrechnung (Klasse A*), kein rr(), schreibt nur `tennisDruck`. Die Meldungen
+    // feuern weiter unten, NACH der "Platz entschieden"-Zeile.
+    const tennisDruckJetzt=(BB().tennis&&gegner&&gegner.aktuell>=u.aktuell&&gegner.verlauf)
+      ?tennisDruckRunde(u,gegner,BB()):null;
+    // TICKER-DOSIS AUS DER WICHTIGKEIT (Papier 3.1 Punkt 3), NUR TENNIS: Fuehrungswechsel
+    // und BREAK werden nur noch an grossen Runden (Wichtigkeit >= TENNIS_DRUCK_TICKER) zum
+    // Banner -- ein gekippter `vorteil` im zweiten Ballwechsel aendert die Siegchance kaum.
+    const tennisGross=!!tennisDruckJetzt&&tennisDruckJetzt.impRunde>=TENNIS_DRUCK_TICKER;
+    const vorteilKipptBig=u.aktuell>0
+      &&Math.sign(v)!==Math.sign(u.verlauf[u.aktuell-1])
+      &&(!gegner||gegner.aktuell>=u.aktuell)
+      &&(!BB().tennis||tennisGross);
+    // BUEHNE MEHR INHALT (29.11.): im Match ueber drei Partien stehen Remis und Partie-Ergebnisse seit bauBuehne() fest
+    // (schachMatchAuswerten()); hier werden sie nur beim Enthuellen gemeldet. S-F1/S-F2 gelten nur fuer den Einzelblock.
+    const schachMatch=BB().schach&&bnBloecke(BB())>1;
+    // S-F2 (Brett vorzeitig entschieden) und S-F1 (Remis als Mannschaftstaktik), nur Speed-Schach im Einzelblock:
+    // schachEnthuellungEntscheiden() (44-05).
+    if(BB().schach&&gegner&&!schachMatch)schachEnthuellungEntscheiden(u,gegner,v);
+    // TREFFERSTAND und MENSUR-TREFFER (nur Fechten): fechtenEnthuellungTreffer() (44-06).
+    if(BB().fechten)fechtenEnthuellungTreffer(u,r);
+    const fechtGegner=BB().fechten?gegner:null;
+    // VOKABULAR JE DUELL-ART (30.09., duellWorte()-Kommentar oben): Schach/Tennis
+    // zeigen weiterhin den laufenden Wert aus `v`/`u.verlauf`, nur das Wort wechselt
+    // ("Vorteil" vs. "Punkt"). Fechten zeigt an dieser Stelle GAR KEIN "Vorteil" mehr
+    // (weder Wort noch Zahl) — nur noch den Trefferstand, der dort seit F1 (26.09.)
+    // ohnehin allein zaehlt; vorher stand "Vorteil +12 · Treffer 3:2" nebeneinander,
+    // obwohl der Vorteilswert fuer Fechten keine Anzeigegroesse ist (s. Auftrag).
+    // `v`/`u.verlauf`/`wert()`/`rr()` bleiben unberuehrt, nur die ANZEIGE wechselt.
+    // BANNER-DOSIS (Audit-Punkt 7, Abschnitt 3.4): vorteilKipptBig() allein war schon
+    // selektiv (nur echte Fuehrungswechsel, keine 60-Punkte-Schwelle), lag bei Fechten
+    // gemessen aber trotzdem bei 40 % Banner-Sichtzeit / 19 Texten (Messanhang 6.1) --
+    // ueber alle 12 Teilnehmer (6 Bahnen) hinweg kippt der Vorteil oft genug, dass die
+    // Bahn-uebergreifende Drossel (s. buehneBahnGrossDrosseln oben) denselben Zielband-
+    // Effekt wie im Kampf braucht. Gilt genauso fuer Tennis/Schach (derselbe Code-Pfad),
+    // nicht nur Fechten. Kein Prioritaets-Bypass: ein gekippter Vorteil ist ein
+    // Routine-Ereignis, kein Wendepunkt wie ein entschiedenes Brett (s. dort).
+    const worte=duellWorte(BB());
+    // TENNIS: der sichtbare Ballwechsel-Stand (dieselbe Zaehlung wie die Duell-Kacheln im Stand oben,
+    // tennisRubberPunkte(u,true)) statt des Vorsprungs "Punkt -32", den kein Zuschauer lesen kann (28.11.).
+    const tennisStandJetzt=BB().tennis?tennisRubberPunkte(u,true):null;
+    const statText=BB().fechten
+      ?worte.vort+" "+u.treffer+":"+(fechtGegner?fechtGegner.treffer||0:0)
+      :tennisStandJetzt?"Stand "+tennisStandJetzt.eigen+":"+tennisStandJetzt.gegn
+      :worte.vort+" "+(v>0?"+":"")+v;
+    // TICKER-STUFE (Punkt 8, s. feed()): jeder einzelne Zug/Ballwechsel/Gang ist Routine
+    // und steht nur im Protokoll -- im Ticker bleiben die entschiedenen Bretter/Plaetze/
+    // Bahnen (big, s.u.), gekippte Vorteile (big) und im Fechten der Treffer selbst, der
+    // dort als einziger zaehlt (der Trefferstand ist die Wertung, s. Kommentar oben).
+    // KIND NUR NOCH BEI ECHTEM BANNER (T-N1 Ticker-Dosis, 04.10., zuerst nur fuer Tennis
+    // gegated): feed() stuft jede Zeile MIT `kind` als "ereignis" ein
+    // (tickerZeigt(big||kind?...)) -- weil diese Aufrufstelle `kind` bedingungslos
+    // mitgab, griff die "routine"-Stufe hier nie, und jeder einzelne Ballwechsel/Zug/
+    // Gang stand im sichtbaren Ticker (Tennis gemessen 04.10.: 145 Zeilen in 1:02,
+    // 140/min, 0 nur im Protokoll). Das Gate galt bisher NUR fuer Tennis -- derselbe
+    // Code-Pfad bedient aber auch Schach und Fechten, und beide trugen dieselbe Falle
+    // unveraendert weiter: Schach 134/134 Zeilen (129,7/min), Fechten 117/117 (72,4/min),
+    // in beiden Faellen 0 Zeilen nur im Protokoll (Time-Trial-Broadcast-Paket-Nachbarfund,
+    // 07.10., dieselbe kind-Falle wie bei TDM/Breaking/Time-Trial). Jetzt disziplin-
+    // uebergreifend: `kind` nur noch, wenn `zeileBig` -- also exakt dann, wenn auch das
+    // Banner steht -- sonst undefined. Fuer Tennis unveraendert (zeileBig war die
+    // Bedingung schon vorher), fuer Schach/Fechten neu.
+    const zeileBig=buehneBahnGrossDrosseln(vorteilKipptBig,false);
+    const zugStr=bnBloecke(BB())>1
+      ?bnBlockWort(BB())+" "+(bnBlockVon(BB(),u.aktuell)+1)+", "+worte.zug+" "+(bnLokal(BB(),u.aktuell)+1)+"/"+bnBlockN(BB())
+      :worte.zug+" "+(u.aktuell+1)+"/"+BB().rundenN;
+    feed(u.side,u.n+" — "+r.ereignis+" gegen "+u.gegnerN+
+      " · "+statText
+      +" ("+worte.brett+" "+((u.brett??0)+1)+", "+zugStr+").",
+      zeileBig,undefined,
+      zeileBig?(BB().schach?"kippZug":"fuehrungswechsel"):undefined,undefined,undefined,
+      BB().fechten&&r.ereignis===BB().erfolgWort?undefined:"routine");
+    // T-F1a -- BREAK-BANNER (nur Tennis): tennisEnthuellungBreak() (44-07).
+    if(BB().tennis)tennisEnthuellungBreak(u,r,gegner,tennisGross,worte);
+    // PERIODE BEENDET (Fechten, Zwischenstand je Periode): fechtenEnthuellungPeriode() (44-06).
+    if(BB().fechten)fechtenEnthuellungPeriode(u,fechtGegner);
+    // BRETT ENTSCHIEDEN (Nachtrag, "Matt/Sieg im Schach" aus Abschnitt 4.1): am Ende
+    // der Zuege dieses Teilnehmers steht endgueltig fest, ob das Brett gewonnen,
+    // verloren oder remis ist — derselbe u.verlauf, den auch die Wertungstabelle
+    // (renderWertungTabelle, Spalte "Stand") schon liest, hier nur zusaetzlich als
+    // big-Ereignis gemeldet statt nur in einer Tabellenzelle.
+    //
+    // FECHTEN LIEST `gefechtSieg`, NICHT `v`/`vorteil` (F1, 26.09.): der Trefferstand
+    // entscheidet, nicht die Punktdifferenz -- und bei Treffergleichstand faellt die Los-
+    // Prioritaet (der `gefechtSieg`-Kommentar bei `art.duell` in bauBuehne()), nie ein
+    // echtes Unentschieden. `WERTUNG_DUELL(art)`s "Stand"-Spalte bekommt dieselbe Ausnahme
+    // ueber Fechtens eigenes `wertungTabelle` unten, damit Ticker und Tabelle uebereinstimmen.
+    // NUR EINMAL JE BRETT (Fix 27.09., Opus-Review-Fund): dasselbe Doppel-Feuer-Problem
+    // wie bei "FUEHRUNGSWECHSEL AM BRETT" oben und beim Gegen-Gate von "PERIODE BEENDET"
+    // weiter unten -- beide Seiten desselben Bretts erreichen `u.aktuell+1>=rundenN`
+    // unabhaengig voneinander (einmal je Seite ihres eigenen letzten Zugs), ohne Gate
+    // feuerte "Brett entschieden" deshalb zweimal fuer dasselbe Brett (einmal aus Sicht
+    // des Siegers, einmal aus Sicht des Verlierers). Gate: nur die Seite, deren Gegner sein
+    // eigenes letztes Runden-Ende ebenfalls schon erreicht hat, feuert -- die zuerst
+    // ankommende Seite sieht das Gate noch geschlossen, nur die zweite sieht es offen, also
+    // weiterhin genau einmal je Brett. Reine Anzeige-Entscheidung, `v`/`u.gefechtSieg`/
+    // `wert()`/`rr()` bleiben unberuehrt.
+    // BLAETTCHEN GEFALLEN (Speed-Schach Stufe 1): schachEnthuellungFlagg() (44-05).
+    if(BB().schach&&r.flagg)schachEnthuellungFlagg(u,worte,zugStr,statText);
+    // BUEHNE MEHR INHALT (29.11.): Remis und Ende einer Partie im Match melden (Zwischenstand je Brett).
+    if(schachMatch&&gegner)schachMatchMelden(u,gegner,BB());
+    // EIN MASS (0b, 28.11.): Tennis-Doppel ist EIN Rubber -- die Zeile kommt einmal, wenn alle vier Doppelspieler
+    // fertig sind, aus Sicht des ersten Doppelspielers der Seite (vorher zwei Zeilen "Platz 5 gewonnen", "Platz 6
+    // gewonnen", der Ticker zaehlte 3 Plaetze, die Wertung 2 Rubber). Platz-Ausgang und Zahl aus duellBrettPunkte()
+    // und dem sichtbaren Punktestand; Fechten-Remis bei Treffergleichstand statt "Prioritaet".
+    const einMassTennis=BB().tennis&&einMassNeu();
+    const rubberAlle=einMassTennis?[...rubberMitglieder(u),...(gegner?rubberMitglieder(gegner):[])]:null;
+    const rubberFertig=!rubberAlle||rubberAlle.every(x=>x.aktuell+1>=BB().rundenN);
+    const rubberSprecher=!einMassTennis||!u.doppel||rubberMitglieder(u).every(x=>x===u||(x.aktuell+1>=BB().rundenN));
+    if(u.aktuell+1>=BB().rundenN&&rubberFertig&&rubberSprecher){
+      const brettGegnerFertig=!gegner||(gegner.aktuell+1)>=BB().rundenN;
+      if(brettGegnerFertig){
+        const tennisPkt=einMassTennis?duellBrettPunkte(BB(),u):null;
+        const brettText=BB().fechten
+          ?(u.gefechtRemis?"unentschieden (Treffergleichstand)"
+            :u.gefechtSieg?"gewonnen"+(u.gefechtGleichstand?" (Priorität nach Treffergleichstand)":"")
+                         :"verloren"+(u.gefechtGleichstand?" (Priorität gegen ihn nach Treffergleichstand)":""))
+          :einMassTennis?(tennisPkt>0.5?"gewonnen":tennisPkt<0.5?"verloren":"unentschieden")
+          // AUF ZEIT (Speed-Schach Stufe 1): `u.zeitSieg` entscheidet vor `v` — derselbe
+          // Brettentscheid wie duellBrettSieg(), damit Ticker und Stand-Spalte uebereinstimmen.
+          :u.zeitSieg!=null?(u.zeitSieg?"auf Zeit gewonnen":"auf Zeit verloren")
+          // BUEHNE MEHR INHALT (29.11.): Match ueber drei Partien -- die Partiepunkte entscheiden das Brett.
+          :schachMatch?(u.vorteil>0?"gewonnen":u.vorteil<0?"verloren":"unentschieden")
+          :(v>0?"gewonnen":v<0?"verloren":"unentschieden");
+        // KEIN "(Vorteil +v)" MEHR BEI FECHTEN (30.09.): genau der Widerspruch aus dem
+        // Audit ("Brett 3 verloren (Vorteil +124)") -- `v`/`u.verlauf` sind fuer
+        // Fechten seit F1 nicht mehr der Massstab, den `brettText` gerade gelesen hat
+        // (`u.gefechtSieg`), die Anzeige zeigt hier deshalb den Trefferstand statt v.
+        // Schach/Tennis bleiben bei `v`, nur das Wort wechselt (`worte`, s. oben).
+        // WENDEPUNKT, NIE UNTERDRUECKT (Audit-Punkt 7): ein entschiedenes Brett ist ein
+        // Sieg/Niederlage-Moment fuer diese Bahn, kein Routine-Ereignis -- Prioritaets-
+        // Bypass wie First Blood/entscheidend im Kampf, setzt den gemeinsamen Cooldown
+        // trotzdem neu (s. buehneBahnGrossDrosseln), damit nicht sofort danach ein
+        // Routine-Vorteilskipper hinterherrutscht.
+        // TENNIS (28.11.): immer der Ballwechsel-Stand des Platzes (dieselbe Zaehlung wie die Duell-Kachel im Stand),
+        // nie mehr "Punkt -32". Nach der alten Regel (EIN MASS "alt") entscheidet der Gesamtvorsprung -- widerspricht
+        // er dem Ballwechsel-Stand, sagt die Meldung das ausdruecklich.
+        const tennisStand=BB().tennis?tennisRubberPunkte(u,false):null;
+        const tennisNachVorsprung=!!tennisStand&&!einMassTennis&&(
+          brettText==="gewonnen"?tennisStand.eigen<=tennisStand.gegn
+          :brettText==="verloren"?tennisStand.eigen>=tennisStand.gegn:tennisStand.eigen!==tennisStand.gegn);
+        const statEnde=BB().fechten
+          ?worte.vort+" "+u.treffer+":"+(fechtGegner?fechtGegner.treffer||0:0)
+          :tennisStand?"Ballwechsel "+tennisStand.eigen+":"+tennisStand.gegn+(tennisNachVorsprung?", nach Gesamtvorsprung entschieden":"")
+          :schachMatch?"Partien "+fmtBrettpunkte(u.matchPunkte??0)+":"+fmtBrettpunkte((gegner&&gegner.matchPunkte)??0)
+          :worte.vort+" "+(v>0?"+":"")+v;
+        const doppelPartner=einMassTennis&&u.doppel?rubberMitglieder(u).filter(x=>x!==u):[];
+        const brettLabel=doppelPartner.length
+          ?"Doppel (Platz "+[u,...doppelPartner].map(x=>(x.brett??0)+1).sort((a,b)=>a-b).join("/")+")"
+          :worte.brett+" "+((u.brett??0)+1);
+        const wer=doppelPartner.length?[u,...doppelPartner].map(x=>x.n).join(" & "):u.n;
+        // DUELLE NACHEINANDER (28.11.): nach jedem abgeschlossenen Duell der Mannschaftsstand (buehneStand(), dieselbe
+        // Zaehlung wie die Kopfzeile und der Endstand).
+        let zwischen="";
+        if(duellQueueNacheinander){
+          const {nr,von}=duellNummer(u), st=buehneStand();
+          zwischen=" Zwischenstand nach Duell "+nr+" von "+von+": "+st.text+" "+buehneEinheitLabel(BB())+".";
+        }
+        feed(u.side,wer+": "+brettLabel+" "+brettText+" ("+statEnde+")."+zwischen,
+          buehneBahnGrossDrosseln(true,true),undefined,brettText.startsWith("unentschieden")?"remis":"entschieden");
+      }
+    }
+    // T-N1 DRUCKMESSER -- MELDUNGEN (nur Tennis, tennisDruckJetzt ist sonst null): tennisDruckMelden() (44-07).
+    if(tennisDruckJetzt)tennisDruckMelden(tennisDruckJetzt);
   }
 
   // BEWEGUNGS-EINSTIEGSPUNKT (PR 0, Opus-Plan Abschnitt 3.3). Der Dispatcher ist absichtlich
@@ -34762,6 +33817,235 @@
         if(buf.length>800)buf.shift();
       }
     }
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): der Eiskunstlauf-Zweig der Enthuellung aus stepBuehne() (Elementname, Ticker-Zeile).
+  // Aufruf dort an derselben Stelle, Verhalten unveraendert (kein rr(); `vorherSumme` = u.summe vor diesem Durchgang).
+  function kuerEnthuellungMelden(u,r,vorherSumme){
+    // EISKUNSTLAUF-ELEMENTNAME STATT "Durchgang X/Y" (E0, Buehne-Auftritt-Konzeptreview
+    // 26.09., Abschnitt 2.4): reiner Textersatz -- `r.ereignis`/`r.punkte`/
+    // `buehneAuftrittBig()` bleiben exakt dieselben Werte wie im generischen else-Zweig
+    // unten (Wettessen), nur die BESCHRIFTUNG des Elements und eines Fehlschlags aendert
+    // sich. `r.knapp` kommt unveraendert aus demselben rr()-Wurf wie `r.ereignis`
+    // (bauBuehne(), s. dortiger Kommentar) -- kein zweiter Zufallszug, keine neue
+    // Erfolgschance. Sprungelemente unterscheiden Sturz (deutlich) von "unterdreht/Hand
+    // am Eis" (knapp); Pirouette/Schritte/Choreo heissen im Fehlschlag NIE "stürzt" (Review
+    // 2.3: ein Fehlschlag bei einer Pirouette ist kein Sturz).
+    const bb=BB(), element=KUER_ELEMENTE[u.aktuell]||KUER_ELEMENTE[KUER_ELEMENTE.length-1];
+    let ereignisText=r.ereignis;
+    if(r.ereignis===bb.failWort){
+      ereignisText=element.typ==="sprung"
+        ?(r.knapp?"unterdreht, Hand am Eis":bb.failWort)
+        :(element.typ==="pirouette"?"verliert die Zentrierung":"stolpert");
+    }
+    const duettBig=buehneAuftrittBig(u,r,vorherSumme);
+    // E-B4, AUSWAHL SCHRITT 1 (Broadcast-Optik Buehne-Auftritt 27.09.): "das Element, an
+    // dem buehneAuftrittBig() fuer dieses Paar gefeuert hat" -- woertlich derselbe Wert,
+    // der auch die Ticker-Zeile hier als big markiert, nur zusaetzlich auf dem Partner
+    // gemerkt (kuerBerechneReplay() unten liest es beim Rollenwechsel in "kiss"). Feuert
+    // die Regel mehrfach fuer dasselbe Paar, gewinnt das LETZTE Element -- deterministisch,
+    // kein rr().
+    if(duettBig)u.vizBigIdx=u.aktuell;
+    // TICKER-STUFE (Punkt 8, s. feed()): ein sauber gestandenes Element ist Routine (gut
+    // 60 % aller Eiskunstlauf-Zeilen) und steht nur im Protokoll; Fehler/Stuerze bleiben
+    // im Ticker, big-Elemente sowieso.
+    feed(u.side,u.n+" — "+element.name+" — "+ereignisText
+      +" ("+r.punkte+" Punkte, Element "+(u.aktuell+1)+"/"+bb.rundenN+").",
+      !!duettBig,undefined,
+      // STURZ statt PATZER (C3): nur ein deutlich verpatzter SPRUNG ist ein Sturz --
+      // dieselbe Unterscheidung wie `ereignisText` oben ("unterdreht" ist keiner).
+      duettBig==="patzer"&&element.typ==="sprung"&&!r.knapp?"sturz":duettBig,
+      undefined,undefined,
+      r.ereignis===bb.erfolgWort?"routine":undefined);
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): aus stepBuehne() gezogen (Punkte-Schweber mit Element-Kuerzel), Aufruf dort an derselben Stelle.
+  function kuerEnthuellungSchwebe(u,r,versuchBig){
+    // E-B1 (Broadcast-Optik Buehne-Auftritt 27.09.): das Kuerzel des GERADE ENTHUELLTEN
+    // Elements steht klein vor dem Punkte-Schweber ("3Lz +71"/"3Lz< +40"), <=unterdreht,
+    // F=echter Sturz -- nur fuer Sprungelemente unterschieden (Pirouette/Schritte/Choreo
+    // heissen im Fehlschlag nie "stuerzt", s. Feed-Zweig unten). Reiner Textzusatz auf
+    // demselben Schweber, kein neuer rr()-Zug, keine neue Anzeige.
+    const elS=KUER_ELEMENTE[u.aktuell]||KUER_ELEMENTE[KUER_ELEMENTE.length-1];
+    const symS=(r.ereignis===BB().failWort&&elS.typ==="sprung")?(r.knapp?"<":"F"):"";
+    schwebe({x:0,y:0,txt:elS.kuerzel+symS+" +"+r.punkte,life:1,crit:versuchBig,_teilnehmer:u.id});
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): der Duett-Block aus bauBuehne() (Fusion auf Rundenebene, Startreihenfolge).
+  // Aufruf dort als `if(art.duett){ kuerBuehneBauen(art); return; }` an derselben Stelle; die beiden `return`
+  // hier beenden wie vorher den Bau (bauBuehne() kehrt nach dem Aufruf sofort zurueck). Kein rr().
+  function kuerBuehneBauen(art){
+    // DUETT (Eiskunstlauf, #856/#857) — FUSION AUF RUNDENEBENE, NICHT AUF SUMME. Die
+    // urspruengliche Recherche wollte auf `summe` fusionieren; die Opus-Synthese (Abschnitt
+    // 3.4) hat das korrigiert: `summe` existiert an dieser Stelle noch gar nicht (bleibt 0
+    // bis stepBuehne() sie Enthuellung fuer Enthuellung aufbaut, `u.summe+=r.punkte`) — eine
+    // Fusion dort haette den Live-Punktestand waehrend des Auftritts unfusioniert gelassen
+    // und am Ende springen lassen, UND die Wertungstabelle (WERTUNG_AUFTRITT: "Pkt" aus
+    // summe, aber "Ø"/"Best"/"Letzt" aus runden[]) inkonsistent gemacht (Oe x Durchgaenge
+    // != Pkt, "Best" groesser als jeder Einzelbeitrag). Hier, VOR der Warteschlange, sind
+    // beide Partner-`runden[]` schon vollstaendig berechnet — genau der Punkt, an dem sich
+    // `punkte` je Durchgangsindex paarweise ueberschreiben laesst, bevor irgendetwas live
+    // nachgezogen wird. Weil die Fusion LINEAR ist (0,8a+0,2b + 0,8b+0,2a = a+b), bleibt die
+    // Teamsumme exakt erhalten — Score-Anzeige (":11612-11613") und `maxSumme`-Normierung
+    // sehen keinen Unterschied, und das Endergebnis ist zahlengleich zum in der Recherche auf
+    // Summenebene gemessenen Prototyp (rho/Spiel 0,903, n=24), bis auf Rundung je Durchgang.
+    //
+    // JE SEITE GETRENNT, NICHT GLOBAL (Opus-Synthese Abschnitt 3.2): `mine` faellt auf
+    // `ersatz` zurueck, `gegner` auf `OPP` — die Seiten koennen unterschiedliche Laenge und
+    // damit unterschiedliche Paritaet haben (Heim 5, Gast 6 ist moeglich). Derselbe
+    // Unterzahl-Fix-Praezedenzfall wie die Duell-Variante direkt oben — deshalb zweimal,
+    // einmal je Seite, nie ueber eine gemeinsame Zahl.
+    //
+    // PAARUNG NACH EIGNUNG, NICHT NACH AUFSTELLUNGS-REIHENFOLGE: `ersatz` kommt zwar schon
+    // absteigend nach `p.d[buehneDisc]` sortiert aus dieser Funktion, `gesetzt` (Abschnitt 3
+    // der Recherche) aber nicht garantiert — hier wird deshalb ausdruecklich nach dem echten
+    // `eig` der TEILNEHMER sortiert (derselbe Wert, den auch die Rangtreue-Sonde misst),
+    // unabhaengig vom Aufstellungsweg.
+    //
+    // FRAGE A (offene Chris-Entscheidung, Opus-Synthese Abschnitt 5, "mach weiter" statt
+    // Antwort): was passiert bei ungerader Feldgroesse? In 2 von 5 Saisons ist Eiskunstlauf
+    // ungerade (buildSeasonPlayerCountByDiscipline zieht {2,3,4,5,6} gleichverteilt) — kein
+    // Randfall, ein zweiter Hauptpfad. Entscheidung: der uebrige Laeufer bleibt unveraendert
+    // solo (kein Trio, keine neue Mechanik) — die einfachste, am wenigsten ueberraschende
+    // Loesung, deckungsgleich mit jeder anderen Ungerade-Rest-Regel dieses Projekts.
+    //
+    // E-F2 (Fable-Ideen Buehne-Auftritt 30.09. Abschnitt "E-F2", Chris' Sammel-Antwort "ja
+    // ueberall D, bau weiter"): verfeinert nur WER solo bleibt, nicht OB. Bis hierhin paarte
+    // `fusioniereSeite` von oben (Rang 1+2, 3+4, …), wodurch der uebrige Rest am Ende der
+    // absteigend sortierten Liste immer der SCHWAECHSTE Laeufer war — kein bewusster Teil der
+    // Entscheidung oben, nur ein Nebeneffekt der Sortierrichtung. Ab jetzt wird von UNTEN
+    // gepaart, so dass der STAERKSTE (`g[0]`, der Star) solo laeuft: ehrlicher zur Sportart
+    // (Einzel/Paare sind getrennte Wettbewerbe, ein Team schickt seinen Besten solo) und die
+    // 80/20-Fusion glaettet ohnehin Ausreisser, was dem Star am wenigsten nuetzt. Nur die
+    // PaarungsRICHTUNG aendert sich; bei gerader Feldgroesse (`rest===0`) entstehen exakt
+    // dieselben Paare wie zuvor (bit-identisch), weil es dort keinen Rest gibt.
+    //
+    // FRAGE B (dieselbe Quelle): greift Duett auch bei Feldgroesse 2 (die ganze Seite ist
+    // ein einziges Paar)? Entscheidung: ja — konsistent mit "gerade Zahl -> automatisch
+    // Duett", eine Ausnahme nur fuer die kleinste gerade Zahl waere eine unbegruendete
+    // Inkonsistenz. Beides braucht hier keinen Sonderfall: die Schleife unten paart einfach
+    // je zwei benachbarte Eintraege und laesst einen etwaigen letzten Rest unangetastet.
+    const fusioniereSeite=(seite)=>{
+      const g=TEILNEHMER.filter(x=>x.side===seite).sort((x,y)=>y.eig-x.eig);
+      // E-F2: Rest-Index `rest` statt festem Start bei 0 -- bei ungerader Feldgroesse
+      // (rest===1) bleibt `g[0]`, der Staerkste, unberuehrt und damit solo; die Paarung
+      // beginnt erst ab Index 1 (g[1]+g[2], g[3]+g[4], …). Bei gerader Feldgroesse
+      // (rest===0) unveraendert ab Index 0, bit-identisch zum alten Verhalten.
+      const rest=g.length%2;
+      for(let i=rest;i+1<g.length;i+=2){
+        const a=g[i], b=g[i+1];
+        a.duettN=b.n; b.duettN=a.n;
+        for(let r=0;r<art.rundenN;r++){
+          const ra=a.runden[r], rb=b.runden[r];
+          if(!ra||!rb)continue;
+          const pa=ra.punkte, pb=rb.punkte;
+          ra.punkte=Math.round(0.8*pa+0.2*pb);
+          rb.punkte=Math.round(0.8*pb+0.2*pa);
+        }
+      }
+    };
+    fusioniereSeite(0); fusioniereSeite(1);
+    // STARTREIHENFOLGE STATT RUNDEN-SETZLISTE (13.09., Chris: "aktuell bewegen sie sich
+    // zwar viel, aber ich weiss nicht ob alle gleichzeitig sinnvoll ist"). Der generische
+    // Zweig unten enthuellt Durchgang 1 fuer ALLE, dann Durchgang 2 fuer alle — zwoelf
+    // Laeufer wechseln sich also im Sekundentakt ab, und auf dem Eis ist deshalb immer
+    // das ganze Feld gleichzeitig unterwegs. Im echten Eiskunstlauf gibt es das genau
+    // einmal, im sechsminuetigen Aufwaermen der Startgruppe; danach verlaesst die Gruppe
+    // das Eis und JEDES PAAR LAEUFT SEIN PROGRAMM ALLEIN (ISU-Wettkampfformat, s.
+    // docs/design/eiskunstlauf-startreihenfolge-spotlight-recherche-13-09.md Abschnitt 2).
+    // Dieselbe strukturelle Korrektur, die Breaking mit stepCypher() schon bekommen hat
+    // ("in einem echten Cypher tanzt IMMER GENAU EINER in der Mitte") — dort reichte die
+    // vorhandene Warteschlange, weil sie ohnehin einen Teilnehmer je Enthuellung markiert;
+    // hier muss zusaetzlich die REIHENFOLGE zusammenhaengend werden, damit ein Paar seine
+    // zwoelf Elemente am Stueck zeigt statt verteilt ueber das ganze Spiel.
+    //
+    // RANGTREUE-NEUTRAL, UND ZWAR BEWEISBAR: die Warteschlange bestimmt AUSSCHLIESSLICH,
+    // in welcher Reihenfolge bereits vollstaendig vorberechnete `runden[]`-Eintraege
+    // aufgedeckt werden. stepBuehne() addiert je Enthuellung `u.summe+=r.punkte` — eine
+    // Summe ueber dieselbe Menge, also reihenfolgeunabhaengig — und zieht dabei NIE rr().
+    // Laenge und damit Spieldauer bleiben identisch (12 Teilnehmer x rundenN Eintraege).
+    // Deshalb liefert miss-alle-disziplinen.mjs bit-identische Zahlen, s. PR-Beschreibung.
+    //
+    // SCHWAECHSTE GRUPPE ZUERST, SEITEN ABWECHSELND. Im echten Wettkampf laufen die
+    // schwaecher gesetzten Paare in den fruehen Startgruppen, die staerksten zuletzt —
+    // der Wettkampf baut sich auf, statt nach dem ersten Auftritt entschieden zu sein.
+    // `fusioniereSeite` hat je Seite bereits absteigend nach `eig` sortiert; hier wird
+    // die Gruppenliste je Seite deshalb nur umgedreht und dann seitenweise verzahnt,
+    // damit kein Team geschlossen zuerst dran ist (dieselbe Absicht wie im generischen
+    // Zweig unten).
+    //
+    // E-F2 (Fable-Ideen Buehne-Auftritt 30.09. Abschnitt "E-F2", Chris' Sammel-Antwort
+    // "ja ueberall D, bau weiter"): bei ungerader Feldgroesse bleibt jetzt der STAERKSTE
+    // (`g[0]`, der Star) solo statt des Schwaechsten -- s. `fusioniereSeite` oben, die
+    // denselben Rest-Index `rest` verwendet. Die Gruppenliste muss denselben Rest kennen,
+    // sonst zeigt die Startreihenfolge ein anderes Solo-Paar als tatsaechlich fusioniert
+    // wurde. Der Star-Solo-Block wird VOR der Schleife eingefuegt und bleibt nach dem
+    // `reverse()` dadurch der LETZTE Starter seiner Seite -- Star schliesst ab, wie die
+    // Doku verlangt ("ihn als letzten Starter seiner Seite setzen").
+    const baueGruppenJeSeite=()=>[0,1].map(seite=>{
+      const g=TEILNEHMER.filter(x=>x.side===seite).sort((x,y)=>y.eig-x.eig);
+      const grp=[];
+      const rest=g.length%2;
+      if(rest)grp.push([g[0]]);
+      for(let i=rest;i<g.length;i+=2)grp.push(g[i+1]?[g[i],g[i+1]]:[g[i]]);
+      return grp.reverse();
+    });
+    // E-F1 (Paket 1, 30.09., Klasse A, s. Kommentar bei EISKUNSTLAUF_KURZPROGRAMM_N oben):
+    // KURZPROGRAMM UND KUER STATT EINEM EINZIGEN PROGRAMM. `kurzN<1` ist ein reines
+    // Sicherheitsnetz (heute unerreichbar, art.rundenN steht fest auf 12) -- faellt
+    // `rundenN` je auf 1 oder 0, bleibt es beim alten Einzelblock, ohne dass unten ein
+    // Sonderfall fuer "kein Kurzprogramm moeglich" noetig waere.
+    // DAUER NACH KADERGROESSE (30.11.): mehrere Programme. Jeder Block ist ein volles Programm (Kurzprogramm, dann Kuer) mit `NBk`
+    // Elementen; bei einem Block (Regel "alt") ist NBk=rundenN und alles bit-gleich zu vorher.
+    const NBk=bnBlockN(art), BLK=bnBloecke(art);
+    const kurzN=Math.min(EISKUNSTLAUF_KURZPROGRAMM_N,NBk-1);
+    if(kurzN<1){
+      const gruppenJeSeite=baueGruppenJeSeite();
+      buehneQueue=[];
+      const maxGrp=Math.max(gruppenJeSeite[0].length,gruppenJeSeite[1].length);
+      for(let blk=0;blk<BLK;blk++)for(let gi=0;gi<maxGrp;gi++){
+        for(const seite of [0,1]){
+          const grp=gruppenJeSeite[seite][gi];
+          if(!grp)continue;
+          for(let r=0;r<NBk;r++)for(const u of grp)buehneQueue.push(u);
+        }
+      }
+      buehneBlockGrenzenBauen(art);
+      return;
+    }
+    // BLOCK 1, KURZPROGRAMM: Startreihenfolge wie bisher (schwaechste Eignung zuerst,
+    // Seiten verzahnt) -- das ISU-Kurzprogramm selbst wird ausgelost/nach Eignung
+    // gesetzt, nur die KUER-Reihenfolge wird im echten Sport verdient. Nur die ersten
+    // `kurzN` der `NBk` Elemente je Paar. ZWISCHENRANG und KUER: je Seite aufsteigend nach der Teilsumme des
+    // Kurzprogramms (die Besten laufen zuletzt, E-F1); nur die restlichen `NBk-kurzN` Elemente. Alles bereits
+    // vorberechnete `runden[]`, hier nur GELESEN -- kein rr().
+    const gruppenKurz=baueGruppenJeSeite();
+    buehneQueue=[];
+    for(let blk=0;blk<BLK;blk++){
+      const o=blk*NBk;
+      const maxGrpKurz=Math.max(gruppenKurz[0].length,gruppenKurz[1].length);
+      for(let gi=0;gi<maxGrpKurz;gi++){
+        for(const seite of [0,1]){
+          const grp=gruppenKurz[seite][gi];
+          if(!grp)continue;
+          for(let r=0;r<kurzN;r++)for(const u of grp)buehneQueue.push(u);
+        }
+      }
+      const zwischenSumme=(grp)=>grp.reduce((s,u)=>
+        s+u.runden.slice(o,o+kurzN).reduce((s2,r)=>s2+(r?r.punkte:0),0),0);
+      const gruppenKuer=[0,1].map(seite=>
+        gruppenKurz[seite].slice().sort((a,b)=>zwischenSumme(a)-zwischenSumme(b)));
+      const maxGrpKuer=Math.max(gruppenKuer[0].length,gruppenKuer[1].length);
+      for(let gi=0;gi<maxGrpKuer;gi++){
+        for(const seite of [0,1]){
+          const grp=gruppenKuer[seite][gi];
+          if(!grp)continue;
+          for(let r=kurzN;r<NBk;r++)for(const u of grp)buehneQueue.push(u);
+        }
+      }
+    }
+    buehneBlockGrenzenBauen(art);
+    return;
   }
 
   // ================== ZIEL 4: DER CYPHER WIRD ECHT (stepCypher) ==================
@@ -35869,6 +35153,122 @@
     }
   }
 
+  // PHASE 2 SCHRITT 2 (06.12.): der Gauntlet-Zweig der Enthuellung aus stepBuehne() (Ticker-Zeile, Aufgabe).
+  // Aufruf dort an derselben Stelle, Verhalten unveraendert (kein rr(), dieselbe Reihenfolge der Meldungen).
+  function gauntletEnthuellungMelden(u,r){
+    // GAUNTLET-KETTE, NACHVOLLZIEHBAR (Praesentations-Vorgabe, s. BUEHNE_ART.breaking.
+    // gauntlet-Kommentar): jede Zeile nennt Kaempfer, Gegner und den HP-Stand (aus
+    // `r.hpNach`, NICHT aus dem inzwischen ueberholten `u.hp` -- s. baueGauntlet()-
+    // Kommentar) und die laufende Kampf-Nummer. Ein K.o. bekommt zusaetzlich eine eigene,
+    // immer big markierte Zeile -- derselbe "Abschluss ist immer big"-Grundsatz wie beim
+    // fertigen Zweikampf in Gewichtheben/Duell oben.
+    //
+    // BANNER-DOSIS + KEIN TEXTBALKEN MEHR (Audit-Punkt 7, Abschnitt 3.4/Messanhang 6.1,
+    // Belegbild 14): `versuchBig` (=`r.punkte>=60`) machte hier praktisch JEDES "haelt
+    // stand" big -- gemessen 195 verschiedene Bannertexte, 92 % Sendezeit sichtbar. `big`
+    // ist jetzt nur noch, was das Publikum wirklich als Wendepunkt sieht: die Aufgabe
+    // (Elimination, eigene Zeile unten, IMMER sichtbar, s. Prioritaets-Bypass). Ein
+    // Stufenwechsel (neues Foltergeraet/neue Eskalationsstufe) bekam zwischenzeitlich
+    // ebenfalls ein eigenes Banner, bis das Breaking-Broadcast-Paket (07.10., Plan
+    // Abschnitt 2.2, B1) es wieder strich: in 13 von 13 Faellen kuendigte es nur 3-9s vor
+    // dem Banner fuer die Aufgabe DESSELBEN Kaempfers denselben Moment zweimal an. Kein
+    // Rekord-Konzept fuer Breaking im Motor vorhanden (keine hoechste-Serie-o.ae.-Groesse
+    // wird gefuehrt) -- anders als bei Kampf/Fechten faellt diese dritte Ausnahme hier
+    // deshalb ehrlich weg, statt eine neue Simulationszahl nur fuer eine Banner-Bedingung
+    // zu erfinden.
+    // Ausserdem entfaellt `gauntletBalken()` (die "██████░░░░"-Bloecke) aus dem
+    // Banner-/Ticker-Text -- ein Textbalken gehoert nicht in eine Broadcast-Grafik (Audit-
+    // Nebenbefund), die nackte HP-Zahl traegt dieselbe Information. Die kompakte
+    // Farbleiste in zeichneBreaking() (B2, "Ersetzt die ASCII-Bloecke ... durch zwei
+    // GESPIEGELTE Balken") zeigt den HP-Stand ohnehin schon grafisch.
+    const hpJetzt=Math.max(0,r.hpNach);
+    // TICKER-STUFE (Punkt 8): "haelt stand" ist Routine (gut die Haelfte aller Breaking-
+    // Zeilen, nur im Protokoll); "bricht ein" bleibt im Ticker, solange das Budget reicht,
+    // das Aufgeben (darunter, big mit Vorrang) immer. Ein Stufenwechsel (HP-Schwelle
+    // ueberschritten) bekam vor B1 (s. Kommentar unten) noch ein eigenes Banner -- die dafuer
+    // zustaendige Funktion ist seitdem entfernt (nichts leitet mehr big() daraus ab); eine
+    // Stufenwechsel-Zeile laeuft jetzt wie jede andere Routine-Zeile durchs Ticker/Protokoll.
+    // B1 (Fable 30.09., Paket 3): der Ticker nennt jetzt zusaetzlich das Geraet dieses Zuges
+    // ("hält stand (Zange)" / "bricht ein (Brandeisen)", bei B5-Provokation zusaetzlich
+    // "provoziert") -- reiner Textzusatz aus `r.stufe`/`r.provoziert`, `r.ereignis` selbst
+    // bleibt UNVERAENDERT dasselbe Feld, gegen das ausschliesslich `art.erfolgWort`/
+    // `art.failWort` verglichen werden (s. RANGTREUE-NEUTRAL-Kommentar bei
+    // BUEHNE_ART.breaking oben) -- und damit auch unveraendert dasselbe Feld, das die
+    // TICKER-STUFE direkt darueber fuer die Routine/Ereignis-Einstufung liest.
+    //
+    // C3 (Fable 01.10., Highlight-Titel): `kind="angeschlagen"` macht denselben Aufruf
+    // zusaetzlich zur Quelle fuer den Highlight-Callout/Protokoll-Titel dieses Chassis --
+    // reiner fuenfter Parameter neben dem Geraetetext oben, beide aendern nichts
+    // aneinander (Text kommt aus `geraetHinweis`, Titel-Klasse aus `kind`).
+    const geraetName=FOLTER_GERAETE[r.stufe]?FOLTER_GERAETE[r.stufe].name:null;
+    const geraetHinweis=geraetName?" ("+geraetName+(r.provoziert?", provoziert":"")+")":"";
+    // T1+B1 (Breaking-Broadcast-Paket, 07.10., docs/design/breaking-broadcast-paket-plan-
+    // 07-10.md Abschnitt 2/4): zwei Fixes an derselben Stelle.
+    // T1 -- REGRESSION BEHOBEN (dieselbe wie bei TDM, Merge 0fd081b3d, 01.10. 17:12):
+    // `kind="angeschlagen"` stand bisher bedingungslos, uebersteuerte dadurch in feed() die
+    // ausdruecklich gesetzte stufe="routine" fuer jede gewoehnliche "haelt stand"-Zeile --
+    // Ticker 170 statt der von Punkt 8 vorgesehenen <=30 Zeilen/min. kind nur noch, wenn die
+    // Zeile wirklich ein Banner ist (big).
+    // B1 -- STUFENWECHSEL OHNE EIGENES BANNER: `gauntletStufenwechsel()` kuendigte in 13 von
+    // 13 gemessenen Faellen (Plan Abschnitt 2.2) dieselbe Aufgabe desselben Kaempfers nur
+    // 3-9s vorher an -- derselbe Moment zweimal, nicht zwei Momente. Das Banner bleibt
+    // deshalb ausschliesslich der Aufgabe (Zeile direkt darunter) vorbehalten; die
+    // Stufenwechsel-Zeile bleibt unveraendert im Ticker/Protokoll stehen (big=false faellt
+    // dafuer unter routine/budget, genau wie ein gewoehnlicher "haelt stand"-Zug).
+    const angeschlagenBig=false;
+    feed(u.side,u.n+" — "+r.ereignis+geraetHinweis+" gegen "+r.gegnerN+" · HP "+hpJetzt+"/"+r.hpMax
+      +(r.tt?" (Gang "+r.gang+", "+TT.waffen[r.waffe].name+" "+r.anschlagNr+"/"+r.phasenN+")."
+        :" (Kampf "+r.bout+")."),angeschlagenBig,undefined,
+      angeschlagenBig?"angeschlagen":undefined,undefined,undefined,
+      r.ereignis===BB().erfolgWort?"routine":undefined);
+    if(r.hpNach<=0){
+      // B3: "GIBT AUF" ODER "GEBROCHEN" (s. gauntletAusscheidenWort()-Kommentar oben) --
+      // reine Beschriftung desselben Ausscheidens, kein zweiter Zustand. Highlight-Titel
+      // (C3) bleibt einheitlich "gebrochen" -- HIGHLIGHT_TITEL kennt keinen eigenen
+      // "aufgegeben"-Eintrag, der Ticker-Satz selbst traegt die Unterscheidung.
+      const wort=gauntletAusscheidenWort(u);
+      feed(u.side,u.n+" — "+wort+" — scheidet aus — "+(r.tt?"Gang "+r.gang+" geht an ":"Kampf "+r.bout+" geht an ")+r.gegnerN+".",
+        buehneBahnGrossDrosseln(true,true),undefined,"gebrochen");
+    }
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): aus stepBuehne() gezogen, Aufruf dort direkt nach dem Enthuellen des Zuges
+  // (vorher `if(BB().gauntlet&&ttBauteAktiv&&r.tt){...} else if(BB().gauntlet){...}`, hier dieselben zwei Zweige).
+  function gauntletEnthuellungMerken(u,r){
+    // KETTENLEISTE (B1): derselbe Kniff wie letzterHebenZug direkt darueber, nur global
+    // (die Kampf-Nummer haengt an der ganzen Kette, nicht an einem einzelnen Teilnehmer) --
+    // reine Buchfuehrung, kein rr(), keine neue Zahl (r.bout steht schon seit baueGauntlet()
+    // auf dem Rundeneintrag, hier nur reveal-gegatet gemerkt).
+    if(ttBauteAktiv&&r.tt){
+      // TAG-TEAM: Schnappschuss merken (Anzeige liest ihn), Gutschrift des Peinigers erst bei der Enthuellung.
+      ttGezeigt=r;
+      if(r.gut){ const pu=TEILNEHMER.find(x=>x.side===r.peinigerSide&&x.n===r.peinigerN); if(pu)pu.summe+=r.gut; }
+      letzterGauntletZug={u,r}; r.zeigeT=buehneT; ttNotiere(r,u);
+      { const pu=TEILNEHMER.find(x=>x.side===r.peinigerSide&&x.n===r.peinigerN); if(pu)pu.lunge=0.2; }
+      if(r.hpNach<=0){ letzterGauntletBruch={u,r,bruchT:buehneT}; teamFeierAusloesen(1-u.side,"gross",null,{funken:true}); sfx("breaking",gauntletAusscheidenWort(u)==="GEBROCHEN"?"gebrochen":"gibtauf"); }
+    } else {
+      // B6: NEUER BOUT ENTHUELLT (r.bout weicht vom zuletzt gezeigten ab, oder es ist der
+      // allererste Zug ueberhaupt) -- der Standzeit-Zaehler faengt neu an.
+      if(!letzterGauntletZug||letzterGauntletZug.r.bout!==r.bout)gauntletBoutStartT=buehneT;
+      letzterGauntletZug={u,r};
+      // B5 (Broadcast-Optik-Recherche 27.09., Klasse A): DER MOMENT „GEBROCHEN", nur bei
+      // diesem einen Anschlag gemerkt (s. `letzterGauntletBruch`-Kommentar oben), mit dem
+      // AKTUELLEN Buehnen-Zeitstempel -- zeichneBreaking() blendet daraus einen kurzen,
+      // real ablaufenden Stempel ein (keine Pause der Enthuellung, reine Ueberlagerung).
+      if(r.hpNach<=0){
+        letzterGauntletBruch={u,r,bruchT:buehneT};
+        // TEAM-FEIER (Konzept team-publikum-feiermomente 3.2, Klasse A*): `u` ist der, der
+        // bricht -- die GEGENSEITE feiert, im selben Frame, in dem der "GEBROCHEN"-Stempel
+        // erscheint. teamFeierAusloesen() kehrt bei `stumm` sofort zurueck und schreibt nur
+        // `teamFeiern` (Anzeige-Zustand), kein rr(), keine Wertung.
+        teamFeierAusloesen(1-u.side,"gross",null,{funken:true});
+        // B3 (Fable-Ideen 30.09., Politur A, Klasse A): eigener Ton je nach Ausscheide-Wort
+        // (s. gauntletAusscheidenWort()) -- derselbe Enthuellungs-Frame wie der Stempel.
+        sfx("breaking",gauntletAusscheidenWort(u)==="GEBROCHEN"?"gebrochen":"gibtauf");
+      }
+    }
+  }
+
 
   // ================== ZIEL 1: GEWICHTHEBEN WIRD ECHTE BEWEGUNG (stepHeben) ==================
   // Opus-Plan "opus-plan-zehn-disziplinen-alle-kategorien-09-10.md" Abschnitt 4.1 (die einzige
@@ -36113,6 +35513,65 @@
     for(const ue of ["reissen","stossen"])
       if(gesamt[ue]>0&&gezeigt[ue]>=gesamt[ue]&&beste[ue]<=0)return 0;
     return Math.round(beste.reissen+beste.stossen);
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): der Heben-Zweig der Enthuellung aus stepBuehne() (Banner, Ansage-Aenderung).
+  // Aufruf dort an derselben Stelle, Verhalten unveraendert (kein rr(), dieselbe Reihenfolge der Meldungen).
+  function hebenEnthuellungMelden(u,r){
+    // G1 (Fable-Ideen 30.09., Paket 2, Klasse M): Banner einmal je Duell, beim allerersten
+    // enthuellten Versuch (Reissen, 1. Versuch) -- `hebenTeamBannerGezeigt` verhindert die
+    // doppelte Zeile, weil a und b unabhaengig voneinander enthuellt werden. Reine Anzeige
+    // der schon in baueHebenDuelle() gesetzten `u.teamLage` ("offen" zeigt nichts, wie
+    // heute). KEIN Spoiler fuer DIESEN Versuch: `u.teamLage` haengt nur an schon
+    // ENTSCHIEDENEN frueheren Duellen (hebenTeamLage() liest `k<i`), nie am laufenden.
+    if(r.uebung==="reissen"&&r.versuch===1&&!hebenTeamBannerGezeigt.has(u.duellNr)){
+      hebenTeamBannerGezeigt.add(u.duellNr);
+      if(u.teamLage==="entscheidend"){
+        feed(u.side,"ENTSCHEIDUNGSDUELL — Duell "+((u.duellNr??0)+1)+": "+u.n+" gegen "+u.gegnerN
+          +" kann die Mannschaftswertung entscheiden. Beide sichern die Eröffnung.",true);
+      } else if(u.teamLage==="entschieden"){
+        feed(u.side,"Die Mannschaftswertung ist entschieden — Duell "+((u.duellNr??0)+1)
+          +" wird für die Tafel gehoben, ohne Rücksicht auf das eigene Risiko.",true);
+      }
+    }
+    // G3 (Fable-Ideen 30.09., Politur A, Klasse A): "DIE ANSAGE-AENDERUNG WIRD SICHTBAR"
+    // -- der Poker-Moment am Meldetisch. `r.ansageAlt` ist nur gesetzt, wenn der
+    // Duellstand die geplante Ansage DIESES Versuchs tatsaechlich ueberschrieben hat (s.
+    // lastFuer()-Kommentar oben); eigene Ticker-Zeile, immer big, derselbe Rang wie der
+    // kuehne Versuch direkt darunter. Reine Anzeige: `r.ansageAlt`/`r.kg` stehen schon
+    // fest, kein rr(), kein Einfluss auf Wertung. KEIN Spoiler: die Ansage ist die VOR dem
+    // Versuch oeffentliche Zielzahl, nicht sein Ausgang (dieselbe Unterscheidung wie beim
+    // "laufend"-Kaestchen der Versuchstafel, s. zeichneHeben()).
+    if(r.ansageAlt!=null){
+      feed(u.side,u.n+" zieht nach: Ansage "+sinclairAnzeige(r.ansageAlt,u.groesse)
+        +" kg — geändert auf "+sinclairAnzeige(r.kg,u.groesse)+" kg.",true);
+      sfx("gewichtheben","kreide");
+      // B4 (Broadcast-Sendungsrhythmus Paket B, 06.10.): GENAU dieser Ton hatte bisher
+      // kein visuelles Gegenstueck (Audit-Befund, s. CLAUDE.md-Auftrag Punkt 3) --
+      // `hebenKreideKnallBisT` ist ein reiner Simulationszeit-Stempel (buehneT, NICHT
+      // jetztMs(), weil dieser Code im selben Takt wie buehneT selbst laeuft), den
+      // zeichneHeben() fuer einen kurzen Ring an der Kreidekiste liest. Kein rr(), kein
+      // Schreibzugriff auf u.summe/u.runden.
+      hebenKreideKnallBisT=buehneT+0.6;
+    }
+    // Der eigentliche Versuchs-Ticker ("... gueltig/ungueltig" -- das Wort steht woertlich
+    // in `r.ereignis`), die KUEHNER-VERSUCH-Ausgangszeilen und die abschliessende
+    // "Zweikampf .../NULLWERTUNG"-Zeile verraten alle r.gueltig/r.punktesieg/r.verletzt/
+    // u.zweikampf/u.nullwertung -- genau wie der Schweber oben jetzt in
+    // hebenTickerAmUrteil() (stepHeben(), Lampen-Moment), NICHT mehr hier an der
+    // Enthuellung.
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): aus stepBuehne() gezogen, Aufruf dort direkt nach dem Enthuellen des Versuchs.
+  function hebenEnthuellungMerken(u,r){
+    // _tonPhase: rein praesentationale Buchfuehrung fuer sfx() bei zeichneHeben() (s.
+    // dort) — auf dem transienten {u,r}-Container, nicht auf u/TEILNEHMER, s. Vertrag
+    // bei buehnenBewegung. "ansage" (Ansage-Gong) feuert einmal pro enthuelltem Versuch.
+    // `_revealT` (G2, Fable-Ideen 30.09., Politur A, Klasse A): Buehnen-Zeitstempel dieser
+    // Enthuellung, NUR fuer die 0,4s-Verzoegerung der abweichenden Kampfrichterlampe bei
+    // einem knappen Urteil (s. bodenHeben()) -- dieselbe Kategorie wie `bruchT` bei
+    // letzterGauntletBruch, rein zeichnerisch, kein rr(), kein Einfluss auf stepHeben().
+    letzterHebenZug={u,r,_tonPhase:"boden",_revealT:buehneT}; sfx("gewichtheben","ansage");
   }
 
   // ================== ZIEL 5: SPEED-SCHACH BEWEGT SICH (stepSchach) ==================
@@ -36420,6 +35879,116 @@
       const F=schachFokusRect;
       if(schachPin!=null&&F&&mx>=F.x0&&mx<=F.x1&&my>=F.y0&&my<=F.y1){ schachPin=null; }
     });
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): S-F2 und S-F1 aus dem Duell-Zweig der Enthuellung (stepBuehne() -> duellEnthuellungMelden()).
+  // Vorher zwei Abfragen `if(BB().schach&&gegner&&!schachMatch){S-F2}` und `if(...&&schachRemisLokal(...)){S-F1}`;
+  // der Aufrufer prueft die gemeinsame Bedingung, hier laufen beide Teile in derselben Reihenfolge. Kein rr().
+  function schachEnthuellungEntscheiden(u,gegner,v){
+    // S-F2 -- "DAS LETZTE BRETT ENTSCHEIDET" (Fable-Ideen Buehne-Duell 30.09., Abschnitt 4
+    // "S-F2", Paket 1 "Regie & Bild", Klasse A, NUR Speed-Schach -- s. buehneMaxRestPunkte()-
+    // Kommentar oben fuer die volle Herleitung der oberen Schranke). Ab Zug 6 prueft dieser
+    // Zweig, ob der laufende Rueckstand der zurueckliegenden Seite groesser ist als das, was
+    // sie in ihren NOCH NICHT enthuellten Zuegen maximal noch holen kann -- wenn ja, kann
+    // dieses Brett die Partie nicht mehr drehen. `u.vizSchachAufgegeben` (auf BEIDEN Seiten
+    // des Bretts gesetzt) ist ein reines Anzeige-Flag: zeichneSchach() liest es, um die
+    // Kamera-Regie auf den noch offenen Brettern zu halten (s. dortiger Kommentar) --
+    // nichts davon fliesst in wert()/rr()/u.summe/u.verlauf/u.vorteil, das Brett wird
+    // unveraendert bis zum letzten Zug durchgerechnet (genau wie jedes andere). Gate wie
+    // bei `vorteilKipptBig` direkt darueber: nur die Seite, deren Gegner diesen Zugindex
+    // ebenfalls schon erreicht hat, darf das Flag setzen und die Meldung feuern -- sonst
+    // wuerde jede Seite unabhaengig voneinander pruefen und zweimal feuern. Vor Zug 6 und
+    // nach dem letzten Zug (dort gilt "BRETT ENTSCHIEDEN" weiter unten) greift der Zweig
+    // nicht.
+    // Pruefung in schachVorzeitigFuehrend() (s. dort), geteilt mit schachRemisVorab() -- DUELLE NACHEINANDER, 28.11.
+    const fuehrend=schachVorzeitigFuehrend(u,gegner,v,BB());
+    if(fuehrend){
+      u.vizSchachAufgegeben=true; gegner.vizSchachAufgegeben=true;
+      feed(0,"Brett "+((u.brett??0)+1)+" vorzeitig entschieden — "+fuehrend.n
+        +(duellQueueNacheinander?" liegt uneinholbar vorn.":" liegt uneinholbar vorn, die Kamera bleibt bei den offenen Brettern."),
+        buehneBahnGrossDrosseln(true,true),undefined,"entschieden");
+    }
+    // S-F1 -- REMIS ALS MANNSCHAFTSTAKTIK (Fable-Ideen Buehne-Duell 30.09., Abschnitt 4
+    // "S-F1", Klasse B, NUR Speed-Schach -- s. SCHACH_REMIS_AB_ZUG/-SCHWELLE/-TEAM_TOLERANZ-
+    // Kommentar oben fuer Herleitung und Kalibrierung aller drei Konstanten). Ab Zug
+    // SCHACH_REMIS_AB_ZUG prueft dieser Zweig, ob der laufende Vorteil nahe ausgeglichen ist
+    // UND der Teampunktestand (echte Brettpunkte 1/½/0, s. duellBrettPunkte()) unter den
+    // BEREITS ENTSCHIEDENEN anderen Brettern (voll enthuellt ODER von S-F2 direkt oberhalb
+    // als "vorzeitig entschieden" geflaggt) innerhalb SCHACH_REMIS_TEAM_TOLERANZ beieinander
+    // liegt -- "gleichauf" im Sinn von "noch nicht klar abgehaengt", nicht zwingend Ziffer
+    // fuer Ziffer identisch (Begruendung der Toleranz: s. Konstanten-Kommentar oben).
+    //
+    // WARUM "NICHT KLAR ABGEHAENGT" UND NICHT "FUEHRT ODER GLEICHAUF" (Dokument woertlich,
+    // aber zweideutig bei zwei Teams): ein Remis braucht IMMER beide Seiten. Liest man den
+    // Satz je Seite ("mein Team fuehrt oder liegt gleichauf -> ich nehme das Remis"), ist er
+    // fuer die fuehrende Seite IMMER wahr und fuer die zurueckliegende NIE — das Remis haenge
+    // dann an nur EINER Zustimmung, obwohl das Dokument an derselben Stelle sagt: "wer
+    // zurueckliegt, spielt weiter" (verweigert also die Zustimmung). Symmetrisch gelesen
+    // (KEINE Seite darf klar im Nachteil sein, sonst presst sie) bleibt nur ein beidseitig
+    // knapper Punktestand — die einzige Lesart, die fuer beide Seiten gleichzeitig zutrifft
+    // und damit seitenneutral bleibt (kein `u`/`gegner`-Bias trotz des Enthuellungs-Gates
+    // unten, s. dessen Kommentar).
+    //
+    // `u.schachRemis` (auf BEIDEN Seiten gesetzt) ist das neue Mannschaftswertungs-Flag,
+    // gelesen von duellBrettPunkte() (s. dort) -- genau wie bei S-F2 bleiben `u.vorteil`/
+    // `u.verlauf`/`u.summe` unangetastet: das Brett wird unveraendert bis zum letzten Zug
+    // durchgerechnet (`rr()`/wert() unberuehrt), nur WELCHE Groesse als Brettergebnis fuer
+    // die Mannschaftswertung zaehlt, aendert sich. Gate wie bei S-F2/vorteilKipptBig direkt
+    // oberhalb: nur die Seite, deren Gegner diesen Zugindex ebenfalls schon erreicht hat,
+    // darf pruefen/setzen -- sonst wuerde jede Seite unabhaengig pruefen und doppelt feuern.
+    // `u.zeitSieg==null` schliesst ein bereits auf Zeit entschiedenes Brett aus (ein
+    // gefallenes Blaettchen ist keine Mannschaftstaktik-Entscheidung); `!u.vizSchachAufgegeben`
+    // ist ein reines Sicherheitsnetz (die beiden Schwellen -- "nahe ausgeglichen" hier,
+    // "uneinholbar vorn" bei S-F2 -- schliessen sich der Groessenordnung nach ohnehin aus).
+    // DUELLE NACHEINANDER (28.11.): die brettlokalen Bedingungen stehen in schachRemisLokal(), der Mannschaftsblick in
+    // schachRemisTeamGleichauf(). Laeuft die Warteschlange Brett fuer Brett, sieht der Mannschaftsblick hier einen
+    // ANDEREN Stand der uebrigen Bretter als auf der parallelen Zeitachse -- die Entscheidung kommt dann aus
+    // `schachRemisPlan` (vorab auf der parallelen Folge gerechnet, schachRemisVorab()), damit die Wertung gleich bleibt.
+    if(schachRemisLokal(u,gegner,v,BB())){
+      const remis=schachRemisPlan?schachRemisPlan.get(u.brett)===u.aktuell:schachRemisTeamGleichauf(u,BB());
+      if(remis){
+        u.schachRemis=true; gegner.schachRemis=true;
+        feed(0,"Brett "+((u.brett??0)+1)+" endet Remis — ausgeglichenes Endspiel"
+          +(schachRemisPlan?": beide Seiten sichern den halben Punkt."
+            :", und die Mannschaftswertung steht nach den bereits entschiedenen Brettern gleichauf: beide "
+            +"Seiten sichern den halben Punkt."),
+          buehneBahnGrossDrosseln(true,true),undefined,"remis");
+      }
+    }
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): "Blaettchen gefallen" aus dem Duell-Zweig der Enthuellung, Aufruf dort an derselben Stelle.
+  function schachEnthuellungFlagg(u,worte,zugStr,statText){
+    // BLAETTCHEN GEFALLEN (Speed-Schach Stufe 1, Konzept 3.2 "Narrativ"): der Zug, in dem
+    // die Uhr dieses Spielers 0 erreicht hat, wird enthuellt. `r.flagg` steht nur mit
+    // BUEHNE_FLAGS.speedSchachUhr>=1 auf dem Rundeneintrag (s. setz()). Ob es das Brett
+    // entscheidet, haengt noch an der Uhr des Gegners — deshalb hier nur der Moment selbst,
+    // der Brettentscheid kommt wie immer mit "Brett entschieden" darunter.
+    feed(u.side,worte.brett+" "+((u.brett??0)+1)+": Blättchen gefallen — "+u.n
+      +" überschreitet die Zeit ("+zugStr+", "+statText+").",
+      buehneBahnGrossDrosseln(true,true),undefined,"entschieden");
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): aus der Brett-Paarung in bauBuehne() gezogen (art.duell, je Brett nach `verlauf`),
+  // Aufruf dort als `if(art.schach)schachBrettAuswerten(art,a,b);` an derselben Stelle. Kein rr().
+  function schachBrettAuswerten(art,a,b){
+    // SPEED-SCHACH STUFE 1 — DAS BLAETTCHEN FAELLT (s. BUEHNE_FLAGS/SCHACH_* oben). Ist
+    // GENAU EINER der beiden geflaggt, verliert er das Brett auf Zeit — `vorteil`/`verlauf`
+    // bleiben unangetastet (sie bleiben die Aktionsqualitaet und die Tauzieh-Anzeige), nur
+    // der Brettentscheid bekommt einen zweiten Weg. Beide oder keiner geflaggt: `vorteil`
+    // wie bisher, ein Remis bleibt ein Remis. `zeitGegenVorteil` markiert den
+    // Botez-Hansen-Fall (der Sieger auf Zeit lag auf dem Brett zurueck) — die Kennzahl,
+    // an der Stufe 1 laut Konzept steht oder faellt (Zielband 2-4 % der Bretter).
+    // BUEHNE MEHR INHALT (29.11.): drei Partien je Brett -- Partie-Ergebnisse, Matchstand und Brettentscheid aus den
+    // Partiepunkten (schachMatchAuswerten()). Der Einzelblock ("alt") laeuft unveraendert den Zweig darunter.
+    if(bnBloecke(art)>1){
+      schachMatchAuswerten(art,a,b);
+    } else if(BUEHNE_FLAGS.speedSchachUhr>=1&&!!a.geflaggt!==!!b.geflaggt){
+      a.zeitSieg=!a.geflaggt; b.zeitSieg=!b.geflaggt;
+      const siegerVorteil=a.zeitSieg?a.vorteil:b.vorteil;
+      a.zeitGegenVorteil=b.zeitGegenVorteil=siegerVorteil<0;
+      a.zeitKippt=b.zeitKippt=siegerVorteil<=0;
+    }
   }
 
   // ================== ZIEL 10: FECHTEN BEWEGT SICH (stepFechten) ==================
@@ -36902,6 +36471,236 @@
       ctx.fillText(f.txt,p.x,p.y-34-((1-f.life)*20));
       ctx.globalAlpha=1;
     }
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): "Periode beendet" aus dem Duell-Zweig der Enthuellung (stepBuehne() -> duellEnthuellungMelden()),
+  // Aufruf dort an derselben Stelle. Kein rr().
+  function fechtenEnthuellungPeriode(u,fechtGegner){
+    // PERIODE BEENDET (Option 1, dieselbe Stelle): Zwischenstand alle rundenN/3
+    // Gaenge, genau das Reissen/Stossen-Zwischenstand-Muster von Gewichtheben
+    // (baueHebenDuelle-Kommentar oben), nur mit drei statt zwei Etappen und rein
+    // in der Enthuellung/im Feed — `wert()`/`rezept`/die Erfolgskurve oben lesen das
+    // nicht. Die letzte Periode bekommt keinen eigenen Beat, dafuer gibt es direkt
+    // darunter schon "BRETT ENTSCHIEDEN".
+    // NUR EINMAL JE BRETT/PERIODE (Review-Fund PR #928, 14.09.): jedes Brett hat genau
+    // eine Seite-0- und eine Seite-1-Haelfte, die unabhaengig durch dieselbe
+    // Enthuellungs-Warteschlange laufen -- ohne ein Gate feuerte der Beat zweimal pro
+    // Brett/Periode (einmal je Seitenperspektive, Sekundenbruchteile auseinander),
+    // inklusive doppeltem Callout-Banner.
+    //
+    // GEGEN-GATE STATT SEITE-0-GATE (Fix 27.09., Opus-Review): das alte `u.side===0`
+    // loeste zwar das Doppel-Feuer-Problem, feuerte dabei aber sofort nach dem Heim-Zug
+    // dieser Periode -- BEVOR der Gastfechter seinen eigenen Zug fuer dieselbe Periode
+    // geloggt hatte. Die Meldung las dadurch einen veralteten Trefferstand (Beispiel aus
+    // der Review: gemeldet "3:2", der wahre Stand in diesem Moment war schon 3:3, weil
+    // Krag'Zuls Aktion fuer diese Periode nur noch nicht durchgereicht war). Reine Lese-/
+    // Zeitpunkt-Korrektur, KEINE Aenderung an Zaehlweise/RNG: der Beat feuert jetzt erst,
+    // wenn der GEGNER diese Periodengrenze ebenfalls schon erreicht hat (`fechtGegner.
+    // aktuell` faengt genau das ein) -- das ist zugleich weiterhin das einzige der beiden
+    // Seiten-Ereignisse, das feuert (die zuerst ankommende Seite sieht das Gate noch
+    // geschlossen, nur die zweite sieht es offen), also weiterhin genau einmal je
+    // Brett/Periode, nur jetzt mit dem tatsaechlich vollstaendigen Trefferstand.
+    const proPeriode=BB().rundenN/3;
+    if((u.aktuell+1)%proPeriode===0&&u.aktuell+1<BB().rundenN){
+      const periode=(u.aktuell+1)/proPeriode;
+      const gegnerFertig=fechtGegner&&(fechtGegner.aktuell+1)>=periode*proPeriode;
+      if(gegnerFertig){
+        // Anzeige stabil aus Sicht von Seite 0 aufgebaut, unabhaengig davon, welche
+        // Seite hier gerade als zweite ankam und den Beat damit ausgeloest hat --
+        // `seite0.treffer`/`seite1.treffer` sind die eigenen, schon fest geloggten
+        // Trefferstaende dieser Seiten fuer GENAU diese Periodengrenze (nicht die
+        // gerade verarbeitete `u`/`fechtGegner`-Zuordnung, die je nach Seite wechselt).
+        const seite0=u.side===0?u:fechtGegner, seite1=u.side===0?fechtGegner:u;
+        // KEIN "Vorteil" MEHR IN DIESER ZEILE (30.09., s. duellWorte()-Kommentar
+        // oben): Fechten zeigt in der Periodenmeldung nur noch den Trefferstand,
+        // denselben Wert, den auch die "BRETT ENTSCHIEDEN"-Meldung und die
+        // Wertungstabelle jetzt zeigen.
+        // SAMMELBANNER STATT EINZELFEUER (Audit-Punkt 7, Abschnitt 3.4: "zum
+        // Periodenende feuern bis zu sechs Banner im selben Tick — nur das letzte ist
+        // ueberhaupt sichtbar"). s. fechtPeriodenAnstossen()/fechtPeriodenFlush() oben
+        // fuer die volle Begruendung. Im stummen Messpfad (miss-alle-disziplinen.mjs)
+        // bricht feed() ohnehin sofort ab (`if(stumm)return;`) -- dort direkt und
+        // einzeln wie vor dieser PR aufrufen, damit kein echter Timer ueber das Ende
+        // eines stummen Laufs hinaus ueberlebt.
+        if(stumm){
+          feed(0,"Periode "+periode+" beendet — "+seite0.n+" gegen "+seite1.n+
+            ": Treffer "+seite0.treffer+":"+(seite1.treffer||0)+"."
+            +fechtPeriodenSatz(seite0,seite1,periode,BB().rundenN),true,undefined,"zwischenstand");
+        } else {
+          fechtPeriodenAnstossen({periode,seite0,seite1,rundenN:BB().rundenN},BB().jeSeite);
+        }
+      }
+    }
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): Trefferzaehlung aus dem Duell-Zweig der Enthuellung (vorher zwei Abfragen
+  // `if(BB().fechten&&...)u.treffer++`), Aufruf dort als `if(BB().fechten)fechtenEnthuellungTreffer(u,r);`. Kein rr().
+  function fechtenEnthuellungTreffer(u,r){
+    // TREFFERSTAND (Option 2, s. der grosse Kommentar bei BUEHNE_ART.fechten oben):
+    // additiv, nur fuer Fechten befuellt, zaehlt jeden erfolgWort-Durchgang genau
+    // einmal. Fliesst nirgends in v/u.vorteil/u.summe oder MOTOREN[...].wert() ein —
+    // exakt das u.kuehneVersuche-Muster von Gewichtheben, nur live beim Enthuellen
+    // hochgezaehlt statt beim Bauen des Duells.
+    if(r.ereignis===BB().erfolgWort)u.treffer++;
+    // F-F2 -- MENSUR-TREFFER (Paket 3, s. der grosse Kommentar bei `art.fechten` in
+    // bauBuehne() oben): eigener, ZUSAETZLICHER Zaehler, bewusst nicht per `else if` an
+    // den Zweig direkt darueber gehaengt -- ein Gang kann zugleich ein gelandeter
+    // erfolgWort-Treffer UND die Grenzueberschreitung sein, dann zaehlt `u.treffer` beides
+    // einzeln, genau wie es `taM`/`tbM` bei der `gefechtSieg`-Berechnung in bauBuehne()
+    // schon vorwegnimmt. `r.mensurTreffer` steht bereits vollstaendig fest (bauBuehne()
+    // rechnet die ganze Mensur-Simulation vorab durch), hier nur gelesen, kein rr().
+    if(r.mensurTreffer)u.treffer++;
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): die Fechtstaffel-Warteschlange aus bauBuehne(), Aufruf dort als
+  // `if(art.fechten){ fechtenStaffelBauen(art,mine,gegner,mineGeordnet,gegnerGeordnet); return; }` an derselben Stelle. Kein rr().
+  function fechtenStaffelBauen(art,mine,gegner,mineGeordnet,gegnerGeordnet){
+    // F-F1 -- DIE FECHTSTAFFEL (Paket 3, Fable-Ideen Buehne-Duell 30.09.,
+    // docs/design/fable-ideen-buehne-duell-30-09.md Abschnitt F-F1, Klasse B): das olympische
+    // Mannschaftsfechten ist real keine Reihe paralleler Einzelgefechte, sondern eine
+    // STAFFEL -- die Gefechte laufen nacheinander auf einer Bahn. Ersetzt fuer Fechten NUR die
+    // ENTHUELLUNGSREIHENFOLGE: Gefecht 1 komplett (alle `art.rundenN` Gaenge beider Fechter),
+    // dann Gefecht 2, ... statt des generischen "Durchgang 1 aller Bahnen, dann Durchgang
+    // 2"-Rhythmus (REIHENFOLGE-Block unten) -- dasselbe Startreihenfolge-Muster, das
+    // Eiskunstlauf (E-F1)/Showcase (S-F1) oben schon nutzen (eigener fruehzeitiger `return`,
+    // bevor der generische Block greift). `mineGeordnet[i]`/`gegnerGeordnet[i]` (s. Kommentar
+    // bei ihrer Definition oben) stehen in Chris'
+    // Aufstellungsreihenfolge (Slot 1 zuerst) -- Slot 1 eroeffnet die
+    // Staffel, der letzte gesetzte Slot ist der Anker, der real einen Rueckstand noch drehen
+    // kann, genau das Drama, das Chris am 22.09. fuer Breaking bestellt hat ("so kann zb ein
+    // starker spieler auf slot 6 noch mal richtig aufholen"), hier aber das REALE Format der
+    // Sportart, keine Uebertragung.
+    //
+    // RANGTREUE-NEUTRAL AUS DEMSELBEN GRUND WIE E-F1/S-F1 (Paket 1, s. deren Kommentare oben):
+    // `setz()` hat beide `runden[]`-Arrays schon VOLLSTAENDIG vorberechnet, bevor diese Stelle
+    // ueberhaupt laeuft -- die Reihenfolge, in der `buehneQueue` sie freigibt, aendert nichts an
+    // WAS gewuerfelt wurde oder WIEVIEL rr() verbraucht wurde, nur WANN es sichtbar wird.
+    // `u.summe`/`u.vorteil`/`u.verlauf`/`MOTOREN[...].wert()` bleiben bit-identisch --
+    // miss-alle-disziplinen.mjs/messe-arena-einfluss.mjs sehen diese Aenderung nicht. GESAMT-
+    // DAUER UNVERAENDERT: `buehneQueue` traegt exakt so viele Eintraege wie vorher
+    // (`duellBretter*art.rundenN*2`), nur anders sortiert, bei unveraendertem `art.rundenDauer`
+    // -- keine Klasse-T-Aenderung, keine Wanduhr-Taktungskonstante wird beruehrt.
+    //
+    // NUR DIE GLOBALE REIHENFOLGE AENDERT SICH, NICHT DIE BAHN-LOKALE: innerhalb eines
+    // Gefechts bleibt die Abfolge a-Gang-r, b-Gang-r, a-Gang-r+1, b-Gang-r+1, ... exakt wie im
+    // generischen Block unten -- die Doppelfeuer-Gates weiter unten (vorteilKipptBig,
+    // "PERIODE BEENDET", "BRETT ENTSCHIEDEN"), die `gegner.aktuell` gegen `u.aktuell`
+    // vergleichen, vergleichen beide Seiten DESSELBEN Gefechts und bleiben deshalb unveraendert
+    // korrekt -- veraendert ist nur, WANN das naechste Gefecht ueberhaupt an die Reihe kommt.
+    //
+    // `mineGeordnet[i]`/`gegnerGeordnet[i]` (nicht `mine[i]`/`gegner[i]`) -- dieselbe
+    // Slot-Paarung wie im `art.duell`-Block oben, sonst zeigt die Warteschlange ein anderes
+    // Gefecht i, als dort tatsaechlich auf Brett i stand (Chris, 08.11., s. Kommentar bei
+    // der Definition von `mineGeordnet` oben).
+    buehneQueue=[];
+    const duellBretter=Math.min(mine.length,gegner.length);
+    for(let i=0;i<duellBretter;i++){
+      const a=TEILNEHMER.find(x=>x.side===0&&x.n===mineGeordnet[i].n);
+      const b=TEILNEHMER.find(x=>x.side===1&&x.n===gegnerGeordnet[i].n);
+      for(let r=0;r<art.rundenN;r++){
+        if(a)buehneQueue.push(a);
+        if(b)buehneQueue.push(b);
+      }
+    }
+    // DAUER NACH KADERGROESSE (30.11.): mehrere Bloecke laufen BLOCKWEISE (Runde 1 auf allen Bahnen, dann Runde 2), nicht Bahn fuer Bahn.
+    if(bnBloecke(art)>1)buehneQueue=duellQueueBlockweise(buehneQueue,art);
+    duellQueueNacheinander=true;
+    buehneBlockGrenzenBauen(art);
+    return;
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): aus der Brett-Paarung in bauBuehne() gezogen (art.duell, je Brett nach dem Schach-Brettentscheid),
+  // Aufruf dort als `if(art.fechten)fechtenGefechtAuswerten(art,a,b);` an derselben Stelle. Das rr() fuer das Los bei
+  // Treffergleichstand faellt an derselben Stelle der Zufallsfolge wie vorher.
+  function fechtenGefechtAuswerten(art,a,b){
+    // F1 -- TREFFER SIND DER STAND (Opus-Konzeptreview Buehnen-Duell, 26.09., Abschnitt
+    // 3.3): der Kern-Befund des Reviews war, dass Fechten sich selbst widerspricht -- der
+    // ANGEZEIGTE Trefferstand ("Treffer 5:4") entschied nichts, das Gefecht gewann, wer
+    // `vorteil` (die interne Punktdifferenz) vorn hatte, und die zaehlte "kommt zu spaet"
+    // (`failWort`, kein Treffer) ueber `art.failAbzug` sogar mit. Nachgebildet traf das in
+    // 11,4 % aller Gefechte den Fechter mit WENIGER Treffern zum Sieger, in weiteren 17,4 %
+    // stand ein Treffergleichstand, den unsichtbare Punkte aufloesten. Im echten
+    // Degenfechten IST der Trefferstand das Ergebnis -- das gilt NUR fuer Fechten
+    // (`art.fechten`, dieselbe Weiche wie bei `L.treffer=0` oben): Speed-Schach und Tennis
+    // teilen sich diese Schleife unveraendert und bleiben bei `vorteil`.
+    //
+    // `vorteil`/`verlauf` selbst bleiben unangetastet -- sie bleiben die Aktionsqualitaet,
+    // der Messwert fuer rho ueber `MOTOREN[bd].wert()` (liest `u.summe`, nicht `vorteil`,
+    // s. dortiger Kommentar), und die Tauzieh-Anzeige auf der Bahn. Geaendert ist nur, WELCHE
+    // Groesse als Brettsieger zaehlt (`gefechtSieg`, gelesen von updateHudBuehne(),
+    // WERTUNG_DUELL(), stepBuehne() und spieleBuehneDuell()).
+    //
+    // TREFFER AUS DEN VOLLSTAENDIGEN `runden[]` GEZAEHLT, NICHT AUS `u.treffer`: an dieser
+    // Stelle (bauBuehne(), vor der Enthuellung) sind beide `runden[]`-Arrays bereits
+    // komplett fuer die ganze Bahn durchgerechnet (s. "ALLE DURCHGAENGE SOFORT
+    // DURCHRECHNEN"-Kommentar oben in `setz()`), `u.treffer` selbst steht dagegen noch auf 0
+    // -- es waechst erst live beim Enthuellen in stepBuehne() (TREFFERSTAND-Kommentar dort).
+    // Endstand ist in jedem Fall derselbe: `ta`/`tb` hier sind exakt die Zahl, auf die
+    // `u.treffer` am Ende der Enthuellung steht.
+    const ta=a.runden.filter(r=>r.ereignis===art.erfolgWort).length;
+    const tb=b.runden.filter(r=>r.ereignis===art.erfolgWort).length;
+    // F-F2 -- DIE MENSUR, VARIANTE A (Paket 3, Fable-Ideen Buehne-Duell 30.09.,
+    // Abschnitt F-F2, Klasse B): Chris' Tauzieh-Auftrag vom 22.09., woertlich "der
+    // gewinnende spieler [soll] den anderen immer weiter zurueck draengen", war bisher
+    // reine Anzeige -- buehneTauziehVersatz() liest seit F-B2 (Broadcast-Optik-Dokument
+    // 27-09, s. dortiger Kommentar bei zeichneFechten()) ohnehin schon die laufende
+    // TREFFERDIFFERENZ, nicht mehr `vorteil`. Im echten Degenfechten ist das
+    // Zurueckdraengen aber eine REGEL, keine Zierde: wer mit beiden Fuessen die hintere
+    // Endlinie ueberschreitet, gibt dem Gegner einen Treffer. `mensur` bildet das nach:
+    // ein gedachter Zustand in [-1,+1] (0 = Bahnmitte), der sich JEDEN Gang um die
+    // PUNKT-DIFFERENZ dieses einen Gangs verschiebt (dieselbe Groesse, aus der `lauf`
+    // oben kumulativ `verlauf[]` bildet -- hier nur nicht kumuliert, sondern je Gang auf
+    // FECHTEN_MENSUR_SKALA normiert und bei Grenzueberschreitung auf 0 zurueckgesetzt,
+    // wie real nach jedem Treffer). VARIANTE A (Dokument: "ich wuerde mit A anfangen"):
+    // liest NUR die bereits fertige Rundenpunkt-Differenz -- kein neuer Attributkanal,
+    // Torment traegt dadurch nicht staerker als heute, messe-arena-einfluss.mjs sieht
+    // diese Aenderung nicht.
+    //
+    // NUR IN u.treffer/gefechtSieg, NIE IN u.summe: `a.runden[r].punkte`/
+    // `b.runden[r].punkte` werden hier nicht veraendert -- `lauf`/`verlauf` (zwei Zeilen
+    // oben) und `wert()` (liest u.summe) bleiben bit-identisch, miss-alle-
+    // disziplinen.mjs sieht diese Aenderung ebenfalls nicht. Der Mensur-Treffer ist ein
+    // ZUSAETZLICHER Treffer, additiv auf demselben Feld wie ein gewoehnlicher
+    // erfolgWort-Treffer (s. TREFFERSTAND-Kommentar bei BUEHNE_ART.fechten oben) --
+    // stepBuehne() zaehlt ihn beim Enthuellen in `r.mensurTreffer` getrennt UND
+    // zusaetzlich zu `r.ereignis===art.erfolgWort` hoch (s. dortiger Kommentar), damit
+    // ein Gang, der beides zugleich ist (ein gelandeter Treffer UND die Grenzueber-
+    // schreitung desselben Gangs), auch beide zaehlt -- exakt das hier vorberechnete
+    // `taM`/`tbM`.
+    let mensur=0, mensurTrefferA=0, mensurTrefferB=0;
+    for(let r=0;r<art.rundenN;r++){
+      const diffGang=(a.runden[r]?a.runden[r].punkte:0)-(b.runden[r]?b.runden[r].punkte:0);
+      mensur+=diffGang/FECHTEN_MENSUR_SKALA;
+      if(mensur>=1){ a.runden[r].mensurTreffer=true; mensurTrefferA++; mensur=0; }
+      else if(mensur<=-1){ b.runden[r].mensurTreffer=true; mensurTrefferB++; mensur=0; }
+    }
+    a.mensurTreffer=mensurTrefferA; b.mensurTreffer=mensurTrefferB;
+    const taM=ta+mensurTrefferA, tbM=tb+mensurTrefferB;
+    // ECHTE DEGEN-ZUSATZREGEL bei Treffergleichstand (FIE-Prioritaetsminute, Review
+    // Abschnitt 3.2 Punkt 5): eine Zusatzminute, Prioritaet per Los, bei ausbleibendem
+    // Treffer gewinnt die Seite mit Prioritaet. Die Zusatzminute selbst wird hier nicht
+    // extra simuliert (keine weiteren Gaenge, keine weiteren Treffer moeglich) -- das Los
+    // FAELLT VORAB, EINMAL JE GEFECHT, wie der reale Muenzwurf vor der Zusatzminute, und
+    // entscheidet nur, wenn der Trefferstand danach immer noch gleich steht. `rr()` ruehrt
+    // damit die deterministische Formkarten-/Ereignis-Reihenfolge dieses Gefechts nicht an
+    // -- alle Punkte/Treffer beider Fechter stehen zu diesem Zeitpunkt schon fest.
+    // GELESEN WIRD DER ENDSTAND NACH MENSUR (`taM`/`tbM`), NICHT `ta`/`tb`: die Mensur ist
+    // seit F-F2 Teil des echten Trefferstands, der Gleichstand/die Prioritaet muessen
+    // denselben Stand lesen wie `gefechtSieg` gleich darunter.
+    const gleichstand=taM===tbM;
+    // EIN MASS (0b, 28.11.): das Los wird WEITER gezogen (rr()-Reihenfolge und damit jede folgende Ziehung bleiben
+    // bit-identisch), entscheidet aber nichts mehr -- Treffergleichstand ist ein Remis dieser Bahn (½ : ½).
+    const prioA=gleichstand?rr()<0.5:null;
+    const prioZaehlt=!einMassNeu();
+    a.gefechtSieg=taM>tbM||(prioZaehlt&&prioA===true);
+    b.gefechtSieg=tbM>taM||(prioZaehlt&&prioA===false);
+    a.gefechtRemis=b.gefechtRemis=gleichstand&&!prioZaehlt;
+    // NUR BEI TATSAECHLICHEM TREFFERGLEICHSTAND gesetzt (sonst bliebe `prioA` `null` und
+    // beide Seiten straeflich auf `false` stehen) -- die Ticker-/Tabellen-Texte lesen
+    // dieses Feld, um "Sieg nach Prioritaet" nur zu zeigen, wenn es auch einen Losentscheid
+    // gab, nicht bei jedem gewoehnlichen Sieg nach mehr Treffern.
+    a.gefechtGleichstand=gleichstand; b.gefechtGleichstand=gleichstand;
+    a.prioritaet=prioZaehlt&&prioA===true; b.prioritaet=prioZaehlt&&prioA===false;
   }
 
 
@@ -37533,6 +37332,165 @@
     }
   }
 
+  // PHASE 2 SCHRITT 2 (06.12.): Druckmesser-Meldungen aus dem Duell-Zweig der Enthuellung (stepBuehne() -> duellEnthuellungMelden()),
+  // Aufruf dort als `if(tennisDruckJetzt)tennisDruckMelden(tennisDruckJetzt);` an derselben Stelle. Kein rr().
+  function tennisDruckMelden(tennisDruckJetzt){
+    // T-N1 DRUCKMESSER -- MELDUNGEN (s. tennisDruckRunde()). Banner nach Wichtigkeit statt
+    // nach Ereignis: Matchball/Abgewehrt/Entscheidungspunkt/Comeback sind selten (gemessen
+    // zusammen ~2,3 je Mannschaftskampf) und deshalb wie "Platz entschieden" ungedrosselt
+    // (Prioritaets-Bypass, setzt den gemeinsamen Cooldown trotzdem neu); die Zeile fuer
+    // einen grossen Ballwechsel ist "normal" (im Ticker, solange das Zeilenbudget reicht).
+    for(const m of tennisDruckJetzt.meldungen){
+      if(m.big)feed(m.seite,m.txt,buehneBahnGrossDrosseln(true,true),undefined,m.kind);
+      else feed(m.seite,m.txt,false);
+    }
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): das BREAK-Banner aus dem Duell-Zweig der Enthuellung, Aufruf dort als
+  // `if(BB().tennis)tennisEnthuellungBreak(u,r,gegner,tennisGross,worte);` an derselben Stelle (vorher eine Abfrage
+  // `if(BB().tennis&&r.punktGewinner!=null&&...)`). Kein rr().
+  function tennisEnthuellungBreak(u,r,gegner,tennisGross,worte){
+    // T-F1a -- BREAK-BANNER (Fable-Ideen Buehne-Duell 30.09., Abschnitt T-F4: "Das im
+    // selben Abschnitt vorgeschlagene 'BREAK!'-Banner braucht einen diskreten
+    // Punktgewinner -- der existiert erst mit T-F1", s. der T-F4-Kommentar bei
+    // zeichneTennis() [Paket 1, 01.10., seither aktualisiert]. Der diskrete
+    // Punktgewinner existiert jetzt (`r.punktGewinner`, oben im `art.duell`-
+    // Paarungsblock in bauBuehne() gesetzt). "Break" heisst hier: der Rueckschlaeger
+    // (die Seite, die laut `r.aufschlag` NICHT aufschlug) gewinnt den Punkt.
+    //
+    // GATE WIE "FUEHRUNGSWECHSEL AM BRETT"/"PERIODE BEENDET": beide Seiten durchlaufen
+    // denselben Zug unabhaengig voneinander (REIHENFOLGE: `mine[i]` dann `gegner[i]`,
+    // Runde fuer Runde) -- ohne Gate feuerte die Meldung zweimal (einmal je
+    // Seitenperspektive). Nur die Seite, deren Gegner diese Runde ebenfalls schon
+    // enthuellt hat (`gegner.aktuell>=u.aktuell`), darf feuern.
+    //
+    // KEIN EFFEKT AUF erfolg/punkte/rr()/u.summe/u.vorteil/u.verlauf -- reine Textzeile
+    // ueber ein bereits in bauBuehne() feststehendes Feld. Gedrosselt wie jeder andere
+    // Routine-Wendepunkt der Buehne (buehneBahnGrossDrosseln, kein Prioritaets-Bypass):
+    // ohne ein echtes Aufschlag-Handicap im Wurf selbst (bewusst NICHT Teil dieses
+    // Pakets, s. PR-Beschreibung) waere ein Break sonst ein Routine-Ereignis auf
+    // praktisch jedem zweiten Punkt -- TENNIS_AUFSCHLAG_H mildert das nur als reine
+    // Vergleichsgroesse (s. dortiger Kommentar), macht es aber nicht selten genug, um
+    // auf die Drossel zu verzichten.
+    if(r.punktGewinner!=null&&gegner&&gegner.aktuell>=u.aktuell){
+      const seite0=u.side===0?u:gegner, seite1=u.side===0?gegner:u;
+      if(r.punktGewinner!==r.aufschlag){
+        const rueckschlaeger=r.punktGewinner===0?seite0:seite1;
+        const aufschlaeger=r.aufschlag===0?seite0:seite1;
+        // T-N1 TICKER-DOSIS: Banner nur an einem grossen Ballwechsel ("BREAK zum
+        // Matchball" statt Routine bei ~36 % aller Punkte, Papier 3.1 Punkt 3); sonst
+        // steht der Break nur noch im Protokoll.
+        const breakBig=tennisGross&&buehneBahnGrossDrosseln(true,false);
+        feed(0,"BREAK — "+rueckschlaeger.n+" gewinnt den Punkt gegen den Aufschlag von "
+          +aufschlaeger.n+" ("+worte.brett+" "+((u.brett??0)+1)+").",
+          breakBig,undefined,breakBig?"tennisBreak":undefined,undefined,undefined,
+          breakBig?undefined:"routine");
+      }
+    }
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): das Davis-Cup-Doppel aus bauBuehne() (art.duell, nach der Brett-Paarung), Aufruf dort als
+  // `if(art.tennis)tennisDoppelBilden(duellBretter,mineGeordnet,gegnerGeordnet);` an derselben Stelle. Kein rr().
+  function tennisDoppelBilden(duellBretter,mineGeordnet,gegnerGeordnet){
+    // T-F2 -- DAVIS CUP: FORMAT-STRUKTUR, EIN DOPPEL ALS GETEILTES RUBBER (Fable-Ideen
+    // Buehne-Duell 30.09., Abschnitt T-F2 "Davis Cup: vier Einzel und ein Doppel", Paket
+    // 5). TEILSCHRITT, bewusst (PR-Beschreibung): nur die Begegnungsstruktur (mehrere
+    // Rubber inkl. einem Doppel) und AUTOMATISCHE Nominierung -- die Skalierungsregel aus
+    // dem Fable-Dokument ("bei n >= 3 bilden die letzten zwei Aufstellungsplaetze das
+    // Doppel, bei n = 2 gibt es nur das Doppel"), nicht die vom Dokument zusaetzlich
+    // genannte Slot-Zuordnung (Serve/Net Pressure) -- deren Nominierung waere Chris'
+    // echte Kapitaensentscheidung und ist eine dokumentierte Luecke fuer einen Folge-PR
+    // (s. PR-Beschreibung), keine stillschweigende Abweichung.
+    //
+    // WARUM NUR `.vorteil`/`.verlauf`/`.rubberIdx`, NIEMALS `.runden`/`.summe`: jeder
+    // Spieler hat sich in setz() LAENGST unveraendert seine eigenen `rundenN` Durchgaenge
+    // gewuerfelt -- derselbe Pfad wie jeder Einzelspieler, kein zweiter `rr()`-Aufruf hier.
+    // `u.summe` (der Messwert fuer rho, `MOTOREN["tennis"].wert()`) bleibt darum fuer BEIDE
+    // Doppelspieler bit-identisch zu vorher -- das Fable-Dokument selbst empfiehlt genau
+    // das ("die unfusionierten [Punkte], weil ein Doppelspieler nicht fuer seinen Partner
+    // bewertet werden soll"), anders als die Duett-Fusion (Eiskunstlauf, direkt unten),
+    // die bewusst in `runden[].punkte` hineinschreibt und damit `u.summe` mitveraendert.
+    //
+    // WARUM SUMMIEREN GENUEGT (keine 0,8/0,2-Fusion noetig): jedes der letzten zwei
+    // Bretter ist zu diesem Zeitpunkt schon ein vollstaendiges 1:1-Rubber (Spieler i gegen
+    // Spieler i). `vorteil` ist je Brett die Punktdifferenz dieses Bretts; die Summe der
+    // beiden Brettdifferenzen ist linear identisch mit "(Punkte Partner 1 + Punkte
+    // Partner 2) minus (Punkte Gegner 1 + Punkte Gegner 2)" -- exakt der kombinierte
+    // Team-gegen-Team-Stand, den ein echtes Doppel bräuchte, ohne einen zweiten Durchgang
+    // zu erfinden.
+    //
+    // `.brett` (die physische Platz-/Bahn-Nummer auf der Buehne) bleibt UNVERAeNDERT fuer
+    // beide Doppelspieler -- nur `.rubberIdx` (neues Feld, s. duellBretterGewonnen())
+    // traegt die geteilte Kennung. Die Live-Enthuellung zeigt das Doppel deshalb vorerst
+    // weiterhin als zwei eigene Plaetze mit je eigenem Punkt-fuer-Punkt-Ticker (T-F1a) --
+    // eine eigene 2-gegen-2-Hofpraesentation (ein gemeinsamer Platz, Serve-Rotation im
+    // Paar) ist eine Ausbaustufe, kein Teil dieses Paketes (s. PR-Beschreibung).
+    //
+    // UNGERADE RUBBER-ZAHL (21.11., Chris: "Tennis 2:2 bei 5 Einzeln"): das Doppel fasst zwei
+    // Bretter zu EINEM Rubber zusammen und senkt die Rubber-Zahl damit um eins. Bei GERADER
+    // Spielerzahl (2/4/6) wird sie dadurch ungerade (1/3/5) -- genau der Sinn des Davis-Cup-
+    // Formats. Bei UNGERADER Spielerzahl (3/5) machte das Doppel sie aber gerade (2/4): im
+    // Live-Save endeten so 4 von 16 Tennis-Duellen an Spieltag 6 (5er-Aufstellung) 2:2, obwohl
+    // Tennis kein Remis kennt. Deshalb gibt es das Doppel nur noch bei gerader Brettzahl; bei
+    // ungerader spielt jeder Slot sein Einzel, die Rubber-Zahl bleibt ungerade.
+    if(duellBretter>=2&&duellBretter%2===0){
+      const dbA=duellBretter-2, dbB=duellBretter-1;
+      const a0=TEILNEHMER.find(x=>x.side===0&&x.n===mineGeordnet[dbA].n);
+      const a1=TEILNEHMER.find(x=>x.side===0&&x.n===mineGeordnet[dbB].n);
+      const b0=TEILNEHMER.find(x=>x.side===1&&x.n===gegnerGeordnet[dbA].n);
+      const b1=TEILNEHMER.find(x=>x.side===1&&x.n===gegnerGeordnet[dbB].n);
+      if(a0&&a1&&b0&&b1){
+        const rubberIdx=dbA;
+        const verlaufPaar=a0.verlauf.map((v,ri)=>v+(a1.verlauf[ri]??0));
+        const vorteilPaar=a0.vorteil+a1.vorteil;
+        for(const u of [a0,a1]){
+          u.rubberIdx=rubberIdx; u.vorteil=vorteilPaar; u.verlauf=verlaufPaar;
+          u.doppel=true; u.doppelPartnerN=(u===a0?a1.n:a0.n);
+        }
+        for(const u of [b0,b1]){
+          u.rubberIdx=rubberIdx; u.vorteil=-vorteilPaar; u.verlauf=verlaufPaar.map(v=>-v);
+          u.doppel=true; u.doppelPartnerN=(u===b0?b1.n:b0.n);
+        }
+      }
+    }
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): aus der Brett-Paarung in bauBuehne() gezogen (art.duell, je Brett i nach Fechten),
+  // Aufruf dort als `if(art.tennis)tennisPunkteVergleichen(art,a,b,i);` an derselben Stelle. Kein rr().
+  function tennisPunkteVergleichen(art,a,b,i){
+    // T-F1a -- NULLSUMMEN-PUNKT DURCH VERGLEICH (Fable-Ideen Buehne-Duell 30.09.,
+    // Abschnitt T-F1, Paket 2 "Tennis-Punkt"). Derselbe Geist wie F1 fuer Fechten direkt
+    // darueber: ein zweites, DISKRETES Ergebnisfeld je Runde, das NICHTS an `vorteil`/
+    // `verlauf`/`u.summe`/rho/Pp aendert -- Brettsieger bleibt fuer Tennis unveraendert
+    // `vorteil` (s. "Stand"-Spalte, WERTUNG_DUELL()), rho/Pp bleiben darum bit-identisch
+    // (keine Messrunde noetig, anders als beim vollen T-F1 aus dem Fable-Papier, das
+    // diesen Vergleich zum BRETTENTSCHEIDER machen wuerde -- das ist ausdruecklich NICHT
+    // Teil dieses Pakets, s. PR-Beschreibung). Reiner VERGLEICH der laengst berechneten
+    // `runden[r].punkte`, kein zweiter rr()-Aufruf.
+    //
+    // AUFSCHLAG NUR IM VERGLEICH, NICHT IM WURF (Fable-Dokument, wortgleich): der
+    // TENNIS_AUFSCHLAG_H-Zuschlag wirkt ausschliesslich auf die lokalen `pa`/`pb` dieser
+    // Schleife, NIE auf `ra.punkte`/`rb.punkte` selbst -- genau die Trennung, die das
+    // Fable-Papier fordert ("Aufschlag als Handicap im Vergleich, nicht im Wurf").
+    //
+    // GLEICHSTAND (`pa===pb`, selten): `marge` (s. setz()-Kommentar, "erfolg-wurf") der
+    // JEWEILS EIGENEN Runde entscheidet, ohne zweiten Wurf -- groesserer Abstand zur
+    // eigenen Erfolgschance gewinnt.
+    for(let r=0;r<art.rundenN;r++){
+      const ra=a.runden[r], rb=b.runden[r];
+      if(!ra||!rb)continue;
+      const server=tennisAufschlagSeite(i,r);
+      const pa=ra.punkte+(server===0?TENNIS_AUFSCHLAG_H:0);
+      const pb=rb.punkte+(server===1?TENNIS_AUFSCHLAG_H:0);
+      let gewinner;
+      if(pa>pb)gewinner=0;
+      else if(pb>pa)gewinner=1;
+      else gewinner=(ra.marge??0)>=(rb.marge??0)?0:1;
+      ra.punktGewinner=gewinner; rb.punktGewinner=gewinner;
+      ra.aufschlag=server; rb.aufschlag=server;
+    }
+  }
+
 
   // ================== I-SPY BEWEGT SICH (stepSchatzsuche, PR 3, Konzept 5.2) ==================
   // docs/design/i-spy-schatzsuche-konzept-21-09.md Abschnitt 5.2. Angeschlossen ueber
@@ -37969,6 +37927,75 @@
     }
   }
 
+  // PHASE 2 SCHRITT 2 (06.12.): der I-Spy-Zweig der Enthuellung aus stepBuehne() (Ticker-Zeile, Fallakte, Abschluss).
+  // Aufruf dort an derselben Stelle, Verhalten unveraendert (kein rr(); `versuchBig` = r.punkte>=60 wie dort).
+  function ispyEnthuellungMelden(u,r,versuchBig){
+    // TICKER-FEINSCHLIFF (PR 4, Konzept Abschnitt 4/7.2): ispyTickerZeile() baut das
+    // Textmuster aus dem Konzept, s. Kommentar dort. `r.ereignis` bleibt UNVERAENDERT
+    // erfolgWort/failWort -- dieselbe Zierde-statt-zweites-Ereigniswort-Regel wie beim
+    // Showcase-Zweig direkt oberhalb.
+    //
+    // I6 -- HIGHLIGHT-DOSIS (Broadcast-Optik-Recherche 27.09., Abschnitt 4/I6): `big`
+    // blieb bislang nur der geknackte Tresor (`versuchBig`, `r.punkte>=60`, Runde 2 mass
+    // dafuer bereits ~7 je Spiel -- "im Rahmen der heutigen 7 je Spiel, also schon gut
+    // dosiert"). Zusaetzlich jetzt der FUEHRUNGSWECHSEL (dieselbe Groesse wie I5s
+    // Trennsteg/Raumrahmen, `u.summe` je Seite): `vorherSeite` zieht `r.punkte` wieder
+    // von der Seite ab, die gerade enthuellt, `nachherSeite` liest den bereits
+    // aktualisierten Zustand (u.summe+=r.punkte lief oben schon) -- ein echter Wechsel
+    // (nicht bloss "erstmals gepunktet", `vorherSeite`/`nachherSeite` muessen beide
+    // eine Seite nennen) markiert die Zeile big. Deckt automatisch auch "der letzte Zug
+    // aendert noch die Fuehrung" ab, weil diese Pruefung auf JEDER enthuellten Runde
+    // laeuft, auch der letzten. Kein rr(), keine neue Formel -- nur eine weitere
+    // Bedingung fuer dasselbe `big`-Flag, das feed() ohnehin schon entgegennimmt.
+    const vorherSeite=ispyFuehrungMit(u.side===0?-r.punkte:0,u.side===1?-r.punkte:0);
+    const nachherSeite=ispyFuehrungMit(0,0);
+    // KNACK-MOTOR V2 (17.11.): Spur-Punkte fliessen jetzt jeden Zug, die Fuehrung kippt bei
+    // knappem Stand dadurch staendig -- als grosser Moment zaehlt sie nur noch, wenn ein
+    // geknackter TRESOR sie kippt (r.fv==null: alter Motor, unveraendert). Mit jedem Fund
+    // als Kipp-Moment lag der Ticker bei 31,9 Zeilen/min (Schranke 30).
+    const fuehrungswechsel=vorherSeite!=null&&nachherSeite!=null&&vorherSeite!==nachherSeite
+      &&(r.fv==null||(r.ereignis===BUEHNE_ART["i-spy"].erfolgWort&&r.stufe===3));
+    // I-5 "DIE FALLAKTE" (Task #42, Klasse A): nur bei einem ENTHUELLTEN Fund (nicht bei
+    // einem Fehlschlag) vermerkt und an die bestehende Ticker-Zeile angehaengt -- "die
+    // sich mit jedem Fund fuellt". Reine Textzierde wie die ACT-Zierde im Showcase-Zweig
+    // oberhalb: `ispyTickerZeile(u,r)` selbst bleibt unveraendert, nur der Anhang ist neu.
+    const ispyErfolg=r.ereignis===BUEHNE_ART["i-spy"].erfolgWort;
+    if(ispyErfolg)ispyFallakteVermerken(u.side,r);
+    const fallakteAnhang=(ispyErfolg&&ispyFallakteStand(u.side))
+      ?" — Fallakte "+ispyFallakteStand(u.side):"";
+    // TICKER-STUFE (Punkt 8, s. feed()): eine erfolglose Untersuchung ist Routine und steht
+    // nur im Protokoll; jeder Fund (Punkte) bleibt im Ticker, solange das Budget reicht.
+    // KIND-FALLE (I-Spy-Ticker-Paket, 07.10., dieselbe wie bei TDM/Breaking/Time-Trial/
+    // Schach/Fechten/Takeshi): `kind` stand bedingungslos auf "tresor" ODER
+    // "fuehrungswechsel" -- nie undefined. feed() stuft jede Zeile mit gesetztem kind
+    // immer als "ereignis" ein (big||kind?"ereignis":stufe), unabhaengig vom big-Flag
+    // UND vom stufe="routine" direkt darunter -- das liess jede einzelne Untersuchung
+    // (Erfolg wie Fehlschlag) ungebremst durch (gemessen 95,4 Zeilen/min, 97 von 99
+    // Protokollzeilen im Ticker). Jetzt kind nur noch, wenn tatsaechlich big.
+    const ispyBig=versuchBig||fuehrungswechsel;
+    feed(u.side,ispyTickerZeile(u,r)+fallakteAnhang,ispyBig,undefined,
+      ispyBig?(versuchBig?"tresor":"fuehrungswechsel"):undefined,undefined,undefined,
+      // KNACK-MOTOR V2 (17.11.): Notizen und Akten werden jetzt fast jeden Zug geknackt (der
+      // Balken laeuft ueber mehrere Zuege, der Ueberschuss traegt weiter) -- sie stehen nur
+      // noch im Protokoll, sonst sprengt der Ticker die 30 Zeilen/min (verify-i-spy-ticker-
+      // paket-07-10.mjs: 34,7/min mit Akten). Tresore, grosse Momente und jeder Schubser-
+      // Treffer bzw. jedes Foul bleiben sichtbar.
+      (r.ereignis===BUEHNE_ART["i-spy"].erfolgWort&&(r.fv==null||(r.stufe||1)>=3))||ispyBig
+        ||(r.schubs&&r.schubs.rolle==="taeter"&&(r.schubs.ausgang==="treffer"||r.schubs.ausgang==="foul"))
+        ?undefined:"routine");
+    // AM ENDE DER ENTHUELLUNG (Konzept: "am Ende blendet der Ticker [...] ein"): die
+    // generische Enthuellungs-Warteschlange (s. Kopfkommentar bei BUEHNE_ART["i-spy"])
+    // hat hier ihren letzten Eintrag ausgegeben -- `buehneZeiger` wurde bereits oben
+    // (vor diesem ganzen if/else) inkrementiert, `>=buehneQueue.length` ist deshalb schon
+    // jetzt wahr, nicht erst einen Frame spaeter. Zwei zusaetzliche, rein narrative
+    // Zeilen -- eine je Seite -- NACH der letzten regulaeren Ticker-Zeile, kein Einfluss
+    // auf `done`/u.summe/MOTOREN["i-spy"].wert().
+    if(buehneZeiger>=buehneQueue.length){
+      feed(0,"Team Heim löst den Fall: "+ispyFallakteSatz(0)+".",false);
+      feed(1,"Team Gast löst den Fall: "+ispyFallakteSatz(1)+".",false);
+    }
+  }
+
 
   // ================== WETTESSEN BEWEGT SICH (stepWettessen, Opus-Plan Naechste-Drei- =========
   // Disziplinen 17-09, Abschnitt 3.2, D2.b) ====================================================
@@ -38239,6 +38266,35 @@
       ctx.fillRect(bx-2.5,tafelY0-14,5,14);
       ctx.fillRect(bx-1.5,tafelY0-19,3,6);
     }
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): Mauer-Zeile der Enthuellung aus stepBuehne() (Auftritt-Zweig), Aufruf dort
+  // als `if(r.mauerNeu)wettessenMauerMelden(u);` an derselben Stelle, vor wettBuendel.push. Kein rr().
+  function wettessenMauerMelden(u){
+    // GILT FUER WETTESSEN, die letzte verbleibende Auftritt-Buehne ohne eigenen Zweig
+    // oben.
+    //
+    // PR 3 (Uebersichts-Paket 03.11., "Callout-Dosis"): KEIN Einzel-Banner je Esser mehr.
+    // buehneAuftrittBig() feuerte hier je Esser und ohne Drossel ("Fuehrender pausiert" bei
+    // 60 % Erfolgschance in vier von zehn Minuten, dazu jeder Fuehrungswechsel innerhalb des
+    // Ticks). Jetzt sammelt die Gruppen-Schleife ALLE Esser der Minute in wettBuendel, und
+    // wettessenMinuteBewerten() (s. stepWettessen()) bewertet die Minute danach als Ganzes:
+    // Minutenbilanz (W-B5), hoechstens ein Banner (Fuehrungswechsel ueber die ganze Minute
+    // oder Bestmarke), gedrosselt und verzoegert. buehneAuftrittBig() bleibt fuer Showcase/
+    // Eiskunstlauf unveraendert.
+    // MAUER-ZEILE (Wettessen K1, Konzept K4): `r.mauerNeu` steht nur mit
+    // BUEHNE_FLAGS.wettessenMauer>=1 auf dem Rundeneintrag (s. wettessenMauerRunden()) -- die
+    // erste Minute, die dieser Esser hinter seiner Mauer beginnt. Reine Ablesung, kein rr().
+    // PR 2: die ERSTE Mauer jeder Seite ist ein Banner (kind "mauer", Titel MAUER) --
+    // hoechstens zwei je Spiel; jede weitere bleibt Tickerzeile. PR 3: auch dieses Banner
+    // laeuft durch die Drossel (sonst kollidierte es mit einem Fuehrungswechsel derselben
+    // Minute). KEIN Spoiler: `fuell>K` wurde mit den schon GEZEIGTEN Minuten erreicht.
+      const ersteDerSeite=!wettessenMauerBannerSeite[u.side];
+      wettessenMauerBannerSeite[u.side]=true;
+      const big=ersteDerSeite&&buehneBahnGrossDrosseln(true,false);
+      feed(u.side,"Mauer! "+u.n+" ist voll (Minute "+(u.aktuell+1)+") — ab jetzt isst nur noch der Wille"
+        +(u.haltung&&u.haltung!=="gleichmaessig"?" ("+(u.haltung==="sprint"?"Sprint":"Schlussspurt")+")":"")+".",
+        big,undefined,big?"mauer":undefined);
   }
 
 
@@ -42038,6 +42094,83 @@
       }
       ctx.globalAlpha=1;
     }
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): der Showcase-Zweig der Enthuellung aus stepBuehne() (Act-Zierde im Ticker).
+  // Aufruf dort an derselben Stelle (nur mit gesetztem u.vizAct; ohne laeuft wie vorher der Auftritt-Zweig am Ende).
+  function showcaseEnthuellungMelden(u,r,vorherSumme){
+    // ACT-ZIERDE IM FEED (Konzept Abschnitt 4.2): `r.ereignis` bleibt UNVERAENDERT
+    // erfolgWort/failWort -- WERTUNG_AUFTRITT zaehlt Fehlschlaege ueber
+    // `r.ereignis===art.failWort` (:15667/:15669), ein act-eigenes Wort an dieser
+    // Stelle wuerde die Tabelle brechen. Der Act-Text ist nur Zierde AM Feed, kein
+    // zweiter Ereignisname. u.vizAct wird von stepShowcase() einmalig gesetzt (s. dort)
+    // -- vor dem ersten stepShowcase()-Durchlauf (erster Frame) faellt dieser Zweig auf
+    // den generischen Text im else-Zweig unten zurueck.
+    const ACT=SHOWCASE_ACTS.find(a=>a.id===u.vizAct);
+    const showMoment=buehneAuftrittBig(u,r,vorherSumme);
+    const zier=ACT?ACT.text[r.ereignis===BB().erfolgWort?"erfolg":"fail"]:null;
+    feed(u.side,u.n+" — "+(ACT?ACT.label+": "+zier:r.ereignis)
+      +" ("+r.punkte+" Punkte, "+(bnBloecke(BB())>1
+        ?bnBlockWort(BB())+" "+(bnBlockVon(BB(),u.aktuell)+1)+", Durchgang "+(bnLokal(BB(),u.aktuell)+1)+"/"+bnBlockN(BB())
+        :"Durchgang "+(u.aktuell+1)+"/"+BB().rundenN)+").",
+      !!showMoment,undefined,showMoment);
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): der Showcase-Block aus bauBuehne() (Auftrittsreihenfolge).
+  // Aufruf dort als `if(art.showcase){ showcaseBuehneBauen(art); return; }` an derselben Stelle. Kein rr().
+  function showcaseBuehneBauen(art){
+    // TALENTSHOW-AUFTRITTSREIHENFOLGE (PR S0, Talentshow-Konzept 17.09., Abschnitt 3.3/5):
+    // wortgleich zum DUETT-Praezedenzfall direkt oberhalb, nur OHNE Fusion/Paarbildung --
+    // in einer Talentshow tritt jeder Teilnehmer fuer sich auf, nicht als Paar. Schwaechste
+    // Eignung zuerst, staerkste (der "Star") zuletzt, Seiten verzahnt, damit kein Team
+    // geschlossen zuerst dran ist.
+    //
+    // RANGTREUE-NEUTRAL AUS DEMSELBEN GRUND WIE BEIM DUETT: die Warteschlange bestimmt
+    // AUSSCHLIESSLICH, in welcher Reihenfolge bereits vollstaendig vorberechnete `runden[]`-
+    // Eintraege aufgedeckt werden. stepBuehne() addiert je Enthuellung `u.summe+=r.punkte`
+    // -- eine Summe ueber dieselbe Menge, also reihenfolgeunabhaengig -- und zieht dabei NIE
+    // rr(). Laenge und Spieldauer bleiben identisch (12 Teilnehmer x rundenN Eintraege).
+    // Deshalb liefert miss-alle-disziplinen.mjs eine bit-identische Zahl fuer Showcase.
+    // S-F1 ("Casting und Show", Fable-Ideen Buehne-Auftritt 30.09., Klasse A) baute hier bis
+    // zum 14.10. zwei Bloecke -- ein kurzer, durchmischter "Casting"-Durchgang aller zwoelf
+    // Acts, dann die "Show" neu geordnet nach dessen Ergebnis. GESTRICHEN (Chris' Fable-
+    // Konzept-Feedback 13.10., docs/design/fable-konzept-chris-feedback-13-10.md Abschnitt
+    // 3.1.6/9 Frage E6, Antwort 14.10. "ja"): genau dieser kurze, seitenverzahnte Casting-
+    // Durchgang war das "Hin-und-her" zwischen allen zwoelf Acts, das Chris mit der
+    // Matchup-Folge (Task #118, DisciplineStageNativeArena.tsx, "✨ VS"-Karte) fuer Showcase
+    // bereits abgeschafft haben wollte -- ein Act tritt jetzt wieder nur EINMAL an, mit allen
+    // `rundenN` Durchgaengen am Stueck, wie vor S-F1. Der Schlussplatz ("pimp slot") bleibt
+    // dabei verdient, nur nicht mehr aus dem Casting-Ergebnis, sondern wie VOR S-F1 aus der
+    // Aufstellung (aufsteigend nach Eignung) -- exakt die Doku-Vorgabe aus Abschnitt 3.1.6:
+    // "nicht mehr aus dem Casting verdient, sondern aus der Aufstellung". Eiskunstlaufs E-F1
+    // (Kurzprogramm/Kuer) bleibt unangetastet, s. EISKUNSTLAUF_KURZPROGRAMM_N oben -- nur das
+    // gleichnamige S-F1 fuer Showcase faellt, Chris' Antwort galt nur ihm.
+    //
+    // RANGTREUE-NEUTRAL: dieselbe Warteschlange, nur ein Block statt zwei -- `runden[]` ist
+    // laengst vollstaendig vorberechnet (s. Kommentar oben), die Reihenfolge der Enthuellung
+    // aendert nichts an `u.summe`. miss-alle-disziplinen.mjs showcase bleibt bit-identisch.
+    const jeSeiteAufsteigend=[0,1].map(seite=>
+      TEILNEHMER.filter(x=>x.side===seite).sort((x,y)=>x.eig-y.eig));
+    buehneQueue=[];
+    // BUEHNE MEHR INHALT (29.11.): drei Auftrittsrunden zu je `blockN` Durchgaengen. Runde 1 wie bisher (aufsteigend nach
+    // Eignung), Runde 2 und 3 je Seite aufsteigend nach dem Zwischenstand (die Fuehrenden treten zuletzt auf). Bei einem Block
+    // genau die alte Folge. Rangtreue-neutral: nur die Reihenfolge der Enthuellung bereits gerechneter runden[].
+    const NB=bnBlockN(art);
+    for(let blk=0;blk<bnBloecke(art);blk++){
+      const zwischen=(u)=>u.runden.slice(0,blk*NB).reduce((acc,r)=>acc+(r?r.punkte:0),0);
+      const folge=blk===0?jeSeiteAufsteigend
+        :jeSeiteAufsteigend.map(arr=>arr.slice().sort((x,y)=>zwischen(x)-zwischen(y)||x.eig-y.eig));
+      const maxLen=Math.max(folge[0].length,folge[1].length);
+      for(let i=0;i<maxLen;i++){
+        for(const seite of [0,1]){
+          const u=folge[seite][i];
+          if(!u)continue;
+          for(let r=0;r<NB;r++)buehneQueue.push(u);
+        }
+      }
+    }
+    buehneBlockGrenzenBauen(art);
+    return;
   }
 
   // ================== EISKUNSTLAUF: DUETT-BUEHNENBILD (#856/#857, gehaertet Ziel 2) ==================
