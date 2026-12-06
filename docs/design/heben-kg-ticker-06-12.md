@@ -16,4 +16,4 @@
 
 **Wächter** `tests/heben-bedarf-06-12.test.ts` (sechs Saaten, Endstand): für jede gezeigte Zeile gilt Reißen + Bedarf > Summe des anderen und Reißen + Bedarf - 1 <= Summe des anderen (reicht nach Sinclair genau zum Überholen); der Text trägt kg der Größe und die Sinclair-Zahl.
 
-**Bild:** `docs/design/heben-kg-ticker-06-12/gewichtheben-braucht-1920x1080.png` (echte App, Kopie des Live-Spielstands, Hantel-Format erzwungen).
+**Bild:** offen. Die Aufnahme in der echten App (1920x1080, Kopie des Live-Spielstands, Spieltag 2 Saison 2, Hantel-Format erzwungen) scheiterte am Aufnahme-Lock `/tmp/oly-aufnahme.lock`, den ein anderer Lauf über eine Stunde hielt. Nachholen: Dev-Server auf der Kopie, Skript hakt `CanvasRenderingContext2D.fillText` auf den Text „braucht“, pausiert und nimmt auf.
