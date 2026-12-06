@@ -73,6 +73,19 @@ Der Pfad ist in der Middleware öffentlich und nur durch den Schlüssel geschüt
 (GET) und ausschließlich Claude-Felder schreiben (POST `{updates:[{id, claude?, report?, merkmale?, steam?, …}]}`,
 Liste in `src/lib/ranking/zugang.ts`). Neu erzeugen macht den alten Link ungültig, „Abschalten“ löscht ihn.
 
+**Handy-App, Widget und Meldungen:** Die Seite ist als App installierbar (`public/game-ranking/manifest.webmanifest`,
+Service Worker `public/game-ranking-sw.js` mit Scope `/game-ranking`). Im Reiter „Handy & Widget“ erzeugt Chris einen
+eigenen Widget-Schlüssel (`meta/widget-zugang`, Verwaltung `/api/ranking/zugang?art=widget`). Damit liefert
+`GET /api/ranking/widget/bild?t=…&g=halb|ganz` das Widget als PNG (`src/lib/ranking/widgetBild.tsx`, `next/og`,
+388 × 420 bzw. 388 × 820 dp in dreifacher Auflösung, Schriften aus `assets/fonts`), `GET /api/ranking/widget?t=…`
+dieselben Daten als JSON. Inhalt (`src/lib/ranking/widget.ts`): nächste Releases der Steam-Wishlist mit Datum (ohne im
+Forecast Abgelehntes) und Wishlist-Key-Deals ab 40 % unter Steam. Die Key-Preise holt ein Hintergrundlauf
+(`rankingJobs` in `src/instrumentation-node.ts`) alle 12 Stunden nach `cache/deals`; derselbe Lauf meldet alle 2 Stunden
+(8 bis 23 Uhr) per Push, wenn ein Wishlist-Spiel erschienen ist (einmal je Spiel, `meta/widget.gemeldet`).
+Push-Anmeldungen tragen einen Kanal (`PushSubscription.kanal`: `lec` oder `ranking`), damit LEC-Meldungen und
+Game-Ranking-Meldungen getrennt bleiben. Ausblenden für 7 Tage schreibt die Seite nach `meta/widget.ausgeblendet`
+(`r:<appid>` Release, `d:<appid>` Deal → bis-Zeitpunkt); Ausgeblendetes fehlt im Widget und in den Meldungen.
+
 ## Zugangsschutz
 
 Single-User-Login ("Chris"), kein OAuth/Nutzerverwaltung — analog zum `OLY_AUTH`-Muster

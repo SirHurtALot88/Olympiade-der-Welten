@@ -21,6 +21,7 @@
     const MITTE={x:BMID,y:290};
     const FARBE_HELL=["#F2A03D","#45B0C9","#8FCB5C","#C58CE0"];
     const FIG_H=86;
+    const LANG_TEMPO=255, LANG_SCHLAG=1.2; // Dauer-Regel "neu2": Laufgeschwindigkeit (px/s, rund drei Figurenhoehen) und Schlagphase je Takt (s)
     let cv=null, cx=null, z=null, raf=0, scharf=null;
     const jetzt=()=>((mdffaPausiertSeit||mdffaWand())-mdffaPausenSumme)/1000; // eingefroren, solange die Schau pausiert (30.11.)
     const tempo=()=>Math.max(1,mdffaTempo||1);
@@ -58,6 +59,8 @@
       if(!z)return;
       z.kaempfer=[0,1,2,3].map(side=>{
         const t=r.teams.find(tt=>tt.side===side);
+        // FINALE (01.12.): nur die zwei Finalisten stehen im Ring, die anderen beiden Teams sind nicht dabei (abwesend, nicht gezeichnet).
+        if(!t)return {side, abwesend:true, n:"", max:1, hp:1, hpZiel:1, raus:false, rausT:null, rausArt:null, angeschlagen:false, lunge:null, treffer:-1e9, von:ECK[side], nach:ECK[side], lauf0:0, laufD:0, ziel:null};
         const k0=z.kachel&&z.kachel[side]?z.kachel[side].get(t.n):null;
         // Orte (neue Kampf-Regel): Start auf dem Kreis, sonst die feste Ecke wie bisher.
         const st=r.start&&r.start.find(x=>x.side===side);
@@ -68,26 +71,31 @@
           von:ort, nach:ort, lauf0:0, laufD:0, ziel:null};
       });
       z.mitOrt=!!r.start;
-      z.titel="Runde "+nr+" von "+z.runden; z.unterzeile=rolle; z.pakt=null; z.ringStufe=0; z.effekte=[];
+      // DAUER-REGEL "neu2" (01.12.): lange Runden und Finale laufen im natuerlichen Tempo (s. takt()).
+      z.lang=!!r.lang;
+      z.titel=r.finale?"Finale":"Runde "+nr+" von "+z.runden; z.unterzeile=rolle; z.pakt=null; z.ringStufe=0; z.effekte=[];
       anstossen();
     }
     function effekt(e){ z.effekte.push(e); }
     function takt(r,tk){
       if(!z||!z.kaempfer)return 0;
       let t0=jetzt();
-      const dauer=0.24/tempo();
+      // NATUERLICHES TEMPO (Dauer-Regel "neu2", 01.12.): ein Takt dauert rund zwei Sekunden -- die Figuren laufen mit `LANG_TEMPO` Pixeln je Sekunde
+      // (rund drei Figurenhoehen), der Schlag bekommt Zeit statt eines Zuckens. Keine Zeitlupe: die Zahl der Takte traegt die Dauer.
+      const lang=!!z.lang;
+      const dauer=(lang?LANG_SCHLAG:0.24)/tempo();
       // LAUFWEGE (neue Kampf-Regel): jeder laeuft vom gerade gezeigten Ort zum Ort dieses Taktes, die Schlaege fallen danach.
       // Die Laufzeit waechst mit dem weitesten Weg (gut 420 px/s bei Tempo 1), damit niemand springt.
       if(z.mitOrt){
         let weit=0;
         for(const s of tk.stand||[]){
-          const k=z.kaempfer[s.side]; if(!k||s.x==null)continue;
+          const k=z.kaempfer[s.side]; if(!k||k.abwesend||s.x==null)continue;
           const jetztOrt=position(k,t0,true), ziel=stageOrt(s);
           weit=Math.max(weit,Math.hypot(ziel.x-jetztOrt.x,ziel.y-jetztOrt.y));
           k.von=jetztOrt; k.nach=ziel; k.lauf0=t0; k.ziel=s.ziel;
         }
-        const laufD=Math.max(0.12,Math.min(0.9,weit/420))/tempo();
-        for(const k of z.kaempfer)k.laufD=laufD;
+        const laufD=(lang?Math.max(0.35,Math.min(1.6,weit/LANG_TEMPO)):Math.max(0.12,Math.min(0.9,weit/420)))/tempo();
+        for(const k of z.kaempfer)if(!k.abwesend)k.laufD=laufD;
         t0+=laufD;
       }
       const ev=(tk.ereignisse||[]).filter(e=>e.wer!=null||e.ziel!=null||e.typ==="ring");
@@ -97,7 +105,7 @@
         const k=z.kaempfer;
         if(["treffer","schwachstelle","zange","daneben","leer","finisher"].includes(e.typ)){
           const ta=t0+dauer*(i++)/n;
-          k[e.wer].lunge={ziel:e.ziel, t:ta, d:Math.min(0.2,dauer*0.9)};
+          k[e.wer].lunge={ziel:e.ziel, t:ta, d:Math.min(lang?0.45:0.2,dauer*0.9)};
           if(e.typ==="daneben"||e.typ==="leer")effekt({art:"text", side:e.ziel, t:ta+0.08, text:e.typ==="leer"?"ins Leere":"daneben", farbe:"#d8dde6"});
           else if(e.typ==="finisher")effekt({art:"text", side:e.ziel, t:ta+0.08, text:"FINISHER", farbe:"#ffd36b", gross:true});
           else{
@@ -144,7 +152,7 @@
       z.pakt=null; z.effekte=[]; z.ringStufe=0;
       // Zum Endstand stehen alle vier wieder auf (die Platzierung gilt fuer das Team ueber alle Runden,
       // nicht fuer den Stand am Ende der letzten Runde).
-      if(z.kaempfer)for(const k of z.kaempfer){ k.raus=false; k.rausT=null; k.hp=k.hpZiel=k.max; k.angeschlagen=false; k.lunge=null;
+      if(z.kaempfer)for(const k of z.kaempfer){ if(k.abwesend)continue; k.raus=false; k.rausT=null; k.hp=k.hpZiel=k.max; k.angeschlagen=false; k.lunge=null;
         if(z.mitOrt){ const o={x:ECK[k.side].x,y:ECK[k.side].y}; k.von=position(k,jetzt(),true); k.nach=o; k.lauf0=jetzt(); k.laufD=0.6/tempo(); k.ziel=null; } }
       anstossen();
     }
@@ -395,20 +403,20 @@
         }
         // ZIELMARKE (neue Kampf-Regel): duenne Linie vom Kaempfer zu seinem Ziel -- die Zielwahl ist sichtbar.
         if(z.mitOrt)for(const k of z.kaempfer){
-          if(k.raus||k.ziel==null)continue;
+          if(k.abwesend||k.raus||k.ziel==null)continue;
           const zk=z.kaempfer[k.ziel]; if(!zk||zk.raus)continue;
           const a=position(k,now,true), b=position(zk,now,true);
           cx.save(); cx.globalAlpha=0.35; cx.strokeStyle=FARBE_HELL[k.side]; cx.lineWidth=2; cx.setLineDash([5,6]);
           cx.beginPath(); cx.moveTo(a.x,a.y-6); cx.lineTo(b.x,b.y-6); cx.stroke(); cx.restore();
         }
         for(const k of z.kaempfer)k.hp+=(k.hpZiel-k.hp)*0.18;
-        const reihe=z.kaempfer.slice().sort((a,b)=>position(a,now).y-position(b,now).y);
+        const reihe=z.kaempfer.filter(k=>!k.abwesend).sort((a,b)=>position(a,now).y-position(b,now).y);
         for(const k of reihe){
           const p=position(k,now);
           cx.save(); cx.fillStyle="rgba(0,0,0,.35)"; cx.beginPath(); cx.ellipse(p.x,p.y,26,7,0,0,Math.PI*2); cx.fill(); cx.restore();
           figur(k,now,p);
         }
-        for(const k of z.kaempfer)schild(k,ECK[k.side]);
+        for(const k of z.kaempfer)if(!k.abwesend)schild(k,ECK[k.side]);
       }else{
         // Einlauf: Teamnamen in den Ecken
         ECK.forEach((e,side)=>{

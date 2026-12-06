@@ -7,8 +7,8 @@ sobald es behoben ist.
 | Punkt | Bereich | Stand | Quelle |
 |---|---|---|---|
 | I-Spy näher an die Matrix (Pp gepoolt 18,6/17,1, Optimum < 15 verfehlt) | Arena, Pp-Abnahme | erledigt 06.12. (Rezept SPÜRSINN/LOGIK/NERVEN/AUSDAUER neu gemischt: Pp 12,7/9,5, rho k=6 0,860; offen bleibt k=2 rho 0,68, schon vorher 0,70) | `docs/design/ispy-pp-06-12.md`, Branch `claude/ispy-pp-06-12` |
+| Breaking, I-Spy und Mini-DM sind bei k=6 zu kurz (TDM erledigt 01.12.: Serie aus 3 bis 5 Gefechten) | Arena, Spieldauer | Breaking/I-Spy (#1907) und Mini-DM (06.12., Branch) erledigt, Rest offen | `docs/design/dauer-nach-kadergroesse-30-11.md` (Abschnitt 4), `docs/design/spieldauer-alle-formate-30-11.md` |
 | Hockey kürzer: rho je Spiel fällt unter 0,75, erst die Validität heben (Rezept/Kanäle), nicht die Uhr | Arena, Rangtreue | erledigt 06.12. (#1924: rho k=6 0,829, Pp 15,8/23,3) | `docs/design/spieldauer-alle-formate-30-11.md`, `docs/design/lange-disziplinen-kuerzen-30-11.md` |
-| Breaking, I-Spy und Mini-DM sind bei k=6 zu kurz (TDM erledigt 01.12.: Serie aus 3 bis 5 Gefechten) | Arena, Spieldauer | offen | `docs/design/dauer-nach-kadergroesse-30-11.md` (Abschnitt 4), `docs/design/spieldauer-alle-formate-30-11.md` |
 | Gezeigt = gebucht im echten Spielstand prüfen: zeigt das Arena-Replay dasselbe Ergebnis wie die Buchung (Anlass: Hockey-Abnahme 05.12., 0:0 im Replay, gebucht 2:4 nach Besitzwechsel im Testaufbau)? | Arena, Wertung | offen | `docs/design/hockey-kuerzer-01-12.md` Abschnitt 9 |
 | Hatz: Zielbogen im echten Spiel prüfen | Arena, Spurt | offen | `docs/design/spieldauer-alle-formate-30-11.md` |
 | Basketball und die Bühnen-Durchgänge im echten Spiel ansehen | Arena, Abnahme | offen | `docs/design/basketball-dreier-bau-29-11.md`, `docs/design/buehne-mehr-inhalt-29-11.md` |
@@ -41,7 +41,7 @@ sobald es behoben ist.
 | TDM: Team-Text „Gefechte/Serie“ auch an Spieltagen mit Dauer-Regel alt/neu (nur Einzelgefecht) | Arena-Texte | erledigt 05.12. (`tdmSerieFuer` in `dauer-nach-kadergroesse.ts` -> `wertungsModusAnzeige`; Test `tests/tdm-team-text-dauer-regel.test.ts`) | Review #1831, `lib/resolve/wertungs-modus.ts` |
 | Breaking/I-Spy (Branch `claude/dauer-breaking-ispy-01-12`): fertig, aber 7 Konflikte mit main (TDM-`neu2`) auflösen, App-Aufnahme Breaking und korrigierte I-Spy-Tafel | Arena, Spieldauer | offen | Branch |
 | Hockey kürzer (Branch `claude/hockey-kuerzer-01-12`): Pp, Fingerabdruck, Anker, Abnahme-JSON für den letzten Stand nachziehen, App-Abnahme | Arena, Spieldauer | offen | Branch, `docs/design/hockey-kuerzer-01-12.md` Abschnitt 8 |
-| Mini-DM (Branch `claude/dauer-minidm-01-12`): Zwischenstand, Tests/Messung/Anker/App fehlen | Arena, Spieldauer | offen | Branch |
+| Mini-DM (Branch `claude/dauer-minidm-01-12`): lange Runden und Finale, Stufe neu2 | Arena, Spieldauer | erledigt 06.12. (Branch gepusht, noch nicht in main: 234 s in der App bei k=6, rho je Runde 0,81 bis 0,84, Pp 6,6 bis 8,4, GESAMT unverändert; offen: Bildfolge bei 2560×1440 und 1710×1112) | `docs/design/dauer-minidm-01-12.md` |
 | Ausrüstung: Gegenstände wirken heute nirgends (nur Phase 1a „Besitz“, `wirkung` immer „keine“), Teile ohne Zweck, kein Crafting/Ausrüsten. Phase 2 (Ausrüsten + Wirkung als On-top-Effekt) direkt nach dem Ruhm-Rework (Chris 02.12.: ja) | Ausrüstung | offen, nach Ruhm-Regel 2 | Konzept 02.12. |
 | Ausrüstung-Bugs: Holz-Gutschein prüft `rank === 1` (Liga-Tagesbester statt Duellsieg), Platzierungs-Gold wertet beide Ligen gemischt, KI öffnet bei 10 Ruhm immer Holz und kommt nie an Eisen/Gold | Ausrüstung | erledigt 05.12. (Ruhm-Regel 2: Holz-Gutschein heißt „Tagesbester“ und bucht Rang 1 der Liga-Tageswertung, Platzierung je Liga, KI spart auf Eisen und Gold; `docs/design/ruhm-regel-2-bau-05-12.md`) | `lib/ausruestung/ausruestung-ruhm.ts`, `ausruestung-ki.ts` |
 | Ausrüstung › Verlauf zeigt rohe IDs („Spieltag matchday-20: +2 Ruhm“) und passt nicht zur Überschrift („Spieltag 9“) – Spieltag-Nummer und Text aus derselben Quelle | Ausrüstung | erledigt 05.12. (`lib/ausruestung/ausruestung-verlauf.ts`, Nummer aus `matchdayIds`, alte Zeilen werden beim Anzeigen umgeschrieben; Test `tests/ausruestung-verlauf-spieltag.test.ts`) | Chris 02.12., Screenshot; `app/foundation/ausruestung/AusruestungModern.tsx` |
@@ -112,7 +112,7 @@ Realistisch für Samstag: Stufe 1 (Punkte 1–6 sicher, Engine-Aufteilung und Me
 | PP-Referenzen nach der ersten vollen Saison aus echten Spielständen neu ziehen (Climbing-Route, Takeshi weit, Spielzeit, Dauer, TDM-Serie) | Wertung | offen, nach Saisonende | Bau-Dokumente 30.11./01.12. |
 | Porträt „Lakshmi Ekelemann“ fehlt (404) | Bilder | offen | Liste 29.11. |
 | Takeshi Pp ~22 (Optimum < 15 nur mit neuem Rezept: `fallenKoennen`, Technik-Anteil) | Arena, Matrix-Treue | offen | `docs/design/takeshi-langer-kurs-30-11.md` |
-| TDM: extreme Kantersiege bleiben auch mit 5 Gefechten kurz (~80 s Uhr) | Arena, Spieldauer | offen | `docs/design/dauer-tdm-minidm-01-12.md` |
+| TDM: extreme Kantersiege bleiben auch mit 5 Gefechten kurz (~80 s Uhr) | Arena, Spieldauer | erledigt 06.12. (Deckel 5 -> 7 Gefechte, Kantersiege 188 bis 218 s; Abschnitt 4a) | `docs/design/dauer-tdm-minidm-01-12.md` |
 
 ### PixelLab (wartet auf Chris: Account wieder aktivieren)
 

@@ -137,7 +137,7 @@ describe("A) Formkarte zählt in jeder motor-gebuchten Disziplin", () => {
   );
   it("Motor: Mini-DM-FFA liest die Karte aus platzJeTeam (FORM_POD), sonst unverändert", () => {
     expect(motor).toContain("FORM_POD=mdffaFormAusPlatz(platzJeTeam)||formPodVorher;");
-    expect(motor).toContain("} finally { FORM_POD=formPodVorher; }");
+    expect(motor).toContain("} finally { FORM_POD=formPodVorher; MDFFA=mdffaBasis; }");
     expect(motor).toContain("if(ep&&ep.d===d)return {form:ep.form,int:INTENSITAET[ep.intensitaet]?ep.intensitaet:\"normal\"};");
   });
   it("Motor: der Pod-Messschalter fasst FORM_MESS nur im Modus 'echt' an", () => {

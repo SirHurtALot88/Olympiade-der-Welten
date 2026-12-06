@@ -1,8 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb, type TestDb } from "../pipeline/testDb";
 import { parseCampaignReport } from "./campaign";
 import { applyCampaignReport, previewCampaignReport } from "./campaignApply";
 import { loadCampaignImportLog, undoLastCampaignImport } from "./campaignImportLog";
+
+// Jeder Test legt eine eigene SQLite-Datenbank an und befüllt sie Zeile für Zeile: auf dem CI-Runner dauert ein Test bis ~7 s, länger als die 5-s-Vorgabe.
+vi.setConfig({ testTimeout: 30_000 });
 
 let db: TestDb;
 beforeEach(async () => {

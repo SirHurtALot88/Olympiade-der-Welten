@@ -1823,6 +1823,113 @@
     ],
     "befehl": "OLY_FORM_MODUS=echt node scripts/miss-mini-dm-ffa-abnahme.mjs 6 --nur-pp --pp=24 --k=4,6 --nur-k --node --kampf=neu",
     "laeufe": 24
+   },
+   "dauerNeu2": {
+    "datum": "2026-12-06",
+    "format": "Dauer-Regel neu2 (docs/design/dauer-minidm-01-12.md): je Rollenrunde rund 18 Takte im natuerlichen Tempo (vorher bis 12), danach ein Finale der besten zwei Teams (rund 17 Takte), das nur Platz 1/2 entscheidet",
+    "rhoJeRundeMittelJeK": {
+     "2": [
+      0.815,
+      0.812
+     ],
+     "3": [
+      0.833,
+      0.834
+     ],
+     "4": [
+      0.841,
+      0.836
+     ],
+     "5": [
+      0.844,
+      0.838
+     ],
+     "6": [
+      0.841,
+      0.837
+     ]
+    },
+    "rhoJeRundeMittelJeKVorher": {
+     "2": [
+      0.81,
+      0.817
+     ],
+     "3": [
+      0.826,
+      0.834
+     ],
+     "4": [
+      0.832,
+      0.83
+     ],
+     "5": [
+      0.832,
+      0.833
+     ],
+     "6": [
+      0.828,
+      0.826
+     ]
+    },
+    "ppJeK": {
+     "k2": [
+      8.4,
+      7.5
+     ],
+     "k4": [
+      7.2,
+      6.6
+     ],
+     "k6": [
+      7.4,
+      7.1
+     ]
+    },
+    "ppVorher": {
+     "k4": [
+      7.7,
+      7.6
+     ],
+     "k6": [
+      8.4,
+      8.2
+     ]
+    },
+    "starRang1k6": [
+     81.9,
+     81.1
+    ],
+    "starErsteZweik6": [
+     95.3,
+     95.4
+    ],
+    "paareAb15k6": [
+     98.7,
+     98.9
+    ],
+    "finaleBessererKaempferSiegtK6": [
+     92.3,
+     91.3
+    ],
+    "dauerShowK6Sekunden": 257,
+    "rhoMessung": {
+     "befehl": "OLY_FORM_MODUS=echt node scripts/miss-mini-dm-ffa-abnahme.mjs 6 --k=2..6 --nur-k --node --kampf=neu --dauer=neu2",
+     "spiele": 6,
+     "vierergruppen": 210,
+     "saatStroeme": [
+      0,
+      10000000
+     ]
+    },
+    "ppMessung": {
+     "befehl": "OLY_FORM_MODUS=echt node scripts/miss-mini-dm-ffa-abnahme.mjs 6 --nur-pp --pp=24 --k=2,4,6 --nur-k --node --kampf=neu --dauer=neu2",
+     "laeufe": 24,
+     "saatStroeme": [
+      0,
+      10000000
+     ]
+    },
+    "anmerkung": "rho je Runde bleibt bei 0,81 bis 0,84 (k=3..6 leicht besser als vorher), Pp 6,6 bis 8,4 (unter 15). Die Schranke 0,75 gilt wie bei den Vorgaengern je Runde; die Spieler-Ebene (rhoJeEvent) bleibt unter der freigegebenen Ausnahme der 24.10. (Star Rang 1 rund 81 Prozent)."
    }
   },
   "mini-dm-ffa": {
