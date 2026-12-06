@@ -14634,6 +14634,227 @@
     }
     endstandNachlaufPruefen();
   }
+
+  // ===================================================================================
+  // SONDEN HOCKEY (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenHockey()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenHockey(){ return {
+    // Reine Daten-Sonde fuer den HOCKEY-SCHUSSABLAUF (s. HOCKEY_SCHUSS/hockeySchussPhase
+    // oben, Zeile ~3588): kein Gameplay, kein Rendering — nur der Zustandsrechner selbst,
+    // damit sich der Ablauf ohne UI und ohne Hockey-Live-Motor pruefen laesst (naechster
+    // Schritt: der Schlaeger-Zeichenagent). Selbes Prinzip wie renderProbe/figurProbe
+    // direkt darunter, nur ohne Canvas — es gibt ja noch nichts zu zeichnen. Unter dem
+    // eigenen Funktionsnamen (statt einem "...Probe"-Alias), damit der Aufruf von aussen
+    // 1:1 der Funktionssignatur im Auftrag entspricht: window.__arena.hockeySchussPhase(t,art).
+    hockeySchussPhase,
+    // Debug-Zugriff auf zeichneHockeyschlaeger (02.09.) — noch NICHT verdrahtet (s.
+    // Kommentar an der Funktion), deshalb ohne eigenen Sprite: reicht die Zeichenfunktion
+    // roh nach draussen, damit ein zweiter Agent (Playwright, ohne UI) sie ohne Squad-/
+    // Kampfaufbau aufrufen kann, um Handpositionen daran zu pruefen — dasselbe Prinzip wie
+    // renderProbe/figurProbe daneben, nur fuer ein einzelnes Requisit statt eine ganze Figur.
+    // groesse (optional, Default 96): auf 64 gesetzt deckt sich der Leinwand-Nullpunkt mit
+    // dem von renderProbe (das ebenfalls eine 64x64-Leinwand zeichnet) — so lassen sich
+    // beide PNGs deckungsgleich uebereinanderlegen, ohne Versatz auszurechnen.
+    hockeyschlaegerProbe:(x,y,s,richtung,phase,groesse)=>{
+      const c=document.createElement("canvas"); c.width=groesse||96; c.height=groesse||96;
+      const cctx=c.getContext("2d"); cctx.imageSmoothingEnabled=false;
+      const punkte=zeichneHockeyschlaeger(cctx,x??48,y??70,s??1,richtung??2,phase??"halten");
+      return {dataUrl:c.toDataURL(), punkte};
+    },
+    // H5 — MESSHEBEL, exakt dasselbe Muster wie mutatorRegel() darueber: `hockeyTorGewicht(r)`
+    // stellt das punkte/xg-Verhaeltnis in feldspielWert("hockey") fuer eine Messung um
+    // ({punkte,xg}) und liefert das vorherige zurueck; `hockeyTorGewicht(null)` setzt auf die
+    // Spielkonstante zurueck. Im Spielbetrieb ruft das niemand.
+    hockeyTorGewicht:(r)=>{
+      const vorher={...HK_TOR_GEWICHT};
+      HK_TOR_GEWICHT=r&&Number.isFinite(r.punkte)&&Number.isFinite(r.xg)
+        ?{punkte:r.punkte,xg:r.xg}:{...HK_TOR_GEWICHT_KONSTANTE};
+      return vorher;
+    },
+    hockeyTorGewichtKonstante:()=>({...HK_TOR_GEWICHT_KONSTANTE}),
+    // H2 — MESSHEBEL, dasselbe Muster: `hockeyTorwartFormel("gsax"|"gsaa"|null)` stellt
+    // die Torwart-Wertformel fuer eine Messung um und liefert die vorherige zurueck;
+    // `null` setzt auf die Spielkonstante ("gsaa") zurueck. Im Spielbetrieb ruft das niemand.
+    hockeyTorwartFormel:(f)=>{
+      const vorher=HK_TORWART_FORMEL;
+      HK_TORWART_FORMEL=(f==="gsax"||f==="gsaa")?f:HK_TORWART_FORMEL_KONSTANTE;
+      return vorher;
+    },
+    // TORWART-REGEL (22.11.) -- MESSHEBEL, dasselbe Muster: `hockeyTorwart(obj|"alt"|null)` stellt die Torwart-Regel
+    // fuer Messung/Rueckweg um und liefert die vorherige zurueck; "alt" = an:false, null = Spielkonstante.
+    hockeyTorwart:(r)=>{
+      const vorher={...HK_TW_REGEL};
+      HK_TW_EXPLIZIT=r!=null;
+      if(r==="alt")HK_TW_REGEL={...HK_TW_REGEL_KONSTANTE,an:false};
+      else if(r&&typeof r==="object")HK_TW_REGEL={...HK_TW_REGEL_KONSTANTE,...r};
+      else HK_TW_REGEL={...HK_TW_REGEL_KONSTANTE};
+      return vorher;
+    },
+    // HOCKEY: GEZEIGT = GEBUCHT AM TOR (28.11.). hockeyPuckBild("alt") schaltet die alte Schuss-Anzeige (Tormitte, Sprung)
+    // fuer Vorher-Messungen ein, "neu"/null die neue. hockeyTorSonde(saat) spielt ein Hockeyspiel wie spiele() und zaehlt
+    // je Seite, wie oft der GEZEIGTE Puck die gegnerische Torlinie zwischen den Pfosten von vorn ueberquert hat, neben
+    // den gebuchten Toren; dazu, wie oft ein neu freier Puck mehr als 40 px auf einmal sprang. Ohne Argument: nur lesen.
+    hockeyPuckBild:(f)=>{ if(f!==undefined)hkSchussBildAn=f!=="alt"; return hkSchussBildAn?"neu":"alt"; },
+    hockeyTorSonde:(saat)=>{
+      const M=MOTOREN.hockey; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      try{
+        M.bau(saat);
+        // `imNetz[s]`: wie oft der GEZEIGTE Puck im Tor liegt, das Seite s angreift (zwischen den Pfosten, hinter der
+        // Linie, vor der Rueckwand) -- zusammenhaengende Ticks zaehlen einmal. Soll: genau die gebuchten Tore.
+        const imNetz=[0,0], spruenge={anzahl:0,max:0};
+        const drin=[false,false], gemessen=new WeakSet();
+        let vorher=null, freiVorher=null, t=0;
+        const budget=(spieldauerVon("hockey")||240)+60;
+        while(!done&&t<budget){
+          stepFeldspiel(1/60); t+=1/60;
+          const b=fsBall&&fsBall.sichtbar?{x:fsBall.x,y:fsBall.y}:null;
+          for(const seite of [0,1]){
+            const tx=korbXVon(seite), rein=tx>MID?-1:1;
+            const tiefe=b?(tx-b.x)*rein:-1;
+            const jetzt=!!b&&Math.abs(b.y-H/2)<TOR_HALBHOEHE&&tiefe>0.5&&tiefe<TOR_TIEFE;
+            if(jetzt&&!drin[seite])imNetz[seite]++;
+            drin[seite]=jetzt;
+          }
+          // Sprung: der erste Tick, in dem ein neu freier Puck GEZEICHNET wird (einen Tick nach dem Aufloesen), gegen
+          // den Tick davor. Nur fuer Pucks ohne Bully (ein Bully setzt Spieler und Puck bewusst neu).
+          const fr=fsLive&&fsLive.ball.frei;
+          if(fr&&fr===freiVorher&&!gemessen.has(fr)&&vorher&&b){
+            gemessen.add(fr);
+            const d=Math.hypot(b.x-vorher.x,b.y-vorher.y);
+            if(d>40)spruenge.anzahl++;
+            spruenge.max=Math.max(spruenge.max,Math.round(d));
+          }
+          freiVorher=fr||null;
+          vorher=b;
+        }
+        return {imNetz,gebucht:[fsPunkte[0],fsPunkte[1]],spruenge,feld:[FSTEAM[0].length,FSTEAM[1].length]};
+      } finally { M.zurueck(g); }
+    },
+    // HOCKEY DEFENSIVE WALL (Prototyp 28.11.): hockeyWall(true) schaltet das Hinten-Bleiben ein, false/null aus (Standard).
+    hockeyWall:(an)=>{ if(an!==undefined)HK_WALL_AN=!!an; return HK_WALL_AN; },
+    // HOCKEY-ROLLEN (28.11.) -- MESSHEBEL, Muster `basketballRegel`: `hockeyRollen("alt"|"rollen"|obj|null)`. "alt" = Rueckweg
+    // (Torwart-Regel vom 22.11. ohne Rollen), Objekt = Rezept-Ueberschreibung (flach, `koerper`/`passRolle` werden gemischt),
+    // null = Spielkonstante bzw. Kader-Umschlag. Liefert den vorherigen Stand zurueck.
+    hockeyRollen:(r)=>{
+      const vorher={...hkRollenKopie(HK_ROLLEN),explizit:HK_ROLLEN_EXPLIZIT};
+      HK_ROLLEN_EXPLIZIT=r!=null;
+      const basis=hkRollenKopie(HK_ROLLEN_KONSTANTE);
+      if(r==="alt"||r==="neu"||r==="aus")HK_ROLLEN={...basis,an:false};
+      else if(r&&typeof r==="object")HK_ROLLEN={...basis,...r,koerper:{...basis.koerper,...(r.koerper||{})},passRolle:{...basis.passRolle,...(r.passRolle||{})},twBasisJe:{...basis.twBasisJe,...(r.twBasisJe||{})},rezept:{...basis.rezept,...(r.rezept||{})},dJe:{...basis.dJe,...(r.dJe||{})}};
+      else HK_ROLLEN=basis;
+      return vorher;
+    },
+    hockeyRollenKonstante:()=>JSON.parse(JSON.stringify(HK_ROLLEN_KONSTANTE)),
+    // HOCKEY-SHOOTOUT (29.11.) -- MESSHEBEL, Muster `hockeyRollen`: `hockeyModus("shootout"|"feld"|obj|null)`. "shootout" = der
+    // Shootout fuer jedes Hockeyspiel, "feld" = das Feldspiel, Objekt = Shootout mit Konstanten-Ueberschreibung (flach; `rezept`,
+    // `kanal`, `twAnker`, `durchgaenge` werden gemischt; `wertung:"team"|"solo"` waehlt den Wertungsmodus), null = Kader-Umschlag.
+    // Liefert den vorherigen Stand zurueck. Baut neu auf, wenn Hockey gerade gezeigt wird (Sichtpruefung).
+    hockeyModus:(m)=>{
+      const vorher={explizit:HS_EXPLIZIT,wertung:HS_WM_EXPLIZIT,regel:hsKopie(HS_REGEL)};
+      const basis=hsKopie(HS_KONSTANTE);
+      HS_WM_EXPLIZIT=null;
+      if(m==null){ HS_EXPLIZIT=null; HS_REGEL=basis; if(HS_JE_SEITE_VORHER!=null){ FELDSPIEL_ART.hockey.jeSeite=HS_JE_SEITE_VORHER; HS_JE_SEITE_VORHER=null; } }
+      else if(m==="feld"||m==="spiel"||m==="aus"){ HS_EXPLIZIT="feld"; HS_REGEL=basis; }
+      else if(m==="shootout"){ HS_EXPLIZIT="shootout"; HS_REGEL=basis; }
+      else if(typeof m==="object"){
+        HS_EXPLIZIT="shootout";
+        const o=hsKopie(m); const w=o.wertung; delete o.wertung;
+        // `jeSeite` (nur Sichtpruefung der Motor-Seite): Kadergroesse der Anzeige; null setzt sie zurueck.
+        if(o.jeSeite){ if(HS_JE_SEITE_VORHER==null)HS_JE_SEITE_VORHER=FELDSPIEL_ART.hockey.jeSeite; FELDSPIEL_ART.hockey.jeSeite=o.jeSeite; } delete o.jeSeite;
+        HS_REGEL={...basis,...o,rezept:{...basis.rezept,...(o.rezept||{})},kanal:{...basis.kanal,...(o.kanal||{})},
+          twAnker:{...basis.twAnker,...(o.twAnker||{})},durchgaenge:{...basis.durchgaenge,...(o.durchgaenge||{})}};
+        if(w==="team"||w==="solo")HS_WM_EXPLIZIT=w;
+      }
+      if(disc==="hockey"&&!running&&!(typeof sondenAktiv!=="undefined"&&sondenAktiv)){ try{ reset(); }catch(e){} }
+      return vorher;
+    },
+    hockeyModusKonstante:()=>hsKopie(HS_KONSTANTE),
+    // Lesesonde fuer Tests und Sichtpruefung: Fenster, Schuesse, Zaehler, Stand (gezeigt = gebucht). Read-only.
+    hockeyShootoutStand:()=>HS?{dauer:HS.dauer,n:HS.n,wertung:HS.wertung,t:fsT,done,seiten:hsSeiten(),tore:[HS.tore[0],HS.tore[1]],
+      fenster:HS.fenster.map(f=>({nr:f.nr,seite:f.seite,schuetze:f.schuetze.n,tw:f.tw?f.tw.n:null,start:+f.start.toFixed(3),ende:+f.ende.toFixed(3),schuesse:f.schussZahl,durchgang:f.durchgang})),
+      schuesse:HS.schuesse.map(e=>({fenster:e.fenster,seite:e.seite,schuetze:e.schuetze.n,tw:e.tw?e.tw.n:null,puck:e.puck,d:e.d,direkt:e.direkt,xg:+e.xg.toFixed(4),tor:e.tor,vorbei:e.vorbei,tAuf:+e.tAuf.toFixed(3),tLos:+e.tLos.toFixed(3),tAus:+e.tAus.toFixed(3)})),
+      spieler:[...FSTEAM[0],...FSTEAM[1]].map(u=>({n:u.n,seite:u.side,torwart:!!u.torwart,eig:u.eig,...(HS.zahl.get(u)||{}),wert:hsWert(u),teile:hsWertTeile(u)})),
+      duelle:hsDuelle().map(d=>({art:d.art,i:d.i,a:d.a.n,b:d.b.n,stand:d.stand,fertig:d.fertig}))}:null,
+    // Bewegungs-Sonde (Sichtpruefung, Muster hockeyBewegungsSonde): spielt einen Shootout und zaehlt Spruenge je Tick ueber
+    // `sprungPx`, Zittern (Richtungsumkehr > 150 Grad) und Stapeln (zwei Figuren naeher als 10 px). Read-only.
+    hockeyShootoutBewegung:(saat,jeSeite,sprungPx)=>{
+      const M=MOTOREN.hockey; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      const art=FELDSPIEL_ART.hockey, alt=art.jeSeite, exAlt=HS_EXPLIZIT;
+      try{
+        HS_EXPLIZIT="shootout"; feldspielDisc="hockey"; if(jeSeite)art.jeSeite=jeSeite; bauFeldspiel(saat||1337); art.jeSeite=alt;
+        const SP=sprungPx||12, alle=[...FSTEAM[0],...FSTEAM[1]];
+        const z=new Map(alle.map(u=>[u,{x:u.x,y:u.y,vx:0,vy:0,spruenge:0,maxSchritt:0,zittern:0}]));
+        let stapel=0, ticks=0, guard=0;
+        while(!done&&guard<60000){
+          stepFeldspiel(1/60); guard++; ticks++;
+          for(const u of alle){
+            const q=z.get(u), dx=u.x-q.x, dy=u.y-q.y, d=Math.hypot(dx,dy);
+            q.x=u.x; q.y=u.y;
+            if(d>SP)q.spruenge++; else if(d>q.maxSchritt)q.maxSchritt=d;
+            if(d>0.5&&Math.hypot(q.vx,q.vy)>0.5){ const c=(dx*q.vx+dy*q.vy)/(d*Math.hypot(q.vx,q.vy)); if(c<-0.866)q.zittern++; }
+            if(d>0.5){ q.vx=dx; q.vy=dy; }
+          }
+          for(let i=0;i<alle.length;i++)for(let j=i+1;j<alle.length;j++)if(Math.hypot(alle[i].x-alle[j].x,alle[i].y-alle[j].y)<10)stapel++;
+        }
+        return {ticks,dauer:+fsT.toFixed(2),stapel,spieler:alle.map(u=>({n:u.n,seite:u.side,...z.get(u),x:undefined,y:undefined,vx:undefined,vy:undefined}))};
+      } finally { HS_EXPLIZIT=exAlt; art.jeSeite=alt; M.zurueck(g); }
+    },
+    // BEWEGUNGS-SONDE (28.11., Sichtpruefung Spielerbewegung, docs/design/hockey-rollen-bau-28-11.md Abschnitt 6): spielt ein
+    // Hockeyspiel mit `jeSeite` je Seite und zaehlt je Tick Spruenge (mehr als `sprungPx` auf einmal), Zittern (Richtungsumkehr
+    // von mehr als 150 Grad zwischen zwei Ticks mit mehr als 1 px Bewegung), Stapeln (zwei Mitspieler naeher als 10 px), wie weit
+    // der Torwart vom Tor wegkommt (99. Perzentil, solange er im Tor steht) und den Anteil der Zeit in der eigenen Haelfte je
+    // Rolle; die ersten 4 s (Einlauf auf die Startplaetze) zaehlen nicht. Read-only, stellt den Motor danach zurueck.
+    hockeyBewegungsSonde:(saat,jeSeite,sprungPx)=>{
+      const M=MOTOREN.hockey; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      const art=FELDSPIEL_ART.hockey, alt=art.jeSeite;
+      try{
+        feldspielDisc="hockey"; if(jeSeite)art.jeSeite=jeSeite; bauFeldspiel(saat||1337); art.jeSeite=alt;
+        const SP=sprungPx||12, alle=[...FSTEAM[0],...FSTEAM[1]];
+        const z=new Map(alle.map(u=>[u,{x:u.x,y:u.y,vx:0,vy:0,spruenge:0,maxSchritt:0,zittern:0,bewegt:0,haelfte:0,ticks:0,tw:[]}]));
+        let stapel=0, ticks=0, guard=0;
+        while(!done&&guard<40000){
+          stepFeldspiel(1/60); guard++; ticks++;
+          for(const u of alle){
+            const q=z.get(u), dx=u.x-q.x, dy=u.y-q.y, d=Math.hypot(dx,dy);
+            q.x=u.x; q.y=u.y;
+            if(fsT<4)continue;  // Einlauf auf die Startplaetze nicht mitzaehlen
+            if(d>SP)q.spruenge++; else if(d>q.maxSchritt)q.maxSchritt=d;
+            if(d>1&&Math.hypot(q.vx,q.vy)>1){ q.bewegt++; const c=(dx*q.vx+dy*q.vy)/(d*Math.hypot(q.vx,q.vy)); if(c<-0.866)q.zittern++; }
+            if(d>1){ q.vx=dx; q.vy=dy; }
+            q.ticks++;
+            const eigTor=korbXVon(1-u.side); if(Math.abs(u.x-eigTor)<Math.abs(u.x-korbXVon(u.side)))q.haelfte++;
+            if(u.torwart&&u.imTor===false)q.twRaus=fsT;  // Endphase: gezogen; nach der Rueckkehr 4 s Laufweg nicht messen
+            if(u.torwart&&u.imTor!==false&&aufDemEis(u)&&!(fsT<(q.twRaus||-99)+4))q.tw.push(Math.hypot(u.x-eigTor,u.y-H/2));
+          }
+          for(const team of FSTEAM){ const f=team.filter(u=>!stehtImTor(u)&&aufDemEis(u));
+            for(let i=0;i<f.length;i++)for(let j=i+1;j<f.length;j++)if(dist(f[i],f[j])<10)stapel++; }
+        }
+        return {jeSeite:jeSeite||alt,ticks,tore:[...fsPunkte],stapelTicks:stapel,
+          spieler:alle.map(u=>{ const q=z.get(u), r=hkRolleRoh(u);
+            return {n:u.n,seite:u.side,rolle:u.torwart?"tor":r?r.fokus:null,spruenge:q.spruenge,maxSchrittPx:+q.maxSchritt.toFixed(2),
+              zitternJeMin:+(q.zittern/Math.max(1,q.ticks)*3600).toFixed(2),eigeneHaelfte:+(q.haelfte/Math.max(1,q.ticks)).toFixed(3),
+              ...(u.torwart?{torwartMaxPx:+((q.tw.sort((a,b)=>a-b)[Math.floor(q.tw.length*0.99)]||0).toFixed(1))}:{})}; })};
+      } finally { art.jeSeite=alt; M.zurueck(g); }
+    },
+    // GEZEIGT = GEBUCHT (28.11.): Rolle, Offensiv-/Abwehrteil und gebuchter Wert je Spieler des zuletzt gespielten Hockeyspiels.
+    hockeyRollenStand:()=>({regel:hkR?"rollen":"neu",
+      spieler:[...FSTEAM[0],...FSTEAM[1]].map(u=>{ const r=hkRolleRoh(u), t=hkWertTeile(u);
+        return {n:u.n,seite:u.side,slotId:u.slotId,torwart:!!u.torwart,rolle:u.torwart?"tor":r?r.fokus:null,marke:u.torwart?"T":r?r.marke:null,
+          wert:feldspielWert(u,"hockey"),teile:t}; })}),
+    // GSAx-Spreizungskonstante, dasselbe Muster — nur fuer die Kalibrierung dieser einen
+    // Zahl gebraucht (die Streuung von `xgGegen-gegentore` gegen die Feldspieler-Streuung).
+    hockeyTwGsaxK:(k)=>{
+      const vorher=HK_TW_GSAX_K;
+      HK_TW_GSAX_K=Number.isFinite(k)?k:HK_TW_GSAX_K_KONSTANTE;
+      return vorher;
+    },
+  }; }
   // ===================================================================================
   // BASKETBALL-DREIER-SHOOTOUT (29.11., Konzept docs/design/format-varianten-katalog-29-11.md Abschnitt 4, Bau und Messung
   // docs/design/basketball-dreier-bau-29-11.md). Chris am 29.11.: „fuer Basketball z. B. ein 3-Point-Shootout als 1v1“; danach
@@ -15154,6 +15375,155 @@
         {id:"eig", kopf:"Eig", wert:z=>z.eig?Math.round(z.eig):null}],
       fuss:"Dreier-Shootout: fünf Ständer, je vier Bälle (der letzte, der Moneyball, zählt 2), dazu zwei tiefe Bälle zu 3 Punkten, 30 Sekunden je Duell. Das Ergebnis zählt nur die Treffer-Punkte; „Imp“ = ¼ Treffer-Punkte + ¾ Wurfgüte."};
   }
+
+  // ===================================================================================
+  // SONDEN BASKETBALL (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenBasketball()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenBasketball(){ return {
+    // EFFEKT-/TON-MODUL: Synth-Ton an/aus (gemerkt), gibt den Zustand zurueck.
+    bkSynthTon:(an)=>{ if(an!=null){ bkSynthAn=!!an; try{ localStorage.setItem("bkSynthTon",bkSynthAn?"1":"0"); }catch(e){} } return bkSynthAn; },
+    basketballProbe:(opt)=>feldspielProbe("basketball",opt),
+    // MESSWERKZEUG (Bedraengnis-Bugfix-Runde, 26.08.): spielt EIN komplettes
+    // Basketballspiel headless durch (kein Rendering, feste 1/60-Ticks statt
+    // Zeit-Dehnung, exakt das Muster von diagPositionen direkt darueber) und liefert das
+    // rohe fsZuege()-Ereignisprotokoll zurueck — read-only wie diagPositionen/fsZuege
+    // daneben, damit sich FG% nach Deckerabstand/Doppeln ueber viele Spiele auswerten
+    // laesst (s. Bericht), ohne die UI zu bedienen.
+    // ABNAHME DES FOKUS-DOPPELNS (29.08.): optional der Name eines GEGNERISCHEN
+    // Spielers, der vor dem ersten Tick als fsLive.fokusZiel gesetzt wird — dieselbe
+    // eine Zustandsvariable, die auch der Klick in der UI setzt, nur ohne UI.
+    // SEIT DEM 06.09.-ANSCHLUSS NICHT MEHR DIE "KEIN FOKUS"-KONTROLLE: ohne das Argument
+    // greift jetzt die automatische Vorgabe (berechneFokusAuto, staerkster Feldspieler
+    // des Gegners je Viertel) wie in jedem echten Ligaspiel — der Durchlauf ist NICHT
+    // mehr zeichenweise der von vorher. Ein garantierter Nie-Fokus-Lauf steht als
+    // `window.__arena.spieleBasketballOhneFokus(saat)` daneben (s. dort).
+    //
+    // SEIT DER VERALLGEMEINERUNG (Plan 1.2 Punkt 2) ist das hier ein ALIAS auf
+    // spieleDisziplin("basketball", ...) — Aufbau, Fokus-Ziel, Boxscore und Aufraeumen
+    // laufen fuer alle 20 Disziplinen durch denselben Code. Rueckgabe unveraendert das
+    // rohe fsZuege-Protokoll (nicht das Ergebnis-Objekt von spiele()), und der Zustand
+    // bleibt wie bisher nach dem Lauf stehen — beides, damit bestehende Aufrufer nichts
+    // merken. (Einziger Unterschied im Hinterlassenen: `disc` steht danach auf
+    // "basketball", weil das jetzt M.vorher() mitsetzt statt nur `feldspielDisc` wie der
+    // alte Aufruf. Auf den Spielverlauf hat das nachweislich keinen Einfluss — das
+    // Protokoll bei Saat 1337 ist byte-identisch zum Stand davor.)
+    //
+    // VERALTETER TICK-DECKEL GERAEUMT (01.09., die eigene Runde, die der Umbau-Kommentar
+    // hier angekuendigt hatte): dieser Aufruf brachte seine historische Laufschleife als
+    // `opt.lauf` mit — `while(!done && fsT<SPIELDAUER_BASKETBALL+5 && guard<20000)`. Der
+    // Deckel `guard<20000` sind 20000 Ticks a 1/60 s, also 333 s Simulationszeit; ein
+    // Spiel dauert seit der Viertel-Umstellung auf 4 x 1:30 aber SPIELDAUER_BASKETBALL
+    // = 360 s (s. dort). Der Deckel griff damit VOR dem Schlusspfiff und schnitt jedem
+    // headless gespielten Spiel die letzten ~27 s ab — bei Saat 1337 waren das 166 statt
+    // 183 Ereignisse. Beim Umbau auf spieleDisziplin() blieb er bewusst wortgleich
+    // stehen, damit jener Umbau ein reiner Struktur-Umbau blieb; jetzt faellt er weg und
+    // dieser Hook nimmt wie alle anderen Aufrufer M.lauf(). Kein Endlosschleifen-Risiko:
+    // MOTOREN[fd].lauf() hat eine eigene Obergrenze (Budget SPIELDAUER_BASKETBALL + 60 s
+    // Reserve fuer die Freiwurf-Standphasen, s. der Opus-Review-Fund dort), also
+    // hoechstens 25200 Ticks statt der 20000 hier — nur eben oberhalb der Spieldauer
+    // statt darunter.
+    spieleBasketball:(saat,fokusName)=>spieleDisziplin("basketball",saat,{fokusName,zustandBehalten:true}).protokoll,
+    // Garantiertes Nie-Doppeln (06.09.-Anschluss): seit die automatische Vorgabe
+    // (berechneFokusAuto) jedes Spiel ohne `fokusName` trifft, ist `spieleBasketball(saat)`
+    // KEIN "kein Fokus"-Referenzlauf mehr — wer den braucht (Vorher/Nachher-Vergleich der
+    // Fokus-Mechanik selbst), nutzt diesen Einstiegspunkt.
+    spieleBasketballOhneFokus:(saat)=>spieleDisziplin("basketball",saat,{fokusAus:true,zustandBehalten:true}).protokoll,
+    // B2a (07.10.): read-only Einblick in den Freiwurf-Kanal fuer
+    // scripts/verify-basketball-freiwurf-paket-07-10.mjs — Mischung, Band und die Formel
+    // selbst (kein rr(), kein Zustand). `chance(w)` rechnet fuer einen Kanalwert w.
+    freiwurfKanal:()=>({kanal:{...FREIWURF_KANAL},band:[FW_MIN,FW_MAX],
+      chance:(w)=>freiwurfChance({ftWert:w}),
+      chanceOhneKanal:(abschluss)=>freiwurfChance({ftWert:null,ABSCHLUSS:abschluss})}),
+    basketballPuste:(r)=>{
+      const vorher={...BB_PUSTE};
+      BB_PUSTE_EXPLIZIT=r!=null;
+      if(r==="alt")BB_PUSTE={...BB_PUSTE_KONSTANTE,an:false};
+      else if(r&&typeof r==="object")BB_PUSTE={...BB_PUSTE_KONSTANTE,...r};
+      else BB_PUSTE={...BB_PUSTE_KONSTANTE};
+      return vorher;
+    },
+    // BASKETBALL-REGEL "DEFENSE" (28.11.) -- MESSHEBEL, Muster `basketballPuste`: `basketballRegel("puste"|"defense"|obj|null)`.
+    // "puste" = Rueckweg (Regel vom 22.11. ohne Defense), Objekt = Rezept-Ueberschreibung (flach, `antiz`/`lage` werden
+    // gemischt), null = Spielkonstante bzw. Kader-Umschlag. Liefert den vorherigen Stand zurueck.
+    basketballRegel:(r)=>{
+      const vorher={...BB_REGEL,explizit:BB_REGEL_EXPLIZIT};
+      BB_REGEL_EXPLIZIT=r!=null;
+      const basis={...BB_REGEL_KONSTANTE,antiz:{...BB_REGEL_KONSTANTE.antiz},lage:{...BB_REGEL_KONSTANTE.lage}};
+      if(r==="puste"||r==="alt"||r==="aus")BB_REGEL={...basis,an:false};
+      else if(r&&typeof r==="object")BB_REGEL={...basis,...r,antiz:{...basis.antiz,...(r.antiz||{})},lage:{...basis.lage,...(r.lage||{})}};
+      else BB_REGEL=basis;
+      return vorher;
+    },
+    basketballRegelKonstante:()=>JSON.parse(JSON.stringify(BB_REGEL_KONSTANTE)),
+    // BASKETBALL-DREIER-SHOOTOUT (29.11.) -- MESSHEBEL, Muster `hockeyModus`: `basketballFormat("dreier"|"standard"|obj|null)`.
+    // "dreier" = der Dreier-Shootout fuer jedes Basketballspiel, "standard" = das Feldspiel, Objekt = Dreier-Shootout mit
+    // Konstanten-Ueberschreibung (flach; `rezept`, `kanal`, `durchgaenge` werden gemischt; `wertung:"team"|"solo"` waehlt den
+    // Wertungsmodus; `jeSeite` die Kadergroesse der Anzeige), null = Kader-Umschlag (`formatByDisciplineId.basketballFormat`).
+    // Liefert den vorherigen Stand zurueck. Baut neu auf, wenn Basketball gerade gezeigt wird (Sichtpruefung).
+    basketballFormat:(m)=>{
+      const vorher={explizit:BD_EXPLIZIT,wertung:BD_WM_EXPLIZIT,regel:bdKopie(BD_REGEL)};
+      const basis=bdKopie(BD_KONSTANTE);
+      BD_WM_EXPLIZIT=null;
+      if(m==null){ BD_EXPLIZIT=null; BD_REGEL=basis; if(BD_JE_SEITE_VORHER!=null){ FELDSPIEL_ART.basketball.jeSeite=BD_JE_SEITE_VORHER; BD_JE_SEITE_VORHER=null; } }
+      else if(m==="standard"||m==="feld"||m==="aus"){ BD_EXPLIZIT="standard"; BD_REGEL=basis; }
+      else if(m==="dreier"){ BD_EXPLIZIT="dreier"; BD_REGEL=basis; }
+      else if(typeof m==="object"){
+        BD_EXPLIZIT="dreier";
+        const o=bdKopie(m); const w=o.wertung; delete o.wertung;
+        if(o.jeSeite){ if(BD_JE_SEITE_VORHER==null)BD_JE_SEITE_VORHER=FELDSPIEL_ART.basketball.jeSeite; FELDSPIEL_ART.basketball.jeSeite=o.jeSeite; } delete o.jeSeite;
+        BD_REGEL={...basis,...o,rezept:{...basis.rezept,...(o.rezept||{})},kanal:{...basis.kanal,...(o.kanal||{})},durchgaenge:{...basis.durchgaenge,...(o.durchgaenge||{})}};
+        if(w==="team"||w==="solo")BD_WM_EXPLIZIT=w;
+      }
+      if(disc==="basketball"&&!running&&!(typeof sondenAktiv!=="undefined"&&sondenAktiv)){ try{ reset(); }catch(e){} }
+      return vorher;
+    },
+    basketballFormatKonstante:()=>bdKopie(BD_KONSTANTE),
+    // Lesesonde fuer Tests und Sichtpruefung: Duelle, Wuerfe, Zaehler, Stand (gezeigt = gebucht). Read-only.
+    basketballDreierStand:()=>BD?{dauer:BD.dauer,n:BD.n,wertung:BD.wertung,t:fsT,done,seiten:bdSeiten(),punkte:[BD.punkte[0],BD.punkte[1]],
+      fenster:BD.fenster.map(f=>({nr:f.nr,durchgang:f.durchgang,index:f.index,schuetzen:f.schuetzen.map(u=>u?u.n:null),ansage:+f.ansage.toFixed(3),start:+f.start.toFixed(3),ende:+f.ende.toFixed(3)})),
+      wuerfe:BD.wuerfe.map(e=>({fenster:e.fenster,seite:e.seite,schuetze:e.schuetze.n,art:e.art,stand:e.stand,idx:e.idx,wert:e.wert,p:+e.p.toFixed(4),tor:e.tor,schnell:e.schnell,heiss:e.heiss,tRel:+e.tRel.toFixed(3),tAus:+e.tAus.toFixed(3)})),
+      spieler:[...FSTEAM[0],...FSTEAM[1]].map(u=>({n:u.n,seite:u.side,eig:u.eig,...(BD.zahl.get(u)||{}),wert:bdWert(u),teile:bdWertTeile(u)})),
+      duelle:bdDuelle().map(d=>({art:d.art,i:d.i,a:d.a.n,b:d.b.n,stand:d.stand,fertig:d.fertig}))}:null,
+    // Bewegungs-Sonde (Sichtpruefung, Muster hockeyShootoutBewegung): spielt einen Dreier-Shootout und zaehlt Spruenge je Tick
+    // ueber `sprungPx`, Zittern (Richtungsumkehr > 150 Grad) und Stapeln (zwei Figuren naeher als 10 px). Read-only.
+    basketballDreierBewegung:(saat,jeSeite,sprungPx)=>{
+      const M=MOTOREN.basketball; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      const art=FELDSPIEL_ART.basketball, alt=art.jeSeite, exAlt=BD_EXPLIZIT;
+      try{
+        BD_EXPLIZIT="dreier"; feldspielDisc="basketball"; if(jeSeite)art.jeSeite=jeSeite; bauFeldspiel(saat||1337); art.jeSeite=alt;
+        const SP=sprungPx||14, alle=[...FSTEAM[0],...FSTEAM[1]];
+        const z=new Map(alle.map(u=>[u,{x:u.x,y:u.y,vx:0,vy:0,spruenge:0,maxSchritt:0,zittern:0}]));
+        let stapel=0, ticks=0, guard=0;
+        while(!done&&guard<80000){
+          stepFeldspiel(1/60); guard++; ticks++;
+          for(const u of alle){
+            const q=z.get(u), dx=u.x-q.x, dy=u.y-q.y, d=Math.hypot(dx,dy);
+            q.x=u.x; q.y=u.y;
+            if(d>SP)q.spruenge++; else if(d>q.maxSchritt)q.maxSchritt=d;
+            if(d>0.5&&Math.hypot(q.vx,q.vy)>0.5){ const c=(dx*q.vx+dy*q.vy)/(d*Math.hypot(q.vx,q.vy)); if(c<-0.866)q.zittern++; }
+            if(d>0.5){ q.vx=dx; q.vy=dy; }
+          }
+          for(let i=0;i<alle.length;i++)for(let j=i+1;j<alle.length;j++)if(Math.hypot(alle[i].x-alle[j].x,alle[i].y-alle[j].y)<10)stapel++;
+        }
+        return {ticks,dauer:+fsT.toFixed(2),stapel,spieler:alle.map(u=>({n:u.n,seite:u.side,...z.get(u),x:undefined,y:undefined,vx:undefined,vy:undefined}))};
+      } finally { BD_EXPLIZIT=exAlt; art.jeSeite=alt; M.zurueck(g); }
+    },
+    // STUFE 0 / GEZEIGT = GEBUCHT (28.11.): die Defense-Zahlen des Boxscores (aus den Ereignissen) neben den gebuchten
+    // Summen je Spieler (WeakMap, die feldspielWert liest) fuer das zuletzt gespielte Basketball-Spiel.
+    basketballDefenseStand:()=>{
+      const b=bbDefBisher();
+      return {regel:bbR?"defense":"puste",team:b.team,
+        spieler:[...FSTEAM[0],...FSTEAM[1]].map(u=>{ const e=b.spieler.get(u.id)||{}; const d=BB_DEF.get(u)||{};
+          return {n:u.n,seite:u.side,slotId:u.slotId,eig:u.eig,wert:feldspielWert(u,"basketball"),
+            gest:e.gest||0,stops:e.stops||0,dfgV:e.dfgV||0,dfgT:e.dfgT||0,oreb:e.oreb||0,dreb:e.dreb||0,p3V:e.p3V||0,p3T:e.p3T||0,
+            offFoulGez:e.offFoulGez||0,xstopEreignis:e.xstop||0,
+            xstopGebucht:d.xstop||0,offFoulGebucht:d.offFoulGez||0,abgefaelscht:d.abgefaelscht||0,antiz:d.antiz||0}; })};
+    },
+  }; }
 
 
   // FOOTBALL-GOAL-LINE-STAND (30.11., Konzept docs/design/format-varianten-katalog-29-11.md Abschnitte 1 und 3.2 Punkt 17, Bau und
@@ -15715,6 +16085,68 @@
         {id:"eig", kopf:"Eig", wert:z=>z.eig?Math.round(z.eig):null}],
       fuss:"Goal-Line-Stand: zehn Serien zu vier Versuchen an der Torlinie (1 bis 5 Yards), jeder Spieler blockt, verteidigt oder läuft in jedem Versuch. Das Ergebnis zählt nur die Touchdowns; „Imp“ = ¼ gebuchte Leistung + ¾ Güte."};
   }
+
+  // ===================================================================================
+  // SONDEN FOOTBALL (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenFootball()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenFootball(){ return {
+    // FOOTBALL-GOAL-LINE-STAND (30.11.) -- MESSHEBEL, Muster `hockeyModus`: `footballFormat("goalline"|"standard"|obj|null)`. "goalline" =
+    // das zweite Format fuer jedes Footballspiel, "standard" = das Football-Spiel, Objekt = Goal-Line-Stand mit Konstanten-Ueberschreibung
+    // (flach; `rezept`, `kanal`, die Mischungen werden gemischt; `wertung:"team"|"solo"`, `jeSeite`), null = Kader-Umschlag.
+    footballFormat:(m)=>{
+      const vorher={explizit:GF_EXPLIZIT,wertung:GF_WM_EXPLIZIT,regel:gfKopie(GF_REGEL)};
+      const basis=gfKopie(GF_KONSTANTE);
+      GF_WM_EXPLIZIT=null;
+      if(m==null){ GF_EXPLIZIT=null; GF_REGEL=basis; if(GF_JE_SEITE_VORHER!=null){ FELDSPIEL_ART.football.jeSeite=GF_JE_SEITE_VORHER; GF_JE_SEITE_VORHER=null; } }
+      else if(m==="standard"||m==="feld"||m==="aus"){ GF_EXPLIZIT="standard"; GF_REGEL=basis; }
+      else if(m==="goalline"){ GF_EXPLIZIT="goalline"; GF_REGEL=basis; }
+      else if(typeof m==="object"){
+        GF_EXPLIZIT="goalline";
+        const o=gfKopie(m); const w=o.wertung; delete o.wertung;
+        if(o.jeSeite){ if(GF_JE_SEITE_VORHER==null)GF_JE_SEITE_VORHER=FELDSPIEL_ART.football.jeSeite; FELDSPIEL_ART.football.jeSeite=o.jeSeite; } delete o.jeSeite;
+        const mix=(k)=>({...basis[k],...(o[k]||{})});
+        GF_REGEL={...basis,...o,rezept:{...basis.rezept,...(o.rezept||{})},kanal:{...basis.kanal,...(o.kanal||{})},
+          mixBlock:mix("mixBlock"),mixLauf:mix("mixLauf"),mixTackle:mix("mixTackle"),mixBeisse:mix("mixBeisse")};
+        if(w==="team"||w==="solo")GF_WM_EXPLIZIT=w;
+      }
+      if(disc==="football"&&!running&&!(typeof sondenAktiv!=="undefined"&&sondenAktiv)){ try{ reset(); }catch(e){} }
+      return vorher;
+    },
+    footballFormatKonstante:()=>gfKopie(GF_KONSTANTE),
+    // Lesesonde (Tests, Sichtpruefung): Serien, Versuche, Zaehler, Stand. Read-only.
+    footballGoallineStand:()=>GF?{dauer:GF.dauer,n:GF.n,wertung:GF.wertung,t:fsT,done,seiten:gfSeiten(),td:[GF.td[0],GF.td[1]],
+      serien:GF.serien.map(s=>({nr:s.nr,seite:s.seite,linie:s.linie,td:s.td,t0:+s.t0.toFixed(3),ende:+s.ende.toFixed(3),
+        versuche:s.versuche.map(v=>({down:v.down,laeufer:v.O[v.c].n,tackler:v.T.n,rem:+v.rem.toFixed(3),yard:+v.yard.toFixed(3),mu:+v.mu.toFixed(3),rest:+v.rest.toFixed(3),td:v.td,bisse:v.bisse?{p:+v.bisse.p.toFixed(3),ok:v.bisse.ok}:null,
+          bloecke:v.bl.map(e=>({o:e.o.n,d:e.d.n,p:+e.p.toFixed(3),gewinn:e.gewinn})),tSnap:+v.tSnap.toFixed(3),tEnde:+v.tEnde.toFixed(3)}))})),
+      spieler:[...FSTEAM[0],...FSTEAM[1]].map(u=>({n:u.n,seite:u.side,eig:u.eig,...(GF.zahl.get(u)||{}),wert:gfWert(u),teile:gfWertTeile(u)})),
+      duelle:gfDuelle().map(d=>({art:d.art,i:d.i,a:d.a.n,b:d.b.n,stand:d.stand,fertig:d.fertig}))}:null,
+    footballGoallineBewegung:(saat,jeSeite,sprungPx)=>{
+      const M=MOTOREN.football; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      const art=FELDSPIEL_ART.football, alt=art.jeSeite, exAlt=GF_EXPLIZIT;
+      try{
+        GF_EXPLIZIT="goalline"; feldspielDisc="football"; if(jeSeite)art.jeSeite=jeSeite; bauFeldspiel(saat||1337); art.jeSeite=alt;
+        const SP=sprungPx||14, alle=[...FSTEAM[0],...FSTEAM[1]];
+        const z=new Map(alle.map(u=>[u,{x:u.x,y:u.y,vx:0,vy:0,spruenge:0,maxSchritt:0,zittern:0}]));
+        let stapel=0, stapel10=0, ticks=0, guard=0;
+        while(!done&&guard<80000){
+          stepFeldspiel(1/60); guard++; ticks++;
+          for(const u of alle){
+            const q=z.get(u), dx=u.x-q.x, dy=u.y-q.y, d=Math.hypot(dx,dy);
+            q.x=u.x; q.y=u.y;
+            if(d>SP)q.spruenge++; else if(d>q.maxSchritt)q.maxSchritt=d;
+            if(d>0.5&&Math.hypot(q.vx,q.vy)>0.5){ const c=(dx*q.vx+dy*q.vy)/(d*Math.hypot(q.vx,q.vy)); if(c<-0.866)q.zittern++; }
+            if(d>0.5){ q.vx=dx; q.vy=dy; }
+          }
+          for(let i=0;i<alle.length;i++)for(let j=i+1;j<alle.length;j++){ const dd=Math.hypot(alle[i].x-alle[j].x,alle[i].y-alle[j].y); if(dd<6)stapel++; if(dd<10)stapel10++; }
+        }
+        return {ticks,dauer:+fsT.toFixed(2),stapel,stapel10,spieler:alle.map(u=>({n:u.n,seite:u.side,...z.get(u),x:undefined,y:undefined,vx:undefined,vy:undefined}))};
+      } finally { GF_EXPLIZIT=exAlt; art.jeSeite=alt; M.zurueck(g); }
+    },
+  }; }
   function hkWertTeile(u){
     if(!hkR||u.torwart)return null;
     const d=HK_DEF.get(u)||hkDef(u);
@@ -31821,6 +32253,117 @@
     return ["Wer","Wo","Womit"].map(k=>fa.kategorien[k]||"???").join(", ");
   }
 
+  // ===================================================================================
+  // SONDEN I-SPY (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenIspy()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenIspy(){ return {
+    // RAUMWAHL I-SPY (I-1, s. ispyWaehleRaum()/ISPY_RAUM_MANUELL weiter oben), dasselbe
+    // Muster wie buehneHaltungTest direkt darueber: {0:"archiv",1:null} usw.; null/weggelassen
+    // = echter Standard ("werkstatt"), ein Raumname (ISPY_RAEUME) = genau dieser Raum,
+    // "auto" = die gemessen NICHT rho-neutrale intelligente Wahl (s. Kommentar bei
+    // ispyWaehleRaumKI). Alles andere faellt still auf den Standard zurueck. Ohne Argument
+    // nur lesen. Kein echtes Spiel ruft das auf (noch keine Host-/Lineup-Anbindung, s.
+    // Kommentar bei ISPY_RAUM_MANUELL).
+    ispyRaumWahl:(neu)=>{
+      if(neu&&typeof neu==="object")
+        for(const s of [0,1])if(s in neu)
+          ISPY_RAUM_MANUELL[s]=(neu[s]==="auto"||(neu[s]&&ISPY_RAEUME[neu[s]]))?neu[s]:null;
+      return {...ISPY_RAUM_MANUELL};
+    },
+    // REIN LESENDE SONDE: welchen Raum jede Seite im zuletzt gebauten Spiel tatsaechlich
+    // bekommen hat (KI-Wahl ODER Messvorgabe, s. ISPY_RAUM_AKTIV/baueSchatzsuche()).
+    ispyRaumSonde:()=>({...ISPY_RAUM_AKTIV}),
+    // KNACK-MOTOR V2 (17.11., s. ISPY_V2): Mess-/Vergleichsschalter. ispyMotor("alt") rechnet
+    // I-Spy wie bis 17.11. (ein Knackwurf je Tick), ispyMotor("v2") ist der Standard.
+    // ispyParameter({v2:{...},kontakt:{...}}) ueberschreibt Kalibrierwerte fuer eine Messung;
+    // ohne Argument nur lesen. Kein echtes Spiel ruft eins von beiden auf.
+    ispyMotor:(neu)=>{ if(neu==="alt"||neu==="v2")ISPY_MOTOR=neu; return ISPY_MOTOR; },
+    ispyParameter:(neu)=>{
+      if(neu&&typeof neu==="object"){
+        if(neu.v2)for(const k of Object.keys(neu.v2))if(k in ISPY_V2)
+          ISPY_V2[k]=typeof ISPY_V2[k]==="object"?{...ISPY_V2[k],...neu.v2[k]}:neu.v2[k];
+        if(neu.kontakt)for(const k of Object.keys(neu.kontakt))if(k in ISPY_KONTAKT)ISPY_KONTAKT[k]=neu.kontakt[k];
+      }
+      return {v2:JSON.parse(JSON.stringify(ISPY_V2)),kontakt:{...ISPY_KONTAKT}};
+    },
+    // I-SPY-SONDE (PR 2, Bauplan 7.2/PR-0-Vorschlag "schatzsuchProbe()"): rein lesend, wie
+    // spieleBuehneAuftritt() direkt darueber, aber zusaetzlich mit den additiven Feldern
+    // u.funde/u.reaktionen (die NIE in wert()/u.summe einfliessen, s. Kommentar bei
+    // ispyBaueRaum) — fuer die Korridor-Abnahme aus dem Konzept (6.4: sichtbare Ereignisse,
+    // Reaktionen je Seite je Spiel) ohne eigenes miss-i-spy-korridor.mjs bauen zu muessen.
+    ispyProbe:(saat)=>{
+      if(typeof BUEHNE_ART==="undefined"||!BUEHNE_ART["i-spy"])return null;
+      const M=MOTOREN["i-spy"]; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      M.bau(saat);
+      M.lauf();
+      const teiln=TEILNEHMER.map(u=>({n:u.n,side:u.side,summe:u.summe||0,
+        funde:{...u.funde}, reaktionen:u.reaktionen||0,
+        // KNACK-MOTOR V2 (17.11.): Eignung, Sub-Skills und Kontakt-Zaehler fuer die Diagnose
+        // (Knackdauer je Stufe/Sub-Skill, Ortswechsel, Schubsen) -- rein lesend.
+        eig:u.eig, skills:{LOGIK:u.LOGIK,MENSCHENKENNTNIS:u.MENSCHENKENNTNIS,FINGERFERTIGKEIT:u.FINGERFERTIGKEIT,
+          SPUERSINN:u.SPUERSINN,NERVEN:u.NERVEN,DURCHSETZEN:u.DURCHSETZEN,AUSDAUER:u.AUSDAUER},
+        kontakt:kontaktZaehlerVon(u), pers:(kontaktProfil(kontaktSpielerMap.get(u)||{},persOf[u.n]||null)||{}).pers||null,
+        haft:Math.round(ispyZ(u).haft*1000)/1000,
+        // "runden" nur die additiven Anzeigefelder, keine internen _-Felder.
+        runden:u.runden.map(r=>({punkte:r.punkte,ereignis:r.ereignis,art:r.art||null,
+          stufe:r.stufe||null,fundort:r.fundort??null,reaktion:!!r.reaktion,hinweis:!!r.hinweis,
+          fv:r.fv??null,fn:r.fn??null,bleibt:!!r.bleibt,wechsel:r.wechsel||null,neben:!!r.neben,
+          schubs:r.schubs?{...r.schubs}:null}))}));
+      M.zurueck(g);
+      return {disziplin:"i-spy", teilnehmer:teiln};
+    },
+    // NACHFUELLFOLGE-SONDE (Opus-Gegencheck 2, 22.09., Abschnitt 3.1 als Vorlage): reine
+    // Diagnose-Sonde nach demselben Prinzip wie showcaseActProbe direkt oberhalb — kein
+    // Rendering, kein eigener rr()-Verbrauch (der einzige Wurf-Verbrauch ist der ganz normale
+    // Spielverlauf selbst: M.bau() faehrt I-Spy synchron durch, s. bauBuehne()/
+    // baueSchatzsuche() oben). Sie haengt sich ueber ISPY_NACHFUELL_SONDE (s. dort) in die
+    // Tick-Schleife von baueSchatzsuche() und liest bei jedem Tick die STANDING-Punktmasse
+    // beider Raeume (Heim UND Gast, je eigene Kopie), BEVOR dieser Tick verarbeitet wird —
+    // Tick 0 ist damit exakt der Startzustand aus `fundorte`. n Spiele (Default 24, wie
+    // miss-alle-disziplinen.mjs), Default-Kader (SQUAD/OPP), Mittel ueber beide Seiten und
+    // alle Spiele je Tick. Rueckgabe: ein Eintrag je Tick mit den drei Anteilen in Prozent —
+    // direkt vergleichbar mit der Tabelle in Gegencheck 2 Abschnitt 3.1 (Ziel: Tick 1-7
+    // innerhalb ±3 Pp um 37,6/36,5/25,9; Tick 0 haengt am fixen Startlayout, s. Kommentar bei
+    // ISPY_NACHFUELL_FOLGE_BY_ART, und bleibt bei den layoutbedingten 41,9/35,5/22,6).
+    ispyNachfuellSonde:(n)=>{
+      const M=MOTOREN["i-spy"];
+      if(!M)return null;
+      const art=BUEHNE_ART["i-spy"];
+      const ticks=art.rundenN;
+      const summen=Array.from({length:ticks},()=>({logik:0,verhoer:0,mechanik:0,n:0}));
+      const anteil=(raum)=>{
+        const s={logik:0,verhoer:0,mechanik:0};
+        for(const t of raum){ if(t.leer)continue; s[t.art]+=ISPY_PUNKTWERT[t.stufeAktuell]; }
+        const g=s.logik+s.verhoer+s.mechanik||1;
+        return {logik:s.logik/g, verhoer:s.verhoer/g, mechanik:s.mechanik/g};
+      };
+      ISPY_NACHFUELL_SONDE=(tick,mineRaum,gegnerRaum)=>{
+        if(tick<0||tick>=ticks)return;
+        for(const raum of [mineRaum,gegnerRaum]){
+          const a=anteil(raum);
+          summen[tick].logik+=a.logik; summen[tick].verhoer+=a.verhoer;
+          summen[tick].mechanik+=a.mechanik; summen[tick].n++;
+        }
+      };
+      const gesichert=M.sichern();
+      if(M.vorher)M.vorher();
+      const anzahl=Math.max(1,Math.floor(Number(n)||24));
+      try{
+        for(let i=0;i<anzahl;i++){ zieheFormkarten(20260823+i*104729); M.bau(1337+i*7919); }
+      } finally {
+        ISPY_NACHFUELL_SONDE=null; M.zurueck(gesichert); zieheFormkarten(20260823);
+      }
+      return summen.map((s,tick)=>({tick,
+        logik:Math.round((s.n?s.logik/s.n:0)*1000)/10,
+        verhoer:Math.round((s.n?s.verhoer/s.n:0)*1000)/10,
+        mechanik:Math.round((s.n?s.mechanik/s.n:0)*1000)/10}));
+    },
+  }; }
+
   // ================== BREAKING WIRD ZUM GAUNTLET (22.09.) ==================
   // s. Kommentar an BUEHNE_ART.breaking.gauntlet fuer Chris' Wortlaut und die Herleitung.
   // Kein Attribut- oder Rezeptzuschnitt aendert sich hier -- die Eignungsmatrix bleibt
@@ -32670,6 +33213,82 @@
     const r=gauntletZugJetzt(u);
     return !!(r&&r.hpNach<=0&&(r.runde||0)>=gauntletAnzeigeRunde);
   }
+
+  // ===================================================================================
+  // SONDEN BREAKING (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenBreaking()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenBreaking(){ return {
+    // BUeHNEN-GAUNTLET-CHASSIS FUER art.gauntlet (bisher nur Breaking, 22.09.) -- FUENFTES
+    // Buehnen-Chassis neben Heben/Duell/Auftritt/Schatzsuche (letztere laeuft technisch ueber
+    // spieleBuehneAuftritt(), s. dortiger Kommentar). Der Seitenstand ist hier weder eine
+    // Duell-/Brettzaehlung noch eine Punktsumme, sondern die Ueberlebenden-Zaehlung -- exakt
+    // Chris' "wer uebrig bleibt, scored einen Punkt". `u.raus` liest hier den FERTIGEN
+    // Endstand, den `M.lauf()` (oben) schon vollstaendig durchgerechnet hat -- anders als
+    // updateHudBuehne()s eigener BB().gauntlet-Zweig (der `gauntletRausJetzt()` braucht,
+    // weil dort waehrend der laufenden Enthuellung angezeigt wird, s. dortiger Spoiler-
+    // Kommentar) ist das hier der EINZIGE Blick auf das Ergebnis, nach Abschluss der ganzen
+    // Simulation -- kein zu frueher Blick moeglich.
+    //
+    // KEIN GLEICHSTAND MOEGLICH (anders als Speed-Schach/Tennis/Fechten): baueGauntlet()
+    // laeuft immer bis GENAU ein Team komplett aufgebraucht ist (oder beide Teams leer sind,
+    // ein praktisch ausgeschlossener Randfall) -- `seiten` ist deshalb entweder [>=1,0] oder
+    // [0,>=1], nie [0,0] bei echten Aufstellungen. Kein `gesamtKg`-Tiebreak noetig.
+    // TAG-TEAM (22.11.): endet fast immer ebenfalls durch Aufgabe (Notbremse gemessen 0,3 %); bei der Notbremse mit gleicher Zahl Lebender
+    // entscheidet der Rest-HP-Anteil ueber +0,5 (`ttSeitenZusatz`), sonst bleibt es ein Remis.
+    spieleBuehneGauntlet:(bd,saat)=>{
+      if(typeof BUEHNE_ART==="undefined"||!BUEHNE_ART[bd]||!BUEHNE_ART[bd].gauntlet)return null;
+      const M=MOTOREN[bd]; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      M.bau(saat);
+      M.lauf();
+      const wert=M.wert();
+      const namen=M.namen();
+      const boxscore=namen.map(n=>({name:n,wert:wert[n]??0}));
+      const alive=(s)=>gauntletLebendeEnde(s);
+      // EIN MASS (0b, 28.11.): der Rest-HP-Zuschlag bei der Notbremse (+0,5) war ein verdeckter Tiebreak -- die Arena zeigt
+      // nur die Verbliebenen. Gleichstand bleibt Remis; Rueckweg "alt" mit Zuschlag.
+      const seiten=ttBauteAktiv&&!einMassNeu()?[alive(0)+ttSeitenZusatz[0],alive(1)+ttSeitenZusatz[1]]:[alive(0),alive(1)];
+      // ANZEIGE-ZAHL (21.11., Spieltagswertung): besiegte Gegner je Seite (Chris: Breaking zaehlt besiegte Gegner, nicht
+      // 1 : 0). Seite A besiegt die ausgeschiedenen Spieler von B und umgekehrt. Nur Nachlese.
+      const gesamt=(s)=>gauntletGesamtEnde(s);
+      const anzeige={art:"besiegt",werte:[gesamt(1)-alive(1),gesamt(0)-alive(0)]};
+      M.zurueck(g);
+      return {disziplin:bd, seiten, boxscore, anzeige};
+    },
+    // CYPHER-VIZ-PROBE (Ziel 4, Opus-Plan 7.1): rein diagnostisch, wie renderProbe/
+    // figurProbe daneben — liest die fuenf viz*-Felder aller TEILNEHMER von aussen
+    // (Playwright, ohne UI), damit sich die "immer nur EINER in der Mitte"-Garantie ohne
+    // Pixel-Vergleich nachmessen laesst: `data.filter(d=>d.phase!=="ring").length` darf
+    // ueber jede Sample-Reihe nie > 1 sein. Reines Lesen, kein Einfluss auf die Simulation.
+    cypherVizProbe:()=>TEILNEHMER.map(u=>({id:u.id,n:u.n,phase:u.vizPhase,
+      r:Math.round(u.vizR),a:Math.round((u.vizA||0)*100)/100,summe:u.summe,aktuell:u.aktuell})),
+    // GAUNTLET-ZUG-PROBE (B1/B2/B4/B5, Fable 30.09., Paket 3): rein diagnostisch, wie
+    // cypherVizProbe direkt darueber -- liest `stufe`/`familie`/`provoziert`/`schaden` der
+    // komplett vorberechneten Runden aller Breaking-Teilnehmer von aussen (Playwright, ohne
+    // UI), damit sich die neuen Felder nachweisen lassen, ohne den Canvas-Text zu parsen.
+    // Reines Lesen aus bereits von baueGauntlet() vorberechneten Daten, kein Einfluss auf
+    // die Simulation.
+    gauntletZugProbe:()=>TEILNEHMER.filter(u=>u.runden&&u.runden.length).map(u=>({
+      n:u.n,bout:u.bout,aktuell:u.aktuell,zuege:u.runden.length,
+      stufen:u.runden.map(r=>r.stufe),familien:u.runden.map(r=>r.familie),
+      provoziertAnzahl:u.runden.filter(r=>r.provoziert).length,
+      schadenReihe:u.runden.map(r=>r.schaden)})),
+    // BREAKING-FORMAT (22.11.) -- MESSHEBEL: `breakingFormat("gauntlet"|"tagteam"|obj|null)` stellt das Format fuer
+    // Messung/Rueckweg um und liefert den vorherigen Stand ({an, regel}) zurueck; null = Spielkonstante / Umschlag.
+    breakingFormat:(r)=>{
+      const vorher={an:TT_EXPLIZIT?TT_AN_HEBEL:null,regel:TT};
+      TT_EXPLIZIT=r!=null; TT_AN_HEBEL=true; TT_OBJ_HEBEL=!!(r&&typeof r==="object");
+      if(r==="gauntlet"){ TT_AN_HEBEL=false; }
+      else if(r&&typeof r==="object"){ TT={...TT_KONSTANTE,waffen:{...TT_WAFFEN_KONSTANTE},...r}; }
+      else if(r==null){ TT={...TT_KONSTANTE,waffen:{...TT_WAFFEN_KONSTANTE}}; }
+      return vorher;
+    },
+    breakingEnde:()=>ttEnde&&{...ttEnde},
+    breakingProtokoll:()=>ttProtokoll.map(e=>({...e})),
+  }; }
 
   function stepBuehne(dt){
     // N-Fix (PR 0.4 #1, Opus-Plan 3.4): frueher stieg stepBuehne() hier komplett aus, sobald
@@ -34047,6 +34666,26 @@
     buehneBlockGrenzenBauen(art);
     return;
   }
+
+  // ===================================================================================
+  // SONDEN EISKUNSTLAUF (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenEiskunstlauf()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenEiskunstlauf(){ return {
+    // E-F4-SONDE (Fable-Ideen Buehne-Auftritt Paket 3, 01.10., Klasse A): reine
+    // Diagnose-Sonde, dasselbe Prinzip wie showcaseActProbe direkt oberhalb -- kein
+    // Gameplay, kein rr(), liest den Kader (SQUAD/OPP) genauso wie renderProbe. `id:0`,
+    // `duettN:null` (Solo-Fall, paarId=eigene id) -- ausserhalb eines echten Kuer-Auftritts
+    // gibt es keine echte Paarung.
+    eiskunstlaufProgrammProbe:(name)=>{
+      const p=SQUAD.find(x=>x.n===name)||OPP.find(x=>x.n===name);
+      if(!p)return null;
+      const u={n:p.n,id:0,side:0,c:p.c,r:p.r,sub:p.sub,tp:p.tp,tn:p.tn,a:p.a,duettN:null};
+      return eiskunstlaufProgramm(u);
+    },
+  }; }
 
   // ================== ZIEL 4: DER CYPHER WIRD ECHT (stepCypher) ==================
   // NACHTRAG 13.09. ZUM RAHMEN DIESER FUNKTION: „Breaking" ist in diesem Spiel KEIN
@@ -35573,6 +36212,362 @@
     // letzterGauntletBruch, rein zeichnerisch, kein rr(), kein Einfluss auf stepHeben().
     letzterHebenZug={u,r,_tonPhase:"boden",_revealT:buehneT}; sfx("gewichtheben","ansage");
   }
+
+  // ===================================================================================
+  // SONDEN GEWICHTHEBEN (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenGewichtheben()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenGewichtheben(){ return {
+    // SANDSACK-FINALE-VORSCHAU (Paket 2, 04.10., Task #58): schaltet die reine
+    // Anzeige-Szene aus zeichneSandsackBuehne()/stepSandsackVorschau() ein/aus -- s. deren
+    // ausfuehrlichen Gate-Kommentar oben. Braucht ein bereits gebautes Gewichtheben-Duell
+    // (LASTEN_FINALE wird von baueSandsackFinale() automatisch mitgefuellt, sobald die
+    // Buehne gebaut ist -- also nach setDisc("gewichtheben") + dem ueblichen Spielaufbau,
+    // genau wie bei jeder anderen Disziplin-Sonde hier). sandsackVorschau(false) schaltet
+    // zurueck auf den normalen stepHeben()/zeichneHeben()-Pfad. Reine Anzeige: liest nur
+    // bereits vorhandene Felder, schreibt ausschliesslich neue viz*-Felder, kein rr().
+    sandsackVorschau:(an,vorspulenSekunden)=>{
+      // Review-Auflage PR #1150: dasselbe Start/Stop-Flaggen-Muster wie hebenPublikumAn
+      // (s. bodenBuehne() oben) -- sonst liefe bei interaktivem Ausschalten+Disziplinwechsel
+      // der Publikums-Ton im Hintergrund weiter, und eine erneute Aktivierung starte ihn
+      // nicht neu, weil die Flagge faelschlich `true` bliebe. Im echten Spiel unerreichbar
+      // (das Gate verhindert jeden Aufruf ausserhalb dieser QA-Funktion), aber fuer
+      // interaktive Devtools-Nutzung sauber.
+      if(an===false){
+        sandsackVorschauAktiv=false; SANDSACK_SZENE=null;
+        if(sandsackSzenePublikumAn){ tonLoopStop(); sandsackSzenePublikumAn=false; }
+        return {aktiv:false};
+      }
+      sandsackVorschauAktiv=true;
+      // `running` erzwingen: das normale Gewichtheben-Duell ist zu diesem Zeitpunkt oft
+      // laengst `done` (running=false, s. die Spielende-Stelle oben) -- ohne diese Zeile
+      // riefe loop() stepSim()/buehnenBewegung() gar nicht mehr auf, und die Vorschau-Uhr
+      // staende fuer immer still. stepBuehne() ruft buehnenBewegung() bewusst AUCH nach
+      // `done` weiter auf (s. deren eigener "N-Fix"-Kommentar) -- das hier nutzt genau das.
+      // Reine Anzeige-Zustandsaenderung, kein Einfluss auf eine bereits abgeschlossene
+      // Messung/Wertung.
+      running=true;
+      const szene=sandsackSzeneBauen();
+      // VORSPULEN (optional, fuer Playwright-Screenshots/QA): ruft stepSandsackVorschau()
+      // direkt in 1/60-Schritten vor, statt auf echte Sim-Frames zu warten -- derselbe
+      // Vorteil, den buehneReihenfolge()/calloutProbe() oben mit direkten Aufrufen statt
+      // Warten auf ein organisches Ereignis haben. Reine Anzeige, kein rr(), kein Einfluss
+      // auf LASTEN_FINALE/eine Messung.
+      if(vorspulenSekunden>0)for(let i=0;i<vorspulenSekunden*60;i++)stepSandsackVorschau(1/60);
+      return {aktiv:true, bereit:!!szene,
+        plan:szene?szene.seiten.map(s=>s.plan):null,
+        gesamtDauer:szene?szene.seiten.map(s=>+s.gesamtDauer.toFixed(1)):null,
+        t:sandsackSzeneT};
+    },
+    // SANDSACK-FINALE-VORSCHAU, ZEITPLAN-SONDE: der volle Trip-Zeitplan beider Seiten
+    // (Station/Traeger/Start/Dauer/Rutscher/Pause/Uebergabe), ohne die Szene selbst zu
+    // veraendern -- fuer Playwright/QA, um gezielt auf einen Rutscher-/Pause-/Uebergabe-
+    // Moment vorzuspulen, statt blind zu raten. Reine Anzeige, liest nur SANDSACK_SZENE.
+    sandsackVorschauZeitplan:()=>SANDSACK_SZENE?SANDSACK_SZENE.seiten.map(s=>({side:s.side,plan:s.plan,
+      trips:s.trips.map(t=>({station:t.station.fableLabel,u:t.u.n,kg:t.kg,start:+t.start.toFixed(2),
+        dauer:+t.dauer.toFixed(2),rutscher:t.rutscher,pause:t.pause,doppelt:t.doppelt,uebergabe:t.uebergabe}))})):null,
+    // TRAGE-POSE-SONDE (Weg C Stufe 1, 05.10.): zeichnet EINE Figur in einer Trage-Pose auf
+    // eine eigene, vergroesserte Leinwand und gibt sie als PNG-Data-URL zurueck — rein
+    // diagnostisch wie renderProbe daneben (kein rr(), kein Spielzustand, kein Duell noetig).
+    // Ruft exakt die Produktions-Zeichenfunktion zeichneSandsackTragePose() auf, die auch
+    // die Vorschau-Szene benutzt. stufe 1..6; opts: {phase:"hin"|"pause"|"rutscher"|"leer",
+    // pp, puste, schritt (Gehzyklus 0..1), t, skala, breite, hoehe, vor (+1/-1)}.
+    sandsackTragePoseProbe:(name,stufe,opts)=>{
+      const o=opts||{}, sk=o.skala||3, bw=o.breite||80, bh=o.hoehe||92;
+      const c=document.createElement("canvas"); c.width=bw*sk; c.height=bh*sk;
+      const g=c.getContext("2d"); g.imageSmoothingEnabled=false;
+      g.fillStyle=o.hintergrund||"#181c24"; g.fillRect(0,0,c.width,c.height);
+      g.scale(sk,sk);
+      const kaderEintrag=SQUAD.find(x=>x.n===name)||OPP.find(x=>x.n===name);
+      const vor=o.vor===-1?-1:1;
+      const u={n:name,id:o.id||0,side:vor===1?0:1,groesse:kaderEintrag?kaderEintrag.groesse??null:null,
+        vizAniPhase:o.schritt!=null?o.schritt:0.3};
+      const fussY=bh-8, x=bw/2-vor*6;
+      const Z=groesseFaktor(u.groesse)*hoehenKorrektur(u);
+      g.strokeStyle="rgba(255,255,255,.25)"; g.lineWidth=1/sk;
+      g.beginPath(); g.moveTo(0,fussY-19+(HEBEN_KOERPER_STD.unten-46)*Z+0.5); g.lineTo(bw,fussY-19+(HEBEN_KOERPER_STD.unten-46)*Z+0.5); g.stroke();
+      const puste=o.puste!=null?o.puste:1;
+      let kopf;
+      if(o.phase==="leer"){
+        zeichneSprite(g,{...u,vx:vor*5,vy:0,lunge:0,down:false,hop:0,vizOhneSchild:true},x,fussY-19);
+        kopf={x,y:fussY-19-46*Z+HEBEN_KOERPER_STD.oben*Z};
+      }else{
+        kopf=zeichneSandsackTragePose(g,u,x,fussY,{vor,stufeIdx:(stufe||1)-1,puste,
+          phase:o.phase||"hin",pp:o.pp||0,t:o.t||0});
+      }
+      if(o.ring!==false)sandsackVizPusteRing(kopf.x,kopf.y-10,puste,g);
+      return c.toDataURL();
+    },
+    // GEWICHTHEBEN-PRODUKTIVIERUNG (S6, docs/design/gewichtheben-produktivierung.md): dasselbe
+    // "ein Spiel, ein Ergebnis"-Muster wie spieleFeldspiel() direkt darueber, aber fuer die
+    // BUEHNEN-DUELL-STRUKTUR des Hebens (baueHebenDuelle) statt des Ballbesitz-Feldspiels.
+    //
+    // WARUM EIN EIGENER EINSTIEGSPUNKT UND NICHT spieleFeldspiel() SELBST ERWEITERT:
+    // spieleFeldspiel() prueft `FELDSPIEL_ART[fd]` (fuer Gewichtheben, eine BUEHNE_ART-Disziplin,
+    // immer `undefined` -- daher liefert es fuer "gewichtheben" schon heute `null`, nie einen
+    // falschen Wert) und liest den Punktestand aus `fsPunkte[0]/fsPunkte[1]` -- Feldspiel-
+    // internem Zustand, den BUEHNE_ART-Disziplinen nie fuellen. Ein Umbau von spieleFeldspiel()
+    // haette Basketballs bereits produktiven, getesteten Pfad angefasst (Regressionsrisiko) fuer
+    // eine Struktur, die strukturell nichts mit Feldspiel teilt. Dieser Einstiegspunkt beruehrt
+    // spieleFeldspiel() NICHT -- jede Zeile dort bleibt exakt wie sie war.
+    //
+    // GENERISCH UEBER `art.heben`, NICHT AUF "gewichtheben" HARDCODIERT: jede kuenftige
+    // BUEHNE_ART-Disziplin mit `heben:true` (aktuell nur Gewichtheben) laeuft hier automatisch
+    // mit, ohne eine zweite Kopie dieser Funktion.
+    //
+    // PUNKTESTAND JE SEITE: GEWONNENE DUELLE (0..jeSeite), exakt dieselbe Zaehlung wie
+    // updateHudBuehne()s BB().heben-Zweig -- NICHT die Kilogrammsumme (die waere ein
+    // Feldspiel-Punktestand-Analogon, aber IWF-Gewichtheben zaehlt gewonnene Zweikaempfe, s.
+    // Motoren-Kommentar bei BUEHNE_ART.gewichtheben und den Team-kg-Tiebreak fuer den Fall eines
+    // Duellgleichstands in battle-mode-arena-team-points.ts).
+    //
+    // `gesamtKg`: die kumulierte Zweikampf-Kilogrammsumme JE SEITE -- Grundlage fuer den
+    // Gesamt-kg-Tiebreak bei einem Duellgleichstand (Fable-Empfehlung 9.1,
+    // docs/design/gewichtheben-gameplay-fertig.md Abschnitt 4). Bewusst hier im Motor gebildet,
+    // nicht in Node aus dem Boxscore nachgerechnet: TEILNEHMER traegt bereits `u.side` und
+    // `u.summe` (= Zweikampf-kg, s. baueHebenDuelle) direkt aus derselben Simulation, ohne einen
+    // zweiten, potenziell abweichenden Rechenweg ueber Node-seitigen Namensabgleich aufzubauen
+    // (die Namenszuordnung in arena-headless-runner.ts dient einem anderen Zweck -- playerId je
+    // Boxscore-Eintrag, nicht Team-Summen).
+    spieleBuehneHeben:(bd,saat)=>{
+      if(typeof BUEHNE_ART==="undefined"||!BUEHNE_ART[bd]||!BUEHNE_ART[bd].heben)return null;
+      const M=MOTOREN[bd]; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      M.bau(saat);
+      M.lauf();
+      const wert=M.wert();
+      const namen=M.namen();
+      // KUEHNER VERSUCH, BOXSCORE-ANHANG: rein additiv, GENAU wie `torwart` fuer Hockey
+      // oben im Feldspiel-Pendant (spieleFeldspiel-Boxscore) — nur angehaengt, wenn ein
+      // Spieler ueberhaupt einen kuehnen Versuch hatte, und niemals Teil von `wert` selbst.
+      // Ein Downstream-Verbraucher (Boxscore-Anzeige, kuenftige individuelle Auszeichnung)
+      // kann das lesen, ohne dass es je in die Rangtreue-Messung (ArenaFixtureBoxscoreEintrag
+      // .wert, s. battle-mode-arena-team-points.ts) einfliesst.
+      const boxscore=namen.map(n=>{
+        const teiln=TEILNEHMER.find(x=>x.n===n);
+        return {name:n, wert:wert[n]??0,
+          ...((teiln&&teiln.kuehneVersuche)?{kuehneVersuche:teiln.kuehneVersuche,
+            kuehneErfolge:teiln.kuehneErfolge||0, kuehnVerletzt:teiln.kuehnVerletzt||0}:{})};
+      });
+      const duelle=(s)=>TEILNEHMER.filter(u=>u.side===s&&u.duellGewonnen).length;
+      // TODO(Sandsack-Finale, Task #60): `seiten` zaehlt bewusst weiter NUR die sechs
+      // Hantel-Duelle. Der 7. Mannschaftspunkt (baueSandsackFinale/spieleSandsackFinale)
+      // darf hier erst einfliessen, wenn die eigene Kalibrierrunde (Task #60) Pp-Abweichung
+      // <=25 (beide Stroeme) UND Team-Validitaet >=0,80 erreicht hat -- unabhaengiges Review
+      // von PR #1139 hat das ausdruecklich als Bedingung vor jeder Verdrahtung festgehalten.
+      // WEG C (BUEHNE_FLAGS.gewichthebenSandsack>=1): `seiten` sind die gewonnenen LAEUFE (0..3,
+      // ungerade Zahl, kein Gleichstand), `gesamtKg` das abgelieferte Sandsack-Gewicht je Seite
+      // (der kg-Tiebreak bei 3:3 kann in diesem Format nicht mehr eintreten). Bei Flag 0 liefert
+      // dieser Zweig exakt das bisherige Ergebnis — SANDSACK_WEGC ist dann immer null.
+      if(SANDSACK_WEGC){
+        const wegc=SANDSACK_WEGC;
+        // DIE SCHICHT (29.11., Flag 10 bzw. Umschlag `gewichthebenFormat:"schicht"`): EIN MASS -- Team-Score = Silo-kg je Seite, Solo-Duelle =
+        // gewonnene Slot-Duelle; Gleichstand = Remis (kein Los, kein kg-Tiebreak). Dieselbe Funktion wie Kopf und Endstand (ghSchichtStand).
+        if(SANDSACK_PAR_FILM){
+          const st=ghSchichtStand(Infinity);
+          M.zurueck(g);
+          return {disziplin:bd, seiten:[st.a,st.b], boxscore, gewichthebenFormat:"schicht", wertungsModus:st.modus, kg:st.kg.slice(), sandsackWegC:wegc};
+        }
+        M.zurueck(g);
+        return {disziplin:bd, seiten:wegc.seiten.slice(), boxscore, gesamtKg:wegc.abgeliefertKg.slice(), sandsackWegC:wegc};
+      }
+      // WERTUNGSMODUS (28.11.): im Team-Score zaehlt die Gesamt-kg-Summe (wmBuehneStand(), dieselbe Zahl wie Kopf/Banner).
+      if(wmAnders(bd)){ const st=wmBuehneStand(); M.zurueck(g); return {disziplin:bd, seiten:[st.a,st.b], boxscore}; }
+      const seiten=[duelle(0),duelle(1)];
+      const gesamtKg=[0,1].map(s=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.summe||0),0));
+      M.zurueck(g);
+      // EIN MASS (0b, 28.11.): ein 3 : 3 der Duelle ist ein Remis -- die Arena zeigt es als UNENTSCHIEDEN, also bucht die
+      // Wertung auch eins. Ohne `gesamtKg` faellt arenaTeamPointsForFixtureMitTiebreak() auf 2/1/0 zurueck. Rueckweg "alt".
+      return einMassNeu()?{disziplin:bd, seiten, boxscore}:{disziplin:bd, seiten, boxscore, gesamtKg};
+    },
+    // SANDSACK-FINALE-SONDE (Paket 1, 03.10.): eigener Einstiegspunkt NEBEN
+    // spieleBuehneHeben(), aus demselben Grund, den spieleBuehneHeben() selbst fuer
+    // spieleFeldspiel() nennt (s. dort) — ein bereits produktiver, gemessener Pfad bleibt
+    // unangefasst. `seiten`/`gesamtKg`/`boxscore[].wert` oben sind nach diesem Paket
+    // UNVERAENDERT bit-identisch (Isolationsnachweis in der PR-Beschreibung); diese Sonde
+    // liest ausschliesslich das additive LASTEN_FINALE-Objekt und die additiven
+    // u.lastKg/u.lastSaecke/u.lastRutscher/u.lastPausen/u.lastDoppelt-Felder, nie `wert`.
+    spieleSandsackFinale:(bd,saat)=>{
+      if(typeof BUEHNE_ART==="undefined"||!BUEHNE_ART[bd]||!BUEHNE_ART[bd].heben)return null;
+      const M=MOTOREN[bd]; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      M.bau(saat);
+      M.lauf();
+      const finale=LASTEN_FINALE;
+      // `eig` kommt additiv mit (dieselbe Eignung, die auch disziplinProbe() fuer die
+      // normale rho-Abnahme liest, s. eigVon() dort) — die Team-Validitaetsmessung
+      // (Rennzeit <-> Sigma Eignung) braucht sie, ohne die Slot-/Top-6-Auswahl ein zweites
+      // Mal nachzubauen.
+      const boxscore=TEILNEHMER.map(u=>({name:u.n, seite:u.side,
+        eig:u.eigOhneMutator!=null?u.eigOhneMutator:(u.eig||0),
+        lastKg:u.lastKg||0, lastSaecke:u.lastSaecke||0, lastRutscher:u.lastRutscher||0,
+        lastPausen:u.lastPausen||0, lastDoppelt:u.lastDoppelt||0}));
+      M.zurueck(g);
+      return {disziplin:bd, finale, boxscore};
+    },
+    // DIE SCHICHT (29.11.) -- MESSHEBEL, Muster `basketballFormat`: `gewichthebenFormat("schicht"|"standard"|{wertung:"team"|"solo"}|null)`.
+    // "schicht" = die Sandsack-Schicht fuer jedes Gewichtheben-Spiel, "standard" = sechs Hantel-Duelle, Objekt = Schicht mit
+    // Wertungsmodus (`wertung`), null = Kader-Umschlag (`formatByDisciplineId.gewichthebenFormat`). Liefert den vorherigen Stand.
+    // Baut neu auf, wenn Gewichtheben gerade gezeigt wird (Sichtpruefung).
+    gewichthebenFormat:(m)=>{
+      const vorher={explizit:GH_FORMAT_EXPLIZIT,wertung:GH_WM_EXPLIZIT};
+      GH_WM_EXPLIZIT=null;
+      if(m==null){ GH_FORMAT_EXPLIZIT=null; if(GH_JE_SEITE_VORHER!=null){ BUEHNE_ART.gewichtheben.jeSeite=GH_JE_SEITE_VORHER; GH_JE_SEITE_VORHER=null; } }
+      else if(m==="standard"||m==="hantel"||m==="aus")GH_FORMAT_EXPLIZIT="standard";
+      else if(m==="schicht")GH_FORMAT_EXPLIZIT="schicht";
+      else if(typeof m==="object"){
+        GH_FORMAT_EXPLIZIT="schicht"; if(m.wertung==="team"||m.wertung==="solo")GH_WM_EXPLIZIT=m.wertung;
+        // `jeSeite`: Kadergroesse der Anzeige (Sichtpruefung), null/Aufruf mit null stellt sie zurueck.
+        if(m.jeSeite){ if(GH_JE_SEITE_VORHER==null)GH_JE_SEITE_VORHER=BUEHNE_ART.gewichtheben.jeSeite; BUEHNE_ART.gewichtheben.jeSeite=m.jeSeite; }
+      }
+      if(disc==="gewichtheben"&&!running&&!(typeof sondenAktiv!=="undefined"&&sondenAktiv)){ try{ reset(); }catch(e){} }
+      return vorher;
+    },
+    // Lesesonde (Tests, Sichtpruefung): der Stand der Schicht im gewaehlten Mass, Beitraege je Spieler. Read-only.
+    gewichthebenSchichtStand:()=>{
+      const F=SANDSACK_PAR_FILM; if(!F)return null;
+      const st=ghSchichtStand(Infinity), G=ghSchichtGutschrift(F);
+      return {modus:st.modus,seiten:[st.a,st.b],text:st.text,kg:st.kg,paare:st.paare||null,sieger:ghSchichtSieger(),
+        spieler:F.seiten.flatMap((S,side)=>S.traeger.map((tr,i)=>({n:tr.u.n,seite:side,slot:tr.u.schichtSlot??null,
+          kg:+G[side].filter(g=>g.i===i).reduce((a,g)=>a+g.kg,0).toFixed(3),station:tr.start+1,eig:tr.u.eig}))),
+        lieferungKg:F.seiten.map(S=>S.lieferungen.reduce((a,l)=>a+l.kg,0)),T:F.T};
+    },
+    // KALIBRIERHEBEL Weg C (nur Messlaeufe): setzt bekannte Schluessel, gibt den Stand zurueck.
+    sandsackWegCKalib:(neu)=>{
+      if(neu&&typeof neu==="object")for(const k of Object.keys(SANDSACK_WEGC_KONF))
+        if(k in neu)SANDSACK_WEGC_KONF[k]=typeof SANDSACK_WEGC_KONF[k]==="boolean"?!!neu[k]:Number(neu[k]);
+      sandsackWegCRefCache.clear();
+      SANDSACK_WEGC_STATIONEN[0].saecke=SANDSACK_WEGC_HOF_VARIANTEN[SANDSACK_WEGC_KONF.hofSaecke]||SANDSACK_WEGC_HOF_VARIANTEN[0];
+      sandsackWegCAbleiten();
+      return {...SANDSACK_WEGC_KONF};
+    },
+    // KALIBRIERHEBEL Weg C parallel (Flag 6/7, nur Messlaeufe): setzt bekannte Schluessel von
+    // SANDSACK_PAR_KONF, gibt den Stand zurueck.
+    sandsackParKalib:(neu)=>{
+      if(neu&&typeof neu==="object")for(const k of Object.keys(SANDSACK_PAR_KONF))
+        if(Number.isFinite(Number(neu[k])))SANDSACK_PAR_KONF[k]=Number(neu[k]);
+      return {...SANDSACK_PAR_KONF};
+    },
+    // WEG-C-PARALLEL-SZENE (Stufe 3, QA/Screenshots): spult das LIVE gebaute Flag-10-Spiel ueber
+    // stepBuehne() vor (dieselbe Schrittfunktion wie loop(), nur ohne auf Frames zu warten) und
+    // liefert Zeitplan, Fokus und die Hoehepunkte des Films. Am Ende (`done`) zusaetzlich der
+    // Abgleich Film gegen Mechanik je Spieler (Saecke, Pausen, Rutscher, Wechsel, Entscheidungen,
+    // Beitrag-Summe gegen Silo-kg/Arbeitswert). Ohne gebaute Szene null.
+    sandsackParSzene:(vorspulenSekunden)=>{
+      if(!SANDSACK_PAR_SZENE)return null;
+      const n=Math.max(0,Math.round((vorspulenSekunden||0)*60));
+      for(let i=0;i<n&&!done;i++)stepBuehne(1/60);
+      if(done)stepBuehne(1/60);
+      const sz=SANDSACK_PAR_SZENE, fo=sspFokusGewichte(sz);
+      // Bei angehaltenem Spiel zeichnet loop() weiter, aktualisiert aber die HTML-Anzeige nicht.
+      try{ updateHudBuehne(); }catch(e){}
+      const erg={t:+sz.t.toFixed(2), gesamt:+sz.gesamt.toFixed(2), laufVon:sz.laufVon, schlussVon:sz.schlussVon,
+        fertig:sz.fertig, done, abschnitt:sspAbschnitt(sz), tau:+sspTau(sz).toFixed(2), fokus:fo.row, sieger:sz.sieger,
+        stand:sspStand(), fokusWechsel:sz.fokus.length, figuren:sz.letzteFiguren||null,
+        hoehepunkte:sz.hoehepunkte.filter(h=>h.prio>=1).map(h=>({t:+h.t.toFixed(2), typ:h.typ, side:h.side, s:h.s,
+          n:sz.seiten[h.side].traeger[h.i].u.n, ...(h.nach!=null?{von:h.von,nach:h.nach}:{}), dauer:h.dauer!=null?+h.dauer.toFixed(2):undefined}))};
+      if(done){
+        erg.abgleich=sz.seiten.map(S=>({side:S.side, arbeitEnde:S.arbeitEnde, kgEnde:S.kgEnde,
+          beitragSumme:S.gutschrift.reduce((a,g)=>a+g.aw,0),
+          kgBeitragSumme:S.gutschrift.reduce((a,g)=>a+g.kg,0),
+          spieler:S.traeger.map(tr=>{ const u=tr.u, v=sspSichtbar(u,true);
+            const pe=u.parEntsch||{};
+            return {n:u.n, film:{saecke:+v.saecke.toFixed(2), pausen:v.pausen, rutscher:v.rutscher, wechsel:v.wechsel, entsch:v.entsch},
+              mechanik:{saecke:u.lastSaecke, pausen:u.lastPausen, rutscher:u.lastRutscher, wechsel:u.parFrei?u.parFrei.wechsel:null,
+                entsch:{normal:pe.normal,durch:pe.durch,direkt:pe.direkt,erzwungen:pe.erzwungen}}}; })}));
+      }
+      return erg;
+    },
+    // WEG-C-SONDE (Stufe 2): ein Spiel im Drei-Laeufe-Format, egal wie das Flag gerade steht
+    // (setzt es fuer diesen einen Bau auf 1 und danach zurueck). Liefert SANDSACK_WEGC (Laeufe,
+    // Plaene, Gaenge, Ende, vorzeitig, Sieger) und je Teilnehmer Eignung, Spielerwert, Lauf.
+    // `opt.formSaat`/`opt.mutatorSaat` (optional): zieht Formkarten/Mutatoren vor dem Bau genau
+    // wie disziplinProbe() je Spiel (20260823+i*104729 bzw. 20260823+i*15485863) — damit die
+    // Sonde dieselben Spiele sieht wie miss-alle-disziplinen.mjs. Danach zurueckgesetzt.
+    spieleSandsackWegC:(bd,saat,opt)=>{
+      if(typeof BUEHNE_ART==="undefined"||!BUEHNE_ART[bd]||!BUEHNE_ART[bd].heben)return null;
+      const M=MOTOREN[bd]; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      const flagVorher=BUEHNE_FLAGS.gewichthebenSandsack, mutatorenVorher=MUTATOREN;
+      const o=opt||{};
+      // `opt.flag` (optional, nur Messung): 2..5 = Sechser-Bild-Messvariante (baueSandsack6v6),
+      // ohne Angabe 1 = Weg C Stufe 2 wie bisher.
+      BUEHNE_FLAGS.gewichthebenSandsack=o.flag!=null?Number(o.flag):1;
+      try{
+        if(o.formSaat!=null)zieheFormkarten(o.formSaat);
+        if(o.mutatorSaat!=null)MUTATOREN=zieheMutatorenWieSpiel(o.mutatorSaat);
+        M.bau(saat);
+        M.lauf();
+        const wegc=SANDSACK_WEGC;
+        const boxscore=TEILNEHMER.map(u=>({name:u.n, seite:u.side,
+          eig:u.eigOhneMutator!=null?u.eigOhneMutator:(u.eig||0), wert:u.summe, tragenote:u.tragenote,
+          // DIAGNOSE: dieselbe Note, wenn dieser Spieler ALLE neun Saecke allein truege
+          // (deterministisch, ohne Rutscher) — trennt "Formel gegen Eignung" von Paar-Effekten.
+          soloNote:sandsackWegCNote(sandsackWegCSimuliere({traeger:SANDSACK_WEGC_SACK_STATION.map(()=>u)},[u],()=>1,null,null).gaenge),
+          laufNr:u.laufNr, laufGewonnen:u.laufGewonnen, lastKg:u.lastKg, lastSaecke:u.lastSaecke,
+          lastRutscher:u.lastRutscher, lastPausen:u.lastPausen, lastDoppelt:u.lastDoppelt,
+          LAST:u.LAST, TECHNIK:u.TECHNIK, NERVEN:u.NERVEN, ANSAGE:u.ANSAGE, ERHOLUNG:u.ERHOLUNG,
+          // nur Sechser-Bild-Messvariante (Flag 2..5): Stationen, an denen er getragen hat
+          ...(u.sandsack6v6Stationen!=null?{stationen6v6:u.sandsack6v6Stationen}:{}),
+          // nur Parallel-Messvariante (Flag 6/7): Station 1..3 dieses Spielers
+          ...(u.parStation!=null?{parStation:u.parStation,
+            // DIAGNOSE: dieselbe Note, wenn dieser Spieler die ganze Schicht an Station 1/2/3
+            // truege (deterministisch, ohne Rutscher) — trennt "Formel gegen Eignung" von der
+            // Stationszuteilung.
+            parSoloNoten:sandsackParStationen().map(st=>sandsackParNote(sandsackParSchicht(u,st,()=>1,SANDSACK_PAR_KONF.zeitfenster),st))}:{}),
+          // nur Kette mit Entscheidungen (Flag 8): Wahlen je Traeger, Persoenlichkeit, Rolle,
+          // Silo-kg der Stationsmannschaft bei fester Wahl [normal, durch, direkt, KI]
+          ...(u.parRolle!=null?{parRolle:u.parRolle, parEntsch:u.parEntsch, parHaltung:u.parHaltung,
+            parOptionKg:u.parOptionKg}:{}),
+          // nur Flag 9: Sackklassen (kg je Sack), die dieser Spieler je getragen hat —
+          // Isolationsnachweis "Station 3 traegt nie leichte Saecke"
+          ...(u.parSackKlassen!=null?{parSackKlassen:u.parSackKlassen}:{}),
+          // nur Flag 10 (freie Stationswahl): awareness, Wechsel, Pfad, Zeit je Station,
+          // Kettenwahlen je Station, Entscheidungsguete (Bedauern, Orakel-Treffer), Sackklassen
+          // je Station
+          ...(u.parFrei!=null?{parFrei:u.parFrei}:{})}));
+        // `opt.hantelVergleich` (optional, nur Messung): DASSELBE Spiel (gleiche Saat, gleiche
+        // Formkarten, gleicher Mutator-Wurf, gleiche Aufstellung) noch einmal im heutigen Format
+        // (Flag 0: sechs Hantel-Duelle + additives Paket-1-Finale) -- fuer den Vergleich der
+        // Mannschaftsebene (Weg-C-Doku 7.4) und den Nullanteil des Paket-1-Rennens (2.2).
+        // bauBuehne() setzt SANDSACK_WEGC/LASTEN_FINALE selbst zurueck; ohne die Option laeuft
+        // dieser Einstieg unveraendert.
+        let hantel=null;
+        if(o.hantelVergleich){
+          BUEHNE_FLAGS.gewichthebenSandsack=0;
+          M.bau(saat);
+          M.lauf();
+          const w0=M.wert();
+          hantel={seiten:[0,1].map(s=>TEILNEHMER.filter(u=>u.side===s&&u.duellGewonnen).length),
+            gesamtKg:[0,1].map(s=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.summe||0),0)),
+            finalePlan:LASTEN_FINALE?LASTEN_FINALE.plan.slice():null,
+            boxscore:TEILNEHMER.map(u=>({name:u.n, seite:u.side,
+              eig:u.eigOhneMutator!=null?u.eigOhneMutator:(u.eig||0), wert:w0[u.n]??0,
+              finaleSaecke:u.lastSaecke||0}))};
+        }
+        return {disziplin:bd, wegc, boxscore, ...(hantel?{hantel}:{})};
+      } finally {
+        BUEHNE_FLAGS.gewichthebenSandsack=flagVorher;
+        if(o.formSaat!=null)zieheFormkarten(20260823);
+        if(o.mutatorSaat!=null)MUTATOREN=mutatorenVorher;
+        M.zurueck(g);
+      }
+    },
+    // GEWICHTHEBEN: LAMPEN-STATUS, READ-ONLY (Folgefund zu PR #1091, Task #35, 01.10.) —
+    // dasselbe Playwright-Abnahme-Muster wie kampfAnsage()/fsFokus()/bahnWahl() daneben: macht
+    // von AUSSEN sichtbar, was sonst nur im Motor steckt, damit eine Playwright-Probe den
+    // Abstand zwischen ENTHUELLUNG (`letzterHebenZug`, von stepBuehne() an jedem `u.aktuell++`
+    // gesetzt) und LAMPEN-MOMENT (`letzterHebenLampenZug`, von hebenTickerAmUrteil() erst am
+    // Uebergang zug->hoch|ablage gesetzt) exakt vermessen kann. Liest nur diese beiden bereits
+    // bestehenden, rein praesentationalen Transients, schreibt nichts, kein rr().
+    hebenZustand:()=>{
+      const pack=(z)=>(z&&z.r)?{n:z.u.n,ereignis:z.r.ereignis,gueltig:z.r.gueltig,
+        versuch:z.r.versuch,uebung:z.r.uebung,duellNr:z.u.duellNr,vizPhase:z.u.vizPhase}:null;
+      return {enthuellt:pack(letzterHebenZug), lampe:pack(letzterHebenLampenZug)};
+    },
+  }; }
 
   // ================== ZIEL 5: SPEED-SCHACH BEWEGT SICH (stepSchach) ==================
   // Opus-Plan "opus-plan-zehn-disziplinen-alle-kategorien-09-10.md" Abschnitt 5.1 (Platz 5,
@@ -38296,6 +39291,28 @@
         +(u.haltung&&u.haltung!=="gleichmaessig"?" ("+(u.haltung==="sprint"?"Sprint":"Schlussspurt")+")":"")+".",
         big,undefined,big?"mauer":undefined);
   }
+
+  // ===================================================================================
+  // SONDEN WETTESSEN (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenWettessen()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenWettessen(){ return {
+    // W-F2-SONDE (Fable-Ideen Buehne-Auftritt Paket 3, 01.10., Klasse A): liest das fuer
+    // das AKTUELL GEBAUTE Spiel gezogene Gericht (bauBuehne(), s. dort) -- reine Ablesung
+    // des Modulvariable, kein rr(), kein Gameplay.
+    wettessenMenuProbe:()=>wettessenMenuWahl,
+    // W-F2-SONDE FUER EINE BELIEBIGE SAAT: reine Formel-Ablesung (exakt dieselbe
+    // cypherHash(seed,733)-Zeile wie in bauBuehne(), s. dort), OHNE bauBuehne() selbst
+    // aufzurufen -- ein echter bauBuehne()-Aufruf wuerde TEILNEHMER/buehneQueue/etc.
+    // ueberschreiben und damit ein gerade laufendes Spiel im Demo-UI zerstoeren. Reine
+    // Diagnose, kein rr(), kein Gameplay. Dient dem Nachweis, dass das Menue tatsaechlich
+    // mit der Saat variiert (die Demo-UI startet ohne geladenen Spielstand immer mit der
+    // FESTEN Saat 1337, s. normalisiereSaat()/gebuchteSaatFuerAktuelleDisziplin() -- ein
+    // echtes Spiel auf dem Server zieht dagegen seine eigene Spieltags-Saat).
+    wettessenMenuProbeFuerSaat:(saat)=>WETTESSEN_MENU[cypherHash(normalisiereSaat(saat),733)%WETTESSEN_MENU.length],
+  }; }
 
 
   // I-SPY ZUG-UHR + SPLIT-TAFEL (I2/I3, Broadcast-Optik-Recherche 27.09., Abschnitt 4).
@@ -42172,6 +43189,29 @@
     buehneBlockGrenzenBauen(art);
     return;
   }
+
+  // ===================================================================================
+  // SONDEN SHOWCASE (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenShowcase()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenShowcase(){ return {
+    // SHOWCASE-ACT-SONDE (PR S0, Talentshow-Konzept 17.09., Abschnitt 5): reine
+    // Diagnose-Sonde, dasselbe Prinzip wie hoehenKorrProbe direkt oberhalb -- kein
+    // Gameplay, kein rr(), liest den Kader (SQUAD/OPP) genauso wie renderProbe. `id:0` ist
+    // ein fester Platzhalter fuer den Gleichstand-Hash (cypherHash(u.id,11) in actVon()):
+    // ausserhalb eines echten Auftritts gibt es kein TEILNEHMER.id, und im Demokader
+    // entscheidet ohnehin nirgends ein Gleichstand (nachgemessen, s.
+    // docs/design/showcase-s0-geruest-17-09.md) -- innerhalb eines echten Spiels traegt
+    // stepShowcase() das echte u.id ein, s. dort.
+    showcaseActProbe:(name)=>{
+      const p=SQUAD.find(x=>x.n===name)||OPP.find(x=>x.n===name);
+      if(!p)return null;
+      const u={n:p.n,id:0,c:p.c,r:p.r,sub:p.sub,tp:p.tp,tn:p.tn,a:p.a};
+      return actVon(u);
+    },
+  }; }
 
   // ================== EISKUNSTLAUF: DUETT-BUEHNENBILD (#856/#857, gehaertet Ziel 2) ==================
   // Eigene Zeichenfunktion, exklusiv hinter `art.duett` (BUEHNE_ART.eiskunstlauf) — die
@@ -60574,6 +61614,150 @@
     });
   }
 
+  // ===================================================================================
+  // SONDEN CLIMBING (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenClimbing()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenClimbing(){ return {
+    // CLIMBING-CANYON (Bau 18.11.): Kalibrierwerte lesen/setzen (nur Messung, wie hatzGewichte) und
+    // die Messwerte des zuletzt beendeten Canyon-Rennens. {zuruecksetzen:true} stellt die Vorgabe her.
+    canyonParameter:(neu)=>{
+      if(neu&&typeof neu==="object"){
+        if(neu.zuruecksetzen)CANYON_P=JSON.parse(JSON.stringify(CANYON_P_STANDARD));
+        const tief=(z,q)=>{ for(const k in q){ if(k==="zuruecksetzen")continue;
+          if(q[k]&&typeof q[k]==="object"&&!Array.isArray(q[k])&&z[k]&&typeof z[k]==="object")tief(z[k],q[k]); else z[k]=q[k]; } };
+        tief(CANYON_P,neu);
+      }
+      return JSON.parse(JSON.stringify(CANYON_P));
+    },
+    climbingRoute:(r)=>{
+      const vorher=CANYON_ROUTE_EXPLIZIT;
+      CANYON_ROUTE_EXPLIZIT=(r==="kurz"||r==="lang")?r:null;
+      return vorher;
+    },
+    canyonMessung:()=>canyonLetzteMessung?JSON.parse(JSON.stringify(canyonLetzteMessung)):null,
+    canyonZeitDehnung:()=>CANYON_ZEIT_DEHNUNG,
+    // Zeitpunkte (Sim-s) der ersten Ereignisse je Art im gebuchten Lauf dieser Saat -- fuer Screenshots.
+    canyonEreignisZeiten:(saat)=>{
+      const M=MOTOREN.climbing, g=M.sichern(); M.vorher(); M.bau(saat||1337);
+      stumm=true; let guard=0;
+      try{ while(!done&&rennT<bahnMaxT()&&guard<20000){ stepSpurt(1/60); guard++; } } finally { stumm=false; }
+      const m=bahnCanyonAktiv&&canyonLetzteMessung?canyonLetzteMessung.erste:null;
+      M.zurueck(g); return m;
+    },
+    // Was gezeichnet wird: je Kletterer der gebuchte Ort (Motor-Welt), derselbe Ort im Wandbild (Ankertabelle),
+    // die gezeichnete Position (mit Ruck/Pendeln) und der Fortschritt.
+    // KAMERA-MODI DES CANYON (Canyon live, 18.11., reine Anzeige): ("regie"|"totale"|"folgen", id?) setzt,
+    // ohne Argument nur lesen. Fuer Screenshots und Tests; im Spiel ueber die Bedienleiste (K) und die Dock-Leisten.
+    canyonKamera:(modus,id)=>modus===undefined?{...canyonKam}:canyonKamSetzen(modus,id),
+    // Was das Canyon-HUD zeigt und was gebucht ist (tests/hud-system-climbing.test.ts).
+    canyonHudProbe:()=>canyonHudProbe(),
+    canyonFigurenProbe:()=>{
+      if(!bahnCanyonAktiv||!CANYON)return null;
+      return {rennT, laeufer:LAEUFER.map(u=>{ const K=CANYON.K.get(u.id), p=canyonSicht(K,0);
+        const b=canyonBildOrt(K);
+        return {id:u.id, n:u.n, seite:u.seite, pos:u.pos, x:K.x, y:K.y, bildX:b.x, bildY:b.y, zustand:K.zustand, weg:K.weg,
+          figurAngemeldet:Object.prototype.hasOwnProperty.call(PIXEL_FIGUREN,u.n), sichtX:p.x, sichtY:p.y}; })};
+    },
+    // WAND-SONDE (Climbing-Neubau PR 0, 24.09., Konzept climbing-neukonzept-22-09.md Abschnitt
+    // 6.4 Schritt 1 / Gegencheck climbing-opus-gegencheck-24-09.md Abschnitt 2.4: "PR 0 sollte
+    // daraus die wandProbe() machen, die das Konzept ohnehin vorsieht"). Reine Diagnose-Sonde
+    // nach demselben Prinzip wie showcaseActProbe/ispyNachfuellSonde oben -- kein Gameplay,
+    // kein zusaetzlicher rr()-Verbrauch (nur der normale Rennverlauf ueber
+    // MOTOREN.climbing.bau()/lauf(), derselbe Pfad, den disziplinProbe() direkt oberhalb
+    // nimmt). Liefert die Nulllinie, die PR 2 fuer Zeitlimit/Zonen/Balance braucht:
+    // Siegerzeit-Median und -Spannweite, wie weit das Feld hinter dem Sieger liegt (fuer die
+    // Top-out-Quote bei einem k-fachen Zeitlimit, s. Gegencheck 2.1/2.2), Stolperer/Kraftzuege
+    // je Kopf, Reserve am Ende. Kaderfest wie disziplinProbe: n Rennen, EIN SQUAD/OPP
+    // (Default-Kader), dieselbe Saatfolge.
+    wandProbe:(opt)=>{
+      const M=MOTOREN.climbing;
+      if(!M)return {fehler:"kein Motor für climbing angemeldet"};
+      const o=opt||{}, n=o.n||48, saat0=o.saat0!=null?o.saat0:1337, schritt=o.schritt||7919;
+      const gesichert=M.sichern();
+      if(M.vorher)M.vorher();
+      const rennen=[];
+      try{
+        for(let i=0;i<n;i++){
+          zieheFormkarten(20260823+i*104729);
+          M.bau(saat0+i*schritt);
+          M.lauf();
+          const laeufer=LAEUFER.map(u=>({n:u.n,fertig:u.fertig,pos:u.pos,hoch:u.hoch??u.pos,
+            gestolpert:u.gestolpert||0, durchbruch:u.durchbruch||0, reserve:u.reserve,
+            abgerutscht:u.abgerutscht||0, umgesetzt:u.umgesetzt||0, rastCount:u.rastCount||0,
+            balance:u.balance,
+            gezogen:u.gezogenCount||0, wehr:u.wehrCount||0,
+            zugVersuch:u.zugVersuchCount||0, seite:u.seite, bahnZ:u.bahnZ}));
+          const angekommen=laeufer.filter(z=>z.fertig!=null);
+          const sieger=angekommen.length?Math.min(...angekommen.map(z=>z.fertig)):null;
+          rennen.push({sieger, laeufer});
+        }
+      } finally {
+        M.zurueck(gesichert); zieheFormkarten(20260823);
+      }
+      const median=(arr)=>{ if(!arr.length)return null; const s=[...arr].sort((a,b)=>a-b);
+        return s.length%2?s[(s.length-1)/2]:(s[s.length/2-1]+s[s.length/2])/2; };
+      const perzentil=(arr,p)=>{ if(!arr.length)return null; const s=[...arr].sort((a,b)=>a-b);
+        return s[Math.min(s.length-1,Math.max(0,Math.floor(p*(s.length-1))))]; };
+      const runden=(x,stellen)=>x==null?null:Math.round(x*Math.pow(10,stellen))/Math.pow(10,stellen);
+      const siegerzeiten=rennen.map(r=>r.sieger).filter(z=>z!=null);
+      const siegerzeitMedian=median(siegerzeiten);
+      // Zeit/Siegerzeit je Nicht-Sieger UND der Langsamste je Rennen (Gegencheck 2.1: beide
+      // Groessen zusammen sagen, wie weit das Feld hinter dem Sieger auseinanderliegt).
+      const ratios=[], langsamsteRatios=[];
+      for(const r of rennen){
+        if(r.sieger==null)continue;
+        const an=r.laeufer.filter(z=>z.fertig!=null);
+        for(const z of an)if(z.fertig!==r.sieger)ratios.push(z.fertig/r.sieger);
+        if(an.length)langsamsteRatios.push(Math.max(...an.map(z=>z.fertig))/r.sieger);
+      }
+      const alle=rennen.flatMap(r=>r.laeufer);
+      // Top-out-Quote bei einem FESTEN Limit von k * globalem Median-Siegerzeit (Gegencheck
+      // 2.1-Tabelle) -- derselbe Massstab wie dort, damit PR 2 das Zeitlimit an einem
+      // gemessenen Korridor eicht statt an einer geschaetzten Zahl.
+      const kListe=o.k||[1.10,1.15,1.20,1.25,1.30,1.40,1.60];
+      const topoutJeK={};
+      if(siegerzeitMedian!=null)for(const k of kListe){
+        const limit=k*siegerzeitMedian;
+        const treffer=alle.filter(z=>z.fertig!=null&&z.fertig<=limit).length;
+        topoutJeK[k]=runden(100*treffer/alle.length,1);
+      }
+      return {
+        disziplin:"climbing", spiele:n,
+        siegerzeitMedianSimS:runden(siegerzeitMedian,2),
+        siegerzeitSpanneSimS:siegerzeiten.length?[runden(Math.min(...siegerzeiten),2),runden(Math.max(...siegerzeiten),2)]:null,
+        zeitZuSiegerMedian:runden(median(ratios),3),
+        zeitZuSieger90:runden(perzentil(ratios,0.90),3),
+        langsamsterZuSiegerMedian:runden(median(langsamsteRatios),3),
+        langsamsterZuSiegerMax:langsamsteRatios.length?runden(Math.max(...langsamsteRatios),3):null,
+        stolpererJeKopf:runden(alle.reduce((s,z)=>s+z.gestolpert,0)/alle.length,2),
+        kraftzuegeJeKopf:runden(alle.reduce((s,z)=>s+z.durchbruch,0)/alle.length,2),
+        reserveAmEndeMedian:runden(median(alle.map(z=>z.reserve)),1),
+        topoutQuoteJeK:topoutJeK,
+        // PR 2 (26.09.): zusaetzliche Diagnose fuer Griffarten/Balance/Rast/Abrutschen —
+        // reine Anzeige, dieselbe Sonde, kein neuer rr()-Verbrauch.
+        abgerutschtJeKopf:runden(alle.reduce((s,z)=>s+z.abgerutscht,0)/alle.length,2),
+        umgesetztJeKopf:runden(alle.reduce((s,z)=>s+z.umgesetzt,0)/alle.length,2),
+        rastenJeKopf:runden(alle.reduce((s,z)=>s+z.rastCount,0)/alle.length,2),
+        balanceAmEndeMedian:runden(median(alle.map(z=>z.balance).filter(v=>v!=null)),3),
+        hoehAmEndeMedian:runden(median(alle.map(z=>z.hoch)),3),
+        // KREUZUNGSGRIFFE-DIAGNOSE (Climbing-Kontakt-Bau, 14.10.) — reine Anzeige, kein
+        // neuer rr()-Verbrauch gegenueber dem Kontakt-Block selbst.
+        gezogenJeKopf:runden(alle.reduce((s,z)=>s+z.gezogen,0)/alle.length,2),
+        wehrJeKopf:runden(alle.reduce((s,z)=>s+z.wehr,0)/alle.length,2),
+        ereignisseJeRennen:runden(rennen.reduce((s,r)=>s+r.laeufer.reduce((a,z)=>a+z.gezogen+z.wehr,0),0)/n,2),
+        rennenMitEreignisAnteil:runden(100*rennen.filter(r=>r.laeufer.some(z=>z.gezogen+z.wehr>0)).length/n,1),
+        wehrErfolgsquote:(()=>{ const wehr=alle.reduce((s,z)=>s+z.wehr,0), zug=alle.reduce((s,z)=>s+z.gezogen,0);
+          const ges=wehr+zug; return ges?runden(100*wehr/ges,1):null; })(),
+        ziehenderHeimAnteil:(()=>{ const gesamt=alle.reduce((s,z)=>s+z.zugVersuch,0);
+          const heim=alle.filter(z=>z.seite===0).reduce((s,z)=>s+z.zugVersuch,0);
+          return gesamt?runden(100*heim/gesamt,1):null; })()
+      };
+    },
+  }; }
+
 
   function stepSpurt(dt){
     if(done)return;
@@ -61963,6 +63147,196 @@
     }
   }
 
+  // ===================================================================================
+  // SONDEN STAFFEL (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenStaffel()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenStaffel(){ return {
+    // GANZE RUNDE (17.11.): Kalibrier-/Sondenschnittstelle der Staffel-Puste. `staffelRundePuste(neu)`
+    // setzt Felder von BAHN_ART.staffel.rundePuste fuer diese Sitzung (nur Messskripte),
+    // `staffelRundeLauf(saat)` faehrt ein stummes Duell und liefert je Laeufer tiefsten Stand/Einbruch.
+    staffelRundePuste:(neu)=>{
+      const P=BAHN_ART.staffel.rundePuste;
+      if(P&&neu&&typeof neu==="object")for(const k of Object.keys(neu))if(k in P)P[k]=neu[k];
+      if(neu&&typeof neu==="object"){
+        for(const k of ["kraftBasis","kraftSpanne","leerTempoBasis","zehrKoeff","zehrExponent"])
+          if(Number.isFinite(neu[k]))BAHN_ART.staffel[k]=neu[k];
+        if(neu.plaene&&typeof neu.plaene==="object")for(const [id,w] of Object.entries(neu.plaene))
+          if(BAHN_ART.staffel.plaene[id])Object.assign(BAHN_ART.staffel.plaene[id],w);
+      }
+      const S=BAHN_ART.staffel;
+      return P?{...P, kraftBasis:S.kraftBasis, kraftSpanne:S.kraftSpanne, leerTempoBasis:S.leerTempoBasis,
+        zehrKoeff:S.zehrKoeff, zehrExponent:S.zehrExponent}:null;
+    },
+    // `jeSeite` (optional, 17.11. Review S1): Laeufer/Beine je Seite fuer diesen einen Lauf (2..6) --
+    // die Liga und der Pod laufen meist k = 4; ohne Angabe bleibt es das Duell mit art.jeSeite (6).
+    staffelRundeLauf:(saat,jeSeite)=>{
+      const S=BAHN_ART.staffel, jsAlt=S.jeSeite;
+      if(Number.isInteger(jeSeite)&&jeSeite>=1&&jeSeite<=6)S.jeSeite=jeSeite;
+      const M=MOTOREN.staffel, g=M.sichern(); M.vorher();
+      let guard=0; stumm=true;
+      try{ M.bau(saat||1337); while(!done&&rennT<bahnMaxT()&&guard<20000){ stepSpurt(1/60); guard++; } }
+      finally{ stumm=false; S.jeSeite=jsAlt; }
+      const erg={zeit:+rennT.toFixed(3), laeufer:staffelRundeStand()};
+      M.zurueck(g);
+      return erg;
+    },
+    staffelFeierProbe:()=>BA().staffel?LAEUFER.map(u=>({id:u.id,seite:u.seite,bein:u.bein,aktiv:!!u.aktiv,
+      fertig:u.fertig!=null,gestolpert:u.gestolpert||0,anteil:ovalAnteil(u),...staffelFeierBild(u)})):null,
+    // STAFFEL "MARKE UND ZUG" (Paket O2, 04.10.) — QA-SCHALTER nach dem Muster
+    // sandsackVorschau(): der EINZIGE Weg, `staffelMarkeZug.aktiv` einzuschalten. Ein echtes
+    // Spiel laeuft ohne ihn exakt wie vorher (Isolationsnachweis s. Kopfkommentar bei
+    // STAFFEL_MARKE). staffelMarkeZug(true,{modus,fliegMax}) schaltet ein, (false) aus.
+    // `modus`: "ki" (Standard, Automatik Stufe 1), "kader", "normal", "angreifen",
+    // "absichern", "zufall". Wirkt ab dem naechsten Rennaufbau (bauSpurt).
+    staffelMarkeZug:(an,opt)=>{
+      const o=opt||{};
+      staffelMarkeZug=an
+        ?{aktiv:true, modus:o.modus||"ki", fliegMax:o.fliegMax!=null?+o.fliegMax:0.24}
+        :{aktiv:false, modus:"ki", fliegMax:0.24};
+      return {...staffelMarkeZug};
+    },
+    // STAFFEL O7 "EINGESPIELTE PAARE" — MESS-SONDE (11.10.), s. staffelPaarSondeSetzen(). Ein
+    // echtes Spiel ruft das nie; der Bonus kommt dort ausschliesslich ueber die Aufstellung.
+    // staffelPaarSonde({modus:"zufall"|"alle"|"stufe", spiele, stufen}) schaltet ein,
+    // staffelPaarSonde(null) aus. Wirkt ab dem naechsten Rennaufbau (bauSpurt).
+    staffelPaarSonde:(opt)=>{
+      staffelPaarSonde=opt&&typeof opt==="object"
+        ?{modus:opt.modus||"zufall", spiele:opt.spiele!=null?+opt.spiele:null,
+          stufen:Array.isArray(opt.stufen)?opt.stufen.map(Number):null}
+        :null;
+      return staffelPaarSonde?{...staffelPaarSonde}:null;
+    },
+    // Je Laeufer einer Staffel die O7-Felder — welcher Bonus aus Aufstellung/Sonde anlag, welcher
+    // Geber erwartet war und was im Wechsel davon tatsaechlich wirkte (`wirkung` = Summand auf Q,
+    // `gedaempft` = engere Streuung). Mit `saat`: baut und faehrt EIN Rennen stumm (derselbe
+    // M.bau()/M.lauf()-Pfad wie spieleBahn()) und stellt den vorherigen Zustand danach wieder her;
+    // ohne `saat`: liest das gerade gebaute/laufende Rennen. Fuer scripts/verify-staffel-o7-
+    // eingespielte-paare-paket-11-10.mjs. Kein eigener rr()-Zug, kein Eingriff in die Simulation.
+    staffelPaarProbe:(saat)=>{
+      const lesen=()=>LAEUFER.map(u=>({n:u.n, seite:u.seite, bein:u.bein,
+        bonus:u.wechselPaarBonus??null, geber:u.wechselPaarGeber??null,
+        eingespielt:u.wechselPaarEingespielt??null, wirkung:u.wechselPaarWirkung??null,
+        gedaempft:!!u.wechselPaarGedaempft, gewinn:u.wechselGewinn??null, marke:u.marke??null,
+        etappe:u.etappenZeit??null, wechselKonto:+(u.wechselKonto||0).toFixed(6)}));
+      if(saat==null)return BA().staffel?lesen():null;
+      const M=MOTOREN.staffel; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      stumm=true;
+      try{ M.bau(saat); M.lauf(); return lesen(); }
+      finally{ stumm=false; M.zurueck(g); }
+    },
+    // BREAK-EVEN-SONDE (Konzept 5.2/7.4): faehrt fuer jeden Laeufer der echten Kader (nach
+    // M.bau, also mit Slot/Form/Trait-Werten) SEIN Bein isoliert dreimal — Normal, Angreifen,
+    // Absichern — mit genau der tempoVon()-Formel des Rennens, ohne Wechsel und ohne rr().
+    // `gewinnAngriff` > 0 heisst: der Angriff traegt (schneller als Normal). Reine Diagnose;
+    // rennT/LAEUFER/Kader werden vollstaendig wiederhergestellt.
+    staffelZugProbe:(opt)=>{
+      const o=opt||{}, n=o.n||8, saat0=o.saat0!=null?o.saat0:1337, schritt=o.schritt||7919;
+      const M=MOTOREN.staffel, gesichert=M.sichern(), kaderVorher={SQUAD,OPP};
+      const familie=Array.isArray(o.kaderFamilie)&&o.kaderFamilie.length?o.kaderFamilie:[null];
+      const zeilen=[];
+      const beinZeit=(u0,haltung)=>{
+        const u={...u0, haltung, pos:u0.beinVon, startT:0, stolper:0, huerde:0, kraft:0,
+          leer:false, imSchatten:false, wechsel:0};
+        const dt=1/60, strecke=W-170; let t=0; rennT=0;
+        while(t<30){
+          rennT+=dt; t+=dt;
+          const sch=tempoVon(u)*dt/strecke;
+          if(u.pos+sch>=u.beinBis){ t-=dt*(1-(u.beinBis-u.pos)/sch); break; }
+          u.pos+=sch;
+        }
+        return t;
+      };
+      try{
+        if(M.vorher)M.vorher();
+        for(const v of familie){
+          if(v){ SQUAD=mitKit(v.heim); OPP=mitKit(v.gast); neuPersBerechnen(); }
+          for(let i=0;i<n;i++){
+            zieheFormkarten(20260823+i*104729);
+            M.bau(saat0+i*schritt);
+            for(const u of LAEUFER){
+              const tn=beinZeit(u,null), ta=beinZeit(u,"angreifen"), ts=beinZeit(u,"absichern");
+              zeilen.push({label:v?v.label:null, n:u.n, bein:u.bein, pers:u.pers,
+                traeger:+staffelTraeger(u).toFixed(1), stehen:u.STEHEN,
+                normal:+tn.toFixed(4), angreifen:+ta.toFixed(4), absichern:+ts.toFixed(4),
+                gewinnAngriff:+(tn-ta).toFixed(4)});
+            }
+          }
+        }
+      } finally {
+        M.zurueck(gesichert); zieheFormkarten(20260823);
+        SQUAD=kaderVorher.SQUAD; OPP=kaderVorher.OPP; neuPersBerechnen();
+      }
+      return zeilen;
+    },
+    // RENN-STATISTIK (Konzept 5.3/7.3): je Rennen Sieger, Zielabstand, Patzer, Angriffe
+    // getragen/eingebrochen, Fuehrungswechsel ueber die Strecke (wer erreicht jeden
+    // Fortschritt 1..99 % zuerst, aus fortschrittVerlauf) und die vergebenen Haltungen —
+    // mit dem GERADE gesetzten Schalterstand. Dieselbe Saatfolge wie disziplinProbe, damit
+    // "Sieger kippt" zwischen zwei Schalterstaenden je Rennen vergleichbar ist.
+    staffelRennStatistik:(opt)=>{
+      const o=opt||{}, n=o.n||24, saat0=o.saat0!=null?o.saat0:1337, schritt=o.schritt||7919;
+      const M=MOTOREN.staffel, gesichert=M.sichern(), kaderVorher={SQUAD,OPP};
+      const familie=Array.isArray(o.kaderFamilie)&&o.kaderFamilie.length?o.kaderFamilie:[null];
+      const art=BAHN_ART.staffel, altJeSeite=art.jeSeite;
+      if(o.jeSeite)art.jeSeite=o.jeSeite;
+      const rennen=[], mutatorenVorher=MUTATOREN;
+      try{
+        if(M.vorher)M.vorher();
+        for(const v of familie){
+          if(v){ SQUAD=mitKit(v.heim); OPP=mitKit(v.gast); neuPersBerechnen(); }
+          for(let i=0;i<n;i++){
+            zieheFormkarten(20260823+i*104729);
+            MUTATOREN=zieheMutatorenWieSpiel(20260823+i*15485863);   // wie disziplinProbe "je-spiel"
+            M.bau(saat0+i*schritt); M.lauf();
+            const z=[0,1].map(s=>{ const u=LAEUFER.find(x=>x.seite===s&&x.fertig!=null); return u?u.fertig:null; });
+            const zeitBei=(s,p)=>{ const b=fortschrittVerlauf[s]; const k=b.findIndex(pt=>pt.p>=p); return k<0?Infinity:b[k].t; };
+            let fw=0, vorn=null;
+            for(let k=1;k<=99;k++){
+              const t0=zeitBei(0,k/100), t1=zeitBei(1,k/100);
+              if(t0===t1)continue;
+              const f=t0<t1?0:1; if(vorn!=null&&f!==vorn)fw++; vorn=f;
+            }
+            const zaehl=(feld,wert)=>LAEUFER.filter(u=>u[feld]===wert).length;
+            rennen.push({label:v?v.label:null, saat:saat0+i*schritt,
+              sieger:z[0]==null?1:z[1]==null?0:(z[0]<=z[1]?0:1),
+              abstand:z[0]!=null&&z[1]!=null?+Math.abs(z[0]-z[1]).toFixed(4):null,
+              patzer:LAEUFER.reduce((s,u)=>s+(u.gestolpert||0),0),
+              getragen:zaehl("zugErgebnis","getragen"), eingebrochen:zaehl("zugErgebnis","eingebrochen"),
+              fuehrungswechsel:fw,
+              bein:{angreifen:zaehl("haltung","angreifen"), absichern:zaehl("haltung","absichern"), normal:zaehl("haltung","normal")},
+              marke:{angreifen:zaehl("marke","angreifen"), absichern:zaehl("marke","absichern"), normal:zaehl("marke","normal")},
+              gewinnSumme:+LAEUFER.reduce((s,u)=>s+(u.wechselGewinn||0),0).toFixed(4)});
+          }
+        }
+      } finally {
+        art.jeSeite=altJeSeite; MUTATOREN=mutatorenVorher;
+        M.zurueck(gesichert); zieheFormkarten(20260823);
+        SQUAD=kaderVorher.SQUAD; OPP=kaderVorher.OPP; neuPersBerechnen();
+      }
+      return rennen;
+    },
+    // STAFFEL-VIZ-PROBE (Ziel 6, Opus-Plan Abschnitt 5.2/6): rein diagnostisch, wie
+    // cypherVizProbe direkt oberhalb — liest die stepStaffel()-eigenen viz*-Felder aller
+    // LAEUFER von aussen. `vizInitDoneGesetzt:false` bei EINEM Laeufer beweist bereits, dass
+    // stepStaffel() fuer das laufende Rennen noch nie aufgerufen wurde (die Lazy-Init in
+    // stepStaffel setzt es beim allerersten Durchlauf) — das ist der schaerfere, code-nahe
+    // Ton-Leck-Beweis fuer Geschwister-Bahn-Disziplinen (Takeshi/Zeitfahren/Spurt teilen
+    // sich sfx()-Klangbausteine mit Staffel bis auf die Frequenz hinaus, ein reiner
+    // Oszillator-Fingerabdruck waere dort mehrdeutig): stepStaffel() ist die EINZIGE Stelle,
+    // die sfx("staffel",...) aufruft, und sie wird ausschliesslich ueber bahnBewegung()
+    // erreicht, gegated auf art.staffel — laeuft eine andere Bahn-Disziplin, bleibt jedes
+    // vizInitDoneGesetzt hier false. Reines Lesen, kein Einfluss auf die Simulation.
+    staffelVizProbe:()=>(typeof LAEUFER!=="undefined"?LAEUFER:[]).map(u=>({
+      n:u.n, seite:u.seite, bein:u.bein, aktiv:!!u.aktiv, durch:!!u.durch,
+      vizInitDoneGesetzt:u.vizInitDone!==undefined,
+      vizAnlauf:u.vizAnlauf===undefined?null:+u.vizAnlauf.toFixed(3),
+      vizUebergabeT:u.vizUebergabeT===undefined?null:+u.vizUebergabeT.toFixed(3)})),
+  }; }
+
   // ================= stepParcours(): DER LAEUFER SELBST REAGIERT (Ziel 3, Opus-Plan =========
   // Zehn-Disziplinen 10.09., Abschnitt 4.3, M2). Bisher reagierte an einer Falle sichtbar nur
   // die Falle (zeichneFalleTakeshi, Ticker, schwebende Texte) — der Laeufer selbst lief mit
@@ -62136,6 +63510,50 @@
       }
     }
   }
+
+  // ===================================================================================
+  // SONDEN TAKESHIS CASTLE (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenTakeshi()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenTakeshi(){ return {
+    // TAKESHI-KURS (29.11., s. TK_KURS_KONSTANTE) -- MESSHEBEL: takeshiKurs("alt"|"lang") setzt die Regel ausdruecklich (vor dem
+    // Kader-Umschlag), ein Objekt {faktor, fallen, pusteJeRennen, route, zonen, tuempel} misst eine Variante des langen Kurses, null =
+    // Umschlag/Vorgabe. Wirkt ab dem naechsten gebauten Rennen. Liefert den vorherigen Hebel (null = keiner) und die Konstanten zurueck.
+    takeshiKurs:(r)=>{
+      const vorher={explizit:TK_KURS_EXPLIZIT?{...TK_KURS_EXPLIZIT}:null, konstante:JSON.parse(JSON.stringify(TK_KURS_KONSTANTE))};
+      if(r==="alt")TK_KURS_EXPLIZIT=TK_KURS_KONSTANTE.alt;
+      else if(r==="lang")TK_KURS_EXPLIZIT=TK_KURS_KONSTANTE.lang;
+      else if(r==="weit")TK_KURS_EXPLIZIT=TK_KURS_KONSTANTE.weit;
+      else if(r&&typeof r==="object")TK_KURS_EXPLIZIT={...(r.weltF?TK_KURS_KONSTANTE.weit:TK_KURS_KONSTANTE.lang),...r,regel:r.weltF?"weit":"lang"};
+      else TK_KURS_EXPLIZIT=null;
+      return vorher;
+    },
+    // Die Regel, die ein jetzt gebautes Takeshi-Rennen nehmen wuerde, und die des zuletzt gebauten Bahnrennens (Tests/HUD-Sonden),
+    // dazu die Fallen-Anteile des Kurses, den ein jetzt gebautes Rennen nehmen wuerde.
+    takeshiKursStand:()=>{ const w=takeshiKursWaehlen();
+      return {waehlt:{...w}, rennen:{...bahnTkKurs},
+        hindernisse:[...(w.faktor!==1?tkLangArt(w):BAHN_ART["takeshis-castle"]).hindernisse]}; },
+    // u.WUCHT-VERTEILUNG (Bahn Paket 2, 02.10., Isolationspruefung fuer die rezept.WUCHT-
+    // Kalibrierung): Median/Spanne des berechneten Sub-Skills ueber eine Aufstellung, reine
+    // Diagnose, dasselbe Sichern/Bauen/Zuruecksetzen-Muster wie feldspielSubskills direkt
+    // darueber. Gebraucht, weil `tackleAb` (s. BAHN_ART["takeshis-castle"]) gegen genau
+    // diesen Median kalibriert ist ("liegt nach mengeAusEignung im Median bei 43") -- eine
+    // Rezept-Aenderung, die den Median spuerbar verschiebt, verschiebt auch die Tackle-Quote,
+    // ohne dass tackleAb selbst angefasst wurde.
+    takeshiWuchtDiag:()=>{
+      const dId="takeshis-castle";
+      const M=MOTOREN[dId]; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher(); M.bau(1337);
+      const werte=LAEUFER.map(u=>u.WUCHT).filter(v=>v!=null).sort((a,b)=>a-b);
+      M.zurueck(g);
+      if(!werte.length)return null;
+      const mitte=Math.floor(werte.length/2);
+      const median=werte.length%2?werte[mitte]:(werte[mitte-1]+werte[mitte])/2;
+      return {median:Math.round(median*10)/10, min:werte[0], max:werte[werte.length-1], n:werte.length};
+    },
+  }; }
 
   // ============ ZEITFAHREN: DER SCHRITT KOMMT AUS DEM TEMPO (stepZeitfahren, Ziel 8) ============
   // Angeschlossen ueber bahnBewegung() oben, exklusiv auf `art.zeitfahren` gegated. Der
@@ -62409,6 +63827,144 @@
     reihenfolge.forEach((u,i)=>{u.startT=i*abstand;});
   }
 
+  // ===================================================================================
+  // SONDEN ZEITFAHREN (time-trial) (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenTimeTrial()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenTimeTrial(){ return {
+    // ZEITFAHREN-SEITENANSICHT (Task #155): ohne Argument nur die Abfrage, ob sie gerade gezeichnet
+    // wird; mit false/true wird sie fuer QA-Vergleiche (alte Draufsicht gegen neue Seitenansicht) aus-/
+    // eingeschaltet. Reine Anzeige.
+    zfSeite:(an)=>{ if(an!==undefined)zfSeiteErlaubt=!!an; return zfSeite(); },
+    // ZEITFAHREN-FOLGEKAMERA (Rework 16.11.): Lesesonde fuer QA/Screenshots -- wer ist Fokus, wo steht die Kamera,
+    // wie weit sind die Laeufer, wie voll ist ihre Puste und in welche Richtung bewegt sie sich. Schreibt nichts.
+    zfProbe:()=>({rennT, fokus:bahnFokus, auto:bahnFokusAuto, done, zoom:cam.zoom, cx:cam.cx, seite:zfSeite(),
+      punkte:zfBandPunkte.map(k=>({...k})),
+      laeufer:LAEUFER.map(u=>({id:u.id,n:u.n,seite:u.seite,pos:u.pos,startT:u.startT||0,fertig:u.fertig,leer:!!u.leer,
+        reserve:u.reserve,reserveMax:u.reserveMax,trend:zfPusteTrend(u),gefangen:u.gefangen||0,v:u.v}))}),
+    // TIME-TRIAL J2 AMPEL-SONDE (04.10.): faehrt n Rennen je Paarung stumm und spielt danach
+    // die Ampel-Logik aus updateHudBahn() in ECHTER Zeitreihenfolge nach (Messpunkt-Ereignis
+    // bei startT+mp[k], Zieleinlauf bei fertig — der Hot Seat ist zu jedem Zeitpunkt der
+    // Schnellste unter den bis dahin Angekommenen). Zaehlt Kipppunkte (Farbwechsel) und Hot-
+    // Seat-Wechsel je Rennen. Reine Diagnose, kein Eingriff in die Rennen.
+    ttAmpelProbe:(opt)=>{
+      const o=opt||{}, n=o.n||24, saat0=o.saat0!=null?o.saat0:1337, schritt=o.schritt||7919;
+      const M=MOTOREN["time-trial"], gesichert=M.sichern(), kaderVorher={SQUAD,OPP}, mutatorenVorher=MUTATOREN;
+      const familie=Array.isArray(o.kaderFamilie)&&o.kaderFamilie.length?o.kaderFamilie:[null];
+      const rennen=[];
+      try{
+        if(M.vorher)M.vorher();
+        for(const v of familie){
+          if(v){ SQUAD=mitKit(v.heim); OPP=mitKit(v.gast); neuPersBerechnen(); }
+          for(let i=0;i<n;i++){
+            zieheFormkarten(20260823+i*104729);
+            MUTATOREN=zieheMutatorenWieSpiel(20260823+i*15485863);
+            M.bau(saat0+i*schritt); M.lauf();
+            const P=BA().ampelPunkte||[], ev=[];
+            for(const u of LAEUFER){
+              (u.mp||[]).forEach((t,k)=>{ if(t!=null)ev.push({t:(u.startT||0)+t,art:"mp",u,k}); });
+              if(u.fertig!=null)ev.push({t:u.fertig,art:"ziel",u});
+            }
+            ev.sort((a,b)=>a.t-b.t||(a.art==="ziel"?-1:1));
+            const fertig=[], farbe=new Map(); let kipp=0, hsWechsel=0, hsId=null;
+            for(const e of ev){
+              if(e.art==="ziel"){ fertig.push(e.u);
+                const hs=fertig.reduce((b,x)=>!b||bahnZeit(x)<bahnZeit(b)?x:b,null);
+                if(hsId!=null&&hs.id!==hsId)hsWechsel++; hsId=hs.id; continue; }
+              const hs=fertig.reduce((b,x)=>!b||bahnZeit(x)<bahnZeit(b)?x:b,null);
+              let ref=null;
+              if(hs&&hs!==e.u&&hs.mp&&hs.mp[e.k]!=null)ref=hs.mp[e.k];
+              else for(const x of LAEUFER){ if(x===e.u||!x.mp||x.mp[e.k]==null||(x.startT||0)+x.mp[e.k]>e.t)continue; if(ref==null||x.mp[e.k]<ref)ref=x.mp[e.k]; }
+              if(ref==null)continue;
+              const f=e.u.mp[e.k]<ref?"gruen":"rot", vorher=farbe.get(e.u.id);
+              if(vorher&&vorher!==f)kipp++;
+              farbe.set(e.u.id,f);
+            }
+            rennen.push({label:v?v.label:null, kipppunkte:kipp, hotSeatWechsel:hsWechsel, messpunkte:ev.filter(e=>e.art==="mp").length, P:P.length});
+          }
+        }
+      } finally {
+        MUTATOREN=mutatorenVorher; M.zurueck(gesichert); zieheFormkarten(20260823);
+        SQUAD=kaderVorher.SQUAD; OPP=kaderVorher.OPP; neuPersBerechnen();
+      }
+      return rennen;
+    },
+    // ZEITFAHREN-STRECKE (28.11., s. ZF_STRECKE_KONSTANTE) -- MESSHEBEL: zeitfahrenStrecke("alt"|"lang") setzt die Regel ausdruecklich
+    // (vor dem Kader-Umschlag), ein Objekt {faktor, startAbstand} misst eine Variante der langen Strecke, null = Umschlag/Vorgabe.
+    // Wirkt ab dem naechsten gebauten Rennen. Liefert den vorherigen Hebel (null = keiner) und die Konstanten zurueck.
+    zeitfahrenStrecke:(r)=>{
+      const vorher={explizit:ZF_STRECKE_EXPLIZIT?{...ZF_STRECKE_EXPLIZIT}:null, konstante:JSON.parse(JSON.stringify(ZF_STRECKE_KONSTANTE))};
+      if(r==="alt")ZF_STRECKE_EXPLIZIT=ZF_STRECKE_KONSTANTE.alt;
+      else if(r==="lang")ZF_STRECKE_EXPLIZIT=ZF_STRECKE_KONSTANTE.lang;
+      else if(r&&typeof r==="object")ZF_STRECKE_EXPLIZIT={...ZF_STRECKE_KONSTANTE.lang,...r,regel:"lang"};
+      else ZF_STRECKE_EXPLIZIT=null;
+      return vorher;
+    },
+    // Die Regel, die ein jetzt gebautes Zeitfahren nehmen wuerde, und die des zuletzt gebauten Bahnrennens (Tests/HUD-Sonden).
+    zeitfahrenStreckeStand:()=>({waehlt:{...zeitfahrenStreckeWaehlen()}, rennen:{...bahnZfStrecke}}),
+    // ZEITFAHR-WESTE GEGEN DEN VOLLEN KADER (Review-Fund an PR #952, 16.09.): derselbe
+    // Fehler wie beim urspruenglichen Aero-Helm-Entwurf darf sich hier nicht wiederholen —
+    // "an ein, zwei Beispielfiguren sieht gut aus" ist keine Verifikation gegen die 17
+    // tatsaechlichen SQUAD/OPP-Kaderfiguren, von denen JEDE eine eigene Kopf-/Vollbild-
+    // Dekoration traegt (s. Kommentar bei ZF_BRUST/BAU). Rein diagnostisch wie renderProbe/
+    // hockeyschlaegerProbe daneben: zeichnet die Figur GENAU wie renderProbe(name,"walk",
+    // false,dir) (Anker fest bei 32/46, kein Live-Duell noetig) und haengt DANACH exakt die
+    // PRODUKTIONS-Ankerformel/-Zeichenfunktion aus DISZIPLIN_PROP["time-trial"] an — kein
+    // zweites, potenziell abweichendes Formel-Duplikat, dieselbe Rechnung wie in
+    // zeichneSpurt(). `dir` (0-3, Default 3="rechts" — der auf der geraden Bahn praktisch
+    // einzig erreichte Fall, s. Kommentar bei ZF_BRUST) waehlt die Blickrichtung wie bei
+    // renderProbe. Kein rr()-Aufruf, kein Gameplay-Seiteneffekt.
+    zeitfahrWesteProbe:(name,dir)=>{
+      const c=document.createElement("canvas"); c.width=64; c.height=64;
+      const ctx=c.getContext("2d");
+      const richtung=[[0,-5],[-5,0],[0,5],[5,0]];
+      const d=dir!==undefined&&dir!==null?dir:3;
+      const [vx,vy]=richtung[d];
+      const kaderEintrag=SQUAD.find(x=>x.n===name)||OPP.find(x=>x.n===name);
+      const u={n:name,x:32,y:46,vx,vy,id:0,groesse:kaderEintrag?kaderEintrag.groesse??null:null,
+        lunge:0,down:false,side:0,hop:0};
+      zeichneSprite(ctx,u,32,46,false);
+      const prop=DISZIPLIN_PROP["time-trial"];
+      const bahnRicht=blickAus(u);
+      const bp=prop.brust[bahnRicht]||prop.brust[2];
+      const parcZ=groesseFaktor(u.groesse)*hoehenKorrektur(u)*bauSkala(BAU[name]||BAU_STD);
+      prop.zeichne(ctx,32-32*parcZ+bp.x*parcZ,46-46*parcZ+bp.y*parcZ,parcZ,bahnRicht,"ebene");
+      return c.toDataURL();
+    },
+    // ZEITFAHREN-VIZ-PROBE (Chris' Fundliste 13.09.): rein diagnostisch, wie
+    // cypherVizProbe/staffelVizProbe daneben — liest von aussen (Playwright, ohne UI) die
+    // vier Groessen, an denen Chris' Beschwerden haengen, damit man sie MESSEN statt
+    // vermuten kann:
+    //   aniT       die globale Sprite-Animationsuhr `t`. Stand sie ueber ein ganzes Rennen
+    //              still, ist der Laufzyklus jedes Sprites eingefroren ("alle schweben").
+    //   standLive  der VORLAEUFIGE Rangpunktestand (bahnTeamstand().seiten) — die Zahl, die
+    //              waehrend des Rennens oben im HUD steht.
+    //   reihe      je Laeufer: Startzeit, Strecke, aktuelles Tempo, eigene Laufzeit und der
+    //              vorlaeufige Platz. Damit laesst sich pruefen, ob die auf dem Bildschirm
+    //              sichtbare Reihenfolge (nach `pos`) mit der Rangliste uebereinstimmt.
+    // Reines Lesen, kein rr()-Aufruf, kein Einfluss auf die Simulation.
+    zeitfahrenVizProbe:()=>{
+      const L=(typeof LAEUFER!=="undefined"?LAEUFER:[]);
+      const rl=L.length?bahnRangliste():{reihe:[],punkte:new Map()};
+      const platz=new Map(rl.reihe.map((u,i)=>[u.id,i+1]));
+      return {
+        aniT:+t.toFixed(4), rennT:+rennT.toFixed(3), zeitFaktor:zeitFaktor(),
+        standLive:L.length?bahnTeamstand().seiten:null,
+        reihe:L.map(u=>({id:u.id, n:u.n, seite:u.seite,
+          startT:+(u.startT||0).toFixed(2), pos:+u.pos.toFixed(4), v:+(u.v||0).toFixed(2),
+          eigenzeit:u.fertig!=null?+bahnZeit(u).toFixed(3):+(rennT-(u.startT||0)).toFixed(3),
+          fertig:u.fertig!=null, reserve:Math.round(u.reserve/Math.max(1,u.reserveMax)*100),
+          leer:!!u.leer, platz:platz.get(u.id)||null,
+          // stepZeitfahren-eigene viz*-Felder (Ziel 8): gelaufene Laufzyklen, sichtbare
+          // Erschoepfung, Restwartezeit auf der Startrampe. Alle drei nur gelesen.
+          vizSchritt:u.vizSchritt==null?null:+u.vizSchritt.toFixed(3),
+          vizErschoepft:u.vizErschoepft==null?null:+u.vizErschoepft.toFixed(3),
+          vizRampe:u.vizRampe==null?null:+u.vizRampe.toFixed(2)}))};
+    },
+  }; }
+
   // ================ SPURT: DER SCHRITT KOMMT AUS DEM TEMPO (stepHuerden, Ziel 9) ================
   // Angeschlossen ueber bahnBewegung() oben, exklusiv auf `art.spurt` gegated
   // (`if(art.spurt && typeof stepHuerden==="function"){...}` — dieser Waechter wartete seit
@@ -62564,6 +64120,164 @@
       schwebe({...laeuferSchwebeXY(u,-20),txt:"zurück auf der Bahn",life:.8,crit:false,_laeufer:u.id});
     }
   }
+
+  // ===================================================================================
+  // SONDEN SPURT (Hatz, HYROX) (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenSpurt()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenSpurt(){ return {
+    // KALIBRIERUNGS-SCHNITTSTELLE "DIE HATZ" (nur Messung/QA, s. HATZ_W/HATZ_RAUSCHEN nahe
+    // stepSpurt): erlaubt scripts/messe-spurt-hatz-einfluss.mjs/miss-spurt-hatz-rangtreue.mjs,
+    // die Kombinationsgewichte INNERHALB einer Browser-Sitzung durchzuprobieren, ohne die
+    // Engine jedes Mal neu zu laden. Kein echtes Spiel ruft das auf; die Matrix-Gewichte
+    // selbst (BAHN_ART.spurt.rezept) bleiben unberuehrt.
+    hatzGewichte:(neu)=>{
+      if(neu&&typeof neu==="object"){
+        for(const k of Object.keys(HATZ_W))if(Number.isFinite(Number(neu[k])))HATZ_W[k]=Number(neu[k]);
+        if(neu.finale&&typeof neu.finale==="object")
+          for(const k of Object.keys(HATZ_W_FINALE))if(Number.isFinite(Number(neu.finale[k])))HATZ_W_FINALE[k]=Number(neu.finale[k]);
+        if(Number.isFinite(Number(neu.rauschen)))HATZ_RAUSCHEN_AKTUELL.nichtFinale=Number(neu.rauschen);
+        if(Number.isFinite(Number(neu.rauschenFinale)))HATZ_RAUSCHEN_AKTUELL.finale=Number(neu.rauschenFinale);
+      }
+      return {...HATZ_W, finale:{...HATZ_W_FINALE}, rauschen:HATZ_RAUSCHEN_AKTUELL.nichtFinale, rauschenFinale:HATZ_RAUSCHEN_AKTUELL.finale};
+    },
+    // KALIBRIERUNGS-SCHNITTSTELLE "HYROX-STATIONEN" (nur Messung/QA, dasselbe Muster wie
+    // hatzGewichte direkt darueber): erlaubt scripts/messe-spurt-hyrox-einfluss.mjs/
+    // miss-spurt-hyrox-rangtreue.mjs, HYROX_W/HYROX_RAUSCHEN_AKTUELL/HYROX_BASIS_SEK/
+    // HYROX_SKALA_SEK innerhalb einer Browser-Sitzung durchzuprobieren. Kein echtes Spiel
+    // ruft das auf; BAHN_ART.spurt.rezept bleibt unberuehrt.
+    hyroxGewichte:(neu)=>{
+      if(neu&&typeof neu==="object"){
+        for(const k of Object.keys(HYROX_W))if(Number.isFinite(Number(neu[k])))HYROX_W[k]=Number(neu[k]);
+        if(Number.isFinite(Number(neu.rauschen)))HYROX_RAUSCHEN_AKTUELL.wert=Number(neu.rauschen);
+        if(Number.isFinite(Number(neu.basis)))HYROX_BASIS_SEK_AKTUELL.wert=Number(neu.basis);
+        if(Number.isFinite(Number(neu.skala)))HYROX_SKALA_SEK_AKTUELL.wert=Number(neu.skala);
+      }
+      return {...HYROX_W, rauschen:HYROX_RAUSCHEN_AKTUELL.wert, basis:HYROX_BASIS_SEK_AKTUELL.wert, skala:HYROX_SKALA_SEK_AKTUELL.wert};
+    },
+    // NAHKAMERA-SONDE (nur Messung/QA, Nahkamera-PR 08.11.): reiner Lesezugriff auf den
+    // Kamera-Zustand, den kameraUpdate()s eigener Hyrox-Zweig pflegt (s. docs/design/
+    // spurt-hyrox-nahkamera-08-11.md) -- fuer Screenshot-/Bildbeleg-Skripte, die sonst nur aus
+    // Pixeln raten koennten, ob die Kamera wirklich zwischen Stationen wechselt. Kein echtes
+    // Spiel ruft das auf, kein rr()-Aufruf, keine Schreibzugriffe.
+    // FORMATWAHL-SONDE (16.11., s. spurtFormatWaehlen()): welches Spurt-Format haette diese Saat
+    // JETZT. Reines Lesen, kein rr(), keine Schreibzugriffe.
+    spurtFormatProbe:(saat)=>spurtFormatWaehlen(saat),
+    hyroxKameraProbe:()=>({
+      aktiv:!!bahnHyroxAktiv, halle:istHyroxHalle(), stationIdx:hyroxCamStationIdx,
+      station:(bahnHyroxAktiv&&HYROX_STATIONEN&&hyroxCamStationIdx>=0)?HYROX_STATIONEN[hyroxCamStationIdx].name:null,
+      // HALLENRUNDE (Stufe 2, Design-Dokument 7.9): `ziel` ist eines von "technik"/"kletter"/
+      // "kraft"/"strecke" (oder null ausserhalb der Halle), `camR` die Weltmitte -- fuer den
+      // Bildbeleg dieser PR (Screenshot-/QA-Skripte koennten sonst nur aus dem Bild raten, OB
+      // die Kamera zwischen Zonen schneidet).
+      ziel:hyroxCamZiel, camR:{x:camR.x,y:camR.y},
+      naechsterSchnitt:hyroxCamNaechsterSchnitt, rennT, zoom:cam.zoom, cx:cam.cx,
+      laufend:LAEUFER.filter(u=>u.fertig==null).length, gesamt:LAEUFER.length,
+      // JE LAEUFER: Name/Fortschritt/aktuelle Arbeitspose -- fuer den Posen-Bildbeleg dieser PR
+      // (Screenshot-Skripte koennten sonst nur raten, WANN genau u.stolper>0/u.hyroxGruppe
+      // gesetzt ist, ein 0,4-s-Fenster). Reiner Lesezugriff, nichts hier schreibt. `s`/`art`/
+      // `gruppe` (Halle) ergaenzen dieselbe Groesse wie hyroxFahrplanProbe(), hier zusammen
+      // mit der Kamera-Zugehoerigkeit (`imBild`) an einer Stelle.
+      laeufer:LAEUFER.map(u=>{ const z=(bahnHyroxAktiv&&u.hyroxPlan)?hyroxZustand(u):null;
+        return {n:u.n, pos:u.pos, stolper:u.stolper, hyroxGruppe:u.hyroxGruppe||null, fertig:u.fertig!=null,
+          s:z?z.s:null, art:z?z.art:null, gruppe:z?z.gruppe:null,
+          imBild:!!(hyroxCamGruppe&&hyroxCamGruppe.has(u.id))}; }) }),
+    // FAHRPLAN-SONDE (Hallenrunde-PR, nur Messung/QA, Design-Dokument Abschnitt 11): reiner
+    // Lesezugriff auf `u.hyroxPlan`/`hyroxZustand(u)` fuer tests/spurt-hyrox-fahrplan.test.ts
+    // -- ohne sie koennte ein Test die internen Felder (per Closure gekapselt) ueberhaupt
+    // nicht pruefen. Kein rr()-Aufruf, kein Schreibzugriff, kein echtes Spiel ruft das auf.
+    hyroxFahrplanProbe:()=>({
+      aktiv:!!(bahnHyroxAktiv&&LAEUFER[0]&&LAEUFER[0].hyroxPlan),
+      halle:istHyroxHalle(), rennT,
+      abschnitte:((istHyroxHalle()?HYROX_WEG:HYROX_WEG_BAHN)||{abschnitte:[]}).abschnitte
+        .map(a=>({art:a.art, gruppe:a.gruppe, station:a.station})),
+      laeufer:LAEUFER.map(u=>{
+        const P=u.hyroxPlan, z=P?hyroxZustand(u):null;
+        return {n:u.n, hyroxZeit:u.hyroxZeit, fertig:u.fertig,
+          teile:u.hyroxTeile?{...u.hyroxTeile}:null,
+          t0:P?Array.from(P.t0):null,
+          s:z?z.s:null, art:z?z.art:null, gruppe:z?z.gruppe:null, prog:z?z.prog:null};
+      }) }),
+    // ARENA B (17.11., tests/spurt-hyrox-arena.test.ts): Geometrie der HYROX-Arena zum Nachmessen -- die
+    // Wegpunkte, die sieben Geraete und je Arbeitsabschnitt die Zeichenposition seiner Mitte (hallenXY) samt
+    // Kamerastand. Reiner Lesezugriff, kein rr(), kein Schreibzugriff.
+    hyroxArenaProbe:()=>({
+      halle:istHyroxHalle(), zoom:cam.zoom, camR:{x:camR.x,y:camR.y}, w:W, h:H,
+      pts:HYROX_WEG?HYROX_WEG.pts.map(p=>({x:p.x,y:p.y})):[],
+      geraete:HYROX_GERAETE.map(g=>({...g})), inseln:JSON.parse(JSON.stringify(HYROX_INSELN)), inselY:HYROX_INSEL_Y,
+      arbeitMitten:HYROX_WEG?HYROX_WEG.abschnitte.filter(a=>a.art==="arbeit")
+        .map(a=>({station:a.station, gruppe:a.gruppe, ...hallenXY((a.s0+a.s1)/2)})):[],
+      // Weglaenge je Abschnitt im ARENA-Weg (Pixel) fuer scripts/miss-hyrox-tempo.mjs (Pixel je Sim-Sekunde).
+      segLaenge:HYROX_WEG?HYROX_WEG.seg.map(g=>g.c1-g.c0):[],
+      pferch:{...HYROX_PFERCH}, ringR:HYROX_RING.r,
+      // Anzeige-y der zwoelf Bahnen mitten im Arbeitsabschnitt je Station (S1: stehen sie auf den Geraete-Reihen?).
+      reihen:HYROX_WEG?HYROX_WEG.abschnitte.filter(a=>a.art==="arbeit").map(a=>({station:a.station, gruppe:a.gruppe,
+        bahnen:HYROX_INSELN[a.gruppe].bahnen,
+        y:Array.from({length:BAHNEN_N()},(_,k)=>hyroxAnzeigeXY((a.s0+a.s1)/2,k,a.gruppe).y),
+        reihenY:Array.from({length:HYROX_INSELN[a.gruppe].bahnen},(_,k)=>hyroxBahnY(k,HYROX_INSELN[a.gruppe].bahnen))})):[],
+      regie:HYROX_REGIE_AN }),
+    // SPURT "DIE SAEULE MUSS LAUFEN" (Paket S-N1+S-N2, 04.10.) — QA-SCHALTER, Muster wie
+    // staffelMarkeZug() oben. spurtSaeule(true) = freigegebenes Paket (Joker + Kriechen),
+    // spurtSaeule(true,{joker:false}) bzw. {kriechen:false} fuer die Einzelmessung,
+    // spurtSaeule(false) aus. Wirkt ab dem naechsten Rennaufbau.
+    spurtSaeule:(an,opt)=>{
+      const o=opt||{};
+      spurtSaeule=an
+        ?{aktiv:true, joker:o.joker!==false, kriechen:o.kriechen!==false}
+        :{aktiv:false, joker:true, kriechen:true};
+      return {...spurtSaeule};
+    },
+    // SZENEN-SONDE (Spurt-Konzept 4.1/4.2): je Rennen in 1/60-Ticks — derselbe Takt wie
+    // MOTOREN.spurt.lauf(), also dieselben Rennen wie disziplinProbe — Stillstand (Anteil der
+    // Laeuferzeit mit Tempo 0), Saeulenzeit (Anteil der Rennzeit, in der mindestens das halbe
+    // Feld an EINER Station steht), Rest-Puste im Ziel, Einbrueche, Renndauer und wo
+    // gejokert wurde. Reine Diagnose mit dem gerade gesetzten Schalterstand.
+    spurtSzenenProbe:(opt)=>{
+      const o=opt||{}, n=o.n||24, saat0=o.saat0!=null?o.saat0:1337, schritt=o.schritt||7919;
+      const M=MOTOREN.spurt, gesichert=M.sichern(), kaderVorher={SQUAD,OPP}, mutatorenVorher=MUTATOREN;
+      const familie=Array.isArray(o.kaderFamilie)&&o.kaderFamilie.length?o.kaderFamilie:[null];
+      const rennen=[];
+      try{
+        if(M.vorher)M.vorher();
+        for(const v of familie){
+          if(v){ SQUAD=mitKit(v.heim); OPP=mitKit(v.gast); neuPersBerechnen(); }
+          for(let i=0;i<n;i++){
+            zieheFormkarten(20260823+i*104729);
+            MUTATOREN=zieheMutatorenWieSpiel(20260823+i*15485863);
+            M.bau(saat0+i*schritt);
+            const H=HUERDEN_N(), feld=LAEUFER.length;
+            let laeuferT=0, stehT=0, saeuleT=0, g=0, einbr=0;
+            const warLeer=new Map(LAEUFER.map(u=>[u.id,false]));
+            while(!done&&g<bahnMaxT()){
+              stepSpurt(1/60); g+=1/60;
+              const anStation=new Array(H.length).fill(0);
+              for(const u of LAEUFER){
+                if(u.fertig!=null)continue;
+                laeuferT+=1/60;
+                if(!(u.v>0)){ stehT+=1/60;
+                  const k=H.findIndex(h=>Math.abs(u.pos-h)<0.02); if(k>=0)anStation[k]++; }
+                if(u.leer&&!warLeer.get(u.id))einbr++;
+                warLeer.set(u.id,!!u.leer);
+              }
+              if(Math.max(0,...anStation)*2>=feld)saeuleT+=1/60;
+            }
+            const joker={}; for(const u of LAEUFER)if(u.jokerIdx!=null){ joker[u.jokerIdx]=(joker[u.jokerIdx]||0)+1; }
+            rennen.push({label:v?v.label:null, dauer:+rennT.toFixed(3),
+              stillstand:laeuferT?+(stehT/laeuferT).toFixed(4):0,
+              saeule:rennT?+(saeuleT/rennT).toFixed(4):0,
+              restPuste:+(LAEUFER.reduce((s,u)=>s+(u.reserveMax?u.reserve/u.reserveMax:0),0)/feld).toFixed(4),
+              einbrueche:einbr, stuerze:LAEUFER.reduce((s,u)=>s+(u.gestolpert||0),0), joker});
+          }
+        }
+      } finally {
+        MUTATOREN=mutatorenVorher; M.zurueck(gesichert); zieheFormkarten(20260823);
+        SQUAD=kaderVorher.SQUAD; OPP=kaderVorher.OPP; neuPersBerechnen();
+      }
+      return rennen;
+    },
+  }; }
 
   // SEITENRAND BAHN (06.12., docs/design/bahn-seitenrand-06-12.md): die Spielerkarten der App liegen links/rechts ueber der Leinwand (Host: __arena.seitenRand).
   // Die Bahnflaeche beginnt darum nicht bei H*0.14, sondern unter der Kartenunterkante plus 16 (Platz fuer die Stationsetiketten bei oben-13; hoechstens H*0.34, damit genug Bahnhoehe bleibt).
@@ -72910,6 +74624,98 @@
   }
 
   // ===================================================================================
+  // SONDEN BATTLEFIELD (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenBattlefield()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenBattlefield(){ return {
+    // AUFKLAERUNGS-NEBEL-SONDE (Bugticket #69, 10.11.: "Seraph-11 zeigt schwarzen Platzhalter
+    // ('?') statt PixelLab-Figur in Battlefield" -- Nachpruefung ergab: kein Verdrahtungsfehler
+    // und keine fehlende PixelLab-Figur (Seraph-11 hat eine vollstaendige, s.
+    // data/generated/figuren-sprites.json), sondern der AUFKLAERUNGS-NEBEL selbst, s. dessen
+    // Kommentar bei NEBEL_SICHT_RADIUS oben: jede gegnerische Figur bleibt in Battlefield
+    // Silhouette mit "?", bis eine eigene Figur ihr nahegekommen ist. Reine Lesesonde, identische
+    // Formel wie dort bei "imNebel" -- kein rr()/wert()/stepSim-Bezug, kein Einfluss auf eine
+    // Messung. Erzwingt wie kulisseProbe() einen frischen draw(), damit nebelSichtBis die
+    // aktuellen Positionen widerspiegelt, auch wenn gerade kein rAF-Frame lief.
+    battlefieldNebelStand:()=>{
+      try{draw();}catch(e){}
+      return U.map(u=>({n:u.n, side:u.side, down:!!u.down, nebelSichtBis:u.nebelSichtBis||0, t,
+        imNebel:disc==="battlefield"&&!bfPodAktiv()&&u.side===1&&!u.down&&!((u.nebelSichtBis||0)>=t)}));
+    },
+    // Dieselbe Sonde, aber DETERMINISTISCH und headless (wie arenaFormationsProbe() oben):
+    // baut Battlefield mit `saat` ueber den aktuell geladenen SQUAD/OPP, laesst stepSimStumm()
+    // +draw() (fuer die Nebel-Buchhaltung) `sekunden` virtuelle Sekunden laufen und meldet je
+    // Figur, ob sie IRGENDWANN ("jeFogged") bzw. am ENDE des Fensters ("amEndeFogged") als
+    // Silhouette galt. Sichert/stellt wie arenaFormationsProbe() den Motorzustand wieder her --
+    // reine Messsonde, kein Einfluss auf eine echte Messung.
+    battlefieldNebelProbe:(saat,sekunden)=>{
+      const M=MOTOREN.battlefield; if(!M)return null;
+      const g=M.sichern();
+      try{
+        if(M.vorher)M.vorher();
+        M.bau(saat);
+        const schritte=Math.max(0,Math.round((sekunden||0)*60));
+        const spuren=new Map();
+        for(let i=0;i<schritte&&!done;i++){
+          stepSimStumm(1/60);
+          try{draw();}catch(e){}
+          for(const u of U){
+            const imNebel=disc==="battlefield"&&!bfPodAktiv()&&u.side===1&&!u.down&&!((u.nebelSichtBis||0)>=t);
+            const eintrag=spuren.get(u.n)||{side:u.side,jeFogged:false,amEndeFogged:false};
+            eintrag.amEndeFogged=imNebel; eintrag.jeFogged=eintrag.jeFogged||imNebel;
+            spuren.set(u.n,eintrag);
+          }
+        }
+        return [...spuren.entries()].map(([n,v])=>({n,...v}));
+      } finally { M.zurueck(g); }
+    },
+    // BATTLEFIELD-POD (02.11.): vier Teams gleichzeitig im selben Kampf, s. bfPodLauf() &c.
+    spieleBattlefieldPod,
+    battlefieldPodSonde,
+    battlefieldPodEinfluss,
+    // MESS-SONDE fuer die Kalibrierung des Gefechts je Ort (wie miniDmFfaParameter): `neu` wird
+    // tief in den Grundwert BF_FFA_GRUND gemischt, null/undefined setzt zurueck. Im Spielbetrieb
+    // ruft das niemand, BFFFA ist dann immer gleich dem Grundwert.
+    battlefieldPodParameter:(neu)=>{
+      const misch=(a,b)=>{ for(const k in b){ if(b[k]&&typeof b[k]==="object"&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==="object")misch(a[k],b[k]); else a[k]=b[k]; } return a; };
+      BFFFA=neu?misch(bfffaGrund(),JSON.parse(JSON.stringify(neu))):bfffaGrund();
+      return JSON.parse(JSON.stringify(BFFFA));
+    },
+    // Anzeige ohne Host (Standalone/Tests/Screenshots): dieselbe Form wie echterKader.battlefieldPod;
+    // null schaltet zurueck aufs Duell. Baut neu auf, wenn Battlefield gerade gezeigt wird.
+    // FORMAT-UMSCHALTER (17.11.): "orte3" (Standard, bit-identisch) | "domination5". Gilt fuer
+    // headless Pod-Laeufe ohne eigenes `optionen.format` (Messskripte); gibt das aktive Format zurueck.
+    battlefieldFormat:(f)=>{ if(f!=null)BF_POD_FORMAT=bfPodFormatPruefen(f); return BF_POD_FORMAT; },
+    // Kalibrierung des Fuenf-Punkte-Formats (nur Messskripte): flache Felder und `plan` ueberschreiben,
+    // `null` setzt auf BF_D5_GRUND zurueck.
+    battlefieldD5:(neu)=>{
+      if(neu===null)BF_D5=JSON.parse(JSON.stringify(BF_D5_GRUND));
+      else if(neu&&typeof neu==="object")for(const [k,w] of Object.entries(neu)){
+        if(k==="plan"&&w&&typeof w==="object")Object.assign(BF_D5.plan,w);
+        else if(k in BF_D5&&typeof BF_D5[k]==="number")BF_D5[k]=Number(w);
+      }
+      return JSON.parse(JSON.stringify(BF_D5));
+    },
+    // Kalibrierung von "domination5frei" (nur Messskripte): flache Zahlen, `plan` und `rollen` ueberschreiben,
+    // `null` setzt auf BF_D5F_GRUND zurueck.
+    battlefieldD5frei:(neu)=>{
+      if(neu===null)BF_D5F=JSON.parse(JSON.stringify(BF_D5F_GRUND));
+      else if(neu&&typeof neu==="object")for(const [k,w] of Object.entries(neu)){
+        if((k==="plan"||k==="rollen")&&w&&typeof w==="object")Object.assign(BF_D5F[k],w);
+        else if(k==="eroeffnung")BF_D5F.eroeffnung=w&&typeof w==="object"?JSON.parse(JSON.stringify(w)):null;
+        else if(k in BF_D5F&&typeof BF_D5F[k]==="number")BF_D5F[k]=Number(w);
+      }
+      return JSON.parse(JSON.stringify(BF_D5F));
+    },
+    battlefieldPodAnzeigen:(pod)=>{ bfPodAnzeigeVorgabe=pod||null; if(disc==="battlefield")reset(); return !!bfPodAnzeigeKontext(); },
+    // Sichtpruefung 28.11.: Figurenpositionen des Pods (nur lesen, keine Rueckwirkung auf die Wertung).
+    battlefieldFiguren:()=>U.map(u=>({n:u.n,side:u.side,x:+u.x.toFixed(1),y:+u.y.toFixed(1),down:!!u.down})),
+    battlefieldPodStand:()=>bfPodAktiv()?{...bfPodPlatzierung(), namen:Array.from({length:KP.pod.N},(_,s)=>kampfTeamName(s)), t:+t.toFixed(2), done}:null,
+  }; }
+
+  // ===================================================================================
   // TDM-GEFECHT — SEIT 11.11. DER ECHTE WERTUNGSPFAD (Verdrahtung, s.
   // lib/battle/arena-headless-runner.ts "ARENA_KAMPF_DISCIPLINE_IDS" und
   // lib/battle/arena-resolved-disciplines.ts "TDM_GEFECHT_VORLAUF_AKTIV").
@@ -73793,6 +75599,30 @@
       anteil:roh.map(x=>Math.round(Math.max(0,x)/summe*100*1000)/1000)};
     return R.liveCache;
   }
+
+  // ===================================================================================
+  // SONDEN TDM (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenTdm()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenTdm(){ return {
+    // BEST OF 3 (01.12.): Messhebel `tdmSerie(true|false|null)` schaltet die TDM-Serie unabhaengig von der Dauer-Regel (null = Regel gilt); gibt den Stand davor zurueck.
+    tdmSerieMax:(v)=>{ const vorher=TDM_SERIE_MAX; TDM_SERIE_MAX=(v===5||v===7)?v:null; return vorher; },
+    tdmSerie:(v)=>{ const vorher=TDM_SERIE_EXPLIZIT; TDM_SERIE_EXPLIZIT=(v===true||v===false)?v:null; return vorher; },
+    // BEST OF 3 (01.12.): Stand der laufenden/letzten TDM-Wiedergabe (Siege, Gefecht, Tafel, Uhr) -- fuer Tests und die Bildfolge.
+    tdmReplayStand:()=>tdmReplay?{serie:!!tdmReplay.serie, gefechte:tdmReplay.serie?tdmReplay.serie.gefechte.length:1, idx:tdmReplay.idx, siege:tdmReplay.siege.slice(),
+      ko:tdmReplay.vorKo.slice(), tafel:tdmReplay.tafel>0, t, dehnung:zeitFaktor(), done}:null,
+    // TDM-GEFECHT (seit 11.11. der echte Wertungspfad, s. Kopfkommentar bei
+    // TDM_GEFECHT_GRUND/tdmDuellRoster() oben) -- `tdmGefecht` selbst bleibt die reine
+    // Rechenfunktion (auch von den Mess-/Kalibrierskripten direkt genutzt), `spieleTdmGefecht`
+    // ist der Headless-Einstiegspunkt (s. arena-headless-runner.ts).
+    tdmGefecht,
+    tdmGefechtSonde,
+    tdmGefechtEinfluss,
+    tdmGefechtParameter,
+    spieleTdmGefecht,
+  }; }
 
   // ===================================================================================
   // DAS REPLAY — die sichtbare Arena spielt das fertige Gefecht ab (02.11.).
@@ -75659,6 +77489,56 @@
     document.getElementById("mdffaSpeedBtn").textContent="Tempo "+mdffaTempo+"×";
   });
 
+  // ===================================================================================
+  // SONDEN MINI-DM (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenMiniDm()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenMiniDm(){ return {
+    // MINI-DM 4-TEAM-FFA (docs/design/mini-dm-4-team-ffa-recherche-06-09.md) — eigenstaendige
+    // Testschnittstelle, s. Kopfkommentar bei baueMiniDmFfaRunde/spieleMiniDmFfaEvent oben. Seit
+    // der Mini-DM-Spielplan-Verankerung (14.09., `lib/battle/arena-headless-runner.ts`,
+    // `runMiniDmFfaPodFixtures()`) PRAESENTATIONSZWECK-angebunden, bislang mit `platzJeTeam`
+    // weggelassen (reine Eignungs-Auswahl). `platzJeTeam` (20.10., PR A der Mini-DM-Anbindung,
+    // drittes/optionales Argument) laesst den Aufrufer die echte Manager-Aufstellung durchreichen.
+    // `slotDef`/`optionen` (PR 2 des 6-PR-Plans, 21.10.): optionale vierte/fuenfte Argumente,
+    // s. Kopfkommentar bei baueMiniDmFfaRunde()/spieleMiniDmFfaEvent(). Ohne sie unveraendert.
+    miniDmFfaRunde:(vierSpieler,slotId,saat,slotDef)=>baueMiniDmFfaRunde(vierSpieler,slotId,saat,slotDef),
+    miniDmFfaEvent:(vierTeams,saat,platzJeTeam,optionen)=>spieleMiniDmFfaEvent(vierTeams,saat,platzJeTeam,optionen),
+    // `k` (PR 2, optional): liefert die Rollen-Ids/-Labels der k-spezifischen Tabelle statt
+    // der alten festen Vier. Ohne `k` unveraendert.
+    miniDmFfaRollen:(k)=>k!=null?mdffaRollenFuerK(k).rollen.slice():[...MINI_DM_FFA_ROLLEN],
+    miniDmFfaRollenLabel:(k)=>(k!=null?(MINI_DM_FFA_SLOTS_JE_K[k]||[]):SLOTS_JE_DISC["mini-dm"]).map(r=>({id:r.id,label:r.label})),
+    // Rohe Slot-Profile je Kadergroesse (2..6) -- fuer Messskripte/Cross-Checks gegen
+    // `resolveSlotRolesForDiscipline("mini-dm","mini-dm",k)` (lib/lineups/matchday-slot-roles.ts).
+    miniDmFfaSlotsJeK:()=>JSON.parse(JSON.stringify(MINI_DM_FFA_SLOTS_JE_K)),
+    miniDmFfaLigapunkte:()=>[...MINI_DM_FFA_LIGAPUNKTE],
+    miniDmFfaRundenpunkte:()=>[...MINI_DM_FFA_RUNDENPUNKTE],
+    // FFA-ABNAHME (13.10.): Rangtreue- und Pp-Sonde auf dem gespielten Format, s. miniDmFfaSonde()/
+    // miniDmFfaEinfluss(). `miniDmFfaParameter()` liest die Schlagwechsel-Parameter, mit einem
+    // Objekt setzt es sie fuer eine Messung um (tief gemischt), mit "grund" stellt es sie auf
+    // ARENA_ART["mini-dm"].ffa zurueck. Im Spielbetrieb ruft das niemand.
+    miniDmFfaSonde:(kader,opt)=>miniDmFfaSonde(kader,opt),
+    miniDmFfaEinfluss:(kader,opt)=>miniDmFfaEinfluss(kader,opt),
+    // Tickertexte eines Takts (dieselbe Funktion wie die Rundenshow), `namen` je side.
+    miniDmFfaTaktZeilen:(takt,namen)=>mdffaTaktZeilen(takt,(side)=>namen[side]),
+    // DAUER-REGEL "neu2" (01.12.): Parameter der langen Runden und des Finales -- "grund" stellt sie zurueck, ein Objekt mischt sie tief (nur Messung).
+    miniDmFfaLang:(neu)=>{
+      if(neu==="grund")MDFFA_LANG=mdffaLangGrund();
+      else if(neu&&typeof neu==="object")mdffaMischTief(MDFFA_LANG,neu);
+      return JSON.parse(JSON.stringify(MDFFA_LANG));
+    },
+    miniDmFfaParameter:(neu)=>{
+      if(neu==="grund")MDFFA=mdffaGrund();
+      else if(neu&&typeof neu==="object"){
+        const misch=(ziel,q)=>{for(const k in q){if(q[k]&&typeof q[k]==="object"&&!Array.isArray(q[k])){ziel[k]=ziel[k]||{};misch(ziel[k],q[k]);}else ziel[k]=q[k];}};
+        misch(MDFFA,neu);
+      }
+      return JSON.parse(JSON.stringify(MDFFA));
+    },
+  }; }
+
   // ANZEIGE-ZUSTAND DER BAHN (Time-Trial-Broadcast-Paket 07.10., docs/design/time-trial-
   // broadcast-paket-plan-07-10.md Abschnitt 2.3): genau die Globals, die bauSpurt() neben
   // dem Rennzustand zuruecksetzt -- ohne `seed` (s. Alternativ-Rechner-Kommentar weiter
@@ -77501,62 +79381,15 @@
     // KULISSE (03.11., s. kulisseWaehlen): welche illustrierte Arena gerade gezeichnet wird, und
     // fuer Screenshot-QA die Wahl zu einer anderen Saat. Reine Anzeige, kein Einfluss auf rr().
     kulisse:()=>kulisseAktiv?{...kulisseAktiv}:null,
-    // ZEITFAHREN-SEITENANSICHT (Task #155): ohne Argument nur die Abfrage, ob sie gerade gezeichnet
-    // wird; mit false/true wird sie fuer QA-Vergleiche (alte Draufsicht gegen neue Seitenansicht) aus-/
-    // eingeschaltet. Reine Anzeige.
-    zfSeite:(an)=>{ if(an!==undefined)zfSeiteErlaubt=!!an; return zfSeite(); },
-    // ZEITFAHREN-FOLGEKAMERA (Rework 16.11.): Lesesonde fuer QA/Screenshots -- wer ist Fokus, wo steht die Kamera,
-    // wie weit sind die Laeufer, wie voll ist ihre Puste und in welche Richtung bewegt sie sich. Schreibt nichts.
-    zfProbe:()=>({rennT, fokus:bahnFokus, auto:bahnFokusAuto, done, zoom:cam.zoom, cx:cam.cx, seite:zfSeite(),
-      punkte:zfBandPunkte.map(k=>({...k})),
-      laeufer:LAEUFER.map(u=>({id:u.id,n:u.n,seite:u.seite,pos:u.pos,startT:u.startT||0,fertig:u.fertig,leer:!!u.leer,
-        reserve:u.reserve,reserveMax:u.reserveMax,trend:zfPusteTrend(u),gefangen:u.gefangen||0,v:u.v}))}),
+    // ZEITFAHREN (time-trial): Sonden und Messhebel stehen in 64-06-zeitfahren-schritt (`sondenTimeTrial()`, Phase 2 Schritt 3, 06.12.).
+    ...sondenTimeTrial(),
     // FIGUREN-STAND (03.11., s. spielLaeuft/ANPFIFF ERST MIT FIGUREN): wer im Spiel ist und wessen
     // PixelLab-Bilder noch fehlen; `laeuft` = der erste Tick ist freigegeben. Reine Anzeige-Sonde.
     figurenStand:()=>({aktiv:PIXEL_FIGUR_AKTIV, kulisse:kulisseGeladen(), engineBilder:engineBilderGeladen(), engineBilderOffen:engineBilderOffen+engineBildWarte.length, engineBildProbe, n:pixelFigurenImSpiel.length, alle:pixelFigurenAlleGeladen(),
       ohneGrundpose:pixelFigurenFuerAnpfiff().filter(n=>!pixelGrundGeladen(n)),
       ohneAlleBilder:pixelFigurenFuerAnpfiff().filter(n=>!pixelFigurGeladen(n)), wartet:!!figurenWarten, laeuft:running}),
-    // AUFKLAERUNGS-NEBEL-SONDE (Bugticket #69, 10.11.: "Seraph-11 zeigt schwarzen Platzhalter
-    // ('?') statt PixelLab-Figur in Battlefield" -- Nachpruefung ergab: kein Verdrahtungsfehler
-    // und keine fehlende PixelLab-Figur (Seraph-11 hat eine vollstaendige, s.
-    // data/generated/figuren-sprites.json), sondern der AUFKLAERUNGS-NEBEL selbst, s. dessen
-    // Kommentar bei NEBEL_SICHT_RADIUS oben: jede gegnerische Figur bleibt in Battlefield
-    // Silhouette mit "?", bis eine eigene Figur ihr nahegekommen ist. Reine Lesesonde, identische
-    // Formel wie dort bei "imNebel" -- kein rr()/wert()/stepSim-Bezug, kein Einfluss auf eine
-    // Messung. Erzwingt wie kulisseProbe() einen frischen draw(), damit nebelSichtBis die
-    // aktuellen Positionen widerspiegelt, auch wenn gerade kein rAF-Frame lief.
-    battlefieldNebelStand:()=>{
-      try{draw();}catch(e){}
-      return U.map(u=>({n:u.n, side:u.side, down:!!u.down, nebelSichtBis:u.nebelSichtBis||0, t,
-        imNebel:disc==="battlefield"&&!bfPodAktiv()&&u.side===1&&!u.down&&!((u.nebelSichtBis||0)>=t)}));
-    },
-    // Dieselbe Sonde, aber DETERMINISTISCH und headless (wie arenaFormationsProbe() oben):
-    // baut Battlefield mit `saat` ueber den aktuell geladenen SQUAD/OPP, laesst stepSimStumm()
-    // +draw() (fuer die Nebel-Buchhaltung) `sekunden` virtuelle Sekunden laufen und meldet je
-    // Figur, ob sie IRGENDWANN ("jeFogged") bzw. am ENDE des Fensters ("amEndeFogged") als
-    // Silhouette galt. Sichert/stellt wie arenaFormationsProbe() den Motorzustand wieder her --
-    // reine Messsonde, kein Einfluss auf eine echte Messung.
-    battlefieldNebelProbe:(saat,sekunden)=>{
-      const M=MOTOREN.battlefield; if(!M)return null;
-      const g=M.sichern();
-      try{
-        if(M.vorher)M.vorher();
-        M.bau(saat);
-        const schritte=Math.max(0,Math.round((sekunden||0)*60));
-        const spuren=new Map();
-        for(let i=0;i<schritte&&!done;i++){
-          stepSimStumm(1/60);
-          try{draw();}catch(e){}
-          for(const u of U){
-            const imNebel=disc==="battlefield"&&!bfPodAktiv()&&u.side===1&&!u.down&&!((u.nebelSichtBis||0)>=t);
-            const eintrag=spuren.get(u.n)||{side:u.side,jeFogged:false,amEndeFogged:false};
-            eintrag.amEndeFogged=imNebel; eintrag.jeFogged=eintrag.jeFogged||imNebel;
-            spuren.set(u.n,eintrag);
-          }
-        }
-        return [...spuren.entries()].map(([n,v])=>({n,...v}));
-      } finally { M.zurueck(g); }
-    },
+    // BATTLEFIELD: Sonden und Messhebel stehen in 81-01-battlefield-pod (`sondenBattlefield()`, Phase 2 Schritt 3, 06.12.).
+    ...sondenBattlefield(),
     kulisseProbe:(saat)=>{ kulisseWaehlen(saat); try{draw();}catch(e){} return kulisseAktiv?{...kulisseAktiv}:null; },
     kulisseQa:(id)=>{ kulisseQaId=id||null; kulisseWaehlen(seed); try{draw();}catch(e){} return kulisseAktiv?{...kulisseAktiv}:null; },
     // OBERFLAECHEN-EFFEKTE (08.11.): die Profile (Kopie), die Varianten-Wahl fuer eine Saat ohne
@@ -77623,51 +79456,13 @@
       if(neu&&typeof neu==="object"&&neu.kontakt&&typeof neu.kontakt==="object")kontaktFlagsSetzen(neu.kontakt,BUEHNE_ART);
       return {...BUEHNE_FLAGS};
     },
+    // CLIMBING: Sonden und Messhebel stehen in 64-01-climbing-canyon-motor (`sondenClimbing()`, Phase 2 Schritt 3, 06.12.).
+    ...sondenClimbing(),
     // FORMAT-FUNDAMENT SPURT (s. BAHN_FLAGS/baueHatz, 08.11.): dasselbe Muster wie
     // buehneFlags direkt darueber, nur fuer die Bahn. {spurtFormat:"hatz"} schaltet "Die
     // Hatz" fuer den naechsten bauSpurt()-Aufruf an dieser Seite ein, {spurtFormat:"klassisch"}
     // (oder weglassen) ist der unveraenderte Standard. Unbekannte Werte werden ignoriert.
     // Ohne Argument nur lesen. Kein echtes Spiel ruft das auf.
-    // CLIMBING-CANYON (Bau 18.11.): Kalibrierwerte lesen/setzen (nur Messung, wie hatzGewichte) und
-    // die Messwerte des zuletzt beendeten Canyon-Rennens. {zuruecksetzen:true} stellt die Vorgabe her.
-    canyonParameter:(neu)=>{
-      if(neu&&typeof neu==="object"){
-        if(neu.zuruecksetzen)CANYON_P=JSON.parse(JSON.stringify(CANYON_P_STANDARD));
-        const tief=(z,q)=>{ for(const k in q){ if(k==="zuruecksetzen")continue;
-          if(q[k]&&typeof q[k]==="object"&&!Array.isArray(q[k])&&z[k]&&typeof z[k]==="object")tief(z[k],q[k]); else z[k]=q[k]; } };
-        tief(CANYON_P,neu);
-      }
-      return JSON.parse(JSON.stringify(CANYON_P));
-    },
-    climbingRoute:(r)=>{
-      const vorher=CANYON_ROUTE_EXPLIZIT;
-      CANYON_ROUTE_EXPLIZIT=(r==="kurz"||r==="lang")?r:null;
-      return vorher;
-    },
-    canyonMessung:()=>canyonLetzteMessung?JSON.parse(JSON.stringify(canyonLetzteMessung)):null,
-    canyonZeitDehnung:()=>CANYON_ZEIT_DEHNUNG,
-    // Zeitpunkte (Sim-s) der ersten Ereignisse je Art im gebuchten Lauf dieser Saat -- fuer Screenshots.
-    canyonEreignisZeiten:(saat)=>{
-      const M=MOTOREN.climbing, g=M.sichern(); M.vorher(); M.bau(saat||1337);
-      stumm=true; let guard=0;
-      try{ while(!done&&rennT<bahnMaxT()&&guard<20000){ stepSpurt(1/60); guard++; } } finally { stumm=false; }
-      const m=bahnCanyonAktiv&&canyonLetzteMessung?canyonLetzteMessung.erste:null;
-      M.zurueck(g); return m;
-    },
-    // Was gezeichnet wird: je Kletterer der gebuchte Ort (Motor-Welt), derselbe Ort im Wandbild (Ankertabelle),
-    // die gezeichnete Position (mit Ruck/Pendeln) und der Fortschritt.
-    // KAMERA-MODI DES CANYON (Canyon live, 18.11., reine Anzeige): ("regie"|"totale"|"folgen", id?) setzt,
-    // ohne Argument nur lesen. Fuer Screenshots und Tests; im Spiel ueber die Bedienleiste (K) und die Dock-Leisten.
-    canyonKamera:(modus,id)=>modus===undefined?{...canyonKam}:canyonKamSetzen(modus,id),
-    // Was das Canyon-HUD zeigt und was gebucht ist (tests/hud-system-climbing.test.ts).
-    canyonHudProbe:()=>canyonHudProbe(),
-    canyonFigurenProbe:()=>{
-      if(!bahnCanyonAktiv||!CANYON)return null;
-      return {rennT, laeufer:LAEUFER.map(u=>{ const K=CANYON.K.get(u.id), p=canyonSicht(K,0);
-        const b=canyonBildOrt(K);
-        return {id:u.id, n:u.n, seite:u.seite, pos:u.pos, x:K.x, y:K.y, bildX:b.x, bildY:b.y, zustand:K.zustand, weg:K.weg,
-          figurAngemeldet:Object.prototype.hasOwnProperty.call(PIXEL_FIGUREN,u.n), sichtX:p.x, sichtY:p.y}; })};
-    },
     bahnFlags:(neu)=>{
       if(neu&&typeof neu==="object"&&(neu.spurtFormat==="klassisch"||neu.spurtFormat==="hatz"||neu.spurtFormat==="hyrox"))
         { BAHN_FLAGS.spurtFormat=neu.spurtFormat; BAHN_FLAGS.spurtFormatExplizit=true; }
@@ -77684,97 +79479,9 @@
       if(neu&&typeof neu==="object"&&neu.kontakt&&typeof neu.kontakt==="object")kontaktFlagsSetzen(neu.kontakt,BAHN_ART);
       return {...BAHN_FLAGS};
     },
-    // KALIBRIERUNGS-SCHNITTSTELLE "DIE HATZ" (nur Messung/QA, s. HATZ_W/HATZ_RAUSCHEN nahe
-    // stepSpurt): erlaubt scripts/messe-spurt-hatz-einfluss.mjs/miss-spurt-hatz-rangtreue.mjs,
-    // die Kombinationsgewichte INNERHALB einer Browser-Sitzung durchzuprobieren, ohne die
-    // Engine jedes Mal neu zu laden. Kein echtes Spiel ruft das auf; die Matrix-Gewichte
-    // selbst (BAHN_ART.spurt.rezept) bleiben unberuehrt.
-    hatzGewichte:(neu)=>{
-      if(neu&&typeof neu==="object"){
-        for(const k of Object.keys(HATZ_W))if(Number.isFinite(Number(neu[k])))HATZ_W[k]=Number(neu[k]);
-        if(neu.finale&&typeof neu.finale==="object")
-          for(const k of Object.keys(HATZ_W_FINALE))if(Number.isFinite(Number(neu.finale[k])))HATZ_W_FINALE[k]=Number(neu.finale[k]);
-        if(Number.isFinite(Number(neu.rauschen)))HATZ_RAUSCHEN_AKTUELL.nichtFinale=Number(neu.rauschen);
-        if(Number.isFinite(Number(neu.rauschenFinale)))HATZ_RAUSCHEN_AKTUELL.finale=Number(neu.rauschenFinale);
-      }
-      return {...HATZ_W, finale:{...HATZ_W_FINALE}, rauschen:HATZ_RAUSCHEN_AKTUELL.nichtFinale, rauschenFinale:HATZ_RAUSCHEN_AKTUELL.finale};
-    },
-    // KALIBRIERUNGS-SCHNITTSTELLE "HYROX-STATIONEN" (nur Messung/QA, dasselbe Muster wie
-    // hatzGewichte direkt darueber): erlaubt scripts/messe-spurt-hyrox-einfluss.mjs/
-    // miss-spurt-hyrox-rangtreue.mjs, HYROX_W/HYROX_RAUSCHEN_AKTUELL/HYROX_BASIS_SEK/
-    // HYROX_SKALA_SEK innerhalb einer Browser-Sitzung durchzuprobieren. Kein echtes Spiel
-    // ruft das auf; BAHN_ART.spurt.rezept bleibt unberuehrt.
-    hyroxGewichte:(neu)=>{
-      if(neu&&typeof neu==="object"){
-        for(const k of Object.keys(HYROX_W))if(Number.isFinite(Number(neu[k])))HYROX_W[k]=Number(neu[k]);
-        if(Number.isFinite(Number(neu.rauschen)))HYROX_RAUSCHEN_AKTUELL.wert=Number(neu.rauschen);
-        if(Number.isFinite(Number(neu.basis)))HYROX_BASIS_SEK_AKTUELL.wert=Number(neu.basis);
-        if(Number.isFinite(Number(neu.skala)))HYROX_SKALA_SEK_AKTUELL.wert=Number(neu.skala);
-      }
-      return {...HYROX_W, rauschen:HYROX_RAUSCHEN_AKTUELL.wert, basis:HYROX_BASIS_SEK_AKTUELL.wert, skala:HYROX_SKALA_SEK_AKTUELL.wert};
-    },
-    // NAHKAMERA-SONDE (nur Messung/QA, Nahkamera-PR 08.11.): reiner Lesezugriff auf den
-    // Kamera-Zustand, den kameraUpdate()s eigener Hyrox-Zweig pflegt (s. docs/design/
-    // spurt-hyrox-nahkamera-08-11.md) -- fuer Screenshot-/Bildbeleg-Skripte, die sonst nur aus
-    // Pixeln raten koennten, ob die Kamera wirklich zwischen Stationen wechselt. Kein echtes
-    // Spiel ruft das auf, kein rr()-Aufruf, keine Schreibzugriffe.
-    // FORMATWAHL-SONDE (16.11., s. spurtFormatWaehlen()): welches Spurt-Format haette diese Saat
-    // JETZT. Reines Lesen, kein rr(), keine Schreibzugriffe.
-    spurtFormatProbe:(saat)=>spurtFormatWaehlen(saat),
+    // SPURT (Hatz, HYROX): Sonden und Messhebel stehen in 64-07-spurt-huerden-schritt (`sondenSpurt()`, Phase 2 Schritt 3, 06.12.).
+    ...sondenSpurt(),
     formatSetzen:(id)=>{ formatSetzen(id); return formatAuswahlJetzt(); },
-    hyroxKameraProbe:()=>({
-      aktiv:!!bahnHyroxAktiv, halle:istHyroxHalle(), stationIdx:hyroxCamStationIdx,
-      station:(bahnHyroxAktiv&&HYROX_STATIONEN&&hyroxCamStationIdx>=0)?HYROX_STATIONEN[hyroxCamStationIdx].name:null,
-      // HALLENRUNDE (Stufe 2, Design-Dokument 7.9): `ziel` ist eines von "technik"/"kletter"/
-      // "kraft"/"strecke" (oder null ausserhalb der Halle), `camR` die Weltmitte -- fuer den
-      // Bildbeleg dieser PR (Screenshot-/QA-Skripte koennten sonst nur aus dem Bild raten, OB
-      // die Kamera zwischen Zonen schneidet).
-      ziel:hyroxCamZiel, camR:{x:camR.x,y:camR.y},
-      naechsterSchnitt:hyroxCamNaechsterSchnitt, rennT, zoom:cam.zoom, cx:cam.cx,
-      laufend:LAEUFER.filter(u=>u.fertig==null).length, gesamt:LAEUFER.length,
-      // JE LAEUFER: Name/Fortschritt/aktuelle Arbeitspose -- fuer den Posen-Bildbeleg dieser PR
-      // (Screenshot-Skripte koennten sonst nur raten, WANN genau u.stolper>0/u.hyroxGruppe
-      // gesetzt ist, ein 0,4-s-Fenster). Reiner Lesezugriff, nichts hier schreibt. `s`/`art`/
-      // `gruppe` (Halle) ergaenzen dieselbe Groesse wie hyroxFahrplanProbe(), hier zusammen
-      // mit der Kamera-Zugehoerigkeit (`imBild`) an einer Stelle.
-      laeufer:LAEUFER.map(u=>{ const z=(bahnHyroxAktiv&&u.hyroxPlan)?hyroxZustand(u):null;
-        return {n:u.n, pos:u.pos, stolper:u.stolper, hyroxGruppe:u.hyroxGruppe||null, fertig:u.fertig!=null,
-          s:z?z.s:null, art:z?z.art:null, gruppe:z?z.gruppe:null,
-          imBild:!!(hyroxCamGruppe&&hyroxCamGruppe.has(u.id))}; }) }),
-    // FAHRPLAN-SONDE (Hallenrunde-PR, nur Messung/QA, Design-Dokument Abschnitt 11): reiner
-    // Lesezugriff auf `u.hyroxPlan`/`hyroxZustand(u)` fuer tests/spurt-hyrox-fahrplan.test.ts
-    // -- ohne sie koennte ein Test die internen Felder (per Closure gekapselt) ueberhaupt
-    // nicht pruefen. Kein rr()-Aufruf, kein Schreibzugriff, kein echtes Spiel ruft das auf.
-    hyroxFahrplanProbe:()=>({
-      aktiv:!!(bahnHyroxAktiv&&LAEUFER[0]&&LAEUFER[0].hyroxPlan),
-      halle:istHyroxHalle(), rennT,
-      abschnitte:((istHyroxHalle()?HYROX_WEG:HYROX_WEG_BAHN)||{abschnitte:[]}).abschnitte
-        .map(a=>({art:a.art, gruppe:a.gruppe, station:a.station})),
-      laeufer:LAEUFER.map(u=>{
-        const P=u.hyroxPlan, z=P?hyroxZustand(u):null;
-        return {n:u.n, hyroxZeit:u.hyroxZeit, fertig:u.fertig,
-          teile:u.hyroxTeile?{...u.hyroxTeile}:null,
-          t0:P?Array.from(P.t0):null,
-          s:z?z.s:null, art:z?z.art:null, gruppe:z?z.gruppe:null, prog:z?z.prog:null};
-      }) }),
-    // ARENA B (17.11., tests/spurt-hyrox-arena.test.ts): Geometrie der HYROX-Arena zum Nachmessen -- die
-    // Wegpunkte, die sieben Geraete und je Arbeitsabschnitt die Zeichenposition seiner Mitte (hallenXY) samt
-    // Kamerastand. Reiner Lesezugriff, kein rr(), kein Schreibzugriff.
-    hyroxArenaProbe:()=>({
-      halle:istHyroxHalle(), zoom:cam.zoom, camR:{x:camR.x,y:camR.y}, w:W, h:H,
-      pts:HYROX_WEG?HYROX_WEG.pts.map(p=>({x:p.x,y:p.y})):[],
-      geraete:HYROX_GERAETE.map(g=>({...g})), inseln:JSON.parse(JSON.stringify(HYROX_INSELN)), inselY:HYROX_INSEL_Y,
-      arbeitMitten:HYROX_WEG?HYROX_WEG.abschnitte.filter(a=>a.art==="arbeit")
-        .map(a=>({station:a.station, gruppe:a.gruppe, ...hallenXY((a.s0+a.s1)/2)})):[],
-      // Weglaenge je Abschnitt im ARENA-Weg (Pixel) fuer scripts/miss-hyrox-tempo.mjs (Pixel je Sim-Sekunde).
-      segLaenge:HYROX_WEG?HYROX_WEG.seg.map(g=>g.c1-g.c0):[],
-      pferch:{...HYROX_PFERCH}, ringR:HYROX_RING.r,
-      // Anzeige-y der zwoelf Bahnen mitten im Arbeitsabschnitt je Station (S1: stehen sie auf den Geraete-Reihen?).
-      reihen:HYROX_WEG?HYROX_WEG.abschnitte.filter(a=>a.art==="arbeit").map(a=>({station:a.station, gruppe:a.gruppe,
-        bahnen:HYROX_INSELN[a.gruppe].bahnen,
-        y:Array.from({length:BAHNEN_N()},(_,k)=>hyroxAnzeigeXY((a.s0+a.s1)/2,k,a.gruppe).y),
-        reihenY:Array.from({length:HYROX_INSELN[a.gruppe].bahnen},(_,k)=>hyroxBahnY(k,HYROX_INSELN[a.gruppe].bahnen))})):[],
-      regie:HYROX_REGIE_AN }),
     // PAUSCHALE HALTUNG JE SEITE (nur Messung, s. buehneHaltungTest oben): {0:"rechnen",
     // 1:null} usw.; null/"ki" = keine Vorgabe. Ohne Argument nur lesen.
     buehneHaltungTest:(neu)=>{
@@ -77796,35 +79503,8 @@
       return {gesetzt:JSON.parse(JSON.stringify(strategieTest)),
         katalog:Object.fromEntries(Object.entries(STRATEGIE_VORLAGEN).map(([d,k])=>[d,{...k}]))};
     },
-    // RAUMWAHL I-SPY (I-1, s. ispyWaehleRaum()/ISPY_RAUM_MANUELL weiter oben), dasselbe
-    // Muster wie buehneHaltungTest direkt darueber: {0:"archiv",1:null} usw.; null/weggelassen
-    // = echter Standard ("werkstatt"), ein Raumname (ISPY_RAEUME) = genau dieser Raum,
-    // "auto" = die gemessen NICHT rho-neutrale intelligente Wahl (s. Kommentar bei
-    // ispyWaehleRaumKI). Alles andere faellt still auf den Standard zurueck. Ohne Argument
-    // nur lesen. Kein echtes Spiel ruft das auf (noch keine Host-/Lineup-Anbindung, s.
-    // Kommentar bei ISPY_RAUM_MANUELL).
-    ispyRaumWahl:(neu)=>{
-      if(neu&&typeof neu==="object")
-        for(const s of [0,1])if(s in neu)
-          ISPY_RAUM_MANUELL[s]=(neu[s]==="auto"||(neu[s]&&ISPY_RAEUME[neu[s]]))?neu[s]:null;
-      return {...ISPY_RAUM_MANUELL};
-    },
-    // REIN LESENDE SONDE: welchen Raum jede Seite im zuletzt gebauten Spiel tatsaechlich
-    // bekommen hat (KI-Wahl ODER Messvorgabe, s. ISPY_RAUM_AKTIV/baueSchatzsuche()).
-    ispyRaumSonde:()=>({...ISPY_RAUM_AKTIV}),
-    // KNACK-MOTOR V2 (17.11., s. ISPY_V2): Mess-/Vergleichsschalter. ispyMotor("alt") rechnet
-    // I-Spy wie bis 17.11. (ein Knackwurf je Tick), ispyMotor("v2") ist der Standard.
-    // ispyParameter({v2:{...},kontakt:{...}}) ueberschreibt Kalibrierwerte fuer eine Messung;
-    // ohne Argument nur lesen. Kein echtes Spiel ruft eins von beiden auf.
-    ispyMotor:(neu)=>{ if(neu==="alt"||neu==="v2")ISPY_MOTOR=neu; return ISPY_MOTOR; },
-    ispyParameter:(neu)=>{
-      if(neu&&typeof neu==="object"){
-        if(neu.v2)for(const k of Object.keys(neu.v2))if(k in ISPY_V2)
-          ISPY_V2[k]=typeof ISPY_V2[k]==="object"?{...ISPY_V2[k],...neu.v2[k]}:neu.v2[k];
-        if(neu.kontakt)for(const k of Object.keys(neu.kontakt))if(k in ISPY_KONTAKT)ISPY_KONTAKT[k]=neu.kontakt[k];
-      }
-      return {v2:JSON.parse(JSON.stringify(ISPY_V2)),kontakt:{...ISPY_KONTAKT}};
-    },
+    // I-SPY: Sonden und Messhebel stehen in 42-01-ispy-motor (`sondenIspy()`, Phase 2 Schritt 3, 06.12.).
+    ...sondenIspy(),
     // PERSOENLICHKEITS-HANDWERK (P1, 07.10., s. persDefVon()): Mess-/QA-Schnittstelle nach dem
     // Muster buehneFlags darueber. {tdm:[], "mini-dm":["z"], ...} setzt `ARENA_ART[d].persHandwerk`
     // je Arena-Disziplin (nur "z"/"b", andere Schluessel und Nicht-Arena-Disziplinen werden
@@ -77891,37 +79571,8 @@
     // Huepfer/die Dimmung benutzt (staffelFeierBild()), plus Zustand fuer die Zuordnung.
     teamFeierStand:()=>teamFeiern.map(f=>({seite:f.seite,stufe:f.stufe,nr:f.nr,seitMs:f.seitMs,
       anker:f.anker?{x:f.anker.x,y:f.anker.y}:null,raunen:!!f.raunen,funken:!!f.funken})),
-    // GANZE RUNDE (17.11.): Kalibrier-/Sondenschnittstelle der Staffel-Puste. `staffelRundePuste(neu)`
-    // setzt Felder von BAHN_ART.staffel.rundePuste fuer diese Sitzung (nur Messskripte),
-    // `staffelRundeLauf(saat)` faehrt ein stummes Duell und liefert je Laeufer tiefsten Stand/Einbruch.
-    staffelRundePuste:(neu)=>{
-      const P=BAHN_ART.staffel.rundePuste;
-      if(P&&neu&&typeof neu==="object")for(const k of Object.keys(neu))if(k in P)P[k]=neu[k];
-      if(neu&&typeof neu==="object"){
-        for(const k of ["kraftBasis","kraftSpanne","leerTempoBasis","zehrKoeff","zehrExponent"])
-          if(Number.isFinite(neu[k]))BAHN_ART.staffel[k]=neu[k];
-        if(neu.plaene&&typeof neu.plaene==="object")for(const [id,w] of Object.entries(neu.plaene))
-          if(BAHN_ART.staffel.plaene[id])Object.assign(BAHN_ART.staffel.plaene[id],w);
-      }
-      const S=BAHN_ART.staffel;
-      return P?{...P, kraftBasis:S.kraftBasis, kraftSpanne:S.kraftSpanne, leerTempoBasis:S.leerTempoBasis,
-        zehrKoeff:S.zehrKoeff, zehrExponent:S.zehrExponent}:null;
-    },
-    // `jeSeite` (optional, 17.11. Review S1): Laeufer/Beine je Seite fuer diesen einen Lauf (2..6) --
-    // die Liga und der Pod laufen meist k = 4; ohne Angabe bleibt es das Duell mit art.jeSeite (6).
-    staffelRundeLauf:(saat,jeSeite)=>{
-      const S=BAHN_ART.staffel, jsAlt=S.jeSeite;
-      if(Number.isInteger(jeSeite)&&jeSeite>=1&&jeSeite<=6)S.jeSeite=jeSeite;
-      const M=MOTOREN.staffel, g=M.sichern(); M.vorher();
-      let guard=0; stumm=true;
-      try{ M.bau(saat||1337); while(!done&&rennT<bahnMaxT()&&guard<20000){ stepSpurt(1/60); guard++; } }
-      finally{ stumm=false; S.jeSeite=jsAlt; }
-      const erg={zeit:+rennT.toFixed(3), laeufer:staffelRundeStand()};
-      M.zurueck(g);
-      return erg;
-    },
-    staffelFeierProbe:()=>BA().staffel?LAEUFER.map(u=>({id:u.id,seite:u.seite,bein:u.bein,aktiv:!!u.aktiv,
-      fertig:u.fertig!=null,gestolpert:u.gestolpert||0,anteil:ovalAnteil(u),...staffelFeierBild(u)})):null,
+    // STAFFEL: Sonden und Messhebel stehen in 64-03-staffel-schritt-feier (`sondenStaffel()`, Phase 2 Schritt 3, 06.12.).
+    ...sondenStaffel(),
     // ===== SENDUNGSRAHMEN-TAKTUNG (D7 / A4+A3 / Endstand-Nachlauf, 07.10.) =====
     // Ausdrueckliche SONDEN-SCHALTER fuer Skripte -- bewusst NICHT automatisch ueber
     // navigator.webdriver (sonst saehen Agenten-Screenshots etwas anderes als Chris). Ohne
@@ -77969,353 +79620,10 @@
     },
     endstandNachlaufStatus:()=>({aktiv:!!endstandNachlauf, nachlaufMs:ENDSTAND_NACHLAUF_MS,
       seitMs:endstandNachlauf?endstandNachlauf.seitMs:null, jetztMs:jetztMs()}),
-    // STAFFEL "MARKE UND ZUG" (Paket O2, 04.10.) — QA-SCHALTER nach dem Muster
-    // sandsackVorschau(): der EINZIGE Weg, `staffelMarkeZug.aktiv` einzuschalten. Ein echtes
-    // Spiel laeuft ohne ihn exakt wie vorher (Isolationsnachweis s. Kopfkommentar bei
-    // STAFFEL_MARKE). staffelMarkeZug(true,{modus,fliegMax}) schaltet ein, (false) aus.
-    // `modus`: "ki" (Standard, Automatik Stufe 1), "kader", "normal", "angreifen",
-    // "absichern", "zufall". Wirkt ab dem naechsten Rennaufbau (bauSpurt).
-    staffelMarkeZug:(an,opt)=>{
-      const o=opt||{};
-      staffelMarkeZug=an
-        ?{aktiv:true, modus:o.modus||"ki", fliegMax:o.fliegMax!=null?+o.fliegMax:0.24}
-        :{aktiv:false, modus:"ki", fliegMax:0.24};
-      return {...staffelMarkeZug};
-    },
-    // STAFFEL O7 "EINGESPIELTE PAARE" — MESS-SONDE (11.10.), s. staffelPaarSondeSetzen(). Ein
-    // echtes Spiel ruft das nie; der Bonus kommt dort ausschliesslich ueber die Aufstellung.
-    // staffelPaarSonde({modus:"zufall"|"alle"|"stufe", spiele, stufen}) schaltet ein,
-    // staffelPaarSonde(null) aus. Wirkt ab dem naechsten Rennaufbau (bauSpurt).
-    staffelPaarSonde:(opt)=>{
-      staffelPaarSonde=opt&&typeof opt==="object"
-        ?{modus:opt.modus||"zufall", spiele:opt.spiele!=null?+opt.spiele:null,
-          stufen:Array.isArray(opt.stufen)?opt.stufen.map(Number):null}
-        :null;
-      return staffelPaarSonde?{...staffelPaarSonde}:null;
-    },
-    // Je Laeufer einer Staffel die O7-Felder — welcher Bonus aus Aufstellung/Sonde anlag, welcher
-    // Geber erwartet war und was im Wechsel davon tatsaechlich wirkte (`wirkung` = Summand auf Q,
-    // `gedaempft` = engere Streuung). Mit `saat`: baut und faehrt EIN Rennen stumm (derselbe
-    // M.bau()/M.lauf()-Pfad wie spieleBahn()) und stellt den vorherigen Zustand danach wieder her;
-    // ohne `saat`: liest das gerade gebaute/laufende Rennen. Fuer scripts/verify-staffel-o7-
-    // eingespielte-paare-paket-11-10.mjs. Kein eigener rr()-Zug, kein Eingriff in die Simulation.
-    staffelPaarProbe:(saat)=>{
-      const lesen=()=>LAEUFER.map(u=>({n:u.n, seite:u.seite, bein:u.bein,
-        bonus:u.wechselPaarBonus??null, geber:u.wechselPaarGeber??null,
-        eingespielt:u.wechselPaarEingespielt??null, wirkung:u.wechselPaarWirkung??null,
-        gedaempft:!!u.wechselPaarGedaempft, gewinn:u.wechselGewinn??null, marke:u.marke??null,
-        etappe:u.etappenZeit??null, wechselKonto:+(u.wechselKonto||0).toFixed(6)}));
-      if(saat==null)return BA().staffel?lesen():null;
-      const M=MOTOREN.staffel; if(!M)return null;
-      const g=M.sichern(); if(M.vorher)M.vorher();
-      stumm=true;
-      try{ M.bau(saat); M.lauf(); return lesen(); }
-      finally{ stumm=false; M.zurueck(g); }
-    },
-    // TIME-TRIAL J2 AMPEL-SONDE (04.10.): faehrt n Rennen je Paarung stumm und spielt danach
-    // die Ampel-Logik aus updateHudBahn() in ECHTER Zeitreihenfolge nach (Messpunkt-Ereignis
-    // bei startT+mp[k], Zieleinlauf bei fertig — der Hot Seat ist zu jedem Zeitpunkt der
-    // Schnellste unter den bis dahin Angekommenen). Zaehlt Kipppunkte (Farbwechsel) und Hot-
-    // Seat-Wechsel je Rennen. Reine Diagnose, kein Eingriff in die Rennen.
-    ttAmpelProbe:(opt)=>{
-      const o=opt||{}, n=o.n||24, saat0=o.saat0!=null?o.saat0:1337, schritt=o.schritt||7919;
-      const M=MOTOREN["time-trial"], gesichert=M.sichern(), kaderVorher={SQUAD,OPP}, mutatorenVorher=MUTATOREN;
-      const familie=Array.isArray(o.kaderFamilie)&&o.kaderFamilie.length?o.kaderFamilie:[null];
-      const rennen=[];
-      try{
-        if(M.vorher)M.vorher();
-        for(const v of familie){
-          if(v){ SQUAD=mitKit(v.heim); OPP=mitKit(v.gast); neuPersBerechnen(); }
-          for(let i=0;i<n;i++){
-            zieheFormkarten(20260823+i*104729);
-            MUTATOREN=zieheMutatorenWieSpiel(20260823+i*15485863);
-            M.bau(saat0+i*schritt); M.lauf();
-            const P=BA().ampelPunkte||[], ev=[];
-            for(const u of LAEUFER){
-              (u.mp||[]).forEach((t,k)=>{ if(t!=null)ev.push({t:(u.startT||0)+t,art:"mp",u,k}); });
-              if(u.fertig!=null)ev.push({t:u.fertig,art:"ziel",u});
-            }
-            ev.sort((a,b)=>a.t-b.t||(a.art==="ziel"?-1:1));
-            const fertig=[], farbe=new Map(); let kipp=0, hsWechsel=0, hsId=null;
-            for(const e of ev){
-              if(e.art==="ziel"){ fertig.push(e.u);
-                const hs=fertig.reduce((b,x)=>!b||bahnZeit(x)<bahnZeit(b)?x:b,null);
-                if(hsId!=null&&hs.id!==hsId)hsWechsel++; hsId=hs.id; continue; }
-              const hs=fertig.reduce((b,x)=>!b||bahnZeit(x)<bahnZeit(b)?x:b,null);
-              let ref=null;
-              if(hs&&hs!==e.u&&hs.mp&&hs.mp[e.k]!=null)ref=hs.mp[e.k];
-              else for(const x of LAEUFER){ if(x===e.u||!x.mp||x.mp[e.k]==null||(x.startT||0)+x.mp[e.k]>e.t)continue; if(ref==null||x.mp[e.k]<ref)ref=x.mp[e.k]; }
-              if(ref==null)continue;
-              const f=e.u.mp[e.k]<ref?"gruen":"rot", vorher=farbe.get(e.u.id);
-              if(vorher&&vorher!==f)kipp++;
-              farbe.set(e.u.id,f);
-            }
-            rennen.push({label:v?v.label:null, kipppunkte:kipp, hotSeatWechsel:hsWechsel, messpunkte:ev.filter(e=>e.art==="mp").length, P:P.length});
-          }
-        }
-      } finally {
-        MUTATOREN=mutatorenVorher; M.zurueck(gesichert); zieheFormkarten(20260823);
-        SQUAD=kaderVorher.SQUAD; OPP=kaderVorher.OPP; neuPersBerechnen();
-      }
-      return rennen;
-    },
-    // SPURT "DIE SAEULE MUSS LAUFEN" (Paket S-N1+S-N2, 04.10.) — QA-SCHALTER, Muster wie
-    // staffelMarkeZug() oben. spurtSaeule(true) = freigegebenes Paket (Joker + Kriechen),
-    // spurtSaeule(true,{joker:false}) bzw. {kriechen:false} fuer die Einzelmessung,
-    // spurtSaeule(false) aus. Wirkt ab dem naechsten Rennaufbau.
-    spurtSaeule:(an,opt)=>{
-      const o=opt||{};
-      spurtSaeule=an
-        ?{aktiv:true, joker:o.joker!==false, kriechen:o.kriechen!==false}
-        :{aktiv:false, joker:true, kriechen:true};
-      return {...spurtSaeule};
-    },
-    // SZENEN-SONDE (Spurt-Konzept 4.1/4.2): je Rennen in 1/60-Ticks — derselbe Takt wie
-    // MOTOREN.spurt.lauf(), also dieselben Rennen wie disziplinProbe — Stillstand (Anteil der
-    // Laeuferzeit mit Tempo 0), Saeulenzeit (Anteil der Rennzeit, in der mindestens das halbe
-    // Feld an EINER Station steht), Rest-Puste im Ziel, Einbrueche, Renndauer und wo
-    // gejokert wurde. Reine Diagnose mit dem gerade gesetzten Schalterstand.
-    spurtSzenenProbe:(opt)=>{
-      const o=opt||{}, n=o.n||24, saat0=o.saat0!=null?o.saat0:1337, schritt=o.schritt||7919;
-      const M=MOTOREN.spurt, gesichert=M.sichern(), kaderVorher={SQUAD,OPP}, mutatorenVorher=MUTATOREN;
-      const familie=Array.isArray(o.kaderFamilie)&&o.kaderFamilie.length?o.kaderFamilie:[null];
-      const rennen=[];
-      try{
-        if(M.vorher)M.vorher();
-        for(const v of familie){
-          if(v){ SQUAD=mitKit(v.heim); OPP=mitKit(v.gast); neuPersBerechnen(); }
-          for(let i=0;i<n;i++){
-            zieheFormkarten(20260823+i*104729);
-            MUTATOREN=zieheMutatorenWieSpiel(20260823+i*15485863);
-            M.bau(saat0+i*schritt);
-            const H=HUERDEN_N(), feld=LAEUFER.length;
-            let laeuferT=0, stehT=0, saeuleT=0, g=0, einbr=0;
-            const warLeer=new Map(LAEUFER.map(u=>[u.id,false]));
-            while(!done&&g<bahnMaxT()){
-              stepSpurt(1/60); g+=1/60;
-              const anStation=new Array(H.length).fill(0);
-              for(const u of LAEUFER){
-                if(u.fertig!=null)continue;
-                laeuferT+=1/60;
-                if(!(u.v>0)){ stehT+=1/60;
-                  const k=H.findIndex(h=>Math.abs(u.pos-h)<0.02); if(k>=0)anStation[k]++; }
-                if(u.leer&&!warLeer.get(u.id))einbr++;
-                warLeer.set(u.id,!!u.leer);
-              }
-              if(Math.max(0,...anStation)*2>=feld)saeuleT+=1/60;
-            }
-            const joker={}; for(const u of LAEUFER)if(u.jokerIdx!=null){ joker[u.jokerIdx]=(joker[u.jokerIdx]||0)+1; }
-            rennen.push({label:v?v.label:null, dauer:+rennT.toFixed(3),
-              stillstand:laeuferT?+(stehT/laeuferT).toFixed(4):0,
-              saeule:rennT?+(saeuleT/rennT).toFixed(4):0,
-              restPuste:+(LAEUFER.reduce((s,u)=>s+(u.reserveMax?u.reserve/u.reserveMax:0),0)/feld).toFixed(4),
-              einbrueche:einbr, stuerze:LAEUFER.reduce((s,u)=>s+(u.gestolpert||0),0), joker});
-          }
-        }
-      } finally {
-        MUTATOREN=mutatorenVorher; M.zurueck(gesichert); zieheFormkarten(20260823);
-        SQUAD=kaderVorher.SQUAD; OPP=kaderVorher.OPP; neuPersBerechnen();
-      }
-      return rennen;
-    },
-    // BREAK-EVEN-SONDE (Konzept 5.2/7.4): faehrt fuer jeden Laeufer der echten Kader (nach
-    // M.bau, also mit Slot/Form/Trait-Werten) SEIN Bein isoliert dreimal — Normal, Angreifen,
-    // Absichern — mit genau der tempoVon()-Formel des Rennens, ohne Wechsel und ohne rr().
-    // `gewinnAngriff` > 0 heisst: der Angriff traegt (schneller als Normal). Reine Diagnose;
-    // rennT/LAEUFER/Kader werden vollstaendig wiederhergestellt.
-    staffelZugProbe:(opt)=>{
-      const o=opt||{}, n=o.n||8, saat0=o.saat0!=null?o.saat0:1337, schritt=o.schritt||7919;
-      const M=MOTOREN.staffel, gesichert=M.sichern(), kaderVorher={SQUAD,OPP};
-      const familie=Array.isArray(o.kaderFamilie)&&o.kaderFamilie.length?o.kaderFamilie:[null];
-      const zeilen=[];
-      const beinZeit=(u0,haltung)=>{
-        const u={...u0, haltung, pos:u0.beinVon, startT:0, stolper:0, huerde:0, kraft:0,
-          leer:false, imSchatten:false, wechsel:0};
-        const dt=1/60, strecke=W-170; let t=0; rennT=0;
-        while(t<30){
-          rennT+=dt; t+=dt;
-          const sch=tempoVon(u)*dt/strecke;
-          if(u.pos+sch>=u.beinBis){ t-=dt*(1-(u.beinBis-u.pos)/sch); break; }
-          u.pos+=sch;
-        }
-        return t;
-      };
-      try{
-        if(M.vorher)M.vorher();
-        for(const v of familie){
-          if(v){ SQUAD=mitKit(v.heim); OPP=mitKit(v.gast); neuPersBerechnen(); }
-          for(let i=0;i<n;i++){
-            zieheFormkarten(20260823+i*104729);
-            M.bau(saat0+i*schritt);
-            for(const u of LAEUFER){
-              const tn=beinZeit(u,null), ta=beinZeit(u,"angreifen"), ts=beinZeit(u,"absichern");
-              zeilen.push({label:v?v.label:null, n:u.n, bein:u.bein, pers:u.pers,
-                traeger:+staffelTraeger(u).toFixed(1), stehen:u.STEHEN,
-                normal:+tn.toFixed(4), angreifen:+ta.toFixed(4), absichern:+ts.toFixed(4),
-                gewinnAngriff:+(tn-ta).toFixed(4)});
-            }
-          }
-        }
-      } finally {
-        M.zurueck(gesichert); zieheFormkarten(20260823);
-        SQUAD=kaderVorher.SQUAD; OPP=kaderVorher.OPP; neuPersBerechnen();
-      }
-      return zeilen;
-    },
-    // RENN-STATISTIK (Konzept 5.3/7.3): je Rennen Sieger, Zielabstand, Patzer, Angriffe
-    // getragen/eingebrochen, Fuehrungswechsel ueber die Strecke (wer erreicht jeden
-    // Fortschritt 1..99 % zuerst, aus fortschrittVerlauf) und die vergebenen Haltungen —
-    // mit dem GERADE gesetzten Schalterstand. Dieselbe Saatfolge wie disziplinProbe, damit
-    // "Sieger kippt" zwischen zwei Schalterstaenden je Rennen vergleichbar ist.
-    staffelRennStatistik:(opt)=>{
-      const o=opt||{}, n=o.n||24, saat0=o.saat0!=null?o.saat0:1337, schritt=o.schritt||7919;
-      const M=MOTOREN.staffel, gesichert=M.sichern(), kaderVorher={SQUAD,OPP};
-      const familie=Array.isArray(o.kaderFamilie)&&o.kaderFamilie.length?o.kaderFamilie:[null];
-      const art=BAHN_ART.staffel, altJeSeite=art.jeSeite;
-      if(o.jeSeite)art.jeSeite=o.jeSeite;
-      const rennen=[], mutatorenVorher=MUTATOREN;
-      try{
-        if(M.vorher)M.vorher();
-        for(const v of familie){
-          if(v){ SQUAD=mitKit(v.heim); OPP=mitKit(v.gast); neuPersBerechnen(); }
-          for(let i=0;i<n;i++){
-            zieheFormkarten(20260823+i*104729);
-            MUTATOREN=zieheMutatorenWieSpiel(20260823+i*15485863);   // wie disziplinProbe "je-spiel"
-            M.bau(saat0+i*schritt); M.lauf();
-            const z=[0,1].map(s=>{ const u=LAEUFER.find(x=>x.seite===s&&x.fertig!=null); return u?u.fertig:null; });
-            const zeitBei=(s,p)=>{ const b=fortschrittVerlauf[s]; const k=b.findIndex(pt=>pt.p>=p); return k<0?Infinity:b[k].t; };
-            let fw=0, vorn=null;
-            for(let k=1;k<=99;k++){
-              const t0=zeitBei(0,k/100), t1=zeitBei(1,k/100);
-              if(t0===t1)continue;
-              const f=t0<t1?0:1; if(vorn!=null&&f!==vorn)fw++; vorn=f;
-            }
-            const zaehl=(feld,wert)=>LAEUFER.filter(u=>u[feld]===wert).length;
-            rennen.push({label:v?v.label:null, saat:saat0+i*schritt,
-              sieger:z[0]==null?1:z[1]==null?0:(z[0]<=z[1]?0:1),
-              abstand:z[0]!=null&&z[1]!=null?+Math.abs(z[0]-z[1]).toFixed(4):null,
-              patzer:LAEUFER.reduce((s,u)=>s+(u.gestolpert||0),0),
-              getragen:zaehl("zugErgebnis","getragen"), eingebrochen:zaehl("zugErgebnis","eingebrochen"),
-              fuehrungswechsel:fw,
-              bein:{angreifen:zaehl("haltung","angreifen"), absichern:zaehl("haltung","absichern"), normal:zaehl("haltung","normal")},
-              marke:{angreifen:zaehl("marke","angreifen"), absichern:zaehl("marke","absichern"), normal:zaehl("marke","normal")},
-              gewinnSumme:+LAEUFER.reduce((s,u)=>s+(u.wechselGewinn||0),0).toFixed(4)});
-          }
-        }
-      } finally {
-        art.jeSeite=altJeSeite; MUTATOREN=mutatorenVorher;
-        M.zurueck(gesichert); zieheFormkarten(20260823);
-        SQUAD=kaderVorher.SQUAD; OPP=kaderVorher.OPP; neuPersBerechnen();
-      }
-      return rennen;
-    },
-    // SANDSACK-FINALE-VORSCHAU (Paket 2, 04.10., Task #58): schaltet die reine
-    // Anzeige-Szene aus zeichneSandsackBuehne()/stepSandsackVorschau() ein/aus -- s. deren
-    // ausfuehrlichen Gate-Kommentar oben. Braucht ein bereits gebautes Gewichtheben-Duell
-    // (LASTEN_FINALE wird von baueSandsackFinale() automatisch mitgefuellt, sobald die
-    // Buehne gebaut ist -- also nach setDisc("gewichtheben") + dem ueblichen Spielaufbau,
-    // genau wie bei jeder anderen Disziplin-Sonde hier). sandsackVorschau(false) schaltet
-    // zurueck auf den normalen stepHeben()/zeichneHeben()-Pfad. Reine Anzeige: liest nur
-    // bereits vorhandene Felder, schreibt ausschliesslich neue viz*-Felder, kein rr().
-    sandsackVorschau:(an,vorspulenSekunden)=>{
-      // Review-Auflage PR #1150: dasselbe Start/Stop-Flaggen-Muster wie hebenPublikumAn
-      // (s. bodenBuehne() oben) -- sonst liefe bei interaktivem Ausschalten+Disziplinwechsel
-      // der Publikums-Ton im Hintergrund weiter, und eine erneute Aktivierung starte ihn
-      // nicht neu, weil die Flagge faelschlich `true` bliebe. Im echten Spiel unerreichbar
-      // (das Gate verhindert jeden Aufruf ausserhalb dieser QA-Funktion), aber fuer
-      // interaktive Devtools-Nutzung sauber.
-      if(an===false){
-        sandsackVorschauAktiv=false; SANDSACK_SZENE=null;
-        if(sandsackSzenePublikumAn){ tonLoopStop(); sandsackSzenePublikumAn=false; }
-        return {aktiv:false};
-      }
-      sandsackVorschauAktiv=true;
-      // `running` erzwingen: das normale Gewichtheben-Duell ist zu diesem Zeitpunkt oft
-      // laengst `done` (running=false, s. die Spielende-Stelle oben) -- ohne diese Zeile
-      // riefe loop() stepSim()/buehnenBewegung() gar nicht mehr auf, und die Vorschau-Uhr
-      // staende fuer immer still. stepBuehne() ruft buehnenBewegung() bewusst AUCH nach
-      // `done` weiter auf (s. deren eigener "N-Fix"-Kommentar) -- das hier nutzt genau das.
-      // Reine Anzeige-Zustandsaenderung, kein Einfluss auf eine bereits abgeschlossene
-      // Messung/Wertung.
-      running=true;
-      const szene=sandsackSzeneBauen();
-      // VORSPULEN (optional, fuer Playwright-Screenshots/QA): ruft stepSandsackVorschau()
-      // direkt in 1/60-Schritten vor, statt auf echte Sim-Frames zu warten -- derselbe
-      // Vorteil, den buehneReihenfolge()/calloutProbe() oben mit direkten Aufrufen statt
-      // Warten auf ein organisches Ereignis haben. Reine Anzeige, kein rr(), kein Einfluss
-      // auf LASTEN_FINALE/eine Messung.
-      if(vorspulenSekunden>0)for(let i=0;i<vorspulenSekunden*60;i++)stepSandsackVorschau(1/60);
-      return {aktiv:true, bereit:!!szene,
-        plan:szene?szene.seiten.map(s=>s.plan):null,
-        gesamtDauer:szene?szene.seiten.map(s=>+s.gesamtDauer.toFixed(1)):null,
-        t:sandsackSzeneT};
-    },
-    // SANDSACK-FINALE-VORSCHAU, ZEITPLAN-SONDE: der volle Trip-Zeitplan beider Seiten
-    // (Station/Traeger/Start/Dauer/Rutscher/Pause/Uebergabe), ohne die Szene selbst zu
-    // veraendern -- fuer Playwright/QA, um gezielt auf einen Rutscher-/Pause-/Uebergabe-
-    // Moment vorzuspulen, statt blind zu raten. Reine Anzeige, liest nur SANDSACK_SZENE.
-    sandsackVorschauZeitplan:()=>SANDSACK_SZENE?SANDSACK_SZENE.seiten.map(s=>({side:s.side,plan:s.plan,
-      trips:s.trips.map(t=>({station:t.station.fableLabel,u:t.u.n,kg:t.kg,start:+t.start.toFixed(2),
-        dauer:+t.dauer.toFixed(2),rutscher:t.rutscher,pause:t.pause,doppelt:t.doppelt,uebergabe:t.uebergabe}))})):null,
-    // TRAGE-POSE-SONDE (Weg C Stufe 1, 05.10.): zeichnet EINE Figur in einer Trage-Pose auf
-    // eine eigene, vergroesserte Leinwand und gibt sie als PNG-Data-URL zurueck — rein
-    // diagnostisch wie renderProbe daneben (kein rr(), kein Spielzustand, kein Duell noetig).
-    // Ruft exakt die Produktions-Zeichenfunktion zeichneSandsackTragePose() auf, die auch
-    // die Vorschau-Szene benutzt. stufe 1..6; opts: {phase:"hin"|"pause"|"rutscher"|"leer",
-    // pp, puste, schritt (Gehzyklus 0..1), t, skala, breite, hoehe, vor (+1/-1)}.
-    sandsackTragePoseProbe:(name,stufe,opts)=>{
-      const o=opts||{}, sk=o.skala||3, bw=o.breite||80, bh=o.hoehe||92;
-      const c=document.createElement("canvas"); c.width=bw*sk; c.height=bh*sk;
-      const g=c.getContext("2d"); g.imageSmoothingEnabled=false;
-      g.fillStyle=o.hintergrund||"#181c24"; g.fillRect(0,0,c.width,c.height);
-      g.scale(sk,sk);
-      const kaderEintrag=SQUAD.find(x=>x.n===name)||OPP.find(x=>x.n===name);
-      const vor=o.vor===-1?-1:1;
-      const u={n:name,id:o.id||0,side:vor===1?0:1,groesse:kaderEintrag?kaderEintrag.groesse??null:null,
-        vizAniPhase:o.schritt!=null?o.schritt:0.3};
-      const fussY=bh-8, x=bw/2-vor*6;
-      const Z=groesseFaktor(u.groesse)*hoehenKorrektur(u);
-      g.strokeStyle="rgba(255,255,255,.25)"; g.lineWidth=1/sk;
-      g.beginPath(); g.moveTo(0,fussY-19+(HEBEN_KOERPER_STD.unten-46)*Z+0.5); g.lineTo(bw,fussY-19+(HEBEN_KOERPER_STD.unten-46)*Z+0.5); g.stroke();
-      const puste=o.puste!=null?o.puste:1;
-      let kopf;
-      if(o.phase==="leer"){
-        zeichneSprite(g,{...u,vx:vor*5,vy:0,lunge:0,down:false,hop:0,vizOhneSchild:true},x,fussY-19);
-        kopf={x,y:fussY-19-46*Z+HEBEN_KOERPER_STD.oben*Z};
-      }else{
-        kopf=zeichneSandsackTragePose(g,u,x,fussY,{vor,stufeIdx:(stufe||1)-1,puste,
-          phase:o.phase||"hin",pp:o.pp||0,t:o.t||0});
-      }
-      if(o.ring!==false)sandsackVizPusteRing(kopf.x,kopf.y-10,puste,g);
-      return c.toDataURL();
-    },
-    // MINI-DM 4-TEAM-FFA (docs/design/mini-dm-4-team-ffa-recherche-06-09.md) — eigenstaendige
-    // Testschnittstelle, s. Kopfkommentar bei baueMiniDmFfaRunde/spieleMiniDmFfaEvent oben. Seit
-    // der Mini-DM-Spielplan-Verankerung (14.09., `lib/battle/arena-headless-runner.ts`,
-    // `runMiniDmFfaPodFixtures()`) PRAESENTATIONSZWECK-angebunden, bislang mit `platzJeTeam`
-    // weggelassen (reine Eignungs-Auswahl). `platzJeTeam` (20.10., PR A der Mini-DM-Anbindung,
-    // drittes/optionales Argument) laesst den Aufrufer die echte Manager-Aufstellung durchreichen.
-    // `slotDef`/`optionen` (PR 2 des 6-PR-Plans, 21.10.): optionale vierte/fuenfte Argumente,
-    // s. Kopfkommentar bei baueMiniDmFfaRunde()/spieleMiniDmFfaEvent(). Ohne sie unveraendert.
-    miniDmFfaRunde:(vierSpieler,slotId,saat,slotDef)=>baueMiniDmFfaRunde(vierSpieler,slotId,saat,slotDef),
-    miniDmFfaEvent:(vierTeams,saat,platzJeTeam,optionen)=>spieleMiniDmFfaEvent(vierTeams,saat,platzJeTeam,optionen),
-    // `k` (PR 2, optional): liefert die Rollen-Ids/-Labels der k-spezifischen Tabelle statt
-    // der alten festen Vier. Ohne `k` unveraendert.
-    miniDmFfaRollen:(k)=>k!=null?mdffaRollenFuerK(k).rollen.slice():[...MINI_DM_FFA_ROLLEN],
-    miniDmFfaRollenLabel:(k)=>(k!=null?(MINI_DM_FFA_SLOTS_JE_K[k]||[]):SLOTS_JE_DISC["mini-dm"]).map(r=>({id:r.id,label:r.label})),
-    // Rohe Slot-Profile je Kadergroesse (2..6) -- fuer Messskripte/Cross-Checks gegen
-    // `resolveSlotRolesForDiscipline("mini-dm","mini-dm",k)` (lib/lineups/matchday-slot-roles.ts).
-    miniDmFfaSlotsJeK:()=>JSON.parse(JSON.stringify(MINI_DM_FFA_SLOTS_JE_K)),
-    miniDmFfaLigapunkte:()=>[...MINI_DM_FFA_LIGAPUNKTE],
-    miniDmFfaRundenpunkte:()=>[...MINI_DM_FFA_RUNDENPUNKTE],
-    // FFA-ABNAHME (13.10.): Rangtreue- und Pp-Sonde auf dem gespielten Format, s. miniDmFfaSonde()/
-    // miniDmFfaEinfluss(). `miniDmFfaParameter()` liest die Schlagwechsel-Parameter, mit einem
-    // Objekt setzt es sie fuer eine Messung um (tief gemischt), mit "grund" stellt es sie auf
-    // ARENA_ART["mini-dm"].ffa zurueck. Im Spielbetrieb ruft das niemand.
-    miniDmFfaSonde:(kader,opt)=>miniDmFfaSonde(kader,opt),
-    miniDmFfaEinfluss:(kader,opt)=>miniDmFfaEinfluss(kader,opt),
-    // Tickertexte eines Takts (dieselbe Funktion wie die Rundenshow), `namen` je side.
-    miniDmFfaTaktZeilen:(takt,namen)=>mdffaTaktZeilen(takt,(side)=>namen[side]),
+    // GEWICHTHEBEN: Sonden und Messhebel stehen in 44-04-heben-schritt (`sondenGewichtheben()`, Phase 2 Schritt 3, 06.12.).
+    ...sondenGewichtheben(),
+    // MINI-DM: Sonden und Messhebel stehen in 83-01-minidm-ffa (`sondenMiniDm()`, Phase 2 Schritt 3, 06.12.).
+    ...sondenMiniDm(),
     // KAMPF-ZIELWAHL (28.11., s. KZW_KONSTANTE) -- MESSHEBEL fuer TDM-Gefecht und Mini-DM-FFA: kampfRegel("alt"|"neu") setzt
     // die Regel ausdruecklich (vor dem Kader-Umschlag), null = Umschlag/Vorgabe; ein Objekt mischt Parameter in KZW (Messung).
     // Liefert den vorherigen Stand zurueck.
@@ -78328,17 +79636,6 @@
         misch(KZW,r);
       }
       else { KZW_EXPLIZIT=null; KZW=JSON.parse(JSON.stringify(KZW_KONSTANTE)); }
-      return vorher;
-    },
-    // ZEITFAHREN-STRECKE (28.11., s. ZF_STRECKE_KONSTANTE) -- MESSHEBEL: zeitfahrenStrecke("alt"|"lang") setzt die Regel ausdruecklich
-    // (vor dem Kader-Umschlag), ein Objekt {faktor, startAbstand} misst eine Variante der langen Strecke, null = Umschlag/Vorgabe.
-    // Wirkt ab dem naechsten gebauten Rennen. Liefert den vorherigen Hebel (null = keiner) und die Konstanten zurueck.
-    zeitfahrenStrecke:(r)=>{
-      const vorher={explizit:ZF_STRECKE_EXPLIZIT?{...ZF_STRECKE_EXPLIZIT}:null, konstante:JSON.parse(JSON.stringify(ZF_STRECKE_KONSTANTE))};
-      if(r==="alt")ZF_STRECKE_EXPLIZIT=ZF_STRECKE_KONSTANTE.alt;
-      else if(r==="lang")ZF_STRECKE_EXPLIZIT=ZF_STRECKE_KONSTANTE.lang;
-      else if(r&&typeof r==="object")ZF_STRECKE_EXPLIZIT={...ZF_STRECKE_KONSTANTE.lang,...r,regel:"lang"};
-      else ZF_STRECKE_EXPLIZIT=null;
       return vorher;
     },
     // BUEHNE MEHR INHALT (29.11., s. BUEHNE_INHALT_BLOECKE) -- MESSHEBEL: buehneInhalt("alt"|"neu") fuer alle drei Disziplinen,
@@ -78354,12 +79651,8 @@
     // DAUER NACH KADERGROESSE (30.11., s. DAUER_BLOECKE) -- MESSHEBEL: dauerBloecke("alt"|"neu"|null): "alt" = Stand vor dem 30.11.
     // (Bloecke wie BUEHNE_INHALT_BLOECKE bzw. ein Block), null = Umschlag/Vorgabe "neu". Wirkt ab dem naechsten gebauten Spiel.
     dauerBloecke:(r)=>{ const vorher=DAUER_EXPLIZIT; DAUER_EXPLIZIT=(r==="alt"||r==="neu"||r==="neu2")?r:null; return vorher; },
-    // BEST OF 3 (01.12.): Messhebel `tdmSerie(true|false|null)` schaltet die TDM-Serie unabhaengig von der Dauer-Regel (null = Regel gilt); gibt den Stand davor zurueck.
-    tdmSerieMax:(v)=>{ const vorher=TDM_SERIE_MAX; TDM_SERIE_MAX=(v===5||v===7)?v:null; return vorher; },
-    tdmSerie:(v)=>{ const vorher=TDM_SERIE_EXPLIZIT; TDM_SERIE_EXPLIZIT=(v===true||v===false)?v:null; return vorher; },
-    // BEST OF 3 (01.12.): Stand der laufenden/letzten TDM-Wiedergabe (Siege, Gefecht, Tafel, Uhr) -- fuer Tests und die Bildfolge.
-    tdmReplayStand:()=>tdmReplay?{serie:!!tdmReplay.serie, gefechte:tdmReplay.serie?tdmReplay.serie.gefechte.length:1, idx:tdmReplay.idx, siege:tdmReplay.siege.slice(),
-      ko:tdmReplay.vorKo.slice(), tafel:tdmReplay.tafel>0, t, dehnung:zeitFaktor(), done}:null,
+    // TDM: Sonden und Messhebel stehen in 82-02-tdm-best-of-3-verdrahtung (`sondenTdm()`, Phase 2 Schritt 3, 06.12.).
+    ...sondenTdm(),
     dauerStand:()=>({regel:dauerRegel(), tabelle:JSON.parse(JSON.stringify(dauerRegel()==='neu2'?DAUER_BLOECKE_NEU2:DAUER_BLOECKE))}),
     // SONDE (Tests, Doku): spielt ein Spiel der Disziplin wie MOTOREN[d].lauf() und liefert je Teilnehmer Runden, Summe und -- bei
     // Speed-Schach im Match -- Partien und Matchpunkte, dazu den Seitenstand (buehneStand()), die Sim-Zeit bis `done` und die Zahl
@@ -78404,39 +79697,8 @@
       const o={}; for(const d of Object.keys(BUEHNE_INHALT_UMSCHLAG))o[d]={regel:buehneInhaltRegel(d), bloecke:BUEHNE_ART[d].bloecke, rundenN:BUEHNE_ART[d].rundenN};
       return o;
     },
-    // Die Regel, die ein jetzt gebautes Zeitfahren nehmen wuerde, und die des zuletzt gebauten Bahnrennens (Tests/HUD-Sonden).
-    zeitfahrenStreckeStand:()=>({waehlt:{...zeitfahrenStreckeWaehlen()}, rennen:{...bahnZfStrecke}}),
-    // TAKESHI-KURS (29.11., s. TK_KURS_KONSTANTE) -- MESSHEBEL: takeshiKurs("alt"|"lang") setzt die Regel ausdruecklich (vor dem
-    // Kader-Umschlag), ein Objekt {faktor, fallen, pusteJeRennen, route, zonen, tuempel} misst eine Variante des langen Kurses, null =
-    // Umschlag/Vorgabe. Wirkt ab dem naechsten gebauten Rennen. Liefert den vorherigen Hebel (null = keiner) und die Konstanten zurueck.
-    takeshiKurs:(r)=>{
-      const vorher={explizit:TK_KURS_EXPLIZIT?{...TK_KURS_EXPLIZIT}:null, konstante:JSON.parse(JSON.stringify(TK_KURS_KONSTANTE))};
-      if(r==="alt")TK_KURS_EXPLIZIT=TK_KURS_KONSTANTE.alt;
-      else if(r==="lang")TK_KURS_EXPLIZIT=TK_KURS_KONSTANTE.lang;
-      else if(r==="weit")TK_KURS_EXPLIZIT=TK_KURS_KONSTANTE.weit;
-      else if(r&&typeof r==="object")TK_KURS_EXPLIZIT={...(r.weltF?TK_KURS_KONSTANTE.weit:TK_KURS_KONSTANTE.lang),...r,regel:r.weltF?"weit":"lang"};
-      else TK_KURS_EXPLIZIT=null;
-      return vorher;
-    },
-    // Die Regel, die ein jetzt gebautes Takeshi-Rennen nehmen wuerde, und die des zuletzt gebauten Bahnrennens (Tests/HUD-Sonden),
-    // dazu die Fallen-Anteile des Kurses, den ein jetzt gebautes Rennen nehmen wuerde.
-    takeshiKursStand:()=>{ const w=takeshiKursWaehlen();
-      return {waehlt:{...w}, rennen:{...bahnTkKurs},
-        hindernisse:[...(w.faktor!==1?tkLangArt(w):BAHN_ART["takeshis-castle"]).hindernisse]}; },
-    // DAUER-REGEL "neu2" (01.12.): Parameter der langen Runden und des Finales -- "grund" stellt sie zurueck, ein Objekt mischt sie tief (nur Messung).
-    miniDmFfaLang:(neu)=>{
-      if(neu==="grund")MDFFA_LANG=mdffaLangGrund();
-      else if(neu&&typeof neu==="object")mdffaMischTief(MDFFA_LANG,neu);
-      return JSON.parse(JSON.stringify(MDFFA_LANG));
-    },
-    miniDmFfaParameter:(neu)=>{
-      if(neu==="grund")MDFFA=mdffaGrund();
-      else if(neu&&typeof neu==="object"){
-        const misch=(ziel,q)=>{for(const k in q){if(q[k]&&typeof q[k]==="object"&&!Array.isArray(q[k])){ziel[k]=ziel[k]||{};misch(ziel[k],q[k]);}else ziel[k]=q[k];}};
-        misch(MDFFA,neu);
-      }
-      return JSON.parse(JSON.stringify(MDFFA));
-    },
+    // TAKESHIS CASTLE: Sonden und Messhebel stehen in 64-04-takeshi-schritt (`sondenTakeshi()`, Phase 2 Schritt 3, 06.12.).
+    ...sondenTakeshi(),
     zielansageLauf,
     // Zielansage, read-only: WER gerade angesagt ist und wie lange noch gesperrt ist
     // (Name statt roher id, damit sich ein Klick in der UI von aussen abnehmen laesst).
@@ -78498,24 +79760,6 @@
       M.zurueck(g);
       return out;
     },
-    // u.WUCHT-VERTEILUNG (Bahn Paket 2, 02.10., Isolationspruefung fuer die rezept.WUCHT-
-    // Kalibrierung): Median/Spanne des berechneten Sub-Skills ueber eine Aufstellung, reine
-    // Diagnose, dasselbe Sichern/Bauen/Zuruecksetzen-Muster wie feldspielSubskills direkt
-    // darueber. Gebraucht, weil `tackleAb` (s. BAHN_ART["takeshis-castle"]) gegen genau
-    // diesen Median kalibriert ist ("liegt nach mengeAusEignung im Median bei 43") -- eine
-    // Rezept-Aenderung, die den Median spuerbar verschiebt, verschiebt auch die Tackle-Quote,
-    // ohne dass tackleAb selbst angefasst wurde.
-    takeshiWuchtDiag:()=>{
-      const dId="takeshis-castle";
-      const M=MOTOREN[dId]; if(!M)return null;
-      const g=M.sichern(); if(M.vorher)M.vorher(); M.bau(1337);
-      const werte=LAEUFER.map(u=>u.WUCHT).filter(v=>v!=null).sort((a,b)=>a-b);
-      M.zurueck(g);
-      if(!werte.length)return null;
-      const mitte=Math.floor(werte.length/2);
-      const median=werte.length%2?werte[mitte]:(werte[mitte-1]+werte[mitte])/2;
-      return {median:Math.round(median*10)/10, min:werte[0], max:werte[werte.length-1], n:werte.length};
-    },
     // BATTLE-MODE PR5 — „EIN SPIEL, EIN ERGEBNIS" (Plan, Abschnitt 3.3a). Bisher gab es fuer
     // Feldspiel-Disziplinen keinen sauberen einzelnen Aufruf, der einmal simuliert und ein
     // Endergebnis zurueckgibt — nur Diagnose-Werkzeuge (diagPositionen, feldspielSubskills)
@@ -78571,6 +79815,8 @@
       M.zurueck(g);
       return hsInfo?{disziplin:fd, seiten, boxscore, momente, ...hsInfo}:{disziplin:fd, seiten, boxscore, momente};
     },
+    // Welche zwei Seiten die Vorstellung gerade zeigt (einlaufSeiten(), 18.11.) -- nur gelesen.
+    einlaufSeitenProbe:()=>einlaufSeiten(),
     // BATTLEFIELD-DOMINATION-PROBE: dasselbe "ein Spiel, ein Ergebnis"-Muster wie
     // spieleFeldspiel() direkt darueber, hier fuer den Kontrollpunkt-Sieg (ARENA_DOMINATION).
     // Liefert null fuer jede Disziplin ohne Domination-Konfiguration (aktuell alle ausser
@@ -78578,59 +79824,6 @@
     // MOTOREN[dId] noetig, weil KP bereits ueber sichern()/zurueck() mitgefuehrt wird (s. dort).
     // `o.jeSeite` (optional, 27.10.): Kadergroesse dieses einen Spiels (2..6), wie bei
     // disziplinProbe — ohne `o` exakt wie vorher.
-    // BATTLEFIELD-POD (02.11.): vier Teams gleichzeitig im selben Kampf, s. bfPodLauf() &c.
-    spieleBattlefieldPod,
-    battlefieldPodSonde,
-    battlefieldPodEinfluss,
-    // MESS-SONDE fuer die Kalibrierung des Gefechts je Ort (wie miniDmFfaParameter): `neu` wird
-    // tief in den Grundwert BF_FFA_GRUND gemischt, null/undefined setzt zurueck. Im Spielbetrieb
-    // ruft das niemand, BFFFA ist dann immer gleich dem Grundwert.
-    battlefieldPodParameter:(neu)=>{
-      const misch=(a,b)=>{ for(const k in b){ if(b[k]&&typeof b[k]==="object"&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==="object")misch(a[k],b[k]); else a[k]=b[k]; } return a; };
-      BFFFA=neu?misch(bfffaGrund(),JSON.parse(JSON.stringify(neu))):bfffaGrund();
-      return JSON.parse(JSON.stringify(BFFFA));
-    },
-    // Anzeige ohne Host (Standalone/Tests/Screenshots): dieselbe Form wie echterKader.battlefieldPod;
-    // null schaltet zurueck aufs Duell. Baut neu auf, wenn Battlefield gerade gezeigt wird.
-    // FORMAT-UMSCHALTER (17.11.): "orte3" (Standard, bit-identisch) | "domination5". Gilt fuer
-    // headless Pod-Laeufe ohne eigenes `optionen.format` (Messskripte); gibt das aktive Format zurueck.
-    battlefieldFormat:(f)=>{ if(f!=null)BF_POD_FORMAT=bfPodFormatPruefen(f); return BF_POD_FORMAT; },
-    // Kalibrierung des Fuenf-Punkte-Formats (nur Messskripte): flache Felder und `plan` ueberschreiben,
-    // `null` setzt auf BF_D5_GRUND zurueck.
-    battlefieldD5:(neu)=>{
-      if(neu===null)BF_D5=JSON.parse(JSON.stringify(BF_D5_GRUND));
-      else if(neu&&typeof neu==="object")for(const [k,w] of Object.entries(neu)){
-        if(k==="plan"&&w&&typeof w==="object")Object.assign(BF_D5.plan,w);
-        else if(k in BF_D5&&typeof BF_D5[k]==="number")BF_D5[k]=Number(w);
-      }
-      return JSON.parse(JSON.stringify(BF_D5));
-    },
-    // Kalibrierung von "domination5frei" (nur Messskripte): flache Zahlen, `plan` und `rollen` ueberschreiben,
-    // `null` setzt auf BF_D5F_GRUND zurueck.
-    battlefieldD5frei:(neu)=>{
-      if(neu===null)BF_D5F=JSON.parse(JSON.stringify(BF_D5F_GRUND));
-      else if(neu&&typeof neu==="object")for(const [k,w] of Object.entries(neu)){
-        if((k==="plan"||k==="rollen")&&w&&typeof w==="object")Object.assign(BF_D5F[k],w);
-        else if(k==="eroeffnung")BF_D5F.eroeffnung=w&&typeof w==="object"?JSON.parse(JSON.stringify(w)):null;
-        else if(k in BF_D5F&&typeof BF_D5F[k]==="number")BF_D5F[k]=Number(w);
-      }
-      return JSON.parse(JSON.stringify(BF_D5F));
-    },
-    battlefieldPodAnzeigen:(pod)=>{ bfPodAnzeigeVorgabe=pod||null; if(disc==="battlefield")reset(); return !!bfPodAnzeigeKontext(); },
-    // Welche zwei Seiten die Vorstellung gerade zeigt (einlaufSeiten(), 18.11.) -- nur gelesen.
-    einlaufSeitenProbe:()=>einlaufSeiten(),
-    // Sichtpruefung 28.11.: Figurenpositionen des Pods (nur lesen, keine Rueckwirkung auf die Wertung).
-    battlefieldFiguren:()=>U.map(u=>({n:u.n,side:u.side,x:+u.x.toFixed(1),y:+u.y.toFixed(1),down:!!u.down})),
-    battlefieldPodStand:()=>bfPodAktiv()?{...bfPodPlatzierung(), namen:Array.from({length:KP.pod.N},(_,s)=>kampfTeamName(s)), t:+t.toFixed(2), done}:null,
-    // TDM-GEFECHT (seit 11.11. der echte Wertungspfad, s. Kopfkommentar bei
-    // TDM_GEFECHT_GRUND/tdmDuellRoster() oben) -- `tdmGefecht` selbst bleibt die reine
-    // Rechenfunktion (auch von den Mess-/Kalibrierskripten direkt genutzt), `spieleTdmGefecht`
-    // ist der Headless-Einstiegspunkt (s. arena-headless-runner.ts).
-    tdmGefecht,
-    tdmGefechtSonde,
-    tdmGefechtEinfluss,
-    tdmGefechtParameter,
-    spieleTdmGefecht,
     spieleArenaDomination:(dId,saat,o)=>{
       const kf=dominationVon(dId); if(!kf)return null;
       const M=MOTOREN[dId]; if(!M)return null;
@@ -78655,268 +79848,13 @@
       M.zurueck(g);
       return ergebnis;
     },
-    // GEWICHTHEBEN-PRODUKTIVIERUNG (S6, docs/design/gewichtheben-produktivierung.md): dasselbe
-    // "ein Spiel, ein Ergebnis"-Muster wie spieleFeldspiel() direkt darueber, aber fuer die
-    // BUEHNEN-DUELL-STRUKTUR des Hebens (baueHebenDuelle) statt des Ballbesitz-Feldspiels.
-    //
-    // WARUM EIN EIGENER EINSTIEGSPUNKT UND NICHT spieleFeldspiel() SELBST ERWEITERT:
-    // spieleFeldspiel() prueft `FELDSPIEL_ART[fd]` (fuer Gewichtheben, eine BUEHNE_ART-Disziplin,
-    // immer `undefined` -- daher liefert es fuer "gewichtheben" schon heute `null`, nie einen
-    // falschen Wert) und liest den Punktestand aus `fsPunkte[0]/fsPunkte[1]` -- Feldspiel-
-    // internem Zustand, den BUEHNE_ART-Disziplinen nie fuellen. Ein Umbau von spieleFeldspiel()
-    // haette Basketballs bereits produktiven, getesteten Pfad angefasst (Regressionsrisiko) fuer
-    // eine Struktur, die strukturell nichts mit Feldspiel teilt. Dieser Einstiegspunkt beruehrt
-    // spieleFeldspiel() NICHT -- jede Zeile dort bleibt exakt wie sie war.
-    //
-    // GENERISCH UEBER `art.heben`, NICHT AUF "gewichtheben" HARDCODIERT: jede kuenftige
-    // BUEHNE_ART-Disziplin mit `heben:true` (aktuell nur Gewichtheben) laeuft hier automatisch
-    // mit, ohne eine zweite Kopie dieser Funktion.
-    //
-    // PUNKTESTAND JE SEITE: GEWONNENE DUELLE (0..jeSeite), exakt dieselbe Zaehlung wie
-    // updateHudBuehne()s BB().heben-Zweig -- NICHT die Kilogrammsumme (die waere ein
-    // Feldspiel-Punktestand-Analogon, aber IWF-Gewichtheben zaehlt gewonnene Zweikaempfe, s.
-    // Motoren-Kommentar bei BUEHNE_ART.gewichtheben und den Team-kg-Tiebreak fuer den Fall eines
-    // Duellgleichstands in battle-mode-arena-team-points.ts).
-    //
-    // `gesamtKg`: die kumulierte Zweikampf-Kilogrammsumme JE SEITE -- Grundlage fuer den
-    // Gesamt-kg-Tiebreak bei einem Duellgleichstand (Fable-Empfehlung 9.1,
-    // docs/design/gewichtheben-gameplay-fertig.md Abschnitt 4). Bewusst hier im Motor gebildet,
-    // nicht in Node aus dem Boxscore nachgerechnet: TEILNEHMER traegt bereits `u.side` und
-    // `u.summe` (= Zweikampf-kg, s. baueHebenDuelle) direkt aus derselben Simulation, ohne einen
-    // zweiten, potenziell abweichenden Rechenweg ueber Node-seitigen Namensabgleich aufzubauen
-    // (die Namenszuordnung in arena-headless-runner.ts dient einem anderen Zweck -- playerId je
-    // Boxscore-Eintrag, nicht Team-Summen).
-    spieleBuehneHeben:(bd,saat)=>{
-      if(typeof BUEHNE_ART==="undefined"||!BUEHNE_ART[bd]||!BUEHNE_ART[bd].heben)return null;
-      const M=MOTOREN[bd]; if(!M)return null;
-      const g=M.sichern(); if(M.vorher)M.vorher();
-      M.bau(saat);
-      M.lauf();
-      const wert=M.wert();
-      const namen=M.namen();
-      // KUEHNER VERSUCH, BOXSCORE-ANHANG: rein additiv, GENAU wie `torwart` fuer Hockey
-      // oben im Feldspiel-Pendant (spieleFeldspiel-Boxscore) — nur angehaengt, wenn ein
-      // Spieler ueberhaupt einen kuehnen Versuch hatte, und niemals Teil von `wert` selbst.
-      // Ein Downstream-Verbraucher (Boxscore-Anzeige, kuenftige individuelle Auszeichnung)
-      // kann das lesen, ohne dass es je in die Rangtreue-Messung (ArenaFixtureBoxscoreEintrag
-      // .wert, s. battle-mode-arena-team-points.ts) einfliesst.
-      const boxscore=namen.map(n=>{
-        const teiln=TEILNEHMER.find(x=>x.n===n);
-        return {name:n, wert:wert[n]??0,
-          ...((teiln&&teiln.kuehneVersuche)?{kuehneVersuche:teiln.kuehneVersuche,
-            kuehneErfolge:teiln.kuehneErfolge||0, kuehnVerletzt:teiln.kuehnVerletzt||0}:{})};
-      });
-      const duelle=(s)=>TEILNEHMER.filter(u=>u.side===s&&u.duellGewonnen).length;
-      // TODO(Sandsack-Finale, Task #60): `seiten` zaehlt bewusst weiter NUR die sechs
-      // Hantel-Duelle. Der 7. Mannschaftspunkt (baueSandsackFinale/spieleSandsackFinale)
-      // darf hier erst einfliessen, wenn die eigene Kalibrierrunde (Task #60) Pp-Abweichung
-      // <=25 (beide Stroeme) UND Team-Validitaet >=0,80 erreicht hat -- unabhaengiges Review
-      // von PR #1139 hat das ausdruecklich als Bedingung vor jeder Verdrahtung festgehalten.
-      // WEG C (BUEHNE_FLAGS.gewichthebenSandsack>=1): `seiten` sind die gewonnenen LAEUFE (0..3,
-      // ungerade Zahl, kein Gleichstand), `gesamtKg` das abgelieferte Sandsack-Gewicht je Seite
-      // (der kg-Tiebreak bei 3:3 kann in diesem Format nicht mehr eintreten). Bei Flag 0 liefert
-      // dieser Zweig exakt das bisherige Ergebnis — SANDSACK_WEGC ist dann immer null.
-      if(SANDSACK_WEGC){
-        const wegc=SANDSACK_WEGC;
-        // DIE SCHICHT (29.11., Flag 10 bzw. Umschlag `gewichthebenFormat:"schicht"`): EIN MASS -- Team-Score = Silo-kg je Seite, Solo-Duelle =
-        // gewonnene Slot-Duelle; Gleichstand = Remis (kein Los, kein kg-Tiebreak). Dieselbe Funktion wie Kopf und Endstand (ghSchichtStand).
-        if(SANDSACK_PAR_FILM){
-          const st=ghSchichtStand(Infinity);
-          M.zurueck(g);
-          return {disziplin:bd, seiten:[st.a,st.b], boxscore, gewichthebenFormat:"schicht", wertungsModus:st.modus, kg:st.kg.slice(), sandsackWegC:wegc};
-        }
-        M.zurueck(g);
-        return {disziplin:bd, seiten:wegc.seiten.slice(), boxscore, gesamtKg:wegc.abgeliefertKg.slice(), sandsackWegC:wegc};
-      }
-      // WERTUNGSMODUS (28.11.): im Team-Score zaehlt die Gesamt-kg-Summe (wmBuehneStand(), dieselbe Zahl wie Kopf/Banner).
-      if(wmAnders(bd)){ const st=wmBuehneStand(); M.zurueck(g); return {disziplin:bd, seiten:[st.a,st.b], boxscore}; }
-      const seiten=[duelle(0),duelle(1)];
-      const gesamtKg=[0,1].map(s=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.summe||0),0));
-      M.zurueck(g);
-      // EIN MASS (0b, 28.11.): ein 3 : 3 der Duelle ist ein Remis -- die Arena zeigt es als UNENTSCHIEDEN, also bucht die
-      // Wertung auch eins. Ohne `gesamtKg` faellt arenaTeamPointsForFixtureMitTiebreak() auf 2/1/0 zurueck. Rueckweg "alt".
-      return einMassNeu()?{disziplin:bd, seiten, boxscore}:{disziplin:bd, seiten, boxscore, gesamtKg};
-    },
-    // SANDSACK-FINALE-SONDE (Paket 1, 03.10.): eigener Einstiegspunkt NEBEN
-    // spieleBuehneHeben(), aus demselben Grund, den spieleBuehneHeben() selbst fuer
-    // spieleFeldspiel() nennt (s. dort) — ein bereits produktiver, gemessener Pfad bleibt
-    // unangefasst. `seiten`/`gesamtKg`/`boxscore[].wert` oben sind nach diesem Paket
-    // UNVERAENDERT bit-identisch (Isolationsnachweis in der PR-Beschreibung); diese Sonde
-    // liest ausschliesslich das additive LASTEN_FINALE-Objekt und die additiven
-    // u.lastKg/u.lastSaecke/u.lastRutscher/u.lastPausen/u.lastDoppelt-Felder, nie `wert`.
-    spieleSandsackFinale:(bd,saat)=>{
-      if(typeof BUEHNE_ART==="undefined"||!BUEHNE_ART[bd]||!BUEHNE_ART[bd].heben)return null;
-      const M=MOTOREN[bd]; if(!M)return null;
-      const g=M.sichern(); if(M.vorher)M.vorher();
-      M.bau(saat);
-      M.lauf();
-      const finale=LASTEN_FINALE;
-      // `eig` kommt additiv mit (dieselbe Eignung, die auch disziplinProbe() fuer die
-      // normale rho-Abnahme liest, s. eigVon() dort) — die Team-Validitaetsmessung
-      // (Rennzeit <-> Sigma Eignung) braucht sie, ohne die Slot-/Top-6-Auswahl ein zweites
-      // Mal nachzubauen.
-      const boxscore=TEILNEHMER.map(u=>({name:u.n, seite:u.side,
-        eig:u.eigOhneMutator!=null?u.eigOhneMutator:(u.eig||0),
-        lastKg:u.lastKg||0, lastSaecke:u.lastSaecke||0, lastRutscher:u.lastRutscher||0,
-        lastPausen:u.lastPausen||0, lastDoppelt:u.lastDoppelt||0}));
-      M.zurueck(g);
-      return {disziplin:bd, finale, boxscore};
-    },
     // NACHT-PAKET-SCHALTER (s. BUEHNE_FLAGS): setzt nur bekannte Schluessel mit Zahlenwert,
     // gibt den Stand zurueck; ohne Argument nur lesen. Gleiche Schnittstelle wie auf den
     // Speed-Schach-/Wettessen-Zweigen.
-    // DIE SCHICHT (29.11.) -- MESSHEBEL, Muster `basketballFormat`: `gewichthebenFormat("schicht"|"standard"|{wertung:"team"|"solo"}|null)`.
-    // "schicht" = die Sandsack-Schicht fuer jedes Gewichtheben-Spiel, "standard" = sechs Hantel-Duelle, Objekt = Schicht mit
-    // Wertungsmodus (`wertung`), null = Kader-Umschlag (`formatByDisciplineId.gewichthebenFormat`). Liefert den vorherigen Stand.
-    // Baut neu auf, wenn Gewichtheben gerade gezeigt wird (Sichtpruefung).
-    gewichthebenFormat:(m)=>{
-      const vorher={explizit:GH_FORMAT_EXPLIZIT,wertung:GH_WM_EXPLIZIT};
-      GH_WM_EXPLIZIT=null;
-      if(m==null){ GH_FORMAT_EXPLIZIT=null; if(GH_JE_SEITE_VORHER!=null){ BUEHNE_ART.gewichtheben.jeSeite=GH_JE_SEITE_VORHER; GH_JE_SEITE_VORHER=null; } }
-      else if(m==="standard"||m==="hantel"||m==="aus")GH_FORMAT_EXPLIZIT="standard";
-      else if(m==="schicht")GH_FORMAT_EXPLIZIT="schicht";
-      else if(typeof m==="object"){
-        GH_FORMAT_EXPLIZIT="schicht"; if(m.wertung==="team"||m.wertung==="solo")GH_WM_EXPLIZIT=m.wertung;
-        // `jeSeite`: Kadergroesse der Anzeige (Sichtpruefung), null/Aufruf mit null stellt sie zurueck.
-        if(m.jeSeite){ if(GH_JE_SEITE_VORHER==null)GH_JE_SEITE_VORHER=BUEHNE_ART.gewichtheben.jeSeite; BUEHNE_ART.gewichtheben.jeSeite=m.jeSeite; }
-      }
-      if(disc==="gewichtheben"&&!running&&!(typeof sondenAktiv!=="undefined"&&sondenAktiv)){ try{ reset(); }catch(e){} }
-      return vorher;
-    },
-    // Lesesonde (Tests, Sichtpruefung): der Stand der Schicht im gewaehlten Mass, Beitraege je Spieler. Read-only.
-    gewichthebenSchichtStand:()=>{
-      const F=SANDSACK_PAR_FILM; if(!F)return null;
-      const st=ghSchichtStand(Infinity), G=ghSchichtGutschrift(F);
-      return {modus:st.modus,seiten:[st.a,st.b],text:st.text,kg:st.kg,paare:st.paare||null,sieger:ghSchichtSieger(),
-        spieler:F.seiten.flatMap((S,side)=>S.traeger.map((tr,i)=>({n:tr.u.n,seite:side,slot:tr.u.schichtSlot??null,
-          kg:+G[side].filter(g=>g.i===i).reduce((a,g)=>a+g.kg,0).toFixed(3),station:tr.start+1,eig:tr.u.eig}))),
-        lieferungKg:F.seiten.map(S=>S.lieferungen.reduce((a,l)=>a+l.kg,0)),T:F.T};
-    },
-    // KALIBRIERHEBEL Weg C (nur Messlaeufe): setzt bekannte Schluessel, gibt den Stand zurueck.
-    sandsackWegCKalib:(neu)=>{
-      if(neu&&typeof neu==="object")for(const k of Object.keys(SANDSACK_WEGC_KONF))
-        if(k in neu)SANDSACK_WEGC_KONF[k]=typeof SANDSACK_WEGC_KONF[k]==="boolean"?!!neu[k]:Number(neu[k]);
-      sandsackWegCRefCache.clear();
-      SANDSACK_WEGC_STATIONEN[0].saecke=SANDSACK_WEGC_HOF_VARIANTEN[SANDSACK_WEGC_KONF.hofSaecke]||SANDSACK_WEGC_HOF_VARIANTEN[0];
-      sandsackWegCAbleiten();
-      return {...SANDSACK_WEGC_KONF};
-    },
-    // KALIBRIERHEBEL Weg C parallel (Flag 6/7, nur Messlaeufe): setzt bekannte Schluessel von
-    // SANDSACK_PAR_KONF, gibt den Stand zurueck.
-    sandsackParKalib:(neu)=>{
-      if(neu&&typeof neu==="object")for(const k of Object.keys(SANDSACK_PAR_KONF))
-        if(Number.isFinite(Number(neu[k])))SANDSACK_PAR_KONF[k]=Number(neu[k]);
-      return {...SANDSACK_PAR_KONF};
-    },
-    // WEG-C-PARALLEL-SZENE (Stufe 3, QA/Screenshots): spult das LIVE gebaute Flag-10-Spiel ueber
-    // stepBuehne() vor (dieselbe Schrittfunktion wie loop(), nur ohne auf Frames zu warten) und
-    // liefert Zeitplan, Fokus und die Hoehepunkte des Films. Am Ende (`done`) zusaetzlich der
-    // Abgleich Film gegen Mechanik je Spieler (Saecke, Pausen, Rutscher, Wechsel, Entscheidungen,
-    // Beitrag-Summe gegen Silo-kg/Arbeitswert). Ohne gebaute Szene null.
-    sandsackParSzene:(vorspulenSekunden)=>{
-      if(!SANDSACK_PAR_SZENE)return null;
-      const n=Math.max(0,Math.round((vorspulenSekunden||0)*60));
-      for(let i=0;i<n&&!done;i++)stepBuehne(1/60);
-      if(done)stepBuehne(1/60);
-      const sz=SANDSACK_PAR_SZENE, fo=sspFokusGewichte(sz);
-      // Bei angehaltenem Spiel zeichnet loop() weiter, aktualisiert aber die HTML-Anzeige nicht.
-      try{ updateHudBuehne(); }catch(e){}
-      const erg={t:+sz.t.toFixed(2), gesamt:+sz.gesamt.toFixed(2), laufVon:sz.laufVon, schlussVon:sz.schlussVon,
-        fertig:sz.fertig, done, abschnitt:sspAbschnitt(sz), tau:+sspTau(sz).toFixed(2), fokus:fo.row, sieger:sz.sieger,
-        stand:sspStand(), fokusWechsel:sz.fokus.length, figuren:sz.letzteFiguren||null,
-        hoehepunkte:sz.hoehepunkte.filter(h=>h.prio>=1).map(h=>({t:+h.t.toFixed(2), typ:h.typ, side:h.side, s:h.s,
-          n:sz.seiten[h.side].traeger[h.i].u.n, ...(h.nach!=null?{von:h.von,nach:h.nach}:{}), dauer:h.dauer!=null?+h.dauer.toFixed(2):undefined}))};
-      if(done){
-        erg.abgleich=sz.seiten.map(S=>({side:S.side, arbeitEnde:S.arbeitEnde, kgEnde:S.kgEnde,
-          beitragSumme:S.gutschrift.reduce((a,g)=>a+g.aw,0),
-          kgBeitragSumme:S.gutschrift.reduce((a,g)=>a+g.kg,0),
-          spieler:S.traeger.map(tr=>{ const u=tr.u, v=sspSichtbar(u,true);
-            const pe=u.parEntsch||{};
-            return {n:u.n, film:{saecke:+v.saecke.toFixed(2), pausen:v.pausen, rutscher:v.rutscher, wechsel:v.wechsel, entsch:v.entsch},
-              mechanik:{saecke:u.lastSaecke, pausen:u.lastPausen, rutscher:u.lastRutscher, wechsel:u.parFrei?u.parFrei.wechsel:null,
-                entsch:{normal:pe.normal,durch:pe.durch,direkt:pe.direkt,erzwungen:pe.erzwungen}}}; })}));
-      }
-      return erg;
-    },
     // buehneFlags lebt nur noch EINMAL in diesem Objekt (s. Kommentar oben bei der ersten
     // Deklaration) -- die zweite, hierher kopierte Definition war byte-identisch und hat die
     // erste als Objektliteral-Schluessel lautlos ueberschrieben (kein Laufzeitunterschied,
     // aber ein doppelter Schluessel, den der Merge hier aufgedeckt hat).
-    // WEG-C-SONDE (Stufe 2): ein Spiel im Drei-Laeufe-Format, egal wie das Flag gerade steht
-    // (setzt es fuer diesen einen Bau auf 1 und danach zurueck). Liefert SANDSACK_WEGC (Laeufe,
-    // Plaene, Gaenge, Ende, vorzeitig, Sieger) und je Teilnehmer Eignung, Spielerwert, Lauf.
-    // `opt.formSaat`/`opt.mutatorSaat` (optional): zieht Formkarten/Mutatoren vor dem Bau genau
-    // wie disziplinProbe() je Spiel (20260823+i*104729 bzw. 20260823+i*15485863) — damit die
-    // Sonde dieselben Spiele sieht wie miss-alle-disziplinen.mjs. Danach zurueckgesetzt.
-    spieleSandsackWegC:(bd,saat,opt)=>{
-      if(typeof BUEHNE_ART==="undefined"||!BUEHNE_ART[bd]||!BUEHNE_ART[bd].heben)return null;
-      const M=MOTOREN[bd]; if(!M)return null;
-      const g=M.sichern(); if(M.vorher)M.vorher();
-      const flagVorher=BUEHNE_FLAGS.gewichthebenSandsack, mutatorenVorher=MUTATOREN;
-      const o=opt||{};
-      // `opt.flag` (optional, nur Messung): 2..5 = Sechser-Bild-Messvariante (baueSandsack6v6),
-      // ohne Angabe 1 = Weg C Stufe 2 wie bisher.
-      BUEHNE_FLAGS.gewichthebenSandsack=o.flag!=null?Number(o.flag):1;
-      try{
-        if(o.formSaat!=null)zieheFormkarten(o.formSaat);
-        if(o.mutatorSaat!=null)MUTATOREN=zieheMutatorenWieSpiel(o.mutatorSaat);
-        M.bau(saat);
-        M.lauf();
-        const wegc=SANDSACK_WEGC;
-        const boxscore=TEILNEHMER.map(u=>({name:u.n, seite:u.side,
-          eig:u.eigOhneMutator!=null?u.eigOhneMutator:(u.eig||0), wert:u.summe, tragenote:u.tragenote,
-          // DIAGNOSE: dieselbe Note, wenn dieser Spieler ALLE neun Saecke allein truege
-          // (deterministisch, ohne Rutscher) — trennt "Formel gegen Eignung" von Paar-Effekten.
-          soloNote:sandsackWegCNote(sandsackWegCSimuliere({traeger:SANDSACK_WEGC_SACK_STATION.map(()=>u)},[u],()=>1,null,null).gaenge),
-          laufNr:u.laufNr, laufGewonnen:u.laufGewonnen, lastKg:u.lastKg, lastSaecke:u.lastSaecke,
-          lastRutscher:u.lastRutscher, lastPausen:u.lastPausen, lastDoppelt:u.lastDoppelt,
-          LAST:u.LAST, TECHNIK:u.TECHNIK, NERVEN:u.NERVEN, ANSAGE:u.ANSAGE, ERHOLUNG:u.ERHOLUNG,
-          // nur Sechser-Bild-Messvariante (Flag 2..5): Stationen, an denen er getragen hat
-          ...(u.sandsack6v6Stationen!=null?{stationen6v6:u.sandsack6v6Stationen}:{}),
-          // nur Parallel-Messvariante (Flag 6/7): Station 1..3 dieses Spielers
-          ...(u.parStation!=null?{parStation:u.parStation,
-            // DIAGNOSE: dieselbe Note, wenn dieser Spieler die ganze Schicht an Station 1/2/3
-            // truege (deterministisch, ohne Rutscher) — trennt "Formel gegen Eignung" von der
-            // Stationszuteilung.
-            parSoloNoten:sandsackParStationen().map(st=>sandsackParNote(sandsackParSchicht(u,st,()=>1,SANDSACK_PAR_KONF.zeitfenster),st))}:{}),
-          // nur Kette mit Entscheidungen (Flag 8): Wahlen je Traeger, Persoenlichkeit, Rolle,
-          // Silo-kg der Stationsmannschaft bei fester Wahl [normal, durch, direkt, KI]
-          ...(u.parRolle!=null?{parRolle:u.parRolle, parEntsch:u.parEntsch, parHaltung:u.parHaltung,
-            parOptionKg:u.parOptionKg}:{}),
-          // nur Flag 9: Sackklassen (kg je Sack), die dieser Spieler je getragen hat —
-          // Isolationsnachweis "Station 3 traegt nie leichte Saecke"
-          ...(u.parSackKlassen!=null?{parSackKlassen:u.parSackKlassen}:{}),
-          // nur Flag 10 (freie Stationswahl): awareness, Wechsel, Pfad, Zeit je Station,
-          // Kettenwahlen je Station, Entscheidungsguete (Bedauern, Orakel-Treffer), Sackklassen
-          // je Station
-          ...(u.parFrei!=null?{parFrei:u.parFrei}:{})}));
-        // `opt.hantelVergleich` (optional, nur Messung): DASSELBE Spiel (gleiche Saat, gleiche
-        // Formkarten, gleicher Mutator-Wurf, gleiche Aufstellung) noch einmal im heutigen Format
-        // (Flag 0: sechs Hantel-Duelle + additives Paket-1-Finale) -- fuer den Vergleich der
-        // Mannschaftsebene (Weg-C-Doku 7.4) und den Nullanteil des Paket-1-Rennens (2.2).
-        // bauBuehne() setzt SANDSACK_WEGC/LASTEN_FINALE selbst zurueck; ohne die Option laeuft
-        // dieser Einstieg unveraendert.
-        let hantel=null;
-        if(o.hantelVergleich){
-          BUEHNE_FLAGS.gewichthebenSandsack=0;
-          M.bau(saat);
-          M.lauf();
-          const w0=M.wert();
-          hantel={seiten:[0,1].map(s=>TEILNEHMER.filter(u=>u.side===s&&u.duellGewonnen).length),
-            gesamtKg:[0,1].map(s=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.summe||0),0)),
-            finalePlan:LASTEN_FINALE?LASTEN_FINALE.plan.slice():null,
-            boxscore:TEILNEHMER.map(u=>({name:u.n, seite:u.side,
-              eig:u.eigOhneMutator!=null?u.eigOhneMutator:(u.eig||0), wert:w0[u.n]??0,
-              finaleSaecke:u.lastSaecke||0}))};
-        }
-        return {disziplin:bd, wegc, boxscore, ...(hantel?{hantel}:{})};
-      } finally {
-        BUEHNE_FLAGS.gewichthebenSandsack=flagVorher;
-        if(o.formSaat!=null)zieheFormkarten(20260823);
-        if(o.mutatorSaat!=null)MUTATOREN=mutatorenVorher;
-        M.zurueck(g);
-      }
-    },
     // PRODUKTIVIERUNGSWELLE 1 (docs/design/speed-schach-showcase-produktivierung.md, 06.09.):
     // ZWEITER NEUER EINSTIEGSPUNKT NEBEN spieleBuehneHeben(), NICHT DESSEN ERWEITERUNG -- aus
     // demselben Grund, der dort schon fuer spieleFeldspiel() galt (Kommentar oben): ein
@@ -79070,70 +80008,8 @@
       M.zurueck(g);
       return {disziplin:bd, seiten, boxscore};
     },
-    // BUeHNEN-GAUNTLET-CHASSIS FUER art.gauntlet (bisher nur Breaking, 22.09.) -- FUENFTES
-    // Buehnen-Chassis neben Heben/Duell/Auftritt/Schatzsuche (letztere laeuft technisch ueber
-    // spieleBuehneAuftritt(), s. dortiger Kommentar). Der Seitenstand ist hier weder eine
-    // Duell-/Brettzaehlung noch eine Punktsumme, sondern die Ueberlebenden-Zaehlung -- exakt
-    // Chris' "wer uebrig bleibt, scored einen Punkt". `u.raus` liest hier den FERTIGEN
-    // Endstand, den `M.lauf()` (oben) schon vollstaendig durchgerechnet hat -- anders als
-    // updateHudBuehne()s eigener BB().gauntlet-Zweig (der `gauntletRausJetzt()` braucht,
-    // weil dort waehrend der laufenden Enthuellung angezeigt wird, s. dortiger Spoiler-
-    // Kommentar) ist das hier der EINZIGE Blick auf das Ergebnis, nach Abschluss der ganzen
-    // Simulation -- kein zu frueher Blick moeglich.
-    //
-    // KEIN GLEICHSTAND MOEGLICH (anders als Speed-Schach/Tennis/Fechten): baueGauntlet()
-    // laeuft immer bis GENAU ein Team komplett aufgebraucht ist (oder beide Teams leer sind,
-    // ein praktisch ausgeschlossener Randfall) -- `seiten` ist deshalb entweder [>=1,0] oder
-    // [0,>=1], nie [0,0] bei echten Aufstellungen. Kein `gesamtKg`-Tiebreak noetig.
-    // TAG-TEAM (22.11.): endet fast immer ebenfalls durch Aufgabe (Notbremse gemessen 0,3 %); bei der Notbremse mit gleicher Zahl Lebender
-    // entscheidet der Rest-HP-Anteil ueber +0,5 (`ttSeitenZusatz`), sonst bleibt es ein Remis.
-    spieleBuehneGauntlet:(bd,saat)=>{
-      if(typeof BUEHNE_ART==="undefined"||!BUEHNE_ART[bd]||!BUEHNE_ART[bd].gauntlet)return null;
-      const M=MOTOREN[bd]; if(!M)return null;
-      const g=M.sichern(); if(M.vorher)M.vorher();
-      M.bau(saat);
-      M.lauf();
-      const wert=M.wert();
-      const namen=M.namen();
-      const boxscore=namen.map(n=>({name:n,wert:wert[n]??0}));
-      const alive=(s)=>gauntletLebendeEnde(s);
-      // EIN MASS (0b, 28.11.): der Rest-HP-Zuschlag bei der Notbremse (+0,5) war ein verdeckter Tiebreak -- die Arena zeigt
-      // nur die Verbliebenen. Gleichstand bleibt Remis; Rueckweg "alt" mit Zuschlag.
-      const seiten=ttBauteAktiv&&!einMassNeu()?[alive(0)+ttSeitenZusatz[0],alive(1)+ttSeitenZusatz[1]]:[alive(0),alive(1)];
-      // ANZEIGE-ZAHL (21.11., Spieltagswertung): besiegte Gegner je Seite (Chris: Breaking zaehlt besiegte Gegner, nicht
-      // 1 : 0). Seite A besiegt die ausgeschiedenen Spieler von B und umgekehrt. Nur Nachlese.
-      const gesamt=(s)=>gauntletGesamtEnde(s);
-      const anzeige={art:"besiegt",werte:[gesamt(1)-alive(1),gesamt(0)-alive(0)]};
-      M.zurueck(g);
-      return {disziplin:bd, seiten, boxscore, anzeige};
-    },
-    // I-SPY-SONDE (PR 2, Bauplan 7.2/PR-0-Vorschlag "schatzsuchProbe()"): rein lesend, wie
-    // spieleBuehneAuftritt() direkt darueber, aber zusaetzlich mit den additiven Feldern
-    // u.funde/u.reaktionen (die NIE in wert()/u.summe einfliessen, s. Kommentar bei
-    // ispyBaueRaum) — fuer die Korridor-Abnahme aus dem Konzept (6.4: sichtbare Ereignisse,
-    // Reaktionen je Seite je Spiel) ohne eigenes miss-i-spy-korridor.mjs bauen zu muessen.
-    ispyProbe:(saat)=>{
-      if(typeof BUEHNE_ART==="undefined"||!BUEHNE_ART["i-spy"])return null;
-      const M=MOTOREN["i-spy"]; if(!M)return null;
-      const g=M.sichern(); if(M.vorher)M.vorher();
-      M.bau(saat);
-      M.lauf();
-      const teiln=TEILNEHMER.map(u=>({n:u.n,side:u.side,summe:u.summe||0,
-        funde:{...u.funde}, reaktionen:u.reaktionen||0,
-        // KNACK-MOTOR V2 (17.11.): Eignung, Sub-Skills und Kontakt-Zaehler fuer die Diagnose
-        // (Knackdauer je Stufe/Sub-Skill, Ortswechsel, Schubsen) -- rein lesend.
-        eig:u.eig, skills:{LOGIK:u.LOGIK,MENSCHENKENNTNIS:u.MENSCHENKENNTNIS,FINGERFERTIGKEIT:u.FINGERFERTIGKEIT,
-          SPUERSINN:u.SPUERSINN,NERVEN:u.NERVEN,DURCHSETZEN:u.DURCHSETZEN,AUSDAUER:u.AUSDAUER},
-        kontakt:kontaktZaehlerVon(u), pers:(kontaktProfil(kontaktSpielerMap.get(u)||{},persOf[u.n]||null)||{}).pers||null,
-        haft:Math.round(ispyZ(u).haft*1000)/1000,
-        // "runden" nur die additiven Anzeigefelder, keine internen _-Felder.
-        runden:u.runden.map(r=>({punkte:r.punkte,ereignis:r.ereignis,art:r.art||null,
-          stufe:r.stufe||null,fundort:r.fundort??null,reaktion:!!r.reaktion,hinweis:!!r.hinweis,
-          fv:r.fv??null,fn:r.fn??null,bleibt:!!r.bleibt,wechsel:r.wechsel||null,neben:!!r.neben,
-          schubs:r.schubs?{...r.schubs}:null}))}));
-      M.zurueck(g);
-      return {disziplin:"i-spy", teilnehmer:teiln};
-    },
+    // BREAKING: Sonden und Messhebel stehen in 43-01-breaking-motor (`sondenBreaking()`, Phase 2 Schritt 3, 06.12.).
+    ...sondenBreaking(),
     // VIERTES CHASSIS. Eigener Einstiegspunkt statt einer Erweiterung von spieleBuehneAuftritt()
     // — aus demselben Grund, den spieleBuehneHeben() fuer spieleFeldspiel() nennt (s. dort):
     // ein produktiver, getesteter Pfad bleibt unangefasst. Bahn teilt mit der Buehne keine einzige
@@ -79180,14 +80056,8 @@
       return {disziplin:disc, N:st.N, done:st.done, laeufer:LAEUFER.length,
         teams:st.teams.map(t=>({side:t.side,name:t.name,platz:t.platz,ligaPunkte:t.ligaPunkte,
           anzeige:t.anzeige,zielzeit:t.zielzeit,wert:t.wert}))};})():null,
-    // Reine Daten-Sonde fuer den HOCKEY-SCHUSSABLAUF (s. HOCKEY_SCHUSS/hockeySchussPhase
-    // oben, Zeile ~3588): kein Gameplay, kein Rendering — nur der Zustandsrechner selbst,
-    // damit sich der Ablauf ohne UI und ohne Hockey-Live-Motor pruefen laesst (naechster
-    // Schritt: der Schlaeger-Zeichenagent). Selbes Prinzip wie renderProbe/figurProbe
-    // direkt darunter, nur ohne Canvas — es gibt ja noch nichts zu zeichnen. Unter dem
-    // eigenen Funktionsnamen (statt einem "...Probe"-Alias), damit der Aufruf von aussen
-    // 1:1 der Funktionssignatur im Auftrag entspricht: window.__arena.hockeySchussPhase(t,art).
-    hockeySchussPhase,
+    // HOCKEY: Sonden und Messhebel stehen in 32-01-hockey-shootout (`sondenHockey()`, Phase 2 Schritt 3, 06.12.).
+    ...sondenHockey(),
     // HOEHENKORREKTUR DIREKT ABLESEN (13.09.) statt sie aus gerenderten Pixelhoehen
     // rueckwaerts zu erraten — genau daran ist die erste Fehlermeldung zu diesem Thema
     // gescheitert (sie schloss aus "Krag'Zul ist 94 px hoch" auf "korr haengt am oberen
@@ -79201,90 +80071,12 @@
       return {name, korr:hoehenKorrektur({n:name}), vollbild:b.vollbild||null, bauSkala:bauSkala(b),
         bezug:HOEHEN_BEZUG, deckel:[HOEHEN_KORR_MIN,HOEHEN_KORR_MAX]};
     },
-    // SHOWCASE-ACT-SONDE (PR S0, Talentshow-Konzept 17.09., Abschnitt 5): reine
-    // Diagnose-Sonde, dasselbe Prinzip wie hoehenKorrProbe direkt oberhalb -- kein
-    // Gameplay, kein rr(), liest den Kader (SQUAD/OPP) genauso wie renderProbe. `id:0` ist
-    // ein fester Platzhalter fuer den Gleichstand-Hash (cypherHash(u.id,11) in actVon()):
-    // ausserhalb eines echten Auftritts gibt es kein TEILNEHMER.id, und im Demokader
-    // entscheidet ohnehin nirgends ein Gleichstand (nachgemessen, s.
-    // docs/design/showcase-s0-geruest-17-09.md) -- innerhalb eines echten Spiels traegt
-    // stepShowcase() das echte u.id ein, s. dort.
-    showcaseActProbe:(name)=>{
-      const p=SQUAD.find(x=>x.n===name)||OPP.find(x=>x.n===name);
-      if(!p)return null;
-      const u={n:p.n,id:0,c:p.c,r:p.r,sub:p.sub,tp:p.tp,tn:p.tn,a:p.a};
-      return actVon(u);
-    },
-    // E-F4-SONDE (Fable-Ideen Buehne-Auftritt Paket 3, 01.10., Klasse A): reine
-    // Diagnose-Sonde, dasselbe Prinzip wie showcaseActProbe direkt oberhalb -- kein
-    // Gameplay, kein rr(), liest den Kader (SQUAD/OPP) genauso wie renderProbe. `id:0`,
-    // `duettN:null` (Solo-Fall, paarId=eigene id) -- ausserhalb eines echten Kuer-Auftritts
-    // gibt es keine echte Paarung.
-    eiskunstlaufProgrammProbe:(name)=>{
-      const p=SQUAD.find(x=>x.n===name)||OPP.find(x=>x.n===name);
-      if(!p)return null;
-      const u={n:p.n,id:0,side:0,c:p.c,r:p.r,sub:p.sub,tp:p.tp,tn:p.tn,a:p.a,duettN:null};
-      return eiskunstlaufProgramm(u);
-    },
-    // W-F2-SONDE (Fable-Ideen Buehne-Auftritt Paket 3, 01.10., Klasse A): liest das fuer
-    // das AKTUELL GEBAUTE Spiel gezogene Gericht (bauBuehne(), s. dort) -- reine Ablesung
-    // des Modulvariable, kein rr(), kein Gameplay.
-    wettessenMenuProbe:()=>wettessenMenuWahl,
-    // W-F2-SONDE FUER EINE BELIEBIGE SAAT: reine Formel-Ablesung (exakt dieselbe
-    // cypherHash(seed,733)-Zeile wie in bauBuehne(), s. dort), OHNE bauBuehne() selbst
-    // aufzurufen -- ein echter bauBuehne()-Aufruf wuerde TEILNEHMER/buehneQueue/etc.
-    // ueberschreiben und damit ein gerade laufendes Spiel im Demo-UI zerstoeren. Reine
-    // Diagnose, kein rr(), kein Gameplay. Dient dem Nachweis, dass das Menue tatsaechlich
-    // mit der Saat variiert (die Demo-UI startet ohne geladenen Spielstand immer mit der
-    // FESTEN Saat 1337, s. normalisiereSaat()/gebuchteSaatFuerAktuelleDisziplin() -- ein
-    // echtes Spiel auf dem Server zieht dagegen seine eigene Spieltags-Saat).
-    wettessenMenuProbeFuerSaat:(saat)=>WETTESSEN_MENU[cypherHash(normalisiereSaat(saat),733)%WETTESSEN_MENU.length],
-    // NACHFUELLFOLGE-SONDE (Opus-Gegencheck 2, 22.09., Abschnitt 3.1 als Vorlage): reine
-    // Diagnose-Sonde nach demselben Prinzip wie showcaseActProbe direkt oberhalb — kein
-    // Rendering, kein eigener rr()-Verbrauch (der einzige Wurf-Verbrauch ist der ganz normale
-    // Spielverlauf selbst: M.bau() faehrt I-Spy synchron durch, s. bauBuehne()/
-    // baueSchatzsuche() oben). Sie haengt sich ueber ISPY_NACHFUELL_SONDE (s. dort) in die
-    // Tick-Schleife von baueSchatzsuche() und liest bei jedem Tick die STANDING-Punktmasse
-    // beider Raeume (Heim UND Gast, je eigene Kopie), BEVOR dieser Tick verarbeitet wird —
-    // Tick 0 ist damit exakt der Startzustand aus `fundorte`. n Spiele (Default 24, wie
-    // miss-alle-disziplinen.mjs), Default-Kader (SQUAD/OPP), Mittel ueber beide Seiten und
-    // alle Spiele je Tick. Rueckgabe: ein Eintrag je Tick mit den drei Anteilen in Prozent —
-    // direkt vergleichbar mit der Tabelle in Gegencheck 2 Abschnitt 3.1 (Ziel: Tick 1-7
-    // innerhalb ±3 Pp um 37,6/36,5/25,9; Tick 0 haengt am fixen Startlayout, s. Kommentar bei
-    // ISPY_NACHFUELL_FOLGE_BY_ART, und bleibt bei den layoutbedingten 41,9/35,5/22,6).
-    ispyNachfuellSonde:(n)=>{
-      const M=MOTOREN["i-spy"];
-      if(!M)return null;
-      const art=BUEHNE_ART["i-spy"];
-      const ticks=art.rundenN;
-      const summen=Array.from({length:ticks},()=>({logik:0,verhoer:0,mechanik:0,n:0}));
-      const anteil=(raum)=>{
-        const s={logik:0,verhoer:0,mechanik:0};
-        for(const t of raum){ if(t.leer)continue; s[t.art]+=ISPY_PUNKTWERT[t.stufeAktuell]; }
-        const g=s.logik+s.verhoer+s.mechanik||1;
-        return {logik:s.logik/g, verhoer:s.verhoer/g, mechanik:s.mechanik/g};
-      };
-      ISPY_NACHFUELL_SONDE=(tick,mineRaum,gegnerRaum)=>{
-        if(tick<0||tick>=ticks)return;
-        for(const raum of [mineRaum,gegnerRaum]){
-          const a=anteil(raum);
-          summen[tick].logik+=a.logik; summen[tick].verhoer+=a.verhoer;
-          summen[tick].mechanik+=a.mechanik; summen[tick].n++;
-        }
-      };
-      const gesichert=M.sichern();
-      if(M.vorher)M.vorher();
-      const anzahl=Math.max(1,Math.floor(Number(n)||24));
-      try{
-        for(let i=0;i<anzahl;i++){ zieheFormkarten(20260823+i*104729); M.bau(1337+i*7919); }
-      } finally {
-        ISPY_NACHFUELL_SONDE=null; M.zurueck(gesichert); zieheFormkarten(20260823);
-      }
-      return summen.map((s,tick)=>({tick,
-        logik:Math.round((s.n?s.logik/s.n:0)*1000)/10,
-        verhoer:Math.round((s.n?s.verhoer/s.n:0)*1000)/10,
-        mechanik:Math.round((s.n?s.mechanik/s.n:0)*1000)/10}));
-    },
+    // SHOWCASE: Sonden und Messhebel stehen in 46-01-showcase-talentshow-acts (`sondenShowcase()`, Phase 2 Schritt 3, 06.12.).
+    ...sondenShowcase(),
+    // EISKUNSTLAUF: Sonden und Messhebel stehen in 44-02-eiskunstlauf-kuer-sturz (`sondenEiskunstlauf()`, Phase 2 Schritt 3, 06.12.).
+    ...sondenEiskunstlauf(),
+    // WETTESSEN: Sonden und Messhebel stehen in 44-09-wettessen-schritt-buehnenbild (`sondenWettessen()`, Phase 2 Schritt 3, 06.12.).
+    ...sondenWettessen(),
     // A0.2 — DETERMINISTISCHER SONDEN-MODUS FUER SCREENSHOT-QA
     // (docs/design/deterministischer-sonden-modus-19-09.md, Opus-Synthese Echtzeit-vs-
     // rundenbasiert Abschnitt 5.0). Ersetzt fuer Playwright-Screenshots den bisherigen Weg
@@ -79432,35 +80224,6 @@
       zeichneSprite(ctx,u,ax,ay,!!feldspiel);
       return c.toDataURL();
     },
-    // ZEITFAHR-WESTE GEGEN DEN VOLLEN KADER (Review-Fund an PR #952, 16.09.): derselbe
-    // Fehler wie beim urspruenglichen Aero-Helm-Entwurf darf sich hier nicht wiederholen —
-    // "an ein, zwei Beispielfiguren sieht gut aus" ist keine Verifikation gegen die 17
-    // tatsaechlichen SQUAD/OPP-Kaderfiguren, von denen JEDE eine eigene Kopf-/Vollbild-
-    // Dekoration traegt (s. Kommentar bei ZF_BRUST/BAU). Rein diagnostisch wie renderProbe/
-    // hockeyschlaegerProbe daneben: zeichnet die Figur GENAU wie renderProbe(name,"walk",
-    // false,dir) (Anker fest bei 32/46, kein Live-Duell noetig) und haengt DANACH exakt die
-    // PRODUKTIONS-Ankerformel/-Zeichenfunktion aus DISZIPLIN_PROP["time-trial"] an — kein
-    // zweites, potenziell abweichendes Formel-Duplikat, dieselbe Rechnung wie in
-    // zeichneSpurt(). `dir` (0-3, Default 3="rechts" — der auf der geraden Bahn praktisch
-    // einzig erreichte Fall, s. Kommentar bei ZF_BRUST) waehlt die Blickrichtung wie bei
-    // renderProbe. Kein rr()-Aufruf, kein Gameplay-Seiteneffekt.
-    zeitfahrWesteProbe:(name,dir)=>{
-      const c=document.createElement("canvas"); c.width=64; c.height=64;
-      const ctx=c.getContext("2d");
-      const richtung=[[0,-5],[-5,0],[0,5],[5,0]];
-      const d=dir!==undefined&&dir!==null?dir:3;
-      const [vx,vy]=richtung[d];
-      const kaderEintrag=SQUAD.find(x=>x.n===name)||OPP.find(x=>x.n===name);
-      const u={n:name,x:32,y:46,vx,vy,id:0,groesse:kaderEintrag?kaderEintrag.groesse??null:null,
-        lunge:0,down:false,side:0,hop:0};
-      zeichneSprite(ctx,u,32,46,false);
-      const prop=DISZIPLIN_PROP["time-trial"];
-      const bahnRicht=blickAus(u);
-      const bp=prop.brust[bahnRicht]||prop.brust[2];
-      const parcZ=groesseFaktor(u.groesse)*hoehenKorrektur(u)*bauSkala(BAU[name]||BAU_STD);
-      prop.zeichne(ctx,32-32*parcZ+bp.x*parcZ,46-46*parcZ+bp.y*parcZ,parcZ,bahnRicht,"ebene");
-      return c.toDataURL();
-    },
     // Debug-Gegenstueck zu renderProbe, nur fuer die KADER-VORSCHAU (figur(), dieselbe
     // Funktion, die Kaderliste und Aufstellungs-Board fuer jeden Spieler aufrufen) statt
     // fuer die Live-Animation — damit sich beide Ansichten fuer denselben Namen ohne
@@ -79471,84 +80234,6 @@
       const c=figur({n:name});
       setTimeout(()=>res(c.toDataURL()),1500);
     }),
-    // Debug-Zugriff auf zeichneHockeyschlaeger (02.09.) — noch NICHT verdrahtet (s.
-    // Kommentar an der Funktion), deshalb ohne eigenen Sprite: reicht die Zeichenfunktion
-    // roh nach draussen, damit ein zweiter Agent (Playwright, ohne UI) sie ohne Squad-/
-    // Kampfaufbau aufrufen kann, um Handpositionen daran zu pruefen — dasselbe Prinzip wie
-    // renderProbe/figurProbe daneben, nur fuer ein einzelnes Requisit statt eine ganze Figur.
-    // groesse (optional, Default 96): auf 64 gesetzt deckt sich der Leinwand-Nullpunkt mit
-    // dem von renderProbe (das ebenfalls eine 64x64-Leinwand zeichnet) — so lassen sich
-    // beide PNGs deckungsgleich uebereinanderlegen, ohne Versatz auszurechnen.
-    hockeyschlaegerProbe:(x,y,s,richtung,phase,groesse)=>{
-      const c=document.createElement("canvas"); c.width=groesse||96; c.height=groesse||96;
-      const cctx=c.getContext("2d"); cctx.imageSmoothingEnabled=false;
-      const punkte=zeichneHockeyschlaeger(cctx,x??48,y??70,s??1,richtung??2,phase??"halten");
-      return {dataUrl:c.toDataURL(), punkte};
-    },
-    // CYPHER-VIZ-PROBE (Ziel 4, Opus-Plan 7.1): rein diagnostisch, wie renderProbe/
-    // figurProbe daneben — liest die fuenf viz*-Felder aller TEILNEHMER von aussen
-    // (Playwright, ohne UI), damit sich die "immer nur EINER in der Mitte"-Garantie ohne
-    // Pixel-Vergleich nachmessen laesst: `data.filter(d=>d.phase!=="ring").length` darf
-    // ueber jede Sample-Reihe nie > 1 sein. Reines Lesen, kein Einfluss auf die Simulation.
-    cypherVizProbe:()=>TEILNEHMER.map(u=>({id:u.id,n:u.n,phase:u.vizPhase,
-      r:Math.round(u.vizR),a:Math.round((u.vizA||0)*100)/100,summe:u.summe,aktuell:u.aktuell})),
-    // GAUNTLET-ZUG-PROBE (B1/B2/B4/B5, Fable 30.09., Paket 3): rein diagnostisch, wie
-    // cypherVizProbe direkt darueber -- liest `stufe`/`familie`/`provoziert`/`schaden` der
-    // komplett vorberechneten Runden aller Breaking-Teilnehmer von aussen (Playwright, ohne
-    // UI), damit sich die neuen Felder nachweisen lassen, ohne den Canvas-Text zu parsen.
-    // Reines Lesen aus bereits von baueGauntlet() vorberechneten Daten, kein Einfluss auf
-    // die Simulation.
-    gauntletZugProbe:()=>TEILNEHMER.filter(u=>u.runden&&u.runden.length).map(u=>({
-      n:u.n,bout:u.bout,aktuell:u.aktuell,zuege:u.runden.length,
-      stufen:u.runden.map(r=>r.stufe),familien:u.runden.map(r=>r.familie),
-      provoziertAnzahl:u.runden.filter(r=>r.provoziert).length,
-      schadenReihe:u.runden.map(r=>r.schaden)})),
-    // STAFFEL-VIZ-PROBE (Ziel 6, Opus-Plan Abschnitt 5.2/6): rein diagnostisch, wie
-    // cypherVizProbe direkt oberhalb — liest die stepStaffel()-eigenen viz*-Felder aller
-    // LAEUFER von aussen. `vizInitDoneGesetzt:false` bei EINEM Laeufer beweist bereits, dass
-    // stepStaffel() fuer das laufende Rennen noch nie aufgerufen wurde (die Lazy-Init in
-    // stepStaffel setzt es beim allerersten Durchlauf) — das ist der schaerfere, code-nahe
-    // Ton-Leck-Beweis fuer Geschwister-Bahn-Disziplinen (Takeshi/Zeitfahren/Spurt teilen
-    // sich sfx()-Klangbausteine mit Staffel bis auf die Frequenz hinaus, ein reiner
-    // Oszillator-Fingerabdruck waere dort mehrdeutig): stepStaffel() ist die EINZIGE Stelle,
-    // die sfx("staffel",...) aufruft, und sie wird ausschliesslich ueber bahnBewegung()
-    // erreicht, gegated auf art.staffel — laeuft eine andere Bahn-Disziplin, bleibt jedes
-    // vizInitDoneGesetzt hier false. Reines Lesen, kein Einfluss auf die Simulation.
-    staffelVizProbe:()=>(typeof LAEUFER!=="undefined"?LAEUFER:[]).map(u=>({
-      n:u.n, seite:u.seite, bein:u.bein, aktiv:!!u.aktiv, durch:!!u.durch,
-      vizInitDoneGesetzt:u.vizInitDone!==undefined,
-      vizAnlauf:u.vizAnlauf===undefined?null:+u.vizAnlauf.toFixed(3),
-      vizUebergabeT:u.vizUebergabeT===undefined?null:+u.vizUebergabeT.toFixed(3)})),
-    // ZEITFAHREN-VIZ-PROBE (Chris' Fundliste 13.09.): rein diagnostisch, wie
-    // cypherVizProbe/staffelVizProbe daneben — liest von aussen (Playwright, ohne UI) die
-    // vier Groessen, an denen Chris' Beschwerden haengen, damit man sie MESSEN statt
-    // vermuten kann:
-    //   aniT       die globale Sprite-Animationsuhr `t`. Stand sie ueber ein ganzes Rennen
-    //              still, ist der Laufzyklus jedes Sprites eingefroren ("alle schweben").
-    //   standLive  der VORLAEUFIGE Rangpunktestand (bahnTeamstand().seiten) — die Zahl, die
-    //              waehrend des Rennens oben im HUD steht.
-    //   reihe      je Laeufer: Startzeit, Strecke, aktuelles Tempo, eigene Laufzeit und der
-    //              vorlaeufige Platz. Damit laesst sich pruefen, ob die auf dem Bildschirm
-    //              sichtbare Reihenfolge (nach `pos`) mit der Rangliste uebereinstimmt.
-    // Reines Lesen, kein rr()-Aufruf, kein Einfluss auf die Simulation.
-    zeitfahrenVizProbe:()=>{
-      const L=(typeof LAEUFER!=="undefined"?LAEUFER:[]);
-      const rl=L.length?bahnRangliste():{reihe:[],punkte:new Map()};
-      const platz=new Map(rl.reihe.map((u,i)=>[u.id,i+1]));
-      return {
-        aniT:+t.toFixed(4), rennT:+rennT.toFixed(3), zeitFaktor:zeitFaktor(),
-        standLive:L.length?bahnTeamstand().seiten:null,
-        reihe:L.map(u=>({id:u.id, n:u.n, seite:u.seite,
-          startT:+(u.startT||0).toFixed(2), pos:+u.pos.toFixed(4), v:+(u.v||0).toFixed(2),
-          eigenzeit:u.fertig!=null?+bahnZeit(u).toFixed(3):+(rennT-(u.startT||0)).toFixed(3),
-          fertig:u.fertig!=null, reserve:Math.round(u.reserve/Math.max(1,u.reserveMax)*100),
-          leer:!!u.leer, platz:platz.get(u.id)||null,
-          // stepZeitfahren-eigene viz*-Felder (Ziel 8): gelaufene Laufzyklen, sichtbare
-          // Erschoepfung, Restwartezeit auf der Startrampe. Alle drei nur gelesen.
-          vizSchritt:u.vizSchritt==null?null:+u.vizSchritt.toFixed(3),
-          vizErschoepft:u.vizErschoepft==null?null:+u.vizErschoepft.toFixed(3),
-          vizRampe:u.vizRampe==null?null:+u.vizRampe.toFixed(2)}))};
-    },
     // BAHN-ANIMATIONS-PROBE (14.09., Bahn-Animation Staffel/Climbing/Takeshi): dieselbe
     // Idee wie zeitfahrenVizProbe()s Teil (A) direkt oberhalb, aber DISZIPLIN-GENERISCH statt
     // fest auf Time-Trial verdrahtet -- die globale Sprite-Uhr `aniT` (`t`) und je Laeufer
@@ -79733,9 +80418,9 @@
     // TEAMFOUL-/BONUS-MODUL: Stand im laufenden Viertel (read-only, fuer HUD/Scorebug).
     teamFouls:()=>{ const r=foulRegelVon(); if(!r)return null; tfViertelPruefen();
       return {viertel:tfStand.viertel,fouls:[...tfStand.fouls],bonus:[0,1].map(sd=>tfStand.fouls[sd]>=r.bonusAb),bonusAb:r.bonusAb}; },
+    // BASKETBALL: Sonden und Messhebel stehen in 32-02-basketball-dreier-shootout (`sondenBasketball()`, Phase 2 Schritt 3, 06.12.).
+    ...sondenBasketball(),
     // KAMERA-MODUL: an/aus (Totale), gibt den neuen Zustand zurueck. Reine Anzeige.
-    // EFFEKT-/TON-MODUL: Synth-Ton an/aus (gemerkt), gibt den Zustand zurueck.
-    bkSynthTon:(an)=>{ if(an!=null){ bkSynthAn=!!an; try{ localStorage.setItem("bkSynthTon",bkSynthAn?"1":"0"); }catch(e){} } return bkSynthAn; },
     feldKamera:(an)=>{ if(an!=null)fkAn=!!an; fkZustand=null; return fkAn; },
     diagSpielzuege:(n,dId)=>{
       const N=n||12, summe={}; let wuerfe=0, mitBoxout=0, boxerSumme=0, besitze=0, proben=0, aussen=0, maxQuer=0;
@@ -79960,7 +80645,6 @@
     // basketballProbe bleibt als Alias erhalten, damit bestehende Aufrufer
     // (scripts/miss-basketball-rangtreue.mjs) unveraendert weiterlaufen.
     feldspielProbe,
-    basketballProbe:(opt)=>feldspielProbe("basketball",opt),
     // TEMP-DIAGNOSE (Spacing-Untersuchung, 26.08.): wie diagPositionen, aber feiner (alle 0.5s
     // statt 5s) und mit hatBall/slotIdx/deckt-Namen, um zu sehen, WELCHER Spieler wann wohin
     // zieht, nicht nur die nackte Punktwolke — s. SEITEN-BALANCE-FIX-Kommentar bei SLOTS oben.
@@ -79985,57 +80669,6 @@
       }
       return eimer;
     },
-    // MESSWERKZEUG (Bedraengnis-Bugfix-Runde, 26.08.): spielt EIN komplettes
-    // Basketballspiel headless durch (kein Rendering, feste 1/60-Ticks statt
-    // Zeit-Dehnung, exakt das Muster von diagPositionen direkt darueber) und liefert das
-    // rohe fsZuege()-Ereignisprotokoll zurueck — read-only wie diagPositionen/fsZuege
-    // daneben, damit sich FG% nach Deckerabstand/Doppeln ueber viele Spiele auswerten
-    // laesst (s. Bericht), ohne die UI zu bedienen.
-    // ABNAHME DES FOKUS-DOPPELNS (29.08.): optional der Name eines GEGNERISCHEN
-    // Spielers, der vor dem ersten Tick als fsLive.fokusZiel gesetzt wird — dieselbe
-    // eine Zustandsvariable, die auch der Klick in der UI setzt, nur ohne UI.
-    // SEIT DEM 06.09.-ANSCHLUSS NICHT MEHR DIE "KEIN FOKUS"-KONTROLLE: ohne das Argument
-    // greift jetzt die automatische Vorgabe (berechneFokusAuto, staerkster Feldspieler
-    // des Gegners je Viertel) wie in jedem echten Ligaspiel — der Durchlauf ist NICHT
-    // mehr zeichenweise der von vorher. Ein garantierter Nie-Fokus-Lauf steht als
-    // `window.__arena.spieleBasketballOhneFokus(saat)` daneben (s. dort).
-    //
-    // SEIT DER VERALLGEMEINERUNG (Plan 1.2 Punkt 2) ist das hier ein ALIAS auf
-    // spieleDisziplin("basketball", ...) — Aufbau, Fokus-Ziel, Boxscore und Aufraeumen
-    // laufen fuer alle 20 Disziplinen durch denselben Code. Rueckgabe unveraendert das
-    // rohe fsZuege-Protokoll (nicht das Ergebnis-Objekt von spiele()), und der Zustand
-    // bleibt wie bisher nach dem Lauf stehen — beides, damit bestehende Aufrufer nichts
-    // merken. (Einziger Unterschied im Hinterlassenen: `disc` steht danach auf
-    // "basketball", weil das jetzt M.vorher() mitsetzt statt nur `feldspielDisc` wie der
-    // alte Aufruf. Auf den Spielverlauf hat das nachweislich keinen Einfluss — das
-    // Protokoll bei Saat 1337 ist byte-identisch zum Stand davor.)
-    //
-    // VERALTETER TICK-DECKEL GERAEUMT (01.09., die eigene Runde, die der Umbau-Kommentar
-    // hier angekuendigt hatte): dieser Aufruf brachte seine historische Laufschleife als
-    // `opt.lauf` mit — `while(!done && fsT<SPIELDAUER_BASKETBALL+5 && guard<20000)`. Der
-    // Deckel `guard<20000` sind 20000 Ticks a 1/60 s, also 333 s Simulationszeit; ein
-    // Spiel dauert seit der Viertel-Umstellung auf 4 x 1:30 aber SPIELDAUER_BASKETBALL
-    // = 360 s (s. dort). Der Deckel griff damit VOR dem Schlusspfiff und schnitt jedem
-    // headless gespielten Spiel die letzten ~27 s ab — bei Saat 1337 waren das 166 statt
-    // 183 Ereignisse. Beim Umbau auf spieleDisziplin() blieb er bewusst wortgleich
-    // stehen, damit jener Umbau ein reiner Struktur-Umbau blieb; jetzt faellt er weg und
-    // dieser Hook nimmt wie alle anderen Aufrufer M.lauf(). Kein Endlosschleifen-Risiko:
-    // MOTOREN[fd].lauf() hat eine eigene Obergrenze (Budget SPIELDAUER_BASKETBALL + 60 s
-    // Reserve fuer die Freiwurf-Standphasen, s. der Opus-Review-Fund dort), also
-    // hoechstens 25200 Ticks statt der 20000 hier — nur eben oberhalb der Spieldauer
-    // statt darunter.
-    spieleBasketball:(saat,fokusName)=>spieleDisziplin("basketball",saat,{fokusName,zustandBehalten:true}).protokoll,
-    // Garantiertes Nie-Doppeln (06.09.-Anschluss): seit die automatische Vorgabe
-    // (berechneFokusAuto) jedes Spiel ohne `fokusName` trifft, ist `spieleBasketball(saat)`
-    // KEIN "kein Fokus"-Referenzlauf mehr — wer den braucht (Vorher/Nachher-Vergleich der
-    // Fokus-Mechanik selbst), nutzt diesen Einstiegspunkt.
-    spieleBasketballOhneFokus:(saat)=>spieleDisziplin("basketball",saat,{fokusAus:true,zustandBehalten:true}).protokoll,
-    // B2a (07.10.): read-only Einblick in den Freiwurf-Kanal fuer
-    // scripts/verify-basketball-freiwurf-paket-07-10.mjs — Mischung, Band und die Formel
-    // selbst (kein rr(), kein Zustand). `chance(w)` rechnet fuer einen Kanalwert w.
-    freiwurfKanal:()=>({kanal:{...FREIWURF_KANAL},band:[FW_MIN,FW_MAX],
-      chance:(w)=>freiwurfChance({ftWert:w}),
-      chanceOhneKanal:(abschluss)=>freiwurfChance({ftWert:null,ABSCHLUSS:abschluss})}),
     // DERSELBE LAUF FUER JEDE DISZIPLIN: window.__arena.spiele(dId, saat) liefert
     // {disziplin, protokoll, wert, punkte, namen} — s. spieleDisziplin() oben, dort steht
     // auch, was "Protokoll" je Chassis heisst und warum "punkte" nur im Feldspiel
@@ -80079,18 +80712,6 @@
     liveStand:(o)=>{ o=o||{}; if(LS_MODI.includes(o.modus))lsModus=o.modus; if("reiter" in o)lsReiter=o.reiter==="auto"?null:o.reiter;
       if("ohnePrognose" in o)lsOhnePrognose=!!o.ohnePrognose; lsSigBand=""; lsSigTafel=""; liveStandKnopfText(); liveStandTick(performance.now(),true);
       return {modus:lsModus,reiter:lsReiter,ohnePrognose:lsOhnePrognose}; },
-    // GEWICHTHEBEN: LAMPEN-STATUS, READ-ONLY (Folgefund zu PR #1091, Task #35, 01.10.) —
-    // dasselbe Playwright-Abnahme-Muster wie kampfAnsage()/fsFokus()/bahnWahl() daneben: macht
-    // von AUSSEN sichtbar, was sonst nur im Motor steckt, damit eine Playwright-Probe den
-    // Abstand zwischen ENTHUELLUNG (`letzterHebenZug`, von stepBuehne() an jedem `u.aktuell++`
-    // gesetzt) und LAMPEN-MOMENT (`letzterHebenLampenZug`, von hebenTickerAmUrteil() erst am
-    // Uebergang zug->hoch|ablage gesetzt) exakt vermessen kann. Liest nur diese beiden bereits
-    // bestehenden, rein praesentationalen Transients, schreibt nichts, kein rr().
-    hebenZustand:()=>{
-      const pack=(z)=>(z&&z.r)?{n:z.u.n,ereignis:z.r.ereignis,gueltig:z.r.gueltig,
-        versuch:z.r.versuch,uebung:z.r.uebung,duellNr:z.u.duellNr,vizPhase:z.u.vizPhase}:null;
-      return {enthuellt:pack(letzterHebenZug), lampe:pack(letzterHebenLampenZug)};
-    },
     debugZiele:(an)=>{ FS_DEBUG_ZIELE=!!an; },
     // Nur fuer die Wurfmechanik-Abnahme (Fable, 25.08.): rohes Ereignisprotokoll der
     // Basketball-Live-Engine, dieselbe Quelle wie fsBisher(). Read-only, wie kader()/
@@ -80182,37 +80803,6 @@
     },
     mutatorKonstante:()=>({...MUTATOR_ORGANISCH}),
     mutatorTrefferVon:(name)=>{const p=[...SQUAD,...OPP].find(x=>x.n===name);return p?mutatorTreffer(p):null;},
-    // H5 — MESSHEBEL, exakt dasselbe Muster wie mutatorRegel() darueber: `hockeyTorGewicht(r)`
-    // stellt das punkte/xg-Verhaeltnis in feldspielWert("hockey") fuer eine Messung um
-    // ({punkte,xg}) und liefert das vorherige zurueck; `hockeyTorGewicht(null)` setzt auf die
-    // Spielkonstante zurueck. Im Spielbetrieb ruft das niemand.
-    hockeyTorGewicht:(r)=>{
-      const vorher={...HK_TOR_GEWICHT};
-      HK_TOR_GEWICHT=r&&Number.isFinite(r.punkte)&&Number.isFinite(r.xg)
-        ?{punkte:r.punkte,xg:r.xg}:{...HK_TOR_GEWICHT_KONSTANTE};
-      return vorher;
-    },
-    hockeyTorGewichtKonstante:()=>({...HK_TOR_GEWICHT_KONSTANTE}),
-    // H2 — MESSHEBEL, dasselbe Muster: `hockeyTorwartFormel("gsax"|"gsaa"|null)` stellt
-    // die Torwart-Wertformel fuer eine Messung um und liefert die vorherige zurueck;
-    // `null` setzt auf die Spielkonstante ("gsaa") zurueck. Im Spielbetrieb ruft das niemand.
-    hockeyTorwartFormel:(f)=>{
-      const vorher=HK_TORWART_FORMEL;
-      HK_TORWART_FORMEL=(f==="gsax"||f==="gsaa")?f:HK_TORWART_FORMEL_KONSTANTE;
-      return vorher;
-    },
-    // GSAx-Spreizungskonstante, dasselbe Muster — nur fuer die Kalibrierung dieser einen
-    // Zahl gebraucht (die Streuung von `xgGegen-gegentore` gegen die Feldspieler-Streuung).
-    // TORWART-REGEL (22.11.) -- MESSHEBEL, dasselbe Muster: `hockeyTorwart(obj|"alt"|null)` stellt die Torwart-Regel
-    // fuer Messung/Rueckweg um und liefert die vorherige zurueck; "alt" = an:false, null = Spielkonstante.
-    hockeyTorwart:(r)=>{
-      const vorher={...HK_TW_REGEL};
-      HK_TW_EXPLIZIT=r!=null;
-      if(r==="alt")HK_TW_REGEL={...HK_TW_REGEL_KONSTANTE,an:false};
-      else if(r&&typeof r==="object")HK_TW_REGEL={...HK_TW_REGEL_KONSTANTE,...r};
-      else HK_TW_REGEL={...HK_TW_REGEL_KONSTANTE};
-      return vorher;
-    },
     // BASKETBALL-PUSTE (22.11.) -- MESSHEBEL, dasselbe Muster wie `hockeyTorwart`: `basketballPuste(obj|"alt"|null)` stellt das Rezept fuer
     // Messung/Rueckweg um und liefert das vorherige zurueck; "alt" = an:false, null = Spielkonstante.
     // DUELLE NACHEINANDER (28.11.): Messhebel fuer die Anzeige-Reihenfolge von Tennis/Speed-Schach. "parallel" = alte
@@ -80238,311 +80828,10 @@
         return {folge,fokus,nacheinander:duellQueueNacheinander};
       } finally { M.zurueck(g); }
     },
-    // HOCKEY: GEZEIGT = GEBUCHT AM TOR (28.11.). hockeyPuckBild("alt") schaltet die alte Schuss-Anzeige (Tormitte, Sprung)
-    // fuer Vorher-Messungen ein, "neu"/null die neue. hockeyTorSonde(saat) spielt ein Hockeyspiel wie spiele() und zaehlt
-    // je Seite, wie oft der GEZEIGTE Puck die gegnerische Torlinie zwischen den Pfosten von vorn ueberquert hat, neben
-    // den gebuchten Toren; dazu, wie oft ein neu freier Puck mehr als 40 px auf einmal sprang. Ohne Argument: nur lesen.
-    hockeyPuckBild:(f)=>{ if(f!==undefined)hkSchussBildAn=f!=="alt"; return hkSchussBildAn?"neu":"alt"; },
-    hockeyTorSonde:(saat)=>{
-      const M=MOTOREN.hockey; if(!M)return null;
-      const g=M.sichern(); if(M.vorher)M.vorher();
-      try{
-        M.bau(saat);
-        // `imNetz[s]`: wie oft der GEZEIGTE Puck im Tor liegt, das Seite s angreift (zwischen den Pfosten, hinter der
-        // Linie, vor der Rueckwand) -- zusammenhaengende Ticks zaehlen einmal. Soll: genau die gebuchten Tore.
-        const imNetz=[0,0], spruenge={anzahl:0,max:0};
-        const drin=[false,false], gemessen=new WeakSet();
-        let vorher=null, freiVorher=null, t=0;
-        const budget=(spieldauerVon("hockey")||240)+60;
-        while(!done&&t<budget){
-          stepFeldspiel(1/60); t+=1/60;
-          const b=fsBall&&fsBall.sichtbar?{x:fsBall.x,y:fsBall.y}:null;
-          for(const seite of [0,1]){
-            const tx=korbXVon(seite), rein=tx>MID?-1:1;
-            const tiefe=b?(tx-b.x)*rein:-1;
-            const jetzt=!!b&&Math.abs(b.y-H/2)<TOR_HALBHOEHE&&tiefe>0.5&&tiefe<TOR_TIEFE;
-            if(jetzt&&!drin[seite])imNetz[seite]++;
-            drin[seite]=jetzt;
-          }
-          // Sprung: der erste Tick, in dem ein neu freier Puck GEZEICHNET wird (einen Tick nach dem Aufloesen), gegen
-          // den Tick davor. Nur fuer Pucks ohne Bully (ein Bully setzt Spieler und Puck bewusst neu).
-          const fr=fsLive&&fsLive.ball.frei;
-          if(fr&&fr===freiVorher&&!gemessen.has(fr)&&vorher&&b){
-            gemessen.add(fr);
-            const d=Math.hypot(b.x-vorher.x,b.y-vorher.y);
-            if(d>40)spruenge.anzahl++;
-            spruenge.max=Math.max(spruenge.max,Math.round(d));
-          }
-          freiVorher=fr||null;
-          vorher=b;
-        }
-        return {imNetz,gebucht:[fsPunkte[0],fsPunkte[1]],spruenge,feld:[FSTEAM[0].length,FSTEAM[1].length]};
-      } finally { M.zurueck(g); }
-    },
-    // HOCKEY DEFENSIVE WALL (Prototyp 28.11.): hockeyWall(true) schaltet das Hinten-Bleiben ein, false/null aus (Standard).
-    hockeyWall:(an)=>{ if(an!==undefined)HK_WALL_AN=!!an; return HK_WALL_AN; },
-    basketballPuste:(r)=>{
-      const vorher={...BB_PUSTE};
-      BB_PUSTE_EXPLIZIT=r!=null;
-      if(r==="alt")BB_PUSTE={...BB_PUSTE_KONSTANTE,an:false};
-      else if(r&&typeof r==="object")BB_PUSTE={...BB_PUSTE_KONSTANTE,...r};
-      else BB_PUSTE={...BB_PUSTE_KONSTANTE};
-      return vorher;
-    },
-    // BASKETBALL-REGEL "DEFENSE" (28.11.) -- MESSHEBEL, Muster `basketballPuste`: `basketballRegel("puste"|"defense"|obj|null)`.
-    // "puste" = Rueckweg (Regel vom 22.11. ohne Defense), Objekt = Rezept-Ueberschreibung (flach, `antiz`/`lage` werden
-    // gemischt), null = Spielkonstante bzw. Kader-Umschlag. Liefert den vorherigen Stand zurueck.
-    basketballRegel:(r)=>{
-      const vorher={...BB_REGEL,explizit:BB_REGEL_EXPLIZIT};
-      BB_REGEL_EXPLIZIT=r!=null;
-      const basis={...BB_REGEL_KONSTANTE,antiz:{...BB_REGEL_KONSTANTE.antiz},lage:{...BB_REGEL_KONSTANTE.lage}};
-      if(r==="puste"||r==="alt"||r==="aus")BB_REGEL={...basis,an:false};
-      else if(r&&typeof r==="object")BB_REGEL={...basis,...r,antiz:{...basis.antiz,...(r.antiz||{})},lage:{...basis.lage,...(r.lage||{})}};
-      else BB_REGEL=basis;
-      return vorher;
-    },
-    basketballRegelKonstante:()=>JSON.parse(JSON.stringify(BB_REGEL_KONSTANTE)),
-    // HOCKEY-ROLLEN (28.11.) -- MESSHEBEL, Muster `basketballRegel`: `hockeyRollen("alt"|"rollen"|obj|null)`. "alt" = Rueckweg
-    // (Torwart-Regel vom 22.11. ohne Rollen), Objekt = Rezept-Ueberschreibung (flach, `koerper`/`passRolle` werden gemischt),
-    // null = Spielkonstante bzw. Kader-Umschlag. Liefert den vorherigen Stand zurueck.
-    hockeyRollen:(r)=>{
-      const vorher={...hkRollenKopie(HK_ROLLEN),explizit:HK_ROLLEN_EXPLIZIT};
-      HK_ROLLEN_EXPLIZIT=r!=null;
-      const basis=hkRollenKopie(HK_ROLLEN_KONSTANTE);
-      if(r==="alt"||r==="neu"||r==="aus")HK_ROLLEN={...basis,an:false};
-      else if(r&&typeof r==="object")HK_ROLLEN={...basis,...r,koerper:{...basis.koerper,...(r.koerper||{})},passRolle:{...basis.passRolle,...(r.passRolle||{})},twBasisJe:{...basis.twBasisJe,...(r.twBasisJe||{})},rezept:{...basis.rezept,...(r.rezept||{})},dJe:{...basis.dJe,...(r.dJe||{})}};
-      else HK_ROLLEN=basis;
-      return vorher;
-    },
-    hockeyRollenKonstante:()=>JSON.parse(JSON.stringify(HK_ROLLEN_KONSTANTE)),
-    // HOCKEY-SHOOTOUT (29.11.) -- MESSHEBEL, Muster `hockeyRollen`: `hockeyModus("shootout"|"feld"|obj|null)`. "shootout" = der
-    // Shootout fuer jedes Hockeyspiel, "feld" = das Feldspiel, Objekt = Shootout mit Konstanten-Ueberschreibung (flach; `rezept`,
-    // `kanal`, `twAnker`, `durchgaenge` werden gemischt; `wertung:"team"|"solo"` waehlt den Wertungsmodus), null = Kader-Umschlag.
-    // Liefert den vorherigen Stand zurueck. Baut neu auf, wenn Hockey gerade gezeigt wird (Sichtpruefung).
-    hockeyModus:(m)=>{
-      const vorher={explizit:HS_EXPLIZIT,wertung:HS_WM_EXPLIZIT,regel:hsKopie(HS_REGEL)};
-      const basis=hsKopie(HS_KONSTANTE);
-      HS_WM_EXPLIZIT=null;
-      if(m==null){ HS_EXPLIZIT=null; HS_REGEL=basis; if(HS_JE_SEITE_VORHER!=null){ FELDSPIEL_ART.hockey.jeSeite=HS_JE_SEITE_VORHER; HS_JE_SEITE_VORHER=null; } }
-      else if(m==="feld"||m==="spiel"||m==="aus"){ HS_EXPLIZIT="feld"; HS_REGEL=basis; }
-      else if(m==="shootout"){ HS_EXPLIZIT="shootout"; HS_REGEL=basis; }
-      else if(typeof m==="object"){
-        HS_EXPLIZIT="shootout";
-        const o=hsKopie(m); const w=o.wertung; delete o.wertung;
-        // `jeSeite` (nur Sichtpruefung der Motor-Seite): Kadergroesse der Anzeige; null setzt sie zurueck.
-        if(o.jeSeite){ if(HS_JE_SEITE_VORHER==null)HS_JE_SEITE_VORHER=FELDSPIEL_ART.hockey.jeSeite; FELDSPIEL_ART.hockey.jeSeite=o.jeSeite; } delete o.jeSeite;
-        HS_REGEL={...basis,...o,rezept:{...basis.rezept,...(o.rezept||{})},kanal:{...basis.kanal,...(o.kanal||{})},
-          twAnker:{...basis.twAnker,...(o.twAnker||{})},durchgaenge:{...basis.durchgaenge,...(o.durchgaenge||{})}};
-        if(w==="team"||w==="solo")HS_WM_EXPLIZIT=w;
-      }
-      if(disc==="hockey"&&!running&&!(typeof sondenAktiv!=="undefined"&&sondenAktiv)){ try{ reset(); }catch(e){} }
-      return vorher;
-    },
-    hockeyModusKonstante:()=>hsKopie(HS_KONSTANTE),
-    // BASKETBALL-DREIER-SHOOTOUT (29.11.) -- MESSHEBEL, Muster `hockeyModus`: `basketballFormat("dreier"|"standard"|obj|null)`.
-    // "dreier" = der Dreier-Shootout fuer jedes Basketballspiel, "standard" = das Feldspiel, Objekt = Dreier-Shootout mit
-    // Konstanten-Ueberschreibung (flach; `rezept`, `kanal`, `durchgaenge` werden gemischt; `wertung:"team"|"solo"` waehlt den
-    // Wertungsmodus; `jeSeite` die Kadergroesse der Anzeige), null = Kader-Umschlag (`formatByDisciplineId.basketballFormat`).
-    // Liefert den vorherigen Stand zurueck. Baut neu auf, wenn Basketball gerade gezeigt wird (Sichtpruefung).
-    basketballFormat:(m)=>{
-      const vorher={explizit:BD_EXPLIZIT,wertung:BD_WM_EXPLIZIT,regel:bdKopie(BD_REGEL)};
-      const basis=bdKopie(BD_KONSTANTE);
-      BD_WM_EXPLIZIT=null;
-      if(m==null){ BD_EXPLIZIT=null; BD_REGEL=basis; if(BD_JE_SEITE_VORHER!=null){ FELDSPIEL_ART.basketball.jeSeite=BD_JE_SEITE_VORHER; BD_JE_SEITE_VORHER=null; } }
-      else if(m==="standard"||m==="feld"||m==="aus"){ BD_EXPLIZIT="standard"; BD_REGEL=basis; }
-      else if(m==="dreier"){ BD_EXPLIZIT="dreier"; BD_REGEL=basis; }
-      else if(typeof m==="object"){
-        BD_EXPLIZIT="dreier";
-        const o=bdKopie(m); const w=o.wertung; delete o.wertung;
-        if(o.jeSeite){ if(BD_JE_SEITE_VORHER==null)BD_JE_SEITE_VORHER=FELDSPIEL_ART.basketball.jeSeite; FELDSPIEL_ART.basketball.jeSeite=o.jeSeite; } delete o.jeSeite;
-        BD_REGEL={...basis,...o,rezept:{...basis.rezept,...(o.rezept||{})},kanal:{...basis.kanal,...(o.kanal||{})},durchgaenge:{...basis.durchgaenge,...(o.durchgaenge||{})}};
-        if(w==="team"||w==="solo")BD_WM_EXPLIZIT=w;
-      }
-      if(disc==="basketball"&&!running&&!(typeof sondenAktiv!=="undefined"&&sondenAktiv)){ try{ reset(); }catch(e){} }
-      return vorher;
-    },
-    basketballFormatKonstante:()=>bdKopie(BD_KONSTANTE),
-    // Lesesonde fuer Tests und Sichtpruefung: Duelle, Wuerfe, Zaehler, Stand (gezeigt = gebucht). Read-only.
-    basketballDreierStand:()=>BD?{dauer:BD.dauer,n:BD.n,wertung:BD.wertung,t:fsT,done,seiten:bdSeiten(),punkte:[BD.punkte[0],BD.punkte[1]],
-      fenster:BD.fenster.map(f=>({nr:f.nr,durchgang:f.durchgang,index:f.index,schuetzen:f.schuetzen.map(u=>u?u.n:null),ansage:+f.ansage.toFixed(3),start:+f.start.toFixed(3),ende:+f.ende.toFixed(3)})),
-      wuerfe:BD.wuerfe.map(e=>({fenster:e.fenster,seite:e.seite,schuetze:e.schuetze.n,art:e.art,stand:e.stand,idx:e.idx,wert:e.wert,p:+e.p.toFixed(4),tor:e.tor,schnell:e.schnell,heiss:e.heiss,tRel:+e.tRel.toFixed(3),tAus:+e.tAus.toFixed(3)})),
-      spieler:[...FSTEAM[0],...FSTEAM[1]].map(u=>({n:u.n,seite:u.side,eig:u.eig,...(BD.zahl.get(u)||{}),wert:bdWert(u),teile:bdWertTeile(u)})),
-      duelle:bdDuelle().map(d=>({art:d.art,i:d.i,a:d.a.n,b:d.b.n,stand:d.stand,fertig:d.fertig}))}:null,
-    // Bewegungs-Sonde (Sichtpruefung, Muster hockeyShootoutBewegung): spielt einen Dreier-Shootout und zaehlt Spruenge je Tick
-    // ueber `sprungPx`, Zittern (Richtungsumkehr > 150 Grad) und Stapeln (zwei Figuren naeher als 10 px). Read-only.
-    basketballDreierBewegung:(saat,jeSeite,sprungPx)=>{
-      const M=MOTOREN.basketball; if(!M)return null;
-      const g=M.sichern(); if(M.vorher)M.vorher();
-      const art=FELDSPIEL_ART.basketball, alt=art.jeSeite, exAlt=BD_EXPLIZIT;
-      try{
-        BD_EXPLIZIT="dreier"; feldspielDisc="basketball"; if(jeSeite)art.jeSeite=jeSeite; bauFeldspiel(saat||1337); art.jeSeite=alt;
-        const SP=sprungPx||14, alle=[...FSTEAM[0],...FSTEAM[1]];
-        const z=new Map(alle.map(u=>[u,{x:u.x,y:u.y,vx:0,vy:0,spruenge:0,maxSchritt:0,zittern:0}]));
-        let stapel=0, ticks=0, guard=0;
-        while(!done&&guard<80000){
-          stepFeldspiel(1/60); guard++; ticks++;
-          for(const u of alle){
-            const q=z.get(u), dx=u.x-q.x, dy=u.y-q.y, d=Math.hypot(dx,dy);
-            q.x=u.x; q.y=u.y;
-            if(d>SP)q.spruenge++; else if(d>q.maxSchritt)q.maxSchritt=d;
-            if(d>0.5&&Math.hypot(q.vx,q.vy)>0.5){ const c=(dx*q.vx+dy*q.vy)/(d*Math.hypot(q.vx,q.vy)); if(c<-0.866)q.zittern++; }
-            if(d>0.5){ q.vx=dx; q.vy=dy; }
-          }
-          for(let i=0;i<alle.length;i++)for(let j=i+1;j<alle.length;j++)if(Math.hypot(alle[i].x-alle[j].x,alle[i].y-alle[j].y)<10)stapel++;
-        }
-        return {ticks,dauer:+fsT.toFixed(2),stapel,spieler:alle.map(u=>({n:u.n,seite:u.side,...z.get(u),x:undefined,y:undefined,vx:undefined,vy:undefined}))};
-      } finally { BD_EXPLIZIT=exAlt; art.jeSeite=alt; M.zurueck(g); }
-    },
-    // FOOTBALL-GOAL-LINE-STAND (30.11.) -- MESSHEBEL, Muster `hockeyModus`: `footballFormat("goalline"|"standard"|obj|null)`. "goalline" =
-    // das zweite Format fuer jedes Footballspiel, "standard" = das Football-Spiel, Objekt = Goal-Line-Stand mit Konstanten-Ueberschreibung
-    // (flach; `rezept`, `kanal`, die Mischungen werden gemischt; `wertung:"team"|"solo"`, `jeSeite`), null = Kader-Umschlag.
-    footballFormat:(m)=>{
-      const vorher={explizit:GF_EXPLIZIT,wertung:GF_WM_EXPLIZIT,regel:gfKopie(GF_REGEL)};
-      const basis=gfKopie(GF_KONSTANTE);
-      GF_WM_EXPLIZIT=null;
-      if(m==null){ GF_EXPLIZIT=null; GF_REGEL=basis; if(GF_JE_SEITE_VORHER!=null){ FELDSPIEL_ART.football.jeSeite=GF_JE_SEITE_VORHER; GF_JE_SEITE_VORHER=null; } }
-      else if(m==="standard"||m==="feld"||m==="aus"){ GF_EXPLIZIT="standard"; GF_REGEL=basis; }
-      else if(m==="goalline"){ GF_EXPLIZIT="goalline"; GF_REGEL=basis; }
-      else if(typeof m==="object"){
-        GF_EXPLIZIT="goalline";
-        const o=gfKopie(m); const w=o.wertung; delete o.wertung;
-        if(o.jeSeite){ if(GF_JE_SEITE_VORHER==null)GF_JE_SEITE_VORHER=FELDSPIEL_ART.football.jeSeite; FELDSPIEL_ART.football.jeSeite=o.jeSeite; } delete o.jeSeite;
-        const mix=(k)=>({...basis[k],...(o[k]||{})});
-        GF_REGEL={...basis,...o,rezept:{...basis.rezept,...(o.rezept||{})},kanal:{...basis.kanal,...(o.kanal||{})},
-          mixBlock:mix("mixBlock"),mixLauf:mix("mixLauf"),mixTackle:mix("mixTackle"),mixBeisse:mix("mixBeisse")};
-        if(w==="team"||w==="solo")GF_WM_EXPLIZIT=w;
-      }
-      if(disc==="football"&&!running&&!(typeof sondenAktiv!=="undefined"&&sondenAktiv)){ try{ reset(); }catch(e){} }
-      return vorher;
-    },
-    footballFormatKonstante:()=>gfKopie(GF_KONSTANTE),
-    // Lesesonde (Tests, Sichtpruefung): Serien, Versuche, Zaehler, Stand. Read-only.
-    footballGoallineStand:()=>GF?{dauer:GF.dauer,n:GF.n,wertung:GF.wertung,t:fsT,done,seiten:gfSeiten(),td:[GF.td[0],GF.td[1]],
-      serien:GF.serien.map(s=>({nr:s.nr,seite:s.seite,linie:s.linie,td:s.td,t0:+s.t0.toFixed(3),ende:+s.ende.toFixed(3),
-        versuche:s.versuche.map(v=>({down:v.down,laeufer:v.O[v.c].n,tackler:v.T.n,rem:+v.rem.toFixed(3),yard:+v.yard.toFixed(3),mu:+v.mu.toFixed(3),rest:+v.rest.toFixed(3),td:v.td,bisse:v.bisse?{p:+v.bisse.p.toFixed(3),ok:v.bisse.ok}:null,
-          bloecke:v.bl.map(e=>({o:e.o.n,d:e.d.n,p:+e.p.toFixed(3),gewinn:e.gewinn})),tSnap:+v.tSnap.toFixed(3),tEnde:+v.tEnde.toFixed(3)}))})),
-      spieler:[...FSTEAM[0],...FSTEAM[1]].map(u=>({n:u.n,seite:u.side,eig:u.eig,...(GF.zahl.get(u)||{}),wert:gfWert(u),teile:gfWertTeile(u)})),
-      duelle:gfDuelle().map(d=>({art:d.art,i:d.i,a:d.a.n,b:d.b.n,stand:d.stand,fertig:d.fertig}))}:null,
-    footballGoallineBewegung:(saat,jeSeite,sprungPx)=>{
-      const M=MOTOREN.football; if(!M)return null;
-      const g=M.sichern(); if(M.vorher)M.vorher();
-      const art=FELDSPIEL_ART.football, alt=art.jeSeite, exAlt=GF_EXPLIZIT;
-      try{
-        GF_EXPLIZIT="goalline"; feldspielDisc="football"; if(jeSeite)art.jeSeite=jeSeite; bauFeldspiel(saat||1337); art.jeSeite=alt;
-        const SP=sprungPx||14, alle=[...FSTEAM[0],...FSTEAM[1]];
-        const z=new Map(alle.map(u=>[u,{x:u.x,y:u.y,vx:0,vy:0,spruenge:0,maxSchritt:0,zittern:0}]));
-        let stapel=0, stapel10=0, ticks=0, guard=0;
-        while(!done&&guard<80000){
-          stepFeldspiel(1/60); guard++; ticks++;
-          for(const u of alle){
-            const q=z.get(u), dx=u.x-q.x, dy=u.y-q.y, d=Math.hypot(dx,dy);
-            q.x=u.x; q.y=u.y;
-            if(d>SP)q.spruenge++; else if(d>q.maxSchritt)q.maxSchritt=d;
-            if(d>0.5&&Math.hypot(q.vx,q.vy)>0.5){ const c=(dx*q.vx+dy*q.vy)/(d*Math.hypot(q.vx,q.vy)); if(c<-0.866)q.zittern++; }
-            if(d>0.5){ q.vx=dx; q.vy=dy; }
-          }
-          for(let i=0;i<alle.length;i++)for(let j=i+1;j<alle.length;j++){ const dd=Math.hypot(alle[i].x-alle[j].x,alle[i].y-alle[j].y); if(dd<6)stapel++; if(dd<10)stapel10++; }
-        }
-        return {ticks,dauer:+fsT.toFixed(2),stapel,stapel10,spieler:alle.map(u=>({n:u.n,seite:u.side,...z.get(u),x:undefined,y:undefined,vx:undefined,vy:undefined}))};
-      } finally { GF_EXPLIZIT=exAlt; art.jeSeite=alt; M.zurueck(g); }
-    },
-    // Lesesonde fuer Tests und Sichtpruefung: Fenster, Schuesse, Zaehler, Stand (gezeigt = gebucht). Read-only.
-    hockeyShootoutStand:()=>HS?{dauer:HS.dauer,n:HS.n,wertung:HS.wertung,t:fsT,done,seiten:hsSeiten(),tore:[HS.tore[0],HS.tore[1]],
-      fenster:HS.fenster.map(f=>({nr:f.nr,seite:f.seite,schuetze:f.schuetze.n,tw:f.tw?f.tw.n:null,start:+f.start.toFixed(3),ende:+f.ende.toFixed(3),schuesse:f.schussZahl,durchgang:f.durchgang})),
-      schuesse:HS.schuesse.map(e=>({fenster:e.fenster,seite:e.seite,schuetze:e.schuetze.n,tw:e.tw?e.tw.n:null,puck:e.puck,d:e.d,direkt:e.direkt,xg:+e.xg.toFixed(4),tor:e.tor,vorbei:e.vorbei,tAuf:+e.tAuf.toFixed(3),tLos:+e.tLos.toFixed(3),tAus:+e.tAus.toFixed(3)})),
-      spieler:[...FSTEAM[0],...FSTEAM[1]].map(u=>({n:u.n,seite:u.side,torwart:!!u.torwart,eig:u.eig,...(HS.zahl.get(u)||{}),wert:hsWert(u),teile:hsWertTeile(u)})),
-      duelle:hsDuelle().map(d=>({art:d.art,i:d.i,a:d.a.n,b:d.b.n,stand:d.stand,fertig:d.fertig}))}:null,
-    // Bewegungs-Sonde (Sichtpruefung, Muster hockeyBewegungsSonde): spielt einen Shootout und zaehlt Spruenge je Tick ueber
-    // `sprungPx`, Zittern (Richtungsumkehr > 150 Grad) und Stapeln (zwei Figuren naeher als 10 px). Read-only.
-    hockeyShootoutBewegung:(saat,jeSeite,sprungPx)=>{
-      const M=MOTOREN.hockey; if(!M)return null;
-      const g=M.sichern(); if(M.vorher)M.vorher();
-      const art=FELDSPIEL_ART.hockey, alt=art.jeSeite, exAlt=HS_EXPLIZIT;
-      try{
-        HS_EXPLIZIT="shootout"; feldspielDisc="hockey"; if(jeSeite)art.jeSeite=jeSeite; bauFeldspiel(saat||1337); art.jeSeite=alt;
-        const SP=sprungPx||12, alle=[...FSTEAM[0],...FSTEAM[1]];
-        const z=new Map(alle.map(u=>[u,{x:u.x,y:u.y,vx:0,vy:0,spruenge:0,maxSchritt:0,zittern:0}]));
-        let stapel=0, ticks=0, guard=0;
-        while(!done&&guard<60000){
-          stepFeldspiel(1/60); guard++; ticks++;
-          for(const u of alle){
-            const q=z.get(u), dx=u.x-q.x, dy=u.y-q.y, d=Math.hypot(dx,dy);
-            q.x=u.x; q.y=u.y;
-            if(d>SP)q.spruenge++; else if(d>q.maxSchritt)q.maxSchritt=d;
-            if(d>0.5&&Math.hypot(q.vx,q.vy)>0.5){ const c=(dx*q.vx+dy*q.vy)/(d*Math.hypot(q.vx,q.vy)); if(c<-0.866)q.zittern++; }
-            if(d>0.5){ q.vx=dx; q.vy=dy; }
-          }
-          for(let i=0;i<alle.length;i++)for(let j=i+1;j<alle.length;j++)if(Math.hypot(alle[i].x-alle[j].x,alle[i].y-alle[j].y)<10)stapel++;
-        }
-        return {ticks,dauer:+fsT.toFixed(2),stapel,spieler:alle.map(u=>({n:u.n,seite:u.side,...z.get(u),x:undefined,y:undefined,vx:undefined,vy:undefined}))};
-      } finally { HS_EXPLIZIT=exAlt; art.jeSeite=alt; M.zurueck(g); }
-    },
-    // BEWEGUNGS-SONDE (28.11., Sichtpruefung Spielerbewegung, docs/design/hockey-rollen-bau-28-11.md Abschnitt 6): spielt ein
-    // Hockeyspiel mit `jeSeite` je Seite und zaehlt je Tick Spruenge (mehr als `sprungPx` auf einmal), Zittern (Richtungsumkehr
-    // von mehr als 150 Grad zwischen zwei Ticks mit mehr als 1 px Bewegung), Stapeln (zwei Mitspieler naeher als 10 px), wie weit
-    // der Torwart vom Tor wegkommt (99. Perzentil, solange er im Tor steht) und den Anteil der Zeit in der eigenen Haelfte je
-    // Rolle; die ersten 4 s (Einlauf auf die Startplaetze) zaehlen nicht. Read-only, stellt den Motor danach zurueck.
-    hockeyBewegungsSonde:(saat,jeSeite,sprungPx)=>{
-      const M=MOTOREN.hockey; if(!M)return null;
-      const g=M.sichern(); if(M.vorher)M.vorher();
-      const art=FELDSPIEL_ART.hockey, alt=art.jeSeite;
-      try{
-        feldspielDisc="hockey"; if(jeSeite)art.jeSeite=jeSeite; bauFeldspiel(saat||1337); art.jeSeite=alt;
-        const SP=sprungPx||12, alle=[...FSTEAM[0],...FSTEAM[1]];
-        const z=new Map(alle.map(u=>[u,{x:u.x,y:u.y,vx:0,vy:0,spruenge:0,maxSchritt:0,zittern:0,bewegt:0,haelfte:0,ticks:0,tw:[]}]));
-        let stapel=0, ticks=0, guard=0;
-        while(!done&&guard<40000){
-          stepFeldspiel(1/60); guard++; ticks++;
-          for(const u of alle){
-            const q=z.get(u), dx=u.x-q.x, dy=u.y-q.y, d=Math.hypot(dx,dy);
-            q.x=u.x; q.y=u.y;
-            if(fsT<4)continue;  // Einlauf auf die Startplaetze nicht mitzaehlen
-            if(d>SP)q.spruenge++; else if(d>q.maxSchritt)q.maxSchritt=d;
-            if(d>1&&Math.hypot(q.vx,q.vy)>1){ q.bewegt++; const c=(dx*q.vx+dy*q.vy)/(d*Math.hypot(q.vx,q.vy)); if(c<-0.866)q.zittern++; }
-            if(d>1){ q.vx=dx; q.vy=dy; }
-            q.ticks++;
-            const eigTor=korbXVon(1-u.side); if(Math.abs(u.x-eigTor)<Math.abs(u.x-korbXVon(u.side)))q.haelfte++;
-            if(u.torwart&&u.imTor===false)q.twRaus=fsT;  // Endphase: gezogen; nach der Rueckkehr 4 s Laufweg nicht messen
-            if(u.torwart&&u.imTor!==false&&aufDemEis(u)&&!(fsT<(q.twRaus||-99)+4))q.tw.push(Math.hypot(u.x-eigTor,u.y-H/2));
-          }
-          for(const team of FSTEAM){ const f=team.filter(u=>!stehtImTor(u)&&aufDemEis(u));
-            for(let i=0;i<f.length;i++)for(let j=i+1;j<f.length;j++)if(dist(f[i],f[j])<10)stapel++; }
-        }
-        return {jeSeite:jeSeite||alt,ticks,tore:[...fsPunkte],stapelTicks:stapel,
-          spieler:alle.map(u=>{ const q=z.get(u), r=hkRolleRoh(u);
-            return {n:u.n,seite:u.side,rolle:u.torwart?"tor":r?r.fokus:null,spruenge:q.spruenge,maxSchrittPx:+q.maxSchritt.toFixed(2),
-              zitternJeMin:+(q.zittern/Math.max(1,q.ticks)*3600).toFixed(2),eigeneHaelfte:+(q.haelfte/Math.max(1,q.ticks)).toFixed(3),
-              ...(u.torwart?{torwartMaxPx:+((q.tw.sort((a,b)=>a-b)[Math.floor(q.tw.length*0.99)]||0).toFixed(1))}:{})}; })};
-      } finally { art.jeSeite=alt; M.zurueck(g); }
-    },
-    // GEZEIGT = GEBUCHT (28.11.): Rolle, Offensiv-/Abwehrteil und gebuchter Wert je Spieler des zuletzt gespielten Hockeyspiels.
-    hockeyRollenStand:()=>({regel:hkR?"rollen":"neu",
-      spieler:[...FSTEAM[0],...FSTEAM[1]].map(u=>{ const r=hkRolleRoh(u), t=hkWertTeile(u);
-        return {n:u.n,seite:u.side,slotId:u.slotId,torwart:!!u.torwart,rolle:u.torwart?"tor":r?r.fokus:null,marke:u.torwart?"T":r?r.marke:null,
-          wert:feldspielWert(u,"hockey"),teile:t}; })}),
+    // FOOTBALL: Sonden und Messhebel stehen in 32-03-football-goalline (`sondenFootball()`, Phase 2 Schritt 3, 06.12.).
+    ...sondenFootball(),
     // Die Rollentabelle der Feldspiele (gemeinsam fuer Basketball und Hockey, Lesezugriff fuer Tests/Sonden).
     feldspielRollen:()=>JSON.parse(JSON.stringify(FELDSPIEL_ROLLEN)),
-    // STUFE 0 / GEZEIGT = GEBUCHT (28.11.): die Defense-Zahlen des Boxscores (aus den Ereignissen) neben den gebuchten
-    // Summen je Spieler (WeakMap, die feldspielWert liest) fuer das zuletzt gespielte Basketball-Spiel.
-    basketballDefenseStand:()=>{
-      const b=bbDefBisher();
-      return {regel:bbR?"defense":"puste",team:b.team,
-        spieler:[...FSTEAM[0],...FSTEAM[1]].map(u=>{ const e=b.spieler.get(u.id)||{}; const d=BB_DEF.get(u)||{};
-          return {n:u.n,seite:u.side,slotId:u.slotId,eig:u.eig,wert:feldspielWert(u,"basketball"),
-            gest:e.gest||0,stops:e.stops||0,dfgV:e.dfgV||0,dfgT:e.dfgT||0,oreb:e.oreb||0,dreb:e.dreb||0,p3V:e.p3V||0,p3T:e.p3T||0,
-            offFoulGez:e.offFoulGez||0,xstopEreignis:e.xstop||0,
-            xstopGebucht:d.xstop||0,offFoulGebucht:d.offFoulGez||0,abgefaelscht:d.abgefaelscht||0,antiz:d.antiz||0}; })};
-    },
-    // BREAKING-FORMAT (22.11.) -- MESSHEBEL: `breakingFormat("gauntlet"|"tagteam"|obj|null)` stellt das Format fuer
-    // Messung/Rueckweg um und liefert den vorherigen Stand ({an, regel}) zurueck; null = Spielkonstante / Umschlag.
-    breakingFormat:(r)=>{
-      const vorher={an:TT_EXPLIZIT?TT_AN_HEBEL:null,regel:TT};
-      TT_EXPLIZIT=r!=null; TT_AN_HEBEL=true; TT_OBJ_HEBEL=!!(r&&typeof r==="object");
-      if(r==="gauntlet"){ TT_AN_HEBEL=false; }
-      else if(r&&typeof r==="object"){ TT={...TT_KONSTANTE,waffen:{...TT_WAFFEN_KONSTANTE},...r}; }
-      else if(r==null){ TT={...TT_KONSTANTE,waffen:{...TT_WAFFEN_KONSTANTE}}; }
-      return vorher;
-    },
     // WERTUNG EIN MASS (0b/0h, 28.11.) -- MESSHEBEL: `wertungEinMass("alt"|"neu"|null)` stellt die Regel fuer Messung/
     // Fingerabdruck/Rueckweg um und liefert den vorherigen Hebel zurueck; null = Kader-Umschlag bzw. Vorgabe "neu".
     wertungEinMass:(r)=>{ const vorher=EIN_MASS_EXPLIZIT; EIN_MASS_EXPLIZIT=r==null?null:(r==="alt"?"alt":"neu"); return vorher; },
@@ -80599,13 +80888,6 @@
           // Gewichtheben: die Zeile unter dem Heber auf der Buehne (gleiche Funktion wie das Buehnenbild), je Heber.
           buehnenZeile:art==="heben"?TEILNEHMER.map(u=>({n:u.n,seite:u.side,duellNr:u.duellNr,text:hebenZweikampfText(u),sinclair:hebenZweikampfSinclair(u),summe:Math.round(u.summe||0)})):null};
       } finally { M.zurueck(g); }
-    },
-    breakingEnde:()=>ttEnde&&{...ttEnde},
-    breakingProtokoll:()=>ttProtokoll.map(e=>({...e})),
-    hockeyTwGsaxK:(k)=>{
-      const vorher=HK_TW_GSAX_K;
-      HK_TW_GSAX_K=Number.isFinite(k)?k:HK_TW_GSAX_K_KONSTANTE;
-      return vorher;
     },
     // GEGENFAKTUS-SONDE (Konzept Abschnitt 7.3): "was ist ein Treffer wert?" — dieselbe Saat,
     // derselbe Kader, einmal ohne jeden Mutator und einmal mit `treffer` Treffern fuer GENAU
@@ -81008,101 +81290,6 @@
       return familie
         ? {disziplin:dId, chassis, jeSeite:(art&&art.jeSeite)||null, varianten:ergebnis}
         : {disziplin:dId, chassis, jeSeite:(art&&art.jeSeite)||null, spiele:ergebnis};
-    },
-    // WAND-SONDE (Climbing-Neubau PR 0, 24.09., Konzept climbing-neukonzept-22-09.md Abschnitt
-    // 6.4 Schritt 1 / Gegencheck climbing-opus-gegencheck-24-09.md Abschnitt 2.4: "PR 0 sollte
-    // daraus die wandProbe() machen, die das Konzept ohnehin vorsieht"). Reine Diagnose-Sonde
-    // nach demselben Prinzip wie showcaseActProbe/ispyNachfuellSonde oben -- kein Gameplay,
-    // kein zusaetzlicher rr()-Verbrauch (nur der normale Rennverlauf ueber
-    // MOTOREN.climbing.bau()/lauf(), derselbe Pfad, den disziplinProbe() direkt oberhalb
-    // nimmt). Liefert die Nulllinie, die PR 2 fuer Zeitlimit/Zonen/Balance braucht:
-    // Siegerzeit-Median und -Spannweite, wie weit das Feld hinter dem Sieger liegt (fuer die
-    // Top-out-Quote bei einem k-fachen Zeitlimit, s. Gegencheck 2.1/2.2), Stolperer/Kraftzuege
-    // je Kopf, Reserve am Ende. Kaderfest wie disziplinProbe: n Rennen, EIN SQUAD/OPP
-    // (Default-Kader), dieselbe Saatfolge.
-    wandProbe:(opt)=>{
-      const M=MOTOREN.climbing;
-      if(!M)return {fehler:"kein Motor für climbing angemeldet"};
-      const o=opt||{}, n=o.n||48, saat0=o.saat0!=null?o.saat0:1337, schritt=o.schritt||7919;
-      const gesichert=M.sichern();
-      if(M.vorher)M.vorher();
-      const rennen=[];
-      try{
-        for(let i=0;i<n;i++){
-          zieheFormkarten(20260823+i*104729);
-          M.bau(saat0+i*schritt);
-          M.lauf();
-          const laeufer=LAEUFER.map(u=>({n:u.n,fertig:u.fertig,pos:u.pos,hoch:u.hoch??u.pos,
-            gestolpert:u.gestolpert||0, durchbruch:u.durchbruch||0, reserve:u.reserve,
-            abgerutscht:u.abgerutscht||0, umgesetzt:u.umgesetzt||0, rastCount:u.rastCount||0,
-            balance:u.balance,
-            gezogen:u.gezogenCount||0, wehr:u.wehrCount||0,
-            zugVersuch:u.zugVersuchCount||0, seite:u.seite, bahnZ:u.bahnZ}));
-          const angekommen=laeufer.filter(z=>z.fertig!=null);
-          const sieger=angekommen.length?Math.min(...angekommen.map(z=>z.fertig)):null;
-          rennen.push({sieger, laeufer});
-        }
-      } finally {
-        M.zurueck(gesichert); zieheFormkarten(20260823);
-      }
-      const median=(arr)=>{ if(!arr.length)return null; const s=[...arr].sort((a,b)=>a-b);
-        return s.length%2?s[(s.length-1)/2]:(s[s.length/2-1]+s[s.length/2])/2; };
-      const perzentil=(arr,p)=>{ if(!arr.length)return null; const s=[...arr].sort((a,b)=>a-b);
-        return s[Math.min(s.length-1,Math.max(0,Math.floor(p*(s.length-1))))]; };
-      const runden=(x,stellen)=>x==null?null:Math.round(x*Math.pow(10,stellen))/Math.pow(10,stellen);
-      const siegerzeiten=rennen.map(r=>r.sieger).filter(z=>z!=null);
-      const siegerzeitMedian=median(siegerzeiten);
-      // Zeit/Siegerzeit je Nicht-Sieger UND der Langsamste je Rennen (Gegencheck 2.1: beide
-      // Groessen zusammen sagen, wie weit das Feld hinter dem Sieger auseinanderliegt).
-      const ratios=[], langsamsteRatios=[];
-      for(const r of rennen){
-        if(r.sieger==null)continue;
-        const an=r.laeufer.filter(z=>z.fertig!=null);
-        for(const z of an)if(z.fertig!==r.sieger)ratios.push(z.fertig/r.sieger);
-        if(an.length)langsamsteRatios.push(Math.max(...an.map(z=>z.fertig))/r.sieger);
-      }
-      const alle=rennen.flatMap(r=>r.laeufer);
-      // Top-out-Quote bei einem FESTEN Limit von k * globalem Median-Siegerzeit (Gegencheck
-      // 2.1-Tabelle) -- derselbe Massstab wie dort, damit PR 2 das Zeitlimit an einem
-      // gemessenen Korridor eicht statt an einer geschaetzten Zahl.
-      const kListe=o.k||[1.10,1.15,1.20,1.25,1.30,1.40,1.60];
-      const topoutJeK={};
-      if(siegerzeitMedian!=null)for(const k of kListe){
-        const limit=k*siegerzeitMedian;
-        const treffer=alle.filter(z=>z.fertig!=null&&z.fertig<=limit).length;
-        topoutJeK[k]=runden(100*treffer/alle.length,1);
-      }
-      return {
-        disziplin:"climbing", spiele:n,
-        siegerzeitMedianSimS:runden(siegerzeitMedian,2),
-        siegerzeitSpanneSimS:siegerzeiten.length?[runden(Math.min(...siegerzeiten),2),runden(Math.max(...siegerzeiten),2)]:null,
-        zeitZuSiegerMedian:runden(median(ratios),3),
-        zeitZuSieger90:runden(perzentil(ratios,0.90),3),
-        langsamsterZuSiegerMedian:runden(median(langsamsteRatios),3),
-        langsamsterZuSiegerMax:langsamsteRatios.length?runden(Math.max(...langsamsteRatios),3):null,
-        stolpererJeKopf:runden(alle.reduce((s,z)=>s+z.gestolpert,0)/alle.length,2),
-        kraftzuegeJeKopf:runden(alle.reduce((s,z)=>s+z.durchbruch,0)/alle.length,2),
-        reserveAmEndeMedian:runden(median(alle.map(z=>z.reserve)),1),
-        topoutQuoteJeK:topoutJeK,
-        // PR 2 (26.09.): zusaetzliche Diagnose fuer Griffarten/Balance/Rast/Abrutschen —
-        // reine Anzeige, dieselbe Sonde, kein neuer rr()-Verbrauch.
-        abgerutschtJeKopf:runden(alle.reduce((s,z)=>s+z.abgerutscht,0)/alle.length,2),
-        umgesetztJeKopf:runden(alle.reduce((s,z)=>s+z.umgesetzt,0)/alle.length,2),
-        rastenJeKopf:runden(alle.reduce((s,z)=>s+z.rastCount,0)/alle.length,2),
-        balanceAmEndeMedian:runden(median(alle.map(z=>z.balance).filter(v=>v!=null)),3),
-        hoehAmEndeMedian:runden(median(alle.map(z=>z.hoch)),3),
-        // KREUZUNGSGRIFFE-DIAGNOSE (Climbing-Kontakt-Bau, 14.10.) — reine Anzeige, kein
-        // neuer rr()-Verbrauch gegenueber dem Kontakt-Block selbst.
-        gezogenJeKopf:runden(alle.reduce((s,z)=>s+z.gezogen,0)/alle.length,2),
-        wehrJeKopf:runden(alle.reduce((s,z)=>s+z.wehr,0)/alle.length,2),
-        ereignisseJeRennen:runden(rennen.reduce((s,r)=>s+r.laeufer.reduce((a,z)=>a+z.gezogen+z.wehr,0),0)/n,2),
-        rennenMitEreignisAnteil:runden(100*rennen.filter(r=>r.laeufer.some(z=>z.gezogen+z.wehr>0)).length/n,1),
-        wehrErfolgsquote:(()=>{ const wehr=alle.reduce((s,z)=>s+z.wehr,0), zug=alle.reduce((s,z)=>s+z.gezogen,0);
-          const ges=wehr+zug; return ges?runden(100*wehr/ges,1):null; })(),
-        ziehenderHeimAnteil:(()=>{ const gesamt=alle.reduce((s,z)=>s+z.zugVersuch,0);
-          const heim=alle.filter(z=>z.seite===0).reduce((s,z)=>s+z.zugVersuch,0);
-          return gesamt?runden(100*heim/gesamt,1):null; })()
-      };
     },
     motoren:()=>Object.keys(MOTOREN), matrix:(d)=>PP_MATRIX_JE_DISC[d]||{}, bahnen:()=>Object.keys(BAHN_ART), kader:()=>SQUAD, opp:()=>OPP, slots:(d)=>slotsVon(d||"tdm"), traitAufschlag, mutatoren:()=>MUTATOREN, mess:()=>MESS, nutzwert:()=>Object.keys(SCHEMA).map(id=>({id,name:SKILLS[id].name,...nutzwertStatisch(SKILLS[id])})), einheiten:()=>U.map(u=>({n:u.n,seite:u.side,hp:Math.round(u.hp),max:u.max,
     x:Math.round(u.x),y:Math.round(u.y),ziel:u.tgt?u.tgt.n:null,durch:!!u.durch,zwang:!!u.zwang,

@@ -1697,3 +1697,53 @@
     document.getElementById("mdffaSpeedBtn").textContent="Tempo "+mdffaTempo+"×";
   });
 
+  // ===================================================================================
+  // SONDEN MINI-DM (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenMiniDm()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenMiniDm(){ return {
+    // MINI-DM 4-TEAM-FFA (docs/design/mini-dm-4-team-ffa-recherche-06-09.md) — eigenstaendige
+    // Testschnittstelle, s. Kopfkommentar bei baueMiniDmFfaRunde/spieleMiniDmFfaEvent oben. Seit
+    // der Mini-DM-Spielplan-Verankerung (14.09., `lib/battle/arena-headless-runner.ts`,
+    // `runMiniDmFfaPodFixtures()`) PRAESENTATIONSZWECK-angebunden, bislang mit `platzJeTeam`
+    // weggelassen (reine Eignungs-Auswahl). `platzJeTeam` (20.10., PR A der Mini-DM-Anbindung,
+    // drittes/optionales Argument) laesst den Aufrufer die echte Manager-Aufstellung durchreichen.
+    // `slotDef`/`optionen` (PR 2 des 6-PR-Plans, 21.10.): optionale vierte/fuenfte Argumente,
+    // s. Kopfkommentar bei baueMiniDmFfaRunde()/spieleMiniDmFfaEvent(). Ohne sie unveraendert.
+    miniDmFfaRunde:(vierSpieler,slotId,saat,slotDef)=>baueMiniDmFfaRunde(vierSpieler,slotId,saat,slotDef),
+    miniDmFfaEvent:(vierTeams,saat,platzJeTeam,optionen)=>spieleMiniDmFfaEvent(vierTeams,saat,platzJeTeam,optionen),
+    // `k` (PR 2, optional): liefert die Rollen-Ids/-Labels der k-spezifischen Tabelle statt
+    // der alten festen Vier. Ohne `k` unveraendert.
+    miniDmFfaRollen:(k)=>k!=null?mdffaRollenFuerK(k).rollen.slice():[...MINI_DM_FFA_ROLLEN],
+    miniDmFfaRollenLabel:(k)=>(k!=null?(MINI_DM_FFA_SLOTS_JE_K[k]||[]):SLOTS_JE_DISC["mini-dm"]).map(r=>({id:r.id,label:r.label})),
+    // Rohe Slot-Profile je Kadergroesse (2..6) -- fuer Messskripte/Cross-Checks gegen
+    // `resolveSlotRolesForDiscipline("mini-dm","mini-dm",k)` (lib/lineups/matchday-slot-roles.ts).
+    miniDmFfaSlotsJeK:()=>JSON.parse(JSON.stringify(MINI_DM_FFA_SLOTS_JE_K)),
+    miniDmFfaLigapunkte:()=>[...MINI_DM_FFA_LIGAPUNKTE],
+    miniDmFfaRundenpunkte:()=>[...MINI_DM_FFA_RUNDENPUNKTE],
+    // FFA-ABNAHME (13.10.): Rangtreue- und Pp-Sonde auf dem gespielten Format, s. miniDmFfaSonde()/
+    // miniDmFfaEinfluss(). `miniDmFfaParameter()` liest die Schlagwechsel-Parameter, mit einem
+    // Objekt setzt es sie fuer eine Messung um (tief gemischt), mit "grund" stellt es sie auf
+    // ARENA_ART["mini-dm"].ffa zurueck. Im Spielbetrieb ruft das niemand.
+    miniDmFfaSonde:(kader,opt)=>miniDmFfaSonde(kader,opt),
+    miniDmFfaEinfluss:(kader,opt)=>miniDmFfaEinfluss(kader,opt),
+    // Tickertexte eines Takts (dieselbe Funktion wie die Rundenshow), `namen` je side.
+    miniDmFfaTaktZeilen:(takt,namen)=>mdffaTaktZeilen(takt,(side)=>namen[side]),
+    // DAUER-REGEL "neu2" (01.12.): Parameter der langen Runden und des Finales -- "grund" stellt sie zurueck, ein Objekt mischt sie tief (nur Messung).
+    miniDmFfaLang:(neu)=>{
+      if(neu==="grund")MDFFA_LANG=mdffaLangGrund();
+      else if(neu&&typeof neu==="object")mdffaMischTief(MDFFA_LANG,neu);
+      return JSON.parse(JSON.stringify(MDFFA_LANG));
+    },
+    miniDmFfaParameter:(neu)=>{
+      if(neu==="grund")MDFFA=mdffaGrund();
+      else if(neu&&typeof neu==="object"){
+        const misch=(ziel,q)=>{for(const k in q){if(q[k]&&typeof q[k]==="object"&&!Array.isArray(q[k])){ziel[k]=ziel[k]||{};misch(ziel[k],q[k]);}else ziel[k]=q[k];}};
+        misch(MDFFA,neu);
+      }
+      return JSON.parse(JSON.stringify(MDFFA));
+    },
+  }; }
+

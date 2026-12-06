@@ -104,6 +104,14 @@ diese Stufe durch ist. Maßstab je Punkt: weniger Kontext je Auftrag, weniger wi
    (Bahn)“. Bewusst im Chassis: gemeinsame Rezeptfeld-Logik (Hindernis-Schleife, Puste, Tackle, `kurse`), Format-Wahl am
    Ende von `bauSpurt`, gemischte Ternär-Ketten in `zeichneSpurt`. **Offen:** Feldspiel-Live-Engine, `updateHudBahn`,
    Schritt 3 (`window.__arena`).
+   **Phase 2 Schritt 3 erledigt 06.12. (Branch `claude/engine-phase2-schritt3-06-12`):** die disziplineigenen Sonden und
+   Messhebel aus dem `window.__arena`-Literal (131 von 288 Schlüsseln, `90-03` 3.719 -> 2.026 Zeilen) stehen je Disziplin als
+   `function sondenX(){ return {…}; }` im EIGEN-Modul von 17 Disziplinen; `90-03` mischt sie mit `...sondenX()` ein (statt
+   `Object.assign`: gleicher Zeitpunkt, Objekt erscheint in einem Schritt). Schlüsselmenge gleich (Wächter
+   `tests/arena-sonden-schluessel.test.ts`), Reihenfolge belegt egal, Fingerabdruck gleich Soll, rho ohne Cache bytegleich für
+   18 Disziplinen, Bilder `docs/design/engine-phase2-schritt3-06-12/`, Tabelle in `arena-engine/CLAUDE.md` Abschnitt „Phase 2,
+   Schritt 3“. **Damit ist Phase 2 bis auf** `updateHudBahn`/`updateHudBuehne` (Ternär-Ketten je Anzeige-Element) **und die
+   Feldspiel-Live-Engine (eigener Branch) abgeschlossen.**
 8. **#24** Messcache je Disziplin (rho/Pp/Fingerabdruck nur neu, wenn sich der Abschnitt geändert hat).
 
 Danach, weiter klein: **#22** Server-Alarm.

@@ -557,3 +557,65 @@
         {id:"eig", kopf:"Eig", wert:z=>z.eig?Math.round(z.eig):null}],
       fuss:"Goal-Line-Stand: zehn Serien zu vier Versuchen an der Torlinie (1 bis 5 Yards), jeder Spieler blockt, verteidigt oder läuft in jedem Versuch. Das Ergebnis zählt nur die Touchdowns; „Imp“ = ¼ gebuchte Leistung + ¾ Güte."};
   }
+
+  // ===================================================================================
+  // SONDEN FOOTBALL (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenFootball()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenFootball(){ return {
+    // FOOTBALL-GOAL-LINE-STAND (30.11.) -- MESSHEBEL, Muster `hockeyModus`: `footballFormat("goalline"|"standard"|obj|null)`. "goalline" =
+    // das zweite Format fuer jedes Footballspiel, "standard" = das Football-Spiel, Objekt = Goal-Line-Stand mit Konstanten-Ueberschreibung
+    // (flach; `rezept`, `kanal`, die Mischungen werden gemischt; `wertung:"team"|"solo"`, `jeSeite`), null = Kader-Umschlag.
+    footballFormat:(m)=>{
+      const vorher={explizit:GF_EXPLIZIT,wertung:GF_WM_EXPLIZIT,regel:gfKopie(GF_REGEL)};
+      const basis=gfKopie(GF_KONSTANTE);
+      GF_WM_EXPLIZIT=null;
+      if(m==null){ GF_EXPLIZIT=null; GF_REGEL=basis; if(GF_JE_SEITE_VORHER!=null){ FELDSPIEL_ART.football.jeSeite=GF_JE_SEITE_VORHER; GF_JE_SEITE_VORHER=null; } }
+      else if(m==="standard"||m==="feld"||m==="aus"){ GF_EXPLIZIT="standard"; GF_REGEL=basis; }
+      else if(m==="goalline"){ GF_EXPLIZIT="goalline"; GF_REGEL=basis; }
+      else if(typeof m==="object"){
+        GF_EXPLIZIT="goalline";
+        const o=gfKopie(m); const w=o.wertung; delete o.wertung;
+        if(o.jeSeite){ if(GF_JE_SEITE_VORHER==null)GF_JE_SEITE_VORHER=FELDSPIEL_ART.football.jeSeite; FELDSPIEL_ART.football.jeSeite=o.jeSeite; } delete o.jeSeite;
+        const mix=(k)=>({...basis[k],...(o[k]||{})});
+        GF_REGEL={...basis,...o,rezept:{...basis.rezept,...(o.rezept||{})},kanal:{...basis.kanal,...(o.kanal||{})},
+          mixBlock:mix("mixBlock"),mixLauf:mix("mixLauf"),mixTackle:mix("mixTackle"),mixBeisse:mix("mixBeisse")};
+        if(w==="team"||w==="solo")GF_WM_EXPLIZIT=w;
+      }
+      if(disc==="football"&&!running&&!(typeof sondenAktiv!=="undefined"&&sondenAktiv)){ try{ reset(); }catch(e){} }
+      return vorher;
+    },
+    footballFormatKonstante:()=>gfKopie(GF_KONSTANTE),
+    // Lesesonde (Tests, Sichtpruefung): Serien, Versuche, Zaehler, Stand. Read-only.
+    footballGoallineStand:()=>GF?{dauer:GF.dauer,n:GF.n,wertung:GF.wertung,t:fsT,done,seiten:gfSeiten(),td:[GF.td[0],GF.td[1]],
+      serien:GF.serien.map(s=>({nr:s.nr,seite:s.seite,linie:s.linie,td:s.td,t0:+s.t0.toFixed(3),ende:+s.ende.toFixed(3),
+        versuche:s.versuche.map(v=>({down:v.down,laeufer:v.O[v.c].n,tackler:v.T.n,rem:+v.rem.toFixed(3),yard:+v.yard.toFixed(3),mu:+v.mu.toFixed(3),rest:+v.rest.toFixed(3),td:v.td,bisse:v.bisse?{p:+v.bisse.p.toFixed(3),ok:v.bisse.ok}:null,
+          bloecke:v.bl.map(e=>({o:e.o.n,d:e.d.n,p:+e.p.toFixed(3),gewinn:e.gewinn})),tSnap:+v.tSnap.toFixed(3),tEnde:+v.tEnde.toFixed(3)}))})),
+      spieler:[...FSTEAM[0],...FSTEAM[1]].map(u=>({n:u.n,seite:u.side,eig:u.eig,...(GF.zahl.get(u)||{}),wert:gfWert(u),teile:gfWertTeile(u)})),
+      duelle:gfDuelle().map(d=>({art:d.art,i:d.i,a:d.a.n,b:d.b.n,stand:d.stand,fertig:d.fertig}))}:null,
+    footballGoallineBewegung:(saat,jeSeite,sprungPx)=>{
+      const M=MOTOREN.football; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      const art=FELDSPIEL_ART.football, alt=art.jeSeite, exAlt=GF_EXPLIZIT;
+      try{
+        GF_EXPLIZIT="goalline"; feldspielDisc="football"; if(jeSeite)art.jeSeite=jeSeite; bauFeldspiel(saat||1337); art.jeSeite=alt;
+        const SP=sprungPx||14, alle=[...FSTEAM[0],...FSTEAM[1]];
+        const z=new Map(alle.map(u=>[u,{x:u.x,y:u.y,vx:0,vy:0,spruenge:0,maxSchritt:0,zittern:0}]));
+        let stapel=0, stapel10=0, ticks=0, guard=0;
+        while(!done&&guard<80000){
+          stepFeldspiel(1/60); guard++; ticks++;
+          for(const u of alle){
+            const q=z.get(u), dx=u.x-q.x, dy=u.y-q.y, d=Math.hypot(dx,dy);
+            q.x=u.x; q.y=u.y;
+            if(d>SP)q.spruenge++; else if(d>q.maxSchritt)q.maxSchritt=d;
+            if(d>0.5&&Math.hypot(q.vx,q.vy)>0.5){ const c=(dx*q.vx+dy*q.vy)/(d*Math.hypot(q.vx,q.vy)); if(c<-0.866)q.zittern++; }
+            if(d>0.5){ q.vx=dx; q.vy=dy; }
+          }
+          for(let i=0;i<alle.length;i++)for(let j=i+1;j<alle.length;j++){ const dd=Math.hypot(alle[i].x-alle[j].x,alle[i].y-alle[j].y); if(dd<6)stapel++; if(dd<10)stapel10++; }
+        }
+        return {ticks,dauer:+fsT.toFixed(2),stapel,stapel10,spieler:alle.map(u=>({n:u.n,seite:u.side,...z.get(u),x:undefined,y:undefined,vx:undefined,vy:undefined}))};
+      } finally { GF_EXPLIZIT=exAlt; art.jeSeite=alt; M.zurueck(g); }
+    },
+  }; }

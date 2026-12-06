@@ -172,3 +172,47 @@
     }
   }
 
+  // ===================================================================================
+  // SONDEN TAKESHIS CASTLE (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenTakeshi()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenTakeshi(){ return {
+    // TAKESHI-KURS (29.11., s. TK_KURS_KONSTANTE) -- MESSHEBEL: takeshiKurs("alt"|"lang") setzt die Regel ausdruecklich (vor dem
+    // Kader-Umschlag), ein Objekt {faktor, fallen, pusteJeRennen, route, zonen, tuempel} misst eine Variante des langen Kurses, null =
+    // Umschlag/Vorgabe. Wirkt ab dem naechsten gebauten Rennen. Liefert den vorherigen Hebel (null = keiner) und die Konstanten zurueck.
+    takeshiKurs:(r)=>{
+      const vorher={explizit:TK_KURS_EXPLIZIT?{...TK_KURS_EXPLIZIT}:null, konstante:JSON.parse(JSON.stringify(TK_KURS_KONSTANTE))};
+      if(r==="alt")TK_KURS_EXPLIZIT=TK_KURS_KONSTANTE.alt;
+      else if(r==="lang")TK_KURS_EXPLIZIT=TK_KURS_KONSTANTE.lang;
+      else if(r==="weit")TK_KURS_EXPLIZIT=TK_KURS_KONSTANTE.weit;
+      else if(r&&typeof r==="object")TK_KURS_EXPLIZIT={...(r.weltF?TK_KURS_KONSTANTE.weit:TK_KURS_KONSTANTE.lang),...r,regel:r.weltF?"weit":"lang"};
+      else TK_KURS_EXPLIZIT=null;
+      return vorher;
+    },
+    // Die Regel, die ein jetzt gebautes Takeshi-Rennen nehmen wuerde, und die des zuletzt gebauten Bahnrennens (Tests/HUD-Sonden),
+    // dazu die Fallen-Anteile des Kurses, den ein jetzt gebautes Rennen nehmen wuerde.
+    takeshiKursStand:()=>{ const w=takeshiKursWaehlen();
+      return {waehlt:{...w}, rennen:{...bahnTkKurs},
+        hindernisse:[...(w.faktor!==1?tkLangArt(w):BAHN_ART["takeshis-castle"]).hindernisse]}; },
+    // u.WUCHT-VERTEILUNG (Bahn Paket 2, 02.10., Isolationspruefung fuer die rezept.WUCHT-
+    // Kalibrierung): Median/Spanne des berechneten Sub-Skills ueber eine Aufstellung, reine
+    // Diagnose, dasselbe Sichern/Bauen/Zuruecksetzen-Muster wie feldspielSubskills direkt
+    // darueber. Gebraucht, weil `tackleAb` (s. BAHN_ART["takeshis-castle"]) gegen genau
+    // diesen Median kalibriert ist ("liegt nach mengeAusEignung im Median bei 43") -- eine
+    // Rezept-Aenderung, die den Median spuerbar verschiebt, verschiebt auch die Tackle-Quote,
+    // ohne dass tackleAb selbst angefasst wurde.
+    takeshiWuchtDiag:()=>{
+      const dId="takeshis-castle";
+      const M=MOTOREN[dId]; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher(); M.bau(1337);
+      const werte=LAEUFER.map(u=>u.WUCHT).filter(v=>v!=null).sort((a,b)=>a-b);
+      M.zurueck(g);
+      if(!werte.length)return null;
+      const mitte=Math.floor(werte.length/2);
+      const median=werte.length%2?werte[mitte]:(werte[mitte-1]+werte[mitte])/2;
+      return {median:Math.round(median*10)/10, min:werte[0], max:werte[werte.length-1], n:werte.length};
+    },
+  }; }
+
