@@ -131,9 +131,10 @@
       });
     }
   }
-  function kzwStartMiniDm(kaempfer){
+  function kzwStartMiniDm(kaempfer,duell){
     const r=KZW["mini-dm"].ring.r;
-    kaempfer.forEach((k)=>{ const w=-Math.PI/2+k.side*Math.PI/2; k.x=Math.round(Math.cos(w)*r); k.y=Math.round(Math.sin(w)*r); k.startX=k.x; k.startY=k.y; });
+    // FINALE (01.12.): zwei Kaempfer stehen sich links und rechts gegenueber (Seite 0 links), sonst die vier Plaetze auf dem Kreis.
+    kaempfer.forEach((k)=>{ const w=duell?Math.PI*(1-k.side):-Math.PI/2+k.side*Math.PI/2; k.x=Math.round(Math.cos(w)*r); k.y=Math.round(Math.sin(w)*r); k.startX=k.x; k.startY=k.y; });
   }
   // DIE WAHL. `A` greift an, `feinde` sind die erlaubten Ziele (lebend, nicht verbuendet), `alle` alle Kaempfer (Index
   // = kzwI), `wurf(wer,takt,zweck)` der Wuerfel des Gefechts. Rueckgabe {ziel, schwach}.

@@ -1758,6 +1758,12 @@
     takeshiKursStand:()=>{ const w=takeshiKursWaehlen();
       return {waehlt:{...w}, rennen:{...bahnTkKurs},
         hindernisse:[...(w.faktor!==1?tkLangArt(w):BAHN_ART["takeshis-castle"]).hindernisse]}; },
+    // DAUER-REGEL "neu2" (01.12.): Parameter der langen Runden und des Finales -- "grund" stellt sie zurueck, ein Objekt mischt sie tief (nur Messung).
+    miniDmFfaLang:(neu)=>{
+      if(neu==="grund")MDFFA_LANG=mdffaLangGrund();
+      else if(neu&&typeof neu==="object")mdffaMischTief(MDFFA_LANG,neu);
+      return JSON.parse(JSON.stringify(MDFFA_LANG));
+    },
     miniDmFfaParameter:(neu)=>{
       if(neu==="grund")MDFFA=mdffaGrund();
       else if(neu&&typeof neu==="object"){

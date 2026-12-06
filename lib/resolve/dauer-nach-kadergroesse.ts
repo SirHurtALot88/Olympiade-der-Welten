@@ -66,10 +66,11 @@ export function dauerBetrifft(regel: DauerRegel, d: string | null | undefined): 
 }
 
 /**
- * Die Disziplinen, die erst ab der Stufe "neu2" (01.12.) eine neue Dauer haben. TDM: Best of 3 Gefechte (Motor `TDM_SERIE`), nur zusammen mit der neuen
- * Kampf-Regel (die alte Zielwahl rechnet ein Gefecht). Weitere Disziplinen der Stufe "neu2" tragen sich hier ein.
+ * Die Disziplinen, die erst ab der Stufe "neu2" (01.12.) eine neue Dauer haben. TDM: Serie aus drei bis fuenf Gefechten (Motor `TDM_SERIE`); Mini-DM: lange
+ * Rollenrunden (rund 20 Takte, natuerliches Tempo) und ein Finale der besten zwei Teams (Motor `ffaLang`, docs/design/dauer-minidm-01-12.md). Beide nur zusammen
+ * mit der neuen Kampf-Regel (die alte Zielwahl rechnet ein Gefecht bzw. kurze Runden). Weitere Disziplinen der Stufe "neu2" tragen sich hier ein.
  */
-export const DAUER_NEU2_DISZIPLINEN = ["tdm"] as const;
+export const DAUER_NEU2_DISZIPLINEN = ["tdm", "mini-dm"] as const;
 export type DauerNeu2Disziplin = (typeof DAUER_NEU2_DISZIPLINEN)[number];
 export function istDauerNeu2Disziplin(d: string | null | undefined): d is DauerNeu2Disziplin {
   return !!d && (DAUER_NEU2_DISZIPLINEN as readonly string[]).includes(d);
@@ -173,7 +174,8 @@ export function dauerWirksam(
 ): boolean {
   const regel = dauerRegelFuer(gameState, matchdayId);
   if (regel === "alt") return false;
-  // TDM-Serie: nur in der Stufe "neu2" und mit der neuen Kampf-Regel (die alte Zielwahl rechnet ein Gefecht, wie der Motor `tdmSerieAktiv`).
+  // TDM-Serie und Mini-DM-Finale: nur in der Stufe "neu2" und mit der neuen Kampf-Regel (die alte Zielwahl rechnet ein Gefecht bzw. kurze Runden, wie der Motor
+  // `tdmSerieAktiv` und `mdffaDauerNeu2`).
   if (istDauerNeu2Disziplin(d)) return regel === "neu2" && kampfRegelFuer(gameState, matchdayId) === "neu";
   if (!istDauerDisziplin(d)) return false;
   if (!dauerBetrifft(dauerRegelFuer(gameState, matchdayId), d)) return false;
@@ -253,14 +255,15 @@ export function dauerWertAufNeu(f: DauerWertFaktor, wertAlt: number): number {
 
 /**
  * E1-Anker-Variante (01.12.): ein TDM-Spieltag mit der Best-of-3-Serie rechnet mit den Margen der Serie (Differenz gewonnener Gefechte, Anker
- * `duellSerie`); alle anderen Spieltage behalten ihre Anker. Gezeigt = gebucht, wie die Regel des Spieltags.
+ * `duellSerie`), ein Mini-DM-Spieltag mit langen Runden und Finale mit den Spannen mit Finale (Anker `podSerie`); alle anderen Spieltage behalten ihre Anker.
+ * Gezeigt = gebucht, wie die Regel des Spieltags.
  */
 export function dauerAnkerVariante(
   gameState: Parameters<typeof dauerWirksam>[0],
   d: string | null | undefined,
   matchdayId?: string | null,
 ): "serie" | undefined {
-  return d === "tdm" && dauerWirksam(gameState, d, matchdayId) ? "serie" : undefined;
+  return (d === "tdm" || d === "mini-dm") && dauerWirksam(gameState, d, matchdayId) ? "serie" : undefined;
 }
 
 /**
