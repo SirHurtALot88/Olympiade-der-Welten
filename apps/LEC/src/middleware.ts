@@ -8,8 +8,8 @@ import { COOKIE_NAME, verifySessionToken } from "./lib/auth/session";
  * Antwort ein "X-Robots-Tag: noindex, nofollow" gesetzt, damit die (nicht
  * gelistete) Subdomain nicht versehentlich indexiert wird.
  */
-// Webhook von Billbee (Token im Pfad), Service Worker, Manifest und Symbole der Handy-App muessen ohne Login erreichbar sein.
-const PUBLIC_PATHS = ["/login", "/api/auth/login", "/api/health", "/api/billbee/webhook", "/sw.js", "/manifest.webmanifest", "/icons"];
+// Webhook von Billbee (Token im Pfad), Handy-Widget (/api/widget prueft seinen eigenen Schluessel; die Verwaltung liegt bewusst unter /api/widget-schluessel, hinter dem Login), Service Worker, Manifest und Symbole der Handy-App muessen ohne Login erreichbar sein.
+const PUBLIC_PATHS = ["/login", "/api/auth/login", "/api/health", "/api/billbee/webhook", "/api/widget", "/sw.js", "/manifest.webmanifest", "/icons"];
 
 function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
