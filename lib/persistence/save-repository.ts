@@ -66,7 +66,7 @@ import { withMigratedSponsorLadders, withSponsorLadderInLeagueRankSpace } from "
 import { withNegotiatedSalaryBenchmark } from "@/lib/contracts/negotiated-salary-benchmark";
 import { entferneRollenEtikettNachLaden } from "@/lib/contracts/rollen-etikett-entfernen";
 import { createGameStateFromSeed } from "@/lib/data/dataAdapter";
-import { hydrateGameStateMedia } from "@/lib/data/mediaAssets";
+import { hydrateGameStateMedia } from "@/lib/data/mediaHydration";
 import { getDatabase } from "@/lib/persistence/sqlite";
 import { deriveRosterTargets } from "@/lib/foundation/roster-limits";
 import { withNormalizedTeamIdentityOverrides } from "@/lib/foundation/team-identity-settings";

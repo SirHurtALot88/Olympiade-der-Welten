@@ -98,7 +98,7 @@ export interface UseMarketSellDerivationsInput {
 
 /**
  * Market sell drilldown derivations (Strangler Phase 5.3). Runs only while
- * `FoundationMarketSellShellHost` is mounted (`isMarketSellPanelOpen`).
+ * the (removed 06.12.) sell page `FoundationMarketSellShellHost` was mounted (`isMarketSellPanelOpen`).
  */
 export function useMarketSellDerivations(input: UseMarketSellDerivationsInput) {
   const {

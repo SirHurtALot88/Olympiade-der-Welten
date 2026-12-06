@@ -20,6 +20,7 @@ import { entwicklungsRegelFuerSpielmodus } from "@/lib/resolve/entwicklung-regel
 import { trainingsVorliebenFuerSpielmodus } from "@/lib/resolve/trainings-vorlieben";
 import { formRegelFuerNeueSaison } from "@/lib/resolve/form-regel";
 import { ausruestungRegelFuerNeueSaison } from "@/lib/ausruestung/ausruestung-regel";
+import { raeumeAusruestungAuf } from "@/lib/ausruestung/ausruestung-ausruesten";
 import { belastungsRegelFuerNeueSaison } from "@/lib/fatigue/belastung-regel-stempel";
 import { finanzenJeSpieltagFuerNeueSaison } from "@/lib/finance/finanzen-je-spieltag";
 import { resetPlayerFormForNewSeason } from "@/lib/morale/form-moral-modifikator";
@@ -890,7 +891,8 @@ function buildNextSeasonGameState(
     timestamp: new Date().toISOString(),
   };
 
-  const baseGameState: GameState = {
+  // AUSRUESTUNG (Phase 2, Entscheidung 5): Teile von Spielern, die mit dem Vertragsende gegangen sind, zurueck ins Lager bzw. zerlegen.
+  const baseGameState: GameState = raeumeAusruestungAuf({
     ...save.gameState,
     gamePhase: "season_active",
     teamCaptains: carryOverTeamCaptains(save.gameState, nextSeasonId),
@@ -921,7 +923,7 @@ function buildNextSeasonGameState(
       },
       ...save.gameState.logs,
     ],
-  };
+  });
 
   const nextGameStateOhneVorab = transferPipelineFast
     ? // FAST-Pfad (Sims/Long-Run): die teuren Schritte (Season-End-Progression, FormCards, Sponsor-

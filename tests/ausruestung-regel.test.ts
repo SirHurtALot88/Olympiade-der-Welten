@@ -31,19 +31,28 @@ function spielstand(gebucht: string[], ausruestungRegel?: unknown, gameMode = "b
   } as never;
 }
 
-const AN = regelAusSchalter("besitz");
+const AN = regelAusSchalter("attribute");
+const BESITZ = regelAusSchalter("besitz");
 const AUS = regelAusSchalter("aus");
+/** Was ohne gesetzten Schalter gestempelt wird (bis Schritt 2: Besitz ohne Wirkung). */
+const VORGABE = regelAusSchalter(ausruestungSchalter({}), {});
 
 describe("Ausruestungs-Regel: Schalter", () => {
-  it("Vorgabe ist Besitz; aus/0/false/off schalten ab; Phase-2-Werte wirken in Phase 1a wie Besitz (Wirkung bleibt keine)", () => {
+  it("Vorgabe ist besitz, bis Schritt 2 die Seiten bringt (06.12.); attribute schaltet die Wirkung an; aus/0/false/off schalten ab", () => {
     expect(ausruestungSchalter({})).toBe("besitz");
+    expect(ausruestungSchalter({ OLY_AUSRUESTUNG: "besitz" })).toBe("besitz");
     for (const w of ["aus", "0", "false", "OFF", "nein", "aus-sofort"]) expect(ausruestungSchalter({ OLY_AUSRUESTUNG: w }), w).toBe("aus");
     for (const w of ["attribute", "schmiede", "effekte"]) {
       expect(ausruestungSchalter({ OLY_AUSRUESTUNG: w }), w).toBe(w);
-      // Phase 1a beruehrt die Wertung nicht: jede Stufe liefert Wirkung "keine".
-      expect(regelAusSchalter(ausruestungSchalter({ OLY_AUSRUESTUNG: w }))).toEqual({ besitz: true, wirkung: "keine", schmiede: 0, effekte: "aus" });
+      expect(regelAusSchalter(ausruestungSchalter({ OLY_AUSRUESTUNG: w }), {})).toEqual({ besitz: true, wirkung: "attribute", schmiede: 0, effekte: "aus", deckel: 8, regler: 1 });
     }
-    expect(AUS).toEqual({ besitz: false, wirkung: "keine", schmiede: 0, effekte: "aus" });
+    expect(BESITZ).toEqual({ besitz: true, wirkung: "keine", schmiede: 0, effekte: "aus", deckel: 8, regler: 1 });
+    expect(AUS).toEqual({ besitz: false, wirkung: "keine", schmiede: 0, effekte: "aus", deckel: 8, regler: 1 });
+  });
+
+  it("Deckel und Regler aus der Umgebung (nur gueltige Zahlen), sonst Vorgabe 8 und 1,0", () => {
+    expect(regelAusSchalter("attribute", { OLY_AUSRUESTUNG_DECKEL: "6", OLY_AUSRUESTUNG_REGLER: "0,5" })).toMatchObject({ deckel: 6, regler: 0.5 });
+    expect(regelAusSchalter("attribute", { OLY_AUSRUESTUNG_DECKEL: "abc", OLY_AUSRUESTUNG_REGLER: "99" })).toMatchObject({ deckel: 8, regler: 1 });
   });
 
   it("Notbremse nur bei aus-sofort", () => {
@@ -56,20 +65,20 @@ describe("Ausruestungs-Regel: Schalter", () => {
 describe("Ausruestungs-Regel: Stempel beim Laden", () => {
   it("neue Saison: ganze Saison Besitz", () => {
     const g = stempleAusruestungRegel(spielstand([])) as unknown as { seasonState: { ausruestungRegel: unknown } };
-    expect(g.seasonState.ausruestungRegel).toEqual({ seasonId: "s1", wechsel: [{ ab: null, ...AN }] });
-    for (const id of IDS) expect(ausruestungRegelFuer(g as never, id, {})).toEqual(AN);
+    expect(g.seasonState.ausruestungRegel).toEqual({ seasonId: "s1", wechsel: [{ ab: null, ...VORGABE }] });
+    for (const id of IDS) expect(ausruestungRegelFuer(g as never, id, {})).toEqual(VORGABE);
   });
 
   it("laufende Saison ohne Stempel: gewertete Spieltage bleiben aus, ab dem naechsten Besitz", () => {
     const g = stempleAusruestungRegel(spielstand(["md-1", "md-2"]));
     expect((g as unknown as { seasonState: { ausruestungRegel: unknown } }).seasonState.ausruestungRegel).toEqual({
       seasonId: "s1",
-      wechsel: [{ ab: null, ...AUS }, { ab: "md-3", ...AN }],
+      wechsel: [{ ab: null, ...AUS }, { ab: "md-3", ...VORGABE }],
     });
     expect(ausruestungRegelFuer(g as never, "md-1", {})).toEqual(AUS);
     expect(ausruestungRegelFuer(g as never, "md-2", {})).toEqual(AUS);
-    expect(ausruestungRegelFuer(g as never, "md-3", {})).toEqual(AN);
-    expect(ausruestungRegelFuer(g as never, "md-4", {})).toEqual(AN);
+    expect(ausruestungRegelFuer(g as never, "md-3", {})).toEqual(VORGABE);
+    expect(ausruestungRegelFuer(g as never, "md-4", {})).toEqual(VORGABE);
   });
 
   it("der Schalter 'aus' wirkt ab dem naechsten gewerteten Spieltag; gebuchte Spieltage behalten ihre Stufe", () => {
@@ -95,7 +104,7 @@ describe("Ausruestungs-Regel: Stempel beim Laden", () => {
     const alt = { seasonId: "s0", wechsel: [{ ab: null, ...AUS }] };
     const g = stempleAusruestungRegel(spielstand([], alt)) as unknown as { seasonState: { ausruestungRegel: { seasonId: string } } };
     expect(g.seasonState.ausruestungRegel.seasonId).toBe("s1");
-    expect(ausruestungRegelFuerNeueSaison({ scenarioMeta: { gameMode: "battle" } }, "s2")).toEqual({ seasonId: "s2", wechsel: [{ ab: null, ...AN }] });
+    expect(ausruestungRegelFuerNeueSaison({ scenarioMeta: { gameMode: "battle" } }, "s2")).toEqual({ seasonId: "s2", wechsel: [{ ab: null, ...VORGABE }] });
   });
 
   it("Manager-Modus: kein Stempel, immer aus", () => {

@@ -36,10 +36,8 @@ import { describe, expect, it } from "vitest";
 import { SAISON_MW_ERKLAERUNG } from "@/lib/market/transfermarkt-sale-factor";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 
-const MODAL = readFileSync(
-  join(process.cwd(), "app/foundation/transfermarkt-v2/FoundationMarketSellShellHost.tsx"),
-  "utf8",
-);
+// Seit 06.12. ist das Verkaufsfenster `VerkaufsTisch` (die alte Verkaufsseite `FoundationMarketSellShellHost` ist entfernt).
+const MODAL = readFileSync(join(process.cwd(), "app/foundation/transfermarkt-modern/VerkaufsTisch.tsx"), "utf8");
 const PEEK = readFileSync(
   join(process.cwd(), "app/foundation/teams-v2/FoundationRosterSellPeekDrawer.tsx"),
   "utf8",
@@ -69,21 +67,19 @@ describe("Verkaufswert: der Saison-MW ist als solcher benannt", () => {
 
   it("das Verkaufs-Modal nennt die Basis „Saison-MW\", nicht mehr blank „MW\"", () => {
     expect(MODAL).toContain("auf Saison-MW");
-    expect(MODAL).toContain("vs. Saison-MW:");
+    expect(MODAL).toContain("<span>Saison-MW</span>");
+    // Der Abstand des Preises zum eingefrorenen Wert heisst „zum Saison-MW“.
+    expect(MODAL).toContain("zum Saison-MW");
     // Die alten, mehrdeutigen Zeilen duerfen nicht zurueckkehren.
-    expect(MODAL).not.toContain("auf MW{\" \"}");
-    expect(MODAL).not.toContain("vs. Marktwert: {mwDiffText}");
-  });
-
-  it("der Prozentsatz-Zusatz spricht ebenfalls vom Saison-MW", () => {
-    expect(MODAL).toContain('"über" : "unter"} Saison-MW`');
+    expect(MODAL).not.toContain("zum Marktwert");
+    expect(MODAL).not.toContain("<span>Marktwert</span>");
   });
 
   it("die Kachel „MW aktuell\" bleibt der LAUFENDE Wert — beide Zahlen stehen weiter da", () => {
     // Die Reparatur benennt, sie versteckt nicht. Waere hier kuenftig der eingefrorene Wert
     // eingesetzt, gaebe es die Information „was ist er heute wert" nirgends mehr.
     expect(MODAL).toContain("<span>MW aktuell</span>");
-    expect(MODAL).toContain("context?.currentMarketValue ?? preview.marketValueReference");
+    expect(MODAL).toContain("info?.marktwert ?? mw");
   });
 
   it("der Kader-Peek zieht mit — sonst widerspricht er dem Modal ueber denselben Spieler", () => {

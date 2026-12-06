@@ -179,7 +179,7 @@ describe("Controlling-Ampel aus der EÜR (ersetzt die Planwert-Leitplanken)", ()
   });
 
   it("Einkauf des Monats gegen den anteiligen Forecast-Plan; ohne Einkaufsdaten ein leerer Zustand, nie eine erfundene Zahl", () => {
-    const plan = { source: "forecast" as const, revenue: 3100, purchase: 1000, share: 0.5, day: 15, daysInMonth: 30 };
+    const plan = { source: "forecast" as const, revenue: 3100, purchase: 1000, profit: 0, share: 0.5, day: 15, daysInMonth: 30 };
     const leer = buildGuardrails({ quoten: null, einkaufMonat: { spent: 0, plan, recordCount: 0 } })[2];
     expect(leer.value).toBeNull();
     expect(leer.tone).toBe("neutral");

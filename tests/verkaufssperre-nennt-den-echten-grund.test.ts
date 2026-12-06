@@ -13,7 +13,7 @@
  * der Status aus dem Typ gestrichen. NACHGEPRÜFT — das hält.
  *
  * IM VERKAUFSDIALOG DES MENSCHEN STAND DER GRUND ABER WEITER. Nicht als Sperre, sondern als
- * BEGRÜNDUNG einer fremden Sperre: `FoundationMarketSellShellHost.tsx` fragte zuerst, ob eine
+ * BEGRÜNDUNG einer fremden Sperre: die damalige Verkaufsseite (`FoundationMarketSellShellHost.tsx`, 06.12. entfernt) fragte zuerst, ob eine
  * Kadergrößen-WARNUNG vorliegt, und schrieb dann „Kader ist am Minimum — verkaufen würde die
  * Aufstellung unmöglich machen." Der echte Grund aus `blockingReasons` kam erst danach und wurde
  * damit verdeckt.
