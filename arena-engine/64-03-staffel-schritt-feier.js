@@ -314,3 +314,239 @@
       grundlage:fertig?"Endstand · gewertet nach Zieleinlauf":"Prognose aus der Führung und der Streuung der gelaufenen Abschnitte",band};
   }
 
+  // PHASE 2 SCHRITT 2 (06.12.): der Staffel-Zweig des Zieleinlaufs aus stepSpurt() (alle Laeufer der Seite fertig, Bilanz, Bein-Duell),
+  // Aufruf dort als `if(BA().staffel)staffelZielEinlauf(u); else {...}` an derselben Stelle. Kein rr().
+  function staffelZielEinlauf(u){
+    // Die MANNSCHAFT ist im Ziel, nicht der Schlusslaeufer. Alle sechs bekommen
+    // dieselbe Zeit und denselben Platz — eine Staffel wird als Team gewertet.
+    if(u.beineListe)staffelBeinZeitBuchen(u);   // Doppellaeufer: s. dort
+    else u.etappenZeit=rennT-(u.startT||0)-u.wechselVerlust;
+    const team=LAEUFER.filter(o=>o.seite===u.seite);
+    for(const o of team){ if(o.fertig==null){o.fertig=rennT; rennFertig.push(o);} }
+    // HIGHLIGHT-SCHAERFUNG (Broadcast Runde 2, Vorschlag 1, 26.09.): der erste
+    // Zieleinlauf einer Seite ist bei der Staffel ein EINMALIGES Ereignis (die
+    // Mannschaft ist im Ziel, nicht ein Einzelner) -- immer big.
+    feed(u.seite,u.n+" bringt die Staffel ins Ziel — "+fmtZielzeit(rennT)+".",true,undefined,"zieleinlauf");
+    // B4.6 ANWEISUNGSBILANZ (Marke und Zug, Fable 4.2): hat sich der Rennplan gelohnt?
+    if(u.haltung==="angreifen")u.zugErgebnis=u.zugBilanz>=0?"getragen":"eingebrochen";
+    if(u.haltung){ const b=staffelBilanz(u.seite); feedEreignis(u.seite,b.text);
+      // Duell des LETZTEN Beins: nach dem zweiten Zieleinlauf laeuft updateHudBahn()
+      // nicht mehr, deshalb hier (feed/callout sind im stummen Messpfad No-Ops).
+      staffelBeinDuellPruefen(); }
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): der Wechsel-Zweig aus stepSpurt() (Uebergabezeit, Marke, Patzer, fliegender Gewinn, Wechselkonto),
+  // Aufruf dort als `if(BA().staffel && u.beinBis<1 && u.pos>=u.beinBis){ staffelWechsel(u,strecke); continue; }` --
+  // das `continue` bleibt im Chassis. Dieselben drei rr() (zwei fuer die Streuung, eins fuer den Patzer) in derselben Folge.
+  function staffelWechsel(u,strecke){
+    // ---- WECHSEL. Der Stab geht weiter, und beide sind daran beteiligt: geprueft wird
+    // mit dem Schnitt aus dem Wechselwert des Abgebenden und des Annehmenden. Misslingt
+    // er, verliert die MANNSCHAFT Zeit — nicht der Einzelne. Genau deshalb zaehlt in
+    // dieser Disziplin die Teamzeit und nicht die eigene.
+    // NUR EIN LAEUFER GEMELDET (unterbesetzt, s. `staffelBeinZiel` in bauSpurt): das naechste
+    // Bein ist sein eigenes, er ist also selbst `naechster`. Er geht trotzdem durch die
+    // Wechselzone wie jeder andere (Stab ablegen und neu aufnehmen, Uebergabezeit aus seinem
+    // eigenen TECHNIK) — sonst sparte ein Ein-Mann-Team alle k-1 Wechsel und lief schneller
+    // als eines mit zwei Laeufern (gemessen: 30 statt 14 Siege von 30 in einer Paarung).
+    const selbst=!!(u.beineListe&&u.beineListe[u.beineIdx+1]===u.bein+1);
+    const naechster=selbst?u:LAEUFER.find(o=>o.seite===u.seite&&o.bein===u.bein+1);
+    const uebergabePos=u.beinBis;
+    // Unterbesetzt: das Wechselkonto (Teil des Einzelwerts) zaehlt nur die Uebergaben an
+    // seinem ERSTEN Bein, wie bei jedem anderen Laeufer; die uebrigen landen in
+    // `wechselKontoZusatz` (nur Anzeige/Diagnose). Voll besetzt sind beide Schalter true.
+    const geberErstes=!u.beineListe||u.beineIdx===0;
+    u.aktiv=false; u.pos=u.beinBis; u.durch=true;
+    if(u.beineListe)staffelBeinZeitBuchen(u);
+    else u.etappenZeit=rennT-(u.startT||0)-u.wechselVerlust;
+    // ZUG-ERGEBNIS am Beinende (B4.6 Anweisungsbilanz) — nur Buchhaltung, s. zugBilanz.
+    if(u.haltung==="angreifen")u.zugErgebnis=u.zugBilanz>=0?"getragen":"eingebrochen";
+    // Allein: schon jetzt auf das naechste Bein umsetzen, damit Beingrenzen und Fliegender
+    // Start unten fuer DIESES Bein rechnen.
+    if(selbst)staffelNaechstesBein(u);
+    if(naechster){
+      const nehmerErstes=!naechster.beineListe||(!selbst&&naechster.beineIdx===0);
+      // Ein Doppellaeufer, der den Stab ein zweites Mal nimmt: wieder "unterwegs" fuer die
+      // Anzeige (u.durch kippt beim naechsten Abgeben erneut, s. vizDurchGesehen).
+      if(naechster.beineListe&&naechster.beineFertig>0){
+        naechster.durch=false; naechster.vizDurchGesehen=false;
+      }
+      naechster.aktiv=true; naechster.pos=uebergabePos; naechster.startT=rennT;
+      // ============ DIE UEBERGABE IST EINE ZEIT, KEIN MUENZWURF ============
+      // Vorher war der Wechsel ein Ja/Nein: mit Wahrscheinlichkeit `gut` sauber, sonst
+      // eine feste Strafe. Das ist aus zwei Gruenden schlecht.
+      //
+      // ERSTENS MISST ES NICHTS. Jeder Laeufer ist an hoechstens zwei Uebergaben
+      // beteiligt, der Start- und der Schlusslaeufer sogar nur an einer. Ein Muenzwurf
+      // mit ein bis zwei Wuerfen je Spieler ist als Mass unbrauchbar — die Streuung
+      // erschlaegt das Koennen. Nachgemessen blieb die Rangtreue der Staffel damit bei
+      // rho 0,31 je Spiel, obwohl sie ueber die Saison schon 0,67 erreichte: die
+      // Mechanik belohnte das Richtige, aber viel zu laut.
+      //
+      // ZWEITENS IST ES UNREALISTISCH. Eine Stabuebergabe gelingt nicht oder
+      // misslingt — sie ist schneller oder langsamer. Der Unterschied zwischen einem
+      // guten und einem mittelmaessigen Wechsel sind Zehntel, nicht ein Totalausfall.
+      //
+      // Jetzt: der Zeitverlust faellt STUFENLOS aus dem Schnitt beider
+      // TECHNIK-Werte — beide sind daran beteiligt, wie schon vorher. Der echte
+      // Patzer bleibt als seltener Ausreisser erhalten, sonst faellt das Drama weg,
+      // das eine Staffel ausmacht.
+      const koennen=(u.TECHNIK+naechster.TECHNIK)/2;
+      let verlust=Math.max(WECHSEL_MIN,WECHSEL_MAX-koennen*WECHSEL_K);
+      // AUSFUEHRUNG (13.09., s. den ausfuehrlichen Block an WECHSEL_STREU_MAX oben).
+      // Bis hierher stand der Verlust damit FEST — dieselben zwei Laeufer ergaben in
+      // jedem Rennen dieselbe Zahl, und das Rennen war ein Abspielen statt eines
+      // Wettkampfs. Zwei Wuerfe ergeben eine dreiecksfoermige Streuung um 0: das
+      // Timing in der Wechselzone sitzt meistens ungefaehr, selten sehr gut und selten
+      // schlecht. Die Breite engt das Koennen ein, ein gutes Paar schwankt also
+      // weniger — die Rangtreue bleibt dadurch am TECHNIK-Wert haengen.
+      const streu0=Math.max(WECHSEL_STREU_MIN,WECHSEL_STREU_MAX-koennen*WECHSEL_STREU_K);
+      // B1 MARKE (Staffel "Marke und Zug"): die Haltung des NEHMERS ist seine Anlaufmarke.
+      // Ohne `naechster.marke` (Schalter aus) ist `mk` null und alle drei Stellen unten
+      // rechnen Zeichen fuer Zeichen die alte Formel — gleiche Zahl und Reihenfolge der
+      // rr()-Zuege, die Marke multipliziert nur Breite und Schwelle.
+      const mk=naechster.marke?STAFFEL_MARKE[naechster.marke]:null;
+      // STAFFEL O7 "EINGESPIELTE PAARE" (s. Kopfkommentar bei staffelPaarVon): ohne Paar-Felder
+      // null, dann rechnen die beiden O7-Stellen unten (Streuung hier, Q weiter unten) nichts.
+      const paar=staffelPaarVon(u,naechster);
+      let streu=mk?streu0*mk.s:streu0;
+      if(paar&&paar.eingespielt){ streu*=STAFFEL_PAAR_STREU_DAEMPFUNG; naechster.wechselPaarGedaempft=true; }
+      verlust=Math.max(WECHSEL_MIN,verlust+streu*((rr()+rr())-1));
+      // VERLAESSLICHKEIT. ROBUST heisst in der Staffel so (s. BAHN_ART.staffel.lang)
+      // und war dort ebenso arbeitslos wie WUCHT: es federt sonst Rempler ab, und
+      // gerempelt wird hier nicht. Jetzt senkt es die Chance auf den echten Patzer —
+      // genau das, was "verlaesslich" heisst. Gerechnet wird mit dem Schnitt beider
+      // Beteiligten, wie beim Koennen auch.
+      const verlaesslich=(u.ROBUST+naechster.ROBUST)/2;
+      // Boden jetzt WECHSEL_PATZER_MIN statt 0,01: der alte Boden hat die ganze
+      // Formel darueber ueberschrieben (der Ausdruck wird bei den ueblichen Werten
+      // negativ) und den Patzer damit auf 1 % je Wechsel eingefroren — s. den Block
+      // an WECHSEL_STREU_MAX oben, Ursache 2.
+      const patzerChance0=Math.max(WECHSEL_PATZER_MIN,WECHSEL_PATZER-koennen*WECHSEL_PATZER_K
+                                      -verlaesslich*WECHSEL_ROBUST_K);
+      const patzer=rr()<(mk?patzerChance0*mk.p:patzerChance0);
+      if(patzer)verlust+=WECHSEL_PATZER_KOSTEN
+        *Math.max(0.40,1-naechster.WENDIGKEIT*(BA().wendigErholt??0));
+      // B1 FLIEGENDER GEWINN (K4/ST-P1, Konzept 3.2): der Nehmer laeuft auf seine Marke
+      // los und "hat schon Tempo", wenn der Stab kommt. Q aus TECHNIK beider (Hand),
+      // ENDTEMPO des Gebers (Einlauf), ANTRITT des Nehmers (Anlauf) und WUCHT beider
+      // ("Absprache", Spirit/Charisma). netto = verlust - gewinn; negativ heisst: der
+      // Wechsel war SCHNELLER als ein Stand-Start. Ohne Marke (Schalter aus) ist
+      // netto===verlust und der Zweig unten der alte.
+      let netto=verlust;
+      if(mk){
+        let Q=0.35*koennen/100+0.20*u.ENDTEMPO/100+0.20*naechster.ANTRITT/100
+          +0.25*((u.WUCHT+naechster.WUCHT)/2)/100;
+        // STAFFEL O7: das eingespielte Paar trifft die Marke besser — Summand auf Q.
+        if(paar){ Q+=paar.bonus; naechster.wechselPaarWirkung=paar.bonus; }
+        const gewinn=(staffelMarkeZug.fliegMax||0)*Q*mk.g;
+        netto=verlust-gewinn;
+        naechster.wechselNetto=netto; naechster.wechselGewinn=gewinn; naechster.wechselPatzer=patzer;
+      }
+      if(netto<0){
+        // GEWINN PHYSISCH: der Nehmer steht 0,65*|netto| Sekunden weiter vorn (dieselbe
+        // 0,65, mit der ein Verlust unten als Stolpern auf 35 % Tempo wirkt — Gewinn
+        // und Verlust sind damit symmetrisch). `startT` rueckt um denselben Betrag vor
+        // (K4 woertlich: "er startet in der Uhr frueher"), damit die ETAPPENZEIT ein
+        // Stand-Start-Mass bleibt und der Gewinn allein im Wechselkonto steht — kein
+        // Bein-Bias. Kein rr(), deterministisch aus den Werten beider.
+        const vorlauf=-netto*0.65;
+        naechster.startT=rennT-vorlauf;
+        naechster.pos=Math.min(naechster.beinBis,naechster.pos+tempoVon(naechster)*vorlauf/strecke);
+        verlust=netto;
+      } else if(mk){
+        verlust=netto;
+      }
+      // Der Verlust ist physisch: der Annehmende steht so lange im Weg wie er dauert.
+      // Damit schlaegt er auf die Teamzeit durch, entscheidet also wirklich Rennen.
+      if(verlust>0)naechster.stolper=verlust;
+      // ...und er wird aus der ETAPPENZEIT des Annehmenden herausgerechnet.
+      //
+      // Sonst zahlt er zweimal: einmal ueber die laengere Etappe, einmal ueber das
+      // Konto. Schlimmer noch, es verzerrt die Abschnitte gegeneinander — der
+      // STARTLAEUFER bekommt gar keine Uebergabe und ist damit systematisch schnell,
+      // ohne besser zu sein. Nachgemessen (40 Rennen) lief Bein 1 im Schnitt 1,92 s
+      // bei einer mittleren Eignung von 41,5, waehrend Bein 5 bei Eignung 51,9 auf
+      // 2,11 s kam: die Etappenzeit mass den ABSCHNITT und erst danach den Laeufer.
+      //
+      // Der Faktor 0,65: waehrend `stolper` laeuft, kommt der Laeufer nicht zum
+      // Stehen, sondern auf 35 % Tempo (s. tempoVon) — verloren geht also rund
+      // zwei Drittel der Stolperdauer.
+      // (Ein fliegender GEWINN, verlust<0, ist oben schon ueber `startT` aus der Etappe
+      // herausgerechnet — hier nur der Verlust.)
+      if(verlust>0)naechster.wechselVerlust+=verlust*0.65;
+      // ...und er wird BEIDEN angeschrieben, je zur Haelfte, in Sekunden. Ohne dieses
+      // Konto stuende der Abgebende nach seinem eigenen Patzer sauber da (seine
+      // Etappenzeit ist zu dem Zeitpunkt schon gestoppt) und der Annehmende buesste
+      // allein dafuer.
+      if(geberErstes)u.wechselKonto-=verlust/2;
+      else u.wechselKontoZusatz=(u.wechselKontoZusatz||0)-verlust/2;
+      if(nehmerErstes)naechster.wechselKonto-=verlust/2;
+      else naechster.wechselKontoZusatz=(naechster.wechselKontoZusatz||0)-verlust/2;
+      u.wechselN++; naechster.wechselN++;
+      if(patzer){
+        naechster.reserve=Math.max(0,naechster.reserve-12);
+        u.gestolpert++;
+        schwebe({...laeuferSchwebeXY(u,-20),txt:"Wechsel verpatzt",life:1.2,crit:true,_laeufer:u.id});
+        // HIGHLIGHT-SCHAERFUNG (Broadcast Runde 2, Vorschlag 1, 26.09.): eine verpatzte
+        // Uebergabe ist der Staffel-Moment schlechthin (die "Fumble"-Entsprechung) --
+        // selten (nur bei `patzer`) und sofort verstaendlich.
+        // B4.2 (Marke und Zug): bei weiter Marke sagt die Zeile, woran es lag.
+        feed(u.seite,u.n+(selbst?" verliert in der Wechselzone den Stab":" verpatzt die Übergabe an "+naechster.n)
+          +(naechster.marke==="angreifen"?" bei weiter Marke":"")+" — "+fmtDauer(verlust)+" verloren.",true,undefined,"uebergabeVerpatzt");
+      } else if(selbst){
+        // Allein unterwegs (unterbesetzt): kein Partner, nur die Wechselzone.
+        schwebe({...laeuferSchwebeXY(u,-20),txt:"allein weiter",life:.8,crit:false,_laeufer:u.id});
+        feedEreignis(u.seite,u.n+" läuft allein weiter — "+fmtDauer(Math.max(0,verlust))+" in der Wechselzone.");
+      } else if(mk){
+        // B4.2 WECHSEL-ZEILE MIT VORZEICHEN (Konzept 3.5, die Schwimm-Zahl): gewonnen
+        // oder verloren gegenueber einem Stand-Start, dazu die Marke des Nehmers.
+        schwebe({...laeuferSchwebeXY(u,-20),txt:verlust<0?"scharf!":"Stab weiter",life:.8,crit:false,_laeufer:u.id});
+        const art2=naechster.marke==="angreifen"?"scharfer Wechsel":naechster.marke==="absichern"?"sicher übergeben":"Wechsel";
+        feedEreignis(u.seite,u.n+" → "+naechster.n+": "+art2+" "
+          +(verlust<0?"−"+fmtDauer(-verlust)+" gewonnen":"+"+fmtDauer(verlust))+".");
+      } else {
+        schwebe({...laeuferSchwebeXY(u,-20),txt:"Stab weiter",life:.7,crit:false,_laeufer:u.id});
+        feedEreignis(u.seite,u.n+" übergibt an "+naechster.n+" — "+fmtDauer(verlust)+" im Wechsel.");
+      }
+    }
+    // Unterbesetzt: hat er noch ein Bein, geht er (mit seiner Erschoepfung) in dessen
+    // Wechselzone und wartet dort. Erst NACH der Suche nach `naechster` umgesetzt, weil die
+    // Suche ueber `bein` laeuft.
+    if(!selbst&&u.beineListe&&u.beineIdx+1<u.beineListe.length){
+      staffelNaechstesBein(u);
+      u.pos=u.beinVon;
+    }
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): aus stepSpurt() gezogen (direkt nach tempoVon()), Aufruf dort als
+  // `if(u.haltung==="angreifen")staffelZugBilanz(u,dt);` -- `haltung` traegt nur ein Staffel-Laeufer. Kein rr().
+  function staffelZugBilanz(u,dt){
+    // STAFFEL "MARKE UND ZUG" (B2/B4.5): ZUG-BILANZ des Angreifers — wie viel Zeit der
+    // Angriff gegenueber Normal bisher gebracht (+) oder gekostet (-) hat. In diesem Tick
+    // legt er die Strecke von h*dt Normal-Sekunden in dt zurueck, gewinnt also (h-1)*dt.
+    // Reine Buchhaltung + Anzeige (kein rr(), nie zurueckgelesen in tempoVon()/wert()):
+    // faellt die Bilanz unter null, ist der Vorsprung aus der ersten Beinhaelfte
+    // aufgebraucht — "er bricht ein, der Angriff traegt nicht" (Konzept 3.3/3.5.5).
+    u.zugBilanz=(u.zugBilanz||0)+(zugFaktor(u)-1)*dt;
+    if(!u.zugEingebrochen && u.zugBilanz<0){
+      u.zugEingebrochen=true;
+      schwebe({...laeuferSchwebeXY(u,-20),txt:"bricht ein",life:1.2,crit:true,_laeufer:u.id});
+      const dz=staffelZeitDelta();
+      feed(u.seite,u.n+" bricht ein — der Angriff trägt nicht.",
+        !dz.unklar&&dz.seite===u.seite,undefined,"einbruch");
+    }
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): aus stepSpurt() gezogen (Anfang des Schritts, nach stationsDuellSchritt()), Aufruf dort als
+  // `if(BA().staffel)staffelVerlaufMitschreiben();`. Kein rr().
+  function staffelVerlaufMitschreiben(){
+    // BROADCAST-HUD: Verlaufspuffer je Seite mitschreiben (nur push, s. Deklaration
+    // an fortschrittVerlauf oben). Push-only bei echtem Fortschritt haelt den
+    // Puffer klein und monoton in `p`, genau was staffelZeitDelta fuer die
+    // Interpolation braucht.
+    for(let s=0;s<bahnSeitenN();s++){
+      const p=gesamtfortschritt(s), buf=fortschrittVerlauf[s];
+      if(!buf.length||p>buf[buf.length-1].p)buf.push({t:rennT,p});
+    }
+  }
+

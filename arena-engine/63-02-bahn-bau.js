@@ -185,59 +185,8 @@
       let attr=mitAufschlag(gehoben(p),engP,betroffeneAttribute(sl,d,true),d);
       attr=mitAufschlag(attr,breitP,betroffeneAttribute(sl,d,false),d);
       const w=spurtWerte(p,attr);
-      // STAFFEL: MENGE AUS DER EIGNUNG, FORM AUS DEM REZEPT (wie aufEignung in der Arena).
-      // Uebertragen aus docs/design/staffel-modellierung-recherche-05-09.md, Teil 3.1 (K1):
-      // gemessen an Kopien kaderfest 0,681 -> 0,858 (rho je Spiel), NUR fuer die Staffel
-      // gegated (art.staffel) — Spurt/Zeitfahren behalten ihre alte Kopplung "Rezept gibt
-      // Form UND Menge, Eignung nur Anzeige" unveraendert, das ist eine offene Frage an
-      // Chris (Bericht Teil 6, Frage 1), nicht Teil dieser Aenderung.
-      if(art.staffel){
-        const eigW=(p.d[d]!=null?p.d[d]:gewichtet(p.a,BASIS_JE_DISC[d]||{}))+engP+breitP+eigHebung(p,d)+eigMutator(p,d);
-        // PP-KALIBRIERUNG (Task #40, 02.10.): `m` war 0,73*ANTRITT+0,27*ENDTEMPO, also nur
-        // Speed/Spirit/Stamina/Will (ANTRITT/ENDTEMPO lesen kein Awareness/Dexterity/
-        // Charisma/Determination/Health). Gemessen (messe-arena-einfluss.mjs staffel 48, zwei
-        // Saatstroeme) stand die Abweichung zur Matrix bei 61,9 Pp: Speed (Matrix 24) kam
-        // nur auf 8,9 %, Spirit (Matrix 16) auf 3,5 % — beide sitzen SOWOHL im Zaehler
-        // (eigW, ueber die Matrix) ALS AUCH im Nenner (m, ueber ANTRITT/ENDTEMPO) und damit
-        // kuerzt sich ihr Einfluss auf f=eigW/m grossteils weg. Awareness/Dexterity/
-        // Charisma/Determination/Health sitzen NUR im Zaehler (ueber TECHNIK/WENDIGKEIT/
-        // STEHEN/ROBUST) und wurden dadurch ungedaempft durchgereicht: Awareness mass
-        // 21,2 % gegen Matrix 12, Dexterity 15,8 % gegen 8, Determination 10,4 % gegen 4.
-        //
-        // FIX: `m` jetzt wie bei Takeshi/Climbing (`art.mengeAusEignung` unten) das
-        // GLEICHGEWICHTETE Mittel ALLER sieben Sub-Skills statt nur der zwei Tempo-Werte —
-        // dann sitzt jedes Attribut, das in irgendeinem Sub-Skill vorkommt, auch im Nenner.
-        // Gemessen (messe-arena-einfluss.mjs staffel 48, zwei Saatstroeme, s. PR-
-        // Beschreibung): 37,7/41,1 Pp (vorher 61,9/61,9) bei rho/Spiel weiterhin > 0,80
-        // (0,893/0,895 kaderfest gegen Basis 0,898/0,888) — eine deutliche Verbesserung,
-        // aber NICHT das Ziel <=25.
-        //
-        // WEITERE VERSUCHE (dokumentiert, nicht gewaehlt, s. PR-Beschreibung fuer die
-        // vollstaendigen Messwerte): (a) ein per kleinsten-Quadraten GEWICHTETES statt
-        // gleichgewichtetes Mittel der sieben Sub-Skills — verschlechterte auf 47-50 Pp,
-        // weil `m`s eigene Attribut-Zusammensetzung kein guter Stellvertreter fuer den
-        // tatsaechlich simulierten Einfluss ist; (b) Speed aus WENDIGKEIT/WUCHT entfernen
-        // (Entflechtung von ANTRITT/ENDTEMPO) — verschlechterte auf 49-50 Pp, weil es Speeds
-        // Praesenz im Nenner SENKT statt hebt und die Daempfung damit schwaecht statt
-        // staerkt; (c) Rezept-Anteile direkt umschichten (Speed/Stamina runter, Awareness/
-        // Dexterity/Charisma/Health rauf, innerhalb derselben Sub-Skills) — 42 Pp, ebenfalls
-        // schlechter, UND gegenlaeufig zur Richtung der Verschiebung (Dexterity/Charisma
-        // sanken trotz hoeherem Rezeptanteil). Der gemeinsame Befund: TECHNIK/WENDIGKEIT
-        // wirken ueber den Schnitt ZWEIER Laeufer und nur an ihren eigenen ein bis zwei von
-        // fuenf Wechseln/Kurven — eine strukturelle Verduennung, die keine Rezept- oder
-        // Nenner-Umschichtung innerhalb der bestehenden Kanaele auflösen kann; eine echte
-        // Schliessung auf <=25 braucht entweder eine groessere Mechanik-Aenderung (ausserhalb
-        // dieser Klasse-A-Runde) oder eine eigene Messung der WECHSEL_*/KURVE_*-Konstanten
-        // (als "PLATZHALTER" markiert, s. oben), die diese Runde nicht mehr geschafft hat.
-        //
-        // Eigenes `if`, nicht `art.mengeAusEignung` selbst (das bleibt allein Takeshi/
-        // Climbing vorbehalten) — Spurt/Zeitfahren/Climbing/Takeshi bleiben dadurch
-        // unberuehrt, bit-identisch bestaetigt (`miss-alle-disziplinen.mjs 24 spurt
-        // time-trial takeshis-castle climbing` vor/nach, s. PR-Beschreibung).
-        const ks=Object.keys(w); const m=ks.reduce((s,k)=>s+w[k],0)/ks.length;
-        const f=m>0?eigW/m:1;
-        for(const k in w)w[k]=Math.round(Math.max(1,Math.min(100,w[k]*f)));
-      }
+      // STAFFEL: MENGE AUS DER EIGNUNG, FORM AUS DEM REZEPT -- staffelMengeAusEignung() (63-03).
+      if(art.staffel)staffelMengeAusEignung(w,p,d,engP,breitP);
       // TAKESHI: MENGE AUS DER EIGNUNG, MIT DEM MITTEL DER SIEBEN — eigenes Gate
       // `mengeAusEignung`, NICHT `art.staffel` (das bleibt allein der Staffel und ihrer
       // Tempoformel vorbehalten, damit diese Aenderung Staffel/Spurt/Zeitfahren/Klettern
@@ -312,31 +261,8 @@
       L.reserveMax=KRAFT_VON(L); L.reserve=L.reserveMax;
       kontaktSpielerMap.set(L,p); kontaktLetzteBahn.push(L);   // Kontakt-Schicht (Schritt 0): p fuer kontaktProfilEinheit(), ohne Feld am Laeufer
       L.nervenMax=L.STEHEN*2.2; L.nerven=L.nervenMax;
-      // STAFFEL: jeder bekommt seinen Abschnitt und wartet dort. Nur der Startlaeufer ist
-      // von Anfang an unterwegs; die uebrigen stehen sichtbar in ihrer Wechselzone, was
-      // genau das ist, was man bei einer Staffel sieht.
-      if(art.staffel){
-        const nb=staffelBeine[seite];   // s. `staffelBeine` oben — die echte Beinzahl DIESER Seite
-        L.bein=idx; L.beinVon=idx/nb; L.beinBis=(idx+1)/nb;
-        L.pos=L.beinVon; L.aktiv=(idx===0); L.bahn=seite; L.bahnZ=seite; L.startT=0;
-        L.beineGesamt=nb;
-        // UNTERBESETZT (s. `staffelBeinZiel` oben): Laeufer idx laeuft die Beine idx, idx+m,
-        // idx+2m, ... Nur dann bekommt er die Liste; bei voller Besetzung bleibt sie weg, und
-        // jede Stelle in stepSpurt/tempoVon rechnet wie vorher.
-        const m=seitenListen[seite].length;
-        if(m<nb){
-          L.beineListe=[]; for(let b=idx;b<nb;b+=m)L.beineListe.push(b);
-          L.beineIdx=0; L.beineFertig=0; L.wechselVerlustBisher=0; L.zusatzZeiten=[];
-        }
-        // STAFFEL O7 "EINGESPIELTE PAARE": der Paar-Bonus des NEHMERS aus der Aufstellung (s.
-        // Parser bei echterKader.aufstellung). Ohne die Felder bekommt der Laeufer keines der
-        // drei — staffelPaarVon() im WECHSEL-Block liefert dann null, die Formel ist die alte.
-        const pl=place[p.n];
-        if(pl&&pl.d===d&&pl.wechselPaarBonus>0&&pl.wechselPaarGeber){
-          L.wechselPaarBonus=pl.wechselPaarBonus; L.wechselPaarGeber=pl.wechselPaarGeber;
-          L.wechselPaarEingespielt=!!pl.wechselPaarEingespielt;
-        }
-      }
+      // STAFFEL: Abschnitt (Bein) je Laeufer, Unterbesetzung, eingespielte Paare -- staffelBeinSetzen() (63-03).
+      if(art.staffel)staffelBeinSetzen(L,p,d,idx,seite,staffelBeine,seitenListen);
       // PLAN NACH PUSTE erst HIER (Review S2, 17.11.): die Selbsteinschaetzung braucht die echte
       // Beinzahl `L.beineGesamt`, die erst der Staffel-Block oben setzt. Vorher stand der Aufruf
       // vor diesem Block und las immer `A.jeSeite` (6) -- bei k = 4 lag die Quote um den Faktor 4/6
