@@ -58,10 +58,13 @@ function Spark({ verlauf }: { verlauf: number[] }) {
   );
 }
 
-function Karte({ name, setCode, pack, zusatz }: { name: string; setCode: string | null; pack: number; zusatz?: ReactNode }) {
+/** Kartenname als Link auf den Artikel (Sortiment mit geöffnetem Artikel: Kennzahlen, Markt, „Bei Cardmarket prüfen“). */
+function Karte({ id, name, setCode, pack, zusatz }: { id: string; name: string; setCode: string | null; pack: number; zusatz?: ReactNode }) {
   return (
     <td className="eik-name">
-      <b>{name}</b>
+      <a className="eik-link" href={`/sortiment?artikel=${encodeURIComponent(id)}`} title="Artikel öffnen">
+        <b>{name}</b>
+      </a>
       <small>
         {setCode ?? "ohne Set"}
         {pack > 1 ? ` · ${pack}er-Pack` : ""}
@@ -219,7 +222,7 @@ export function EinkaufPage({ radar, regeln }: { radar: Radar; regeln: { titel: 
                   <tbody>
                     {jetzt.sorted.map((z) => (
                       <tr key={z.id}>
-                        <Karte name={z.name} setCode={z.setCode} pack={z.pack} zusatz={alt(z)} />
+                        <Karte id={z.id} name={z.name} setCode={z.setCode} pack={z.pack} zusatz={alt(z)} />
                         <td>
                           <Spark verlauf={z.verlauf} />
                         </td>
@@ -259,7 +262,7 @@ export function EinkaufPage({ radar, regeln }: { radar: Radar; regeln: { titel: 
                   <tbody>
                     {bald.sorted.map((z) => (
                       <tr key={z.id}>
-                        <Karte name={z.name} setCode={z.setCode} pack={z.pack} />
+                        <Karte id={z.id} name={z.name} setCode={z.setCode} pack={z.pack} />
                         <td>
                           <Spark verlauf={z.verlauf} />
                         </td>
@@ -297,7 +300,7 @@ export function EinkaufPage({ radar, regeln }: { radar: Radar; regeln: { titel: 
                   <tbody>
                     {aus.sorted.map((z) => (
                       <tr key={z.id}>
-                        <Karte name={z.name} setCode={z.setCode} pack={z.pack} />
+                        <Karte id={z.id} name={z.name} setCode={z.setCode} pack={z.pack} />
                         <td>
                           <Spark verlauf={z.verlauf} />
                         </td>
@@ -336,7 +339,7 @@ export function EinkaufPage({ radar, regeln }: { radar: Radar; regeln: { titel: 
                   <tbody>
                     {gel.sorted.map((z) => (
                       <tr key={z.id}>
-                        <Karte name={z.name} setCode={z.setCode} pack={z.pack} />
+                        <Karte id={z.id} name={z.name} setCode={z.setCode} pack={z.pack} />
                         <td>
                           <Spark verlauf={z.verlauf} />
                         </td>
