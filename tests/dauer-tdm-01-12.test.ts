@@ -31,6 +31,7 @@ type Arena = {
   dauerBloecke: (r: unknown) => unknown;
   kampfRegel: (r: unknown) => unknown;
   tdmSerie: (v: unknown) => unknown;
+  tdmSerieMax: (v: unknown) => unknown;
   spieleTdmGefecht: (d: string, saat: number) => { seiten: [number, number]; boxscore: Array<{ name: string; wert: number }> };
   spiele: (d: string, saat: number) => unknown;
   tdmReplayStand: () => { serie: boolean; gefechte: number; idx: number; siege: [number, number]; tafel: boolean; done: boolean } | null;
