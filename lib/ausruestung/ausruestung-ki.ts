@@ -27,6 +27,7 @@ import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles"
 import { officialDisciplineWeightMatrix, officialDisciplineWeightOrder } from "@/lib/player-generator/official-discipline-weights";
 import { AUFWERTEN_TEILE, DISZIPLIN_FARBE, FAMILIEN, SELTENHEITEN, TRUHEN } from "@/lib/ausruestung/ausruestung-katalog";
 import { leseTeam, schreibeTeam, teileImLager, zerlegeTeil, mitVerlauf } from "@/lib/ausruestung/ausruestung-lager";
+import { automatischAusruesten } from "@/lib/ausruestung/ausruestung-ausruesten";
 import { oeffneKiste, truhenStatus, verwerfeKiste, waehleFund, type AusruestungRegelSicht } from "@/lib/ausruestung/ausruestung-truhen";
 import type { DisziplinFarbe, Fund, MaterialId, Teil, TruhenArt } from "@/lib/ausruestung/ausruestung-typen";
 
@@ -161,7 +162,14 @@ export function kiWahlTruhe(
 }
 
 /** Eine KI-Runde fuer ein Team: Kiste offen, Fund waehlen, Lager halten. Rein; gibt den neuen Spielstand zurueck. */
-export function kiAusruestungsRunde(gameState: GameState, teamId: string, regel: AusruestungRegelSicht, verlaufBehalten = false): GameState {
+export function kiAusruestungsRunde(
+  gameState: GameState,
+  teamId: string,
+  regel: AusruestungRegelSicht,
+  verlaufBehalten = false,
+  /** Phase 2: nach Truhen und vor dem Lager-Halten auch ausruesten (nur nach einem vollstaendig gebuchten Spieltag, nie mitten im Spieltag). */
+  opts: { ausruesten?: boolean } = {},
+): GameState {
   if (!regel.besitz) return gameState;
   const wunsch = new Set(wunschMaterialien(gameState, teamId));
   let aktuell = gameState;
@@ -208,6 +216,14 @@ export function kiAusruestungsRunde(gameState: GameState, teamId: string, regel:
     if (!auf.ok) break;
     aktuell = auf.gameState;
     waehle();
+  }
+
+  // PHASE 2 (06.12.): AUSRUESTEN mit derselben Funktion wie der Knopf „Automatisch ausruesten“ (gierig, nur freie Plaetze, nie ueber
+  // einen gesetzten Platz des Menschen). Vor dem Lager-Halten, damit getragene Teile nicht zerlegt werden. Gesperrt ab Abgabe der
+  // Einsatzliste (ausruestenGrund), also nie unter einer abgegebenen Liste.
+  if (opts.ausruesten) {
+    const r = automatischAusruesten(aktuell, teamId, { verlauf: verlaufBehalten });
+    if (r.ok) aktuell = r.gameState;
   }
 
   // Lager halten: ueber der Schwelle wird das wertloseste Teil zerlegt (Wunschlisten-Material liegt als Stapel dort und ist kein Teil).
