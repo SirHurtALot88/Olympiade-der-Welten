@@ -8,9 +8,11 @@ sobald es behoben ist.
 |---|---|---|---|
 | Hockey kürzer: rho je Spiel fällt unter 0,75, erst die Validität heben (Rezept/Kanäle), nicht die Uhr | Arena, Rangtreue | offen | `docs/design/spieldauer-alle-formate-30-11.md`, `docs/design/lange-disziplinen-kuerzen-30-11.md` |
 | Breaking, I-Spy und Mini-DM sind bei k=6 zu kurz (TDM erledigt 01.12.: Serie aus 3 bis 5 Gefechten) | Arena, Spieldauer | offen | `docs/design/dauer-nach-kadergroesse-30-11.md` (Abschnitt 4), `docs/design/spieldauer-alle-formate-30-11.md` |
-| Hatz: Zielbogen im echten Spiel prüfen | Arena, Spurt | offen | `docs/design/spieldauer-alle-formate-30-11.md` |
+| ~~Hatz: Zielbogen im echten Spiel prüfen~~ erledigt 06.12. (Sichtprüfung; Befund: Die rechte Spielerkarten-Spalte deckt Zielbogen und obere Bahnen ab, Neu-Punkt unten) | Arena, Spurt | geprüft | `docs/design/sichtpruefung-06-12.md` |
+| Bahn-Disziplinen (Spurt/Hatz, Takeshi): Spielerkarten-Spalten decken Start-/Zielbogen und die obersten 1–2 Bahnen ab (`oben=H*0.14` in `61-boden-kulissen.js`, Karten reichen bis ~0,24 H) | Arena, HUD | offen, Layout-Entscheidung | `docs/design/sichtpruefung-06-12.md` |
 | Basketball und die Bühnen-Durchgänge im echten Spiel ansehen | Arena, Abnahme | offen | `docs/design/basketball-dreier-bau-29-11.md`, `docs/design/buehne-mehr-inhalt-29-11.md` |
-| Takeshi-Band und Goal-Line-Kopfzeile ohne Bild geprüft (Sichtprüfung am Bild fehlt) | Arena, HUD | offen | `docs/design/takeshi-langer-kurs-30-11.md`, `docs/design/football-goalline-bau-30-11.md` |
+| ~~Takeshi-Band und Goal-Line-Kopfzeile ohne Bild geprüft~~ erledigt 06.12. (Kamera-Label vom Band gelöst, Kopfzeile gekürzt) | Arena, HUD | erledigt | `docs/design/sichtpruefung-06-12.md` |
+| Taktik-Seite bei 1920×1080, Football: Feldkasten reicht bis in die Einsatz-Regler (Beschriftung „EINSATZ · FOOTBALL“ liegt auf dem Feldrand) | Seiten, Taktik | offen | `docs/design/sichtpruefung-06-12.md` |
 | Climbing-Wand mit horizontaler Stoßkante | Arena, Climbing | offen | `docs/design/climbing-lange-route-30-11.md` |
 | PixelLab-Kulissen für die Climbing-Gebiete und den Takeshi-Burghof, sobald Guthaben da ist | Assets | wartet auf Guthaben | `docs/design/climbing-assets-18-11.md`, `docs/design/takeshi-langer-kurs-30-11.md` |
 | Takeshi Pp ~22 (Optimum < 15 bräuchte ein neues Rezept; Pflichtschranke 25 hält) | Arena, Pp-Abnahme | offen | `docs/design/takeshi-langer-kurs-30-11.md` |

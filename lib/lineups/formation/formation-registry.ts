@@ -688,7 +688,7 @@ const FORMATIONEN_BASIS: readonly FormationsDefinition[] = [
  */
 const FORMATIONEN_VARIANTEN: readonly FormationsDefinition[] = FORMATIONEN_BASIS.flatMap((def) =>
   def.disziplin === "football" && def.variante == null
-    ? [{ ...def, variante: "goalline", kopfzeile: "Goal-Line-Stand: Slot 1 gegen Slot 1 – je Duell Angriff gegen Abwehr an der Torlinie. Die Plätze sind Darstellung, der Motor setzt den Läufer im Wechsel." }]
+    ? [{ ...def, variante: "goalline", kopfzeile: "Goal-Line-Stand: Slot 1 gegen Slot 1, Angriff gegen Abwehr. Die Plätze sind Darstellung." }]
     : [],
 );
 const FORMATIONEN: readonly FormationsDefinition[] = [...FORMATIONEN_BASIS, ...FORMATIONEN_VARIANTEN];
