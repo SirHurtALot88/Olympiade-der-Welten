@@ -38,7 +38,7 @@ try {
     console.log(w, "ausruesten", JSON.stringify(await messe(page)));
     await page.screenshot({ path: path.join(OUT, `${PRE}-ausruesten-${w}x${h}.png`) });
     // Vorschau: das erste Teil im Lager anklicken
-    await page.locator('[data-testid^="lager-"]').first().click();
+    await page.locator('[data-testid^="lager-"]').first().click({ timeout: 20000 }).catch(() => console.log(w, "kein Teil im Lager (schon ausgeruestet)"));
     await page.waitForTimeout(800);
     console.log(w, "vorschau", JSON.stringify(await messe(page)));
     await page.screenshot({ path: path.join(OUT, `${PRE}-ausruesten-vorschau-${w}x${h}.png`) });
