@@ -710,7 +710,7 @@
       "anker": "  let takeshiPublikumAn=false;",
       "davor": 0,
       "disziplinen": ["takeshis-castle"],
-      "inhalt": "Takeshi: Route durch Midoriyama (bodenTakeshiRoute)"
+      "inhalt": "Takeshi: Route durch Midoriyama (bodenTakeshiRoute); aus zeichneSpurt: Hauptdarsteller/Pod-Marken, Startnummernband, Nerven-Leiste, Burgpunkte"
     },
     {
       "datei": "61-05-bahn-boden-spurt.js",
@@ -724,7 +724,7 @@
       "anker": "  // ================== ZEITFAHREN: DAS HOEHE",
       "davor": 0,
       "disziplinen": ["time-trial"],
-      "inhalt": "Zeitfahren: Hoehenprofil, Seitenansicht, Folgekamera, Streckenbild, Gelaende (gelaendeFaktor, gelaendeZehrFaktor)"
+      "inhalt": "Zeitfahren: Hoehenprofil, Seitenansicht, Folgekamera, Streckenbild, Gelaende (gelaendeFaktor, gelaendeZehrFaktor); aus zeichneSpurt: Weste, Startrampe, ZZ-Tafel, Schnaufen, Geisterfahrer"
     },
     {
       "datei": "61-07-climbing-wand-kulisse.js",
@@ -794,7 +794,7 @@
       "anker": "  // ===================== OVAL DER STAFFEL =",
       "davor": 0,
       "disziplinen": ["staffel"],
-      "inhalt": "Staffel: Oval (ovalPunkt ...)"
+      "inhalt": "Staffel: Oval (ovalPunkt ...); aus zeichneSpurt: Stab (staffelStabZeichnen), Wechsel-Tafel (staffelWechselTafelZeichnen)"
     },
     {
       "datei": "62-09-bahn-stationsduell-laeufer-kamera.js",
@@ -815,21 +815,21 @@
       "anker": "  function bauSpurt(saat){",
       "davor": 0,
       "disziplinen": ["bahn"],
-      "inhalt": "bauSpurt (Aufbau aller Bahn-Disziplinen), vordermann"
+      "inhalt": "bauSpurt (Aufbau aller Bahn-Disziplinen; Zeitfahren-Startfolge und Staffel-Beine in den EIGEN-Modulen), vordermann"
     },
     {
       "datei": "63-03-staffel-kurve-uebergabe-marke-paare.js",
       "anker": "  // ============================ DIE KURVE =",
       "davor": 0,
       "disziplinen": ["staffel"],
-      "inhalt": "Staffel: Kurve, Uebergabe, Marke und Zug (O2), eingespielte Paare (O7)"
+      "inhalt": "Staffel: Kurve, Uebergabe, Marke und Zug (O2), eingespielte Paare (O7); aus bauSpurt: staffelMengeAusEignung, staffelBeinSetzen"
     },
     {
       "datei": "63-04-spurt-saeule.js",
       "anker": "  // SPURT \"DIE SAEULE MUSS LAUFEN\" — Paket S",
       "davor": 1,
       "disziplinen": ["spurt"],
-      "inhalt": "Spurt: die Saeule muss laufen (S-N1/S-N2: spurtSaeuleSetzen), Stationsbestzeit (spurtStationSauber)"
+      "inhalt": "Spurt: die Saeule muss laufen (S-N1/S-N2: spurtSaeuleSetzen), Stationsbestzeit (spurtStationSauber); aus zeichneSpurt: Stationsduell-Tafel, Spikes"
     },
     {
       "datei": "63-06-staffel-kurve-runde-wertung.js",
@@ -864,42 +864,42 @@
       "anker": "  // CLIMBING-FORMAT \"CANYON\" (Bau 18.11., Mo",
       "davor": 1,
       "disziplinen": ["climbing"],
-      "inhalt": "Climbing-Canyon-Motor (CANYON_WELT, baueCanyon, stepClimbingCanyon), stepClimbing"
+      "inhalt": "Climbing-Canyon-Motor (CANYON_WELT, baueCanyon, stepClimbingCanyon), stepClimbing; aus stepSpurt: climbingBalanceDrain, climbingDuelldruck, climbingKreuzungsgriffe, climbingGriff"
     },
     {
       "datei": "64-02-bahn-schritt.js",
       "anker": "  function stepSpurt(dt){",
       "davor": 0,
       "disziplinen": ["bahn"],
-      "inhalt": "stepSpurt (Schritt aller Bahn-Disziplinen), bahnZeitHochrechnen"
+      "inhalt": "stepSpurt (Schritt aller Bahn-Disziplinen; Disziplin-Zweige seit Phase 2 Schritt 2 in den EIGEN-Modulen), bahnZeitHochrechnen"
     },
     {
       "datei": "64-03-staffel-schritt-feier.js",
       "anker": "  // ================== STAFFEL: DIE FLIEGEND",
       "davor": 0,
       "disziplinen": ["staffel"],
-      "inhalt": "Staffel: stepStaffel, Team-Feier Staffel, Live-Stand Staffel (liveStandStaffel)"
+      "inhalt": "Staffel: stepStaffel, Team-Feier Staffel, Live-Stand Staffel (liveStandStaffel); aus stepSpurt: staffelVerlaufMitschreiben, staffelZugBilanz, staffelWechsel, staffelZielEinlauf"
     },
     {
       "datei": "64-04-takeshi-schritt.js",
       "anker": "  // ================= stepParcours(): DER LA",
       "davor": 0,
       "disziplinen": ["takeshis-castle"],
-      "inhalt": "Takeshi: stepParcours"
+      "inhalt": "Takeshi: stepParcours; aus stepSpurt: takeshiGedraenge, takeshiAusscheiden"
     },
     {
       "datei": "64-06-zeitfahren-schritt.js",
       "anker": "  // ============ ZEITFAHREN: DER SCHRITT KOM",
       "davor": 0,
       "disziplinen": ["time-trial"],
-      "inhalt": "Zeitfahren: stepZeitfahren"
+      "inhalt": "Zeitfahren: stepZeitfahren; aus stepSpurt/bauSpurt: zeitfahrenMesspunkte, zeitfahrenZielMelden, zeitfahrenStartfolge"
     },
     {
       "datei": "64-07-spurt-huerden-schritt.js",
       "anker": "  // ================ SPURT: DER SCHRITT KOMM",
       "davor": 0,
       "disziplinen": ["spurt"],
-      "inhalt": "Spurt: stepHuerden"
+      "inhalt": "Spurt: stepHuerden; aus stepSpurt: spurtJokerSchleife, spurtJokerNehmen, spurtFotofinish"
     },
     {
       "datei": "64-08-bahn-oben-hud-band-grau.js",
@@ -913,14 +913,14 @@
       "anker": "  // CLIMBING-CANYON: ZEICHNEN (reine Anzeige",
       "davor": 1,
       "disziplinen": ["climbing"],
-      "inhalt": "Climbing-Canyon: zeichnen, Kamera-Modi, HUD-Profil"
+      "inhalt": "Climbing-Canyon: zeichnen, Kamera-Modi, HUD-Profil; Balance-Ring (climbingBalanceRingZeichnen)"
     },
     {
       "datei": "65-02-bahn-zeichnen-streckenband.js",
       "anker": "  function zeichneSpurt(){",
       "davor": 0,
       "disziplinen": ["bahn"],
-      "inhalt": "zeichneSpurt (Zeichnen aller Bahn-Disziplinen), Streckenband"
+      "inhalt": "zeichneSpurt (Zeichnen aller Bahn-Disziplinen; Requisiten, Tafeln und Leisten je Disziplin in den EIGEN-Modulen), Streckenband"
     },
     {
       "datei": "70-01-ui-effekte-zeit-livestand.js",
@@ -969,7 +969,7 @@
       "anker": "  // ZEITFAHREN-FOKUS (Recherche zeitfahren-0",
       "davor": 1,
       "disziplinen": ["time-trial"],
-      "inhalt": "Zeitfahren-Fokus (Einzelkamera, Panel renderZeitfahrenPanel)"
+      "inhalt": "Zeitfahren-Fokus (Einzelkamera, Panel renderZeitfahrenPanel, zeitfahrenFokusAutoWeiter)"
     },
     {
       "datei": "71-07-kampf-zielansage.js",

@@ -6,16 +6,8 @@
     rennT+=dt;
     // S-N5b: Stationsduelle buchen (reine Buchhaltung neben dem Laeufer, s. stationsDuellSchritt).
     stationsDuellSchritt();
-    // BROADCAST-HUD: Verlaufspuffer je Seite mitschreiben (nur push, s. Deklaration
-    // an fortschrittVerlauf oben). Push-only bei echtem Fortschritt haelt den
-    // Puffer klein und monoton in `p`, genau was staffelZeitDelta fuer die
-    // Interpolation braucht.
-    if(BA().staffel){
-      for(let s=0;s<bahnSeitenN();s++){
-        const p=gesamtfortschritt(s), buf=fortschrittVerlauf[s];
-        if(!buf.length||p>buf[buf.length-1].p)buf.push({t:rennT,p});
-      }
-    }
+    // BROADCAST-HUD (Staffel): Verlaufspuffer je Seite, staffelVerlaufMitschreiben() (64-03).
+    if(BA().staffel)staffelVerlaufMitschreiben();
     // ZEITFAHREN-STRECKE (28.11.): die lange Strecke ist `zfStreckeF()`-mal so lang (1 fuer jede andere Bahn).
     // TAKESHI-KURS (29.11.): der lange Kurs ist `kursF`-mal so lang (BA().kursF fehlt bei jeder anderen Bahn und im Grundkurs).
     const strecke=zfStreckeF()!==1?(W-170)*zfStreckeF():(BA().kursF?(W-170)*BA().kursF:W-170);
@@ -83,34 +75,13 @@
       }
 
       u.v=tempoVon(u);
-      // STAFFEL "MARKE UND ZUG" (B2/B4.5): ZUG-BILANZ des Angreifers — wie viel Zeit der
-      // Angriff gegenueber Normal bisher gebracht (+) oder gekostet (-) hat. In diesem Tick
-      // legt er die Strecke von h*dt Normal-Sekunden in dt zurueck, gewinnt also (h-1)*dt.
-      // Reine Buchhaltung + Anzeige (kein rr(), nie zurueckgelesen in tempoVon()/wert()):
-      // faellt die Bilanz unter null, ist der Vorsprung aus der ersten Beinhaelfte
-      // aufgebraucht — "er bricht ein, der Angriff traegt nicht" (Konzept 3.3/3.5.5).
-      if(u.haltung==="angreifen"){
-        u.zugBilanz=(u.zugBilanz||0)+(zugFaktor(u)-1)*dt;
-        if(!u.zugEingebrochen && u.zugBilanz<0){
-          u.zugEingebrochen=true;
-          schwebe({...laeuferSchwebeXY(u,-20),txt:"bricht ein",life:1.2,crit:true,_laeufer:u.id});
-          const dz=staffelZeitDelta();
-          feed(u.seite,u.n+" bricht ein — der Angriff trägt nicht.",
-            !dz.unklar&&dz.seite===u.seite,undefined,"einbruch");
-        }
-      }
+      // STAFFEL "MARKE UND ZUG": Zug-Bilanz des Angreifers (nur Buchhaltung/Anzeige), staffelZugBilanz() (64-03).
+      if(u.haltung==="angreifen")staffelZugBilanz(u,dt);
       const vor=u.pos;
-      // S-N1 JOKER-SCHLEIFE (Spurt, QA-Schalter): solange `u.umwegRest` offen ist, fliesst der
-      // Fortschritt zuerst in die Schleife — er laeuft, aber nicht auf der Hauptstrecke. Ohne
-      // Schalter ist umwegRest undefined und die Zeile im else-Zweig die alte.
-      if(u.umwegRest>0){
-        const schritt=u.v*dt/strecke, ab=Math.min(u.umwegRest,schritt);
-        u.umwegRest-=ab; u.pos+=schritt-ab;
-        if(u.umwegRest<=0){
-          u.umwegRest=0;
-          schwebe({...laeuferSchwebeXY(u,-20),txt:"zurück auf der Bahn",life:.8,crit:false,_laeufer:u.id});
-        }
-      } else
+      // S-N1 JOKER-SCHLEIFE (Spurt, QA-Schalter): spurtJokerSchleife() (64-07); ohne Schalter ist umwegRest undefined
+      // und die Zeile im else-Zweig die alte.
+      if(u.umwegRest>0)spurtJokerSchleife(u,dt,strecke);
+      else
       u.pos+=u.v*dt/strecke;
       // HOECHSTMARKE (Gegencheck 3.3, Aenderung 1): die Wertung liest fuer Climbing
       // `u.hoch`, nicht `u.pos` (s. bahnRangliste()/MOTOREN.climbing.wert() unten) — ein
@@ -119,29 +90,8 @@
       // nichts, bleibt aber ausdruecklich hinter `BA().climbing` gehalten.
       if(BA().climbing)u.hoch=Math.max(u.hoch||0,u.pos);
 
-      // ---- ZWISCHENZEITEN (Zeitfahren, Recherche Abschnitt 4.4). Reine Erfassung, kein
-      // rr()-Aufruf, keine Rueckwirkung auf die Simulation — dieselbe Uebergangs-Pruefung
-      // wie bei den fruehreren Hindernissen (`vor<h&&u.pos>=h`), nur ohne die Sturz-Logik
-      // dahinter. Gespeichert wird die EIGENE Laufzeit (rennT minus Startzeit), nicht die
-      // Rennuhr — sonst waere ein spaeter Gestarteter am Checkpoint scheinbar "langsamer".
-      if(BA().zwischenzeiten){
-        u.zz=u.zz||[];
-        BA().zwischenzeiten.forEach((cp,ci)=>{
-          if(u.zz[ci]==null&&vor<cp&&u.pos>=cp)u.zz[ci]=rennT-(u.startT||0);
-        });
-      }
-      // J2 STILLE MESSPUNKTE (Time-Trial, Klasse A): dieselbe Uebergangs-Pruefung wie die
-      // Zwischenzeiten darueber, eigenes Feld `u.mp`. Die Uebergangszeit wird innerhalb des
-      // Ticks linear interpoliert, damit die Ampel nicht an der 1/60-s-Quantisierung kippt.
-      // Reine Erfassung: kein rr(), nichts davon fliesst in tempoVon()/wert() zurueck.
-      if(BA().ampelPunkte){
-        u.mp=u.mp||[];
-        const schritt=u.pos-vor;
-        BA().ampelPunkte.forEach((cp,k)=>{
-          if(u.mp[k]==null&&vor<cp&&u.pos>=cp)
-            u.mp[k]=rennT-(u.startT||0)-(schritt>0?dt*(u.pos-cp)/schritt:0);
-        });
-      }
+      // ZWISCHENZEITEN und STILLE MESSPUNKTE (Zeitfahren, reine Erfassung): zeitfahrenMesspunkte() (64-06).
+      if(BA().zwischenzeiten||BA().ampelPunkte)zeitfahrenMesspunkte(u,vor,dt);
 
       // ---- KRAFTVERBRAUCH. Der Ersatz fuer Lebenspunkte: sie gehen nicht durch Schlaege
       // verloren, sondern durch Tempo. Wer ueber seinem Grundtempo laeuft, zahlt
@@ -259,89 +209,11 @@
         feed(u.seite,u.n+" fängt sich wieder — Puste zurück bei "+Math.round(u.pos*100)+" % der Strecke.");
       }
 
-      // ==================================================================================
-      // GLEICHGEWICHT UND DUELLDRUCK (Climbing-Neubau PR 2, Gegencheck 2.4/3.1/3.3). Beide
-      // Bloecke sind auf climbing-eigene Felder gegated (`balanceSteigungGrad`/
-      // `druckQuelle`), die KEINE andere Bahn setzt — Spurt/Staffel/Time-Trial/Takeshi
-      // lesen hier nichts und bleiben bit-identisch.
-      //
-      // PASSIVE BALANCE-DRAINS: die Steigung zehrt am Kopf wie an der Puste (mit der
-      // Hoehe waechst der Verbrauch), leere Puste macht zoegerlich (Pijpers 2005, s.
-      // Gegencheck 1.3), und wer unter seiner Plan-Schwelle bleibt, sammelt sich wieder —
-      // dieselbe `ueber`-Groesse, die auch den Reserve-Regen oben speist.
-      if(BA().balanceSteigungGrad){
-        u.balance=Math.max(0,Math.min(1,(u.balance??1)
-          -BA().balanceSteigungGrad*(BA().steigung||0)*u.pos*dt
-          -(u.leer?(BA().balanceLeerGrad??0)*dt:0)
-          +(!u.leer&&ueber<1?(BA().balancePlanGrad??0)*(1-ueber)*dt:0)));
-      }
-      // DUELLDRUCK (G-2, Gegencheck 3.1): "duell" ist der feste Gegner auf der gespiegelten
-      // Route (Heim-Slot i gegen Gast-Slot i, `Math.floor(bahnZ/2)` ist fuer beide gleich,
-      // weil die Bahnvergabe in bauSpurt() bereits abwechselnd H/G ist), "feld" ist der
-      // Vorsprung des Spitzenreiters unabhaengig von der Seite. Beide Fassungen schreiben
-      // NUR die eigene Balance des Betroffenen — kein `rr()`, kein Schreiben in ein fremdes
-      // `u.*`, der Sturz faellt weiter aus dem eigenen Wurf im Griff-Block (Regel "kein Zug
-      // durch fremde Hand", CLAUDE.md).
-      if(BA().druckQuelle){
-        let gegnerPos=null;
-        if(BA().druckQuelle==="duell"){
-          const partner=LAEUFER.find(o=>o!==u&&o.seite!==u.seite&&o.fertig==null
-            &&Math.floor(o.bahnZ/2)===Math.floor(u.bahnZ/2));
-          if(partner)gegnerPos=partner.pos;
-        } else {
-          for(const o of LAEUFER){ if(o!==u&&o.fertig==null&&(gegnerPos==null||o.pos>gegnerPos))gegnerPos=o.pos; }
-        }
-        if(gegnerPos!=null){
-          const vorsprung=Math.max(0,gegnerPos-u.pos);
-          const druck=Math.min(BA().druckMax??1,vorsprung/(BA().druckSchwelle??0.10));
-          if(druck>0)u.balance=Math.max(0,(u.balance??1)
-            -(BA().druckGrad??0.02)*druck*(1-0.8*(u.GLEICHGEWICHT||0)/100)*dt);
-        }
-      }
-      // KREUZUNGSGRIFFE: HERUNTERZIEHEN / WEHREN (Climbing-Kontakt-Bau, 14.10.,
-      // climbing-kontakt-konzept-14-10.md Anhang A, Chris' Freigabe E4). Gated hinter
-      // `kreuzungsPos` (nur Climbing setzt es) — jede andere Bahn bleibt bit-identisch.
-      // Derselbe Uebergangs-Check wie bei den Zwischenzeiten (`vor<cp&&u.pos>=cp`), einmal
-      // je Griff und Duell (`u.zugAusgeloest`). Nur wer an diesem Griff VORN liegt, kann
-      // ziehen — er verteidigt seinen Vorsprung gegen den aufholenden Partner. Schreibt
-      // AUSSCHLIESSLICH die eigene Balance des Gezogenen (Regel "kein Zug durch fremde
-      // Hand", CLAUDE.md) — kein Kanal aendert `u.hoch`, einen Sturz oder einen Rang
-      // direkt; ein erfolgreicher Zug wirkt nur indirekt ueber `balanceAbzugGrad` auf die
-      // naechste eigene Fehlgriffchance des Gezogenen.
-      if(BA().kreuzungsPos){
-        u.zugAusgeloest=u.zugAusgeloest||{};
-        BA().kreuzungsPos.forEach((cp,ki)=>{
-          if(u.zugAusgeloest[ki]||!(vor<cp&&u.pos>=cp))return;
-          u.zugAusgeloest[ki]=true;
-          const partner=LAEUFER.find(o=>o!==u&&o.seite!==u.seite&&o.fertig==null
-            &&Math.floor(o.bahnZ/2)===Math.floor(u.bahnZ/2));
-          if(!partner)return;
-          const abstand=Math.abs(u.pos-partner.pos);
-          if(abstand>(BA().zugSchwelle??0.05))return;
-          if(u.pos<=partner.pos)return;   // nur wer vorn liegt, verteidigt den Vorsprung
-          const ziehender=u, gezogener=partner;
-          ziehender.huerde=Math.max(ziehender.huerde||0, BA().zugZeitAngriff??0.5);
-          ziehender.zugVersuchCount=(ziehender.zugVersuchCount||0)+1;
-          const zugStaerke=(ziehender.WUCHT||0)/100;
-          const widerstandBasis=0.6*((gezogener.GLEICHGEWICHT||0)/100)+0.4*(gezogener.balance??1);
-          const wehrChance=Math.max(0.05,Math.min(0.85,
-            0.5+((gezogener.WUCHT||0)-(ziehender.WUCHT||0))/200
-              +((gezogener.GLEICHGEWICHT||0)-50)/300));
-          const gewehrt=rr()<wehrChance;
-          if(gewehrt){
-            gezogener.huerde=Math.max(gezogener.huerde||0, BA().zugZeitWehr??0.25);
-            gezogener.balance=Math.max(0,(gezogener.balance??1)-(BA().zugDeckelGewehrt??0.03));
-            gezogener.wehrCount=(gezogener.wehrCount||0)+1;
-            feedRoutine(gezogener.seite,gezogener.n+" wehrt sich gegen "+ziehender.n+" am Kreuzungsgriff.");
-          } else {
-            const verlust=Math.min(BA().zugDeckel??0.15,
-              (BA().zugBasis??0.30)*Math.max(0,zugStaerke-widerstandBasis));
-            gezogener.balance=Math.max(0,(gezogener.balance??1)-verlust);
-            gezogener.gezogenCount=(gezogener.gezogenCount||0)+1;
-            feedEreignis(ziehender.seite,ziehender.n+" zieht "+gezogener.n+" am Kreuzungsgriff herunter.");
-          }
-        });
-      }
+      // GLEICHGEWICHT, DUELLDRUCK, KREUZUNGSGRIFFE (Climbing, auf climbing-eigene Felder gegated; jede andere Bahn
+      // liest hier nichts): climbingBalanceDrain(), climbingDuelldruck(), climbingKreuzungsgriffe() (64-01).
+      if(BA().balanceSteigungGrad)climbingBalanceDrain(u,dt,ueber);
+      if(BA().druckQuelle)climbingDuelldruck(u,dt);
+      if(BA().kreuzungsPos)climbingKreuzungsgriffe(u,vor);
 
       // HUERDEN. Wer Technik hat, nimmt sie im Lauf; wer keine hat, verliert Zeit.
       // HUERDEN — ZWEI WEGE HINDURCH.
@@ -367,17 +239,9 @@
           // Gemessen hat das Zeitfahren Intelligence mit 3,5 % gefuehrt, wo die Matrix 18
           // sagt. Der Grund war genau das: die Kurve war zu leicht.
           const A=BA();
-          // S-N1 JOKER (Spurt, QA-Schalter): an SEINER Joker-Station kein Stopp, kein Wurf,
-          // kein Sturz — er biegt in die Schleife ab. Der Ueberstand dieses Ticks zaehlt schon
-          // als Schleifenstrecke. Ohne Schalter ist u.jokerIdx undefined, der Vergleich falsch.
-          if(u.jokerIdx!=null && !u.jokerGenommen && HUERDEN_N().indexOf(h)===u.jokerIdx){
-            u.jokerGenommen=true; u.jokerPos=h;
-            u.umwegRest=Math.max(0,(A.jokerLaenge||0)-(u.pos-h)); u.pos=h;
-            const ji=u.jokerIdx, jw=(A.hindernisWorte||[])[ji]||("Station "+(ji+1));
-            schwebe({...laeuferSchwebeXY(u,-20),txt:"JOKER",life:1.1,crit:false,_laeufer:u.id});
-            feedEreignis(u.seite,u.n+" nimmt den Joker — läuft außen um "+jw+" herum.");
-            continue;
-          }
+          // S-N1 JOKER (Spurt, QA-Schalter): an seiner Joker-Station in die Schleife, spurtJokerNehmen() (64-07),
+          // danach wie vorher `continue` (kein Stopp, kein Wurf, kein Sturz).
+          if(u.jokerIdx!=null && !u.jokerGenommen && HUERDEN_N().indexOf(h)===u.jokerIdx){ spurtJokerNehmen(u,A,h); continue; }
           // HINDERNIS-ZEITPREIS (P6, Fable-Recherche 05.09.2026): JEDES Hindernis kostet
           // einen vollen Stopp, dessen Dauer der zum Hindernis-Typ gehoerige Sub-Skill
           // bestimmt — nicht erst beim Misslingen. Real kostet auch die genommene Huerde
@@ -451,69 +315,8 @@
             // ohne die Gate wuerde bei Spurt der Takeshi-Fallenton mitlaufen. Reine
             // sfx()-Praesentation, kein rr()-Aufruf, keine Score-Mutation.
             if(A.takeshi)sfx("takeshis-castle","falle");
-            // GEDRAENGE AN DER FALLE (Chris 06.09.: "so chaotisch ... jeder versucht zu
-            // ueberleben"; docs/design/takeshi-chaos-tackle-plan-06-09.md, Abschnitt 3.1).
-            // Das ist der Knock-Knock-Modus der Sendung: alle stuermen gleichzeitig auf
-            // dieselbe Tuer, und wer mit vieren zugleich ankommt, braucht laenger. Beide
-            // Seiten zaehlen — der Pulk kennt keine Vereine.
-            //
-            // OUTSMART, Saeule "die Luecke im Pulk" (Chris 06.09.: "gegner ... outsmarten,
-            // weil takeshi ja als blaue diszi int awareness braucht"): mit `lesen:true`
-            // zaehlt das BESSERE aus WUCHT ("Durchbrettern") und TECHNIK ("Falle lesen",
-            // dort sitzen Intelligence 36 und Awareness 30). Der Bulle schiebt sich durch,
-            // der Kluge sieht die Luecke. Gemessen ist genau dieser Schalter der einzige
-            // im ganzen Versuch, der rho HEBT: 0,857 ohne, 0,878 mit (Abschnitt 3.2).
-            //
-            // KEIN rr()-Aufruf. Die Zufallsfolge jeder Bahn ohne `gedraenge` — Spurt,
-            // Staffel, Zeitfahren, Klettern — bleibt dadurch Zug fuer Zug dieselbe.
-            if(A.gedraenge){
-              const G=A.gedraenge;
-              const andere=LAEUFER.filter(o=>o!==u&&o.fertig==null&&Math.abs(o.pos-h)<=(G.radius??0.025)).length;
-              // POD-DICHTE (02.11., docs/design/bahn-pod-vier-teams-01-11.md Abschnitt 5.2): im
-              // Vier-Team-Rennen stehen doppelt so viele Laeufer auf derselben Strecke. Die Bahnen
-              // wachsen mit (BAHNEN_N), der Engpass an der Falle wuchs bisher NICHT mit — er zaehlt
-              // nach Streckenposition, nicht nach Bahn. Das verdoppelte den Pulk-Preis je Falle und
-              // frass den Tempo-Kanal (Speed/Stamina/Health lasen im Pod fast 0 %, Pp 26,5). Der
-              // Pulk wird deshalb auf die Duell-Dichte umgerechnet (x 2/N): der Engpass ist im
-              // Pod so viel breiter wie die Bahn. Im Duell ist der Faktor 1 (`bahnPodKader===null`),
-              // dort rechnet die Zeile Zeichen fuer Zeichen wie vorher.
-              const pulk=bahnPodKader?andere*2/bahnSeitenN():andere;
-              const extra=Math.max(0,pulk-(G.frei??1));
-              if(extra>0){
-                const schieb=G.lesen?Math.max(u.WUCHT,u.TECHNIK):u.WUCHT;
-                const preis=(G.preis??0.10)*extra*(1-0.8*schieb/100)*(bahnKursChaos||1);
-                u.huerde+=preis; u.gedraengt=(u.gedraengt||0)+1; u.gedraengeZeit=(u.gedraengeZeit||0)+preis;
-                // Derselbe Bucher wie oben: das Gedraenge ist Teil des Zeitpreises DIESER
-                // Station, nicht der Laufstrecke dazwischen.
-                u.hindernisZeit=(u.hindernisZeit||0)+preis;
-                u.fallen[u.fallen.length-1].gedraenge=extra;
-                // SICHTBARES GEDRAENGE (docs/design/takeshi-animationen-hilfe-behinderung-
-                // recherche-06-09.md, Abschnitt 1.2/1.5): derselbe Ring, der im Kampf eine
-                // Betaeubung markiert, liest sich an der Falle als Pulk-Welle. Reine
-                // Zeichnung -- effekt() liest nur Bildschirmkoordinaten, schreibt nichts
-                // zurueck, kein rr()-Aufruf. laeuferXY() statt camX/bahnY direkt: Takeshi
-                // laeuft auf der ROUTE (istRoute()), deren Bildschirmkoordinaten von der
-                // geraden Bahn abweichen (Catmull-Rom-Kurve statt x=pos*Breite) --
-                // laeuferXY() kennt beide Faelle bereits (s. dort), camX/bahnY allein waere
-                // fuer die Route falsch platziert.
-                { const p=laeuferXY(u); effekt({typ:"welle",x:p.x,y:p.y,r:34,seite:u.seite,dauer:.5}); }
-                schwebe({...laeuferSchwebeXY(u,-20),txt:"im Gedränge",life:.8,crit:false,_laeufer:u.id});
-                // Ticker EINMAL je Falle und Pulk (ab `melden` Mitlaeufern). Je Laeufer
-                // gemeldet waren es 39 Zeilen in einem Rennen — das haette die Fallen
-                // aus dem Ticker gedraengt, statt sie zu wuerzen.
-                const hi=HUERDEN_N().indexOf(h);
-                if(extra>=(G.melden??1) && !bahnGedraengeGemeldet.has(hi)){
-                  bahnGedraengeGemeldet.add(hi);
-                  feed(u.seite,"Gedränge an "+(A.hindernisWort||"Hürde")+" "+(hi+1)+" — "+(andere+1)+" Mann an einer Stelle, "+u.n+" mittendrin.");
-                  // ENTFERNT (Audit-Punkt 7, Abschnitt 3.4): TK-4 hatte hier einen eigenen,
-                  // ungedrosselten callout()-Banner ("Gedränge!") -- `gedraenge` ist exklusiv
-                  // Takeshis eigene BAHN_ART-Konfiguration (Spurt setzt sie nie), und ein
-                  // Gedraenge ist kein Ausscheiden/Zieleinlauf/Fuehrungswechsel. Die
-                  // Ticker-Zeile direkt darueber (Play-by-Play) und der Schwebetext/die
-                  // Welle am Laeufer bleiben unveraendert -- nur der eigene Banner faellt weg.
-                }
-              }
-            }
+            // GEDRAENGE AN DER FALLE (nur Takeshi setzt `gedraenge`, kein rr()): takeshiGedraenge() (64-04).
+            if(A.gedraenge)takeshiGedraenge(u,A,h);
           }
           // PUSTE AM HINDERNIS (13.09.) — Chris: "ja das kann es beeinflussen je nach
           // hindernis aber MUSS nicht zwangsweise haengt von art und schwierigkeit ab".
@@ -599,111 +402,10 @@
             if(bahnKoennenGemeldet.has(key))return;
             bahnKoennenGemeldet.add(key); feed(u.seite,txt);
           };
-          if(A.umsetzBasis){
-            // ================================================================================
-            // CLIMBING-EIGENER GRIFF-BLOCK (PR 2, Gegencheck 3.3/3.7/4). Eigene Kopie statt
-            // eines dritten Zweigs im generischen Block — "eine Kopie, ein Faktor,
-            // vergleichen" (Projekt-Konvention). Gated EXKLUSIV auf `A.umsetzBasis`, das nur
-            // Climbing setzt: jede andere Bahn faellt in den `else`-Zweig unten, Zeichen fuer
-            // Zeichen der alte, ungeaenderte Code.
-            //
-            // PRIMAER-/NEBENWEG (Gegencheck 3.7/4, Konzept 4, "mehrere Wege zum Erfolg" aus
-            // CLAUDE.md): der Primaerweg ist die Griffart selbst (`koennen`, oben schon zur
-            // Griffart gemischt). Nebenweg 1 ist der Kraftzug (WUCHT) — entfaellt an der
-            // Zange, wo WUCHT bereits der Primaerweg ist. Nebenweg 2 ist das Umsetzen
-            // (WENDIGKEIT) — entfaellt am Sloper aus demselben Grund. Balance senkt JEDEN
-            // der drei Wuerfe gleich (`balanceAbzug`, dieselbe Form wie `pusteAbzug`:
-            // verschiebt nur die Schwelle, nie Zahl/Reihenfolge der `rr()`-Wuerfe).
-            const balanceAbzug=(A.balanceAbzugGrad??0)*(1-(u.balance??1));
-            const technik=Math.min(0.97,Math.max(0.02,(A.technikBasis??0.35)+koennen*(A.technikSpanne??0.0065)-pusteAbzug-balanceAbzug));
-            if(rr()<=technik){                             // PRIMAERWEG: sauber
-              if(meldeTyp==="stark"){
-                schwebe({...laeuferSchwebeXY(u,-20),txt:"seine Falle",life:.9,crit:false,_laeufer:u.id});
-                melde("stark",u.n+" spaziert durch "+(A.hindernisWort||"Hürde")+" "+(meldeStation+1)+
-                  " — "+((A.lang||{})[hTyp]||hTyp)+" ist seine Stärke.");
-              }
-              continue;
-            }
-            if(hTyp!=="WUCHT"){
-              const wucht=Math.min(0.92,Math.max(0.02,(A.wuchtBasis??0.10)+durch*(A.wuchtSpanne??0.0090)-pusteAbzug-balanceAbzug));
-              if(rr()<=wucht){                             // NEBENWEG 1: Kraftzug
-                u.reserve=Math.max(0,u.reserve-(A.wuchtKraft??14));
-                u.stolper=A.wuchtZeit??0.12;
-                u.hindernisZeit=(u.hindernisZeit||0)+u.stolper;
-                u.durchbruch=(u.durchbruch||0)+1;
-                if(u.fallen&&u.fallen.length)u.fallen[u.fallen.length-1].aus='durchbruch';
-                u.balance=Math.max(0,(u.balance??1)-(A.balanceKraftzug??0));
-                schwebe({...laeuferSchwebeXY(u,-20),txt:"zieht durch",life:.8,crit:false,_laeufer:u.id});
-                feedRoutine(u.seite,u.n+" zieht den Kraftzug durch.");
-                continue;
-              }
-            }
-            if(hTyp!=="WENDIGKEIT"){
-              const umsetz=Math.min(0.92,Math.max(0.02,(A.umsetzBasis??0.10)+u.WENDIGKEIT*(A.umsetzSpanne??0.0080)-pusteAbzug-balanceAbzug));
-              if(rr()<=umsetz){                            // NEBENWEG 2: Umsetzen (NEU)
-                u.stolper=A.umsetzZeit??0.45;
-                u.hindernisZeit=(u.hindernisZeit||0)+u.stolper;
-                u.umgesetzt=(u.umgesetzt||0)+1;
-                if(u.fallen&&u.fallen.length)u.fallen[u.fallen.length-1].aus='umsetzen';
-                u.balance=Math.max(0,(u.balance??1)-(A.balanceUmsetzen??0));
-                schwebe({...laeuferSchwebeXY(u,-20),txt:"setzt um",life:.8,crit:false,_laeufer:u.id});
-                feed(u.seite,u.n+" setzt den Fuß neu und findet die Linie wieder.");
-                continue;
-              }
-            }
-            // ABRUTSCHEN (A-2 "zurueck zur Exe", Gegencheck 3.3, drei Aenderungen):
-            //   1. Die HOECHSTMARKE zaehlt (u.hoch, s. stepSpurt oben/bahnRangliste()/
-            //      MOTOREN.climbing.wert() unten), nicht `u.pos` nach dem Sturz.
-            //   2. Balance wird GEDECKELT (min), nicht auf einen Wert GEHOBEN — ein Sturz
-            //      belohnt niemanden.
-            //   3. Kein Puste-Regen im Seil haengen: dieser Zweig setzt `u.huerde` NICHT,
-            //      also greift die volle Rast-Gutschrift (nur bei `u.huerde>0`) hier nie.
-            // Deckel "hoechstens ein Abschnitt" ist durch die Zonen-Abstaende (zwei bis drei
-            // Griffe) automatisch erfuellt, keine zusaetzliche Klemme noetig.
-            const zoneUnter=(A.zonen||[]).filter(z=>z<h).sort((x,y)=>y-x)[0] ?? 0;
-            // STURZ-ANIMATION (Bug 3, reine Anzeige): `u.pos` selbst springt weiterhin in
-            // diesem einen Frame auf `zoneUnter` -- daran haengt `wert()`/`bahnRangliste()`
-            // ueber `u.hoch`, das bleibt unangetastet. `vizFallVon`/`vizFallT` sind
-            // ausschliesslich fuer `climbAnzeigeAnteil()` (zeichneWand/laeuferXY, s. dort) --
-            // derselbe Zaehl-statt-Zustand-Trick wie `u.ansageBei=rennT` zwei Bildschirme
-            // weiter oben. Kein rr(), keine Rueckwirkung auf u.pos/u.hoch/tempoVon().
-            u.vizFallVon=u.pos;
-            u.vizFallT=rennT;
-            u.pos=zoneUnter;
-            u.abgerutscht=(u.abgerutscht||0)+1;
-            if(u.fallen&&u.fallen.length)u.fallen[u.fallen.length-1].aus='sturz';
-            const robustFaktor=Math.max(0.45,1-u.ROBUST*(A.abrutschROBUST??0.0045));
-            u.stolper=(A.abrutschZeit??0.90)*robustFaktor;
-            if(BA().wendigErholt)u.stolper*=Math.max(0.35,1-u.WENDIGKEIT*BA().wendigErholt);
-            u.hindernisZeit=(u.hindernisZeit||0)+u.stolper;
-            u.reserve=Math.max(0,u.reserve-(A.stolperKraft??8)*robustFaktor);
-            u.gestolpert++;
-            u.balance=Math.min(u.balance??1,A.abrutschBalanceDeckel??0.6);
-            // C2 (Fable-Ideen 30.09., Politur A, Klasse A): "MAN SIEHT, WARUM EINER FAELLT".
-            // Liest ausschliesslich Werte, die dieser Frame bereits berechnet hat
-            // (pusteAbzug/balanceAbzug oben, meldeTyp weiter oben) -- reine Text-/
-            // Schwebetext-Verzweigung, kein rr(), kein neues Feld in der Wertung/in
-            // bahnRangliste()/MOTOREN.climbing.wert(). Schwelle 0,01 filtert nur
-            // Rundungsrauschen um exakt 0. Reihenfolge: Pump vor Balance vor Koennen,
-            // weil Pump/Balance die Schwelle schon VOR dem Koennen-Wurf verschoben haben
-            // (s. `technik=...-pusteAbzug-balanceAbzug` oben) -- die dominante Ursache ist
-            // die, die den groesseren Abzug beigetragen hat.
-            const pumpePct=u.reserveMax>0?Math.round(Math.max(0,1-u.reserve/u.reserveMax)*100):0;
-            if(pusteAbzug>0.01 && pusteAbzug>=balanceAbzug){
-              schwebe({...laeuferSchwebeXY(u,-20),txt:"Hand öffnet sich",life:1.0,crit:true,_laeufer:u.id});
-              feed(u.seite,u.n+" — die Hand geht auf, rutscht ab — Pumpe "+pumpePct+" %.");
-            } else if(balanceAbzug>0.01 && balanceAbzug>pusteAbzug){
-              schwebe({...laeuferSchwebeXY(u,-20),txt:"zögert — fällt",life:1.0,crit:true,_laeufer:u.id});
-              feed(u.seite,u.n+" zögert an "+(A.hindernisWort||"Hürde")+" "+(meldeStation+1)+" — und fällt.");
-            } else if(meldeTyp==="schwach" && !bahnKoennenGemeldet.has(meldeStation+"|schwach")){
-              schwebe({...laeuferSchwebeXY(u,-20),txt:"Fuß rutscht",life:1.0,crit:true,_laeufer:u.id});
-              melde("schwach",u.n+" rutscht an "+(A.hindernisWort||"Hürde")+" "+(meldeStation+1)+
-                " ab — "+((A.lang||{})[hTyp]||hTyp)+" ist nicht sein Fach.");
-            } else {
-              schwebe({...laeuferSchwebeXY(u,-20),txt:"rutscht ab",life:1.0,crit:true,_laeufer:u.id});
-              feed(u.seite,u.n+" rutscht ab und fällt ins Seil bis zur letzten Exe zurück.");
-            }
-          } else {
+          // CLIMBING-EIGENER GRIFF-BLOCK (nur Climbing setzt `umsetzBasis`): climbingGriff() (64-01); jede andere Bahn
+          // faellt wie vorher in den `else`-Zweig.
+          if(A.umsetzBasis)climbingGriff(u,A,h,koennen,durch,pusteAbzug,hTyp,meldeTyp,melde,meldeStation);
+          else {
           const technik=Math.min(0.97,Math.max(0.02,(A.technikBasis??0.35)+koennen*(A.technikSpanne??0.0065)-pusteAbzug));
           if(rr()<=technik){                               // sauber drueber
             // SP-2: STATIONSSTATISTIK (Abschnitt 3.3, Klasse A*). Nur Spurt fuehrt
@@ -776,36 +478,8 @@
             // Publikum (Charisma 18), das einen wieder hochholt.
             u.nerven-=BA().nervenKosten*Math.max(0.45,1-u.ROBUST*0.0045);
           }
-          if(BA().nervenKosten && u.nerven<=0){
-            // AUSSCHEIDE-ORDNUNG NACH STRECKE, NICHT NACH REIHENFOLGE. Vorher platzierte
-            // "90+rennFertig.length*0.001" den ZUERST Ausgeschiedenen am besten — verkehrt
-            // herum: real gilt, wer laenger durchhaelt, hat mehr geleistet (Sasuke, ANW,
-            // Takeshi ordnen alle nach erreichter Stufe). Jetzt nach `u.pos` (0..1 Strecke):
-            // je weiter gekommen, desto naeher an den Finishern (< 90). Bericht Teil 2.2 (b) /
-            // 3.3, Patch T0.
-            u.raus=true; u.fertig=90+(1-u.pos)*10;
-            rennFertig.push(u);
-            // TON (Ziel 3, A4): dieser Zweig laeuft nur, wenn BA().nervenKosten gesetzt ist
-            // -- exklusiv Takeshi (s. Katalog :18158) -- die A.takeshi-Gate ist hier nur
-            // Verteidigung in der Tiefe, nicht die eigentliche Schranke.
-            // N-Fix (PR 0.4 #5): "tor" war der Zielklang, semantisch falsch fuer ein
-            // Ausscheiden (Review PR #883) -- die Strecke hat an drei Stellen echtes Wasser
-            // (steine/brueckenball/schlamm), "platsch" (bislang toter Katalogeintrag) passt
-            // zum "im Wasser landen"-Charakter des Scheiterns.
-            if(A.takeshi)sfx("takeshis-castle","platsch");
-            schwebe({...laeuferSchwebeXY(u,-20),txt:"ausgeschieden",life:1.4,crit:true,_laeufer:u.id});
-            // HIGHLIGHT-SCHAERFUNG (Broadcast Runde 2, Vorschlag 1, 26.09.): ein Ausscheiden
-            // ist seltenes, sofort verstaendliches Bild-Ereignis -- immer big, wie Chris'
-            // Hockey-Vorbild (Tor immer big) es fuer diese Bahn-Disziplin vorschreibt.
-            // TK-4 (Abschnitt 5.3): eine CAPTION_AUSSCHEIDEN-Zeile, der Banner 400 ms NACH
-            // diesem Schwebetext ("die Pointe folgt dem Platscher, nicht davor", Craig
-            // Charles' Muster) -- die Ticker-Zeile selbst bleibt sofort und unveraendert,
-            // nur der Callout wartet (s. feed()s sechster Parameter, nach K5s `kind`).
-            feed(u.seite,u.n+" scheidet aus — Nerven am Ende nach "+u.gestolpert+
-              " Stürzen bei "+Math.round(u.pos*100)+" % der Strecke.",true,
-              waehleCaption(CAPTION_AUSSCHEIDEN,u.n),"ausgeschieden",400);
-            break;
-          }
+          // AUSSCHEIDEN (nur Takeshi setzt `nervenKosten`): takeshiAusscheiden() (64-04), danach wie vorher `break`.
+          if(BA().nervenKosten && u.nerven<=0){ takeshiAusscheiden(u,A); break; }
           // TON (Ziel 3, A4): Laeufer stuerzt (nicht ausgeschieden). Diese Zeile laeuft fuer
           // JEDE Bahn-Disziplin mit Huerden (Spurt, Staffel, Klettern, Zeitfahren, Takeshi),
           // deshalb dieselbe A.takeshi-Gate wie bei "falle" -- sonst hoerte man den
@@ -1025,207 +699,14 @@
         }
       }
 
-      // ---- WECHSEL. Der Stab geht weiter, und beide sind daran beteiligt: geprueft wird
-      // mit dem Schnitt aus dem Wechselwert des Abgebenden und des Annehmenden. Misslingt
-      // er, verliert die MANNSCHAFT Zeit — nicht der Einzelne. Genau deshalb zaehlt in
-      // dieser Disziplin die Teamzeit und nicht die eigene.
-      if(BA().staffel && u.beinBis<1 && u.pos>=u.beinBis){
-        // NUR EIN LAEUFER GEMELDET (unterbesetzt, s. `staffelBeinZiel` in bauSpurt): das naechste
-        // Bein ist sein eigenes, er ist also selbst `naechster`. Er geht trotzdem durch die
-        // Wechselzone wie jeder andere (Stab ablegen und neu aufnehmen, Uebergabezeit aus seinem
-        // eigenen TECHNIK) — sonst sparte ein Ein-Mann-Team alle k-1 Wechsel und lief schneller
-        // als eines mit zwei Laeufern (gemessen: 30 statt 14 Siege von 30 in einer Paarung).
-        const selbst=!!(u.beineListe&&u.beineListe[u.beineIdx+1]===u.bein+1);
-        const naechster=selbst?u:LAEUFER.find(o=>o.seite===u.seite&&o.bein===u.bein+1);
-        const uebergabePos=u.beinBis;
-        // Unterbesetzt: das Wechselkonto (Teil des Einzelwerts) zaehlt nur die Uebergaben an
-        // seinem ERSTEN Bein, wie bei jedem anderen Laeufer; die uebrigen landen in
-        // `wechselKontoZusatz` (nur Anzeige/Diagnose). Voll besetzt sind beide Schalter true.
-        const geberErstes=!u.beineListe||u.beineIdx===0;
-        u.aktiv=false; u.pos=u.beinBis; u.durch=true;
-        if(u.beineListe)staffelBeinZeitBuchen(u);
-        else u.etappenZeit=rennT-(u.startT||0)-u.wechselVerlust;
-        // ZUG-ERGEBNIS am Beinende (B4.6 Anweisungsbilanz) — nur Buchhaltung, s. zugBilanz.
-        if(u.haltung==="angreifen")u.zugErgebnis=u.zugBilanz>=0?"getragen":"eingebrochen";
-        // Allein: schon jetzt auf das naechste Bein umsetzen, damit Beingrenzen und Fliegender
-        // Start unten fuer DIESES Bein rechnen.
-        if(selbst)staffelNaechstesBein(u);
-        if(naechster){
-          const nehmerErstes=!naechster.beineListe||(!selbst&&naechster.beineIdx===0);
-          // Ein Doppellaeufer, der den Stab ein zweites Mal nimmt: wieder "unterwegs" fuer die
-          // Anzeige (u.durch kippt beim naechsten Abgeben erneut, s. vizDurchGesehen).
-          if(naechster.beineListe&&naechster.beineFertig>0){
-            naechster.durch=false; naechster.vizDurchGesehen=false;
-          }
-          naechster.aktiv=true; naechster.pos=uebergabePos; naechster.startT=rennT;
-          // ============ DIE UEBERGABE IST EINE ZEIT, KEIN MUENZWURF ============
-          // Vorher war der Wechsel ein Ja/Nein: mit Wahrscheinlichkeit `gut` sauber, sonst
-          // eine feste Strafe. Das ist aus zwei Gruenden schlecht.
-          //
-          // ERSTENS MISST ES NICHTS. Jeder Laeufer ist an hoechstens zwei Uebergaben
-          // beteiligt, der Start- und der Schlusslaeufer sogar nur an einer. Ein Muenzwurf
-          // mit ein bis zwei Wuerfen je Spieler ist als Mass unbrauchbar — die Streuung
-          // erschlaegt das Koennen. Nachgemessen blieb die Rangtreue der Staffel damit bei
-          // rho 0,31 je Spiel, obwohl sie ueber die Saison schon 0,67 erreichte: die
-          // Mechanik belohnte das Richtige, aber viel zu laut.
-          //
-          // ZWEITENS IST ES UNREALISTISCH. Eine Stabuebergabe gelingt nicht oder
-          // misslingt — sie ist schneller oder langsamer. Der Unterschied zwischen einem
-          // guten und einem mittelmaessigen Wechsel sind Zehntel, nicht ein Totalausfall.
-          //
-          // Jetzt: der Zeitverlust faellt STUFENLOS aus dem Schnitt beider
-          // TECHNIK-Werte — beide sind daran beteiligt, wie schon vorher. Der echte
-          // Patzer bleibt als seltener Ausreisser erhalten, sonst faellt das Drama weg,
-          // das eine Staffel ausmacht.
-          const koennen=(u.TECHNIK+naechster.TECHNIK)/2;
-          let verlust=Math.max(WECHSEL_MIN,WECHSEL_MAX-koennen*WECHSEL_K);
-          // AUSFUEHRUNG (13.09., s. den ausfuehrlichen Block an WECHSEL_STREU_MAX oben).
-          // Bis hierher stand der Verlust damit FEST — dieselben zwei Laeufer ergaben in
-          // jedem Rennen dieselbe Zahl, und das Rennen war ein Abspielen statt eines
-          // Wettkampfs. Zwei Wuerfe ergeben eine dreiecksfoermige Streuung um 0: das
-          // Timing in der Wechselzone sitzt meistens ungefaehr, selten sehr gut und selten
-          // schlecht. Die Breite engt das Koennen ein, ein gutes Paar schwankt also
-          // weniger — die Rangtreue bleibt dadurch am TECHNIK-Wert haengen.
-          const streu0=Math.max(WECHSEL_STREU_MIN,WECHSEL_STREU_MAX-koennen*WECHSEL_STREU_K);
-          // B1 MARKE (Staffel "Marke und Zug"): die Haltung des NEHMERS ist seine Anlaufmarke.
-          // Ohne `naechster.marke` (Schalter aus) ist `mk` null und alle drei Stellen unten
-          // rechnen Zeichen fuer Zeichen die alte Formel — gleiche Zahl und Reihenfolge der
-          // rr()-Zuege, die Marke multipliziert nur Breite und Schwelle.
-          const mk=naechster.marke?STAFFEL_MARKE[naechster.marke]:null;
-          // STAFFEL O7 "EINGESPIELTE PAARE" (s. Kopfkommentar bei staffelPaarVon): ohne Paar-Felder
-          // null, dann rechnen die beiden O7-Stellen unten (Streuung hier, Q weiter unten) nichts.
-          const paar=staffelPaarVon(u,naechster);
-          let streu=mk?streu0*mk.s:streu0;
-          if(paar&&paar.eingespielt){ streu*=STAFFEL_PAAR_STREU_DAEMPFUNG; naechster.wechselPaarGedaempft=true; }
-          verlust=Math.max(WECHSEL_MIN,verlust+streu*((rr()+rr())-1));
-          // VERLAESSLICHKEIT. ROBUST heisst in der Staffel so (s. BAHN_ART.staffel.lang)
-          // und war dort ebenso arbeitslos wie WUCHT: es federt sonst Rempler ab, und
-          // gerempelt wird hier nicht. Jetzt senkt es die Chance auf den echten Patzer —
-          // genau das, was "verlaesslich" heisst. Gerechnet wird mit dem Schnitt beider
-          // Beteiligten, wie beim Koennen auch.
-          const verlaesslich=(u.ROBUST+naechster.ROBUST)/2;
-          // Boden jetzt WECHSEL_PATZER_MIN statt 0,01: der alte Boden hat die ganze
-          // Formel darueber ueberschrieben (der Ausdruck wird bei den ueblichen Werten
-          // negativ) und den Patzer damit auf 1 % je Wechsel eingefroren — s. den Block
-          // an WECHSEL_STREU_MAX oben, Ursache 2.
-          const patzerChance0=Math.max(WECHSEL_PATZER_MIN,WECHSEL_PATZER-koennen*WECHSEL_PATZER_K
-                                          -verlaesslich*WECHSEL_ROBUST_K);
-          const patzer=rr()<(mk?patzerChance0*mk.p:patzerChance0);
-          if(patzer)verlust+=WECHSEL_PATZER_KOSTEN
-            *Math.max(0.40,1-naechster.WENDIGKEIT*(BA().wendigErholt??0));
-          // B1 FLIEGENDER GEWINN (K4/ST-P1, Konzept 3.2): der Nehmer laeuft auf seine Marke
-          // los und "hat schon Tempo", wenn der Stab kommt. Q aus TECHNIK beider (Hand),
-          // ENDTEMPO des Gebers (Einlauf), ANTRITT des Nehmers (Anlauf) und WUCHT beider
-          // ("Absprache", Spirit/Charisma). netto = verlust - gewinn; negativ heisst: der
-          // Wechsel war SCHNELLER als ein Stand-Start. Ohne Marke (Schalter aus) ist
-          // netto===verlust und der Zweig unten der alte.
-          let netto=verlust;
-          if(mk){
-            let Q=0.35*koennen/100+0.20*u.ENDTEMPO/100+0.20*naechster.ANTRITT/100
-              +0.25*((u.WUCHT+naechster.WUCHT)/2)/100;
-            // STAFFEL O7: das eingespielte Paar trifft die Marke besser — Summand auf Q.
-            if(paar){ Q+=paar.bonus; naechster.wechselPaarWirkung=paar.bonus; }
-            const gewinn=(staffelMarkeZug.fliegMax||0)*Q*mk.g;
-            netto=verlust-gewinn;
-            naechster.wechselNetto=netto; naechster.wechselGewinn=gewinn; naechster.wechselPatzer=patzer;
-          }
-          if(netto<0){
-            // GEWINN PHYSISCH: der Nehmer steht 0,65*|netto| Sekunden weiter vorn (dieselbe
-            // 0,65, mit der ein Verlust unten als Stolpern auf 35 % Tempo wirkt — Gewinn
-            // und Verlust sind damit symmetrisch). `startT` rueckt um denselben Betrag vor
-            // (K4 woertlich: "er startet in der Uhr frueher"), damit die ETAPPENZEIT ein
-            // Stand-Start-Mass bleibt und der Gewinn allein im Wechselkonto steht — kein
-            // Bein-Bias. Kein rr(), deterministisch aus den Werten beider.
-            const vorlauf=-netto*0.65;
-            naechster.startT=rennT-vorlauf;
-            naechster.pos=Math.min(naechster.beinBis,naechster.pos+tempoVon(naechster)*vorlauf/strecke);
-            verlust=netto;
-          } else if(mk){
-            verlust=netto;
-          }
-          // Der Verlust ist physisch: der Annehmende steht so lange im Weg wie er dauert.
-          // Damit schlaegt er auf die Teamzeit durch, entscheidet also wirklich Rennen.
-          if(verlust>0)naechster.stolper=verlust;
-          // ...und er wird aus der ETAPPENZEIT des Annehmenden herausgerechnet.
-          //
-          // Sonst zahlt er zweimal: einmal ueber die laengere Etappe, einmal ueber das
-          // Konto. Schlimmer noch, es verzerrt die Abschnitte gegeneinander — der
-          // STARTLAEUFER bekommt gar keine Uebergabe und ist damit systematisch schnell,
-          // ohne besser zu sein. Nachgemessen (40 Rennen) lief Bein 1 im Schnitt 1,92 s
-          // bei einer mittleren Eignung von 41,5, waehrend Bein 5 bei Eignung 51,9 auf
-          // 2,11 s kam: die Etappenzeit mass den ABSCHNITT und erst danach den Laeufer.
-          //
-          // Der Faktor 0,65: waehrend `stolper` laeuft, kommt der Laeufer nicht zum
-          // Stehen, sondern auf 35 % Tempo (s. tempoVon) — verloren geht also rund
-          // zwei Drittel der Stolperdauer.
-          // (Ein fliegender GEWINN, verlust<0, ist oben schon ueber `startT` aus der Etappe
-          // herausgerechnet — hier nur der Verlust.)
-          if(verlust>0)naechster.wechselVerlust+=verlust*0.65;
-          // ...und er wird BEIDEN angeschrieben, je zur Haelfte, in Sekunden. Ohne dieses
-          // Konto stuende der Abgebende nach seinem eigenen Patzer sauber da (seine
-          // Etappenzeit ist zu dem Zeitpunkt schon gestoppt) und der Annehmende buesste
-          // allein dafuer.
-          if(geberErstes)u.wechselKonto-=verlust/2;
-          else u.wechselKontoZusatz=(u.wechselKontoZusatz||0)-verlust/2;
-          if(nehmerErstes)naechster.wechselKonto-=verlust/2;
-          else naechster.wechselKontoZusatz=(naechster.wechselKontoZusatz||0)-verlust/2;
-          u.wechselN++; naechster.wechselN++;
-          if(patzer){
-            naechster.reserve=Math.max(0,naechster.reserve-12);
-            u.gestolpert++;
-            schwebe({...laeuferSchwebeXY(u,-20),txt:"Wechsel verpatzt",life:1.2,crit:true,_laeufer:u.id});
-            // HIGHLIGHT-SCHAERFUNG (Broadcast Runde 2, Vorschlag 1, 26.09.): eine verpatzte
-            // Uebergabe ist der Staffel-Moment schlechthin (die "Fumble"-Entsprechung) --
-            // selten (nur bei `patzer`) und sofort verstaendlich.
-            // B4.2 (Marke und Zug): bei weiter Marke sagt die Zeile, woran es lag.
-            feed(u.seite,u.n+(selbst?" verliert in der Wechselzone den Stab":" verpatzt die Übergabe an "+naechster.n)
-              +(naechster.marke==="angreifen"?" bei weiter Marke":"")+" — "+fmtDauer(verlust)+" verloren.",true,undefined,"uebergabeVerpatzt");
-          } else if(selbst){
-            // Allein unterwegs (unterbesetzt): kein Partner, nur die Wechselzone.
-            schwebe({...laeuferSchwebeXY(u,-20),txt:"allein weiter",life:.8,crit:false,_laeufer:u.id});
-            feedEreignis(u.seite,u.n+" läuft allein weiter — "+fmtDauer(Math.max(0,verlust))+" in der Wechselzone.");
-          } else if(mk){
-            // B4.2 WECHSEL-ZEILE MIT VORZEICHEN (Konzept 3.5, die Schwimm-Zahl): gewonnen
-            // oder verloren gegenueber einem Stand-Start, dazu die Marke des Nehmers.
-            schwebe({...laeuferSchwebeXY(u,-20),txt:verlust<0?"scharf!":"Stab weiter",life:.8,crit:false,_laeufer:u.id});
-            const art2=naechster.marke==="angreifen"?"scharfer Wechsel":naechster.marke==="absichern"?"sicher übergeben":"Wechsel";
-            feedEreignis(u.seite,u.n+" → "+naechster.n+": "+art2+" "
-              +(verlust<0?"−"+fmtDauer(-verlust)+" gewonnen":"+"+fmtDauer(verlust))+".");
-          } else {
-            schwebe({...laeuferSchwebeXY(u,-20),txt:"Stab weiter",life:.7,crit:false,_laeufer:u.id});
-            feedEreignis(u.seite,u.n+" übergibt an "+naechster.n+" — "+fmtDauer(verlust)+" im Wechsel.");
-          }
-        }
-        // Unterbesetzt: hat er noch ein Bein, geht er (mit seiner Erschoepfung) in dessen
-        // Wechselzone und wartet dort. Erst NACH der Suche nach `naechster` umgesetzt, weil die
-        // Suche ueber `bein` laeuft.
-        if(!selbst&&u.beineListe&&u.beineIdx+1<u.beineListe.length){
-          staffelNaechstesBein(u);
-          u.pos=u.beinVon;
-        }
-        continue;
-      }
+      // ---- WECHSEL (Staffel): Stabuebergabe an das naechste Bein, staffelWechsel() (64-03), danach wie vorher `continue`.
+      if(BA().staffel && u.beinBis<1 && u.pos>=u.beinBis){ staffelWechsel(u,strecke); continue; }
 
       if(u.pos>=1){
         u.pos=1;
-        if(BA().staffel){
-          // Die MANNSCHAFT ist im Ziel, nicht der Schlusslaeufer. Alle sechs bekommen
-          // dieselbe Zeit und denselben Platz — eine Staffel wird als Team gewertet.
-          if(u.beineListe)staffelBeinZeitBuchen(u);   // Doppellaeufer: s. dort
-          else u.etappenZeit=rennT-(u.startT||0)-u.wechselVerlust;
-          const team=LAEUFER.filter(o=>o.seite===u.seite);
-          for(const o of team){ if(o.fertig==null){o.fertig=rennT; rennFertig.push(o);} }
-          // HIGHLIGHT-SCHAERFUNG (Broadcast Runde 2, Vorschlag 1, 26.09.): der erste
-          // Zieleinlauf einer Seite ist bei der Staffel ein EINMALIGES Ereignis (die
-          // Mannschaft ist im Ziel, nicht ein Einzelner) -- immer big.
-          feed(u.seite,u.n+" bringt die Staffel ins Ziel — "+fmtZielzeit(rennT)+".",true,undefined,"zieleinlauf");
-          // B4.6 ANWEISUNGSBILANZ (Marke und Zug, Fable 4.2): hat sich der Rennplan gelohnt?
-          if(u.haltung==="angreifen")u.zugErgebnis=u.zugBilanz>=0?"getragen":"eingebrochen";
-          if(u.haltung){ const b=staffelBilanz(u.seite); feedEreignis(u.seite,b.text);
-            // Duell des LETZTEN Beins: nach dem zweiten Zieleinlauf laeuft updateHudBahn()
-            // nicht mehr, deshalb hier (feed/callout sind im stummen Messpfad No-Ops).
-            staffelBeinDuellPruefen(); }
-        } else {
+        // STAFFEL: die Mannschaft ist im Ziel, staffelZielEinlauf() (64-03).
+        if(BA().staffel)staffelZielEinlauf(u);
+        else {
           u.fertig=rennT;rennFertig.push(u);
           // TON (Ziel 3, A4): Ziel erreicht. Dieser Zweig ist der normale Ziel-Einlauf fuer
           // ALLE nicht-Staffel-Bahn-Disziplinen (Spurt, Zeitfahren, Klettern, Takeshi) --
@@ -1237,18 +718,9 @@
           // frueher an. Der Ticker nannte trotzdem beides "Platz". Jetzt steht dort die
           // eigene Laufzeit in Zuschauzeit (s. bahnZeitAnzeige) und der Rang aus derselben
           // Rangliste, die das HUD und der Endstand lesen — eine Wahrheit statt zweier.
-          if(BA().startAbstand){
-            const rang=bahnRangliste().reihe.findIndex(x=>x.id===u.id)+1;
-            // HIGHLIGHT-SCHAERFUNG (Broadcast Runde 2, Vorschlag 1, 26.09.): nur die ersten
-            // drei Ziel-Plaetze sind big -- sonst wird der Zieleinlauf wieder ein Protokoll
-            // (Doc-Vorgabe Abschnitt 4.3.1: "Einzel: nur Platz 1-3").
-            // KOMBINIERT (Merge #1093/#1095): kind="zieleinlauf" fuer den Highlight-Titel UND
-            // stufe="ereignis" (wie feedEreignis()) fuer den Ticker/Protokoll-Filter --
-            // feedEreignis() kennt keinen kind-Parameter, deshalb hier feed() direkt.
-            feed(u.seite,u.n+" im Ziel — "+bahnZeitText(bahnZeitAnzeige(u))
-              +", vorläufig Rang "+rang+" von "+LAEUFER.length+".",rang<=3,undefined,
-              "zieleinlauf",undefined,undefined,"ereignis");
-          } else {
+          // EINZELSTART (Zeitfahren): Zieleinlauf mit vorlaeufigem Rang, zeitfahrenZielMelden() (64-06).
+          if(BA().startAbstand)zeitfahrenZielMelden(u);
+          else {
             // ZEITSKALA-FIX (Chris' Fund 22.09., zwei Screenshots desselben Rennens: Ticker
             // "14,8 s.", Endstand "2:22,4 min." fuer denselben Laeufer). Der Ticker schrieb
             // hier `rennT` roh in SIMULATIONSSEKUNDEN, waehrend der Endstand (bahnRangliste()/
@@ -1277,36 +749,14 @@
             // Kommentar am startAbstand-Zweig oben.
             feed(u.seite,u.n+" im Ziel — Platz "+zielPlatz+" bei "+fmtZielzeit(rennT)+".",
               zielPlatz<=3,undefined,"zieleinlauf",undefined,undefined,"ereignis");
-            // S-N5 FOTOFINISH-LUPE (Spurt, nur mit QA-Schalter): liegt Platz 2 weniger als
-            // 0,1 echte Sekunden hinter Platz 1, ein eigener Banner mit dem Abstand. KEINE
-            // Pause, kein Standbild, keine Wandzeit — nur der Banner ueber den laufenden Bildern
-            // (die angehaltene Sekunde aus dem Konzept waere Klasse T und ist nicht gebaut).
-            if(BA().spurt&&spurtSaeule.aktiv&&zielPlatz===2&&!spurtFotofinishGezeigt){
-              const erster=rennFertig.filter(x=>!x.raus)[0];
-              const real=erster?bahnRealSek(rennT-erster.fertig):null;
-              if(real!=null&&real<SPURT_FOTOFINISH_SEK){
-                spurtFotofinishGezeigt=true;
-                callout("FOTOFINISH · "+erster.n+" vor "+u.n+" um "+real.toFixed(2).replace(".",",")+" s");
-              }
-            }
+            // S-N5 FOTOFINISH-LUPE (Spurt): spurtFotofinish() (64-07).
+            if(BA().spurt&&spurtSaeule.aktiv&&zielPlatz===2&&!spurtFotofinishGezeigt)spurtFotofinish(u);
           }
         }
       }
     }
-    // AUTOMATISCHES DURCHSCHALTEN (Zeitfahren-Fokus): sobald der fokussierte Laeufer im
-    // Ziel ist (oder noch niemand ausgewaehlt wurde), springt die Kamera zum naechsten
-    // Laeufer in Startreihenfolge, der noch unterwegs ist — wie eine TV-Regie, die immer
-    // dem naechsten Fahrer auf der Strecke folgt. Nur im Auto-Modus (`bahnFokusAuto`); ein
-    // Klick auf einen Laeufer schaltet manuell und bleibt so, bis "Auto" wieder gedrueckt
-    // wird (s. zeitfahrenFokusWaehlen/-AutoToggle).
-    if(BA().startAbstand&&bahnFokusAuto){
-      const aktueller=bahnFokus!=null?LAEUFER.find(x=>x.id===bahnFokus):null;
-      if(!aktueller||aktueller.fertig!=null){
-        const naechster=LAEUFER.filter(x=>x.fertig==null)
-          .sort((a,b)=>(a.startT||0)-(b.startT||0))[0];
-        if(naechster)bahnFokus=naechster.id;
-      }
-    }
+    // AUTOMATISCHES DURCHSCHALTEN (Zeitfahren-Fokus): zeitfahrenFokusAutoWeiter() (71-06).
+    if(BA().startAbstand&&bahnFokusAuto)zeitfahrenFokusAutoWeiter();
     kameraUpdate(dt);
     bahnBewegung(dt);
     // ENDE ERST, WENN ALLE IM ZIEL SIND (Chris, 18.11., Live-Befund Spieltag 1, D1 Climbing,

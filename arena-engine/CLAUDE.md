@@ -68,11 +68,11 @@ des Eintrags stehen lassen. `ARENA_ART` (TDM, Mini-DM, Battlefield) liegt ganz i
 | i-spy | `11-02` Lupe, `40-02` Räume/Fundorte, `40-10` art, `42-01` Motor, `44-08` Schritt/Teilnehmerbild, `45-06` Escape-Room |
 | tennis | `11-02` Schläger, `40-11` art, `40-14` Aufschlag/Druck, `44-07` Schritt/Platz/Zeichnen, `45-10` Nahansicht, `45-11` Broadcast |
 | fechten | `11-02` Degen, `40-12` art, `40-21` Fechten-Format (auch Bühne), `44-06` Schritt/Treffer-Treppe/Bühnenbild, `45-10` Nahansicht, `45-11` Broadcast |
-| spurt (Hatz, HYROX) | `11-02` Spikes, `61-03` HYROX-Halle, `61-05` Boden (auch Bahn), `62-02` art, `63-04` Säule/Stationsbestzeit, `63-08` Hatz, `63-09` HYROX, `64-07` Hürden-Schritt |
-| time-trial | `11-02` Weste, `61-06` Boden/Strecke/Gelände, `62-03` art, `64-06` Schritt, `71-06` Fokus |
-| climbing | `61-07` Wand/Kulisse, `62-04` art, `64-01` Canyon-Motor/Schritt, `65-01` Canyon zeichnen/HUD |
-| staffel | `11-02` Stab, `61-08` Oval-Boden, `62-05` art, `62-08` Oval, `63-03` Kurve/Übergabe/Marke/Paare, `63-06` Bilanz/Kurve/Beine/ganze Runde/WERTUNG_STAFFEL, `64-03` Schritt/Feier/Live-Stand |
-| takeshis-castle | `11-02` Startnummer, `61-02` Fallen, `61-04` Route/Boden, `62-06` art, `63-01` Kurs je Saison, `64-04` Schritt |
+| spurt (Hatz, HYROX) | `11-02` Spikes, `61-03` HYROX-Halle, `61-05` Boden (auch Bahn), `62-02` art, `63-04` Säule/Stationsbestzeit/Stationsduell-Tafel/Spikes, `63-08` Hatz, `63-09` HYROX, `64-07` Hürden-Schritt/Joker/Fotofinish |
+| time-trial | `11-02` Weste, `61-06` Boden/Strecke/Gelände/Weste/Rampe/ZZ-Tafel/Geist, `62-03` art, `64-06` Schritt/Messpunkte/Zieleinlauf/Startfolge, `71-06` Fokus |
+| climbing | `61-07` Wand/Kulisse, `62-04` art, `64-01` Canyon-Motor/Schritt/Griff-Block/Balance/Duelldruck/Kreuzungsgriffe, `65-01` Canyon zeichnen/HUD/Balance-Ring |
+| staffel | `11-02` Stab, `61-08` Oval-Boden, `62-05` art, `62-08` Oval/Stab/Wechsel-Tafel, `63-03` Kurve/Übergabe/Marke/Paare/Beine im Bau, `63-06` Bilanz/Kurve/Beine/ganze Runde/WERTUNG_STAFFEL, `64-03` Schritt/Wechsel/Zieleinlauf/Feier/Live-Stand |
+| takeshis-castle | `11-02` Startnummer, `61-02` Fallen, `61-04` Route/Boden/Startnummer/Nerven-Leiste/Burgpunkte, `62-06` art, `63-01` Kurs je Saison, `64-04` Schritt/Gedränge/Ausscheiden |
 | tdm | `82-01` Kampf-Zielwahl (mit Mini-DM), `82-02` Gefecht/Best of 3/Verdrahtung/Ziellinien/Live-Stand; Motor im Kampf-Chassis `52-01`, Rezept in `20-04` |
 | mini-dm | `80-01` Leinwand/Rundenshow-Zustand, `82-01` Kampf-Zielwahl, `83-01` FFA (Motor, Abnahme, interaktiv) |
 | battlefield | `81-01` Pod (Einstiege, Gefecht je Ort, Domination 5), `82-03` Replay; Domination-Grundlage in `20-04` |
@@ -83,7 +83,7 @@ des Eintrags stehen lassen. `ARENA_ART` (TDM, Mini-DM, Battlefield) liegt ganz i
 |---|---|
 | feldspiel | `30-01` Kopf FELDSPIEL_ART, `30-05` Zustand/Spielzeit, `30-07` NBA2K/Kurve/Bewegung/Spacing, `30-08` Laufwege/bauFeldspiel, `31-01` Slots, `31-03` Puste, `33-01` feldspielWert, `34-01` Live-Engine (Ballaktion, Wurf, Pass), `34-03` Bewegung/stepFeldspiel, `35-01` HUD, `35-03` Boden, `35-05` Zeichnen/Kamera, `62-07` (rezepteNachziehen fuer alle Rezept-Tabellen) |
 | buehne | `30-01` Kommentar, `40-03` Seitenrand/Kopf BUEHNE_ART, `40-13` Duell-Logik, `40-15` Tauziehen/TEILNEHMER, `40-17` Inhalt/Dauer/Strategie, `40-19` Wertung ein Maß/Wertungsmodus, `40-21` bauBuehne (Rumpf), `44-01` stepBuehne (Rumpf) + duellEnthuellungMelden, `44-10` HUD/Boden, `45-01` Team-Feier, `45-09` zeichneBuehne, `45-11` Duell-Broadcast, `46-04` Wertungstabelle, `83-02` Messung |
-| bahn | `20-02` Kontakt-Regler, `60-01` Zeit/HUD, `61-05` bodenSpurt, `62-01` Kopf BAHN_ART, `62-07` Chassis/WERTUNG_RENNEN/Kamera, `62-09` Stationsduell/laeuferXY, `63-02` bauSpurt, `63-07` tempoVon/Rennplan, `64-02` stepSpurt, `64-08` bahnOben/bahnY, `65-02` zeichneSpurt, `83-02` Messung, `84-01` Pod-Rennen |
+| bahn | `20-02` Kontakt-Regler, `60-01` Zeit/HUD, `61-05` bodenSpurt, `62-01` Kopf BAHN_ART, `62-07` Chassis/WERTUNG_RENNEN/Kamera, `62-09` Stationsduell/laeuferXY, `63-02` bauSpurt (Rumpf), `63-07` tempoVon/Rennplan, `64-02` stepSpurt (Rumpf), `64-08` bahnOben/bahnY, `65-02` zeichneSpurt (Rumpf), `83-02` Messung, `84-01` Pod-Rennen |
 | kampf | `20-04` ARENA_ART/Domination, `52-01` Kampf-Mechanik/stepSim, `60-01` updateHud, `61-01` bodenArena, `71-07` Zielansage |
 | kern | `00-01` Start/Bilder, `00-03` Umfärben, `10-01` BAU, `11-01` Pixel-Figuren, `11-03` Sprite-Körper, `20-01` Skill-Schema/Kader, `20-02` Kontakt, `20-03` Slots/Traits/Mutator/Formkarten, `50-01` Aufstellung/KI/Spähen, `51-01` Leinwand/Zufall/build, `52-02` Wertungstabelle, `61-01` Boden/Kulisse/Ton, `70-01` Effekte/Zeit/Live-Stand, `71-01` HUD-System, `71-02`/`71-04` Einlauf, `71-05` Bedienung, `71-08` Kader/Endstand/Alternativ, `80-02` reset/Serie, `90-01` Einfluss-Sonden, `90-02` Spiel-Protokoll, `90-03` window.__arena/Bootstrap |
 
@@ -93,7 +93,7 @@ Die genaue Inhaltsangabe je Modul steht im Feld `inhalt` in `reihenfolge.json` (
 
 Der Schnitt ist bytegleich (Weg a): ein Modul ist immer ein zusammenhängender Abschnitt der Gesamtdatei. Wo Code
 mehrerer Disziplinen in EINER Funktion steht, bleibt er im Chassis: `updateHudBuehne` (`stepBuehne`/`bauBuehne`: Phase 2 Schritt 2),
-`stepSpurt` (1.400 Zeilen, alle Bahnen), `zeichneSpurt`, `bauSpurt`, die Feldspiel-Live-Engine (`entscheideBallaktion`,
+`stepSpurt`/`zeichneSpurt`/`bauSpurt` (Rumpf; Disziplin-Zweige: Phase 2 Schritt 2), die Feldspiel-Live-Engine (`entscheideBallaktion`,
 `stepFeldspielLive`), `stepSim` (Kampf), die Endstände und `window.__arena` (Messsonden aller Disziplinen, ein Objekt).
 Umsortieren über Modulgrenzen (Weg b) wurde bewusst nicht gemacht: die IIFE hat ~1.500 Top-Level-`const`/`let`
 (Temporal Dead Zone beim Verschieben), Registrierungen mit Reihenfolge-Wirkung (z. B. die Bahn-/Bühnen-Anmeldung in
@@ -154,4 +154,39 @@ Scope-Prüfung (kein freier Name im neuen Rumpf war vorher ein Local der Chassis
 - **Bewusst im Chassis geblieben:** `setz()` in `bauBuehne` (Schach-Uhr, Tennis-Marge, Fechten-/Showcase-Felder sind mit
   dem einen `rr()` je Durchgang verflochten, Closure über ~15 Locals), die gemischten Ternär-Ketten (Schweber, `versuchBig`,
   Zugzeile, `brettText`), `updateHudBuehne` und `buehneZwischenstandStarten` (Ternär-Ketten je Anzeige-Element).
-- Offen (Backlog #12): Bahn (`stepSpurt`, `zeichneSpurt`, `bauSpurt`), Feldspiel-Live-Engine, `window.__arena`.
+
+## Phase 2, Schritt 2 (06.12.): Disziplin-Zweige aus `stepSpurt`, `bauSpurt` und `zeichneSpurt` (Bahn)
+
+Die Disziplin-Zweige der drei Bahn-Chassis-Funktionen stehen jetzt als eigene `function` im EIGEN-Modul der Disziplin; der
+Rumpf ruft sie an derselben Stelle mit derselben Bedingung als Einzeiler auf (`stepSpurt` 1.330 -> 780 Zeilen, `zeichneSpurt`
+1.005 -> 636, `bauSpurt` 505 -> 371). Regel wie bei der Bühne: Rumpf verbatim (nur Einrückung), Locals der Chassis-Funktion als
+Parameter (keiner wird im neuen Rumpf beschrieben), keine neuen Felder, kein neues `rr()` (Zahl der `rr()`-Aufrufe im AST
+gleich); Schleifen-Sprünge bleiben im Chassis (`if(...){ f(...); continue; }` bzw. `break`). Geprüft je Disziplin mit
+Fingerabdruck (gleich Soll), Scope-Prüfung (kein freier Name im neuen Rumpf war vorher ein Local der Chassis-Funktion,
+kein Parameter beschrieben) und rho ohne Cache (bytegleich).
+- **Zeitfahren:** `zeitfahrenMesspunkte` (Zwischenzeiten + Ampel), `zeitfahrenZielMelden`, `zeitfahrenStartfolge` (E5) in
+  `64-06`; `zeitfahrenFokusAutoWeiter` in `71-06`; `zeitfahrenWesteZeichnen`, `-RampeZeichnen`, `-ZzTafelZeichnen`,
+  `-SchnaufenZeichnen`, `-GeistZeichnen` in `61-06`.
+- **Climbing:** `climbingBalanceDrain`, `climbingDuelldruck`, `climbingKreuzungsgriffe`, `climbingGriff` (der eigene
+  Griff-Block; seine drei `continue;` sind dort `return;`, er war das letzte Statement des Schleifenrumpfs) in `64-01`;
+  `climbingBalanceRingZeichnen` in `65-01`.
+- **Takeshi:** `takeshiGedraenge`, `takeshiAusscheiden` (das `break` bleibt im Chassis) in `64-04`; `takeshiHauptdarsteller`,
+  `takeshiStartnummerZeichnen`, `takeshiNervenLeisteZeichnen`, `takeshiPodMarkeZeichnen`, `takeshiBurgpunkteZeichnen` in `61-04`.
+- **Staffel:** `staffelVerlaufMitschreiben`, `staffelZugBilanz`, `staffelWechsel` (das `continue` bleibt im Chassis),
+  `staffelZielEinlauf` in `64-03`; `staffelMengeAusEignung`, `staffelBeinSetzen` (aus `setz()` in `bauSpurt`) in `63-03`;
+  `staffelStabZeichnen`, `staffelWechselTafelZeichnen` in `62-08`.
+- **Spurt:** `spurtJokerSchleife`, `spurtJokerNehmen`, `spurtFotofinish` in `64-07`; `spurtStationsduellTafelZeichnen`,
+  `spurtSpikesZeichnen` in `63-04`. Hatz und HYROX hatten schon eigene Funktionen (`stepSpurtHatz`/`-Hyrox`,
+  `zeichneHatz-`/`zeichneHyroxUeberlagerung`, `baueHatz`/`baueHyroxStationen`).
+- **Bewusst im Chassis geblieben:** Code, den mehrere Bahnen über gemeinsame Rezeptfelder teilen (Hindernis-Schleife mit
+  `hindernisTypen`, Rast an der Exe, Puste/Regen, Tackle/Kontakt, Kurs-Ziehung `kurse` in `bauSpurt` -- `kurse` setzen
+  Takeshi UND Climbing, `mengeAusEignung` Takeshi UND Climbing); die Format-Wahl am Ende von `bauSpurt` (Hatz/HYROX/Canyon
+  setzen ihre Schalter für jede Bahn zurück); Einzeiler (`sfx`, Stations-Zähler, `u.hoch`, `nervenRegen`); Stellen, die
+  ein Chassis-Local beschreiben (Hot-Seat-Podest `y-=34`, `wartePulkNah`); die gemischten Ternär-Ketten in `zeichneSpurt`
+  (Pose/Blick/Skalierung je Disziplin, `hyroxZ`, Etiketten-Bedingungen) und `bahnBewegung()` (schon ein Verteiler). Die
+  Bahn-Anmeldung (`83-02`, `84-*`) ist unberührt.
+- **Nachweise:** Fingerabdruck gleich Soll nach jeder Disziplin (GESAMT `7149de1b9551`, CLIMBING-*, TAKESHI-*,
+  ZEITFAHREN-*, DAUER-*, SPIELZEIT-ALT ...), `miss-alle-disziplinen.mjs --node 8 --ohne-cache` für spurt, time-trial,
+  climbing, staffel, takeshis-castle bytegleich zu vorher, `miss-spurt-mischung.mjs 8 --je-format` bytegleich,
+  Node/Chromium-Parität grün, Browser-Smoke am Live-Abbild (Bilder `docs/design/engine-phase2-schritt2-bahn-06-12/`).
+- Offen (Backlog #12): Feldspiel-Live-Engine, `updateHudBahn`/`updateHudBuehne`, Schritt 3 (`window.__arena`).

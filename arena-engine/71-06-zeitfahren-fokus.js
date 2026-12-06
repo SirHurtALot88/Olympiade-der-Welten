@@ -249,3 +249,20 @@
     });
   }
 
+  // PHASE 2 SCHRITT 2 (06.12.): aus stepSpurt() gezogen (nach der Laeuferschleife, vor kameraUpdate()), Aufruf dort als
+  // `if(BA().startAbstand&&bahnFokusAuto)zeitfahrenFokusAutoWeiter();`. Kein rr(), schreibt nur bahnFokus.
+  function zeitfahrenFokusAutoWeiter(){
+    // AUTOMATISCHES DURCHSCHALTEN (Zeitfahren-Fokus): sobald der fokussierte Laeufer im
+    // Ziel ist (oder noch niemand ausgewaehlt wurde), springt die Kamera zum naechsten
+    // Laeufer in Startreihenfolge, der noch unterwegs ist — wie eine TV-Regie, die immer
+    // dem naechsten Fahrer auf der Strecke folgt. Nur im Auto-Modus (`bahnFokusAuto`); ein
+    // Klick auf einen Laeufer schaltet manuell und bleibt so, bis "Auto" wieder gedrueckt
+    // wird (s. zeitfahrenFokusWaehlen/-AutoToggle).
+    const aktueller=bahnFokus!=null?LAEUFER.find(x=>x.id===bahnFokus):null;
+    if(!aktueller||aktueller.fertig!=null){
+      const naechster=LAEUFER.filter(x=>x.fertig==null)
+        .sort((a,b)=>(a.startT||0)-(b.startT||0))[0];
+      if(naechster)bahnFokus=naechster.id;
+    }
+  }
+

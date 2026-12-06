@@ -404,3 +404,86 @@
       ctx.fillStyle="rgba(255,255,255,.55)"; ctx.fillText("Kamera "+cam.zoom.toFixed(1)+"×",10,34); }
   }
 
+  // PHASE 2 SCHRITT 2 (06.12.): aus der Laeuferschleife von zeichneSpurt() gezogen (Etiketten vorgemerkt), Aufruf an derselben Stelle als
+  // `if(BA().takeshi&&u.fertig==null)takeshiBurgpunkteZeichnen(u,x,y,bahnLabelDy);`.
+  function takeshiBurgpunkteZeichnen(u,x,y,bahnLabelDy){
+    // BURGPUNKTE AM LAEUFER (Teil B.6 des Plans): laufend waehrend des Rennens neben
+    // der Figur, im Ziel zusammen mit Platz und Zeit — dieselbe Zahl, die jetzt auch
+    // MOTOREN["takeshis-castle"].wert() liest (s. dort).
+    // DEUTSCHES KOMMA (Broadcast-Audit Runde 2, Punkt 12, Review-Nachtrag 30.09.):
+    // dieselbe Luecke wie beim f1()-Formatierer in bahnTeamstand() -- `.replace(/\.0$/,"")`
+    // kuerzt nur eine ueberfluessige ".0" bei Ganzzahlen, ersetzt den verbleibenden
+    // Punkt bei jedem Nicht-Ganzzahlwert aber nicht. Das lief laufend neben jeder
+    // Figur mit, war deshalb die am haeufigsten sichtbare der sechs Fundstellen.
+    const bpz="★ "+burgpunkte(u).toFixed(1).replace(/\.0$/,"").replace(".",",");
+    setzeFont(ctx,"600 9px 'RaniraSeason',Georgia,'Times New Roman',serif"); ctx.textAlign="left";
+    ctx.strokeText(bpz,x+16,y-19-bahnLabelDy); ctx.fillStyle="#f2d75a"; ctx.fillText(bpz,x+16,y-19-bahnLabelDy);
+    ctx.textAlign="center"; setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): LESBARKEIT TAKESHI-POD, Marke in Teamfarbe bzw. Bodenring je Laeufer, aus der Laeuferschleife von
+  // zeichneSpurt() gezogen, Aufruf an derselben Stelle als `if(podLesbar)takeshiPodMarkeZeichnen(u,x,y,bahnTextAus);`.
+  function takeshiPodMarkeZeichnen(u,x,y,bahnTextAus){
+    // Marke in Teamfarbe (alle ausser Hauptdarstellern) bzw. Bodenring (eigenes Team): lesbar auch ohne Namen.
+    const farbe=bahnSeitenFarbe(u.seite);
+    if(bahnTextAus||u.raus){
+      ctx.save(); ctx.globalAlpha=u.raus?0.45:1; ctx.fillStyle=farbe; ctx.strokeStyle="rgba(8,10,14,.9)"; ctx.lineWidth=1.5; ctx.lineJoin="round";
+      ctx.beginPath(); ctx.moveTo(x-4.5,y-27); ctx.lineTo(x+4.5,y-27); ctx.lineTo(x,y-20); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
+    }
+    if(u.seite===0&&!u.raus&&u.fertig==null){
+      ctx.save(); ctx.strokeStyle=farbe; ctx.globalAlpha=0.9; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.ellipse(x,y+17,12,4.2,0,0,6.283); ctx.stroke(); ctx.restore();
+    }
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): aus dem Puste-Block der Laeuferschleife von zeichneSpurt() gezogen, Aufruf an derselben Stelle als
+  // `if(BA().nervenKosten && u.nervenMax)takeshiNervenLeisteZeichnen(u,x,y,bw);`. Reine Zeichnung.
+  function takeshiNervenLeisteZeichnen(u,x,y,bw){
+    // TK-3: NERVEN SICHTBAR (broadcast-optik-bahn-27-09.md Abschnitt 5.3, "heute kommt
+    // 'ausgeschieden' ohne Vorwarnung"). Eine zweite, schmale Leiste in Lila unter der
+    // Puste -- reiner Lesezugriff auf u.nerven/u.nervenMax, dieselben Felder, die
+    // tempoVon() und das Ausscheiden in stepSpurt laengst nutzen ("if(BA().nervenKosten
+    // && u.nerven<=0)"), hier nur gezeichnet. Pulsiert unter 25 %, damit ein
+    // bevorstehendes Ausscheiden ANGEKUENDIGT wird, statt aus dem Nichts zu kommen.
+    const nb=Math.max(0,u.nerven/u.nervenMax);
+    const vorAlpha=ctx.globalAlpha;
+    if(nb<0.25)ctx.globalAlpha=vorAlpha*(0.55+0.45*Math.sin(rennT*10));
+    ctx.fillStyle="rgba(8,10,14,.55)"; ctx.fillRect(x-bw/2,y+26,bw,3);
+    ctx.fillStyle="#9b6fd6"; ctx.fillRect(x-bw/2,y+26,bw*nb,3);
+    ctx.globalAlpha=vorAlpha;
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): aus der Laeuferschleife von zeichneSpurt() gezogen (innerhalb des save/scale-Blocks der Figur),
+  // Aufruf dort als `if(parcTakeshi&&u.fertig==null)takeshiStartnummerZeichnen(u,x,y,parcSpriteArg,parcRicht);`.
+  function takeshiStartnummerZeichnen(u,x,y,parcSpriteArg,parcRicht){
+    // STARTNUMMERNBAND (DISZIPLIN_PROP.takeshi, PR 0.2-Format, A3 20→25/Assets 95→100 --
+    // separater Bonus, s. PR-Beschreibung, nicht Teil der Movement-Rechnung oben). Nur
+    // waehrend der Laeufer aktiv im Rennen ist (`u.fertig==null`) -- Ziel/Ausscheiden zeigen
+    // ohnehin schon eine eigene Platz-/"ausgeschieden"-Zeile, s. weiter unten in dieser
+    // Schleife, ein zusaetzliches Band dort waere nur Rauschen. Sitzt INNERHALB desselben
+    // ctx.save/scale/restore-Blocks wie der Laeufer selbst, erbt also Position, Kamera-Zoom
+    // und den Taumel-/Duck-Ausschlag der M4-Posen automatisch mit.
+    //
+    // ANKERFORMEL WIE HOCKEY/HEBEN (Review-Fund 12.09., zuvor bei :3011/:3026 kopiert,
+    // s. Kommentar dort "eine Zellkoordinate (cx,cy) liegt auf dem Bildschirm bei
+    // x-32*Z+cx*Z und y-46*Z+cy*Z"): Z ist derselbe Faktor, den zeichneSprite() intern fuer
+    // parcSpriteArg berechnet (groesseFaktor*hoehenKorrektur*bauSkala) — hier repliziert,
+    // weil der Aufruf ausserhalb von zeichneSprite liegt und dessen internes Z nicht
+    // zurueckgibt. groesseFaktor(parcSpriteArg.groesse) ist fuer Bahn-Laeufer immer 1
+    // (kein `.groesse`-Feld gesetzt), bleibt aber Teil der Formel fuer den Fall, dass sich
+    // das aendert.
+    const prop=DISZIPLIN_PROP.takeshi, hp=prop.hand[parcRicht]||prop.hand[2];
+    const parcZ=groesseFaktor(parcSpriteArg.groesse)*hoehenKorrektur(parcSpriteArg)
+      *bauSkala(BAU[u.n]||BAU_STD);
+    prop.zeichne(ctx,x-32*parcZ+hp.x*parcZ,y-46*parcZ+hp.y*parcZ,parcZ,
+      parcRicht,u.vizZustand||"laufen",(u.id??0)+1);
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): LESBARKEIT TAKESHI-POD (Welle 4, 22.11., s. zeichneSpurt()): der Fuehrende jedes Teams kommt in die Menge
+  // der Hauptdarsteller. Aufruf in zeichneSpurt() als `if(podLesbar)takeshiHauptdarsteller(takeshiHaupt);`.
+  function takeshiHauptdarsteller(takeshiHaupt){
+    const besterJeSeite={};
+    for(const o of LAEUFER){ if(o.fertig!=null||o.raus)continue; const b=besterJeSeite[o.seite]; if(!b||o.pos>b.pos)besterJeSeite[o.seite]=o; }
+    for(const k in besterJeSeite)takeshiHaupt.add(besterJeSeite[k]);
+  }
+

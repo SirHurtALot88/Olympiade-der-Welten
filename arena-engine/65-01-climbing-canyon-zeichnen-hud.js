@@ -808,3 +808,32 @@
     return {x:(p.x-A.kam.x)*A.kam.z+W/2, y:(p.y-30-A.kam.y)*A.kam.z+H/2};
   }
 
+  // PHASE 2 SCHRITT 2 (06.12.): aus der Laeuferschleife von zeichneSpurt() gezogen, Aufruf dort an derselben Stelle als
+  // `if(istWand() && u.fertig==null && u.stolper<=0)climbingBalanceRingZeichnen(u,x,y,sk);`. Reine Zeichnung.
+  function climbingBalanceRingZeichnen(u,x,y,sk){
+    // ================== C6.2: BALANCE-RING (Broadcast-Optik-Recherche 27.09., Klasse A)
+    // ==================
+    // Konzept 5.3 (Climbing-Neubau, nicht gebaut) und Doku C6.2: "man sieht nicht, dass
+    // jemand wackelt" -- `u.balance` (0..1, stepSpurt() senkt sie durch Steigung/leere
+    // Puste/Kraftzug/Umsetzen, s. BAHN_ART.climbing.balanceSteigungGrad-Kommentar) wirkt
+    // laengst auf den Duelldruck und die Grifferfolgschance, war aber nirgends abzulesen.
+    // Reiner Lesezugriff auf ein bestehendes Motor-Feld, schreibt nichts, kein rr() --
+    // derselbe Vertrag wie jede andere Zeichnung in dieser Funktion. Nur fuer Climbing
+    // (`istWand()`) und nur, solange geklettert wird (kein Ring auf einer bereits
+    // ausgestiegenen oder fertigen Figur, die ohnehin nicht mehr wackelt).
+    const bal=u.balance??1;
+    ctx.save();
+    ctx.globalAlpha=0.85;
+    ctx.lineWidth=2;
+    // Ab 0,6 gelb, unter 0,4 rot und leicht zitternd (Doku: "ab 0,6 gelb, unter 0,4 rot
+    // und zitternd") -- darueber ein ruhiger, kaum sichtbarer Ring, damit das Bild bei
+    // guter Balance nicht unnoetig unruhig wird.
+    const wackelt=bal<0.4;
+    const jx=wackelt?Math.sin(buehneT*30+u.id)*1.6:0;
+    ctx.strokeStyle=bal<0.4?"#ff5a4a":bal<0.6?"#f2d75a":"rgba(255,255,255,.30)";
+    ctx.beginPath();
+    ctx.arc(x+jx,y+2,15*sk,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(0.06,bal));
+    ctx.stroke();
+    ctx.restore();
+  }
+
