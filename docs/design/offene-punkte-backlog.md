@@ -162,7 +162,7 @@ Realistisch für Samstag: Stufe 1 (Punkte 1–6 sicher, Engine-Aufteilung und Me
 | `FoundationMarketSellShellHost.tsx` entfernen (durch Verkaufstisch ersetzt) | Aufräumen | offen | Liste 29.11. |
 | Verkaufs-Einschätzung noch im alten Stil | Transfermarkt | offen | Liste 29.11. |
 | Verhandlungstisch: Lücken gegenüber dem Mockup | Transfermarkt | offen | Liste 29.11. |
-| Hockey-Rollen „bringt/kostet“ aus dem Mockup fehlt | Einsatzliste | offen | Liste 29.11. |
+| Hockey-Rollen „bringt/kostet“ aus dem Mockup fehlt | Einsatzliste | erledigt 06.12. (Befund: das Mockup vom 17.11. kennt kein Hockey, die Zeilen stammen aus dem Konzept 28.11. Stufe M; gebaut als Block im Reiter „Rolle“, qualitativ aus der Motor-Rollentabelle, nur wenn `hockeyFormatFuer` = „rollen“; Test gleicht Tafel und Motor ab). Offen: „beste Rolle für diesen Spieler“, Warnung „kein Defensiver“ ab 4 je Seite, Basketball-Gegenstück | `docs/design/hockey-rollen-06-12.md`, `docs/design/hockey-rollen-06-12/` |
 | Shootout-HUD: Lücken gegenüber dem Mockup | Arena-HUD | offen | Liste 29.11. |
 | PP-Referenzen nach der ersten vollen Saison aus echten Spielständen neu ziehen (Climbing-Route, Takeshi weit, Spielzeit, Dauer, TDM-Serie) | Wertung | offen, nach Saisonende | Bau-Dokumente 30.11./01.12. |
 | Porträt „Lakshmi Ekelemann“ fehlt (404) | Bilder | offen | Liste 29.11. |

@@ -80,6 +80,7 @@ import { baueFormMoralAnzeige, moralUrsachen, type FormMoralAnzeige } from "@/li
 import { berechneKartenWirkung, wertungsPfad } from "@/lib/lineups/formkarten-wirkung";
 import { getFormCardColorForDisciplineCategory, getPlayerClassColor } from "@/lib/lineups/legacy-lineup-modifiers";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
+import { hockeyRollenAnzeigeFuer } from "@/lib/lineups/hockey-rollen-anzeige";
 import "./einsatzliste-modern.css";
 import "./einsatzliste-optik.css";
 
@@ -1474,6 +1475,11 @@ export default function EinsatzlisteModern(props: Props) {
 
   /* ---- Kontext: Rolle ---- */
   const rolle = fokusSlot ? slotRoleByKey.get(fokusSlot.key) ?? null : null;
+  // HOCKEY-ROLLEN „bringt / kostet“ (06.12.): nur wenn der Motor an diesem Spieltag Rollen rechnet (hockeyFormatFuer = "rollen").
+  const hockeyRolle =
+    fokusSlot && fokusSlot.disciplineId === "hockey"
+      ? hockeyRollenAnzeigeFuer(context?.gameState ?? null, context?.matchday?.id ?? context?.matchdayId ?? null, fokusSlot.slotIndex, slotsJeSeite[seite].length)
+      : null;
   const fokusFarbe = fokusSlot ? slotFarbe(fokusSlot.slotIndex) : "var(--bc-leise)";
   const fokusKarte: Karte | null = fokusBesetzer ? rosterCardByActivePlayerId.get(fokusBesetzer) ?? null : hoverZeile ? rosterCardByActivePlayerId.get(hoverZeile.id) ?? null : null;
   const fokusVorschau = fokusSlot ? slotPreviewByKey.get(fokusSlot.key)?.projected ?? null : null;
@@ -1512,6 +1518,20 @@ export default function EinsatzlisteModern(props: Props) {
           <p style={{ marginTop: 6, color: "var(--bc-stumm)" }}>{form.plaetze.find((p) => p.slotIndex === fokusSlot.slotIndex)?.zeile}</p>
         ) : null}
       </div>
+
+      {hockeyRolle ? (
+        <div className="elm-ab elm-bk" data-testid="elm-hockey-rolle" data-fokus={hockeyRolle.fokus}>
+          <span className="bc-gk">
+            <span>Bringt / kostet</span>
+            <span>{hockeyRolle.name}</span>
+          </span>
+          <ul className="elm-bk__liste">
+            {hockeyRolle.bringt.map((t) => <li key={t} className="elm-bk__z elm-bk__z--bringt"><i aria-hidden>+</i><span>{t}</span></li>)}
+            {hockeyRolle.kostet.map((t) => <li key={t} className="elm-bk__z elm-bk__z--kostet"><i aria-hidden>−</i><span>{t}</span></li>)}
+          </ul>
+          {hockeyRolle.zweiGegenZwei ? <p className="elm-rw-note">{hockeyRolle.zweiGegenZwei}</p> : null}
+        </div>
+      ) : null}
 
       <div className="elm-ab">
         <span className="bc-gk">Besetzt mit</span>
