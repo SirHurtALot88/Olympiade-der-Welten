@@ -27,10 +27,13 @@ export function ausruestungFuerBesitzer(
   const eigener = ownerId?.trim() || DEFAULT_ACTIVE_OWNER_ID;
   const kontrolle = buildTeamControlSettingsMap(gameState.teams, gameState.seasonState.teamControlSettings);
   const teams: AusruestungSpielstand["teams"] = {};
+  // PHASE 2: Getragenes ist OFFEN (Belegung und getragene Teile aller Teams), das Lager bleibt verdeckt (Konzept §54).
+  const offen: NonNullable<AusruestungSpielstand["offen"]> = {};
   for (const [teamId, t] of Object.entries(a.teams ?? {})) {
     if (canOwnerManageTeam(kontrolle[teamId], eigener)) teams[teamId] = t;
+    else if (t.getragen && t.getragen.length > 0) offen[teamId] = { belegung: t.belegung ?? {}, getragen: t.getragen };
   }
-  return { version: 1, saat: "", spieltage: a.spieltage, teams, gebucht: {}, platzierungGebucht: {} };
+  return { version: 1, saat: "", spieltage: a.spieltage, teams, gebucht: {}, platzierungGebucht: {}, ...(Object.keys(offen).length > 0 ? { offen } : {}) };
 }
 
 /** Der Spielstand fuer den Browser: `ausruestung` gefiltert. Gibt dieselbe Referenz zurueck, wenn es keine Ausruestung gibt. */

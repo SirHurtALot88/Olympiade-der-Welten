@@ -116,6 +116,13 @@ export type TeamAusruestung = {
   ruhmTage?: RuhmTag[];
   /** Ruhm-Regel 2: insgesamt verdienter Ruhm nach Quelle (alle Teams). */
   ruhmHerkunft?: RuhmHerkunft;
+  /**
+   * PHASE 2 (06.12.): Belegung je Spieler `{ [playerId]: [teilId|null, teilId|null] }` (zwei freie Plaetze, Entscheidung 1). Die Teile
+   * stehen in `getragen`, NICHT im Lager (ein getragenes Teil belegt keinen der 16 Lagerplaetze). Fehlt bei alten Staenden.
+   */
+  belegung?: Record<string, [string | null, string | null]>;
+  /** Die Teile, die gerade getragen werden (Quelle der Wahrheit fuer `belegung`; ein Teil hoechstens einmal). */
+  getragen?: Teil[];
 };
 
 export type AusruestungSpielstand = {
@@ -129,6 +136,11 @@ export type AusruestungSpielstand = {
   gebucht: Record<string, true>;
   /** Platzierungs-Gold je Saison (`<seasonId>:halbzeit`, `<seasonId>:ende`), je einmal. */
   platzierungGebucht: Record<string, true>;
+  /**
+   * PHASE 2: was ein Browser von FREMDEN Teams sehen darf (Getragenes ist offen, das Lager nicht; Konzept §54). Nur in der gefilterten
+   * Nutzlast gesetzt (`ausruestung-sicht.ts`); der Server liest direkt aus `teams`.
+   */
+  offen?: Record<string, { belegung: Record<string, [string | null, string | null]>; getragen: Teil[] }>;
 };
 
 export type AusruestungWirkung = "keine" | "attribute";
@@ -140,6 +152,10 @@ export type AusruestungRegelWechsel = {
   wirkung: AusruestungWirkung;
   schmiede: 0 | 1 | 2 | 3 | 4 | 5;
   effekte: "aus" | "pilot1";
+  /** PHASE 2 (06.12., Entscheidung 2): Deckel des Eignungs-Aufschlags je Spieler und Disziplin. Fehlt = 8. */
+  deckel?: number;
+  /** PHASE 2 (06.12., Entscheidung 3): Regler auf den Aufschlag (Start 1,0), gedreht statt Katalogwerte zu aendern. Fehlt = 1. */
+  regler?: number;
 };
 
 export type AusruestungRegelStempel = {
