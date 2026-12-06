@@ -81,7 +81,7 @@ Danach, weiter klein: **#22** Server-Alarm.
 **Stufe 2 – Fehler, die Chris sieht (Qualität vor seinem Testlauf)**
 9. **#6** Plus/Minus- und Zahl-Baustein (behebt die ungefärbten Differenzen an der Wurzel).
 10. Sichtprüfung aller neuen Seiten am aktuellen Spielstand + Fixes aus der Tabelle oben (Team › Verträge/Kader, Ausrüstung-Verlauf, TDM-Text).
-11. **#3** Seiten-Wächter als Skript, gleich aus der Sichtprüfung heraus gebaut (Scroll, Überlauf, Farben, rohe IDs) – danach in CI.
+11. **#3** Seiten-Wächter als Skript, gleich aus der Sichtprüfung heraus gebaut (Scroll, Überlauf, Farben, rohe IDs) – danach in CI. **Skript gebaut 06.12.** (`scripts/seiten-waechter.mjs`, `npm run seiten-waechter`, Start in `docs/regeln/ui-stil.md`), erster Lauf am Live-Abbild: `docs/design/seiten-waechter-06-12.md`. Offen: Funde abarbeiten, danach in CI.
 12. Arena-Seite scrollt (1947 px bei 1080).
 13. Arena-Spieldauer abschließen: Breaking/I-Spy → Hockey → Mini-DM (je Review + App-Bildfolge).
 
