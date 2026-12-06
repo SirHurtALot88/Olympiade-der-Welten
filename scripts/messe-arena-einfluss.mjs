@@ -33,6 +33,12 @@ import {
   strategieSchalterAusArgs, setzeStrategieSchalter, strategieSchalterText,
   generischeChassisWarnung,
 } from "./lib/rangtreue-messung.mjs";
+import { messSchluessel, messeMitCache, cacheSchalterAusArgs, IST_CACHE_SCHALTER } from "./lib/messcache.mjs";
+
+// MESSCACHE (Backlog #24, scripts/lib/messcache.mjs): die Messung je Disziplin (und Kulissen-Variante) wird unter
+// einem Hash abgelegt (Parameter inkl. Saatversatz); --ohne-cache = weder lesen noch schreiben, --cache-neu = neu
+// messen. Bei jeder Aenderung an der Messlogik dieses Skripts die Versionsnummer hochzaehlen.
+const MESSSKRIPT_VERSION = "messe-arena-einfluss/1";
 
 // Additive Schalter (29.09., MUTATOR ORGANISCH), in beliebiger Position, ohne sie unveraendertes
 // Verhalten der Positionsargumente:
@@ -40,7 +46,8 @@ import {
 //                                 battle-mode.engine.js; Standard der Engine: "je-lauf", gepaart)
 //   --saat-versatz=N              zweiter, unabhaengiger Saatstrom (z.B. 10000000), wie im Handbuch
 //                                 fuer die Pp-Abnahme gefordert
-const schalter = process.argv.slice(2).filter((a) => a.startsWith("--"));
+const schalter = process.argv.slice(2).filter((a) => a.startsWith("--") && !IST_CACHE_SCHALTER(a));
+const CACHE_SCHALTER = cacheSchalterAusArgs(process.argv.slice(2));
 const positionen = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const schalterWert = (name) => schalter.find((a) => a.startsWith(`--${name}=`))?.split("=")[1];
 const MUTATOR_MODUS = schalterWert("mutatoren") ?? null;
@@ -217,7 +224,12 @@ const kulissen = !KULISSE ? [null]
 for (const kulisse of kulissen) {
 const opt = kulisse ? { kulisse, ...(ZIEL ? { ziel: ZIEL } : {}) } : undefined;
 const start = Date.now();
-const e = await seite.evaluate(
+const schluessel = messSchluessel({
+  disziplin, motor: NODE ? "node" : "chromium", skriptVersion: MESSSKRIPT_VERSION, mockupVerzeichnis: dirname(pfad),
+  parameter: { laeufe, saatVersatz: SAAT_VERSATZ, mutatoren: MUTATOR_MODUS, jeSeite: JE_SEITE, opt: opt ?? null, schalter: [...schalter].sort() },
+});
+const { ergebnis: e, ausCache } = await messeMitCache({ disziplin: kulisse ? `${disziplin}@${kulisse}` : disziplin, schluessel, schalter: CACHE_SCHALTER },
+  () => seite.evaluate(
   ([d, n, versatz, modus, js, opt]) => {
     const st = window.setTimeout;
     window.setTimeout = () => 0;
@@ -228,11 +240,11 @@ const e = await seite.evaluate(
     }
   },
   [disziplin, laeufe, SAAT_VERSATZ, MUTATOR_MODUS, JE_SEITE, opt ?? null],
-);
-const dauer = ((Date.now() - start) / 1000).toFixed(0);
+));
+const dauer = ausCache ? "aus Cache" : ((Date.now() - start) / 1000).toFixed(0);
 
 console.log(`Gemessene Datei: ${pfad}`);
-console.log(`${e.disziplin} — ${e.laeufe} Laeufe, Anhebung +${e.anhebung}, ${dauer}s`
+console.log(`${e.disziplin} — ${e.laeufe} Laeufe, Anhebung +${e.anhebung}, ${ausCache ? dauer : dauer + "s"}`
   + (e.mutatorModus ? `, Mutatoren ${e.mutatorModus}` : "") + (SAAT_VERSATZ ? `, Saatversatz ${SAAT_VERSATZ}` : ""));
 if (kulisse) console.log(`Kulisse: ${kulisse} (Ziel: ${e.ziel === "variante" ? "W_variante = Matrix + Kulissen-Profil" : "Matrix"})`);
 if (JE_SEITE) console.log(`Kadergroesse: ${JE_SEITE} je Seite (--je-seite)`);
@@ -256,7 +268,7 @@ if (ROHDATEN) {
   const rohPfad = resolve(kulissen.length > 1 && kulisse ? ROHDATEN.replace(/(\.json)?$/, `.${kulisse}.json`) : ROHDATEN);
   writeFileSync(rohPfad, JSON.stringify({
     disziplin: e.disziplin, laeufe: e.laeufe, anhebung: e.anhebung, mutatorModus: e.mutatorModus ?? null,
-    saatVersatz: SAAT_VERSATZ, kulisse: kulisse ?? null, ziel: e.ziel ?? "matrix", jeSeite: JE_SEITE, datei: pfad, dauerSekunden: Number(dauer),
+    saatVersatz: SAAT_VERSATZ, kulisse: kulisse ?? null, ziel: e.ziel ?? "matrix", jeSeite: JE_SEITE, datei: pfad, dauerSekunden: ausCache ? null : Number(dauer),
     abweichungPp: e.abweichungPp, seitenfehler: fehler.length, matrix,
     reihen: e.reihen.map((r) => ({ attribut: r.attribut, gewinn: r.gewinn, anteil: r.anteil })),
   }, null, 2) + "\n");

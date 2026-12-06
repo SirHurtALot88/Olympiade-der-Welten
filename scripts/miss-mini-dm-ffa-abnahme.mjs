@@ -130,6 +130,8 @@ function eignungNeu(kader, gewichte) {
 
 // --- Auswertung ----------------------------------------------------------------------
 function auswertenFfa(events) {
+  const finale = { n: 0, takte: [], paare: 0, besserSiegt: 0, gross: 0, grossRichtig: 0, teamPaare: 0, teamSieger: 0 };
+  const rundenTakte = [];
   const jeRunde = [], jeEvent = [], jeEventAbs = [], teamRho = [];
   const jeGruppe = new Map(); // gruppe -> [rho je Runde]
   const mech = { buendnisse: 0, schwachstellen: 0, ausgewichen: 0, finishes: 0, ueberstanden: 0, kos: 0, beute: 0, mit: false };
@@ -150,7 +152,7 @@ function auswertenFfa(events) {
         mech.kos += x.st.kos; mech.beute += x.st.beute || 0;
       }
       const star = t.slice().sort((a, b) => b.eig - a.eig)[0];
-      runden++; takte += r.takte;
+      runden++; takte += r.takte; rundenTakte.push(r.takte);
       if (star.platz === 1) star1++;
       if (star.platz <= 2) star2++;
       if (star.platz === 4) starLetzt++;
@@ -173,6 +175,17 @@ function auswertenFfa(events) {
       }
     });
     jeEvent.push(rho(alle)); jeEventAbs.push(rho(alleAbs));
+    if (ev.finale) {
+      const f = ev.finale, [a, b] = f.teilnehmer;
+      finale.n++; finale.takte.push(f.takte);
+      const besser = a.eig === b.eig ? null : a.eig > b.eig ? a : b;
+      if (besser) { finale.paare++; if (besser.platz === 1) finale.besserSiegt++; }
+      if (Math.abs(a.eig - b.eig) >= 15) { finale.gross++; if (besser && besser.platz === 1) finale.grossRichtig++; }
+      // Team-Eignung der Finalisten gegen den Vorrunden-Rang: wie oft gewinnt das Team mit der hoeheren Team-Eignung (Summe der Runden-Eignung)?
+      const teamEigS = (side) => ev.runden.reduce((acc, r) => acc + r.teilnehmer.find((x) => x.side === side).eig, 0);
+      const sa = teamEigS(f.sieger), sv = teamEigS(f.verlierer);
+      if (sa !== sv) { finale.teamPaare++; if (sa > sv) finale.teamSieger++; }
+    }
     const teamEig = [0, 1, 2, 3].map((side) => ev.runden.reduce((a, r) => a + r.teilnehmer.find((x) => x.side === side).eig, 0));
     teamRho.push(rho([0, 1, 2, 3].map((side) => ({ eig: teamEig[side], wert: -ev.teams.find((t) => t.side === side).eventPlatz }))));
   }
@@ -194,6 +207,12 @@ function auswertenFfa(events) {
     paarAnteil: { gross: paar.gross[1], mittel: paar.mittel[1], klein: paar.klein[1] },
     teamRho: mittel(teamRho.filter((v) => !Number.isNaN(v))),
     ausfall: (100 * raus) / kaempfer, takte: takte / runden,
+    rundenTakte: { p10: median(rundenTakte.slice().sort((x, y) => x - y).slice(0, Math.ceil(rundenTakte.length * 0.1)) ), median: median(rundenTakte), p90: rundenTakte.slice().sort((x, y) => x - y)[Math.floor(rundenTakte.length * 0.9)], max: Math.max(...rundenTakte) },
+    finale: finale.n ? {
+      n: finale.n, takteMittel: finale.takte.reduce((x, y) => x + y, 0) / finale.n, takteMedian: median(finale.takte), takteP90: finale.takte.slice().sort((x, y) => x - y)[Math.floor(finale.n * 0.9)],
+      besserSiegtProzent: (100 * finale.besserSiegt) / Math.max(1, finale.paare), grossRichtigProzent: (100 * finale.grossRichtig) / Math.max(1, finale.gross), grossAnzahl: finale.gross,
+      teamMitMehrEignungSiegtProzent: (100 * finale.teamSieger) / Math.max(1, finale.teamPaare),
+    } : null,
   };
 }
 
@@ -202,6 +221,10 @@ const fest = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
 // (window.__arena.kampfRegel, docs/design/kampf-tdm-minidm-28-11.md).
 const NODE = hat("node");
 const KAMPF = wert("kampf");
+// DAUER-REGEL (01.12., docs/design/dauer-minidm-01-12.md): --dauer=neu|neu2 (window.__arena.dauerBloecke; Vorgabe des Motors: neu2 = lange Runden + Finale),
+// --lang='<json>' mischt Parameter der langen Runden/des Finales (window.__arena.miniDmFfaLang, nur Messung).
+const DAUER = wert("dauer");
+const LANG = wert("lang") ? JSON.parse(wert("lang")) : null;
 const browser = NODE ? null : await chromium.launch(existsSync(fest) ? { executablePath: fest } : {});
 // `kWerte` wird NUR gesetzt, wenn --k tatsaechlich etwas misst -- ohne --k bleibt `ausgabe` sonst
 // GENAU die alte Form (Opus-Review PR3, 24.10.: "ohne --k byte-identisch" stimmte fuer die
@@ -220,6 +243,8 @@ try {
     await seite.waitForFunction(() => window.__arena && window.__arena.miniDmFfaEvent, null, { timeout: 60000 });
   }
   if (KAMPF) await seite.evaluate((k) => window.__arena.kampfRegel(k), KAMPF);
+  if (DAUER) await seite.evaluate((d) => window.__arena.dauerBloecke(d), DAUER);
+  if (LANG) ausgabe.lang = await seite.evaluate((p) => window.__arena.miniDmFfaLang(p), LANG);
   // P4 (18.11.): OLY_FORM_MODUS=echt misst mit einem Einsatzlisten-Szenario je Pod-Team statt der Ersatzkarte
   // (mdffaFormkartenFuer() in battle-mode.engine.js). Ohne die Variable unveraendert.
   if (process.env.OLY_FORM_MODUS) await seite.evaluate((m) => window.__arena.formModusMessung(m), process.env.OLY_FORM_MODUS);
@@ -319,6 +344,8 @@ function druckeKadergroesse(titel, stroeme, pp) {
     console.log(`  Star: Rang 1 ${f(s.star1, 1)} %  · erste zwei ${f(s.star2, 1)} %  · letzter ${f(s.starLetzt, 1)} %`);
     console.log(`  Paare richtig: >=15 ${f(s.paarGross, 1)} %  · 5-15 ${f(s.paarMittel, 1)} %  · <5 ${f(s.paarKlein, 1)} %   (Paare ${JSON.stringify(s.paarAnteil)})`);
     console.log(`  Team-rho (Eventplatz, NICHT die CLAUDE.md-Schranke) ${f(s.teamRho)}    Ausfallquote ${f(s.ausfall, 1)} %   Takte je Runde ${f(s.takte, 2)}`);
+    if (s.rundenTakte) console.log(`  Takte je Runde: Median ${s.rundenTakte.median}  p90 ${s.rundenTakte.p90}  max ${s.rundenTakte.max}`);
+    if (s.finale) console.log(`  FINALE (${s.finale.n}): Takte Mittel ${f(s.finale.takteMittel, 1)} Median ${s.finale.takteMedian} p90 ${s.finale.takteP90}   besserer Kaempfer siegt ${f(s.finale.besserSiegtProzent, 1)} %   (Abstand >= 15: ${f(s.finale.grossRichtigProzent, 1)} % von ${s.finale.grossAnzahl})   Team mit mehr Eignung siegt ${f(s.finale.teamMitMehrEignungSiegtProzent, 1)} %`);
     if (s.mechanik) console.log(`  je Runde: Buendnisse ${f(s.mechanik.buendnisse, 2)} · Schwachstellen ${f(s.mechanik.schwachstellen, 2)} · Positionierungen ${f(s.mechanik.ausgewichen, 2)} · Finishes ${f(s.mechanik.finishes, 2)} · Finisher ueberstanden ${f(s.mechanik.ueberstanden, 2)} · K.o. durch Schaden ${f(s.mechanik.kos, 2)} · geteilte Beute ${f(s.mechanik.beute, 2)}`);
   }
   for (const [v, r] of Object.entries(pp)) {

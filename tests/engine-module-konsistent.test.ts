@@ -12,8 +12,10 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  fremdeModulDateien,
   ladeManifest,
   leseModule,
+  moduleFuerDisziplin,
   pruefeRundweg,
   setzeZusammen,
   zaehleZeilen,
@@ -44,6 +46,31 @@ describe("Arena-Engine: Module == Gesamtdatei", () => {
       .map((m) => ({ datei: m.datei, zeilen: zaehleZeilen(m.inhalt) }))
       .filter((m) => m.zeilen > MAX_ZEILEN_JE_MODUL);
     expect(zuGross).toEqual([]);
+  });
+});
+
+describe("Feinschnitt je Disziplin (06.12.): jedes Modul ist etikettiert, jede Disziplin hat eigene Module", () => {
+  const manifest = ladeManifest();
+  const disziplinen = Object.values(manifest.chassis ?? {}).flat();
+
+  it("das Manifest kennt alle zwanzig Disziplinen ueber seine Chassis", () => {
+    expect(new Set(disziplinen).size).toBe(20);
+  });
+
+  it("jedes Modul traegt `disziplinen` (Disziplin-IDs, Chassis-Name oder kern)", () => {
+    const ohne = manifest.module.filter((m) => !Array.isArray(m.disziplinen) || m.disziplinen.length === 0).map((m) => m.datei);
+    expect(ohne).toEqual([]);
+  });
+
+  it("jede Disziplin hat mindestens ein eigenes Modul, und --liste findet sie auch ueber Kurzformen", () => {
+    for (const d of disziplinen) expect(moduleFuerDisziplin(manifest, d).eigen.length, d).toBeGreaterThan(0);
+    expect(moduleFuerDisziplin(manifest, "zeitfahren").disziplin).toBe("time-trial");
+    expect(moduleFuerDisziplin(manifest, "takeshi").disziplin).toBe("takeshis-castle");
+    expect(() => moduleFuerDisziplin(manifest, "breakdance")).toThrow(/Unbekannte Disziplin/);
+  });
+
+  it("unter arena-engine/ liegt keine Modul-Datei, die das Manifest nicht kennt", () => {
+    expect(fremdeModulDateien(manifest)).toEqual([]);
   });
 });
 

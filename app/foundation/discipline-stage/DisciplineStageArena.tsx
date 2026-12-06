@@ -140,6 +140,7 @@ import ArenaWechsel from "@/app/foundation/battle-arena/ArenaWechsel";
 import { isBattleModeSave } from "@/lib/season/game-mode";
 import { isMutatorAlsFormAktiv, MUTATOR_FORM_JE_TREFFER } from "@/lib/battle/battle-mutator-organisch";
 import { prefetchDisciplineStageMedia } from "@/lib/foundation/foundation-panel-prefetch";
+import type { ArenaReplayAntwort, ArenaReplayZustand } from "@/lib/foundation/battle-arena/arena-replay-umschlag";
 
 // Disziplinen mit fertigem nativem Renderer (löst schrittweise das iframe ab).
 // Nativer Renderer je Disziplin. Engine, FX, Sounds, Ticker, Podest, Detail-
@@ -2877,6 +2878,54 @@ export default function DisciplineStageArena({
       bereitsGewertet: !!gewertet,
     });
   }, [battleArenaSpieltag, matchdaySides, disciplineId, scoringProgress, gameState, preview, matchdayId, matchdayDisciplineOptions]);
+  /**
+   * REPLAY EINER GEBUCHTEN SEITE (06.12., docs/design/replay-gebucht-06-12.md): ist die gezeigte Seite schon gebucht, holt die
+   * Arena die beim Buchen abgelegten Team-Eingaben ihres Spiels (Arena-Basis-Route, nur lesend). Der Host speist den Motor dann
+   * damit statt mit dem heutigen Spielstand; fehlt die Ablage, sagt die Endtafel das ehrlich. Vor der Buchung `null`: der
+   * Live-Lauf IST die Buchung.
+   */
+  const battleArenaGewertet = battleArenaHudKontext?.bereitsGewertet ?? false;
+  const replaySchluessel =
+    battleArenaSpieltag && battleArenaGewertet && saveId && seasonId && matchdayId && ownTeamId
+      ? `${saveId}|${seasonId}|${matchdayId}|${battleArenaSpieltag.disciplineId}|${ownTeamId}`
+      : null;
+  const [replayAblage, setReplayAblage] = useState<{ schluessel: string; zustand: ArenaReplayZustand } | null>(null);
+  useEffect(() => {
+    if (!replaySchluessel || !battleArenaSpieltag || !saveId || !seasonId || !matchdayId || !ownTeamId) return;
+    const controller = new AbortController();
+    // Bewusst bei jedem Schluesselwechsel neu (kein Sitzungs-Cache): die Ablage entsteht erst mit der Buchung.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setReplayAblage({ schluessel: replaySchluessel, zustand: { status: "laedt", disziplin: null } });
+    const query = new URLSearchParams({
+      saveId,
+      seasonId,
+      matchdayId,
+      teamId: ownTeamId,
+      source: "sqlite",
+      replayDisciplineId: battleArenaSpieltag.disciplineId,
+    });
+    fetch(`/api/matchday/arena-base?${query.toString()}`, { cache: "no-store", signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { arenaReplay?: ArenaReplayAntwort } | null) => {
+        if (controller.signal.aborted) return;
+        const antwort = json?.arenaReplay;
+        setReplayAblage({
+          schluessel: replaySchluessel,
+          zustand: antwort?.status === "da" && antwort.disziplin ? antwort : { status: "fehlt", disziplin: null },
+        });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setReplayAblage({ schluessel: replaySchluessel, zustand: { status: "fehlt", disziplin: null } });
+      });
+    return () => controller.abort();
+    // battleArenaSpieltag steckt im Schluessel (Disziplin); seine Objektidentitaet allein soll nicht neu laden.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [replaySchluessel]);
+  const battleArenaGebucht: ArenaReplayZustand | null = !replaySchluessel
+    ? null
+    : replayAblage?.schluessel === replaySchluessel
+      ? replayAblage.zustand
+      : { status: "laedt", disziplin: null };
   const arenaFlaeche = waehleArenaFlaeche({
     istBattleSave: isBattleModeSave(gameState),
     echteWerte: mode === "real",
@@ -3474,6 +3523,7 @@ export default function DisciplineStageArena({
                   : null,
               onEnde: beimBattleArenaEnde,
               hud: battleArenaHudKontext,
+              gebucht: battleArenaGebucht,
             }}
           />
           {gebuchtesBattleErgebnis && (disciplineEnded || battleArenaSieger) ? (

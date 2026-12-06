@@ -59,6 +59,13 @@ import {
   IST_STRATEGIE_SCHALTER, strategieSchalterAusArgs, setzeStrategieSchalter, strategieSchalterText,
   generischeChassisWarnung, rhoAbnahmeLabel,
 } from "./lib/rangtreue-messung.mjs";
+import { messSchluessel, messeMitCache, cacheSchalterAusArgs, IST_CACHE_SCHALTER } from "./lib/messcache.mjs";
+import { createHash } from "node:crypto";
+
+// MESSCACHE (Backlog #24, scripts/lib/messcache.mjs): je Disziplin (und Kulissen-Variante) unter einem Hash
+// abgelegt; --ohne-cache = weder lesen noch schreiben, --cache-neu = neu messen und ueberschreiben.
+// Bei jeder Aenderung an der Messlogik dieses Skripts die Versionsnummer hochzaehlen.
+const MESSSKRIPT_VERSION = "miss-alle-disziplinen/1";
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // OLY_SEITE (15.11., additiv): misst einen anderen Motorstand (z. B. eine Mockup-Kopie mit einem
@@ -157,7 +164,8 @@ const B_INHALT_SCHALTER = bInhaltArg ? bInhaltArg.slice("--buehne-inhalt=".lengt
 // Hatz-Wellen, docs/design/lange-disziplinen-kuerzen-30-11.md). Ohne den Schalter gilt die Motor-Vorgabe "kurz".
 const spielzeitArg = roheArgs.find((a) => a.startsWith("--spielzeit="));
 const SPIELZEIT_SCHALTER = spielzeitArg ? spielzeitArg.slice("--spielzeit=".length) : null;
-const rest = roheArgs.filter((a) => !a.startsWith("--dauer=") && !a.startsWith("--spielzeit=") && !a.startsWith("--basketball-format=") && !a.startsWith("--gewichtheben-format=") && !a.startsWith("--football-format=") && !a.startsWith("--takeshi-kurs=") && !a.startsWith("--buehne-inhalt=") && !a.startsWith("--zeitfahren-strecke=") && !a.startsWith("--basketball-puste=") && !a.startsWith("--basketball-regel=") && !a.startsWith("--hockey-rollen=") && !a.startsWith("--hockey-modus=") &&!a.startsWith("--breaking-format=") && a !== "--einzelkader" && a !== "--node" && a !== "--bootstrap-unsicherheit" && !a.startsWith("--je-seite=") && !a.startsWith("--mutatoren=") && !a.startsWith("--kulisse=") && !IST_BUEHNE_SCHALTER(a) && !IST_STAFFEL_PAAR_SCHALTER(a) && !IST_KONTAKT_SCHALTER(a) && !IST_STRATEGIE_SCHALTER(a));
+const CACHE_SCHALTER = cacheSchalterAusArgs(roheArgs);
+const rest = roheArgs.filter((a) => !IST_CACHE_SCHALTER(a) && !a.startsWith("--dauer=") && !a.startsWith("--spielzeit=") && !a.startsWith("--basketball-format=") && !a.startsWith("--gewichtheben-format=") && !a.startsWith("--football-format=") && !a.startsWith("--takeshi-kurs=") && !a.startsWith("--buehne-inhalt=") && !a.startsWith("--zeitfahren-strecke=") && !a.startsWith("--basketball-puste=") && !a.startsWith("--basketball-regel=") && !a.startsWith("--hockey-rollen=") && !a.startsWith("--hockey-modus=") &&!a.startsWith("--breaking-format=") && a !== "--einzelkader" && a !== "--node" && a !== "--bootstrap-unsicherheit" && !a.startsWith("--je-seite=") && !a.startsWith("--mutatoren=") && !a.startsWith("--kulisse=") && !IST_BUEHNE_SCHALTER(a) && !IST_STAFFEL_PAAR_SCHALTER(a) && !IST_KONTAKT_SCHALTER(a) && !IST_STRATEGIE_SCHALTER(a));
 const SPIELE = Number(rest[0] || 24);
 const NUR = rest.slice(1);
 
@@ -221,12 +229,24 @@ try {
       : KULISSE === "alle" ? (profile[d] ? profile[d].varianten : [null])
       : [KULISSE];
     for (const kulisse of varianten) {
-      const z = await disziplinMessen(seite, d, {
-        n: SPIELE, kaderFamilie: EINZELKADER ? null : kaderFamilie,
-        ...(JE_SEITE ? { jeSeite: JE_SEITE } : {}),
-        ...(MUTATOREN ? { mutatoren: MUTATOREN } : {}),
-        ...(kulisse ? { kulisse } : {}),
+      const familie = EINZELKADER ? null : kaderFamilie;
+      const schluessel = messSchluessel({
+        disziplin: d, motor: NODE ? "node" : "chromium", skriptVersion: MESSSKRIPT_VERSION,
+        mockupVerzeichnis: process.env.OLY_SEITE ? path.dirname(path.resolve(process.env.OLY_SEITE)) : path.join(WURZEL, "public/mockups"),
+        parameter: {
+          spiele: SPIELE, kulisse, einzelkader: EINZELKADER, bootstrap: BOOTSTRAP_UNSICHERHEIT,
+          // alle Schalter (Reihenfolge egal), ohne die Cache-Schalter; Kaderquelle als Inhaltshash
+          schalter: roheArgs.filter((a) => a.startsWith("--") && !IST_CACHE_SCHALTER(a)).sort(),
+          kader: familie ? createHash("sha256").update(JSON.stringify(familie)).digest("hex") : null,
+        },
       });
+      const { ergebnis: z } = await messeMitCache({ disziplin: kulisse ? `${d}@${kulisse}` : d, schluessel, schalter: CACHE_SCHALTER },
+        () => disziplinMessen(seite, d, {
+          n: SPIELE, kaderFamilie: familie,
+          ...(JE_SEITE ? { jeSeite: JE_SEITE } : {}),
+          ...(MUTATOREN ? { mutatoren: MUTATOREN } : {}),
+          ...(kulisse ? { kulisse } : {}),
+        }));
       if (kulisse) z.d = `${z.d}@${kulisse}`;
       zeilen.push(z);
     }

@@ -1,76 +1,101 @@
-# Arena-Engine in Modulen (seit 05.12.)
+# Arena-Engine in Modulen (seit 05.12., Feinschnitt je Disziplin 06.12.)
 
 `public/mockups/battle-mode.engine.js` (eine async-IIFE, ~80.000 Zeilen) wird **aus den Modulen in diesem
 Ordner zusammengesetzt**. Die Module sind Textabschnitte, keine eigenständigen JS-Module: aneinandergehängt
 ergeben sie die Gesamtdatei **Byte für Byte**. Wertung, Fingerabdruck und Eingabe-Hash des Vorlaufs
 (`lib/battle/arena-eingabe-hash.ts`) hängen nur an der Gesamtdatei und bewegen sich durch den Schnitt nicht.
 
+## Erst die Leseliste, dann lesen
+
+```
+node scripts/engine-zusammensetzen.mjs --liste <disziplin>     z. B. hockey, zeitfahren, takeshi, schach, ispy, minidm
+```
+
+zeigt drei Blöcke: **EIGEN** (Code nur dieser Disziplin, zuerst lesen und dort arbeiten), **CHASSIS** (gemeinsam mit den
+anderen Disziplinen desselben Chassis; nur lesen, wenn der Auftrag das Chassis berührt) und **KERN** (alle Disziplinen; nur
+gezielt mit grep). Ein Arena-Auftrag liest also EIGEN ganz und den Rest höchstens stellenweise. Zwei Agenten an zwei
+Disziplinen arbeiten in verschiedenen EIGEN-Dateien; wer ein CHASSIS- oder KERN-Modul ändert, trifft alle Disziplinen dieses
+Bereichs (Fingerabdruck aller betroffenen Disziplinen prüfen).
+
 ## Arbeitsregel
 
 1. **Engine nie direkt bearbeiten**, sondern das Modul hier. Danach:
    `node scripts/engine-zusammensetzen.mjs` und **beide** committen (Modul + Gesamtdatei).
 2. Der Wächter `tests/engine-module-konsistent.test.ts` (fährt `engine-zusammensetzen.mjs --pruefen`) wird rot,
-   wenn Module und Gesamtdatei auseinanderlaufen oder ein Modul über 8.000 Zeilen wächst.
+   wenn Module und Gesamtdatei auseinanderlaufen, ein Modul über 8.000 Zeilen wächst, ein Modul kein Etikett
+   `disziplinen` trägt oder hier eine `.js`-Datei liegt, die `reihenfolge.json` nicht kennt.
 3. **Merge-Konflikt** in Modul und Gesamtdatei: nur das Modul auflösen, dann `node scripts/engine-zusammensetzen.mjs`
    (überschreibt die Gesamtdatei samt Konfliktmarken), beides `git add`.
-4. **Alter Branch, der noch die Gesamtdatei bearbeitet hat:** `git merge origin/main`, dann
-   `node scripts/engine-zerlegen.mjs` — es übernimmt den Stand der Gesamtdatei in die Module (auch mit
-   Konfliktmarken: die landen dann im betroffenen Modul, dort auflösen, danach `engine-zusammensetzen.mjs`).
-   Zum Schluss `node scripts/engine-zusammensetzen.mjs --pruefen` und `git diff --stat arena-engine/`:
-   es dürfen nur die Module wandern, deren Bereich der Branch angefasst hat.
+4. **Alter Branch, der noch die Gesamtdatei oder alte Modulnamen bearbeitet hat** (vor dem 05.12. bzw. vor dem
+   Feinschnitt vom 06.12. mit 34 Modulen wie `31-feldspiel-regeln-basketball-hockey.js`): `git merge origin/main`,
+   Konflikte nur in der **Gesamtdatei** lösen (alte Module mit Konflikt „deleted by them“ einfach `git rm`), dann
+   `node scripts/engine-zerlegen.mjs --alte-entfernen` -- es übernimmt den Stand der Gesamtdatei in die neuen Module und
+   löscht Modul-Dateien, die das Manifest nicht mehr kennt. Zum Schluss `node scripts/engine-zusammensetzen.mjs --pruefen`
+   und `git add -A arena-engine/`; `git diff --stat origin/main -- arena-engine/` zeigt nur die Module, deren Bereich
+   der Branch angefasst hat.
 
-## Grenzen und Anker
+## Grenzen, Anker, Etiketten
 
 Die Grenzen stehen in `reihenfolge.json`, nicht als Marken in der Engine: je Modul ein **Anker** (Anfang einer
 Zeile nahe am Modulbeginn, in der Gesamtdatei genau einmal am Zeilenanfang) und **davor** (so viele Zeilen über
 dem Anker gehören noch zum Modul, meist die `// ====`-Linie). Ankerzeile und `davor`-Zeilen also nicht ändern
 oder verschieben; sonst Anker im Manifest nachziehen. Neues Modul = neuer Manifest-Eintrag an der passenden
-Stelle, dann `node scripts/engine-zerlegen.mjs`. **Nichts zwischen Modulen umsortieren**, solange die
+Stelle (mit `disziplinen`), dann `node scripts/engine-zerlegen.mjs`. **Nichts zwischen Modulen umsortieren**, solange die
 Gesamtdatei bytegleich bleiben soll; Umsortieren ist eine Wertungsfrage (Fingerabdruck-Abnahme).
 
-## Welches Modul enthält was
+`disziplinen` je Modul: Disziplin-IDs (eigener Code), ein Chassis-Name aus `chassis` (`feldspiel`, `buehne`, `bahn`,
+`kampf`) oder `kern`. Ein Modul mit mehreren IDs (z. B. `00-02`, `11-02`, `45-10`) ist für jede davon EIGEN.
 
-Die Reihenfolge folgt den Chassis-Schichten der Engine (Motor, Schritt, Zeichnen, Bedienung), nicht den
-Disziplinen. Eine Disziplin steckt deshalb meist in 4 bis 8 Modulen (Spalte rechts: wo sie hauptsächlich sitzt).
+**Rezept-Tabellen je Disziplin:** `FELDSPIEL_ART`, `BUEHNE_ART` und `BAHN_ART` sind an den Disziplin-Schlüsseln
+geschnitten: `30-01`/`40-03`/`62-01` tragen den Kopf (`const …_ART={`), danach je Disziplin ein Modul mit genau ihrem
+Eintrag (`30-02-basketball-art` … `62-06-takeshi-art`); der Eintrag davor bzw. das folgende Modul schließt das Objekt.
+Diese Module sind für sich kein gültiges JS (wie alle Module hier); beim Bearbeiten Klammern und Kommas am Ende
+des Eintrags stehen lassen. `ARENA_ART` (TDM, Mini-DM, Battlefield) liegt ganz in `20-04`.
 
-| Modul | Inhalt |
+## Disziplin → eigene Module (EIGEN)
+
+| Disziplin | Module |
 |---|---|
-| `00-kern-start-bilder-requisiten` | IIFE-Kopf, Stopp-Zustand, `setzeFont`, Bildladen, SPRITES/B_SPRITES, Kopf-Zeichner, Handrequisiten Hockey/Heben/Schach/Eis/Tennis, Rüstung/Trikot/Beine/Haare umfärben |
-| `10-figur-baukasten` | `BAU` (Modell je Spieler), Höhenkorrektur, VOLLBILD |
-| `11-figur-pixel-requisiten` | PixelLab-Figuren, Requisiten je Disziplin (`DISZIPLIN_PROP`), `zeichneSpriteKoerper` |
-| `20-kern-regeln-arena-chassis` | Skill-Schema, KURS, SQUAD/OPP, Brücke zur App, REC/Archetypen, Kontakt, Slots je Disziplin, Oberflächen, Traits, Mutator, Formkarten, `aufEignung`, ARENA_ART, Rezepte, Battlefield-Domination |
-| `30-feldspiel-chassis` | (Kommentar Bühne-Chassis), FELDSPIEL_ART, Spielzeit-Regel, NBA2K-Eingriffe, Kurven, Taktik-Karte, Bewegung, Spacing, Laufwege |
-| `31-feldspiel-regeln-basketball-hockey` | SLOTS, Eishockey Torwart/Puck/Check, Puste, Strafen, Hockey-Wall/Endphase, Basketball-Puste/-Defense, Hockey-Rollen |
-| `32-feldspiel-shootouts-goalline` | Hockey-Shootout, Basketball-Dreier-Shootout, Football-Goal-Line (je Motor + Anzeige) |
-| `33-feldspiel-wert-torwart-football` | `feldspielWert`, `istHockey`/…, Torwart, Bully, Football Downs/Snap/Rollenlotterie/NFL-Motor |
-| `34-feldspiel-live-engine` | `initFeldspielLive`, Deckung, Ballaktion, Wurf, Freiwürfe, Schiri, Pass, Teamfouls, Hockey-Schuss, `stepFeldspielLive`, `stepFeldspiel` |
-| `35-feldspiel-hud-zeichnen` | Feldspiel-HUD, Eisfläche, Tor/Korb, `bodenFeldspiel`, `zeichneFeldspiel`, Feld-Kamera, Basketball-Effekte |
-| `40-buehne-chassis` | Folterbank (Breaking), I-Spy-Fundorte, BUEHNE_ART, Duell-Logik, Wertungsmodus Bühne, Schach-Uhr, Wettessen-Mauer, Fechten-Format, `bauBuehne` |
-| `41-disziplin-heben-sandsack` | Gewichtheben-Rundenrechner, Sandsack-Finale (alle Wege), Trage-Pose, Flag-10-Schicht |
-| `42-disziplin-ispy-motor` | I-Spy-Tick-Rechner, Knack-Motor V2, Räume, `baueSchatzsuche` |
-| `43-disziplin-breaking-motor` | Breaking Gauntlet, Tag-Team-1v1 und dessen Anzeige |
-| `44-buehne-schritte` | `stepBuehne`, Kür, Cypher, Heben, Schach, Fechten, Tennis, I-Spy, Wettessen (`step*`), Bühnen-HUD, `bodenBuehne` |
-| `45-buehne-bilder-tennis-fechten-ispy-wettessen` | Team-Feier, Bühnenbilder Showcase/Tennis/Wettessen/I-Spy/Eis/Fechten, Broadcast-Optik, Teilnehmerbilder |
-| `46-buehne-bilder-showcase-eis-heben-schach-breaking` | Talentshow und Acts, Eis-Duett, Gewichtheben-, Schach-, Breaking-Bühnenbild |
-| `50-ui-aufstellung-ki-spaehen` | Aufstellung (`renderList`/`renderBoard`), Formatleiste, KI-Schlachtplan, Spähen, `renderOpp`, `renderProfile` |
-| `51-kern-leinwand-zustand-zufall-build` | Leinwand `cv`/`ctx`, Laufzeitzustand (`U`, `t`), Zufall `seed`/`rr`, `baueEinheit`, `build()` |
-| `52-kampf-mechanik-wertung` | TDM-Respawn, Wirkung aus Attributen, Kontrollpunkte, Zielansage, Projektile, Führung, `stepSim`, WERTUNG_CHASSIS |
-| `60-bahn-zeit-hud` | Angezeigte Zeit, Bahn-HUD |
-| `61-boden-kulissen` | Arena-Boden, Takeshi-Fallen/-Route, HYROX-Boden, Zeitfahren-Strecke/-Kamera, Climbing-Wand |
-| `62-bahn-chassis` | BAHN_FLAGS, BAHN_ART, WERTUNG_RENNEN/…, Kamera, Oval der Staffel, Stationsduell |
-| `63-bahn-formate-spurt-staffel-hatz-hyrox` | Takeshi-Kurs, `bauSpurt`, Übergabe, Staffel-Pakete, Gelände, Rennplan, Hatz, HYROX |
-| `64-bahn-canyon-und-schritte` | Climbing-Canyon-Motor, `stepSpurt`, `stepStaffel`, `stepParcours`, `stepClimbing`, `stepZeitfahren`, `stepHuerden` |
-| `65-bahn-zeichnen-canyon-spurt` | Canyon zeichnen + HUD-Profil, `zeichneSpurt`, Streckenband |
-| `70-ui-effekte-zeit-livestand` | Skill-Effekte, Zeit-Dehnung, Sendungsrahmen, Render-Interpolation, Live-Stand |
-| `71-ui-hud-einlauf-bedienung` | HUD-System, `loop()`, Einlauf, Kaderleiste/Endstand, Bedienseiten (Fokus, Rennplan, Zielansage), Alternativ-Rechner |
-| `80-minidm-leinwand-reset-serie` | Mini-DM auf der Leinwand, `reset()`, Steuerknöpfe, `serieVon` |
-| `81-pod-battlefield` | Battlefield-Pod, Domination mit fünf Punkten |
-| `82-pod-tdm-gefecht` | TDM-Gefecht, Kampf-Zielwahl, Best of 3, Replay |
-| `83-pod-minidm-ffa` | Mini-DM als 4-Team-FFA |
-| `84-pod-bahn` | Bahn im Pod-Format (Vier-Team-Rennen) |
-| `90-sonden-protokoll-export` | Mess-Sonden, `spieleDisziplin`, Serien, Spieltags-Ansicht, `window.__arena`, Bootstrap |
+| basketball | `30-02` art, `30-07` NBA2K/Kurve/Bewegung (auch Chassis), `31-03` Puste, `31-05` Puste/Defense, `32-02` Dreier-Shootout, `35-04` Korb/Linien, `35-06` Effekte/Ton, `71-03` Attribut-Einfluss |
+| football | `30-03` art, `32-03` Goal-Line, `33-02` Downs/Snap/NFL |
+| hockey | `00-02` Schläger, `30-04` art, `30-06` Schussablauf, `31-02` Torwart/Puck/Check, `31-03` Puste, `31-04` Strafen/Wall/Endphase, `31-06` Torwart-Regel, `31-07` Rollen, `32-01` Shootout, `33-01` Wert/Torwart/Bully, `34-02` Schuss gezeigt = gebucht, `35-02` Eisfläche |
+| gewichtheben | `00-02` Hantel, `40-04` art, `40-16` Lasten/Schicht-Format, `41-01` Rundenrechner, `41-02` Sandsack Weg C, `41-03` Sandsack-Präsentation, `41-04` Schicht, `44-04` Schritt, `45-07` Boden/Tafel, `46-03` Lampe, `46-05` Wertung/Bühnenbild |
+| showcase | `11-02` Requisiten, `40-05` art, `45-02` Bühnenbild-Logik, `45-04` Boden, `46-01` Talentshow/Acts |
+| eiskunstlauf | `00-02` Kufe/Programme, `40-06` art, `40-21` Bau (auch Bühne), `44-02` Kür/Sturz, `45-08` Eisfläche, `46-02` Duett-Bühne |
+| breaking | `40-01` Folterbank, `40-07` art, `43-01` Motor (Gauntlet, Tag-Team), `44-03` Cypher/Zweierpaar, `46-07` Cypher-Bühne |
+| wettessen | `40-08` art, `40-20` Mauer, `44-09` Schritt, `45-05` Bühnenbild, `45-15` Teilnehmer/Menü/Zonen |
+| speed-schach | `00-02` Schachuhr, `40-09` art, `40-18` Uhr, `44-05` Schritt, `45-11` Broadcast, `46-06` Bühnenbild, `71-06` Pin |
+| i-spy | `11-02` Lupe, `40-02` Räume/Fundorte, `40-10` art, `42-01` Motor, `44-08` Schritt, `45-06` Escape-Room, `45-14` Teilnehmerbild |
+| tennis | `11-02` Schläger, `40-11` art, `40-14` Aufschlag/Druck, `44-07` Schritt, `45-03` Platz, `45-10` Nahansicht, `45-11` Broadcast, `45-12` Zeichnen |
+| fechten | `11-02` Degen, `40-12` art, `40-21` Fechten-Format (auch Bühne), `44-06` Schritt, `45-10` Nahansicht, `45-11` Broadcast, `45-13` Bühnenbild |
+| spurt (Hatz, HYROX) | `11-02` Spikes, `61-03` HYROX-Halle, `61-05` Boden (auch Bahn), `62-02` art, `63-04` Säule, `63-08` Hatz, `63-09` HYROX, `64-07` Hürden-Schritt |
+| time-trial | `11-02` Weste, `61-06` Boden/Strecke, `62-03` art, `63-05` Gelände, `64-06` Schritt, `71-06` Fokus |
+| climbing | `61-07` Wand/Kulisse, `62-04` art, `64-01` Canyon-Motor, `64-05` Schritt, `65-01` Canyon zeichnen/HUD |
+| staffel | `11-02` Stab, `61-08` Oval-Boden, `62-05` art, `62-08` Oval, `63-03` Kurve/Übergabe/Marke/Paare, `63-04` Säule, `63-06` ganze Runde, `64-03` Schritt/Feier |
+| takeshis-castle | `11-02` Startnummer, `61-02` Fallen, `61-04` Route/Boden, `62-06` art, `63-01` Kurs je Saison, `64-04` Schritt |
+| tdm | `82-01` Kampf-Zielwahl (mit Mini-DM), `82-02` Best of 3/Verdrahtung; Motor im Kampf-Chassis `52-01`, Rezept in `20-04` |
+| mini-dm | `80-01` Leinwand/Rundenshow-Zustand, `82-01` Kampf-Zielwahl, `83-01` FFA (Motor, Abnahme, interaktiv) |
+| battlefield | `81-01` Pod (Einstiege, Gefecht je Ort, Domination 5), `82-03` Replay; Domination-Grundlage in `20-04` |
 
-Disziplin → Hauptmodule: Hockey 31, 34, 33, 30 · Basketball 34, 30, 31, 35 · Football 33, 30, 32 · Breaking 46, 43, 44, 40 ·
-I-Spy 42, 45, 44 · Climbing 65, 64, 62 · Takeshi 64, 62, 61, 63 · TDM 82, 52 · Battlefield 81, 51, 82, 20 · Staffel 63, 64, 60 ·
-Spurt 63, 62, 64 · Zeitfahren 61, 65, 64 · Mini-DM 83, 71 · Gewichtheben 41 · Schach 40, 44, 46 · Eiskunstlauf 44, 46 ·
-Tennis/Fechten 44, 40, 45 · Wettessen 45, 40, 44 · Showcase 46, 45. Messsonden aller Disziplinen: 90.
+## Gemeinsame Module (CHASSIS und KERN)
+
+| Etikett | Module |
+|---|---|
+| feldspiel | `30-01` Kopf FELDSPIEL_ART, `30-05` Zustand/Spielzeit, `30-07` NBA2K/Kurve/Bewegung/Spacing, `30-08` Laufwege/bauFeldspiel, `31-01` Slots, `31-03` Puste, `33-01` feldspielWert, `34-01` Live-Engine (Ballaktion, Wurf, Pass), `34-03` Bewegung/stepFeldspiel, `35-01` HUD, `35-03` Boden, `35-05` Zeichnen/Kamera, `62-07` (WERTUNG_HOCKEY/FOOTBALL) |
+| buehne | `30-01` Kommentar, `40-03` Seitenrand/Kopf BUEHNE_ART, `40-13` Duell-Logik, `40-15` Tauziehen/TEILNEHMER, `40-17` Inhalt/Dauer/Strategie, `40-19` Wertung ein Maß/Wertungsmodus, `40-21` bauBuehne, `44-01` stepBuehne, `44-10` HUD/Boden, `45-01` Team-Feier, `45-09` zeichneBuehne, `45-11` Duell-Broadcast, `46-04` Wertungstabelle, `83-02` Messung |
+| bahn | `20-02` Kontakt-Regler, `60-01` Zeit/HUD, `61-05` bodenSpurt, `62-01` Kopf BAHN_ART, `62-07` Chassis/Wertung/Kamera, `62-09` Stationsduell/laeuferXY, `63-02` bauSpurt, `63-07` tempoVon/Rennplan, `64-02` stepSpurt, `64-08` bahnOben/bahnY, `65-02` zeichneSpurt, `83-02` Messung, `84-01` Pod-Rennen |
+| kampf | `20-04` ARENA_ART/Domination, `52-01` Kampf-Mechanik/stepSim, `60-01` updateHud, `61-01` bodenArena, `71-07` Zielansage |
+| kern | `00-01` Start/Bilder, `00-03` Umfärben, `10-01` BAU, `11-01` Pixel-Figuren, `11-03` Sprite-Körper, `20-01` Skill-Schema/Kader, `20-02` Kontakt, `20-03` Slots/Traits/Mutator/Formkarten, `50-01` Aufstellung/KI/Spähen, `51-01` Leinwand/Zufall/build, `52-02` Wertungstabelle, `61-01` Boden/Kulisse/Ton, `70-01` Effekte/Zeit/Live-Stand, `71-01` HUD-System, `71-02`/`71-04` Einlauf, `71-05` Bedienung, `71-08` Kader/Endstand/Alternativ, `80-02` reset/Serie, `90-01` Einfluss-Sonden, `90-02` Spiel-Protokoll, `90-03` window.__arena/Bootstrap |
+
+Die genaue Inhaltsangabe je Modul steht im Feld `inhalt` in `reihenfolge.json` (und in der Ausgabe von `--liste`).
+
+## Was gemeinsam bleiben musste (Stand 06.12.)
+
+Der Schnitt ist bytegleich (Weg a): ein Modul ist immer ein zusammenhängender Abschnitt der Gesamtdatei. Wo Code
+mehrerer Disziplinen in EINER Funktion steht, bleibt er im Chassis: `stepBuehne`, `bauBuehne`, `updateHudBuehne`,
+`stepSpurt` (1.400 Zeilen, alle Bahnen), `zeichneSpurt`, `bauSpurt`, die Feldspiel-Live-Engine (`entscheideBallaktion`,
+`stepFeldspielLive`), `stepSim` (Kampf), die Endstände und `window.__arena` (Messsonden aller Disziplinen, ein Objekt).
+Umsortieren über Modulgrenzen (Weg b) wurde bewusst nicht gemacht: die IIFE hat ~1.500 Top-Level-`const`/`let`
+(Temporal Dead Zone beim Verschieben), Registrierungen mit Reihenfolge-Wirkung (z. B. die Bahn-/Bühnen-Anmeldung in
+`83-02`, der Bootstrap am Ende) und jede Byte-Änderung bewegt den Eingabe-Hash des Vorlaufs. Der Nutzen (weniger
+Dateien je Disziplin) ist klein gegenüber dem Risiko; Plan für später: `docs/design/offene-punkte-backlog.md` (#12).

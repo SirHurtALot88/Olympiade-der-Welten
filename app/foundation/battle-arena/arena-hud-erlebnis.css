@@ -65,6 +65,9 @@
 .oly-hud-erlebnis .mass .sp{flex:1}
 .oly-hud-erlebnis .mass .e1{color:var(--leise)}
 .oly-hud-erlebnis .mass .e1 b{color:var(--creme);font-size:calc(1.1*var(--r));margin-left:calc(.3*var(--r))}
+/* Replay ohne Ablage (06.12., docs/design/replay-gebucht-06-12.md): ehrlicher Hinweis statt gebuchter Zahl neben anderem Spiel. */
+.oly-hud-erlebnis .mass .e1.replay-heute{color:var(--acht);font-weight:600}
+.oly-hud-erlebnis .mass .e1.replay-heute b{color:var(--acht)}
 .oly-hud-erlebnis .viz{padding:calc(.45*var(--r)) calc(.8*var(--r)) calc(.55*var(--r));border-top:1px solid var(--linie)}
 .oly-hud-erlebnis .btr{display:grid;grid-template-columns:calc(2.6*var(--r)) minmax(0,1fr) calc(5.4*var(--r));gap:calc(.5*var(--r));align-items:center;height:calc(1.45*var(--r))}
 .oly-hud-erlebnis .btr+.btr{margin-top:calc(.25*var(--r))}

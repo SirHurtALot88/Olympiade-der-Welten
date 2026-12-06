@@ -33,7 +33,8 @@ voranzukommen.“ Bedingung: „Ich will nur, dass du das steuerst und am Ende a
 zusammenführen kannst.“
 
 - **Disziplinen parallel:** Jede Disziplin bekommt einen eigenen Auftrag und Branch und fasst nur ihre Module unter
-  `arena-engine/` an. Konflikte im Monolithen und in `wertung-fingerabdruck-soll.json` werden per Skript gelöst (neu
+  `arena-engine/` an (Leseliste: `node scripts/engine-zusammensetzen.mjs --liste <disziplin>`, Block EIGEN; seit 06.12.
+  hat jede Disziplin eigene Module, auch für ihren Eintrag in `FELDSPIEL_ART`/`BUEHNE_ART`/`BAHN_ART`). Konflikte im Monolithen und in `wertung-fingerabdruck-soll.json` werden per Skript gelöst (neu
   zusammensetzen, `--soll-schreiben` nach dem Merge), nie von Hand.
 - **Wohin:** Der Rechner der Hauptsitzung hat 4 Kerne. Bis etwa vier Agenten laufen hier im Chat. Weitere messintensive
   Aufträge (rho/Pp, eine Pp-Messung belegt einen Kern ~50 min) laufen als eigene Cloud-Sitzung (`create_session`, Tag

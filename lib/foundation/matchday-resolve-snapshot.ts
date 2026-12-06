@@ -23,6 +23,7 @@ import { resolveMatchdayMutatorTraitsForDiscipline } from "@/lib/lineups/legacy-
 import { BATTLEFIELD_DISCIPLINE_ID, MINI_DM_DISCIPLINE_ID } from "@/lib/season/season-discipline-schedule";
 import { resolvePodPlayerCountForMatchday } from "@/lib/season/mini-dm-pod-schedule";
 import { resolveMiniDmFfaPlayerCountForMatchday } from "@/lib/resolve/mini-dm-ffa-matchday";
+import type { ArenaReplayDisziplin } from "@/lib/foundation/battle-arena/arena-replay-umschlag";
 
 export type MatchdayResolveScope = {
   saveId: string;
@@ -345,74 +346,90 @@ function findeArenaEingabeHashDivergenz(
   vorlauf: ArenaVorlaufRecord | null,
 ): string[] {
   if (!vorlauf) return [];
-  const spieltag = (gameState.seasonState.disciplineSchedule ?? []).find(
-    (eintrag) => eintrag.matchdayId === scope.matchdayId,
-  ) as { discipline1?: { disciplineId?: string } | null; discipline2?: { disciplineId?: string } | null } | undefined;
-  const d1DisciplineId = spieltag?.discipline1?.disciplineId ?? null;
-  const d2DisciplineId = spieltag?.discipline2?.disciplineId ?? null;
   const abweichend: string[] = [];
   for (const [disciplineId, eintrag] of Object.entries(vorlauf.disziplinen)) {
     if (eintrag.status !== "arena" || !eintrag.eingabeHash) continue;
-    // Der Mutator-Wurf ist (saveId, seasonId, matchdayId, disciplineId)-deterministisch -- hier
-    // GENAUSO neu gezogen wie beim Vorlauf selbst (`resolveMatchdayMutatorTraitsForDiscipline`),
-    // damit beide Hashes bei unveraendertem Zustand exakt uebereinstimmen.
-    const mutatoren =
-      resolveMatchdayMutatorTraitsForDiscipline({
-        saveId: scope.saveId,
-        seasonId: scope.seasonId,
-        matchdayId: scope.matchdayId,
-        d1DisciplineId,
-        d2DisciplineId,
-        disciplineId,
-      }) ?? [];
-    // MINI-DM-FFA (PR 5 des 6-PR-Opus-Plans 21.10.): Mini-DM ist KEIN `findeSpieltagsFixtures()`-
-    // Zweier-Duell (vier Teams je Pod) -- `berechneArenaEingabeHash()` waere hier strukturell blind
-    // (falsche/keine Fixtures, kein `playerCount`). `berechneMiniDmFfaEingabeHash()` ist der
-    // Mini-DM-eigene Fingerabdruck, s. dortiger Kommentar.
-    // BATTLEFIELD-POD (02.11. abends): ebenfalls ein Vierer-Pod, eigener Fingerabdruck
-    // (`berechneBattlefieldPodEingabeHash()`), s. arena-vorlauf-service.ts.
-    // BAHN-POD (02.11.): an Pod-Tagen wurde Takeshi's Castle/Staffel als Vier-Team-Rennen
-    // vorgerechnet -- dann zaehlt der Pod-Fingerabdruck (`format: "bahn_pod"`), nicht der des Duells.
-    const aktuellerHash =
-      disciplineId === BATTLEFIELD_DISCIPLINE_ID
-        ? berechneBattlefieldPodEingabeHash({
-            gameState,
-            saveId: scope.saveId,
-            seasonId: scope.seasonId,
-            matchdayId: scope.matchdayId,
-            playerCount: resolvePodPlayerCountForMatchday(gameState, scope.matchdayId, BATTLEFIELD_DISCIPLINE_ID, { saveId: scope.saveId }),
-            mutatoren,
-          })
-        : eintrag.format === "bahn_pod"
-        ? berechneBahnPodEingabeHash({
-            gameState,
-            saveId: scope.saveId,
-            seasonId: scope.seasonId,
-            matchdayId: scope.matchdayId,
-            disciplineId,
-            playerCount: resolvePodPlayerCountForMatchday(gameState, scope.matchdayId, disciplineId, { saveId: scope.saveId }),
-            mutatoren,
-          })
-        : disciplineId === MINI_DM_DISCIPLINE_ID
-        ? berechneMiniDmFfaEingabeHash({
-            gameState,
-            saveId: scope.saveId,
-            seasonId: scope.seasonId,
-            matchdayId: scope.matchdayId,
-            playerCount: resolveMiniDmFfaPlayerCountForMatchday(gameState, scope.matchdayId, { saveId: scope.saveId }),
-            mutatoren,
-          })
-        : berechneArenaEingabeHash({
-            gameState,
-            saveId: scope.saveId,
-            seasonId: scope.seasonId,
-            matchdayId: scope.matchdayId,
-            disciplineId,
-            mutatoren,
-          });
+    const aktuellerHash = berechneAktuellenArenaEingabeHash(gameState, scope, disciplineId, eintrag);
     if (aktuellerHash !== eintrag.eingabeHash) abweichend.push(disciplineId);
   }
   return abweichend;
+}
+
+/**
+ * Der Eingabe-Hash EINER vorgerechneten Disziplin, neu gerechnet auf `gameState` -- dieselbe Weiche
+ * (Battlefield-Pod, Bahn-Pod, Mini-DM, Duell) und derselbe Mutator-Wurf wie beim Vorlauf. Genutzt beim
+ * Buchen (`findeArenaEingabeHashDivergenz`) und von der Replay-Ablage (`baueArenaReplayAblage`, prueft,
+ * dass die abgelegten Team-Eingaben genau die des gebuchten Laufs sind).
+ */
+export function berechneAktuellenArenaEingabeHash(
+  gameState: GameState,
+  scope: MatchdayResolveScope,
+  disciplineId: string,
+  eintrag: Pick<ArenaVorlaufDisziplinEintrag, "format">,
+): string {
+  const spieltag = (gameState.seasonState.disciplineSchedule ?? []).find(
+    (eintragImPlan) => eintragImPlan.matchdayId === scope.matchdayId,
+  ) as { discipline1?: { disciplineId?: string } | null; discipline2?: { disciplineId?: string } | null } | undefined;
+  const d1DisciplineId = spieltag?.discipline1?.disciplineId ?? null;
+  const d2DisciplineId = spieltag?.discipline2?.disciplineId ?? null;
+  // Der Mutator-Wurf ist (saveId, seasonId, matchdayId, disciplineId)-deterministisch -- hier
+  // GENAUSO neu gezogen wie beim Vorlauf selbst (`resolveMatchdayMutatorTraitsForDiscipline`),
+  // damit beide Hashes bei unveraendertem Zustand exakt uebereinstimmen.
+  const mutatoren =
+    resolveMatchdayMutatorTraitsForDiscipline({
+      saveId: scope.saveId,
+      seasonId: scope.seasonId,
+      matchdayId: scope.matchdayId,
+      d1DisciplineId,
+      d2DisciplineId,
+      disciplineId,
+    }) ?? [];
+  // MINI-DM-FFA (PR 5 des 6-PR-Opus-Plans 21.10.): Mini-DM ist KEIN `findeSpieltagsFixtures()`-
+  // Zweier-Duell (vier Teams je Pod) -- `berechneArenaEingabeHash()` waere hier strukturell blind
+  // (falsche/keine Fixtures, kein `playerCount`). `berechneMiniDmFfaEingabeHash()` ist der
+  // Mini-DM-eigene Fingerabdruck, s. dortiger Kommentar.
+  // BATTLEFIELD-POD (02.11. abends): ebenfalls ein Vierer-Pod, eigener Fingerabdruck
+  // (`berechneBattlefieldPodEingabeHash()`), s. arena-vorlauf-service.ts.
+  // BAHN-POD (02.11.): an Pod-Tagen wurde Takeshi's Castle/Staffel als Vier-Team-Rennen
+  // vorgerechnet -- dann zaehlt der Pod-Fingerabdruck (`format: "bahn_pod"`), nicht der des Duells.
+  const aktuellerHash =
+    disciplineId === BATTLEFIELD_DISCIPLINE_ID
+      ? berechneBattlefieldPodEingabeHash({
+          gameState,
+          saveId: scope.saveId,
+          seasonId: scope.seasonId,
+          matchdayId: scope.matchdayId,
+          playerCount: resolvePodPlayerCountForMatchday(gameState, scope.matchdayId, BATTLEFIELD_DISCIPLINE_ID, { saveId: scope.saveId }),
+          mutatoren,
+        })
+      : eintrag.format === "bahn_pod"
+      ? berechneBahnPodEingabeHash({
+          gameState,
+          saveId: scope.saveId,
+          seasonId: scope.seasonId,
+          matchdayId: scope.matchdayId,
+          disciplineId,
+          playerCount: resolvePodPlayerCountForMatchday(gameState, scope.matchdayId, disciplineId, { saveId: scope.saveId }),
+          mutatoren,
+        })
+      : disciplineId === MINI_DM_DISCIPLINE_ID
+      ? berechneMiniDmFfaEingabeHash({
+          gameState,
+          saveId: scope.saveId,
+          seasonId: scope.seasonId,
+          matchdayId: scope.matchdayId,
+          playerCount: resolveMiniDmFfaPlayerCountForMatchday(gameState, scope.matchdayId, { saveId: scope.saveId }),
+          mutatoren,
+        })
+      : berechneArenaEingabeHash({
+          gameState,
+          saveId: scope.saveId,
+          seasonId: scope.seasonId,
+          matchdayId: scope.matchdayId,
+          disciplineId,
+          mutatoren,
+        });
+  return aktuellerHash;
 }
 
 /**
@@ -532,6 +549,13 @@ export function markMatchdayResolveSnapshotAsBooked(input: {
   preview: LegacyMatchdayResolvePreview;
   matchdayResultId: string;
   bookedAt: string;
+  /**
+   * REPLAY-ABLAGE (06.12.): die Team-Eingaben der in DIESEM Apply neu geschriebenen motor-gebuchten Disziplinen
+   * (`baueArenaReplayAblage`). Eintraege bereits gebuchter Seiten (D1 beim D2-Commit) bleiben stehen.
+   */
+  arenaReplay?: Record<string, ArenaReplayDisziplin> | null;
+  /** Die Seiten, die dieser Apply neu schreibt: ihre alten Ablage-Eintraege fallen weg (auch ohne neuen Eintrag). */
+  arenaReplaySeiten?: ReadonlyArray<"d1" | "d2">;
 }): GameState {
   const { gameState, scope, preview, matchdayResultId, bookedAt } = input;
   const vorhandene = gameState.seasonState.matchdayResolveSnapshots ?? [];
@@ -576,6 +600,12 @@ export function markMatchdayResolveSnapshotAsBooked(input: {
     // Buchen weiterhin sehen koennen, welche Disziplinen ueber die Arena liefen.
     arenaVorlauf: bestehend?.arenaVorlauf ?? null,
   };
+  const neuGeschrieben = new Set(input.arenaReplaySeiten ?? []);
+  const arenaReplay = {
+    ...Object.fromEntries(Object.entries(bestehend?.arenaReplay ?? {}).filter(([, eintrag]) => !neuGeschrieben.has(eintrag.side))),
+    ...(input.arenaReplay ?? {}),
+  };
+  if (Object.keys(arenaReplay).length > 0) record.arenaReplay = arenaReplay;
 
   return {
     ...gameState,

@@ -9662,6 +9662,15 @@
         ring:{ab:9, stufen:[5,9,14,20]},
         wertung:{finish:25, schaden:15, takt:2, ueberstanden:4},
         hebel:{stand:6.5, wucht:5, treffer:4, ausdauer:5, finisher:5, schwachstelle:3, position:3, buendnis:15}
+      },
+      // DAUER-REGEL "neu2" (01.12., docs/design/dauer-minidm-01-12.md): die Rollenrunden sind echte Live-Gefechte (rund 20 Takte, die Buehne zeigt sie im natuerlichen
+      // Tempo) und ein FINALE der besten zwei Teams entscheidet Platz 1/2. Nur die Abweichungen von `ffa`; `finale` gilt zusaetzlich fuer das Finale. Rundenpunkte
+      // 4-3-2-1 und Liga-Punkte 2-1-0-0 bleiben. Kampf-Zielwahl "alt" und Dauer-Regel "alt"/"neu" rechnen weiter mit `ffa` allein (bit-gleich, Fingerabdruck).
+      ffaLang:{
+        takte:30, stand:200, muedigkeit:0.02,
+        ring:{ab:16, stufen:[6,11,17,24]},
+        wertung:{finish:35, schaden:22, takt:2, ueberstanden:6},
+        finale:{takte:28, stand:330, ring:{ab:18, stufen:[6,11,17,24]}}
       }
     },
 
@@ -10842,6 +10851,7 @@
   //                Gewichtsweg des alten dritten Versuchs und dessen Duellreaktion, aber die Erfolgsquote des alten zweiten (`hebenFinalStufe` 1;
   //                mit Stufe 2 fiel rho je Spiel auf 0,775, mit Stufe 1 bleibt es bei 0,887).
   //   hatz         `hatzZwischenwellen` Zwischenwellen: die erste scheidet alle bis auf vier aus (statt je zwei), danach die Finalwelle
+  //                `hatzW.endtempo` (06.12., docs/design/spurt-mischung-pp-06-12.md): Hauptwert der Zwischenwelle zu 55 % Endtempo statt reinem Antritt (Pp Hatz 25,6 -> 7,9).
   //                der Vier; Wellendauer und Neuordnung kuerzer.
   //   alt          wie bis zum 30.11. (bit-gleich, Fingerabdruck `SPIELZEIT-ALT`).
   // GEZEIGT = GEBUCHT: die Regel steht je Saison im Spielstand (`seasonState.spielzeitRegel`, lib/resolve/spielzeit-regel.ts) und reist im
@@ -10849,7 +10859,7 @@
   // Messhebel `window.__arena.spielzeit("alt"|"kurz"|{...}|null)`.
   const SPIELZEIT_KONSTANTE=Object.freeze({
     alt:Object.freeze({regel:"alt", hockeySchussuhr:8, hebenFinalStufe:2, hockeyDauer:80, basketballDauer:90, hebenVersuche:3, hatzZwischenwellen:0, hatzWellenDauer:12, hatzNeuordnung:3}),
-    kurz:Object.freeze({regel:"kurz", hatzW:Object.freeze({haupt:0.40, technik:0.14, wendig:0.06, wucht:0.02, robust:0.09, stehen:0.26}), hockeySchussuhr:8, hebenFinalStufe:1, hockeyDauer:40, basketballDauer:60, hebenVersuche:2, hatzZwischenwellen:1, hatzWellenDauer:11, hatzNeuordnung:2.5,
+    kurz:Object.freeze({regel:"kurz", hatzW:Object.freeze({haupt:0.42, technik:0.12, wendig:0.04, wucht:0.08, robust:0.02, stehen:0.24, endtempo:0.55}), hockeySchussuhr:8, hebenFinalStufe:1, hockeyDauer:40, basketballDauer:60, hebenVersuche:2, hatzZwischenwellen:1, hatzWellenDauer:11, hatzNeuordnung:2.5,
       hk:Object.freeze({schaerfe:2.5, mitte:55, knie:0, unten:1, oben:115, ohne:Object.freeze(["LAUFTEMPO","AUSDAUER"]),
         nur:Object.freeze(["ABSCHLUSS","SCHUSS_FERN","TEAMGEIST","ABWEHR","AUFBAU","TECHNIK"]),
         rezept:Object.freeze({
@@ -23742,13 +23752,20 @@
       // rundenDauer folgt der 60-s-Konvention aller Buehnen (60/(rundenN*jeSeite*2)) — die
       // Enthuellung laeuft dadurch viermal so schnell wie vorher (Anzeige-Frage, s. PR).
       rezept:{
-        SPUERSINN:        {intelligence:60,torment:30,awareness:10},
-        LOGIK:            {intelligence:22,will:48,determination:30},
+        // PP-RUNDE 06.12. (docs/design/ispy-pp-06-12.md): intelligence trug gepoolt +5,3 Pp ueber
+        // seinem Matrixgewicht (Hauptkanal SPUERSINN, ~30 % des Einflusses), speed/charisma/dexterity
+        // je rund -2. SPUERSINN gibt 13 intelligence an awareness/charisma/speed ab, LOGIK 2 int und
+        // 5 determination an spirit, NERVEN verschiebt will/determination zu dexterity/speed,
+        // AUSDAUER 10 health zu speed. Vorher: SPUERSINN {intelligence:60,torment:30,awareness:10},
+        // LOGIK {intelligence:22,will:48,determination:30}, NERVEN {will:25,awareness:20,
+        // determination:25,dexterity:20,speed:10}, AUSDAUER {spirit:50,health:30,speed:20}.
+        SPUERSINN:        {intelligence:47,torment:30,awareness:11,charisma:6,speed:6},
+        LOGIK:            {intelligence:20,will:47,determination:25,spirit:8},
         MENSCHENKENNTNIS: {torment:22,charisma:40,spirit:38},
         FINGERFERTIGKEIT: {dexterity:45,speed:35,torment:20},
-        NERVEN:           {will:25,awareness:20,determination:25,dexterity:20,speed:10},
+        NERVEN:           {will:18,awareness:22,determination:13,dexterity:32,speed:15},
         TEAMGEIST:        {spirit:55,charisma:25,awareness:20},
-        AUSDAUER:         {spirit:50,health:30,speed:20},
+        AUSDAUER:         {spirit:50,health:20,speed:30},
         // DURCHSETZEN (17.11., Knack-Motor V2 + Schubsen, docs/design/ispy-knacken-ortswahl-
         // schubsen-17-11.md): der Duellwert beim Schubsen am Doppelmoebel (ispyV2Kontakt()).
         // Nur Attribute mit Matrixgewicht (Budget-Guard); Mischung per Pp-Messung gewaehlt.
@@ -51872,7 +51889,8 @@
     ctx.strokeText(leg,W/2,H-16); ctx.fillStyle="#dfe4ee"; ctx.fillText(leg,W/2,H-16);
     ctx.textBaseline="alphabetic";
     if(cam.zoom>1.08){ setzeFont(ctx,"400 9px 'RaniraSeason',Georgia,'Times New Roman',serif"); ctx.textAlign="left";
-      ctx.fillStyle="rgba(255,255,255,.55)"; ctx.fillText("Kamera "+cam.zoom.toFixed(1)+"×",10,16); }
+      // Sichtpruefung 06.12.: das Streckenband liegt oben bei y=13 (Takeshi-Band, 65-bahn-zeichnen); bei y=16 lief seine Linie durch den Text
+      ctx.fillStyle="rgba(255,255,255,.55)"; ctx.fillText("Kamera "+cam.zoom.toFixed(1)+"×",10,34); }
   }
 
   function bodenSpurt(){
@@ -51951,7 +51969,7 @@
       ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
     }
     }
-    const oben=H*0.14, unten=H*0.94;
+    const oben=bahnOben(), unten=H*0.94;
     if(!mitKulisse){
     // Baumreihe ueber der Bahn. Vier Nadelbaum-Blaetter im Wechsel; die Wahl haengt am
     // Platz in der Reihe, nicht am Zufall — sonst tanzt der Wald bei jedem Bild. An einer
@@ -52787,7 +52805,7 @@
     // PixelLab-Ebenen. Ohne Kulisse (Headless-Runner, Bild fehlt) bleibt der alte Weg darunter
     // Wort fuer Wort stehen.
     if(kulisseSichtbar())return zfStreckenbild(zonen);
-    const oben=H*0.14, unten=H*0.94;
+    const oben=bahnOben(), unten=H*0.94;
     // ---- Schicht 1: Terrain-Toenung + Schraffur, Zone fuer Zone ueber der fertigen Bahn.
     for(const z of zonen){
       const x0=camX(z.von), x1=camX(z.bis);
@@ -53062,7 +53080,7 @@
     ctx.restore();
   }
   function zfStreckenbild(zonen){
-    const oben=H*0.14, unten=H*0.94;
+    const oben=bahnOben(), unten=H*0.94;
     // ---- 1. Panorama-Parallaxe im Kopfstreifen (ueber dem schmalen Grasrand der Kulisse).
     const e=zfEbenen();
     if(e)zfPanorama(e,Math.round(oben)-8);
@@ -57053,6 +57071,24 @@
     {bis:0.40,boden:"planken",um:"see"},{bis:0.44,boden:"pfad",um:"huegel"},{bis:1.00,boden:"pflaster",um:"hof"}]);
   // Tribuenen (Bogenlaenge, Seite): im Hof an den Kehren, nicht auf dem Wasser.
   const TK_TRIBUENEN_WEIT=Object.freeze([[0.12,-1],[0.30,-1],[0.50,-1],[0.66,1],[0.80,-1]]);
+  // KANAL-AUSGLEICH DES REZEPTS, nur Kurs weit (06.12., docs/design/takeshi-pp-06-12.md). Mit `mengeAusEignung` setzt die Eignung die
+  // MENGE der sieben Sub-Skills, das Rezept nur ihre FORM (w_k / Mittel). Ein Attribut traegt deshalb Matrix + Summe_k I_k x (Anteil in k
+  // minus mittlerer Anteil), I_k = wie viel Sub-Skill k im Rennen zaehlt. Auf dem Kurs weit (linear angepasst an messe-arena-einfluss,
+  // Modellfehler 1,4 Pp): WUCHT 0,35, TECHNIK 0,28, STEHEN 0,18, ROBUST 0,10, WENDIGKEIT 0,07, ANTRITT 0,03, ENDTEMPO 0,00 -- auf 64
+  // Fallen entscheiden die Fallen, das Lauftempo kaum. Speed und Stamina sassen nur in den zwei toten Tempo-Kanaelen (1,0 / 0,7 % statt
+  // 4 / 6), Intelligence und Torment nur in den zwei schwersten (15,8 / 9,9 % statt 11 / 7). Ausgleich ohne neuen Kanal und ohne Matrix:
+  // Speed und Stamina zusaetzlich in WUCHT (Anlauf, Kraftreserve beim Durchbrettern), Intelligence zusaetzlich in ENDTEMPO (die Strecke
+  // einteilen), Torment ueberwiegend in ROBUST (Schmerz aushalten), in TECHNIK mehr Wille. ANTRITT, WENDIGKEIT, STEHEN wie im Grundrezept.
+  // Kurs alt und lang lesen weiter BAHN_ART["takeshis-castle"].rezept (Rueckwege bit-gleich).
+  const TK_REZEPT_WEIT=Object.freeze({
+    ANTRITT:    {will:40,determination:32,speed:28},
+    ENDTEMPO:   {will:32,determination:24,stamina:24,intelligence:20},
+    TECHNIK:    {intelligence:32,awareness:22,dexterity:19,will:27},
+    WENDIGKEIT: {charisma:40,dexterity:32,awareness:28},
+    STEHEN:     {will:46,determination:34,health:20},
+    WUCHT:      {charisma:18,determination:30,will:26,torment:3,speed:13,stamina:10},
+    ROBUST:     {health:22,will:30,determination:22,charisma:16,torment:10}
+  });
   const TK_KURS_KONSTANTE=Object.freeze({
     alt:Object.freeze({regel:"alt", faktor:1, fallen:14}),
     // nervenNorm 0,75: auf 24 statt 14 Fallen faellt man oefter; jeder Sturz kostet 0,75 der Nerven, damit wie auf dem Grundkurs
@@ -57060,7 +57096,7 @@
     lang:Object.freeze({regel:"lang", faktor:1.7, fallen:24, nervenNorm:0.75}),
     // weit (30.11.): Faktor 3,8, 64 Fallen (Dichte 16,8 je Grundkurs gegen 14,1 beim Kurs lang: der Hof ist dichter bestueckt), Nerven 0,44.
     weit:Object.freeze({regel:"weit", faktor:3.8, fallen:64, nervenNorm:0.44, weltF:2.2, innenhof:true,
-      route:TK_ROUTE_WEIT, zonen:TK_ZONEN_WEIT, tribuenen:TK_TRIBUENEN_WEIT})
+      route:TK_ROUTE_WEIT, zonen:TK_ZONEN_WEIT, tribuenen:TK_TRIBUENEN_WEIT, rezept:TK_REZEPT_WEIT})
   });
   let TK_KURS_EXPLIZIT=null;
   let bahnTkKurs=TK_KURS_KONSTANTE.alt;
@@ -57083,6 +57119,7 @@
     const art=Object.freeze(Object.assign(Object.create(g), {kursF:F, fallenNorm:14/n, hindernisse, pusteJeRennen:p.pusteJeRennen!==false,
       route:p.route||TK_ROUTE_LANG, zonen:p.zonen||TK_ZONEN_LANG, tuempel:p.tuempel||TK_TUEMPEL_LANG,
       ...(p.weltF?{weltF:p.weltF}:{}), ...(p.innenhof?{innenhof:true}:{}), ...(p.tribuenen?{tribuenen:p.tribuenen}:{}),
+      ...(p.rezept?{rezept:p.rezept}:{}),
       tackleFenster:g.tackleFenster/F, gedraenge:{...g.gedraenge, radius:(g.gedraenge.radius??0.025)/F},
       ...(p.nervenNorm!=null?{nervenKosten:g.nervenKosten*(p.nervenNorm===true?14/n:p.nervenNorm)}:{})}));
     tkArtCache.set(schl,art); return art;
@@ -58387,7 +58424,10 @@
     const W=finale?HATZ_W_FINALE:(HATZ_W_REGEL||HATZ_W);
     const rauschen=finale?HATZ_RAUSCHEN_AKTUELL.finale:(HATZ_RAUSCH_REGEL!=null?HATZ_RAUSCH_REGEL:HATZ_RAUSCHEN_AKTUELL.nichtFinale);
     const wurf=(basis)=>basis*(1+(rr()-0.5)*2*rauschen);
-    const haupt=finale?(u.ENDTEMPO||0):(u.ANTRITT||0);
+    // ENDTEMPO-ANTEIL DER ZWISCHENWELLE (06.12., docs/design/spurt-mischung-pp-06-12.md): mit `W.endtempo` (nur Regel "kurz") ist der
+    // Hauptwert der Zwischenwelle eine Mischung aus Antritt und Endtempo statt reinem Antritt -- sonst trug power ueber ANTRITT zu viel
+    // und will/stamina (nur ueber ENDTEMPO) zu wenig. Ohne das Feld (Regel "alt", Kalibrierschnittstelle) bit-gleich wie vorher.
+    const haupt=finale?(u.ENDTEMPO||0):(W.endtempo?(1-W.endtempo)*(u.ANTRITT||0)+W.endtempo*(u.ENDTEMPO||0):(u.ANTRITT||0));
     // SECHS UNABHAENGIGE WUERFE statt einem gemeinsamen (Kalibrierweg, s. Design-Dokument):
     // je einer fuer Antritt/Endtempo, die zwei Huerden (Technik/Wendigkeit), den Rempler
     // (Wucht), das Wegstecken (Robust) und das Stehen -- dieselbe Glaettung, die das
@@ -58591,7 +58631,11 @@
   // im klassischen Format), die drei Stationsgewichte zusammen tragen die Haelfte des
   // Scores -- die Stationen sollen wirklich etwas kosten, nicht nur ein kleiner Zuschlag
   // neben dem Lauftempo sein. MUTIERBAR NUR UEBER window.__arena.hyroxGewichte({...}).
-  const HYROX_W={pace:0.40, technik:0.20, kletter:0.20, kraft:0.20};
+  // SPURT-MISCHUNG PP (06.12., docs/design/spurt-mischung-pp-06-12.md): vorher {pace .40, technik .20, kletter .20, kraft .20}, Strecke
+  // 0,55 Antritt / 0,45 Endtempo, Kraft 0,55 Wucht / 0,45 Stehen -- power ueber Antritt/Wucht zu hoch, will/stamina/torment zu niedrig
+  // (HYROX allein Pp 18,4/20,5/19,4 in drei Stroemen). Jetzt mehr Endtempo auf der Strecke, mehr Stehen an den Kraftstationen, weniger
+  // Technikstation: Pp 7,1/7,3/9,0.
+  const HYROX_W={pace:0.44, technik:0.10, kletter:0.24, kraft:0.22, endtempo:0.65, kraftStehen:0.55};
   const HYROX_RAUSCHEN_AKTUELL={wert:0.18};
   // DREI UNABHAENGIGE WUERFE statt sieben (Kalibrierweg, s. Design-Dokument) -- je einer
   // fuer die Strecke und die drei Stationsgruppen, dieselbe Glaettung wie bei der Hatz
@@ -58599,7 +58643,8 @@
   function hyroxScore(u){
     const W=HYROX_W, rauschen=HYROX_RAUSCHEN_AKTUELL.wert;
     const wurf=(basis)=>basis*(1+(rr()-0.5)*2*rauschen);
-    const pace=0.55*(u.ANTRITT||0)+0.45*(u.ENDTEMPO||0);
+    // ENDTEMPO-ANTEIL DER STRECKE und STEHEN-ANTEIL DER KRAFTSTATIONEN als Gewichte (06.12., docs/design/spurt-mischung-pp-06-12.md).
+    const pace=(1-W.endtempo)*(u.ANTRITT||0)+W.endtempo*(u.ENDTEMPO||0);
     // TECHNIK-STATIONEN (Huerde+Balken): Tritt-Technik und Balance -- dasselbe Paar, das
     // der klassische Huerdenlauf an jeder Huerde schon nutzt.
     const technik=0.6*(u.TECHNIK||0)+0.4*(u.WENDIGKEIT||0);
@@ -58612,7 +58657,7 @@
     // Primaerweg, STEHEN (Kaelte/Erschoepfung aushalten) als zweiter Kanal -- die drei
     // haertesten Stationen am Streckenende, bewusst zusammengefasst statt dreifach
     // gewuerfelt.
-    const kraft=0.55*(u.WUCHT||0)+0.45*(u.STEHEN||0);
+    const kraft=(1-W.kraftStehen)*(u.WUCHT||0)+W.kraftStehen*(u.STEHEN||0);
     // VIER TEILWERTE ZUSAETZLICH FESTHALTEN (Hallenrunde-PR, Design-Dokument Abschnitt 5.2):
     // rein kosmetisch fuer hyroxFahrplan() -- die Summe/Reihenfolge der vier wurf()-Aufrufe
     // bleibt WORT FUER WORT dieselbe Gleitkommarechnung wie vorher (JS wertet
@@ -61767,7 +61812,14 @@
     }
   }
 
-  const bahnY=(b)=>{const oben=H*0.14,unten=H*0.94;return oben+(unten-oben)*((b+0.5)/BAHNEN_N());};
+  // SEITENRAND BAHN (06.12., docs/design/bahn-seitenrand-06-12.md): die Spielerkarten der App liegen links/rechts ueber der Leinwand (Host: __arena.seitenRand).
+  // Die Bahnflaeche beginnt darum nicht bei H*0.14, sondern unter der Kartenunterkante plus 16 (Platz fuer die Stationsetiketten bei oben-13; hoechstens H*0.34, damit genug Bahnhoehe bleibt).
+  // Ohne Karten (0/0, Pod, Motor, Tests) bleibt es H*0.14. Reine Anzeige: bahnY() und die Bodenzeichner lesen dieselbe Zahl, kein rr(), kein Laeufer-Feld.
+  function bahnOben(){
+    const norm=H*0.14, ul=SEITEN_RAND_L>0?SEITEN_UNTEN_L:0, ur=SEITEN_RAND_R>0?SEITEN_UNTEN_R:0, u=Math.max(ul,ur);
+    return u>0?Math.max(norm,Math.min(H*0.34,u+16)):norm;
+  }
+  const bahnY=(b)=>{const oben=bahnOben(),unten=H*0.94;return oben+(unten-oben)*((b+0.5)/BAHNEN_N());};
 
   // OBERES BAND FREIHALTEN (QA 16.11., Fix-Paket C): der Spiel-Anzeige-Balken (#bbug, HTML-Overlay
   // bei top:8px) liegt immer ueber der Leinwand und ist in CSS-Pixeln fest hoch, die Leinwand aber
@@ -67308,7 +67360,24 @@
         const wert=art.heben?(eigen>=1||done?(u.summe||0):hebenSichtbareSumme(u)):(u.summe||0);
         // Breaking (Tag-Team): der Peiniger punktet in den Runden des Gegners -- der Fortschritt ist der der Kette.
         basis.spieler.push({n:u.n, seite:u.side, wert, fortschritt:done?1:(art.gauntlet?p:eigen), art:art.heben?"stand":"summe",
-          brett:u.brett==null?null:(u.rubberIdx??u.brett), live:null});
+          brett:art.heben&&u.duellNr!=null?u.duellNr:(u.brett==null?null:(u.rubberIdx??u.brett)), live:null});
+      }
+      // GEWICHTHEBEN-DUELLE (06.12., docs/design/heben-duell-leiste-06-12.md): die Duell-Leiste des HUD zeigt die Paarung des Motors
+      // (`duellNr`, Slot gegen Slot aus baueHebenDuelle) und dasselbe Urteil wie der Score-Bug (hebenDuellEntschieden mit Lampe).
+      // Vorher fiel das HUD auf eine eigene Paarung nach Impact zurueck (Platz 1 gegen Platz 1) und zaehlte andere Duelle als Banner
+      // und Buchung. Reine Anzeige: liest nur, schreibt nichts, kein rr().
+      if(art.heben&&!schicht){
+        const k2=[]; for(const u of TEILNEHMER)if(u.duellNr!=null&&!k2.includes(u.duellNr))k2.push(u.duellNr);
+        const lz=buehneQueue.length?buehneQueue[Math.min(Math.max(buehneZeiger-1,0),buehneQueue.length-1)]:null;
+        const wertH=(u)=>((u.aktuell??-1)+1>=(u.runden?u.runden.length:0)||done)?(u.summe||0):hebenSichtbareSumme(u);
+        basis.duelle=k2.sort((x,y)=>x-y).map(k=>{
+          const a=TEILNEHMER.find(u=>u.side===0&&u.duellNr===k), b=TEILNEHMER.find(u=>u.side===1&&u.duellNr===k);
+          if(!a||!b)return null;
+          const zu=hebenDuellEntschieden(a,true), begonnen=(a.aktuell??-1)>=0||(b.aktuell??-1)>=0;
+          const pa=zu?(a.duellGewonnen?1:b.duellGewonnen?0:0.5):null;
+          return {brett:k, a:[a.n], b:[b.n], status:zu?"fertig":begonnen?"live":"offen", dran:!done&&!!lz&&lz.duellNr===k,
+            stand:begonnen?[Math.round(wertH(a)),Math.round(wertH(b))]:null, punkte:pa, label:"Duell "+(k+1)};
+        }).filter(Boolean);
       }
       if(art.duell){
         const keys=[]; for(const u of TEILNEHMER){ const k=u.brett==null?null:(u.rubberIdx??u.brett); if(k!=null&&!keys.includes(k))keys.push(k); }
@@ -70258,6 +70327,7 @@
     const MITTE={x:BMID,y:290};
     const FARBE_HELL=["#F2A03D","#45B0C9","#8FCB5C","#C58CE0"];
     const FIG_H=86;
+    const LANG_TEMPO=255, LANG_SCHLAG=1.2; // Dauer-Regel "neu2": Laufgeschwindigkeit (px/s, rund drei Figurenhoehen) und Schlagphase je Takt (s)
     let cv=null, cx=null, z=null, raf=0, scharf=null;
     const jetzt=()=>((mdffaPausiertSeit||mdffaWand())-mdffaPausenSumme)/1000; // eingefroren, solange die Schau pausiert (30.11.)
     const tempo=()=>Math.max(1,mdffaTempo||1);
@@ -70295,6 +70365,8 @@
       if(!z)return;
       z.kaempfer=[0,1,2,3].map(side=>{
         const t=r.teams.find(tt=>tt.side===side);
+        // FINALE (01.12.): nur die zwei Finalisten stehen im Ring, die anderen beiden Teams sind nicht dabei (abwesend, nicht gezeichnet).
+        if(!t)return {side, abwesend:true, n:"", max:1, hp:1, hpZiel:1, raus:false, rausT:null, rausArt:null, angeschlagen:false, lunge:null, treffer:-1e9, von:ECK[side], nach:ECK[side], lauf0:0, laufD:0, ziel:null};
         const k0=z.kachel&&z.kachel[side]?z.kachel[side].get(t.n):null;
         // Orte (neue Kampf-Regel): Start auf dem Kreis, sonst die feste Ecke wie bisher.
         const st=r.start&&r.start.find(x=>x.side===side);
@@ -70305,26 +70377,31 @@
           von:ort, nach:ort, lauf0:0, laufD:0, ziel:null};
       });
       z.mitOrt=!!r.start;
-      z.titel="Runde "+nr+" von "+z.runden; z.unterzeile=rolle; z.pakt=null; z.ringStufe=0; z.effekte=[];
+      // DAUER-REGEL "neu2" (01.12.): lange Runden und Finale laufen im natuerlichen Tempo (s. takt()).
+      z.lang=!!r.lang;
+      z.titel=r.finale?"Finale":"Runde "+nr+" von "+z.runden; z.unterzeile=rolle; z.pakt=null; z.ringStufe=0; z.effekte=[];
       anstossen();
     }
     function effekt(e){ z.effekte.push(e); }
     function takt(r,tk){
       if(!z||!z.kaempfer)return 0;
       let t0=jetzt();
-      const dauer=0.24/tempo();
+      // NATUERLICHES TEMPO (Dauer-Regel "neu2", 01.12.): ein Takt dauert rund zwei Sekunden -- die Figuren laufen mit `LANG_TEMPO` Pixeln je Sekunde
+      // (rund drei Figurenhoehen), der Schlag bekommt Zeit statt eines Zuckens. Keine Zeitlupe: die Zahl der Takte traegt die Dauer.
+      const lang=!!z.lang;
+      const dauer=(lang?LANG_SCHLAG:0.24)/tempo();
       // LAUFWEGE (neue Kampf-Regel): jeder laeuft vom gerade gezeigten Ort zum Ort dieses Taktes, die Schlaege fallen danach.
       // Die Laufzeit waechst mit dem weitesten Weg (gut 420 px/s bei Tempo 1), damit niemand springt.
       if(z.mitOrt){
         let weit=0;
         for(const s of tk.stand||[]){
-          const k=z.kaempfer[s.side]; if(!k||s.x==null)continue;
+          const k=z.kaempfer[s.side]; if(!k||k.abwesend||s.x==null)continue;
           const jetztOrt=position(k,t0,true), ziel=stageOrt(s);
           weit=Math.max(weit,Math.hypot(ziel.x-jetztOrt.x,ziel.y-jetztOrt.y));
           k.von=jetztOrt; k.nach=ziel; k.lauf0=t0; k.ziel=s.ziel;
         }
-        const laufD=Math.max(0.12,Math.min(0.9,weit/420))/tempo();
-        for(const k of z.kaempfer)k.laufD=laufD;
+        const laufD=(lang?Math.max(0.35,Math.min(1.6,weit/LANG_TEMPO)):Math.max(0.12,Math.min(0.9,weit/420)))/tempo();
+        for(const k of z.kaempfer)if(!k.abwesend)k.laufD=laufD;
         t0+=laufD;
       }
       const ev=(tk.ereignisse||[]).filter(e=>e.wer!=null||e.ziel!=null||e.typ==="ring");
@@ -70334,7 +70411,7 @@
         const k=z.kaempfer;
         if(["treffer","schwachstelle","zange","daneben","leer","finisher"].includes(e.typ)){
           const ta=t0+dauer*(i++)/n;
-          k[e.wer].lunge={ziel:e.ziel, t:ta, d:Math.min(0.2,dauer*0.9)};
+          k[e.wer].lunge={ziel:e.ziel, t:ta, d:Math.min(lang?0.45:0.2,dauer*0.9)};
           if(e.typ==="daneben"||e.typ==="leer")effekt({art:"text", side:e.ziel, t:ta+0.08, text:e.typ==="leer"?"ins Leere":"daneben", farbe:"#d8dde6"});
           else if(e.typ==="finisher")effekt({art:"text", side:e.ziel, t:ta+0.08, text:"FINISHER", farbe:"#ffd36b", gross:true});
           else{
@@ -70381,7 +70458,7 @@
       z.pakt=null; z.effekte=[]; z.ringStufe=0;
       // Zum Endstand stehen alle vier wieder auf (die Platzierung gilt fuer das Team ueber alle Runden,
       // nicht fuer den Stand am Ende der letzten Runde).
-      if(z.kaempfer)for(const k of z.kaempfer){ k.raus=false; k.rausT=null; k.hp=k.hpZiel=k.max; k.angeschlagen=false; k.lunge=null;
+      if(z.kaempfer)for(const k of z.kaempfer){ if(k.abwesend)continue; k.raus=false; k.rausT=null; k.hp=k.hpZiel=k.max; k.angeschlagen=false; k.lunge=null;
         if(z.mitOrt){ const o={x:ECK[k.side].x,y:ECK[k.side].y}; k.von=position(k,jetzt(),true); k.nach=o; k.lauf0=jetzt(); k.laufD=0.6/tempo(); k.ziel=null; } }
       anstossen();
     }
@@ -70632,20 +70709,20 @@
         }
         // ZIELMARKE (neue Kampf-Regel): duenne Linie vom Kaempfer zu seinem Ziel -- die Zielwahl ist sichtbar.
         if(z.mitOrt)for(const k of z.kaempfer){
-          if(k.raus||k.ziel==null)continue;
+          if(k.abwesend||k.raus||k.ziel==null)continue;
           const zk=z.kaempfer[k.ziel]; if(!zk||zk.raus)continue;
           const a=position(k,now,true), b=position(zk,now,true);
           cx.save(); cx.globalAlpha=0.35; cx.strokeStyle=FARBE_HELL[k.side]; cx.lineWidth=2; cx.setLineDash([5,6]);
           cx.beginPath(); cx.moveTo(a.x,a.y-6); cx.lineTo(b.x,b.y-6); cx.stroke(); cx.restore();
         }
         for(const k of z.kaempfer)k.hp+=(k.hpZiel-k.hp)*0.18;
-        const reihe=z.kaempfer.slice().sort((a,b)=>position(a,now).y-position(b,now).y);
+        const reihe=z.kaempfer.filter(k=>!k.abwesend).sort((a,b)=>position(a,now).y-position(b,now).y);
         for(const k of reihe){
           const p=position(k,now);
           cx.save(); cx.fillStyle="rgba(0,0,0,.35)"; cx.beginPath(); cx.ellipse(p.x,p.y,26,7,0,0,Math.PI*2); cx.fill(); cx.restore();
           figur(k,now,p);
         }
-        for(const k of z.kaempfer)schild(k,ECK[k.side]);
+        for(const k of z.kaempfer)if(!k.abwesend)schild(k,ECK[k.side]);
       }else{
         // Einlauf: Teamnamen in den Ecken
         ECK.forEach((e,side)=>{
@@ -72672,9 +72749,10 @@
       });
     }
   }
-  function kzwStartMiniDm(kaempfer){
+  function kzwStartMiniDm(kaempfer,duell){
     const r=KZW["mini-dm"].ring.r;
-    kaempfer.forEach((k)=>{ const w=-Math.PI/2+k.side*Math.PI/2; k.x=Math.round(Math.cos(w)*r); k.y=Math.round(Math.sin(w)*r); k.startX=k.x; k.startY=k.y; });
+    // FINALE (01.12.): zwei Kaempfer stehen sich links und rechts gegenueber (Seite 0 links), sonst die vier Plaetze auf dem Kreis.
+    kaempfer.forEach((k)=>{ const w=duell?Math.PI*(1-k.side):-Math.PI/2+k.side*Math.PI/2; k.x=Math.round(Math.cos(w)*r); k.y=Math.round(Math.sin(w)*r); k.startX=k.x; k.startY=k.y; });
   }
   // DIE WAHL. `A` greift an, `feinde` sind die erlaubten Ziele (lebend, nicht verbuendet), `alle` alle Kaempfer (Index
   // = kzwI), `wurf(wer,takt,zweck)` der Wuerfel des Gefechts. Rueckgabe {ziel, schwach}.
@@ -72997,8 +73075,13 @@
   // summiert den Beitrag ueber alle gespielten Gefechte. Regel "alt"/"neu" (Dauer) und alte Kampf-Regel: EIN Gefecht, bit-gleich zu vorher.
   // `dehnung`: Sim-Sekunden -> Zuschauer-Sekunden in der Serie (ein einzelnes Gefecht laeuft weiter mit ZEIT_DEHNUNG.tdm 1,88). Die Serie stellt drei Gefechte
   // in ~4 Minuten, deshalb weniger Dehnung (mehr Tempo, die Figuren laufen schneller Richtung natuerlich); nur Anzeige, keine Wertung.
-  const TDM_SERIE=Object.freeze({gefechte:3, maxGefechte:5, minTakte:60, frueh:false, saatSchritt:104729, tafelWand:3, dehnung:1.5, starts:Object.freeze(["Linien","Weite Linien","Keil"])});
+  const TDM_SERIE=Object.freeze({gefechte:3, maxGefechte:7, maxGefechteAlt:5, minTakte:60, frueh:false, saatSchritt:104729, tafelWand:3, dehnung:1.5, starts:Object.freeze(["Linien","Weite Linien","Keil"])});
   let TDM_SERIE_EXPLIZIT=null; // Messhebel `window.__arena.tdmSerie(true|false|null)`
+  // KANTERSIEG-DAUER (06.12., docs/design/dauer-tdm-minidm-01-12.md Abschnitt 4a): hoechstens 5 Gefechte liessen extreme Kantersiege (5:0 mit sehr kurzen Gefechten, 13 % der Serien,
+  // 35 % davon unter 180 s) bei 135 bis 180 s enden. Jetzt gilt die Mindestdauer (`minTakte`) auch dort: bis zu 7 Gefechte, ABER NUR solange die Serie unter `minTakte` Takten liegt;
+  // jede Serie, die vorher schon bei <=5 Gefechten und >=60 Takten endete, bleibt bit-gleich. Messhebel `tdmSerieMax(5|7|null)` rechnet den Stand davor (Fingerabdruck `TDM-SERIE-MAX5`).
+  let TDM_SERIE_MAX=null;
+  function tdmSerieMaxGefechte(){ return TDM_SERIE_MAX!=null?TDM_SERIE_MAX:TDM_SERIE.maxGefechte; }
   function tdmSerieAktiv(){
     if(TDM_SERIE_EXPLIZIT!=null)return !!TDM_SERIE_EXPLIZIT&&kampfZwNeu();
     return dauerRegel()==="neu2"&&kampfZwNeu();
@@ -73006,10 +73089,10 @@
   function tdmSerie(seiten,saat,jeSeite){
     const S=TDM_SERIE, saatN=normalisiereSaat(saat), N=seiten.length;
     const gefechte=[], siege=new Array(N).fill(0);
-    // 3 bis 5 GEFECHTE (01.12.): ab dem dritten folgt ein weiteres, solange die Serie unter `minTakte` Takten liegt (Kantersiege dauern sonst unter drei Minuten)
+    // 3 bis 7 GEFECHTE (01.12./06.12.): ab dem dritten folgt ein weiteres, solange die Serie unter `minTakte` Takten liegt (Kantersiege dauern sonst unter drei Minuten)
     // oder der Gefechtstand gleich ist (bei 2:2 entscheidet das fuenfte; die Seitenstand-Gleichheit der Buchung kommt so nie vor).
     let taktSumme=0;
-    for(let i=0;i<S.maxGefechte;i++){
+    for(let i=0,maxG=tdmSerieMaxGefechte();i<maxG;i++){
       if(i>=S.gefechte&&taktSumme>=S.minTakte&&!(N===2&&siege[0]===siege[1]))break;
       const g=tdmGefechtEinzel(seiten,(saatN+i*S.saatSchritt)>>>0,jeSeite,i%S.starts.length);
       gefechte.push(g); taktSumme+=g.takte;
@@ -73220,7 +73303,7 @@
   }
   // Wort fuer Phase/Ticker: "Gefecht 2 von 3" bei einer Serie, sonst leer.
   function tdmSerieWort(){
-    const R=tdmReplay; return (disc==="tdm"&&R&&R.serie)?" · Gefecht "+(R.idx+1)+(R.idx<2?" (3 bis 5)":""):"";
+    const R=tdmReplay; return (disc==="tdm"&&R&&R.serie)?" · Gefecht "+(R.idx+1)+(R.idx<2?" (mind. 3)":""):"";
   }
   function zeichneTdmTafel(){
     const R=tdmReplay, z=R&&R.tafel>0?R.tafelInfo:null;
@@ -73671,6 +73754,25 @@
   // (window.__arena.miniDmFfaParameter), im Spielbetrieb ist sie immer gleich dem Grundwert.
   const mdffaGrund=()=>JSON.parse(JSON.stringify(ARENA_ART["mini-dm"].ffa));
   let MDFFA=mdffaGrund();
+  // DAUER-REGEL "neu2" (01.12., docs/design/dauer-minidm-01-12.md): lange Rollenrunden und ein Finale. `MDFFA_LANG` ist die laufende Kopie von
+  // ARENA_ART["mini-dm"].ffaLang (umstellen darf sie nur eine Mess-Sonde, `window.__arena.miniDmFfaLang`); `mdffaLangVon(basis,finale)` legt sie ueber die
+  // Basis-Parameter (tief gemischt, ohne `basis` zu veraendern). Gewertet wird nur bei kampfZwNeu() (Laufwege, Orte) UND Dauer-Regel "neu2".
+  const mdffaLangGrund=()=>JSON.parse(JSON.stringify(ARENA_ART["mini-dm"].ffaLang));
+  let MDFFA_LANG=mdffaLangGrund();
+  function mdffaMischTief(ziel,q){
+    for(const k in q){ if(q[k]&&typeof q[k]==="object"&&!Array.isArray(q[k])){ ziel[k]=ziel[k]||{}; mdffaMischTief(ziel[k],q[k]); } else ziel[k]=Array.isArray(q[k])?q[k].slice():q[k]; }
+  }
+  function mdffaLangVon(basis,mitFinale){
+    const l=JSON.parse(JSON.stringify(MDFFA_LANG)), f=l.finale||{}; delete l.finale;
+    const r=JSON.parse(JSON.stringify(basis)); mdffaMischTief(r,l); if(mitFinale)mdffaMischTief(r,f);
+    return r;
+  }
+  // Gilt fuer dieses Event die lange Form? `opt.dauer` (vom Runner aus dem Saison-Stempel, s. `lib/resolve/dauer-nach-kadergroesse.ts`) vor Messhebel/Umschlag/Vorgabe.
+  function mdffaDauerNeu2(opt,kampfNeu){
+    if(!kampfNeu)return false;
+    const d=opt&&opt.dauer!=null?opt.dauer:dauerRegel();
+    return d==="neu2";
+  }
 
   // ZUFALL JE (SAAT, KAEMPFER, TAKT, ZWECK) aus einem Hash statt aus der laufenden rr()-Kette.
   // Jede Entscheidung bekommt IHRE Zahl, egal was davor passiert ist: hebt die Pp-Messung bei
@@ -73789,11 +73891,11 @@
   // die Rundensaat. Rueckgabe: die Kaempfer (mit Wertung `wert`) und das Takt-Protokoll fuer
   // Ticker und Anzeige (`takte[i].ereignisse`, `takte[i].stand`). Kein rr(), kein Zustand
   // ausserhalb der Argumente — dieselben Eingaben liefern bitgleich dieselbe Runde.
-  function mdffaSchlagwechsel(kaempfer,saat,neu){
+  function mdffaSchlagwechsel(kaempfer,saat,neu,duell){
     const P=MDFFA, Z=MDFFA_ZWECK, wurf=(wer,takt,zweck)=>mdffaZufall(saat,wer,takt,zweck);
     const takte=[];
     // NEUE REGEL (KZW, 28.11.): Plaetze auf dem Kreis, Laufwege und Zielwahl wie im TDM-Gefecht (s. KZW_KONSTANTE).
-    if(neu)kzwStartMiniDm(kaempfer);
+    if(neu)kzwStartMiniDm(kaempfer,duell);
     let pakt=null; // {a,b,gegen,bis}
     let gespielt=0;
     const stehend=()=>kaempfer.filter(k=>!k.raus);
@@ -74181,12 +74283,15 @@
     const opt=optionen||{};
     if(opt.formSaat!=null)mdffaFormkartenFuer(vierTeams,normalisiereSaat(opt.formSaat));
     // GESPIELTE FORMKARTE (18.11.): die `form` aus `platzJeTeam` fuer die Dauer des Events, s. FORM_POD.
-    const formPodVorher=FORM_POD;
+    const formPodVorher=FORM_POD, mdffaBasis=MDFFA;
     FORM_POD=mdffaFormAusPlatz(platzJeTeam)||formPodVorher;
     try{
     const {rollen,rollenDefs}=mdffaRollenFuerK(opt.k);
     // KAMPF-REGEL (28.11.): `opt.kampf` ("alt"|"neu", vom Runner aus dem Saison-Stempel) vor Messhebel/Umschlag.
     const kampfNeu=opt.kampf!=null?opt.kampf!=="alt":kampfZwNeu();
+    // DAUER-REGEL "neu2" (01.12.): lange Rollenrunden (Parameter `ffaLang`) und Finale; sonst bit-gleich zu vorher.
+    const lang=mdffaDauerNeu2(opt,kampfNeu);
+    if(lang)MDFFA=mdffaLangVon(mdffaBasis,false);
     const saatBasis=normalisiereSaat(saat);
     const aufstellung=mdffaAuswahlVorbereiten(vierTeams,platzJeTeam);
     const irgendwasGesetzt=aufstellung.gesetztJeTeam.some(g=>g.size>0);
@@ -74200,6 +74305,7 @@
     // echte Aufstellungsdaten ist `aufstellung.gesetztJeTeam` fuer JEDES Team immer leer, das
     // waere "false" fuer alle, nicht "unbekannt").
     const hatAufstellung=Array.isArray(platzJeTeam);
+    const vierJeRunde=[];
     const runden=slotIdsGespielt.map((slotId)=>{
       const i=rollen.indexOf(slotId);
       const slotDef=rollenDefs?rollenDefs[i]:null;
@@ -74214,7 +74320,10 @@
       // Fremdabhaengigkeit inline gehalten. `i` ist der Index in `rollen`, NICHT in
       // `slotIdsGespielt` -- ohne optionen/nurGesetzte sind beide Listen identisch (gleiche
       // Reihenfolge), die Saat je Rolle bleibt also fuer den Altpfad exakt wie vorher.
-      return baueMiniDmFfaRunde(vier,slotId,(saatBasis*2654435761+i*40503)>>>0,slotDef,gesetztFlags,kampfNeu);
+      vierJeRunde.push(vier);
+      const rd=baueMiniDmFfaRunde(vier,slotId,(saatBasis*2654435761+i*40503)>>>0,slotDef,gesetztFlags,kampfNeu);
+      if(lang)rd.lang=true;
+      return rd;
     });
     const summeRundenpunkte=[0,1,2,3].map(side=>runden.reduce((a,r)=>a+r.teams[side].rundenPunkte,0));
     const summeBeitrag=[0,1,2,3].map(side=>runden.reduce((a,r)=>a+r.teams[side].beitrag,0));
@@ -74222,16 +74331,57 @@
     // Beitrag nur als Bruchteil dahinter (kleiner als jeder moegliche Rundenpunkte-Abstand),
     // damit verteilePlatzierungspunkte() beides in EINEM Wertevergleich abbildet.
     const vergleichswert=[0,1,2,3].map(side=>summeRundenpunkte[side]+summeBeitrag[side]/1e6);
-    const {punkte:ligaPunkte,platz:eventPlatz}=verteilePlatzierungspunkte(vergleichswert,MINI_DM_FFA_LIGAPUNKTE);
+    // FINALE (01.12.): die besten zwei Teams (nach Rundenpunkten, dann Beitrag) spielen ein Duell im selben Takt-Chassis; es entscheidet nur Platz 1/2,
+    // Platz 3/4 bleibt nach den Rollenrunden. Liga-Punkte 2-1-0-0 und Rundenpunkte 4-3-2-1 bleiben.
+    const finale=lang?mdffaFinale(vierJeRunde,vergleichswert,saatBasis,mdffaBasis):null;
+    const platzWert=vergleichswert.slice();
+    if(finale){ platzWert[finale.sieger]+=1000; platzWert[finale.verlierer]+=500; }
+    const {punkte:ligaPunkte,platz:eventPlatz}=verteilePlatzierungspunkte(platzWert,MINI_DM_FFA_LIGAPUNKTE);
     return {
       saat:saatBasis,
       runden,
+      ...(finale?{dauer:"neu2",finale}:{}),
       teams:[0,1,2,3].map(side=>({
         side, rundenPunkteSumme:summeRundenpunkte[side], beitragSumme:+summeBeitrag[side].toFixed(2),
         eventPlatz:eventPlatz[side], ligaPunkte:ligaPunkte[side]
       }))
     };
-    } finally { FORM_POD=formPodVorher; }
+    } finally { FORM_POD=formPodVorher; MDFFA=mdffaBasis; }
+  }
+
+  // DAS FINALE (01.12., Dauer-Regel "neu2"). Die besten zwei Teams nach den Rollenrunden schicken je EINEN Kaempfer: den mit der hoechsten Mini-DM-Eignung unter
+  // denen, die in den Rollenrunden gekaempft haben (der „Champion" des Teams; Gleichstand: Name). Neutrales Profil (keine Rolle), dieselben Kanaele und derselbe
+  // Schlagwechsel wie in einer Runde, nur zu zweit (kein Zweckbuendnis, Start links/rechts), mit den Finale-Parametern (`ffaLang.finale`). Sieger ist, wer
+  // am Ende steht; fallen beide im selben Takt (Ring) oder laeuft die Zeit ab, entscheidet die Kampfrichterwertung, dann die Vorrunde (Rundenpunkte + Beitrag).
+  // Die Wertung des Finalisten fliesst NICHT in die Spieler-PP (sonst zaehlte sein Kampf doppelt): sie legt nur Platz 1/2 fest. Rueckgabe wie eine Runde
+  // (`takte` mit den ECHTEN Team-Seiten, `teams`, `start`), dazu `sieger`/`verlierer` (Team-Seiten).
+  function mdffaFinale(vierJeRunde,vergleichswert,saatBasis,mdffaBasis){
+    const reihe=[0,1,2,3].sort((x,y)=>vergleichswert[y]-vergleichswert[x]||x-y);
+    const seiten=[reihe[0],reihe[1]];
+    const champion=(side)=>{
+      const liste=vierJeRunde.map(v=>v[side]).filter(Boolean);
+      return liste.slice().sort((a,b)=>((b.d&&b.d["mini-dm"])||0)-((a.d&&a.d["mini-dm"])||0)||(a.n<b.n?-1:a.n>b.n?1:0))[0];
+    };
+    const vorher=MDFFA;
+    MDFFA=mdffaLangVon(mdffaBasis,true);
+    try{
+      const kaempfer=seiten.map((sd,i)=>mdffaKaempfer(champion(sd),i,null,null));
+      const {takte,gespielt,start}=mdffaSchlagwechsel(kaempfer,((saatBasis*2654435761+9*40503)>>>0),true,true);
+      const stehend=kaempfer.filter(k=>!k.raus);
+      let lokal;
+      if(stehend.length===1)lokal=stehend[0].side;
+      else lokal=kaempfer.slice().sort((x,y)=>y.wert-x.wert||vergleichswert[seiten[y.side]]-vergleichswert[seiten[x.side]]||x.side-y.side)[0].side;
+      const abb=(i)=>seiten[i];
+      const abbilden=(v)=>Array.isArray(v)?v.map(abb):typeof v==="number"?abb(v):v;
+      const protokoll=takte.map(tk=>({t:tk.t,
+        ereignisse:tk.ereignisse.map(e=>{ const o={...e}; for(const f of ["wer","ziel","von","a","b","gegen"])if(o[f]!=null)o[f]=abbilden(o[f]); return o; }),
+        stand:tk.stand.map(st=>({...st,side:abb(st.side),ziel:st.ziel==null?null:abb(st.ziel)})), pakt:null}));
+      const teams=kaempfer.map(k=>({side:abb(k.side),n:k.n,eig:+k.eig.toFixed(2),eigOhneMutator:+k.eigOhneMutator.toFixed(2),beitrag:+k.wert.toFixed(2),
+        rundenPlatz:k.side===lokal?1:2, rundenPunkte:0, hp:Math.round(Math.max(0,k.stand)), max:Math.round(k.stand0), down:!!k.raus, rausTakt:k.rausTakt, rausArt:k.rausArt,
+        gesetzt:null, st:{...k.st,wucht:+k.st.wucht.toFixed(1)}}));
+      return {slotId:"finale", lang:true, finale:true, dauer:gespielt, takte:protokoll, teams, start:start.map(x=>({...x,side:abb(x.side)})),
+        sieger:abb(lokal), verlierer:abb(1-lokal)};
+    }finally{ MDFFA=vorher; }
   }
 
   // ===================================================================================
@@ -74333,13 +74483,15 @@
         const platzJeTeam=mdffaPlatzFuerModus(teams,o.platzModus,rollenFuerPlatz);
         for(let i=0;i<n;i++){
           mdffaVorbereiten(teams,g,i,versatz,o.mutatoren);
-          const ev=spieleMiniDmFfaEvent(teams,mdffaEventSaat(g,i,versatz),platzJeTeam,{k:o.k,nurGesetzte:o.nurGesetzte});
+          const ev=spieleMiniDmFfaEvent(teams,mdffaEventSaat(g,i,versatz),platzJeTeam,{k:o.k,nurGesetzte:o.nurGesetzte,...(o.dauer!=null?{dauer:o.dauer}:{})});
           events.push({gruppe:g, lauf:i, teamsIx:gr,
             runden:ev.runden.map(r=>({slotId:r.slotId, takte:r.dauer,
               teilnehmer:r.teams.map(t=>({n:t.n, side:t.side, eig:t.eigOhneMutator, wert:t.beitrag,
                 platz:t.rundenPlatz, raus:t.down, st:o.mitStatistik?t.st:undefined}))})),
             teams:ev.teams.map(t=>({side:t.side, eventPlatz:t.eventPlatz, ligaPunkte:t.ligaPunkte,
-              rundenPunkte:t.rundenPunkteSumme}))});
+              rundenPunkte:t.rundenPunkteSumme, beitrag:t.beitragSumme})),
+            ...(ev.finale?{finale:{takte:ev.finale.dauer, sieger:ev.finale.sieger, verlierer:ev.finale.verlierer,
+              teilnehmer:ev.finale.teams.map(t=>({n:t.n, side:t.side, eig:t.eigOhneMutator, wert:t.beitrag, platz:t.rundenPlatz, raus:t.down}))}}:{})});
         }
       });
     }finally{ FORMKARTE=formVorher; MUTATOREN=mutVorher; }
@@ -74358,10 +74510,12 @@
   function miniDmFfaEinfluss(kader,opt){
     const o=opt||{}, n=o.n||3, versatz=o.versatz||0, hoehe=o.plus||15;
     const {rollen,rollenDefs}=mdffaRollenFuerK(o.k);
-    const formVorher=FORMKARTE, mutVorher=MUTATOREN, hebungVorher=ATTR_HEBUNG;
+    const formVorher=FORMKARTE, mutVorher=MUTATOREN, hebungVorher=ATTR_HEBUNG, mdffaVorher=MDFFA;
     const summe={}; let proben=0;
     for(const at of EINFLUSS_ATTR)summe[at]=0;
     const anteile=(r)=>{const g=r.teams.reduce((a,t)=>a+t.beitrag,0)||1; return r.teams.map(t=>t.beitrag/g*100);};
+    // DAUER-REGEL "neu2" (01.12.): die Pp-Sonde misst die langen Runden mit denselben Parametern wie das Event (Finale: kein Spieler-Beitrag, nichts zu messen).
+    if(mdffaDauerNeu2(o,o.kampf!=null?o.kampf!=="alt":kampfZwNeu()))MDFFA=mdffaLangVon(MDFFA,false);
     try{
       FORMKARTE={...FORMKARTE};
       (o.gruppen||[]).forEach((gr,g)=>{
@@ -74404,7 +74558,7 @@
           });
         }
       });
-    }finally{ FORMKARTE=formVorher; MUTATOREN=mutVorher; ATTR_HEBUNG=hebungVorher; }
+    }finally{ FORMKARTE=formVorher; MUTATOREN=mutVorher; ATTR_HEBUNG=hebungVorher; MDFFA=mdffaVorher; }
     const roh=EINFLUSS_ATTR.map(at=>({attribut:at, gewinn:+(summe[at]/Math.max(1,proben)).toFixed(4)}));
     const pos=roh.reduce((x,y)=>x+Math.max(0,y.gewinn),0)||1;
     const reihen=roh.map(x=>({...x, anteil:Math.round(Math.max(0,x.gewinn)/pos*1000)/10}))
@@ -74495,6 +74649,7 @@
   // `MINI_DM_FFA_ROLLEN6`/`rollenFuerK()`-Kommentar) -- deckt jede Rolle ab, die
   // `spieleMiniDmFfaEvent()` fuer irgendein k=2..6 tatsaechlich spielt.
   const mdffaRollenLabel=(slotId)=>{
+    if(slotId==="finale")return "Finale";
     const eintrag=(SLOTS_JE_DISC["mini-dm"]||[]).find(s2=>s2.id===slotId)
       ||(MINI_DM_FFA_SLOTS_JE_K[6]||[]).find(s2=>s2.id===slotId);
     return eintrag?eintrag.label:slotId;
@@ -74674,6 +74829,12 @@
         box.appendChild(document.createTextNode(namen));
         paarungenBox.appendChild(box);
       });
+      if(ereignis.finale){
+        const box=el("div","mdffa-paarung");
+        box.appendChild(el("b",null,"Finale"));
+        box.appendChild(document.createTextNode("die beiden besten Teams nach Runde "+ereignis.runden.length+", entscheidet Platz 1 und 2"));
+        paarungenBox.appendChild(box);
+      }
     }
 
     rundenBox.textContent="";
@@ -74770,7 +74931,7 @@
     function tickerKopf(runde,rundenNr){
       if(!tickerBox)return;
       tickerBox.hidden=false;
-      const kopf=el("div","mdffa-tickerkopf","Runde "+rundenNr+" · "+mdffaRollenLabel(runde.slotId));
+      const kopf=el("div","mdffa-tickerkopf",runde.finale?"Finale":"Runde "+rundenNr+" · "+mdffaRollenLabel(runde.slotId));
       tickerBox.insertBefore(kopf,tickerBox.firstChild);
     }
     function tickerZeile(t,zeile){
@@ -74784,6 +74945,17 @@
     function setzeKaempfer(runde,rundenNr){
       mdffaBuehne.runde(runde,rundenNr,mdffaRollenLabel(runde.slotId));
       tickerKopf(runde,rundenNr);
+      // FINALE: wer nicht im Ring steht, ist abgeblendet (Karte bleibt mit ihren Rundenpunkten stehen).
+      eckKarten.forEach((karte,side)=>{
+        const dabei=!runde.finale||runde.teams.some(t=>t.side===side);
+        karte.classList.toggle("mdffa-draussen",!dabei);
+        if(!dabei){
+          const hpwrap=karte.querySelector(".mdffa-hpwrap"); if(hpwrap)hpwrap.hidden=true;
+          const hplabel=karte.querySelector(".mdffa-hplabel"); if(hplabel)hplabel.hidden=true;
+          const k=karte.querySelector(".mdffa-kaempfer"); if(k){ k.hidden=false; k.textContent="nicht im Finale"; }
+          const st=karte.querySelector(".mdffa-status"); if(st){ st.hidden=true; st.textContent=""; }
+        }
+      });
       runde.teams.forEach(t=>{
         const karte=eckKarten[t.side];
         karte.classList.remove("mdffa-down","mdffa-wackelt");
@@ -74847,7 +75019,7 @@
       const sieger=runde.teams.find(t=>t.rundenPlatz===1);
       if(!sieger){rundenbanner.hidden=true;return;}
       rundenbanner.textContent="";
-      rundenbanner.appendChild(document.createTextNode("Rundensieger Runde "+rundenNr+": "));
+      rundenbanner.appendChild(document.createTextNode(runde.finale?"Finalsieg: ":"Rundensieger Runde "+rundenNr+": "));
       rundenbanner.appendChild(el("b",null,sieger.n+" ("+eintraege[sieger.side].name+")"));
       rundenbanner.hidden=false;
     }
@@ -74948,7 +75120,7 @@
         const sieger=bySide(reihenfolge[0]);
         const banner=document.getElementById("mdffaEndbanner");
         if(banner)banner.textContent=eintraege[reihenfolge[0]].name.toUpperCase()+" SIEGER — "+
-          sieger.ligaPunkte+" Liga-Pkt. · "+sieger.rundenPunkteSumme+" Rundenpunkte";
+          sieger.ligaPunkte+" Liga-Pkt. · "+sieger.rundenPunkteSumme+" Rundenpunkte"+(ereignis.finale?" · Finale gewonnen":"");
         const podest=document.getElementById("mdffaPodest");
         if(podest){
           podest.textContent="";
@@ -74963,7 +75135,8 @@
                 Math.round(bySide(mvpSide).beitragSumme).toLocaleString("de-DE")+")"),
               nameZeile.firstChild);
             platz.appendChild(nameZeile);
-            platz.appendChild(el("div","mdffa-podpunkte",erg.ligaPunkte+" Liga-Pkt. · "+erg.rundenPunkteSumme+" Rundenpkt."));
+            platz.appendChild(el("div","mdffa-podpunkte",erg.ligaPunkte+" Liga-Pkt. · "+erg.rundenPunkteSumme+" Rundenpkt."+
+              (ereignis.finale&&side===ereignis.finale.sieger?" · Finalsieg":ereignis.finale&&side===ereignis.finale.verlierer?" · Finale verloren":"")));
             podest.appendChild(platz);
           });
         }
@@ -75001,7 +75174,7 @@
     // der aktuell sichtbaren Schau -- der Start-Knopf (weiter unten verdrahtet) ruft nur
     // `mdffaNaechsteRunde(0)`.
     function naechsteRunde(i){
-      if(i>=ereignis.runden.length){ zeigeEndstand(); return; }
+      if(i>=ereignis.runden.length){ if(ereignis.finale)zeigeFinale(); else zeigeEndstand(); return; }
       const runde=ereignis.runden[i];
       zeigeTitelkarte(i+1,mdffaRollenLabel(runde.slotId));
       mdffaOffenbarungsTimer=mdffaPlane(()=>{
@@ -75009,6 +75182,33 @@
         setzeKaempfer(runde,i+1);
         spieleTakte(runde,0,()=>tafelUndSumme(runde,i));
       },ms(1500));
+    }
+    // DAS FINALE (01.12., Dauer-Regel "neu2"): die zwei besten Teams nach den Rollenrunden, ein Kaempfer je Team, im selben Takt-Chassis wie die Runden. Das Ergebnis
+    // steht in `ereignis.finale` laengst fest (spieleMiniDmFfaEvent); hier laeuft nur die Choreografie, dann der Endstand.
+    function zeigeFinale(){
+      const fin=ereignis.finale;
+      const wer=(t)=>t.n+" ("+eintraege[t.side].name+")";
+      const text=fin.teams.map(wer).join(" gegen ");
+      mdffaBuehne.titel("Finale",text);
+      if(titelkarte){
+        titelkarte.textContent="";
+        titelkarte.appendChild(el("b",null,"Finale"));
+        titelkarte.appendChild(el("span",null,text));
+        titelkarte.hidden=false;
+      }
+      mdffaOffenbarungsTimer=mdffaPlane(()=>{
+        if(titelkarte)titelkarte.hidden=true;
+        setzeKaempfer(fin,null);
+        spieleTakte(fin,0,()=>finaleEnde(fin));
+      },ms(1500));
+    }
+    function finaleEnde(fin){
+      aktualisiereHpBalken(fin);
+      zeigeRundenbanner(fin,0);
+      mdffaOffenbarungsTimer=mdffaPlane(()=>{
+        eckKarten.forEach(k=>k.classList.remove("mdffa-draussen"));
+        zeigeEndstand();
+      },ms(2400));
     }
     // DER KAMPF SELBST (13.10.): Takt fuer Takt die Staende, Schadenszahlen und Ticker-Zeilen aus
     // `runde.takte` — dem Protokoll, das baueMiniDmFfaRunde() schon vollstaendig gerechnet hat.
@@ -75028,6 +75228,8 @@
     }
     function tafelUndSumme(runde,i){
       {
+        // ZWISCHENSTAND (01.12.): waehrend die Tafel steht, steht der Kampf -- kein Takt laeuft, die Stand-Balken zeigen das Ende der Runde.
+        if(runde.lang)mdffaBuehne.titel("Zwischenstand nach Runde "+(i+1)+" von "+ereignis.runden.length,mdffaRollenLabel(runde.slotId));
         const tbody=starteRundentafelGestaffelt(runde);
         // PLATZ 4 ZUERST, PLATZ 1 ZULETZT (Auftrag: "Platzierung 4->1 nacheinander
         // enthuellen") -- enthuelleRundenzeile() fuegt jede neue Zeile GANZ OBEN ein, eine
@@ -75078,6 +75280,11 @@
         schreibeRundentafelSofort(runde);
         runde.teams.forEach(t=>{ laufendeSumme[t.side]+=t.rundenPunkte; });
         [0,1,2,3].forEach(side=>aktualisiereEckKarte(side,i+1));
+      }
+      if(ereignis.finale){
+        const fin=ereignis.finale;
+        tickerKopf(fin,0);
+        for(const tk of fin.takte)for(const z of mdffaTaktZeilen(tk,nameIn(fin)))tickerZeile(tk.t,z);
       }
       sortiereEckkartenUm();
       zeigeEndstand();
@@ -77813,6 +78020,7 @@
     // (Bloecke wie BUEHNE_INHALT_BLOECKE bzw. ein Block), null = Umschlag/Vorgabe "neu". Wirkt ab dem naechsten gebauten Spiel.
     dauerBloecke:(r)=>{ const vorher=DAUER_EXPLIZIT; DAUER_EXPLIZIT=(r==="alt"||r==="neu"||r==="neu2")?r:null; return vorher; },
     // BEST OF 3 (01.12.): Messhebel `tdmSerie(true|false|null)` schaltet die TDM-Serie unabhaengig von der Dauer-Regel (null = Regel gilt); gibt den Stand davor zurueck.
+    tdmSerieMax:(v)=>{ const vorher=TDM_SERIE_MAX; TDM_SERIE_MAX=(v===5||v===7)?v:null; return vorher; },
     tdmSerie:(v)=>{ const vorher=TDM_SERIE_EXPLIZIT; TDM_SERIE_EXPLIZIT=(v===true||v===false)?v:null; return vorher; },
     // BEST OF 3 (01.12.): Stand der laufenden/letzten TDM-Wiedergabe (Siege, Gefecht, Tafel, Uhr) -- fuer Tests und die Bildfolge.
     tdmReplayStand:()=>tdmReplay?{serie:!!tdmReplay.serie, gefechte:tdmReplay.serie?tdmReplay.serie.gefechte.length:1, idx:tdmReplay.idx, siege:tdmReplay.siege.slice(),
@@ -77880,6 +78088,12 @@
     takeshiKursStand:()=>{ const w=takeshiKursWaehlen();
       return {waehlt:{...w}, rennen:{...bahnTkKurs},
         hindernisse:[...(w.faktor!==1?tkLangArt(w):BAHN_ART["takeshis-castle"]).hindernisse]}; },
+    // DAUER-REGEL "neu2" (01.12.): Parameter der langen Runden und des Finales -- "grund" stellt sie zurueck, ein Objekt mischt sie tief (nur Messung).
+    miniDmFfaLang:(neu)=>{
+      if(neu==="grund")MDFFA_LANG=mdffaLangGrund();
+      else if(neu&&typeof neu==="object")mdffaMischTief(MDFFA_LANG,neu);
+      return JSON.parse(JSON.stringify(MDFFA_LANG));
+    },
     miniDmFfaParameter:(neu)=>{
       if(neu==="grund")MDFFA=mdffaGrund();
       else if(neu&&typeof neu==="object"){
@@ -80029,6 +80243,24 @@
         return {disziplin:d, modus:wertungsModusVon(d), gebucht:gebucht.seiten, banner:[st.a,st.b], kopf,
           bannerText:wmBuehneBanner(buehneSieger(),st), marke:buehneEinheitLabel(BB()),
           paare:st.paare||null};
+      } finally { M.zurueck(g); }
+    },
+    // HUD-DUELL-SONDE (06.12., tests/heben-duell-leiste-06-12.test.ts): spielt eine Buehne bis zum Ende und liest rein lesend die
+    // Duell-Leiste des HUD (hudErlebnisStand().duelle), den Kopf-Stand des Motors (buehneStand) und den gebuchten Seitenstand der
+    // Buchung (gleiche Saat). Waechter: Leiste zaehlt dieselben gewonnenen Duelle wie Motor und Buchung, mit derselben Paarung.
+    hudDuellProbe:(d,saat)=>{
+      const A=window.__arena;
+      if(typeof BUEHNE_ART==="undefined"||!BUEHNE_ART[d])return null;
+      const art=BUEHNE_ART[d].heben?"heben":BUEHNE_ART[d].duell?"duell":null;
+      if(!art)return null;
+      const gebucht=(art==="heben"?A.spieleBuehneHeben:A.spieleBuehneDuell)(d,saat);
+      const M=MOTOREN[d]; if(!M||!gebucht)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      try{
+        M.bau(saat); M.lauf();
+        const st=buehneStand(), h=hudErlebnisStand();
+        return {disziplin:d, gebucht:gebucht.seiten, banner:[st.a,st.b], leiste:h.duelle,
+          paare:art==="heben"?TEILNEHMER.filter(u=>u.side===0).map(u=>[u.n,u.gegnerN,u.duellNr,!!u.duellGewonnen]):null};
       } finally { M.zurueck(g); }
     },
     breakingEnde:()=>ttEnde&&{...ttEnde},

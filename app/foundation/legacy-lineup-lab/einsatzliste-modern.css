@@ -1612,14 +1612,42 @@ button.elm-pr:hover {
 }
 
 /* ---- Breaking: Waffen je Gang (22.11., lib/lineups/breaking-waffen.ts) ---- */
-.elm-waffen { display: grid; gap: 6px; margin-top: 8px; }
-.elm-waffen small { color: var(--bc-text-3, #8f98ab); line-height: 1.3; }
-.elm-waffen-zeile { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, minmax(74px, 96px)); gap: 6px; align-items: center; }
+.elm-tak > .elm-waffen { position: static; min-width: 0; }
+.elm-waffen > .bc-gk { display: block; }
+.elm-waffen__knopf {
+  display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 7px; cursor: pointer;
+  font-family: var(--schrift-zahl); font-size: 15px; color: var(--bc-tinte);
+  background: var(--bc-flaeche-2); border: 1px solid var(--bc-linie-2);
+}
+.elm-waffen__knopf b { font-weight: 700; }
+.elm-waffen__knopf i { font-style: normal; opacity: 0.7; }
+.elm-waffen.is-offen .elm-waffen__knopf { border-color: var(--dk, var(--bc-gold)); }
+/* Das Blatt öffnet über dem Einsatz-Block (nimmt dem Feld keine Höhe), verankert am Block, nicht an der Zeile. */
+.elm-unten { position: relative; }
+.elm-waffen__blatt {
+  position: absolute; left: 0; right: 0; bottom: 100%; z-index: 40; display: grid; gap: 8px;
+  padding: 12px clamp(12px, 0.9vw, 22px) 14px; background: var(--bc-flaeche-2);
+  border: 1px solid var(--bc-linie-2); border-bottom: 2px solid var(--dk, var(--bc-linie-2)); box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.55);
+}
+.elm-waffen__kopf { display: flex; align-items: center; justify-content: space-between; }
+.elm-waffen__zu {
+  height: 30px; padding: 0 14px; border-radius: 6px; cursor: pointer; font-family: var(--schrift-zahl); font-size: 14px;
+  color: var(--bc-tinte); background: var(--bc-flaeche-2); border: 1px solid var(--bc-linie-2);
+}
+.elm-waffen__blatt small { color: var(--bc-text-3, #8f98ab); line-height: 1.3; font-size: 13px; }
+.elm-waffen__raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 6px 22px; }
+.elm-waffen-zeile { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, auto); gap: 8px; align-items: center; }
 .elm-waffen-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--schrift-zahl); }
 .elm-waffen-name b { display: inline-block; min-width: 1.2em; color: var(--bc-text-3, #8f98ab); }
+.elm-waffen-gang { display: inline-flex; align-items: center; gap: 4px; }
+.elm-waffen-gang i { font-style: normal; font-size: 12px; color: var(--bc-text-3, #8f98ab); }
 .elm-waffen-zeile select {
-  min-width: 0; padding: 4px 6px; border-radius: 6px; font-family: var(--schrift-zahl); font-size: 14px;
+  min-width: 0; width: 96px; padding: 4px 6px; border-radius: 6px; font-family: var(--schrift-zahl); font-size: 14px;
   color: inherit; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14);
+}
+@media (max-width: 760px) {
+  .elm-waffen__blatt { position: static; box-shadow: none; }
+  .elm-waffen__raster { grid-template-columns: minmax(0, 1fr); }
 }
 /* Verletzung + Arena-Wert am Platz (29.11., docs/design/verletzung-transparenz-28-11.md) */
 .elm-slot__verl {

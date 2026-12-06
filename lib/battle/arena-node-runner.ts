@@ -336,7 +336,7 @@ export async function runArenaFixturesNode(
   // (`kulisseByDisciplineId`), genau wie `runArenaFixtures()`. Ohne sie fiel der Motor auf seinen
   // eigenen Hash ohne Teams/Spieltag zurueck und spielte Tennis (bisher die einzige Disziplin mit
   // Kulissen-Profil) oft auf einer anderen Oberflaeche als Chromium (Task #169, 16.11.).
-  const vorbereitet = bereiteFixturesVor(gameState, fixtures, options.attributeSheetOverrides, disziplin, options.verletzungsstand);
+  const vorbereitet = bereiteFixturesVor(gameState, fixtures, options.attributeSheetOverrides, disziplin, options.verletzungsstand, options.gebucht);
   const chassis = waehleArenaChassis(disziplin);
   const mutatoren = [...(options.mutatoren ?? [])].map((trait) => String(trait).trim()).filter(Boolean);
   const roh = await fuehreWorkerAus(
@@ -387,7 +387,7 @@ export async function runMiniDmFfaPodFixturesNode(
         teams: pod.kaderJeTeam,
         seed: pod.seed,
         platzJeTeam: pod.platzJeTeam,
-        optionen: { ...(options.k != null ? { k: options.k } : {}), formSaat: pod.seed, kampf: pod.kampf },
+        optionen: { ...(options.k != null ? { k: options.k } : {}), formSaat: pod.seed, kampf: pod.kampf, dauer: pod.dauer },
       })),
     },
     options.nodeTimeoutMs ?? resolveArenaNodeTimeoutMs(),
