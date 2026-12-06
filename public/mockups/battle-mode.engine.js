@@ -25659,11 +25659,14 @@
     return TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.treffer||0),0);
   }
   // STAND IM ABWEICHENDEN MODUS (Buehne): EINE Funktion fuer Kopf (#score, #kmitte), Banner/Endstand UND Buchung
-  // (spieleBuehneHeben/-Duell/-Auftritt) -- gezeigt = gebucht. Gewichtheben Team = Gesamt-kg, Tennis/Fechten Team =
+  // (spieleBuehneHeben/-Duell/-Auftritt) -- gezeigt = gebucht. Gewichtheben Team = Summe in Sinclair, Tennis/Fechten Team =
   // Punkte/Treffer, Auftritt-Buehnen Solo = gewonnene Paarungen nach Punkten.
   function wmBuehneStand(){
     const art=BB();
     if(art.heben){
+      // EINHEIT (06.12.): im Hantel-Format ist `u.summe` (= u.zweikampf) UND jedes `r.kg` in hebenSichtbareSumme() die Sinclair-normierte
+      // Last -- laufend wie am Ende dieselbe Einheit, also "Sinclair". Die Sandsack-Schicht (SANDSACK_PAR_SZENE, echte Silo-kg)
+      // laeuft nicht ueber diese Funktion, sondern ueber ghSchichtStand() mit "kg".
       const kg=(s)=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(done?(u.summe||0):hebenSichtbareSumme(u)),0);
       const a=kg(0),b=kg(1); return {a,b,text:a+" : "+b,einheit:"Sinclair"};
     }
@@ -36450,7 +36453,7 @@
         M.zurueck(g);
         return {disziplin:bd, seiten:wegc.seiten.slice(), boxscore, gesamtKg:wegc.abgeliefertKg.slice(), sandsackWegC:wegc};
       }
-      // WERTUNGSMODUS (28.11.): im Team-Score zaehlt die Gesamt-kg-Summe (wmBuehneStand(), dieselbe Zahl wie Kopf/Banner).
+      // WERTUNGSMODUS (28.11.): im Team-Score zaehlt die Gesamt-kg-Summe (wmBuehneStand(), dieselbe Zahl wie Kopf/Banner; Einheit Sinclair).
       if(wmAnders(bd)){ const st=wmBuehneStand(); M.zurueck(g); return {disziplin:bd, seiten:[st.a,st.b], boxscore}; }
       const seiten=[duelle(0),duelle(1)];
       const gesamtKg=[0,1].map(s=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.summe||0),0));
@@ -71298,7 +71301,7 @@
         : (BB().heben&&SANDSACK_PAR_SZENE)
         ? (()=>{ const st=ghSchichtStand(done?Infinity:Math.max(0,sspTau(SANDSACK_PAR_SZENE))); return (st.modus==="solo"?"Duelle ":"kg ")+st.text; })()
         : BB().heben
-        ? ("KG "+Math.round(TEILNEHMER.filter(x=>x.side===0).reduce((a,x)=>a+hebenSichtbareSumme(x),0))+" : "+
+        ? ("Sinclair "+Math.round(TEILNEHMER.filter(x=>x.side===0).reduce((a,x)=>a+hebenSichtbareSumme(x),0))+" : "+
            Math.round(TEILNEHMER.filter(x=>x.side===1).reduce((a,x)=>a+hebenSichtbareSumme(x),0)))
         // S2 (Breaking-Broadcast-Paket, 07.10., Plan Abschnitt 3/4): hier stand bisher das
         // PKT-Praefix vor der Summe der Folterpunkte (`x.summe`) -- eine ANDERE Groesse als die

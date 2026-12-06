@@ -86,11 +86,14 @@
     return TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.treffer||0),0);
   }
   // STAND IM ABWEICHENDEN MODUS (Buehne): EINE Funktion fuer Kopf (#score, #kmitte), Banner/Endstand UND Buchung
-  // (spieleBuehneHeben/-Duell/-Auftritt) -- gezeigt = gebucht. Gewichtheben Team = Gesamt-kg, Tennis/Fechten Team =
+  // (spieleBuehneHeben/-Duell/-Auftritt) -- gezeigt = gebucht. Gewichtheben Team = Summe in Sinclair, Tennis/Fechten Team =
   // Punkte/Treffer, Auftritt-Buehnen Solo = gewonnene Paarungen nach Punkten.
   function wmBuehneStand(){
     const art=BB();
     if(art.heben){
+      // EINHEIT (06.12.): im Hantel-Format ist `u.summe` (= u.zweikampf) UND jedes `r.kg` in hebenSichtbareSumme() die Sinclair-normierte
+      // Last -- laufend wie am Ende dieselbe Einheit, also "Sinclair". Die Sandsack-Schicht (SANDSACK_PAR_SZENE, echte Silo-kg)
+      // laeuft nicht ueber diese Funktion, sondern ueber ghSchichtStand() mit "kg".
       const kg=(s)=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(done?(u.summe||0):hebenSichtbareSumme(u)),0);
       const a=kg(0),b=kg(1); return {a,b,text:a+" : "+b,einheit:"Sinclair"};
     }
