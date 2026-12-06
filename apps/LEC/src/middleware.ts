@@ -18,6 +18,7 @@ const PUBLIC_PATHS = [
   "/api/health",
   "/api/billbee/webhook",
   "/api/widget",
+  "/lec-widget.apk",
   "/api/ranking/claude",
   "/api/ranking/widget",
   "/sw.js",

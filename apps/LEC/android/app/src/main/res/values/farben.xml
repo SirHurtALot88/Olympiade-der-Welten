@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="grund">#FF1B1524</color>
+    <color name="kasten">#FF231B2F</color>
+    <color name="schrift">#FFECE7F3</color>
+    <color name="leise">#FFA79EB7</color>
+    <color name="gut">#FF3FC488</color>
+    <color name="schlecht">#FFEF6B6B</color>
+    <color name="warn">#FFE0A84A</color>
+    <color name="gold">#FFD9A640</color>
+    <color name="gold_dunkel">#FF241A05</color>
+</resources>

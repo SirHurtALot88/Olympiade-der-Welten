@@ -1,0 +1,262 @@
+{
+ "stand": "2026-12-06T07:14:00.000Z",
+ "standText": "06.12. 08:14",
+ "heute": {
+  "bestellungen": 4,
+  "umsatz": 58,
+  "umsatzText": "58 €",
+  "db2": 17,
+  "db2Text": "17 €",
+  "quote": 29,
+  "quoteText": "29 %",
+  "geschaetzt": false
+ },
+ "woche": {
+  "bestellungen": 20,
+  "umsatz": 226,
+  "umsatzText": "226 €",
+  "db2": 64,
+  "db2Text": "64 €",
+  "quote": 28,
+  "quoteText": "28 %",
+  "geschaetzt": false
+ },
+ "monat": {
+  "bestellungen": 40,
+  "umsatz": 412,
+  "umsatzText": "412 €",
+  "db2": 118,
+  "db2Text": "118 €",
+  "quote": 29,
+  "quoteText": "29 %",
+  "geschaetzt": false
+ },
+ "monatGegenPlan": {
+  "umsatzIst": 412,
+  "umsatzIstText": "412 €",
+  "planBisHeute": 355,
+  "planBisHeuteText": "355 €",
+  "abweichungProzent": 16,
+  "abweichungText": "+16 %",
+  "planMonat": 2000,
+  "planMonatText": "2.000 €",
+  "anteilErreichtProzent": 21,
+  "anteilErreichtText": "21 %",
+  "quelle": "budget",
+  "tag": 6,
+  "tageImMonat": 31
+ },
+ "renner": {
+  "leer": 3,
+  "entgehtWoche": 8.85,
+  "entgehtWocheText": "8,85 €",
+  "baldLeer": 4,
+  "top": [
+   {
+    "name": "Beispielkarte A Super Rare 1. Auflage",
+    "entgehtWoche": 5.25,
+    "entgehtWocheText": "5,25 €"
+   },
+   {
+    "name": "Beispielkarte B",
+    "entgehtWoche": 2.6,
+    "entgehtWocheText": "2,60 €"
+   },
+   {
+    "name": "Beispielkarte C",
+    "entgehtWoche": 1.0,
+    "entgehtWocheText": "1,00 €"
+   }
+  ]
+ },
+ "tage": {
+  "planJeTag": 64.52,
+  "max": 90,
+  "werte": [
+   {
+    "tag": 1,
+    "umsatz": 70,
+    "zukunft": false
+   },
+   {
+    "tag": 2,
+    "umsatz": 45,
+    "zukunft": false
+   },
+   {
+    "tag": 3,
+    "umsatz": 90,
+    "zukunft": false
+   },
+   {
+    "tag": 4,
+    "umsatz": 60,
+    "zukunft": false
+   },
+   {
+    "tag": 5,
+    "umsatz": 55,
+    "zukunft": false
+   },
+   {
+    "tag": 6,
+    "umsatz": 35,
+    "zukunft": false
+   },
+   {
+    "tag": 7,
+    "umsatz": 0,
+    "zukunft": true
+   },
+   {
+    "tag": 8,
+    "umsatz": 0,
+    "zukunft": true
+   },
+   {
+    "tag": 9,
+    "umsatz": 0,
+    "zukunft": true
+   },
+   {
+    "tag": 10,
+    "umsatz": 0,
+    "zukunft": true
+   },
+   {
+    "tag": 11,
+    "umsatz": 0,
+    "zukunft": true
+   },
+   {
+    "tag": 12,
+    "umsatz": 0,
+    "zukunft": true
+   },
+   {
+    "tag": 13,
+    "umsatz": 0,
+    "zukunft": true
+   },
+   {
+    "tag": 14,
+    "umsatz": 0,
+    "zukunft": true
+   },
+   {
+    "tag": 15,
+    "umsatz": 0,
+    "zukunft": true
+   },
+   {
+    "tag": 16,
+    "umsatz": 0,
+    "zukunft": true
+   },
+   {
+    "tag": 17,
+    "umsatz": 0,
+    "zukunft": true
+   },
+   {
+    "tag": 18,
+    "umsatz": 0,
+    "zukunft": true
+   },
+   {
+    "tag": 19,
+    "umsatz": 0,
+    "zukunft": true
+   },
+   {
+    "tag": 20,
+    "umsatz": 0,
+    "zukunft": true
+   },
+   {
+    "tag": 21,
+    "umsatz": 0,
+    "zukunft": true
+   },
+   {
+    "tag": 22,
+    "umsatz": 0,
+    "zukunft": true
+   },
+   {
+    "tag": 23,
+    "umsatz": 0,
+    "zukunft": true
+   },
+   {
+    "tag": 24,
+    "umsatz": 0,
+    "zukunft": true
+   },
+   {
+    "tag": 25,
+    "umsatz": 0,
+    "zukunft": true
+   },
+   {
+    "tag": 26,
+    "umsatz": 0,
+    "zukunft": true
+   },
+   {
+    "tag": 27,
+    "umsatz": 0,
+    "zukunft": true
+   },
+   {
+    "tag": 28,
+    "umsatz": 0,
+    "zukunft": true
+   },
+   {
+    "tag": 29,
+    "umsatz": 0,
+    "zukunft": true
+   },
+   {
+    "tag": 30,
+    "umsatz": 0,
+    "zukunft": true
+   },
+   {
+    "tag": 31,
+    "umsatz": 0,
+    "zukunft": true
+   }
+  ]
+ },
+ "versand": {
+  "offen": 4,
+  "aeltesteSeitTagen": 1,
+  "aeltesteText": "seit gestern"
+ },
+ "topSeller": [
+  {
+   "name": "Beispielkarte D",
+   "stueck": 5,
+   "stueckText": "5 St."
+  },
+  {
+   "name": "Beispielkarte E",
+   "stueck": 3,
+   "stueckText": "3 St."
+  },
+  {
+   "name": "Beispielkarte F",
+   "stueck": 3,
+   "stueckText": "3 St."
+  }
+ ],
+ "links": {
+  "lec": "/",
+  "bestellungen": "/bestellungen",
+  "einkauf": "/einkauf",
+  "forecast": "/forecast"
+ },
+ "fehlerTeile": []
+}

@@ -7,3 +7,4 @@ data
 .local-fixtures
 npm-debug.log*
 .git
+android

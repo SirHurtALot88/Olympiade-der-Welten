@@ -1,3 +1,15 @@
+# LEC Widget als eigene App (empfohlen, seit 06.12.2026)
+
+KWGT zeigt nur Text oder ein Bild mit einem einzigen Link. Die eigene App „LEC Widget“ hat ein echtes Android-Widget:
+frei ziehbar (z. B. eine ganze Seite), jeder Kasten öffnet LEC an der passenden Stelle, Aktualisierung alle 15 Minuten.
+
+1. Auf dem Handy in LEC: Einstellungen > Handy-Widget > „LEC Widget herunterladen“, Datei öffnen, installieren
+   (Android fragt einmal, ob der Browser Apps installieren darf).
+2. Ebenda „Neuen Schlüssel erzeugen“ und „An die App übergeben“ tippen. Die App testet die Verbindung sofort.
+3. In der App „Widget auf den Startbildschirm legen“, dann lange drücken und an den Ecken groß ziehen.
+
+Technik und Bauanleitung: `apps/LEC/android/README.md`. Die KWGT-Wege unten bleiben als Ausweichlösung.
+
 # Handy-Widget (ab 06.12.2026)
 
 LEC liefert die Widget-Zahlen über `GET /api/widget?k=<schlüssel>` (nur lesend, nur Summen). Den Schlüssel erzeugt Chris in LEC unter Einstellungen → Handy-Widget; dort kann er ihn auch widerrufen. Gespeichert wird nur der Hash. Keine kostenpflichtige App: zuerst KWGT kostenlos testen, sonst HTTP Shortcuts.

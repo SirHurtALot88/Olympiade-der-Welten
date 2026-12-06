@@ -57,6 +57,10 @@ export function WidgetCard() {
     }
   }
 
+  /** Schlüssel aus der gerade erzeugten Adresse, für die Übergabe an die LEC-Widget-App. */
+  const schluessel = url ? new URL(url).searchParams.get("k") : null;
+  const appLink = schluessel ? `lecwidget://einrichten?u=${encodeURIComponent(window.location.origin)}&k=${encodeURIComponent(schluessel)}` : null;
+
   async function kopieren() {
     if (!url) return;
     try {
@@ -71,10 +75,16 @@ export function WidgetCard() {
     <div className="card" style={{ padding: "15px 16px 16px" }}>
       <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 8 }}>Handy-Widget</div>
       <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 12, lineHeight: 1.5 }}>
-        Ein Widget auf dem Handy (z. B. KWGT oder HTTP Shortcuts) ruft eine eigene Adresse ab und zeigt Umsatz, Deckungsbeitrag, Monat gegen Plan und leere Renner.
+        Am besten mit der eigenen App „LEC Widget“ (Android, kostenlos, ohne Play Store): echtes Widget in frei ziehbarer Größe, jeder Kasten öffnet LEC an der passenden Stelle.
+        Andere Widget-Programme (z. B. KWGT) rufen eine eigene Adresse ab und zeigt Umsatz, Deckungsbeitrag, Monat gegen Plan und leere Renner.
         Es gehen nur Summen raus, keine Käufer, Bestellnummern, Adressen und keine Steuerzahlen. Die Adresse ersetzt das Login nicht; wer sie kennt, kann nur diese Zahlen lesen.
       </div>
       <div style={{ display: "grid", gap: 10 }}>
+        <div style={{ fontSize: 12, lineHeight: 1.55 }}>
+          <b>So geht es mit der App:</b> 1. <a href="/lec-widget.apk" download style={{ color: "var(--accent, inherit)", fontWeight: 600 }}>LEC Widget herunterladen</a> und installieren
+          (Android fragt einmal, ob der Browser Apps installieren darf). 2. Hier auf dem Handy „Neuen Schlüssel erzeugen“ und dann „An die App übergeben“ tippen.
+          3. In der App „Widget auf den Startbildschirm legen“ und an den Ecken groß ziehen.
+        </div>
         <div style={{ fontSize: 12, color: status?.vorhanden ? "var(--good)" : "var(--muted)" }}>
           {status === null ? "" : status.vorhanden ? `Eingerichtet${status.seit ? ` seit ${datum.format(new Date(status.seit))}` : ""}` : "Kein Schlüssel eingerichtet"}
         </div>
@@ -89,7 +99,10 @@ export function WidgetCard() {
           <div style={{ display: "grid", gap: 6 }}>
             <div style={{ fontSize: 12, color: "var(--muted)" }}>Diese Adresse wird nur jetzt angezeigt. Jetzt kopieren und im Widget eintragen:</div>
             <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} style={{ width: "100%", padding: "7px 10px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit", fontSize: 12 }} />
-            <div><button type="button" style={btn} onClick={() => void kopieren()}>Adresse kopieren</button></div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+              {appLink && <a href={appLink} style={{ ...btn, textDecoration: "none", display: "inline-block" }}>An die App übergeben</a>}
+              <button type="button" style={btn} onClick={() => void kopieren()}>Adresse kopieren</button>
+            </div>
           </div>
         )}
         {msg && <div style={{ fontSize: 12, color: "var(--muted)" }}>{msg}</div>}
