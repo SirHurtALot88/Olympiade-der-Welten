@@ -833,4 +833,148 @@
     });
   }
 
+  // ===================================================================================
+  // SONDEN CLIMBING (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenClimbing()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenClimbing(){ return {
+    // CLIMBING-CANYON (Bau 18.11.): Kalibrierwerte lesen/setzen (nur Messung, wie hatzGewichte) und
+    // die Messwerte des zuletzt beendeten Canyon-Rennens. {zuruecksetzen:true} stellt die Vorgabe her.
+    canyonParameter:(neu)=>{
+      if(neu&&typeof neu==="object"){
+        if(neu.zuruecksetzen)CANYON_P=JSON.parse(JSON.stringify(CANYON_P_STANDARD));
+        const tief=(z,q)=>{ for(const k in q){ if(k==="zuruecksetzen")continue;
+          if(q[k]&&typeof q[k]==="object"&&!Array.isArray(q[k])&&z[k]&&typeof z[k]==="object")tief(z[k],q[k]); else z[k]=q[k]; } };
+        tief(CANYON_P,neu);
+      }
+      return JSON.parse(JSON.stringify(CANYON_P));
+    },
+    climbingRoute:(r)=>{
+      const vorher=CANYON_ROUTE_EXPLIZIT;
+      CANYON_ROUTE_EXPLIZIT=(r==="kurz"||r==="lang")?r:null;
+      return vorher;
+    },
+    canyonMessung:()=>canyonLetzteMessung?JSON.parse(JSON.stringify(canyonLetzteMessung)):null,
+    canyonZeitDehnung:()=>CANYON_ZEIT_DEHNUNG,
+    // Zeitpunkte (Sim-s) der ersten Ereignisse je Art im gebuchten Lauf dieser Saat -- fuer Screenshots.
+    canyonEreignisZeiten:(saat)=>{
+      const M=MOTOREN.climbing, g=M.sichern(); M.vorher(); M.bau(saat||1337);
+      stumm=true; let guard=0;
+      try{ while(!done&&rennT<bahnMaxT()&&guard<20000){ stepSpurt(1/60); guard++; } } finally { stumm=false; }
+      const m=bahnCanyonAktiv&&canyonLetzteMessung?canyonLetzteMessung.erste:null;
+      M.zurueck(g); return m;
+    },
+    // Was gezeichnet wird: je Kletterer der gebuchte Ort (Motor-Welt), derselbe Ort im Wandbild (Ankertabelle),
+    // die gezeichnete Position (mit Ruck/Pendeln) und der Fortschritt.
+    // KAMERA-MODI DES CANYON (Canyon live, 18.11., reine Anzeige): ("regie"|"totale"|"folgen", id?) setzt,
+    // ohne Argument nur lesen. Fuer Screenshots und Tests; im Spiel ueber die Bedienleiste (K) und die Dock-Leisten.
+    canyonKamera:(modus,id)=>modus===undefined?{...canyonKam}:canyonKamSetzen(modus,id),
+    // Was das Canyon-HUD zeigt und was gebucht ist (tests/hud-system-climbing.test.ts).
+    canyonHudProbe:()=>canyonHudProbe(),
+    canyonFigurenProbe:()=>{
+      if(!bahnCanyonAktiv||!CANYON)return null;
+      return {rennT, laeufer:LAEUFER.map(u=>{ const K=CANYON.K.get(u.id), p=canyonSicht(K,0);
+        const b=canyonBildOrt(K);
+        return {id:u.id, n:u.n, seite:u.seite, pos:u.pos, x:K.x, y:K.y, bildX:b.x, bildY:b.y, zustand:K.zustand, weg:K.weg,
+          figurAngemeldet:Object.prototype.hasOwnProperty.call(PIXEL_FIGUREN,u.n), sichtX:p.x, sichtY:p.y}; })};
+    },
+    // WAND-SONDE (Climbing-Neubau PR 0, 24.09., Konzept climbing-neukonzept-22-09.md Abschnitt
+    // 6.4 Schritt 1 / Gegencheck climbing-opus-gegencheck-24-09.md Abschnitt 2.4: "PR 0 sollte
+    // daraus die wandProbe() machen, die das Konzept ohnehin vorsieht"). Reine Diagnose-Sonde
+    // nach demselben Prinzip wie showcaseActProbe/ispyNachfuellSonde oben -- kein Gameplay,
+    // kein zusaetzlicher rr()-Verbrauch (nur der normale Rennverlauf ueber
+    // MOTOREN.climbing.bau()/lauf(), derselbe Pfad, den disziplinProbe() direkt oberhalb
+    // nimmt). Liefert die Nulllinie, die PR 2 fuer Zeitlimit/Zonen/Balance braucht:
+    // Siegerzeit-Median und -Spannweite, wie weit das Feld hinter dem Sieger liegt (fuer die
+    // Top-out-Quote bei einem k-fachen Zeitlimit, s. Gegencheck 2.1/2.2), Stolperer/Kraftzuege
+    // je Kopf, Reserve am Ende. Kaderfest wie disziplinProbe: n Rennen, EIN SQUAD/OPP
+    // (Default-Kader), dieselbe Saatfolge.
+    wandProbe:(opt)=>{
+      const M=MOTOREN.climbing;
+      if(!M)return {fehler:"kein Motor für climbing angemeldet"};
+      const o=opt||{}, n=o.n||48, saat0=o.saat0!=null?o.saat0:1337, schritt=o.schritt||7919;
+      const gesichert=M.sichern();
+      if(M.vorher)M.vorher();
+      const rennen=[];
+      try{
+        for(let i=0;i<n;i++){
+          zieheFormkarten(20260823+i*104729);
+          M.bau(saat0+i*schritt);
+          M.lauf();
+          const laeufer=LAEUFER.map(u=>({n:u.n,fertig:u.fertig,pos:u.pos,hoch:u.hoch??u.pos,
+            gestolpert:u.gestolpert||0, durchbruch:u.durchbruch||0, reserve:u.reserve,
+            abgerutscht:u.abgerutscht||0, umgesetzt:u.umgesetzt||0, rastCount:u.rastCount||0,
+            balance:u.balance,
+            gezogen:u.gezogenCount||0, wehr:u.wehrCount||0,
+            zugVersuch:u.zugVersuchCount||0, seite:u.seite, bahnZ:u.bahnZ}));
+          const angekommen=laeufer.filter(z=>z.fertig!=null);
+          const sieger=angekommen.length?Math.min(...angekommen.map(z=>z.fertig)):null;
+          rennen.push({sieger, laeufer});
+        }
+      } finally {
+        M.zurueck(gesichert); zieheFormkarten(20260823);
+      }
+      const median=(arr)=>{ if(!arr.length)return null; const s=[...arr].sort((a,b)=>a-b);
+        return s.length%2?s[(s.length-1)/2]:(s[s.length/2-1]+s[s.length/2])/2; };
+      const perzentil=(arr,p)=>{ if(!arr.length)return null; const s=[...arr].sort((a,b)=>a-b);
+        return s[Math.min(s.length-1,Math.max(0,Math.floor(p*(s.length-1))))]; };
+      const runden=(x,stellen)=>x==null?null:Math.round(x*Math.pow(10,stellen))/Math.pow(10,stellen);
+      const siegerzeiten=rennen.map(r=>r.sieger).filter(z=>z!=null);
+      const siegerzeitMedian=median(siegerzeiten);
+      // Zeit/Siegerzeit je Nicht-Sieger UND der Langsamste je Rennen (Gegencheck 2.1: beide
+      // Groessen zusammen sagen, wie weit das Feld hinter dem Sieger auseinanderliegt).
+      const ratios=[], langsamsteRatios=[];
+      for(const r of rennen){
+        if(r.sieger==null)continue;
+        const an=r.laeufer.filter(z=>z.fertig!=null);
+        for(const z of an)if(z.fertig!==r.sieger)ratios.push(z.fertig/r.sieger);
+        if(an.length)langsamsteRatios.push(Math.max(...an.map(z=>z.fertig))/r.sieger);
+      }
+      const alle=rennen.flatMap(r=>r.laeufer);
+      // Top-out-Quote bei einem FESTEN Limit von k * globalem Median-Siegerzeit (Gegencheck
+      // 2.1-Tabelle) -- derselbe Massstab wie dort, damit PR 2 das Zeitlimit an einem
+      // gemessenen Korridor eicht statt an einer geschaetzten Zahl.
+      const kListe=o.k||[1.10,1.15,1.20,1.25,1.30,1.40,1.60];
+      const topoutJeK={};
+      if(siegerzeitMedian!=null)for(const k of kListe){
+        const limit=k*siegerzeitMedian;
+        const treffer=alle.filter(z=>z.fertig!=null&&z.fertig<=limit).length;
+        topoutJeK[k]=runden(100*treffer/alle.length,1);
+      }
+      return {
+        disziplin:"climbing", spiele:n,
+        siegerzeitMedianSimS:runden(siegerzeitMedian,2),
+        siegerzeitSpanneSimS:siegerzeiten.length?[runden(Math.min(...siegerzeiten),2),runden(Math.max(...siegerzeiten),2)]:null,
+        zeitZuSiegerMedian:runden(median(ratios),3),
+        zeitZuSieger90:runden(perzentil(ratios,0.90),3),
+        langsamsterZuSiegerMedian:runden(median(langsamsteRatios),3),
+        langsamsterZuSiegerMax:langsamsteRatios.length?runden(Math.max(...langsamsteRatios),3):null,
+        stolpererJeKopf:runden(alle.reduce((s,z)=>s+z.gestolpert,0)/alle.length,2),
+        kraftzuegeJeKopf:runden(alle.reduce((s,z)=>s+z.durchbruch,0)/alle.length,2),
+        reserveAmEndeMedian:runden(median(alle.map(z=>z.reserve)),1),
+        topoutQuoteJeK:topoutJeK,
+        // PR 2 (26.09.): zusaetzliche Diagnose fuer Griffarten/Balance/Rast/Abrutschen —
+        // reine Anzeige, dieselbe Sonde, kein neuer rr()-Verbrauch.
+        abgerutschtJeKopf:runden(alle.reduce((s,z)=>s+z.abgerutscht,0)/alle.length,2),
+        umgesetztJeKopf:runden(alle.reduce((s,z)=>s+z.umgesetzt,0)/alle.length,2),
+        rastenJeKopf:runden(alle.reduce((s,z)=>s+z.rastCount,0)/alle.length,2),
+        balanceAmEndeMedian:runden(median(alle.map(z=>z.balance).filter(v=>v!=null)),3),
+        hoehAmEndeMedian:runden(median(alle.map(z=>z.hoch)),3),
+        // KREUZUNGSGRIFFE-DIAGNOSE (Climbing-Kontakt-Bau, 14.10.) — reine Anzeige, kein
+        // neuer rr()-Verbrauch gegenueber dem Kontakt-Block selbst.
+        gezogenJeKopf:runden(alle.reduce((s,z)=>s+z.gezogen,0)/alle.length,2),
+        wehrJeKopf:runden(alle.reduce((s,z)=>s+z.wehr,0)/alle.length,2),
+        ereignisseJeRennen:runden(rennen.reduce((s,r)=>s+r.laeufer.reduce((a,z)=>a+z.gezogen+z.wehr,0),0)/n,2),
+        rennenMitEreignisAnteil:runden(100*rennen.filter(r=>r.laeufer.some(z=>z.gezogen+z.wehr>0)).length/n,1),
+        wehrErfolgsquote:(()=>{ const wehr=alle.reduce((s,z)=>s+z.wehr,0), zug=alle.reduce((s,z)=>s+z.gezogen,0);
+          const ges=wehr+zug; return ges?runden(100*wehr/ges,1):null; })(),
+        ziehenderHeimAnteil:(()=>{ const gesamt=alle.reduce((s,z)=>s+z.zugVersuch,0);
+          const heim=alle.filter(z=>z.seite===0).reduce((s,z)=>s+z.zugVersuch,0);
+          return gesamt?runden(100*heim/gesamt,1):null; })()
+      };
+    },
+  }; }
+
 

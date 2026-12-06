@@ -550,3 +550,193 @@
     }
   }
 
+  // ===================================================================================
+  // SONDEN STAFFEL (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenStaffel()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenStaffel(){ return {
+    // GANZE RUNDE (17.11.): Kalibrier-/Sondenschnittstelle der Staffel-Puste. `staffelRundePuste(neu)`
+    // setzt Felder von BAHN_ART.staffel.rundePuste fuer diese Sitzung (nur Messskripte),
+    // `staffelRundeLauf(saat)` faehrt ein stummes Duell und liefert je Laeufer tiefsten Stand/Einbruch.
+    staffelRundePuste:(neu)=>{
+      const P=BAHN_ART.staffel.rundePuste;
+      if(P&&neu&&typeof neu==="object")for(const k of Object.keys(neu))if(k in P)P[k]=neu[k];
+      if(neu&&typeof neu==="object"){
+        for(const k of ["kraftBasis","kraftSpanne","leerTempoBasis","zehrKoeff","zehrExponent"])
+          if(Number.isFinite(neu[k]))BAHN_ART.staffel[k]=neu[k];
+        if(neu.plaene&&typeof neu.plaene==="object")for(const [id,w] of Object.entries(neu.plaene))
+          if(BAHN_ART.staffel.plaene[id])Object.assign(BAHN_ART.staffel.plaene[id],w);
+      }
+      const S=BAHN_ART.staffel;
+      return P?{...P, kraftBasis:S.kraftBasis, kraftSpanne:S.kraftSpanne, leerTempoBasis:S.leerTempoBasis,
+        zehrKoeff:S.zehrKoeff, zehrExponent:S.zehrExponent}:null;
+    },
+    // `jeSeite` (optional, 17.11. Review S1): Laeufer/Beine je Seite fuer diesen einen Lauf (2..6) --
+    // die Liga und der Pod laufen meist k = 4; ohne Angabe bleibt es das Duell mit art.jeSeite (6).
+    staffelRundeLauf:(saat,jeSeite)=>{
+      const S=BAHN_ART.staffel, jsAlt=S.jeSeite;
+      if(Number.isInteger(jeSeite)&&jeSeite>=1&&jeSeite<=6)S.jeSeite=jeSeite;
+      const M=MOTOREN.staffel, g=M.sichern(); M.vorher();
+      let guard=0; stumm=true;
+      try{ M.bau(saat||1337); while(!done&&rennT<bahnMaxT()&&guard<20000){ stepSpurt(1/60); guard++; } }
+      finally{ stumm=false; S.jeSeite=jsAlt; }
+      const erg={zeit:+rennT.toFixed(3), laeufer:staffelRundeStand()};
+      M.zurueck(g);
+      return erg;
+    },
+    staffelFeierProbe:()=>BA().staffel?LAEUFER.map(u=>({id:u.id,seite:u.seite,bein:u.bein,aktiv:!!u.aktiv,
+      fertig:u.fertig!=null,gestolpert:u.gestolpert||0,anteil:ovalAnteil(u),...staffelFeierBild(u)})):null,
+    // STAFFEL "MARKE UND ZUG" (Paket O2, 04.10.) — QA-SCHALTER nach dem Muster
+    // sandsackVorschau(): der EINZIGE Weg, `staffelMarkeZug.aktiv` einzuschalten. Ein echtes
+    // Spiel laeuft ohne ihn exakt wie vorher (Isolationsnachweis s. Kopfkommentar bei
+    // STAFFEL_MARKE). staffelMarkeZug(true,{modus,fliegMax}) schaltet ein, (false) aus.
+    // `modus`: "ki" (Standard, Automatik Stufe 1), "kader", "normal", "angreifen",
+    // "absichern", "zufall". Wirkt ab dem naechsten Rennaufbau (bauSpurt).
+    staffelMarkeZug:(an,opt)=>{
+      const o=opt||{};
+      staffelMarkeZug=an
+        ?{aktiv:true, modus:o.modus||"ki", fliegMax:o.fliegMax!=null?+o.fliegMax:0.24}
+        :{aktiv:false, modus:"ki", fliegMax:0.24};
+      return {...staffelMarkeZug};
+    },
+    // STAFFEL O7 "EINGESPIELTE PAARE" — MESS-SONDE (11.10.), s. staffelPaarSondeSetzen(). Ein
+    // echtes Spiel ruft das nie; der Bonus kommt dort ausschliesslich ueber die Aufstellung.
+    // staffelPaarSonde({modus:"zufall"|"alle"|"stufe", spiele, stufen}) schaltet ein,
+    // staffelPaarSonde(null) aus. Wirkt ab dem naechsten Rennaufbau (bauSpurt).
+    staffelPaarSonde:(opt)=>{
+      staffelPaarSonde=opt&&typeof opt==="object"
+        ?{modus:opt.modus||"zufall", spiele:opt.spiele!=null?+opt.spiele:null,
+          stufen:Array.isArray(opt.stufen)?opt.stufen.map(Number):null}
+        :null;
+      return staffelPaarSonde?{...staffelPaarSonde}:null;
+    },
+    // Je Laeufer einer Staffel die O7-Felder — welcher Bonus aus Aufstellung/Sonde anlag, welcher
+    // Geber erwartet war und was im Wechsel davon tatsaechlich wirkte (`wirkung` = Summand auf Q,
+    // `gedaempft` = engere Streuung). Mit `saat`: baut und faehrt EIN Rennen stumm (derselbe
+    // M.bau()/M.lauf()-Pfad wie spieleBahn()) und stellt den vorherigen Zustand danach wieder her;
+    // ohne `saat`: liest das gerade gebaute/laufende Rennen. Fuer scripts/verify-staffel-o7-
+    // eingespielte-paare-paket-11-10.mjs. Kein eigener rr()-Zug, kein Eingriff in die Simulation.
+    staffelPaarProbe:(saat)=>{
+      const lesen=()=>LAEUFER.map(u=>({n:u.n, seite:u.seite, bein:u.bein,
+        bonus:u.wechselPaarBonus??null, geber:u.wechselPaarGeber??null,
+        eingespielt:u.wechselPaarEingespielt??null, wirkung:u.wechselPaarWirkung??null,
+        gedaempft:!!u.wechselPaarGedaempft, gewinn:u.wechselGewinn??null, marke:u.marke??null,
+        etappe:u.etappenZeit??null, wechselKonto:+(u.wechselKonto||0).toFixed(6)}));
+      if(saat==null)return BA().staffel?lesen():null;
+      const M=MOTOREN.staffel; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      stumm=true;
+      try{ M.bau(saat); M.lauf(); return lesen(); }
+      finally{ stumm=false; M.zurueck(g); }
+    },
+    // BREAK-EVEN-SONDE (Konzept 5.2/7.4): faehrt fuer jeden Laeufer der echten Kader (nach
+    // M.bau, also mit Slot/Form/Trait-Werten) SEIN Bein isoliert dreimal — Normal, Angreifen,
+    // Absichern — mit genau der tempoVon()-Formel des Rennens, ohne Wechsel und ohne rr().
+    // `gewinnAngriff` > 0 heisst: der Angriff traegt (schneller als Normal). Reine Diagnose;
+    // rennT/LAEUFER/Kader werden vollstaendig wiederhergestellt.
+    staffelZugProbe:(opt)=>{
+      const o=opt||{}, n=o.n||8, saat0=o.saat0!=null?o.saat0:1337, schritt=o.schritt||7919;
+      const M=MOTOREN.staffel, gesichert=M.sichern(), kaderVorher={SQUAD,OPP};
+      const familie=Array.isArray(o.kaderFamilie)&&o.kaderFamilie.length?o.kaderFamilie:[null];
+      const zeilen=[];
+      const beinZeit=(u0,haltung)=>{
+        const u={...u0, haltung, pos:u0.beinVon, startT:0, stolper:0, huerde:0, kraft:0,
+          leer:false, imSchatten:false, wechsel:0};
+        const dt=1/60, strecke=W-170; let t=0; rennT=0;
+        while(t<30){
+          rennT+=dt; t+=dt;
+          const sch=tempoVon(u)*dt/strecke;
+          if(u.pos+sch>=u.beinBis){ t-=dt*(1-(u.beinBis-u.pos)/sch); break; }
+          u.pos+=sch;
+        }
+        return t;
+      };
+      try{
+        if(M.vorher)M.vorher();
+        for(const v of familie){
+          if(v){ SQUAD=mitKit(v.heim); OPP=mitKit(v.gast); neuPersBerechnen(); }
+          for(let i=0;i<n;i++){
+            zieheFormkarten(20260823+i*104729);
+            M.bau(saat0+i*schritt);
+            for(const u of LAEUFER){
+              const tn=beinZeit(u,null), ta=beinZeit(u,"angreifen"), ts=beinZeit(u,"absichern");
+              zeilen.push({label:v?v.label:null, n:u.n, bein:u.bein, pers:u.pers,
+                traeger:+staffelTraeger(u).toFixed(1), stehen:u.STEHEN,
+                normal:+tn.toFixed(4), angreifen:+ta.toFixed(4), absichern:+ts.toFixed(4),
+                gewinnAngriff:+(tn-ta).toFixed(4)});
+            }
+          }
+        }
+      } finally {
+        M.zurueck(gesichert); zieheFormkarten(20260823);
+        SQUAD=kaderVorher.SQUAD; OPP=kaderVorher.OPP; neuPersBerechnen();
+      }
+      return zeilen;
+    },
+    // RENN-STATISTIK (Konzept 5.3/7.3): je Rennen Sieger, Zielabstand, Patzer, Angriffe
+    // getragen/eingebrochen, Fuehrungswechsel ueber die Strecke (wer erreicht jeden
+    // Fortschritt 1..99 % zuerst, aus fortschrittVerlauf) und die vergebenen Haltungen —
+    // mit dem GERADE gesetzten Schalterstand. Dieselbe Saatfolge wie disziplinProbe, damit
+    // "Sieger kippt" zwischen zwei Schalterstaenden je Rennen vergleichbar ist.
+    staffelRennStatistik:(opt)=>{
+      const o=opt||{}, n=o.n||24, saat0=o.saat0!=null?o.saat0:1337, schritt=o.schritt||7919;
+      const M=MOTOREN.staffel, gesichert=M.sichern(), kaderVorher={SQUAD,OPP};
+      const familie=Array.isArray(o.kaderFamilie)&&o.kaderFamilie.length?o.kaderFamilie:[null];
+      const art=BAHN_ART.staffel, altJeSeite=art.jeSeite;
+      if(o.jeSeite)art.jeSeite=o.jeSeite;
+      const rennen=[], mutatorenVorher=MUTATOREN;
+      try{
+        if(M.vorher)M.vorher();
+        for(const v of familie){
+          if(v){ SQUAD=mitKit(v.heim); OPP=mitKit(v.gast); neuPersBerechnen(); }
+          for(let i=0;i<n;i++){
+            zieheFormkarten(20260823+i*104729);
+            MUTATOREN=zieheMutatorenWieSpiel(20260823+i*15485863);   // wie disziplinProbe "je-spiel"
+            M.bau(saat0+i*schritt); M.lauf();
+            const z=[0,1].map(s=>{ const u=LAEUFER.find(x=>x.seite===s&&x.fertig!=null); return u?u.fertig:null; });
+            const zeitBei=(s,p)=>{ const b=fortschrittVerlauf[s]; const k=b.findIndex(pt=>pt.p>=p); return k<0?Infinity:b[k].t; };
+            let fw=0, vorn=null;
+            for(let k=1;k<=99;k++){
+              const t0=zeitBei(0,k/100), t1=zeitBei(1,k/100);
+              if(t0===t1)continue;
+              const f=t0<t1?0:1; if(vorn!=null&&f!==vorn)fw++; vorn=f;
+            }
+            const zaehl=(feld,wert)=>LAEUFER.filter(u=>u[feld]===wert).length;
+            rennen.push({label:v?v.label:null, saat:saat0+i*schritt,
+              sieger:z[0]==null?1:z[1]==null?0:(z[0]<=z[1]?0:1),
+              abstand:z[0]!=null&&z[1]!=null?+Math.abs(z[0]-z[1]).toFixed(4):null,
+              patzer:LAEUFER.reduce((s,u)=>s+(u.gestolpert||0),0),
+              getragen:zaehl("zugErgebnis","getragen"), eingebrochen:zaehl("zugErgebnis","eingebrochen"),
+              fuehrungswechsel:fw,
+              bein:{angreifen:zaehl("haltung","angreifen"), absichern:zaehl("haltung","absichern"), normal:zaehl("haltung","normal")},
+              marke:{angreifen:zaehl("marke","angreifen"), absichern:zaehl("marke","absichern"), normal:zaehl("marke","normal")},
+              gewinnSumme:+LAEUFER.reduce((s,u)=>s+(u.wechselGewinn||0),0).toFixed(4)});
+          }
+        }
+      } finally {
+        art.jeSeite=altJeSeite; MUTATOREN=mutatorenVorher;
+        M.zurueck(gesichert); zieheFormkarten(20260823);
+        SQUAD=kaderVorher.SQUAD; OPP=kaderVorher.OPP; neuPersBerechnen();
+      }
+      return rennen;
+    },
+    // STAFFEL-VIZ-PROBE (Ziel 6, Opus-Plan Abschnitt 5.2/6): rein diagnostisch, wie
+    // cypherVizProbe direkt oberhalb — liest die stepStaffel()-eigenen viz*-Felder aller
+    // LAEUFER von aussen. `vizInitDoneGesetzt:false` bei EINEM Laeufer beweist bereits, dass
+    // stepStaffel() fuer das laufende Rennen noch nie aufgerufen wurde (die Lazy-Init in
+    // stepStaffel setzt es beim allerersten Durchlauf) — das ist der schaerfere, code-nahe
+    // Ton-Leck-Beweis fuer Geschwister-Bahn-Disziplinen (Takeshi/Zeitfahren/Spurt teilen
+    // sich sfx()-Klangbausteine mit Staffel bis auf die Frequenz hinaus, ein reiner
+    // Oszillator-Fingerabdruck waere dort mehrdeutig): stepStaffel() ist die EINZIGE Stelle,
+    // die sfx("staffel",...) aufruft, und sie wird ausschliesslich ueber bahnBewegung()
+    // erreicht, gegated auf art.staffel — laeuft eine andere Bahn-Disziplin, bleibt jedes
+    // vizInitDoneGesetzt hier false. Reines Lesen, kein Einfluss auf die Simulation.
+    staffelVizProbe:()=>(typeof LAEUFER!=="undefined"?LAEUFER:[]).map(u=>({
+      n:u.n, seite:u.seite, bein:u.bein, aktiv:!!u.aktiv, durch:!!u.durch,
+      vizInitDoneGesetzt:u.vizInitDone!==undefined,
+      vizAnlauf:u.vizAnlauf===undefined?null:+u.vizAnlauf.toFixed(3),
+      vizUebergabeT:u.vizUebergabeT===undefined?null:+u.vizUebergabeT.toFixed(3)})),
+  }; }
+

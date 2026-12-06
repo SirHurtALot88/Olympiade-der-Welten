@@ -270,3 +270,141 @@
     reihenfolge.forEach((u,i)=>{u.startT=i*abstand;});
   }
 
+  // ===================================================================================
+  // SONDEN ZEITFAHREN (time-trial) (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenTimeTrial()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenTimeTrial(){ return {
+    // ZEITFAHREN-SEITENANSICHT (Task #155): ohne Argument nur die Abfrage, ob sie gerade gezeichnet
+    // wird; mit false/true wird sie fuer QA-Vergleiche (alte Draufsicht gegen neue Seitenansicht) aus-/
+    // eingeschaltet. Reine Anzeige.
+    zfSeite:(an)=>{ if(an!==undefined)zfSeiteErlaubt=!!an; return zfSeite(); },
+    // ZEITFAHREN-FOLGEKAMERA (Rework 16.11.): Lesesonde fuer QA/Screenshots -- wer ist Fokus, wo steht die Kamera,
+    // wie weit sind die Laeufer, wie voll ist ihre Puste und in welche Richtung bewegt sie sich. Schreibt nichts.
+    zfProbe:()=>({rennT, fokus:bahnFokus, auto:bahnFokusAuto, done, zoom:cam.zoom, cx:cam.cx, seite:zfSeite(),
+      punkte:zfBandPunkte.map(k=>({...k})),
+      laeufer:LAEUFER.map(u=>({id:u.id,n:u.n,seite:u.seite,pos:u.pos,startT:u.startT||0,fertig:u.fertig,leer:!!u.leer,
+        reserve:u.reserve,reserveMax:u.reserveMax,trend:zfPusteTrend(u),gefangen:u.gefangen||0,v:u.v}))}),
+    // TIME-TRIAL J2 AMPEL-SONDE (04.10.): faehrt n Rennen je Paarung stumm und spielt danach
+    // die Ampel-Logik aus updateHudBahn() in ECHTER Zeitreihenfolge nach (Messpunkt-Ereignis
+    // bei startT+mp[k], Zieleinlauf bei fertig — der Hot Seat ist zu jedem Zeitpunkt der
+    // Schnellste unter den bis dahin Angekommenen). Zaehlt Kipppunkte (Farbwechsel) und Hot-
+    // Seat-Wechsel je Rennen. Reine Diagnose, kein Eingriff in die Rennen.
+    ttAmpelProbe:(opt)=>{
+      const o=opt||{}, n=o.n||24, saat0=o.saat0!=null?o.saat0:1337, schritt=o.schritt||7919;
+      const M=MOTOREN["time-trial"], gesichert=M.sichern(), kaderVorher={SQUAD,OPP}, mutatorenVorher=MUTATOREN;
+      const familie=Array.isArray(o.kaderFamilie)&&o.kaderFamilie.length?o.kaderFamilie:[null];
+      const rennen=[];
+      try{
+        if(M.vorher)M.vorher();
+        for(const v of familie){
+          if(v){ SQUAD=mitKit(v.heim); OPP=mitKit(v.gast); neuPersBerechnen(); }
+          for(let i=0;i<n;i++){
+            zieheFormkarten(20260823+i*104729);
+            MUTATOREN=zieheMutatorenWieSpiel(20260823+i*15485863);
+            M.bau(saat0+i*schritt); M.lauf();
+            const P=BA().ampelPunkte||[], ev=[];
+            for(const u of LAEUFER){
+              (u.mp||[]).forEach((t,k)=>{ if(t!=null)ev.push({t:(u.startT||0)+t,art:"mp",u,k}); });
+              if(u.fertig!=null)ev.push({t:u.fertig,art:"ziel",u});
+            }
+            ev.sort((a,b)=>a.t-b.t||(a.art==="ziel"?-1:1));
+            const fertig=[], farbe=new Map(); let kipp=0, hsWechsel=0, hsId=null;
+            for(const e of ev){
+              if(e.art==="ziel"){ fertig.push(e.u);
+                const hs=fertig.reduce((b,x)=>!b||bahnZeit(x)<bahnZeit(b)?x:b,null);
+                if(hsId!=null&&hs.id!==hsId)hsWechsel++; hsId=hs.id; continue; }
+              const hs=fertig.reduce((b,x)=>!b||bahnZeit(x)<bahnZeit(b)?x:b,null);
+              let ref=null;
+              if(hs&&hs!==e.u&&hs.mp&&hs.mp[e.k]!=null)ref=hs.mp[e.k];
+              else for(const x of LAEUFER){ if(x===e.u||!x.mp||x.mp[e.k]==null||(x.startT||0)+x.mp[e.k]>e.t)continue; if(ref==null||x.mp[e.k]<ref)ref=x.mp[e.k]; }
+              if(ref==null)continue;
+              const f=e.u.mp[e.k]<ref?"gruen":"rot", vorher=farbe.get(e.u.id);
+              if(vorher&&vorher!==f)kipp++;
+              farbe.set(e.u.id,f);
+            }
+            rennen.push({label:v?v.label:null, kipppunkte:kipp, hotSeatWechsel:hsWechsel, messpunkte:ev.filter(e=>e.art==="mp").length, P:P.length});
+          }
+        }
+      } finally {
+        MUTATOREN=mutatorenVorher; M.zurueck(gesichert); zieheFormkarten(20260823);
+        SQUAD=kaderVorher.SQUAD; OPP=kaderVorher.OPP; neuPersBerechnen();
+      }
+      return rennen;
+    },
+    // ZEITFAHREN-STRECKE (28.11., s. ZF_STRECKE_KONSTANTE) -- MESSHEBEL: zeitfahrenStrecke("alt"|"lang") setzt die Regel ausdruecklich
+    // (vor dem Kader-Umschlag), ein Objekt {faktor, startAbstand} misst eine Variante der langen Strecke, null = Umschlag/Vorgabe.
+    // Wirkt ab dem naechsten gebauten Rennen. Liefert den vorherigen Hebel (null = keiner) und die Konstanten zurueck.
+    zeitfahrenStrecke:(r)=>{
+      const vorher={explizit:ZF_STRECKE_EXPLIZIT?{...ZF_STRECKE_EXPLIZIT}:null, konstante:JSON.parse(JSON.stringify(ZF_STRECKE_KONSTANTE))};
+      if(r==="alt")ZF_STRECKE_EXPLIZIT=ZF_STRECKE_KONSTANTE.alt;
+      else if(r==="lang")ZF_STRECKE_EXPLIZIT=ZF_STRECKE_KONSTANTE.lang;
+      else if(r&&typeof r==="object")ZF_STRECKE_EXPLIZIT={...ZF_STRECKE_KONSTANTE.lang,...r,regel:"lang"};
+      else ZF_STRECKE_EXPLIZIT=null;
+      return vorher;
+    },
+    // Die Regel, die ein jetzt gebautes Zeitfahren nehmen wuerde, und die des zuletzt gebauten Bahnrennens (Tests/HUD-Sonden).
+    zeitfahrenStreckeStand:()=>({waehlt:{...zeitfahrenStreckeWaehlen()}, rennen:{...bahnZfStrecke}}),
+    // ZEITFAHR-WESTE GEGEN DEN VOLLEN KADER (Review-Fund an PR #952, 16.09.): derselbe
+    // Fehler wie beim urspruenglichen Aero-Helm-Entwurf darf sich hier nicht wiederholen —
+    // "an ein, zwei Beispielfiguren sieht gut aus" ist keine Verifikation gegen die 17
+    // tatsaechlichen SQUAD/OPP-Kaderfiguren, von denen JEDE eine eigene Kopf-/Vollbild-
+    // Dekoration traegt (s. Kommentar bei ZF_BRUST/BAU). Rein diagnostisch wie renderProbe/
+    // hockeyschlaegerProbe daneben: zeichnet die Figur GENAU wie renderProbe(name,"walk",
+    // false,dir) (Anker fest bei 32/46, kein Live-Duell noetig) und haengt DANACH exakt die
+    // PRODUKTIONS-Ankerformel/-Zeichenfunktion aus DISZIPLIN_PROP["time-trial"] an — kein
+    // zweites, potenziell abweichendes Formel-Duplikat, dieselbe Rechnung wie in
+    // zeichneSpurt(). `dir` (0-3, Default 3="rechts" — der auf der geraden Bahn praktisch
+    // einzig erreichte Fall, s. Kommentar bei ZF_BRUST) waehlt die Blickrichtung wie bei
+    // renderProbe. Kein rr()-Aufruf, kein Gameplay-Seiteneffekt.
+    zeitfahrWesteProbe:(name,dir)=>{
+      const c=document.createElement("canvas"); c.width=64; c.height=64;
+      const ctx=c.getContext("2d");
+      const richtung=[[0,-5],[-5,0],[0,5],[5,0]];
+      const d=dir!==undefined&&dir!==null?dir:3;
+      const [vx,vy]=richtung[d];
+      const kaderEintrag=SQUAD.find(x=>x.n===name)||OPP.find(x=>x.n===name);
+      const u={n:name,x:32,y:46,vx,vy,id:0,groesse:kaderEintrag?kaderEintrag.groesse??null:null,
+        lunge:0,down:false,side:0,hop:0};
+      zeichneSprite(ctx,u,32,46,false);
+      const prop=DISZIPLIN_PROP["time-trial"];
+      const bahnRicht=blickAus(u);
+      const bp=prop.brust[bahnRicht]||prop.brust[2];
+      const parcZ=groesseFaktor(u.groesse)*hoehenKorrektur(u)*bauSkala(BAU[name]||BAU_STD);
+      prop.zeichne(ctx,32-32*parcZ+bp.x*parcZ,46-46*parcZ+bp.y*parcZ,parcZ,bahnRicht,"ebene");
+      return c.toDataURL();
+    },
+    // ZEITFAHREN-VIZ-PROBE (Chris' Fundliste 13.09.): rein diagnostisch, wie
+    // cypherVizProbe/staffelVizProbe daneben — liest von aussen (Playwright, ohne UI) die
+    // vier Groessen, an denen Chris' Beschwerden haengen, damit man sie MESSEN statt
+    // vermuten kann:
+    //   aniT       die globale Sprite-Animationsuhr `t`. Stand sie ueber ein ganzes Rennen
+    //              still, ist der Laufzyklus jedes Sprites eingefroren ("alle schweben").
+    //   standLive  der VORLAEUFIGE Rangpunktestand (bahnTeamstand().seiten) — die Zahl, die
+    //              waehrend des Rennens oben im HUD steht.
+    //   reihe      je Laeufer: Startzeit, Strecke, aktuelles Tempo, eigene Laufzeit und der
+    //              vorlaeufige Platz. Damit laesst sich pruefen, ob die auf dem Bildschirm
+    //              sichtbare Reihenfolge (nach `pos`) mit der Rangliste uebereinstimmt.
+    // Reines Lesen, kein rr()-Aufruf, kein Einfluss auf die Simulation.
+    zeitfahrenVizProbe:()=>{
+      const L=(typeof LAEUFER!=="undefined"?LAEUFER:[]);
+      const rl=L.length?bahnRangliste():{reihe:[],punkte:new Map()};
+      const platz=new Map(rl.reihe.map((u,i)=>[u.id,i+1]));
+      return {
+        aniT:+t.toFixed(4), rennT:+rennT.toFixed(3), zeitFaktor:zeitFaktor(),
+        standLive:L.length?bahnTeamstand().seiten:null,
+        reihe:L.map(u=>({id:u.id, n:u.n, seite:u.seite,
+          startT:+(u.startT||0).toFixed(2), pos:+u.pos.toFixed(4), v:+(u.v||0).toFixed(2),
+          eigenzeit:u.fertig!=null?+bahnZeit(u).toFixed(3):+(rennT-(u.startT||0)).toFixed(3),
+          fertig:u.fertig!=null, reserve:Math.round(u.reserve/Math.max(1,u.reserveMax)*100),
+          leer:!!u.leer, platz:platz.get(u.id)||null,
+          // stepZeitfahren-eigene viz*-Felder (Ziel 8): gelaufene Laufzyklen, sichtbare
+          // Erschoepfung, Restwartezeit auf der Startrampe. Alle drei nur gelesen.
+          vizSchritt:u.vizSchritt==null?null:+u.vizSchritt.toFixed(3),
+          vizErschoepft:u.vizErschoepft==null?null:+u.vizErschoepft.toFixed(3),
+          vizRampe:u.vizRampe==null?null:+u.vizRampe.toFixed(2)}))};
+    },
+  }; }
+

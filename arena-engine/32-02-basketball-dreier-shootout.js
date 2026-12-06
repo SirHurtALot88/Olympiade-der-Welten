@@ -519,4 +519,153 @@
       fuss:"Dreier-Shootout: fünf Ständer, je vier Bälle (der letzte, der Moneyball, zählt 2), dazu zwei tiefe Bälle zu 3 Punkten, 30 Sekunden je Duell. Das Ergebnis zählt nur die Treffer-Punkte; „Imp“ = ¼ Treffer-Punkte + ¾ Wurfgüte."};
   }
 
+  // ===================================================================================
+  // SONDEN BASKETBALL (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenBasketball()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenBasketball(){ return {
+    // EFFEKT-/TON-MODUL: Synth-Ton an/aus (gemerkt), gibt den Zustand zurueck.
+    bkSynthTon:(an)=>{ if(an!=null){ bkSynthAn=!!an; try{ localStorage.setItem("bkSynthTon",bkSynthAn?"1":"0"); }catch(e){} } return bkSynthAn; },
+    basketballProbe:(opt)=>feldspielProbe("basketball",opt),
+    // MESSWERKZEUG (Bedraengnis-Bugfix-Runde, 26.08.): spielt EIN komplettes
+    // Basketballspiel headless durch (kein Rendering, feste 1/60-Ticks statt
+    // Zeit-Dehnung, exakt das Muster von diagPositionen direkt darueber) und liefert das
+    // rohe fsZuege()-Ereignisprotokoll zurueck — read-only wie diagPositionen/fsZuege
+    // daneben, damit sich FG% nach Deckerabstand/Doppeln ueber viele Spiele auswerten
+    // laesst (s. Bericht), ohne die UI zu bedienen.
+    // ABNAHME DES FOKUS-DOPPELNS (29.08.): optional der Name eines GEGNERISCHEN
+    // Spielers, der vor dem ersten Tick als fsLive.fokusZiel gesetzt wird — dieselbe
+    // eine Zustandsvariable, die auch der Klick in der UI setzt, nur ohne UI.
+    // SEIT DEM 06.09.-ANSCHLUSS NICHT MEHR DIE "KEIN FOKUS"-KONTROLLE: ohne das Argument
+    // greift jetzt die automatische Vorgabe (berechneFokusAuto, staerkster Feldspieler
+    // des Gegners je Viertel) wie in jedem echten Ligaspiel — der Durchlauf ist NICHT
+    // mehr zeichenweise der von vorher. Ein garantierter Nie-Fokus-Lauf steht als
+    // `window.__arena.spieleBasketballOhneFokus(saat)` daneben (s. dort).
+    //
+    // SEIT DER VERALLGEMEINERUNG (Plan 1.2 Punkt 2) ist das hier ein ALIAS auf
+    // spieleDisziplin("basketball", ...) — Aufbau, Fokus-Ziel, Boxscore und Aufraeumen
+    // laufen fuer alle 20 Disziplinen durch denselben Code. Rueckgabe unveraendert das
+    // rohe fsZuege-Protokoll (nicht das Ergebnis-Objekt von spiele()), und der Zustand
+    // bleibt wie bisher nach dem Lauf stehen — beides, damit bestehende Aufrufer nichts
+    // merken. (Einziger Unterschied im Hinterlassenen: `disc` steht danach auf
+    // "basketball", weil das jetzt M.vorher() mitsetzt statt nur `feldspielDisc` wie der
+    // alte Aufruf. Auf den Spielverlauf hat das nachweislich keinen Einfluss — das
+    // Protokoll bei Saat 1337 ist byte-identisch zum Stand davor.)
+    //
+    // VERALTETER TICK-DECKEL GERAEUMT (01.09., die eigene Runde, die der Umbau-Kommentar
+    // hier angekuendigt hatte): dieser Aufruf brachte seine historische Laufschleife als
+    // `opt.lauf` mit — `while(!done && fsT<SPIELDAUER_BASKETBALL+5 && guard<20000)`. Der
+    // Deckel `guard<20000` sind 20000 Ticks a 1/60 s, also 333 s Simulationszeit; ein
+    // Spiel dauert seit der Viertel-Umstellung auf 4 x 1:30 aber SPIELDAUER_BASKETBALL
+    // = 360 s (s. dort). Der Deckel griff damit VOR dem Schlusspfiff und schnitt jedem
+    // headless gespielten Spiel die letzten ~27 s ab — bei Saat 1337 waren das 166 statt
+    // 183 Ereignisse. Beim Umbau auf spieleDisziplin() blieb er bewusst wortgleich
+    // stehen, damit jener Umbau ein reiner Struktur-Umbau blieb; jetzt faellt er weg und
+    // dieser Hook nimmt wie alle anderen Aufrufer M.lauf(). Kein Endlosschleifen-Risiko:
+    // MOTOREN[fd].lauf() hat eine eigene Obergrenze (Budget SPIELDAUER_BASKETBALL + 60 s
+    // Reserve fuer die Freiwurf-Standphasen, s. der Opus-Review-Fund dort), also
+    // hoechstens 25200 Ticks statt der 20000 hier — nur eben oberhalb der Spieldauer
+    // statt darunter.
+    spieleBasketball:(saat,fokusName)=>spieleDisziplin("basketball",saat,{fokusName,zustandBehalten:true}).protokoll,
+    // Garantiertes Nie-Doppeln (06.09.-Anschluss): seit die automatische Vorgabe
+    // (berechneFokusAuto) jedes Spiel ohne `fokusName` trifft, ist `spieleBasketball(saat)`
+    // KEIN "kein Fokus"-Referenzlauf mehr — wer den braucht (Vorher/Nachher-Vergleich der
+    // Fokus-Mechanik selbst), nutzt diesen Einstiegspunkt.
+    spieleBasketballOhneFokus:(saat)=>spieleDisziplin("basketball",saat,{fokusAus:true,zustandBehalten:true}).protokoll,
+    // B2a (07.10.): read-only Einblick in den Freiwurf-Kanal fuer
+    // scripts/verify-basketball-freiwurf-paket-07-10.mjs — Mischung, Band und die Formel
+    // selbst (kein rr(), kein Zustand). `chance(w)` rechnet fuer einen Kanalwert w.
+    freiwurfKanal:()=>({kanal:{...FREIWURF_KANAL},band:[FW_MIN,FW_MAX],
+      chance:(w)=>freiwurfChance({ftWert:w}),
+      chanceOhneKanal:(abschluss)=>freiwurfChance({ftWert:null,ABSCHLUSS:abschluss})}),
+    basketballPuste:(r)=>{
+      const vorher={...BB_PUSTE};
+      BB_PUSTE_EXPLIZIT=r!=null;
+      if(r==="alt")BB_PUSTE={...BB_PUSTE_KONSTANTE,an:false};
+      else if(r&&typeof r==="object")BB_PUSTE={...BB_PUSTE_KONSTANTE,...r};
+      else BB_PUSTE={...BB_PUSTE_KONSTANTE};
+      return vorher;
+    },
+    // BASKETBALL-REGEL "DEFENSE" (28.11.) -- MESSHEBEL, Muster `basketballPuste`: `basketballRegel("puste"|"defense"|obj|null)`.
+    // "puste" = Rueckweg (Regel vom 22.11. ohne Defense), Objekt = Rezept-Ueberschreibung (flach, `antiz`/`lage` werden
+    // gemischt), null = Spielkonstante bzw. Kader-Umschlag. Liefert den vorherigen Stand zurueck.
+    basketballRegel:(r)=>{
+      const vorher={...BB_REGEL,explizit:BB_REGEL_EXPLIZIT};
+      BB_REGEL_EXPLIZIT=r!=null;
+      const basis={...BB_REGEL_KONSTANTE,antiz:{...BB_REGEL_KONSTANTE.antiz},lage:{...BB_REGEL_KONSTANTE.lage}};
+      if(r==="puste"||r==="alt"||r==="aus")BB_REGEL={...basis,an:false};
+      else if(r&&typeof r==="object")BB_REGEL={...basis,...r,antiz:{...basis.antiz,...(r.antiz||{})},lage:{...basis.lage,...(r.lage||{})}};
+      else BB_REGEL=basis;
+      return vorher;
+    },
+    basketballRegelKonstante:()=>JSON.parse(JSON.stringify(BB_REGEL_KONSTANTE)),
+    // BASKETBALL-DREIER-SHOOTOUT (29.11.) -- MESSHEBEL, Muster `hockeyModus`: `basketballFormat("dreier"|"standard"|obj|null)`.
+    // "dreier" = der Dreier-Shootout fuer jedes Basketballspiel, "standard" = das Feldspiel, Objekt = Dreier-Shootout mit
+    // Konstanten-Ueberschreibung (flach; `rezept`, `kanal`, `durchgaenge` werden gemischt; `wertung:"team"|"solo"` waehlt den
+    // Wertungsmodus; `jeSeite` die Kadergroesse der Anzeige), null = Kader-Umschlag (`formatByDisciplineId.basketballFormat`).
+    // Liefert den vorherigen Stand zurueck. Baut neu auf, wenn Basketball gerade gezeigt wird (Sichtpruefung).
+    basketballFormat:(m)=>{
+      const vorher={explizit:BD_EXPLIZIT,wertung:BD_WM_EXPLIZIT,regel:bdKopie(BD_REGEL)};
+      const basis=bdKopie(BD_KONSTANTE);
+      BD_WM_EXPLIZIT=null;
+      if(m==null){ BD_EXPLIZIT=null; BD_REGEL=basis; if(BD_JE_SEITE_VORHER!=null){ FELDSPIEL_ART.basketball.jeSeite=BD_JE_SEITE_VORHER; BD_JE_SEITE_VORHER=null; } }
+      else if(m==="standard"||m==="feld"||m==="aus"){ BD_EXPLIZIT="standard"; BD_REGEL=basis; }
+      else if(m==="dreier"){ BD_EXPLIZIT="dreier"; BD_REGEL=basis; }
+      else if(typeof m==="object"){
+        BD_EXPLIZIT="dreier";
+        const o=bdKopie(m); const w=o.wertung; delete o.wertung;
+        if(o.jeSeite){ if(BD_JE_SEITE_VORHER==null)BD_JE_SEITE_VORHER=FELDSPIEL_ART.basketball.jeSeite; FELDSPIEL_ART.basketball.jeSeite=o.jeSeite; } delete o.jeSeite;
+        BD_REGEL={...basis,...o,rezept:{...basis.rezept,...(o.rezept||{})},kanal:{...basis.kanal,...(o.kanal||{})},durchgaenge:{...basis.durchgaenge,...(o.durchgaenge||{})}};
+        if(w==="team"||w==="solo")BD_WM_EXPLIZIT=w;
+      }
+      if(disc==="basketball"&&!running&&!(typeof sondenAktiv!=="undefined"&&sondenAktiv)){ try{ reset(); }catch(e){} }
+      return vorher;
+    },
+    basketballFormatKonstante:()=>bdKopie(BD_KONSTANTE),
+    // Lesesonde fuer Tests und Sichtpruefung: Duelle, Wuerfe, Zaehler, Stand (gezeigt = gebucht). Read-only.
+    basketballDreierStand:()=>BD?{dauer:BD.dauer,n:BD.n,wertung:BD.wertung,t:fsT,done,seiten:bdSeiten(),punkte:[BD.punkte[0],BD.punkte[1]],
+      fenster:BD.fenster.map(f=>({nr:f.nr,durchgang:f.durchgang,index:f.index,schuetzen:f.schuetzen.map(u=>u?u.n:null),ansage:+f.ansage.toFixed(3),start:+f.start.toFixed(3),ende:+f.ende.toFixed(3)})),
+      wuerfe:BD.wuerfe.map(e=>({fenster:e.fenster,seite:e.seite,schuetze:e.schuetze.n,art:e.art,stand:e.stand,idx:e.idx,wert:e.wert,p:+e.p.toFixed(4),tor:e.tor,schnell:e.schnell,heiss:e.heiss,tRel:+e.tRel.toFixed(3),tAus:+e.tAus.toFixed(3)})),
+      spieler:[...FSTEAM[0],...FSTEAM[1]].map(u=>({n:u.n,seite:u.side,eig:u.eig,...(BD.zahl.get(u)||{}),wert:bdWert(u),teile:bdWertTeile(u)})),
+      duelle:bdDuelle().map(d=>({art:d.art,i:d.i,a:d.a.n,b:d.b.n,stand:d.stand,fertig:d.fertig}))}:null,
+    // Bewegungs-Sonde (Sichtpruefung, Muster hockeyShootoutBewegung): spielt einen Dreier-Shootout und zaehlt Spruenge je Tick
+    // ueber `sprungPx`, Zittern (Richtungsumkehr > 150 Grad) und Stapeln (zwei Figuren naeher als 10 px). Read-only.
+    basketballDreierBewegung:(saat,jeSeite,sprungPx)=>{
+      const M=MOTOREN.basketball; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      const art=FELDSPIEL_ART.basketball, alt=art.jeSeite, exAlt=BD_EXPLIZIT;
+      try{
+        BD_EXPLIZIT="dreier"; feldspielDisc="basketball"; if(jeSeite)art.jeSeite=jeSeite; bauFeldspiel(saat||1337); art.jeSeite=alt;
+        const SP=sprungPx||14, alle=[...FSTEAM[0],...FSTEAM[1]];
+        const z=new Map(alle.map(u=>[u,{x:u.x,y:u.y,vx:0,vy:0,spruenge:0,maxSchritt:0,zittern:0}]));
+        let stapel=0, ticks=0, guard=0;
+        while(!done&&guard<80000){
+          stepFeldspiel(1/60); guard++; ticks++;
+          for(const u of alle){
+            const q=z.get(u), dx=u.x-q.x, dy=u.y-q.y, d=Math.hypot(dx,dy);
+            q.x=u.x; q.y=u.y;
+            if(d>SP)q.spruenge++; else if(d>q.maxSchritt)q.maxSchritt=d;
+            if(d>0.5&&Math.hypot(q.vx,q.vy)>0.5){ const c=(dx*q.vx+dy*q.vy)/(d*Math.hypot(q.vx,q.vy)); if(c<-0.866)q.zittern++; }
+            if(d>0.5){ q.vx=dx; q.vy=dy; }
+          }
+          for(let i=0;i<alle.length;i++)for(let j=i+1;j<alle.length;j++)if(Math.hypot(alle[i].x-alle[j].x,alle[i].y-alle[j].y)<10)stapel++;
+        }
+        return {ticks,dauer:+fsT.toFixed(2),stapel,spieler:alle.map(u=>({n:u.n,seite:u.side,...z.get(u),x:undefined,y:undefined,vx:undefined,vy:undefined}))};
+      } finally { BD_EXPLIZIT=exAlt; art.jeSeite=alt; M.zurueck(g); }
+    },
+    // STUFE 0 / GEZEIGT = GEBUCHT (28.11.): die Defense-Zahlen des Boxscores (aus den Ereignissen) neben den gebuchten
+    // Summen je Spieler (WeakMap, die feldspielWert liest) fuer das zuletzt gespielte Basketball-Spiel.
+    basketballDefenseStand:()=>{
+      const b=bbDefBisher();
+      return {regel:bbR?"defense":"puste",team:b.team,
+        spieler:[...FSTEAM[0],...FSTEAM[1]].map(u=>{ const e=b.spieler.get(u.id)||{}; const d=BB_DEF.get(u)||{};
+          return {n:u.n,seite:u.side,slotId:u.slotId,eig:u.eig,wert:feldspielWert(u,"basketball"),
+            gest:e.gest||0,stops:e.stops||0,dfgV:e.dfgV||0,dfgT:e.dfgT||0,oreb:e.oreb||0,dreb:e.dreb||0,p3V:e.p3V||0,p3T:e.p3T||0,
+            offFoulGez:e.offFoulGez||0,xstopEreignis:e.xstop||0,
+            xstopGebucht:d.xstop||0,offFoulGebucht:d.offFoulGez||0,abgefaelscht:d.abgefaelscht||0,antiz:d.antiz||0}; })};
+    },
+  }; }
+
 

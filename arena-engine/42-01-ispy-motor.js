@@ -1275,3 +1275,114 @@
     return ["Wer","Wo","Womit"].map(k=>fa.kategorien[k]||"???").join(", ");
   }
 
+  // ===================================================================================
+  // SONDEN I-SPY (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenIspy()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenIspy(){ return {
+    // RAUMWAHL I-SPY (I-1, s. ispyWaehleRaum()/ISPY_RAUM_MANUELL weiter oben), dasselbe
+    // Muster wie buehneHaltungTest direkt darueber: {0:"archiv",1:null} usw.; null/weggelassen
+    // = echter Standard ("werkstatt"), ein Raumname (ISPY_RAEUME) = genau dieser Raum,
+    // "auto" = die gemessen NICHT rho-neutrale intelligente Wahl (s. Kommentar bei
+    // ispyWaehleRaumKI). Alles andere faellt still auf den Standard zurueck. Ohne Argument
+    // nur lesen. Kein echtes Spiel ruft das auf (noch keine Host-/Lineup-Anbindung, s.
+    // Kommentar bei ISPY_RAUM_MANUELL).
+    ispyRaumWahl:(neu)=>{
+      if(neu&&typeof neu==="object")
+        for(const s of [0,1])if(s in neu)
+          ISPY_RAUM_MANUELL[s]=(neu[s]==="auto"||(neu[s]&&ISPY_RAEUME[neu[s]]))?neu[s]:null;
+      return {...ISPY_RAUM_MANUELL};
+    },
+    // REIN LESENDE SONDE: welchen Raum jede Seite im zuletzt gebauten Spiel tatsaechlich
+    // bekommen hat (KI-Wahl ODER Messvorgabe, s. ISPY_RAUM_AKTIV/baueSchatzsuche()).
+    ispyRaumSonde:()=>({...ISPY_RAUM_AKTIV}),
+    // KNACK-MOTOR V2 (17.11., s. ISPY_V2): Mess-/Vergleichsschalter. ispyMotor("alt") rechnet
+    // I-Spy wie bis 17.11. (ein Knackwurf je Tick), ispyMotor("v2") ist der Standard.
+    // ispyParameter({v2:{...},kontakt:{...}}) ueberschreibt Kalibrierwerte fuer eine Messung;
+    // ohne Argument nur lesen. Kein echtes Spiel ruft eins von beiden auf.
+    ispyMotor:(neu)=>{ if(neu==="alt"||neu==="v2")ISPY_MOTOR=neu; return ISPY_MOTOR; },
+    ispyParameter:(neu)=>{
+      if(neu&&typeof neu==="object"){
+        if(neu.v2)for(const k of Object.keys(neu.v2))if(k in ISPY_V2)
+          ISPY_V2[k]=typeof ISPY_V2[k]==="object"?{...ISPY_V2[k],...neu.v2[k]}:neu.v2[k];
+        if(neu.kontakt)for(const k of Object.keys(neu.kontakt))if(k in ISPY_KONTAKT)ISPY_KONTAKT[k]=neu.kontakt[k];
+      }
+      return {v2:JSON.parse(JSON.stringify(ISPY_V2)),kontakt:{...ISPY_KONTAKT}};
+    },
+    // I-SPY-SONDE (PR 2, Bauplan 7.2/PR-0-Vorschlag "schatzsuchProbe()"): rein lesend, wie
+    // spieleBuehneAuftritt() direkt darueber, aber zusaetzlich mit den additiven Feldern
+    // u.funde/u.reaktionen (die NIE in wert()/u.summe einfliessen, s. Kommentar bei
+    // ispyBaueRaum) — fuer die Korridor-Abnahme aus dem Konzept (6.4: sichtbare Ereignisse,
+    // Reaktionen je Seite je Spiel) ohne eigenes miss-i-spy-korridor.mjs bauen zu muessen.
+    ispyProbe:(saat)=>{
+      if(typeof BUEHNE_ART==="undefined"||!BUEHNE_ART["i-spy"])return null;
+      const M=MOTOREN["i-spy"]; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      M.bau(saat);
+      M.lauf();
+      const teiln=TEILNEHMER.map(u=>({n:u.n,side:u.side,summe:u.summe||0,
+        funde:{...u.funde}, reaktionen:u.reaktionen||0,
+        // KNACK-MOTOR V2 (17.11.): Eignung, Sub-Skills und Kontakt-Zaehler fuer die Diagnose
+        // (Knackdauer je Stufe/Sub-Skill, Ortswechsel, Schubsen) -- rein lesend.
+        eig:u.eig, skills:{LOGIK:u.LOGIK,MENSCHENKENNTNIS:u.MENSCHENKENNTNIS,FINGERFERTIGKEIT:u.FINGERFERTIGKEIT,
+          SPUERSINN:u.SPUERSINN,NERVEN:u.NERVEN,DURCHSETZEN:u.DURCHSETZEN,AUSDAUER:u.AUSDAUER},
+        kontakt:kontaktZaehlerVon(u), pers:(kontaktProfil(kontaktSpielerMap.get(u)||{},persOf[u.n]||null)||{}).pers||null,
+        haft:Math.round(ispyZ(u).haft*1000)/1000,
+        // "runden" nur die additiven Anzeigefelder, keine internen _-Felder.
+        runden:u.runden.map(r=>({punkte:r.punkte,ereignis:r.ereignis,art:r.art||null,
+          stufe:r.stufe||null,fundort:r.fundort??null,reaktion:!!r.reaktion,hinweis:!!r.hinweis,
+          fv:r.fv??null,fn:r.fn??null,bleibt:!!r.bleibt,wechsel:r.wechsel||null,neben:!!r.neben,
+          schubs:r.schubs?{...r.schubs}:null}))}));
+      M.zurueck(g);
+      return {disziplin:"i-spy", teilnehmer:teiln};
+    },
+    // NACHFUELLFOLGE-SONDE (Opus-Gegencheck 2, 22.09., Abschnitt 3.1 als Vorlage): reine
+    // Diagnose-Sonde nach demselben Prinzip wie showcaseActProbe direkt oberhalb — kein
+    // Rendering, kein eigener rr()-Verbrauch (der einzige Wurf-Verbrauch ist der ganz normale
+    // Spielverlauf selbst: M.bau() faehrt I-Spy synchron durch, s. bauBuehne()/
+    // baueSchatzsuche() oben). Sie haengt sich ueber ISPY_NACHFUELL_SONDE (s. dort) in die
+    // Tick-Schleife von baueSchatzsuche() und liest bei jedem Tick die STANDING-Punktmasse
+    // beider Raeume (Heim UND Gast, je eigene Kopie), BEVOR dieser Tick verarbeitet wird —
+    // Tick 0 ist damit exakt der Startzustand aus `fundorte`. n Spiele (Default 24, wie
+    // miss-alle-disziplinen.mjs), Default-Kader (SQUAD/OPP), Mittel ueber beide Seiten und
+    // alle Spiele je Tick. Rueckgabe: ein Eintrag je Tick mit den drei Anteilen in Prozent —
+    // direkt vergleichbar mit der Tabelle in Gegencheck 2 Abschnitt 3.1 (Ziel: Tick 1-7
+    // innerhalb ±3 Pp um 37,6/36,5/25,9; Tick 0 haengt am fixen Startlayout, s. Kommentar bei
+    // ISPY_NACHFUELL_FOLGE_BY_ART, und bleibt bei den layoutbedingten 41,9/35,5/22,6).
+    ispyNachfuellSonde:(n)=>{
+      const M=MOTOREN["i-spy"];
+      if(!M)return null;
+      const art=BUEHNE_ART["i-spy"];
+      const ticks=art.rundenN;
+      const summen=Array.from({length:ticks},()=>({logik:0,verhoer:0,mechanik:0,n:0}));
+      const anteil=(raum)=>{
+        const s={logik:0,verhoer:0,mechanik:0};
+        for(const t of raum){ if(t.leer)continue; s[t.art]+=ISPY_PUNKTWERT[t.stufeAktuell]; }
+        const g=s.logik+s.verhoer+s.mechanik||1;
+        return {logik:s.logik/g, verhoer:s.verhoer/g, mechanik:s.mechanik/g};
+      };
+      ISPY_NACHFUELL_SONDE=(tick,mineRaum,gegnerRaum)=>{
+        if(tick<0||tick>=ticks)return;
+        for(const raum of [mineRaum,gegnerRaum]){
+          const a=anteil(raum);
+          summen[tick].logik+=a.logik; summen[tick].verhoer+=a.verhoer;
+          summen[tick].mechanik+=a.mechanik; summen[tick].n++;
+        }
+      };
+      const gesichert=M.sichern();
+      if(M.vorher)M.vorher();
+      const anzahl=Math.max(1,Math.floor(Number(n)||24));
+      try{
+        for(let i=0;i<anzahl;i++){ zieheFormkarten(20260823+i*104729); M.bau(1337+i*7919); }
+      } finally {
+        ISPY_NACHFUELL_SONDE=null; M.zurueck(gesichert); zieheFormkarten(20260823);
+      }
+      return summen.map((s,tick)=>({tick,
+        logik:Math.round((s.n?s.logik/s.n:0)*1000)/10,
+        verhoer:Math.round((s.n?s.verhoer/s.n:0)*1000)/10,
+        mechanik:Math.round((s.n?s.mechanik/s.n:0)*1000)/10}));
+    },
+  }; }
+

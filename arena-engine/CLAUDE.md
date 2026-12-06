@@ -1,4 +1,4 @@
-# Arena-Engine in Modulen (seit 05.12., Feinschnitt je Disziplin 06.12., Phase 2 Schritt 1 und 2 06.12.)
+# Arena-Engine in Modulen (seit 05.12., Feinschnitt je Disziplin 06.12., Phase 2 Schritt 1 bis 3 06.12.)
 
 `public/mockups/battle-mode.engine.js` (eine async-IIFE, ~80.000 Zeilen) wird **aus den Modulen in diesem
 Ordner zusammengesetzt**. Die Module sind Textabschnitte, keine eigenständigen JS-Module: aneinandergehängt
@@ -85,7 +85,7 @@ des Eintrags stehen lassen. `ARENA_ART` (TDM, Mini-DM, Battlefield) liegt ganz i
 | buehne | `30-01` Kommentar, `40-03` Seitenrand/Kopf BUEHNE_ART, `40-13` Duell-Logik, `40-15` Tauziehen/TEILNEHMER, `40-17` Inhalt/Dauer/Strategie, `40-19` Wertung ein Maß/Wertungsmodus, `40-21` bauBuehne (Rumpf), `44-01` stepBuehne (Rumpf) + duellEnthuellungMelden, `44-10` HUD/Boden, `45-01` Team-Feier, `45-09` zeichneBuehne, `45-11` Duell-Broadcast, `46-04` Wertungstabelle, `83-02` Messung |
 | bahn | `20-02` Kontakt-Regler, `60-01` Zeit/HUD, `61-05` bodenSpurt, `62-01` Kopf BAHN_ART, `62-07` Chassis/WERTUNG_RENNEN/Kamera, `62-09` Stationsduell/laeuferXY, `63-02` bauSpurt (Rumpf), `63-07` tempoVon/Rennplan, `64-02` stepSpurt (Rumpf), `64-08` bahnOben/bahnY, `65-02` zeichneSpurt (Rumpf), `83-02` Messung, `84-01` Pod-Rennen |
 | kampf | `20-04` ARENA_ART/Domination, `52-01` Kampf-Mechanik/stepSim, `60-01` updateHud, `61-01` bodenArena, `71-07` Zielansage |
-| kern | `00-01` Start/Bilder, `00-03` Umfärben, `10-01` BAU, `11-01` Pixel-Figuren, `11-03` Sprite-Körper, `20-01` Skill-Schema/Kader, `20-02` Kontakt, `20-03` Slots/Traits/Mutator/Formkarten, `50-01` Aufstellung/KI/Spähen, `51-01` Leinwand/Zufall/build, `52-02` Wertungstabelle, `61-01` Boden/Kulisse/Ton, `70-01` Effekte/Zeit/Live-Stand, `71-01` HUD-System, `71-02`/`71-04` Einlauf, `71-05` Bedienung, `71-08` Kader/Endstand/Alternativ, `80-02` reset/Serie, `90-01` Einfluss-Sonden, `90-02` Spiel-Protokoll, `90-03` window.__arena/Bootstrap |
+| kern | `00-01` Start/Bilder, `00-03` Umfärben, `10-01` BAU, `11-01` Pixel-Figuren, `11-03` Sprite-Körper, `20-01` Skill-Schema/Kader, `20-02` Kontakt, `20-03` Slots/Traits/Mutator/Formkarten, `50-01` Aufstellung/KI/Spähen, `51-01` Leinwand/Zufall/build, `52-02` Wertungstabelle, `61-01` Boden/Kulisse/Ton, `70-01` Effekte/Zeit/Live-Stand, `71-01` HUD-System, `71-02`/`71-04` Einlauf, `71-05` Bedienung, `71-08` Kader/Endstand/Alternativ, `80-02` reset/Serie, `90-01` Einfluss-Sonden, `90-02` Spiel-Protokoll, `90-03` window.__arena (gemeinsame Sonden)/Bootstrap |
 
 Die genaue Inhaltsangabe je Modul steht im Feld `inhalt` in `reihenfolge.json` (und in der Ausgabe von `--liste`).
 
@@ -94,7 +94,8 @@ Die genaue Inhaltsangabe je Modul steht im Feld `inhalt` in `reihenfolge.json` (
 Der Schnitt ist bytegleich (Weg a): ein Modul ist immer ein zusammenhängender Abschnitt der Gesamtdatei. Wo Code
 mehrerer Disziplinen in EINER Funktion steht, bleibt er im Chassis: `updateHudBuehne` (`stepBuehne`/`bauBuehne`: Phase 2 Schritt 2),
 `stepSpurt`/`zeichneSpurt`/`bauSpurt` (Rumpf; Disziplin-Zweige: Phase 2 Schritt 2), der gemeinsame Rumpf der Feldspiel-Live-Engine
-(`entscheideBallaktion`, `stepFeldspielLive`; Disziplin-Blöcke: Phase 2 Schritt 2), `stepSim` (Kampf), die Endstände und `window.__arena` (Messsonden aller Disziplinen, ein Objekt).
+(`entscheideBallaktion`, `stepFeldspielLive`; Disziplin-Blöcke: Phase 2 Schritt 2), `stepSim` (Kampf), die Endstände und die
+gemeinsamen Sonden in `window.__arena` (disziplineigene: Phase 2 Schritt 3).
 Umsortieren über Modulgrenzen (Weg b) wurde bewusst nicht gemacht: die IIFE hat ~1.500 Top-Level-`const`/`let`
 (Temporal Dead Zone beim Verschieben), Registrierungen mit Reihenfolge-Wirkung (z. B. die Bahn-/Bühnen-Anmeldung in
 `83-02`, der Bootstrap am Ende) und jede Byte-Änderung bewegt den Eingabe-Hash des Vorlaufs. Der Nutzen (weniger
@@ -189,7 +190,7 @@ kein Parameter beschrieben) und rho ohne Cache (bytegleich).
   ZEITFAHREN-*, DAUER-*, SPIELZEIT-ALT ...), `miss-alle-disziplinen.mjs --node 8 --ohne-cache` für spurt, time-trial,
   climbing, staffel, takeshis-castle bytegleich zu vorher, `miss-spurt-mischung.mjs 8 --je-format` bytegleich,
   Node/Chromium-Parität grün, Browser-Smoke am Live-Abbild (Bilder `docs/design/engine-phase2-schritt2-bahn-06-12/`).
-- Offen (Backlog #12): `updateHudBahn`/`updateHudBuehne`, Schritt 3 (`window.__arena`); Feldspiel s. nächster Abschnitt.
+- Offen (Backlog #12): `updateHudBahn`/`updateHudBuehne`; Feldspiel und Schritt 3 (`window.__arena`) s. die nächsten Abschnitte.
 
 ## Phase 2, Schritt 2 (06.12.): Disziplin-Blöcke aus der Feldspiel-Live-Engine (Feldspiel)
 
@@ -212,4 +213,58 @@ Quellfunktion und rho ohne Cache bytegleich. Rumpflängen: `feldspielWert` 210 -
   `hkKtx`, Hilfe-Steal, Strafbank-Rückkehr), Ballflug und Dribbeln in `stepFeldspielLive` (Basketball-Bogen und Hockey-Puck
   im selben `fsBall`-Ausdruck verflochten), `bewegeSpielerLive` (der Hockey-Zweig ist eine Ternär-Bedingung im gemeinsamen
   Laufweg), `bauFeldspiel` (ruft schon eigene Bau-Funktionen) und die HUDs (`aktualisiereBbug`, `updateHudFeldspiel`).
-- Offen (Backlog #12): `updateHudBahn`/`updateHudBuehne`/Feldspiel-HUDs, Schritt 3 (`window.__arena`).
+- Offen (Backlog #12): `updateHudBahn`/`updateHudBuehne`/Feldspiel-HUDs; Schritt 3 (`window.__arena`) s. nächster Abschnitt.
+
+## Phase 2, Schritt 3 (06.12.): `window.__arena` je Disziplin
+
+Die disziplineigenen Sonden und Messhebel (131 von 288 Schlüsseln) stehen nicht mehr im einen Objektliteral in `90-03`
+(3.719 -> 2.026 Zeilen), sondern je Disziplin als `function sondenX(){ return { … }; }` am Ende eines EIGEN-Moduls. `90-03`
+mischt sie an der Stelle, an der `window.__arena` entsteht, mit `...sondenX(),` ein (eine Kommentarzeile darüber nennt das
+Modul). Wer eine Sonde einer Disziplin sucht oder ändert, arbeitet also im EIGEN-Modul; gemeinsame Sonden (`spiele`,
+`disziplinProbe`, `einflussVon`, `spieleFeldspiel`/`-Bahn`/`-BuehneDuell`/`-Auftritt`, `buehneFlags`, `bahnFlags`, `dauerBloecke`,
+`spielzeit`, `kampfRegel`, `seitenRand`, `diag*`, `renderProbe`, …) bleiben in `90-03`.
+
+| Disziplin | Funktion | Modul | Schlüssel |
+|---|---|---|---|
+| hockey | `sondenHockey` | `32-01` | `hockey*` (Tor-Gewicht, Torwart, Puck-Bild, Wall, Rollen, Modus/Shootout, Bewegung), `hockeySchussPhase`, `hockeyschlaegerProbe` |
+| basketball | `sondenBasketball` | `32-02` | `basketball*` (Puste, Regel, Format/Dreier, Defense), `spieleBasketball(OhneFokus)`, `basketballProbe`, `freiwurfKanal`, `bkSynthTon` |
+| football | `sondenFootball` | `32-03` | `footballFormat(Konstante)`, `footballGoalline*` |
+| gewichtheben | `sondenGewichtheben` | `44-04` | `spieleBuehneHeben`, `spieleSandsack*`, `sandsack*`, `gewichtheben*`, `hebenZustand` |
+| breaking | `sondenBreaking` | `43-01` | `spieleBuehneGauntlet`, `breaking*`, `cypherVizProbe`, `gauntletZugProbe` |
+| i-spy | `sondenIspy` | `42-01` | `ispy*` |
+| showcase / eiskunstlauf / wettessen | `sondenShowcase` / `sondenEiskunstlauf` / `sondenWettessen` | `46-01` / `44-02` / `44-09` | `showcaseActProbe` / `eiskunstlaufProgrammProbe` / `wettessenMenuProbe(FuerSaat)` |
+| spurt | `sondenSpurt` | `64-07` | `hatzGewichte`, `hyrox*`, `spurtFormatProbe`, `spurtSaeule`, `spurtSzenenProbe` |
+| time-trial | `sondenTimeTrial` | `64-06` | `zf*`, `zeitfahren*`, `zeitfahrWesteProbe`, `ttAmpelProbe` |
+| climbing | `sondenClimbing` | `64-01` | `canyon*`, `climbingRoute`, `wandProbe` |
+| staffel | `sondenStaffel` | `64-03` | `staffel*` |
+| takeshis-castle | `sondenTakeshi` | `64-04` | `takeshiKurs(Stand)`, `takeshiWuchtDiag` |
+| tdm | `sondenTdm` | `82-02` | `tdmSerie(Max)`, `tdmReplayStand`, `tdmGefecht*`, `spieleTdmGefecht` |
+| mini-dm | `sondenMiniDm` | `83-01` | `miniDmFfa*` |
+| battlefield | `sondenBattlefield` | `81-01` | `battlefield*`, `spieleBattlefieldPod` |
+
+- **Warum so und nicht `Object.assign` nach dem Literal:** `sondenX` ist eine gehobene `function`-Deklaration auf IIFE-Ebene,
+  aufgerufen nur im Literal, also im selben Augenblick wie vorher (Bootstrap-Ende, alle `const`/`let` initialisiert, keine TDZ).
+  `window.__arena` erscheint wie vorher in einem Schritt vollständig; die Runner (`arena-headless-runner.ts`,
+  `arena-node-motor.mjs`) warten auf sein Erscheinen und sähen bei nachträglichem `Object.assign` nie ein halbes Objekt, aber
+  so muss das gar nicht erst belegt werden. Kein Schlüssel ist ein Getter, eine Methode mit `this`/`super`, berechnet oder doppelt;
+  kein Wert nutzt `this`/`arguments`; alle Werte sind Pfeilfunktionen oder Bezeichner (Auswertung ohne Seiteneffekt).
+- **Schlüssel-Reihenfolge:** die Menge ist gleich, die Reihenfolge nicht (die Sonden einer Disziplin stehen jetzt beieinander an
+  der Stelle ihrer ersten). Belegt egal: kein Aufrufer zählt `window.__arena` auf (grep über `lib/`, `scripts/`, `tests/`, `app/`,
+  `components/`: kein `Object.keys/entries/values`, kein `for…in`, kein Spread, kein `JSON.stringify` des Objekts; die Engine selbst
+  ruft über `const A=window.__arena` nur einzelne Sonden).
+- **Geprüft:** maschinell (jede Eigenschaft textgleich, freie Namen lösen alt wie neu auf die IIFE-Ebene auf, alle übrigen
+  Top-Level-Anweisungen der IIFE textgleich, `rr()`-Zahl gleich, die verschobenen Funktionen sind nur im Literal genannt),
+  Wächter `tests/arena-sonden-schluessel.test.ts` (Schlüsselmenge im Node-Motor gleich `tests/fixtures/arena-sonden-schluessel.json`,
+  jede `sondenX` im Modul mit dem Etikett ihrer Disziplin), Fingerabdruck gleich Soll (GESAMT `7149de1b9551`, alle 32 Summen),
+  `miss-alle-disziplinen.mjs --node 8 --ohne-cache` für alle 17 betroffenen Disziplinen plus Tennis und
+  `messe-arena-einfluss.mjs tennis 24 --node --ohne-cache` bytegleich zu vorher, Browser-Smoke
+  (Bilder `docs/design/engine-phase2-schritt3-06-12/`).
+- **Neue Sonde einer Disziplin:** in deren `sondenX()` eintragen (nicht ins Literal in `90-03`) und die Schlüsselliste in
+  `tests/fixtures/arena-sonden-schluessel.json` nachziehen. Eine Disziplin ohne `sondenX` bekommt eine neue Funktion am Ende
+  ihres EIGEN-Moduls, eine `...sondenX(),`-Zeile in `90-03` und einen Eintrag in `SONDEN_JE_DISZIPLIN` im Wächter.
+- **Bewusst in `90-03` geblieben:** alles, was mehrere Disziplinen eines Chassis bedienen (siehe oben), Zeile 1 des Literals
+  (`spurtSerie`, `einflussVonSandsackFinale` u. a. teilen sich die Zeile mit gemeinsamen Sonden), `formatSetzen` (UI-Leiste,
+  generisch über `FORMATE_JE_DISC`), `spieleArenaDomination` und `persHandwerk` (Kampf-Chassis). Speed-Schach, Tennis und Fechten
+  haben keine eigenen Sonden (nur die gemeinsamen Duell-Sonden).
+- Offen (Backlog #12): `updateHudBahn`/`updateHudBuehne` und die Feldspiel-HUDs (Ternär-Ketten je Anzeige-Element, nicht ohne
+  Umbau der Rümpfe teilbar).

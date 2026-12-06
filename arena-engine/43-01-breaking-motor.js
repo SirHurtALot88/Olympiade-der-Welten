@@ -848,3 +848,79 @@
     return !!(r&&r.hpNach<=0&&(r.runde||0)>=gauntletAnzeigeRunde);
   }
 
+  // ===================================================================================
+  // SONDEN BREAKING (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenBreaking()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenBreaking(){ return {
+    // BUeHNEN-GAUNTLET-CHASSIS FUER art.gauntlet (bisher nur Breaking, 22.09.) -- FUENFTES
+    // Buehnen-Chassis neben Heben/Duell/Auftritt/Schatzsuche (letztere laeuft technisch ueber
+    // spieleBuehneAuftritt(), s. dortiger Kommentar). Der Seitenstand ist hier weder eine
+    // Duell-/Brettzaehlung noch eine Punktsumme, sondern die Ueberlebenden-Zaehlung -- exakt
+    // Chris' "wer uebrig bleibt, scored einen Punkt". `u.raus` liest hier den FERTIGEN
+    // Endstand, den `M.lauf()` (oben) schon vollstaendig durchgerechnet hat -- anders als
+    // updateHudBuehne()s eigener BB().gauntlet-Zweig (der `gauntletRausJetzt()` braucht,
+    // weil dort waehrend der laufenden Enthuellung angezeigt wird, s. dortiger Spoiler-
+    // Kommentar) ist das hier der EINZIGE Blick auf das Ergebnis, nach Abschluss der ganzen
+    // Simulation -- kein zu frueher Blick moeglich.
+    //
+    // KEIN GLEICHSTAND MOEGLICH (anders als Speed-Schach/Tennis/Fechten): baueGauntlet()
+    // laeuft immer bis GENAU ein Team komplett aufgebraucht ist (oder beide Teams leer sind,
+    // ein praktisch ausgeschlossener Randfall) -- `seiten` ist deshalb entweder [>=1,0] oder
+    // [0,>=1], nie [0,0] bei echten Aufstellungen. Kein `gesamtKg`-Tiebreak noetig.
+    // TAG-TEAM (22.11.): endet fast immer ebenfalls durch Aufgabe (Notbremse gemessen 0,3 %); bei der Notbremse mit gleicher Zahl Lebender
+    // entscheidet der Rest-HP-Anteil ueber +0,5 (`ttSeitenZusatz`), sonst bleibt es ein Remis.
+    spieleBuehneGauntlet:(bd,saat)=>{
+      if(typeof BUEHNE_ART==="undefined"||!BUEHNE_ART[bd]||!BUEHNE_ART[bd].gauntlet)return null;
+      const M=MOTOREN[bd]; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      M.bau(saat);
+      M.lauf();
+      const wert=M.wert();
+      const namen=M.namen();
+      const boxscore=namen.map(n=>({name:n,wert:wert[n]??0}));
+      const alive=(s)=>gauntletLebendeEnde(s);
+      // EIN MASS (0b, 28.11.): der Rest-HP-Zuschlag bei der Notbremse (+0,5) war ein verdeckter Tiebreak -- die Arena zeigt
+      // nur die Verbliebenen. Gleichstand bleibt Remis; Rueckweg "alt" mit Zuschlag.
+      const seiten=ttBauteAktiv&&!einMassNeu()?[alive(0)+ttSeitenZusatz[0],alive(1)+ttSeitenZusatz[1]]:[alive(0),alive(1)];
+      // ANZEIGE-ZAHL (21.11., Spieltagswertung): besiegte Gegner je Seite (Chris: Breaking zaehlt besiegte Gegner, nicht
+      // 1 : 0). Seite A besiegt die ausgeschiedenen Spieler von B und umgekehrt. Nur Nachlese.
+      const gesamt=(s)=>gauntletGesamtEnde(s);
+      const anzeige={art:"besiegt",werte:[gesamt(1)-alive(1),gesamt(0)-alive(0)]};
+      M.zurueck(g);
+      return {disziplin:bd, seiten, boxscore, anzeige};
+    },
+    // CYPHER-VIZ-PROBE (Ziel 4, Opus-Plan 7.1): rein diagnostisch, wie renderProbe/
+    // figurProbe daneben — liest die fuenf viz*-Felder aller TEILNEHMER von aussen
+    // (Playwright, ohne UI), damit sich die "immer nur EINER in der Mitte"-Garantie ohne
+    // Pixel-Vergleich nachmessen laesst: `data.filter(d=>d.phase!=="ring").length` darf
+    // ueber jede Sample-Reihe nie > 1 sein. Reines Lesen, kein Einfluss auf die Simulation.
+    cypherVizProbe:()=>TEILNEHMER.map(u=>({id:u.id,n:u.n,phase:u.vizPhase,
+      r:Math.round(u.vizR),a:Math.round((u.vizA||0)*100)/100,summe:u.summe,aktuell:u.aktuell})),
+    // GAUNTLET-ZUG-PROBE (B1/B2/B4/B5, Fable 30.09., Paket 3): rein diagnostisch, wie
+    // cypherVizProbe direkt darueber -- liest `stufe`/`familie`/`provoziert`/`schaden` der
+    // komplett vorberechneten Runden aller Breaking-Teilnehmer von aussen (Playwright, ohne
+    // UI), damit sich die neuen Felder nachweisen lassen, ohne den Canvas-Text zu parsen.
+    // Reines Lesen aus bereits von baueGauntlet() vorberechneten Daten, kein Einfluss auf
+    // die Simulation.
+    gauntletZugProbe:()=>TEILNEHMER.filter(u=>u.runden&&u.runden.length).map(u=>({
+      n:u.n,bout:u.bout,aktuell:u.aktuell,zuege:u.runden.length,
+      stufen:u.runden.map(r=>r.stufe),familien:u.runden.map(r=>r.familie),
+      provoziertAnzahl:u.runden.filter(r=>r.provoziert).length,
+      schadenReihe:u.runden.map(r=>r.schaden)})),
+    // BREAKING-FORMAT (22.11.) -- MESSHEBEL: `breakingFormat("gauntlet"|"tagteam"|obj|null)` stellt das Format fuer
+    // Messung/Rueckweg um und liefert den vorherigen Stand ({an, regel}) zurueck; null = Spielkonstante / Umschlag.
+    breakingFormat:(r)=>{
+      const vorher={an:TT_EXPLIZIT?TT_AN_HEBEL:null,regel:TT};
+      TT_EXPLIZIT=r!=null; TT_AN_HEBEL=true; TT_OBJ_HEBEL=!!(r&&typeof r==="object");
+      if(r==="gauntlet"){ TT_AN_HEBEL=false; }
+      else if(r&&typeof r==="object"){ TT={...TT_KONSTANTE,waffen:{...TT_WAFFEN_KONSTANTE},...r}; }
+      else if(r==null){ TT={...TT_KONSTANTE,waffen:{...TT_WAFFEN_KONSTANTE}}; }
+      return vorher;
+    },
+    breakingEnde:()=>ttEnde&&{...ttEnde},
+    breakingProtokoll:()=>ttProtokoll.map(e=>({...e})),
+  }; }
+

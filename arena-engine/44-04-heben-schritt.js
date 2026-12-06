@@ -302,3 +302,359 @@
     letzterHebenZug={u,r,_tonPhase:"boden",_revealT:buehneT}; sfx("gewichtheben","ansage");
   }
 
+  // ===================================================================================
+  // SONDEN GEWICHTHEBEN (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenGewichtheben()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenGewichtheben(){ return {
+    // SANDSACK-FINALE-VORSCHAU (Paket 2, 04.10., Task #58): schaltet die reine
+    // Anzeige-Szene aus zeichneSandsackBuehne()/stepSandsackVorschau() ein/aus -- s. deren
+    // ausfuehrlichen Gate-Kommentar oben. Braucht ein bereits gebautes Gewichtheben-Duell
+    // (LASTEN_FINALE wird von baueSandsackFinale() automatisch mitgefuellt, sobald die
+    // Buehne gebaut ist -- also nach setDisc("gewichtheben") + dem ueblichen Spielaufbau,
+    // genau wie bei jeder anderen Disziplin-Sonde hier). sandsackVorschau(false) schaltet
+    // zurueck auf den normalen stepHeben()/zeichneHeben()-Pfad. Reine Anzeige: liest nur
+    // bereits vorhandene Felder, schreibt ausschliesslich neue viz*-Felder, kein rr().
+    sandsackVorschau:(an,vorspulenSekunden)=>{
+      // Review-Auflage PR #1150: dasselbe Start/Stop-Flaggen-Muster wie hebenPublikumAn
+      // (s. bodenBuehne() oben) -- sonst liefe bei interaktivem Ausschalten+Disziplinwechsel
+      // der Publikums-Ton im Hintergrund weiter, und eine erneute Aktivierung starte ihn
+      // nicht neu, weil die Flagge faelschlich `true` bliebe. Im echten Spiel unerreichbar
+      // (das Gate verhindert jeden Aufruf ausserhalb dieser QA-Funktion), aber fuer
+      // interaktive Devtools-Nutzung sauber.
+      if(an===false){
+        sandsackVorschauAktiv=false; SANDSACK_SZENE=null;
+        if(sandsackSzenePublikumAn){ tonLoopStop(); sandsackSzenePublikumAn=false; }
+        return {aktiv:false};
+      }
+      sandsackVorschauAktiv=true;
+      // `running` erzwingen: das normale Gewichtheben-Duell ist zu diesem Zeitpunkt oft
+      // laengst `done` (running=false, s. die Spielende-Stelle oben) -- ohne diese Zeile
+      // riefe loop() stepSim()/buehnenBewegung() gar nicht mehr auf, und die Vorschau-Uhr
+      // staende fuer immer still. stepBuehne() ruft buehnenBewegung() bewusst AUCH nach
+      // `done` weiter auf (s. deren eigener "N-Fix"-Kommentar) -- das hier nutzt genau das.
+      // Reine Anzeige-Zustandsaenderung, kein Einfluss auf eine bereits abgeschlossene
+      // Messung/Wertung.
+      running=true;
+      const szene=sandsackSzeneBauen();
+      // VORSPULEN (optional, fuer Playwright-Screenshots/QA): ruft stepSandsackVorschau()
+      // direkt in 1/60-Schritten vor, statt auf echte Sim-Frames zu warten -- derselbe
+      // Vorteil, den buehneReihenfolge()/calloutProbe() oben mit direkten Aufrufen statt
+      // Warten auf ein organisches Ereignis haben. Reine Anzeige, kein rr(), kein Einfluss
+      // auf LASTEN_FINALE/eine Messung.
+      if(vorspulenSekunden>0)for(let i=0;i<vorspulenSekunden*60;i++)stepSandsackVorschau(1/60);
+      return {aktiv:true, bereit:!!szene,
+        plan:szene?szene.seiten.map(s=>s.plan):null,
+        gesamtDauer:szene?szene.seiten.map(s=>+s.gesamtDauer.toFixed(1)):null,
+        t:sandsackSzeneT};
+    },
+    // SANDSACK-FINALE-VORSCHAU, ZEITPLAN-SONDE: der volle Trip-Zeitplan beider Seiten
+    // (Station/Traeger/Start/Dauer/Rutscher/Pause/Uebergabe), ohne die Szene selbst zu
+    // veraendern -- fuer Playwright/QA, um gezielt auf einen Rutscher-/Pause-/Uebergabe-
+    // Moment vorzuspulen, statt blind zu raten. Reine Anzeige, liest nur SANDSACK_SZENE.
+    sandsackVorschauZeitplan:()=>SANDSACK_SZENE?SANDSACK_SZENE.seiten.map(s=>({side:s.side,plan:s.plan,
+      trips:s.trips.map(t=>({station:t.station.fableLabel,u:t.u.n,kg:t.kg,start:+t.start.toFixed(2),
+        dauer:+t.dauer.toFixed(2),rutscher:t.rutscher,pause:t.pause,doppelt:t.doppelt,uebergabe:t.uebergabe}))})):null,
+    // TRAGE-POSE-SONDE (Weg C Stufe 1, 05.10.): zeichnet EINE Figur in einer Trage-Pose auf
+    // eine eigene, vergroesserte Leinwand und gibt sie als PNG-Data-URL zurueck — rein
+    // diagnostisch wie renderProbe daneben (kein rr(), kein Spielzustand, kein Duell noetig).
+    // Ruft exakt die Produktions-Zeichenfunktion zeichneSandsackTragePose() auf, die auch
+    // die Vorschau-Szene benutzt. stufe 1..6; opts: {phase:"hin"|"pause"|"rutscher"|"leer",
+    // pp, puste, schritt (Gehzyklus 0..1), t, skala, breite, hoehe, vor (+1/-1)}.
+    sandsackTragePoseProbe:(name,stufe,opts)=>{
+      const o=opts||{}, sk=o.skala||3, bw=o.breite||80, bh=o.hoehe||92;
+      const c=document.createElement("canvas"); c.width=bw*sk; c.height=bh*sk;
+      const g=c.getContext("2d"); g.imageSmoothingEnabled=false;
+      g.fillStyle=o.hintergrund||"#181c24"; g.fillRect(0,0,c.width,c.height);
+      g.scale(sk,sk);
+      const kaderEintrag=SQUAD.find(x=>x.n===name)||OPP.find(x=>x.n===name);
+      const vor=o.vor===-1?-1:1;
+      const u={n:name,id:o.id||0,side:vor===1?0:1,groesse:kaderEintrag?kaderEintrag.groesse??null:null,
+        vizAniPhase:o.schritt!=null?o.schritt:0.3};
+      const fussY=bh-8, x=bw/2-vor*6;
+      const Z=groesseFaktor(u.groesse)*hoehenKorrektur(u);
+      g.strokeStyle="rgba(255,255,255,.25)"; g.lineWidth=1/sk;
+      g.beginPath(); g.moveTo(0,fussY-19+(HEBEN_KOERPER_STD.unten-46)*Z+0.5); g.lineTo(bw,fussY-19+(HEBEN_KOERPER_STD.unten-46)*Z+0.5); g.stroke();
+      const puste=o.puste!=null?o.puste:1;
+      let kopf;
+      if(o.phase==="leer"){
+        zeichneSprite(g,{...u,vx:vor*5,vy:0,lunge:0,down:false,hop:0,vizOhneSchild:true},x,fussY-19);
+        kopf={x,y:fussY-19-46*Z+HEBEN_KOERPER_STD.oben*Z};
+      }else{
+        kopf=zeichneSandsackTragePose(g,u,x,fussY,{vor,stufeIdx:(stufe||1)-1,puste,
+          phase:o.phase||"hin",pp:o.pp||0,t:o.t||0});
+      }
+      if(o.ring!==false)sandsackVizPusteRing(kopf.x,kopf.y-10,puste,g);
+      return c.toDataURL();
+    },
+    // GEWICHTHEBEN-PRODUKTIVIERUNG (S6, docs/design/gewichtheben-produktivierung.md): dasselbe
+    // "ein Spiel, ein Ergebnis"-Muster wie spieleFeldspiel() direkt darueber, aber fuer die
+    // BUEHNEN-DUELL-STRUKTUR des Hebens (baueHebenDuelle) statt des Ballbesitz-Feldspiels.
+    //
+    // WARUM EIN EIGENER EINSTIEGSPUNKT UND NICHT spieleFeldspiel() SELBST ERWEITERT:
+    // spieleFeldspiel() prueft `FELDSPIEL_ART[fd]` (fuer Gewichtheben, eine BUEHNE_ART-Disziplin,
+    // immer `undefined` -- daher liefert es fuer "gewichtheben" schon heute `null`, nie einen
+    // falschen Wert) und liest den Punktestand aus `fsPunkte[0]/fsPunkte[1]` -- Feldspiel-
+    // internem Zustand, den BUEHNE_ART-Disziplinen nie fuellen. Ein Umbau von spieleFeldspiel()
+    // haette Basketballs bereits produktiven, getesteten Pfad angefasst (Regressionsrisiko) fuer
+    // eine Struktur, die strukturell nichts mit Feldspiel teilt. Dieser Einstiegspunkt beruehrt
+    // spieleFeldspiel() NICHT -- jede Zeile dort bleibt exakt wie sie war.
+    //
+    // GENERISCH UEBER `art.heben`, NICHT AUF "gewichtheben" HARDCODIERT: jede kuenftige
+    // BUEHNE_ART-Disziplin mit `heben:true` (aktuell nur Gewichtheben) laeuft hier automatisch
+    // mit, ohne eine zweite Kopie dieser Funktion.
+    //
+    // PUNKTESTAND JE SEITE: GEWONNENE DUELLE (0..jeSeite), exakt dieselbe Zaehlung wie
+    // updateHudBuehne()s BB().heben-Zweig -- NICHT die Kilogrammsumme (die waere ein
+    // Feldspiel-Punktestand-Analogon, aber IWF-Gewichtheben zaehlt gewonnene Zweikaempfe, s.
+    // Motoren-Kommentar bei BUEHNE_ART.gewichtheben und den Team-kg-Tiebreak fuer den Fall eines
+    // Duellgleichstands in battle-mode-arena-team-points.ts).
+    //
+    // `gesamtKg`: die kumulierte Zweikampf-Kilogrammsumme JE SEITE -- Grundlage fuer den
+    // Gesamt-kg-Tiebreak bei einem Duellgleichstand (Fable-Empfehlung 9.1,
+    // docs/design/gewichtheben-gameplay-fertig.md Abschnitt 4). Bewusst hier im Motor gebildet,
+    // nicht in Node aus dem Boxscore nachgerechnet: TEILNEHMER traegt bereits `u.side` und
+    // `u.summe` (= Zweikampf-kg, s. baueHebenDuelle) direkt aus derselben Simulation, ohne einen
+    // zweiten, potenziell abweichenden Rechenweg ueber Node-seitigen Namensabgleich aufzubauen
+    // (die Namenszuordnung in arena-headless-runner.ts dient einem anderen Zweck -- playerId je
+    // Boxscore-Eintrag, nicht Team-Summen).
+    spieleBuehneHeben:(bd,saat)=>{
+      if(typeof BUEHNE_ART==="undefined"||!BUEHNE_ART[bd]||!BUEHNE_ART[bd].heben)return null;
+      const M=MOTOREN[bd]; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      M.bau(saat);
+      M.lauf();
+      const wert=M.wert();
+      const namen=M.namen();
+      // KUEHNER VERSUCH, BOXSCORE-ANHANG: rein additiv, GENAU wie `torwart` fuer Hockey
+      // oben im Feldspiel-Pendant (spieleFeldspiel-Boxscore) — nur angehaengt, wenn ein
+      // Spieler ueberhaupt einen kuehnen Versuch hatte, und niemals Teil von `wert` selbst.
+      // Ein Downstream-Verbraucher (Boxscore-Anzeige, kuenftige individuelle Auszeichnung)
+      // kann das lesen, ohne dass es je in die Rangtreue-Messung (ArenaFixtureBoxscoreEintrag
+      // .wert, s. battle-mode-arena-team-points.ts) einfliesst.
+      const boxscore=namen.map(n=>{
+        const teiln=TEILNEHMER.find(x=>x.n===n);
+        return {name:n, wert:wert[n]??0,
+          ...((teiln&&teiln.kuehneVersuche)?{kuehneVersuche:teiln.kuehneVersuche,
+            kuehneErfolge:teiln.kuehneErfolge||0, kuehnVerletzt:teiln.kuehnVerletzt||0}:{})};
+      });
+      const duelle=(s)=>TEILNEHMER.filter(u=>u.side===s&&u.duellGewonnen).length;
+      // TODO(Sandsack-Finale, Task #60): `seiten` zaehlt bewusst weiter NUR die sechs
+      // Hantel-Duelle. Der 7. Mannschaftspunkt (baueSandsackFinale/spieleSandsackFinale)
+      // darf hier erst einfliessen, wenn die eigene Kalibrierrunde (Task #60) Pp-Abweichung
+      // <=25 (beide Stroeme) UND Team-Validitaet >=0,80 erreicht hat -- unabhaengiges Review
+      // von PR #1139 hat das ausdruecklich als Bedingung vor jeder Verdrahtung festgehalten.
+      // WEG C (BUEHNE_FLAGS.gewichthebenSandsack>=1): `seiten` sind die gewonnenen LAEUFE (0..3,
+      // ungerade Zahl, kein Gleichstand), `gesamtKg` das abgelieferte Sandsack-Gewicht je Seite
+      // (der kg-Tiebreak bei 3:3 kann in diesem Format nicht mehr eintreten). Bei Flag 0 liefert
+      // dieser Zweig exakt das bisherige Ergebnis — SANDSACK_WEGC ist dann immer null.
+      if(SANDSACK_WEGC){
+        const wegc=SANDSACK_WEGC;
+        // DIE SCHICHT (29.11., Flag 10 bzw. Umschlag `gewichthebenFormat:"schicht"`): EIN MASS -- Team-Score = Silo-kg je Seite, Solo-Duelle =
+        // gewonnene Slot-Duelle; Gleichstand = Remis (kein Los, kein kg-Tiebreak). Dieselbe Funktion wie Kopf und Endstand (ghSchichtStand).
+        if(SANDSACK_PAR_FILM){
+          const st=ghSchichtStand(Infinity);
+          M.zurueck(g);
+          return {disziplin:bd, seiten:[st.a,st.b], boxscore, gewichthebenFormat:"schicht", wertungsModus:st.modus, kg:st.kg.slice(), sandsackWegC:wegc};
+        }
+        M.zurueck(g);
+        return {disziplin:bd, seiten:wegc.seiten.slice(), boxscore, gesamtKg:wegc.abgeliefertKg.slice(), sandsackWegC:wegc};
+      }
+      // WERTUNGSMODUS (28.11.): im Team-Score zaehlt die Gesamt-kg-Summe (wmBuehneStand(), dieselbe Zahl wie Kopf/Banner).
+      if(wmAnders(bd)){ const st=wmBuehneStand(); M.zurueck(g); return {disziplin:bd, seiten:[st.a,st.b], boxscore}; }
+      const seiten=[duelle(0),duelle(1)];
+      const gesamtKg=[0,1].map(s=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.summe||0),0));
+      M.zurueck(g);
+      // EIN MASS (0b, 28.11.): ein 3 : 3 der Duelle ist ein Remis -- die Arena zeigt es als UNENTSCHIEDEN, also bucht die
+      // Wertung auch eins. Ohne `gesamtKg` faellt arenaTeamPointsForFixtureMitTiebreak() auf 2/1/0 zurueck. Rueckweg "alt".
+      return einMassNeu()?{disziplin:bd, seiten, boxscore}:{disziplin:bd, seiten, boxscore, gesamtKg};
+    },
+    // SANDSACK-FINALE-SONDE (Paket 1, 03.10.): eigener Einstiegspunkt NEBEN
+    // spieleBuehneHeben(), aus demselben Grund, den spieleBuehneHeben() selbst fuer
+    // spieleFeldspiel() nennt (s. dort) — ein bereits produktiver, gemessener Pfad bleibt
+    // unangefasst. `seiten`/`gesamtKg`/`boxscore[].wert` oben sind nach diesem Paket
+    // UNVERAENDERT bit-identisch (Isolationsnachweis in der PR-Beschreibung); diese Sonde
+    // liest ausschliesslich das additive LASTEN_FINALE-Objekt und die additiven
+    // u.lastKg/u.lastSaecke/u.lastRutscher/u.lastPausen/u.lastDoppelt-Felder, nie `wert`.
+    spieleSandsackFinale:(bd,saat)=>{
+      if(typeof BUEHNE_ART==="undefined"||!BUEHNE_ART[bd]||!BUEHNE_ART[bd].heben)return null;
+      const M=MOTOREN[bd]; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      M.bau(saat);
+      M.lauf();
+      const finale=LASTEN_FINALE;
+      // `eig` kommt additiv mit (dieselbe Eignung, die auch disziplinProbe() fuer die
+      // normale rho-Abnahme liest, s. eigVon() dort) — die Team-Validitaetsmessung
+      // (Rennzeit <-> Sigma Eignung) braucht sie, ohne die Slot-/Top-6-Auswahl ein zweites
+      // Mal nachzubauen.
+      const boxscore=TEILNEHMER.map(u=>({name:u.n, seite:u.side,
+        eig:u.eigOhneMutator!=null?u.eigOhneMutator:(u.eig||0),
+        lastKg:u.lastKg||0, lastSaecke:u.lastSaecke||0, lastRutscher:u.lastRutscher||0,
+        lastPausen:u.lastPausen||0, lastDoppelt:u.lastDoppelt||0}));
+      M.zurueck(g);
+      return {disziplin:bd, finale, boxscore};
+    },
+    // DIE SCHICHT (29.11.) -- MESSHEBEL, Muster `basketballFormat`: `gewichthebenFormat("schicht"|"standard"|{wertung:"team"|"solo"}|null)`.
+    // "schicht" = die Sandsack-Schicht fuer jedes Gewichtheben-Spiel, "standard" = sechs Hantel-Duelle, Objekt = Schicht mit
+    // Wertungsmodus (`wertung`), null = Kader-Umschlag (`formatByDisciplineId.gewichthebenFormat`). Liefert den vorherigen Stand.
+    // Baut neu auf, wenn Gewichtheben gerade gezeigt wird (Sichtpruefung).
+    gewichthebenFormat:(m)=>{
+      const vorher={explizit:GH_FORMAT_EXPLIZIT,wertung:GH_WM_EXPLIZIT};
+      GH_WM_EXPLIZIT=null;
+      if(m==null){ GH_FORMAT_EXPLIZIT=null; if(GH_JE_SEITE_VORHER!=null){ BUEHNE_ART.gewichtheben.jeSeite=GH_JE_SEITE_VORHER; GH_JE_SEITE_VORHER=null; } }
+      else if(m==="standard"||m==="hantel"||m==="aus")GH_FORMAT_EXPLIZIT="standard";
+      else if(m==="schicht")GH_FORMAT_EXPLIZIT="schicht";
+      else if(typeof m==="object"){
+        GH_FORMAT_EXPLIZIT="schicht"; if(m.wertung==="team"||m.wertung==="solo")GH_WM_EXPLIZIT=m.wertung;
+        // `jeSeite`: Kadergroesse der Anzeige (Sichtpruefung), null/Aufruf mit null stellt sie zurueck.
+        if(m.jeSeite){ if(GH_JE_SEITE_VORHER==null)GH_JE_SEITE_VORHER=BUEHNE_ART.gewichtheben.jeSeite; BUEHNE_ART.gewichtheben.jeSeite=m.jeSeite; }
+      }
+      if(disc==="gewichtheben"&&!running&&!(typeof sondenAktiv!=="undefined"&&sondenAktiv)){ try{ reset(); }catch(e){} }
+      return vorher;
+    },
+    // Lesesonde (Tests, Sichtpruefung): der Stand der Schicht im gewaehlten Mass, Beitraege je Spieler. Read-only.
+    gewichthebenSchichtStand:()=>{
+      const F=SANDSACK_PAR_FILM; if(!F)return null;
+      const st=ghSchichtStand(Infinity), G=ghSchichtGutschrift(F);
+      return {modus:st.modus,seiten:[st.a,st.b],text:st.text,kg:st.kg,paare:st.paare||null,sieger:ghSchichtSieger(),
+        spieler:F.seiten.flatMap((S,side)=>S.traeger.map((tr,i)=>({n:tr.u.n,seite:side,slot:tr.u.schichtSlot??null,
+          kg:+G[side].filter(g=>g.i===i).reduce((a,g)=>a+g.kg,0).toFixed(3),station:tr.start+1,eig:tr.u.eig}))),
+        lieferungKg:F.seiten.map(S=>S.lieferungen.reduce((a,l)=>a+l.kg,0)),T:F.T};
+    },
+    // KALIBRIERHEBEL Weg C (nur Messlaeufe): setzt bekannte Schluessel, gibt den Stand zurueck.
+    sandsackWegCKalib:(neu)=>{
+      if(neu&&typeof neu==="object")for(const k of Object.keys(SANDSACK_WEGC_KONF))
+        if(k in neu)SANDSACK_WEGC_KONF[k]=typeof SANDSACK_WEGC_KONF[k]==="boolean"?!!neu[k]:Number(neu[k]);
+      sandsackWegCRefCache.clear();
+      SANDSACK_WEGC_STATIONEN[0].saecke=SANDSACK_WEGC_HOF_VARIANTEN[SANDSACK_WEGC_KONF.hofSaecke]||SANDSACK_WEGC_HOF_VARIANTEN[0];
+      sandsackWegCAbleiten();
+      return {...SANDSACK_WEGC_KONF};
+    },
+    // KALIBRIERHEBEL Weg C parallel (Flag 6/7, nur Messlaeufe): setzt bekannte Schluessel von
+    // SANDSACK_PAR_KONF, gibt den Stand zurueck.
+    sandsackParKalib:(neu)=>{
+      if(neu&&typeof neu==="object")for(const k of Object.keys(SANDSACK_PAR_KONF))
+        if(Number.isFinite(Number(neu[k])))SANDSACK_PAR_KONF[k]=Number(neu[k]);
+      return {...SANDSACK_PAR_KONF};
+    },
+    // WEG-C-PARALLEL-SZENE (Stufe 3, QA/Screenshots): spult das LIVE gebaute Flag-10-Spiel ueber
+    // stepBuehne() vor (dieselbe Schrittfunktion wie loop(), nur ohne auf Frames zu warten) und
+    // liefert Zeitplan, Fokus und die Hoehepunkte des Films. Am Ende (`done`) zusaetzlich der
+    // Abgleich Film gegen Mechanik je Spieler (Saecke, Pausen, Rutscher, Wechsel, Entscheidungen,
+    // Beitrag-Summe gegen Silo-kg/Arbeitswert). Ohne gebaute Szene null.
+    sandsackParSzene:(vorspulenSekunden)=>{
+      if(!SANDSACK_PAR_SZENE)return null;
+      const n=Math.max(0,Math.round((vorspulenSekunden||0)*60));
+      for(let i=0;i<n&&!done;i++)stepBuehne(1/60);
+      if(done)stepBuehne(1/60);
+      const sz=SANDSACK_PAR_SZENE, fo=sspFokusGewichte(sz);
+      // Bei angehaltenem Spiel zeichnet loop() weiter, aktualisiert aber die HTML-Anzeige nicht.
+      try{ updateHudBuehne(); }catch(e){}
+      const erg={t:+sz.t.toFixed(2), gesamt:+sz.gesamt.toFixed(2), laufVon:sz.laufVon, schlussVon:sz.schlussVon,
+        fertig:sz.fertig, done, abschnitt:sspAbschnitt(sz), tau:+sspTau(sz).toFixed(2), fokus:fo.row, sieger:sz.sieger,
+        stand:sspStand(), fokusWechsel:sz.fokus.length, figuren:sz.letzteFiguren||null,
+        hoehepunkte:sz.hoehepunkte.filter(h=>h.prio>=1).map(h=>({t:+h.t.toFixed(2), typ:h.typ, side:h.side, s:h.s,
+          n:sz.seiten[h.side].traeger[h.i].u.n, ...(h.nach!=null?{von:h.von,nach:h.nach}:{}), dauer:h.dauer!=null?+h.dauer.toFixed(2):undefined}))};
+      if(done){
+        erg.abgleich=sz.seiten.map(S=>({side:S.side, arbeitEnde:S.arbeitEnde, kgEnde:S.kgEnde,
+          beitragSumme:S.gutschrift.reduce((a,g)=>a+g.aw,0),
+          kgBeitragSumme:S.gutschrift.reduce((a,g)=>a+g.kg,0),
+          spieler:S.traeger.map(tr=>{ const u=tr.u, v=sspSichtbar(u,true);
+            const pe=u.parEntsch||{};
+            return {n:u.n, film:{saecke:+v.saecke.toFixed(2), pausen:v.pausen, rutscher:v.rutscher, wechsel:v.wechsel, entsch:v.entsch},
+              mechanik:{saecke:u.lastSaecke, pausen:u.lastPausen, rutscher:u.lastRutscher, wechsel:u.parFrei?u.parFrei.wechsel:null,
+                entsch:{normal:pe.normal,durch:pe.durch,direkt:pe.direkt,erzwungen:pe.erzwungen}}}; })}));
+      }
+      return erg;
+    },
+    // WEG-C-SONDE (Stufe 2): ein Spiel im Drei-Laeufe-Format, egal wie das Flag gerade steht
+    // (setzt es fuer diesen einen Bau auf 1 und danach zurueck). Liefert SANDSACK_WEGC (Laeufe,
+    // Plaene, Gaenge, Ende, vorzeitig, Sieger) und je Teilnehmer Eignung, Spielerwert, Lauf.
+    // `opt.formSaat`/`opt.mutatorSaat` (optional): zieht Formkarten/Mutatoren vor dem Bau genau
+    // wie disziplinProbe() je Spiel (20260823+i*104729 bzw. 20260823+i*15485863) — damit die
+    // Sonde dieselben Spiele sieht wie miss-alle-disziplinen.mjs. Danach zurueckgesetzt.
+    spieleSandsackWegC:(bd,saat,opt)=>{
+      if(typeof BUEHNE_ART==="undefined"||!BUEHNE_ART[bd]||!BUEHNE_ART[bd].heben)return null;
+      const M=MOTOREN[bd]; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      const flagVorher=BUEHNE_FLAGS.gewichthebenSandsack, mutatorenVorher=MUTATOREN;
+      const o=opt||{};
+      // `opt.flag` (optional, nur Messung): 2..5 = Sechser-Bild-Messvariante (baueSandsack6v6),
+      // ohne Angabe 1 = Weg C Stufe 2 wie bisher.
+      BUEHNE_FLAGS.gewichthebenSandsack=o.flag!=null?Number(o.flag):1;
+      try{
+        if(o.formSaat!=null)zieheFormkarten(o.formSaat);
+        if(o.mutatorSaat!=null)MUTATOREN=zieheMutatorenWieSpiel(o.mutatorSaat);
+        M.bau(saat);
+        M.lauf();
+        const wegc=SANDSACK_WEGC;
+        const boxscore=TEILNEHMER.map(u=>({name:u.n, seite:u.side,
+          eig:u.eigOhneMutator!=null?u.eigOhneMutator:(u.eig||0), wert:u.summe, tragenote:u.tragenote,
+          // DIAGNOSE: dieselbe Note, wenn dieser Spieler ALLE neun Saecke allein truege
+          // (deterministisch, ohne Rutscher) — trennt "Formel gegen Eignung" von Paar-Effekten.
+          soloNote:sandsackWegCNote(sandsackWegCSimuliere({traeger:SANDSACK_WEGC_SACK_STATION.map(()=>u)},[u],()=>1,null,null).gaenge),
+          laufNr:u.laufNr, laufGewonnen:u.laufGewonnen, lastKg:u.lastKg, lastSaecke:u.lastSaecke,
+          lastRutscher:u.lastRutscher, lastPausen:u.lastPausen, lastDoppelt:u.lastDoppelt,
+          LAST:u.LAST, TECHNIK:u.TECHNIK, NERVEN:u.NERVEN, ANSAGE:u.ANSAGE, ERHOLUNG:u.ERHOLUNG,
+          // nur Sechser-Bild-Messvariante (Flag 2..5): Stationen, an denen er getragen hat
+          ...(u.sandsack6v6Stationen!=null?{stationen6v6:u.sandsack6v6Stationen}:{}),
+          // nur Parallel-Messvariante (Flag 6/7): Station 1..3 dieses Spielers
+          ...(u.parStation!=null?{parStation:u.parStation,
+            // DIAGNOSE: dieselbe Note, wenn dieser Spieler die ganze Schicht an Station 1/2/3
+            // truege (deterministisch, ohne Rutscher) — trennt "Formel gegen Eignung" von der
+            // Stationszuteilung.
+            parSoloNoten:sandsackParStationen().map(st=>sandsackParNote(sandsackParSchicht(u,st,()=>1,SANDSACK_PAR_KONF.zeitfenster),st))}:{}),
+          // nur Kette mit Entscheidungen (Flag 8): Wahlen je Traeger, Persoenlichkeit, Rolle,
+          // Silo-kg der Stationsmannschaft bei fester Wahl [normal, durch, direkt, KI]
+          ...(u.parRolle!=null?{parRolle:u.parRolle, parEntsch:u.parEntsch, parHaltung:u.parHaltung,
+            parOptionKg:u.parOptionKg}:{}),
+          // nur Flag 9: Sackklassen (kg je Sack), die dieser Spieler je getragen hat —
+          // Isolationsnachweis "Station 3 traegt nie leichte Saecke"
+          ...(u.parSackKlassen!=null?{parSackKlassen:u.parSackKlassen}:{}),
+          // nur Flag 10 (freie Stationswahl): awareness, Wechsel, Pfad, Zeit je Station,
+          // Kettenwahlen je Station, Entscheidungsguete (Bedauern, Orakel-Treffer), Sackklassen
+          // je Station
+          ...(u.parFrei!=null?{parFrei:u.parFrei}:{})}));
+        // `opt.hantelVergleich` (optional, nur Messung): DASSELBE Spiel (gleiche Saat, gleiche
+        // Formkarten, gleicher Mutator-Wurf, gleiche Aufstellung) noch einmal im heutigen Format
+        // (Flag 0: sechs Hantel-Duelle + additives Paket-1-Finale) -- fuer den Vergleich der
+        // Mannschaftsebene (Weg-C-Doku 7.4) und den Nullanteil des Paket-1-Rennens (2.2).
+        // bauBuehne() setzt SANDSACK_WEGC/LASTEN_FINALE selbst zurueck; ohne die Option laeuft
+        // dieser Einstieg unveraendert.
+        let hantel=null;
+        if(o.hantelVergleich){
+          BUEHNE_FLAGS.gewichthebenSandsack=0;
+          M.bau(saat);
+          M.lauf();
+          const w0=M.wert();
+          hantel={seiten:[0,1].map(s=>TEILNEHMER.filter(u=>u.side===s&&u.duellGewonnen).length),
+            gesamtKg:[0,1].map(s=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.summe||0),0)),
+            finalePlan:LASTEN_FINALE?LASTEN_FINALE.plan.slice():null,
+            boxscore:TEILNEHMER.map(u=>({name:u.n, seite:u.side,
+              eig:u.eigOhneMutator!=null?u.eigOhneMutator:(u.eig||0), wert:w0[u.n]??0,
+              finaleSaecke:u.lastSaecke||0}))};
+        }
+        return {disziplin:bd, wegc, boxscore, ...(hantel?{hantel}:{})};
+      } finally {
+        BUEHNE_FLAGS.gewichthebenSandsack=flagVorher;
+        if(o.formSaat!=null)zieheFormkarten(20260823);
+        if(o.mutatorSaat!=null)MUTATOREN=mutatorenVorher;
+        M.zurueck(g);
+      }
+    },
+    // GEWICHTHEBEN: LAMPEN-STATUS, READ-ONLY (Folgefund zu PR #1091, Task #35, 01.10.) —
+    // dasselbe Playwright-Abnahme-Muster wie kampfAnsage()/fsFokus()/bahnWahl() daneben: macht
+    // von AUSSEN sichtbar, was sonst nur im Motor steckt, damit eine Playwright-Probe den
+    // Abstand zwischen ENTHUELLUNG (`letzterHebenZug`, von stepBuehne() an jedem `u.aktuell++`
+    // gesetzt) und LAMPEN-MOMENT (`letzterHebenLampenZug`, von hebenTickerAmUrteil() erst am
+    // Uebergang zug->hoch|ablage gesetzt) exakt vermessen kann. Liest nur diese beiden bereits
+    // bestehenden, rein praesentationalen Transients, schreibt nichts, kein rr().
+    hebenZustand:()=>{
+      const pack=(z)=>(z&&z.r)?{n:z.u.n,ereignis:z.r.ereignis,gueltig:z.r.gueltig,
+        versuch:z.r.versuch,uebung:z.r.uebung,duellNr:z.u.duellNr,vizPhase:z.u.vizPhase}:null;
+      return {enthuellt:pack(letzterHebenZug), lampe:pack(letzterHebenLampenZug)};
+    },
+  }; }
+

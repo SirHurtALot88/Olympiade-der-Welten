@@ -206,21 +206,21 @@
       "anker": "  // DIE ABWEHR- UND AUFBAU-TEILE DES SPIELER",
       "davor": 0,
       "disziplinen": ["hockey"],
-      "inhalt": "Hockey-Shootout: Motor (HS_KONSTANTE, hsBauen) und Anzeige (zeichneHockeyShootout, hsZeichneHud)"
+      "inhalt": "Hockey-Shootout: Motor (HS_KONSTANTE, hsBauen) und Anzeige (zeichneHockeyShootout, hsZeichneHud); Sonden window.__arena (sondenHockey)"
     },
     {
       "datei": "32-02-basketball-dreier-shootout.js",
       "anker": "  // BASKETBALL-DREIER-SHOOTOUT (29.11., Konz",
       "davor": 1,
       "disziplinen": ["basketball"],
-      "inhalt": "Basketball-Dreier-Shootout: Motor (BD_KONSTANTE, bdBauen), Zaehlweise, Anzeige, WERTUNG_BASKETBALL_DREIER"
+      "inhalt": "Basketball-Dreier-Shootout: Motor (BD_KONSTANTE, bdBauen), Zaehlweise, Anzeige, WERTUNG_BASKETBALL_DREIER; Sonden window.__arena (sondenBasketball)"
     },
     {
       "datei": "32-03-football-goalline.js",
       "anker": "  // FOOTBALL-GOAL-LINE-STAND (30.11., Konzep",
       "davor": 0,
       "disziplinen": ["football"],
-      "inhalt": "Football-Goal-Line-Stand: Motor (GF_KONSTANTE, gfBauen) und Anzeige"
+      "inhalt": "Football-Goal-Line-Stand: Motor (GF_KONSTANTE, gfBauen) und Anzeige; Sonden window.__arena (sondenFootball)"
     },
     {
       "datei": "33-01-feldspiel-wert-torwart-bully.js",
@@ -472,14 +472,14 @@
       "anker": "  // ================== SCHATZSUCHE: DER I-SP",
       "davor": 0,
       "disziplinen": ["i-spy"],
-      "inhalt": "I-Spy-Tick-Rechner, Knack-Motor V2 (ISPY_V2), zwei Hallen, baueSchatzsuche, Fallakte"
+      "inhalt": "I-Spy-Tick-Rechner, Knack-Motor V2 (ISPY_V2), zwei Hallen, baueSchatzsuche, Fallakte; Sonden window.__arena (sondenIspy)"
     },
     {
       "datei": "43-01-breaking-motor.js",
       "anker": "  // ================== BREAKING WIRD ZUM GAU",
       "davor": 0,
       "disziplinen": ["breaking"],
-      "inhalt": "Breaking: Gauntlet, Tag-Team-1v1 (baueTagTeam), Tag-Team-Anzeige"
+      "inhalt": "Breaking: Gauntlet, Tag-Team-1v1 (baueTagTeam), Tag-Team-Anzeige; Sonden window.__arena (sondenBreaking)"
     },
     {
       "datei": "44-01-buehne-schritt.js",
@@ -493,7 +493,7 @@
       "anker": "  // ================== EISKUNSTLAUF: KUER-BE",
       "davor": 0,
       "disziplinen": ["eiskunstlauf"],
-      "inhalt": "Eiskunstlauf: Kuer-Bewegungsmaschine (stepKuer), Kuer-Bauplan, Sturz-Teleport-Behebung, Enthuellung (kuerEnthuellungSchwebe/-Melden), Bau (kuerBuehneBauen)"
+      "inhalt": "Eiskunstlauf: Kuer-Bewegungsmaschine (stepKuer), Kuer-Bauplan, Sturz-Teleport-Behebung, Enthuellung (kuerEnthuellungSchwebe/-Melden), Bau (kuerBuehneBauen); Sonden window.__arena (sondenEiskunstlauf)"
     },
     {
       "datei": "44-03-breaking-cypher-buehne.js",
@@ -507,7 +507,7 @@
       "anker": "  // ================== ZIEL 1: GEWICHTHEBEN W",
       "davor": 0,
       "disziplinen": ["gewichtheben"],
-      "inhalt": "Gewichtheben: stepHeben, Enthuellung (hebenEnthuellungMerken/-Melden)"
+      "inhalt": "Gewichtheben: stepHeben, Enthuellung (hebenEnthuellungMerken/-Melden); Sonden window.__arena (sondenGewichtheben)"
     },
     {
       "datei": "44-05-schach-schritt.js",
@@ -542,7 +542,7 @@
       "anker": "  // ================== WETTESSEN BEWEGT SICH",
       "davor": 0,
       "disziplinen": ["wettessen"],
-      "inhalt": "Wettessen: stepWettessen, wettessenMinuteBewerten, Buehnenbild (Menue-Schild, bodenWettessen), Enthuellung (wettessenMauerMelden)"
+      "inhalt": "Wettessen: stepWettessen, wettessenMinuteBewerten, Buehnenbild (Menue-Schild, bodenWettessen), Enthuellung (wettessenMauerMelden); Sonden window.__arena (sondenWettessen)"
     },
     {
       "datei": "44-10-buehne-hud-boden.js",
@@ -619,7 +619,7 @@
       "anker": "  // ================== SHOWCASE: TALENTSHOW-",
       "davor": 0,
       "disziplinen": ["showcase"],
-      "inhalt": "Showcase: Talentshow-Geruest und die sechs Act-Zeichenfunktionen, Enthuellung (showcaseEnthuellungMelden), Bau (showcaseBuehneBauen)"
+      "inhalt": "Showcase: Talentshow-Geruest und die sechs Act-Zeichenfunktionen, Enthuellung (showcaseEnthuellungMelden), Bau (showcaseBuehneBauen); Sonden window.__arena (sondenShowcase)"
     },
     {
       "datei": "46-02-eiskunstlauf-duett-buehne.js",
@@ -864,7 +864,7 @@
       "anker": "  // CLIMBING-FORMAT \"CANYON\" (Bau 18.11., Mo",
       "davor": 1,
       "disziplinen": ["climbing"],
-      "inhalt": "Climbing-Canyon-Motor (CANYON_WELT, baueCanyon, stepClimbingCanyon), stepClimbing; aus stepSpurt: climbingBalanceDrain, climbingDuelldruck, climbingKreuzungsgriffe, climbingGriff"
+      "inhalt": "Climbing-Canyon-Motor (CANYON_WELT, baueCanyon, stepClimbingCanyon), stepClimbing; aus stepSpurt: climbingBalanceDrain, climbingDuelldruck, climbingKreuzungsgriffe, climbingGriff; Sonden window.__arena (sondenClimbing)"
     },
     {
       "datei": "64-02-bahn-schritt.js",
@@ -878,28 +878,28 @@
       "anker": "  // ================== STAFFEL: DIE FLIEGEND",
       "davor": 0,
       "disziplinen": ["staffel"],
-      "inhalt": "Staffel: stepStaffel, Team-Feier Staffel, Live-Stand Staffel (liveStandStaffel); aus stepSpurt: staffelVerlaufMitschreiben, staffelZugBilanz, staffelWechsel, staffelZielEinlauf"
+      "inhalt": "Staffel: stepStaffel, Team-Feier Staffel, Live-Stand Staffel (liveStandStaffel); aus stepSpurt: staffelVerlaufMitschreiben, staffelZugBilanz, staffelWechsel, staffelZielEinlauf; Sonden window.__arena (sondenStaffel)"
     },
     {
       "datei": "64-04-takeshi-schritt.js",
       "anker": "  // ================= stepParcours(): DER LA",
       "davor": 0,
       "disziplinen": ["takeshis-castle"],
-      "inhalt": "Takeshi: stepParcours; aus stepSpurt: takeshiGedraenge, takeshiAusscheiden"
+      "inhalt": "Takeshi: stepParcours; aus stepSpurt: takeshiGedraenge, takeshiAusscheiden; Sonden window.__arena (sondenTakeshi)"
     },
     {
       "datei": "64-06-zeitfahren-schritt.js",
       "anker": "  // ============ ZEITFAHREN: DER SCHRITT KOM",
       "davor": 0,
       "disziplinen": ["time-trial"],
-      "inhalt": "Zeitfahren: stepZeitfahren; aus stepSpurt/bauSpurt: zeitfahrenMesspunkte, zeitfahrenZielMelden, zeitfahrenStartfolge"
+      "inhalt": "Zeitfahren: stepZeitfahren; aus stepSpurt/bauSpurt: zeitfahrenMesspunkte, zeitfahrenZielMelden, zeitfahrenStartfolge; Sonden window.__arena (sondenTimeTrial)"
     },
     {
       "datei": "64-07-spurt-huerden-schritt.js",
       "anker": "  // ================ SPURT: DER SCHRITT KOMM",
       "davor": 0,
       "disziplinen": ["spurt"],
-      "inhalt": "Spurt: stepHuerden; aus stepSpurt: spurtJokerSchleife, spurtJokerNehmen, spurtFotofinish"
+      "inhalt": "Spurt: stepHuerden; aus stepSpurt: spurtJokerSchleife, spurtJokerNehmen, spurtFotofinish; Sonden window.__arena (sondenSpurt)"
     },
     {
       "datei": "64-08-bahn-oben-hud-band-grau.js",
@@ -1004,7 +1004,7 @@
       "anker": "  // BATTLEFIELD-POD: EINSTIEGE (02.11.) — he",
       "davor": 1,
       "disziplinen": ["battlefield"],
-      "inhalt": "Battlefield-Pod: Einstiege, Gefecht je Ort, Domination mit fuenf Punkten (bfd5), domination5frei"
+      "inhalt": "Battlefield-Pod: Einstiege, Gefecht je Ort, Domination mit fuenf Punkten (bfd5), domination5frei; Sonden window.__arena (sondenBattlefield)"
     },
     {
       "datei": "82-01-tdm-minidm-kampf-zielwahl.js",
@@ -1018,7 +1018,7 @@
       "anker": "  const TDM_GEFECHT_GRUND=Object.freeze({",
       "davor": 4,
       "disziplinen": ["tdm"],
-      "inhalt": "TDM: Gefecht (TDM_GEFECHT_GRUND, tdmKaempfer, tdmSchlagwechsel, tdmGefecht), Best of 3, Verdrahtung (spieleTdmGefecht), zeichneTdmZiele, tdmLiveStand"
+      "inhalt": "TDM: Gefecht (TDM_GEFECHT_GRUND, tdmKaempfer, tdmSchlagwechsel, tdmGefecht), Best of 3, Verdrahtung (spieleTdmGefecht), zeichneTdmZiele, tdmLiveStand; Sonden window.__arena (sondenTdm)"
     },
     {
       "datei": "82-03-battlefield-replay.js",
@@ -1032,7 +1032,7 @@
       "anker": "  // MINI-DM ALS 4-TEAM-FREE-FOR-ALL — Chris'",
       "davor": 1,
       "disziplinen": ["mini-dm"],
-      "inhalt": "Mini-DM als 4-Team-FFA (Motor, Abnahme, interaktiv, renderMiniDmFfa, Rundenshow-Knoepfe)"
+      "inhalt": "Mini-DM als 4-Team-FFA (Motor, Abnahme, interaktiv, renderMiniDmFfa, Rundenshow-Knoepfe); Sonden window.__arena (sondenMiniDm)"
     },
     {
       "datei": "83-02-sonden-bahn-buehne-anmeldung.js",
@@ -1067,7 +1067,7 @@
       "anker": "  // SPIELTAGS-ANSICHT (02.11.): QUICK-SIM UN",
       "davor": 1,
       "disziplinen": ["kern"],
-      "inhalt": "Spieltags-Ansicht (schnellDurch), window.__arena (Messsonden aller Disziplinen), Bootstrap-Aufruf"
+      "inhalt": "Spieltags-Ansicht (schnellDurch), window.__arena (gemeinsame Sonden; disziplineigene je Disziplin als sondenX() im EIGEN-Modul, hier mit ...sondenX() eingemischt), Bootstrap-Aufruf"
     }
   ]
 }

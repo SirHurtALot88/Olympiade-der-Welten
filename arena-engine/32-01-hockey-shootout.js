@@ -583,3 +583,224 @@
     }
     endstandNachlaufPruefen();
   }
+
+  // ===================================================================================
+  // SONDEN HOCKEY (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenHockey()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenHockey(){ return {
+    // Reine Daten-Sonde fuer den HOCKEY-SCHUSSABLAUF (s. HOCKEY_SCHUSS/hockeySchussPhase
+    // oben, Zeile ~3588): kein Gameplay, kein Rendering — nur der Zustandsrechner selbst,
+    // damit sich der Ablauf ohne UI und ohne Hockey-Live-Motor pruefen laesst (naechster
+    // Schritt: der Schlaeger-Zeichenagent). Selbes Prinzip wie renderProbe/figurProbe
+    // direkt darunter, nur ohne Canvas — es gibt ja noch nichts zu zeichnen. Unter dem
+    // eigenen Funktionsnamen (statt einem "...Probe"-Alias), damit der Aufruf von aussen
+    // 1:1 der Funktionssignatur im Auftrag entspricht: window.__arena.hockeySchussPhase(t,art).
+    hockeySchussPhase,
+    // Debug-Zugriff auf zeichneHockeyschlaeger (02.09.) — noch NICHT verdrahtet (s.
+    // Kommentar an der Funktion), deshalb ohne eigenen Sprite: reicht die Zeichenfunktion
+    // roh nach draussen, damit ein zweiter Agent (Playwright, ohne UI) sie ohne Squad-/
+    // Kampfaufbau aufrufen kann, um Handpositionen daran zu pruefen — dasselbe Prinzip wie
+    // renderProbe/figurProbe daneben, nur fuer ein einzelnes Requisit statt eine ganze Figur.
+    // groesse (optional, Default 96): auf 64 gesetzt deckt sich der Leinwand-Nullpunkt mit
+    // dem von renderProbe (das ebenfalls eine 64x64-Leinwand zeichnet) — so lassen sich
+    // beide PNGs deckungsgleich uebereinanderlegen, ohne Versatz auszurechnen.
+    hockeyschlaegerProbe:(x,y,s,richtung,phase,groesse)=>{
+      const c=document.createElement("canvas"); c.width=groesse||96; c.height=groesse||96;
+      const cctx=c.getContext("2d"); cctx.imageSmoothingEnabled=false;
+      const punkte=zeichneHockeyschlaeger(cctx,x??48,y??70,s??1,richtung??2,phase??"halten");
+      return {dataUrl:c.toDataURL(), punkte};
+    },
+    // H5 — MESSHEBEL, exakt dasselbe Muster wie mutatorRegel() darueber: `hockeyTorGewicht(r)`
+    // stellt das punkte/xg-Verhaeltnis in feldspielWert("hockey") fuer eine Messung um
+    // ({punkte,xg}) und liefert das vorherige zurueck; `hockeyTorGewicht(null)` setzt auf die
+    // Spielkonstante zurueck. Im Spielbetrieb ruft das niemand.
+    hockeyTorGewicht:(r)=>{
+      const vorher={...HK_TOR_GEWICHT};
+      HK_TOR_GEWICHT=r&&Number.isFinite(r.punkte)&&Number.isFinite(r.xg)
+        ?{punkte:r.punkte,xg:r.xg}:{...HK_TOR_GEWICHT_KONSTANTE};
+      return vorher;
+    },
+    hockeyTorGewichtKonstante:()=>({...HK_TOR_GEWICHT_KONSTANTE}),
+    // H2 — MESSHEBEL, dasselbe Muster: `hockeyTorwartFormel("gsax"|"gsaa"|null)` stellt
+    // die Torwart-Wertformel fuer eine Messung um und liefert die vorherige zurueck;
+    // `null` setzt auf die Spielkonstante ("gsaa") zurueck. Im Spielbetrieb ruft das niemand.
+    hockeyTorwartFormel:(f)=>{
+      const vorher=HK_TORWART_FORMEL;
+      HK_TORWART_FORMEL=(f==="gsax"||f==="gsaa")?f:HK_TORWART_FORMEL_KONSTANTE;
+      return vorher;
+    },
+    // TORWART-REGEL (22.11.) -- MESSHEBEL, dasselbe Muster: `hockeyTorwart(obj|"alt"|null)` stellt die Torwart-Regel
+    // fuer Messung/Rueckweg um und liefert die vorherige zurueck; "alt" = an:false, null = Spielkonstante.
+    hockeyTorwart:(r)=>{
+      const vorher={...HK_TW_REGEL};
+      HK_TW_EXPLIZIT=r!=null;
+      if(r==="alt")HK_TW_REGEL={...HK_TW_REGEL_KONSTANTE,an:false};
+      else if(r&&typeof r==="object")HK_TW_REGEL={...HK_TW_REGEL_KONSTANTE,...r};
+      else HK_TW_REGEL={...HK_TW_REGEL_KONSTANTE};
+      return vorher;
+    },
+    // HOCKEY: GEZEIGT = GEBUCHT AM TOR (28.11.). hockeyPuckBild("alt") schaltet die alte Schuss-Anzeige (Tormitte, Sprung)
+    // fuer Vorher-Messungen ein, "neu"/null die neue. hockeyTorSonde(saat) spielt ein Hockeyspiel wie spiele() und zaehlt
+    // je Seite, wie oft der GEZEIGTE Puck die gegnerische Torlinie zwischen den Pfosten von vorn ueberquert hat, neben
+    // den gebuchten Toren; dazu, wie oft ein neu freier Puck mehr als 40 px auf einmal sprang. Ohne Argument: nur lesen.
+    hockeyPuckBild:(f)=>{ if(f!==undefined)hkSchussBildAn=f!=="alt"; return hkSchussBildAn?"neu":"alt"; },
+    hockeyTorSonde:(saat)=>{
+      const M=MOTOREN.hockey; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      try{
+        M.bau(saat);
+        // `imNetz[s]`: wie oft der GEZEIGTE Puck im Tor liegt, das Seite s angreift (zwischen den Pfosten, hinter der
+        // Linie, vor der Rueckwand) -- zusammenhaengende Ticks zaehlen einmal. Soll: genau die gebuchten Tore.
+        const imNetz=[0,0], spruenge={anzahl:0,max:0};
+        const drin=[false,false], gemessen=new WeakSet();
+        let vorher=null, freiVorher=null, t=0;
+        const budget=(spieldauerVon("hockey")||240)+60;
+        while(!done&&t<budget){
+          stepFeldspiel(1/60); t+=1/60;
+          const b=fsBall&&fsBall.sichtbar?{x:fsBall.x,y:fsBall.y}:null;
+          for(const seite of [0,1]){
+            const tx=korbXVon(seite), rein=tx>MID?-1:1;
+            const tiefe=b?(tx-b.x)*rein:-1;
+            const jetzt=!!b&&Math.abs(b.y-H/2)<TOR_HALBHOEHE&&tiefe>0.5&&tiefe<TOR_TIEFE;
+            if(jetzt&&!drin[seite])imNetz[seite]++;
+            drin[seite]=jetzt;
+          }
+          // Sprung: der erste Tick, in dem ein neu freier Puck GEZEICHNET wird (einen Tick nach dem Aufloesen), gegen
+          // den Tick davor. Nur fuer Pucks ohne Bully (ein Bully setzt Spieler und Puck bewusst neu).
+          const fr=fsLive&&fsLive.ball.frei;
+          if(fr&&fr===freiVorher&&!gemessen.has(fr)&&vorher&&b){
+            gemessen.add(fr);
+            const d=Math.hypot(b.x-vorher.x,b.y-vorher.y);
+            if(d>40)spruenge.anzahl++;
+            spruenge.max=Math.max(spruenge.max,Math.round(d));
+          }
+          freiVorher=fr||null;
+          vorher=b;
+        }
+        return {imNetz,gebucht:[fsPunkte[0],fsPunkte[1]],spruenge,feld:[FSTEAM[0].length,FSTEAM[1].length]};
+      } finally { M.zurueck(g); }
+    },
+    // HOCKEY DEFENSIVE WALL (Prototyp 28.11.): hockeyWall(true) schaltet das Hinten-Bleiben ein, false/null aus (Standard).
+    hockeyWall:(an)=>{ if(an!==undefined)HK_WALL_AN=!!an; return HK_WALL_AN; },
+    // HOCKEY-ROLLEN (28.11.) -- MESSHEBEL, Muster `basketballRegel`: `hockeyRollen("alt"|"rollen"|obj|null)`. "alt" = Rueckweg
+    // (Torwart-Regel vom 22.11. ohne Rollen), Objekt = Rezept-Ueberschreibung (flach, `koerper`/`passRolle` werden gemischt),
+    // null = Spielkonstante bzw. Kader-Umschlag. Liefert den vorherigen Stand zurueck.
+    hockeyRollen:(r)=>{
+      const vorher={...hkRollenKopie(HK_ROLLEN),explizit:HK_ROLLEN_EXPLIZIT};
+      HK_ROLLEN_EXPLIZIT=r!=null;
+      const basis=hkRollenKopie(HK_ROLLEN_KONSTANTE);
+      if(r==="alt"||r==="neu"||r==="aus")HK_ROLLEN={...basis,an:false};
+      else if(r&&typeof r==="object")HK_ROLLEN={...basis,...r,koerper:{...basis.koerper,...(r.koerper||{})},passRolle:{...basis.passRolle,...(r.passRolle||{})},twBasisJe:{...basis.twBasisJe,...(r.twBasisJe||{})},rezept:{...basis.rezept,...(r.rezept||{})},dJe:{...basis.dJe,...(r.dJe||{})}};
+      else HK_ROLLEN=basis;
+      return vorher;
+    },
+    hockeyRollenKonstante:()=>JSON.parse(JSON.stringify(HK_ROLLEN_KONSTANTE)),
+    // HOCKEY-SHOOTOUT (29.11.) -- MESSHEBEL, Muster `hockeyRollen`: `hockeyModus("shootout"|"feld"|obj|null)`. "shootout" = der
+    // Shootout fuer jedes Hockeyspiel, "feld" = das Feldspiel, Objekt = Shootout mit Konstanten-Ueberschreibung (flach; `rezept`,
+    // `kanal`, `twAnker`, `durchgaenge` werden gemischt; `wertung:"team"|"solo"` waehlt den Wertungsmodus), null = Kader-Umschlag.
+    // Liefert den vorherigen Stand zurueck. Baut neu auf, wenn Hockey gerade gezeigt wird (Sichtpruefung).
+    hockeyModus:(m)=>{
+      const vorher={explizit:HS_EXPLIZIT,wertung:HS_WM_EXPLIZIT,regel:hsKopie(HS_REGEL)};
+      const basis=hsKopie(HS_KONSTANTE);
+      HS_WM_EXPLIZIT=null;
+      if(m==null){ HS_EXPLIZIT=null; HS_REGEL=basis; if(HS_JE_SEITE_VORHER!=null){ FELDSPIEL_ART.hockey.jeSeite=HS_JE_SEITE_VORHER; HS_JE_SEITE_VORHER=null; } }
+      else if(m==="feld"||m==="spiel"||m==="aus"){ HS_EXPLIZIT="feld"; HS_REGEL=basis; }
+      else if(m==="shootout"){ HS_EXPLIZIT="shootout"; HS_REGEL=basis; }
+      else if(typeof m==="object"){
+        HS_EXPLIZIT="shootout";
+        const o=hsKopie(m); const w=o.wertung; delete o.wertung;
+        // `jeSeite` (nur Sichtpruefung der Motor-Seite): Kadergroesse der Anzeige; null setzt sie zurueck.
+        if(o.jeSeite){ if(HS_JE_SEITE_VORHER==null)HS_JE_SEITE_VORHER=FELDSPIEL_ART.hockey.jeSeite; FELDSPIEL_ART.hockey.jeSeite=o.jeSeite; } delete o.jeSeite;
+        HS_REGEL={...basis,...o,rezept:{...basis.rezept,...(o.rezept||{})},kanal:{...basis.kanal,...(o.kanal||{})},
+          twAnker:{...basis.twAnker,...(o.twAnker||{})},durchgaenge:{...basis.durchgaenge,...(o.durchgaenge||{})}};
+        if(w==="team"||w==="solo")HS_WM_EXPLIZIT=w;
+      }
+      if(disc==="hockey"&&!running&&!(typeof sondenAktiv!=="undefined"&&sondenAktiv)){ try{ reset(); }catch(e){} }
+      return vorher;
+    },
+    hockeyModusKonstante:()=>hsKopie(HS_KONSTANTE),
+    // Lesesonde fuer Tests und Sichtpruefung: Fenster, Schuesse, Zaehler, Stand (gezeigt = gebucht). Read-only.
+    hockeyShootoutStand:()=>HS?{dauer:HS.dauer,n:HS.n,wertung:HS.wertung,t:fsT,done,seiten:hsSeiten(),tore:[HS.tore[0],HS.tore[1]],
+      fenster:HS.fenster.map(f=>({nr:f.nr,seite:f.seite,schuetze:f.schuetze.n,tw:f.tw?f.tw.n:null,start:+f.start.toFixed(3),ende:+f.ende.toFixed(3),schuesse:f.schussZahl,durchgang:f.durchgang})),
+      schuesse:HS.schuesse.map(e=>({fenster:e.fenster,seite:e.seite,schuetze:e.schuetze.n,tw:e.tw?e.tw.n:null,puck:e.puck,d:e.d,direkt:e.direkt,xg:+e.xg.toFixed(4),tor:e.tor,vorbei:e.vorbei,tAuf:+e.tAuf.toFixed(3),tLos:+e.tLos.toFixed(3),tAus:+e.tAus.toFixed(3)})),
+      spieler:[...FSTEAM[0],...FSTEAM[1]].map(u=>({n:u.n,seite:u.side,torwart:!!u.torwart,eig:u.eig,...(HS.zahl.get(u)||{}),wert:hsWert(u),teile:hsWertTeile(u)})),
+      duelle:hsDuelle().map(d=>({art:d.art,i:d.i,a:d.a.n,b:d.b.n,stand:d.stand,fertig:d.fertig}))}:null,
+    // Bewegungs-Sonde (Sichtpruefung, Muster hockeyBewegungsSonde): spielt einen Shootout und zaehlt Spruenge je Tick ueber
+    // `sprungPx`, Zittern (Richtungsumkehr > 150 Grad) und Stapeln (zwei Figuren naeher als 10 px). Read-only.
+    hockeyShootoutBewegung:(saat,jeSeite,sprungPx)=>{
+      const M=MOTOREN.hockey; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      const art=FELDSPIEL_ART.hockey, alt=art.jeSeite, exAlt=HS_EXPLIZIT;
+      try{
+        HS_EXPLIZIT="shootout"; feldspielDisc="hockey"; if(jeSeite)art.jeSeite=jeSeite; bauFeldspiel(saat||1337); art.jeSeite=alt;
+        const SP=sprungPx||12, alle=[...FSTEAM[0],...FSTEAM[1]];
+        const z=new Map(alle.map(u=>[u,{x:u.x,y:u.y,vx:0,vy:0,spruenge:0,maxSchritt:0,zittern:0}]));
+        let stapel=0, ticks=0, guard=0;
+        while(!done&&guard<60000){
+          stepFeldspiel(1/60); guard++; ticks++;
+          for(const u of alle){
+            const q=z.get(u), dx=u.x-q.x, dy=u.y-q.y, d=Math.hypot(dx,dy);
+            q.x=u.x; q.y=u.y;
+            if(d>SP)q.spruenge++; else if(d>q.maxSchritt)q.maxSchritt=d;
+            if(d>0.5&&Math.hypot(q.vx,q.vy)>0.5){ const c=(dx*q.vx+dy*q.vy)/(d*Math.hypot(q.vx,q.vy)); if(c<-0.866)q.zittern++; }
+            if(d>0.5){ q.vx=dx; q.vy=dy; }
+          }
+          for(let i=0;i<alle.length;i++)for(let j=i+1;j<alle.length;j++)if(Math.hypot(alle[i].x-alle[j].x,alle[i].y-alle[j].y)<10)stapel++;
+        }
+        return {ticks,dauer:+fsT.toFixed(2),stapel,spieler:alle.map(u=>({n:u.n,seite:u.side,...z.get(u),x:undefined,y:undefined,vx:undefined,vy:undefined}))};
+      } finally { HS_EXPLIZIT=exAlt; art.jeSeite=alt; M.zurueck(g); }
+    },
+    // BEWEGUNGS-SONDE (28.11., Sichtpruefung Spielerbewegung, docs/design/hockey-rollen-bau-28-11.md Abschnitt 6): spielt ein
+    // Hockeyspiel mit `jeSeite` je Seite und zaehlt je Tick Spruenge (mehr als `sprungPx` auf einmal), Zittern (Richtungsumkehr
+    // von mehr als 150 Grad zwischen zwei Ticks mit mehr als 1 px Bewegung), Stapeln (zwei Mitspieler naeher als 10 px), wie weit
+    // der Torwart vom Tor wegkommt (99. Perzentil, solange er im Tor steht) und den Anteil der Zeit in der eigenen Haelfte je
+    // Rolle; die ersten 4 s (Einlauf auf die Startplaetze) zaehlen nicht. Read-only, stellt den Motor danach zurueck.
+    hockeyBewegungsSonde:(saat,jeSeite,sprungPx)=>{
+      const M=MOTOREN.hockey; if(!M)return null;
+      const g=M.sichern(); if(M.vorher)M.vorher();
+      const art=FELDSPIEL_ART.hockey, alt=art.jeSeite;
+      try{
+        feldspielDisc="hockey"; if(jeSeite)art.jeSeite=jeSeite; bauFeldspiel(saat||1337); art.jeSeite=alt;
+        const SP=sprungPx||12, alle=[...FSTEAM[0],...FSTEAM[1]];
+        const z=new Map(alle.map(u=>[u,{x:u.x,y:u.y,vx:0,vy:0,spruenge:0,maxSchritt:0,zittern:0,bewegt:0,haelfte:0,ticks:0,tw:[]}]));
+        let stapel=0, ticks=0, guard=0;
+        while(!done&&guard<40000){
+          stepFeldspiel(1/60); guard++; ticks++;
+          for(const u of alle){
+            const q=z.get(u), dx=u.x-q.x, dy=u.y-q.y, d=Math.hypot(dx,dy);
+            q.x=u.x; q.y=u.y;
+            if(fsT<4)continue;  // Einlauf auf die Startplaetze nicht mitzaehlen
+            if(d>SP)q.spruenge++; else if(d>q.maxSchritt)q.maxSchritt=d;
+            if(d>1&&Math.hypot(q.vx,q.vy)>1){ q.bewegt++; const c=(dx*q.vx+dy*q.vy)/(d*Math.hypot(q.vx,q.vy)); if(c<-0.866)q.zittern++; }
+            if(d>1){ q.vx=dx; q.vy=dy; }
+            q.ticks++;
+            const eigTor=korbXVon(1-u.side); if(Math.abs(u.x-eigTor)<Math.abs(u.x-korbXVon(u.side)))q.haelfte++;
+            if(u.torwart&&u.imTor===false)q.twRaus=fsT;  // Endphase: gezogen; nach der Rueckkehr 4 s Laufweg nicht messen
+            if(u.torwart&&u.imTor!==false&&aufDemEis(u)&&!(fsT<(q.twRaus||-99)+4))q.tw.push(Math.hypot(u.x-eigTor,u.y-H/2));
+          }
+          for(const team of FSTEAM){ const f=team.filter(u=>!stehtImTor(u)&&aufDemEis(u));
+            for(let i=0;i<f.length;i++)for(let j=i+1;j<f.length;j++)if(dist(f[i],f[j])<10)stapel++; }
+        }
+        return {jeSeite:jeSeite||alt,ticks,tore:[...fsPunkte],stapelTicks:stapel,
+          spieler:alle.map(u=>{ const q=z.get(u), r=hkRolleRoh(u);
+            return {n:u.n,seite:u.side,rolle:u.torwart?"tor":r?r.fokus:null,spruenge:q.spruenge,maxSchrittPx:+q.maxSchritt.toFixed(2),
+              zitternJeMin:+(q.zittern/Math.max(1,q.ticks)*3600).toFixed(2),eigeneHaelfte:+(q.haelfte/Math.max(1,q.ticks)).toFixed(3),
+              ...(u.torwart?{torwartMaxPx:+((q.tw.sort((a,b)=>a-b)[Math.floor(q.tw.length*0.99)]||0).toFixed(1))}:{})}; })};
+      } finally { art.jeSeite=alt; M.zurueck(g); }
+    },
+    // GEZEIGT = GEBUCHT (28.11.): Rolle, Offensiv-/Abwehrteil und gebuchter Wert je Spieler des zuletzt gespielten Hockeyspiels.
+    hockeyRollenStand:()=>({regel:hkR?"rollen":"neu",
+      spieler:[...FSTEAM[0],...FSTEAM[1]].map(u=>{ const r=hkRolleRoh(u), t=hkWertTeile(u);
+        return {n:u.n,seite:u.side,slotId:u.slotId,torwart:!!u.torwart,rolle:u.torwart?"tor":r?r.fokus:null,marke:u.torwart?"T":r?r.marke:null,
+          wert:feldspielWert(u,"hockey"),teile:t}; })}),
+    // GSAx-Spreizungskonstante, dasselbe Muster — nur fuer die Kalibrierung dieser einen
+    // Zahl gebraucht (die Streuung von `xgGegen-gegentore` gegen die Feldspieler-Streuung).
+    hockeyTwGsaxK:(k)=>{
+      const vorher=HK_TW_GSAX_K;
+      HK_TW_GSAX_K=Number.isFinite(k)?k:HK_TW_GSAX_K_KONSTANTE;
+      return vorher;
+    },
+  }; }

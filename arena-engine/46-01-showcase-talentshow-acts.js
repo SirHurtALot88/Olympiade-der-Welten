@@ -1007,3 +1007,26 @@
     return;
   }
 
+  // ===================================================================================
+  // SONDEN SHOWCASE (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
+  // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
+  // unveraendert. Aufgerufen wird die Funktion nur an EINER Stelle: 90-03 mischt ihr Objekt mit `...sondenShowcase()`
+  // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
+  // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
+  function sondenShowcase(){ return {
+    // SHOWCASE-ACT-SONDE (PR S0, Talentshow-Konzept 17.09., Abschnitt 5): reine
+    // Diagnose-Sonde, dasselbe Prinzip wie hoehenKorrProbe direkt oberhalb -- kein
+    // Gameplay, kein rr(), liest den Kader (SQUAD/OPP) genauso wie renderProbe. `id:0` ist
+    // ein fester Platzhalter fuer den Gleichstand-Hash (cypherHash(u.id,11) in actVon()):
+    // ausserhalb eines echten Auftritts gibt es kein TEILNEHMER.id, und im Demokader
+    // entscheidet ohnehin nirgends ein Gleichstand (nachgemessen, s.
+    // docs/design/showcase-s0-geruest-17-09.md) -- innerhalb eines echten Spiels traegt
+    // stepShowcase() das echte u.id ein, s. dort.
+    showcaseActProbe:(name)=>{
+      const p=SQUAD.find(x=>x.n===name)||OPP.find(x=>x.n===name);
+      if(!p)return null;
+      const u={n:p.n,id:0,c:p.c,r:p.r,sub:p.sub,tp:p.tp,tn:p.tn,a:p.a};
+      return actVon(u);
+    },
+  }; }
+
