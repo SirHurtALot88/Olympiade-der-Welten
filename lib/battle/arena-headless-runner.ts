@@ -20,6 +20,7 @@ import { waehleKulisseFuerFixture } from "@/lib/battle/arena-kulisse";
 import { arenaFormatByDisciplineId } from "@/lib/resolve/climbing-format";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
+import { dauerRegelFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import {
   buildArenaStrategieBeide,
   type ArenaStrategieByDisciplineId,
@@ -1101,6 +1102,11 @@ export type MiniDmFfaPodFixtureResult = {
   teamIds: readonly [string, string, string, string];
   teams: MiniDmFfaPodTeamResult[];
   boxscore: MiniDmFfaPodBoxscoreEintrag[];
+  /**
+   * FINALE (Dauer-Regel "neu2", 01.12., docs/design/dauer-minidm-01-12.md): die besten zwei Teams nach den Rollenrunden spielen ein Duell, das Platz 1 und 2
+   * entscheidet. Fehlt in "alt"/"neu" (und mit der alten Kampf-Regel). Die Finalisten stehen NICHT im `boxscore` (die Spieler-PP kommen aus den Rollenrunden).
+   */
+  finale?: { teamIds: readonly [string, string]; siegerTeamId: string; verliererTeamId: string; takte: number };
 };
 
 type RoherMiniDmFfaRundenTeamEintrag = {
@@ -1118,6 +1124,8 @@ type RoherMiniDmFfaRunde = { slotId: string; seed: number; dauer: number; teams:
 export type RoherMiniDmFfaEventErgebnis = {
   saat: number;
   runden: RoherMiniDmFfaRunde[];
+  /** Nur in der Dauer-Regel "neu2": `sieger`/`verlierer` sind Pod-Seiten 0..3, `dauer` die Takte des Finales. */
+  finale?: { sieger: number; verlierer: number; dauer: number };
   teams: Array<{ side: number; rundenPunkteSumme: number; beitragSumme: number; eventPlatz: number; ligaPunkte: number }>;
 };
 
@@ -1190,7 +1198,7 @@ function baueEindeutigeNamenZuordnungFuerTeam(kader: ArenaSpieler[]): Map<string
  * Einschraenkungen: nur Argumente + Browser-Globale, keine Node-Closures).
  */
 async function simuliereMiniDmFfaPodsImBrowser(payload: {
-  pods: Array<{ teams: ArenaSpieler[][]; seed: number; platzJeTeam: ArenaAufstellung[]; optionen?: { k?: number; formSaat?: number; kampf?: "alt" | "neu" } }>;
+  pods: Array<{ teams: ArenaSpieler[][]; seed: number; platzJeTeam: ArenaAufstellung[]; optionen?: { k?: number; formSaat?: number; kampf?: "alt" | "neu"; dauer?: "alt" | "neu" | "neu2" } }>;
   timeoutMs: number;
 }): Promise<Array<RoherMiniDmFfaEventErgebnis | null>> {
   const fenster = window as unknown as {
@@ -1199,7 +1207,7 @@ async function simuliereMiniDmFfaPodsImBrowser(payload: {
         vierTeams: ArenaSpieler[][],
         saat: number,
         platzJeTeam?: ArenaAufstellung[],
-        optionen?: { k?: number; formSaat?: number; kampf?: "alt" | "neu" },
+        optionen?: { k?: number; formSaat?: number; kampf?: "alt" | "neu"; dauer?: "alt" | "neu" | "neu2" },
       ) => RoherMiniDmFfaEventErgebnis | null;
     };
   };
@@ -1234,10 +1242,13 @@ export function bereiteMiniDmPodsVor(
   const matchdayId = options.matchdayId !== undefined ? options.matchdayId : gameState.matchdayState?.matchdayId ?? null;
   // KAMPF-REGEL (28.11., lib/resolve/kampf-regel.ts): Zielwahl und Laufwege der Saison reisen als Event-Option `kampf`.
   const kampf = kampfRegelFuer(gameState, matchdayId);
+  // DAUER-REGEL (01.12., lib/resolve/dauer-nach-kadergroesse.ts): "neu2" = lange Rollenrunden und Finale; reist wie `kampf` als Event-Option.
+  const dauer = dauerRegelFuer(gameState, matchdayId);
   const vorbereitet = pods.map((pod) => ({
     ...pod,
     seed: seedZuZahl(pod.seed),
     kampf,
+    dauer,
     kaderJeTeam: pod.teamIds.map((teamId) => buildArenaTeam(gameState, teamId, options.attributeSheetOverrides, options.verletzungsstand)),
     platzJeTeam: aufstellungBeachten
       ? pod.teamIds.map((teamId) => buildArenaAufstellung(gameState, teamId, matchdayId, options.verletzungsstand))
@@ -1293,7 +1304,15 @@ export function baueMiniDmPodErgebnisse(
       ligaPunkte: eintrag.ligaPunkte,
     }));
 
-    return { podId: pod.podId, teamIds: pod.teamIds, teams, boxscore };
+    const finale = ergebnis.finale
+      ? {
+          teamIds: [pod.teamIds[ergebnis.finale.sieger]!, pod.teamIds[ergebnis.finale.verlierer]!] as const,
+          siegerTeamId: pod.teamIds[ergebnis.finale.sieger]!,
+          verliererTeamId: pod.teamIds[ergebnis.finale.verlierer]!,
+          takte: ergebnis.finale.dauer,
+        }
+      : undefined;
+    return { podId: pod.podId, teamIds: pod.teamIds, teams, boxscore, ...(finale ? { finale } : {}) };
   });
 }
 
@@ -1377,7 +1396,7 @@ export async function runMiniDmFfaPodFixtures(
         teams: pod.kaderJeTeam,
         seed: pod.seed,
         platzJeTeam: pod.platzJeTeam,
-        optionen: { ...(options.k != null ? { k: options.k } : {}), formSaat: pod.seed, kampf: pod.kampf },
+        optionen: { ...(options.k != null ? { k: options.k } : {}), formSaat: pod.seed, kampf: pod.kampf, dauer: pod.dauer },
       })),
       timeoutMs,
     });

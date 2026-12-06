@@ -848,13 +848,20 @@
       // rundenDauer folgt der 60-s-Konvention aller Buehnen (60/(rundenN*jeSeite*2)) — die
       // Enthuellung laeuft dadurch viermal so schnell wie vorher (Anzeige-Frage, s. PR).
       rezept:{
-        SPUERSINN:        {intelligence:60,torment:30,awareness:10},
-        LOGIK:            {intelligence:22,will:48,determination:30},
+        // PP-RUNDE 06.12. (docs/design/ispy-pp-06-12.md): intelligence trug gepoolt +5,3 Pp ueber
+        // seinem Matrixgewicht (Hauptkanal SPUERSINN, ~30 % des Einflusses), speed/charisma/dexterity
+        // je rund -2. SPUERSINN gibt 13 intelligence an awareness/charisma/speed ab, LOGIK 2 int und
+        // 5 determination an spirit, NERVEN verschiebt will/determination zu dexterity/speed,
+        // AUSDAUER 10 health zu speed. Vorher: SPUERSINN {intelligence:60,torment:30,awareness:10},
+        // LOGIK {intelligence:22,will:48,determination:30}, NERVEN {will:25,awareness:20,
+        // determination:25,dexterity:20,speed:10}, AUSDAUER {spirit:50,health:30,speed:20}.
+        SPUERSINN:        {intelligence:47,torment:30,awareness:11,charisma:6,speed:6},
+        LOGIK:            {intelligence:20,will:47,determination:25,spirit:8},
         MENSCHENKENNTNIS: {torment:22,charisma:40,spirit:38},
         FINGERFERTIGKEIT: {dexterity:45,speed:35,torment:20},
-        NERVEN:           {will:25,awareness:20,determination:25,dexterity:20,speed:10},
+        NERVEN:           {will:18,awareness:22,determination:13,dexterity:32,speed:15},
         TEAMGEIST:        {spirit:55,charisma:25,awareness:20},
-        AUSDAUER:         {spirit:50,health:30,speed:20},
+        AUSDAUER:         {spirit:50,health:20,speed:30},
         // DURCHSETZEN (17.11., Knack-Motor V2 + Schubsen, docs/design/ispy-knacken-ortswahl-
         // schubsen-17-11.md): der Duellwert beim Schubsen am Doppelmoebel (ispyV2Kontakt()).
         // Nur Attribute mit Matrixgewicht (Budget-Guard); Mischung per Pp-Messung gewaehlt.

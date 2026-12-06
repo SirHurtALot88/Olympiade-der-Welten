@@ -393,6 +393,7 @@
   .oly-battle-arena.oly-battle-arena .mdffa-team.mdffa-c3 .mdffa-hpbar{background:var(--mdffa-c3)}
   .oly-battle-arena.oly-battle-arena .mdffa-hplabel{font-size:8.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
   .oly-battle-arena.oly-battle-arena .mdffa-team.mdffa-down{opacity:.6}
+  .oly-battle-arena.oly-battle-arena .mdffa-team.mdffa-draussen{opacity:.45}
   /* SCHLAGWECHSEL TAKT FUER TAKT (13.10.): Kaempfername, Zustand und die Schadenszahl des
      letzten Takts an der Eckkarte, darunter der Ticker mit den Ereignissen, die die Runde
      drehen. Alles liest das fertige Protokoll (runde.takte), nichts wird nachgerechnet. */

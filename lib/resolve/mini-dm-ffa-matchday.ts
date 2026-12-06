@@ -29,6 +29,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { ppAusKurveSkaliert, ppSkalaModus, type PpSkalaModus } from "@/lib/resolve/pp-skala";
 import { ppTagesankerFuer, ppVorTagesanker, verteilePpNachTagesanker } from "@/lib/resolve/pp-tagesanker";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
+import { dauerWertAufAlt, dauerWertFaktorFuer, type DauerWertFaktor } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { buildArenaAufstellung } from "@/lib/foundation/battle-arena/arena-aufstellung-adapter";
 import {
   runMiniDmFfaPodFixtures,
@@ -168,7 +169,14 @@ function uebersetzeMotorErgebnisZuRohdaten(
     }),
   }));
 
-  return { podId: pod.id, teamIds: pod.teamIds, playerCount: k, runden };
+  // FINALE (Dauer-Regel "neu2", 01.12.): der Motor-Sieger entscheidet Platz 1/2 (`berechneMiniDmFfaPodOverride` prueft, dass es die zwei Besten sind).
+  return {
+    podId: pod.id,
+    teamIds: pod.teamIds,
+    playerCount: k,
+    runden,
+    ...(ergebnis.finale ? { finale: { teamIds: ergebnis.finale.teamIds, siegerTeamId: ergebnis.finale.siegerTeamId } } : {}),
+  };
 }
 
 /** `playerId -> PP`, nur fuer Spieler mit mindestens einer ECHT gesetzten Runde (s.
@@ -185,6 +193,8 @@ function berechnePlayerPpsAusMotorErgebnis(
   tagesanker = false,
   /** KAMPF-REGEL (28.11., lib/resolve/kampf-regel.ts): Referenz und C2-Anker der Regel, nach der gekaempft wurde. */
   kampfRegel: "alt" | "neu" = "neu",
+  /** DAUER-REGEL "neu2" (01.12.): Quantil-Abbildung der langen Runden auf die Skala der Referenz (`mini-dm` in dauer-wert-faktor.json); `null` = Referenz gilt direkt. */
+  dauerFaktor: DauerWertFaktor | null = null,
 ): Map<string, number> {
   const referenz = resolveMiniDmFfaSpielerPpReferenz(k, kampfRegel);
   const ppByPlayerId = new Map<string, number>();
@@ -192,20 +202,21 @@ function berechnePlayerPpsAusMotorErgebnis(
     if (!eintrag.playerId || !eintrag.teamId) continue;
     const gesetzt = gesetzteRollenJeTeam.get(eintrag.teamId)?.has(eintrag.slotId) ?? false;
     if (!gesetzt) continue; // Reihum-Fallback-Kaempfer bekommt KEINE PP, s. Datei-Kopfkommentar.
+    const beitrag = dauerFaktor ? dauerWertAufAlt(dauerFaktor, eintrag.beitrag) : eintrag.beitrag;
     ppByPlayerId.set(
       eintrag.playerId,
       // PP-SKALA C2 (docs/design/pp-skala-18-11.md): Skala aus dem Saison-Stempel.
       ppSkala !== "aus"
         ? ppAusKurveSkaliert({
             disciplineId: MINI_DM_DISCIPLINE_ID,
-            wert: eintrag.beitrag,
+            wert: beitrag,
             referenz,
             modus: ppSkala,
             playerCount: k,
             ...(kampfRegel === "alt" ? { variante: "kampfAlt" as const } : {}),
             ...(tagesanker ? { deckel: false } : {}),
           })
-        : ppAusMiniDmFfaBeitrag(eintrag.beitrag, referenz),
+        : ppAusMiniDmFfaBeitrag(beitrag, referenz),
     );
   }
   return ppByPlayerId;
@@ -286,6 +297,7 @@ export async function runMiniDmFfaMatchday(input: RunMiniDmFfaMatchdayInput): Pr
   const rohdatenByPodId = new Map<string, MiniDmFfaPodRohdaten>();
   const playerPpsByPlayerId = new Map<string, number>();
   const tagesanker = ppTagesankerFuer(input.gameState, input.matchdayId);
+  const dauerFaktor = dauerWertFaktorFuer(input.gameState, MINI_DM_DISCIPLINE_ID, k, input.matchdayId);
   const warnings: string[] = [];
 
   pods.forEach((pod, index) => {
@@ -305,7 +317,7 @@ export async function runMiniDmFfaMatchday(input: RunMiniDmFfaMatchdayInput): Pr
     }
     rohdatenByPodId.set(pod.id, uebersetzeMotorErgebnisZuRohdaten(input.gameState, input.matchdayId, pod, k, ergebnis));
     const gesetzteRollenJeTeam = new Map(pod.teamIds.map((teamId) => [teamId, baueGesetzteRollenFuerTeam(input.gameState, teamId, input.matchdayId)] as const));
-    for (const [playerId, pp] of berechnePlayerPpsAusMotorErgebnis(pod, k, ergebnis, gesetzteRollenJeTeam, ppSkalaModus(input.gameState, input.matchdayId), tagesanker, kampfRegelFuer(input.gameState, input.matchdayId))) {
+    for (const [playerId, pp] of berechnePlayerPpsAusMotorErgebnis(pod, k, ergebnis, gesetzteRollenJeTeam, ppSkalaModus(input.gameState, input.matchdayId), tagesanker, kampfRegelFuer(input.gameState, input.matchdayId), dauerFaktor)) {
       playerPpsByPlayerId.set(playerId, pp);
     }
   });
