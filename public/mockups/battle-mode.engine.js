@@ -10851,6 +10851,7 @@
   //                Gewichtsweg des alten dritten Versuchs und dessen Duellreaktion, aber die Erfolgsquote des alten zweiten (`hebenFinalStufe` 1;
   //                mit Stufe 2 fiel rho je Spiel auf 0,775, mit Stufe 1 bleibt es bei 0,887).
   //   hatz         `hatzZwischenwellen` Zwischenwellen: die erste scheidet alle bis auf vier aus (statt je zwei), danach die Finalwelle
+  //                `hatzW.endtempo` (06.12., docs/design/spurt-mischung-pp-06-12.md): Hauptwert der Zwischenwelle zu 55 % Endtempo statt reinem Antritt (Pp Hatz 25,6 -> 7,9).
   //                der Vier; Wellendauer und Neuordnung kuerzer.
   //   alt          wie bis zum 30.11. (bit-gleich, Fingerabdruck `SPIELZEIT-ALT`).
   // GEZEIGT = GEBUCHT: die Regel steht je Saison im Spielstand (`seasonState.spielzeitRegel`, lib/resolve/spielzeit-regel.ts) und reist im
@@ -10858,7 +10859,7 @@
   // Messhebel `window.__arena.spielzeit("alt"|"kurz"|{...}|null)`.
   const SPIELZEIT_KONSTANTE=Object.freeze({
     alt:Object.freeze({regel:"alt", hockeySchussuhr:8, hebenFinalStufe:2, hockeyDauer:80, basketballDauer:90, hebenVersuche:3, hatzZwischenwellen:0, hatzWellenDauer:12, hatzNeuordnung:3}),
-    kurz:Object.freeze({regel:"kurz", hatzW:Object.freeze({haupt:0.40, technik:0.14, wendig:0.06, wucht:0.02, robust:0.09, stehen:0.26}), hockeySchussuhr:8, hebenFinalStufe:1, hockeyDauer:40, basketballDauer:60, hebenVersuche:2, hatzZwischenwellen:1, hatzWellenDauer:11, hatzNeuordnung:2.5,
+    kurz:Object.freeze({regel:"kurz", hatzW:Object.freeze({haupt:0.42, technik:0.12, wendig:0.04, wucht:0.08, robust:0.02, stehen:0.24, endtempo:0.55}), hockeySchussuhr:8, hebenFinalStufe:1, hockeyDauer:40, basketballDauer:60, hebenVersuche:2, hatzZwischenwellen:1, hatzWellenDauer:11, hatzNeuordnung:2.5,
       hk:Object.freeze({schaerfe:2.5, mitte:55, knie:0, unten:1, oben:115, ohne:Object.freeze(["LAUFTEMPO","AUSDAUER"]),
         nur:Object.freeze(["ABSCHLUSS","SCHUSS_FERN","TEAMGEIST","ABWEHR","AUFBAU","TECHNIK"]),
         rezept:Object.freeze({
@@ -23751,13 +23752,20 @@
       // rundenDauer folgt der 60-s-Konvention aller Buehnen (60/(rundenN*jeSeite*2)) — die
       // Enthuellung laeuft dadurch viermal so schnell wie vorher (Anzeige-Frage, s. PR).
       rezept:{
-        SPUERSINN:        {intelligence:60,torment:30,awareness:10},
-        LOGIK:            {intelligence:22,will:48,determination:30},
+        // PP-RUNDE 06.12. (docs/design/ispy-pp-06-12.md): intelligence trug gepoolt +5,3 Pp ueber
+        // seinem Matrixgewicht (Hauptkanal SPUERSINN, ~30 % des Einflusses), speed/charisma/dexterity
+        // je rund -2. SPUERSINN gibt 13 intelligence an awareness/charisma/speed ab, LOGIK 2 int und
+        // 5 determination an spirit, NERVEN verschiebt will/determination zu dexterity/speed,
+        // AUSDAUER 10 health zu speed. Vorher: SPUERSINN {intelligence:60,torment:30,awareness:10},
+        // LOGIK {intelligence:22,will:48,determination:30}, NERVEN {will:25,awareness:20,
+        // determination:25,dexterity:20,speed:10}, AUSDAUER {spirit:50,health:30,speed:20}.
+        SPUERSINN:        {intelligence:47,torment:30,awareness:11,charisma:6,speed:6},
+        LOGIK:            {intelligence:20,will:47,determination:25,spirit:8},
         MENSCHENKENNTNIS: {torment:22,charisma:40,spirit:38},
         FINGERFERTIGKEIT: {dexterity:45,speed:35,torment:20},
-        NERVEN:           {will:25,awareness:20,determination:25,dexterity:20,speed:10},
+        NERVEN:           {will:18,awareness:22,determination:13,dexterity:32,speed:15},
         TEAMGEIST:        {spirit:55,charisma:25,awareness:20},
-        AUSDAUER:         {spirit:50,health:30,speed:20},
+        AUSDAUER:         {spirit:50,health:20,speed:30},
         // DURCHSETZEN (17.11., Knack-Motor V2 + Schubsen, docs/design/ispy-knacken-ortswahl-
         // schubsen-17-11.md): der Duellwert beim Schubsen am Doppelmoebel (ispyV2Kontakt()).
         // Nur Attribute mit Matrixgewicht (Budget-Guard); Mischung per Pp-Messung gewaehlt.
@@ -51881,7 +51889,8 @@
     ctx.strokeText(leg,W/2,H-16); ctx.fillStyle="#dfe4ee"; ctx.fillText(leg,W/2,H-16);
     ctx.textBaseline="alphabetic";
     if(cam.zoom>1.08){ setzeFont(ctx,"400 9px 'RaniraSeason',Georgia,'Times New Roman',serif"); ctx.textAlign="left";
-      ctx.fillStyle="rgba(255,255,255,.55)"; ctx.fillText("Kamera "+cam.zoom.toFixed(1)+"×",10,16); }
+      // Sichtpruefung 06.12.: das Streckenband liegt oben bei y=13 (Takeshi-Band, 65-bahn-zeichnen); bei y=16 lief seine Linie durch den Text
+      ctx.fillStyle="rgba(255,255,255,.55)"; ctx.fillText("Kamera "+cam.zoom.toFixed(1)+"×",10,34); }
   }
 
   function bodenSpurt(){
@@ -57062,6 +57071,24 @@
     {bis:0.40,boden:"planken",um:"see"},{bis:0.44,boden:"pfad",um:"huegel"},{bis:1.00,boden:"pflaster",um:"hof"}]);
   // Tribuenen (Bogenlaenge, Seite): im Hof an den Kehren, nicht auf dem Wasser.
   const TK_TRIBUENEN_WEIT=Object.freeze([[0.12,-1],[0.30,-1],[0.50,-1],[0.66,1],[0.80,-1]]);
+  // KANAL-AUSGLEICH DES REZEPTS, nur Kurs weit (06.12., docs/design/takeshi-pp-06-12.md). Mit `mengeAusEignung` setzt die Eignung die
+  // MENGE der sieben Sub-Skills, das Rezept nur ihre FORM (w_k / Mittel). Ein Attribut traegt deshalb Matrix + Summe_k I_k x (Anteil in k
+  // minus mittlerer Anteil), I_k = wie viel Sub-Skill k im Rennen zaehlt. Auf dem Kurs weit (linear angepasst an messe-arena-einfluss,
+  // Modellfehler 1,4 Pp): WUCHT 0,35, TECHNIK 0,28, STEHEN 0,18, ROBUST 0,10, WENDIGKEIT 0,07, ANTRITT 0,03, ENDTEMPO 0,00 -- auf 64
+  // Fallen entscheiden die Fallen, das Lauftempo kaum. Speed und Stamina sassen nur in den zwei toten Tempo-Kanaelen (1,0 / 0,7 % statt
+  // 4 / 6), Intelligence und Torment nur in den zwei schwersten (15,8 / 9,9 % statt 11 / 7). Ausgleich ohne neuen Kanal und ohne Matrix:
+  // Speed und Stamina zusaetzlich in WUCHT (Anlauf, Kraftreserve beim Durchbrettern), Intelligence zusaetzlich in ENDTEMPO (die Strecke
+  // einteilen), Torment ueberwiegend in ROBUST (Schmerz aushalten), in TECHNIK mehr Wille. ANTRITT, WENDIGKEIT, STEHEN wie im Grundrezept.
+  // Kurs alt und lang lesen weiter BAHN_ART["takeshis-castle"].rezept (Rueckwege bit-gleich).
+  const TK_REZEPT_WEIT=Object.freeze({
+    ANTRITT:    {will:40,determination:32,speed:28},
+    ENDTEMPO:   {will:32,determination:24,stamina:24,intelligence:20},
+    TECHNIK:    {intelligence:32,awareness:22,dexterity:19,will:27},
+    WENDIGKEIT: {charisma:40,dexterity:32,awareness:28},
+    STEHEN:     {will:46,determination:34,health:20},
+    WUCHT:      {charisma:18,determination:30,will:26,torment:3,speed:13,stamina:10},
+    ROBUST:     {health:22,will:30,determination:22,charisma:16,torment:10}
+  });
   const TK_KURS_KONSTANTE=Object.freeze({
     alt:Object.freeze({regel:"alt", faktor:1, fallen:14}),
     // nervenNorm 0,75: auf 24 statt 14 Fallen faellt man oefter; jeder Sturz kostet 0,75 der Nerven, damit wie auf dem Grundkurs
@@ -57069,7 +57096,7 @@
     lang:Object.freeze({regel:"lang", faktor:1.7, fallen:24, nervenNorm:0.75}),
     // weit (30.11.): Faktor 3,8, 64 Fallen (Dichte 16,8 je Grundkurs gegen 14,1 beim Kurs lang: der Hof ist dichter bestueckt), Nerven 0,44.
     weit:Object.freeze({regel:"weit", faktor:3.8, fallen:64, nervenNorm:0.44, weltF:2.2, innenhof:true,
-      route:TK_ROUTE_WEIT, zonen:TK_ZONEN_WEIT, tribuenen:TK_TRIBUENEN_WEIT})
+      route:TK_ROUTE_WEIT, zonen:TK_ZONEN_WEIT, tribuenen:TK_TRIBUENEN_WEIT, rezept:TK_REZEPT_WEIT})
   });
   let TK_KURS_EXPLIZIT=null;
   let bahnTkKurs=TK_KURS_KONSTANTE.alt;
@@ -57092,6 +57119,7 @@
     const art=Object.freeze(Object.assign(Object.create(g), {kursF:F, fallenNorm:14/n, hindernisse, pusteJeRennen:p.pusteJeRennen!==false,
       route:p.route||TK_ROUTE_LANG, zonen:p.zonen||TK_ZONEN_LANG, tuempel:p.tuempel||TK_TUEMPEL_LANG,
       ...(p.weltF?{weltF:p.weltF}:{}), ...(p.innenhof?{innenhof:true}:{}), ...(p.tribuenen?{tribuenen:p.tribuenen}:{}),
+      ...(p.rezept?{rezept:p.rezept}:{}),
       tackleFenster:g.tackleFenster/F, gedraenge:{...g.gedraenge, radius:(g.gedraenge.radius??0.025)/F},
       ...(p.nervenNorm!=null?{nervenKosten:g.nervenKosten*(p.nervenNorm===true?14/n:p.nervenNorm)}:{})}));
     tkArtCache.set(schl,art); return art;
@@ -58396,7 +58424,10 @@
     const W=finale?HATZ_W_FINALE:(HATZ_W_REGEL||HATZ_W);
     const rauschen=finale?HATZ_RAUSCHEN_AKTUELL.finale:(HATZ_RAUSCH_REGEL!=null?HATZ_RAUSCH_REGEL:HATZ_RAUSCHEN_AKTUELL.nichtFinale);
     const wurf=(basis)=>basis*(1+(rr()-0.5)*2*rauschen);
-    const haupt=finale?(u.ENDTEMPO||0):(u.ANTRITT||0);
+    // ENDTEMPO-ANTEIL DER ZWISCHENWELLE (06.12., docs/design/spurt-mischung-pp-06-12.md): mit `W.endtempo` (nur Regel "kurz") ist der
+    // Hauptwert der Zwischenwelle eine Mischung aus Antritt und Endtempo statt reinem Antritt -- sonst trug power ueber ANTRITT zu viel
+    // und will/stamina (nur ueber ENDTEMPO) zu wenig. Ohne das Feld (Regel "alt", Kalibrierschnittstelle) bit-gleich wie vorher.
+    const haupt=finale?(u.ENDTEMPO||0):(W.endtempo?(1-W.endtempo)*(u.ANTRITT||0)+W.endtempo*(u.ENDTEMPO||0):(u.ANTRITT||0));
     // SECHS UNABHAENGIGE WUERFE statt einem gemeinsamen (Kalibrierweg, s. Design-Dokument):
     // je einer fuer Antritt/Endtempo, die zwei Huerden (Technik/Wendigkeit), den Rempler
     // (Wucht), das Wegstecken (Robust) und das Stehen -- dieselbe Glaettung, die das
@@ -58600,7 +58631,11 @@
   // im klassischen Format), die drei Stationsgewichte zusammen tragen die Haelfte des
   // Scores -- die Stationen sollen wirklich etwas kosten, nicht nur ein kleiner Zuschlag
   // neben dem Lauftempo sein. MUTIERBAR NUR UEBER window.__arena.hyroxGewichte({...}).
-  const HYROX_W={pace:0.40, technik:0.20, kletter:0.20, kraft:0.20};
+  // SPURT-MISCHUNG PP (06.12., docs/design/spurt-mischung-pp-06-12.md): vorher {pace .40, technik .20, kletter .20, kraft .20}, Strecke
+  // 0,55 Antritt / 0,45 Endtempo, Kraft 0,55 Wucht / 0,45 Stehen -- power ueber Antritt/Wucht zu hoch, will/stamina/torment zu niedrig
+  // (HYROX allein Pp 18,4/20,5/19,4 in drei Stroemen). Jetzt mehr Endtempo auf der Strecke, mehr Stehen an den Kraftstationen, weniger
+  // Technikstation: Pp 7,1/7,3/9,0.
+  const HYROX_W={pace:0.44, technik:0.10, kletter:0.24, kraft:0.22, endtempo:0.65, kraftStehen:0.55};
   const HYROX_RAUSCHEN_AKTUELL={wert:0.18};
   // DREI UNABHAENGIGE WUERFE statt sieben (Kalibrierweg, s. Design-Dokument) -- je einer
   // fuer die Strecke und die drei Stationsgruppen, dieselbe Glaettung wie bei der Hatz
@@ -58608,7 +58643,8 @@
   function hyroxScore(u){
     const W=HYROX_W, rauschen=HYROX_RAUSCHEN_AKTUELL.wert;
     const wurf=(basis)=>basis*(1+(rr()-0.5)*2*rauschen);
-    const pace=0.55*(u.ANTRITT||0)+0.45*(u.ENDTEMPO||0);
+    // ENDTEMPO-ANTEIL DER STRECKE und STEHEN-ANTEIL DER KRAFTSTATIONEN als Gewichte (06.12., docs/design/spurt-mischung-pp-06-12.md).
+    const pace=(1-W.endtempo)*(u.ANTRITT||0)+W.endtempo*(u.ENDTEMPO||0);
     // TECHNIK-STATIONEN (Huerde+Balken): Tritt-Technik und Balance -- dasselbe Paar, das
     // der klassische Huerdenlauf an jeder Huerde schon nutzt.
     const technik=0.6*(u.TECHNIK||0)+0.4*(u.WENDIGKEIT||0);
@@ -58621,7 +58657,7 @@
     // Primaerweg, STEHEN (Kaelte/Erschoepfung aushalten) als zweiter Kanal -- die drei
     // haertesten Stationen am Streckenende, bewusst zusammengefasst statt dreifach
     // gewuerfelt.
-    const kraft=0.55*(u.WUCHT||0)+0.45*(u.STEHEN||0);
+    const kraft=(1-W.kraftStehen)*(u.WUCHT||0)+W.kraftStehen*(u.STEHEN||0);
     // VIER TEILWERTE ZUSAETZLICH FESTHALTEN (Hallenrunde-PR, Design-Dokument Abschnitt 5.2):
     // rein kosmetisch fuer hyroxFahrplan() -- die Summe/Reihenfolge der vier wurf()-Aufrufe
     // bleibt WORT FUER WORT dieselbe Gleitkommarechnung wie vorher (JS wertet

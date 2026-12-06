@@ -1,7 +1,7 @@
 {
   "_hinweis": "Sollwerte des Wertungs-Fingerabdrucks (node scripts/pruefe-wertung-fingerabdruck.mjs --node). Absichtlich neu schreiben mit --soll-schreiben und im PR die geaenderten Zeilen nennen.",
   "gesamt": {
-    "hash": "d5b9466877ec",
+    "hash": "7149de1b9551",
     "eintraege": 93
   },
   "schutzsummen": {
@@ -58,11 +58,11 @@
       "eintraege": 18
     },
     "WERTUNGSMODUS-ANDERS": {
-      "hash": "99b5faabf29d",
+      "hash": "822925fd3535",
       "eintraege": 30
     },
     "WERTUNGSMODUS-HEUTE": {
-      "hash": "cc954f9829a0",
+      "hash": "8bbbe3e1ca74",
       "eintraege": 18
     },
     "TDM-GEFECHT": {
@@ -110,7 +110,7 @@
       "eintraege": 3
     },
     "DAUER-NEU": {
-      "hash": "73f23fb9e64f",
+      "hash": "4492c111f5ee",
       "eintraege": 9
     },
     "BREAKING-GAUNTLET-NEU2": {
@@ -167,9 +167,9 @@
     "spiele speed-schach 1": "bf9c00ad725e",
     "spiele speed-schach 7": "5f415c4de406",
     "spiele speed-schach 42": "90f65e87e7c9",
-    "spiele i-spy 1": "b936c3e16cbc",
-    "spiele i-spy 7": "f6899bfa5e7e",
-    "spiele i-spy 42": "0acaf2fe3e90",
+    "spiele i-spy 1": "c2d37375afc2",
+    "spiele i-spy 7": "ab9be616e917",
+    "spiele i-spy 42": "a931a0b30ab5",
     "spiele tennis 1": "6cf295124c3d",
     "spiele tennis 7": "055a4510b7d7",
     "spiele tennis 42": "68f91d0cc2f1",
@@ -188,9 +188,9 @@
     "spiele staffel 1": "cd967e684155",
     "spiele staffel 7": "50d97e8e4a46",
     "spiele staffel 42": "17f1291f5fa3",
-    "spiele takeshis-castle 1": "9a67274f6068",
-    "spiele takeshis-castle 7": "00be5da4e73d",
-    "spiele takeshis-castle 42": "4dabb33cf019",
+    "spiele takeshis-castle 1": "10bb84ebf4c4",
+    "spiele takeshis-castle 7": "56f216492045",
+    "spiele takeshis-castle 42": "49c19f217ba4",
     "disziplinProbe tdm": "5da62dcbd960",
     "disziplinProbe mini-dm": "31bd53579d67",
     "disziplinProbe battlefield": "d84d87324b87",
@@ -198,14 +198,14 @@
     "spieleArenaDomination 7": "0d19f950a688",
     "spieleArenaDomination 42": "0d19f950a688",
     "spieleBahnPod staffel": "30d941cb1816",
-    "spieleBahnPod takeshis-castle": "65fdcf5d2e43",
+    "spieleBahnPod takeshis-castle": "aff05324dadd",
     "spieleBattlefieldPod": "56bdad42b41a",
-    "spiele spurt/hatz 1": "286f6b2a788b",
-    "spiele spurt/hatz 7": "b7a137e4d385",
-    "spiele spurt/hatz 42": "6edd7ee8a2f0",
-    "spiele spurt/hyrox 1": "7e454d5b8508",
-    "spiele spurt/hyrox 7": "99b2c4dffaf8",
-    "spiele spurt/hyrox 42": "7509e377ec93",
+    "spiele spurt/hatz 1": "938c9371c5a3",
+    "spiele spurt/hatz 7": "d8e701a4161a",
+    "spiele spurt/hatz 42": "2e7d008393e8",
+    "spiele spurt/hyrox 1": "33efa1dfc523",
+    "spiele spurt/hyrox 7": "404844fc999c",
+    "spiele spurt/hyrox 42": "fdbefcde671d",
     "spieleBuehneDuell fechten 1": "c2332f4a498e",
     "spieleBuehneDuell fechten 7": "9ebe9be59e75",
     "spieleBuehneDuell fechten 42": "26841d03f780",
@@ -308,9 +308,9 @@
     "wettessen/modus-anders 1": "f3c472afc232",
     "wettessen/modus-anders 7": "a54219287a9a",
     "wettessen/modus-anders 42": "b41ba4e2a48a",
-    "i-spy/modus-anders 1": "1c4d118bf2b1",
-    "i-spy/modus-anders 7": "c166b3d0d6eb",
-    "i-spy/modus-anders 42": "832619203c9f",
+    "i-spy/modus-anders 1": "25539bda8bc1",
+    "i-spy/modus-anders 7": "01c83fbfabeb",
+    "i-spy/modus-anders 42": "ae02901fc8c1",
     "spurt/modus-anders 1": "1c76bdf71a30",
     "spurt/modus-anders 7": "ea54d21f63ab",
     "spurt/modus-anders 42": "cba77aa31b07",
@@ -329,9 +329,9 @@
     "wettessen/modus-heute 1": "95ec75712041",
     "wettessen/modus-heute 7": "2c9f7c064ed7",
     "wettessen/modus-heute 42": "3a2561083ed6",
-    "i-spy/modus-heute 1": "b3676c5f5a9f",
-    "i-spy/modus-heute 7": "e24a6ba24ac8",
-    "i-spy/modus-heute 42": "fbfc3606bb1c",
+    "i-spy/modus-heute 1": "55ab43b4685c",
+    "i-spy/modus-heute 7": "f3e229906596",
+    "i-spy/modus-heute 42": "bdf85852a30f",
     "spurt/modus-heute 1": "c9b1988db9d2",
     "spurt/modus-heute 7": "a22764063d28",
     "spurt/modus-heute 42": "fb715e64f828",
@@ -403,9 +403,9 @@
     "spieleBuehneGauntlet breaking/dauer-neu 1": "65abaf6eb16d",
     "spieleBuehneGauntlet breaking/dauer-neu 7": "690023b8a354",
     "spieleBuehneGauntlet breaking/dauer-neu 42": "f27b0c7c420d",
-    "spiele i-spy/dauer-neu 1": "1bc2c9096773",
-    "spiele i-spy/dauer-neu 7": "2eda83dcc23c",
-    "spiele i-spy/dauer-neu 42": "a9caf1fa6ad7",
+    "spiele i-spy/dauer-neu 1": "09a46f6dbd7b",
+    "spiele i-spy/dauer-neu 7": "8f4728d5b64b",
+    "spiele i-spy/dauer-neu 42": "c7805be03f88",
     "spiele breaking/gauntlet-neu2 1": "db0f1fa1e319",
     "spiele breaking/gauntlet-neu2 7": "8f6ecd38b9cf",
     "spiele breaking/gauntlet-neu2 42": "1187713b0985",

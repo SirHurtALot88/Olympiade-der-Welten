@@ -6,16 +6,20 @@ sobald es behoben ist.
 
 | Punkt | Bereich | Stand | Quelle |
 |---|---|---|---|
+| I-Spy näher an die Matrix (Pp gepoolt 18,6/17,1, Optimum < 15 verfehlt) | Arena, Pp-Abnahme | erledigt 06.12. (Rezept SPÜRSINN/LOGIK/NERVEN/AUSDAUER neu gemischt: Pp 12,7/9,5, rho k=6 0,860; offen bleibt k=2 rho 0,68, schon vorher 0,70) | `docs/design/ispy-pp-06-12.md`, Branch `claude/ispy-pp-06-12` |
 | Breaking, I-Spy und Mini-DM sind bei k=6 zu kurz (TDM erledigt 01.12.: Serie aus 3 bis 5 Gefechten) | Arena, Spieldauer | Breaking/I-Spy (#1907) und Mini-DM (06.12., Branch) erledigt, Rest offen | `docs/design/dauer-nach-kadergroesse-30-11.md` (Abschnitt 4), `docs/design/spieldauer-alle-formate-30-11.md` |
 | Hockey kürzer: rho je Spiel fällt unter 0,75, erst die Validität heben (Rezept/Kanäle), nicht die Uhr | Arena, Rangtreue | erledigt 06.12. (#1924: rho k=6 0,829, Pp 15,8/23,3) | `docs/design/spieldauer-alle-formate-30-11.md`, `docs/design/lange-disziplinen-kuerzen-30-11.md` |
 | Gezeigt = gebucht im echten Spielstand prüfen: zeigt das Arena-Replay dasselbe Ergebnis wie die Buchung (Anlass: Hockey-Abnahme 05.12., 0:0 im Replay, gebucht 2:4 nach Besitzwechsel im Testaufbau)? | Arena, Wertung | erledigt 06.12. (Buchung stimmig; Replay einer gebuchten Seite rechnete auf dem heutigen Spielstand. Jetzt legt der Apply die Team-Eingaben ab, das Replay spielt sie bit-genau ab; alte Buchungen ohne Ablage: Hinweis auf der Endtafel) | `docs/design/replay-gebucht-06-12.md`, `docs/design/hockey-kuerzer-01-12.md` Abschnitt 9 |
 | Gewichtheben Solo-Duelle: die Duell-Leiste des Arena-HUD paart anders als der Motor (Leiste „Amarie – Executioner“, Motor „Amarie – Ivera“) und zählt 4 : 1 gewonnene Duelle, Ergebnis und Buchung sagen 3 : 2 | Arena, HUD | offen | `docs/design/replay-gebucht-06-12.md` Abschnitt 6 (Bild `gebucht-d1-2-endtafel-1920x1080.jpg`) |
-| Hatz: Zielbogen im echten Spiel prüfen | Arena, Spurt | offen | `docs/design/spieldauer-alle-formate-30-11.md` |
+| ~~Hatz: Zielbogen im echten Spiel prüfen~~ erledigt 06.12. (Sichtprüfung; Befund: Die rechte Spielerkarten-Spalte deckt Zielbogen und obere Bahnen ab, Neu-Punkt unten) | Arena, Spurt | geprüft | `docs/design/sichtpruefung-06-12.md` |
+| Bahn-Disziplinen (Spurt/Hatz, Takeshi): Spielerkarten-Spalten decken Start-/Zielbogen und die obersten 1–2 Bahnen ab (`oben=H*0.14` in `61-boden-kulissen.js`, Karten reichen bis ~0,24 H) | Arena, HUD | offen, Layout-Entscheidung | `docs/design/sichtpruefung-06-12.md` |
 | Basketball und die Bühnen-Durchgänge im echten Spiel ansehen | Arena, Abnahme | offen | `docs/design/basketball-dreier-bau-29-11.md`, `docs/design/buehne-mehr-inhalt-29-11.md` |
-| Takeshi-Band und Goal-Line-Kopfzeile ohne Bild geprüft (Sichtprüfung am Bild fehlt) | Arena, HUD | offen | `docs/design/takeshi-langer-kurs-30-11.md`, `docs/design/football-goalline-bau-30-11.md` |
+| ~~Takeshi-Band und Goal-Line-Kopfzeile ohne Bild geprüft~~ erledigt 06.12. (Kamera-Label vom Band gelöst, Kopfzeile gekürzt) | Arena, HUD | erledigt | `docs/design/sichtpruefung-06-12.md` |
+| Taktik-Seite bei 1920×1080, Football: Feldkasten reicht bis in die Einsatz-Regler (Beschriftung „EINSATZ · FOOTBALL“ liegt auf dem Feldrand) | Seiten, Taktik | erledigt 06.12. (Feldkasten-Mindesthöhe 320 px entfernt, `einsatzliste-optik.css`; Bilder `docs/design/taktik-feld-1920-06-12/`) | `docs/design/sichtpruefung-06-12.md` |
 | Climbing-Wand mit horizontaler Stoßkante | Arena, Climbing | offen | `docs/design/climbing-lange-route-30-11.md` |
 | PixelLab-Kulissen für die Climbing-Gebiete und den Takeshi-Burghof, sobald Guthaben da ist | Assets | wartet auf Guthaben | `docs/design/climbing-assets-18-11.md`, `docs/design/takeshi-langer-kurs-30-11.md` |
-| Takeshi Pp ~22 (Optimum < 15 bräuchte ein neues Rezept; Pflichtschranke 25 hält) | Arena, Pp-Abnahme | offen | `docs/design/takeshi-langer-kurs-30-11.md` |
+| Takeshi Pp ~22 → gepoolt 8,5 / 8,3 (Rezept des Kurses weit nach Kanalgewicht, rho k=6 0,875 → 0,890) | Arena, Pp-Abnahme | erledigt 06.12. | `docs/design/takeshi-pp-06-12.md` |
+| Spurt-Mischung Pp über dem Optimum (17,7/22,0; Hatz allein ~25, HYROX ~19) | Arena, Pp-Abnahme | erledigt 06.12. (gepoolt 8,3/6,4, rho je Spiel 0,889) | `docs/design/spurt-mischung-pp-06-12.md` |
 | E1-/PP-Anker nach der ersten Saison aus echten Spielständen nachziehen (Climbing, Takeshi, Spielzeit, Dauer) | Wertungsskalen | wartet auf Saison 1 | `docs/design/pp-skala-18-11.md` Abschnitt 8, `docs/design/ergebnisskala-18-11.md` |
 | Verlängerung: gezeigt = gebucht (Fall Calista, 6,72 gezeigt, 7,19 gebucht): die Moral steckt jetzt in `expectedSalary` selbst | Verträge | erledigt 30.11. | `lib/contracts/contract-renewal-service.ts`, `tests/contract-renewal-service.test.ts` |
 | `salary` bei front_loaded/back_loaded war das Jahresgehalt, abgezogen wurde die erste Plan-Rate (Fall Abu-T, 2,17 gegen 2,60) | Verträge, Finanzen | erledigt 30.11. | `gehaltAusJahresplan` in `lib/foundation/player-economy-contract.ts` |
@@ -111,7 +115,7 @@ Realistisch für Samstag: Stufe 1 (Punkte 1–6 sicher, Engine-Aufteilung und Me
 | Shootout-HUD: Lücken gegenüber dem Mockup | Arena-HUD | offen | Liste 29.11. |
 | PP-Referenzen nach der ersten vollen Saison aus echten Spielständen neu ziehen (Climbing-Route, Takeshi weit, Spielzeit, Dauer, TDM-Serie) | Wertung | offen, nach Saisonende | Bau-Dokumente 30.11./01.12. |
 | Porträt „Lakshmi Ekelemann“ fehlt (404) | Bilder | offen | Liste 29.11. |
-| Takeshi Pp ~22 (Optimum < 15 nur mit neuem Rezept: `fallenKoennen`, Technik-Anteil) | Arena, Matrix-Treue | offen | `docs/design/takeshi-langer-kurs-30-11.md` |
+| Takeshi Pp ~22 (Optimum < 15): neues Rezept des Kurses weit, Pp gepoolt 8,5 / 8,3; Rest: Will 2 unter der Matrix | Arena, Matrix-Treue | erledigt 06.12. | `docs/design/takeshi-pp-06-12.md` |
 | TDM: extreme Kantersiege bleiben auch mit 5 Gefechten kurz (~80 s Uhr) | Arena, Spieldauer | erledigt 06.12. (Deckel 5 -> 7 Gefechte, Kantersiege 188 bis 218 s; Abschnitt 4a) | `docs/design/dauer-tdm-minidm-01-12.md` |
 
 ### PixelLab (wartet auf Chris: Account wieder aktivieren)
