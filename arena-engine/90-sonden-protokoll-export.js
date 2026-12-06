@@ -1690,6 +1690,7 @@
     // (Bloecke wie BUEHNE_INHALT_BLOECKE bzw. ein Block), null = Umschlag/Vorgabe "neu". Wirkt ab dem naechsten gebauten Spiel.
     dauerBloecke:(r)=>{ const vorher=DAUER_EXPLIZIT; DAUER_EXPLIZIT=(r==="alt"||r==="neu"||r==="neu2")?r:null; return vorher; },
     // BEST OF 3 (01.12.): Messhebel `tdmSerie(true|false|null)` schaltet die TDM-Serie unabhaengig von der Dauer-Regel (null = Regel gilt); gibt den Stand davor zurueck.
+    tdmSerieMax:(v)=>{ const vorher=TDM_SERIE_MAX; TDM_SERIE_MAX=(v===5||v===7)?v:null; return vorher; },
     tdmSerie:(v)=>{ const vorher=TDM_SERIE_EXPLIZIT; TDM_SERIE_EXPLIZIT=(v===true||v===false)?v:null; return vorher; },
     // BEST OF 3 (01.12.): Stand der laufenden/letzten TDM-Wiedergabe (Siege, Gefecht, Tafel, Uhr) -- fuer Tests und die Bildfolge.
     tdmReplayStand:()=>tdmReplay?{serie:!!tdmReplay.serie, gefechte:tdmReplay.serie?tdmReplay.serie.gefechte.length:1, idx:tdmReplay.idx, siege:tdmReplay.siege.slice(),
