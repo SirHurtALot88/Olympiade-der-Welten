@@ -630,7 +630,7 @@ export default function ArenaHudErlebnis({
         const nr = sortierteDuelle!.indexOf(duell) + 1;
         const ergebnis = duell.status === "fertig" && duell.punkte != null ? ((duell.punkte > 0.5) === (x.seite === 0) ? " · gewonnen" : duell.punkte === 0.5 ? " · remis" : " · verloren") : duell.status === "live" ? " · läuft" : "";
         x.duellLabel = `${duell.a.length > 1 || duell.b.length > 1 ? "Doppel" : `Duell ${nr}`}${ergebnis}`;
-        x.zeile = duell.status === "offen" ? <>wartet · gegen {gegner}</> : <><b className="t">{eigen ? `${eigen[0]} : ${eigen[1]}` : duell.status === "live" ? "läuft" : ""}</b> · gegen {gegner}</>;
+        x.zeile = duell.status === "offen" ? <>wartet · gegen {gegner}</> : <><b className="t">{eigen ? `${eigen[0]} : ${eigen[1]}` : duell.status === "live" ? "läuft" : ""}</b>{eigen && duell.einheit ? ` ${duell.einheit}` : ""} · gegen {gegner}</>;
       } else if (stand.chassis === "bahn" && s.live?.platz != null) {
         // ZEITFAHREN (28.11., docs/design/zeitfahren-laenger-28-11.md Abschnitt 4): Live-Platz, Prognose und Abstand des Fahrenden
         // (wie die Blase im Bild), im Ziel Zeit und Platz, auf der Rampe die Startuhr.
@@ -963,7 +963,7 @@ export default function ArenaHudErlebnis({
               <small>{d.status === "live" ? (d.label ? `${d.label} · läuft` : "läuft") : d.status === "offen" ? (d.label ?? `Duell ${i + 1}`) : sieg === "h" ? `${heim?.shortCode ?? "Heim"} gewinnt` : sieg === "g" ? `${gast?.shortCode ?? "Gast"} gewinnt` : "remis"}</small>
               <Por src={pa?.portrait ?? null} name={pa?.n ?? d.a[0]} />
               <span className="n">{d.a.join(" & ").split(" ")[0]}</span>
-              <span className="st t">{d.status === "offen" ? "– : –" : d.stand ? `${d.stand[0]} : ${d.stand[1]}` : d.punkte != null ? (d.punkte > 0.5 ? "vorn" : d.punkte < 0.5 ? "hinten" : "gleich") : "–"}</span>
+              <span className="st t" title={d.einheit && d.stand ? `${d.einheit}-Punkte (die Bühne zeigt die gehobenen kg der Größe)` : undefined}>{d.status === "offen" ? "– : –" : d.stand ? `${d.stand[0]} : ${d.stand[1]}` : d.punkte != null ? (d.punkte > 0.5 ? "vorn" : d.punkte < 0.5 ? "hinten" : "gleich") : "–"}</span>
               <span className="n r">{d.b.join(" & ").split(" ")[0]}</span>
               <Por src={pb?.portrait ?? null} name={pb?.n ?? d.b[0]} />
             </div>

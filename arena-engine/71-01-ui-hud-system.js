@@ -985,7 +985,7 @@
           const zu=hebenDuellEntschieden(a,true), begonnen=(a.aktuell??-1)>=0||(b.aktuell??-1)>=0;
           const pa=zu?(a.duellGewonnen?1:b.duellGewonnen?0:0.5):null;
           return {brett:k, a:[a.n], b:[b.n], status:zu?"fertig":begonnen?"live":"offen", dran:!done&&!!lz&&lz.duellNr===k,
-            stand:begonnen?[Math.round(wertH(a)),Math.round(wertH(b))]:null, punkte:pa, label:"Duell "+(k+1)};
+            stand:begonnen?[Math.round(wertH(a)),Math.round(wertH(b))]:null, punkte:pa, label:"Duell "+(k+1), einheit:"Sinclair"};
         }).filter(Boolean);
       }
       if(art.duell){

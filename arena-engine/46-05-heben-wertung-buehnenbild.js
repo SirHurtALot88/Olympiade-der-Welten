@@ -248,7 +248,7 @@
       schrift(u.n.length>16?u.n.slice(0,15)+"…":u.n,70,c,11);
       // GESAMTLAST KLEIN — der laufende Zweikampf (bestes Reissen plus bestes Stossen,
       // nur was schon enthuellt ist), auf der Groesse angezeigt statt Sinclair-normiert.
-      schrift("Zweikampf "+(zwSoFar>0?sinclairAnzeige(zwSoFar,u.groesse)+" kg":"—"),84,"#8a93a3",8.5);
+      schrift(hebenZweikampfText(u),84,"#8a93a3",8.5);
 
       // VERSUCHSTAFEL (H1, Broadcast-Optik-Recherche 27.09., Klasse A): 3+3 Kaestchen je
       // Heber, Reissen und Stossen durch eine kleine Luecke getrennt — die IWF-Anzeigetafel,
@@ -654,6 +654,21 @@
     for(let i=0;i<=n;i++){const r=u.runden[i];
       if(r&&r.uebung===uebung&&r.gueltig)m=Math.max(m,r.kg);}
     return m;
+  }
+  // ZWEIKAMPF-ZEILE UNTER DEM HEBER (06.12., docs/design/heben-kg-anzeige-06-12.md): gezeigt = gebucht. Das Duell wird auf der
+  // SINCLAIR-NORMIERTEN Summe entschieden (u.summe, im HUD die Duell-Kachel); die Bühne zeigt die gehobenen kg der Größe
+  // (sinclairAnzeige). Beide Zahlen stehen jetzt beieinander. Ist eine Übung ganz gezeigt und kein Versuch gültig, ist der
+  // Zweikampf 0 (Nullwertung, wie hebenSichtbareSumme), nicht die Hälfte. Reine Anzeige, kein rr(), kein Schreiben.
+  function hebenZweikampfSinclair(u){
+    const n=hebenLampenIndex(u), ges={reissen:0,stossen:0}, zg={reissen:0,stossen:0};
+    (u.runden||[]).forEach((r,i)=>{ if(!r||!(r.uebung in ges))return; ges[r.uebung]++; if(i<=n)zg[r.uebung]++; });
+    for(const ue of ["reissen","stossen"])
+      if(ges[ue]>0&&zg[ue]>=ges[ue]&&bestBisher(u,ue)<=0)return 0;
+    return Math.round(bestBisher(u,"reissen")+bestBisher(u,"stossen"));
+  }
+  function hebenZweikampfText(u){
+    const s=hebenZweikampfSinclair(u);
+    return "Zweikampf "+(s>0?sinclairAnzeige(s,u.groesse)+" kg · "+s+" Sinclair":"—");
   }
 
 
