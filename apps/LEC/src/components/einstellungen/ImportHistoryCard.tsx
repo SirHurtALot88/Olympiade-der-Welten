@@ -48,11 +48,8 @@ export function ImportHistoryCard({ batches }: { batches: ImportBatchRow[] }) {
   return (
     <section className="card">
       <h3>
-        Datenstand <span className="r">Letzte Import-Läufe</span>
+        Datenstand <span className="r">Letzte Abrufe aus Billbee</span>
         <ResetColumnsButton onClick={resetWidths} />
-        <a href="/import" className="col-reset" style={{ textDecoration: "none", marginLeft: 8 }}>
-          Zum Import →
-        </a>
       </h3>
       <div className="tablewrap">
         <table className="resizable" style={{ tableLayout: "fixed", width: total, minWidth: total }}>
@@ -77,7 +74,7 @@ export function ImportHistoryCard({ batches }: { batches: ImportBatchRow[] }) {
             {batches.length === 0 && (
               <tr>
                 <td colSpan={COLS.length} style={{ padding: "18px 12px", color: "var(--faint)", textAlign: "center" }}>
-                  Noch keine Import-Läufe protokolliert.
+                  Noch kein Abruf protokolliert.
                 </td>
               </tr>
             )}

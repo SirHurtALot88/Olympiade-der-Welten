@@ -5,21 +5,37 @@ import { buildDashboardViewModel, type ArticleAggregate, type DashboardViewModel
 import { marketValueOf, type LatestQuote } from "./marketComparison";
 import { weightedMonthlyPace } from "./pace";
 import { orderStats } from "./orderStats";
-import { LIVE_COST_SETTINGS, type CostSettingsValues } from "../pricing/costSettings";
+import { LIVE_COST_SETTINGS, applyOrderShipping, withUmsatzsteuer, type CostSettingsValues } from "../pricing/costSettings";
+import { loadAdRate, loadEbayPromo, loadOrderShipping } from "../orders/ebayPromo";
+import type { EbayPromo } from "../pricing/ebayFees";
+import { PREISKALKULATION_UST } from "../tax/regime";
+import { loadAngebotErledigt } from "../traffic/angebotErledigt";
 
 export interface ArticleAggregatesResult {
   aggregates: ArticleAggregate[];
   /** Alle Artikel, auch manuell ausgeblendete: Grundlage fuer Shop-Summen (Umsatz, Stueck), die nicht schrumpfen duerfen. */
   allAggregates: ArticleAggregate[];
   costSettings: CostSettingsValues;
+  /** Laufende eBay-Gebuehrenaktion (Einstellung), fuer "Gewinn heute" im Sortiment; null = keine. */
+  promo: EbayPromo | null;
 }
 
 /**
  * Laedt die aktive (`active=true`) `CostSettings`-Version aus der DB, sonst
  * die Konzept-Defaults (KONZEPT §7.3). Wiederverwendet von allen Seiten, die
  * mit den Kostensaetzen rechnen, sowie von `/einstellungen` (aktueller Stand).
+ *
+ * Zwei Werte kommen NICHT aus der Kostensatz-Tabelle, damit es je Zahl nur eine Quelle gibt: der globale Anzeigensatz (Einstellung `ebayAds`,
+ * Karte "eBay-Gebuehren") und das Porto (Einstellung `orderShipping`, Karte "Porto je Bestellung"). Die alten Spalten adFeeRate* und die
+ * doppelten Porto-Spalten der Tabelle werden nicht mehr gelesen.
  */
 export async function loadActiveCostSettings(prisma: PrismaClient): Promise<CostSettingsValues> {
+  const [base, adFeeRate, shipping] = await Promise.all([loadCostSettingsRow(prisma), loadAdRate(prisma), loadOrderShipping(prisma)]);
+  // adFeeRateSingle/Min/Good: veraltete Felder, die Aufrufer ausserhalb des Kostenkerns noch lesen; sie zeigen auf denselben einen Satz.
+  return applyOrderShipping({ ...base, adFeeRate, adFeeRateSingle: adFeeRate, adFeeRateMin: adFeeRate, adFeeRateGood: adFeeRate }, shipping);
+}
+
+async function loadCostSettingsRow(prisma: PrismaClient): Promise<CostSettingsValues> {
   const active = await prisma.costSettings.findFirst({
     where: { active: true },
     orderBy: { version: "desc" },
@@ -27,7 +43,6 @@ export async function loadActiveCostSettings(prisma: PrismaClient): Promise<Cost
   if (!active) return LIVE_COST_SETTINGS;
   return {
     buyShippingUnderFive: active.buyShippingUnderFive,
-    buyShippingFive: active.buyShippingFive,
     buyShippingShareFactor: active.buyShippingShareFactor,
     shippingSingle: active.shippingSingle,
     shippingPack: active.shippingPack,
@@ -44,9 +59,10 @@ export async function loadActiveCostSettings(prisma: PrismaClient): Promise<Cost
     ebayCommissionRate: active.ebayCommissionRate,
     ebayCommissionVat: active.ebayCommissionVat,
     ebayCommissionFixed: active.ebayCommissionFixed,
-    adFeeRateSingle: active.adFeeRateSingle,
-    adFeeRateMin: active.adFeeRateMin,
-    adFeeRateGood: active.adFeeRateGood,
+    adFeeRate: LIVE_COST_SETTINGS.adFeeRate,
+    adFeeRateSingle: LIVE_COST_SETTINGS.adFeeRate,
+    adFeeRateMin: LIVE_COST_SETTINGS.adFeeRate,
+    adFeeRateGood: LIVE_COST_SETTINGS.adFeeRate,
     volumeBasedCosts: active.volumeBasedCosts,
     shippingDomesticLow: active.shippingDomesticLow,
     shippingDomesticHigh: active.shippingDomesticHigh,
@@ -60,14 +76,14 @@ export async function loadActiveCostSettings(prisma: PrismaClient): Promise<Cost
 /**
  * Gemeinsamer Loader (PAGES_CONCEPT Vorarbeit): Prisma -> `ArticleAggregate[]`
  * + `CostSettingsValues`. Basis fuer den Dashboard-View-Model UND alle
- * eigenstaendigen Seiten (/sortiment, /top-flop, /empfehlungen, …), damit
+ * eigenstaendigen Seiten (/sortiment, …), damit
  * nicht jede Seite ihre eigene Prisma-Query schreibt.
  */
 export async function loadArticleAggregates(
   prisma: PrismaClient,
   opts: { includeHidden?: boolean } = {}
 ): Promise<ArticleAggregatesResult> {
-  const [articles, latestMarketPrices, costSettings, itemFacts, lastSales, recentSales, lastPriceChanges, lastEkChanges, lastPurchases, firstSales] = await Promise.all([
+  const [articles, latestMarketPrices, costSettings, itemFacts, lastSales, recentSales, lastPriceChanges, lastEkChanges, lastPurchases, firstSales, angebotErledigt, promo] = await Promise.all([
     prisma.article.findMany({
       where: { isCard: true },
       include: { saleWindows: true },
@@ -79,7 +95,7 @@ export async function loadArticleAggregates(
     // eBay-Artikelnummern aus den Verkaufsberichten: Rueckfall, wenn der Shop-Abruf sie nicht geliefert hat.
     prisma.ebayListingFact.findMany({
       where: { articleId: { not: null } },
-      select: { articleId: true, ebayItemId: true },
+      select: { articleId: true, ebayItemId: true, titleRaw: true },
       orderBy: { reportTo: "desc" },
     }),
     // Letzter Einzelverkauf je Artikel (Spalte "Letzter Verkauf")
@@ -93,6 +109,9 @@ export async function loadArticleAggregates(
     prisma.purchase.groupBy({ by: ["articleId"], _max: { date: true } }),
     // Erster Einzelverkauf je Artikel: Grundlage fuer das geschaetzte Mindestalter des eBay-Angebots (listedAge.ts)
     prisma.sale.groupBy({ by: ["articleId"], _min: { soldAt: true } }),
+    // Erledigt-Haken des Angebots-Checks (AppSetting, siehe traffic/angebotErledigt.ts)
+    loadAngebotErledigt(prisma),
+    loadEbayPromo(prisma),
   ]);
   const lastEkAtByArticle = new Map<string, Date>();
   for (const c of lastEkChanges) if (c._max.at) lastEkAtByArticle.set(c.articleId, c._max.at);
@@ -108,10 +127,15 @@ export async function loadArticleAggregates(
   const firstSoldByArticle = new Map(firstSales.map((s) => [s.articleId, s._min.soldAt]));
   const factItemByArticle = new Map<string, string>();
   for (const f of itemFacts) if (f.articleId && f.ebayItemId && !factItemByArticle.has(f.articleId)) factItemByArticle.set(f.articleId, f.ebayItemId);
+  // Jüngster eBay-Titel je Artikel aus den Verkaufsberichten (Angebots-Check: Titelprüfung); die Liste ist nach Berichtsende absteigend.
+  const factTitleByArticle = new Map<string, string>();
+  for (const f of itemFacts) if (f.articleId && f.titleRaw && !factTitleByArticle.has(f.articleId)) factTitleByArticle.set(f.articleId, f.titleRaw);
   const listedSamples: ListedSample[] = [];
   for (const a of articles) {
     const itemId = a.ebayItemId ?? factItemByArticle.get(a.id) ?? null;
-    const first = firstSoldByArticle.get(a.id);
+    // Bekannter Angebotsstart ist die bessere Stütze: der erste Verkauf des ARTIKELS kann vor einem neu eingestellten Angebot liegen und
+    // schob die Schätzung für alle kleineren Nummern um Jahre zurück.
+    const first = a.ebayListedAt ?? firstSoldByArticle.get(a.id);
     if (itemId && ITEM_ID_RE.test(itemId) && first) listedSamples.push({ itemId: Number(itemId), firstSoldAt: first });
   }
   const listedIndex = buildListedIndex(listedSamples);
@@ -157,6 +181,7 @@ export async function loadArticleAggregates(
         // Constraint kaum vorkommen) -- konservativ aufsummieren.
         existing.qty += sw.qty;
         existing.revenue += sw.revenue;
+        existing.revenueNetto = (existing.revenueNetto ?? existing.revenue - sw.revenue) + (sw.revenueNetto ?? sw.revenue);
         existing.ek += sw.ek;
         existing.ebayFeeTotal += sw.ebayFeeTotal;
         existing.shippingCost += sw.shippingCost;
@@ -169,6 +194,7 @@ export async function loadArticleAggregates(
         windows[key] = {
           qty: sw.qty,
           revenue: sw.revenue,
+          revenueNetto: sw.revenueNetto ?? sw.revenue,
           ek: sw.ek,
           ebayFeeTotal: sw.ebayFeeTotal,
           shippingCost: sw.shippingCost,
@@ -181,6 +207,20 @@ export async function loadArticleAggregates(
       }
     }
 
+    // Ein längeres Fenster enthält immer das kürzere: fehlt es (zum Beispiel weil der Artikel dort unter anderem Namen zugeordnet wurde)
+    // oder zählt es weniger, gilt das kürzere. Sonst steht "nicht verkauft" neben einem Verkauf der letzten 30 Tage.
+    // Die Korrektur bleibt, wird aber gemerkt (windowsFixed): sie überdeckt sonst stumm, dass Verkäufe unter einem anderen Namen gezählt wurden.
+    const order: SaleWindowKey[] = ["30", "90", "365", "all"];
+    let windowsFixed = false;
+    for (let i = 1; i < order.length; i++) {
+      const shorter = windows[order[i - 1]];
+      const longer = windows[order[i]];
+      if (shorter && (!longer || longer.qty < shorter.qty)) {
+        windows[order[i]] = { ...shorter, rank: null };
+        windowsFixed = true;
+      }
+    }
+
     const billbeeVk = article.currentVk !== null && article.currentVk > 0;
 
     return {
@@ -189,11 +229,15 @@ export async function loadArticleAggregates(
       setCode: article.setCode,
       packQty: article.packQty,
       stock: article.stock,
+      // eBay ist die Wahrheit (Chris, 02.12.2026): ein Artikel, den der Kampagnenbericht als beendet führt, ist nicht aktiv, auch wenn Billbee ihn noch führt.
+      // "active" bleibt der Billbee-Stamm (Nachbestellen, Kapital, Aufräumen hängen daran); eBay-Status steht getrennt in ebayActive.
       active: article.active,
+      ebayActive: article.ebayActive,
       hidden: article.hidden,
       ebayEndedAt: article.ebayEndedAt,
       cardType: article.cardType,
       ebayListed: article.ebayPrice !== null,
+      ebaySalePrice: article.ebayPrice !== null || article.ebayActive === true ? article.ebaySalePrice : null,
       delistMarkedAt: article.delistMarkedAt,
       lastSoldAt: lastSoldByArticle.get(article.id) ?? null,
       lastPriceChangeAt: lastPriceChangeByArticle.get(article.id) ?? null,
@@ -208,19 +252,35 @@ export async function loadArticleAggregates(
       lastEkAt: lastEkAtByArticle.get(article.id) ?? null,
       // Mindestalter: erst aus der eBay-Nummer, sonst Tage seit der ersten Erfassung in LEC (Opus 14.11.). Unterschaetzt
       // alte Ladenhueter, solange die DB jung ist, erfindet aber kein Alter.
+      // Echtes Einstelldatum aus dem Kampagnenbericht (Angebotsstart) vor der Schätzung über die Artikelnummern (Chris 03.12.: BETB „seit 43 Monaten“).
       listedDays:
+        (article.ebayListedAt ? Math.max(0, Math.floor((Date.now() - article.ebayListedAt.getTime()) / 86_400_000)) : null) ??
         listedDaysAtLeast(listedIndex, article.ebayItemId ?? factItemByArticle.get(article.id) ?? null, firstSoldByArticle.get(article.id) ?? null) ??
         Math.max(0, Math.floor((Date.now() - article.createdAt.getTime()) / 86_400_000)),
       paceMonth: salesByArticle.has(article.id) ? weightedMonthlyPace(salesByArticle.get(article.id)!, nowForPace) : null,
       minStock: article.minStock,
       desiredStock: article.desiredStock,
       reorderSnoozeUntil: article.reorderSnoozeUntil,
+      discontinuedAt: article.discontinuedAt,
       reorderedAt: article.reorderedAt,
       reorderedQty: article.reorderedQty,
       trafficViews: article.trafficViews,
       trafficImpressions: article.trafficImpressions,
       trafficSold: article.trafficSold,
       trafficAt: article.trafficAt,
+      trafficFrom: article.trafficFrom,
+      organicClicks: article.organicClicks,
+      organicImpressions: article.organicImpressions,
+      organicSold: article.organicSold,
+      // Eigene Verkäufe über denselben Zeitraum wie der Bericht (ab Berichtsbeginn bis heute: ein Verkauf nach dem Berichtstag zählt mit).
+      ownSoldInReport: article.trafficFrom
+        ? (salesByArticle.get(article.id) ?? []).filter((x) => x.soldAt.getTime() >= article.trafficFrom!.getTime() - 12 * 3_600_000).reduce((n, x) => n + x.qty, 0)
+        : null,
+      adImpressions: article.adImpressions,
+      adClicks: article.adClicks,
+      adSold: article.adSold,
+      adRevenue: article.adRevenue,
+      adFees: article.adFees,
       marketOverride: article.marketOverride,
       marketOverrideAt: article.marketOverrideAt,
       // Der VK aus Billbee gilt (Chris pflegt ihn dort); der eBay-Shop-Preis ist nur Rueckfall,
@@ -230,6 +290,8 @@ export async function loadArticleAggregates(
       vkAt: !billbeeVk && article.ebayPrice !== null ? article.ebayPriceAt : null,
       currentEk: article.currentEk,
       ebayItemId: article.ebayItemId ?? factItemByArticle.get(article.id) ?? null,
+      ebayTitle: factTitleByArticle.get(article.id) ?? null,
+      angebotErledigt: angebotErledigt[article.id] ?? null,
       codeNameEn: article.codeNameEn,
       codeNameDe: article.codeNameDe,
       codeHint: article.codeHint,
@@ -237,13 +299,16 @@ export async function loadArticleAggregates(
       latestMarketTrend: quote ? marketValueOf(quote, article.packQty, article.currentEk) : null,
       marketQuote: quote ?? null,
       windows,
+      windowsFixed,
     };
   });
 
   // Artikel je Bestellung aus den echten Billbee-Verkaeufen (365 Tage); ersetzt den Standardwert, sobald genug Bestellungen vorliegen.
   const measured = orderStats(recentSales.filter((s) => s.soldAt >= new Date(nowForPace.getTime() - 365 * 86_400_000)));
-  const effectiveSettings: CostSettingsValues = measured.itemsPerOrder ? { ...costSettings, itemsPerOrder: measured.itemsPerOrder } : costSettings;
-  return { aggregates: opts.includeHidden ? aggregates : aggregates.filter((a) => !a.hidden), allAggregates: aggregates, costSettings: effectiveSettings };
+  const measuredSettings: CostSettingsValues = measured.itemsPerOrder ? { ...costSettings, itemsPerOrder: measured.itemsPerOrder } : costSettings;
+  // Artikel-Sicht ist vorausschauend: Preise, die jetzt gesetzt werden, gelten fuer Verkaeufe ab 2027 -> Regelbesteuerung (tax/regime.ts).
+  const effectiveSettings = withUmsatzsteuer(measuredSettings, PREISKALKULATION_UST);
+  return { aggregates: opts.includeHidden ? aggregates : aggregates.filter((a) => !a.hidden), allAggregates: aggregates, costSettings: effectiveSettings, promo };
 }
 
 /**
@@ -257,9 +322,13 @@ export async function saveCostSettings(
 ): Promise<CostSettingsValues & { id: string; version: number; active: boolean; createdAt: Date }> {
   const maxVersion = await prisma.costSettings.aggregate({ _max: { version: true } });
   const nextVersion = (maxVersion._max.version ?? 0) + 1;
+  // `umsatzsteuer` (Laufzeit-Regel) und `adFeeRate` (Einstellung `ebayAds`) sind keine Prisma-Felder: nie in die Datenbank schreiben.
+  const { umsatzsteuer: _umsatzsteuer, adFeeRate, ...stored } = values;
+  void _umsatzsteuer;
 
   await prisma.costSettings.updateMany({ where: { active: true }, data: { active: false } });
-  return prisma.costSettings.create({ data: { ...values, version: nextVersion, active: true } });
+  const row = await prisma.costSettings.create({ data: { ...stored, version: nextVersion, active: true } });
+  return { ...row, adFeeRate };
 }
 
 export interface ImportBatchInfo {
@@ -285,6 +354,6 @@ export async function listRecentImportBatches(prisma: PrismaClient, limit = 20):
 
 /** Laedt alle Artikel + Fenster-Snapshots aus der DB und baut das Dashboard-View-Model. */
 export async function loadDashboardViewModel(prisma: PrismaClient): Promise<DashboardViewModel> {
-  const { aggregates, allAggregates, costSettings } = await loadArticleAggregates(prisma);
-  return buildDashboardViewModel(aggregates, costSettings, allAggregates);
+  const { aggregates, allAggregates, costSettings, promo } = await loadArticleAggregates(prisma);
+  return buildDashboardViewModel(aggregates, costSettings, allAggregates, promo);
 }

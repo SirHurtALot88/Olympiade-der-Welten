@@ -1,10 +1,12 @@
+import { BALD_LADENHUETER_TAGE } from "../dashboard/ladenhueter";
+
 /**
  * Ladenhüter-Abschlag (Chris, 13.11.): Verkauft sich ein Artikel mit Bestand lange nicht, bleibt der
  * Formelpreis (25–33 % Marge, Marktdeckel) nicht für immer stehen, sondern der empfohlene VK sinkt mit der Zeit.
- * Ab 120 Tagen ohne Verkauf: je weitere 30 Tage 5 % weniger, höchstens 30 %. Untergrenze ist der VK, bei dem der
+ * Ab 180 Tagen ohne Verkauf (Vorstufe „bald Ladenhüter“, eine Schwelle mit dem Lebenszyklus „Preis senken“, `dashboard/ladenhueter.ts`): je weitere 30 Tage 5 % weniger, höchstens 30 %. Untergrenze ist der VK, bei dem der
  * Deckungsbeitrag null ist (Kosten gedeckt, nichts verdient), und nie unter 4,99 €.
  */
-export const STALE_DECAY = { startDays: 120, stepDays: 30, stepPct: 0.05, maxPct: 0.3 };
+export const STALE_DECAY = { startDays: BALD_LADENHUETER_TAGE, stepDays: 30, stepPct: 0.05, maxPct: 0.3 };
 
 export function staleDiscountPct(daysSinceSale: number | null, stock: number): number {
   if (daysSinceSale === null || stock <= 0 || daysSinceSale < STALE_DECAY.startDays) return 0;

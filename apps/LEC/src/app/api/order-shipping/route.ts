@@ -10,16 +10,17 @@ export async function GET() {
   return NextResponse.json({ shipping: await loadOrderShipping(prisma) });
 }
 
-const FIELDS = ["domesticLetter", "domesticRegisteredFrom", "domesticStamp", "domesticRegistered", "domesticRegisteredShare", "foreignLetter", "foreignTracking", "foreignBuyerPays"] as const;
-const MAX = { domesticLetter: 20, domesticRegisteredFrom: 1000, domesticStamp: 20, domesticRegistered: 20, domesticRegisteredShare: 1, foreignLetter: 30, foreignTracking: 30, foreignBuyerPays: 50 } as const;
+const FIELDS = ["domesticLetter", "domesticLetterHigh", "domesticHighShare", "domesticRegisteredFrom", "domesticStamp", "domesticRegistered", "domesticRegisteredShare", "foreignLetter", "foreignTracking", "foreignBuyerPays", "foreignUntrackedBelow"] as const;
+const MAX = { domesticLetter: 20, domesticLetterHigh: 20, domesticHighShare: 1, domesticRegisteredFrom: 1000, domesticStamp: 20, domesticRegistered: 20, domesticRegisteredShare: 1, foreignLetter: 30, foreignTracking: 30, foreignBuyerPays: 50, foreignUntrackedBelow: 1000 } as const;
 
-/** Porto je Bestellung speichern (alle sechs Werte als Zahlen, EUR; Anteil 0 bis 1). */
+/** Porto je Bestellung speichern (alle Werte als Zahlen, EUR; Anteile 0 bis 1). Das ist die EINE Porto-Quelle der Kostensaetze. Fehlt `domesticLetterHigh`/`domesticHighShare`, bleibt der gespeicherte Wert. */
 export async function POST(req: NextRequest) {
   const b = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!b) return NextResponse.json({ error: "ungueltige Eingabe" }, { status: 400 });
   const out: Record<string, number> = {};
+  const current = (await loadOrderShipping(prisma)) as unknown as Record<string, number>;
   for (const f of FIELDS) {
-    const v = Number(b[f]);
+    const v = b[f] === undefined && (f === "domesticLetterHigh" || f === "domesticHighShare") ? current[f] : Number(b[f]);
     if (!(v >= 0 && v <= MAX[f])) return NextResponse.json({ error: `${f}: Wert zwischen 0 und ${MAX[f]} nötig` }, { status: 400 });
     out[f] = v;
   }

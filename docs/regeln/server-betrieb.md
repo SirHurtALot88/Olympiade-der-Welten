@@ -1,0 +1,196 @@
+# Server, Spielstände, Deploy, Betrieb
+
+Fachregeln aus der Wurzel-`CLAUDE.md`, wörtlich übernommen (Auslagerung 05.12.). Lesen: bei jedem Zugriff auf Server, Spielstände, Meldungen, Deploy oder Speicherplatz.
+Überholtes und Verlauf stehen in `docs/CLAUDE-ALT.md`.
+
+## Der Server ist die einzige Quelle
+
+Die Olympiade läuft **ausschließlich** auf dem Hetzner-Server. Nichts wird lokal gespielt,
+nichts lokal gespeichert. Wer über „den Spielstand" redet, meint den auf diesem Server.
+
+| | |
+|---|---|
+| Server | `OlympiadeServer` (Hetzner) |
+| IPv4 | `135.181.102.2` |
+| IPv6 | `2a01:4f9:c012:9009::` |
+| Benutzer | `root` |
+| App-URL | `https://olympiade.duckdns.org/foundation` |
+| Healthcheck | `https://olympiade.duckdns.org/api/health` |
+| Repo auf dem Server | `/root/Olympiade-der-Welten` |
+| Spielstand im Container | `/app/data/persistence/oly-app.sqlite` (Volume `oly-data`) |
+| Compose-Datei | `deploy/hetzner/docker-compose.yml` |
+| Dienst | `oly-app` |
+
+```sh
+ssh root@135.181.102.2
+```
+
+Der Zugang selbst (Schlüssel/Passwort) liegt bei Chris, nicht im Repo. Ebenso `deploy/hetzner/.env`
+mit Domain und Login-Geheimnissen — die Datei ist absichtlich nicht versioniert.
+
+**Per SSH kommen Agenten nicht an den Server, per HTTPS inzwischen schon** — nachgemessen am 14.10.:
+kein `ssh` im Container und Port 22 nicht erreichbar, aber die Netzwerk-Policy der Umgebung steht jetzt
+auf „alle Domains“, und `https://olympiade.duckdns.org/api/health` antwortet mit 200 (früher `403 CONNECT
+tunnel failed`). **Vor jeder Aussage „komme nicht ran“ neu messen**, statt diesen Absatz zu glauben.
+Die App selbst (Foundation, Kartenschmiede) steht hinter `/login`. Zum Live-Testen gibt es den
+Testbenutzer **Franky** — das Passwort hat Chris, es gehört nicht ins Repo. Live-Tests legen echte
+Spielstände auf dem Server an, und die Spielstand-Liste der Kartenschmiede ist für alle Benutzer
+dieselbe: eigene Testabende danach wieder löschen (`DELETE /api/kartenschmiede/spielstaende/<id>`,
+nur die mit `gespeichertVon: "Franky"`), sonst kann eine spätere Map sie für ihre Übernahme ziehen.
+Die Spielstände der Olympiade selbst kommen weiter über GitHub, siehe unten.
+
+**Befehle für Chris immer ohne nachgestellte `#`-Kommentare schreiben.** Seine Shell ist zsh, und
+die behandelt `#` interaktiv nicht als Kommentar — eine Zeile wie `befehl   # erklaerung` scheitert
+mit `command not found: #`. Erklärungen gehören in den Fließtext, nicht in die Befehlszeile.
+
+**Gefundene Fehler sofort beheben oder in `docs/design/offene-punkte-backlog.md` eintragen (Chris, 30.11.).**
+
+## An die Spielstände kommen
+
+Der Server pusht seine **komplette** SQLite (also alle Spielstände) per Cron auf den Branch
+`live-save`:
+
+```sh
+git fetch origin live-save
+git show origin/live-save:data/online-saves/hetzner-live.sqlite.gz > /tmp/abbild.gz
+gunzip -c /tmp/abbild.gz > /tmp/abbild.sqlite
+```
+
+Danach zeigt man die Werkzeuge über `OLY_APP_SQLITE_PATH` auf die **Kopie**:
+
+```sh
+OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite npx tsx scripts/e2e-saisonende-am-save-abbild.ts
+```
+
+Der SessionStart-Hook (`.claude/hooks/session-start.sh`) macht genau das automatisch, wenn der
+lokale Store leer ist. Ein Store, in dem schon Spielstände liegen, wird **nie** überschrieben.
+
+`data/online-saves/manifest.json` (JSON-Exporte auf `main`) ist der ältere, zweite Weg und nur noch
+Rückfall. Er trug über die gesamte Historie nur Smoke- und Audit-Saves, nie einen echten Stand.
+
+## `npm run dev` lokal: Auto-Export abschalten, sonst pusht er auf `main`
+
+Gefunden 16.11. bei einem visuellen Arena-Audit: `npm run dev` startet standardmäßig
+`lib/persistence/online-save-auto-export.ts`, und dieser Mechanismus **committet lokale
+Spielstände und pusht sie auf `main`** — genau das, was der Abschnitt oben als "nichts wird lokal
+gespielt, nichts lokal gespeichert" ausschließt. Bei diesem Fund baute er tatsächlich einen Commit
+("chore(daten): auto-export N Save(s)") und versuchte zu pushen; nur ein fehlgeschlagener Rebase hat
+ihn aufgehalten, und das Skript hat den Commit danach selbst zurückgenommen — verlassen sollte man
+sich darauf nicht.
+
+**Jede Session, die die App lokal mit einem Dev-Server startet** (Browser-Sichtprüfung, Screenshots,
+manuelles Durchklicken), setzt deshalb vorher:
+
+```sh
+OLY_AUTO_EXPORT_SAVES=0 OLY_AUTO_EXPORT_PUSH=0 npm run dev
+```
+
+## An Chris' In-Game-Meldungen kommen
+
+Dieselbe Mechanik, anderer Branch: der Server pusht jede über die Flagge im Spiel abgeschickte
+Meldung nach `bug-reports`. **Dafür muss Chris nichts tun** — nicht kopieren, nicht weiterleiten.
+
+```sh
+git fetch origin bug-reports
+git ls-tree -r --name-only origin/bug-reports
+git show origin/bug-reports:data/bug-reports/<datei>.json
+```
+
+Jede Meldung ist eine JSON-Datei mit `note` (Chris' Text), `page.view` (wo er stand), `game`
+(Spielstand, Saison, Spieltag) und `createdAt`. Der Dateiname trägt den Zeitstempel, `ls-tree`
+liefert sie also schon sortiert.
+
+**Vor jeder Runde einmal lesen.** Die Tickets, die sonst mühsam aus Chats zusammengesucht werden,
+stehen hier vollständig und mit Kontext — inklusive der Ansicht, in der er den Fehler gesehen hat.
+Ausführlicher: `docs/BUGFIXING_AGENT.md`.
+
+## Zuerst prüfen: spiegelt der Server überhaupt noch?
+
+```sh
+npx tsx scripts/pruefe-spiegel-frische.ts
+```
+
+Beide Spiegel (`live-save`, `bug-reports`) hängen an Crons **auf dem Server**. Fallen die aus,
+schlägt nichts fehl — es passiert nur nichts mehr, und zwar lautlos. Am 19.08. stellte sich heraus,
+dass beide seit dem 14.08. standen: fünf Tage lang war das neueste „aktuelle" Abbild fünf Tage alt,
+und keine In-Game-Meldung erreichte GitHub.
+
+**Ein veraltetes Abbild sieht aus wie ein gültiger Spielstand.** Wer darauf misst, misst die
+Vergangenheit und hält sie für die Gegenwart. Der SessionStart-Hook fährt die Prüfung deshalb bei
+jedem Start — auch dann, wenn er den Import überspringt.
+
+Beheben kann das nur Chris auf dem Server. Dafür gibt es **einen** Befehl statt fünf:
+
+```sh
+ssh root@135.181.102.2
+cd Olympiade-der-Welten && bash deploy/hetzner/spiegel-reparieren.sh
+```
+
+Das Skript prüft Crontab, Cron-Dienst, Deploy-Stand und Logs, richtet die Crons neu ein und
+spiegelt einmal sofort. Es zerstört nichts — nur mit `--deploy-loesen` fasst es den Arbeitsbaum an,
+und auch dann sagt es vorher, was es wegwirft.
+
+## Etwas auf den Server zurückspielen
+
+Nur über `deploy/hetzner/pull-repaired-save.sh` — **nicht** von Hand. Der Grund ist WAL: neben
+`oly-app.sqlite` liegen `-wal` und `-shm`, die zur alten Datei gehören. Tauscht man nur die
+Hauptdatei, schreibt SQLite beim Start die alte WAL auf den neuen Stand; bestenfalls ist der alte
+Stand zurück, schlimmstenfalls ist die Datenbank kaputt. Das Skript sichert vorher, hält die App an,
+räumt WAL/SHM weg und kann mit `--zurueck` alles rückgängig machen.
+
+## Kader auffüllen, wenn ein Kauflauf abgebrochen ist
+
+Ein Fehler beim Saisonstart konnte den KI-Kauflauf auf halber Strecke stehen lassen: die Sperre
+`skipIfExistingMarketTransfers` fragte nur „existiert IRGENDEIN Transfer dieser Saison?" und stieg
+dann für die **ganze Liga** aus. Teams blieben auf ihrem Minimum stehen, und auch ein erneuter Klick
+auf „KI picken" tat nichts. Der Code ist repariert — ein **bestehender** Spielstand holt das aber
+nicht von selbst nach, weil das Kauffenster der Saison durch ist.
+
+```sh
+ssh root@135.181.102.2
+cd Olympiade-der-Welten && bash deploy/hetzner/kader-auffuellen.sh
+```
+
+Ohne Schalter gibt es **nur den Bericht**, die App läuft weiter. `--apply` fährt den Kauf wirklich
+(sichert vorher nach `/root/oly-save-sicherungen/`, hält die App an, setzt Besitzrechte zurück),
+`--zurueck` dreht auf die letzte Sicherung zurück. Gekauft wird über denselben Produktionspfad, den
+das Spiel selbst nimmt — keine zweite Kauflogik.
+
+## Deploy
+
+`deploy/hetzner/auto-deploy.sh` pollt per Cron `main` und baut bei neuen Commits neu. Er zieht mit
+`--ff-only`; ein liegengebliebener lokaler Commit im Server-Repo blockiert ihn deshalb dauerhaft.
+Logs: `tail -f /var/log/oly-deploy.log`.
+
+**Der Server baut oly-app nicht mehr selbst (29.11.).** Mit 3,7 GB RAM scheiterte `next build` seit 23.11. an `ERR_WORKER_OUT_OF_MEMORY`
+(Chris: nicht mehr als 4 GB, größere Server sind zu teuer). Stattdessen baut `.github/workflows/oly-image.yml` bei jedem Push auf `main` das
+Image und schiebt es nach `ghcr.io/sirhurtalot88/olympiade-der-welten/oly-app` (Tags `main`, `sha-<commit>`); `auto-deploy.sh` zieht
+`sha-<commit>` per `docker compose pull` und startet neu. Ist das Image noch nicht da, probiert der nächste Cron-Lauf es erneut (bis 20 Minuten,
+kein Fehlversuch). Rückfall: `OLY_DEPLOY_LOKAL_BAUEN=1` in `deploy/hetzner/.env` baut wieder lokal. `NEXT_PUBLIC_*`-Schalter kommen jetzt aus
+GitHub-Repository-Variablen (`vars.OLY_…`). Einmalig für Chris: Paket auf public stellen. Alles Weitere:
+`docs/design/deploy-ghcr-29-11.md`.
+
+## Platz auf dem Server: Aktueller Stand der Blocker (Kurzfassung, Verlauf in `docs/CLAUDE-ALT.md`)
+
+Dockers und Containerds Datenwurzel liegen seit 16.11. auf dem Hetzner-Volume (`/mnt/HC_Volume_106761772`); wer "no space left on device" sieht, prüft zuerst
+`df -h /mnt/HC_Volume_106761772`, nicht `sda1`, dann `du -sh /var/lib/containerd`, `docker system df`, `docker system prune -af`. `/var/lib/containerd`
+(eigener Systemdienst `containerd.service`, eigene Datenwurzel unabhängig von Dockers `data-root`) war der Platzfresser, nicht `/etc/docker/daemon.json`.
+Umzugsskripte (alle: ohne Argument nur Bericht, `--apply` zieht um, `--zurueck` dreht zurück, `--loesche-altes` gibt den alten Platz frei):
+`deploy/hetzner/docker-datenwurzel-auf-volume-umziehen.sh`, `deploy/hetzner/containerd-datenwurzel-auf-volume-umziehen.sh`,
+`deploy/hetzner/save-sicherungen-auf-volume-umziehen.sh` (`/root/oly-save-sicherungen/` wird dort per Symlink aufs Volume gelegt, wächst unbegrenzt).
+`.git` auf dem Server räumt `deploy/hetzner/git-repo-aufraeumen.sh` wöchentlich (sonntags 04:10, dritter Cron neben den Push-Crons, `install-live-save-cron.sh`)
+per `git gc --prune=now`, weil `push-live-save.sh`/`push-bug-reports.sh` bewusst elternlose Commits per Force-Push bauen.
+
+## Server-Stand prüfen, Sicherungen aufräumen, Dependabot (05.12., Backlog #22, #26, #28)
+
+**Server-Stand prüfen (Agenten, per HTTPS).** Ein Push-Alarm (ntfy-Wächter) wurde verworfen (Chris, 05.12.); stattdessen prüft die Projektleitung den Server hin und wieder selbst und notiert das Ergebnis im Chat. Der SessionStart-Hook fährt die Prüfung bei jedem Start mit. Von Hand:
+
+```sh
+npx tsx scripts/pruefe-server-stand.ts
+```
+
+`/api/health` meldet dafür zusätzlich `commit` (kurzer Hash des laufenden Builds) und `gebautAm`; beides kommt aus dem Build-Stempel `NEXT_PUBLIC_OLY_BUILD_SHA`/`_DATE` (Image-Workflow: `github.sha`), ohne Stempel `null`. Das Skript zeigt Status, `database.ok`, `activeSaveId`, vergleicht den Commit mit `origin/main` („live = main“ / „live hinkt N Commits / X min hinter main“; ein Deploy braucht bis etwa 30 Minuten / „commit unbekannt (alter Build)“) und das Spiegel-Alter von `live-save` und `bug-reports`. Endet immer mit 0. Plattenplatz sieht man so nicht; dafür bleibt `df -h /mnt/HC_Volume_106761772` auf dem Server.
+
+**Sicherungen aufräumen (`deploy/hetzner/sicherungen-aufraeumen.sh`, sonntags 04:30, Log `/var/log/oly-sicherungen-aufraeumen.log`).** `/root/oly-save-sicherungen/` (nach `save-sicherungen-auf-volume-umziehen.sh` ein Symlink aufs Volume, das Skript löst ihn auf) behält die neuesten 10 Sicherungen plus die jeweils neueste je Kalendermonat; nur `*.sqlite` und `*.sqlite.gz` werden angefasst. Ohne Schalter nur Bericht, `--apply` löscht (der Cron nutzt `--apply`).
+
+**Dependabot (`.github/dependabot.yml`).** npm wöchentlich (montags), gebündelt, nur Minor und Patch; Sicherheitsupdates einzeln; GitHub Actions monatlich; kein Major-Sprung (Next, React, Vitest bleiben, bis jemand sie bewusst hebt). `apps/LEC` ist mit eigener Gruppe aufgenommen (eigene `package.json`, eigener CI-Job `lec`); `apps/kartenschmiede` hat keine eigene `package.json` und fehlt bewusst. Eine Änderung an `package.json`/`package-lock.json` der Wurzel fährt über `scripts/ci-umfang.sh` die volle Suite samt Arena und Image-Probe (gewollt, `tests/ci-umfang-pr.test.ts`); `apps/LEC/package*.json` löst nur den Job `lec` aus.

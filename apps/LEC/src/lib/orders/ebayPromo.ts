@@ -1,9 +1,12 @@
 import type { PrismaClient } from "@prisma/client";
-import { DEFAULT_EBAY_PROMO, DEFAULT_ORDER_SHIPPING, type EbayPromo, type OrderShippingSettings } from "./rating";
+import { DEFAULT_AD_RATE, DEFAULT_EBAY_PROMO, type EbayPromo } from "../pricing/ebayFees";
+import { DEFAULT_ORDER_SHIPPING, type OrderShippingSettings } from "./rating";
+
+export { DEFAULT_AD_RATE };
 
 const KEY = "ebayPromo";
 
-/** Aktuelle Gebuehrenaktion. Ohne gespeicherten Wert gilt die Aktion vom 24.11. (4,9 % + 0,10 €) ohne bekanntes Ende. `null` = Aktion ausgeschaltet. */
+/** Aktuelle Gebuehrenaktion (die EINE Quelle fuer Satz, Festbetrag und Ende). Ohne gespeicherten Wert gilt die Aktion vom 24.11. (4,9 % + 0,10 € je Bestellung) bis 31.03.2027. `null` = Aktion ausgeschaltet. */
 export async function loadEbayPromo(prisma: PrismaClient): Promise<EbayPromo | null> {
   const row = await prisma.appSetting.findUnique({ where: { key: KEY } });
   if (!row) return DEFAULT_EBAY_PROMO;
@@ -26,10 +29,10 @@ export async function saveEbayPromo(prisma: PrismaClient, promo: (EbayPromo & { 
 
 const ADS_KEY = "ebayAds";
 
-/** Standard: 8,5 % im Schnitt (Chris, 28.11.: Anzeigen sind auf 10 % gedeckelt, "rechne mit 8 bis 9"). */
-export const DEFAULT_AD_RATE = 0.085;
-
-/** Anzeigengebuehr (netto) als Satz auf den Verkaufspreis, im Schnitt aller Bestellungen. */
+/**
+ * Der EINE globale Anzeigensatz (netto, Anteil vom Umsatz, Durchschnitt ueber alle Verkaeufe). Vorgabe 9,2 % aus der Messung vom 02.12.2026,
+ * Herleitung bei `DEFAULT_AD_RATE` (pricing/ebayFees.ts). Je Angebot geht der Satz aus `AdRate` vor (`effectiveAdRate`).
+ */
 export async function loadAdRate(prisma: PrismaClient): Promise<number> {
   const row = await prisma.appSetting.findUnique({ where: { key: ADS_KEY } });
   if (!row) return DEFAULT_AD_RATE;
@@ -57,6 +60,8 @@ export async function loadOrderShipping(prisma: PrismaClient): Promise<OrderShip
     const num = (x: unknown, d: number, max: number) => (typeof x === "number" && x >= 0 && x <= max ? x : d);
     return {
       domesticLetter: num(v.domesticLetter, DEFAULT_ORDER_SHIPPING.domesticLetter, 20),
+      domesticLetterHigh: num(v.domesticLetterHigh, DEFAULT_ORDER_SHIPPING.domesticLetterHigh, 20),
+      domesticHighShare: num(v.domesticHighShare, DEFAULT_ORDER_SHIPPING.domesticHighShare, 1),
       domesticRegisteredFrom: num(v.domesticRegisteredFrom, DEFAULT_ORDER_SHIPPING.domesticRegisteredFrom, 1000),
       domesticStamp: num(v.domesticStamp, DEFAULT_ORDER_SHIPPING.domesticStamp, 20),
       domesticRegistered: num(v.domesticRegistered, DEFAULT_ORDER_SHIPPING.domesticRegistered, 20),
@@ -64,6 +69,7 @@ export async function loadOrderShipping(prisma: PrismaClient): Promise<OrderShip
       foreignLetter: num(v.foreignLetter, DEFAULT_ORDER_SHIPPING.foreignLetter, 30),
       foreignTracking: num(v.foreignTracking, DEFAULT_ORDER_SHIPPING.foreignTracking, 30),
       foreignBuyerPays: num(v.foreignBuyerPays, DEFAULT_ORDER_SHIPPING.foreignBuyerPays, 50),
+      foreignUntrackedBelow: num(v.foreignUntrackedBelow, DEFAULT_ORDER_SHIPPING.foreignUntrackedBelow, 1000),
     };
   } catch {
     return DEFAULT_ORDER_SHIPPING;

@@ -21,7 +21,7 @@ describe("Saisonstand modern: Verträge", () => {
   });
   it("Cash im Minus ist rot, im Plus ohne Auszeichnung", () => {
     expect(MODERN).toMatch(/\(z\.cash \?\? 0\) < 0 \? "is-neg" : undefined/);
-    expect(MODERN).toMatch(/wert != null && wert < 0 \? " bc-minus"/);
+    expect(MODERN).toMatch(/wert != null && wert < 0 \? " bc-delta bc-minus"/);
     expect(CSS).toContain(".ssm .is-neg");
     const start = MODERN.indexOf('key: "cash"');
     const zelle = MODERN.slice(start, MODERN.indexOf("\n", start));

@@ -7,36 +7,50 @@ import { UpdateButton } from "./UpdateButton";
 
 type NavKey =
   | "dashboard"
+  | "heute"
   | "cockpit"
+  | "forecast"
+  | "steuer"
+  | "anzeigen"
+  | "tests"
   | "sortiment"
   | "bestellungen"
-  | "topflop"
-  | "marktpreise"
-  | "empfehlungen"
-  | "import"
-  | "einstellungen";
+  | "einkauf"
+  | "einstellungen"
+  | "ranking";
 
 // Nur zwei Seiten: Dashboard (das Wichtigste) und Sortiment (alle Details). Die uebrigen Seiten bleiben
 // per Adresse erreichbar, stehen aber nicht mehr in der Navigation. Einstellungen (Billbee-Zugang,
 // Datenstand) liegt als kleiner Link unten.
 const NAV_ITEMS: { key: NavKey; label: string; href: string }[] = [
   { key: "dashboard", label: "Dashboard", href: "/" },
+  { key: "heute", label: "Heute", href: "/heute" },
   { key: "sortiment", label: "Sortiment", href: "/sortiment" },
   { key: "bestellungen", label: "Bestellungen", href: "/bestellungen" },
+  { key: "einkauf", label: "Einkauf", href: "/einkauf" },
   { key: "cockpit", label: "Finanzen", href: "/cockpit" },
+  { key: "forecast", label: "Forecast", href: "/forecast" },
+  { key: "steuer", label: "Steuer", href: "/steuer" },
+  { key: "anzeigen", label: "Anzeigen", href: "/anzeigen" },
+  { key: "tests", label: "Tests", href: "/tests" },
+  // Game Ranking (Chris 05.12.2026): eigene Seite unter public/game-ranking/, gleiche Anmeldung wie LEC.
+  { key: "ranking", label: "Game Ranking", href: "/game-ranking" },
 ];
 
 /** Ordnet die aktuelle Route dem Sidebar-Eintrag zu (aktiver Zustand aus der Route). */
 function navKeyForPath(pathname: string): NavKey {
   if (pathname === "/") return "dashboard";
+  if (pathname.startsWith("/heute")) return "heute";
   if (pathname.startsWith("/cockpit")) return "cockpit";
+  if (pathname.startsWith("/forecast")) return "forecast";
+  if (pathname.startsWith("/steuer")) return "steuer";
+  if (pathname.startsWith("/anzeigen")) return "anzeigen";
+  if (pathname.startsWith("/tests")) return "tests";
   if (pathname.startsWith("/sortiment")) return "sortiment";
   if (pathname.startsWith("/bestellungen")) return "bestellungen";
-  if (pathname.startsWith("/top-flop")) return "topflop";
-  if (pathname.startsWith("/marktpreise")) return "marktpreise";
-  if (pathname.startsWith("/empfehlungen")) return "empfehlungen";
-  if (pathname.startsWith("/import")) return "import";
+  if (pathname.startsWith("/einkauf")) return "einkauf";
   if (pathname.startsWith("/einstellungen")) return "einstellungen";
+  if (pathname.startsWith("/game-ranking")) return "ranking";
   return "dashboard";
 }
 
@@ -70,6 +84,15 @@ function StandZeile() {
           {i.label} {agoShort(i.at)}
         </span>
       ))}
+      {stand.version && (
+        <span
+          className="stand-i stand-version"
+          title={`Laufende Version: ${stand.version.commit ?? "unbekannt (älterer Build)"}${stand.version.builtAt ? `\nGebaut: ${new Date(stand.version.builtAt).toLocaleString("de-DE")}` : ""}\nServer gestartet: ${new Date(stand.version.startedAt).toLocaleString("de-DE")}`}
+        >
+          Version {stand.version.commit ?? "?"} · seit{" "}
+          {new Date(stand.version.builtAt ?? stand.version.startedAt).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+        </span>
+      )}
       {stand.marktAbdeckung != null && (
         <span className="stand-i" title={`${stand.withMarkt} von ${stand.withStock} Artikeln mit Bestand haben einen Cardmarket-Marktwert`}>
           Marktwert {Math.round(stand.marktAbdeckung * 100)} %

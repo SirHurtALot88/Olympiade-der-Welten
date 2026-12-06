@@ -98,7 +98,7 @@ const STUFEN: ReadonlyArray<{ id: MatchdayIntensityStage; label: string; heiss?:
   { id: "normal", label: "Normal" },
   { id: "push", label: "Vollgas", heiss: true },
 ];
-const GLYPHEN_TON: Record<Glyphe, string> = { "++": "bc-plus", "+": "bc-plus", "·": "bc-null", "−": "bc-minus", "−−": "bc-minus" };
+const GLYPHEN_TON: Record<Glyphe, string> = { "++": "bc-delta bc-plus", "+": "bc-delta bc-plus", "·": "bc-delta bc-null", "−": "bc-delta bc-minus", "−−": "bc-delta bc-minus" };
 
 /** Verbindliche Sperrgründe: Spieler, die gar nicht antreten können oder dürfen (nicht: „steht in der anderen Disziplin"). */
 const SPERRTEXT: Record<string, string> = {
@@ -1339,7 +1339,7 @@ export default function EinsatzlisteModern(props: Props) {
       render: (z) => (
         <span className="elm-kz__sw bc-t">
           <strong>{f1(z.wert)}</strong>
-          {z.delta != null ? <small className={z.delta > 0 ? "bc-plus" : z.delta < 0 ? "bc-minus" : "bc-null"}>{vz(z.delta)}</small> : null}
+          {z.delta != null ? <small className={z.delta > 0 ? "bc-delta bc-plus" : z.delta < 0 ? "bc-delta bc-minus" : "bc-delta bc-null"}>{vz(z.delta)}</small> : null}
         </span>
       ),
     },
@@ -1546,7 +1546,7 @@ export default function EinsatzlisteModern(props: Props) {
               <div className="elm-rw bc-t" data-bc-tip="Rechenweg der Last — dieselbe Rechnung wie die Buchung">
                 <span>Grundlast (Stufe {stufeText})</span><b>{f1(teile.grundlast)}</b>
                 <span>{name}: {attrName(rolle.strainAttribute)} {teile.resistenz != null ? Math.round(teile.resistenz) : "–"}{teile.abstand < 0 ? `, fehlen ${Math.round(-teile.abstand)}` : teile.abstand > 0 ? `, ${Math.round(teile.abstand)} über der Schwelle` : ""}</span>
-                <b className={teile.zusatz > 0 ? "bc-minus" : teile.zusatz < 0 ? "bc-plus" : "bc-null"}>{vz(teile.zusatz)}{teile.amDeckel ? " (Deckel)" : ""}</b>
+                <b className={teile.zusatz > 0 ? "bc-delta bc-minus" : teile.zusatz < 0 ? "bc-delta bc-plus" : "bc-delta bc-null"}>{vz(teile.zusatz)}{teile.amDeckel ? " (Deckel)" : ""}</b>
                 <span>Einsatz {STUFEN.find((st) => st.id === getDisciplineIntensity(fokusSlot.disciplineSide))?.label ?? ""} und Trait</span><b>× {ZAHL.format(Number((b.last / (teile.grundlast + teile.zusatz || 1)).toFixed(2)))}</b>
                 <i />
                 <span className="gr">Last dieses Einsatzes</span><b className="gr"><LastZahl b={b} gross /></b>

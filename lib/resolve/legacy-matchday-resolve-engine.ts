@@ -1471,7 +1471,7 @@ export function buildLegacyMatchdayResolvePreview(
                         (climbingRouteAnkerVariante(base.gameState, disciplineId) === "routeKurz"
                           ? "routeKurz"
                           : // SPIELZEIT-REGEL (30.11., lib/resolve/spielzeit-regel.ts): Basketball/Gewichtheben-Spieltag mit der alten Spielzeit -> alte Anker.
-                            spielzeitAnkerVariante(base.gameState, disciplineId) === "spielzeitAlt"
+                            spielzeitAnkerVariante(base.gameState, disciplineId, base.matchdayId) === "spielzeitAlt"
                             ? "spielzeitAlt"
                             : "standard"),
       });

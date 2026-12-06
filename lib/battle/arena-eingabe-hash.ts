@@ -19,7 +19,7 @@ import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
-import { dauerRegelFuer, istDauerDisziplin, istDauerNeu2Disziplin } from "@/lib/resolve/dauer-nach-kadergroesse";
+import { DAUER_DISZIPLINEN, dauerRegelFuer, istDauerDisziplin, istDauerNeu2Disziplin } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { climbingRouteFuer } from "@/lib/resolve/climbing-route";
 import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
 import { istSpielzeitDisziplin, spielzeitRegelFuer } from "@/lib/resolve/spielzeit-regel";
@@ -176,7 +176,11 @@ export function berechneArenaEingabeHash(input: {
       // SPIELZEIT-REGEL (30.11., lib/resolve/spielzeit-regel.ts): nur Hockey, Basketball, Gewichtheben, Spurt; jede andere Disziplin behaelt ihren Hash.
       ...(istSpielzeitDisziplin(input.disciplineId) ? { spielzeitRegel: spielzeitRegelFuer(input.gameState, input.matchdayId) } : {}),
       // DAUER NACH KADERGROESSE (30.11., lib/resolve/dauer-nach-kadergroesse.ts): nur die betroffenen Disziplinen; jede andere behaelt ihren Hash.
-      ...(istDauerDisziplin(input.disciplineId) ? { dauerRegel: dauerRegelFuer(input.gameState, input.matchdayId) } : {}),
+      // DAUER BREAKING/I-SPY (01.12.): Breaking und I-Spy tragen die Regel nur unter "neu2" im Hash (unter "alt"/"neu" rechnen sie wie vorher: gleicher Hash).
+      ...(istDauerDisziplin(input.disciplineId) &&
+      ((DAUER_DISZIPLINEN as readonly string[]).includes(input.disciplineId) || dauerRegelFuer(input.gameState, input.matchdayId) === "neu2")
+        ? { dauerRegel: dauerRegelFuer(input.gameState, input.matchdayId) }
+        : {}),
       // BEST OF 3 (01.12.): TDM und Mini-DM nur in der Stufe "neu2" (Serie bzw. lange Runden mit Finale); in "alt"/"neu" rechnen sie wie vorher und behalten ihren Hash.
       ...(istDauerNeu2Disziplin(input.disciplineId) && dauerRegelFuer(input.gameState, input.matchdayId) === "neu2" ? { dauerRegel: "neu2" } : {}) }))
     .digest("hex");

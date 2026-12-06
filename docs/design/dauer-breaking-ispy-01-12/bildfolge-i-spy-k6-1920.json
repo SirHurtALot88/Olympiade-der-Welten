@@ -1,0 +1,94 @@
+{
+ "disziplin": "i-spy",
+ "k": 6,
+ "viewport": "1920x1080",
+ "saat": 1,
+ "band": [
+  220,
+  280
+ ],
+ "pruefungen": {
+  "dauerSek": 238,
+  "imBand": true,
+  "simProSekunde": 0.344,
+  "zeitSpruenge": [
+   {
+    "v": 21,
+    "dt": 0.71
+   },
+   {
+    "v": 31,
+    "dt": 0.74
+   },
+   {
+    "v": 33,
+    "dt": 0.6
+   },
+   {
+    "v": 83,
+    "dt": 0.68
+   },
+   {
+    "v": 110,
+    "dt": 0.56
+   },
+   {
+    "v": 117,
+    "dt": 0.54
+   },
+   {
+    "v": 121,
+    "dt": 0.71
+   },
+   {
+    "v": 131,
+    "dt": 0.66
+   },
+   {
+    "v": 142,
+    "dt": 0.59
+   },
+   {
+    "v": 151,
+    "dt": 0.68
+   },
+   {
+    "v": 181,
+    "dt": 0.54
+   },
+   {
+    "v": 215,
+    "dt": 0.73
+   },
+   {
+    "v": 218,
+    "dt": 0.58
+   }
+  ],
+  "pausenSekunden": 7,
+  "zeigerBewegtInPause": 0,
+  "uhrZaehltInPauseWeiter": false,
+  "tafeln": [
+   "Zwischenstand nach Halle 1 von 2"
+  ],
+  "endstandKopf": "3145 : 3492",
+  "endstandSonde": [
+   3145,
+   3492
+  ],
+  "bloecke": 2,
+  "endstandGleich": true
+ },
+ "bilder": [
+  {
+   "datei": "i-spy-k6-1920-tafel-1.jpg",
+   "tafel": "Zwischenstand nach Halle 1 von 2",
+   "v": 116
+  },
+  {
+   "datei": "i-spy-k6-1920-ende.jpg",
+   "kopf": "3145 : 3492"
+  }
+ ],
+ "fehler": []
+}

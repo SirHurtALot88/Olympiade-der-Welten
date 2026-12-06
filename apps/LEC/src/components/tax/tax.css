@@ -1,0 +1,31 @@
+/* Steuer-Reiter, Vorsatz tax-, baut auf den bst-Klassen der Bestellseiten auf. */
+.bst.tax { max-width: 1100px; }
+.bst.tax > * { min-width: 0; }
+.tax-scroll { overflow-x: auto; }
+.tax-nav { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tax-nav b { font-size: 1.05rem; }
+.tax-kz { display: grid; gap: 4px; margin-top: 12px; font-size: 0.9rem; }
+.tax-kz span { display: inline-block; min-width: 46px; font-weight: 700; color: var(--accent-ink); }
+.tax-kz b { font-variant-numeric: tabular-nums; }
+.tax-filed { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+.tax-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-top: 10px; }
+.tax-table th { text-align: left; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.tax-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.tax-table tr:last-child td { border-bottom: 0; }
+.tax-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tax-est { color: var(--market); cursor: help; }
+.tax-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.tax-form label { display: grid; gap: 3px; font-size: 0.76rem; color: var(--muted); }
+.tax-form input, .tax-form select { padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel2); color: var(--ink); font: inherit; font-size: 0.9rem; min-width: 0; }
+.tax-form label:nth-child(3) input { width: 220px; }
+.tax-form label:nth-child(4) input { width: 110px; }
+.tax-hint, .tax-msg { flex-basis: 100%; font-size: 0.78rem; color: var(--muted); }
+.tax-del { border: 0; background: none; color: var(--muted); font-size: 1.1rem; cursor: pointer; padding: 0 6px; }
+.tax-del:hover { color: var(--crit); }
+.tax-banner { background: var(--warn-bg); color: var(--warn); border-radius: 12px; padding: 10px 14px; font-size: 0.9rem; }
+.tax-banner.crit { background: var(--crit-bg); color: var(--crit); }
+.tax-banner a { color: inherit; font-weight: 700; }
+@media (max-width: 640px) { .tax-form label:nth-child(3), .tax-form label:nth-child(3) input { width: 100%; } .tax-table { font-size: 0.8rem; } .tax-table th, .tax-table td { padding: 6px 5px; } }
+.tax .bst-kv b { white-space: nowrap; }
+.tax-form label.tax-filed-item { display: inline-flex; align-items: center; gap: 6px; }
+.tax-form label.tax-filed-item input { min-width: 0; }

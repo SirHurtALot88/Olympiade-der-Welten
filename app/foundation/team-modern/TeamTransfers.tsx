@@ -17,11 +17,11 @@ import type { TeamDisciplineRankRowCore } from "@/lib/foundation/team-discipline
 import { saisonText, transferBilanz, transferZeilen, zeitText, type TransferZeile } from "@/lib/foundation/team-seiten-ansichten";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
+import { Delta } from "@/components/foundation/broadcast/Delta";
 import { de } from "../transfermarkt-modern/tm-format";
 
 type Bewertung = { marktwert: number | null; pps: number | null; klasse: string | null };
 
-const VZ = (x: number, nk = 1) => `${x > 0.049 ? "+" : x < -0.049 ? "−" : "±"}${de(Math.abs(x), nk)}`;
 
 export default function TeamTransfers({
   gameState,
@@ -160,7 +160,7 @@ export default function TeamTransfers({
                       </td>
                       <td className="bc-t">{z.laufzeit} S</td>
                       <td className="bc-t">{z.mwHeute != null ? de(z.mwHeute) : "—"}</td>
-                      <td className={`bc-t ${z.aenderung == null ? "" : z.aenderung >= 0 ? "bc-plus" : "bc-minus"}`}>{z.aenderung != null ? VZ(z.aenderung) : "—"}</td>
+                      <td className="bc-t">{z.aenderung != null ? <Delta wert={z.aenderung} /> : "—"}</td>
                       <td className="bc-t">{z.pps != null ? de(z.pps) : "—"}</td>
                       <td className="l">{z.weg}</td>
                     </tr>
@@ -195,7 +195,7 @@ export default function TeamTransfers({
             </div>
             <div>
               <small>Saldo</small>
-              <strong className={`bc-t ${bilanz.saldo >= 0 ? "bc-plus" : "bc-minus"}`}>{VZ(bilanz.saldo)}</strong>
+              <Delta wert={bilanz.saldo} tag="strong" className="bc-t" />
               <span>C</span>
             </div>
           </div>

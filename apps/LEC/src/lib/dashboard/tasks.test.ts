@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isTaskKey, matchesTask, taskCounts } from "./tasks";
+import { isTaskKey, matchesTask, reportAgeHint, taskCounts } from "./tasks";
 
 const base = { articleId: "a", active: true, hidden: false, stock: 2, reorderDue: false, market: null, lifecycle: null, delistMarkedAt: null, ebayEndedAt: null, codeName: null } as const;
 const none = new Set<string>();
@@ -39,12 +39,30 @@ describe("Daten pruefen", () => {
     expect(matchesTask("daten", { ...base, ekMissing: true, stock: 0, windows: w(2) }, none)).toBe(true);
     expect(matchesTask("daten", { ...base, ekMissing: false, windows: w(3), dbIIPercent: -0.1 }, none)).toBe(true);
     expect(matchesTask("daten", { ...base, ekMissing: false, windows: w(2), dbIIPercent: -0.1 }, none)).toBe(false);
-    expect(matchesTask("daten", { ...base, ekMissing: false, ek: 16, market: { value: 10 } as never }, none)).toBe(true);
-    expect(matchesTask("daten", { ...base, ekMissing: false, ek: 14, market: { value: 10 } as never }, none)).toBe(false);
+    // Kein zirkulaerer EK-ueber-Markt-Vergleich mehr in der Aufgabe: das macht der Filter "VK vs. Markt".
+    expect(matchesTask("daten", { ...base, ekMissing: false, ek: 16, market: { value: 10 } as never } as never, none)).toBe(false);
+    // neverBought-Regel (01.12.): noch nie eingekauft ist nicht "EK fehlt"; bei einem frueheren Verkauf (nicht in 365 Tagen) schon.
+    expect(matchesTask("daten", { ...base, ekMissing: true, neverBought: true, stock: 0 }, none)).toBe(false);
+    expect(matchesTask("daten", { ...base, ekMissing: true, neverBought: false, stock: 0 }, none)).toBe(true);
   });
   it("Aufraeumen hat Vorrang vor Daten pruefen", () => {
     expect(matchesTask("daten", { ...base, ekMissing: true, ebayEndedAt: "2026-11-01" }, none)).toBe(false);
     expect(matchesTask("aufraeumen", { ...base, ekMissing: true, ebayEndedAt: "2026-11-01" }, none)).toBe(true);
+  });
+});
+
+describe("Angebot prüfen", () => {
+  const a = (locked: boolean, kinds = 1) => ({ reasons: Array.from({ length: kinds }, () => ({ kind: "nie_geklickt", label: "x", text: "y" })), title: null, erledigt: locked ? { locked: true } : null }) as never;
+  it("nur mit Grund, Bestand, aktiv und ohne Sperre", () => {
+    expect(matchesTask("angebot", { ...base, angebot: a(false) }, none)).toBe(true);
+    expect(matchesTask("angebot", { ...base, angebot: a(true) }, none)).toBe(false);
+    expect(matchesTask("angebot", { ...base, angebot: a(false, 0) }, none)).toBe(false);
+    expect(matchesTask("angebot", { ...base, stock: 0, angebot: a(false) }, none)).toBe(false);
+    expect(matchesTask("angebot", { ...base, hidden: true, angebot: a(false) }, none)).toBe(false);
+    expect(matchesTask("angebot", base, none)).toBe(false);
+  });
+  it("wird gezählt", () => {
+    expect(taskCounts([{ ...base, angebot: a(false) }], none).angebot).toBe(1);
   });
 });
 
@@ -65,5 +83,21 @@ describe("taskCounts und isTaskKey", () => {
     expect(matchesTask("preis", { ...base, traffic: t("angesehen", false) }, none)).toBe(false);
     expect(matchesTask("auslisten", { ...base, traffic: t("unsichtbar") }, none)).toBe(true);
     expect(matchesTask("auslisten", { ...base, traffic: t("laeuft") }, none)).toBe(false);
+  });
+});
+
+describe("reportAgeHint (U3)", () => {
+  const now = new Date("2026-12-02T10:00:00Z");
+  it("kein Hinweis ohne Bericht oder unter 35 Tagen", () => {
+    expect(reportAgeHint(null, now)).toBeNull();
+    expect(reportAgeHint("2026-11-02", now)).toBeNull(); // 30 Tage
+    expect(reportAgeHint("2026-10-29", now)).toBeNull(); // 34 Tage
+  });
+  it("ab 35 Tagen ein Hinweis mit Datum, Alter und Link zur Karte", () => {
+    const h = reportAgeHint("2026-10-28", now)!;
+    expect(h.days).toBe(35);
+    expect(h.text).toBe("Kampagnenbericht vom 28.10., bitte neu hochladen (35 Tage alt)");
+    expect(h.href).toBe("/anzeigen#traffic-bericht");
+    expect(reportAgeHint("2026-08-01", now)!.days).toBeGreaterThan(100);
   });
 });

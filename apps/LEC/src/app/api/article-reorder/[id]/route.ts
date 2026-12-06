@@ -16,6 +16,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const until = days === null ? null : new Date(Date.now() + (days as number) * 86_400_000);
   const res = await prisma.article.updateMany({ where: { id }, data: { reorderSnoozeUntil: until } });
   if (res.count === 0) return NextResponse.json({ error: "Artikel nicht gefunden" }, { status: 404 });
-  for (const p of ["/", "/sortiment", "/empfehlungen"]) revalidatePath(p);
+  for (const p of ["/", "/sortiment"]) revalidatePath(p);
   return NextResponse.json({ ok: true, until: until ? until.toISOString() : null });
 }

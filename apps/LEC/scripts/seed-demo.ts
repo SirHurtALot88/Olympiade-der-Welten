@@ -17,9 +17,7 @@
 import { PrismaClient } from "@prisma/client";
 import path from "node:path";
 import { loadDotEnv } from "./_env";
-import type { BillbeeImportResult, BillbeeRow } from "../src/lib/importers/billbee";
-import type { BillbeeArtikelRow } from "../src/lib/importers/billbeeArtikel";
-import type { EbayImportResult } from "../src/lib/importers/ebay";
+import type { BillbeeArtikelRow, BillbeeImportResult, BillbeeRow } from "../src/lib/pipeline/rows";
 import { buildImportPlan } from "../src/lib/pipeline/importPlan";
 import { persistBillbeeArtikel, persistImportPlan } from "../src/lib/pipeline/persist";
 import { normalizeArticleName } from "../src/lib/parsing/name";
@@ -198,47 +196,7 @@ async function main() {
     windowResult(articles, "365", 365, today),
     windowResult(articles, "all", null, today),
   ];
-  // eBay-Report (365 T) mit Gebuehren nach dem geprueften Modell 0,35 + VK×11 %×1,19 + VK×9 %×1,19,
-  // damit die Fenster-Snapshots wie in Produktion einen eBay-Gebuehrenblock tragen.
-  const ebay: EbayImportResult = {
-    reportFrom: results[2].windowFrom,
-    reportTo: results[2].windowTo,
-    subscriptionFee: 665.98,
-    rows: results[2].rows.map((r, i) => {
-      const commission = r.qty * DEFAULT_COST_SETTINGS.ebayCommissionFixed + r.revenue * DEFAULT_COST_SETTINGS.ebayCommissionRate * 1.19;
-      const ad = r.revenue * DEFAULT_COST_SETTINGS.adFeeRateSingle * 1.19;
-      const total = round2(commission + ad);
-      return {
-        titleRaw: r.nameRaw,
-        titleNormalized: r.nameNormalized,
-        setCode: r.setCode,
-        isCard: true,
-        ebayItemId: String(300000000000 + i),
-        shopCategoryL1: "Yu-Gi-Oh!",
-        shopCategoryL2: null,
-        qtySold: r.qty,
-        totalRevenueGross: r.revenue,
-        revenueNetShipping: r.revenue,
-        shippingPaidByBuyer: 0,
-        totalSellingCosts: total,
-        listingFees: 0,
-        optionalFees: 0,
-        salesCommission: round2(commission),
-        adFeesBasic: round2(ad),
-        adFeesPremium: 0,
-        adFeesExpress: 0,
-        adFeesExternal: 0,
-        internationalFees: 0,
-        otherFees: 0,
-        depositFees: 0,
-        feeCredits: 0,
-        shippingLabelCost: 0,
-        revenueAfterCosts: round2(r.revenue - total),
-        avgSellingPrice: round2(r.revenue / r.qty),
-      };
-    }),
-  };
-  const plan = buildImportPlan(results, ebay, DEFAULT_COST_SETTINGS);
+  const plan = buildImportPlan(results, DEFAULT_COST_SETTINGS);
   const persisted = await persistImportPlan(prisma, plan);
   console.log(`Artikel: ${persisted.articlesUpserted}, Fenster-Snapshots: ${persisted.saleWindowsWritten}`);
 
@@ -275,19 +233,6 @@ async function main() {
   await prisma.importBatch.create({
     data: { kind: "billbee_artikel", fileName: "demo-artikelstamm.xlsx", rowCount: stamm.length, matchedCount: stamm.length, createdAt: today },
   });
-  await prisma.importBatch.create({
-    data: {
-      kind: "ebay",
-      windowFrom: new Date(today.getTime() - 365 * 86400000),
-      windowTo: today,
-      fileName: "demo-ebay-report.csv",
-      rowCount: ebay.rows.length,
-      matchedCount: plan.stats.matchedArticles,
-      unmatchedCount: plan.stats.unmatchedEbayListings,
-      createdAt: today,
-    },
-  });
-
   // Einige Einkaeufe der letzten 120 Tage (Demo fuer "Einkaufstempo"; in Produktion liefert
   // derzeit kein Importer diese Tabelle -> dort leerer Zustand).
   const dbArticles = await prisma.article.findMany({ where: { active: true, currentEk: { not: null } }, select: { id: true, currentEk: true } });

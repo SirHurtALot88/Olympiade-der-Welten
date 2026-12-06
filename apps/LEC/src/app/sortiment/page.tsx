@@ -1,51 +1,34 @@
 import { prisma } from "@/lib/db/client";
-import { loadArticleAggregates } from "@/lib/dashboard/queries";
-import { classifyArticles, buildFullSortiment, shopVolumeFromAggregates } from "@/lib/dashboard/viewModel";
-import { computeMarketTargetRange } from "@/lib/pricing/costEngine";
-import type { BandPoint } from "@/components/sortiment/PreisUeberblick";
+import { loadSortimentCached } from "@/lib/dashboard/sortimentCache";
+import { splitSortimentForClient } from "@/lib/dashboard/sortimentSplit";
 import { SortimentPage } from "@/components/sortiment/SortimentPage";
+import { reportAgeHint } from "@/lib/dashboard/tasks";
 
 export const dynamic = "force-dynamic";
 
 export default async function Page() {
-  const { aggregates, costSettings } = await loadArticleAggregates(prisma, { includeHidden: true });
-  const classified = classifyArticles(aggregates);
-  const rows = buildFullSortiment(aggregates, classified, costSettings);
+  // Die Rechnung steht im Zwischenspeicher (sortimentCache.ts), bis sich die Datenbank ändert.
+  const { rows, imageVersions, band } = await loadSortimentCached(prisma);
 
-  // Zielband fuer das Streudiagramm: dieselbe Rechnung wie in jeder Zeile, an log-verteilten Marktwerten.
-  const shop = shopVolumeFromAggregates(aggregates, costSettings);
-  const band: BandPoint[] = [];
-  for (let i = 0; i <= 40; i++) {
-    const m = 0.3 * Math.pow(700 / 0.3, i / 40);
-    const t = computeMarketTargetRange(m, { kind: "single", shop }, costSettings);
-    band.push({ m, min: t.min, opt: t.opt });
-  }
+  // Ausgeblendete Zeilen gehen nicht an den Browser (U2); alle Zähler entstehen hier aus der vollen Liste und bleiben dadurch gleich.
+  // „Aktiv“ = Billbee führt ihn und eBay meldet ihn nicht als beendet (eBay ist die Wahrheit, Chris 02.12.2026).
+  const { visible, counts } = splitSortimentForClient(rows);
 
-  // Bildkennung je Artikel: steckt in der Bild-URL, damit der Browser ein
-  // geaendertes Bild neu laedt und ein unveraendertes dauerhaft im Cache haelt.
-  const withImage = await prisma.article.findMany({
-    where: { imageFile: { not: null } },
-    select: { id: true, imageGuid: true },
-  });
-  const imageVersions: Record<string, string> = {};
-  for (const a of withImage) imageVersions[a.id] = a.imageGuid ?? "1";
-
-  // "Aktiv" = im Billbee-Artikelstamm-Katalog vorhanden (Chris' Ergaenzung:
-  // die reine Verkaufshistorie enthaelt auch laengst ausgelaufene Artikel).
-  const shown = rows.filter((r) => !r.hidden); // Ausgeblendete zaehlen in keiner Anzeige-Zahl
-  const activeCount = shown.filter((r) => r.active).length;
-  const discontinuedCount = shown.length - activeCount;
-  const ladenhueterCount = shown.filter((r) => r.articleClass === "ladenhueter").length;
+  // Hinweis in der Aufgabenleiste, wenn der Kampagnenbericht älter als 35 Tage ist (Review 02.12., U3)
+  const reportAt = (await prisma.article.aggregate({ _max: { trafficAt: true } }))._max.trafficAt;
+  const reportHint = reportAgeHint(reportAt ? reportAt.toISOString().slice(0, 10) : null, new Date());
 
   return (
     <SortimentPage
-      rows={rows}
-      totalCount={shown.length}
-      activeCount={activeCount}
-      discontinuedCount={discontinuedCount}
-      ladenhueterCount={ladenhueterCount}
+      rows={visible}
+      totalCount={counts.total}
+      activeCount={counts.active}
+      discontinuedCount={counts.discontinued}
+      ladenhueterCount={counts.ladenhueter}
+      serverCounts={counts}
       imageVersions={imageVersions}
       band={band}
+      reportHint={reportHint}
     />
   );
 }

@@ -13,9 +13,11 @@ type AusruestungBody = {
   saveId?: string;
   seasonId?: string;
   teamId?: string;
-  /** "kiste_oeffnen" { truhe } | "fund_waehlen" { index } | "kiste_verwerfen" | "zerlegen" { teilId } (siehe `AusruestungAktion`). */
+  /** "kiste_oeffnen" { truhe, aufwerten? } | "fund_waehlen" { index } | "kiste_verwerfen" | "zerlegen" { teilId } (siehe `AusruestungAktion`). */
   aktion?: unknown;
   truhe?: unknown;
+  /** Regel 2: die Truhe mit Teilen aufwerten (Holz zu Eisen, Eisen zu Gold). */
+  aufwerten?: unknown;
   index?: unknown;
   teilId?: unknown;
   source?: "sqlite" | "prisma";
@@ -46,7 +48,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, reason: "prisma_read_only", meldung: "Nur lesbar." }, { status: 409 });
     }
     // Der Aktions-Name steht in `aktion`; die Parameter liegen daneben im Body.
-    const eingabe = { aktion: body.aktion, truhe: body.truhe, index: body.index, teilId: body.teilId };
+    const eingabe = { aktion: body.aktion, truhe: body.truhe, aufwerten: body.aufwerten, index: body.index, teilId: body.teilId };
     if (!saveId || !teamId || !istAusruestungAktion(eingabe)) {
       return NextResponse.json({ ok: false, reason: "missing_fields", meldung: "Angaben fehlen." }, { status: 400 });
     }

@@ -27,10 +27,32 @@ describe("reorderVerdict", () => {
     expect(v.reason).toContain("3 Stück");
     expect(reorderVerdict({ ...base, stock: 12, coverMonths: 8, reorderDue: false }).answer).toBe("abwarten");
   });
-  it("Ladenhueter, der jetzt weg ist: nein mit Hinweis, auch ohne EK", () => {
-    const v = reorderVerdict({ ...base, listedDays: 1100, units365: 1, units90: 1, ekMissing: true });
+  it("Ladenhueter nach P6: nie verkauft und seit ueber einem Jahr gelistet, auch ohne EK", () => {
+    const v = reorderVerdict({ ...base, listedDays: 1100, units365: 0, units90: 0, ekMissing: true });
     expect(v.answer).toBe("nein");
     expect(v.reason).toContain("Ladenhüter");
-    expect(v.reason).toContain("Gut, dass er weg ist");
+    expect(v.reason).toContain("nie verkauft");
+  });
+  it("Ladenhueter nach P6: letzter Verkauf vor ueber 365 Tagen", () => {
+    const v = reorderVerdict({ ...base, units365: 0, units90: 0, daysSinceSale: 500 });
+    expect(v.answer).toBe("nein");
+    expect(v.reason).toContain("Ladenhüter");
+  });
+  it("kein Ladenhueter: frisch gelistet und nie verkauft, oder in diesem Jahr verkauft", () => {
+    expect(reorderVerdict({ ...base, listedDays: 100, units365: 0, units90: 0 }).reason).not.toContain("Ladenhüter");
+    expect(reorderVerdict({ ...base, listedDays: 1100, units365: 1, units90: 1, profitPerUnit: 12 }).answer).toBe("ja");
+  });
+  it("bei eBay beendet und ausverkauft: eigene Frage statt des normalen Urteils", () => {
+    const v = reorderVerdict({ ...base, ebayActive: false, stock: 0 });
+    expect(v.answer).toBe("beendet");
+    expect(v.reason).toBe("Bei eBay beendet (ausverkauft): nachbestellen und neu einstellen?");
+  });
+  it("bei eBay beendet, aber noch Bestand (oder eBay aktiv/unbekannt): normales Urteil", () => {
+    expect(reorderVerdict({ ...base, ebayActive: false, stock: 2 }).answer).toBe("ja");
+    expect(reorderVerdict({ ...base, ebayActive: true, stock: 0 }).answer).toBe("ja");
+    expect(reorderVerdict({ ...base, ebayActive: null, stock: 0 }).answer).toBe("ja");
+  });
+  it("nicht mehr im Billbee-Stamm bleibt ein Nein, auch wenn bei eBay beendet", () => {
+    expect(reorderVerdict({ ...base, active: false, ebayActive: false, stock: 0 }).answer).toBe("nein");
   });
 });

@@ -1,0 +1,209 @@
+{
+  "_hinweis": "Quelle der Arena-Engine. Die Module aneinandergehaengt ergeben Byte fuer Byte public/mockups/battle-mode.engine.js. Anker = Anfang einer Zeile nahe am Modulbeginn, die in der Gesamtdatei genau einmal am Zeilenanfang steht; davor = wie viele Zeilen ueber dem Anker noch zum Modul gehoeren. Werkzeuge: scripts/engine-zusammensetzen.mjs, scripts/engine-zerlegen.mjs. Regeln: arena-engine/CLAUDE.md.",
+  "ziel": "public/mockups/battle-mode.engine.js",
+  "module": [
+    {
+      "datei": "00-kern-start-bilder-requisiten.js",
+      "anker": null,
+      "inhalt": "IIFE-Kopf, Stopp-Zustand, setzeFont, Bildladen (engineBild), SPRITES/B_SPRITES, Kopf-Zeichner, Handrequisiten Hockey/Heben/Schach/Eiskunstlauf/Tennis, Ruestung/Trikot/Beine/Haare umfaerben"
+    },
+    {
+      "datei": "10-figur-baukasten.js",
+      "anker": "  // Bauplan je Kaempfer. Die RASSE bestimmt",
+      "davor": 0,
+      "inhalt": "BAU (ein Modell je Spieler, Sprite-Baukasten), Hoehenkorrektur, VOLLBILD"
+    },
+    {
+      "datei": "11-figur-pixel-requisiten.js",
+      "anker": "  // PIXEL-FIGUREN (PixelLab, 02.11.) — der ZWEITE",
+      "davor": 1,
+      "inhalt": "PixelLab-Figuren (PIXEL_FIGUR_BASIS, zeichnePixelFigur), Requisiten je Disziplin (Stab, Startnummer, Schlaeger, Degen, Weste, Spikes, Mikro, Lupe, DISZIPLIN_PROP), zeichneSpriteKoerper"
+    },
+    {
+      "datei": "20-kern-regeln-arena-chassis.js",
+      "anker": "  // DAS SKILL-SCHEMA — und warum es vor den",
+      "davor": 1,
+      "inhalt": "Skill-Schema, KURS, SQUAD/OPP, Bruecke zur App, REC/Archetypen, Kontakt-Regler, Slots je Disziplin, Oberflaechen-Effekte, Traits, Mutator organisch, Formkarten/Intensitaet, aufEignung, ARENA_ART, Rezepte-Quelle, Battlefield-Domination (ARENA_DOMINATION)"
+    },
+    {
+      "datei": "30-feldspiel-chassis.js",
+      "anker": "  // DAS BUeHNE-CHASSIS.",
+      "davor": 1,
+      "inhalt": "Kommentar Buehne-Chassis, FELDSPIEL_ART, Spielzeit-Regel, NBA2K-Eingriffe, Hockey-Schussablauf, Kurven, Fokus-Doppeln, Taktik-Karte, Bewegungs-Dynamik, Spacing- und Laufweg-Modul"
+    },
+    {
+      "datei": "31-feldspiel-regeln-basketball-hockey.js",
+      "anker": "  // BASKETBALL — LIVE-ENGINE. Kein Vorab-Durchlauf",
+      "davor": 1,
+      "inhalt": "SLOTS, Basketball-Live-Grundlagen, Eishockey Torwart/Puck/Check, Puste (Feldspiel), Strafen, Hockey-Wall und Endphase, Basketball-Puste, Basketball-Defense-Regel, Hockey-Rollen"
+    },
+    {
+      "datei": "32-feldspiel-shootouts-goalline.js",
+      "anker": "  // DIE ABWEHR- UND AUFBAU-TEILE DES SPIELERWERTS",
+      "davor": 0,
+      "inhalt": "Hockey-Shootout (Motor + Anzeige), Basketball-Dreier-Shootout (Motor + Anzeige), Football-Goal-Line-Stand (Motor + Anzeige)"
+    },
+    {
+      "datei": "33-feldspiel-wert-torwart-football.js",
+      "anker": "  function hkWertTeile(u){",
+      "davor": 0,
+      "inhalt": "hkWertTeile, istHockey/istFootball/... , feldspielWert, Torwart-Helfer, Bully, Football: Downs, Formationen, Snap, Rollenlotterie, NFL-Motor"
+    },
+    {
+      "datei": "34-feldspiel-live-engine.js",
+      "anker": "  function initFeldspielLive(art){",
+      "davor": 0,
+      "inhalt": "initFeldspielLive, Deckung, Ballaktion, Wurf, Freiwuerfe, Schiri, Pass, Steal, Teamfouls, Fastbreak, Hockey-Schuss (gezeigt = gebucht), bewegeSpielerLive, stepFeldspielLive, stepFeldspiel, Restzeit"
+    },
+    {
+      "datei": "35-feldspiel-hud-zeichnen.js",
+      "anker": "  // ZUSATZ JE DISZIPLIN, rechts an die Restzeit",
+      "davor": 0,
+      "inhalt": "Feldspiel-HUD (Scorebug), Strafbank, Eisflaeche, Tor/Korb/Linien, bodenFeldspiel, Zeichen-Entzerrung, zeichneFeldspiel, Feld-Kamera, Basketball-Effekte/Ton"
+    },
+    {
+      "datei": "40-buehne-chassis.js",
+      "anker": "  // ================== DIE FOLTERBANK: ZEHN",
+      "davor": 0,
+      "inhalt": "Folterbank-Geraete (Breaking), I-Spy-Fundorte, BUEHNE_ART, Duell-Logik, Tennis-Druck, Wertungsmodus Buehne, Schach-Uhr, Wettessen-Mauer, Startreihenfolge, Fechten-Format, bauBuehne, Zwischenstand"
+    },
+    {
+      "datei": "41-disziplin-heben-sandsack.js",
+      "anker": "  // ================== GEWICHTHEBEN: DER HEBER-RUNDENRECHNER",
+      "davor": 0,
+      "inhalt": "Gewichtheben: Rundenrechner, Spannung im Duellverlauf, Sandsack-Finale (Weg C: Format, 6v6, parallel, Kette, frei), Praesentation, Trage-Pose, Flag-10-Schicht"
+    },
+    {
+      "datei": "42-disziplin-ispy-motor.js",
+      "anker": "  // ================== SCHATZSUCHE: DER I-SPY-TICK-RECHNER",
+      "davor": 0,
+      "inhalt": "I-Spy-Tick-Rechner, Knack-Motor V2 (ISPY_V2), Raeume, baueSchatzsuche, Fallakte"
+    },
+    {
+      "datei": "43-disziplin-breaking-motor.js",
+      "anker": "  // ================== BREAKING WIRD ZUM GAUNTLET",
+      "davor": 0,
+      "inhalt": "Breaking: Gauntlet, Tag-Team-1v1 (baueTagTeam), Tag-Team-Anzeige"
+    },
+    {
+      "datei": "44-buehne-schritte.js",
+      "anker": "  function stepBuehne(dt){",
+      "davor": 0,
+      "inhalt": "stepBuehne, Buehnen-Bewegung, Eiskunstlauf-Kuer, Cypher, Heben, Schach (Match ueber drei Partien), Fechten, Tennis, I-Spy, Wettessen (step*), Buehnen-HUD, bodenBuehne"
+    },
+    {
+      "datei": "45-buehne-bilder-tennis-fechten-ispy-wettessen.js",
+      "anker": "  // ================== TEAM-FEIER: PUBLIKUM",
+      "davor": 0,
+      "inhalt": "Team-Feier, Showcase-Buehnenbild, Tennisplatz, Wettessen-Buehne, I-Spy-Escape-Room, Eiskunstlauf-Eisflaeche, Nahansicht-Regie, Broadcast-Optik, Fechten-Buehne, I-Spy-/Wettessen-Teilnehmerbild, Menue, Wettessen-Zonen"
+    },
+    {
+      "datei": "46-buehne-bilder-showcase-eis-heben-schach-breaking.js",
+      "anker": "  // ================== SHOWCASE: TALENTSHOW-GERUEST",
+      "davor": 0,
+      "inhalt": "Showcase-Talentshow und Acts, Eiskunstlauf-Duett-Buehne, Gewichtheben-, Speed-Schach- und Breaking-Cypher-Buehnenbild"
+    },
+    {
+      "datei": "50-ui-aufstellung-ki-spaehen.js",
+      "anker": "  // GESICHT UND FIGUR in der Aufstellung.",
+      "davor": 1,
+      "inhalt": "Gesicht und Figur in der Aufstellung (renderList/renderBoard), Formatleiste, KI-Schlachtplan, Spaehen, renderOpp, renderProfile"
+    },
+    {
+      "datei": "51-kern-leinwand-zustand-zufall-build.js",
+      "anker": "  // SCHARFE LEINWAND (Arena-Vollbild, Chris",
+      "davor": 0,
+      "inhalt": "Leinwand (cv/ctx), Laufzeitzustand (U, t, running), css-Cache, Zufall (seed/rr, kickoffRr), Battlefield-Pod-Format, Koerper/Reichweiten, baueEinheit, build(), Treffer/Stossen"
+    },
+    {
+      "datei": "52-kampf-mechanik-wertung.js",
+      "anker": "  // TDM-RESPAWN (Chris, 26.09., Format-Klarstellung",
+      "davor": 1,
+      "inhalt": "TDM-Respawn, Ausschaltungen, Wirkung aus Attributen, Kontrollpunkt-Takt, Zielansage/Fokusfeuer, Projektile, Bewertung, Fuehrung, stepSim, Wertungstabelle (WERTUNG_CHASSIS), bahnLeistung/bahnZeit"
+    },
+    {
+      "datei": "60-bahn-zeit-hud.js",
+      "anker": "  // DIE ANGEZEIGTE ZEIT IST DIE ZEIT, DIE MAN",
+      "davor": 1,
+      "inhalt": "Angezeigte Zeit statt Simulationszeit, Bahn-HUD (updateHudBahn)"
+    },
+    {
+      "datei": "61-boden-kulissen.js",
+      "anker": "  // DER BODEN, auf dem gekaempft wird.",
+      "davor": 1,
+      "inhalt": "Boden der Arena, Takeshi-Fallen und -Route, HYROX-Arena-Boden, Zeitfahren (Hoehenprofil, Seitenansicht, Folgekamera, Streckenbild), Climbing-Wand und Kletter-Kulisse"
+    },
+    {
+      "datei": "62-bahn-chassis.js",
+      "anker": "  // SPURT — ein Rennen, kein Kampf.",
+      "davor": 1,
+      "inhalt": "Spurt-Grundsatz, BAHN_FLAGS, BAHN_ART, WERTUNG_RENNEN/STAFFEL/HOCKEY/FOOTBALL, Kamera, Wand, Route, Oval der Staffel, Stationsduell, laeuferXY"
+    },
+    {
+      "datei": "63-bahn-formate-spurt-staffel-hatz-hyrox.js",
+      "anker": "  // TAKESHI-KURS JE SAISON (29.11., docs/design/spieldauer-runde2-29-11.md).",
+      "davor": 1,
+      "inhalt": "Takeshi-Kurs je Saison, bauSpurt, Kurve, Uebergabe, Staffel Marke und Zug / O7 / ganze Runde, Spurt-Saeule, Gelaende, Rennplan, Die Hatz, HYROX-Stationen und -Arena"
+    },
+    {
+      "datei": "64-bahn-canyon-und-schritte.js",
+      "anker": "  // CLIMBING-FORMAT \"CANYON\" (Bau 18.11., Mockup",
+      "davor": 1,
+      "inhalt": "Climbing-Canyon-Motor, stepSpurt, stepStaffel, Team-Feier Staffel, stepParcours, stepClimbing, stepZeitfahren, stepHuerden"
+    },
+    {
+      "datei": "65-bahn-zeichnen-canyon-spurt.js",
+      "anker": "  // CLIMBING-CANYON: ZEICHNEN (reine Anzeige,",
+      "davor": 1,
+      "inhalt": "Canyon zeichnen, Canyon-Kamera-Modi und HUD-Profil, zeichneSpurt, Streckenband"
+    },
+    {
+      "datei": "70-ui-effekte-zeit-livestand.js",
+      "anker": "  // SICHTBARE SKILL-EFFEKTE.",
+      "davor": 1,
+      "inhalt": "Sichtbare Skill-Effekte, Zeit-Dehnung, Sendungsrahmen-Taktung, Render-Interpolation, Live-Stand"
+    },
+    {
+      "datei": "71-ui-hud-einlauf-bedienung.js",
+      "anker": "  // HUD-SYSTEM (17.11., docs/design/hud-system-17-11.md).",
+      "davor": 1,
+      "inhalt": "HUD-System, loop(), Einlauf, Attribut-Einfluss (Basketball), Kaderleiste und Endstand, Fokus-Doppeln/Rennplan/Zeitfahren-Fokus/Schach-Pin/Zielansage (Bedienseite), Alternativ-Rechner, Endstand je Chassis"
+    },
+    {
+      "datei": "80-minidm-leinwand-reset-serie.js",
+      "anker": "  // MINI-DM-FFA AUF DER LEINWAND (Kulissen-Integration,",
+      "davor": 1,
+      "inhalt": "Mini-DM-FFA auf der Leinwand (mdffaBuehne), reset(), Steuerknoepfe, serieVon, zielansageLauf"
+    },
+    {
+      "datei": "81-pod-battlefield.js",
+      "anker": "  // BATTLEFIELD-POD: EINSTIEGE (02.11.) — headless",
+      "davor": 1,
+      "inhalt": "Battlefield-Pod: Einstiege, Gefecht je Ort, Domination mit fuenf Punkten (bfd5), domination5frei"
+    },
+    {
+      "datei": "82-pod-tdm-gefecht.js",
+      "anker": "  // TDM-GEFECHT — SEIT 11.11. DER ECHTE WERTUNGSPFAD",
+      "davor": 1,
+      "inhalt": "TDM-Gefecht, Kampf-Zielwahl und Laufwege (KZW), Best of 3, Verdrahtung, Replay"
+    },
+    {
+      "datei": "83-pod-minidm-ffa.js",
+      "anker": "  // MINI-DM ALS 4-TEAM-FREE-FOR-ALL — Chris'",
+      "davor": 1,
+      "inhalt": "Mini-DM als 4-Team-FFA (Motor, Abnahme, interaktiv, renderMiniDmFfa)"
+    },
+    {
+      "datei": "84-pod-bahn.js",
+      "anker": "  // BAHN IM POD-FORMAT: N TEAMS AUF EINER STRECKE",
+      "davor": 1,
+      "inhalt": "Bahn im Pod-Format (N Teams auf einer Strecke), sichtbares Vier-Team-Rennen"
+    },
+    {
+      "datei": "90-sonden-protokoll-export.js",
+      "anker": "  // SLOT-BEWUSSTE PFLICHTSONDE FUER DEN QB-SLOT",
+      "davor": 1,
+      "inhalt": "Mess-Sonden (Einfluss, Form, Sandsack), Ein-Spiel-ein-Protokoll (spieleDisziplin, Serien), Spieltags-Ansicht, window.__arena, Bootstrap-Aufruf"
+    }
+  ]
+}

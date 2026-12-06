@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeOverride, assessVolatility, priceMove } from "./marketCheck";
+import { activeOverride, overrideHint, assessVolatility, priceMove } from "./marketCheck";
 import type { LatestQuote } from "../dashboard/marketComparison";
 
 const q = (o: Partial<LatestQuote>): LatestQuote => ({ priceFrom: 1.2, priceTrend: 1.2, priceAvg30: 1.15, priceAvg7: 1.1, priceAvg1: 1.2, available: 10, fetchedAt: new Date(), ...o });
@@ -35,11 +35,28 @@ describe("priceMove", () => {
 
 describe("activeOverride", () => {
   const at = new Date("2026-11-20T12:00:00Z");
-  it("gilt 14 Tage", () => {
-    expect(activeOverride(4.5, at, new Date("2026-12-03T12:00:00Z"))?.value).toBe(4.5);
-    expect(activeOverride(4.5, at, new Date("2026-12-05T12:00:00Z"))).toBeNull();
+  it("gilt 180 Tage", () => {
+    expect(activeOverride(4.5, at, new Date("2027-05-10T12:00:00Z"))?.value).toBe(4.5);
+    expect(activeOverride(4.5, at, new Date("2027-05-20T12:00:00Z"))).toBeNull();
   });
   it("ohne Wert null", () => {
     expect(activeOverride(null, at)).toBeNull();
+  });
+});
+
+describe("overrideHint", () => {
+  const at = new Date("2026-11-01T12:00:00Z");
+  it("kein Hinweis vor 30 Tagen", () => {
+    expect(overrideHint(4, at, 2, new Date("2026-11-20T12:00:00Z"))).toBeNull();
+  });
+  it("kein Hinweis bei weniger als 10 % Abweichung", () => {
+    expect(overrideHint(4, at, 4.2, new Date("2026-12-10T12:00:00Z"))).toBeNull();
+  });
+  it("Hinweis ab 30 Tagen und 10 % Abweichung, mit Richtung", () => {
+    expect(overrideHint(4, at, 3, new Date("2026-12-10T12:00:00Z"))).toBe("Handwert seit 39 Tagen, die Preisliste liegt inzwischen 25 % darunter: prüfen?");
+    expect(overrideHint(4, at, 5, new Date("2026-12-10T12:00:00Z"))).toContain("25 % darüber");
+  });
+  it("ohne Preislistenwert kein Hinweis", () => {
+    expect(overrideHint(4, at, null, new Date("2026-12-10T12:00:00Z"))).toBeNull();
   });
 });

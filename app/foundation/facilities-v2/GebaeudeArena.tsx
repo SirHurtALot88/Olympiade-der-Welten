@@ -29,6 +29,7 @@ import { ARENA_BEREICHE, type ArenaBereich } from "@/lib/arena/arena-typen";
 
 import { C, ganz, sperrGrund, type FreigabeAnsicht } from "@/app/foundation/facilities-v2/gebaeude-modell";
 import { FreigabeKarte } from "@/app/foundation/facilities-v2/gebaeude-bits";
+import { Delta } from "@/components/foundation/broadcast/Delta";
 
 const FARBE: Record<ArenaBereich, string> = { steh: "var(--bc-gut)", sitz: "var(--bc-gast)", loge: "var(--bc-gold)" };
 const zahl = (v: number, st = 1) => v.toLocaleString("de-DE", { minimumFractionDigits: st, maximumFractionDigits: st });
@@ -180,7 +181,7 @@ export function ArenaBlock({ a, sel, onWaehle, beliebtheit, onOpenFinances }: { 
                 </small>
               </div>
               <div>
-                <strong className={`bc-t ${a.plan[b] > 0 && z.nettoErwartet < 0 ? "bc-minus" : "bc-plus"}`}>{a.plan[b] > 0 ? `${z.nettoErwartet >= 0 ? "+" : "−"}${C(Math.abs(z.nettoErwartet))}` : `bis +${C(pro)}`}</strong>
+                <strong className="bc-t">{a.plan[b] > 0 ? <Delta wert={z.nettoErwartet} nk={1} suffix="C" /> : <>bis <Delta wert={pro} nk={1} suffix="C" /></>}</strong>
                 <small>{a.plan[b] > 0 ? "bringt ca. netto je Saison" : "ein Schritt, voll"}</small>
               </div>
               <div>
@@ -292,11 +293,11 @@ export function ArenaBlatt({ a, sel, onWaehle, delegiert, kasse }: { a: ArenaMod
           </div>
           <div>
             <small>Unterhalt je Saison</small>
-            <strong className="bc-t bc-minus">+{C(a.unterhaltPlan)}</strong>
+            <strong className="bc-t"><Delta wert={-a.unterhaltPlan} nk={1} suffix="C" /></strong>
           </div>
           <div>
             <small>Bringt ca. netto je Saison</small>
-            <strong className={`bc-t ${bringt >= 0 ? "bc-plus" : "bc-minus"}`}>{a.geplant ? `${bringt >= 0 ? "+" : "−"}${C(Math.abs(bringt))}` : "–"}</strong>
+            <strong className="bc-t">{a.geplant ? <Delta wert={bringt} nk={1} suffix="C" /> : "–"}</strong>
           </div>
           <div className="geb-vn__breit">
             <small>Rechnet sich nach</small>

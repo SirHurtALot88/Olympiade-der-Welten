@@ -19,7 +19,7 @@ type SponsorEventBody = {
    * Geschrieben wird wie bei jedem Sponsor-Schreibweg hinter `authorizeServerRoomWrite`, frisch vom Server gelesen, je Team.
    */
   terminId?: string;
-  antwort?: "zusagen" | "absagen" | "ki";
+  antwort?: "zusagen" | "absagen" | "truhe" | "ki";
   dryRun?: boolean;
   source?: "sqlite" | "prisma";
   roomCode?: string | null;
@@ -141,7 +141,7 @@ export async function POST(request: Request) {
 
 async function beantworteTerminRoute(body: SponsorEventBody, saveId: string, terminId: string, source: "sqlite" | "prisma", dryRun: boolean) {
   // `antwort` ist Pflicht: ein fehlendes oder falsches Feld darf nie als Zusage (Geld, Form-Abzug) gelten.
-  if (body.antwort !== "zusagen" && body.antwort !== "absagen" && body.antwort !== "ki") {
+  if (body.antwort !== "zusagen" && body.antwort !== "absagen" && body.antwort !== "truhe" && body.antwort !== "ki") {
     return NextResponse.json({ success: false, error: "sponsor_antwort_ungueltig" }, { status: 400 });
   }
   const antwort = body.antwort;

@@ -1,6 +1,7 @@
 import type { SortimentRow } from "./viewModel";
 import { RARITY_NAMES, rarityKey, rarityFromTitle } from "../market/rarity";
 import { buildCardmarketSearchUrl, buildCardmarketUrl } from "../pricing/marketPrice";
+import { roundToStep99 } from "../pricing/dynamicVk";
 
 /**
  * Preis-Board (Sortiment, Ansicht "Kompakt"): was ist zu tun, und wie gross ist der Hebel?
@@ -33,7 +34,10 @@ export function boardGap(row: SortimentRow): BoardGap | null {
   return { euro: 0, percent: 0, target: null };
 }
 
-export type BoardSortKey = "abweichung" | "marktwert" | "vk" | "marge" | "verkaeufe" | "bestand" | "gewinnMonat" | "kapital" | "reichweite" | "letzterVerkauf" | "ek" | "avgvk" | "name";
+export type BoardSortKey = "abweichung" | "marktwert" | "vk" | "marge" | "verkaeufe" | "bestand" | "gewinnMonat" | "kapital" | "reichweite" | "letzterVerkauf" | "ek" | "avgvk" | "traffic" | "sterne" | "name";
+
+/** Standardsortierung des Sortiments (Chris, 02.12.2026): der zuletzt verkaufte Artikel steht oben. */
+export const DEFAULT_BOARD_SORT: BoardSortKey = "letzterVerkauf";
 
 export const BOARD_SORT_LABEL: Record<BoardSortKey, string> = {
   abweichung: "Größte Abweichung",
@@ -48,6 +52,8 @@ export const BOARD_SORT_LABEL: Record<BoardSortKey, string> = {
   letzterVerkauf: "Letzter Verkauf (jüngster zuerst)",
   ek: "Ø EK",
   avgvk: "Ø VK",
+  traffic: "eBay-Traffic (Aufrufe)",
+  sterne: "Traffic-Sterne (beste zuerst)",
   name: "Name",
 };
 
@@ -117,6 +123,12 @@ export function sortBoard(rows: readonly SortimentRow[], key: BoardSortKey, reve
         return b.ek - a.ek || byName(a, b);
       case "avgvk":
         return lifetimeAvgVk(b) - lifetimeAvgVk(a) || byName(a, b);
+      case "traffic":
+        // meiste Aufrufe zuerst, dann Impressions; ohne Traffic-Bericht ganz hinten
+        return (b.traffic?.views ?? -1) - (a.traffic?.views ?? -1) || (b.traffic?.impressions ?? -1) - (a.traffic?.impressions ?? -1) || byName(a, b);
+      case "sterne":
+        // beste zuerst, ohne Sterne ganz hinten
+        return (b.traffic?.stars?.score ?? -1) - (a.traffic?.stars?.score ?? -1) || byName(a, b);
       case "name":
         return byName(a, b);
     }
@@ -297,7 +309,5 @@ export function findDuplicateGroups(rows: Pick<SortimentRow, "articleId" | "setC
  * (nie unter 4,99). Nur Anzeige in LEC; der Preis wird bei eBay von Hand geaendert (Chris: Preise enden auf ,99).
  */
 export function to99(price: number, direction: "up" | "down"): number {
-  const cents = Math.round(price * 100);
-  const k = direction === "up" ? Math.ceil((cents + 1) / 100) : Math.floor((cents + 1) / 100);
-  return Math.max(4.99, (100 * Math.max(1, k) - 1) / 100);
+  return roundToStep99(price, direction);
 }

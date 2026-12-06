@@ -57,13 +57,14 @@ describe("buildMarketComparisonRow", () => {
 
   // Handgerechnet (unabhaengig vom Code), Einzelkarte, Markt-EK 2,00 €, kein Shop-Volumen:
   // HK = 2,00 + 0,575 (Einkaufs-Versand 1,15 x 50 %) + 0,67 + 0,053 = 3,298
-  // 25 %: (0,45 + 3,298) / (1 - 0,11 x 1,19 - 0,09 x 1,19 - 0,25) = 7,320   (Anzeigen-Satz MIN 9 %)
-  // 33 %: (0,45 + 3,298) / (1 - 0,11 x 1,19 - 0,10 x 1,19 - 0,33) = 8,922   (Anzeigen-Satz GUT 10 %)
+  // Festgebuehr je Stueck 0,45 / 1,5 Artikel je Bestellung = 0,30, EIN Anzeigensatz 9,2 %: Gebuehrensatz (0,11 + 0,092) x 1,19 = 0,24038
+  // 25 %: (0,30 + 3,298) / (1 - 0,24038 - 0,25) = 7,0602
+  // 33 %: (0,30 + 3,298) / (1 - 0,24038 - 0,33) = 8,3748
   it("Zielspanne = 25 % bis 33 % Deckungsbeitrags-Marge auf Marktwert-EK plus Einkaufs-Versand", () => {
     const row = buildMarketComparisonRow(article({ currentVk: 8 }), quote({ priceAvg7: 2 }), DEFAULT_COST_SETTINGS, null);
     expect(row.marketValue).toBeCloseTo(2);
-    expect(row.targetMin).toBeCloseTo(7.3203, 2);
-    expect(row.targetOpt).toBeCloseTo(8.9217, 2);
+    expect(row.targetMin).toBeCloseTo(7.0602, 2);
+    expect(row.targetOpt).toBeCloseTo(8.3748, 2);
     expect(row.status).toBe("im_korridor");
     expect(row.deltaPercent).toBe(0);
   });
@@ -71,12 +72,12 @@ describe("buildMarketComparisonRow", () => {
   it("zu guenstig unter, zu teuer ueber der Spanne (je 3 % Toleranz)", () => {
     const guenstig = buildMarketComparisonRow(article({ currentVk: 4.99 }), quote({ priceAvg7: 2 }), DEFAULT_COST_SETTINGS, null);
     expect(guenstig.status).toBe("zu_guenstig");
-    expect(guenstig.deltaPercent).toBeCloseTo((4.99 - 7.3203) / 7.3203, 3);
+    expect(guenstig.deltaPercent).toBeCloseTo((4.99 - 7.0602) / 7.0602, 3);
     const teuer = buildMarketComparisonRow(article({ currentVk: 11.99 }), quote({ priceAvg7: 2 }), DEFAULT_COST_SETTINGS, null);
     expect(teuer.status).toBe("zu_teuer");
-    expect(teuer.deltaPercent).toBeCloseTo((11.99 - 8.9217) / 8.9217, 3);
-    // knapp unter 7,32 (Rundung) ist noch keine Abweichung
-    expect(buildMarketComparisonRow(article({ currentVk: 7.19 }), quote({ priceAvg7: 2 }), DEFAULT_COST_SETTINGS, null).status).toBe("im_korridor");
+    expect(teuer.deltaPercent).toBeCloseTo((11.99 - 8.3748) / 8.3748, 3);
+    // knapp unter 7,06 (Rundung) ist noch keine Abweichung
+    expect(buildMarketComparisonRow(article({ currentVk: 6.99 }), quote({ priceAvg7: 2 }), DEFAULT_COST_SETTINGS, null).status).toBe("im_korridor");
   });
 
   // Nachfrage-Beweis: 12,99 € bei Marktwert 2,00 € (Zielspanne 7,125 bis 8,684) waere "zu teuer" - hat sich der
@@ -146,10 +147,10 @@ describe("buildMarketComparisonRow", () => {
   });
 
   it("Pack-Artikel: Preis je Karte x Pack-Menge, Pack-Versand und -Verpackung", () => {
-    // Markt 3 x 0,50 = 1,50; HK = 1,50 + 0,575 + 0,50 + 0,062 = 2,637 -> 25 %: 3,087 / 0,512 = 6,029
+    // Markt 3 x 0,50 = 1,50; HK = 1,50 + 0,575 + 0,50 + 0,062 = 2,637 -> 25 %: (0,30 + 2,637) / 0,50962 = 5,763
     const row = buildMarketComparisonRow(article({ packQty: 3, currentVk: 5.99 }), quote({ priceAvg7: 0.5 }), DEFAULT_COST_SETTINGS, null);
     expect(row.marketValue).toBeCloseTo(1.5);
-    expect(row.targetMin).toBeCloseTo(6.029, 2);
+    expect(row.targetMin).toBeCloseTo(5.763, 2);
   });
 
   it("Marktwert = Mittelwert aus Trend, Ø 1, Ø 7 und Ø 30 Tage (vorhandene Werte)", () => {
@@ -164,9 +165,9 @@ describe("buildMarketComparisonRow", () => {
   });
 
   it("Marge des heutigen VK bei Nachkauf zum Marktwert (Deckungsbeitrag, vor Fixkosten)", () => {
-    // VK 8,00, Gebuehren 0,45 + 8 x (0,11 + 0,10) x 1,19 = 2,449, HK 3,298 -> (8 - 2,449 - 3,298) / 8 = 0,2816
+    // VK 8,00, Gebuehren 0,30 + 8 x (0,11 + 0,092) x 1,19 = 2,223, HK 3,298 -> (8 - 2,223 - 3,298) / 8 = 0,3099
     const row = buildMarketComparisonRow(article({ currentVk: 8 }), quote({ priceAvg7: 2 }), DEFAULT_COST_SETTINGS, null);
-    expect(row.marginAtMarket).toBeCloseTo(0.2816, 3);
+    expect(row.marginAtMarket).toBeCloseTo(0.3099, 3);
   });
 
   it("rechnet Pack-Artikel mit Trend x Pack-Menge", () => {
@@ -204,14 +205,6 @@ describe("buildMarketComparisonRow", () => {
     expect(row.deltaPercent).toBeNull();
   });
 
-  it("leitet den Markt-EK aus 'ab' x Packgroesse + Einkaufs-Versand ab (KONZEPT §7.2)", () => {
-    const a = article({ packQty: 3 });
-    const row = buildMarketComparisonRow(a, quote({ priceFrom: 0.59 }), DEFAULT_COST_SETTINGS, null);
-    // Pack-Einkaufs-Versand faellt EINMALIG an (3er-Pack = 1 Versandeinheit,
-    // Chris' Vorgabe) -> 1.15 (Staffel <5 Stk) x 50 % Anteil, NICHT x Packgroesse.
-    expect(row.marketEk).toBeCloseTo(0.59 * 3 + 1.15 * 0.5);
-  });
-
   it("Shop-Volumen geht ueber das Einschreiben in die Spanne ein, Fixkosten nicht (Deckungsbeitrag)", () => {
     const a = article({
       currentVk: 9.99,
@@ -223,8 +216,8 @@ describe("buildMarketComparisonRow", () => {
     const ohne = buildMarketComparisonRow(a, quote(), DEFAULT_COST_SETTINGS, null);
     const mit = buildMarketComparisonRow(a, quote(), DEFAULT_COST_SETTINGS, shop);
     const einschreiben = registeredRateBelowThreshold(shop, DEFAULT_COST_SETTINGS); // VK-MIN liegt unter der Schwelle
-    // VK-MIN = (0,35 + HK ohne Fixkosten) / (1 - (0,11 + 0,09) x 1,19 - 0,25) = ... / 0,512
-    expect(mit.corridor.min - ohne.corridor.min).toBeCloseTo(einschreiben / 0.512, 5);
+    // VK-MIN = (0,30 + HK ohne Fixkosten) / (1 - (0,11 + 0,092) x 1,19 - 0,25) = ... / 0,50962
+    expect(mit.corridor.min - ohne.corridor.min).toBeCloseTo(einschreiben / 0.50962, 5);
     // Fixkosten (4.229 € -> hier verdoppelt) aendern die Spanne nicht.
     const teurerShop = { ...DEFAULT_COST_SETTINGS, fixedYearlyOther: DEFAULT_COST_SETTINGS.fixedYearlyOther * 2 };
     expect(buildMarketComparisonRow(a, quote(), teurerShop, shop).corridor.min).toBeCloseTo(mit.corridor.min, 8);

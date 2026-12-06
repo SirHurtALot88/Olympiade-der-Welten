@@ -46,6 +46,7 @@ import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
 import { buildOrderedFoundationDisciplines } from "@/lib/foundation/tabs/teams-ui-helpers";
 import { de } from "../transfermarkt-modern/tm-format";
+import { Delta } from "@/components/foundation/broadcast/Delta";
 import TeamDepthChart from "./TeamDepthChart";
 import TeamKopf, { type TeamReiterId } from "./TeamKopf";
 import TeamLiga, { baueLigaZeilen } from "./TeamLiga";
@@ -131,7 +132,6 @@ export type TeamModernProps = {
   meinTeamId?: string | null;
 };
 
-const VZ = (x: number, nk = 1) => `${x > 0.049 ? "+" : x < -0.049 ? "−" : "±"}${de(Math.abs(x), nk)}`;
 
 const TIER_KLASSE: Record<PlayerStarTier, string> = { bronze: "t-bronze", silver: "t-silber", gold: "t-gold", diamond: "t-diamant" };
 
@@ -515,7 +515,7 @@ export default function TeamModern(props: TeamModernProps) {
                 <small>MW</small>
                 <b className="bc-t">
                   {s.mwVkZahl != null ? de(s.mwVkZahl) : "—"}
-                  {s.diff != null && Math.abs(s.diff) >= 0.05 ? <em className={s.diff > 0 ? "bc-plus" : "bc-minus"}> ({VZ(s.diff)})</em> : null}
+                  {s.diff != null && Math.abs(s.diff) >= 0.05 ? <> <Delta wert={s.diff} klammer tag="em" /></> : null}
                 </b>
               </span>
               <span title="Gehalt je Saison, klein je Spieltag">
@@ -621,7 +621,7 @@ export default function TeamModern(props: TeamModernProps) {
               <span className="bc-t">
                 {vkSumme != null ? (
                   <>
-                    VK {de(vkSumme)} <b className={vkSumme - mwSumme >= 0 ? "bc-plus" : "bc-minus"}>{VZ(vkSumme - mwSumme)}</b>
+                    VK {de(vkSumme)} <Delta wert={vkSumme - mwSumme} tag="b" />
                   </>
                 ) : (
                   "Marktwert exakt sichtbar"
@@ -690,6 +690,14 @@ export default function TeamModern(props: TeamModernProps) {
                     <div key={`frei-${i}`} className="tsm-hk frei">
                       <b>Freier Platz</b>
                       <small>{spieler.length + i < soll ? `Soll-Kader ${soll} · zum Transfermarkt` : "über Soll · optional"}</small>
+                      <span className="tsm-frei-zahl bc-t">
+                        {spieler.length} / {soll} <small>Kader / Soll</small>
+                      </span>
+                      {eigenesTeam && props.onOpenMarkt ? (
+                        <button type="button" className="tsm-knopf tsm-frei-knopf" onClick={props.onOpenMarkt} data-testid="team-frei-markt">
+                          Zum Transfermarkt
+                        </button>
+                      ) : null}
                     </div>
                   ))}
                 </div>
@@ -701,7 +709,7 @@ export default function TeamModern(props: TeamModernProps) {
                   <span><i className="p" style={{ background: "var(--tsm-diamant)" }} />Top 3 · Holo</span>
                   {eigenesTeam ? (
                     <span>
-                      MW = aktueller Verkaufspreis, Klammer VK − MW: <b className="bc-plus">grün</b> über, <b className="bc-minus">rot</b> unter Marktwert
+                      MW = aktueller Verkaufspreis, Klammer VK − MW: <b className="bc-delta bc-plus">grün</b> über, <b className="bc-delta bc-minus">rot</b> unter Marktwert
                     </span>
                   ) : null}
                   <span className="tsm-spc" />
@@ -944,7 +952,7 @@ function ListenAnsicht({
               <td className="bc-t">{formatMvsKarte(s.mvs)}</td>
               <td className="bc-t">
                 {s.mwVkZahl != null ? de(s.mwVkZahl) : "—"}
-                {s.diff != null && Math.abs(s.diff) >= 0.05 ? <em className={s.diff > 0 ? "bc-plus" : "bc-minus"}> ({VZ(s.diff)})</em> : null}
+                {s.diff != null && Math.abs(s.diff) >= 0.05 ? <> <Delta wert={s.diff} klammer tag="em" /></> : null}
               </td>
               {eigenesTeam ? (
                 <td className="bc-t">

@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../pipeline/testDb";
 import { loadActiveCostSettings, loadArticleAggregates, saveCostSettings } from "./queries";
 import { buildSortimentRow } from "./viewModel";
-import { DEFAULT_COST_SETTINGS, LIVE_COST_SETTINGS } from "../pricing/costSettings";
+import { DEFAULT_COST_SETTINGS, LIVE_COST_SETTINGS, withUmsatzsteuer } from "../pricing/costSettings";
+import { PREISKALKULATION_UST } from "../tax/regime";
 
 let db: TestDb;
 
@@ -33,18 +34,26 @@ describe("CostSettings-Schema", () => {
     const custom = {
       ...DEFAULT_COST_SETTINGS,
       buyShippingShareFactor: 0.4,
-      registeredCostPerShipment: 2.5,
-      registeredThreshold: 25,
       registeredStampsPerYear: 120,
       fixedYearlyPackagingLicense: 60,
       fixedYearlyOther: 2000,
     };
-    await saveCostSettings(db.prisma, custom);
-    expect(await loadActiveCostSettings(db.prisma)).toEqual(custom);
+    await saveCostSettings(db.prisma, { ...custom, registeredCostPerShipment: 9, registeredThreshold: 99 });
+    const loaded = await loadActiveCostSettings(db.prisma);
+    expect(loaded).toMatchObject(custom);
+    // Porto: EINE Quelle (orderShipping in den Einstellungen), die Porto-Felder der Kostensaetze werden nicht mehr gelesen
+    expect(loaded.registeredThreshold).toBe(30);
+    expect(loaded.registeredCostPerShipment).toBe(2.35);
   });
 });
 
 describe("saveCostSettings", () => {
+  it("schreibt die Umsatzsteuer-Regel nie in die Datenbank", async () => {
+    const saved = await saveCostSettings(db.prisma, withUmsatzsteuer(DEFAULT_COST_SETTINGS, { satz: 0.19, ekMitRechnung: 0.5 }));
+    expect("umsatzsteuer" in saved).toBe(false);
+    expect((await loadActiveCostSettings(db.prisma)).umsatzsteuer).toBeUndefined();
+  });
+
   it("legt eine neue Version an, statt zu ueberschreiben (alte Version wird inaktiv)", async () => {
     const first = await saveCostSettings(db.prisma, { ...DEFAULT_COST_SETTINGS, ebayCommissionRate: 0.12 });
     expect(first.version).toBe(1);
@@ -104,6 +113,30 @@ describe("Sortiment-Zeile: eBay-Live-VK und Cardmarket-Marktwert kommen an", () 
     expect(agg.marketQuote?.how).toBe("seltenheit");
   });
 
+  it("fehlt das 365-Tage-Fenster, gilt das kürzere (ein Verkauf der letzten 30 Tage ist auch einer des Jahres)", async () => {
+    const a = await seed();
+    const t = new Date("2026-12-02T00:00:00Z");
+    for (const w of ["30", "90"]) {
+      await db.prisma.saleWindow.create({ data: { articleId: a.id, window: w, windowFrom: new Date("2026-06-01T00:00:00Z"), windowTo: t, qty: 1, revenue: 25.99, ek: 0, margeBillbee: 0, dbI: 0, dbII: 0, avgPrice: 25.99 } });
+    }
+    const { aggregates } = await loadArticleAggregates(db.prisma);
+    const agg = aggregates.find((x) => x.articleId === a.id)!;
+    expect(agg.windows["365"]?.qty).toBe(1);
+    expect(agg.windows["all"]?.qty).toBe(1);
+    // …aber die Korrektur wird gemerkt, damit unstimmige Fenster auffallen
+    expect(agg.windowsFixed).toBe(true);
+  });
+
+  it("stimmige Fenster bleiben unmarkiert (windowsFixed false)", async () => {
+    const a = await seed();
+    const t = new Date("2026-12-02T00:00:00Z");
+    for (const w of ["30", "90", "365", "all"]) {
+      await db.prisma.saleWindow.create({ data: { articleId: a.id, window: w, windowFrom: new Date("2026-06-01T00:00:00Z"), windowTo: t, qty: 2, revenue: 25.99, ek: 0, margeBillbee: 0, dbI: 0, dbII: 0, avgPrice: 12.99 } });
+    }
+    const { aggregates } = await loadArticleAggregates(db.prisma);
+    expect(aggregates.find((x) => x.articleId === a.id)!.windowsFixed).toBe(false);
+  });
+
   it("hat Billbee einen VK, gilt er vor dem (evtl. veralteten) eBay-Preis", async () => {
     const a = await seed({ currentVk: 5.99 });
     const { aggregates } = await loadArticleAggregates(db.prisma);
@@ -112,19 +145,32 @@ describe("Sortiment-Zeile: eBay-Live-VK und Cardmarket-Marktwert kommen an", () 
     expect(agg.vkSource).toBe("billbee");
   });
 
-  it("Zeile: VK-Quelle, Marktwert, Zielspanne (handgerechnet 7,32 € bis 8,92 €), Urteil und Marge bei Nachkauf", async () => {
+  it("Zeile: VK-Quelle, Marktwert, Zielspanne (handgerechnet 7,06 € bis 8,37 €), Urteil und Marge bei Nachkauf", async () => {
     const a = await seed();
     const { aggregates, costSettings } = await loadArticleAggregates(db.prisma);
-    const row = buildSortimentRow(aggregates.find((x) => x.articleId === a.id)!, "beobachten", costSettings, null);
+    // Handrechnung im Kleinunternehmer-Modell (Regel null); die Regelbesteuerung prueft der Test darunter.
+    const row = buildSortimentRow(aggregates.find((x) => x.articleId === a.id)!, "beobachten", withUmsatzsteuer(costSettings, null), null);
     expect(row.listingVk).toBe(8);
     expect(row.listingVkSource).toBe("ebay");
     expect(row.listingVkAt).toBe("2026-10-13T12:00:00.000Z");
-    expect(row.priceTrend).toBeCloseTo(2);
     expect(row.market).toMatchObject({ value: 2, quality: "eindeutig", how: "seltenheit", status: "im_korridor", rated: true });
-    expect(row.market?.targetMin).toBeCloseTo(7.3203, 2);
-    expect(row.market?.targetOpt).toBeCloseTo(8.9217, 2);
-    // VK 8,00 bei Nachkauf zum Marktwert: (8 - 2,449 - 3,298) / 8
-    expect(row.market?.margin).toBeCloseTo(0.2816, 3);
+    expect(row.market?.targetMin).toBeCloseTo(7.0602, 2);
+    expect(row.market?.targetOpt).toBeCloseTo(8.3748, 2);
+    // VK 8,00 bei Nachkauf zum Marktwert: (8 - 2,223 - 3,298) / 8, Festgebuehr 0,30 und 9,2 % Anzeigen
+    expect(row.market?.margin).toBeCloseTo(0.3099, 3);
+  });
+
+  it("Artikel-Sicht rechnet vorausschauend mit der Regelbesteuerung (PREISKALKULATION_UST), gespeichert wird sie nicht", async () => {
+    const a = await seed();
+    const { aggregates, costSettings } = await loadArticleAggregates(db.prisma);
+    expect(costSettings.umsatzsteuer).toEqual(PREISKALKULATION_UST);
+    expect(PREISKALKULATION_UST).not.toBeNull();
+    const alt = buildSortimentRow(aggregates.find((x) => x.articleId === a.id)!, "beobachten", withUmsatzsteuer(costSettings, null), null);
+    const neu = buildSortimentRow(aggregates.find((x) => x.articleId === a.id)!, "beobachten", costSettings, null);
+    // Netto-Rechnung: Mindestpreis fuer 25 % Marge liegt hoeher, weil die USt vom VK abgeht.
+    expect(neu.market?.targetMin).toBeGreaterThan(alt.market!.targetMin!);
+    // Die geladenen Kostensaetze aus der DB bleiben ohne Regel.
+    expect((await loadActiveCostSettings(db.prisma)).umsatzsteuer).toBeUndefined();
   });
 
   it("zu guenstig und zu teuer kommen als Urteil an (Grundlage des Filters)", async () => {
@@ -151,7 +197,6 @@ describe("Sortiment-Zeile: eBay-Live-VK und Cardmarket-Marktwert kommen an", () 
     const { aggregates, costSettings } = await loadArticleAggregates(db.prisma);
     const row = buildSortimentRow(aggregates.find((x) => x.articleId === lone.id)!, "beobachten", costSettings, null);
     expect(row.market).toBeNull();
-    expect(row.priceTrend).toBeNull();
     expect(row.listingVkSource).toBe("billbee");
   });
 });

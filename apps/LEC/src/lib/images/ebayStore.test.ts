@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ebayImageUrl, parseStorePage, parseTotalListings, storePageUrl } from "./ebayStore";
+import { ebayImageUrl, parseStorePage, parseTilePrices, parseTotalListings, storePageUrl } from "./ebayStore";
 
 // Nachgebaut nach dem echten Aufbau der eBay-Shopseite (Stand 13.10.2026):
 // Merkliste-Button mit eigenem aria-label VOR dem Angebotslink.
@@ -20,9 +20,14 @@ describe("parseStorePage", () => {
       tile("226617703309", "3x Yu-Gi-Oh! RA03-DE052 Wiedergeburt Ultra Rare NM 1st", "zGAAAOSwwhRntvqj") +
       "</html>";
     expect(parseStorePage(html)).toEqual([
-      { itemId: "226616295629", title: "Yu-Gi-Oh! SDP-G001 Aufgegeben Ultra Rare NM 1st Ed", imageGuid: "i3gAAOSwbMtieQla", price: 4.19 },
-      { itemId: "226617703309", title: "3x Yu-Gi-Oh! RA03-DE052 Wiedergeburt Ultra Rare NM 1st", imageGuid: "zGAAAOSwwhRntvqj", price: 4.19 },
+      { itemId: "226616295629", title: "Yu-Gi-Oh! SDP-G001 Aufgegeben Ultra Rare NM 1st Ed", imageGuid: "i3gAAOSwbMtieQla", price: 5.99, salePrice: 4.19 },
+      { itemId: "226617703309", title: "3x Yu-Gi-Oh! RA03-DE052 Wiedergeburt Ultra Rare NM 1st", imageGuid: "zGAAAOSwwhRntvqj", price: 5.99, salePrice: 4.19 },
     ]);
+  });
+
+  it("Kachel ohne Aktion: ein Preis, kein Aktionspreis", () => {
+    const html = tile("226616295629", "Yu-Gi-Oh! X", "i3gAAOSwbMtieQla").replace("<span>EUR 5,99</span>", "");
+    expect(parseStorePage(html)[0]).toMatchObject({ price: 4.19, salePrice: null });
   });
 
   it("nimmt den Titel vom Angebotslink, nicht vom Merken-Button", () => {
@@ -56,5 +61,24 @@ describe("parseTotalListings", () => {
     expect(parseTotalListings("<span>1.672 Angebote</span>")).toBe(1672);
     expect(parseTotalListings("<span>48 Angebote</span>")).toBe(48);
     expect(parseTotalListings("nichts")).toBeNull();
+  });
+});
+
+describe("parseTilePrices (Aktionspreis)", () => {
+  it("ohne Aktion: der erste Preis ist der Preis", () => {
+    expect(parseTilePrices('<span>EUR 5,99</span>')).toEqual({ price: 5.99, salePrice: null });
+  });
+  it("Aktion mit durchgestrichenem Originalpreis (Markup)", () => {
+    expect(parseTilePrices('<span>EUR 5,09</span><span class="STRIKETHROUGH">EUR 5,99</span>')).toEqual({ price: 5.99, salePrice: 5.09 });
+    expect(parseTilePrices('<b>EUR 4,24</b> <s>EUR 4,99</s>')).toEqual({ price: 4.99, salePrice: 4.24 });
+  });
+  it("Aktion ohne erkennbares Markup: zwei Preise direkt hintereinander", () => {
+    expect(parseTilePrices('<b>EUR 6,79</b> <i>EUR 7,99</i>')).toEqual({ price: 7.99, salePrice: 6.79 });
+  });
+  it("Versandkosten sind kein Originalpreis", () => {
+    expect(parseTilePrices('<b>EUR 0,99</b> + EUR 1,50 Versand')).toEqual({ price: 0.99, salePrice: null });
+  });
+  it("kein Preis lesbar", () => {
+    expect(parseTilePrices("<div>nichts</div>")).toEqual({ price: null, salePrice: null });
   });
 });

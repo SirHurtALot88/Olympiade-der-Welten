@@ -11,12 +11,24 @@ import {
   targetPriceForMargin,
   type MarketTargetRange,
   contributionMarginForPrice,
+  ekBasis,
   fixedCostPerUnit,
+  verlustgrenzeVk,
   type ShopVolume,
   type TargetRange,
 } from "../pricing/costEngine";
 import { activeOverride } from "../market/marketCheck";
-import { classifyAgainstRange, computeMarketEk, type MarketStatus } from "../pricing/marketPrice";
+import { classifyAgainstRange, type MarketStatus } from "../pricing/marketPrice";
+
+/**
+ * EINE Verlustgrenze je Artikel (F8): der VK, bei dem der Gewinn vor Fixkosten 0 ist, mit dem EK "current vor realisiert" und dem einen Anzeigensatz.
+ * Sortiment-Korridor, "Niedrigster Preis ohne Verlust", Ladenhueter-Untergrenze und dynamischer VK lesen alle diese Funktion. `null` ohne EK.
+ */
+export function verlustgrenzeOf(a: Pick<ArticleAggregate, "currentEk" | "packQty" | "windows">, costSettings: CostSettingsValues, shop: ShopVolume | null): number | null {
+  const ref = a.windows["365"] ?? a.windows.all;
+  const realisedEk = ref && ref.qty > 0 ? ref.ek / ref.qty : 0;
+  return verlustgrenzeVk({ currentEk: a.currentEk, realisedEk, kind: a.packQty > 1 ? "pack" : "single", packSize: a.packQty, shop }, costSettings);
+}
 
 /** Minimaler Auszug eines MarketPrice-Datensatzes, den die Vergleichs-Zeile braucht. */
 export interface LatestQuote {
@@ -92,6 +104,8 @@ export interface MarketComparisonRow {
   marketTrend: number | null;
   /** Marktwert des ARTIKELS = Mittelwert aus Trend, Ø 1, 7, 30 Tage (x Pack-Menge) und letztem EK. Null wenn mehrdeutig. */
   marketValue: number | null;
+  /** Marktwert allein aus der Preisliste (auch wenn ein Handwert gilt). */
+  listValue: number | null;
   /** Mehrdeutig: Spanne des Artikel-Marktwerts (billigste..teuerste Variante, x Pack). */
   marketRange: { min: number; max: number; variants: number } | null;
   /**
@@ -130,8 +144,6 @@ export interface MarketComparisonRow {
   matchQuality: string | null;
   /** Zuordnung des Marktwerts: "seltenheit" (ueber die Seltenheit im Titel), "einzige_variante", sonst null. */
   how: string | null;
-  /** Aus Markt-ab x Packgroesse + Einkaufs-Versand (KONZEPT §7.2), null ohne "ab"-Preis. */
-  marketEk: number | null;
   /** Abstand zur naechsten Spannengrenze: unter min negativ, ueber opt positiv, in der Spanne 0. Null ohne Marktwert. */
   deltaPercent: number | null;
   status: MarketStatus;
@@ -155,8 +167,8 @@ export function buildMarketComparisonRow(
   const referenceAgg = a.windows["365"] ?? a.windows.all;
   const avgVkRealized = referenceAgg && referenceAgg.qty > 0 ? referenceAgg.avgPrice : 0;
   const realizedEk = referenceAgg && referenceAgg.qty > 0 ? referenceAgg.ek / referenceAgg.qty : 0;
-  // Realisierter EK zuerst (Margen-Methodik), sonst der aktuelle Stamm-EK.
-  const ek = realizedEk > 0 ? realizedEk : (a.currentEk ?? 0);
+  // EINE EK-Basis fuer jede Verlustrechnung (F1): der aktuelle Stamm-EK vor dem realisierten Durchschnitts-EK.
+  const ek = ekBasis(a.currentEk, realizedEk) ?? 0;
   const ownVk = a.currentVk && a.currentVk > 0 ? a.currentVk : avgVkRealized;
   const pack = Math.max(1, a.packQty);
 
@@ -174,13 +186,16 @@ export function buildMarketComparisonRow(
   );
   const kind = a.packQty > 1 ? "pack" : "single";
   const corridor = computePriceCorridor(hk, ownVk || hk.total, costSettings, { kind, packSize: a.packQty, shop });
+  // EINE Verlustgrenze (F8): dieselbe Funktion wie in der Sortiment-Zeile; ohne EK 0 (keine Grenze bekannt).
+  const verlustgrenze = verlustgrenzeOf(a, costSettings, shop) ?? 0;
 
   // Cardmarket-Preise gelten je Karte, der VK je Artikel (3er-Pack = 3 Karten).
   const condition = conditionOf(a.nameRaw);
   const condFactor = conditionFactor(a.nameRaw);
-  // Marktwert von Hand (14 Tage) geht vor der Preisliste (Chris, 30.11.).
+  // Marktwert von Hand (180 Tage) geht vor der Preisliste (Chris, 30.11., Dauer 02.12.).
   const override = activeOverride(a.marketOverride, a.marketOverrideAt);
-  const marketValue = override ? override.value : marketValueOf(quote, pack, a.currentEk, condFactor, realizedEk > 0 ? realizedEk : null);
+  const listValue = marketValueOf(quote, pack, a.currentEk, condFactor, realizedEk > 0 ? realizedEk : null);
+  const marketValue = override ? override.value : listValue;
   const marketRange = marketRangeOf(quote, pack, condFactor);
 
   const rangeFor = (marketPerUnit: number): MarketTargetRange =>
@@ -212,7 +227,7 @@ export function buildMarketComparisonRow(
   const daysSinceSale = a.lastSoldAt ? Math.max(0, Math.floor((Date.now() - a.lastSoldAt.getTime()) / 86_400_000)) : null;
   const staleDiscount = staleDiscountPct(daysSinceSale, a.stock);
   if (target !== null && staleDiscount > 0) {
-    target = applyStaleDiscount({ min: target.min, opt: target.opt }, staleDiscount, corridor.vkContribution);
+    target = applyStaleDiscount({ min: target.min, opt: target.opt }, staleDiscount, verlustgrenze);
     if (marketValue !== null) status = classifyAgainstRange(ownVk, target);
   }
 
@@ -265,8 +280,10 @@ export function buildMarketComparisonRow(
       if (capFactor !== null) p = Math.min(p, capFactor * marketValue);
       if (staleDiscount > 0 && target) p = Math.min(p, target.opt);
       if (soldAtVk && (trend7vs30 ?? 0) > -0.15 && ownVk > 0) p = Math.max(p, ownVk);
-      p = Math.max(p, corridor.vkContribution);
+      p = Math.max(p, verlustgrenze);
+      // Abrunden auf die naechste ,99 darf die Verlustgrenze (Deckungsbeitrag) nie unterschreiten: dann die ,99 darueber.
       dynamicVk = roundToStep99(p);
+      if (dynamicVk < verlustgrenze) dynamicVk = roundToStep99(p, "up");
       dynamicNote = dyn.note;
     }
   }
@@ -292,8 +309,6 @@ export function buildMarketComparisonRow(
   const cardOnlyValue = marketValueOf(quote, pack, null, condFactor);
   const ekAboveMarket = cardOnlyValue !== null && cardOnlyValue > 0 && ek > cardOnlyValue * 1.5;
 
-  const marketEk = quote.priceFrom !== null ? computeMarketEk(quote.priceFrom, a.packQty, hk.buyShipping) : null;
-
   const stale = Date.now() - quote.fetchedAt.getTime() > STALE_MS;
 
   return {
@@ -303,10 +318,11 @@ export function buildMarketComparisonRow(
     packQty: a.packQty,
     ownVk,
     ek,
-    corridor: { min: corridor.vkMin, good: corridor.vkGood, contribution: corridor.vkContribution },
+    corridor: { min: corridor.vkMin, good: corridor.vkGood, contribution: verlustgrenze },
     marketFrom: quote.priceFrom,
     marketTrend: quote.priceTrend,
     marketValue,
+    listValue,
     marketRange,
     targetMin: target ? target.min : null,
     targetOpt: target ? target.opt : null,
@@ -327,7 +343,6 @@ export function buildMarketComparisonRow(
     ekAboveMarket,
     matchQuality: quote.matchQuality ?? null,
     how: quote.how ?? null,
-    marketEk,
     deltaPercent,
     status,
     fetchedAt: quote.fetchedAt,

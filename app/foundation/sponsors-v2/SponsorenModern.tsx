@@ -25,6 +25,7 @@ import { kaderBeliebtheit, werbegeldMittel } from "@/lib/sponsors/sponsor-topf-e
 import { SPONSOR_FARBEN, SPONSOR_FARBE_LABEL, SPONSOR_TOPF } from "@/lib/sponsors/sponsor-topf-modell";
 import { farbStaerkeRang, kiFarbenFuerTeam } from "@/lib/sponsors/sponsor-topf-wahl";
 import type { SponsorFarbe, SponsorTermin, SponsorVertragsart } from "@/lib/sponsors/sponsor-topf-typen";
+import { truheStattGeldMoeglich } from "@/lib/sponsors/sponsor-topf-termine";
 import type { SponsorUebersicht } from "@/lib/sponsors/sponsor-uebersicht";
 
 import { AuszahlungsKurve, FarbMarke, LeistungVerlaufDiagramm, SponsorWappenBild } from "./sponsoren-bits";
@@ -43,7 +44,7 @@ export type SponsorenModernProps = {
   kannVerwalten: boolean;
   /** Unterschreibt ein Angebot; ohne `wahl` fuellt die KI Vertragsart, Laufzeit und Farben (Mensch ueberschreibt, KI respektiert das). */
   onUnterschreiben: (offerId: string, wahl?: SponsorenTopfWahl) => void | Promise<void>;
-  onTerminAntwort?: (terminId: string, antwort: "zusagen" | "absagen" | "ki") => void | Promise<void>;
+  onTerminAntwort?: (terminId: string, antwort: "zusagen" | "absagen" | "truhe" | "ki") => void | Promise<void>;
   meldung: string | null;
   beschaeftigt: string | null;
   terminBeschaeftigt?: string | null;
@@ -340,14 +341,14 @@ function VertragAnsicht({
           </div>
           <div className="so-kb">
             {offeneTermine.map((t) => (
-              <TerminKarte key={t.id} termin={t} sponsor={v.markeName} spieler={nameVon(t.spielerId)} kannVerwalten={kannVerwalten && Boolean(onTerminAntwort)} busy={terminBeschaeftigt === t.id} onAntwort={onTerminAntwort} />
+              <TerminKarte key={t.id} termin={t} sponsor={v.markeName} spieler={nameVon(t.spielerId)} kannVerwalten={kannVerwalten && Boolean(onTerminAntwort)} busy={terminBeschaeftigt === t.id} onAntwort={onTerminAntwort} truheMoeglich={truheStattGeldMoeglich(gameState)} />
             ))}
             {alteTermine.map((t) => (
-              <Zeile key={t.id} label={`Nach Spieltag ${t.nachSpieltag}`} hinweis={t.status === "zugesagt" ? `zugesagt · ${nameVon(t.spielerId)} Form −1` : t.entschiedenVon ? "abgesagt" : "verfallen"} wert={t.status === "zugesagt" ? `${vorzeichenDe(t.betrag, 1)} C` : "–"} ton={t.status === "zugesagt" ? "plus" : "leise"} klein />
+              <Zeile key={t.id} label={`Nach Spieltag ${t.nachSpieltag}`} hinweis={t.status === "zugesagt" ? `zugesagt · ${nameVon(t.spielerId)} Form −1` : t.status === "truhe" ? `Eisentruhe gewählt · ${nameVon(t.spielerId)} Form −1` : t.entschiedenVon ? "abgesagt" : "verfallen"} wert={t.status === "zugesagt" ? `${vorzeichenDe(t.betrag, 1)} C` : t.status === "truhe" ? "Eisentruhe" : "–"} ton={t.status === "zugesagt" || t.status === "truhe" ? "plus" : "leise"} klein />
             ))}
             {u.termine.length === 0 ? <p className="leise" style={{ margin: 0 }}>Noch kein Termin in dieser Saison. Es kommen höchstens {SPONSOR_TOPF.terminMax}.</p> : null}
             <div className="so-hinweis">
-              Zusagen bringt {zahlDe(SPONSOR_TOPF.terminBetrag, 1)} C, kostet aber einem Spieler deiner Wahl eine Form-Stufe am nächsten Spieltag. Höchstens zwei Termine je Saison.
+              Zusagen bringt {zahlDe(SPONSOR_TOPF.terminBetrag, 1)} C, kostet aber einem Spieler deiner Wahl eine Form-Stufe am nächsten Spieltag. Statt des Geldes kann der Sponsor eine Eisentruhe zahlen (Ausrüstung, Ruhm-Regel 2). Höchstens zwei Termine je Saison.
             </div>
           </div>
         </section>
@@ -363,7 +364,9 @@ function TerminKarte({
   kannVerwalten,
   busy,
   onAntwort,
+  truheMoeglich,
 }: {
+  truheMoeglich: boolean;
   termin: SponsorTermin;
   sponsor: string;
   spieler: string;
@@ -386,6 +389,11 @@ function TerminKarte({
         <button type="button" className="so-btn is-ja is-klein" disabled={!kannVerwalten || busy} onClick={() => void onAntwort?.(termin.id, "zusagen")}>
           Zusagen
         </button>
+        {truheMoeglich ? (
+          <button type="button" className="so-btn is-ja is-klein" disabled={!kannVerwalten || busy} onClick={() => void onAntwort?.(termin.id, "truhe")} data-testid="sponsor-termin-truhe">
+            Eisentruhe statt {zahlDe(termin.betrag, 1)} C
+          </button>
+        ) : null}
         <button type="button" className="so-btn is-klein" disabled={!kannVerwalten || busy} onClick={() => void onAntwort?.(termin.id, "absagen")}>
           Absagen
         </button>

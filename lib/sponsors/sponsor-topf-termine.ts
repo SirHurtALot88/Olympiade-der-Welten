@@ -13,6 +13,9 @@ import type { GameState, PlayerFormState, SponsorEventRecord } from "@/lib/data/
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { FORM_MORAL_NEUTRAL, FORM_PUNKTE_JE_STUFE } from "@/lib/morale/form-moral-modifikator";
+import { ausruestungBesitzAktiv } from "@/lib/ausruestung/ausruestung-regel";
+import { leseTeam, mitVerlauf, schreibeTeam, sichereAusruestung } from "@/lib/ausruestung/ausruestung-lager";
+import { ruhmRegel2Aktiv } from "@/lib/resolve/ruhm-regel";
 import { gueltigerSponsorStempel, sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { SPONSOR_TOPF } from "@/lib/sponsors/sponsor-topf-modell";
@@ -99,17 +102,25 @@ export function erzeugeTermine(gameState: GameState, index: number): GameState {
  * KI-Entscheidung (Konzept 7): zusagen, wenn der benannte Spieler nicht zu den besten vier des Kaders gehoert (er faellt am naechsten
  * Spieltag nicht ins Gewicht) oder die Kasse knapp ist; sonst absagen.
  */
-export function kiTerminEntscheidung(gameState: GameState, termin: SponsorTermin): "zusagen" | "absagen" {
+export function kiTerminEntscheidung(gameState: GameState, termin: SponsorTermin): "zusagen" | "absagen" | "truhe" {
   const team = gameState.teams.find((t) => t.teamId === termin.teamId);
+  // Wer knapp bei Kasse ist, nimmt das Geld. Sonst gilt bei Regel 2 die Sachleistung (Eisentruhe) statt der 1,5 C: der Sponsor zahlt in Ware.
   if ((team?.cash ?? 0) < 20) return "zusagen";
-  if (!termin.spielerId) return "zusagen";
+  const truhe = truheStattGeldMoeglich(gameState);
+  if (!termin.spielerId) return truhe ? "truhe" : "zusagen";
   const kader = gameState.rosters
     .filter((r) => r.teamId === termin.teamId)
     .map((r) => gameState.players.find((p) => p.id === r.playerId))
     .filter((p): p is NonNullable<typeof p> => p != null)
     .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || a.id.localeCompare(b.id));
   const platz = kader.findIndex((p) => p.id === termin.spielerId);
-  return platz < 0 || platz >= 4 ? "zusagen" : "absagen";
+  if (platz >= 0 && platz < 4) return "absagen";
+  return truhe ? "truhe" : "zusagen";
+}
+
+/** Ruhm-Regel 2 am naechsten Spieltag und aktive Ausruestung: dann darf der Termin eine Eisentruhe statt Geld bringen. */
+export function truheStattGeldMoeglich(gameState: GameState): boolean {
+  return ruhmRegel2Aktiv(gameState) && ausruestungBesitzAktiv(gameState);
 }
 
 function formAbzug(gameState: GameState, teamId: string, playerId: string, matchdayId: string): GameState {
@@ -126,13 +137,14 @@ function formAbzug(gameState: GameState, teamId: string, playerId: string, match
 }
 
 /**
- * Beantwortet einen Termin. `antwort`: "zusagen" | "absagen" | "ki" (an die KI geben). Zusage bucht +1,5 C (Ereignis-Datensatz) und senkt die
+ * Beantwortet einen Termin. `antwort`: "zusagen" | "absagen" | "truhe" | "ki" (an die KI geben). "truhe" (Ruhm-Regel 2): statt der 1,5 C ein
+ * Eisen-Gutschein, gleiche Form-Kosten; der Sponsor zahlt in Ware, niemand kauft eine Truhe mit Geld. Zusage bucht +1,5 C (Ereignis-Datensatz) und senkt die
  * Form des benannten Spielers um eine Stufe. Ein bereits entschiedener Termin bleibt unveraendert (Fehler `sponsor_termin_entschieden`).
  */
 export function entscheideTermin(
   gameState: GameState,
   terminId: string,
-  antwort: "zusagen" | "absagen" | "ki",
+  antwort: "zusagen" | "absagen" | "truhe" | "ki",
   von: "mensch" | "ki",
   opts: { saveId?: string; jetzt?: string } = {},
 ): { gameState: GameState; error?: string } {
@@ -143,7 +155,8 @@ export function entscheideTermin(
   if (termin.status !== "offen") return { gameState, error: "sponsor_termin_entschieden" };
   const wahl = antwort === "ki" ? kiTerminEntscheidung(gameState, termin) : antwort;
   const jetzt = opts.jetzt ?? new Date().toISOString();
-  const entschieden: SponsorTermin = { ...termin, status: wahl === "zusagen" ? "zugesagt" : "abgesagt", entschiedenVon: antwort === "ki" ? "ki" : von, entschiedenAm: jetzt };
+  if (wahl === "truhe" && !truheStattGeldMoeglich(gameState)) return { gameState, error: "sponsor_truhe_nicht_aktiv" };
+  const entschieden: SponsorTermin = { ...termin, status: wahl === "zusagen" ? "zugesagt" : wahl === "truhe" ? "truhe" : "abgesagt", entschiedenVon: antwort === "ki" ? "ki" : von, entschiedenAm: jetzt };
   let g = schreibeTermine(gameState, alle.map((t) => (t.id === terminId ? entschieden : t)));
   if (wahl === "zusagen") {
     const vertrag = getTeamSponsorContract(g, termin.teamId);
@@ -165,6 +178,17 @@ export function entscheideTermin(
       teams: g.teams.map((t) => (t.teamId === termin.teamId ? { ...t, cash: Math.round((t.cash + termin.betrag) * 10) / 10 } : t)),
       seasonState: { ...g.seasonState, sponsorEvents: [...(g.seasonState.sponsorEvents ?? []), ereignis] },
     };
+    if (termin.spielerId) g = formAbzug(g, termin.teamId, termin.spielerId, g.matchdayState?.matchdayId ?? "");
+  }
+  if (wahl === "truhe") {
+    // Sachleistung: ein Eisen-Gutschein fuer das Team (Besitz je Team, `gameState.ausruestung`); keine Kasse, kein Ereignis-Datensatz.
+    let a = sichereAusruestung(g);
+    let team = leseTeam(a, termin.teamId);
+    team = { ...team, gutscheine: { ...team.gutscheine, eisen: team.gutscheine.eisen + 1 } };
+    const mensch = a.teams.find((t) => t.teamId === termin.teamId)?.humanControlled === true;
+    team = mitVerlauf(team, a.ausruestung!.spieltage, `Sponsorentermin nach Spieltag ${termin.nachSpieltag}: Eisentruhe statt ${termin.betrag.toFixed(1)} C`, mensch);
+    a = schreibeTeam(a, termin.teamId, team);
+    g = a;
     if (termin.spielerId) g = formAbzug(g, termin.teamId, termin.spielerId, g.matchdayState?.matchdayId ?? "");
   }
   return { gameState: g };

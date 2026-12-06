@@ -33,12 +33,19 @@ describe("dynamicMargin", () => {
 });
 
 describe("roundToStep99", () => {
-  it("rundet auf .99 in Stufen und nie unter 4,99", () => {
+  it("F4: nur 1-€-Schritte x,99, abwaerts auf die naechste ,99 (auch ueber 10 und 30 €), nie unter 4,99", () => {
     expect(roundToStep99(6.4)).toBe(5.99);
-    expect(roundToStep99(6.6)).toBe(6.99);
+    expect(roundToStep99(6.6)).toBe(5.99);
     expect(roundToStep99(12.4)).toBe(11.99);
-    expect(roundToStep99(37.4)).toBe(34.99);
-    expect(roundToStep99(37.6)).toBe(39.99);
+    expect(roundToStep99(37.4)).toBe(36.99);
+    expect(roundToStep99(37.6)).toBe(36.99);
+    expect(roundToStep99(29.99)).toBe(29.99);
     expect(roundToStep99(2)).toBe(4.99);
+  });
+  it("aufwaerts auf die naechste ,99 darueber oder gleich", () => {
+    expect(roundToStep99(6.4, "up")).toBe(6.99);
+    expect(roundToStep99(12.01, "up")).toBe(12.99);
+    expect(roundToStep99(12.99, "up")).toBe(12.99);
+    expect(roundToStep99(30, "up")).toBe(30.99);
   });
 });

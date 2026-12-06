@@ -27,13 +27,15 @@ export function kontrolle(teamId: string, controlMode: "manual" | "ai", ownerId:
   } as TeamControlSettings;
 }
 
-export function spielstand(opts: { gebucht?: string[]; gameMode?: string; ohneStempel?: boolean; ausruestung?: GameState["ausruestung"]; delegationRamona?: TeamControlSettings["delegation"] } = {}): GameState {
+export function spielstand(opts: { gebucht?: string[]; gameMode?: string; ohneStempel?: boolean; ausruestung?: GameState["ausruestung"]; delegationRamona?: TeamControlSettings["delegation"]; ruhm2?: boolean } = {}): GameState {
   const teams = [team("T-H1", true), team("T-H2", true), team("T-K1", false), team("T-K2", false)];
   return {
     scenarioMeta: { gameMode: opts.gameMode ?? "battle", scenarioType: "x", label: "x" },
     season: { id: "s1", name: "s1", year: 1, matchdayIds: IDS, currentMatchday: 1 },
     seasonState: {
       seasonId: "s1",
+      // Ruhm-Regel (05.12.): die Tests der alten Ausruestung laufen auf "alt", die der Regel 2 setzen `ruhm2: true`.
+      ruhmRegel: { seasonId: "s1", wechsel: [{ ab: null, format: opts.ruhm2 ? "neu" : "alt" }] },
       // Wie nach dem Laden bzw. dem Festschreiben vor dem Buchen: eine neue Saison traegt den Besitz-Stempel ab Saisonbeginn.
       ...(opts.ohneStempel || (opts.gameMode ?? "battle") !== "battle"
         ? {}

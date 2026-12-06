@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LEC Forecast – Mockup</title>
+<style>
+  :root{
+    --bg:#f4f2f8; --panel:#ffffff; --panel2:#faf8fc; --ink:#211c2b; --muted:#665f79; --faint:#9990a6;
+    --border:#e6e1ee; --line:#efeaf5;
+    --accent:#a8791f; --accent-ink:#7d5a12; --accent-soft:#f4e8cf;
+    --good:#1c9860; --good-bg:#e2f3ea; --warn:#96610d; --warn-bg:#f7e6cc; --crit:#c84040; --crit-bg:#fbe3e3;
+    --market:#356bb0; --market-bg:#e6eef9;
+    --shadow:0 1px 2px rgba(30,20,50,.04),0 8px 24px -12px rgba(40,25,70,.12);
+    --r:14px;
+    --fs-mono:"SFMono-Regular",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
+    --fs-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --bg:#131019; --panel:#1d1726; --panel2:#241d30; --ink:#ece7f3; --muted:#a79eb7; --faint:#746b86;
+      --border:#2f2540; --line:#271e35;
+      --accent:#d8ab45; --accent-ink:#e7c877; --accent-soft:#372c18;
+      --good:#43c188; --good-bg:#152820; --warn:#e2a13f; --warn-bg:#2b2312; --crit:#e46a6a; --crit-bg:#2c1a1d;
+      --market:#63a0e6; --market-bg:#152234;
+      --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px -14px rgba(0,0,0,.6);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#131019; --panel:#1d1726; --panel2:#241d30; --ink:#ece7f3; --muted:#a79eb7; --faint:#746b86;
+    --border:#2f2540; --line:#271e35;
+    --accent:#d8ab45; --accent-ink:#e7c877; --accent-soft:#372c18;
+    --good:#43c188; --good-bg:#152820; --warn:#e2a13f; --warn-bg:#2b2312; --crit:#e46a6a; --crit-bg:#2c1a1d;
+    --market:#63a0e6; --market-bg:#152234;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px -14px rgba(0,0,0,.6);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--fs-sans);-webkit-font-smoothing:antialiased;font-size:14px;line-height:1.5}
+  .num{font-variant-numeric:tabular-nums}
+  .app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+  .sidebar{background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;gap:4px;padding:20px 14px;position:sticky;top:0;height:100vh}
+  .brand{display:flex;align-items:center;gap:11px;padding:6px 8px 18px}
+  .crest{width:38px;height:38px;border-radius:10px;flex:none;display:grid;place-items:center;background:linear-gradient(150deg,#e7c877,#b8862a 60%,#8a6416);color:#2a1e08;font-weight:800;font-size:15px}
+  .brand b{font-size:14.5px;display:block}
+  .brand span{font-size:11px;color:var(--faint)}
+  .nav{display:flex;flex-direction:column;gap:2px}
+  .nav a{display:flex;align-items:center;padding:8px 10px;border-radius:9px;color:var(--muted);text-decoration:none;font-weight:500;font-size:13.5px;position:relative}
+  .nav a:hover{background:var(--panel2);color:var(--ink)}
+  .nav a.active{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+  .nav a.active::before{content:"";position:absolute;left:-14px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+  .sidefoot{margin-top:auto;padding:10px;border-top:1px solid var(--line);color:var(--faint);font-size:11px}
+  main{padding:22px 26px 40px;min-width:0}
+  .topbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+  .topbar h1{font-size:19px;font-weight:700;letter-spacing:-.3px;margin:0}
+  .topbar .sub{color:var(--faint);font-size:12.5px}
+  .spacer{flex:1}
+  .seg{display:inline-flex;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:3px;gap:2px;box-shadow:var(--shadow)}
+  .seg button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:7px;cursor:pointer}
+  .seg button.on{background:var(--accent-soft);color:var(--accent-ink)}
+  .btn{border:1px solid var(--border);background:var(--panel);color:var(--ink);border-radius:10px;padding:7px 13px;font:inherit;font-weight:600;font-size:12.5px;cursor:pointer;box-shadow:var(--shadow)}
+  .btn:hover{border-color:var(--accent)}
+  .btn.pri{background:var(--accent-soft);color:var(--accent-ink);border-color:var(--accent)}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);min-width:0}
+  .card h3{margin:0;font-size:13.5px;font-weight:700;padding:14px 16px 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .card h3 .r{margin-left:auto;font-weight:600;font-size:11.5px;color:var(--faint)}
+  .pad{padding:0 16px 14px}
+  .grid-kpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:16px}
+  .kpi{padding:14px 16px 12px}
+  .kpi .lab{font-size:11.5px;color:var(--muted);font-weight:600}
+  .kpi .val{font-size:25px;font-weight:750;letter-spacing:-.5px;margin-top:3px}
+  .kpi .val small{font-size:14px;color:var(--muted);font-weight:600;margin-left:2px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+  .pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px;line-height:1.2;background:var(--panel2);color:var(--muted);white-space:nowrap}
+  .p-good{background:var(--good-bg);color:var(--good)} .p-warn{background:var(--warn-bg);color:var(--warn)} .p-crit{background:var(--crit-bg);color:var(--crit)} .p-mkt{background:var(--market-bg);color:var(--market)}
+  .row2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;margin-bottom:16px}
+  .row3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;margin-bottom:16px}
+  .row5{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-bottom:16px}
+  svg text{font-family:var(--fs-sans)}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);padding:0 16px 12px}
+  .legend i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+  .warns{display:flex;flex-direction:column;gap:8px;padding:0 12px 12px;max-height:430px;overflow:auto}
+  .w{border:1px solid var(--border);border-left-width:4px;border-radius:10px;padding:9px 11px;background:var(--panel2)}
+  .w.crit{border-left-color:var(--crit)} .w.warn{border-left-color:var(--warn)} .w.info{border-left-color:var(--market)} .w.ok{border-left-color:var(--good)}
+  .w b{font-size:12.8px;display:block}
+  .w p{margin:3px 0 0;font-size:12px;color:var(--muted)}
+  .w .chips{margin-top:6px}
+  .w.done{opacity:.5} .w.done b{text-decoration:line-through}
+  .w .acts{display:flex;gap:6px;margin-top:7px}
+  .mini{border:1px solid var(--border);background:var(--panel);color:var(--ink);border-radius:8px;padding:3px 9px;font:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
+  .sl{display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(90px,1.4fr) 62px;gap:10px;align-items:center;padding:5px 0}
+  .sl label{font-size:12.3px;color:var(--muted)}
+  .sl output{text-align:right;font-weight:700;font-size:12.5px}
+  .sl .hint{grid-column:1/-1;font-size:11px;color:var(--faint);margin-top:-3px}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  .grp{font-size:10.7px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:700;margin:10px 0 2px}
+  .tablewrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);font-weight:600;padding:9px 8px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+  td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+  th.r,td.r{text-align:right}
+  tbody tr:hover{background:var(--panel2)}
+  tr.tot td{font-weight:700;border-top:2px solid var(--border);border-bottom:0}
+  .neg{color:var(--crit)} .pos{color:var(--good)}
+  .adj select,.adj input[type=number],.adj input[type=month],.adj input[type=text]{font:inherit;font-size:12px;color:var(--ink);background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:4px 6px;max-width:100%}
+  .adj input[type=number]{width:64px;text-align:right}
+  .adj input[type=month]{width:122px}
+  .adj td{white-space:normal}
+  .eff{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+  .eff h4{margin:0 0 6px;font-size:12.5px}
+  .adj input[type=text]{width:100%;min-width:130px}
+  .adj tr.off td{opacity:.45}
+  .goal{margin:10px 0 14px}
+  .goal .top{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;font-weight:600;flex-wrap:wrap}
+  .goal .bar{position:relative;height:12px;border-radius:7px;background:var(--line);margin-top:6px;overflow:visible}
+  .goal .bar i{display:block;height:100%;border-radius:7px;background:var(--accent)}
+  .goal .bar s{position:absolute;top:-4px;width:2px;height:20px;background:var(--ink);opacity:.5}
+  .goal small{display:block;color:var(--faint);font-size:11px;margin-top:4px}
+  .goal input{font:inherit;width:84px;text-align:right;background:var(--panel2);color:var(--ink);border:1px solid var(--border);border-radius:8px;padding:2px 6px}
+  .src{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:12.3px;padding:7px 0;border-bottom:1px solid var(--line)}
+  .src:last-child{border-bottom:0}
+  .src span{color:var(--muted)}
+  footer{margin-top:18px;color:var(--faint);font-size:11.5px}
+  @media (max-width:1280px){.grid-kpi{grid-template-columns:repeat(3,minmax(0,1fr))}.row2,.row3,.row5{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:820px){.app{grid-template-columns:minmax(0,1fr)}.sidebar{display:none}main{padding:16px 16px 70px}.grid-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><div class="crest">LE</div><div><b>Lord Enterich Cards</b><span>Cockpit</span></div></div>
+    <nav class="nav">
+      <a href="#">Dashboard</a><a href="#">Sortiment</a><a href="#">Bestellungen</a><a href="#">Finanzen</a>
+      <a href="#" class="active">Forecast</a><a href="#">Einstellungen</a>
+    </nav>
+    <div class="sidefoot">Mockup, Beispielrechnung mit den echten EÜR-Zahlen bis Oktober 2026 (November vorläufig).</div>
+  </aside>
+  <main>
+    <div class="topbar">
+      <div><h1>Forecast</h1><div class="sub" id="sub">Ist, Forecast, Vorjahr und Budget · Basis EÜR (Betriebseinnahmen)</div></div>
+      <div class="spacer"></div>
+      <div class="seg" id="yearSeg"></div>
+      <button class="btn" id="resetBtn">Zurücksetzen</button>
+      <button class="btn pri" id="freezeBtn" title="Friert den aktuellen Forecast als Budget ein, gegen das später die Ist-Monate verglichen werden.">Als Budget festschreiben</button>
+    </div>
+
+    <section class="grid-kpi" id="kpis"></section>
+
+    <section class="row2">
+      <div class="card">
+        <h3>Monatsverlauf <span class="r"><span class="seg" id="metricSeg" style="box-shadow:none"></span></span></h3>
+        <div class="pad" style="padding-bottom:4px"><svg id="chart" viewBox="0 0 900 300" width="100%" role="img" aria-label="Monatsverlauf Ist, Forecast, Vorjahr und Budget"></svg></div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="card">
+        <h3>Warnungen <span class="r" id="warnCount"></span></h3>
+        <div class="warns" id="warns"></div>
+      </div>
+    </section>
+
+    <section class="row3">
+      <div class="card">
+        <h3>Stellschrauben <span class="r">der Forecast rechnet sofort neu</span></h3>
+        <div class="pad" id="sliders"></div>
+      </div>
+      <div class="card adj">
+        <h3>Anpassungen (Adjustments) <span class="r">absolut oder in Prozent, je Zeitraum</span></h3>
+        <div class="pad">
+          <div class="tablewrap"><table><thead><tr><th>An</th><th>Treiber</th><th>Art</th><th class="r">Wert</th><th>von</th><th>bis</th><th>Notiz</th><th></th></tr></thead><tbody id="adjBody"></tbody></table></div>
+          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" id="addAdj">+ Anpassung</button>
+          <span style="font-size:11.5px;color:var(--faint)">Ist-Monate sind gesperrt. Anpassungen wirken nur auf Forecast-Monate. „absolut“ addiert je Monat, „Prozent“ verändert den Monatswert.</span></div>
+          <div class="eff"><h4>Wirkung der aktiven Anpassungen</h4><div class="tablewrap"><table id="effTab"></table></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-bottom:16px">
+      <h3 id="tabTitle">Monate</h3>
+      <div class="pad"><div class="tablewrap"><table id="mtab"></table></div></div>
+    </section>
+
+    <section class="row5">
+      <div class="card"><h3>Ziele (Umsatz laut EÜR)</h3><div class="pad" id="goals"></div></div>
+      <div class="card"><h3>Datenquellen und Qualität</h3><div class="pad" id="src"></div></div>
+    </section>
+    <footer>Mockup. Zahlen: echte EÜR 2025 und Januar bis Oktober 2026 aus Lexoffice, November 2026 vorläufig (Auszahlungen + eBay-Kosten), Dezember 2025 aus den Jahressummen abgeleitet. Budget 2026 ist ein Beispiel, bis es festgeschrieben wird.</footer>
+  </main>
+</div>
+<script>
+const MN=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+const IST={U:[1354.49,1620.91,1921.56,1975.22,2676.53,2343.17,2429.69,2337.77,1498.97,2123.73,2304.90],
+ WE:[881.87,876.88,337.13,879.50,1432.07,755.97,750.84,692.94,431.06,1023.71,664.63],
+ Z:[416.65,575.68,814.98,813.47,386.67,802.08,1082.75,781.62,372.27,819.74,833.67],
+ R:[567.59,514.01,312.99,851.31,355.95,397.36,682.07,241.53,132.58,364.78,271.64]};
+const PY={U:[5109.91,2550.71,2066.19,2163.14,1973.29,1422.50,1577.91,1029.12,1176.90,2170.81,1307.08,1633.63],
+ WE:[1191.34,1124.56,871.11,1114.63,964.60,542.49,843.58,339.69,416.76,332.29,491.07,424.08],
+ Z:[1868.05,710.10,171.95,719.57,532.16,352.93,562.54,466.80,599.01,960.97,477.68,803.08],
+ R:[1420.00,555.52,554.28,295.26,403.24,438.59,65.64,247.64,379.59,306.89,1781.02,414.45]};
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const baseFix=sum(IST.R)/11;
+const DEF={decU:2000,qWE26:20,qZ26:30,g27:9.4,g28:9.1,qWE27:36,qWE28:35,qZ27:34,qZ28:34,auf:170,aktion:175,aktionM:3,ust27:6.5,ust28:6.7,ziel26:25000,ziel27:27500,ziel28:30000};
+let D={...DEF};
+const DEFADJ=()=>[
+ {on:true,t:'Umsatz',mode:'abs',v:548,from:'2026-12',to:'2026-12',note:'27 Bestellungen ohne Rechnung nachbuchen (Umsatz und Gebühren +548)'},
+ {on:true,t:'Gebühren/Übrige',mode:'abs',v:548,from:'2026-12',to:'2026-12',note:'Gebühren zu den nachgebuchten Rechnungen'},
+ {on:true,t:'Wareneinkauf',mode:'pct',v:-3,from:'2027-01',to:'2028-12',note:'Einkauf verbessern (Ziel −2 bis −3 %)'},
+ {on:false,t:'Umsatz',mode:'pct',v:-45,from:'2026-12',to:'2026-12',note:'Beispiel: zwei Wochen Urlaub im Dezember'}];
+let ADJ=DEFADJ();
+let YEAR=2026, METRIC='U', DONE=new Set();
+const TARGETS=['Umsatz','Wareneinkauf','Gebühren/Übrige','Fixkosten'];
+
+const eur0=n=>new Intl.NumberFormat('de-DE',{maximumFractionDigits:0}).format(Math.round(n))+' €';
+const eur2=n=>new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n)+' €';
+const p1=n=>new Intl.NumberFormat('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1}).format(n)+' %';
+const sgn=(n,f)=>(n>0?'+':n<0?'−':'')+f(Math.abs(n));
+const cls=n=>n>0.0001?'pos':n<-0.0001?'neg':'';
+
+function inRange(a,y,m){const k=y*12+m,f=a.from.split('-'),t=a.to.split('-');return k>=(+f[0])*12+(+f[1]-1)&&k<=(+t[0])*12+(+t[1]-1);}
+function adjusted(t,y,m,v){let r=v;ADJ.forEach(a=>{if(a.on&&a.t===t&&inRange(a,y,m))r=a.mode==='pct'?r*(1+a.v/100):r+a.v;});return r;}
+const mk=(y,m,ist,U,WE,Z,R,Zl)=>{const E=U-WE-Z-R;return{y,m,ist,U,WE,Z,R,Zl,E,En:E-Zl};};
+function model(){
+  const rows={2026:[],2027:[],2028:[]};
+  const baseU=[...IST.U,D.decU],sb=sum(baseU),share=baseU.map(x=>x/sb);
+  for(let m=0;m<12;m++){const ist=m<11,ub=baseU[m];
+    rows[2026].push(mk(2026,m,ist,ist?ub:adjusted('Umsatz',2026,m,ub),ist?IST.WE[m]:adjusted('Wareneinkauf',2026,m,ub*D.qWE26/100),ist?IST.Z[m]:adjusted('Gebühren/Übrige',2026,m,ub*D.qZ26/100),ist?IST.R[m]:adjusted('Fixkosten',2026,m,baseFix-D.aktion),0));}
+  let prev=sum(rows[2026].map(r=>r.U));
+  [2027,2028].forEach(y=>{const g=(y===2027?D.g27:D.g28)/100,qWE=y===2027?D.qWE27:D.qWE28,qZ=y===2027?D.qZ27:D.qZ28,ust=y===2027?D.ust27:D.ust28,arr=[];
+    for(let m=0;m<12;m++){const ub=prev*share[m]*(1+g);
+      const U=adjusted('Umsatz',y,m,ub),WE=adjusted('Wareneinkauf',y,m,ub*qWE/100),Z=adjusted('Gebühren/Übrige',y,m,ub*qZ/100);
+      const R=adjusted('Fixkosten',y,m,baseFix+D.auf/12*(y-2026)-(y===2027&&m<D.aktionM?D.aktion:0));
+      arr.push(mk(y,m,false,U,WE,Z,R,Math.max(0,(U-Z)*ust/100)));}
+    rows[y]=arr;prev=sum(arr.map(r=>r.U));});
+  return rows;
+}
+const pyRows=rows=>({2026:PY.U.map((u,m)=>mk(2025,m,true,u,PY.WE[m],PY.Z[m],PY.R[m],0)),2027:rows[2026],2028:rows[2027]});
+const planRows=()=>PY.U.map((u,m)=>{const U=u*25000/sum(PY.U);return mk(2026,m,false,U,U*.38,U*.34,baseFix,0);});
+const tot=arr=>{const t={U:sum(arr.map(r=>r.U)),WE:sum(arr.map(r=>r.WE)),Z:sum(arr.map(r=>r.Z)),R:sum(arr.map(r=>r.R)),Zl:sum(arr.map(r=>r.Zl)),E:sum(arr.map(r=>r.E)),En:sum(arr.map(r=>r.En))};t.mar=t.U?(t.U-t.WE-t.Z)/t.U*100:0;t.weq=t.U?t.WE/t.U*100:0;return t;};
+const val=(r,k)=>k==='U'?r.U:k==='E'?r.E:k==='M'?(r.U?(r.U-r.WE-r.Z)/r.U*100:0):(r.U?r.WE/r.U*100:0);
+
+function delta(label,now,ref,higherGood,fmtPct){
+  const d=ref?(now-ref)/Math.abs(ref)*100:0,good=higherGood?d>=0:d<=0;
+  return `<span class="pill ${Math.abs(d)<1?'':good?'p-good':'p-crit'}">${label} ${sgn(d,v=>v.toFixed(1).replace('.',','))} %</span>`;
+}
+function dpp(label,now,ref,higherGood){const d=now-ref,good=higherGood?d>=0:d<=0;return `<span class="pill ${Math.abs(d)<0.3?'':good?'p-good':'p-crit'}">${label} ${sgn(d,v=>v.toFixed(1).replace('.',','))} Pkt</span>`;}
+
+function render(){
+  const rows=model(),py=pyRows(rows),plan=planRows(),cur=rows[YEAR],pyc=py[YEAR];
+  const T=tot(cur),P=tot(pyc),PL=YEAR===2026?tot(plan):null,ziel=D['ziel'+String(YEAR).slice(2)];
+  document.getElementById('sub').textContent=`Ist, Forecast, Vorjahr und Budget · Basis EÜR (Betriebseinnahmen) · ${YEAR===2026?'Januar bis November Ist, Dezember Forecast':'nur Forecast'}`;
+  // KPIs
+  const k=[
+   ['Umsatz '+YEAR,eur0(T.U),[delta('vs Vorjahr',T.U,P.U,true),`<span class="pill ${T.U>=ziel?'p-good':'p-warn'}">Ziel ${eur0(ziel)} · ${sgn(T.U-ziel,eur0)}</span>`]],
+   ['Ergebnis vor Umsatzsteuer',eur0(T.E),[delta('vs Vorjahr',T.E,P.E,true),PL?delta('vs Budget',T.E,PL.E,true):`<span class="pill">${p1(T.U?T.E/T.U*100:0)} vom Umsatz</span>`]],
+   ['Marge (Umsatz − Waren − Gebühren)',p1(T.mar),[dpp('vs Vorjahr',T.mar,P.mar,true),PL?dpp('vs Budget',T.mar,PL.mar,true):`<span class="pill">Ziel 2028: 31 %</span>`]],
+   ['Wareneinkauf-Quote',p1(T.weq),[dpp('vs Vorjahr',T.weq,P.weq,false),PL?dpp('vs Budget',T.weq,PL.weq,false):'']],
+   ['Ergebnis nach Umsatzsteuer',eur0(T.En),[`<span class="pill ${T.Zl>0?'p-mkt':''}">Zahllast ${eur0(T.Zl)}</span>`,YEAR===2026?'<span class="pill">Kleinunternehmer, keine USt</span>':`<span class="pill">Rücklage ca. ${eur0(T.Zl/12)} im Monat</span>`]]
+  ];
+  document.getElementById('kpis').innerHTML=k.map(x=>`<div class="card kpi"><div class="lab">${x[0]}</div><div class="val num">${x[1]}</div><div class="chips">${x[2].join('')}</div></div>`).join('');
+  chart(cur,pyc,YEAR===2026?plan:null);
+  warnings(rows,py,plan);
+  monthTable(cur,pyc,plan);
+  goals(rows);
+  effect(rows);
+  sources();
+}
+
+function chart(cur,pyc,plan){
+  const W=900,H=300,pl=58,pr=14,pt=16,pb=30,iw=W-pl-pr,ih=H-pt-pb;
+  const f=METRIC==='U'||METRIC==='E'?eur0:p1;
+  const vals=[...cur.map(r=>val(r,METRIC)),...pyc.map(r=>val(r,METRIC)),...(plan?plan.map(r=>val(r,METRIC)):[])];
+  let mx=Math.max(...vals,1),mn=Math.min(0,...vals);
+  const step=(()=>{const raw=(mx-mn)/5,mag=Math.pow(10,Math.floor(Math.log10(raw||1))),n=raw/mag;return (n<=1?1:n<=2?2:n<=5?5:10)*mag;})();
+  mx=Math.ceil(mx/step)*step;mn=Math.floor(mn/step)*step;
+  const y=v=>pt+ih-(v-mn)/(mx-mn)*ih,x0=m=>pl+iw/12*(m+.5),bw=iw/12*.46;
+  let s=`<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--accent-soft)"/><line x1="0" y1="0" x2="0" y2="6" stroke="var(--accent)" stroke-width="2"/></pattern></defs>`;
+  for(let v=mn;v<=mx+1e-9;v+=step){s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--faint)">${f(v)}</text>`;}
+  s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(0)}" y2="${y(0)}" stroke="var(--border)"/>`;
+  cur.forEach((r,m)=>{const v=val(r,METRIC),top=Math.min(y(v),y(0)),h=Math.abs(y(v)-y(0));
+    s+=`<rect x="${x0(m)-bw/2}" y="${top}" width="${bw}" height="${Math.max(h,1)}" rx="3" fill="${r.ist?'var(--accent)':'url(#hatch)'}" stroke="var(--accent)" stroke-width="${r.ist?0:1.2}"/>`;
+    s+=`<text x="${x0(m)}" y="${H-10}" text-anchor="middle" font-size="11" fill="var(--muted)">${MN[m]}</text>`;});
+  const line=(arr,col,dash)=>`<polyline fill="none" stroke="${col}" stroke-width="2" ${dash?`stroke-dasharray="${dash}"`:''} points="${arr.map((r,m)=>x0(m)+','+y(val(r,METRIC))).join(' ')}"/>`+arr.map((r,m)=>`<circle cx="${x0(m)}" cy="${y(val(r,METRIC))}" r="3" fill="${col}"/>`).join('');
+  s+=line(pyc,'var(--market)','5 4');
+  if(plan)s+=line(plan,'var(--good)','2 4');
+  document.getElementById('chart').innerHTML=s;
+  document.getElementById('legend').innerHTML='<span><i style="background:var(--accent)"></i>Ist</span><span><i style="background:var(--accent-soft);border:1px solid var(--accent)"></i>Forecast</span><span><i style="background:var(--market)"></i>Vorjahr ('+(YEAR-1)+')</span>'+(plan?'<span><i style="background:var(--good)"></i>Budget (Beispiel)</span>':'');
+}
+
+function warnings(rows,py,plan){
+  const w=[],cur=rows[2026],ist=cur.filter(r=>r.ist),pi=py[2026].slice(0,11);
+  const neg=ist.filter(r=>r.E<0).map(r=>MN[r.m]),pneg=pi.filter(r=>r.E<0).length;
+  w.push({sev:neg.length>=3?'warn':neg.length?'info':'ok',t:`${neg.length} von ${ist.length} Ist-Monaten im Minus`,d:neg.length?`Betroffen: ${neg.join(', ')}. Ziel: jeder Monat im Plus. Jan, Apr und Jul tragen die Nebenkosten-Quartale, Okt das Display.`:'Alle Ist-Monate im Plus.',c:[`Ist ${neg.length}`,`Vorjahr ${pneg}`,'Budget 0']});
+  const last=ist.slice(-3).map(r=>({m:MN[r.m],q:r.WE/r.U*100})),over=last.filter(x=>x.q>43);
+  w.push({sev:over.length?'warn':'ok',t:over.length?`Wareneinkauf-Quote über Budget: ${over.map(x=>x.m+' '+p1(x.q)).join(', ')}`:'Wareneinkauf-Quote der letzten 3 Monate im Rahmen',d:`Budget 38 %. Letzte drei Ist-Monate: ${last.map(x=>x.m+' '+p1(x.q)).join(' · ')}. Der Oktober ist der Display-Kauf, im November kommt die Erstattung dagegen.`,c:['Budget 38 %']});
+  const yI=sum(ist.map(r=>r.U)),yP=sum(planRows().slice(0,11).map(r=>r.U)),yV=sum(pi.map(r=>r.U)),dv=(yI-yP)/yP*100;
+  w.push({sev:dv<-5?'crit':dv<-2?'warn':'ok',t:`Umsatz Januar bis November: ${sgn(dv,v=>v.toFixed(1).replace('.',','))} % gegen Budget`,d:`Gegen das Vorjahr ${sgn((yI-yV)/yV*100,v=>v.toFixed(1).replace('.',','))} %: der Umsatz stagniert, der Gewinn kommt aus den Kosten.`,c:[`Ist ${eur0(yI)}`,`Budget ${eur0(yP)}`,`Vorjahr ${eur0(yV)}`]});
+  const fc=tot(cur).U,luft=fc-D.ziel26;
+  w.push({sev:luft<0?'crit':luft<500?'warn':'ok',t:luft<0?`Umsatz 2026 unter der 25.000-€-Schwelle (${eur0(luft)})`:`Umsatz 2026 über 25.000 € nur mit ${eur0(luft)} Luft`,d:`Gewollt: Regelbesteuerung ab 2027. Dafür müssen die 27 nachzubuchenden Rechnungen (548 €) und ein Dezember von mindestens ${eur0(Math.max(0,D.ziel26-(fc-cur[11].U)))} in die EÜR.`,c:[`Forecast ${eur0(fc)}`,`Ziel ${eur0(D.ziel26)}`]});
+  [2027,2028].forEach(y=>{const t=tot(rows[y]).U,z=D['ziel'+String(y).slice(2)];w.push({sev:t<z*.98?'warn':'ok',t:t<z*.98?`Forecast ${y} liegt ${eur0(z-t)} unter dem Ziel`:`Forecast ${y} erreicht das Ziel`,d:`Nötiges Wachstum ${p1((z/tot(rows[y-1]).U-1)*100)} gegen ${y-1}. Eingestellt: ${p1(y===2027?D.g27:D.g28)}.`,c:[`Forecast ${eur0(t)}`,`Ziel ${eur0(z)}`]});});
+  const wy=ist.length?sum(ist.map(r=>r.WE))/yI*100:0,wp=sum(pi.map(r=>r.WE))/yV*100;
+  w.push({sev:wy>wp+1?'warn':'ok',t:`Wareneinkauf-Quote Januar bis November: ${p1(wy)}`,d:`Vorjahr ${p1(wp)}. Im 2. Halbjahr lag sie bei ${p1(sum(ist.slice(5).map(r=>r.WE))/sum(ist.slice(5).map(r=>r.U))*100)}, das erste Halbjahr drückt den Schnitt.`,c:[`Ist ${p1(wy)}`,`Vorjahr ${p1(wp)}`]});
+  w.push({sev:'info',t:'Einmaleffekte beim Vorjahresvergleich',d:'2025: November mit 1.167 € Abschreibung, Nebenkosten Q4 komplett im Dezember. 2026: Nebenkosten schon im Januar, April und Juli gebucht. Monatliche Betriebskosten gegen 2025 nur bereinigt vergleichen.',c:['bereinigen']});
+  w.push({sev:'warn',t:'Nebenkosten Q4 2026 noch nicht gebucht',d:'Im Oktober sind keine Raumkosten gebucht. Es wird ein Quartal von ca. 300 bis 400 € im Dezember erwartet, das den Dezember-Gewinn drückt.',c:['Dezember ca. −350 €']});
+  w.push({sev:'warn',t:'Lücke EÜR gegen eBay-Tabelle',d:'Umsatz laut eBay-Tabelle liegt über der EÜR. Aufgeschlüsselt (Stand 23.11.): Privatverkäufe 927 €, nachzubuchende Rechnungen 548 €, Erstattungen ca. 250 €, Verschiebung in den Dezember ca. 300 €. Der Rest ist noch ungeklärt.',c:['Abgleich je Monat']});
+  w.push({sev:'info',t:'November ist vorläufig',d:'Einnahmen = Auszahlungen 1.575,90 € + eBay-Kosten 729 €. Die echten Einnahmen folgen aus Lexoffice.',c:['bis die EÜR steht']});
+  const order={crit:0,warn:1,info:2,ok:3};w.sort((a,b)=>order[a.sev]-order[b.sev]);
+  const open=w.filter(x=>x.sev==='crit'||x.sev==='warn').length;
+  document.getElementById('warnCount').textContent=`${open} offen`;
+  document.getElementById('warns').innerHTML=w.map((x,i)=>{const id=x.t;const done=DONE.has(id);return `<div class="w ${x.sev}${done?' done':''}"><b>${x.t}</b><p>${x.d}</p><div class="chips">${x.c.map(c=>`<span class="pill">${c}</span>`).join('')}</div>${x.sev==='ok'?'':`<div class="acts"><button class="mini" data-w="${i}" data-id="${encodeURIComponent(id)}">${done?'Wieder öffnen':'Abgeglichen'}</button></div>`}</div>`;}).join('');
+  document.querySelectorAll('#warns .mini').forEach(b=>b.onclick=()=>{const id=decodeURIComponent(b.dataset.id);DONE.has(id)?DONE.delete(id):DONE.add(id);render();});
+}
+
+function monthTable(cur,pyc,plan){
+  const T=tot(cur),P=tot(pyc),hasPlan=YEAR===2026;
+  const hint=(r)=>{const h=[];if(YEAR===2026){if(r.m===0)h.push('Nebenkosten Q1');if(r.m===3)h.push('Nebenkosten Q2');if(r.m===6)h.push('Miete');if(r.m===9)h.push('Display');if(r.m===10)h.push('vorläufig, Display-Erstattung');if(r.m===11)h.push('Q4-Nebenkosten offen');}if(YEAR===2027&&r.m<D.aktionM)h.push('eBay-Aktion');return h.join(' · ');};
+  const head=`<thead><tr><th>Monat</th><th>Status</th><th class="r">Umsatz</th><th class="r">Δ Vorjahr</th>${hasPlan?'<th class="r">Δ Budget</th>':''}<th class="r">Wareneinkauf</th><th class="r">Quote</th><th class="r">Gebühren/Übrige</th><th class="r">Betriebskosten</th><th class="r">Ergebnis</th><th class="r">Marge</th><th>Hinweis</th></tr></thead>`;
+  const body=cur.map((r,m)=>{const p=pyc[m],d=p.U?(r.U-p.U)/p.U*100:0,db=hasPlan?(r.U-plan[m].U)/plan[m].U*100:0,mar=r.U?(r.U-r.WE-r.Z)/r.U*100:0;
+    return `<tr><td><b>${MN[m]}</b></td><td><span class="pill ${r.ist?'p-good':''}">${r.ist?'Ist':'Forecast'}</span></td><td class="r num">${eur0(r.U)}</td><td class="r num ${cls(d)}">${sgn(d,v=>v.toFixed(0))} %</td>${hasPlan?`<td class="r num ${cls(db)}">${sgn(db,v=>v.toFixed(0))} %</td>`:''}<td class="r num">${eur0(r.WE)}</td><td class="r num">${p1(r.U?r.WE/r.U*100:0)}</td><td class="r num">${eur0(r.Z)}</td><td class="r num">${eur0(r.R)}</td><td class="r num ${cls(r.E)}"><b>${eur0(r.E)}</b></td><td class="r num">${p1(mar)}</td><td style="color:var(--faint)">${hint(r)}</td></tr>`;}).join('');
+  const dT=P.U?(T.U-P.U)/P.U*100:0;
+  const foot=`<tr class="tot"><td>Summe</td><td></td><td class="r num">${eur0(T.U)}</td><td class="r num ${cls(dT)}">${sgn(dT,v=>v.toFixed(1).replace('.',','))} %</td>${hasPlan?'<td></td>':''}<td class="r num">${eur0(T.WE)}</td><td class="r num">${p1(T.weq)}</td><td class="r num">${eur0(T.Z)}</td><td class="r num">${eur0(T.R)}</td><td class="r num ${cls(T.E)}">${eur0(T.E)}</td><td class="r num">${p1(T.mar)}</td><td></td></tr>`;
+  document.getElementById('mtab').innerHTML=head+'<tbody>'+body+foot+'</tbody>';
+  document.getElementById('tabTitle').textContent=`Monate ${YEAR}`;
+}
+
+function effect(rows){
+  const keep=ADJ;ADJ=[];const base=model();ADJ=keep;
+  const r=[2026,2027,2028].map(y=>{const a=tot(rows[y]),b=tot(base[y]);return `<tr><td><b>${y}</b></td><td class="r num ${cls(a.U-b.U)}">${sgn(a.U-b.U,eur0)}</td><td class="r num ${cls(a.E-b.E)}">${sgn(a.E-b.E,eur0)}</td><td class="r num">${eur0(a.E)}</td></tr>`;}).join('');
+  document.getElementById('effTab').innerHTML='<thead><tr><th>Jahr</th><th class="r">Umsatz</th><th class="r">Ergebnis</th><th class="r">Ergebnis gesamt</th></tr></thead><tbody>'+r+'</tbody>';
+}
+
+function goals(rows){
+  const g=[[2026,D.ziel26],[2027,D.ziel27],[2028,D.ziel28]];
+  document.getElementById('goals').innerHTML=g.map(([y,z])=>{const t=tot(rows[y]).U,pct=Math.min(100,t/z*100),need=y>2026?(z/tot(rows[y-1]).U-1)*100:(z/24181.19-1)*100;
+    return `<div class="goal"><div class="top"><span>${y}: Forecast ${eur0(t)}</span><span>Ziel <input type="number" step="500" value="${z}" data-g="${y}"> €</span></div><div class="bar"><i style="width:${pct}%"></i></div><small>${p1(pct)} vom Ziel · nötiges Wachstum gegen ${y-1}: ${sgn(need,v=>v.toFixed(1).replace('.',','))} % · ${t>=z-50?'erreicht':'es fehlen '+eur0(z-t)}</small></div>`;}).join('')+'<small style="color:var(--faint)">Ziel gegen Vorjahr: 5 bis 10 % Wachstum pro Jahr.</small>';
+  document.querySelectorAll('[data-g]').forEach(i=>i.onchange=()=>{D['ziel'+String(i.dataset.g).slice(2)]=+i.value||0;render();});
+}
+
+function sources(){
+  const r=[['EÜR 2025','Januar bis November echt, Dezember aus Jahressumme','ok'],['EÜR 2026','Januar bis Oktober echt (Lexoffice)','ok'],['November 2026','vorläufig: Auszahlungen + eBay-Kosten','warn'],['eBay-Tabelle','Umsatz und Verkaufskosten je Monat, nur zum Abgleich','ok'],['Lexoffice-Anbindung','Phase 1: EÜR-Export hochladen · Phase 2: Schnittstelle (XL-Tarif prüfen)','info'],['Nächster Abgleich','Echte Einnahmen Januar bis November von Chris (02.12.)','warn']];
+  document.getElementById('src').innerHTML=r.map(x=>`<div class="src"><b>${x[0]}</b><span class="pill ${x[2]==='ok'?'p-good':x[2]==='warn'?'p-warn':'p-mkt'}">${x[2]==='ok'?'geladen':x[2]==='warn'?'offen':'geplant'}</span><span style="grid-column:1/-1">${x[1]}</span></div>`).join('');
+}
+
+const SL=[
+ ['Dezember 2026'],['decU','Umsatz Dezember',1000,3500,50,eur0,'Chris hofft auf 2.000 €, Vorjahr 1.634 €'],['qWE26','Wareneinkauf Dezember',10,45,.5,p1,'kein Pack fällig, ca. 400 €'],['qZ26','Gebühren und Übrige Dezember',20,40,.5,p1,'Jan bis Nov Ist: 34 %'],
+ ['2027'],['g27','Umsatzwachstum 2027',0,20,.1,p1,'Ziel 27.500 € gegen 2026'],['qWE27','Wareneinkauf-Quote 2027',30,45,.5,p1,'Jul bis Nov 2026: 33 %'],['qZ27','Gebühren und Übrige 2027',30,38,.5,p1,'Jan bis Nov 2026: 34 %'],['ust27','Umsatzsteuer-Quote 2027',0,10,.1,p1,'von Umsatz minus Gebühren'],
+ ['2028'],['g28','Umsatzwachstum 2028',0,20,.1,p1,'Ziel 30.000 € gegen 2027'],['qWE28','Wareneinkauf-Quote 2028',30,45,.5,p1,'Ziel Marge 31 %'],['qZ28','Gebühren und Übrige 2028',30,38,.5,p1,''],['ust28','Umsatzsteuer-Quote 2028',0,10,.1,p1,''],
+ ['Kosten'],['auf','Nebenkosten-Aufschlag je Jahr',0,400,10,eur0,'Annahme, mit Pandabudget abgleichen'],['aktion','eBay-Aktion Ersparnis je Monat',0,300,5,eur0,'Dezember bis März'],['aktionM','Aktionsmonate in 2027',0,6,1,v=>v+' Mon.','Januar bis März']];
+function buildSliders(){
+  document.getElementById('sliders').innerHTML=SL.map(s=>s.length===1?`<div class="grp">${s[0]}</div>`:`<div class="sl"><label for="s_${s[0]}">${s[1]}</label><input id="s_${s[0]}" type="range" min="${s[2]}" max="${s[3]}" step="${s[4]}" value="${D[s[0]]}"><output id="o_${s[0]}">${s[5](D[s[0]])}</output>${s[6]?`<div class="hint">${s[6]}</div>`:''}</div>`).join('');
+  SL.filter(s=>s.length>1).forEach(s=>{const el=document.getElementById('s_'+s[0]);el.oninput=()=>{D[s[0]]=+el.value;document.getElementById('o_'+s[0]).textContent=s[5](D[s[0]]);render();};});
+}
+function buildAdj(){
+  document.getElementById('adjBody').innerHTML=ADJ.map((a,i)=>`<tr class="${a.on?'':'off'}"><td><input type="checkbox" ${a.on?'checked':''} data-i="${i}" data-f="on" aria-label="aktiv"></td><td><select data-i="${i}" data-f="t">${TARGETS.map(t=>`<option ${t===a.t?'selected':''}>${t}</option>`).join('')}</select></td><td><select data-i="${i}" data-f="mode"><option value="abs" ${a.mode==='abs'?'selected':''}>€ je Monat</option><option value="pct" ${a.mode==='pct'?'selected':''}>Prozent</option></select></td><td class="r"><input type="number" step="1" value="${a.v}" data-i="${i}" data-f="v"></td><td><input type="month" value="${a.from}" data-i="${i}" data-f="from"></td><td><input type="month" value="${a.to}" data-i="${i}" data-f="to"></td><td><input type="text" value="${a.note.replace(/"/g,'&quot;')}" data-i="${i}" data-f="note"></td><td><button class="mini" data-del="${i}">Löschen</button></td></tr>`).join('');
+  document.querySelectorAll('#adjBody [data-f]').forEach(el=>el.onchange=()=>{const a=ADJ[+el.dataset.i],f=el.dataset.f;a[f]=f==='on'?el.checked:f==='v'?+el.value:el.value;buildAdj();render();});
+  document.querySelectorAll('#adjBody [data-del]').forEach(b=>b.onclick=()=>{ADJ.splice(+b.dataset.del,1);buildAdj();render();});
+}
+document.getElementById('addAdj').onclick=()=>{ADJ.push({on:true,t:'Umsatz',mode:'pct',v:5,from:'2027-01',to:'2027-12',note:'neue Anpassung'});buildAdj();render();};
+document.getElementById('resetBtn').onclick=()=>{D={...DEF};ADJ=DEFADJ();DONE=new Set();buildSliders();buildAdj();render();};
+document.getElementById('freezeBtn').onclick=e=>{e.target.textContent='Budget festgeschrieben (Mockup)';};
+document.getElementById('yearSeg').innerHTML=[2026,2027,2028].map(y=>`<button data-y="${y}" class="${y===YEAR?'on':''}">${y}</button>`).join('');
+document.querySelectorAll('#yearSeg button').forEach(b=>b.onclick=()=>{YEAR=+b.dataset.y;document.querySelectorAll('#yearSeg button').forEach(x=>x.classList.toggle('on',x===b));render();});
+document.getElementById('metricSeg').innerHTML=[['U','Umsatz'],['E','Ergebnis'],['M','Marge'],['Q','Waren-Quote']].map(m=>`<button data-m="${m[0]}" class="${m[0]===METRIC?'on':''}">${m[1]}</button>`).join('');
+document.querySelectorAll('#metricSeg button').forEach(b=>b.onclick=()=>{METRIC=b.dataset.m;document.querySelectorAll('#metricSeg button').forEach(x=>x.classList.toggle('on',x===b));render();});
+buildSliders();buildAdj();render();
+</script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+import { dayKey, weekStartKey, type DayGroup } from "./days";
+import type { OrderView } from "./view";
+
+/**
+ * Seitenblöcke der Bestellungen am Desktop (Chris, 05.12.2026, Entwurf „Bestellungen Desktop/4K“):
+ * Monatsverlauf, „Zu tun aus den Bestellungen“ und „Meistverkauft diese Woche“. Reine Rechnung, keine Datenbank.
+ */
+
+export interface MonthDay {
+  /** JJJJ-MM-TT */
+  key: string;
+  day: number;
+  /** Tag liegt nach heute (noch keine Zahlen). */
+  future: boolean;
+  revenue: number;
+  /** Deckungsbeitrag (DB II) der Bestellungen mit EK, null ohne. */
+  profit: number | null;
+  /** Kalkulatorischer Gewinn = DB II − Fixkosten des Tages; null ohne DB II (ein Tag ohne Bestellung hat −Fixkosten). */
+  gewinn: number | null;
+}
+
+/** Jeder Kalendertag des laufenden Monats mit Umsatz, DB II und kalk. Gewinn (Fixkosten je Tag abgezogen). */
+export function monthSeries(days: DayGroup[], today: string, fixedPerDay: number | ((key: string) => number)): MonthDay[] {
+  const fixedOf = typeof fixedPerDay === "function" ? fixedPerDay : () => fixedPerDay;
+  const ym = today.slice(0, 7);
+  const y = Number(ym.slice(0, 4));
+  const m = Number(ym.slice(5, 7));
+  const n = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const by = new Map(days.filter((d) => d.key.startsWith(ym)).map((d) => [d.key, d]));
+  const out: MonthDay[] = [];
+  for (let i = 1; i <= n; i++) {
+    const key = `${ym}-${String(i).padStart(2, "0")}`;
+    const future = key > today;
+    const d = by.get(key);
+    const revenue = d?.revenue ?? 0;
+    const profit = d ? d.profit : future ? null : 0;
+    out.push({ key, day: i, future, revenue, profit, gewinn: future || profit === null ? null : profit - fixedOf(key) });
+  }
+  return out;
+}
+
+export interface TodoEntry {
+  kind: "nachbestellen" | "verlust" | "ek";
+  label: string;
+  note: string;
+  href: string;
+}
+
+/**
+ * Offene Aufgaben aus den Bestellungen: ein Eintrag „Einkauf“ (Nachbestellen gibt es nur im Einkauf-Radar unter /einkauf),
+ * Verluste der letzten `lossDays` Tage und Bestellungen ohne EK. `einkaufCount` = Renner leer plus Renner bald leer (`loadRadar`).
+ */
+export function todoEntries(orders: OrderView[], today: string, einkaufCount = 0, lossDays = 7): TodoEntry[] {
+  const out: TodoEntry[] = [];
+  if (einkaufCount > 0) out.push({ kind: "nachbestellen", label: `Einkauf: ${einkaufCount} Renner leer oder bald leer`, note: "nachbestellen", href: "/einkauf" });
+  const lossFrom = shiftDay(today, -(lossDays - 1));
+  for (const o of orders) {
+    if (!o.rating.loss || dayKey(o.placedAt) < lossFrom) continue;
+    const name = o.items.length === 1 ? o.items[0].shortTitle : `${o.items.length} Artikel`;
+    out.push({ kind: "verlust", label: name, note: `Preis prüfen · ${o.rating.profit !== null ? eurShort(o.rating.profit) : "Verlust"}`, href: `/bestellungen/${o.id}` });
+  }
+  const open = orders.filter((o) => !o.rating.complete);
+  if (open.length > 0) {
+    out.push({ kind: "ek", label: `${open.length} ${open.length === 1 ? "Bestellung" : "Bestellungen"} ohne EK`, note: "EK eintragen", href: `/bestellungen/${open[0].id}` });
+  }
+  return out;
+}
+
+export interface TopSeller {
+  key: string;
+  label: string;
+  qty: number;
+  revenue: number;
+  orders: number;
+}
+
+/** Meistverkaufte Artikel seit Montag dieser Woche: nach Stückzahl, dann Umsatz. */
+export function topSellersThisWeek(orders: OrderView[], today: string, limit = 5): TopSeller[] {
+  const from = weekStartKey(today);
+  const map = new Map<string, TopSeller>();
+  for (const o of orders) {
+    if (dayKey(o.placedAt) < from) continue;
+    for (const it of o.items) {
+      const key = it.articleId ?? it.title;
+      const code = it.title.match(/\b[A-Z0-9]{2,5}-(?:DE|EN)[A-Z]?\d{2,3}\b/i)?.[0]?.toUpperCase().replace(/-.*/, "");
+      const mult = it.title.match(/^\s*(\d+)\s*x\s+/i)?.[1];
+      const label = `${it.shortTitle}${code ? ` ${code}` : ""}${mult && Number(mult) > 1 ? ` (${mult}x)` : ""}`;
+      const e = map.get(key) ?? { key, label, qty: 0, revenue: 0, orders: 0 };
+      e.qty += it.qty;
+      e.revenue += it.line?.revenue ?? it.unitPrice * it.qty;
+      e.orders += 1;
+      map.set(key, e);
+    }
+  }
+  return [...map.values()].sort((a, b) => b.qty - a.qty || b.revenue - a.revenue || a.label.localeCompare(b.label, "de")).slice(0, limit);
+}
+
+function shiftDay(key: string, delta: number): string {
+  const d = new Date(`${key}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + delta);
+  return d.toISOString().slice(0, 10);
+}
+
+const eurShort = (n: number) => `${n < 0 ? "−" : ""}${Math.abs(n).toFixed(2).replace(".", ",")} €`;
+
+export interface BasketStats {
+  orders: number;
+  /** Ø Warenwert je Bestellung (Umsatz ohne Versand). */
+  avgBasket: number;
+  /** Ø Artikel (Stück) je Bestellung. */
+  avgItems: number;
+  /** Anteil der Bestellungen unter 5 € Warenwert (dort frisst das Porto den Gewinn). */
+  shareUnder5: number;
+}
+
+/** Warenkorb der Bestellungen im Fenster, neben Chris' Jahreswerten (Ø 13,29 €, 1,50 Artikel je Bestellung); null ohne Bestellung. */
+export function basketStats(orders: OrderView[]): BasketStats | null {
+  if (orders.length === 0) return null;
+  const revenue = orders.reduce((s, o) => s + o.rating.revenue, 0);
+  const units = orders.reduce((s, o) => s + o.rating.units, 0);
+  const under = orders.filter((o) => o.rating.revenue < 5).length;
+  return { orders: orders.length, avgBasket: revenue / orders.length, avgItems: units / orders.length, shareUnder5: under / orders.length };
+}

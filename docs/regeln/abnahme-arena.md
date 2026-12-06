@@ -1,0 +1,255 @@
+# Abnahme, Arena-Wertung, Formate, Fingerabdruck
+
+Fachregeln aus der Wurzel-`CLAUDE.md`, wörtlich übernommen (Auslagerung 05.12.). Lesen: bei jeder Änderung an Wertung, Mechanik, Rezept, Format, Dauer oder Arena-Engine.
+Überholtes und Verlauf stehen in `docs/CLAUDE-ALT.md`.
+
+## Die Abnahme jeder Disziplin: ein Spiel, nicht eine Saison
+
+**Gilt für alle zwanzig Disziplinen, nicht nur für Hockey.** Chris am 02.09., wörtlich:
+„wichtig wäre auch dass es irgendwie möglich ist das umzusetzen innerhalb von einem spiel!
+Wir haben ja pro season dann nur 2x Hockey. das muss also auch für sich wenn es einmal dran
+kommt REALISTISCH ablaufen und >80% sein" — und danach: „und das gilt natürlich für alle
+diszis merke dir das schon mal für das gesamtprojekt".
+
+Eine Saison enthält je Disziplin nur eine Handvoll Spiele, im Eishockey zwei. Eine
+Rangtreue, die sich erst über zwanzig Spiele einstellt, ist für den Spieler deshalb nicht
+vorhanden. **Die Abnahmezahl ist rho in EINEM Spiel: harte Mindestschranke 0,75, Ziel über 0,80,
+angestrebt 0,85.**
+
+**Mindestschranke 0,75 seit 17.11.** Chris am 17.11., wörtlich: „Rangtreue auf 0,75 als min legen“.
+Bis dahin war 0,80 zugleich Ziel und harte Untergrenze. Seither wird ein Wächter oder Test erst
+unter 0,75 rot (`SCHRANKE_ABSOLUT` in `scripts/pruefe-rangtreue-schranke.mjs`, `schranken` in
+`data/generated/disziplin-abnahme.json`, Konstanten in `scripts/lib/rangtreue-messung.mjs`); eine
+Disziplin zwischen 0,75 und 0,80 besteht, liegt aber unter dem Ziel und bleibt Arbeitsauftrag.
+Über 0,80 bleibt das Ziel, 0,85 das angestrebte Niveau.
+
+**Die Schranke gilt nur gegen die reine Eignung (Chris, 22.11.).** Gemessen wird die Mechanik ohne On-top-Effekte.
+Was obendrauf kommt — Form, Moral, Formkarten, künftig Ausrüstung, Zurufe —, zählt nicht dagegen: „da sind Spieler
+einfach gut drauf, haben bessere Ausrüstung etc. Das MUSS sich ja sogar auswirken, dass Schwächere besser sein könnten.“
+
+Das ist strenger, als es klingt — aber die Grenze liegt woanders, als der erste Anlauf
+vermutete, und der Unterschied entscheidet, wo man arbeitet.
+
+**Zwei Größen, nicht eine.** Eine Einzelspiel-Rangtreue zerfällt in ein Produkt:
+
+    rho(ein Spiel) = rho(Saison) x Wurzel(Verlaesslichkeit)
+
+Die **Verlässlichkeit** sagt, wie gut ein Spiel das nächste vorhersagt — sie hängt an der
+Ereigniszahl. Die **Validität** (rho über die Saison) sagt, ob die Mechanik überhaupt das
+belohnt, was die Eignung misst — sie hängt am Rezept und an den Kanälen. Nachgemessen für
+Hockey (24 Spiele, 10 Feldspieler): Verlässlichkeit 0,755, Validität 0,82, Produkt 0,71 —
+und gemessen kommt 0,719 heraus, die Formel trägt auf ±0,01.
+
+**Mehr Ereignisse helfen fast nie.** Bei Hockey mit verdoppelter Spielzeit stieg die
+Verlässlichkeit von 0,755 auf 0,85 — und rho blieb bei 0,719 / 0,721 / 0,723. Flach.
+Unser Hockeyspiel hat je Minute bereits die dreizehnfache NHL-Ereignisdichte. **Wer die
+Rangtreue heben will, arbeitet an der Validität, nicht an der Uhr.**
+
+**Was rho drückt, ist oft gar kein Fehler.** In Hockey steht der eignungsbeste Feldspieler
+in 58 % der Spiele auf Rang 1, in 78 % in den ersten zwei, nie auf dem letzten (kaderfest
+gemessen, nicht Einzelkader — `docs/design/hockey-opus-review-nhl.md` Abschnitt 5.3). Paare mit
+mindestens 15 Eignungspunkten Abstand werden zu 99 % richtig geordnet. Was rho nach unten
+zieht, sind Paare unter zwei Punkten Abstand — die kann kein Motor der Welt ordnen, und sie
+sollen es auch nicht. **Die ehrlichere Abnahme fragt deshalb nach dem Star und nach der
+Paartreue mit Abstand**, nicht nach einer nackten Rangkorrelation über alle Paare.
+
+| Größe | Hockey | Basketball |
+|---|---:|---:|
+| rho je Spiel | 0,670 | 0,786 |
+| Validität (Saison) | 0,874 | 0,881 |
+| Star auf Rang 1 (kaderfest) | 58 % | — |
+| Star in den ersten zwei (kaderfest) | 78 % | — |
+
+Werkzeuge dafür: **`scripts/miss-alle-disziplinen.mjs [spiele] [disziplin ...]`** für alle
+zwanzig auf einmal — die einzige Sonde, die alle vier Chassis kennt. Daneben
+`scripts/miss-feldspiel-rangtreue.mjs <diszi> 24 6` für den Feldspiel-Boxscore und
+`scripts/miss-rangtreue-nach-rolle.mjs <diszi> 48`, wenn eine Rolle (Torwart) eine eigene
+Wertformel hat. Der vollständige Stand aller zwanzig steht in
+`docs/design/stand-aller-disziplinen.md`.
+
+**Die zwei Spalten lesen.** Ist die Saisonzahl hoch und die Einzelspielzahl niedrig, belohnt die
+Mechanik das Richtige, aber zu laut — dann fehlen EREIGNISSE, nicht Rezepte. Sind beide niedrig,
+belohnt die Mechanik das Falsche. Das entscheidet, ob man an der Uhr oder am Rezept arbeitet.
+
+## Die Eignungsmatrix ist gesperrt — endgültig, für alle zwanzig Disziplinen
+
+**Nicht mehr nachfragen.** Chris am 21.09., nachdem die Frage bei Football (E3, 10.–16.09.) und
+bei I-Spy (Konzeptrunde, 21.09.) schon zweimal einzeln aufkam: die offizielle Gewichtsmatrix
+(`lib/player-generator/official-discipline-weights.ts`) bleibt für **jede** der zwanzig
+Disziplinen unangetastet — nicht nur für die, bei der es gerade zur Debatte steht. Das ist eine
+endgültige Entscheidung fürs Gesamtprojekt, keine Einzelfallfrage mehr: kein Agent soll sie
+künftig noch einmal stellen, egal welche Disziplin gerade an der Reihe ist. Ein Override auf einer
+tieferen Ebene (Muster `lib/player-generator/spiel-eignung-overrides.ts`, bisher nur für Football,
+dort ausdrücklich mit Chris' Bestätigung eingeführt) bleibt der einzige legitime Weg, wenn eine
+Disziplin intern andere Gewichte braucht als die Matrix zeigt — das ändert an der Matrix selbst
+nichts und bleibt eine bewusste, dokumentierte Ausnahme je Disziplin, keine stillschweigende Regel.
+
+**Die andere Hälfte derselben Entscheidung, wörtlich:** „diese Disziplingewichtungen, die
+vorgegeben sind, die müssen am Ende auch so rauskommen. Weil wenn ich einen Spieler mit einer Stat
+von 80 reinschicke, erwarte ich auch, dass da einer der Top-Leute ist und nicht, dass das dann am
+Ende so eine Hülpe ist." Die Matrix zu sperren heißt also nicht nur „nicht ändern", sondern auch:
+**jede Disziplin-Mechanik muss die Matrixgewichte tatsächlich durchreichen.** Ein Spieler, dessen
+stärkstes Attribut laut Matrix für eine Disziplin schwer zählt, muss in dieser Disziplin nachweisbar
+zu den Besten gehören — nicht bloß irgendwo im Mittelfeld verschwinden, weil das Rezept das
+Attribut in der Praxis kaum nutzt oder ein anderer Kanal (Slot, Trait, Form) es überdeckt.
+
+Das ist keine neue Erfindung, sondern die **Budget-Methode**, die das Projekt an mehreren Stellen
+schon einsetzt (`docs/design/neue-disziplin-handbuch.md` Abschnitt 2, Pipeline „Rezept →
+Pp-Abnahme"): `scripts/messe-arena-einfluss.mjs` / `einflussVon(dId,n)` misst, wie viel jedes
+Attribut in der fertigen Mechanik tatsächlich trägt, verglichen mit seinem Matrixgewicht. Zielwert
+**Pp-Abweichung ≤ 25** (zwei unabhängige Saatstämme). Was neu ist: das ist ab jetzt kein optionaler
+Politur-Schritt mehr, sondern eine **Pflichtprüfung für jede Disziplin, jede neue Mechanik und
+jedes Rezept** — genauso verbindlich wie die rho-Mindestschranke oben, nicht nur "wenn gerade
+Zeit ist". Beide Abnahmen gehören zusammen: rho sagt, ob das RICHTIGE Ergebnis am Ende steht, die
+Pp-Abweichung sagt, ob es aus den RICHTIGEN Gründen (den vorgegebenen Attributen) zustande kommt.
+
+Chris am 10.11.: **<15 ist das angestrebte Optimum**, sofern ohne rho-Verlust erreichbar — ≤25 bleibt
+aber die verbindliche Pflichtschranke. Wo ein Rezept zwischen "knapp unter 25" und "unter 15, aber
+rho sinkt" wählen muss, hat rho (Mindestschranke 0,75, Ziel >0,80, angestrebt 0,85) Vorrang: nicht die Pp-Zahl auf
+Kosten von rho optimieren.
+
+**Falls die Matrix doch angepasst werden muss: Ausgleichspflicht über alle 20 Disziplinen.**
+Chris am 15.11., wörtlich: „wenn du die gewichtungen in der matrix anpassen würdest für eine diszi
+müsstest du das bei anderen auch machen damit es unterm strich wieder sauber ist, momentan wird
+jedes attribut über 20 disziplinen fast gleich gewichetet bis auf 1-2 Punkte unterschied. und das
+MUSS so bleiben“ — nachgemessen exakt bestätigt: jedes der zwölf Attribute summiert sich über alle
+20 Disziplinen auf genau 166 oder 167 Punkte. Das ändert nichts an der Sperre oben — die Matrix
+bleibt der Normalfall unangetastet, und das bleibt die endgültige Entscheidung für alle zwanzig
+Disziplinen. Es gilt nur als zusätzliche Nebenbedingung, **falls** Chris für einen bestimmten,
+dokumentierten Einzelfall ausdrücklich eine Ausnahme freigibt: „Wenn du die matrix anpassen musst
+dann nur so dass das in summe weiter aufgeht und vorsichtig sein und vor allem den aktuellen
+ursprungsstand der matrix speichern“ — vor jeder solchen Änderung den aktuellen Stand sichern
+(Muster: `docs/design/matrix-backups/`), jede Erhöhung bei einer Disziplin durch eine Senkung bei
+anderen Disziplinen **desselben Attributs** ausgleichen, und die neue Zeilensumme nachrechnen statt
+schätzen. Volle Herleitung und Tabelle: `docs/design/matrix-ausgleichspflicht-15-11.md`.
+
+**Design-Leitlinie, nicht nur für eine Disziplin: mehrere Wege zum Erfolg.** Chris am 21.09., im
+Kontext der I-Spy-Konzeptrunde (`docs/design/i-spy-schatzsuche-konzept-21-09.md`, Mehrwege-Truhen),
+danach ausdrücklich verallgemeinert: „das ist jetzt auch nur ein Beispiel — auf genau diese Art und
+Weise kannst du auch Attribute in allen möglichen Disziplinen nutzen, sodass jeder Spieler eine
+gewisse Expertise hat und in irgendwas vielleicht gut ist." Gemeint ist das Muster, das für I-Spy
+entstanden ist: eine Aufgabe hat einen **Primärweg** (ihr natives Attribut, volle Belohnung) und
+einen oder mehrere **Nebenwege** über andere Attribute (dieselbe Aufgabe lösbar, aber schlechter
+gestellt — weniger Punkte oder langsamer). Das ist kein numerischer Grenzwert wie rho oder die
+Pp-Abweichung, sondern eine Design-Linie: wo eine Disziplin ohnehin neu gebaut oder überarbeitet
+wird, lohnt sich die Frage, ob eine einzelne, starre Erfolgsformel durch einen Primär-/Nebenweg-
+Ansatz ersetzt werden kann, statt Spieler ohne das eine geforderte Attribut komplett auszuschließen.
+Kein Auftrag, alle zwanzig Disziplinen deswegen anzufassen — nur ein Kriterium, das ab jetzt bei
+jeder ohnehin anstehenden Rezept- oder Mechanik-Runde mitgedacht werden soll.
+
+## Format-Varianten je Spiel (Chris, 29.11.)
+
+Das Format einer Disziplin wird **je Spiel** gezogen, nicht je Saison: zu Saisonbeginn, deterministisch aus Saison-Id, Spieltag und
+Disziplin, alle Formate einer Disziplin gleich wahrscheinlich. Registry `FORMAT_VARIANTEN` (`lib/resolve/format-varianten.ts`): Spurt
+Hürdenlauf / Hatz / HYROX, Hockey Feldspiel / Shootout, Breaking Tag-Team / Gauntlet, Basketball Mannschaftsspiel / Dreier-Shootout,
+Gewichtheben Hantel-Duell / Die Schicht, Football Mannschaftsspiel / Goal-Line-Stand (Anschluss-Anleitung für weitere Formate in der Doku, Abschnitt 6). Stempel
+`seasonState.formatVarianten` (Ziehung je Spiel plus Saison-Modus der Formate mit Solo), Abfrage nur `formatVarianteFuer(gameState,
+disziplinId, matchdayId)` bzw. die Umschläge `spurtFormatUmschlag` / `basketballFormatUmschlag` / `footballFormatUmschlag` / `gewichthebenFormatUmschlag`; `hockeyModusFuer`, `breakingFormatFuer`
+und `wertungsModusFuer` lesen die Ziehung. Erlaubt das gezogene Format den Saison-Modus nicht, gilt Team-Score (`formatErlaubtModus`). Achtung Gewichtheben: der Motor nimmt
+ohne Eintrag Solo (`WM_HEUTE`), Team-Score reist deshalb ausdrücklich als `wertungsModus.gewichtheben`.
+Neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel (bis dahin `quelle: "standard"`, Umschlag und Eingabe-Hash
+unverändert). Rückweg `OLY_FORMAT_VARIANTEN=aus`, Notbremse `=aus-sofort` (compose, Dockerfile, GHCR-Workflow). **Eine Marke überall**
+(`formatAnzeigeFuer`, `lib/resolve/format-varianten-anzeige.ts`): Spielplan, Einsatzliste, Arena-Kopf, Endstand. **Ungleiche Kader** im
+Shootout-Format: wer keinen Gegenüber hat, wirft trotzdem und zählt für den Team-Score, nicht für ein Solo-Duell (wie Hockey-Shootout und
+Bühnen-Duelle); die Anzeige zählt „Duell i von n“ wie die Duell-Leiste, das Fenster ohne Gegner heißt „Ohne Gegner“. Doku:
+`docs/design/format-varianten-bau-29-11.md`.
+**Football Goal-Line-Stand (30.11.)** ist angeschlossen: Standard und Goal-Line 50/50, Solo-Duelle ueber den Saison-Modus des Stempels (wie Basketball-Dreier),
+Umschlag `formatByDisciplineId.footballFormat = "goalline"` (nur im Format), PP-Regel und E1-Anker `goalline`/`goallineSolo`, Marke „Football · Goal-Line-Stand“.
+Ein laufender Spielstand zieht Football erst ab dem naechsten Saisonwechsel mit. Doku `docs/design/football-goalline-bau-30-11.md` (Abschnitt 7).
+
+## Spieldauer und Abspieltempo (Chris, 30.11.)
+
+**Ein Match dauert 3 bis 5 Minuten, Ziel etwa 4** — das Band gilt bei vollem Kader (6): mit weniger Spielern ist ein Spiel entsprechend kürzer und wird nicht gestreckt; in jeder Format-Variante (Chris: „3-5 minuten
+ein guter sweet spot … Mach mal 4 statt 6 minuten sonst sind die viertel im basketball auch super lang und man spult doch vor“).
+**Die Abspielgeschwindigkeit ist überall gleich und natürlich:** keine Zeitlupe, um eine Disziplin auf Länge zu bringen („du sollst
+sachen nicht zwanghaft langsamer abspielen“). Erlaubt bleibt nur, was ein zu schnelles oder kriechendes Bild auf natürliches Tempo
+bringt (I-Spy/Eiskunstlauf gedehnt, Spurt/Zeitfahren gerafft; Maß Figurenhöhen je Sekunde, `scripts/miss-tempo-je-disziplin.mjs`).
+**Alle Disziplinen ähnlich lang** (um 4 Minuten), und die Figuren bewegen sich überall mit normaler Geschwindigkeit — schneller nur,
+wo sie logisch sprinten (Chris, 30.11.: „alle ähnlich lang machen, aber nicht künstlich verlangsamen oder beschleunigen“).
+Zu kurz heißt mehr Inhalt, den man sieht (längere Route/Kurs, mehr Durchgänge, die sich unterscheiden), zu lang heißt kürzere
+Abschnitte — beides mit Stempel und Neuabnahme (rho, Pp). Eine Spielpause (Viertel/Drittel/Halbzeit) hält das Spiel wirklich an.
+Messen mit `scripts/miss-spieldauer-gebucht.mjs` (gebuchtes Format, alle k); Stand: `docs/design/spieldauer-alle-formate-30-11.md`.
+**Spielzeit-Regel (30.11., `docs/design/lange-disziplinen-kuerzen-30-11.md`):** Basketball (Viertel 90 → 60 Sim-s, k=6 244 s), Gewichtheben (zwei statt drei Versuche je
+Übung, k=6 292 s) und Spurt-Hatz (eine Zwischenwelle, k≥3 274 s, rho 0,868) sind gekürzt; Stempel `seasonState.spielzeitRegel` (`lib/resolve/spielzeit-regel.ts`, Abfrage nur
+`spielzeitRegelFuer`), neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel, Rückweg `OLY_SPIELZEIT=alt` / `aus-sofort`, Messhebel
+`window.__arena.spielzeit(...)`. **Hockey ist OFFEN:** kürzere Drittel drücken rho je Spiel auf 0,71 bis 0,72 (unter 0,75), deshalb bleibt es bei 3 × 80 (484 s); PP-Referenz, C2- und E1-Anker für Basketball und Gewichtheben sind für „kurz“
+neu abgeleitet (Variante `spielzeitAlt` hält die alten, Doku Abschnitt 6); Hatz zielt wieder am Bahnende.
+**Dauer-Regel Stufe `neu2` (01.12., `docs/design/dauer-tdm-minidm-01-12.md`): TDM ist eine Serie aus DREI BIS FÜNF Gefechten** (Startaufstellungen Linien / Weite Linien / Keil, Zwischenstand-Tafel mit stehender Uhr,
+gewertet nach gewonnenen Gefechten, bei Gleichstand K.o.-Bilanz; `seiten` der Buchung = Gefechtstand 3:0 / 2:1), k=6 **280 s** (Messpaarung; vorher 95), k=2 186 s, Liga-Mittel 230 s (p10 183, p90 295; 3 bis 5 Gefechte, Schwelle 60 Takte) (Stärkeabstand der Paarung, Doku Abschnitt 4); rho je Spiel 0,930 (vorher 0,910), Pp 12,5 bis 15,2.
+Der Stempel `seasonState.dauerRegel` kennt jetzt `alt` / `neu` (Stand 30.11., TDM ein Gefecht) / `neu2` (plus TDM-Serie); ein gültiger Stempel `neu` bleibt bis zum nächsten Saisonwechsel, neue Saisons und neue Spiele bekommen `neu2`.
+Weitere Disziplinen derselben Stufe tragen sich in `DAUER_NEU2_DISZIPLINEN` ein (`lib/resolve/dauer-nach-kadergroesse.ts`); Rückweg `OLY_DAUER_REGEL=neu` (neue Saisons ohne TDM-Serie) / `alt` / `aus-sofort`, Messhebel
+`window.__arena.dauerBloecke("alt"|"neu"|"neu2")` und `tdmSerie(true|false)`. **Mini-DM ist OFFEN** (Rundenshow k=6 71 s; Rundenlänge ≤ 12 Takte, ein Takt ~1 s; ohne Zeitlupe nicht auf 4 Minuten zu bringen, Vorschlag in Abschnitt 8 der Doku).
+**Dauer Breaking und I-Spy (01.12., Chris 30.11., `docs/design/dauer-breaking-ispy-01-12.md`), ebenfalls Stufe `neu2`:** I-Spy zwei Hallen zu je 22 Zügen (k=6 264 s), Breaking Tag-Team zwei Kämpfe mit +20 % Schaden in Runde 2 (250 s), Gauntlet zwei Ketten (236 s); rho 0,848 / 0,927 / 0,879, Pp unter 25. `neu2` heißt seit dem Merge mit main: TDM-Serie plus Breaking plus I-Spy, eine Stufe, kein `neu3` (Stand 05.12.: kein Spielstand im Abbild trägt einen `dauerRegel`-Stempel, es trifft also keine laufende Saison). Fingerabdruck: GESAMT `126b919516b6` -> `5ead8b38384c`, bewegt sich NUR `spiele breaking`, `spieleBuehneGauntlet breaking`, `spiele i-spy` (je 1|7|42); der Stand davor steht als `DAUER-NEU 73f23fb9e64f` (9 Zeilen `.../dauer-neu`), der neue Gauntlet als `BREAKING-GAUNTLET-NEU2 910f1b54f9aa`, beide AUSSERHALB von GESAMT. Rückweg `OLY_DAUER_REGEL=neu` (neue Saisons ohne TDM-Serie, Breaking, I-Spy) bzw. `alt`.
+
+## Breaking ist Folter, nicht Breakdance — nicht mehr nachfragen
+
+Chris am 13.09., wörtlich: „breaking NICHT breakdance ist sondern ein foltern!!!! […] einer
+schmerz zufügt der andere muss es aushalten dann ist wieder der andere dran bis einer aufgibt."
+Eine Breakdance-Recherche wurde damals schon einmal gefahren und verworfen
+(`docs/design/breaking-folter-zweikampf-praesentation-13-09.md` Abschnitt 0) — und ist am 26.09.
+einem Konzeptreview-Agenten trotzdem ein zweites Mal passiert, weil der Name „Breaking" ohne
+diesen Satz naheliegend nach Breakdance klingt. Jeder Agent, der an dieser Disziplin arbeitet,
+recherchiert Folter-/Survival-Formate (Slap-Fighting, Kendo-Kachinuki, K.o.-Teamformate), nicht
+Breakdance-Battles.
+
+## Wertungs-Fingerabdruck der Arena-Engine (aktueller Stand, ohne Verlauf)
+
+`node scripts/pruefe-wertung-fingerabdruck.mjs --node` lässt die Wertung (alle Disziplinen, Spurt-Formate Hatz/HYROX, Saaten 1/7/42) über den Node-Motor
+laufen und gibt je Zeile einen Kurz-Hash, dazu GESAMT und die Schutzsummen aus. Ohne `--node` rechnet es im Chromium (nur unter der Aufnahme-Sperre).
+Dauer: einige Minuten, in den Hintergrund legen und nur das Ende lesen. Gegenproben: `--dauer-alt` (GESAMT mit Dauer-Regel `alt`), `--dauer-neu`
+(Stufe `neu`, TDM ohne Serie), `--kontakt-aus`, `--kulissen-effekt=aus`.
+
+**Aktuelle Sollwerte: `data/generated/wertung-fingerabdruck-soll.json`** (GESAMT, alle Schutzsummen außerhalb von GESAMT, alle Einzelzeilen).
+Prüfen: `env -u NODE_OPTIONS node scripts/pruefe-wertung-fingerabdruck.mjs --node --soll-pruefen` (Exit 1 mit Liste der geänderten Zeilen).
+Wer die Wertung absichtlich ändert, schreibt sie mit `--soll-schreiben` neu und nennt im PR die geänderten Zeilen. Der Verlauf aller früheren
+Stände steht in `docs/CLAUDE-ALT.md`; hier steht nur der aktuelle Stand und die Rückwege.
+
+**Regel:** Eine reine Anzeige-Änderung (Zeichnen, HUD, Interpolation, Kamera, Effekte, Bilder auslagern, `public/mockups/battle-mode.engine.js`)
+darf GESAMT NICHT verändern; weicht er ab, hat die Änderung die Wertung berührt. Neue Felder an Läufer-/Spielerobjekten verschieben ihn ebenfalls:
+Vorher-Werte stattdessen in einer WeakMap bzw. in modulweiten Arrays halten (Muster: Render-Interpolation `viSchnappschussKF`).
+
+**Schutzsummen außerhalb von GESAMT = geschützte Rückwege.** Jede abgelöste Regel bleibt als eigene Summe bit-genau prüfbar; Rückweg ist je ein
+Schalter nur auf dem Server (compose + `deploy/hetzner/.env`), Stempel im Spielstand, Notbremse `aus-sofort` bzw. `…-sofort`:
+
+| Schutzsumme | Rückweg-Schalter | Stempel im Spielstand |
+|---|---|---|
+| CLIMBING-STANDARD (Canyon-Vorgängerformat) | `OLY_CLIMBING_FORMAT=standard` | `seasonState.climbingFormat` |
+| CLIMBING-ROUTE-KURZ (eine Canyon-Wand) | `OLY_CLIMBING_ROUTE=kurz` | `seasonState.climbingRoute` |
+| BATTLEFIELD-ORTE3 / BATTLEFIELD-D5 | `OLY_BATTLEFIELD_FORMAT=alt` bzw. `=domination5` | `seasonState.battlefieldFormat` |
+| HOCKEY-TORWART-ALT | `OLY_HOCKEY_TORWART=alt` | `seasonState.hockeyTorwart` |
+| HOCKEY-ROLLEN-ALT | `OLY_HOCKEY_ROLLEN=alt` (`alt-sofort`) | `seasonState.hockeyRollen` |
+| HOCKEY-SHOOTOUT | `OLY_HOCKEY_MODUS=feld` | `seasonState.hockeyModus` |
+| BASKETBALL-PUSTE-ALT / BASKETBALL-DEFENSE-ALT | `OLY_BASKETBALL_REGEL=puste` (`puste-sofort`) | `seasonState.basketballRegel` |
+| BASKETBALL-DREIER, GEWICHTHEBEN-SCHICHT, FOOTBALL-GOALLINE | `OLY_FORMAT_VARIANTEN=aus` | `seasonState.formatVarianten` |
+| BREAKING-GAUNTLET | `OLY_BREAKING_FORMAT=alt` | `seasonState.breakingFormat` |
+| EIN-MASS-ALT | `OLY_WERTUNG_EIN_MASS=alt` | `seasonState.wertungEinMass` |
+| WERTUNGSMODUS-ANDERS / WERTUNGSMODUS-HEUTE | `OLY_WERTUNGSMODUS=aus` | `seasonState.wertungsModi` |
+| TDM-GEFECHT, TDM-GEFECHT-ALT, MINI-DM-FFA, MINI-DM-FFA-ALT | `OLY_KAMPF_REGEL=alt` | `seasonState.kampfRegel` |
+| TDM-EINZEL, DAUER-NEU, BREAKING-GAUNTLET-NEU2, DAUER-ALT | `OLY_DAUER_REGEL=neu` bzw. `alt` | `seasonState.dauerRegel` |
+| ZEITFAHREN-STRECKE-ALT | `OLY_ZEITFAHREN_STRECKE=alt` | `seasonState.zeitfahrenStrecke` |
+| TAKESHI-KURS-ALT / TAKESHI-KURS-LANG | `OLY_TAKESHI_KURS=alt` bzw. `=lang` | `seasonState.takeshiKurs` |
+| BUEHNE-INHALT-ALT | `OLY_SHOWCASE_FORMAT=alt`, `OLY_WETTESSEN_FORMAT=alt`, `OLY_SPEED_SCHACH_FORMAT=alt` | `seasonState.showcaseFormat` / `wettessenFormat` / `speedSchachFormat` |
+| SPIELZEIT-ALT | `OLY_SPIELZEIT=alt` | `seasonState.spielzeitRegel` |
+
+Die Stempel-Module liegen unter `lib/resolve/` (z. B. `climbing-route.ts`, `hockey-rollen.ts`, `dauer-nach-kadergroesse.ts`); Abfrage immer über die
+`…Fuer(gameState)`-Funktion des Moduls, nie über die Variable. Messhebel im Browser/Node-Motor: `window.__arena.<regel>("alt")` (z. B. `dauerBloecke`,
+`climbingRoute`, `takeshiKurs`, `spielzeit`). Jede abgelöste Regel trägt eigene C2-/E1-Anker-Varianten (`…Alt`), damit PP- und Ergebnis-Skala je Regel stimmen.
+
+**Climbing-Format „Canyon“ ist LIVE (18.11., Motor-Vorgabe `climbingFormat:"canyon"`):** GESAMT rechnet Climbing im
+Canyon. Das alte Format bleibt als Rueckweg geschuetzt: das Skript gibt nach GESAMT drei eigene Zeilen
+`spiele climbing/standard 1/7/42` und eine eigene Summe aus — **nicht in GESAMT**: `CLIMBING-STANDARD 164b3d846334`
+(Zeilen `58b9222c223b`/`b2b7c6e4bfbc`/`d26ad5352068`, die alten `spiele climbing`-Zeilen). Abschalt-Schalter
+`OLY_CLIMBING_FORMAT=standard` (deploy/hetzner/.env, compose reicht ihn an Container und Build-Arg
+`NEXT_PUBLIC_OLY_CLIMBING_FORMAT`): ab dem naechsten gewerteten Spieltag wieder das alte Format; gebuchte Spieltage
+behalten ihr Format (Wechselliste `seasonState.climbingFormat`, `lib/resolve/climbing-format.ts`). Das Format reist im
+Kader-Umschlag (`formatByDisciplineId.climbing`) zu Host, Chromium-Runner und Node-Motor (gezeigt = gebucht) und steht im
+Eingabe-Hash des Vorlaufs. `node scripts/pruefe-wertung-fingerabdruck.mjs --node` rechnet denselben Abgleich ueber den
+Node-Motor (ohne Chromium, ohne Aufnahme-Sperre); `scripts/miss-alle-disziplinen.mjs --node` ebenso fuer rho. Details:
+`docs/design/climbing-canyon-live-18-11.md`, `docs/design/climbing-canyon-bau-18-11.md`.
+
+**Climbing-Route „lang“ (Chris, 30.11.): keine Zeitlupe, das Klettern dauert laenger.** „Du sollst Sachen nicht zwanghaft langsamer abspielen! Die Geschwindigkeit
+vom Abspielen soll ueberall gleich sein, das Klettern muss dann laenger gehen.“ Die Canyon-Bremse 1,7 und der Zeitraffer nach dem ersten Ziel sind weg; die Route
+laeuft ueber **drei Gebiete (Canyon, Eisfall, Halle)** mit Seilbruecke und Abseilen dazwischen, die Kamera folgt der Spitze. Zielband der Spieldauer seit 30.11.:
+**3 bis 5 Minuten, Ziel etwa 4, Massstab der volle Kader k=6 bei etwa 240 s** (kleinere k duerfen kuerzer sein, werden nicht gestreckt; Tempo 1,0 in allen Gebieten, Gesamtlaenge ueber die Geometrie). Die Route steht im Spielstand (`seasonState.climbingRoute`, je Saison: neues Spiel
+„lang“, laufender Spielstand ab dem naechsten Saisonwechsel), reist im Kader-Umschlag (`formatByDisciplineId.climbingRoute`) und im Eingabe-Hash; Rueckweg
+`OLY_CLIMBING_ROUTE=kurz` / Notbremse `aus-sofort` (nur Server). Die E1-Anker der kurzen Route stehen unter `duellRouteKurz`. Doku `docs/design/climbing-lange-route-30-11.md`.

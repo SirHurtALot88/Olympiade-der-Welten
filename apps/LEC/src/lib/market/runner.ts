@@ -1,6 +1,8 @@
 import type { PrismaClient } from "@prisma/client";
 import { syncMarketPrices, type MarketSyncReport } from "./sync";
 import { notifyPriceMoves } from "./priceAlert";
+import { loadMorningSettings } from "../report/store";
+import { marketRunDetail, rememberRun } from "../syncMemory";
 
 /** Hoechstens ein Marktwert-Lauf gleichzeitig je Server-Prozess (Muster wie images/runner.ts). */
 
@@ -32,11 +34,14 @@ export function startMarketSync(prisma: PrismaClient): boolean {
   syncMarketPrices(prisma)
     .then(async (r) => {
       s.lastReport = r;
+      await rememberRun(prisma, "market", { finishedAt: r.finishedAt, error: null, detail: marketRunDetail(r) });
       // Meldung aufs Handy, wenn sich der Preis von Karten mit Bestand merklich bewegt hat (Chris, 30.11.).
-      await notifyPriceMoves(prisma).catch(() => undefined);
+      // Mit „Marktwert in den Morgenbericht“ (Voreinstellung) meldet sich der Morgenbericht statt dieser Einzelmeldung (Paket P3).
+      await loadMorningSettings(prisma).then((m) => notifyPriceMoves(prisma, new Date(), undefined, m.marketAlertsInReport)).catch(() => undefined);
     })
-    .catch((e: unknown) => {
+    .catch(async (e: unknown) => {
       s.lastError = e instanceof Error ? e.message : String(e);
+      await rememberRun(prisma, "market", { finishedAt: new Date().toISOString(), error: s.lastError, detail: null });
     })
     .finally(() => {
       s.running = false;

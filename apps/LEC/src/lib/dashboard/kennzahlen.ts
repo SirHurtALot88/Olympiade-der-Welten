@@ -4,6 +4,8 @@
  * Kapitalbindung je Ordner/Kartenart. Alles reine Funktionen, ohne Datenbankzugriff.
  */
 
+import { marketValueOf, type LatestQuote } from "./marketComparison";
+
 const DAY = 86_400_000;
 const t = (d: Date | string) => (d instanceof Date ? d.getTime() : new Date(d).getTime());
 
@@ -40,12 +42,29 @@ export interface SaleVsMarketSummary {
   leftOnTable: number;
 }
 
-/** Marktreferenz eines Verlaufspunkts: Ø 7 Tage, sonst Trend. Der Preisfuehrer gilt fuer NM; Zustandsabschlaege sind nicht enthalten. */
-const refOf = (h: HistoryPoint) => h.priceAvg7 ?? h.priceTrend;
+/**
+ * Marktreferenz eines Verlaufspunkts JE KARTE: Ø 7 Tage, sonst Trend (der Preisfuehrer gilt fuer NM). Der Verkaufspreis gilt je ARTIKEL, darum wird sie
+ * ueber `marketValueOf` auf den Artikel gerechnet: mal Packungsgroesse und mal Zustandsfaktor (3er-Pack zu 4,99 € gegen 0,50 € je Karte = Markt 1,50 €).
+ */
+function refOf(h: HistoryPoint, packQty: number, factor: number): number | null {
+  const card = h.priceAvg7 ?? h.priceTrend;
+  if (card === null || !(card > 0)) return null;
+  const quote: LatestQuote = { priceFrom: null, priceTrend: null, priceAvg30: null, priceAvg1: null, priceAvg7: card, available: null, fetchedAt: new Date(t(h.at)) };
+  return marketValueOf(quote, packQty, null, factor);
+}
 
-export function saleVsMarket(sales: SaleLite[], history: HistoryPoint[], maxGapDays = 14): SaleVsMarketSummary {
+export interface SaleVsMarketOptions {
+  /** Karten je Artikel (Packungsgroesse), Standard 1. */
+  packQty?: number;
+  /** Zustandsfaktor auf den NM-Preis (`conditionFactor`), Standard 1. */
+  conditionFactor?: number;
+}
+
+export function saleVsMarket(sales: SaleLite[], history: HistoryPoint[], maxGapDays = 14, opts: SaleVsMarketOptions = {}): SaleVsMarketSummary {
+  const packQty = Math.max(1, opts.packQty ?? 1);
+  const factor = opts.conditionFactor ?? 1;
   const hist = history
-    .map((h) => ({ at: t(h.at), ref: refOf(h) }))
+    .map((h) => ({ at: t(h.at), ref: refOf(h, packQty, factor) }))
     .filter((h): h is { at: number; ref: number } => h.ref !== null && h.ref > 0)
     .sort((a, b) => a.at - b.at);
   const rows: SaleVsMarket[] = [];
@@ -242,6 +261,17 @@ export function daysToFirstSale(firstSeen: Date, sales: SaleLite[], now: Date = 
 // 1) Kapitalbindung und Umschlag je Gruppe
 // ---------------------------------------------------------------------------------------------
 
+/**
+ * EK je Stück für die Kapitalbindung (Chris, 03.12.2026: „CM ist ja unser Einkauf“): aktueller EK aus Billbee, sonst realisierter EK; fehlt er, der
+ * Cardmarket-Marktwert (`estimated` = nach Marktwert). Eine Regel für Sortiment und Finanzen.
+ */
+export function ekOrMarketOf(r: { currentEk: number | null; ek: number; market?: { value: number | null } | null }): { ek: number; estimated: boolean } {
+  if (r.currentEk != null && r.currentEk > 0) return { ek: r.currentEk, estimated: false };
+  if (r.ek > 0) return { ek: r.ek, estimated: false };
+  const m = r.market?.value ?? 0;
+  return { ek: m > 0 ? m : 0, estimated: m > 0 };
+}
+
 export interface CapitalRowInput {
   active: boolean;
   hidden?: boolean;
@@ -354,4 +384,54 @@ export function salesPattern(sales: SaleLite[]): SalesPattern {
     singles: sales.filter((s) => s.qty === 1).length,
     multi: sales.filter((s) => s.qty > 1).length,
   };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Lagerwert zu EK: EINE Summe mit Aufteilung (Kapital-Panel)
+// ---------------------------------------------------------------------------------------------
+
+export interface LagerInput {
+  active: boolean;
+  hidden?: boolean;
+  stock: number;
+  ek: number;
+  currentEk: number | null;
+  /** Angebotspreis; > 0 = gelistet mit Preis. */
+  listingVk: number | null;
+  market?: { value: number | null } | null;
+}
+
+export interface LagerKapital {
+  /** Bestand x EK (oder Marktwert), alle aktiven, eingeblendeten Artikel mit Bestand: DIE Summe. */
+  total: number;
+  /** Davon Artikel mit Angebotspreis / ohne Angebotspreis (nicht gelistet). gelistet + nichtGelistet = total. */
+  gelistet: number;
+  nichtGelistet: number;
+  /** Davon (ueber beide) nach Cardmarket-Marktwert geschaetzt, weil kein EK hinterlegt ist. */
+  davonMarktwert: number;
+  /** Stueck ohne EK und ohne Marktwert: fehlen in der Summe. */
+  ohneWertStueck: number;
+  artikel: number;
+  stueck: number;
+}
+
+/** Eine Summe fuer die Frage "wie viel Geld liegt im Lager": gleiche Regel (`ekOrMarketOf`) und gleiche Menge wie `capitalByGroup`. */
+export function lagerKapital(rows: ReadonlyArray<LagerInput>): LagerKapital {
+  const out: LagerKapital = { total: 0, gelistet: 0, nichtGelistet: 0, davonMarktwert: 0, ohneWertStueck: 0, artikel: 0, stueck: 0 };
+  for (const r of rows) {
+    if (!r.active || r.hidden || r.stock <= 0) continue;
+    out.artikel++;
+    out.stueck += r.stock;
+    const e = ekOrMarketOf(r);
+    if (!(e.ek > 0)) {
+      out.ohneWertStueck += r.stock;
+      continue;
+    }
+    const cap = r.stock * e.ek;
+    out.total += cap;
+    if (r.listingVk != null && r.listingVk > 0) out.gelistet += cap;
+    else out.nichtGelistet += cap;
+    if (e.estimated) out.davonMarktwert += cap;
+  }
+  return out;
 }

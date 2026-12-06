@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { matchSaleBySetCode, type OrderMeta, type SaleRow } from "../billbee/map";
 import { rarityFromTitle } from "../market/rarity";
+import { laterOf, recordPurchases } from "../billbee/purchases";
 
 /** Ein Verkauf, dem ein Artikel zugeordnet ist (oder nicht: articleId null). */
 export interface ResolvedSale {
@@ -50,7 +51,8 @@ export interface PersistOrdersResult {
 
 /**
  * Speichert Bestellungen samt Positionen. `markNotified` = Altbestand (zum Beispiel beim ersten vollen Abruf): gilt sofort als gemeldet,
- * damit nicht alte Bestellungen aufs Handy kommen. `cancelledRefs` werden entfernt (nachtraeglich storniert).
+ * damit nicht alte Bestellungen aufs Handy kommen. `cancelledRefs` werden entfernt (nachtraeglich storniert, beim kompakten UND beim vollen Abruf);
+ * `ShopOrder.excluded` bleibt deshalb immer false, gespeichert wird der Billbee-Status (`state`) der zaehlenden Bestellungen.
  */
 export async function persistShopOrders(
   prisma: PrismaClient,
@@ -67,13 +69,21 @@ export async function persistShopOrders(
     byRef.set(s.orderRef, list);
   }
   const existing = new Set((await prisma.shopOrder.findMany({ where: { ref: { in: [...byRef.keys()] } }, select: { ref: true } })).map((o) => o.ref));
+  // EK zum Verkaufszeitpunkt: beim ersten Speichern aus dem Artikel, danach nie mehr ueberschreiben.
+  const articleIds = [...new Set([...byRef.values()].flatMap((l) => l.map((x) => x.articleId).filter((a): a is string => !!a)))];
+  const ekByArticle = new Map((await prisma.article.findMany({ where: { id: { in: articleIds } }, select: { id: true, currentEk: true } })).map((a) => [a.id, a.currentEk != null && a.currentEk > 0 ? a.currentEk : null]));
   const newRefs: string[] = [];
   let updated = 0;
   for (const [ref, lines] of byRef) {
     const placedAt = new Date(Math.min(...lines.map((l) => l.soldAt.getTime())));
-    const items = lines.map((l) => ({ articleId: l.articleId, title: l.nameRaw, qty: l.qty, unitPrice: l.unitPrice }));
+    const frozen = new Map<string, number>();
+    if (existing.has(ref)) {
+      const old = await prisma.shopOrderItem.findMany({ where: { order: { ref }, ekAtSale: { not: null } }, select: { title: true, ekAtSale: true } });
+      for (const o of old) if (!frozen.has(o.title)) frozen.set(o.title, o.ekAtSale as number);
+    }
+    const items = lines.map((l) => ({ articleId: l.articleId, title: l.nameRaw, qty: l.qty, unitPrice: l.unitPrice, ekAtSale: frozen.get(l.nameRaw) ?? (l.articleId ? ekByArticle.get(l.articleId) ?? null : null) }));
     const m = opts.meta?.get(ref);
-    const extra = m ? { country: m.country, shippingPaid: m.shippingPaid } : {};
+    const extra = m ? { country: m.country, shippingPaid: m.shippingPaid, state: m.state, shippedAt: m.shippedAt } : {};
     if (existing.has(ref)) {
       const o = await prisma.shopOrder.update({ where: { ref }, data: { placedAt, ...extra }, select: { id: true } });
       await prisma.shopOrderItem.deleteMany({ where: { orderId: o.id } });
@@ -94,9 +104,18 @@ export async function persistShopOrders(
 /**
  * Bestandsaenderung eines Artikels festhalten (Protokoll) und "gerade nachbestellt" zuruecksetzen, sobald der Bestand steigt.
  * Gemeinsam fuer den vollen Abruf und den kompakten Bestandsabruf.
+ *
+ * Steigt der Bestand und ist `purchase` gesetzt, wird der Zuwachs als Einkauf gebucht (R4): der kompakte Abruf hebt den Bestand eines kuerzlich
+ * verkauften Artikels (genau die Renner) vor dem vollen Abruf an, der volle Abruf sieht dann keinen Zuwachs mehr und der Einkauf ginge verloren.
  */
-export async function applyStockChange(prisma: PrismaClient, articleId: string, before: number, after: number, hadApiRun = true): Promise<void> {
+export async function applyStockChange(prisma: PrismaClient, articleId: string, before: number, after: number, hadApiRun = true, purchase?: { ek: number | null; now: Date }): Promise<void> {
   if (before === after) return;
+  if (purchase && after > before && purchase.ek !== null && purchase.ek > 0) {
+    // Letzte Bewegung VOR dieser: bis dahin steckten verkaufte Stueck schon im Bestand, danach nicht.
+    const lastMove = await prisma.stockMovement.findFirst({ where: { articleId }, orderBy: { at: "desc" }, select: { at: true } });
+    const lastApiRun = await prisma.importBatch.findFirst({ where: { kind: "billbee_artikel", fileName: "Billbee-API" }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
+    await recordPurchases(prisma, [{ articleId, before, after, ek: purchase.ek, since: laterOf(lastApiRun?.createdAt, lastMove?.at) }], null, purchase.now);
+  }
   if (hadApiRun) await prisma.stockMovement.create({ data: { articleId, before, after } });
   await prisma.article.update({ where: { id: articleId }, data: { stock: after, ...(after > before ? { reorderedAt: null, reorderedQty: null } : {}) } });
 }

@@ -1,14 +1,13 @@
 import type { PrismaClient } from "@prisma/client";
 import type { ImportPlan } from "./importPlan";
 import type { SaleWindowKey } from "../parsing/date";
-import type { BillbeeArtikelRow } from "../importers/billbeeArtikel";
+import type { BillbeeArtikelRow } from "./rows";
+import { laterOf } from "../billbee/purchases";
 
 export interface PersistResult {
   articlesUpserted: number;
   saleWindowsWritten: number;
   windowsReplaced: SaleWindowKey[];
-  reviewItemsCreated: number;
-  reviewItemsOpen: number;
 }
 
 /**
@@ -79,6 +78,7 @@ export async function persistImportPlan(
         windowTo: sw.windowTo,
         qty: sw.qty,
         revenue: sw.revenue,
+        revenueNetto: sw.revenueNetto,
         ek: sw.ek,
         margeBillbee: sw.margeBillbee,
         ebayFeeTotal: sw.ebayFeeTotal,
@@ -92,73 +92,14 @@ export async function persistImportPlan(
     saleWindowsWritten++;
   }
 
-  // Review-Liste nur neu aufbauen, wenn dieser Import einen eBay-Report
-  // enthielt (nur dann liegt Match-Information vor). Ein reiner Billbee-Import
-  // wuerde sonst die bestehenden offenen Reviews grundlos loeschen.
-  if (!plan.reviewListEvaluated) {
-    const reviewItemsOpenCount = await prisma.reviewItem.count({ where: { status: "open" } });
-    return {
-      articlesUpserted: plan.articles.length,
-      saleWindowsWritten,
-      windowsReplaced,
-      reviewItemsCreated: 0,
-      reviewItemsOpen: reviewItemsOpenCount,
-    };
-  }
-
-  // Bereits per Alias gelernte oder manuell erledigte/ignorierte Namen NICHT
-  // erneut vorschlagen. Offene (noch unbearbeitete) Review-Items werden vor
-  // dem Neuaufbau geleert, damit keine veralteten Vorschlaege stehen bleiben.
-  await prisma.reviewItem.deleteMany({ where: { status: "open" } });
-
-  const knownAliases = new Set(
-    (await prisma.articleAlias.findMany({ select: { nameVariant: true } })).map((a) => a.nameVariant)
-  );
-  const handledReviews = new Set(
-    (
-      await prisma.reviewItem.findMany({
-        where: { status: { in: ["resolved", "ignored"] } },
-        select: { nameNormalized: true },
-      })
-    ).map((r) => r.nameNormalized)
-  );
-
-  let reviewItemsCreated = 0;
-  const seen = new Set<string>();
-  for (const item of plan.reviewItems) {
-    const dedupeKey = `${item.source}::${item.nameNormalized}`;
-    if (seen.has(dedupeKey)) continue;
-    seen.add(dedupeKey);
-    if (knownAliases.has(item.nameNormalized) || handledReviews.has(item.nameNormalized)) continue;
-
-    await prisma.reviewItem.create({
-      data: {
-        source: item.source,
-        nameRaw: item.nameRaw,
-        nameNormalized: item.nameNormalized,
-        setCode: item.setCode,
-        qty: item.qty,
-        revenue: item.revenue,
-      },
-    });
-    reviewItemsCreated++;
-  }
-
-  const reviewItemsOpen = await prisma.reviewItem.count({ where: { status: "open" } });
-  return {
-    articlesUpserted: plan.articles.length,
-    saleWindowsWritten,
-    windowsReplaced,
-    reviewItemsCreated,
-    reviewItemsOpen,
-  };
+  return { articlesUpserted: plan.articles.length, saleWindowsWritten, windowsReplaced };
 }
 
 export interface PersistBillbeeArtikelResult {
   upserted: number;
   activeCount: number;
   /** Bestandszuwaechse seit dem vorigen API-Abgleich (Grundlage fuer erkannte Einkaeufe, siehe billbee/purchases.ts). */
-  stockIncreases: { articleId: string; before: number; after: number; ek: number }[];
+  stockIncreases: { articleId: string; before: number; after: number; ek: number; since: Date | null }[];
   /** Zeitpunkt des vorigen API-Abgleichs; null beim ersten Lauf. */
   previousApiRunAt: Date | null;
 }
@@ -196,9 +137,12 @@ export async function persistBillbeeArtikel(
     seen.add(row.nameNormalized);
     const prev = before.get(row.nameNormalized);
     if (hadApiRun && prev && prev.active && prev.stock !== row.stock) {
+      // Letzte Bewegung VOR der neuen merken: ab dort fehlen verkaufte Stueck noch im Bestand (der kompakte Abruf zieht Verkaeufe schon nach).
+      const increase = row.stock > prev.stock && row.currentEk !== null && row.currentEk > 0;
+      const lastMove = increase ? await prisma.stockMovement.findFirst({ where: { articleId: prev.id }, orderBy: { at: "desc" }, select: { at: true } }) : null;
       await prisma.stockMovement.create({ data: { articleId: prev.id, before: prev.stock, after: row.stock } });
-      if (row.stock > prev.stock && row.currentEk !== null && row.currentEk > 0) {
-        stockIncreases.push({ articleId: prev.id, before: prev.stock, after: row.stock, ek: row.currentEk });
+      if (increase) {
+        stockIncreases.push({ articleId: prev.id, before: prev.stock, after: row.stock, ek: row.currentEk as number, since: laterOf(lastApiRun?.createdAt, lastMove?.at) });
       }
     }
     // VK-Aenderung mitschreiben (nur wenn beide Staende bekannt sind; der erste Stand ist nur Ausgangswert).

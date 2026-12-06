@@ -4415,6 +4415,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** RUHM_REGEL (05.12., lib/resolve/ruhm-regel.ts): Wechselliste der laufenden Saison. */
+  ruhmRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**
    * FORMKARTEN-REGEL DIESER SAISON (22.11., lib/resolve/formkarten-regel.ts): "plusminus" (Gegenfarbe, Kartenwerte 2/4/6/8)
    * oder "alt" (18.11.). Gesetzt beim Anlegen eines Spiels und beim Saisonwechsel; gilt fuer die ganze Saison.
@@ -4576,7 +4578,8 @@ export type SeasonState = {
   showcaseFormat?: { seasonId: string; regel: "alt" | "neu" } | null;
   /** BUEHNE MEHR INHALT (29.11.): Wettessen mit drei Gaengen ("neu") oder einem ("alt"), je Saison. */
   wettessenFormat?: { seasonId: string; regel: "alt" | "neu" } | null;
-  /** DAUER NACH KADERGROESSE (30.11., lib/resolve/dauer-nach-kadergroesse.ts): Bloecke nach k ("neu") oder wie vor dem 30.11. ("alt"), je Saison. */
+  /** DAUER NACH KADERGROESSE (30.11., lib/resolve/dauer-nach-kadergroesse.ts): Bloecke nach k ("neu", Stand 30.11.), dazu TDM-Serie, Breaking und I-Spy ("neu2", seit 01.12.) oder wie vor dem 30.11. ("alt"), je Saison. */
+
   dauerRegel?: { seasonId: string; regel: "alt" | "neu" | "neu2" } | null;
   /** BUEHNE MEHR INHALT (29.11.): Speed-Schach mit drei Partien je Brett ("neu") oder einer ("alt"), je Saison. */
   speedSchachFormat?: { seasonId: string; regel: "alt" | "neu" } | null;

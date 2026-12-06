@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude-Knopf Mockup</title>
+<style>
+:root{--bg:#f4f2f8;--panel:#fff;--ink:#211c2b;--muted:#665f79;--faint:#9990a6;--border:#e6e1ee;--line:#efeaf5;--accent:#a8791f;--accent-ink:#7d5a12;--accent-soft:#f4e8cf;--good:#1c9860;--good-bg:#e2f3ea;--warn:#96610d;--warn-bg:#f7e6cc;--crit:#c84040;--crit-bg:#fbe3e3;--market:#356bb0;--market-bg:#e6eef9;--ai:#6b4fc4;--ai-bg:#eee9fb;--r:14px;--r-sm:9px;
+--sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#131019;--panel:#1d1726;--ink:#ece7f3;--muted:#a79eb7;--faint:#8f86a3;--border:#2f2540;--line:#271e35;--accent-soft:#3a2f1a;--good-bg:#173527;--warn-bg:#3a2c14;--crit-bg:#3d1c1c;--market-bg:#1a2840;--ai:#a993f0;--ai-bg:#2a2140}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans)}
+.wrap{max-width:1500px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--muted);margin:0 0 20px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}@media(max-width:1000px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:18px}
+.card h2{font-size:16px;margin:0 0 2px}.card .hint{color:var(--muted);font-size:13px;margin:0 0 14px}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--ai);background:var(--ai);color:#fff;border-radius:999px;padding:7px 14px;font-weight:600;font-size:13px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ai)}.btn.ok{background:var(--good);border-color:var(--good)}.btn.no{background:transparent;color:var(--muted);border-color:var(--border)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.meta{color:var(--faint);font-size:12px}
+.ai{background:var(--ai-bg);border-radius:var(--r-sm);padding:14px;margin-top:14px}
+.ai .kopf{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-weight:600;color:var(--ai)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td.n{text-align:right;font-family:var(--mono);white-space:nowrap}
+.up{color:var(--good)}.down{color:var(--crit)}
+.pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}
+.p-good{background:var(--good-bg);color:var(--good)}.p-warn{background:var(--warn-bg);color:var(--warn)}.p-crit{background:var(--crit-bg);color:var(--crit)}.p-mkt{background:var(--market-bg);color:var(--market)}
+.why{color:var(--muted);font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+.kpi{border:1px solid var(--border);border-radius:var(--r-sm);padding:10px}.kpi b{display:block;font-size:18px;font-family:var(--mono)}.kpi span{color:var(--muted);font-size:12px}
+ul.reg{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:13px}
+.note{margin-top:20px;font-size:13px;color:var(--muted)}
+.beispiel{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Claude-Knopf in LEC</h1>
+<p class="sub" style="color:var(--crit);font-weight:600">VERWORFEN (Chris, 05.12.2026): kostet über die API extra, LEC darf keine Extrakosten erzeugen.</p>
+<p class="sub">Mockup 05.12.2026. <span class="beispiel">Alle Zahlen sind Beispiele.</span> Claude schlägt nur vor; übernommen wird erst nach deinem Klick.</p>
+
+<div class="grid">
+
+<section class="card">
+  <h2>Forecast: mit aktuellen Daten abgleichen</h2>
+  <p class="hint">Holt den frischen Stand (Billbee-Bestellungen, EÜR-Monate, Einkäufe) und vergleicht ihn mit dem Plan.</p>
+  <div class="row">
+    <button class="btn">✦ Mit Claude abgleichen</button>
+    <span class="meta">zuletzt: heute 08:02 · ca. 0,15 € je Abgleich</span>
+  </div>
+
+  <div class="ai">
+    <div class="kopf"><span>✦ Abgleich vom 05.12., 21:14</span><span class="meta">Daten bis 05.12. 21:10</span></div>
+    <div class="kpis">
+      <div class="kpi"><span>Dezember Ist bis heute</span><b>412 €</b><span>Plan bis heute 355 € · <span class="up">+16 %</span></span></div>
+      <div class="kpi"><span>Nov Ist gegen Plan</span><b>2.140 €</b><span>Plan 2.020 € · <span class="up">+6 %</span></span></div>
+      <div class="kpi"><span>Einkauf 3 Monate</span><b>31 %</b><span>Plan 30 % · im Rahmen</span></div>
+    </div>
+    <table>
+      <thead><tr><th>Stellschraube</th><th class="n">jetzt</th><th class="n">Vorschlag</th><th>Begründung</th><th></th></tr></thead>
+      <tbody>
+        <tr><td>Umsatz Dezember 2026</td><td class="n">2.000 €</td><td class="n up">2.150 €</td><td class="why">Erste 5 Tage 16 % über Plan, Vorjahres-Dezember lag in der zweiten Hälfte schwächer, deshalb nur +7,5 %.</td><td><button class="btn ok">✓</button> <button class="btn no">✕</button></td></tr>
+        <tr><td>Wachstum 2027</td><td class="n">+4 %</td><td class="n">+4 %</td><td class="why">Drei Monate über Plan reichen nicht für eine Anhebung; nach Januar neu prüfen.</td><td><span class="pill p-mkt">bleibt</span></td></tr>
+        <tr><td>Wareneinkauf-Quote 2027</td><td class="n">30 %</td><td class="n down">32 %</td><td class="why">Seit 21.11. erfasst: 31 % mit steigender Tendenz durch Display-Käufe; vorsichtiger planen.</td><td><button class="btn ok">✓</button> <button class="btn no">✕</button></td></tr>
+      </tbody>
+    </table>
+    <p class="why" style="margin:10px 0 0">Wirkung, wenn alles übernommen: Ergebnis 2027 nach USt <b>1.181 € → 1.104 €</b> (gerechnet vom Forecast-Modell, nicht von Claude).</p>
+    <div class="row" style="margin-top:10px"><button class="btn ok">Alle übernehmen</button><button class="btn no">Verwerfen</button></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Sortiment: Ware bewerten</h2>
+  <p class="hint">Im Artikel-Drawer für eine Karte, oder als Sammel-Bewertung aller auffälligen Artikel über Nacht (halber Preis).</p>
+  <div class="row">
+    <button class="btn">✦ Diese Karte bewerten</button>
+    <button class="btn ghost">✦ Auffällige bewerten (38)</button>
+    <span class="meta">ca. 0,02 € je Karte · Sammel-Bewertung nachts ca. 0,40 €</span>
+  </div>
+
+  <div class="ai">
+    <div class="kopf"><span>✦ Bewertung: Beispielkarte (Set ABC, Holo)</span><span class="pill p-warn">Preis senken</span></div>
+    <table>
+      <tbody>
+        <tr><th>Preis</th><td class="n">14,99 € → 13,99 €</td><td class="why">ein Schritt, Regel x,99</td></tr>
+        <tr><th>Cardmarket-Trend</th><td class="n">11,20 €</td><td class="why">7-Tage-Schnitt, Zustand NM</td></tr>
+        <tr><th>Verlustgrenze</th><td class="n">9,87 €</td><td class="why">aus dem Kostenkern</td></tr>
+        <tr><th>Gewinn/Stück ab 2027</th><td class="n">1,62 € → 0,98 €</td><td class="why">bleibt über null</td></tr>
+        <tr><th>Anzeige</th><td class="n">8 % → 8 %</td><td class="why">halten (Deckel 8,4 %)</td></tr>
+      </tbody>
+    </table>
+    <p class="why" style="margin:10px 0 0"><b>Warum:</b> 142 Tage ohne Verkauf bei 3 Stück Bestand; 34 % über Cardmarket-Trend; zwei Vergleichskarten aus demselben Set verkaufen bei 12,99 € im Schnitt alle 3 Wochen. Ein Schritt runter, in 30 Tagen neu ansehen.</p>
+    <div class="row" style="margin-top:10px"><button class="btn ok">Preis übernehmen</button><button class="btn no">Halten</button><span class="meta">Die Preisänderung auf eBay machst du wie bisher selbst.</span></div>
+  </div>
+</section>
+
+</div>
+
+<section class="card" style="margin-top:20px">
+  <h2>Leitplanken (fest im Code, nicht verhandelbar für Claude)</h2>
+  <ul class="reg">
+    <li>Claude rechnet keine Zahlen selbst aus: Gewinn, Verlustgrenze, Zahllast und Forecast-Wirkung kommen aus den vorhandenen LEC-Funktionen. Claude liest sie, ordnet ein und schlägt Stellschrauben vor.</li>
+    <li>Jeder Vorschlag wird vor der Anzeige geprüft: Preise nur x,99 und nur ein Schritt, Anzeigensatz höchstens 10 % und nur ±1 Punkt, nie pausieren, nie unter die Verlustgrenze, Forecast-Werte nur in vernünftigen Bandbreiten. Was die Prüfung nicht besteht, wird verworfen und als Hinweis gezeigt.</li>
+    <li>Keine Preise aus eBay-Konkurrenzdaten, kein Bestand an eBay, nichts wird automatisch übernommen.</li>
+    <li>An Claude gehen nur Geschäftszahlen und Kartendaten, keine Käufernamen, Adressen oder Bestellnummern.</li>
+    <li>Jeder Lauf wird mit Datum, Daten-Stand, Vorschlag und deiner Entscheidung gespeichert, damit man später sieht, ob die Vorschläge getaugt haben.</li>
+  </ul>
+</section>
+
+<p class="note">Kosten: Claude Opus 5.5 kostet 4 $ je Million Eingabe- und 20 $ je Million Ausgabe-Token. Ein Forecast-Abgleich liest ca. 20.000 Token und schreibt ca. 2.000, also rund 0,12 $. Eine Karte ca. 3.000 und 500, also rund 0,02 $. Die Sammel-Bewertung läuft über die Batch-Schnittstelle zum halben Preis.</p>
+</div>
+</body>
+</html>

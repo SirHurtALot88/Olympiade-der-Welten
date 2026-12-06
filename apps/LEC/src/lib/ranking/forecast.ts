@@ -1,0 +1,230 @@
+/**
+ * Game Ranking: Game Forecast und Steam-Wunschliste (Chris 05.12.2026: „Spiele, die aktuell erschienen sind oder
+ * demnächst rauskommen, als Game Forecast mit Release-Datum“ und „über Steam müsstest du auch an meine Wishlist kommen“).
+ *
+ * Quellen, alle ohne Schlüssel und kostenlos:
+ *  - Steam-Suche „beliebt & bald erhältlich“, „meistgewünscht“ (kommende Spiele weiter in der Zukunft) und
+ *    „beliebte Neuerscheinungen“ (nur Spiele, category1=998)
+ *  - IStoreBrowseService/GetItems für Datum, Reviews, Preis, Bild, Tags, Koop-Kategorien
+ *  - IWishlistService/GetWishlist (nur öffentliche Wunschlisten), Profil-URL über ?xml=1 aufgelöst
+ * Ergebnis wird 6 Stunden im Speicher gehalten.
+ */
+const UA = {
+  "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36",
+  Cookie: "birthtime=0; lastagecheckage=1-0-1990; wants_mature_content=1",
+};
+const TTL_MS = 6 * 60 * 60 * 1000;
+const NEU_TAGE = 90;
+
+/** Steam-Kategorien: 9 Koop, 38 Online-Koop, 39 Splitscreen-Koop, 48 LAN-Koop. */
+const KOOP_ONLINE = new Set([38]);
+const KOOP_LOKAL = new Set([9, 39, 48]);
+
+export type ForecastSpiel = {
+  appid: number;
+  name: string;
+  /** Release als Unix-Sekunden; bei unscharfen Terminen der Steam-Platzhalter. */
+  release: number | null;
+  /** Wie Steam das Datum zeigt: date_full, date_month, date_quarter, date_year, text_comingsoon. */
+  genauigkeit: string;
+  kommend: boolean;
+  earlyAccess: boolean;
+  positiv: number;
+  negativ: number;
+  preis: string | null;
+  rabatt: number;
+  bild: string | null;
+  tags: string[];
+  kurz: string;
+  koop: "online" | "lokal" | null;
+  quellen: ("kommend" | "neu" | "wunsch")[];
+  /** Steam-Inhaltskennung „nur für Erwachsene“ (3) oder „häufige Nacktheit“ (4): fliegt raus, außer es steht auf der Wishlist. */
+  erwachsen: boolean;
+  wunschPrio: number | null;
+  /** Wann auf die Wunschliste gesetzt (Unix-Sekunden). */
+  wunschSeit: number | null;
+};
+
+export type ForecastErgebnis = {
+  spiele: ForecastSpiel[];
+  stand: string;
+  wunsch: { steamid: string | null; status: "ok" | "keine-id" | "privat-oder-leer" | "fehler"; anzahl: number };
+};
+
+async function hole(url: string): Promise<Response> {
+  const r = await fetch(url, { headers: UA, cache: "no-store", signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error(`Steam antwortet ${r.status}`);
+  return r;
+}
+
+/** App-IDs aus einer Seite der Steam-Suche (infinite=1 liefert results_html). Bundles und Pakete fallen raus. */
+export function appidsAusSuche(html: string): number[] {
+  const out: number[] = [];
+  for (const m of html.matchAll(/data-ds-appid="(\d+)"/g)) {
+    const id = Number(m[1]);
+    if (!out.includes(id)) out.push(id);
+  }
+  return out;
+}
+
+/** Steam-Profil: 17-stellige ID, .../profiles/<id> oder .../id/<name> bzw. nur der Name. */
+export function steamIdAus(eingabe: string): { id64: string } | { vanity: string } | null {
+  const s = eingabe.trim();
+  if (!s) return null;
+  const p = s.match(/(?:profiles\/)?(7656119\d{10})/);
+  if (p) return { id64: p[1] };
+  const v = s.match(/steamcommunity\.com\/id\/([A-Za-z0-9_-]{2,64})/) ?? s.match(/^([A-Za-z0-9_-]{2,64})$/);
+  return v ? { vanity: v[1] } : null;
+}
+
+async function id64Fuer(eingabe: string): Promise<string | null> {
+  const x = steamIdAus(eingabe);
+  if (!x) return null;
+  if ("id64" in x) return x.id64;
+  const xml = await (await hole(`https://steamcommunity.com/id/${encodeURIComponent(x.vanity)}/?xml=1`)).text();
+  return xml.match(/<steamID64>(\d{17})<\/steamID64>/)?.[1] ?? null;
+}
+
+let tagNamen: { map: Map<number, string>; am: number } | null = null;
+async function tagMap(): Promise<Map<number, string>> {
+  if (tagNamen && Date.now() - tagNamen.am < 24 * TTL_MS) return tagNamen.map;
+  const l = (await (await hole("https://store.steampowered.com/tagdata/populartags/english")).json()) as { tagid: number; name: string }[];
+  tagNamen = { map: new Map(l.map((t) => [t.tagid, t.name])), am: Date.now() };
+  return tagNamen.map;
+}
+
+type StoreItem = {
+  appid?: number;
+  name?: string;
+  type?: number;
+  success?: number;
+  visible?: boolean;
+  is_early_access?: boolean;
+  release?: { steam_release_date?: number; is_coming_soon?: boolean; coming_soon_display?: string; is_early_access?: boolean };
+  reviews?: { summary_filtered?: { review_count?: number; percent_positive?: number } };
+  best_purchase_option?: { formatted_final_price?: string; discount_pct?: number } | null;
+  assets?: { asset_url_format?: string; header?: string };
+  tags?: { tagid: number; weight?: number }[];
+  tagids?: number[];
+  categories?: { supported_player_categoryids?: number[] };
+  content_descriptorids?: number[];
+  basic_info?: { short_description?: string };
+};
+
+/** Ein Eintrag aus GetItems in die schlanke Form für die Seite. Gibt null für Nicht-Spiele und unsichtbare Einträge. */
+export function itemZuForecast(it: StoreItem, tags: Map<number, string>): ForecastSpiel | null {
+  if (!it.appid || !it.name || it.success !== 1 || it.visible === false || (it.type ?? 0) !== 0) return null;
+  const rv = it.reviews?.summary_filtered;
+  const n = rv?.review_count ?? 0;
+  const pos = Math.round((n * (rv?.percent_positive ?? 0)) / 100);
+  const fmt = it.assets?.asset_url_format;
+  const bild = fmt && it.assets?.header ? `https://shared.akamai.steamstatic.com/store_item_assets/${fmt.replace("${FILENAME}", it.assets.header)}` : null;
+  const kat = new Set(it.categories?.supported_player_categoryids ?? []);
+  const tagIds = (it.tags?.map((t) => t.tagid) ?? it.tagids ?? []).slice(0, 15);
+  const kurz = (it.basic_info?.short_description ?? "").replace(/\s+/g, " ").trim();
+  return {
+    appid: it.appid,
+    name: it.name,
+    release: it.release?.steam_release_date ?? null,
+    genauigkeit: it.release?.coming_soon_display ?? "date_full",
+    kommend: !!it.release?.is_coming_soon,
+    earlyAccess: !!(it.is_early_access || it.release?.is_early_access),
+    positiv: pos,
+    negativ: n - pos,
+    preis: it.best_purchase_option?.formatted_final_price ?? null,
+    rabatt: it.best_purchase_option?.discount_pct ?? 0,
+    bild,
+    tags: tagIds.map((id) => tags.get(id)).filter((t): t is string => !!t),
+    kurz: kurz.length > 220 ? kurz.slice(0, 217) + "…" : kurz,
+    koop: [...kat].some((k) => KOOP_ONLINE.has(k)) ? "online" : [...kat].some((k) => KOOP_LOKAL.has(k)) ? "lokal" : null,
+    quellen: [],
+    erwachsen: (it.content_descriptorids ?? []).some((c) => c === 3 || c === 4) || tagIds.some((t) => tags.get(t) === "Hentai" || tags.get(t) === "NSFW"),
+    wunschPrio: null,
+    wunschSeit: null,
+  };
+}
+
+async function suche(filter: string, start: number): Promise<number[]> {
+  const url = `https://store.steampowered.com/search/results/?query&start=${start}&count=50&filter=${filter}&category1=998&cc=de&l=german&infinite=1`;
+  const j = (await (await hole(url)).json()) as { results_html?: string };
+  return appidsAusSuche(j.results_html ?? "");
+}
+
+async function details(ids: number[], tags: Map<number, string>): Promise<Map<number, ForecastSpiel>> {
+  const out = new Map<number, ForecastSpiel>();
+  for (let i = 0; i < ids.length; i += 50) {
+    const input = {
+      ids: ids.slice(i, i + 50).map((appid) => ({ appid })),
+      context: { language: "german", country_code: "DE" },
+      data_request: { include_tag_count: 15, include_release: true, include_reviews: true, include_assets: true, include_basic_info: true },
+    };
+    const url = `https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=${encodeURIComponent(JSON.stringify(input))}`;
+    const j = (await (await hole(url)).json()) as { response?: { store_items?: StoreItem[] } };
+    for (const it of j.response?.store_items ?? []) {
+      const f = itemZuForecast(it, tags);
+      if (f) out.set(f.appid, f);
+    }
+  }
+  return out;
+}
+
+type WunschItem = { appid: number; priority?: number; date_added?: number };
+async function wunschliste(steamid: string): Promise<WunschItem[]> {
+  const j = (await (await hole(`https://api.steampowered.com/IWishlistService/GetWishlist/v1/?steamid=${steamid}`)).json()) as {
+    response?: { items?: WunschItem[] };
+  };
+  return j.response?.items ?? [];
+}
+
+const cache = new Map<string, { am: number; erg: ForecastErgebnis }>();
+
+export async function forecast(steamEingabe: string, neu = false): Promise<ForecastErgebnis> {
+  const key = steamEingabe.trim();
+  const c = cache.get(key);
+  if (!neu && c && Date.now() - c.am < TTL_MS) return c.erg;
+
+  const tags = await tagMap();
+  const seiten = [0, 50, 100, 150];
+  const kommend = [
+    ...new Set(
+      (await Promise.all([...seiten.map((s) => suche("popularcomingsoon", s)), ...seiten.map((s) => suche("popularwishlist", s))])).flat()
+    ),
+  ];
+  const neuIds = (await Promise.all([0, 50, 100, 150, 200].map((s) => suche("popularnew", s)))).flat();
+
+  let wunsch: ForecastErgebnis["wunsch"] = { steamid: null, status: "keine-id", anzahl: 0 };
+  let wItems: WunschItem[] = [];
+  if (key) {
+    try {
+      const id = await id64Fuer(key);
+      if (!id) wunsch = { steamid: null, status: "fehler", anzahl: 0 };
+      else {
+        wItems = await wunschliste(id);
+        wunsch = { steamid: id, status: wItems.length ? "ok" : "privat-oder-leer", anzahl: wItems.length };
+      }
+    } catch {
+      wunsch = { steamid: null, status: "fehler", anzahl: 0 };
+    }
+  }
+
+  const alle = [...new Set([...kommend, ...neuIds, ...wItems.map((w) => w.appid)])];
+  const d = await details(alle, tags);
+  const grenzeNeu = Date.now() / 1000 - NEU_TAGE * 86400;
+  const spiele: ForecastSpiel[] = [];
+  for (const [appid, f] of d) {
+    if (kommend.includes(appid) && f.kommend) f.quellen.push("kommend");
+    if (neuIds.includes(appid) && !f.kommend && (f.release ?? 0) >= grenzeNeu) f.quellen.push("neu");
+    const w = wItems.find((x) => x.appid === appid);
+    if (w) {
+      f.quellen.push("wunsch");
+      f.wunschPrio = w.priority ?? null;
+      f.wunschSeit = w.date_added ?? null;
+    }
+    if (f.erwachsen && !f.quellen.includes("wunsch")) continue;
+    if (f.quellen.length) spiele.push(f);
+  }
+  const erg: ForecastErgebnis = { spiele, stand: new Date().toISOString(), wunsch };
+  cache.set(key, { am: Date.now(), erg });
+  if (cache.size > 20) cache.delete(cache.keys().next().value as string);
+  return erg;
+}

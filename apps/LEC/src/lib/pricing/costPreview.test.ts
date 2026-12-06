@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_COST_SETTINGS } from "./costSettings";
+import { verlustgrenzeVk } from "./costEngine";
 import { PREVIEW_EXAMPLES, buildCostPreview, deriveCostFacts } from "./costPreview";
 import { buildSortimentRow, shopVolumeFromAggregates, type ArticleAggregate } from "../dashboard/viewModel";
 
@@ -52,7 +53,8 @@ describe("Einstellungen-Vorschau", () => {
       const pv = buildCostPreview(ex, S, shop);
       expect(row.corridor.min).toBeCloseTo(pv.corridor.vkMin, 8);
       expect(row.corridor.good).toBeCloseTo(pv.corridor.vkGood, 8);
-      expect(row.corridor.contribution).toBeCloseTo(pv.corridor.vkContribution, 8);
+      // Die Untergrenze im Sortiment ist die eine Verlustgrenze (Gewinn 0 nach allen variablen Kosten), nicht mehr der Deckungsbeitrags-Preis.
+      expect(row.corridor.contribution).toBeCloseTo(verlustgrenzeVk({ currentEk: null, realisedEk: ex.ek, kind: ex.kind, packSize: 1, shop }, S) ?? 0, 8);
       expect(row.priceStatus).toBe(pv.status);
     }
   });
@@ -63,7 +65,9 @@ describe("Einstellungen-Vorschau", () => {
     expect(f.fixedMonthlyTotal).toBeCloseTo(4229 / 12, 8);
     expect(f.fixedPerUnit).toBeCloseTo(4229 / 3400, 8);
     expect(f.registeredYearlyCost).toBeCloseTo(235, 8);
-    expect(f.buyShippingEffectiveUnderFive).toBeCloseTo(0.575, 8);
+    // Rueckfall ohne Volumen: 1,15 € x 50 % = 0,575 €; mit Volumen 904 x 1,15 / 2.850 = 0,365 €
+    expect(f.buyShippingPerUnit).toBeCloseTo(0.575, 8);
+    expect(deriveCostFacts({ ...S, volumeBasedCosts: true }, { units365d: 2850, unitsAtOrAboveThreshold: 60 }).buyShippingPerUnit).toBeCloseTo((904 * 1.15) / 2850, 8);
   });
 
   it("zeigt ohne Import keine erfundene Stueckzahl", () => {
@@ -74,20 +78,23 @@ describe("Einstellungen-Vorschau", () => {
   });
 });
 
-describe("compareCostModels", () => {
-  const shop = { units365d: 2850, unitsAtOrAboveThreshold: 60 };
-  const ex = { label: "Günstige Karte", kind: "single" as const, ek: 0.9, vk: 4.99 };
-  it("zeigt die Nebenkosten alt gegen neu und die Wirkung auf VK-MIN", async () => {
-    const { compareCostModels } = await import("./costPreview");
-    const { LIVE_COST_SETTINGS } = await import("./costSettings");
-    const c = compareCostModels(ex, LIVE_COST_SETTINGS, shop);
-    const row = (l: string) => c.rows.find((r) => r.label === l)!;
-    expect(row("Einkaufs-Versand").oldValue).toBeCloseTo(0.575, 8);
-    expect(row("Einkaufs-Versand").newValue).toBeCloseTo((904 * 1.15) / 2850, 8);
-    expect(row("Versand Inland").oldValue).toBeCloseTo(0.67, 8);
-    expect(row("Verpackung").newValue).toBeCloseTo(217 / 2850, 8);
-    expect(row("Fixkosten-Anteil").newValue).toBeCloseTo(row("Fixkosten-Anteil").oldValue, 8);
-    expect(c.newTotal).toBeLessThan(c.oldTotal);
-    expect(c.newVkMin).toBeLessThan(c.oldVkMin);
+describe("Netto-Sicht ab 2027", () => {
+  it("rechnet dieselben Beispiele mit Regelbesteuerung, die Brutto-Seite bleibt die bisherige Vorschau", async () => {
+    const { buildNettoSicht } = await import("./costPreview");
+    const { REGEL_UST, ustAnteil } = await import("../tax/regime");
+    const ex = PREVIEW_EXAMPLES[1];
+    const n = buildNettoSicht(ex, S, SHOP, REGEL_UST)!;
+    const brutto = buildCostPreview(ex, S, SHOP);
+    expect(n.brutto.hk.total).toBeCloseTo(brutto.hk.total, 10);
+    expect(n.brutto.corridor.vkMin).toBeCloseTo(brutto.corridor.vkMin, 10);
+    // netto: Gebuehren, Verpackung, EK ohne Vorsteuer -> niedrigere Kosten
+    expect(n.netto.hk.total).toBeLessThan(n.brutto.hk.total);
+    expect(n.netto.corridor.currentVkFees.total).toBeLessThan(n.brutto.corridor.currentVkFees.total);
+    expect(n.rows.find((r) => r.label === "Umsatzsteuer im VK")!.netto).toBeCloseTo(ex.vk * ustAnteil(REGEL_UST), 10);
+    expect(n.rows.find((r) => r.label === "VK-Preis MIN")!.netto).toBeCloseTo(n.netto.corridor.vkMin, 10);
+  });
+  it("ohne Regel keine Netto-Sicht", async () => {
+    const { buildNettoSicht } = await import("./costPreview");
+    expect(buildNettoSicht(PREVIEW_EXAMPLES[0], S, SHOP, null)).toBeNull();
   });
 });

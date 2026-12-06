@@ -38,7 +38,7 @@ import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
 import { spielzeitAnkerVariante } from "@/lib/resolve/spielzeit-regel";
-import { dauerAnkerVariante, dauerWertFaktorFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
+import { dauerAnkerVariante, dauerWertFaktorFuer, tdmSerieFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { berechneDuellErgebnisE1 } from "@/lib/resolve/ergebnis-skala";
 import { hockeyRegelFuer } from "@/lib/resolve/hockey-modus";
 import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
@@ -62,7 +62,7 @@ import { nebelStufeFuer } from "@/lib/training/trainings-vorlieben-sicht";
 
 export type ArenaHudKaderSpieler = { n: string; id: string };
 
-type Fenster = { __arena?: { hudErlebnis?: () => HudMotorStand } };
+type Fenster = { __arena?: { hudErlebnis?: () => HudMotorStand; seitenRand?: (l?: number, r?: number, ul?: number, ur?: number) => number[] } };
 
 type SpielerModell = {
   key: string;
@@ -303,6 +303,41 @@ export default function ArenaHudErlebnis({
         const rechts = Math.max(0, Math.round(frame.getBoundingClientRect().right - cv.getBoundingClientRect().right));
         if (wurzel.style.getPropertyValue("--hud-rechts-px") !== `${rechts}px`) wurzel.style.setProperty("--hud-rechts-px", `${rechts}px`);
       }
+      // SEITENRAND (05.12.): liegen die Spielerkarten ueber der Leinwand, haelt die Buehnen-Anzeige der Engine (Seitentafeln, Ketten, Kopf)
+      // diese Flaeche frei. Gemessen in logischen Leinwand-Pixeln: Breite je Seite (l, r) und Unterkante des Kartenstapels (ul, ur, in y;
+      // auf 8 aufgerundet, damit die Anzeige nicht bei jeder Kartenhoehe wackelt). 0 bei ausgeblendeten Karten, im Pod oder ohne Leinwand.
+      if (a?.seitenRand) {
+        let l = 0;
+        let r = 0;
+        let ul = 0;
+        let ur = 0;
+        const kartenAn = wurzel.hasAttribute("data-hud-karten") && !wurzel.hasAttribute("data-hud-karten-aus");
+        const kl = kartenAn ? overlay!.querySelector<HTMLElement>(".kol.l") : null;
+        const kr = kartenAn ? overlay!.querySelector<HTMLElement>(".kol.r") : null;
+        if (cv && kl && kr) {
+          const cb = cv.getBoundingClientRect();
+          const logB = a.seitenRand()[2] || 1240;
+          if (cb.width > 0) {
+            const mass = logB / cb.width;
+            const unterkante = (kol: HTMLElement) => {
+              let unten = 0;
+              for (const k of Array.from(kol.children)) {
+                const kb = (k as HTMLElement).getBoundingClientRect();
+                if (kb.height > 2) unten = Math.max(unten, kb.bottom);
+              }
+              return unten > 0 ? Math.max(0, Math.ceil((((unten - cb.top) * mass + 6) / 8)) * 8) : 0;
+            };
+            const kb = kl.getBoundingClientRect();
+            const rb = kr.getBoundingClientRect();
+            l = Math.max(0, Math.round((kb.right - cb.left) * mass + 6));
+            r = Math.max(0, Math.round((cb.right - rb.left) * mass + 6));
+            ul = unterkante(kl);
+            ur = unterkante(kr);
+          }
+        }
+        const alt = a.seitenRand();
+        if (alt[0] !== l || alt[1] !== r || alt[3] !== ul || alt[4] !== ur) a.seitenRand(l, r, ul, ur);
+      }
       // Platz der Bedienleiste unten rechts: die Top-3-Leiste links daneben endet davor (mit Knopf „Spieler“ und „Finale in
       // Echtzeit“ ist die Leiste bei 1920 breiter als die Luft zwischen beiden).
       if (leiste && leiste.offsetParent) {
@@ -400,7 +435,8 @@ export default function ArenaHudErlebnis({
     // SPIELZEIT-REGEL (30.11., lib/resolve/spielzeit-regel.ts): alte Spielzeit (Gewichtheben, Basketball) -> die Anker davor.
     if (disc === "gewichtheben") return gewichthebenFormatVarianteFuer(gameState, matchdayId) ?? (spielzeitAnkerVariante(gameState, disc) === "spielzeitAlt" ? "spielzeitAlt" : "neu");
     // HOCKEY-SHOOTOUT (29.11., lib/resolve/hockey-modus.ts): eigene Referenz, eigene Anker.
-    if (disc === "hockey") return hockeyRegelFuer(gameState, matchdayId);
+    // HOCKEY KUERZER (01.12.): Feldspiel "rollen" mit der alten Spielzeit -> die Anker davor (`hockeySpielzeitAlt`).
+    if (disc === "hockey") return spielzeitAnkerVariante(gameState, disc, matchdayId) ?? hockeyRegelFuer(gameState, matchdayId);
     // FORMAT-VARIANTEN (29.11.): als Dreier-Shootout gezogenes Spiel -> Referenz und Anker des Dreiers.
     if (disc === "basketball") {
       const bf = basketballFormatVarianteFuer(gameState, matchdayId) ?? basketballFormatFuer(gameState, matchdayId);
@@ -612,7 +648,7 @@ export default function ArenaHudErlebnis({
     }
     // Stand und Ergebnis
     const zahlen = stand.seiten ?? parseStand(stand.stand);
-    const mass = hudWertungsMass(disc, stand.wertungsModus ?? modus, playerCount, istPod, stand.hockeyModus ?? (regel === "shootout" ? "shootout" : null), stand.basketballFormat ?? stand.gewichthebenFormat ?? stand.footballFormat ?? (regel === "goalline" ? "goalline" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : null));
+    const mass = hudWertungsMass(disc, stand.wertungsModus ?? modus, playerCount, istPod, stand.hockeyModus ?? (regel === "shootout" ? "shootout" : null), stand.basketballFormat ?? stand.gewichthebenFormat ?? stand.footballFormat ?? (regel === "goalline" ? "goalline" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : null), tdmSerieFuer(gameState, disc, matchdayId));
     let e1: [number, number] | null = null;
     if (zahlen && !istPod) {
       const [a, b] = zahlen;

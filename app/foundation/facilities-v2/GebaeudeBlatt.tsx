@@ -31,6 +31,7 @@ import {
 } from "@/app/foundation/facilities-v2/gebaeude-modell";
 import { FreigabeKarte } from "@/app/foundation/facilities-v2/gebaeude-bits";
 import { KiHinweis } from "@/app/foundation/facilities-v2/GebaeudeArena";
+import { Delta } from "@/components/foundation/broadcast/Delta";
 
 export type BlattTab = "ausbau" | "wartung" | "rueck";
 
@@ -233,10 +234,10 @@ export default function GebaeudeBlatt(p: GebaeudeBlattProps) {
                 </div>
                 <div>
                   <small>Einnahmen je Saison</small>
-                  <strong className={`bc-t ${einnNachher > 0 ? "bc-plus" : ""}`}>
+                  <strong className="bc-t">
                     {einnNachher > 0 ? (
                       <>
-                        <s>{C(einnJetzt)} →</s> +{C(einnNachher)}
+                        <s>{C(einnJetzt)} →</s> <Delta wert={einnNachher} nk={1} suffix="C" />
                       </>
                     ) : (
                       "keine"
@@ -305,7 +306,7 @@ export default function GebaeudeBlatt(p: GebaeudeBlattProps) {
                 </div>
                 <div>
                   <small>Erstattung</small>
-                  <strong className="bc-t bc-plus">+{C(erstattung)}</strong>
+                  <strong className="bc-t"><Delta wert={erstattung} nk={1} suffix="C" /></strong>
                 </div>
                 <div>
                   <small>Unterhalt je Saison</small>

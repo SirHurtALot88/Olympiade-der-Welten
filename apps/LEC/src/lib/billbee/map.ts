@@ -1,9 +1,9 @@
-import type { BillbeeArtikelRow } from "../importers/billbeeArtikel";
-import type { BillbeeImportResult, BillbeeRow } from "../importers/billbee";
+import type { BillbeeArtikelRow, BillbeeImportResult, BillbeeRow } from "../pipeline/rows";
 import type { SaleWindowKey } from "../parsing/date";
 import { normalizeArticleName } from "../parsing/name";
 import { extractSetCode } from "../parsing/setCode";
 import { isCardArticleName } from "../parsing/cardFilter";
+import { umsatzsteuerAm } from "../tax/regime";
 
 /**
  * Billbee-API-Antworten -> dieselben Zeilen, die der Datei-Import liefert
@@ -285,6 +285,7 @@ export function mapOrders(orders: Json[], masters: MasterProduct[], opts: OrderM
               revenue: 0,
               ek: 0,
               marge: 0,
+              regel: { qty: 0, revenue: 0, ek: 0 },
             };
             w.byName.set(normalized, fresh);
             return fresh;
@@ -293,6 +294,12 @@ export function mapOrders(orders: Json[], masters: MasterProduct[], opts: OrderM
         row.revenue += lineTotal;
         row.ek += unitCost * qty;
         row.marge = row.revenue - row.ek;
+        // Verkauf ab 01.01.2027 (Berliner Tag) getrennt mitzaehlen: das Fenster rechnet je Verkauf nach seiner Steuer-Regel.
+        if (row.regel && umsatzsteuerAm(created)) {
+          row.regel.qty += qty;
+          row.regel.revenue += lineTotal;
+          row.regel.ek += unitCost * qty;
+        }
       }
     }
   }
@@ -349,6 +356,17 @@ export interface OrderMeta {
   country: string | null;
   /** Versandkosten, die der Kaeufer gezahlt hat (Billbee ShippingCost), null = nicht geliefert. */
   shippingPaid: number | null;
+  /** Billbee-Bestellstatus (zum Beispiel 4 = versendet), null = nicht geliefert. */
+  state: number | null;
+  /** Versanddatum (Billbee ShippedAt), null = nicht versandt oder nicht geliefert. */
+  shippedAt: Date | null;
+}
+
+/** Datum aus einem Billbee-Feld (ISO-Text); ungueltig oder leer = null. */
+function dateOf(v: unknown): Date | null {
+  if (typeof v !== "string" || !v.trim()) return null;
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? null : d;
 }
 
 /** Lieferland und Kaeufer-Versand je Bestellung (Schluessel wie `SaleRow.orderRef`: Bestellnummer, sonst Billbee-Id). */
@@ -361,7 +379,23 @@ export function extractOrderMeta(orders: Json[]): Map<string, OrderMeta> {
     const iso = typeof addr.CountryISO2 === "string" && addr.CountryISO2.trim() ? addr.CountryISO2.trim().toUpperCase() : null;
     const name = typeof addr.Country === "string" && addr.Country.trim() ? addr.Country.trim() : null;
     const country = iso ?? (name && /^(deutschland|germany)$/i.test(name) ? "DE" : name);
-    out.set(String(ref), { country, shippingPaid: num(order.ShippingCost) });
+    out.set(String(ref), { country, shippingPaid: num(order.ShippingCost), state: num(order.State ?? order.OrderStateId), shippedAt: dateOf(order.ShippedAt) });
+  }
+  return out;
+}
+
+/**
+ * Bestellnummern der Bestellungen, deren Status nicht zaehlt (zum Beispiel 8 = storniert). Schluessel wie `SaleRow.orderRef`. Der volle Abruf
+ * entfernt sie aus den Bestellseiten: eine Bestellung, die Billbee erst nach Tagen storniert, bliebe sonst fuer immer in Umsatz und USt-Basis (R3).
+ */
+export function cancelledOrderRefs(orders: Json[], excludeStates: number[]): string[] {
+  const exclude = new Set(excludeStates);
+  const out: string[] = [];
+  for (const order of orders) {
+    const state = num(order.State ?? order.OrderStateId);
+    if (state === null || !exclude.has(state)) continue;
+    const ref = order.OrderNumber ?? order.BillBeeOrderId;
+    if (ref !== undefined && ref !== null) out.push(String(ref));
   }
   return out;
 }
@@ -441,9 +475,24 @@ export function matchSaleBySetCode(
   if (same.length === 1) return same[0].id;
   if (same.length === 0) return null;
   const rarity = rarityOf(nameRaw);
-  if (!rarity) return null;
-  const byRarity = same.filter((a) => rarityOf(a.nameRaw) === rarity);
-  return byRarity.length === 1 ? byRarity[0].id : null;
+  let pool = same;
+  if (rarity) {
+    pool = same.filter((a) => rarityOf(a.nameRaw) === rarity);
+    if (pool.length === 1) return pool[0].id;
+  }
+  // Mehrere Treffer: Pack-Menge im Namen ("3x ...") trennt 3er-Pack und Einzelkarte (Chris, 02.12.2026: TOCH-DE029).
+  if (pool.length > 1) {
+    const pack = packCountOf(nameRaw);
+    const byPack = pool.filter((a) => packCountOf(a.nameRaw) === pack);
+    if (byPack.length === 1) return byPack[0].id;
+  }
+  return null;
+}
+
+/** Pack-Menge am Namensanfang ("3x Yu-Gi-Oh! ..." = 3), sonst 1. */
+export function packCountOf(name: string): number {
+  const m = name.match(/^\s*(\d+)\s*x\s+/i);
+  return m ? Number(m[1]) : 1;
 }
 
 /**

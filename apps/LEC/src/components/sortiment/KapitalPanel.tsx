@@ -2,10 +2,11 @@
 
 import { useMemo, useState } from "react";
 import type { SortimentRow } from "@/lib/dashboard/viewModel";
-import { capitalByGroup } from "@/lib/dashboard/kennzahlen";
+import { capitalByGroup, ekOrMarketOf, lagerKapital } from "@/lib/dashboard/kennzahlen";
 import { formatEuro } from "@/lib/format";
 
 const eur = (v: number) => `${formatEuro(v)} €`;
+
 const de1 = (v: number) => v.toLocaleString("de-DE", { maximumFractionDigits: 1 });
 
 /** Gebundenes Kapital und Umschlag je Ordner oder Kartenart (TODO.md Punkt 1); zeigt, wie viel Geld in Ladenhütern steckt. */
@@ -19,8 +20,9 @@ export function KapitalPanel({ rows }: { rows: SortimentRow[] }) {
           active: r.active,
           hidden: r.hidden === true,
           stock: r.stock,
-          ek: r.ek,
-          ekMissing: r.ekMissing,
+          // Ohne EK gilt der Cardmarket-Marktwert als EK (Chris, 03.12.2026: „CM ist ja unser Einkauf“).
+          ek: ekOrMarketOf(r).ek,
+          ekMissing: ekOrMarketOf(r).ek <= 0,
           units365: r.windows["365"]?.qty ?? 0,
           lifecycle: r.lifecycle ?? null,
           group: (by === "ordner" ? r.ordner : r.kartenart) ?? "ohne Zuordnung",
@@ -28,6 +30,23 @@ export function KapitalPanel({ rows }: { rows: SortimentRow[] }) {
       ),
     [rows, by]
   );
+  // Lagerwert zum Verkaufspreis (Chris, 03.12.2026): Bestand × Normalpreis, eine laufende eBay-Aktion herausgerechnet; daneben mit Aktionspreisen.
+  const lager = useMemo(() => {
+    let vk = 0;
+    let aktion = 0;
+    let stueck = 0;
+    let artikel = 0;
+    for (const r of rows) {
+      if (r.hidden || r.stock <= 0 || r.listingVk == null || r.listingVk <= 0) continue;
+      vk += r.stock * r.listingVk;
+      aktion += r.stock * (r.salePrice ?? r.listingVk);
+      stueck += r.stock;
+      artikel++;
+    }
+    return { vk, aktion, stueck, artikel };
+  }, [rows]);
+  // EINE Summe zu EK mit Aufteilung (gelistet / nicht gelistet / davon Marktwert-Schätzung), dieselbe Menge wie die Kopfzeile.
+  const ek = useMemo(() => lagerKapital(rows), [rows]);
   const total = groups.reduce((n, g) => n + g.capital, 0);
   const stuck = groups.reduce((n, g) => n + g.stuckCapital, 0);
 
@@ -37,6 +56,21 @@ export function KapitalPanel({ rows }: { rows: SortimentRow[] }) {
         <span className="bd-grp-caret">{open ? "▾" : "▸"}</span>
         Kapitalbindung · {eur(total)} gebunden, davon {eur(stuck)} in Artikeln mit Maßnahme ({total > 0 ? Math.round((stuck / total) * 100) : 0} %)
       </button>
+      <div
+        className="muted"
+        style={{ fontSize: 12, margin: "2px 0 0 18px" }}
+        title="Bestand × Normalpreis (VK aus Billbee, eine laufende eBay-Aktion herausgerechnet) über alle eingeblendeten Artikel mit Bestand. Daneben derselbe Wert mit den Aktionspreisen aus dem Kampagnenbericht, wie eBay ihn gerade zeigt."
+      >
+        Lagerwert zum VK: <b>{eur(lager.vk)}</b> ohne Aktion · {eur(lager.aktion)} mit Aktionspreisen · {lager.artikel.toLocaleString("de-DE")} Artikel, {lager.stueck.toLocaleString("de-DE")} Stück
+      </div>
+      <div
+        className="muted"
+        style={{ fontSize: 12, margin: "2px 0 0 18px" }}
+        title="Bestand × EK; wo kein EK hinterlegt ist, der Cardmarket-Marktwert (Wiederbeschaffung). Stück ohne EK und ohne Marktwert zählen nicht mit. Gelistet = der Artikel hat einen Angebotspreis."
+      >
+        Lagerwert zu EK: <b>{eur(ek.total)}</b> = {eur(ek.gelistet)} gelistet + {eur(ek.nichtGelistet)} nicht gelistet · davon {eur(ek.davonMarktwert)} nach Marktwert geschätzt
+        {ek.ohneWertStueck > 0 ? ` · ${ek.ohneWertStueck.toLocaleString("de-DE")} Stück ohne EK und Marktwert` : ""}
+      </div>
       {open && (
         <div>
           <div style={{ display: "flex", gap: 6, margin: "6px 0" }}>

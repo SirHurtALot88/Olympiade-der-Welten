@@ -6,9 +6,12 @@ import { Stars } from "@/components/orders/Stars";
 import "@/components/orders/bestellungen.css";
 import { prisma } from "@/lib/db/client";
 import { eur, loadOrder, pct } from "@/lib/orders/view";
+import { REGEL_UST } from "@/lib/tax/regime";
+import { loadRadar } from "@/lib/reorder/load";
 
 export const dynamic = "force-dynamic";
 
+const dayFmt = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", timeZone: "Europe/Berlin" });
 const whenFmt = new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" });
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
@@ -16,6 +19,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const found = await loadOrder(prisma, id);
   if (!found) notFound();
   const { order: o } = found;
+  // Nachbestellen gibt es nur im Einkauf-Radar (/einkauf); hier steht nur, ob der Artikel dort als leerer oder bald leerer Renner liegt.
+  const radar = await loadRadar(prisma).catch(() => null);
+  const imRadar = new Map<string, "leer" | "bald">([...(radar?.bald ?? []).map((z) => [z.id, "bald" as const] as const), ...(radar?.jetzt ?? []).map((z) => [z.id, "leer" as const] as const)]);
   const r = o.rating;
   const tone = r.profit === null ? "" : r.loss ? "crit" : r.stars !== null && r.stars >= 4 ? "good" : "warn";
   return (
@@ -28,7 +34,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           </div>
           <div className="bst-row" style={{ marginTop: 8 }}>
             <Stars count={r.stars} />
-            {r.profit !== null && <span className={`bst-pill ${tone}`}>{r.ekEstimated ? "ca. " : ""}Gewinn {eur(r.profit)}</span>}
+            {r.profit !== null && <span className={`bst-pill ${tone}`}>{r.ekEstimated ? "ca. " : ""}DB II {eur(r.profit)}</span>}
             {r.complete && r.ekEstimated && <span className="bst-pill mkt">EK geschätzt</span>}
             {r.foreign && <span className="bst-pill mkt">Ausland{o.country ? ` ${o.country}` : ""}</span>}
             {r.loss && <span className="bst-pill crit">Verlust</span>}
@@ -52,7 +58,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               <>
                 {i.hasImage && i.articleId ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img className="bst-thumb" src={`/api/article-image/${encodeURIComponent(i.articleId)}`} alt="" loading="lazy" />
+                  <img className="bst-thumb" src={`/api/article-image/${encodeURIComponent(i.articleId)}?v=${encodeURIComponent(i.imageVersion)}`} alt="" loading="lazy" />
                 ) : (
                   <span className="bst-thumb" aria-hidden="true" />
                 )}
@@ -63,9 +69,17 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                   </span>
                   <br />
                   <span className="s">
-                    {i.ek !== null ? `EK ${i.ekEstimated ? "ca. " : ""}${eur(i.ek)}${i.ekEstimated ? " (Marktwert)" : i.ekManual ? " (von Hand)" : ""}${i.marginPct !== null ? ` · Marge ${pct(i.marginPct)}` : ""}` : "EK fehlt"}
+                    {i.ek !== null ? `EK ${i.ekEstimated ? "ca. " : ""}${eur(i.ek)}${i.ekEstimated ? " (Marktwert)" : i.ekManual ? " (von Hand)" : ""}${i.marginPct !== null ? ` · Rohmarge ${pct(i.marginPct)}` : ""}` : "EK fehlt"}
                     {i.stock !== null ? ` · Bestand ${i.stock}` : ""}
                   </span>
+                  {i.line && (
+                    <>
+                      <br />
+                      <span className="s">
+                        Umsatz {eur(i.line.revenue)} − EK {eur(i.line.ek)} − Kosten anteilig {eur(i.line.cost)} = <b className={i.line.profit < 0 ? "bst-neg" : undefined}>DB II {eur(i.line.profit)}</b>
+                      </span>
+                    </>
+                  )}
                   {i.verdict && (
                     <>
                       <br />
@@ -86,6 +100,18 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                 ) : (
                   <div className="bst-pos">{inner}</div>
                 )}
+                {i.articleId && (imRadar.has(i.articleId) || i.reorderedAt) && (
+                  <div className="bst-ek bst-reorder">
+                    {i.reorderedAt ? (
+                      <span className="bst-pill good">nachbestellt am {dayFmt.format(new Date(i.reorderedAt))}{i.reorderedQty ? ` · ${i.reorderedQty} Stk` : ""}</span>
+                    ) : (
+                      <>
+                        <span className="bst-pill warn">{imRadar.get(i.articleId) === "leer" ? "Renner leer" : "Renner bald leer"}, siehe Einkauf</span>
+                        <Link className="bst-btn" href="/einkauf">Zum Einkauf →</Link>
+                      </>
+                    )}
+                  </div>
+                )}
                 <OrderEkEditor orderRef={o.ref} title={i.title} current={i.ek} manual={i.ekManual} />
               </div>
             );
@@ -96,12 +122,16 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <h3>Rechnung</h3>
           <div className="bst-kv"><span>Verkauf</span><span className="bst-num">{eur(r.revenue)}</span></div>
           {r.shippingIncome > 0 && <div className="bst-kv"><span>Versand vom Käufer</span><span className="bst-num">+ {eur(r.shippingIncome)}</span></div>}
-          <div className="bst-kv"><span>Einkauf</span><span className="bst-num">{r.complete ? `− ${eur(r.ek)}` : "offen"}</span></div>
+          {r.ust > 0 && <div className="bst-kv"><span>Umsatzsteuer ({Math.round(REGEL_UST.satz * 100)} %)</span><span className="bst-num">− {eur(r.ust)}</span></div>}
+          <div className="bst-kv"><span>Einkauf{r.ust > 0 ? " (netto)" : ""}</span><span className="bst-num">{r.complete ? `− ${eur(r.ek)}` : "offen"}</span></div>
+          {r.complete && <div className="bst-kv sub" title={r.ust > 0 ? "Rohertrag (DB I) = Verkauf + Versand − Umsatzsteuer − Einkauf (netto), dieselbe Zahl wie in der Liste" : "Rohertrag (DB I) = Verkauf + Versand − Einkauf"}><span>= Rohertrag (DB I)</span><span className="bst-num">{eur(r.revenue + r.shippingIncome - r.ust - r.ek)}</span></div>}
           <div className="bst-kv"><span>eBay-Gebühr{r.feeKind === "aktion" ? " (Aktion)" : ""}</span><span className="bst-num">− {eur(r.fee)}</span></div>
           {r.adFee > 0 && <div className="bst-kv"><span>Anzeigen (geschätzt)</span><span className="bst-num">− {eur(r.adFee)}</span></div>}
-          <div className="bst-kv"><span>{r.foreign ? "Porto Ausland (Brief + Tracking) + Verpackung" : "Porto (Einschreiben + Marke) + Verpackung"}</span><span className="bst-num">− {eur(r.shippingPackaging)}</span></div>
-          <div className="bst-kv total"><span>Gewinn</span><span className="bst-num">{r.profit !== null ? eur(r.profit) : "offen"}</span></div>
-          <p className="bst-foot" style={{ marginTop: 8 }}>Gebühren, Porto und Verpackung sind nach dem Kostenmodell geschätzt, nicht die echten Beträge dieser Bestellung.</p>
+          <div className="bst-kv"><span>{r.foreign ? (r.tracked ? "Porto Ausland (Brief + Tracking) + Verpackung" : "Porto Ausland (180er Marke, ohne Tracking) + Verpackung") : r.registered ? "Porto (Einschreiben + Marke) + Verpackung" : "Porto (Standardbrief) + Verpackung"}</span><span className="bst-num">− {eur(r.shippingPackaging)}</span></div>
+          {r.buyShipping > 0 && <div className="bst-kv"><span>Einkaufsversand (anteilig)</span><span className="bst-num">− {eur(r.buyShipping)}</span></div>}
+          <div className="bst-kv total" title="Deckungsbeitrag (DB II) = Rohertrag − eBay-Gebühr − Anzeigen − Porto und Verpackung − anteiliger Einkaufsversand (direkte Kosten dieser Bestellung)"><span>= Deckungsbeitrag (DB II)</span><span className="bst-num">{r.profit !== null ? eur(r.profit) : "offen"}</span></div>
+          {r.vatRegime === "regel" && <p className="bst-foot" style={{ marginTop: 8 }}>Gebühren netto, Vorsteuer verrechnet: ab 2027 zahlst du auf jede Bestellung (auch auf den Versand vom Käufer) Umsatzsteuer; eBay-Gebühren, Anzeigen und Verpackung zählen ohne Umsatzsteuer, vom Einkauf nur der Teil mit Rechnung ohne Vorsteuer. Die Marge bezieht sich auf den Umsatz nach Umsatzsteuer.</p>}
+          <p className="bst-foot" style={{ marginTop: 8 }}>Gebühren, Porto und Verpackung sind nach dem Kostenmodell geschätzt, nicht die echten Beträge dieser Bestellung. In den Positionen sind sie nach Umsatzanteil verteilt (abzüglich Versand vom Käufer), die Deckungsbeiträge der Positionen ergeben zusammen den Deckungsbeitrag hier. Er zieht nur die direkten Kosten dieser Bestellung ab; Fixkosten (Shop-Abo, Billbee, Lexoffice …) zieht erst der kalkulatorische Gewinn (DB III) in der Bestellliste ab. Die Rohmarge einer Position rechnet nur Verkauf minus Einkauf.</p>
         </div>
       </div>
     </AppShell>

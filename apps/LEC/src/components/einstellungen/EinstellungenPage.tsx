@@ -3,19 +3,19 @@
 import { useMemo, useState } from "react";
 import type { CostSettingsValues } from "@/lib/pricing/costSettings";
 import { DB_MARGIN_MIN, DB_MARGIN_OPT, totalFixedYearly, type PriceStatus, type ShopVolume } from "@/lib/pricing/costEngine";
-import { PREVIEW_EXAMPLES, buildCostPreview, compareCostModels, deriveCostFacts, type CostPreview } from "@/lib/pricing/costPreview";
+import { PREVIEW_EXAMPLES, buildCostPreview, buildNettoSicht, deriveCostFacts, type CostPreview } from "@/lib/pricing/costPreview";
 import { formatEuroCents } from "@/lib/format";
-import { STATUS_PILL } from "@/components/dashboard/SortimentTable";
+import { STATUS_PILL } from "@/components/sortiment/preisAnzeige";
 import { AppShell } from "@/components/shell/AppShell";
 import { ImportHistoryCard, type ImportBatchRow } from "./ImportHistoryCard";
 import { ImageSyncCard } from "./ImageSyncCard";
 import { BillbeeSyncCard } from "./BillbeeSyncCard";
+import { EbayApiCard } from "./EbayApiCard";
 import { MeldungenCard } from "./MeldungenCard";
 import { AktualisierenCard } from "./AktualisierenCard";
 import { EbayAktionCard } from "./EbayAktionCard";
 import { PortoCard } from "./PortoCard";
-import { TrafficCard } from "./TrafficCard";
-import type { FeeCheckBand } from "@/lib/pricing/feeCheck";
+import { EinkaufTabelleCard } from "./EinkaufTabelleCard";
 
 type Unit = "eur" | "percent" | "x" | "count";
 
@@ -35,7 +35,7 @@ interface Group {
 }
 
 /** Nur die Zahlenfelder der Kostensaetze (die Anzeige hier rechnet mit Zahlen, nicht mit dem Schalter volumeBasedCosts). */
-type NumKey = { [K in keyof CostSettingsValues]: CostSettingsValues[K] extends number ? K : never }[keyof CostSettingsValues];
+type NumKey = { [K in keyof CostSettingsValues]-?: CostSettingsValues[K] extends number ? K : never }[keyof CostSettingsValues];
 
 const eur = (v: number) => `${formatEuroCents(v)} €`;
 
@@ -56,20 +56,19 @@ const GROUPS: Group[] = [
       s.volumeBasedCosts
         ? `Kalkulation nach Volumen: ${toDisplay(s.buyOrdersPerYear, "count")} Einkaufsbestellungen im Jahr × ${eur(s.buyShippingUnderFive)} Porto = ${eur(
             s.buyOrdersPerYear * s.buyShippingUnderFive
-          )} im Jahr, geteilt durch die verkauften Stück der letzten 365 Tage (siehe Vorschau). Der Anteil unten gilt nur als Rückfall ohne Verkaufsvolumen.`
+          )} im Jahr, geteilt durch die verkauften Stück der letzten 365 Tage (siehe Vorschau). Dieselbe Rechnung gilt in Sortiment und Bestellungen. Der Anteil unten gilt nur als Rückfall ohne Verkaufsvolumen.`
         : `Das Porto fällt je BESTELLUNG an. Einkalkuliert wird nur der eingestellte Anteil: ` +
       `${eur(s.buyShippingUnderFive)} × ${toDisplay(s.buyShippingShareFactor, "percent")} % = ${eur(
         s.buyShippingUnderFive * s.buyShippingShareFactor
-      )} je Einheit. Die Staffel „ab 5 Stk“ ist derzeit ungenutzt (der Import rechnet mit 3 Stk je Bestellung).`,
+      )} je Einheit.`,
     fields: [
-      { key: "buyShippingUnderFive", label: "Bestellporto unter 5 Stk — € je Bestellung", unit: "eur" },
+      { key: "buyShippingUnderFive", label: "Porto je Einkaufsbestellung — €", unit: "eur" },
       { key: "buyOrdersPerYear", label: "Einkaufsbestellungen pro JAHR (Lexoffice-Belege hochgerechnet)", unit: "count" },
-      { key: "buyShippingFive", label: "Bestellporto ab 5 Stk — € je Bestellung", unit: "eur" },
       {
         key: "buyShippingShareFactor",
-        label: "Davon einkalkuliert",
+        label: "Rückfall ohne Volumen: davon einkalkuliert",
         unit: "percent",
-        derived: (s) => `→ ${eur(s.buyShippingUnderFive * s.buyShippingShareFactor)} je Einheit (unter 5 Stk)`,
+        derived: (s) => `→ ${eur(s.buyShippingUnderFive * s.buyShippingShareFactor)} je Einheit`,
       },
     ],
   },
@@ -77,19 +76,15 @@ const GROUPS: Group[] = [
     title: "Versand & Verpackung nach Volumen — Einzel",
     note: (s) =>
       s.volumeBasedCosts
-        ? `Versand Inland: Ø Porto je Sendung ${eur(s.shippingDomesticLow * (1 - s.shippingHighShare) + s.shippingDomesticHigh * s.shippingHighShare)} ÷ ${toDisplay(
+        ? `Versand Inland: Ø Porto je Sendung ${eur(s.shippingDomesticLow * (1 - s.shippingHighShare) + s.shippingDomesticHigh * s.shippingHighShare)} (die Porto-Sätze kommen aus der Karte „Porto je Bestellung“, eine Quelle für Sortiment und Bestellungen) ÷ ${toDisplay(
             s.itemsPerOrder,
             "x"
           )} Artikel je Bestellung = ${eur((s.shippingDomesticLow * (1 - s.shippingHighShare) + s.shippingDomesticHigh * s.shippingHighShare) / Math.max(1, s.itemsPerOrder))} je Stück. ` +
           `Ausland bleibt außen vor (der Käufer zahlt 6,99 / 9,99 €). Verpackung: Jahreskosten geteilt durch die verkauften Stück der letzten 365 Tage. Die Artikel je Bestellung misst die App aus den Billbee-Verkäufen, sobald genug Bestellungen vorliegen.`
         : "Alter Modus: feste Stückwerte.",
     fields: [
-      { key: "shippingDomesticLow", label: "Porto Inland, Standard — € je Sendung", unit: "eur" },
-      { key: "shippingDomesticHigh", label: "Porto Inland, mehr Karten — € je Sendung", unit: "eur" },
-      { key: "shippingHighShare", label: "Anteil Sendungen zur höheren Stufe", unit: "percent" },
       { key: "itemsPerOrder", label: "Ø Artikel je Bestellung (wird aus Billbee gemessen)", unit: "x" },
       { key: "packagingYearly", label: "Versandtaschen und Toploader — € pro JAHR", unit: "eur" },
-      { key: "shippingSingle", label: "Rückfall: Versand (Brief) — € je Stück", unit: "eur" },
       { key: "packagingSingle", label: "Rückfall: Verpackung — € je Stück", unit: "eur" },
     ],
   },
@@ -104,11 +99,9 @@ const GROUPS: Group[] = [
     title: "Einschreiben (Einwurf)",
     note: (s) =>
       `Ab einem Warenkorb von ${eur(s.registeredThreshold)} geht die Sendung per Einschreiben: ` +
-      `der VK trägt dann die vollen ${eur(s.registeredCostPerShipment)}. Darunter wird der Rest der ` +
-      `Marken anteilig auf die übrigen Stücke umgelegt.`,
+      `der VK trägt dann die vollen ${eur(s.registeredCostPerShipment)} (Schwelle und Kosten je Einschreiben stehen in der Karte „Porto je Bestellung“). ` +
+      `Darunter wird der Rest der Marken anteilig auf die übrigen Stücke umgelegt.`,
     fields: [
-      { key: "registeredCostPerShipment", label: "Kosten je Einschreiben — € je Marke", unit: "eur" },
-      { key: "registeredThreshold", label: "Einschreiben ab Warenkorb — €", unit: "eur" },
       {
         key: "registeredStampsPerYear",
         label: "Marken pro JAHR — Stück",
@@ -119,13 +112,15 @@ const GROUPS: Group[] = [
   },
   {
     title: "eBay-Gebühren",
+    note: (s) =>
+      `Die Fixgebühr berechnet eBay je BESTELLUNG: im Stückpreis ${eur(s.ebayCommissionFixed)} ÷ ${toDisplay(s.itemsPerOrder, "x")} Artikel je Bestellung = ${eur(
+        s.ebayCommissionFixed / Math.max(1, s.itemsPerOrder)
+      )} je Stück. Anzeigen: EIN globaler Satz (Karte „eBay-Gebühren: Aktion und Anzeigen“), gemessen 9,96 % auf rund 92 % der Verkäufe = 9,2 % vom Umsatz; ein eigener Satz je Angebot geht vor. Die Aktion (4,9 % + 0,10 € je Bestellung) steht in derselben Karte.`,
     fields: [
-      { key: "ebayCommissionFixed", label: "Fixgebühr", unit: "eur" },
+      { key: "ebayCommissionFixed", label: "Fixgebühr je Bestellung", unit: "eur" },
       { key: "ebayCommissionRate", label: "Provision", unit: "percent" },
       { key: "ebayCommissionVat", label: "USt. auf Gebühren", unit: "percent" },
-      { key: "adFeeRateSingle", label: "Anzeigen Einzel (aktuell)", unit: "percent" },
-      { key: "adFeeRateMin", label: "Anzeigen (Basis MIN)", unit: "percent" },
-      { key: "adFeeRateGood", label: "Anzeigen (Basis GUT)", unit: "percent" },
+      { key: "adFeeRate", label: "Anzeigen, globaler Satz (vom Umsatz)", unit: "percent" },
     ],
   },
   {
@@ -173,10 +168,9 @@ interface Props {
   authEnabled: boolean;
   /** Shopweite 365-Tage-Mengen aus dem letzten Import (null = noch kein Import). */
   shopVolume: ShopVolume | null;
-  feeCheck?: FeeCheckBand[];
 }
 
-export function EinstellungenPage({ costSettings, importBatches, authEnabled, shopVolume, feeCheck }: Props) {
+export function EinstellungenPage({ costSettings, importBatches, authEnabled, shopVolume }: Props) {
   const [loggingOut, setLoggingOut] = useState(false);
 
   // Reine Anzeige (Chris, 13.10.: "dort soll nichts per Hand eingepflegt werden").
@@ -190,8 +184,11 @@ export function EinstellungenPage({ costSettings, importBatches, authEnabled, sh
     () => PREVIEW_EXAMPLES.map((ex) => buildCostPreview(ex, parsed, shopVolume)),
     [parsed, shopVolume]
   );
+  const nettoSichten = useMemo(
+    () => PREVIEW_EXAMPLES.map((ex) => buildNettoSicht(ex, parsed, shopVolume)).filter((n): n is NonNullable<typeof n> => n !== null),
+    [parsed, shopVolume]
+  );
   const facts = useMemo(() => deriveCostFacts(parsed, shopVolume), [parsed, shopVolume]);
-  const comparison = useMemo(() => (shopVolume ? compareCostModels(PREVIEW_EXAMPLES[0], parsed, shopVolume) : null), [parsed, shopVolume]);
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -281,10 +278,8 @@ export function EinstellungenPage({ costSettings, importBatches, authEnabled, sh
                 <span>{facts.registeredRateBelow !== null ? eur(facts.registeredRateBelow) : "—"}</span>
               </div>
               <div className="row" style={{ marginTop: 8 }}>
-                <span className="muted">Einkaufs-Versand je Einheit (unter 5 Stk / ab 5 Stk)</span>
-                <span>
-                  {eur(facts.buyShippingEffectiveUnderFive)} / {eur(facts.buyShippingEffectiveFive)}
-                </span>
+                <span className="muted">Einkaufs-Versand je verkaufter Einheit</span>
+                <span>{eur(facts.buyShippingPerUnit)}</span>
               </div>
             </div>
           </div>
@@ -300,78 +295,48 @@ export function EinstellungenPage({ costSettings, importBatches, authEnabled, sh
             </div>
             <div style={{ margin: "0 16px 16px", fontSize: 11, color: "var(--faint)" }}>
               Gleiche Rechnung wie Dashboard und Sortiment: shopweite Fixkosten, Einschreiben nach VK,
-              Korridor inkl. Deckungsbeitrags-Grenze.
+              Korridor inkl. Deckungsbeitrags-Grenze. Diese Vorschau ist brutto wie die eBay-Rechnung (bis 31.12.2026).
             </div>
-          </div>
-
-          <div className="card" style={{ padding: "15px 16px 16px" }}>
-            <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 6 }}>Betriebszahlen je Jahr</div>
-            <div style={{ fontSize: 12, color: "var(--muted)" }}>
-              Einkäufe, Verkäufe, Versand und der eBay-Kostenvergleich stehen jetzt unter <a href="/cockpit">Finanzen</a> (am Ende, eingeklappt).
-            </div>
-          </div>
-
-          {comparison && (
-            <div className="card" style={{ padding: "15px 16px 16px" }}>
-              <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 6 }}>Nebenkosten je Stück: feste Werte gegen Kalkulation nach Volumen</div>
-              <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 10, lineHeight: 1.5 }}>
-                Beispiel {PREVIEW_EXAMPLES[0].label.toLowerCase()} (VK {eur(PREVIEW_EXAMPLES[0].vk)}), bei {shopVolume?.units365d.toLocaleString("de-DE")} verkauften Stück in 365 Tagen. „Alt“ sind die festen Stückwerte, „neu“ die
-                Jahreskosten geteilt durch das echte Verkaufsvolumen. Aktiv ist: {parsed.volumeBasedCosts ? "neu (nach Volumen)" : "alt (feste Werte)"}.
-              </div>
-              <table className="bd-dt-t" style={{ minWidth: 0 }}>
-                <thead>
-                  <tr><th>Posten</th><th className="r">alt</th><th className="r">neu</th></tr>
-                </thead>
-                <tbody>
-                  {comparison.rows.map((r) => (
-                    <tr key={r.label}>
-                      <td>{r.label}</td>
-                      <td className="r">{eur(r.oldValue)}</td>
-                      <td className="r">{eur(r.newValue)}</td>
-                    </tr>
+            {nettoSichten.length > 0 && (
+              <div style={{ margin: "0 16px 16px" }}>
+                <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 4 }}>Ab 2027 netto (19 % Umsatzsteuer)</div>
+                <div style={{ fontSize: 11, color: "var(--muted)", marginBottom: 8 }}>
+                  Gleiche Beispiele mit Regelbesteuerung: Gebühren, Verpackung und Einkauf ohne Vorsteuer, Marge auf den Nettoumsatz. Links brutto zum Abgleich mit eBay.
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                  {nettoSichten.map((n) => (
+                    <table key={n.example.label} className="bd-dt-t" style={{ minWidth: 0, fontSize: 12 }}>
+                      <thead>
+                        <tr>
+                          <th>{n.example.label} (VK {eur(n.example.vk)})</th>
+                          <th className="r">brutto</th>
+                          <th className="r">ab 2027 netto</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {n.rows.map((r) => {
+                          const f = (v: number) => (r.unit === "pct" ? `${(v * 100).toFixed(1).replace(".", ",")} %` : eur(v));
+                          return (
+                            <tr key={r.label}>
+                              <td>{r.label}</td>
+                              <td className="r">{r.label === "Umsatzsteuer im VK" ? "—" : f(r.brutto)}</td>
+                              <td className="r">{f(r.netto)}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
                   ))}
-                  <tr style={{ fontWeight: 700 }}>
-                    <td>Nebenkosten ohne EK</td>
-                    <td className="r">{eur(comparison.oldTotal)}</td>
-                    <td className="r">{eur(comparison.newTotal)}</td>
-                  </tr>
-                  <tr>
-                    <td>Empfohlener Mindestpreis (VK-MIN)</td>
-                    <td className="r">{eur(comparison.oldVkMin)}</td>
-                    <td className="r">{eur(comparison.newVkMin)}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          {feeCheck && (
-            <div className="card" style={{ padding: "15px 16px 16px" }}>
-              <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 6 }}>eBay-Gebührensatz: echt gegen Modell</div>
-              <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 10, lineHeight: 1.5 }}>
-                Echt = Gebühren / Umsatz aus deinen eBay-Verkaufsberichten, Modell = Formel aus den Kostensätzen oben. Weicht es deutlich ab, stimmen Provision oder Werbesatz nicht mehr.
+                </div>
               </div>
-              <table className="bd-dt-t" style={{ minWidth: 0 }}>
-                <thead>
-                  <tr><th>Preisband</th><th className="r">Stück</th><th className="r">echt</th><th className="r">Modell</th></tr>
-                </thead>
-                <tbody>
-                  {feeCheck.map((b) => (
-                    <tr key={b.label}>
-                      <td>{b.label}</td>
-                      <td className="r">{b.units.toLocaleString("de-DE")}</td>
-                      <td className="r">{b.actualRate != null ? `${(b.actualRate * 100).toFixed(1).replace(".", ",")} %` : "—"}</td>
-                      <td className="r">{(b.modelRate * 100).toFixed(1).replace(".", ",")} %</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+            )}
+          </div>
 
           <ImportHistoryCard batches={importBatches} />
 
           <BillbeeSyncCard />
+
+          <EbayApiCard />
 
           <AktualisierenCard />
 
@@ -380,7 +345,7 @@ export function EinstellungenPage({ costSettings, importBatches, authEnabled, sh
           <EbayAktionCard />
 
           <PortoCard />
-          <TrafficCard />
+          <EinkaufTabelleCard />
 
           <ImageSyncCard />
 

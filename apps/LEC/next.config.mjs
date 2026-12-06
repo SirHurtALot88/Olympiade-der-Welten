@@ -9,6 +9,9 @@ const nextConfig = {
   // package-lock.json -- ohne diese Angabe waehlt Next.js faelschlich den
   // Repo-Root (wegen des zweiten Lockfiles dort) als Workspace-Root.
   outputFileTracingRoot: __dirname,
+  // Bauzeit der laufenden Version (Anzeige in der Seitenleiste und /api/health, Chris 02.12.2026): wird beim Bauen eingesetzt,
+  // also genau dann, wenn der Stand auf dem Server ankommt. auto-deploy.sh darf sie ueberschreiben.
+  env: { LEC_BUILT_AT: process.env.LEC_BUILT_AT || new Date().toISOString() },
   eslint: {
     ignoreDuringBuilds: true,
   },
@@ -16,6 +19,10 @@ const nextConfig = {
   // Oly, siehe KONZEPT §4.2) -- zusaetzlich zu public/robots.txt und der
   // Middleware setzt das hier fuer ALLE Routen (auch statische Assets) den
   // Header, damit die URL nicht versehentlich indexiert wird.
+  // Game Ranking (Chris 05.12.2026): die Seite liegt als statische Datei unter public/game-ranking/.
+  async rewrites() {
+    return [{ source: "/game-ranking", destination: "/game-ranking/index.html" }];
+  },
   async headers() {
     return [
       {

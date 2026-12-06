@@ -359,34 +359,34 @@
     "hockey": {
       "feldgroessen": {
         "2": {
-          "rTop": 3.83,
-          "rMed": 1.12,
+          "rTop": 3.79,
+          "rMed": 1.11,
           "zellen": 2
         },
         "3": {
-          "rTop": 5.17,
-          "rMed": 1.6,
+          "rTop": 5.4,
+          "rMed": 1.56,
           "zellen": 4
         },
         "4": {
-          "rTop": 4.09,
-          "rMed": 1.67,
+          "rTop": 4.01,
+          "rMed": 1.61,
           "zellen": 2
         },
         "6": {
-          "rTop": 5.72,
-          "rMed": 2.1,
+          "rTop": 5.6,
+          "rMed": 2.04,
           "zellen": 2
         }
       },
-      "rTop": 5.7,
-      "rMed": 1.64,
-      "faktor": 0.8772,
-      "medianTagesbester": 5.7,
+      "rTop": 5.8,
+      "rMed": 1.6,
+      "faktor": 0.8621,
+      "medianTagesbester": 5.8,
       "zellen": 10,
       "zellenRoh": 10,
       "zensiert": 0,
-      "abgeleitet": "29.11. Regel rollen (Pp-Runde: Rezept der Regel, Defensive je Feldspielerzahl): aus hockeyRollenAlt mit den Motor-Verhaeltnissen (scripts/miss-hockey-rollen-anker.mjs, Torwart mit der Feldspieler-Referenz), docs/design/hockey-rollen-bau-28-11.md"
+      "abgeleitet": "2026-12-05 Spielzeit-Regel kurz: aus hockeySpielzeitAlt mit den Motor-Verhaeltnissen je Feldgroesse (scripts/miss-spielzeit-anker-proxy.mjs, 48 Spiele je Kader-Variante, 400 Tage), docs/design/hockey-kuerzer-01-12.md"
     },
     "hockeyRollenAlt": {
       "feldgroessen": {
@@ -1306,6 +1306,38 @@
       "zellen": 12,
       "zellenRoh": 12,
       "zensiert": 0
+    },
+    "hockeySpielzeitAlt": {
+      "feldgroessen": {
+        "2": {
+          "rTop": 3.83,
+          "rMed": 1.12,
+          "zellen": 2
+        },
+        "3": {
+          "rTop": 5.17,
+          "rMed": 1.6,
+          "zellen": 4
+        },
+        "4": {
+          "rTop": 4.09,
+          "rMed": 1.67,
+          "zellen": 2
+        },
+        "6": {
+          "rTop": 5.72,
+          "rMed": 2.1,
+          "zellen": 2
+        }
+      },
+      "rTop": 5.7,
+      "rMed": 1.64,
+      "faktor": 0.8772,
+      "medianTagesbester": 5.7,
+      "zellen": 10,
+      "zellenRoh": 10,
+      "zensiert": 0,
+      "abgeleitet": "29.11. Regel rollen (Pp-Runde: Rezept der Regel, Defensive je Feldspielerzahl): aus hockeyRollenAlt mit den Motor-Verhaeltnissen (scripts/miss-hockey-rollen-anker.mjs, Torwart mit der Feldspieler-Referenz), docs/design/hockey-rollen-bau-28-11.md"
     }
   },
   "battlefieldQuellen": {
@@ -1382,6 +1414,23 @@
       "4": 1,
       "5": 1,
       "6": 1
+    }
+  },
+  "hockeySpielzeitQuellen": {
+    "gemessenAm": "2026-12-05",
+    "verhaeltnisTop": {
+      "2": 0.99,
+      "3": 1.05,
+      "4": 0.98,
+      "5": 1.1,
+      "6": 0.98
+    },
+    "verhaeltnisMed": {
+      "2": 0.99,
+      "3": 0.98,
+      "4": 0.97,
+      "5": 0.96,
+      "6": 0.97
     }
   }
 }

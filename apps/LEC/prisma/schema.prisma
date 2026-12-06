@@ -50,9 +50,13 @@ model Article {
   desiredStock   Int?
   /// "Erstmal nicht nachbestellen": bis zu diesem Zeitpunkt gilt der Artikel nicht als faellig (Chris, 13.11.).
   reorderSnoozeUntil DateTime?
+  /// "Ausgelaufen, nicht mehr nachbestellen" (Einkauf, Chris 05.12.2026): abgehakt; ein spaeterer Verkauf macht den Artikel wieder normal.
+  discontinuedAt DateTime?
   /// Aktueller Angebotspreis aus Chris' eBay-Shop (Shopseite, siehe src/lib/images/sync.ts).
   /// Hat Vorrang vor currentVk (Billbee-Artikelstamm); null = aktuell nicht im Shop gelistet.
   ebayPrice      Float?
+  /// Aktionspreis bei eBay (der durchgestrichene Originalpreis steht in ebayPrice), null ohne Aktion.
+  ebaySalePrice  Float?
   /// Kartenname laut Set-Code (YGOPRODeck), zum Pruefen der Titel; siehe src/lib/market/names.ts.
   codeNameEn      String?
   codeNameDe      String?
@@ -61,6 +65,8 @@ model Article {
   ebayPriceAt    DateTime?
   /// Seit wann der Artikel laut Shopseite nicht mehr bei eBay gelistet ist (null = gelistet/unbekannt). Beim ersten Erkennen blendet der Abruf ausverkaufte Artikel aus.
   ebayEndedAt    DateTime?
+  /// Angebotsstart laut Kampagnenbericht (echtes Einstelldatum des aktiven Angebots), null = unbekannt
+  ebayListedAt   DateTime?
   /// Kartentyp laut YGOPRODeck ("Synchro Monster", "Spell Card" ...), fuer Kartenart und Ordner; null = noch nicht bestimmt.
   cardType       String?
   /// Von Chris zum Auslisten markiert (Drawer-Knopf), um die Karte spaeter im Ordner zu finden; null = nicht markiert.
@@ -70,6 +76,20 @@ model Article {
   trafficImpressions Int?
   trafficSold        Int?
   trafficAt          DateTime?
+  /// Beginn des Berichtszeitraums (Kampagnenbericht); null = unbekannt (aelterer Traffic-Bericht, gilt als 90 Tage).
+  trafficFrom        DateTime?
+  /// Organische Zahlen laut Kampagnenbericht (ohne Anzeigen), getrennt gespeichert: Rang und Sterne nutzen die organische Klickrate.
+  organicClicks      Int?
+  organicImpressions Int?
+  organicSold        Int?
+  /// Anzeigen laut Kampagnenbericht (Chris, 02.12.2026), Zeitraum wie trafficAt; null, solange nur der Traffic-Bericht gelesen wurde.
+  adImpressions      Int?
+  adClicks           Int?
+  adSold             Int?
+  adRevenue          Float?
+  adFees             Float?
+  /// Ist das Angebot laut eBay-Kampagnenbericht aktiv (true), beendet (false) oder unbekannt (null, nicht im Bericht)? eBay ist die Wahrheit (Chris, 02.12.2026), Billbee wird dort nicht synchronisiert.
+  ebayActive         Boolean?
   /// Marktwert von Hand (je Artikel, EUR), gilt 14 Tage lang vor der Preisliste (Chris, 30.11.); null = keiner.
   marketOverride     Float?
   marketOverrideAt   DateTime?
@@ -120,6 +140,8 @@ model SaleWindow {
   snapshotDate DateTime @default(now())
   qty          Int
   revenue      Float
+  /// Nettoumsatz (Umsatz ohne Umsatzsteuer der Verkaeufe ab 01.01.2027); null = alter Stand, gleich revenue.
+  revenueNetto Float?
   ek           Float
   margeBillbee Float
   ebayFeeTotal Float    @default(0)
@@ -385,6 +407,8 @@ model ShopOrder {
   ref        String          @unique
   billbeeId  String?
   placedAt   DateTime
+  /// Versanddatum laut Billbee (ShippedAt), null = noch nicht versandt oder unbekannt; Grundlage des Steuertags (Lieferdatum).
+  shippedAt  DateTime?
   state      Int?
   /// Status zaehlt nicht als Verkauf (zum Beispiel storniert).
   excluded   Boolean         @default(false)
@@ -409,6 +433,8 @@ model ShopOrderItem {
   title     String
   qty       Float
   unitPrice Float
+  /// EK je Stueck zum Verkaufszeitpunkt (beim ersten Speichern aus dem Artikel festgeschrieben, spaetere Abrufe aendern ihn nicht).
+  ekAtSale  Float?
 
   @@index([orderId])
   @@index([articleId])
@@ -441,4 +467,139 @@ model PushSubscription {
   auth      String
   userAgent String?
   createdAt DateTime @default(now())
+}
+
+/// Echte EÜR je Monat (Lexoffice, Anlage EÜR), Basis Betriebseinnahmen. Grundlage des Forecasts (Reiter "Forecast", 01.12.2026).
+/// `gebuehren` = Zeile 60 (übrige Betriebsausgaben inkl. eBay-Gebühren), `betriebskosten` = alle übrigen Zeilen ohne Waren (Z27) und Zeile 60.
+model EuerMonat {
+  id             String   @id @default(cuid())
+  jahr           Int
+  /// 0 = Januar ... 11 = Dezember
+  monat          Int
+  umsatz         Float
+  wareneinkauf   Float
+  gebuehren      Float
+  betriebskosten Float
+  /// "ist" (echte EÜR), "vorlaeufig" (Auszahlungen + eBay-Kosten), "abgeleitet" (aus der Jahressumme)
+  status         String   @default("ist")
+  notiz          String?
+  updatedAt      DateTime @updatedAt
+
+  @@unique([jahr, monat])
+}
+
+/// Forecast-Szenario: Stellschrauben und Anpassungen als JSON, dazu das festgeschriebene Budget (JSON je Jahr).
+model ForecastSzenario {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  settings    String
+  adjustments String
+  budget      String?
+  updatedAt   DateTime @updatedAt
+}
+
+/// Beleg für die Umsatzsteuer-Voranmeldung (Steuer-Reiter, Chris 05.12.2026, Regelbesteuerung ab 01.01.2027).
+/// kind: display | haendler | ebay | verpackung | sonstiges (Eingangsrechnung, `amount` = Brutto, `rate` = Steuersatz in %)
+/// oder entnahme (Karten in die eigene Sammlung, `amount` = Netto-Einkaufswert zum Zeitpunkt der Entnahme, §10 Abs. 4 Nr. 1 UStG).
+model TaxVoucher {
+  id        String   @id @default(cuid())
+  /// Belegdatum JJJJ-MM-TT (Berliner Kalendertag).
+  day       String
+  kind      String
+  supplier  String?
+  amount    Float
+  rate      Float    @default(19)
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([day])
+}
+
+/// Schnappschuss je importiertem Kampagnenbericht (Anzeigen, Chris 05.12.2026): Grundlage für ROAS-Verlauf und die Schritt-Regel.
+/// Gleicher Zeitraum erneut importiert = ersetzt. Kurzberichte (unter 60 Tagen) werden auch gespeichert.
+model AdReport {
+  id                 String        @id @default(cuid())
+  periodStart        DateTime
+  periodEnd          DateTime
+  importedAt         DateTime      @default(now())
+  adImpressions      Int
+  adClicks           Int
+  adSold             Int
+  organicSold        Int
+  adRevenue          Float
+  adFees             Float
+  organicImpressions Int
+  /// Gemessener Anzeigensatz als Bruch (Gebühren ÷ (Anzeigenumsatz + organische Stück × Preis)), null ohne Umsatz.
+  measuredAdRate     Float?
+  /// Anzeigenumsatz ÷ Anzeigengebühr, null ohne Gebühr.
+  roas               Float?
+  rows               AdReportRow[]
+
+  @@index([periodEnd])
+}
+
+/// Eine Berichtszeile je Angebot im Schnappschuss.
+model AdReportRow {
+  id                 String   @id @default(cuid())
+  reportId           String
+  report             AdReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  itemId             String
+  articleId          String?
+  price              Float?
+  stock              Int?
+  active             Boolean
+  adImpressions      Int
+  adClicks           Int
+  adSold             Int
+  organicSold        Int
+  organicImpressions Int
+  organicClicks      Int
+  adRevenue          Float
+  adFees             Float
+
+  @@index([reportId])
+  @@index([itemId])
+  @@index([articleId])
+}
+
+/// Verlauf des eingestellten Anzeigensatzes je Angebot (Artikel). Aktueller Satz = neuester Eintrag; ohne Eintrag gilt der Startsatz 9 %.
+/// source: start | regel | hand | test. `batch` gruppiert eine Übernahme ("Vorschläge übernehmen"), damit sie zurückgenommen werden kann.
+model AdRate {
+  id        String   @id @default(cuid())
+  articleId String
+  /// Satz in Prozent mit einer Nachkommastelle (2 bis 10).
+  rate      Float
+  since     DateTime @default(now())
+  reason    String?
+  prevRate  Float?
+  source    String
+  batch     String?
+
+  @@index([articleId, since])
+  @@index([batch])
+}
+
+/// Test (Ehrlichkeitsprobe und spätere): Los-Aufteilung in zwei Gruppen mit festem Saatwert, Auswertung gegen die Vergleichsgruppe und die Wochen davor.
+/// status: laufend | beendet. groupA/groupB: JSON-Liste der Artikel-IDs; params und result: JSON.
+model Experiment {
+  id        String    @id @default(cuid())
+  name      String
+  kind      String
+  startedAt DateTime  @default(now())
+  endsAt    DateTime
+  status    String    @default("laufend")
+  groupA    String
+  groupB    String
+  params    String
+  result    String?
+
+  @@index([kind, status])
+}
+
+/// Game Ranking (Reiter „Game Ranking“, Chris 05.12.2026): schlichter Dokumentenspeicher fuer die Spiele-Rangliste.
+/// path: "spiele/<id>", "meta/profil", "meta/sync", "log/<id>"; data: JSON des Dokuments. Logik in src/lib/ranking/store.ts.
+model RankingDoc {
+  path      String   @id
+  data      String
+  updatedAt DateTime @updatedAt
 }

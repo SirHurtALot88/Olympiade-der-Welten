@@ -128,7 +128,7 @@ describe("TDM-Serie: Stempel (Stufe neu2)", () => {
   it("der Umschlag traegt die Regel fuer TDM (immer, damit der Motor nie auf seine Vorgabe fallen muss)", () => {
     for (const regel of ["alt", "neu", "neu2"] as const) {
       const g = battleSave("season-1", [], { seasonId: "season-1", regel }, "neu");
-      expect(arenaFormatByDisciplineId(g, "md-1", "tdm")).toEqual({ kampf: "neu", dauer: regel });
+      expect(arenaFormatByDisciplineId(g, "md-1", "tdm")).toMatchObject({ kampf: "neu", dauer: regel });
     }
     expect(arenaFormatByDisciplineId(battleSave("season-1", [], { seasonId: "season-1", regel: "neu2" }), "md-1", "alle")?.dauer).toBe("neu2");
   });

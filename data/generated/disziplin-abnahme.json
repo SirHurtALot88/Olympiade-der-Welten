@@ -68,19 +68,19 @@
   },
   "hockey": {
    "chassis": "feldspiel",
-   "rhoJeSpiel": 0.815,
-   "rhoSpannweite": 0.146,
-   "rhoSaison": 0.853,
+   "rhoJeSpiel": 0.829,
+   "rhoSpannweite": 0.134,
+   "rhoSaison": 0.902,
    "rhoMessung": {
-    "befehl": "OLY_FORM_MODUS=echt node scripts/miss-alle-disziplinen.mjs --node 24 hockey -- Hockey-Rollen nach der Pp-Runde 29.11.",
+    "befehl": "OLY_FORM_MODUS=echt node scripts/miss-alle-disziplinen.mjs --node 24 hockey -- Hockey kuerzer (Spielzeit-Regel kurz, 3 x 40 Sim-s) 05.12.",
     "spiele": 24,
     "kaderVarianten": 5,
     "kaderQuelle": "data/generated/kaderfamilie-live-save.json",
     "statistik": "Median ueber die Kader-Familie"
    },
    "pp": [
-    17.3,
-    19.9
+    15.8,
+    23.3
    ],
    "ppMessung": {
     "befehl": "OLY_FORM_MODUS=echt node scripts/messe-arena-einfluss.mjs hockey 48 <eingefrorene Kopie>/battle-mode.html --node --saat-versatz=0|1e7|2e7 bzw. 3e7|4e7|5e7 --rohdaten=... + node scripts/poole-arena-einfluss.mjs (zwei Pools aus je drei Roh-Stroemen)",
@@ -113,12 +113,12 @@
      ]
     ]
    },
-   "datum": "2026-11-29",
-   "commit": "43d774a6",
+   "datum": "2026-12-05",
+   "commit": "fa5cff3c8",
    "rhoFrisch": true,
    "ppFrisch": true,
-   "rhoJeSpielNurFeldspieler": 0.771,
-   "anmerkung": "HOCKEY-ROLLEN PP-RUNDE 29.11. (docs/design/hockey-rollen-bau-28-11.md Abschnitt 4, Fingerabdruck auf main GESAMT 04d6b45ae3ee -> 14f05085891d, nur spiele hockey 1/7/42; HOCKEY-ROLLEN-ALT 9d5f54e16910 unveraendert): Rezept der Rollen-Regel (weniger will/awareness/dexterity, mehr stamina/speed) und Point der Defensive je Feldspielerzahl. Pp gepoolt 34,2/44,9 -> 17,3/19,9; rho je Spiel 0,783 -> 0,815 (Saison 0,839 -> 0,853, nur Feld 0,781 -> 0,771); n=96 je Feldgroesse 2/3/4/5/6: 0,768/0,814/0,796/0,814/0,789 (Torwart-Basis 3 je Seite 21 -> 30). | VORHER: HOCKEY-ROLLEN 28.11. (docs/design/hockey-rollen-bau-28-11.md, Fingerabdruck GESAMT d815059dd80e -> 9a65f32ea34d auf dem Bau-Stand, auf main mit Kampf-Zielwahl aaad43ff834a -> e69419d0a7aa, nur spiele hockey 1/7/42; Regel ohne Rollen als HOCKEY-ROLLEN-ALT 9d5f54e16910): Abwehr-Kanal xGV (verhinderte erwartete Tore, Schusslinie), erwartete Vorlagen, Steals/Blocks/Checks als Erwartung, Rollen ueber FELDSPIEL_ROLLEN.hockey (Defensive mit Help Defense, Scorer, Playmaker), Torwart ab 3 je Seite, 2 gegen 2 ein Offensiver und ein Defensiver, Torwart-Basis je Feldgroesse. Mit OLY_FORM_MODUS=echt rho je Spiel 0,681 -> 0,783 (Spannweite 0,183 -> 0,250, Saison 0,797 -> 0,839), nur Feldspieler 0,710 -> 0,781; n=96 je Feldgroesse 2/3/4/5/6: 0,754/0,767/0,715/0,767/0,769 (vorher 0,617/0,215/0,526/0,706/0,744); Rollen-Paritaet 6 je Seite Spanne 8,0 %. rho erstmals ueber der Mindestschranke ohne Ausnahme (4 je Seite weiter darunter); Pp gepoolt 34,2/44,9 -- DURCHGEFALLEN (vorher 16,2/20,3), offen. | VORHER: FORMKARTEN ECHT (18.11.): seit diesem Stand liest hockey die gespielte Formkarte statt der Ersatzkarte; Kopfwerte mit OLY_FORM_MODUS=echt gemessen, die Ersatzkarten-Werte stehen unter formkarten.ersatzVorher. rho mit echten Karten 0,700 -> 0,656 (Feldspieler 0,784 -> 0,707), weiter durch Chris' rho-Ausnahme gedeckt. Pp gepoolt 19,9/20,3 (Roh 28,2/25,5/24,6 und 20,6/37,8/35,7). | VORHER: NACHGEMESSEN 16./17.11. (Task #136, auf main 2bd05a17, Fingerabdruck GESAMT e80babacb68c unveraendert): rho je Spiel 0,700 (nur Feldspieler 0,784), Saison 0,888 (0,874), Spannweite 0,266 -- bit-identisch zur Erstmessung. Pp: Pool 1 (Saatversatz 0 / 10000000 / 20000000, je n=48, --rohdaten) VOLLSTAENDIG neu gemessen: Roh-Pp 31,9 / 24,1 / 27,4, Attributgewinne bit-identisch zu den Rohdaten von d13f7164a, gepoolt (poole-arena-einfluss.mjs) wieder exakt 13,9. Pool 2 (3e7/4e7/5e7, je ca. 40 min) NICHT erneut gefahren -- Saaten deterministisch, Fingerabdruck und Pool 1 bit-identisch, also unveraendert 21,8 (aus der Erstmessung uebernommen, nicht frisch). Ein EINZELNER n=48-Strom liegt methodisch (hockey-pp-messbasis-10-11.md) im Rauschboden und ist nicht abnahmefaehig, massgeblich bleibt der Pool (13,9 / 21,8, regulaer unter 25). Keine neue Bewegung, kein Rezept-/Matrixcode angefasst. Vorherige Anmerkung: KORREKTUR 15.11. (Task #136, Rho/Pp-Rundumfrische): die oberen rhoJeSpiel/rhoSpannweite/rhoSaison-Felder dieses Eintrags trugen bis hierher noch 0,64/0,222/0,797 (Task #195, 25.10.) -- veraltet gegenueber dem Text direkt unten, der schon seit der Pp-Pool-Korrektur vom selben Tag 0,700/0,888 nennt. Frisch gegengemessen (node scripts/miss-alle-disziplinen.mjs 24 hockey, frische Kaderfamilie 15.11.): 0,700 (Spannweite 0,266) / Saison 0,888 (Spannweite 0,259), nur Feldspieler 0,784 (Spannweite 0,226) / Saison 0,874 -- bestaetigt exakt den Anmerkungstext, die oberen Felder sind jetzt nachgezogen. Keine neue Bewegung, reine Dokukonsistenz. Separater Punkt, 15.11.2026 (Chris' Top-Prio-Auftrag 'Hockey/Football ueber die echte Simulation'): die alte Zahl (38,5/81,5, Task #195, 25.10.) war mit n=24 auf zwei einzelnen, UNGEPOOLTEN Stroemen gemessen -- genau der Messfehler, den die eigene spaetere Diagnose (docs/design/hockey-pp-messbasis-10-11.md, 10.11.) aufdeckte: ein einzelner Hockey-Strom hat wegen der geringen Ereignisdichte je Attributhebung einen Rauschboden von 35-40 Pp, selbst bei einer Mechanik, die die Matrix exakt trifft -- erst der ueber drei unabhaengige Roh-Stroeme GEPOOLTE Wert ist aussagekraeftig. Ein paralleler Opus-/Fable-Review (PR #1475, docs/design/hockey-matrix-verbesserungsvorschlaege-15-11.md) vermutete genau das ('der heute gueltige Pp-Wert ist wahrscheinlich nah an 10,4, aber nicht neu verifiziert') und riet von einer vollen Sinkhorn-Budget-Rezeptumstellung ausdruecklich AB: zweimal zuvor durchgerechnet, beide Male verschlechterte sie rho (0,582/0,755 bzw. 0,595/0,769 gegen die committete 0,647/0,860-Basis, s. hockey-rezept-ursache.md/hockey-ueber-080-versuch2.md), weil sie Hockeys fuehrendes, am staerksten mit der Eignung korrelierendes Attribut (power) gegen schwach/negativ korrelierende Attribute (spirit, speed) tauscht -- ein Verstoss gegen CLAUDE.mds eigene Vorrangregel (rho vor Pp-Optimierung). DIESE RUNDE AENDERT DESHALB KEINE ZEILE DES REZEPTS (public/mockups/battle-mode.rezepte.js unveraendert), nur die Messmethode: zwei unabhaengige GEPOOLTE Stroeme nach genau der in hockey-pp-messbasis-10-11.md festgelegten Vorschrift. ERGEBNIS: Pool 1 (Saaten 0/1e7/2e7) 13,9 Pp, Pool 2 (Saaten 3e7/4e7/5e7) 21,8 Pp -- BEIDE unter der 25-Pp-Schranke; Pool 2 liegt nahe am per Simulation vorhergesagten Median (22,5) fuer n=144 und zeigt, dass der Abstand zur Schranke real, aber nicht gross ist (ein dritter Pool koennte laut derselben Simulation im 90-%-Quantil ueber 25 liegen). rho bleibt bei 0,700 je Spiel / 0,784 (nur Feldspieler, Median ueber 5 Kader-Varianten, live-save 14.11.) -- unveraendert unter der 0,80-Schranke, weiterhin durch Chris' bestehende Ausnahme (ARENA_ABNAHME_AUSNAHMEN, deckt nur rho) gedeckt. Hockey besteht damit erstmals BEIDE Pflichtkriterien (Pp regulaer, rho per Ausnahme) und steht ab dieser Runde in ARENA_RESOLVED_DISCIPLINE_IDS. Volle Einzelstrom-Anteile je Attribut: s. rohPpJePool und die Scratchpad-Rohdaten dieser Runde.",
+   "rhoJeSpielNurFeldspieler": 0.756,
+   "anmerkung": "HOCKEY KUERZER 05.12. (docs/design/hockey-kuerzer-01-12.md Abschnitt 9, Spielzeit-Regel kurz: 3 x 40 Sim-s, k=6 245 s; Fingerabdruck GESAMT 5ead8b38384c -> d5b9466877ec, nur spiele hockey 1/7/42; SPIELZEIT-ALT unveraendert): stetige Torwart-Basis (Feldspieler-Gerade gegen Eignung statt Konstante), Torwartwahl im Rundlauf nach der Torwart-Guete statt nach PARADE, drei Rezeptzeilen der Regel kurz (AUFBAU, SCHUSS_FERN, ABSCHLUSS), TECHNIK geschaerft. rho je Spiel 0,815 -> 0,829 (Saison 0,853 -> 0,902, nur Feldspieler 0,771 -> 0,756); n=48 je Feldgroesse 2..6: 0,761/0,823/0,861/0,830/0,832. Pp gepoolt 15,8 / 23,3 (Roh 16,1/26,1/14,8 und 33,6/29,5/29,7). | VORHER: HOCKEY-ROLLEN PP-RUNDE 29.11. (docs/design/hockey-rollen-bau-28-11.md Abschnitt 4, Fingerabdruck auf main GESAMT 04d6b45ae3ee -> 14f05085891d, nur spiele hockey 1/7/42; HOCKEY-ROLLEN-ALT 9d5f54e16910 unveraendert): Rezept der Rollen-Regel (weniger will/awareness/dexterity, mehr stamina/speed) und Point der Defensive je Feldspielerzahl. Pp gepoolt 34,2/44,9 -> 17,3/19,9; rho je Spiel 0,783 -> 0,815 (Saison 0,839 -> 0,853, nur Feld 0,781 -> 0,771); n=96 je Feldgroesse 2/3/4/5/6: 0,768/0,814/0,796/0,814/0,789 (Torwart-Basis 3 je Seite 21 -> 30). | VORHER: HOCKEY-ROLLEN 28.11. (docs/design/hockey-rollen-bau-28-11.md, Fingerabdruck GESAMT d815059dd80e -> 9a65f32ea34d auf dem Bau-Stand, auf main mit Kampf-Zielwahl aaad43ff834a -> e69419d0a7aa, nur spiele hockey 1/7/42; Regel ohne Rollen als HOCKEY-ROLLEN-ALT 9d5f54e16910): Abwehr-Kanal xGV (verhinderte erwartete Tore, Schusslinie), erwartete Vorlagen, Steals/Blocks/Checks als Erwartung, Rollen ueber FELDSPIEL_ROLLEN.hockey (Defensive mit Help Defense, Scorer, Playmaker), Torwart ab 3 je Seite, 2 gegen 2 ein Offensiver und ein Defensiver, Torwart-Basis je Feldgroesse. Mit OLY_FORM_MODUS=echt rho je Spiel 0,681 -> 0,783 (Spannweite 0,183 -> 0,250, Saison 0,797 -> 0,839), nur Feldspieler 0,710 -> 0,781; n=96 je Feldgroesse 2/3/4/5/6: 0,754/0,767/0,715/0,767/0,769 (vorher 0,617/0,215/0,526/0,706/0,744); Rollen-Paritaet 6 je Seite Spanne 8,0 %. rho erstmals ueber der Mindestschranke ohne Ausnahme (4 je Seite weiter darunter); Pp gepoolt 34,2/44,9 -- DURCHGEFALLEN (vorher 16,2/20,3), offen. | VORHER: FORMKARTEN ECHT (18.11.): seit diesem Stand liest hockey die gespielte Formkarte statt der Ersatzkarte; Kopfwerte mit OLY_FORM_MODUS=echt gemessen, die Ersatzkarten-Werte stehen unter formkarten.ersatzVorher. rho mit echten Karten 0,700 -> 0,656 (Feldspieler 0,784 -> 0,707), weiter durch Chris' rho-Ausnahme gedeckt. Pp gepoolt 19,9/20,3 (Roh 28,2/25,5/24,6 und 20,6/37,8/35,7). | VORHER: NACHGEMESSEN 16./17.11. (Task #136, auf main 2bd05a17, Fingerabdruck GESAMT e80babacb68c unveraendert): rho je Spiel 0,700 (nur Feldspieler 0,784), Saison 0,888 (0,874), Spannweite 0,266 -- bit-identisch zur Erstmessung. Pp: Pool 1 (Saatversatz 0 / 10000000 / 20000000, je n=48, --rohdaten) VOLLSTAENDIG neu gemessen: Roh-Pp 31,9 / 24,1 / 27,4, Attributgewinne bit-identisch zu den Rohdaten von d13f7164a, gepoolt (poole-arena-einfluss.mjs) wieder exakt 13,9. Pool 2 (3e7/4e7/5e7, je ca. 40 min) NICHT erneut gefahren -- Saaten deterministisch, Fingerabdruck und Pool 1 bit-identisch, also unveraendert 21,8 (aus der Erstmessung uebernommen, nicht frisch). Ein EINZELNER n=48-Strom liegt methodisch (hockey-pp-messbasis-10-11.md) im Rauschboden und ist nicht abnahmefaehig, massgeblich bleibt der Pool (13,9 / 21,8, regulaer unter 25). Keine neue Bewegung, kein Rezept-/Matrixcode angefasst. Vorherige Anmerkung: KORREKTUR 15.11. (Task #136, Rho/Pp-Rundumfrische): die oberen rhoJeSpiel/rhoSpannweite/rhoSaison-Felder dieses Eintrags trugen bis hierher noch 0,64/0,222/0,797 (Task #195, 25.10.) -- veraltet gegenueber dem Text direkt unten, der schon seit der Pp-Pool-Korrektur vom selben Tag 0,700/0,888 nennt. Frisch gegengemessen (node scripts/miss-alle-disziplinen.mjs 24 hockey, frische Kaderfamilie 15.11.): 0,700 (Spannweite 0,266) / Saison 0,888 (Spannweite 0,259), nur Feldspieler 0,784 (Spannweite 0,226) / Saison 0,874 -- bestaetigt exakt den Anmerkungstext, die oberen Felder sind jetzt nachgezogen. Keine neue Bewegung, reine Dokukonsistenz. Separater Punkt, 15.11.2026 (Chris' Top-Prio-Auftrag 'Hockey/Football ueber die echte Simulation'): die alte Zahl (38,5/81,5, Task #195, 25.10.) war mit n=24 auf zwei einzelnen, UNGEPOOLTEN Stroemen gemessen -- genau der Messfehler, den die eigene spaetere Diagnose (docs/design/hockey-pp-messbasis-10-11.md, 10.11.) aufdeckte: ein einzelner Hockey-Strom hat wegen der geringen Ereignisdichte je Attributhebung einen Rauschboden von 35-40 Pp, selbst bei einer Mechanik, die die Matrix exakt trifft -- erst der ueber drei unabhaengige Roh-Stroeme GEPOOLTE Wert ist aussagekraeftig. Ein paralleler Opus-/Fable-Review (PR #1475, docs/design/hockey-matrix-verbesserungsvorschlaege-15-11.md) vermutete genau das ('der heute gueltige Pp-Wert ist wahrscheinlich nah an 10,4, aber nicht neu verifiziert') und riet von einer vollen Sinkhorn-Budget-Rezeptumstellung ausdruecklich AB: zweimal zuvor durchgerechnet, beide Male verschlechterte sie rho (0,582/0,755 bzw. 0,595/0,769 gegen die committete 0,647/0,860-Basis, s. hockey-rezept-ursache.md/hockey-ueber-080-versuch2.md), weil sie Hockeys fuehrendes, am staerksten mit der Eignung korrelierendes Attribut (power) gegen schwach/negativ korrelierende Attribute (spirit, speed) tauscht -- ein Verstoss gegen CLAUDE.mds eigene Vorrangregel (rho vor Pp-Optimierung). DIESE RUNDE AENDERT DESHALB KEINE ZEILE DES REZEPTS (public/mockups/battle-mode.rezepte.js unveraendert), nur die Messmethode: zwei unabhaengige GEPOOLTE Stroeme nach genau der in hockey-pp-messbasis-10-11.md festgelegten Vorschrift. ERGEBNIS: Pool 1 (Saaten 0/1e7/2e7) 13,9 Pp, Pool 2 (Saaten 3e7/4e7/5e7) 21,8 Pp -- BEIDE unter der 25-Pp-Schranke; Pool 2 liegt nahe am per Simulation vorhergesagten Median (22,5) fuer n=144 und zeigt, dass der Abstand zur Schranke real, aber nicht gross ist (ein dritter Pool koennte laut derselben Simulation im 90-%-Quantil ueber 25 liegen). rho bleibt bei 0,700 je Spiel / 0,784 (nur Feldspieler, Median ueber 5 Kader-Varianten, live-save 14.11.) -- unveraendert unter der 0,80-Schranke, weiterhin durch Chris' bestehende Ausnahme (ARENA_ABNAHME_AUSNAHMEN, deckt nur rho) gedeckt. Hockey besteht damit erstmals BEIDE Pflichtkriterien (Pp regulaer, rho per Ausnahme) und steht ab dieser Runde in ARENA_RESOLVED_DISCIPLINE_IDS. Volle Einzelstrom-Anteile je Attribut: s. rohPpJePool und die Scratchpad-Rohdaten dieser Runde.",
    "formkarten": {
     "modus": "echt",
     "quelle": "docs/design/formkarten-alle-disziplinen-18-11.md",
@@ -173,6 +173,17 @@
      "4": 0.526,
      "5": 0.706,
      "6": 0.744
+    },
+    "kurz05_12": {
+     "befehl": "OLY_FORM_MODUS=echt node scripts/miss-alle-disziplinen.mjs --node 48 hockey --je-seite=k",
+     "spiele": 48,
+     "werte": {
+      "2": 0.761,
+      "3": 0.823,
+      "4": 0.861,
+      "5": 0.83,
+      "6": 0.832
+     }
     }
    },
    "rollenParitaet": {
@@ -238,6 +249,34 @@
     "ueber": "health +5,1/+5,2, determination +1,7/-1,2, awareness +0,7/+4,5, stamina +0,8/+0,2, speed +0,4/-1,6",
     "unter": "torment -4,6/-2,4, power -1,3/-1,4, will -1,1/-1,2, dexterity -0,8/-1,5, spirit -0,8/-0,5",
     "hebel": "Rezept der Rollen-Regel (HK_ROLLEN_KONSTANTE.rezept, C6): TECHNIK {awareness 33, determination 28, dexterity 17, speed 11, stamina 11}, PARADE {health 45, awareness 28, dexterity 8, will 5, speed 5, stamina 9}, ABWEHR {speed 28, health 20, will 10, determination 8, power 10, torment 10, stamina 14}, AUFBAU {spirit 30, stamina 28, speed 24, health 12, awareness 6}; battle-mode.rezepte.js und die Matrix unveraendert. Sondiert mit scripts/sondiere-hockey-subskill-einfluss.mjs und je zwei Stroemen n=24 (C1 29,4 gepoolt mit power +7, C2 19,3, C3 19,8); C2 voll gemessen 15,9 / 26,5 (Pool 2 gerissen, ueberkorrigiert), C5 (halb zurueck) ueberschoss (23,9/40,6 aus je zwei Stroemen, health +13), C6 = ein Drittel des Wegs von C2 zu C5."
+   },
+   "ppMessung05_12": {
+    "stand": "Hockey kuerzer 05.12. (docs/design/hockey-kuerzer-01-12.md Abschnitt 9): stetige Torwart-Basis, Torwartwahl nach Guete, drei Rezeptzeilen der Regel kurz, TECHNIK geschaerft",
+    "rohPpJePool": [
+     [
+      16.1,
+      26.1,
+      14.8
+     ],
+     [
+      33.6,
+      29.5,
+      29.7
+     ]
+    ],
+    "gepoolt": [
+     15.8,
+     23.3
+    ],
+    "ueberMatrix": {
+     "pool1": "power +2,9, dexterity +2,7, stamina +1,8, awareness +0,5",
+     "pool2": "awareness +6,1, dexterity +2,6, power +2,3, stamina +0,6"
+    },
+    "vorher": {
+     "stand01_12_schaerfe2_5_basis7_5": 32.2,
+     "basis7": 28.5,
+     "erster_Kandidat_05_12_ohne_Guete_Wahl": 28.0
+    }
    }
   },
   "gewichtheben": {
@@ -507,19 +546,19 @@
   },
   "breaking": {
    "chassis": "buehne",
-   "rhoJeSpiel": 0.915,
-   "rhoSpannweite": 0.104,
-   "rhoSaison": 0.951,
+   "rhoJeSpiel": 0.927,
+   "rhoSpannweite": 0.112,
+   "rhoSaison": 0.944,
    "rhoMessung": {
-    "befehl": "OLY_FORM_MODUS=echt node scripts/miss-alle-disziplinen.mjs --node 48 breaking -- Breaking Tag-Team, 22.11.",
+    "befehl": "OLY_FORM_MODUS=echt node scripts/miss-alle-disziplinen.mjs --node 48 breaking -- Breaking Tag-Team in zwei Kaempfen, 01.12.",
     "spiele": 48,
     "kaderVarianten": 5,
     "kaderQuelle": "data/generated/kaderfamilie-live-save.json",
     "statistik": "Median ueber die Kader-Familie"
    },
    "pp": [
-    10.0,
-    13.9
+    10.6,
+    13.4
    ],
    "ppMessung": {
     "befehl": "OLY_FORM_MODUS=echt node scripts/messe-arena-einfluss.mjs breaking 48 (+ --saat-versatz=10000000), Chromium; gepoolt (poole-arena-einfluss.mjs) 9,2",
@@ -536,7 +575,7 @@
    "commit": "64698a61",
    "rhoFrisch": true,
    "ppFrisch": true,
-   "anmerkung": "BREAKING TAG-TEAM 22.11. (docs/design/breaking-tagteam-22-11.md, Fingerabdruck GESAMT ea36f666cc71 -> fe1dc086d68d, nur spiele breaking 1/7/42): 6 gegen 6, Gang mit zwei Phasen, verdeckter Wechsel, Waffe frei waehlbar; rho je Spiel 0,856 -> 0,915 (n=48; 0,909 bei n=96), Saison 0,881 -> 0,951, Pp 10,0 / 13,9, gepoolt 10,4 (Stand nach der Review: HP 200, k 3, Notbremse 0,3 %). Altes Format als Rueckweg bit-identisch (BREAKING-GAUNTLET). | VORHER: FORMKARTEN ECHT (18.11.): seit diesem Stand liest breaking die gespielte Formkarte statt der Ersatzkarte; Kopfwerte mit OLY_FORM_MODUS=echt gemessen, die Ersatzkarten-Werte stehen unter formkarten.ersatzVorher.  | VORHER: BUDGET-KONSERVIERUNG 15.11. (Task #133, Chris: 'budget konservierung sollte eigentlich jetzt fuer alle 20 diszis schon gelten!'): das Rezept liess intelligence (Matrixgewicht 2) in keiner Unterfertigkeit vorkommen -- es trug faktisch 0 statt 2 (Fund von tests/buehne-rezept-budget-guard.test.ts, PR #1470). Jetzt intelligence 6 in NERVEN, zugleich ein multiplikativer Zeilenschritt gegen die gemessenen Anteile (health/power/determination/will/dexterity, s. Kommentar am Rezept). Gemessen auf main fbcdc6fab plus diesem Rezept: Pp 14,3/13,9 -> 12,5/10,2 (intelligence 0 -> 0,8/1,2 %, health 12,8/13,4 -> 14,8/15,0 % gegen Matrix 18), rho je Spiel 0,867 -> 0,860 (Spannweite 0,169, Saison 0,923) -- die rho-Bewegung liegt weit innerhalb des Kaderrauschens. Damit erfuellt breaking als letzte der neun Buehnen-Disziplinen die Struktur-Pruefung, der Guard ist fuer alle neun scharf. Vorher (Task #136): rho 0,801 -> 0,867 (n=24), Gegenprobe n=48 0,868; bleibt wegen der grossen Spannweite vorsorglich auf der Beobachtungsliste.",
+   "anmerkung": "DAUER BREAKING/I-SPY 01.12. (docs/design/dauer-breaking-ispy-01-12.md, Regel neu2): Tag-Team in zwei Kaempfen (Runde 2 +20 % Schaden), k=6 122 -> 250 s, rho je Spiel 0,915 -> 0,927, Saison 0,951 -> 0,944, Pp 10,6 / 13,4 (messe-arena-einfluss.mjs breaking 48 --node, zwei Saatstroeme); k=2 rho 0,721 (vorher 0,679, unter 0,75, Feldgroesse 2). Gauntlet (Rueckweg) zwei Ketten: 106 -> 236 s, rho 0,856 -> 0,879 | VORHER: BREAKING TAG-TEAM 22.11. (docs/design/breaking-tagteam-22-11.md, Fingerabdruck GESAMT ea36f666cc71 -> fe1dc086d68d, nur spiele breaking 1/7/42): 6 gegen 6, Gang mit zwei Phasen, verdeckter Wechsel, Waffe frei waehlbar; rho je Spiel 0,856 -> 0,915 (n=48; 0,909 bei n=96), Saison 0,881 -> 0,951, Pp 10,0 / 13,9, gepoolt 10,4 (Stand nach der Review: HP 200, k 3, Notbremse 0,3 %). Altes Format als Rueckweg bit-identisch (BREAKING-GAUNTLET). | VORHER: FORMKARTEN ECHT (18.11.): seit diesem Stand liest breaking die gespielte Formkarte statt der Ersatzkarte; Kopfwerte mit OLY_FORM_MODUS=echt gemessen, die Ersatzkarten-Werte stehen unter formkarten.ersatzVorher.  | VORHER: BUDGET-KONSERVIERUNG 15.11. (Task #133, Chris: 'budget konservierung sollte eigentlich jetzt fuer alle 20 diszis schon gelten!'): das Rezept liess intelligence (Matrixgewicht 2) in keiner Unterfertigkeit vorkommen -- es trug faktisch 0 statt 2 (Fund von tests/buehne-rezept-budget-guard.test.ts, PR #1470). Jetzt intelligence 6 in NERVEN, zugleich ein multiplikativer Zeilenschritt gegen die gemessenen Anteile (health/power/determination/will/dexterity, s. Kommentar am Rezept). Gemessen auf main fbcdc6fab plus diesem Rezept: Pp 14,3/13,9 -> 12,5/10,2 (intelligence 0 -> 0,8/1,2 %, health 12,8/13,4 -> 14,8/15,0 % gegen Matrix 18), rho je Spiel 0,867 -> 0,860 (Spannweite 0,169, Saison 0,923) -- die rho-Bewegung liegt weit innerhalb des Kaderrauschens. Damit erfuellt breaking als letzte der neun Buehnen-Disziplinen die Struktur-Pruefung, der Guard ist fuer alle neun scharf. Vorher (Task #136): rho 0,801 -> 0,867 (n=24), Gegenprobe n=48 0,868; bleibt wegen der grossen Spannweite vorsorglich auf der Beobachtungsliste.",
    "formkarten": {
     "modus": "echt",
     "quelle": "docs/design/formkarten-alle-disziplinen-18-11.md",
@@ -1270,19 +1309,19 @@
   },
   "i-spy": {
    "chassis": "buehne",
-   "rhoJeSpiel": 0.831,
-   "rhoSpannweite": 0.119,
-   "rhoSaison": 0.958,
+   "rhoJeSpiel": 0.848,
+   "rhoSpannweite": 0.163,
+   "rhoSaison": 0.951,
    "rhoMessung": {
-    "befehl": "OLY_FORM_MODUS=echt node scripts/miss-alle-disziplinen.mjs 24 i-spy -- Formkarten in allen Disziplinen, 18.11.",
+    "befehl": "OLY_FORM_MODUS=echt node scripts/miss-alle-disziplinen.mjs --node 48 i-spy -- I-Spy zwei Hallen, 01.12.",
     "spiele": 24,
     "kaderVarianten": 5,
     "kaderQuelle": "data/generated/kaderfamilie-live-save.json",
     "statistik": "Median ueber die Kader-Familie"
    },
    "pp": [
-    23.7,
-    15.1
+    19.1,
+    16.3
    ],
    "ppMessung": {
     "befehl": "OLY_FORM_MODUS=echt node scripts/messe-arena-einfluss.mjs i-spy 48 (+ --saat-versatz=10000000)",
@@ -1297,7 +1336,7 @@
    "commit": "e5723684",
    "rhoFrisch": true,
    "ppFrisch": true,
-   "anmerkung": "FORMKARTEN ECHT (18.11.): seit diesem Stand liest i-spy die gespielte Formkarte statt der Ersatzkarte; Kopfwerte mit OLY_FORM_MODUS=echt gemessen, die Ersatzkarten-Werte stehen unter formkarten.ersatzVorher. Pp 23,7 knapp unter 25. | VORHER: KNACK-MOTOR V2 17.11. (Chris: Schubsen/Tackeln einbauen, Unterlegene suchen sich einen neuen Ort, 3 Sterne dauern laenger als 1 Stern, ein Besserer fuellt den Balken deutlich schneller). Gemessen auf main 0c39221f plus der (zum Messzeitpunkt uncommitteten) Motor-Aenderung; Wertungs-Fingerabdruck GESAMT e80babacb68c -> b47c1228ac2c, NUR die drei i-spy-Eintraege geaendert. rho je Spiel 0,776 -> 0,845 (n=48; n=24: 0,779 -> 0,853), Spannweite 0,199 -> 0,088, Saison 0,888 -> 0,923; Star Rang 1 47,5 -> 51,7 %, Top 2 76,7 -> 78,8 %, Paartreue >=15 Punkte 94,9 -> 98,6 % (miss-star-paartreue.mjs 48). Schubsen gepaart abgeschaltet (--kontakt=i-spy:0): 0,866 -- der Kontakt kostet 0,021 rho, 4 von 5 Paarungen innerhalb -0,03, Star mit Kontakt besser (Rang 1 50,0 -> 51,7 %). Pp 14,6/15,0 -> 16,4/14,0 (dritter Strom --saat-versatz=20000000: alt 21,8, neu 19,2); groesste Abweichung weiter intelligence (+4,9/+4,0). Kadergroessen 2..5 je Seite (n=24): 0,900/0,855/0,885/0,870 (alt 0,767/0,787/0,747/0,770). Spiegeltest 480 Laeufe 236:243 (alt 247:231). Matrix unangetastet; Rezept nur um DURCHSETZEN (torment 65, spirit 20, will 15) ergaenzt. Rueckweg: window.__arena.ispyMotor(\"alt\") rechnet bit-identisch wie vorher (Fingerabdruck dann wieder e80babacb68c). PPS-Referenz data/generated/i-spy-pps-referenz.json neu gezogen. Vorgaenger-Anmerkung (15.11.): NACHGEMESSEN 15.11. (Task #136), ZWEI STUFEN: n=24 ergab 0,779 -- unter der 0,80-Schranke (vorher 0,817/0,811, bereits damals knapp). Weil die Bewegung (0,038) kleiner als die eigene Spannweite (0,212) war, folgte zur Absicherung ein zweiter Lauf mit n=48: **0,776** (Spannweite 0,199, Saison 0,888) -- KONVERGIERT NAHE DEM n=24-WERT statt sich der 0,80-Schranke anzunaehern, genau wie Showcase. Das spricht GEGEN reines Abtast-Rauschen und FUER einen echten, wenn auch kleinen Abstand zur Schranke bei der aktuellen Kaderfamilie -- anders als bei Climbing (das bei n=48 auf 0,801 stieg). I-Spy ist in `ARENA_RESOLVED_DISCIPLINE_IDS` gewertet; dieser Befund macht `tests/disziplin-abnahme-guard.test.ts` ROT, bis entweder die Menge nachgezogen wird oder eine neue Messung/Kaderfamilie etwas anderes zeigt -- das ist die vom Waechter selbst dokumentierte Reaktion auf eine durchfallende Neumessung, keine neue Regel. Diese PR aendert arena-resolved-disciplines.ts bewusst NICHT (reine Mess-/Doku-Aktualisierung, Abstimmung mit der parallel laufenden Football-Session noetig). I-Spy stand schon vorher auf der Beobachtungsliste (zweiter Strom nur 0,011 ueber der Schranke) -- bleibt dort, Text s. 'beobachtungsliste' oben. Pp nicht neu gemessen, 14,6/15,0 bleibt gueltig (kein Rezept-Code seit 27.10. angefasst). Historie: Gemessen auf origin/main 14b15d3e plus der Kalibrierrunde 3 dieses PRs (BUEHNE_ART['i-spy'].rundenN 8 -> 32, rundenDauer mitskaliert, ISPY_PUNKTWERT[3] 60 -> 45). Vorher (gleiche Sonden): rho je Spiel 0,749 / 0,710 (zwei Stroeme, n=48), Pp 16,6 / 12,8. Nachher: rho 0,817 / 0,811, 5 von 5 Paarungen auf beiden Stroemen besser; Saison 0,888 / 0,895; Star Rang 1 54,2 % / 52,1 %, erste zwei 84,2 % / 81,7 %, letzter 0 %, Paartreue (>=15) 96,8 % / 96,6 %. Kadergroessen je Seite 2/3/4/5 (n=24): 0,854 / 0,842 / 0,877 / 0,859. Spiegeltest (miss-arena-buehne-spiegel.mjs 480 i-spy) 247:231, Punkte 0,1 % auseinander. Pp-Profil beide Stroeme: intelligence +5,2/+5,0 die groesste Einzelabweichung, kein Matrixattribut bei 0 %. Chassis spieleBuehneAuftritt() (ARENA_BUEHNE_AUFTRITT_DISCIPLINE_IDS), PPS-Referenz data/generated/i-spy-pps-referenz.json.",
+   "anmerkung": "DAUER BREAKING/I-SPY 01.12. (docs/design/dauer-breaking-ispy-01-12.md, Regel neu2): zwei Hallen zu je 22 Zuegen, k=6 186 -> 264 s (Sonde; Wand 171 -> rund 235 s), rho je Spiel 0,840 (nachgemessen, Regel neu) -> 0,848, Saison 0,951, Pp 19,1 / 16,3 (messe-arena-einfluss.mjs i-spy 48 --node, zwei Saatstroeme); k=2 rho 0,704 (vorher 0,720, unter 0,75, Feldgroesse 2) | VORHER: FORMKARTEN ECHT (18.11.): seit diesem Stand liest i-spy die gespielte Formkarte statt der Ersatzkarte; Kopfwerte mit OLY_FORM_MODUS=echt gemessen, die Ersatzkarten-Werte stehen unter formkarten.ersatzVorher. Pp 23,7 knapp unter 25. | VORHER: KNACK-MOTOR V2 17.11. (Chris: Schubsen/Tackeln einbauen, Unterlegene suchen sich einen neuen Ort, 3 Sterne dauern laenger als 1 Stern, ein Besserer fuellt den Balken deutlich schneller). Gemessen auf main 0c39221f plus der (zum Messzeitpunkt uncommitteten) Motor-Aenderung; Wertungs-Fingerabdruck GESAMT e80babacb68c -> b47c1228ac2c, NUR die drei i-spy-Eintraege geaendert. rho je Spiel 0,776 -> 0,845 (n=48; n=24: 0,779 -> 0,853), Spannweite 0,199 -> 0,088, Saison 0,888 -> 0,923; Star Rang 1 47,5 -> 51,7 %, Top 2 76,7 -> 78,8 %, Paartreue >=15 Punkte 94,9 -> 98,6 % (miss-star-paartreue.mjs 48). Schubsen gepaart abgeschaltet (--kontakt=i-spy:0): 0,866 -- der Kontakt kostet 0,021 rho, 4 von 5 Paarungen innerhalb -0,03, Star mit Kontakt besser (Rang 1 50,0 -> 51,7 %). Pp 14,6/15,0 -> 16,4/14,0 (dritter Strom --saat-versatz=20000000: alt 21,8, neu 19,2); groesste Abweichung weiter intelligence (+4,9/+4,0). Kadergroessen 2..5 je Seite (n=24): 0,900/0,855/0,885/0,870 (alt 0,767/0,787/0,747/0,770). Spiegeltest 480 Laeufe 236:243 (alt 247:231). Matrix unangetastet; Rezept nur um DURCHSETZEN (torment 65, spirit 20, will 15) ergaenzt. Rueckweg: window.__arena.ispyMotor(\"alt\") rechnet bit-identisch wie vorher (Fingerabdruck dann wieder e80babacb68c). PPS-Referenz data/generated/i-spy-pps-referenz.json neu gezogen. Vorgaenger-Anmerkung (15.11.): NACHGEMESSEN 15.11. (Task #136), ZWEI STUFEN: n=24 ergab 0,779 -- unter der 0,80-Schranke (vorher 0,817/0,811, bereits damals knapp). Weil die Bewegung (0,038) kleiner als die eigene Spannweite (0,212) war, folgte zur Absicherung ein zweiter Lauf mit n=48: **0,776** (Spannweite 0,199, Saison 0,888) -- KONVERGIERT NAHE DEM n=24-WERT statt sich der 0,80-Schranke anzunaehern, genau wie Showcase. Das spricht GEGEN reines Abtast-Rauschen und FUER einen echten, wenn auch kleinen Abstand zur Schranke bei der aktuellen Kaderfamilie -- anders als bei Climbing (das bei n=48 auf 0,801 stieg). I-Spy ist in `ARENA_RESOLVED_DISCIPLINE_IDS` gewertet; dieser Befund macht `tests/disziplin-abnahme-guard.test.ts` ROT, bis entweder die Menge nachgezogen wird oder eine neue Messung/Kaderfamilie etwas anderes zeigt -- das ist die vom Waechter selbst dokumentierte Reaktion auf eine durchfallende Neumessung, keine neue Regel. Diese PR aendert arena-resolved-disciplines.ts bewusst NICHT (reine Mess-/Doku-Aktualisierung, Abstimmung mit der parallel laufenden Football-Session noetig). I-Spy stand schon vorher auf der Beobachtungsliste (zweiter Strom nur 0,011 ueber der Schranke) -- bleibt dort, Text s. 'beobachtungsliste' oben. Pp nicht neu gemessen, 14,6/15,0 bleibt gueltig (kein Rezept-Code seit 27.10. angefasst). Historie: Gemessen auf origin/main 14b15d3e plus der Kalibrierrunde 3 dieses PRs (BUEHNE_ART['i-spy'].rundenN 8 -> 32, rundenDauer mitskaliert, ISPY_PUNKTWERT[3] 60 -> 45). Vorher (gleiche Sonden): rho je Spiel 0,749 / 0,710 (zwei Stroeme, n=48), Pp 16,6 / 12,8. Nachher: rho 0,817 / 0,811, 5 von 5 Paarungen auf beiden Stroemen besser; Saison 0,888 / 0,895; Star Rang 1 54,2 % / 52,1 %, erste zwei 84,2 % / 81,7 %, letzter 0 %, Paartreue (>=15) 96,8 % / 96,6 %. Kadergroessen je Seite 2/3/4/5 (n=24): 0,854 / 0,842 / 0,877 / 0,859. Spiegeltest (miss-arena-buehne-spiegel.mjs 480 i-spy) 247:231, Punkte 0,1 % auseinander. Pp-Profil beide Stroeme: intelligence +5,2/+5,0 die groesste Einzelabweichung, kein Matrixattribut bei 0 %. Chassis spieleBuehneAuftritt() (ARENA_BUEHNE_AUFTRITT_DISCIPLINE_IDS), PPS-Referenz data/generated/i-spy-pps-referenz.json.",
    "formkarten": {
     "modus": "echt",
     "quelle": "docs/design/formkarten-alle-disziplinen-18-11.md",

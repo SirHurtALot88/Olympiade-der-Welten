@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { meldeServerFehler } from "@/lib/bug-report/auto-meldung";
 import { KOOP_SCHREIBKONFLIKT_CODE, istKoopSchreibkonflikt } from "@/lib/persistence/koop-schreibkonflikt";
 
 /**
@@ -30,6 +31,10 @@ import { KOOP_SCHREIBKONFLIKT_CODE, istKoopSchreibkonflikt } from "@/lib/persist
  */
 export function koopSchreibkonfliktAntwort(error: unknown): NextResponse | null {
   if (!istKoopSchreibkonflikt(error)) {
+    // Alle Sammel-`catch` der Routen laufen hier vorbei, bevor sie ihre 500 bauen: die eine Stelle
+    // fuer das automatische Fehlerprotokoll (Audit-Punkt 23, `quelle: "auto-server"`). Wirkt nur im
+    // Produktionsbau; der Aufruf kehrt sofort zurueck und aendert die Antwort nicht.
+    meldeServerFehler(error);
     return null;
   }
   return NextResponse.json(

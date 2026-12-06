@@ -1,0 +1,28 @@
+/* Seite „Heute“ (Morgenbericht), baut auf den bst-Klassen der Bestellseiten auf. */
+.bst.heute { max-width: 900px; }
+.bst.heute > * { min-width: 0; }
+.heute-form { display: grid; gap: 10px; font-size: 0.9rem; }
+.heute-form select { padding: 6px 9px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel2); color: var(--ink); font: inherit; }
+.heute-group { margin-top: 12px; }
+.heute-group h4 { margin: 0 0 4px; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; }
+.heute-list { list-style: none; margin: 0; padding: 0; }
+.heute-list li { padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+.heute-list li:last-child { border-bottom: 0; }
+.heute-list a { font-weight: 700; color: inherit; }
+.heute-list .bst-sub { display: block; }
+.heute-summary { font-size: 1.05rem; font-weight: 700; }
+.heute-check li { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; }
+.heute-check input[type="checkbox"] { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent, #d4a537); cursor: pointer; }
+.heute-check li.is-done a, .heute-check li.is-done .heute-title { text-decoration: line-through; opacity: 0.55; }
+.heute-check li.is-done .bst-sub { opacity: 0.55; }
+.heute-check em { font-style: normal; color: var(--muted); }
+.heute-title { font-weight: 700; }
+.heute-done { margin-top: 14px; }
+.heute-done summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; }
+.heute-last summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; margin-top: 6px; }
+.heute-cal .heute-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.heute-cal .heute-list li.is-past { opacity: 0.55; }
+.heute-cal-form { grid-template-columns: repeat(auto-fit, minmax(160px, auto)); align-items: end; margin-top: 12px; }
+.heute-cal-form label { display: grid; gap: 3px; font-size: 0.76rem; color: var(--muted); }
+.heute-cal-form input { padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel2); color: var(--ink); font: inherit; font-size: 0.9rem; min-width: 0; }
+.heute-cal-text { grid-column: span 2; }

@@ -26,6 +26,22 @@ describe("yearMetrics", () => {
   });
 });
 
+describe("Verpackung 2026: Zaehler und Nenner mit demselben Stichtag (14.10.)", () => {
+  it("2.344,02 € Verpackung und Transport bis 14.10. / Bestellungen bis 14.10. = 1,57 € je Bestellung, 11,1 % vom Umsatz", () => {
+    const m = yearMetrics(f(2026));
+    // Bestellungen 1.658 und Umsatz 23.448,70 € laufen bis 14.11. (318 Tage), die Verpackung nur bis 14.10. (287 Tage)
+    const orders = (1658 * 287) / 318;
+    const revenue = (23448.7 * 287) / 318;
+    expect(m.packagingPerOrder).toBeCloseTo(2344.02 / orders, 6);
+    expect(m.packagingPerOrder!).toBeCloseTo(1.57, 2);
+    expect(m.packagingQuote).toBeCloseTo(2344.02 / revenue, 6);
+    expect(m.packagingQuote!).toBeCloseTo(0.111, 3);
+  });
+  it("andere Jahre bleiben unveraendert (kein Stichtag)", () => {
+    expect(yearMetrics(f(2025)).packagingQuote).toBeCloseTo(2870 / 24135.12, 6);
+  });
+});
+
 describe("feeYearChecks", () => {
   it("Modell plus Shop-Abo liegt 2024 und 2025 innerhalb von etwa einem Prozentpunkt des eBay-Werts", () => {
     const checks = feeYearChecks(YEAR_FACTS, DEFAULT_COST_SETTINGS);
@@ -34,5 +50,24 @@ describe("feeYearChecks", () => {
       expect(c.modelTotal).toBeCloseTo(c.modelFees + 1140, 6);
       expect(Math.abs(c.diff) / c.revenue).toBeLessThan(0.012);
     }
+  });
+});
+
+describe("Netto-Sicht ab 2027", () => {
+  it("rechnet Umsatz, Gebuehren und Einkauf ohne Umsatzsteuer, Verpackung und Versand unveraendert", async () => {
+    const { YEAR_FACTS, yearNetto, feeYearChecks } = await import("./betriebszahlen");
+    const { REGEL_UST, ustAnteil } = await import("../tax/regime");
+    const { DEFAULT_COST_SETTINGS } = await import("./costSettings");
+    const f = YEAR_FACTS.find((x) => x.year === 2025)!;
+    const a = ustAnteil(REGEL_UST);
+    const n = yearNetto(f, REGEL_UST)!;
+    expect(n.revenueNetto).toBeCloseTo(f.revenueEbay! * (1 - a), 8);
+    expect(n.ebayCostsNetto).toBeCloseTo(f.ebayCosts! * (1 - a), 8);
+    expect(n.purchaseNetto).toBeCloseTo(f.purchaseSum! * (1 - 0.5 * a), 8);
+    expect(n.restNetto).toBeCloseTo(n.revenueNetto! - n.ebayCostsNetto! - n.purchaseNetto! - f.packagingShipping!, 8);
+    expect(yearNetto(f, null)).toBeNull();
+    const c = feeYearChecks(YEAR_FACTS, DEFAULT_COST_SETTINGS).find((x) => x.year === 2025)!;
+    expect(c.modelTotalNetto).not.toBeNull();
+    expect(c.modelTotalNetto!).toBeLessThan(c.modelTotal);
   });
 });

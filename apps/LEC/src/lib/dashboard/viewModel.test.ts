@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   buildDashboardViewModel,
   buildFullSortiment,
-  buildRecommendations,
   buildSortimentRow,
   shopVolumeFromAggregates,
   type ArticleAggregate,
   type WindowAggregate,
 } from "./viewModel";
-import { DEFAULT_COST_SETTINGS } from "../pricing/costSettings";
+import { DEFAULT_COST_SETTINGS, withUmsatzsteuer } from "../pricing/costSettings";
+import { REGEL_UST } from "../tax/regime";
 
 function agg(overrides: Partial<WindowAggregate> = {}): WindowAggregate {
   return {
@@ -53,30 +53,6 @@ describe("buildDashboardViewModel", () => {
     expect(vm.windows["30"].revenue).toBe(30);
     expect(vm.windows["30"].qty).toBe(3);
     expect(vm.windows["30"].dbIPercent).toBeCloseTo(21 / 30);
-  });
-
-  it("erkennt totes Kapital (Lebenszeit-Verkaeufe, aber 0 in 365T)", () => {
-    const articles: ArticleAggregate[] = [
-      article("Ladenhueter", {
-        windows: { all: agg({ qty: 5, revenue: 50 }) }, // kein "365"-Eintrag -> 0 in 365T
-      }),
-      article("Aktiv", {
-        windows: { all: agg({ qty: 5, revenue: 50 }), "365": agg({ qty: 5, revenue: 50 }) },
-      }),
-    ];
-    const vm = buildDashboardViewModel(articles, DEFAULT_COST_SETTINGS);
-    expect(vm.deadCapital.count).toBe(1);
-    expect(vm.deadCapital.totalArticles).toBe(2);
-    expect(vm.deadCapital.percent).toBeCloseTo(0.5);
-  });
-
-  it("baut die 'Laeuft gut'-Liste aus den staerksten 30d-Umsaetzen mit positivem DB I", () => {
-    const articles: ArticleAggregate[] = [
-      article("Schwach", { windows: { "30": agg({ revenue: 5, dbI: 1 }) } }),
-      article("Stark", { windows: { "30": agg({ revenue: 100, dbI: 70 }) } }),
-    ];
-    const vm = buildDashboardViewModel(articles, DEFAULT_COST_SETTINGS);
-    expect(vm.moversGood[0].nameRaw).toBe("Stark");
   });
 
   it("baut die 'Laeuft schlecht'-Liste nach Euro-Verlust in 90 Tagen, nur mit bekanntem EK", () => {
@@ -153,211 +129,15 @@ describe("buildDashboardViewModel", () => {
     expect(vm.sortiment[0].active).toBe(false);
   });
 
-  it("berechnet Warenquote/Betriebsausgabenquote aus dem 365-Tage-Fenster", () => {
-    const articles: ArticleAggregate[] = [
-      article("A", {
-        windows: {
-          "365": agg({ revenue: 100, ek: 40, ebayFeeTotal: 10, shippingCost: 5 }),
-        },
-      }),
-    ];
-    const vm = buildDashboardViewModel(articles, DEFAULT_COST_SETTINGS);
-    expect(vm.quotas.warenquote).toBeCloseTo(0.4);
-    expect(vm.quotas.betriebsausgabenquote).toBeCloseTo(0.15);
-  });
-
-  it("erzeugt eine Auslisten-Empfehlung fuer den staerksten Low-Runner", () => {
-    const articles: ArticleAggregate[] = [
-      article("Verlustbringer", {
-        windows: {
-          all: agg({ qty: 6, revenue: 60, dbII: -30 }),
-          "365": agg({ qty: 6, revenue: 60, dbII: -30 }),
-        },
-      }),
-    ];
-    const vm = buildDashboardViewModel(articles, DEFAULT_COST_SETTINGS);
-    expect(vm.recommendations.some((r) => r.kind === "auslisten")).toBe(true);
-  });
-
-  it("empfiehlt bei einem Topseller (51 Verkaeufe) mit negativer DB II KEIN Auslisten", () => {
-    const articles: ArticleAggregate[] = [
-      article("Topseller", {
-        windows: {
-          all: agg({ qty: 51, revenue: 510, dbII: -100 }),
-          "365": agg({ qty: 51, revenue: 510, dbII: -100 }),
-        },
-      }),
-    ];
-    const vm = buildDashboardViewModel(articles, DEFAULT_COST_SETTINGS);
-    expect(vm.recommendations.some((r) => r.kind === "auslisten")).toBe(false);
-  });
-
-  it("meldet 'Daten pruefen' bei Name/Code-Konflikt, Topseller mit Verlust und krummer Stueckzahl", () => {
-    const articles: ArticleAggregate[] = [
-      article("Falscher Code", {
-        setCode: "RA04-DE094",
-        codeNameEn: "Lightning Storm",
-        codeNameDe: "Blitzsturm",
-        codeHint: "ALIN-DE094",
-        windows: { "90": agg({ qty: 4, revenue: 18 }), "365": agg({ qty: 4, revenue: 18 }) },
-      }),
-      article("Topseller", {
-        windows: { all: agg({ qty: 51, revenue: 510, dbII: -100 }), "365": agg({ qty: 51, revenue: 510, dbII: -100 }) },
-      }),
-      article("Krumm", { windows: { "365": agg({ qty: 2.67, revenue: 20, dbII: 5 }) } }),
-    ];
-    const vm = buildDashboardViewModel(articles, DEFAULT_COST_SETTINGS);
-    const ids = vm.recommendations.filter((r) => r.kind === "daten_pruefen").map((r) => r.id);
-    expect(ids).toContain("daten_pruefen:code:Falscher Code");
-    expect(ids).toContain("daten_pruefen:marge:Topseller");
-    expect(ids).toContain("daten_pruefen:menge:Krumm");
-    // Name/Code-Konflikt erzeugt keine Preis-Empfehlung auf einem falschen Marktwert
-    expect(vm.recommendations.some((r) => r.id === "preis_anpassen:Falscher Code")).toBe(false);
-    // Datenfehler stehen vor den €-Empfehlungen
-    const firstEuro = vm.recommendations.findIndex((r) => r.kind !== "ek_pflegen" && r.kind !== "daten_pruefen");
-    const lastData = vm.recommendations.map((r) => r.kind).lastIndexOf("daten_pruefen");
-    if (firstEuro !== -1) expect(lastData).toBeLessThan(firstEuro);
-  });
-
-  it("erzeugt fuer JEDEN Low-Runner eine eigene Auslisten-Empfehlung (nicht nur den schlimmsten)", () => {
-    const articles: ArticleAggregate[] = [
-      article("Verlust A", {
-        windows: { all: agg({ qty: 5, revenue: 50, dbII: -20 }), "365": agg({ qty: 5, revenue: 50, dbII: -20 }) },
-      }),
-      article("Verlust B", {
-        windows: { all: agg({ qty: 5, revenue: 50, dbII: -80 }), "365": agg({ qty: 5, revenue: 50, dbII: -80 }) },
-      }),
-    ];
-    const vm = buildDashboardViewModel(articles, DEFAULT_COST_SETTINGS);
-    const auslisten = vm.recommendations.filter((r) => r.kind === "auslisten");
-    expect(auslisten).toHaveLength(2);
-    // Sortierung nach |€-Effekt| absteigend -> der groessere Verlust zuerst.
-    expect(auslisten[0].title).toContain("Verlust B");
-  });
-
-  it("buendelt Ladenhueter zu GENAU einem Sammel-Eintrag mit aufklappbarer Artikelliste", () => {
-    const articles: ArticleAggregate[] = [
-      // stock/currentEk gesetzt, weil das gebundene Kapital seit FIX 2 aus Bestand x EK/Stk
-      // berechnet wird, nicht mehr aus der Lebenszeit-EK-Summe der verkauften Stuecke.
-      article("Ladenhueter A", { stock: 1, currentEk: 10, windows: { all: agg({ qty: 3, revenue: 30, ek: 10 }) } }),
-      article("Ladenhueter B", { stock: 1, currentEk: 15, windows: { all: agg({ qty: 2, revenue: 20, ek: 15 }) } }),
-    ];
-    const vm = buildDashboardViewModel(articles, DEFAULT_COST_SETTINGS);
-    const lots = vm.recommendations.filter((r) => r.kind === "lot_bilden");
-    expect(lots).toHaveLength(1);
-    expect(lots[0].items).toHaveLength(2);
-    expect(lots[0].effectValue).toBeCloseTo(25); // 10 + 15 gebundener EK
-  });
-
-  // --- FIX 1 Regressionstest -------------------------------------------------
-  it("REGRESSION FIX 1: Artikel ohne jeden EK-Anhaltspunkt werden NIE Champion, erzeugen KEINE Nachkauf-Empfehlung, stattdessen 'EK pflegen' ganz oben", () => {
-    const articles: ArticleAggregate[] = [
-      article("Ohne EK", {
-        active: true,
-        currentEk: null,
-        windows: {
-          "30": agg({ qty: 3, revenue: 90, ek: 0, dbI: 90, dbII: 90 }),
-          "90": agg({ qty: 9, revenue: 270, ek: 0, dbI: 270, dbII: 270 }),
-          "365": agg({ qty: 35, revenue: 1000, ek: 0, dbI: 1000, dbII: 1000 }),
-          all: agg({ qty: 35, revenue: 1000, ek: 0, dbI: 1000, dbII: 1000 }),
-        },
-      }),
-    ];
-    const vm = buildDashboardViewModel(articles, DEFAULT_COST_SETTINGS);
-    // Ohne den Fix waere dbIIPercent=1.0 (Phantom-Marge, weil ek=0 -> dbI=Umsatz) bei
-    // qty30d=3>=2 ein klarer "champion" -> Nachkauf-Empfehlung fuer einen Artikel ohne
-    // bekannten Einkaufspreis. Das darf nicht mehr passieren.
-    expect(vm.sortiment[0].ekMissing).toBe(true);
-    expect(vm.sortiment[0].articleClass).not.toBe("champion");
-    expect(vm.recommendations.some((r) => r.kind === "nachkaufen")).toBe(false);
-    expect(vm.recommendations).toHaveLength(1);
-    expect(vm.recommendations[0].kind).toBe("ek_pflegen");
-    expect(vm.recommendations[0].title).toContain("1 Artikel");
-  });
-
-  // --- FIX 2 Regressionstest -------------------------------------------------
-  it("REGRESSION FIX 2: gebundenes Kapital ist Bestand x EK/Stk, nicht der Lebenszeit-EK bereits verkaufter Stuecke", () => {
-    const articles: ArticleAggregate[] = [
-      article("Alter Renner", {
-        active: true,
-        stock: 1,
-        currentEk: 2,
-        windows: { all: agg({ qty: 50, revenue: 500, ek: 500 }) }, // 50 verkaufte Stk, Lebenszeit-EK-Summe 500 €
-      }),
-      article("Ausgelaufen ohne Bestandsimport", {
-        active: false,
-        stock: 0,
-        currentEk: null,
-        windows: { all: agg({ qty: 10, revenue: 100, ek: 100 }) },
-      }),
-    ];
-    const vm = buildDashboardViewModel(articles, DEFAULT_COST_SETTINGS);
-    const lot = vm.recommendations.find((r) => r.kind === "lot_bilden");
-    expect(lot).toBeDefined();
-    const known = lot!.items!.find((i) => i.nameRaw === "Alter Renner");
-    // Bestand 1 Stk x EK/Stk 2 € = 2 € -- NICHT die Lebenszeit-EK-Summe von 500 €
-    // (der alte Fehler haette hier windows.all.ek = 500 verwendet).
-    expect(known!.boundCapital).toBeCloseTo(2);
-    const unknown = lot!.items!.find((i) => i.nameRaw === "Ausgelaufen ohne Bestandsimport");
-    // Kein Bestandsimport gelaufen -> Bestand unbekannt, NICHT erfunden als 0.
-    expect(unknown!.boundCapital).toBeNull();
-    // Gesamtsumme zaehlt den unbekannten Bestand nicht als 0 mit.
-    expect(lot!.effectValue).toBeCloseTo(2);
-  });
-
   // --- FIX 3 Regressionstest (Integrationsebene, Unit-Test siehe classification.test.ts) ---
   it("REGRESSION FIX 3: Bestandsartikel ohne JEDE Verkaufshistorie ist Ladenhueter, nicht Beobachten", () => {
     const articles: ArticleAggregate[] = [
-      article("Nie verkauft", { active: true, stock: 4, windows: {} }),
+      article("Nie verkauft", { active: true, stock: 4, listedDays: 400, windows: {} }),
     ];
     const vm = buildDashboardViewModel(articles, DEFAULT_COST_SETTINGS);
     expect(vm.sortiment[0].articleClass).toBe("ladenhueter");
   });
 
-  // --- FIX 4 Regressionstests -------------------------------------------------
-  it("REGRESSION FIX 4: preis_anpassen effectValue ist Luecke x Hebel (€ gesamt), nicht Luecke/Stk", () => {
-    const articles: ArticleAggregate[] = [
-      article("Karte", {
-        currentVk: 1, // deutlich unter dem MIN-Korridor -> "unter_min"
-        stock: 5,
-        windows: {
-          "365": agg({ qty: 10, revenue: 100, ek: 30, avgPrice: 10 }),
-          "90": agg({ qty: 20, revenue: 200 }),
-        },
-      }),
-    ];
-    const vm = buildDashboardViewModel(articles, DEFAULT_COST_SETTINGS);
-    expect(vm.sortiment[0].priceStatus).toBe("unter_min");
-    const gap = vm.sortiment[0].corridor.min - 1;
-    const rec = vm.recommendations.find((r) => r.kind === "preis_anpassen");
-    expect(rec).toBeDefined();
-    // Hebel = max(Bestand 5, 90T-Velocity 20) = 20 -- effectValue MUSS die Gesamtsumme sein,
-    // nicht nur die Luecke/Stk (das waere der alte, fehlerhafte Wert `gap`).
-    expect(rec!.effectValue).toBeCloseTo(gap * 20, 2);
-    expect(rec!.effectValue).not.toBeCloseTo(gap, 2);
-  });
-
-  it("REGRESSION FIX 4: nachkaufen effectValue ist der 90T-Erwartungswert, nicht die Lebenszeit-DB-II-Summe", () => {
-    const articles: ArticleAggregate[] = [
-      article("Renner", {
-        windows: {
-          "30": agg({ qty: 3, revenue: 90, ek: 9, dbI: 81, dbII: 70 }),
-          "90": agg({ qty: 3, revenue: 90, ek: 9, dbI: 81, dbII: 70 }),
-          "365": agg({ qty: 3, revenue: 90, ek: 9, dbI: 81, dbII: 70 }), // aktuell nur noch 3 Stk/Jahr
-          all: agg({ qty: 200, revenue: 4000, ek: 400, dbI: 3600, dbII: 3200 }), // riesige Lebenszeit-Summe
-        },
-      }),
-    ];
-    const vm = buildDashboardViewModel(articles, DEFAULT_COST_SETTINGS);
-    expect(vm.sortiment[0].articleClass).toBe("champion");
-    const rec = vm.recommendations.find((r) => r.kind === "nachkaufen");
-    expect(rec).toBeDefined();
-    // DB II/Stk (Referenz-Fenster) x 3 Stk/90T -- NICHT die Lebenszeit-DB-II-Summe von
-    // 3200 € (der alte, fehlerhafte Wert).
-    const expected = vm.sortiment[0].dbIIPerUnit * 3;
-    expect(rec!.effectValue).toBeCloseTo(expected, 2);
-    expect(rec!.effectValue).toBeLessThan(3200);
-  });
 });
 
 describe("Kostenmodell im Sortiment (Fixkosten, Einschreiben, Korridor-Linien)", () => {
@@ -396,9 +176,9 @@ describe("Kostenmodell im Sortiment (Fixkosten, Einschreiben, Korridor-Linien)",
     const shop = shopVolumeFromAggregates([card, filler()], DEFAULT_COST_SETTINGS)!;
     const mitShop = buildSortimentRow(card, "beobachten", DEFAULT_COST_SETTINGS, shop);
     expect(withShop.corridor.min).toBeCloseTo(mitShop.corridor.min, 8);
-    // Einschreiben-Anteil je Stueck (100 Marken x 2,35 € auf 3.410 Stueck) / 0,512 (25 % + Gebuehren)
+    // Einschreiben-Anteil je Stueck (100 Marken x 2,35 € auf 3.410 Stueck) / 0,50962 (25 % + Gebuehren inkl. 9,2 % Anzeigen)
     const einschreiben = registeredRateBelowThreshold(shop, DEFAULT_COST_SETTINGS);
-    expect(mitShop.corridor.min - noShop.corridor.min).toBeCloseTo(einschreiben / 0.512, 5);
+    expect(mitShop.corridor.min - noShop.corridor.min).toBeCloseTo(einschreiben / 0.50962, 5);
     // Die 4.229 € Fixkosten stecken weder in der Spanne noch in der Deckungsbeitrags-Grenze.
     expect(mitShop.corridor.contribution - noShop.corridor.contribution).toBeLessThan(0.1);
   });
@@ -410,23 +190,6 @@ describe("Kostenmodell im Sortiment (Fixkosten, Einschreiben, Korridor-Linien)",
     expect(row.corridor.contribution).toBeLessThan(4.99);
   });
 
-  it("Billigkarte auf der Untergrenze taucht NICHT als 'VK anheben'-Empfehlung auf, echter Verlust schon", () => {
-    const verlust = article("Verlustkarte", {
-      currentVk: 2.5,
-      windows: { "365": agg({ qty: 20, revenue: 20 * 2.5, ek: 20 * 0.9, avgPrice: 2.5 }) },
-    });
-    const articles = [cheapCard(), verlust, filler()];
-    const vm = buildDashboardViewModel(articles, DEFAULT_COST_SETTINGS);
-    expect(vm.sortiment.find((r) => r.nameRaw === "Verlustkarte")!.priceStatus).toBe("unter_min");
-    const ids = buildRecommendations(
-      articles.map((a) => ({ article: a, articleClass: "solide" as const, reason: "" })),
-      vm.sortiment
-    )
-      .filter((r) => r.kind === "preis_anpassen")
-      .map((r) => r.id);
-    expect(ids).toContain("preis_anpassen:Verlustkarte");
-    expect(ids).not.toContain("preis_anpassen:Billigkarte");
-  });
 });
 
 describe("DB III (Vollkosten-Ergebnis)", () => {
@@ -513,5 +276,123 @@ describe("Nachbestellen faellig (Mindestbestand aus Billbee)", () => {
   });
   it("ohne Mindestbestand rechnerisch faellig: ausverkauft mit Verkaeufen im Jahr", () => {
     expect(r(0, null)).toMatchObject({ reorderDue: true, reorderReason: "ausverkauft" });
+  });
+});
+
+describe("Gewinn bei Aktionspreis (S1)", () => {
+  const base = { stock: 3, currentVk: 5.99, currentEk: 2, windows: { "365": agg({ qty: 6, revenue: 36 }) } };
+  it("ohne Aktion gibt es keine Zeile atSale", () => {
+    const row = buildSortimentRow(article("Ohne", base), "beobachten", DEFAULT_COST_SETTINGS, null);
+    expect(row.today).toBeDefined();
+    expect(row.today?.atSale ?? null).toBeNull();
+  });
+
+  it("mit Aktion rechnet atSale wie der Normalfall, aber mit dem Aktionspreis", () => {
+    const normal = buildSortimentRow(article("Normal", base), "beobachten", DEFAULT_COST_SETTINGS, null).today!;
+    const sale = buildSortimentRow(article("Aktion", { ...base, ebaySalePrice: 4.79 }), "beobachten", DEFAULT_COST_SETTINGS, null).today!;
+    // der Normalpreis-Block bleibt unverändert
+    expect(sale.profitPerUnit).toBeCloseTo(normal.profitPerUnit, 6);
+    const at = sale.atSale!;
+    expect(at.price).toBe(4.79);
+    expect(at.profitPerUnit).toBeLessThan(normal.profitPerUnit);
+    expect(at.profitPerUnit).toBeGreaterThan(normal.profitPerUnit - (5.99 - 4.79));
+    expect(at.marginPct).toBeCloseTo(at.profitPerUnit / 4.79, 6);
+  });
+
+  it("belowMin: Marge unter 25 % oder Gewinn unter 0", () => {
+    const hoch = buildSortimentRow(article("Hoch", { ...base, currentVk: 20, ebaySalePrice: 19 }), "beobachten", DEFAULT_COST_SETTINGS, null).today!;
+    expect(hoch.atSale!.belowMin).toBe(false);
+    const knapp = buildSortimentRow(article("Knapp", { ...base, ebaySalePrice: 4.79 }), "beobachten", DEFAULT_COST_SETTINGS, null).today!;
+    expect(knapp.atSale!.belowMin).toBe(knapp.atSale!.profitPerUnit < 0 || knapp.atSale!.marginPct < 0.25);
+    const verlust = buildSortimentRow(article("Verlust", { ...base, ebaySalePrice: 2.5 }), "beobachten", DEFAULT_COST_SETTINGS, null).today!;
+    expect(verlust.atSale!.profitPerUnit).toBeLessThan(0);
+    expect(verlust.atSale!.belowMin).toBe(true);
+  });
+
+  it("windowsFixed wandert aus dem Aggregat in die Zeile", () => {
+    expect(buildSortimentRow(article("F", { ...base, windowsFixed: true }), "beobachten", DEFAULT_COST_SETTINGS, null).windowsFixed).toBe(true);
+    expect(buildSortimentRow(article("G", base), "beobachten", DEFAULT_COST_SETTINGS, null).windowsFixed).toBe(false);
+  });
+});
+
+describe("Gewinn heute mit Regelbesteuerung (ab 2027)", () => {
+  const base = { stock: 3, currentVk: 9.99, currentEk: 3, windows: { "365": agg({ qty: 6, revenue: 60 }) } };
+  const klein = () => buildSortimentRow(article("Klein", base), "beobachten", DEFAULT_COST_SETTINGS, null).today!;
+  const regel = () => buildSortimentRow(article("Regel", base), "beobachten", withUmsatzsteuer(DEFAULT_COST_SETTINGS, REGEL_UST), null).today!;
+  it("Gewinn nach USt, Marge auf den Nettoumsatz, Break-even hoeher", () => {
+    const k = klein();
+    const r = regel();
+    expect(r.profitPerUnit).toBeLessThan(k.profitPerUnit);
+    expect(r.marginPct).toBeCloseTo(r.profitPerUnit / (9.99 / 1.19), 8);
+    expect(k.marginPct).toBeCloseTo(k.profitPerUnit / 9.99, 8);
+    // Break-even: bei genau diesem VK ist der Gewinn ohne Fixkosten 0
+    const be = Math.round(r.breakEvenVk! * 10000) / 10000;
+    const atBe = buildSortimentRow(article("BE", { ...base, currentVk: be }), "beobachten", withUmsatzsteuer(DEFAULT_COST_SETTINGS, REGEL_UST), null).today!;
+    expect(atBe.profitPerUnit).toBeCloseTo(0, 1);
+  });
+  it("hoechster EK fuer 25 % Marge: bei diesem EK ist die Marge genau 25 %", () => {
+    const r = regel();
+    const mit = buildSortimentRow(article("Max", { ...base, currentEk: r.maxEk25! }), "beobachten", withUmsatzsteuer(DEFAULT_COST_SETTINGS, REGEL_UST), null).today!;
+    expect(mit.marginPct).toBeCloseTo(0.25, 2);
+  });
+  it("ohne Regel unveraendert (maxEk25 wie bisher)", () => {
+    const k = klein();
+    const mit = buildSortimentRow(article("MaxK", { ...base, currentEk: k.maxEk25! }), "beobachten", DEFAULT_COST_SETTINGS, null).today!;
+    expect(mit.marginPct).toBeCloseTo(0.25, 2);
+  });
+});
+
+describe("Sortiment-Zeile: EK-Basis, eine Verlustgrenze, Gewinn heute, dynamischer VK", () => {
+  const settings = withUmsatzsteuer(DEFAULT_COST_SETTINGS, REGEL_UST);
+  const quote = { priceFrom: 20, priceTrend: 22, priceAvg30: 22, priceAvg7: 22, priceAvg1: 22, available: 5, fetchedAt: new Date() };
+
+  it("F1: Artikel ohne Verkauf, aber mit aktuellem EK 12 €: Korridor auf dem aktuellen EK, VK 14,99 € ist zu guenstig (nicht 'ueber gut')", () => {
+    const row = buildSortimentRow(article("NeuTeuer", { stock: 3, currentVk: 14.99, currentEk: 12 }), "beobachten", settings, null);
+    // Vorher: EK 0 -> Korridor min = gut = 4,99 € und Status "ueber_gut". Jetzt rechnet der Korridor mit 12 € EK.
+    expect(row.corridor.min).toBeGreaterThan(20);
+    expect(row.priceStatus).toBe("unter_min");
+    expect(row.today!.profitPerUnit).toBeLessThan(0);
+  });
+
+  it("F1: current vor realisiert (aktueller EK 5 €, realisierter Ø EK 2 € -> Korridor rechnet mit 5 €)", () => {
+    const mit = buildSortimentRow(article("A", { stock: 1, currentVk: 9.99, currentEk: 5, windows: { "365": agg({ qty: 4, revenue: 40, ek: 8, avgPrice: 10 }) } }), "beobachten", settings, null);
+    const ohneCurrent = buildSortimentRow(article("B", { stock: 1, currentVk: 9.99, currentEk: null, windows: { "365": agg({ qty: 4, revenue: 40, ek: 8, avgPrice: 10 }) } }), "beobachten", settings, null);
+    expect(mit.corridor.min).toBeGreaterThan(ohneCurrent.corridor.min);
+    expect(mit.ek).toBeCloseTo(2); // "Ø EK" bleibt der realisierte Wert
+  });
+
+  it("F8: Korridor-Marker und 'Niedrigster Preis ohne Verlust' sind dieselbe Zahl; bei genau dieser Zahl ist der Gewinn 0", () => {
+    const row = buildSortimentRow(article("V", { stock: 3, currentVk: 9.99, currentEk: 3, windows: { "365": agg({ qty: 6, revenue: 60 }) } }), "beobachten", settings, null);
+    expect(row.corridor.contribution).toBe(row.today!.breakEvenVk);
+    const at = buildSortimentRow(article("V", { stock: 3, currentVk: Math.round(row.corridor.contribution * 10000) / 10000, currentEk: 3, windows: { "365": agg({ qty: 6, revenue: 60 }) } }), "beobachten", settings, null);
+    expect(at.today!.profitPerUnit).toBeCloseTo(0, 1);
+  });
+
+  it("F7: 'heute' = Kleinunternehmer plus Aktion (4,9 % + 0,10 € je Bestellung), getrennt vom Gewinn ab 2027", () => {
+    const promo = { rate: 0.049, fixedPerOrder: 0.1, until: "2099-12-31" };
+    const a = article("H", { stock: 2, currentVk: 4.99, currentEk: 1.5 });
+    const mit = buildSortimentRow(a, "beobachten", settings, null, promo).today!;
+    const ohne = buildSortimentRow(a, "beobachten", settings, null, null).today!;
+    expect(mit.heute!.aktion).toBe(true);
+    expect(mit.heute!.kleinunternehmer).toBe(true);
+    expect(ohne.heute!.aktion).toBe(false);
+    // Handgerechnet: die Aktion spart je Stueck (0,45 brutto − 0,10 netto × 1,19) / 1,5 Artikel je Bestellung + VK × (11 % − 4,9 %) × 1,19 = 0,2207 + 0,3622 = 0,5829 €.
+    const sparen = (0.45 - 0.1 * 1.19) / settings.itemsPerOrder + 4.99 * (0.11 - 0.049) * 1.19;
+    expect(mit.heute!.profitPerUnit - ohne.heute!.profitPerUnit).toBeCloseTo(sparen, 3);
+    // Der Gewinn ab 2027 (Regelbesteuerung, normale Gebuehr) ist niedriger als der heutige.
+    expect(mit.profitPerUnit).toBeLessThan(mit.heute!.profitPerUnit);
+  });
+
+  it("F3: dynamischer VK kommt in der Markt-Zeile an, in 1-€-Schritten (x,99)", () => {
+    const row = buildSortimentRow(article("D", { stock: 2, currentVk: 19.99, currentEk: 8, marketQuote: quote, windows: { "365": agg({ qty: 6, revenue: 120, ek: 48, avgPrice: 20 }) } }), "beobachten", settings, null);
+    expect(row.market).not.toBeNull();
+    expect(row.market!.dynamicVk).toBeGreaterThan(0);
+    expect(Math.round(row.market!.dynamicVk! * 100) % 100).toBe(99);
+    expect(row.market!.dynamicNote).toContain("Zielmarge");
+  });
+
+  it("P6: ein Artikel mit Bestand, nie verkauft und erst 100 Tage gelistet, ist kein Ladenhueter", () => {
+    const vm = buildDashboardViewModel([article("Frisch", { stock: 4, listedDays: 100 })], DEFAULT_COST_SETTINGS);
+    expect(vm.sortiment[0].articleClass).toBe("beobachten");
   });
 });

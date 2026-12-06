@@ -7,7 +7,9 @@
  * - Auslisten:         wie Auslaufen lassen, aber seit 365 Tagen kein Verkauf -> Angebot beenden (bündeln oder verschenken statt Gebühren)
  * Nie verkaufte Artikel gehören nicht dazu (zu neu oder falsch bepreist, siehe Preiskorrektur).
  */
-export const LIFECYCLE = { staleDays: 180, delistDays: 365, cheapVk: 5.99 };
+import { BALD_LADENHUETER_TAGE, LADENHUETER_TAGE, istLadenhueter } from "./ladenhueter";
+
+export const LIFECYCLE = { staleDays: BALD_LADENHUETER_TAGE, delistDays: LADENHUETER_TAGE, cheapVk: 5.99 };
 
 export type Lifecycle = "preis_senken" | "auslaufen" | "auslisten";
 
@@ -62,7 +64,8 @@ export function assessSortiment(i: SortimentInput): { status: SortimentStatus; r
   if (i.lastPriceChangeDays !== null && i.lastPriceChangeDays <= 30) return { status: "pruefen", reason: `Preis erst vor ${i.lastPriceChangeDays} Tagen geändert: abwarten, bevor etwas entschieden wird.` };
   if (i.units365 >= 2 || (i.units365 >= 1 && (i.unitProfit ?? 0) >= 3)) return { status: "behalten", reason: `${i.units365} Verkauf${i.units365 === 1 ? "" : "e"} in 365 Tagen${i.unitProfit !== null ? `, ${i.unitProfit.toFixed(2).replace(".", ",")} € Gewinn je Stück` : ""}.` };
   const neverSold = i.lastSoldDays === null && i.units365 === 0;
-  if (neverSold && (i.listedDays === null || i.listedDays < 365)) return { status: "pruefen", reason: i.listedDays === null ? "Nie verkauft, Alter des Angebots unbekannt: Preis und Titel prüfen." : `Nie verkauft, erst seit etwa ${i.listedDays} Tagen online: Preis und Titel prüfen.` };
+  // Nie verkauft und noch nicht seit 365 Tagen gelistet: kein Ladenhueter (ladenhueter.ts), erst Preis und Titel pruefen.
+  if (neverSold && !istLadenhueter({ daysSinceSale: null, listedDays: i.listedDays })) return { status: "pruefen", reason: i.listedDays === null ? "Nie verkauft, Alter des Angebots unbekannt: Preis und Titel prüfen." : `Nie verkauft, erst seit etwa ${i.listedDays} Tagen online: Preis und Titel prüfen.` };
   const days = daysAtPrice(i);
   const action = assessLifecycle({ active: i.active, hidden: i.hidden, stock: i.stock, vk: i.vk, daysSinceSale: days });
   if (action) return { status: action, reason: `${days} Tage am aktuellen Preis ohne Verkauf.` };
