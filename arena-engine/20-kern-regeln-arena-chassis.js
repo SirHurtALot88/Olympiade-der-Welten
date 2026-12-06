@@ -2399,6 +2399,15 @@
         ring:{ab:9, stufen:[5,9,14,20]},
         wertung:{finish:25, schaden:15, takt:2, ueberstanden:4},
         hebel:{stand:6.5, wucht:5, treffer:4, ausdauer:5, finisher:5, schwachstelle:3, position:3, buendnis:15}
+      },
+      // DAUER-REGEL "neu2" (01.12., docs/design/dauer-minidm-01-12.md): die Rollenrunden sind echte Live-Gefechte (rund 20 Takte, die Buehne zeigt sie im natuerlichen
+      // Tempo) und ein FINALE der besten zwei Teams entscheidet Platz 1/2. Nur die Abweichungen von `ffa`; `finale` gilt zusaetzlich fuer das Finale. Rundenpunkte
+      // 4-3-2-1 und Liga-Punkte 2-1-0-0 bleiben. Kampf-Zielwahl "alt" und Dauer-Regel "alt"/"neu" rechnen weiter mit `ffa` allein (bit-gleich, Fingerabdruck).
+      ffaLang:{
+        takte:30, stand:200, muedigkeit:0.02,
+        ring:{ab:16, stufen:[6,11,17,24]},
+        wertung:{finish:35, schaden:22, takt:2, ueberstanden:6},
+        finale:{takte:28, stand:330, ring:{ab:18, stufen:[6,11,17,24]}}
       }
     },
 
