@@ -382,32 +382,8 @@
       ctx.restore();
       // SCHNAUFEN (Task #155): Atemwolken sammeln, gezeichnet werden sie nach der Schleife (s. dort).
       if(zfAufStrecke&&zfErsch>0.3&&(zfFokusU||u.leer))zfSchnaufListe.push({x,y,u,zfErsch});
-      // ================== C6.2: BALANCE-RING (Broadcast-Optik-Recherche 27.09., Klasse A)
-      // ==================
-      // Konzept 5.3 (Climbing-Neubau, nicht gebaut) und Doku C6.2: "man sieht nicht, dass
-      // jemand wackelt" -- `u.balance` (0..1, stepSpurt() senkt sie durch Steigung/leere
-      // Puste/Kraftzug/Umsetzen, s. BAHN_ART.climbing.balanceSteigungGrad-Kommentar) wirkt
-      // laengst auf den Duelldruck und die Grifferfolgschance, war aber nirgends abzulesen.
-      // Reiner Lesezugriff auf ein bestehendes Motor-Feld, schreibt nichts, kein rr() --
-      // derselbe Vertrag wie jede andere Zeichnung in dieser Funktion. Nur fuer Climbing
-      // (`istWand()`) und nur, solange geklettert wird (kein Ring auf einer bereits
-      // ausgestiegenen oder fertigen Figur, die ohnehin nicht mehr wackelt).
-      if(istWand() && u.fertig==null && u.stolper<=0){
-        const bal=u.balance??1;
-        ctx.save();
-        ctx.globalAlpha=0.85;
-        ctx.lineWidth=2;
-        // Ab 0,6 gelb, unter 0,4 rot und leicht zitternd (Doku: "ab 0,6 gelb, unter 0,4 rot
-        // und zitternd") -- darueber ein ruhiger, kaum sichtbarer Ring, damit das Bild bei
-        // guter Balance nicht unnoetig unruhig wird.
-        const wackelt=bal<0.4;
-        const jx=wackelt?Math.sin(buehneT*30+u.id)*1.6:0;
-        ctx.strokeStyle=bal<0.4?"#ff5a4a":bal<0.6?"#f2d75a":"rgba(255,255,255,.30)";
-        ctx.beginPath();
-        ctx.arc(x+jx,y+2,15*sk,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(0.06,bal));
-        ctx.stroke();
-        ctx.restore();
-      }
+      // C6.2: BALANCE-RING (nur Climbing, `istWand()`): climbingBalanceRingZeichnen() (65-01).
+      if(istWand() && u.fertig==null && u.stolper<=0)climbingBalanceRingZeichnen(u,x,y,sk);
       // DER STAB (A3/M-Ziel 6, DISZIPLIN_PROP.staffel/zeichneStab, s. dort): nur der
       // AKTUELLE Traeger zeigt ihn -- im Normalfall der gerade Laufende, waehrend der
       // 0,55-Sekunden-Uebergabe-Animation (stepStaffel, s. dort) eine Zwischenposition

@@ -59931,6 +59931,208 @@
     }
   }
 
+  // PHASE 2 SCHRITT 2 (06.12.): der Climbing-Zweig der Hindernis-Schleife aus stepSpurt() (Primaerweg, Kraftzug, Umsetzen, Abrutschen),
+  // Aufruf dort als `if(A.umsetzBasis)climbingGriff(...); else {...}` an derselben Stelle. Die drei `continue;` des
+  // Zweigs sind hier `return;` -- der Zweig war das letzte Statement des Schleifenrumpfs, beides springt zum naechsten
+  // Hindernis. Dieselben rr()-Wuerfe in derselben Reihenfolge, kein neues rr().
+  function climbingGriff(u,A,h,koennen,durch,pusteAbzug,hTyp,meldeTyp,melde,meldeStation){
+    // ================================================================================
+    // CLIMBING-EIGENER GRIFF-BLOCK (PR 2, Gegencheck 3.3/3.7/4). Eigene Kopie statt
+    // eines dritten Zweigs im generischen Block — "eine Kopie, ein Faktor,
+    // vergleichen" (Projekt-Konvention). Gated EXKLUSIV auf `A.umsetzBasis`, das nur
+    // Climbing setzt: jede andere Bahn faellt in den `else`-Zweig unten, Zeichen fuer
+    // Zeichen der alte, ungeaenderte Code.
+    //
+    // PRIMAER-/NEBENWEG (Gegencheck 3.7/4, Konzept 4, "mehrere Wege zum Erfolg" aus
+    // CLAUDE.md): der Primaerweg ist die Griffart selbst (`koennen`, oben schon zur
+    // Griffart gemischt). Nebenweg 1 ist der Kraftzug (WUCHT) — entfaellt an der
+    // Zange, wo WUCHT bereits der Primaerweg ist. Nebenweg 2 ist das Umsetzen
+    // (WENDIGKEIT) — entfaellt am Sloper aus demselben Grund. Balance senkt JEDEN
+    // der drei Wuerfe gleich (`balanceAbzug`, dieselbe Form wie `pusteAbzug`:
+    // verschiebt nur die Schwelle, nie Zahl/Reihenfolge der `rr()`-Wuerfe).
+    const balanceAbzug=(A.balanceAbzugGrad??0)*(1-(u.balance??1));
+    const technik=Math.min(0.97,Math.max(0.02,(A.technikBasis??0.35)+koennen*(A.technikSpanne??0.0065)-pusteAbzug-balanceAbzug));
+    if(rr()<=technik){                             // PRIMAERWEG: sauber
+      if(meldeTyp==="stark"){
+        schwebe({...laeuferSchwebeXY(u,-20),txt:"seine Falle",life:.9,crit:false,_laeufer:u.id});
+        melde("stark",u.n+" spaziert durch "+(A.hindernisWort||"Hürde")+" "+(meldeStation+1)+
+          " — "+((A.lang||{})[hTyp]||hTyp)+" ist seine Stärke.");
+      }
+      return;
+    }
+    if(hTyp!=="WUCHT"){
+      const wucht=Math.min(0.92,Math.max(0.02,(A.wuchtBasis??0.10)+durch*(A.wuchtSpanne??0.0090)-pusteAbzug-balanceAbzug));
+      if(rr()<=wucht){                             // NEBENWEG 1: Kraftzug
+        u.reserve=Math.max(0,u.reserve-(A.wuchtKraft??14));
+        u.stolper=A.wuchtZeit??0.12;
+        u.hindernisZeit=(u.hindernisZeit||0)+u.stolper;
+        u.durchbruch=(u.durchbruch||0)+1;
+        if(u.fallen&&u.fallen.length)u.fallen[u.fallen.length-1].aus='durchbruch';
+        u.balance=Math.max(0,(u.balance??1)-(A.balanceKraftzug??0));
+        schwebe({...laeuferSchwebeXY(u,-20),txt:"zieht durch",life:.8,crit:false,_laeufer:u.id});
+        feedRoutine(u.seite,u.n+" zieht den Kraftzug durch.");
+        return;
+      }
+    }
+    if(hTyp!=="WENDIGKEIT"){
+      const umsetz=Math.min(0.92,Math.max(0.02,(A.umsetzBasis??0.10)+u.WENDIGKEIT*(A.umsetzSpanne??0.0080)-pusteAbzug-balanceAbzug));
+      if(rr()<=umsetz){                            // NEBENWEG 2: Umsetzen (NEU)
+        u.stolper=A.umsetzZeit??0.45;
+        u.hindernisZeit=(u.hindernisZeit||0)+u.stolper;
+        u.umgesetzt=(u.umgesetzt||0)+1;
+        if(u.fallen&&u.fallen.length)u.fallen[u.fallen.length-1].aus='umsetzen';
+        u.balance=Math.max(0,(u.balance??1)-(A.balanceUmsetzen??0));
+        schwebe({...laeuferSchwebeXY(u,-20),txt:"setzt um",life:.8,crit:false,_laeufer:u.id});
+        feed(u.seite,u.n+" setzt den Fuß neu und findet die Linie wieder.");
+        return;
+      }
+    }
+    // ABRUTSCHEN (A-2 "zurueck zur Exe", Gegencheck 3.3, drei Aenderungen):
+    //   1. Die HOECHSTMARKE zaehlt (u.hoch, s. stepSpurt oben/bahnRangliste()/
+    //      MOTOREN.climbing.wert() unten), nicht `u.pos` nach dem Sturz.
+    //   2. Balance wird GEDECKELT (min), nicht auf einen Wert GEHOBEN — ein Sturz
+    //      belohnt niemanden.
+    //   3. Kein Puste-Regen im Seil haengen: dieser Zweig setzt `u.huerde` NICHT,
+    //      also greift die volle Rast-Gutschrift (nur bei `u.huerde>0`) hier nie.
+    // Deckel "hoechstens ein Abschnitt" ist durch die Zonen-Abstaende (zwei bis drei
+    // Griffe) automatisch erfuellt, keine zusaetzliche Klemme noetig.
+    const zoneUnter=(A.zonen||[]).filter(z=>z<h).sort((x,y)=>y-x)[0] ?? 0;
+    // STURZ-ANIMATION (Bug 3, reine Anzeige): `u.pos` selbst springt weiterhin in
+    // diesem einen Frame auf `zoneUnter` -- daran haengt `wert()`/`bahnRangliste()`
+    // ueber `u.hoch`, das bleibt unangetastet. `vizFallVon`/`vizFallT` sind
+    // ausschliesslich fuer `climbAnzeigeAnteil()` (zeichneWand/laeuferXY, s. dort) --
+    // derselbe Zaehl-statt-Zustand-Trick wie `u.ansageBei=rennT` zwei Bildschirme
+    // weiter oben. Kein rr(), keine Rueckwirkung auf u.pos/u.hoch/tempoVon().
+    u.vizFallVon=u.pos;
+    u.vizFallT=rennT;
+    u.pos=zoneUnter;
+    u.abgerutscht=(u.abgerutscht||0)+1;
+    if(u.fallen&&u.fallen.length)u.fallen[u.fallen.length-1].aus='sturz';
+    const robustFaktor=Math.max(0.45,1-u.ROBUST*(A.abrutschROBUST??0.0045));
+    u.stolper=(A.abrutschZeit??0.90)*robustFaktor;
+    if(BA().wendigErholt)u.stolper*=Math.max(0.35,1-u.WENDIGKEIT*BA().wendigErholt);
+    u.hindernisZeit=(u.hindernisZeit||0)+u.stolper;
+    u.reserve=Math.max(0,u.reserve-(A.stolperKraft??8)*robustFaktor);
+    u.gestolpert++;
+    u.balance=Math.min(u.balance??1,A.abrutschBalanceDeckel??0.6);
+    // C2 (Fable-Ideen 30.09., Politur A, Klasse A): "MAN SIEHT, WARUM EINER FAELLT".
+    // Liest ausschliesslich Werte, die dieser Frame bereits berechnet hat
+    // (pusteAbzug/balanceAbzug oben, meldeTyp weiter oben) -- reine Text-/
+    // Schwebetext-Verzweigung, kein rr(), kein neues Feld in der Wertung/in
+    // bahnRangliste()/MOTOREN.climbing.wert(). Schwelle 0,01 filtert nur
+    // Rundungsrauschen um exakt 0. Reihenfolge: Pump vor Balance vor Koennen,
+    // weil Pump/Balance die Schwelle schon VOR dem Koennen-Wurf verschoben haben
+    // (s. `technik=...-pusteAbzug-balanceAbzug` oben) -- die dominante Ursache ist
+    // die, die den groesseren Abzug beigetragen hat.
+    const pumpePct=u.reserveMax>0?Math.round(Math.max(0,1-u.reserve/u.reserveMax)*100):0;
+    if(pusteAbzug>0.01 && pusteAbzug>=balanceAbzug){
+      schwebe({...laeuferSchwebeXY(u,-20),txt:"Hand öffnet sich",life:1.0,crit:true,_laeufer:u.id});
+      feed(u.seite,u.n+" — die Hand geht auf, rutscht ab — Pumpe "+pumpePct+" %.");
+    } else if(balanceAbzug>0.01 && balanceAbzug>pusteAbzug){
+      schwebe({...laeuferSchwebeXY(u,-20),txt:"zögert — fällt",life:1.0,crit:true,_laeufer:u.id});
+      feed(u.seite,u.n+" zögert an "+(A.hindernisWort||"Hürde")+" "+(meldeStation+1)+" — und fällt.");
+    } else if(meldeTyp==="schwach" && !bahnKoennenGemeldet.has(meldeStation+"|schwach")){
+      schwebe({...laeuferSchwebeXY(u,-20),txt:"Fuß rutscht",life:1.0,crit:true,_laeufer:u.id});
+      melde("schwach",u.n+" rutscht an "+(A.hindernisWort||"Hürde")+" "+(meldeStation+1)+
+        " ab — "+((A.lang||{})[hTyp]||hTyp)+" ist nicht sein Fach.");
+    } else {
+      schwebe({...laeuferSchwebeXY(u,-20),txt:"rutscht ab",life:1.0,crit:true,_laeufer:u.id});
+      feed(u.seite,u.n+" rutscht ab und fällt ins Seil bis zur letzten Exe zurück.");
+    }
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): aus stepSpurt() gezogen (nach Puste-Einbruch/-Fangen), Aufruf dort als
+  // `if(BA().balanceSteigungGrad)climbingBalanceDrain(u,dt,ueber);`. Kein rr().
+  function climbingBalanceDrain(u,dt,ueber){
+    // ==================================================================================
+    // GLEICHGEWICHT UND DUELLDRUCK (Climbing-Neubau PR 2, Gegencheck 2.4/3.1/3.3). Beide
+    // Bloecke sind auf climbing-eigene Felder gegated (`balanceSteigungGrad`/
+    // `druckQuelle`), die KEINE andere Bahn setzt — Spurt/Staffel/Time-Trial/Takeshi
+    // lesen hier nichts und bleiben bit-identisch.
+    //
+    // PASSIVE BALANCE-DRAINS: die Steigung zehrt am Kopf wie an der Puste (mit der
+    // Hoehe waechst der Verbrauch), leere Puste macht zoegerlich (Pijpers 2005, s.
+    // Gegencheck 1.3), und wer unter seiner Plan-Schwelle bleibt, sammelt sich wieder —
+    // dieselbe `ueber`-Groesse, die auch den Reserve-Regen oben speist.
+    u.balance=Math.max(0,Math.min(1,(u.balance??1)
+      -BA().balanceSteigungGrad*(BA().steigung||0)*u.pos*dt
+      -(u.leer?(BA().balanceLeerGrad??0)*dt:0)
+      +(!u.leer&&ueber<1?(BA().balancePlanGrad??0)*(1-ueber)*dt:0)));
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): aus stepSpurt() gezogen, Aufruf dort direkt nach climbingBalanceDrain() als
+  // `if(BA().druckQuelle)climbingDuelldruck(u,dt);`. Kein rr().
+  function climbingDuelldruck(u,dt){
+    // DUELLDRUCK (G-2, Gegencheck 3.1): "duell" ist der feste Gegner auf der gespiegelten
+    // Route (Heim-Slot i gegen Gast-Slot i, `Math.floor(bahnZ/2)` ist fuer beide gleich,
+    // weil die Bahnvergabe in bauSpurt() bereits abwechselnd H/G ist), "feld" ist der
+    // Vorsprung des Spitzenreiters unabhaengig von der Seite. Beide Fassungen schreiben
+    // NUR die eigene Balance des Betroffenen — kein `rr()`, kein Schreiben in ein fremdes
+    // `u.*`, der Sturz faellt weiter aus dem eigenen Wurf im Griff-Block (Regel "kein Zug
+    // durch fremde Hand", CLAUDE.md).
+    let gegnerPos=null;
+    if(BA().druckQuelle==="duell"){
+      const partner=LAEUFER.find(o=>o!==u&&o.seite!==u.seite&&o.fertig==null
+        &&Math.floor(o.bahnZ/2)===Math.floor(u.bahnZ/2));
+      if(partner)gegnerPos=partner.pos;
+    } else {
+      for(const o of LAEUFER){ if(o!==u&&o.fertig==null&&(gegnerPos==null||o.pos>gegnerPos))gegnerPos=o.pos; }
+    }
+    if(gegnerPos!=null){
+      const vorsprung=Math.max(0,gegnerPos-u.pos);
+      const druck=Math.min(BA().druckMax??1,vorsprung/(BA().druckSchwelle??0.10));
+      if(druck>0)u.balance=Math.max(0,(u.balance??1)
+        -(BA().druckGrad??0.02)*druck*(1-0.8*(u.GLEICHGEWICHT||0)/100)*dt);
+    }
+  }
+
+  // PHASE 2 SCHRITT 2 (06.12.): aus stepSpurt() gezogen, Aufruf dort direkt nach climbingDuelldruck() als
+  // `if(BA().kreuzungsPos)climbingKreuzungsgriffe(u,vor);`. Das eine rr() (Wehren) an derselben Stelle der Folge.
+  function climbingKreuzungsgriffe(u,vor){
+    // KREUZUNGSGRIFFE: HERUNTERZIEHEN / WEHREN (Climbing-Kontakt-Bau, 14.10.,
+    // climbing-kontakt-konzept-14-10.md Anhang A, Chris' Freigabe E4). Gated hinter
+    // `kreuzungsPos` (nur Climbing setzt es) — jede andere Bahn bleibt bit-identisch.
+    // Derselbe Uebergangs-Check wie bei den Zwischenzeiten (`vor<cp&&u.pos>=cp`), einmal
+    // je Griff und Duell (`u.zugAusgeloest`). Nur wer an diesem Griff VORN liegt, kann
+    // ziehen — er verteidigt seinen Vorsprung gegen den aufholenden Partner. Schreibt
+    // AUSSCHLIESSLICH die eigene Balance des Gezogenen (Regel "kein Zug durch fremde
+    // Hand", CLAUDE.md) — kein Kanal aendert `u.hoch`, einen Sturz oder einen Rang
+    // direkt; ein erfolgreicher Zug wirkt nur indirekt ueber `balanceAbzugGrad` auf die
+    // naechste eigene Fehlgriffchance des Gezogenen.
+    u.zugAusgeloest=u.zugAusgeloest||{};
+    BA().kreuzungsPos.forEach((cp,ki)=>{
+      if(u.zugAusgeloest[ki]||!(vor<cp&&u.pos>=cp))return;
+      u.zugAusgeloest[ki]=true;
+      const partner=LAEUFER.find(o=>o!==u&&o.seite!==u.seite&&o.fertig==null
+        &&Math.floor(o.bahnZ/2)===Math.floor(u.bahnZ/2));
+      if(!partner)return;
+      const abstand=Math.abs(u.pos-partner.pos);
+      if(abstand>(BA().zugSchwelle??0.05))return;
+      if(u.pos<=partner.pos)return;   // nur wer vorn liegt, verteidigt den Vorsprung
+      const ziehender=u, gezogener=partner;
+      ziehender.huerde=Math.max(ziehender.huerde||0, BA().zugZeitAngriff??0.5);
+      ziehender.zugVersuchCount=(ziehender.zugVersuchCount||0)+1;
+      const zugStaerke=(ziehender.WUCHT||0)/100;
+      const widerstandBasis=0.6*((gezogener.GLEICHGEWICHT||0)/100)+0.4*(gezogener.balance??1);
+      const wehrChance=Math.max(0.05,Math.min(0.85,
+        0.5+((gezogener.WUCHT||0)-(ziehender.WUCHT||0))/200
+          +((gezogener.GLEICHGEWICHT||0)-50)/300));
+      const gewehrt=rr()<wehrChance;
+      if(gewehrt){
+        gezogener.huerde=Math.max(gezogener.huerde||0, BA().zugZeitWehr??0.25);
+        gezogener.balance=Math.max(0,(gezogener.balance??1)-(BA().zugDeckelGewehrt??0.03));
+        gezogener.wehrCount=(gezogener.wehrCount||0)+1;
+        feedRoutine(gezogener.seite,gezogener.n+" wehrt sich gegen "+ziehender.n+" am Kreuzungsgriff.");
+      } else {
+        const verlust=Math.min(BA().zugDeckel??0.15,
+          (BA().zugBasis??0.30)*Math.max(0,zugStaerke-widerstandBasis));
+        gezogener.balance=Math.max(0,(gezogener.balance??1)-verlust);
+        gezogener.gezogenCount=(gezogener.gezogenCount||0)+1;
+        feedEreignis(ziehender.seite,ziehender.n+" zieht "+gezogener.n+" am Kreuzungsgriff herunter.");
+      }
+    });
+  }
+
 
   function stepSpurt(dt){
     if(done)return;
@@ -60172,89 +60374,11 @@
         feed(u.seite,u.n+" fängt sich wieder — Puste zurück bei "+Math.round(u.pos*100)+" % der Strecke.");
       }
 
-      // ==================================================================================
-      // GLEICHGEWICHT UND DUELLDRUCK (Climbing-Neubau PR 2, Gegencheck 2.4/3.1/3.3). Beide
-      // Bloecke sind auf climbing-eigene Felder gegated (`balanceSteigungGrad`/
-      // `druckQuelle`), die KEINE andere Bahn setzt — Spurt/Staffel/Time-Trial/Takeshi
-      // lesen hier nichts und bleiben bit-identisch.
-      //
-      // PASSIVE BALANCE-DRAINS: die Steigung zehrt am Kopf wie an der Puste (mit der
-      // Hoehe waechst der Verbrauch), leere Puste macht zoegerlich (Pijpers 2005, s.
-      // Gegencheck 1.3), und wer unter seiner Plan-Schwelle bleibt, sammelt sich wieder —
-      // dieselbe `ueber`-Groesse, die auch den Reserve-Regen oben speist.
-      if(BA().balanceSteigungGrad){
-        u.balance=Math.max(0,Math.min(1,(u.balance??1)
-          -BA().balanceSteigungGrad*(BA().steigung||0)*u.pos*dt
-          -(u.leer?(BA().balanceLeerGrad??0)*dt:0)
-          +(!u.leer&&ueber<1?(BA().balancePlanGrad??0)*(1-ueber)*dt:0)));
-      }
-      // DUELLDRUCK (G-2, Gegencheck 3.1): "duell" ist der feste Gegner auf der gespiegelten
-      // Route (Heim-Slot i gegen Gast-Slot i, `Math.floor(bahnZ/2)` ist fuer beide gleich,
-      // weil die Bahnvergabe in bauSpurt() bereits abwechselnd H/G ist), "feld" ist der
-      // Vorsprung des Spitzenreiters unabhaengig von der Seite. Beide Fassungen schreiben
-      // NUR die eigene Balance des Betroffenen — kein `rr()`, kein Schreiben in ein fremdes
-      // `u.*`, der Sturz faellt weiter aus dem eigenen Wurf im Griff-Block (Regel "kein Zug
-      // durch fremde Hand", CLAUDE.md).
-      if(BA().druckQuelle){
-        let gegnerPos=null;
-        if(BA().druckQuelle==="duell"){
-          const partner=LAEUFER.find(o=>o!==u&&o.seite!==u.seite&&o.fertig==null
-            &&Math.floor(o.bahnZ/2)===Math.floor(u.bahnZ/2));
-          if(partner)gegnerPos=partner.pos;
-        } else {
-          for(const o of LAEUFER){ if(o!==u&&o.fertig==null&&(gegnerPos==null||o.pos>gegnerPos))gegnerPos=o.pos; }
-        }
-        if(gegnerPos!=null){
-          const vorsprung=Math.max(0,gegnerPos-u.pos);
-          const druck=Math.min(BA().druckMax??1,vorsprung/(BA().druckSchwelle??0.10));
-          if(druck>0)u.balance=Math.max(0,(u.balance??1)
-            -(BA().druckGrad??0.02)*druck*(1-0.8*(u.GLEICHGEWICHT||0)/100)*dt);
-        }
-      }
-      // KREUZUNGSGRIFFE: HERUNTERZIEHEN / WEHREN (Climbing-Kontakt-Bau, 14.10.,
-      // climbing-kontakt-konzept-14-10.md Anhang A, Chris' Freigabe E4). Gated hinter
-      // `kreuzungsPos` (nur Climbing setzt es) — jede andere Bahn bleibt bit-identisch.
-      // Derselbe Uebergangs-Check wie bei den Zwischenzeiten (`vor<cp&&u.pos>=cp`), einmal
-      // je Griff und Duell (`u.zugAusgeloest`). Nur wer an diesem Griff VORN liegt, kann
-      // ziehen — er verteidigt seinen Vorsprung gegen den aufholenden Partner. Schreibt
-      // AUSSCHLIESSLICH die eigene Balance des Gezogenen (Regel "kein Zug durch fremde
-      // Hand", CLAUDE.md) — kein Kanal aendert `u.hoch`, einen Sturz oder einen Rang
-      // direkt; ein erfolgreicher Zug wirkt nur indirekt ueber `balanceAbzugGrad` auf die
-      // naechste eigene Fehlgriffchance des Gezogenen.
-      if(BA().kreuzungsPos){
-        u.zugAusgeloest=u.zugAusgeloest||{};
-        BA().kreuzungsPos.forEach((cp,ki)=>{
-          if(u.zugAusgeloest[ki]||!(vor<cp&&u.pos>=cp))return;
-          u.zugAusgeloest[ki]=true;
-          const partner=LAEUFER.find(o=>o!==u&&o.seite!==u.seite&&o.fertig==null
-            &&Math.floor(o.bahnZ/2)===Math.floor(u.bahnZ/2));
-          if(!partner)return;
-          const abstand=Math.abs(u.pos-partner.pos);
-          if(abstand>(BA().zugSchwelle??0.05))return;
-          if(u.pos<=partner.pos)return;   // nur wer vorn liegt, verteidigt den Vorsprung
-          const ziehender=u, gezogener=partner;
-          ziehender.huerde=Math.max(ziehender.huerde||0, BA().zugZeitAngriff??0.5);
-          ziehender.zugVersuchCount=(ziehender.zugVersuchCount||0)+1;
-          const zugStaerke=(ziehender.WUCHT||0)/100;
-          const widerstandBasis=0.6*((gezogener.GLEICHGEWICHT||0)/100)+0.4*(gezogener.balance??1);
-          const wehrChance=Math.max(0.05,Math.min(0.85,
-            0.5+((gezogener.WUCHT||0)-(ziehender.WUCHT||0))/200
-              +((gezogener.GLEICHGEWICHT||0)-50)/300));
-          const gewehrt=rr()<wehrChance;
-          if(gewehrt){
-            gezogener.huerde=Math.max(gezogener.huerde||0, BA().zugZeitWehr??0.25);
-            gezogener.balance=Math.max(0,(gezogener.balance??1)-(BA().zugDeckelGewehrt??0.03));
-            gezogener.wehrCount=(gezogener.wehrCount||0)+1;
-            feedRoutine(gezogener.seite,gezogener.n+" wehrt sich gegen "+ziehender.n+" am Kreuzungsgriff.");
-          } else {
-            const verlust=Math.min(BA().zugDeckel??0.15,
-              (BA().zugBasis??0.30)*Math.max(0,zugStaerke-widerstandBasis));
-            gezogener.balance=Math.max(0,(gezogener.balance??1)-verlust);
-            gezogener.gezogenCount=(gezogener.gezogenCount||0)+1;
-            feedEreignis(ziehender.seite,ziehender.n+" zieht "+gezogener.n+" am Kreuzungsgriff herunter.");
-          }
-        });
-      }
+      // GLEICHGEWICHT, DUELLDRUCK, KREUZUNGSGRIFFE (Climbing, auf climbing-eigene Felder gegated; jede andere Bahn
+      // liest hier nichts): climbingBalanceDrain(), climbingDuelldruck(), climbingKreuzungsgriffe() (64-01).
+      if(BA().balanceSteigungGrad)climbingBalanceDrain(u,dt,ueber);
+      if(BA().druckQuelle)climbingDuelldruck(u,dt);
+      if(BA().kreuzungsPos)climbingKreuzungsgriffe(u,vor);
 
       // HUERDEN. Wer Technik hat, nimmt sie im Lauf; wer keine hat, verliert Zeit.
       // HUERDEN — ZWEI WEGE HINDURCH.
@@ -60512,111 +60636,10 @@
             if(bahnKoennenGemeldet.has(key))return;
             bahnKoennenGemeldet.add(key); feed(u.seite,txt);
           };
-          if(A.umsetzBasis){
-            // ================================================================================
-            // CLIMBING-EIGENER GRIFF-BLOCK (PR 2, Gegencheck 3.3/3.7/4). Eigene Kopie statt
-            // eines dritten Zweigs im generischen Block — "eine Kopie, ein Faktor,
-            // vergleichen" (Projekt-Konvention). Gated EXKLUSIV auf `A.umsetzBasis`, das nur
-            // Climbing setzt: jede andere Bahn faellt in den `else`-Zweig unten, Zeichen fuer
-            // Zeichen der alte, ungeaenderte Code.
-            //
-            // PRIMAER-/NEBENWEG (Gegencheck 3.7/4, Konzept 4, "mehrere Wege zum Erfolg" aus
-            // CLAUDE.md): der Primaerweg ist die Griffart selbst (`koennen`, oben schon zur
-            // Griffart gemischt). Nebenweg 1 ist der Kraftzug (WUCHT) — entfaellt an der
-            // Zange, wo WUCHT bereits der Primaerweg ist. Nebenweg 2 ist das Umsetzen
-            // (WENDIGKEIT) — entfaellt am Sloper aus demselben Grund. Balance senkt JEDEN
-            // der drei Wuerfe gleich (`balanceAbzug`, dieselbe Form wie `pusteAbzug`:
-            // verschiebt nur die Schwelle, nie Zahl/Reihenfolge der `rr()`-Wuerfe).
-            const balanceAbzug=(A.balanceAbzugGrad??0)*(1-(u.balance??1));
-            const technik=Math.min(0.97,Math.max(0.02,(A.technikBasis??0.35)+koennen*(A.technikSpanne??0.0065)-pusteAbzug-balanceAbzug));
-            if(rr()<=technik){                             // PRIMAERWEG: sauber
-              if(meldeTyp==="stark"){
-                schwebe({...laeuferSchwebeXY(u,-20),txt:"seine Falle",life:.9,crit:false,_laeufer:u.id});
-                melde("stark",u.n+" spaziert durch "+(A.hindernisWort||"Hürde")+" "+(meldeStation+1)+
-                  " — "+((A.lang||{})[hTyp]||hTyp)+" ist seine Stärke.");
-              }
-              continue;
-            }
-            if(hTyp!=="WUCHT"){
-              const wucht=Math.min(0.92,Math.max(0.02,(A.wuchtBasis??0.10)+durch*(A.wuchtSpanne??0.0090)-pusteAbzug-balanceAbzug));
-              if(rr()<=wucht){                             // NEBENWEG 1: Kraftzug
-                u.reserve=Math.max(0,u.reserve-(A.wuchtKraft??14));
-                u.stolper=A.wuchtZeit??0.12;
-                u.hindernisZeit=(u.hindernisZeit||0)+u.stolper;
-                u.durchbruch=(u.durchbruch||0)+1;
-                if(u.fallen&&u.fallen.length)u.fallen[u.fallen.length-1].aus='durchbruch';
-                u.balance=Math.max(0,(u.balance??1)-(A.balanceKraftzug??0));
-                schwebe({...laeuferSchwebeXY(u,-20),txt:"zieht durch",life:.8,crit:false,_laeufer:u.id});
-                feedRoutine(u.seite,u.n+" zieht den Kraftzug durch.");
-                continue;
-              }
-            }
-            if(hTyp!=="WENDIGKEIT"){
-              const umsetz=Math.min(0.92,Math.max(0.02,(A.umsetzBasis??0.10)+u.WENDIGKEIT*(A.umsetzSpanne??0.0080)-pusteAbzug-balanceAbzug));
-              if(rr()<=umsetz){                            // NEBENWEG 2: Umsetzen (NEU)
-                u.stolper=A.umsetzZeit??0.45;
-                u.hindernisZeit=(u.hindernisZeit||0)+u.stolper;
-                u.umgesetzt=(u.umgesetzt||0)+1;
-                if(u.fallen&&u.fallen.length)u.fallen[u.fallen.length-1].aus='umsetzen';
-                u.balance=Math.max(0,(u.balance??1)-(A.balanceUmsetzen??0));
-                schwebe({...laeuferSchwebeXY(u,-20),txt:"setzt um",life:.8,crit:false,_laeufer:u.id});
-                feed(u.seite,u.n+" setzt den Fuß neu und findet die Linie wieder.");
-                continue;
-              }
-            }
-            // ABRUTSCHEN (A-2 "zurueck zur Exe", Gegencheck 3.3, drei Aenderungen):
-            //   1. Die HOECHSTMARKE zaehlt (u.hoch, s. stepSpurt oben/bahnRangliste()/
-            //      MOTOREN.climbing.wert() unten), nicht `u.pos` nach dem Sturz.
-            //   2. Balance wird GEDECKELT (min), nicht auf einen Wert GEHOBEN — ein Sturz
-            //      belohnt niemanden.
-            //   3. Kein Puste-Regen im Seil haengen: dieser Zweig setzt `u.huerde` NICHT,
-            //      also greift die volle Rast-Gutschrift (nur bei `u.huerde>0`) hier nie.
-            // Deckel "hoechstens ein Abschnitt" ist durch die Zonen-Abstaende (zwei bis drei
-            // Griffe) automatisch erfuellt, keine zusaetzliche Klemme noetig.
-            const zoneUnter=(A.zonen||[]).filter(z=>z<h).sort((x,y)=>y-x)[0] ?? 0;
-            // STURZ-ANIMATION (Bug 3, reine Anzeige): `u.pos` selbst springt weiterhin in
-            // diesem einen Frame auf `zoneUnter` -- daran haengt `wert()`/`bahnRangliste()`
-            // ueber `u.hoch`, das bleibt unangetastet. `vizFallVon`/`vizFallT` sind
-            // ausschliesslich fuer `climbAnzeigeAnteil()` (zeichneWand/laeuferXY, s. dort) --
-            // derselbe Zaehl-statt-Zustand-Trick wie `u.ansageBei=rennT` zwei Bildschirme
-            // weiter oben. Kein rr(), keine Rueckwirkung auf u.pos/u.hoch/tempoVon().
-            u.vizFallVon=u.pos;
-            u.vizFallT=rennT;
-            u.pos=zoneUnter;
-            u.abgerutscht=(u.abgerutscht||0)+1;
-            if(u.fallen&&u.fallen.length)u.fallen[u.fallen.length-1].aus='sturz';
-            const robustFaktor=Math.max(0.45,1-u.ROBUST*(A.abrutschROBUST??0.0045));
-            u.stolper=(A.abrutschZeit??0.90)*robustFaktor;
-            if(BA().wendigErholt)u.stolper*=Math.max(0.35,1-u.WENDIGKEIT*BA().wendigErholt);
-            u.hindernisZeit=(u.hindernisZeit||0)+u.stolper;
-            u.reserve=Math.max(0,u.reserve-(A.stolperKraft??8)*robustFaktor);
-            u.gestolpert++;
-            u.balance=Math.min(u.balance??1,A.abrutschBalanceDeckel??0.6);
-            // C2 (Fable-Ideen 30.09., Politur A, Klasse A): "MAN SIEHT, WARUM EINER FAELLT".
-            // Liest ausschliesslich Werte, die dieser Frame bereits berechnet hat
-            // (pusteAbzug/balanceAbzug oben, meldeTyp weiter oben) -- reine Text-/
-            // Schwebetext-Verzweigung, kein rr(), kein neues Feld in der Wertung/in
-            // bahnRangliste()/MOTOREN.climbing.wert(). Schwelle 0,01 filtert nur
-            // Rundungsrauschen um exakt 0. Reihenfolge: Pump vor Balance vor Koennen,
-            // weil Pump/Balance die Schwelle schon VOR dem Koennen-Wurf verschoben haben
-            // (s. `technik=...-pusteAbzug-balanceAbzug` oben) -- die dominante Ursache ist
-            // die, die den groesseren Abzug beigetragen hat.
-            const pumpePct=u.reserveMax>0?Math.round(Math.max(0,1-u.reserve/u.reserveMax)*100):0;
-            if(pusteAbzug>0.01 && pusteAbzug>=balanceAbzug){
-              schwebe({...laeuferSchwebeXY(u,-20),txt:"Hand öffnet sich",life:1.0,crit:true,_laeufer:u.id});
-              feed(u.seite,u.n+" — die Hand geht auf, rutscht ab — Pumpe "+pumpePct+" %.");
-            } else if(balanceAbzug>0.01 && balanceAbzug>pusteAbzug){
-              schwebe({...laeuferSchwebeXY(u,-20),txt:"zögert — fällt",life:1.0,crit:true,_laeufer:u.id});
-              feed(u.seite,u.n+" zögert an "+(A.hindernisWort||"Hürde")+" "+(meldeStation+1)+" — und fällt.");
-            } else if(meldeTyp==="schwach" && !bahnKoennenGemeldet.has(meldeStation+"|schwach")){
-              schwebe({...laeuferSchwebeXY(u,-20),txt:"Fuß rutscht",life:1.0,crit:true,_laeufer:u.id});
-              melde("schwach",u.n+" rutscht an "+(A.hindernisWort||"Hürde")+" "+(meldeStation+1)+
-                " ab — "+((A.lang||{})[hTyp]||hTyp)+" ist nicht sein Fach.");
-            } else {
-              schwebe({...laeuferSchwebeXY(u,-20),txt:"rutscht ab",life:1.0,crit:true,_laeufer:u.id});
-              feed(u.seite,u.n+" rutscht ab und fällt ins Seil bis zur letzten Exe zurück.");
-            }
-          } else {
+          // CLIMBING-EIGENER GRIFF-BLOCK (nur Climbing setzt `umsetzBasis`): climbingGriff() (64-01); jede andere Bahn
+          // faellt wie vorher in den `else`-Zweig.
+          if(A.umsetzBasis)climbingGriff(u,A,h,koennen,durch,pusteAbzug,hTyp,meldeTyp,melde,meldeStation);
+          else {
           const technik=Math.min(0.97,Math.max(0.02,(A.technikBasis??0.35)+koennen*(A.technikSpanne??0.0065)-pusteAbzug));
           if(rr()<=technik){                               // sauber drueber
             // SP-2: STATIONSSTATISTIK (Abschnitt 3.3, Klasse A*). Nur Spurt fuehrt
@@ -62966,6 +62989,35 @@
     return {x:(p.x-A.kam.x)*A.kam.z+W/2, y:(p.y-30-A.kam.y)*A.kam.z+H/2};
   }
 
+  // PHASE 2 SCHRITT 2 (06.12.): aus der Laeuferschleife von zeichneSpurt() gezogen, Aufruf dort an derselben Stelle als
+  // `if(istWand() && u.fertig==null && u.stolper<=0)climbingBalanceRingZeichnen(u,x,y,sk);`. Reine Zeichnung.
+  function climbingBalanceRingZeichnen(u,x,y,sk){
+    // ================== C6.2: BALANCE-RING (Broadcast-Optik-Recherche 27.09., Klasse A)
+    // ==================
+    // Konzept 5.3 (Climbing-Neubau, nicht gebaut) und Doku C6.2: "man sieht nicht, dass
+    // jemand wackelt" -- `u.balance` (0..1, stepSpurt() senkt sie durch Steigung/leere
+    // Puste/Kraftzug/Umsetzen, s. BAHN_ART.climbing.balanceSteigungGrad-Kommentar) wirkt
+    // laengst auf den Duelldruck und die Grifferfolgschance, war aber nirgends abzulesen.
+    // Reiner Lesezugriff auf ein bestehendes Motor-Feld, schreibt nichts, kein rr() --
+    // derselbe Vertrag wie jede andere Zeichnung in dieser Funktion. Nur fuer Climbing
+    // (`istWand()`) und nur, solange geklettert wird (kein Ring auf einer bereits
+    // ausgestiegenen oder fertigen Figur, die ohnehin nicht mehr wackelt).
+    const bal=u.balance??1;
+    ctx.save();
+    ctx.globalAlpha=0.85;
+    ctx.lineWidth=2;
+    // Ab 0,6 gelb, unter 0,4 rot und leicht zitternd (Doku: "ab 0,6 gelb, unter 0,4 rot
+    // und zitternd") -- darueber ein ruhiger, kaum sichtbarer Ring, damit das Bild bei
+    // guter Balance nicht unnoetig unruhig wird.
+    const wackelt=bal<0.4;
+    const jx=wackelt?Math.sin(buehneT*30+u.id)*1.6:0;
+    ctx.strokeStyle=bal<0.4?"#ff5a4a":bal<0.6?"#f2d75a":"rgba(255,255,255,.30)";
+    ctx.beginPath();
+    ctx.arc(x+jx,y+2,15*sk,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(0.06,bal));
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function zeichneSpurt(){
     zeichneBoden();
     // DIE HATZ (s. BAHN_FLAGS/stepSpurtHatz): nur die zusaetzliche Bedrohungs-Zeichnung,
@@ -63350,32 +63402,8 @@
       ctx.restore();
       // SCHNAUFEN (Task #155): Atemwolken sammeln, gezeichnet werden sie nach der Schleife (s. dort).
       if(zfAufStrecke&&zfErsch>0.3&&(zfFokusU||u.leer))zfSchnaufListe.push({x,y,u,zfErsch});
-      // ================== C6.2: BALANCE-RING (Broadcast-Optik-Recherche 27.09., Klasse A)
-      // ==================
-      // Konzept 5.3 (Climbing-Neubau, nicht gebaut) und Doku C6.2: "man sieht nicht, dass
-      // jemand wackelt" -- `u.balance` (0..1, stepSpurt() senkt sie durch Steigung/leere
-      // Puste/Kraftzug/Umsetzen, s. BAHN_ART.climbing.balanceSteigungGrad-Kommentar) wirkt
-      // laengst auf den Duelldruck und die Grifferfolgschance, war aber nirgends abzulesen.
-      // Reiner Lesezugriff auf ein bestehendes Motor-Feld, schreibt nichts, kein rr() --
-      // derselbe Vertrag wie jede andere Zeichnung in dieser Funktion. Nur fuer Climbing
-      // (`istWand()`) und nur, solange geklettert wird (kein Ring auf einer bereits
-      // ausgestiegenen oder fertigen Figur, die ohnehin nicht mehr wackelt).
-      if(istWand() && u.fertig==null && u.stolper<=0){
-        const bal=u.balance??1;
-        ctx.save();
-        ctx.globalAlpha=0.85;
-        ctx.lineWidth=2;
-        // Ab 0,6 gelb, unter 0,4 rot und leicht zitternd (Doku: "ab 0,6 gelb, unter 0,4 rot
-        // und zitternd") -- darueber ein ruhiger, kaum sichtbarer Ring, damit das Bild bei
-        // guter Balance nicht unnoetig unruhig wird.
-        const wackelt=bal<0.4;
-        const jx=wackelt?Math.sin(buehneT*30+u.id)*1.6:0;
-        ctx.strokeStyle=bal<0.4?"#ff5a4a":bal<0.6?"#f2d75a":"rgba(255,255,255,.30)";
-        ctx.beginPath();
-        ctx.arc(x+jx,y+2,15*sk,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(0.06,bal));
-        ctx.stroke();
-        ctx.restore();
-      }
+      // C6.2: BALANCE-RING (nur Climbing, `istWand()`): climbingBalanceRingZeichnen() (65-01).
+      if(istWand() && u.fertig==null && u.stolper<=0)climbingBalanceRingZeichnen(u,x,y,sk);
       // DER STAB (A3/M-Ziel 6, DISZIPLIN_PROP.staffel/zeichneStab, s. dort): nur der
       // AKTUELLE Traeger zeigt ihn -- im Normalfall der gerade Laufende, waehrend der
       // 0,55-Sekunden-Uebergabe-Animation (stepStaffel, s. dort) eine Zwischenposition
