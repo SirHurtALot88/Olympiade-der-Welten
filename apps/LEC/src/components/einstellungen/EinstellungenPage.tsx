@@ -12,6 +12,7 @@ import { ImageSyncCard } from "./ImageSyncCard";
 import { BillbeeSyncCard } from "./BillbeeSyncCard";
 import { EbayApiCard } from "./EbayApiCard";
 import { MeldungenCard } from "./MeldungenCard";
+import { WidgetCard } from "./WidgetCard";
 import { AktualisierenCard } from "./AktualisierenCard";
 import { EbayAktionCard } from "./EbayAktionCard";
 import { PortoCard } from "./PortoCard";
@@ -341,6 +342,8 @@ export function EinstellungenPage({ costSettings, importBatches, authEnabled, sh
           <AktualisierenCard />
 
           <MeldungenCard />
+
+          <WidgetCard />
 
           <EbayAktionCard />
 
