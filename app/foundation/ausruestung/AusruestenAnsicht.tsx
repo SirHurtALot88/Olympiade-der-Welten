@@ -18,7 +18,7 @@ import { useMemo, useState, type CSSProperties } from "react";
 import { getStaticPortraitUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { AusruestungAktion } from "@/lib/ausruestung/ausruestung-aktionen";
-import { affixZeile, teilKurzzeile } from "@/lib/ausruestung/ausruestung-anzeige";
+import { affixZeile } from "@/lib/ausruestung/ausruestung-anzeige";
 import { FAMILIE_BY_ID, LAGER_PLAETZE, MATERIAL_LABEL, SELTENHEIT_LABEL } from "@/lib/ausruestung/ausruestung-katalog";
 import { traegerVon } from "@/lib/ausruestung/ausruestung-ausruesten";
 import { leseTeam } from "@/lib/ausruestung/ausruestung-lager";
@@ -40,7 +40,7 @@ import {
   type KaderZeile,
   type TagDisziplin,
 } from "@/lib/ausruestung/ausruestung-seite-modell";
-import type { Affix, DisziplinFarbe, Teil } from "@/lib/ausruestung/ausruestung-typen";
+import type { Affix, Teil } from "@/lib/ausruestung/ausruestung-typen";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { TeilIcon, MiniTeil, SELTENHEIT_FARBE } from "@/app/foundation/ausruestung/TeilIcon";
 
@@ -50,7 +50,6 @@ import "./ausruesten-ansicht.css";
 export type AusruestenAktionFn = (input: AusruestungAktion) => Promise<{ ok: boolean; reason: string | null; meldung: string }>;
 
 const KLASSEN_FARBE: Record<string, string> = { pow: "ausr2-pow", spe: "ausr2-spe", men: "ausr2-men", soc: "ausr2-soc" };
-const FARBE_NAME: Record<DisziplinFarbe, string> = { pow: "POW", spe: "SPE", men: "MEN", soc: "SOC" };
 
 const achseVon = (p: { coreStats?: { pow?: number; spe?: number; men?: number; soc?: number } } | undefined | null): string => {
   const c = p?.coreStats;

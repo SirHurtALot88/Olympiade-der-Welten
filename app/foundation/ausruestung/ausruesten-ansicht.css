@@ -19,12 +19,12 @@
 .rr .ausr2-puppe{flex:none;height:calc(30.5 * var(--u));display:grid;grid-template-columns:minmax(0,1fr) calc(22 * var(--u)) minmax(0,1fr);gap:calc(1.2 * var(--u));padding:calc(1.2 * var(--u))}
 .rr .ausr2-bahn u.ausr2-m{background:var(--warn)}
 /* Kopf-Kacheln im Hero (ausserhalb von .rr, deshalb unter .aus) */
-.aus .ausr2-kacheln{display:flex;align-items:center;gap:clamp(8px,.55vw,14px)}
-.aus .ausr2-kachel{min-width:clamp(70px,4.4vw,118px);padding:clamp(5px,.4vw,10px) clamp(9px,.62vw,16px);border:1px solid var(--bc-linie);border-radius:8px;background:rgba(12,16,23,.8);text-align:center}
-.aus .ausr2-kachel strong{display:block;font-family:var(--bc-zahl);font-size:clamp(22px,1.45vw,38px);line-height:1;font-weight:700;color:var(--bc-creme)}
-.aus .ausr2-kachel strong.ausr2-gut{color:var(--bc-gut)}
-.aus .ausr2-kachel strong small{font-size:.6em;color:var(--bc-stumm)}
-.aus .ausr2-kachel span{font-family:var(--bc-zahl);font-size:clamp(10px,.6vw,15px);letter-spacing:.12em;text-transform:uppercase;color:var(--bc-stumm);font-weight:600;white-space:nowrap}
+.bc-hero .ausr2-kacheln{display:flex;align-items:center;gap:clamp(8px,.55vw,14px)}
+.bc-hero .ausr2-kachel{min-width:clamp(70px,4.4vw,118px);padding:clamp(5px,.4vw,10px) clamp(9px,.62vw,16px);border:1px solid var(--bc-linie);border-radius:8px;background:rgba(12,16,23,.8);text-align:center}
+.bc-hero .ausr2-kachel strong{display:block;font-family:var(--bc-zahl);font-size:clamp(22px,1.45vw,38px);line-height:1;font-weight:700;color:var(--bc-creme)}
+.bc-hero .ausr2-kachel strong.ausr2-gut{color:var(--bc-gut)}
+.bc-hero .ausr2-kachel strong small{font-size:.6em;color:var(--bc-stumm)}
+.bc-hero .ausr2-kachel span{font-family:var(--bc-zahl);font-size:clamp(10px,.6vw,15px);letter-spacing:.12em;text-transform:uppercase;color:var(--bc-stumm);font-weight:600;white-space:nowrap}
 .rr .ausr2-th,.rr .ausr2-tz{display:grid;gap:calc(1 * var(--u));align-items:center;padding:0 calc(1.2 * var(--u));width:100%}
 .rr .ausr2-th{flex:none;height:calc(2.8 * var(--u));border-bottom:1px solid var(--linie);font-size:calc(1.1 * var(--u));letter-spacing:.12em;text-transform:uppercase;color:var(--stumm);font-weight:600;background:var(--flaeche-1);text-align:right}
 .rr .ausr2-th button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;text-align:inherit;white-space:nowrap}

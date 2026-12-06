@@ -17,7 +17,6 @@ import {
   useMemo,
   useState,
   type CSSProperties,
-  type ReactElement,
 } from "react";
 
 import { BcHero, BcIcon, BcReiter } from "@/components/foundation/broadcast";
@@ -27,8 +26,6 @@ import type { AusruestungAktion } from "@/lib/ausruestung/ausruestung-aktionen";
 import {
   affixZeile,
   iconBildPfad,
-  teilUnterzeile,
-  teilKurzzeile,
 } from "@/lib/ausruestung/ausruestung-anzeige";
 import {
   ATTRIBUT_LABEL,
@@ -52,7 +49,6 @@ import type {
   Fund,
   MaterialId,
   Seltenheit,
-  Teil,
   TruhenArt,
 } from "@/lib/ausruestung/ausruestung-typen";
 
@@ -493,8 +489,4 @@ export default function AusruestungModern({
       )}
     </div>
   );
-}
-
-function stufe(f: Fund): number {
-  return f.art === "teil" ? SELTENHEITEN.indexOf(f.teil.seltenheit) + 1 : 0;
 }
