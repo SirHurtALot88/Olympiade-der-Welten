@@ -39,7 +39,8 @@ class HauptActivity : Activity() {
         findViewById<Button>(R.id.ganz).setOnClickListener { anheften(GanzWidget::class.java) }
         findViewById<Button>(R.id.oeffnen).setOnClickListener {
             val z = Konfig.zugang(this)
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(z?.rankingUrl ?: "https://game-rankings.duckdns.org/game-ranking")))
+            startActivity(RankingActivity.intent(this, z?.rankingUrl ?: "https://game-rankings.duckdns.org/game-ranking"))
+            finish()
         }
         ausAufruf(intent)
     }
@@ -63,13 +64,18 @@ class HauptActivity : Activity() {
         speichern()
     }
 
+    override fun onResume() {
+        super.onResume()
+        zeigeStand()
+    }
+
     private fun zeigeStand() {
         val d = DatenQuelle.cache(this)
         status.text = when {
             Konfig.zugang(this) == null -> "Noch kein Widget-Link gespeichert."
             d == null -> "Gespeichert, Daten werden geholt …"
             else -> (if (letzterFehler) "Zuletzt nicht erreichbar. " else "Verbunden. ") +
-                "Stand ${Text.uhrzeit(d.stand)} · ${d.releases.size} Releases, ${d.deals.size} Key-Deals"
+                "Stand ${Text.uhrzeit(d.stand)} · ${d.releases.size} Releases, ${d.deals.size} Key-Deals" + leerGrund(d)
         }
     }
 
@@ -91,7 +97,7 @@ class HauptActivity : Activity() {
                 Aktualisierung.planen(this)
                 Aktualisierung.jetzt(this)
                 Zeichner.alle(this)
-                "Verbunden. ${d.releases.size} Releases und ${d.deals.size} Key-Deals. Jetzt die Widgets hinzufügen."
+                "Verbunden. ${d.releases.size} Releases und ${d.deals.size} Key-Deals." + leerGrund(d)
             } catch (e: ZugangFehler) {
                 "Der Link ist ungültig oder wurde abgeschaltet. Im Game Ranking einen neuen erzeugen."
             } catch (e: Exception) {
@@ -99,6 +105,14 @@ class HauptActivity : Activity() {
             }
             runOnUiThread { status.text = text }
         }
+    }
+
+    /** Warum leer? Meist fehlt das Steam-Profil im Game Ranking. */
+    private fun leerGrund(d: WidgetDaten): String = when {
+        d.wunsch == "keine-id" -> "\n\nEs fehlt noch dein Steam-Profil: im Game Ranking unter „Game Forecast“ eintragen, dann füllt sich alles."
+        d.wunsch == "privat-oder-leer" -> "\n\nDeine Steam-Wishlist ist privat oder leer."
+        d.deals.isEmpty() && d.dealsStand == null -> "\n\nDie Key-Preise holt der Server im Hintergrund, das dauert bis zu 30 Minuten."
+        else -> ""
     }
 
     private fun anheften(klasse: Class<*>) {

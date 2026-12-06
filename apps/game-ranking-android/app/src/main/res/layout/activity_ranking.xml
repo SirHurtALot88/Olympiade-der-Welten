@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/grund"
+    android:fitsSystemWindows="true">
+    <WebView
+        android:id="@+id/web"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+    <TextView
+        android:id="@+id/einstellungen"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="14dp"
+        android:alpha="0.85"
+        android:background="@drawable/bg_rund"
+        android:contentDescription="Widget-Einstellungen"
+        android:gravity="center"
+        android:text="⚙"
+        android:textColor="@color/leise"
+        android:textSize="20sp" />
+</FrameLayout>
