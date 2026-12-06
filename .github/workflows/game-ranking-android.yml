@@ -31,19 +31,19 @@ jobs:
       run:
         working-directory: apps/game-ranking-android
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       - name: Tests und Widget-Vorschau
         run: ./gradlew --no-daemon testDebugUnitTest
 
       - name: Widget-Vorschau hochladen
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: widget-vorschau
           path: apps/game-ranking-android/app/build/vorschau/
