@@ -1,7 +1,7 @@
 {
   "_hinweis": "Sollwerte des Wertungs-Fingerabdrucks (node scripts/pruefe-wertung-fingerabdruck.mjs --node). Absichtlich neu schreiben mit --soll-schreiben und im PR die geaenderten Zeilen nennen.",
   "gesamt": {
-    "hash": "cc28f8560d41",
+    "hash": "7149de1b9551",
     "eintraege": 93
   },
   "schutzsummen": {
@@ -188,9 +188,9 @@
     "spiele staffel 1": "cd967e684155",
     "spiele staffel 7": "50d97e8e4a46",
     "spiele staffel 42": "17f1291f5fa3",
-    "spiele takeshis-castle 1": "9a67274f6068",
-    "spiele takeshis-castle 7": "00be5da4e73d",
-    "spiele takeshis-castle 42": "4dabb33cf019",
+    "spiele takeshis-castle 1": "10bb84ebf4c4",
+    "spiele takeshis-castle 7": "56f216492045",
+    "spiele takeshis-castle 42": "49c19f217ba4",
     "disziplinProbe tdm": "5da62dcbd960",
     "disziplinProbe mini-dm": "31bd53579d67",
     "disziplinProbe battlefield": "d84d87324b87",
@@ -198,7 +198,7 @@
     "spieleArenaDomination 7": "0d19f950a688",
     "spieleArenaDomination 42": "0d19f950a688",
     "spieleBahnPod staffel": "30d941cb1816",
-    "spieleBahnPod takeshis-castle": "65fdcf5d2e43",
+    "spieleBahnPod takeshis-castle": "aff05324dadd",
     "spieleBattlefieldPod": "56bdad42b41a",
     "spiele spurt/hatz 1": "938c9371c5a3",
     "spiele spurt/hatz 7": "d8e701a4161a",

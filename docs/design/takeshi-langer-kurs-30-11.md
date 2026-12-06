@@ -183,6 +183,7 @@ vorhanden); fehlt: eigene Hof-Kulissen (Brunnen, Galerie, Fackeln, siehe Offene 
   Zuschauergalerie auf der Mauer, Fackeln und Standarten im Hof, ein Innenhof-Brunnen. Bestellung erst, wenn Chris Guthaben und Freigabe gibt.
 - **Ziel 240 s:** k = 6 liegt bei 228 s (Wanduhr 219 s). Mehr Dauer ginge über einen dritten Abschnitt (zusätzliche Weltbreite) statt über mehr Fallen.
 - **Pp 22,9 / 22,0:** unter der Schranke 25, aber über dem angestrebten Optimum 15. Hebel: `fallenKoennen` (0,75), TECHNIK-Anteil der Kursmischung.
+  **Erledigt 06.12.** (`docs/design/takeshi-pp-06-12.md`): eigenes Rezept des Kurses weit nach Kanalgewicht, Pp gepoolt 8,5 / 8,3, rho je Spiel 0,890.
 - **Anker neu ziehen** nach der ersten Saison „weit“ aus echten Spielständen (Abschnitt 3.3), bis dahin Motor-Proxy.
 - Die HUD-Rangtreue `HUD_RANGTREUE_JE_SPIEL["takeshis-castle"]` steht auf 0,875 (= `disziplin-abnahme.json`).
 - Das Duell (Rückfall, in der Liga nicht gebucht) liest für „lang“ und „weit“ dieselbe Duell-Referenz (`takeshis-castle-pps-referenz.json` bleibt).
