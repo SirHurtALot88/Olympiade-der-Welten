@@ -26,7 +26,7 @@ blauen Belag der Kulisse ohne Linien (Auslauf vor den Rängen).
 Nicht verschoben, weil nicht betroffen: Takeshi und Staffel im Vier-Team-Pod (Karten aus, Rand 0: `vorher-`/`nachher-takeshi-*` und `-staffel-*` sind bildgleich; Takeshi läuft als Route auf der Karte), die Staffel-Ovalbahn im Zwei-Team-Spiel (Oval steht unter den Karten frei, geprüft in der Messung 144/136 Kartenunterkante), Climbing (Wand mit Spalten statt Bahnen).
 
 **Nichts bewegt sich in der Wertung:** `bahnOben()` liest nur die vom Host gesetzten Anzeige-Variablen, kein `rr()`, kein neues Feld an
-Läufer-Objekten; der Node-Motor hat den Rand 0. Fingerabdruck unverändert (GESAMT `162b011b0a24`, `--node --soll-pruefen`).
+Läufer-Objekten; der Node-Motor hat den Rand 0. Fingerabdruck gleich Soll (`--node --soll-pruefen`, vor und nach dem Merge von origin/main, GESAMT zuletzt `7149de1b9551`).
 
 ## Abnahme
 
