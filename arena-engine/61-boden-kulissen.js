@@ -1894,7 +1894,7 @@
       ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
     }
     }
-    const oben=H*0.14, unten=H*0.94;
+    const oben=bahnOben(), unten=H*0.94;
     if(!mitKulisse){
     // Baumreihe ueber der Bahn. Vier Nadelbaum-Blaetter im Wechsel; die Wahl haengt am
     // Platz in der Reihe, nicht am Zufall — sonst tanzt der Wald bei jedem Bild. An einer
@@ -2730,7 +2730,7 @@
     // PixelLab-Ebenen. Ohne Kulisse (Headless-Runner, Bild fehlt) bleibt der alte Weg darunter
     // Wort fuer Wort stehen.
     if(kulisseSichtbar())return zfStreckenbild(zonen);
-    const oben=H*0.14, unten=H*0.94;
+    const oben=bahnOben(), unten=H*0.94;
     // ---- Schicht 1: Terrain-Toenung + Schraffur, Zone fuer Zone ueber der fertigen Bahn.
     for(const z of zonen){
       const x0=camX(z.von), x1=camX(z.bis);
@@ -3005,7 +3005,7 @@
     ctx.restore();
   }
   function zfStreckenbild(zonen){
-    const oben=H*0.14, unten=H*0.94;
+    const oben=bahnOben(), unten=H*0.94;
     // ---- 1. Panorama-Parallaxe im Kopfstreifen (ueber dem schmalen Grasrand der Kulisse).
     const e=zfEbenen();
     if(e)zfPanorama(e,Math.round(oben)-8);

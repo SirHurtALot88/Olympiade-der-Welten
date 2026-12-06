@@ -46,6 +46,19 @@ describe("Arena-Seitenrand: Host meldet, Buehnen-Zeichner halten frei", () => {
     });
   }
 
+  it("Bahn-Chassis: bahnOben() schiebt die Bahnflaeche unter die Kartenunterkante, alle Bahn-Zeichner lesen dieselbe Zahl (06.12.)", () => {
+    const schritte = lies("arena-engine/64-bahn-canyon-und-schritte.js");
+    expect(schritte).toMatch(/function bahnOben\(\)\{/);
+    expect(schritte).toMatch(/SEITEN_RAND_L>0\?SEITEN_UNTEN_L:0/);
+    expect(schritte).toMatch(/SEITEN_RAND_R>0\?SEITEN_UNTEN_R:0/);
+    expect(schritte).toMatch(/const bahnY=\(b\)=>\{const oben=bahnOben\(\),unten=H\*0\.94;/);
+    // die drei Bodenzeichner (Geraden-Bahn/Spurt, Zeitfahren, Zeitfahren-Streckenbild) rechnen mit derselben Oberkante
+    const boden = lies("arena-engine/61-boden-kulissen.js");
+    expect((boden.match(/const oben=bahnOben\(\), unten=H\*0\.94;/g) || []).length).toBe(3);
+    expect(boden).not.toMatch(/const oben=H\*0\.14, unten=H\*0\.94;/);
+    expect(lies("public/mockups/battle-mode.engine.js")).toContain("function bahnOben(){");
+  });
+
   it("die Gesamtdatei traegt dieselben Zeichner (Module == Gesamtdatei)", () => {
     const gesamt = lies("public/mockups/battle-mode.engine.js");
     expect(gesamt).toContain("SEITEN_UNTEN_R+4");
