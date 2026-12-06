@@ -149,8 +149,8 @@ final class Darstellung {
             tage(v, d, p, breite, dichte);
             tabelle(v, d);
             kaesten(v, d);
-            rennerListe(v, rTop, p);
-            topListe(v, d.optJSONArray("topSeller"), p);
+            rennerListe(c, basis, lEink, v, rTop, p);
+            topListe(c, basis, v, d.optJSONArray("topSeller"), p);
         } catch (Exception e) {
             nurHinweis(c, v, "Antwort von LEC nicht lesbar. Tippen auf „Stand“ lädt neu.");
         }
@@ -286,7 +286,14 @@ final class Darstellung {
         }
     }
 
-    private static void rennerListe(RemoteViews v, JSONArray top, Plan p) {
+    /** Zeilenlink: Artikel in LEC (dort weiter zu Cardmarket), sonst die Ersatzseite. */
+    private static String zeilenLink(JSONObject z, String ersatz) {
+        if (z == null || z.isNull("link")) return ersatz;
+        String l = z.optString("link", "");
+        return l.isEmpty() ? ersatz : l;
+    }
+
+    private static void rennerListe(Context c, String basis, String ersatz, RemoteViews v, JSONArray top, Plan p) {
         if (!p.rennerListe) {
             v.setViewVisibility(R.id.renner_liste, View.GONE);
             return;
@@ -305,6 +312,7 @@ final class Darstellung {
                     v.setTextViewText(R_NAME[i], z != null ? z.optString("name") : "");
                     v.setTextColor(R_NAME[i], SCHRIFT);
                     v.setTextViewText(R_WERT[i], z != null ? z.optString("entgehtWocheText") : "");
+                    v.setOnClickPendingIntent(R_ZEILE[i], link(c, basis, zeilenLink(z, ersatz), 40 + i));
                 }
             } else {
                 v.setViewVisibility(R_ZEILE[i], View.GONE);
@@ -312,7 +320,7 @@ final class Darstellung {
         }
     }
 
-    private static void topListe(RemoteViews v, JSONArray ts, Plan p) {
+    private static void topListe(Context c, String basis, RemoteViews v, JSONArray ts, Plan p) {
         if (!p.top || ts == null) {
             v.setViewVisibility(R.id.top_liste, View.GONE);
             return;
@@ -331,6 +339,7 @@ final class Darstellung {
                     v.setTextViewText(S_NAME[i], z != null ? z.optString("name") : "");
                     v.setTextColor(S_NAME[i], SCHRIFT);
                     v.setTextViewText(S_WERT[i], z != null ? z.optString("stueckText") : "");
+                    v.setOnClickPendingIntent(S_ZEILE[i], link(c, basis, zeilenLink(z, "/sortiment"), 50 + i));
                 }
             } else {
                 v.setViewVisibility(S_ZEILE[i], View.GONE);

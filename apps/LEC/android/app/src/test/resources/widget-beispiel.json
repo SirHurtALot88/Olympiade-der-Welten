@@ -55,17 +55,23 @@
    {
     "name": "Beispielkarte A Super Rare 1. Auflage",
     "entgehtWoche": 5.25,
-    "entgehtWocheText": "5,25 €"
+    "entgehtWocheText": "5,25 €",
+    "link": "/sortiment?artikel=beispiel-0",
+    "cardmarketUrl": null
    },
    {
     "name": "Beispielkarte B",
     "entgehtWoche": 2.6,
-    "entgehtWocheText": "2,60 €"
+    "entgehtWocheText": "2,60 €",
+    "link": "/sortiment?artikel=beispiel-1",
+    "cardmarketUrl": null
    },
    {
     "name": "Beispielkarte C",
     "entgehtWoche": 1.0,
-    "entgehtWocheText": "1,00 €"
+    "entgehtWocheText": "1,00 €",
+    "link": "/sortiment?artikel=beispiel-2",
+    "cardmarketUrl": null
    }
   ]
  },
@@ -239,17 +245,20 @@
   {
    "name": "Beispielkarte D",
    "stueck": 5,
-   "stueckText": "5 St."
+   "stueckText": "5 St.",
+   "link": "/sortiment?artikel=top-0"
   },
   {
    "name": "Beispielkarte E",
    "stueck": 3,
-   "stueckText": "3 St."
+   "stueckText": "3 St.",
+   "link": "/sortiment?artikel=top-1"
   },
   {
    "name": "Beispielkarte F",
    "stueck": 3,
-   "stueckText": "3 St."
+   "stueckText": "3 St.",
+   "link": "/sortiment?artikel=top-2"
   }
  ],
  "links": {

@@ -6,7 +6,8 @@ Reines Java ohne Fremdbibliotheken (APK ~32 KB), minSdk 26, liest nur `/api/widg
 - **Widget** (`LecWidget`, `Darstellung`): Stil wie `docs/enterich-cards/mockups/widget-06-12.html`, frei ziehbar.
   Schrift und Bildhöhen wachsen mit der Größe; bei wenig Platz weichen zuerst Top-Seller, dann Tagesbalken, dann die Renner-Liste.
   Jeder Kasten öffnet LEC an der passenden Stelle (Monat → `/forecast`, Tage und Versand → `/bestellungen`, Tabelle → `/cockpit`,
-  Renner → `/einkauf`, Top-Seller → `/sortiment`); „Stand“ oben rechts lädt sofort neu.
+  Renner → `/einkauf`, Top-Seller → `/sortiment`); jede Renner- und Top-Seller-Zeile öffnet ihren Artikel
+  (`/sortiment?artikel=…`, dort „Bei Cardmarket prüfen“); „Stand“ oben rechts lädt sofort neu.
 - **Abruf** alle 15 Minuten über den JobScheduler (Android-Minimum), nach Neustart neu eingeplant.
 - **Einrichtung** (`EinrichtenActivity`): Adresse + Schlüssel, oder direkt aus LEC über
   `lecwidget://einrichten?u=<LEC-Adresse>&k=<Schlüssel>` (Einstellungen > Handy-Widget > „An die App übergeben“).

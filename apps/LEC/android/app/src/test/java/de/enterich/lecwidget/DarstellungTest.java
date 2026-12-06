@@ -74,6 +74,9 @@ public class DarstellungTest {
         View v = zeichne(vorbereiten(), "seite-4x5", 380, 600);
         assertEquals(View.VISIBLE, v.findViewById(R.id.top_liste).getVisibility());
         assertEquals(View.VISIBLE, v.findViewById(R.id.tage).getVisibility());
+        // Jede Renner- und Top-Seller-Zeile ist einzeln antippbar (Artikel in LEC).
+        assertTrue(v.findViewById(R.id.r0).hasOnClickListeners());
+        assertTrue(v.findViewById(R.id.s0).hasOnClickListeners());
     }
 
     @Test
