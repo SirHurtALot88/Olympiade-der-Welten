@@ -1,0 +1,1 @@
+A liquid pool spreading on the floor, seen from a 3/4 top-down view, pixel art, plays once, 1.2 s. It starts as a small blob and grows into an irregular flat puddle with a few side splats; the last frame stays. Greyscale only: dark grey rim, mid grey pool, a few near-white glints. Transparent background, crisp pixels, no text, about 96 px wide.

@@ -1,0 +1,26 @@
+{
+ "prompt": "Liquid fountain gushing from a wound, side-view pixel art fighter, plays once, 0.8 s. A thin jet spurts up and to the right in an arc, pulses twice, then thins and drips down. Greyscale only: dark grey outline, mid grey jet, near-white highlights. Transparent background, crisp pixels, no glow, no text, about 64 px tall.",
+ "artist": "pro",
+ "job": "11a1aa93-73f8-4779-970a-fcfa41203851",
+ "effect_id": "e0f727eb-24c8-4942-890f-4373cd062fbb",
+ "quoted": 6,
+ "generationen_abgerechnet": 7.0,
+ "usage": {
+  "type": "generations",
+  "generations": 6.0
+ },
+ "canvas": {
+  "h": 76,
+  "w": 72
+ },
+ "frames": 16,
+ "fps": 20,
+ "loop": false,
+ "anchor": {
+  "x": 12,
+  "y": 63,
+  "kind": "origin"
+ },
+ "message": "Made a 0.8-second, two-pulse liquid spurt that arcs up-right, thins, and falls into drips. Crisp greyscale pixels on transparency, roughly 60 px tall, with no glow or text; sliders adjust jet thickness and trailing drops.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=e0f727eb-24c8-4942-890f-4373cd062fbb"
+}

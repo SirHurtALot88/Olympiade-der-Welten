@@ -290,6 +290,7 @@
   }
 
   function schalteAus(tg,von){
+    blutTod(von,tg); // BLUT-EFFEKTE (07.12.): reine Anzeige, s. blutTod() in 70-01 (einmal je Ausschaltung, stumm: nichts)
     const scoreVonVorher=seitenScore(von.side), scoreTgVorher=seitenScore(tg.side);
     tg.st.tode++; von.st.ko++; verteileKo(tg,von);
     tg.down=true;
@@ -427,6 +428,7 @@
     const roh=skillSchaden(u,sk,mult)*(crit?1.5:1);
     const hpVorher=tg.hp;
     const d=treffer(u,tg,roh,sd);
+    blutTreffer(u,tg,hpVorher,crit); // BLUT-EFFEKTE (07.12.): Stufe nach dem LP-Verlust (Schild schluckt mit), reine Anzeige
     stossen(tg,u.x,u.y,knock);
     schwebe({x:tg.x,y:tg.y-26,txt:"−"+d,life:.95,crit});
     // KOMBINIERT (Merge #1093/#1095), REGRESSION BEHOBEN (TDM-Broadcast-Paket, 07.10.,
@@ -1338,6 +1340,7 @@
         const roh=pf.roh*(crit?1.5:1);
         const hpVorher=z.hp;
         const d=treffer(pf.von,z,roh,1);
+        blutTreffer(pf.von,z,hpVorher,crit); // BLUT-EFFEKTE (07.12.): reine Anzeige, s. nahschlag()
         stossen(z,pf.x,pf.y,pf.knock);
         schwebe({x:z.x,y:z.y-26,txt:"−"+d,life:.9,crit});
         const fremd=pf.von.tgt&&pf.von.tgt!==z&&!pf.von.tgt.down;

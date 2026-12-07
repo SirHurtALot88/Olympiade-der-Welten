@@ -40,6 +40,7 @@
     // Spiels mit der letzten Farbe/Position des vorigen aufblitzen).
     letzteAusschaltungen=[];
     tdmFrontLetzteX=null;tdmFrontFarbe=null;
+    blutKampf.leeren(); // BLUT-EFFEKTE (07.12.): Flecken und Lachen gehoeren zum abgelaufenen Spiel
     // C2 (Score-Ziffer-Roll + Wappen-Cache): beide gehoeren zum ABGELAUFENEN Spiel -- ohne
     // diesen Reset wuerde der erste Tick des naechsten Spiels (z.B. "0:0") faelschlich als
     // "Aenderung" vom alten Endstand gelten und sofort rollen, und ein Teamwechsel wuerde
